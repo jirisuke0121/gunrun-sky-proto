@@ -2,7 +2,7 @@
 (function (root) {
   const config = Object.freeze({ radius: 18, routeLimit: 26, heightLimit: 3,
     perSecond: 15, interval: 30, perDamage: 2, perKill: 30, parkour: 1.3,
-    sample: .15, escapeCharge: 3, escapeQuiet: 2 });
+    sample: .15, escapeCharge: 3, escapeQuiet: 2, escapeTravel: 12, logCap: 40 });
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   function evaluate(seconds, kills, difficulty, earned = {}) {
     const elapsed = clamp(Number(seconds) || 0, 0, 120);
@@ -37,6 +37,13 @@
     // Shake-offs are counted for the HUD and the result only (no points: `shake` stays 0).
     // The combo is the run of shake-offs made without losing a life in between.
     let escapes = 0, streak = 0, bestStreak = 0, life = NaN;
+    // One pursuit episode runs from the first close pursuer until the cohort has been gone for `escapeQuiet`.
+    // It only counts as a shake-off if the player really travelled `escapeTravel` m from where it began
+    // (shuttling up and down a ledge does not) and did not use Rescue meanwhile (the button flies the player
+    // to a high place by itself). Rescue does not break the combo either.
+    let episode = null, charges = NaN;
+    const shakeLog = [];
+    const r2 = v => Math.round(v * 100) / 100;
     const alive = e => !e.dead && !e.remove;
     function nearby(e) {
       if (!alive(e)) return 0;
@@ -68,6 +75,12 @@
       const lifeNow = Number(game.c.life);
       if (Number.isFinite(lifeNow)) { if (lifeNow < life) streak = 0; life = lifeNow; }
       const nearbyCount = nearbyChasers(); cooldown = Math.max(0, cooldown - span);
+      const p = game.c.pos;
+      if (nearbyCount > 0 && !episode) episode = { x: p.x, y: p.y, z: p.z, t: game.z.t, travel: 0, rescued: false };
+      const chargesNow = Number(root.skyRescue?.charges);
+      if (episode && Number.isFinite(chargesNow) && chargesNow < charges) episode.rescued = true;
+      charges = chargesNow;
+      if (episode) episode.travel = Math.max(episode.travel, Math.hypot(p.x - episode.x, p.y - episode.y, p.z - episode.z));
       const vulnerable = !['swing', 'ledge'].includes(game.c.state) &&
         !(game.c.invuln > game.ceRef());
       if (nearbyCount > 0) {
@@ -79,11 +92,16 @@
         quiet = [...cohort].some(e => nearby(e) > 0) ? 0 : quiet + span;
         if (quiet >= config.escapeQuiet) {
           // Killing every close pursuer is a kill, not a second escape award.
-          if (charge >= config.escapeCharge && cooldown <= 0 && [...cohort].some(alive)) {
+          if (charge >= config.escapeCharge && cooldown <= 0 && [...cohort].some(alive) &&
+              episode && !episode.rescued && episode.travel >= config.escapeTravel) {
             escapes++; streak++; bestStreak = Math.max(bestStreak, streak);
-            onEscape({ escapes, streak, bestStreak }); cooldown = 8;
+            // Where and when it was awarded, for checking against what the player felt in the replay.
+            const entry = { n: escapes, combo: streak, t: r2(game.z.t), x: r2(p.x), y: r2(p.y), z: r2(p.z),
+              from: [r2(episode.x), r2(episode.y), r2(episode.z)], since: r2(episode.t), travel: r2(episode.travel) };
+            if (shakeLog.length < config.logCap) shakeLog.push(entry);
+            onEscape({ escapes, streak, bestStreak }, entry); cooldown = 8;
           }
-          charge = 0; cohort.clear();
+          charge = 0; cohort.clear(); episode = null;
         }
       }
       last = game.z.t;
@@ -92,6 +110,7 @@
       damaged(amount) { if (Number.isFinite(amount) && amount > 0) damageUnits += amount; },
       snapshot() { return { damageUnits, count, last }; },
       escapes() { return { escapes, streak, bestStreak }; },
+      log() { return shakeLog.map(e => ({ ...e, from: e.from.slice() })); },
     };
   }
   const api = { config, evaluate, createTracker };

@@ -25,6 +25,16 @@
     return evaluate(Math.min(window.__game.RUN_LEN, game.z.t), st.kills || 0,
       level(), { ...tracker?.snapshot(), gunShots });
   }
+  // Where and when each shake-off was awarded rides along in diagnostics.perf.shakeOffs (same path as the threat trace).
+  function attachLog() {
+    const perf = window.skyPerfTrace;
+    if (!perf || perf.shakeOffsAttached || typeof perf.snapshot !== 'function') return;
+    try {
+      const original = perf.snapshot.bind(perf);
+      perf.snapshot = () => { const s = original(); return s && typeof s === 'object' ? { ...s, shakeOffs: tracker?.log?.() || [] } : s; };
+      perf.shakeOffsAttached = true;
+    } catch {}
+  }
   function feedback(escape, run) {
     if (!playing()) return;
     if (escape) { fx.escaped(run); sync(); pulse('unityEscapes', 1.35); }
@@ -78,6 +88,7 @@
     previousTick = 0; shown = 0; roll = null; barKey = -1; tickAnimation?.cancel(); tickAnimation = null;
     if ($('unityTickAward')) $('unityTickAward').hidden = true;
     tracker = window.skySurvivalScore.createTracker(game, window.__game, run => feedback(true, run));
+    attachLog();
     hudKey = pauseKey = ''; fx?.reset();
     if ($('unityScoreDetails')) $('unityScoreDetails').hidden = true;
     sync();
@@ -266,7 +277,7 @@
     window.addEventListener('keydown', e => {
       if (enabled() && game.modeRef() === 'over' && performance.now() < readyAt && ['KeyR', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);
-    fit(); sync();
+    attachLog(); fit(); sync();
   }
   window.skyChallengeScore = { enabled, level, evaluate, current, reset, sync, attach, showResult, step, damaged,
     pursuit: () => tracker?.snapshot(), feedbackRequired: true, feedbackState: () => fx?.snapshot(),
