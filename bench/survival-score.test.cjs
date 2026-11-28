@@ -127,3 +127,17 @@ for(const file of ['index.html','canyon.html']) {
  assert.equal(html.match(/z.t\+=n;(?:indoorAccess.observe\(c.pos\);)?window.skyFlashbang\?\.tick\(n\);window.skyGunRecoil\?\.tick\(n\);window.skyChallengeScore.step\(n\)/g)?.length,file==='canyon.html'?2:1);
 }
 console.log('PASS actual bundled damage/kill hooks, overkill cap, dead/immune targets, shared simulation clock on both maps');
+// Shake-offs are counted (HUD/result only) and the combo breaks when a life is lost; none of it reaches the score.
+{
+  const f = fixture(); let seen = [];
+  const t = createTracker(f.game, f.runtime, run => seen.push({...run}));
+  const run = (seconds, wall) => { f.wall(wall); for (let n = 0; n < Math.round(seconds / .05); n++) { f.game.z.t += .05; f.c.pos.x += .3; f.enemy.pos.x = f.c.pos.x + 3; t.step(.05); } };
+  f.c.life = 3;
+  run(4, false); run(3, true); run(9, false); run(3, true);
+  assert.deepEqual(seen, [{escapes:1,streak:1,bestStreak:1},{escapes:2,streak:2,bestStreak:2}]);
+  f.c.life = 2; run(9, false); run(3, true);
+  assert.deepEqual(seen.at(-1), {escapes:3,streak:1,bestStreak:2}, 'losing a life restarts the combo, not the count');
+  assert.deepEqual(t.escapes(), {escapes:3,streak:1,bestStreak:2});
+  assert.equal(evaluate(120,0,0,{...t.snapshot(),...t.escapes()}).total, 1800, 'shake-offs add no points');
+  console.log('PASS shake-off count and combo are presentation only');
+}

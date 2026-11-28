@@ -34,6 +34,9 @@
   function createTracker(game, runtime, onEscape = () => {}) {
     let damageUnits = 0, count = 0, last = 0, accumulator = 0;
     let charge = 0, quiet = 0, cooldown = 0, cohort = new Set();
+    // Shake-offs are counted for the HUD and the result only (no points: `shake` stays 0).
+    // The combo is the run of shake-offs made without losing a life in between.
+    let escapes = 0, streak = 0, bestStreak = 0, life = NaN;
     const alive = e => !e.dead && !e.remove;
     function nearby(e) {
       if (!alive(e)) return 0;
@@ -62,6 +65,8 @@
       accumulator += Math.min(dt, .25);
       if (accumulator + 1e-8 < config.sample) return;
       const span = accumulator; accumulator = 0;
+      const lifeNow = Number(game.c.life);
+      if (Number.isFinite(lifeNow)) { if (lifeNow < life) streak = 0; life = lifeNow; }
       const nearbyCount = nearbyChasers(); cooldown = Math.max(0, cooldown - span);
       const vulnerable = !['swing', 'ledge'].includes(game.c.state) &&
         !(game.c.invuln > game.ceRef());
@@ -75,7 +80,8 @@
         if (quiet >= config.escapeQuiet) {
           // Killing every close pursuer is a kill, not a second escape award.
           if (charge >= config.escapeCharge && cooldown <= 0 && [...cohort].some(alive)) {
-            onEscape(); cooldown = 8;
+            escapes++; streak++; bestStreak = Math.max(bestStreak, streak);
+            onEscape({ escapes, streak, bestStreak }); cooldown = 8;
           }
           charge = 0; cohort.clear();
         }
@@ -85,6 +91,7 @@
     return { step,
       damaged(amount) { if (Number.isFinite(amount) && amount > 0) damageUnits += amount; },
       snapshot() { return { damageUnits, count, last }; },
+      escapes() { return { escapes, streak, bestStreak }; },
     };
   }
   const api = { config, evaluate, createTracker };

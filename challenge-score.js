@@ -3,7 +3,11 @@
   const ids = ['easy', 'normal', 'hard'];
   const assets = './assets/challenge-score/';
   let game, frozen, previousMinute = -1, animation = 0, readyAt = 0, lastResult;
-  let tracker, fx, hudKey = '', pauseKey = '';
+  let tracker, fx, hudKey = '', pauseKey = '', frozenRun = null;
+  // Shake-offs: counted on the HUD and the result (no points). The best count per map and difficulty is kept on this device.
+  const runNow = () => frozenRun || tracker?.escapes() || { escapes: 0, streak: 0, bestStreak: 0 };
+  const bestKey = () => `sky.shakeoffs.best.${location.pathname.split('/').pop() || 'index.html'}.${window.skyChallenge.id}`;
+  const readBest = () => { try { return Math.max(0, parseInt(localStorage.getItem(bestKey()), 10) || 0); } catch { return 0; } };
   // Every `interval` seconds the survival points are paid out as a visible milestone.
   let previousTick = 0, shown = 0, roll = null, barKey = -1, tickAnimation;
   const $ = id => document.getElementById(id);
@@ -21,9 +25,9 @@
     return evaluate(Math.min(window.__game.RUN_LEN, game.z.t), st.kills || 0,
       level(), { ...tracker?.snapshot(), gunShots });
   }
-  function feedback(escape) {
+  function feedback(escape, run) {
     if (!playing()) return;
-    if (escape) fx.escaped();
+    if (escape) { fx.escaped(run); sync(); pulse('unityEscapes', 1.35); }
     else fx.kill(Math.round(window.skySurvivalScore.config.perKill * (1 + level() * .1)));
   }
   function step(dt) {
@@ -70,10 +74,10 @@
     fx?.tick(major);
   }
   function reset() {
-    cancelAnimationFrame(animation); frozen = null; lastResult = null; previousMinute = -1;
+    cancelAnimationFrame(animation); frozen = null; frozenRun = null; lastResult = null; previousMinute = -1;
     previousTick = 0; shown = 0; roll = null; barKey = -1; tickAnimation?.cancel(); tickAnimation = null;
     if ($('unityTickAward')) $('unityTickAward').hidden = true;
-    tracker = window.skySurvivalScore.createTracker(game, window.__game, () => feedback(true));
+    tracker = window.skySurvivalScore.createTracker(game, window.__game, run => feedback(true, run));
     hudKey = pauseKey = ''; fx?.reset();
     if ($('unityScoreDetails')) $('unityScoreDetails').hidden = true;
     sync();
@@ -98,11 +102,12 @@
     }
     shown = value;
     const parkourLive = b.kills === 0 && b.gunShots === 0;
-    const key = `${window.skyChallenge.id}|${remaining}|${b.tickPoints}|${killFactor}|${b.kills}|${value}|${parkourLive}`;
+    const run = runNow();
+    const key = `${window.skyChallenge.id}|${remaining}|${b.tickPoints}|${killFactor}|${b.kills}|${value}|${parkourLive}|${run.escapes}`;
     if (key !== hudKey) {
       hudKey = key;
       set('unityDifficulty', window.skyChallenge.name + (parkourLive ? `　パルクール ×${window.skySurvivalScore.config.parkour}` : '')); set('unityTime', remaining);
-      set('unityKills', b.kills); set('unityTotal', value.toLocaleString('ja-JP'));
+      set('unityKills', b.kills); set('unityEscapes', run.escapes); set('unityTotal', value.toLocaleString('ja-JP'));
       set('unityTimeFactor', `+${b.tickPoints}/${b.interval}秒`); set('unityKillFactor', killFactor + '点/体');
     }
     if (mode === 'play' && !game.z.over) {
@@ -144,6 +149,13 @@
     set('unityResultTitle', failed ? (reason === 'fell' ? '落ちてしまった' : 'つかまった') : '逃げ切った！');
     set('unityResultGoal', failed ? `あと${Math.max(0, window.__game.RUN_LEN - b.elapsed).toFixed(1)}秒で逃げ切り` : '2分間の逃走をクリア');
     set('unityEscapeRecord', `生存 ${b.elapsed.toFixed(1)}秒 ／ 撃破 ${b.kills}体`);
+    {
+      const run = runNow(), before = readBest(), record = run.escapes > before;
+      if (record) { try { localStorage.setItem(bestKey(), String(run.escapes)); } catch {} }
+      set('unityShakeCount', '×' + run.escapes); set('unityShakeCombo', '×' + run.bestStreak);
+      set('unityShakeBest', '×' + Math.max(before, run.escapes));
+      $('unityShakeRow').dataset.record = String(record);
+    }
     set('unityRunMoves', `フック ${window.__game.stats.hooks || 0}　壁走り ${window.__game.stats.wallruns || 0}　乗り越え ${window.__game.stats.vaults || 0}　落下 ${window.__game.stats.falls || 0}`);
     set('unityResultDifficulty', `難易度　${window.skyChallenge.name}`);
     set('unityResultBonus', '×' + b.difficulty.toFixed(1));
@@ -197,7 +209,7 @@
     for (const name of ['star2', 'star3']) $('s_' + name)?.closest('.sl')?.setAttribute('hidden', '');
     for (const name of ['milestoneBonus', 'shakePts', 'star2', 'star3']) $('s_' + name)?.closest('.sl')?.classList.add('legacy-score-setting');
     const hud = document.createElement('div'); hud.id = 'unityScoreHud';
-    hud.innerHTML = `<div id="unityDifficulty"></div><div class="unity-counter">${image('clock')}<b id="unityTime">120</b><small>秒</small><span>生存 <strong id="unityTimeFactor">+0/5秒</strong></span><i id="unityTickBar" aria-hidden="true"><u></u></i></div><div class="unity-counter">${image('skull')}<b id="unityKills">0</b><small>撃破</small><span>撃破 <strong id="unityKillFactor">100点/体</strong></span></div><div class="unity-counter unity-score"><b id="unityTotal">0</b><small>点</small><span>SCORE</span></div><div id="unityTickAward" hidden aria-hidden="true">${image('clock-medal')}<span><b></b><small></small></span></div>`;
+    hud.innerHTML = `<div id="unityDifficulty"></div><div class="unity-counter">${image('clock')}<b id="unityTime">120</b><small>秒</small><span>生存 <strong id="unityTimeFactor">+0/5秒</strong></span><i id="unityTickBar" aria-hidden="true"><u></u></i></div><div class="unity-counter unity-escapes"><img src="./assets/combat-feedback/escaped.svg" alt="" draggable="false"><b id="unityEscapes">0</b><small>振り切り</small><span>撃破 <strong id="unityKills">0</strong><strong id="unityKillFactor">100点/体</strong></span></div><div class="unity-counter unity-score"><b id="unityTotal">0</b><small>点</small><span>SCORE</span></div><div id="unityTickAward" hidden aria-hidden="true">${image('clock-medal')}<span><b></b><small></small></span></div>`;
     $('hud').append(hud);
     fx = window.createSkyCombatFeedback(game, playing);
     // Difficulty belongs with the other status lines, not floating under the header (it collided with hints).
@@ -217,6 +229,7 @@
             <p class="uc-total-label">合計スコア</p>
             <div class="uc-total"><b id="unityResultTotal">0</b><small>pt</small></div>
             <span id="unityResultBest"></span>
+            <p id="unityShakeRow" class="uc-shake"><img src="./assets/combat-feedback/escaped.svg" alt="" draggable="false"><span>振り切り</span><b id="unityShakeCount"></b><span>最大コンボ</span><b id="unityShakeCombo"></b><span>ベスト</span><b id="unityShakeBest"></b><em>振り切り新記録</em></p>
             <p class="uc-score-help">生存時間と戦闘の得点に難易度倍率を反映済み。各得点の端数は切り捨て。表示秒数は概数。</p>
           </section>
           <section class="uc-ledger" aria-label="スコア内訳">
@@ -257,7 +270,8 @@
   }
   window.skyChallengeScore = { enabled, level, evaluate, current, reset, sync, attach, showResult, step, damaged,
     pursuit: () => tracker?.snapshot(), feedbackRequired: true, feedbackState: () => fx?.snapshot(),
-    freeze() { fx?.setActive(false); return frozen ||= Object.freeze({ ...current() }); },
+    freeze() { fx?.setActive(false); frozenRun ||= Object.freeze({ ...runNow() }); return frozen ||= Object.freeze({ ...current() }); },
+    shakeOffs: () => ({ ...runNow(), best: readBest() }),
     killed() { if (playing()) { feedback(false); sync(); pulse('unityKills', 1.2); } },
   };
 })();

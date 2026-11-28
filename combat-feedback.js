@@ -145,15 +145,15 @@
       f.node.querySelector('b').textContent = '+' + format(f.damage); f.node.querySelector('em').textContent = f.points ? '+' + f.points + ' pt' : '';
       f.node.hidden = false; hit.hidden = true;
     }
-    function event(escape, points = 0) {
+    function event(escape, points = 0, run = null) {
       if (!visible || !isPlaying()) return;
       const at = now();
       if (!escape) { if (at - lastKill > .12) killCount = killPoints = 0; killCount++; killPoints += points; lastKill = at; counts.kills++; }
       else counts.escapes++;
       toast.dataset.kind = escape ? 'escape' : 'kill'; toast.querySelector('img').src = base + (escape ? 'escaped.svg' : 'skull.png');
-      toast.querySelector('.cf-event-caption').textContent = escape ? 'ESCAPED' : 'KILL' + (killCount > 1 ? ' ×' + killCount : '');
+      toast.querySelector('.cf-event-caption').textContent = escape ? 'ESCAPED' + (run?.escapes > 1 ? ' ×' + run.escapes : '') : 'KILL' + (killCount > 1 ? ' ×' + killCount : '');
       toast.querySelector('.cf-event-title').textContent = tr(escape ? '追手を撒いた' : 'ゾンビ撃破');
-      toast.querySelector('.cf-event-detail').textContent = escape ? '' : '+' + killPoints + ' pt';
+      toast.querySelector('.cf-event-detail').textContent = escape ? (run?.streak > 1 ? 'COMBO ×' + run.streak : '') : '+' + killPoints + ' pt';
       toast.hidden = false; toastAt = at; toastDuration = escape ? 1.5 : 1.05;
       sound(escape ? 'escape' : 'kill');
     }
@@ -213,7 +213,7 @@
     window.addEventListener('resize', () => { clear(false); requestAnimationFrame(layout); });
     // Survival milestone (every few seconds); the points themselves come from the score module.
     function tick(major) { if (!visible || !isPlaying()) return; counts.ticks++; sound(major ? 'milestone' : 'tick'); }
-    return { reset, setActive, step, damage, tick, kill: points => event(false, points), escaped: () => event(true),
+    return { reset, setActive, step, damage, tick, kill: points => event(false, points), escaped: run => event(true, 0, run),
       snapshot: () => ({ ...counts, activeFlights: flights.filter(f => f.active).length, arrivedDamage: arrived, presentedDamage: presented,
         totalDamage, milestones: medals, pendingDamage: pending?.damage || 0, sounds: history.map(e => ({ ...e })), activeVoices: voices.size,
         generation, visible, reducedMotion: reduced, phase: assets.phase }) };

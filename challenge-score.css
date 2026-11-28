@@ -119,3 +119,13 @@
 #unityTickAward[data-major=true] b{font-size:24px;color:#fff1c2}
 @media(max-width:650px){#unityTickAward{padding-right:8px}#unityTickAward img{width:22px;height:22px}#unityTickAward b{font-size:16px}#unityTickAward[data-major=true] img{width:28px;height:28px}}
 
+
+/* Shake-offs: the count on the HUD (kills move to the small line) and the row on the result card. */
+.unity-escapes>img{filter:drop-shadow(0 1px 1px #000)}.unity-escapes>b{color:#9fe6cb}
+.unity-escapes #unityKillFactor{margin-left:8px;color:#aebfc9}
+.uc-shake{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin:0;font-size:12px;color:#b9c8d3;line-height:1.5}
+.uc-shake>img{width:18px;height:18px;align-self:center;object-fit:contain}
+.uc-shake>b{font-size:15px;color:#9fe6cb;margin-right:6px;font-variant-numeric:tabular-nums}
+.uc-shake>b:first-of-type{font-size:22px}
+.uc-shake>em{display:none;font-style:normal;font-weight:700;color:#ffbb8f;flex-basis:100%}
+.uc-shake[data-record=true]>em{display:block}
