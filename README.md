@@ -5,10 +5,13 @@
 - 前のBGMは `?bgm=old`。速さ・スコア・ランキングは変えていない。詳細と計測は `docs/RUN_MUSIC_2026-11-29.md`。
 - テスト：`bench/run-music.test.cjs`、`bench/run-music-browser.cjs`、`voice-sfx.test.cjs`・`voice-sfx-browser.cjs`、`audio-recovery*`、`ambient-wind-browser.cjs`、`guided-start-audio.test.cjs`、`decoy-audio.test.cjs`。実機で聞いた確認は未。
 ## 2026-11-29（続き）物語「囮役」を入れる（文言だけ・点は変えない）
+## 2026-11-29（続き2）夜明けの時計：開始は夜明け前、2分かけて朝焼けへ（見た目のみ）
 
-- 2分の理由：町の人が逃げるのに2分かかり、主人公はその間ゾンビを引きつける囮。ホーム・初回カード・ミッション・一時停止・着地・節目（避難 25〜100%）・リザルト（避難完了！）を合わせた。一覧は `docs/THEME_DECOY_2026-11-29.md`。`AGENTS.md` の世界観に1行追加。
-- 文言12個とパターン2個を追加（5言語のパックを作り直し）。
-- テスト：単体全部、`onboarding-browser`・`first-run-guide-browser`・`survival-tick-browser`（期待文言を更新。前から落ちていた難易度ボタンの指定も直した）・`i18n-browser`・`i18n-screens-browser`・`combat-feedback-browser`・`survival-score-browser` が通過。`paraglider-opening-browser` は今回の変更の前から失敗している（`trim` of null）。
+- 開始を青い夜明け前にして、生存時間（0〜120秒）に合わせて、空・霧・太陽・環境光・露出・遠景の色合いを朝焼けへ動かす（`dawn-clock.js`）。120秒（クリア）で、これまでの朝焼けの絵と完全に一致する。点・順位・Workerは関係しない。
+- 入門・練習・`?mood=dusk|noon`・渓谷は対象外。`?clock=0` で前の見た目、`?clockAt=0..1` で固定。
+- 開始直後の暗さ：影ありの高画質の固定6視点で、近黒の割合は朝焼けと同じかそれ以下（上限は20%以下・差12ポイント未満）。夜は空・霧・遠景・青い光で出し、地面の光は朝焼けに近く保つ（低い太陽にすると影で壁ぎわが39%近黒になったため）。実機の見え方は未確認。
+- 詳細：`docs/DAWN_CLOCK_2026-11-29.md`。検査：`bench/dawn-clock-browser.cjs`（`mood-browser.cjs` は朝焼けの最終状態を測るので `&clock=0`）。
+
 ## 2026-11-29（続き）振り切りの数え方を厳しくする（点・ランキングは変えない）
 
 - **その場の上り下りでは数えない**：追われ始めた地点から12 m以上動かないと1回にならない（3 mの段差を往復して8秒ごとに1回取れていた）。`survival-score.js` の `config.escapeTravel`。走り約2秒ぶん。

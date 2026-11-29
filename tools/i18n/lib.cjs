@@ -21,8 +21,6 @@ const EXTRA_PATTERNS = [
   ["^([\\d.]+) / ([\\d.]+)秒$", "$1 / $2 s"],
   ["^(.+) のゴースト · (\\d+)点$", "$1's ghost · $2 pts"],
   ["^記録 (\\d{4}/\\d{2}/\\d{2} \\d{2}:\\d{2})（日本時間）$", "Recorded $1 (Japan time)"],
-  ["^避難 (\\d+)%$", "Evacuated $1%"],
-  ["^避難完了まであと([\\d.]+)秒$", "$1 s until the town is out"],
 ];
 
 function loadBase() {

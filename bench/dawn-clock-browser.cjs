@@ -1,0 +1,73 @@
+// Dawn clock: the run is the night turning into morning (dawn-clock.js). Checks that
+//  1. ?clock=0 is the plain dawn (no clock) and the default starts before dawn;
+//  2. the light only ever gets brighter as run time passes, and at 120 s it is exactly the plain dawn;
+//  3. the guided course / practice stay in full dawn; ?clockAt= freezes the clock;
+//  4. the start of the run is dark but readable: near-black share stays small in fixed views, and only a little above the full dawn.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..');
+const server=http.createServer(async(req,res)=>{try{const name=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!name.startsWith(root+path.sep))throw Error('path');const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.wav':'audio/wav','.mp3':'audio/mpeg'}[path.extname(name)]||'application/octet-stream';res.writeHead(200,{'content-type':type});res.end(await fs.promises.readFile(name));}catch{res.writeHead(404);res.end();}});
+const VIEWS=[null,[-20,60,70,-20,0,0,55],[-60,14,40,-40,3,0,60],[-31.4,5.5,2.9,-32.7,4.9,-7,70],[24,11,-12,-20,3,8,62],[-34,11,12,10,2,-10,62]];
+async function open(browser,base,query){
+ const ctx=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,locale:'ja-JP'});
+ await ctx.addInitScript(()=>{try{localStorage.setItem('gunrun-render-quality-v1','high')}catch{}});
+ await ctx.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0,"ok":true}'}));
+ const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(120000);p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(base+`index.html?camera=after&lang=ja&controlpick=0&hookGuide=0&dev=1${query}`);
+ await p.waitForFunction(()=>window.skyStartReadiness?.ready&&document.body.dataset.skyHumanLoaded==='true'&&window.skyLookInfo);
+ await p.locator('#bStart').tap();await p.waitForTimeout(2500);
+ return{ctx,p,errors};
+}
+const state=p=>p.evaluate(()=>{const g=window.__skyInternals,S=g.ue;return{t:g.z.t,p:window.skyDawnClock?.progress(),ambient:window.skyAmbient,fog:S.fog.color.getHex(),exposure:window.__game.debug.renderer.toneMappingExposure,
+ sunY:window.skySunDir.y,sunIntensity:(()=>{let v=null;S.traverse(o=>{if(o.isDirectionalLight&&o.castShadow&&v===null)v=o.intensity});return v})(),far:window.skyFarScenery?.mesh.material.color.toArray()}});
+const luma=h=>.2126*(h>>16&255)+.7152*(h>>8&255)+.0722*(h&255);
+async function dark(p,view){
+ return p.evaluate(v=>new Promise(resolve=>{
+  const g=window.__skyInternals,r=window.__game.debug.renderer;
+  if(!window.__moodPatched){const orig=r.render.bind(r);window.__moodPatched=true;
+   r.render=(s,c)=>{const w=window.__moodView;if(w&&c===g.Se){c.position.set(w[0],w[1],w[2]);c.lookAt(w[3],w[4],w[5]);c.fov=w[6];c.updateProjectionMatrix();}
+    orig(s,c);
+    if(window.__moodGrab&&c===g.Se){window.__moodGrab=false;const k=document.createElement('canvas');k.width=r.domElement.width>>2;k.height=r.domElement.height>>2;const x=k.getContext('2d',{willReadFrequently:true});x.drawImage(r.domElement,0,0,k.width,k.height);
+     const d=x.getImageData(0,0,k.width,k.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]<40)n++;window.__moodDark=n/(d.length/4);}};
+  }
+  window.__moodView=v;window.__moodDark=null;setTimeout(()=>{window.__moodGrab=true;const t=setInterval(()=>{if(window.__moodDark!==null){clearInterval(t);resolve(window.__moodDark)}},30)},700);
+ }),view);
+}
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}/`;
+ const launch=()=>chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});let browser;
+ try{browser=await launch();const summary={};
+  const plain=await open(browser,base,'&clock=0'),clock=await open(browser,base,''),frozen=await open(browser,base,'&clockAt=0.5');
+  // 1. plain dawn vs clock at the start
+  const full=await state(plain.p);
+  assert.equal(full.p,undefined,'?clock=0 has no clock');assert.equal(full.ambient,1.95);assert.equal(full.fog,0xf6b78e);
+  await clock.p.waitForFunction(()=>window.skyDawnClock);
+  await clock.p.evaluate(()=>{window.__skyInternals.z.t=0});await clock.p.waitForTimeout(400);
+  const start=await state(clock.p);
+  assert.ok(start.p<.01,'the run starts before dawn: '+start.p);
+  assert.ok(luma(start.fog)<luma(full.fog)-40&&start.sunIntensity<full.sunIntensity,'the start is dimmer than the full dawn');
+  // 2. monotonic over the run, equal to the plain dawn at 120 s
+  let prev=null;const samples=[];
+  for(const t of [0,10,20,30,45,60,75,90,105,119,120]){
+   await clock.p.evaluate(t=>{window.__skyInternals.z.t=t},t);await clock.p.waitForTimeout(250);
+   const s=await state(clock.p);samples.push([t,+s.p.toFixed(3),+s.ambient.toFixed(3),luma(s.fog)|0]);
+   if(prev){assert.ok(s.p>=prev.p&&luma(s.fog)>=luma(prev.fog)-.01&&s.sunIntensity>=prev.sunIntensity-1e-6&&s.exposure<=prev.exposure+1e-6,`brightness never goes down (t=${t})`)}
+   prev=s;
+  }
+  assert.ok(Math.abs(prev.ambient-full.ambient)<1e-6&&prev.fog===full.fog&&Math.abs(prev.exposure-full.exposure)<1e-6&&Math.abs(prev.sunY-full.sunY)<1e-3&&Math.abs(prev.sunIntensity-full.sunIntensity)<1e-6,'at 120 s the light is exactly the plain dawn');
+  assert.ok(prev.far.every(v=>Math.abs(v-1)<1e-6),'far scenery tint is gone at dawn');
+  summary.samples=samples;
+  // 3. practice / guided stay in dawn; clockAt freezes
+  // the flag alone makes other modules look for the practice course's data, so give them an empty one while it is on
+  await clock.p.evaluate(()=>{window.__skyInternals.z.t=0;window.skyPracticeCourse={wallSpots:[],dashPositions:[]};window.skyPracticeMode=true});await clock.p.waitForTimeout(400);
+  assert.equal((await state(clock.p)).p,1,'practice and the guided course stay in full dawn');
+  const f=await state(frozen.p);assert.ok(Math.abs(f.p-.5)<.01,'clockAt=0.5 freezes at half: '+f.p);
+  await frozen.p.evaluate(()=>{window.__skyInternals.z.t=100});await frozen.p.waitForTimeout(300);assert.ok(Math.abs((await state(frozen.p)).p-.5)<.01,'a frozen clock ignores run time');
+  // 4. the start of the run is dark but readable
+  await clock.p.evaluate(()=>{window.skyPracticeMode=false;delete window.skyPracticeCourse;window.__skyInternals.z.t=0});await clock.p.waitForTimeout(400);
+  summary.dark=[];
+  for(const view of VIEWS){const a=await dark(plain.p,view),b=await dark(clock.p,view);summary.dark.push([+a.toFixed(3),+b.toFixed(3)]);
+   assert.ok(b<=.2&&b-a<.12,`the start is too dark in a fixed view (${JSON.stringify(view)}): dawn ${a} -> start ${b}`);}
+  for(const o of [plain,clock,frozen])assert.deepEqual(o.errors,[],'no page errors');
+  console.log(JSON.stringify(summary));console.log('PASS dawn clock: starts before dawn, only brightens, ends on the plain dawn, off for practice, readable start');
+ }finally{await browser?.close();server.close();}
+})().catch(e=>{console.error(e);process.exit(1)});
