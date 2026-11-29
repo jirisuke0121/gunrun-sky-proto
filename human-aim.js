@@ -1,6 +1,6 @@
 // Aim the baked (non-skeletal) human without replacing its legs or parkour poses.
-import { solveLimb, boneMap } from './human-actions.js?v=20261027-aim-v1';
-import { armWeight } from './human-running.js?v=20261027-dash-v1';
+import { solveLimb, boneMap, boneMapInto } from './human-actions.js?v=20261129-perf-v1';
+import { armWeight } from './human-running.js?v=20261129-perf-v1';
 import { FIRST_PERSON_WEAPONS } from './first-person-weapons.js?v=20261025-jump-tune-portrait-v1';
 const smooth = (a,b,x) => { const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t); };
 const mix = (a,b,t) => a.map((v,k)=>v+(b[k]-v)*t);
@@ -60,6 +60,9 @@ export function createHumanAim(model,motion,T) {
   const body=records.find(r=>r.node===mesh),{neutral}=body;
   const weights=neutral.map(armWeight),arms=[];
   for(let i=0;i<weights.length;i++)if(weights[i]>.0001)arms.push(i);
+  // Per arm vertex, the parts of apply() that never change: which arm, and the two blend factors along the arm.
+  const armSide=arms.map(i=>neutral[i][0]<0?0:1),armLower=arms.map(i=>1-smooth(1.48,1.67,neutral[i][1])),armPalm=arms.map(i=>1-smooth(1.21,1.34,neutral[i][1]));
+  const mapped=new Float64Array(9);
   function nearest(goal){let best=0,d=Infinity;neutral.forEach((p,i)=>{const next=distance(p,goal);if(next<d){d=next;best=i;}});return best;}
   const shoulderMarkers=[-1,1].map(side=>({shoulder:[side*.28,1.94,-.075],index:nearest([side*.28,1.94,-.075])}));
   const landmarks=[[0,1.8,.12],[0,1.8,-.22],[-.18,1.8,-.12],[.18,1.8,-.12],[-.18,1.3,0],[.18,1.3,0]].map(nearest);
@@ -138,12 +141,16 @@ export function createHumanAim(model,motion,T) {
       maps.push({upper:boneMap(shoulder,elbow,roots[j],ik.joint),lower:boneMap(elbow,hand,ik.joint,ik.end),palm:boneMap(hand,[hand[0],hand[1]-1,hand[2]],ik.end,palmEnd)});
       errors.push(distance(ik.end,target));
     }
-    for(const i of arms){
-      const v=neutral[i],map=maps[v[0]<0?0:1];
-      let target=mix(map.upper(v),map.lower(v),1-smooth(1.48,1.67,v[1]));
-      target=mix(target,map.palm(v),1-smooth(1.21,1.34,v[1]));
-      p.set(...target).applyMatrix4(body.toMesh);
-      for(let k=0;k<3;k++){const at=i*3+k;body.final[at]+=(p.getComponent(k)-body.final[at])*weights[i]*blend;}
+    // Same arithmetic as mix(mix(upper(v),lower(v),a),palm(v),b), without allocating arrays for every vertex
+    // (this loop was about 1.4 ms of each frame; bench/human-aim-math.test.cjs compares it with the array version).
+    const final=body.final;
+    for(let n=0;n<arms.length;n++){
+      const i=arms[n],v=neutral[i],map=maps[armSide[n]],lower=armLower[n],palm=armPalm[n];
+      boneMapInto(map.upper,v,mapped,0);boneMapInto(map.lower,v,mapped,3);boneMapInto(map.palm,v,mapped,6);
+      const x=mapped[0]+(mapped[3]-mapped[0])*lower,y=mapped[1]+(mapped[4]-mapped[1])*lower,z=mapped[2]+(mapped[5]-mapped[2])*lower;
+      p.set(x+(mapped[6]-x)*palm,y+(mapped[7]-y)*palm,z+(mapped[8]-z)*palm).applyMatrix4(body.toMesh);
+      const at=i*3,weight=weights[i];
+      final[at]+=(p.x-final[at])*weight*blend;final[at+1]+=(p.y-final[at+1])*weight*blend;final[at+2]+=(p.z-final[at+2])*weight*blend;
     }
     for(const r of records){
       for(let k=0;k<r.final.length;k++)r.base.array[k]=r.original[k]+r.final[k]-r.composed[k];

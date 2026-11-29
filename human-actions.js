@@ -67,10 +67,25 @@ export function boneMap(a, b, targetA, targetB) {
   let axis = cross(u, v), sine = length(axis);
   if (sine < .000001 && cosine < 0) { axis = unit(cross(u, Math.abs(u[0]) < .8 ? [1, 0, 0] : [0, 1, 0])); }
   else axis = sine > .000001 ? mul(axis, 1 / sine) : [1, 0, 0];
-  return p => {
+  const map = p => {
     const q = sub(p, a);
     return add(targetA, add(add(mul(q, cosine), mul(cross(axis, q), sine)), mul(axis, dot(axis, q) * (1 - cosine))));
   };
+  // The same rotation as plain numbers, for callers that map hundreds of vertices per frame (human-aim.js) and
+  // must not allocate an array per step.
+  map.parts = { a, targetA, axis, cosine, sine };
+  return map;
+}
+
+// boneMap(...)(p) written into `out` at `at`, with the same operations in the same order (bit-identical results).
+export function boneMapInto(map, p, out, at = 0) {
+  const { a, targetA, axis, cosine, sine } = map.parts;
+  const q0 = p[0] - a[0], q1 = p[1] - a[1], q2 = p[2] - a[2];
+  const along = (0 + axis[0] * q0 + axis[1] * q1 + axis[2] * q2) * (1 - cosine);
+  out[at] = targetA[0] + ((q0 * cosine + (axis[1] * q2 - axis[2] * q1) * sine) + axis[0] * along);
+  out[at + 1] = targetA[1] + ((q1 * cosine + (axis[2] * q0 - axis[0] * q2) * sine) + axis[1] * along);
+  out[at + 2] = targetA[2] + ((q2 * cosine + (axis[0] * q1 - axis[1] * q0) * sine) + axis[2] * along);
+  return out;
 }
 
 export function actionPose(kind, phase) {

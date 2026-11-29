@@ -85,7 +85,7 @@
     }
     drawRope('A', angleOf('A')); drawRope('B', angleOf('B'));
     // 縁の印（橙）。跳ぶ位置の目安。
-    const mark = (w, d, x, y, z) => { const m = new Mesh(new Box(w, .03, d), orange); m.position.set(x, y, z); group.add(m); return m; };
+    const mark = (w, d, x, y, z) => { const m = new Mesh(new Box(w, .03, d), orange); m.position.set(x, y, z); (m.userData ||= {}).skyStaticBatch = true; group.add(m); return m; };
     for (const side of ['A', 'B']) {
       const s = SIDES[side], y = s.floor + .03, back = -s.dir; // 縁から奥へ
       mark(.14, 1.8, s.edge + back * .18, y, Z);

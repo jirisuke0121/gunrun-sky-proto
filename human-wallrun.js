@@ -1,5 +1,5 @@
 // Asset coordinates: +Y up, +Z forward. side is the wall's local X sign.
-import { solveLimb, boneMap } from './human-actions.js?v=20261027-swing-v1';
+import { solveLimb, boneMap } from './human-actions.js?v=20261129-perf-v1';
 
 export const WALLRUN_STRIDE = 2.8;
 export const WALLRUN_SAMPLES = 10;

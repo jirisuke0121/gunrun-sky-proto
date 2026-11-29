@@ -1,8 +1,8 @@
 // Local Unity human trial for the old town and canyon maps.
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261114-morph-int16-v1';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261129-perf-v1';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261029-edge-assist-v3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261030-rotation-cache-v2';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261129-perf-v1';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 const sky = window.__skyInternals;

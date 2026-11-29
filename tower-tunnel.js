@@ -121,7 +121,7 @@
     const stripe = new Basic({ color: 0xffa21f });
     const beam = new Basic({ color: 0xff9a1f, transparent: true, opacity: .26, depthWrite: false });
     const group = new Group(); group.name = 'Tower tunnel marks';
-    const put = (geometry, material, x, y, z, rz = 0) => { const m = new Mesh(geometry, material); m.position.set(x, y, z); m.rotation.z = rz; group.add(m); return m; };
+    const put = (geometry, material, x, y, z, rz = 0) => { const m = new Mesh(geometry, material); m.position.set(x, y, z); m.rotation.z = rz; (m.userData ||= {}).skyStaticBatch = material === stripe; group.add(m); return m; };
     for (let deg = 12; deg < TH * 180 / Math.PI - 1; deg += 12) {
       const th = deg * Math.PI / 180, p = arcPoint(th);
       put(new Box(.16, .03, Z1 - Z0 - .2), stripe, p.x - Math.sin(th) * .0, p.y + .03, zc, -th);

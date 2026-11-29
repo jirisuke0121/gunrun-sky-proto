@@ -92,4 +92,4 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - `hook-editor.html` … フック・壁ジャンプ候補のエディター（公開版には含めない）。
 - `tools/admin/` … 管理画面（地図・詰まり・プレイヤー）。`ADMIN_TOKEN` で既存のWorker APIを読む。`tools/heatmap/` はここへの転送。
 - **作業を引き継ぐときは先に `docs/HANDOFF_2026-11-24.md`**（11/24 の見た目の直しと次にやること。その前の経緯と残りは `docs/HANDOFF_2026-11-22.md`）。
-- `docs/` … 日付つきの検討・検証メモ。重さ・見た目を扱う前に `docs/PERF_HANDOFF_2026-11-21.md` を読む。スコアは `docs/SCORE_BALANCE_2026-11-02.md`、プレイヤー管理は `docs/PLAYER_OWNER_CONSOLE.md`。
+- `docs/` … 日付つきの検討・検証メモ。重さ・見た目を扱う前に `docs/PERF_HANDOFF_2026-11-21.md` と `docs/PERF_REVIEW_2026-11-29.md`（1フレームの内訳・描画命令の出どころ・直した物と残り）を読む。キャンバスが不透明な画面に覆われている間は描画を間引く（`render-idle.js`。ゲームの進行は止めない）。動かない飾りを足すときは `userData.skyStaticBatch = true` を付ける（`world-batching.js`・`late-batch.js` がまとめて描く。動く・色が変わる・消える物には付けない）。毎フレーム動く処理の中で、style を書いた後に大きさを読まない（`edge-pins.js` の例）。スコアは `docs/SCORE_BALANCE_2026-11-02.md`、プレイヤー管理は `docs/PLAYER_OWNER_CONSOLE.md`。

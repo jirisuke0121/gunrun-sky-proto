@@ -22,7 +22,7 @@ import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261122-f
 import { createJumpPickups } from './jump-pickups.js?v=20261101-jump-stash-v1';
 import { createWeaponDrops } from './weapon-drops.js?v=20261128-paraglider-v1';
 import { createDash } from './dash-boost.js?v=20261124-close-cam-v1';
-import { mergeStaticMaterialGroups } from './world-batching.js?v=20261122-no-fade-v1';
+import { mergeStaticMaterialGroups } from './world-batching.js?v=20261129-perf-v1';
 import { installWallReadability } from './wall-readability.js?v=20261106-south-v1';
 import { installSurfaceReadability } from './surface-readability.js?v=20261122-no-fade-v1';
 
@@ -1750,7 +1750,24 @@ window.__skyGhost = window.skyReplay;
   const goreGeo = new Sphere(0.5, 9, 6);   // 2026-11-24: 5 x 3 segments drew as squares and pentagons at this size
   const bloodMat = new Basic({ color: 0x9a1010 });
   const bloodHotMat = new Basic({ color: 0xe01818 });
-  const gore = mkPool(140, goreGeo, bloodMat).map((p) => Object.assign(p, { v: new V3(), size: 0.1 }));
+  // 2026-11-29: the 140 drops were 140 meshes, each its own draw call and never culled: a kill put 22-32 extra draw
+  // calls on screen for most of a second, exactly when the pursuers are close. They are now one mesh whose vertices are
+  // rewritten each frame (same sphere, same placement, same two colours), so the blood costs one draw call.
+  const GORE = 140, goreSrc = goreGeo.attributes.position.array, goreVerts = goreGeo.attributes.position.count, goreIndex = goreGeo.index.array;
+  const goreBatch = new game.Geom.BufferGeometry();
+  goreBatch.setAttribute('position', new game.Geom.Float32Attribute(new Float32Array(GORE * goreVerts * 3), 3));
+  goreBatch.setAttribute('color', new game.Geom.Float32Attribute(new Float32Array(GORE * goreVerts * 3), 3));
+  {
+    const index = [];
+    for (let i = 0; i < GORE; i++) for (let k = 0; k < goreIndex.length; k++) index.push(goreIndex[k] + i * goreVerts);
+    goreBatch.setIndex(index); goreBatch.setDrawRange(0, 0);
+    for (const name of ['position', 'color']) goreBatch.attributes[name].setUsage?.(35048); // DynamicDrawUsage
+  }
+  const goreMesh = new Mesh(goreBatch, new Basic({ vertexColors: true }));
+  goreMesh.name = 'Blood drops'; goreMesh.visible = false; goreMesh.frustumCulled = false; goreMesh.matrixAutoUpdate = false; ue.add(goreMesh);
+  const gorePose = new Mesh(goreGeo, bloodMat); // never drawn: gives each drop the same position / lookAt / scale matrix as before
+  const gore = Array.from({ length: GORE }, () => ({ pos: new V3(), v: new V3(), size: 0.1, stretch: 2, mat: bloodMat, t: 0, life: 0 }));
+  let goreLive = 0;
 
   const popGeo = new Sphere(1, 8, 6);
   const popMat = new Basic({ color: 0xfff0b0 });
@@ -1849,13 +1866,12 @@ window.__skyGhost = window.skyReplay;
   const spray = (pt, dir, n, mat, speed, size) => {
     for (let i = 0; i < n; i++) {
       const p = take(gore);
-      p.m.material = mat;
-      p.m.position.copy(pt);
+      p.mat = mat;
+      p.pos.copy(pt);
       p.size = size * rnd(0.6, 1.4);
       p.stretch = rnd(1.8, 3.4);
-      p.m.scale.set(p.size * 0.6, p.size * 0.6, p.size * p.stretch);
       p.v.set(rnd(-1.5, 1.5), rnd(0.8, 2.8), rnd(-1.5, 1.5)).addScaledVector(dir, rnd(0.4, 1) * speed);
-      p.m.visible = true; p.t = 0; p.life = rnd(0.5, 0.85);
+      p.t = 0; p.life = rnd(0.5, 0.85);
     }
   };
   const pop = (pt, dist, head, killed) => {
@@ -1965,15 +1981,35 @@ window.__skyGhost = window.skyReplay;
       p.v.multiplyScalar(Math.exp(-dt * 2.5));
       p.m.scale.setScalar(0.04 + 0.13 * k);
     }
+    let live = 0;
+    const gorePos = goreBatch.attributes.position, goreCol = goreBatch.attributes.color, gp = gorePos.array, gc = goreCol.array;
     for (const p of gore) {
       if (p.life <= 0) continue;
       p.t += dt;
-      if (p.t >= p.life) { p.life = 0; p.m.visible = false; continue; }
+      if (p.t >= p.life) { p.life = 0; continue; }
       p.v.y -= 12 * dt;
-      p.m.position.addScaledVector(p.v, dt);
-      goreAim.copy(p.m.position).add(p.v); p.m.lookAt(goreAim);
+      p.pos.addScaledVector(p.v, dt);
+      gorePose.position.copy(p.pos);
+      goreAim.copy(p.pos).add(p.v); gorePose.lookAt(goreAim);
       const fade = 1 - 0.55 * (p.t / p.life);
-      p.m.scale.set(p.size * 0.6 * fade, p.size * 0.6 * fade, p.size * (p.stretch || 2) * fade);
+      gorePose.scale.set(p.size * 0.6 * fade, p.size * 0.6 * fade, p.size * (p.stretch || 2) * fade);
+      gorePose.updateMatrix();
+      const e = gorePose.matrix.elements, colour = p.mat.color;
+      for (let i = 0, at = live * goreVerts * 3; i < goreVerts * 3; i += 3, at += 3) {
+        const x = goreSrc[i], y = goreSrc[i + 1], z = goreSrc[i + 2];
+        gp[at] = e[0] * x + e[4] * y + e[8] * z + e[12];
+        gp[at + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+        gp[at + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+        gc[at] = colour.r; gc[at + 1] = colour.g; gc[at + 2] = colour.b;
+      }
+      live++;
+    }
+    if (live || goreLive) {
+      goreBatch.setDrawRange(0, live * goreIndex.length); goreMesh.visible = live > 0;
+      for (const attribute of [gorePos, goreCol]) {
+        attribute.clearUpdateRanges?.(); attribute.addUpdateRange?.(0, live * goreVerts * 3); attribute.needsUpdate = live > 0;
+      }
+      goreLive = live;
     }
     for (const p of pops) {
       if (p.life <= 0) continue;

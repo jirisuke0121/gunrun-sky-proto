@@ -23,13 +23,20 @@ if (game && hud) {
     spell = true; return rawEmpty?.apply(this, args);
   };
   const ammoBox = document.getElementById('ammoBox');
-  let wasDry = false;
+  let wasDry = false, noteAt = -1e9;
   const RANGE = 35;
   const alive = e => e && !e.dead && !e.remove && !e.rise && !(e.spawnT > 0);
   const Vec = game.Geom.Vector3, proj = new Vec(), dir = new Vec();
   // Screen position of a world point: on screen -> its own pixel; off screen -> the screen edge in that direction.
+  // The HUD size is read once per frame, before any pin is moved. Reading it inside place() (after the previous pin's
+  // style was written) made the browser lay the page out again for every pursuer: about 2.3 ms per frame with 8 of them.
+  // The size itself is cached and refreshed only when the HUD is resized (and once a second as a fallback), so the
+  // frame does not force a layout at all.
+  let w = 0, h = 0, sizeAt = -1e9, sizeDirty = true;
+  try { new ResizeObserver(() => { sizeDirty = true; }).observe(hud); } catch {}
+  addEventListener('resize', () => { sizeDirty = true; });
+  const put = (el, key, value, write) => { if (el[key] !== value) { el[key] = value; write(value); } };
   function place(el, x, y, z, margin, bottomMargin = margin, topMargin = margin) {
-    const w = hud.clientWidth, h = hud.clientHeight;
     const f = Se.getWorldDirection(dir), fl = Math.hypot(f.x, f.z) || 1, fx = f.x / fl, fz = f.z / fl;
     const dx = x - Se.position.x, dz = z - Se.position.z;
     const lx = dx * -fz + dz * fx, lz = dx * fx + dz * fz;      // right / ahead in the camera's horizontal frame
@@ -43,8 +50,8 @@ if (game && hud) {
       const hx = w / 2 - margin, hy = (vy > 0 ? h / 2 - bottomMargin : h / 2 - topMargin), t = Math.min(vx ? hx / Math.abs(vx) : Infinity, vy ? hy / Math.abs(vy) : Infinity);
       px = w / 2 + vx * t; py = h / 2 + vy * t; angle = Math.atan2(vy, vx) * 180 / Math.PI + 90;
     }
-    el.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-50%)`;
-    el.style.setProperty('--turn', angle.toFixed(1) + 'deg');
+    put(el, '_pinAt', `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-50%)`, v => { el.style.transform = v; });
+    put(el, '_pinTurn', angle.toFixed(1) + 'deg', v => el.style.setProperty('--turn', v));
     return onScreen;
   }
   function playing() { return game.modeRef() === 'play' && !game.z.over && !window.skyPracticeMode && !game.z.mission; }
@@ -58,6 +65,7 @@ if (game && hud) {
       requestAnimationFrame(frame); return;
     }
     // ---- pursuers: nearest three that are off screen ----
+    if (sizeDirty || now - sizeAt > 1000 || !w) { w = hud.clientWidth; h = hud.clientHeight; sizeAt = now; sizeDirty = false; }
     const near = [];
     for (const e of Jt) {
       if (!alive(e)) continue;
@@ -71,22 +79,24 @@ if (game && hud) {
       const el = pursuerPins[used];
       const visible = place(el, e.pos.x, e.pos.y + 1.1, e.pos.z, 46, 130, 84);
       if (visible) continue;                                   // on screen: the zombie itself is the marker
-      el.hidden = false; used++;
-      el.dataset.tier = d < 6 ? '3' : d < 12 ? '2' : '1';
+      if (el.hidden) el.hidden = false;
+      used++;
+      const tier = d < 6 ? '3' : d < 12 ? '2' : '1';
+      if (el.dataset.tier !== tier) el.dataset.tier = tier;
     }
-    for (let i = used; i < pursuerPins.length; i++) pursuerPins[i].hidden = true;
+    for (let i = used; i < pursuerPins.length; i++) if (!pursuerPins[i].hidden) pursuerPins[i].hidden = true;
     // ---- empty ----
     const left = Et.ammo + Math.max(0, Et.reserve || 0);
     const dry = U.gunOn && finite() && Et.ammo <= 0 && (Et.reserve || 0) <= 0 && Et.reloadT <= 0;
     // ---- empty: click + note, only while an enemy is close enough that auto-fire would have fired ----
-    note.hidden = !dry;
-    if (dry && ammoBox) {                                                  // sits right above the ammo counter, not in the middle of the view
+    if (note.hidden === dry) note.hidden = !dry;
+    if (dry && ammoBox && (!wasDry || now - noteAt > 500)) { noteAt = now;                                                  // sits right above the ammo counter, not in the middle of the view   (measured twice a second, not every frame)
       const a = ammoBox.getBoundingClientRect(), h = hud.getBoundingClientRect(), scale = window.skyViewport?.snapshot().scale || 1;
       note.style.left = ((a.left + a.width / 2 - h.left) / scale).toFixed(0) + 'px';
       note.style.top = ((a.top - h.top) / scale - 6).toFixed(0) + 'px';
       note.style.transform = 'translate(-50%,-100%)';
     }
-    ammoBox?.classList.toggle('ammo-empty', dry);
+    if (dry !== wasDry) ammoBox?.classList.toggle('ammo-empty', dry);
     if (dry && !wasDry) { try { Tt.empty(); } catch {} }                   // the one click, the moment it runs dry
     if (!dry && left > 0) spell = false;                                   // new rounds: the next dry spell may click again
     wasDry = dry;

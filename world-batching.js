@@ -1,6 +1,9 @@
 // Combine immutable, opaque material groups and explicitly marked decoration.
 // Doors, animated models and transparent sorting stay separate.
-export function mergeStaticMaterialGroups(game, cellSize = 32, { force = false } = {}) {
+// `taggedOnly` + `name`: the late pass (late-batch.js) for markers that are built after the first merge. It takes only
+// objects tagged skyStaticBatch and names its meshes differently, so the wall paint and the ink outline (which look
+// for the two original names) leave them alone.
+export function mergeStaticMaterialGroups(game, cellSize = 32, { force = false, taggedOnly = false, name = 'Merged static material groups' } = {}) {
   const { ue: scene, jn, Geom } = game;
   const { BufferGeometry, Float32Attribute, Mesh, Vector3 } = Geom;
   const interactive = new Set(jn.filter(box => box.type === 'door' || box.type === 'prop' || box.shape).map(box => box.mesh));
@@ -15,7 +18,7 @@ export function mergeStaticMaterialGroups(game, cellSize = 32, { force = false }
       if (!parent.visible) return;
       if (parent.userData.skyStaticBatch) tagged = true;
     }
-    if (!tagged && (object.parent !== scene || object.matrixAutoUpdate || !Array.isArray(object.material))) return;
+    if (!tagged && (taggedOnly || object.parent !== scene || object.matrixAutoUpdate || !Array.isArray(object.material))) return;
     const geometry = object.geometry, attributes = geometry.attributes;
     const total = geometry.index?.count ?? attributes.position?.count ?? 0;
     if (!attributes.position || !attributes.normal || !attributes.uv ||
@@ -78,7 +81,7 @@ export function mergeStaticMaterialGroups(game, cellSize = 32, { force = false }
       geometry.setAttribute('uv', new Float32Attribute(uvs.subarray(0, vertices * 2), 2));
       geometry.setIndex(indices); geometry.computeBoundingBox(); geometry.computeBoundingSphere();
       const mesh = new Mesh(geometry, bucket.material), source = bucket.source;
-      mesh.name = 'Merged static material groups'; mesh.matrixAutoUpdate = false;
+      mesh.name = name; mesh.matrixAutoUpdate = false;
       mesh.castShadow = source.castShadow; mesh.receiveShadow = source.receiveShadow;
       mesh.layers.mask = source.layers.mask; mesh.renderOrder = source.renderOrder;
       mesh.frustumCulled = source.frustumCulled;

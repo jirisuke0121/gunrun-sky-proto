@@ -1,12 +1,12 @@
 // Running style for the existing, baked Unity human. No new model download.
 // Asset-space metres: +Y up, +Z forward, the right hand is on -X.
-import { actionPose, boneMap, solveLimb, landingPose, LANDING_SECONDS } from './human-actions.js?v=20261103-bite-v5';
-export { LANDING_SECONDS, releaseAccent } from './human-actions.js?v=20261030-landing-release-v1';
+import { actionPose, boneMap, solveLimb, landingPose, LANDING_SECONDS } from './human-actions.js?v=20261129-perf-v1';
+export { LANDING_SECONDS, releaseAccent } from './human-actions.js?v=20261129-perf-v1';
 import { landingRollPose, rollTuck, rollTurn, LANDING_ROLL } from './landing-roll.js?v=20261029-edge-assist-v3';
 export { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261029-edge-assist-v3';
 import { wallRunPose, WALLRUN_SAMPLES } from './human-wallrun.js?v=20261027-wallrun-v2';
 export { wallRunFrame, WALLRUN_STRIDE } from './human-wallrun.js?v=20261027-wallrun-v2';
-export { jumpPhase, ledgeAnchor } from './human-actions.js?v=20261030-landing-release-v1';
+export { jumpPhase, ledgeAnchor } from './human-actions.js?v=20261129-perf-v1';
 export const RUN_STRIDE = 3.36;
 export const DASH_STRIDE = 3.8;
 export const RUN_SAMPLES = 24;
