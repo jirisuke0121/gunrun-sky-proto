@@ -2,8 +2,8 @@
 """Pack the playable build (index.html at the zip root) for a portal upload such as Y8.
 
 Usage: python3 tools/make_release_zip.py [output.zip]
-Ships the top-level game pages/scripts/styles and assets/. Leaves out the editors, the
-white-box canyon map, owner/admin pages, benches, docs, server code and the pool/ folder.
+Ships the top-level game pages/scripts/styles and assets/. Leaves out the editors,
+owner/admin pages, benches, docs, server code and the pool/ folder.
 """
 import sys, zipfile
 from pathlib import Path
@@ -12,7 +12,9 @@ root = Path(__file__).resolve().parent.parent
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "sky-corridor-web.zip"
 
 EXCLUDE = {
-    "canyon.html", "canyon-world.js",                       # white-box map (developer only)
+    # canyon.html / canyon-world.js SHIP: the 入門 course a first-time player is sent to is canyon.html?learn=1
+    # (onboarding.js -> guided-intro.js), and the home links to canyon.html?practice=1. Leaving them out made every
+    # first visit a 404 on the portal (found 2026-11-29; the exclusion dated from before the course moved there).
     "hook-editor.html", "hook-editor.js", "wall-jump-candidates.js",  # editors
     "size_check.sh",
     # owner / admin and review pages: never ship them to a portal

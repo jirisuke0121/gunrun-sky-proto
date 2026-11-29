@@ -12,6 +12,13 @@
 - 前のBGMは `?bgm=old`。速さ・スコア・ランキングは変えていない。詳細と計測は `docs/RUN_MUSIC_2026-11-29.md`。
 - テスト：`bench/run-music.test.cjs`、`bench/run-music-browser.cjs`、`voice-sfx.test.cjs`・`voice-sfx-browser.cjs`、`audio-recovery*`、`ambient-wind-browser.cjs`、`guided-start-audio.test.cjs`、`decoy-audio.test.cjs`。実機で聞いた確認は未。
 ## 2026-11-29（続き）物語「囮役」を入れる（文言だけ・点は変えない）
+
+## 2026-11-29（続き3）Y8提出zipに `canyon.html` を入れる
+
+- 提出zip（`tools/make_release_zip.py`）と `size_check.sh` が `canyon.html`・`canyon-world.js` を除外していたため、Y8では初回プレイ（`canyon.html?learn=1` の入門コース）が404になるところだった。除外を外した。容量は 17.18 MB（スマホ枠20MBの86%）。
+- zipを展開して配信し、初回訪問→入門コース／練習コース／通常ホームが404・エラーなしで開くことを確認。
+- 版の切り方（振り切りカウント＋夜明けの時計まで入れて出す）と、出す前に人がやること：`docs/Y8_SUBMIT_2026-11-29.md`。
+
 ## 2026-11-29（続き2）夜明けの時計：開始は夜明け前、2分かけて朝焼けへ（見た目のみ）
 
 - 開始を青い夜明け前にして、生存時間（0〜120秒）に合わせて、空・霧・太陽・環境光・露出・遠景の色合いを朝焼けへ動かす（`dawn-clock.js`）。120秒（クリア）で、これまでの朝焼けの絵と完全に一致する。点・順位・Workerは関係しない。
