@@ -39,7 +39,7 @@ async function dark(p,view){
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}/`;
  const launch=()=>chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});let browser;
  try{browser=await launch();const summary={};
-  const noon=await open(browser,base,'&mood=noon'),dusk=await open(browser,base,'&mood=dusk'),dawn=await open(browser,base,'') /* the default is dawn */;
+  const noon=await open(browser,base,'&mood=noon'),dusk=await open(browser,base,'&mood=dusk'),dawn=await open(browser,base,'&clock=0') /* the default mood is dawn; this measures the full dawn (the dawn clock has its own bench) */;
   const has=p=>p.evaluate(names=>names.map(n=>window.__skyInternals.ue.children.some(c=>c.name===n)),MOOD_MESHES);
   // 1. noon is unchanged
   assert.deepEqual(await has(noon.p),[false,false,false],'noon adds no mood meshes');
