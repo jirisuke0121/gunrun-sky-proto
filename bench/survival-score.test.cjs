@@ -141,3 +141,42 @@ console.log('PASS actual bundled damage/kill hooks, overkill cap, dead/immune ta
   assert.equal(evaluate(120,0,0,{...t.snapshot(),...t.escapes()}).total, 1800, 'shake-offs add no points');
   console.log('PASS shake-off count and combo are presentation only');
 }
+// A shake-off needs real travel (12 m from where the pursuit began) and Rescue does not make one.
+{
+  assert.equal(config.escapeTravel, 12);
+  const make = () => { const f = fixture(); const seen = []; const t = createTracker(f.game, f.runtime, (run, e) => seen.push({ ...run, e })); f.c.life = 3;
+    const run = (seconds, wall, move) => { f.wall(wall); for (let n = 0; n < Math.round(seconds / .05); n++) { f.game.z.t += .05; move(n); f.enemy.pos.x = f.c.pos.x + 3; f.enemy.pos.y = f.c.pos.y; t.step(.05); } };
+    return { f, t, seen, run, forward: () => f.c.pos.x += .3 }; };
+  // 1) Shuttling up and down a 3 m ledge: never 12 m from the start, so no shake-off however often it repeats.
+  { const { f, t, seen, run } = make();
+    run(4, false, n => { f.c.pos.y = Math.floor(n / 20) % 2 ? 3 : 0; });
+    run(3, true, n => { f.c.pos.y = Math.floor(n / 20) % 2 ? 3 : 0; });
+    assert.equal(seen.length, 0, 'under 12 m of travel is not a shake-off'); assert.equal(t.escapes().escapes, 0); assert.deepEqual(t.log(), []); }
+  // 2) Just under and just over 12 m (straight run: 6 m per second).
+  for (const [seconds, expected] of [[1.9, 0], [2.4, 1]]) {
+    const { f, t, seen, run, forward } = make();
+    // The pursuit begins with the chaser close; the player runs `seconds` of it, then stands still while the chaser is cut off
+    // (charge needs 3 s of pursuit, so stand near the start for the rest).
+    run(seconds, false, forward); run(1.2, false, () => {}); run(3, true, () => {});
+    assert.equal(t.escapes().escapes, expected, `${seconds} s of running -> ${expected}`); }
+  // 3) Rescue used during the pursuit: that episode is not counted and the combo survives.
+  { const { f, t, seen, run, forward } = make();
+    run(4, false, forward); run(3, true, forward); run(9, false, forward);          // one valid shake-off, combo 1
+    assert.equal(t.escapes().streak, 1);
+    global.skyRescue = { charges: 3 };
+    try {
+      run(1, false, forward); global.skyRescue.charges = 2; run(3, false, forward); run(3, true, forward);
+      assert.deepEqual(t.escapes(), { escapes: 1, streak: 1, bestStreak: 1 }, 'a Rescue escape adds nothing and keeps the combo');
+      run(9, false, forward); run(4, false, forward); run(3, true, forward);          // an ordinary run afterwards counts again
+      assert.deepEqual(t.escapes(), { escapes: 2, streak: 2, bestStreak: 2 }, 'the combo continues after the Rescue episode');
+    } finally { delete global.skyRescue; } }
+  // 4) The log keeps where, when, the combo and the distance, and is a copy.
+  { const { f, t, run, forward } = make();
+    run(4, false, forward); run(3, true, forward);
+    const log = t.log(); assert.equal(log.length, 1);
+    const [e] = log; assert.equal(e.n, 1); assert.equal(e.combo, 1);
+    for (const k of ['t', 'x', 'y', 'z', 'since', 'travel']) assert.ok(Number.isFinite(e[k]), k);
+    assert.ok(e.travel >= 12 && e.t > e.since && Array.isArray(e.from) && e.from.length === 3);
+    log[0].x = 999; log.length = 0; assert.equal(t.log().length, 1); assert.notEqual(t.log()[0].x, 999); }
+  console.log('PASS shake-off needs 12 m of travel, ignores Rescue escapes, keeps the combo, and is logged');
+}

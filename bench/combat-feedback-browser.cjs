@@ -29,7 +29,7 @@ const port=Number(process.env.SKY_TEST_PORT||18798),base=`http://127.0.0.1:${por
       if(touch)await page.locator('#bStart').tap();else await page.locator('#bStart').click();
       const evidence=await page.evaluate(async()=>{
         const g=__game, sky=__skyInternals, c=g.P, score=skyChallengeScore, nav=g.NAV;
-        // Choose an actual straight, walkable strip, including the chaser's space.
+        // Choose an actual straight, walkable strip, including the chaser's space. The run is 30 x .45 = 13.5 m: a shake-off needs 12 m of travel (escapeTravel).
         const start=nav.nodes.find(n=>Math.abs(n.y)<.1&&Array.from({length:37},(_,i)=>i*.5-3).every(dx=>{
           const id=g.nodeAt(n.x+dx,n.y+.1,n.z);
           return id>=0&&Math.abs(nav.nodes[id].y-n.y)<.1&&
@@ -46,7 +46,7 @@ const port=Number(process.env.SKY_TEST_PORT||18798),base=`http://127.0.0.1:${por
           if(follow){enemy.pos.set(x-3,start.y+.0001,start.z);enemy.node=g.nodeAt(enemy.pos.x,enemy.pos.y+.1,enemy.pos.z);}
           g.updateField();g.GAME.t+=.15;score.step(.15);score.sync();
         }};
-        tick(24);const moving={...score.pursuit()};if(moving.count!==1)throw Error('Native pursuit was not detected');
+        tick(30);const moving={...score.pursuit()};if(moving.count!==1)throw Error('Native pursuit was not detected');
         const beforeEscape=score.current().damage+score.current().kill;
         const ctx=sky.Ut.ctx,master=sky.Ut.master,notes=[],nativeOsc=ctx.createOscillator.bind(ctx);
         ctx.createOscillator=()=>{const o=nativeOsc();notes.push(o);return o;};

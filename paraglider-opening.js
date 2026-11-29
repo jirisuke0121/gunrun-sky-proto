@@ -410,7 +410,7 @@
     if (stats) { stats.landed = [+c.pos.x.toFixed(2), +c.pos.y.toFixed(2), +c.pos.z.toFixed(2)]; stats.rescued = !!rescued; }
     // The run starts here: the replay is recorded from the landing, not from the sky.
     root.skyReplay?.start?.();
-    if (notice) { s.rn?.('着地 · 逃げ切れ'); notice = ''; }
+    if (notice) { s.rn?.('着地 · 引きつけろ'); notice = ''; }
     publish();
   }
   // Called by wv() before the run clock moves. true = the world waits (no clock, no zombie thinking, no respawns).

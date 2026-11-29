@@ -1,0 +1,12 @@
+972 A cidade precisa de 2 minutos para fugir. Atraia os zumbis.
+973 Pule pelos telhados. Atraia, despiste, atraia de novo.
+974 Você é a isca. Use a arma, os itens e o terreno, e não seja pego.
+975 Seja a isca: atraia os zumbis durante os 2 minutos que a cidade precisa para fugir. Você se move e escolhe a rota; a arma mira e atira sozinha para ganhar tempo.
+976 Missão: seja a isca por 2 minutos!
+977 Continue correndo sem ser pego até a cidade fugir.
+978 Atraia os zumbis durante os 2 minutos que a cidade precisa
+979 Pousou · Atraia os zumbis!
+980 Cidade evacuada!
+981 Todos da cidade escaparam
+982 Uma cidade-fortaleza acima das nuvens. A cidade precisa de 2 minutos para fugir: pule pelos telhados e atraia os zumbis. Os zumbis também pulam vãos curtos e escalam pilares. Abra distância com vãos grandes e corridas na parede. A faca os empurra. Numa viga estreita, dá para derrubá-los.
+983 Use as 3 camadas de pontes e o fundo do cânion para atrair os zumbis durante os 2 minutos que a cidade precisa. Os zumbis também pulam vãos curtos e escalam pilares. Abra distância com vãos grandes e corridas na parede. A faca os empurra. Numa viga estreita, dá para derrubá-los.
