@@ -1,0 +1,12 @@
+972 Thị trấn cần 2 phút để sơ tán. Hãy dụ lũ zombie đi.
+973 Nhảy qua mái nhà. Dụ chúng tới, cắt đuôi, rồi dụ tiếp.
+974 Bạn là mồi nhử. Dùng súng, vật phẩm và địa hình, đừng để bị bắt.
+975 Làm mồi nhử: dụ lũ zombie đi trong 2 phút thị trấn cần để sơ tán. Bạn tự di chuyển và chọn đường; súng tự ngắm và bắn để câu thêm thời gian.
+976 Nhiệm vụ: làm mồi nhử trong 2 phút!
+977 Cứ chạy và đừng để bị bắt cho tới khi thị trấn sơ tán xong.
+978 Dụ lũ zombie đi trong 2 phút thị trấn cần để sơ tán
+979 Đã đáp · Dụ chúng đi!
+980 Sơ tán xong!
+981 Mọi người trong thị trấn đã thoát
+982 Thị trấn pháo đài trên biển mây. Thị trấn cần 2 phút để sơ tán: nhảy qua mái nhà và dụ lũ zombie đi. Zombie cũng nhảy qua khe hẹp và leo cột. Dùng khe lớn và chạy tường để bỏ xa. Dao đẩy lùi chúng. Trên xà hẹp, bạn có thể hất chúng xuống.
+983 Dùng cầu 3 tầng và đáy hẻm núi để dụ lũ zombie đi trong 2 phút thị trấn cần để sơ tán. Zombie cũng nhảy qua khe hẹp và leo cột. Dùng khe lớn và chạy tường để bỏ xa. Dao đẩy lùi chúng. Trên xà hẹp, bạn có thể hất chúng xuống.

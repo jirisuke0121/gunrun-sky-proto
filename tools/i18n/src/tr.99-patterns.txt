@@ -98,3 +98,5 @@ p104 Ayaklarına otomatik ateşle yaklaşık değer: yaklaşık $1 m (tavan vb. 
 p105 $1 / $2 sn
 p106 $1 hayaleti · $2 puan
 p107 Kaydedilme: $1 (Japonya saati)
+p108 Tahliye %$1
+p109 Tahliyeye $1 sn kaldı

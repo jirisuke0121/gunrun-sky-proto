@@ -42,7 +42,7 @@ const port=Number(process.env.SKY_TEST_PORT||18811),base=`http://127.0.0.1:${por
    const clock=await page.evaluate(()=>{const r=document.querySelector('#unityScoreHud .unity-counter').getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}});
    const rings=await litBoxes(page);assert.equal(rings.length,1,`${tag}: one ring`);
    assert.ok(rings[0].x<=clock.x&&rings[0].y<=clock.y&&rings[0].x+rings[0].w>=clock.x+clock.w&&rings[0].y+rings[0].h>=clock.y+clock.h,`${tag}: the ring surrounds the clock`);
-   assert.match(await page.textContent('#firstRunGuide h2'),/2分間、生き残れ/);
+   assert.match(await page.textContent('#firstRunGuide h2'),/2分間、囮になれ/);
    assert.equal(await page.evaluate(()=>getComputedStyle(document.getElementById('firstRunGuide')).pointerEvents),'none',`${tag}: the mission light never blocks play`);
    await shot(page,`${tag}-mission`);
    assert.equal((await state(page)).mission,1);
@@ -74,7 +74,7 @@ const port=Number(process.env.SKY_TEST_PORT||18811),base=`http://127.0.0.1:${por
   }
  }
  // ---- The light is translated like the rest of the screen ----
- for(const [lang,mission,bonus] of [['en',/Mission: survive for 2 minutes/,/bigger the score bonus/],['th',/ภารกิจ/,/โบนัสคะแนน/]]){
+ for(const [lang,mission,bonus] of [['en',/Mission: be the decoy for 2 minutes/,/bigger the score bonus/],['th',/ภารกิจ/,/โบนัสคะแนน/]]){
   const ctx=await mk(false),page=await afterCourse(ctx,'index.html',`&lang=${lang}`);
   await page.click('#bStart');await page.waitForFunction(()=>__game.mode==='play');await wait(page,'mission');
   await page.waitForTimeout(300);assert.match(await page.textContent('#firstRunGuide h2'),mission,`${lang}: mission title`);

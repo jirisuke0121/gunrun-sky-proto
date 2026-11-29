@@ -1,3 +1,8 @@
+## 2026-11-29（続き）物語「囮役」を入れる（文言だけ・点は変えない）
+
+- 2分の理由：町の人が逃げるのに2分かかり、主人公はその間ゾンビを引きつける囮。ホーム・初回カード・ミッション・一時停止・着地・節目（避難 25〜100%）・リザルト（避難完了！）を合わせた。一覧は `docs/THEME_DECOY_2026-11-29.md`。`AGENTS.md` の世界観に1行追加。
+- 文言12個とパターン2個を追加（5言語のパックを作り直し）。
+- テスト：単体全部、`onboarding-browser`・`first-run-guide-browser`・`survival-tick-browser`（期待文言を更新。前から落ちていた難易度ボタンの指定も直した）・`i18n-browser`・`i18n-screens-browser`・`combat-feedback-browser`・`survival-score-browser` が通過。`paraglider-opening-browser` は今回の変更の前から失敗している（`trim` of null）。
 ## 2026-11-29（続き）振り切りの数え方を厳しくする（点・ランキングは変えない）
 
 - **その場の上り下りでは数えない**：追われ始めた地点から12 m以上動かないと1回にならない（3 mの段差を往復して8秒ごとに1回取れていた）。`survival-score.js` の `config.escapeTravel`。走り約2秒ぶん。

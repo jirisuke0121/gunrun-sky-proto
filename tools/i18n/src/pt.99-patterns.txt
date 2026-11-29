@@ -98,3 +98,5 @@ p104 Referência com tiro automático nos pés: cerca de $1 m (varia com tetos e
 p105 $1 / $2 s
 p106 Fantasma de $1 · $2 pts
 p107 Registrado em $1 (horário do Japão)
+p108 Evacuação $1%
+p109 Faltam $1 s para a cidade fugir

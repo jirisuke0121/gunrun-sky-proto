@@ -92,7 +92,7 @@
   const clock = () => document.querySelector('#unityScoreHud .unity-counter');
   const missionSpec = () => ({
     kind: 'mission', blocking: false, ms: 5500, place: 'below',
-    title: 'ミッション：2分間、生き残れ！', body: '時間いっぱい逃げ切ればクリア。',
+    title: 'ミッション：2分間、囮になれ！', body: '町の人が逃げ切るまで、捕まらずに逃げ回ればクリア。',
     targets: () => [clock()].filter(Boolean),
     after: () => {},
   });
