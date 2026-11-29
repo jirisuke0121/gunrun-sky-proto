@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx wrangler deploy:*)",
+      "Bash(npx wrangler whoami)",
+      "Bash(npx wrangler deployments list:*)"
+    ]
+  }
+}
