@@ -586,6 +586,7 @@
     clearInterval(timer);
     try {
       recolourSky(game);
+      window.skyDawnClock?.refresh?.(); // the sky above is the plain dawn; during a run the dawn clock owns it (it also notices by itself)
       const world = window.skyLook === 'sky' ? { tinted: 0 }
         : tintWorld(game, window.skyLook === 'town' ? 'town' : window.skyLook === 'townDebug' ? 'debug' : null);
       window.skyLookInfo = { tinted: world.tinted, recoloured: world.recoloured ?? 0, tileMeshes: world.tiles ?? 0, buildings: world.buildings ?? 0, loose: world.loose ?? 0, wood: world.wood ?? 0, extraWalls: world.extraWalls ?? 0, extraWood: world.extraWood ?? 0, looseBoards: world.looseBoards ?? 0, masonry: MASONRY, sameColourNeighbours: world.sameColour ?? 0 };

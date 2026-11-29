@@ -50,6 +50,18 @@ async function dark(p,view){
   // far lights (castle and village windows): on while it is night, one small mesh
   assert.ok(start.lights.visible&&start.lights.opacity===1&&start.lights.named==='Far lights','the far windows are lit at the start: '+JSON.stringify(start.lights));
   assert.ok(start.lights.count>=20&&start.lights.count<=80&&start.lights.triangles<=800,'a few dozen lights in one small mesh: '+JSON.stringify(start.lights));
+  // 1b. the clock owns the sky: when something paints the plain dawn over it while the run clock stands still (look-pass.js
+  //     finishing late during the plane and the glide did exactly this), the night comes back at once, not at the landing
+  await clock.p.evaluate(()=>{const g=window.__skyInternals,S=g.ue;g.z.t=0;S.fog.color.set(0xf6b78e);S.background?.set?.(0xf6b78e);window.__domeBefore=Array.from(g.Se.children.find(c=>c.geometry?.attributes?.color&&c.geometry.attributes.position).geometry.attributes.color.array.slice(0,30));});
+  await clock.p.waitForTimeout(500);
+  const healed=await state(clock.p);
+  assert.ok(luma(healed.fog)<luma(full.fog)-40,'a foreign haze colour is replaced by the night again: '+healed.fog.toString(16));
+  // 1c. each bell says what changes in the sky (dawn.js): cross the first bell and read the line under the clock
+  await clock.p.evaluate(()=>{window.__skyInternals.z.t=29.8});
+  await clock.p.waitForFunction(()=>window.skyDawn?.state?.line==='bell',null,{timeout:30000});
+  const bellSaid=await clock.p.evaluate(()=>({note:window.skyDawn.state.note,shown:!document.querySelector('#dawnLine small').hidden,text:document.querySelector('#dawnLine b').textContent}));
+  assert.equal(bellSaid.note,'\u7a7a\u304c\u767d\u307f\u306f\u3058\u3081\u305f','the first bell says the sky is turning pale');assert.ok(bellSaid.shown&&/1:[23]\d/.test(bellSaid.text),'with the time left: '+JSON.stringify(bellSaid));
+  await clock.p.waitForFunction(()=>!window.skyDawnClock.pulsing?.(),null,{timeout:15000});
   // 2. monotonic over the run, equal to the plain dawn at 120 s
   let prev=null;const samples=[];
   for(const t of [0,10,20,30,45,60,75,90,105,119,120]){
@@ -90,6 +102,6 @@ async function dark(p,view){
   assert.ok(sunUp.peak[0]>sunUp.base[0]*1.5&&sunUp.peak[1]>=sunUp.base[1]&&sunUp.peak[2]===true,'a pulse adds sunlight and shows the shafts: '+JSON.stringify(sunUp));
   assert.ok(Math.abs(sunUp.after[0]-sunUp.base[0])<1e-6&&Math.abs(sunUp.after[1]-sunUp.base[1])<1e-6&&sunUp.after[2]===false,'and then returns exactly');
 
-  console.log(JSON.stringify(summary));console.log('PASS dawn clock: starts before dawn, only brightens, far lights on at night and out by dawn, ends on the plain dawn, off for practice, readable start');
+  console.log(JSON.stringify(summary));console.log('PASS dawn clock: starts before dawn, only brightens, far lights on at night and out by dawn, repaints when painted over, bell lines, ends on the plain dawn, off for practice, readable start');
  }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

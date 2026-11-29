@@ -147,11 +147,20 @@
       const x = Math.min(1, Math.max(0, (game.z?.t || 0) / length()));
       return .5 - .5 * Math.cos(Math.PI * x); // ease in and out: the first seconds stay readable, the last ones open up
     }
+    // What this file last wrote, to notice when something else has painted over it. look-pass.js repaints the sky, the
+    // haze and the dome with the plain dawn when the static world merge is ready, and far-scenery.js / town-foundation.js
+    // build their meshes when they are ready; on some devices that is AFTER the first apply(). The run clock is held
+    // during the plane and the glide, so p did not move and nothing was written again: the flight was in full daylight
+    // and the night fell a second after the landing. Now a foreign haze colour or a new mesh re-applies everything.
+    let wroteHaze = -1, sawFar = null, sawFoundation = null;
+    const overwritten = () => (scene.fog && scene.fog.color.getHex() !== wroteHaze) || window.skyFarScenery?.mesh !== sawFar || window.skyTownFoundation?.mesh !== sawFoundation;
     function frame(now) {
       const p = progress(), level = pulseLevel(now);
+      if (shown >= 0 && overwritten()) { shown = -1; domeAt = -1; }
       // while a pulse runs (and once right after it) the light is set every frame; otherwise only when p moves
       if (level > 0 || pulseLeft > 0 || Math.abs(p - shown) >= .002 || (p !== shown && (p === 0 || p === 1))) {
         apply(p); shown = p; applyPulse(level); pulseLeft = level > 0 ? 1 : 0;
+        wroteHaze = scene.fog ? scene.fog.color.getHex() : -1; sawFar = window.skyFarScenery?.mesh; sawFoundation = window.skyTownFoundation?.mesh;
       }
       requestAnimationFrame(frame);
     }
