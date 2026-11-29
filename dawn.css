@@ -35,3 +35,7 @@ html.sky-dawn #vignette::before{background:radial-gradient(ellipse 80% 86% at 50
 /* the warm glow sits on the TOP edge above the sun (never on the left / right edges, where the red threat edge shows chasers) */
 html.sky-dawn #vignette::after{background:radial-gradient(ellipse 46% 42% at var(--dawn-sx,50%) -8%,rgba(255,206,170,.42) 0%,rgba(255,190,160,.18) 48%,transparent 78%);opacity:calc(var(--dawn-p,0) * .6 + var(--dawn-flash,0) * .9);mix-blend-mode:screen}
 @media(prefers-reduced-motion:reduce){html.sky-dawn #vignette::after{opacity:calc(var(--dawn-p,0) * .55)}}
+/* Clear scene (clear-scene.js): for the few seconds of the morning after a clear, the HUD and the touch controls step
+   aside so the picture is the town, the burning chasers and the plane. Only the "逃げ切った" toast stays. */
+html.sky-clear-scene #hud>:not(#toast):not(#vignette),html.sky-clear-scene #touch,html.sky-clear-scene #skillDock,
+html.sky-clear-scene #skyMinimap,html.sky-clear-scene #threatEdge,html.sky-clear-scene #unityScoreHud,html.sky-clear-scene .edge-pin{opacity:0!important;transition:opacity .5s;pointer-events:none}

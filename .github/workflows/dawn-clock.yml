@@ -25,3 +25,6 @@ jobs:
           fi
       - name: "Dawn clock - starts before dawn, ends on the plain dawn, readable start"
         run: node bench/dawn-clock-browser.cjs
+      # クリアの場面（2026-11-29）：結果が約4秒待つ・タップで飛ばせる・?clearScene=0 は従来の1.4秒・焦げた追手の素材は次のランで戻る。
+      - name: "Clear scene - waits for the morning, a tap skips, materials restored"
+        run: node bench/clear-scene-browser.cjs

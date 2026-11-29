@@ -210,6 +210,29 @@
     // The light itself is dawn-clock.js's: a bell or the clear asks it for a pulse of sunlight (see its PULSE).
     const pulse = (...args) => { try { clock?.pulse?.(...args); } catch { /* presentation only */ } };
 
+    // ---------- charring at sunrise ----------
+    // Each chaser blackens (with a dull red glow at its height) before it falls. The zombie materials are shared between
+    // bodies, so a burning body gets its own copies (same shader hooks and program); they are put back on the next run.
+    const burnt = [];
+    const CHAR = new (game.ue.fog.color.constructor)(0x1c1512), EMBER = new (game.ue.fog.color.constructor)(0x8a2414);
+    function char(e, k, since) {
+      const root3 = e.m?.root; if (!root3 || k <= 0) return;
+      if (!e.dawnBurn) {
+        e.dawnBurn = [];
+        root3.traverse(o => {
+          if (!o.isMesh || !o.material || Array.isArray(o.material) || o.userData.skyInkHull || !o.material.color) return;
+          const m = o.material, c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey;
+          e.dawnBurn.push({ o, m, c, base: m.color.clone() }); o.material = c;
+        });
+        burnt.push(e);
+      }
+      const glow = k * (1 - smooth((since + .2) / 1.2)) * .9; // the glow dies out after it falls
+      for (const b of e.dawnBurn) { b.c.color.copy(b.base).lerp(CHAR, k * .88); if (b.c.emissive) b.c.emissive.copy(EMBER).multiplyScalar(glow); }
+    }
+    function unburn() {
+      for (const e of burnt.splice(0)) { for (const b of e.dawnBurn || []) { b.o.material = b.m; b.c.dispose(); } e.dawnBurn = null; }
+    }
+
     // ---------- HUD ----------
     const $ = id => document.getElementById(id);
     let gauge = null, line = null, lineTimer = 0, gaugeKey = '';
@@ -245,12 +268,14 @@
       clearAt = now;
       const alive = game.Jt.filter(e => !e.dead && !e.remove);
       const sun = root.skySunDir || { x: 1, z: 0 };
-      const order = fallOrder(alive.map(e => ({ x: e.pos.x - game.c.pos.x, z: e.pos.z - game.c.pos.z, boss: e.boss })), sun.x, sun.z);
+      // with the clear scene (clear-scene.js) there is time to watch them char and fall one by one: spread over ~2 s
+      const scene = !!root.skyClearScene?.start?.();
+      const order = fallOrder(alive.map(e => ({ x: e.pos.x - game.c.pos.x, z: e.pos.z - game.c.pos.z, boss: e.boss })), sun.x, sun.z, scene ? 1.9 : .5, scene ? .55 : .18);
       fallen = order.map(o => ({ e: alive[o.index], at: o.at, down: false, t: 0 }));
       const ctx = game.Ut?.ctx;
       if (ctx && game.Ut.master) { try { for (const [at, g] of [[.05, 1], [.75, .85], [1.45, .7]]) toll(ctx, game.Ut.master, ctx.currentTime + at, g); bells += 3; } catch { /* audio is optional */ } }
       pulse(1, 3.2, true);
-      try { root.skyParaglider?.pickup?.(); } catch { /* presentation only */ } // the night watch is over: the plane comes back
+      if (!scene) try { root.skyParaglider?.pickup?.(); } catch { /* presentation only */ } // the night watch is over: the plane comes back
     }
     function frame(now) {
       requestAnimationFrame(frame);
@@ -260,7 +285,7 @@
       if (run && !z.over) {
         p = phase(root.skyChallenge.id, z.t);
         if (mode === 'play') {
-          if (!running || z.t < lastT - .5) { running = true; lastBell = Math.floor(z.t / BELL); clearAt = -1; fallen = []; saidStart = false; rose = p >= (clock?.rise ?? 2); }
+          if (!running || z.t < lastT - .5) { unburn(); running = true; lastBell = Math.floor(z.t / BELL); clearAt = -1; fallen = []; saidStart = false; rose = p >= (clock?.rise ?? 2); }
           // The old town opens with the plane and the paraglider, and the run clock (z.t) is held until the landing: the
           // line comes when the clock starts to move, not when the run is set up.
           if (!saidStart && z.t > 0) { saidStart = true; if (!missionCardDue()) say('start', z.t, 4200); }
@@ -285,15 +310,16 @@
         // The game animates the zombies for 1.4 s after the end (mode 'play'); once the result is up nobody does, so the
         // ones still falling are finished here.
         for (const f of fallen) {
+          if (f.e && !f.e.remove) char(f.e, smooth((t - (f.at - .85)) / .85), t - f.at);
           if (!f.down && t >= f.at && f.e && !f.e.remove) { f.down = true; f.e.dead = true; f.e.deadT = 0; f.e.dawnFell = true; }
           if (f.down && f.t < 1.6) { f.t += dt; f.e.deadT += dt; if (mode !== 'play') f.e.anim(dt); }
         }
       }
       setStars(p);
       if (smoke) { // the last 30 s, and while they fall at sunrise; nothing on a lost run's result
-        // at sunrise the smoke stays on the fallen for a moment, then thins out (2.5 s + 1.5 s)
+        // at sunrise the smoke stays on the charred for the clear scene, then thins out (3.4 s + 1.2 s)
         const after = won && clearAt >= 0 ? (now - clearAt) / 1000 : 0;
-        const level = run && (!z.over || won) ? (won ? 1 - smooth((after - 2.5) / 1.5) : smokeLevel(z.t)) : 0;
+        const level = run && (!z.over || won) ? (won ? 1 - smooth((after - 3.4) / 1.2) : smokeLevel(z.t)) : 0;
         api.state.smoke = smoke.place(level > .01 ? game.Jt.filter(e => (!e.dead || e.dawnFell) && !e.remove && e.pos.y > -40) : [], level);
       }
       const st = api.state; st.p = p; st.flash = flash; st.bells = bells; st.fallen = fallen.filter(f => f.down).length;
