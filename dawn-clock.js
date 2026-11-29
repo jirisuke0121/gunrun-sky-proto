@@ -18,7 +18,10 @@
     haze: 0x6a76a8, skyMid: 0x3b4680, skyTop: 0x141c44, skyLow: 0x3a3f68,
     sunColor: 0xa3b4ec, sunIntensity: 2.4, sunElevation: 13,
     sky: 0xaab6ec, ground: 0x7a7694, ambient: 2.4, exposure: 1.5,
-    far: [.4, .44, .72],           // multiplies the unlit far scenery and the foundation
+    // 11/29 (later the same day): was [.4, .44, .72]. The ridges, the sea of clouds and the castle were paler than the sky,
+    // so the deepest night already read as daybreak. Darker and bluer: they are silhouettes now, and the dawn has further to go.
+    // The light on the town is untouched (docs/WORLD_REVIEW_2026-11-29.md, A).
+    far: [.2, .25, .52],           // multiplies the unlit far scenery and the foundation
     glow: .3,                     // the halo under the horizon: a faint warm edge on the mountains from the start
     glowElevation: -5,            // the VISIBLE sun starts under the ridge and climbs to the light's own angle at dawn
   };
