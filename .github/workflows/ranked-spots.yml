@@ -19,6 +19,7 @@ jobs:
           node bench/start-readiness.test.cjs
           node bench/record-integrity.test.cjs
           node bench/shared-score.test.cjs
+          node bench/extreme-board.test.cjs
           node bench/ranked-spots.test.cjs
           node bench/ranked-ghost.test.cjs
           node bench/audio-recovery.test.cjs

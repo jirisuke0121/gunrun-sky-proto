@@ -19,7 +19,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     }
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-    for (const [map, query] of [['index.html', ''], ['canyon.html', ''], ['index.html', '?bgm=old']]) {
+    for (const [map, query] of [['index.html', ''], ['canyon.html', ''], ['index.html', '?bgm=synth'], ['canyon.html', '?bgm=synth'], ['index.html', '?bgm=old']]) {
       const context = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
       await context.route('**/*', route => {
         const url = route.request().url();
@@ -41,6 +41,43 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
           const r = await page.evaluate(() => ({ music: window.skyRunMusic ?? null, flag: document.body.dataset.skyRunMusic, bgm: window.__skyAudio.bgm }));
           assert.ok(r.music === null && r.flag === 'old' && r.bgm >= 2, `${label}: the old drone pulse is back ${JSON.stringify(r)}`);
           results.push({ map: label, ...r }); continue;
+        }
+        if (query === '') {
+          // the default (2026-11-29): the recorded track (assets/music/determined-pursuit.m4a)
+          const r = await page.evaluate(async () => {
+            const sky = window.__skyInternals, g = window.__game, M = window.skyRunMusic, out = {};
+            const wait = ms => new Promise(res => setTimeout(res, ms));
+            g.S.sendLog = false; g.S.gunOn = g.S.autoFire = false; g.GAME.spawnT = g.GAME.surgeT = 1e9; g.P.invuln = 1e9;
+            for (const e of sky.Jt) e.pos.set(g.P.pos.x + 90, g.P.pos.y, g.P.pos.z + 90);
+            const t0 = performance.now();
+            while (!M.track.playing && performance.now() - t0 < 20000) await wait(100);
+            out.loadMs = Math.round(performance.now() - t0); out.mode = M.mode; out.oldPulse0 = window.__skyAudio.bgm;
+            const level = async (ms) => {
+              const ctx = sky.Ut.ctx, an = ctx.createAnalyser(); an.fftSize = 2048; M.trackNodes.gain.connect(an);
+              const buf = new Float32Array(an.fftSize); let peak = 0, sum = 0, n = 0; const end = performance.now() + ms;
+              while (performance.now() < end) { an.getFloatTimeDomainData(buf); for (const v of buf) { peak = Math.max(peak, Math.abs(v)); sum += v * v; n++; } await wait(20); }
+              M.trackNodes.gain.disconnect(an); return { peak: +peak.toFixed(3), rms: +Math.sqrt(sum / n).toFixed(3) };
+            };
+            const phase = async (speed, threat) => { M.force.speed = speed; M.force.threat = threat; await wait(2500); return { ...(await level(2500)), ...M.track }; };
+            out.calm = await phase(0, 0); out.run = await phase(9, 0); out.chased = await phase(9, 1);
+            M.force.threat = 0; await wait(1500); M.release(); await wait(400); out.breath = M.track; await wait(2500); out.after = M.track;
+            out.quantize = +(M.quantize(sky.Ut.ctx.currentTime) - sky.Ut.ctx.currentTime).toFixed(3);
+            out.oldPulse = window.__skyAudio.bgm - out.oldPulse0;
+            sky.z.over = true; await wait(900); out.afterEnd = { running: M.state.running, playing: M.track.playing }; sky.z.over = false;
+            M.force.speed = M.force.threat = null;
+            return out;
+          });
+          console.log(label, 'track', JSON.stringify({ loadMs: r.loadMs, calm: [r.calm.rms, r.calm.cutoff], run: [r.run.peak, r.run.rms, r.run.cutoff], chased: [r.chased.rms, r.chased.level], breath: r.breath.cutoff }));
+          assert.ok(r.mode === 'track' && r.calm.loaded && r.calm.playing && Math.abs(r.calm.duration - 108) < .2, `${label}: the recorded track plays ${JSON.stringify(r.calm)}`);
+          assert.equal(r.oldPulse, 0, `${label}: the old drone pulse stays silent`);
+          assert.ok(r.run.peak < .3 && r.run.rms > .01 && r.run.rms < .06, `${label}: track level near the synthesized music (rms 0.035) ${JSON.stringify(r.run)}`);
+          assert.ok(r.calm.cutoff < r.run.cutoff, `${label}: muffled when standing, open when running ${r.calm.cutoff} -> ${r.run.cutoff}`);
+          assert.ok(r.chased.level < r.run.level * .75, `${label}: close zombies make it quieter ${r.run.level} -> ${r.chased.level}`);
+          assert.ok(r.breath.cutoff < 1500 && r.after.cutoff > 5000, `${label}: a shaken-off chase gives a short muffled breath ${r.breath.cutoff} -> ${r.after.cutoff}`);
+          assert.equal(r.quantize, 0, `${label}: the stinger is not delayed`);
+          assert.ok(r.afterEnd.running === false && r.afterEnd.playing === false, `${label}: the track stops when the run ends`);
+          assert.deepEqual(errors, [], `${label}: no page errors`);
+          results.push({ map: label, track: true, loadMs: r.loadMs }); continue;
         }
         const r = await page.evaluate(async () => {
           const sky = window.__skyInternals, g = window.__game, M = window.skyRunMusic, out = {};

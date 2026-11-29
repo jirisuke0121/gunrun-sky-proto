@@ -15,13 +15,20 @@
     knifeDmg: 1.4, stompUp: 9.5, slideCool: 2,
   });
   const entries = Object.entries(settings);
+  // The shared board ranks Easy/Normal/Hard together. The trial tier (超ベリーハード) has its own
+  // board from 2026-11-29: same fixed settings, scored like Hard (×1.2), never mixed into the shared one.
+  const shared = Object.freeze(['easy', 'normal', 'hard']);
+  const separate = Object.freeze({ extreme: 'hard' });
+  // The difficulty whose score factor a ranked run uses (extreme → hard).
+  const scoreAs = id => separate[id] || id;
   function eligible(record) {
-    if (!['easy', 'normal', 'hard'].includes(record.challenge?.id)) return false;
+    const id = record.challenge?.id;
+    if (!shared.includes(id) && !Object.hasOwn(separate, id)) return false;
     const fixed = record.challenge?.fixedSettings;
     return fixed && entries.every(([key, value]) => fixed[key] === value &&
       (!Object.hasOwn(record.settings || {}, key) || record.settings[key] === value));
   }
-  const rules = Object.freeze({ version, settings, eligible });
+  const rules = Object.freeze({ version, settings, eligible, shared, separate, scoreAs });
   if (typeof module === 'object' && module.exports) module.exports = rules;
   else root.skyRankedRules = rules;
 })(globalThis);

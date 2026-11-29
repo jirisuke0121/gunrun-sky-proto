@@ -1,4 +1,4 @@
-// Deterministic check of run-music.js with a fake AudioContext and a fake clock: the per-bar pattern of each
+// Deterministic check of run-music.js (the synthesized music, ?bgm=synth) with a fake AudioContext and a fake clock: the per-bar pattern of each
 // layer, the break after a release, the stinger grid, stall recovery, and that the old drone yields to it.
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
 const src = fs.readFileSync(__dirname + '/../run-music.js', 'utf8');
@@ -15,7 +15,8 @@ function fakeAudio() {
   };
   return { ctx, counts };
 }
-function load({ query = '', state = 'normal' } = {}) {
+// The synthesized music is ?bgm=synth since 2026-11-29 (the default is a recorded track, checked in the browser bench).
+function load({ query = '?bgm=synth', state = 'normal' } = {}) {
   const { ctx, counts } = fakeAudio();
   let now = 0, intervals = [], loadFn = null;
   const c = { vel: { x: 0, y: 0, z: 0 }, state }, z = { over: false };
@@ -96,4 +97,7 @@ const enh = fs.readFileSync(__dirname + '/../enhancements.js', 'utf8'), ten = fs
 assert.ok(enh.includes("!window.skyRunMusic?.on"), 'the old drone yields to the run music');
 assert.ok(ten.includes('window.skyRunMusic?.release?.()') && ten.includes('window.skyRunMusic?.quantize?.(') && ten.includes('live && !window.skyRunMusic?.on'), 'tension-music.js: release, stinger grid and pad hand-off');
 for (const page of ['index.html', 'canyon.html']) assert.ok(fs.readFileSync(__dirname + '/../' + page, 'utf8').includes('./run-music.js?v='), page + ' loads run-music.js');
+// the default is the recorded track; without fetch / decoding it falls back to the synthesized music
+{ const d = load({ query: '' }), D = d.win.skyRunMusic; assert.equal(D.mode, 'track'); d.advance(1); assert.equal(D.mode, 'synth', 'no fetch: falls back to the synthesized music'); d.advance(2); assert.ok(D.state.running && D.stats.notes.kick > 0, 'and it plays'); }
+assert.ok(fs.existsSync(__dirname + '/../assets/music/determined-pursuit.m4a') && src.includes('assets/music/determined-pursuit.m4a'), 'the track ships');
 console.log('run-music: ok', JSON.stringify({ calm, run, rush, flow, oscPerSec: +(g.counts.osc / g.ctx.currentTime).toFixed(1) }));

@@ -977,6 +977,12 @@
 976	夜明け前	Before dawn
 977	深夜	Deep night
 978	月のない夜	Moonless night
+979	試作：スコアはハードと同じ ×1.2 ｜ 専用ランキング	Trial: scores like Hard (×1.2) | own ranking
+980	超ベリーハード（試作・専用ランキング）	Extreme (trial, own ranking)
+981	専用ランキング	Own ranking
+982	超ベリーハード（試作）	Extreme (trial)
+983	超ベリーハードの最高スコア順（ハードと同じ ×1.2）。全難易度共通とは分けて表示します。	Best Extreme scores (scored like Hard, ×1.2). Shown apart from the all-difficulty ranking.
+984	超ベリーハードのランキングは、サーバーの更新後に表示されます。	The Extreme ranking appears once the server is updated.
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

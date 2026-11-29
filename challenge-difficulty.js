@@ -11,8 +11,8 @@
     { id: 'normal', lives: 5, spacing: 4, health: 8, name: 'ノーマル', note: '段差・隙間・壁走りで繰り返し追跡を引き離す。銃で逃げる時間を作る', startSpeed: 6, maxSpeed: 6.8, counts: [4, 5, 6], initial: 4, interval: 1.6, flank: .3, ahead: .35, drop: .15, lull: 4, quiet: 18, lead: 5, warn: 2.5 },
     { id: 'hard', lives: 3, spacing: 4, health: 12, name: 'ハード', note: '技を連続させ、敵の配置から着地点と逃走路を選ぶ。銃は押し落としと足止めに使う', startSpeed: 6.8, maxSpeed: 8, counts: [8, 8, 8], initial: 8, interval: .25, flank: .5, ahead: .5, drop: .25, lull: 0, quiet: 12, lead: 4, warn: 2.2 },
     // Trial tier (2026-11-12): Hard's bodies, speed, health and routing, plus zombie kinds (zombie-types.js): a fast
-    // fragile runner and a slow tough brute among the ordinary ones. It is not part of the shared ranking: the Worker
-    // scores only easy/normal/hard, so these runs are stored but never ranked.
+    // fragile runner and a slow tough brute among the ordinary ones. It is not part of the shared ranking: from
+    // 2026-11-29 it has its own board (scored like Hard ×1.2, ranked-rules.js `separate`), never mixed into the shared one.
     { id: 'extreme', lives: 3, spacing: 4, health: 12, name: '超ベリーハード', note: 'ハードの追跡に、足の速い個体（体力半分）と倒れにくい個体（体力2倍・押しても動きにくい）が混ざる', startSpeed: 6.8, maxSpeed: 8, counts: [8, 8, 8], initial: 8, interval: .25, flank: .5, ahead: .5, drop: .25, lull: 0, quiet: 12, lead: 3.2, warn: 2.2, trial: true, types: true },
     { id: 'legacy', name: '自由調整', note: '従来の設定・追跡者・ランキング', counts: [] },
   ];
@@ -88,8 +88,8 @@
     return ladderExits.get(edge.ladder);
   }
   const currentSpeed = p => { const r = range(p); return r.start + (r.end - r.start) * Math.min(1, Math.max(0, game?.z.t || 0) / (p.ramp || 80)); };
-  // The server's board for a difficulty. The trial tier has no board of its own; its screens show the shared one.
-  const rankingDifficulty = id => ['easy', 'normal', 'hard', 'extreme'].includes(id) ? 'all' : id;
+  // The server's board for a difficulty. The trial tier has its own board ('extreme').
+  const rankingDifficulty = id => ['easy', 'normal', 'hard'].includes(id) ? 'all' : id;
   // Local best and ghost: the trial tier keeps its own, so it never overwrites the shared-board best.
   const localScope = id => id === 'extreme' ? 'extreme' : rankingDifficulty(id);
   const key = base => (active === 'legacy' ? base : `${base}-${version}-${localScope(active)}`) + (oldTownSwingPreview ? '-oldtown-swing-preview' : debug ? '-debug' : '');
@@ -162,7 +162,7 @@
     selector.disabled = selected === 'legacy';
     const scoreBonus = document.getElementById('challengeScoreBonus');
     scoreBonus.hidden = !preset;
-    scoreBonus.textContent = level(selected).trial ? '試作：スコアはハードと同じ ×1.2 ｜ ランキング対象外' : `スコアボーナス ×${(1 + .1 * levels.indexOf(level(selected))).toFixed(1)} ｜ 生存・撃破の両方に適用`;
+    scoreBonus.textContent = level(selected).trial ? '試作：スコアはハードと同じ ×1.2 ｜ 専用ランキング' : `スコアボーナス ×${(1 + .1 * levels.indexOf(level(selected))).toFixed(1)} ｜ 生存・撃破の両方に適用`;
     const custom = document.getElementById('challengeCustom');
     custom.checked = selected === 'legacy';
     custom.disabled = game.modeRef() !== 'menu';
@@ -347,7 +347,7 @@
       game = internals;
       window.installSkyStartReadiness(game);
       const selector = document.getElementById('challengeDifficulty');
-      for (const p of levels) if (p.id !== 'legacy') selector.add(new Option(p.trial ? `${p.name}（試作・ランキング対象外）` : `${p.name}（スコア ×${(1 + .1 * levels.indexOf(p)).toFixed(1)}）`, p.id));
+      for (const p of levels) if (p.id !== 'legacy') selector.add(new Option(p.trial ? `${p.name}（試作・専用ランキング）` : `${p.name}（スコア ×${(1 + .1 * levels.indexOf(p)).toFixed(1)}）`, p.id));
       selector.addEventListener('change', () => select(selector.value));
       document.getElementById('challengeCustom').addEventListener('change', event => {
         select(event.target.checked ? 'legacy' : lastPreset);

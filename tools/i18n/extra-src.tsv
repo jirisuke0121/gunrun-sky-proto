@@ -336,3 +336,9 @@ WASDで移動 · スペースで飛び降りる	WASD to steer · Space to jump o
 夜明け前	Before dawn
 深夜	Deep night
 月のない夜	Moonless night
+試作：スコアはハードと同じ ×1.2 ｜ 専用ランキング	Trial: scores like Hard (×1.2) | own ranking
+超ベリーハード（試作・専用ランキング）	Extreme (trial, own ranking)
+専用ランキング	Own ranking
+超ベリーハード（試作）	Extreme (trial)
+超ベリーハードの最高スコア順（ハードと同じ ×1.2）。全難易度共通とは分けて表示します。	Best Extreme scores (scored like Hard, ×1.2). Shown apart from the all-difficulty ranking.
+超ベリーハードのランキングは、サーバーの更新後に表示されます。	The Extreme ranking appears once the server is updated.
