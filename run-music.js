@@ -4,7 +4,9 @@
 // "being chased" tension but nothing of the speed. This replaces the drone during play (the old one comes back with
 // ?bgm=old). The pulse period, the low-life screen edge, the release swell and the run-end stingers stay as they were.
 //
-//   tempo    156 BPM, 16th-note steps, A minor, one chord per bar: Am F C G.
+//   tempo    156 BPM, 16th-note steps, A minor, one chord per bar: Am F C G. Every other 8 bars the bass jumps octaves
+//            and the arpeggio turns around; the last bar of each 8 ends with a clap roll (when running).
+//   clock    60 s left: up a semitone (with a crash). 20 s left: 164 BPM. Both at a bar line, never back down in a run.
 //   layers   calm   soft four-on-the-floor kick + pad (the pad dips on each kick)
 //            run    horizontal speed 2.5 -> 5.5 m/s: clap on 2 and 4, open hats on the off-beats, rolling bass
 //            rush   speed 6.3 -> 9 m/s (dash, zipline, hook, long drops): closed 16th hats, the bass filter opens
@@ -29,7 +31,8 @@
     const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
     const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-    const BPM = 156, STEP = 60 / BPM / 4, LOOK = 0.3;
+    const BPM = 156, BPM_LAST = 164, LOOK = 0.3;
+    let STEP = 60 / BPM / 4;
     // Bus level, measured (bench/run-music-browser.cjs): full music about 0.035 RMS before the master volume, close to
     // the old drone + pulse (0.02) and well under a handgun shot; zombie growls stay on top when they are near.
     const LEVEL = .18;
@@ -37,12 +40,15 @@
     const PADS = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 261.6, 329.6], [196, 246.9, 293.7]];
     const ARPS = [[440, 523.3, 659.3, 880], [349.2, 440, 523.3, 698.5], [392, 523.3, 659.3, 784], [392, 493.9, 587.3, 784]];
     const ARP_ORDER = [0, 1, 2, 3, 2, 1, 2, 3, 0, 2, 1, 3, 2, 3, 1, 2];
-    const BASS = [0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 2];   // 0 rest (kick), 1 root, 2 fifth
+    const BASS = [0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 2];   // 0 rest (kick), 1 root, 2 fifth, 3 octave
+    const BASS_B = [0, 1, 3, 1, 0, 1, 3, 1, 0, 1, 3, 1, 0, 2, 3, 2];
+    const ARP_ORDER_B = [3, 2, 1, 0, 1, 2, 1, 0, 3, 1, 2, 0, 1, 0, 2, 1];
+    const BASS_MUL = [0, 1, 1.5, 2];
 
-    const notes = { kick: 0, clap: 0, hat: 0, open: 0, bass: 0, arp: 0, arpHi: 0, riser: 0, crash: 0 };
-    const stats = { notes, bars: 0, breaks: 0, releases: 0, starts: 0, peakRun: 0, peakRush: 0, peakFlow: 0, maxLateMs: 0, skipped: 0 };
-    const force = { speed: null, chain: null, threat: null };
-    let nodes = null, buffers = null, running = false, nextT = 0, step = 0, bar = 0, breakBar = -1, wantBreak = false, barSeen = -1, riserBar = -1;
+    const notes = { kick: 0, clap: 0, hat: 0, open: 0, bass: 0, arp: 0, arpHi: 0, riser: 0, crash: 0, fill: 0 };
+    const stats = { notes, stage: 0, stageAt: {}, bars: 0, breaks: 0, releases: 0, starts: 0, peakRun: 0, peakRush: 0, peakFlow: 0, maxLateMs: 0, skipped: 0 };
+    const force = { speed: null, chain: null, threat: null, remaining: null, look: null };   // look: tests only
+    let nodes = null, buffers = null, running = false, nextT = 0, step = 0, bar = 0, breakBar = -1, wantBreak = false, barSeen = -1, riserBar = -1, stage = 0, tr = 1;
     let run = 0, rush = 0, flow = 0, chain = 0, threat = 0, lastTick = performance.now();
 
     // ---------- drum hits, rendered once ----------
@@ -73,7 +79,7 @@
       const fb = ctx.createGain(); fb.gain.value = .32;
       const echoLp = ctx.createBiquadFilter(); echoLp.type = 'lowpass'; echoLp.frequency.value = 2600;
       arp.connect(echo); echo.connect(echoLp); echoLp.connect(fb); fb.connect(echo); echoLp.connect(bus);
-      return { bus, drums, padLevel, pump, padLp, oscs, bass, arp };
+      return { bus, drums, padLevel, pump, padLp, oscs, bass, arp, echo };
     }
 
     // ---------- voices ----------
@@ -105,14 +111,21 @@
     }
 
     function playStep(ctx, s, b, t) {
-      const pad = PADS[b % 4], root = ROOTS[b % 4];
       // Bar events go on the first step played in the bar, so a skipped step (a long stall) cannot lose them.
       if (b !== barSeen) {
         barSeen = b; stats.bars++;
         if (wantBreak && breakBar < b) { breakBar = b; wantBreak = false; stats.breaks++; }
-        pad.forEach((f, i) => nodes.oscs[i].frequency.setTargetAtTime(f, t, .03));
+        const left = remaining(), next = left <= 20 ? 2 : left <= 60 ? 1 : 0;
+        if (next > stage) {
+          stage = next; stats.stage = stage; stats.stageAt[stage] = b;
+          tr = Math.pow(2, 1 / 12);
+          if (stage === 2) { STEP = 60 / BPM_LAST / 4; nodes.echo.delayTime.setValueAtTime(STEP * 3, t); }
+          if (b !== breakBar + 1) { hit(ctx, buffers.crash, t, .36); notes.crash++; }
+        }
+        PADS[b % 4].forEach((f, i) => nodes.oscs[i].frequency.setTargetAtTime(f * tr, t, .03));
         if (b === breakBar + 1 && breakBar >= 0) { hit(ctx, buffers.crash, t, .42); notes.crash++; }
       }
+      const root = ROOTS[b % 4] * tr, alt = Math.floor(b / 8) % 2 === 1;
       const inBreak = b === breakBar;
       if (inBreak) {
         if (s >= 8 && riserBar !== b) { riserBar = b; riser(ctx, t, STEP * (16 - s)); notes.riser++; }
@@ -123,19 +136,24 @@
         nodes.pump.gain.setValueAtTime(.3, t); nodes.pump.gain.linearRampToValueAtTime(1, t + STEP * 2.6);
       }
       if (run > .3 && (s === 4 || s === 12)) { hit(ctx, buffers.clap, t, .36 * smooth(.3, .7, run)); notes.clap++; }
+      else if (run > .3 && b % 8 === 7 && s >= 13) { hit(ctx, buffers.clap, t, (.14 + .06 * (s - 13)) * smooth(.3, .7, run), 1.05); notes.fill++; }
       if (run > .15 && s % 4 === 2) { hit(ctx, buffers.open, t, .16 * smooth(.15, .6, run)); notes.open++; }
       if (rush > .05 && s % 2 === 1) { hit(ctx, buffers.hat, t, (s % 4 === 3 ? .17 : .11) * rush, 1 + (s % 4 === 1 ? .04 : 0)); notes.hat++; }
       else if (run > .5 && s % 4 === 0) { hit(ctx, buffers.hat, t, .08 * run); notes.hat++; }
-      const bn = BASS[s];
-      if (bn && run > .12) { bassNote(ctx, t, (bn === 2 ? root * 1.5 : root) * 2, rush * (1 - .6 * threat)); notes.bass++; }
+      const bn = (alt ? BASS_B : BASS)[s];
+      if (bn && run > .12) { bassNote(ctx, t, root * BASS_MUL[bn] * 2, rush * (1 - .6 * threat)); notes.bass++; }
       if (flow > .05) {
-        const tones = ARPS[b % 4], f = tones[ARP_ORDER[s]];
+        const f = ARPS[b % 4][(alt ? ARP_ORDER_B : ARP_ORDER)[s]] * tr;
         arpNote(ctx, t, f, .05 * flow); notes.arp++;
         if (chain >= 4) { arpNote(ctx, t, f * 2, .022 * flow); notes.arpHi++; }
       }
     }
 
     // ---------- levels ----------
+    function remaining() {
+      if (force.remaining != null) return force.remaining;
+      return (z.mission?.limit || 120) - (z.t || 0);
+    }
     function liveNow() {
       return game.modeRef() === 'play' && !z.over && !window.skyGuidedIntro?.blocked
         && !window.skyHookTutorial?.worldPaused && !window.skyContextTutorial?.worldPaused;
@@ -166,7 +184,7 @@
         return;
       }
       if (ctx.state !== 'running') return;
-      if (!running) { running = true; stats.starts++; step = 0; bar = 0; breakBar = -1; wantBreak = false; barSeen = -1; riserBar = -1; nextT = t + .06; }
+      if (!running) { running = true; stats.starts++; step = 0; bar = 0; breakBar = -1; wantBreak = false; barSeen = -1; riserBar = -1; stage = 0; tr = 1; STEP = 60 / BPM / 4; nodes.echo.delayTime.setValueAtTime(STEP * 3, t); nextT = t + .06; }
       nodes.bus.gain.setTargetAtTime(LEVEL * (1 - .35 * threat), t, .3);
       nodes.padLevel.gain.setTargetAtTime(.075 * (1 - .4 * run) * (1 - .3 * threat), t, .4);
       nodes.padLp.frequency.setTargetAtTime(700 + 900 * run, t, .4);
@@ -176,7 +194,7 @@
         stats.maxLateMs = Math.max(stats.maxLateMs, Math.round((t - nextT) * 1000)); stats.skipped += missed;
         nextT += missed * STEP; step += missed; bar += Math.floor(step / 16); step %= 16;
       }
-      while (nextT < t + LOOK) {
+      while (nextT < t + (force.look ?? LOOK)) {
         try { playStep(ctx, step, bar, nextT); } catch {}
         nextT += STEP; step++;
         if (step === 16) { step = 0; bar++; }
@@ -185,7 +203,8 @@
     setInterval(tick, 50);
 
     window.skyRunMusic = {
-      on: true, bpm: BPM, step: STEP, stats, force,
+      on: true, stats, force,
+      get bpm() { return 60 / STEP / 4; }, get step() { return STEP; },
       // A chase was shaken off (tension-music.js): the next bar is a break, then everything comes back with a crash.
       release() { if (running) { wantBreak = true; stats.releases++; } },
       // The next 8th note after time t, for the run-end stinger; t itself when the music is not running.
@@ -196,7 +215,7 @@
         const q = ref + k * grid;
         return q >= t && q - t <= grid + 1e-6 ? q : t;
       },
-      get state() { return { running, bar, step, breakBar, run: +run.toFixed(2), rush: +rush.toFixed(2), flow: +flow.toFixed(2), chain, threat: +threat.toFixed(2), level: nodes ? +nodes.bus.gain.value.toFixed(3) : 0 }; },
+      get state() { return { running, bar, step, breakBar, stage, bpm: Math.round(60 / STEP / 4), semitones: Math.round(12 * Math.log2(tr)), run: +run.toFixed(2), rush: +rush.toFixed(2), flow: +flow.toFixed(2), chain, threat: +threat.toFixed(2), level: nodes ? +nodes.bus.gain.value.toFixed(3) : 0 }; },
       get nodes() { return nodes; },
       tick,
     };

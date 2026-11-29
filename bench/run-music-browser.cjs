@@ -49,6 +49,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
           for (const e of sky.Jt) e.pos.set(g.P.pos.x + 90, g.P.pos.y, g.P.pos.z + 90);
           // time each scheduler tick
           const realTick = M.tick; let ticks = 0, spent = 0, worst = 0;
+          // A software-rendered main thread stalls for a second or more at times; a 2 s look-ahead keeps every step
+          // (the pattern itself is checked step by step in run-music.test.cjs).
+          M.force.look = 2;
           await wait(600);
           out.running = M.state.running; out.oldPulse0 = window.__skyAudio.bgm;
           const peakOf = async (ms) => {
@@ -63,9 +66,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
           const diff = (a, b) => Object.fromEntries(Object.keys(b).map(k => [k, b[k] - a[k]]));
           const phase = async (speed, chain, threat, ms = 3200) => {
             M.force.speed = speed; M.force.chain = chain; M.force.threat = threat;
-            await wait(1500);
+            await wait(3000);
             const a = count(), lv = await peakOf(ms);
-            return { notes: diff(a, count()), ...lv, state: M.state, skipped: M.stats.skipped, bars: M.stats.bars };
+            return { notes: diff(a, count()), ...lv, state: M.state, mode: sky.modeRef(), over: sky.z.over, ctx: sky.Ut.ctx.state, skipped: M.stats.skipped, bars: M.stats.bars };
           };
           const t0 = performance.now();
           window.__tickProbe = setInterval(() => { const s = performance.now(); realTick(); const d = performance.now() - s; ticks++; spent += d; worst = Math.max(worst, d); }, 50);
@@ -78,7 +81,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
           M.force.threat = 0;
           const b0 = { ...M.stats }, n0 = count();
           M.release();
-          await wait(4200);
+          await wait(6500);
           out.release = { breaks: M.stats.breaks - b0.breaks, notes: diff(n0, count()) };
           clearInterval(window.__tickProbe);
           out.tick = { ticks, avgMs: +(spent / ticks).toFixed(3), worstMs: +worst.toFixed(2), wallS: +((performance.now() - t0) / 1000).toFixed(1) };
@@ -89,6 +92,24 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
           out.stinger = window.skyStinger.play('time');
           out.oldPulse = window.__skyAudio.bgm - out.oldPulse0;
           out.pad = window.skyTension && true;
+          // speed sound effects (speed-sfx.js): a fast takeoff adds a sweep, a slow one does not; passing a zombie whooshes on its side
+          const S = window.skySpeedSfx, P = g.P;
+          S.force.speed = 8; const t0s = S.stats.takeoff; sky.Tt.jump(); sky.Tt.vault(); out.fastTakeoff = S.stats.takeoff - t0s;
+          S.force.speed = 3; const t1s = S.stats.takeoff; sky.Tt.jump(); out.slowTakeoff = S.stats.takeoff - t1s;
+          S.force.speed = 8; P.vel.set(8, 0, 0);
+          const zom = sky.Jt.find(e => !e.dead && !e.remove); zom.rise = null; zom.act = null; zom.fall = null; zom.spawnT = 0;
+          const n0m = S.stats.nearMiss;
+          for (let i = 0; i <= 16; i++) { zom.pos.set(P.pos.x + 3 - i * .4, P.pos.y, P.pos.z + 1); S.tick(); }
+          out.nearMiss = S.stats.nearMiss - n0m; out.nearSide = S.stats.last?.side;
+          zom.pos.set(P.pos.x + 90, P.pos.y, P.pos.z + 90);
+          const n1m = S.stats.nearMiss;
+          for (let i = 0; i <= 16; i++) { zom.pos.set(P.pos.x + 3 - i * .4, P.pos.y, P.pos.z + 3); S.tick(); }   // 3 m to the side: no whoosh
+          out.farMiss = S.stats.nearMiss - n1m;
+          zom.pos.set(P.pos.x + 90, P.pos.y, P.pos.z + 90); P.vel.set(0, 0, 0); S.force.speed = null;
+          // the clock stages (60 s / 20 s left)
+          M.force.remaining = 59; await wait(4000); out.stage1 = { ...M.state };
+          M.force.remaining = 19; await wait(4000); out.stage2 = { ...M.state };
+          M.force.remaining = null; M.force.look = null;
           // the run ends: the music stops
           sky.z.over = true; await wait(400); out.afterEnd = M.state.running; sky.z.over = false;
           M.force.speed = M.force.chain = M.force.threat = null;
@@ -99,7 +120,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
         assert.equal(r.oldPulse, 0, `${label}: the old drone pulse stays silent`);
         // The exact per-bar pattern is checked in run-music.test.cjs; a software-rendered main thread can skip steps here.
         assert.ok(n('calm').kick >= 3 && n('calm').clap + n('calm').bass + n('calm').hat + n('calm').open + n('calm').arp === 0, `${label}: calm is kick + pad ${JSON.stringify(r.calm)}`);
-        assert.ok(n('run').clap > 0 && n('run').open > 0 && n('run').bass > 0 && n('run').arp === 0, `${label}: running adds clap, open hats, bass ${JSON.stringify(n('run'))}`);
+        assert.ok(n('run').clap > 0 && n('run').open > 0 && n('run').bass > 0 && n('run').arp === 0, `${label}: running adds clap, open hats, bass ${JSON.stringify(r.run)}`);
         assert.ok(n('rush').hat > n('run').hat, `${label}: rush adds 16th hats ${JSON.stringify([n('run'), n('rush')])}`);
         assert.ok(n('flow').arp > 0, `${label}: a FLOW chain adds the arpeggio ${JSON.stringify(n('flow'))}`);
         assert.ok(r.chased.state.level < r.flow.state.level * .7, `${label}: close zombies make the music quieter ${r.flow.state.level} -> ${r.chased.state.level}`);
@@ -108,6 +129,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
         assert.ok(r.release.breaks === 1 && r.release.notes.riser === 1 && r.release.notes.crash === 1, `${label}: a release gives one break, a riser and a crash ${JSON.stringify(r.release)}`);
         assert.ok(r.quantize.delay >= 0 && r.quantize.delay <= .2, `${label}: stinger waits at most one 8th ${JSON.stringify(r.quantize)}`);
         assert.ok(r.stinger === true, `${label}: stinger plays`);
+        assert.ok(r.fastTakeoff === 2 && r.slowTakeoff === 0, `${label}: fast takeoffs get the speed sweep ${r.fastTakeoff}/${r.slowTakeoff}`);
+        assert.ok(r.nearMiss === 1 && r.farMiss === 0 && ['left', 'right'].includes(r.nearSide), `${label}: one near-miss whoosh passing at 1 m, none at 3 m ${JSON.stringify([r.nearMiss, r.farMiss, r.nearSide])}`);
+        assert.ok(r.stage1.stage === 1 && r.stage1.semitones === 1 && r.stage1.bpm === 156 && r.stage2.stage === 2 && r.stage2.bpm === 164, `${label}: clock stages ${JSON.stringify([r.stage1, r.stage2])}`);
         assert.ok(r.afterEnd === false, `${label}: music stops when the run ends`);
         assert.ok(r.tick.avgMs < .5, `${label}: scheduler is cheap and on time ${JSON.stringify(r.tick)} skipped ${r.skipped}`);
         assert.deepEqual(errors, [], `${label}: no page errors`);

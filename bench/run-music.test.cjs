@@ -37,7 +37,7 @@ function load({ query = '', state = 'normal' } = {}) {
 const g = load(), M = g.win.skyRunMusic;
 assert.ok(M.on, 'installed');
 const BAR = M.step * 16;
-const measure = (speed, chain, threat, bars = 4) => {
+const measure = (speed, chain, threat, bars = 8) => {
   M.force.speed = speed; M.force.chain = chain; M.force.threat = threat;
   g.advance(3);                                         // let the levels settle
   const a = { ...M.stats.notes }, b0 = M.stats.bars;
@@ -48,13 +48,16 @@ const measure = (speed, chain, threat, bars = 4) => {
 const calm = measure(0, 0, 0);
 assert.deepEqual([calm.kick, calm.clap, calm.open, calm.hat, calm.bass, calm.arp], [4, 0, 0, 0, 0, 0], 'calm bar: four kicks only ' + JSON.stringify(calm));
 const run = measure(5.8, 0, 0);
-assert.ok(run.kick === 4 && run.clap === 2 && run.open === 4 && run.hat === 4 && Math.abs(run.bass - 12) < .3 && run.arp === 0, 'run bar ' + JSON.stringify(run));
+assert.ok(run.kick === 4 && run.clap === 2 && run.fill <= .75 && run.open === 4 && run.hat === 4 && Math.abs(run.bass - 12) < .3 && run.arp === 0, 'run bar ' + JSON.stringify(run));
 const rush = measure(9, 0, 0);
 assert.ok(rush.hat >= 8 && rush.bass >= 11.7, 'rush bar: 16th hats ' + JSON.stringify(rush));
 const flow = measure(9, 5, 0);
 assert.ok(flow.arp >= 15.7 && flow.arp <= 16 && flow.arpHi === flow.arp, 'flow bar: 16 arp steps, an octave on top from 4 links ' + JSON.stringify(flow));
 const flow2 = measure(9, 2, 0);
 assert.ok(flow2.arp >= 15.7 && flow2.arp <= 16 && flow2.arpHi === 0, 'flow of 2 links: one arp voice per step ' + JSON.stringify(flow2));
+// 8-bar sections: bars 8-15 use the octave bass; the last bar of each 8 ends with a 3-hit clap roll
+{ const fills = M.stats.notes.fill; M.force.speed = 5.8; g.advance(BAR * 16); const per16 = M.stats.notes.fill - fills;
+  assert.ok(per16 >= 5 && per16 <= 7, 'two clap rolls per 16 bars ' + per16); }
 // threat makes it quieter and thins the bass
 M.force.threat = 0; g.advance(2); const loud = M.nodes.bus.gain.value;
 M.force.threat = 1; g.advance(2); const quiet = M.nodes.bus.gain.value;
@@ -72,6 +75,14 @@ for (let i = 0; i < 20; i++) {
   const t = g.ctx.currentTime, q = M.quantize(t), grid = M.step * 2;
   assert.ok(q >= t && q - t <= grid + 1e-6, 'within one 8th');
 }
+// the clock: 60 s left -> up a semitone, 20 s left -> 164 BPM, each once, at a bar line
+{ const h = load(), H = h.win.skyRunMusic; H.force.speed = 5.8; H.force.remaining = 90; h.advance(3);
+  assert.equal(H.state.stage, 0); assert.equal(H.state.bpm, 156);
+  assert.equal(H.state.semitones, 0);
+  H.force.remaining = 59; h.advance(H.step * 16 * 2); assert.equal(H.state.stage, 1, 'stage 1 at 60 s'); assert.equal(H.state.semitones, 1, 'up a semitone'); assert.equal(H.state.bpm, 156);
+  H.force.remaining = 19; h.advance(H.step * 16 * 2); assert.equal(H.state.stage, 2); assert.equal(H.state.bpm, 164, '164 BPM in the last 20 s');
+  H.force.remaining = 100; h.advance(H.step * 16 * 2); assert.equal(H.state.stage, 2, 'never back down within a run');
+  h.z.over = true; h.advance(.3); h.z.over = false; H.force.remaining = 120; h.advance(.5); assert.equal(H.state.stage, 0, 'a new run starts at stage 0'); assert.equal(H.state.bpm, 156); }
 // a 1 s main-thread stall: steps are skipped and counted, the bar stays on the clock
 { const before = M.state.bar * 16 + M.state.step; g.ctx.currentTime += 1; g.advance(.05);
   const after = M.state.bar * 16 + M.state.step; assert.ok(M.stats.skipped >= 7 && M.stats.skipped <= 9, 'stall skipped ' + M.stats.skipped);
