@@ -57,12 +57,13 @@ async function dark(p,view){
   assert.ok(prev.far.every(v=>Math.abs(v-1)<1e-6),'far scenery tint is gone at dawn');
   summary.samples=samples;
   // 3. practice / guided stay in dawn; clockAt freezes
-  await clock.p.evaluate(()=>{window.__skyInternals.z.t=0;window.skyPracticeMode=true});await clock.p.waitForTimeout(400);
+  // the flag alone makes other modules look for the practice course's data, so give them an empty one while it is on
+  await clock.p.evaluate(()=>{window.__skyInternals.z.t=0;window.skyPracticeCourse={wallSpots:[],dashPositions:[]};window.skyPracticeMode=true});await clock.p.waitForTimeout(400);
   assert.equal((await state(clock.p)).p,1,'practice and the guided course stay in full dawn');
   const f=await state(frozen.p);assert.ok(Math.abs(f.p-.5)<.01,'clockAt=0.5 freezes at half: '+f.p);
   await frozen.p.evaluate(()=>{window.__skyInternals.z.t=100});await frozen.p.waitForTimeout(300);assert.ok(Math.abs((await state(frozen.p)).p-.5)<.01,'a frozen clock ignores run time');
   // 4. the start of the run is dark but readable
-  await clock.p.evaluate(()=>{window.skyPracticeMode=false;window.__skyInternals.z.t=0});await clock.p.waitForTimeout(400);
+  await clock.p.evaluate(()=>{window.skyPracticeMode=false;delete window.skyPracticeCourse;window.__skyInternals.z.t=0});await clock.p.waitForTimeout(400);
   summary.dark=[];
   for(const view of VIEWS){const a=await dark(plain.p,view),b=await dark(clock.p,view);summary.dark.push([+a.toFixed(3),+b.toFixed(3)]);
    assert.ok(b<=.2&&b-a<.12,`the start is too dark in a fixed view (${JSON.stringify(view)}): dawn ${a} -> start ${b}`);}
