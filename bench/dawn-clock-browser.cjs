@@ -48,7 +48,9 @@ async function dark(p,view){
   // 2. monotonic over the run, equal to the plain dawn at 120 s
   let prev=null;const samples=[];
   for(const t of [0,10,20,30,45,60,75,90,105,119,120]){
-   await clock.p.evaluate(t=>{window.__skyInternals.z.t=t},t);await clock.p.waitForTimeout(t===120?2600:250); // at 120 s dawn.js lifts the exposure for ~1.8 s (the sunrise flash), then it is the plain dawn again
+   await clock.p.evaluate(t=>{window.__skyInternals.z.t=t},t);await clock.p.waitForTimeout(250);
+   // a bell (30/60/90 s) or the clear (120 s) adds a pulse of sunlight for ~3 s (pulse()); measure the light after it
+   await clock.p.waitForFunction(()=>!window.skyDawnClock.pulsing?.(),null,{timeout:8000});await clock.p.waitForTimeout(100);
    const s=await state(clock.p);samples.push([t,+s.p.toFixed(3),+s.ambient.toFixed(3),luma(s.fog)|0]);
    if(prev){assert.ok(s.p>=prev.p&&luma(s.fog)>=luma(prev.fog)-.01&&s.sunIntensity>=prev.sunIntensity-1e-6&&s.exposure<=prev.exposure+1e-6,`brightness never goes down (t=${t})`)}
    prev=s;
@@ -68,6 +70,19 @@ async function dark(p,view){
   for(const view of VIEWS){const a=await dark(plain.p,view),b=await dark(clock.p,view);summary.dark.push([+a.toFixed(3),+b.toFixed(3)]);
    assert.ok(b<=.2&&b-a<.12,`the start is too dark in a fixed view (${JSON.stringify(view)}): dawn ${a} -> start ${b}`);}
   for(const o of [plain,clock,frozen])assert.deepEqual(o.errors,[],'no page errors');
+  // 5. the visible sun climbs from under the ridge while the light keeps its angle; a pulse only adds light and ends
+  // measured last, with the other pages closed: a page that is not alone gets few animation frames
+  for(const o of [plain,frozen])await o.ctx.close();
+  const sunUp=await clock.p.evaluate(async()=>{const g=window.__skyInternals,out={},frames=n=>new Promise(r=>{const f=()=>--n?requestAnimationFrame(f):r();requestAnimationFrame(f)});g.z.t=0;await new Promise(r=>setTimeout(r,500));await frames(3);
+   const sun=g.ue.children.find(o=>o.isDirectionalLight&&o.castShadow),R=window.__game.debug.renderer;
+   out.glowStart=window.skyGlowDir.y;out.lightStart=window.skySunDir.y;out.base=[sun.intensity,R.toneMappingExposure];
+   window.skyDawnClock.pulse(1,5,true);await new Promise(r=>setTimeout(r,500));await frames(2);out.peak=[sun.intensity,R.toneMappingExposure,g.ue.children.find(o=>o.name==='Sun shafts')?.visible];
+   await new Promise(r=>{const w=()=>window.skyDawnClock.pulsing()?setTimeout(w,100):r();w()});await frames(3);out.after=[sun.intensity,R.toneMappingExposure,g.ue.children.find(o=>o.name==='Sun shafts')?.visible];return out});
+  summary.sunUp=sunUp;
+  assert.ok(sunUp.glowStart<0&&sunUp.lightStart>.2,'the visible sun starts under the horizon, the light stays high: '+JSON.stringify(sunUp));
+  assert.ok(sunUp.peak[0]>sunUp.base[0]*1.5&&sunUp.peak[1]>=sunUp.base[1]&&sunUp.peak[2]===true,'a pulse adds sunlight and shows the shafts: '+JSON.stringify(sunUp));
+  assert.ok(Math.abs(sunUp.after[0]-sunUp.base[0])<1e-6&&Math.abs(sunUp.after[1]-sunUp.base[1])<1e-6&&sunUp.after[2]===false,'and then returns exactly');
+
   console.log(JSON.stringify(summary));console.log('PASS dawn clock: starts before dawn, only brightens, ends on the plain dawn, off for practice, readable start');
  }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -61,7 +61,8 @@
     material.blending = 2; // AdditiveBlending
     const glow = new Sprite(material);
     glow.name = 'Sun glow'; glow.scale.set(420, 420, 1); glow.frustumCulled = false; glow.renderOrder = 1;
-    glow.onBeforeRender = (renderer, scene, camera) => { glow.position.copy(camera.position).addScaledVector(window.skySunDir, 420); glow.updateMatrixWorld(); };
+    // window.skyGlowDir: dawn-clock.js lets the visible sun climb while the light keeps its angle
+    glow.onBeforeRender = (renderer, scene, camera) => { glow.position.copy(camera.position).addScaledVector(window.skyGlowDir || window.skySunDir, 420); glow.updateMatrixWorld(); };
     game.ue.add(glow);
   }
 

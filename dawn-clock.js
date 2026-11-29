@@ -19,8 +19,14 @@
     sunColor: 0xa3b4ec, sunIntensity: 2.4, sunElevation: 13,
     sky: 0xaab6ec, ground: 0x7a7694, ambient: 2.4, exposure: 1.5,
     far: [.4, .44, .72],           // multiplies the unlit far scenery and the foundation
-    glow: 0,                      // the sun's halo only appears as the sun comes up
+    glow: .3,                     // the halo under the horizon: a faint warm edge on the mountains from the start
+    glowElevation: -5,            // the VISIBLE sun starts under the ridge and climbs to the light's own angle at dawn
   };
+  // The visible sun and the light are separate: the light keeps a high angle all night (a low sun put 39% of a west-alley
+  // view in near-black, see above), and only the halo climbs, so "the sun is coming up" can be seen without dark shadows.
+  // A pulse (dawn.js: every 30 s bell and the clear) is a short burst of warm sunlight on the town: the sun gets stronger
+  // and warmer, the halo swells and, on the clear, light shafts fan out from it. It only ever adds light.
+  const PULSE = { sunBoost: 1.1, warm: 0xffc890, glowSwell: .6, exposure: .14 };
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   let tries = 0;
   const timer = setInterval(() => {
@@ -50,6 +56,38 @@
     const lerp = (x, y, p) => x + (y - x) * p;
     const glow = () => scene.children.find(o => o.name === 'Sun glow');
     let shown = -1, domeAt = -1, lastTint = '';
+    // the visible sun's own direction (mood.js draws the halo along window.skyGlowDir when it is set)
+    const glowDir = window.skySunDir.clone(); window.skyGlowDir = glowDir;
+    const shafts = buildShafts();
+    let pulseAt = -1, pulseLen = 0, pulseGain = 0, pulseShafts = false, pulseLeft = 0, glowBase = 0;
+    function pulseLevel(now) {
+      if (pulseAt < 0) return 0;
+      const t = (now - pulseAt) / 1000;
+      if (t >= pulseLen) { pulseAt = -1; return 0; }
+      const rise = Math.min(1, t / .45), fall = 1 - smooth(pulseLen * .35, pulseLen, t);
+      return pulseGain * rise * rise * (3 - 2 * rise) * fall;
+    }
+    // Light shafts: ONE mesh, a fan of thin additive wedges from the sun, shown only while a clear pulse is on.
+    function buildShafts() {
+      const G = game.Geom; if (!G?.BufferGeometry) return null;
+      const pos = [], col = [], N = 14;
+      let seed = 1129; const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2 + rand() * .3, w = .025 + rand() * .035, len = 150 + rand() * 170, k = .45 + rand() * .55;
+        const p1 = [Math.cos(a - w) * len, Math.sin(a - w) * len], p2 = [Math.cos(a + w) * len, Math.sin(a + w) * len];
+        pos.push(0, 0, 0, p1[0], p1[1], 0, p2[0], p2[1], 0); col.push(k, k * .86, k * .62, 0, 0, 0, 0, 0, 0);
+      }
+      const geometry = new G.BufferGeometry();
+      geometry.setAttribute('position', new G.Float32Attribute(new Float32Array(pos), 3));
+      geometry.setAttribute('color', new G.Float32Attribute(new Float32Array(col), 3));
+      const material = new G.Basic({ vertexColors: true, transparent: true, depthWrite: false, fog: false });
+      material.blending = 2; material.side = 2; material.opacity = 0;
+      const mesh = new G.Mesh(geometry, material);
+      mesh.name = 'Sun shafts'; mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 1; mesh.castShadow = mesh.receiveShadow = false;
+      mesh.onBeforeRender = (r, s, cam) => { mesh.position.copy(cam.position).addScaledVector(glowDir, 400); mesh.quaternion.copy(cam.quaternion); mesh.updateMatrixWorld(); };
+      scene.add(mesh);
+      return mesh;
+    }
 
     // The dome is the same three-stop gradient look-pass.js paints, written for an in-between palette.
     function paintDome(p) {
@@ -77,8 +115,21 @@
       if (renderer) renderer.toneMappingExposure = lerp(PRE.exposure, END.exposure, p);
       const tint = PRE.far.map(v => lerp(v, 1, p));
       for (const mesh of [window.skyFarScenery?.mesh, window.skyTownFoundation?.mesh]) mesh?.material?.color?.setRGB(...tint);
-      const g = glow(); if (g) g.material.opacity = smooth(.35, 1, p);
+      const ge = lerp(PRE.glowElevation * Math.PI / 180, endElevation, p);
+      glowDir.set(heading[0] * Math.cos(ge), Math.sin(ge), heading[1] * Math.cos(ge)).normalize();
+      glowBase = lerp(PRE.glow, 1, smooth(0, .7, p));
       if (Math.abs(p - domeAt) >= .01 || p === 1 || p === 0) { paintDome(p); domeAt = p; }
+    }
+    // the pulse on top of apply(p): only adds sunlight, then returns exactly to apply(p)'s values
+    function applyPulse(level) {
+      const g = glow();
+      if (g) { g.material.opacity = Math.min(1, glowBase * (1 + PULSE.glowSwell * level)); const s = 420 * (1 + PULSE.glowSwell * level); g.scale.set(s, s, 1); }
+      if (level > 0) {
+        sun.intensity *= 1 + PULSE.sunBoost * level;
+        sun.color.lerp(b.set(PULSE.warm), .75 * level); hemi.color.lerp(b.set(PULSE.warm), .25 * level);
+        if (renderer) renderer.toneMappingExposure *= 1 + PULSE.exposure * level;
+      }
+      if (shafts) { const o = pulseShafts ? Math.min(1, level * 1.3) * .5 : 0; shafts.material.opacity = o; shafts.visible = o > .01; }
     }
     function progress() {
       if (FROZEN !== null) return FROZEN;
@@ -90,12 +141,21 @@
       const x = Math.min(1, Math.max(0, (game.z?.t || 0) / length()));
       return .5 - .5 * Math.cos(Math.PI * x); // ease in and out: the first seconds stay readable, the last ones open up
     }
-    function frame() {
-      const p = progress();
-      if (Math.abs(p - shown) >= .002 || (p !== shown && (p === 0 || p === 1))) { apply(p); shown = p; }
+    function frame(now) {
+      const p = progress(), level = pulseLevel(now);
+      // while a pulse runs (and once right after it) the light is set every frame; otherwise only when p moves
+      if (level > 0 || pulseLeft > 0 || Math.abs(p - shown) >= .002 || (p !== shown && (p === 0 || p === 1))) {
+        apply(p); shown = p; applyPulse(level); pulseLeft = level > 0 ? 1 : 0;
+      }
       requestAnimationFrame(frame);
     }
-    window.skyDawnClock = { progress: () => shown, pre: PRE, end: END, refresh() { shown = -1; domeAt = -1; } }; // refresh: re-apply after PRE is edited (tuning)
+    // pulse(gain, seconds, shafts): dawn.js calls it on each bell (small) and on the clear (full, with shafts).
+    const pulse = (gain = .5, seconds = 2.2, withShafts = false) => {
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { gain *= .4; withShafts = false; }
+      pulseAt = performance.now(); pulseLen = seconds; pulseGain = Math.min(1, gain); pulseShafts = withShafts;
+    };
+    window.skyDawnClock = { progress: () => shown, pre: PRE, end: END, pulse, pulsing: () => pulseAt >= 0, glowDir,
+      refresh() { shown = -1; domeAt = -1; } }; // refresh: re-apply after PRE is edited (tuning)
     requestAnimationFrame(frame);
   }
 })();

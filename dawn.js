@@ -9,7 +9,7 @@
 //            Every 30 s (the survival payout) a bell tolls and the sky takes a visible step toward morning; the clear is
 //            always exactly the plain dawn.
 //   stars    ONE small mesh of stars, fading out as the sky lightens.
-//   clear    the sun breaks over the mountains (a short exposure flash), and the zombies fall one after another (the boss
+//   clear    the sun breaks over the mountains (dawn-clock.js pulse() with light shafts), and the zombies fall one after another (the boss
 //            last) after the run has ended: they are not counted as kills.
 //   HUD      the clock icon becomes a small rising sun, a line under the clock says how long until sunrise when the clock
 //            starts and at every bell, and the result says how far the sunrise was.
@@ -144,14 +144,8 @@
       if (level === starsAt) return;
       starsAt = level; stars.mesh.material.opacity = level; stars.mesh.visible = level > .015;
     }
-    // The clear flash: a short lift of the exposure while the clock is at the plain dawn (so nothing else is moving it).
-    // dawn-clock.js writes the exposure only when its progress changes, which it does not at the end of a run.
-    let flashed = false;
-    function flashExposure(flash) {
-      if (!renderer || !clock?.end) return;
-      if (flash > 0) { renderer.toneMappingExposure = clock.end.exposure * (1 + .1 * flash); flashed = true; }
-      else if (flashed) { renderer.toneMappingExposure = clock.end.exposure; flashed = false; }
-    }
+    // The light itself is dawn-clock.js's: a bell or the clear asks it for a pulse of sunlight (see its PULSE).
+    const pulse = (...args) => { try { clock?.pulse?.(...args); } catch { /* presentation only */ } };
 
     // ---------- HUD ----------
     const $ = id => document.getElementById(id);
@@ -191,6 +185,7 @@
       fallen = order.map(o => ({ e: alive[o.index], at: o.at, down: false, t: 0 }));
       const ctx = game.Ut?.ctx;
       if (ctx && game.Ut.master) { try { for (const [at, g] of [[.05, 1], [.75, .85], [1.45, .7]]) toll(ctx, game.Ut.master, ctx.currentTime + at, g); bells += 3; } catch { /* audio is optional */ } }
+      pulse(1, 3.2, true);
     }
     function frame(now) {
       requestAnimationFrame(frame);
@@ -207,7 +202,7 @@
           const bell = Math.min(3, Math.floor(z.t / BELL));
           // Only a bell crossed just now tolls (a clock jump in a test or after a long pause is silent), like the payout.
           if (bell === lastBell + 1 && z.t - bell * BELL < 1) {
-            bells++; say('bell', z.t, 2600);
+            bells++; say('bell', z.t, 2600); pulse(.85, 2.8);
             const ctx = game.Ut?.ctx; if (ctx && game.Ut.master) { try { toll(ctx, game.Ut.master, ctx.currentTime + .02); } catch { /* audio is optional */ } }
           }
           lastBell = bell; lastT = z.t;
@@ -226,7 +221,7 @@
           if (f.down && f.t < 1.6) { f.t += dt; f.e.deadT += dt; if (mode !== 'play') f.e.anim(dt); }
         }
       }
-      setStars(p); flashExposure(+flash.toFixed(3));
+      setStars(p);
       const st = api.state; st.p = p; st.flash = flash; st.bells = bells; st.fallen = fallen.filter(f => f.down).length;
       if (hud()) {
         const p = !run ? 1 : won ? 1 : clamp(z.t / RUN, 0, 1), key = (Math.round(p * 60) / 60).toFixed(3) + '|' + (won ? 1 : 0);
