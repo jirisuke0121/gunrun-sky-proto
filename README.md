@@ -1,3 +1,11 @@
+## 2026-11-29 疾走感のBGM（合成音・容量+0）
+
+- プレイ中のBGMを、低いうなり＋脈拍から、156 BPMのリズムのある曲に（`run-music.js`、音声ファイルなし）。走る速さでクラップ・ハット・ベースが増え、ダッシュ・ジップ・フックで16分のハイハット、技の連続（FLOW 2以上）でアルペジオが重なる。振り切ったら1小節抜いて、ノイズの上昇とクラッシュで戻る。
+- ゾンビが近いほど曲を最大35%下げる（うなり声と足音を隠さない。前は逆に大きくしていた）。走り切り・感染・落下の音は次の8分音符の頭に合わせる（最大0.19秒）。
+- 前のBGMは `?bgm=old`。速さ・スコア・ランキングは変えていない。詳細と計測は `docs/RUN_MUSIC_2026-11-29.md`。
+- テスト：`bench/run-music.test.cjs`、`bench/run-music-browser.cjs`、`voice-sfx.test.cjs`・`voice-sfx-browser.cjs`、`audio-recovery*`、`ambient-wind-browser.cjs`、`guided-start-audio.test.cjs`、`decoy-audio.test.cjs`。実機で聞いた確認は未。
+## 2026-11-29（続き）物語「囮役」を入れる（文言だけ・点は変えない）
+
 ## 2026-11-29（続き3）Y8提出zipに `canyon.html` を入れる
 
 - 提出zip（`tools/make_release_zip.py`）と `size_check.sh` が `canyon.html`・`canyon-world.js` を除外していたため、Y8では初回プレイ（`canyon.html?learn=1` の入門コース）が404になるところだった。除外を外した。容量は 17.18 MB（スマホ枠20MBの86%）。

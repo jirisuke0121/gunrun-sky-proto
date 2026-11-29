@@ -851,7 +851,8 @@ if (window.T2?.GLTFLoader) {
     loops.reel.osc.frequency.setTargetAtTime(100 + reel * 160, t, 0.08);
     // Background music: a low detuned drone with a slow heartbeat pulse. It is
     // synthesized here (no audio files), so it adds no download weight.
-    const bgmLive = mode === 'play' && !z.over;
+    // run-music.js (2026-11-28) takes over the BGM during play; ?bgm=old keeps this drone.
+    const bgmLive = mode === 'play' && !z.over && !window.skyRunMusic?.on;
     if (bgmLive && !bgmNodes) bgmNodes = makeBgm();
     if (bgmNodes) {
       bgmNodes.out.gain.setTargetAtTime(bgmLive ? 0.07 * (window.skyTension?.bgmGain?.() ?? 1) : 0, t, bgmLive ? 0.8 : 0.25);

@@ -66,14 +66,14 @@
       if (live && high && value < .25) {
         high = false;
         const t = performance.now() / 1000;
-        if (t - lastRelease > 12 && ctx && Ut.master) { lastRelease = t; stats.release++; try { swell(ctx); } catch {} }
+        if (t - lastRelease > 12 && ctx && Ut.master) { lastRelease = t; stats.release++; try { swell(ctx); } catch {} window.skyRunMusic?.release?.(); }
       }
       if (!live) high = false;
       if (ctx && Ut.master) {
         if (live && !pad) { try { pad = makePad(ctx); } catch {} }
         if (pad) {
           const now = ctx.currentTime;
-          pad.out.gain.setTargetAtTime(live ? clamp((value - .12) / .88, 0, 1) * .05 : 0, now, .25);
+          pad.out.gain.setTargetAtTime(live && !window.skyRunMusic?.on ? clamp((value - .12) / .88, 0, 1) * .05 : 0, now, .25);
           pad.lp.frequency.setTargetAtTime(220 + 1500 * value * value, now, .25);
         }
       }
@@ -127,7 +127,9 @@
         const ctx = Ut?.ctx;
         if (!ctx || !Ut.master) return false;
         const kind = STINGERS[reason] ? reason : 'caught';
-        try { STINGERS[kind](ctx, ctx.currentTime, Ut.master); } catch { return false; }
+        // On the next 8th note of run-music.js when it is playing (at most 0.19 s later).
+        const at = Math.max(ctx.currentTime, window.skyRunMusic?.quantize?.(ctx.currentTime) ?? ctx.currentTime);
+        try { STINGERS[kind](ctx, at, Ut.master); } catch { return false; }
         stats.stingers[kind] = (stats.stingers[kind] || 0) + 1;
         return true;
       },
