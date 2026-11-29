@@ -14,10 +14,18 @@
   // the blue light; the ground light is kept near the dawn's because a low sun (7 deg) with the shadows on (high quality)
   // put 39% of a west-alley view in near-black. Hence ambient / exposure are ABOVE the dawn's here: the colours are
   // darker and bluer, so what reaches the eye is still dimmer.
+  const AMBIENT_NIGHT = 3.5; // see PRE.sunIntensity: the sky light carries the night's readability
   const PRE = {
     haze: 0x6a76a8, skyMid: 0x3b4680, skyTop: 0x141c44, skyLow: 0x3a3f68,
-    sunColor: 0xa3b4ec, sunIntensity: 2.4, sunElevation: 13,
-    sky: 0xaab6ec, ground: 0x7a7694, ambient: 2.4, exposure: 1.5,
+    // 11/29 late: the night has NO sun. A sunrise is read from the DIRECTION of the light (one side of everything lit
+    // warm, the other side in shade), not from the brightness. Before this the night kept a 2.4 sun at 13 deg (2.8 at
+    // dawn), so the town was already sunlit at night and the morning only got a little warmer. Now the night is a faint
+    // cool moonlight and the town is kept readable by the sky light (ambient) instead; the sun comes up at rise.p.
+    sunColor: 0x9fb0e8, sunIntensity: .35, sunElevation: 13,
+    sky: 0xaab6ec, ground: 0x7a7694, ambient: AMBIENT_NIGHT, exposure: 1.5,
+    // The sunrise moment: the visible sun crests the ridge at p = rise.p (Hard: during the second bell) and the sunlight
+    // comes in over `width` of p, low (elevation) and gold, then climbs to the plain dawn by p = 1.
+    rise: { p: .5, width: [.03, .07], color: 0xffa25e, intensity: 2.7, elevation: 6, crest: 2, ambient: 2.6, exposure: 1.42 },
     // 11/29 (later the same day): was [.4, .44, .72]. The ridges, the sea of clouds and the castle were paler than the sky,
     // so the deepest night already read as daybreak. Darker and bluer: they are silhouettes now, and the dawn has further to go.
     // The light on the town is untouched (docs/WORLD_REVIEW_2026-11-29.md, A).
@@ -178,17 +186,22 @@
     function apply(p) {
       const haze = blend(PRE.haze, END.haze, p);
       scene.background?.copy?.(haze); scene.fog?.color.copy(haze);
-      const elevation = lerp(PRE.sunElevation * Math.PI / 180, endElevation, p);
+      // the sun: moonlight until the crest, then the sunrise comes in low and gold and climbs to the plain dawn
+      const R = PRE.rise, up = smooth(R.p - R.width[0], R.p + R.width[1], p), after = smooth(R.p, 1, p), rad = Math.PI / 180;
+      const elevation = lerp(PRE.sunElevation * rad, lerp(R.elevation * rad, endElevation, after), up);
       window.skySunDir.set(heading[0] * Math.cos(elevation), Math.sin(elevation), heading[1] * Math.cos(elevation)).normalize();
-      sun.color.copy(blend(PRE.sunColor, END.sunColor, p)); sun.intensity = lerp(PRE.sunIntensity, END.sunIntensity, p);
+      sun.color.copy(blend(PRE.sunColor, R.color, up)).lerp(b.set(END.sunColor), after); sun.intensity = lerp(PRE.sunIntensity, lerp(R.intensity, END.sunIntensity, after), up);
       hemi.color.copy(blend(PRE.sky, END.sky, p)); hemi.groundColor.copy(blend(PRE.ground, END.ground, p));
-      window.skyAmbient = lerp(PRE.ambient, END.ambient, p);
-      if (renderer) renderer.toneMappingExposure = lerp(PRE.exposure, END.exposure, p);
+      // the sky light holds the night's level until the sun is up (it dropped with p before: just before the crest the
+      // town had neither, 14% near-black in a fixed view), then hands over to the sun
+      window.skyAmbient = lerp(PRE.ambient, lerp(R.ambient, END.ambient, after), up);
+      if (renderer) renderer.toneMappingExposure = lerp(PRE.exposure, lerp(R.exposure, END.exposure, after), up);
       const tint = PRE.far.map(v => lerp(v, 1, p));
       for (const mesh of [window.skyFarScenery?.mesh, window.skyTownFoundation?.mesh]) mesh?.material?.color?.setRGB(...tint);
       const lights = window.skyFarScenery?.lights;
       if (lights) { const k = 1 - smooth(PRE.lights[0], PRE.lights[1], p); lights.material.opacity = k; lights.visible = k > .01; }
-      const ge = lerp(PRE.glowElevation * Math.PI / 180, endElevation, p);
+      // the visible sun: under the ridge until the crest (rise.crest deg at rise.p), then up with the light
+      const ge = p < R.p ? lerp(PRE.glowElevation * rad, R.crest * rad, p / R.p) : lerp(R.crest * rad, endElevation, smooth(R.p, 1, p));
       glowDir.set(heading[0] * Math.cos(ge), Math.sin(ge), heading[1] * Math.cos(ge)).normalize();
       glowBase = lerp(PRE.glow, 1, smooth(0, .7, p));
       if (Math.abs(p - domeAt) >= .01 || p === 1 || p === 0) { paintDome(p); paintBand(p); domeAt = p; }
@@ -248,7 +261,7 @@
       if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { gain *= .4; withShafts = false; }
       pulseAt = performance.now(); pulseLen = seconds; pulseGain = Math.min(1, gain); pulseShafts = withShafts;
     };
-    window.skyDawnClock = { progress: () => shown, pre: PRE, end: END, pulse, pulsing: () => pulseAt >= 0, glowDir, band, bandGain: () => bandGain,
+    window.skyDawnClock = { progress: () => shown, pre: PRE, end: END, rise: PRE.rise.p, sunUp: p => smooth(PRE.rise.p - PRE.rise.width[0], PRE.rise.p + PRE.rise.width[1], p), pulse, pulsing: () => pulseAt >= 0, glowDir, band, bandGain: () => bandGain,
       refresh() { shown = -1; domeAt = -1; } }; // refresh: re-apply after PRE is edited (tuning)
     requestAnimationFrame(frame);
   }

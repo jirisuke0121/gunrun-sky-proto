@@ -21,6 +21,7 @@ async function open(browser,base,query){
 const state=p=>p.evaluate(()=>{const g=window.__skyInternals,S=g.ue;return{t:g.z.t,p:window.skyDawnClock?.progress(),ambient:window.skyAmbient,fog:S.fog.color.getHex(),exposure:window.__game.debug.renderer.toneMappingExposure,
  sunY:window.skySunDir.y,sunIntensity:(()=>{let v=null;S.traverse(o=>{if(o.isDirectionalLight&&o.castShadow&&v===null)v=o.intensity});return v})(),far:window.skyFarScenery?.mesh.material.color.toArray(),
  band:(()=>{const b=window.skyDawnClock?.band;if(!b)return null;const c=b.geometry.attributes.color,at=b.userData.at;let mid=0,side=0,high=0;for(let i=0;i<at.length;i++){const v=c.getX(i);const az=Math.round(at[i][0]),el=at[i][1];if(az===0&&el===0)mid=v;if(Math.abs(az)===100&&el===0)side=Math.max(side,v);if(az===0&&el===28)high=v}return{visible:b.visible,named:b.name,triangles:b.geometry.index.count/3,gain:window.skyDawnClock.bandGain(),mid,side,high}})(),
+ sunAmbient:(()=>{let v=null;window.__skyInternals.ue.traverse(o=>{if(o.isDirectionalLight&&o.castShadow&&v===null)v=o.intensity});return v/(window.skyAmbient||1)})(),risen:window.skyDawn?.risenAt?.(),
  sunline:window.skySunlit?.height.value,sunK:window.skySunlit?.strength.value,cssP:getComputedStyle(document.documentElement).getPropertyValue('--dawn-p').trim(),smoke:window.skyDawn?.state?.smoke,
  lights:(()=>{const l=window.skyFarScenery?.lights;return l?{visible:l.visible,opacity:l.material.opacity,count:window.skyFarScenery.lightCount,triangles:l.geometry.attributes.position.count/3,named:l.name}:null})()}});
 const luma=h=>.2126*(h>>16&255)+.7152*(h>>8&255)+.0722*(h&255);
@@ -80,6 +81,11 @@ async function dark(p,view){
   // the band spreads sideways through the night and is gone when the whole sky is the plain dawn
   assert.ok(Math.max(...bandSeen.map(b=>b[2]))>bandSeen[0][2]*2,'the dawn band grows wider during the run: '+JSON.stringify(bandSeen));
   assert.ok(prev.band.visible===false&&prev.band.gain===0,'the dawn band is gone at full dawn');summary.band=bandSeen;
+  // the sunrise is the DIRECTION of the light, not the brightness (11/29: the night used to keep a 2.4 sun, so the morning
+  // only got warmer). Sun : sky light is small at night, large after the sun is up; the sun comes up once, mid-run.
+  assert.ok(start.sunAmbient<.2,'no sun at night (sun : sky light '+start.sunAmbient.toFixed(2)+')');
+  assert.ok(prev.sunAmbient>1.2,'the sun carries the light at dawn (sun : sky light '+prev.sunAmbient.toFixed(2)+')');
+  assert.ok(prev.risen>30&&prev.risen<90,'the sun crests the ridge once in the middle of the run (at '+prev.risen+' s)');
   // the morning on the town: the sunlit line starts above every roof and is under the streets at sunrise; the screen edges follow
   // this page is Normal (the night starts at p = .18): the line starts over the high roofs; on Hard (p = 0) it is above them all
   assert.ok(sunSeen[0][1]>14&&prev.sunline<0&&prev.sunK>.5,'the sunlit line comes down the town: '+JSON.stringify(sunSeen));
@@ -101,6 +107,13 @@ async function dark(p,view){
   summary.dark=[];
   for(const view of VIEWS){const a=await dark(plain.p,view),b=await dark(clock.p,view);summary.dark.push([+a.toFixed(3),+b.toFixed(3)]);
    assert.ok(b<=.2&&b-a<.12,`the start is too dark in a fixed view (${JSON.stringify(view)}): dawn ${a} -> start ${b}`);}
+  // 4b. and stays readable through the sunrise: just before it (the sky light must hold until the sun is up: it once
+  //     dropped early and a view went to 14% near-black) and just after it (a low sun, long shadows)
+  summary.darkRise=[];
+  for(const t of [45,70]){await clock.p.evaluate(t=>{window.__skyInternals.z.t=t},t);await clock.p.waitForTimeout(400);await clock.p.waitForFunction(()=>!window.skyDawnClock.pulsing?.(),null,{timeout:15000});
+   for(const view of VIEWS){const a=await dark(plain.p,view),b=await dark(clock.p,view);summary.darkRise.push([t,+a.toFixed(3),+b.toFixed(3)]);
+    assert.ok(b<=.2&&b-a<.12,`too dark around the sunrise (t=${t}, ${JSON.stringify(view)}): dawn ${a} -> ${b}`);}}
+  await clock.p.evaluate(()=>{window.__skyInternals.z.t=0});
   for(const o of [plain,clock,frozen])assert.deepEqual(o.errors,[],'no page errors');
   // 5. the visible sun climbs from under the ridge while the light keeps its angle; a pulse only adds light and ends
   // measured last, with the other pages closed: a page that is not alone gets few animation frames
@@ -115,6 +128,6 @@ async function dark(p,view){
   assert.ok(sunUp.peak[0]>sunUp.base[0]*1.5&&sunUp.peak[1]>=sunUp.base[1]&&sunUp.peak[2]===true,'a pulse adds sunlight and shows the shafts: '+JSON.stringify(sunUp));
   assert.ok(Math.abs(sunUp.after[0]-sunUp.base[0])<1e-6&&Math.abs(sunUp.after[1]-sunUp.base[1])<1e-6&&sunUp.after[2]===false,'and then returns exactly');
 
-  console.log(JSON.stringify(summary));console.log('PASS dawn clock: starts before dawn, only brightens, far lights on at night and out by dawn, a dawn band that grows under the sun, the sunlit line comes down the town, smoke only at the end, repaints when painted over, ends on the plain dawn, off for practice, readable start');
+  console.log(JSON.stringify(summary));console.log('PASS dawn clock: starts before dawn, only brightens, far lights on at night and out by dawn, no sun at night and one sunrise mid-run, readable through it, a dawn band that grows under the sun, the sunlit line comes down the town, smoke only at the end, repaints when painted over, ends on the plain dawn, off for practice, readable start');
  }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

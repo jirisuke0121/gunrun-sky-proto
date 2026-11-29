@@ -348,7 +348,9 @@
         if (townSunK > 0.001 || townSweepK > 0.001) {
           vec3 sunN = normalize(cross(dFdx(vTownPos), dFdy(vTownPos)));
           vec3 sunTo = normalize(townSunDir);
-          float facing = mix(clamp(dot(sunN, sunTo) * .9 + .55, .3, 1.0), .42, step(.7, abs(sunN.y))); // floors take less: a whole street turning orange hid the cues
+          // only faces turned to the sun take it (the far side stays in the night): light, not a layer of paint. Floors
+          // (facing up, the sun low) get about .4 - a whole street turning orange hid the route cues.
+          float facing = smoothstep(.0, .45, dot(sunN, sunTo));
           float lit = smoothstep(townSunH - .35, townSunH + .35, vTownPos.y) * facing * townSunK;
           float edgeY = vTownPos.y - townSunH, rim = exp(-edgeY * edgeY / .10) * step(.3, 1.0 - abs(sunN.y)) * townSunK; // the line itself, on walls
           vec2 across = normalize(sunTo.xz + 1e-5);

@@ -238,6 +238,7 @@
 
     // ---------- the loop ----------
     const realRun = () => !!root.skyChallenge?.profile() && !root.skyPracticeMode && !root.skyGuidedMode && !game.demoActive?.();
+    let rose = false, risenAt = -1; api.risenAt = () => risenAt;
     let last = performance.now(), lastT = -1, lastBell = 0, running = false, saidStart = false, clearAt = -1, fallen = [], bells = 0;
     api.state = { p: 1, flash: 0, bells: 0, fallen: 0, line: null, smoke: 0, stars: stars ? { count: stars.count, triangles: stars.triangles } : null };
     function sunrise(now) {
@@ -258,7 +259,7 @@
       if (run && !z.over) {
         p = phase(root.skyChallenge.id, z.t);
         if (mode === 'play') {
-          if (!running || z.t < lastT - .5) { running = true; lastBell = Math.floor(z.t / BELL); clearAt = -1; fallen = []; saidStart = false; }
+          if (!running || z.t < lastT - .5) { running = true; lastBell = Math.floor(z.t / BELL); clearAt = -1; fallen = []; saidStart = false; rose = p >= (clock?.rise ?? 2); }
           // The old town opens with the plane and the paraglider, and the run clock (z.t) is held until the landing: the
           // line comes when the clock starts to move, not when the run is set up.
           if (!saidStart && z.t > 0) { saidStart = true; if (!missionCardDue()) say('start', z.t, 4200); }
@@ -268,6 +269,9 @@
             bells++; say('bell', z.t, 2600); pulse(.85, 2.8);
             const ctx = game.Ut?.ctx; if (ctx && game.Ut.master) { try { toll(ctx, game.Ut.master, ctx.currentTime + .02); } catch { /* audio is optional */ } }
           }
+          // The sunrise: the sun crests the ridge once in the run (dawn-clock.js rise.p; Hard: during the second bell). The
+          // sunlight comes in with a full pulse and the light shafts, so there is one moment that says "the sun is up".
+          if (!rose && clock?.rise && p >= clock.rise && z.t > 0) { rose = true; risenAt = z.t; pulse(1, 3.4, true); }
           lastBell = bell; lastT = z.t;
         }
       } else if (run && z.over && !won) {
