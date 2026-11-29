@@ -88,7 +88,7 @@
       if (Math.abs(p - shown) >= .002 || (p !== shown && (p === 0 || p === 1))) { apply(p); shown = p; }
       requestAnimationFrame(frame);
     }
-    window.skyDawnClock = { progress: () => shown, pre: PRE, end: END };
+    window.skyDawnClock = { progress: () => shown, pre: PRE, end: END, refresh() { shown = -1; domeAt = -1; } }; // refresh: re-apply after PRE is edited (tuning)
     requestAnimationFrame(frame);
   }
 })();
