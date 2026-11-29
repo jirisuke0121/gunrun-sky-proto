@@ -66,7 +66,8 @@ let aimRig = null, heldWeapon = null, aimBlend = 0, shotTarget = null;
 const contactOffset = new Vector3(), contactWorld = new Vector3();
 // Hook and zipline (2026-11-24): the runner holds the rope / the trolley instead of floating beside it in the jump pose.
 //   hold.kind  'hook' | 'zip' | 'rope' (the swing ropes) | 'ladder' (hand over hand on the rungs) |
-//              'dive' (through the window) | 'blast' (thrown by a barrel): body only, no hand goals | null      hold.blend  eased 0..1 for the body's turn, lean and drop
+//              'dive' (through the window) | 'blast' (thrown by a barrel): body only, no hand goals |
+//              'glide' (the opening paraglider: sitting in the harness, a riser in each hand, gun away) | null      hold.blend  eased 0..1 for the body's turn, lean and drop
 //   Left hand = rope hand, right hand = gun hand (both hands grip when the gun is put away). Drawn only: position,
 //   speed, the camera and the hit box are not touched. `?gripPose=0` turns it off (the old jump pose and camera rope).
 const viewQuery = (() => { try { return new URLSearchParams(location.search); } catch { return { get: () => null }; } })();
@@ -276,6 +277,7 @@ function updateMotion(dt, speed) {
   else if (gripPoseOn && c.state === 'normal' && !grounded && ropeRide()) next = 'rope';
   else if (gripPoseOn && c.state === 'normal' && !grounded && window.skyWindowDive?.diving?.()) next = 'dive';
   else if (gripPoseOn && c.state === 'normal' && !grounded && hold.kind === 'blast') next = 'blast';
+  else if (gripPoseOn && c.state === 'normal' && !grounded && hold.kind === 'glide') next = 'glide';
   else if (!grounded || c.state === 'ledge') next = 'jump';
   else if (landTime > 0 && parkourRunEnabled && motion.clips.parkourLand) next = 'landing';
   else if (speed > .2) next = groundClip;
@@ -290,12 +292,12 @@ function updateMotion(dt, speed) {
     if (next === 'ladder') document.body.dataset.skyHumanLadderSeen = 'true';
   }
   const special = next === 'wallrun' ? (wallFrame.side < 0 ? 'parkourWallLeft' : 'parkourWallRight')
-    : { roll: 'parkourRoll', landing: 'parkourLand', vault: 'parkourVault', mantle: 'parkourMantle', catch: 'parkourCatch', jump: 'parkourJump', hook: 'parkourJump', zip: 'parkourJump', rope: 'parkourSwing', dive: 'parkourSwing', blast: 'parkourSwing', swing: 'parkourSwing', gripSlip:'parkourGripSlip',swingFall:'parkourGripSlip',swingFlight: 'parkourSwingFlight' }[next];
+    : { roll: 'parkourRoll', landing: 'parkourLand', vault: 'parkourVault', mantle: 'parkourMantle', catch: 'parkourCatch', jump: 'parkourJump', hook: 'parkourJump', zip: 'parkourJump', glide: 'parkourJump', rope: 'parkourSwing', dive: 'parkourSwing', blast: 'parkourSwing', swing: 'parkourSwing', gripSlip:'parkourGripSlip',swingFall:'parkourGripSlip',swingFlight: 'parkourSwingFlight' }[next];
   const flipping = next === 'swingFlight' && c.swingFlight.perfect && c.swingFlight.flipDuration > 0;
   let selected = flipping ? 'parkourRoll' : (next === 'roll' || next === 'swing' || next==='gripSlip'||next==='swingFall'||next === 'swingFlight' || parkourRunEnabled) && motion.clips[special] ? special : next;
-  if ((next === 'hook' || next === 'zip' || next === 'rope' || next === 'dive' || next === 'blast') && !motion.clips[selected]) selected = 'jump';
+  if ((next === 'hook' || next === 'zip' || next === 'glide' || next === 'rope' || next === 'dive' || next === 'blast') && !motion.clips[selected]) selected = 'jump';
   const ledgeAction = next === 'swing' || next==='gripSlip'||next === 'vault' || next === 'mantle' || next === 'catch';
-  if (next === 'hook' || next === 'zip' || next === 'rope' || next === 'dive' || next === 'blast') { runPose = 0; bodyYawOffset = 0; turnBank = 0; }
+  if (next === 'hook' || next === 'zip' || next === 'glide' || next === 'rope' || next === 'dive' || next === 'blast') { runPose = 0; bodyYawOffset = 0; turnBank = 0; }
   if (rolling) { runPose = 0; bodyYawOffset = 0; turnBank = 0; landTime = 0; }
   // A supported grip has its own contact frame. Ground-turn banking would
   // rotate the two wrists away from a level bar even with a correct midpoint.
@@ -315,6 +317,8 @@ function updateMotion(dt, speed) {
   // Pulled by the hook: legs trailing, one knee bent. Under the trolley: knees drawn up.
   else if (next === 'hook') clipTime = info.duration * (selected === 'parkourJump' ? .66 : .5);
   else if (next === 'zip') clipTime = info.duration * (selected === 'parkourJump' ? .43 : .45);
+  // In the harness: seated, knees drawn up (the jump clip's tucked frame, as under the trolley).
+  else if (next === 'glide') clipTime = info.duration * (selected === 'parkourJump' ? .43 : .45);
   // The bar-swing clip: legs gather at the bottom and drive out ahead on the way up.
   else if (next === 'blast') clipTime = selected === 'parkourSwing' ? info.duration * .88 : info.duration * .3;
   else if (next === 'dive') clipTime = selected === 'parkourSwing' ? 0 : info.duration * .3;
@@ -484,6 +488,12 @@ function updateGripFrame(dt, third) {
     } else if (c.state === 'normal' && !c.onGround && window.skyWindowDive?.diving?.()) {
       // Head first through the window: arms out ahead, legs trailing (the bar-swing clip's stretched frame, laid forward).
       kind = 'dive'; if (Math.hypot(c.vel.x, c.vel.z) > 1) hold.yaw = Math.atan2(c.vel.x, c.vel.z); hold.pitch = 1.0; hold.drop = 0;
+    } else if (c.state === 'normal' && !c.onGround && window.skyParaglider?.grips?.(c)) {
+      // Under the paraglider: facing the way it flies, leaning back in the harness; the hands go to the risers.
+      kind = 'glide'; const g = window.skyParaglider.grips(c);
+      hold.yaw = g.heading + Math.PI; hold.pitch = -.2; hold.drop = 0;
+      hold.target.set((g.left.x + g.right.x) / 2, g.left.y, (g.left.z + g.right.z) / 2);
+      hold.gripL = g.left; hold.gripR = g.right;
     } else if (c.state === 'zip' && c.zip) {
       kind = 'zip'; const a = c.zip.a, b = c.zip.b, way = c.zipDir || 1, dx = (b[0] - a[0]) * way, dz = (b[2] - a[2]) * way;
       hold.yaw = Math.atan2(dx, dz); hold.drop = .30;
@@ -511,6 +521,9 @@ function gripTargets(inverse) {
     // Rails 0.17 m either side of the ladder's centre line (the model's own X is its left).
     gripLeft.copy(gripLocal); gripLeft.x += .2; gripRight.copy(gripLocal); gripRight.x -= .2;
     const scale = holder.scale.y || .77; gripLeft.y += (rungs.left - c.pos.y) / scale; gripRight.y += (rungs.right - c.pos.y) / scale;
+  } else if (hold.kind === 'glide' && hold.gripL) {
+    gripLeft.set(hold.gripL.x, hold.gripL.y, hold.gripL.z).applyMatrix4(inverse);
+    gripRight.set(hold.gripR.x, hold.gripR.y, hold.gripR.z).applyMatrix4(inverse);
   } else if (hold.kind === 'rope') {
     gripLeft.copy(gripLocal); gripLeft.x += .03; gripRight.copy(gripLocal); gripRight.x -= .03; gripRight.y -= .2;   // one hand above the other
   } else {
@@ -556,7 +569,7 @@ function updateBodyFeel(dt, third) {
   let tall = 1, lean = 0, sway = 0;
   if (bodyFeelOn && third && sky.modeRef() !== 'play') { tall = feel.out[0]; lean = feel.out[1]; sway = feel.out[2]; }   // paused: hold the pose
   else if (bodyFeelOn && third) {
-    const plain = c.state === 'normal' && !c.swingFlight && !c.swingFall && !landingRoll.active && !c.doorAction, ground = !!c.onGround;
+    const plain = c.state === 'normal' && hold.kind !== 'glide' && !c.swingFlight && !c.swingFall && !landingRoll.active && !c.doorAction, ground = !!c.onGround;
     if (plain && ground !== feel.ground) {
       if (!ground && c.vel.y > 2) { feel.kick = .07; feel.kickAge = 0; }
       else if (ground && feel.vy < -3) { feel.kick = -Math.min(.13, .035 + (-feel.vy - 3) * .011); feel.kickAge = 0; }
@@ -668,7 +681,7 @@ function updateWorldWeapon(third, dt = 0) {
     }
   }
   if (!worldWeapon) { if (third && c.doorAction) updateDoorPose(); else if (!(third && updateGripHands())) aimRig?.reset(); if (muzzleFlash) muzzleFlash.visible = false; updateHookRope(third); return; }
-  worldWeapon.visible = third && !!sky.U.gunOn && !c.doorAction && !landingRoll.active && !c.swingFlight && !c.swingFall && c.state !== 'ladder' && c.state !== 'ledge' && c.state !== 'swing';
+  worldWeapon.visible = third && !!sky.U.gunOn && !c.doorAction && !landingRoll.active && !c.swingFlight && !c.swingFall && c.state !== 'ladder' && c.state !== 'ledge' && c.state !== 'swing' && hold.kind !== 'glide';
   if (!worldWeapon.visible) { aimBlend=0;if (third && c.doorAction) updateDoorPose(); else if (!(third && updateGripHands())) aimRig?.reset(); if (muzzleFlash) muzzleFlash.visible = false; updateHookRope(third); return; }
   const aiming=aimRig && sky.Et.reloadT<=0 && (combatTarget || shotTime<.28 || Math.abs(combatTurn)>.01 || (c.onGround && c.state==='normal' && runPose<.01));
   // A shot must already have a matching pose on its first visible frame.

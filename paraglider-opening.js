@@ -90,6 +90,18 @@
     return { x: drop.x + dx * along, y: drop.y, z: drop.z + dz * along, dx, dz };
   }
   const yawFor = (dx, dz) => Math.atan2(-dx, -dz);
+  // Harness (2026-11-29): the pilot sits in the harness and holds a riser in each hand, at about ear height and a little
+  // ahead and outside the shoulders; the canopy lines come down to the hands and a short riser runs on from each hand
+  // to the harness at the hips. Glider-local metres (feet at 0, local -z = travel, +x = the pilot's right). human-view.js
+  // poses the arms onto these same points (skyParaglider.grips), so the cloth, the lines and the hands stay together.
+  const HARNESS = Object.freeze({ hand: Object.freeze({ x: .36, y: 1.72, z: -.12 }), hip: Object.freeze({ x: .19, y: 1.02, z: .02 }) });
+  // Glider heading: the way it travels, or the camera's way when (nearly) still. Same as the canopy's rotation.
+  const headingFor = (vel, yaw) => Math.hypot(vel.x, vel.z) > .5 ? Math.atan2(-vel.x, -vel.z) : yaw;
+  // World position of a glider-local point for a glider at `pos` turned to `heading` (three.js rotation.y).
+  function harnessPoint(pos, heading, local, side) {
+    const x = local.x * side, cs = Math.cos(heading), sn = Math.sin(heading);
+    return { x: pos.x + x * cs + local.z * sn, y: pos.y + local.y, z: pos.z - x * sn + local.z * cs };
+  }
   // Opening crates: where the waiting zombies stand thickest. danger(n) adds up every zombie within `radius`
   // (height counts 1.5x), the best spot gets the strongest weapon. Never on top of a zombie, and spread apart.
   const OPENING = Object.freeze({ radius: 16, minZombie: 4, apart: 14, types: [2, 1, 0] });
@@ -115,7 +127,7 @@
     return picks;
   }
 
-  const api = { CONFIG, OPENING, enabled, bounds, footprint, steer, contain, planeAt, yawFor, rankDanger };
+  const api = { CONFIG, OPENING, HARNESS, enabled, bounds, footprint, steer, contain, planeAt, yawFor, headingFor, harnessPoint, rankDanger };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
   // ---- Runtime (browser) ----
@@ -224,15 +236,23 @@
       const a = -span / 2 + span * (i + .5) / cells, mesh = new T.Mesh(new T.Box(1.5, .18, 1.8), i === 3 ? stripe : cloth);
       mesh.position.set(Math.sin(a) * radius, Math.cos(a) * radius - radius + top, ahead); mesh.rotation.z = -a; glider.add(mesh);
     }
-    const line = new T.Basic({ color: 0x2b3238 });
+    const line = new T.Basic({ color: 0x2b3238 }), webbing = new T.Basic({ color: 0x343b42 });
+    // A thin cylinder from a to b (length along local +z after the rotateX, then lookAt; the group is still unrotated here).
+    const strand = (a, b, radius, material) => {
+      const shape = new T.Cylinder(radius, radius, 1, 4, 1, true); shape.translate(0, .5, 0); shape.rotateX(Math.PI / 2);
+      const mesh = new T.Mesh(shape, material), len = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+      mesh.position.set(a.x, a.y, a.z); mesh.scale.set(1, 1, len); mesh.lookAt(b.x, b.y, b.z); glider.add(mesh); return mesh;
+    };
     const edge = span / 2 * .82, edgeX = Math.sin(edge) * radius, edgeY = Math.cos(edge) * radius - radius + top - .1;
-    for (const side of [-1, 1]) for (const z of [ahead - .6, ahead + .6]) {
-      const top = { x: side * edgeX, y: edgeY, z }, bottom = { x: side * .25, y: 1.4, z: 0 };
-      const len = Math.hypot(top.x - bottom.x, top.y - bottom.y, top.z - bottom.z);
-      const mesh = new T.Mesh(new T.Cylinder(.012, .012, len, 3), line);
-      mesh.position.set((top.x + bottom.x) / 2, (top.y + bottom.y) / 2, (top.z + bottom.z) / 2);
-      mesh.rotation.z = Math.atan2(-(top.x - bottom.x), top.y - bottom.y); glider.add(mesh);
+    const mid = span / 2 * .4, midX = Math.sin(mid) * radius, midY = Math.cos(mid) * radius - radius + top - .1;
+    for (const side of [-1, 1]) {
+      const hand = { x: side * HARNESS.hand.x, y: HARNESS.hand.y, z: HARNESS.hand.z }, hip = { x: side * HARNESS.hip.x, y: HARNESS.hip.y, z: HARNESS.hip.z };
+      // Lines from the cloth (outer and inner cells, front and back) gather at the hand; the riser goes on to the harness.
+      for (const [x, y] of [[edgeX, edgeY], [midX, midY]]) for (const z of [ahead - .6, ahead + .6]) strand(hand, { x: side * x, y, z }, .012, line);
+      strand(hip, hand, .028, webbing);
     }
+    // Harness seat board behind the hips (the pilot sits in it).
+    const seat = new T.Mesh(new T.Box(.42, .08, .4), webbing); seat.position.set(0, .86, .14); glider.add(seat);
     glider.visible = false; s.ue.add(glider);
     // Landing mark: a pale ring straight below the player.
     const mark = new T.Mesh(new T.Torus(1.1, .07, 4, 28), new T.Basic({ color: 0xe8f1f7, transparent: true, opacity: .75, depthWrite: false }));
@@ -443,7 +463,7 @@
     if (glider.visible) {
       const k = phase === 'glide' ? 1 : 1 - canopyFold;
       glider.position.set(c.pos.x, c.pos.y + (1 - k) * 1.5, c.pos.z);
-      const v = Math.hypot(c.vel.x, c.vel.z), heading = v > .5 ? Math.atan2(-c.vel.x, -c.vel.z) : c.yaw;
+      const heading = headingFor(c.vel, c.yaw);
       glider.rotation.set(0, heading, 0); glider.scale.setScalar(Math.max(.05, k));
     }
     // Landing mark straight below while in the air.
@@ -453,6 +473,12 @@
       if (hit && c.pos.y - .1 - hit.t > CONFIG.groundMinY) { mark.visible = true; mark.position.set(c.pos.x, c.pos.y - .1 - hit.t + .06, c.pos.z); }
     }
   }
+  // World positions of the two hands on the risers while gliding (null otherwise). left/right are the pilot's.
+  function grips(c = sky()?.c) {
+    if (phase !== 'glide' || !c) return null;
+    const heading = headingFor(c.vel, c.yaw);
+    return { heading, left: harnessPoint(c.pos, heading, HARNESS.hand, -1), right: harnessPoint(c.pos, heading, HARNESS.hand, 1) };
+  }
   function publish() {
     if (!root.document?.body) return;
     root.document.body.dataset.skyParaglider = JSON.stringify({ phase, ...(stats || {}) });
@@ -461,6 +487,6 @@
 
   // defineProperties, not Object.assign: assign would copy the getters' current values instead of the getters.
   Object.defineProperties(api, Object.getOwnPropertyDescriptors({ anchor: anchorPoint, begin, beforePlayerStep, afterPlayerStep,
-    holdWorld, frame, holding: flying, get phase() { return phase; }, get stats() { return stats; } }));
+    holdWorld, frame, grips, holding: flying, get phase() { return phase; }, get stats() { return stats; } }));
   root.skyParaglider = api;
 })(globalThis);

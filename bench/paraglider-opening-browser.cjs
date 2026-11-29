@@ -44,6 +44,11 @@ const dir=path.resolve(__dirname,'..'),port=process.argv[2]||'18851';
   assert.ok(Math.hypot(s2.x-before.x,s2.z-before.z)>8,`steers forward (${Math.hypot(s2.x-before.x,s2.z-before.z).toFixed(1)} m)`);
   assert.equal(s2.t,0,'clock waits in the glide');assert.ok(moved(s0,s2)<.01,'zombies wait in the glide');
   assert.equal(s2.drops.elapsed,0,'weapon-drop clock waits');
+  // 2b. (11/29) The runner holds the two risers: own pose, both hands on the handles (6 cm), the gun put away.
+  const grip=await page.evaluate(()=>{const d=document.body.dataset;let gun=null;__skyInternals.ue.traverse(o=>{if(o.userData?.sourceChildren!==undefined)gun=o.visible});
+   return{clip:d.skyHumanClip,err:+d.skyHumanGripError,gun,grips:skyParaglider.grips()}});
+  assert.equal(grip.clip,'glide','harness pose under the glider');assert.ok(grip.err<.06,`hands on the risers (${grip.err} m)`);
+  assert.notEqual(grip.gun,true,'gun put away under the glider');console.log('PASS glide grip',grip.err);
   // 3. Jump lets go: falls fast, lands, then the clock and the chase start.
   await page.evaluate(()=>{__skyInternals.c.jumpBuf=.15});await run(page,.5);const s3=await state(page);
   assert.equal(s3.phase,'fall','let go of the glider');assert.ok(s3.vy<-8,`falls fast (${s3.vy.toFixed(1)})`);
