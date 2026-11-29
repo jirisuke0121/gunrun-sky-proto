@@ -53,12 +53,13 @@ const port = Number(process.env.SKY_TEST_PORT || 18818), base = `http://127.0.0.
         }
         let holder = null; I.ue.traverse(o => { if (o.name === 'Unity challenge human') holder = o; });
         out.zip = zipped ? { clip: data.skyHumanClip, gripError: +data.skyHumanGripError, drop: +(c.pos.y - holder.position.y).toFixed(3) } : { clip: data.skyHumanClip, state: c.state, missed: true };
-        // the big swing rope: west pad -> central roof
+        // a swing rope: the return rope #7 on the west 3.4 m roof (the big swing was removed on 2026-11-29)
         const press = type => { for (const t of [window, document]) t.dispatchEvent(new KeyboardEvent(type, { code: 'Space', key: ' ', bubbles: true })); };
-        place(-28.4, 6.42, .1, Math.atan2(-1, 0)); let riding = 0, pressedAt = -1; out.rope = { missed: true };
+        const st = window.SKY_ROPE_STATIONS.STATIONS.find(q => q.id === 7), sx = st.px - st.dx * 3.8, sz = st.pz - st.dz * 3.8, syaw = Math.atan2(-st.dx, -st.dz);
+        place(sx, st.fs + .02, sz, syaw); let riding = 0, pressedAt = -1; out.rope = { missed: true };
         for (let i = 0; i < 200 && riding < 14; i++) {
-          K.KeyW = true; if (!window.skyRopeSwing?.active?.()) c.yaw = Math.atan2(-1, 0);
-          if (pressedAt < 0 && c.pos.x + 28.4 >= 3.9 && c.onGround) { press('keydown'); pressedAt = i; } if (pressedAt >= 0 && i === pressedAt + 4) press('keyup');
+          K.KeyW = true; if (!window.skyRopeSwing?.active?.()) c.yaw = syaw;
+          if (pressedAt < 0 && (c.pos.x - sx) * st.dx + (c.pos.z - sz) * st.dz >= 2.8 && c.onGround) { press('keydown'); pressedAt = i; } if (pressedAt >= 0 && i === pressedAt + 4) press('keyup');
           step(); if (window.skyRopeSwing?.active?.()) { riding++; if (riding === 12) out.rope = { clip: data.skyHumanClip, gripError: +data.skyHumanGripError }; }
         }
         window.skyRopeSwing?.cancel?.();

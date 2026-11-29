@@ -448,9 +448,11 @@ const aimPoint = new Vector3(), aimOrigin = new Vector3(), aimDirection = new Ve
 const bore = new Vector3(), gunMuzzle = new Vector3(), actualDirection = new Vector3();
 const doorTarget = new Vector3(), doorLean = new Vector3();
 // The two swing ropes (rope-swing.js, rope-stations.js) keep the player in the normal airborne state; ask them.
+// Ask the return ropes first: skyRopeSwing.active() also reports them (rope-stations.js wraps it) but has no direction,
+// so a north-south rope used to pose the body east-west.
 function ropeRide() {
-  const a = window.skyRopeSwing?.active?.() ? window.skyRopeSwing.state?.() : null; if (a) return { th: a.th, w: a.w, ex: 1, ez: 0 };
-  const b = window.skyRopeStations?.active?.() ? window.skyRopeStations.current?.() : null; return b ? { th: b.th, w: b.w, ex: b.e?.x ?? 1, ez: b.e?.z ?? 0 } : null;
+  const b = window.skyRopeStations?.active?.() ? window.skyRopeStations.current?.() : null; if (b) return { th: b.th, w: b.w, ex: b.e?.x ?? 1, ez: b.e?.z ?? 0 };
+  const a = window.skyRopeSwing?.active?.() ? window.skyRopeSwing.state?.() : null; return a ? { th: a.th, w: a.w, ex: 1, ez: 0 } : null;
 }
 // Where the rope / the trolley is this frame, and how the body should turn, lean and hang for it.
 function updateGripFrame(dt, third) {

@@ -70,15 +70,16 @@ const root = path.resolve(__dirname, '..'), PORT = Number(process.env.PORT || 88
           out.barRescue = { has: r0 !== undefined, state: c.state, active: !!window.skySwing.active, charges: window.skyRescue?.charges };
         }
         // --- ロープ（旧市街のみ） ---
-        const R = window.SKY_ROPE_SWING, rope = window.skyRopeSwing;
-        if (R && map === 'index.html') {
+        // 復帰ロープ #7（西の 3.4 m の屋根。11/29 に大スイングを外したので、こちらで確かめる）。skyRopeSwing は両方のロープの共通の入口。
+        const RS = window.SKY_ROPE_STATIONS, rope = window.skyRopeSwing, st = RS?.STATIONS.find(q => q.id === 7);
+        if (st && map === 'index.html') {
           const ride = () => {
-            reset(); const from = [-28.4, 6.4, R.Z], yaw = Math.atan2(-1, 0);
+            reset(); const from = [st.px - st.dx * 3.8, st.fs, st.pz - st.dz * 3.8], yaw = Math.atan2(-st.dx, -st.dz);
             g.placeAt({ x: from[0], y: from[1], z: from[2], yaw }); Object.assign(c, { jumpBuf: 0, coyote: 0, crouchPressed: false, edgeJump: false, edgeOff: null });
             frame(12); key('KeyW', 'keydown'); let jumped = false, hold = 0;
             for (let i = 0; i < 120 * 5 && !rope.active(); i++) {
               g.cam(dt); g.advance(dt); c.yaw = yaw;
-              if (!jumped && c.pos.x - from[0] >= 3.9 && c.onGround) { key('Space', 'keydown'); hold = 4; jumped = true; } else if (hold > 0 && --hold === 0) key('Space', 'keyup');
+              if (!jumped && (c.pos.x - from[0]) * st.dx + (c.pos.z - from[2]) * st.dz >= 2.8 && c.onGround) { key('Space', 'keydown'); hold = 4; jumped = true; } else if (hold > 0 && --hold === 0) key('Space', 'keyup');
             }
             key('KeyW', 'keyup'); key('Space', 'keyup'); frame(30);
             return rope.active();
@@ -90,7 +91,8 @@ const root = path.resolve(__dirname, '..'), PORT = Number(process.env.PORT || 88
           const yawBefore = c.yaw;
           key('KeyQ', 'keydown'); frame(1); key('KeyQ', 'keyup');
           out.rope = { active: rope.active(), state: c.state, pressed: c.hookPressed, yawKept: Math.abs(c.yaw - yawBefore) < 1e-6 };
-          frame(200); out.ropeAfter = { start: +rd0.toFixed(1), dist: +Math.hypot(c.pos.x - added[0], c.pos.y + 1.6 - added[1], c.pos.z - added[2]).toFixed(1), state: c.state };
+          const rd = () => Math.hypot(c.pos.x - added[0], c.pos.y + 1.6 - added[1], c.pos.z - added[2]); let rm = rd0; // 鉄棒と同じく、いちばん近づいた距離で見る（アンカーの先が空いていれば通り過ぎて先の屋根へ降りる）
+          for (let i = 0; i < 200; i++) { frame(1); rm = Math.min(rm, rd()); } out.ropeAfter = { start: +rd0.toFixed(1), dist: +rd().toFixed(1), minDist: +rm.toFixed(1), state: c.state };
           dropAnchor();
           // ジャンプで離す通常の経路。
           out.ropeRide2 = ride(); key('Space', 'keydown'); frame(2); key('Space', 'keyup'); frame(2);
@@ -115,8 +117,8 @@ const root = path.resolve(__dirname, '..'), PORT = Number(process.env.PORT || 88
         check(map + ' ロープをつかめた', res.ropeRide && res.ropeRide2, res);
         check(map + ' ロープ: フック先なしでは振り続け・入力は残らない', res.ropeNoTarget.still && res.ropeNoTarget.pressed === false, res.ropeNoTarget);
         check(map + ' ロープ: フック先ありで手を離してフックへ（向きは保つ）', res.ropeTarget && !res.rope.active && res.rope.state === 'hook' && res.rope.pressed === false && res.rope.yawKept, res.rope);
-        check(map + ' ロープ: フックでアンカーへ近づく', res.ropeAfter.dist < res.ropeAfter.start - 2, res.ropeAfter);
-        check(map + ' ロープ: 救済（3）でも手が離れてフックへ', res.ropeRescue.state === 'hook' && !res.ropeRescue.active, res.ropeRescue);
+        check(map + ' ロープ: フックでアンカーへ近づく', res.ropeAfter.minDist < res.ropeAfter.start - 2, res.ropeAfter);
+        if (res.ropeChoose) check(map + ' ロープ: 救済（3）でも手が離れてフックへ', res.ropeRescue.state === 'hook' && !res.ropeRescue.active, res.ropeRescue); else console.log('skip ロープの救済: このロープの位置には救済先がない', map);
         check(map + ' ロープ: ジャンプで離す通常経路は変わらない', !res.ropeJump.active, res.ropeJump);
       }
       check(map + ' ページエラーなし', errors.length === 0, errors.slice(0, 3));
