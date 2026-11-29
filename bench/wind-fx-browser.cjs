@@ -49,16 +49,17 @@ const root = path.resolve(__dirname, '..'), PORT = 8799;
       // 5) 速さが足りない所（歩き 3 m/s）では出ない。
       settle(-Math.sin(yaw) * 3, 0, -Math.cos(yaw) * 3, 2); res.walk = { visible: W.mesh.visible, ok: !W.mesh.visible };
       // 6) スイング: 掴む・最下点・離すで突風が起きる（状態を作って確認）。
-      const R = window.SKY_ROPE_SWING; let rides = 0;
+      // 復帰ロープ #7（西の 3.4 m の屋根）。11/29 に大スイングを外したので、こちらで確かめる。
+      const st = window.SKY_ROPE_STATIONS.STATIONS.find(q => q.id === 7), sx = st.px - st.dx * 3.8, sz = st.pz - st.dz * 3.8; let rides = 0;
       for (const k of Object.keys(g.keys)) g.keys[k] = false;
-      g.GAME.t = 0; g.setMode('play'); g.placeAt({ x: -28.4, y: 6.4, z: R.Z, yaw: -Math.PI / 2 });
+      g.GAME.t = 0; g.setMode('play'); g.placeAt({ x: sx, y: st.fs, z: sz, yaw: Math.atan2(-st.dx, -st.dz) });
       for (let i = 0; i < 12; i++) g.advance(1 / 120);
       dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
       let jumped = false, gustAtGrab = null, gustPeak = 0;
       for (let i = 0; i < 120 * 3; i++) {
         g.advance(1 / 120); W.frame(1 / 120);
-        const along = c.pos.x + 28.4;
-        if (!jumped && along >= 3.9 && c.onGround) { dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); jumped = true; setTimeout(() => dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' })), 0); }
+        const along = (c.pos.x - sx) * st.dx + (c.pos.z - sz) * st.dz;
+        if (!jumped && along >= 2.8 && c.onGround) { dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); jumped = true; setTimeout(() => dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' })), 0); }
         if (window.skyRopeSwing.active()) { rides++; if (gustAtGrab === null) gustAtGrab = W.state.gust; gustPeak = Math.max(gustPeak, W.state.gust); }
       }
       dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));

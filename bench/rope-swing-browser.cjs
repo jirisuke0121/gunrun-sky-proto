@@ -1,5 +1,7 @@
 // 大スイング（西の台 6.4 m ↔ 中央屋上 8.0 m、往復・ジャンプで離す）を、実ゲームの物理で確認する。
 //   node bench/rope-swing-browser.cjs
+// 2026-11-29 に撤去（1 m 南の板の坂が同じ2つの屋上をつないでいる。docs/ROPE_REVIEW_2026-11-29.md）。
+//   既定：柱・ロープが無く、つかまないこと／板の坂を走って両方向に渡れること。?ropes=old：元の大スイングの確認（下の 1〜10）。
 const path = require('node:path'), { spawn } = require('node:child_process');
 const { revealHomeControl } = require('./home-controls.cjs');
 const root = path.resolve(__dirname, '..'), PORT = 8798;
@@ -13,8 +15,39 @@ const root = path.resolve(__dirname, '..'), PORT = 8798;
     const context = await browser.newContext({ locale: 'ja-JP', viewport: { width: 1280, height: 720 } });
     await context.addInitScript(() => { window.__hold = true; });
     await context.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
-    const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(240000);
-    await page.goto(`http://127.0.0.1:${PORT}/index.html?challengeDebug=1`);
+    const errors = [];
+    // 0) 既定のマップ：大スイングは無い。代わりの道（板の坂）で両方向に渡れる。
+    const page0 = await context.newPage(); page0.on('pageerror', e => errors.push(e.message)); page0.setDefaultTimeout(240000);
+    await page0.goto(`http://127.0.0.1:${PORT}/index.html?challengeDebug=1`);
+    await page0.waitForFunction(() => window.__game && window.skySwing && window.skyRopeSwing?.step);
+    { const level = page0.locator('[data-difficulty=normal]').first(); await revealHomeControl(page0, level); await level.click(); await page0.locator('#bStart').click(); }
+    const gone = await page0.evaluate(() => {
+      const g = __game, s = __skyInternals, c = g.P, dt = 1 / 120, R = window.SKY_ROPE_SWING, rope = window.skyRopeSwing;
+      const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code }));
+      for (const z of s.Jt) { s.ue.remove(z.m.root); if (z.pool) s.ue.remove(z.pool); } s.Jt.length = 0;
+      g.SCR.off = g.PACE.off = g.MARK.off = true;
+      Object.assign(g.S, { sendLog: false, gunOn: false, autoFire: false, aimAuto: false, stalkerOn: false, stalker2: false, dropShare: 0 });
+      let group = false; s.ue.traverse(o => { if (o.name === 'Rope swing') group = true; });
+      const mast = s.jn.some(b => b.ropeSwing === 'mast');
+      const run = (x, y, z, dir, jumpAt, seconds) => {
+        for (const k of Object.keys(g.keys)) g.keys[k] = false; key('Space', 'keyup'); key('KeyW', 'keyup'); rope.cancel();
+        g.GAME.over = false; g.GAME.t = 0; c.life = 3; g.GAME.spawnT = g.GAME.surgeT = 1e9; g.GAME.safeT = 0; g.setMode('play');
+        const yaw = Math.atan2(-dir, 0); g.placeAt({ x, y, z, yaw }); Object.assign(c, { jumpBuf: 0, coyote: 0, invuln: -1, edgeJump: false, edgeOff: null });
+        for (let i = 0; i < 12; i++) g.advance(dt); key('KeyW', 'keydown'); let rode = false, jumped = false, hold = 0;
+        for (let i = 0; i < 120 * seconds; i++) { g.advance(dt); c.yaw = yaw; if (rope.active()) rode = true;
+          if (jumpAt !== null && !jumped && (c.pos.x - x) * dir >= jumpAt && c.onGround) { key('Space', 'keydown'); hold = 4; jumped = true; } else if (hold > 0 && --hold === 0) key('Space', 'keyup'); }
+        key('KeyW', 'keyup'); return { rode, end: [+c.pos.x.toFixed(2), +c.pos.y.toFixed(2), +c.pos.z.toFixed(2)], ground: c.onGround };
+      };
+      const res = {};
+      res.gone = { enabled: R.enabled, mast, group, ok: R.enabled === false && !mast && !group };
+      const jump = run(-28.4, 6.4, R.Z, 1, 3.9, 3); res.noGrab = { ...jump, ok: !jump.rode };
+      const ab = run(-25.5, 6.4, 1.4, 1, null, 3); res.plankAB = { ...ab, ok: ab.ground && Math.abs(ab.end[1] - 8) < .05 && ab.end[0] > -14 };
+      const ba = run(-12.5, 8, 1.4, -1, null, 3); res.plankBA = { ...ba, ok: ba.ground && Math.abs(ba.end[1] - 6.4) < .05 && ba.end[0] < -24 };
+      return res;
+    });
+    await page0.close();
+    const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(240000);
+    await page.goto(`http://127.0.0.1:${PORT}/index.html?challengeDebug=1&ropes=old`);
     await page.waitForFunction(() => window.__game && window.skySwing && window.skyRopeSwing?.step);
     const level = page.locator('[data-difficulty=normal]').first(); await revealHomeControl(page, level); await level.click(); await page.locator('#bStart').click();
     const out = await page.evaluate(async () => {
@@ -100,6 +133,11 @@ const root = path.resolve(__dirname, '..'), PORT = 8798;
       return res;
     });
     const check = (name, r) => { if (!r.ok) failed++; console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${name} ${JSON.stringify(r)}`); };
+    check('既定：大スイングの柱・ロープが無い', gone.gone);
+    check('既定：元の場所で跳んでもつかまない', gone.noGrab);
+    check('既定：板の坂を走って西の台 → 中央屋上へ渡れる', gone.plankAB);
+    check('既定：板の坂を走って中央屋上 → 西の台へ渡れる', gone.plankBA);
+    console.log('-- 以下 ?ropes=old（撤去前の大スイング）');
     check('西の台から跳ぶ → つかむ → 緑で離す → 中央屋上に着く', out.ab);
     check('中央屋上から跳ぶ → つかむ → 緑で離す → 西の台に着く（戻り）', out.ba);
     check('離さなければ振り子のまま、最長時間で手が離れる', out.never);

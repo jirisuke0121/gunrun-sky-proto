@@ -1,10 +1,12 @@
-// 西側の「復帰ロープ」12か所（2026-11-13）。建物が密集して高台へ戻れなくなる西の低い所（地面・低い屋根）から、
-// 勢いを借りて空中ルートへ戻るための片道ロープ。大スイング（rope-swing.js）と同じ振り子・同じ操作で、向きだけ自由。
+// 西側の「復帰ロープ」（2026-11-13、2026-11-29 見直し）。建物が密集して高台へ戻れなくなる低い所（地面・低い屋根）から、
+// 勢いを借りて空中ルートへ戻るための片道ロープ。振り子と操作は大スイング（rope-swing.js、11/29 に撤去）と同じで、向きだけ自由。
 //   * 助走して縁の手前（橙の印）で跳ぶと取っ手をつかむ。ジャンプで離す。移動入力を押していると漕げる（上り幅は漕いだぶんだけ伸びる）。
 //   * 緑の取っ手 = いま離せば向こうの台に着く。橙 = まだ（または過ぎた）。
 //   * 握力は共有（使うほど減り、地面にいる間に戻る）。残りが少ないうちは新しいロープをつかめない。ゾンビは使えない。
-//   * 往復はできない（片道）。使ったロープは約1.2秒で元の位置へ戻る。
-// 配置は tools の探索（実マップの当たり判定で、漕いだ振りと着地を確かめたもの）から作った。座標は x 東・y 上・z 南。
+//   * 往復はできない（片道）。使ったロープは約0.6秒で元の位置へ戻る。
+//   * 振れは、体が壁や梁に触れる手前の角度で折り返す（触れて手が離れ、途中で落ちることはない。11/29）。
+// 置く基準（11/29、docs/ROPE_REVIEW_2026-11-29.md）：ロープなしでは同じ台へ行けない、または大きく回り道になる所だけ。
+// 走って跳ぶ・坂や階段を歩くだけで同じ台へ行ける所のロープは外した（RETIRED。?ropes=old で戻す）。座標は x 東・y 上・z 南。
 // 各ロープ: park = 跳ぶ位置（足の高さ fs+1.5 でつかむ）、d = 向き（水平）、pu/py = 支点（park から d 方向に pu、高さ py）、
 //          land = 着地する台（床の高さ f、park から d 方向に edge〜end の範囲）、mast = 柱の足元（見た目だけ、当たり判定なし）。
 (() => {
@@ -13,7 +15,9 @@
   const KICK = { x: 3, y: 3 };
   const GRAB = { r: 3.4, dyLow: 1.2, dyHigh: 2, maxFall: 1.5 }; // maxFall: 落ちながら通りかかっただけ（フックの到着後など）ではつかまない
   const GRIP_SECONDS = 8, GRIP_REGEN = .25, GRIP_MIN = .3;
-  const STATIONS = [
+  const FORWARD_MIN = 45 * Math.PI / 180; // この向きの前方へ、少なくともこの角度まで当たらずに振れること（緑で離す角度は実測 15〜47°）
+  const OLD = /(?:^|[?&])ropes=old(?:&|$)/.test(typeof location === 'object' && location ? location.search || '' : '');
+  const ALL = [
     { id: 3, px: -42, pz: 8, fs: 4.4, dx: -1, dz: 0, alpha: 12, pu: 1.767, py: 16.114, mast: { x: -43.77, z: 6.2, base: 15 }, land: { f: 6.2, edge: 11.1, end: 15 } },
     { id: 4, px: -31, pz: 13, fs: 2.8, dx: 0, dz: -1, alpha: 12, pu: 1.767, py: 14.514, mast: { x: -29.2, z: 11.23, base: 0 }, land: { f: 5.5, edge: 8.1, end: 14 } },
     { id: 5, px: -30, pz: -8, fs: 4.2, dx: 0.2588, dz: 0.9659, alpha: 12, pu: 1.767, py: 15.914, mast: { x: -31.28, z: -5.83, base: 13.3 }, land: { f: 6.4, edge: 7.3, end: 13.4 } },
@@ -22,6 +26,15 @@
     { id: 8, px: -21, pz: 0, fs: 0, dx: 0, dz: 1, alpha: 25, pu: 3.592, py: 11.104, mast: { x: -22.8, z: 3.59, base: 0 }, land: { f: 4.2, edge: 12.6, end: 17.7 } },
     { id: 10, px: -55, pz: 10, fs: 4.6, dx: -1, dz: 0, alpha: 12, pu: 1.767, py: 16.314, mast: { x: -56.77, z: 8.2, base: 6.2 }, land: { f: 6.5, edge: 11.1, end: 15 } },
   ];
+  // 11/29 に外したロープと理由（実ゲームの物理で、ロープを使わずに同じ台へ着けた。docs/ROPE_REVIEW_2026-11-29.md）。
+  const RETIRED = {
+    3: '走って2回跳べば同じ 6.2 m の台へ着く（隣の 4.6 m の屋根から 1.6 m 登るだけの台）。ロープが 15 m の高い通路の床を突き抜けていた',
+    4: '2 m 助走して縁で跳べば、4.4 m の箱を経て同じ 5.5 m の台へ着く',
+    5: '3 m 東の板の坂（4.2→6.4 m）を歩くだけで同じ台へ着く',
+    8: '真下に階段がある（前へも後ろへも、歩くだけで 4.2 m の台へ）',
+    10: '横の 6.0 m・5.5 m の箱から跳べば、同じ 6.5 m の台へ着く',
+  };
+  const STATIONS = OLD ? ALL : ALL.filter(s => !RETIRED[s.id]);
   for (const s of STATIONS) { s.parkY = s.fs + 1.5; s.nx = -s.dz; s.nz = s.dx; s.th0 = -s.alpha * Math.PI / 180; }
   const hand = (s, th) => ({ u: s.pu + L * Math.sin(th), y: s.py - L * Math.cos(th) });
   const feet = (s, th) => { const h = hand(s, th); return { u: h.u, y: h.y - HANDS }; };
@@ -61,8 +74,18 @@
     return { ok: false, why: 'fall' };
   }
   function swingStep(th, w, dt, gravity = 20) { w += -(gravity / L) * Math.sin(th) * dt; return { th: th + w * dt, w }; }
-  window.SKY_ROPE_STATIONS = { L, HANDS, STATIONS, GRAB, KICK, V_MAX, PUMP, MAX_SECONDS, RETURN_SECONDS, LAND_MARGIN, GRIP_SECONDS, GRIP_REGEN, GRIP_MIN };
-  window.skyRopeStations = { hand, feet, world, anchor, feetAt, releaseVelocity, landing, swingStep };
+  // 向き e の面で、振れが物に当たらずに届く角度の範囲 [lo, hi]（最大 ±MAX_ANGLE）。真下で体が物に重なるなら null。
+  // 体（足から1.75 m、幅は当たり判定と同じ四角）を 0.5° ごとに外へ動かし、最初に重なる角度の1つ手前で止める。
+  // 0.5° で体は約7 cm 動くので、調べる体は四方に ARC_PAD 太らせる（刻みの間で台の角をかすめる分を取りこぼさない）。
+  const ARC_STEP = .5 * Math.PI / 180, ARC_PAD = .04;
+  function arcLimits(s, e, free) {
+    const ok = th => { const f = feetAt(s, e, th); return free(f.x, f.y + .012 - ARC_PAD, f.z, ARC_PAD); };
+    if (!ok(0)) return null;
+    const edge = sign => { for (let th = ARC_STEP; th <= MAX_ANGLE + 1e-9; th += ARC_STEP) if (!ok(sign * th)) return sign * (th - ARC_STEP); return sign * MAX_ANGLE; };
+    return { lo: edge(-1), hi: edge(1) };
+  }
+  window.SKY_ROPE_STATIONS = { L, HANDS, STATIONS, RETIRED, old: OLD, GRAB, KICK, V_MAX, PUMP, MAX_SECONDS, RETURN_SECONDS, LAND_MARGIN, GRIP_SECONDS, GRIP_REGEN, GRIP_MIN, FORWARD_MIN };
+  window.skyRopeStations = { hand, feet, world, anchor, feetAt, releaseVelocity, landing, swingStep, arcLimits };
 
   addEventListener('load', () => {
     const game = window.__skyInternals, base = window.skyRopeSwing;
@@ -121,39 +144,47 @@
       if (d > .7) return { x: dx / d, z: dz / d };
       const sp = Math.hypot(c.vel.x, c.vel.z); return sp > 1.5 ? { x: c.vel.x / sp, z: c.vel.z / sp } : { x: s.dx, z: s.dz };
     }
-    // 振れの通り道が壁や床にめり込まないか、少し先まで確かめる（漕いで大きくなる分も見込む）。
-    function arcFree(s, e, th, w) {
-      const cap = V_MAX / L; let t = th, v = w;
-      for (let k = 0; k < 21; k++) { // 離せる頃合い（約0.7秒）まで。それ以降は、ぶつかったらその場で離れる
-        const nx = swingStep(t, v, 1 / 30, U.gravity); t = nx.th; v = Math.min(cap, nx.w + Math.sign(nx.w) * PUMP / 30);
-        const f = feetAt(s, e, t); if (k >= 5 && !game.oe(f.x, f.y + .012, f.z, c.r, 1.75)) return false;
-      } return true;
+    // 向きの候補を、つかんだ位置から支点へ向かう向きに近い順に試す。振れの面の中で、前へ FORWARD_MIN 以上振れる最初の向きを使う。
+    // 振れは、その面で体が物に触れる手前の角度（arcLimits）で折り返す。途中で手が離れて落ちることはない（2026-11-29）。
+    // 2番目の候補は、そのロープの本来の向き（目標の台へ向かう向き。つかんだ向きから 75° 以内のとき）。
+    // 向きは1°刻みにそろえ、その向きの振れの範囲は覚えておく（地形は動かないので、つかめる範囲にいる間に毎フレーム数え直さない）。
+    const limitCache = new Map(), free = (x, y, z, pad = 0) => game.oe(x, y, z, c.r + pad, 1.75 + pad * 2);
+    function limitsFor(s, deg) {
+      const key = s.id * 1000 + deg; let lim = limitCache.get(key);
+      if (lim === undefined) { const a = deg * Math.PI / 180; lim = arcLimits(s, { x: Math.cos(a), z: Math.sin(a) }, free); limitCache.set(key, lim); }
+      return lim;
     }
-    // 向きの候補を、つかんだ位置から支点へ向かう向きに近い順に試して、通り道が空いている最初のものを使う。
     function pick(s, p) {
-      const e0 = dirFor(s, p), A = anchor(s);
-      for (const deg of [0, 25, -25, 50, -50, 75, -75]) {
-        const a = deg * Math.PI / 180, e = { x: e0.x * Math.cos(a) - e0.z * Math.sin(a), z: e0.x * Math.sin(a) + e0.z * Math.cos(a) };
-        const u = (p.x - A.x) * e.x + (p.z - A.z) * e.z, th = Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, Math.atan2(u, s.py - (p.y + HANDS))));
+      const e0 = dirFor(s, p), A = anchor(s), base0 = Math.atan2(e0.z, e0.x) * 180 / Math.PI;
+      const home = Math.atan2(s.dz, s.dx) * 180 / Math.PI, toHome = ((home - base0 + 540) % 360) - 180; // つかんだ向き → 本来の向き（度）
+      const turns = [0, ...(Math.abs(toHome) > 1 && Math.abs(toHome) <= 75 ? [toHome] : []), 25, -25, 50, -50, 75, -75];
+      for (const turn of turns) {
+        const deg = ((Math.round(base0 + turn) % 360) + 360) % 360, a = deg * Math.PI / 180, e = { x: Math.cos(a), z: Math.sin(a) };
+        const lim = limitsFor(s, deg); if (!lim || lim.hi < FORWARD_MIN) continue;
+        const u = (p.x - A.x) * e.x + (p.z - A.z) * e.z, th = Math.max(lim.lo, Math.min(lim.hi, Math.atan2(u, s.py - (p.y + HANDS))));
         const vd = c.vel.x * e.x + c.vel.z * e.z, vt = vd * Math.cos(th) + c.vel.y * Math.sin(th), w = Math.min(V_MAX, Math.max(V_ENTRY_MIN, vt)) / L;
-        if (arcFree(s, e, th, w)) return { e, th, w };
+        return { e, th, w, lo: lim.lo, hi: lim.hi };
       } return null;
     }
     function begin(n, pk) {
-      const { e, th, w } = pk;
+      const { e, th, w, lo, hi } = pk;
       n.setDir(e);
-      riding = { n, e, th, w, t0: game.z.t, last: null, age: 0 };
+      riding = { n, e, th, w, lo, hi, t0: game.z.t, last: null, age: 0 };
       pressed = false;
       if (['slide', 'ledge', 'ladder'].includes(c.state)) c.state = 'normal';
       c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.edgeJump = false; c.slideT = 0; c.h = 1.75; c.crouchPressed = false;
+      c.hookPressed = false; c.hookPick = null; // つかむ前に押したフックは持ち越さない
       window.skyLandingRoll?.cancel?.(); window.skyHookLanding?.cancel?.();
       stats.ropeSwings = (stats.ropeSwings || 0) + 1;
     }
-    function release(inPlace) {
-      const r = riding, s = r.n.s, e = r.e, p = feetAt(s, e, r.th), v = releaseVelocity(r.th, r.w), sign = r.w >= 0 ? 1 : -1;
+    // why: 'jump'（ジャンプで離す）/ 'climb'（縁へよじ登る）/ 'grip'（握力切れ・かまれた）/ 'hook'（フックへ移る）/ 'blocked'（想定外の重なり。振れは物の手前で折り返すので通常は起きない）
+    let lastRelease = null;
+    function release(why) {
+      const r = riding, s = r.n.s, e = r.e, p = feetAt(s, e, r.th), v = releaseVelocity(r.th, r.w), sign = r.w >= 0 ? 1 : -1, inPlace = why === 'blocked';
       if (!inPlace) { c.pos.set(p.x, p.y, p.z); c.vel.set(e.x * v.u, v.y, e.z * v.u); } // inPlace: 通り道がふさがったので、今いる所からそのまま落ちる
-      c.state = 'normal'; c.onGround = false; c.coyote = 0; c.airT = 0; c.edgeJump = window.SKY_ROPE_STATIONS.jumpLike !== false; c.jumpBuf = 0; c.h = 1.75; // ジャンプと同じ扱い：飛び出した後に縁へ届けば、よじ登る・縁をつかむ
+      c.state = 'normal'; c.onGround = false; c.coyote = 0; c.airT = 0; c.edgeJump = why !== 'hook' && window.SKY_ROPE_STATIONS.jumpLike !== false; c.jumpBuf = 0; c.h = 1.75; // ジャンプと同じ扱い：飛び出した後に縁へ届けば、よじ登る・縁をつかむ
       c.yaw = Math.atan2(-sign * e.x, -sign * e.z);
+      lastRelease = { why, id: s.id, th: r.th, age: r.age };
       r.n.from = r.th; r.n.yawFrom = r.n.yaw; r.n.lock = RETURN_SECONDS; r.n.mat.color.setHex(0xffa21f);
       stats.ropeReleases = (stats.ropeReleases || 0) + 1;
       riding = null; pressed = false; hint.style.opacity = '0';
@@ -194,15 +225,23 @@
       const r = riding, n = r.n, s = n.s, gravity = U.gravity;
       // Release from the pose whose green landing cue the player saw, before
       // another physics step can reverse the pendulum at its angle limit.
-      if (pressed) { n.draw(r.th); release(); return false; }
+      if (pressed) { n.draw(r.th); release('jump'); return false; }
+      // 振っている最中でもフック（Q／右クリック／マークをタップ）で移れる。先が有効なときだけ手を離して本体のフック処理へ渡す
+      // （大スイングにあった 11/14 の仕組みを、11/29 に復帰ロープへ移した）。先がなければ入力を捨てて、つかんだまま。
+      if (c.hookPressed) {
+        const assist = game.hookAssist?.(), hp = c.hookPick, target = assist && (hp ? (assist.valid(hp) ? hp : null) : assist.target());
+        if (target && !(c.hookCD > 0)) { const yaw = c.yaw; n.draw(r.th); release('hook'); c.yaw = yaw; return false; } // 向きは変えない（マークが外れないように）
+        c.hookPressed = false; c.hookPick = null; c.skyHookSource = null;
+      }
       r.age += dt; grip = Math.max(0, grip - dt / GRIP_SECONDS);
       const pumping = input && Math.hypot(input.fwdIn || 0, input.strIn || 0) > .25 && Math.abs(r.w) > .15;
+      const th0 = r.th;
       for (let left = dt; left > 0; left -= 1 / 120) {
         const h = Math.min(left, 1 / 120), nx = swingStep(r.th, r.w, h, gravity); r.th = nx.th; r.w = nx.w;
         if (pumping) r.w += Math.sign(r.w) * PUMP * h;
         const cap = V_MAX / L; if (Math.abs(r.w) > cap) r.w = Math.sign(r.w) * cap;
-        // Reaching the safety angle reverses the pendulum; it never opens the grip.
-        if (Math.abs(r.th) > MAX_ANGLE) { r.th = Math.sign(r.th) * MAX_ANGLE; r.w = -Math.sign(r.th) * Math.abs(r.w); }
+        // Reaching the safety angle (or the angle just short of a wall / beam in this plane) reverses the pendulum; it never opens the grip.
+        if (r.th > r.hi) { r.th = r.hi; r.w = -Math.abs(r.w); } else if (r.th < r.lo) { r.th = r.lo; r.w = Math.abs(r.w); }
       }
       const cue = landing(s, r.th, r.w, gravity, r.e);
       n.mat.color.setHex(cue.ok ? 0x7ef0aa : 0xffa21f);
@@ -211,10 +250,16 @@
       // 前へ押していて、進む先に登れる縁が手の届く所にあれば、ロープを離してそのままよじ登る（ジャンプ中と同じ判定へ渡す）。
       const climbable = r.age > .3 && r.th > .15 && r.w > 0 && input && (input.fwdIn || 0) > .25 && (() => { const k = window.__skyInternals, f = k?.canExitLadder; if (!f) return false;
         const sg = r.w >= 0 ? 1 : -1, q = .22 + c.r; return !!f({ x: c.pos.x - r.e.x * sg * q, z: c.pos.z - r.e.z * sg * q, nx: r.e.x * sg, nz: r.e.z * sg, y1: c.pos.y + .95 }); })();
-      if (climbable) { n.draw(r.th); release(); return false; }
-      if (grip <= 0 || window.skyBite?.locked) { n.draw(r.th); release(); return false; }
-      const e = r.e, p = feetAt(s, e, r.th), w = p;
-      if (r.age > .2 && !game.oe(p.x, p.y + .012, p.z, c.r, 1.75)) { n.draw(r.th); release(true); return false; }
+      if (climbable) { n.draw(r.th); release('climb'); return false; }
+      if (grip <= 0 || window.skyBite?.locked) { n.draw(r.th); release('grip'); return false; }
+      const e = r.e, overlaps = th => { const f = feetAt(s, e, th); return !game.oe(f.x, f.y + .012, f.z, c.r, 1.75); };
+      // 範囲の外で何かに触れた（動く物など、想定外）：手は離さず、触れる前の角度で折り返す。そこも重なっているときだけ、その場で離れる。
+      if (r.age > .2 && overlaps(r.th)) {
+        if (overlaps(th0)) { n.draw(r.th); release('blocked'); return false; }
+        if (r.th > th0) r.hi = th0; else r.lo = th0;
+        r.th = th0; r.w = -r.w;
+      }
+      const p = feetAt(s, e, r.th), w = p;
       const blend = Math.min(1, (game.z.t - r.t0) / .12); // つかんだ直後は、跳んだ位置から円へなめらかに寄せる
       c.pos.set(c.pos.x + (w.x - c.pos.x) * blend, c.pos.y + (p.y - c.pos.y) * blend, c.pos.z + (w.z - c.pos.z) * blend);
       const v = r.w * L; c.vel.set(e.x * v * Math.cos(r.th), v * Math.sin(r.th), e.z * v * Math.cos(r.th));
@@ -234,7 +279,7 @@
     base.state = () => riding ? { th: riding.th, w: riding.w, side: 'S' + riding.n.s.id } : orig.state?.() || null;
     base.side = () => riding ? 'S' + riding.n.s.id : orig.side?.() || null;
     Object.assign(window.skyRopeStations, { step, cancel, active: () => !!riding, current: () => riding && { id: riding.n.s.id, th: riding.th, w: riding.w, e: riding.e },
-      ready: id => nodes[id].lock <= 0, grip: () => grip,
+      ready: id => nodes[id].lock <= 0, grip: () => grip, lastRelease: () => lastRelease,
       canGrab: () => grip >= GRIP_MIN && !assistFlight, assistFlight: () => assistFlight,
       spendGrip(dt) { grip = Math.max(0, grip - dt / GRIP_SECONDS); showGrip(); return grip > 0; },
       nodes, group });

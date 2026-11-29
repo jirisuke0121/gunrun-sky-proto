@@ -11,13 +11,13 @@ class Visual {
   constructor(){this.position=new Vec;this.scale={setScalar(){},y:1};this.rotation={};this.color={setHex(){}};this.children=[];}
   add(...nodes){this.children.push(...nodes)}
 }
-function fixture() {
+function fixture(search='') {
   const listeners={},node=()=>({style:{},textContent:'',appendChild(){},addEventListener(){}});
   const c={pos:new Vec,vel:new Vec,r:.32,h:1.75,state:'normal',onGround:false,lastGround:new Vec};
   let mode='play';
   const game={c,U:{gravity:20},z:{t:0,over:false},modeRef:()=>mode,oe:()=>true,ue:{add(){}},Geom:Object.fromEntries(['Box','Torus','Mesh','Group','Basic','Standard'].map(k=>[k,Visual]))};
   const window={__skyInternals:game,__game:{stats:{}},skyOldTownSwingCourse:{}};
-  const env={window,document:{createElement:node,body:{appendChild(){}},getElementById:()=>null},addEventListener:(name,fn)=>(listeners[name]??=[]).push(fn),console};
+  const env={window,location:{search},document:{createElement:node,body:{appendChild(){}},getElementById:()=>null},addEventListener:(name,fn)=>(listeners[name]??=[]).push(fn),console};
   vm.createContext(env);
   for(const name of ['rope-swing.js','rope-stations.js'])vm.runInContext(fs.readFileSync(name,'utf8'),env,{filename:name});
   for(const fn of listeners.load)fn();
@@ -49,9 +49,10 @@ for(const fps of [20,30,60,120]) {
   for(let i=0;i<9*fps && api.active();i++)f.step(1/fps);
   assert.equal(api.active(),false);assert.ok(api.grip()<=0,'only real exhaustion releases this isolated ride');
 }
-// The large two-way rope also retains its grip at the angle cap.
+// The large two-way rope (removed 2026-11-29, still behind ?ropes=old) also retains its grip at the angle cap.
 {
- const f=fixture(),w=f.window,s=w.SKY_ROPE_SWING.SIDES.A;
+ assert.equal(fixture().window.skyRopeSwing.step===undefined||fixture().window.SKY_ROPE_SWING.enabled===false,true,'the large rope is off by default');
+ const f=fixture('?ropes=old'),w=f.window,s=w.SKY_ROPE_SWING.SIDES.A;
  f.c.pos.set(s.parkX,s.parkY,w.SKY_ROPE_SWING.Z);f.c.vel.set(11.5,0,0);f.step(1/120);
  assert.equal(w.skyRopeSwing.side(),'A');
  for(let i=0;i<7*120;i++){f.step(1/120);assert.ok(w.skyRopeSwing.active());assert.ok(Math.abs(w.skyRopeSwing.state().th)<=75*Math.PI/180+1e-9);}
@@ -64,8 +65,23 @@ for(const fps of [20,30,60,120]) {
  f.c.pos.set(s.parkX,s.parkY,w.SKY_ROPE_SWING.Z);f.c.vel.set(11.5,0,0);f.c.onGround=false;f.c.state='normal';
  f.step(1/120);assert.equal(w.skyRopeSwing.active(),false);
 }
+// A wall in the swing plane turns the pendulum back just short of it; touching geometry never opens the grip (2026-11-29).
 {
- const f=fixture(),w=f.window,s=w.SKY_ROPE_STATIONS.STATIONS.find(s=>s.id===5);
+ const f=fixture(),w=f.window,api=w.skyRopeStations,s=w.SKY_ROPE_STATIONS.STATIONS[0],A=api.anchor(s),WALL=7;
+ const ahead=(x,z)=>(x-A.x)*s.dx+(z-A.z)*s.dz;
+ f.game.oe=(x,y,z)=>ahead(x,z)<WALL;
+ f.c.pos.set(s.px,s.parkY,s.pz);f.c.vel.set(s.dx*6,0,s.dz*6);f.step(1/120);
+ assert.ok(api.active(),'a rope whose forward arc clears 45 degrees is still taken');
+ assert.ok(api.current().e.x*s.dx+api.current().e.z*s.dz>.999,'swings in its own direction');
+ let maxAhead=-99;
+ for(let i=0;i<5*120;i++){f.step(1/120);assert.ok(api.active(),'still holding at '+(i/120).toFixed(2)+' s');maxAhead=Math.max(maxAhead,ahead(f.c.pos.x,f.c.pos.z));}
+ assert.ok(maxAhead<WALL && maxAhead>WALL-.2,'the swing reaches the wall and turns back without entering it ('+maxAhead.toFixed(3)+')');
+ // Nowhere to swing: the rope is not taken at all (no grab straight into a wall).
+ const g=fixture();g.game.oe=()=>false;g.c.pos.set(s.px,s.parkY,s.pz);g.c.vel.set(s.dx*6,0,s.dz*6);g.step(1/120);
+ assert.equal(g.window.skyRopeStations.active(),false);
+}
+{
+ const f=fixture(),w=f.window,s=w.SKY_ROPE_STATIONS.STATIONS[0];
  assert.equal(w.skyRopeStations.landing(s,-75*Math.PI/180,.50564).ok,false,'a returning downward launch must not promise a safe landing');
 }
 console.log('PASS no angle-triggered grip loss; jump release and exhaustion preserved',JSON.stringify(traces));

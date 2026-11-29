@@ -57,10 +57,11 @@ const port = process.env.RENDER_IDLE_PORT || '8876', base = `http://127.0.0.1:${
         const late = await page.evaluate(() => { const scene = __game.debug.scene; let merged = 0, stripes = 0, ropes = 0;
           scene.traverse(o => { if (o.name === 'Merged static markers') merged++; });
           for (const name of ['Rope stations', 'Rope swing', 'Tower tunnel marks']) scene.traverse(o => { if (o.name === name) o.traverse(m => { if (m.isMesh) { m.geometry.type === 'BoxGeometry' && m.geometry.parameters.height === .03 ? stripes++ : ropes++; } }); });
-          return { ...window.skyLateBatch, merged, stripes, ropes }; });
-        assert.ok(late.objects >= 100 && late.merged >= 1 && late.merged <= 20, 'markers merged into a few meshes: ' + JSON.stringify(late));
+          return { ...window.skyLateBatch, merged, stripes, ropes, stations: window.SKY_ROPE_STATIONS.STATIONS.length }; });
+        // 復帰ロープ1本あたり、柱・腕・床の印9枚の11個（2026-11-29 に7本→2本、大スイングも撤去。前は約111個）。
+        assert.ok(late.stations >= 1 && late.objects >= late.stations * 11 && late.merged >= 1 && late.merged <= 20, 'markers merged into a few meshes: ' + JSON.stringify(late));
         assert.equal(late.stripes, 0, 'no loose floor stripes are left');
-        assert.ok(late.ropes >= 18, 'the ropes and handles (which move) stay separate: ' + JSON.stringify(late));
+        assert.ok(late.ropes >= late.stations * 2, 'the ropes and handles (which move) stay separate: ' + JSON.stringify(late));
         console.log('PASS late batch: ' + late.objects + ' markers -> ' + late.merged + ' meshes, ' + late.ropes + ' moving parts kept');
       }
       await context.close();

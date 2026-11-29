@@ -19,19 +19,20 @@ const root = path.resolve(__dirname, '..'), PORT = 8786;
       const g = window.__game, I = window.__skyInternals, c = g.P, R = window.skyRopeStations, dt = 1 / 60;
       for (const z of I.Jt) { I.ue.remove(z.m.root); if (z.pool) I.ue.remove(z.pool); } I.Jt.length = 0;
       g.GAME.spawnT = g.GAME.surgeT = 1e9; I.U.gunOn = false;
-      const s = R.nodes[8].s; // 交差点のドカンのすぐ横のロープ（park -21, 0、足の高さ1.5 m）
+      // 西の 3.4 m の屋根のロープ #7（11/29 まで使っていた交差点の #8 は、真下に階段があるので外した）。
+      const s = R.nodes[7].s;
       // ロープの手前2 mの空中に置き、ロープへ向かって少し上向きに動かす。
       const place = () => { window.skyRopeSwing.cancel?.(); for (const id in R.nodes) R.nodes[id].lock = 0;
-        c.pos.set(s.px, s.parkY - .3, s.pz - 2); c.vel.set(0, 2, 3); c.onGround = false; c.state = 'normal'; c.ledge = c.ladder = null; };
+        c.pos.set(s.px - s.dx * 2, s.parkY - .3, s.pz - s.dz * 2); c.vel.set(s.dx * 3, 2, s.dz * 3); c.onGround = false; c.state = 'normal'; c.ledge = c.ladder = null; };
       const fly = frames => { let grabbed = false; for (let i = 0; i < frames; i++) { g.advance(dt); if (R.active()) grabbed = true; } return grabbed; };
       const res = {};
       // 1) 普通のジャンプ中：つかめる
       g.advance(dt); place(); res.plain = fly(30);
       // 2) フックの引き寄せが終わった直後（hook → normal、空中）：つかまない
-      window.skyRopeSwing.cancel?.(); c.pos.set(s.px, 6, s.pz - 6); c.onGround = false; c.state = 'hook'; c.vel.set(0, 0, 0);
+      window.skyRopeSwing.cancel?.(); c.pos.set(s.px - s.dx * 6, s.fs + 6, s.pz - s.dz * 6); c.onGround = false; c.state = 'hook'; c.vel.set(0, 0, 0);
       R.step(dt, null); place(); g.advance(dt); res.flagAfterHook = R.assistFlight(); res.afterHook = fly(30);
       // 3) 着地すれば解除され、次の普通のジャンプではまたつかめる
-      c.pos.set(s.px, 0, s.pz - 2); c.vel.set(0, 0, 0); c.onGround = true; R.step(dt, null); res.flagAfterLanding = R.assistFlight();
+      c.pos.set(s.px - s.dx * 2, s.fs, s.pz - s.dz * 2); c.vel.set(0, 0, 0); c.onGround = true; R.step(dt, null); res.flagAfterLanding = R.assistFlight();
       place(); res.plainAgain = fly(30);
       return res;
     });

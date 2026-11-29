@@ -6,7 +6,11 @@
 //   * 往復できる。ロープは両側の縁に1本ずつ下がっていて、使ったロープは約1.2秒で元の位置へ戻る。ゾンビは使えない。
 //   * 決まった弧ではなく通常の物理（重力と振り子）。技や被弾による加速ではない。
 // 座標は x 東・y 上・z 南。旧版（東塔→南屋根の自動の弧）の経緯は README の 2026-11-11 と 2026-11-13 の節。
+// 2026-11-29 撤去（docs/ROPE_REVIEW_2026-11-29.md）：同じ2つの屋上を、1 m 南の板の坂（6.4→8.0 m）が走ってつないでいる。ロープは近道にも
+// 別の道にもならなかった。柱（当たり判定あり）・ロープ・印は置かない。?ropes=old で戻す。
+// このファイルは、復帰ロープ（rope-stations.js）が包む共通の入口（window.skyRopeSwing.step / cancel / active / state）として残す。
 (() => {
+  const OLD = /(?:^|[?&])ropes=old(?:&|$)/.test(typeof location === 'object' && location ? location.search || '' : '');
   const L = 8.5, HANDS = 1.9, Z = 0.1, RETURN_SECONDS = 1.2;
   // 両端の足場。edge は縁の x、floor は床の高さ、park は足の駐車位置（跳んだ頂点あたりでつかめる高さ）、dir は向こう側へ向かう x の向き。
   const SIDES = {
@@ -53,17 +57,18 @@
   // 素の振り子（漕ぎなし）を進める。テストと予測の共通部品。
   function swingStep(th, w, dt, gravity = 20) { w += -(gravity / L) * Math.sin(th) * dt; return { th: th + w * dt, w }; }
   function build({ ne }) {
+    if (!OLD) return null;
     const mast = ne(MAST.x - MAST.w / 2, MAST.base, MAST.z - MAST.w / 2, MAST.x + MAST.w / 2, MAST.top, MAST.z + MAST.w / 2, 'beam');
     mast.tint = TINT.mast; mast.ropeSwing = 'mast';
     return { mast };
   }
-  window.SKY_ROPE_SWING = { L, HANDS, Z, SIDES, PIVOT, MAST, GRAB, V_MAX, PUMP, KICK, RETURN_SECONDS, LAND_MARGIN, MAX_SECONDS };
+  window.SKY_ROPE_SWING = { enabled: OLD, L, HANDS, Z, SIDES, PIVOT, MAST, GRAB, V_MAX, PUMP, KICK, RETURN_SECONDS, LAND_MARGIN, MAX_SECONDS };
   window.skyRopeSwing = { hand, feet, releaseVelocity, landing, swingStep, angleOf };
   window.buildRopeSwing = build;
 
   addEventListener('load', () => {
     const game = window.__skyInternals;
-    if (!game || !window.skyOldTownSwingCourse || window.skyPracticeMode) return;
+    if (!OLD || !game || !window.skyOldTownSwingCourse || window.skyPracticeMode) return;
     const { c, U } = game, stats = window.__game.stats;
     const { Box, Torus, Mesh, Group, Basic, Standard } = game.Geom;
     const group = new Group(); group.name = 'Rope swing';
