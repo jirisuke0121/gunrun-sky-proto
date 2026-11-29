@@ -98,3 +98,5 @@ p104 Mức tham khảo khi tự động bắn xuống chân: khoảng $1 m (thay
 p105 $1 / $2 giây
 p106 Bóng ma của $1 · $2 điểm
 p107 Ghi lúc $1 (giờ Nhật Bản)
+p108 Còn $1 giây nữa là bình minh
+p109 Còn $1 nữa là bình minh

@@ -25,3 +25,5 @@ jobs:
           fi
       - name: Dusk and dawn light, three cheap meshes, readable darkness
         run: node bench/mood-browser.cjs
+      - name: Dawn (the two minutes are the night's end)
+        run: node bench/dawn.test.cjs

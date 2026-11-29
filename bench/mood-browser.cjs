@@ -12,10 +12,10 @@ const server=http.createServer(async(req,res)=>{try{const name=path.resolve(root
 // [camera x,y,z, look-at x,y,z, fov]; null = the game's own camera
 const VIEWS=[null,[-20,60,70,-20,0,0,55],[-60,14,40,-40,3,0,60],[-31.4,5.5,2.9,-32.7,4.9,-7,70],[24,11,-12,-20,3,8,62],[-34,11,12,10,2,-10,62],[0,13,-20,-10,2,10,70],[2.3,2,5,-6.5,1.4,.3,70]];
 const MOOD_MESHES=['Sun glow','Far scenery','Dust motes'];
-async function open(browser,base,query){
+async function open(browser,base,query,difficulty){
  const ctx=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,locale:'ja-JP'});
  // スマホの既定は影なし（2026-11-21）。暗さは影ありの高精細（いちばん暗くなる条件）で比べるので、画質を固定する。
- await ctx.addInitScript(()=>{try{localStorage.setItem('gunrun-render-quality-v1','high')}catch{}});
+ await ctx.addInitScript(d=>{try{localStorage.setItem('gunrun-render-quality-v1','high');if(d)localStorage.setItem('gunrun-challenge-difficulty-v1',d)}catch{}},difficulty||null);
  await ctx.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0,"ok":true}'}));
  const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(120000);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/GL Driver|Ignored attempt/.test(m.text()))errors.push(m.text())});
  await p.goto(base+`index.html?camera=after&lang=ja&controlpick=0&hookGuide=0&dev=1${query}`);
@@ -93,13 +93,25 @@ async function dark(p,view){
   assert.ok(contact.tris>100&&contact.tris<=3000,'contact shadow triangles: '+contact.tris);
   assert.equal(contact.hiddenLowest,true,'contact shadow is hidden in the lowest render quality');assert.equal(contact.backOn,true);
   // 4. darkness: the fixed views stay readable
-  summary.dark=[];
-  for(const view of VIEWS){const a=await dark(noon.p,view),b=await dark(dusk.p,view),c=await dark(dawn.p,view);summary.dark.push([+a.toFixed(3),+b.toFixed(3),+c.toFixed(3)]);
+  summary.dark=[];const noonDark=[];
+  for(const view of VIEWS){const a=await dark(noon.p,view),b=await dark(dusk.p,view),c=await dark(dawn.p,view);noonDark.push(a);summary.dark.push([+a.toFixed(3),+b.toFixed(3),+c.toFixed(3)]);
    assert.ok(b<=.2&&b-a<.12,`dusk is too dark in a fixed view (${JSON.stringify(view)}): noon ${a} -> dusk ${b}`);
    assert.ok(c<=.2&&c-a<.12,`dawn is too dark in a fixed view (${JSON.stringify(view)}): noon ${a} -> dawn ${c}`);}
   for(const o of [noon,dusk,dawn])assert.deepEqual(o.errors,[],'no page errors');
   // switches that remove things, checked one page at a time at the end (five live pages at once starve the software GPU)
   for(const o of [noon,dusk,dawn])await o.ctx.close();
+  // 4b. every difficulty's first second (dawn.js: Hard starts at the darkest point of the night, Normal and Easy part-way
+  // along; the run is held at 0 s) keeps the town as readable as noon
+  summary.night={};
+  for(const [diff,start] of [['hard',0],['normal',.18],['easy',.4]]){
+   const night=await open(browser,base,'',diff);
+   const at=await night.p.evaluate(()=>{setInterval(()=>{window.__skyInternals.z.t=0;window.__skyInternals.c.invuln=1e9},30);return new Promise(r=>setTimeout(()=>r(window.skyDawnClock?.progress()),400))});
+   assert.ok(Math.abs(at-start)<.02,`${diff} starts at ${start} of the night: ${at}`);
+   summary.night[diff]=[];
+   for(const [i,view] of VIEWS.entries()){const n=await dark(night.p,view);summary.night[diff].push(+n.toFixed(3));
+    assert.ok(n<=.2&&n-noonDark[i]<.12,`the ${diff} start is too dark in a fixed view (${JSON.stringify(view)}): noon ${noonDark[i]} -> ${n}`);}
+   assert.deepEqual(night.errors,[],`no page errors (${diff} start)`);await night.ctx.close();
+  }
   const nocontact=await open(browser,base,'&contact=0');
   assert.equal(await nocontact.p.evaluate(()=>window.__skyInternals.ue.children.some(c=>c.name==='Contact shadow')),false,'?contact=0 removes the contact shadow');
   assert.deepEqual(nocontact.errors,[],'no page errors (contact=0)');await nocontact.ctx.close();

@@ -158,7 +158,9 @@
     $('unityResultCard').dataset.failed = String(failed);
     $('unityResultCard').dataset.complete = 'false';
     set('unityResultTitle', failed ? (reason === 'fell' ? '落ちてしまった' : 'つかまった') : '逃げ切った！');
-    set('unityResultGoal', failed ? `あと${Math.max(0, window.__game.RUN_LEN - b.elapsed).toFixed(1)}秒で逃げ切り` : '2分間の逃走をクリア');
+    // 2026-11-29 (dawn.js): with the dawn sky the goal is sunrise (the numbers are the same).
+    const sunrise = !!window.skyDawn?.themed, left = Math.max(0, window.__game.RUN_LEN - b.elapsed).toFixed(1);
+    set('unityResultGoal', failed ? `あと${left}秒で${sunrise ? '夜明け' : '逃げ切り'}` : sunrise ? '夜明けまで逃げ切った' : '2分間の逃走をクリア');
     set('unityEscapeRecord', `生存 ${b.elapsed.toFixed(1)}秒 ／ 撃破 ${b.kills}体`);
     {
       const run = runNow(), before = readBest(), record = run.escapes > before;

@@ -31,7 +31,9 @@
   // Bottom left: title, one line, start, difficulty, small links.
   const main = make('section', { className: 'home-play', ariaLabel: '逃走の準備' });
   const heading = make('header', { className: 'home-heading' }, '<h1>空中回廊<span>追跡</span></h1>');
-  const copy = make('div', { className: 'home-scene-copy' }, '<h2>屋根を跳び、ゾンビから2分間逃げ切れ。</h2><p>跳ぶ。壁を走る。追跡を引き離す。</p>');
+  // 2026-11-29 (dawn.js): the 2 minutes are the end of the night, and the difficulty is how deep the night is.
+  const dawn = window.skyDawn?.themed ? window.skyDawn : null;
+  const copy = make('div', { className: 'home-scene-copy' }, `<h2>${dawn ? '屋根を跳び、夜明けまでゾンビから逃げ切れ。' : '屋根を跳び、ゾンビから2分間逃げ切れ。'}</h2><p>跳ぶ。壁を走る。追跡を引き離す。</p>`);
   const difficulty = make('div', { id: 'homeDifficulty' });
   const selector = $('challengeDifficulty'); selector.hidden = true;
   const choices = make('div', { className: 'home-difficulty-choices', role: 'group', ariaLabel: '難易度' });
@@ -43,6 +45,7 @@
       ? make('button', { type: 'button', className: 'home-difficulty-trial' }, `<span>${p.name}</span><small>試作</small>`)
       : make('button', { type: 'button' }, `<span>${p.name}</span>`);
     button.dataset.difficulty = p.id;
+    if (dawn && !p.trial) button.dataset.night = p.id;
     button.addEventListener('click', () => {
       if (selector.disabled || window.__game.mode !== 'menu') return;
       selector.value = p.id; selector.dispatchEvent(new Event('change', { bubbles: true }));
@@ -50,7 +53,7 @@
     // One line per level, built once (so the translator sees static text) and shown for the selected level.
     const line = p.trial
       ? make('span', {}, '<span>俊足と重装が混ざる</span><span>ランキング対象外</span>')
-      : make('span', {}, `<span>追手 最大${Math.max(...p.counts)}体</span><span>ライフ${p.lives}</span><span><em>スコア</em><b>×${(1 + .1 * index).toFixed(1)}</b></span>`);
+      : make('span', {}, `${dawn?.nightName(p.id) ? `<span class="home-night">${dawn.nightName(p.id)}</span>` : ''}<span>追手 最大${Math.max(...p.counts)}体</span><span>ライフ${p.lives}</span><span><em>スコア</em><b>×${(1 + .1 * index).toFixed(1)}</b></span>`);
     line.dataset.difficulty = p.id; line.hidden = true; details.append(line);
   }
   const bonus = $('challengeScoreBonus'); bonus.classList.add('home-sr-only');

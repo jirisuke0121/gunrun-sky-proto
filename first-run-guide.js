@@ -92,7 +92,10 @@
   const clock = () => document.querySelector('#unityScoreHud .unity-counter');
   const missionSpec = () => ({
     kind: 'mission', blocking: false, ms: 5500, place: 'below',
-    title: 'ミッション：2分間、生き残れ！', body: '時間いっぱい逃げ切ればクリア。',
+    // 2026-11-29 (dawn.js): with the dawn sky the two minutes are the end of the night.
+    ...(window.skyDawn?.themed
+      ? { title: 'ミッション：夜明けまで、生き残れ！', body: '朝日が昇れば、ゾンビは動けなくなる。' }
+      : { title: 'ミッション：2分間、生き残れ！', body: '時間いっぱい逃げ切ればクリア。' }),
     targets: () => [clock()].filter(Boolean),
     after: () => {},
   });

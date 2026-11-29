@@ -21,6 +21,9 @@ const EXTRA_PATTERNS = [
   ["^([\\d.]+) / ([\\d.]+)秒$", "$1 / $2 s"],
   ["^(.+) のゴースト · (\\d+)点$", "$1's ghost · $2 pts"],
   ["^記録 (\\d{4}/\\d{2}/\\d{2} \\d{2}:\\d{2})（日本時間）$", "Recorded $1 (Japan time)"],
+  // 2026-11-29 (dawn.js): the result when a run ends short of sunrise, and the clock line under the HUD.
+  ['^あと([\\d.]+)秒で夜明け$', '$1 s until sunrise'],
+  ['^夜明けまで あと(\\d+:\\d{2})$', '$1 until sunrise'],
 ];
 
 function loadBase() {

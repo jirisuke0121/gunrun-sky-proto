@@ -83,6 +83,10 @@
     function progress() {
       if (FROZEN !== null) return FROZEN;
       if (window.skyGuidedMode || window.skyPracticeMode) return 1;
+      // dawn.js (the "until sunrise" presentation) may say how far along the night a real run is: where each difficulty
+      // starts (deeper night on harder levels) and the visible steps after each 30 s bell. null = use the plain clock.
+      const shaped = window.skyDawnProgress?.(game.z?.t || 0);
+      if (typeof shaped === 'number') return Math.min(1, Math.max(0, shaped));
       const x = Math.min(1, Math.max(0, (game.z?.t || 0) / length()));
       return .5 - .5 * Math.cos(Math.PI * x); // ease in and out: the first seconds stay readable, the last ones open up
     }

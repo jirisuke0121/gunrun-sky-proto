@@ -98,3 +98,5 @@ p104 Referencia con disparo automático a tus pies: unos $1 m (varía con techos
 p105 $1 / $2 s
 p106 Fantasma de $1 · $2 pts
 p107 Registrado el $1 (hora de Japón)
+p108 Faltan $1 s para el amanecer
+p109 $1 para el amanecer

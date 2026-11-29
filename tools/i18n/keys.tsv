@@ -970,6 +970,13 @@
 969	最大コンボ	Best combo
 970	ベスト	Best
 971	振り切り新記録	New shake-off record
+972	ミッション：夜明けまで、生き残れ！	Mission: survive until sunrise!
+973	朝日が昇れば、ゾンビは動けなくなる。	Zombies can’t move once the sun is up.
+974	屋根を跳び、夜明けまでゾンビから逃げ切れ。	Leap the rooftops. Outrun the zombies until sunrise.
+975	夜明けまで逃げ切った	Made it to sunrise
+976	夜明け前	Before dawn
+977	深夜	Deep night
+978	月のない夜	Moonless night
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left
@@ -1078,3 +1085,5 @@ p104	^足元への自動射撃での目安：約([\\d.]+)m（天井などで変�
 p105	^([\\d.]+) / ([\\d.]+)秒$	$1 / $2 s
 p106	^(.+) のゴースト · (\\d+)点$	$1's ghost · $2 pts
 p107	^記録 (\\d{4}/\\d{2}/\\d{2} \\d{2}:\\d{2})（日本時間）$	Recorded $1 (Japan time)
+p108	^あと([\\d.]+)秒で夜明け$	$1 s until sunrise
+p109	^夜明けまで あと(\\d+:\\d{2})$	$1 until sunrise

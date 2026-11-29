@@ -16,7 +16,7 @@ const port=Number(process.env.SKY_TEST_PORT||18799),base=`http://127.0.0.1:${por
   // Software GL can stall the compositor on long scenes; screenshots are best-effort evidence only.
   const shot=async o=>{try{await page.screenshot({...o,timeout:20000})}catch{console.log('  (screenshot skipped)',o.path)}};
   await page.goto(base+map);await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);
-  await page.locator('#homeDifficulty [data-difficulty="normal"]').click();
+  await page.locator('#homeDifficulty button[data-difficulty="normal"]').click();
   if(touch)await page.locator('#bStart').tap();else await page.locator('#bStart').click();
   await page.evaluate(()=>{const g=__game,s=__skyInternals;
    for(const e of g.zombies)s.ue.remove(e.m.root);g.zombies.length=0;
