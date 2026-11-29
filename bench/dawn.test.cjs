@@ -31,9 +31,6 @@ assert.equal(dawn.starLevel(0), 1); assert.equal(dawn.starLevel(1), 0); assert.e
 for (let p = 0; p < 1; p += .02) assert.ok(dawn.starLevel(p + .02) <= dawn.starLevel(p) + 1e-9);
 
 // the clock line: seconds until sunrise, rounded up, never 0:00 while the run is on
-// each bell says what changes in the sky; the second one talks about the far lights only when they exist
-assert.equal(dawn.bellLine(1), '空が白みはじめた'); assert.equal(dawn.bellLine(2), '遠くの灯りが消えていく'); assert.equal(dawn.bellLine(2, false), '東の空が赤らんできた');
-assert.equal(dawn.bellLine(3), 'もうすぐ日が昇る'); assert.equal(dawn.bellLine(0), ''); assert.equal(dawn.bellLine(4), '');
 assert.equal(dawn.until(0), '2:00'); assert.equal(dawn.until(30), '1:30'); assert.equal(dawn.until(61.2), '0:59');
 assert.equal(dawn.until(119.6), '0:01'); assert.equal(dawn.until(120), '0:00'); assert.equal(dawn.until(999), '0:00');
 

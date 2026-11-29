@@ -63,12 +63,6 @@
     const left = Math.max(0, Math.ceil(RUN - clamp(Number(seconds) || 0, 0, RUN) - 1e-6));
     return Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
   }
-  // What the player can SEE change at each bell, said in words under the clock (the sky takes a visible step in the 3 s
-  // after a bell, and the windows of the far castle and villages go out around the second one). So the change of light
-  // reads as "the night is ending", not as the picture randomly getting brighter. n = 1..3 (30, 60, 90 s).
-  const BELL_LINES = Object.freeze(['空が白みはじめた', '遠くの灯りが消えていく', 'もうすぐ日が昇る']);
-  const BELL_NO_LIGHTS = '東の空が赤らんできた'; // the second bell when the far lights are off (?farLights=0)
-  const bellLine = (n, lights = true) => (n === 2 && !lights ? BELL_NO_LIGHTS : BELL_LINES[n - 1] || '');
   // The order in which the zombies fall at sunrise: the light comes from the sun's side, so the ones nearest the sun
   // go first; a boss always goes last. Returns [{ index, at }] with `at` in seconds after the run ended, all inside
   // `span` seconds (the game shows the result 1.4 s after the end, so the last one must be down well before that).
@@ -80,7 +74,7 @@
   }
 
   const themed = enabled();
-  const api = { RUN, BELL, NIGHTS, enabled, curve, phase, starLevel, until, fallOrder, bellLine,
+  const api = { RUN, BELL, NIGHTS, enabled, curve, phase, starLevel, until, fallOrder,
     // true = the "until sunrise" wording and sky are in use on this page
     themed,
     nightName: id => themed && NIGHTS[id] ? NIGHTS[id].name : '',
@@ -167,12 +161,12 @@
       }
       return true;
     }
-    function say(kind, seconds, ms, note = '') {
+    function say(kind, seconds, ms) {
       if (!hud()) return;
       const name = api.nightName(root.skyChallenge?.id), small = line.querySelector('small');
-      small.textContent = kind === 'start' ? name : note; small.hidden = !small.textContent;
+      small.textContent = kind === 'start' ? name : ''; small.hidden = !small.textContent;
       line.querySelector('b').textContent = '夜明けまで あと' + until(seconds);
-      line.dataset.kind = kind; line.hidden = false; api.state.line = kind; api.state.note = small.textContent;
+      line.dataset.kind = kind; line.hidden = false; api.state.line = kind;
       clearTimeout(lineTimer); lineTimer = setTimeout(() => { if (line) line.hidden = true; api.state.line = null; }, ms);
     }
     // The very first real run lights up the clock with its own card (first-run-guide.js): that card says the same thing.
@@ -208,7 +202,7 @@
           const bell = Math.min(3, Math.floor(z.t / BELL));
           // Only a bell crossed just now tolls (a clock jump in a test or after a long pause is silent), like the payout.
           if (bell === lastBell + 1 && z.t - bell * BELL < 1) {
-            bells++; say('bell', z.t, 3600, bellLine(bell, !!root.skyFarScenery?.lights)); pulse(.85, 2.8);
+            bells++; say('bell', z.t, 2600); pulse(.85, 2.8);
             const ctx = game.Ut?.ctx; if (ctx && game.Ut.master) { try { toll(ctx, game.Ut.master, ctx.currentTime + .02); } catch { /* audio is optional */ } }
           }
           lastBell = bell; lastT = z.t;
@@ -230,8 +224,9 @@
       setStars(p);
       const st = api.state; st.p = p; st.flash = flash; st.bells = bells; st.fallen = fallen.filter(f => f.down).length;
       if (hud()) {
-        const p = !run ? 1 : won ? 1 : clamp(z.t / RUN, 0, 1), key = (Math.round(p * 60) / 60).toFixed(3) + '|' + (won ? 1 : 0);
-        if (key !== gaugeKey) { gaugeKey = key; gauge.style.setProperty('--p', key.split('|')[0]); gauge.dataset.up = String(won); }
+        // --p: how far the sun has climbed (time); --sky: the colour of the little sky behind it (the same progress the real sky has)
+        const p = !run ? 1 : won ? 1 : clamp(z.t / RUN, 0, 1), key = (Math.round(p * 60) / 60).toFixed(3) + '|' + (won ? 1 : 0) + '|' + (Math.round(st.p * 40) / 40).toFixed(3);
+        if (key !== gaugeKey) { gaugeKey = key; gauge.style.setProperty('--p', key.split('|')[0]); gauge.style.setProperty('--sky', key.split('|')[2]); gauge.dataset.up = String(won); }
       }
     }
     requestAnimationFrame(frame);

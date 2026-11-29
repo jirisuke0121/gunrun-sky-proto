@@ -5,7 +5,9 @@ html.sky-dawn .unity-counter.dawn-counter>img{display:none}
 /* the horizon */
 #dawnGauge::after{content:"";position:absolute;left:0;right:0;top:15px;height:2px;border-radius:1px;background:#f4e6d4}
 /* the sky above the horizon: the sun climbs into it from below */
-#dawnGauge u{position:absolute;left:0;right:0;top:0;height:15px;overflow:hidden;text-decoration:none}
+#dawnGauge u{position:absolute;left:0;right:0;top:0;height:15px;overflow:hidden;text-decoration:none;border-radius:4px 4px 0 0;background:linear-gradient(#141c44,#3b4680)}
+/* the little sky is the colour of the real one: night blue, turning into the dawn as the run goes (dawn.js sets --sky) */
+#dawnGauge u::before{content:"";position:absolute;inset:0;background:linear-gradient(#5a5fa8,#e08d98 55%,#f6b78e);opacity:var(--sky,0);transition:opacity .6s linear}
 #dawnGauge s{position:absolute;left:50%;top:calc(15px - var(--p,0)*14px);width:12px;height:12px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#fffaf0 0 35%,#ffd9b0 100%);text-decoration:none;transition:top .6s linear}
 #dawnGauge[data-up=true] s{box-shadow:0 0 6px 2px #ffe9c8cc}
 #dawnLine{position:absolute;left:0;top:calc(100% + 9px);display:flex;align-items:baseline;gap:7px;padding:3px 10px 4px;border-radius:4px;border-left:3px solid #f4e6d4;background:#0f1822c4;color:#f4f0e8;white-space:nowrap;pointer-events:none;text-shadow:none;animation:dawn-line .35s ease-out}
@@ -17,7 +19,7 @@ html.sky-dawn .unity-counter.dawn-counter>img{display:none}
 #dawnLine[data-kind=start] small{font-size:12px}
 @keyframes dawn-line{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media(max-width:700px){#dawnGauge{display:none}#dawnLine[data-kind=start] b{font-size:14px}}
-@media(prefers-reduced-motion:reduce){#dawnLine{animation:none}#dawnGauge s{transition:none}}
+@media(prefers-reduced-motion:reduce){#dawnLine{animation:none}#dawnGauge s,#dawnGauge u::before{transition:none}}
 /* Home: how deep the night is for each difficulty (the deeper the night, the higher the score multiplier). */
 html.sky-dawn .home-difficulty-choices button[data-night]::before{content:"";position:absolute;left:0;right:0;top:2px;height:4px;border-radius:2px;opacity:.95}
 html.sky-dawn .home-difficulty-choices button[data-night=easy]::before{background:linear-gradient(90deg,#27377c,#7d6cab 45%,#c891a3 80%,#f6b78e)}

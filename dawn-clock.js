@@ -25,6 +25,12 @@
     glow: .3,                     // the halo under the horizon: a faint warm edge on the mountains from the start
     glowElevation: -5,            // the VISIBLE sun starts under the ridge and climbs to the light's own angle at dawn
     lights: [.3, .75],            // far-scenery.js 'Far lights' (castle and village windows): full until p = .3, out by .75
+    // The dawn band (11/29 night): WHERE the morning comes from, as a picture. The dome is one flat gradient in every
+    // direction (and it turns with the camera), so the night used to get lighter everywhere at once and nothing said
+    // "the sun is coming up over there". The band is a glow low on the horizon under the visible sun (behind the castle
+    // and the ridges, which stand dark against it): thin and rose at the darkest point, wider, taller and paler with p.
+    // It fades out over the last stretch, when the whole sky has reached the plain dawn (so p = 1 is still mood.js).
+    band: { rose: 0xd0607e, gold: 0xffc890, width: [26, 100], height: [5, 24], gain: [.34, .78], out: [.8, 1] },
   };
   // The visible sun and the light are separate: the light keeps a high angle all night (a low sun put 39% of a west-alley
   // view in near-black, see above), and only the halo climbs, so "the sun is coming up" can be seen without dark shadows.
@@ -63,6 +69,8 @@
     // the visible sun's own direction (mood.js draws the halo along window.skyGlowDir when it is set)
     const glowDir = window.skySunDir.clone(); window.skyGlowDir = glowDir;
     const shafts = buildShafts();
+    const BAND_OPACITY = .72; let bandGain = 0;
+    const band = buildBand();
     let pulseAt = -1, pulseLen = 0, pulseGain = 0, pulseShafts = false, pulseLeft = 0, glowBase = 0;
     function pulseLevel(now) {
       if (pulseAt < 0) return 0;
@@ -91,6 +99,46 @@
       mesh.onBeforeRender = (r, s, cam) => { mesh.position.copy(cam.position).addScaledVector(glowDir, 400); mesh.quaternion.copy(cam.quaternion); mesh.updateMatrixWorld(); };
       scene.add(mesh);
       return mesh;
+    }
+
+    // The dawn band: ONE additive mesh, an arc of sky around the sun's heading that follows the camera (490 m out: beyond
+    // all the far land, inside the dome). Colour only; repainted with the dome (every 1% of p), hidden at p = 1.
+    function buildBand() {
+      const G = game.Geom; if (!G?.BufferGeometry) return null;
+      const AZ = 30, SPAN = 150, EL = [-8, -3, 0, 3, 7, 12, 19, 28, 40, 54], R = 490, az0 = Math.atan2(heading[1], heading[0]);
+      const pos = [], at = [], index = [], rad = Math.PI / 180;
+      for (let i = 0; i <= AZ; i++) for (let j = 0; j < EL.length; j++) {
+        const a = (i / AZ * 2 - 1) * SPAN, e = EL[j], ce = Math.cos(e * rad);
+        pos.push(Math.cos(az0 + a * rad) * ce * R, Math.sin(e * rad) * R, Math.sin(az0 + a * rad) * ce * R); at.push([a, e]);
+      }
+      for (let i = 0; i < AZ; i++) for (let j = 0; j < EL.length - 1; j++) { const k = i * EL.length + j, n = k + EL.length; index.push(k, n, k + 1, k + 1, n, n + 1); }
+      const geometry = new G.BufferGeometry();
+      geometry.setAttribute('position', new G.Float32Attribute(new Float32Array(pos), 3));
+      geometry.setAttribute('color', new G.Float32Attribute(new Float32Array(pos.length), 3));
+      geometry.setIndex(index);
+      const material = new G.Basic({ vertexColors: true, transparent: true, depthWrite: false, fog: false });
+      material.blending = 2; material.side = 2; material.opacity = BAND_OPACITY;
+      const mesh = new G.Mesh(geometry, material);
+      mesh.name = 'Dawn band'; mesh.frustumCulled = false; mesh.visible = false; mesh.castShadow = mesh.receiveShadow = false;
+      mesh.onBeforeRender = (r, s, cam) => { mesh.position.copy(cam.position); mesh.updateMatrixWorld(); };
+      mesh.userData.at = at;
+      scene.add(mesh);
+      return mesh;
+    }
+    function paintBand(p) {
+      if (!band) return;
+      const B = PRE.band, gain = lerp(B.gain[0], B.gain[1], smooth(0, .55, p)) * (1 - smooth(B.out[0], B.out[1], p));
+      band.visible = gain > .004; bandGain = gain;
+      if (!band.visible) return;
+      const width = lerp(B.width[0], B.width[1], smooth(0, 1, p)), height = lerp(B.height[0], B.height[1], p);
+      const rose = a.set(B.rose).clone(), gold = b.set(B.gold).clone(), color = band.geometry.attributes.color, at = band.userData.at;
+      for (let i = 0; i < at.length; i++) {
+        const [az, el] = at[i], side = Math.exp(-(az * az) / (width * width)), up = el >= 0 ? Math.exp(-el / height) : Math.exp(el / 3.5);
+        const core = Math.exp(-(az * az) / (width * width * .2)) * (el >= 0 ? Math.exp(-el / (height * .55)) : Math.exp(el / 3.5)); // near the sun: paler, toward gold
+        const k = gain * side * up, edge = Math.abs(az) > 149 || el > 53 ? 0 : 1;
+        color.setXYZ(i, lerp(rose.r, gold.r, core) * k * edge, lerp(rose.g, gold.g, core) * k * edge, lerp(rose.b, gold.b, core) * k * edge);
+      }
+      color.needsUpdate = true;
     }
 
     // The dome is the same three-stop gradient look-pass.js paints, written for an in-between palette.
@@ -124,7 +172,7 @@
       const ge = lerp(PRE.glowElevation * Math.PI / 180, endElevation, p);
       glowDir.set(heading[0] * Math.cos(ge), Math.sin(ge), heading[1] * Math.cos(ge)).normalize();
       glowBase = lerp(PRE.glow, 1, smooth(0, .7, p));
-      if (Math.abs(p - domeAt) >= .01 || p === 1 || p === 0) { paintDome(p); domeAt = p; }
+      if (Math.abs(p - domeAt) >= .01 || p === 1 || p === 0) { paintDome(p); paintBand(p); domeAt = p; }
     }
     // the pulse on top of apply(p): only adds sunlight, then returns exactly to apply(p)'s values
     function applyPulse(level) {
@@ -136,6 +184,7 @@
         if (renderer) renderer.toneMappingExposure *= 1 + PULSE.exposure * level;
       }
       if (shafts) { const o = pulseShafts ? Math.min(1, level * 1.3) * .5 : 0; shafts.material.opacity = o; shafts.visible = o > .01; }
+      if (band) band.material.opacity = Math.min(1, BAND_OPACITY * (1 + .45 * level)); // a bell: the band flares for a moment
     }
     function progress() {
       if (FROZEN !== null) return FROZEN;
@@ -169,7 +218,7 @@
       if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { gain *= .4; withShafts = false; }
       pulseAt = performance.now(); pulseLen = seconds; pulseGain = Math.min(1, gain); pulseShafts = withShafts;
     };
-    window.skyDawnClock = { progress: () => shown, pre: PRE, end: END, pulse, pulsing: () => pulseAt >= 0, glowDir,
+    window.skyDawnClock = { progress: () => shown, pre: PRE, end: END, pulse, pulsing: () => pulseAt >= 0, glowDir, band, bandGain: () => bandGain,
       refresh() { shown = -1; domeAt = -1; } }; // refresh: re-apply after PRE is edited (tuning)
     requestAnimationFrame(frame);
   }
