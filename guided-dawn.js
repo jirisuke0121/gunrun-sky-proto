@@ -51,7 +51,7 @@ if (window.skyGuidedScene && window.skyGuidedTownLook) {
         window.__game.debug.renderer.toneMappingExposure = mood.exposure;
         document.body.dataset.skyMood = 'dawn'; // far-scenery.js waits for this
         window.skyGuidedDawn = { sun: GUIDED_SUN, exposure: mood.exposure };
-        await import('./far-scenery.js?v=20261129-guided-v1');
+        await import('./far-scenery.js?v=20261129-lights-v1');
       } catch (error) { console.warn('guided dawn skipped', error); }
     }
   }

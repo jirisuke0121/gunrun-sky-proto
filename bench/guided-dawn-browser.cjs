@@ -49,6 +49,7 @@ const probe = () => {
     assert.equal(town.exposure, town.want.exposure);
     assert.ok(town.far && town.far.triangles > 3000 && town.far.triangles < 12000, 'far scenery is one small mesh: ' + JSON.stringify(town.far));
     assert.equal(town.far.shadow, false);
+    assert.equal(await a.page.evaluate(() => window.skyFarScenery.lights), null, 'no night lights in the course (it is always full dawn)');
     assert.ok(town.far.gap >= 150 && town.far.cloudY < town.fallY, 'cloud only within 150 m, and the cloud top is under the fall line');
     // the land keeps the same offset from the camera at every point of the 270 m lane (CX = -4, CZ = -6 in far-scenery.js)
     for (const [dx, dz] of town.offsets) { assert.equal(dx, 4); assert.equal(dz, 6); }

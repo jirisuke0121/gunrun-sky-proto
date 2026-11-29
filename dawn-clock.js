@@ -24,6 +24,7 @@
     far: [.2, .25, .52],           // multiplies the unlit far scenery and the foundation
     glow: .3,                     // the halo under the horizon: a faint warm edge on the mountains from the start
     glowElevation: -5,            // the VISIBLE sun starts under the ridge and climbs to the light's own angle at dawn
+    lights: [.3, .75],            // far-scenery.js 'Far lights' (castle and village windows): full until p = .3, out by .75
   };
   // The visible sun and the light are separate: the light keeps a high angle all night (a low sun put 39% of a west-alley
   // view in near-black, see above), and only the halo climbs, so "the sun is coming up" can be seen without dark shadows.
@@ -118,6 +119,8 @@
       if (renderer) renderer.toneMappingExposure = lerp(PRE.exposure, END.exposure, p);
       const tint = PRE.far.map(v => lerp(v, 1, p));
       for (const mesh of [window.skyFarScenery?.mesh, window.skyTownFoundation?.mesh]) mesh?.material?.color?.setRGB(...tint);
+      const lights = window.skyFarScenery?.lights;
+      if (lights) { const k = 1 - smooth(PRE.lights[0], PRE.lights[1], p); lights.material.opacity = k; lights.visible = k > .01; }
       const ge = lerp(PRE.glowElevation * Math.PI / 180, endElevation, p);
       glowDir.set(heading[0] * Math.cos(ge), Math.sin(ge), heading[1] * Math.cos(ge)).normalize();
       glowBase = lerp(PRE.glow, 1, smooth(0, .7, p));
