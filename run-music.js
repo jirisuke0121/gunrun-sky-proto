@@ -1,5 +1,11 @@
 // Run music (2026-11-28): a synthesized, beat-driven BGM that follows how fast the player is moving. No audio files.
 //
+// 2026-11-29: the default is now a recorded orchestral track (assets/music/determined-pursuit.m4a, CC0, "Determined
+// Pursuit" by Emma_MA, OpenGameArt): the synthesized one sounded cheap. It loops, is fetched on the first run (not on
+// the home screen), and keeps what mattered here: quieter when zombies are close, a muffled breath when a chase is
+// shaken off, slightly muffled while standing still. ?bgm=synth brings the synthesized music below back; if the
+// track cannot be loaded or decoded, the synthesized music plays instead.
+//
 // Before this the BGM was a low drone with a heartbeat pulse (enhancements.js + tension-music.js): it carried the
 // "being chased" tension but nothing of the speed. This replaces the drone during play (the old one comes back with
 // ?bgm=old). The pulse period, the low-life screen edge, the release swell and the run-end stingers stay as they were.
@@ -24,6 +30,8 @@
   const params = new URLSearchParams(location.search);
   if (params.get('bgm') === 'old') { document.addEventListener('DOMContentLoaded', () => { document.body.dataset.skyRunMusic = 'old'; }); return; }
   window.skyRunMusic = { on: true, pending: true };
+  const TRACK_URL = './assets/music/determined-pursuit.m4a?v=20261129';
+  let trackMode = params.get('bgm') !== 'synth';
   window.addEventListener('load', () => {
     const game = window.__skyInternals;
     if (!game) { window.skyRunMusic = null; return; }
@@ -171,12 +179,63 @@
       stats.peakRun = Math.max(stats.peakRun, run); stats.peakRush = Math.max(stats.peakRush, rush); stats.peakFlow = Math.max(stats.peakFlow, flow);
     }
 
+    // ---------- the recorded track ----------
+    // Level: the track's own RMS is about 0.18 (-15 dBFS); x0.2 puts it near the synthesized music's 0.035 (measured,
+    // bench/run-music-browser.cjs) before the master volume, under a handgun shot.
+    const TRACK_LEVEL = .27;   // the opening bars are quieter than the average: .27 measured 0.026 rms while running (synth: 0.03)
+    const track = { buffer: null, loading: false, failed: false, node: null, src: null, startAt: 0, offset: 0, breathUntil: 0, plays: 0 };
+    function loadTrack(ctx) {
+      if (track.loading || track.buffer || track.failed) return;
+      if (typeof fetch !== 'function' || !ctx.decodeAudioData) { track.failed = true; trackMode = false; return; }
+      track.loading = true;
+      fetch(TRACK_URL).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+        .then(data => new Promise((resolve, reject) => { const p = ctx.decodeAudioData(data, resolve, reject); if (p?.then) p.then(resolve, reject); }))
+        .then(buffer => { track.buffer = buffer; track.loading = false; })
+        .catch(() => { track.failed = true; track.loading = false; trackMode = false; });   // fall back to the synthesized music
+    }
+    function trackGraph(ctx) {
+      const gain = ctx.createGain(); gain.gain.value = 0; gain.connect(Ut.master);
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = .5; lp.connect(gain);
+      return { gain, lp };
+    }
+    function trackStart(ctx, t) {
+      if (!track.node) track.node = trackGraph(ctx);
+      const src = ctx.createBufferSource(); src.buffer = track.buffer; src.loop = true; src.connect(track.node.lp);
+      const at = Math.max(t, ctx.currentTime) + .02, offset = track.offset % track.buffer.duration;
+      src.start(at, offset); track.src = src; track.startAt = at - offset; track.plays++;
+      track.node.gain.gain.cancelScheduledValues(t); track.node.gain.gain.setValueAtTime(track.node.gain.gain.value, t);
+    }
+    function trackStop(ctx, t, fade = .4) {
+      if (!track.src) return;
+      track.offset = (ctx.currentTime - track.startAt) % track.buffer.duration;
+      const g = track.node.gain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + fade);
+      try { track.src.stop(t + fade + .02); } catch {}
+      track.src = null;
+    }
+    function trackTick(ctx, live) {
+      const t = ctx.currentTime;
+      if (!live) { if (running) { running = false; trackStop(ctx, t); } return; }
+      if (ctx.state !== 'running') return;
+      if (!track.buffer) { loadTrack(ctx); return; }
+      if (!running) {
+        running = true; stats.starts++;
+        // a new run starts the piece from the top; a resumed pause carries on where it stopped
+        if ((z.t || 0) < 1) track.offset = 0;
+        trackStart(ctx, t);
+      }
+      const breath = t < track.breathUntil;
+      track.node.gain.gain.setTargetAtTime(TRACK_LEVEL * (1 - .35 * threat) * (breath ? .55 : 1), t, breath ? .12 : .35);
+      // standing still: a little muffled; running: open. A shaken-off chase: a short muffled breath.
+      track.node.lp.frequency.setTargetAtTime(breath ? 650 : 2600 + 17400 * Math.max(run, rush), t, breath ? .08 : .5);
+    }
+
     function tick() {
       const now = performance.now(), dt = Math.min(.5, (now - lastTick) / 1000); lastTick = now;
       const ctx = Ut?.ctx;
       if (!ctx || !Ut.master) return;
       const live = liveNow();
       levels(dt);
+      if (trackMode) { trackTick(ctx, live); return; }
       if (!nodes) { if (!live) return; try { buffers = render(ctx.sampleRate); nodes = build(ctx); } catch { window.skyRunMusic.on = false; return; } }
       const t = ctx.currentTime;
       if (!live) {
@@ -206,9 +265,18 @@
       on: true, stats, force,
       get bpm() { return 60 / STEP / 4; }, get step() { return STEP; },
       // A chase was shaken off (tension-music.js): the next bar is a break, then everything comes back with a crash.
-      release() { if (running) { wantBreak = true; stats.releases++; } },
+      release() {
+        if (!running) return;
+        stats.releases++;
+        if (trackMode) { if (Ut?.ctx) track.breathUntil = Ut.ctx.currentTime + 1.6; } else wantBreak = true;
+      },
+      get mode() { return trackMode ? 'track' : 'synth'; },
+      get track() { return { loaded: !!track.buffer, failed: track.failed, playing: !!track.src, plays: track.plays, duration: track.buffer?.duration || 0,
+        level: track.node ? +track.node.gain.gain.value.toFixed(3) : 0, cutoff: track.node ? Math.round(track.node.lp.frequency.value) : 0,
+        position: track.src && Ut?.ctx ? +((Ut.ctx.currentTime - track.startAt) % track.buffer.duration).toFixed(2) : track.offset }; },
       // The next 8th note after time t, for the run-end stinger; t itself when the music is not running.
       quantize(t) {
+        if (trackMode) return t;   // the recorded track has no beat grid here: the stinger plays at once
         if (!running && !(nextT > t)) return t;
         const grid = STEP * 2, ref = nextT - step * STEP;   // start of the current bar
         const k = Math.ceil((t - ref) / grid - 1e-6);
@@ -217,6 +285,7 @@
       },
       get state() { return { running, bar, step, breakBar, stage, bpm: Math.round(60 / STEP / 4), semitones: Math.round(12 * Math.log2(tr)), run: +run.toFixed(2), rush: +rush.toFixed(2), flow: +flow.toFixed(2), chain, threat: +threat.toFixed(2), level: nodes ? +nodes.bus.gain.value.toFixed(3) : 0 }; },
       get nodes() { return nodes; },
+      get trackNodes() { return track.node; },
       tick,
     };
     document.body.dataset.skyRunMusic = 'on';
