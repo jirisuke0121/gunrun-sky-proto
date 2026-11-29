@@ -131,7 +131,27 @@
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
   // ---- Runtime (browser) ----
-  let pick = null;
+  let pick = null, supplied = false;
+  // A pass of the plane over a point: from the sun's side, overhead after (-d0 / 34) s. With a low engine hum (synthesized,
+  // no file) so it is noticed without looking up.
+  function pass(x, y, z, d0, h, life, hold) {
+    const sun = root.skySunDir || { x: 0, z: 1 }, l = Math.hypot(sun.x, sun.z) || 1;
+    pick = { t: 0, x, y, z, fx: -sun.x / l, fz: -sun.z / l, d0, h, life, hold };
+    hum(-d0 / 34);
+    return true;
+  }
+  function hum(peak) {
+    const ut = sky()?.Ut, ctx = ut?.ctx; if (!ctx || !ut.master || new URLSearchParams(root.location?.search || '').get('planeHum') === '0') return;
+    try {
+      const t0 = ctx.currentTime, end = t0 + peak + 2.2, out = ctx.createGain(), lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 420; out.connect(ut.master); lp.connect(out);
+      out.gain.setValueAtTime(1e-4, t0); out.gain.exponentialRampToValueAtTime(.09, t0 + peak); out.gain.exponentialRampToValueAtTime(1e-4, end);
+      for (const [f, type] of [[88, 'sawtooth'], [91.5, 'sawtooth'], [44, 'triangle']]) {
+        const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f * 1.06, t0); o.frequency.linearRampToValueAtTime(f * .94, end); // a slight drop as it passes
+        o.connect(lp); o.start(t0); o.stop(end + .05);
+      }
+    } catch { /* sound is optional */ }
+  }
   let phase = 'off', planeT = 0, angle = 0, drop = null, box = null, anchor = null, built = null, leaveT = 0, canopyFold = 0;
   let notice = '', stats = null, armed = false, over = null, overVoid = false, probeT = 0, inside = false, town = null, landable = null, settle = null, airT = 0;
   const sky = () => root.__skyInternals, game = () => root.__game;
@@ -298,12 +318,15 @@
   }
   // retry: true when the run is a retry (not started from the home screen), which skips the plane.
   function begin(retry = false) {
-    phase = 'off'; leaveT = 0; notice = ''; jumpButtonLabel(false); pick = null;
+    phase = 'off'; leaveT = 0; notice = ''; jumpButtonLabel(false); pick = null; supplied = false;
     // Only a run that br() set up from anchor() (not an explicit start such as a mission or a test position).
     const ready = armed; armed = false;
     if (!ready || !enabled() || !anchor || !build()) { stats = null; publish(); return false; }
     const s = sky(), c = s.c;
-    angle = Math.random() * Math.PI * 2;
+    // The plane flies toward the castle (the sun's side, where the far lights are), give or take 35 degrees, so the ride
+    // shows what the night watch keeps safe. Still exactly one Math.random() call (the game's random order is unchanged).
+    const sunDir = root.skySunDir, toSun = sunDir ? Math.atan2(sunDir.z, sunDir.x) : null;
+    angle = toSun === null ? Math.random() * Math.PI * 2 : toSun + (Math.random() - .5) * 1.2;
     const j = () => (Math.random() * 2 - 1) * CONFIG.dropJitter;
     drop = { x: CONFIG.center.x + j(), y: CONFIG.dropY, z: CONFIG.center.z + j() };
     stats = { retry: !!retry, anchor: anchor.id, angle: +angle.toFixed(3), drop: [+drop.x.toFixed(2), drop.y, +drop.z.toFixed(2)], released: null, landed: null, rescued: false };
@@ -449,13 +472,13 @@
     // over the runner and flies on. Look only; it also runs behind the result screen.
     if (pick) {
       pick.t += dt;
-      // the result screen covers the phone 1.4 s after the end: the plane must be overhead and ahead before that
-      const d = -100 + pick.t * 34, y = pick.y + 10 + Math.max(0, d) * .1; // from the sun's side, over the runner at ~2.9 s
+      // d: metres along the flight, 0 = right over the point; it comes out of the sunrise (pick.f is away from the sun)
+      const d = pick.d0 + pick.t * 34, y = pick.y + pick.h + Math.max(0, d) * .1;
       plane.visible = true; glider.visible = mark.visible = false;
       plane.position.set(pick.x + pick.fx * d, y, pick.z + pick.fz * d); plane.rotation.set(0, yawFor(pick.fx, pick.fz), Math.sin(pick.t * .9) * .05);
       for (const hub of plane.userData.props) hub.rotation.z += dt * 38;
-      if (pick.t > 8) { pick = null; plane.visible = false; }
-      return;
+      if (pick.t > pick.life) { pick = null; plane.visible = false; }
+      if (pick?.hold) return; // the pick-up owns the frame (the run is over); a supply pass lets the rest run
     }
     rideView = phase === 'plane' ? 1 : Math.max(0, rideView - dt * 2.5);
     // Home / result screens: hide everything (begin() resets the phase for the next run).
@@ -464,8 +487,8 @@
     // After a jump the plane flies on (from wherever it was) until it has left the town.
     const showPlane = phase === 'plane' || (drop && stats && !stats.retry && leaveT < CONFIG.planeLeave + CONFIG.planeSeconds - planeT);
     if (phase !== 'plane' && showPlane && playing) leaveT += dt;
-    plane.visible = !!showPlane;
-    if (plane.visible) {
+    plane.visible = !!showPlane || !!pick; // a supply pass (pick) keeps it
+    if (showPlane && !pick) {
       const p = planeAt(drop, angle, phase === 'plane' ? planeT : planeT + leaveT);
       plane.position.set(p.x, p.y + 1.2, p.z); plane.rotation.set(0, yawFor(p.dx, p.dz), Math.sin(leaveT * .8) * .04);
       for (const hub of plane.userData.props) hub.rotation.z += dt * 38;
@@ -500,6 +523,8 @@
 
   // defineProperties, not Object.assign: assign would copy the getters' current values instead of the getters.
   Object.defineProperties(api, Object.getOwnPropertyDescriptors({ anchor: anchorPoint, begin, beforePlayerStep, afterPlayerStep,
-    holdWorld, frame, grips, holding: flying, pickup() { const s = sky(); if (!s || !built || phase !== 'off' || new URLSearchParams(root.location?.search || '').get('pickup') === '0') return false; const c = s.c; const sun = root.skySunDir || { x: 0, z: 1 }, l = Math.hypot(sun.x, sun.z) || 1; pick = { t: 0, x: c.pos.x, y: c.pos.y, z: c.pos.z, fx: -sun.x / l, fz: -sun.z / l }; return true; }, get picking() { return !!pick; }, get phase() { return phase; }, get stats() { return stats; } }));
+    holdWorld, frame, grips, holding: flying, pickup() { const s = sky(); if (!s || !built || phase !== 'off' || new URLSearchParams(root.location?.search || '').get('pickup') === '0') return false; const c = s.c; return pass(c.pos.x, c.pos.y, c.pos.z, -100, 10, 8, true); },
+    // the first supply after the landing (weapon-drops.js step()): the same plane passes over the runner as the crate drops
+    flyover(x, y, z, inSeconds = 1.8) { if (supplied || !built || phase !== 'off' || pick || new URLSearchParams(root.location?.search || '').get('supplyPlane') === '0') return false; supplied = true; return pass(x, y, z, -34 * inSeconds, 11, inSeconds + 3.5, false); }, get picking() { return !!pick; }, get phase() { return phase; }, get stats() { return stats; } }));
   root.skyParaglider = api;
 })(globalThis);

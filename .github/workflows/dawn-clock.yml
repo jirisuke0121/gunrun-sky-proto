@@ -28,3 +28,6 @@ jobs:
       # クリアの場面（2026-11-29）：結果が約4秒待つ・タップで飛ばせる・?clearScene=0 は従来の1.4秒・焦げた追手の素材は次のランで戻る。
       - name: "Clear scene - waits for the morning, a tap skips, materials restored"
         run: node bench/clear-scene-browser.cjs
+      # 物語「夜番」（2026-11-29）：ホームの見出し・機上は城へ向かう・降下中の鐘・最初の補給だけ輸送機が頭上を越える。
+      - name: "Night-watch story - headline, plane toward the castle, descent bell, one supply pass"
+        run: node bench/story-browser.cjs

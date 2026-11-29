@@ -43,7 +43,7 @@ const port=Number(process.env.SKY_TEST_PORT||18811),base=`http://127.0.0.1:${por
    const rings=await litBoxes(page);assert.equal(rings.length,1,`${tag}: one ring`);
    assert.ok(rings[0].x<=clock.x&&rings[0].y<=clock.y&&rings[0].x+rings[0].w>=clock.x+clock.w&&rings[0].y+rings[0].h>=clock.y+clock.h,`${tag}: the ring surrounds the clock`);
    // the old town (dawn.js) says why the two minutes: the zombies stop at sunrise; the canyon keeps the plain wording
-   if(map==='index.html'){assert.match(await page.textContent('#firstRunGuide h2'),/夜明けまで、生き残れ/);assert.match(await page.textContent('#firstRunGuide p'),/朝日が昇れば/,`${tag}: the mission says why`);}
+   if(map==='index.html'){assert.match(await page.textContent('#firstRunGuide h2'),/夜番：夜明けまで、引きつけろ/);assert.match(await page.textContent('#firstRunGuide p'),/死者は生きている者を追う.*朝日が昇れば/,`${tag}: the mission says the role and why`);}
    else assert.match(await page.textContent('#firstRunGuide h2'),/2分間、生き残れ/);
    assert.equal(await page.evaluate(()=>getComputedStyle(document.getElementById('firstRunGuide')).pointerEvents),'none',`${tag}: the mission light never blocks play`);
    await shot(page,`${tag}-mission`);

@@ -32,8 +32,9 @@
   const main = make('section', { className: 'home-play', ariaLabel: '逃走の準備' });
   const heading = make('header', { className: 'home-heading' }, '<h1>空中回廊<span>追跡</span></h1>');
   // 2026-11-29 (dawn.js): the 2 minutes are the end of the night, and the difficulty is how deep the night is.
+  // The story (docs/STORY_2026-11-29.md): each night one runner is dropped into the town of the dead and draws them until sunrise.
   const dawn = window.skyDawn?.themed ? window.skyDawn : null;
-  const copy = make('div', { className: 'home-scene-copy' }, `<h2>${dawn ? '屋根を跳び、夜明けまでゾンビから逃げ切れ。' : '屋根を跳び、ゾンビから2分間逃げ切れ。'}</h2><p>跳ぶ。壁を走る。追跡を引き離す。</p>`);
+  const copy = make('div', { className: 'home-scene-copy' }, `<h2>${dawn ? '今夜の夜番は、きみだ。' : '屋根を跳び、ゾンビから2分間逃げ切れ。'}</h2><p>${dawn ? '夜明けまで死者を引きつけ、屋根を跳んで逃げ切れ。' : '跳ぶ。壁を走る。追跡を引き離す。'}</p>`);
   const difficulty = make('div', { id: 'homeDifficulty' });
   const selector = $('challengeDifficulty'); selector.hidden = true;
   const choices = make('div', { className: 'home-difficulty-choices', role: 'group', ariaLabel: '難易度' });

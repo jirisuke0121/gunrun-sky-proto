@@ -59,11 +59,11 @@ export function createWeaponDrops(sky, game) {
   const status = document.createElement('div'); status.id = 'weaponSupplyStatus'; status.hidden = true;
   document.getElementById('hud').append(status);
   let candidates = [], previous = null, recent = [], elapsed = 0, next = WEAPON_DROP_INTERVAL, sequence = 0;
-  let spawned = 0, collected = 0;
+  let spawned = 0, collected = 0, announced = false;
 
   function reset() {
     sky.resetWeaponRun();
-    elapsed = sequence = spawned = collected = 0; next = WEAPON_DROP_INTERVAL;
+    elapsed = sequence = spawned = collected = 0; next = WEAPON_DROP_INTERVAL; announced = false;
     previous = null; recent = []; candidates = [];
     game.stats.weaponPickups = 0;
     items.forEach(item => { item.node = null; item.group.visible = false; });
@@ -166,6 +166,10 @@ export function createWeaponDrops(sky, game) {
       if (distance > .01 && sky.raycast(b[0], b[1], b[2], dx / distance, dy / distance, dz / distance, distance)) continue;
       collect(item);
     }
+    // The first supply after the landing comes with the plane: it passes over the runner and is overhead as the crate drops
+    // (it starts 1.8 s early). Over the runner, not the crate: the crate's spot is chosen at the drop (with the game's random
+    // numbers) and is often behind the camera. Look and sound only; the drop time and spot are unchanged.
+    if (!announced && !held && next - elapsed <= 1.8) { announced = true; try { window.skyParaglider?.flyover?.(c.pos.x, c.pos.y, c.pos.z, 1.8); } catch { /* look only */ } }
     if (elapsed + 1e-6 >= next) { next += WEAPON_DROP_INTERVAL; spawn(); }
     previous = to;
   }

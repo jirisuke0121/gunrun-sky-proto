@@ -261,7 +261,7 @@
 
     // ---------- the loop ----------
     const realRun = () => !!root.skyChallenge?.profile() && !root.skyPracticeMode && !root.skyGuidedMode && !game.demoActive?.();
-    let rose = false, risenAt = -1; api.risenAt = () => risenAt;
+    let rose = false, risenAt = -1, descentRung = false; api.risenAt = () => risenAt;
     let last = performance.now(), lastT = -1, lastBell = 0, running = false, saidStart = false, clearAt = -1, fallen = [], bells = 0;
     api.state = { p: 1, flash: 0, bells: 0, fallen: 0, line: null, smoke: 0, stars: stars ? { count: stars.count, triangles: stars.triangles } : null };
     function sunrise(now) {
@@ -285,7 +285,13 @@
       if (run && !z.over) {
         p = phase(root.skyChallenge.id, z.t);
         if (mode === 'play') {
-          if (!running || z.t < lastT - .5) { unburn(); running = true; lastBell = Math.floor(z.t / BELL); clearAt = -1; fallen = []; saidStart = false; rose = p >= (clock?.rise ?? 2); }
+          if (!running || z.t < lastT - .5) { unburn(); descentRung = false; running = true; lastBell = Math.floor(z.t / BELL); clearAt = -1; fallen = []; saidStart = false; rose = p >= (clock?.rise ?? 2); }
+          // The castle's bell once while the runner comes down on the paraglider: someone over there is keeping watch
+          // too. A sound reaches the player wherever they look (the castle itself is rarely in view).
+          if (!descentRung && ['glide', 'fall'].includes(root.skyParaglider?.phase)) {
+            descentRung = true; api.state.descentBell = true;
+            const ctx = game.Ut?.ctx; if (ctx && game.Ut.master) { try { toll(ctx, game.Ut.master, ctx.currentTime + .05, .75); } catch { /* audio is optional */ } }
+          }
           // The old town opens with the plane and the paraglider, and the run clock (z.t) is held until the landing: the
           // line comes when the clock starts to move, not when the run is set up.
           if (!saidStart && z.t > 0) { saidStart = true; if (!missionCardDue()) say('start', z.t, 4200); }
