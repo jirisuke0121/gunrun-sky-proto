@@ -19,7 +19,8 @@ async function open(browser,base,query){
  return{ctx,p,errors};
 }
 const state=p=>p.evaluate(()=>{const g=window.__skyInternals,S=g.ue;return{t:g.z.t,p:window.skyDawnClock?.progress(),ambient:window.skyAmbient,fog:S.fog.color.getHex(),exposure:window.__game.debug.renderer.toneMappingExposure,
- sunY:window.skySunDir.y,sunIntensity:(()=>{let v=null;S.traverse(o=>{if(o.isDirectionalLight&&o.castShadow&&v===null)v=o.intensity});return v})(),far:window.skyFarScenery?.mesh.material.color.toArray()}});
+ sunY:window.skySunDir.y,sunIntensity:(()=>{let v=null;S.traverse(o=>{if(o.isDirectionalLight&&o.castShadow&&v===null)v=o.intensity});return v})(),far:window.skyFarScenery?.mesh.material.color.toArray(),
+ lights:(()=>{const l=window.skyFarScenery?.lights;return l?{visible:l.visible,opacity:l.material.opacity,count:window.skyFarScenery.lightCount,triangles:l.geometry.attributes.position.count/3,named:l.name}:null})()}});
 const luma=h=>.2126*(h>>16&255)+.7152*(h>>8&255)+.0722*(h&255);
 async function dark(p,view){
  return p.evaluate(v=>new Promise(resolve=>{
@@ -40,11 +41,15 @@ async function dark(p,view){
   // 1. plain dawn vs clock at the start
   const full=await state(plain.p);
   assert.equal(full.p,undefined,'?clock=0 has no clock');assert.equal(full.ambient,1.95);assert.equal(full.fog,0xf6b78e);
+  assert.ok(full.lights&&full.lights.visible===false,'without the clock the far lights stay hidden (the plain dawn is day)');
   await clock.p.waitForFunction(()=>window.skyDawnClock);
   await clock.p.evaluate(()=>{window.__skyInternals.z.t=0});await clock.p.waitForTimeout(400);
   const start=await state(clock.p);
   assert.ok(start.p<.45,'the run starts before dawn: '+start.p); // dawn.js starts easy at .4, normal (this page) at .18, hard at 0 (bench/dawn.test.cjs)
   assert.ok(luma(start.fog)<luma(full.fog)-40&&start.sunIntensity<full.sunIntensity,'the start is dimmer than the full dawn');
+  // far lights (castle and village windows): on while it is night, one small mesh
+  assert.ok(start.lights.visible&&start.lights.opacity===1&&start.lights.named==='Far lights','the far windows are lit at the start: '+JSON.stringify(start.lights));
+  assert.ok(start.lights.count>=20&&start.lights.count<=80&&start.lights.triangles<=800,'a few dozen lights in one small mesh: '+JSON.stringify(start.lights));
   // 2. monotonic over the run, equal to the plain dawn at 120 s
   let prev=null;const samples=[];
   for(const t of [0,10,20,30,45,60,75,90,105,119,120]){
@@ -53,8 +58,10 @@ async function dark(p,view){
    await clock.p.waitForFunction(()=>!window.skyDawnClock.pulsing?.(),null,{timeout:8000});await clock.p.waitForTimeout(100);
    const s=await state(clock.p);samples.push([t,+s.p.toFixed(3),+s.ambient.toFixed(3),luma(s.fog)|0]);
    if(prev){assert.ok(s.p>=prev.p&&luma(s.fog)>=luma(prev.fog)-.01&&s.sunIntensity>=prev.sunIntensity-1e-6&&s.exposure<=prev.exposure+1e-6,`brightness never goes down (t=${t})`)}
+   if(prev)assert.ok(s.lights.opacity<=prev.lights.opacity+1e-6,`the far lights only go out (t=${t})`);
    prev=s;
   }
+  assert.ok(prev.lights.visible===false&&prev.lights.opacity===0,'the far lights are out at dawn');
   assert.ok(Math.abs(prev.ambient-full.ambient)<1e-6&&prev.fog===full.fog&&Math.abs(prev.exposure-full.exposure)<1e-6&&Math.abs(prev.sunY-full.sunY)<1e-3&&Math.abs(prev.sunIntensity-full.sunIntensity)<1e-6,'at 120 s the light is exactly the plain dawn');
   assert.ok(prev.far.every(v=>Math.abs(v-1)<1e-6),'far scenery tint is gone at dawn');
   summary.samples=samples;
@@ -83,6 +90,6 @@ async function dark(p,view){
   assert.ok(sunUp.peak[0]>sunUp.base[0]*1.5&&sunUp.peak[1]>=sunUp.base[1]&&sunUp.peak[2]===true,'a pulse adds sunlight and shows the shafts: '+JSON.stringify(sunUp));
   assert.ok(Math.abs(sunUp.after[0]-sunUp.base[0])<1e-6&&Math.abs(sunUp.after[1]-sunUp.base[1])<1e-6&&sunUp.after[2]===false,'and then returns exactly');
 
-  console.log(JSON.stringify(summary));console.log('PASS dawn clock: starts before dawn, only brightens, ends on the plain dawn, off for practice, readable start');
+  console.log(JSON.stringify(summary));console.log('PASS dawn clock: starts before dawn, only brightens, far lights on at night and out by dawn, ends on the plain dawn, off for practice, readable start');
  }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

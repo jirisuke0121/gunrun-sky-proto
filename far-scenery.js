@@ -78,6 +78,21 @@
       soft(a, out, b, out, c, out);
     };
     const quad = (a, b, c, d, base, own) => { tri(a, b, c, base, own); tri(a, c, d, base, own); };
+    // Night lights (11/29): the windows of the far castle and villages glow while it is night and go out as the day comes
+    // (dawn-clock.js fades the mesh; without the clock it stays hidden). A SECOND small mesh, so the night tint on the land
+    // does not dim it. Each light is the pane plus a soft halo that fades to nothing (alpha rides in the colour attribute).
+    // Far land only - nothing in the town (a lit window there would read as a dive window or a route cue). A pale warm
+    // cream, paler than the yellow / orange cues, and small: at 236 m+ a pane is a few pixels.
+    const lpos = [], lcol = [], LIGHT = lin(0xffd08f);
+    // centre [x, y, z], unit vector along the wall [tx, tz], pane width and height
+    const light = (c, tx, tz, w, h, gain = 1) => {
+      const P = (u, v) => [c[0] + tx * u, c[1] + v, c[2] + tz * u], on = [...LIGHT, .92 * gain], halo = [...LIGHT, .4 * gain], off = [...LIGHT, 0];
+      const put = (a, ca, b, cb, d, cd) => { lpos.push(...a, ...b, ...d); lcol.push(...ca, ...cb, ...cd); };
+      put(P(-w / 2, -h / 2), on, P(w / 2, -h / 2), on, P(w / 2, h / 2), on); put(P(-w / 2, -h / 2), on, P(w / 2, h / 2), on, P(-w / 2, h / 2), on);
+      const N = 8, rw = w * .9 + 1.1, rh = h * .7 + 1.1;
+      for (let k = 0; k < N; k++) { const a0 = k / N * Math.PI * 2, a1 = (k + 1) / N * Math.PI * 2; put(P(0, 0), halo, P(Math.cos(a0) * rw, Math.sin(a0) * rh), off, P(Math.cos(a1) * rw, Math.sin(a1) * rh), off); }
+    };
+    const townward = (x, z) => { const dx = CX - x, dz = CZ - z, l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
 
     // --- 1. the sea of clouds --------------------------------------------------------------------
     {
@@ -181,9 +196,19 @@
       island(vx, vz, 30, VILLAGE_Y, 54, C.meadow, C.rock);
       const red = rand() < 0.5, church = rand() * Math.PI * 2;
       tower(vx + Math.cos(church) * 6, VILLAGE_Y, vz + Math.sin(church) * 6, 3, 12, 8, C.castle, C.slate);
+      { // the belfry: one light near the top of the church tower, on the side of the town
+        const cx = vx + Math.cos(church) * 6, cz = vz + Math.sin(church) * 6, [fx, fz] = townward(cx, cz);
+        light([cx + fx * 2.3, VILLAGE_Y + 9.4, cz + fz * 2.3], -fz, fx, 1.3, 2.2);
+      }
       for (let k = 0; k < 13; k++) {
         const a = rand() * Math.PI * 2, r = 5 + Math.sqrt(rand()) * 18, x = vx + Math.cos(a) * r, z = vz + Math.sin(a) * r;
-        house(x, VILLAGE_Y, z, 6 + rand() * 4, 5 + rand() * 2, 3.6 + rand() * 2.4, 2.4 + rand() * 1.6, rand() * Math.PI, C.walls[Math.floor(rand() * C.walls.length)], red && rand() < 0.7 ? C.roofRed : C.slate); houses++;
+        const hw = 6 + rand() * 4, hd = 5 + rand() * 2, hh = 3.6 + rand() * 2.4, hroof = 2.4 + rand() * 1.6, hrot = rand() * Math.PI;
+        house(x, VILLAGE_Y, z, hw, hd, hh, hroof, hrot, C.walls[Math.floor(rand() * C.walls.length)], red && rand() < 0.7 ? C.roofRed : C.slate); houses++;
+        if (hash(k * 7 + 3, Math.round(vx)) < .62) { // about six houses in ten keep a light on: a window in the wall that faces the town
+          const c = Math.cos(hrot), sn = Math.sin(hrot), [fx, fz] = townward(x, z), dx = c * fx + sn * fz, dz = -sn * fx + c * fz; // the town's direction in the house's own axes
+          const along = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx) * (hw / 2 + .15), 0] : [0, Math.sign(dz) * (hd / 2 + .15)], t = Math.abs(dx) > Math.abs(dz) ? [-sn, c] : [c, sn];
+          light([x + along[0] * c - along[1] * sn, VILLAGE_Y + hh * .5, z + along[0] * sn + along[1] * c], t[0], t[1], 1.5, 1.7);
+        }
       }
       for (let k = 0; k < 7; k++) { const a = rand() * Math.PI * 2, r = 20 + rand() * 7; tree(vx + Math.cos(a) * r, VILLAGE_Y, vz + Math.sin(a) * r, 0.8 + rand() * 0.5, rand() < 0.6 ? C.blossom : C.blossom2); trees++; }
     }
@@ -205,7 +230,7 @@
       p = at(TALL[0], TALL[1]); tower(p[0], y, p[1], TALL[2], TALL[3], TALL[4], C.castle, C.roofRed, 6, faced(6), CW);
       p = at(SMALL[0], SMALL[1]); tower(p[0], y, p[1], SMALL[2], SMALL[3], SMALL[4], C.castle, C.slate, 6, faced(6), CW);
       // Lit windows on the sides that face the town: pale cream (never the yellow / orange of the route cues), unshaded.
-      const W = 2.4, H = 4.6, win = (f, sc, yy) => { const a = at(f, sc - W / 2), b = at(f, sc + W / 2); soft([a[0], y + yy, a[1]], C.window, [b[0], y + yy, b[1]], C.window, [b[0], y + yy + H, b[1]], C.window); soft([a[0], y + yy, a[1]], C.window, [b[0], y + yy + H, b[1]], C.window, [a[0], y + yy + H, a[1]], C.window); };
+      const W = 2.4, H = 4.6, win = (f, sc, yy) => { const a = at(f, sc - W / 2), b = at(f, sc + W / 2); soft([a[0], y + yy, a[1]], C.window, [b[0], y + yy, b[1]], C.window, [b[0], y + yy + H, b[1]], C.window); soft([a[0], y + yy, a[1]], C.window, [b[0], y + yy + H, b[1]], C.window, [a[0], y + yy + H, a[1]], C.window);  const m = at(f - .3, sc); light([m[0], y + yy + H / 2, m[1]], -az, ax, W, H); };
       const front = (t, sides) => t[0] - t[2] * 0.7 * Math.cos(Math.PI / sides) - 0.35;
       for (const sc of [-12, -6, 0, 6, 12]) for (const yy of [4, 12]) win(HALL[0] - HALL[3] / 2 - 0.35, sc, yy);
       for (const yy of [24, 34]) win(front(KEEP, 4), KEEP[1], yy);
@@ -227,6 +252,17 @@
     const mesh = new Mesh(geometry, material);
     mesh.name = 'Far scenery'; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; mesh.matrixAutoUpdate = false;
     game.ue.add(mesh);
+    let lights = null;
+    if (lpos.length && !window.skyGuidedScene && params.get('farLights') !== '0') { // the guided course is always full dawn: no lights there
+      const lg = new BufferGeometry();
+      lg.setAttribute('position', new Float32Attribute(new Float32Array(lpos), 3));
+      lg.setAttribute('color', new Float32Attribute(new Float32Array(lcol), 4));
+      const lm = new Basic({ vertexColors: true, transparent: true, depthWrite: false, fog: false }); lm.side = 2; lm.opacity = 0;
+      lights = new Mesh(lg, lm);
+      lights.name = 'Far lights'; lights.frustumCulled = false; lights.castShadow = lights.receiveShadow = false; lights.matrixAutoUpdate = false; lights.renderOrder = 1;
+      lights.visible = false; // dawn-clock.js shows it while the night lasts
+      game.ue.add(lights);
+    }
     // The first-play course is a lane 270 m long, not a town around one middle: keep the land centred on the camera
     // (a backdrop without parallax), so rule 1 - nothing but cloud within GAP metres - holds along the whole lane.
     if (window.skyGuidedScene) mesh.onBeforeRender = (renderer, scene, camera) => { mesh.matrix.makeTranslation(camera.position.x - CX, 0, camera.position.z - CZ); mesh.matrixWorld.copy(mesh.matrix); };
@@ -239,8 +275,9 @@
       o.geometry.computeBoundingSphere(); const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);
       if (Math.hypot(c.x - CX, c.z - CZ) > 110 && o.geometry.boundingSphere.radius < 60) { o.visible = false; hidden++; }
     });
-    window.skyFarScenery = { mesh, triangles: pos.length / 9, villages: villageAt.length, houses, trees, ridges: ridges.length, hidden, gap: GAP, cloudY: CLOUD_Y, far: FAR, peak: [peakX, PEAK_Y, peakZ] };
+    window.skyFarScenery = { mesh, lights, lightCount: lpos.length / 9 / 10, triangles: pos.length / 9, villages: villageAt.length, houses, trees, ridges: ridges.length, hidden, gap: GAP, cloudY: CLOUD_Y, far: FAR, peak: [peakX, PEAK_Y, peakZ] };
     document.body.dataset.skyFarScenery = 'on';
+    window.skyDawnClock?.refresh?.(); // if the clock started first, let it tint the land and set the lights now
   }
 
   let tries = 0;
