@@ -11,7 +11,7 @@ export function installRanking(game) {
   const boxes = [];
   function create(id, limit) {
     const box = document.createElement('section'); box.className = 'rankbox'; box.id = id;
-    box.innerHTML = `<h3>スコアランキング <small>${map === 'old-town' ? '旧市街' : '岩壁渓谷'}</small></h3><label class="rank-filter">ランキングの区分 <select aria-label="ランキングの区分"><option value="all">全難易度共通</option><option value="legacy">自由調整</option></select></label><p class="rank-note"></p><div class="rank-body" aria-live="polite"></div>`;
+    box.innerHTML = `<h3>スコアランキング <small>${map === 'old-town' ? '旧市街' : '岩壁渓谷'}</small></h3><label class="rank-filter">ランキングの区分 <select aria-label="ランキングの区分"><option value="all">全難易度共通</option><option value="extreme">超ベリーハード（試作）</option><option value="legacy">自由調整</option></select></label><p class="rank-note"></p><div class="rank-body" aria-live="polite"></div>`;
     const state = { box, limit, mode: 'score', difficulty: policy.rankingDifficulty(policy.id), token: 0, data: null };
     box.querySelector('select').value = state.difficulty;
     box.addEventListener('click', event => {
@@ -25,6 +25,7 @@ export function installRanking(game) {
   function controls(state) {
     state.box.querySelector('.rank-note').textContent = state.difficulty === 'legacy'
       ? '自由調整の記録。クリア優先、同じ場合は得点順。通常ランキングとは分けて表示します。'
+      : state.difficulty === 'extreme' ? '超ベリーハードの最高スコア順（ハードと同じ ×1.2）。全難易度共通とは分けて表示します。'
       : '全難易度の最高スコア順（難易度の倍率を反映）。';
   }
   const clearOf = row => `<span class="rank-clear">${esc(name(row.difficulty))} · ${row.cleared ? 'クリア' : `${row.t}秒`}</span>`;
@@ -47,13 +48,16 @@ export function installRanking(game) {
     const me = player(); if (me) query.set('me', me);
     try {
       const response = await fetch('https://gunrun-runs.jirisuke0121.workers.dev/ranking?' + query, { cache: 'no-store', signal: AbortSignal.timeout(12000) });
-      if (!response.ok) throw Error('ranking');
+      // A Worker older than the separate boards answers 400 for them (Worker first, then Pages).
+      if (!response.ok) throw Error(response.status === 400 && state.difficulty === 'extreme' ? 'board' : 'ranking');
       const data = await response.json();
       if (token !== state.token) return null;
       if (data.map !== map || (data.mode || 'score') !== state.mode || (state.mode === 'clear' || state.difficulty !== 'legacy') && data.rules !== policy.version || state.mode === 'score' && data.difficulty !== state.difficulty) throw Error('scope');
       render(state, data); return data;
-    } catch {
-      if (token === state.token) body.innerHTML = '<p>ランキングを読み込めませんでした。</p><button type="button" data-refresh>再読み込み</button>';
+    } catch (error) {
+      if (token === state.token) body.innerHTML = error?.message === 'board'
+        ? '<p>超ベリーハードのランキングは、サーバーの更新後に表示されます。</p>'
+        : '<p>ランキングを読み込めませんでした。</p><button type="button" data-refresh>再読み込み</button>';
       return null;
     }
   }

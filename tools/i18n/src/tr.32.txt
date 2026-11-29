@@ -1,0 +1,6 @@
+979 Deneme: Zor gibi puanlanır ×1.2 | ayrı sıralama
+980 Aşırı (deneme, ayrı sıralama)
+981 Ayrı sıralama
+982 Aşırı (deneme)
+983 Aşırı modun en iyi puanları (Zor gibi ×1.2). Tüm zorluklar sıralamasından ayrı gösterilir.
+984 Aşırı sıralaması sunucu güncellendikten sonra görünür.

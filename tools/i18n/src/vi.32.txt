@@ -1,0 +1,6 @@
+979 Thử nghiệm: tính điểm như Khó ×1.2 | bảng xếp hạng riêng
+980 Cực khó (thử nghiệm, xếp hạng riêng)
+981 Xếp hạng riêng
+982 Cực khó (thử nghiệm)
+983 Điểm cao nhất của Cực khó (tính như Khó ×1.2). Hiển thị tách khỏi bảng xếp hạng mọi độ khó.
+984 Bảng xếp hạng Cực khó sẽ hiện sau khi máy chủ được cập nhật.

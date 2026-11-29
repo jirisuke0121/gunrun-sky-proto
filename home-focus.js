@@ -40,7 +40,7 @@
   const details = make('p', { className: 'home-difficulty-detail' });
   const levels = window.skyChallenge.levels.filter(p => p.id !== 'legacy');
   for (const [index, p] of levels.entries()) {
-    // The trial tier is a small muted tab after the three ranked ones: it is not part of the shared ranking.
+    // The trial tier is a small muted tab after the three shared-board ones: it has its own board.
     const button = p.trial
       ? make('button', { type: 'button', className: 'home-difficulty-trial' }, `<span>${p.name}</span><small>試作</small>`)
       : make('button', { type: 'button' }, `<span>${p.name}</span>`);
@@ -52,7 +52,7 @@
     }); choices.append(button);
     // One line per level, built once (so the translator sees static text) and shown for the selected level.
     const line = p.trial
-      ? make('span', {}, '<span>俊足と重装が混ざる</span><span>ランキング対象外</span>')
+      ? make('span', {}, '<span>俊足と重装が混ざる</span><span>専用ランキング</span>')
       : make('span', {}, `${dawn?.nightName(p.id) ? `<span class="home-night">${dawn.nightName(p.id)}</span>` : ''}<span>追手 最大${Math.max(...p.counts)}体</span><span>ライフ${p.lives}</span><span><em>スコア</em><b>×${(1 + .1 * index).toFixed(1)}</b></span>`);
     line.dataset.difficulty = p.id; line.hidden = true; details.append(line);
   }

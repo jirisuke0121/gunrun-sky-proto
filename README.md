@@ -1,3 +1,10 @@
+## 2026-11-29（続き6）超ベリーハードの専用ランキング（「ランキングに登録・表示されない」の原因）
+
+- 原因：本番のプレイはほぼ全部が超ベリーハードで、Worker はイージー〜ハードしか順位対象にしていなかった（保存はされるが順位に入らない）。画面は超ベリーハードでも全難易度共通の表を開いていたので、登録されないように見えていた。得点の計算は正しい（12件を検算）。
+- 超ベリーハードに専用の順位表（ハードと同じ ×1.2 で検算、共通の表には混ぜない、v16から）。区分に「超ベリーハード（試作）」。文言「ランキング対象外」→「専用ランキング」。
+- **Worker が先**：`npx wrangler deploy` → `server/extreme-board-backfill.sql`（v16の12件）→ Pages。詳細は `docs/EXTREME_BOARD_2026-11-29.md`。
+- 検査：`bench/extreme-board.test.cjs`（新規）、`shared-score.test.cjs`（更新）。
+
 ## 2026-11-29（続き5）BGMを収録曲に（CC0のオーケストラ）
 
 - 「BGMがチープ」：合成のBGMは発振器と合成ドラムだけで、電子音そのものに聞こえた。既定をCC0の収録曲「Determined Pursuit (epic orchestra loop)」（Emma_MA、OpenGameArt）に。108秒ループ、AAC 96kbpsで1.32MB（`assets/music/determined-pursuit.m4a`）。最初のランの開始時に読み込む（約0.5秒）。失敗したら合成の曲。

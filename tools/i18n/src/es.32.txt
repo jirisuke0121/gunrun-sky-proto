@@ -1,0 +1,6 @@
+979 Prueba: puntúa como Difícil ×1.2 | clasificación propia
+980 Extremo (prueba, clasificación propia)
+981 Clasificación propia
+982 Extremo (prueba)
+983 Mejores puntuaciones de Extremo (puntúa como Difícil ×1.2). Se muestra aparte de la clasificación de todas las dificultades.
+984 La clasificación de Extremo aparece cuando se actualice el servidor.

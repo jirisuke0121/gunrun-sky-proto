@@ -50,7 +50,7 @@ export default {
       if (ghost && req.method === "GET") return await publicGhost(env, cors, url, ghost[1]);
       const m = url.pathname.match(/^\/runs\/([\w-]+)$/);
       if (m && req.method === "GET") return await one(req, env, cors, m[1]);
-      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-11-02-survival15-v1", recordProtocol: 2, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, rankedRules: rankedRules.version }, 200, cors);
+      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-11-29-extreme-board-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, rankedRules: rankedRules.version }, 200, cors);
       return json({ error: "not_found" }, 404, cors);
     } catch (e) {
       return json({ error: "server_error" }, 500, cors);
@@ -72,7 +72,8 @@ function validRankedScore(record) {
       b.elapsed < 0 || b.elapsed > 120 ||
       !Number.isFinite(b.damageUnits) || b.damageUnits < 0 ||
       !Number.isInteger(b.kills) || b.kills < 0 || b.kills !== (record.stats?.kills || 0)) return false;
-  const difficulty = ['easy', 'normal', 'hard'].indexOf(record.challenge.id);
+  // A separate board (超ベリーハード) is scored with its base level's factor (extreme → hard ×1.2).
+  const difficulty = ['easy', 'normal', 'hard'].indexOf(rankedRules.scoreAs(record.challenge.id));
   const factor = 1 + difficulty * .1;
   // Old cached clients retain their own board during the release transition.
   // These legacy points never participate in the v14 board.
@@ -108,7 +109,10 @@ async function receive(req, env, cors, origin, allowed) {
   // Keep the result even when it cannot participate in the fixed competition.
   // Eligibility is server-owned; a client-supplied flag is never trusted.
   if (sharedRules(a.challenge?.version) && a.challenge.id !== 'legacy') {
-    a.rankingEligible = !!rankedRules.eligible(a) && (a.challenge.version === 'corridor-shared-score-v9' || validRankedScore(a));
+    // Separate boards (超ベリーハード) exist only from the current rules on; older trial runs stay unranked.
+    const separate = Object.hasOwn(rankedRules.separate, a.challenge.id);
+    a.rankingEligible = !!rankedRules.eligible(a) && (!separate || a.challenge.version === rankedRules.version) &&
+      (a.challenge.version === 'corridor-shared-score-v9' || validRankedScore(a));
     a.stars = 0;
   }
   a.mapKey = recordMap(a);
@@ -247,7 +251,7 @@ function publicTime(row) {
 
 const DIFFICULTIES = ['easy', 'normal', 'hard', 'expert', 'master', 'ultra', 'legacy'];
 const RULES = ['unity-v1', 'corridor-v2', 'corridor-score-v3', 'corridor-cap12-v4', 'corridor-health-v5', 'corridor-crowd6-v6', 'corridor-three-v7', 'corridor-parkour-v8', 'corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', rankedRules.version];
-const validDifficulty = (rules, difficulty) => (sharedRules(rules) ? ['all', 'easy', 'normal', 'hard', 'legacy'] : ['corridor-three-v7', 'corridor-parkour-v8'].includes(rules) ? ['easy', 'normal', 'hard', 'legacy'] : DIFFICULTIES).includes(difficulty);
+const validDifficulty = (rules, difficulty) => (sharedRules(rules) ? ['all', 'easy', 'normal', 'hard', 'legacy', ...(rules === rankedRules.version ? Object.keys(rankedRules.separate) : [])] : ['corridor-three-v7', 'corridor-parkour-v8'].includes(rules) ? ['easy', 'normal', 'hard', 'legacy'] : DIFFICULTIES).includes(difficulty);
 
 async function ranking(env, cors, url) {
   const mode = url.searchParams.get('mode') || 'score';

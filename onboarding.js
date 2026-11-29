@@ -127,7 +127,7 @@
   const gateOn = storageOk && !window.skyDevMode && !['practice', 'oldtown_swing', 'dev', 'replay', 'qa'].some(key => params.has(key))
     && (navigator.webdriver !== true || params.get('onboarding') === 'auto' || params.get('namegate') === '1') && params.get('namegate') !== '0';
   const playedBefore = () => { try { return (JSON.parse(read('gunrun-run-history-v1') || '[]') || []).some(row => row && row.state !== 'excluded'); } catch { return false; } };
-  const needsName = () => gateOn && !savedName() && ['easy', 'normal', 'hard'].includes(window.skyChallenge?.id) && playedBefore();
+  const needsName = () => gateOn && !savedName() && ['easy', 'normal', 'hard', 'extreme'].includes(window.skyChallenge?.id) && playedBefore();
   let gated = null;
   document.addEventListener('click', event => {
     const button = event.target.closest?.('#bStart, #bRetry, #unityRetry');

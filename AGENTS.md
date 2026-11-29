@@ -73,7 +73,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - BGMは収録曲（11/29、CC0「Determined Pursuit」Emma_MA、`assets/music/determined-pursuit.m4a`。再生は `run-music.js`、`docs/RUN_MUSIC_2026-11-29.md`）。合成音のリズム曲は `?bgm=synth`、その前は `?bgm=old`。速さの効果音は `speed-sfx.js`（`?speedSfx=0`）。ゾンビが近いときは曲を下げる（うなり声と足音は追手の位置の情報）・速さやスコアには触らない。曲を足す・替えるときはCC0だけ、AAC（m4a）で1曲1.5MB以内を目安（スマホのトップ掲載20MBの残りに注意）。
 - 技をつなぐ演出は `flow-feel.js`（見た目と音だけ。速さ・スコアは変えない。連続に数えるのは意図した技だけ。数え方は `docs/FLOW_FEEL_2026-11-10.md`）。ギャップ自動ジャンプは試作で既定は無効（`?autoJump=1`、`docs/FLOW_FEEL_2026-11-10.md`）。
 - ジャンプの失敗の大半は「届かない」ではなく「跳び越え」。着地の補助（`edge-assist.js`、`?landAssist=0` で無効）とはしごの上の扱い、追跡の猶予の数字は `docs/FALLS_AND_CHASE_2026-11-11.md`。足場や仕掛けを足したら `bench/landing-assist-browser.cjs` と `tools/chase-respite.cjs` で測り直す。
-- 実機のカクつきは `diagnostics.perf`（プレイ記録）で原因を見てから直す。11/12に直した3つと、試して入れなかった追跡の案は `docs/HITCHES_2026-11-12.md`。超ベリーハードは試作でランキング対象外（順位対象の難易度の挙動を変えるときは版を上げる）。
+- 実機のカクつきは `diagnostics.perf`（プレイ記録）で原因を見てから直す。11/12に直した3つと、試して入れなかった追跡の案は `docs/HITCHES_2026-11-12.md`。超ベリーハードは試作で、11/29から**専用ランキング**（ハードと同じ ×1.2 で検算、全難易度共通には混ぜない。`ranked-rules.js` の `separate`、`docs/EXTREME_BOARD_2026-11-29.md`）。順位対象の難易度の挙動を変えるときは版を上げる。
 - スマホの既定操作は「画面の向きへ倒す」（`docs/SCREEN_STICK_2026-11-10.md`）。操作方式を変えるときは、決め打ちの入力列だけで合否を決めず、親指の模型（`bench/control-model.cjs`・`bench/screen-stick-browser.cjs`）で前後を比べる。
 - 追手の出現場所の選び方は難易度ごとに `spawn-profile.js` の表で決める（`hard` までは `null`＝従来どおり）。順位対象の難易度の出現場所を変えるときは表を埋め、版を上げる（Worker が先）。`bench/spawn-profile-browser.cjs` で両マップを確かめる。
 

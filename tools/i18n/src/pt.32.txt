@@ -1,0 +1,6 @@
+979 Teste: pontua como Difícil ×1.2 | ranking próprio
+980 Extremo (teste, ranking próprio)
+981 Ranking próprio
+982 Extremo (teste)
+983 Melhores pontuações do Extremo (pontua como Difícil ×1.2). Mostrado separado do ranking de todas as dificuldades.
+984 O ranking do Extremo aparece depois que o servidor for atualizado.
