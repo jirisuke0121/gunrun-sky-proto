@@ -76,7 +76,7 @@ const port=Number(process.env.SKY_TEST_PORT||18811),base=`http://127.0.0.1:${por
   }
  }
  // ---- The light is translated like the rest of the screen ----
- for(const [lang,mission,bonus] of [['en',/Mission: survive until sunrise/,/bigger the score bonus/],['th',/ภารกิจ/,/โบนัสคะแนน/]]){
+ for(const [lang,mission,bonus] of [['en',/Night watch: draw them until sunrise/,/bigger the score bonus/],['th',/เฝ้ายาม/,/โบนัสคะแนน/]]){
   const ctx=await mk(false),page=await afterCourse(ctx,'index.html',`&lang=${lang}`);
   await page.click('#bStart');await page.waitForFunction(()=>__game.mode==='play');await wait(page,'mission');
   await page.waitForTimeout(300);assert.match(await page.textContent('#firstRunGuide h2'),mission,`${lang}: mission title`);
