@@ -250,6 +250,7 @@
       const ctx = game.Ut?.ctx;
       if (ctx && game.Ut.master) { try { for (const [at, g] of [[.05, 1], [.75, .85], [1.45, .7]]) toll(ctx, game.Ut.master, ctx.currentTime + at, g); bells += 3; } catch { /* audio is optional */ } }
       pulse(1, 3.2, true);
+      try { root.skyParaglider?.pickup?.(); } catch { /* presentation only */ } // the night watch is over: the plane comes back
     }
     function frame(now) {
       requestAnimationFrame(frame);

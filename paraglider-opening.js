@@ -119,6 +119,7 @@
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
   // ---- Runtime (browser) ----
+  let pick = null;
   let phase = 'off', planeT = 0, angle = 0, drop = null, box = null, anchor = null, built = null, leaveT = 0, canopyFold = 0;
   let notice = '', stats = null, armed = false, over = null, overVoid = false, probeT = 0, inside = false, town = null, landable = null, settle = null, airT = 0;
   const sky = () => root.__skyInternals, game = () => root.__game;
@@ -277,7 +278,7 @@
   }
   // retry: true when the run is a retry (not started from the home screen), which skips the plane.
   function begin(retry = false) {
-    phase = 'off'; leaveT = 0; notice = ''; jumpButtonLabel(false);
+    phase = 'off'; leaveT = 0; notice = ''; jumpButtonLabel(false); pick = null;
     // Only a run that br() set up from anchor() (not an explicit start such as a mission or a test position).
     const ready = armed; armed = false;
     if (!ready || !enabled() || !anchor || !build()) { stats = null; publish(); return false; }
@@ -424,6 +425,18 @@
   function frame(dt) {
     const s = sky(); if (!built || !s) return;
     const { plane, glider, mark } = built, c = s.c, playing = s.modeRef() === 'play';
+    // The pick-up (dawn.js calls pickup() at sunrise): the same plane comes back from behind the camera, passes low over
+    // the runner and flies on into the morning. Look only; it also runs behind the result screen.
+    if (pick) {
+      pick.t += dt;
+      // the result screen covers the phone 1.4 s after the end: the plane must be overhead and ahead before that
+      const d = -16 + pick.t * 36, y = pick.y + 9.5 + d * .06;
+      plane.visible = true; glider.visible = mark.visible = false;
+      plane.position.set(pick.x + pick.fx * d, y, pick.z + pick.fz * d); plane.rotation.set(0, yawFor(pick.fx, pick.fz), Math.sin(pick.t * .9) * .05);
+      for (const hub of plane.userData.props) hub.rotation.z += dt * 38;
+      if (pick.t > 7) { pick = null; plane.visible = false; }
+      return;
+    }
     rideView = phase === 'plane' ? 1 : Math.max(0, rideView - dt * 2.5);
     // Home / result screens: hide everything (begin() resets the phase for the next run).
     if (!playing && s.modeRef() !== 'pause') { plane.visible = glider.visible = mark.visible = false; jumpButtonLabel(false); return; }
@@ -461,6 +474,6 @@
 
   // defineProperties, not Object.assign: assign would copy the getters' current values instead of the getters.
   Object.defineProperties(api, Object.getOwnPropertyDescriptors({ anchor: anchorPoint, begin, beforePlayerStep, afterPlayerStep,
-    holdWorld, frame, holding: flying, get phase() { return phase; }, get stats() { return stats; } }));
+    holdWorld, frame, holding: flying, pickup() { const s = sky(); if (!s || !built || phase !== 'off' || new URLSearchParams(root.location?.search || '').get('pickup') === '0') return false; const c = s.c; pick = { t: 0, x: c.pos.x, y: c.pos.y, z: c.pos.z, fx: -Math.sin(c.yaw), fz: -Math.cos(c.yaw) }; return true; }, get picking() { return !!pick; }, get phase() { return phase; }, get stats() { return stats; } }));
   root.skyParaglider = api;
 })(globalThis);
