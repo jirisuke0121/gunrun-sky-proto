@@ -81,7 +81,9 @@ async function dark(p,view){
   assert.ok(Math.max(...bandSeen.map(b=>b[2]))>bandSeen[0][2]*2,'the dawn band grows wider during the run: '+JSON.stringify(bandSeen));
   assert.ok(prev.band.visible===false&&prev.band.gain===0,'the dawn band is gone at full dawn');summary.band=bandSeen;
   // the morning on the town: the sunlit line starts above every roof and is under the streets at sunrise; the screen edges follow
-  assert.ok(sunSeen[0][1]>20&&prev.sunline<0&&prev.sunK>.5,'the sunlit line comes down the town: '+JSON.stringify(sunSeen));
+  // this page is Normal (the night starts at p = .18): the line starts over the high roofs; on Hard (p = 0) it is above them all
+  assert.ok(sunSeen[0][1]>14&&prev.sunline<0&&prev.sunK>.5,'the sunlit line comes down the town: '+JSON.stringify(sunSeen));
+  assert.ok(await clock.p.evaluate(()=>window.skyDawnClock.pre.sunline[0][1])>20,'at the darkest point the line is above every roof');
   assert.ok(sunSeen.find(x=>x[0]===60)[1]<sunSeen.find(x=>x[0]===30)[1]-3,'each bell brings it down a visible step: '+JSON.stringify(sunSeen));
   assert.equal(sunSeen[0][2],(+sunSeen[0][2]).toFixed(2));assert.equal(prev.cssP,'1.00','the screen edges reach the morning');
   assert.ok(sunSeen.filter(x=>x[0]<88).every(x=>!x[3]),'no smoke before the last 30 s: '+JSON.stringify(sunSeen));summary.sun=sunSeen;
