@@ -337,6 +337,27 @@
     }
     float townBlock(vec2 uv, vec2 size) { vec2 g = uv / size; g.x += floor(g.y) * .5; return plasterHash(floor(g)); }
   `;
+  // The morning reaches the town (11/29 night). The dawn in the sky was only seen by someone looking at the sky; the
+  // player looks at walls, floors and chasers. So the sunrise is also drawn ON the town:
+  //   - the sunlit line: everything above townSunH gets the warm colour of the morning sun. It starts above every roof
+  //     and comes down the town in steps with the bells (tower tops -> high roofs -> middle -> the streets), so the time
+  //     left can be read off the walls. Faces turned to the sun take more of it. Only brightens (readability limit).
+  //   - the bell sweep: on each bell a band of sunlight runs across the town from the sun's side to the far side.
+  // Colour only, in the shader that already paints the town: no mesh, no light, no draw call. Off without dawn-clock.js.
+  const SUNLIT_GLSL = `
+        if (townSunK > 0.001 || townSweepK > 0.001) {
+          vec3 sunN = normalize(cross(dFdx(vTownPos), dFdy(vTownPos)));
+          vec3 sunTo = normalize(townSunDir);
+          float facing = mix(clamp(dot(sunN, sunTo) * .9 + .55, .3, 1.0), .42, step(.7, abs(sunN.y))); // floors take less: a whole street turning orange hid the cues
+          float lit = smoothstep(townSunH - .35, townSunH + .35, vTownPos.y) * facing * townSunK;
+          float edgeY = vTownPos.y - townSunH, rim = exp(-edgeY * edgeY / .10) * step(.3, 1.0 - abs(sunN.y)) * townSunK; // the line itself, on walls
+          vec2 across = normalize(sunTo.xz + 1e-5);
+          float d = dot(vTownPos.xz, across) - townSweep;
+          float sweep = exp(-d * d / 70.0) * townSweepK * facing;
+          vec3 warm = vec3(1.25, 1.0, .62); // a hue shift more than a brightening: pale plaster is near white and would just clip (luma stays >= 1)
+          diffuseColor.rgb *= mix(vec3(1.0), warm, clamp(lit, 0., 1.)) * mix(vec3(1.0), vec3(1.30, 1.12, .92), clamp(sweep, 0., 1.));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, .80, .56), clamp(rim * .55, 0., 1.)); // a thin bright edge where the sunlight stops
+        }`;
   // Crisp masonry painted on the walls (11/21): a cut-stone base, a string course per storey and patches of
   // brick where the plaster has fallen off. Paint only - nothing a runner could mistake for a window, a door
   // or a ledge. ?walls=plain turns it off (compile-time, so it then costs nothing).
@@ -347,9 +368,13 @@
     clone.onBeforeCompile = function (shader, renderer) {
       previous?.call(this, shader, renderer);
       shader.uniforms.townLumaRef = { value: reference };
+      // The morning on the town (dawn-clock.js moves these; without the clock they stay off): see SUNLIT_GLSL.
+      const sun = window.skySunlit ||= { height: { value: 999 }, strength: { value: 0 }, sweep: { value: 0 }, sweepK: { value: 0 }, dir: { value: window.skySunDir } };
+      shader.uniforms.townSunH = sun.height; shader.uniforms.townSunK = sun.strength; shader.uniforms.townSweep = sun.sweep; shader.uniforms.townSweepK = sun.sweepK;
+      shader.uniforms.townSunDir = { get value() { return window.skySunDir; } };
       shader.vertexShader = 'attribute vec4 aTownPalette;\nattribute vec2 aTownBand;\nvarying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\n' +
         shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTownPalette = aTownPalette; vTownBand = aTownBand; vTownPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vTownY = vTownPos.y;');
-      shader.fragmentShader = (MASONRY ? '#define TOWN_MASONRY\n' : '') + 'varying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\nuniform float townLumaRef;\n' + PLASTER_GLSL + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      shader.fragmentShader = (MASONRY ? '#define TOWN_MASONRY\n' : '') + 'varying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\nuniform float townLumaRef;\nuniform float townSunH, townSunK, townSweep, townSweepK;\nuniform vec3 townSunDir;\n' + PLASTER_GLSL + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         #ifdef TOWN_MASONRY
         if (vTownPalette.a > 1.5) {
           // WOOD: the decks and walkways people added. Boards run along x on the deck (0.26 m wide), and lie flat on the
@@ -478,10 +503,11 @@
             diffuseColor.rgb *= mix(tone, mix(max(tone, 1.0), 1.0, cue), max(cue, dimFace));
           }
           #endif
-        }`);
+        }
+        ${SUNLIT_GLSL}`);
     };
     const keyBefore = material.customProgramCacheKey.bind(material);
-    clone.customProgramCacheKey = () => keyBefore() + '|town-palette-v11' + (MASONRY ? '-masonry' : '');
+    clone.customProgramCacheKey = () => keyBefore() + '|town-palette-v12' + (MASONRY ? '-masonry' : '');
   }
 
   // Every vertex of a deck mesh gets the wood colour; alpha 2 tells the shader "wood" (0 = untouched, 0..1 = plaster).

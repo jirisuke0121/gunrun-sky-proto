@@ -26,3 +26,12 @@ html.sky-dawn .home-difficulty-choices button[data-night=easy]::before{backgroun
 html.sky-dawn .home-difficulty-choices button[data-night=normal]::before{background:linear-gradient(90deg,#1c2964,#33438a 55%,#7d6cab)}
 html.sky-dawn .home-difficulty-choices button[data-night=hard]::before{background:linear-gradient(90deg,#10173c,#1c2964 60%,#33438a)}
 html.sky-dawn .home-difficulty-detail .home-night{color:#dfe6f4}
+/* The edges of the screen follow the night (11/29 night): the player looks at the route, not the sky, so the change
+   also comes in from the edge of view. Night blue at the start, the warm of the morning as it comes (--dawn-p, written by
+   dawn-clock.js), with a glow on the top edge above the sun (--dawn-sx) and for a moment on each bell (--dawn-flash).
+   The middle of the screen is never touched; the threat edge (red) stays on top. Same switches as the vignette. */
+html.sky-dawn #vignette::before,html.sky-dawn #vignette::after{content:"";position:absolute;inset:0;pointer-events:none}
+html.sky-dawn #vignette::before{background:radial-gradient(ellipse 80% 86% at 50% 46%,transparent 56%,rgba(28,40,110,.26) 84%,rgba(14,20,70,.42) 100%);opacity:calc(1 - var(--dawn-p,1))}
+/* the warm glow sits on the TOP edge above the sun (never on the left / right edges, where the red threat edge shows chasers) */
+html.sky-dawn #vignette::after{background:radial-gradient(ellipse 46% 42% at var(--dawn-sx,50%) -8%,rgba(255,206,170,.42) 0%,rgba(255,190,160,.18) 48%,transparent 78%);opacity:calc(var(--dawn-p,0) * .6 + var(--dawn-flash,0) * .9);mix-blend-mode:screen}
+@media(prefers-reduced-motion:reduce){html.sky-dawn #vignette::after{opacity:calc(var(--dawn-p,0) * .55)}}

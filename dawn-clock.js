@@ -30,12 +30,18 @@
     // "the sun is coming up over there". The band is a glow low on the horizon under the visible sun (behind the castle
     // and the ridges, which stand dark against it): thin and rose at the darkest point, wider, taller and paler with p.
     // It fades out over the last stretch, when the whole sky has reached the plain dawn (so p = 1 is still mood.js).
+    // The morning on the town (look-pass.js SUNLIT_GLSL): the height of the sunlit line along p (hard: the bells come
+    // at about p = .29 / .575 / .86) - above every roof at the start, the tower tops after the first bell, the high roofs
+    // after the second, the middle after the third, the streets at sunrise. And the bell sweep (a band of sun across the town).
+    sunline: [[0, 23], [.29, 14.5], [.575, 8.2], [.86, 3.2], [1, -4]], sunlit: .9, sweep: { span: 45, k: .85, seconds: 2.4 },
     band: { rose: 0xd0607e, gold: 0xffc890, width: [26, 100], height: [5, 24], gain: [.34, .78], out: [.8, 1] },
   };
   // The visible sun and the light are separate: the light keeps a high angle all night (a low sun put 39% of a west-alley
   // view in near-black, see above), and only the halo climbs, so "the sun is coming up" can be seen without dark shadows.
   // A pulse (dawn.js: every 30 s bell and the clear) is a short burst of warm sunlight on the town: the sun gets stronger
   // and warmer, the halo swells and, on the clear, light shafts fan out from it. It only ever adds light.
+  const CX = -4, CZ = -6; // the middle of the old town (far-scenery.js uses the same)
+  if (params.get('sunlit') === '0') { PRE.sunlit = 0; PRE.sweep.k = 0; } // ?sunlit=0: no morning on the town (the sky only)
   const PULSE = { sunBoost: 1.1, warm: 0xffc890, glowSwell: .6, exposure: .14 };
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   let tries = 0;
@@ -156,6 +162,19 @@
       }
       color.needsUpdate = true;
     }
+    let sweepFrom = -1, sweepC = 0;
+    const sunlit = window.skySunlit ||= { height: { value: 999 }, strength: { value: 0 }, sweep: { value: 0 }, sweepK: { value: 0 } };
+    const sunlineAt = p => { const L = PRE.sunline; for (let i = 1; i < L.length; i++) if (p <= L[i][0]) { const [p0, h0] = L[i - 1], [p1, h1] = L[i]; return lerp(h0, h1, smooth(p0, p1, p)); } return L[L.length - 1][1]; };
+    // Screen edges (screen-vignette.css): night blue -> morning warm with p, and the warm side is where the sun is.
+    const root = document.documentElement; let cssP = '', cssFlash = '', cssSide = '', sideAt = 0;
+    const css = (name, value, last) => { if (value !== last) root.style.setProperty(name, value); return value; };
+    function sunSide(now) {
+      if (now - sideAt < 200) return; sideAt = now;
+      const cam = camera; if (!cam) return;
+      const v = glowDir.clone().transformDirection(cam.matrixWorldInverse); // camera space: x right, -z ahead
+      const x = Math.atan2(v.x, -v.z) / (Math.PI / 2);                     // -1 left edge .. 1 right edge (beyond = behind)
+      cssSide = css('--dawn-sx', (50 + 50 * Math.max(-1.2, Math.min(1.2, x))).toFixed(0) + '%', cssSide);
+    }
     function apply(p) {
       const haze = blend(PRE.haze, END.haze, p);
       scene.background?.copy?.(haze); scene.fog?.color.copy(haze);
@@ -173,6 +192,8 @@
       glowDir.set(heading[0] * Math.cos(ge), Math.sin(ge), heading[1] * Math.cos(ge)).normalize();
       glowBase = lerp(PRE.glow, 1, smooth(0, .7, p));
       if (Math.abs(p - domeAt) >= .01 || p === 1 || p === 0) { paintDome(p); paintBand(p); domeAt = p; }
+      sunlit.height.value = sunlineAt(p); sunlit.strength.value = PRE.sunlit;
+      cssP = css('--dawn-p', p.toFixed(2), cssP);
     }
     // the pulse on top of apply(p): only adds sunlight, then returns exactly to apply(p)'s values
     function applyPulse(level) {
@@ -209,8 +230,17 @@
       // while a pulse runs (and once right after it) the light is set every frame; otherwise only when p moves
       if (level > 0 || pulseLeft > 0 || Math.abs(p - shown) >= .002 || (p !== shown && (p === 0 || p === 1))) {
         apply(p); shown = p; applyPulse(level); pulseLeft = level > 0 ? 1 : 0;
+        // the bell sweep: a band of sun runs across the town from the sun's side to the far side during the pulse
+        // centred on where the player looks from, so it always washes past them (a town-wide sweep passed in a blink)
+        if (pulseAt >= 0) {
+          if (sweepFrom !== pulseAt) { sweepFrom = pulseAt; sweepC = camera.position.x * heading[0] + camera.position.z * heading[1]; }
+          const t = Math.min(1, (now - pulseAt) / 1000 / PRE.sweep.seconds);
+          sunlit.sweep.value = sweepC + PRE.sweep.span * (1 - 2 * smooth(0, 1, t)); sunlit.sweepK.value = PRE.sweep.k * (1 - smooth(.75, 1, t)) * Math.min(1, pulseGain * 1.2);
+        } else sunlit.sweepK.value = 0;
+        cssFlash = css('--dawn-flash', (Math.round(level * 20) / 20).toFixed(2), cssFlash);
         wroteHaze = scene.fog ? scene.fog.color.getHex() : -1; sawFar = window.skyFarScenery?.mesh; sawFoundation = window.skyTownFoundation?.mesh;
       }
+      sunSide(now);
       requestAnimationFrame(frame);
     }
     // pulse(gain, seconds, shafts): dawn.js calls it on each bell (small) and on the clear (full, with shafts).

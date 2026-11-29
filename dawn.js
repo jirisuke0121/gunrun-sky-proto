@@ -63,6 +63,9 @@
     const left = Math.max(0, Math.ceil(RUN - clamp(Number(seconds) || 0, 0, RUN) - 1e-6));
     return Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
   }
+  // How much the chasers smoke as the sunrise gets close: nothing until 30 s before sunrise, then up to full in 12 s.
+  // The player always looks at the chasers, so "the morning is coming for them" shows where the eyes already are.
+  const smokeLevel = seconds => smooth((clamp(Number(seconds) || 0, 0, RUN) - (RUN - 32)) / 12);
   // The order in which the zombies fall at sunrise: the light comes from the sun's side, so the ones nearest the sun
   // go first; a boss always goes last. Returns [{ index, at }] with `at` in seconds after the run ended, all inside
   // `span` seconds (the game shows the result 1.4 s after the end, so the last one must be down well before that).
@@ -74,7 +77,7 @@
   }
 
   const themed = enabled();
-  const api = { RUN, BELL, NIGHTS, enabled, curve, phase, starLevel, until, fallOrder,
+  const api = { RUN, BELL, NIGHTS, enabled, curve, phase, starLevel, smokeLevel, until, fallOrder,
     // true = the "until sunrise" wording and sky are in use on this page
     themed,
     nightName: id => themed && NIGHTS[id] ? NIGHTS[id].name : '',
@@ -132,10 +135,70 @@
     }
   }
 
+  // Smoke: thin wisps rising from every chaser in the last 30 s (look only: no rule, no timer, no damage). ONE mesh of
+  // camera-facing quads; the CPU only writes where each chaser stands, the rise / sway / fade is in the vertex shader.
+  // Smoky grey-violet, never the yellow / orange of the route cues. Off with ?smoke=0.
+  function buildSmoke(game) {
+    const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom;
+    const MAX = 16, PER = 8, N = MAX * PER, centre = new Float32Array(N * 4 * 3), corner = new Float32Array(N * 4 * 2), seed = new Float32Array(N * 4), index = [];
+    let r = 20261129; const rand = () => (r = (r * 1664525 + 1013904223) >>> 0) / 4294967296;
+    for (let i = 0; i < N; i++) {
+      const sd = rand();
+      for (let k = 0; k < 4; k++) { const v = i * 4 + k; corner.set([k === 0 || k === 3 ? -1 : 1, k < 2 ? -1 : 1], v * 2); seed[v] = sd + i % PER; centre[v * 3 + 1] = -999; }
+      index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32Attribute(centre, 3));
+    geometry.setAttribute('aCorner', new Float32Attribute(corner, 2));
+    geometry.setAttribute('aSeed', new Float32Attribute(seed, 1));
+    geometry.setIndex(index);
+    const material = new Basic({ color: 0x5e5470, transparent: true, depthWrite: false, fog: false }); // darker than the sky behind them
+    const uniforms = { uTime: { value: 0 }, uLevel: { value: 0 } };
+    material.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('void main() {', 'attribute vec2 aCorner; attribute float aSeed; uniform float uTime; uniform float uLevel; varying vec2 vCorner; varying float vFade;\nvoid main() {')
+        .replace('#include <project_vertex>', `
+          float lane = floor(aSeed), s = fract(aSeed);
+          float ph = fract(uTime * (.42 + .12 * s) + s + lane * .21);
+          float ang = lane * .7854 + s * 6.2831;
+          vec3 at = position + vec3(cos(ang) * .2, .35 + lane * .16 + ph * 1.6, sin(ang) * .2);
+          at.x += sin(uTime * 1.7 + s * 9.0) * .12 * ph; at.z += cos(uTime * 1.3 + s * 7.0) * .12 * ph;
+          vec4 mvPosition = viewMatrix * vec4(at, 1.0);
+          mvPosition.xy += aCorner * (.2 + .5 * ph);
+          gl_Position = projectionMatrix * mvPosition;
+          vCorner = aCorner; vFade = sin(ph * 3.14159) * uLevel;`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('void main() {', 'varying vec2 vCorner; varying float vFade;\nvoid main() {')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= smoothstep(1., .1, length(vCorner)) * vFade * .8;');
+    };
+    material.customProgramCacheKey = () => 'dawn-smoke-v1';
+    const mesh = new Mesh(geometry, material);
+    mesh.name = 'Dawn smoke'; mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 2; mesh.castShadow = mesh.receiveShadow = false;
+    mesh.onBeforeRender = () => { uniforms.uTime.value = performance.now() / 1000; };
+    game.ue.add(mesh);
+    const pos = geometry.attributes.position;
+    // place(list): where the chasers stand this frame (the first MAX living ones)
+    function place(list, level) {
+      uniforms.uLevel.value = level; mesh.visible = level > .01;
+      if (!mesh.visible) return 0;
+      let n = 0;
+      for (let z = 0; z < MAX; z++) {
+        const e = list[z], ok = !!e;
+        for (let w = 0; w < PER; w++) for (let k = 0; k < 4; k++) { const v = ((z * PER + w) * 4 + k) * 3; pos.array[v] = ok ? e.pos.x : 0; pos.array[v + 1] = ok ? e.pos.y : -999; pos.array[v + 2] = ok ? e.pos.z : 0; }
+        if (ok) n++;
+      }
+      pos.needsUpdate = true;
+      return n;
+    }
+    return { mesh, place, max: MAX, per: PER, triangles: N * 2 };
+  }
+
   function attach(game) {
     const z = game.z, clock = root.skyDawnClock;
     const renderer = root.__game?.debug?.renderer;
     const stars = params.get('stars') === '0' ? null : buildStars(game);
+    const smoke = params.get('smoke') === '0' ? null : buildSmoke(game);
     // The stars follow the night (a cheap opacity, no repaint).
     let starsAt = -1;
     function setStars(p) {
@@ -176,7 +239,7 @@
     // ---------- the loop ----------
     const realRun = () => !!root.skyChallenge?.profile() && !root.skyPracticeMode && !root.skyGuidedMode && !game.demoActive?.();
     let last = performance.now(), lastT = -1, lastBell = 0, running = false, saidStart = false, clearAt = -1, fallen = [], bells = 0;
-    api.state = { p: 1, flash: 0, bells: 0, fallen: 0, line: null, stars: stars ? { count: stars.count, triangles: stars.triangles } : null };
+    api.state = { p: 1, flash: 0, bells: 0, fallen: 0, line: null, smoke: 0, stars: stars ? { count: stars.count, triangles: stars.triangles } : null };
     function sunrise(now) {
       clearAt = now;
       const alive = game.Jt.filter(e => !e.dead && !e.remove);
@@ -222,6 +285,12 @@
         }
       }
       setStars(p);
+      if (smoke) { // the last 30 s, and while they fall at sunrise; nothing on a lost run's result
+        // at sunrise the smoke stays on the fallen for a moment, then thins out (2.5 s + 1.5 s)
+        const after = won && clearAt >= 0 ? (now - clearAt) / 1000 : 0;
+        const level = run && (!z.over || won) ? (won ? 1 - smooth((after - 2.5) / 1.5) : smokeLevel(z.t)) : 0;
+        api.state.smoke = smoke.place(level > .01 ? game.Jt.filter(e => (!e.dead || e.dawnFell) && !e.remove && e.pos.y > -40) : [], level);
+      }
       const st = api.state; st.p = p; st.flash = flash; st.bells = bells; st.fallen = fallen.filter(f => f.down).length;
       if (hud()) {
         // --p: how far the sun has climbed (time); --sky: the colour of the little sky behind it (the same progress the real sky has)

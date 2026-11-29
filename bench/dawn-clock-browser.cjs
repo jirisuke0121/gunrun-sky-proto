@@ -21,6 +21,7 @@ async function open(browser,base,query){
 const state=p=>p.evaluate(()=>{const g=window.__skyInternals,S=g.ue;return{t:g.z.t,p:window.skyDawnClock?.progress(),ambient:window.skyAmbient,fog:S.fog.color.getHex(),exposure:window.__game.debug.renderer.toneMappingExposure,
  sunY:window.skySunDir.y,sunIntensity:(()=>{let v=null;S.traverse(o=>{if(o.isDirectionalLight&&o.castShadow&&v===null)v=o.intensity});return v})(),far:window.skyFarScenery?.mesh.material.color.toArray(),
  band:(()=>{const b=window.skyDawnClock?.band;if(!b)return null;const c=b.geometry.attributes.color,at=b.userData.at;let mid=0,side=0,high=0;for(let i=0;i<at.length;i++){const v=c.getX(i);const az=Math.round(at[i][0]),el=at[i][1];if(az===0&&el===0)mid=v;if(Math.abs(az)===100&&el===0)side=Math.max(side,v);if(az===0&&el===28)high=v}return{visible:b.visible,named:b.name,triangles:b.geometry.index.count/3,gain:window.skyDawnClock.bandGain(),mid,side,high}})(),
+ sunline:window.skySunlit?.height.value,sunK:window.skySunlit?.strength.value,cssP:getComputedStyle(document.documentElement).getPropertyValue('--dawn-p').trim(),smoke:window.skyDawn?.state?.smoke,
  lights:(()=>{const l=window.skyFarScenery?.lights;return l?{visible:l.visible,opacity:l.material.opacity,count:window.skyFarScenery.lightCount,triangles:l.geometry.attributes.position.count/3,named:l.name}:null})()}});
 const luma=h=>.2126*(h>>16&255)+.7152*(h>>8&255)+.0722*(h&255);
 async function dark(p,view){
@@ -52,6 +53,7 @@ async function dark(p,view){
   assert.ok(start.band&&start.band.visible&&start.band.named==='Dawn band'&&start.band.triangles<=600,'the dawn band is one small mesh, shown at night: '+JSON.stringify(start.band));
   assert.ok(start.band.mid>start.band.side*3&&start.band.mid>start.band.high*2,'it sits low under the sun, not all around the sky: '+JSON.stringify(start.band));
   assert.equal(full.band,null,'no band without the clock');
+  assert.ok(!(full.sunK>0),'no morning on the town without the clock');
   // far lights (castle and village windows): on while it is night, one small mesh
   assert.ok(start.lights.visible&&start.lights.opacity===1&&start.lights.named==='Far lights','the far windows are lit at the start: '+JSON.stringify(start.lights));
   assert.ok(start.lights.count>=20&&start.lights.count<=80&&start.lights.triangles<=800,'a few dozen lights in one small mesh: '+JSON.stringify(start.lights));
@@ -62,7 +64,7 @@ async function dark(p,view){
   const healed=await state(clock.p);
   assert.ok(luma(healed.fog)<luma(full.fog)-40,'a foreign haze colour is replaced by the night again: '+healed.fog.toString(16));
   // 2. monotonic over the run, equal to the plain dawn at 120 s
-  let prev=null;const samples=[],bandSeen=[];
+  let prev=null;const samples=[],bandSeen=[],sunSeen=[];
   for(const t of [0,10,20,30,45,60,75,90,105,119,120]){
    await clock.p.evaluate(t=>{window.__skyInternals.z.t=t},t);await clock.p.waitForTimeout(250);
    // a bell (30/60/90 s) or the clear (120 s) adds a pulse of sunlight for ~3 s (pulse()); measure the light after it
@@ -71,12 +73,18 @@ async function dark(p,view){
    if(prev){assert.ok(s.p>=prev.p&&luma(s.fog)>=luma(prev.fog)-.01&&s.sunIntensity>=prev.sunIntensity-1e-6&&s.exposure<=prev.exposure+1e-6,`brightness never goes down (t=${t})`)}
    if(prev)assert.ok(s.lights.opacity<=prev.lights.opacity+1e-6,`the far lights only go out (t=${t})`);
    bandSeen.push([t,+s.band.gain.toFixed(3),+s.band.side.toFixed(3)]);
+   if(prev)assert.ok(s.sunline<=prev.sunline+1e-6,`the sunlit line only comes down (t=${t})`);sunSeen.push([t,+s.sunline.toFixed(1),s.cssP,s.smoke]);
    prev=s;
   }
   assert.ok(prev.lights.visible===false&&prev.lights.opacity===0,'the far lights are out at dawn');
   // the band spreads sideways through the night and is gone when the whole sky is the plain dawn
   assert.ok(Math.max(...bandSeen.map(b=>b[2]))>bandSeen[0][2]*2,'the dawn band grows wider during the run: '+JSON.stringify(bandSeen));
   assert.ok(prev.band.visible===false&&prev.band.gain===0,'the dawn band is gone at full dawn');summary.band=bandSeen;
+  // the morning on the town: the sunlit line starts above every roof and is under the streets at sunrise; the screen edges follow
+  assert.ok(sunSeen[0][1]>20&&prev.sunline<0&&prev.sunK>.5,'the sunlit line comes down the town: '+JSON.stringify(sunSeen));
+  assert.ok(sunSeen.find(x=>x[0]===60)[1]<sunSeen.find(x=>x[0]===30)[1]-3,'each bell brings it down a visible step: '+JSON.stringify(sunSeen));
+  assert.equal(sunSeen[0][2],(+sunSeen[0][2]).toFixed(2));assert.equal(prev.cssP,'1.00','the screen edges reach the morning');
+  assert.ok(sunSeen.filter(x=>x[0]<88).every(x=>!x[3]),'no smoke before the last 30 s: '+JSON.stringify(sunSeen));summary.sun=sunSeen;
   assert.ok(Math.abs(prev.ambient-full.ambient)<1e-6&&prev.fog===full.fog&&Math.abs(prev.exposure-full.exposure)<1e-6&&Math.abs(prev.sunY-full.sunY)<1e-3&&Math.abs(prev.sunIntensity-full.sunIntensity)<1e-6,'at 120 s the light is exactly the plain dawn');
   assert.ok(prev.far.every(v=>Math.abs(v-1)<1e-6),'far scenery tint is gone at dawn');
   summary.samples=samples;
@@ -105,6 +113,6 @@ async function dark(p,view){
   assert.ok(sunUp.peak[0]>sunUp.base[0]*1.5&&sunUp.peak[1]>=sunUp.base[1]&&sunUp.peak[2]===true,'a pulse adds sunlight and shows the shafts: '+JSON.stringify(sunUp));
   assert.ok(Math.abs(sunUp.after[0]-sunUp.base[0])<1e-6&&Math.abs(sunUp.after[1]-sunUp.base[1])<1e-6&&sunUp.after[2]===false,'and then returns exactly');
 
-  console.log(JSON.stringify(summary));console.log('PASS dawn clock: starts before dawn, only brightens, far lights on at night and out by dawn, a dawn band that grows under the sun, repaints when painted over, ends on the plain dawn, off for practice, readable start');
+  console.log(JSON.stringify(summary));console.log('PASS dawn clock: starts before dawn, only brightens, far lights on at night and out by dawn, a dawn band that grows under the sun, the sunlit line comes down the town, smoke only at the end, repaints when painted over, ends on the plain dawn, off for practice, readable start');
  }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
