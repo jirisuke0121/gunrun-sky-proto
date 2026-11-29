@@ -10,11 +10,14 @@
   if (params.get('clock') === '0') return;
   const FROZEN = params.has('clockAt') ? Math.min(1, Math.max(0, parseFloat(params.get('clockAt')) || 0)) : null;
   // The "before dawn" end. Blue hour, not black: the floor, edges and the yellow / orange cues must stay readable
-  // (bench/dawn-clock-browser.cjs holds the darkness limit).
+  // (bench/dawn-clock-browser.cjs holds the darkness limit). The night comes from the sky, the haze, the far land and
+  // the blue light; the ground light is kept near the dawn's because a low sun (7 deg) with the shadows on (high quality)
+  // put 39% of a west-alley view in near-black. Hence ambient / exposure are ABOVE the dawn's here: the colours are
+  // darker and bluer, so what reaches the eye is still dimmer.
   const PRE = {
     haze: 0x6a76a8, skyMid: 0x3b4680, skyTop: 0x141c44, skyLow: 0x3a3f68,
-    sunColor: 0xa3b4ec, sunIntensity: 1.5, sunElevation: 7,
-    sky: 0x9ca8e2, ground: 0x6c6884, ambient: 1.9, exposure: 1.4,
+    sunColor: 0xa3b4ec, sunIntensity: 2.4, sunElevation: 13,
+    sky: 0xaab6ec, ground: 0x7a7694, ambient: 2.4, exposure: 1.5,
     far: [.4, .44, .72],           // multiplies the unlit far scenery and the foundation
     glow: 0,                      // the sun's halo only appears as the sun comes up
   };

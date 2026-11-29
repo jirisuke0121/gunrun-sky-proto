@@ -44,13 +44,13 @@ async function dark(p,view){
   await clock.p.evaluate(()=>{window.__skyInternals.z.t=0});await clock.p.waitForTimeout(400);
   const start=await state(clock.p);
   assert.ok(start.p<.01,'the run starts before dawn: '+start.p);
-  assert.ok(start.ambient<full.ambient&&luma(start.fog)<luma(full.fog)&&start.sunIntensity<2.8,'the start is dimmer than the full dawn');
+  assert.ok(luma(start.fog)<luma(full.fog)-40&&start.sunIntensity<full.sunIntensity,'the start is dimmer than the full dawn');
   // 2. monotonic over the run, equal to the plain dawn at 120 s
   let prev=null;const samples=[];
   for(const t of [0,10,20,30,45,60,75,90,105,119,120]){
    await clock.p.evaluate(t=>{window.__skyInternals.z.t=t},t);await clock.p.waitForTimeout(250);
    const s=await state(clock.p);samples.push([t,+s.p.toFixed(3),+s.ambient.toFixed(3),luma(s.fog)|0]);
-   if(prev){assert.ok(s.p>=prev.p&&s.ambient>=prev.ambient-1e-6&&luma(s.fog)>=luma(prev.fog)-.01&&s.sunIntensity>=prev.sunIntensity-1e-6&&s.exposure<=prev.exposure+1e-6,`brightness never goes down (t=${t})`)}
+   if(prev){assert.ok(s.p>=prev.p&&luma(s.fog)>=luma(prev.fog)-.01&&s.sunIntensity>=prev.sunIntensity-1e-6&&s.exposure<=prev.exposure+1e-6,`brightness never goes down (t=${t})`)}
    prev=s;
   }
   assert.ok(Math.abs(prev.ambient-full.ambient)<1e-6&&prev.fog===full.fog&&Math.abs(prev.exposure-full.exposure)<1e-6&&Math.abs(prev.sunY-full.sunY)<1e-3&&Math.abs(prev.sunIntensity-full.sunIntensity)<1e-6,'at 120 s the light is exactly the plain dawn');
