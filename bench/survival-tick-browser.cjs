@@ -16,7 +16,7 @@ const port=Number(process.env.SKY_TEST_PORT||18799),base=`http://127.0.0.1:${por
   // Software GL can stall the compositor on long scenes; screenshots are best-effort evidence only.
   const shot=async o=>{try{await page.screenshot({...o,timeout:20000})}catch{console.log('  (screenshot skipped)',o.path)}};
   await page.goto(base+map);await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);
-  await page.locator('#homeDifficulty button[data-difficulty="normal"]').click();
+  await page.locator('#homeDifficulty [data-difficulty="normal"]').click();
   if(touch)await page.locator('#bStart').tap();else await page.locator('#bStart').click();
   await page.evaluate(()=>{const g=__game,s=__skyInternals;
    for(const e of g.zombies)s.ue.remove(e.m.root);g.zombies.length=0;
@@ -33,14 +33,14 @@ const port=Number(process.env.SKY_TEST_PORT||18799),base=`http://127.0.0.1:${por
   assert.match(h.bar,/scaleX\((1|0\.99)\)/,'bar nearly full');
   await page.evaluate(()=>__step(.2));            // crosses 30 s
   h=await hud();assert.equal(h.award.hidden,false,'badge at 30 s');assert.equal(h.award.major,'true','every payout at the 30 s interval is the large one');
-  assert.match(h.award.text,lang==='ja'?/\+495\s*避難 25%/:/\+495\s*Evacuated 25%/);assert.equal(h.ticks,1);
+  assert.match(h.award.text,lang==='ja'?/\+495\s*30秒生存/:/\+495\s*30 s survived/);assert.equal(h.ticks,1);
   await page.waitForTimeout(700);
   h=await hud();assert.equal(h.total,'495','HUD counted the payout');
   await shot({path:`${out}/${map}-${lang}${touch?'-touch':''}${reduce?'-reduced':''}-tick30.png`});
   await page.waitForTimeout(1300);assert.equal((await hud()).award.hidden,true,'badge leaves after its animation');
   // Jump the native clock close to 60 s (a silent resync), then cross the 60 s payout.
   await page.evaluate(()=>{__game.GAME.t=59.8;__step(.05);__step(.4)});
-  h=await hud();assert.equal(h.ticks,2,'only the crossed payout is celebrated (the clock jump is silent)');assert.match(h.award.text,lang==='ja'?/避難 50%/:/Evacuated 50%/);
+  h=await hud();assert.equal(h.ticks,2,'only the crossed payout is celebrated (the clock jump is silent)');assert.match(h.award.text,lang==='ja'?/60秒生存/:/60 s survived/);
   await page.waitForTimeout(700);
   assert.equal((await hud()).total,String(await page.evaluate(()=>skyChallengeScore.current().live)),'HUD shows paid-out points');
   // A combat event in the same moment as a payout must not break either.

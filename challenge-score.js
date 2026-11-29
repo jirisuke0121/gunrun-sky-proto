@@ -67,8 +67,7 @@
     const major = (b.ticks * b.interval) % 30 === 0;
     el.dataset.major = String(major);
     el.querySelector('b').textContent = '+' + b.tickPoints.toLocaleString('ja-JP');
-    // Each payout is a step of the town's evacuation (the 2 minutes are the time the town needs to get out).
-    el.querySelector('small').textContent = `避難 ${Math.round(Math.min(1, b.ticks * b.interval / window.__game.RUN_LEN) * 100)}%`;
+    el.querySelector('small').textContent = `${b.ticks * b.interval}秒生存`;
     el.hidden = false; tickAnimation?.cancel();
     const reduced = reducedMotion(), duration = major ? 1800 : 1200;
     const frames = reduced
@@ -158,8 +157,8 @@
     $('unityResultCard').dataset.longScore = String(b.total >= 100000);
     $('unityResultCard').dataset.failed = String(failed);
     $('unityResultCard').dataset.complete = 'false';
-    set('unityResultTitle', failed ? (reason === 'fell' ? '落ちてしまった' : 'つかまった') : '避難完了！');
-    set('unityResultGoal', failed ? `避難完了まであと${Math.max(0, window.__game.RUN_LEN - b.elapsed).toFixed(1)}秒` : '町の人は全員逃げ切った');
+    set('unityResultTitle', failed ? (reason === 'fell' ? '落ちてしまった' : 'つかまった') : '逃げ切った！');
+    set('unityResultGoal', failed ? `あと${Math.max(0, window.__game.RUN_LEN - b.elapsed).toFixed(1)}秒で逃げ切り` : '2分間の逃走をクリア');
     set('unityEscapeRecord', `生存 ${b.elapsed.toFixed(1)}秒 ／ 撃破 ${b.kills}体`);
     {
       const run = runNow(), before = readBest(), record = run.escapes > before;

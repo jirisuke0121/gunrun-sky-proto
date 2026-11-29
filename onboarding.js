@@ -41,7 +41,7 @@
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'onbTitle');
   root.innerHTML = `<div class="onb-card">
     <header><p class="onb-kicker">GUNRUN · PARKOUR SURVIVAL</p><h2 id="onbTitle">コツ</h2>
-      <p class="onb-lead" data-for="again">町の人が逃げる2分間、囮になってゾンビを引きつけよう。自分で移動して逃げ道を選び、銃の自動照準・射撃で逃げる時間を作ります。</p>
+      <p class="onb-lead" data-for="again">2分間、ゾンビから逃げ切ろう。自分で移動して逃げ道を選び、銃の自動照準・射撃で逃げる時間を作ります。</p>
       <p class="onb-lead" data-for="name">ランキングに表示される名前です。あとからでも決められます。</p>
       <p class="onb-lead" data-for="need">ランキングに記録するため、ニックネームを決めてください。</p></header>
     <ol class="onb-steps">
@@ -162,8 +162,8 @@
     // Same full-screen picture as the home (2026-11-21): the first thing a new player sees is the chase, not a text box.
     splash.innerHTML = `<div class="onb-splash-scene" aria-hidden="true"></div><div class="onb-splash-card">
       <h1 id="onbSplashTitle">空中回廊<span>追跡</span></h1>
-      <p class="onb-splash-intro">町の人が逃げる2分間、ゾンビを引きつけろ。</p>
-      <p class="onb-splash-sub">あなたは囮。銃・アイテム・地形を駆使して、捕まらずに逃げ回れ。</p>
+      <p class="onb-splash-intro">ゾンビから2分間逃げろ。</p>
+      <p class="onb-splash-sub">銃・アイテム・地形を駆使して、とにかく逃げ切れ。</p>
       <button id="onbStart" type="button" class="onb-start"><span id="onbStartLabel">タップしてスタート</span><span aria-hidden="true">❯❯</span></button>
       <p class="onb-splash-note">入門は記録・ランキングに反映されません。</p>
     </div><a class="onb-privacy" href="./privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>`;

@@ -31,7 +31,7 @@
   // Bottom left: title, one line, start, difficulty, small links.
   const main = make('section', { className: 'home-play', ariaLabel: '逃走の準備' });
   const heading = make('header', { className: 'home-heading' }, '<h1>空中回廊<span>追跡</span></h1>');
-  const copy = make('div', { className: 'home-scene-copy' }, '<h2>町の人が逃げる2分間、ゾンビを引きつけろ。</h2><p>屋根を跳ぶ。引きつけて、振り切る。また引きつける。</p>');
+  const copy = make('div', { className: 'home-scene-copy' }, '<h2>屋根を跳び、ゾンビから2分間逃げ切れ。</h2><p>跳ぶ。壁を走る。追跡を引き離す。</p>');
   const difficulty = make('div', { id: 'homeDifficulty' });
   const selector = $('challengeDifficulty'); selector.hidden = true;
   const choices = make('div', { className: 'home-difficulty-choices', role: 'group', ariaLabel: '難易度' });

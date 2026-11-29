@@ -46,7 +46,7 @@ const port=Number(process.env.SKY_TEST_PORT||18806),base=`http://127.0.0.1:${por
   assert.equal(await page.locator('#onbName').isVisible(),false,'no nickname field up front');
   assert.equal(await dialog(page),false);
   assert.equal(await page.textContent('#onbStartLabel'),'タップしてスタート');
-  assert.equal(await page.textContent('.onb-splash-intro'),'町の人が逃げる2分間、ゾンビを引きつけろ。');assert.match(await page.textContent('.onb-splash-sub'),/銃・アイテム・地形/);assert.equal(await page.locator('#onbSplash kbd').count(),0,'controls are not explained on the start card (they are chosen on the next screen)');
+  assert.equal(await page.textContent('.onb-splash-intro'),'ゾンビから2分間逃げろ。');assert.match(await page.textContent('.onb-splash-sub'),/銃・アイテム・地形/);assert.equal(await page.locator('#onbSplash kbd').count(),0,'controls are not explained on the start card (they are chosen on the next screen)');
   assert.equal(await page.evaluate(()=>localStorage.getItem('gunrun-onboarding-v1')),null,'not recorded until the player starts');
   await page.click('#onbStart');
   await inCourse(page);
@@ -111,7 +111,7 @@ const port=Number(process.env.SKY_TEST_PORT||18806),base=`http://127.0.0.1:${por
   assert.ok(box.top>=0&&box.bottom<=box.h,'start card fits a 390px-high phone');
   const b=await page.locator('#onbStart').boundingBox();assert.ok(b&&b.y>=0&&b.y+b.height<=box.h,'start button inside the screen');
   assert.equal(await page.textContent('#onbStartLabel'),'Tap to start');
-  assert.equal(await page.textContent('.onb-splash-intro'),'The town needs two minutes to get out. Draw the zombies away.');
+  assert.equal(await page.textContent('.onb-splash-intro'),'Outrun the zombies for two minutes.');
   await page.tap('#onbStart');await inCourse(page);
   await page.waitForTimeout(500);
   assert.deepEqual(page.errors,[]);await ctx.close();
