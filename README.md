@@ -8,7 +8,7 @@
 - **地名**：「非常階段の踊り場」→「外階段の踊り場」（Outer stair landing。古い城塞の町に非常階段は無い）。文言1つを追加し、5言語のパックを作り直した（id 985）。
 - 負荷：入門コースの描画命令 +1〜3（固定8視点で 291→294 など）、三角形 +7,389（遠景）。旧市街は描画命令の増減なし。画像・音声・モデルのファイルは足していない。
 - 容量（`python3 size_check.sh`）：18.51 → 18.52 MB、344 → 345 ファイル。スマホのトップ掲載 20MB に対して 93%（残り 1.48 MB）のまま。
-- 検査：新規 `bench/guided-dawn-browser.cjs`（Guided intro ワークフローに追加）。通したもの：単体 `bench/*.test.cjs` 全部、`guided-intro`・`guided-intro-parity`・`guided-intro-cues`・`guided-route-progress`・`learn-boot-cover`・`tower-tunnel`・`i18n`・`i18n-screens`・`mood`・`dawn-clock`・`first-person-option`・`auto-follow-entry`・`minimap`・`player-clarity`・`render-idle` の各ブラウザ検査、`tools/i18n/keys.cjs check`・`build_packs.cjs --check`。
+- 検査：新規 `bench/guided-dawn-browser.cjs`（Guided intro ワークフローに追加）。通したもの：単体 `bench/*.test.cjs` 全部、`guided-intro`・`guided-intro-parity`・`guided-intro-cues`・`guided-route-progress`・`learn-boot-cover`・`tower-tunnel`・`i18n`・`i18n-screens`・`mood`・`dawn-clock`・`first-person-option`・`auto-follow-entry`・`minimap`・`player-clarity`・`render-idle` の各ブラウザ検査、Main regression の残り（`blast-assist`・`rope-assist-flight`・`return-links`・`touch-stick`・`character-look`・`grip-pose`・`map-links`・`escape-branch-audit`・`north-wall`・`wallrun-permissions`）、`tools/i18n/keys.cjs check`・`build_packs.cjs --check`。
 - 未確認：実機（iPhone・Android）での入門コースの見え方と重さ。クリアの演出と結果画面は、この環境では撮れなかった（ソフトウェア描画で120秒まで進まない）。
 - 本人に相談中（入れていない）：ハード開始の夜の遠景をもう一段暗くする／遠くの城と村に夜だけ灯り／岩壁渓谷の本編の扱い（同じメモの 3）。
 
