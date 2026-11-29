@@ -28,6 +28,7 @@
 html.touch .hud-tl .hud-detail:has(#hFlash){display:none}
 .hud-tl #hudDifficulty,.hud-tl #unityDifficulty{
   position:static;top:auto;left:auto;font-size:12px;color:var(--hud-gold);font-weight:700;
+  word-break:keep-all; /* on a phone the card is narrow: break at the space, not inside 「パルクール」 */
 }
 .hud-tl #unityDifficulty:before{content:none}
 

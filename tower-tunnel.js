@@ -119,7 +119,7 @@
 
     // 目印（当たり判定なし）: U字と滑り台の橙の帯、出口の穴の縁、打ち上がる先を示す光の柱。
     const stripe = new Basic({ color: 0xffa21f });
-    const beam = new Basic({ color: 0xff9a1f, transparent: true, opacity: .26, depthWrite: false });
+    const beam = new Basic({ color: 0xff9a1f, transparent: true, opacity: .26, depthWrite: false, vertexColors: true }); // per-vertex alpha: see the shaft below
     const group = new Group(); group.name = 'Tower tunnel marks';
     const put = (geometry, material, x, y, z, rz = 0) => { const m = new Mesh(geometry, material); m.position.set(x, y, z); m.rotation.z = rz; (m.userData ||= {}).skyStaticBatch = material === stripe; group.add(m); return m; };
     for (let deg = 12; deg < TH * 180 / Math.PI - 1; deg += 12) {
@@ -133,7 +133,12 @@
     put(new Box(hw + .3, .05, .15), stripe, hx, rimY, Z1 + .075);
     put(new Box(.15, .05, Z1 - Z0), stripe, HOLE_W - .075, rimY, zc);
     put(new Box(.15, .05, Z1 - Z0), stripe, HOLE_E + .075, rimY, zc);
-    const shaft = put(new Box(hw, 15, Z1 - Z0 - .2), beam, hx, 8 + 7.5, zc);
+    // The light shaft: full strength over the hole, fading to nothing at the top (it was a hard-edged box 15 m tall,
+    // which read as a pane of glass standing on the roof). Same mesh and draw call; alpha rides in the colour attribute.
+    const shaftGeometry = new Box(hw, 15, Z1 - Z0 - .2, 1, 6, 1), shaftAt = shaftGeometry.attributes.position, shaftColor = new Float32Array(shaftAt.count * 4);
+    for (let i = 0; i < shaftAt.count; i++) { const t = (shaftAt.getY(i) + 7.5) / 15, k = Math.min(1, Math.max(0, (t - .3) / .7)); shaftColor.set([1, 1, 1, 1 - k * k * (3 - 2 * k)], i * 4); }
+    shaftGeometry.setAttribute('color', new game.Geom.Float32Attribute(shaftColor, 4));
+    const shaft = put(shaftGeometry, beam, hx, 8 + 7.5, zc);
     game.ue.add(group);
     const pulse = () => { beam.opacity = .22 + .08 * Math.sin(performance.now() / 400); requestAnimationFrame(pulse); };
     requestAnimationFrame(pulse);

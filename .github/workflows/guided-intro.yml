@@ -1,7 +1,7 @@
 name: Live control trial and guided course
 on:
   pull_request:
-    paths: ['guided-*', 'practice*', 'enhancements.js', 'world-batching.js', 'control-style.js', 'fixed-camera-trial.js', 'hook-targeting.js', 'human-view.js', 'parkour-swing.js', 'free-hook.js', 'onboarding.*', 'challenge-difficulty.js', 'challenge-score.js', 'home-focus.*', 'random-uuid.js', 'run-records.js', 'foundation-runtime.js', 'index.html', 'canyon.html', 'bench/guided-intro*', 'bench/guided-paused*', 'bench/guided-swing*', 'bench/guided-defense*', 'bench/guided-bar-handoff*', 'bench/development-entry*', 'bench/random-uuid*', '.github/workflows/guided-intro.yml']
+    paths: ['guided-*', 'practice*', 'enhancements.js', 'world-batching.js', 'control-style.js', 'fixed-camera-trial.js', 'hook-targeting.js', 'human-view.js', 'parkour-swing.js', 'free-hook.js', 'onboarding.*', 'challenge-difficulty.js', 'challenge-score.js', 'home-focus.*', 'random-uuid.js', 'run-records.js', 'foundation-runtime.js', 'index.html', 'canyon.html', 'far-scenery.js', 'mood.js', 'bench/guided-intro*', 'bench/guided-paused*', 'bench/guided-swing*', 'bench/guided-defense*', 'bench/guided-bar-handoff*', 'bench/development-entry*', 'bench/random-uuid*', '.github/workflows/guided-intro.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,6 +36,8 @@ jobs:
       - run: node bench/guided-swing-landing-browser.cjs
       - run: node bench/guided-swing-input-browser.cjs
       - run: node bench/guided-bar-handoff-browser.cjs
+      # 入門コースが本編と同じ世界（朝焼け・雲海・城）に見える／遠景はカメラに付いてくる／渓谷と練習場には足さない（2026-11-29、自前でサーバーを立てる）。
+      - run: node bench/guided-dawn-browser.cjs
       - run: node bench/follow-camera.test.cjs && node bench/hook-touch-exits.test.cjs && node bench/stair-walk.test.cjs && node bench/player-skills.test.cjs && node bench/human-view-running.test.cjs
       - uses: actions/upload-artifact@v4
         if: always()

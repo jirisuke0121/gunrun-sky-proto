@@ -227,6 +227,9 @@
     const mesh = new Mesh(geometry, material);
     mesh.name = 'Far scenery'; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; mesh.matrixAutoUpdate = false;
     game.ue.add(mesh);
+    // The first-play course is a lane 270 m long, not a town around one middle: keep the land centred on the camera
+    // (a backdrop without parallax), so rule 1 - nothing but cloud within GAP metres - holds along the whole lane.
+    if (window.skyGuidedScene) mesh.onBeforeRender = (renderer, scene, camera) => { mesh.matrix.makeTranslation(camera.position.x - CX, 0, camera.position.z - CZ); mesh.matrixWorld.copy(mesh.matrix); };
 
     // The old floating domes and minarets (enhancements.js) hang in mid-air with nothing under them: hide them.
     let hidden = 0;
@@ -243,7 +246,8 @@
   let tries = 0;
   const timer = setInterval(() => {
     const game = window.__skyInternals, mood = window.skyMood;
-    if (window.skyMood === null || window.SKY_CANYON_MAP || ++tries > 400) return clearInterval(timer); // noon / other maps: no scenery
+    // noon / other maps: no scenery. The one exception is the first-play course (guided-dawn.js loads this file there).
+    if (window.skyMood === null || (window.SKY_CANYON_MAP && !window.skyGuidedScene) || ++tries > 400) return clearInterval(timer);
     if (!game?.ue || !game.Geom || !mood || !document.body.dataset.skyMood) return;  // wait until mood.js has set the light
     clearInterval(timer);
     try { build(game, mood); } catch (error) { console.warn('far scenery skipped', error); }

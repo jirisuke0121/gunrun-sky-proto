@@ -4,21 +4,42 @@ import { mergeStaticMaterialGroups } from './world-batching.js?v=20261129-perf-v
   if (!window.skyGuidedScene) return;
   const sky = window.__skyInternals, g = window.__game, T = sky.Geom, course = window.skyPracticeCourse;
   const root = new T.Group(); root.name = 'Rooftop learning district'; sky.ue.add(root);
-  const colors = { roof:0xd9c79c, side:0x9b8b6d, dark:0x625845, trim:0xe9b975, paint:0xf8f3df, active:0xefb453 };
+  // One world (11/29): this course is a row of rooftops of the same fortress town above the clouds as the old town
+  // (docs/WORLD_CONCEPT_2026-11-22.md): STONE for what has always stood (the blocks you run on, the high wall), PLASTER
+  // between dark TIMBER for the houses, WOOD for what people added, SLATE for roofs; yellow / orange stay cues only.
+  // Colours and one canvas only. ?guidedLook=sand (or ?mood=noon) is the sand-coloured box city it was before.
+  const query = new URLSearchParams(location.search);
+  const town = window.skyGuidedTownLook = query.get('guidedLook') !== 'sand' && query.get('mood') !== 'noon';
+  const colors = town
+    ? { roof:0xd9c79c, side:0xcdbfab, dark:0x4b382a, trim:0xe9b975, paint:0xf8f3df, active:0xefb453 }
+    : { roof:0xd9c79c, side:0x9b8b6d, dark:0x625845, trim:0xe9b975, paint:0xf8f3df, active:0xefb453 };
   const matte = color => new T.Standard({color, roughness:.9, metalness:.04});
-  const seam=matte(0x998f78),windows=matte(0xc1b9a0);
+  const seam=matte(town?0x8f8a86:0x998f78),windows=matte(town?0x5a4334:0xc1b9a0); // town: the far bands are timber rails, not windows
   const roof = course.surfaceMaterial?.clone()||matte(colors.roof), side = matte(colors.side), dark = matte(colors.dark), trim = matte(colors.trim);
-  const wall = matte(0x8f8267), gate = matte(0xa49a80), vent = matte(0xa6a294);
+  // The paving texture is sand and the dawn light is orange: lift blue and green (a multiplier above 1) so the floor stays
+  // the palest surface on screen, like the pale stone decks of the old town.
+  if (town && roof.map) roof.color.setRGB(1.1, 1.2, 1.42);
+  const wall = matte(town?0xbfb3a3:0x8f8267), gate = matte(town?0xb5a898:0xa49a80), vent = matte(town?0xc9bda4:0xa6a294);
+  const slate = town ? matte(0x4a5f8f) : side, street = matte(town?0x55565e:0x5e7480);
   const paint = new T.Basic({color:colors.paint}), amber = new T.Basic({color:colors.active});
   const box = (w,h,d,x,y,z,mat,parent=root) => {const m=new T.Mesh(new T.Box(w,h,d),mat);m.position.set(x,y,z);m.userData.skyStaticBatch=parent===root||parent.parent===root;parent.add(m);return m;};
-  // Windows are generated here, not downloaded assets.
+  // The house under each broad roof. Generated here, not a downloaded asset.
   const wc=document.createElement('canvas');wc.width=256;wc.height=256;const wctx=wc.getContext('2d');
-  wctx.fillStyle='#8b826d';wctx.fillRect(0,0,256,256);
-  for(let y=12;y<250;y+=43)for(let x=12;x<250;x+=31){wctx.fillStyle=(x+y)%4?'#afa68d':'#d0c8b2';wctx.fillRect(x,y,12,21);}
-  const windowTexture=new T.CanvasTexture(wc), facade=new T.Standard({map:windowTexture,color:0xd9ceb1,roughness:.95});
+  if(town){ // plaster between dark timber: posts, rails and a brace in one bay. No windows or doors (they would read as the real dive windows).
+    wctx.fillStyle='#e0cdaa';wctx.fillRect(0,0,256,256);
+    wctx.fillStyle='#d4bf9a';for(let i=0;i<40;i++)wctx.fillRect((i*97)%256,(i*57)%256,34,22);
+    wctx.fillStyle='#3f2e22';
+    for(const x of [0,80,168])wctx.fillRect(x,0,16,256);
+    for(const y of [0,120,240])wctx.fillRect(0,y,256,16);
+    wctx.save();wctx.translate(96,136);wctx.rotate(Math.atan2(104,72));wctx.fillRect(0,-7,127,14);wctx.restore();
+  }else{
+    wctx.fillStyle='#8b826d';wctx.fillRect(0,0,256,256);
+    for(let y=12;y<250;y+=43)for(let x=12;x<250;x+=31){wctx.fillStyle=(x+y)%4?'#afa68d':'#d0c8b2';wctx.fillRect(x,y,12,21);}
+  }
+  const windowTexture=new T.CanvasTexture(wc), facade=new T.Standard({map:windowTexture,color:town?0xffffff:0xd9ceb1,roughness:.95});
   for(const b of sky.jn){
     if(!b.mesh)continue;
-    if(b.practice==='catch-street'){b.mesh.traverse(o=>{if(o.isMesh)o.material=matte(0x5e7480);});continue;}
+    if(b.practice==='catch-street'){b.mesh.traverse(o=>{if(o.isMesh)o.material=street;});continue;}
     b.mesh.traverse(o=>{if(o.isMesh)o.material=[side,side,roof,side,side,side];});
     if(b.practice==='run-wall'||b.swingCourse==='kick-wall')b.mesh.traverse(o=>{if(o.isMesh)o.material=wall;});
     if(b.practice==='low-gate'||b.practice==='gate-post')b.mesh.traverse(o=>{if(o.isMesh)o.material=gate;});
@@ -48,11 +69,11 @@ import { mergeStaticMaterialGroups } from './world-batching.js?v=20261129-perf-v
   box(.08,.08,5.8,6.5,2.72,0,side);
   // Ordered, low-detail skyline. Everything stays well outside the walking lane.
   let seed=14;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-  const cityMats=[matte(0xa69e86),matte(0xb6ad95),matte(0x958b76),matte(0xc5bda6)];
+  const cityMats=(town?[0xd2988c,0xd8aa7c,0xdcc48c,0xe6dac4]:[0xa69e86,0xb6ad95,0x958b76,0xc5bda6]).map(matte); // town: the plaster family of look-pass.js
   for(let x=-38;x<285;x+=13)for(const sign of [-1,1]){
     const z=sign*(16+random()*18),h=5+random()*13,w=6+random()*7,d=6+random()*7;
     const m=box(w,h,d,x+random()*4,-9+h/2,z,cityMats[Math.floor(random()*cityMats.length)]);
-    box(w+.25,.35,d+.25,m.position.x,-9+h+.17,z,side);
+    box(w+.25,.35,d+.25,m.position.x,-9+h+.17,z,slate);
     if(h>11)box(w*.5,1.2,d*.42,m.position.x,-9+h+.8,z,cityMats[0]);
     // Long horizontal bands read as windows at a distance, without dozens of meshes.
     for(let k=3;k<h-1;k+=3.6)box(w*.78,.45,.03,m.position.x,-9+k,z-sign*d/2,windows);

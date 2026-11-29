@@ -983,6 +983,7 @@
 982	超ベリーハード（試作）	Extreme (trial)
 983	超ベリーハードの最高スコア順（ハードと同じ ×1.2）。全難易度共通とは分けて表示します。	Best Extreme scores (scored like Hard, ×1.2). Shown apart from the all-difficulty ranking.
 984	超ベリーハードのランキングは、サーバーの更新後に表示されます。	The Extreme ranking appears once the server is updated.
+985	外階段の踊り場	Outer stair landing
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left
@@ -1052,7 +1053,7 @@ p65	^分身発動中 残り(.+)$	Decoy active — $1 left
 p66	^分身 再使用まで(.+)秒$	Decoy ready in $1 s
 p67	^ゾンビが周辺を捜索中 · (\\d+)秒$	Zombies searching nearby · $1 s
 p68	^ライフ (.+) 閃光弾 (.+) 撃破 (.+)（落下 (.+)） ゾンビ (.+)$	Life $1 · Flashbangs $2 · Kills $3 (drops $4) · Zombies $5
-p69	^(塔の上|屋上|東の隙間の先|北の梁の中央|南の橋|空中の梁|非常階段の踊り場|北西の角|東の足場|西の広場) (\\d+) ?m$	FN
+p69	^(塔の上|屋上|東の隙間の先|北の梁の中央|南の橋|空中の梁|非常階段の踊り場|外階段の踊り場|北西の角|東の足場|西の広場) (\\d+) ?m$	FN
 p70	^(イージー|ノーマル|ハード) ボーナス \\+(\\d+)%（×([\\d.]+)）$	FN
 p71	^ボーナス \\+(\\d+)%（×([\\d.]+)）$	Bonus +$1% (×$2)
 p72	^生存 ([\\d.]+)秒 ×([\\d.]+) → (\\d+)点$	Survival $1 s ×$2 → $3 pts

@@ -80,6 +80,7 @@
  "南の橋": "South bridge",
  "空中の梁": "Aerial beam",
  "非常階段の踊り場": "Fire-escape landing",
+ "外階段の踊り場": "Outer stair landing",
  "北西の角": "Northwest corner",
  "東の足場": "East scaffold",
  "西の広場": "West plaza",
@@ -719,7 +720,7 @@
   [/^ゾンビが周辺を捜索中 · (\d+)秒$/, 'Zombies searching nearby · $1 s'],
   // The lookup key has its whitespace collapsed, so full-width spaces in the source text must be matched as plain spaces here.
   [/^ライフ (.+) 閃光弾 (.+) 撃破 (.+)（落下 (.+)） ゾンビ (.+)$/, 'Life $1 · Flashbangs $2 · Kills $3 (drops $4) · Zombies $5'],
-  [/^(塔の上|屋上|東の隙間の先|北の梁の中央|南の橋|空中の梁|非常階段の踊り場|北西の角|東の足場|西の広場) (\d+) ?m$/, (m, a, d) => `${tr(a)} ${d}m`],
+  [/^(塔の上|屋上|東の隙間の先|北の梁の中央|南の橋|空中の梁|非常階段の踊り場|外階段の踊り場|北西の角|東の足場|西の広場) (\d+) ?m$/, (m, a, d) => `${tr(a)} ${d}m`],
   [/^(イージー|ノーマル|ハード) ボーナス \+(\d+)%（×([\d.]+)）$/, (m, d, p, x) => `${tr(d)} bonus +${p}% (×${x})`],
   [/^ボーナス \+(\d+)%（×([\d.]+)）$/, 'Bonus +$1% (×$2)'],
   [/^生存 ([\d.]+)秒 ×([\d.]+) → (\d+)点$/, 'Survival $1 s ×$2 → $3 pts'],
