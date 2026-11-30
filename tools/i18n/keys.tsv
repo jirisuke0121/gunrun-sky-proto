@@ -988,6 +988,7 @@
 987	夜明けまで死者を引きつけ、屋根を跳んで逃げ切れ。	Draw the dead until sunrise. Leap the rooftops and outrun them.
 988	夜番：夜明けまで、引きつけろ！	Night watch: draw them until sunrise!
 989	死者は生きている者を追う。朝日が昇れば、動けなくなる。	The dead chase the living. Once the sun is up, they cannot move.
+990	夜を越えた	SURVIVED
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

@@ -119,8 +119,35 @@
     // first person: the gun overlay goes away for the scene (it would point at the helicopter)
     if (g.fo) { overlayWas = g.fo.visible; g.fo.visible = false; }
     doc?.documentElement.classList.add('sky-clear-scene');
+    seal();
     return true;
   };
+  // The success mark: the HUD clock's rising sun flies from the clock to the top middle, grows into a full sun on the
+  // horizon with "夜を越えた" under it, holds, and fades before the helicopter comes (dawn.css #dawnSeal). Wordless
+  // otherwise; the line is the one word that says "success" (5 languages through i18n.js).
+  let sealEl = null;
+  function seal() {
+    if (!doc?.body || params.get('seal') === '0') return;
+    sealEl?.remove();
+    const el = sealEl = doc.createElement('div'); el.id = 'dawnSeal'; el.setAttribute('role', 'status');
+    el.innerHTML = '<i aria-hidden="true"></i><b>夜を越えた</b>';
+    doc.body.append(el);
+    const W = root.innerWidth || 844, H = root.innerHeight || 390, box = el.getBoundingClientRect();
+    const endX = (W - box.width) / 2, endY = Math.max(6, H * .06);
+    const from = doc.querySelector('#dawnGauge')?.getBoundingClientRect(), clock = doc.querySelector('#unityScoreHud .unity-counter')?.getBoundingClientRect();
+    const src = from && from.width ? from : clock && clock.width ? clock : null;
+    const sx = src ? src.left + src.width / 2 - box.width / 2 : endX, sy = src ? src.top + src.height / 2 - box.height * .35 : endY;
+    const small = src ? Math.max(.12, Math.min(.4, src.height / box.height)) : .6;
+    const at = (x, y, k) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${k})`;
+    const still = reduced();
+    const frames = still
+      ? [{ transform: at(endX, endY, 1), opacity: 0 }, { transform: at(endX, endY, 1), opacity: 1, offset: .12 }, { transform: at(endX, endY, 1), opacity: 1, offset: .82 }, { transform: at(endX, endY, 1), opacity: 0 }]
+      : [{ transform: at(sx, sy, small), opacity: .9 }, { transform: at(endX, endY + 6, 1.12), opacity: 1, offset: .2, easing: 'ease-out' }, { transform: at(endX, endY, 1), opacity: 1, offset: .28 },
+        { transform: at(endX, endY, 1), opacity: 1, offset: .84 }, { transform: at(endX, endY - 8, 1.04), opacity: 0 }];
+    try { el.animate(frames, { duration: 3000, fill: 'forwards', easing: 'ease-in-out' }).onfinish = () => { if (sealEl === el) { el.remove(); sealEl = null; } }; }
+    catch { setTimeout(() => el.remove(), 3000); }
+  }
+  api.sealed = () => !!sealEl;
   api.hold = () => (active ? (skipped ? 0 : length) : PLAIN); // skipped: the result at once
   api.active = () => active;
   api.skipped = () => skipped;
@@ -129,7 +156,7 @@
   api.hang = () => (active && hoist && t >= HOIST.grab ? { th: .06 * Math.sin(t * 2.1), w: 1, ex: sun[0], ez: sun[1] } : null);
   api.helicopter = () => built?.group || null;
   function end() {
-    active = false; doc?.documentElement.classList.remove('sky-clear-scene');
+    active = false; doc?.documentElement.classList.remove('sky-clear-scene'); sealEl?.remove(); sealEl = null;
     const g = root.__skyInternals; if (g?.fo && overlayWas !== null) { g.fo.visible = overlayWas; overlayWas = null; }
   }
   // After the result screen (PC shows the town behind it) the helicopter flies on for a while, then is put away.

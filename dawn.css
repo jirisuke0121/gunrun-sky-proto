@@ -36,6 +36,20 @@ html.sky-dawn #vignette::before{background:radial-gradient(ellipse 80% 86% at 50
 html.sky-dawn #vignette::after{background:radial-gradient(ellipse 46% 42% at var(--dawn-sx,50%) -8%,rgba(255,206,170,.42) 0%,rgba(255,190,160,.18) 48%,transparent 78%);opacity:calc(var(--dawn-p,0) * .6 + var(--dawn-flash,0) * .9);mix-blend-mode:screen}
 @media(prefers-reduced-motion:reduce){html.sky-dawn #vignette::after{opacity:calc(var(--dawn-p,0) * .55)}}
 /* Clear scene (clear-scene.js): for the few seconds of the morning after a clear, the HUD and the touch controls step
-   aside so the picture is the town, the burning chasers and the plane. Only the "逃げ切った" toast stays. */
-html.sky-clear-scene #hud>:not(#toast):not(#vignette),html.sky-clear-scene #touch,html.sky-clear-scene #skillDock,
+   aside so the picture is the town, the burning chasers and the helicopter. The success mark below says it instead of
+   the small "逃げ切った" toast. */
+html.sky-clear-scene #hud>:not(#vignette),html.sky-clear-scene #touch,html.sky-clear-scene #skillDock,
 html.sky-clear-scene #skyMinimap,html.sky-clear-scene #threatEdge,html.sky-clear-scene #unityScoreHud,html.sky-clear-scene .edge-pin{opacity:0!important;transition:opacity .5s;pointer-events:none}
+/* The success mark (clear-scene.js, 11/30): the clock's rising sun leaves the HUD at the clear, grows and settles at the
+   top middle as a full sun on the horizon, with one line under it, then fades before the helicopter arrives. The clock
+   the player watched all run becomes the "you made it". */
+#dawnSeal{position:fixed;left:0;top:0;z-index:40;pointer-events:none;display:grid;justify-items:center;gap:8px;padding:10px 46px 16px;transform-origin:50% 40%;will-change:transform,opacity;--seal:150px}
+/* a soft dusky plate behind it: the morning sky is pale, and a pale sun with white letters on it did not read */
+#dawnSeal::before{content:"";position:absolute;inset:-6px -30px;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,#2a1d3fb8,#2a1d3f70 55%,#2a1d3f00)}
+#dawnSeal i{position:relative;display:block;width:var(--seal,104px);height:calc(var(--seal,104px) * .78)}
+#dawnSeal i::before{content:"";position:absolute;left:50%;bottom:calc(var(--seal,104px) * .1);width:calc(var(--seal,104px) * .62);height:calc(var(--seal,104px) * .62);margin-left:calc(var(--seal,104px) * -.31);border-radius:50%;
+  background:radial-gradient(circle at 50% 45%,#fffaf0 0 38%,#ffe3c2 70%,#ffcfa4 100%);box-shadow:0 0 calc(var(--seal,104px) * .28) calc(var(--seal,104px) * .08) #ffe1c2cc,0 0 calc(var(--seal,104px) * .7) #ffcfa466}
+#dawnSeal i::after{content:"";position:absolute;left:0;right:0;bottom:calc(var(--seal,104px) * .08);height:max(3px,calc(var(--seal,104px) * .035));border-radius:2px;background:#f4e6d4;box-shadow:0 1px 2px #0006}
+#dawnSeal b{font:800 clamp(30px,6vw,56px)/1 var(--font,system-ui,sans-serif);letter-spacing:.14em;color:#fff3e2;white-space:nowrap;text-shadow:0 3px 0 #2a1d3f,0 0 3px #2a1d3f,0 0 22px #ffcfa499}
+@media(max-height:420px){#dawnSeal{--seal:112px;gap:4px;padding:6px 40px 12px}}
+

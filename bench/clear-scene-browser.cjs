@@ -37,6 +37,7 @@ const server = http.createServer(async (req, res) => { try { const name = path.r
         G.frameOnce(1 / 60); await new Promise(r => requestAnimationFrame(r)); // dawn.js / clear-scene.js run on animation frames
         if (document.documentElement.classList.contains('sky-clear-scene')) out.classOn = true;
         out.burnt = Math.max(out.burnt, g.Jt.filter(e => e.dawnBurn?.length).length);
+        const sealEl = document.querySelector('#dawnSeal b'); if (sealEl && !out.seal) { const r = sealEl.getBoundingClientRect(); out.seal = { text: sealEl.textContent, w: Math.round(r.width), top: Math.round(r.top) }; }
         if (window.skyClearScene?.hoisting?.()) out.hoisted = true;
         if (G.mode === 'play') out.top = Math.max(out.top, G.P.pos.y);
         if (window.skyClearScene?.helicopter?.()?.visible) out.heli = true;
@@ -50,6 +51,8 @@ const server = http.createServer(async (req, res) => { try { const name = path.r
     const clear = await toEnd(a.p, 'clear');
     assert.equal(clear.reason, 'time'); assert.equal(clear.mode, 'over', 'the result came');
     assert.ok(clear.overT > 6.5 && clear.overT < 7.5, 'the result waits for the hoist: ' + clear.overT);
+    assert.ok(clear.seal && clear.seal.text === '夜を越えた' && clear.seal.w > 100, 'the success mark shows at the clear: ' + JSON.stringify(clear.seal));
+    assert.equal(await a.p.evaluate(() => !!document.getElementById('dawnSeal')), false, 'and is gone once the result is up');
     assert.ok(clear.hoisted && clear.heli && clear.lift > 4, 'the helicopter comes and the runner is hoisted off the roof: ' + JSON.stringify({ hoisted: clear.hoisted, heli: clear.heli, lift: clear.lift }));
     assert.ok(clear.classOn && !clear.classAfter, 'the HUD steps aside during the scene and comes back');
     assert.ok(clear.burnt > 0, 'chasers char with their own materials: ' + clear.burnt);
@@ -69,6 +72,7 @@ const server = http.createServer(async (req, res) => { try { const name = path.r
     const c = await open('&clearScene=0');
     const plain = await toEnd(c.p, 'clear');
     assert.ok(plain.overT > 1.3 && plain.overT < 1.6 && !plain.classOn, '?clearScene=0 keeps 1.4 s: ' + JSON.stringify(plain));
+    assert.equal(plain.seal, undefined, '?clearScene=0: no success mark either');
     assert.deepEqual(c.errors, []); await c.ctx.close();
     // 4. first person: the same hoist from the runner's eyes; the gun overlay is away during the scene and comes back
     const d = await open('', true);
