@@ -455,6 +455,7 @@ const doorTarget = new Vector3(), doorLean = new Vector3();
 // Ask the return ropes first: skyRopeSwing.active() also reports them (rope-stations.js wraps it) but has no direction,
 // so a north-south rope used to pose the body east-west.
 function ropeRide() {
+  const hoist = window.skyClearScene?.hang?.(); if (hoist) return hoist; // the clear scene: hanging from the helicopter's rope
   const b = window.skyRopeStations?.active?.() ? window.skyRopeStations.current?.() : null; if (b) return { th: b.th, w: b.w, ex: b.e?.x ?? 1, ez: b.e?.z ?? 0 };
   const a = window.skyRopeSwing?.active?.() ? window.skyRopeSwing.state?.() : null; return a ? { th: a.th, w: a.w, ex: 1, ez: 0 } : null;
 }
@@ -681,7 +682,7 @@ function updateWorldWeapon(third, dt = 0) {
     }
   }
   if (!worldWeapon) { if (third && c.doorAction) updateDoorPose(); else if (!(third && updateGripHands())) aimRig?.reset(); if (muzzleFlash) muzzleFlash.visible = false; updateHookRope(third); return; }
-  worldWeapon.visible = third && !!sky.U.gunOn && !c.doorAction && !landingRoll.active && !c.swingFlight && !c.swingFall && c.state !== 'ladder' && c.state !== 'ledge' && c.state !== 'swing' && hold.kind !== 'glide';
+  worldWeapon.visible = third && !!sky.U.gunOn && !c.doorAction && !landingRoll.active && !c.swingFlight && !c.swingFall && c.state !== 'ladder' && c.state !== 'ledge' && c.state !== 'swing' && hold.kind !== 'glide' && !window.skyClearScene?.hoisting?.();
   if (!worldWeapon.visible) { aimBlend=0;if (third && c.doorAction) updateDoorPose(); else if (!(third && updateGripHands())) aimRig?.reset(); if (muzzleFlash) muzzleFlash.visible = false; updateHookRope(third); return; }
   const aiming=aimRig && sky.Et.reloadT<=0 && (combatTarget || shotTime<.28 || Math.abs(combatTurn)>.01 || (c.onGround && c.state==='normal' && runPose<.01));
   // A shot must already have a matching pose on its first visible frame.
