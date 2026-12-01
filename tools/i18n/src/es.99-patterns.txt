@@ -100,3 +100,4 @@ p106 Fantasma de $1 · $2 pts
 p107 Registrado el $1 (hora de Japón)
 p108 Faltan $1 s para el amanecer
 p109 $1 para el amanecer
+p110 Te faltan $1 pt para tu récord

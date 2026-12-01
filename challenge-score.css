@@ -39,7 +39,7 @@
 .uc-total>b{font-size:clamp(28px,22cqi,80px);font-weight:800;letter-spacing:-.045em}
 #unityResultCard[data-long-score=true] .uc-total>b{font-size:clamp(22px,18cqi,64px)}
 .uc-total>small{font-size:clamp(13px,7cqi,22px);color:#b6c5d0}
-#unityResultBest{font-size:12px;color:#ffbb8f;margin-bottom:6px}#unityResultBest:empty{display:none}
+#unityResultBest{font-size:12px;color:#ffbb8f;margin-bottom:6px}#unityResultBest[data-best=false]{color:#cfd9e6}#unityResultBest:empty{display:none}
 .uc-ledger{min-width:0}.uc-ledger-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
 .uc-ledger-heading h3{font-size:14px;margin:0;color:#dce3e8}.uc-ledger-heading>span{font-size:11px;color:#b9c8d3;white-space:nowrap}.uc-ledger-heading b{font-size:14px;margin-left:5px;color:#efb58e}
 .uc-breakdown{display:grid}.uc-breakdown>div{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #344351}

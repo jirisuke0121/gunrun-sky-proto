@@ -149,7 +149,7 @@
     card.dataset.tiny = String(app.clientHeight < 350);
     card.style.setProperty('--result-height', Math.max(220, app.clientHeight - (app.clientHeight < 350 ? 8 : 24)) + 'px');
   }
-  function showResult(b, reason, best) {
+  function showResult(b, reason, best, bestScore) {
     if (lastResult === b) return;
     lastResult = b; cancelAnimationFrame(animation); fit(); window.skyTipCards?.clear();
     const failed = reason !== 'time';
@@ -184,8 +184,11 @@
     set('unityParkourFormula', `銃撃・撃破なしで完走　小計 × ${window.skySurvivalScore.config.parkour}`);
     set('unityResultEquation', [b.survival, b.damage, b.kill, ...(b.parkour ? [b.parkourBonus] : [])].map(n => n.toLocaleString('ja-JP')).join(' + ') + ' = ' + b.total.toLocaleString('ja-JP') + ' pt');
     set('unityResultTotal', b.total.toLocaleString('ja-JP'));
-    set('unityResultBest', best ? '自己ベスト更新' : '');
+    // 2026-12-01: short of the personal best, say how far (a near miss is a reason for one more run). Nothing on a first run.
+    const gap = !best && Number.isFinite(bestScore) && bestScore > b.total ? bestScore - b.total : 0;
+    set('unityResultBest', best ? '自己ベスト更新' : gap ? `自己ベストまで あと${gap.toLocaleString('ja-JP')} pt` : '');
     $('unityResultBest').dataset.best = String(!!best);
+    $('unityResultBest').dataset.gap = String(gap);
     set('unityRunDetails', `生存 ${b.elapsed.toFixed(1)}秒 / 撃破 ${b.kills}体（落下撃破 ${window.__game.stats.drops}体）`);
     $('unityScoreDetails').hidden = true;
     $('unityResultCard').hidden = false;

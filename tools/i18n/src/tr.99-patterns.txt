@@ -100,3 +100,4 @@ p106 $1 hayaleti · $2 puan
 p107 Kaydedilme: $1 (Japonya saati)
 p108 Şafağa $1 sn kaldı
 p109 Şafağa $1 kaldı
+p110 Rekoruna $1 pt kaldı

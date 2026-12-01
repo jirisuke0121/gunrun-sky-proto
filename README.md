@@ -1,3 +1,16 @@
+## 2026-12-01（続き）自己ベストまでの差・モデルの軽量化・本体の three.js も共有ファイルへ（17.26 → 16.43 MB）
+
+本人の依頼：前の節の「次の候補」4つを全部進める。点・ルール・追跡・当たり判定・ランキングの版・Worker は触っていない。
+
+- **結果画面に「自己ベストまで あと◯pt」**（`challenge-score.js`、`challenge-score.css`）：自己ベストに届かなかったランだけ、合計スコアの下（「自己ベスト更新」と同じ場所）に差を出す。惜しい回にもう1回押す理由にする。初回・一人称のランでは出さない。ページから前の自己ベスト（`en.score`）を渡すようにした（`showResult` の4つめの引数）。文言は訳のパターン1つ（p110、5言語のパックを作り直し）。
+- **はしご・フックの支点・滑車・HG の三角形を減らした**（`docs/MODEL_LOD_2026-12-01.md`）：はしご 3,999→2,467、支点 4,000→1,508、滑車 5,000→2,251、HG 8,000→4,702。1フレームの三角形 166,567 → 122,479（−26%）。テクスチャ・置き方・大きさは同じ。元は `pool/assets/meshy-original/`。近くから撮って、横木や輪が欠けない許容誤差を選んだ。
+- **本体の three.js を `three-core.js` に切り出した**：両ページの本体スクリプトの先頭 484 KB（three.js と共通の設定）は1文字も違わなかった。構文解析（espree・eslint-scope）で、切った後ろ側がそこへ代入していない・前側が後ろの名前を使っていない位置を機械的に探して切り、ページ側は使う36個の名前を `import` する。HTML は各 0.73 MB → 0.24 MB。
+- **入れなかったもの：動かない物の行列更新を止める**。測ると場面全体の行列更新はもともと約0.3 ms/フレームで、止める処理の手間の方が大きかった（`docs/PERF_MATRIX_2026-12-01.md`）。
+- 容量（`python3 size_check.sh`）：17.26 → **16.43 MB**・345 ファイル（スマホのトップ掲載 20MB に対して 86% → 82%、残り 3.57 MB）。
+- 検査の直し：`stair-walk`・`slope-slide`・`photo-routes-physics` は、決め打ちの文字位置をやめて本体スクリプトの先頭から関数を探す。`survival-score-browser` に「自己ベストまでの差」（差＝前の自己ベスト−今回、英語で訳される、初回は出ない）を足した。
+- 通したもの：単体 `bench/*.test.cjs` 全部、ブラウザ検査 `survival-score`・`auto-follow-entry`・`zombie-types`・`blast-assist`・`rope-assist-flight`・`return-links`・`minimap`・`player-clarity`・`touch-stick`・`first-person-option`・`character-look`・`grip-pose`・`map-links`・`clear-scene`・`i18n`・`i18n-screens`・`render-idle`・`start-readiness`・`home-first-paint`。配信ログに 404 なし。
+- 未確認：実機（iPhone）での GPU 時間と読み込み時間の差。
+
 ## 2026-12-01 容量：2ページに重複していた埋め込みを共有ファイルへ（18.58 → 17.26 MB）
 
 本人の依頼：全体を見直して、費用対効果の高い所を改善。見た目・挙動・点・ランキングの版・Worker は触っていない。

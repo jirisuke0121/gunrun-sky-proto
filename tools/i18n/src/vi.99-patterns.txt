@@ -100,3 +100,4 @@ p106 Bóng ma của $1 · $2 điểm
 p107 Ghi lúc $1 (giờ Nhật Bản)
 p108 Còn $1 giây nữa là bình minh
 p109 Còn $1 nữa là bình minh
+p110 Còn $1 pt nữa là kỷ lục cá nhân

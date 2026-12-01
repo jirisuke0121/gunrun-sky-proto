@@ -57,6 +57,7 @@ const port=Number(process.env.SKY_TEST_PORT||18798),base=`http://127.0.0.1:${por
   await page.waitForFunction(()=>document.getElementById('unityResultCard').dataset.complete==='true');
   const result=await page.locator('#unityResultCard').getAttribute('data-score');assert.equal(JSON.parse(result).total,evidence.milestone.total);
   assert.equal(await page.locator('.uc-breakdown>div').count(),4);
+  assert.equal(await page.locator('#unityResultBest').getAttribute('data-gap'),'0','first run: no stored best, no gap line');
   const resultText=await page.locator('#unityResultCard').innerText();assert.doesNotMatch(resultText,/脅威|threat weight|chaser distance/i);
   if(lang==='en')assert.doesNotMatch(resultText,/[\u3040-\u30ff\u4e00-\u9fff]/,'result and equations translated');
   for(const id of ['unitySurvivalFormula','unityDamageFormula','unityKillFormula','unityResultEquation'])assert.equal(await page.locator('#'+id).isVisible(),true,'all calculations visible');
@@ -74,6 +75,21 @@ const port=Number(process.env.SKY_TEST_PORT||18798),base=`http://127.0.0.1:${por
   const complete=JSON.parse(await page.locator('#unityResultCard').getAttribute('data-score'));
   assert.equal(complete.elapsed,120);assert.equal(complete.survival,Math.floor(1800*complete.difficulty+1e-7));assert.equal(complete.damageUnits,0);assert.equal(complete.kills,0);
   assert.equal(await page.locator('#unityResultCard').getAttribute('data-failed'),'false');
+  assert.equal(await page.locator('#unityResultBest').getAttribute('data-best'),'true','the full run is a new personal best');
+  if(difficulty!=='hard'){
+   // 2026-12-01: falling short of the best says how far (the stored best, minus this run).
+   if(touch)await page.locator('#unityRetry').tap();else await page.locator('#unityRetry').click();
+   await page.waitForFunction(()=>__game.mode==='play');
+   await page.evaluate(()=>{__game.advance(2);__game.endGame('caught');__game.advance(1.5)});
+   await page.waitForFunction(()=>document.getElementById('unityResultCard').dataset.complete==='true');
+   const short=JSON.parse(await page.locator('#unityResultCard').getAttribute('data-score'));
+   const gap=Number(await page.locator('#unityResultBest').getAttribute('data-gap'));
+   assert.equal(gap,complete.total-short.total,'gap = best - this run');assert.ok(gap>0);
+   const line=await page.locator('#unityResultBest').innerText();
+   assert.match(line,new RegExp(gap.toLocaleString('en-US').replace(/,/g,'[,.]?')),'gap line shows the number');
+   if(lang==='en')assert.doesNotMatch(line,/[\u3040-\u30ff\u4e00-\u9fff]/,'gap line translated');
+   await page.screenshot({path:`${out}/${map}-best-gap.png`});
+  }
   if(difficulty==='hard'){
    // Reproduce the user's actual damage/kill totals through the live damage hook.
    await page.locator('#unityRetry').tap();await page.waitForFunction(()=>__game.mode==='play');

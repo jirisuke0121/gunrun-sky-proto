@@ -9,7 +9,7 @@ const map=hc.map,Vec=hc.V;
 Vec.prototype.copy=function(v){return this.set(v.x,v.y,v.z)};
 const source=fs.readFileSync(path.join(root,'index.html'),'utf8');
 function extract(name){
-  const at=source.indexOf('function '+name+'(',496214);assert.ok(at>=0,name);
+  const at=source.indexOf('function '+name+'(',source.indexOf('<script type="module">import {'));assert.ok(at>=0,name);
   let i=source.indexOf('{',at),d=1,q='';
   for(++i;d;i++){const c=source[i];if(q){if(c==='\\')i++;else if(c===q)q='';}else if('"\'`'.includes(c))q=c;else if(c==='{')d++;else if(c==='}')d--;}
   return source.slice(at,i);

@@ -24,6 +24,8 @@ const EXTRA_PATTERNS = [
   // 2026-11-29 (dawn.js): the result when a run ends short of sunrise, and the clock line under the HUD.
   ['^あと([\\d.]+)秒で夜明け$', '$1 s until sunrise'],
   ['^夜明けまで あと(\\d+:\\d{2})$', '$1 until sunrise'],
+  // 2026-12-01 (challenge-score.js): the result line when a run falls short of the personal best.
+  ['^自己ベストまで あと([\\d,]+) pt$', '$1 pts short of your best'],
 ];
 
 function loadBase() {

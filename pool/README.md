@@ -19,7 +19,11 @@ git mv pool/assets/zombie-hoodie.glb assets/zombie-hoodie.glb
 
 | 結果画面の使っていない絵（2026-12-01。どのコードからも読まれていなかった） | `assets/challenge-score/panel.webp`・`silver-medal.webp`・`skull-medal.webp`・`star.webp` | 0.28 MB |
 
+| Meshy のはしご・フックの支点・滑車・HG の軽量化前（2026-12-01。`assets/` には三角形を減らした版を出荷） | `assets/meshy-original/*-meshy-low.glb`（4個） | 1.1 MB |
+
 ## 戻すときに直す所
+
+- Meshy の4つ（はしご・支点・滑車・HG）：`cp pool/assets/meshy-original/X-meshy-low.glb assets/` で戻る（読み込みコードは同じ）。作り直しは `docs/MODEL_LOD_2026-12-01.md` の手順。
 
 - Easy Weaponsの武器：`enhancements.js`のモデル読み込みと`EASY_FIRE`を再接続する必要がある。SG・SMG・MGは2026-10-28に`assets/`へ復帰済み。`weapon-drops.js`によるステージ内補給で取得し、ホームの武器選択は追加しない。
 - 旧Meshyゾンビ4種は 2026-11-24 に `assets/` へ戻した（町の人ゾンビとして Unity ゾンビと混ぜて出す）。
