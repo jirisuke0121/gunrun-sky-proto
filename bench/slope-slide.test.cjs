@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 function extract(source, name) {
-  const at = source.indexOf(`function ${name}(`, 1600000);
+  const at = source.indexOf(`function ${name}(`, 496214);
   assert.ok(at >= 0, name);
   let i = source.indexOf('{', at), depth = 1, quote = '';
   for (++i; depth; i++) {

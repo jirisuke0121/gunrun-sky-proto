@@ -17,6 +17,8 @@ git mv pool/assets/zombie-hoodie.glb assets/zombie-hoodie.glb
 | Easy Weapons の武器モデル（Pistol・Shotgun・M4・Rail・Beam・Cluster・Rocket・M79） | `assets/easy-weapons-*.glb`（9個） | 6.5 MB |
 | Easy Weapons の銃声・爆発音・装填音（`explosion_4.wav` は爆発樽で使うため `assets/` に残してあります） | `assets/sfx/easy-weapons/*` | 3.8 MB |
 
+| 結果画面の使っていない絵（2026-12-01。どのコードからも読まれていなかった） | `assets/challenge-score/panel.webp`・`silver-medal.webp`・`skull-medal.webp`・`star.webp` | 0.28 MB |
+
 ## 戻すときに直す所
 
 - Easy Weaponsの武器：`enhancements.js`のモデル読み込みと`EASY_FIRE`を再接続する必要がある。SG・SMG・MGは2026-10-28に`assets/`へ復帰済み。`weapon-drops.js`によるステージ内補給で取得し、ホームの武器選択は追加しない。

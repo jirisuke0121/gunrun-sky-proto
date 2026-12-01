@@ -1,3 +1,15 @@
+## 2026-12-01 容量：2ページに重複していた埋め込みを共有ファイルへ（18.58 → 17.26 MB）
+
+本人の依頼：全体を見直して、費用対効果の高い所を改善。見た目・挙動・点・ランキングの版・Worker は触っていない。
+
+- **原因**：`index.html` と `canyon.html` の両方に、同じ中身が丸ごと埋め込まれていた（モデル読み込み用の three.js 一式 559 KB と、Unity ゾンビの骨格モデルの base64 544 KB。1バイトも違わない）。初めての人はホーム → 入門コース（`canyon.html?learn=1`）と2ページを開くので、同じ 1.1 MB を2回落としていた。
+- **直し**：`three-loader.js`（`var T2=…`）と `zombie-base.js`（`window.__ZGLB=…`）に切り出し、両ページは元の位置から同じ順番で `<script src>` で読む（同期の普通のスクリプトなので実行順は前と同じ）。2ページ目はブラウザのキャッシュが効く。HTML は各 1.83 MB → 0.73 MB。
+- **使っていない結果画面の絵4枚を `pool/` へ**：`assets/challenge-score/` の `panel.webp`（231 KB）・`silver-medal.webp`・`skull-medal.webp`・`star.webp`。どのコード・CSS からも読まれていなかった（計 282 KB）。
+- 容量（`python3 size_check.sh`）：18.58 → **17.26 MB**・344 ファイル（スマホのトップ掲載 20MB に対して 93% → 86%、残り 1.42 → 2.74 MB）。
+- 検査の直し：`bench/human-running.test.cjs` は three.js を `three-loader.js` から読む。`stair-walk`・`slope-slide`・`photo-routes-physics` の「HTML の何文字目から関数を探すか」を、減った分（1,103,786 文字）だけ前へ（1600000 → 496214）。
+- 通したもの：単体 `bench/*.test.cjs` 全部（88本）、ブラウザ検査 `zombie-types`・`auto-follow-entry`（ホーム→入門→戻る）・`character-look`・`first-person-option`・`guided-dawn`・`survival-score`・`clear-scene`。配信ログに 404 なし。`tools/make_release_zip.py` に2ファイルが入ることを確認。
+- 未確認：実機（iPhone）での読み込み時間の差。
+
 ## 2026-11-30（続き）成功の印：時計の朝日が画面の上へ飛び、「夜を越えた」
 
 本人の依頼：成功だと分かるように示したい（検討の上、案1・2を採用）。詳しくは `docs/CLEAR_SCENE_2026-11-29.md` の最後の節、絵は `docs/clear-seal-2026-11-30.jpg`。点・ルール・ランキングの版・Worker は触っていない。

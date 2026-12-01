@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-function extract(source,name){const at=source.indexOf('function '+name+'(',1600000);assert.ok(at>=0,name);let i=source.indexOf('{',at),d=1,q='';for(++i;d;i++){const c=source[i];if(q){if(c==='\\')i++;else if(c===q)q='';}else if('"\'`'.includes(c))q=c;else if(c==='{')d++;else if(c==='}')d--;}return source.slice(at,i);}
+function extract(source,name){const at=source.indexOf('function '+name+'(',496214);assert.ok(at>=0,name);let i=source.indexOf('{',at),d=1,q='';for(++i;d;i++){const c=source[i];if(q){if(c==='\\')i++;else if(c===q)q='';}else if('"\'`'.includes(c))q=c;else if(c==='{')d++;else if(c==='}')d--;}return source.slice(at,i);}
 (async()=>{
  const helpers=fs.readFileSync(__dirname+'/central-corners.test.cjs','utf8').split('(async()=>{')[0],hc={require,__dirname,URLSearchParams,console};vm.runInNewContext(helpers+';this.map=geometry();this.V=Vec;this.T=Visual;',hc);
  const {createSwing}=await import('../parkour-swing.js'),Vec=hc.V,Visual=hc.T,map=hc.map,jn=map.solids.filter(b=>!b.off),source=fs.readFileSync('index.html','utf8');

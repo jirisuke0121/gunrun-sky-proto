@@ -6,8 +6,9 @@ const zlib = require('node:zlib');
 // Use the game's actual bundled GLTFLoader and actual downloaded human asset.
 // Images are removed only in this Node fixture; production keeps its textures.
 async function loadHuman() {
-  const html = fs.readFileSync('index.html', 'utf8');
-  const script = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => s.startsWith('var T2='));
+  // 2026-12-01: the loader bundle moved out of index.html/canyon.html into three-loader.js (shared by both pages).
+  const script = fs.readFileSync('three-loader.js', 'utf8');
+  assert.ok(script.startsWith('var T2='), 'three-loader.js is the bundled loader');
   assert.ok(script, 'bundled Three loader');
   const context = vm.createContext({ console, TextDecoder, TextEncoder, URL, Blob, fetch, setTimeout, clearTimeout });
   vm.runInContext(script + '\nthis.loader = new T2.GLTFLoader();', context);
