@@ -1,0 +1,43 @@
+// canyon.html を元に temple.html（白箱のお寺マップ）を作る。実行: node tools/temple/make-page.cjs
+// 渓谷のページと違うのは、地形のファイル・開始位置・マップの名前と保存キーだけ。
+const fs = require('node:fs'), path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+let s = fs.readFileSync(path.join(root, 'canyon.html'), 'utf8');
+const N_CHANNEL = s.split('channel:"production"').length - 1;
+const swap = (from, to, count = 1) => {
+  const parts = s.split(from);
+  if (parts.length - 1 !== count) throw new Error(`「${from.slice(0, 60)}」が ${parts.length - 1} 個（${count} 個のはず）`);
+  s = parts.join(to);
+};
+swap('<script src="./canyon-world.js?v=20261103-open-barrels-v2"></script>',
+  '<script src="./temple-world.js?v=20261201-whitebox-v1"></script>\n<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>');
+swap('var fd={x:0,y:0,z:-18,yaw:Math.PI};window.buildSkyCanyon({ne,Mh,ld,us,jn,Ja,hd});',
+  'var fd={...window.SKY_TEMPLE.start};window.buildSkyTemple({ne,Mh,ld,us,jn,Ja,hd});');
+swap('window.finishSkyCanyon(window.__skyInternals)', 'window.finishSkyTemple(window.__skyInternals)');
+// 開始位置を差し替えられるようにする（開始位置の候補の測定と、あとで入れる高台のランダム開始のため）。
+swap('xo(fd),c.life=window.skyChallenge.maxLives(3)', 'xo(window.skyTempleStart?.()||fd),c.life=window.skyChallenge.maxLives(3)');
+// 壁走り：渓谷のページは練習コースだけ有効。このマップでは、印を付けた塀の面（temple-world.js）で有効にする。
+swap('function $_(n,t){if(!window.skyPracticeMode)return null;', 'function $_(n,t){if(!window.skyPracticeMode&&!window.SKY_TEMPLE_MAP)return null;');
+swap('rock_canyon_v1', 'temple_v1');
+swap('rock-canyon-20261028-timed-swing', 'temple-20261201-whitebox');
+swap('gunrun-sky-proto-best-rock-canyon-v1', 'gunrun-sky-proto-best-temple-v1');
+swap('gunrun-sky-proto-chase-best-rock-canyon-v1', 'gunrun-sky-proto-chase-best-temple-v1', 2);
+swap('gunrun-sky-proto-missions-rock-canyon-v1', 'gunrun-sky-proto-missions-temple-v1');
+swap('<title>岩壁渓谷 | 空中回廊</title>', '<title>暁鐘の寺（白箱） | 空中回廊</title>');
+swap('<h1>岩壁渓谷<span>白箱</span></h1>', '<h1>暁鐘の寺<span>白箱</span></h1>');
+// プレイ記録は開発用（channel:dev）で送る。サーバーのランキングは mapKey の無い記録を旧市街に数えるので、production のままだと白箱の記録が旧市街の順位に混ざる。
+swap('channel:"production"', 'channel:"dev"', N_CHANNEL);
+// ── エンジンの小さな直し 2 つ（このページだけ。渓谷・旧市街のページは触らない）。?tv=noslopefix を付けても外れないので、比べるときは NOSLOPEFIX=1 で作り直す。
+if (!process.env.NOSLOPEFIX) {
+  // 1) 段差の上がり方：足もとに高さの違う段が 2 つ以上かかっていると、調べる順によって「上がれない」になっていた（切妻の妻側から低い所へ入ると止まる）。
+  //    先に「歩いて上がれる高さ（0.42 m）までで一番高い面」へ上げてから、いつもの判定をする。
+  const pre = "if(s>0){let q=-1e9;for(let o of a)Vc(o,n)&&o.maxY-n.pos.y<=s&&o.maxY>q&&(q=o.maxY);q>n.pos.y&&oe(n.pos.x,q+ei,n.pos.z,n.r,n.h)&&(n.pos.y=q+ei)}";
+  swap('if(t!==0){n.pos.x+=t;for(let o of a){if(!Vc(o,n))continue;let l=o.maxY-n.pos.y;', 'if(t!==0){n.pos.x+=t;' + pre + 'for(let o of a){if(!Vc(o,n))continue;let l=o.maxY-n.pos.y;');
+  swap('if(i!==0){n.pos.z+=i;for(let o of a){if(!Vc(o,n))continue;let l=o.maxY-n.pos.y;', 'if(i!==0){n.pos.z+=i;' + pre + 'for(let o of a){if(!Vc(o,n))continue;let l=o.maxY-n.pos.y;');
+  // 2) 乗り越え：上がる先の面のすぐ隣（5 cm 以内）に 2 cm より高い段があると「上がる先が無い」と判定していた（段々の屋根では 5 回に 1 回止まる）。隣の段 20 cm までは許す。
+  swap('if(h<-1e8||!oe(o,h+.02,l,.05,Je))continue;', 'if(h<-1e8||!oe(o,h+.2,l,.05,Je-.18))continue;');
+  // 3) 乗り越えの下限：屋根の段（印 walkStair.roof）へ妻側（段の向きと直角）から入るときだけ 0.35 → 0.22 m。歩いて上がれる高さ（足もと全体で 0.42 m）と乗り越え（体の中心で 0.35 m）の間に、どちらも効かない帯があった。
+  swap('l<m.maxZ&&m.maxY>r+i&&m.maxY<=r+s&&m.maxY>h&&!window.skyStairWalk?.canWalk(n,t,e,m)&&(h=m.maxY)', 'l<m.maxZ&&m.maxY>r+(m.walkStair&&m.walkStair.roof&&Math.abs(m.walkStair.axis==="x"?t:e)<.5?Math.min(i,.22):i)&&m.maxY<=r+s&&m.maxY>h&&!window.skyStairWalk?.canWalk(n,t,e,m)&&(h=m.maxY)');
+}
+fs.writeFileSync(path.join(root, 'temple.html'), s);
+console.log('temple.html', s.length, 'bytes');

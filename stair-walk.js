@@ -18,6 +18,15 @@
   }
   function canWalk(player, dx, dz, block) {
     if (!player.onGround || player.vel.y > 0) return false;
+    // Sloped roofs (opt-in: flight.roof is set by the map). While the player stands on a
+    // slice of one roof, no other slice of that same roof is a vault target: they walk the
+    // slope in any direction, like a ramp. Flights without .roof keep the lane rule below.
+    const roof = block.walkStair && block.walkStair.roof;
+    // flight.base (optional) is the flat eave slab the slices sit on: standing on it counts too.
+    const on = b => player.pos.x+player.r > b.minX && player.pos.x-player.r < b.maxX &&
+      player.pos.z+player.r > b.minZ && player.pos.z-player.r < b.maxZ &&
+      Math.abs(b.maxY-player.pos.y) <= .05;
+    if (roof && flights.some(f => f.roof === roof && (f.steps.some(on) || (f.base && on(f.base))))) return true;
     // The player must already be in the flight's lane and facing along it.
     // Do not turn its tall side or its upper landing into an automatic lift.
     return flights.some(f => {
