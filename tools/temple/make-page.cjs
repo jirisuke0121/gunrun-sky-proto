@@ -10,13 +10,13 @@ const swap = (from, to, count = 1) => {
   s = parts.join(to);
 };
 swap('<script src="./canyon-world.js?v=20261103-open-barrels-v2"></script>',
-  '<script src="./temple-world.js?v=20261201-whitebox-v1"></script>\n<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>');
+  '<script src="./temple-world.js?v=' + require('node:crypto').createHash('sha1').update(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../temple-world.js'))).digest('hex').slice(0, 10) + '"></script>\n<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>');
 swap('var fd={x:0,y:0,z:-18,yaw:Math.PI};window.buildSkyCanyon({ne,Mh,ld,us,jn,Ja,hd});',
   'var fd={...window.SKY_TEMPLE.start};window.buildSkyTemple({ne,Mh,ld,us,jn,Ja,hd});');
 swap('window.finishSkyCanyon(window.__skyInternals)', 'window.finishSkyTemple(window.__skyInternals)');
 // 振り子のロープ（rope-swing.js・rope-stations.js。旧市街と同じ部品）。置き場所は temple-world.js が window.SKY_ROPE_STATION_LIST に出す。
 // 渓谷のページには毎フレームの入口が無いので、鉄棒（skySwing）の前に足す（旧市街のページと同じ順）。
-swap('<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>', '<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>\n<script src="./rope-swing.js?v=20261129-ropes-v1"></script>\n<script src="./rope-stations.js?v=20261203-custom-v1"></script>');
+swap('<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>', '<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>\n<script src="./rope-swing.js?v=20261129-ropes-v1"></script>\n<script src="./rope-stations.js?v=20261204-wood-v1"></script>');
 swap('if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;', 'if(window.skyRopeSwing?.step?.(n,{fwdIn:t,strIn:e}))return;if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;');
 // 開始位置を差し替えられるようにする（開始位置の候補の測定と、あとで入れる高台のランダム開始のため）。
 swap('xo(fd),c.life=window.skyChallenge.maxLives(3)', 'xo(window.skyTempleStart?.()||fd),c.life=window.skyChallenge.maxLives(3)');

@@ -162,7 +162,7 @@ C('裏山の三段目 → 奥の院（2.3 m）', [86.5, 51.5, 6.9], [0, 1], 2.5,
     }
     // 綱: 始点の近くで跳んでつかみ、終点に立つまで
     for (const Z of M.zips) {
-      const approach = { 'zip-pagoda-okunoin': [[70.5, 33.5, 13.6], [0, 1]], 'zip-pagoda-kondo': [[60.6, 34.5, 10.6], [0, -1]], 'zip-okunoin-kodo': [[87, 57.2, 9.2], [-1, 0]], 'zip-pagoda-bell': [[62.6, 33.5, 13.6], [-1, 0]] }[Z.id];
+      const approach = { 'zip-pagoda-okunoin': [[70.5, 33.5, 13.6], [0, 1]], 'zip-peak-pagoda': [[89.6, 60.2, 15.9], [-0.62, -0.78]], 'zip-pagoda-kondo': [[60.6, 34.5, 10.6], [0, -1]], 'zip-okunoin-kodo': [[84.9, 54.8, 9.2], [-1, 0]], 'zip-pagoda-bell': [[62.6, 33.5, 13.6], [-1, 0]] }[Z.id];
       const from = approach[0], dir = approach[1];
       const yaw = reset(from, dir); key('KeyW', 'keydown'); let t = 0, done = null, states = new Set(), zipT = 0;
       for (let i = 0; i < 120 * 8; i++) {

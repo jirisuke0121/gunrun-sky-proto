@@ -13,9 +13,10 @@ module.exports = [
   { id: 'bell-from-roka', name: '池の渡廊 → 鐘楼', hook: 'hook-bell', from: [3.1, 26.5, 3.5], expect: { e: [9, 16], n: [23, 30], h: 4.6, tol: 0.3 } },
   { id: 'bell-from-ground', name: '池の南の地面 → 鐘楼', hook: 'hook-bell', from: [12.5, 19, 0], expect: { e: [9, 16], n: [23, 30], h: 4.6, tol: 0.3 } },
   // 奥の院（E86.5 N57 H10.7。屋根 9.2 m の上）
-  { id: 'oku-from-hill2', name: '裏山の二段目 → 奥の院', hook: 'hook-okunoin', from: [80, 49, 4.6], expect: { e: [82, 91], n: [54, 60.6], h: 9.2, tol: 0.3 } },
-  { id: 'oku-from-hill3', name: '裏山の三段目 → 奥の院', hook: 'hook-okunoin', from: [79, 53, 6.9], expect: { e: [82, 91], n: [54, 60.6], h: 9.2, tol: 0.3 } },
-  { id: 'oku-from-emonk', name: '東僧房（北）の棟 → 奥の院', hook: 'hook-okunoin', from: [84.2, 39, 6.1], expect: { e: [82, 91], n: [54, 60.6], h: 9.2, tol: 0.3 } },
+  // 山頂（鉤 E88.6 N59.2 H17.4。山頂 15.9 m の 1.5 m 上）
+  { id: 'peak-from-hill3', name: '裏山の三段目 → 山頂', hook: 'hook-peak', from: [79, 56.5, 6.9], expect: { e: [87.5, 91], n: [57.3, 60.6], h: 15.9, tol: 0.3 } },
+  { id: 'peak-from-torii5', name: '鳥居の 5 組目 → 山頂', hook: 'hook-peak', from: [72, 58.8, 6.8], expect: { e: [87.5, 91], n: [57.3, 60.6], h: 15.9, tol: 0.3 } },
+  { id: 'peak-from-okunoin', name: '奥の院 → 山頂', hook: 'hook-peak', from: [83.5, 57.5, 9.2], expect: { e: [87.5, 91], n: [57.3, 60.6], h: 15.9, tol: 0.3 } },
   // 御神木の枝（E74.5 N13 H8.6。南東の庭。幹は E71.4〜72.6・N9〜10.2）
   { id: 'tree-from-ring-s', name: '南回廊の棟（東の角）→ 御神木 → 東へ押す', hook: 'hook-shinboku', from: [54, 17, 4.9], after: [84.2, 13], expect: { e: [80, 88.4], n: [7, 20], h: 5.35, tol: 0.9 } },
   { id: 'tree-from-ring-e', name: '東回廊の棟（南の端）→ 御神木 → 東へ押す', hook: 'hook-shinboku', from: [54, 20, 4.9], after: [84.2, 13], expect: { e: [80, 88.4], n: [7, 20], h: 5.35, tol: 0.9 } },

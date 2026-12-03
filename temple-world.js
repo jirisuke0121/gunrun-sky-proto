@@ -72,8 +72,8 @@
     // ── 外の崖（当たりだけ。上には立てない・越えられない）と、外周の築地塀（走れる）────────────
     const cliff = (id, e0, e1, n0, n1, top) => box(id, e0, e1, n0, n1, DEEP, top, 'wall', 'mono', { part: '外の崖（木立）' });
     cliff('cliff-s', W_E, E_E, 2, 2.6, 10); cliff('cliff-s-gate', 28, 44, 2, 2.6, 12.4);
-    cliff('cliff-n', W_E, 20, 61.4, 62, 10); cliff('cliff-n-hall', 20, 52, 61.4, 62, 11.6); cliff('cliff-n-e', 52, 74, 61.4, 62, 10); cliff('cliff-n-hill', 74, E_E, 61.4, 62, 13.6);
-    cliff('cliff-w', W_E, W_E + 0.6, 2, 62, 10); cliff('cliff-e', E_E - 0.6, E_E, 2, 42, 10); cliff('cliff-e-hill', E_E - 0.6, E_E, 42, 62, 13.6);
+    cliff('cliff-n', W_E, 20, 61.4, 62, 10); cliff('cliff-n-hall', 20, 52, 61.4, 62, 11.6); cliff('cliff-n-e', 52, 74, 61.4, 62, 10); cliff('cliff-n-hill', 74, E_E, 61.4, 62, 18);
+    cliff('cliff-w', W_E, W_E + 0.6, 2, 62, 10); cliff('cliff-e', E_E - 0.6, E_E, 2, 42, 10); cliff('cliff-e-hill', E_E - 0.6, E_E, 42, 62, 18);
     tsuiji('outer-s-w', W_E + 0.6, 30, 2.6, 4.4, '外周の築地塀'); tsuiji('outer-s-e', 42, E_E - 0.6, 2.6, 4.4, '外周の築地塀');
     tsuiji('outer-w', W_E + 0.6, W_E + 2.4, 4.4, 59.6, '外周の築地塀'); tsuiji('outer-n', W_E + 0.6, 76, 59.6, 61.4, '外周の築地塀');
     tsuiji('outer-e', E_E - 2.4, E_E - 0.6, 4.4, 43, '外周の築地塀');
@@ -253,6 +253,13 @@
     flat('hill-1', 76, E_E, 43, 47, 2.3, 'stone', '裏山の一段目'); flat('hill-2', 76, E_E, 47, 51, R, 'stone', '裏山の二段目'); flat('hill-3', 76, E_E, 51, 62, 6.9, 'stone', '裏山の三段目');
     stairs('stair-hill', 'N', 43, 55, 73.4, 76, 0, 6.9, DEEP);
     flat('okunoin', 82, 91, 54, 60.6, 9.2, 'wall', '奥の院');
+    // v15：山頂（15.9 m）。本線「山門 → 回廊 → 鳥居 → 裏山 → 山頂 → 綱 → 五重塔の四層 → 綱 → 鐘楼 → 撞木 → 池の門 → 鐘楼 → 回廊」を一周にするための、裏山 → 五重塔のつなぎ。
+    //   v14 までは綱が「五重塔 → 奥の院」の向きで、鳥居を上がった先は行き止まり、五重塔の綱は階段を 3 層ぶん上がらないと乗れなかった。
+    //   奥の院の東に岩の段 2 つ（11.4・13.65 m。1 段 2.25 m ＝ 人は跳んでよじ登る・追手はよじ登る）と山頂。鉤（山頂）なら三段目や鳥居の 5 組目から一気に上がる。?tv=nopeak で前の形。
+    const PEAK = !TV.has('nopeak');
+    if (PEAK) { flat('peak-1', 85.5, 91, 54, 60.6, 11.4, 'stone', '山頂への岩（一）'); flat('peak-2', 87.5, 91, 54, 57.3, 13.65, 'stone', '山頂への岩（二）'); flat('peak', 87.5, 91, 57.3, 60.6, 15.9, 'stone', '山頂');
+      stairs('stair-peak', 'E', 87.6, 90.8, 56.2, 57.3, 13.65, 15.9, DEEP); }
+    // 二段目 → 山頂は石段（追手が走って上がれる）。よじ登りだけだと、追手が 1 体ずつ山頂の縁に顔を出して撃たれ、山頂で止まって撃つと 6 回中 1 回（南と西の 2 方向からよじ登れる形では 5 回）2 分生き残った。
 
     // ── 区画をつなぐ塀（上が道。3.5 m）────────────────────────────────
     // 東の塀：東回廊の切り欠き（北緯 23〜26.4）→ 3 m → 塀 → 門 3 m → 塀 → 3 m → 東僧房（北）の軒。五重塔の基壇の南の縁に沿う。
@@ -278,17 +285,20 @@
       for (let x = 0; x < 8 && onGrid(n); x++) n++;
       for (let i = 0; i < n; i++) { const a0 = from + (to - from) * i / n, top = h0 + (h1 - h0) * (i + 1) / n; box(`noboriro-${i + 1}`, a0, a0 + (to - from) / n, 36, 37.6, top - 0.3, top, 'wood', 'beam', { part: '登廊（東僧房の棟 → 五重塔の三層）', stair: 'noboriro' }); } }
     // ── 綱（人だけ・下り一方通行）。終点は立たせたい所の約 3 m 手前 ─────────────────────
-    zips.push({ id: 'zip-pagoda-okunoin', a: [70.6, 36.6, 13.6], b: [83.2, 55.0, 9.2], name: '五重塔 四層 → 奥の院' });
+    if (PEAK) zips.push({ id: 'zip-peak-pagoda', a: [88.2, 58.6, 15.9], b: [71.1, 37.0, 13.6], name: '山頂 → 五重塔 四層' }); // v15：向きを逆にした（前は 五重塔 四層 → 奥の院）
+    else zips.push({ id: 'zip-pagoda-okunoin', a: [70.6, 36.6, 13.6], b: [83.2, 55.0, 9.2], name: '五重塔 四層 → 奥の院' });
     zips.push({ id: 'zip-pagoda-kondo', a: [60.5, 32, 10.6], b: HIP ? [41.4, 32, 6.2 + KONDO_RISE] : [42.3, 32, 6.2], name: HIP ? '五重塔 三層 → 金堂の棟' : '五重塔 三層 → 金堂の屋根' }); // v11：寄棟にしたので終点を棟の東の端へ（軒に降ろすと、放された勢いで斜面の最初の段に当たって止まった）
     // v13：五重塔の四層から、金堂の屋根の上（足もとで約 2 m 上）を越えて、西回廊の屋根 → 鐘楼へ。水平 40 m・落差 8.3 m。降りた先の鐘楼に撞木の大スイング。
     if (!TV.has('nolongzip')) zips.push({ id: 'zip-pagoda-bell', a: [60.3, 33.5, 13.6], b: [20.5, 27.0, 5.3], land: R, name: '五重塔 四層 → 金堂の上を越えて → 鐘楼' });
-    zips.push({ id: 'zip-okunoin-kodo', a: [83, 57, 9.2], b: HIP ? [45.2, 52.5, STEP + KODO_RISE] : [46.5, 52, STEP], name: HIP ? '奥の院 → 講堂の棟' : '奥の院 → 講堂の屋根' });
+    zips.push({ id: 'zip-okunoin-kodo', a: PEAK ? [82.8, 54.8, 9.2] : [83, 57, 9.2], /* v15：奥の院の南西の角へ。まんなかにあると、山頂への岩へ跳んだときに綱をつかんで講堂へ運ばれた（綱の起点の 2 m 以内で跳ぶとつかむ） */ b: HIP ? [45.2, 52.5, STEP + KODO_RISE] : [46.5, 52, STEP], name: HIP ? '奥の院 → 講堂の棟' : '奥の院 → 講堂の屋根' });
     barrels.push({ id: 'barrel-kondo', e: 29.5, n: 21.4, h: 0, land: [29.8, 26.6, R], name: '中庭の樽 → 金堂の下の屋根' });
 
     hooks.push({ id: 'hook-gate', at: [36, 5.8, 9.7], name: '山門の楼' }); hooks.push({ id: 'hook-kondo', at: [36, TV.has('kondohook265') ? 26.5 : 25.2, 6.1], name: '金堂の正面' }); /* v7：N 26.5 → 25.2。26.5 だと降りる先が金堂の壁に近すぎて、着地の助けが手前の石段へ引き戻した（中庭・中門から実測） */
-    hooks.push({ id: 'hook-bell', at: [12.5, 26.5, TV.has('bellhook61') ? 6.1 : 5.0], name: '鐘楼' }); /* v7：6.1 → 5.4 m。6.1 だと引かれる途中で頭が鐘楼の屋根（8.0 m）に当たり、勢いが落ちないまま台を飛び越えた（西回廊から実測） */ hooks.push({ id: 'hook-okunoin', at: [86.5, 57, 10.7], name: '奥の院' });
+    hooks.push({ id: 'hook-bell', at: [12.5, 26.5, TV.has('bellhook61') ? 6.1 : 5.0], name: '鐘楼' }); /* v7：6.1 → 5.4 m。6.1 だと引かれる途中で頭が鐘楼の屋根（8.0 m）に当たり、勢いが落ちないまま台を飛び越えた（西回廊から実測） */ hooks.push(PEAK ? { id: 'hook-peak', at: [88.6, 59.2, 17.4], name: '山頂' } : { id: 'hook-okunoin', at: [86.5, 57, 10.7], name: '奥の院' });
 
-    starts.push({ id: 'pagoda', at: [70.5, 32, R], face: [36, 32], name: '五重塔 初層', default: true });
+    // v15：開始位置を山門の楼の棟に（境内を北に見渡す。本線の起点）。前は五重塔の初層。?tv=startpagoda で前の位置。
+    starts.push({ id: 'sanmon', at: [36, 5.8, 8.2], face: [36, 32], name: '山門の楼', default: !TV.has('startpagoda') });
+    starts.push({ id: 'pagoda', at: [70.5, 32, R], face: [36, 32], name: '五重塔 初層', default: TV.has('startpagoda') });
     starts.push({ id: 'bell', at: [12.5, 26.5, R], face: [36, 32], name: '鐘楼' });
     starts.push({ id: 'chumon', at: [36, 17, R + CHUMON_RISE], face: [36, 32], name: '中門の棟' });
     starts.push({ id: 'kodo', at: [36, HIP ? 52.5 : 51.5, STEP + KODO_RISE], face: [36, 32], name: '講堂の棟' });
@@ -537,7 +547,7 @@
     const reach = root.skySpawnReach, body = MAP.solids.find(r => r.id === 'pagoda-body');
     if (reach && body && !TV.has('strictspawn')) { const strict = reach.allows, L = { cost: 85, ratio: 1.6, slack: 30 }, M = 2.5;
       reach.allows = (point, kind, g = root.__game) => { const p = g && g.P && g.P.pos; if (!p) return strict(point, kind, g);
-        const e = p.x + MAP.origin.e, n = MAP.origin.n - p.z, high = p.y > MAP.tiers.pagoda[1] - 0.5 && e > body.e0 - M && e < body.e1 + M && n > body.n0 - M && n < body.n1 + M;
+        const e = p.x + MAP.origin.e, n = MAP.origin.n - p.z, high = (p.y > MAP.tiers.pagoda[1] - 0.5 && e > body.e0 - M && e < body.e1 + M && n > body.n0 - M && n < body.n1 + M) || (p.y > 11 && e > 85 && n > 53.5); // 五重塔の二層より上、または山頂の岩の段
         if (!high || !['', 'drop', 'surge'].includes(kind || '') || !g.FIELD || !(g.FIELD[g.P.node] < Infinity)) return strict(point, kind, g);
         const node = g.nodeAt(point.x, point.y + 0.1, point.z); if (!(node >= 0)) return false; const c = g.FIELD[node], d = Math.hypot(point.x - p.x, point.z - p.z);
         return Number.isFinite(c) && c <= L.cost && c <= L.ratio * d + L.slack; };
