@@ -223,7 +223,7 @@
     // v13：撞木の大スイング。鐘楼の南西の角から、雲の池を越えて経蔵へ（振り子の長さ 8.5 m・約 20 m 先）。旧市街の復帰ロープと同じ部品（rope-stations.js）。
     //   v12 までの撞木は鉄棒（振り子 2.15 m・飛び石へ降りるだけ）だった。?tv=shumokubar で鉄棒に戻る。
     if (TV.has('shumokubar')) bars.push({ id: 'shumoku', e: 9.0, n: 21.1, h: 7.6, dE: -0.6, dN: -0.8, width: 2.6, name: '撞木' });
-    else ropes.push({ id: 101, park: [9.7, 26.5, R], dE: -1, dN: 0, alpha: 38, mast: [9.25, 29.75, R], minGain: -1.6, land: { f: DRUM, edge: 16.5, end: 27.3 }, name: '撞木の大スイング（鐘楼 → 雲の池を越えて池の門の屋根）' });
+    else ropes.push({ id: 101, park: [9.7, 26.5, R], dE: -1, dN: 0, alpha: 38, mast: [4.6, 30.4, -1.8], /* 柱は池の中（見た目だけ）。鐘楼の北の縁に立てると屋根を突き抜けて見えた */ minGain: -1.6, land: { f: DRUM, edge: 16.5, end: 27.3 }, name: '撞木の大スイング（鐘楼 → 雲の池を越えて池の門の屋根）' });
     // 最初は南西の経蔵（斜め 21 m 先）へ向けた。降りる先が幅 1.6 m の下屋と屋根の斜面で、離す瞬間が 0.05〜0.2 秒の細切れになった（壁に当たる・縁に近すぎる、が間に挟まる）。真西の池の門の屋根を広げて、そこへ降ろす。
 
     // ── 西の庭の経蔵（軒 4.6・棟 6.1。東に庇 3.5）──────────────────────────
@@ -491,13 +491,20 @@
           for (let i = 0; i <= 3; i++) { const e = body.e0 + (body.e1 - body.e0) * i / 3, n = body.n0 + (body.n1 - body.n0) * i / 3;
             for (const [ce, cn] of [[e, body.n0 - 0.06], [e, body.n1 + 0.06], [body.e0 - 0.06, n], [body.e1 + 0.06, n]]) prism('post', ce - 0.13, ce + 0.13, cn - 0.13, cn + 0.13, y0, y1); }
           prism('post', body.e0 - 0.1, body.e1 + 0.1, body.n0 - 0.1, body.n1 + 0.1, y1 - 0.26, y1); } }
-      // (2d) v13 鳥居の列：当たりは笠木の高さの板 1 枚。見た目は 0.85 m おきの鳥居（柱 2 本・貫・笠木。笠木の上面は黒）。柱に当たりは無い。
-      for (const g of MAP.torii || []) { const r = byId(g.id); if (r && r.block && r.block.mesh) r.block.mesh.visible = false; const E = g.axis === 'E', l0 = E ? g.e0 : g.n0, l1 = E ? g.e1 : g.n1, a0 = E ? g.n0 : g.e0, a1 = E ? g.n1 : g.e1, n = Math.max(1, Math.round((l1 - l0) / 0.85)), w = (l1 - l0) / n;
-        const B = (k, la, lb, aa, ab, h0, h1, top) => { const [e0, e1, n0, n1] = E ? [la, lb, aa, ab] : [aa, ab, la, lb]; prism(k, e0, e1, n0, n1, h0, h1); if (top) quad(top, V(e0, n0, h1 + 0.012), V(e0, n1, h1 + 0.012), V(e1, n1, h1 + 0.012), V(e1, n0, h1 + 0.012)); };
-        for (let i = 0; i < n; i++) { const c = l0 + w * (i + 0.5), [ce, cn] = E ? [c, (a0 + a1) / 2] : [(a0 + a1) / 2, c], base = Math.max(-0.05, topUnder(ce, cn, g.top - 1.2));
-          B('post', c - w / 2 + 0.025, c + w / 2 - 0.025, a0 - 0.45, a1 + 0.45, g.top - 0.35, g.top, 'ridge');                 // 笠木
-          B('post', c - 0.12, c + 0.12, a0 - 0.2, a1 + 0.2, g.top - 1.15, g.top - 0.9);                                      // 貫
-          for (const a of [a0 + 0.1, a1 - 0.4]) B('post', c - 0.15, c + 0.15, a, a + 0.3, base, g.top - 0.35); } }             // 柱
+      // (2d) 鳥居の列：当たりは笠木の高さの板 1 枚。柱に当たりは無い。
+      //   v14：1.2 m おきの鳥居（v13 は 0.85 m おきで、笠木が上面で黒くつながり「赤い棚」に見えた）。上面は焦げ茶の板の道に、朱の笠木が横切る形。
+      //   笠木は道の両側へ 0.55 m はみ出し、先が少し反る。柱は細め（0.22 m）で足もとが黒（根巻）。貫は柱の外へ少し出る。
+      for (const g of MAP.torii || []) { const r = byId(g.id); if (r && r.block && r.block.mesh) r.block.mesh.visible = false; const E = g.axis === 'E', l0 = E ? g.e0 : g.n0, l1 = E ? g.e1 : g.n1, a0 = E ? g.n0 : g.e0, a1 = E ? g.n1 : g.e1, n = Math.max(1, Math.round((l1 - l0) / 1.2)), w = (l1 - l0) / n;
+        const B = (k, la, lb, aa, ab, h0, h1) => { const [e0, e1, n0, n1] = E ? [la, lb, aa, ab] : [aa, ab, la, lb]; prism(k, e0, e1, n0, n1, h0, h1); };
+        const T = (k, la, lb, aa, ab, h) => { const [e0, e1, n0, n1] = E ? [la, lb, aa, ab] : [aa, ab, la, lb]; quad(k, V(e0, n0, h), V(e0, n1, h), V(e1, n1, h), V(e1, n0, h)); };
+        const top = g.top, OUT = 0.55;
+        T('wood', l0, l1, a0, a1, top + 0.006); B('wood', l0, l1, a0 + 0.05, a1 - 0.05, top - 0.12, top);                      // 板の道
+        for (let i = 0; i < n; i++) { const c = l0 + w * (i + 0.5), [ce, cn] = E ? [c, (a0 + a1) / 2] : [(a0 + a1) / 2, c], base = Math.max(-0.05, topUnder(ce, cn, top - 1.2));
+          B('post', c - 0.16, c + 0.16, a0 - OUT, a1 + OUT, top - 0.2, top + 0.02); T('post', c - 0.16, c + 0.16, a0 - OUT, a1 + OUT, top + 0.032);   // 笠木
+          B('post', c - 0.16, c + 0.16, a0 - OUT - 0.18, a0 - OUT, top - 0.12, top + 0.12); B('post', c - 0.16, c + 0.16, a1 + OUT, a1 + OUT + 0.18, top - 0.12, top + 0.12); // 反り
+          B('post', c - 0.12, c + 0.12, a0 - 0.05, a1 + 0.05, top - 0.42, top - 0.2);                                             // 島木
+          B('post', c - 0.08, c + 0.08, a0 - 0.32, a1 + 0.32, top - 1.0, top - 0.82);                                             // 貫
+          for (const a of [a0 + 0.12, a1 - 0.34]) { B('post', c - 0.11, c + 0.11, a, a + 0.22, base + 0.32, top - 0.42); B('ridge', c - 0.14, c + 0.14, a - 0.03, a + 0.25, base, base + 0.32); } } } // 柱と根巻
       // 鐘楼の鐘と撞木（見た目だけ）。
       { const bb = byId('bell-base'); if (bb && (MAP.ropes || []).length) { const ce = (bb.e0 + bb.e1) / 2, cn = (bb.n0 + bb.n1) / 2; prism('ridge', ce - 0.7, ce + 0.7, cn - 0.7, cn + 0.7, 6.55, 7.7); pyramid('ridge', ce - 0.7, ce + 0.7, cn - 0.7, cn + 0.7, 7.7, 0.3); quad('ridge', V(ce - 0.7, cn - 0.7, 6.55), V(ce + 0.7, cn - 0.7, 6.55), V(ce + 0.7, cn + 0.7, 6.55), V(ce - 0.7, cn + 0.7, 6.55));
         prism('wood', ce - 3.3, ce - 0.9, cn - 0.16, cn + 0.16, 6.95, 7.27); }
@@ -524,6 +531,17 @@
       if (mat && block.mesh) block.mesh.traverse(o => { if (o.isMesh) o.material = mat; });
     }
     dressRoofs(game, mats);
+    // v14：五重塔の上（三層より上）に立っているときだけ、通常の追手が湧く条件を緩める（このページだけ。spawn-reach.js は触らない）。
+    //   決まり（道のり 60 以下・直線の 1.6 倍＋8 以下）のままだと、四層ではどこから歩いても遠すぎて湧く点が 0、三層は 1.6% だった（tools/temple/spawn-gate.cjs）。
+    //   最初の追手が 45 秒前後に別の決まりで出るまで来ず、止まって撃つと 2 分もつことがあった。?tv=strictspawn で元の決まり。
+    const reach = root.skySpawnReach, body = MAP.solids.find(r => r.id === 'pagoda-body');
+    if (reach && body && !TV.has('strictspawn')) { const strict = reach.allows, L = { cost: 85, ratio: 1.6, slack: 30 }, M = 2.5;
+      reach.allows = (point, kind, g = root.__game) => { const p = g && g.P && g.P.pos; if (!p) return strict(point, kind, g);
+        const e = p.x + MAP.origin.e, n = MAP.origin.n - p.z, high = p.y > MAP.tiers.pagoda[1] - 0.5 && e > body.e0 - M && e < body.e1 + M && n > body.n0 - M && n < body.n1 + M;
+        if (!high || !['', 'drop', 'surge'].includes(kind || '') || !g.FIELD || !(g.FIELD[g.P.node] < Infinity)) return strict(point, kind, g);
+        const node = g.nodeAt(point.x, point.y + 0.1, point.z); if (!(node >= 0)) return false; const c = g.FIELD[node], d = Math.hypot(point.x - p.x, point.z - p.z);
+        return Number.isFinite(c) && c <= L.cost && c <= L.ratio * d + L.slack; };
+      reach.templeRelaxed = L; }
     document.body.dataset.mapId = 'temple_v1';
     const missions = document.querySelector('#ovStart .missions');
     if (missions) missions.hidden = true;
@@ -542,11 +560,10 @@
   else { root.SKY_TEMPLE_MAP = MAP; root.SKY_TEMPLE = api; root.buildSkyTemple = build; root.finishSkyTemple = finish;
     // 振り子のロープの置き場所（rope-stations.js がこのあと読む）。L = 8.5 m・手は足の 1.9 m 上・跳ぶ位置では足が床の 1.5 m 上（rope-stations.js と同じ数字）。
     root.SKY_ROPE_STATION_LIST = MAP.ropes.map(r => { const [px, , pz] = at(r.park[0], r.park[1], 0), k = Math.hypot(r.dE, r.dN), dx = r.dE / k, dz = -r.dN / k, a = r.alpha * Math.PI / 180, [mx, , mz] = at(r.mast[0], r.mast[1], 0);
-      return { id: r.id, px, pz, fs: r.park[2], dx, dz, alpha: r.alpha, pu: 8.5 * Math.sin(a), py: r.park[2] + 3.4 + 8.5 * Math.cos(a), mast: { x: mx, z: mz, base: r.mast[2] }, land: r.land, minGain: r.minGain }; });
-    // 撞木をつかんだ瞬間に鐘を鳴らす（合成音。音声ファイルは足さない）。
-    if (MAP.ropes.length && root.requestAnimationFrame) { let was = false, ctx = null;
-      const arm = () => { try { ctx = ctx || new (root.AudioContext || root.webkitAudioContext)(); ctx.resume(); } catch (e) { /* 音が出せない環境 */ } };
-      root.addEventListener('pointerdown', arm, { passive: true }); root.addEventListener('keydown', arm);
-      const ring = () => { if (!ctx) return; const t = ctx.currentTime; for (const [f, g, d] of [[98, .5, 4.5], [196.5, .26, 3.2], [247, .15, 2.4], [394, .07, 1.6]]) { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; v.gain.setValueAtTime(g * .5, t); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(v); v.connect(ctx.destination); o.start(t); o.stop(t + d); } };
+      return { id: r.id, look: 'wood', px, pz, fs: r.park[2], dx, dz, alpha: r.alpha, pu: 8.5 * Math.sin(a), py: r.park[2] + 3.4 + 8.5 * Math.cos(a), mast: { x: mx, z: mz, base: r.mast[2] }, land: r.land, minGain: r.minGain }; });
+    // 撞木をつかんだ瞬間に鐘を鳴らす（合成音・音声ファイルは足さない）。ゲームの音の出口（__game.Ut.master：音量の設定に従う）につなぐ。音量 0・一時停止中は鳴らさない。
+    if (MAP.ropes.length && root.requestAnimationFrame) { let was = false;
+      const ring = () => { const g = root.__game, ctx = g && g.Ut && g.Ut.ctx, out = g && g.Ut && g.Ut.master; if (!ctx || !out || ctx.state !== 'running' || !(g.U.volume > 0) || root.document.hidden) return;
+        const t = ctx.currentTime; for (const [f, v0, d] of [[98, .5, 4.5], [196.5, .26, 3.2], [247, .15, 2.4], [394, .07, 1.6]]) { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; v.gain.setValueAtTime(v0 * .6, t); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(v); v.connect(out); o.start(t); o.stop(t + d); o.onended = () => { o.disconnect(); v.disconnect(); }; } };
       const tick = () => { const f = root.skyRopeStations && root.skyRopeStations.active, on = !!(f && f()); if (on && !was) ring(); was = on; root.requestAnimationFrame(tick); }; root.requestAnimationFrame(tick); } }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -15,7 +15,7 @@ const src = fs.readFileSync(path.join(__dirname, 'pursuit.cjs'), 'utf8'); const 
       c.node = g.nodeAt(c.pos.x, c.pos.y + .1, c.pos.z); g.updateField();
       let cand = 0, ok = 0, best = 1e9;
       for (const u of g.NAV.nodes) { const d = Math.hypot(u.x - x, u.z - z); if (d < 22 || d > 60 || g.NAV.out[u.id].length < 3 || !(g.FIELD[u.id] < Infinity)) continue; cand++;
-        if (R.reachable(g.FIELD[u.id], d)) ok++; best = Math.min(best, g.FIELD[u.id] - Math.min(60, 1.6 * d + 8)); }
+        if (R.allows({ x: u.x, y: u.y, z: u.z }, '', g)) ok++; /* ページの実際の判定（お寺の五重塔の上で緩める分も含む） */ best = Math.min(best, g.FIELD[u.id] - Math.min(60, 1.6 * d + 8)); }
       rows.push({ id, name, at, node: c.node, cand, ok, share: cand ? Math.round(ok / cand * 1000) / 10 : 0, over: Math.round(best * 10) / 10 });
     }
     return rows;

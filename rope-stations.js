@@ -97,14 +97,16 @@
     const { Box, Torus, Mesh, Group, Basic, Standard } = game.Geom;
     const group = new Group(); group.name = 'Rope stations';
     const steel = new Standard({ color: 0x243c52, metalness: .6, roughness: .45 });
+    const wood = new Standard({ color: 0x6b2a1c, metalness: 0, roughness: .85 }); // s.look === 'wood'（お寺の撞木）。指定が無ければ従来の鉄の色
     const orange = new Basic({ color: 0xffa21f }), ropeMat = new Basic({ color: 0xe8dcc0 });
     const nodes = {};
     for (const s of STATIONS) {
       const n = nodes[s.id] = { s, lock: 0, from: s.th0, th: s.th0, mat: new Basic({ color: 0xffa21f }) };
       // 柱（見た目だけ）と腕。
       const px = s.px + s.dx * s.pu, pz = s.pz + s.dz * s.pu, top = s.py + .25, h = top - s.mast.base;
-      const mast = new Mesh(new Box(.22, h, .22), steel); mast.position.set(s.mast.x, s.mast.base + h / 2, s.mast.z); (mast.userData ||= {}).skyStaticBatch = true; group.add(mast);
-      const armLen = Math.hypot(px - s.mast.x, pz - s.mast.z), arm = new Mesh(new Box(armLen + .3, .16, .16), steel);
+      const mat = s.look === 'wood' ? wood : steel, thick = s.look === 'wood' ? .34 : .22;
+      const mast = new Mesh(new Box(thick, h, thick), mat); mast.position.set(s.mast.x, s.mast.base + h / 2, s.mast.z); (mast.userData ||= {}).skyStaticBatch = true; group.add(mast);
+      const armLen = Math.hypot(px - s.mast.x, pz - s.mast.z), arm = new Mesh(new Box(armLen + .3, s.look === 'wood' ? .26 : .16, s.look === 'wood' ? .26 : .16), mat);
       arm.position.set((px + s.mast.x) / 2, s.py + .12, (pz + s.mast.z) / 2); arm.rotation.y = -Math.atan2(pz - s.mast.z, px - s.mast.x); (arm.userData ||= {}).skyStaticBatch = true; group.add(arm);
       // 跳ぶ位置の印（もとの向きに固定）と、ロープ・取っ手（支点の真下を通る面の中で、つかんだ向きへ振れる）。
       const g = new Group(); g.position.set(s.px, 0, s.pz); g.rotation.y = -Math.atan2(s.dz, s.dx); (g.userData ||= {}).skyStaticBatch = true; group.add(g); // 印は動かない: 静的な世界にまとめて描く（world-batching.js）
