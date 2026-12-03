@@ -379,7 +379,7 @@
       for (const q of [a, b, c]) { buf[k].pos.push(q[0], q[1], q[2]); buf[k].nor.push(nx, ny, nz); } };
     const quad = (k, a, b, c, d) => { tri(k, a, b, c); tri(k, a, c, d); };
     // 切妻：g.axis='N' は棟が南北。P(横, 縦, 高さ) で向きをそろえる（横＝棟に直角、縦＝棟の向き）。
-    const finials = [];
+    const finials = [], glowAt = [];
     for (const g of MAP.gables) {
       const N = g.axis === 'N', a0 = N ? g.e0 : g.n0, a1 = N ? g.e1 : g.n1, l0 = (N ? g.n0 : g.e0) + (g.end0 || 0), l1 = (N ? g.n1 : g.e1) - (g.end1 || 0);
       const P = (a, l, h) => N ? V(a, l, h) : V(l, a, h);
@@ -523,7 +523,7 @@
       // (2e) v16 本線の目印（見た目だけ・当たりなし）。次に向かう見せ場が遠くから見えるように。?tv=plainlook で無し。
       if (!TV.has('plainlook')) {
         const ring = (k, ce, cn, r, h0, h1, n = 8) => { for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2; quad(k, V(ce + Math.cos(a0) * r, cn + Math.sin(a0) * r, h0), V(ce + Math.cos(a1) * r, cn + Math.sin(a1) * r, h0), V(ce + Math.cos(a1) * r, cn + Math.sin(a1) * r, h1), V(ce + Math.cos(a0) * r, cn + Math.sin(a0) * r, h1)); } };
-        const lamp = (e, n, h, w = 0.36, t = 0.55) => { ring('lamp', e, n, w / 2, h - t, h, 8); ring('ridge', e, n, w / 2 + 0.03, h, h + 0.07, 8); ring('ridge', e, n, w / 2 + 0.03, h - t - 0.07, h - t, 8); };
+        const lamp = (e, n, h, w = 0.36, t = 0.55) => { glowAt.push([e, n, h - t / 2, Math.min(1.4, Math.max(1.0, w * 3))]); ring('lamp', e, n, w / 2, h - t, h, 8); ring('ridge', e, n, w / 2 + 0.03, h, h + 0.07, 8); ring('ridge', e, n, w / 2 + 0.03, h - t - 0.07, h - t, 8); };
         // 大鳥居：鳥居の列の入口（回廊の北東の角）。道の上 3 m に笠木。境内のどこからでも朱が見える。
         { const c = 58.8, a0 = 44.6, a1 = 49.4, top = 7.6, P = (e0, e1, n0, n1, h0, h1, k = 'vermil') => prism(k, e0, e1, n0, n1, h0, h1);
           for (const a of [a0, a1]) { P(c - 0.32, c + 0.32, a - 0.32, a + 0.32, 0.5, top - 0.55); P(c - 0.4, c + 0.4, a - 0.4, a + 0.4, -0.05, 0.5, 'ridge'); }
@@ -564,6 +564,22 @@
       if (!buf[k].pos.length) continue; const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(buf[k].pos), 3)); geo.setAttribute('normal', new Float32Attribute(new Float32Array(buf[k].nor), 3));
       const m = k === 'roof' ? new Standard({ color: COLORS.roof, roughness: 0.85, side: 2 }) : k === 'wall' ? new Standard({ color: COLORS.wall, roughness: 0.95, side: 2 }) : mat;
       const mesh = new Mesh(geo, m); mesh.name = 'temple-dress-' + k; game.ue.add(mesh); }
+    // v18：夜の灯り。提灯・灯籠のまわりに柔らかい光の輪（縦 2 枚・横 1 枚の板を十字に組んだもの。全部で 1 回の描画）。
+    //   明るさは空に見えている夜の進み（dawn-clock.js の progress）で決める：夜は強く、朝焼けで消える。時計が無いとき（ホーム・?tv=nodawn）は出さない。
+    if (glowAt.length && game.Geom.CanvasTexture && !TV.has('noglow')) {
+      const size = 64, cv = document.createElement('canvas'); cv.width = cv.height = size; const cx = cv.getContext('2d'), gr = cx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      gr.addColorStop(0, 'rgba(255,214,150,1)'); gr.addColorStop(0.18, 'rgba(255,170,90,0.55)'); gr.addColorStop(0.5, 'rgba(255,140,60,0.14)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, size, size);
+      const P = [], U = [];
+      for (const [e, n, h, r] of glowAt) { const [x, y, z] = at(e, n, h);
+        for (const [ax, ay, az, bx, by, bz] of [[r, 0, 0, 0, r, 0], [0, 0, r, 0, r, 0], [r, 0, 0, 0, 0, r]]) {
+          const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [x + ax * u + bx * v, y + ay * u + by * v, z + az * u + bz * v]);
+          for (const k of [0, 1, 2, 0, 2, 3]) { P.push(...q[k]); U.push(k === 1 || k === 2 ? 1 : 0, k >= 2 ? 1 : 0); } } }
+      const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(P), 3)); geo.setAttribute('uv', new Float32Attribute(new Float32Array(U), 2));
+      const mat = new game.Geom.Basic({ map: new game.Geom.CanvasTexture(cv), transparent: true, depthWrite: false, side: 2 }); mat.blending = 2; mat.fog = false; mat.opacity = 0;
+      const glow = new Mesh(geo, mat); glow.name = 'temple-lamp-glow'; glow.renderOrder = 2; glow.frustumCulled = false; glow.castShadow = glow.receiveShadow = false;
+      const level = () => { const c = root.skyDawnClock, p = c && c.progress ? c.progress() : null; if (p == null) return 0; /* 空に見えている夜の進み（dawn-clock.js） */ const k = Math.min(1, Math.max(0, (p - 0.35) / 0.55)); return 0.95 * (1 - k * k * (3 - 2 * k)); };
+      glow.onBeforeRender = () => { mat.opacity = level(); };
+      game.ue.add(glow); MAP.glowCount = glowAt.length; }
   }
 
   function finish(game) {
