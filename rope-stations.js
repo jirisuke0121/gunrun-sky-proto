@@ -17,7 +17,9 @@
   const GRIP_SECONDS = 8, GRIP_REGEN = .25, GRIP_MIN = .3;
   const FORWARD_MIN = 45 * Math.PI / 180; // この向きの前方へ、少なくともこの角度まで当たらずに振れること（緑で離す角度は実測 15〜47°）
   const OLD = /(?:^|[?&])ropes=old(?:&|$)/.test(typeof location === 'object' && location ? location.search || '' : '');
-  const ALL = [
+  // ほかのマップは、このファイルより先に window.SKY_ROPE_STATION_LIST（同じ形の配列）を置くと、そのロープだけを使う（旧市街の一覧と RETIRED は使わない）。
+  const CUSTOM = typeof window === 'object' && Array.isArray(window.SKY_ROPE_STATION_LIST) ? window.SKY_ROPE_STATION_LIST : null;
+  const ALL = CUSTOM || [
     { id: 3, px: -42, pz: 8, fs: 4.4, dx: -1, dz: 0, alpha: 12, pu: 1.767, py: 16.114, mast: { x: -43.77, z: 6.2, base: 15 }, land: { f: 6.2, edge: 11.1, end: 15 } },
     { id: 4, px: -31, pz: 13, fs: 2.8, dx: 0, dz: -1, alpha: 12, pu: 1.767, py: 14.514, mast: { x: -29.2, z: 11.23, base: 0 }, land: { f: 5.5, edge: 8.1, end: 14 } },
     { id: 5, px: -30, pz: -8, fs: 4.2, dx: 0.2588, dz: 0.9659, alpha: 12, pu: 1.767, py: 15.914, mast: { x: -31.28, z: -5.83, base: 13.3 }, land: { f: 6.4, edge: 7.3, end: 13.4 } },
@@ -34,7 +36,7 @@
     8: '真下に階段がある（前へも後ろへも、歩くだけで 4.2 m の台へ）',
     10: '横の 6.0 m・5.5 m の箱から跳べば、同じ 6.5 m の台へ着く',
   };
-  const STATIONS = OLD ? ALL : ALL.filter(s => !RETIRED[s.id]);
+  const STATIONS = CUSTOM || OLD ? ALL : ALL.filter(s => !RETIRED[s.id]);
   for (const s of STATIONS) { s.parkY = s.fs + 1.5; s.nx = -s.dz; s.nz = s.dx; s.th0 = -s.alpha * Math.PI / 180; }
   const hand = (s, th) => ({ u: s.pu + L * Math.sin(th), y: s.py - L * Math.cos(th) });
   const feet = (s, th) => { const h = hand(s, th); return { u: h.u, y: h.y - HANDS }; };
@@ -65,8 +67,9 @@
         let lo = ny, hi = y; for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if (free(nx, m, nz)) hi = m; else lo = m; } // 地面の高さ
         const gy = hi, u = (nx - f.x) * e.x + (nz - f.z) * e.z, ground = I.c.lastGround ? I.c.lastGround.y : 0;
         const held = !free(nx - e.x * (LAND_MARGIN + .35), gy - .1, nz - e.z * (LAND_MARGIN + .35)) && !free(nx, gy - .1, nz);
-        const ok = held && gy >= ground + MIN_GAIN;
-        return { ok, why: !held ? 'edge' : gy < ground + MIN_GAIN ? 'low' : 'ok', u, y: gy, x: nx, z: nz };
+        const gain = s.minGain ?? MIN_GAIN; // 置き場所ごとに変えられる（池を越えて同じ高さへ渡るロープは、高くならなくても緑にする）
+        const ok = held && gy >= ground + gain;
+        return { ok, why: !held ? 'edge' : gy < ground + gain ? 'low' : 'ok', u, y: gy, x: nx, z: nz };
       }
       x = nx; y = ny; z = nz; vy = nvy;
       if (y < -3) break;
@@ -89,7 +92,7 @@
 
   addEventListener('load', () => {
     const game = window.__skyInternals, base = window.skyRopeSwing;
-    if (!game || !base || !window.skyOldTownSwingCourse || window.skyPracticeMode) return;
+    if (!game || !base || !(window.skyOldTownSwingCourse || CUSTOM) || window.skyPracticeMode) return;
     const { c, U } = game, stats = window.__game.stats;
     const { Box, Torus, Mesh, Group, Basic, Standard } = game.Geom;
     const group = new Group(); group.name = 'Rope stations';
