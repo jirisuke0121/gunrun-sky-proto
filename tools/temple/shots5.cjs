@@ -25,7 +25,7 @@ const VIEWS = [
   ['shot-v5-hill', [86.5, 59.5, 11.2], [52, 34, 2], 72],
 ];
 (async () => {
-  const { page, errors, close } = await open({ difficulty: 'normal', viewport: { width: 1280, height: 720 } });
+  const { page, errors, close } = await open({ difficulty: 'normal', viewport: { width: 1280, height: 720 }, query: (process.env.SHOT_QUERY || '') + (process.env.TEMPLE_TV ? '&tv=' + process.env.TEMPLE_TV : '') });
   await page.addStyleTag({ content: 'body *{visibility:hidden!important} canvas{visibility:visible!important}' });
   await page.evaluate(() => {
     const g = __game, s = __skyInternals, c = g.P, T = window.SKY_TEMPLE;

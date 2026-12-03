@@ -40,7 +40,7 @@
   // ?dawn=0 or ?clock=0 turns it off; any mood other than the default dawn turns it off (those are comparison switches).
   function enabled(search = root.location?.search || '', env = root) {
     const params = new URLSearchParams(search);
-    if (env.SKY_CANYON_MAP || params.get('dawn') === '0' || params.get('clock') === '0') return false;
+    if ((env.SKY_CANYON_MAP && !env.SKY_DAWN_CLOCK) || params.get('dawn') === '0' || params.get('clock') === '0') return false;
     return (params.get('mood') || 'dawn') === 'dawn';
   }
   // 0..1 over the run. Just over half is a steady brightening; the rest comes as three steps, each over the 3 s after a

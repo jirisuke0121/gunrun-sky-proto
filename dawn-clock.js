@@ -56,7 +56,7 @@
   const timer = setInterval(() => {
     const game = window.__skyInternals, mood = window.skyMood;
     // mood.js is a module and runs after this file: skyMoodName is undefined until it has run.
-    if (++tries > 400 || (window.skyMoodName && window.skyMoodName !== 'dawn') || window.SKY_CANYON_MAP) return clearInterval(timer);
+    if (++tries > 400 || (window.skyMoodName && window.skyMoodName !== 'dawn') || (window.SKY_CANYON_MAP && !window.SKY_DAWN_CLOCK)) return clearInterval(timer); // SKY_DAWN_CLOCK：ほかのマップが使うときの合図（お寺）
     if (!game?.ue || !mood || !document.body.dataset.skyMood || !window.skySunDir) return;
     clearInterval(timer);
     try { start(game, mood); } catch (error) { console.warn('dawn clock skipped', error); }

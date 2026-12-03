@@ -39,7 +39,7 @@ const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta n
 ${style}
 </head><body><main>
 <header class="title">
-  <div><div class="en">Dawn Bell Temple — map design sheet v16</div><h1>暁鐘の寺</h1><p class="lead" style="margin-top:10px">空中回廊 追跡 の3つめのマップ。雲海の上の山寺。南の山門から北へ、中門・金堂・講堂が一直線に並び、回廊が金堂を囲む（四天王寺式）。回廊の東に五重塔、西に鐘楼と池。外周の築地塀の上を一周でき、塀と屋根を跳び移って2分逃げる。</p></div>
+  <div><div class="en">Dawn Bell Temple — map design sheet v17</div><h1>暁鐘の寺</h1><p class="lead" style="margin-top:10px">空中回廊 追跡 の3つめのマップ。雲海の上の山寺。南の山門から北へ、中門・金堂・講堂が一直線に並び、回廊が金堂を囲む（四天王寺式）。回廊の東に五重塔、西に鐘楼と池。外周の築地塀の上を一周でき、塀と屋根を跳び移って2分逃げる。</p></div>
   <div class="block"><div><b>図面</b>マップ設計書</div><div><b>版</b>${M.version}</div><div><b>日付</b>2026-12-03</div><div><b>広さ</b>118 × 60 m</div><div><b>状態</b>白箱が実ゲームで動く</div><div><b>箱の数</b>${M.solids.length}</div></div>
 </header>
 <nav class="toc" aria-label="目次"><a href="#v9">v9 見た目</a><a href="#v7">v7・v8</a><a href="#v6">v6</a><a href="#why">なぜ組み直したか</a><a href="#plan">配置</a><a href="#solid">立体と画面</a><a href="#route">走る道</a><a href="#from">絵から入れたもの</a><a href="#chase">追手</a><a href="#tried">試してやめた形</a><a href="#carry">v4 から</a><a href="#look">見た目</a><a href="#open">未決</a></nav>
@@ -52,6 +52,16 @@ ${style}
 <p>数字はすべて、この白箱を実ゲーム（物理・追跡AI・出現の決まりは今の公開版のまま）で動かして測ったもの。人の操作は機械の入力なので、手応えは未確認（<a href="#open">未決</a>）。v4 までの設計書の内容（屋根と塀の作り方、五重塔、撞木、池まわり）は、形を変えずに使っている部品についてはそのまま有効。</p>
 
 <h2 id="v9"><span class="n">v9〜v12</span>見た目の皮・棟の高さ・寄棟</h2>
+<h3>v17：夜明けまでの 2 分・鐘楼の石段・屋根の色・中庭</h3>
+${shots([['shot-v17-night', 'ノーマルの始まり（深夜）。星が出ていて、提灯が灯っている'], ['shot-v17-mid-overview', '夜明け前の境内。30 秒ごとに鐘が鳴って空が朝に近づく'], ['shot-v17-night-peak', '夜の鳥居の列から山頂']])}
+<ul class="tight">
+<li><b>夜明けまでの 2 分</b>：旧市街と同じ <code>dawn.js</code>・<code>dawn-clock.js</code> をお寺でも動かした。夜（ノーマルは深夜）から始まり、30 秒ごとに鐘が鳴って空が明るくなり、2 分で朝焼け。マップの名前「暁鐘（夜明けの鐘）」と合う。<code>?tv=nodawn</code> で朝焼けのまま。旧市街の朝日が町に差す線（<code>look-pass.js</code>）はお寺の材質に無いので、明るくなるのは空と光だけ。</li>
+<li><b>鐘楼の石段</b>：幅 2 → 5.8 m。渡廊から飛び降りて石段の横の縁に乗ると、段の横からは上がれずに動けなくなった（機械が実際にはまった）。</li>
+<li><b>屋根の色</b>：朝焼けの青い光で紺に見えたので、少し暖かい灰（瓦）に。棟の黒も暖かく。</li>
+<li><b>中庭</b>：回廊の内側に白砂、山門 → 中門 → 金堂の軸と東西に石畳（見た目だけ）。</li>
+<li><b>確認</b>：通しで走る道 34/34、綱 4 本、鐘楼の鉤 2/3（地面からは前から狙えない）、撞木は 12 通りでつかめて、つかんで 0.9 秒以降に離すと池の門（36/36）。最初の追手 7.1〜11.4 秒（開始 8 か所・種 12 個）。鐘楼で止まって撃つ 0/6（22〜31 秒）。旧市街の夜明けの検査（<code>bench/dawn-clock-browser.cjs</code>・<code>dawn.test.cjs</code>）は通った。</li>
+</ul>
+<p class="note"><b>まだのもの</b>：夜は「青い時間」で真っ暗ではないので、提灯の灯りはあまり目立たない。地面に立ったときの窮屈さは、白砂で明るくなったが広さは同じ。Hard / Easy と 56 か所の全体は測っていない。</p>
 <h3>v16：目印・空と光・建物の大きさ（「本線が分からない・周回で足りる・白箱の絵・建物が小さい」の 4 つ）</h3>
 ${shots([['shot-v15-start', '開始位置（山門の楼の棟）から。朝焼けの空と山並み、崖の上に杉の木立。右に大鳥居と鳥居の列'], ['shot-v16-peakup', '鳥居の列から山頂を見上げる。幟 2 本と、綱に吊った提灯'], ['shot-v13-zip', '五重塔の四層から鐘楼への綱。金堂（棟 9.8 m）が境内でいちばん大きい屋根になった']])}
 <ul class="tight">
