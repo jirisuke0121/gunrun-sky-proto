@@ -17,6 +17,10 @@ swap('window.finishSkyCanyon(window.__skyInternals)', 'window.finishSkyTemple(wi
 // 振り子のロープ（rope-swing.js・rope-stations.js。旧市街と同じ部品）。置き場所は temple-world.js が window.SKY_ROPE_STATION_LIST に出す。
 // 渓谷のページには毎フレームの入口が無いので、鉄棒（skySwing）の前に足す（旧市街のページと同じ順）。
 swap('<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>', '<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>\n<script src="./rope-swing.js?v=20261129-ropes-v1"></script>\n<script src="./rope-stations.js?v=20261204-wood-v1"></script>');
+// 朝焼けの光と雲海（旧市街の mood.js・far-scenery.js）。エンジンの太陽の向きと外の明るさを、旧市街のページと同じく window から変えられるようにする。
+swap('kc=new P(-.45,1,.35).normalize();', 'kc=window.skySunDir=new P(-.45,1,.35).normalize();');
+swap('od.intensity=Mt(2,5,ba)', 'od.intensity=Mt(window.skyAmbient??2,5,ba)');
+swap('<script src="./rope-swing.js?v=20261129-ropes-v1"></script>', '<script type="module" src="./mood.js?v=20261129-sunrise-v1"></script>\n<script type="module" src="./far-scenery.js?v=20261204-temple-v1"></script>\n<script src="./rope-swing.js?v=20261129-ropes-v1"></script>');
 swap('if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;', 'if(window.skyRopeSwing?.step?.(n,{fwdIn:t,strIn:e}))return;if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;');
 // 開始位置を差し替えられるようにする（開始位置の候補の測定と、あとで入れる高台のランダム開始のため）。
 swap('xo(fd),c.life=window.skyChallenge.maxLives(3)', 'xo(window.skyTempleStart?.()||fd),c.life=window.skyChallenge.maxLives(3)');

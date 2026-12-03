@@ -190,10 +190,12 @@
 
     // --- 5. three village islands: low (you look down on the roofs), small, between the near ridges ----
     let houses = 0, trees = 0;
+    const BUILT = !(window.SKY_FAR_SCENERY && window.SKY_FAR_SCENERY.noBuilt); // お寺：遠くの城と村（洋風の家）は描かない。島と木だけ
     const VILLAGE_R = 236, VILLAGE_Y = -7;
     const villageAt = VILLAGES.map(a => [CX + Math.cos(a) * VILLAGE_R, CZ + Math.sin(a) * VILLAGE_R]);
     for (const [vx, vz] of villageAt) {
       island(vx, vz, 30, VILLAGE_Y, 54, C.meadow, C.rock);
+      if (!BUILT) { for (let k = 0; k < 12; k++) { const a = rand() * Math.PI * 2, r = rand() * 24; tree(vx + Math.cos(a) * r, VILLAGE_Y, vz + Math.sin(a) * r, 0.9 + rand() * 0.6, C.blossom2 || C.blossom); } continue; }
       const red = rand() < 0.5, church = rand() * Math.PI * 2;
       tower(vx + Math.cos(church) * 6, VILLAGE_Y, vz + Math.sin(church) * 6, 3, 12, 8, C.castle, C.slate);
       { // the belfry: one light near the top of the church tower, on the side of the town
@@ -217,6 +219,7 @@
     const PEAK_R = 250, PEAK_Y = 16, peakX = CX + Math.cos(sunAz) * PEAK_R, peakZ = CZ + Math.sin(sunAz) * PEAK_R;
     {
       island(peakX, peakZ, 29, PEAK_Y, 58, C.meadow, C.rock);
+      if (BUILT) {
       const y = PEAK_Y, ax = Math.cos(sunAz), az = Math.sin(sunAz), at = (f, s) => [peakX + ax * f - az * s, peakZ + az * f + ax * s]; // f: away from the town, s: sideways
       const rot = Math.atan2(ax, -az), town = sunAz + Math.PI, CW = 0.2, faced = sides => town - Math.PI / sides;
       const N = 8, wallR = 24, ringAt = (rr, yy) => Array.from({ length: N }, (_, k) => { const a = (k + 0.5) / N * Math.PI * 2; return [peakX + Math.cos(a) * rr, yy, peakZ + Math.sin(a) * rr]; });
@@ -236,6 +239,7 @@
       for (const yy of [24, 34]) win(front(KEEP, 4), KEEP[1], yy);
       for (const yy of [36, 46, 55]) win(front(TALL, 6), TALL[1], yy);
       win(front(SMALL, 6), SMALL[1], 19);
+      }
       for (let k = 0; k < 10; k++) { const a = rand() * Math.PI * 2; tree(peakX + Math.cos(a) * 27.5, PEAK_Y - 1, peakZ + Math.sin(a) * 27.5, 1 + rand() * 0.6, rand() < 0.75 ? C.blossom : C.blossom2); trees++; }
     }
 
@@ -284,7 +288,7 @@
   const timer = setInterval(() => {
     const game = window.__skyInternals, mood = window.skyMood;
     // noon / other maps: no scenery. The one exception is the first-play course (guided-dawn.js loads this file there).
-    if (window.skyMood === null || (window.SKY_CANYON_MAP && !window.skyGuidedScene) || ++tries > 400) return clearInterval(timer);
+    if (window.skyMood === null || (window.SKY_CANYON_MAP && !window.skyGuidedScene && !window.SKY_FAR_SCENERY) || ++tries > 400) return clearInterval(timer); // SKY_FAR_SCENERY: ほかのマップが使うときの合図（お寺）
     if (!game?.ue || !game.Geom || !mood || !document.body.dataset.skyMood) return;  // wait until mood.js has set the light
     clearInterval(timer);
     try { build(game, mood); } catch (error) { console.warn('far scenery skipped', error); }

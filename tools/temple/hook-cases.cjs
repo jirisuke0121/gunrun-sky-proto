@@ -1,9 +1,9 @@
 // フックの実測の場面。from = 立つ場所（E, N, H）。after = 離したあと押し続ける向きの目標（E, N）。expect = 着地してほしい範囲。
 module.exports = [
   // 山門の楼（フック点 E36 N5.8 H9.7。楼の棟 8.2 m の上）
-  { id: 'gate-from-axis', name: '参道（地面）→ 山門の楼', hook: 'hook-gate', from: [36, 13.5, 0], expect: { e: [32, 40], n: [3.4, 8.2], h: 8.2, tol: 1.3 } },
-  { id: 'gate-from-chumon', name: '中門の棟 → 山門の楼', hook: 'hook-gate', from: [36, 17, 6.1], expect: { e: [32, 40], n: [3.4, 8.2], h: 8.2, tol: 1.3 } },
-  { id: 'gate-from-ring', name: '南回廊の棟（西）→ 山門の楼', hook: 'hook-gate', from: [26, 17, 4.9], expect: { e: [30, 42], n: [2.6, 9], h: 8.2, tol: 3.7 } },
+  { id: 'gate-from-axis', name: '参道（地面）→ 山門の楼', hook: 'hook-gate', from: [36, 13.5, 0], expect: { e: [32, 40], n: [3.4, 8.2], h: 9.6, tol: 1.7 } },
+  { id: 'gate-from-chumon', name: '中門の棟 → 山門の楼', hook: 'hook-gate', from: [36, 17, 6.1], expect: { e: [32, 40], n: [3.4, 8.2], h: 9.6, tol: 1.7 } },
+  { id: 'gate-from-ring', name: '南回廊の棟（西）→ 山門の楼', hook: 'hook-gate', from: [26, 17, 4.9], expect: { e: [30, 42], n: [2.6, 9], h: 9.6, tol: 5.1 } },
   // 金堂の正面（E36 N26.5 H6.1。下の屋根の南の斜面の上）
   { id: 'kondo-from-court', name: '中庭（地面）→ 金堂の正面', hook: 'hook-kondo', from: [36, 21, 0], expect: { e: [26, 46], n: [25, 39], h: 4.6, tol: 1.7 } },
   { id: 'kondo-from-chumon', name: '中門の棟 → 金堂の正面', hook: 'hook-kondo', from: [36, 17, 6.1], expect: { e: [26, 46], n: [25, 39], h: 4.6, tol: 1.7 } },
