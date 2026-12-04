@@ -21,6 +21,8 @@ pre{white-space:pre-wrap;margin:8px 0 0;font:12px/1.55 ui-monospace,Menlo,monosp
 //   ほか ?laps=4 &lapSec=118 &auto=0(手動開始)
 // 記録は送らない: iframe の fetch / sendBeacon を止める。画質の設定は一時的に書き換え、読み込み後すぐ元に戻す。
 const q = new URLSearchParams(location.search);
+const MAP = q.get('map') === 'temple' ? 'temple' : 'old-town', DIFF = q.get('diff') || (MAP === 'temple' ? 'extreme' : ''), DKEY = 'gunrun-challenge-difficulty-v1';
+const PAGE = MAP === 'temple' ? '../temple.html' : '../index.html', TRAJ = MAP === 'temple' ? 'data/trajectory-temple-extreme-120s.json' : 'data/trajectory-old-town-hard-120s.json';
 const LAPS = +q.get('laps') || 4, LAP_SEC = +q.get('lapSec') || 118, AUTO = q.get('auto') !== '0', QUALITY = q.get('q') || '';
 // 周ごとに再読み込みする方式: ?reload=1 (同じページで連続した周と比べ、周の悪化が「ページ内に溜まる物」か「端末の熱」かを分ける)
 //   連続(既定)で周が悪化し、?reload=1 では悪化しなければ、ページ内に溜まる物が原因。どちらも悪化するなら熱。冷却は間に10分以上。
@@ -28,12 +30,15 @@ const RELOAD = q.get('reload') === '1', SKEY = 'soak-reload-v1';
 function loadStored() { try { const st = JSON.parse(sessionStorage.getItem(SKEY)); return st && Date.now() - st.at < 15 * 60 * 1000 && Array.isArray(st.laps) ? st : null; } catch { return null; } }
 const QKEY = 'gunrun-render-quality-v1', QUALITIES = ['high', 'balanced', 'performance', 'minimum'];
 const $ = id => document.getElementById(id), frame = $('g'), out = $('out'), go = $('go'), copy = $('copy');
-let lastText = '', running = false, finished = false, origQuality = null, qTouched = false, wake = null, traj = null;
+let lastText = '', running = false, finished = false, origQuality = null, qTouched = false, origDiff = null, dTouched = false, wake = null, traj = null;
 const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN;
 const f1 = v => Number.isFinite(v) ? v.toFixed(1) : '?';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-function restoreQuality() { if (!qTouched) return; qTouched = false; try { if (origQuality === null) localStorage.removeItem(QKEY); else localStorage.setItem(QKEY, origQuality); } catch {} }
+function restoreQuality() {
+  if (qTouched) { qTouched = false; try { if (origQuality === null) localStorage.removeItem(QKEY); else localStorage.setItem(QKEY, origQuality); } catch {} }
+  if (dTouched) { dTouched = false; try { if (origDiff === null) localStorage.removeItem(DKEY); else localStorage.setItem(DKEY, origDiff); } catch {} }
+}
 addEventListener('pagehide', restoreQuality);
 async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch { wake = null; } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && running) keepAwake(); });
@@ -55,7 +60,7 @@ async function run() {
   const W = frame.contentWindow, G = W.__game, I = W.__skyInternals, c = I.c, z = I.z;
   W.fetch = () => Promise.resolve(new W.Response('{"ok":true,"top":[],"total":0,"recordProtocol":2}', { status: 200, headers: { 'content-type': 'application/json' } }));
   try { W.navigator.sendBeacon = () => true; } catch {}
-  const rq = W.skyRenderQuality?.snapshot?.() || {};
+  const rq = { ...(W.skyRenderQuality?.snapshot?.() || {}), diffName: W.skyChallenge?.name || '?', map: MAP };
   let laps = [], stalls = 0, errors = 0, firstLap = 1, lastLap = LAPS;
   if (RELOAD) { // 1周ごとにページごと再読み込みする方式: 前の周までの結果を引き継ぎ、今回は1周だけ測る
     const st = loadStored(); if (st) { laps = st.laps; stalls = st.stalls; errors = st.errors; }
@@ -136,23 +141,25 @@ function report(laps, rq, stalls, errors, finished) {
     '',
     `方式: ${RELOAD ? '1周ごとにページを再読み込み（周のたびにメモリ・描画の状態を作り直す。熱は溜まる）' : '同じページで連続（メモリ・描画の状態は引き継がれる）'}`,
     `画質:${QUALITY || '(既定)'} → 実際 ${rq.mode ?? '?'} 倍率${rq.pixelRatio ?? '?'} 影${rq.shadows ? 'あり' : 'なし'}`,
+    `マップ:${rq.map} 難易度:${rq.diffName}`,
     `画面が止まった区間(1秒超) ${stalls}回、軌跡の適用エラー ${errors}回、1周${LAP_SEC}秒 × ${LAPS}周`,
     `端末: ${navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 90)}`,
     `画面: ${innerWidth}x${innerHeight} DPR${devicePixelRatio}、日時 ${new Date().toISOString()}`,
-    '※軌跡: 2026-11-16の実プレイ(ハード・旧市街・120秒生存)。自キャラの物理計算・着地などの演出・音は実プレイより少ない。画質違いを比べるときは、間に10分以上の冷却を置き、冷えた状態・同じ明るさ・充電なしで始める。',
+    '※軌跡: ' + (MAP === 'temple' ? '2026-12-04の実プレイ(超ベリーハード・暁鐘の寺・120秒生存・0.2秒ごとに間引き)' : '2026-11-16の実プレイ(ハード・旧市街・120秒生存)') + '。自キャラの物理計算・着地などの演出・音は実プレイより少ない。画質違いを比べるときは、間に10分以上の冷却を置き、冷えた状態・同じ明るさ・充電なしで始める。',
   ].join('\n');
 }
 
 const W0rq = () => { try { return frame.contentWindow.skyRenderQuality?.snapshot?.() || {}; } catch { return {}; } };
 async function boot() {
   try {
-    traj = await (await fetch('data/trajectory-old-town-hard-120s.json')).json();
+    traj = await (await fetch(TRAJ)).json();
+    if (DIFF) { try { origDiff = localStorage.getItem(DKEY); } catch {} try { localStorage.setItem(DKEY, DIFF); dTouched = true; } catch {} }
     if (QUALITY) {
       if (!QUALITIES.includes(QUALITY)) throw new Error('q は high / balanced / performance / minimum のどれかです');
       try { origQuality = localStorage.getItem(QKEY); } catch {}
       try { localStorage.setItem(QKEY, QUALITY); qTouched = true; } catch {}
     }
-    frame.src = '../index.html';
+    frame.src = PAGE;
     let waited = 0;
     for (;;) {
       await sleep(250); waited += 250;

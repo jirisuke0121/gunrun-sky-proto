@@ -46,8 +46,18 @@
   function leadBuffers(nav) {
     if (leadState?.nav === nav && leadState.base.length === nav.nodes.length && leadState.enemy.length === nav.E.length) return leadState;
     const n = nav.nodes.length, e = nav.E.length, room = e + 2 * n + 64;
+    // Outgoing edges as flat arrays, in the same order as nav.out (2026-12-04): the searches below visit the same
+    // edges in the same order, so the answers are the same, with less time spent reaching into arrays and edge
+    // objects (docs/TEMPLE_PERF_2026-12-04.md). Edges are only added while the page builds the graph, and a
+    // different edge count makes new buffers (check above).
+    const outStart = new Int32Array(n + 1);
+    for (let i = 0; i < n; i++) outStart[i + 1] = outStart[i] + (nav.out[i]?.length || 0);
+    const outEdge = new Int32Array(outStart[n]);
+    for (let i = 0; i < n; i++) if (nav.out[i]) outEdge.set(nav.out[i], outStart[i]);
+    const edgeTo = Int32Array.from(nav.E, edge => edge.to);
     return leadState = { nav, base: new Float64Array(n), arrival: new Float64Array(n), reached: new Float64Array(n * 2),
       enemy: new Float64Array(e), player: new Float64Array(e), keys: new Float64Array(room), values: new Int32Array(room),
+      outStart, outEdge, edgeTo,
       size: 0, key: 0, value: 0, frame: null, baseKey: null, enemyCost: null, playerCost: null };
   }
   function heapPush(h, key, value) {
@@ -100,7 +110,7 @@
   function value(name, fallback) {
     const p = profile();
     if (!p) return fallback;
-    if (name === "zombieSpeed") return range(p).end;
+    if (name === "zombieSpeed") return p.maxSpeed * speedScale(); // = range(p).end
     return name in p.values ? p.values[name] : fallback;
   }
   // Hard bosses are outside the ordinary-zombie budget: they must arrive even when the
@@ -248,9 +258,14 @@
     // zombies already on the map are spread once per frame, each candidate pair only adds itself to that result,
     // and per-edge costs are computed once per frame.
     escapeLead(start, enemies, { nav, enemyCost, playerCost, hooks, margin }) {
-      const count = nav.nodes.length, B = leadBuffers(nav), out = nav.out, E = nav.E;
+      const count = nav.nodes.length, B = leadBuffers(nav), E = nav.E, OS = B.outStart, OE = B.outEdge, TO = B.edgeTo;
       const alive = game.Jt.filter(e => !e.dead && e.node >= 0);
-      const frame = game.z.t + ':' + (window.skyIndoorAccess?.revision ?? 0) + ':' + active + ':' + game.U.sprintSpeed + ':' + game.U.gravity;
+      // Everything the per-edge costs read: the tier (or none: practice, mission), the movement settings and the
+      // indoor rooms. Until 2026-12-04 this also held the game time, so every squeeze attempt priced every edge
+      // again (83,000 on the temple map, about half of an attempt). No cost reads the time: pursuitCost uses the
+      // tier's top speed, not the ramp, and the fallbacks read only these settings (docs/TEMPLE_PERF_2026-12-04.md).
+      const U = game.U, frame = (window.skyIndoorAccess?.revision ?? 0) + ':' + active + ':' + !!window.skyPracticeMode + ':' +
+        !!game.z.mission + ':' + U.sprintSpeed + ':' + U.gravity + ':' + U.ladderSpeed + ':' + U.mantleReach + ':' + U.jumpVel + ':' + U.zombieSpeed;
       if (B.frame !== frame || B.enemyCost !== enemyCost || B.playerCost !== playerCost) {
         B.enemy.fill(NaN); B.player.fill(NaN); B.baseKey = null;
         B.frame = frame; B.enemyCost = enemyCost; B.playerCost = playerCost;
@@ -263,10 +278,11 @@
           const time = B.key, node = B.value;
           if (time > arrival[node]) continue;
           if (time > 20) break;
-          for (const id of out[node]) {
+          for (let q = OS[node], end = OS[node + 1]; q < end; q++) {
+            const id = OE[q];
             let cost = B.enemy[id];
             if (cost !== cost) cost = B.enemy[id] = enemyCost(E[id]);
-            const to = E[id].to, next = time + cost;
+            const to = TO[id], next = time + cost;
             if (next < arrival[to]) { arrival[to] = next; heapPush(B, next, to); }
           }
         }
@@ -288,10 +304,11 @@
         lead = Math.max(lead, Math.min(arrival[node], 30) - time);
         if (time > 8) continue;
         const offset = used ? count : 0;
-        for (const id of out[node]) {
+        for (let q = OS[node], end = OS[node + 1]; q < end; q++) {
+          const id = OE[q];
           let cost = B.player[id];
           if (cost !== cost) cost = B.player[id] = playerCost(E[id]);
-          const to = E[id].to, next = time + cost, target = to + offset;
+          const to = TO[id], next = time + cost, target = to + offset;
           if (next < reached[target] && next < arrival[to] - margin) { reached[target] = next; heapPush(B, next, target); }
         }
         if (!used && time >= hookCD) for (const hook of hooks[node] || []) {
@@ -306,7 +323,7 @@
       if (!p) return fallback;
       // Assume the fastest approach, including the short attack acceleration.
       // Slow beams and lost-sight wandering must not manufacture a safe route.
-      const speed = range(p).end * 1.2, h = edge.climb || 0;
+      const speed = p.maxSpeed * speedScale() * 1.2, h = edge.climb || 0; // = range(p).end * 1.2, without an object per edge
       if (edge.kind === 6) return window.skyLeapOK?.(edge) ? .28 : Infinity;
       if (edge.kind === 7) return .3 + Math.sqrt(2 * Math.max(0, edge.fall || 0) / game.U.gravity);
       if (edge.kind === 5) return h / ladderSpeed + .8;
