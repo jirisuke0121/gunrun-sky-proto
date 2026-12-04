@@ -23,7 +23,10 @@ const VIEWS = [
   ['shot-v6-monks', [19.5, 59.5, 10.5], [-4, 46, 4], 72],
   ['shot-v6-court', [22, 21.5, 2.2], [40, 36, 6], 78],
   ['shot-v5-hill', [86.5, 59.5, 11.2], [52, 34, 2], 72],
+  // v20：地面から（建物を寺に見せる前後）
+  ['shot-v20-cloister', [24, 27.5, 1.7], [15, 26.5, 4.5], 74], ['shot-v20-kodo', [30, 42.5, 1.7], [38, 52, 5], 76], ['shot-v20-pagoda', [56.5, 26, 1.7], [66, 32, 12], 74],
 ];
+const ONLY = process.env.SHOT_ONLY ? new RegExp(process.env.SHOT_ONLY) : null; if (ONLY) VIEWS.splice(0, VIEWS.length, ...VIEWS.filter(v => ONLY.test(v[0])));
 (async () => {
   const { page, errors, close } = await open({ difficulty: 'normal', viewport: { width: 1280, height: 720 }, query: (process.env.SHOT_QUERY || '') + (process.env.TEMPLE_TV ? '&tv=' + process.env.TEMPLE_TV : '') });
   await page.addStyleTag({ content: 'body *{visibility:hidden!important} canvas{visibility:visible!important}' });
