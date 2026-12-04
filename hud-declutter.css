@@ -5,7 +5,7 @@
 .hud-hide{visibility:hidden!important}
 /* Marker: at the screen edge only the ring and the distance (the place name was clipped); no name under a hook diamond. */
 .markmark.edge b{display:none}
-body:has(#hookMark.on) #markMark b,body:has(#hookMark.on) #markMark span{display:none}
+.has-hook-on:not(#_) body #markMark b,.has-hook-on:not(#_) body #markMark span{display:none}
 /* Skill labels: the second line already names the skill, so the small state text shows only when it carries news. */
 #skillDock [data-quiet]{visibility:hidden}
 /* EMPTY sits on the ammo counter, smaller. */

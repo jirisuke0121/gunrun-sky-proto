@@ -217,7 +217,7 @@ export function createWeaponDrops(sky, game) {
   }
   function frame() {
     const playing = !window.skyPracticeMode && sky.modeRef() === 'play' && !z.over && !z.mission;
-    root.visible = playing; status.hidden = !playing;
+    root.visible = playing;
     const active = items.filter(i => i.node);
     for (const item of items) {
       item.group.visible = !!item.node;
@@ -232,7 +232,8 @@ export function createWeaponDrops(sky, game) {
       item.pillarMaterial.opacity = PILLAR_OPACITY * strength; item.glowMaterial.opacity = PILLAR_GLOW_OPACITY * strength;
     }
     // The crates (beam, ring) stay; the text guidance ("○の箱 ○m · 触れて武器・弾を補充") is no longer shown.
-    status.hidden = true;
+    // Written only when it changes (12/04): it used to flip false -> true every frame, which re-styled the HUD each frame.
+    if (!status.hidden) status.hidden = true;
     document.body.dataset.skyWeaponDrops = JSON.stringify({ interval: WEAPON_DROP_INTERVAL, limit: WEAPON_DROP_LIMIT,
       elapsed: +elapsed.toFixed(2), next: +next.toFixed(2), spawned, collected, candidates: candidates.length, weapon: U.weapon | 0,
       items: active.map(i => ({ weapon: TYPES[i.type].name, position: [i.node.x, i.node.y, i.node.z], age: +i.age.toFixed(2), falling: i.age < FALL_SECONDS })) });

@@ -30,7 +30,7 @@ html:not(.touch) #learnMoveCue{bottom:27px;left:26px;background:#28271fc9;paddin
 @media(max-height:360px){#learnHeader{padding:5px 8px}#learnTitle{font-size:14px}#learnHint{font-size:11px;margin-top:2px}#learnChapter{font-size:9px}#learnModes{bottom:62px;width:330px}#learnModes button{min-height:46px;padding:5px 8px;gap:6px}#learnModes button b{font-size:12px}#learnModes button small{font-size:10px}#learnGo{min-height:42px;font-size:13px}#learnMoveCue{bottom:144px}}
 
 html:not(.touch) #learnHeader{left:230px}
-body.guided-intro:has(#clarityRail[data-notice=true]) #learnHint{display:none}
+.has-clarity-notice:not(#_) body.guided-intro #learnHint{display:none}
 /* A paused, visual choice. Native game controls remain unchanged underneath. */
 #learnChoice{position:absolute;inset:0;z-index:55;display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));box-sizing:border-box;background:#0e1823f5;color:#f5eedc;font-family:var(--font)}
 #learnChoice[hidden]{display:none!important}

@@ -73,7 +73,7 @@ html.touch .hud-tl .hud-detail:has(#hFlash){display:none}
   border-radius:6px;background:var(--hud-card);color:var(--hud-ink);
 }
 #pauseRunStatus{line-height:1.8}
-#app:has(#ovOver:not([hidden])) #hud,#app:has(#ovPause:not([hidden])) #hud{opacity:0}
+.has-app-over:not(#_) #app #hud,.has-app-pause:not(#_) #app #hud{opacity:0}
 .tb{color:var(--hud-ink);border-color:rgba(239,230,201,.62);text-shadow:var(--hud-shadow)}
 .tb small{display:block;margin-top:1px;font-size:10px;font-weight:600;color:var(--hud-sub);letter-spacing:0}
 #tFlash,#tFlash.empty{line-height:1.15;white-space:normal;text-align:center}

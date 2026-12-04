@@ -14,6 +14,6 @@
 #ammoBox.ammo-empty #weaponIcon::before,#ammoBox.ammo-empty #weaponIcon::after{content:"";position:absolute;left:-3px;right:-3px;top:calc(50% - 1.5px);height:3px;border-radius:2px;background:#ff3347;box-shadow:0 0 0 1px #0008;transform:rotate(45deg)}
 #ammoBox.ammo-empty #weaponIcon::after{transform:rotate(-45deg)}
 @media (prefers-reduced-motion:no-preference){#ammoEmptyNote{animation:edgePinPulse .8s ease-in-out infinite}}
-body:has(#ovPause:not([hidden])) .edge-pin,body:has(#ovOver:not([hidden])) .edge-pin,body:has(#ovPause:not([hidden])) #ammoEmptyNote,body:has(#ovOver:not([hidden])) #ammoEmptyNote{display:none}
+.has-pause:not(#_) body .edge-pin,.has-over:not(#_) body .edge-pin,.has-pause:not(#_) body #ammoEmptyNote,.has-over:not(#_) body #ammoEmptyNote{display:none}
 /* The soft red edge stays as the "how close" cue, but the pins now carry the direction. */
 #threatEdge{opacity:.6}

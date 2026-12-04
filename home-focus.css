@@ -136,7 +136,7 @@ html:not(.dev) .challenge-select details,html:not(.dev) .map-select{display:none
 .keysBefore{display:none}body[data-sky-camera-mode=before] .keysBefore{display:inline}body[data-sky-camera-mode=before] .keysAfter{display:none}
 .sky-lobby #bSettings,.guided-intro #bSettings{background:#162330;color:#dce3e8;border-color:#657380}
 /* The lobby has its own Settings action; the floating menu is for play. */
-.sky-lobby:has(#ovStart:not([hidden])) #bSettings{display:none}
+.has-start:not(#_) .sky-lobby #bSettings{display:none}
 /* Language switch outside the home layout (other pages) stays reachable. */
 #langToggle{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:50;min-height:44px;padding:8px 14px;background:#162330;color:#dce3e8;border:1px solid #657380;border-radius:5px;font:inherit;font-size:14px;color-scheme:dark;max-width:min(62vw,240px);text-overflow:ellipsis;cursor:pointer}
 #langToggle[hidden]{display:none}

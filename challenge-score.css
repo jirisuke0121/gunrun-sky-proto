@@ -101,7 +101,7 @@
 
 /* Combat and escape feedback stay above the action, with no shake or opaque screen flash. */
 .uc-breakdown .uc-damage-icon{font-size:28px;line-height:1;text-align:center;color:#dce3e8}
-#hud:has(#threatFeedback:not([hidden])) #startGuide{visibility:hidden}
+.has-hud-threat:not(#_) #hud #startGuide{visibility:hidden}
 #threatHit[hidden],#threatFeedback[hidden]{display:none}
 
 /* Survival milestone: progress to the next payout, and the payout badge. */
