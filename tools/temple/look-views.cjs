@@ -1,0 +1,48 @@
+// 暁鐘の寺の見た目：固定の 10 視点（ホームの絵＋遊んでいる高さ）を撮り、明るさ（平均の輝度）と描画回数を出す。見た目を直す前後で比べる。
+//   node tools/temple/look-views.cjs <出力フォルダ> [追加の query]      例：... /tmp/out '&tv=oldsurface'（12/04 の塗りを外した前）
+//   夜（ふつうの開始直後）と、夜明け（残り 1 秒）の 2 つの時刻で撮る。人・追手は写さない。
+const path = require('node:path'), fs = require('node:fs'); const { open } = require('./harness.cjs');
+const outDir = process.argv[2]; if (!outDir) throw new Error('出力フォルダ'); fs.mkdirSync(outDir, { recursive: true });
+const query = process.argv[3] || '', ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, WHEN = process.env.WHEN ? process.env.WHEN.split(',') : null;
+// [名前, 目の位置 (E,N,H), 見る先 (E,N,H), 画角]
+const VIEWS = [
+  ['home', [89.8, 47.8, 14.6], [60, 37.5, 7.5], 68],
+  ['start', [36, 2.9, 11.6], [36, 20, 7], 70],          // 山門の楼の上（開始位置の後ろ 3 m）
+  ['court', [48, 12, 1.8], [70, 22, 2.5], 70],          // 東の庭の地面の高さ（五重塔へ）
+  ['cliff', [24, 48, 7.5], [12, 62, 7], 70],            // 北の崖（講堂の屋根から）
+  ['roofs', [-5.5, 25.2, 7.8], [-5.5, 52, 5.6], 72],    // 回廊の屋根の上
+  ['pagoda', [56, 24, 6.5], [66, 32, 7.5], 70],         // 五重塔の階段
+  ['torii', [56, 44, 6.4], [74, 52, 4.4], 70],          // 鳥居の上の道
+  ['hill', [91.5, 50, 11.5], [44, 38, 3], 70],          // 裏山
+  ['eave', [30, 27, 6.4], [36, 32, 5.6], 70],           // 近くの瓦屋根と軒
+  ['wall', [56, 26, 5.4], [64, 31, 6.2], 66],           // 五重塔の白壁（近く）
+];
+(async () => {
+  const { page, errors, close } = await open({ difficulty: 'normal', query, viewport: { width: 960, height: 540 } });
+  await page.addStyleTag({ content: 'body *{visibility:hidden!important} canvas{visibility:visible!important}' });
+  await page.evaluate(() => { const g = __game, s = __skyInternals; for (const z of g.zombies) { s.ue.remove(z.m.root); if (z.pool) s.ue.remove(z.pool); } g.zombies.length = 0;
+    g.GAME.spawnT = g.GAME.surgeT = 1e9; g.P.invuln = 1e9; for (let i = 0; i < 10; i++) g.frameOnce(1 / 60);
+    s.ue.traverse(o => { if (o.isSkinnedMesh) o.visible = false; }); const pr = g.P.m?.root || g.P.mesh || s.c?.mesh; if (pr) pr.visible = false;
+    for (const cv of document.querySelectorAll('canvas')) if (cv !== g.debug.renderer.domElement) cv.style.display = 'none'; });
+  await page.waitForFunction(() => !window.skyTempleDress?.textures || window.skyTempleDress.textures.loaded >= 3, null, { timeout: 30000 }).catch(() => {});
+  const rows = [];
+  for (const [when, t] of [['night', null], ['dawn', 119]].filter(([w]) => !WHEN || WHEN.includes(w))) {
+    if (t != null) await page.evaluate(t => { const g = __game, s = __skyInternals; s.z.t = t; for (let i = 0; i < 30; i++) { g.P.invuln = 1e9; g.frameOnce(1 / 60); } s.ue.traverse(o => { if (o.isSkinnedMesh) o.visible = false; }); }, t);
+    for (const [name, from, to, fov] of VIEWS.filter(([n]) => !ONLY || ONLY.includes(n))) {
+      const info = await page.evaluate(({ from, to, fov }) => { const g = __game, d = g.debug, T = window.SKY_TEMPLE, cam = d.camera; const r = d.renderer; r.info.autoReset = false;
+        const [x, y, z] = T.at(...from), [tx, ty, tz] = T.at(...to); cam.fov = fov; cam.aspect = 960 / 540; cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
+        r.info.reset(); r.render(d.scene, cam); return { calls: r.info.render.calls, tris: r.info.render.triangles }; }, { from, to, fov });
+      const file = path.join(outDir, `${when}-${name}.png`); await page.screenshot({ path: file });
+      rows.push({ when, name, ...info, file });
+    }
+  }
+  await close();
+  // 明るさ：平均の輝度（0〜255）と、暗い画素（輝度 40 未満）の割合
+  const { execFileSync } = require('node:child_process');
+  const py = `import sys,json\nfrom PIL import Image\nimport numpy as np\nout=[]\nfor f in sys.argv[1:]:\n a=np.asarray(Image.open(f).convert('RGB')).astype(float); l=a@[0.299,0.587,0.114]; out.append([round(l.mean(),1),round(float((l<40).mean())*100,1)])\nprint(json.dumps(out))`;
+  const lum = JSON.parse(execFileSync('python3', ['-c', py, ...rows.map(r => r.file)]).toString());
+  rows.forEach((r, i) => { r.luma = lum[i][0]; r.dark = lum[i][1]; });
+  for (const r of rows) console.log(`${r.when.padEnd(5)} ${r.name.padEnd(7)} 輝度 ${String(r.luma).padStart(5)}  暗い画素 ${String(r.dark).padStart(4)}%  描画 ${r.calls}  三角形 ${r.tris}`);
+  fs.writeFileSync(path.join(outDir, 'views.json'), JSON.stringify(rows, null, 1));
+  if (errors.length) console.log('errors:', errors.slice(0, 3));
+})().catch(e => { console.error(e); process.exit(1); });

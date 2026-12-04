@@ -26,9 +26,13 @@
     stone: { file: 'temple-stone.jpg', amt: 0.6, scale: 1 / 3.2 },
   };
   // 当たりの箱（finish の mats）の素材 → 貼る絵。岩（崖）と地面（広い床）は苔石を薄く・大きく（強いと遠目に汚れて見えた）。
-  const BY_KIND = { roof: 'roof', wood: 'wood', post: 'wood', stone: 'stone', rock: ['stone', 0.5, 1 / 4.5], ground: ['stone', 0.25, 1 / 6] };
+  // 12/04（SURF）：模様（下の PATTERNS）を足す面は、絵を薄く・細かくして「石の中の粒」にだけ使う（大きく伸ばした絵が雲や雪に見えた）。
+  const SURF = !TV.has('oldsurface');
+  const BY_KIND = SURF ? { roof: 'roof', wood: 'wood', post: 'wood', stone: ['stone', 0.35, 1 / 1.6], rock: ['stone', 0.3, 1 / 1.8], ground: null }
+    : { roof: 'roof', wood: 'wood', post: 'wood', stone: 'stone', rock: ['stone', 0.5, 1 / 4.5], ground: ['stone', 0.25, 1 / 6] };
   // 見た目のメッシュ（dressRoofs の temple-dress-<素材>）→ 貼る絵。
-  const BY_DRESS = { roof: 'roof', wood: 'wood', post: 'wood', wains: 'wood', stone: 'stone', rockface: ['stone', 0.5, 1 / 4.5] };
+  const BY_DRESS = SURF ? { roof: 'roof', wood: 'wood', post: 'wood', wains: 'wood', deck: 'wood', bark: ['wood', 0.9, 1 / 1.2], stone: ['stone', 0.35, 1 / 1.6], rockface: ['stone', 0.3, 1 / 1.8] }
+    : { roof: 'roof', wood: 'wood', post: 'wood', wains: 'wood', stone: 'stone', rockface: ['stone', 0.5, 1 / 4.5] };
 
   function patchTextures() {
     const G = game.Geom; if (!G || !G.CanvasTexture) return null;
@@ -83,6 +87,141 @@
     }
     game.ue.traverse(o => { const m = /^temple-dress-(.+)$/.exec(o.name || ''), rule = m && BY_DRESS[m[1]]; if (!o.isMesh || !rule) return; const [key, amt, scale] = Array.isArray(rule) ? rule : [rule]; patch(o.material, key, amt, scale); });
     return out;
+  }
+
+
+  // ── (3) 面の模様（12/04）：絵を使わず、世界座標からシェーダーで描く（ファイル 0・描画回数は変わらない）。?tv=oldsurface で前。
+  //   地面＝玉砂利、白砂＝細かい粒、参道＝石畳、崖・岩＝石垣（野面積み）、石の基壇・石段・灯籠＝切石、白壁＝漆喰のムラ、瓦＝大きな色むら（絵はそのまま）、
+  //   鳥居の上の板＝板の継ぎ目、苔＝むら。色は面の色に掛けるだけ（平均はほぼ 1。地面と白砂だけ少し下げる：夜に雪に見えた）。
+  //   細かい模様は、画素より細かくなる遠くでは平均の明るさへ溶かす（fwidth。ちらつき・モアレを出さない）。
+  const GLSL_LIB = `
+    float pgH(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+    float pgN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(pgH(i), pgH(i + vec2(1, 0)), f.x), mix(pgH(i + vec2(0, 1)), pgH(i + vec2(1, 1)), f.x), f.y); }
+    float pgF(vec2 p) { return 0.5 * pgN(p) + 0.3 * pgN(p * 2.03 + 7.1) + 0.2 * pgN(p * 4.07 + 3.3); }
+    // 玉砂利の粒：いちばん近い点までの距離（3×3 のマス）。粒の中ほどは明るく、粒の間は暗い。粒ごとに明るさが違う。
+    vec2 pgPebble(vec2 p, float edge) { vec2 i = floor(p), f = fract(p); float d1 = 9.0, d2 = 9.0; float id = 0.0;
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), o = vec2(pgH(i + g), pgH(i + g + 17.3)) * 0.8 + 0.1; float d = length(g + o - f);
+        if (d < d1) { d2 = d1; d1 = d; id = pgH(i + g + 3.1); } else if (d < d2) d2 = d; }
+      return vec2(smoothstep(0.0, edge, d2 - d1), id); }
+    float pgFade(vec2 uv, float lo, float hi) { vec2 w = fwidth(uv); return 1.0 - smoothstep(lo, hi, max(w.x, w.y)); }
+    // 石を積んだ面（目地の濃さ・石ごとのむら）。uv は m、rowH は段の高さ、wMin/wVar は石の長さ、jw は目地の幅（m）。
+    float pgStones(vec2 uv, float rowH, float wMin, float wVar, float jw, float jointK, float var, float bond) {
+      float row = floor(uv.y / rowH), w = wMin + wVar * pgH(vec2(row, 1.7));
+      float x = (uv.x + (bond > 0.5 ? mod(row, 2.0) * 0.5 * w : pgH(vec2(row, 9.2)) * 3.0)) / w;
+      vec2 f = vec2(fract(x), fract(uv.y / rowH)); vec2 cell = vec2(floor(x), row);
+      float d = min(min(f.x, 1.0 - f.x) * w, min(f.y, 1.0 - f.y) * rowH);
+      float aa = max(fwidth(uv.x), fwidth(uv.y)) * 1.2, fade = pgFade(uv / rowH, 0.12, 0.45);
+      float j = smoothstep(jw, jw + aa, d);
+      float tone = 1.0 + var * (pgH(cell + 0.37) - 0.5) * 2.0;
+      float relief = 1.0 + 0.07 * smoothstep(0.55, 1.0, f.y) - 0.06 * (1.0 - smoothstep(0.0, 0.35, f.y)); // 石の上の角は明るく、下は影
+      float k = mix(jointK, tone * relief, j);
+      return mix(1.0 - (1.0 - jointK) * 0.12, k, fade);
+    }`;
+  // 面ごとの模様。W = 世界の位置、N = 面の向き（世界）。k に掛ける値を入れる。
+  const PATTERNS = {
+    // 玉砂利：7 cm の粒のむら＋3 m のむら。平均 0.9（夜に白い雪原に見えたので少し下げる）。
+    gravel: `vec2 p = W.xz; float co = pgF(p * 0.33); float ff = pgFade(p * 22.0, 0.3, 0.9); vec2 pb = ff > 0.0 ? pgPebble(p * 22.0, 0.35) : vec2(1.0, 0.5);
+      float mid = pgN(p * 2.2); k = 0.72 + 0.16 * co + 0.06 * mid + mix(0.0, (pb.y - 0.5) * 0.24 + (pb.x - 0.7) * 0.3, ff);`,
+    // 白砂：細かい粒だけ（砂紋の線は temple-world.js の線のまま）。平均 0.94。
+    sand: `vec2 p = W.xz; float fine = pgH(floor(p * 22.0)); float ff = pgFade(p * 22.0, 0.35, 1.1); k = 0.9 + 0.07 * pgF(p * 0.5) + (fine - 0.5) * 0.14 * ff;`,
+    // 石畳（参道）：90 × 60 cm の敷石を半分ずらし、目地 3 cm。石ごとに明るさが違う。
+    paving: `vec2 p = W.xz; vec2 an = abs(N.xz); k = pgStones(vec2(p.x, p.y), 0.6, 0.9, 0.0, 0.025, 0.55, 0.09, 1.0) * (0.96 + 0.08 * pgN(p * 3.0));`,
+    // 石垣：横向きの面は段 55 cm・長さ 0.8〜1.4 m の石、目地 4 cm（濃く）。上向きの面は大きなむらだけ。
+    masonry: `vec3 an = abs(N); if (an.y > 0.7) { k = 0.9 + 0.2 * pgF(W.xz * 0.6); } else { vec2 uv = an.x > an.z ? vec2(W.z, W.y) : vec2(W.x, W.y);
+      // 野面積み：横長の不揃いな石（約 1.1 × 0.7 m）。石ごとの明るさ、縁は暗く・中ほどは明るい。遠くでは平均へ。
+      vec2 q = uv / vec2(1.1, 0.7); float fd = pgFade(q, 0.12, 0.4); vec2 st = fd > 0.0 ? pgPebble(q, 0.07) : vec2(1.0, 0.5);
+      float tone = 0.84 + 0.3 * st.y; k = mix(0.93, mix(0.42, tone * (0.92 + 0.1 * st.x), st.x), fd) * (0.92 + 0.16 * pgF(uv * 0.35)); }`,
+    // 切石：横向きの面は段 45 cm・長さ 1.1 m（半分ずらし）、上向きの面は 90 cm 角の板石。目地は細く薄く。
+    ashlar: `vec3 an = abs(N); if (an.y > 0.7) { k = pgStones(W.xz, 0.9, 0.9, 0.0, 0.015, 0.7, 0.06, 1.0); } else { vec2 uv = an.x > an.z ? vec2(W.z, W.y) : vec2(W.x, W.y);
+      k = pgStones(uv, 0.45, 1.1, 0.0, 0.018, 0.66, 0.07, 1.0); }`,
+    // 漆喰：大きなムラ（±5%）と細かいざらつき。
+    plaster: `vec3 an = abs(N); vec2 uv = an.y > 0.7 ? W.xz : (an.x > an.z ? vec2(W.z, W.y) : vec2(W.x, W.y)); k = 0.94 + 0.1 * pgF(uv * vec2(0.35, 0.7)) + 0.04 * (pgN(uv * 5.0) - 0.5) * pgFade(uv * 5.0, 0.3, 1.0);`,
+    // 本瓦：斜面の下る向きに、丸瓦の明るい筋（30 cm おき）と平瓦の溝、29 cm ごとの段。遠くでは平均へ。
+    // 瓦：近くは瓦の絵のまま（絵の方が良く見えた）。4 m ほどの大きな色むら（雨の筋・苔）を足して、同じ柄の繰り返しを目立たなくする。
+    tile: `vec2 q = abs(N.y) > 0.3 ? W.xz : vec2(W.x + W.z, W.y); k = 0.9 + 0.16 * pgF(q * 0.25) + 0.05 * pgN(q * vec2(0.6, 2.2));`,
+    // 板：鳥居の上の道。板幅 22 cm・継ぎ目 1 cm、板ごとに色が違う。
+    planks: `vec3 an = abs(N); if (an.y > 0.7) { vec2 p = W.xz; float b = floor(p.y / 0.22) + floor(p.x / 0.22) * 0.0; vec2 f = fract(p / 0.22);
+      float j = smoothstep(0.03, 0.08, min(f.y, 1.0 - f.y)); float fade = pgFade(p / 0.22, 0.18, 0.5); k = mix(0.95, mix(0.55, 0.9 + 0.2 * pgH(vec2(b, 4.1)), j), fade); }`,
+    // 苔：濃いむらと、乾いた明るいむら。
+    moss: `vec2 p = W.xz; float a = pgF(p * 0.45), b = pgF(p * 2.3 + 5.0), c = pgH(floor(p * 9.0)); float cf = pgFade(p * 9.0, 0.3, 0.9);
+      k = mix(0.5, 1.12, smoothstep(0.3, 0.62, a)) * (0.88 + 0.24 * b) * (1.0 + (c - 0.5) * 0.16 * cf);`,
+  };
+  const PAT_KIND = { ground: 'gravel', rock: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile' };
+  const PAT_DRESS = { sand: 'sand', path: 'paving', rockface: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', deck: 'planks', moss: 'moss' };
+  function patchPatterns() {
+    const out = { patched: 0 }, seen = new Set();
+    const patch = (mat, name) => {
+      if (!mat || seen.has(mat) || !PATTERNS[name] || !(mat.isMeshStandardMaterial || mat.isMeshLambertMaterial || mat.isMeshPhongMaterial)) return; seen.add(mat);
+      const prev = mat.onBeforeCompile;
+      mat.onBeforeCompile = (shader, renderer) => {
+        if (prev) prev.call(mat, shader, renderer);
+        shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec3 vPgW; varying vec3 vPgN;\nvoid main() {')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vPgW = (modelMatrix * vec4(transformed, 1.0)).xyz; vPgN = normalize(mat3(modelMatrix) * objectNormal);');
+        shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec3 vPgW; varying vec3 vPgN;\n' + GLSL_LIB + '\nvoid main() {')
+          .replace('#include <map_fragment>', `#include <map_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN); float k = 1.0; ${PATTERNS[name]} diffuseColor.rgb *= k; }`);
+      };
+      const prevKey = mat.customProgramCacheKey && mat.customProgramCacheKey.bind(mat);
+      mat.customProgramCacheKey = () => (prevKey ? prevKey() : '') + `|templePat:${name}`;
+      mat.needsUpdate = true; out.patched++;
+    };
+    for (const b of game.jn || []) { const name = PAT_KIND[b.templeKind]; if (name && b.mesh) b.mesh.traverse(o => { if (o.isMesh) patch(o.material, name); }); }
+    game.ue.traverse(o => { const m = /^temple-dress-(.+)$/.exec(o.name || ''), name = m && PAT_DRESS[m[1]]; if (o.isMesh && name) patch(o.material, name); });
+    return out;
+  }
+
+  // ── (3b) ジップラインの柱（12/04）：エンジンが立てる黒い柱（0.14 × 2.6 m）を、鳥居・柱と同じ朱にする（夜に黒い棒の十字に見えた）。形・当たりは同じ。
+  function zipPosts() {
+    const G = game.Geom; let n = 0, mat = null; const v = { x: 0, y: 0, z: 0 };
+    game.ue.traverse(o => { const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || !m.color || m.color.getHex() !== 0x3a3632 || !o.geometry) return;
+      const gg = o.geometry; gg.boundingBox || gg.computeBoundingBox(); const b = gg.boundingBox, sx = b.max.x - b.min.x, sy = b.max.y - b.min.y, sz = b.max.z - b.min.z;
+      if (Math.abs(sx - 0.14) > 0.03 || Math.abs(sz - 0.14) > 0.03 || Math.abs(sy - 2.6) > 0.2) return;
+      mat = mat || new G.Standard({ color: 0x8a3524, roughness: 0.9 }); o.material = mat; n++; });
+    return n;
+  }
+
+  // ── (4) 壁の足もとの影（12/04）：壁・石垣・基壇が床に立つ所に、外へ 1 m の柔らかい暗い帯（contact-shadow.js と同じ考え。寺は壁の箱が地面の下から立つので、
+  //   床の高さを地図の箱から探す）。1 回の描画。?tv=oldsurface で無し。
+  function contactBand() {
+    const G = game.Geom, T = window.SKY_TEMPLE; if (!G || !G.BufferGeometry || !T) return null;
+    const S = MAP.solids.filter(r => !r.hidden && r.kind !== 'void' && r.kind !== 'pond');
+    const CELL = 6, grid = new Map(), key = (i, j) => i * 100003 + j;
+    for (const r of S) for (let i = Math.floor(r.e0 / CELL); i <= Math.floor(r.e1 / CELL); i++) for (let j = Math.floor(r.n0 / CELL); j <= Math.floor(r.n1 / CELL); j++) { const k = key(i, j); (grid.get(k) || grid.set(k, []).get(k)).push(r); }
+    const near = (e, n) => grid.get(key(Math.floor(e / CELL), Math.floor(n / CELL))) || [];
+    const inside = (r, e, n) => e > r.e0 + 1e-3 && e < r.e1 - 1e-3 && n > r.n0 + 1e-3 && n < r.n1 - 1e-3;
+    const top = (e, n, lim) => { let h = null; for (const r of near(e, n)) if (inside(r, e, n) && r.h1 <= lim && (h == null || r.h1 > h)) h = r.h1; return h; };
+    // 床から 0.5 m より高い物が立っている点は帯を置かない（低い縁石・基壇の縁は越えて置く：帯はその下に隠れるだけ）
+    const blocked = (e, n, y, self) => near(e, n).some(r => r !== self && inside(r, e, n) && r.h0 < y + 1.2 && r.h1 > y + 0.5);
+    const W = 1.0, STEP = 0.5, pos = [], shade = [];
+    const quad = (a, b, c, d) => { for (const [p, sh] of [[a, 1], [b, 1], [c, 0], [a, 1], [c, 0], [d, 0]]) { pos.push(...T.at(...p)); shade.push(sh); } };
+    let runs = 0;
+    for (const w of S) {
+      if (!['wall', 'stone', 'rock'].includes(w.kind) || w.type === 'mono' || w.gable || w.stair) continue;
+      if ((w.e1 - w.e0) * (w.n1 - w.n0) > 700) continue;
+      for (const [fixed, sign, lo, hi, fixedIsE] of [[w.e0, -1, w.n0, w.n1, true], [w.e1, 1, w.n0, w.n1, true], [w.n0, -1, w.e0, w.e1, false], [w.n1, 1, w.e0, w.e1, false]]) {
+        let start = null, last = null, y0 = null;
+        const flush = () => { if (start === null) return; const a = start, b = last + STEP / 2, P = (t, d) => fixedIsE ? [fixed + sign * d, t, y0 + 0.016] : [t, fixed + sign * d, y0 + 0.016];
+          quad(P(a, 0), P(b, 0), P(b, W), P(a, W)); runs++; start = null; };
+        for (let t = lo + STEP / 2; t < hi; t += STEP) {
+          const pe = fixedIsE ? fixed + sign * W * 0.5 : t, pn = fixedIsE ? t : fixed + sign * W * 0.5, fe = fixedIsE ? fixed + sign * W : t, fn = fixedIsE ? t : fixed + sign * W;
+          const y = top(fe, fn, w.h1 - 1.2); // 床：壁から 1 m 外の面
+          const ok = y != null && w.h0 <= y + 0.02 && w.h1 >= y + 1.2 && !blocked(pe, pn, y, w) && !blocked(fe, fn, y, w);
+          if (ok && (start === null || Math.abs(y - y0) < 0.01)) { if (start === null) { start = t - STEP / 2; y0 = y; } last = t; }
+          else { flush(); if (ok) { start = t - STEP / 2; y0 = y; last = t; } }
+        }
+        flush();
+      }
+    }
+    if (!pos.length) return null;
+    const geo = new G.BufferGeometry(); geo.setAttribute('position', new G.Float32Attribute(new Float32Array(pos), 3)); geo.setAttribute('aShade', new G.Float32Attribute(new Float32Array(shade), 1));
+    const mat = new G.Basic({ color: 0x241a24, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    mat.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aShade; varying float vShade;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShade = aShade;');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vShade;\nvoid main() {').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= 0.5 * pow(vShade, 1.6);');
+    };
+    mat.customProgramCacheKey = () => 'temple-contact-v1';
+    const mesh = new G.Mesh(geo, mat); mesh.name = 'temple-contact'; mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.castShadow = mesh.receiveShadow = false;
+    game.ue.add(mesh);
+    return { runs, triangles: pos.length / 9 };
   }
 
   // ── (1) 環境音 ─────────────────────────────────────────────
@@ -147,5 +286,6 @@
   }
 
   if (Q.get('texture') !== '0') api.textures = patchTextures();
+  if (SURF) { try { api.patterns = patchPatterns(); } catch (e) { console.warn('temple patterns skipped', e); } try { api.contact = contactBand(); } catch (e) { console.warn('temple contact skipped', e); } try { api.zipPosts = zipPosts(); } catch (e) { console.warn('temple zip posts skipped', e); } }
   if (Q.get('ambient') !== '0') api.ambient = startAmbient();
 })();
