@@ -716,7 +716,7 @@
     //   倒れるかどうかは落ちる高さで決まる（zombie-fall.js：押されて 4.5 m 以上落ちたら倒れる）。鐘楼の上にいる追手は近いほうの池（南か北）へ押す：
     //   東は回廊の屋根・西は石段で、まっすぐ外へ押しても落ちないため。次に効くまで 60 秒（v19e）。その間につかむと小さく鳴るだけ。
     if (MAP.ropes.length && root.requestAnimationFrame) { let was = false;
-      const ring = (k = 1) => { const g = root.__game, ctx = g && g.Ut && g.Ut.ctx, out = g && g.Ut && g.Ut.master; if (!ctx || !out || ctx.state !== 'running' || !(g.U.volume > 0) || root.document.hidden) return;
+      const ring = (k = 1) => { const g = root.__skyInternals || root.__game, ctx = g && g.Ut && g.Ut.ctx, out = g && g.Ut && g.Ut.master; if (!ctx || !out || ctx.state !== 'running' || !(g.U.volume > 0) || root.document.hidden) return;
         const t = ctx.currentTime; for (const [f, v0, d] of [[98, .5, 4.5], [196.5, .26, 3.2], [247, .15, 2.4], [394, .07, 1.6]]) { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; v.gain.setValueAtTime(v0 * .6 * k, t); v.gain.exponentialRampToValueAtTime(.0001, t + d * (k < 1 ? .5 : 1)); o.connect(v); v.connect(out); o.start(t); o.stop(t + d); o.onended = () => { o.disconnect(); v.disconnect(); }; } };
       const B = MAP.bell, plat = B && MAP.solids.find(s => s.id === B.base);
       const bell = root.skyTempleBell = { last: -1e9, strikes: 0, hits: 0, fx: null,
