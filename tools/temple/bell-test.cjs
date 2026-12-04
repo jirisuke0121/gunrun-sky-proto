@@ -21,10 +21,10 @@ const CASES = [
       out.push({ name: name + (P[0] < 20 ? '／人は綱の所' : ''), hit, dead: !!zb.dead, drop: +(y0 - low).toFixed(1), at: [+E.toFixed(1), +N.toFixed(1), +zb.pos.y.toFixed(1)], tr });
     }
     // 25 秒のあいだは効かない
-    const z = sky.z, t = z.t; bell.last = t - 10; const again = bell.strike(); bell.last = t - 26; const ready = bell.ready();
+    const z = sky.z, t = z.t; bell.last = t - 10; const again = bell.strike(); bell.last = t - T.MAP.bell.cool - 1; const ready = bell.ready();
     return { out, again, ready };
   }, CASES);
   for (const r of rows.out) console.log(`${r.name.padEnd(14, '　')} 当たり ${r.hit}  倒れた ${r.dead ? '○' : '×'}  落ちた ${r.drop} m  3 秒後 ${JSON.stringify(r.at)}${process.env.TRACE ? '  ' + JSON.stringify(r.tr) : ''}`);
-  console.log(`撞いて 10 秒後にもう一度：当たり ${rows.again}（0 なら効かない）／26 秒後：${rows.ready ? '撞ける' : '撞けない'}`);
+  console.log(`撞いて 10 秒後にもう一度：当たり ${rows.again}（0 なら効かない）／効くまでの秒＋1 秒後：${rows.ready ? '撞ける' : '撞けない'}`);
   console.log('ページのエラー', JSON.stringify(errors.slice(0, 3))); await close();
 })().catch(e => { console.error(e); process.exit(1); });

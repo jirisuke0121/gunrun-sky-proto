@@ -81,7 +81,7 @@
     tsuiji('outer-e', E_E - 2.4, E_E - 0.6, 4.4, 43, '外周の築地塀');
 
     // ── 山門（軸の南の端。屋根 4.6 m、上に楼 7.0 m・棟 8.2 m）─────────────────
-    box('gate', 30, 42, 2.6, 9, DEEP, R, 'wall', 'slab', { part: '山門' });
+    box('gate', 30, 42, 2.6, TV.has('gatestrip') ? 9 : 9.2, DEEP, R, 'wall', 'slab', { part: '山門' }); // v19e：北の縁 9 → 9.2 m。楼の北に幅 0.8 m の帯があり、1 m の格子の点（N 9 は縁ちょうど）が作れず、止まって撃つと 2 分もった（3 回中 1 回・nonav-scan.cjs で発見）。帯を 1.0 m にして N 9 に点を作る。8.2 に削ると参道の灯籠へ跳ぶ所が無くなった
     const GU = TV.has('smallhalls') ? 7.0 : 8.0, GR = TV.has('smallhalls') ? 1.2 : 1.6; // v16：楼を 1 m 高く・勾配を急に（棟 8.2 → 9.6 m）。追手は山門の屋根（4.6）から 3.4 m よじ登れる（上限 3.6）
     if (TV.has('gatebox')) box('gate-upper', 32, 40, 3.4, 8.2, R, GU, 'wall', 'slab', { part: '山門の楼' });
     else { box('gate-upper-s', 32, 40, 3.4, 5, R, GU, 'wall', 'slab', { part: '山門の楼' }); box('gate-upper-n', 32, 40, 6.6, 8.2, R, GU, 'wall', 'slab', { part: '山門の楼' }); box('gate-upper-top', 32, 40, 5, 6.6, GU - 0.2, GU, 'wall', 'slab', { part: '山門の楼（通り抜けの上）' }); } gable('gate-upper', 32, 40, 3.4, 8.2, GU, GR, '山門の楼', 'E', { band: 0.8, out: TV.has('smallhalls') ? 0 : 1.6 }); // v6：楼の中を東西に抜ける道（幅 1.6 m・頭上 2.2 m）
@@ -317,7 +317,8 @@
       tiers: { ground: 0, pond: POND, wall: WALL, notch: NOTCH, drum: DRUM, roof: R, step: STEP, hall: HALL, pagoda: [R, 7.6, 10.6, 13.6] },
       solids, gables, hips, torii, ladders, zips, bars, barrels, pads, ropes, hooks, starts, labels,
       // v19：鐘（撞木の綱をつかむと撞く）。鐘楼のまんなか・効く範囲・次に効くまで。?tv=nobell で鳴るだけ（v18 まで）。
-      bell: ropes.length && !TV.has('nobell') ? { e: 12.5, n: 26.5, h: R, base: 'bell-base', radius: TV.has('bell7') ? 7 : 10, cool: TV.has('bell35') ? 35 : 25 } : null };
+      // v19e：次に効くまで 25 → 60 秒（2 分で 2〜3 回）。25 秒は一周 39 秒より短く、毎周いつでも効くので「追手が遠いときは取っておく」判断が生まれなかった。?tv=bell25 で前。
+      bell: ropes.length && !TV.has('nobell') ? { e: 12.5, n: 26.5, h: R, base: 'bell-base', radius: TV.has('bell7') ? 7 : 10, cool: TV.has('bell25') ? 25 : 60 } : null };
   }
 
   const MAP = design();
@@ -645,7 +646,7 @@
       game.ue.add(glow); MAP.glowCount = glowAt.length; }
   }
 
-  // v19：鐘の見せ方。撞いた瞬間、鐘楼の床から輪が 0.5 秒で 10 m まで広がる。次に撞けるときは鐘のまわりが暖かく光る（撞いた後の 25 秒は消える）。
+  // v19：鐘の見せ方。撞いた瞬間、鐘楼の床から輪が 0.5 秒で 10 m まで広がる。次に撞けるときは鐘のまわりが暖かく光る（撞いた後の 60 秒は消える）。
   //   どちらも 1 枚ずつの加算合成。昼でも見える（夜の灯りとは別）。
   function bellFx(game) {
     const B = MAP.bell, bell = root.skyTempleBell, G = game.Geom; if (!B || !bell || !G.Torus || !G.CanvasTexture) return;
@@ -713,7 +714,7 @@
     // 撞木をつかんだ瞬間に鐘を鳴らす（合成音・音声ファイルは足さない）。ゲームの音の出口（__game.Ut.master：音量の設定に従う）につなぐ。音量 0・一時停止中は鳴らさない。
     // v19：鐘を撞くと、鐘のまわり（10 m）の追手が吹き飛ぶ。扱いは HG の撃ち落としと同じ（当たった扱い・体力 1・気絶 0.6 秒・押し）。
     //   倒れるかどうかは落ちる高さで決まる（zombie-fall.js：押されて 4.5 m 以上落ちたら倒れる）。鐘楼の上にいる追手は近いほうの池（南か北）へ押す：
-    //   東は回廊の屋根・西は石段で、まっすぐ外へ押しても落ちないため。次に効くまで 25 秒。その間につかむと小さく鳴るだけ。
+    //   東は回廊の屋根・西は石段で、まっすぐ外へ押しても落ちないため。次に効くまで 60 秒（v19e）。その間につかむと小さく鳴るだけ。
     if (MAP.ropes.length && root.requestAnimationFrame) { let was = false;
       const ring = (k = 1) => { const g = root.__game, ctx = g && g.Ut && g.Ut.ctx, out = g && g.Ut && g.Ut.master; if (!ctx || !out || ctx.state !== 'running' || !(g.U.volume > 0) || root.document.hidden) return;
         const t = ctx.currentTime; for (const [f, v0, d] of [[98, .5, 4.5], [196.5, .26, 3.2], [247, .15, 2.4], [394, .07, 1.6]]) { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; v.gain.setValueAtTime(v0 * .6 * k, t); v.gain.exponentialRampToValueAtTime(.0001, t + d * (k < 1 ? .5 : 1)); o.connect(v); v.connect(out); o.start(t); o.stop(t + d); o.onended = () => { o.disconnect(); v.disconnect(); }; } };
@@ -735,27 +736,30 @@
             else { const h = Math.hypot(dx, dz) || 1; ux = dx / h; uz = dz / h; }
             zb.gunT = sky.z.t; zb.hurt(1, ux, uz, 0.6, knock); if (!zb.boss && !zb.stalker) zb.vel.y = Math.max(zb.vel.y, lift); n++; }
           bell.hits += n; if (bell.fx) bell.fx.wave(); const st = root.__game && root.__game.stats; if (st) { st.templeBells = (st.templeBells || 0) + 1; st.templeBellHits = (st.templeBellHits || 0) + n; } return n; } };
-      // v19b：本線の着地点に待ち伏せ。滑り綱・撞木の綱をつかんだ瞬間に、着く先へ追手を出す（滑り綱で 2〜3 秒、綱で 2.5 秒かかるので、着くころに立ち上がっている）。
-      //   周回が速く、追ってくる追手が着地点に間に合わないため（loop-chase：ノーマルでもハードでも、噛まれるのは開始直後だけ・鐘で落とせた追手は 0 体）。
-      //   数は通常の上限の中（postAt が上限を守る）。上限がいっぱいなら、人から 12 m より遠く、着地点から 30 m より遠いか 8 m より下にいる追手（置いていかれて追いつけない追手）を、着地点から遠い順に消して空ける（challenge-difficulty.js の reserve と同じ消し方。点にはならない）。
-      //   同じ場所は 30 秒に 1 回。開始 6 秒までは出さない。着地点の 8 m 以内に生きた追手が 2 体以上いれば出さない。?tv=noambush で無し。
+      // v19b：本線の着地点に待ち伏せ。周回が速く、追ってくる追手が着地点に間に合わないため（loop-chase：ノーマルでもハードでも、噛まれるのは開始直後だけ・鐘で落とせた追手は 0 体）。
+      //   v19d：綱をつかんだ瞬間ではなく、綱の手前に着いた時点で出す（山頂に上がったら四層へ、四層に着いたら鐘楼へ）。綱に乗る前に、着く先で立ち上がる追手が見える。
+      //   見えたら別の道を選べる：四層からは三層の綱で金堂へ、山頂からは岩の段を下りる。出す点は候補から毎周 2 つ選ぶ（覚えて済ませないように）。
+      //   数は通常の上限の中（postAt が上限を守る）。上限がいっぱいなら、人から 12 m より遠く、着地点から 30 m より遠いか 8 m より下にいる追手（置いていかれて追いつけない追手）を、着地点から遠い順に消して空ける。
+      //   v19e：出した追手は見張りにする（人が 12 m 以内に来るまで動かない）。動かすと、人が着く前に人の方へ歩いて着地点からいなくなり、鐘で落とす相手がいなかった（鐘で落とした 0 体）。
+      //   同じ場所は 30 秒に 1 回。開始 6 秒までは出さない。着地点の 8 m 以内に生きた追手が 2 体以上いれば出さない。池の門（綱の着く先）は、着いた瞬間に噛まれて避けようがないのでやめた。?tv=noambush で無し。
       const AMB = TV.has('noambush') ? null : { cool: 30,
-        sites: { pagoda4: { zip: 'zip-peak-pagoda', at: [[61.2, 29.6, 13.6], [65.5, 37.0, 13.6]] }, bell: { zip: 'zip-pagoda-bell', at: [[11.0, 28.6, R], [14.5, 24.2, R]] } } }; // 池の門（綱の着く先）にも出したが、着いた瞬間に噛まれて避けようがなかった（loop-chase：最初に噛まれるのが 6 回中 5 回、池の門に着いた 31 秒）のでやめた
+        sites: { pagoda4: { when: [[85.5, 91, 54, 60.6, 15.0]], at: [[61.2, 29.6, 13.6], [65.5, 37.0, 13.6], [61.0, 36.6, 13.6], [66.5, 27.9, 13.6]] },   // 山頂に上がったら（綱の始点まで 2〜3 秒）
+          bell: { when: [[59.7, 72, 26, 38, 13.0]], at: [[11.0, 28.6, R], [14.5, 24.2, R], [10.6, 24.0, R], [14.6, 28.8, R]] } } };                        // 四層に着いたら（綱の始点まで 2〜3 秒）
       const amb = root.skyTempleAmbush = { last: {}, posted: 0, log: [],
+        // 人の位置（設計の座標）で、出すかどうかを決める。ページでは毎フレーム、loop-chase.cjs は記録の点ごとに呼ぶ。
+        watch(e, n, h) { if (!AMB) return; for (const [id, S2] of Object.entries(AMB.sites)) if (S2.when.some(([e0, e1, n0, n1, y]) => e > e0 && e < e1 && n > n0 && n < n1 && h > y)) amb.trigger(id); },
         trigger(id) { const S2 = AMB && AMB.sites[id], g = root.__game, sky = root.__skyInternals; if (!S2 || !g || !sky || !g.postAt || !g.NAV) return 0; const t = sky.z.t;
-          if (t < 6 || sky.z.over) { amb.log.push([+t.toFixed(1), id, 'early']); return 0; } if ((amb.last[id] ?? -1e9) > t) amb.last = {}; if (t - (amb.last[id] ?? -1e9) < AMB.cool) { amb.log.push([+t.toFixed(1), id, 'cool']); return 0; }
-          const pts = S2.at.map(p => at(...p)), alive = sky.Jt.filter(z => !z.dead && !z.remove), c = g.P;
-          if (alive.filter(z => pts.some(([x, y, zz]) => Math.hypot(z.pos.x - x, z.pos.y - y, z.pos.z - zz) < 8)).length >= 2) { amb.log.push([+t.toFixed(1), id, 'crowd']); return 0; }
+          if ((amb.last[id] ?? -1e9) > t) amb.last = {}; if (t < 6 || sky.z.over || t - (amb.last[id] ?? -1e9) < AMB.cool) return 0;
+          const pick = S2.at.slice().sort(() => Math.random() - 0.5).reduce((a, p) => (a.length < 2 && a.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) >= 4.5) ? [...a, p] : a), []);
+          const pts = pick.map(p => at(...p)), alive = sky.Jt.filter(z => !z.dead && !z.remove), c = g.P;
+          if (alive.filter(z => pts.some(([x, y, zz]) => Math.hypot(z.pos.x - x, z.pos.y - y, z.pos.z - zz) < 8)).length >= 2) { amb.last[id] = t; amb.log.push([+t.toFixed(1), id, 'crowd']); return 0; }
           amb.last[id] = t; const cap = root.skyChallenge && root.skyChallenge.profile() ? root.skyChallenge.cap(0) : 99, ordinary = alive.filter(z => !z.boss && !z.stalker && !z.guard);
           let need = pts.length - Math.max(0, cap - ordinary.length);
           const far = z => Math.min(...pts.map(([x, y, zz]) => Math.hypot(z.pos.x - x, z.pos.y - y, z.pos.z - zz)));
           if (need > 0) for (const z of ordinary.filter(z => !z.act && Math.hypot(z.pos.x - c.pos.x, z.pos.y - c.pos.y, z.pos.z - c.pos.z) > 12 && (far(z) > 30 || Math.min(...pts.map(p => Math.abs(z.pos.y - p[1]))) > 8)).sort((a, b) => far(b) - far(a))) { if (need <= 0) break; z.dead = true; z.remove = true; sky.ue.remove(z.m.root); if (z.pool) sky.ue.remove(z.pool); const k = sky.Jt.indexOf(z); if (k >= 0) sky.Jt.splice(k, 1); need--; } // 枠を空けるには Jt から抜く（challenge-difficulty.js の reserve と同じ）
-          const before = sky.Jt.filter(z => z.born === 'temple-ambush').length; for (const [x, y, zz] of pts) { const id2 = g.nodeAt(x, y + 0.1, zz), node = id2 >= 0 && g.NAV.nodes[id2]; if (node) g.postAt(node, 1, 0, 'temple-ambush'); }
+          const before = sky.Jt.filter(z => z.born === 'temple-ambush').length; for (const [x, y, zz] of pts) { const id2 = g.nodeAt(x, y + 0.1, zz), node = id2 >= 0 && g.NAV.nodes[id2]; if (node) g.postAt(node, 1, g.MARK ? g.MARK.i + 1 : 0, 'temple-ambush'); } // 見張り（guard）：人が 12 m 以内に来るか撃たれるまで、その場で人の方を向いて待つ（エンジンの見張りと同じ）
           const n = Math.max(0, sky.Jt.filter(z => z.born === 'temple-ambush').length - before); amb.posted += n; amb.log.push([+t.toFixed(1), id, n]); return n; } };
-      const zipSite = {}; if (AMB) for (const [id, S2] of Object.entries(AMB.sites)) if (S2.zip) { const Z = MAP.zips.find(z => z.id === S2.zip); if (Z) zipSite[id] = at(...Z.b); }
-      amb.siteOfZip = zip => { if (!zip || !zip.b) return null; for (const [id, b] of Object.entries(zipSite)) if (Math.hypot(zip.b[0] - b[0], zip.b[2] - b[2]) < 1.5) return id; return null; };
-      let lastZip = null;
       const tick = () => { const f = root.skyRopeStations && root.skyRopeStations.active, on = !!(f && f()); if (on && !was) bell.strike(); was = on;
-        const P = root.__game && root.__game.P, zp = P && P.state === 'zip' ? P.zip : null; if (zp && zp !== lastZip && (P.zipDir || 1) > 0) { const id = amb.siteOfZip(zp); if (id) amb.trigger(id); } lastZip = zp;
+        const P = root.__game && root.__game.P; if (P && root.__game.mode === 'play') amb.watch(P.pos.x + MAP.origin.e, MAP.origin.n - P.pos.z, P.pos.y);
         root.requestAnimationFrame(tick); }; root.requestAnimationFrame(tick); } }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

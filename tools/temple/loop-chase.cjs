@@ -22,9 +22,8 @@ const fs = require('node:fs'); const { open } = require('./harness.cjs');
         c.node = g.nodeAt(c.pos.x, c.pos.y + .1, c.pos.z);
         // v19：記録の上で綱をつかんだ瞬間（印が 'r' に変わる）に鐘を撞く。ページでは requestAnimationFrame で拾うが、ここは一気に進めるので自分で呼ぶ。
         if (q[3] === 'r' && pf !== 'r' && window.skyTempleBell && !NOBELL) { if (DBG) dbg.push([r1(tt), 'strike', g.zombies.filter(e => !e.dead && !e.remove).map(e => [r1(e.pos.x + M.origin.e), r1(M.origin.n - e.pos.z), r1(e.pos.y), e.born || ''])]); bells += window.skyTempleBell.strike() >= 0 ? 1 : 0; }
-        // v19b：滑り綱（印 'z'）・撞木の綱（'r'）をつかんだ瞬間に、着く先の待ち伏せ。滑り綱はつかんだ点にいちばん近い始点の綱。
-        const A = window.skyTempleAmbush; if (A && q[3] !== pf) { 
-          if (q[3] === 'z') { let best = null, bd = 9; for (const Z of M.zips) { const d = Math.hypot(Z.a[0] - q[0], Z.a[1] - q[1]); if (d < bd) { bd = d; best = Z; } } const id = best && A.siteOfZip({ b: T.at(...best.b) }); if (id) A.trigger(id); } }
+        // v19d：記録の点ごとに待ち伏せの判定（ページでは毎フレーム）。
+        if (window.skyTempleAmbush) window.skyTempleAmbush.watch(q[0], q[1], q[2]);
         pf = q[3];
         g.advance(1 / 60); tt += 1 / 60;
         if (c.life < last) { hits++; if (first === null) first = r1(tt); } last = c.life;

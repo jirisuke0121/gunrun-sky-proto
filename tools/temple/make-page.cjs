@@ -14,6 +14,9 @@ swap('<script src="./canyon-world.js?v=20261103-open-barrels-v2"></script>',
 swap('var fd={x:0,y:0,z:-18,yaw:Math.PI};window.buildSkyCanyon({ne,Mh,ld,us,jn,Ja,hd});',
   'var fd={...window.SKY_TEMPLE.start};window.buildSkyTemple({ne,Mh,ld,us,jn,Ja,hd});');
 swap('window.finishSkyCanyon(window.__skyInternals)', 'window.finishSkyTemple(window.__skyInternals)');
+// v19e：追手の「詰まった辺」の記録に、今の経路の網に無い辺の番号が残ると、次の経路計算で止まった（loop-chase で 1 回。lt.E[番号] が無い）。
+//   無い辺は飛ばして記録から消す。お寺のページだけ（旧市街・渓谷も同じ書き方なので、そちらは別に判断する）。
+swap('for(const edgeId of flankJamEdges)lt.E[edgeId].jamT>ce?', 'for(const edgeId of flankJamEdges)lt.E[edgeId]?.jamT>ce?');
 // 振り子のロープ（rope-swing.js・rope-stations.js。旧市街と同じ部品）。置き場所は temple-world.js が window.SKY_ROPE_STATION_LIST に出す。
 // 渓谷のページには毎フレームの入口が無いので、鉄棒（skySwing）の前に足す（旧市街のページと同じ順）。
 swap('<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>', '<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>\n<script src="./rope-swing.js?v=20261129-ropes-v1"></script>\n<script src="./rope-stations.js?v=20261204-wood-v1"></script>');
