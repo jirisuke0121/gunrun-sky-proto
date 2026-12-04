@@ -1,6 +1,8 @@
 // Stage the leap at explicit gaps (from gap-scan) and render several cameras per gap in one browser session.
-// env SPECS = JSON [{id,x,z,h,a,apex?}], CAMS = optional JSON, W/H size, OUT dir.
+// env SPECS = JSON [{id,x,z,h,a,apex?,runup?}] (runup: metres of run before the edge, default 3.6), CAMS = optional JSON, W/H size, OUT dir.
 // env WANT = optional comma list of zombie model file names, one chaser each, in SLOTS order.
+// env PAGE = page to open (default index.html; temple.html for 暁鐘の寺), DIFF = difficulty to start (sets how deep the night is),
+//     KEEPGLOW = 1 keeps lantern glows and sprites (the temple's night lights).
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const fs = require('fs');
 const SPECS = JSON.parse(process.env.SPECS);
@@ -14,21 +16,23 @@ const out = process.env.OUT || '/home/claude/hero/v3/s'; fs.mkdirSync(out, { rec
   await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
   const p = await ctx.newPage(); p.setDefaultTimeout(300000);
   p.on('pageerror', e => console.log('pageerror', e.message));
-  await p.goto(`http://127.0.0.1:8899/index.html?lang=en&start_spot=north-mid&q=high${process.env.MOOD ? '&mood=' + process.env.MOOD : ''}`);
+  const page = process.env.PAGE || 'index.html';
+  await p.goto(`http://127.0.0.1:8899/${page}?lang=en${page === 'index.html' ? '&start_spot=north-mid' : ''}&q=high${process.env.MOOD ? '&mood=' + process.env.MOOD : ''}`);
   await p.waitForFunction(() => window.skyStartReadiness?.ready && window.__game);
   // The townsfolk load after the Unity body; wait for them so WANT can ask for any of them.
   if (process.env.WANT) await p.waitForFunction(() => (window.__skyInternals?.zombieModels?.() || []).filter(m => m.kind === 'existing').length >= 4);
+  if (process.env.DIFF) await p.evaluate(d => { for (const el of document.querySelectorAll('details')) el.open = true; document.querySelector(`[data-difficulty=${d}]`)?.click(); }, process.env.DIFF);
   await p.evaluate(() => window.__game.startGame());
   await p.waitForFunction(() => window.__game.mode === 'play');
   await p.evaluate((process_warm) => { window.__hold = true; const g = window.__game; for (let i = 0; i < (+process_warm || 60); i++) { window.__skyInternals.U.gunOn = false; g.P.invuln = 99; g.frameOnce(1 / 30); } }, process.env.WARM || 60);
   for (const spec of SPECS) {
-    const r = await p.evaluate(({ spec, CAMS, SLOTS, W, H, process_hide, WANT }) => {
+    const r = await p.evaluate(({ spec, CAMS, SLOTS, W, H, process_hide, WANT, KEEPGLOW }) => {
       const g = window.__game, c = g.P, I = window.__skyInternals, U = I.U, T = g.debug, R = T.renderer, S = T.scene, C = T.camera, dt = 1 / 30;
       const step = () => { U.gunOn = false; c.invuln = 99; c.life = 9; g.frameOnce(dt); };
       const top = (x, z, y = 40) => { const h = I.raycast(x, y, z, 0, -1, 0, 80); return h ? y - h.t : -99; };
       const { x: ex, z: ez, h: y0, a } = spec, dx = Math.sin(a), dz = Math.cos(a), rx = -dz, rz = dx, yawFor = Math.atan2(-dx, -dz);
       for (const z of I.Jt) { z.__slot = 0; }
-      c.pos.set(ex - dx * 3.6, y0 + .02, ez - dz * 3.6); c.vel.set(0, 0, 0); c.onGround = true; c.state = 'normal'; c.yaw = yawFor;
+      c.pos.set(ex - dx * (spec.runup || 3.6), y0 + .02, ez - dz * (spec.runup || 3.6)); c.vel.set(0, 0, 0); c.onGround = true; c.state = 'normal'; c.yaw = yawFor;
       for (let i = 0; i < 2; i++) step();
       const keys = g.keys; let jumped = -1, jx = ex, jz = ez;
       // With WANT, spawn until each named model is present, so the picture shows the bodies you choose.
@@ -83,7 +87,7 @@ const out = process.env.OUT || '/home/claude/hero/v3/s'; fs.mkdirSync(out, { rec
             const dims = [(bb.max.x - bb.min.x) * sc.x, (bb.max.y - bb.min.y) * sc.y, (bb.max.z - bb.min.z) * sc.z].sort((a, b) => a - b);
             if (dims[0] < .09 && dims[1] < .09 && dims[2] > 3) o.visible = false; }
           const gp = o.geometry?.parameters; if (o.isMesh && o.geometry?.type === 'BoxGeometry' && gp && gp.height <= .05 && (o.material?.type === 'MeshBasicMaterial')) o.visible = false; });
-        S.traverse(o => { const gp = o.geometry?.parameters || {}, gt = o.geometry?.type || '', n = (o.name || '') + ' ' + (o.material?.name || '');
+        if (!KEEPGLOW) S.traverse(o => { const gp = o.geometry?.parameters || {}, gt = o.geometry?.type || '', n = (o.name || '') + ' ' + (o.material?.name || '');
           if (o.isSprite || /Torus|Ring/.test(gt) || (gt === 'BoxGeometry' && gp.width === .06) || /guide|pin|mark|label|cue|hint|arrow|beacon|pillar|ghost/i.test(n)) o.visible = false; });
         const barrels = (window.skyBlastBarrels?.barrels || []).map(b => ({ x: b.x, y: b.y || 0, z: b.z }));
         const tmp = new T.THREE.Group().position.clone();
@@ -117,7 +121,7 @@ const out = process.env.OUT || '/home/claude/hero/v3/s'; fs.mkdirSync(out, { rec
         shots.push({ n: k.n, url: R.domElement.toDataURL('image/png') });
       }
       return { info, shots };
-    }, { spec, CAMS, SLOTS, W: +(process.env.W || 960), H: +(process.env.H || 540), process_hide: !!process.env.HIDEPOLES, WANT: process.env.WANT ? process.env.WANT.split(',') : null });
+    }, { spec, CAMS, SLOTS, W: +(process.env.W || 960), H: +(process.env.H || 540), process_hide: !!process.env.HIDEPOLES, WANT: process.env.WANT ? process.env.WANT.split(',') : null, KEEPGLOW: !!process.env.KEEPGLOW });
     console.log(JSON.stringify(r.info));
     for (const s of r.shots) fs.writeFileSync(`${out}/${spec.id}-${s.n}.png`, Buffer.from(s.url.split(',')[1], 'base64'));
   }

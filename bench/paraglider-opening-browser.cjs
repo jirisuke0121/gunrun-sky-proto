@@ -2,6 +2,8 @@ const assert=require('node:assert/strict'),path=require('node:path'),{spawn}=req
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 // Paraglider opening (old town): plane -> glide -> (jump: let go) -> landing. Until landing the run clock and the zombies wait.
 const dir=path.resolve(__dirname,'..'),port=process.argv[2]||'18851';
+// PAGE=temple.html runs the same checks on 暁鐘の寺 (drop point over x 0, z 0 instead of the old town's z -4).
+const PAGE=process.env.PAGE||'index.html',CZ=PAGE==='temple.html'?0:4;
 (async()=>{
  const server=spawn('python3',['-m','http.server',port,'--bind','127.0.0.1'],{stdio:'ignore',cwd:dir});await new Promise(r=>setTimeout(r,1200));
  const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -22,7 +24,7 @@ const dir=path.resolve(__dirname,'..'),port=process.argv[2]||'18851';
 
  // 1. Ranked difficulties start on the plane, high over the town; the clock and the zombies wait.
  for(const difficulty of ['easy','normal','hard']){
-  const {ctx,page,errors}=await open('index.html?paraglider=1',{difficulty});
+  const {ctx,page,errors}=await open(PAGE+'?paraglider=1',{difficulty});
   const s0=await state(page);assert.equal(s0.phase,'plane',`${difficulty}: on the plane`);
   assert.equal(await page.evaluate(()=>document.getElementById('tJump').textContent),'飛び降りる','jump button reads 飛び降りる on the plane');assert.ok(s0.y>40,`${difficulty}: high (${s0.y})`);
   assert.ok(s0.zombies.length>0,`${difficulty}: zombies are already waiting`);
@@ -31,7 +33,7 @@ const dir=path.resolve(__dirname,'..'),port=process.argv[2]||'18851';
   assert.equal(errors.length,0,errors.join('\n'));console.log('PASS plane',difficulty,s0.zombies.length,'zombies');await ctx.close();
  }
  // 2. Glide: slow sink, steering, clock and zombies still wait; opening crates sit at the dangerous spots.
- {const {ctx,page,errors}=await open('index.html?paraglider=1');
+ {const {ctx,page,errors}=await open(PAGE+'?paraglider=1');
   const s0=await state(page);
   assert.ok(s0.stats.crates.length>=2,'opening crates placed');assert.equal(s0.stats.crates[0].weapon,'MG','strongest weapon at the most dangerous spot');
   await page.evaluate(()=>__game.frameOnce(1/60));const shown=(await state(page)).drops.items;
@@ -68,7 +70,7 @@ const dir=path.resolve(__dirname,'..'),port=process.argv[2]||'18851';
   console.log('PASS glide-only landing',JSON.stringify(r2.stats.landed));await ctx.close();
  }
  // 6. The town has gaps down to the cloud sea: random headings and release times all land on the town (no rescue).
- {const {ctx,page}=await open('index.html?paraglider=1');
+ {const {ctx,page}=await open(PAGE+'?paraglider=1');
   const out=await page.evaluate(()=>{const I=__skyInternals,res=[];let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
    for(let r=0;r<10;r++){__game.startGame();const c=I.c;c.yaw=rnd()*Math.PI*2;const hold=rnd()*7,rel=r%2?1+rnd()*4:99;let t=0;
     while(skyParaglider.phase!=='off'&&t<20){I.keys.KeyW=t<hold;if(t>=rel&&skyParaglider.phase==='glide')c.jumpBuf=.15;__game.advance(1/60);t+=1/60}
@@ -76,7 +78,7 @@ const dir=path.resolve(__dirname,'..'),port=process.argv[2]||'18851';
   assert.ok(out.every(r=>r.phase==='off'&&r.t<12),'every descent lands within 12 s');assert.equal(out.filter(r=>r.rescued).length,0,'no descent falls into the cloud sea');
   console.log('PASS edges',out.map(r=>r.t.toFixed(1)).join(' '));await ctx.close();}
  // 7. Jump off the plane early (still outside the town): glide starts there, heads for the town and lands on it.
- {const {ctx,page,errors}=await open('index.html?paraglider=1');
+ {const {ctx,page,errors}=await open(PAGE+'?paraglider=1');
   await run(page,.3);await page.evaluate(()=>{__skyInternals.c.jumpBuf=.15});await run(page,.1);const s=await state(page);
   assert.equal(s.phase,'glide','jumped off the plane');assert.ok(s.stats.jumpedOff<.5,`early (${s.stats.jumpedOff} s)`);
   assert.ok(Math.hypot(s.x-s.stats.drop[0],s.z-s.stats.drop[2])>50,'far from the drop point');
@@ -97,20 +99,20 @@ const dir=path.resolve(__dirname,'..'),port=process.argv[2]||'18851';
   assert.equal(errors.length,0,errors.join('\n'));console.log('PASS plane jump-off',out.map(r=>r.off+'s→'+r.t+'s').join(' '));await ctx.close();}
  // 8. Reach: from the middle, steering straight in 16 directions reaches the edge of the town in every direction
  // (gaps inside the town are crossed high up), and nobody sinks into a gap or the cloud sea.
- {const {ctx,page,errors}=await open('index.html?paraglider=1');
-  const out=await page.evaluate(()=>{const I=__skyInternals,N=__game.NAV.nodes,res=[];
+ {const {ctx,page,errors}=await open(PAGE+'?paraglider=1');
+  const out=await page.evaluate(CZ=>{const I=__skyInternals,N=__game.NAV.nodes,res=[];
    for(let k=0;k<16;k++){const a=k/16*Math.PI*2,dx=Math.sin(a),dz=-Math.cos(a);let edge=0;
-    for(const n of N){const rx=n.x,rz=n.z+4,along=rx*dx+rz*dz;if(Math.abs(-rx*dz+rz*dx)<4&&along>edge)edge=along}
-    __game.setMode('menu');__game.startGame();const c=I.c;c.jumpBuf=.15;__game.advance(1/60);c.pos.set(0,46,-4);c.yaw=Math.atan2(-dx,-dz);
-    let t=0,far=0;while(skyParaglider.phase!=='off'&&t<20){I.keys.KeyW=true;__game.advance(1/60);t+=1/60;far=Math.max(far,Math.hypot(c.pos.x,c.pos.z+4))}
-    I.keys.KeyW=false;res.push({dir:k*22.5,edge:Math.round(edge),far:Math.round(far),t:+t.toFixed(1),rescued:skyParaglider.stats.rescued})}return res});
+    for(const n of N){const rx=n.x,rz=n.z+CZ,along=rx*dx+rz*dz;if(Math.abs(-rx*dz+rz*dx)<4&&along>edge)edge=along}
+    __game.setMode('menu');__game.startGame();const c=I.c;c.jumpBuf=.15;__game.advance(1/60);c.pos.set(0,46,-CZ);c.yaw=Math.atan2(-dx,-dz);
+    let t=0,far=0;while(skyParaglider.phase!=='off'&&t<20){I.keys.KeyW=true;__game.advance(1/60);t+=1/60;far=Math.max(far,Math.hypot(c.pos.x,c.pos.z+CZ))}
+    I.keys.KeyW=false;res.push({dir:k*22.5,edge:Math.round(edge),far:Math.round(far),t:+t.toFixed(1),rescued:skyParaglider.stats.rescued})}return res},CZ);
   // Low over a gap the glider is steered onto the nearest spot, which can stop one heading a little short of the edge.
   const short=out.filter(r=>r.far<r.edge-5);assert.ok(short.length<=1,'15 of 16 directions reach the edge of the town '+JSON.stringify(short));
   assert.deepEqual(out.filter(r=>r.far<r.edge-15),[],'every direction gets close to the edge of the town');
   assert.equal(out.filter(r=>r.rescued).length,0,'no descent sinks into a gap '+JSON.stringify(out));assert.ok(out.every(r=>r.t<11),'lands within 11 s');
   assert.equal(errors.length,0,errors.join('\n'));console.log('PASS reach',out.map(r=>r.dir+':'+r.far+'/'+r.edge).join(' '));await ctx.close();}
  // 9. ?paraglider=0 keeps the old start.
- {const {ctx,page}=await open('index.html?paraglider=0&random_start=1');const s=await state(page);
+ {const {ctx,page}=await open(PAGE+'?paraglider=0&random_start=1');const s=await state(page);
   assert.equal(s.phase,'off');assert.ok(s.y<12,'old high-ground start');console.log('PASS paraglider=0');await ctx.close();}
  await browser.close();server.kill();console.log('paraglider opening browser: ok');
 })().catch(e=>{console.error(e);process.exit(1)});

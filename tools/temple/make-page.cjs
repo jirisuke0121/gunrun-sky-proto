@@ -29,8 +29,22 @@ swap('<script src="./rope-swing.js?v=20261129-ropes-v1"></script>', '<script typ
 // 夜明けまでの 2 分（dawn.js）：旧市街と同じく、得点の決まり（survival-score.js）のあとに読む。
 swap('<script src="./survival-score.js?v=20261129-shakeoff-v2"></script>', '<script src="./survival-score.js?v=20261129-shakeoff-v2"></script>\n<script src="./dawn.js?v=20261204-temple-v1"></script>');
 swap('if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;', 'if(window.skyRopeSwing?.step?.(n,{fwdIn:t,strIn:e}))return;if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;');
+// 12/04：クリアの場面（clear-scene.js。旧市街と同じ部品）。成功したランだけ結果画面を約7秒待たせ、追手が崩れ、ヘリが来て走者を吊り上げる。
+//   旧市街のページと同じ 2 か所の入口：ランの終わりの待ち時間（hold）と、描く直前（frame）。dawn.js が朝日の瞬間に start() を呼ぶ。
+// dawn.css（夜明けの時計の朝日・一言・画面の縁・成功の印・場面の間 HUD を消す）も読む。12/04 まで寺のページに無く、時計の一言が飾りなしで出ていた。
+swap('<script src="./dawn.js?v=20261204-temple-v1"></script>', '<script src="./dawn.js?v=20261204-temple-v1"></script>\n<link rel="stylesheet" href="./dawn.css?v=20261130-seal-v1">\n<script src="./clear-scene.js?v=20261130-seal-v1"></script>');
+swap('z.overT+=n;for(let h of Jt)h.anim(n);z.overT>1.4&&Ev();return}', 'z.overT+=n;for(let h of Jt)h.anim(n);z.overT>(window.skyClearScene?.hold?.()??1.4)&&Ev();return}');
+swap('window.skyDecoy?.frame(),jv(n)', 'window.skyDecoy?.frame(),window.skyClearScene?.frame?.(n),jv(n)');
+// 12/04：開幕の輸送機とパラグライダー（旧市街と同じ paraglider-opening.js。寺の設定は temple-world.js の SKY_PARAGLIDER）
+swap('<script src="./opening-wave.js?v=20261102-opening-wave-v2"></script>', '<script src="./opening-wave.js?v=20261102-opening-wave-v2"></script>\n<script src="./paraglider-opening.js?v=20261204-temple-v1"></script>');
+swap('function br(){wh();', 'function br(){const paragliderFrom=ie;wh();');
+swap('z.mission=null;window.skyChallenge.begin();ol(),', 'z.mission=null;const startAt=window.skyParaglider?.anchor?.()||null;window.skyChallenge.begin();ol(startAt),window.skyParaglider?.begin?.(paragliderFrom!=="menu"),');
+swap('function ol(){', 'function ol(startAt){');
+swap('gd(e),t-=e}}wv(n)', 'window.skyParaglider?.beforePlayerStep?.(e)||(gd(e),window.skyParaglider?.afterPlayerStep?.(e)),t-=e}}wv(n)');
+swap('z.overT>(window.skyClearScene?.hold?.()??1.4)&&Ev();return}z.t+=n;', 'z.overT>(window.skyClearScene?.hold?.()??1.4)&&Ev();return}if(window.skyParaglider?.holdWorld?.(n))return;z.t+=n;');
+swap('function xp(n){', 'function xp(n){window.skyParaglider?.frame?.(n);');
 // 開始位置を差し替えられるようにする（開始位置の候補の測定と、あとで入れる高台のランダム開始のため）。
-swap('xo(fd),c.life=window.skyChallenge.maxLives(3)', 'xo(window.skyTempleStart?.()||fd),c.life=window.skyChallenge.maxLives(3)');
+swap('xo(fd),c.life=window.skyChallenge.maxLives(3)', 'xo(startAt||window.skyTempleStart?.()||fd),c.life=window.skyChallenge.maxLives(3)');
 // 壁走り：渓谷のページは練習コースだけ有効。このマップでは、印を付けた塀の面（temple-world.js）で有効にする。
 swap('function $_(n,t){if(!window.skyPracticeMode)return null;', 'function $_(n,t){if(!window.skyPracticeMode&&!window.SKY_TEMPLE_MAP)return null;');
 swap('rock_canyon_v1', 'temple_v1');

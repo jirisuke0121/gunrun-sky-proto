@@ -35,7 +35,8 @@
   // `?start=default` and `?start_spot=<id>`; off in automated browsers unless a test opts in with `?paraglider=1`.
   function enabled(env = root) {
     const params = new URLSearchParams(env.location?.search || '');
-    if (env.SKY_CANYON_MAP || env.skyPracticeMode || env.skyOwnerReplay || params.has('practice')) return false;
+    // 暁鐘の寺 (temple.html) sets SKY_CANYON_MAP too (it is built from the canyon page) but has its own opening (SKY_PARAGLIDER).
+    if ((env.SKY_CANYON_MAP && !env.SKY_PARAGLIDER) || env.skyPracticeMode || env.skyOwnerReplay || params.has('practice')) return false;
     if (params.get('paraglider') === '0' || params.get('start') === 'default' || params.has('start_spot')) return false;
     const automated = env.navigator?.webdriver === true;
     return !automated || params.get('paraglider') === '1';
@@ -131,6 +132,9 @@
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
   // ---- Runtime (browser) ----
+  // A map other than the old town can bring its own centre, drop height, margin and anchor spots: root.SKY_PARAGLIDER =
+  // { config: { center, dropY, boundsMargin, ... }, spots: { choose(random, previousId) -> { id, x, y, z, yaw } } }.
+  const MAP = root.SKY_PARAGLIDER || null, C = MAP?.config ? Object.freeze({ ...CONFIG, ...MAP.config }) : CONFIG;
   let pick = null, supplied = false;
   // A pass of the plane over a point: from the sun's side, overhead after (-d0 / 34) s. With a low engine hum (synthesized,
   // no file) so it is noticed without looking up.
@@ -160,7 +164,7 @@
   function anchorPoint() {
     if (!enabled()) return null;
     const nav = graph(); if (!nav?.nodes?.length) return null;
-    box = box || bounds(nav.nodes); town = town || footprint(nav.nodes);
+    box = box || bounds(nav.nodes, C.boundsMargin); town = town || footprint(nav.nodes, C.footprintCell, C.footprintReach);
     // Spots the player can come straight down on: a solid top within 0.3 m of the node, found by a ray from 3 m above
     // (ropes, bars and other thin parts have nodes but nothing a falling body would stop on).
     if (!landable) {
@@ -170,7 +174,7 @@
     // The run is set up from one of the measured high-ground start spots (start-spots.js), as before: the first zombies are
     // placed from it and the crate candidates are found from it. Then the player is lifted into the plane. So the waiting
     // zombies (and the dangerous spots) change from run to run, and every spot is one whose zombie arrival was measured.
-    const spots = root.skyStartSpots; if (!spots?.choose) return null;
+    const spots = MAP?.spots || root.skyStartSpots; if (!spots?.choose) return null;
     const spot = spots.choose(Math.random, anchor?.id || null);
     anchor = { id: spot.id, x: spot.x, y: spot.y, z: spot.z, yaw: spot.yaw }; armed = true;
     return { x: spot.x, y: spot.y, z: spot.z, yaw: spot.yaw };
@@ -302,14 +306,14 @@
     const s = sky(), c = s.c, p = planeAt(drop, angle, planeT);
     // Standing at the open rear ramp: behind and below the tail, so the follow camera shows the plane ahead and the town below.
     c.pos.set(p.x - p.dx * 8.6, p.y - 1.4, p.z - p.dz * 8.6);
-    c.vel.set(p.dx * CONFIG.planeSpeed, 0, p.dz * CONFIG.planeSpeed);
+    c.vel.set(p.dx * C.planeSpeed, 0, p.dz * C.planeSpeed);
     c.onGround = false; c.state = 'normal'; c.airT = 0; c.jumpBuf = 0;
   }
   function startGlide() {
     const c = sky().c;
     phase = 'glide';
     const dx = Math.cos(angle), dz = Math.sin(angle);
-    c.vel.set(dx * CONFIG.glideStartSpeed, -CONFIG.glideSink, dz * CONFIG.glideStartSpeed);
+    c.vel.set(dx * C.glideStartSpeed, -C.glideSink, dz * C.glideStartSpeed);
     c.onGround = false; c.state = 'normal'; c.airT = 0; c.jumpBuf = 0;
     canopyFold = 0; leaveT = 0; over = null; overVoid = false; probeT = 0; inside = false; settle = null; airT = 0;
     // Look down at the town (the plane's view looked ahead).
@@ -327,8 +331,8 @@
     // shows what the night watch keeps safe. Still exactly one Math.random() call (the game's random order is unchanged).
     const sunDir = root.skySunDir, toSun = sunDir ? Math.atan2(sunDir.z, sunDir.x) : null;
     angle = toSun === null ? Math.random() * Math.PI * 2 : toSun + (Math.random() - .5) * 1.2;
-    const j = () => (Math.random() * 2 - 1) * CONFIG.dropJitter;
-    drop = { x: CONFIG.center.x + j(), y: CONFIG.dropY, z: CONFIG.center.z + j() };
+    const j = () => (Math.random() * 2 - 1) * C.dropJitter;
+    drop = { x: C.center.x + j(), y: C.dropY, z: C.center.z + j() };
     stats = { retry: !!retry, anchor: anchor.id, angle: +angle.toFixed(3), drop: [+drop.x.toFixed(2), drop.y, +drop.z.toFixed(2)], released: null, landed: null, rescued: false };
     // Opening crates are placed from the waiting zombies, before the player leaves the ground anchor.
     stats.crates = root.skyWeaponDrops?.seedOpening?.(s.Jt.filter(e => !e.dead).map(e => ({ x: e.pos.x, y: e.pos.y, z: e.pos.z }))) || [];
@@ -337,7 +341,7 @@
     // No damage can happen before landing, so no invulnerability blink in the air; landing gives the usual 1.5 s.
     c.invuln = s.ceRef() - 1;
     rideView = retry ? 0 : 1;
-    if (retry) { planeT = CONFIG.planeSeconds; c.pos.set(drop.x, drop.y, drop.z); startGlide(); }
+    if (retry) { planeT = C.planeSeconds; c.pos.set(drop.x, drop.y, drop.z); startGlide(); }
     else { phase = 'plane'; planeT = 0; placeOnPlane(); say(controlsText('plane')); }
     jumpButtonLabel(true);
     publish();
@@ -352,12 +356,12 @@
       // Jump off the ramp at any moment (from wherever the plane is), or be dropped over the middle when it gets there.
       if (c.jumpBuf > 0) { stats.jumpedOff = +planeT.toFixed(2); startGlide(); s.Tt?.jump?.(); return false; }
       planeT += dt;
-      if (planeT >= CONFIG.planeSeconds) { c.pos.set(drop.x, drop.y, drop.z); startGlide(); return false; }
+      if (planeT >= C.planeSeconds) { c.pos.set(drop.x, drop.y, drop.z); startGlide(); return false; }
       placeOnPlane(); return true;
     }
     if (phase === 'glide' && c.jumpBuf > 0) {
       // Let go: keep the horizontal speed, gravity takes over in the player step.
-      c.jumpBuf = 0; phase = 'fall'; c.vel.y = Math.min(c.vel.y, -CONFIG.releaseSink);
+      c.jumpBuf = 0; phase = 'fall'; c.vel.y = Math.min(c.vel.y, -C.releaseSink);
       stats.released = [+c.pos.x.toFixed(2), +c.pos.y.toFixed(2), +c.pos.z.toFixed(2)];
       s.Tt?.jump?.();
     }
@@ -382,7 +386,7 @@
     if (probeT <= 0) {
       probeT = 1 / 30;
       const hit = sky().raycast(c.pos.x, c.pos.y - .1, c.pos.z, 0, -1, 0, 160);
-      const ground = !!hit && c.pos.y - .1 - hit.t > CONFIG.groundMinY;
+      const ground = !!hit && c.pos.y - .1 - hit.t > C.groundMinY;
       overVoid = !ground; if (ground) over = { x: c.pos.x, z: c.pos.z };
     }
     // Settling onto a chosen spot: moved there directly (not by velocity, so no wall or ledge of the physics can hold the
@@ -392,7 +396,7 @@
       const dx = settle.x - c.pos.x, dz = settle.z - c.pos.z, across = Math.hypot(dx, dz), step = 12 * dt;
       if (across > step) {
         c.pos.x += dx / across * step; c.pos.z += dz / across * step;
-        c.pos.y = Math.max(c.pos.y - CONFIG.glideSink * dt, settle.y + .8);
+        c.pos.y = Math.max(c.pos.y - C.glideSink * dt, settle.y + .8);
       } else {
         c.pos.x = settle.x; c.pos.z = settle.z; c.pos.y -= 9 * dt;
         if (c.pos.y <= settle.y + .05) { c.pos.y = settle.y + .05; land(false); }
@@ -403,7 +407,7 @@
     if ((airT += dt) > 14) { land(true); return; }
     // Below the rooftops with nothing underneath (a gap in the town, or past its edge): settle onto the nearest spot
     // that can be landed on from above, below the player if there is one.
-    if (overVoid && c.pos.y < CONFIG.lowY) {
+    if (overVoid && c.pos.y < C.lowY) {
       const best = nearestLandable(c.pos, c.pos.y - .3, c.vel) || nearestLandable(c.pos, Infinity, c.vel);
       if (best) { settle = { x: best.x, y: best.y, z: best.z }; return; }
     }
@@ -420,8 +424,8 @@
       // Past the edge of the town (or jumped off the plane before reaching it): head back to the last point with ground
       // under it, or to the drop point.
       const to = over || drop, dx = to.x - c.pos.x, dz = to.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
-      const back = over ? Math.max(phase === 'glide' ? CONFIG.glideSpeed * .6 : 6, Math.hypot(c.vel.x, c.vel.z))
-        : Math.max(phase === 'glide' ? CONFIG.glideSpeed : 12, Math.hypot(c.vel.x, c.vel.z));
+      const back = over ? Math.max(phase === 'glide' ? C.glideSpeed * .6 : 6, Math.hypot(c.vel.x, c.vel.z))
+        : Math.max(phase === 'glide' ? C.glideSpeed : 12, Math.hypot(c.vel.x, c.vel.z));
       c.vel.x = dx / d * back; c.vel.z = dz / d * back;
     }
     // The rectangle only holds once the player is inside it (a jump from the plane starts outside the town).
@@ -449,8 +453,8 @@
       for (const n of nav?.nodes || []) { const k = Math.hypot(n.x - c.pos.x, n.z - c.pos.z); if (k < d && (nav.out[n.id]?.length || 0) >= 3) { d = k; best = n; } }
       c.pos.set(best.x, best.y + .05, best.z); c.vel.set(0, 0, 0); c.state = 'normal';
     }
-    c.invuln = s.ceRef() + CONFIG.landInvuln;
-    for (const e of s.Jt) if (!e.dead) e.spawnT = Math.min(e.spawnT, CONFIG.zombieReaction);
+    c.invuln = s.ceRef() + C.landInvuln;
+    for (const e of s.Jt) if (!e.dead) e.spawnT = Math.min(e.spawnT, C.zombieReaction);
     if (stats) { stats.landed = [+c.pos.x.toFixed(2), +c.pos.y.toFixed(2), +c.pos.z.toFixed(2)]; stats.rescued = !!rescued; }
     // The run starts here: the replay is recorded from the landing, not from the sky.
     root.skyReplay?.start?.();
@@ -462,7 +466,7 @@
     if (!flying()) return false;
     const s = sky(), c = s.c;
     for (const e of s.Jt) e.anim?.(dt);
-    if (c.pos.y < CONFIG.fallRescueY) land(true);
+    if (c.pos.y < C.fallRescueY) land(true);
     return flying();
   }
   function frame(dt) {
@@ -485,7 +489,7 @@
     if (!playing && s.modeRef() !== 'pause') { plane.visible = glider.visible = mark.visible = false; jumpButtonLabel(false); return; }
     // Plane: visible while it carries the player and for a few seconds after the drop, flying on out of the town.
     // After a jump the plane flies on (from wherever it was) until it has left the town.
-    const showPlane = phase === 'plane' || (drop && stats && !stats.retry && leaveT < CONFIG.planeLeave + CONFIG.planeSeconds - planeT);
+    const showPlane = phase === 'plane' || (drop && stats && !stats.retry && leaveT < C.planeLeave + C.planeSeconds - planeT);
     if (phase !== 'plane' && showPlane && playing) leaveT += dt;
     plane.visible = !!showPlane || !!pick; // a supply pass (pick) keeps it
     if (showPlane && !pick) {
@@ -506,7 +510,7 @@
     mark.visible = false;
     if (phase === 'glide' || phase === 'fall') {
       const hit = s.raycast(c.pos.x, c.pos.y - .1, c.pos.z, 0, -1, 0, 120);
-      if (hit && c.pos.y - .1 - hit.t > CONFIG.groundMinY) { mark.visible = true; mark.position.set(c.pos.x, c.pos.y - .1 - hit.t + .06, c.pos.z); }
+      if (hit && c.pos.y - .1 - hit.t > C.groundMinY) { mark.visible = true; mark.position.set(c.pos.x, c.pos.y - .1 - hit.t + .06, c.pos.z); }
     }
   }
   // World positions of the two hands on the risers while gliding (null otherwise). left/right are the pilot's.
