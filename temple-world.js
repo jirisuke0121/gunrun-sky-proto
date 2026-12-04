@@ -409,11 +409,18 @@
     const byId = id => MAP.solids.find(s => s.id === id);
     const cap = byId('pagoda-cap'); if (cap) { pyramid('roof', cap.e0, cap.e1, cap.n0, cap.n1, cap.h1, 2.6); const ce = (cap.e0 + cap.e1) / 2, cn = (cap.n0 + cap.n1) / 2; prism('gold', ce - 0.16, ce + 0.16, cn - 0.16, cn + 0.16, cap.h1 + 2.4, cap.h1 + 6.4); pyramid('gold', ce - 0.5, ce + 0.5, cn - 0.5, cn + 0.5, cap.h1 + 2.5, 0.5); }
     const bell = byId('bell-roof'); if (bell) pyramid('roof', bell.e0 - 0.5, bell.e1 + 0.5, bell.n0 - 0.5, bell.n1 + 0.5, bell.h1 - 0.1, 2.0);
-    // 五重塔の各層の軒：縁（歩く床）の外へ 0.8 m 張り出して 0.5 m 下がる斜面。縁の外なので足場・階段・頭上に掛からない。
+    // 五重塔の各層の軒：縁（歩く床）の外へ 0.8 m 張り出して 0.5 m 下がる斜面。
+    //   12/04：初層の軒は、東の大階段（stair-pagoda-0）の上半分に重なっていた（階段を上る人の体が軒の瓦に埋まって見えた）。
+    //   下に人が立てる面（その面から 1.9 m 以内に軒が来る）がある所は、0.5 m きざみで軒を切る。
     const body = byId('pagoda-body');
+    const standBelow = (e, n, lo, hi) => MAP.solids.some(s => s.h1 > lo && s.h1 < hi && e > s.e0 && e < s.e1 && n > s.n0 && n < s.n1);
     if (body) for (const top of MAP.tiers.pagoda) { const o = 3.0, w = 0.8, y1 = top - 0.02, y0 = top - 0.52; const E0 = body.e0 - o, E1 = body.e1 + o, N0 = body.n0 - o, N1 = body.n1 + o;
       const inner = [[E0, N0], [E1, N0], [E1, N1], [E0, N1]], outer = [[E0 - w, N0 - w], [E1 + w, N0 - w], [E1 + w, N1 + w], [E0 - w, N1 + w]];
-      for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad('roof', V(outer[i][0], outer[i][1], y0), V(outer[j][0], outer[j][1], y0), V(inner[j][0], inner[j][1], y1), V(inner[i][0], inner[i][1], y1)); } }
+      const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, k = Math.max(1, Math.round(Math.hypot(inner[j][0] - inner[i][0], inner[j][1] - inner[i][1]) / 0.5));
+        const open = s => [0.15, 0.5, 0.85].some(d => [0.2, 0.5, 0.8].some(u => { const [e, n] = lerp(lerp(inner[i], inner[j], (s + u) / k), lerp(outer[i], outer[j], (s + u) / k), d); return standBelow(e, n, y0 - 1.9, y1 - 0.03); }));
+        for (let s = 0; s < k;) { if (open(s)) { s++; continue; } let t = s + 1; while (t < k && !open(t)) t++;
+          quad('roof', V(...lerp(outer[i], outer[j], s / k), y0), V(...lerp(outer[i], outer[j], t / k), y0), V(...lerp(inner[i], inner[j], t / k), y1), V(...lerp(inner[i], inner[j], s / k), y1)); s = t; } } }
     // 金堂の下の屋根（当たりは平ら）：外へ 0.8 m 張り出して 0.5 m 下がる軒だけ足す。
     const lip = (r, w, d) => { const inner = [[r.e0, r.n0], [r.e1, r.n0], [r.e1, r.n1], [r.e0, r.n1]], outer = [[r.e0 - w, r.n0 - w], [r.e1 + w, r.n0 - w], [r.e1 + w, r.n1 + w], [r.e0 - w, r.n1 + w]];
       for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad('roof', V(outer[i][0], outer[i][1], r.h1 - d), V(outer[j][0], outer[j][1], r.h1 - d), V(inner[j][0], inner[j][1], r.h1 - 0.02), V(inner[i][0], inner[i][1], r.h1 - 0.02)); } };
@@ -471,10 +478,13 @@
       //     軒の下 2.3 m 以内に人が立てる面がある所（切り欠き・下屋・石柱の上など）は出さない（頭に掛かる）。1 m ごとに判定。
       const OUT = 0.9, DROP = 0.38, OUT0 = OUT, DROP0 = DROP;
       const skirt = (ns, edge, dir, l0, l1, h, OUT = OUT0, DROP = DROP0) => { const n = Math.max(1, Math.round((l1 - l0) / 1)), w = (l1 - l0) / n, Q = (o, l, y) => ns ? V(o, l, y) : V(l, o, y);
-        for (let i = 0; i < n; i++) { const a = l0 + w * i, b = a + w, m = (a + b) / 2, o = edge + dir * OUT * 0.55; const [e, nn] = ns ? [o, m] : [m, o];
-          if (blocked(e, nn, h - DROP - 2.3, h + 0.25)) continue;
-          quad('roof', Q(edge, a, h + 0.012), Q(edge, b, h + 0.012), Q(edge + dir * OUT, b, h - DROP), Q(edge + dir * OUT, a, h - DROP));
-          quad('ridge', Q(edge + dir * OUT, a, h - DROP), Q(edge + dir * OUT, b, h - DROP), Q(edge + dir * OUT, b, h - DROP - 0.07), Q(edge + dir * OUT, a, h - DROP - 0.07)); } }; // 軒先の小口（薄い縁）
+        for (let i = 0; i < n; i++) { const a = l0 + w * i, b = a + w, m = (a + b) / 2;
+          // 12/04：軒の中ほどだけでなく、軒先と、その外の人の半径ぶん（0.3 m）も、区切りの両端寄りも見る（参道の灯籠の北の縁に立つと、中門の軒に胸まで埋まった）。
+          //   掛かるときは、まず軒の出を半分にしてみる（丸ごと消すと軒に切れ目ができて見えた）。半分でも掛かる所だけ出さない。
+          const hit = f => [0.55 * f, f, f + 0.3 / OUT].some(k => [a + 0.1, m, b - 0.1].some(l => { const o = edge + dir * OUT * k, [e, nn] = ns ? [o, l] : [l, o]; return blocked(e, nn, h - DROP * f - 2.3, h + 0.25); }));
+          const f = !hit(1) ? 1 : !hit(0.5) ? 0.5 : 0; if (!f) continue; const ow = OUT * f, dr = DROP * f;
+          quad('roof', Q(edge, a, h + 0.012), Q(edge, b, h + 0.012), Q(edge + dir * ow, b, h - dr), Q(edge + dir * ow, a, h - dr));
+          quad('ridge', Q(edge + dir * ow, a, h - dr), Q(edge + dir * ow, b, h - dr), Q(edge + dir * ow, b, h - dr - 0.07), Q(edge + dir * ow, a, h - dr - 0.07)); } }; // 軒先の小口（薄い縁）
       for (const g of MAP.gables) { const N = g.axis === 'N', o = g.out || OUT, d = g.out ? 0.6 : DROP; if (N) { skirt(true, g.e0, -1, g.n0, g.n1, g.eave, o, d); skirt(true, g.e1, 1, g.n0, g.n1, g.eave, o, d); } else { skirt(false, g.n0, -1, g.e0, g.e1, g.eave, o, d); skirt(false, g.n1, 1, g.e0, g.e1, g.eave, o, d); } }
       for (const r of S) if (r.ring && r.gable === 'ring' && /の軒$/.test(r.part || '')) { const { side, v0, v1 } = r.ring, ns = side === 'w' || side === 'e', outer = v0 < v1;
         const edge = side === 'w' ? (outer ? r.e0 : r.e1) : side === 'e' ? (outer ? r.e1 : r.e0) : side === 's' ? (outer ? r.n0 : r.n1) : (outer ? r.n1 : r.n0);
@@ -485,7 +495,8 @@
       if (klow) { skirt(true, klow.e0, -1, klow.n0 - OUT, klow.n1 + OUT, klow.h1); skirt(true, klow.e1, 1, klow.n0 - OUT, klow.n1 + OUT, klow.h1); skirt(false, klow.n0, -1, klow.e0, klow.e1, klow.h1); skirt(false, klow.n1, 1, klow.e0, klow.e1, klow.h1); }
       // v20 (1b) 軒の反り：軒の四隅の先を、斜め外へ 0.35 m・上へ 0.45 m 持ち上げる薄い面（当たりなし）。下に人が立てる面がある隅は出さない。
       if (!TV.has('plainwalls')) { const Y = (k, a, b, c) => tri(k, V(...a), V(...b), V(...c));
-        const tipHip = (ce, cn, de, dn, y) => { if (blocked(ce, cn, y - 2.3, y + 0.25)) return; const c = [ce, cn, y], T = [ce + de * 0.35, cn + dn * 0.35, y + 0.45]; Y('roof', c, [ce - de * 1.3, cn, y + 0.02], T); Y('roof', c, [ce, cn - dn * 1.3, y + 0.02], T); };
+        // 12/04：反りの先の下も見る（五重塔の南東の隅の先が、東の塀の笠に立つ人の頭に掛かった）
+        const tipHip = (ce, cn, de, dn, y) => { if (blocked(ce, cn, y - 2.3, y + 0.25) || blocked(ce + de * 0.35, cn + dn * 0.35, y - 2.3, y + 0.7)) return; const c = [ce, cn, y], T = [ce + de * 0.35, cn + dn * 0.35, y + 0.45]; Y('roof', c, [ce - de * 1.3, cn, y + 0.02], T); Y('roof', c, [ce, cn - dn * 1.3, y + 0.02], T); };
         const tipGable = (ns, edge, out, dir, l, dl, eave, y) => { const Q = (o, ll, h) => ns ? [o, ll, h] : [ll, o, h], c = Q(out, l, y); if (blocked(...c.slice(0, 2), y - 2.3, y + 0.25)) return; const T = Q(out + dir * 0.15, l + dl * 0.5, y + 0.4);
           Y('roof', c, Q(out, l - dl * 1.3, y + 0.02), T); Y('roof', Q(edge, l, eave + 0.02), c, T); };
         for (const g of MAP.gables) { const N = g.axis === 'N', o = g.out || OUT, d = g.out ? 0.6 : DROP, [l0, l1] = N ? [g.n0, g.n1] : [g.e0, g.e1];
@@ -533,7 +544,9 @@
           for (const r of rs) quad('ridge', V(r.e0, r.n0, r.h0 - 0.012), V(r.e1, r.n0, r.h0 - 0.012), V(r.e1, r.n1, r.h0 - 0.012), V(r.e0, r.n1, r.h0 - 0.012));
           if (!rs.length) continue; const E0 = Math.min(...rs.map(r => r.e0)), E1 = Math.max(...rs.map(r => r.e1)), N0 = Math.min(...rs.map(r => r.n0)), N1 = Math.max(...rs.map(r => r.n1)), y = rs[0].h0;
           for (const [a, b, fixed, ns] of [[E0, E1, N0 + 0.35, false], [E0, E1, N1 - 0.35, false], [N0, N1, E0 + 0.35, true], [N0, N1, E1 - 0.35, true]]) { const k = Math.round((b - a) / 1.5);
-            for (let i = 0; i <= k; i++) { const t = a + (b - a) * i / k, [e, n] = ns ? [fixed, t] : [t, fixed]; prism('wood', e - 0.2, e + 0.2, n - 0.2, n + 0.2, y - 0.32, y); } } }
+            for (let i = 0; i <= k; i++) { const t = a + (b - a) * i / k, [e, n] = ns ? [fixed, t] : [t, fixed];
+              if ([[0, 0], [-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]].some(([de, dn]) => standBelow(e + de, n + dn, y - 0.32 - 1.9, y - 0.32))) continue; // 12/04：下を階段が通る所は出さない（階段を上る人の頭が組物に埋まった）
+              prism('wood', e - 0.2, e + 0.2, n - 0.2, n + 0.2, y - 0.32, y); } } }
         const cap2 = byId('pagoda-cap'); if (cap2) { const ce = (cap2.e0 + cap2.e1) / 2, cn = (cap2.n0 + cap2.n1) / 2; for (let i = 0; i < 5; i++) { const y = cap2.h1 + 3.0 + i * 0.62; prism('gold', ce - 0.46, ce + 0.46, cn - 0.46, cn + 0.46, y, y + 0.12); }
           pyramid('gold', ce - 0.34, ce + 0.34, cn - 0.34, cn + 0.34, cap2.h1 + 6.35, 0.55); pyramid('gold', ce - 0.34, ce + 0.34, cn - 0.34, cn + 0.34, cap2.h1 + 6.35, -0.3); } }
       // (2d) 鳥居の列：当たりは笠木の高さの板 1 枚。柱に当たりは無い。
@@ -612,7 +625,9 @@
           const base = Array.from({ length: nc + 1 }, (_, i) => { const al = Math.min(a1 - 0.05, Math.max(a0 + 0.05, A0 + (A1 - A0) * i / nc)); return Math.max(-1.8, topUnder(...pt(al, 0.7), top - 0.3)); });
           const lo = Math.min(...base); if (top - lo < 0.8) continue; const nr = Math.max(1, Math.ceil((top - lo) / 1.6));
           const vx = (i, j) => { const h = hsh(fid, i, j), al = A0 + (A1 - A0) * i / nc + (i > 0 && i < nc ? (hsh(fid, i, j + 50) - 0.5) * 0.5 : 0), b = base[i], y = j === nr ? top - 0.04 : b + (top - b) * j / nr + (j > 0 ? (hsh(fid, i + 70, j) - 0.5) * 0.5 : -0.1);
-            const out = j === nr ? 0.06 + 0.12 * h : j === 0 ? 0.3 + 0.2 * h : 0.12 + 0.38 * h; return P(al, out, y); };
+            let out = j === nr ? 0.06 + 0.12 * h : j === 0 ? 0.3 + 0.2 * h : 0.12 + 0.38 * h;
+            if (b > -1.75 && y < b + 1.9) out = Math.min(out, 0.14); // 12/04：足もとに立てる面（走れる築地塀の笠など）がある所は、体の高さまで 0.14 m しか出さない。人は面から 0.32 m で止まるので、0.5 m 出すと塀ぎわを走る脚が岩に埋まった
+            return P(al, out, y); };
           for (let i = 0; i < nc; i++) { const m = A0 + (A1 - A0) * (i + 0.5) / nc; for (let j = 0; j < nr; j++) { const ym = base[i] + (top - base[i]) * (j + 0.5) / nr;
               if (blocked(...pt(m, 0.45), ym - 0.2, ym + 0.2)) continue; quad('rockface', vx(i, j), vx(i + 1, j), vx(i + 1, j + 1), vx(i, j + 1)); }
             if (!blocked(...pt(m, 0.3), top - 0.3, top + 0.3)) quad('rockface', P(A0 + (A1 - A0) * i / nc, 0, top + 0.01), P(A0 + (A1 - A0) * (i + 1) / nc, 0, top + 0.01), vx(i + 1, nr), vx(i, nr)); } } }
@@ -621,7 +636,9 @@
         const blockAt = (hw, h0, h1) => { prism('stone', ce - hw, ce + hw, cn - hw, cn + hw, h0, h1); quad('stone', V(ce - hw, cn - hw, h1), V(ce - hw, cn + hw, h1), V(ce + hw, cn + hw, h1), V(ce + hw, cn - hw, h1)); };
         blockAt(0.62, g0, g0 + 0.3); blockAt(0.3, g0 + 0.3, t - 0.5); blockAt(0.72, t - 0.5, t - 0.22); blockAt(0.6, t - 0.22, t); }
       // (4) 五重塔：各層の床（木の色の板）を瓦の色に。階段はそのまま。
-      if (body) for (const top of MAP.tiers.pagoda) { const o = 3.0; quad('roof', V(body.e0 - o, body.n0 - o, top + 0.012), V(body.e0 - o, body.n1 + o, top + 0.012), V(body.e1 + o, body.n1 + o, top + 0.012), V(body.e1 + o, body.n0 - o, top + 0.012)); }
+      //   12/04：縁の箱ごとに塗る。前は層の外周の四角を 1 枚で塗っていて、階段の通る穴までふさいでいた（階段を上る人が、上の層の床に腰まで埋まって見えた）。
+      if (body) for (const top of MAP.tiers.pagoda) for (const r of S) if (r.kind === 'wood' && !r.stair && Math.abs(r.h1 - top) < 0.01 && r.e0 >= body.e0 - 4 && r.e1 <= body.e1 + 4 && r.n0 >= body.n0 - 4 && r.n1 <= body.n1 + 4)
+        quad('roof', V(r.e0, r.n0, top + 0.012), V(r.e0, r.n1, top + 0.012), V(r.e1, r.n1, top + 0.012), V(r.e1, r.n0, top + 0.012));
     }
     const gold = new Standard({ color: 0xc9a23c, roughness: 0.5, metalness: 0.4 });
     for (const [k, mat] of [['sand', new Standard({ color: 0xd9d4c8, roughness: 1 })], ['path', new Standard({ color: 0x9a948a, roughness: 0.95 })], ['pathline', new Standard({ color: 0x6f6a62, roughness: 1 })], ['lamp', new game.Geom.Basic({ color: 0xffb35c, side: 2 })], ['cloth', new Standard({ color: 0xb02a22, roughness: 0.9, side: 2 })], ['moss', new Standard({ color: 0x5d7343, roughness: 1, side: 2 })], ['pine', new Standard({ color: 0x3f5a3c, roughness: 1, side: 2, flatShading: true })], ['vermil', new Standard({ color: 0xc8402a, roughness: 0.8, side: 2 })], ['roof', mats.roof], ['wall', mats.wall], ['gold', gold], ['ridge', new Standard({ color: SKIN ? 0x2f2c2a : 0x8c96a2, roughness: 0.8, side: 2 })], ['post', new Standard({ color: 0x8a3524, roughness: 0.9, side: 2 })], ['stone', new Standard({ color: COLORS.stone, roughness: 0.95, side: 2 })], ['leaf', new Standard({ color: 0x64805c, roughness: 0.95, side: 2 })], ['wood', new Standard({ color: 0x8a6a48, roughness: 0.9, side: 2 })], ['wains', new Standard({ color: 0x4a3a2c, roughness: 0.95, side: 2 })], ['rockface', new Standard({ color: COLORS.rock, roughness: 1, side: 2, flatShading: true })]]) { if (!buf[k].pos.length) continue;
