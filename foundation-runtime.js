@@ -14,7 +14,7 @@ try { qualityChecked = localStorage.getItem(CHECK_KEY) === 'done'; } catch {}
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const search = new URLSearchParams(location.search);
 const dev = local || search.has('practice') || search.has('oldtown_swing') || search.has('swingCourse');
-const map = location.pathname.endsWith('canyon.html') ? 'rock-canyon' : 'old-town';
+const map = location.pathname.endsWith('temple.html') ? 'temple' : location.pathname.endsWith('canyon.html') ? 'rock-canyon' : 'old-town';
 let host = location.hostname;
 try { if (document.referrer) host += ' ' + new URL(document.referrer).hostname; } catch {}
 const source = /(^|[ .])(?:y8\.com|y8games\.com)(?:$| )/.test(host) ? 'y8' : location.hostname === 'jirisuke0121.github.io' ? 'github' : 'unknown';
@@ -22,8 +22,7 @@ const ua = navigator.userAgent;
 const device = /iPhone|iPod/.test(ua) ? 'iphone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ipad' : /Android/.test(ua) ? 'android' : 'desktop';
 const environment = collectEnvironment(navigator, window.screen, window.devicePixelRatio);
 function allowed() {
-  // 暁鐘の寺（試作マップ）の計測は旧市街に混ざるので送らない（サーバーの地図の区分に寺がまだ無い）
-  if (window.skyOwnerReplay || dev || window.SKY_TEMPLE_MAP || window.skyDevMode || window.skyPracticeMode || window.skyChallenge?.debug || window.skyHumanView?.firstPersonRun || game?.z.mission) return false;
+  if (window.skyOwnerReplay || dev || window.skyDevMode || window.skyPracticeMode || window.skyChallenge?.debug || window.skyHumanView?.firstPersonRun || game?.z.mission) return false;
   if (game) return game.U.sendLog === true;
   try { return JSON.parse(localStorage.getItem('gunrun-sky-proto-v1') || '{}').sendLog !== false; } catch { return true; }
 }

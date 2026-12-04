@@ -1,0 +1,1 @@
+999 Clasificación del mapa de prueba. Si se rehace el terreno, la clasificación empieza de cero. Ordenada por la mejor puntuación de todas las dificultades (con el multiplicador de dificultad).

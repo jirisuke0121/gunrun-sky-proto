@@ -1,5 +1,5 @@
 const get = id => document.getElementById(id);
-const names = { 'old-town': '旧市街', 'rock-canyon': '渓谷', desktop: 'PC', iphone: 'iPhone', ipad: 'iPad', android: 'Android',
+const names = { 'old-town': '旧市街', 'rock-canyon': '渓谷', temple: '暁鐘の寺', desktop: 'PC', iphone: 'iPhone', ipad: 'iPad', android: 'Android',
   auto: '自動', performance: '軽量', minimum:'最軽量', balanced: '標準', high: '高精細（従来）', github: 'GitHub Pages', y8: 'Y8', unknown: '不明',
   ios:'iOS / iPadOS',android:'Android',windows:'Windows NT',macos:'macOS',linux:'Linux',safari:'Safari',chrome:'Chrome',firefox:'Firefox',edge:'Edge',samsung:'Samsung Internet',
   javascript: 'JavaScript', resource: 'ファイル読み込み', promise: '非同期処理' };

@@ -1,3 +1,12 @@
+## 2026-12-04（続き）暁鐘の寺：専用のランキング（Worker 先行・まだ未公開）
+
+- **Worker が先**：`server/` に寺の板（`map=temple`）を足した（`worker.js` の `/ranking`・`/ghosts` の地図の許可、`telemetry.js`、`player-facts.js`）。記録の地図は `replay-data.js` の `recordMap` が `map.id === 'temple_v1'` から `temple` と決める（`mapKey` が無くても可）。D1 のスキーマ変更・ランキングの版の変更は**なし**（索引は `mapKey` をそのまま使う）。
+- ゴーストの版は `MAP_VERSIONS.temple = 'temple-whitebox-v1'`。**地形を作り直したら、この版と寺の `map.id` を上げて板を分ける**（古い順位の地形と混ざらないように）。
+- クライアント：`ranking.js`（寺は `map=temple` を読む。注意書き1文を追加、5言語）、`ghost-replay.js`、`run-records.js`・`foundation-runtime.js`（寺の除外を解除）。
+- **寺ページの記録は、まだ `channel:"dev"`**（`temple.html`・`tools/temple/make-page.cjs`）。Worker を公開するまで production にすると、古い Worker は寺の記録を旧市街として数えるため。公開後に、`make-page.cjs` のコメントの式（公開ページだけ production）へ切り替える。
+- 公開の手順：`cd server && npx wrangler deploy` → `GET /ranking?map=temple&rules=…` が 200 → 寺ページの channel を切り替えて Pages へ。
+- テスト：`bench/temple-board.test.cjs`（地図の見分け・寺だけの板・ゴースト・旧市街/渓谷に混ざらない・dev 除外）。
+
 ## 2026-12-04（続き）ホームからマップを切り替える（旧市街 ⇄ 暁鐘の寺）
 
 - ホームの左上に「マップ 旧市街 ／ 変更」。押すとマップの一覧（旧市街・暁鐘の寺〔試作〕）が開き、選ぶとそのページへ移る（`home-focus.js`）。既定は旧市街（`index.html`）で、選んだマップは覚えない。`lang`・`dev`・`cameraTrial` は引き継ぐ。

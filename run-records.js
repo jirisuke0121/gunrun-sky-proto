@@ -1,5 +1,5 @@
 import { randomUUID } from './random-uuid.js?v=20261106-lan-v1';
-import { recordMap } from './replay-data.js?v=20261031-ghost-scene-v1';
+import { recordMap } from './replay-data.js?v=20261204-temple-board-v1';
 import { formatReplayTime } from './replay-time.js?v=20261026-gear-polish-v1';
 
 export const RECORD_ENDPOINT = 'https://gunrun-runs.jirisuke0121.workers.dev';
@@ -130,7 +130,7 @@ export function createRunRecords({ storage, fetcher = fetch, uuid = () => random
     if (!existing) history.unshift({ clientRunId:a.clientRunId,at:a.at,map:a.mapKey,difficulty:a.challenge?.id || 'legacy',reason:a.reason,t:a.t,score:a.score?.total ?? null,state:'local',ranking:null });
     history = history.slice(0,50);
     // Local result history remains available even when sending is disabled.
-    if (!allowed()) { update(a.clientRunId,{state:'excluded',error:globalThis.SKY_TEMPLE_MAP ? '試作マップ（暁鐘の寺）のため送信しません' : '練習・検証・一人称（おまけ）のため送信しません'}); return null; }
+    if (!allowed()) { update(a.clientRunId,{state:'excluded',error:'練習・検証・一人称（おまけ）のため送信しません'}); return null; }
     if (JSON.stringify(a).length > 550000) a = resultOnly(a);
     queue[a.clientRunId] = a;
     update(a.clientRunId,{state:'pending',localStored:persist()});
@@ -178,7 +178,7 @@ export function installRunRecords(game, win = window, doc = document) {
   }
   const storage = {getItem:key=>{try{return win.localStorage.getItem(key);}catch{return null;}},setItem:(key,value)=>win.localStorage.setItem(key,value)};
   store = createRunRecords({ storage,fetcher:(...args)=>win.fetch(...args),uuid:()=>randomUUID(win.crypto),
-    allowed:()=>!win.skyOwnerReplay&&!win.SKY_TEMPLE_MAP&&!win.skyPracticeMode&&!win.skyChallenge.debug&&!win.skyHumanView?.firstPersonRun&&!!game.U.sendLog,
+    allowed:()=>!win.skyOwnerReplay&&!win.skyPracticeMode&&!win.skyChallenge.debug&&!win.skyHumanView?.firstPersonRun&&!!game.U.sendLog,
     announce:row=>render(row),emit:detail=>doc.dispatchEvent(new CustomEvent('sky-run-uploaded',{detail})) });
   for (const [id,target] of [['recordDeliveryHome',doc.getElementById('recNote')],['recordDeliveryResult',doc.getElementById('unityRecordStatus') || doc.getElementById('oLog')]]) {
     if (!target) continue;

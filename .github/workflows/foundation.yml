@@ -24,6 +24,7 @@ jobs:
           node bench/record-integrity.test.cjs
           node bench/shared-score.test.cjs
           node bench/ranked-ghost.test.cjs
+          node bench/temple-board.test.cjs
           node bench/start-readiness.test.cjs
           node bench/sfx-flac.test.cjs
       - name: Install browser

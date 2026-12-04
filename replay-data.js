@@ -5,10 +5,12 @@ export const REPLAY_VERSION = 1;
 export const REPLAY_STEP = 0.05;
 export const REPLAY_LIMIT = 6002;
 export const REPLAY_STATES = ['run', 'air', 'slide', 'wallrun', 'vault', 'mantle', 'catch', 'hook', 'zip', 'ladder'];
-export const MAP_VERSIONS = { 'old-town': 'old-town-beams-20261025', 'rock-canyon': 'rock-canyon-v1' };
+// temple（暁鐘の寺）は試作マップの板。地形を作り直したら、この版を上げて板を分ける（古い順位の地形と混ざらないように、mapKey も 'temple-2' のように新しくする）。
+export const MAP_VERSIONS = { 'old-town': 'old-town-beams-20261025', 'rock-canyon': 'rock-canyon-v1', 'temple': 'temple-whitebox-v1' };
 
 export function recordMap(record) {
-  if (['old-town','rock-canyon'].includes(record.mapKey)) return record.mapKey;
+  if (['old-town','rock-canyon','temple'].includes(record.mapKey)) return record.mapKey;
+  if (record.map?.id === 'temple_v1') return 'temple';
   return record.map?.id === 'rock_canyon_v1' || record.mapVersion === 'rock-canyon-v1' ? 'rock-canyon' : 'old-town';
 }
 

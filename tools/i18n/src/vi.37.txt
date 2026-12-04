@@ -1,0 +1,1 @@
+999 Bảng xếp hạng của bản đồ thử nghiệm. Khi địa hình được làm lại, bảng xếp hạng sẽ bắt đầu mới. Xếp theo điểm cao nhất của mọi độ khó (đã nhân hệ số độ khó).

@@ -4,9 +4,9 @@ import { formatReplayTime } from './replay-time.js?v=20261026-gear-polish-v1';
 export function installRanking(game) {
   if(window.skyOwnerReplay)return;
   const $ = id => document.getElementById(id), policy = window.skyChallenge;
-  const map = window.SKY_CANYON_MAP ? 'rock-canyon' : 'old-town';
-  // 暁鐘の寺（temple.html）は試作マップ：ランキングはまだ無い（記録も送らない。run-records.js）。SKY_CANYON_MAP も立っているので渓谷の板を読まないように先に止める。
+  // 暁鐘の寺（temple.html）は試作マップの専用の板（map=temple）。SKY_CANYON_MAP も立っているので、先に見分ける。
   const temple = !!window.SKY_TEMPLE_MAP;
+  const map = temple ? 'temple' : window.SKY_CANYON_MAP ? 'rock-canyon' : 'old-town';
   const esc = value => String(value).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const name = id => policy.levels.find(p => p.id === id)?.name || id;
   const player = () => { try { return window.skyRunRecording?.player || localStorage.getItem('gunrun-pid') || ''; } catch { return ''; } };
@@ -25,7 +25,8 @@ export function installRanking(game) {
     boxes.push(state); return state;
   }
   function controls(state) {
-    state.box.querySelector('.rank-note').textContent = state.difficulty === 'legacy'
+    state.box.querySelector('.rank-note').textContent = temple && state.difficulty !== 'legacy' && state.difficulty !== 'extreme' ? '試作マップの順位です。地形を作り直したときは、新しい順位に分けます。全難易度の最高スコア順（難易度の倍率を反映）。'
+      : state.difficulty === 'legacy'
       ? '自由調整の記録。クリア優先、同じ場合は得点順。通常ランキングとは分けて表示します。'
       : state.difficulty === 'extreme' ? '超ベリーハードの最高スコア順（ハードと同じ ×1.2）。全難易度共通とは分けて表示します。'
       : '全難易度の最高スコア順（難易度の倍率を反映）。';
@@ -46,7 +47,6 @@ export function installRanking(game) {
     const token = ++state.token; controls(state);
     state.box.hidden = false;
     const body = state.box.querySelector('.rank-body'); body.textContent = '記録を読み込み中…';
-    if (temple) { body.innerHTML = '<p>暁鐘の寺は試作マップのため、ランキングはまだありません。</p>'; return null; }
     const query = new URLSearchParams({ map, mode: state.mode, difficulty: state.difficulty, rules: policy.version });
     const me = player(); if (me) query.set('me', me);
     try {

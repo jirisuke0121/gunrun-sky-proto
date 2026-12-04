@@ -29,7 +29,7 @@ export function validateEnvironment(value) {
 export function validateTelemetry(a) {
   if (!a || a.v !== 1 || !UUID.test(a.id) || !UUID.test(a.session) || !EVENTS.has(a.event)
     || typeof a.build !== 'string' || !/^[\w.-]{1,64}$/.test(a.build)
-    || !['old-town', 'rock-canyon'].includes(a.map) || !['desktop', 'iphone', 'ipad', 'android'].includes(a.device)
+    || !['old-town', 'rock-canyon', 'temple'].includes(a.map) || !['desktop', 'iphone', 'ipad', 'android'].includes(a.device)
     || !['github', 'y8', 'unknown'].includes(a.source)
     || !['easy', 'normal', 'hard', 'expert', 'master', 'ultra', 'legacy', 'unknown'].includes(a.difficulty)) return null;
   if (a.player != null && (typeof a.player !== 'string' || !/^[\w.-]{1,40}$/.test(a.player))) return null;

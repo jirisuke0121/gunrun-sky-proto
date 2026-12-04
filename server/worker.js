@@ -261,7 +261,7 @@ async function ranking(env, cors, url) {
   const difficulty = url.searchParams.get('difficulty') || 'legacy';
   if (!validDifficulty(rules, difficulty)) return json({ error: 'bad_difficulty' }, 400, cors);
   const map = url.searchParams.get("map") || "old-town";
-  if (!["old-town", "rock-canyon"].includes(map)) return json({ error: "bad_map" }, 400, cors);
+  if (!["old-town", "rock-canyon", "temple"].includes(map)) return json({ error: "bad_map" }, 400, cors);
   const me = (url.searchParams.get("me") || "").slice(0, 40);
   const query = rankQuery(mode, map, difficulty, rules);
   // Materialize the ranked metadata once for top/total/self. Keep full replay
@@ -294,7 +294,7 @@ async function publicGhost(env, cors, url, id) {
   const difficulty = url.searchParams.get('difficulty') || 'legacy';
   if (!validDifficulty(rules, difficulty)) return json({ error: 'bad_difficulty' }, 400, cors);
   const map = url.searchParams.get("map") || "old-town";
-  if (!["old-town", "rock-canyon"].includes(map)) return json({ error: "bad_map" }, 400, cors);
+  if (!["old-town", "rock-canyon", "temple"].includes(map)) return json({ error: "bad_map" }, 400, cors);
   // Publish only the ranking's selected run and its movement. Full diagnostic
   // records, device IDs and settings remain administrator-only. Recorded-at time is public.
   const query = rankQuery(mode, map, difficulty, rules);

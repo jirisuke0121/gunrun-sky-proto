@@ -1,0 +1,1 @@
+999 Ranking do mapa experimental. Se o terreno for refeito, o ranking recomeça do zero. Ordenado pela melhor pontuação de todas as dificuldades (com o multiplicador de dificuldade).

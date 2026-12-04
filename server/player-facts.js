@@ -1,7 +1,7 @@
 // Normalized owner metadata deliberately excludes replay paths and diagnostics.
 export const ownerRunColumns = 'id,player,name,received_at,played_at,build,map,source,device,difficulty,reason,t,score,replay,performance,country,environment';
 export const ownerRunSelect = `SELECT id,player,CASE WHEN json_type(json,'$.name')='text' AND length(json_extract(json,'$.name'))<=32 THEN json_extract(json,'$.name') END,CAST(round((julianday(received_at)-2440587.5)*86400000) AS INTEGER),played_at,build,
- CASE WHEN json_extract(json,'$.mapKey') IN ('old-town','rock-canyon') THEN json_extract(json,'$.mapKey') WHEN json_extract(json,'$.map.id')='rock_canyon_v1' OR json_extract(json,'$.mapVersion')='rock-canyon-v1' THEN 'rock-canyon' ELSE 'old-town' END,
+ CASE WHEN json_extract(json,'$.mapKey') IN ('old-town','rock-canyon','temple') THEN json_extract(json,'$.mapKey') WHEN json_extract(json,'$.map.id')='rock_canyon_v1' OR json_extract(json,'$.mapVersion')='rock-canyon-v1' THEN 'rock-canyon' ELSE 'old-town' END,
  CASE WHEN json_extract(json,'$.source') IN ('github','y8') THEN json_extract(json,'$.source') ELSE 'unknown' END,
  CASE WHEN json_extract(json,'$.device') IN ('desktop','iphone','ipad','android') THEN json_extract(json,'$.device') WHEN input IN ('mouse','keyboard') THEN 'desktop' ELSE 'unknown' END,
  CASE WHEN json_type(json,'$.challenge.id') IS NULL THEN 'legacy' WHEN json_extract(json,'$.challenge.id') IN ('easy','normal','hard','expert','master','ultra','legacy') THEN json_extract(json,'$.challenge.id') ELSE 'unknown' END,reason,t,score,

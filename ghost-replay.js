@@ -2,12 +2,12 @@ import { createDetailRecorder } from './replay-detail.js?v=20261102-players-v1';
 import { createReplayScene } from './replay-scene.js?v=20261102-players-v1';
 import { createReplayAudio } from './replay-audio.js?v=20261102-players-v1';
 import { formatReplayTime } from './replay-time.js?v=20261026-gear-polish-v1';
-import { MAP_VERSIONS, REPLAY_LIMIT, REPLAY_STEP, REPLAY_STATES, sampleReplay, validateGhost } from './replay-data.js?v=20261102-players-v1';
+import { MAP_VERSIONS, REPLAY_LIMIT, REPLAY_STEP, REPLAY_STATES, sampleReplay, validateGhost } from './replay-data.js?v=20261204-temple-board-v1';
 
 export function createGhostReplay(game) {
   if(window.skyPracticeMode)return {start(){},finish(){},update(){},snapshot(){return null;},get active(){return null;}};
   const { c, z, U, Geom, ue, Se: camera } = game;
-  const map = window.SKY_CANYON_MAP ? 'rock-canyon' : 'old-town';
+  const map = window.SKY_TEMPLE_MAP ? 'temple' : window.SKY_CANYON_MAP ? 'rock-canyon' : 'old-town'; // 寺は SKY_CANYON_MAP も立つので先に見分ける
   const mapVersion = MAP_VERSIONS[map];
   const baseKey = `gunrun-ranked-ghost-v1-${map}`;
   let key;

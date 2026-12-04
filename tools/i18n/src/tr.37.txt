@@ -1,0 +1,1 @@
+999 Deneme haritasının sıralaması. Arazi yeniden yapılırsa sıralama sıfırdan başlar. Tüm zorlukların en yüksek puanına göre sıralanır (zorluk çarpanı uygulanır).

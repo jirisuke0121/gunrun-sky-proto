@@ -144,7 +144,7 @@ const $ = id => document.getElementById(id);
 // 画面を使わない処理。bench/admin-extract.test.cjs がこの範囲だけを取り出して検査する。
 const COLORS = { hit: [255, 150, 40], death: [255, 40, 70], fall: [90, 170, 255], stuck: [180, 107, 255] };
 const LABEL = { hit: '被弾', death: '死亡', fall: '落下', stuck: '詰まり' };
-const MAP_NAME = { 'old-town': '旧市街', 'rock-canyon': 'ロックキャニオン' };
+const MAP_NAME = { 'old-town': '旧市街', 'rock-canyon': 'ロックキャニオン', 'temple': '暁鐘の寺' };
 const DIFF_NAME = { easy: 'イージー', normal: 'ノーマル', hard: 'ハード', legacy: '旧版' };
 // nav-watch.js の cause。短い名前と、見分け方。
 const CAUSE = {
@@ -159,7 +159,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const finite3 = a => Array.isArray(a) && a.length >= 3 && a.slice(0, 3).every(Number.isFinite);
 
 function mapOf(r) {
-  if (['old-town', 'rock-canyon'].includes(r.mapKey)) return r.mapKey;
+  if (['old-town', 'rock-canyon', 'temple'].includes(r.mapKey)) return r.mapKey;
+  if (r.map?.id === 'temple_v1') return 'temple';
   return r.map?.id === 'rock_canyon_v1' || r.mapVersion === 'rock-canyon-v1' ? 'rock-canyon' : 'old-town';
 }
 // 1プレイ分の記録 → 被弾・落下・死亡・詰まりの点。
