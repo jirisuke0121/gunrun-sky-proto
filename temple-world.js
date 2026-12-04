@@ -181,6 +181,8 @@
     box('pagoda-plinth', 9.5, 22.5, 25.5, 38.5, POND, 0.25, 'stone', 'slab', { part: '五重塔の基壇' });
     box('pagoda-body', 13, 19, 29, 35, 0.25, 16.9, 'wall', 'slab', { part: '五重塔の胴' });
     box('pagoda-cap', 9.5, 22.5, 25.5, 38.5, 16.6, 17.0, 'roof', 'mono', { part: '五重塔の屋根' });
+    // 12/05：最上の屋根を金堂と同じ寄棟の段に（高さ 2.6 m・前の四角錐と同じ頂点）。前は平らな当たりの上に四角錐の見た目だけで、立つと体が瓦に入った。?tv=cappyramid で前。
+    if (HIP && !TV.has('cappyramid')) hip('pagoda-hip', 'pagoda-cap', 9.5, 22.5, 25.5, 38.5, 17.0, 2.6, '五重塔の屋根', { rw: 0.35 });
     const W0 = 9.7;
     const ring = (tier, top, open) => {
       const e = (id, e0, e1, n0, n1) => box(`t${tier}-${id}`, e0, e1, n0, n1, top - 0.4, top, 'wood', 'beam', { part: `五重塔の縁（${['初', '二', '三', '四'][tier - 1]}層）` });
@@ -207,6 +209,8 @@
     box('bell-base', 59, 66, 23, 30, DEEP, R, 'stone', 'slab', { part: '鐘楼' });
     for (const [i, e, n] of [[1, 59, 23], [2, 59, 29.5], [3, 65.5, 23], [4, 65.5, 29.5]]) box(`bell-post-${i}`, e, e + 0.5, n, n + 0.5, R, 8.0, 'post', 'mono');
     box('bell-roof', 58.4, 66.6, 22.4, 30.6, 8.0, 8.4, 'roof', 'mono', { part: '鐘楼の屋根' });
+    // 12/05：鐘楼の屋根も寄棟の段に（高さ 2.0 m・前の四角錐と同じ頂点）。?tv=bellpyramid で前（平らな当たり＋四角錐の見た目）。
+    if (HIP && !TV.has('bellpyramid')) hip('bell-hip', 'bell-roof', 58.4, 66.6, 22.4, 30.6, 8.4, 2.0, '鐘楼の屋根', { rw: 0.35 });
     stairs('stair-bell', 'E', 54, 59, TV.has('narrowbell') ? 25.5 : 23.6, TV.has('narrowbell') ? 27.5 : 29.4, 0, R, DEEP); // v17：幅 2 → 5.8 m。渡廊から飛び降りて石段の横の縁に乗ると、段の横からは上がれず動けなくなった（機械が実際にはまった）
     box('bell-landing', 51.8, 54, 25.4, 27.6, DEEP, 0, 'stone', 'slab', { part: '鐘楼の石段の踊り場' });
     box('stone-1', 46.8, 49.0, 25.4, 27.6, DEEP, 0, 'stone', 'slab', { part: '飛び石' });
@@ -413,20 +417,10 @@
       if (![[e0, n0], [e1, n0], [e1, n1], [e0, n1], [(e0 + e1) / 2, (n0 + n1) / 2]].some(([e, n]) => standBelow(e, n, h0 - 1.95, h0))) quad(k, V(e0, n0, h0), V(e0, n1, h0), V(e1, n1, h0), V(e1, n0, h0)); };
     for (const [k, e, n, h] of finials) pyramid(k, e - 0.28, e + 0.28, n - 0.28, n + 0.28, h, 0.75);
     const byId = id => MAP.solids.find(s => s.id === id);
-    // 12/05：五重塔の最上の屋根も同じ（当たりは 13 m 角の平らな面で、追手の経路の点が 49 ある。高さ 2.6 m の四角錐だと、立つと体が瓦に入った：sink-scan 1.75 m・2244 点）。
-    //   当たりは変えず、見た目を軒の出（0.6 m）だけ反る低い屋根にした。相輪の柱は屋根から立ち上げる（屋根が低くなったので宙に浮かない）。?tv=cappyramid で前。
-    const cap = byId('pagoda-cap'); if (cap) { const CAPOLD = TV.has('cappyramid');
-      if (CAPOLD) pyramid('roof', cap.e0, cap.e1, cap.n0, cap.n1, cap.h1, 2.6);
-      else { const o = 0.6, yo = cap.h1 - 0.14, yt = cap.h1 + 0.03, O = [[cap.e0 - o, cap.n0 - o], [cap.e1 + o, cap.n0 - o], [cap.e1 + o, cap.n1 + o], [cap.e0 - o, cap.n1 + o]], I = [[cap.e0, cap.n0], [cap.e1, cap.n0], [cap.e1, cap.n1], [cap.e0, cap.n1]];
-        for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad('roof', V(O[i][0], O[i][1], yo), V(O[j][0], O[j][1], yo), V(I[j][0], I[j][1], yt), V(I[i][0], I[i][1], yt)); }
-        quad('roof', V(I[0][0], I[0][1], yt), V(I[1][0], I[1][1], yt), V(I[2][0], I[2][1], yt), V(I[3][0], I[3][1], yt)); }
-      const ce = (cap.e0 + cap.e1) / 2, cn = (cap.n0 + cap.n1) / 2; if (!CAPOLD) prism('gold', ce - 0.5, ce + 0.5, cn - 0.5, cn + 0.5, cap.h1 + 0.03, cap.h1 + 0.3); prism('gold', ce - 0.16, ce + 0.16, cn - 0.16, cn + 0.16, CAPOLD ? cap.h1 + 2.4 : cap.h1 + 0.3, cap.h1 + 6.4); pyramid('gold', ce - 0.5, ce + 0.5, cn - 0.5, cn + 0.5, cap.h1 + 2.5, 0.5); }
-    // 12/05：鐘楼の屋根は、歩ける平らな面（当たり 8.4 m）の上に高さ 2 m の四角錐を載せていて、屋根に立つと体が瓦の中に入った（実機の画面）。
-    //   sink-scan が mono の箱を飛ばしていて見つけられなかった。当たりは変えず、見た目を軒の出（0.5 m）だけ反る低い屋根にした（上面は当たりの上 3 cm）。?tv=bellpyramid で前。
-    const bell = byId('bell-roof'); if (bell) { if (TV.has('bellpyramid')) pyramid('roof', bell.e0 - 0.5, bell.e1 + 0.5, bell.n0 - 0.5, bell.n1 + 0.5, bell.h1 - 0.1, 2.0);
-      else { const o = 0.5, yo = bell.h1 - 0.1, yt = bell.h1 + 0.03, O = [[bell.e0 - o, bell.n0 - o], [bell.e1 + o, bell.n0 - o], [bell.e1 + o, bell.n1 + o], [bell.e0 - o, bell.n1 + o]], I = [[bell.e0, bell.n0], [bell.e1, bell.n0], [bell.e1, bell.n1], [bell.e0, bell.n1]];
-        for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad('roof', V(O[i][0], O[i][1], yo), V(O[j][0], O[j][1], yo), V(I[j][0], I[j][1], yt), V(I[i][0], I[i][1], yt)); }
-        quad('roof', V(I[0][0], I[0][1], yt), V(I[1][0], I[1][1], yt), V(I[2][0], I[2][1], yt), V(I[3][0], I[3][1], yt)); } }
+    // 12/05：五重塔の最上の屋根は寄棟の段（hip('pagoda-hip')）が屋根を描く。?tv=cappyramid のときだけ前の四角錐。相輪は前と同じ高さ（棟の上）。
+    const cap = byId('pagoda-cap'); if (cap) { if (!(MAP.hips || []).some(h => h.id === 'pagoda-hip')) pyramid('roof', cap.e0, cap.e1, cap.n0, cap.n1, cap.h1, 2.6); const ce = (cap.e0 + cap.e1) / 2, cn = (cap.n0 + cap.n1) / 2; prism('gold', ce - 0.16, ce + 0.16, cn - 0.16, cn + 0.16, cap.h1 + 2.4, cap.h1 + 6.4); pyramid('gold', ce - 0.5, ce + 0.5, cn - 0.5, cn + 0.5, cap.h1 + 2.5, 0.5); }
+    // 12/05：鐘楼の屋根は寄棟の段（hip('bell-hip')）が屋根を描く。?tv=bellpyramid のときだけ前の四角錐。
+    const bell = byId('bell-roof'); if (bell && !(MAP.hips || []).some(h => h.id === 'bell-hip')) pyramid('roof', bell.e0 - 0.5, bell.e1 + 0.5, bell.n0 - 0.5, bell.n1 + 0.5, bell.h1 - 0.1, 2.0);
     // 五重塔の各層の軒：縁（歩く床）の外へ 0.8 m 張り出して 0.5 m 下がる斜面。
     //   12/04：初層の軒は、東の大階段（stair-pagoda-0）の上半分に重なっていた（階段を上る人の体が軒の瓦に埋まって見えた）。
     //   下に人が立てる面（その面から 1.9 m 以内に軒が来る）がある所は、0.5 m きざみで軒を切る。
@@ -454,7 +448,7 @@
       quad('roof', V(...T[0], y1 + 0.004), V(...T[1], y1 + 0.004), V(...T[2], y1 + 0.004), V(...T[3], y1 + 0.004));
       const EW = e1 - e0 >= n1 - n0, c = EW ? (n0 + n1) / 2 : (e0 + e1) / 2, l0 = (EW ? e0 : n0) + i, l1 = (EW ? e1 : n1) - i, w = Math.min(0.17, rw), P = (a, l, y) => EW ? V(l, a, y) : V(a, l, y);
       for (const a of [c - w, c + w]) quad('ridge', P(a, l0, y1), P(a, l1, y1), P(a, l1, y1 + 0.16), P(a, l0, y1 + 0.16)); quad('ridge', P(c - w, l0, y1 + 0.16), P(c - w, l1, y1 + 0.16), P(c + w, l1, y1 + 0.16), P(c + w, l0, y1 + 0.16)); for (const l of [l0, l1]) quad('ridge', P(c - w, l, y1), P(c + w, l, y1), P(c + w, l, y1 + 0.16), P(c - w, l, y1 + 0.16));
-      if (top - eave >= 2) for (const l of [l0 + 0.3, l1 - 0.3]) { const [e, n] = EW ? [l, c] : [c, l]; pyramid(h.id === 'kondo' ? 'gold' : 'ridge', e - 0.28, e + 0.28, n - 0.28, n + 0.28, y1 + 0.16, 0.75); } }
+      if (top - eave >= 2 && !/^(bell|pagoda)-hip$/.test(h.id)) for (const l of [l0 + 0.3, l1 - 0.3]) { /* 12/05：鐘楼・五重塔の宝形（頂点が小さい）には付けない（頂点に立つ人に掛かる・相輪と重なる） */ const [e, n] = EW ? [l, c] : [c, l]; pyramid(h.id === 'kondo' ? 'gold' : 'ridge', e - 0.28, e + 0.28, n - 0.28, n + 0.28, y1 + 0.16, 0.75); } }
     for (const r of MAP.solids) if (r.ring) { const { side, v0, v1, ridge } = r.ring, ns = side === 'w' || side === 'e';
       if (r.ring.hip && SKIN) { if (r.block && r.block.mesh) r.block.mesh.visible = false; continue; }
       if (SKIN) { // 段の箱は隠し、上面は軒先から棟までまっすぐな 1 枚の面にする（段の縞が踏み段に見えた）。切り口は壁の色の面でふさぐ（ギザギザに見えた）。
@@ -493,7 +487,7 @@
           const e = ce + de, n = cn + dn, k = 9, rim = [];
           for (let i = 0; i < k; i++) { const a = q * 0.7 + i / k * Math.PI * 2, j = 0.8 + 0.35 * hs(q, i); rim.push(V(e + Math.cos(a) * rx * j, n + Math.sin(a) * rz * j, y + (hs(q + 9, i) - 0.5) * 0.3)); }
           const T = V(e, n, y + th), B = V(e, n, y - th * 0.45); for (let i = 0; i < k; i++) { const a = rim[i], b = rim[(i + 1) % k]; tri('leaf', a, b, T); tri('leaf', b, a, B); }
-          if (Math.hypot(de, dn) > 0.5) { const w = 0.08, y0 = Math.min(y - 0.9, 14.0); quad('bark', V(ce - w, cn, y0), V(ce + w, cn, y0), V(e + w, n, y - 0.25), V(e - w, n, y - 0.25)); quad('bark', V(ce, cn - w, y0), V(ce, cn + w, y0), V(e, n + w, y - 0.25), V(e, n - w, y - 0.25)); } });
+          if (Math.hypot(de, dn) > 0.5) { const w = 0.08, y0 = Math.max(tree.h1 + 1.95, Math.min(y - 0.9, 14.0)); quad('bark', V(ce - w, cn, y0), V(ce + w, cn, y0), V(e + w, n, y - 0.25), V(e - w, n, y - 0.25)); quad('bark', V(ce, cn - w, y0), V(ce, cn + w, y0), V(e, n + w, y - 0.25), V(e, n - w, y - 0.25)); } });
         // 注連縄と紙垂（幹のまわり。幹の当たりの 8 cm 外。人は当たりから 0.3 m で止まるので体に掛からない）
         const g0 = Math.max(0, ...MAP.solids.filter(q => q.h1 <= 5 && tree.e1 + 1 > q.e0 && tree.e1 + 1 < q.e1 && cn > q.n0 && cn < q.n1).map(q => q.h1)), ry = g0 + 2.1, o = 0.09, R = [[tree.e0 - o, tree.n0 - o], [tree.e1 + o, tree.n0 - o], [tree.e1 + o, tree.n1 + o], [tree.e0 - o, tree.n1 + o]];
         const Ri = [[tree.e0, tree.n0], [tree.e1, tree.n0], [tree.e1, tree.n1], [tree.e0, tree.n1]];
@@ -528,7 +522,9 @@
         const dir = (side === 'w' || side === 's' ? -1 : 1) * (outer ? 1 : -1); let [l0, l1] = ns ? [r.n0, r.n1] : [r.e0, r.e1];
         if (outer) { if (ns) { if (l0 === RG.n0) l0 -= OUT; if (l1 === RG.n1) l1 += OUT; } else { if (Math.abs(l0 - RG.e0 - 0.45) < 0.01) l0 -= 0.45 + OUT; if (Math.abs(l1 - RG.e1 + 0.45) < 0.01) l1 += 0.45 + OUT; } }
         skirt(ns, edge, dir, l0, l1, Math.min(v0, v1)); }
-      for (const h of MAP.hips || []) { const o = TV.has('smallhalls') ? OUT : 1.7, d = TV.has('smallhalls') ? DROP : 0.62; /* v16：寄棟（金堂・講堂）は軒を深く */ skirt(true, h.e0, -1, h.n0 - o, h.n1 + o, h.eave, o, d); skirt(true, h.e1, 1, h.n0 - o, h.n1 + o, h.eave, o, d); skirt(false, h.n0, -1, h.e0, h.e1, h.eave, o, d); skirt(false, h.n1, 1, h.e0, h.e1, h.eave, o, d); }
+      // 12/05：鐘楼・五重塔の最上の屋根（寄棟の段にした 2 つ）は、前の四角錐と同じくらいの浅い軒（金堂・講堂の 1.7 m だと、塔の上がいちばん大きな屋根になった）。
+      const HIPEAVE = h => h.id === 'pagoda-hip' ? [0.35, 0.2] : h.id === 'bell-hip' ? [0.55, 0.25] : TV.has('smallhalls') ? [OUT, DROP] : [1.7, 0.62];
+      for (const h of MAP.hips || []) { const [o, d] = HIPEAVE(h); /* v16：寄棟（金堂・講堂）は軒を深く */ skirt(true, h.e0, -1, h.n0 - o, h.n1 + o, h.eave, o, d); skirt(true, h.e1, 1, h.n0 - o, h.n1 + o, h.eave, o, d); skirt(false, h.n0, -1, h.e0, h.e1, h.eave, o, d); skirt(false, h.n1, 1, h.e0, h.e1, h.eave, o, d); }
       if (klow) { skirt(true, klow.e0, -1, klow.n0 - OUT, klow.n1 + OUT, klow.h1); skirt(true, klow.e1, 1, klow.n0 - OUT, klow.n1 + OUT, klow.h1); skirt(false, klow.n0, -1, klow.e0, klow.e1, klow.h1); skirt(false, klow.n1, 1, klow.e0, klow.e1, klow.h1); }
       // v20 (1b) 軒の反り：軒の四隅の先を、斜め外へ 0.35 m・上へ 0.45 m 持ち上げる薄い面（当たりなし）。下に人が立てる面がある隅は出さない。
       if (!TV.has('plainwalls')) { const Y = (k, a, b, c) => tri(k, V(...a), V(...b), V(...c));
@@ -538,7 +534,7 @@
           Y('roof', c, Q(out, l - dl * 1.3, y + 0.02), T); Y('roof', Q(edge, l, eave + 0.02), c, T); };
         for (const g of MAP.gables) { const N = g.axis === 'N', o = g.out || OUT, d = g.out ? 0.6 : DROP, [l0, l1] = N ? [g.n0, g.n1] : [g.e0, g.e1];
           for (const [edge, dir] of N ? [[g.e0, -1], [g.e1, 1]] : [[g.n0, -1], [g.n1, 1]]) for (const [l, dl] of [[l0, -1], [l1, 1]]) tipGable(N, edge, edge + dir * o, dir, l, dl, g.eave, g.eave - d); }
-        for (const h of MAP.hips || []) { const o = TV.has('smallhalls') ? OUT : 1.7, d = TV.has('smallhalls') ? DROP : 0.62; for (const [ce, de] of [[h.e0 - o, -1], [h.e1 + o, 1]]) for (const [cn, dn] of [[h.n0 - o, -1], [h.n1 + o, 1]]) tipHip(ce, cn, de, dn, h.eave - d); }
+        for (const h of MAP.hips || []) { const [o, d] = HIPEAVE(h); for (const [ce, de] of [[h.e0 - o, -1], [h.e1 + o, 1]]) for (const [cn, dn] of [[h.n0 - o, -1], [h.n1 + o, 1]]) tipHip(ce, cn, de, dn, h.eave - d); }
         if (body) for (const top of MAP.tiers.pagoda) { const o = 3.8, y = top - 0.52; for (const [ce, de] of [[body.e0 - o, -1], [body.e1 + o, 1]]) for (const [cn, dn] of [[body.n0 - o, -1], [body.n1 + o, 1]]) tipHip(ce, cn, de, dn, y); } }
       // (2) 柱と長押：建物の壁に、朱の柱（0.26 m 角）を 3.2 m 以内の間隔で立て、軒の下に横木を回す。壁の無い所（門・通り抜け）には立てない。
       const bodies = [...MAP.gables, ...(MAP.hips || [])].map(g => ({ e0: g.e0, e1: g.e1, n0: g.n0, n1: g.n1, eave: g.eave }));
