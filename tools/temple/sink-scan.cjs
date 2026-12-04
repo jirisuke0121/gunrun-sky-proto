@@ -7,8 +7,8 @@ const { open } = require('./harness.cjs');
 const arg = k => { const a = process.argv.find(s => s.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : null; };
 const SINK = +(arg('sink') || 0.06), LIMIT = +(arg('limit') || 0.12), query = arg('query') || '';
 (async () => {
-  const { page, errors, close } = await open({ difficulty: 'normal', query });
-  const out = await page.evaluate(({ SINK, RAD }) => {
+  const MONO = process.argv.includes('--mono'); const { page, errors, close } = await open({ difficulty: 'normal', query });
+  const out = await page.evaluate(({ SINK, RAD, MONO }) => {
     const g = __game, s = __skyInternals, T = window.SKY_TEMPLE, MAP = T.MAP;
     for (const z of g.zombies) { s.ue.remove(z.m.root); if (z.pool) s.ue.remove(z.pool); } g.zombies.length = 0;
     g.GAME.spawnT = g.GAME.surgeT = 1e9; g.P.invuln = 1e9;
@@ -34,7 +34,7 @@ const SINK = +(arg('sink') || 0.06), LIMIT = +(arg('limit') || 0.12), query = ar
     // 当たりの上面：点の上にある箱のうち、足が乗る面（上に別の箱がかぶさっていない一番上）
     const S = MAP.solids, inside = (b, e, n) => e > b.e0 + 1e-6 && e < b.e1 - 1e-6 && n > b.n0 + 1e-6 && n < b.n1 - 1e-6;
     const rows = [], seen = new Set();
-    for (const b of S) { if (b.h1 < 0.3 || b.type === 'mono' && !b.gable && !b.ring) continue;
+    for (const b of S) { if (b.h1 < 0.3 || (b.type === 'mono' && !b.gable && !b.ring && !MONO)) continue; // mono（壁・柱の箱）は既定で飛ばす。鐘楼の屋根（mono・歩ける）の見落としで MONO=1 を足した
       for (let e = Math.ceil(b.e0 * 4) / 4 + 0.125; e < b.e1; e += 0.25) for (let n = Math.ceil(b.n0 * 4) / 4 + 0.125; n < b.n1; n += 0.25) {
         const k = e.toFixed(3) + ',' + n.toFixed(3) + ',' + b.h1.toFixed(2); if (seen.has(k)) continue; seen.add(k);
         let top = b.h1; for (const o of S) if (o !== b && inside(o, e, n) && o.h0 < top + 1.8 && o.h1 > top) { top = null; break; } // 頭上 1.8 m に別の箱＝そこは立てない（上の箱の面で数える）
@@ -43,7 +43,7 @@ const SINK = +(arg('sink') || 0.06), LIMIT = +(arg('limit') || 0.12), query = ar
         const [x, , z] = T.at(e, n, 0), y = hitY(x, z, top - 0.6, top + 1.8); if (y == null) { rows.push({ id: b.id, part: b.part || '', e, n, top, vis: null, d: null }); continue; }
         const d = y - top; if (d > SINK) rows.push({ id: b.id, part: b.part || '', e, n, top, vis: +y.toFixed(3), d: +d.toFixed(3), tag: hitY.tag }); } }
     return { tris, rows };
-  }, { SINK, RAD: 0.3 });
+  }, { SINK, RAD: 0.3, MONO });
   await close();
   const sink = out.rows.filter(r => r.d != null), group = new Map();
   for (const r of sink) { const k = r.part || r.id.replace(/-\d+$/, ''); const gq = group.get(k) || { part: k, n: 0, max: 0, at: null, tag: '' }; gq.n++; if (r.d > gq.max) { gq.max = r.d; gq.at = [r.e, r.n, r.top]; gq.tag = r.tag; } group.set(k, gq); }

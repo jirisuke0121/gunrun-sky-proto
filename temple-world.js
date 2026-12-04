@@ -413,8 +413,20 @@
       if (![[e0, n0], [e1, n0], [e1, n1], [e0, n1], [(e0 + e1) / 2, (n0 + n1) / 2]].some(([e, n]) => standBelow(e, n, h0 - 1.95, h0))) quad(k, V(e0, n0, h0), V(e0, n1, h0), V(e1, n1, h0), V(e1, n0, h0)); };
     for (const [k, e, n, h] of finials) pyramid(k, e - 0.28, e + 0.28, n - 0.28, n + 0.28, h, 0.75);
     const byId = id => MAP.solids.find(s => s.id === id);
-    const cap = byId('pagoda-cap'); if (cap) { pyramid('roof', cap.e0, cap.e1, cap.n0, cap.n1, cap.h1, 2.6); const ce = (cap.e0 + cap.e1) / 2, cn = (cap.n0 + cap.n1) / 2; prism('gold', ce - 0.16, ce + 0.16, cn - 0.16, cn + 0.16, cap.h1 + 2.4, cap.h1 + 6.4); pyramid('gold', ce - 0.5, ce + 0.5, cn - 0.5, cn + 0.5, cap.h1 + 2.5, 0.5); }
-    const bell = byId('bell-roof'); if (bell) pyramid('roof', bell.e0 - 0.5, bell.e1 + 0.5, bell.n0 - 0.5, bell.n1 + 0.5, bell.h1 - 0.1, 2.0);
+    // 12/05：五重塔の最上の屋根も同じ（当たりは 13 m 角の平らな面で、追手の経路の点が 49 ある。高さ 2.6 m の四角錐だと、立つと体が瓦に入った：sink-scan 1.75 m・2244 点）。
+    //   当たりは変えず、見た目を軒の出（0.6 m）だけ反る低い屋根にした。相輪の柱は屋根から立ち上げる（屋根が低くなったので宙に浮かない）。?tv=cappyramid で前。
+    const cap = byId('pagoda-cap'); if (cap) { const CAPOLD = TV.has('cappyramid');
+      if (CAPOLD) pyramid('roof', cap.e0, cap.e1, cap.n0, cap.n1, cap.h1, 2.6);
+      else { const o = 0.6, yo = cap.h1 - 0.14, yt = cap.h1 + 0.03, O = [[cap.e0 - o, cap.n0 - o], [cap.e1 + o, cap.n0 - o], [cap.e1 + o, cap.n1 + o], [cap.e0 - o, cap.n1 + o]], I = [[cap.e0, cap.n0], [cap.e1, cap.n0], [cap.e1, cap.n1], [cap.e0, cap.n1]];
+        for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad('roof', V(O[i][0], O[i][1], yo), V(O[j][0], O[j][1], yo), V(I[j][0], I[j][1], yt), V(I[i][0], I[i][1], yt)); }
+        quad('roof', V(I[0][0], I[0][1], yt), V(I[1][0], I[1][1], yt), V(I[2][0], I[2][1], yt), V(I[3][0], I[3][1], yt)); }
+      const ce = (cap.e0 + cap.e1) / 2, cn = (cap.n0 + cap.n1) / 2; if (!CAPOLD) prism('gold', ce - 0.5, ce + 0.5, cn - 0.5, cn + 0.5, cap.h1 + 0.03, cap.h1 + 0.3); prism('gold', ce - 0.16, ce + 0.16, cn - 0.16, cn + 0.16, CAPOLD ? cap.h1 + 2.4 : cap.h1 + 0.3, cap.h1 + 6.4); pyramid('gold', ce - 0.5, ce + 0.5, cn - 0.5, cn + 0.5, cap.h1 + 2.5, 0.5); }
+    // 12/05：鐘楼の屋根は、歩ける平らな面（当たり 8.4 m）の上に高さ 2 m の四角錐を載せていて、屋根に立つと体が瓦の中に入った（実機の画面）。
+    //   sink-scan が mono の箱を飛ばしていて見つけられなかった。当たりは変えず、見た目を軒の出（0.5 m）だけ反る低い屋根にした（上面は当たりの上 3 cm）。?tv=bellpyramid で前。
+    const bell = byId('bell-roof'); if (bell) { if (TV.has('bellpyramid')) pyramid('roof', bell.e0 - 0.5, bell.e1 + 0.5, bell.n0 - 0.5, bell.n1 + 0.5, bell.h1 - 0.1, 2.0);
+      else { const o = 0.5, yo = bell.h1 - 0.1, yt = bell.h1 + 0.03, O = [[bell.e0 - o, bell.n0 - o], [bell.e1 + o, bell.n0 - o], [bell.e1 + o, bell.n1 + o], [bell.e0 - o, bell.n1 + o]], I = [[bell.e0, bell.n0], [bell.e1, bell.n0], [bell.e1, bell.n1], [bell.e0, bell.n1]];
+        for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad('roof', V(O[i][0], O[i][1], yo), V(O[j][0], O[j][1], yo), V(I[j][0], I[j][1], yt), V(I[i][0], I[i][1], yt)); }
+        quad('roof', V(I[0][0], I[0][1], yt), V(I[1][0], I[1][1], yt), V(I[2][0], I[2][1], yt), V(I[3][0], I[3][1], yt)); } }
     // 五重塔の各層の軒：縁（歩く床）の外へ 0.8 m 張り出して 0.5 m 下がる斜面。
     //   12/04：初層の軒は、東の大階段（stair-pagoda-0）の上半分に重なっていた（階段を上る人の体が軒の瓦に埋まって見えた）。
     //   下に人が立てる面（その面から 1.9 m 以内に軒が来る）がある所は、0.5 m きざみで軒を切る。
@@ -476,7 +488,8 @@
       else { // 12/05：四角錐 3 つ（仮置きの木に見えた）→ 枝の先に平たい葉のかたまり 8 つ（松の段の形）。前と同じ広さの中だけ（半径 4.2 m・高さ 9.4〜15.7 m）。
         const hs = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
         prism('bark', ce - 0.4, ce + 0.4, cn - 0.4, cn + 0.4, tree.h1 - 0.1, 12.6); prism('bark', ce - 0.24, ce + 0.24, cn - 0.24, cn + 0.24, 12.5, 14.4);
-        [[0, 0, 14.4, 1.6, 1.5, 0.7], [0.3, -0.2, 13.3, 2.6, 2.3, 0.8], [1.9, -1.1, 12.0, 2.0, 1.7, 0.7], [-1.9, 0.7, 11.6, 2.1, 1.8, 0.7], [0.6, 2.0, 10.9, 1.9, 1.6, 0.6], [-0.8, -2.1, 10.4, 2.0, 1.7, 0.6], [2.1, 1.4, 9.9, 1.5, 1.3, 0.55], [-2.2, -0.6, 9.8, 1.4, 1.3, 0.5]].forEach(([de, dn, y, rx, rz, th], q) => {
+        [[0, 0, 14.4, 1.6, 1.5, 0.7], [0.3, -0.2, 13.3, 2.6, 2.3, 0.8], [1.9, -1.1, 12.0, 2.0, 1.7, 0.7], [-1.9, 0.7, 11.6, 2.1, 1.8, 0.7], [0.6, 2.0, 10.9, 1.9, 1.6, 0.6], [-0.8, -2.1, 10.4, 2.0, 1.7, 0.6], [2.1, 1.4, 9.9, 1.5, 1.3, 0.55], [-2.2, -0.6, 9.8, 1.4, 1.3, 0.5]].forEach(([de, dn, y0, rx, rz, th], q) => {
+          let y = y0; if (Math.hypot(de, dn) - Math.max(rx, rz) * 1.15 < 0.95 && y - th * 0.45 < tree.h1 + 1.95) y = tree.h1 + 1.95 + th * 0.45 + 0.05; // 12/05：幹の上に立てる（0.6 m 角）ので、葉の底は頭の上（1.95 m）より上に
           const e = ce + de, n = cn + dn, k = 9, rim = [];
           for (let i = 0; i < k; i++) { const a = q * 0.7 + i / k * Math.PI * 2, j = 0.8 + 0.35 * hs(q, i); rim.push(V(e + Math.cos(a) * rx * j, n + Math.sin(a) * rz * j, y + (hs(q + 9, i) - 0.5) * 0.3)); }
           const T = V(e, n, y + th), B = V(e, n, y - th * 0.45); for (let i = 0; i < k; i++) { const a = rim[i], b = rim[(i + 1) % k]; tri('leaf', a, b, T); tri('leaf', b, a, B); }
