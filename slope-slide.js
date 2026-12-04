@@ -62,12 +62,14 @@ export function createSlopeSlide(game, button = document.getElementById('tSlide'
     if (!button) return;
     const playing = game.modeRef() === 'play' && !game.z.over;
     const ready = canStart();
-    button.hidden = !playing;
-    button.disabled = !ready;
+    // 12/04: written only when a value changes (the same value written each frame re-checked the HUD's styles; same result).
+    if (button.hidden !== !playing) button.hidden = !playing;
+    if (button.disabled !== !ready) button.disabled = !ready;
     button.classList.toggle('slope-ready', ready);
     button.classList.toggle('slope-active', active && c.state === 'slide');
-    button.textContent = active && c.state === 'slide' ? '滑走中' : '斜面滑り';
-    button.setAttribute('aria-label', ready ? '斜面を滑り降りる' : '下り斜面で使用できます');
+    const text = active && c.state === 'slide' ? '滑走中' : '斜面滑り', label = ready ? '斜面を滑り降りる' : '下り斜面で使用できます';
+    if (button.textContent !== text) button.textContent = text;
+    if (button.skyAriaLabel !== label) { button.skyAriaLabel = label; button.setAttribute('aria-label', label); }
   }
   return { prepare, move, frame, canStart, get active() { return active && c.state === 'slide'; } };
 }

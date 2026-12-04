@@ -82,12 +82,18 @@ function ride(zip){if(!playing()||c.state!=='normal'||!zipOptions().includes(zip
 const downButton=document.createElement('button');downButton.id='tLadderDown';downButton.textContent='梯子で降りる [3]';downButton.setAttribute('aria-label','梯子で降りる');downButton.hidden=true;downButton.addEventListener('pointerdown',e=>e.stopPropagation());downButton.onclick=e=>{e.preventDefault();e.stopPropagation();const top=topCandidate();if(playing()&&top)beginDescent(top)};actions.append(downButton);
 const zipButtons=new Map();
 for(const zip of game.ZIPS){const b=document.createElement('button');const dx=zip.b[0]-zip.a[0],dz=zip.b[2]-zip.a[2];b.textContent=Math.abs(dx)>Math.abs(dz)?dx<0?'西へジップ':'東へジップ':dz<0?'北へジップ':'南へジップ';b.setAttribute('aria-label',b.textContent);const zn=document.createElement('span');zn.textContent=' ['+(game.ZIPS.indexOf(zip)+1)+']';b.append(zn);b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.preventDefault();e.stopPropagation();ride(zip)};zipButtons.set(zip,b);actions.append(b);}
+// 12/04: write hidden only when it changes. Writing the same value every physics step (two writes each, several steps a
+// frame) still made the browser re-check the HUD's styles each frame (docs/TEMPLE_PERF_2026-12-04.md). Same final state.
+const setHidden=(el,v)=>{if(el.hidden!==v)el.hidden=v;};
 function update(){
- root.visible=playing();hint.hidden=true;actions.hidden=true;
+ let hintHidden=true,actionsHidden=true;
+ try{decide();}finally{setHidden(hint,hintHidden);setHidden(actions,actionsHidden);}
+ function decide(){
+ root.visible=playing();
  if(!playing())return;
- const zips=c.state==='normal'?zipOptions():[];const top=topCandidate();nearTop=top;downButton.hidden=!top;if(top)actions.hidden=false;
- for(const [zip,b]of zipButtons){b.hidden=!zips.includes(zip);b.classList.toggle('selected',c.zipChoice===zip);}
- if(zips.length>1){actions.hidden=false;lastHint='ジップは行き先ボタン／PCは1・2。梯子下降は3。向き＋ジャンプでも乗れます。';}
+ const zips=c.state==='normal'?zipOptions():[];const top=topCandidate();nearTop=top;setHidden(downButton,!top);if(top)actionsHidden=false;
+ for(const [zip,b]of zipButtons){setHidden(b,!zips.includes(zip));b.classList.toggle('selected',c.zipChoice===zip);}
+ if(zips.length>1){actionsHidden=false;lastHint='ジップは行き先ボタン／PCは1・2。梯子下降は3。向き＋ジャンプでも乗れます。';}
  else if(c.ladderDescending&&c.state==='ladder')lastHint='はしご下降：前進で降りる／後ろで戻る／ジャンプで離脱';
  else if(top)lastHint='はしご：外側へ前進すると降りる';
  else if(game.LADDERS.some(L=>L.sharedDoor&&Math.abs(c.pos.y-L.y0)<.3&&Math.hypot(c.pos.x-L.x,c.pos.z-L.z)<2))lastHint='通り抜け：前進／はしごを登る：ジャンプ＋前進';
@@ -97,7 +103,8 @@ function update(){
  else if(oldTown&&c.pos.x>34&&c.pos.x<39&&c.pos.z>19&&c.pos.y>-.5)lastHint='金色の矢印からジャンプ。失敗時は下の青緑の階段へ';
  else if(!oldTown&&!window.skyPracticeMode&&Math.abs(c.pos.x)<2&&Math.abs(c.pos.z)<4&&c.pos.y>7)lastHint='青い上層は前後へ。黄色い横道は4m下';
  else return;
- if(hint.textContent!==lastHint)hint.textContent=lastHint;hint.hidden=false;
+ if(hint.textContent!==lastHint)hint.textContent=lastHint;hintHidden=false;
+ }
 }
 function step(dt,input){
  if(!playing()){transition=null;c.ladderEntry=null;return false;}

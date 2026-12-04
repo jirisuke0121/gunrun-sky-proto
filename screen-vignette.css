@@ -3,5 +3,5 @@
    ホーム・一時停止・結果の画面では消す。`?vignette=0` で外す（camera-fov.js が html に .no-vignette を付ける）。 */
 #vignette{position:absolute;inset:0;pointer-events:none;z-index:0;
   background:radial-gradient(ellipse 78% 82% at 50% 46%,transparent 58%,rgba(24,14,36,.16) 80%,rgba(16,8,26,.34) 100%)}
-body:has(#hud[hidden]) #vignette,html.no-vignette #vignette,
-body:has(#ovPause:not([hidden])) #vignette,body:has(#ovOver:not([hidden])) #vignette{display:none}
+.has-hud-hidden:not(#_) body #vignette,html.no-vignette #vignette,
+.has-pause:not(#_) body #vignette,.has-over:not(#_) body #vignette{display:none}

@@ -90,7 +90,7 @@ const style = document.createElement('style');
 style.textContent = `
 #wallrunGuide{position:absolute;left:50%;top:90px;transform:translateX(-50%);box-sizing:border-box;max-width:calc(100% - 300px);width:max-content;padding:3px 9px;border-left:2px solid #75ffe1;border-radius:4px;background:#082b29b3;color:#e1fff5;text-align:center;font:600 11px/1.5 var(--font);text-shadow:none;pointer-events:none;white-space:nowrap}
 #wallrunGuide[hidden]{display:none}#wallrunGuide strong{color:#8fffe2;font-size:11px;margin-right:8px}#wallrunGuide[data-ready=true]{border-color:#ffdc79;background:#382a0bd9}#wallrunGuide[data-ready=true] strong{color:#ffdc79}
-#hud:has(#wallrunGuide:not([hidden])) .hint{opacity:0}
+.has-hud-wallrun:not(#_) #hud .hint{opacity:0}
 @media(max-width:700px){#wallrunGuide{font-size:10px}#wallrunGuide strong{font-size:10px;margin-right:5px}}
 `;
 document.head.appendChild(style);

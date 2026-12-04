@@ -164,17 +164,22 @@ export function createDash(sky, game) {
     const moving = smooth(.7, U.sprintSpeed, speed), ringsOn = boost * moving;
     // Normal sprint draws thin side streaks too; the DASH ring still adds the full trail and echo rings.
     const trailOn = Math.max(boost, reduced ? 0 : (window.skyWind?.cssScale ? .25 : .55) * run) * moving; // 走るだけのときの帯は、世界側の風（wind-fx.js）があるので控えめ
-    lines.style.opacity = String((reduced ? .16 : .38) * run * (.62 + .38 * boost)); // 走りの縞は元の強さのまま（run-feel の検査対象）。空中の縞だけ wind-fx 側で弱める
-    flash.style.opacity = String(reduced ? 0 : .13 * pulse / .42);
+    // 12/04: every DOM write below happens only when the value changes; the same value written each frame still made the
+    // browser re-check the HUD's styles each frame (docs/TEMPLE_PERF_2026-12-04.md). What is shown is the same.
+    const linesOpacity = String((reduced ? .16 : .38) * run * (.62 + .38 * boost));
+    if (lines.style.opacity !== linesOpacity) lines.style.opacity = linesOpacity; // 走りの縞は元の強さのまま（run-feel の検査対象）。空中の縞だけ wind-fx 側で弱める
+    const flashOpacity = String(reduced ? 0 : .13 * pulse / .42);
+    if (flash.style.opacity !== flashOpacity) flash.style.opacity = flashOpacity;
     if (window.skyPracticeMode) {
       const practiceSpeed = document.getElementById('practiceSpeed');
       if (practiceSpeed && status.parentElement !== practiceSpeed.parentElement) practiceSpeed.after(status);
     }
     const percent = Math.round((factor() - 1) * 100);
     // "+0%" never changes in normal play, so it is shown only while a boost is on (and always in practice).
-    status.hidden = percent <= 0 && !window.skyPracticeMode;
-    status.dataset.boosted = String(percent > 0);
-    label.textContent = `速度 +${percent}%${percent > 0 ? ' ↑' : ''}`;
+    const statusHidden = percent <= 0 && !window.skyPracticeMode, boosted = String(percent > 0), labelText = `速度 +${percent}%${percent > 0 ? ' ↑' : ''}`;
+    if (status.hidden !== statusHidden) status.hidden = statusHidden;
+    if (status.dataset.boosted !== boosted) status.dataset.boosted = boosted;
+    if (label.textContent !== labelText) label.textContent = labelText;
     for (const item of items) {
       item.group.visible = !!item.node && item.cooldown <= 0;
       if (!item.node) continue;

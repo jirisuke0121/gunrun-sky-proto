@@ -78,3 +78,43 @@
 - 実機（iPhone）の数字。次のプレイ記録の `diagnostics.perf` で、寺の `ai` の 100 ms 超え・`so`・開始のフレームが下がったかを見る。
 - `bench/zombie-routing-browser.cjs` と `bench/zombie-descent-browser.cjs` は、この環境では直す前の版でも描画プロセスが落ちて走らない（CI では走る）。登り口と経路は上の比較で確かめた。
 - そのランで最初の挟み撃ちの試行（全辺の値付け）と、追手の陰影の初回準備は残っている。
+
+## 8. 夕方の実機計測と、画面の文字・枠の「スタイルの再計算」（12/04 夕方）
+
+### 8.1 実機の結果（iPhone、`bench/soak-trajectory.html?map=temple&q=high`・`bench/ab-quality.html?map=temple`）
+
+- 16:19 の実プレイ（超ベリーハード・120 秒完走）の軌跡で4周自動プレイ。1周めは 19.0 / 19.1 ms（2本）で実プレイ（平均 18.5 ms）と一致。開始直後の追手の 200 ms（登り口の探し直し）は最大 8 ms に。
+- 4周めは 23.8 / 29.1 ms と本ごとに差が大きい。JS も「間隔 − JS」（GPU・画面の合成の側）も一緒に伸びる＝熱で端末が遅くなる型。手元（熱なし）で同じ4周を回すと JS は 14.1 → 14.4 → 12.6 → 14.6 ms で伸びない。
+- 周ごとに増えるテクスチャ（+25〜36 枚）は、倒した追手の骨の計算用（16×16・20×20、`computeBoneTexture`）がシーンから外れたあと破棄されずに残るもの。1枚数 KB で速さには効かない（直していない）。
+- 画質の比べ（影あり・倍率 1.5 が基準、1回の描画 7.4 ms）：倍率 1.0 で −1.97 ms、0.5 で −2.34 ms、影なしで −1.02 ms。0.5 倍でも約 5 ms 残る＝画素に比例しない部分が大半。
+
+### 8.2 見つけたもの：毎フレーム、画面の大半のスタイルが計算し直されていた
+
+1フレームの「間隔 − JS」は約 11 ms あり、WebGL の描画（約 6 ms）だけでは埋まらない。Chrome の記録（`devtools.timeline` と `invalidationTracking`）で、JS の外の「スタイルの再計算」を数えた（手元・ソフト描画。寺の軌跡で 12 秒）。
+
+| | 再計算 ms/フレーム | 1回に計算し直す要素（中央値／最大） |
+|---|---|---|
+| 直す前 | 3.3〜4.0 | 70 ／ 320（ページのほぼ全部） |
+| 直した後 | 1.5 | 32 ／ 75 |
+
+原因は3つ：
+
+1. **`:has()` のセレクター**（`body:has(#ovPause:not([hidden])) .edge-pin` など 18 個）。`body`・`#app`・`#hud` の中で何か（HUD の文字・属性）が変わるたびに、ブラウザが `:has()` を確かめ直し、HUD 全体を計算し直していた。→ 同じ状態を `<html>` のクラス（`has-pause`・`has-over`・`has-hook-on`…）にして、セレクターを `.has-pause:not(#_) body .edge-pin` のように書き換えた（`has-state.js`、新規）。クラスは状態が変わったときだけ書く（`MutationObserver`。描画の前に動くので、見える物は同じ）。`:not(#_)` は詳細度（id 1・class 1）を元の `:has(#ovPause:not([hidden]))` と揃えるため。`#catchBox`・`.hud-detail` など小さな要素の中だけの `:has()` は効き目が小さいので残した。
+2. **同じ値を毎フレーム書いていた所**（同じ値でも、ブラウザは変わったものとして扱う）：`escape-routes.js`（物理の1ステップごとに `hidden` を true → false）、`weapon-drops.js`（`hidden` を false → true）、`dash-boost.js`・`slope-slide.js`（文字・属性・不透明度）、3 ページの `pM`（目標の名前と距離を `textContent` で毎フレーム）。→ 値が変わったときだけ書く。
+3. **`<html>` の CSS 変数**（`dawn-clock.js` の `--dawn-sx`・`--dawn-p`・`--dawn-flash`）。カメラが向きを変えるたび（最大 5 回/秒）、ページの全要素が計算し直しになっていた。→ 読むのは `#vignette`（`dawn.css`）だけなので、`#vignette` に書く。`bench/dawn-clock-browser.cjs` の読み先も `#vignette` に合わせた。
+
+### 8.3 同じ見た目であることの確認
+
+- 3 ページ（旧市街・渓谷・寺）で、メニュー・プレイ中・フックの印・HUD の各表示（脅威・地図・手がかり）・一時停止・結果・ホームに戻る、の 7 つの状態を作り、`<body>` の全要素（約 1,250〜1,310 個）と `#vignette` の前後の飾りの計算済みスタイル（表示・見え方・不透明度・位置・余白・背景）を直す前と比べた。違いは `#hookMark` の位置（3D の位置から毎フレーム計算する値で、計った瞬間の違い）だけ。
+- 通ったテスト：`dawn-clock-browser`・`minimap-browser`・`home-first-paint-browser`・`slope-slide.test`・`dash-boost.test`、`player-clarity-browser` の 2 レイアウト（3 つめは画面の撮影がこの環境で時間切れ。直す前の版も同じ所で止まる）。
+- この環境で動かせなかったテスト：`edge-pins-browser`・`dash-browser`・`player-skills-browser`・`guided-intro-browser`（1280×720 の描画でブラウザがメモリ不足で落ちる。直す前の版でも同じ）。
+
+### 8.4 まだ分からないこと
+
+- iPhone の Safari で、スタイルの再計算がどれだけ減るか（手元の数字は Chrome）。`soak-trajectory.html?map=temple`（`q` なし）の1周めの「間隔」と「JS」を、直す前（19.0 ms・JS 7.8 ms）と比べる。
+- 何を描くのが重いか：`bench/ab-quality.html?map=temple&set=parts`（寺の飾り・地形・輪郭線・追手・自キャラ・仕掛け・遠景、HUD と全画面の演出）を1つずつ外して測る。実機で未実施。
+
+### 8.5 夜の実機計測（20:00）
+
+- `ab-quality.html?map=temple&set=parts`（影なし・倍率 1.5、1回の描画 5.9 ms）：寺の飾り −0.08 ms、輪郭線・追手・自キャラ・仕掛け・遠景はどれも ±0.6 ms 以内で誤差の範囲。地形の本体を外すと逆に 3.8 ms 重くなる（手前の壁が奥を隠さなくなり、奥の物を全部塗るため）。描く物の中に、外して軽くなる物は見つからなかった。HUD・全画面の演出（DOM）はばらつきが ±8〜9 ms で判定できない。描画で効くのは解像度だけ（8.1：倍率 1.0 で約 −2 ms）。
+- `soak-trajectory.html?map=temple&q=high`：17.4 → 18.5 → 19.1 → 18.7 ms（JS 4.8〜6.2 ms）。ただし難易度が「ノーマル」で測られていた（別のタブを閉じたときの片づけが、難易度の保存値をノーマルに戻したとみられる）。追手の数が違うので、直す前（超ベリーハード 19.0 ms・JS 7.8 ms）とは比べられない。→ 計測ページは始める直前にメニューで難易度を選び直し、できなければ止まるようにした（`soak-trajectory.html`・`ab-quality.html`）。

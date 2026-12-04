@@ -22,7 +22,7 @@ const state=p=>p.evaluate(()=>{const g=window.__skyInternals,S=g.ue;return{t:g.z
  sunY:window.skySunDir.y,sunIntensity:(()=>{let v=null;S.traverse(o=>{if(o.isDirectionalLight&&o.castShadow&&v===null)v=o.intensity});return v})(),far:window.skyFarScenery?.mesh.material.color.toArray(),
  band:(()=>{const b=window.skyDawnClock?.band;if(!b)return null;const c=b.geometry.attributes.color,at=b.userData.at;let mid=0,side=0,high=0;for(let i=0;i<at.length;i++){const v=c.getX(i);const az=Math.round(at[i][0]),el=at[i][1];if(az===0&&el===0)mid=v;if(Math.abs(az)===100&&el===0)side=Math.max(side,v);if(az===0&&el===28)high=v}return{visible:b.visible,named:b.name,triangles:b.geometry.index.count/3,gain:window.skyDawnClock.bandGain(),mid,side,high}})(),
  sunAmbient:(()=>{let v=null;window.__skyInternals.ue.traverse(o=>{if(o.isDirectionalLight&&o.castShadow&&v===null)v=o.intensity});return v/(window.skyAmbient||1)})(),risen:window.skyDawn?.risenAt?.(),
- sunline:window.skySunlit?.height.value,sunK:window.skySunlit?.strength.value,cssP:getComputedStyle(document.documentElement).getPropertyValue('--dawn-p').trim(),smoke:window.skyDawn?.state?.smoke,
+ sunline:window.skySunlit?.height.value,sunK:window.skySunlit?.strength.value,cssP:getComputedStyle(document.getElementById('vignette')||document.documentElement).getPropertyValue('--dawn-p').trim(),smoke:window.skyDawn?.state?.smoke,
  lights:(()=>{const l=window.skyFarScenery?.lights;return l?{visible:l.visible,opacity:l.material.opacity,count:window.skyFarScenery.lightCount,triangles:l.geometry.attributes.position.count/3,named:l.name}:null})()}});
 const luma=h=>.2126*(h>>16&255)+.7152*(h>>8&255)+.0722*(h&255);
 async function dark(p,view){

@@ -13,7 +13,7 @@
 #skillDock button:has([data-action-state]) svg,#skillDock #tFlash svg{position:absolute;left:50%;top:7px;transform:translateX(-50%);width:24px;height:24px}
 #skillDock button [data-action-state],#skillDock #tFlash small{position:absolute;left:50%;top:auto;bottom:7px;transform:translateX(-50%);width:calc(var(--skill-size) - 4px);min-height:0;margin:0;font:700 10px/1 var(--font);white-space:nowrap;text-align:center;color:#e8fff5}
 #skillDock button[data-reason-shown=true]{outline:2px solid #ffce83;outline-offset:3px}
-#hud:has(#actionFeedback) #decoyBanner{display:none}
+:is(.has-hud-action,#_) #hud #decoyBanner{display:none}
 #markAction{font-size:10px;line-height:1.4;color:#fff4d2;max-width:210px;white-space:normal}
 #runResponsibility[hidden],#gunState[hidden],#actionFeedback[hidden],#supplyFeedback[hidden],#markAction[hidden]{display:none}
 html.touch #gunState{max-width:104px;font-size:10px}

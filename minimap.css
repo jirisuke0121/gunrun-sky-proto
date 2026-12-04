@@ -28,5 +28,5 @@ html.touch #skyMinimap .mm-caption{font-size:8px}
 /* The upright menu occupies a different physical corner after rotation. */
 html.touch.rot #skyMinimap{right:calc(var(--touch-right) + 108px)}
 /* Ammo occupies the right side above Jump/Auto-fire. Keep it below the map. */
-html.touch #hud:has(#skyMinimap:not([hidden])) .ammo{right:calc(var(--touch-right) + 136px);bottom:calc(var(--touch-bottom) + var(--touch-main) + var(--touch-gap));}
+html.touch.has-hud-minimap:not(#_) #hud .ammo{right:calc(var(--touch-right) + 136px);bottom:calc(var(--touch-bottom) + var(--touch-main) + var(--touch-gap));}
 @media(max-height:450px){#skyMinimap{width:126px;top:56px}.mm-heading{font-size:9px}}

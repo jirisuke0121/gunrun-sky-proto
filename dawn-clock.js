@@ -174,7 +174,9 @@
     const sunlit = window.skySunlit ||= { height: { value: 999 }, strength: { value: 0 }, sweep: { value: 0 }, sweepK: { value: 0 } };
     const sunlineAt = p => { const L = PRE.sunline; for (let i = 1; i < L.length; i++) if (p <= L[i][0]) { const [p0, h0] = L[i - 1], [p1, h1] = L[i]; return lerp(h0, h1, smooth(p0, p1, p)); } return L[L.length - 1][1]; };
     // Screen edges (screen-vignette.css): night blue -> morning warm with p, and the warm side is where the sun is.
-    const root = document.documentElement; let cssP = '', cssFlash = '', cssSide = '', sideAt = 0;
+    // 12/04: the three values go on #vignette, the only element that reads them (dawn.css). On <html> each change re-styled
+    // every element of the page, several times a second as the camera turns (docs/TEMPLE_PERF_2026-12-04.md).
+    const root = document.getElementById('vignette') || document.documentElement; let cssP = '', cssFlash = '', cssSide = '', sideAt = 0;
     const css = (name, value, last) => { if (value !== last) root.style.setProperty(name, value); return value; };
     function sunSide(now) {
       if (now - sideAt < 200) return; sideAt = now;

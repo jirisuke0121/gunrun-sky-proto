@@ -19,6 +19,9 @@ pre{white-space:pre-wrap;margin:8px 0 0;font:12px/1.55 ui-monospace,Menlo,monosp
 // 開くと自動で始まる(?auto=0 で手動)。調整: ?slice=1200 &rounds=10 &k=3 &settle=800 &stall=400
 const q = new URLSearchParams(location.search);
 // ?map=temple: 暁鐘の寺(temple.html)を超ベリーハードで測る(?diff= で難易度を変えられる)。難易度の保存値は一時的に書き換え、ページを閉じると元に戻す。
+// ?set=parts: 画質ではなく「何を描くか」を1つずつ外して測る(12/04)。基準は今の画質のまま(影・倍率に触らない)。
+//   3D の物は描画ごとに外す(K倍に増幅して測る)。画面の上の HUD・演出(DOM)は1フレームに1回なので、差は増幅せずそのまま出す。
+const PARTS = q.get('set') === 'parts';
 const MAP = q.get('map') === 'temple' ? 'temple' : 'old-town', DIFF = q.get('diff') || (MAP === 'temple' ? 'extreme' : ''), DKEY = 'gunrun-challenge-difficulty-v1';
 let origDiff = null, dTouched = false;
 if (DIFF) { try { origDiff = localStorage.getItem(DKEY); localStorage.setItem(DKEY, DIFF); dTouched = true; } catch {} }
@@ -64,18 +67,27 @@ async function measure(W, ms) {
 }
 const named = (scene, cam, name) => { const a = []; scene.traverse(o => { if (o.name === name) a.push(o); }); cam.traverse?.(o => { if (o.name === name && !a.includes(o)) a.push(o); }); return a; };
 
+// 難易度は読み込み前の保存値だけに頼らず、始める直前にメニューで選び直す(12/04: 別のタブの片づけが保存値を戻し、ノーマルで測った回があった)。
+const ensureDiff = W => { try { if (DIFF && W.skyChallenge && W.skyChallenge.id !== DIFF) { if (W.__game.mode !== 'menu') W.__game.setMode?.('menu'); const sel = W.document.getElementById('challengeDifficulty'); if (sel) { sel.value = DIFF; sel.dispatchEvent(new W.Event('change')); } } } catch {} return W.skyChallenge?.id; };
 async function run() {
   if (running) return; running = true; go.disabled = true; copy.hidden = true; stalls = 0; retries = 0;
   const W = frame.contentWindow, G = W.__game, I = W.__skyInternals, rd = G.debug.renderer, scene = I.ue;
   // 記録を送らない: iframe の送信手段をページを閉じるまで止めたままにする(2026-11-20に本番へ記録が入った事故の再発防止)。
   W.fetch = () => Promise.resolve(new W.Response('{"ok":true,"top":[],"total":0,"recordProtocol":2}', { status: 200, headers: { 'content-type': 'application/json' } }));
   try { W.navigator.sendBeacon = () => true; } catch {}
+  ensureDiff(W); if (DIFF && W.skyChallenge?.id !== DIFF) throw new Error('難易度を ' + DIFF + ' にできませんでした（今: ' + W.skyChallenge?.id + '）');
   G.startGame(); G.P.invuln = 1e9;
   const prevRatio = rd.getPixelRatio();
   let extra = 0, shadowTick = 0; const origRender = rd.render;
   // 影は1フレームおきに更新(ゲームと同じ)。描画ごとに交互に更新フラグを立てる。
   const preShadow = () => { if (rd.shadowMap.enabled) rd.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; };
+  let hidden = [];
+  const drawScene = (s, c) => { if (!hidden.length) return origRender.call(rd, s, c); const was = hidden.map(o => o.visible); hidden.forEach(o => { o.visible = false; }); try { return origRender.call(rd, s, c); } finally { hidden.forEach((o, i) => { o.visible = was[i]; }); } };
   rd.render = function (s, c) {
+    if (s === scene && PARTS) {
+      if (extra > 0) { const ac = rd.autoClear; rd.autoClear = true; for (let i = 0; i < extra; i++) { preShadow(); drawScene(s, c); } rd.autoClear = ac; }
+      preShadow(); return drawScene(s, c);
+    }
     if (s === scene) {
       if (extra > 0) { const ac = rd.autoClear; rd.autoClear = true; for (let i = 0; i < extra; i++) { preShadow(); origRender.call(rd, s, c); } rd.autoClear = ac; }
       preShadow();
@@ -99,8 +111,38 @@ async function run() {
   };
   let baseRatio = prevRatio;
   const ratioOf = v => v === 'base' ? baseRatio : Math.min(v, baseRatio);
-  const apply = c => { setShadow(c.shadow); const want = ratioOf(c.ratio); if (Math.abs(rd.getPixelRatio() - want) > 1e-3) rd.setPixelRatio(want); };
-  const COMBOS = [
+  const byName = test => { const a = []; scene.traverse(o => { if (o !== scene && o.name && test(o.name)) a.push(o); }); return a; };
+  const zombieRoots = () => (I.Jt || []).map(z => z.m?.root).filter(Boolean);
+  const domHide = sel => { const els = [...W.document.querySelectorAll(sel)]; return { on() { els.forEach(e => { e.dataset.abWas = e.style.visibility; e.style.visibility = 'hidden'; }); }, off() { els.forEach(e => { e.style.visibility = e.dataset.abWas || ''; delete e.dataset.abWas; }); } }; };
+  let domOn = null;
+  const PART_SETS = {
+    dress: () => byName(n => /^temple-(dress|contact|lamp-glow)/.test(n)),
+    world: () => byName(n => n === 'Merged static world' || n === 'Walkable roof and beam coping'),
+    outline: () => byName(n => n === 'Ink outline'),
+    zombies: zombieRoots,
+    human: () => byName(n => ['Unity challenge human', 'Unity human held weapon', 'Occluded player silhouette', 'Foot shadows'].includes(n)),
+    props: () => byName(n => ['Sky zipline trolley', 'Sky grapple anchor', 'Parkour weapon supplies', 'Rope stations', 'DASH pickups and effects', 'JUMP item drops', 'Meshy ladder mobile LOD', 'Escape route floor guides', 'Recorded player ghost'].includes(n)),
+    sky: () => byName(n => ['Far scenery', 'Dawn band', 'Dawn stars', 'Dust motes', 'Sun shafts', 'Blood drops'].includes(n)),
+  };
+  const apply = c => {
+    if (PARTS) {
+      domOn?.off(); domOn = null; hidden = c.hide ? PART_SETS[c.hide]() : [];
+      if (c.dom) { domOn = domHide(c.dom); domOn.on(); }
+      return;
+    }
+    setShadow(c.shadow); const want = ratioOf(c.ratio); if (Math.abs(rd.getPixelRatio() - want) > 1e-3) rd.setPixelRatio(want); };
+  const COMBOS = PARTS ? [
+    { key: 'base', label: '現状(今の画質のまま)' },
+    { key: 'dress', label: '寺の飾り(塗り・柱・屋根・岩肌・松・灯籠など)を外す', hide: 'dress' },
+    { key: 'world', label: '地形の本体(足場・壁・屋根の当たりの形)を外す', hide: 'world' },
+    { key: 'outline', label: '輪郭線を外す', hide: 'outline' },
+    { key: 'zombies', label: '追手(ゾンビ)を外す', hide: 'zombies' },
+    { key: 'human', label: '自キャラ・銃・足元の影を外す', hide: 'human' },
+    { key: 'props', label: '仕掛け(ジップ・フック・補給箱・ロープ・DASH・矢印)を外す', hide: 'props' },
+    { key: 'sky', label: '遠景と空の演出(遠景・夜明けの帯・星・ちり・血しぶき)を外す', hide: 'sky' },
+    { key: 'hud', label: '画面の HUD を隠す(DOM・増幅なし)', dom: '#hud' },
+    { key: 'overlay', label: '全画面の演出(四隅の暗がり・速度線・DASH・追手の縁)を隠す(DOM・増幅なし)', dom: '#vignette,#dashSpeedFx,#speedlines,#threatEdge' },
+  ] : [
     { key: 'base', label: '現状(影あり・倍率そのまま)', shadow: 'full', ratio: 'base' },
     { key: 'shadow_off', label: '影なし', shadow: 'off', ratio: 'base' },
     { key: 'shadow_1024', label: '影を小さく(1024)', shadow: '1024', ratio: 'base' },
@@ -124,13 +166,14 @@ async function run() {
       }
     }
   } finally {
-    extra = 0; rd.render = origRender; setShadow('full'); rd.setPixelRatio(prevRatio);
+    extra = 0; rd.render = origRender; hidden = []; domOn?.off(); domOn = null; if (!PARTS) { setShadow('full'); rd.setPixelRatio(prevRatio); }
   }
   const valid = results.base.map((_, i) => COMBOS.every(c => Number.isFinite(results[c.key][i])));
   const keep = k => results[k].filter((_, i) => valid[i]);
   const basePer = valid.some(Boolean) ? mean(keep('base')) / (K + 1) : NaN;
   const stat = key => {
-    const d = keep(key).map((v, i) => (v - keep('base')[i]) / (K + 1)); // 現状との差(ms/1回)。負=正=その条件のほうが短い
+    const div = PARTS && COMBOS.find(c => c.key === key)?.dom ? 1 : K + 1; // DOM は1フレームに1回なので割らない
+    const d = keep(key).map((v, i) => (v - keep('base')[i]) / div); // 現状との差(ms/1回)。負=正=その条件のほうが短い
     if (d.length < 3) return { n: d.length, saved: NaN };
     const saved = -mean(d), s = sd(d), se = s / Math.sqrt(d.length), t = se ? saved / se : 0;
     const level = t < 2 && Math.abs(saved) >= .3 ? '判定不能(ばらつき大)' : saved >= 1 ? '大きい' : saved >= .3 ? '小さい' : '誤差';
@@ -141,7 +184,19 @@ async function run() {
   const rq = W.skyRenderQuality?.snapshot?.() || {};
   const row = c => { const st = stats[c.key]; return st.n < 3 ? `・${c.label}: 有効ラウンドが${st.n}回で判定不能` : `・${c.label}: ${fmt(st.saved)} ms 軽い（約${fmt(st.pct, 1)}%、±${st.s.toFixed(2)}、t=${st.t.toFixed(1)}）→ 1回 約${(basePer - st.saved).toFixed(1)} ms｜${st.level}`; };
   const effective = COMBOS.slice(1).filter(c => ['大きい'].includes(stats[c.key].level)).sort((a, b) => stats[b.key].saved - stats[a.key].saved);
-  const lines = [
+  const lines = PARTS ? [
+    `【結論】${effective.length ? '効くもの: ' + effective.map(c => `${c.label}(${fmt(stats[c.key].saved)}ms)`).join('、') : 'はっきり効くものは見えませんでした（判定不能が多いときは冷ましてもう一度）'}`,
+    '(3Dの物は「1回の描画あたりms」、DOMは「1フレームあたりms」。差＝現状 − 外したとき。正なら外すと軽くなる。1ms以上=大きい、0.3〜1ms=小さい)',
+    '',
+    `・現状(${rq.mode ?? '?'}・倍率${baseRatio}・影${rq.shadows ? 'あり' : 'なし'}) 1回 約 ${Number.isFinite(basePer) ? basePer.toFixed(1) : '?'} ms`,
+    ...COMBOS.slice(1).map(row),
+    '',
+    `有効ラウンド ${valid.filter(Boolean).length}/${ROUNDS}、描画停止の検知 ${stalls}回、条件のやり直し ${retries}回`,
+    `マップ:${MAP} 難易度:${W.skyChallenge?.name || '?'}`,
+    `端末: ${navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 90)}`,
+    `画面: ${innerWidth}x${innerHeight} DPR${devicePixelRatio}、設定: 1条件${SLICE}ms × ${COMBOS.length}条件 × ${ROUNDS}ラウンド、増幅K=${K}、日時 ${new Date().toISOString()}`,
+    '※外した物は見えない間も、ゲームの計算(追手の動き・当たり)はそのまま。端末が熱いと数字が動くので、迷ったら冷めてからもう一度。',
+  ] : [
     `【結論】${effective.length ? '効くもの: ' + effective.map(c => `${c.label}(${fmt(stats[c.key].saved)}ms)`).join('、') : 'はっきり効くものは見えませんでした（判定不能が多いときは冷ましてもう一度）'}`,
     '(数字は「1回の描画あたりms」。60fpsは16.7ms。差＝現状 − その条件。正なら軽くなる。1ms以上=大きい、0.3〜1ms=小さい。%は現状に対する割合)',
     '',

@@ -54,12 +54,15 @@ function sampleAt(T, t) {
 }
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
+// 難易度は読み込み前の保存値だけに頼らず、始める直前にメニューで選び直す(12/04: 別のタブの片づけが保存値を戻し、ノーマルで測った回があった)。
+const ensureDiff = W => { try { if (DIFF && W.skyChallenge && W.skyChallenge.id !== DIFF) { if (W.__game.mode !== 'menu') W.__game.setMode?.('menu'); const sel = W.document.getElementById('challengeDifficulty'); if (sel) { sel.value = DIFF; sel.dispatchEvent(new W.Event('change')); } } } catch {} return W.skyChallenge?.id; };
 async function run() {
   if (running) return; running = true; go.disabled = true; copy.hidden = true;
   await keepAwake();
   const W = frame.contentWindow, G = W.__game, I = W.__skyInternals, c = I.c, z = I.z;
   W.fetch = () => Promise.resolve(new W.Response('{"ok":true,"top":[],"total":0,"recordProtocol":2}', { status: 200, headers: { 'content-type': 'application/json' } }));
   try { W.navigator.sendBeacon = () => true; } catch {}
+  ensureDiff(W);
   const rq = { ...(W.skyRenderQuality?.snapshot?.() || {}), diffName: W.skyChallenge?.name || '?', map: MAP };
   let laps = [], stalls = 0, errors = 0, firstLap = 1, lastLap = LAPS;
   if (RELOAD) { // 1周ごとにページごと再読み込みする方式: 前の周までの結果を引き継ぎ、今回は1周だけ測る
@@ -67,6 +70,7 @@ async function run() {
     firstLap = lastLap = laps.length + 1;
   }
   for (let lap = firstLap; lap <= lastLap; lap++) {
+    ensureDiff(W); if (DIFF && W.skyChallenge?.id !== DIFF) throw new Error('難易度を ' + DIFF + ' にできませんでした（今: ' + W.skyChallenge?.id + '）');
     G.startGame(); G.P.invuln = 1e9; W.skyPerfTrace?.reset?.();
     const res0 = resources(W, G, I);
     const t0 = performance.now(), iv = []; let last = null, done = false, prevPos = null, prevT = 0, shown = -1;
