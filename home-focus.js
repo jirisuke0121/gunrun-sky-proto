@@ -18,7 +18,7 @@
   // the castle (in-engine render of the current town, 2026-11-23; promo/README.md).
   const scene = make('div', { className: 'home-scene' });
   scene.setAttribute('aria-hidden', 'true');
-  scene.style.backgroundImage = temple ? `url('./assets/lobby/temple.webp?v=night3')` : canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp')`;
+  scene.style.backgroundImage = temple ? `url('./assets/lobby/temple.webp?v=night4')` : canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp')`;
 
   // Top right: Ranking and Settings only.
   const top = make('header', { className: 'home-top' });
