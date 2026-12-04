@@ -75,19 +75,61 @@ export function createWeaponDrops(sky, game) {
     const graph = game.NAV, start = game.nodeAt(position.x, position.y + .1, position.z);
     if (start < 0) return;
     const from = reachable(graph, start), back = reachable(graph, start, true);
+    syncRoom();
     candidates = graph.nodes.filter(n => {
-      if (!from[n.id] || !back[n.id] || n.y < 1.5 || n.id % 3) return false;
-      if ((graph.out[n.id] || []).filter(id => graph.E[id].kind === 0).length < 3) return false;
-      // Wide landing and headroom; reject walls, thin ledges and covered floors.
-      for (const [dx, dz] of [[0, 0], [.65, 0], [-.65, 0], [0, .65], [0, -.65]]) {
-        if (!sky.oe(n.x + dx, n.y + .05, n.z + dz, .28, 2.6)) return false;
-        const floor = sky.raycast(n.x + dx, n.y + .2, n.z + dz, 0, -1, 0, .4);
-        if (!floor || Math.abs(floor.b.maxY - n.y) > .12) return false;
-      }
-      const ceiling = sky.raycast(n.x, n.y + 1, n.z, 0, 1, 0, 6);
-      n.weaponDropHeight = ceiling ? Math.min(6, ceiling.t - .4) : 6;
+      if (!from[n.id] || !back[n.id] || !eligible(n)) return false;
+      const height = roomAt(n);
+      if (height < 0) return false;
+      n.weaponDropHeight = height;
       return n.weaponDropHeight >= 2;
     });
+  }
+  // The landing and headroom test only depends on the boxes, so it is remembered per node while the boxes (and which of
+  // them are switched off) stay the same, and worked out on the home screen (warm). It used to run for every candidate
+  // inside the start tap: 0.2-0.6 s on the temple map (2026-12-04, docs/TEMPLE_PERF_2026-12-04.md). Same answers.
+  const room = new Map();
+  let roomKey = null, warmAt = 0;
+  function syncRoom() {
+    // Off flags and a sum of every box's bounds (old-town doors are thinned once, when first set up).
+    const boxes = sky.jn; let key = boxes.length + ':', sum = 0;
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i]; if (b.off) key += i + ',';
+      sum += b.minX + 2 * b.maxX + 3 * b.minY + 5 * b.maxY + 7 * b.minZ + 11 * b.maxZ;
+    }
+    key += ':' + sum;
+    if (key !== roomKey) { roomKey = key; room.clear(); warmAt = 0; }
+  }
+  function eligible(n) {
+    if (n.y < 1.5 || n.id % 3) return false;
+    return (game.NAV.out[n.id] || []).filter(id => game.NAV.E[id].kind === 0).length >= 3;
+  }
+  // -1: no wide landing / headroom; otherwise the drop height (capped at 6 m).
+  function roomAt(n) {
+    let height = room.get(n.id);
+    if (height !== undefined) return height;
+    height = -1;
+    test: {
+      // Wide landing and headroom; reject walls, thin ledges and covered floors.
+      for (const [dx, dz] of [[0, 0], [.65, 0], [-.65, 0], [0, .65], [0, -.65]]) {
+        if (!sky.oe(n.x + dx, n.y + .05, n.z + dz, .28, 2.6)) break test;
+        const floor = sky.raycast(n.x + dx, n.y + .2, n.z + dz, 0, -1, 0, .4);
+        if (!floor || Math.abs(floor.b.maxY - n.y) > .12) break test;
+      }
+      const ceiling = sky.raycast(n.x, n.y + 1, n.z, 0, 1, 0, 6);
+      height = ceiling ? Math.min(6, ceiling.t - .4) : 6;
+    }
+    room.set(n.id, height);
+    return height;
+  }
+  function warm(budgetMs = 4) {
+    syncRoom();
+    const nodes = game.NAV.nodes, begin = performance.now();
+    while (warmAt < nodes.length) {
+      const n = nodes[warmAt++];
+      if (eligible(n)) roomAt(n);
+      if ((warmAt & 15) === 0 && performance.now() - begin >= budgetMs) return false;
+    }
+    return true;
   }
   function spawn() {
     const item = items.find(i => !i.node);
@@ -197,5 +239,6 @@ export function createWeaponDrops(sky, game) {
   }
   // Landed, collectable crates (for the ammo direction pin in edge-pins.js).
   const crates = () => items.filter(i => i.node && i.age >= FALL_SECONDS).map(i => ({ x: i.node.x, y: i.node.y + 1, z: i.node.z, weapon: TYPES[i.type].name }));
-  return { reset, placePickups, seedOpening, step, frame, crates };
+  // candidateIds: for bench/home-warm-browser.cjs (the landing memo must not change the choice of supply spots).
+  return { reset, placePickups, seedOpening, step, frame, crates, warm, candidateIds: () => candidates.map(n => n.id) };
 }

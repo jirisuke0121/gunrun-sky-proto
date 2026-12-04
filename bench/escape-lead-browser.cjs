@@ -10,7 +10,7 @@ const port = process.env.ESCAPE_LEAD_PORT || '8878', base = `http://127.0.0.1:${
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const errors = [];
   try {
-    for (const url of ['index.html', 'canyon.html']) {
+    for (const url of (process.env.MAPS || 'index.html,canyon.html,temple.html').split(',')) {
       const page = await (await browser.newContext({ viewport: { width: 480, height: 270 } })).newPage();
       page.on('pageerror', e => errors.push(url + ': ' + e.message));
       await page.route('https://**/*', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"top":[],"total":0}' }));
@@ -71,7 +71,7 @@ const port = process.env.ESCAPE_LEAD_PORT || '8878', base = `http://127.0.0.1:${
         const cases = [];
         const round = (label, mutate) => {
           mutate?.();
-          g.advance(1 / 60); // a new frame: cost tables are rebuilt
+          g.advance(1 / 60); // a new frame (edge costs are kept while the tier and movement settings stay the same)
           for (let i = 0; i < 40; i++) {
             const start = pick(), enemies = i % 5 === 0 ? [[pick(), .5]] : [[pick(), .5], [pick(), .5]];
             // Six asks per frame share the start, as the game does; vary the start on the others.

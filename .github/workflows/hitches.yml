@@ -1,7 +1,7 @@
 name: Hitches, button rescue and zombie kinds
 on:
   pull_request:
-    paths: ['zombie-routing.js', 'zombie-types.js', 'touch-rescue.js', 'challenge-difficulty.js', 'challenge-score.js', 'enhancements.js', 'index.html', 'canyon.html', 'bench/leap-validity-cache-browser.cjs', 'bench/escape-lead-browser.cjs', 'bench/touch-rescue-browser.cjs', 'bench/zombie-types*', 'bench/spawn-profile*', 'spawn-profile.js', 'bench/zombie-routing.test.cjs', 'bench/shared-score.test.cjs', '.github/workflows/hitches.yml']
+    paths: ['zombie-routing.js', 'zombie-types.js', 'touch-rescue.js', 'challenge-difficulty.js', 'challenge-score.js', 'enhancements.js', 'index.html', 'canyon.html', 'temple.html', 'bench/leap-validity-cache-browser.cjs', 'bench/escape-lead-browser.cjs', 'bench/touch-rescue-browser.cjs', 'bench/zombie-types*', 'bench/spawn-profile*', 'spawn-profile.js', 'zombie-climb.js', 'weapon-drops.js', 'home-warm.js', 'bench/home-warm-browser.cjs', 'bench/path-memo-jams-browser.cjs', 'bench/zombie-routing.test.cjs', 'bench/shared-score.test.cjs', '.github/workflows/hitches.yml']
 permissions:
   contents: read
 jobs:
@@ -29,6 +29,10 @@ jobs:
         run: node bench/leap-validity-cache-browser.cjs
       - name: Squeeze forecast equals the previous implementation
         run: node bench/escape-lead-browser.cjs
+      - name: Path search memo forgets only re-jammed edges and still equals a fresh search
+        run: node bench/path-memo-jams-browser.cjs
+      - name: Home-screen warm-up finishes the sweeps and uploads, same supply spots
+        run: node bench/home-warm-browser.cjs
       - name: A button press delivered to the canvas still presses the button
         run: node bench/touch-rescue-browser.cjs
       - name: Trial tier runs with all three zombie kinds

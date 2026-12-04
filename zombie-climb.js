@@ -25,7 +25,10 @@ export function createZombieClimb(game, runtime, flashbang) {
     if (caps.length) columns.set(b, caps);
   }
   let nextScan = 0, scan = null, pumpedAt = -Infinity;
-  let targetTime = -Infinity, targetTop = null, targetKey = '';
+  let targetTime = -Infinity, targetTop = null;
+  const targetKey = [];
+  // `${a}` === `${b}` for numbers: equal values (0 and -0 alike) or both NaN.
+  const same = (a, b) => a === b || (a !== a && b !== b);
   const targetFor = enemy => window.skyZombieSearch ? window.skyZombieSearch.recoveryTarget(enemy) : realPlayer;
   const fieldFor = enemy => window.skyZombieSearch ? window.skyZombieSearch.recoveryField(enemy) : runtime.FIELD;
   const walkSpeed = enemy => enemy.stalker ? game.U?.stalkerSpeed || 5 :
@@ -134,6 +137,10 @@ export function createZombieClimb(game, runtime, flashbang) {
       n.z ? (n.z > 0 ? b.maxZ : b.minZ) + n.z * normalPad * (inset ? -1 : 1) :
       clamp(enemy.pos.z, b.minZ + along, b.maxZ - along));
   }
+  function sourceCost(enemy, field) {
+    const source = runtime.nodeAt(enemy.pos.x, enemy.pos.y + 0.1, enemy.pos.z);
+    return source >= 0 ? (field?.[source] ?? Infinity) : Infinity;
+  }
   function landingNode(p, enemy) {
     const node = runtime.nodeAt(p.x, p.y + 0.1, p.z);
     return node >= 0 && Math.abs(runtime.NAV.nodes[node].y - p.y) < 0.35 && Number.isFinite(fieldFor(enemy)?.[node]) ? node : -1;
@@ -165,10 +172,13 @@ export function createZombieClimb(game, runtime, flashbang) {
   function wallTarget(enemy) {
     const player = targetFor(enemy);
     if (!player) return null;
-    const key = `${player.pos.x}:${player.pos.y}:${player.pos.z}:${player.onGround}:${enemy.lost}:${!!enemy.stalker}:${!!enemy.dropper}`;
-    const now = game.ceRef();
-    if (now === targetTime && key === targetKey) return targetTop;
-    targetTime = now; targetKey = key; targetTop = null;
+    // Same cache key as before (player position, ground contact, lost/stalker/dropper), compared field by field:
+    // building the key string was a third of a navigationTargets rebuild (2026-12-04, docs/TEMPLE_PERF_2026-12-04.md).
+    const k = targetKey, p = player.pos, now = game.ceRef();
+    if (now === targetTime && same(k[0], p.x) && same(k[1], p.y) && same(k[2], p.z) && k[3] === player.onGround &&
+        k[4] === enemy.lost && k[5] === !!enemy.stalker && k[6] === !!enemy.dropper) return targetTop;
+    targetTime = now; targetTop = null;
+    k[0] = p.x; k[1] = p.y; k[2] = p.z; k[3] = player.onGround; k[4] = enemy.lost; k[5] = !!enemy.stalker; k[6] = !!enemy.dropper;
     if (player.onGround && landingNode(player.pos, enemy) < 0) {
       targetTop = supportingWall(player);
     }
@@ -229,26 +239,42 @@ export function createZombieClimb(game, runtime, flashbang) {
     // Keep a narrow support's tangent coordinate when traversing its overhang.
     if (normal.x) outside.z = finish.z = along;
     else outside.x = finish.x = along;
-    const top = cap.maxY, node = landingNode(finish, enemy);
+    const top = cap.maxY;
     // A positive rise describes an ascent; there is no minimum useful climb or
     // maximum height, nor any requirement for the player to be above us.
     if (top <= enemy.pos.y + 0.02) return null;
     const standing = { r: enemy.r, h: enemy.stalker ? 2.4 : 1.8 };
-    const directTop = topPath(standing, cap, finish, player);
-    const source = runtime.nodeAt(enemy.pos.x, enemy.pos.y + 0.1, enemy.pos.z);
-    const sourceCost = source >= 0 ? (field?.[source] ?? Infinity) : Infinity;
-    // An isolated/decorative top must not become a new dead end. FIELD is usable
-    // only when it targets this enemy's observed/remembered floor.
-    if (!directTop && (wallTarget(enemy) && !window.skyZombieDescent?.hasNavigationTarget?.(player) || node < 0 || (field?.[node] ?? Infinity) >= sourceCost - 0.5)) return null;
+    // Order of the checks (2026-12-04, docs/TEMPLE_PERF_2026-12-04.md): every
+    // check below only returns null or passes and changes nothing else (the
+    // sweeps' memo and counters aside), so the answer does not depend on their
+    // order; the order is only chosen for speed.
+    // A support that ends under a deck needs room to hang below it. Without it
+    // nothing else can make this a route: checked first, it is the cheapest.
+    const overhang = Math.hypot(outside.x - start.x, outside.z - start.z);
+    const underY = cap.minY - Math.max(standing.h, 2.05) - 0.05;
+    if (overhang > 0.06 && underY < enemy.pos.y) return null;
+    // The landing and the top path to the player. A pursuer's own search
+    // (findRoute) asks this first, as before: it rejects most faces cheaply.
+    // The shared approach search (navigationTargets, terrainOnly) asks it
+    // last: there the terrain sweeps are the same lines every rebuild (memo
+    // hits) and the top path, which changes whenever the player moves, is
+    // only swept for faces that can be climbed at all.
+    let node = -1, directTop = false;
+    const topRejects = () => {
+      node = landingNode(finish, enemy);
+      directTop = topPath(standing, cap, finish, player);
+      // An isolated/decorative top must not become a new dead end. FIELD is usable
+      // only when it targets this enemy's observed/remembered floor.
+      return !directTop && (wallTarget(enemy) && !window.skyZombieDescent?.hasNavigationTarget?.(player) || node < 0 ||
+        (field?.[node] ?? Infinity) >= sourceCost(enemy, field) - 0.5);
+    };
+    if (!terrainOnly && topRejects()) return null;
     const approach = approachPoints(enemy, column, start);
     if (!approach) return null;
     const segments = approach.map(to => ({ kind: 'approach', to, normal, surface: column }));
-    const overhang = Math.hypot(outside.x - start.x, outside.z - start.z);
     if (overhang > 0.06) {
       // A support ends under a deck: climb to its underside, traverse hand over
       // hand to the lip, then climb around it. Never pass through the deck.
-      const underY = cap.minY - Math.max(standing.h, 2.05) - 0.05;
-      if (underY < enemy.pos.y) return null;
       segments.push({ kind: 'column', to: point(start.x, underY, start.z), normal, surface: column });
       segments.push({ kind: 'hang', to: point(outside.x, underY, outside.z), normal, surface: cap });
     }
@@ -266,6 +292,7 @@ export function createZombieClimb(game, runtime, flashbang) {
     if (!terrainOnly && zombies.some(other => other !== enemy && other.act?.kind === 'pillar' &&
         (other.act.column === column && other.act.normal === normal ||
          other.act.cap === cap && distance(other.act.segments.at(-1).to, finish) < enemy.r + other.r + 0.15))) return null;
+    if (terrainOnly && topRejects()) return null;
     return { kind: 'pillar', column, cap, normal, node, directTop, segments, index: 0,
       from: point(enemy.pos.x, enemy.pos.y, enemy.pos.z), t: 0, travel: 0, originY: enemy.pos.y,
       goal: point(player.pos.x, player.pos.y, player.pos.z),
@@ -345,8 +372,18 @@ export function createZombieClimb(game, runtime, flashbang) {
       // support's foot, rather than requiring a NAV node beside the slab's
       // underside (which can be several metres above all reachable floors).
       for (const [column, caps] of columns) if (caps.includes(cap)) {
+        // makeRouteAtPad rejects a face whose column sticks out past the cap
+        // (more than 6 cm) when the 1.8 m body below cannot hang under the cap.
+        // If that holds for all four faces, the node can never yield a route:
+        // leave it out. On the temple map every ground node was a candidate for
+        // every box standing on the ground (about 11,000 per box, 0.1-0.27 s
+        // per rebuild on an iPhone). docs/TEMPLE_PERF_2026-12-04.md
+        const flush = faces.some(f => Math.abs(f.x ? (f.x > 0 ? cap.maxX - column.maxX : cap.minX - column.minX)
+          : (f.z > 0 ? cap.maxZ - column.maxZ : cap.minZ - column.minZ)) <= 0.061);
+        const underY = cap.minY - Math.max(1.8, 2.05) - 0.05;
         for (const n of runtime.NAV.nodes) if (n.y < cap.maxY - .35 &&
-          n.y + 1.8 >= column.minY && distanceToTop(n, column) <= 1.5) candidates.push({ n, column });
+          n.y + 1.8 >= column.minY && distanceToTop(n, column) <= 1.5 &&
+          (flush || !(underY < n.y + 0.003))) candidates.push({ n, column });
       }
       approachNodes.set(cap, candidates);
     }

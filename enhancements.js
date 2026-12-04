@@ -7,7 +7,7 @@ import { createFlashbang } from './flashbang.js?v=20261126-soft-v1';
 import { installSkillDock } from './player-skills.js?v=20261113-viewport-v1';
 import { installPlayerClarity } from './player-clarity.js?v=20261115-declutter-v1';
 import { createDecoy } from './skill-decoy.js?v=20261113-hud-v1';
-import { createZombieClimb } from './zombie-climb.js?v=20261108-line-memo-v1';
+import { createZombieClimb } from './zombie-climb.js?v=20261204-temple-perf-v1';
 import { createZombieRouting } from './zombie-routing.js?v=20261122-no-intro-v1';
 import { createZombieTypes } from './zombie-types.js?v=20261124-town-v1';
 import { createZombieLadders } from './zombie-ladders.js?v=20261106-ascent-v1';
@@ -20,7 +20,7 @@ import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapo
 import { createUnityExplosionFx } from './unity-explosion-fx.js?v=20261124-blast-v12';
 import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261122-first-person-v2';
 import { createJumpPickups } from './jump-pickups.js?v=20261101-jump-stash-v1';
-import { createWeaponDrops } from './weapon-drops.js?v=20261129-night-watch-v1';
+import { createWeaponDrops } from './weapon-drops.js?v=20261204-temple-perf-v1';
 import { createDash } from './dash-boost.js?v=20261124-close-cam-v1';
 import { mergeStaticMaterialGroups } from './world-batching.js?v=20261129-perf-v1';
 import { installWallReadability } from './wall-readability.js?v=20261106-south-v1';
