@@ -9,15 +9,16 @@
   const $ = id => document.getElementById(id);
   const make = (tag, props = {}, html = '') => Object.assign(document.createElement(tag), props, html ? { innerHTML: html } : {});
   const canyon = location.pathname.endsWith('canyon.html');
+  const temple = !!window.SKY_TEMPLE_MAP; // temple.html（暁鐘の寺）。SKY_CANYON_MAP も同じ物を指すので、先にこちらで見分ける
   const hero = make('div', { id: 'homeHero' });
   document.body.classList.add('sky-lobby');
-  hero.dataset.map = canyon ? 'canyon' : 'old-town';
+  hero.dataset.map = temple ? 'temple' : canyon ? 'canyon' : 'old-town';
 
   // Background picture. 旧市街: four zombies reach from a high roof edge for a runner leaping out over the cloud sea toward
   // the castle (in-engine render of the current town, 2026-11-23; promo/README.md).
   const scene = make('div', { className: 'home-scene' });
   scene.setAttribute('aria-hidden', 'true');
-  scene.style.backgroundImage = canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp')`;
+  scene.style.backgroundImage = temple ? `url('./assets/lobby/temple.webp')` : canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp')`;
 
   // Top right: Ranking and Settings only.
   const top = make('header', { className: 'home-top' });
@@ -26,7 +27,43 @@
   rankButton.setAttribute('aria-haspopup', 'dialog'); rankButton.setAttribute('aria-expanded', 'false');
   const settings = make('button', { id: 'homeSettings', type: 'button' }, '設定');
   settings.addEventListener('click', () => $('bSettings')?.click());
-  actions.append(rankButton, settings); top.append(actions);
+  actions.append(rankButton, settings);
+
+  // Top left: the map (2026-12-04). The default is 旧市街 (index.html, the page players land on); 変更 opens the list and
+  // moves to the chosen map's page. The choice is not remembered: opening the game again starts in 旧市街.
+  // 暁鐘の寺 is a trial map: its runs are kept on the device only (no ranking yet, run-records.js / ranking.js).
+  const MAPS = [
+    { id: 'old-town', page: 'index.html', name: '旧市街', line: '雲海の上の城塞の町。屋根と路地を跳び移る。' },
+    { id: 'temple', page: 'temple.html', name: '暁鐘の寺', line: '回廊と五重塔の寺。鐘を撞いて追手を落とす。', trial: true },
+  ];
+  const here = MAPS.find(m => m.id === hero.dataset.map);
+  const mapButton = make('button', { id: 'homeMapButton', type: 'button' }, `<small>マップ</small><b>${here ? here.name : '岩壁渓谷'}</b><span>変更</span>`);
+  mapButton.setAttribute('aria-haspopup', 'dialog'); mapButton.setAttribute('aria-expanded', 'false');
+  const mapDialog = make('div', { id: 'homeMapDialog', hidden: true });
+  mapDialog.setAttribute('role', 'dialog'); mapDialog.setAttribute('aria-modal', 'true'); mapDialog.setAttribute('aria-labelledby', 'homeMapTitle');
+  const mapCard = make('div', { className: 'home-map-card' }, '<h2 id="homeMapTitle">マップを選ぶ</h2>');
+  const mapList = make('div', { className: 'home-map-list' });
+  for (const m of MAPS) {
+    const item = make('button', { type: 'button', className: 'home-map-item' },
+      `<b>${m.name}</b>${m.trial ? '<small>試作</small>' : ''}${m === here ? '<em>選択中</em>' : ''}<span>${m.line}</span>`);
+    item.dataset.map = m.id; if (m === here) item.setAttribute('aria-current', 'true');
+    item.addEventListener('click', () => {
+      if (m === here) { closeMaps(); return; }
+      const next = new URL(m.page, location.href), q = new URLSearchParams(location.search);
+      for (const key of ['lang', 'dev', 'cameraTrial']) if (q.has(key)) next.searchParams.set(key, q.get(key));
+      location.assign(next.href);
+    });
+    mapList.append(item);
+  }
+  const mapClose = make('button', { type: 'button', className: 'home-map-close' }, '閉じる');
+  mapCard.append(mapList, mapClose); mapDialog.append(mapCard);
+  const openMaps = () => { if (window.__game && window.__game.mode !== 'menu') return; mapDialog.hidden = false; mapButton.setAttribute('aria-expanded', 'true'); (mapList.querySelector('[aria-current]') || mapClose).focus({ preventScroll: true }); };
+  function closeMaps() { if (mapDialog.hidden) return; mapDialog.hidden = true; mapButton.setAttribute('aria-expanded', 'false'); mapButton.focus({ preventScroll: true }); }
+  mapButton.addEventListener('click', openMaps); mapClose.addEventListener('click', closeMaps);
+  mapDialog.addEventListener('click', event => { if (event.target === mapDialog) closeMaps(); });
+  mapDialog.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); closeMaps(); } });
+  new MutationObserver(() => { if ($('ovStart')?.hidden) closeMaps(); }).observe($('ovStart'), { attributes: true, attributeFilter: ['hidden'] });
+  top.append(mapButton, actions); document.body.append(mapDialog);
 
   // Bottom left: title, one line, start, difficulty, small links.
   const main = make('section', { className: 'home-play', ariaLabel: '逃走の準備' });

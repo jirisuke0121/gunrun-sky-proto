@@ -989,6 +989,14 @@
 988	夜番：夜明けまで、引きつけろ！	Night watch: draw them until sunrise!
 989	死者は生きている者を追う。朝日が昇れば、動けなくなる。	The dead chase the living. Once the sun is up, they cannot move.
 990	夜を越えた	SURVIVED
+991	マップ	Map
+992	変更	Change
+993	マップを選ぶ	Choose a map
+994	暁鐘の寺	Dawn Bell Temple
+995	雲海の上の城塞の町。屋根と路地を跳び移る。	A fortress town above the clouds. Leap across roofs and alleys.
+996	回廊と五重塔の寺。鐘を撞いて追手を落とす。	A temple of cloisters and a pagoda. Ring the bell to knock pursuers down.
+997	暁鐘の寺は試作マップのため、ランキングはまだありません。	Dawn Bell Temple is a trial map, so it has no ranking yet.
+998	試作マップ（暁鐘の寺）のため送信しません	Not sent: trial map (Dawn Bell Temple)
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

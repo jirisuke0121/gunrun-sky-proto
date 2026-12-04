@@ -1,0 +1,8 @@
+991 Mapa
+992 Trocar
+993 Escolha um mapa
+994 Templo do Sino da Aurora
+995 Uma cidade-fortaleza acima das nuvens. Salte entre telhados e becos.
+996 Um templo com claustros e um pagode. Toque o sino para derrubar os perseguidores.
+997 O Templo do Sino da Aurora é um mapa de teste, então ainda não tem ranking.
+998 Não enviado: mapa de teste (Templo do Sino da Aurora)

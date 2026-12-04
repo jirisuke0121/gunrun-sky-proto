@@ -18,7 +18,28 @@
 #homeHero[data-map=canyon] .home-scene::after{background:linear-gradient(0deg,#0a0f16f5 0%,#0a0f16a0 40%,#0a0f1633 100%)}
 
 /* Top right */
-.home-top{grid-area:top;display:flex;justify-content:flex-end;align-items:center;min-width:0}
+.home-top{grid-area:top;display:flex;justify-content:flex-end;align-items:center;gap:8px;min-width:0}
+/* 2026-12-04 マップの切り替え（左上）。 */
+#homeMapButton{margin-right:auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:1px solid #ffffff40;border-radius:6px;background:#0a0f1670;color:#f6f1e7;font:inherit;cursor:pointer;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#homeMapButton small{font-size:11px;color:#c9d3db;letter-spacing:.04em}
+#homeMapButton b{font-size:15px}
+#homeMapButton span{font-size:12px;padding:2px 8px;border-radius:4px;background:#ffffff1f;color:#f3dcc2}
+#homeMapButton:hover{background:#0a0f16b0;border-color:#ffffff80}
+#homeHero[data-compact=true] #homeMapButton{min-height:38px;padding:4px 10px}
+#homeHero[data-compact=true] #homeMapButton b{font-size:13px}
+#homeMapDialog{position:fixed;inset:0;z-index:72;display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:#070c13e6}
+#homeMapDialog[hidden]{display:none}
+.home-map-card{width:min(560px,100%);max-height:100%;overflow:auto;padding:16px 18px;border:1px solid #3a4855;border-radius:10px;background:#101822;color:#e8edf1}
+.home-map-card h2{margin:0 0 10px;font-size:17px}
+.home-map-list{display:grid;gap:8px}
+.home-map-item{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;width:100%;min-height:56px;padding:10px 14px;border:1px solid #3a4855;border-radius:8px;background:#16212d;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.home-map-item:hover{border-color:#8796a3}
+.home-map-item[aria-current=true]{border-color:#e8b08e;background:#22201f}
+.home-map-item b{font-size:16px}
+.home-map-item small{font-size:11px;padding:1px 6px;border:1px solid #8796a3;border-radius:4px;color:#c9d3db}
+.home-map-item em{font-style:normal;font-size:11px;color:#e8b08e}
+.home-map-item span{flex-basis:100%;font-size:12px;color:#aebbc6}
+.home-map-close{margin-top:12px;min-height:44px;padding:8px 18px;border:1px solid #657380;border-radius:8px;background:transparent;color:#dbe3e9;font:inherit;cursor:pointer}
 .home-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #homeRankingButton,#homeSettings,#homeHero .home-top #homeGuide{min-height:44px;padding:8px 18px;border:1px solid #ffffff40;border-radius:6px;background:#0a0f1670;color:#f6f1e7;font-size:15px;font-weight:700;letter-spacing:.02em;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #homeRankingButton:hover,#homeSettings:hover,#homeHero .home-top #homeGuide:hover{background:#0a0f16b0;border-color:#ffffff80}

@@ -5,13 +5,15 @@ export function installRanking(game) {
   if(window.skyOwnerReplay)return;
   const $ = id => document.getElementById(id), policy = window.skyChallenge;
   const map = window.SKY_CANYON_MAP ? 'rock-canyon' : 'old-town';
+  // 暁鐘の寺（temple.html）は試作マップ：ランキングはまだ無い（記録も送らない。run-records.js）。SKY_CANYON_MAP も立っているので渓谷の板を読まないように先に止める。
+  const temple = !!window.SKY_TEMPLE_MAP;
   const esc = value => String(value).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const name = id => policy.levels.find(p => p.id === id)?.name || id;
   const player = () => { try { return window.skyRunRecording?.player || localStorage.getItem('gunrun-pid') || ''; } catch { return ''; } };
   const boxes = [];
   function create(id, limit) {
     const box = document.createElement('section'); box.className = 'rankbox'; box.id = id;
-    box.innerHTML = `<h3>スコアランキング <small>${map === 'old-town' ? '旧市街' : '岩壁渓谷'}</small></h3><label class="rank-filter">ランキングの区分 <select aria-label="ランキングの区分"><option value="all">全難易度共通</option><option value="extreme">超ベリーハード（試作）</option><option value="legacy">自由調整</option></select></label><p class="rank-note"></p><div class="rank-body" aria-live="polite"></div>`;
+    box.innerHTML = `<h3>スコアランキング <small>${temple ? '暁鐘の寺' : map === 'old-town' ? '旧市街' : '岩壁渓谷'}</small></h3><label class="rank-filter">ランキングの区分 <select aria-label="ランキングの区分"><option value="all">全難易度共通</option><option value="extreme">超ベリーハード（試作）</option><option value="legacy">自由調整</option></select></label><p class="rank-note"></p><div class="rank-body" aria-live="polite"></div>`;
     const state = { box, limit, mode: 'score', difficulty: policy.rankingDifficulty(policy.id), token: 0, data: null };
     box.querySelector('select').value = state.difficulty;
     box.addEventListener('click', event => {
@@ -44,6 +46,7 @@ export function installRanking(game) {
     const token = ++state.token; controls(state);
     state.box.hidden = false;
     const body = state.box.querySelector('.rank-body'); body.textContent = '記録を読み込み中…';
+    if (temple) { body.innerHTML = '<p>暁鐘の寺は試作マップのため、ランキングはまだありません。</p>'; return null; }
     const query = new URLSearchParams({ map, mode: state.mode, difficulty: state.difficulty, rules: policy.version });
     const me = player(); if (me) query.set('me', me);
     try {
