@@ -7,7 +7,7 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 button{font:inherit;padding:8px 14px;margin-right:6px}
 pre{white-space:pre-wrap;margin:8px 0 0;font:12px/1.55 ui-monospace,Menlo,monospace}
 </style>
-<iframe id="g" src="../index.html" allow="autoplay"></iframe>
+<iframe id="g" allow="autoplay"></iframe>
 <div id="panel"><b>画質の軸・プリセットの重さ計測 #4（開くだけで自動）</b><div style="margin-top:6px"><button id="go" disabled>読み込み中…</button><button id="copy" hidden>結果をコピー</button></div><pre id="out">ゲームの読み込みを待っています。</pre></div>
 <script>
 // 見た目の追加分は約2ms(12msのうち)で主因ではなかった(#2/#3)。重さの大半は画素に比例しない部分(解像度×0.6でも約2.4msしか減らない)。
@@ -18,6 +18,12 @@ pre{white-space:pre-wrap;margin:8px 0 0;font:12px/1.55 ui-monospace,Menlo,monosp
 // ゲーム本体は変更しない。プレイ記録は送らない(iframe の fetch / sendBeacon を、ページを閉じるまで止めたままにする)。
 // 開くと自動で始まる(?auto=0 で手動)。調整: ?slice=1200 &rounds=10 &k=3 &settle=800 &stall=400
 const q = new URLSearchParams(location.search);
+// ?map=temple: 暁鐘の寺(temple.html)を超ベリーハードで測る(?diff= で難易度を変えられる)。難易度の保存値は一時的に書き換え、ページを閉じると元に戻す。
+const MAP = q.get('map') === 'temple' ? 'temple' : 'old-town', DIFF = q.get('diff') || (MAP === 'temple' ? 'extreme' : ''), DKEY = 'gunrun-challenge-difficulty-v1';
+let origDiff = null, dTouched = false;
+if (DIFF) { try { origDiff = localStorage.getItem(DKEY); localStorage.setItem(DKEY, DIFF); dTouched = true; } catch {} }
+addEventListener('pagehide', () => { if (!dTouched) return; dTouched = false; try { if (origDiff === null) localStorage.removeItem(DKEY); else localStorage.setItem(DKEY, origDiff); } catch {} });
+document.getElementById('g').src = MAP === 'temple' ? '../temple.html' : '../index.html';
 const PR = +q.get('pr') || 0, STALL = +q.get('stall') || 400, SLICE = +q.get('slice') || 1200, ROUNDS = +q.get('rounds') || 10, K = +q.get('k') || 3, SETTLE = +q.get('settle') || 800, AUTO = q.get('auto') !== '0';
 const $ = id => document.getElementById(id), frame = $('g'), out = $('out'), go = $('go'), copy = $('copy');
 let running = false, lastText = '', stalls = 0, retries = 0;
