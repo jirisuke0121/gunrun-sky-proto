@@ -67,12 +67,15 @@ async function measure(W, ms) {
 }
 const named = (scene, cam, name) => { const a = []; scene.traverse(o => { if (o.name === name) a.push(o); }); cam.traverse?.(o => { if (o.name === name && !a.includes(o)) a.push(o); }); return a; };
 
+// 難易度は読み込み前の保存値だけに頼らず、始める直前にメニューで選び直す(12/04: 別のタブの片づけが保存値を戻し、ノーマルで測った回があった)。
+const ensureDiff = W => { try { if (DIFF && W.skyChallenge && W.skyChallenge.id !== DIFF) { if (W.__game.mode !== 'menu') W.__game.setMode?.('menu'); const sel = W.document.getElementById('challengeDifficulty'); if (sel) { sel.value = DIFF; sel.dispatchEvent(new W.Event('change')); } } } catch {} return W.skyChallenge?.id; };
 async function run() {
   if (running) return; running = true; go.disabled = true; copy.hidden = true; stalls = 0; retries = 0;
   const W = frame.contentWindow, G = W.__game, I = W.__skyInternals, rd = G.debug.renderer, scene = I.ue;
   // 記録を送らない: iframe の送信手段をページを閉じるまで止めたままにする(2026-11-20に本番へ記録が入った事故の再発防止)。
   W.fetch = () => Promise.resolve(new W.Response('{"ok":true,"top":[],"total":0,"recordProtocol":2}', { status: 200, headers: { 'content-type': 'application/json' } }));
   try { W.navigator.sendBeacon = () => true; } catch {}
+  ensureDiff(W); if (DIFF && W.skyChallenge?.id !== DIFF) throw new Error('難易度を ' + DIFF + ' にできませんでした（今: ' + W.skyChallenge?.id + '）');
   G.startGame(); G.P.invuln = 1e9;
   const prevRatio = rd.getPixelRatio();
   let extra = 0, shadowTick = 0; const origRender = rd.render;
