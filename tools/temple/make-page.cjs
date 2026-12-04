@@ -15,7 +15,7 @@ swap('var fd={x:0,y:0,z:-18,yaw:Math.PI};window.buildSkyCanyon({ne,Mh,ld,us,jn,J
   'var fd={...window.SKY_TEMPLE.start};window.buildSkyTemple({ne,Mh,ld,us,jn,Ja,hd});');
 swap('window.finishSkyCanyon(window.__skyInternals)', 'window.finishSkyTemple(window.__skyInternals)');
 // 環境音と質感（temple-dress.js、このページだけ）。12/04：作り直すとこの行が消えていた（ページに手で足してあった）。
-swap('<script type="module">window.finishSkyTemple(window.__skyInternals)</script>\n', '<script type="module">window.finishSkyTemple(window.__skyInternals)</script>\n<script type="module" src="./temple-dress.js?v=20261204-surface-v1"></script>\n');
+swap('<script type="module">window.finishSkyTemple(window.__skyInternals)</script>\n', '<script type="module">window.finishSkyTemple(window.__skyInternals)</script>\n<script type="module" src="./temple-dress.js?v=20261205-surface-v2"></script>\n');
 // v19e：追手の「詰まった辺」の記録に、今の経路の網に無い辺の番号が残ると、次の経路計算で止まった（loop-chase で 1 回。lt.E[番号] が無い）。
 //   無い辺は飛ばして記録から消す。お寺のページだけ（旧市街・渓谷も同じ書き方なので、そちらは別に判断する）。
 swap('for(const edgeId of flankJamEdges)lt.E[edgeId].jamT>ce?', 'for(const edgeId of flankJamEdges)lt.E[edgeId]?.jamT>ce?');

@@ -28,10 +28,10 @@
   // 当たりの箱（finish の mats）の素材 → 貼る絵。岩（崖）と地面（広い床）は苔石を薄く・大きく（強いと遠目に汚れて見えた）。
   // 12/04（SURF）：模様（下の PATTERNS）を足す面は、絵を薄く・細かくして「石の中の粒」にだけ使う（大きく伸ばした絵が雲や雪に見えた）。
   const SURF = !TV.has('oldsurface');
-  const BY_KIND = SURF ? { roof: 'roof', wood: 'wood', post: 'wood', stone: ['stone', 0.35, 1 / 1.6], rock: ['stone', 0.3, 1 / 1.8], ground: null }
+  const BY_KIND = SURF ? { roof: ['roof', 0.5], wood: 'wood', post: 'wood', stone: ['stone', 0.35, 1 / 1.6], rock: ['stone', 0.3, 1 / 1.8], ground: null }
     : { roof: 'roof', wood: 'wood', post: 'wood', stone: 'stone', rock: ['stone', 0.5, 1 / 4.5], ground: ['stone', 0.25, 1 / 6] };
   // 見た目のメッシュ（dressRoofs の temple-dress-<素材>）→ 貼る絵。
-  const BY_DRESS = SURF ? { roof: 'roof', wood: 'wood', post: 'wood', wains: 'wood', deck: 'wood', bark: ['wood', 0.9, 1 / 1.2], stone: ['stone', 0.35, 1 / 1.6], rockface: ['stone', 0.3, 1 / 1.8] }
+  const BY_DRESS = SURF ? { roof: ['roof', 0.5], wood: 'wood', post: 'wood', wains: 'wood', deck: 'wood', bark: ['wood', 0.9, 1 / 1.2], stone: ['stone', 0.35, 1 / 1.6], rockface: ['stone', 0.3, 1 / 1.8] }
     : { roof: 'roof', wood: 'wood', post: 'wood', wains: 'wood', stone: 'stone', rockface: ['stone', 0.5, 1 / 4.5] };
 
   function patchTextures() {
@@ -175,9 +175,28 @@
   PATTERNS.needles = `k = 0.78 + 0.34 * pgF(vec2(W.x + W.z, W.y) * 1.4) + 0.08 * (pgN(W.xz * 3.0 + W.y) - 0.5);`;
   PATTERNS.ridgeS = PATTERNS.woodS = ``;
   PATTERNS.twist = `float tw = fract((W.x + W.z) * 7.0 + W.y * 9.0); k = 0.72 + 0.4 * smoothstep(0.15, 0.55, tw) * (1.0 - smoothstep(0.7, 0.95, tw));`; // 注連縄のより
+  // 12/05：五重塔の木の大階段（古材）：中央の踏まれる帯は明るく暖かく・端は灰色に汚れ、段の上面だけ。pgStair = (横切る軸が z か, 中心, 半幅)
+  PATTERNS.stairW = `float ac = pgStair.x > 0.5 ? W.z : W.x, u = abs(ac - pgStair.y) / max(pgStair.z, 0.1), top = smoothstep(0.6, 0.85, N.y);
+      float wear = (1.0 - smoothstep(0.2, 0.75, u)) * top; vec2 g = pgStair.x > 0.5 ? W.xz : W.zx;
+      k = 0.9 + 0.14 * pgF(vec2(g.x * 0.8, g.y * 9.0)) + 0.16 * wear - 0.14 * top * smoothstep(0.8, 1.0, u);
+      tc = mix(vec3(0.94, 0.96, 1.0), vec3(1.06, 1.0, 0.92), wear);`;
+  PATTERNS.plain = ``; // 模様なし（朝日の線だけ乗せる面：柱・腰板・幹・葉）
   const SOFFIT = new Set(['tile', 'ridgeS', 'woodS']);
-  const PAT_KIND = { ground: 'gravel', rock: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', wood: 'woodS' };
-  const PAT_DRESS = { sand: 'sand', path: 'paving', rockface: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', deck: 'planks', moss: 'moss', vermil: 'lacquer', pine: 'needles', ridge: 'ridgeS', wood: 'woodS', rope: 'twist' };
+  // 12/05：朝日の線（旧市街の look-pass.js の SUNLIT_GLSL と同じ考え・同じ値）。dawn-clock.js が window.skySunlit を動かす
+  //   （線の高さが鐘ごとに下りてくる・太陽を向いた面だけ・色合いをずらすだけで暗くしない）。寺のページは look-pass.js を読まないので、
+  //   値は動いていたのに町に何も乗っていなかった。描画・メッシュは増えない。?sunlit=0 で dawn-clock.js が止める。
+  const SUNLIT = !TV.has('nosunlit') && `
+    if (townSunK > 0.001 || townSweepK > 0.001) {
+      vec3 sunN = normalize(cross(dFdx(W), dFdy(W))); vec3 sunTo = normalize(townSunDir);
+      float facing = smoothstep(0.0, 0.45, dot(sunN, sunTo));
+      float lit = smoothstep(townSunH - 0.35, townSunH + 0.35, W.y) * facing * townSunK;
+      float edgeY = W.y - townSunH, rim = exp(-edgeY * edgeY / 0.10) * step(0.3, 1.0 - abs(sunN.y)) * townSunK;
+      vec2 across = normalize(sunTo.xz + 1e-5); float d = dot(W.xz, across) - townSweep; float sweep = exp(-d * d / 70.0) * townSweepK * facing;
+      diffuseColor.rgb *= mix(vec3(1.0), vec3(1.25, 1.0, 0.62), clamp(lit, 0.0, 1.0)) * mix(vec3(1.0), vec3(1.30, 1.12, 0.92), clamp(sweep, 0.0, 1.0));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.80, 0.56), clamp(rim * 0.55, 0.0, 1.0));
+    }`;
+  const PAT_KIND = { ground: 'gravel', rock: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', wood: 'woodS', post: 'plain' };
+  const PAT_DRESS = { sand: 'sand', path: 'paving', rockface: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', deck: 'planks', moss: 'moss', vermil: 'lacquer', pine: 'needles', ridge: 'ridgeS', wood: 'woodS', rope: 'twist', post: 'plain', wains: 'plain', bark: 'plain', leaf: 'plain', maku: 'plain' };
   function patchPatterns() {
     const out = { patched: 0 }, seen = new Set();
     const patch = (mat, name) => {
@@ -187,17 +206,21 @@
         if (prev) prev.call(mat, shader, renderer);
         shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec3 vPgW; varying vec3 vPgN;\nvoid main() {')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vPgW = (modelMatrix * vec4(transformed, 1.0)).xyz; vPgN = normalize(mat3(modelMatrix) * objectNormal);');
-        shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec3 vPgW; varying vec3 vPgN;\n' + GLSL_LIB + '\nvoid main() {')
-          .replace('#include <map_fragment>', `#include <map_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN) * (gl_FrontFacing ? 1.0 : -1.0); float k = 1.0; vec3 tc = vec3(1.0); ${PATTERNS[name]}\n  diffuseColor.rgb *= k * tc; }`);
+        if (name === 'stairW') { shader.uniforms.pgStair = { value: mat.userData.pgStair }; shader.fragmentShader = 'uniform vec3 pgStair;\n' + shader.fragmentShader; }
+        if (SUNLIT) { const sun = window.skySunlit ||= { height: { value: 999 }, strength: { value: 0 }, sweep: { value: 0 }, sweepK: { value: 0 } };
+          shader.uniforms.townSunH = sun.height; shader.uniforms.townSunK = sun.strength; shader.uniforms.townSweep = sun.sweep; shader.uniforms.townSweepK = sun.sweepK;
+          shader.uniforms.townSunDir = { get value() { return window.skySunDir || { x: 1, y: 0.3, z: 0, isVector3: true }; } }; }
+        shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec3 vPgW; varying vec3 vPgN;\n' + (SUNLIT ? 'uniform float townSunH, townSunK, townSweep, townSweepK; uniform vec3 townSunDir;\n' : '') + GLSL_LIB + '\nvoid main() {')
+          .replace('#include <map_fragment>', `#include <map_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN) * (gl_FrontFacing ? 1.0 : -1.0); float k = 1.0; vec3 tc = vec3(1.0); ${PATTERNS[name]}\n  diffuseColor.rgb *= k * tc; ${SUNLIT || ''} }`);
         if (SOFFIT.has(name)) shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'void main() {\n  float pgLift = 0.0;')
           .replace('#include <color_fragment>', `#include <color_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN) * (gl_FrontFacing ? 1.0 : -1.0); vec3 c = diffuseColor.rgb; pgSoffit(W, N, c, pgLift); diffuseColor.rgb = c; }`)
           .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * pgLift;');
       };
       const prevKey = mat.customProgramCacheKey && mat.customProgramCacheKey.bind(mat);
-      mat.customProgramCacheKey = () => (prevKey ? prevKey() : '') + `|templePat:${name}`;
+      mat.customProgramCacheKey = () => (prevKey ? prevKey() : '') + `|templePat:${name}${SUNLIT ? ':sun' : ''}`;
       mat.needsUpdate = true; out.patched++;
     };
-    for (const b of game.jn || []) { const name = PAT_KIND[b.templeKind]; if (name && b.mesh) b.mesh.traverse(o => { if (o.isMesh) patch(o.material, name); }); }
+    for (const b of game.jn || []) { const name = b.templeAged ? 'stairW' : PAT_KIND[b.templeKind]; if (name && b.mesh) b.mesh.traverse(o => { if (o.isMesh) patch(o.material, name); }); }
     game.ue.traverse(o => { const m = /^temple-dress-(.+)$/.exec(o.name || ''), name = m && PAT_DRESS[m[1]]; if (o.isMesh && name) patch(o.material, name); });
     return out;
   }
@@ -321,6 +344,35 @@
     return st;
   }
 
+  // 12/05：五重塔の木の大階段（3 本）と登廊（東僧房 → 五重塔の三層。ホームの絵でいちばん目立つ木の階段）を古材の灰褐色に（明るい素木で仮設の足場に見えた）。周りの瓦・石より明るいままにして経路として見分けられるように。
+  //   流れごとに 1 つの材質（中心線を模様に渡すため）。形・当たりは同じ。
+  function agedStairs() {
+    const G = game.Geom, flights = new Map(), out = { flights: 0, steps: 0 }; if (!G || !G.Standard) return out;
+    for (const b of game.jn || []) { const m = /^(stair-pagoda-[1-9]|noboriro)-\d+$/.exec(b.temple || ''); if (m && b.templeKind === 'wood' && b.mesh) { if (!flights.has(m[1])) flights.set(m[1], []); flights.get(m[1]).push(b); } }
+    for (const [, bs] of flights) {
+      const zAcross = (bs[0].maxZ - bs[0].minZ) < (bs[0].maxX - bs[0].minX) ? 0 : 1; // 段の奥行きが短い軸 = 上る向き。横切るのは残りの軸
+      const lo = Math.max(...bs.map(b => zAcross ? b.minZ : b.minX)), hi = Math.min(...bs.map(b => zAcross ? b.maxZ : b.maxX));
+      const mat = new G.Standard({ color: 0x8c7a62, roughness: 0.95 }); mat.userData.pgStair = { x: zAcross, y: (lo + hi) / 2, z: (hi - lo) / 2, isVector3: true };
+      for (const b of bs) { b.mesh.traverse(o => { if (o.isMesh) o.material = mat; }); b.templeAged = true; out.steps++; }
+      out.flights++;
+    }
+    return out;
+  }
+  // 12/05（A6）：白い粒（mood.js の Dust motes）を寺では半分に・床から 3 m より下は消す・夜明けで消す。低い所の白い点が雪やごみに見えた。
+  //   mood.js の 1 メッシュのまま（描く数と透明度と頂点の式を足すだけ）。旧市街・渓谷は変えない。?tv=motes で前。
+  function thinMotes(tries = 0) {
+    const M = window.skyMotes; if (!M || !M.mesh) { if (tries < 600) requestAnimationFrame(() => thinMotes(tries + 1)); return; }
+    const mesh = M.mesh, mat = mesh.material, geo = mesh.geometry; geo.setDrawRange(0, Math.floor(M.count / 2) * 6);
+    const prev = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh, r) => { if (prev) prev.call(mat, sh, r);
+      sh.vertexShader = sh.vertexShader.replace('vTwinkle *= smoothstep(30., 8., depth)', 'vTwinkle *= smoothstep(1.5, 3.5, uCam.y + local.y); vTwinkle *= smoothstep(30., 8., depth)'); };
+    const pk = mat.customProgramCacheKey && mat.customProgramCacheKey.bind(mat); mat.customProgramCacheKey = () => (pk ? pk() : '') + '|templeMotes'; mat.needsUpdate = true;
+    const prevR = mesh.onBeforeRender;
+    mesh.onBeforeRender = function (...a) { if (prevR) prevR.apply(this, a); const c = window.skyDawnClock, p = c && c.progress ? c.progress() : 0, k = Math.min(1, Math.max(0, (p - 0.55) / 0.4)); mat.opacity = 1 - k * k * (3 - 2 * k); };
+    api.motes = { drawn: Math.floor(M.count / 2) };
+  }
+  if (SURF && !TV.has('motes')) thinMotes();
+  if (SURF) { try { api.stairs = agedStairs(); } catch (e) { console.warn('temple stairs skipped', e); } }
   if (Q.get('texture') !== '0') api.textures = patchTextures();
   if (SURF) { try { api.patterns = patchPatterns(); } catch (e) { console.warn('temple patterns skipped', e); } try { api.contact = contactBand(); } catch (e) { console.warn('temple contact skipped', e); } try { api.zipPosts = zipPosts(); } catch (e) { console.warn('temple zip posts skipped', e); } }
   if (Q.get('ambient') !== '0') api.ambient = startAmbient();

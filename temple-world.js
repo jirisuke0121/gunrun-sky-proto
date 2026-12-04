@@ -385,7 +385,7 @@
       for (const q of [a, b, c]) { buf[k].pos.push(q[0], q[1], q[2]); buf[k].nor.push(nx, ny, nz); } };
     const quad = (k, a, b, c, d) => { tri(k, a, b, c); tri(k, a, c, d); };
     // 切妻：g.axis='N' は棟が南北。P(横, 縦, 高さ) で向きをそろえる（横＝棟に直角、縦＝棟の向き）。
-    const finials = [], glowAt = [];
+    const finials = [], glowAt = [], poolAt = [];
     for (const g of MAP.gables) {
       const N = g.axis === 'N', a0 = N ? g.e0 : g.n0, a1 = N ? g.e1 : g.n1, l0 = (N ? g.n0 : g.e0) + (g.end0 || 0), l1 = (N ? g.n1 : g.e1) - (g.end1 || 0);
       const P = (a, l, h) => N ? V(a, l, h) : V(l, a, h);
@@ -406,6 +406,11 @@
       for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4]; tri(k, V(p[0], p[1], h), V(r[0], r[1], h), V(c[0], c[1], h + rise)); tri(k, V(r[0], r[1], h), V(p[0], p[1], h), V(c[0], c[1], h + rise)); } };
     const prism = (k, e0, e1, n0, n1, h0, h1) => { const q = [[e0, n0], [e1, n0], [e1, n1], [e0, n1]];
       for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4]; quad(k, V(p[0], p[1], h0), V(r[0], r[1], h0), V(r[0], r[1], h1), V(p[0], p[1], h1)); quad(k, V(r[0], r[1], h0), V(p[0], p[1], h0), V(p[0], p[1], h1), V(r[0], r[1], h1)); } };
+    // 12/05：両面の材質（wood など side 2）用の箱：側面 1 枚ずつ＋底（組物の下から見て中が抜けない）。prism の半分の三角形。
+    //   下に立てる面が頭の高さ（1.95 m）以内にある所は底を付けない（前の箱と同じ。底があると走る人の頭が面に埋まって見える）。
+    const block1 = (k, e0, e1, n0, n1, h0, h1) => { const q = [[e0, n0], [e1, n0], [e1, n1], [e0, n1]];
+      for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4]; quad(k, V(p[0], p[1], h0), V(r[0], r[1], h0), V(r[0], r[1], h1), V(p[0], p[1], h1)); }
+      if (![[e0, n0], [e1, n0], [e1, n1], [e0, n1], [(e0 + e1) / 2, (n0 + n1) / 2]].some(([e, n]) => standBelow(e, n, h0 - 1.95, h0))) quad(k, V(e0, n0, h0), V(e0, n1, h0), V(e1, n1, h0), V(e1, n0, h0)); };
     for (const [k, e, n, h] of finials) pyramid(k, e - 0.28, e + 0.28, n - 0.28, n + 0.28, h, 0.75);
     const byId = id => MAP.solids.find(s => s.id === id);
     const cap = byId('pagoda-cap'); if (cap) { pyramid('roof', cap.e0, cap.e1, cap.n0, cap.n1, cap.h1, 2.6); const ce = (cap.e0 + cap.e1) / 2, cn = (cap.n0 + cap.n1) / 2; prism('gold', ce - 0.16, ce + 0.16, cn - 0.16, cn + 0.16, cap.h1 + 2.4, cap.h1 + 6.4); pyramid('gold', ce - 0.5, ce + 0.5, cn - 0.5, cn + 0.5, cap.h1 + 2.5, 0.5); }
@@ -533,7 +538,11 @@
       const post = (e, n, oe, on, eave) => { const base = Math.max(-0.05, topUnder(e + oe * 0.3, n + on * 0.3, eave - 0.9)), top = eave - 0.32; if (top - base < 0.6) return;
         if (!blocked(e - oe * 0.2, n - on * 0.2, base + 0.3, top - 0.1)) return;   // 柱の裏に壁が無い＝開口
         const c = [e + oe * 0.06, n + on * 0.06]; prism('post', c[0] - PS, c[0] + PS, c[1] - PS, c[1] + PS, base, top);
-        if (W20) { const k = [c[0] + Math.sign(oe) * 0.1, c[1] + Math.sign(on) * 0.1]; prism('wood', k[0] - 0.27, k[0] + 0.27, k[1] - 0.27, k[1] + 0.27, top - 0.06, eave - 0.06); } };
+        if (W20) { const k = [c[0] + Math.sign(oe) * 0.1, c[1] + Math.sign(on) * 0.1];
+          // 12/05（B2）：組物を 2 段に（下に小さな斗、上に壁に沿った肘木）。前の 1 つの台（0.54 角）の中に収める（外に出さない）。?tv=onebracket で前。
+          if (SURF && !TV.has('onebracket')) { const alongE = Math.abs(on) === 1 && Math.abs(oe) < 1, alongN = Math.abs(oe) === 1 && on === 0, he = alongN ? 0.18 : 0.27, hn = alongE ? 0.18 : 0.27, ym = top + 0.08;
+            block1('wood', k[0] - 0.15, k[0] + 0.15, k[1] - 0.15, k[1] + 0.15, top - 0.06, ym); block1('wood', k[0] - he, k[0] + he, k[1] - hn, k[1] + hn, ym, eave - 0.06); }
+          else prism('wood', k[0] - 0.27, k[0] + 0.27, k[1] - 0.27, k[1] + 0.27, top - 0.06, eave - 0.06); } };
       // 柱の間（1 間）の壁：外に物が無く、裏に壁がある所だけ。帯は壁から 3〜5 cm 外に浮かせた 1 枚の面（横木だけ上面も）。
       const bay = (a, b, oe, on, eave) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], base = Math.max(-0.05, topUnder(m[0] + oe * 0.3, m[1] + on * 0.3, eave - 0.9)), top = eave - 0.34, H = top - base; if (H < 1.6) return;
         if (!blocked(m[0] - oe * 0.2, m[1] - on * 0.2, base + 0.3, top - 0.1) || blocked(m[0] + oe * 0.35, m[1] + on * 0.35, base + 0.4, base + 1.2)) return;
@@ -565,7 +574,8 @@
           for (const [a, b, fixed, ns] of [[E0, E1, N0 + 0.35, false], [E0, E1, N1 - 0.35, false], [N0, N1, E0 + 0.35, true], [N0, N1, E1 - 0.35, true]]) { const k = Math.round((b - a) / 1.5);
             for (let i = 0; i <= k; i++) { const t = a + (b - a) * i / k, [e, n] = ns ? [fixed, t] : [t, fixed];
               if ([[0, 0], [-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]].some(([de, dn]) => standBelow(e + de, n + dn, y - 0.32 - 1.9, y - 0.32))) continue; // 12/04：下を階段が通る所は出さない（階段を上る人の頭が組物に埋まった）
-              prism('wood', e - 0.2, e + 0.2, n - 0.2, n + 0.2, y - 0.32, y); } } }
+              if (SURF && !TV.has('onebracket')) { const he = ns ? 0.13 : 0.2, hn = ns ? 0.2 : 0.13; block1('wood', e - 0.11, e + 0.11, n - 0.11, n + 0.11, y - 0.32, y - 0.17); block1('wood', e - he, e + he, n - hn, n + hn, y - 0.17, y); } // 12/05（B2）：2 段（下に斗、上に縁に沿った肘木）
+              else prism('wood', e - 0.2, e + 0.2, n - 0.2, n + 0.2, y - 0.32, y); } } }
         const cap2 = byId('pagoda-cap'); if (cap2) { const ce = (cap2.e0 + cap2.e1) / 2, cn = (cap2.n0 + cap2.n1) / 2; for (let i = 0; i < 5; i++) { const y = cap2.h1 + 3.0 + i * 0.62; prism('gold', ce - 0.46, ce + 0.46, cn - 0.46, cn + 0.46, y, y + 0.12); }
           pyramid('gold', ce - 0.34, ce + 0.34, cn - 0.34, cn + 0.34, cap2.h1 + 6.35, 0.55); pyramid('gold', ce - 0.34, ce + 0.34, cn - 0.34, cn + 0.34, cap2.h1 + 6.35, -0.3); } }
       // (2d) 鳥居の列：当たりは笠木の高さの板 1 枚。柱に当たりは無い。
@@ -589,7 +599,12 @@
       // (2e) v16 本線の目印（見た目だけ・当たりなし）。次に向かう見せ場が遠くから見えるように。?tv=plainlook で無し。
       if (!TV.has('plainlook')) {
         const ring = (k, ce, cn, r, h0, h1, n = 8) => { for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2; quad(k, V(ce + Math.cos(a0) * r, cn + Math.sin(a0) * r, h0), V(ce + Math.cos(a1) * r, cn + Math.sin(a1) * r, h0), V(ce + Math.cos(a1) * r, cn + Math.sin(a1) * r, h1), V(ce + Math.cos(a0) * r, cn + Math.sin(a0) * r, h1)); } };
-        const lamp = (e, n, h, w = 0.36, t = 0.55) => { glowAt.push([e, n, h - t / 2, Math.min(1.4, Math.max(1.0, w * 3))]); ring('lamp', e, n, w / 2, h - t, h, 8); ring('ridge', e, n, w / 2 + 0.03, h, h + 0.07, 8); ring('ridge', e, n, w / 2 + 0.03, h - t - 0.07, h - t, 8); };
+        // 12/05（A4）：灯りの下の床に暖かい照り返し（poolAt）。灯りの底から 3.2 m 以内の床だけ。円の縁まで同じ高さの床が続く大きさにする（縁から宙に出ない）。
+        //   16 方向それぞれ、床が同じ高さで続く所までの扇（基壇の縁などで切れる）。
+        const pool = (e, n, yb) => { const f = topUnder(e, n, yb - 0.05); if (f < -1.9 || yb - f > 3.2) return;
+          const rs = Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8; let r = 0; for (let d = 0.25; d <= 2.0001; d += 0.25) { const g = topUnder(e + Math.cos(a) * d, n + Math.sin(a) * d, f + 0.3); if (Math.abs(g - f) > 0.06) break; r = d; } return r; });
+          if (rs.filter(r => r >= 0.75).length >= 6) poolAt.push([e, n, f, rs, Math.max(0.35, 1 - (yb - f) / 4)]); };
+        const lamp = (e, n, h, w = 0.36, t = 0.55) => { glowAt.push([e, n, h - t / 2, Math.min(1.4, Math.max(1.0, w * 3))]); if (SURF && !TV.has('nopool')) pool(e, n, h - t); ring('lamp', e, n, w / 2, h - t, h, 8); ring('ridge', e, n, w / 2 + 0.03, h, h + 0.07, 8); ring('ridge', e, n, w / 2 + 0.03, h - t - 0.07, h - t, 8); };
         // 大鳥居：鳥居の列の入口（回廊の北東の角）。道の上 3 m に笠木。境内のどこからでも朱が見える。
         { const c = 58.8, a0 = 44.6, a1 = 49.4, top = 7.6, P = (e0, e1, n0, n1, h0, h1, k = 'vermil') => prism(k, e0, e1, n0, n1, h0, h1);
           for (const a of [a0, a1]) { P(c - 0.32, c + 0.32, a - 0.32, a + 0.32, 0.5, top - 0.55); P(c - 0.4, c + 0.4, a - 0.4, a + 0.4, -0.05, 0.5, 'ridge'); }
@@ -636,10 +651,18 @@
           const tip = V(e + (hsp(e, n, t + 5) - 0.5) * 0.3 * r, n + (hsp(n, e, t + 5) - 0.5) * 0.3 * r, yt);
           const rim = Array.from({ length: k }, (_, i) => { const a = rot + i / k * Math.PI * 2 + t * 0.45, q = rr * (0.72 + 0.4 * hsp(e + i, n + t, 3)); return V(e + Math.cos(a) * q, n + Math.sin(a) * q, yb - hsp(e, n + i, t) * 0.08 * ht); });
           for (let i = 0; i < k; i++) tri('pine', rim[i], rim[(i + 1) % k], tip); } };
+        const STAG = SURF && !TV.has('onerow'); // ?tv=onerow で 1 列（12/05 の前）
         const cone = (e, n, h0, r, ht) => { if (SURF) return tiers(e, n, h0, r, ht); const k = 7; for (let i = 0; i < k; i++) { const a0 = i / k * Math.PI * 2, a1 = (i + 1) / k * Math.PI * 2; tri('pine', V(e + Math.cos(a0) * r, n + Math.sin(a0) * r, h0), V(e + Math.cos(a1) * r, n + Math.sin(a1) * r, h0), V(e, n, h0 + ht)); } };
         for (const r of S) if (/^cliff/.test(r.id) && !r.hidden) { const long = r.e1 - r.e0 > r.n1 - r.n0, L = long ? r.e1 - r.e0 : r.n1 - r.n0, n = Math.floor(L / 3.2);
           for (let i = 0; i < n; i++) { const t = (i + 0.5 + (rnd() - 0.5) * 0.5) / n, e = long ? r.e0 + L * t : (r.e0 + r.e1) / 2, nn = long ? (r.n0 + r.n1) / 2 : r.n0 + L * t;
-            const out = long ? (r.n0 < 10 ? -1.6 : 1.6) : (r.e0 < 0 ? -1.6 : 1.6), sz = 0.8 + rnd() * 0.6; cone(long ? e : e + out, long ? nn + out : nn, r.h1 - 0.4, 1.6 * sz, 5.5 * sz); prism(SURF ? 'bark' : 'wood', (long ? e : e + out) - 0.15, (long ? e : e + out) + 0.15, (long ? nn + out : nn) - 0.15, (long ? nn + out : nn) + 0.15, r.h1 - 0.5, r.h1 + 0.6); } }
+            const out = long ? (r.n0 < 10 ? -1.6 : 1.6) : (r.e0 < 0 ? -1.6 : 1.6), sz = 0.8 + rnd() * 0.6;
+            // 12/05（B4）：手前の列に切れ目（2 割）と大きさのばらつき。乱数の列（rnd）は前と同じ回数だけ引く（後の飾りの位置を変えない）。
+            const gap = STAG && hsp(e, nn, 11) < 0.2, s1 = STAG ? sz * (0.85 + 0.35 * hsp(nn, e, 12)) : sz;
+            if (!gap) { cone(long ? e : e + out, long ? nn + out : nn, r.h1 - 0.4, 1.6 * s1, 5.5 * s1); prism(SURF ? 'bark' : 'wood', (long ? e : e + out) - 0.15, (long ? e : e + out) + 0.15, (long ? nn + out : nn) - 0.15, (long ? nn + out : nn) + 0.15, r.h1 - 0.5, r.h1 + 0.6); }
+            if (STAG) { // 奥の列：半分ずらして 3.4〜5.2 m 外、根もとを下げて（斜面を下る木立に見せる・根は霧に沈む）。ときどき 6.5 m 外に高い杉。幹は葉に隠れるので作らない。
+              const sg = Math.sign(out), t2 = t + 0.5 / n, e2 = long ? r.e0 + L * t2 : e, n2 = long ? nn : r.n0 + L * t2, d2 = 3.4 + 1.8 * hsp(e2, n2, 13), s2 = 0.9 + 0.7 * hsp(n2, e2, 14);
+              if (t2 < 1 && hsp(e2, n2, 15) > 0.12) cone(long ? e2 : e2 + sg * d2, long ? n2 + sg * d2 : n2, r.h1 - 0.6 - 0.25 * d2, 1.6 * s2, 5.5 * s2);
+              if (hsp(e, nn, 16) < 0.22) { const s3 = 1.5 + 0.4 * hsp(e, nn, 17); cone(long ? e : e + sg * 6.5, long ? nn + sg * 6.5 : nn, r.h1 - 2.2, 1.5 * s3, 5.5 * s3); } } } }
       }
       // (2f) v17 中庭の白砂と石畳（見た目だけ）。回廊の内側を白砂、山門 → 中門 → 金堂の軸と、回廊の潜り門へ石畳。
       if (!TV.has('plainlook')) { const G = (k, e0, e1, n0, n1, h = 0.012) => quad(k, V(e0, n0, h), V(e0, n1, h), V(e1, n1, h), V(e1, n0, h));
@@ -715,7 +738,23 @@
       const glow = new Mesh(geo, mat); glow.name = 'temple-lamp-glow'; glow.renderOrder = 2; glow.frustumCulled = false; glow.castShadow = glow.receiveShadow = false;
       const level = () => { const c = root.skyDawnClock, p = c && c.progress ? c.progress() : null; if (p == null) return 0; /* 空に見えている夜の進み（dawn-clock.js） */ const k = Math.min(1, Math.max(0, (p - 0.35) / 0.55)); return 0.95 * (1 - k * k * (3 - 2 * k)); };
       glow.onBeforeRender = () => { mat.opacity = level(); };
-      game.ue.add(glow); MAP.glowCount = glowAt.length; }
+      game.ue.add(glow); MAP.glowCount = glowAt.length;
+      // 12/05（A4）：灯りの下の床の照り返し（橙の円・加算・1 メッシュ・1 回の描画）。明るさは丸い光と同じ（夜は出て、朝焼けで消える）。床から 7 cm 上（基壇の上は石の飾りの面が少し上にある）。
+      //   色は灯りと同じ暖色のまま（本人の判断：提灯は暖色）、芯でも足すのは少し。暗くはしない（加算）。?tv=nopool で無し。
+      if (poolAt.length) { const pc = document.createElement('canvas'); pc.width = pc.height = 64; const px = pc.getContext('2d'), pg = px.createRadialGradient(32, 32, 0, 32, 32, 32);
+        for (const [t, c] of [[0, 'rgba(255,150,70,0.85)'], [0.3, 'rgba(245,130,58,0.5)'], [0.65, 'rgba(225,105,45,0.16)'], [1, 'rgba(200,90,40,0)']]) pg.addColorStop(t, c); px.fillStyle = pg; px.fillRect(0, 0, 64, 64);
+        const PP = [], PU = [], PA = [];
+        for (const [e, n, f, rs, a] of poolAt) { const c = at(e, n, f + 0.07), pt = i => { const t = (i % 16) * Math.PI / 8, r = rs[i % 16]; return [at(e + Math.cos(t) * r, n + Math.sin(t) * r, f + 0.07), 0.5 + 0.25 * Math.cos(t) * r, 0.5 + 0.25 * Math.sin(t) * r]; };
+          for (let i = 0; i < 16; i++) { const p0 = pt(i), p1 = pt(i + 1); if (!rs[i] && !rs[(i + 1) % 16]) continue; PP.push(...c, ...p1[0], ...p0[0]); PU.push(0.5, 0.5, p1[1], p1[2], p0[1], p0[2]); PA.push(a, a, a); } }
+        const pgeo = new BufferGeometry(); pgeo.setAttribute('position', new Float32Attribute(new Float32Array(PP), 3)); pgeo.setAttribute('uv', new Float32Attribute(new Float32Array(PU), 2)); pgeo.setAttribute('aPool', new Float32Attribute(new Float32Array(PA), 1));
+        const ptex = new game.Geom.CanvasTexture(pc); ptex.colorSpace = 'srgb';
+        const pmat = new game.Geom.Basic({ map: ptex, transparent: true, depthWrite: false, side: 2 }); pmat.blending = 2; pmat.fog = false; pmat.opacity = 0; pmat.polygonOffset = true; pmat.polygonOffsetFactor = -2; pmat.polygonOffsetUnits = -2;
+        pmat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aPool; varying float vPool;\nvoid main() { vPool = aPool;');
+          sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vPool;\nvoid main() {').replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor *= vPool;'); };
+        pmat.customProgramCacheKey = () => 'temple-lamp-pool';
+        const pools = new Mesh(pgeo, pmat); pools.name = 'temple-lamp-pool'; pools.renderOrder = 1; pools.castShadow = pools.receiveShadow = false;
+        pools.onBeforeRender = () => { pmat.opacity = level(); };
+        game.ue.add(pools); MAP.poolCount = poolAt.length; MAP.poolAt = poolAt.map(([e, n, f]) => [e, n, f]); } }
     // 12/05：谷の霧。崖（高さ 10〜18 m）の外に、ゆっくり流れる薄い霧の層を 2 枚（高さ 10.4 m・12 m。当たりなし・崖の外は入れない）。
     //   崖の上の杉の木立の根もとが霧に沈む（奥行き）。崖より低いと、どこから見ても崖に隠れて見えなかった。境内の中には出さない。?tv=nomist で無し。
     if (SURF && !TV.has('nomist')) { const E0 = MAP.bounds.e[0] + 2, E1 = MAP.bounds.e[1] - 2, N0 = MAP.bounds.n[0] + 2, N1 = MAP.bounds.n[1] - 2, P = [], A = [], Uv = [];
