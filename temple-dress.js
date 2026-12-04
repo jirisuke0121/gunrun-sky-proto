@@ -116,12 +116,25 @@
       float relief = 1.0 + 0.07 * smoothstep(0.55, 1.0, f.y) - 0.06 * (1.0 - smoothstep(0.0, 0.35, f.y)); // 石の上の角は明るく、下は影
       float k = mix(jointK, tone * relief, j);
       return mix(1.0 - (1.0 - jointK) * 0.12, k, fade);
+    }
+    // 12/05 軒裏：下を向く面（屋根の裏・縁の裏・組物の底）を、垂木（30 cm おき）の並ぶ古い木の天井に。夜も黒くつぶれないよう、弱い照り返し（lift）を足す。
+    float pgSoffit(vec3 W, vec3 N, inout vec3 col, inout float lift) {
+      float down = smoothstep(-0.2, -0.55, N.y); // 早く抜けない（fwidth は分岐の外で）
+      float hl = length(N.xz); vec2 dir = hl > 0.12 ? N.xz / hl : vec2(1.0, 0.0);
+      float t = dot(W.xz, vec2(-dir.y, dir.x)), f = fract(t / 0.3), d = min(f, 1.0 - f) * 0.3;
+      float r = smoothstep(0.05, 0.05 + fwidth(t) * 1.2, d), fade = pgFade(vec2(t / 0.3), 0.15, 0.45);
+      float sh = mix(0.82, mix(1.0, 0.6, r), fade) * (0.9 + 0.2 * pgN(W.xz * 1.3 + W.y));
+      col = mix(col, vec3(0.17, 0.095, 0.052) * sh, down); lift = max(lift, 0.06 * down); return down;
     }`;
   // 面ごとの模様。W = 世界の位置、N = 面の向き（世界）。k に掛ける値を入れる。
   const PATTERNS = {
     // 玉砂利：7 cm の粒のむら＋3 m のむら。平均 0.9（夜に白い雪原に見えたので少し下げる）。
     gravel: `vec2 p = W.xz; float co = pgF(p * 0.33); float ff = pgFade(p * 22.0, 0.3, 0.9); vec2 pb = ff > 0.0 ? pgPebble(p * 22.0, 0.35) : vec2(1.0, 0.5);
-      float mid = pgN(p * 2.2); k = 0.72 + 0.16 * co + 0.06 * mid + mix(0.0, (pb.y - 0.5) * 0.24 + (pb.x - 0.7) * 0.3, ff);`,
+      float mid = pgN(p * 2.2); k = 0.72 + 0.16 * co + 0.06 * mid + mix(0.0, (pb.y - 0.5) * 0.24 + (pb.x - 0.7) * 0.3, ff);
+      // 12/05：遠くでも残る 10 m ほどのむら（湿った所・踏み固めた所）と、散った落ち葉（茶）。
+      k += 0.2 * (pgF(p * 0.09 + 3.0) - 0.5) + 0.08 * (pgF(p * 0.35 + 1.0) - 0.5); vec2 lc = floor(p * 2.5); float lv = step(0.9, pgH(lc + 9.1)); vec2 lo = vec2(pgH(lc + 1.3), pgH(lc + 7.7)) * 0.6 + 0.2;
+      vec2 ld = (fract(p * 2.5) - lo) * vec2(1.0, 1.8); float leaf = lv * (1.0 - smoothstep(0.07, 0.11, length(ld))) * pgFade(p * 2.5, 0.25, 0.7);
+      tc = mix(vec3(1.0), mix(vec3(0.62, 0.36, 0.22), vec3(0.45, 0.3, 0.2), pgH(lc + 2.2)) / 0.75, leaf);`,
     // 白砂：細かい粒だけ（砂紋の線は temple-world.js の線のまま）。平均 0.94。
     sand: `vec2 p = W.xz; float fine = pgH(floor(p * 22.0)); float ff = pgFade(p * 22.0, 0.35, 1.1); k = 0.9 + 0.07 * pgF(p * 0.5) + (fine - 0.5) * 0.14 * ff;`,
     // 石畳（参道）：90 × 60 cm の敷石を半分ずらし、目地 3 cm。石ごとに明るさが違う。
@@ -129,13 +142,22 @@
     // 石垣：横向きの面は段 55 cm・長さ 0.8〜1.4 m の石、目地 4 cm（濃く）。上向きの面は大きなむらだけ。
     masonry: `vec3 an = abs(N); if (an.y > 0.7) { k = 0.9 + 0.2 * pgF(W.xz * 0.6); } else { vec2 uv = an.x > an.z ? vec2(W.z, W.y) : vec2(W.x, W.y);
       // 野面積み：横長の不揃いな石（約 1.1 × 0.7 m）。石ごとの明るさ、縁は暗く・中ほどは明るい。遠くでは平均へ。
-      vec2 q = uv / vec2(1.1, 0.7); float fd = pgFade(q, 0.12, 0.4); vec2 st = fd > 0.0 ? pgPebble(q, 0.07) : vec2(1.0, 0.5);
-      float tone = 0.84 + 0.3 * st.y; k = mix(0.93, mix(0.42, tone * (0.92 + 0.1 * st.x), st.x), fd) * (0.92 + 0.16 * pgF(uv * 0.35)); }`,
+      // 12/05：石を小さく（約 0.8 × 0.5 m）・不揃いに（座標をゆがめて同じ形の繰り返しを崩す）。石ごとに色味（青み・黄み）、下の方の目地に苔。
+      vec2 wu = uv + 0.45 * vec2(pgN(uv * 0.55), pgN(uv * 0.55 + 5.3)) + 0.12 * vec2(pgN(uv * 2.1 + 1.7), pgN(uv * 2.1 + 8.1));
+      vec2 q = wu / vec2(0.8, 0.5); float fd = pgFade(q, 0.12, 0.4); vec2 st = fd > 0.0 ? pgPebble(q, 0.08) : vec2(1.0, 0.5);
+      float tone = 0.78 + 0.4 * st.y; k = mix(0.93, mix(0.42, tone * (0.92 + 0.1 * st.x), st.x), fd) * (0.9 + 0.2 * pgF(uv * 0.3));
+      float hue = pgH(vec2(st.y * 91.0, 3.0)); tc = mix(vec3(1.0), mix(vec3(1.04, 1.0, 0.93), vec3(0.94, 0.99, 1.05), hue), fd);
+      float mo = (1.0 - st.x) * smoothstep(0.48, 0.75, pgF(uv * 0.45 + 2.0)) * fd; tc = mix(tc, vec3(0.72, 0.9, 0.55), mo * 0.7); }`,
     // 切石：横向きの面は段 45 cm・長さ 1.1 m（半分ずらし）、上向きの面は 90 cm 角の板石。目地は細く薄く。
     ashlar: `vec3 an = abs(N); if (an.y > 0.7) { k = pgStones(W.xz, 0.9, 0.9, 0.0, 0.015, 0.7, 0.06, 1.0); } else { vec2 uv = an.x > an.z ? vec2(W.z, W.y) : vec2(W.x, W.y);
       k = pgStones(uv, 0.45, 1.1, 0.0, 0.018, 0.66, 0.07, 1.0); }`,
     // 漆喰：大きなムラ（±5%）と細かいざらつき。
-    plaster: `vec3 an = abs(N); vec2 uv = an.y > 0.7 ? W.xz : (an.x > an.z ? vec2(W.z, W.y) : vec2(W.x, W.y)); k = 0.94 + 0.1 * pgF(uv * vec2(0.35, 0.7)) + 0.04 * (pgN(uv * 5.0) - 0.5) * pgFade(uv * 5.0, 0.3, 1.0);`,
+    plaster: `vec3 an = abs(N); vec2 uv = an.y > 0.7 ? W.xz : (an.x > an.z ? vec2(W.z, W.y) : vec2(W.x, W.y)); k = 0.86 + 0.1 * pgF(uv * vec2(0.35, 0.7)) + 0.04 * (pgN(uv * 5.0) - 0.5) * pgFade(uv * 5.0, 0.3, 1.0); // 12/05：0.94 → 0.86（白壁が光で白く飛び、むらが見えなかった）
+      // 12/05：遠目にも分かる変化。縦に流れる雨だれの筋、4〜8 m の黄ばみ、塗り直した跡の少し白い四角。
+      if (an.y < 0.7) { float st = pgN(vec2(uv.x * 2.4, uv.y * 0.07 + pgN(uv * 0.4) * 0.6)); float sf = pgFade(vec2(uv.x * 2.4), 0.3, 1.0);
+        k -= 0.14 * smoothstep(0.42, 0.72, st) * mix(0.5, 1.0, sf);
+        vec2 pc = floor(uv / vec2(2.6, 1.7)); float rp = step(0.86, pgH(pc + 4.2)); vec2 pf = fract(uv / vec2(2.6, 1.7)); rp *= step(0.12, pf.x) * step(pf.x, 0.88) * step(0.15, pf.y) * step(pf.y, 0.85); k += 0.035 * rp; }
+      float yel = pgF(uv * 0.13); tc = mix(vec3(1.0), vec3(1.0, 0.95, 0.86), smoothstep(0.45, 0.8, yel));`,
     // 本瓦：斜面の下る向きに、丸瓦の明るい筋（30 cm おき）と平瓦の溝、29 cm ごとの段。遠くでは平均へ。
     // 瓦：近くは瓦の絵のまま（絵の方が良く見えた）。4 m ほどの大きな色むら（雨の筋・苔）を足して、同じ柄の繰り返しを目立たなくする。
     tile: `vec2 q = abs(N.y) > 0.3 ? W.xz : vec2(W.x + W.z, W.y); k = 0.9 + 0.16 * pgF(q * 0.25) + 0.05 * pgN(q * vec2(0.6, 2.2));`,
@@ -144,21 +166,32 @@
       float j = smoothstep(0.03, 0.08, min(f.y, 1.0 - f.y)); float fade = pgFade(p / 0.22, 0.18, 0.5); k = mix(0.95, mix(0.55, 0.9 + 0.2 * pgH(vec2(b, 4.1)), j), fade); }`,
     // 苔：濃いむらと、乾いた明るいむら。
     moss: `vec2 p = W.xz; float a = pgF(p * 0.45), b = pgF(p * 2.3 + 5.0), c = pgH(floor(p * 9.0)); float cf = pgFade(p * 9.0, 0.3, 0.9);
-      k = mix(0.5, 1.12, smoothstep(0.3, 0.62, a)) * (0.88 + 0.24 * b) * (1.0 + (c - 0.5) * 0.16 * cf);`,
+      k = mix(0.5, 1.12, smoothstep(0.3, 0.62, a)) * (0.88 + 0.24 * b) * (1.0 + (c - 0.5) * 0.16 * cf);
+      if (pgF(p * 0.32 + 7.0) < 0.3) discard; // 12/05：岩の見える穴（苔が一面の緑の板に見えた）`,
   };
-  const PAT_KIND = { ground: 'gravel', rock: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile' };
-  const PAT_DRESS = { sand: 'sand', path: 'paving', rockface: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', deck: 'planks', moss: 'moss' };
+  // 12/05：朱の漆（大鳥居）：塗りのむら・剥げて下地の見える所・上面のくすみ。針葉（杉の木立）：枝ぶりの濃淡。ridgeS・woodS は軒裏だけ。
+  PATTERNS.lacquer = `vec3 an = abs(N); vec2 uv = an.y > 0.7 ? W.xz : (an.x > an.z ? vec2(W.z, W.y) : vec2(W.x, W.y)); k = 0.86 + 0.16 * pgF(uv * vec2(0.7, 1.6));
+      float wear = smoothstep(0.58, 0.85, pgF(uv * 0.9 + 3.0)); tc = mix(vec3(1.0), vec3(1.1, 0.97, 0.9), wear * 0.6); // 色あせは明るく（暗いしみは血に見えた） if (an.y > 0.7) k *= 0.8;`;
+  PATTERNS.needles = `k = 0.78 + 0.34 * pgF(vec2(W.x + W.z, W.y) * 1.4) + 0.08 * (pgN(W.xz * 3.0 + W.y) - 0.5);`;
+  PATTERNS.ridgeS = PATTERNS.woodS = ``;
+  PATTERNS.twist = `float tw = fract((W.x + W.z) * 7.0 + W.y * 9.0); k = 0.72 + 0.4 * smoothstep(0.15, 0.55, tw) * (1.0 - smoothstep(0.7, 0.95, tw));`; // 注連縄のより
+  const SOFFIT = new Set(['tile', 'ridgeS', 'woodS']);
+  const PAT_KIND = { ground: 'gravel', rock: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', wood: 'woodS' };
+  const PAT_DRESS = { sand: 'sand', path: 'paving', rockface: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', deck: 'planks', moss: 'moss', vermil: 'lacquer', pine: 'needles', ridge: 'ridgeS', wood: 'woodS', rope: 'twist' };
   function patchPatterns() {
     const out = { patched: 0 }, seen = new Set();
     const patch = (mat, name) => {
-      if (!mat || seen.has(mat) || !PATTERNS[name] || !(mat.isMeshStandardMaterial || mat.isMeshLambertMaterial || mat.isMeshPhongMaterial)) return; seen.add(mat);
+      if (!mat || seen.has(mat) || PATTERNS[name] == null || !(mat.isMeshStandardMaterial || mat.isMeshLambertMaterial || mat.isMeshPhongMaterial)) return; seen.add(mat);
       const prev = mat.onBeforeCompile;
       mat.onBeforeCompile = (shader, renderer) => {
         if (prev) prev.call(mat, shader, renderer);
         shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec3 vPgW; varying vec3 vPgN;\nvoid main() {')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vPgW = (modelMatrix * vec4(transformed, 1.0)).xyz; vPgN = normalize(mat3(modelMatrix) * objectNormal);');
         shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec3 vPgW; varying vec3 vPgN;\n' + GLSL_LIB + '\nvoid main() {')
-          .replace('#include <map_fragment>', `#include <map_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN); float k = 1.0; ${PATTERNS[name]} diffuseColor.rgb *= k; }`);
+          .replace('#include <map_fragment>', `#include <map_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN) * (gl_FrontFacing ? 1.0 : -1.0); float k = 1.0; vec3 tc = vec3(1.0); ${PATTERNS[name]}\n  diffuseColor.rgb *= k * tc; }`);
+        if (SOFFIT.has(name)) shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'void main() {\n  float pgLift = 0.0;')
+          .replace('#include <color_fragment>', `#include <color_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN) * (gl_FrontFacing ? 1.0 : -1.0); vec3 c = diffuseColor.rgb; pgSoffit(W, N, c, pgLift); diffuseColor.rgb = c; }`)
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * pgLift;');
       };
       const prevKey = mat.customProgramCacheKey && mat.customProgramCacheKey.bind(mat);
       mat.customProgramCacheKey = () => (prevKey ? prevKey() : '') + `|templePat:${name}`;
@@ -192,7 +225,7 @@
     // 床から 0.5 m より高い物が立っている点は帯を置かない（低い縁石・基壇の縁は越えて置く：帯はその下に隠れるだけ）
     const blocked = (e, n, y, self) => near(e, n).some(r => r !== self && inside(r, e, n) && r.h0 < y + 1.2 && r.h1 > y + 0.5);
     const W = 1.0, STEP = 0.5, pos = [], shade = [];
-    const quad = (a, b, c, d) => { for (const [p, sh] of [[a, 1], [b, 1], [c, 0], [a, 1], [c, 0], [d, 0]]) { pos.push(...T.at(...p)); shade.push(sh); } };
+    const quad = (a, b, c, d, s0 = 1) => { for (const [p, sh] of [[a, s0], [b, s0], [c, 0], [a, s0], [c, 0], [d, 0]]) { pos.push(...T.at(...p)); shade.push(sh); } };
     let runs = 0;
     for (const w of S) {
       if (!['wall', 'stone', 'rock'].includes(w.kind) || w.type === 'mono' || w.gable || w.stair) continue;
@@ -200,7 +233,10 @@
       for (const [fixed, sign, lo, hi, fixedIsE] of [[w.e0, -1, w.n0, w.n1, true], [w.e1, 1, w.n0, w.n1, true], [w.n0, -1, w.e0, w.e1, false], [w.n1, 1, w.e0, w.e1, false]]) {
         let start = null, last = null, y0 = null;
         const flush = () => { if (start === null) return; const a = start, b = last + STEP / 2, P = (t, d) => fixedIsE ? [fixed + sign * d, t, y0 + 0.016] : [t, fixed + sign * d, y0 + 0.016];
-          quad(P(a, 0), P(b, 0), P(b, W), P(a, W)); runs++; start = null; };
+          quad(P(a, 0), P(b, 0), P(b, W), P(a, W)); runs++;
+          // 12/05：壁の足もとの汚れ（壁の面の上、高さ 0.8 m まで。床の帯より薄く）。白壁が床から浮いて見えた。
+          const Q = (t, y) => fixedIsE ? [fixed + sign * 0.012, t, y] : [t, fixed + sign * 0.012, y]; quad(Q(a, y0), Q(b, y0), Q(b, y0 + 0.8), Q(a, y0 + 0.8), 0.72);
+          start = null; };
         for (let t = lo + STEP / 2; t < hi; t += STEP) {
           const pe = fixedIsE ? fixed + sign * W * 0.5 : t, pn = fixedIsE ? t : fixed + sign * W * 0.5, fe = fixedIsE ? fixed + sign * W : t, fn = fixedIsE ? t : fixed + sign * W;
           const y = top(fe, fn, w.h1 - 1.2); // 床：壁から 1 m 外の面
@@ -213,7 +249,7 @@
     }
     if (!pos.length) return null;
     const geo = new G.BufferGeometry(); geo.setAttribute('position', new G.Float32Attribute(new Float32Array(pos), 3)); geo.setAttribute('aShade', new G.Float32Attribute(new Float32Array(shade), 1));
-    const mat = new G.Basic({ color: 0x241a24, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const mat = new G.Basic({ color: 0x241a24, transparent: true, depthWrite: false, side: 2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     mat.onBeforeCompile = sh => {
       sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aShade; varying float vShade;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShade = aShade;');
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vShade;\nvoid main() {').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= 0.5 * pow(vShade, 1.6);');

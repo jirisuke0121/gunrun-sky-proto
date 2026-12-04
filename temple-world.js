@@ -376,7 +376,7 @@
   function dressRoofs(game, mats) {
     if (TV.has('boxroof') || !game.Geom || !game.Geom.BufferGeometry) return;
     const { BufferGeometry, Float32Attribute, Mesh, Standard } = game.Geom;
-    const buf = { deck: { pos: [], nor: [] }, bark: { pos: [], nor: [] }, sand: { pos: [], nor: [] }, path: { pos: [], nor: [] }, pathline: { pos: [], nor: [] }, lamp: { pos: [], nor: [] }, cloth: { pos: [], nor: [] }, moss: { pos: [], nor: [] }, pine: { pos: [], nor: [] }, vermil: { pos: [], nor: [] }, roof: { pos: [], nor: [] }, wall: { pos: [], nor: [] }, gold: { pos: [], nor: [] }, ridge: { pos: [], nor: [] }, leaf: { pos: [], nor: [] }, wood: { pos: [], nor: [] }, post: { pos: [], nor: [] }, stone: { pos: [], nor: [] }, wains: { pos: [], nor: [] }, rockface: { pos: [], nor: [] } };
+    const buf = { deck: { pos: [], nor: [] }, bark: { pos: [], nor: [] }, maku: { pos: [], nor: [] }, rope: { pos: [], nor: [] }, sand: { pos: [], nor: [] }, path: { pos: [], nor: [] }, pathline: { pos: [], nor: [] }, lamp: { pos: [], nor: [] }, cloth: { pos: [], nor: [] }, moss: { pos: [], nor: [] }, pine: { pos: [], nor: [] }, vermil: { pos: [], nor: [] }, roof: { pos: [], nor: [] }, wall: { pos: [], nor: [] }, gold: { pos: [], nor: [] }, ridge: { pos: [], nor: [] }, leaf: { pos: [], nor: [] }, wood: { pos: [], nor: [] }, post: { pos: [], nor: [] }, stone: { pos: [], nor: [] }, wains: { pos: [], nor: [] }, rockface: { pos: [], nor: [] } };
     const SURF = !TV.has('oldsurface'); // 12/04：面の塗りの直し（鳥居の上の板・御神木・軒先の線・参道の目地は temple-dress.js の模様に任せる）。?tv=oldsurface で前。
     const SKIN = !TV.has('noskin'); // v9：見た目の皮（軒の出・薄い屋根・棟瓦・柱と長押・石幢の形・塔の屋根）。当たりは 1 つも変えない。?tv=noskin で v8 の見た目。
     const V = (e, n, h) => at(e, n, h);
@@ -467,7 +467,23 @@
       if (ns) quad('roof', V(c - 0.25, r.n0, r.h1 + 0.12), V(c - 0.25, r.n1, r.h1 + 0.12), V(c + 0.25, r.n1, r.h1 + 0.12), V(c + 0.25, r.n0, r.h1 + 0.12)); else quad('roof', V(r.e0, c - 0.25, r.h1 + 0.12), V(r.e0, c + 0.25, r.h1 + 0.12), V(r.e1, c + 0.25, r.h1 + 0.12), V(r.e1, c - 0.25, r.h1 + 0.12)); }
     // 御神木：幹の上に葉のかたまり（当たりなし）と、フック点へ伸びる枝。
     const tree = byId('shinboku'); if (tree) { const ce = (tree.e0 + tree.e1) / 2, cn = (tree.n0 + tree.n1) / 2;
-      pyramid('leaf', ce - 4.2, ce + 4.2, cn - 4.2, cn + 4.2, 9.4, 3.2); pyramid('leaf', ce - 3.2, ce + 3.2, cn - 3.2, cn + 3.2, 11.2, 3.0); pyramid('leaf', ce - 2.2, ce + 2.2, cn - 2.2, cn + 2.2, 12.9, 2.8);
+      if (!SURF) { pyramid('leaf', ce - 4.2, ce + 4.2, cn - 4.2, cn + 4.2, 9.4, 3.2); pyramid('leaf', ce - 3.2, ce + 3.2, cn - 3.2, cn + 3.2, 11.2, 3.0); pyramid('leaf', ce - 2.2, ce + 2.2, cn - 2.2, cn + 2.2, 12.9, 2.8); }
+      else { // 12/05：四角錐 3 つ（仮置きの木に見えた）→ 枝の先に平たい葉のかたまり 8 つ（松の段の形）。前と同じ広さの中だけ（半径 4.2 m・高さ 9.4〜15.7 m）。
+        const hs = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+        prism('bark', ce - 0.4, ce + 0.4, cn - 0.4, cn + 0.4, tree.h1 - 0.1, 12.6); prism('bark', ce - 0.24, ce + 0.24, cn - 0.24, cn + 0.24, 12.5, 14.4);
+        [[0, 0, 14.4, 1.6, 1.5, 0.7], [0.3, -0.2, 13.3, 2.6, 2.3, 0.8], [1.9, -1.1, 12.0, 2.0, 1.7, 0.7], [-1.9, 0.7, 11.6, 2.1, 1.8, 0.7], [0.6, 2.0, 10.9, 1.9, 1.6, 0.6], [-0.8, -2.1, 10.4, 2.0, 1.7, 0.6], [2.1, 1.4, 9.9, 1.5, 1.3, 0.55], [-2.2, -0.6, 9.8, 1.4, 1.3, 0.5]].forEach(([de, dn, y, rx, rz, th], q) => {
+          const e = ce + de, n = cn + dn, k = 9, rim = [];
+          for (let i = 0; i < k; i++) { const a = q * 0.7 + i / k * Math.PI * 2, j = 0.8 + 0.35 * hs(q, i); rim.push(V(e + Math.cos(a) * rx * j, n + Math.sin(a) * rz * j, y + (hs(q + 9, i) - 0.5) * 0.3)); }
+          const T = V(e, n, y + th), B = V(e, n, y - th * 0.45); for (let i = 0; i < k; i++) { const a = rim[i], b = rim[(i + 1) % k]; tri('leaf', a, b, T); tri('leaf', b, a, B); }
+          if (Math.hypot(de, dn) > 0.5) { const w = 0.08, y0 = Math.min(y - 0.9, 14.0); quad('bark', V(ce - w, cn, y0), V(ce + w, cn, y0), V(e + w, n, y - 0.25), V(e - w, n, y - 0.25)); quad('bark', V(ce, cn - w, y0), V(ce, cn + w, y0), V(e, n + w, y - 0.25), V(e, n - w, y - 0.25)); } });
+        // 注連縄と紙垂（幹のまわり。幹の当たりの 8 cm 外。人は当たりから 0.3 m で止まるので体に掛からない）
+        const g0 = Math.max(0, ...MAP.solids.filter(q => q.h1 <= 5 && tree.e1 + 1 > q.e0 && tree.e1 + 1 < q.e1 && cn > q.n0 && cn < q.n1).map(q => q.h1)), ry = g0 + 2.1, o = 0.09, R = [[tree.e0 - o, tree.n0 - o], [tree.e1 + o, tree.n0 - o], [tree.e1 + o, tree.n1 + o], [tree.e0 - o, tree.n1 + o]];
+        const Ri = [[tree.e0, tree.n0], [tree.e1, tree.n0], [tree.e1, tree.n1], [tree.e0, tree.n1]];
+        for (let i = 0; i < 4; i++) { const a = R[i], b = R[(i + 1) % 4], ai = Ri[i], bi = Ri[(i + 1) % 4], lo = ry - 0.09, hi = ry + 0.09;
+          quad('rope', V(...a, lo), V(...b, lo), V(...b, hi), V(...a, hi)); quad('rope', V(...ai, hi), V(...bi, hi), V(...b, hi), V(...a, hi)); quad('rope', V(...a, lo), V(...b, lo), V(...bi, lo), V(...ai, lo)); }
+        for (const [e, n, oe, on] of [[ce, tree.n0 - o - 0.01, 0, -1], [ce, tree.n1 + o + 0.01, 0, 1], [tree.e0 - o - 0.01, cn, -1, 0], [tree.e1 + o + 0.01, cn, 1, 0]]) {
+          const ta = oe ? [0, 1] : [1, 0]; let y = ry - 0.09, s = 1; for (let z = 0; z < 4; z++) { const y1 = y - 0.13, x0 = s * 0.05, x1 = -s * 0.05, P = (t, yy) => V(e + ta[0] * t, n + ta[1] * t, yy);
+            quad('wall', P(x0 - 0.05, y), P(x0 + 0.05, y), P(x1 + 0.05, y1), P(x1 - 0.05, y1)); y = y1; s = -s; } } }
       const hk = MAP.hooks.find(h => h.id === 'hook-shinboku'); if (hk) { const [he, hn, hh] = hk.at, w = 0.18;
         quad(SURF ? 'bark' : 'wood', V(ce - w, cn, hh - 0.25), V(ce + w, cn, hh - 0.25), V(he + w, hn, hh - 0.05), V(he - w, hn, hh - 0.05)); quad(SURF ? 'bark' : 'wood', V(ce, cn - w, hh - 0.45), V(ce, cn + w, hh - 0.05), V(he, hn + w, hh + 0.1), V(he, hn - w, hh - 0.25)); } }
     if (SKIN) {
@@ -579,7 +595,7 @@
           for (const a of [a0, a1]) { P(c - 0.32, c + 0.32, a - 0.32, a + 0.32, 0.5, top - 0.55); P(c - 0.4, c + 0.4, a - 0.4, a + 0.4, -0.05, 0.5, 'ridge'); }
           P(c - 0.3, c + 0.3, a0 - 1.2, a1 + 1.2, top - 0.35, top); quad('ridge', V(c - 0.3, a0 - 1.2, top + 0.012), V(c - 0.3, a1 + 1.2, top + 0.012), V(c + 0.3, a1 + 1.2, top + 0.012), V(c + 0.3, a0 - 1.2, top + 0.012));
           P(c - 0.3, c + 0.3, a0 - 1.55, a0 - 1.2, top - 0.2, top + 0.25); P(c - 0.3, c + 0.3, a1 + 1.2, a1 + 1.55, top - 0.2, top + 0.25);
-          P(c - 0.22, c + 0.22, a0 - 0.4, a1 + 0.4, top - 0.85, top - 0.55); P(c - 0.16, c + 0.16, a0 - 0.7, a1 + 0.7, top - 1.9, top - 1.6); if (SURF) { const m = (a0 + a1) / 2; P(c - 0.12, c + 0.12, m - 0.38, m + 0.38, top - 1.62, top - 0.83); P(c - 0.135, c + 0.135, m - 0.27, m + 0.27, top - 1.5, top - 0.95, 'ridge'); } // 額束：朱の枠に黒い額（黒い箱に見えた）
+          P(c - 0.22, c + 0.22, a0 - 0.4, a1 + 0.4, top - 0.85, top - 0.55); P(c - 0.16, c + 0.16, a0 - 0.7, a1 + 0.7, top - 1.9, top - 1.6); if (SURF) { const m = (a0 + a1) / 2; P(c - 0.12, c + 0.12, m - 0.38, m + 0.38, top - 1.62, top - 0.83); P(c - 0.13, c + 0.13, m - 0.29, m + 0.29, top - 1.52, top - 0.93, 'gold'); P(c - 0.145, c + 0.145, m - 0.25, m + 0.25, top - 1.48, top - 0.97, 'wains'); } // 額束：朱の枠に、金の縁の焦げ茶の額（12/05：黒い額は穴に見えた）
           else P(c - 0.12, c + 0.12, (a0 + a1) / 2 - 0.35, (a0 + a1) / 2 + 0.35, top - 1.6, top - 0.85, 'ridge'); }
         // 山頂：祠と幟 2 本（高さ 7 m。境内から見上げる目印）。
         { const h = 15.9; prism('wood', 90.0, 90.9, 59.6, 60.5, h, h + 1.0); pyramid('roof', 89.85, 91.05, 59.45, 60.65, h + 1.0, 0.55); lamp(89.8, 59.6, h + 0.95, 0.3, 0.42);
@@ -591,13 +607,39 @@
         // 灯籠に灯（参道・北東の庭・中庭）と、鐘楼の四隅に吊り灯籠。
         for (const r of S) if (/^(lantern|toro|sekido)/.test(r.id)) { const ce = (r.e0 + r.e1) / 2, cn = (r.n0 + r.n1) / 2; lamp(ce, cn, r.h1 - 0.25, Math.min(0.7, (r.e1 - r.e0) * 0.6), 0.5); }
         { const bb = byId('bell-base'); if (bb) for (const [e, n] of [[bb.e0 + 0.3, bb.n0 + 0.3], [bb.e1 - 0.3, bb.n0 + 0.3], [bb.e1 - 0.3, bb.n1 - 0.3], [bb.e0 + 0.3, bb.n1 - 0.3]]) lamp(e, n, 7.7, 0.32, 0.5); }
+        // 12/05：金堂の裳階と講堂の正面（南）の軒下に釣灯籠、金堂の裳階の正面に紫の幕と白い紋。当たりなし。
+        //   下に人が立てる面が 2.1 m 以内にある所には吊るさない（走る人の頭に掛かる）。暖色の灯りは既存の灯籠と同じ色（新しい色は足さない）。
+        if (SURF) { const hang = (e, n, yTop) => { const t = 0.42, bot = yTop - 0.2 - t; if (blocked(e, n, bot - 2.1, yTop) || blocked(e + 0.3, n, bot - 2.1, bot) || blocked(e - 0.3, n, bot - 2.1, bot)) return 0;
+            prism('ridge', e - 0.012, e + 0.012, n - 0.012, n + 0.012, yTop - 0.2, yTop); lamp(e, n, yTop - 0.2, 0.3, t); return 1; };
+          // 講堂の軒下は回廊の屋根（走れる面）が近いので吊るさない。金堂の裳階の南に 4 つ、東西に 2 つずつ。
+          let hung = 0; const kl = byId('kondo-low'); if (kl) { for (const f of [0.17, 0.39, 0.61, 0.83]) hung += hang(kl.e0 + (kl.e1 - kl.e0) * f, kl.n0 - 0.5, kl.h1 - 0.25);
+            for (const f of [0.3, 0.7]) for (const e of [kl.e0 - 0.5, kl.e1 + 0.5]) hung += hang(e, kl.n0 + (kl.n1 - kl.n0) * f, kl.h1 - 0.25); }
+          MAP.hungLamps = hung;
+          if (kl) { const y0 = kl.h1 - 0.36, drop = 0.5, n = kl.n0 - 0.27, L = kl.e1 - kl.e0, bays = Math.max(1, Math.ceil(L / 2.4));
+            if (![0.1, 0.3, 0.5, 0.7, 0.9].some(f => blocked(kl.e0 + L * f, n - 0.2, y0 - drop - 1.9, y0))) for (let b = 0; b < bays; b++) { const a0 = kl.e0 + L * b / bays, a1 = kl.e0 + L * (b + 1) / bays, m = 6;
+              for (let i = 0; i < m; i++) { const u0 = i / m, u1 = (i + 1) / m, sag = u => drop + 0.1 * Math.sin(u * Math.PI), e0 = a0 + (a1 - a0) * u0, e1 = a0 + (a1 - a0) * u1;
+                quad('maku', V(e0, n, y0), V(e1, n, y0), V(e1, n, y0 - sag(u1)), V(e0, n, y0 - sag(u0))); }
+              const ce = (a0 + a1) / 2, cy = y0 - drop * 0.5, r = 0.15, k = 10; for (let i = 0; i < k; i++) { const a = i / k * Math.PI * 2, c = (i + 1) / k * Math.PI * 2; tri('wall', V(ce, n - 0.012, cy), V(ce + Math.cos(a) * r, n - 0.012, cy + Math.sin(a) * r), V(ce + Math.cos(c) * r, n - 0.012, cy + Math.sin(c) * r)); } } } }
         // 岩と苔：裏山・山頂の上面に苔。崖の上に杉の木立（円錐）。
-        for (const r of S) if (/^(hill-|peak)/.test(r.id) && !r.stair) { const d = 0.25; quad('moss', V(r.e0 + d, r.n0 + d, r.h1 + 0.015), V(r.e0 + d, r.n1 - d, r.h1 + 0.015), V(r.e1 - d, r.n1 - d, r.h1 + 0.015), V(r.e1 - d, r.n0 + d, r.h1 + 0.015)); }
+        // 12/05：苔の縁を不規則に（0.15〜0.85 m 内側へ、0.6 m ごとに）。長方形の緑の板に見えた。中の穴は temple-dress.js。
+        if (SURF) { for (const r of S) if (/^(hill-|peak)/.test(r.id) && !r.stair) { const c = V((r.e0 + r.e1) / 2, (r.n0 + r.n1) / 2, r.h1 + 0.015), pts = [], hz = (a, b) => { const x = Math.sin(a * 91.7 + b * 47.3) * 43758.5453; return x - Math.floor(x); };
+          const cr = [[r.e0, r.n0], [r.e1, r.n0], [r.e1, r.n1], [r.e0, r.n1]], half = Math.min(r.e1 - r.e0, r.n1 - r.n0) / 2;
+          for (let i = 0; i < 4; i++) { const a = cr[i], b = cr[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(L / 0.6));
+            for (let j = 0; j < m; j++) { const t = j / m, e = a[0] + (b[0] - a[0]) * t, n = a[1] + (b[1] - a[1]) * t, d = Math.min(half * 0.6, 0.15 + 0.7 * hz(e, n)), me = (r.e0 + r.e1) / 2, mn = (r.n0 + r.n1) / 2, l = Math.hypot(me - e, mn - n) || 1;
+              pts.push(V(e + (me - e) / l * d, n + (mn - n) / l * d, r.h1 + 0.015)); } }
+          for (let i = 0; i < pts.length; i++) tri('moss', c, pts[i], pts[(i + 1) % pts.length]); } }
+        else for (const r of S) if (/^(hill-|peak)/.test(r.id) && !r.stair) { const d = 0.25; quad('moss', V(r.e0 + d, r.n0 + d, r.h1 + 0.015), V(r.e0 + d, r.n1 - d, r.h1 + 0.015), V(r.e1 - d, r.n1 - d, r.h1 + 0.015), V(r.e1 - d, r.n0 + d, r.h1 + 0.015)); }
         let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        const cone = (e, n, h0, r, ht) => { const k = 7; for (let i = 0; i < k; i++) { const a0 = i / k * Math.PI * 2, a1 = (i + 1) / k * Math.PI * 2; tri('pine', V(e + Math.cos(a0) * r, n + Math.sin(a0) * r, h0), V(e + Math.cos(a1) * r, n + Math.sin(a1) * r, h0), V(e, n, h0 + ht)); } };
+        const hsp = (a, b, c) => { const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return x - Math.floor(x); };
+        // 12/05：杉を 3 段の枝の層に（1 本の円錐は「三角の紙」に見えた）。段ごとに縁をぎざぎざに・先を少しずらす。当たりなし（崖の外）。
+        const tiers = (e, n, h0, r, ht) => { const k = 7, rot = hsp(e, n, 1) * 6.28; for (let t = 0; t < 3; t++) { const yb = h0 + ht * [0.1, 0.36, 0.6][t], yt = h0 + ht * [0.56, 0.8, 1.0][t], rr = r * [1.0, 0.74, 0.48][t];
+          const tip = V(e + (hsp(e, n, t + 5) - 0.5) * 0.3 * r, n + (hsp(n, e, t + 5) - 0.5) * 0.3 * r, yt);
+          const rim = Array.from({ length: k }, (_, i) => { const a = rot + i / k * Math.PI * 2 + t * 0.45, q = rr * (0.72 + 0.4 * hsp(e + i, n + t, 3)); return V(e + Math.cos(a) * q, n + Math.sin(a) * q, yb - hsp(e, n + i, t) * 0.08 * ht); });
+          for (let i = 0; i < k; i++) tri('pine', rim[i], rim[(i + 1) % k], tip); } };
+        const cone = (e, n, h0, r, ht) => { if (SURF) return tiers(e, n, h0, r, ht); const k = 7; for (let i = 0; i < k; i++) { const a0 = i / k * Math.PI * 2, a1 = (i + 1) / k * Math.PI * 2; tri('pine', V(e + Math.cos(a0) * r, n + Math.sin(a0) * r, h0), V(e + Math.cos(a1) * r, n + Math.sin(a1) * r, h0), V(e, n, h0 + ht)); } };
         for (const r of S) if (/^cliff/.test(r.id) && !r.hidden) { const long = r.e1 - r.e0 > r.n1 - r.n0, L = long ? r.e1 - r.e0 : r.n1 - r.n0, n = Math.floor(L / 3.2);
           for (let i = 0; i < n; i++) { const t = (i + 0.5 + (rnd() - 0.5) * 0.5) / n, e = long ? r.e0 + L * t : (r.e0 + r.e1) / 2, nn = long ? (r.n0 + r.n1) / 2 : r.n0 + L * t;
-            const out = long ? (r.n0 < 10 ? -1.6 : 1.6) : (r.e0 < 0 ? -1.6 : 1.6), sz = 0.8 + rnd() * 0.6; cone(long ? e : e + out, long ? nn + out : nn, r.h1 - 0.4, 1.6 * sz, 5.5 * sz); prism('wood', (long ? e : e + out) - 0.15, (long ? e : e + out) + 0.15, (long ? nn + out : nn) - 0.15, (long ? nn + out : nn) + 0.15, r.h1 - 0.5, r.h1 + 0.6); } }
+            const out = long ? (r.n0 < 10 ? -1.6 : 1.6) : (r.e0 < 0 ? -1.6 : 1.6), sz = 0.8 + rnd() * 0.6; cone(long ? e : e + out, long ? nn + out : nn, r.h1 - 0.4, 1.6 * sz, 5.5 * sz); prism(SURF ? 'bark' : 'wood', (long ? e : e + out) - 0.15, (long ? e : e + out) + 0.15, (long ? nn + out : nn) - 0.15, (long ? nn + out : nn) + 0.15, r.h1 - 0.5, r.h1 + 0.6); } }
       }
       // (2f) v17 中庭の白砂と石畳（見た目だけ）。回廊の内側を白砂、山門 → 中門 → 金堂の軸と、回廊の潜り門へ石畳。
       if (!TV.has('plainlook')) { const G = (k, e0, e1, n0, n1, h = 0.012) => quad(k, V(e0, n0, h), V(e0, n1, h), V(e1, n1, h), V(e1, n0, h));
@@ -645,7 +687,7 @@
         quad('roof', V(r.e0, r.n0, top + 0.012), V(r.e0, r.n1, top + 0.012), V(r.e1, r.n1, top + 0.012), V(r.e1, r.n0, top + 0.012));
     }
     const gold = new Standard({ color: 0xc9a23c, roughness: 0.5, metalness: 0.4 });
-    for (const [k, mat] of [['sand', new Standard({ color: 0xd9d4c8, roughness: 1 })], ['path', new Standard({ color: 0x9a948a, roughness: 0.95 })], ['pathline', new Standard({ color: 0x6f6a62, roughness: 1 })], ['lamp', new game.Geom.Basic({ color: 0xffb35c, side: 2 })], ['cloth', new Standard({ color: 0xb02a22, roughness: 0.9, side: 2 })], ['moss', new Standard({ color: 0x5d7343, roughness: 1, side: 2 })], ['pine', new Standard({ color: 0x3f5a3c, roughness: 1, side: 2, flatShading: true })], ['vermil', new Standard({ color: 0xc8402a, roughness: 0.8, side: 2 })], ['roof', mats.roof], ['wall', mats.wall], ['gold', gold], ['ridge', new Standard({ color: SKIN ? 0x2f2c2a : 0x8c96a2, roughness: 0.8, side: 2 })], ['post', new Standard({ color: 0x8a3524, roughness: 0.9, side: 2 })], ['stone', new Standard({ color: COLORS.stone, roughness: 0.95, side: 2 })], ['leaf', new Standard(SURF ? { color: 0x46613f, roughness: 1, side: 2, flatShading: true } : { color: 0x64805c, roughness: 0.95, side: 2 })], ['deck', new Standard({ color: 0x5a3e2e, roughness: 0.8, side: 2 })], ['bark', new Standard({ color: 0x5b4636, roughness: 1, side: 2 })], ['wood', new Standard({ color: 0x8a6a48, roughness: 0.9, side: 2 })], ['wains', new Standard({ color: 0x4a3a2c, roughness: 0.95, side: 2 })], ['rockface', new Standard({ color: COLORS.rock, roughness: 1, side: 2, flatShading: true })]]) { if (!buf[k].pos.length) continue;
+    for (const [k, mat] of [['sand', new Standard({ color: 0xd9d4c8, roughness: 1 })], ['path', new Standard({ color: 0x9a948a, roughness: 0.95 })], ['pathline', new Standard({ color: 0x6f6a62, roughness: 1 })], ['lamp', new game.Geom.Basic({ color: 0xffb35c, side: 2 })], ['cloth', new Standard({ color: 0xb02a22, roughness: 0.9, side: 2 })], ['moss', new Standard({ color: 0x5d7343, roughness: 1, side: 2 })], ['pine', new Standard({ color: 0x3f5a3c, roughness: 1, side: 2, flatShading: true })], ['vermil', new Standard({ color: 0xc8402a, roughness: 0.8, side: 2 })], ['roof', mats.roof], ['wall', mats.wall], ['gold', gold], ['ridge', new Standard({ color: SKIN ? 0x2f2c2a : 0x8c96a2, roughness: 0.8, side: 2 })], ['post', new Standard({ color: 0x8a3524, roughness: 0.9, side: 2 })], ['stone', new Standard({ color: COLORS.stone, roughness: 0.95, side: 2 })], ['leaf', new Standard(SURF ? { color: 0x46613f, roughness: 1, side: 2, flatShading: true } : { color: 0x64805c, roughness: 0.95, side: 2 })], ['deck', new Standard({ color: 0x5a3e2e, roughness: 0.8, side: 2 })], ['bark', new Standard({ color: 0x5b4636, roughness: 1, side: 2 })], ['maku', new Standard({ color: 0x4b2f5e, roughness: 0.95, side: 2 })], ['rope', new Standard({ color: 0x9c8458, roughness: 1, side: 2, flatShading: true })], ['wood', new Standard({ color: 0x8a6a48, roughness: 0.9, side: 2 })], ['wains', new Standard({ color: 0x4a3a2c, roughness: 0.95, side: 2 })], ['rockface', new Standard({ color: COLORS.rock, roughness: 1, side: 2, flatShading: true })]]) { if (!buf[k].pos.length) continue;
       if (!buf[k].pos.length) continue; const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(buf[k].pos), 3)); geo.setAttribute('normal', new Float32Attribute(new Float32Array(buf[k].nor), 3));
       const m = k === 'roof' ? new Standard({ color: COLORS.roof, roughness: 0.85, side: 2 }) : k === 'wall' ? new Standard({ color: COLORS.wall, roughness: 0.95, side: 2 }) : mat;
       const mesh = new Mesh(geo, m); mesh.name = 'temple-dress-' + k; game.ue.add(mesh); }
@@ -674,6 +716,25 @@
       const level = () => { const c = root.skyDawnClock, p = c && c.progress ? c.progress() : null; if (p == null) return 0; /* 空に見えている夜の進み（dawn-clock.js） */ const k = Math.min(1, Math.max(0, (p - 0.35) / 0.55)); return 0.95 * (1 - k * k * (3 - 2 * k)); };
       glow.onBeforeRender = () => { mat.opacity = level(); };
       game.ue.add(glow); MAP.glowCount = glowAt.length; }
+    // 12/05：谷の霧。崖（高さ 10〜18 m）の外に、ゆっくり流れる薄い霧の層を 2 枚（高さ 10.4 m・12 m。当たりなし・崖の外は入れない）。
+    //   崖の上の杉の木立の根もとが霧に沈む（奥行き）。崖より低いと、どこから見ても崖に隠れて見えなかった。境内の中には出さない。?tv=nomist で無し。
+    if (SURF && !TV.has('nomist')) { const E0 = MAP.bounds.e[0] + 2, E1 = MAP.bounds.e[1] - 2, N0 = MAP.bounds.n[0] + 2, N1 = MAP.bounds.n[1] - 2, P = [], A = [], Uv = [];
+      const R = d => [[E0 - d, N0 - d], [E1 + d, N0 - d], [E1 + d, N1 + d], [E0 - d, N1 + d]], rings = [[3, 0], [12, 1], [55, 1], [95, 0]];
+      for (const [y, op] of [[10.4, 1], [12.0, 0.55]]) for (let r = 0; r + 1 < rings.length; r++) { const a = R(rings[r][0]), b = R(rings[r + 1][0]);
+        for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, q = [[a[i], rings[r][1]], [a[j], rings[r][1]], [b[j], rings[r + 1][1]], [b[i], rings[r + 1][1]]];
+          for (const k of [0, 1, 2, 0, 2, 3]) { const [[e, n], al] = q[k]; P.push(...at(e, n, y)); A.push(al * op); Uv.push(e / 46, n / 46 + y); } } }
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128; const cx = cv.getContext('2d'); cx.fillStyle = '#000'; cx.fillRect(0, 0, 128, 128); cx.globalCompositeOperation = 'lighter'; /* alphaMap は緑の値を読む */ let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 70; i++) { const x = rn() * 128, y = rn() * 128, r = 10 + rn() * 26, a = 0.08 + rn() * 0.14; for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]) {
+        const g = cx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = g; cx.fillRect(x + ox - r, y + oy - r, r * 2, r * 2); } }
+      const tex = new game.Geom.CanvasTexture(cv); tex.wrapS = tex.wrapT = 1000;
+      const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(P), 3)); geo.setAttribute('uv', new Float32Attribute(new Float32Array(Uv), 2)); geo.setAttribute('aMist', new Float32Attribute(new Float32Array(A), 1));
+      geo.setAttribute('normal', new Float32Attribute(new Float32Array(P.length).map((_, i) => i % 3 === 1 ? 1 : 0), 3));
+      const mat = new Standard({ color: 0xdfe4ee, roughness: 1, transparent: true, depthWrite: false, side: 2, alphaMap: tex }); const U = { uMistT: { value: 0 } };
+      mat.onBeforeCompile = sh => { sh.uniforms.uMistT = U.uMistT; sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aMist; varying float vMist; uniform float uMistT;\nvoid main() {').replace('#include <uv_vertex>', '#include <uv_vertex>\n vMist = aMist;\n#ifdef USE_ALPHAMAP\n vAlphaMapUv += vec2(uMistT * 0.006, uMistT * 0.002);\n#endif');
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vMist;\nvoid main() {').replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n diffuseColor.a *= vMist * 2.3;'); };
+      mat.customProgramCacheKey = () => 'temple-mist-v1';
+      const mist = new Mesh(geo, mat); mist.name = 'temple-mist'; mist.renderOrder = 1; mist.frustumCulled = false; mist.castShadow = mist.receiveShadow = false;
+      mist.onBeforeRender = () => { U.uMistT.value = performance.now() / 1000 % 10000; }; game.ue.add(mist); MAP.mist = P.length / 9; }
   }
 
   // v19：鐘の見せ方。撞いた瞬間、鐘楼の床から輪が 0.5 秒で 10 m まで広がる。次に撞けるときは鐘のまわりが暖かく光る（撞いた後の 60 秒は消える）。
