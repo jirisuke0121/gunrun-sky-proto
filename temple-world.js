@@ -70,7 +70,9 @@
     for (const [k, e0, e1, n0, n1] of [['w', W_E, -6, 2, 62], ['s', -6, 16, 2, 10], ['n', -6, 16, 34, 62], ['e', 16, E_E, 2, 62]]) box('ground-' + k, e0, e1, n0, n1, POND, 0, 'ground', 'slab', { part: '地面' });
 
     // ── 外の崖（当たりだけ。上には立てない・越えられない）と、外周の築地塀（走れる）────────────
-    const cliff = (id, e0, e1, n0, n1, top) => box(id, e0, e1, n0, n1, DEEP, top, TV.has('plainlook') ? 'wall' : 'rock', 'mono', { part: '外の崖（木立）' }); // v16：白壁の色 → 岩の色（上に木立を描く）
+    // v19c：崖の上に見えない壁（40 m まで）。崖は幅 0.6 m の壁で、上に立つと追手の点が無いので来られない。山門の楼（2 m 差）・山頂（2.1 m 差）・鳥居の 5 組目（3.2 m 差）からよじ登れて、
+    //   12/4 の実機プレイで南の崖の上が無敵になった。見えない壁は崖と同じ広さなので、崖の面が 40 m まで続き、縁をつかめない。?tv=lowcliff で無し。
+    const cliff = (id, e0, e1, n0, n1, top) => { const b = box(id, e0, e1, n0, n1, DEEP, top, TV.has('plainlook') ? 'wall' : 'rock', 'mono', { part: '外の崖（木立）' }); if (!TV.has('lowcliff')) box(id + '-sky', e0, e1, n0, n1, top, 40, 'void', 'mono', { part: '崖の上の見えない壁', hidden: true }); return b; }; // v16：白壁の色 → 岩の色（上に木立を描く）
     cliff('cliff-s', W_E, E_E, 2, 2.6, 10); cliff('cliff-s-gate', 28, 44, 2, 2.6, 12.4);
     cliff('cliff-n', W_E, 20, 61.4, 62, 10); cliff('cliff-n-hall', 20, 52, 61.4, 62, 11.6); cliff('cliff-n-e', 52, 74, 61.4, 62, 10); cliff('cliff-n-hill', 74, E_E, 61.4, 62, 18);
     cliff('cliff-w', W_E, W_E + 0.6, 2, 62, 10); cliff('cliff-e', E_E - 0.6, E_E, 2, 42, 10); cliff('cliff-e-hill', E_E - 0.6, E_E, 42, 62, 18);
@@ -330,7 +332,7 @@
       const [x0, , z0] = at(s.e0, s.n0, 0), [x1, , z1] = at(s.e1, s.n1, 0);
       const b = ne(x0, s.h0, z0, x1, s.h1, z1, s.type);
       b.temple = s.id; b.templeKind = s.kind; b.canyonTier = s.kind; if (s.slide) b.slideSlope = s.slide; if (s.wallrun) b.templeWallrun = s.wallrun; // canyonTier は白箱の色分け（finish）に使う名前
-      s.block = b;
+      s.block = b; if (s.hidden) b.templeHidden = true;
     }
     if (root.skyStairWalk) {
       const groups = new Map();
@@ -575,7 +577,7 @@
         for (const r of S) if (/^(hill-|peak)/.test(r.id) && !r.stair) { const d = 0.25; quad('moss', V(r.e0 + d, r.n0 + d, r.h1 + 0.015), V(r.e0 + d, r.n1 - d, r.h1 + 0.015), V(r.e1 - d, r.n1 - d, r.h1 + 0.015), V(r.e1 - d, r.n0 + d, r.h1 + 0.015)); }
         let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
         const cone = (e, n, h0, r, ht) => { const k = 7; for (let i = 0; i < k; i++) { const a0 = i / k * Math.PI * 2, a1 = (i + 1) / k * Math.PI * 2; tri('pine', V(e + Math.cos(a0) * r, n + Math.sin(a0) * r, h0), V(e + Math.cos(a1) * r, n + Math.sin(a1) * r, h0), V(e, n, h0 + ht)); } };
-        for (const r of S) if (/^cliff/.test(r.id)) { const long = r.e1 - r.e0 > r.n1 - r.n0, L = long ? r.e1 - r.e0 : r.n1 - r.n0, n = Math.floor(L / 3.2);
+        for (const r of S) if (/^cliff/.test(r.id) && !r.hidden) { const long = r.e1 - r.e0 > r.n1 - r.n0, L = long ? r.e1 - r.e0 : r.n1 - r.n0, n = Math.floor(L / 3.2);
           for (let i = 0; i < n; i++) { const t = (i + 0.5 + (rnd() - 0.5) * 0.5) / n, e = long ? r.e0 + L * t : (r.e0 + r.e1) / 2, nn = long ? (r.n0 + r.n1) / 2 : r.n0 + L * t;
             const out = long ? (r.n0 < 10 ? -1.6 : 1.6) : (r.e0 < 0 ? -1.6 : 1.6), sz = 0.8 + rnd() * 0.6; cone(long ? e : e + out, long ? nn + out : nn, r.h1 - 0.4, 1.6 * sz, 5.5 * sz); prism('wood', (long ? e : e + out) - 0.15, (long ? e : e + out) + 0.15, (long ? nn + out : nn) - 0.15, (long ? nn + out : nn) + 0.15, r.h1 - 0.5, r.h1 + 0.6); } }
       }
@@ -667,6 +669,7 @@
     for (const block of game.jn) {
       const mat = mats[block.templeKind];
       if (mat && block.mesh) block.mesh.traverse(o => { if (o.isMesh) o.material = mat; });
+      if (block.templeHidden && block.mesh) block.mesh.visible = false; // 崖の上の見えない壁
     }
     dressRoofs(game, mats);
     bellFx(game);
@@ -732,5 +735,27 @@
             else { const h = Math.hypot(dx, dz) || 1; ux = dx / h; uz = dz / h; }
             zb.gunT = sky.z.t; zb.hurt(1, ux, uz, 0.6, knock); if (!zb.boss && !zb.stalker) zb.vel.y = Math.max(zb.vel.y, lift); n++; }
           bell.hits += n; if (bell.fx) bell.fx.wave(); const st = root.__game && root.__game.stats; if (st) { st.templeBells = (st.templeBells || 0) + 1; st.templeBellHits = (st.templeBellHits || 0) + n; } return n; } };
-      const tick = () => { const f = root.skyRopeStations && root.skyRopeStations.active, on = !!(f && f()); if (on && !was) bell.strike(); was = on; root.requestAnimationFrame(tick); }; root.requestAnimationFrame(tick); } }
+      // v19b：本線の着地点に待ち伏せ。滑り綱・撞木の綱をつかんだ瞬間に、着く先へ追手を出す（滑り綱で 2〜3 秒、綱で 2.5 秒かかるので、着くころに立ち上がっている）。
+      //   周回が速く、追ってくる追手が着地点に間に合わないため（loop-chase：ノーマルでもハードでも、噛まれるのは開始直後だけ・鐘で落とせた追手は 0 体）。
+      //   数は通常の上限の中（postAt が上限を守る）。上限がいっぱいなら、人から 12 m より遠く、着地点から 30 m より遠いか 8 m より下にいる追手（置いていかれて追いつけない追手）を、着地点から遠い順に消して空ける（challenge-difficulty.js の reserve と同じ消し方。点にはならない）。
+      //   同じ場所は 30 秒に 1 回。開始 6 秒までは出さない。着地点の 8 m 以内に生きた追手が 2 体以上いれば出さない。?tv=noambush で無し。
+      const AMB = TV.has('noambush') ? null : { cool: 30,
+        sites: { pagoda4: { zip: 'zip-peak-pagoda', at: [[61.2, 29.6, 13.6], [65.5, 37.0, 13.6]] }, bell: { zip: 'zip-pagoda-bell', at: [[11.0, 28.6, R], [14.5, 24.2, R]] } } }; // 池の門（綱の着く先）にも出したが、着いた瞬間に噛まれて避けようがなかった（loop-chase：最初に噛まれるのが 6 回中 5 回、池の門に着いた 31 秒）のでやめた
+      const amb = root.skyTempleAmbush = { last: {}, posted: 0, log: [],
+        trigger(id) { const S2 = AMB && AMB.sites[id], g = root.__game, sky = root.__skyInternals; if (!S2 || !g || !sky || !g.postAt || !g.NAV) return 0; const t = sky.z.t;
+          if (t < 6 || sky.z.over) { amb.log.push([+t.toFixed(1), id, 'early']); return 0; } if ((amb.last[id] ?? -1e9) > t) amb.last = {}; if (t - (amb.last[id] ?? -1e9) < AMB.cool) { amb.log.push([+t.toFixed(1), id, 'cool']); return 0; }
+          const pts = S2.at.map(p => at(...p)), alive = sky.Jt.filter(z => !z.dead && !z.remove), c = g.P;
+          if (alive.filter(z => pts.some(([x, y, zz]) => Math.hypot(z.pos.x - x, z.pos.y - y, z.pos.z - zz) < 8)).length >= 2) { amb.log.push([+t.toFixed(1), id, 'crowd']); return 0; }
+          amb.last[id] = t; const cap = root.skyChallenge && root.skyChallenge.profile() ? root.skyChallenge.cap(0) : 99, ordinary = alive.filter(z => !z.boss && !z.stalker && !z.guard);
+          let need = pts.length - Math.max(0, cap - ordinary.length);
+          const far = z => Math.min(...pts.map(([x, y, zz]) => Math.hypot(z.pos.x - x, z.pos.y - y, z.pos.z - zz)));
+          if (need > 0) for (const z of ordinary.filter(z => !z.act && Math.hypot(z.pos.x - c.pos.x, z.pos.y - c.pos.y, z.pos.z - c.pos.z) > 12 && (far(z) > 30 || Math.min(...pts.map(p => Math.abs(z.pos.y - p[1]))) > 8)).sort((a, b) => far(b) - far(a))) { if (need <= 0) break; z.dead = true; z.remove = true; sky.ue.remove(z.m.root); if (z.pool) sky.ue.remove(z.pool); const k = sky.Jt.indexOf(z); if (k >= 0) sky.Jt.splice(k, 1); need--; } // 枠を空けるには Jt から抜く（challenge-difficulty.js の reserve と同じ）
+          const before = sky.Jt.filter(z => z.born === 'temple-ambush').length; for (const [x, y, zz] of pts) { const id2 = g.nodeAt(x, y + 0.1, zz), node = id2 >= 0 && g.NAV.nodes[id2]; if (node) g.postAt(node, 1, 0, 'temple-ambush'); }
+          const n = Math.max(0, sky.Jt.filter(z => z.born === 'temple-ambush').length - before); amb.posted += n; amb.log.push([+t.toFixed(1), id, n]); return n; } };
+      const zipSite = {}; if (AMB) for (const [id, S2] of Object.entries(AMB.sites)) if (S2.zip) { const Z = MAP.zips.find(z => z.id === S2.zip); if (Z) zipSite[id] = at(...Z.b); }
+      amb.siteOfZip = zip => { if (!zip || !zip.b) return null; for (const [id, b] of Object.entries(zipSite)) if (Math.hypot(zip.b[0] - b[0], zip.b[2] - b[2]) < 1.5) return id; return null; };
+      let lastZip = null;
+      const tick = () => { const f = root.skyRopeStations && root.skyRopeStations.active, on = !!(f && f()); if (on && !was) bell.strike(); was = on;
+        const P = root.__game && root.__game.P, zp = P && P.state === 'zip' ? P.zip : null; if (zp && zp !== lastZip && (P.zipDir || 1) > 0) { const id = amb.siteOfZip(zp); if (id) amb.trigger(id); } lastZip = zp;
+        root.requestAnimationFrame(tick); }; root.requestAnimationFrame(tick); } }
 })(typeof globalThis !== 'undefined' ? globalThis : this);
