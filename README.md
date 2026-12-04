@@ -1,17 +1,17 @@
-## 2026-12-04（続き）暁鐘の寺：専用のランキング（Worker 先行・まだ未公開）
+## 2026-12-04（続き）暁鐘の寺：専用のランキング（Worker 公開済み・寺ページの記録は production）
 
 - **Worker が先**：`server/` に寺の板（`map=temple`）を足した（`worker.js` の `/ranking`・`/ghosts` の地図の許可、`telemetry.js`、`player-facts.js`）。記録の地図は `replay-data.js` の `recordMap` が `map.id === 'temple_v1'` から `temple` と決める（`mapKey` が無くても可）。D1 のスキーマ変更・ランキングの版の変更は**なし**（索引は `mapKey` をそのまま使う）。
 - ゴーストの版は `MAP_VERSIONS.temple = 'temple-whitebox-v1'`。**地形を作り直したら、この版と寺の `map.id` を上げて板を分ける**（古い順位の地形と混ざらないように）。
 - クライアント：`ranking.js`（寺は `map=temple` を読む。注意書き1文を追加、5言語）、`ghost-replay.js`、`run-records.js`・`foundation-runtime.js`（寺の除外を解除）。
-- **寺ページの記録は、まだ `channel:"dev"`**（`temple.html`・`tools/temple/make-page.cjs`）。Worker を公開するまで production にすると、古い Worker は寺の記録を旧市街として数えるため。公開後に、`make-page.cjs` のコメントの式（公開ページだけ production）へ切り替える。
-- 公開の手順：`cd server && npx wrangler deploy` → `GET /ranking?map=temple&rules=…` が 200 → 寺ページの channel を切り替えて Pages へ。
+- **寺ページの記録**：公開ページ（`jirisuke0121.github.io`）だけ `channel:"production"`、ローカルと `?channel=dev` は `dev`（`temple.html`・`tools/temple/make-page.cjs`）。Worker は 12/04 13:28 に公開済み（`GET /ranking?map=temple…` が 200）。公開直後は数十秒 400 が返ることがある。
+- 公開の手順（次に版を分けるとき）：`cd server && npx wrangler deploy`（Mac では作業中のブランチではなく `origin/main` から。`git worktree add /tmp/gr-main origin/main`）→ `curl` で 200 を確かめる → Pages へ。
 - テスト：`bench/temple-board.test.cjs`（地図の見分け・寺だけの板・ゴースト・旧市街/渓谷に混ざらない・dev 除外）。
 
 ## 2026-12-04（続き）ホームからマップを切り替える（旧市街 ⇄ 暁鐘の寺）
 
 - ホームの左上に「マップ 旧市街 ／ 変更」。押すとマップの一覧（旧市街・暁鐘の寺〔試作〕）が開き、選ぶとそのページへ移る（`home-focus.js`）。既定は旧市街（`index.html`）で、選んだマップは覚えない。`lang`・`dev`・`cameraTrial` は引き継ぐ。
 - 暁鐘の寺のホームの背景は `assets/lobby/temple.webp`（実ゲームの描画、96 KB）。
-- **暁鐘の寺の記録はまだ送らない**：寺の記録は地図の区分（`replay-data.js` の `recordMap`）に寺が無いため **旧市街のランキングに入っていた**。寺のランキングを作るまで、記録は端末に残すだけ（`run-records.js`、結果の表示は「試作マップ（暁鐘の寺）のため送信しません」）。ランキング欄は「試作マップのため、ランキングはまだありません」（`ranking.js`。これまでは渓谷の板を読んでいた）。環境の計測（`foundation-runtime.js`）も送らない。
+- ~~暁鐘の寺の記録はまだ送らない~~（この節の時点の対応。寺は専用の板になったので、上の節のとおり送る。旧市街のランキングに寺の記録が入っていた原因は、記録の地図の区分に寺が無かったこと）
 - 文言 8 つを5言語に足した（`tools/i18n/src/*.36.txt`）。
 
 ## 2026-12-04（続き）暁鐘の寺：環境音と素材の質感
