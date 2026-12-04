@@ -183,6 +183,10 @@
     box('pagoda-cap', 9.5, 22.5, 25.5, 38.5, 16.6, 17.0, 'roof', 'mono', { part: '五重塔の屋根' });
     // 12/05：最上の屋根を金堂と同じ寄棟の段に（高さ 2.6 m・前の四角錐と同じ頂点）。前は平らな当たりの上に四角錐の見た目だけで、立つと体が瓦に入った。?tv=cappyramid で前。
     if (HIP && !TV.has('cappyramid')) hip('pagoda-hip', 'pagoda-cap', 9.5, 22.5, 25.5, 38.5, 17.0, 2.6, '五重塔の屋根', { rw: 0.35 });
+    // 12/05：最上の屋根へ追手が登れるように（前は経路の点が 0。四層の床が屋根の下にそろっていて、「降りる」と解釈され、よじ登りの辺が作られなかった）。
+    //   西の縁に、屋根の外へ 1.2 m 張り出す縁（四層と同じ高さ 13.6 m）と、その奥の軒の下に床から屋根まで届く柱（二〜三層の階段（北寄り）を避けて、南西寄りの 2 m。四層より下は当たりだけで、地面まで届かせる）。
+    //   縁から屋根の上まで 3.4 m：追手 3.6 m は登れて、人 3.2 m は登れない。?tv=capclimb0 で前。
+    if (HIP && !TV.has('cappyramid') && !TV.has('capclimb0')) { box('pagoda-corner', 9.5, 10.4, 26.5, 28.5, 13.6, 16.6, 'post', 'mono', { part: '五重塔の四層の柱' }); box('pagoda-corner-lo', 9.5, 10.4, 26.5, 28.5, 0.25, 13.6, 'void', 'mono', { part: '五重塔の四層の柱の下（当たりだけ。地面まで届かないと、経路の網が「降りる」と解釈してよじ登りの辺が作られない）', hidden: true }); box('t4-wing', 8.3, 9.7, 26, 29.5, 13.2, 13.6, 'wood', 'beam', { part: '五重塔の縁（四層・西の張り出し）' }); }
     const W0 = 9.7;
     const ring = (tier, top, open) => {
       const e = (id, e0, e1, n0, n1) => box(`t${tier}-${id}`, e0, e1, n0, n1, top - 0.4, top, 'wood', 'beam', { part: `五重塔の縁（${['初', '二', '三', '四'][tier - 1]}層）` });
@@ -211,6 +215,9 @@
     box('bell-roof', 58.4, 66.6, 22.4, 30.6, 8.0, 8.4, 'roof', 'mono', { part: '鐘楼の屋根' });
     // 12/05：鐘楼の屋根も寄棟の段に（高さ 2.0 m・前の四角錐と同じ頂点）。?tv=bellpyramid で前（平らな当たり＋四角錐の見た目）。
     if (HIP && !TV.has('bellpyramid')) hip('bell-hip', 'bell-roof', 58.4, 66.6, 22.4, 30.6, 8.4, 2.0, '鐘楼の屋根', { rw: 0.35 });
+    // 12/05：鐘楼の屋根へ追手が登れるように（前は経路の点が 0。軒の下に地面があり、経路の網が「降りる」と解釈して、よじ登りの辺が作られなかった）。
+    //   北東の角の軒の下に太い柱（床から屋根まで届く面）と、その前に 0.3 m 高い踏み台（4.9 m）。屋根の上までは 3.5 m：追手 3.6 m は登れて、人 3.2 m は登れない。?tv=bellclimb0 で前。
+    if (!TV.has('bellclimb0') && !TV.has('bellpyramid')) { box('bell-corner', 66, 66.6, 28.4, 30.6, 4.0, 8.0, 'post', 'mono', { part: '鐘楼の角の柱' }); box('bell-step', 66.6, 67.8, 28.6, 30.6, 4.0, 4.9, 'wood', 'slab', { part: '鐘楼の踏み台' }); }
     stairs('stair-bell', 'E', 54, 59, TV.has('narrowbell') ? 25.5 : 23.6, TV.has('narrowbell') ? 27.5 : 29.4, 0, R, DEEP); // v17：幅 2 → 5.8 m。渡廊から飛び降りて石段の横の縁に乗ると、段の横からは上がれず動けなくなった（機械が実際にはまった）
     box('bell-landing', 51.8, 54, 25.4, 27.6, DEEP, 0, 'stone', 'slab', { part: '鐘楼の石段の踊り場' });
     box('stone-1', 46.8, 49.0, 25.4, 27.6, DEEP, 0, 'stone', 'slab', { part: '飛び石' });
@@ -831,7 +838,8 @@
         const e = p.x + MAP.origin.e, n = MAP.origin.n - p.z, high = (p.y > MAP.tiers.pagoda[1] - 0.5 && e > body.e0 - M && e < body.e1 + M && n > body.n0 - M && n < body.n1 + M) || (p.y > 11 && e > 85 && n > 53.5); // 五重塔の二層より上、または山頂の岩の段
         if (!high || !['', 'drop', 'surge'].includes(kind || '') || !g.FIELD || !(g.FIELD[g.P.node] < Infinity)) return strict(point, kind, g);
         const node = g.nodeAt(point.x, point.y + 0.1, point.z); if (!(node >= 0)) return false; const c = g.FIELD[node], d = Math.hypot(point.x - p.x, point.z - p.z);
-        return Number.isFinite(c) && c <= L.cost && c <= L.ratio * d + L.slack; };
+        const cap = p.y > 16 && !TV.has('capclimb0'); /* 12/05：最上の屋根の上は、四層から更によじ登り 1 回ぶん遠いので、道のりの上限を 85 → 120（登れるようにしても、湧く点が無く追手が来なかった） */
+        return Number.isFinite(c) && c <= (cap ? 120 : L.cost) && c <= L.ratio * d + (cap ? 45 : L.slack); };
       reach.templeRelaxed = L; }
     document.body.dataset.mapId = 'temple_v1';
     const missions = document.querySelector('#ovStart .missions');
