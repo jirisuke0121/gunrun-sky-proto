@@ -1,3 +1,10 @@
+## 2026-12-05 Y8 の差し戻し（Build 006「Game ID を足して Y8 SDK を動かす」）への対応
+
+- **指摘**：「Please add the Game ID for Y8 SDK to work.」。Y8 SDK 自体が組み込まれていなかった。
+- **直したこと**：`tools/y8-sdk-snippet.html`（Y8 公式の minimal-sdk 2.0。App ID `6af70306dbd7b9b69d28ee0c`、広告の Game ID `292935`、`autoLogin: true`）を、`tools/make_release_zip.py` が**提出 zip の `index.html` にだけ** `</head>` の前へ差し込む。リポジトリの `index.html`（GitHub Pages）は変えない。差し込みなしで作るときは `--no-y8-sdk`。ゲーム本体・点数・ランキングの版は変えていない。
+- **確認**：zip を展開して配信し、`index.html` を開いた。SDK の CDN を遮断しても、ページエラー0・タイトル表示。zip の `index.html` に SDK の `<script>`・App ID・Game ID が1回ずつ入ることを確認。容量 17.40 MB（スマホ枠20MBの87%）。
+- **確認できていないこと**：Y8 の実環境での `y8sdk.ready`・ログイン・広告の動作（この環境から cdn.y8.com には届かない）。`canyon.html` には SDK を入れていない（入口は `index.html`）。Y8 側が全ページを求める場合は、同じスニペットを足す。
+
 ## 2026-12-05（続き）暁鐘の寺：鐘楼と五重塔の最上の屋根へ追手が登れるようにした（前から追手が来ない所だった）
 
 - **問題**：鐘楼の屋根と五重塔の最上の屋根は、前から追手の経路の点に「登る辺」がなく、止まって撃つと 2 分追手に触れられなかった（直前の節の寄棟の段にしても同じ）。

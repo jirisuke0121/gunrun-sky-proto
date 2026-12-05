@@ -1,0 +1,29 @@
+<!-- Y8 SDK (injected into index.html by tools/make_release_zip.py; not part of the GitHub Pages build) -->
+<script src="https://cdn.y8.com/minimal-sdk/2-0/y8.min.js" async></script>
+<script>
+  let y8Sdk;
+
+  window.addEventListener("y8sdk.ready", function () {
+    y8Sdk = y8.sdk();
+
+    const appConfig = {
+      appId: '6af70306dbd7b9b69d28ee0c',
+      autoLogin: true
+    };
+
+    const adConfig = {
+      gameId: '292935',
+      preloadAdBreaks: 'on',
+      sound: 'on',
+      onReady: () => {}
+    };
+
+    y8Sdk.init(appConfig, adConfig);
+    y8Sdk.onAuth((user, error) => {});
+  }, { once: true });
+
+  // Handle the case where the SDK already loaded
+  if (window.y8 && window.y8.emitReadyEvent) {
+    window.y8.emitReadyEvent();
+  }
+</script>
