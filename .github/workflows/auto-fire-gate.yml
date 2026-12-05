@@ -1,0 +1,19 @@
+name: Auto-fire gate
+on:
+  pull_request:
+    paths: ['auto-fire-gate.js', 'gun-recoil.js', 'zombie-fall.js', 'bench/auto-fire-gate*', '.github/workflows/auto-fire-gate.yml']
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: When auto-fire shoots and when it holds
+        run: |
+          node bench/auto-fire-gate.test.cjs
+          node bench/zombie-fall.test.cjs

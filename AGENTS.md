@@ -78,6 +78,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - 実機のカクつきは `diagnostics.perf`（プレイ記録）で原因を見てから直す。11/12に直した3つと、試して入れなかった追跡の案は `docs/HITCHES_2026-11-12.md`。超ベリーハードは試作で、11/29から**専用ランキング**（ハードと同じ ×1.2 で検算、全難易度共通には混ぜない。`ranked-rules.js` の `separate`、`docs/EXTREME_BOARD_2026-11-29.md`）。順位対象の難易度の挙動を変えるときは版を上げる。
 - スマホの既定操作は「画面の向きへ倒す」（`docs/SCREEN_STICK_2026-11-10.md`）。操作方式を変えるときは、決め打ちの入力列だけで合否を決めず、親指の模型（`bench/control-model.cjs`・`bench/screen-stick-browser.cjs`）で前後を比べる。
 - 時間ごとの出来事（増援・挟み・犬・ボス）の時間割は `night-events.js`（12/05、`docs/NIGHT_EVENTS_2026-12-05.md`）。**徐々に難しくする**：段を入れ替えない、上の難易度は下の流れに足すだけ。出来事には必ず予告（バナーの段の名前・音・方向ピン）を付ける。新しい種類は犬だけ（ハード以上、段でだけ出す）。変えたら `bench/night-events.test.cjs` と `bench/night-events-browser.cjs`（予定どおり来た割合 90% 以上）。出来事の処理は `index.html`・`temple.html`・`canyon.html` で同じ物なので、直すときは3つとも同じに（12/05 の差分は `tools/night-events-patch.py`）。12/05 の変更は本人の判断でランキングの版を上げていない。
+- 自動射撃が撃つ場面は `auto-fire-gate.js`（12/06、`docs/AUTO_FIRE_GATE_2026-12-06.md`）：水平 15 m 以内で、登り・跳び移りの最中／7 m 以内（2 m 以上下は除く）／押せば縁から落ちる、のときだけ。オンオフのボタンは足さない（初心者向け）。数字を変えるときはプレイ記録の `diagnostics.gun`（予備切れの秒数・撃った距離）と `bench/auto-fire-ammo-browser.cjs` で前後を比べる。
 - 追手の出現場所の選び方は難易度ごとに `spawn-profile.js` の表で決める（`hard` までは `null`＝従来どおり）。順位対象の難易度の出現場所を変えるときは表を埋め、版を上げる（Worker が先）。`bench/spawn-profile-browser.cjs` で両マップを確かめる。
 
 ## 7. テスト
