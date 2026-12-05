@@ -283,6 +283,8 @@
   }
 
   window.skyFlow = { step, frame, reset,
+    // Moves that have no counter in the game's stats (air-trick.js) add a link directly.
+    addLink: kind => { if (sky.modeRef?.() === 'play') link(kind); },
     get armed() { return armed; },
     get state() { return { chain, best, timer, level, airView, autoJump, autoJumps }; },
     set autoJump(value) { autoJump = !!value; }, get autoJump() { return autoJump; } };

@@ -6,6 +6,7 @@ import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261129-perf-
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
+import { createAirTrick } from './air-trick.js?v=20261206-air-trick-v3';
 const sky = window.__skyInternals;
 const { c, Se: camera, ue: world, fo, tl, Geom, mr, ls } = sky;
 const { Group, Vector3 } = Geom;
@@ -16,6 +17,7 @@ const aimInverse = camera.matrixWorld.clone();
 const morphBindings = new WeakMap();
 let morphBindingBuilds = 0;
 const landingRoll = window.skyLandingRoll = createLandingRoll(sky);
+const airTrick = window.skyAirTrick = createAirTrick(sky, { enabled: !/[?&]airTrick=0(&|$)/.test(globalThis.location?.search || '') });
 const choiceButtons = [...document.querySelectorAll('#humanSel button')];
 const status = document.getElementById('humanStatus');
 const loader = new T2.GLTFLoader();
@@ -29,7 +31,7 @@ let combatTurn = 0, combatTarget = null;
 const wrapAngle = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 function canAimBehind() {
   return choice === 'unity' && view === 'third' && !!aimRig && !!holder?.visible && !c.doorAction &&
-    !landingRoll.active && !c.swingFlight && !c.swingFall && (c.state === 'normal' || c.state === 'slide');
+    !landingRoll.active && !airTrick.active && !window.skyZombieVault?.active && !c.swingFlight && !c.swingFall && (c.state === 'normal' || c.state === 'slide');
 }
 function updateCombatTurn(dt, third, preparingShot = false) {
   if (third && sky.modeRef() === 'pause') return;
@@ -288,6 +290,15 @@ function updateMotion(dt, speed) {
   else if (speed > .2) next = groundClip;
   else if (reload > 0) next = 'reload';
   else if (shotTime < .24) next = 'shoot';
+  // Air trick (air-trick.js): a second jump press mid-jump spins the body only. Read after the game step,
+  // so presses that a wall jump, zip line or hook already used never reach it.
+  // Zombie vault (zombie-vault.js): the stomp's launch, shown as a vault over the zombie (a cartwheel when timed to its attack).
+  const airJump = next === 'jump' && c.state === 'normal' && !c.swingFlight && !c.swingFall;
+  const vault = window.skyZombieVault?.step(dt, airJump) ? window.skyZombieVault.pose() : null;
+  airTrick.step(dt, airJump && !vault);
+  const trick = vault ? null : airTrick.pose();
+  if (vault) { next = 'zvault'; runPose = 0; bodyYawOffset = 0; turnBank = 0; }
+  else if (trick) { next = 'trick'; runPose = 0; bodyYawOffset = 0; turnBank = 0; }
   if (next !== activeClip) {
     activeClip = next;
     // Changing speed or direction must not restart the same foot at phase zero.
@@ -308,7 +319,7 @@ function updateMotion(dt, speed) {
   const special = next === 'mantle' && mantleKind === 'hop' ? 'parkourVault' : next === 'wallrun' ? (wallFrame.side < 0 ? 'parkourWallLeft' : 'parkourWallRight')
     : { roll: 'parkourRoll', landing: 'parkourLand', vault: 'parkourVault', mantle: 'parkourMantle', catch: 'parkourCatch', jump: 'parkourJump', hook: 'parkourJump', zip: 'parkourJump', glide: 'parkourJump', rope: 'parkourSwing', dive: 'parkourSwing', blast: 'parkourSwing', swing: 'parkourSwing', gripSlip:'parkourGripSlip',swingFall:'parkourGripSlip',swingFlight: 'parkourSwingFlight' }[next];
   const flipping = next === 'swingFlight' && c.swingFlight.perfect && c.swingFlight.flipDuration > 0;
-  let selected = flipping ? 'parkourRoll' : (next === 'roll' || next === 'swing' || next==='gripSlip'||next==='swingFall'||next === 'swingFlight' || parkourRunEnabled) && motion.clips[special] ? special : next;
+  let selected = next === 'zvault' ? (motion.clips.parkourVault ? 'parkourVault' : 'jump') : flipping || next === 'trick' ? 'parkourRoll' : (next === 'roll' || next === 'swing' || next==='gripSlip'||next==='swingFall'||next === 'swingFlight' || parkourRunEnabled) && motion.clips[special] ? special : next;
   if ((next === 'hook' || next === 'zip' || next === 'glide' || next === 'rope' || next === 'dive' || next === 'blast') && !motion.clips[selected]) selected = 'jump';
   const ledgeAction = next === 'swing' || next==='gripSlip'||next === 'vault' || next === 'mantle' || next === 'catch';
   if (next === 'hook' || next === 'zip' || next === 'glide' || next === 'rope' || next === 'dive' || next === 'blast') { runPose = 0; bodyYawOffset = 0; turnBank = 0; }
@@ -322,6 +333,8 @@ function updateMotion(dt, speed) {
   else if (next === 'landing') clipTime = LANDING_SECONDS - landTime;
   else if (next === 'swing') clipTime = info.duration * Math.max(0, Math.min(1, (c.swing.angle + 1.15) / 2.3));
   else if (next==='gripSlip'||next==='swingFall')clipTime=info.duration*Math.min(1,(c.swing?.slipAge??c.swingFall?.age??0)/GRIP_SLIP_SECONDS);
+  else if (next === 'trick') clipTime = info.duration * trick.tuck;
+  else if (next === 'zvault') clipTime = info.duration * vault.clip;
   else if (next === 'swingFlight') clipTime = info.duration * (flipping ? flipPose(c.swingFlight.age, c.swingFlight.flipDuration).tuck : Math.min(1,c.swingFlight.age/.42));
   else if (next === 'mantle') clipTime = info.duration * clipPhase(c.ledge.t, mantleStart);
   else if (next === 'vault' || next === 'catch') clipTime = info.duration * Math.max(0, Math.min(1, c.ledge.t));
@@ -767,7 +780,9 @@ function update(dt, preparingShot = false) {
     if (sky.modeRef() === 'play') swingLean = swinging ? -c.swing.angle : flight ? -flight.angle*Math.exp(-flight.age*5) : swingLean * Math.exp(-dt * 18);
     const rolling = third && landingRoll.active && !!motion?.rollGround;
     const flip = flight?.perfect && flight.flipDuration > 0 && !c.onGround && c.state === 'normal' ? flipPose(flight.age, flight.flipDuration) : null;
-    const accent = flip ? { pitch: flip.pitch, twist: 0 } : flight && !c.onGround && c.state === 'normal' ? releaseAccent(flight.age, reducedMotion) : { pitch: 0, twist: 0 };
+    const vaultPose = third && !c.onGround && c.state === 'normal' ? window.skyZombieVault?.pose() : null;
+    const trickPose = third && !vaultPose && !c.onGround && c.state === 'normal' ? airTrick.pose() : null;
+    const accent = vaultPose ? { pitch: vaultPose.pitch, twist: 0, roll: vaultPose.roll } : trickPose ? { pitch: trickPose.pitch, twist: trickPose.twist } : flip ? { pitch: flip.pitch, twist: 0 } : flight && !c.onGround && c.state === 'normal' ? releaseAccent(flight.age, reducedMotion) : { pitch: 0, twist: 0 };
     holder.rotation.set(rolling ? rollTurn(landingRoll.phase) : c.state === 'ladder' ? .09 : swingLean, rolling ? landingRoll.yaw : c.state === 'ladder' ? ladderYaw : swingYaw ?? ledgeYaw ?? c.yaw + Math.PI + bodyYawOffset + combatTurn + 1.25 * slidePose, ledgeYaw === null ? turnBank : 0, 'YXZ');
     if(swinging&&c.swing.fatigue){const shake=(Math.sin(c.swing.age*34)*.012+Math.sin(c.swing.age*19)*.006)*c.swing.fatigue*(reducedMotion?.15:1);holder.rotation.z+=shake;}
     updateGripFrame(dt, third);
@@ -784,16 +799,18 @@ function update(dt, preparingShot = false) {
     updateBodyFeel(dt, third);
     document.body.dataset.skyHumanGripFatigue=String(c.swing?.fatigue||0);
     document.body.dataset.skyHumanGripSlip=String(c.swing?.slipAge??c.swingFall?.age??'');
-    if (accent.pitch || accent.twist) {
+    if (accent.pitch || accent.twist || accent.roll) {
       // Rotate around the visual hips, not the feet/collision capsule. Neither
       // the chase camera nor the player's position and heading follows this.
       const x = holder.rotation.x, yaw = holder.rotation.y, hip = .92;
       hipOffset.set(hip * Math.sin(x) * Math.sin(yaw), hip * Math.cos(x), hip * Math.sin(x) * Math.cos(yaw));
-      holder.rotation.x += accent.pitch; holder.rotation.y += accent.twist;
+      holder.rotation.x += accent.pitch; holder.rotation.y += accent.twist; holder.rotation.z += accent.roll || 0;
       hipOffset.sub(forward.set(0, hip, 0).applyEuler(holder.rotation)); holder.position.add(hipOffset);
     }
     document.body.dataset.skyHumanReleaseAccent = accent.pitch.toFixed(3);
     document.body.dataset.skyHumanFlipPhase = flip ? flip.phase.toFixed(3) : '';
+    document.body.dataset.skyHumanZombieVault = vaultPose ? `${vaultPose.just ? 'just' : 'vault'}:${vaultPose.phase.toFixed(3)}` : '';
+    document.body.dataset.skyHumanAirTrick = trickPose ? `${trickPose.kind}:${trickPose.phase.toFixed(3)}` : '';
     if (third && c.doorAction) {
       const action = c.doorAction, base = c.yaw + Math.PI;
       const turn = Math.atan2(Math.sin(action.yaw - base), Math.cos(action.yaw - base));
@@ -877,6 +894,8 @@ function getMuzzleWorld() {
 }
 function prepareShot(origin,direction,distance) {
   landingRoll.cancel();
+  airTrick.cancel();
+  window.skyZombieVault?.cancel();
   landTime = 0;
   if(choice!=='unity'||view!=='third'||!holder?.visible||!aimRig)return null;
   // Airborne fire remains available: it takes over the hands from the reach
@@ -942,6 +961,7 @@ window.skyHumanView = { update, select, getMuzzleWorld, prepareShot, createDecoy
     // Automatic fire waits for the body to unfold. A deliberate shot can still
     // interrupt through prepareShot immediately, as with other parkour poses.
     if (c.swingFall || c.swingFlight?.perfect && c.swingFlight.age < c.swingFlight.flipDuration) return false;
+    if (airTrick.active || window.skyZombieVault?.active) return false;
     if (!canAimBehind()) return true;
     const direction = Math.atan2(target.pos.x - c.pos.x, target.pos.z - c.pos.z);
     return holder?.visible && aimBlend > .96 && Math.abs(wrapAngle(direction - holder.rotation.y)) < 1.12;
