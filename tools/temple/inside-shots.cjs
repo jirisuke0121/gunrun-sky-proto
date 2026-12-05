@@ -2,9 +2,13 @@
 //   node tools/temple/inside-shots.cjs <出力フォルダ>
 const path = require('node:path'), fs = require('node:fs'); const { open } = require('./harness.cjs');
 const outDir = process.argv[2]; fs.mkdirSync(outDir, { recursive: true });
-const SHOTS = [ // [名前, 置く所 (E,N,H), 向かう先 (E,N), 走る秒]
+const SHOTS = process.env.SHOTS === 'v7' ? [ // [名前, 置く所 (E,N,H), 向かう先 (E,N), 走る秒]
   ['k-enter', [36, 20.5, 0], [36, 30], 1.4], ['k-around', [31, 29.4, 1.2], [31, 35], 0.6], ['k-waki', [37, 30, 1.2], [41.2, 27.3], 0.7],
   ['d-enter', [36, 42.4, 0], [36, 50], 1.0], ['d-west', [36, 52.5, 0], [24, 53], 1.2],
+] : [ // v9（12/05 夕）。開始の点は灯籠などの上に乗らない所（v7 の d-enter は北の灯籠の上から始まり、回廊の屋根に乗っていた）
+  ['k-hall', [36, 28.6, 1.2], [36, 33], 0.25], ['k-enter', [36, 22, 0], [36, 30], 1.2], ['k-dais-w', [33.2, 31.0, 2.2], [29.5, 32], 0.25], ['k-win-out', [26.8, 32.3, 4.6], [31, 32], 0.25],
+  ['d-hall', [33.5, 50.5, 0], [36, 56], 0.25], ['d-enter', [38.8, 43.8, 0], [36, 50], 1.0], ['d-attic', [44, 51, 3.6], [27, 51.5], 0.4], ['d-notch', [29, 44.9, 3.4], [29, 52], 0.5],
+  ['p-in', [66, 37, 0.25], [66, 31], 1.0], ['p-ladder', [67.4, 30.6, 0.25], [64.6, 33.4], 0.2], ['p-land', [67.4, 30.8, 10.6], [63.5, 32.5], 0.2],
 ];
 (async () => {
   const { page, errors, close } = await open({ difficulty: 'normal', viewport: { width: 960, height: 540 } });
