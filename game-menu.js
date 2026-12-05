@@ -34,7 +34,7 @@ function modeChanged(mode) {
   runStatus.hidden=mode!=='pause'||pre||!!window.skyPracticeMode;
   if(!runStatus.hidden){
     const value=id=>document.getElementById(id).textContent;
-    runStatus.textContent=`ライフ ${value('hLife')}　閃光弾 ${value('hFlash')}　撃破 ${value('hKills')}（落下 ${value('hDrops')}）　ゾンビ ${value('hZom')}`;
+    runStatus.textContent=`ライフ ${value('hLife')}　閃光玉 ${value('hFlash')}　撃破 ${value('hKills')}（落下 ${value('hDrops')}）　ゾンビ ${value('hZom')}`;
   }
   document.getElementById('hud').hidden=mode==='menu'||pre;
   button.hidden=!['menu','play','pause'].includes(mode);
@@ -56,10 +56,14 @@ button.addEventListener('click',event=>{
   game.An('pause');panel.scrollTop=0;resume.focus();
 });
 resume.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();close();},true);
+// Esc closes the panel both before a run and during one (12/05: during a run only P resumed, while the HUD and the
+// rules say "Esc 一時停止"). A dialog opened from the panel (full map, credits, tips) closes first.
+const subDialogOpen=()=>!!document.querySelector('dialog[open]')||
+  ['onboarding','controlsGuide','creditsDialog'].some(id=>{const el=document.getElementById(id);return el&&!el.hidden&&getComputedStyle(el).display!=='none';});
 window.addEventListener('keydown',event=>{
-  if(event.code==='Escape' && game.modeRef()==='pause' && returnMode==='menu'){
-    event.preventDefault();event.stopImmediatePropagation();close();
-  }
+  if(event.code!=='Escape' || event.repeat || game.modeRef()!=='pause' || subDialogOpen())return;
+  if(/INPUT|TEXTAREA|SELECT/.test(event.target?.tagName||''))return;
+  event.preventDefault();event.stopImmediatePropagation();close();
 },true);
 window.skySettings={modeChanged,get beforeRun(){return lastMode==='pause' && returnMode==='menu';}};
 modeChanged(lastMode);

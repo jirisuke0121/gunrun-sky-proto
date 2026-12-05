@@ -117,7 +117,7 @@
     const key = `${window.skyChallenge.id}|${remaining}|${b.tickPoints}|${killFactor}|${b.kills}|${value}|${parkourLive}|${run.escapes}`;
     if (key !== hudKey) {
       hudKey = key;
-      set('unityDifficulty', window.skyChallenge.name + (parkourLive ? `　パルクール ×${window.skySurvivalScore.config.parkour}` : '')); set('unityTime', remaining);
+      set('unityDifficulty', window.skyChallenge.name + (parkourLive ? `　未発砲ボーナス ×${window.skySurvivalScore.config.parkour}` : '')); set('unityTime', remaining);
       set('unityKills', b.kills); set('unityEscapes', run.escapes); set('unityTotal', value.toLocaleString('ja-JP'));
       set('unityTimeFactor', `+${b.tickPoints}/${b.interval}秒`); set('unityKillFactor', killFactor + '点/体');
     }

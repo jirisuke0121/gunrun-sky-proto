@@ -1,0 +1,16 @@
+1009 Başlamak için tıkla
+1010 Hemen seç ya da denemek için bir resme tıkla.
+1011 Denemek için resme tıkla
+1012 Etrafa bakmak için sürükle
+1013 Elmas işaretine dön ve Q'ya bas
+1014 Asıl oyundaki kancanın aynısı
+1015 Kırmızı patlama işaretinde Q'ya bas
+1016 Kırmızı patlama işareti çıkınca Q'ya bas
+1017 Zip: hedef düğmesine dokun. O yöne dönüp zıplayarak da binebilirsin.
+1018 Zip: istediğin hatta dön ve zıpla
+1019 Dokun / Q
+1020 Varile dokun / Q tuşu
+1021 Önerilen
+1022 Tuşlar
+1023 İleri/geri · dön
+1024 Duraklat / devam et

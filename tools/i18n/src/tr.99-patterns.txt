@@ -20,7 +20,7 @@ p18 Kovalandı $1 sn
 p19 Etkili hasar $1 × 2 puan × $2
 p20 $1 öldürme × 30 puan × $2
 p21 Atış ve öldürme olmadan bitirildi: ara toplam × $1
-p22 $1:t Parkur ×$2
+p22 $1:t · Ateşsiz bonus ×$2
 p23 $1:t zorluk bonusu ×$2 (+%$3)
 p24 +$1 puan/sn
 p25 +$1 / $2 sn

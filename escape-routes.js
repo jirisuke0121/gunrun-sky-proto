@@ -2,6 +2,8 @@
 const game=window.__game,sky=window.__skyInternals,{c,U,Geom:T}=sky;
 const oldTown=!!window.skyOldTownSwingCourse&&!window.skyPracticeMode;
 const playing=()=>sky.modeRef()==='play'&&!sky.z.over;
+// Buttons can't be clicked under pointer lock, so PC players get the move-based hint instead.
+const touchUI=()=>!!window.skyFollowCamera?.touchDevice;
 const dot=(dx,dz)=>-Math.sin(c.yaw)*dx-Math.cos(c.yaw)*dz;
 const hint=document.createElement('div');hint.id='escapeRouteHint';hint.hidden=true;
 const actions=document.createElement('div');actions.id='escapeRouteActions';actions.hidden=true;
@@ -79,7 +81,7 @@ function beginDescent(candidate){
 }
 function zipOptions(){return game.ZIPS.filter(zip=>Math.hypot(c.pos.x-zip.a[0],c.pos.z-zip.a[2])<=2.3&&c.pos.y<=zip.a[1]-.8&&c.pos.y>=zip.a[1]-3.4);}
 function ride(zip){if(!playing()||c.state!=='normal'||!zipOptions().includes(zip))return;c.zipChoice=zip;c.jumpBuf=U.jumpBuffer;window.skyTelemetryProbe?.jumpInput({t:sky.z.t,source:'zip-choice',pos:c.pos.toArray(),state:c.state});}
-const downButton=document.createElement('button');downButton.id='tLadderDown';downButton.textContent='梯子で降りる [3]';downButton.setAttribute('aria-label','梯子で降りる');downButton.hidden=true;downButton.addEventListener('pointerdown',e=>e.stopPropagation());downButton.onclick=e=>{e.preventDefault();e.stopPropagation();const top=topCandidate();if(playing()&&top)beginDescent(top)};actions.append(downButton);
+const downButton=document.createElement('button');downButton.id='tLadderDown';downButton.textContent='梯子で降りる';downButton.setAttribute('aria-label','梯子で降りる');downButton.hidden=true;downButton.addEventListener('pointerdown',e=>e.stopPropagation());downButton.onclick=e=>{e.preventDefault();e.stopPropagation();const top=topCandidate();if(playing()&&top)beginDescent(top)};actions.append(downButton);
 const zipButtons=new Map();
 for(const zip of game.ZIPS){const b=document.createElement('button');const dx=zip.b[0]-zip.a[0],dz=zip.b[2]-zip.a[2];b.textContent=Math.abs(dx)>Math.abs(dz)?dx<0?'西へジップ':'東へジップ':dz<0?'北へジップ':'南へジップ';b.setAttribute('aria-label',b.textContent);const zn=document.createElement('span');zn.textContent=' ['+(game.ZIPS.indexOf(zip)+1)+']';b.append(zn);b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.preventDefault();e.stopPropagation();ride(zip)};zipButtons.set(zip,b);actions.append(b);}
 // 12/04: write hidden only when it changes. Writing the same value every physics step (two writes each, several steps a
@@ -87,13 +89,13 @@ for(const zip of game.ZIPS){const b=document.createElement('button');const dx=zi
 const setHidden=(el,v)=>{if(el.hidden!==v)el.hidden=v;};
 function update(){
  let hintHidden=true,actionsHidden=true;
- try{decide();}finally{setHidden(hint,hintHidden);setHidden(actions,actionsHidden);}
+ try{decide();}finally{setHidden(hint,hintHidden);setHidden(actions,actionsHidden||!touchUI());}
  function decide(){
  root.visible=playing();
  if(!playing())return;
  const zips=c.state==='normal'?zipOptions():[];const top=topCandidate();nearTop=top;setHidden(downButton,!top);if(top)actionsHidden=false;
  for(const [zip,b]of zipButtons){setHidden(b,!zips.includes(zip));b.classList.toggle('selected',c.zipChoice===zip);}
- if(zips.length>1){actionsHidden=false;lastHint='ジップは行き先ボタン／PCは1・2。梯子下降は3。向き＋ジャンプでも乗れます。';}
+ if(zips.length>1){actionsHidden=false;lastHint=touchUI()?'ジップは行き先ボタン。向き＋ジャンプでも乗れます。':'ジップは乗りたい方を向いてジャンプ';}
  else if(c.ladderDescending&&c.state==='ladder')lastHint='はしご下降：前進で降りる／後ろで戻る／ジャンプで離脱';
  else if(top)lastHint='はしご：外側へ前進すると降りる';
  else if(game.LADDERS.some(L=>L.sharedDoor&&Math.abs(c.pos.y-L.y0)<.3&&Math.hypot(c.pos.x-L.x,c.pos.z-L.z)<2))lastHint='通り抜け：前進／はしごを登る：ジャンプ＋前進';
@@ -127,5 +129,7 @@ function step(dt,input){
  update();return false;
 }
 window.skyEscapeRoutes={step,update,topCandidate,zipOptions,ride,root,reset,wantsLadder,clearClimbRequest:()=>{climbRequest=null}};
-addEventListener('keydown',e=>{if(e.repeat||e.target.closest?.('input,select,textarea,[contenteditable="true"]'))return;const zips=zipOptions();if(zips.length>1&&(e.code==='Digit1'||e.code==='Digit2')){e.preventDefault();ride(zips[e.code==='Digit1'?0:1]);}else if(e.code==='Digit3'&&playing()){const top=topCandidate();if(top){e.preventDefault();beginDescent(top);}}});
+// 12/05: no number keys here. 1・2・3 are always the items (閃光玉・分身・救済); at a zip branch or a ladder top they used to
+// pick a zip / start the descent AND fire the item at the same time. On PC: face the zip you want and jump; walk outward
+// off a ladder top to climb down. The on-screen buttons stay for touch.
 let last=0;function frame(t){requestAnimationFrame(frame);if(t-last<90)return;last=t;update();}requestAnimationFrame(frame);update();

@@ -112,3 +112,7 @@ html:not([lang=ja]) #app:not([data-fit=roomy]) #onbSplash .onb-splash-card h1{fo
 #onboarding .onb-lead[data-for=need]{display:none}
 #onboarding[data-required] .onb-lead[data-for=need]{display:block}
 #onboarding[data-required] .onb-lead[data-for=name],#onboarding[data-required] #onbMain,#onboarding[data-required] #onbSettings{display:none}
+/* 12/05: language selector on the first-visit card (top right) */
+#onbSplash .onb-lang{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:2}
+#onbSplash .onb-lang #langToggle{position:static;z-index:auto;max-width:170px;min-height:34px;padding:4px 8px;border:1px solid #ffffff4d;border-radius:6px;background:#0a0f16b8;color:#e7ecef;font-size:12px}
+

@@ -1,0 +1,16 @@
+1009 Nhấp để bắt đầu
+1010 Chọn ngay, hoặc nhấp vào hình để thử.
+1011 Nhấp vào hình để thử
+1012 Kéo để nhìn xung quanh
+1013 Quay về phía dấu hình thoi và nhấn Q
+1014 Móc giống như trong trận thật
+1015 Nhấn Q tại dấu nổ màu đỏ
+1016 Nhấn Q khi dấu nổ màu đỏ xuất hiện
+1017 Zip: chạm nút điểm đến. Cũng có thể quay về hướng đó rồi nhảy để lên.
+1018 Zip: quay về đường muốn đi rồi nhảy
+1019 Chạm / Q
+1020 Chạm vào thùng / phím Q
+1021 Đề xuất
+1022 Phím điều khiển
+1023 Tiến/lùi · rẽ
+1024 Tạm dừng / tiếp tục

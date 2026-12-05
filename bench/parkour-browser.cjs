@@ -14,7 +14,7 @@ const port=Number(process.env.SKY_TEST_PORT||18811),base=`http://127.0.0.1:${por
   await context.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0}'}));
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(90000);
   await page.goto(base+map);await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);
-  await page.locator('#homeDifficulty [data-difficulty="hard"]').click();
+  await page.locator('#homeDifficulty button[data-difficulty="hard"]').click();
   await page.locator('#bStart').click();
   await page.evaluate(()=>{const g=__game,s=__skyInternals;
    for(const e of g.zombies)s.ue.remove(e.m.root);g.zombies.length=0;
@@ -22,11 +22,11 @@ const port=Number(process.env.SKY_TEST_PORT||18811),base=`http://127.0.0.1:${por
    window.__step=seconds=>{for(let i=0;i<Math.round(seconds*60);i++){g.advance(1/60);skyChallengeScore.sync()}};});
   await page.evaluate(()=>__step(5));
   const hudText=()=>page.locator('#unityDifficulty').innerText();
-  assert.match(await hudText(),lang==='ja'?/パルクール ×1\.3/:/Parkour ×1\.3/,'hint shows while eligible');
+  assert.match(await hudText(),lang==='ja'?/未発砲ボーナス ×1\.3/:/No-shot bonus ×1\.3/,'hint shows while eligible');
   if(scenario==='shot'){await page.evaluate(()=>{__game.stats.shots=3});await page.evaluate(()=>__step(.2));
-   assert.doesNotMatch(await hudText(),/パルクール|Parkour/,'hint disappears after firing');}
+   assert.doesNotMatch(await hudText(),/未発砲ボーナス|No-shot bonus/,'hint disappears after firing');}
   if(scenario==='jumpgun'){await page.evaluate(()=>{__game.stats.shots=2;__game.stats.jumpGunLaunches=2});await page.evaluate(()=>__step(.2));
-   assert.match(await hudText(),lang==='ja'?/パルクール/:/Parkour/,'jump gun does not break the bonus');}
+   assert.match(await hudText(),lang==='ja'?/未発砲ボーナス/:/No-shot bonus/,'jump gun does not break the bonus');}
   // Cross the real round-end boundary (not a full human run).
   await page.evaluate(()=>{__game.GAME.t=119.95;__game.advance(.2);__game.advance(1.5)});
   await page.waitForFunction(()=>document.getElementById('unityResultCard').dataset.complete==='true',null,{timeout:60000});

@@ -20,7 +20,7 @@ p18 Perseguido $1 s
 p19 Daño efectivo $1 × 2 pts × $2
 p20 $1 bajas × 30 pts × $2
 p21 Terminado sin disparos ni bajas: subtotal × $1
-p22 Parkour $1:t ×$2
+p22 $1:t · Bono sin disparar ×$2
 p23 Bonificación de dificultad $1:t ×$2 (+$3%)
 p24 +$1 pts/s
 p25 +$1 / $2 s

@@ -20,7 +20,7 @@ p18 Bị truy đuổi $1 giây
 p19 Sát thương hiệu quả $1 × 2 điểm × $2
 p20 $1 hạ gục × 30 điểm × $2
 p21 Hoàn thành mà không bắn và không hạ gục: tạm tính × $1
-p22 Parkour $1:t ×$2
+p22 $1:t · Thưởng không bắn ×$2
 p23 Điểm thưởng độ khó $1:t ×$2 (+$3%)
 p24 +$1 điểm/giây
 p25 +$1 / $2 giây

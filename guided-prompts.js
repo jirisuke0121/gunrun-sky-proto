@@ -3,6 +3,7 @@ const TAKEOFF_X = 119.8; // east edge of the launch pad is x=120.19
 export function describeLesson(lesson, {game, sky, practice, progress, goal, near, english}) {
   const c=game.P, id=lesson.id, ground=c.onGround&&c.state==='normal';
   const text=(ja,en)=>english?en:ja;
+  const touch=!!window.skyFollowCamera?.touchDevice; // 12/05: PC is told the key, not "tap"
   const changed=key=>(game.stats[key]||0)>(progress.stats[key]||0);
   const prompt={title:lesson.title[english?1:0],hint:lesson.hint[english?1:0],action:'',cue:'move',at:goal(lesson),press:'',motion:'toward'};
   const tell=(title,hint,action='',cue='move',press='')=>Object.assign(prompt,{title:text(...title),hint:text(...hint),action,cue,press:press?text(...press):''});
@@ -20,7 +21,8 @@ export function describeLesson(lesson, {game, sky, practice, progress, goal, nea
   }
   if(id==='hook') {
     if(c.state==='hook')tell(['フックで移動中','Travelling by hook'],['着いたら、そのまま前へ','Continue forward after landing']);
-    else tell(['ひし形のマークをタップ','Tap the diamond marker'],['本編と同じフック。PCはQ','The same hook as the main game. Q on PC']);
+    else if(touch)tell(['ひし形のマークをタップ','Tap the diamond marker'],['本編と同じフック。PCはQ','The same hook as the main game. Q on PC']);
+    else tell(['ひし形のマークへ向いて Q','Face the diamond marker and press Q'],['本編と同じフック','The same hook as the main game']);
   }
   if(id==='downhill') {
     if(c.state==='slide')tell(['滑りながら、下の足場へ','Slide to the lower landing'],['前入力を続ける','Keep moving forward']);
@@ -80,8 +82,8 @@ export function describeLesson(lesson, {game, sky, practice, progress, goal, nea
   if(id==='blast'){
     if(changed('blastLaunches')){prompt.motion='stop';prompt.cue='wait';prompt.title=text('上の足場へ、着地を待つ','Wait to land on the upper roof');}
     else if(window.skyBlastBarrels.sequence){prompt.motion='stop';prompt.cue='wait';prompt.title=text('爆破ジャンプ中','Launching from the barrel');}
-    else if(window.skyBlastBarrels.assistTarget()){prompt.motion='stop';prompt.title=text('赤い爆破マークをタップ','Tap the red blast marker');}
-    else {prompt.motion='toward';prompt.title=text('赤い缶の近くへ','Move closer to the red barrel');prompt.hint=text('赤い爆破マークが出たらタップ','Tap the red blast marker when it appears');}
+    else if(window.skyBlastBarrels.assistTarget()){prompt.motion='stop';prompt.title=touch?text('赤い爆破マークをタップ','Tap the red blast marker'):text('赤い爆破マークで Q','Press Q at the red blast marker');}
+    else {prompt.motion='toward';prompt.title=text('赤い缶の近くへ','Move closer to the red barrel');prompt.hint=touch?text('赤い爆破マークが出たらタップ','Tap the red blast marker when it appears'):text('赤い爆破マークが出たら Q','Press Q when the red blast marker appears');}
   }
   if(id==='jumpgun'){if(changed('jumpGunLaunches')){prompt.motion='forward';prompt.action='';prompt.press='';prompt.cue='move';prompt.title=text('前入力で、上の屋上へ','Keep moving toward the upper roof');}else if(!window.skyJumpGun.carrying){prompt.action='';prompt.press='';prompt.cue='move';prompt.title=text('金色のJUMPを拾う','Collect the gold JUMP');}else prompt.motion='forward';}
   if(id==='rescue'&&c.state==='hook'){prompt.action='';prompt.press='';prompt.cue='wait';prompt.title=text('退避中。着地を待つ','Escaping. Wait to land');}
