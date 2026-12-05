@@ -1,0 +1,9 @@
+1000 ⚠ Viene una horda
+1001 ⚠ El último asalto antes del amanecer
+1002 ⚠ Te cortan el paso — por delante y por detrás
+1003 ⚠ El último asalto antes del amanecer — por delante y por detrás
+1004 ⚠ Una jauría de perros
+1005 ⚠ Emboscada en pinza — por delante y por detrás
+1006 ⚠ Viene uno grande
+1007 ⚠ Rodeado — por delante y por detrás
+1008 Vienen perros

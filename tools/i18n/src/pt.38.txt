@@ -1,0 +1,9 @@
+1000 ⚠ Uma horda está vindo
+1001 ⚠ O último ataque antes do amanhecer
+1002 ⚠ Cercado — pela frente e por trás
+1003 ⚠ O último ataque antes do amanhecer — pela frente e por trás
+1004 ⚠ Uma matilha de cães
+1005 ⚠ Ataque em pinça — pela frente e por trás
+1006 ⚠ Um grandão está vindo
+1007 ⚠ Encurralado — pela frente e por trás
+1008 Cães estão vindo

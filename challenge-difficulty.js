@@ -141,6 +141,10 @@
   }
   function events(fallback) {
     if (active === 'legacy') return fallback;
+    // The night's script (2026-12-05): bell-aligned, piled up from tier to tier, warned before it lands.
+    const night = window.skyNightEvents?.events(active, level(active).warn ?? 2.5);
+    if (night) return night;
+    // Before night-events.js (kept in case it fails to load).
     if (active === 'normal') return [{ t: 60, do: 'surge', n: 1 }, { t: 90, do: 'squeeze', front: 1, back: 1 }];
     if (active !== 'hard' && active !== 'extreme') return [];
     return [

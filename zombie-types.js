@@ -4,6 +4,11 @@
 //   runner 俊足  : faster, half the health, a little smaller, pale tint. Closes on flat ground; easy to shoot off.
 //   brute  重装  : twice the health, slower, bigger, shrugs off half of every shove. Uses the Unity "evolved" look
 //                  (assets/zombie-gunrun-evolved.glb, already shipped; same mesh and animations as the standard one).
+//   dog    犬    : (2026-12-05, Hard and above, only from the night script's dog stages: night-events.js) ×1.3 speed,
+//                  a quarter of the health (3 pistol rounds on Hard), small and low, dark with a faint red glow. A
+//                  stand-in until a dog model is chosen: the same mesh and the same movement as every zombie, so it
+//                  jumps, climbs and crosses beams like them and needs no routing of its own. The one to shoot, not
+//                  to outrun. Spawned by index.html's surge code, which calls dressDog().
 //
 // Nothing here adds bodies: the tier keeps Hard's eight-body budget. The evolved look is one more texture; tints
 // share one cloned material per kind (not one per zombie).
@@ -12,8 +17,9 @@ export function createZombieTypes(game, runtime) {
     walker: Object.freeze({ label: '歩行' }),
     runner: Object.freeze({ label: '俊足', share: .25, speed: 1.1, health: .5, scale: .92, tint: [1.12, 1.08, .78], glow: [.10, .09, .02] }),
     brute: Object.freeze({ label: '重装', share: .2, speed: .88, health: 2, scale: 1.16, shove: .5, radius: .34, model: 'unity-evolved' }),
+    dog: Object.freeze({ label: '犬', speed: 1.3, health: .25, scale: Object.freeze([.84, .66, .84]), tint: [.62, .42, .34], glow: [.16, .03, .01] }),
   });
-  const stats = { walker: 0, runner: 0, brute: 0, evolvedReady: false };
+  const stats = { walker: 0, runner: 0, brute: 0, dog: 0, evolvedReady: false };
   const materials = new Map(); // kind -> Map(source material -> tinted clone)
   let lastT = 0;
 
@@ -68,7 +74,8 @@ export function createZombieTypes(game, runtime) {
     zombie.typeSpeed = spec.speed;
     zombie.hp = Math.max(1, zombie.hp * spec.health); zombie.maxHp = zombie.hp;
     if (spec.radius) zombie.r = spec.radius;
-    zombie.m.root.scale.multiplyScalar(spec.scale);
+    if (Array.isArray(spec.scale)) zombie.m.root.scale.multiply({ x: spec.scale[0], y: spec.scale[1], z: spec.scale[2] });
+    else zombie.m.root.scale.multiplyScalar(spec.scale);
     if (spec.tint) zombie.m.root.traverse(node => {
       if (!node.isMesh || !node.material) return;
       node.material = Array.isArray(node.material) ? node.material.map(m => tinted(kind, m)) : tinted(kind, node.material);
@@ -88,7 +95,7 @@ export function createZombieTypes(game, runtime) {
   // Once per game step: give every new ordinary zombie its kind before it has risen.
   function tick() {
     if (!enabled()) return;
-    if (game.z.t < lastT) { stats.walker = stats.runner = stats.brute = 0; }
+    if (game.z.t < lastT) { stats.walker = stats.runner = stats.brute = stats.dog = 0; }
     lastT = game.z.t;
     warmTextures();
     for (const zombie of game.Jt) {
@@ -97,10 +104,16 @@ export function createZombieTypes(game, runtime) {
     }
   }
   const speed = (zombie, value) => zombie.typeSpeed ? value * zombie.typeSpeed : value;
+  // A dog from the night script (any tier that has dog stages). Called once, as the body is created.
+  function dressDog(zombie) {
+    if (!zombie || zombie.kind) return;
+    zombie.dog = true;
+    dress(zombie, 'dog');
+  }
 
   if (typeof document !== 'undefined') {
     document.addEventListener('sky-difficulty-change', prepare);
     setTimeout(prepare, 0);
   }
-  return { KINDS, stats, tick, speed, modelChoice, prepare, enabled };
+  return { KINDS, stats, tick, speed, modelChoice, prepare, enabled, dressDog };
 }

@@ -1,4 +1,4 @@
-// Real WebGL run of the hard preset: the boss event fires at 50 s, takes a body slot, chases, shows its bar and can be killed.
+// Real WebGL run of the hard preset: the boss event lands at 75 s (night-events.js, warned 2.2 s before), takes a body slot, chases, shows its bar and can be killed.
 // Software WebGL here renders ~1 frame/s, so the simulation is stepped with __game.advance (no rendering) instead of real time.
 // The clock and the player's lives are controlled to reach the event quickly; this is not a human play test.
 const assert = require('node:assert/strict'), fs = require('node:fs');
@@ -24,12 +24,12 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
       await page.evaluate(() => { window.stepFor = (seconds, dt = .05) => { const s = __skyInternals; for (let i = 0; i < Math.round(seconds / dt); i++) { s.c.life = 99; __game.advance(dt); if (i % 4 === 0) skyBossZombie.upkeep(); } skyBossZombie.upkeep(); }; });
       await page.evaluate(() => document.getElementById('bStart').click());
       await page.waitForFunction(() => __skyInternals.modeRef() === 'play');
-      const early = await page.evaluate(() => ({id: skyChallenge.id, events: __game.SCRIPT.map(e => e.do + '@' + e.t), pending: skyBossZombie.pending(), boss: !!skyBossZombie.boss, cap: skyChallenge.cap(0), initial: skyChallenge.initial(0), alive: __game.zombies.filter(z => !z.dead && !z.boss).length}));
-      assert.equal(early.id, 'hard'); assert.equal(early.cap, 8); assert.equal(early.initial, 8); assert.equal(early.alive, 8, 'eight ordinary zombies at start: ' + JSON.stringify(early)); assert.ok(early.events.includes('boss@50'), JSON.stringify(early)); assert.equal(early.boss, false, 'no boss at the start');
+      const early = await page.evaluate(() => ({id: skyChallenge.id, events: __game.SCRIPT.map(e => e.do + '@' + (e.at ?? e.t)), pending: skyBossZombie.pending(), boss: !!skyBossZombie.boss, cap: skyChallenge.cap(0), initial: skyChallenge.initial(0), alive: __game.zombies.filter(z => !z.dead && !z.boss).length}));
+      assert.equal(early.id, 'hard'); assert.equal(early.cap, 8); assert.equal(early.initial, 8); assert.equal(early.alive, 8, 'eight ordinary zombies at start: ' + JSON.stringify(early)); assert.ok(early.events.includes('boss@75'), JSON.stringify(early)); assert.equal(early.boss, false, 'no boss at the start');
       // Keep the player alive, then jump the clock to just before the event.
-      await page.evaluate(() => { const s = __skyInternals; s.c.life = 99; s.z.t = Math.max(s.z.t, 49.3); });
-      await page.evaluate(() => stepFor(3));
-      assert.equal(await page.evaluate(() => skyBossZombie.bosses.length), 2, 'two bosses spawned after the 50 s event');
+      await page.evaluate(() => { const s = __skyInternals; s.c.life = 99; s.z.t = Math.max(s.z.t, 72.3); __game.SCR.i = __game.SCRIPT.findIndex(e => e.do === 'boss'); });   // the jump would otherwise catch the earlier stages up first, one at a time
+      await page.evaluate(() => stepFor(4));
+      assert.equal(await page.evaluate(() => skyBossZombie.bosses.length), 2, 'two bosses spawned after the 75 s event');
       const first = await page.evaluate(() => {
         const b = skyBossZombie.boss, g = __game, alive = g.zombies.filter(e => !e.dead);
         return {hp: b.hp, maxHp: b.maxHp, scale: b.m.root.scale.x, boss: b.boss, h: b.h, r: b.r, alive: alive.length, bodies: g.zombies.length, ordinary: g.zombies.filter(e => !e.boss).length,
@@ -40,7 +40,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
       });
       assert.ok(first.tinted > 0 && first.normalTinted === 0, 'only the boss is tinted: ' + JSON.stringify(first));
       assert.equal(first.hp, 60); assert.equal(first.maxHp, 60); assert.equal(first.health, 12); assert.ok(Math.abs(first.scale - 1.4) < 1e-6);
-      assert.ok(first.ordinary <= 8 && first.bodies <= 10, 'body budget (8 ordinary + two bosses): ' + JSON.stringify(first)); assert.ok(first.t >= 49.3 && first.t < 70, 'time ' + first.t);
+      assert.ok(first.ordinary <= 8 && first.bodies <= 10, 'body budget (8 ordinary + two bosses): ' + JSON.stringify(first)); assert.ok(first.t >= 75 && first.t < 95, 'time ' + first.t);
       assert.ok(first.dist >= 22 || map === 'canyon.html', 'spawned far from the player: ' + first.dist);
       // It chases: the distance to the player shrinks while the clock runs. Keep the player in place and unhurt.
       await page.evaluate(() => { __skyInternals.c.life = 99; });
@@ -71,9 +71,9 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
       // Replacement spawning resumes after the kill and the boss does not come back.
       await page.evaluate(() => stepFor(8));
       assert.equal(await page.evaluate(() => skyBossZombie.spawns), 2, 'two bosses per run');
-      // From 97 s: past the last scripted squeeze (90 s), which holds new bodies back until it resolves (about 96 s), so the
-      // count and the refill below measure the ordinary spawning (kill lull 0 on Hard), not the squeeze.
-      await page.evaluate(() => { __skyInternals.z.t = 97; stepFor(12); });
+      // From 104 s: the jump catches up the 90 s squeeze and lands the 105 s surge (night-events.js), which holds new bodies back from
+      // its warning until it lands, so the count and the refill below measure the ordinary spawning (kill lull 0 on Hard).
+      await page.evaluate(() => { __skyInternals.z.t = 104; stepFor(4.5); });
       const population = await page.evaluate(() => ({ cap: skyChallenge.cap(0), count: __game.zombies.filter(z => !z.dead && !z.boss).length, interval: skyChallenge.interval(9), lull: skyChallenge.value('killLull', 9) }));
       assert.equal(population.cap, 8); assert.equal(population.interval, .25); assert.equal(population.lull, 0);
       assert.equal(population.count, 8, 'ordinary population reaches eight: ' + JSON.stringify(population));
