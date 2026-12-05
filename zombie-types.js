@@ -8,7 +8,8 @@
 //                  a quarter of the health (3 pistol rounds on Hard), small and low, dark with a faint red glow. A
 //                  stand-in until a dog model is chosen: the same mesh and the same movement as every zombie, so it
 //                  jumps, climbs and crosses beams like them and needs no routing of its own. The one to shoot, not
-//                  to outrun. Spawned by index.html's surge code, which calls dressDog().
+//                  to outrun. Spawned by index.html's surge code, which calls dressDog(). 2026-12-06: its own
+//                  four-legged body from dog-model.js (the stand-in only until that has loaded).
 //
 // Nothing here adds bodies: the tier keeps Hard's eight-body budget. The evolved look is one more texture; tints
 // share one cloned material per kind (not one per zombie).
@@ -66,7 +67,7 @@ export function createZombieTypes(game, runtime) {
     }
     return copy;
   }
-  function dress(zombie, kind) {
+  function dress(zombie, kind, ownBody = false) {
     const spec = KINDS[kind];
     zombie.kind = kind;
     stats[kind]++;
@@ -74,9 +75,10 @@ export function createZombieTypes(game, runtime) {
     zombie.typeSpeed = spec.speed;
     zombie.hp = Math.max(1, zombie.hp * spec.health); zombie.maxHp = zombie.hp;
     if (spec.radius) zombie.r = spec.radius;
-    if (Array.isArray(spec.scale)) zombie.m.root.scale.multiply({ x: spec.scale[0], y: spec.scale[1], z: spec.scale[2] });
+    if (ownBody) { /* dog-model.js draws its own body: no squash, no tint */ }
+    else if (Array.isArray(spec.scale)) zombie.m.root.scale.multiply({ x: spec.scale[0], y: spec.scale[1], z: spec.scale[2] });
     else zombie.m.root.scale.multiplyScalar(spec.scale);
-    if (spec.tint) zombie.m.root.traverse(node => {
+    if (spec.tint && !ownBody) zombie.m.root.traverse(node => {
       if (!node.isMesh || !node.material) return;
       node.material = Array.isArray(node.material) ? node.material.map(m => tinted(kind, m)) : tinted(kind, node.material);
     });
@@ -108,7 +110,8 @@ export function createZombieTypes(game, runtime) {
   function dressDog(zombie) {
     if (!zombie || zombie.kind) return;
     zombie.dog = true;
-    dress(zombie, 'dog');
+    // 2026-12-06: the four-legged body (dog-model.js) once it has loaded; until then the small brown stand-in.
+    dress(zombie, 'dog', !!window.skyDogModel?.attach?.(zombie));
   }
 
   if (typeof document !== 'undefined') {

@@ -101,7 +101,7 @@ if (game && hud) {
     for (const { e, d } of near) {
       if (used >= pursuerPins.length) break;
       const el = pursuerPins[used];
-      const visible = place(el, e.pos.x, e.pos.y + 1.1, e.pos.z, 46, 130, 84);
+      const visible = place(el, e.pos.x, e.pos.y + (e.dog ? .5 : 1.1), e.pos.z, 46, 130, 84);
       if (visible) continue;                                   // on screen: the zombie itself is the marker
       if (el.hidden) el.hidden = false;
       used++;

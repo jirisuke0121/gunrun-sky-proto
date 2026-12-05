@@ -80,7 +80,7 @@ export function createGunRecoil(game) {
     const weapon = U.weapon | 0, profile = PROFILES[weapon];
     if (!profile) { autoMode = 'continuous'; return true; }
     const state = stateFor(weapon);
-    const distance = Math.hypot(target.pos.x - c.pos.x, target.pos.y + 1.1 - (c.pos.y + 1.3), target.pos.z - c.pos.z);
+    const distance = Math.hypot(target.pos.x - c.pos.x, target.pos.y + (target.dog ? .5 : 1.1) - (c.pos.y + 1.3), target.pos.z - c.pos.z);
     const age = z.t - state.lastShot;
     if (distance <= 7) { autoMode = 'continuous'; return true; }
     if (distance > 15) {

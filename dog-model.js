@@ -1,0 +1,183 @@
+// Dog model (2026-12-06): the night script's dogs (night-events.js, Hard and above) get their own body.
+//
+// Until now a dog was the ordinary zombie drawn small and brown (zombie-types.js `dog`). This gives it a low-poly
+// four-legged body: assets/zombie-dog.glb.gz, built by tools/dog/build_dog.py from the owner's ChatGPT sheets
+// (four-view drawing for the shape, fur sheet for the texture). One skinned mesh with a rigid bone per part (body,
+// neck, head, jaw, tail ×3, legs ×12) plus an ink hull on the same skin: 2 draws per dog.
+//
+// What it changes
+//   look      the zombie keeps its own body object (zombie.m: the game, the climb rig, the character look and the
+//             LOD code still find what they expect); the human mesh under it is hidden and the dog is hung under the
+//             same root, behind a wrapper whose traverse stops at itself, so nothing that walks the body touches it.
+//   motion    the page calls animate() instead of the human clip for a dog: gallop / trot / stand, bite, leap,
+//             climb, fall, stun and death, all from the zombie's own state (pos, vel, act, atkT, stun, dead).
+//   hits      a dog is long and low, not a 1.86 m column: hit() gives the page's ray test a body box and a head box
+//             in the dog's own frame. Aim, blast and pellet centres use .5 m instead of 1.1 m (index.html).
+//   rules     none. Speed, health, budget and routing are zombie-types.js / night-events.js as before.
+//
+// If the model is not loaded yet (or the browser cannot unpack gzip) the dog stays the old small brown zombie.
+//   ?dogModel=0   off (the stand-in), for comparison
+(() => {
+  const query = new URLSearchParams(location.search);
+  const URL_GZ = './assets/zombie-dog.glb.gz?v=20261206-dog-v1';
+  const SCALE = 1.1;            // the sheet is a .62 m-shouldered dog; next to ~2 m zombies a little more reads better
+  const stats = { loaded: false, failed: '', attached: 0, hits: 0, heads: 0 };
+  let template = null, loading = null;
+
+  const off = query.get('dogModel') === '0';
+  const touch = () => document.documentElement.classList.contains('touch');
+  const outlineQuery = query.get('charOutline');
+  const outlineOn = () => outlineQuery === '1' || (outlineQuery !== '0' && !touch());   // the zombies' own rule (character-look.js)
+
+  function load() {
+    if (off || template || loading) return loading;
+    if (typeof T2 === 'undefined' || !T2.GLTFLoader || typeof DecompressionStream === 'undefined') { stats.failed = 'unsupported'; return null; }
+    loading = fetch(URL_GZ)
+      .then(r => { if (!r.ok) throw new Error('http ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
+      .then(buffer => new Promise((ok, fail) => new T2.GLTFLoader().parse(buffer, '', ok, fail)))
+      .then(gltf => {
+        const sky = window.__skyInternals;
+        gltf.scene.traverse(node => {
+          if (!node.isMesh) return;
+          if (node.name === 'DogInk') {
+            // flat ink drawn from the back faces of the pushed-out copy: the line around the silhouette
+            node.material = new sky.Geom.Basic({ color: 0x2b2220, side: 1 });
+            node.castShadow = false; node.receiveShadow = false; node.userData.dogInk = true;
+          } else {
+            const m = node.material;
+            // the zombies are lit partly by their own texture (index.html: emissiveMap = map, .3)
+            if (m.map) { m.emissive?.set?.(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = .3; }
+            m.flatShading = true; m.needsUpdate = true;
+            node.castShadow = true;
+          }
+          node.frustumCulled = false;
+        });
+        template = gltf.scene; stats.loaded = true;
+        return template;
+      })
+      .catch(error => { stats.failed = String(error && error.message || error); loading = null; return null; });
+    return loading;
+  }
+
+  const ready = () => !!template;
+
+  // Called by zombie-types.js dressDog() as the body is created. true: the dog body is in use.
+  function attach(zombie) {
+    if (!template || !zombie?.m?.root) return false;
+    const sky = window.__skyInternals, root = zombie.m.root;
+    for (const child of root.children) child.visible = false;     // the human mesh (and anything hung on it)
+    const wrapper = new sky.Geom.Group(), body = T2.clone(template);
+    wrapper.name = 'Dog body'; wrapper.add(body);
+    wrapper.traverse = function (callback) { callback(this); };  // tints, LOD, hulls and shadows walk the root: not into the dog
+    root.add(wrapper);
+    const bones = {};
+    body.traverse(node => { if (node.name.startsWith('dog_')) bones[node.name.slice(4)] = node; if (node.userData?.dogInk) node.visible = outlineOn(); });
+    zombie.dogBody = { wrapper, body, bones, ph: Math.random() * 6.28, t: Math.random() * 10, pose: {}, deadL: 0 };
+    stats.attached++;
+    return true;
+  }
+
+  // ---- motion --------------------------------------------------------------------------------------------------
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const KEYS = ['bodyX', 'bodyZ', 'bodyY', 'neckX', 'neckY', 'headX', 'headZ', 'jawX', 't1X', 't1Y', 't2X', 't3X',
+    'fuR', 'flR', 'fpR', 'fuL', 'flL', 'fpL', 'huR', 'hlR', 'hpR', 'huL', 'hlL', 'hpL', 'drop'];
+  function animate(z, dt, spd) {
+    const d = z.dogBody; if (!d) return;
+    const b = d.bones, root = z.m.root, s = root.scale;
+    d.wrapper.scale.set(SCALE / (s.x || 1), SCALE / (s.y || 1), SCALE / (s.z || 1));
+    d.t += dt;
+    const t = d.t, act = z.act, climbing = !!(act && act.segments), air = !z.onGround && !act && !z.dead;
+    const run = clamp((spd - 1.5) / 3.5, 0, 1), move = clamp(spd / 1.5, 0, 1);
+    d.ph += dt * (3 + spd * 1.55);
+    const ph = d.ph, P = {};
+    for (const k of KEYS) P[k] = 0;
+    // standing: breath, a slow wag, the jaw just open (fangs show)
+    P.jawX = -.14; P.t1X = -.1; P.t1Y = Math.sin(t * 7) * .22 * (1 - move); P.bodyY = Math.sin(t * 2.2) * .004;
+    // gait: a trot that turns into a rotary gallop (front pair close together, hind pair half a stride later)
+    if (move > 0) {
+      const amp = .32 + .5 * run, legs = [['R', 0], ['L', .55 + .45 * (1 - run) * 1.2]];
+      for (const [side, lag] of legs) {
+        const f = ph + lag, h = ph + Math.PI + lag * (run ? .6 : 1);
+        P['fu' + side] = Math.sin(f) * amp * move;
+        P['fl' + side] = -Math.max(0, Math.cos(f)) * (.5 + .7 * run) * move;
+        P['fp' + side] = -Math.max(0, Math.cos(f - .5)) * .5 * move;
+        P['hu' + side] = Math.sin(h) * amp * .95 * move;
+        P['hl' + side] = Math.max(0, Math.cos(h)) * (.45 + .6 * run) * move;
+        P['hp' + side] = -Math.max(0, Math.cos(h + .4)) * .55 * move;
+      }
+      P.bodyX = Math.sin(ph + .7) * .09 * run;                       // the back rocks once a stride at a gallop
+      P.bodyY += Math.abs(Math.sin(ph)) * (.012 + .03 * run) * move;
+      P.neckX = -.28 * run - P.bodyX * .7;                           // head low and level when it runs
+      P.headX = .12 * run;
+      P.t1X = -.1 - .3 * run; P.t1Y += Math.sin(ph) * .12 * move; P.t2X = .05 * run;
+    }
+    // the bite: lunge, head down, jaw snapping
+    if (z.atkT > 0 && !z.dead) {
+      P.bodyX = -.14; P.neckX = -.15; P.headX = -.1; P.jawX = -.15 - .45 * Math.abs(Math.sin(t * 15));
+      P.fuR = P.fuL = .25; P.huR = P.huL = -.2;
+    } else if (z.reach || z.bash) {
+      P.jawX = -.2 - .3 * Math.abs(Math.sin(t * 11)); P.neckX = .1;
+    }
+    if (climbing) {
+      // up a wall: body tipped nose-up, the front paws clawing in turn, the hind legs pushing
+      const c = Math.sin(t * 11);
+      P.bodyX = 1.05; P.neckX = -.35; P.headX = -.2; P.bodyY = .06;
+      P.fuR = 1.2 + c * .45; P.fuL = 1.2 - c * .45; P.flR = -.6 - c * .3; P.flL = -.6 + c * .3;
+      P.huR = -.25 + c * .3; P.huL = -.25 - c * .3; P.hlR = P.hlL = .5;
+      P.t1X = .3; P.t1Y = 0;
+    } else if (act) {
+      // a leap between footholds: stretched out front and back
+      const up = clamp((z.vel?.y || 0) / 6, -1, 1);
+      P.bodyX = .25 * up; P.fuR = P.fuL = .95; P.flR = P.flL = -.2; P.huR = P.huL = -.85; P.hlR = P.hlL = .35; P.hpR = P.hpL = -.3;
+      P.neckX = -.1; P.t1X = -.45;
+    } else if (air || z.fall) {
+      P.fuR = .55; P.fuL = .35; P.flR = P.flL = -.4; P.huR = -.45; P.huL = -.6; P.hlR = P.hlL = .5; P.t1X = -.5; P.jawX = -.35;
+    }
+    if (z.stun > 0 && !z.dead && !z.biteCrowd) {
+      P.bodyZ = Math.sin(t * 18) * .18; P.neckY = Math.sin(t * 13) * .4; P.jawX = -.4;
+    }
+    if (z.h < 1 && !z.dead) { P.drop = .16; P.fuR = P.fuL = P.huR = P.huL = 0; P.flR = P.flL = -.8; P.hlR = P.hlL = .8; }
+    // death: over onto its side, legs stiff, jaw slack
+    if (z.dead) {
+      d.deadL = Math.min(1, d.deadL + dt * 4);
+      const l = d.deadL;
+      for (const k of KEYS) P[k] = 0;
+      P.bodyZ = 1.45 * l; P.drop = .33 * l; P.fuR = .35; P.fuL = .2; P.huR = -.3; P.huL = -.15; P.flR = P.flL = -.1;
+      P.neckX = -.25 * l; P.jawX = -.45; P.t1X = .25;
+    } else d.deadL = 0;
+    // ease toward the pose (fast enough to keep the gait, slow enough to blend between states)
+    const k = 1 - Math.exp(-dt * (z.dead ? 10 : 22)), Q = d.pose;
+    for (const key of KEYS) Q[key] = (Q[key] ?? P[key]) + (P[key] - (Q[key] ?? P[key])) * k;
+    b.body.rotation.set(Q.bodyX, 0, Q.bodyZ); b.body.position.y = .47 + Q.bodyY - Q.drop;
+    b.neck.rotation.set(Q.neckX, Q.neckY, 0); b.head.rotation.set(Q.headX, 0, Q.headZ); b.jaw.rotation.x = Q.jawX;
+    b.tail1.rotation.set(Q.t1X, Q.t1Y, 0); b.tail2.rotation.set(Q.t2X, Q.t1Y * .6, 0); b.tail3.rotation.set(Q.t3X, Q.t1Y * .5, 0);
+    for (const side of ['R', 'L']) {
+      b['fu' + side].rotation.x = Q['fu' + side]; b['fl' + side].rotation.x = Q['fl' + side]; b['fp' + side].rotation.x = Q['fp' + side];
+      b['hu' + side].rotation.x = Q['hu' + side]; b['hl' + side].rotation.x = Q['hl' + side]; b['hp' + side].rotation.x = Q['hp' + side];
+    }
+  }
+
+  // ---- hits ----------------------------------------------------------------------------------------------------
+  // The page's ray test against a dog: boxes in the dog's own frame (nose toward -Z), the ray turned into it.
+  // box(ox,oy,oz, dx,dy,dz, minX,minY,minZ, maxX,maxY,maxZ, maxT) -> distance or -1 (index.html's Oa).
+  function hit(z, origin, dir, maxT, box) {
+    const k = SCALE, c = Math.cos(z.yaw), sn = Math.sin(z.yaw);
+    const rx = origin.x - z.pos.x, ry = origin.y - z.pos.y, rz = origin.z - z.pos.z;
+    const ox = rx * c - rz * sn, oz = rx * sn + rz * c, dx = dir.x * c - dir.z * sn, dz = dir.x * sn + dir.z * c;
+    if (z.dead) return null;
+    let best = null;
+    const head = box(ox, ry, oz, dx, dir.y, dz, -.095 * k, .6 * k, -.66 * k, .095 * k, .96 * k, -.3 * k, maxT);
+    if (head >= 0 && head < maxT) best = { t: head, head: true };
+    const lim = best ? best.t : maxT;
+    const torso = box(ox, ry, oz, dx, dir.y, dz, -.13 * k, 0, -.34 * k, .13 * k, .66 * k, .38 * k, lim);
+    if (torso >= 0 && torso < lim) best = { t: torso, head: false };
+    if (best) { stats.hits++; if (best.head) stats.heads++; }
+    return best;
+  }
+
+  // Fetch the model when the page is idle (85 KB): it must be ready before the first dog stage (0:45 on Hard).
+  const start = () => (window.requestIdleCallback ? requestIdleCallback(() => load(), { timeout: 4000 }) : setTimeout(load, 1500));
+  if (!off) { if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true }); }
+
+  window.skyDogModel = { load, ready, attach, animate, hit, stats, SCALE, aimHeight: .5 };
+})();

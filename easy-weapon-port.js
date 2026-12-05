@@ -61,7 +61,7 @@ export function createEasyWeaponPort(game) {
     enemy.gunT = time;
     enemy.hurt(damage, direction.x / horizontal, direction.z / horizontal, 0.5, knock);
     stats.hits++;
-    const point = hit.point || new Vector3(enemy.pos.x, enemy.pos.y + 1.1, enemy.pos.z);
+    const point = hit.point || new Vector3(enemy.pos.x, enemy.pos.y + (enemy.dog ? .5 : 1.1), enemy.pos.z);
     particles(point.x, point.y, point.z, 7, 'blood', 2, 0.4);
     hitFeedback?.(!!hit.head);
     game.Tt.hit();
@@ -80,16 +80,16 @@ export function createEasyWeaponPort(game) {
       let hits = 0;
       for (const enemy of Jt) {
         if (!active(enemy)) continue;
-        const dx = enemy.pos.x - point.x, dy = enemy.pos.y + 1.1 - point.y, dz = enemy.pos.z - point.z;
+        const dx = enemy.pos.x - point.x, dy = enemy.pos.y + (enemy.dog ? .5 : 1.1) - point.y, dz = enemy.pos.z - point.z;
         const distance = Math.hypot(dx, dy, dz);
         if (distance > w.explosive || distance < 0.001) continue;
         const clearOrigin = point.clone().addScaledVector(direction, -0.12);
-        const clearVector = new Vector3(enemy.pos.x - clearOrigin.x, enemy.pos.y + 1.1 - clearOrigin.y, enemy.pos.z - clearOrigin.z);
+        const clearVector = new Vector3(enemy.pos.x - clearOrigin.x, enemy.pos.y + (enemy.dog ? .5 : 1.1) - clearOrigin.y, enemy.pos.z - clearOrigin.z);
         const clearDistance = clearVector.length();
         const blocked = raycast(clearOrigin.x, clearOrigin.y, clearOrigin.z, clearVector.x / clearDistance, clearVector.y / clearDistance, clearVector.z / clearDistance, Math.max(0.01, clearDistance - 0.35));
         if (blocked) continue;
         const falloff = 1 - 0.55 * distance / w.explosive;
-        hits += +hitEnemy({ z: enemy, point: new Vector3(enemy.pos.x, enemy.pos.y + 1.1, enemy.pos.z) }, w.dmg * falloff, direction, knock * falloff, stats, z.t, particles, hitFeedback);
+        hits += +hitEnemy({ z: enemy, point: new Vector3(enemy.pos.x, enemy.pos.y + (enemy.dog ? .5 : 1.1), enemy.pos.z) }, w.dmg * falloff, direction, knock * falloff, stats, z.t, particles, hitFeedback);
       }
       const explosionSoundPlayed = markBlast(point, w, hits, direction);
       // The Unity-style burst owns its dust layer; the older burst obscured it.

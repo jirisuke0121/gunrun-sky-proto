@@ -40,7 +40,7 @@ function updateCombatTurn(dt, third, preparingShot = false) {
   combatTarget = third && sky.U.gunOn && sky.U.aimAuto && !sky.wpc().jumpGun &&
     sky.Et.reloadT <= 0 && sky.Et.ammo > 0 && canAimBehind() &&
     !window.skyBlastBarrels?.aimedAt(camera, sky.raycast) ? sky.aimTarget?.() : null;
-  const target = combatTarget ? new Vector3(combatTarget.pos.x, combatTarget.pos.y + 1.1, combatTarget.pos.z)
+  const target = combatTarget ? new Vector3(combatTarget.pos.x, combatTarget.pos.y + (combatTarget.dog ? .5 : 1.1), combatTarget.pos.z)
     : shotTarget && shotTime < .28 && third && canAimBehind() ? shotTarget : null;
   let desired = combatTurn + wrapAngle(-combatTurn);
   if (target) {
@@ -630,7 +630,7 @@ function previewAim() {
   aimDirection.set(0, 0, -1).applyQuaternion(camera.quaternion);
   const range = sky.wpc().range || 90;
   const lock = sky.U.aimAuto && !sky.wpc().jumpGun && !window.skyBlastBarrels?.aimedAt(camera, sky.raycast) ? sky.aimTarget?.() : null;
-  if (lock) return aimPoint.set(lock.pos.x, lock.pos.y + 1.1, lock.pos.z);
+  if (lock) return aimPoint.set(lock.pos.x, lock.pos.y + (lock.dog ? .5 : 1.1), lock.pos.z);
   // Start the look ray level with the player, not at the camera: with the closer, lower chase camera (11/24) a wall
   // beside the camera could be hit first, which put the aim point behind the gun and turned the held gun around.
   // Only the drawn gun uses this point; the game's own shot is unchanged.
