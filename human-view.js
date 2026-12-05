@@ -65,6 +65,7 @@ let parkourRunEnabled = true;
 let contactFrame = null, trackedLedge = null, handAnchor = null;
 // よじ登りの見た目（mantle-style.js）：高さで「跳び上がり」と「引き上げ」に分け、手が縁に来る所から始める。
 let mantleLedge = null, mantleKind = 'pull', mantleStart = 0;
+const setData = (key, value) => { const d = document.body.dataset; if (value === '') { if (key in d) delete d[key]; } else if (d[key] !== value) d[key] = value; };
 let aimRig = null, heldWeapon = null, aimBlend = 0, shotTarget = null;
 const contactOffset = new Vector3(), contactWorld = new Vector3();
 // Hook and zipline (2026-11-24): the runner holds the rope / the trolley instead of floating beside it in the jump pose.
@@ -451,8 +452,8 @@ function updateMotion(dt, speed) {
     contactFrame = { middle, anchor: handAnchor, weight: 1 - release * release * (3 - 2 * release) };
   } else { trackedLedge = null; handAnchor = null; }
   document.body.dataset.skyHumanClip = next;
-  document.body.dataset.skyHumanMantleStyle = next === 'mantle' ? mantleKind : '';
-  document.body.dataset.skyHumanMantleStart = next === 'mantle' ? mantleStart.toFixed(3) : '';
+  setData('skyHumanMantleStyle', next === 'mantle' ? mantleKind : '');
+  setData('skyHumanMantleStart', next === 'mantle' ? mantleStart.toFixed(3) : '');
   document.body.dataset.skyHumanAction = selected;
   if (selected === 'parkourJump') document.body.dataset.skyHumanJumpPhase = (clipTime / info.duration).toFixed(3);
   document.body.dataset.skyHumanRunBlend = runPose.toFixed(3);
@@ -816,9 +817,9 @@ function update(dt, preparingShot = false) {
     holder.position.add(contactOffset);
     if (contactFrame) {
       holder.updateMatrixWorld(true); contactWorld.set(...contactFrame.middle); model.localToWorld(contactWorld);
-      document.body.dataset.skyHumanContactLift = contactOffset.y.toFixed(3);
+      setData('skyHumanContactLift', contactOffset.y.toFixed(3));
       document.body.dataset.skyHumanHandError = Math.hypot(contactWorld.x - contactFrame.anchor.x, contactWorld.y - contactFrame.anchor.y, contactWorld.z - contactFrame.anchor.z).toFixed(4);
-    } else { delete document.body.dataset.skyHumanHandError; delete document.body.dataset.skyHumanContactLift; }
+    } else { delete document.body.dataset.skyHumanHandError; setData('skyHumanContactLift', ''); }
   }
   if (!third) { occludedHuman?.update(false);updateWorldWeapon(false,dt);window.skyFirstPersonView?.update(dt, false); return; }
   // Match Unity's over-shoulder distance while keeping the player in frame.
