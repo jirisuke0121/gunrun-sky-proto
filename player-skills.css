@@ -63,3 +63,39 @@ html:not(.touch) #skillDock #tJumpGun .skill-name kbd,html:not(.touch) #skillDoc
   font:900 16px/1 system-ui,sans-serif;box-shadow:0 2px 0 #0009}
 html:not(.touch) .hookmark span{font-size:19px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000}
 html:not(.touch) #blastMark span{font-size:19px!important;font-weight:900}
+
+/* Ready at a glance (12/06, skill-ready.js). One rule for every skill:
+   ready = full colour + breathing halo, not ready = grey (+ seconds left as a big number), the moment it comes back = one pop.
+   #skillDock#skillDock outranks the older per-skill .cool/.cooling/.empty fades above. */
+#skillDock#skillDock button::after{
+  content:"";position:absolute;inset:-3px;border-radius:50%;pointer-events:none;opacity:0;
+  box-shadow:0 0 14px 3px color-mix(in srgb,var(--skill-color) 75%,transparent),inset 0 0 0 2px color-mix(in srgb,var(--skill-color) 70%,transparent);
+  will-change:opacity;
+}
+html #skillDock#skillDock button[data-ready=true]{filter:none;opacity:1;color:var(--skill-color);border-color:color-mix(in srgb,var(--skill-color) 80%,#fff)}
+html #skillDock#skillDock button[data-ready=true]::after{animation:skill-breathe 1.8s ease-in-out infinite}
+@keyframes skill-breathe{0%,100%{opacity:.35}50%{opacity:1}}
+html #skillDock#skillDock button[data-ready=false]{filter:grayscale(1) brightness(.62);opacity:.9;border-color:#ffffff30;box-shadow:0 3px 10px #0007}
+html #skillDock#skillDock button[data-ready=false]::after{opacity:0;animation:none}
+/* The wait: the seconds take the icon's place (the touch ring ::before doubles as the number). */
+#skillDock#skillDock button[data-wait]::before{
+  content:attr(data-wait);display:grid;place-items:center;color:#fff;
+  font:900 calc(var(--skill-size) * .4)/1 system-ui,sans-serif;text-shadow:0 1px 3px #000;
+}
+#skillDock#skillDock button[data-wait] svg,#skillDock#skillDock button[data-wait] small{visibility:hidden}
+html #skillDock#skillDock button[data-ready=false][data-wait]{filter:grayscale(1) brightness(.8)}
+/* The badge is for counts only; the decoy has no count (its seconds are the big number now). */
+#skillDock#skillDock #tDecoy .skill-value{display:none}
+/* The ring is "how far back it is": an empty rescue has nothing coming back. */
+#skillDock#skillDock #tRescue.empty{--skill-progress:0}
+/* Came back: one pop. Pressed while not ready: a short shake. (scale/translate leave transform to the layout rules.) */
+#skillDock#skillDock button.skill-pop{animation:skill-pop .42s cubic-bezier(.2,1.6,.4,1)}
+#skillDock#skillDock button.skill-pop::after{animation:skill-flare .6s ease-out}
+@keyframes skill-pop{0%{scale:1}35%{scale:1.28}100%{scale:1}}
+@keyframes skill-flare{0%{opacity:1;scale:1}100%{opacity:.35;scale:1.35}}
+#skillDock#skillDock button.skill-deny{animation:skill-deny .32s ease-out}
+@keyframes skill-deny{0%,100%{translate:0}20%{translate:-5px}45%{translate:5px}70%{translate:-3px}}
+@media(prefers-reduced-motion:reduce){
+  html #skillDock#skillDock button[data-ready=true]::after{animation:none;opacity:.75}
+  #skillDock#skillDock button.skill-pop,#skillDock#skillDock button.skill-deny,#skillDock#skillDock button.skill-pop::after{animation:none}
+}
