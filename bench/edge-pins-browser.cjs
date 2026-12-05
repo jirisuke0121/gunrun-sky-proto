@@ -1,4 +1,5 @@
-// Direction pins (edge-pins.js): off-screen pursuers get a pin, a nearly empty gun gets an ammo-crate pin, a dry gun gets a note + click.
+// Direction pins (edge-pins.js): off-screen pursuers get a pin, a dry gun gets a note + click, and (2026-12-06) a crate pin
+// only while dry: the first dry spell ever on any difficulty, then Easy only.
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
@@ -10,7 +11,7 @@ const base = 'http://127.0.0.1:8812/';
     for (let i = 0; i < 60; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 100)); }
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of (process.env.MAPS || 'index.html,temple.html,canyon.html').split(',')) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
       await context.addInitScript(() => { window.__hold = true; });
       await context.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"top":[],"total":0,"me":null}' }));
@@ -26,7 +27,7 @@ const base = 'http://127.0.0.1:8812/';
       // Full ammo, nobody behind: the ammo pin and the note stay hidden.
       await page.evaluate(() => { const s = __skyInternals; s.U.reserveAmmo = 24; s.Et.ammo = s.Et.mag; s.Et.reserve = 24; for (const z of s.Jt) { z.pos.set(500, -500, 500); } });
       await page.waitForTimeout(300);
-      assert.equal(await visible('.edge-pin.ammo'), 0, map + ': no ammo pin with a full gun');
+      assert.equal(await visible('.edge-pin.crate'), 0, map + ': no ammo pin with a full gun');
       assert.equal(await visible('#ammoEmptyNote'), 0, map + ': no note with a full gun');
       // A pursuer directly behind the camera: one red pin.
       await page.evaluate(() => {
@@ -44,14 +45,54 @@ const base = 'http://127.0.0.1:8812/';
       assert.equal(await visible('#ammoEmptyNote'), 1, map + ': out-of-ammo note');
       assert.equal(await page.evaluate(() => document.getElementById('ammoEmptyNote').innerText.trim()), 'EMPTY', map + ': the note is just EMPTY (with a crossed-out gun)');
       assert.equal(await page.evaluate(() => document.getElementById('ammoBox').classList.contains('ammo-empty')), true, map + ': HUD gun icon is crossed out');
-      assert.equal(await visible('.edge-pin.ammo'), 0, map + ': no AMMO pin even when dry (removed for good 2026-11-22)');
+      assert.equal(await visible('.edge-pin.crate'), 0, map + ': no crate down yet -> no crate pin');
       assert.equal(clicks, 1, map + ': one empty click the moment it runs dry, none repeating for 1.5 s');
+      // ---- crate pin (2026-12-06) ----
+      // wait for a few real frames of edge-pins.js (swiftshader frames can be slow)
+      const frames = () => page.evaluate(() => new Promise(r => { let n = 0; const f = () => (++n >= 4 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }));
+      const setDiff = id => page.evaluate(id => Object.defineProperty(window.skyChallenge, 'id', { get: () => id, configurable: true }), id);
+      const refill = () => page.evaluate(() => { const s = __skyInternals; s.Et.ammo = s.Et.mag; s.Et.reserve = 24; });
+      const dryOut = () => page.evaluate(() => { const s = __skyInternals; s.Et.ammo = 0; s.Et.reserve = 0; s.Et.reloadT = 0; s.Et.autoReload = 0; });
+      await page.evaluate(() => {
+        const s = __skyInternals, f = s.Se.getWorldDirection(new s.Geom.Vector3());
+        // a landed crate straight behind the camera (so the pin sits at the screen edge)
+        window.skyWeaponDrops.crates = () => [{ x: s.c.pos.x - f.x * 20, y: s.c.pos.y + 1, z: s.c.pos.z - f.z * 20, weapon: 'SMG' }];
+        localStorage.removeItem(window.skyEdgePins.firstKey);
+      });
+      // 1) First dry spell ever, on Normal: the pin shows (at the edge, with its arrow).
+      await refill(); await setDiff('normal'); await frames(); await frames();
+      await dryOut(); await frames(); await frames();
+      assert.equal(await visible('.edge-pin.crate'), 1, map + ': first dry spell ever shows the crate pin even on Normal');
+      assert.equal(await page.evaluate(() => window.skyEdgePins.ammoPin.dataset.on), '0', map + ': crate behind -> edge arrow');
+      const inside = await page.evaluate(() => { const r = window.skyEdgePins.ammoPin.getBoundingClientRect(), h = document.getElementById('hud').getBoundingClientRect(); return r.left >= h.left && r.right <= h.right && r.top >= h.top && r.bottom <= h.bottom; });
+      assert.equal(inside, true, map + ': the edge pin is not cut off by the screen edge');
+      // 2) Rounds again: pin gone, first spell remembered.
+      await refill(); await frames();
+      assert.equal(await visible('.edge-pin.crate'), 0, map + ': pin gone once the gun has rounds');
+      assert.equal(await page.evaluate(() => localStorage.getItem(window.skyEdgePins.firstKey)), '1', map + ': first dry spell remembered');
+      // 3) Next dry spell on Normal: nothing.
+      await dryOut(); await frames();
+      assert.equal(await visible('.edge-pin.crate'), 0, map + ': Normal after the first time -> no crate pin');
+      await refill(); await frames();
+      // 4) Hard: nothing.
+      await setDiff('hard'); await dryOut(); await frames();
+      assert.equal(await visible('.edge-pin.crate'), 0, map + ': Hard -> no crate pin');
+      await refill(); await frames();
+      // 5) Easy: every dry spell; a crate on screen gets the mark over it instead of the arrow.
+      await setDiff('easy'); await dryOut(); await frames();
+      assert.equal(await visible('.edge-pin.crate'), 1, map + ': Easy -> crate pin every dry spell');
+      await page.evaluate(() => { const s = __skyInternals, f = s.Se.getWorldDirection(new s.Geom.Vector3()); window.skyWeaponDrops.crates = () => [{ x: s.c.pos.x + f.x * 10, y: s.Se.position.y - 1.7, z: s.c.pos.z + f.z * 10 }]; });
+      await frames();
+      assert.equal(await page.evaluate(() => window.skyEdgePins.ammoPin.dataset.on), '1', map + ': crate in view -> mark over the crate');
+      await refill(); await frames();
+      assert.equal(await visible('.edge-pin.crate'), 0, map + ': Easy pin gone after refilling');
+      await dryOut(); await frames();
       // Infinite reserve never shows it.
       await page.evaluate(() => { const s = __skyInternals; s.U.reserveAmmo = 99; });
       await page.waitForTimeout(300);
       assert.equal(await visible('#ammoEmptyNote'), 0, map + ': no note with unlimited ammo');
       assert.deepEqual(errors, []);
-      console.log('PASS', map, 'edge pins: pursuer pin, ammo gating, out-of-ammo note + click');
+      console.log('PASS', map, 'edge pins: pursuer pin, out-of-ammo note + click, dry-only crate pin (first time / Easy)');
       await context.close();
     }
   } finally { await browser?.close(); server.kill(); }

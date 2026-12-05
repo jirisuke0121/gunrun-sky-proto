@@ -15,5 +15,14 @@
 #ammoBox.ammo-empty #weaponIcon::after{transform:rotate(-45deg)}
 @media (prefers-reduced-motion:no-preference){#ammoEmptyNote{animation:edgePinPulse .8s ease-in-out infinite}}
 .has-pause:not(#_) body .edge-pin,.has-over:not(#_) body .edge-pin,.has-pause:not(#_) body #ammoEmptyNote,.has-over:not(#_) body #ammoEmptyNote{display:none}
+/* Crate pin while the gun is dry (2026-12-06). White: yellow/orange are marker colours, red is pursuers. */
+.edge-pin.crate{width:36px;height:36px}
+.edge-pin.crate .badge{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:#13202bd9;border:2px solid #fff;box-shadow:0 0 6px #000a}
+.edge-pin.crate .badge svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.edge-pin.crate .dir{position:absolute;left:-13px;top:-13px;width:62px;height:62px;overflow:visible;transform:rotate(var(--turn,0deg));fill:#fff;stroke:#13202b;stroke-width:2;stroke-linejoin:round}
+.edge-pin.crate[data-on='1'] .dir{display:none}
+.edge-pin.crate[data-on='1']::after{content:"";position:absolute;left:50%;top:100%;margin:2px 0 0 -6px;border:6px solid transparent;border-bottom:0;border-top:9px solid #fff;filter:drop-shadow(0 0 2px #000)}
+@media (prefers-reduced-motion:no-preference){.edge-pin.crate{animation:ammoPinIn .25s ease-out}}
+@keyframes ammoPinIn{from{opacity:0}to{opacity:1}}
 /* The soft red edge stays as the "how close" cue, but the pins now carry the direction. */
 #threatEdge{opacity:.6}

@@ -1,7 +1,12 @@
 // Direction pins at the screen edge (2026-11-14, from a first-time PC playtest):
 //  - pursuers that are off screen get a pinpoint arrow (nearest three, red) instead of relying on the soft red edge alone;
 //  - once the gun is completely empty, a crossed-out gun + "EMPTY" and one click sound (not a repeating click).
-//    (The AMMO supply-crate pin was removed 2026-11-22: it was cut off at the screen edge and read as noise.)
+//    (The always-on AMMO supply-crate pin was removed 2026-11-22: it was cut off at the screen edge and read as noise.)
+//  - 2026-12-06: a crate pin again, but ONLY while the gun is dry, pointing at the nearest landed supply crate, gone the moment
+//    the gun has rounds again. Who gets it: the player's very first dry spell ever (any difficulty, remembered in
+//    localStorage, so a first run straight into Normal is not left guessing), then Easy every time. Normal keeps only the
+//    crates' own light pillars (weapon-drops.js); Hard and above get nothing new. Off screen: an arrow at the edge;
+//    on screen: a small mark over the crate. White, not yellow/orange (marker colours) and not red (pursuers).
 // It reads state only: scores, pursuit, input and ammunition are untouched.
 const game = window.__skyInternals, hud = document.getElementById('hud');
 if (game && hud) {
@@ -9,6 +14,25 @@ if (game && hud) {
   const ARROW = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 27 16 21 4 27z"/></svg>';
   const make = (cls, html) => { const el = document.createElement('div'); el.className = 'edge-pin ' + cls; el.hidden = true; if (html) el.innerHTML = html; hud.append(el); return el; };
   const pursuerPins = [make('pursuer', ARROW), make('pursuer', ARROW), make('pursuer', ARROW)];
+  const CRATE = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 11h22v15H5zM5 11l4-5h14l4 5M5 17h22M16 11v15"/></svg>';
+  const ammoPin = make('crate', '<svg class="dir" viewBox="0 0 62 62" aria-hidden="true"><path d="M31 1 39 12H23z"/></svg><span class="badge">' + CRATE + '</span>');
+  const FIRST_KEY = 'gunrun-sky-ammo-pin-first-v1';
+  const firstDone = () => { try { return localStorage.getItem(FIRST_KEY) === '1'; } catch { return true; } };
+  const markFirstDone = () => { try { localStorage.setItem(FIRST_KEY, '1'); } catch {} };
+  // Which pin this dry spell gets: 'first' (the first dry spell ever), 'easy', or null.
+  const pinModeFor = () => !firstDone() ? 'first' : window.skyChallenge?.id === 'easy' ? 'easy' : null;
+  let pinMode = null, pinShown = false;
+  function endSpell() {
+    if (pinMode === 'first' && pinShown) markFirstDone();
+    pinMode = null; pinShown = false;
+    if (!ammoPin.hidden) ammoPin.hidden = true;
+  }
+  function nearestCrate() {
+    const list = window.skyWeaponDrops?.crates?.() || [];
+    let best = null, bestD = Infinity;
+    for (const p of list) { const d = Math.hypot(p.x - c.pos.x, p.z - c.pos.z) + Math.abs(p.y - c.pos.y) * 1.5; if (d < bestD) { bestD = d; best = p; } }
+    return best;
+  }
   const note = document.createElement('div'); note.id = 'ammoEmptyNote'; note.hidden = true;
   note.innerHTML = '<svg viewBox="0 0 32 24" aria-hidden="true"><path class="g" d="M3 7h19l3 3v4h-8l-1 6h-5l1-6H6z"/><path class="x" d="M6 2l20 20M26 2 6 22"/></svg><b>EMPTY</b>'; hud.append(note);
   // The game clicks on every auto-fire attempt while the gun is dry (every 0.3 s). Keep one click per empty spell, plus one per real trigger press.
@@ -61,7 +85,7 @@ if (game && hud) {
     const on = playing();
     if (!on) {
       for (const el of pursuerPins) el.hidden = true;
-      note.hidden = true; ammoBox?.classList.remove('ammo-empty'); wasDry = false;
+      note.hidden = true; ammoBox?.classList.remove('ammo-empty'); wasDry = false; endSpell();
       requestAnimationFrame(frame); return;
     }
     // ---- pursuers: nearest three that are off screen ----
@@ -97,11 +121,24 @@ if (game && hud) {
       note.style.transform = 'translate(-50%,-100%)';
     }
     if (dry !== wasDry) ammoBox?.classList.toggle('ammo-empty', dry);
+    // ---- empty: the crate pin (see the header for who gets it) ----
+    if (dry && !wasDry) { pinMode = pinModeFor(); pinShown = false; }
+    if (!dry && wasDry) endSpell();
+    if (dry && pinMode) {
+      const crate = nearestCrate();
+      if (crate) {
+        const onScreen = place(ammoPin, crate.x, crate.y + 1.7, crate.z, 56, 140, 92);
+        const flag = onScreen ? '1' : '0';
+        if (ammoPin.dataset.on !== flag) ammoPin.dataset.on = flag;
+        if (ammoPin.hidden) ammoPin.hidden = false;
+        pinShown = true;
+      } else if (!ammoPin.hidden) ammoPin.hidden = true;     // no crate down yet: the next drop (every 10 s) brings one
+    }
     if (dry && !wasDry) { try { Tt.empty(); } catch {} }                   // the one click, the moment it runs dry
     if (!dry && left > 0) spell = false;                                   // new rounds: the next dry spell may click again
     wasDry = dry;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  window.skyEdgePins = { pursuerPins, note };
+  window.skyEdgePins = { pursuerPins, note, ammoPin, get pinMode() { return pinMode; }, firstKey: FIRST_KEY };
 }
