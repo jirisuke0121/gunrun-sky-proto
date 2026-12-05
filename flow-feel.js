@@ -77,7 +77,25 @@
   const mat = (color, opacity) => new Basic({ color, transparent: true, opacity, depthWrite: false });
   const rings = pool(4, () => { const m = new Mesh(new Torus(1, .05, 4, 24), mat(0xe9dcc0, .5)); m.rotation.x = Math.PI / 2; return m; });
   const puffs = pool(16, () => new Mesh(new Sphere(.16, 12, 7), mat(0xd8c7a4, .5)));
-  const streaks = pool(14, () => new Mesh(new Box(.055, .055, 1), mat(0xd6fbff, .5)));
+  // 12/06 「モーションの風がチープ」の直し：前は1本＝太さ5.5 cmの四角い棒（薄い水色・縁くっきり・濃さ一様）を0.045秒ごとに2本。
+  //   今は wind-fx.js の筋と同じ見た目：細い帯（カメラに向けた面）・横の縁はぼかし・頭から尾へ消える・白（霧とトーンマップを受けない）。
+  //   本数は0.07秒ごとに1本（約14本/秒、前の約3分の1）。帯は世界に置くので、走者が追い越していく＝風が後ろへ流れて見える。
+  //   ?flowTrail=old で前の四角い棒。
+  const oldTrail = params.get('flowTrail') === 'old';
+  const streaks = oldTrail ? pool(14, () => new Mesh(new Box(.055, .055, 1), mat(0xd6fbff, .5)))
+    : Array.from({ length: 8 }, () => ({ t: 0, life: 1, s0: 1, s1: 1, a: 0, x: 0, y: 0, z: 0, dx: 0, dz: 1 }));
+  let trailMesh = null, trailPos = null, trailCol = null;
+  if (!oldTrail) {
+    const { BufferGeometry, Float32Attribute, CanvasTexture } = sky.Geom, n = streaks.length, g = new BufferGeometry();
+    trailPos = new Float32Array(n * 18); trailCol = new Float32Array(n * 24).fill(1); const uv = new Float32Array(n * 12);
+    for (let i = 0; i < n; i++) uv.set([0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1], i * 12);
+    g.setAttribute('position', new Float32Attribute(trailPos, 3)); g.setAttribute('uv', new Float32Attribute(uv, 2)); g.setAttribute('color', new Float32Attribute(trailCol, 4)); g.setDrawRange(0, 0);
+    const cv = document.createElement('canvas'); cv.width = 16; cv.height = 4; const cx = cv.getContext('2d'), img = cx.createImageData(16, 4);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 16; x++) { const u = Math.abs((x + .5) / 16 - .5), k = (y * 16 + x) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = 255; img.data[k + 3] = Math.round(255 * (1 - smooth(.14, .5, u))); }
+    cx.putImageData(img, 0, 0); const map = new CanvasTexture(cv); map.generateMipmaps = false; map.minFilter = 1006;
+    trailMesh = new Mesh(g, new Basic({ color: 0xffffff, map, vertexColors: true, transparent: true, depthWrite: false, side: 2, fog: false, toneMapped: false }));
+    trailMesh.frustumCulled = false; trailMesh.visible = false; trailMesh.renderOrder = 997; trailMesh.name = 'Flow trail'; scene.add(trailMesh);
+  }
   let ringI = 0, puffI = 0, streakI = 0, trailT = 0, wasGround = true, airT = 0, minVy = 0;
   const take = (list, idx) => list[idx % list.length];
   function landFx(power) {
@@ -114,10 +132,31 @@
     wasGround = c.onGround;
   }
   function streak(speed) {
+    if (!oldTrail) { // 体の横・少し後ろの世界の位置に置く。長さは速さで、尾は進行方向の後ろへ
+      const p = take(streaks, streakI++), side = Math.random() < .5 ? -1 : 1, sp = Math.hypot(c.vel.x, c.vel.z), dx = sp > .5 ? c.vel.x / sp : -Math.sin(c.yaw), dz = sp > .5 ? c.vel.z / sp : -Math.cos(c.yaw), off = .55 + Math.random() * .6, len = clamp(speed * .15, 1, 2.8);
+      p.t = p.life = .36; p.s0 = len; p.s1 = len * .45; p.a = Math.min(.9, .62 + .05 * Math.min(chain, 6)); p.dx = dx; p.dz = dz;
+      p.x = c.pos.x + dz * off * side + dx * .3; p.y = c.pos.y + .35 + Math.random() * 1.05; p.z = c.pos.z - dx * off * side + dz * .3; return;
+    }
     const p = take(streaks, streakI++), side = Math.random() < .5 ? -1 : 1, yaw = Math.atan2(c.vel.x, c.vel.z), len = clamp(speed * .13, .9, 2.6), off = .5 + Math.random() * .55;
     p.t = p.life = .38; p.s0 = len; p.s1 = len * .4; p.a = .45 + .06 * Math.min(chain, 6); p.m.visible = true;
     p.m.position.set(c.pos.x + Math.cos(yaw) * off * side - Math.sin(yaw) * .6, c.pos.y + .3 + Math.random() * 1.1, c.pos.z - Math.sin(yaw) * off * side - Math.cos(yaw) * .6);
     p.m.rotation.set(0, yaw, 0); p.m.scale.set(1, 1, len);
+  }
+  function drawTrail(dt) {
+    const cam = sky.Se; let at = 0, ac = 0;
+    for (const p of streaks) {
+      if (p.t <= 0) continue;
+      p.t -= dt; if (p.t <= 0) continue;
+      const k = 1 - p.t / p.life, len = p.s0 + (p.s1 - p.s0) * k, alpha = p.a * Math.sin(Math.PI * Math.min(1, k * 1.15 + .08)) ; // ふわっと出て消える
+      const tx = p.x - p.dx * len, ty = p.y, tz = p.z - p.dz * len, vx = p.x - cam.position.x, vy = p.y - cam.position.y, vz = p.z - cam.position.z;
+      // 幅の向き＝帯の向き×視線（カメラから見て常に面が見える）。幅はカメラからの距離に比例（画面で約3〜4px）
+      let sx = -p.dz * vy, sy = p.dz * vx - p.dx * vz, sz = p.dx * vy; const sl = Math.hypot(sx, sy, sz) || 1, w = Math.hypot(vx, vy, vz) * .006 / sl;
+      sx *= w; sy *= w; sz *= w; const tw = .45;
+      trailPos.set([p.x - sx, p.y - sy, p.z - sz, p.x + sx, p.y + sy, p.z + sz, tx - sx * tw, ty - sy * tw, tz - sz * tw,
+        tx - sx * tw, ty - sy * tw, tz - sz * tw, p.x + sx, p.y + sy, p.z + sz, tx + sx * tw, ty + sy * tw, tz + sz * tw], at); at += 18;
+      for (let j = 0; j < 6; j++) { trailCol[ac + 3] = j === 2 || j === 3 || j === 5 ? 0 : alpha; ac += 4; } // 頭は濃く、尾は0
+    }
+    const g = trailMesh.geometry; g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; g.setDrawRange(0, at / 3); trailMesh.visible = at > 0;
   }
   function fx(dt, playing) {
     for (const p of rings) if (p.t > 0) {
@@ -129,13 +168,14 @@
       p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; p.vx *= 1 - 2 * dt; p.vz *= 1 - 2 * dt;
       p.m.scale.setScalar(p.s0 + (p.s1 - p.s0) * k); p.m.material.opacity = p.a * (1 - k); if (p.t <= 0) p.m.visible = false;
     }
-    for (const p of streaks) if (p.t > 0) {
+    if (oldTrail) for (const p of streaks) if (p.t > 0) {
       p.t -= dt; const k = 1 - Math.max(0, p.t) / p.life;
       p.m.scale.z = p.s0 + (p.s1 - p.s0) * k; p.m.material.opacity = p.a * (1 - k); if (p.t <= 0) p.m.visible = false;
     }
     const speed = Math.hypot(c.vel.x, c.vel.z);
     trailT -= dt;
-    if (playing && feelOn && !reduced && chain >= 3 && (speed > 4 || !c.onGround) && trailT <= 0) { trailT = .045; streak(Math.max(speed, 4)); streak(Math.max(speed, 4)); }
+    if (playing && feelOn && !reduced && chain >= 3 && (speed > 4 || !c.onGround) && trailT <= 0) { if (oldTrail) { trailT = .045; streak(Math.max(speed, 4)); streak(Math.max(speed, 4)); } else { trailT = .07; streak(Math.max(speed, 4)); } }
+    if (!oldTrail) drawTrail(dt); // 生まれた帯をそのフレームから描く
   }
 
   // ---- Gap auto-jump (trial) ----

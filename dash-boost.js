@@ -163,11 +163,14 @@ export function createDash(sky, game) {
     camera.height = CAM.h - run * CAM.hRun - boost * run * .07 + CAM.hSwing * swingView;
     const moving = smooth(.7, U.sprintSpeed, speed), ringsOn = boost * moving;
     // Normal sprint draws thin side streaks too; the DASH ring still adds the full trail and echo rings.
-    const trailOn = Math.max(boost, reduced ? 0 : (window.skyWind?.cssScale ? .25 : .55) * run) * moving; // 走るだけのときの帯は、世界側の風（wind-fx.js）があるので控えめ
+    // 12/05: ふつうの走りでは、画面の水色の放射の縞と体の横の水色の帯を出さない（「風がチープ」の主因。走りの風は wind-fx.js の世界側の筋が受け持つ）。
+    //   DASH リングの効果中だけ従来どおり出す（アイテムの合図）。?windFx=0 か ?windLook=old なら前のまま。
+    const worldWind = window.skyWind?.cssScale === 0;
+    const trailOn = Math.max(boost, reduced || worldWind ? 0 : (window.skyWind ? .25 : .55) * run) * moving; // 走るだけのときの帯は、世界側の風（wind-fx.js）があるので控えめ
     // 12/04: every DOM write below happens only when the value changes; the same value written each frame still made the
     // browser re-check the HUD's styles each frame (docs/TEMPLE_PERF_2026-12-04.md). What is shown is the same.
-    const linesOpacity = String((reduced ? .16 : .38) * run * (.62 + .38 * boost));
-    if (lines.style.opacity !== linesOpacity) lines.style.opacity = linesOpacity; // 走りの縞は元の強さのまま（run-feel の検査対象）。空中の縞だけ wind-fx 側で弱める
+    const linesOpacity = String((reduced ? .16 : .38) * run * (worldWind ? boost : .62 + .38 * boost));
+    if (lines.style.opacity !== linesOpacity) lines.style.opacity = linesOpacity; // 走りの縞は DASH 中だけ（12/05。run-feel の検査で確かめる）。空中の縞は wind-fx 側で消す
     const flashOpacity = String(reduced ? 0 : .13 * pulse / .42);
     if (flash.style.opacity !== flashOpacity) flash.style.opacity = flashOpacity;
     if (window.skyPracticeMode) {

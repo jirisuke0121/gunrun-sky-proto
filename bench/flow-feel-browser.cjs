@@ -90,13 +90,13 @@ try{
    start();c.vel.set(L.ux*6,0,L.uz*6);tick(2);g.stats.vaults=(g.stats.vaults||0)+1;tick(1);out.runVault=best();
    // 6. two real moves in a row make a chain of 2; the trail starts at 3
    start();g.stats.slides=(g.stats.slides||0)+1;tick(1);g.stats.hooks=(g.stats.hooks||0)+1;tick(1);out.two=chain();
-   g.stats.zips=(g.stats.zips||0)+1;c.vel.set(L.ux*6,0,L.uz*6);tick(8);out.three=chain();out.streaks=[...s.ue.children].filter(o=>o.visible&&o.geometry?.type==='BoxGeometry'&&o.geometry.parameters.width===.055).length;
+   g.stats.zips=(g.stats.zips||0)+1;c.vel.set(L.ux*6,0,L.uz*6);tick(8);out.three=chain();{const tr=s.ue.children.find(o=>o.name==='Flow trail');out.streaks=tr?(tr.visible?tr.geometry.drawRange.count/6:0):[...s.ue.children].filter(o=>o.visible&&o.geometry?.type==='BoxGeometry'&&o.geometry.parameters.width===.055).length;out.trailLook=tr?{fog:tr.material.fog,toneMapped:tr.material.toneMapped,tailAlpha:tr.geometry.attributes.color.array[11],headAlpha:tr.geometry.attributes.color.array[3]}:null;} // 12/06 から帯（'Flow trail'）。?flowTrail=old は四角い棒
    return out},L);
   summary.linkRules=r;console.log(JSON.stringify(r));
   assert.ok(r.thrownLanded&&r.jumpedLanded,'both flights reach the far side: '+JSON.stringify(r));assert.ok(r.hopJumped,'the hop really jumped');assert.equal(r.hop,0,'a plain hop is not a link');assert.equal(r.thrown,0,'crossing a gap without a jump is not a link');
   assert.ok(r.jumped>=1&&r.jumpedKind==='gap','a jump across the gap is a link: '+JSON.stringify(r));
   assert.equal(r.crawlCatch,0,'crawling and the edge-catch are not links');assert.equal(r.standing,0,'a mantle from a standstill is not a link');
-  assert.ok(r.runVault>=1,'a vault at running pace is a link');assert.equal(r.two,2);assert.equal(r.three,3);assert.ok(r.streaks>=2,'the trail shows from the 3rd link: '+JSON.stringify(r));
+  assert.ok(r.runVault>=1,'a vault at running pace is a link');assert.equal(r.two,2);assert.equal(r.three,3);assert.ok(r.streaks>=1,'the trail shows from the 3rd link: '+JSON.stringify(r));if(r.trailLook)assert.ok(!r.trailLook.fog&&!r.trailLook.toneMapped&&r.trailLook.tailAlpha===0&&r.trailLook.headAlpha>0,'the trail is a soft strip that fades to its tail: '+JSON.stringify(r.trailLook));
   // landing ring and dust
   const fx=await p.evaluate(L=>{const g=__game,c=g.P,s=__skyInternals;place([L.from[0]-L.ux*3,L.from[1]+.001,L.from[2]-L.uz*3],Math.atan2(-L.ux,-L.uz));
    const visible=()=>[...s.ue.children].filter(o=>o.visible&&o.geometry&&(o.geometry.type==='TorusGeometry')).length;

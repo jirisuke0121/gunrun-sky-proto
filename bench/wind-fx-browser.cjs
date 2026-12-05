@@ -29,16 +29,16 @@ const root = path.resolve(__dirname, '..'), PORT = 8799;
       settle(0, 0, 0, 1); res.still = { shown: W.state.shown, visible: W.mesh.visible, ok: !W.mesh.visible && W.state.shown === 0 };
       // 2) 走る（向いている方向へ 12 m/s）。筋が出て、画面の中央を避け、尾が速度の向きにある。
       const yaw = c.yaw; settle(-Math.sin(yaw) * 12, 0, -Math.cos(yaw) * 12, 2.5);
-      const P = W.positions, n = Math.round(W.state.shown); let inCentre = 0, wrongWay = 0;
+      const P = W.positions, n = Math.round(W.state.shown), F = W.state.verts * 3; let inCentre = 0, wrongWay = 0; // 1本の頂点数（12/05 から帯＝6頂点、?windLook=old は3）
       for (let i = 0; i < n; i++) {
-        const o = i * 9, hx = (P[o] + P[o + 3]) / 2, hy = (P[o + 1] + P[o + 4]) / 2, hz = (P[o + 2] + P[o + 5]) / 2, d = -hz, h = d * tan, w = h * cam.aspect;
+        const o = i * F, hx = (P[o] + P[o + 3]) / 2, hy = (P[o + 1] + P[o + 4]) / 2, hz = (P[o + 2] + P[o + 5]) / 2, d = -hz, h = d * tan, w = h * cam.aspect;
         if (Math.hypot(hx / w, hy / h) < .4) inCentre++;
       }
       res.run = { shown: n, level: +W.state.level.toFixed(2), inCentre, visible: W.mesh.visible, ok: n >= 20 && W.mesh.visible && inCentre <= Math.ceil(n * .1) };
       // 3) 落下（真下へ 18 m/s）。筋が出て、尾が「下側」（動く向きの後ろ側。世界は上へ流れ、筋の先頭が上）にある。
       const pitch = cam.rotation.x; settle(0, -18, 0, 2.2);
       let up = 0, total = 0; const m = Math.round(W.state.shown);
-      for (let i = 0; i < m; i++) { const o = i * 9, hy = (P[o + 1] + P[o + 4]) / 2, ty = P[o + 7]; total++; if (ty < hy) up++; }
+      for (let i = 0; i < m; i++) { const o = i * F, hy = (P[o + 1] + P[o + 4]) / 2, ty = F === 18 ? (P[o + 7] + P[o + 16]) / 2 : P[o + 7]; total++; if (ty < hy) up++; }
       res.fall = { shown: m, tailBelow: up, ok: m >= 15 && up >= total * .9 };
       // 4) 突風: 発生→約0.3秒でピーク→減衰。
       settle(-Math.sin(yaw) * 12, 0, -Math.cos(yaw) * 12, .5); W.triggerGust(1);
@@ -69,8 +69,11 @@ const root = path.resolve(__dirname, '..'), PORT = 8799;
       s.Ut.ctx && (await new Promise(r => setTimeout(r, 400)));
       const nodes = W.nodes; res.audio = { layers: !!nodes, ctx: s.Ut.ctx?.state, ok: !!nodes && !!nodes.rumbleGain && !!nodes.whistleGain };
       W.forceGust = null;
-      // 8) 画面の縞（CSS）は弱めてある。
-      res.css = { scale: W.cssScale, ok: W.cssScale < .5 && W.cssScale > 0 };
+      // 8) 画面の縞（CSS）は消してある（12/05。前は0.4倍）。
+      res.css = { scale: W.cssScale, ok: W.cssScale === 0 };
+      // 8b) 筋は壁・床に隠れる（世界の中を流れる）、霧・トーンマップを受けない、尾へ消える（頂点の透明度）。
+      { const m = W.mesh.material, C = W.colors, k = Math.round(W.state.shown); let fade = 0; for (let i = 0; i < k; i++) { const o = i * 24; if (C[o + 3] >= C[o + 11]) fade++; }
+        res.look = { depthTest: m.depthTest, fog: m.fog, toneMapped: m.toneMapped, tailFade: fade, of: k, ok: m.depthTest && !m.fog && !m.toneMapped && fade === k }; }
       // 9) 負荷: frame() 1回あたりの時間。
       settle(-Math.sin(yaw) * 12, 0, -Math.cos(yaw) * 12, 1);
       const t0 = performance.now(); for (let i = 0; i < 1200; i++) { c.vel.set(-Math.sin(yaw) * 12, 0, -Math.cos(yaw) * 12); W.frame(dt); } const per = (performance.now() - t0) / 1200;
@@ -85,14 +88,15 @@ const root = path.resolve(__dirname, '..'), PORT = 8799;
     check('歩きでは出ない', out.walk);
     check('スイングで突風が起きる', out.rope);
     check('音の層（うなり・笛）ができている', out.audio);
-    check('画面の縞（CSS）は弱めてある', out.css);
+    check('画面の縞（CSS）は消してある', out.css);
+    check('筋は壁に隠れ・霧を受けず・尾へ消える', out.look);
     check('1フレームの負荷（JS）', out.cost);
     
     // 描画ループから毎フレーム呼ばれる（__hold なしの通常のページで数える）。
     {
       const live = await browser.newContext({ locale: 'ja-JP', viewport: { width: 1280, height: 720 } });
       await live.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
-      const lp = await live.newPage(); await lp.goto(`http://127.0.0.1:${PORT}/index.html?challengeDebug=1`);
+      const lp = await live.newPage(); lp.setDefaultTimeout(240000); await lp.goto(`http://127.0.0.1:${PORT}/index.html?challengeDebug=1`);
       await lp.waitForFunction(() => window.__game && window.skyWind);
       const lv = lp.locator('[data-difficulty=normal]').first(); await revealHomeControl(lp, lv); await lv.click(); await lp.locator('#bStart').click();
       await lp.waitForFunction(() => __game.mode === 'play');
