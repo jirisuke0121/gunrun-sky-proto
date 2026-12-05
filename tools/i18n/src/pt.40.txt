@@ -1,0 +1,4 @@
+1025 Atirar manualmente
+1026 Desliga o tiro automático para você atirar: clique esquerdo no PC, o botão de tiro no canto inferior direito no celular. A mira continua automática.
+1027 Você escolhe o movimento, a rota de fuga e quando atirar. A mira é automática.
+1028 Você: mover + rota + atirar\nAuto: mirar

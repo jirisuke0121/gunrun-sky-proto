@@ -1,0 +1,4 @@
+1025 Tự bắn
+1026 Tắt bắn tự động để bạn tự bắn: chuột trái trên PC, nút bắn ở góc dưới bên phải trên điện thoại. Ngắm vẫn tự động.
+1027 Bạn chọn cách di chuyển, đường thoát và lúc bắn. Ngắm là tự động.
+1028 Bạn: di chuyển + đường + bắn\nTự động: ngắm

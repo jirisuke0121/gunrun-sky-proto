@@ -1,0 +1,4 @@
+1025 Elle ateş et
+1026 Otomatik ateşi kapatır, ateşi sen edersin: PC'de sol tık, telefonda sağ alttaki ateş düğmesi. Nişan otomatik kalır.
+1027 Hareketi, kaçış yolunu ve ne zaman ateş edeceğini sen seçersin. Nişan otomatiktir.
+1028 Sen: hareket + rota + ateş\nOtomatik: nişan

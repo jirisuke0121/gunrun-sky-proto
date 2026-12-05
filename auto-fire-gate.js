@@ -5,7 +5,7 @@
 //         低くない（足止め）／押せば縁から落ちる位置（zombie-fall.js の lipAhead。痛い高さの縁が 2.6 m 以内）
 //   撃たない：それ以外（15 m より遠く、7〜15 m の平地、下にいて登っていない）
 // 照準の印（#lockMk）は狙い続け、撃たない間は点線で薄く出す。入門コース・練習場は従来どおり。?autoFireGate=0 で外せる。
-// 弾の記録（自動で撃った数とその距離・理由、弾切れの秒数）はプレイ記録の diagnostics.gun に乗せる（記録の送信と同じ扱い）。
+// 弾の記録（自動で撃った数とその距離・理由、弾切れの秒数、手動射撃で遊んだか manual）はプレイ記録の diagnostics.gun に乗せる（記録の送信と同じ扱い）。
 import { lipAhead } from './zombie-fall.js?v=20261126-ledge-v1';
 
 export const GATE = Object.freeze({
@@ -111,7 +111,7 @@ export function installAutoFireGate(game, opts = {}) {
   const frame = () => { tick(); requestAnimationFrame(frame); };
   if (!opts.noLoop) requestAnimationFrame(frame);
 
-  const snapshot = () => ({ ...stats, shots: { ...stats.shots }, dist: stats.dist.slice(),
+  const snapshot = () => ({ ...stats, manual: !game.U.autoFire, shots: { ...stats.shots }, dist: stats.dist.slice(),
     ammo: stats.ammo.slice(), holdS: Math.round(stats.holdS * 10) / 10, magS: Math.round(stats.magS * 10) / 10, emptyS: Math.round(stats.emptyS * 10) / 10 });
   const probe = window.skyTelemetryProbe;
   if (probe && typeof probe.snapshot === 'function' && !probe.__gunGate) {

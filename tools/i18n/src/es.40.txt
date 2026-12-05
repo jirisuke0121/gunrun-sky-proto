@@ -1,0 +1,4 @@
+1025 Disparar a mano
+1026 Desactiva el disparo automático para que dispares tú: clic izquierdo en PC, el botón de disparo abajo a la derecha en el móvil. La puntería sigue siendo automática.
+1027 Tú eliges el movimiento, la ruta de escape y cuándo disparar. La puntería es automática.
+1028 Tú: moverte + ruta + disparar\nAuto: apuntar

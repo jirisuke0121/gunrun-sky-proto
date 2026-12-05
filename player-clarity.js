@@ -14,10 +14,13 @@ export function installPlayerClarity(sky,game) {
   const mark=make('markAction',$('markMark'));
   let explanation=null,supply=null,lastFrame=-Infinity,lastClock=0,lastReached=game.MARK?.reached||0;
   const playing=()=>sky.modeRef()==='play'&&!sky.z.over&&!sky.demoActive();
+  const manual=()=>!!window.skyManualFire?.active;
   const responsibility=()=>!sky.U.gunOn?'移動・逃げ道選びは自分で。銃は装備していません。'
+    :manual()?'移動・逃げ道選びと射撃は自分で。照準は自動です。'
     :sky.U.autoFire&&sky.U.aimAuto?'移動・逃げ道選びは自分で。銃は自動で狙い撃ちます。'
     :'移動・逃げ道選びと照準は自分で。敵に向けると自動射撃。';
   const roleCue=()=>!sky.U.gunOn?'自分：移動・逃げ道\n銃：未装備'
+    :manual()?'自分：移動・逃げ道・射撃\n自動：照準'
     :sky.U.autoFire&&sky.U.aimAuto?'自分：移動・逃げ道\n自動：照準・射撃'
     :'自分：移動・逃げ道・照準\n自動：射撃';
   function gunText(){
