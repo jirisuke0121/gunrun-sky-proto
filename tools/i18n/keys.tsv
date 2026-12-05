@@ -1027,6 +1027,9 @@
 1026	自動射撃を止めて、自分で撃ちます。PCは左クリック、スマホは右下の射撃ボタン。照準は自動のままです。	Turns off auto-fire so you shoot yourself: left click on PC, the fire button at the bottom right on phones. Aiming stays automatic.
 1027	移動・逃げ道選びと射撃は自分で。照準は自動です。	You choose movement, escape routes and when to shoot. Aiming is automatic.
 1028	自分：移動・逃げ道・射撃 自動：照準	You: move + route + fire\nAuto: aim
+1029	操作設定で「手動で撃つ」を選ぶ	Choose “Fire manually” in the control settings
+1030	左クリック／射撃ボタンで撃つ	Shoot with left click / the fire button
+1031	弾を温存して、登ってくる追手を落とす	Save ammo, then knock climbing pursuers down
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

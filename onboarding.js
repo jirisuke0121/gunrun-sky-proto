@@ -88,7 +88,9 @@
   function buildTips() {
     const tips = window.skyTips, list = $('onbTipList'); if (!tips) return;
     const unused = unusedTips(); list.textContent = '';
-    tips.ORDER.forEach(id => {
+    // 手動射撃（設定）は、選べる操作（マウス視点・FPS操作）の人にだけ一覧の最後に出す。印（橙の点）は付けない
+    const manual = tips.names.manual && window.skyManualFire && !window.skyManualFire.box.hidden ? ['manual'] : [];
+    [...tips.ORDER, ...manual].forEach(id => {
       const li = make('li'), b = make('button', { type: 'button' }, `<span class="onb-dot${unused.includes(id) ? ' on' : ''}" aria-hidden="true"></span><span>${tips.names[id]}</span>`);
       b.dataset.id = id; b.addEventListener('click', () => pickTip(id)); li.append(b); list.append(li);
     });

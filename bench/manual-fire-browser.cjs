@@ -56,7 +56,27 @@ const dir = process.argv[2] || path.resolve(__dirname, '..'), port = process.arg
       await page.evaluate(() => { const i = skyManualFire.input; i.checked = true; i.dispatchEvent(new Event('change')); });
       assert.equal((await state(page)).autoFire, false, 'checking the box stops auto-fire');
       assert.equal(await page.evaluate(() => localStorage.getItem('gunrun-manual-fire-v1')), '1');
-      assert.deepEqual(errors, []); console.log('PC toggle ok'); await ctx.close();
+      // コツ：選べる操作の人だけ一覧の最後に「手動で撃つ」。デモが描ける
+      await page.evaluate(() => skyOnboarding.open('again'));
+      let list = await page.evaluate(() => [...document.querySelectorAll('#onbTipList button')].map(b => b.dataset.id));
+      assert.equal(list.at(-1), 'manual', 'tips list ends with manual: ' + list);
+      await page.evaluate(() => document.querySelector('#onbTipList button[data-id="manual"]').click());
+      await page.waitForFunction(() => /手動|Fire|左クリック|操作設定/.test(document.getElementById('onbTipCap').textContent));
+      await page.evaluate(() => skyFollowCamera.setMode('after')); await tick(page);
+      await page.evaluate(() => skyOnboarding.open('again'));
+      list = await page.evaluate(() => [...document.querySelectorAll('#onbTipList button')].map(b => b.dataset.id));
+      assert.ok(!list.includes('manual'), 'easy controls: no manual tip');
+      await page.evaluate(() => skyFollowCamera.setMode('before')); await tick(page);
+      // 結果画面の1回だけのコツ：5回目以降・まだ自動・予備まで尽きたとき
+      const due = await page.evaluate(() => {
+        const i = skyManualFire.input; i.checked = false; i.dispatchEvent(new Event('change'));
+        localStorage.setItem('gunrun-tip-usage-v1', JSON.stringify({ runs: 6, moves: { wallrun: 1, items: 1, rope: 1, zip: 1, blast: 1, jumpgun: 1, bar: 1 }, shown: true }));
+        const real = skyAutoFireGate.snapshot; skyAutoFireGate.snapshot = () => ({ ...real(), firstEmpty: 70 });
+        const a = skyTipUsage.afterRun({}), b = skyTipUsage.afterRun({});
+        skyAutoFireGate.snapshot = real; return [a, b];
+      });
+      assert.deepEqual(due, [['manual'], []], 'manual tip once after running dry');
+      assert.deepEqual(errors, []); console.log('PC toggle + tips ok'); await ctx.close();
     }
     // Phone
     {

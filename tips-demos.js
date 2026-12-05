@@ -55,7 +55,30 @@
       segs: [S(0, 0.8, run(16, 40, 84, 40), 'run'), S(0.8, 1.6, u => [lerp(84, 160, u), lerp(40, 104, u * u)], 'air'), S(1.6, 2.4, u => [160, 104 + 3 * Math.sin(u * 6)], 'hang'), S(2.4, 3.1, arc(160, 104, 300, 92, 40), 'air'), S(3.1, 4.0, run(300, 92, 360, 92), 'run')],
       marks: [[2.0, 2.45, 160, 64, 'ジャンプ']],
       steps: [[0.3, '縁から飛び降りる'], [1.1, '鉄棒の高さを通ると自動でつかむ'], [2.3, 'ジャンプで先へ']],
-      draw: () => { g.strokeStyle = LINE; g.lineWidth = 3; g.beginPath(); g.moveTo(130, 70); g.lineTo(195, 70); g.stroke(); g.lineWidth = 2; g.beginPath(); g.moveTo(130, 70); g.lineTo(130, 150); g.moveTo(195, 70); g.lineTo(195, 150); g.stroke(); } }
+      draw: () => { g.strokeStyle = LINE; g.lineWidth = 3; g.beginPath(); g.moveTo(130, 70); g.lineTo(195, 70); g.stroke(); g.lineWidth = 2; g.beginPath(); g.moveTo(130, 70); g.lineTo(130, 150); g.moveTo(195, 70); g.lineTo(195, 150); g.stroke(); } },
+    // 手動射撃（設定。12/06）：技の一覧（ORDER）には入れず、選べる操作の人にだけ見せる（onboarding.js・tip-usage.js）
+    manual: { name: '手動で撃つ', dur: 4.2, noGhost: true, plat: [[0, 110, 380, 40]],
+      steps: [[0, '操作設定で「手動で撃つ」を選ぶ'], [1.4, '左クリック／射撃ボタンで撃つ'], [2.8, '弾を温存して、登ってくる追手を落とす']],
+      draw: t => {
+        const a = Math.floor(Math.min(t, 4.19) / 1.4);
+        // 弾（8発）：撃つ場面だけ減る
+        const left = 8 - (t >= 1.4) - (t >= 1.9) - (t >= 3.2);
+        for (let i = 0; i < 8; i++) { g.fillStyle = i < left ? GOLD : 'rgba(255,255,255,.15)'; g.fillRect(16 + i * 9, 14, 6, 14); }
+        if (a === 0) {   // 設定のチェック
+          g.strokeStyle = LINE; g.lineWidth = 2; g.strokeRect(140, 46, 22, 22);
+          if (t > .6) { g.strokeStyle = TEAL; g.lineWidth = 3; g.beginPath(); g.moveTo(145, 57); g.lineTo(150, 63); g.lineTo(158, 50); g.stroke(); }
+          g.fillStyle = FG; g.font = '500 13px sans-serif'; g.fillText(tr('手動で撃つ'), 172, 62);
+          return;
+        }
+        // 照準と追手
+        const zx = a === 1 ? 250 : 300, zy = a === 1 ? 92 : 110 - 40 * cl((t - 2.8) / .5) + (t > 3.4 ? 80 * cl((t - 3.4) / .6) : 0);
+        g.fillStyle = RED; g.globalAlpha = .85; g.beginPath(); g.arc(zx, zy - 14, 7, 0, 7); g.fill(); g.fillRect(zx - 5, zy - 8, 10, 14); g.globalAlpha = 1;
+        if (a === 2) { g.fillStyle = FILL; g.fillRect(286, 30, 30, 80); }
+        const shot = a === 1 ? (t >= 1.4 && t < 1.55) || (t >= 1.9 && t < 2.05) : t >= 3.2 && t < 3.35;
+        g.strokeStyle = shot ? GOLD : FG; g.lineWidth = 2; g.beginPath(); g.arc(zx, zy - 12, 14, 0, 7);
+        g.moveTo(zx - 22, zy - 12); g.lineTo(zx - 8, zy - 12); g.moveTo(zx + 8, zy - 12); g.lineTo(zx + 22, zy - 12); g.stroke();
+        burst(t, 1.4, 1.75, zx, zy - 12, GOLD); burst(t, 1.9, 2.25, zx, zy - 12, GOLD); burst(t, 3.2, 3.55, zx, zy - 12, GOLD);
+      } },
   };
   // Order of importance (provisional): what to teach first when a move has never been used.
   const ORDER = ['wallrun', 'items', 'rope', 'zip', 'blast', 'jumpgun', 'bar'];

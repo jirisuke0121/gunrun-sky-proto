@@ -1,0 +1,3 @@
+1029 Escolha “Atirar manualmente” nas configurações de controle
+1030 Atire com o clique esquerdo / o botão de tiro
+1031 Economize munição e derrube os perseguidores que escalam

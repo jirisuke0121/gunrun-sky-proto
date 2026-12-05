@@ -1,0 +1,3 @@
+1029 Kontrol ayarlarında “Elle ateş et”i seç
+1030 Sol tık / ateş düğmesiyle ateş et
+1031 Mermi biriktir, tırmanan takipçileri düşür

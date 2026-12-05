@@ -35,6 +35,20 @@ const keep = mem(); createTipUsage(keep).record({ zips: 2 }); assert.equal(creat
 const bad = mem(); bad.m['gunrun-tip-usage-v1'] = '{oops'; assert.deepEqual(createTipUsage(bad).unused(), ORDER);
 const broken = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } }; const bt = createTipUsage(broken); bt.record({}); assert.deepEqual(bt.due(), []);
 
+// 7b) 手動射撃のコツ：5回目以降・選べる操作・まだ自動・このランで予備まで尽きた、のときに1回だけ。
+{
+  const { MANUAL_AFTER_RUNS } = require(path.join(root, 'tip-usage.js'));
+  const m = createTipUsage(mem()), dry = { offered: true, manual: false, ranDry: true };
+  for (let i = 1; i < MANUAL_AFTER_RUNS; i++) { m.record({}); assert.deepEqual(m.dueManual(dry), [], 'too early: run ' + i); }
+  m.record({});
+  assert.deepEqual(m.dueManual({ ...dry, offered: false }), [], 'easy controls: not offered');
+  assert.deepEqual(m.dueManual({ ...dry, manual: true }), [], 'already manual');
+  assert.deepEqual(m.dueManual({ ...dry, ranDry: false }), [], 'ammo lasted');
+  assert.deepEqual(m.dueManual(dry), ['manual']);
+  assert.deepEqual(m.dueManual(dry), [], 'only once');
+  assert.equal(m.state().manualShown, true);
+  m.record({}); assert.equal(m.state().manualShown, true, 'kept across runs');
+}
 // 8) Every Japanese string the demos can show has a dictionary key (so all 8 languages have it).
 const keys = new Set(fs.readFileSync(path.join(root, 'tools/i18n/keys.tsv'), 'utf8').split('\n').map(l => l.split('\t')[1]));
 const strings = new Set(); for (const m of demos.matchAll(/'([^'\n]*[ぁ-んァ-ヶ一-龠][^'\n]*)'/g)) strings.add(m[1]);
