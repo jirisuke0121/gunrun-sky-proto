@@ -5,6 +5,7 @@ import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261
 import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261129-perf-v1';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
+import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
 const sky = window.__skyInternals;
 const { c, Se: camera, ue: world, fo, tl, Geom, mr, ls } = sky;
 const { Group, Vector3 } = Geom;
@@ -62,6 +63,8 @@ let closeFollowView = false;
 let wallFrame = null, wallPhase = 0;
 let parkourRunEnabled = true;
 let contactFrame = null, trackedLedge = null, handAnchor = null;
+// よじ登りの見た目（mantle-style.js）：高さで「跳び上がり」と「引き上げ」に分け、手が縁に来る所から始める。
+let mantleLedge = null, mantleKind = 'pull', mantleStart = 0;
 let aimRig = null, heldWeapon = null, aimBlend = 0, shotTarget = null;
 const contactOffset = new Vector3(), contactWorld = new Vector3();
 // Hook and zipline (2026-11-24): the runner holds the rope / the trolley instead of floating beside it in the jump pose.
@@ -72,6 +75,7 @@ const contactOffset = new Vector3(), contactWorld = new Vector3();
 //   speed, the camera and the hit box are not touched. `?gripPose=0` turns it off (the old jump pose and camera rope).
 const viewQuery = (() => { try { return new URLSearchParams(location.search); } catch { return { get: () => null }; } })();
 const gripPoseOn = viewQuery.get('gripPose') !== '0';
+const mantleStyleOn = viewQuery.get('mantleStyle') !== '0';
 const hold = { kind: null, last: null, blend: 0, yaw: 0, pitch: 0, drop: 0, age: 0, sign: 1, swing: 0, target: new Vector3(), hand: new Vector3(), handValid: false };
 const gripLocal = new Vector3(), gripRoot = new Vector3(), gripDir = new Vector3(), gripLeft = new Vector3(), gripRight = new Vector3();
 let hookRope = null, cameraRope = null;
@@ -291,7 +295,16 @@ function updateMotion(dt, speed) {
     if (next === 'slide') document.body.dataset.skyHumanSlideSeen = 'true';
     if (next === 'ladder') document.body.dataset.skyHumanLadderSeen = 'true';
   }
-  const special = next === 'wallrun' ? (wallFrame.side < 0 ? 'parkourWallLeft' : 'parkourWallRight')
+  if (next === 'mantle') {
+    if (mantleLedge !== c.ledge) {
+      mantleLedge = c.ledge;
+      const rise = c.ledge.ty - c.ledge.sy;
+      mantleKind = mantleStyle(c.ledge, rise, mantleStyleOn && !!motion.clips.parkourVault);
+      const clip = mantleKind === 'hop' ? 'parkourVault' : 'parkourMantle', scale = holder?.scale.y || .77, base = model?.position.y || 0;
+      mantleStart = mantleStyleOn && motion.hands[clip] ? startPhase(handHeights(motion.hands[clip], y => (y + base) * scale), rise) : 0;
+    }
+  } else { mantleLedge = null; mantleKind = 'pull'; mantleStart = 0; }
+  const special = next === 'mantle' && mantleKind === 'hop' ? 'parkourVault' : next === 'wallrun' ? (wallFrame.side < 0 ? 'parkourWallLeft' : 'parkourWallRight')
     : { roll: 'parkourRoll', landing: 'parkourLand', vault: 'parkourVault', mantle: 'parkourMantle', catch: 'parkourCatch', jump: 'parkourJump', hook: 'parkourJump', zip: 'parkourJump', glide: 'parkourJump', rope: 'parkourSwing', dive: 'parkourSwing', blast: 'parkourSwing', swing: 'parkourSwing', gripSlip:'parkourGripSlip',swingFall:'parkourGripSlip',swingFlight: 'parkourSwingFlight' }[next];
   const flipping = next === 'swingFlight' && c.swingFlight.perfect && c.swingFlight.flipDuration > 0;
   let selected = flipping ? 'parkourRoll' : (next === 'roll' || next === 'swing' || next==='gripSlip'||next==='swingFall'||next === 'swingFlight' || parkourRunEnabled) && motion.clips[special] ? special : next;
@@ -309,7 +322,8 @@ function updateMotion(dt, speed) {
   else if (next === 'swing') clipTime = info.duration * Math.max(0, Math.min(1, (c.swing.angle + 1.15) / 2.3));
   else if (next==='gripSlip'||next==='swingFall')clipTime=info.duration*Math.min(1,(c.swing?.slipAge??c.swingFall?.age??0)/GRIP_SLIP_SECONDS);
   else if (next === 'swingFlight') clipTime = info.duration * (flipping ? flipPose(c.swingFlight.age, c.swingFlight.flipDuration).tuck : Math.min(1,c.swingFlight.age/.42));
-  else if (next === 'vault' || next === 'mantle' || next === 'catch') clipTime = info.duration * Math.max(0, Math.min(1, c.ledge.t));
+  else if (next === 'mantle') clipTime = info.duration * clipPhase(c.ledge.t, mantleStart);
+  else if (next === 'vault' || next === 'catch') clipTime = info.duration * Math.max(0, Math.min(1, c.ledge.t));
   else if (next === 'reload') {
     const total = Math.max(.1, sky.wpc().rl || 1.5);
     clipTime = info.duration * Math.max(0, Math.min(1, 1 - reload / total));
@@ -437,6 +451,8 @@ function updateMotion(dt, speed) {
     contactFrame = { middle, anchor: handAnchor, weight: 1 - release * release * (3 - 2 * release) };
   } else { trackedLedge = null; handAnchor = null; }
   document.body.dataset.skyHumanClip = next;
+  document.body.dataset.skyHumanMantleStyle = next === 'mantle' ? mantleKind : '';
+  document.body.dataset.skyHumanMantleStart = next === 'mantle' ? mantleStart.toFixed(3) : '';
   document.body.dataset.skyHumanAction = selected;
   if (selected === 'parkourJump') document.body.dataset.skyHumanJumpPhase = (clipTime / info.duration).toFixed(3);
   document.body.dataset.skyHumanRunBlend = runPose.toFixed(3);
@@ -800,8 +816,9 @@ function update(dt, preparingShot = false) {
     holder.position.add(contactOffset);
     if (contactFrame) {
       holder.updateMatrixWorld(true); contactWorld.set(...contactFrame.middle); model.localToWorld(contactWorld);
+      document.body.dataset.skyHumanContactLift = contactOffset.y.toFixed(3);
       document.body.dataset.skyHumanHandError = Math.hypot(contactWorld.x - contactFrame.anchor.x, contactWorld.y - contactFrame.anchor.y, contactWorld.z - contactFrame.anchor.z).toFixed(4);
-    } else delete document.body.dataset.skyHumanHandError;
+    } else { delete document.body.dataset.skyHumanHandError; delete document.body.dataset.skyHumanContactLift; }
   }
   if (!third) { occludedHuman?.update(false);updateWorldWeapon(false,dt);window.skyFirstPersonView?.update(dt, false); return; }
   // Match Unity's over-shoulder distance while keeping the player in frame.

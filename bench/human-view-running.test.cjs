@@ -9,6 +9,7 @@ const { fixture } = require('./human-running.test.cjs');
   const flip = await import('../swing-flip.js');
   const fatigue = await import('../swing-fatigue.js');
   const occlusion = await import('../human-occlusion.js');
+  const mantle = await import('../mantle-style.js');
   const { gltf, motion } = await fixture();
   const Group = gltf.scene.constructor, Vector3 = gltf.scene.position.constructor;
   let body; gltf.scene.traverse(o => { if (o.name.startsWith('Body_mesh')) body = o; });
@@ -44,7 +45,7 @@ const { fixture } = require('./human-running.test.cjs');
     getElementById(id) { if (!nodes.has(id)) nodes.set(id, { textContent: '', addEventListener() {} }); return nodes.get(id); },
     addEventListener(type, listener) { keys.set(type, listener); } };
   const context = vm.createContext({ window: { __skyInternals: sky }, document, sessionStorage: { getItem() { return null; }, setItem() {} },
-    T2: { GLTFLoader: class {} }, console, ...running, ...aim, ...flip, ...fatigue, ...occlusion, gltf, motionFixture: motion });
+    T2: { GLTFLoader: class {} }, console, ...running, ...aim, ...flip, ...fatigue, ...occlusion, ...mantle, gltf, motionFixture: motion });
   const source = fs.readFileSync('human-view.js', 'utf8').replace(/^import .*;\n/gm, '');
   // Function declarations are hoisted: replace loading before the module's
   // default Unity model starts, rather than after its initial async call.
@@ -157,6 +158,21 @@ const { fixture } = require('./human-running.test.cjs');
     assert.equal(dataset.skyHumanClip, kind); assert.ok(+dataset.skyHumanHandError < .001, 'hands pinned to the ledge during support');
     mode = 'pause'; const pausedPosition = holder.position.toArray(); update(1, false); assert.ok(holder.position.toArray().every((v, i) => Math.abs(v - pausedPosition[i]) < 1e-10)); mode = 'play';
   }
+  // Mantle look by height (mantle-style.js): low = hop (the vault pose), high = pull. Drawn only; hands stay on the ledge,
+  // and the pose starts where the hands meet the ledge, so the body no longer sinks to reach it.
+  for (const [rise, style, action] of [[.7, 'hop', 'parkourVault'], [1.4, 'pull', 'parkourMantle'], [2.0, 'pull', 'parkourMantle']]) {
+    c.state = 'ledge'; c.onGround = false;
+    c.ledge = { kind: 'mantle', sx: c.pos.x, sy: c.pos.y, sz: c.pos.z, tx: c.pos.x, ty: c.pos.y + rise, tz: c.pos.z - .8, dx: 0, dz: -1, t: 0, dur: .22 + .08 * rise };
+    c.vel.set(0, 0, 0); update(1, false);
+    assert.equal(dataset.skyHumanMantleStyle, style); assert.equal(dataset.skyHumanAction, action);
+    assert.ok(+dataset.skyHumanHandError < .001, `mantle ${rise}: hands on the ledge`);
+    assert.ok(Math.abs(+dataset.skyHumanContactLift) < .3, `mantle ${rise} m: body shift at the grab ${dataset.skyHumanContactLift}`);
+    if (rise >= 1.8) assert.equal(+dataset.skyHumanMantleStart, 0); else assert.ok(+dataset.skyHumanMantleStart > 0);
+    console.log(`mantle ${rise} m: ${style}, start ${dataset.skyHumanMantleStart}, body shift ${dataset.skyHumanContactLift} m`);
+    c.state = 'normal'; c.ledge = null; c.onGround = true; update(10, false);
+  }
+  c.state = 'ledge'; c.ledge = { kind: 'mantle', ladderExit: true, sx: c.pos.x, sy: c.pos.y, sz: c.pos.z, tx: c.pos.x, ty: c.pos.y + .7, tz: c.pos.z - .8, dx: 0, dz: -1, t: 0, dur: .3 };
+  update(1, false); assert.equal(dataset.skyHumanMantleStyle, 'pull', 'ladder exits keep the old pose');
   c.state = 'normal'; c.ledge = null; c.onGround = true; update(30, false);
   // Wall pose uses the wall normal and tangential travel, independently of aim.
   for (const normal of [{x:1,z:0},{x:-1,z:0},{x:0,z:1},{x:0,z:-1}]) {

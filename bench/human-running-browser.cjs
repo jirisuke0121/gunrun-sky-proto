@@ -95,10 +95,10 @@ fs.mkdirSync(output, { recursive: true });
               calls: r.info.render.calls, triangles: r.info.render.triangles, error: gl.getError(),
               renderer: extension ? gl.getParameter(extension.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) };
           };
-          window.__runningQALedge = (kind, phase) => {
+          window.__runningQALedge = (kind, phase, rise) => {
             const sky = window.__skyInternals, T = sky.Geom;
             if (window.__qaLedgeBox) { const old = window.__qaLedgeBox; sky.ue.remove(old.mesh); old.mesh.geometry.dispose(); old.mesh.material.dispose(); sky.jn.splice(sky.jn.indexOf(old.solid), 1); }
-            const height = kind === 'vault' ? .9 : 1.8;
+            const height = rise || (kind === 'vault' ? .9 : 1.8);
             const solid = { minX: -1, maxX: 1, minY: 200, maxY: 200 + height, minZ: -2.2, maxZ: -.2, solid: true, type: 'box' };
             const mesh = new T.Mesh(new T.Box(2, height, 2), new T.Standard({ color: 0x507d89 }));
             mesh.position.set(0, 200 + height / 2, -1.2); sky.ue.add(mesh); sky.jn.push(solid); window.__qaLedgeBox = { mesh, solid };
@@ -135,6 +135,14 @@ fs.mkdirSync(output, { recursive: true });
           assert.equal(action.skyHumanClip, kind); assert.equal(action.error, 0); assert.equal(action.weaponVisible, false);
           if (phase < .7) assert.ok(+action.skyHumanHandError < .002, `${kind}: hand contact ${action.skyHumanHandError}`);
           await capture(`${kind}-${phase}`);
+        }
+        // Mantle look by height (mantle-style.js): a low ledge uses the hop (vault pose), a high one the pull.
+        for (const [rise, style, action] of [[.8, 'hop', 'parkourVault'], [1.4, 'pull', 'parkourMantle']]) for (const phase of [.05, .35, .65]) {
+          const state = await page.evaluate(([phase, rise]) => window.__runningQALedge('mantle', phase, rise), [phase, rise]);
+          assert.equal(state.skyHumanClip, 'mantle'); assert.equal(state.skyHumanMantleStyle, style); assert.equal(state.skyHumanAction, action);
+          assert.equal(state.error, 0);
+          assert.ok(+state.skyHumanHandError < .002, `mantle ${rise} m: hand contact ${state.skyHumanHandError}`);
+          await capture(`mantle-${style}-${rise}-${phase}`);
         }
         await page.evaluate(() => { const sky = window.__skyInternals, box = window.__qaLedgeBox; sky.ue.remove(box.mesh); sky.jn.splice(sky.jn.indexOf(box.solid), 1); box.mesh.geometry.dispose(); box.mesh.material.dispose(); window.__game.P.ledge = null; });
         state = await run('slide', 20); assert.equal(state.dataset.skyHumanClip, 'slide');
