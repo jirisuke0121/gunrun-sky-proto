@@ -1,6 +1,6 @@
-import { installGuidedChoice } from './guided-choice.js?v=20261122-no-hybrid-v1';
+import { installGuidedChoice } from './guided-choice.js?v=20261205-pc-ux-v1';
 import { installGuidedCoach } from './guided-coach.js?v=20261117-no-rotation-v1';
-import { describeLesson } from './guided-prompts.js?v=20261114-no-shoot-lesson-v1';
+import { describeLesson } from './guided-prompts.js?v=20261205-pc-ux-v1';
 import { createLessons } from './guided-lessons.js?v=20261114-no-shoot-lesson-v1';
 import { createPursuit, approachingPursuer } from './guided-defense.js?v=20261126-soft-v1';
 // A real input trial followed by a physical course. No action is fired on the player's behalf.
@@ -124,10 +124,11 @@ import { createPursuit, approachingPursuer } from './guided-defense.js?v=2026112
      copyKey=key;go.innerHTML=text('この操作にする','Use these controls')+'<span aria-hidden="true">→</span>';setText($('learnBack'),text('選択画面に戻る','Back to choices'));
      setText($('learnMoveCue'),text(touch?'左で移動':'W A S D で移動',touch?'Move with your left thumb':'W A S D to move'));
      setText($('learnJumpCue'),text(touch?'タップでジャンプ':'Spaceでジャンプ',touch?'Tap to jump':'Space to jump'));
-     setText($('learnLookCue').querySelector('small'),text('右で見回す','Drag here to look'));
+     setText($('learnLookCue').querySelector('small'),text(touch?'右で見回す':'ドラッグで見回す',touch?'Drag here to look':'Drag to look around'));
    }
    const current=lesson();coaching=trial?null:describeLesson(current,{game:g,sky,practice,progress,goal,near,english});
-   let heading=trial?text('お試し：'+(window.skyFollowCamera.mode==='after'?'視点操作なし':'自分で視点操作'),'Try: '+(window.skyFollowCamera.mode==='after'?'No camera input':'Control the view')):coaching.title;
+   const modeJa=window.skyFollowCamera.mode==='after'?(touch?'かんたん操作':'自動カメラ'):(touch?'FPS操作':'マウス視点'),modeEn=window.skyFollowCamera.mode==='after'?(touch?'Easy controls':'Auto camera'):(touch?'FPS controls':'Mouse look');
+   let heading=trial?text('お試し：'+modeJa,'Try: '+modeEn):coaching.title;
    let hint=trial?text(touch?'左の丸を上へずらす → 離すと止まる':'WASDで移動。Spaceでジャンプ。',touch?'Slide the left stick up. Release to stop.':'WASD to move. Space to jump.'):coaching.hint;
    if(!trial&&g.GAME.t<retryUntil)hint=text('もう一度。','Try again. ')+hint;
    setText($('learnChapter'),trial?text('操作を試す','Try the controls'):chapters[current.chapter][english?1:0]);
@@ -135,7 +136,7 @@ import { createPursuit, approachingPursuer } from './guided-defense.js?v=2026112
    $('learnProgress').hidden=trial;
    $('learnProgress').querySelectorAll('i').forEach((e,i)=>e.dataset.on=String(!trial&&i<=current.chapter));
    $('learnMoveCue').hidden=false;if(!trial)setText($('learnMoveCue'),coaching.motion==='stop'?text(touch?'移動を離す':'移動キーを離す',touch?'Release movement':'Release move keys'):coaching.motion==='forward'?text(touch?'前へ押し続ける':'Wを押し続ける',touch?'Keep pushing forward':'Keep holding W'):text(touch?'マークへ移動':'WASDでマークへ',touch?'Move to the marker':'WASD toward the marker')); $('learnJumpCue').hidden=!trial;
-   $('learnLookCue').hidden=!trial||!touch||window.skyFollowCamera.mode!=='before';
+   $('learnLookCue').hidden=!trial||window.skyFollowCamera.mode!=='before';
    const id=trial?'controls':current.id;
    lastStage=id;document.body.dataset.learnAction=trial?(trialReached&&(g.stats.jumps||0)<=trialJumps?'tJump':''):coaching.action;ui.dataset.cue=trial?'trial':coaching.cue;ui.dataset.motion=trial?'toward':coaching.motion;
    const at=trial?course.trialGoal:coaching.at;

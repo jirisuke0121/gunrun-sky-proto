@@ -65,6 +65,7 @@
     // v6：石柱の跳び継ぎ（境内鬼ごっこの資料：歩いて上がれる石段はゾンビの上り口になる → 石柱に）。頭 1.2 m 角、1.1 m ずつ高くなる。?tv=stairs で v5 の石段に戻せる。
     const pillars = (id, list, part) => list.forEach(([e, n, top], i) => box(`${id}-${i + 1}`, e - 0.6, e + 0.6, n - 0.6, n + 0.6, DEEP, top, 'stone', 'slab', { part }));
     const STAIRS = TV.has('stairs');
+    const WIDE = TV.has('wide'); // 12/05 v7：足場を絞る前の形（下の「足場を絞る」の節）
     // ── 地面（池の所だけ -1.8 m）─────────────────────────────
     box('base', W_E, E_E, 2, 62, DEEP, POND, 'pond', 'slab', { part: '地面' });
     for (const [k, e0, e1, n0, n1] of [['w', W_E, -6, 2, 62], ['s', -6, 16, 2, 10], ['n', -6, 16, 34, 62], ['e', 16, E_E, 2, 62]]) box('ground-' + k, e0, e1, n0, n1, POND, 0, 'ground', 'slab', { part: '地面' });
@@ -246,8 +247,15 @@
 
     // ── 西僧房（北西。南北に長い棟が3本。谷 3.6 m を跳び移る）──────────────────────
     for (const [k, e0, e1, nm] of [['a', -18.4, -10, '西僧房（一）'], ['b', -6.4, 2, '西僧房（二）'], ['c', 5.6, 13, '西僧房（三）']]) {
-      flat('wmonk-' + k, e0, e1, 43, 57, R, 'wall', nm); gable('wmonk-' + k, e0, e1, 43, 57, R, RISE, nm, 'N', { end0: 1.0 }); }
+      // v7b：西僧房（二）は軒 4.4 m（両隣を院にしたので、追手が院の塀・門の屋根（3.5 m）から跳べる高さの差 0.9 m に。4.6 m だと北の下屋からしか追手が来ず、最初の追手が 21 秒になった）。
+      const ev = k === 'b' && !WIDE ? 4.4 : R;
+      // v8：西僧房（二）を 2 棟に分ける（北緯 48.7〜51.7 に幅 3 m の路地。両隣の院の門口と一直線）。棟の上を走って跳び越す。追手も跳べる（縁を整数から 0.7 ずらす）。?tv=v7 で 1 棟。
+      if (k === 'b' && !WIDE && !TV.has('v7')) { flat('wmonk-b', e0, e1, 43, 48.7, ev, 'wall', nm); gable('wmonk-b', e0, e1, 43, 48.7, ev, RISE, nm, 'N', { end0: 1.0 }); // 路地の側は棟を妻の端まで（棟から棟へ跳ぶ）
+        flat('wmonk-b2', e0, e1, 51.7, 57, ev, 'wall', nm + '・北'); gable('wmonk-b2', e0, e1, 51.7, 57, ev, RISE, nm + '・北', 'N'); continue; }
+      flat('wmonk-' + k, e0, e1, 43, 57, ev, 'wall', nm); gable('wmonk-' + k, e0, e1, 43, 57, ev, RISE, nm, 'N', { end0: 1.0 }); }
     flat('wmonk-b-low', -6.4, 2, 57, 59.5, DRUM, 'wood', '西僧房（二）の下屋');
+    // v7d：南にも下屋（3.5 m）。両隣を院にしたあと、開始位置（西僧房（二）の棟）へ最初の追手が 14〜15 秒かかる回が出た（16 回中 2 回）。追手が下屋から 0.9 m 登れる道を南にも。
+    if (!WIDE && !TV.has('nolows')) flat('wmonk-b-s-low', -6.4, 2, 41.6, 43, DRUM, 'wood', '西僧房（二）の下屋（南）');
     flat('wmonk-a-low', -18.4, -12, 38.8, 43, DRUM, 'wood', '西僧房（一）の下屋'); flat('wmonk-c-low', 5.6, 13, 40.2, 43, DRUM, 'wood', '西僧房（三）の下屋'); // （三）は下屋が無いと追手が届かなかった
 
     // ── 東僧房（東の端。南北に長い棟が2本、あいだに下屋）────────────────────────
@@ -261,7 +269,10 @@
     if (!TV.has('nochozu')) flat('chozuya', 74.6, 78, 19.4, 22.8, 3.0, 'stone', '手水舎'); // v6：南東の庭の地面 → 手水舎（3.0 m）→ 東僧房の下屋・東の塀（どちらも 3.5 m）。際どい跳び（東の塀の門）で落ちたときの戻り道。庭から上がる道が石段（山門の東）しか無かった。白箱では中まで詰まった箱（柱の上に浮いた屋根だと、下をくぐるだけで縁をつかめなかった）。
     // 東僧房の石段：東の路地 → 東僧房（北）の軒。ここから棟 → 登廊 → 五重塔の三層まで、追手が歩いて上がれる（無いと三層 1/12・四層 2/12 が 2分生存）。
     if (STAIRS) stairs('stair-emonk', 'N', 27.5, 33.5, 78.4, 80, 0, R, DEEP); else pillars('pillar-emonk', [[79, 28, 1.5], [79, 30, 2.6], [79, 32, 3.7]], '東僧房の石柱');
-    flat('emonk-n', 80, 88.4, 23, 40, R, 'wall', '東僧房（北）'); gable('emonk-n', 80, 88.4, 23, 40, R, RISE, '東僧房（北）', 'N', { end0: 1.0 });
+    // v8：東僧房（北）を 2 棟に分ける（北緯 29.7〜32.7 に幅 3 m の路地。棟の上を走って跳び越す。追手も跳べる）。北の棟に登廊。?tv=v7 で 1 棟。
+    if (!WIDE && !TV.has('v7')) { flat('emonk-n', 80, 88.4, 23, 29.7, R, 'wall', '東僧房（北）'); gable('emonk-n', 80, 88.4, 23, 29.7, R, RISE, '東僧房（北）', 'N', { end0: 1.0 });
+      flat('emonk-n2', 80, 88.4, 32.7, 40, R, 'wall', '東僧房（北）・奥'); gable('emonk-n2', 80, 88.4, 32.7, 40, R, RISE, '東僧房（北）・奥', 'N'); }
+    else { flat('emonk-n', 80, 88.4, 23, 40, R, 'wall', '東僧房（北）'); gable('emonk-n', 80, 88.4, 23, 40, R, RISE, '東僧房（北）', 'N', { end0: 1.0 }); }
 
     // ── 裏山と奥の院（北東の角。石垣 2.3 m の3段。百段は西の面に沿って上がる）────────────────
     flat('hill-1', 76, E_E, 43, 47, 2.3, 'stone', '裏山の一段目'); flat('hill-2', 76, E_E, 47, 51, R, 'stone', '裏山の二段目'); flat('hill-3', 76, E_E, 51, 62, 6.9, 'stone', '裏山の三段目');
@@ -316,14 +327,117 @@
     starts.push({ id: 'bell', at: [12.5, 26.5, R], face: [36, 32], name: '鐘楼' });
     starts.push({ id: 'chumon', at: [36, 17, R + CHUMON_RISE], face: [36, 32], name: '中門の棟' });
     starts.push({ id: 'kodo', at: [36, HIP ? 52.5 : 51.5, STEP + KODO_RISE], face: [36, 32], name: '講堂の棟' });
-    starts.push({ id: 'wmonk', at: [-2.2, 50, R + RISE], face: [36, 32], name: '西僧房（二）の棟' });
-    starts.push({ id: 'emonk', at: [84.2, 30, R + RISE], face: [36, 32], name: '東僧房（北）の棟' });
+    starts.push({ id: 'wmonk', at: [-2.2, WIDE || TV.has('v7') ? 50 : 46, R + RISE], face: [36, 32], name: '西僧房（二）の棟' }); // v8：2 棟に分けたので南の棟
+    starts.push({ id: 'emonk', at: [84.2, WIDE || TV.has('v7') ? 30 : 26.5, R + RISE], face: [36, 32], name: '東僧房（北）の棟' }); // v8：2 棟に分けたので南の棟
     starts.push({ id: 'kondo-low', at: [36, 26.2, R], face: [36, 10], name: '金堂の下の屋根' });
+
+    // ══ 12/05：足場を絞る＋堂の中を通る（docs/TEMPLE_FOOTING_PLAN_2026-12-05.md）══════════════════════════
+    // 測ると、3 m 以上の足場の 77% が「跳ばずに歩ける 100 ㎡ 以上の面」の上で、跳び移りは旧市街の約半分だった（tools/temple/footing.cjs）。
+    // 屋根を細くしても歩きでは縁から落ちない（段を付けても自動でよじ登る）ので、「切る」と「広い屋根を塀の線に置き換える」で絞る。
+    // ?tv=wide で STEP 1・2 の前の形、?tv=noinside で堂の中を詰めたまま（STEP 3 の前）。
+    // 切れ目の縁は整数の座標から 0.3 か 0.7 ずらす：追手の経路の点（1 m の格子・縁から 0.3 m 以上内側）の間が 4 m になり、追手も跳べる（塔の初層 ↔ 西回廊と同じ）。
+    const INSIDE = !TV.has('noinside'), whole = {};
+    const drop = test => { for (let i = solids.length - 1; i >= 0; i--) if (test(solids[i])) solids.splice(i, 1); };
+    // 箱から (e0〜e1, n0〜n1, h0〜h1) をくり抜く。残りは最大 6 個の箱に分ける（種類・印はそのまま）。元の外形は whole に残す（見た目の皮が使う）。
+    const carve = (test, e0, e1, n0, n1, h0, h1) => { const out = [];
+      for (let i = solids.length - 1; i >= 0; i--) { const s = solids[i]; if (!test(s)) continue;
+        if (s.e1 <= e0 || s.e0 >= e1 || s.n1 <= n0 || s.n0 >= n1 || s.h1 <= h0 || s.h0 >= h1) continue;
+        const base = s.id.split('#')[0]; if (!whole[base]) whole[base] = { id: base, e0: s.e0, e1: s.e1, n0: s.n0, n1: s.n1, h0: s.h0, h1: s.h1, kind: s.kind, type: s.type };
+        solids.splice(i, 1); const piece = (k, a) => { const p = { ...s, ...a, id: `${base}#${(carve.n = (carve.n || 0) + 1)}` }; if (p.e1 - p.e0 > 0.01 && p.n1 - p.n0 > 0.01 && p.h1 - p.h0 > 0.01) out.push(p); };
+        piece(0, { e1: e0 }); piece(1, { e0: e1 });                                     // 東西の外
+        const E0 = Math.max(s.e0, e0), E1 = Math.min(s.e1, e1);
+        piece(2, { e0: E0, e1: E1, n1: n0 }); piece(3, { e0: E0, e1: E1, n0: n1 });     // 南北の外
+        const N0 = Math.max(s.n0, n0), N1 = Math.min(s.n1, n1);
+        piece(4, { e0: E0, e1: E1, n0: N0, n1: N1, h1: h0 }); piece(5, { e0: E0, e1: E1, n0: N0, n1: N1, h0: h1 }); } // 上下の外
+      solids.push(...out); };
+    const idIs = (...ids) => s => ids.includes(s.id.split('#')[0]);
+    const footprint = [];  // STEP ごとに変えた範囲（設計書の図と検査が読む）
+    if (!WIDE) {
+      // STEP 1-a：外周の築地塀に切れ目（幅 3 m・胴ごと地面まで）。奥は崖の壁なので外へは出られない。
+      const cutE = (id, a) => { carve(idIs(id, id + '-cap'), a, a + 3, -99, 99, -99, 99); footprint.push({ step: 1, what: '塀の切れ目', e: [a, a + 3], id }); };
+      const cutN = (id, a) => { carve(idIs(id, id + '-cap'), -99, 99, a, a + 3, -99, 99); footprint.push({ step: 1, what: '塀の切れ目', n: [a, a + 3], id }); };
+      //   v7b：切れ目は長い塀 1 本に 1〜2 か所だけ（区間を 22 m 以上残す）。14 か所にしたら、区間が短くなって同じ区間の上に追手の出現の候補が無くなり、
+      //   止まって撃つと外周の塀（北）で 2 分生き残る回が出た（8 回中 2 回・最初の追手 27 秒）。東の塀（38 m）は切らない。
+      //   西の塀の切れ目（北緯 32.7）も、切れ目の端で止まって撃つと 2 分生き残る回が出た（北から来る追手が切れ目で 1 体ずつ跳んで撃たれる）ので切らない。
+      cutE('outer-s-w', -1.3); cutE('outer-s-e', 65.7);
+      for (const a of [2.3, 39.3]) cutE('outer-n', a); // 東経 60〜72 は灯籠渡りの着地なので切らない
+      // STEP 1-b：池まわり（弁天堂・池の門の屋根・渡廊・池の塀が一続きの 274 ㎡ だった）を、渡廊の 2.7 m の跳びで切る。
+      //   v7b：池の塀と池の門の屋根の間も切ったら、池の門の屋根（下が空いていて追手がよじ登れない）が跳んでしか来られない島になり、止まって撃つと 8 回とも 2 分生き残った。塀はつないだまま。
+      carve(idIs('roka'), -99, 99, 26.8, 29.5, -99, 99); drop(s => s.id === 'roka-post-3w' || s.id === 'roka-post-3e');
+      footprint.push({ step: 1, what: '池の切れ目', list: ['渡廊 北緯 26.8〜29.5'] });
+      // STEP 1-c：講堂へ歩いて上がる石段は東の 1 本を外す（北回廊の屋根から 1.6 m のよじ登りで上がる。人も追手も登れる高さ）。
+      //   v7e：2 本とも外すと、開始位置の候補「講堂の棟」へ最初の追手が 12 秒を超える回が 16 回中 4 回（最長 15.3 秒）になった。西の 1 本を残すと 1 回（12.6 秒）。
+      //   東を残す形は 3 回（最長 15.6 秒）。?tv=nokodostairw で 2 本とも外した形、?tv=kodostaire で東も残す。
+      drop(s => (s.stair === 'stair-kodo-e' && !TV.has('kodostaire')) || (s.stair === 'stair-kodo-w' && TV.has('nokodostairw')));
+
+      // v8（本人：跳ぶ所が増えた方が楽しい）：関所にならない切れ目だけを足す＝切れ目の両側に、追手が地面からよじ登れる面か、別の道がある所。
+      if (!TV.has('v7')) {
+        // 北回廊の屋根に切り欠き 2 つ（幅 3.4 m・底 3.4 m。ほかの 3 辺の切り欠きと同じ。人は跳び、追手は底へ降りて登り直す＝追手の入口にもなる）。
+        for (const a of [27.3, 41.3]) { carve(s => /^roof-n-/.test(s.id.split('#')[0]), a, a + 3.4, 44.9, 49.1, NOTCH + 0.01, 99); footprint.push({ step: 8, what: '北回廊の切り欠き', e: [a, a + 3.4] }); }
+        // 池の塀（北）のまんなかに切れ目 2.7 m（西は地面で追手がどこからでも登れる。池の門の屋根は南の区間で池の塀とつながったまま）。
+        carve(idIs('wall-pond-n', 'wall-pond-n-cap'), -99, 99, 34.7, 37.4, -99, 99); footprint.push({ step: 8, what: '池の塀（北）の切れ目', n: [34.7, 37.4] });
+      }
+      // STEP 2：僧房 3 棟と経蔵を「院」（築地塀の庭＋まんなかの小さな堂）に。8 × 14 m の平らに走れる屋根が、塀の線と跳び移りになる。
+      //   塀：笠 1.4 m・3.5 m（人は下から登れず、追手は登れる）。長い辺のまんなかに門口 3 m（追手も跳べる）。
+      //   小堂：軒 3.5 m（塀と同じ。人は庭から登れず、追手は庭のどこからでも登れる）・棟 4.1 m。幅 3.3 m の中に、軒の帯 2 本と棟に経路の点が 1 列ずつ乗るように置いた。
+      //   v7b：はじめ軒 4.4 m（塀から 0.9 m 上がる）にしたら、追手は塀から 1 体ずつ跳んで来るしかなく、止まって撃つと小堂の上で 2 分生き残る回が出た（経蔵 5/8）。
+      //   v7c：軒を塀と同じにしても、四方を跳びで囲まれた小堂は 1 体ずつ跳んで来る所になった（東僧房（南）3/8）。小堂の片方の端を塀につなげ（歩いて渡れる）、跳ばずに来られる道を 1 本残す。
+      //   石柱の 3 連（1.5／2.6／3.7 m）：庭へ落ちた人が塀の上へ戻る道。
+      const HALL_EAVE = TV.has('hall44') ? 4.4 : DRUM;
+      const yard = (id, part, e0, e1, n0, n1, o) => {
+        const g = o.gateN, T = 1.4;
+        drop(s => s.id === id || s.gable === id); for (let i = gables.length - 1; i >= 0; i--) if (gables[i].id === id) gables.splice(i, 1);
+        for (const k of o.dropAlso || []) drop(s => s.id === k);
+        tsuiji(`${id}-yw1`, e0, e0 + T, n0, o.gateW === false ? n1 : g, `${part}の院の塀`); if (o.gateW !== false) tsuiji(`${id}-yw2`, e0, e0 + T, g + 3, n1, `${part}の院の塀`);
+        tsuiji(`${id}-ye1`, e1 - T, e1, n0, o.gateE === false ? n1 : g, `${part}の院の塀`); if (o.gateE !== false) tsuiji(`${id}-ye2`, e1 - T, e1, g + 3, n1, `${part}の院の塀`);
+        const gs = o.gateS; tsuiji(`${id}-ys1`, e0 + T, gs ? gs : e1 - T, n0, n0 + T, `${part}の院の塀`); if (gs) tsuiji(`${id}-ys2`, gs + 3, e1 - T, n0, n0 + T, `${part}の院の塀`);
+        const gn = o.gateNorth; tsuiji(`${id}-yn1`, e0 + T, gn ? gn : e1 - T, n1 - T, n1, `${part}の院の塀`); if (gn) tsuiji(`${id}-yn2`, gn + 3, e1 - T, n1 - T, n1, `${part}の院の塀`);
+        const [a0, a1, h0n, h1n] = o.hall;
+        flat(`${id}-hall`, a0, a1, h0n, h1n, HALL_EAVE, 'wall', `${part}の小堂`); gable(`${id}-hall`, a0, a1, h0n, h1n, HALL_EAVE, 0.6, `${part}の小堂`, 'N', { band: 1.0, rw: 0.35 });
+        if (o.pillars) pillars(`${id}-pillar`, o.pillars, `${part}の院の石柱`);
+        for (const [k, ge0, ge1, gn0, gn1] of o.gatehouses || []) tsuiji(`${id}-gh-${k}`, ge0, ge1, gn0, gn1, `${part}の院の門の屋根`);
+        footprint.push({ step: 2, what: '院', id, part, e: [e0, e1], n: [n0, n1], hall: o.hall });
+      };
+      yard('emonk-s', '東僧房（南）', 80, 88.4, 7, 20, { gateN: 12.7, hall: [82.4, 85.7, 11, 18.6], pillars: [[82, 9, 3.7], [84, 9, 2.6], [86, 9, 1.5]] });
+      yard('wmonk-a', '西僧房（一）', -18.4, -10, 43, 57, { gateN: 48.7, hall: [-15.7, -12.4, 47.5, 55.6], pillars: [[-16.4, 45, 3.7], [-14.4, 45, 2.6], [-12.4, 45, 1.5]], gatehouses: TV.has('v7') ? [['e', -10, -8.4, 44.5, 48.7]] : [['e', -10, -8.4, 44.5, 48.7], ['e2', -10, -8.4, 51.7, 55.9]] }); // v8：西僧房（二）を 2 棟に分けたので、北の棟の前にも門の屋根（追手が 0.9 m 跳べる道。無いと北の棟で止まって撃つと 12 回中 1 回が 2 分）
+      // 西僧房（三）は幅 7.4 m だと庭が狭すぎる（小堂の脇の路地が 0.6 m）ので、西へ 1 m 広げて他と同じ 8.4 m に。東は回廊へ跳ぶ受けの門の屋根。
+      yard('wmonk-c', '西僧房（三）', 4.6, 13, 43, 57, { gateN: 48.7, hall: [7.3, 10.6, 47.5, 55.6], pillars: [[6.6, 45, 3.7], [8.6, 45, 2.6], [10.6, 45, 1.5]], gatehouses: [['e', 13, 14, 43, 47]] });
+      // 経蔵：東は下屋（池の塀へ跳ぶ受け）を残すので、門口は西と北（池の門の屋根の下へ抜ける）。南の下屋は外す。
+      yard('sutra', '経蔵', -19, -11, 13, 23, { gateN: 16.7, gateE: false, gateNorth: -16.7, hall: [-16.6, -13.3, 14.4, 20], dropAlso: ['sutra-low'] });
+    }
+
+    // STEP 3：堂の中を通る道。軒の下の列（外から 3 m）は埋めたまま残す：中を抜くと、その列で追手のよじ登りの辺が消えて屋根が安全地帯になる。
+    //   扉は付けない（開いたまま）。追手も人と同じに通れる（旧市街の「入るまで追手は入れない」決まりは持ち込まない）。
+    if (INSIDE) {
+      const KL = idIs('kondo-low'), KLALL = s => /^kondo-low(-[wesn]\d+)?$/.test(s.id.split('#')[0]);
+      // 金堂：基壇（1.2 m）の上の部屋 14 × 8 m（上の堂の真下、天井 4.6 m）。南・北・東に口（高さ 2.7 m。外の 3 m は軒の下を抜けるトンネル）。
+      carve(KL, 29, 43, 28, 36, 1.2, 4.3);
+      carve(KL, 34.5, 37.5, 25, 28, 1.2, 3.9); carve(KL, 31.5, 34.5, 36, 39, 1.2, 3.9); carve(KL, 43, 46, 28, 30.8, 1.2, 3.9);
+      // 北の口の外に、基壇（1.2 m）から庭へ降りる石段。歩きでは縁から落ちないので、段が無いと口の外で止まった。北の口は灯籠（北）の正面を避けて西寄り。
+      //   v7b：東の口の石段は外した（灯籠（東）の南の面をふさぎ、止まって撃つと灯籠で 2 分生き残る回が出た）。東の口からは基壇の縁を跳んで降りる。
+      stairs('stair-kondo-n', 'N', 41.6, 40, 31.6, 34.4, 0, 1.2, DEEP);
+      // 南東の隅の脇壇（1.0 m）の真上を、下の屋根まで抜く（破れ屋根）。人は脇壇から 2.5〜2.9 m よじ登って屋根へ。
+      //   西の面（北緯 30〜34）に開けると、石幢から跳んで来た人の着地点（軒から 1.5 m 内側）が穴になった。南の面の東寄り（参道の正面の口と東の口の間）に開ける。
+      carve(KLALL, 39.5, 43, 26.5, 28, 1.2, 99);
+      // v7d：穴は人だけ。脇壇を mono（上に追手の経路の点を作らない）にして、追手は穴を上りも下りもしない（堂の中は口から通る）。
+      //   追手も穴をよじ登れる形（?tv=holeup）は、止まって撃つと破れ屋根の縁で 12 回中 1 回が 2 分（追手が穴を 1 体ずつ登って来て撃たれる。堂の中が無い形は最長 55 秒）。
+      //   穴を広げる（5.4 m）と 2/12、脇壇を 1.6 m に上げても 1/8 で直らなかった（本人と合意して人だけに。docs/TEMPLE_FOOTING_PLAN_2026-12-05.md の 8 章）。
+      box('kondo-wakidan', 39.5, 43, 26.5, 28, 1.2, 2.2, 'wood', TV.has('holeup') ? 'slab' : 'mono', { part: '金堂の脇壇（破れ屋根の下）' });
+      box('kondo-dais', 32, 40, 30.5, 33.5, 1.2, 2.2, 'wood', 'slab', { part: '金堂の須弥壇' }); box('kondo-buddha', 34.5, 37.5, 31, 33, 2.2, 3.8, 'gold', 'mono', { part: '金堂の本尊' });
+      // 講堂：中庭の北の壁（回廊の壁 4 m ＋ 講堂の壁）を抜けて、中で東か西へ。部屋 21 × 8 m・天井 3.4 m。
+      const KD = idIs('kodo'), RN = idIs('ring-n-b');
+      carve(KD, 25.5, 46.5, 48.5, 56.5, 0, 3.4); carve(RN, 25.5, 46.5, 48.5, 49, 0, 3.4);
+      carve(RN, 34.5, 37.5, 45, 49, 0, 3.4); carve(KD, 34.5, 37.5, 47, 48.5, 0, 3.4);
+      // 石段（北緯 49〜53）を残した側の口は北へずらす
+      { const w = TV.has('nokodostairw') ? 51.5 : 53.6, e = TV.has('kodostaire') ? 53.6 : 51.5; carve(KD, 24, 25.5, w, w + (w > 52 ? 2.8 : 3), 0, 3.0); carve(KD, 46.5, 48, e, e + (e > 52 ? 2.8 : 3), 0, 3.0); }
+      box('kodo-dais', 32, 40, 54.5, 56.5, 0, 1.0, 'wood', 'slab', { part: '講堂の須弥壇' }); box('kodo-buddha', 35, 37, 54.9, 56.3, 1.0, 2.4, 'gold', 'mono', { part: '講堂の本尊' }); // 本尊の見た目に当たりを付ける（無いと須弥壇の上で体が本尊に埋まった）
+      footprint.push({ step: 3, what: '金堂の中', room: [29, 43, 28, 36], hole: [39.5, 43, 26.5, 28] }, { step: 3, what: '講堂の中', room: [25.5, 46.5, 48.5, 56.5] });
+    }
 
     for (const [text, e, n, h] of [['山門', 36, 5.8, GU + GR], ['中門', 36, 17, 6.1], ['金堂', 36, 32, KONDO + KONDO_RISE], ['講堂', 36, 51.5, 7.7], ['五重塔', 66, 32, 17], ['鐘楼', 12.5, 26.5, 4.6],
       ['弁天堂', 4, 13.7, 4.5], ['経蔵', -15, 18, 6.1], ['奥の院', 86.5, 57.3, 9.2], ['雲の池', 5, 20, -1.8]]) labels.push({ text, e, n, h });
 
-    return { version: 'temple-v6-design', name: '暁鐘の寺', english: 'Dawn Bell Temple',
+    return { version: WIDE ? 'temple-v6-design' : 'temple-v7-footing', name: '暁鐘の寺', english: 'Dawn Bell Temple', whole, footprint,
       bounds: { e: [W_E - 2, E_E + 2], n: [0, 64], h: [POND, 17] }, origin: { e: 36, n: 32 },
       tiers: { ground: 0, pond: POND, wall: WALL, notch: NOTCH, drum: DRUM, roof: R, step: STEP, hall: HALL, pagoda: [R, 7.6, 10.6, 13.6] },
       solids, gables, hips, torii, ladders, zips, bars, barrels, pads, ropes, hooks, starts, labels,
@@ -337,7 +451,7 @@
   const at = (e, n, h) => [e - MAP.origin.e, h, MAP.origin.n - n];
 
   // 白箱の色（世界観の素材の決まり：石／漆喰と弁柄の木組み／瓦／素木／黄・橙は目印だけ）
-  const COLORS = { ground: 0xb9ad98, pond: 0x8fa3b3, stone: 0x9a9690, wall: 0xe6dccb, roof: TV.has('plainlook') ? 0x4d5560 : 0x5f5953, wood: 0xb08a5e, post: 0x8a3b2a, rock: 0x8a8174 };
+  const COLORS = { ground: 0xb9ad98, pond: 0x8fa3b3, stone: 0x9a9690, wall: 0xe6dccb, roof: TV.has('plainlook') ? 0x4d5560 : 0x5f5953, wood: 0xb08a5e, post: 0x8a3b2a, rock: 0x8a8174, gold: 0x9c7a3c };
 
   function build({ ne, Mh, ld, us }) {
     for (const s of MAP.solids) {
@@ -423,7 +537,7 @@
       for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4]; quad(k, V(p[0], p[1], h0), V(r[0], r[1], h0), V(r[0], r[1], h1), V(p[0], p[1], h1)); }
       if (![[e0, n0], [e1, n0], [e1, n1], [e0, n1], [(e0 + e1) / 2, (n0 + n1) / 2]].some(([e, n]) => standBelow(e, n, h0 - 1.95, h0))) quad(k, V(e0, n0, h0), V(e0, n1, h0), V(e1, n1, h0), V(e1, n0, h0)); };
     for (const [k, e, n, h] of finials) pyramid(k, e - 0.28, e + 0.28, n - 0.28, n + 0.28, h, 0.75);
-    const byId = id => MAP.solids.find(s => s.id === id);
+    const byId = id => MAP.solids.find(s => s.id === id) || (MAP.whole || {})[id]; // 12/05：くり抜いた箱（金堂の下の屋根など）は元の外形で飾る
     // 12/05：五重塔の最上の屋根は寄棟の段（hip('pagoda-hip')）が屋根を描く。?tv=cappyramid のときだけ前の四角錐。相輪は前と同じ高さ（棟の上）。
     const cap = byId('pagoda-cap'); if (cap) { if (!(MAP.hips || []).some(h => h.id === 'pagoda-hip')) pyramid('roof', cap.e0, cap.e1, cap.n0, cap.n1, cap.h1, 2.6); const ce = (cap.e0 + cap.e1) / 2, cn = (cap.n0 + cap.n1) / 2; prism('gold', ce - 0.16, ce + 0.16, cn - 0.16, cn + 0.16, cap.h1 + 2.4, cap.h1 + 6.4); pyramid('gold', ce - 0.5, ce + 0.5, cn - 0.5, cn + 0.5, cap.h1 + 2.5, 0.5); }
     // 12/05：鐘楼の屋根は寄棟の段（hip('bell-hip')）が屋根を描く。?tv=bellpyramid のときだけ前の四角錐。
@@ -621,6 +735,25 @@
           const rs = Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8; let r = 0; for (let d = 0.25; d <= 2.0001; d += 0.25) { const g = topUnder(e + Math.cos(a) * d, n + Math.sin(a) * d, f + 0.3); if (Math.abs(g - f) > 0.06) break; r = d; } return r; });
           if (rs.filter(r => r >= 0.75).length >= 6) poolAt.push([e, n, f, rs, Math.max(0.35, 1 - (yb - f) / 4)]); };
         const lamp = (e, n, h, w = 0.36, t = 0.55) => { glowAt.push([e, n, h - t / 2, Math.min(1.4, Math.max(1.0, w * 3))]); if (SURF && !TV.has('nopool')) pool(e, n, h - t); ring('lamp', e, n, w / 2, h - t, h, 8); ring('ridge', e, n, w / 2 + 0.03, h, h + 0.07, 8); ring('ridge', e, n, w / 2 + 0.03, h - t - 0.07, h - t, 8); };
+        // 12/05 v7：堂の中（金堂・講堂）。天井に垂木（瓦の材質の下向きの面＝軒裏と同じ模様）、床に板、壁の腰板と朱の柱、須弥壇の上の本尊、吊り灯籠 2 つ。当たりは変えない。
+        //   柱は壁ぎわ（0.12 m 内側）で、口（壁の無い所）には立てない。白い箱の部屋に見えた（12/05 撮影）。
+        for (const fp of MAP.footprint || []) if (fp.room) { const [e0, e1, n0, n1] = fp.room, kondo = fp.what === '金堂の中', fl = kondo ? 1.2 : 0, ce = kondo ? 4.6 : 3.4;
+          quad('roof', V(e0, n0, ce - 0.015), V(e1, n0, ce - 0.015), V(e1, n1, ce - 0.015), V(e0, n1, ce - 0.015));
+          quad('deck', V(e0, n0, fl + 0.012), V(e0, n1, fl + 0.012), V(e1, n1, fl + 0.012), V(e1, n0, fl + 0.012));
+          const wallAt = (e, n) => blocked(e, n, fl + 0.5, ce - 0.3);
+          for (const [a, b, fixed, ns, dir] of [[e0, e1, n0, false, 1], [e0, e1, n1, false, -1], [n0, n1, e0, true, 1], [n0, n1, e1, true, -1]]) {
+            const k = Math.max(1, Math.round((b - a) / 2.4));
+            for (let i = 0; i < k; i++) { const t0 = a + (b - a) * i / k, t1 = a + (b - a) * (i + 1) / k, m = (t0 + t1) / 2, out = fixed - dir * 0.2, [we, wn] = ns ? [out, m] : [m, out]; if (!wallAt(we, wn)) continue;
+              const P = (t, h) => ns ? V(fixed + dir * 0.03, t, h) : V(t, fixed + dir * 0.03, h); quad('wains', P(t0, fl), P(t1, fl), P(t1, fl + 0.9), P(t0, fl + 0.9)); quad('post', P(t0, ce - 0.55), P(t1, ce - 0.55), P(t1, ce - 0.4), P(t0, ce - 0.4)); }
+            for (let i = 0; i <= k; i++) { const t = a + (b - a) * i / k, [pe, pn] = ns ? [fixed + dir * 0.15, t] : [t, fixed + dir * 0.15], out = fixed - dir * 0.2, [we, wn] = ns ? [out, t] : [t, out];
+              if (!wallAt(we, wn) || blocked(pe, pn, fl + 0.3, fl + 2)) continue; prism('post', pe - 0.15, pe + 0.15, pn - 0.15, pn + 0.15, fl, ce); } }
+          // 本尊：蓮の台・体・頭・肉髻と、背の光（縦の八角の板）。当たりは本尊の箱（金堂）または無し（講堂）。
+          const bud = MAP.solids.find(s => s.id === (kondo ? 'kondo-buddha' : 'kodo-buddha')); if (bud && bud.block && bud.block.mesh) bud.block.mesh.visible = false;
+          const be = kondo ? 36 : 36, bn = kondo ? 32 : 55.6, bh = kondo ? 2.2 : 1.0, sc = kondo ? 1 : 0.8;
+          block1('gold', be - 1.3 * sc, be + 1.3 * sc, bn - 0.85 * sc, bn + 0.85 * sc, bh, bh + 0.3 * sc); block1('gold', be - 0.75 * sc, be + 0.75 * sc, bn - 0.55 * sc, bn + 0.55 * sc, bh + 0.3 * sc, bh + 1.05 * sc);
+          block1('gold', be - 0.32 * sc, be + 0.32 * sc, bn - 0.3 * sc, bn + 0.3 * sc, bh + 1.05 * sc, bh + 1.5 * sc); pyramid('gold', be - 0.18 * sc, be + 0.18 * sc, bn - 0.18 * sc, bn + 0.18 * sc, bh + 1.5 * sc, 0.2 * sc);
+          { const hn = bn + 0.62 * sc, hc = bh + 1.2 * sc, r = 0.8 * sc; for (let i = 0; i < 8; i++) { const a0 = i / 8 * Math.PI * 2, a1 = (i + 1) / 8 * Math.PI * 2; tri('gold', V(be, hn, hc), V(be + Math.cos(a0) * r, hn, hc + Math.sin(a0) * r), V(be + Math.cos(a1) * r, hn, hc + Math.sin(a1) * r)); } }
+          for (const de of [-3, 3]) lamp(be + de, bn - (kondo ? 2.2 : 1.6), ce - 0.35, 0.34, 0.5); }
         // 大鳥居：鳥居の列の入口（回廊の北東の角）。道の上 3 m に笠木。境内のどこからでも朱が見える。
         { const c = 58.8, a0 = 44.6, a1 = 49.4, top = 7.6, P = (e0, e1, n0, n1, h0, h1, k = 'vermil') => prism(k, e0, e1, n0, n1, h0, h1);
           for (const a of [a0, a1]) { P(c - 0.32, c + 0.32, a - 0.32, a + 0.32, 0.5, top - 0.55); P(c - 0.4, c + 0.4, a - 0.4, a + 0.4, -0.05, 0.5, 'ridge'); }

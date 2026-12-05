@@ -998,6 +998,31 @@
 997	暁鐘の寺は試作マップのため、ランキングはまだありません。	Dawn Bell Temple is a trial map, so it has no ranking yet.
 998	試作マップ（暁鐘の寺）のため送信しません	Not sent: trial map (Dawn Bell Temple)
 999	試作マップの順位です。地形を作り直したときは、新しい順位に分けます。全難易度の最高スコア順（難易度の倍率を反映）。	Trial-map ranking. If the terrain is rebuilt, rankings start fresh. Ordered by best score across all difficulties (difficulty multiplier applied).
+1000	⚠ 群れが来る	⚠ A horde is coming
+1001	⚠ 夜明け前の総攻め	⚠ The last push before dawn
+1002	⚠ 回り込み — 前と後ろから	⚠ Cut off — from front and back
+1003	⚠ 夜明け前の総攻め — 前と後ろから	⚠ The last push before dawn — from front and back
+1004	⚠ 犬の群れ	⚠ A pack of dogs
+1005	⚠ 挟み撃ち — 前と後ろから	⚠ Pincer — from front and back
+1006	⚠ 大物が来る	⚠ A big one is coming
+1007	⚠ 包囲 — 前と後ろから	⚠ Surrounded — from front and back
+1008	犬が来る	Dogs are coming
+1009	クリックしてスタート	Click to start
+1010	そのまま選べます。画面をクリックすると試せます。	Choose now, or click a picture to try it.
+1011	画面をクリックして試す	Click the picture to try
+1012	ドラッグで見回す	Drag to look around
+1013	ひし形のマークへ向いて Q	Face the diamond marker and press Q
+1014	本編と同じフック	The same hook as the main game
+1015	赤い爆破マークで Q	Press Q at the red blast marker
+1016	赤い爆破マークが出たら Q	Press Q when the red blast marker appears
+1017	ジップは行き先ボタン。向き＋ジャンプでも乗れます。	Zip: tap a destination button. You can also board by facing it and jumping.
+1018	ジップは乗りたい方を向いてジャンプ	Zip: face the line you want and jump
+1019	タップ ／ Q	Tap / Q
+1020	ドラム缶をタップ ／ Qキー	Tap the barrel / Q key
+1021	おすすめ	Recommended
+1022	キー操作	Keys
+1023	前後・曲がる	Forward/back · turn
+1024	一時停止・つづける	Pause / resume
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left
@@ -1020,7 +1045,7 @@ p18	^追跡 ([\\d.]+)秒$	Chased $1 s
 p19	^有効ダメージ ([\\d.]+) × 2点 × ([\\d.]+)$	Effective damage $1 × 2 pts × $2
 p20	^(\\d+)体 × 30点 × ([\\d.]+)$	$1 kills × 30 pts × $2
 p21	^銃撃・撃破なしで完走 小計 × ([\\d.]+)$	Finished with no shots and no kills: subtotal × $1
-p22	^(イージー|ノーマル|ハード|超ベリーハード|入門モード) パルクール ×([\\d.]+)$	FN
+p22	^(イージー|ノーマル|ハード|超ベリーハード|入門モード) (?:パルクール|未発砲ボーナス) ×([\\d.]+)$	FN
 p23	^(イージー|ノーマル|ハード|超ベリーハード) 難易度ボーナス ×([\\d.]+)（\\+(\\d+)%）$	FN
 p24	^\\+(\\d+)点\\/秒$	+$1 pts/s
 p25	^\\+(\\d+)\\/(\\d+)秒$	+$1 / $2 s
@@ -1066,7 +1091,7 @@ p64	^やり直し — ライフ (\\d+)$	Retry — life $1
 p65	^分身発動中 残り(.+)$	Decoy active — $1 left
 p66	^分身 再使用まで(.+)秒$	Decoy ready in $1 s
 p67	^ゾンビが周辺を捜索中 · (\\d+)秒$	Zombies searching nearby · $1 s
-p68	^ライフ (.+) 閃光弾 (.+) 撃破 (.+)（落下 (.+)） ゾンビ (.+)$	Life $1 · Flashbangs $2 · Kills $3 (drops $4) · Zombies $5
+p68	^ライフ (.+) 閃光[弾玉] (.+) 撃破 (.+)（落下 (.+)） ゾンビ (.+)$	Life $1 · Flashbang $2 · Kills $3 (drops $4) · Zombies $5
 p69	^(塔の上|屋上|東の隙間の先|北の梁の中央|南の橋|空中の梁|非常階段の踊り場|外階段の踊り場|北西の角|東の足場|西の広場) (\\d+) ?m$	FN
 p70	^(イージー|ノーマル|ハード) ボーナス \\+(\\d+)%（×([\\d.]+)）$	FN
 p71	^ボーナス \\+(\\d+)%（×([\\d.]+)）$	Bonus +$1% (×$2)

@@ -45,7 +45,7 @@ const port=Number(process.env.SKY_TEST_PORT||18806),base=`http://127.0.0.1:${por
   assert.equal(await splash(page),true,'first visit shows the start card');
   assert.equal(await page.locator('#onbName').isVisible(),false,'no nickname field up front');
   assert.equal(await dialog(page),false);
-  assert.equal(await page.textContent('#onbStartLabel'),'タップしてスタート');
+  assert.equal(await page.textContent('#onbStartLabel'),'クリックしてスタート','a mouse user is told to click');
   assert.equal(await page.textContent('.onb-splash-intro'),'ゾンビから2分間逃げろ。');assert.match(await page.textContent('.onb-splash-sub'),/銃・アイテム・地形/);assert.equal(await page.locator('#onbSplash kbd').count(),0,'controls are not explained on the start card (they are chosen on the next screen)');
   assert.equal(await page.evaluate(()=>localStorage.getItem('gunrun-onboarding-v1')),null,'not recorded until the player starts');
   await page.click('#onbStart');

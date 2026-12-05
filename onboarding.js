@@ -116,7 +116,7 @@
       : '画面の右側に指を置き、横へ動かして見回します。左側の移動と一緒に使えます';
     $('onbIntro').hidden = !window.skyGuidedCourse;
     root.hidden = false; document.body.classList.add('onb-open'); syncIntro();
-    if (kind === 'name') input.focus({ preventScroll: true }); else buildTips();
+    if (kind === 'name') input.focus({ preventScroll: true }); else { buildTips(); $('onbMain').focus({ preventScroll: true }); }
   }
   function closeDialog() { stopTips(); root.hidden = true; document.body.classList.remove('onb-open'); }
   // ---- Name gate (2026-11-28) ----
@@ -146,7 +146,12 @@
   $('onbMain').addEventListener('click', () => { if (root.dataset.required) return; if (mode === 'name' && !input.value.trim()) { closeDialog(); return; } if (commitName()) closeDialog(); });
   $('onbSettings').addEventListener('click', () => { if (!commitName()) return; closeDialog(); $('bSettings')?.click(); });
   input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); $(mode === 'name' ? 'onbSave' : 'onbIntro').click(); } });
-  root.addEventListener('keydown', event => { if (event.key === 'Escape' && !root.dataset.required) $('onbMain').click(); });
+  // 12/05: listen on the document. Focus stays on the button that opened the dialog (outside it), so a listener on the
+  // dialog itself never heard Esc with a mouse user.
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || root.hidden || root.dataset.required || event.repeat) return;
+    event.preventDefault(); event.stopImmediatePropagation(); $('onbMain').click();
+  }, true);
   if (startButton) new MutationObserver(syncIntro).observe(startButton, { attributes: true, attributeFilter: ['disabled'] });
 
   // Always reachable from the home screen: the tips (the nickname is edited from the name chip).
@@ -156,6 +161,9 @@
 
   // ---- First visit: one start card, then straight into the 入門 course ----
   let splash;
+  // 12/05: a mouse user clicks. Same touch test as the rest of the game (follow-camera.js), with a fallback before it loads.
+  const touchUI = () => window.skyFollowCamera ? !!window.skyFollowCamera.touchDevice : matchMedia('(pointer: coarse)').matches;
+  const startLabel = () => touchUI() ? 'タップしてスタート' : 'クリックしてスタート';
   function showSplash() {
     splash = make('div', { id: 'onbSplash' });
     splash.setAttribute('role', 'dialog'); splash.setAttribute('aria-modal', 'true'); splash.setAttribute('aria-labelledby', 'onbSplashTitle');
@@ -164,16 +172,26 @@
       <h1 id="onbSplashTitle">空中回廊<span>追跡</span></h1>
       <p class="onb-splash-intro">ゾンビから2分間逃げろ。</p>
       <p class="onb-splash-sub">銃・アイテム・地形を駆使して、とにかく逃げ切れ。</p>
-      <button id="onbStart" type="button" class="onb-start"><span id="onbStartLabel">タップしてスタート</span><span aria-hidden="true">❯❯</span></button>
+      <button id="onbStart" type="button" class="onb-start"><span id="onbStartLabel">${startLabel()}</span><span aria-hidden="true">❯❯</span></button>
       <p class="onb-splash-note">入門は記録・ランキングに反映されません。</p>
-    </div><a class="onb-privacy" href="./privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>`;
+    </div><div class="onb-lang"></div><a class="onb-privacy" href="./privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>`;
     splash.querySelector('.onb-splash-scene').style.backgroundImage = location.pathname.endsWith('canyon.html') ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp')`;
     ($('app') || document.body).append(splash); document.body.classList.add('onb-open');
     const start = $('onbStart');
-    const sync = () => { const ready = courseReady(); start.disabled = !ready; $('onbStartLabel').textContent = ready ? 'タップしてスタート' : '読み込み中…'; };
+    const sync = () => { const ready = courseReady(); start.disabled = !ready; $('onbStartLabel').textContent = ready ? startLabel() : '読み込み中…'; };
     sync(); if (startButton) new MutationObserver(sync).observe(startButton, { attributes: true, attributeFilter: ['disabled'] });
+    // 12/05: the language selector is shown on the card too (it otherwise appears only on the home screen, after the
+    // 入門 course). home-focus.js moves it into the home footer when it loads, so take it once everything has run.
+    let langHome = null;
+    const adoptLang = () => {
+      const lt = $('langToggle'), slot = splash?.querySelector('.onb-lang');
+      if (!lt || !slot || !splash.isConnected || lt.parentElement === slot) return;
+      langHome = lt.parentElement; slot.append(lt);
+    };
+    adoptLang(); setTimeout(adoptLang, 0); addEventListener('load', adoptLang, { once: true });
     start.addEventListener('click', () => {
       if (start.disabled) return;
+      const lt = $('langToggle'); if (lt && langHome) langHome.append(lt);
       saveState({ phase: 'started' });
       splash.remove(); document.body.classList.remove('onb-open');
       openCourse();

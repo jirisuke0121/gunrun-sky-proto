@@ -1,0 +1,9 @@
+1000 ⚠ Một bầy đang đến
+1001 ⚠ Đợt tấn công cuối trước bình minh
+1002 ⚠ Bị chặn đường — từ phía trước và phía sau
+1003 ⚠ Đợt tấn công cuối trước bình minh — từ phía trước và phía sau
+1004 ⚠ Một bầy chó
+1005 ⚠ Gọng kìm — từ phía trước và phía sau
+1006 ⚠ Một con to đang đến
+1007 ⚠ Bị bao vây — từ phía trước và phía sau
+1008 Chó đang đến

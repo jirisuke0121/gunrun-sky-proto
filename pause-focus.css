@@ -49,6 +49,14 @@
 #ovPause .pauseKeysTouch{display:none}
 html.touch #ovPause .pauseKeysDesktop{display:none}
 html.touch #ovPause .pauseKeysTouch{display:block}
+#ovPause .pauseKeyList{grid-column:1 / -1;margin:2px 0 0;padding:10px 12px;border:1px solid #33424e;border-radius:8px;background:#0f1922}
+#ovPause .pauseKeyList h4{margin:0 0 6px;font-size:13px;color:#e9eef2}
+#ovPause .pauseKeyList ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px}
+#ovPause .pauseKeyList li{display:flex;align-items:center;gap:8px;font-size:12px;color:#c4d0d9;min-height:22px}
+#ovPause .pauseKeyList .pk-keys{flex:0 0 auto;min-width:108px;display:inline-flex;align-items:center;gap:2px;color:#7f909c}
+#ovPause .pauseKeyList kbd{display:inline-block;padding:0 6px;border:1px solid #657380;border-bottom-width:2px;border-radius:4px;background:#0d151d;color:#f4f0e8;font:700 11px/1.5 var(--font)}
+#ovPause .pauseKeyList .pk-auto{margin:6px 0 0;font-size:11px;color:#9fb0bd}
+html.touch #ovPause .pauseKeyList{display:none}
 #ovPause #unityScorePause{padding:10px 14px;margin:0;background:#15212d;border-top:3px solid #e8805a;color:#e8eef2;font-size:12px;line-height:1.55}
 #ovPause #unityScorePause h3{margin:0 0 4px;font-size:15px;color:#f4f0e8}
 #ovPause #unityScorePause small{margin-top:4px;color:#aebcc7}

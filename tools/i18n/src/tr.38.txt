@@ -1,0 +1,9 @@
+1000 ⚠ Bir sürü geliyor
+1001 ⚠ Şafaktan önceki son saldırı
+1002 ⚠ Yolun kesildi — hem önden hem arkadan
+1003 ⚠ Şafaktan önceki son saldırı — hem önden hem arkadan
+1004 ⚠ Bir köpek sürüsü
+1005 ⚠ Kıskaç — hem önden hem arkadan
+1006 ⚠ Büyük biri geliyor
+1007 ⚠ Kuşatıldın — hem önden hem arkadan
+1008 Köpekler geliyor

@@ -6,22 +6,26 @@ export function installGuidedChoice({game,sky,english,clearInput,adopt,reset,exi
   document.getElementById('app').append(root);
   let phase='choose',ready=false,copyKey='',pictures=false;
   const tr=(ja,en)=>english()?en:ja;
+  const modeName=(mode,touch)=>mode==='after'?(touch?tr('かんたん操作','Easy controls'):tr('自動カメラ','Auto camera')):(touch?tr('FPS操作','FPS controls'):tr('マウス視点','Mouse look'));
   function copy(){
     const touch=window.skyFollowCamera.touchDevice,key=String(english())+touch;if(key===copyKey)return;copyKey=key;
     root.querySelector('h2').textContent=tr('操作を選ぶ','Choose your controls');
-    root.querySelector('#learnChoiceHelp').textContent=tr('そのまま選べます。画面をタップすると試せます。','Choose now, or tap a picture to try it.');
+    root.querySelector('#learnChoiceHelp').textContent=touch?tr('そのまま選べます。画面をタップすると試せます。','Choose now, or tap a picture to try it.'):tr('そのまま選べます。画面をクリックすると試せます。','Choose now, or click a picture to try it.');
     root.querySelector('#learnChoiceExit').textContent=tr('ホーム','Home');
     for(const a of root.querySelectorAll('article')){
       const fixed=a.dataset.choice==='after';
-      const automaticOnly=new URLSearchParams(location.search).get('cameraTrial')!=='follow-legacy';
-      const title=fixed?(automaticOnly?tr('視点操作なし','No camera input'):tr('カメラに任せる','Automatic follow')):tr('自分で視点操作','Control the view');
-      a.querySelector('h3').textContent=title;
+      // 12/05: the same names as the settings cards (control-style.js) and the default marked as おすすめ and put first,
+      // so the pick here and the setting later read as the same thing.
+      const title=modeName(a.dataset.choice,touch),recommended=a.dataset.choice===(touch?'after':'before');
+      const h3=a.querySelector('h3');h3.textContent=title;
+      if(recommended){const tag=document.createElement('span');tag.className='learn-rec';tag.textContent=tr('おすすめ','Recommended');h3.append(' ',tag);}
+      a.style.order=recommended?'0':'1';
       const preview=a.querySelector('.learn-preview');preview.setAttribute('aria-label',title+tr('を試す',' — try'));preview.querySelector('img').alt=title+tr('の実際のゲーム画面',' in the actual game');
       a.querySelector('.mini-jump').textContent=tr('ジャンプ','Jump');
       const fixedView=new URLSearchParams(location.search).get('cameraTrial')==='fixed';
       a.querySelector('.mini-fixed').textContent=fixedView?tr('視点は固定','View stays fixed'):tr('視点は自動','Automatic view');
       a.querySelector('.mini-look small').textContent=tr(touch?'右で見回す':'マウスで見回す',touch?'Drag to look':'Mouse to look');
-      a.querySelector('.mini-try').textContent=tr('画面をタップして試す','Tap the picture to try');
+      a.querySelector('.mini-try').textContent=touch?tr('画面をタップして試す','Tap the picture to try'):tr('画面をクリックして試す','Click the picture to try');
       a.querySelector('.learn-choice-fact').textContent=fixed?tr(touch?'左で移動・ボタンでジャンプ':'WASDで移動・Spaceでジャンプ',touch?'Left: move · Button: jump':'WASD: move · Space: jump'):tr(touch?'左で移動・右で視点・ボタンでジャンプ':'WASDで移動・マウスで視点・Spaceでジャンプ',touch?'Left: move · Right: look · Button: jump':'WASD: move · Mouse: look · Space: jump');
       a.querySelector('.learn-adopt').textContent=tr('この操作にする','Use these controls');
     }

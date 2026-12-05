@@ -1,0 +1,16 @@
+1009 Clique para começar
+1010 Escolha agora ou clique em uma imagem para testar.
+1011 Clique na imagem para testar
+1012 Arraste para olhar ao redor
+1013 Vire para o marcador em losango e aperte Q
+1014 O mesmo gancho do jogo
+1015 Aperte Q no marcador vermelho de explosão
+1016 Aperte Q quando o marcador vermelho de explosão aparecer
+1017 Tirolesa: toque no botão do destino. Você também pode virar para ela e pular.
+1018 Tirolesa: vire para a linha que quer e pule
+1019 Toque / Q
+1020 Toque no barril / tecla Q
+1021 Recomendado
+1022 Teclas
+1023 Frente/trás · virar
+1024 Pausar / continuar

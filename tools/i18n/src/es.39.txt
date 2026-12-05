@@ -1,0 +1,16 @@
+1009 Haz clic para empezar
+1010 Elige ya, o haz clic en una imagen para probarla.
+1011 Haz clic en la imagen para probar
+1012 Arrastra para mirar alrededor
+1013 Mira hacia el marcador de rombo y pulsa Q
+1014 El mismo gancho que en la partida
+1015 Pulsa Q en el marcador rojo de explosión
+1016 Pulsa Q cuando aparezca el marcador rojo de explosión
+1017 Tirolina: toca el botón del destino. También puedes subir mirando hacia ella y saltando.
+1018 Tirolina: mira hacia la línea que quieras y salta
+1019 Toca / Q
+1020 Toca el barril / tecla Q
+1021 Recomendado
+1022 Teclas
+1023 Adelante/atrás · girar
+1024 Pausa / continuar

@@ -670,7 +670,7 @@
   [/^有効ダメージ ([\d.]+) × 2点 × ([\d.]+)$/, 'Effective damage $1 × 2 pts × $2'],
   [/^(\d+)体 × 30点 × ([\d.]+)$/, '$1 kills × 30 pts × $2'],
   [/^銃撃・撃破なしで完走 小計 × ([\d.]+)$/, 'Finished with no shots and no kills: subtotal × $1'],
-  [/^(イージー|ノーマル|ハード|超ベリーハード|入門モード) パルクール ×([\d.]+)$/, (m,d,x) => `${tr(d)}  Parkour ×${x}`],
+  [/^(イージー|ノーマル|ハード|超ベリーハード|入門モード) (?:パルクール|未発砲ボーナス) ×([\d.]+)$/, (m,d,x) => `${tr(d)}  No-shot bonus ×${x}`],
   [/^(イージー|ノーマル|ハード|超ベリーハード) 難易度ボーナス ×([\d.]+)（\+(\d+)%）$/, (m,d,x,p) => `${tr(d)} difficulty bonus ×${x} (+${p}%)`],
   [/^\+(\d+)点\/秒$/, '+$1 pts/s'],
   [/^\+(\d+)\/(\d+)秒$/, '+$1 / $2 s'],
@@ -719,7 +719,7 @@
   [/^分身 再使用まで(.+)秒$/, 'Decoy ready in $1 s'],
   [/^ゾンビが周辺を捜索中 · (\d+)秒$/, 'Zombies searching nearby · $1 s'],
   // The lookup key has its whitespace collapsed, so full-width spaces in the source text must be matched as plain spaces here.
-  [/^ライフ (.+) 閃光弾 (.+) 撃破 (.+)（落下 (.+)） ゾンビ (.+)$/, 'Life $1 · Flashbangs $2 · Kills $3 (drops $4) · Zombies $5'],
+  [/^ライフ (.+) 閃光[弾玉] (.+) 撃破 (.+)（落下 (.+)） ゾンビ (.+)$/, 'Life $1 · Flashbang $2 · Kills $3 (drops $4) · Zombies $5'],
   [/^(塔の上|屋上|東の隙間の先|北の梁の中央|南の橋|空中の梁|非常階段の踊り場|外階段の踊り場|北西の角|東の足場|西の広場) (\d+) ?m$/, (m, a, d) => `${tr(a)} ${d}m`],
   [/^(イージー|ノーマル|ハード) ボーナス \+(\d+)%（×([\d.]+)）$/, (m, d, p, x) => `${tr(d)} bonus +${p}% (×${x})`],
   [/^ボーナス \+(\d+)%（×([\d.]+)）$/, 'Bonus +$1% (×$2)'],

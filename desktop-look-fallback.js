@@ -80,5 +80,7 @@ window.addEventListener("load", () => {
 
   // The bundled game only shows this hint after an explicit pointer lock error.
   // Some embedded browsers simply never grant the lock or report an error.
-  setInterval(() => { note.hidden = !unlockedPlay() || window.skyFollowCamera?.manualLook === false; }, 250);
+  // 12/05: not during the intro's control trial (pointer lock is off there on purpose; the trial shows its own
+// "ドラッグで見回す" cue), and written only when it changes.
+  setInterval(() => { const hide = !unlockedPlay() || window.skyFollowCamera?.manualLook === false || inTrial(); if (note.hidden !== hide) note.hidden = hide; }, 250);
 });

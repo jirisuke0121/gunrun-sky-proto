@@ -11,8 +11,25 @@
   const $ = id => document.getElementById(id);
   const make = (tag, props = {}, html = '') => Object.assign(document.createElement(tag), props, html ? { innerHTML: html } : {});
 
-  const keys = make('p', { className: 'note pauseKeys pauseKeysDesktop' },
-    '<b>目的</b> 2分間ゾンビから逃げ切る　<b>操作</b> <span class="keysAfter"><kbd>W</kbd><kbd>S</kbd> 前後　<kbd>A</kbd><kbd>D</kbd> 曲がる　</span><span class="keysBefore"><kbd>W A S D</kbd> 移動　</span><kbd>Space</kbd> ジャンプ　<kbd>Q</kbd>/<kbd>右クリック</kbd> 技（フック・爆破）　<kbd>E</kbd> スライド　<kbd>1</kbd> 閃光弾　<kbd>2</kbd> 分身');
+  const keys = make('p', { className: 'note pauseKeys pauseKeysDesktop' }, '<b>目的</b> 2分間ゾンビから逃げ切る');
+  // 12/05: every PC key in one place, in the 操作 tab where people look for it (it used to sit under ルール・記録 and
+  // listed only 1・2). Same set and names as the controls picture shown after the 入門 choice (controls-guide.js).
+  const kb = list => list.map(k => `<kbd>${k}</kbd>`).join('');
+  const keyRow = (keysHtml, label) => `<li><span class="pk-keys">${keysHtml}</span><span>${label}</span></li>`;
+  const pcKeys = make('div', { id: 'pauseKeyList', className: 'pauseKeyList pauseKeysDesktop' },
+    '<h4>キー操作</h4><ul>' + [
+      keyRow('<span class="keysBefore">' + kb(['W', 'A', 'S', 'D']) + '</span><span class="keysAfter">' + kb(['W', 'S']) + ' ' + kb(['A', 'D']) + '</span>',
+        '<span class="keysBefore">移動</span><span class="keysAfter">前後・曲がる</span>'),
+      keyRow(kb(['Space']), 'ジャンプ'),
+      keyRow(kb(['Q']) + '/' + kb(['右クリック']), '技（フック・爆破）'),
+      keyRow(kb(['E']), 'スライド'),
+      keyRow(kb(['1']), '閃光玉'),
+      keyRow(kb(['2']), '分身'),
+      keyRow(kb(['3']), '救済'),
+      keyRow(kb(['4']), 'ジャンプ弾'),
+      keyRow(kb(['M']), '全体地図'),
+      keyRow(kb(['Esc']), '一時停止・つづける'),
+    ].join('') + '</ul><p class="pk-auto">射撃とナイフは自動です</p>');
   const keysTouch = make('p', { className: 'note pauseKeys pauseKeysTouch' },
     '<b>目的</b> 2分間ゾンビから逃げ切る　<span class="keysAfter">左スティックで移動（視点は自動）、</span><span class="keysBefore">左ドラッグで移動、右ドラッグで視点、</span>「ジャンプ」で跳ぶ');
 
@@ -76,7 +93,8 @@
       $('t_aimAuto')?.closest('label.tg'),
       $('t_autoFire')?.closest('label.tg'),
       document.querySelector('.follow-camera-settings'), // the plain <select>; hidden by CSS, kept in sync by follow-camera.js
-      $('firstPersonOption'), // 一人称視点のおまけ（first-person-option.js）
+      pcKeys,
+      $('firstPersonOption'), // 一人称視点のおまけ（first-person-option.js）。操作タブの末尾に置く決まり（AGENTS.md）
     ]);
     place(panes.display, [
       $('s_volume')?.closest('.sl'),
