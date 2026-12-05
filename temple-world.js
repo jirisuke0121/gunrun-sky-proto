@@ -574,7 +574,7 @@
   function dressRoofs(game, mats) {
     if (TV.has('boxroof') || !game.Geom || !game.Geom.BufferGeometry) return;
     const { BufferGeometry, Float32Attribute, Mesh, Standard } = game.Geom;
-    const buf = { deck: { pos: [], nor: [] }, bark: { pos: [], nor: [] }, maku: { pos: [], nor: [] }, rope: { pos: [], nor: [] }, sand: { pos: [], nor: [] }, path: { pos: [], nor: [] }, pathline: { pos: [], nor: [] }, lamp: { pos: [], nor: [] }, cloth: { pos: [], nor: [] }, moss: { pos: [], nor: [] }, pine: { pos: [], nor: [] }, vermil: { pos: [], nor: [] }, roof: { pos: [], nor: [] }, wall: { pos: [], nor: [] }, gold: { pos: [], nor: [] }, ridge: { pos: [], nor: [] }, leaf: { pos: [], nor: [] }, wood: { pos: [], nor: [] }, post: { pos: [], nor: [] }, stone: { pos: [], nor: [] }, wains: { pos: [], nor: [] }, rockface: { pos: [], nor: [] } };
+    const buf = { deck: { pos: [], nor: [] }, bark: { pos: [], nor: [] }, maku: { pos: [], nor: [] }, rope: { pos: [], nor: [] }, sand: { pos: [], nor: [] }, path: { pos: [], nor: [] }, pathline: { pos: [], nor: [] }, lamp: { pos: [], nor: [] }, cloth: { pos: [], nor: [] }, moss: { pos: [], nor: [] }, pine: { pos: [], nor: [] }, vermil: { pos: [], nor: [] }, roof: { pos: [], nor: [] }, wall: { pos: [], nor: [] }, gold: { pos: [], nor: [] }, ridge: { pos: [], nor: [] }, leaf: { pos: [], nor: [] }, wood: { pos: [], nor: [] }, post: { pos: [], nor: [] }, stone: { pos: [], nor: [] }, wains: { pos: [], nor: [] }, rockface: { pos: [], nor: [] }, inwall: { pos: [], nor: [] }, urushi: { pos: [], nor: [] }, ceil: { pos: [], nor: [] }, gilt: { pos: [], nor: [] } };
     const SURF = !TV.has('oldsurface'); // 12/04：面の塗りの直し（鳥居の上の板・御神木・軒先の線・参道の目地は temple-dress.js の模様に任せる）。?tv=oldsurface で前。
     const SKIN = !TV.has('noskin'); // v9：見た目の皮（軒の出・薄い屋根・棟瓦・柱と長押・石幢の形・塔の屋根）。当たりは 1 つも変えない。?tv=noskin で v8 の見た目。
     const V = (e, n, h) => at(e, n, h);
@@ -582,6 +582,9 @@
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       for (const q of [a, b, c]) { buf[k].pos.push(q[0], q[1], q[2]); buf[k].nor.push(nx, ny, nz); } };
     const quad = (k, a, b, c, d) => { tri(k, a, b, c); tri(k, a, c, d); };
+    // 12/06：陰の板（1 回の描画・半透明）。頂点ごとの濃さ（0〜1）。白壁の軒の下・柱の脇などに。?tv=look10 で無し。
+    const SHADE = !TV.has('look10') && !TV.has('plainwalls'), shadeBuf = { pos: [], s: [] };
+    const shadeQuad = (a, b, c, d, sa, sb, sc, sd) => { for (const [p, v] of [[a, sa], [b, sb], [c, sc], [a, sa], [c, sc], [d, sd]]) { shadeBuf.pos.push(p[0], p[1], p[2]); shadeBuf.s.push(v); } };
     // 切妻：g.axis='N' は棟が南北。P(横, 縦, 高さ) で向きをそろえる（横＝棟に直角、縦＝棟の向き）。
     const finials = [], glowAt = [], poolAt = [];
     for (const g of MAP.gables) {
@@ -635,7 +638,10 @@
     // 金堂の下の屋根（当たりは平ら）：外へ 0.8 m 張り出して 0.5 m 下がる軒だけ足す。
     const lip = (r, w, d) => { const inner = [[r.e0, r.n0], [r.e1, r.n0], [r.e1, r.n1], [r.e0, r.n1]], outer = [[r.e0 - w, r.n0 - w], [r.e1 + w, r.n0 - w], [r.e1 + w, r.n1 + w], [r.e0 - w, r.n1 + w]];
       for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad('roof', V(outer[i][0], outer[i][1], r.h1 - d), V(outer[j][0], outer[j][1], r.h1 - d), V(inner[j][0], inner[j][1], r.h1 - 0.02), V(inner[i][0], inner[i][1], r.h1 - 0.02)); } };
-    const klow = byId('kondo-low'); if (klow) { if (!SKIN) lip(klow, 0.8, 0.5); quad('roof', V(klow.e0, klow.n0, klow.h1 + 0.012), V(klow.e0, klow.n1, klow.h1 + 0.012), V(klow.e1, klow.n1, klow.h1 + 0.012), V(klow.e1, klow.n0, klow.h1 + 0.012)); } // 縁の帯も瓦の色に
+    const klow = byId('kondo-low'); if (klow) { if (!SKIN) lip(klow, 0.8, 0.5);
+      // 12/06：瓦の色の板は、くり抜いた後の箱ごとに（前は元の外形 1 枚で、堂の中の天井の下 0.3 m に軒裏の縞の板が一面に張られ、格天井と吹き抜けが見えなかった）。?tv=look10 で前。
+      const parts = TV.has('look10') ? [klow] : MAP.solids.filter(r => r.id.split('#')[0] === 'kondo-low');
+      for (const q of parts.length ? parts : [klow]) quad('roof', V(q.e0, q.n0, q.h1 + 0.012), V(q.e0, q.n1, q.h1 + 0.012), V(q.e1, q.n1, q.h1 + 0.012), V(q.e1, q.n0, q.h1 + 0.012)); } // 縁の帯も瓦の色に
     // 回廊の屋根（当たりは平ら）：まんなかに低い棟瓦（高さ 0.12 m・幅 0.5 m）の線だけ足す。
     // 回廊の屋根（切妻の輪）：段の箱 1 つごとに、その幅ぶんの傾いた面をかぶせる（段の中央の高さを通る線）。棟のまんなかに明るい棟瓦の線。
     const ringBase = {}; for (const r of MAP.solids) if (r.ring) ringBase[r.gable] = Math.min(ringBase[r.gable] ?? 99, r.ring.v0, r.ring.v1);
@@ -756,16 +762,26 @@
             block1('wood', k[0] - 0.15, k[0] + 0.15, k[1] - 0.15, k[1] + 0.15, top - 0.06, ym); block1('wood', k[0] - he, k[0] + he, k[1] - hn, k[1] + hn, ym, eave - 0.06); }
           else prism('wood', k[0] - 0.27, k[0] + 0.27, k[1] - 0.27, k[1] + 0.27, top - 0.06, eave - 0.06); } };
       // 柱の間（1 間）の壁：外に物が無く、裏に壁がある所だけ。帯は壁から 3〜5 cm 外に浮かせた 1 枚の面（横木だけ上面も）。
-      const bay = (a, b, oe, on, eave, sub) => {
+      const bay = (a, b, oe, on, eave, sub, postA = true, postB = true) => {
         if (!sub && !TV.has('in8')) { // 12/05 v9：裏に壁がある所だけを 0.25 m 刻みで（口にかかる 1 間が口をふさいで、体が抜けた）
           const L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(L / 0.25)), P = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
           const mm = P(0.5), base0 = Math.max(-0.05, topUnder(mm[0] + oe * 0.3, mm[1] + on * 0.3, eave - 0.9)), ok = t => { const q = P(t); return blocked(q[0] - oe * 0.2, q[1] - on * 0.2, base0 + 0.3, base0 + 1.8); };
-          let i0 = -1; for (let i = 0; i <= k; i++) { const good = i < k && ok((i + 0.5) / k); if (good && i0 < 0) i0 = i; if (!good && i0 >= 0) { bay(P(i0 / k), P(i / k), oe, on, eave, true); i0 = -1; } } return; }
+          let i0 = -1; for (let i = 0; i <= k; i++) { const good = i < k && ok((i + 0.5) / k); if (good && i0 < 0) i0 = i; if (!good && i0 >= 0) { bay(P(i0 / k), P(i / k), oe, on, eave, true, i0 === 0, i === k); i0 = -1; } } return; }
         const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], base = Math.max(-0.05, topUnder(m[0] + oe * 0.3, m[1] + on * 0.3, eave - 0.9)), top = eave - 0.34, H = top - base; if (H < 1.6) return;
         if (!blocked(m[0] - oe * 0.2, m[1] - on * 0.2, base + 0.3, top - 0.1) || blocked(m[0] + oe * 0.35, m[1] + on * 0.35, base + 0.4, base + 1.2)) return;
         const F = (k, y0, y1, o) => quad(k, V(a[0] + oe * o, a[1] + on * o, y0), V(b[0] + oe * o, b[1] + on * o, y0), V(b[0] + oe * o, b[1] + on * o, y1), V(a[0] + oe * o, a[1] + on * o, y1));
         F('stone', base, base + 0.28, 0.05); if (H > 2.2) F('wains', base + 0.28, base + 0.95, 0.03);
-        if (H > 2.8) { const y = base + Math.max(1.95, H * 0.62); F('post', y, y + 0.17, 0.06); quad('post', V(a[0] + oe * 0.06, a[1] + on * 0.06, y + 0.17), V(b[0] + oe * 0.06, b[1] + on * 0.06, y + 0.17), V(b[0], b[1], y + 0.17), V(a[0], a[1], y + 0.17)); } };
+        if (SHADE) { const g = topUnder(m[0] + oe * 0.3, m[1] + on * 0.3, eave - 0.9); if (g < base - 0.1) F('stone', g, base, 0.05); } // 12/06：池の中に立つ壁（弁天堂）は水の中まで石の土台（白い漆喰が水に浸かって見えた）
+        const band = H > 2.8 ? base + Math.max(1.95, H * 0.62) : null;
+        if (band != null) { const y = band; F('post', y, y + 0.17, 0.06); quad('post', V(a[0] + oe * 0.06, a[1] + on * 0.06, y + 0.17), V(b[0] + oe * 0.06, b[1] + on * 0.06, y + 0.17), V(b[0], b[1], y + 0.17), V(a[0], a[1], y + 0.17)); }
+        // 12/06 仕上げ：白壁の陰（軒の下・柱の脇・長押の下・腰板の上に、柔らかい暗がり）。真っ白な一枚の板に見えた。?tv=look10 で前。
+        if (SHADE) { const lo = H > 2.2 ? base + 0.95 : base + 0.28, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / (L || 1), uy = (b[1] - a[1]) / (L || 1), o = 0.014;
+          const Pt = (t, y) => V(a[0] + ux * t + oe * o, a[1] + uy * t + on * o, y);
+          const S4 = (t0, t1, y0, y1, s00, s10, s11, s01) => shadeQuad(Pt(t0, y0), Pt(t1, y0), Pt(t1, y1), Pt(t0, y1), s00, s10, s11, s01);
+          S4(0, L, top - 1.1, top, 0, 0, 1, 1);                                                 // 軒の下（頭貫の下）
+          if (band != null) S4(0, L, band - 0.32, band, 0, 0, 0.7, 0.7);                         // 内法長押の下
+          S4(0, L, lo, lo + 0.35, 0.6, 0.6, 0, 0);                                               // 腰板の上（はね返りの汚れ）
+          const pw = Math.min(0.42, L * 0.22); if (postA) S4(0, pw, lo, top, 0.8, 0, 0, 0.8); if (postB) S4(L - pw, L, lo, top, 0, 0.8, 0.8, 0); } };
       const bays = (b) => { if (!W20) return; const le = b.e1 - b.e0, ln = b.n1 - b.n0, ke = Math.max(1, Math.ceil(le / SP)), kn = Math.max(1, Math.ceil(ln / SP));
         for (let i = 0; i < ke; i++) { const e0 = b.e0 + le * i / ke, e1 = b.e0 + le * (i + 1) / ke; bay([e0, b.n0], [e1, b.n0], 0, -1, b.eave); bay([e0, b.n1], [e1, b.n1], 0, 1, b.eave); }
         for (let i = 0; i < kn; i++) { const n0 = b.n0 + ln * i / kn, n1 = b.n0 + ln * (i + 1) / kn; bay([b.e0, n0], [b.e0, n1], -1, 0, b.eave); bay([b.e1, n0], [b.e1, n1], 1, 0, b.eave); } };
@@ -848,6 +864,7 @@
         //   板壁と長押・腰板、格天井（黒い格子に板）、化粧垂木、虹梁、黒漆に金の縁の須弥壇、座った本尊（蓮台・組んだ脚・体・頭・肉髻・舟形の光背）、
         //   脇侍、天蓋と瓔珞、幡、吊り灯籠。人が通る所（須弥壇の上の東西・高窓の前・天井裏の床の上 1.9 m）には何も下げない。
         if (!TV.has('in8')) {
+          const IN11 = !TV.has('look10'), UPW = IN11 ? 'inwall' : 'wood', CEIL = IN11 ? 'ceil' : 'wood', GILT = IN11 ? 'gilt' : 'gold', LAC = IN11 ? 'urushi' : 'ridge'; // 12/06 仕上げ：上の壁は生成りの土壁、天井板は明るい板、仏は灯明に照らされた金（?tv=look10 で前）
           const FP = w => (MAP.footprint || []).find(f => f.what === w);
           const H = (k, e0, e1, n0, n1, h) => quad(k, V(e0, n0, h), V(e1, n0, h), V(e1, n1, h), V(e0, n1, h));          // 水平の板
           const WE = (k, e, n0, n1, h0, h1) => quad(k, V(e, n0, h0), V(e, n1, h0), V(e, n1, h1), V(e, n0, h1));          // 東西を向く壁の板（e 一定）
@@ -855,7 +872,7 @@
           const cyl = (k, ce, cn, r0, r1, h0, h1, m = 8, sx = 1) => { for (let i = 0; i < m; i++) { const a0 = i / m * Math.PI * 2, a1 = (i + 1) / m * Math.PI * 2, P = (a, r, h) => V(ce + Math.cos(a) * r * sx, cn + Math.sin(a) * r, h);
             quad(k, P(a0, r0, h0), P(a1, r0, h0), P(a1, r1, h1), P(a0, r1, h1)); } if (r1 > 0.001) for (let i = 0; i < m; i++) { const a0 = i / m * Math.PI * 2, a1 = (i + 1) / m * Math.PI * 2; tri(k, V(ce, cn, h1), V(ce + Math.cos(a0) * r1 * sx, cn + Math.sin(a0) * r1, h1), V(ce + Math.cos(a1) * r1 * sx, cn + Math.sin(a1) * r1, h1)); } };
           // 壁：腰板（床から 0.9 m）・板壁・長押（2 本）・柱。wallAt で壁がある所だけ（口・窓には付けない）。
-          const walls = (e0, e1, n0, n1, fl, ce, { posts = true, step = 2.3, upper = 'wood' } = {}) => {
+          const walls = (e0, e1, n0, n1, fl, ce, { posts = true, step = 2.3, upper = UPW } = {}) => {
             const wallAt = (e, n) => blocked(e, n, fl + 0.5, Math.min(ce - 0.3, fl + 2.4));
             for (const [a, b, fixed, ns, dir] of [[e0, e1, n0, false, 1], [e0, e1, n1, false, -1], [n0, n1, e0, true, 1], [n0, n1, e1, true, -1]]) {
               const k = Math.max(1, Math.round((b - a) / step)), F = fixed + dir * 0.03, W = (kk, t0, t1, h0, h1) => ns ? WE(kk, F, t0, t1, h0, h1) : WN(kk, F, t0, t1, h0, h1);
@@ -871,43 +888,43 @@
           const coffer = (e0, e1, n0, n1, h, pitch = 0.9, hole = null) => {
             const holes = !hole ? [] : Array.isArray(hole[0]) ? hole : [hole], inHole = (e, n) => holes.some(q => e > q[0] && e < q[1] && n > q[2] && n < q[3]);
             const ke = Math.max(1, Math.round((e1 - e0) / pitch)), kn = Math.max(1, Math.round((n1 - n0) / pitch)), de = (e1 - e0) / ke, dn = (n1 - n0) / kn;
-            for (let i = 0; i < ke; i++) for (let j = 0; j < kn; j++) { const a = e0 + de * i, b = a + de, c = n0 + dn * j, d = c + dn; if (inHole((a + b) / 2, (c + d) / 2)) continue; H('wood', a, b, c, d, h); }
+            for (let i = 0; i < ke; i++) for (let j = 0; j < kn; j++) { const a = e0 + de * i, b = a + de, c = n0 + dn * j, d = c + dn; if (inHole((a + b) / 2, (c + d) / 2)) continue; H(CEIL, a, b, c, d, h); }
             const w = 0.045; for (let i = 0; i <= ke; i++) { const e = e0 + de * i; for (let j = 0; j < kn; j++) { const c = n0 + dn * j, d = c + dn; if (inHole(e + 0.01, (c + d) / 2) && inHole(e - 0.01, (c + d) / 2)) continue; prism('ridge', e - w, e + w, c, d, h - 0.07, h - 0.005); } }
             for (let j = 0; j <= kn; j++) { const n = n0 + dn * j; for (let i = 0; i < ke; i++) { const a = e0 + de * i, b = a + de; if (inHole((a + b) / 2, n + 0.01) && inHole((a + b) / 2, n - 0.01)) continue; prism('ridge', a, b, n - w, n + w, h - 0.07, h - 0.005); } }
             for (let i = 1; i < ke; i++) for (let j = 1; j < kn; j++) { const e = e0 + de * i, n = n0 + dn * j; if (!inHole(e, n)) H('gold', e - 0.07, e + 0.07, n - 0.07, n + 0.07, h - 0.075); } };
           // 化粧垂木：板の天井に、壁から直角の細い濃い線（間隔 0.45 m）。along は線の並ぶ向き（'e' なら東西に並ぶ＝線は南北）。
-          const rafters = (e0, e1, n0, n1, h, along) => { H('wood', e0, e1, n0, n1, h); const L = along === 'e' ? [e0, e1] : [n0, n1], k = Math.max(1, Math.round((L[1] - L[0]) / 0.45));
+          const rafters = (e0, e1, n0, n1, h, along) => { H(CEIL, e0, e1, n0, n1, h); const L = along === 'e' ? [e0, e1] : [n0, n1], k = Math.max(1, Math.round((L[1] - L[0]) / 0.45));
             for (let i = 0; i <= k; i++) { const t = L[0] + (L[1] - L[0]) * i / k; if (along === 'e') prism('bark', t - 0.035, t + 0.035, n0, n1, h - 0.08, h - 0.005); else prism('bark', e0, e1, t - 0.035, t + 0.035, h - 0.08, h - 0.005); } };
           // 須弥壇：黒漆の箱に金の縁（上・下）と格狭間（金の縁取りの窓形）。当たりの箱の 0.012 m 外。
-          const dais = (e0, e1, n0, n1, h0, h1) => { const o = 0.012; prism('ridge', e0 - o, e1 + o, n0 - o, n1 + o, h0, h1); H('ridge', e0 - o, e1 + o, n0 - o, n1 + o, h1 + 0.004);
+          const dais = (e0, e1, n0, n1, h0, h1) => { const o = 0.012; prism(LAC, e0 - o, e1 + o, n0 - o, n1 + o, h0, h1); H(LAC, e0 - o, e1 + o, n0 - o, n1 + o, h1 + 0.004);
             prism('gold', e0 - o - 0.02, e1 + o + 0.02, n0 - o - 0.02, n1 + o + 0.02, h1 - 0.09, h1); prism('gold', e0 - o - 0.03, e1 + o + 0.03, n0 - o - 0.03, n1 + o + 0.03, h0, h0 + 0.12);
             const g = (h1 - h0) - 0.35; if (g > 0.25) for (const [a, b, fixed, ns] of [[e0, e1, n0 - o - 0.025, false], [e0, e1, n1 + o + 0.025, false], [n0, n1, e0 - o - 0.025, true], [n0, n1, e1 + o + 0.025, true]]) {
               const k = Math.max(1, Math.round((b - a) / 1.3)); for (let i = 0; i < k; i++) { const t0 = a + (b - a) * i / k + 0.18, t1 = a + (b - a) * (i + 1) / k - 0.18, y0 = h0 + 0.2, y1 = h1 - 0.17, w = 0.035;
                 for (const [p0, p1, q0, q1] of [[t0, t1, y0, y0 + w], [t0, t1, y1 - w, y1], [t0, t0 + w, y0, y1], [t1 - w, t1, y0, y1]]) ns ? WE('gold', fixed, p0, p1, q0, q1) : WN('gold', fixed, p0, p1, q0, q1); } } };
           // 本尊（座像）：蓮台（框・反花・蓮弁）、組んだ脚、体（下が広い）、肩、頭、肉髻、舟形の光背と頭光。南を向く（光背は北＝back m 奥）。
           const seated = (be, bn, bh, sc, back = 0.7) => {
-            cyl('gold', be, bn, 1.05 * sc, 1.05 * sc, bh, bh + 0.16 * sc, 8); cyl('gold', be, bn, 0.95 * sc, 0.8 * sc, bh + 0.16 * sc, bh + 0.3 * sc, 8);
+            cyl(GILT, be, bn, 1.05 * sc, 1.05 * sc, bh, bh + 0.16 * sc, 8); cyl(GILT, be, bn, 0.95 * sc, 0.8 * sc, bh + 0.16 * sc, bh + 0.3 * sc, 8);
             for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, a0 = a - 0.27, a1 = a + 0.27, r0 = 0.72 * sc, r1 = 1.12 * sc, y0 = bh + 0.3 * sc, y1 = bh + 0.62 * sc;
-              tri('gold', V(be + Math.cos(a0) * r0, bn + Math.sin(a0) * r0, y0), V(be + Math.cos(a1) * r0, bn + Math.sin(a1) * r0, y0), V(be + Math.cos(a) * r1, bn + Math.sin(a) * r1, y1)); }
-            cyl('gold', be, bn, 0.78 * sc, 0.82 * sc, bh + 0.3 * sc, bh + 0.58 * sc, 12);
-            cyl('gold', be, bn - 0.05 * sc, 0.62 * sc, 0.6 * sc, bh + 0.58 * sc, bh + 0.86 * sc, 10, 1.25);            // 組んだ脚（東西に長い）
-            cyl('gold', be, bn + 0.08 * sc, 0.46 * sc, 0.36 * sc, bh + 0.86 * sc, bh + 1.46 * sc, 8, 1.15);            // 体
-            cyl('gold', be, bn + 0.08 * sc, 0.36 * sc, 0.16 * sc, bh + 1.46 * sc, bh + 1.6 * sc, 8, 1.2);             // 肩
-            cyl('gold', be, bn + 0.06 * sc, 0.1 * sc, 0.1 * sc, bh + 1.58 * sc, bh + 1.66 * sc, 6);                   // 首
-            cyl('gold', be, bn + 0.06 * sc, 0.2 * sc, 0.21 * sc, bh + 1.66 * sc, bh + 1.86 * sc, 8); cyl('gold', be, bn + 0.06 * sc, 0.21 * sc, 0.12 * sc, bh + 1.86 * sc, bh + 2.0 * sc, 8);
-            cyl('gold', be, bn + 0.06 * sc, 0.11 * sc, 0, bh + 2.0 * sc, bh + 2.16 * sc, 8);                        // 肉髻
-            for (const de of [-1, 1]) cyl('gold', be + de * 0.3 * sc, bn - 0.12 * sc, 0.09 * sc, 0.08 * sc, bh + 0.86 * sc, bh + 1.2 * sc, 6);   // 腕（膝の上で組んだ手へ）
+              tri(GILT, V(be + Math.cos(a0) * r0, bn + Math.sin(a0) * r0, y0), V(be + Math.cos(a1) * r0, bn + Math.sin(a1) * r0, y0), V(be + Math.cos(a) * r1, bn + Math.sin(a) * r1, y1)); }
+            cyl(GILT, be, bn, 0.78 * sc, 0.82 * sc, bh + 0.3 * sc, bh + 0.58 * sc, 12);
+            cyl(GILT, be, bn - 0.05 * sc, 0.62 * sc, 0.6 * sc, bh + 0.58 * sc, bh + 0.86 * sc, 10, 1.25);            // 組んだ脚（東西に長い）
+            cyl(GILT, be, bn + 0.08 * sc, 0.46 * sc, 0.36 * sc, bh + 0.86 * sc, bh + 1.46 * sc, 8, 1.15);            // 体
+            cyl(GILT, be, bn + 0.08 * sc, 0.36 * sc, 0.16 * sc, bh + 1.46 * sc, bh + 1.6 * sc, 8, 1.2);             // 肩
+            cyl(GILT, be, bn + 0.06 * sc, 0.1 * sc, 0.1 * sc, bh + 1.58 * sc, bh + 1.66 * sc, 6);                   // 首
+            cyl(GILT, be, bn + 0.06 * sc, 0.2 * sc, 0.21 * sc, bh + 1.66 * sc, bh + 1.86 * sc, 8); cyl(GILT, be, bn + 0.06 * sc, 0.21 * sc, 0.12 * sc, bh + 1.86 * sc, bh + 2.0 * sc, 8);
+            cyl(GILT, be, bn + 0.06 * sc, 0.11 * sc, 0, bh + 2.0 * sc, bh + 2.16 * sc, 8);                        // 肉髻
+            for (const de of [-1, 1]) cyl(GILT, be + de * 0.3 * sc, bn - 0.12 * sc, 0.09 * sc, 0.08 * sc, bh + 0.86 * sc, bh + 1.2 * sc, 6);   // 腕（膝の上で組んだ手へ）
             const hn = bn + back * sc, hc = bh + 1.8 * sc; // 光背：頭光（円）と、体を包む舟形（下が丸く上が尖る）。
-            for (let i = 0; i < 12; i++) { const a0 = i / 12 * Math.PI * 2, a1 = (i + 1) / 12 * Math.PI * 2, r = 0.42 * sc; tri('gold', V(be, hn - 0.02, hc), V(be + Math.cos(a0) * r, hn - 0.02, hc + Math.sin(a0) * r), V(be + Math.cos(a1) * r, hn - 0.02, hc + Math.sin(a1) * r)); }
+            for (let i = 0; i < 12; i++) { const a0 = i / 12 * Math.PI * 2, a1 = (i + 1) / 12 * Math.PI * 2, r = 0.42 * sc; tri(GILT, V(be, hn - 0.02, hc), V(be + Math.cos(a0) * r, hn - 0.02, hc + Math.sin(a0) * r), V(be + Math.cos(a1) * r, hn - 0.02, hc + Math.sin(a1) * r)); }
             const boat = []; for (let i = 0; i <= 16; i++) { const t = i / 16, a = Math.PI * (1 + t); boat.push([Math.cos(a) * 0.95 * sc, bh + 0.75 * sc + Math.sin(a) * 0.3 * sc]); }
             const top = [0, bh + 2.75 * sc], pts = [...boat, [0.82 * sc, bh + 1.6 * sc], [0.5 * sc, bh + 2.3 * sc], top, [-0.5 * sc, bh + 2.3 * sc], [-0.82 * sc, bh + 1.6 * sc]];
-            const cy = bh + 1.5 * sc; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; tri('gold', V(be, hn, cy), V(be + p[0], hn, p[1]), V(be + q[0], hn, q[1])); }
+            const cy = bh + 1.5 * sc; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; tri(GILT, V(be, hn, cy), V(be + p[0], hn, p[1]), V(be + q[0], hn, q[1])); }
             prism('ridge', be - 0.04, be + 0.04, hn + 0.02, hn + 0.12, bh + 0.3 * sc, bh + 1.4 * sc); };
           // 脇侍（立像）：小さな蓮台・細い体・頭・頭光。
-          const standing = (be, bn, bh, sc) => { cyl('gold', be, bn, 0.38 * sc, 0.32 * sc, bh, bh + 0.2 * sc, 8); cyl('gold', be, bn, 0.2 * sc, 0.24 * sc, bh + 0.2 * sc, bh + 0.95 * sc, 8);
-            cyl('gold', be, bn, 0.24 * sc, 0.2 * sc, bh + 0.95 * sc, bh + 1.55 * sc, 8); cyl('gold', be, bn, 0.2 * sc, 0.08 * sc, bh + 1.55 * sc, bh + 1.62 * sc, 8);
-            cyl('gold', be, bn, 0.13 * sc, 0.13 * sc, bh + 1.62 * sc, bh + 1.86 * sc, 8); cyl('gold', be, bn, 0.13 * sc, 0, bh + 1.86 * sc, bh + 2.02 * sc, 8);
-            for (let i = 0; i < 10; i++) { const a0 = i / 10 * Math.PI * 2, a1 = (i + 1) / 10 * Math.PI * 2, r = 0.3 * sc, hn = bn + 0.22 * sc, hc = bh + 1.76 * sc; tri('gold', V(be, hn, hc), V(be + Math.cos(a0) * r, hn, hc + Math.sin(a0) * r), V(be + Math.cos(a1) * r, hn, hc + Math.sin(a1) * r)); } };
+          const standing = (be, bn, bh, sc) => { cyl(GILT, be, bn, 0.38 * sc, 0.32 * sc, bh, bh + 0.2 * sc, 8); cyl(GILT, be, bn, 0.2 * sc, 0.24 * sc, bh + 0.2 * sc, bh + 0.95 * sc, 8);
+            cyl(GILT, be, bn, 0.24 * sc, 0.2 * sc, bh + 0.95 * sc, bh + 1.55 * sc, 8); cyl(GILT, be, bn, 0.2 * sc, 0.08 * sc, bh + 1.55 * sc, bh + 1.62 * sc, 8);
+            cyl(GILT, be, bn, 0.13 * sc, 0.13 * sc, bh + 1.62 * sc, bh + 1.86 * sc, 8); cyl(GILT, be, bn, 0.13 * sc, 0, bh + 1.86 * sc, bh + 2.02 * sc, 8);
+            for (let i = 0; i < 10; i++) { const a0 = i / 10 * Math.PI * 2, a1 = (i + 1) / 10 * Math.PI * 2, r = 0.3 * sc, hn = bn + 0.22 * sc, hc = bh + 1.76 * sc; tri(GILT, V(be, hn, hc), V(be + Math.cos(a0) * r, hn, hc + Math.sin(a0) * r), V(be + Math.cos(a1) * r, hn, hc + Math.sin(a1) * r)); } };
           // 天蓋：四角い枠と布、四辺から下がる瓔珞（金の細い帯）。天井から吊る鎖。
           const canopy = (ce, cn, w, h, ceil) => { const a = w / 2; H('cloth', ce - a, ce + a, cn - a, cn + a, h); prism('gold', ce - a, ce + a, cn - a, cn + a, h - 0.12, h + 0.04);
             for (const [de, dn] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) prism('ridge', ce + de * a * 0.8 - 0.02, ce + de * a * 0.8 + 0.02, cn + dn * a * 0.8 - 0.02, cn + dn * a * 0.8 + 0.02, h + 0.04, ceil);
@@ -940,13 +957,13 @@
           // 厨子：当たりの箱をそのまま見た目に（箱の面は隠し、板・柱・前の格子・屋根を描く）。前は金の格子越しに中の本尊が見える。
           const zushi = (id, sc, back) => { const z = MAP.solids.find(q => q.id === id); if (!z) return; if (z.block && z.block.mesh) z.block.mesh.visible = false;
             const { e0, e1, n0, n1, h0, h1 } = z, o = 0.012, cE = (e0 + e1) / 2;
-            WN('ridge', n1 + o, e0, e1, h0, h1); WE('ridge', e0 - o, n0, n1, h0, h1); WE('ridge', e1 + o, n0, n1, h0, h1);           // 外：黒漆の背と脇
-            WN('gold', n1 - o, e0, e1, h0, h1);                                                                                    // 中：金の背（光背が浮いて見える）
-            for (const [a, b] of [[e0, e0 + 0.14], [e1 - 0.14, e1]]) for (const [c, d] of [[n0, n0 + 0.14], [n1 - 0.14, n1]]) prism('ridge', a, b, c, d, h0, h1);   // 4 本の柱
+            WN(LAC, n1 + o, e0, e1, h0, h1); WE(LAC, e0 - o, n0, n1, h0, h1); WE(LAC, e1 + o, n0, n1, h0, h1);           // 外：黒漆の背と脇
+            WN(GILT, n1 - o, e0, e1, h0, h1);                                                                                    // 中：金の背（光背が浮いて見える）
+            for (const [a, b] of [[e0, e0 + 0.14], [e1 - 0.14, e1]]) for (const [c, d] of [[n0, n0 + 0.14], [n1 - 0.14, n1]]) prism(LAC, a, b, c, d, h0, h1);   // 4 本の柱
             for (const [ee, dir] of [[e0 - o * 2, -1], [e1 + o * 2, 1]]) { for (const t of [n0 + 0.35, (n0 + n1) / 2, n1 - 0.35]) WE('gold', ee, t - 0.02, t + 0.02, h0 + 0.3, h1 - 0.25); WE('gold', ee, n0 + 0.14, n1 - 0.14, h1 - 0.3, h1 - 0.24); WE('gold', ee, n0 + 0.14, n1 - 0.14, h0 + 0.24, h0 + 0.3); }
             const k = Math.round((e1 - e0) / 0.22); for (let i = 1; i < k; i++) { const e = e0 + (e1 - e0) * i / k; WN('gold', n0 - o, e - 0.018, e + 0.018, h0 + 0.12, h1 - 0.1); }   // 前の格子（縦）
-            for (let y = h0 + 0.12; y < h1 - 0.05; y += 0.44) WN('gold', n0 - o, e0, e1, y, y + 0.035); WN('ridge', n0 - o * 2, e0, e1, h1 - 0.12, h1); WN('ridge', n0 - o * 2, e0, e1, h0, h0 + 0.12);
-            H('roof', e0, e1, n0, n1, h1 + 0.006); prism('ridge', e0 - 0.06, e1 + 0.06, n0 - 0.06, n1 + 0.06, h1 - 0.1, h1 + 0.004);   // 屋根（上は乗れる平ら）と縁
+            for (let y = h0 + 0.12; y < h1 - 0.05; y += 0.44) WN('gold', n0 - o, e0, e1, y, y + 0.035); WN(LAC, n0 - o * 2, e0, e1, h1 - 0.12, h1); WN(LAC, n0 - o * 2, e0, e1, h0, h0 + 0.12);
+            H('roof', e0, e1, n0, n1, h1 + 0.006); prism(LAC, e0 - 0.06, e1 + 0.06, n0 - 0.06, n1 + 0.06, h1 - 0.1, h1 + 0.004);   // 屋根（上は乗れる平ら）と縁
             seated(cE, (n0 + n1) / 2 + 0.05, h0, sc, back); };
           // (1) 金堂：外陣（床 1.2・天井 4.6）と吹き抜け（天井 6.9）。
           const KI = FP('金堂の中'), KV = FP('金堂の吹き抜けと高窓');
@@ -958,12 +975,13 @@
             const wk = MAP.solids.find(s => s.id === 'kondo-wakidan'); if (wk) dais(wk.e0, wk.e1, wk.n0, wk.n1, wk.h0, wk.h1);
             if (KV) { const [a0, a1, b0, b1] = KV.room, top = 6.9;
               // 外陣の天井（吹き抜けのまわり 1.5 m の帯）は化粧垂木。高窓の敷居の下は飾らない（敷居の箱が見える）。
-              rafters(e0, a0, n0, n1, ce - 0.015, 'n'); rafters(a1, e1, n0, n1, ce - 0.015, 'n'); rafters(a0, a1, n0, b0, ce - 0.015, 'e'); rafters(a0, a1, b1, n1, ce - 0.015, 'e');
+              if (IN11) { coffer(e0, a0, n0, n1, ce - 0.015, 0.75); coffer(a1, e1, n0, n1, ce - 0.015, 0.75); coffer(a0, a1, n0, b0, ce - 0.015, 0.75); coffer(a0, a1, b1, n1, ce - 0.015, 0.75); } // 12/06：外陣の天井も格天井（垂木の濃い縞が天井一面の縞に見えた）
+              else { rafters(e0, a0, n0, n1, ce - 0.015, 'n'); rafters(a1, e1, n0, n1, ce - 0.015, 'n'); rafters(a0, a1, n0, b0, ce - 0.015, 'e'); rafters(a0, a1, b1, n1, ce - 0.015, 'e'); }
               coffer(a0, a1, b0, b1, top - 0.015, 0.92);
               // 吹き抜けの四方の壁（4.6〜6.9）：板壁に柱と長押。高窓の所は抜く。
               for (const [fixed, ns, dir, l0, l1] of [[a0, true, 1, b0, b1], [a1, true, -1, b0, b1], [b0, false, 1, a0, a1], [b1, false, -1, a0, a1]]) {
                 const F = fixed + dir * 0.03, segs = ns ? [[l0, 30.8], [33.2, l1]] : [[l0, l1]];
-                for (const [s0, s1] of segs) { if (s1 - s0 < 0.05) continue; const W = (k, h0, h1, f = F) => ns ? WE(k, f, s0, s1, h0, h1) : WN(k, f, s0, s1, h0, h1); W('wood', ce, top); W('post', ce + 0.05, ce + 0.3, fixed + dir * 0.06); W('post', top - 0.45, top - 0.3, fixed + dir * 0.06);
+                for (const [s0, s1] of segs) { if (s1 - s0 < 0.05) continue; const W = (k, h0, h1, f = F) => ns ? WE(k, f, s0, s1, h0, h1) : WN(k, f, s0, s1, h0, h1); W(UPW, ce, top); W('post', ce + 0.05, ce + 0.3, fixed + dir * 0.06); W('post', top - 0.45, top - 0.3, fixed + dir * 0.06);
                   const k = Math.max(1, Math.round((s1 - s0) / 2.75)); for (let i = 0; i <= k; i++) { const t = s0 + (s1 - s0) * i / k, [pe, pn] = ns ? [fixed + dir * 0.1, t] : [t, fixed + dir * 0.1]; prism('vermil', pe - 0.1, pe + 0.1, pn - 0.1, pn + 0.1, ce, top); } }
                 if (ns) { WE('ridge', F, 30.8, 33.2, top - 0.3, top); for (const t of [30.8, 33.2]) prism('vermil', fixed + dir * 0.02 - 0.12, fixed + dir * 0.02 + 0.12, t - 0.12, t + 0.12, ce, top); } }
               // 虹梁：吹き抜けの縁（4.6 m）の下に朱の太い梁。南北の縁は通し、東西の縁は高窓の前を抜く。
@@ -1165,10 +1183,16 @@
         quad('roof', V(r.e0, r.n0, top + 0.012), V(r.e0, r.n1, top + 0.012), V(r.e1, r.n1, top + 0.012), V(r.e1, r.n0, top + 0.012));
     }
     const gold = new Standard({ color: 0xc9a23c, roughness: 0.5, metalness: 0.4 });
-    for (const [k, mat] of [['sand', new Standard({ color: 0xd9d4c8, roughness: 1 })], ['path', new Standard({ color: 0x9a948a, roughness: 0.95 })], ['pathline', new Standard({ color: 0x6f6a62, roughness: 1 })], ['lamp', new game.Geom.Basic({ color: 0xffb35c, side: 2 })], ['cloth', new Standard({ color: 0xb02a22, roughness: 0.9, side: 2 })], ['moss', new Standard({ color: 0x5d7343, roughness: 1, side: 2 })], ['pine', new Standard({ color: 0x3f5a3c, roughness: 1, side: 2, flatShading: true })], ['vermil', new Standard({ color: 0xc8402a, roughness: 0.8, side: 2 })], ['roof', mats.roof], ['wall', mats.wall], ['gold', gold], ['ridge', new Standard({ color: SKIN ? 0x2f2c2a : 0x8c96a2, roughness: 0.8, side: 2 })], ['post', new Standard({ color: 0x8a3524, roughness: 0.9, side: 2 })], ['stone', new Standard({ color: COLORS.stone, roughness: 0.95, side: 2 })], ['leaf', new Standard(SURF ? { color: 0x46613f, roughness: 1, side: 2, flatShading: true } : { color: 0x64805c, roughness: 0.95, side: 2 })], ['deck', new Standard({ color: 0x5a3e2e, roughness: 0.8, side: 2 })], ['bark', new Standard({ color: 0x5b4636, roughness: 1, side: 2 })], ['maku', new Standard({ color: 0x4b2f5e, roughness: 0.95, side: 2 })], ['rope', new Standard({ color: 0x9c8458, roughness: 1, side: 2, flatShading: true })], ['wood', new Standard({ color: 0x8a6a48, roughness: 0.9, side: 2 })], ['wains', new Standard({ color: 0x4a3a2c, roughness: 0.95, side: 2 })], ['rockface', new Standard({ color: COLORS.rock, roughness: 1, side: 2, flatShading: true })]]) { if (!buf[k].pos.length) continue;
+    for (const [k, mat] of [['sand', new Standard({ color: 0xd9d4c8, roughness: 1 })], ['path', new Standard({ color: 0x9a948a, roughness: 0.95 })], ['pathline', new Standard({ color: 0x6f6a62, roughness: 1 })], ['lamp', new game.Geom.Basic({ color: 0xffb35c, side: 2 })], ['cloth', new Standard({ color: 0xb02a22, roughness: 0.9, side: 2 })], ['moss', new Standard({ color: 0x5d7343, roughness: 1, side: 2 })], ['pine', new Standard({ color: 0x3f5a3c, roughness: 1, side: 2, flatShading: true })], ['vermil', new Standard({ color: 0xc8402a, roughness: 0.8, side: 2 })], ['roof', mats.roof], ['wall', mats.wall], ['gold', gold], ['ridge', new Standard({ color: SKIN ? 0x2f2c2a : 0x8c96a2, roughness: 0.8, side: 2 })], ['post', new Standard({ color: 0x8a3524, roughness: 0.9, side: 2 })], ['stone', new Standard({ color: COLORS.stone, roughness: 0.95, side: 2 })], ['leaf', new Standard(SURF ? { color: 0x46613f, roughness: 1, side: 2, flatShading: true } : { color: 0x64805c, roughness: 0.95, side: 2 })], ['deck', new Standard({ color: 0x5a3e2e, roughness: 0.8, side: 2 })], ['bark', new Standard({ color: 0x5b4636, roughness: 1, side: 2 })], ['maku', new Standard({ color: 0x4b2f5e, roughness: 0.95, side: 2 })], ['rope', new Standard({ color: 0x9c8458, roughness: 1, side: 2, flatShading: true })], ['wood', new Standard({ color: 0x8a6a48, roughness: 0.9, side: 2 })], ['wains', new Standard({ color: 0x4a3a2c, roughness: 0.95, side: 2 })], ['inwall', new Standard({ color: 0xa08465, roughness: 0.95, side: 2, emissive: 0x160f08 })], ['urushi', new Standard({ color: 0x3c1a14, roughness: 0.32, metalness: 0.1, side: 2 })], ['ceil', new Standard({ color: 0x8f7050, roughness: 0.9, side: 2, emissive: 0x1a120a })], ['gilt', new Standard({ color: 0xd2a842, roughness: 0.45, metalness: 0.35, emissive: 0x4a3410 })], ['rockface', new Standard({ color: COLORS.rock, roughness: 1, side: 2, flatShading: true })]]) { if (!buf[k].pos.length) continue;
       if (!buf[k].pos.length) continue; const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(buf[k].pos), 3)); geo.setAttribute('normal', new Float32Attribute(new Float32Array(buf[k].nor), 3));
       const m = k === 'roof' ? new Standard({ color: COLORS.roof, roughness: 0.85, side: 2 }) : k === 'wall' ? new Standard({ color: COLORS.wall, roughness: 0.95, side: 2 }) : mat;
       const mesh = new Mesh(geo, m); mesh.name = 'temple-dress-' + k; game.ue.add(mesh); }
+    if (shadeBuf.pos.length) { const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(shadeBuf.pos), 3)); geo.setAttribute('aShade', new Float32Attribute(new Float32Array(shadeBuf.s), 1));
+      const mat = new game.Geom.Basic({ color: 0x3b2c2a, transparent: true, depthWrite: false, side: 2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aShade; varying float vShade;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShade = aShade;');
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vShade;\nvoid main() {').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= 0.6 * pow(vShade, 1.4);'); };
+      mat.customProgramCacheKey = () => 'temple-wallshade-v1';
+      const mesh = new Mesh(geo, mat); mesh.name = 'temple-wall-shade'; mesh.renderOrder = 1; mesh.castShadow = mesh.receiveShadow = false; game.ue.add(mesh); }
     // v18：夜の灯り。提灯・灯籠のまわりに柔らかい光の輪（縦 2 枚・横 1 枚の板を十字に組んだもの。全部で 1 回の描画）。
     //   明るさは空に見えている夜の進み（dawn-clock.js の progress）で決める：夜は強く、朝焼けで消える。時計が無いとき（ホーム・?tv=nodawn）は出さない。
     if (glowAt.length && game.Geom.CanvasTexture && !TV.has('noglow')) {
@@ -1257,6 +1281,12 @@
       if (mat && block.mesh) block.mesh.traverse(o => { if (o.isMesh) o.material = mat; });
       if (block.templeHidden && block.mesh) block.mesh.visible = false; // 崖の上の見えない壁
     }
+    // 12/06 仕上げ：築地塀を「筋塀」に（土の色の塀に白い定規筋 5 本・石の足もと。模様は temple-dress.js の suji）。白い漆喰の長い塀が境内を白く見せていた。
+    //   色と模様だけ（kind は wall のまま。当たり・道・壁蹴りの判定は変わらない）。塀の高さごとに材質を分ける（筋の高さを塀の上から測る）。?tv=look10 で前。
+    if (!TV.has('look10') && !TV.has('plainlook')) { const ids = new Set(MAP.solids.filter(s => s.tsuiji).map(s => s.tsuiji)), suji = new Map();
+      for (const s of MAP.solids) if (s.kind === 'wall' && ids.has(s.id.split('#')[0]) && s.block && s.block.mesh) { const top = +s.h1.toFixed(2);
+        if (!suji.has(top)) { const m = new game.Geom.Standard({ color: 0xc9b38e, roughness: 0.95 }); m.userData.pgTop = top; suji.set(top, m); }
+        const m = suji.get(top); s.block.mesh.traverse(o => { if (o.isMesh) o.material = m; }); s.block.templeLook = 'suji'; } }
     // 12/04：御神木の幹は樹皮の色（素木の板と同じ色で、角材に見えた）。?tv=oldsurface で前。
     if (!TV.has('oldsurface')) { const tr = MAP.solids.find(r => r.id === 'shinboku'); if (tr && tr.block && tr.block.mesh) { const bark = new game.Geom.Standard({ color: 0x5b4636, roughness: 1 }); tr.block.mesh.traverse(o => { if (o.isMesh) o.material = bark; }); } }
     dressRoofs(game, mats);
