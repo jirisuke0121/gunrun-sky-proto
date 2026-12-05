@@ -22,44 +22,80 @@
   function triggerGust(power = 1) { gustPeak = clamp(power, .2, 1); gustAge = 0; gustPan = (Math.random() * 2 - 1) * .7; }
 
   // ---- 見た目: 風の筋（カメラ座標。-z が前、x 右、y 上） ----
-  const N = reduced ? 14 : 30;
-  const positions = new Float32Array(N * 9), geometry = new BufferGeometry();
+  // 2026-12-05 「チープに見える」の直し。前は1本＝塗りつぶしの三角形（先が太く尾が尖る楔）で、
+  //   不透明度が一様・縁がくっきり・霧とトーンマップで灰色にくすみ・壁の手前にも重なって（depthTest なし）「画面に貼った破片」に見えた。
+  //   今: 1本＝細い帯（四角）。横方向は縁をぼかし（テクスチャ）、尾へ向かって消える（頂点ごとの透明度）。
+  //       色は白のまま（霧・トーンマップを受けない）。壁の向こうの筋は隠れる（depthTest あり）＝世界の中を流れて見える。
+  //       幅は約3〜5px（540pの画面）。3分の1は短い「ちり」（ほぼ点）で、奥行きの違う粒が流れる。速さで本数と濃さが上がる（走りで薄く数本、滑り・落下・ロープで多く）。
+  //   ふつうの走りの画面の水色の縞と体の横の帯（dash-boost.js）も、この筋に置き換えた（DASH 中だけ残す）。
+  //   画面の放射状の縞（CSS の #speedlines）は消す（cssScale 0）。?windFx=0 で前の縞に戻る。?windLook=old で前の楔の筋。
+  const oldLook = params.get('windLook') === 'old';
+  const N = reduced ? 14 : 30, VERTS = oldLook ? 3 : 6;
+  const positions = new Float32Array(N * VERTS * 3), geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32Attribute(positions, 3)); geometry.setDrawRange(0, 0);
-  const material = new Basic({ color: 0xe4f2ff, transparent: true, opacity: .45, depthWrite: false, depthTest: false, side: 2 });
-  const mesh = new Mesh(geometry, material); mesh.frustumCulled = false; mesh.renderOrder = 998; mesh.visible = false;
-  const particles = Array.from({ length: N }, () => ({ x: 0, y: 0, z: -5, age: 9, life: 1, size: 1 }));
+  let colors = null, material;
+  if (oldLook) material = new Basic({ color: 0xe4f2ff, transparent: true, opacity: .45, depthWrite: false, depthTest: false, side: 2 });
+  else {
+    const uvs = new Float32Array(N * 12); colors = new Float32Array(N * 24).fill(1);
+    for (let i = 0; i < N; i++) uvs.set([0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1], i * 12); // 頭の左・右、尾の左、尾の左・頭の右・尾の右
+    geometry.setAttribute('uv', new Float32Attribute(uvs, 2)); geometry.setAttribute('color', new Float32Attribute(colors, 4));
+    const tex = document.createElement('canvas'); tex.width = 16; tex.height = 64; const g2 = tex.getContext('2d'), img = g2.createImageData(16, 64);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 16; x++) {
+      const u = (x + .5) / 16 - .5, v = (y + .5) / 64, across = 1 - smooth(.14, .5, Math.abs(u)), along = smooth(0, .06, v), k = (y * 16 + x) * 4; // 尾へ消えるのは頂点の透明度（頭→尾で直線的に0）
+      img.data[k] = img.data[k + 1] = img.data[k + 2] = 255; img.data[k + 3] = Math.round(255 * across * along);
+    }
+    g2.putImageData(img, 0, 0); const map = new sky.Geom.CanvasTexture(tex); map.flipY = false; map.generateMipmaps = false; map.minFilter = 1006; // 細い帯でミップが平均して消えないように（LinearFilter）
+    material = new Basic({ color: 0xffffff, map, vertexColors: true, transparent: true, depthWrite: false, depthTest: true, side: 2, fog: false, toneMapped: false });
+  }
+  const mesh = new Mesh(geometry, material); mesh.frustumCulled = false; mesh.renderOrder = 998; mesh.visible = false; mesh.name = 'Wind streaks';
+  const particles = Array.from({ length: N }, (_, i) => ({ x: 0, y: 0, z: -5, age: 9, life: 1, size: 1, mote: !oldLook && i % 3 === 2 }));
   const vel = new Vector3(), inverse = camera.quaternion.clone();
   if (enabled) camera.add(mesh);
   const halfHeight = d => d * Math.tan((camera.fov || 70) * Math.PI / 360);
   function spawn(p) {
-    const d = 2.5 + Math.random() * 10, h = halfHeight(d), w = h * (camera.aspect || 1.78), a = Math.random() * Math.PI * 2, r = .46 + Math.random() * .8; // 中央を避ける
+    // 新しい筋は壁・床に隠れる（depthTest）ので、床に埋まりやすい画面の下半分を減らし（半分を上へ）、少し手前（2.2〜9 m）に出す。
+    const d = oldLook ? 2.5 + Math.random() * 10 : 2.2 + Math.random() * 6.8, h = halfHeight(d), w = h * (camera.aspect || 1.78), r = .46 + Math.random() * .8; // 中央を避ける
+    let a = Math.random() * Math.PI * 2; if (!oldLook && Math.sin(a) < -.2 && Math.random() < .5) a = -a;
     p.x = Math.cos(a) * r * w; p.y = Math.sin(a) * r * h; p.z = -d; p.age = 0; p.life = .4 + Math.random() * .4; p.size = .6 + Math.random() * .9;
   }
   for (const p of particles) { spawn(p); p.age = Math.random() * p.life; }
   let shown = 0;
+  const hide = () => { mesh.visible = false; geometry.setDrawRange(0, 0); shown = 0; };
   function drawParticles(dt, vis) {
-    const active = Math.round(N * smooth(.04, 1, vis));
-    if (!enabled || active === 0 || speedNow < 3) { mesh.visible = false; geometry.setDrawRange(0, 0); return; }
+    const amount = clamp(vis), active = oldLook ? Math.round(N * smooth(.04, 1, vis)) : (amount < .03 ? 0 : Math.max(Math.round(N * clamp(amount * 1.1)), amount > .12 ? 6 : 0));
+    if (!enabled || active === 0 || speedNow < 3) return hide();
     inverse.copy(camera.quaternion); (inverse.invert || inverse.inverse).call(inverse);
     vel.set(c.vel.x, c.vel.y, c.vel.z).applyQuaternion(inverse);
-    const s = vel.length(); if (s < 1) { mesh.visible = false; geometry.setDrawRange(0, 0); return; }
-    const dx = vel.x / s, dy = vel.y / s, dz = vel.z / s, baseLength = clamp(s * .26, 1.6, 6);
-    let at = 0;
+    const s = vel.length(); if (s < 1) return hide();
+    const dx = vel.x / s, dy = vel.y / s, dz = vel.z / s, baseLength = oldLook ? clamp(s * .26, 1.6, 6) : clamp(s * .2, 1.2, 4.8);
+    const strength = Math.min(1, ((reduced ? .45 : .58) + .35 * amount + .2 * gust));
+    let at = 0, ac = 0, count = 0;
     for (let i = 0; i < active; i++) {
       const p = particles[i]; p.age += dt;
       if (p.age >= p.life) spawn(p); else { p.x -= vel.x * dt; p.y -= vel.y * dt; p.z -= vel.z * dt; } // 世界は速度と逆へ流れる
       if (p.z > -.6) { spawn(p); continue; }
-      const env = Math.sin(Math.PI * p.age / p.life), len = baseLength * p.size * env, dist = Math.hypot(p.x, p.y, p.z);
+      const env = Math.sin(Math.PI * p.age / p.life), dist = Math.hypot(p.x, p.y, p.z);
       // 筋の幅の向き: 速度方向と視線の外積（画面上でほぼ一定の太さ）。
       let px = dy * p.z - dz * p.y, py = dz * p.x - dx * p.z, pz = dx * p.y - dy * p.x; const pl = Math.hypot(px, py, pz) || 1;
-      const wid = dist * .0065 * (.7 + .5 * p.size) / pl; px *= wid; py *= wid; pz *= wid;
-      positions[at++] = p.x + px; positions[at++] = p.y + py; positions[at++] = p.z + pz;       // 先頭（太い）
-      positions[at++] = p.x - px; positions[at++] = p.y - py; positions[at++] = p.z - pz;
-      positions[at++] = p.x + dx * len; positions[at++] = p.y + dy * len; positions[at++] = p.z + dz * len; // 尾（細く消える）
+      if (oldLook) {
+        const len = baseLength * p.size * env, wid = dist * .0065 * (.7 + .5 * p.size) / pl; px *= wid; py *= wid; pz *= wid;
+        positions[at++] = p.x + px; positions[at++] = p.y + py; positions[at++] = p.z + pz;
+        positions[at++] = p.x - px; positions[at++] = p.y - py; positions[at++] = p.z - pz;
+        positions[at++] = p.x + dx * len; positions[at++] = p.y + dy * len; positions[at++] = p.z + dz * len; count++; continue;
+      }
+      const len = p.mote ? .06 + .05 * p.size + s * .01 : baseLength * p.size * (.55 + .45 * env);
+      const wid = dist * (p.mote ? .0065 : .0038) * (.75 + .4 * p.size) / pl, tw = .45; // 尾は頭の半分弱の幅
+      const hx = px * wid, hy = py * wid, hz = pz * wid, ex = p.x + dx * len, ey = p.y + dy * len, ez = p.z + dz * len;
+      const v = [p.x - hx, p.y - hy, p.z - hz, p.x + hx, p.y + hy, p.z + hz, ex - hx * tw, ey - hy * tw, ez - hz * tw,
+        ex - hx * tw, ey - hy * tw, ez - hz * tw, p.x + hx, p.y + hy, p.z + hz, ex + hx * tw, ey + hy * tw, ez + hz * tw];
+      positions.set(v, at); at += 18;
+      const alpha = strength * env * (p.mote ? .9 : 1) * smooth(.6, 2.4, -p.z); // カメラのすぐ前の粒は薄く（大きく横切る線を目立たせない）
+      for (let k = 0; k < 6; k++) { colors[ac + 3] = k === 2 || k === 3 || k === 5 ? 0 : alpha; ac += 4; } // 頭（0,1,4）は濃く、尾（2,3,5）は0
+      count++;
     }
     geometry.attributes.position.needsUpdate = true; geometry.setDrawRange(0, at / 3);
-    material.opacity = (reduced ? .3 : .45) + .2 * clamp(vis);
-    mesh.visible = at > 0; shown = at / 9;
+    if (oldLook) material.opacity = (reduced ? .3 : .45) + .2 * clamp(vis); else geometry.attributes.color.needsUpdate = true;
+    mesh.visible = at > 0; shown = count;
   }
 
   // ---- 毎フレーム ----
@@ -72,7 +108,7 @@
     else if (st && Math.sign(st.th) !== lastSign && Math.abs(st.th) > .02) { triggerGust(1); lastSign = Math.sign(st.th); }
     else if (!st && wasRiding) triggerGust(.8);
     wasRiding = !!st;
-    const target = playing ? smooth(5.2, 15, speedNow) : 0;
+    const target = playing ? (oldLook ? smooth(5.2, 15, speedNow) : clamp((speedNow - 4.8) / 9)) : 0; // 新: 走り6 m/s≈0.13（薄い筋が6本ほど）、滑り9.5≈0.52、13.8で最大。歩き4.6では出ない
     level = ease(level, target, dt, target > level ? 4 : 2.2);
     gustAge += dt;
     const env = gustAge < GUST.attack ? smooth(0, GUST.attack, gustAge) : Math.exp(-(gustAge - GUST.attack) / GUST.decay);
@@ -124,9 +160,9 @@
 
   window.skyWind = { frame, audio, triggerGust,
     get gain() { return enabled ? 1 + .12 * gust * smooth(3, 9, speedNow) : 1; }, // cv() の風音量に掛ける
-    get cssScale() { return enabled ? .4 : 1; },                                   // 画面の縞（CSS）を弱める倍率
-    get state() { return { level, gust, shown, enabled, particles: N, speed: speedNow, layers: !!layers }; },
-    get nodes() { return layers; }, get mesh() { return mesh; }, get positions() { return positions; },
+    get cssScale() { return enabled ? (oldLook ? .4 : 0) : 1; },                     // 画面の縞（CSS）の倍率。新しい筋では消す（12/05）
+    get state() { return { level, gust, shown, enabled, particles: N, speed: speedNow, layers: !!layers, look: oldLook ? 'old' : 'soft', verts: VERTS }; },
+    get nodes() { return layers; }, get mesh() { return mesh; }, get positions() { return positions; }, get colors() { return colors; },
     set randomGusts(v) { auto = !!v; }, set forceGust(v) { forced = v; gust = v ?? gust; }, set level(v) { level = v; } };
   document.body.dataset.skyWindReady = 'true';
 })();
