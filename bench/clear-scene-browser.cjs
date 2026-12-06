@@ -41,6 +41,7 @@ const server = http.createServer(async (req, res) => { try { const name = path.r
         if (window.skyClearScene?.hoisting?.()) out.hoisted = true;
         if (G.mode === 'play') out.top = Math.max(out.top, G.P.pos.y);
         if (window.skyClearScene?.helicopter?.()?.visible) out.heli = true;
+        if (window.skyClearScene?.rotorPlaying?.()) out.rotor = true; out.audio = g.Ut?.ctx?.state || 'none';
         if (g.z.over && G.mode === 'play') out.overlay.push(g.fo?.visible);
         if (how === 'skip' && g.z.over && g.z.overT > .5 && out.sceneAt === null) { out.sceneAt = g.z.overT; window.dispatchEvent(new PointerEvent('pointerdown')); }
       }
@@ -53,6 +54,7 @@ const server = http.createServer(async (req, res) => { try { const name = path.r
     assert.ok(clear.overT > 6.5 && clear.overT < 7.5, 'the result waits for the hoist: ' + clear.overT);
     assert.ok(clear.seal && clear.seal.text === '夜を越えた' && clear.seal.w > 100, 'the success mark shows at the clear: ' + JSON.stringify(clear.seal));
     assert.equal(await a.p.evaluate(() => !!document.getElementById('dawnSeal')), false, 'and is gone once the result is up');
+    assert.ok(clear.rotor || clear.audio !== 'running', 'the helicopter is heard while it hoists (12/06 rotor sound): ' + JSON.stringify({ rotor: clear.rotor, audio: clear.audio }));
     assert.ok(clear.hoisted && clear.heli && clear.lift > 4, 'the helicopter comes and the runner is hoisted off the roof: ' + JSON.stringify({ hoisted: clear.hoisted, heli: clear.heli, lift: clear.lift }));
     assert.ok(clear.classOn && !clear.classAfter, 'the HUD steps aside during the scene and comes back');
     assert.ok(clear.burnt > 0, 'chasers char with their own materials: ' + clear.burnt);
@@ -84,8 +86,10 @@ const server = http.createServer(async (req, res) => { try { const name = path.r
     // 5. no room overhead (under a roof in the west): no hoist, the shorter scene with the plane passing
     const e = await open('');
     const under = await toEnd(e.p, 'clear', [-58, 6.4, 3]);
+    assert.ok(!under.rotor, 'no rotor sound when there is no helicopter (the plane passes with its own hum)');
     assert.ok(!under.hoisted && under.overT > 3.9 && under.overT < 4.6, 'under a roof: no hoist, the shorter scene: ' + JSON.stringify({ hoisted: under.hoisted, overT: under.overT }));
     assert.deepEqual(e.errors, []); await e.ctx.close();
+    console.log('rotor sound: ' + (clear.rotor ? 'played' : 'not checked (audio ' + clear.audio + ')'));
     console.log('PASS clear scene: a clear waits ' + clear.overT + ' s, hoisted ' + clear.lift + ' m (first person ' + fp.lift + ' m), the HUD aside, ' + clear.burnt + ' chasers charred, no hoist under a roof (' + under.overT + ' s), materials back on the next run, a tap skips at ' + skipped.overT + ' s, ?clearScene=0 keeps ' + plain.overT + ' s');
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

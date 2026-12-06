@@ -116,6 +116,7 @@
     hoist = !reduced() && params.get('hoist') !== '0' && !up && !!build();
     length = reduced() ? SHORT : hoist ? LEN : BASIC;
     if (!hoist) { try { root.skyParaglider?.pickup?.(); } catch { /* look only */ } }
+    else rotorSound();
     // first person: the gun overlay goes away for the scene (it would point at the helicopter)
     if (g.fo) { overlayWas = g.fo.visible; g.fo.visible = false; }
     doc?.documentElement.classList.add('sky-clear-scene');
@@ -159,11 +160,43 @@
     active = false; doc?.documentElement.classList.remove('sky-clear-scene'); sealEl?.remove(); sealEl = null;
     const g = root.__skyInternals; if (g?.fo && overlayWas !== null) { g.fo.visible = overlayWas; overlayWas = null; }
   }
+  // 2026-12-06: the helicopter's sound (synthesized, no file; ?heliSfx=0 off). The main rotor's low chop (filtered noise
+  // pulsed ~11 times a second, a low thump on the same beat) and a faint tail-rotor whine. The loudness follows the
+  // helicopter's distance from the runner through the scene (heli(t)): it comes up out of the sunrise, is loudest over the
+  // runner while the rope is out, and fades as it climbs away. The music is left as it is (the chasers are gone).
+  let rotorSfx = null;
+  function rotorSound() {
+    stopRotor();
+    const ut = root.__skyInternals?.Ut, ctx = ut?.ctx; if (!ctx || !ut.master || params.get('heliSfx') === '0') return;
+    try {
+      const t0 = ctx.currentTime, dur = HOIST.hover + 1.5, out = ctx.createGain(); out.connect(ut.master);
+      out.gain.setValueAtTime(1e-4, t0);
+      for (let s = .1; s <= dur; s += .1) { const H = heli(s), d = Math.hypot(1.6 + H.along, HOVER + H.up); out.gain.linearRampToValueAtTime(Math.max(1e-4, Math.min(1, 9 / d) * .17), t0 + s); }
+      out.gain.linearRampToValueAtTime(1e-4, t0 + dur + .6);
+      const noise = ctx.createBufferSource(); noise.buffer = ut.noise; noise.loop = true;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 620; lp.Q.value = .7;
+      const chop = ctx.createGain(); chop.gain.value = 0;
+      const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.setValueAtTime(10.5, t0); lfo.frequency.linearRampToValueAtTime(11.5, t0 + HOIST.arrive[1]); lfo.frequency.linearRampToValueAtTime(10.8, t0 + dur);
+      const shape = ctx.createWaveShaper(), curve = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 255; curve[i] = Math.pow(x, 3); } shape.curve = curve; // a pulse per blade pass
+      lfo.connect(shape).connect(chop.gain); noise.connect(lp).connect(chop).connect(out);
+      const thump = ctx.createOscillator(); thump.type = 'sine'; thump.frequency.value = 56; const tg = ctx.createGain(); tg.gain.value = 0; const td = ctx.createGain(); td.gain.value = .9;
+      shape.connect(td).connect(tg.gain); thump.connect(tg).connect(out);
+      const whine = ctx.createOscillator(); whine.type = 'sawtooth'; whine.frequency.value = 330; const wl = ctx.createBiquadFilter(); wl.type = 'lowpass'; wl.frequency.value = 1100; const wg = ctx.createGain(); wg.gain.value = .02;
+      whine.connect(wl).connect(wg).connect(out);
+      const nodes = [noise, lfo, thump, whine]; for (const n of nodes) { n.start(t0); n.stop(t0 + dur + .7); }
+      rotorSfx = { out, nodes, ctx };
+    } catch { rotorSfx = null; /* sound is optional */ }
+  }
+  function stopRotor() {
+    if (!rotorSfx) return; const { out, nodes, ctx } = rotorSfx; rotorSfx = null;
+    try { const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(1e-4, t + .25); for (const n of nodes) n.stop(t + .3); } catch {}
+  }
+  api.rotorPlaying = () => !!rotorSfx;
   // After the result screen (PC shows the town behind it) the helicopter flies on for a while, then is put away.
   function tail(n) {
     if (!built?.group.visible) return;
     flown += n; const G = root.__game;
-    if (flown > 6 || G?.mode === 'play' && !root.__skyInternals?.z?.over || G?.mode === 'menu') { built.group.visible = built.line.visible = false; return; }
+    if (flown > 6 || G?.mode === 'play' && !root.__skyInternals?.z?.over || G?.mode === 'menu') { built.group.visible = built.line.visible = false; stopRotor(); return; }
     place(t + flown, G.P);
   }
 

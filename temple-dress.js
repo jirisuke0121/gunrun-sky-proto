@@ -443,7 +443,37 @@
           put(cx, cy + 0.02, cz, white); put(x0, cy + 0.09, z0, pink); put(x1, cy + 0.09, z1, pink); put(cx, cy + 0.02, cz, white); put(x1, cy + 0.09, z1, pink); put(x0, cy + 0.09, z0, pink); } } }
     if (lp.length) { const g2 = new G.BufferGeometry(); g2.setAttribute('position', new G.Float32Attribute(new Float32Array(lp), 3)); g2.setAttribute('normal', new G.Float32Attribute(new Float32Array(ln), 3)); g2.setAttribute('color', new G.Float32Attribute(new Float32Array(lc), 3));
       const lm = new G.Standard({ vertexColors: true, roughness: 0.8, side: 2 }); const m2 = new G.Mesh(g2, lm); m2.name = 'temple-pond-lotus'; m2.castShadow = m2.receiveShadow = false; game.ue.add(m2); }
-    return { cells, leaves, level: HW };
+    const inWater = pos => !!pos && pos.y < HW - 0.05 && pos.y > FLOOR - 0.5 && water(pos.x + MAP.origin.e, MAP.origin.n - pos.z);
+    return { cells, leaves, level: HW, inWater };
+  }
+
+  // ── (6) 12/06 池の中の足音（合成・音声ファイルなし）：足が水の中にある間は、足音を水をはねる音に替える。
+  //   人：走る足音（Tt.step）→ ちゃぷっ。着地（Tt.land）→ ざぶん（体の声は残す）。追手：足音（Tt.zstep）→ ちゃぷっ（音量・左右・間隔はゲームが渡す値のまま。足音は追手の位置の手がかり）。
+  //   ほかのファイル（voice-sfx.js）が後から足音を包んでも、いちばん外側に付け直す。?waterSfx=0 で無し。
+  function waterSteps(water) {
+    if (!water || !water.inWater || Q.get('waterSfx') === '0') return null;
+    const st = { splash: 0, zsplash: 0, land: 0 }, last = new WeakMap(); let mine = {};
+    const play = (gain, pan, big) => { const ut = game.Ut, ctx = ut && ut.ctx; if (!ctx || !ut.master || !ut.noise || ctx.state !== 'running') return;
+      try { const t = ctx.currentTime, out = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (p) { p.pan.value = Math.max(-1, Math.min(1, pan || 0)); out.connect(p); p.connect(ut.master); } else out.connect(ut.master);
+        const len = big ? 0.75 : 0.22, r = 0.8 + Math.random() * 0.45;
+        const n = ctx.createBufferSource(); n.buffer = ut.noise; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime((big ? 900 : 1500) * r, t); bp.frequency.exponentialRampToValueAtTime((big ? 500 : 900) * r, t + len); bp.Q.value = 0.8;
+        const g = ctx.createGain(); g.gain.setValueAtTime(1e-4, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.008); g.gain.exponentialRampToValueAtTime(1e-4, t + len);
+        n.connect(bp).connect(g).connect(out); n.start(t, Math.random() * Math.max(0, ut.noise.duration - 1)); n.stop(t + len + 0.05);
+        const f = ctx.createBufferSource(); f.buffer = ut.noise; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3200; const fg = ctx.createGain(); // しぶきの細かい粒
+        fg.gain.setValueAtTime(1e-4, t + 0.02); fg.gain.exponentialRampToValueAtTime(gain * 0.35, t + 0.04); fg.gain.exponentialRampToValueAtTime(1e-4, t + len * 0.8);
+        f.connect(hp).connect(fg).connect(out); f.start(t + 0.02, Math.random() * Math.max(0, ut.noise.duration - 1)); f.stop(t + len);
+        const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime((big ? 170 : 280) * r, t); o.frequency.exponentialRampToValueAtTime((big ? 70 : 120) * r, t + (big ? 0.18 : 0.07)); // ぽちゃっ（低い水の音）
+        const og = ctx.createGain(); og.gain.setValueAtTime(1e-4, t); og.gain.exponentialRampToValueAtTime(gain * (big ? 0.9 : 0.5), t + 0.006); og.gain.exponentialRampToValueAtTime(1e-4, t + (big ? 0.25 : 0.09));
+        o.connect(og).connect(out); o.start(t); o.stop(t + 0.3); } catch { /* 音は無くても遊べる */ } };
+    const install = () => { const T = game.Tt; if (!T) return;
+      if (T.step && T.step !== mine.step) { const prev = T.step; mine.step = T.step = function (n, ...a) { if (water.inWater(game.c && game.c.pos)) { st.splash++; return play(0.1 + 0.2 * Math.min(1, n || 0), 0, false); } return prev.call(this, n, ...a); }; }
+      if (T.land && T.land !== mine.land) { const prev = T.land; mine.land = T.land = function (n, ...a) { if (water.inWater(game.c && game.c.pos)) { st.land++; play(0.3 + 0.4 * Math.min(1, n || 0), 0, true); } return prev.call(this, n, ...a); }; }
+      if (T.zstep && T.zstep !== mine.zstep) { const prev = T.zstep; mine.zstep = T.zstep = function (n, pan, ...a) {
+        // 足音を鳴らした追手を探す（足の位相がこの時に半歩進んだ 1 体）
+        let who = null; for (const z of game.Jt || []) { if (!z || z.dead || z.stepPh == null) continue; const k = Math.floor(z.stepPh / Math.PI); if (last.get(z) !== k) { last.set(z, k); if (!who) who = z; } }
+        if (who && water.inWater(who.pos)) { st.zsplash++; return play(Math.min(0.6, (n || 0) * 1.5), pan, false); } return prev.call(this, n, pan, ...a); }; } };
+    install(); setInterval(install, 1000);
+    return st;
   }
 
   // 12/05：五重塔の木の大階段（3 本）と登廊（東僧房 → 五重塔の三層。ホームの絵でいちばん目立つ木の階段）を古材の灰褐色に（明るい素木で仮設の足場に見えた）。周りの瓦・石より明るいままにして経路として見分けられるように。
@@ -476,6 +506,6 @@
   if (SURF && !TV.has('motes')) thinMotes();
   if (SURF) { try { api.stairs = agedStairs(); } catch (e) { console.warn('temple stairs skipped', e); } }
   if (Q.get('texture') !== '0') api.textures = patchTextures();
-  if (SURF) { try { api.patterns = patchPatterns(); } catch (e) { console.warn('temple patterns skipped', e); } try { api.contact = contactBand(); } catch (e) { console.warn('temple contact skipped', e); } try { api.zipPosts = zipPosts(); } catch (e) { console.warn('temple zip posts skipped', e); } if (!LOOK10) try { api.water = pondWater(); } catch (e) { console.warn('temple water skipped', e); } }
+  if (SURF) { try { api.patterns = patchPatterns(); } catch (e) { console.warn('temple patterns skipped', e); } try { api.contact = contactBand(); } catch (e) { console.warn('temple contact skipped', e); } try { api.zipPosts = zipPosts(); } catch (e) { console.warn('temple zip posts skipped', e); } if (!LOOK10) try { api.water = pondWater(); api.waterSteps = waterSteps(api.water); } catch (e) { console.warn('temple water skipped', e); } }
   if (Q.get('ambient') !== '0') api.ambient = startAmbient();
 })();
