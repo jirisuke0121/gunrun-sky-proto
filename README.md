@@ -5,11 +5,11 @@
 - **渓谷・寺の見えない跳ね台を直した**（バグ）：跳ねる処理が 3 ページで動いていた。寺では 7 か所に届き、3.5 m の床から 8.4 m の屋根へ上がれた。旧市街だけにした。
 - **道しるべの光の柱**（3 ページ）：近くではカメラと走者の間に入り画面幅の 8〜46% を覆っていた → カメラから柱までの水平距離で薄める（2.5 m 以内で 0、11 m 以上は前と同じ。足元の輪・到着判定は同じ）。**塔のトンネル出口の光の柱**（`tower-tunnel.js`）も同じ考えで薄める（4 m 以内で 0、14 m 以上は前と同じ。夜明けの撮影の中央の帯 34〜37% の正体）。どちらも `?markerFade=0` で前。
 - **中央屋上の柵 2 本**を目印の黄 → 木の色に（`roof-trenches.js`。当たり判定・経路は同じ。`?walls=plain` で前）。
-- 操作説明の一文から日よけ布を外した（id 1032、5 言語のパックを作り直した）。
+- 操作説明の一文から日よけ布を外した（id 1033、5 言語のパックを作り直した）。
 - **測っただけ**（新しい道具 `tools/roof-climb-scan.cjs`）：差 0.5〜3.5 m で登れる点 85%（寺 16%）。踏み切りより 3.25 m 超に立てた点が 91（全部が壁の駆け上がり。駆け上がり無しなら 0）→ AGENTS.md 2 章に「旧市街は駆け上がりで約 4.6 m」を書き足した。追手の点が無い面 27 個は、止まって撃つで 2 分持つ所なし（最長 92.5 秒）。カメラは壁の中 0%。救済の行き先なし 27 のうち 26 は天井の下。直す案（駆け上がりの上限・台 5 か所・救済を 2 段に）は本人の判断（docs の 4 章）。
 - CI：夜の段のブラウザ検査のワークフロー `.github/workflows/night-events.yml` を足した（旧市街・予定どおり来た割合 90% 以上）。
 - **ランキングの版は上げていない**（旧市街は跳ね台が消え、寺は見えない跳ね台が消えた。上げるかは本人の判断。Worker が先）。
-- 検査：単体 93 本、`i18n-packs`、`start-readiness-browser`・`foundation-browser`・`player-clarity-browser`（12 通り）・`roof-trenches-browser`・`town-look-browser`・`tower-tunnel-browser`・`i18n-browser` 通過。`dawn-views`・`eye-views` で前後を撮って確かめた。容量 17.69 MB（スマホのトップ掲載 20MB の 88%）。
+- 検査：単体 93 本、`i18n-packs`、`start-readiness-browser`・`foundation-browser`・`player-clarity-browser`（12 通り）・`roof-trenches-browser`・`town-look-browser`・`tower-tunnel-browser`・`i18n-browser` 通過。`dawn-views`・`eye-views` で前後を撮って確かめた。容量 17.73 MB（スマホのトップ掲載 20MB の 89%）。
 
 ## 2026-12-06（続き）自動のかわし（クールダウン式）に作り直し
 
