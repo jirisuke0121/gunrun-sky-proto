@@ -1323,13 +1323,23 @@
   // 測定用：設計の点 [E, N, H] を、その場所の歩ける面の高さへ合わせる（H の −0.6〜+1.7 m の範囲でいちばん高い面）。屋根を切妻にしても、検査の点の高さを書き直さずに済む。
   const snap = p => { let best = null; for (const s of MAP.solids) if (s.type !== 'mono' && p[0] > s.e0 && p[0] < s.e1 && p[1] > s.n0 && p[1] < s.n1 && s.h1 >= p[2] - 0.6 && s.h1 <= p[2] + 1.7) best = Math.max(best ?? -99, s.h1); return [p[0], p[1], best ?? p[2]]; };
   const api = { MAP, at, snap, build, finish, start, COLORS, startAt: null, startPose };
+  // 12/06：人だけ縁をつかめない所（追手の経路は変えない）。下の屋根・床から一段上の屋根へ、全周どこからでもよじ登れた 2 か所
+  //   （tools/temple/roof-climb-scan.cjs：金堂の上の屋根 24/26 点・講堂の北の軒 14/14 点）。上がる道は、金堂＝裏の石段、講堂＝北回廊の屋根から南の軒。
+  //   つかむ先（設計の座標）の範囲と、つかむ瞬間の体の高さ（跳んだ頂点は床 +1.3 m）で断る：below より低い／先より drop 以上低い。?tv=grabfree で前。
+  const NO_GRAB = TV.has('grabfree') ? [] : [
+    { id: 'kondo-top', e0: 28.9, e1: 43.1, n0: 27.9, n1: 36.1, h0: 6.9, h1: 9.9, drop: 0.5 },
+    { id: 'kodo-north', e0: 23.9, e1: 48.1, n0: 56.4, n1: 58.1, h0: 6.1, h1: 6.3, below: 5.0 },
+  ];
+  api.NO_GRAB = NO_GRAB;
+  api.noGrab = (x, y, z, fromY) => { const e = x + MAP.origin.e, n = MAP.origin.n - z;
+    return NO_GRAB.some(g => e > g.e0 && e < g.e1 && n > g.n0 && n < g.n1 && y > g.h0 && y < g.h1 && (g.below != null ? fromY < g.below : fromY < y - g.drop)); };
   root.skyTempleStart = () => (api.startAt ? startPose(api.startAt) : null);
   // 12/04：旧市街と同じ開幕（輸送機→パラグライダー→着地。paraglider-opening.js）。走者は輸送機から降り、着く場所を選ぶ。
   //   追手の最初の配置と開幕の木箱は、これまでの開始位置（山門の楼）から決める（追手の来方は今までと同じ）。投下点は境内の真ん中の上。
   //   滑空の範囲は歩ける点の外枠から 2 m 内側（崖の外へ出ない）。?paraglider=0 で外せる（従来どおり山門の楼から始まる）。
   root.SKY_PARAGLIDER = { config: { center: { x: 0, z: 0 }, boundsMargin: 2 }, spots: { choose: () => ({ id: 'sanmon', ...(api.startAt ? startPose(api.startAt) : start) }) } };
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else { root.SKY_TEMPLE_MAP = MAP; root.SKY_TEMPLE = api; if (!TV.has('plainlook')) root.SKY_FAR_SCENERY = { noBuilt: true }; if (!TV.has('plainlook') && !TV.has('nodawn')) root.SKY_DAWN_CLOCK = true; /* v17：夜明けまでの 2 分（dawn.js・dawn-clock.js）。30 秒ごとに鐘が鳴り、空が朝に近づく */ /* v16：far-scenery.js（雲海と山並み）をこのページでも描く */ root.buildSkyTemple = build; root.finishSkyTemple = finish;
+  else { root.SKY_TEMPLE_MAP = MAP; root.SKY_TEMPLE = api; root.skyNoGrab = api.noGrab; if (!TV.has('plainlook')) root.SKY_FAR_SCENERY = { noBuilt: true }; if (!TV.has('plainlook') && !TV.has('nodawn')) root.SKY_DAWN_CLOCK = true; /* v17：夜明けまでの 2 分（dawn.js・dawn-clock.js）。30 秒ごとに鐘が鳴り、空が朝に近づく */ /* v16：far-scenery.js（雲海と山並み）をこのページでも描く */ root.buildSkyTemple = build; root.finishSkyTemple = finish;
     // 振り子のロープの置き場所（rope-stations.js がこのあと読む）。L = 8.5 m・手は足の 1.9 m 上・跳ぶ位置では足が床の 1.5 m 上（rope-stations.js と同じ数字）。
     root.SKY_ROPE_STATION_LIST = MAP.ropes.map(r => { const [px, , pz] = at(r.park[0], r.park[1], 0), k = Math.hypot(r.dE, r.dN), dx = r.dE / k, dz = -r.dN / k, a = r.alpha * Math.PI / 180, [mx, , mz] = at(r.mast[0], r.mast[1], 0);
       return { id: r.id, look: 'wood', px, pz, fs: r.park[2], dx, dz, alpha: r.alpha, pu: 8.5 * Math.sin(a), py: r.park[2] + 3.4 + 8.5 * Math.cos(a), mast: { x: mx, z: mz, base: r.mast[2] }, land: r.land, minGain: r.minGain }; });
