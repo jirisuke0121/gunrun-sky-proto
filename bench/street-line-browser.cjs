@@ -30,7 +30,7 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
       edges: { startCanopy: direct(start, canopy), canopyStart: direct(canopy, start), canopyBeam: direct(canopy, beam).length, beamHouse: direct(beam, house), houseBeam: direct(house, beam) },
       chain: reach(start, house) && reach(house, start) };
   });
-  check(setup.built && setup.lineBoxes === 21, '?street=1 で足した箱が 21 個（1 回め 4・2 回め 9・3 回め 8＝柱 4 本と台 4 つ）', JSON.stringify({ 小物: setup.dress }));
+  check(setup.built && setup.lineBoxes === 18, '?street=1 で足した箱が 18 個（1 回め 4・2 回め 4＝北の梁・張り出し・広場の柱と台・4 回め 10＝屋台 3・庇 4・物干し台 2・荷車）', JSON.stringify({ 小物: setup.dress }));
   check(setup.nodes.canopy >= 2 && setup.nodes.beam >= 3, '屋根と梁に経路の点が乗る', JSON.stringify(setup.nodes));
   check((setup.edges.startCanopy.length > 0 || setup.stepCanopy.length > 0) && setup.edges.canopyBeam > 0 && setup.edges.beamHouse.length > 0, '追手の経路：（積み荷か木箱）→物置の屋根→梁→家の屋根', JSON.stringify(setup.edges));
 
@@ -108,36 +108,54 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
     const near = (a, b, e = .12) => Math.abs(a - b) < e, runs = {
       '北の梁：#12 → 梁 → #24 の屋根': [[-30, 4.2, -9.5], [{ to: [-30, -1.6], arrive: p => near(p.y, 4.2) && p.z > -2.6 }, { to: [-30, 1], jump: p => p.z >= -2.0, arrive: p => near(p.y, 5.5) && p.z > -1 }]],
       '北の梁（逆）：#24 の屋根 → 梁か #12': [[-30, 5.5, 2.5], [{ to: [-30, -9], jump: p => p.z <= -1 + .32 + .25, arrive: p => near(p.y, 4.2) && p.z < -1.6, floor: 3 }]],
-      '東の柱：#12 の東の端 → 柱 → 柱 → 頭上の渡し板': [[-22.4, 4.2, -9], [{ to: [-22, -3.7], jump: p => p.z >= -6.85, arrive: p => near(p.y, 4.2) && p.z > -4.3 && p.z < -3.1, floor: 3 }, { to: [-22, -.9], jump: () => true, arrive: p => near(p.y, 4.2) && p.z > -1.5, floor: 3 }, { to: [-22.2, 2.5], jump: () => true, arrive: p => p.y > 6.1 && p.y < 7.1 && p.z > .8, floor: 3 }]],
-      '東の柱 → #25 の屋根': [[-22, 4.2, -.9], [{ to: [-26, -.4], jump: () => true, arrive: p => near(p.y, 6.4) && p.x < -24, floor: 3 }]],
-      '東の柱（逆）：柱 → 柱 → #12 の東の端': [[-22, 4.2, -.9], [{ to: [-22, -3.7], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -3.1 && p.z > -4.6, floor: 3 }, { to: [-22.4, -9], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -6.4, floor: 3 }]],
-      '地面 → 荷車 → 柱の頭': [[-26.5, 0, -4.6], [{ to: [-23.3, -3.7], jump: p => p.x >= -24.9, arrive: p => near(p.y, 1.2) }, { to: [-22, -3.7], jump: () => true, arrive: p => near(p.y, 4.2) && p.x > -22.6 }]],
       '張り出し：西の倉庫の屋根 → 張り出し → 広場の梁の列': [[-52.5, 4.6, 8.2], [{ to: [-47.3, 8.15], jump: p => p.x >= -50.3, arrive: p => near(p.y, 4.5) && p.x > -48.7, floor: 3.5 }, { to: [-44.6, 8.05], jump: p => p.x >= -46.5, arrive: p => near(p.y, 4.4) && p.x > -45.9, floor: 3.5 }]],
       '張り出し（逆）：広場の梁の列 → 張り出し → 西の倉庫の屋根': [[-44.6, 4.4, 8.0], [{ to: [-47.3, 8.15], jump: p => p.x <= -45.5, arrive: p => near(p.y, 4.5) && p.x < -46.0, floor: 3.5 }, { to: [-52, 8.2], jump: p => p.x <= -48.2, arrive: p => near(p.y, 4.6) && p.x < -50, floor: 3.5 }]],
       '広場の柱：青い積み荷 → 柱の頭 → 南のデッキ': [[-31, 4.4, 7.0], [{ to: [-31, 10.8], jump: p => p.z >= 8.1, arrive: p => near(p.y, 4.4) && p.z > 10.1, floor: 3.5 }, { to: [-29.2, 13.6], jump: () => true, arrive: p => near(p.y, 4.6) && p.z > 12.5, floor: 3.5 }]],
       '広場の柱（逆）：南のデッキ → 柱の頭 → 青い積み荷': [[-29.2, 4.6, 14.2], [{ to: [-31, 10.8], jump: p => p.z <= 12.9, arrive: p => near(p.y, 4.4) && p.z < 11.5, floor: 3.5 }, { to: [-31, 7.4], jump: () => true, arrive: p => near(p.y, 4.4) && p.z < 8.5, floor: 3.5 }]],
-      '輪（時計回り）：窓破りの台 → 柱 → 柱 → 中の柱 → #12 の東の端 → 東の通りの柱 2 本 → 壁の前の柱 → 家 #67 の屋根': [[-19, 4.2, -12], [
-        { to: [-17.2, -8.6], jump: p => p.z >= -11.45, arrive: p => near(p.y, 4.2) && p.z > -9.4 && p.z < -7.8, floor: 3 },
-        { to: [-17, -5.8], jump: () => true, arrive: p => near(p.y, 4.2) && p.z > -6.6 && p.z < -5, floor: 3 },
-        { to: [-19.6, -6.4], jump: () => true, arrive: p => near(p.y, 4.2) && p.x < -18.8 && p.x > -20.4, floor: 3 },
-        { to: [-22.3, -7.2], jump: () => true, arrive: p => near(p.y, 4.2) && p.x < -21.5, floor: 3 },
-        { to: [-22, -3.7], jump: p => p.z >= -6.85, arrive: p => near(p.y, 4.2) && p.z > -4.5, floor: 3 },
-        { to: [-22, -.9], jump: () => true, arrive: p => near(p.y, 4.2) && p.z > -1.7, floor: 3 },
-        { to: [-16.9, .7], jump: () => true, arrive: p => near(p.y, 4.2) && p.x > -17.7, floor: 3 },
-        { to: [-17.4, 4.4], jump: () => true, arrive: p => near(p.y, 7) && p.z > 3, floor: 3 }]],
-      '輪（逆回り）：壁の前の柱 → 東の通りの柱 2 本 → 中の柱 → 柱 → 柱 → 窓破りの台': [[-16.9, 4.2, .7], [
-        { to: [-22, -.9], jump: () => true, arrive: p => near(p.y, 4.2) && p.x < -21.2, floor: 3 },
-        { to: [-22, -3.7], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -2.9, floor: 3 },
-        { to: [-19.6, -6.4], jump: () => true, arrive: p => near(p.y, 4.2) && p.x > -20.4 && p.x < -18.8 && p.z < -5.6, floor: 3 },
-        { to: [-17, -5.8], jump: () => true, arrive: p => near(p.y, 4.2) && p.x > -17.8, floor: 3 },
-        { to: [-17.2, -8.6], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -7.8, floor: 3 },
-        { to: [-18.6, -12], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -10.8, floor: 3 }]],
-      '中の柱：#12 の東の端 → 中の柱 → 壁の前の柱': [[-22.4, 4.2, -9], [
-        { to: [-19.6, -6.4], jump: p => p.x >= -21.6 || p.z >= -8.3, arrive: p => near(p.y, 4.2) && p.x > -20.4 && p.x < -18.8 && p.z > -7.2, floor: 3 },
-        { to: [-17, -5.8], jump: () => true, arrive: p => near(p.y, 4.2) && p.x > -17.8, floor: 3 }]],
-      '中の柱（階段から）：階段の上 → 中の柱': [[-21.3, 4.2, -12.8], [
-        { to: [-19.6, -6.4], jump: p => p.z >= -9, arrive: p => near(p.y, 4.2) && p.x > -20.4 && p.z > -7.2, floor: 1.2 }]],
-      '南のデッキ → 家 #67 の屋根（何も足さずに跳べる）': [[-15, 4.2, 12.4], [{ to: [-17.5, 7], jump: p => p.z <= 11.4, arrive: p => near(p.y, 7) && p.z < 8.2, floor: 3 }]],
+      // 4 回め：市場の通り（屋台 2.4 m・庇 3.4〜3.5 m・物干し台 4.4 m・向かいの庇 4.6 m）
+      '市場：地面 → 屋台 → 向かいの屋台 → #12 の屋根': [[-28.3, 0, -4.4], [
+        { to: [-28.3, -1.6], jump: p => p.z >= -3.2, arrive: p => near(p.y, 2.4) && p.z > -2.3 },
+        { to: [-28.6, -5.9], jump: () => true, arrive: p => near(p.y, 2.4) && p.z < -5.2, floor: 1.5 },
+        { to: [-28.6, -8.5], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -6.5, floor: 1.5 }]],
+      '市場：屋台 → 庇 → 物干し台（角を回る）→ #25 の屋根': [[-28.3, 2.4, -1.6], [
+        { to: [-26.1, -1.7], jump: () => true, arrive: p => near(p.y, 3.5) && p.x > -27.1, floor: 1.5 },
+        { to: [-24.3, -1.65], jump: () => true, arrive: p => near(p.y, 4.4) && p.x > -25.3, floor: 2.5 },
+        { to: [-23.35, -.2], arrive: p => near(p.y, 4.4) && p.z > -.7, floor: 3.5 },
+        { to: [-25.5, 1.2], jump: () => true, arrive: p => near(p.y, 6.4) && p.x < -24, floor: 3.5 }]],
+      // 段を下りる向きは、壁沿いには進めない（縁で止まる。跳ぶと 4 m 以上飛ぶ）。通りを挟んで向かいの壁の物へ跳ぶ（壁が受け止める）
+      '市場（ジグザグ）：物干し台 → 向かいの庇 → 庇 → 向かいの #12 の屋根': [[-24.6, 4.4, -1.65], [
+        { to: [-24.9, -5.85], jump: () => true, arrive: p => near(p.y, 3.4) && p.z < -5.1, floor: 2.5 },
+        { to: [-26.2, -1.7], jump: () => true, arrive: p => near(p.y, 3.5) && p.z > -2.5, floor: 2.5 },
+        { to: [-28.6, -5.75], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -6, floor: 1.5 }]],
+      '市場：向かいの屋台 → 屋台 → 庇': [[-28.6, 2.4, -6], [
+        { to: [-28.3, -1.7], jump: p => p.z >= -5.4, arrive: p => near(p.y, 2.4) && p.z > -2.6, floor: 1.5 },
+        { to: [-26.1, -1.7], jump: p => p.x >= -28, arrive: p => near(p.y, 3.5) && p.x > -27.1, floor: 1.5 }]],
+      '市場：#12 の屋根 → 庇 → 通りを跳んで物干し台': [[-24.5, 4.2, -8.5], [
+        { to: [-24.5, -5.85], jump: p => p.z >= -7.1, arrive: p => near(p.y, 3.4) && p.z > -6.6, floor: 2.5 },
+        { to: [-24.3, -1.65], jump: () => true, arrive: p => near(p.y, 4.4) && p.z > -2.4, floor: 2.5 }]],
+      '市場：物干し台 → 通りを跳んで向かいの庇 → #12 の屋根': [[-24.5, 4.4, -1.65], [
+        { to: [-24.5, -5.85], jump: () => true, arrive: p => near(p.y, 3.4) && p.z < -5.1, floor: 2.5 },
+        { to: [-24.5, -8.5], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -6.5, floor: 2.5 }]],
+      '市場：庇 → 通りを跳んで向かいの庇': [[-25.7, 3.5, -1.7], [
+        { to: [-25.5, -5.85], jump: () => true, arrive: p => near(p.y, 3.4) && p.z < -5.1, floor: 2.5 }]],
+      '市場：地面 → 荷車 → 庇 → #12 の屋根': [[-22.2, 0, -3.2], [
+        { to: [-22.2, -5.8], jump: p => p.z <= -4.5, arrive: p => near(p.y, 1.2) },
+        { to: [-24.2, -5.85], jump: p => p.x <= -22.35, arrive: p => near(p.y, 3.4) && p.x < -23.1 },
+        { to: [-24.5, -8.5], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -6.5, floor: 2.5 }]],
+      '市場：屋台 → 北の梁': [[-28.3, 2.4, -1.6], [
+        { to: [-30, -2], jump: () => true, arrive: p => near(p.y, 4.2) && p.x < -29.6, floor: 1.5 }]],
+      '東の面：地面 → 屋台 → 庇 → 向かいの庇 → 家 #67 の屋根': [[-20.6, 0, 1.7], [
+        { to: [-23.4, 1.7], jump: p => p.x <= -21.8, arrive: p => near(p.y, 2.4) && p.x < -22.7 },
+        { to: [-23.35, 3.9], jump: () => true, arrive: p => near(p.y, 3.5) && p.z > 2.7, floor: 1.5 },
+        { to: [-20.65, 4.3], jump: () => true, arrive: p => near(p.y, 4.6) && p.x > -21.4, floor: 2.5 },
+        { to: [-18.5, 4.5], jump: () => true, arrive: p => near(p.y, 7) && p.x > -20, floor: 3.5 }]],
+      '東の面：向かいの庇 → 路地を跳んで #25 の屋根': [[-20.65, 4.6, 4.3], [
+        { to: [-25.5, 3.9], jump: () => true, arrive: p => near(p.y, 6.4) && p.x < -24, floor: 2.5 }]],
+      '東の面：屋台 → 物干し台 → #25 の屋根': [[-23.4, 2.4, 1.7], [
+        { to: [-23.35, -.2], jump: () => true, arrive: p => near(p.y, 4.4) && p.z < .7, floor: 1.5 },
+        { to: [-25.5, .6], jump: () => true, arrive: p => near(p.y, 6.4) && p.x < -24, floor: 3.5 }]],
+      '東の面：1 回めの梁 → 庇': [[-22.6, 4.2, 6], [
+        { to: [-23.35, 3.9], jump: () => true, arrive: p => near(p.y, 3.5) && p.z < 5.1, floor: 2.5 }]],
       '広場の柱 → 家 #81 の屋根': [[-31, 4.4, 10.8], [{ to: [-36, 13.5], jump: () => true, arrive: p => near(p.y, 4.0) && p.x < -34.4, floor: 3 }]],
     };
     return Object.entries(runs).map(([name, [start, legs]]) => { const r = __lineRun(start, legs, 9); return { name, ok: r.ok, leg: r.leg, t: r.log.map(l => l[3]), end: r.end, states: r.states }; });
