@@ -53,7 +53,10 @@ const port=Number(process.env.SKY_TEST_PORT||18798),base=`http://127.0.0.1:${por
         enemy.pos.set(x-40,start.y,start.z);enemy.node=-1;tick(14,{move:false,follow:false});
         await Promise.resolve();
         const escaped=document.getElementById('threatFeedback').textContent;
-        if(!escaped.startsWith('ESCAPED')||score.current().damage+score.current().kill!==beforeEscape)throw Error('Escape cue/score');
+        const bigBanner=document.getElementById('shakeMoment'),big=!!bigBanner&&!bigBanner.hidden;
+        // 12/06: when the next chaser is not close, the big banner (shakeoff-moment.js) replaces the small toast.
+        if(big?!/×1/.test(bigBanner.textContent):!escaped.startsWith('ESCAPED'))throw Error('Escape cue: '+(big?bigBanner.textContent:escaped));
+        if(score.current().damage+score.current().kill!==beforeEscape)throw Error('Escape cue/score');
         const escapeNotes=notes.map(o=>o.frequency.value);
         if(escapeNotes.length||score.feedbackState().sounds.at(-1)?.key!=='escape')throw Error('Escape must use the ported Unity sample');
         notes.length=0;

@@ -158,9 +158,11 @@ export function createDash(sky, game) {
     run = ease(run, strength, dt, 7); boost = ease(boost, remaining > 0 ? boostEnvelope(remaining, age) : 0, dt, 12);
     const swingTarget=window.skySwing?.active || window.skyRopeSwing?.active?.() ? 1 : c.swingFlight ? Math.exp(-c.swingFlight.age*2.5) : 0;
     swingView = ease(swingView, swingTarget, dt, reduced ? 5 : 9);
-    camera.distance = CAM.d + run * .25 + boost * run * .3 + .25 * swingView;
+    // 12/06: 振り切った瞬間だけ、自動追従カメラを少し引いて上げる（shakeoff-moment.js。見た目だけ）。
+    const shakePull = window.skyShakeMoment?.camera?.();
+    camera.distance = CAM.d + run * .25 + boost * run * .3 + .25 * swingView + (shakePull?.distance || 0);
     camera.shoulder = .62 - run * .28 - boost * run * .1 + 1.4 * swingView;
-    camera.height = CAM.h - run * CAM.hRun - boost * run * .07 + CAM.hSwing * swingView;
+    camera.height = CAM.h - run * CAM.hRun - boost * run * .07 + CAM.hSwing * swingView + (shakePull?.height || 0);
     const moving = smooth(.7, U.sprintSpeed, speed), ringsOn = boost * moving;
     // Normal sprint draws thin side streaks too; the DASH ring still adds the full trail and echo rings.
     // 12/05: ふつうの走りでは、画面の水色の放射の縞と体の横の水色の帯を出さない（「風がチープ」の主因。走りの風は wind-fx.js の世界側の筋が受け持つ）。
