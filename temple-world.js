@@ -359,6 +359,8 @@
     barrels.push({ id: 'barrel-kondo', e: 29.5, n: 21.4, h: 0, land: [29.8, 26.6, R], name: '中庭の樽 → 金堂の下の屋根' });
 
     hooks.push({ id: 'hook-gate', at: [36, 5.8, GU + GR + 1.5], name: '山門の楼' }); hooks.push({ id: 'hook-kondo', at: [36, TV.has('kondohook265') ? 26.5 : 25.2, 6.1], name: '金堂の正面' }); /* v7：N 26.5 → 25.2。26.5 だと降りる先が金堂の壁に近すぎて、着地の助けが手前の石段へ引き戻した（中庭・中門から実測） */
+    /* 12/06：回廊より西（池の塀の外の路地と僧房の院）には、地面から高台へ戻る手段が無かった（docs/TEMPLE_WEST_HOOKS_2026-12-06.md）。 */
+    if (!TV.has('nowesthooks')) { hooks.push({ id: 'hook-pondgate', at: [-12.5, 27.0, 4.9], name: '池の門の屋根' }); hooks.push({ id: 'hook-benten', at: [4, 11.8, 4.9], name: '弁天堂' }); /* 置き場所は tools/temple/hook-site-search.cjs（戻る手段の無い地面を多く覆う、幅 5.5 m 以上の面）。台の縁に置くと遠くから引いたとき勢いで飛び越えるので、面の中ほど */ }
     hooks.push({ id: 'hook-bell', at: [12.5, 26.5, TV.has('bellhook61') ? 6.1 : 5.0], name: '鐘楼' }); /* v7：6.1 → 5.4 m。6.1 だと引かれる途中で頭が鐘楼の屋根（8.0 m）に当たり、勢いが落ちないまま台を飛び越えた（西回廊から実測） */ hooks.push(PEAK ? { id: 'hook-peak', at: [88.6, 59.2, 17.4], name: '山頂' } : { id: 'hook-okunoin', at: [86.5, 57, 10.7], name: '奥の院' });
 
     // v15：開始位置を山門の楼の棟に（境内を北に見渡す。本線の起点）。前は五重塔の初層。?tv=startpagoda で前の位置。
@@ -1331,7 +1333,12 @@
     { id: 'kodo-north', e0: 23.9, e1: 48.1, n0: 56.4, n1: 58.1, h0: 6.1, h1: 6.3, below: 5.0 },
   ];
   api.NO_GRAB = NO_GRAB;
-  api.noGrab = (x, y, z, fromY) => { const e = x + MAP.origin.e, n = MAP.origin.n - z;
+  // 12/06：人がよじ登れるのは 3.2 m まで（AGENTS.md）。普通に跳んだだけ（つかむ瞬間の体が最後に立った床の 1.5 m 以内）で
+  //   床から 3.25 m より高い縁はつかめない。3.5 m の塀の笠・門の屋根・回廊の切り欠きの底（3.4 m）に庭から登れていた（roof-climb-scan.cjs）。
+  //   樽・ジャンプガン・綱・フックで高く上がってからつかむのは、体が床より 1.5 m 以上高いので断らない。?tv=grabfree で前。
+  const MAX_UP = 3.25;
+  api.noGrab = (x, y, z, fromY, floorY) => { const e = x + MAP.origin.e, n = MAP.origin.n - z;
+    if (!TV.has('grabfree') && floorY != null && y - floorY > MAX_UP && fromY - floorY < 1.5) return true;
     return NO_GRAB.some(g => e > g.e0 && e < g.e1 && n > g.n0 && n < g.n1 && y > g.h0 && y < g.h1 && (g.below != null ? fromY < g.below : fromY < y - g.drop)); };
   root.skyTempleStart = () => (api.startAt ? startPose(api.startAt) : null);
   // 12/04：旧市街と同じ開幕（輸送機→パラグライダー→着地。paraglider-opening.js）。走者は輸送機から降り、着く場所を選ぶ。
