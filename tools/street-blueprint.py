@@ -68,21 +68,25 @@ d.rectangle(R(-1.5,0,1.5,3.2),fill=(90,90,90)); A.text((zx(0),yy(1.6)),'扉',14,
 d.rectangle(R(7,0,9.6,2.5),fill=(200,200,200),outline=INK); A.text((zx(8.3),yy(1.2)),'入口',14,INK,'mm')
 d.rectangle(R(1,7.6,1.8,7.9),fill=(190,215,245),outline=BLUE); A.text((zx(1.4),yy(8.25)),'板の坂（今ある）',12,BLUE,'mm')
 # 紫：窓と鎧戸、看板の板、雨どい
-for c in (-9.6,-7.2,-4.8,-2.4,0,2.4,4.8,7.2,9.6):
+for c in (-9.6,-7.2,-4.1,-2.05,0,2.4,4.8,7.2,9.6):
     y0=4.2 if c==0 else 4.9
     d.rectangle(R(c-.55,y0,c+.55,6.6),fill=(214,200,232),outline=PURP,width=2)
     d.line((zx(c),yy(y0),zx(c),yy(6.6)),fill=PURP,width=1)
     for k in range(1,int((6.6-y0)/.17)): d.line((zx(c-.5),yy(y0+k*.17),zx(c+.5),yy(y0+k*.17)),fill=(170,150,205),width=1)
-for c in (-9.6,-7.2,-4.8):
-    d.rectangle(R(c-.8,3.25,c+.8,3.8),fill=(232,224,242),outline=PURP,width=2)
+for c,l in ((-9.6,.8),(-7.2,.8),(-4.1,.6)):
+    d.rectangle(R(c-l,3.25,c+l,3.8),fill=(232,224,242),outline=PURP,width=2)
 d.rectangle(R(7.3,2.65,9.3,3.15),fill=(232,224,242),outline=PURP,width=2)
-for z in (-10.9,-3.2,3.2,9.9): d.line((zx(z),yy(0.2),zx(z),yy(7.8)),fill=PURP,width=3)
+for z in (-10.9,-3.1,3.2,9.9): d.line((zx(z),yy(0.2),zx(z),yy(7.8)),fill=PURP,width=3)
+# 今あるはしご（地面→屋上）
+d.rectangle(R(-6.05,0,-4.95,8),outline=BROWN,width=2)
+for k in range(1,27): d.line((zx(-6.05),yy(k*.3),zx(-4.95),yy(k*.3)),fill=BROWN,width=1)
+A.text((zx(-5.5),yy(7.0)),'はしご\n（今ある）',12,BROWN,'mm',bg=WALL)
 # 手前の家 #67
 A.drect(R(3,0,8,7.0),GRAY,1); A.text((zx(5.5),yy(0.45)),'（手前に家 #67。路地の幅 2 m。屋根 7.0 m）',12,GRAY,'mm',bg='white')
 # 緑：足場
-for a,b,lab in ((-10.4,-4.0,'① 板を渡した鉄の棚（窓3つ分・続けて走れる）'),(-1.2,1.4,'② 木のバルコニー'),(4.0,8.4,'③ 石の帯（窓台の列）')):
+for a,b,lab in ((-10.4,-6.2,'① 板を渡した鉄の棚（窓2つ分）'),(-4.85,-3.4,'①b 窓1つ分'),(-1.2,1.4,'② 木のバルコニー'),(4.0,8.4,'③ 石の帯（窓台の列）')):
     d.rectangle(R(a,4.0,b,4.2),fill=GFILL,outline=GREEN,width=3)
-for c in (-9.6,-7.2,-4.8):
+for c in (-9.6,-7.2,-4.1):
     for o in (-.6,.6): d.polygon([(zx(c+o)-3,yy(4.0)),(zx(c+o)+3,yy(4.0)),(zx(c+o),yy(3.85))],fill=GREEN)
 for o in (-1.0,1.2): d.polygon([(zx(o)-8,yy(4.0)),(zx(o)+8,yy(4.0)),(zx(o),yy(3.45))],fill=GREEN)
 for o in (4.3,5.5,6.9,8.1): d.rectangle((zx(o)-5,yy(4.0),zx(o)+5,yy(3.8)),fill=GREEN)
@@ -91,20 +95,21 @@ A.dash((zx(-12.9),yy(4.2)),(zx(-11.1),yy(4.2)),BROWN,4,6,4); A.text((zx(-12),yy(
 d.rectangle(R(11,3.9,13,4.2),fill=BFILL,outline=BROWN,width=3); A.text((zx(12),yy(3.72)),'南の台 4.2 m\n（階段で上がれる）',12,BROWN,'ma')
 # 道順
 A.arc((zx(-11.1),yy(4.3)),(zx(-10.2),yy(4.3)),18,label='2.6 m 跳ぶ\n（斜め）')
-A.arc((zx(-4.0),yy(4.3)),(zx(-1.2),yy(4.3)),26,label='2.8 m 跳ぶ')
+A.arc((zx(-6.2),yy(4.3)),(zx(-4.85),yy(4.3)),20,label='1.35 m')
+A.arc((zx(-3.4),yy(4.3)),(zx(-1.2),yy(4.3)),24,label='2.2 m 跳ぶ')
 A.arc((zx(1.4),yy(4.3)),(zx(4.0),yy(4.3)),26,label='2.6 m 跳ぶ')
 A.arc((zx(8.4),yy(4.3)),(zx(11.0),yy(4.3)),26,label='2.6 m 跳ぶ')
 A.arrow((zx(6.2),yy(4.3)),(zx(6.2),yy(6.95)),GREEN,2); A.text((zx(6.3),yy(6.2)),' +2.8 m よじ登って\n #67 の屋根へ',13,GREEN,'la',bg='white')
-A.man(zx(-8.2),yy(4.2),S); A.man(zx(-6.0),yy(0),S,(150,150,150)); A.text((zx(-6.0),yy(2.05)),'人 1.8 m',12,GRAY,'md',bg=(253,232,205))
+A.man(zx(-8.2),yy(4.2),S); A.man(zx(-7.6),yy(0),S,(150,150,150)); A.text((zx(-7.6),yy(2.05)),'人 1.8 m',12,GRAY,'md',bg=(253,232,205))
 # 上の注記（動画のコマ）
 tag=lambda z,t,col=GREEN: A.text((zx(z),yy(8.75)),t,14,col,'mm')
-tag(-7.2,'① 動画 5:18〜5:29 の「窓の下の鉄の棚」＋ 5:41 の「窓に渡した板」'); tag(0.1,'② 5:01 の木のバルコニー'); tag(6.4,'③ 5:31〜5:36 の窓台の帯')
-A.text((zx(-14),yy(-0.55)),'紫＝見た目だけ：2階の窓と閉めた鎧戸 9つ（2.4 m おき。動画の「窓の列」）／看板の板 4つ（5:39）／雨どい 4本（5:27）。どれも壁からの出 0.15 m 以下で、体に当たらない。',14,PURP)
+tag(-7.6,'①・①b 動画 5:18〜5:29 の「窓の下の鉄の棚」＋ 5:04 の「窓から窓へ跳ぶ」'); tag(0.1,'② 5:01 の木のバルコニー'); tag(6.4,'③ 5:31〜5:36 の窓台の帯')
+A.text((zx(-14),yy(-0.55)),'紫＝見た目だけ：2階の窓と閉めた鎧戸 9つ（約 2.4 m おき。動画の「窓の列」）／看板の板 4つ（5:39）／雨どい 4本（5:27）。どれも壁からの出 0.15 m 以下で、体に当たらない。',14,PURP)
 for z in range(-14,15,2):
     d.line((zx(z),yy(0),zx(z),yy(0)+6),fill=INK); A.text((zx(z),yy(0)+8),str(z),12,GRAY,'ma')
 A.text((zx(14)+8,yy(0)+8),'z (m)',12,GRAY)
 A.text((zx(-14),yy(-1.05)),'足場はすべて上面 4.2 m（北と南の台と同じ高さ）。下りの段は作らない（このゲームは縁で止まり、跳ぶと 4 m 飛ぶので、下りの段には乗れない）。',14,INK)
-A.text((zx(-14),yy(-1.5)),'爆風樽 (−18.5, −2.5) から一番近い足場まで 3.6 m（決まりは 3.5 m 以上）。地面の壁走りは足が最大 1.76 m（頭 約 3.6 m）で、足場の下面 4.0 m に届かない（11 通りが前後で同じ）。',14,INK)
+A.text((zx(-14),yy(-1.5)),'はしごは棚の切れ目に残す。爆風樽 (−18.5, −2.5) から 3.5 m 以内には置かない。短い棚 ①b に降りられるのは着地の補助があるから。地面の壁走りは頭が約 3.6 m で、棚の下面 4.0 m に届かない。',14,INK)
 A.im.save('docs/street-blueprint-1-wallA-2026-12-06.png')
 
 # ---------- 図2：平面図 ----------
@@ -154,15 +159,16 @@ def drop(x0,z0,x1,z1,t):
 drop(-29.1,-2.4,-27.5,-1,''); drop(-29.3,-6.5,-27.95,-5,''); drop(-25.9,-6.5,-23.2,-5.2,''); drop(-27,-2.4,-25.3,-1,''); drop(-31.6,10.2,-30.4,11.4,'')
 P.text((px(-31),pz(11.6)),'柱の頭（外す）',11,RED,'ma')
 # 足す：第1期（壁A）
-for z0,z1,t in ((-10.4,-4.0,'①'),(-1.2,1.4,'②'),(4.0,8.4,'③')):
+for z0,z1,t in ((-10.4,-6.2,'①'),(-4.85,-3.4,''),(-1.2,1.4,'②'),(4.0,8.4,'③')):
     d.rectangle(R(-15.1,z0,-14,z1),fill=GFILL,outline=GREEN,width=3); P.text((px(-14.55),(pz(z0)+pz(z1))/2),t,16,GREEN,'mm')
-for c in (-9.6,-7.2,-4.8,-2.4,0,2.4,4.8,7.2,9.6): d.rectangle((px(-14)-1,pz(c-.55),px(-14)+5,pz(c+.55)),fill=PURP)
+for c in (-9.6,-7.2,-4.1,-2.05,0,2.4,4.8,7.2,9.6): d.rectangle((px(-14)-1,pz(c-.55),px(-14)+5,pz(c+.55)),fill=PURP)
+d.rectangle(R(-14.25,-6.05,-14,-4.95),fill=INK); P.text((px(-15.3),pz(-5.5)),'はしご',12,INK,'rm',bg=(248,248,246))
 # 足す：第2期（北の通り）
 d.rectangle(R(-29.4,-2.5,-25.3,-1),fill=GFILL,outline=GREEN,width=3); P.text((px(-27.35),pz(-1.75)),'④ 差し掛け 3.0',12,GREEN,'mm')
 d.rectangle(R(-26.2,-6.5,-23.0,-5.2),fill=GFILL,outline=GREEN,width=3); P.text((px(-24.6),pz(-5.85)),'⑤ 差し掛け 3.0',12,GREEN,'mm')
 # 道順
 P.arrow((px(-17.7),pz(-11.4)),(px(-15.0),pz(-10.1)),GREEN,2,True)
-P.arrow((px(-14.55),pz(-3.9)),(px(-14.55),pz(-1.3)),GREEN,2,True); P.arrow((px(-14.55),pz(1.5)),(px(-14.55),pz(3.9)),GREEN,2,True); P.arrow((px(-14.55),pz(8.5)),(px(-14.55),pz(10.9)),GREEN,2,True)
+P.arrow((px(-14.55),pz(-3.3)),(px(-14.55),pz(-1.3)),GREEN,2,True); P.arrow((px(-14.55),pz(1.5)),(px(-14.55),pz(3.9)),GREEN,2,True); P.arrow((px(-14.55),pz(8.5)),(px(-14.55),pz(10.9)),GREEN,2,True)
 P.arrow((px(-15.2),pz(6.2)),(px(-16.4),pz(6.2)),GREEN,2); 
 P.arrow((px(-25.7),pz(-5.3)),(px(-25.7),pz(-2.4)),GREEN,2,True); P.arrow((px(-24.2),pz(-5.3)),(px(-24.2),pz(-2.2)),GREEN,2)
 P.arrow((px(-22.9),pz(-5.8)),(px(-23.1),pz(-5.8)),GREEN,2)
@@ -190,7 +196,7 @@ P.text((sx(-13.5),sy(8.35)),'8.0 m',12,GRAY,'mm')
 P.text((cx0-30,sy(-0.5)),'壁を 4.0 m で上下に分け、上の箱だけ壁走りを切る（wr=false）。\n下の箱は今の決まりのまま（地面の壁走り 11 通りが前後で同じ）。',13,(170,90,0))
 ly=sy(-0.5)+70
 P.text((cx0-30,ly),'凡例',18); ly+=34
-for col,fill,t in ((GREEN,GFILL,'足す足場（当たりあり）。①〜③＝第1期、④⑤＝第2期'),(PURP,(214,200,232),'足す見た目だけの物（壁に貼る。出 0.15 m 以下）'),(BROWN,BFILL,'今ある物・前の試作で残す物'),(RED,'white','前の試作から外す物（✕）：屋台2・庇2・柱の頭1'),(BLUE,(205,225,248),'今ある板の坂（頭上。当てない）'),(ORANGE,ORANGE,'壁走りが効く壁（地面は今のまま）')):
+for col,fill,t in ((GREEN,GFILL,'足す足場（当たりあり）。①〜③＝壁A、④⑤＝北の通り'),(PURP,(214,200,232),'足す見た目だけの物（壁に貼る。出 0.15 m 以下）'),(BROWN,BFILL,'今ある物・前の試作で残す物'),(RED,'white','前の試作から外す物（✕）：屋台2・庇2・柱の頭1'),(BLUE,(205,225,248),'今ある板の坂（頭上。当てない）'),(ORANGE,ORANGE,'壁走りが効く壁（地面は今のまま）')):
     d.rectangle((cx0-30,ly,cx0+6,ly+20),fill=fill,outline=col,width=3); P.text((cx0+16,ly+1),t,14); ly+=32
 ly+=14; P.text((cx0-30,ly),'このゲームの寸法（動画の寸法からの読み替え）',18); ly+=34
 for t in ('・全力で走って跳ぶ：約 4.3 m 飛ぶ／止まって跳ぶ：3.0 m／よじ登り：約 3.2 m まで',

@@ -26,11 +26,13 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
     const reach = (from, to, kinds) => { const goal = new Set(to), seen = new Set(from), q = [...from]; while (q.length) { const u = q.shift(); if (goal.has(u)) return true; for (const e of adj.get(u) || []) if (!seen.has(e.to)) { seen.add(e.to); q.push(e.to); } } return false; };
     const direct = (from, to) => { const t = new Set(to); return E.filter(e => from.includes(e.from) && t.has(e.to)).map(e => e.kind); };
     const step = on(L.STEP, L.STEP.top), ground = N.map((n, i) => ({ n, i })).filter(({ n }) => Math.abs(n.y) < .1 && Math.hypot(n.x + 27.5, n.z - 7) < 2.5).map(o => o.i);
-    return { groundStep: direct(ground, step), stepCanopy: direct(step, canopy), stepNodes: step.length, built: L.built, dress: L.dress, lineBoxes: s.jn.filter(b => b.streetLine).length, nodes: { start: start.length, canopy: canopy.length, beam: beam.length, house: house.length },
+    const shelfNodes = L.SHELVES.reduce((n, o) => n + on(o, o.top).length, 0), upperNoRun = s.jn.filter(b => b.streetSplit === 'upper').every(b => b.wr === false && b.minY === L.WALL_A.split) && s.jn.filter(b => b.streetSplit === 'lower').every(b => b.maxY === L.WALL_A.split && b.wr !== false);
+    return { split: L.split, shelfNodes, upperNoRun, groundStep: direct(ground, step), stepCanopy: direct(step, canopy), stepNodes: step.length, built: L.built, dress: L.dress, lineBoxes: s.jn.filter(b => b.streetLine).length, nodes: { start: start.length, canopy: canopy.length, beam: beam.length, house: house.length },
       edges: { startCanopy: direct(start, canopy), canopyStart: direct(canopy, start), canopyBeam: direct(canopy, beam).length, beamHouse: direct(beam, house), houseBeam: direct(house, beam) },
       chain: reach(start, house) && reach(house, start) };
   });
-  check(setup.built && setup.lineBoxes === 18, '?street=1 で足した箱が 18 個（1 回め 4・2 回め 4＝北の梁・張り出し・広場の柱と台・4 回め 10＝屋台 3・庇 4・物干し台 2・荷車）', JSON.stringify({ 小物: setup.dress }));
+  check(setup.built && setup.lineBoxes === 20 && setup.split === 2 && setup.upperNoRun, '?street=1 で足した箱が 20 個（1 回め 4・2 回め 2＝北の梁・張り出し・4 回め 6＝屋台 1・庇 2・物干し台 2・荷車・5 回め 8＝壁A の棚 4・差し掛け 2 の体と屋根）、壁A の 2 箱を上下に分け、上は壁走りなし', JSON.stringify({ 小物: setup.dress, 箱: setup.lineBoxes, 分けた壁: setup.split }));
+  check(setup.shelfNodes >= 8, '壁A の棚に経路の点が乗る', `${setup.shelfNodes} 点`);
   check(setup.nodes.canopy >= 2 && setup.nodes.beam >= 3, '屋根と梁に経路の点が乗る', JSON.stringify(setup.nodes));
   check((setup.edges.startCanopy.length > 0 || setup.stepCanopy.length > 0) && setup.edges.canopyBeam > 0 && setup.edges.beamHouse.length > 0, '追手の経路：（積み荷か木箱）→物置の屋根→梁→家の屋根', JSON.stringify(setup.edges));
 
@@ -105,45 +107,47 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
   check(up.some(r => r.ok), `地面→木箱（1.2 m）→物置の屋根（+3.0 m）へ人も上がれる ${up.filter(r => r.ok).length}/${up.length}`, JSON.stringify(up.map(r => [r.ok, r.leg, r.t, r.end])));
   // 7) 試作の 2 回め（先に全部置く。走って通れるかだけ）
   const trial = await page.evaluate(() => {
-    const near = (a, b, e = .12) => Math.abs(a - b) < e, runs = {
+    const near = (a, b, e = .12) => Math.abs(a - b) < e, shelf = (p, z0, z1) => near(p.y, 4.2) && p.x < -14 && p.x > -15.2 && p.z >= z0 && p.z <= z1, runs = {
       '北の梁：#12 → 梁 → #24 の屋根': [[-30, 4.2, -9.5], [{ to: [-30, -1.6], arrive: p => near(p.y, 4.2) && p.z > -2.6 }, { to: [-30, 1], jump: p => p.z >= -2.0, arrive: p => near(p.y, 5.5) && p.z > -1 }]],
       '北の梁（逆）：#24 の屋根 → 梁か #12': [[-30, 5.5, 2.5], [{ to: [-30, -9], jump: p => p.z <= -1 + .32 + .25, arrive: p => near(p.y, 4.2) && p.z < -1.6, floor: 3 }]],
       '張り出し：西の倉庫の屋根 → 張り出し → 広場の梁の列': [[-52.5, 4.6, 8.2], [{ to: [-47.3, 8.15], jump: p => p.x >= -50.3, arrive: p => near(p.y, 4.5) && p.x > -48.7, floor: 3.5 }, { to: [-44.6, 8.05], jump: p => p.x >= -46.5, arrive: p => near(p.y, 4.4) && p.x > -45.9, floor: 3.5 }]],
       '張り出し（逆）：広場の梁の列 → 張り出し → 西の倉庫の屋根': [[-44.6, 4.4, 8.0], [{ to: [-47.3, 8.15], jump: p => p.x <= -45.5, arrive: p => near(p.y, 4.5) && p.x < -46.0, floor: 3.5 }, { to: [-52, 8.2], jump: p => p.x <= -48.2, arrive: p => near(p.y, 4.6) && p.x < -50, floor: 3.5 }]],
-      '広場の柱：青い積み荷 → 柱の頭 → 南のデッキ': [[-31, 4.4, 7.0], [{ to: [-31, 10.8], jump: p => p.z >= 8.1, arrive: p => near(p.y, 4.4) && p.z > 10.1, floor: 3.5 }, { to: [-29.2, 13.6], jump: () => true, arrive: p => near(p.y, 4.6) && p.z > 12.5, floor: 3.5 }]],
-      '広場の柱（逆）：南のデッキ → 柱の頭 → 青い積み荷': [[-29.2, 4.6, 14.2], [{ to: [-31, 10.8], jump: p => p.z <= 12.9, arrive: p => near(p.y, 4.4) && p.z < 11.5, floor: 3.5 }, { to: [-31, 7.4], jump: () => true, arrive: p => near(p.y, 4.4) && p.z < 8.5, floor: 3.5 }]],
-      // 4 回め：市場の通り（屋台 2.4 m・庇 3.4〜3.5 m・物干し台 4.4 m・向かいの庇 4.6 m）
-      '市場：地面 → 屋台 → 向かいの屋台 → #12 の屋根': [[-28.3, 0, -4.4], [
-        { to: [-28.3, -1.6], jump: p => p.z >= -3.2, arrive: p => near(p.y, 2.4) && p.z > -2.3 },
-        { to: [-28.6, -5.9], jump: () => true, arrive: p => near(p.y, 2.4) && p.z < -5.2, floor: 1.5 },
-        { to: [-28.6, -8.5], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -6.5, floor: 1.5 }]],
-      '市場：屋台 → 庇 → 物干し台（角を回る）→ #25 の屋根': [[-28.3, 2.4, -1.6], [
-        { to: [-26.1, -1.7], jump: () => true, arrive: p => near(p.y, 3.5) && p.x > -27.1, floor: 1.5 },
-        { to: [-24.3, -1.65], jump: () => true, arrive: p => near(p.y, 4.4) && p.x > -25.3, floor: 2.5 },
-        { to: [-23.35, -.2], arrive: p => near(p.y, 4.4) && p.z > -.7, floor: 3.5 },
-        { to: [-25.5, 1.2], jump: () => true, arrive: p => near(p.y, 6.4) && p.x < -24, floor: 3.5 }]],
-      // 段を下りる向きは、壁沿いには進めない（縁で止まる。跳ぶと 4 m 以上飛ぶ）。通りを挟んで向かいの壁の物へ跳ぶ（壁が受け止める）
-      '市場（ジグザグ）：物干し台 → 向かいの庇 → 庇 → 向かいの #12 の屋根': [[-24.6, 4.4, -1.65], [
-        { to: [-24.9, -5.85], jump: () => true, arrive: p => near(p.y, 3.4) && p.z < -5.1, floor: 2.5 },
-        { to: [-26.2, -1.7], jump: () => true, arrive: p => near(p.y, 3.5) && p.z > -2.5, floor: 2.5 },
-        { to: [-28.6, -5.75], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -6, floor: 1.5 }]],
-      '市場：向かいの屋台 → 屋台 → 庇': [[-28.6, 2.4, -6], [
-        { to: [-28.3, -1.7], jump: p => p.z >= -5.4, arrive: p => near(p.y, 2.4) && p.z > -2.6, floor: 1.5 },
-        { to: [-26.1, -1.7], jump: p => p.x >= -28, arrive: p => near(p.y, 3.5) && p.x > -27.1, floor: 1.5 }]],
-      '市場：#12 の屋根 → 庇 → 通りを跳んで物干し台': [[-24.5, 4.2, -8.5], [
-        { to: [-24.5, -5.85], jump: p => p.z >= -7.1, arrive: p => near(p.y, 3.4) && p.z > -6.6, floor: 2.5 },
-        { to: [-24.3, -1.65], jump: () => true, arrive: p => near(p.y, 4.4) && p.z > -2.4, floor: 2.5 }]],
-      '市場：物干し台 → 通りを跳んで向かいの庇 → #12 の屋根': [[-24.5, 4.4, -1.65], [
-        { to: [-24.5, -5.85], jump: () => true, arrive: p => near(p.y, 3.4) && p.z < -5.1, floor: 2.5 },
-        { to: [-24.5, -8.5], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -6.5, floor: 2.5 }]],
-      '市場：庇 → 通りを跳んで向かいの庇': [[-25.7, 3.5, -1.7], [
-        { to: [-25.5, -5.85], jump: () => true, arrive: p => near(p.y, 3.4) && p.z < -5.1, floor: 2.5 }]],
-      '市場：地面 → 荷車 → 庇 → #12 の屋根': [[-22.2, 0, -3.2], [
+      // 5 回め：北の通りの差し掛け 2 つ（3.0 m。4 回めの屋台 2・庇 2 と、広場の柱の頭は外した）
+      '差し掛け：地面 → 荷車 → 南の差し掛け → 路地を跳ぶ → 北の差し掛け → 物干し台 → #25 の屋根': [[-22.2, 0, -3.2], [
         { to: [-22.2, -5.8], jump: p => p.z <= -4.5, arrive: p => near(p.y, 1.2) },
-        { to: [-24.2, -5.85], jump: p => p.x <= -22.35, arrive: p => near(p.y, 3.4) && p.x < -23.1 },
-        { to: [-24.5, -8.5], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -6.5, floor: 2.5 }]],
-      '市場：屋台 → 北の梁': [[-28.3, 2.4, -1.6], [
+        { to: [-24.2, -5.85], jump: p => p.x <= -22.35, arrive: p => near(p.y, 3.0) && p.x < -23.1 },
+        { to: [-25.75, -5.9], arrive: p => near(p.y, 3.0) && p.x < -25.55 },
+        { to: [-25.75, -1.75], jump: () => true, arrive: p => near(p.y, 3.0) && p.z > -2.6, floor: 1.5 },
+        { to: [-24.3, -1.65], jump: () => true, arrive: p => near(p.y, 4.4) && p.x > -25.3, floor: 2 },
+        { to: [-25.5, .6], jump: () => true, arrive: p => near(p.y, 6.4) && p.z > -1, floor: 3.5 }]],
+      '差し掛け：北の差し掛け → 路地を跳ぶ → 南の差し掛け → #12 の屋根': [[-25.75, 3.0, -1.6], [
+        { to: [-25.6, -5.85], jump: () => true, arrive: p => near(p.y, 3.0) && p.z < -5.1, floor: 1.5 },
+        { to: [-24.5, -8.5], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -6.5, floor: 2 }]],
+      '差し掛け：#12 の屋根 → 南の差し掛け → 路地を跳ぶ → 北の差し掛け': [[-24.6, 4.2, -8.5], [
+        { to: [-25.7, -5.85], jump: p => p.z >= -7.1, arrive: p => near(p.y, 3.0) && p.z > -6.6, floor: 2 },
+        { to: [-25.75, -1.75], jump: () => true, arrive: p => near(p.y, 3.0) && p.z > -2.6, floor: 1.5 }]],
+      '差し掛け：北の差し掛け → 北の梁': [[-28.4, 3.0, -1.75], [
         { to: [-30, -2], jump: () => true, arrive: p => near(p.y, 4.2) && p.x < -29.6, floor: 1.5 }]],
+      '差し掛け：地面 → 北の差し掛けへよじ登る（3.0 m）': [[-27.6, 0, -4.4], [
+        { to: [-27.6, -1.75], jump: p => p.z >= -3.5, arrive: p => near(p.y, 3.0) && p.z > -2.5 }]],
+      '差し掛け：2 つの間（幅 2.7 m）の地面を走り抜ける': [[-21, 0, -3.85], [{ to: [-31, -3.85], arrive: p => p.x < -30.4 && near(p.y, 0) }]],
+      // 5 回め：壁A（中央の建物の西の壁）。北の窓破りの台 → 棚 ① → はしごの切れ目 → ①' → 扉の上のバルコニー ② → 窓台の帯 ③ → 南の台
+      '壁A：北の台 → ① → ①\' → ② → ③ → 南の台': [[-19.6, 4.2, -12], [
+        { to: [-14.55, -9.6], jump: p => p.x >= -17.6 - .32 - .25, arrive: p => shelf(p, -10.5, -6.2), floor: 3 },
+        { to: [-14.6, -4.1], jump: p => p.z >= -6.45, arrive: p => shelf(p, -4.9, -3.35), floor: 3 },
+        { to: [-14.6, 0], jump: p => p.z >= -3.65, arrive: p => shelf(p, -1.3, 1.5), floor: 3 },
+        { to: [-14.6, 6], jump: p => p.z >= 1.15, arrive: p => shelf(p, 3.9, 8.5), floor: 3 },
+        { to: [-14.6, 12], jump: p => p.z >= 8.15, arrive: p => near(p.y, 4.2) && p.z > 10.9, floor: 3 }]],
+      '壁A（逆）：南の台 → ③ → ② → ①\' → ① → 北の台': [[-15, 4.2, 12], [
+        { to: [-14.6, 6], jump: p => p.z <= 11.25, arrive: p => shelf(p, 3.9, 8.5), floor: 3 },
+        { to: [-14.6, 0], jump: p => p.z <= 4.25, arrive: p => shelf(p, -1.3, 1.5), floor: 3 },
+        { to: [-14.6, -4.1], jump: p => p.z <= -.95, arrive: p => shelf(p, -4.9, -3.35), floor: 3 },
+        { to: [-14.6, -8], jump: p => p.z <= -4.6, arrive: p => shelf(p, -10.5, -6.2), floor: 3 },
+        { to: [-19, -12], jump: p => p.z <= -9.75, arrive: p => near(p.y, 4.2) && p.x < -17.6, floor: 3 }]],
+      '壁A：③ → 西へ跳んで家 #67 の屋根（7 m）': [[-14.5, 4.2, 6], [{ to: [-18, 6], jump: p => p.x <= -14.75, arrive: p => near(p.y, 7) && p.x < -16, floor: 3 }]],
+      '壁A：はしご（地面 → 屋上。棚の切れ目を通る）': [[-16.5, 0, -5.5], [{ to: [-13.5, -5.5], arrive: p => p.y > 7.9 && p.x > -14.1 }]],
+      '壁A：地面の壁走り（棚の下を北へ）': [[-15, 0, -1.8], [{ to: [-15, -16], jump: p => p.z <= -3, arrive: p => p.z < -11.5 && p.y < 2.5, floor: -5 }]],
+      '壁A：地面の壁走り（南の路地・棚 ③ の下を南へ）': [[-14.7, 0, 1.8], [{ to: [-14.7, 12], jump: p => p.z >= 2.6, arrive: p => p.z > 9, floor: -5 }]],
       '東の面：地面 → 屋台 → 庇 → 向かいの庇 → 家 #67 の屋根': [[-20.6, 0, 1.7], [
         { to: [-23.4, 1.7], jump: p => p.x <= -21.8, arrive: p => near(p.y, 2.4) && p.x < -22.7 },
         { to: [-23.35, 3.9], jump: () => true, arrive: p => near(p.y, 3.5) && p.z > 2.7, floor: 1.5 },
@@ -156,12 +160,17 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
         { to: [-25.5, .6], jump: () => true, arrive: p => near(p.y, 6.4) && p.x < -24, floor: 3.5 }]],
       '東の面：1 回めの梁 → 庇': [[-22.6, 4.2, 6], [
         { to: [-23.35, 3.9], jump: () => true, arrive: p => near(p.y, 3.5) && p.z < 5.1, floor: 2.5 }]],
-      '広場の柱 → 家 #81 の屋根': [[-31, 4.4, 10.8], [{ to: [-36, 13.5], jump: () => true, arrive: p => near(p.y, 4.0) && p.x < -34.4, floor: 3 }]],
     };
     return Object.entries(runs).map(([name, [start, legs]]) => { const r = __lineRun(start, legs, 9); return { name, ok: r.ok, leg: r.leg, t: r.log.map(l => l[3]), end: r.end, states: r.states }; });
   });
   for (const r of trial) console.log((r.ok ? 'ok   ' : 'NG   ') + '試作 ' + r.name + '  ' + (r.ok ? JSON.stringify(r.t) + ' 秒' : `区間 ${r.leg} で止まる 終 ${r.end} ${r.states}`));
   console.log(`     試作の道 ${trial.filter(r => r.ok).length}/${trial.length} 本が通れる`);
+  // 5 回め：壁A の棚の上では壁走りに入らない／棚の下の地面の壁走りは今のまま起きる／はしごが棚に塞がれていない
+  const named = part => trial.filter(r => r.name.includes(part));
+  check(named('壁A：北の台').concat(named('壁A（逆）')).every(r => r.ok && !r.states.includes('wallrun')), '壁A の棚の道を両方向で通れ、壁走りに入らない', named('壁A：北の台').concat(named('壁A（逆）')).map(r => r.states).join(' | '));
+  check(named('地面の壁走り').every(r => r.ok && r.states.includes('wallrun')), '壁A の地面の壁走りは棚の下で今のまま起きる', named('地面の壁走り').map(r => r.states).join(' | '));
+  check(named('はしご').every(r => r.ok && r.states.includes('ladder')), '壁A のはしごを地面から屋上まで登れる');
+  check(named('差し掛け').every(r => r.ok), `北の通りの差し掛けの道 ${named('差し掛け').filter(r => r.ok).length}/${named('差し掛け').length}`);
   await close();
 
   // 6) 止まって撃つ
