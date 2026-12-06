@@ -10,7 +10,7 @@ const out = process.env.NIGHT_VIEW_OUT || path.join(dir, 'browser-evidence/night
   fs.mkdirSync(out, {recursive: true});
   const server = spawn('python3', ['-m', 'http.server', port, '--bind', '127.0.0.1'], {stdio: 'ignore', cwd: dir});
   await new Promise(r => setTimeout(r, 1200));
-  const browser = await chromium.launch({headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
+  const browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
   const results = {};
   try {
     for (const lang of ['ja', 'en']) {
