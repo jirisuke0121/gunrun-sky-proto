@@ -297,7 +297,7 @@ function updateMotion(dt, speed) {
   const vault = window.skyZombieVault?.step(dt, airJump) ? window.skyZombieVault.pose() : null;
   airTrick.step(dt, airJump && !vault);
   const trick = vault ? null : airTrick.pose();
-  if (vault) { next = 'zvault'; runPose = 0; bodyYawOffset = 0; turnBank = 0; }
+  if (vault) { next = vault.kind === 'side' ? 'jump' : 'zvault'; runPose = 0; bodyYawOffset = 0; turnBank = 0; }
   else if (trick) { next = 'trick'; runPose = 0; bodyYawOffset = 0; turnBank = 0; }
   if (next !== activeClip) {
     activeClip = next;
@@ -782,7 +782,7 @@ function update(dt, preparingShot = false) {
     const flip = flight?.perfect && flight.flipDuration > 0 && !c.onGround && c.state === 'normal' ? flipPose(flight.age, flight.flipDuration) : null;
     const vaultPose = third && !c.onGround && c.state === 'normal' ? window.skyZombieVault?.pose() : null;
     const trickPose = third && !vaultPose && !c.onGround && c.state === 'normal' ? airTrick.pose() : null;
-    const accent = vaultPose ? { pitch: vaultPose.pitch, twist: 0, roll: vaultPose.roll } : trickPose ? { pitch: trickPose.pitch, twist: trickPose.twist } : flip ? { pitch: flip.pitch, twist: 0 } : flight && !c.onGround && c.state === 'normal' ? releaseAccent(flight.age, reducedMotion) : { pitch: 0, twist: 0 };
+    const accent = vaultPose ? { pitch: vaultPose.pitch, twist: vaultPose.twist || 0, roll: vaultPose.roll } : trickPose ? { pitch: trickPose.pitch, twist: trickPose.twist } : flip ? { pitch: flip.pitch, twist: 0 } : flight && !c.onGround && c.state === 'normal' ? releaseAccent(flight.age, reducedMotion) : { pitch: 0, twist: 0 };
     holder.rotation.set(rolling ? rollTurn(landingRoll.phase) : c.state === 'ladder' ? .09 : swingLean, rolling ? landingRoll.yaw : c.state === 'ladder' ? ladderYaw : swingYaw ?? ledgeYaw ?? c.yaw + Math.PI + bodyYawOffset + combatTurn + 1.25 * slidePose, ledgeYaw === null ? turnBank : 0, 'YXZ');
     if(swinging&&c.swing.fatigue){const shake=(Math.sin(c.swing.age*34)*.012+Math.sin(c.swing.age*19)*.006)*c.swing.fatigue*(reducedMotion?.15:1);holder.rotation.z+=shake;}
     updateGripFrame(dt, third);
