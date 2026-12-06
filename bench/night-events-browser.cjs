@@ -71,7 +71,8 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
             if (c.state !== 'normal') c.state = 'normal';
             c.pos.set(p.x, p.y, p.z); const v = Math.hypot(p.vx, p.vz), k = v > 9 ? 9 / v : 1; c.vel.set(p.vx * k, 0, p.vz * k); c.life = 99; c.invuln = 1e9;
             g.advance(dt); g.cam?.(dt);   // the camera follows, so 'off the screen' means what it does in play
-            for (const e of g.zombies) if (!seen.has(e)) { seen.add(e); N.born.push({t: +z.t.toFixed(2), born: e.born || '', dog: !!e.dog, boss: !!e.boss}); }
+            // The kind (dog or walker) is given by skyZombieTypes.tick at the start of the next step, so keep the body and read it at the end.
+            for (const e of g.zombies) if (!seen.has(e)) { seen.add(e); (N.refs || (N.refs = [])).push(e); N.born.push({t: +z.t.toFixed(2), born: e.born || '', dog: false, boss: !!e.boss}); }
             if (Math.floor(z.t) !== N.lastSecond) N.lastSecond = Math.floor(z.t), N.alive.push([+z.t.toFixed(0), g.zombies.filter(e => !e.dead && !e.boss).length]);
           }
           return [z.t >= 119.9 || z.over || g.mode !== 'play' || guard <= 0, +z.t.toFixed(1), performance.memory ? performance.memory.usedJSHeapSize >> 20 : -1, g.zombies.length];
@@ -83,7 +84,7 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
         const ve = window.__ve || window.skyNight?.state?.(), N = window.__night;
         return {t: +__game.GAME.t.toFixed(1), script: (window.__game.SCRIPT || []).map(e => ({...e})), log: ve ? ve.log.slice() : null,
           boss: window.skyBossZombie ? {spawns: window.skyBossZombie.spawns, at: window.skyBossZombie.spawnedAt ?? null} : null,
-          born: N.born, alive: N.alive};
+          born: N.born.map((b, i) => ({...b, dog: !!N.refs[i].dog, kind: N.refs[i].kind || ''})), alive: N.alive};
       });
       runs.push({map, tier, trail: trailId, seed, errors, ...result});
       console.error(`${map} ${tier} ${trailId} seed ${seed}: t=${result.t} log=${JSON.stringify(result.log)}`);
