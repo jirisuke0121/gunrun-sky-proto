@@ -1,4 +1,4 @@
-// 暁鐘の寺：フックを置く場所を探す。地面から高台へ戻る手段（石段・はしご・今あるフック）が無い地面の点を数え、
+// 暁鐘の寺：フックを置く場所を探す。地面から高台へ戻る手段（石段・はしご・石柱・樽・今あるフック）が無い地面の点を数え、
 // それを一番多く覆う（22 m 以内で、目から見通せる）フック点を、立てる高い面の 1.4 m 上の格子から順に選ぶ。
 //   node tools/temple/hook-site-search.cjs [--e=-24,16] [--n=2,62] [--pick=2] [--minw=2.5（着地する面の短い辺の下限）] [--eval=E,N,H;E,N,H（決めた点の覆いだけ数える）]
 const { open } = require('./harness.cjs');
@@ -17,6 +17,9 @@ const arg = k => (process.argv.find(a => a.startsWith('--' + k + '=')) || '').sp
     const hooks = M.hooks.map(h => T.at(...h.at));
     const ways = []; for (const st of M.solids) if (st.stair && !st.gable && st.h1 < 0.6) ways.push(T.at((st.e0 + st.e1) / 2, (st.n0 + st.n1) / 2, 0));
     for (const L of M.ladders) ways.push(T.at(L.at ? L.at[0] : L.e, L.at ? L.at[1] : L.n, 0));
+    // 石柱の跳び継ぎ（いちばん低い 1.5〜1.9 m の柱）と、中庭の樽も登り口に数える（12/06：数え漏れていた）
+    for (const st of M.solids) if (/pillar/.test(st.id) && st.h1 > 1.3 && st.h1 < 2.0 && st.type !== 'mono') ways.push(T.at((st.e0 + st.e1) / 2, (st.n0 + st.n1) / 2, 0));
+    for (const b of M.barrels || []) { const e = b.at ? b.at[0] : b.e, n = b.at ? b.at[1] : b.n; if (e != null) ways.push(T.at(e, n, 0)); }
     const covered = p => hooks.some(h => aim(p, h)) || ways.some(w => Math.hypot(w[0] - p.x, w[2] - p.z) < 10);
     const dead = ground.filter(p => !covered(p));
     // 候補：立てる面（slab/beam、3.3〜8 m）の上、1 m 格子、面の 1.4 m 上
