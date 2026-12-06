@@ -1180,8 +1180,11 @@ window.__skyGhost = window.skyReplay;
     const top = solidTopAhead(c.pos.x + dx * 0.6, c.pos.z + dz * 0.6, y), h = top - y;
     if (!(h > U.mantleReach + 0.05 && h <= U.mantleReach + 1.6)) return null;
     if (KICK_CAP && top - kickFloor > KICK_MAX_RISE) { kickStats.capped++; return null; }
+    let need = h - U.mantleReach + 0.45;
+    // 蹴りで届く高さも抑える：頂点の足が「床 + 3.25 m − つかめる高さ 2 m」を超えると、手前の縁より奥の高い縁までつかめる
+    // （12/06 の測定：3.0 m の縁へ蹴って 3.4 m の箱に上がった）。抑えた蹴りが今の上向きより弱ければ蹴らない。
+    if (KICK_CAP) { need = Math.min(need, kickFloor + KICK_MAX_RISE - U.mantleReach - y); if (!(need > 0) || Math.sqrt(2 * U.gravity * need) <= c.vel.y) { kickStats.weak = (kickStats.weak || 0) + 1; return null; } }
     kickUsed = true;
-    const need = h - U.mantleReach + 0.45;
     c.vel.y = Math.max(c.vel.y, Math.sqrt(2 * U.gravity * need)); kickVy = c.vel.y;
     c.vel.x = dx * Math.min(sp, 3); c.vel.z = dz * Math.min(sp, 3);
     Tt.wall(); stats.kicks++;
