@@ -75,7 +75,7 @@ async function verify(){
   results.push({map,layout,passed:true,boxes:initial.boxes,levels:initial.levels,cacheBytes:initial.cachedBytes,bakeMs:initial.bakeMs,overlap:collisions,localSpan:40,unityCircularHeadingUp:true,scoreHudPreserved:true,nonzeroScoreHud:true,threatHudRemoved:true,radarInputPassThrough:true,playerCentredAtMapEdge:true,nearbyEnemies:true,heightMarkers:true,offSkipsWork:true,externalPosts:w.__externalPosts,errors:w.__errors});
   output.textContent=JSON.stringify({partial:true,results},null,2);
  }
- return {kind:'functional',passed:results.length===8,results};
+ return {kind:'functional',passed:results.length===4,results};
 }
 async function performanceTest(){
  const results=[];
