@@ -73,8 +73,8 @@ const LOCALES = { ja: 'ja-JP', en: 'en-US', th: 'th-TH', vi: 'vi-VN', pt: 'pt-BR
       await page.waitForFunction(() => window.__game && window.skyStartReadiness?.ready);
       assert.equal(await page.evaluate(() => window.skyI18n.lang + '/' + window.skyI18n.pref + '/' + localStorage.getItem('sky.lang')), 'th/th/th');
       assert.equal(await page.locator('#langToggle').inputValue(), 'th');
-      const page2 = await ctx.newPage(); await page2.goto(base + 'canyon.html'); await page2.waitForFunction(() => window.__game && window.skyStartReadiness?.ready);
-      assert.equal(await page2.evaluate(() => window.skyI18n.lang), 'th', 'the choice carries over to the other map');
+      const page2 = await ctx.newPage(); await page2.goto(base + 'temple.html'); await page2.waitForFunction(() => window.__game && window.skyStartReadiness?.ready);
+      assert.equal(await page2.evaluate(() => window.skyI18n.lang), 'th', 'the choice carries over to the other map (the temple; the canyon was retired 12/06)');
       await Promise.all([page2.waitForNavigation(), page2.selectOption('#langToggle', 'auto')]);
       await page2.waitForFunction(() => window.__game && window.skyStartReadiness?.ready);
       assert.equal(await page2.evaluate(() => window.skyI18n.lang + '/' + window.skyI18n.pref), 'en/auto', 'Auto goes back to the browser language');
@@ -88,7 +88,7 @@ const LOCALES = { ja: 'ja-JP', en: 'en-US', th: 'th-TH', vi: 'vi-VN', pt: 'pt-BR
 
     // 3. No Japanese left over (home screen, then in play), per language and map, compared with English.
     const baseline = {};
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       for (const lang of ['en', ...LANGS.filter(l => l !== 'en')]) {
         const ctx = await mk(LOCALES[lang]), page = await open(ctx, `${map}?lang=${lang}`);
         assert.equal(await page.evaluate(() => document.documentElement.lang), HTML_LANG[lang] || lang);
@@ -119,7 +119,7 @@ const LOCALES = { ja: 'ja-JP', en: 'en-US', th: 'th-TH', vi: 'vi-VN', pt: 'pt-BR
       const ctx = await mk(LOCALES[lang]), page = await open(ctx, `canyon.html?learn=1&lang=${lang}&controlpick=0&guides=0&hookGuide=0`);
       await page.waitForTimeout(1500);
       const left = await japanese(page);
-      if (lang === 'en') learnBase = new Set([...left, ...baseline['canyon.html']]);
+      if (lang === 'en') learnBase = new Set([...left, ...(baseline['canyon.html'] || baseline['index.html'] || [])]);
       else assert.deepEqual(left.filter(s => !learnBase.has(s)), [], `learn course ${lang}: Japanese left that English translates`);
       const chapter = await page.evaluate(() => document.getElementById('learnChapter')?.textContent || '');
       assert.ok(chapter.length > 0 && !/[぀-ヿ一-鿿]/.test(chapter), `learn course ${lang}: chapter title is translated (${chapter})`);

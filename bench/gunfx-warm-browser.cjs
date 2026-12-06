@@ -6,7 +6,7 @@ const dir=path.resolve(__dirname,'..'),port=process.argv[2]||'18842';
 (async()=>{
  const server=spawn('python3',['-m','http.server',port,'--bind','127.0.0.1'],{stdio:'ignore',cwd:dir});await new Promise(r=>setTimeout(r,1200));
  const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
- for(const map of ['index.html','canyon.html']){
+ for(const map of ['index.html']){
   const ctx=await browser.newContext({viewport:{width:800,height:450}});
   await ctx.addInitScript(()=>{window.__hs=0;window.__starts=0;const dec=AudioContext.prototype.decodeAudioData;
    AudioContext.prototype.decodeAudioData=function(ab,ok,no){const size=ab.byteLength;return dec.call(this,ab,buf=>{if(size===9764)buf.__hs=1;ok&&ok(buf)},no)};

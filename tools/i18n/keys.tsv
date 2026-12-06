@@ -1035,6 +1035,20 @@
 1034	自動でかわした	Auto-dodged
 1035	自動かわし	Auto dodge
 1036	自動で出ます	It triggers on its own
+1037	夜明けまで、生き延びろ。	Survive until dawn.
+1038	朝日が昇れば、ゾンビは動けない。それまで屋根を跳んで逃げ回れ。	Once the sun is up, the zombies cannot move. Until then, keep running across the rooftops.
+1039	夜明けまで、生き延びろ！	Survive until dawn!
+1040	夜明けまで、ゾンビから生き延びよう。自分で移動して逃げ道を選び、銃の自動照準・射撃で逃げる時間を作ります。	Survive the zombies until dawn. Choose your own escape route; your gun aims and fires automatically to buy you time.
+1041	先の屋上へ進もう	Head to the next roof
+1042	夜明けまで、生き延びろ	Survive until dawn
+1043	追手から逃げ回ろう。朝日が昇れば、ゾンビは動けなくなる	Keep away from them. Once the sun rises, they stop moving
+1044	朝日が昇った	The sun is up
+1045	ゾンビはもう動けない	The zombies cannot move anymore
+1046	左で逃げ回る	Run around with your left thumb
+1047	WASDで逃げ回る	Run around with WASD
+1048	夜明け	Sunrise
+1049	本番は、これを夜明けまで2分。	The real run: this, for two minutes until dawn.
+1050	本番は、これを2分間。	The real run: this, for two minutes.
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

@@ -13,7 +13,7 @@ const out = 'outputs/indoor-entry'; fs.mkdirSync(out, { recursive: true });
     args: process.platform === 'darwin' ? ['--no-sandbox'] : ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const results = [];
   try {
-    for (const touch of [false, true]) for (const map of ['index.html', 'canyon.html']) {
+    for (const touch of [false, true]) for (const map of ['index.html']) {
       const context = await browser.newContext({ locale: 'ja-JP', viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: touch, isMobile: touch });
       await context.addInitScript(() => window.__hold = true);
       await context.route('**/*', r => new URL(r.request().url()).origin === new URL(base).origin ? r.continue() :

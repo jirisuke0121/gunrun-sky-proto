@@ -109,7 +109,7 @@ async function measure() {
   if (busy) return; busy = true; $('measure').disabled = $('terrain').disabled = true;
   result = { kind: 'controlled real-runtime measurement; 8m initial gap, 3-second flat sprint, per-enemy multiplier 1; game phase held fixed', maps: [] }; publish();
   try {
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       const w = await load(map), q = lane(w), data = { map, inventory: inventory(w.__game), lane: q, flat: [] };
       result.maps.push(data);
       for (const id of ['easy', 'normal', 'hard']) for (const phase of [0, 60, 100]) for (const before of [true, false]) {
@@ -209,7 +209,7 @@ async function terrain() {
   if (busy) return; busy = true; $('measure').disabled = $('terrain').disabled = true;
   result = { kind: 'actual runtime jump, ladder and hook; single pursuer, Normal late phase; surround uses live game forecast, not human success rate', maps: [] };
   try {
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       const w = await load(map), q = lane(w), data = { map }; result.maps.push(data);
       $('status').textContent = `${map} ジャンプ`; data.jump = jump(w, q); publish(); await wait(0);
       $('status').textContent = `${map} はしご`; data.ladders = ladders(w); publish(); await wait(0);
@@ -226,7 +226,7 @@ $('forecast').addEventListener('click', async () => {
   if (busy) return; busy = true;
   result = { kind: 'live escape forecast at 48 real nodes, Expert, cooldown 0/5; excludes unusable ladders and repeated hooks', maps: [] }; publish();
   try {
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       const w = await load(map); $('status').textContent = `${map} 包囲予測`;
       const data = { map, ladderExits: w.__game.NAV.E.filter(e => e.kind === 5).map(e => ({ rise: e.climb, usable: w.__skyInternals.canExitLadder(e.ladder) })), surround: surround(w) };
       result.maps.push(data); publish(); await wait(0);
@@ -239,7 +239,7 @@ $('caps').addEventListener('click', async () => {
   if (busy) return; busy = true;
   result = { kind: 'actual runtime spawn paths at phase boundaries; presets share alive and corpse display budgets; no published records', maps: [] }; publish();
   try {
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       const w = await load(map), q = lane(w), data = { map, levels: [] }; result.maps.push(data);
       for (const id of ['easy', 'normal', 'hard']) {
         const row = { id, phases: [] }; data.levels.push(row);
@@ -306,7 +306,7 @@ $('score').addEventListener('click', async () => {
   if (busy) return; busy = true;
   result = { kind: 'controlled actual game score/kill/pause/end/retry paths; no published records', maps: [] }; publish();
   try {
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       const w = await load(map), q = lane(w), data = { map, levels: [] }; result.maps.push(data);
       for (const id of ['easy', 'normal', 'hard', 'legacy']) {
         $('status').textContent = `${map} ${id} 得点`;
@@ -372,7 +372,7 @@ $('scorePerf').addEventListener('click', async () => {
   if (busy) return; busy = true;
   result = { kind: 'controlled score HUD CPU/DOM work, 1000 unchanged updates; rAF-paced CPU frame submission at 12 live enemies, not physical device FPS', maps: [] }; publish();
   try {
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       const w = await load(map), q = lane(w), g = setup(w, 'hard', 100);
       place(g, { x: q.x + q.dx * 8, y: q.y, z: q.z + q.dz * 8 }, q.dx, q.dz); g.frameOnce(0);
       let mutations = 0;
@@ -404,7 +404,7 @@ $('population').addEventListener('click', async () => {
   if (busy) return; busy = true;
   result = { kind: 'controlled population profile, 60 warmup + 60 rAF-paced measured CPU frame submissions; not device FPS', maps: [] }; publish();
   try {
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       const w = await load(map), q = lane(w), data = { map, counts: [] }; result.maps.push(data);
       for (const count of [7,10,12]) {
         $('status').textContent = `${map} ${count}体 負荷`;

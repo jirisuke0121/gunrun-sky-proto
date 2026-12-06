@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const base=process.env.RUNNING_QA_URL||'http://127.0.0.1:8878/';
 const out=process.env.FIXED_QA_OUT||'browser-evidence/fixed-camera';fs.mkdirSync(out,{recursive:true});
 (async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox']});const results=[];
-try{for(const map of ['index.html','canyon.html'])for(const preset of [{id:'near',pitch:-.35,distance:3.6},{id:'middle',pitch:-.65,distance:8},{id:'high',pitch:-.95,distance:10}]){
+try{for(const map of ['index.html'])for(const preset of [{id:'near',pitch:-.35,distance:3.6},{id:'middle',pitch:-.65,distance:8},{id:'high',pitch:-.95,distance:10}]){
  const ctx=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,locale:'ja-JP'});
  await ctx.addInitScript(()=>window.__hold=true);
  await ctx.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0}'}));

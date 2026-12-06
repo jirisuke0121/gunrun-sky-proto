@@ -5,6 +5,7 @@ export { LANDING_SECONDS, releaseAccent } from './human-actions.js?v=20261129-pe
 import { landingRollPose, rollTuck, rollTurn, LANDING_ROLL } from './landing-roll.js?v=20261029-edge-assist-v3';
 export { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261029-edge-assist-v3';
 import { wallRunPose, WALLRUN_SAMPLES } from './human-wallrun.js?v=20261027-wallrun-v2';
+import { DODGE_POSES, DODGE_MOVES, dodgePose } from './human-dodge.js?v=20261206-dodge-moves-v2';
 export { wallRunFrame, WALLRUN_STRIDE } from './human-wallrun.js?v=20261027-wallrun-v2';
 export { jumpPhase, ledgeAnchor } from './human-actions.js?v=20261129-perf-v1';
 export const RUN_STRIDE = 3.36;
@@ -217,7 +218,8 @@ export function dequantizeMorphs(model, Attribute) {
   });
   return restored;
 }
-export function addParkourRun(model, motion, Attribute) {
+// options.dodge：自動のかわしの決めポーズ 9 つ（human-dodge.js）を層に足す。足せない端末では false（今の 256 層のまま）。
+export function addParkourRun(model, motion, Attribute, options = {}) {
   const meshes = [];
   model.updateMatrixWorld(true);
   model.traverse(node => { if (node.isMesh && node.geometry.attributes.position) meshes.push(node); });
@@ -294,6 +296,24 @@ export function addParkourRun(model, motion, Attribute) {
       }));
       const hipY = 1.02 + model.position.y, hipZ = .1 + model.position.z;
       motion.rollGround.push({ y: .025 - floor, z: hipZ - (hipY * si + hipZ * co) });
+    }
+  }
+  if (options.dodge) {
+    // 1 姿勢 1 層。手の位置は銃の持ち手（grips）と両手（hands）に、実行時の IK・持ち替えのため残す。
+    for (const name of DODGE_POSES) {
+      const pose = dodgePose(name);
+      frames.push(name); bodyFrames.push(bodyUnarmed.map(p => pose.vertex(p, armWeight(p))));
+      actionClips[name] = { frames: [name, name], times: [0, 1], duration: 1, source: 'auto-dodge key pose (human-dodge.js)' };
+      actionGrips[name] = [pose.hands.right, pose.hands.right]; actionHands[name] = [pose.hands, pose.hands];
+    }
+    motion.dodgePoses = [...DODGE_POSES];
+    // 技ごとの並び（human-dodge.js の DODGE_MOVES）を1本のクリップに。使い回す既存の2姿勢の手の位置も添える。
+    const hands = Object.fromEntries(DODGE_POSES.map(name => [name, actionHands[name][0]]));
+    hands.parkourRoll_tuck = landingRollPose(.5).hands; hands.parkourLand_compress = landingPose(.25).hands;
+    for (const [kind, keys] of Object.entries(DODGE_MOVES)) {
+      const name = 'dodgeMove_' + kind;
+      actionClips[name] = { frames: keys.map(k => k[1]), times: keys.map(k => k[0]), duration: 1, source: 'auto-dodge move (human-dodge.js DODGE_MOVES)' };
+      actionGrips[name] = keys.map(k => hands[k[1]].right); actionHands[name] = keys.map(k => hands[k[1]]);
     }
   }
   const dashNames = [], dashGrips = [], dashPitches = [];

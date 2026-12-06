@@ -101,7 +101,7 @@ test('telemetry API validates, deduplicates, filters, preserves missing FPS and 
 });
 
 test('both maps connect the same runtime hooks without removing canyon practice guards', () => {
-  for(const file of ['index.html','canyon.html']) {
+  for(const file of ['index.html']) {
     const s=fs.readFileSync(file,'utf8');
     for(const term of ['foundation-runtime.js','skyFoundation?.beginRound(Z.runId)','skyFoundation?.finishRound(n)','skyFoundation?.frame(n,ie===','skyFoundation?.attach(window.__skyInternals','performance:recordSafe(()=>window.skyFoundation?.performance())']) assert.ok(s.includes(term),`${file}: ${term}`);
   }

@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
     for (let i = 0; i < 50 && !await fetch(url).then(r => r.ok, () => false); i++) {
       await new Promise(resolve => setTimeout(resolve, 100));
     }
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       browser = await chromium.launch({
         executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
         args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',

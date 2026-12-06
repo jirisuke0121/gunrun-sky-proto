@@ -10,7 +10,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18821), base = `http://127.0.0.
     for (let i = 0; i < 60; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 100)); }
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-    for (const map of (process.env.MAPS || 'index.html,canyon.html,temple.html').split(',')) {
+    for (const map of (process.env.MAPS || 'index.html,temple.html').split(',')) {
       const ctx = await browser.newContext({ locale: 'ja-JP', viewport: { width: 1280, height: 720 } });
       await ctx.addInitScript(() => window.__hold = true);
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
@@ -25,10 +25,17 @@ const port = Number(process.env.SKY_TEST_PORT || 18821), base = `http://127.0.0.
         const alive = s.Jt.filter(z => !z.dead), [A] = alive;
         for (const z of alive.slice(1)) z.dead = true; // only the attacker (temple can start with a single chaser)
         for (const k of Object.keys(g.keys)) g.keys[k] = false;
+        // An open spot (12/06 STEP 3): a path node with flat floor and nothing up to 4 m for 4.5 m in every direction, so the front vault
+        // (which rises to 2.1 m) and the wall kick (which needs a wall) do not decide the outcome. The wall kick has its own test.
+        const floorAt = (x, z, y) => s.near(x - .05, z - .05, x + .05, z + .05).some(b => b.solid && !b.off && b.type !== 'mono' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && Math.abs(b.maxY - y) < .3);
+        const openDirs = (x, y, z) => { let n = 0; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, ux = Math.sin(a), uz = Math.cos(a); let ok = true;
+          for (let d = .3; d <= 4.5 && ok; d += .25) ok = s.oe(x + ux * d, y + .1, z + uz * d, .35, 3.9) && floorAt(x + ux * d, z + uz * d, y); if (ok) n++; } return n; };
+        const spot = g.NAV.nodes.find(n => Math.abs(n.x) < 75 && Math.abs(n.z) < 45 && openDirs(n.x, n.y, n.z) >= 16);
+        if (spot) c.pos.set(spot.x, spot.y + .001, spot.z);
         for (let i = 0; i < 60; i++) g.playerStep(dt);
         const home = c.pos.clone(), yaw = c.yaw;
         const out = [];
-        for (const [name, f, sd, want] of [['front', .9, 0, 'over'], ['side', 0, .9, 'spin'], ['behind', -.9, 0, 'roll']]) {
+        for (const [name, f, sd, want] of [['front', .9, 0, 'over'], ['side', 0, .9, 'kick'], ['behind', -.9, 0, 'roll']]) {
           let done = null, fallback = null;
           for (let k = 0; k < 8 && !done; k++) {
             const a = yaw + k * Math.PI / 4, fx = -Math.sin(a), fz = -Math.cos(a), sx = Math.cos(a), sz = -Math.sin(a);
@@ -43,7 +50,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18821), base = `http://127.0.0.
             if (c.life !== life) { c.life = life; continue; }
             const frames = [];
             let landed = null, wasAir = false;
-            for (let i = 0; i < 90 && !landed; i++) { g.playerStep(dt); skyHumanView.update(dt); frames.push(document.body.dataset.skyHumanZombieVault || '');
+            for (let i = 0; i < 90 && !landed; i++) { g.advance(dt); A.vel.set(0, A.vel.y, 0); skyHumanView.update(dt); frames.push(document.body.dataset.skyHumanZombieVault || '');
               if (!c.onGround) wasAir = true; else if (wasAir) landed = { t: i * dt, x: c.pos.x, z: c.pos.z }; }
             // Measured at the landing: after that the attacker (stunned 1 s) starts chasing again.
             const away = landed ? Math.hypot(landed.x - A.pos.x, landed.z - A.pos.z) : 0;
@@ -72,10 +79,10 @@ const port = Number(process.env.SKY_TEST_PORT || 18821), base = `http://127.0.0.
             const info = JSON.parse(document.body.dataset.skyAutoDodge || '{}');
             dispatchEvent(new KeyboardEvent('keydown', { code: key }));
             let wasAir = false, land = null;
-            for (let i = 0; i < 120 && !land; i++) { g.playerStep(dt); if (!c.onGround) wasAir = true; else if (wasAir) land = [c.pos.x, c.pos.z]; }
+            for (let i = 0; i < 120 && !land; i++) { g.advance(dt); A.vel.set(0, A.vel.y, 0); if (!c.onGround) wasAir = true; else if (wasAir) land = [c.pos.x, c.pos.z]; }
             dispatchEvent(new KeyboardEvent('keyup', { code: key }));
             done = { key, miss: land ? +Math.hypot(land[0] - info.to[0], land[1] - info.to[1]).toFixed(2) : 99, flying: window.skyAutoDodge.flying };
-            for (let i = 0; i < 3; i++) g.playerStep(dt);
+            for (let i = 0; i < 3; i++) g.advance(dt);
             done.released = !window.skyAutoDodge.flying;
           }
           held.push(done || { key, miss: 99 });

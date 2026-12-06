@@ -1,15 +1,21 @@
 /* Dawn (dawn.js): the clock counts down to sunrise. A small rising sun replaces the clock icon, and one line under the
    clock says how long until sunrise (at the start of a run and at every 30 s bell). Home: a sky strip per difficulty. */
 html.sky-dawn .unity-counter.dawn-counter>img{display:none}
-#dawnGauge{position:relative;display:block;width:22px;height:22px;filter:drop-shadow(0 1px 1px #000)}
+/* 12/06 (docs/FIRST_GOAL_2026-12-06.md STEP 2): the rising sun is the clock; the seconds are the footnote. The gauge is
+   drawn from one size (--gh) and is larger than the number beside it, on phones too (it used to be a 22px icon that phones
+   hid, so a phone showed a plain countdown - read as a time limit). */
+html.sky-dawn .unity-counter.dawn-counter{--gh:32px;grid-template-columns:calc(var(--gh) * 1.25) max-content 1fr;gap:0 6px}
+html.sky-dawn .unity-counter.dawn-counter>b{font-size:23px}
+#dawnGauge{position:relative;display:block;width:calc(var(--gh,32px) * 1.25);height:var(--gh,32px);filter:drop-shadow(0 1px 1px #000)}
 /* the horizon */
-#dawnGauge::after{content:"";position:absolute;left:0;right:0;top:15px;height:2px;border-radius:1px;background:#f4e6d4}
+#dawnGauge::after{content:"";position:absolute;left:0;right:0;top:calc(var(--gh) * .68);height:2px;border-radius:1px;background:#f4e6d4}
 /* the sky above the horizon: the sun climbs into it from below */
-#dawnGauge u{position:absolute;left:0;right:0;top:0;height:15px;overflow:hidden;text-decoration:none;border-radius:4px 4px 0 0;background:linear-gradient(#141c44,#3b4680)}
+#dawnGauge u{position:absolute;left:0;right:0;top:0;height:calc(var(--gh) * .68);overflow:hidden;text-decoration:none;border-radius:5px 5px 0 0;background:linear-gradient(#141c44,#3b4680)}
 /* the little sky is the colour of the real one: night blue, turning into the dawn as the run goes (dawn.js sets --sky) */
 #dawnGauge u::before{content:"";position:absolute;inset:0;background:linear-gradient(#5a5fa8,#e08d98 55%,#f6b78e);opacity:var(--sky,0);transition:opacity .6s linear}
-#dawnGauge s{position:absolute;left:50%;top:calc(15px - var(--p,0)*14px);width:12px;height:12px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#fffaf0 0 35%,#ffd9b0 100%);text-decoration:none;transition:top .6s linear}
-#dawnGauge[data-up=true] s{box-shadow:0 0 6px 2px #ffe9c8cc}
+/* the sun: hidden below the horizon at the start of the night, fully up at sunrise (--p, written by dawn.js) */
+#dawnGauge s{position:absolute;left:50%;top:calc(var(--gh) * .68 - var(--p,0) * var(--gh) * .62);width:calc(var(--gh) * .5);height:calc(var(--gh) * .5);margin-left:calc(var(--gh) * -.25);border-radius:50%;background:radial-gradient(circle at 50% 45%,#fffaf0 0 35%,#ffd9b0 100%);box-shadow:0 0 4px 1px #ffe9c866;text-decoration:none;transition:top .6s linear}
+#dawnGauge[data-up=true] s{box-shadow:0 0 8px 3px #ffe9c8cc}
 #dawnLine{position:absolute;left:0;top:calc(100% + 9px);display:flex;align-items:baseline;gap:7px;padding:3px 10px 4px;border-radius:4px;border-left:3px solid #f4e6d4;background:#0f1822c4;color:#f4f0e8;white-space:nowrap;pointer-events:none;text-shadow:none;animation:dawn-line .35s ease-out}
 #dawnLine[hidden]{display:none}
 #dawnLine b{font-size:13px;font-weight:700;letter-spacing:.02em}
@@ -18,7 +24,7 @@ html.sky-dawn .unity-counter.dawn-counter>img{display:none}
 #dawnLine[data-kind=start] b{font-size:16px}
 #dawnLine[data-kind=start] small{font-size:12px}
 @keyframes dawn-line{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-@media(max-width:700px){#dawnGauge{display:none}#dawnLine[data-kind=start] b{font-size:14px}}
+@media(max-width:700px){html.sky-dawn .unity-counter.dawn-counter{--gh:28px;gap:0 4px}html.sky-dawn .unity-counter.dawn-counter>b{font-size:20px}#dawnLine[data-kind=start] b{font-size:14px}}
 @media(prefers-reduced-motion:reduce){#dawnLine{animation:none}#dawnGauge s,#dawnGauge u::before{transition:none}}
 /* Home: how deep the night is for each difficulty (the deeper the night, the higher the score multiplier). */
 html.sky-dawn .home-difficulty-choices button[data-night]::before{content:"";position:absolute;left:0;right:0;top:2px;height:4px;border-radius:2px;opacity:.95}
@@ -53,3 +59,6 @@ html.sky-clear-scene #skyMinimap,html.sky-clear-scene #threatEdge,html.sky-clear
 #dawnSeal b{font:800 clamp(30px,6vw,56px)/1 var(--font,system-ui,sans-serif);letter-spacing:.14em;color:#fff3e2;white-space:nowrap;text-shadow:0 3px 0 #2a1d3f,0 0 3px #2a1d3f,0 0 22px #ffcfa499}
 @media(max-height:420px){#dawnSeal{--seal:112px;gap:4px;padding:6px 40px 12px}}
 
+/* The guided course's last stage (12/06, guided-night.js): the same rising-sun clock under the lesson title. */
+#learnDawn{--gh:28px;display:flex;align-items:center;gap:8px;margin-top:6px}
+#learnDawn b{font-size:14px;font-weight:700;letter-spacing:.02em;color:#f4f0e8;white-space:nowrap}

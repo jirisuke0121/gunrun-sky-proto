@@ -1,8 +1,9 @@
 import { installGuidedChoice } from './guided-choice.js?v=20261205-pc-ux-v1';
 import { installGuidedCoach } from './guided-coach.js?v=20261117-no-rotation-v1';
-import { describeLesson } from './guided-prompts.js?v=20261205-pc-ux-v1';
-import { createLessons } from './guided-lessons.js?v=20261114-no-shoot-lesson-v1';
+import { describeLesson } from './guided-prompts.js?v=20261206-first-goal-v1';
+import { createLessons } from './guided-lessons.js?v=20261206-first-goal-v1';
 import { createPursuit, approachingPursuer } from './guided-defense.js?v=20261126-soft-v1';
+import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
 // A real input trial followed by a physical course. No action is fired on the player's behalf.
 (() => {
  const params=new URLSearchParams(location.search),$=id=>document.getElementById(id);
@@ -10,7 +11,7 @@ import { createPursuit, approachingPursuer } from './guided-defense.js?v=2026112
  const text=(ja,english)=>en()?english:ja;
  const storage={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
  const carryTrial=u=>{const trial=params.get('cameraTrial');if(['fixed','follow','follow-legacy','follow-turn'].includes(trial))u.searchParams.set('cameraTrial',trial);return u;};
- const courseURL=()=>{const u=new URL('canyon.html',location.href);u.search=new URLSearchParams({learn:'1',camera:window.skyFollowCamera?.mode||'after',controlpick:'0',hookGuide:'0',guides:'0',lang:window.skyI18n?.pref||(en()?'en':'ja'),return:location.pathname.endsWith('canyon.html')?'canyon':'town'});return carryTrial(u).href;};
+ const courseURL=()=>{const u=new URL('canyon.html',location.href);u.search=new URLSearchParams({learn:'1',camera:window.skyFollowCamera?.mode||'after',controlpick:'0',hookGuide:'0',guides:'0',lang:window.skyI18n?.pref||(en()?'en':'ja'),return:'town'});return carryTrial(u).href;};
  if(!window.skyGuidedMode){
   if(window.skyPracticeMode||window.skyOwnerReplay||params.has('replay'))return;
   // The first-visit card and コツ (onboarding.js) and the developer tab's button (#bGuidedIntro) all start the practice-map course
@@ -26,13 +27,16 @@ import { createPursuit, approachingPursuer } from './guided-defense.js?v=2026112
  if (!practice) return;
  const course = window.skyPracticeCourse;
  const progress = { stats: {}, flash: 0, lured: false, path: 0 };
- const { lessons, goal, near, reached, observe, baseline, reset } = createLessons(sky, g, practice, progress);
+ const night = window.skyGuidedNight = createNight({ game: g, sky, practice, english: en });
+ const { lessons, goal, near, reached, observe, baseline, reset } = createLessons(sky, g, practice, progress, night);
  const chapters = [['はじめの一歩','First steps'],['屋上を渡る','Across the rooftops'],['追手をかわす','Shake off pursuers'],['本番へ','Ready to run']];
  let index = -1, trial = true, started = false, finished = false, completing = false, trialReached = false, trialJumps = 0;
  let copyKey = '', lastStage = '', retryUntil = 0;
  const lesson = () => lessons[index];
  const defense = () => !trial && lesson()?.id === 'flash';
- const combat = () => !trial && lesson()?.id==='flash';
+ // the dawn stage (12/06): the two targets chase across the plaza until the sun is up, then stay for their fall
+ const dawnStage = () => !trial && lesson()?.id === 'dawn';
+ const combat = () => !trial && (lesson()?.id==='flash' || dawnStage());
  let coaching=null;
  document.body.classList.add('guided-intro');
  document.title = window.skyI18n?.tr(text('屋上で操作を試す','Try your controls on the rooftops'))||text('屋上で操作を試す','Try your controls on the rooftops');
@@ -53,7 +57,7 @@ import { createPursuit, approachingPursuer } from './guided-defense.js?v=2026112
    practice.targets.forEach((e,j) => {
      e.dead = e.remove = !active; e.m.root.visible = active;
      if (!active) return;
-     const at = defense() ? [Math.max(154,c.pos.x-5-j*2),0,(j-.5)*.8] : course.targetPositions[j];
+     const at = defense() ? [Math.max(154,c.pos.x-5-j*2),0,(j-.5)*.8] : dawnStage() ? course.dawnSpawns[j] : course.targetPositions[j];
      e.pos.fromArray(at);e.m.root.position.copy(e.pos);e.vel.set(0,0,0);e.hp=1e6;e.practiceFloor=at[1];e.spawnT=0;e.rise=e.act=e.fall=null;e.stun=0;
      e.flank=e.dropper=e.stalker=false;e.speedMul=1;e.sideT=0;e.guard=0;e.navT=0;e.onGround=true;
    });
@@ -65,6 +69,8 @@ import { createPursuit, approachingPursuer } from './guided-defense.js?v=2026112
    targets(combat());
    if (defense()) {window.skyFlashbang.reset();window.skyDecoy.reset();progress.flash=window.skyFlashbang.stats.affected;}
    if (current.id === 'rescue') window.skyRescue?.reset();
+   // The night starts where the rescue stage lands; anyone elsewhere (a test's skipTo) is placed on the stage point first.
+   if (current.id === 'dawn') { if (c.pos.x < 250) practice.place(current.checkpoint); night.start(); }
    if (current.id === 'blast') {sky.U.gunOn=true;sky.U.weapon=0;sky.nl();}
    document.body.dataset.learnStage=current.id;
    document.dispatchEvent(new CustomEvent('sky-learn-stage',{detail:{id:current.id,index:i}}));
@@ -72,7 +78,7 @@ import { createPursuit, approachingPursuer } from './guided-defense.js?v=2026112
  function finish() {
    if (finished) return; finished=true;
    storage.set('gunrun-guided-intro-v1','complete'); storage.set('gunrun-onboarding-v1',JSON.stringify({phase:'complete',at:new Date().toISOString()}));
-   const u = new URL(params.get('return') === 'canyon' ? 'canyon.html' : 'index.html',location.href);
+   const u = new URL('index.html',location.href); // 12/06: the canyon map is gone; the course always returns to the old town
    u.search=new URLSearchParams({learned:'1',camera:window.skyFollowCamera.mode,controlpick:'0',lang:window.skyI18n?.pref||(en()?'en':'ja'),});
    location.assign(carryTrial(u).href);
  }
@@ -80,8 +86,9 @@ import { createPursuit, approachingPursuer } from './guided-defense.js?v=2026112
    if (completing || finished) return; completing = true;
    storage.set('gunrun-guided-intro-v1','complete'); storage.set('gunrun-onboarding-v1',JSON.stringify({phase:'complete',at:new Date().toISOString()}));
    clearInput(); coach.reset(); document.body.dataset.learnStage = 'complete';
-   setText($('learnDoneTitle'),text('入門コース クリア！','Tutorial complete!'));
-   setText($('learnDoneBody'),text('全'+lessons.length+'ステップを通過しました。覚えた操作を、このあと本番（イージー）で使ってみましょう。','You passed all '+lessons.length+' steps. Next, try these moves in a real run on Easy.'));
+   // 12/06: the course ends at sunrise, so the card says what the real run is (the old town's run is the same night).
+   setText($('learnDoneTitle'),text('夜を越えた','You made it through the night'));
+   setText($('learnDoneBody'),text('本番は、これを夜明けまで2分。','The real run: this, for two minutes until dawn.'));
    const list=$('learnDoneChapters');list.replaceChildren();for(const name of chapters){const li=document.createElement('li');li.textContent='✓ '+name[en()?1:0];list.append(li);}
    setText($('learnDoneGo'),text('本番へ進む →','Start the real run →'));
    $('learnDone').hidden = false; $('learnDoneGo').focus?.();
@@ -93,6 +100,7 @@ import { createPursuit, approachingPursuer } from './guided-defense.js?v=2026112
    sky.U.sendLog=false;g.RL.on=false;g.RL.sealed=true;
    if (trial) {if(near(course.trialGoal,1.4))trialReached=true;render(false);return;}
    const current=lesson();if(!current||finished||completing)return;
+   if(current.id==='dawn')night.tick(dt);
    if(current.id==='flash'&&!progress.flashPursued)progress.flash=window.skyFlashbang.stats.affected;
    if(current.id==='flash'&&window.skyFlashbang.charges===0&&!window.skyFlashbang.grenades.length&&window.skyFlashbang.stats.affected<=progress.flash)window.skyFlashbang.reset();
    advanceLessons();
@@ -135,32 +143,34 @@ import { createPursuit, approachingPursuer } from './guided-defense.js?v=2026112
    setText($('learnTitle'),heading);setText($('learnHint'),hint);
    $('learnProgress').hidden=trial;
    $('learnProgress').querySelectorAll('i').forEach((e,i)=>e.dataset.on=String(!trial&&i<=current.chapter));
-   $('learnMoveCue').hidden=false;if(!trial)setText($('learnMoveCue'),coaching.motion==='stop'?text(touch?'移動を離す':'移動キーを離す',touch?'Release movement':'Release move keys'):coaching.motion==='forward'?text(touch?'前へ押し続ける':'Wを押し続ける',touch?'Keep pushing forward':'Keep holding W'):text(touch?'マークへ移動':'WASDでマークへ',touch?'Move to the marker':'WASD toward the marker')); $('learnJumpCue').hidden=!trial;
+   $('learnMoveCue').hidden=false;if(!trial)setText($('learnMoveCue'),coaching.motion==='stop'?text(touch?'移動を離す':'移動キーを離す',touch?'Release movement':'Release move keys'):coaching.motion==='forward'?text(touch?'前へ押し続ける':'Wを押し続ける',touch?'Keep pushing forward':'Keep holding W'):coaching.motion==='free'?text(touch?'左で逃げ回る':'WASDで逃げ回る',touch?'Run around with your left thumb':'Run around with WASD'):text(touch?'マークへ移動':'WASDでマークへ',touch?'Move to the marker':'WASD toward the marker')); $('learnJumpCue').hidden=!trial;
    $('learnLookCue').hidden=!trial||window.skyFollowCamera.mode!=='before';
    const id=trial?'controls':current.id;
    lastStage=id;document.body.dataset.learnAction=trial?(trialReached&&(g.stats.jumps||0)<=trialJumps?'tJump':''):coaching.action;ui.dataset.cue=trial?'trial':coaching.cue;ui.dataset.motion=trial?'toward':coaching.motion;
    const at=trial?course.trialGoal:coaching.at;
    const press=$('learnPressCue'),button=!trial&&coaching.action?$(coaching.action):null;press.hidden=!button||button.id==='tJump'||!coaching.press||!button.getClientRects().length||getComputedStyle(button).visibility==='hidden';
    if(!press.hidden){const r=button.getBoundingClientRect(),a=$('app').getBoundingClientRect(),left=['tJump','tSlide'].includes(button.id),scale=window.skyViewport?.snapshot().scale||1;press.dataset.side=left?'left':'top';press.style.left=((r.left-a.left)/scale+(left?-8:r.width/scale/2))+'px';press.style.top=((r.top-a.top)/scale+(left?r.height/scale/2:-8))+'px';setText(press,coaching.press);}
-   window.skyGuidedPresentation?.target(at,id,trial&&trialReached);
+   window.skyGuidedPresentation?.target(at,id,(trial&&trialReached)||id==='dawn');
    const v=new sky.Geom.Vector3(at[0],at[1]+.25,at[2]).project(sky.Se),w=$('app').clientWidth,h=$('app').clientHeight;
    const visible=v.z>-1&&v.z<1&&Math.abs(v.x)<.88&&Math.abs(v.y)<.8;
-   target.hidden=!visible||(trial&&trialReached)||['hook','blast'].includes(id);
+   target.hidden=!visible||(trial&&trialReached)||['hook','blast','dawn'].includes(id);
    if(!target.hidden){target.style.left=(v.x+1)*w/2+'px';target.style.top=(1-v.y)*h/2+'px';setText(target,trial?text('ここまで','This way'):'');}
    const snapshot=JSON.stringify({stage:trial?'controls':id,index,trial,completed:lessons.slice(0,Math.max(0,index)).map(s=>s.id),retries:practice.retries,goal:at});if(document.body.dataset.skyGuided!==snapshot)document.body.dataset.skyGuided=snapshot;
    if(!trial)coach.beforeFrame();
    if(schedule)requestAnimationFrame(()=>render());
  }
  function startCourse(){if(!trial)return;clearInput();window.skyFollowCamera.setMode(window.skyFollowCamera.mode);trial=false;course.gates.forEach(b=>{b.off=true;b.mesh.visible=false;});enter(0);render(false);$('c').focus();}
- choice=installGuidedChoice({game:g,sky,english:en,clearInput,adopt:startCourse,reset:()=>{practice.place(course.start);trialReached=false;},exit:()=>location.assign(new URL(params.get('return')==='canyon'?'canyon.html':'index.html',location.href).href)});
+ choice=installGuidedChoice({game:g,sky,english:en,clearInput,adopt:startCourse,reset:()=>{practice.place(course.start);trialReached=false;},exit:()=>location.assign(new URL('index.html',location.href).href)});
  coach=installGuidedCoach({game:g,sky,english:en,active:()=>!trial&&!finished&&!completing,lesson:()=>lesson()?.id,cue:()=>coaching});
  go.onclick=()=>choice.confirm();$('learnDoneGo').onclick=finish;$('learnBack').onclick=()=>{clearInput();practice.place(course.start);trialReached=false;choice.show();};
  addEventListener('keydown',e=>{if(trial&&['KeyQ','KeyE','KeyB','Digit3','Digit4','KeyC','Digit1','Digit2'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();}},true);
- $('bMenu').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();location.assign(new URL(params.get('return')==='canyon'?'canyon.html':'index.html',location.href).href);},true);
+ $('bMenu').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();location.assign(new URL('index.html',location.href).href);},true);
  const skip=document.createElement('button');skip.id='learnSkip';skip.textContent=text('練習を終えて本番へ','Leave practice and play');skip.onclick=finish;$('bResume').after(skip);
  for(const node of [$('learnTrialBar'),$('learnDone')])for(const type of ['pointerdown','pointerup','touchstart','touchend','touchmove'])node.addEventListener(type,e=>e.stopPropagation());
- window.skyGuidedIntro={beforeFrame(){if(completing)return true;if(!started&&g.mode==='play')render(false);if(trial)return choice.blocked;advanceLessons();render(false);return coach.blocked;},get blocked(){return completing||(trial?choice.blocked:coach.blocked)},get completing(){return completing},get choice(){return choice.phase},get pausedTarget(){return coach.target},get pauseSequence(){return coach.sequence},get total(){return lessons.length},get finished(){return finished},get trial(){return trial},get stage(){return trial?'controls':lesson()?.id},get defense(){return defense()},get cue(){return coaching},get completed(){return lessons.slice(0,Math.max(0,index)).map(s=>s.id)},
+ window.skyGuidedIntro={beforeFrame(){if(completing)return true;if(!started&&g.mode==='play')render(false);if(trial)return choice.blocked;advanceLessons();render(false);return coach.blocked;},get blocked(){return completing||(trial?choice.blocked:coach.blocked)},get completing(){return completing},get choice(){return choice.phase},get pausedTarget(){return coach.target},get pauseSequence(){return coach.sequence},get total(){return lessons.length},get finished(){return finished},get trial(){return trial},get stage(){return trial?'controls':lesson()?.id},get defense(){return defense()||(dawnStage()&&night.running)},get cue(){return coaching},get completed(){return lessons.slice(0,Math.max(0,index)).map(s=>s.id)},
    retrying(){coach.reset();reset(lesson());retryUntil=g.GAME.t+2;progress.path=0;if(lesson()?.id==='flash')window.skyFlashbang.reset();},
-   restored(){progress.stats={...g.stats};targets(combat()); },finish,complete};
+   restored(){progress.stats={...g.stats};targets(combat()); },finish,complete,
+   // tests only (bench/guided-night-browser.cjs): go straight to a stage after the controls are chosen
+   skipTo(id){const i=lessons.findIndex(s=>s.id===id);if(i<0||trial)return false;coach.reset();enter(i);render(false);return true;}};
  render();
 })();

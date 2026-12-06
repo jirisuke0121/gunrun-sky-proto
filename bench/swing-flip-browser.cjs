@@ -12,7 +12,7 @@ const out = 'browser-evidence/swing-flip'; fs.mkdirSync(out, { recursive: true }
     args: process.platform === 'darwin' ? ['--no-sandbox'] : ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const results = [];
   try {
-    for (const touch of [false, true]) for (const map of ['canyon.html', 'index.html']) {
+    for (const touch of [false, true]) for (const map of ['index.html']) {
       const id = `${map.split('.')[0]}-${touch ? 'touch' : 'desktop'}`, errors = [];
       const ctx = await browser.newContext({locale:'ja-JP', viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: touch, isMobile: touch });
       await ctx.addInitScript(() => window.__hold = true);

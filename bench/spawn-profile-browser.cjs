@@ -12,7 +12,7 @@ const port = process.env.SPAWN_PROFILE_PORT || '8879', base = `http://127.0.0.1:
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const errors = [];
   try {
-    for (const url of ['index.html', 'canyon.html', 'temple.html']) for (const tier of ['normal', 'hard', 'extreme']) {
+    for (const url of ['index.html', 'temple.html']) for (const tier of ['normal', 'hard', 'extreme']) {
       const page = await (await browser.newContext({ viewport: { width: 480, height: 270 } })).newPage();
       page.on('pageerror', e => errors.push(`${url} ${tier}: ${e.message}`));
       await page.route('https://**/*', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"top":[],"total":0}' }));

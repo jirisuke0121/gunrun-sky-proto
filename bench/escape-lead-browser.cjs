@@ -10,7 +10,7 @@ const port = process.env.ESCAPE_LEAD_PORT || '8878', base = `http://127.0.0.1:${
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const errors = [];
   try {
-    for (const url of (process.env.MAPS || 'index.html,canyon.html,temple.html').split(',')) {
+    for (const url of (process.env.MAPS || 'index.html,temple.html').split(',')) {
       const page = await (await browser.newContext({ viewport: { width: 480, height: 270 } })).newPage();
       page.on('pageerror', e => errors.push(url + ': ' + e.message));
       await page.route('https://**/*', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"top":[],"total":0}' }));

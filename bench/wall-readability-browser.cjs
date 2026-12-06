@@ -6,7 +6,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
 const server=http.createServer(async(req,res)=>{try{const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!file.startsWith(root+path.sep))throw Error('path');res.writeHead(200,{'content-type':mime[path.extname(file)]||'application/octet-stream'});res.end(await fs.promises.readFile(file));}catch{res.writeHead(404);res.end();}});
 (async()=>{fs.mkdirSync(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;const rows=[];
 try{browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader']});
-for(const map of ['index.html','canyon.html'])for(const fixed of [true,false]){
+for(const map of ['index.html'])for(const fixed of [true,false]){
  let baseline;
  for(const classic of [true,false]){
   const ctx=await browser.newContext({viewport:{width:1280,height:591},isMobile:true,hasTouch:true,locale:'ja-JP'});let posts=0;

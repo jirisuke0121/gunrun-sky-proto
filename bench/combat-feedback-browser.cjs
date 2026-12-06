@@ -9,11 +9,11 @@ const port=Number(process.env.SKY_TEST_PORT||18798),base=`http://127.0.0.1:${por
     fs.mkdirSync(out, {recursive: true});
     server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], {stdio: 'ignore'});
     for (let i=0;i<60;i++) { if (await fetch(base).then(r=>r.ok,()=>false)) break; await new Promise(r=>setTimeout(r,100)); }
-    for(const file of ['index.html','canyon.html','survival-score.js','challenge-score.js'])
+    for(const file of ['index.html','survival-score.js','challenge-score.js'])
       assert.equal(await fetch(base+file).then(r=>r.text()),fs.readFileSync(file,'utf8'),'local server source: '+file);
     browser = await chromium.launch({headless:true, executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-    for (const map of ['index.html','canyon.html']) for (const lang of ['ja','en']) {
+    for (const map of ['index.html']) for (const lang of ['ja','en']) {
       const touch = lang === 'en';
       const context = await browser.newContext({locale:lang==='ja'?'ja-JP':'en-US',
         viewport:touch?{width:844,height:390}:{width:1280,height:720}, hasTouch:touch,isMobile:touch});

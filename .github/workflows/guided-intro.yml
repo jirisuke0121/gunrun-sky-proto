@@ -48,7 +48,7 @@ jobs:
     strategy:
       matrix:
         camera: [before, after]
-        return: [town, canyon]
+        return: [town]  # 12/06: the canyon was retired; the course always returns to the old town
         lang: [ja, en]
     env:
       LEARN_CAMERA: ${{ matrix.camera }}

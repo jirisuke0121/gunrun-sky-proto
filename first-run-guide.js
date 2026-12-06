@@ -94,7 +94,9 @@
     kind: 'mission', blocking: false, ms: 5500, place: 'below',
     // 2026-11-29 (dawn.js): with the dawn sky the two minutes are the end of the night.
     ...(window.skyDawn?.themed
-      ? { title: '夜番：夜明けまで、引きつけろ！', body: '死者は生きている者を追う。朝日が昇れば、動けなくなる。' }
+      // 12/06 (docs/FIRST_GOAL_2026-12-06.md): one verb from the first card on - "survive until dawn". The night-watch story
+      // stays on the home heading and in the scenes (plane, bell, pickup).
+      ? { title: '夜明けまで、生き延びろ！', body: '朝日が昇れば、ゾンビは動けなくなる。' }
       : { title: 'ミッション：2分間、生き残れ！', body: '時間いっぱい逃げ切ればクリア。' }),
     targets: () => [clock()].filter(Boolean),
     after: () => {},

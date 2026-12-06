@@ -14,7 +14,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  old.jumpGunUp=18;assert.equal(migrateJumpGunSettings(old,storage),false);assert.equal(old.jumpGunUp,18);
  values.clear();const custom={jumpGunUp:19.5,jumpGunPush:6};assert.equal(migrateJumpGunSettings(custom,storage),false);assert.deepEqual(custom,{jumpGunUp:19.5,jumpGunPush:6});
  assert.ok(JUMP_GUN.up**2/(2*20)>=10);assert.equal(JUMP_GUN.maxUp,24);
- for(const file of ['index.html','canyon.html']){
+ for(const file of ['index.html']){
   const s=fs.readFileSync(file,'utf8');assert.ok(s.includes('jumpGunUp:20,jumpGunPush:10'));assert.ok(/"jumpGunUp","[^"\n]+",4,24,\.2/.test(s));
  }
  const e=fs.readFileSync('enhancements.js','utf8');assert.ok(e.includes("if (weaponIndex === 12) { window.skyJumpGun.playSound(); return; }"));

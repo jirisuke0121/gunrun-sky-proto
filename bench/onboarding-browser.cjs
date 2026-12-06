@@ -18,7 +18,7 @@ const port=Number(process.env.SKY_TEST_PORT||18806),base=`http://127.0.0.1:${por
  const endRun=async(page,t=40)=>{await page.evaluate(t=>{__game.GAME.t=t;__game.endGame('caught');__game.advance(1.5)},t);await page.waitForFunction(()=>document.getElementById('unityResultCard').dataset.complete==='true')};
  // The course itself is covered by guided-intro-browser.cjs; here only its entrance (the control choice is on screen) is checked.
  const inCourse=async page=>{await page.waitForURL(/canyon\.html\?.*learn=1/,{timeout:60000});await page.waitForFunction(()=>window.skyGuidedIntro?.choice==='choose'&&__game.mode==='play',null,{timeout:90000})};
- for(const map of ['index.html','canyon.html']){
+ for(const map of ['index.html']){
   // Automated browsers are not interrupted by default. The old in-map intro run (and its home block) is gone.
   let ctx=await mk('ja',false),page=await open(ctx,map);
   assert.equal(await splash(page),false,'automation skips the first-visit card by default');
@@ -46,7 +46,7 @@ const port=Number(process.env.SKY_TEST_PORT||18806),base=`http://127.0.0.1:${por
   assert.equal(await page.locator('#onbName').isVisible(),false,'no nickname field up front');
   assert.equal(await dialog(page),false);
   assert.equal(await page.textContent('#onbStartLabel'),'クリックしてスタート','a mouse user is told to click');
-  assert.equal(await page.textContent('.onb-splash-intro'),'ゾンビから2分間逃げろ。');assert.match(await page.textContent('.onb-splash-sub'),/銃・アイテム・地形/);assert.equal(await page.locator('#onbSplash kbd').count(),0,'controls are not explained on the start card (they are chosen on the next screen)');
+  if(map==='index.html'){assert.equal(await page.textContent('.onb-splash-intro'),'夜明けまで、生き延びろ。','the old town leads with what wins (12/06)');assert.match(await page.textContent('.onb-splash-sub'),/朝日が昇れば/);assert.doesNotMatch(await page.textContent('#onbSplash'),/2分|脱出|出口/,'no time limit and no exit on the first card');}else{assert.equal(await page.textContent('.onb-splash-intro'),'ゾンビから2分間逃げろ。');assert.match(await page.textContent('.onb-splash-sub'),/銃・アイテム・地形/);}assert.equal(await page.locator('#onbSplash kbd').count(),0,'controls are not explained on the start card (they are chosen on the next screen)');
   assert.equal(await page.evaluate(()=>localStorage.getItem('gunrun-onboarding-v1')),null,'not recorded until the player starts');
   await page.click('#onbStart');
   await inCourse(page);
@@ -89,7 +89,7 @@ const port=Number(process.env.SKY_TEST_PORT||18806),base=`http://127.0.0.1:${por
   await page.click('#homeGuide');assert.equal(await page.evaluate(()=>document.getElementById('onboarding').dataset.mode),'again');
   assert.equal(await page.textContent('#onbTitle'),'コツ');assert.equal(await page.locator('.onb-tips').isVisible(),true);
   assert.equal(await page.locator('.onb-steps').isVisible(),false);assert.equal(await page.locator('.onb-name').isVisible(),false);assert.equal(await page.locator('#onbSettings').isVisible(),false);
-  assert.equal(await page.locator('#onbTipList button').count(),7);assert.equal(await page.locator('#onbTipStage canvas').count(),1,'one demo at a time');
+  assert.equal(await page.locator('#onbTipList button').count(),await page.evaluate(()=>window.skyTips.ORDER.length+(window.skyTips.names.manual&&window.skyManualFire&&!window.skyManualFire.box.hidden?1:0)),'every tip is listed (+ manual fire for mouse look, 12/06)');assert.equal(await page.locator('#onbTipStage canvas').count(),1,'one demo at a time');
   await page.click('#onbTipList li:nth-child(3) button');assert.equal(await page.locator('#onbTipStage canvas').count(),1);
   assert.equal(await page.textContent('#onbIntro'),'入門モードで練習する');
   await page.click('#onbMain');assert.equal(await dialog(page),false);
@@ -111,7 +111,7 @@ const port=Number(process.env.SKY_TEST_PORT||18806),base=`http://127.0.0.1:${por
   assert.ok(box.top>=0&&box.bottom<=box.h,'start card fits a 390px-high phone');
   const b=await page.locator('#onbStart').boundingBox();assert.ok(b&&b.y>=0&&b.y+b.height<=box.h,'start button inside the screen');
   assert.equal(await page.textContent('#onbStartLabel'),'Tap to start');
-  assert.equal(await page.textContent('.onb-splash-intro'),'Outrun the zombies for two minutes.');
+  assert.equal(await page.textContent('.onb-splash-intro'),map==='index.html'?'Survive until dawn.':'Outrun the zombies for two minutes.');
   await page.tap('#onbStart');await inCourse(page);
   await page.waitForTimeout(500);
   assert.deepEqual(page.errors,[]);await ctx.close();

@@ -8,7 +8,7 @@ const port=Number(process.env.SKY_TEST_PORT||18799),base=`http://127.0.0.1:${por
  server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1'],{stdio:'ignore'});
  for(let i=0;i<60;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;await new Promise(r=>setTimeout(r,100))}
  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- for(const map of ['index.html','canyon.html'])for(const [lang,touch,reduce] of [['ja',false,false],['en',true,false],['ja',false,true]]){
+ for(const map of ['index.html'])for(const [lang,touch,reduce] of [['ja',false,false],['en',true,false],['ja',false,true]]){
   const context=await browser.newContext({locale:lang==='ja'?'ja-JP':'en-US',viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch,reducedMotion:reduce?'reduce':'no-preference'});
   await context.addInitScript(()=>window.__hold=true);
   let posts=0;await context.route('https://**/*',r=>{if(r.request().method()==='POST')posts++;return r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0}'})});

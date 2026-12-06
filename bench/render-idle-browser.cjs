@@ -23,7 +23,7 @@ const port = process.env.RENDER_IDLE_PORT || '8876', base = `http://127.0.0.1:${
     const tick = () => { n++; if (performance.now() - t0 < ms) requestAnimationFrame(tick); else { const b = window.skyRenderIdle.snapshot(); done({ frames: n, drawn: b.drawn - a.drawn, skipped: b.skipped - a.skipped, level: b.level }); } };
     requestAnimationFrame(tick); }), ms);
   try {
-    for (const url of ['index.html', 'canyon.html']) {
+    for (const url of ['index.html']) {
       const { context, page } = await open(url);
       await page.waitForTimeout(1500);
       const home = await frames(page, 4000);

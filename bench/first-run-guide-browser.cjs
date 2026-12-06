@@ -30,7 +30,7 @@ const port=Number(process.env.SKY_TEST_PORT||18811),base=`http://127.0.0.1:${por
   await page.goto(base+map+'?learned=1'+query);await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);return page};
  for(const touch of [false,true]){
   const label=touch?'touch':'desktop';
-  for(const map of ['index.html','canyon.html']){
+  for(const map of ['index.html']){
    const tag=`${map.split('.')[0]}-${label}`;
    // ---- A first-timer: card -> course -> home with Easy selected -> first real run -> home ----
    let ctx=await mk(touch),page=await afterCourse(ctx,map);
@@ -42,8 +42,8 @@ const port=Number(process.env.SKY_TEST_PORT||18811),base=`http://127.0.0.1:${por
    const clock=await page.evaluate(()=>{const r=document.querySelector('#unityScoreHud .unity-counter').getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}});
    const rings=await litBoxes(page);assert.equal(rings.length,1,`${tag}: one ring`);
    assert.ok(rings[0].x<=clock.x&&rings[0].y<=clock.y&&rings[0].x+rings[0].w>=clock.x+clock.w&&rings[0].y+rings[0].h>=clock.y+clock.h,`${tag}: the ring surrounds the clock`);
-   // the old town (dawn.js) says why the two minutes: the zombies stop at sunrise; the canyon keeps the plain wording
-   if(map==='index.html'){assert.match(await page.textContent('#firstRunGuide h2'),/夜番：夜明けまで、引きつけろ/);assert.match(await page.textContent('#firstRunGuide p'),/死者は生きている者を追う.*朝日が昇れば/,`${tag}: the mission says the role and why`);}
+   // the old town (dawn.js) says what wins: survive until dawn (12/06, docs/FIRST_GOAL_2026-12-06.md); the canyon keeps the plain wording
+   if(map==='index.html'){assert.match(await page.textContent('#firstRunGuide h2'),/夜明けまで、生き延びろ/);assert.doesNotMatch(await page.textContent('#firstRunGuide h2'),/2分/,`${tag}: the mission heading does not lead with the 2 minutes`);assert.match(await page.textContent('#firstRunGuide p'),/朝日が昇れば、ゾンビは動けなくなる/,`${tag}: the mission says what wins`);}
    else assert.match(await page.textContent('#firstRunGuide h2'),/2分間、生き残れ/);
    assert.equal(await page.evaluate(()=>getComputedStyle(document.getElementById('firstRunGuide')).pointerEvents),'none',`${tag}: the mission light never blocks play`);
    await shot(page,`${tag}-mission`);
@@ -76,7 +76,7 @@ const port=Number(process.env.SKY_TEST_PORT||18811),base=`http://127.0.0.1:${por
   }
  }
  // ---- The light is translated like the rest of the screen ----
- for(const [lang,mission,bonus] of [['en',/Night watch: draw them until sunrise/,/bigger the score bonus/],['th',/เฝ้ายาม/,/โบนัสคะแนน/]]){
+ for(const [lang,mission,bonus] of [['en',/Survive until dawn!/,/bigger the score bonus/],['th',/เอาชีวิตรอดจนถึงรุ่งเช้า/,/โบนัสคะแนน/]]){
   const ctx=await mk(false),page=await afterCourse(ctx,'index.html',`&lang=${lang}`);
   await page.click('#bStart');await page.waitForFunction(()=>__game.mode==='play');await wait(page,'mission');
   await page.waitForTimeout(300);assert.match(await page.textContent('#firstRunGuide h2'),mission,`${lang}: mission title`);

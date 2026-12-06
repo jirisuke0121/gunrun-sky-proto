@@ -15,7 +15,7 @@ const LOCALES = { en: 'en-US', th: 'th-TH', vi: 'vi-VN', pt: 'pt-BR', tr: 'tr-TR
       for (const e of document.querySelectorAll('[aria-label],[title]')) for (const a of ['aria-label', 'title']) { const v = e.getAttribute(a); if (v && JP.test(v) && e.checkVisibility() && e.id !== 'langToggle') out.push('@' + a + ':' + v); }
       return out.filter(t => t !== '＋');
     });
-    for (const map of ['index.html', 'canyon.html']) for (const lang of Object.keys(LOCALES)) {
+    for (const map of ['index.html']) for (const lang of Object.keys(LOCALES)) {
       console.log(map, lang);
       const ctx = await browser.newContext({ locale: LOCALES[lang], viewport: { width: 1280, height: 720 } });
       await ctx.addInitScript(() => { window.__hold = true; });

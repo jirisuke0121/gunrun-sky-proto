@@ -16,12 +16,16 @@
     section('flash', [169, 0, 0]),
     section('blast', [183, 0, 0]), section('jumpgun', [199, 2, 0]),
     section('exit', [220, 8, 0]), section('rescue', [243, 8, 0]),
+    // 12/06 (docs/FIRST_GOAL_2026-12-06.md STEP 3): the last stage - a short night on the plaza beyond the rescue roof.
+    section('dawn', [262, 11, 0]),
   ];
   const course = window.skyPracticeCourse = {
     version: 'rooftop-learning-v2', sections, start: sections[0],
-    bounds: { minX: -7, maxX: 270, minZ: -8, maxZ: 8 },
+    bounds: { minX: -7, maxX: 286, minZ: -8, maxZ: 8 },
     trialBounds: { minX: -2.8, maxX: 6.4, minZ: -2.4, maxZ: 2.4 },
     trialGoal: [5.7, 2, 0], targetPositions: [[169, 0, 0], [172, 0, .35]],
+    // the dawn stage: the two chasers come from the far corners of the plaza, toward the runner on the rescue roof
+    dawnSpawns: [[282, 11, -4.6], [282, 11, 4.6]],
     dashPositions: [[145, 6.8, 0]], jumpPositions: [[201, 2, 0]],
     wallSpots: [], paint: [], gates: [],
   };
@@ -34,7 +38,7 @@
     };
     const roof = (id, x1, x2, y, z1 = -3.5, z2 = 3.5, lesson = '') =>
       add(id, [x1, y - .55, z1], [x2, y, z2], 'beam', lesson);
-    add('catch-street', [-8, -4.6, -9], [271, -4, 9], 'slab');
+    add('catch-street', [-8, -4.6, -9], [287, -4, 9], 'slab');
     roof('start-roof', -4, 18, 2);
     // The starting terrace is compact; the exit opens as soon as controls are confirmed.
     for (const z of [-3.5, 3.25]) add('start-parapet', [-4, 2, z], [7.5, 2.55, z + .25], 'prop');
@@ -88,6 +92,11 @@
     roof('blast-landing', 194, 207, 2, -3.5, 3.5, 'blast');
     roof('jumpgun-landing', 214, 245, 8, -3.5, 3.5, 'jumpgun');
     roof('rescue-roof', 253, 268, 11, -3.5, 3.5, 'rescue');
+    // The dawn plaza (12/06): joined to the rescue roof, wider (12 m), with one block in the middle that the runner and the
+    // chasers can both climb (1.5 m: under the 3.2 m mantle and the chasers' 3.6 m), so there is something to go up and
+    // around while the night ends. No parapet: a fall goes back to the stage's point and the clock keeps running.
+    roof('dawn-plaza', 268, 284, 11, -6, 6, 'dawn');
+    add('dawn-block', [274.5, 11, -1.4], [277.5, 12.5, 1.4], 'beam', 'dawn');
     // Short surface marks indicate the single route, rather than a field of floating labels.
     for (const [x1, x2, y, z] of [[-1, 11, 2, 0], [13.5, 17, 2, 0], [20.7, 29, 2, 0], [31, 36, 4.4, 0], [47, 55, 4.4, 0], [62, 69, 5.2, 0], [83, 89, 0, 0], [91, 95, 4, 0], [108, 115, 2.8, -3.2], [134, 152, 6.8, 0], [155, 187, 0, 0], [195, 205, 2, 0], [215, 243, 8, 0]]) course.paint.push({ x1, x2, y, z });
   };

@@ -19,7 +19,7 @@ fs.mkdirSync(out,{recursive:true});
    const url=new URL(route.request().url());
    if(url.origin!==new URL(base).origin)return route.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0,"ok":true}'});
    const name=url.pathname.split('/').at(-1);
-   if(version==='before'&&['index.html','canyon.html','enhancements.js','zombie-climb.js'].includes(name))return route.fulfill({status:200,
+   if(version==='before'&&['index.html','enhancements.js','zombie-climb.js'].includes(name))return route.fulfill({status:200,
     contentType:name.endsWith('.html')?'text/html':'text/javascript',body:execFileSync('git',['show',baseline+':'+name],{encoding:'utf8',maxBuffer:8*1024*1024})});
    return route.continue();
   });

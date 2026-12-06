@@ -7,10 +7,10 @@ const base = 'http://127.0.0.1:8793/';
   try {
     server = spawn('python3', ['-m', 'http.server', '8793', '--bind', '127.0.0.1'], { stdio: 'ignore' });
     for (let i = 0; i < 50; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 100)); }
-    for (const file of ['index.html','canyon.html','challenge-score.js']) assert.equal(await fetch(base+file).then(r=>r.text()),fs.readFileSync(file,'utf8'),'local server source: '+file);
+    for (const file of ['index.html','challenge-score.js']) assert.equal(await fetch(base+file).then(r=>r.text()),fs.readFileSync(file,'utf8'),'local server source: '+file);
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=user-gesture-required'] });
-    for (const touch of [false, true]) for (const map of ['index.html', 'canyon.html']) {
+    for (const touch of [false, true]) for (const map of ['index.html']) {
       const db = new DatabaseSync(':memory:'); db.exec(fs.readFileSync('server/schema.sql', 'utf8'));
       const DB = { prepare(sql) { let args = []; return {
         bind(...values) { args = values; return this; },

@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   const base = process.env.RUNNING_QA_URL || 'http://127.0.0.1:8882/', out = 'browser-evidence/controls-guide';
   fs.mkdirSync(out, { recursive: true });
   try {
-    for (const [map, lang, touch, mode] of [['index.html', 'ja', false, 'before'], ['index.html', 'ja', false, 'after'], ['canyon.html', 'en', false, 'after'], ['index.html', 'ja', true, 'after'], ['canyon.html', 'en', true, 'before']]) {
+    for (const [map, lang, touch, mode] of [['index.html', 'ja', false, 'before'], ['index.html', 'ja', false, 'after'], ['index.html', 'en', false, 'after'], ['index.html', 'ja', true, 'after'], ['index.html', 'en', true, 'before']]) {
       const [width, height] = touch ? [844, 390] : [1280, 720];
       const id = [map.split('.')[0], lang, touch ? 'touch' : 'pc', mode].join('-');
       const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch, locale: lang === 'ja' ? 'ja-JP' : 'en-US' }), errors = [];

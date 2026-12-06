@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({headless:process.env.HEADED!=='1',executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const results=[];fs.mkdirSync('evidence',{recursive:true});try{
-for(const map of ['index.html','canyon.html']){
+for(const map of ['index.html']){
  const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:3,locale:'ja-JP'});
  await ctx.addInitScript(()=>{window.__hold=true;});await ctx.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"ok":true,"top":[],"total":0}'}));
  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto((process.env.VIEWPORT_URL||'http://127.0.0.1:8894/')+map);await p.waitForFunction(()=>window.skyStartReadiness?.ready,{},{timeout:120000});await p.locator('#bStart').tap();await p.setViewportSize({width:844,height:390});await p.waitForFunction(()=>document.documentElement.dataset.skyPortrait==='false');

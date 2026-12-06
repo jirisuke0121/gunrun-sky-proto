@@ -12,7 +12,7 @@ const port = process.env.SEND_DEFAULT_PORT || '8875';
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--unsafely-treat-insecure-origin-as-secure=http://gunrun.test'] });
   const read = page => page.evaluate(() => ({ live: __game.S.sendLog, saved: JSON.parse(localStorage.getItem('gunrun-sky-proto-v1') || '{}').sendLog }));
   try {
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       // 公開と同じ扱いのホスト名（localhost 以外）。
       const context = await browser.newContext({ viewport: { width: 480, height: 270 } });
       await context.addInitScript(() => { window.__hold = true; if (!localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1'); localStorage.setItem('gunrun-sky-proto-v1', JSON.stringify({ sendLog: false })); } });

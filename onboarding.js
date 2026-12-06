@@ -28,6 +28,11 @@
   const storageOk = (() => { try { localStorage.setItem('__sky_probe', '1'); localStorage.removeItem('__sky_probe'); return true; } catch { return false; } })();
   const first = forced || (!automated && storageOk && !SPECIAL.some(key => params.has(key)) && !window.skyDevMode && !traced());
   const make = (tag, props = {}, html = '') => Object.assign(document.createElement(tag), props, html ? { innerHTML: html } : {});
+  // 12/06 (docs/FIRST_GOAL_2026-12-06.md): with the dawn theme the first words say what wins - stay alive until the sun
+  // is up - not "2 minutes" (read as a time limit) and not "escape" (read as "find the exit"). The canyon (no dawn.js)
+  // and ?dawn=0 keep the old wording.
+  const dawn = !!window.skyDawn?.themed;
+  const DAWN_LEAD = '夜明けまで、ゾンビから生き延びよう。自分で移動して逃げ道を選び、銃の自動照準・射撃で逃げる時間を作ります。';
   const state = () => { try { return JSON.parse(read(STORE) || 'null') || {}; } catch { return {}; } };
   const saveState = patch => write(STORE, JSON.stringify({ at: new Date().toISOString(), ...state(), ...patch }));
   const savedName = () => { const value = read(NAME); return value ? names.normalize(value) : ''; };
@@ -41,7 +46,7 @@
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'onbTitle');
   root.innerHTML = `<div class="onb-card">
     <header><p class="onb-kicker">GUNRUN · PARKOUR SURVIVAL</p><h2 id="onbTitle">コツ</h2>
-      <p class="onb-lead" data-for="again">2分間、ゾンビから逃げ切ろう。自分で移動して逃げ道を選び、銃の自動照準・射撃で逃げる時間を作ります。</p>
+      <p class="onb-lead" data-for="again">${dawn ? DAWN_LEAD : '2分間、ゾンビから逃げ切ろう。自分で移動して逃げ道を選び、銃の自動照準・射撃で逃げる時間を作ります。'}</p>
       <p class="onb-lead" data-for="name">ランキングに表示される名前です。あとからでも決められます。</p>
       <p class="onb-lead" data-for="need">ランキングに記録するため、ニックネームを決めてください。</p></header>
     <ol class="onb-steps">
@@ -172,12 +177,12 @@
     // Same full-screen picture as the home (2026-11-21): the first thing a new player sees is the chase, not a text box.
     splash.innerHTML = `<div class="onb-splash-scene" aria-hidden="true"></div><div class="onb-splash-card">
       <h1 id="onbSplashTitle">空中回廊<span>追跡</span></h1>
-      <p class="onb-splash-intro">ゾンビから2分間逃げろ。</p>
-      <p class="onb-splash-sub">銃・アイテム・地形を駆使して、とにかく逃げ切れ。</p>
+      <p class="onb-splash-intro">${dawn ? '夜明けまで、生き延びろ。' : 'ゾンビから2分間逃げろ。'}</p>
+      <p class="onb-splash-sub">${dawn ? '朝日が昇れば、ゾンビは動けない。それまで屋根を跳んで逃げ回れ。' : '銃・アイテム・地形を駆使して、とにかく逃げ切れ。'}</p>
       <button id="onbStart" type="button" class="onb-start"><span id="onbStartLabel">${startLabel()}</span><span aria-hidden="true">❯❯</span></button>
       <p class="onb-splash-note">入門は記録・ランキングに反映されません。</p>
     </div><div class="onb-lang"></div><a class="onb-privacy" href="./privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>`;
-    splash.querySelector('.onb-splash-scene').style.backgroundImage = location.pathname.endsWith('canyon.html') ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp')`;
+    splash.querySelector('.onb-splash-scene').style.backgroundImage = `url('./assets/lobby/old-town-chase.webp')`;
     ($('app') || document.body).append(splash); document.body.classList.add('onb-open');
     const start = $('onbStart');
     const sync = () => { const ready = courseReady(); start.disabled = !ready; $('onbStartLabel').textContent = ready ? startLabel() : '読み込み中…'; };

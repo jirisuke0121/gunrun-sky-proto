@@ -87,5 +87,10 @@ export function describeLesson(lesson, {game, sky, practice, progress, goal, nea
   }
   if(id==='jumpgun'){if(changed('jumpGunLaunches')){prompt.motion='forward';prompt.action='';prompt.press='';prompt.cue='move';prompt.title=text('前入力で、上の屋上へ','Keep moving toward the upper roof');}else if(!window.skyJumpGun.carrying){prompt.action='';prompt.press='';prompt.cue='move';prompt.title=text('金色のJUMPを拾う','Collect the gold JUMP');}else prompt.motion='forward';}
   if(id==='rescue'&&c.state==='hook'){prompt.action='';prompt.press='';prompt.cue='wait';prompt.title=text('退避中。着地を待つ','Escaping. Wait to land');}
+  // 12/06: the night on the plaza. No marker and no button: run around until the sun is up (guided-night.js).
+  if(id==='dawn'){
+    prompt.action='';prompt.press='';prompt.cue='dawn';prompt.motion='free';
+    if(window.skyGuidedNight&&!window.skyGuidedNight.running){prompt.title=text('朝日が昇った','The sun is up');prompt.hint=text('ゾンビはもう動けない','The zombies cannot move anymore');prompt.motion='stop';}
+  }
   return prompt;
 }

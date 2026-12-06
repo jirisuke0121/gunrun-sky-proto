@@ -280,7 +280,8 @@
 
     const playing = () => game.modeRef() === 'play' && !z.over;
     const remaining = () => c.invuln - game.ceRef();
-    const invulnerable = () => playing() && remaining() > 0 && remaining() < MAX_SHOWN;
+    // 自動のかわし（auto-dodge.js）の無敵は噛まれた後のものではないので、点滅・輪・縁を出さない（12/06 動画で、技の途中で体が消えていた）。
+    const invulnerable = () => playing() && remaining() > 0 && remaining() < MAX_SHOWN && !window.skyAutoDodge?.guarding;
     // Computed from the game clock on demand so the human view and the cue agree within a frame.
     const blinkPhaseVisible = () => reducedMotion || ((game.ceRef() * BLINK_HZ) % 1) < BLINK_VISIBLE;
 

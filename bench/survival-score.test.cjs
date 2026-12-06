@@ -115,7 +115,7 @@ console.log('PASS time-only survival, all difficulty multipliers, no distance/st
 // Exercise the actual common damage hook in each bundled game (overkill, death,
 // already-dead targets and immune stalkers), not a duplicate damage calculator.
 const fs=require('node:fs'),vm=require('node:vm');
-for(const file of ['index.html','canyon.html']) {
+for(const file of ['index.html']) {
  const html=fs.readFileSync(file,'utf8');
  const start=html.indexOf('hurt(t,e,i,s,r){'),end=html.indexOf('die(t){',start);
  const effects=[];const target={hp:4,dead:false,stun:0,vel:{x:0,y:0,z:0},die(){this.dead=true;effects.push('kill')}};

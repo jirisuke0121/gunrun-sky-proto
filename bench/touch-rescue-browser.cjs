@@ -11,7 +11,7 @@ const port = process.env.TOUCH_RESCUE_PORT || '8879', base = `http://127.0.0.1:$
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const errors = [];
   try {
-    for (const url of ['index.html', 'canyon.html']) {
+    for (const url of ['index.html']) {
       const context = await browser.newContext({ locale: 'ja-JP', viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
       await context.addInitScript(() => { window.__hold = true; });
       await context.route('https://**/*', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"top":[],"total":0}' }));

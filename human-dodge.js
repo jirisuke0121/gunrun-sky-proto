@@ -1,0 +1,116 @@
+// 自動のかわしの決めポーズ（2026-12-06、docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md の 3 章・7 章）。
+// 人のモデルの姿勢（モーフの層）を 9 つ足す。作り方は human-actions.js の actionPose と同じ：胴を倒して下げ、手先・足先の目標へ
+// 腕と脚を2本骨で解く。宙返り・倒立などの体全体の回転は、今までどおり実行時の回転（zombie-vault.js）で付ける＝ここは手足の形だけ。
+// 座標はモデルの空間：+Y 上、+Z 前、x<0 が右半身（右手＝銃の手）。値は既存の姿勢と同じ単位（肩 y 1.94、腰 1.23、足首 0.12）。
+import { boneMap, solveLimb } from './human-actions.js?v=20261129-perf-v1';
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const sub = (a, b) => a.map((x, i) => x - b[i]);
+const length = a => Math.hypot(...a);
+const lerp = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
+
+// 足す順（この順で層に積む）。STEP 3 で各技の再生に使う。
+export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeLayout', 'dodgeReach', 'dodgeHandstand',
+  'dodgeKick', 'dodgeSplit', 'dodgeDive', 'dodgeLand3',
+  // 12/06 STEP 3：1つの技に 3〜5 姿勢（予備動作 → 決め → 抜け）にするための間の姿勢。
+  'dodgeWallPlant', 'dodgeKickOff', 'dodgeCrouch', 'dodgePike', 'dodgeChamber', 'dodgeRise']);
+
+// 技ごとの姿勢の並び（[進み 0..1, 姿勢]）。既存の丸まり（parkourRoll_tuck）と着地の沈み（parkourLand_compress）も使い回す。
+// 進みは zombie-vault.js の vaultPose の回転と合わせてある（宙返りの逆さの所で逆さの姿勢になる）。
+export const DODGE_MOVES = Object.freeze({
+  wall: [[0, 'dodgeWallPlant'], [.18, 'dodgeWallStep'], [.3, 'dodgeKickOff'], [.48, 'parkourRoll_tuck'], [.68, 'dodgeLayout'], [.88, 'dodgeLand3'], [1, 'dodgeLand3']],
+  crowd: [[0, 'dodgeCrouch'], [.12, 'dodgeCrouch'], [.26, 'dodgeStomp'], [.48, 'dodgeLayout'], [.7, 'dodgeLayout'], [.88, 'dodgeLand3'], [1, 'dodgeLand3']],
+  over: [[0, 'dodgeReach'], [.18, 'dodgeReach'], [.45, 'dodgeHandstand'], [.6, 'dodgePike'], [.74, 'parkourRoll_tuck'], [.88, 'dodgeLand3'], [1, 'dodgeLand3']],
+  kick: [[0, 'dodgeChamber'], [.18, 'dodgeKick'], [.3, 'dodgeKick'], [.5, 'dodgeSplit'], [.72, 'parkourRoll_tuck'], [.9, 'parkourLand_compress'], [1, 'parkourLand_compress']],
+  roll: [[0, 'dodgeDive'], [.2, 'dodgeDive'], [.48, 'parkourRoll_tuck'], [.78, 'dodgeRise'], [1, 'dodgeRise']],
+});
+
+// side: -1 = 右（右手・右足）、+1 = 左。[右, 左] の順に書く。
+const L = (right, left) => side => (side < 0 ? right : left);
+// lean：胴を前へ倒す角度（rad、負なら反る）。drop：腰から上を下げる量。knee/elbow：曲がる向きの手がかり。
+const SPEC = {
+  // A 壁キックの2歩め：右足を壁（前の高い所）に突き、左膝を胸へ。体は壁から反り、両腕は振り上げ。
+  dodgeWallStep: { lean: -.42, drop: .02, hand: L([-.34, 2.62, .12], [.34, 2.55, .2]), foot: L([-.2, .78, .58], [.22, .86, .3]), elbow: L([-1, .2, -.4], [1, .2, -.4]) },
+  // 頭を踏む：右足を真下へ伸ばし、左膝を高く。腕は上へ広げる。
+  dodgeStomp: { lean: .12, drop: 0, hand: L([-.62, 2.42, .08], [.62, 2.42, .08]), foot: L([-.17, .06, .1], [.22, .98, .36]), elbow: L([-1, .3, -.3], [1, .3, -.3]) },
+  // 伸身：体を一直線に少し反らせ、脚はそろえて伸ばし、腕は横へ大きく開く。
+  dodgeLayout: { lean: -.08, drop: 0, hand: L([-1.0, 1.98, -.02], [1.0, 1.98, -.02]), foot: L([-.11, .1, -.3], [.11, .1, -.3]), elbow: L([-.2, 1, -.4], [.2, 1, -.4]) },
+  // 倒立越えの踏み込み：前へ倒れ込み、両腕を前へ伸ばす。右足は後ろ、左足は前で曲げる。
+  dodgeReach: { lean: .5, drop: .1, hand: L([-.3, 1.62, 1.02], [.3, 1.62, 1.02]), foot: L([-.22, .12, -.38], [.23, .22, .36]), elbow: L([-1, -.2, .2], [1, -.2, .2]) },
+  // 倒立：両腕を頭の上へまっすぐ伸ばし、脚は前後に開く（逆さにするのは実行時の回転）。
+  dodgeHandstand: { lean: 0, drop: 0, hand: L([-.3, 2.74, .06], [.3, 2.74, .06]), foot: L([-.17, .42, .72], [.17, .42, -.72]), elbow: L([-1, 0, -.3], [1, 0, -.3]) },
+  // B 蹴り：右足を前へ水平に伸ばし、上体は反る。腕は後ろへ振って釣り合いを取る。
+  dodgeKick: { lean: -.5, drop: .04, hand: L([-.5, 1.6, -.42], [.52, 1.66, -.32]), foot: L([-.14, 1.16, 1.04], [.2, .14, -.1]), elbow: L([-1, -.3, .3], [1, -.3, .3]) },
+  // B 宙返りの開脚：脚を前後に大きく開き、腕は横へ。
+  dodgeSplit: { lean: -.15, drop: 0, hand: L([-.92, 1.9, .02], [.92, 1.9, .02]), foot: L([-.15, .58, .92], [.15, .58, -.92]), elbow: L([-.2, 1, -.4], [.2, 1, -.4]) },
+  // 飛び込み：両腕を頭の先へ伸ばし、脚はそろえて後ろへ伸ばす（前へ倒すのは実行時の回転）。
+  dodgeDive: { lean: -.1, drop: 0, hand: L([-.24, 2.72, .28], [.24, 2.72, .28]), foot: L([-.11, .1, -.26], [.11, .1, -.26]), elbow: L([-1, 0, -.3], [1, 0, -.3]) },
+  // A 壁の1歩め：右足を壁の低い所に突き、体はまだ立ち気味。腕は振り上げ始め。
+  dodgeWallPlant: { lean: -.2, drop: .05, hand: L([-.42, 2.05, .3], [.42, 1.95, -.2]), foot: L([-.2, .42, .55], [.22, .12, -.2]), elbow: L([-1, -.1, -.3], [1, -.1, -.3]) },
+  // A 蹴り離し：両足で壁を蹴り、体を反らせて腕は頭の後ろへ大きく振る。
+  dodgeKickOff: { lean: -.75, drop: 0, hand: L([-.32, 2.6, -.45], [.32, 2.6, -.45]), foot: L([-.13, .2, .4], [.13, .3, .45]), elbow: L([-1, .2, .3], [1, .2, .3]) },
+  // 囲まれの溜め：深くしゃがみ、腕を後ろへ引く。
+  dodgeCrouch: { lean: .45, drop: .45, hand: L([-.45, 1.0, -.55], [.45, 1.0, -.55]), foot: L([-.22, .12, .1], [.22, .12, .1]), elbow: L([-1, .2, .3], [1, .2, .3]) },
+  // 倒立越えの抜け：腕で突き放し、腰を折って脚を前へ振り下ろす。
+  dodgePike: { lean: .9, drop: .15, hand: L([-.32, 2.05, 1.0], [.32, 2.05, 1.0]), foot: L([-.13, .75, .95], [.13, .75, .95]), elbow: L([-1, 0, -.2], [1, 0, -.2]) },
+  // B 蹴りの溜め：右膝を胸へ引き付け、上体は少し反る。腕は構え。
+  dodgeChamber: { lean: -.25, drop: .02, hand: L([-.4, 1.7, .35], [.42, 1.75, .25]), foot: L([-.18, .95, .35], [.2, .14, -.08]), elbow: L([-1, -.4, .2], [1, -.4, .2]) },
+  // 前転からの立ち上がり：右足を前へ踏み出し、左膝を後ろでつき気味。腕は走りへ。
+  dodgeRise: { lean: .55, drop: .38, hand: L([-.4, 1.35, .45], [.45, 1.3, -.35]), foot: L([-.22, .12, .4], [.22, .2, -.48]), elbow: L([-1, -.2, .2], [1, -.2, .2]) },
+  // 三点着地：腰を落とし、右膝を後ろで地面近くに、左足は前で踏む。右手は地面、左腕は後ろへ。
+  dodgeLand3: { lean: .7, drop: .72, hand: L([-.36, .2, .5], [.58, .9, -.5]), foot: L([-.22, .12, -.5], [.26, .12, .36]), elbow: L([-1, .4, -.2], [1, 0, .4]) },
+};
+
+export function dodgePose(name) {
+  const s = SPEC[name];
+  if (!s) throw new Error('unknown dodge pose ' + name);
+  const { lean, drop } = s;
+  const torso = p => {
+    const weight = smooth(1.05, 1.7, p[1]);
+    const y = p[1] - 1.26, z = p[2] + .045;
+    return [p[0], mix(p[1], 1.26 + y * Math.cos(lean) - z * Math.sin(lean), weight) - drop,
+      mix(p[2], -.045 + y * Math.sin(lean) + z * Math.cos(lean), weight)];
+  };
+  const arms = {}, legs = {}, hands = {};
+  for (const side of [-1, 1]) {
+    const shoulder = [side * .28, 1.94, -.075], elbow = [side * .43, 1.55, -.105], hand = [side * .52495, 1.19165, -.0644];
+    const shoulderTarget = torso(shoulder);
+    const ik = solveLimb(shoulderTarget, s.hand(side), length(sub(elbow, shoulder)), length(sub(hand, elbow)), s.elbow(side));
+    hands[side < 0 ? 'right' : 'left'] = ik.end;
+    arms[side] = { upper: boneMap(shoulder, elbow, shoulderTarget, ik.joint), lower: boneMap(elbow, hand, ik.joint, ik.end) };
+    const hip = [side * .17, 1.23, -.025], knee = [side * .23, .65, -.09], ankle = [side * .24, .12, -.04];
+    const hipTarget = torso(hip);
+    const legIK = solveLimb(hipTarget, s.foot(side), length(sub(knee, hip)), length(sub(ankle, knee)), [0, .1, 1]);
+    legs[side] = { upper: boneMap(hip, knee, hipTarget, legIK.joint), lower: boneMap(knee, ankle, legIK.joint, legIK.end), foot: legIK.end };
+  }
+  return { hands, feet: { right: legs[-1].foot, left: legs[1].foot },
+    vertex(p, armWeight) {
+      const side = p[0] < 0 ? -1 : 1, arm = arms[side], leg = legs[side];
+      const a = lerp(arm.upper(p), arm.lower(p), 1 - smooth(1.48, 1.67, p[1]));
+      let l = lerp(leg.upper(p), leg.lower(p), 1 - smooth(.55, .77, p[1]));
+      if (Math.abs(p[0]) < .1) {
+        const other = legs[-side], q = lerp(other.upper(p), other.lower(p), 1 - smooth(.55, .77, p[1]));
+        l = side < 0 ? lerp(l, q, smooth(-.1, .1, p[0])) : lerp(q, l, smooth(-.1, .1, p[0]));
+      }
+      const body = lerp(torso(p), l, 1 - smooth(1.12, 1.42, p[1]));
+      return lerp(body, a, armWeight);
+    } };
+}
+
+// 足してよい端末か（7 章）。MAX_ARRAY_TEXTURE_LAYERS が 256 + 足す数 以上、頂点の uniform にも余裕があること。
+// query：?dodgePoses=0|1（既定は iPhone 実機の測定が済むまで無効）、?layerCap=N（上限 N の端末を装う。検査用）。
+export function dodgePosesAllowed(gl, search = '', base = 256) {
+  const q = new URLSearchParams(search);
+  const want = q.get('dodgePoses');
+  if (want !== '1') return { on: false, reason: want === '0' ? 'off' : 'default-off' };
+  if (!gl) return { on: false, reason: 'no-gl' };
+  const need = base + DODGE_POSES.length;
+  let layers = gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS) | 0;
+  if (q.has('layerCap')) layers = Math.min(layers, +q.get('layerCap') | 0);
+  const uniforms = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) | 0;
+  if (layers < need) return { on: false, reason: 'layers', layers, need };
+  if (uniforms < need + 128) return { on: false, reason: 'uniforms', uniforms, need };
+  return { on: true, layers, need };
+}

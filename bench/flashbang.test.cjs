@@ -30,7 +30,7 @@ const fs = require('node:fs');
   assert.ok(config.burstDuration>=config.screenDuration);
   assert.ok(source.includes('#bddfffad 100%'),'corners retain a visible flash');
   assert.ok(source.includes('pointer-events:none'),'flash does not block controls');
-  for (const file of ['index.html','canyon.html']) {
+  for (const file of ['index.html']) {
     const html = fs.readFileSync(file,'utf8');
     assert.match(html, /z\.t\+=n;(?:indoorAccess\.observe\(c\.pos\);)?window\.skyFlashbang\?\.tick\(n\);/);
     const start = html.lastIndexOf('function ol(');

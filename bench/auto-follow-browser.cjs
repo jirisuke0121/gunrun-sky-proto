@@ -6,7 +6,7 @@ const angle=n=>Math.atan2(Math.sin(n),Math.cos(n));
 (async()=>{fs.mkdirSync(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}/`;let browser;const rows=[];
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader']});
- for(const variant of(process.env.AUTO_FOLLOW_VARIANT?[process.env.AUTO_FOLLOW_VARIANT]:['follow-legacy','follow-turn']))for(const map of['index.html','canyon.html']){
+ for(const variant of(process.env.AUTO_FOLLOW_VARIANT?[process.env.AUTO_FOLLOW_VARIANT]:['follow-legacy','follow-turn']))for(const map of['index.html']){
   const ctx=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,locale:'ja-JP'});
   await ctx.addInitScript(()=>{window.__hold=true;localStorage.setItem('gunrun-fixed-controls-v1','1')});let posts=0;const errors=[];
   await ctx.route('https://**/*',r=>{if(r.request().method()==='POST')posts++;return r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0,"ok":true}'})});

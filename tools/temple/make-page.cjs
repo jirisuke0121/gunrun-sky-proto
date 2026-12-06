@@ -9,6 +9,11 @@ const swap = (from, to, count = 1) => {
   if (parts.length - 1 !== count) throw new Error(`「${from.slice(0, 60)}」が ${parts.length - 1} 個（${count} 個のはず）`);
   s = parts.join(to);
 };
+// 12/06：渓谷のページだけの物は持ち込まない。渓谷は引退して、canyon.html は入門・練習場・古い記録の再生だけを置くページになった
+//   （それ以外は旧市街へ転送する先頭の script）。入門の夜明け用の dawn.js の読み込みも、寺は上で自分の分を読むので外す。
+s = s.replace(/<script>\/\* 12\/06: the canyon map is retired\.[\s\S]*?<\/script>/, () => { const n = s.match(/the canyon map is retired/g)?.length; if (n !== 1) throw new Error('渓谷の転送の script が ' + n + ' 個'); return ''; });
+s = s.replace(/<!-- 12\/06: the guided course ends in a dawn[^\n]*-->\n<script src="\.\/dawn\.js\?v=[^"]+"><\/script><link rel="stylesheet" href="\.\/dawn\.css\?v=[^"]+">\n/, '');
+if (s.includes('the canyon map is retired') || s.includes('the guided course ends in a dawn')) throw new Error('渓谷だけの行が残った');
 swap('<script src="./canyon-world.js?v=20261103-open-barrels-v2"></script>',
   '<script src="./temple-world.js?v=' + require('node:crypto').createHash('sha1').update(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../temple-world.js'))).digest('hex').slice(0, 10) + '"></script>\n<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>');
 swap('var fd={x:0,y:0,z:-18,yaw:Math.PI};window.buildSkyCanyon({ne,Mh,ld,us,jn,Ja,hd});',
@@ -27,12 +32,12 @@ swap('kc=new P(-.45,1,.35).normalize();', 'kc=window.skySunDir=new P(-.45,1,.35)
 swap('od.intensity=Mt(2,5,ba)', 'od.intensity=Mt(window.skyAmbient??2,5,ba)');
 swap('<script src="./rope-swing.js?v=20261129-ropes-v1"></script>', '<script type="module" src="./mood.js?v=20261129-sunrise-v1"></script>\n<script src="./dawn-clock.js?v=20261204-temple-v1"></script>\n<script type="module" src="./far-scenery.js?v=20261204-temple-v1"></script>\n<script src="./rope-swing.js?v=20261129-ropes-v1"></script>');
 // 夜明けまでの 2 分（dawn.js）：旧市街と同じく、得点の決まり（survival-score.js）のあとに読む。
-swap('<script src="./survival-score.js?v=20261129-shakeoff-v2"></script>', '<script src="./survival-score.js?v=20261129-shakeoff-v2"></script>\n<script src="./dawn.js?v=20261204-temple-v1"></script>');
+swap('<script src="./survival-score.js?v=20261129-shakeoff-v2"></script>', '<script src="./survival-score.js?v=20261129-shakeoff-v2"></script>\n<script src="./dawn.js?v=20261206-first-goal-v1"></script>');
 swap('if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;', 'if(window.skyRopeSwing?.step?.(n,{fwdIn:t,strIn:e}))return;if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;');
 // 12/04：クリアの場面（clear-scene.js。旧市街と同じ部品）。成功したランだけ結果画面を約7秒待たせ、追手が崩れ、ヘリが来て走者を吊り上げる。
 //   旧市街のページと同じ 2 か所の入口：ランの終わりの待ち時間（hold）と、描く直前（frame）。dawn.js が朝日の瞬間に start() を呼ぶ。
 // dawn.css（夜明けの時計の朝日・一言・画面の縁・成功の印・場面の間 HUD を消す）も読む。12/04 まで寺のページに無く、時計の一言が飾りなしで出ていた。
-swap('<script src="./dawn.js?v=20261204-temple-v1"></script>', '<script src="./dawn.js?v=20261204-temple-v1"></script>\n<link rel="stylesheet" href="./dawn.css?v=20261130-seal-v1">\n<script src="./clear-scene.js?v=20261130-seal-v1"></script>');
+swap('<script src="./dawn.js?v=20261206-first-goal-v1"></script>', '<script src="./dawn.js?v=20261206-first-goal-v1"></script>\n<link rel="stylesheet" href="./dawn.css?v=20261206-first-goal-v1">\n<script src="./clear-scene.js?v=20261206-first-goal-v1"></script>');
 swap('z.overT+=n;for(let h of Jt)h.anim(n);z.overT>1.4&&Ev();return}', 'z.overT+=n;for(let h of Jt)h.anim(n);z.overT>(window.skyClearScene?.hold?.()??1.4)&&Ev();return}');
 swap('window.skyDecoy?.frame(),jv(n)', 'window.skyDecoy?.frame(),window.skyClearScene?.frame?.(n),jv(n)');
 // 12/04：開幕の輸送機とパラグライダー（旧市街と同じ paraglider-opening.js。寺の設定は temple-world.js の SKY_PARAGLIDER）

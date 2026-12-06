@@ -12,7 +12,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
     for (let i = 0; i < 60; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 100)); }
     browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--disable-dev-shm-usage', '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
-    for (const map of (process.env.BOSS_MAPS || 'index.html,canyon.html').split(',')) {
+    for (const map of (process.env.BOSS_MAPS || 'index.html').split(',')) {
       const context = await browser.newContext({locale: 'ja-JP', viewport: {width: 800, height: 450}});
       await context.addInitScript(() => { try { localStorage.setItem('gunrun-challenge-difficulty-v1', 'hard'); } catch {} });
       await context.route('https://**/*', route => route.fulfill({status: 200, contentType: 'application/json', body: '{"top":[],"total":0}'}));

@@ -22,7 +22,7 @@ const base = process.env.RUNNING_QA_URL || `http://127.0.0.1:${port}/`;
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: 'ja-JP' }), errors = [];
       page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(120000);
       await page.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0}' }));

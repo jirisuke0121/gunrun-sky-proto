@@ -14,7 +14,7 @@ fs.mkdirSync('browser-evidence', { recursive: true });
     }
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       const context = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
       await context.addInitScript(() => { window.__hold = true; });
       await context.route('**/*', route => {

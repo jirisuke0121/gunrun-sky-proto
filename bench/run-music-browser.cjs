@@ -19,7 +19,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     }
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-    for (const [map, query] of [['index.html', ''], ['canyon.html', ''], ['index.html', '?bgm=synth'], ['canyon.html', '?bgm=synth'], ['index.html', '?bgm=old']]) {
+    for (const [map, query] of [['index.html', ''], ['index.html', '?bgm=synth'], ['index.html', '?bgm=old']]) {
       const context = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
       await context.route('**/*', route => {
         const url = route.request().url();

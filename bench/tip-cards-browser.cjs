@@ -44,9 +44,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
   ctx = await mk(JSON.stringify({ runs: 1, moves: { wallrun: 1, items: 1, rope: 1, zip: 1, blast: 1, jumpgun: 1, bar: 1 } })); page = await open(ctx, 'index.html'); await start(page); await finish(page);
   assert.equal((await strip(page)).visible, false, 'a player who used everything sees no tips'); await ctx.close();
 
-  // The white-box 渓谷 is not an official map: neither counted nor shown.
-  ctx = await mk(JSON.stringify({ runs: 1, moves: {} })); page = await open(ctx, 'canyon.html'); await start(page); await finish(page);
-  assert.equal((await strip(page)).visible, false); assert.equal((await usage(page)).runs, 1, 'canyon runs are not counted'); await ctx.close();
+  // (12/06: the 渓谷 page no longer opens a real run - it forwards to the old town - so its "not counted" case is gone.)
 
   // Very short screens skip the strip and keep it for later.
   ctx = await mk(JSON.stringify({ runs: 1, moves: {} }), { width: 568, height: 320 }); page = await open(ctx, 'index.html'); await start(page); await finish(page);

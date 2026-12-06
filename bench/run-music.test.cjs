@@ -96,7 +96,7 @@ g.z.over = true; g.advance(.2); const k = M.stats.notes.kick; g.advance(2); asse
 const enh = fs.readFileSync(__dirname + '/../enhancements.js', 'utf8'), ten = fs.readFileSync(__dirname + '/../tension-music.js', 'utf8');
 assert.ok(enh.includes("!window.skyRunMusic?.on"), 'the old drone yields to the run music');
 assert.ok(ten.includes('window.skyRunMusic?.release?.()') && ten.includes('window.skyRunMusic?.quantize?.(') && ten.includes('live && !window.skyRunMusic?.on'), 'tension-music.js: release, stinger grid and pad hand-off');
-for (const page of ['index.html', 'canyon.html']) assert.ok(fs.readFileSync(__dirname + '/../' + page, 'utf8').includes('./run-music.js?v='), page + ' loads run-music.js');
+for (const page of ['index.html']) assert.ok(fs.readFileSync(__dirname + '/../' + page, 'utf8').includes('./run-music.js?v='), page + ' loads run-music.js');
 // the default is the recorded track; without fetch / decoding it falls back to the synthesized music
 { const d = load({ query: '' }), D = d.win.skyRunMusic; assert.equal(D.mode, 'track'); d.advance(1); assert.equal(D.mode, 'synth', 'no fetch: falls back to the synthesized music'); d.advance(2); assert.ok(D.state.running && D.stats.notes.kick > 0, 'and it plays'); }
 assert.ok(fs.existsSync(__dirname + '/../assets/music/determined-pursuit.m4a') && src.includes('assets/music/determined-pursuit.m4a'), 'the track ships');

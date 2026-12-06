@@ -1,4 +1,4 @@
-import { buildHeldWeapon } from './human-aim.js?v=20261129-perf-v1';
+import { buildHeldWeapon } from './human-aim.js?v=20261206-dodge-moves-v2';
 import { DETAIL_ACTORS, ENEMY_CLIPS, sampleEnemies } from './replay-detail.js?v=20261031-ghost-scene-v1';
 
 export function createReplayScene(game, avatar) {

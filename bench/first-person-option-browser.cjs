@@ -8,7 +8,7 @@ const port=Number(process.env.SKY_TEST_PORT||18815),base=`http://127.0.0.1:${por
  server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1'],{stdio:'ignore'});
  for(let i=0;i<60;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;await new Promise(r=>setTimeout(r,100))}
  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- for(const touch of [false,true])for(const map of ['index.html','canyon.html']){
+ for(const touch of [false,true])for(const map of ['index.html']){
   const tag=`${map} ${touch?'touch':'pc'}`;
   const ctx=await browser.newContext({locale:'ja-JP',viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch});
   await ctx.addInitScript(()=>window.__hold=true);

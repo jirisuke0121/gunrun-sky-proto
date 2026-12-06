@@ -7,9 +7,9 @@ const port=18801,base=`http://127.0.0.1:${port}/`,out='browser-evidence/survival
  fs.mkdirSync(out,{recursive:true});
  server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1'],{stdio:'ignore'});
  for(let i=0;i<60;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;await new Promise(r=>setTimeout(r,100));}
- for(const file of ['index.html','canyon.html','survival-score.js','challenge-score.js'])assert.equal(await fetch(base+file).then(r=>r.text()),fs.readFileSync(file,'utf8'),'local source: '+file);
+ for(const file of ['index.html','survival-score.js','challenge-score.js'])assert.equal(await fetch(base+file).then(r=>r.text()),fs.readFileSync(file,'utf8'),'local source: '+file);
  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- for(const map of ['index.html','canyon.html'])for(const resetTracker of [true,false]){
+ for(const map of ['index.html'])for(const resetTracker of [true,false]){
   const context=await browser.newContext({locale:'ja-JP',viewport:{width:1280,height:720}});
   await context.addInitScript(()=>{window.__hold=true;let seed=105;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)});
   let posts=0;await context.route('https://**/*',r=>{if(r.request().method()==='POST')posts++;return r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0}'})});
