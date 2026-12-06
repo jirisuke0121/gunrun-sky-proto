@@ -1,0 +1,10 @@
+# 2026-12-07 緊急退避（救済から改名）と使いどきの表示 docs/RESCUE_URGE_2026-12-07.md
+1051 Kurtarma
+1052 Bu koşuda Kurtarma hakkı kalmadı
+1053 Yakalanmışken Kurtarma kullanılamaz
+1054 Bu hareket bitince Kurtarma'yı kullan
+1055 Kurtarma'yı kullan / 3
+1056 Kurtarma: kendiliğinden güvenli bir yüksek yere kaçar
+1057 Yüksek yer yok
+1058 ŞİMDİ!
+1059 Son can · Kurtarma otomatik kullanıldı

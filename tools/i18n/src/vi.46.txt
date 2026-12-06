@@ -1,0 +1,10 @@
+# 2026-12-07 緊急退避（救済から改名）と使いどきの表示 docs/RESCUE_URGE_2026-12-07.md
+1051 Cứu hộ
+1052 Hết lượt Cứu hộ trong lượt chơi này
+1053 Không thể dùng Cứu hộ khi bị tóm
+1054 Dùng Cứu hộ sau khi động tác này kết thúc
+1055 Dùng Cứu hộ / 3
+1056 Cứu hộ: tự thoát lên chỗ cao an toàn
+1057 Không có chỗ cao
+1058 NGAY!
+1059 Mạng cuối · Đã tự động dùng Cứu hộ

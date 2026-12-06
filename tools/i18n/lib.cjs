@@ -26,6 +26,11 @@ const EXTRA_PATTERNS = [
   ['^夜明けまで あと(\\d+:\\d{2})$', '$1 until sunrise'],
   // 2026-12-01 (challenge-score.js): the result line when a run falls short of the personal best.
   ['^自己ベストまで あと([\\d,]+) pt$', '$1 pts short of your best'],
+  // 2026-12-07 (flashbang.js, game-menu.js): 衝撃玉（閃光玉から作り替え）。docs/SHOCK_DECOY_2026-12-07.md
+  ["^衝撃玉 (.+)キー 残り(\\d+)個 周囲(\\d+)mのゾンビを吹き飛ばす。離すと使用、外へずらすと取消$", "Shockwave, key $1. $2 left. Blasts zombies within $3 m away. Release to use, slide away to cancel"],
+  ["^衝撃！ (\\d+)体を吹き飛ばした$", "Shockwave! $1 zombies blasted away"],
+  ["^衝撃玉は残り0個 · あと技(\\d+)回で1個補充$", "No Shockwaves · Complete $1 more parkour moves to refill one"],
+  ["^ライフ (.+) 衝撃玉 (.+) 撃破 (.+)（落下 (.+)） ゾンビ (.+)$", "Life $1 · Shockwave $2 · Kills $3 (drops $4) · Zombies $5"],
 ];
 
 function loadBase() {

@@ -32,13 +32,13 @@ export function createLessons(sky, game, practice, progress, night) {
     make('walljump', 1, ['壁を蹴って、上へ', 'Kick off the wall'], ['ジャンプ → 空中でもう一度', 'Jump, then jump again in midair'], [119, 4, 0], () => changed('walljumps') && c.pos.x > 117.7 && c.pos.y > 3.9 && landed(), { path: [[115, 2.8, -3.2]], action: 'tJump', handoff: holdingCourseBar }),
     make('swing', 1, ['鉄棒で、向こうの足場へ', 'Swing onto the next roof'], ['前へ振れたらジャンプ', 'Jump as you swing forward'], [140, 6.8, 0], landedAfterSwing, { action: 'tJump', retryIf: () => changed('barJumps') && landed() && !landedAfterSwing() }),
     make('dash', 1, ['加速して、跳ぶ', 'Speed up and jump'], ['青いDASHを取って、先の屋上へ', 'Collect DASH and jump to the next roof'], [163, 0, 0], () => changed('dashPickups') && c.pos.x > 154 && c.pos.y < .2 && landed(), { action: 'tJump' }),
-    make('flash', 2, ['追手を止めて、逃げよう', 'Stop the pursuers and escape'], ['追手が近づいたら、閃光玉を使う ／ 1', 'Use Flash when the pursuers get close / 1'], [176, 0, 0], () => progress.flashPursued && window.skyFlashbang.stats.affected > progress.flash && c.pos.x > 180.3 && landed(), { action: 'tFlash' }),
+    make('flash', 2, ['追手を吹き飛ばして、逃げよう', 'Blast the pursuers away and escape'], ['追手が近づいたら、衝撃玉を使う ／ 1', 'Use Shockwave when the pursuers get close / 1'], [176, 0, 0], () => progress.flashPursued && window.skyFlashbang.stats.affected > progress.flash && c.pos.x > 180.3 && landed(), { action: 'tFlash' }),
     make('blast', 3, ['赤い缶で、高く跳ぶ', 'Launch with the red barrel'], ['缶をタップ ／ Q', 'Tap the barrel / Q'], [198, 2, 0], () => changed('blastLaunches') && c.pos.x > 194 && c.pos.y > 1.9 && landed(), { action: 'barrel' }),
     make('jumpgun', 3, ['ジャンプ弾で、もう一つ上へ', 'Use the jump charge'], ['金色の弾を拾い、ジャンプ弾 ／ 4', 'Collect gold, then Launch / 4'], [220, 8, 0], () => changed('jumpGunLaunches') && c.pos.x > 214 && c.pos.y > 7.9 && landed(), { action: 'tJumpGun' }),
     make('exit', 3, ['先の屋上へ進もう', 'Head to the next roof'], ['覚えた操作で、本番へ', 'Take these controls into a real run'], [243, 8, 0], () => reached([243, 8, 0])),
   ];
   lessons.push(
-    make('rescue', 3, ['最後は、自動で退避', 'One last escape upward'], ['救済を使う ／ 3', 'Use Rescue / 3'], [259, 11, 0], () => changed('rescues') && c.pos.y > 10.8 && landed(), { action: 'tRescue' })
+    make('rescue', 3, ['最後は、自動で退避', 'One last escape upward'], ['緊急退避を使う ／ 3', 'Use Rescue / 3'], [259, 11, 0], () => changed('rescues') && c.pos.y > 10.8 && landed(), { action: 'tRescue' })
   );
   // 12/06 (docs/FIRST_GOAL_2026-12-06.md STEP 3): the last stage is a 20 s night on the plaza (guided-night.js). No marker:
   // stay away from the two chasers until the sun is up. It always ends (the runner cannot be caught here).

@@ -66,17 +66,17 @@ export function describeLesson(lesson, {game, sky, practice, progress, goal, nea
     const stopped = window.skyFlashbang.stats.affected > progress.flash;
     if(stopped) {
       prompt.at=[181,0,0];prompt.motion='toward';prompt.action='';prompt.press='';prompt.cue='escape';
-      prompt.title=text('追手が止まった。今のうちに逃げよう','They are stunned. Escape now');
+      prompt.title=text('追手を吹き飛ばした。今のうちに逃げよう','They are down. Escape now');
       prompt.hint=text('先のマークへ進む','Move to the marker ahead');
     } else if(window.skyFlashbang.grenades.length) {
-      prompt.action='';prompt.press='';prompt.cue='wait';prompt.title=text('閃光玉が届くのを待つ','Wait for the flash to reach them');
+      prompt.action='';prompt.press='';prompt.cue='wait';prompt.title=text('衝撃が届くのを待つ','Wait for the blast');
     } else if(!ground || !progress.flashPursued) {
       prompt.action='';prompt.press='';prompt.cue='pursuit';prompt.motion='toward';
       prompt.title=text('後ろから追手！ 先のマークへ逃げよう','Pursuers behind you! Run to the marker');
-      prompt.hint=text('ゾンビが追いかけてきます。近づいたら閃光玉','They are chasing you. Use Flash when they get close');
+      prompt.hint=text('ゾンビが追いかけてきます。近づいたら衝撃玉','They are chasing you. Use Shockwave when they get close');
     } else {
-      prompt.title=text('追手が近い！ 閃光玉で止めよう','They are close! Stop them with Flash');
-      prompt.hint=text('閃光玉で周囲のゾンビを止め、逃げる時間を作ります','Flash stops nearby zombies and gives you time to escape');
+      prompt.title=text('追手が近い！ 衝撃玉で吹き飛ばそう','They are close! Blast them away with Shockwave');
+      prompt.hint=text('衝撃玉で周囲のゾンビを吹き飛ばし、逃げる時間を作ります','Shockwave blasts nearby zombies away and gives you time to escape');
     }
   }
   if(id==='blast'){
