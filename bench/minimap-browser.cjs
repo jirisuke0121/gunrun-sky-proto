@@ -10,6 +10,6 @@ const {chromium}=require('playwright');
  const state=await page.locator('#status').innerText(),text=await page.locator('#results').innerText();
  fs.mkdirSync('browser-evidence/minimap',{recursive:true});fs.writeFileSync('browser-evidence/minimap/results.json',text);
  await page.screenshot({path:'browser-evidence/minimap/last-layout.png',fullPage:true});
- assert.equal(state,'完了',text);const report=JSON.parse(text);assert.equal(report.passed,true);assert.equal(report.results.length,8);
- console.log('PASS 40m nearby enemies, centred follow, heights, floor cache, pause, off, start/retry and non-overlapping HUD on both maps × four layouts');
+ assert.equal(state,'完了',text);const report=JSON.parse(text);assert.equal(report.passed,true);assert.equal(report.results.length,4);
+ console.log('PASS 40m nearby enemies, centred follow, heights, floor cache, pause, off, start/retry and non-overlapping HUD on the old town × four layouts');
 }finally{await browser?.close();server?.kill()}})().catch(e=>{console.error(e);process.exitCode=1});

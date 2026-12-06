@@ -1,0 +1,30 @@
+name: Rescue two-step
+# 救済を2段にする（頭上がふさがっているとき、先に横へ出てから上へ）の確認（docs/RESCUE_2STEP_2026-12-06.md）。
+# 段1→段2で高い床に立つ・救済は1回分だけ・連打は無視・噛まれ/ポーズで段2が出ない・?rescue2=0 は前の動き。
+on:
+  pull_request:
+    paths: ['free-hook.js', 'index.html', 'bench/rescue-2step*', '.github/workflows/rescue-2step.yml']
+  push:
+    branches: [main]
+    paths: ['free-hook.js', 'index.html', 'bench/rescue-2step*', '.github/workflows/rescue-2step.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rescue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - run: node bench/rescue-2step-browser.cjs
