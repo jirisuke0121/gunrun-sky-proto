@@ -14,6 +14,8 @@
 //   - 相手は 1 s よろける（群れ越えは周りも 1 s）。かわしている間と着地後 0.4 s は無敵。
 //   - 大物（stalker）の攻撃はかわさない。地上（通常・スライディング）にいるときだけ。
 //   - クールダウンは難易度ごと（イージー 6 s・ノーマル 8 s・ハード 12 s・超ベリーハード 16 s）。ランの最初は溜まっている。
+//   - かわしている間は軌道を固定する（lockInput）。走っている人はスティックを倒したままなので、空中の操作を効かせると
+//     安全を確かめた着地点から最大 5.2 m ずれた（12/06 実測）。移動・ジャンプ・スライド・フックの入力は着地まで受け付けない。
 //   - スキル欄に「かわし」の印（押すボタンではない）。溜まっていく様子を下から塗って見せる。
 // `?autoDodge=0` で外す（従来の噛まれ→押し返しだけ）。
 const TAU = Math.PI * 2;
@@ -87,7 +89,7 @@ export function cooldownFor(id) { return AUTO_DODGE.cooldown[id] ?? AUTO_DODGE.c
 if (typeof window !== 'undefined') {
   const enabled = new URLSearchParams(location.search).get('autoDodge') !== '0';
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
-  let lastUse = -Infinity, lastCe = 0, icon = null, iconFill = -1;
+  let lastUse = -Infinity, lastCe = 0, icon = null, iconFill = -1, flight = null;
   const counts = { dodges: 0, blocked: 0, cooling: 0, byKind: { crowd: 0, over: 0, spin: 0, roll: 0 } };
   const sky = () => window.__skyInternals;
   const ce = () => sky()?.ceRef?.() ?? 0;
@@ -139,6 +141,7 @@ if (typeof window !== 'undefined') {
     c.vel.set(move.vx, move.vy, move.vz);
     c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.airT = 0;
     c.invuln = Math.max(c.invuln, now + pick.time + AUTO_DODGE.afterInvuln);
+    flight = { vx: move.vx, vz: move.vz, until: now + pick.time + .15, air: false };
     const t = g.z?.t ?? now;
     attacker.atkT = 0; attacker.act = null; attacker.lastHitT = t; attacker.stun = Math.max(attacker.stun || 0, AUTO_DODGE.stun);
     if (pick.kind === 'crowd') for (const z of g.Jt) {
@@ -155,6 +158,20 @@ if (typeof window !== 'undefined') {
       from: [+player.x.toFixed(2), +player.z.toFixed(2)], to: [+move.x.toFixed(2), +move.z.toFixed(2)] });
     paintIcon(true);
     return true;
+  }
+
+  // 各ページのプレイヤーの更新が、その回の入力を持って呼ぶ（bite-shove.js の lockInput の直後）。
+  // かわしの間は入力を落とし、横の速さを決めた値に保つ。着地・時間切れ・別の状態（フックなど）で終わる。
+  function lockInput(controls) {
+    if (!flight) return;
+    const g = sky(), c = g?.c;
+    if (!c || ce() > flight.until || c.state !== 'normal' || (flight.air && c.onGround) || g.modeRef?.() !== 'play') { flight = null; return; }
+    if (!c.onGround) flight.air = true;
+    controls.fwdIn = controls.strIn = controls.tmag = 0;
+    if ('steer' in controls) controls.steer = 0;
+    controls.reversing = controls.reversePending = false;
+    c.jumpBuf = 0; c.slideBuf = 0; c.crouchPressed = false; c.hookPressed = false; c.hookPick = null; c.zipWish = 0;
+    c.vel.x = flight.vx; c.vel.z = flight.vz;
   }
 
   // スキル欄の「かわし」の印（押すボタンではない）。下から塗って溜まり具合を見せ、溜まったら縁が光る。
@@ -190,6 +207,6 @@ if (typeof window !== 'undefined') {
   }
   if (enabled) window.addEventListener('load', () => requestAnimationFrame(loop));
 
-  window.skyAutoDodge = { enabled, tryDodge, counts, ready, config: AUTO_DODGE, get cooldown() { return cd(); },
-    remaining: () => Math.max(0, cd() - (ce() - lastUse)), reset() { lastUse = -Infinity; } };
+  window.skyAutoDodge = { enabled, tryDodge, lockInput, counts, ready, get flying() { return !!flight; }, config: AUTO_DODGE, get cooldown() { return cd(); },
+    remaining: () => Math.max(0, cd() - (ce() - lastUse)), reset() { lastUse = -Infinity; flight = null; } };
 }

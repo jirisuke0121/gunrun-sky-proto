@@ -57,7 +57,30 @@ const port = Number(process.env.SKY_TEST_PORT || 18821), base = `http://127.0.0.
           }
           out.push(done || fallback || { name, kind: 'none' });
         }
-        return { out, icon: !!document.getElementById('tAutoDodge'), counts: window.skyAutoDodge.counts };
+        // 12/06: a runner keeps the stick held. The dodge must still land on the spot that was checked for safety.
+        const held = [];
+        for (const key of ['KeyS', 'KeyA', 'KeyW']) {
+          let done = null;
+          for (let k = 0; k < 8 && !done; k++) {
+            const a = yaw + k * Math.PI / 4, fx = -Math.sin(a), fz = -Math.cos(a);
+            c.pos.copy(home); c.vel.set(0, 0, 0); c.yaw = a; c.state = 'normal'; c.onGround = true; c.invuln = 0;
+            window.skyAutoDodge.reset(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel();
+            A.pos.set(home.x + fx * .9, home.y, home.z + fz * .9); A.vel.set(0, 0, 0);
+            Object.assign(A, { stun: 0, atkT: .2, atkCD: 5, act: null, stalker: false, dead: false, biteHold: false, biteCrowd: false });
+            const life = c.life; s.hurtPlayerFromZombie(A);
+            if (c.life !== life) { c.life = life; continue; }
+            const info = JSON.parse(document.body.dataset.skyAutoDodge || '{}');
+            dispatchEvent(new KeyboardEvent('keydown', { code: key }));
+            let wasAir = false, land = null;
+            for (let i = 0; i < 120 && !land; i++) { g.playerStep(dt); if (!c.onGround) wasAir = true; else if (wasAir) land = [c.pos.x, c.pos.z]; }
+            dispatchEvent(new KeyboardEvent('keyup', { code: key }));
+            done = { key, miss: land ? +Math.hypot(land[0] - info.to[0], land[1] - info.to[1]).toFixed(2) : 99, flying: window.skyAutoDodge.flying };
+            for (let i = 0; i < 3; i++) g.playerStep(dt);
+            done.released = !window.skyAutoDodge.flying;
+          }
+          held.push(done || { key, miss: 99 });
+        }
+        return { out, held, icon: !!document.getElementById('tAutoDodge'), counts: window.skyAutoDodge.counts };
       });
       console.log(map, JSON.stringify(r));
       for (const t of r.out) {
@@ -67,6 +90,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18821), base = `http://127.0.0.
         assert.ok(t.posed > 5, `${map} ${t.name}: the body played the move`);
         assert.equal(t.second, 1, `${map} ${t.name}: a second bite inside the cooldown lands`);
       }
+      for (const h of r.held) { assert.ok(h.miss < .3, `${map}: with ${h.key} held the dodge lands ${h.miss} m from the checked spot`); assert.ok(h.released, `${map}: control returns after landing (${h.key})`); }
       assert.equal(r.out[0].kind, 'over'); assert.equal(r.out[2].kind, 'roll');
       assert.ok(r.icon, `${map}: the dodge mark is in the skill dock`);
       assert.deepEqual(errors, [], `${map}: no page errors`);
