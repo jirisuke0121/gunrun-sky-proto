@@ -11,7 +11,7 @@
   const CFG = Object.freeze({ charges: 2, maxXZ: 14, minRise: 2, maxRise: 12, minZombieGap: 4.5, pathGap: 3, startFree: 2.5, reachUp: 2.4, tries: 48, lockSeconds: 1, lift: .8 });
   // 2段の数字。headK: 頭上を調べる高さ（体の底がここまで上がれないなら「頭上がふさがっている」）。minXZ〜maxXZ: 横へ出る水平の距離。
   // dy: 横へ出る点の高さの差（ほぼ同じ高さの足場）。tries: 引きの通り道を試す横の点の数、asks: そのうち「その先から上へ引けるか」まで調べる数。
-  // budget: 1回の探しで使う当たり判定（oe）の数の上限（手元の端末で 20 ms ほど。超えたら行き先なしとして諦める）。
+  // budget: 1回の押下の横の探し（2回分と先読みの合計）で使う当たり判定（oe）の数の上限（手元の端末で 20 ms ほど。超えたら行き先なしとして諦める）。
   // aimUp: 横へ引くときの狙いの高さ（足元より少し上。天井をこすらず、壁に当たったら本編の壁登りに入らず外す）。
   // reach: 引きが「着いた」と数える狙いまでの距離（本編の到着判定 1.6 m の余裕込み）。wait: 引きの終わりから立つまで待つ上限（秒）。settle: 立ってから段2を出すまで（秒）。
   const SIDE = Object.freeze({ backs: [1], headK: 2.4, minXZ: 3.2, reach0: 3.2, maxXZ: 9, dy: .6, tries: 200, asks: 4, nextTries: 12, budget: 3000, aimUp: .2, reach: 3, wait: 3, settle: .1, total: 14 });
@@ -69,7 +69,7 @@
     function makeAnchor(t, o = CFG, from = c.pos, lift = o.lift, minReach = 0, backs = [2.5, 2, 1.5, 1, .5]) {
       const dx = t.x - from.x, dz = t.z - from.z, len = Math.hypot(dx, dz) || 1; let back = 0;
       for (const k of backs) {
-        if (len - k < minReach) continue;
+        if (minReach > 0 && len - k < minReach) continue;
         const bx = t.x - dx / len * k, bz = t.z - dz / len * k;
         if (nodes.some(n => Math.abs(n.y - t.y) < .15 && Math.hypot(n.x - bx, n.z - bz) < .6)) { back = k; break; }
       }
@@ -101,7 +101,8 @@
     }
     // ゾンビのいない方向の高台を選ぶ（引く動きが壁や天井で止まらないことを先に確かめる）。
     // from: 探し始める位置（既定は今の位置）。段1で横へ出た先から上へ引けるかを調べるときに、その点を渡す。
-    function chooseTarget(o = CFG, from = c.pos) {
+    // cap: 当たり判定（oe）の数の絶対の上限（0 なら無し）。段1の先読みが探しの重さを増やしすぎないために使う。
+    function chooseTarget(o = CFG, from = c.pos, cap = 0) {
       const zs = livingZombies(), px = from.x, py = from.y, pz = from.z, [ax, az, al] = awayDir(zs, px, pz);
       const scored = [];
       for (let id = 0; id < nodes.length; id++) {
@@ -119,6 +120,7 @@
       scored.sort((a, b) => b.score - a.score);
       if (o.why) o.why.scored = scored.length;
       for (const s of scored.slice(0, o.tries || 24)) {
+        if (cap && work > cap) break;
         const target = { id: s.id, x: s.n.x, y: s.n.y, z: s.n.z, gap: s.gap, xz: s.xz }, anchor = makeAnchor(target, o, from);
         if (dryPull(anchor, from)) return { ...target, anchor };
       }
@@ -136,7 +138,7 @@
     };
     // 横へ出る点を選ぶ：ほぼ同じ高さの足場の点で、水平 minXZ〜maxXZ 先、点も横へ引く線もゾンビから離れていて、点の頭上が空いていて、
     // 横へ引く動き（dryPull）が通り、その点を起点にした通常の行き先探しが成功するもの。ゾンビから離れる向きを優先し、今よりゾンビへ近づく点は選ばない。
-    function chooseSide(o = CFG) {
+    function chooseSide(o = CFG, cap = 0) {
       const zs = livingZombies(), px = c.pos.x, py = c.pos.y, pz = c.pos.z, [ax, az, al] = awayDir(zs, px, pz), why = o.why, W = k => { if (why) why[k] = (why[k] || 0) + 1; };
       let gapNow = 99; for (const z of zs) gapNow = Math.min(gapNow, Math.hypot(px - z.pos.x, pz - z.pos.z));
       const scored = [];
@@ -153,21 +155,24 @@
       }
       scored.sort((a, b) => b.score - a.score);
       // 当たり判定を使う重い確かめ（頭上・横へ引く線・引き・先から上へ）は、点数の高い順に必要な分だけ。
-      let examined = 0, asked = 0; const work0 = work;
+      let examined = 0, asked = 0; const limit = cap || work + SIDE.budget;
       for (const sc of scored) {
-        if (++examined > SIDE.tries || work - work0 > SIDE.budget) { W('budget'); break; }
+        if (++examined > SIDE.tries || work > limit) { W('budget'); break; }
         const n = sc.n; if (!columnFree(n.x, n.y, n.z)) continue; W('open');
         if (!lineFree(n.x, n.z, py)) continue; W('lineOk');
         const target = { id: sc.id, x: n.x, y: n.y, z: n.z, gap: sc.gap, xz: sc.xz },
           anchor = makeAnchor(target, o, c.pos, py + SIDE.aimUp - .6 - target.y, SIDE.reach0, SIDE.backs);
         if (!dryPull(anchor)) continue; W('pulled');
         if (++asked > SIDE.asks) break;
-        const next = chooseTarget(NEXT, target) || chooseTarget(NEXT_LOOSE, target);
+        const next = chooseTarget(NEXT, target, limit) || chooseTarget(NEXT_LOOSE, target, limit);
         if (next) return { ...target, anchor, side: true, next };
       }
       return null;
     }
-    const chooseSideAny = why => chooseSide(why ? { ...CFG, why } : CFG) || chooseSide(why ? { ...LOOSE, why } : LOOSE);
+    // 2回目（ゾンビとの間隔をゆるめる）でも「足場の中ほど」は外さない：縁の点を選ぶと、引き終わりの勢いで足場の外へ出て落ちる（寺で 28%、docs 参照）。
+    // 当たり判定の仕事量の上限（SIDE.budget）は2回の探しと先読みをまとめて数える。
+    const SIDE_LOOSE = Object.freeze({ ...LOOSE, interior: true });
+    const chooseSideAny = why => { const cap = work + SIDE.budget; return chooseSide(why ? { ...CFG, why } : CFG, cap) || chooseSide(why ? { ...SIDE_LOOSE, why } : SIDE_LOOSE, cap); };
     // 頭上がふさがっているか：体の底が headK 上がるまでに天井や床がある。
     const headBlocked = () => !columnFree(c.pos.x, c.pos.y, c.pos.z);
 
@@ -218,7 +223,7 @@
       if (game.z.t - p.groundT < SIDE.settle) return;
       pending = null;
       const target = chooseTarget() || chooseTarget(LOOSE);
-      if (!target) { twoStats.ended++; twoStats.last = 'ended'; return; }
+      if (!target) { twoStats.ended++; twoStats.last = 'ended'; explain('安全に登れる高台がありません · 別の足場で使おう'); if (!window.skyPlayerClarity) say('近くに登れる高台がありません'); return; }
       twoStats.stage2++; twoStats.last = 'stage2'; launch(target); render();
     }
     let last = null, renderStamp = '';
