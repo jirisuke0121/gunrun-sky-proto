@@ -200,6 +200,8 @@
   }
   function step(dt, controls) {
     if (playing() && window.skyFixedCamera?.active) { window.skyFixedCamera.step(dt, controls); return; }
+    // 自動のかわしの間は進む向きを変えない（auto-dodge.js が始めの向きに保つ。設計書 O3）。
+    if (playing() && window.skyAutoDodge?.flying) return;
     if (!playing()) { direct = false; fromAction = false; gestureId = null; return; }
     if (!controls.direct) { legacyStep(dt, controls); return; }
     lastInput = Math.abs(controls.fwdIn);
@@ -262,6 +264,11 @@
       targetPitch = clamp(Math.atan2(c.hook[1] - c.pos.y - c.eye, horizontal), -.18, .42);
     }
     const elapsed = Math.min(.05, Math.max(0, dt));
+    // 自動のかわしの間〜着地後 0.3 s は向きを回さない（設計書 O3）。前後で「右に倒す＝画面の右」が変わらない。
+    if (window.skyAutoDodge?.holdView) {
+      view.pitch += clamp((targetPitch - view.pitch) * (1 - Math.exp(-3 * elapsed)), -.65 * elapsed, .65 * elapsed);
+      return view;
+    }
     if (screenRelative && screenUsed && ['normal', 'slide'].includes(c.state)) {
       view.pitch += clamp((targetPitch - view.pitch) * (1 - Math.exp(-3 * elapsed)), -.65 * elapsed, .65 * elapsed);
       const off = angle(c.yaw - view.yaw);

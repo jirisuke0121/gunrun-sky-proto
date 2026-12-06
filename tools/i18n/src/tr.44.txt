@@ -1,0 +1,3 @@
+1034 Otomatik kaçış
+1035 Otomatik kaçış
+1036 Kendiliğinden devreye girer

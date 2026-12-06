@@ -390,3 +390,6 @@ WASDで移動 · スペースで飛び降りる	WASD to steer · Space to jump o
 弾を温存して、登ってくる追手を落とす	Save ammo, then knock climbing pursuers down
 かわし	Dodge
 少し高い壁に走って跳ぶと、壁を蹴って駆け上がる	Run and jump at a slightly high wall to kick off it and climb up
+自動でかわした	Auto-dodged
+自動かわし	Auto dodge
+自動で出ます	It triggers on its own

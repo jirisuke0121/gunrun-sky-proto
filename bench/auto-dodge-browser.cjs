@@ -80,7 +80,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18821), base = `http://127.0.0.
           }
           held.push(done || { key, miss: 99 });
         }
-        return { out, held, icon: !!document.getElementById('tAutoDodge'), counts: window.skyAutoDodge.counts };
+        return { out, held, icon: !!document.getElementById('autoDodgeGauge'), counts: window.skyAutoDodge.counts };
       });
       console.log(map, JSON.stringify(r));
       for (const t of r.out) {
@@ -92,7 +92,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18821), base = `http://127.0.0.
       }
       for (const h of r.held) { assert.ok(h.miss < .3, `${map}: with ${h.key} held the dodge lands ${h.miss} m from the checked spot`); assert.ok(h.released, `${map}: control returns after landing (${h.key})`); }
       assert.equal(r.out[0].kind, 'over'); assert.equal(r.out[2].kind, 'roll');
-      assert.ok(r.icon, `${map}: the dodge mark is in the skill dock`);
+      assert.ok(r.icon, `${map}: the dodge gauge is in the skill dock`);
       assert.deepEqual(errors, [], `${map}: no page errors`);
       await ctx.close();
     }

@@ -1,0 +1,29 @@
+name: Auto dodge
+on:
+  pull_request:
+    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'bench/auto-dodge*', '.github/workflows/auto-dodge.yml']
+  push:
+    branches: [main]
+    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'bench/auto-dodge*', '.github/workflows/auto-dodge.yml']
+permissions:
+  contents: read
+jobs:
+  dodge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - run: node bench/auto-dodge.test.cjs
+      - run: node bench/auto-dodge-browser.cjs
+      - run: node bench/auto-dodge-controls-browser.cjs

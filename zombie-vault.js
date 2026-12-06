@@ -40,6 +40,8 @@ export function vaultPose(just, phase) {
   const p = clamp(phase);
   // 自動のかわし（auto-dodge.js）。spin：縦の軸で1回転ひねる。roll：前へ飛び込んで丸まって1回転。
   // over：相手の頭上を前宙で越える。crowd：壁を蹴るように一度体を後ろへ倒し、群れの頭上を前宙で越える。
+  // hop：動きを減らす設定のときの横っ跳び（回転なし）。
+  if (just === 'hop') return { pitch: .12 * Math.sin(Math.PI * p), twist: 0, roll: 0, clip: 0 };
   if (just === 'spin') return { pitch: .18 * Math.sin(Math.PI * p), twist: TAU * smooth(.04, .8, p), roll: 0, clip: 0 };
   if (just === 'roll') return { pitch: TAU * smooth(.08, .88, p), twist: 0, roll: 0, clip: smooth(0, .3, p) * (1 - smooth(.8, 1, p)) };
   if (just === 'over') return { pitch: TAU * smooth(.1, .88, p), twist: 0, roll: 0, clip: smooth(.05, .6, p) * (1 - smooth(.85, 1, p)) };
@@ -53,7 +55,7 @@ export function vaultPose(just, phase) {
 
 // 前宙の回転を、動く向きに合わせて後ろ宙・側宙に置き換える（spin のひねりと、踏み台の越えはそのまま）。
 export function orient(pose, a) {
-  if (!a || a.fwd === undefined || a.just === 'spin' || typeof a.just !== 'string') return pose;
+  if (!a || a.fwd === undefined || a.just === 'spin' || a.just === 'hop' || typeof a.just !== 'string') return pose;
   const f = a.fwd, s = a.side;
   if (Math.abs(f) >= Math.abs(s)) return f >= 0 ? pose : { ...pose, pitch: -pose.pitch };
   return { ...pose, roll: (s > 0 ? -1 : 1) * pose.pitch, pitch: 0 };

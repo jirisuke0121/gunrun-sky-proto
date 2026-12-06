@@ -297,7 +297,7 @@ function updateMotion(dt, speed) {
   const vault = window.skyZombieVault?.step(dt, airJump) ? window.skyZombieVault.pose() : null;
   airTrick.step(dt, airJump && !vault);
   const trick = vault ? null : airTrick.pose();
-  if (vault) { next = vault.kind === 'spin' ? 'jump' : 'zvault'; runPose = 0; bodyYawOffset = 0; turnBank = 0; }
+  if (vault) { next = vault.kind === 'spin' || vault.kind === 'hop' ? 'jump' : 'zvault'; runPose = 0; bodyYawOffset = 0; turnBank = 0; }
   else if (trick) { next = 'trick'; runPose = 0; bodyYawOffset = 0; turnBank = 0; }
   if (next !== activeClip) {
     activeClip = next;
