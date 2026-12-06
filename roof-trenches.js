@@ -20,7 +20,11 @@
     { id: 'north-east', box: [3.25, -14, 3.75, -12] },
     { id: 'north-west-yard', box: [-11, -5.75, -2.2, -5.25] }, // 北西の区画を南北に走り抜ける線（13 m）を切る
   ];
-  const TINT = { floor: 0x6f8296, rail: 0xf0c53c };
+  // 柵の色（2026-12-06）：黄は「ここを登る」目印の色なのに、柵は乗り越えるだけ。後から渡した木の足場と同じ色
+  // （マップデータの 0x8ea4bd。look-pass.js がこの色の面を木の板張りに塗る）にする。当たり判定・高さ・経路は同じ。
+  // ?walls=plain は look-pass.js のほかの塗り直し（木箱・板壁）と同じく前の色（黄 0xf0c53c）のまま。
+  const PLAIN = new URLSearchParams(location.search).get('walls') === 'plain';
+  const TINT = { floor: 0x6f8296, rail: PLAIN ? 0xf0c53c : 0x8ea4bd };
 
   function build({ ne, jn }) {
     const tunnel = window.skyTowerTunnel;

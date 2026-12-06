@@ -140,7 +140,16 @@
     shaftGeometry.setAttribute('color', new game.Geom.Float32Attribute(shaftColor, 4));
     const shaft = put(shaftGeometry, beam, hx, 8 + 7.5, zc);
     game.ue.add(group);
-    const pulse = () => { beam.opacity = .22 + .08 * Math.sin(performance.now() / 400); requestAnimationFrame(pulse); };
+    // 2026-12-06: up close the 2.2 m shaft stood between the 3.3 m camera and the runner and washed a third of the screen
+    // pale orange (bench/dawn-views.cjs, the spots on the tower roof): fade it by the camera's horizontal distance to the
+    // hole (0 within 4 m, unchanged from 14 m). The striped rim still marks the hole. ?markerFade=0 = the old look.
+    const shaftFade = new URLSearchParams(location.search).get('markerFade') !== '0';
+    const pulse = () => {
+      let o = .22 + .08 * Math.sin(performance.now() / 400);
+      const camera = shaftFade && window.__game?.debug?.camera;
+      if (camera) { const p = camera.position, d = Math.hypot(Math.max(HOLE_W - p.x, 0, p.x - HOLE_E), Math.max(Z0 - p.z, 0, p.z - Z1)), t = Math.min(1, Math.max(0, (d - 4) / 10)); o *= t * t * (3 - 2 * t); }
+      beam.opacity = o; requestAnimationFrame(pulse);
+    };
     requestAnimationFrame(pulse);
 
     // 入口（x=14）を ENTRY_SPEED 以上で滑り降りて通った人だけが入場券を得る。底でも券と MIN_SPEED が残っていれば、

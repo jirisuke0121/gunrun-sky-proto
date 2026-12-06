@@ -30,6 +30,10 @@ import { installSurfaceReadability } from './surface-readability.js?v=20261122-n
 // Air-corridor equipment kit. The base game exposes only the objects used here.
 const game = window.__skyInternals;
 if (!game) throw new Error('Air-corridor base game did not initialize');
+// Old town only (canyon.html and temple.html set SKY_CANYON_MAP). The cloth awnings (trampolines) were
+// removed on 2026-12-06; ?awnings=old brings back the former 8 on the old town for comparison.
+const OLD_TOWN_MAP = !window.SKY_CANYON_MAP;
+const AWNINGS_OLD = OLD_TOWN_MAP && new URLSearchParams(location.search).get('awnings') === 'old';
 
 // The base game's copy predates the weapon selector. Keep its controls and
 // instructions aligned with the equipment that this module adds.
@@ -45,7 +49,7 @@ if (knifeRule) {
   knifeRule.insertAdjacentHTML('afterend', '<li>銃は射線が通る近い敵を自動で狙って撃ち、弾切れ時は自動装填。HGで開始。SG・SMG・MGは10秒ごとに屋根・上層へ補給される（最大5個）</li>' +
     '<li>連射すると弾がブレる。HG・SMG・MGの自動射撃は近距離で連射、中距離で短い連射、遠距離で単発に切り替わる。少し休むと精度が戻る。</li>' +
     '<li>技（スライド・壁走り・縁つかみ・はしご・ジップライン・フック）を3回決めると閃光弾+1（最大2個）</li>' +
-    '<li>少し高い壁に走って跳ぶと、壁を蹴って駆け上がる。日よけ布に落ちると大きく跳ねる</li>' +
+    (AWNINGS_OLD ? '<li>少し高い壁に走って跳ぶと、壁を蹴って駆け上がる。日よけ布に落ちると大きく跳ねる</li>' : '<li>少し高い壁に走って跳ぶと、壁を蹴って駆け上がる</li>') +
     '<li><kbd>H</kbd> 自己ベストのときの走りを青い人影（ゴースト）で表示・非表示</li>');
 }
 
@@ -903,9 +907,10 @@ window.__skyGhost = window.skyReplay;
 
 // ---------------------------------------------------------------------------
 // Old town: houses dressed as a town (plaster, tiled roofs, windows, doors),
-// cloth awnings you can bounce on, a wall kick-up, a distant skyline and
-// speed effects (dust and speed lines). Everything here is visual or adjusts
-// the player's velocity; the collision boxes stay in the base game.
+// a wall kick-up, a distant skyline and speed effects (dust and speed lines).
+// Everything here is visual or adjusts the player's velocity; the collision
+// boxes stay in the base game. (The cloth awnings you could bounce on were
+// removed on 2026-12-06; ?awnings=old brings them back on the old town.)
 // ---------------------------------------------------------------------------
 {
   const { Se: cam, BufferGeometry, Float32Attribute } = { Se: game.Se, ...Geom };
@@ -944,8 +949,9 @@ window.__skyGhost = window.skyReplay;
     window: new Standard({ color: 0x1f1a16, roughness: 0.6 }),
     wood: new Standard({ color: 0x5a4130, roughness: 0.9 }),
     shutter: [0x2f5d6b, 0x6b3a2a, 0x4e5f34].map((color) => new Standard({ color, roughness: 0.85 })),
-    red: new Standard({ color: 0x9a3328, roughness: 0.95, side: 2 }),
-    ochre: new Standard({ color: 0xc28f45, roughness: 0.95, side: 2 }),
+    red: new Standard({ color: 0x9a3328, roughness: 0.95, side: 2 }),     // ?awnings=old only
+    ochre: new Standard({ color: 0xc28f45, roughness: 0.95, side: 2 }),   // ?awnings=old only
+    banner: new Standard({ color: 0x6c7a86, roughness: 0.95, side: 2 }),  // slate-blue cloth (slate roofs 0x5a6975)
   };
 
   // Merge many boxes into one mesh per material to keep draw calls low.
@@ -1062,13 +1068,18 @@ window.__skyGhost = window.skyReplay;
     addTris(mat.tile, [T(x0, z1, y0), T(x1, z1, y1), T(x1, z0, y1), T(x0, z1, y0), T(x1, z0, y1), T(x0, z0, y0)]);
   }
 
-  // Awnings — also trampolines. [x0, x1, wallZ, outZ, yTop, yLow, colour]
-  const awnings = [
+  // Awnings — cloth trampolines. [x0, x1, wallZ, outZ, yTop, yLow, colour]
+  // 2026-12-06: all 8 removed. Measured with the game's physics (every floor within 8 m, run / run+jump,
+  // six ways to steer after the bounce): no floor needed the bounce — each one is reached without it,
+  // at most about 2 s slower by the nav graph. The cloth reads as a foothold (AGENTS.md 5: no awnings),
+  // the corner posts had no collision, one cloth sat inside a pillar and one under a stair trapped the
+  // runner in repeated bounces. ?awnings=old brings back these 8 exactly (cloth, posts and bounce).
+  const awnings = AWNINGS_OLD ? [
     [-33.4, -29.6, -1, -3.4, 4.6, 3.6, 'red'], [-28.4, -25.6, 12, 10.4, 2.6, 2.2, 'ochre'],
     [-41.6, -38.4, -5, -3.4, 2.4, 2.0, 'ochre'], [-51.5, -48, -5.5, -3.7, 2.8, 2.4, 'red'],
     [-50.6, -48.4, 11, 9.4, 2.8, 2.4, 'ochre'], [-59.5, -55.5, -1, -2.6, 2.2, 1.9, 'red'],
     [35.4, 38.4, 7, 5.9, 2.4, 2.0, 'red'], [42, 45, 5, 4.2, 2.6, 2.3, 'ochre'],
-  ];
+  ] : [];
   const decor = new Group();
   decor.name = 'Old-town static details';
   decor.userData.skyStaticBatch = true;
@@ -1079,11 +1090,22 @@ window.__skyGhost = window.skyReplay;
     for (const x of [ax0 + 0.1, ax1 - 0.1]) addBox(mat.wood, x, yl / 2, oz, 0.08, yl, 0.08);
   }
   // Banners and wooden posts under the planks that cross alleys.
-  addBox(mat.red, -31.55, 2.6, -10.8, 0.04, 2.2, 1.6);
-  addBox(mat.ochre, -20.05, 4.6, 5.5, 0.04, 2.4, 1.4);
-  addBox(mat.red, 40.95, 3.2, 9.5, 0.04, 2.6, 1.6);
-  addBox(mat.red, -64.05, 1.9, -8, 0.04, 2.2, 1.4);
-  addBox(mat.ochre, -47.05, 3.2, 15, 0.04, 2.6, 1.4);
+  // 2026-12-06: the banners were red and ochre (red reads as a gimmick, yellow / orange is kept for route
+  // cues, AGENTS.md 5); they are slate-blue cloth now. Two were dropped: one sat inside house E2 and only a
+  // 0.1 m red sliver showed on its roof (x 40.95, z 8.7-10.3), one sat inside the west house's wall
+  // (x -64.05, hidden). The north-alley one hung 0.55 m off the tower wall (x -47.05); it hangs on the wall
+  // now (x -47.55). ?awnings=old keeps the former five.
+  if (AWNINGS_OLD) {
+    addBox(mat.red, -31.55, 2.6, -10.8, 0.04, 2.2, 1.6);
+    addBox(mat.ochre, -20.05, 4.6, 5.5, 0.04, 2.4, 1.4);
+    addBox(mat.red, 40.95, 3.2, 9.5, 0.04, 2.6, 1.6);
+    addBox(mat.red, -64.05, 1.9, -8, 0.04, 2.2, 1.4);
+    addBox(mat.ochre, -47.05, 3.2, 15, 0.04, 2.6, 1.4);
+  } else {
+    addBox(mat.banner, -31.55, 2.6, -10.8, 0.04, 2.2, 1.6);
+    addBox(mat.banner, -20.05, 4.6, 5.5, 0.04, 2.4, 1.4);
+    addBox(mat.banner, -47.55, 3.2, 14.4, 0.04, 2.6, 1.4);
+  }
   for (const [x, z, y] of [[-27, -6.3, 4.2], [-27, -1.2, 6.4], [-57, -5.3, 3.4], [-57, -1.2, 3.4], [-55.5, 6.2, 3.4], [-55.5, 11.8, 4.4]]) {
     addBox(mat.wood, x, (y - 0.3) / 2, z, 0.16, y - 0.3, 0.16);
   }
@@ -1187,8 +1209,10 @@ window.__skyGhost = window.skyReplay;
     wasGround = c.onGround;
 
     if (c.state === 'normal' && !c.onGround) {
-      // Awning bounce: falling through the cloth throws you back up.
-      if (c.vel.y < -1.5) {
+      // Awning bounce (only with ?awnings=old): falling through the cloth throws you back up.
+      // Old town only: canyon.html and temple.html run this tick too, and before 2026-12-06 they had
+      // the 8 invisible trampolines at the old-town coordinates.
+      if (OLD_TOWN_MAP && c.vel.y < -1.5) {
         for (const a of awnings) {
           const zMin = Math.min(a[2], a[3]), zMax = Math.max(a[2], a[3]);
           if (c.pos.x < a[0] || c.pos.x > a[1] || c.pos.z < zMin || c.pos.z > zMax) continue;
