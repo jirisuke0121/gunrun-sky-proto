@@ -1,14 +1,14 @@
 // Auto dodge (auto-dodge.js): which move for which situation, and when it is unsafe.
 const assert = require('node:assert/strict');
 (async () => {
-  const { AUTO_DODGE, plan, safe, cooldownFor, choose, slidePlan, wallPlan } = await import('../auto-dodge.js');
+  const { AUTO_DODGE, plan, safe, cooldownFor, choose, slidePlan, wallPlan, bodiesClear } = await import('../auto-dodge.js');
   const { vaultPose, orient } = await import('../zombie-vault.js');
   const P = { x: 0, y: 0, z: 0 }, F = { x: 0, z: -1 };
   const Z = (x, z, extra = {}) => ({ pos: { x, y: 0, z }, dead: false, stalker: false, ...extra });
   const open = () => true, flat = () => 0;
-  // Front → over the attacker, landing 3 m beyond it. Side → kick it and backflip away (12/06 STEP 3). Behind → roll forward.
+  // Front → over the attacker, landing 2.9 m beyond it. Side → kick it and backflip away (12/06 STEP 3). Behind → roll forward.
   assert.equal(plan(P, F, Z(0, -1), [Z(0, -1)])[0].kind, 'over');
-  assert.ok(Math.abs(plan(P, F, Z(0, -1), [Z(0, -1)])[0].dist - 4) < 1e-9);
+  assert.ok(Math.abs(plan(P, F, Z(0, -1), [Z(0, -1)])[0].dist - 3.9) < 1e-9);
   const side = plan(P, F, Z(1, 0), [Z(1, 0)])[0];
   assert.equal(side.kind, 'kick'); assert.ok(side.dir.x < 0, 'away from the attacker');
   assert.equal(plan(P, F, Z(0, 1), [Z(0, 1)])[0].kind, 'roll');
@@ -24,11 +24,19 @@ const assert = require('node:assert/strict');
     if (k !== 'over') assert.ok(Math.abs(m.vy - AUTO_DODGE.gravity * cand.time / 2) < 1e-9);
     for (const ph of m.phases || []) assert.ok(Math.hypot(ph.vx, ph.vz) <= 6 + 1e-9, `${k} phase not faster than running`);
   }
-  const over = plan(P, F, Z(0, -1), [Z(0, -1)])[0];
-  // Over: rises to 2.1 m within 0.22 s, before reaching the attacker's body (0.62 m short of it), then comes down beyond.
-  const om = safe(P, over, [], open, flat);
-  assert.ok(om.phases.length === 2 && Math.abs(om.phases[0].vy * .22 - 10 * .22 * .22 - 2.1) < 1e-9, 'over clears the head first');
-  assert.ok(Math.hypot(om.phases[0].vx, om.phases[0].vz) * .22 <= 1 - .62 + 1e-9, 'not into the body before the top');
+  const A = Z(0, -1), over = plan(P, F, A, [A])[0];
+  // Over (12/06, checked on video): rises forward and is right above the attacker at 0.405 s with the feet at 1.9 m (upside down
+  // there, the hands at its shoulders), then comes down 2.9 m beyond. It goes over the attacker, not through it.
+  const om = safe(P, over, [A], open, flat);
+  assert.ok(om && om.phases.length === 2 && Math.abs(om.phases[0].vy * .405 - 10 * .405 * .405 - 1.9) < 1e-9, 'over: feet 1.9 m at the top');
+  assert.ok(Math.abs(Math.hypot(om.phases[0].vx, om.phases[0].vz) * .405 - 1) < 1e-9, 'over: right above the attacker at the top');
+  // A body in the way: a kick-off or roll that would go through another chaser's body is not taken (the side view showed it).
+  const roll = plan(P, F, Z(0, 1), [Z(0, 1)])[0];
+  assert.ok(safe(P, roll, [Z(0, 1)], open, flat), 'roll away from the attacker');
+  assert.equal(safe(P, roll, [Z(0, 1), Z(0, -1.6)], open, flat), null, 'roll through a chaser ahead');
+  // Its hands go to the attacker's shoulders on the way up (the attacker is not counted), but not through anyone else.
+  assert.ok(!bodiesClear(P, om.phases, om.total, [Z(0, -1)]) && bodiesClear(P, om.phases, om.total, [A], A), 'over: only its own attacker');
+  assert.equal(safe(P, over, [A, Z(.3, -2.2)], open, flat), null, 'over: a second chaser right behind the attacker');
   assert.equal(safe(P, over, [], open, () => null), null, 'no floor (edge)');
   assert.equal(safe(P, over, [], open, () => -3), null, 'a drop is not a dodge');
   assert.equal(safe(P, over, [Z(0, -4)], open, flat), null, 'a chaser at the landing spot');
@@ -66,7 +74,8 @@ const assert = require('node:assert/strict');
   assert.ok(sideFlip.pitch === 0 && Math.abs(sideFlip.roll) === Math.abs(mid.pitch));
   assert.equal(orient(vaultPose('spin', .5), { just: 'spin', fwd: -1, side: 0 }).twist, vaultPose('spin', .5).twist);
   // O4: the stick's direction wins among safe candidates within ±60°; otherwise the usual order.
-  const pick = (att, zs, wish, free = open) => choose(plan(P, F, att, zs, wish), c => safe(P, c, zs, free, flat), wish).cand;
+  // (the attacker is the same object as its entry in the list, as in the game)
+  const pick = (att, zs, wish, free = open) => { zs = zs.map(z => z.pos.x === att.pos.x && z.pos.z === att.pos.z ? att : z); return choose(plan(P, F, att, zs, wish), c => safe(P, c, zs, free, flat), wish).cand; };
   assert.equal(pick(Z(0, -1), [Z(0, -1)], null).kind, 'over', 'no stick: front → over');
   const left = pick(Z(0, -1), [Z(0, -1)], { x: -1, z: 0 });
   assert.ok(left.dir.x < -.5, 'stick left: goes left');

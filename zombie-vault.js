@@ -48,8 +48,8 @@ export function vaultPose(just, phase) {
   if (just === 'spin') return { pitch: .18 * Math.sin(Math.PI * p), twist: TAU * smooth(.04, .8, p), roll: 0, clip: 0 };
   // roll：体を伸ばして飛び込み（0.2 で水平）、丸まって前転、立ち上がる。
   if (just === 'roll') return { pitch: Math.PI / 2 * smooth(0, .2, p) + 1.5 * Math.PI * smooth(.2, .84, p), twist: 0, roll: 0, clip: smooth(0, .3, p) * (1 - smooth(.8, 1, p)) };
-  // over：踏み込み → 倒立（0.44 付近で逆さ）→ 腰を折って抜け → 丸まり → 三点着地。
-  if (just === 'over') return { pitch: TAU * smooth(.12, .86, p), twist: 0, roll: 0, clip: smooth(.05, .6, p) * (1 - smooth(.85, 1, p)) };
+  // over：踏み込み → 倒立（0.45 で逆さ。auto-dodge.js の over はこのとき相手の真上）→ 腰を折って抜け → 丸まり → 三点着地。
+  if (just === 'over') return { pitch: TAU * smooth(.08, .82, p), twist: 0, roll: 0, clip: smooth(.05, .6, p) * (1 - smooth(.85, 1, p)) };
   // wall：壁の2歩（0〜0.24）は回転なし（反りは姿勢）、蹴り離して後ろへ宙返り。
   if (just === 'wall') return { pitch: -TAU * smooth(.26, .86, p), twist: 0, roll: 0, clip: smooth(.3, .6, p) * (1 - smooth(.82, 1, p)) };
   // kick：膝を引いて蹴る（少し反る）→ 反動で後ろへ宙返り（0.5 付近で逆さ・開脚）→ 着地。

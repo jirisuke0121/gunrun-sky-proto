@@ -22,7 +22,7 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
 export const DODGE_MOVES = Object.freeze({
   wall: [[0, 'dodgeWallPlant'], [.18, 'dodgeWallStep'], [.3, 'dodgeKickOff'], [.48, 'parkourRoll_tuck'], [.68, 'dodgeLayout'], [.88, 'dodgeLand3'], [1, 'dodgeLand3']],
   crowd: [[0, 'dodgeCrouch'], [.12, 'dodgeCrouch'], [.26, 'dodgeStomp'], [.48, 'dodgeLayout'], [.7, 'dodgeLayout'], [.88, 'dodgeLand3'], [1, 'dodgeLand3']],
-  over: [[0, 'dodgeReach'], [.14, 'dodgeReach'], [.5, 'dodgeHandstand'], [.62, 'dodgePike'], [.74, 'parkourRoll_tuck'], [.88, 'dodgeLand3'], [1, 'dodgeLand3']],
+  over: [[0, 'dodgeReach'], [.18, 'dodgeReach'], [.45, 'dodgeHandstand'], [.6, 'dodgePike'], [.74, 'parkourRoll_tuck'], [.88, 'dodgeLand3'], [1, 'dodgeLand3']],
   kick: [[0, 'dodgeChamber'], [.18, 'dodgeKick'], [.3, 'dodgeKick'], [.5, 'dodgeSplit'], [.72, 'parkourRoll_tuck'], [.9, 'parkourLand_compress'], [1, 'parkourLand_compress']],
   roll: [[0, 'dodgeDive'], [.2, 'dodgeDive'], [.48, 'parkourRoll_tuck'], [.78, 'dodgeRise'], [1, 'dodgeRise']],
 });

@@ -34,12 +34,13 @@ export const AUTO_DODGE = Object.freeze({
   crowdCount: 3, crowdRadius: 2.5,
   kinds: Object.freeze({
     crowd: { dist: 4, time: .95 },
-    over: { beyond: 3, time: .9 },
+    // 倒立越え：0.405 s で相手の真上（足 1.9 m。逆さの手が相手の頭〜肩に来る高さ。動画で合わせた）へ前へ上がり、残り 0.495 s で 2.9 m 先へ（5.9 m/s）。
+    over: { beyond: 2.9, time: .9, plant: .405, top: 1.9 },
     spin: { dist: 3, time: .55 },
     roll: { dist: 3.2, time: .6 },
     slide: { dist: 3.2, time: .55, side: .7 },
     // A：壁まで最大 1.5 m 寄り（6 m/s）、壁に 2 歩（0.22 s で 1.2 m 上がる）、蹴って 0.7 s の宙返りで 4.05 m 先（壁から約 4.5 m）。
-    wall: { reach: 2.0, near: .4, runMax: 1.5, runSpeed: 6, climb: .22, rise: 1.2, flip: .7, dist: 4.05, minTop: 2.0, stun: 1.5, push: 3 },
+    wall: { reach: 2.0, near: .4, runMax: 1.5, runSpeed: 6, climb: .22, rise: 1.2, flip: .7, dist: 4.05, minTop: 2.0, stun: 1.5 },
     // B：膝を引いて蹴る 0.18 s（小さく浮く）→ 反動で相手と反対へ 3.5 m、0.6 s の後方宙返り（5.8 m/s）。相手は後ろへ飛び 1.2 s、その後ろ 1 m の追手も 0.6 s。
     kick: { windup: .18, hop: 2.2, dist: 3.5, time: .6, push: 5, stun: 1.2, behind: 1, behindStun: .6 },
   }),
@@ -77,7 +78,7 @@ export function plan(player, f, attacker, zombies, wish = null) {
   if (crowd.length >= AUTO_DODGE.crowdCount) for (const o of open.slice(0, 6)) out.push({ kind: 'crowd', dir: o.d, ...K.crowd });
   // 段（tier）：2 = 囲まれ、3 = 相手の向きで決まる技と逃げ道。同じ段の中で O4（行きたい向き）が効く。壁キック（段 1）は wallPlan()。
   for (const c of out) c.tier = 2;
-  if (dot > .5) out.push({ kind: 'over', dir: a, dist: ad + K.over.beyond, time: K.over.time, tier: 3 });
+  if (dot > .5) out.push({ kind: 'over', dir: a, dist: ad + K.over.beyond, time: K.over.time, tier: 3, target: attacker });
   else if (dot < -.5) out.push({ kind: 'roll', dir: f, ...K.roll, tier: 3 });
   else out.push({ kind: 'kick', dir: norm(-a.x + f.x * .35, -a.z + f.z * .35), dist: K.kick.dist, time: K.kick.time, tier: 3 });
   // 決めた向きが塞がっていたら、空いている向きへ飛び込み前転で抜ける（12/06 STEP 3：水平ひねりをやめた）。
@@ -157,6 +158,38 @@ export function wallPlan(player, free) {
 // why（任意）：駄目だった理由。頭上だけが塞がっていた（低い体なら通れた）ときは why.low = true。
 export function safe(player, cand, zombies, free, floorAt, why = null) {
   if (cand.kind === 'slide') return safeSlide(player, cand, zombies, free, floorAt);
+  const m = safeMove(player, cand, zombies, free, floorAt, why);
+  // 群れ越えは頭上を越える技（囲まれて隙間が無いときこそ出す）、倒立越えは相手の肩に手を着く技なので、その相手は数えない。
+  if (!m || cand.kind === 'crowd') return m;
+  return bodiesClear(player, m.phases || [{ at: 0, vx: m.vx, vy: m.vy, vz: m.vz }], m.total ?? cand.time, zombies, cand.target) ? m : null;
+}
+// 跳ぶ技の通り道が追手の体を突き抜けないか（12/06 動画で見つけた：壁キックの宙返りが相手の頭の高さを通り、ぶつかった相手を
+// 着地点まで押して運んでいた）。足が頭より上なら越えてよい（倒立越え・群れ越え）。始めに隣にいる相手（噛みに来た相手）は、
+// そこから近づく向きに入ったときだけ数える。追手はかわした瞬間の位置で見る（相手の横の速さは tryDodge で止める）。
+export function bodiesClear(player, phases, total, zombies, skip = null) {
+  const g = AUTO_DODGE.gravity, dt = .02, list = [];
+  for (const z of zombies || []) {
+    if (!z || z.dead || !z.pos || z === skip) continue;
+    const r = .3 + (z.r || .35), d0 = Math.hypot(z.pos.x - player.x, z.pos.z - player.z);
+    if (d0 < r + 2 * 6 * total) list.push({ z, r, d0, top: z.pos.y + (z.h || 1.8) });
+  }
+  if (!list.length) return true;
+  let x = player.x, y = player.y, zz = player.z, vx = 0, vy = 0, vz = 0, k = -1;
+  for (let t = 0; t < total - 1e-9; t += dt) {
+    while (k + 1 < phases.length && phases[k + 1].at <= t + 1e-9) {
+      const ph = phases[++k]; vx = ph.vx; vz = ph.vz;
+      vy = ph.landY !== undefined ? (ph.landY - y + g * ph.T * ph.T / 2) / ph.T : ph.vy;
+    }
+    if (phases[k].hold) vy = phases[k].vy; else vy -= g * dt;
+    x += vx * dt; y += vy * dt; zz += vz * dt;
+    for (const b of list) {
+      const d = Math.hypot(b.z.pos.x - x, b.z.pos.z - zz);
+      if (d < b.r && d < b.d0 - .05 && y < b.top && y + 1.75 > b.z.pos.y) return false;
+    }
+  }
+  return true;
+}
+function safeMove(player, cand, zombies, free, floorAt, why) {
   if (cand.kind === 'wall') return safeWall(player, cand, zombies, free, floorAt, why);
   if (cand.kind === 'kick') {
     const m = safeJump(player, cand, zombies, free, floorAt, why);
@@ -190,7 +223,9 @@ function pathClear(player, phases, total, free, why) {
 // 正面の倒立越え：まず真上へ伸び上がり（0.22 s で 2.1 m）、相手の頭の上を越えてから背後へ下りる。
 // 1 本の放物線だと、相手の体の幅のところでまだ低く、体で押して運んでしまった（12/06、ブラウザで 3.6 m 運んだ）。
 function safeOver(player, cand, zombies, free, floorAt, why) {
-  const g = AUTO_DODGE.gravity, T = cand.time, t0 = .22, top = 2.1, band = .62;
+  // 12/06 動画で確かめて直した：前は 0.22 s で真上へ 2.1 m 上がってから前へ出ていて、逆さになるのが相手を 0.6 m 過ぎてから
+  // だった（手が肩に届かず、ただの高い宙返り）。今は相手の真上で逆さになる（zombie-vault.js の over は 0.45 で逆さ）。
+  const O = AUTO_DODGE.kinds.over, g = AUTO_DODGE.gravity, T = cand.time, t0 = O.plant, top = O.top;
   const tx = player.x + cand.dir.x * cand.dist, tz = player.z + cand.dir.z * cand.dist;
   const floor = floorAt(tx, tz, player.y);
   if (floor === null || floor > player.y + AUTO_DODGE.stepUp || floor < player.y - AUTO_DODGE.stepDown) return null;
@@ -198,16 +233,14 @@ function safeOver(player, cand, zombies, free, floorAt, why) {
     if (!z || z.dead || !z.pos) continue;
     if (Math.abs(z.pos.y - floor) < 1.5 && Math.hypot(z.pos.x - tx, z.pos.z - tz) < AUTO_DODGE.landClear) return null;
   }
-  const ad = cand.dist - AUTO_DODGE.kinds.over.beyond, x0 = Math.max(0, ad - band);
+  const x0 = Math.max(0, cand.dist - O.beyond);
   const v0 = x0 / t0, vy0 = (top + g * t0 * t0 / 2) / t0, v1 = (cand.dist - x0) / (T - t0);
-  if (v1 > 6 + 1e-9) return null;
+  if (v0 > 6 + 1e-9 || v1 > 6 + 1e-9) return null;
   const phases = [{ at: 0, vx: cand.dir.x * v0, vy: vy0, vz: cand.dir.z * v0 },
     { at: t0, vx: cand.dir.x * v1, vy: 0, vz: cand.dir.z * v1, landY: floor, T: T - t0 }];
   if (!pathClear(player, phases, T, free, why)) return null;
   return { x: tx, y: floor, z: tz, vx: phases[1].vx, vy: vy0, vz: phases[1].vz, phases, total: T };
 }
-
-// 1 回の放物線で跳ぶ技（over・roll・crowd・spin と、kick の後半）。
 function safeJump(player, cand, zombies, free, floorAt, why) {
   const T = cand.time, vy = AUTO_DODGE.gravity * T / 2;
   const tx = player.x + cand.dir.x * cand.dist, tz = player.z + cand.dir.z * cand.dist;
@@ -331,19 +364,24 @@ if (typeof window !== 'undefined') {
     if (!c.onGround || (c.state !== 'normal' && c.state !== 'slide')) return 'state';
     return null;
   }
+  let lastPlan = null, guardUntil = -1;
   function tryDodge(attacker) {
     const g = sky();
     if (!enabled || !g || !attacker) return false;
     const c = g.c;
     if (skipReason(g, attacker)) { counts.skipped++; return false; }
     if (!ready()) { counts.cooling++; return false; }
-    const sp = Math.hypot(c.vel.x, c.vel.z);
-    const f = sp > 1 ? { x: c.vel.x / sp, z: c.vel.z / sp } : { x: -Math.sin(c.yaw), z: -Math.cos(c.yaw) };
+    // 前・横・後ろは体の向き（c.yaw）で決める。12/06 動画で見つけた：噛まれる直前は追手に押されて後ろへ動いているので、
+    // 速さの向きで決めると正面や横から来た相手が「後ろ」になり、ほぼ全部が飛び込み前転になっていた。
+    const f = { x: -Math.sin(c.yaw), z: -Math.cos(c.yaw) };
     const player = { x: c.pos.x, y: c.pos.y, z: c.pos.z };
     const now = ce(), w = now - wishAt < .25 ? wish : null;
     const why = {};
     // 壁キック（段 1）を先に、囲まれ（段 2）、相手の向きの技と逃げ道（段 3）。
-    let chosen = choose([...wallPlan(player, g.oe), ...plan(player, f, attacker, g.Jt, w)], cand => safe(player, cand, g.Jt, g.oe, floorAt, why), w);
+    // 調べる用（lastPlan）：候補ごとに通ったか。
+    lastPlan = [];
+    const check = cand => { const m = safe(player, cand, g.Jt, g.oe, floorAt, why); lastPlan.push({ kind: cand.kind, tier: cand.tier, dir: [+cand.dir.x.toFixed(2), +cand.dir.z.toFixed(2)], ok: !!m }); return m; };
+    let chosen = choose([...wallPlan(player, g.oe), ...plan(player, f, attacker, g.Jt, w)], check, w);
     // 跳ぶ技が頭上の低さで出せなかったときだけ、スライディング（C）。
     if (!chosen && why.low) chosen = choose(slidePlan(player, f, attacker, w), cand => safe(player, cand, g.Jt, g.oe, floorAt), w);
     if (!chosen) { counts.blocked++; if (why.low) counts.low++; return false; }
@@ -365,15 +403,14 @@ if (typeof window !== 'undefined') {
       enterPhase(g, 0);
     }
     c.invuln = Math.max(c.invuln, now + total + AUTO_DODGE.afterInvuln);
+    guardUntil = c.invuln; // この無敵は噛まれた後のものではないので、体を点滅させない（bite-shove.js の blinkOff・無敵の輪）
     holdUntil = Infinity;
     const t = g.z?.t ?? now;
     attacker.atkT = 0; attacker.act = null; attacker.lastHitT = t; attacker.stun = Math.max(attacker.stun || 0, AUTO_DODGE.stun);
-    if (pick.kind === 'wall') {
-      // 突っ込んできた相手は壁に当たる：壁の方へ押して 1.5 s よろけ。
-      const W = AUTO_DODGE.kinds.wall;
-      attacker.stun = Math.max(attacker.stun, W.stun);
-      attacker.vel.x += pick.wall.x * W.push; attacker.vel.z += pick.wall.z * W.push;
-    }
+    // 相手はその場でよろける（12/06：走ってきた勢いのまま滑ると、技の通り道へ入ってくる。bodiesClear はこの位置で確かめている）。
+    attacker.vel.x = attacker.vel.z = 0;
+    // 壁キック：相手は壁際で 1.5 s よろける（前は壁の方へ押していたが、壁を登る体とぶつかるのでやめた）。
+    if (pick.kind === 'wall') attacker.stun = Math.max(attacker.stun, AUTO_DODGE.kinds.wall.stun);
     if (pick.kind === 'crowd') for (const z of g.Jt) {
       if (!z || z.dead || z.stalker || !z.pos || Math.abs(z.pos.y - c.pos.y) > 1.2) continue;
       if (Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < AUTO_DODGE.crowdRadius) { z.atkT = 0; z.act = null; z.lastHitT = t; z.stun = Math.max(z.stun || 0, AUTO_DODGE.crowdStun); }
@@ -530,7 +567,7 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
     if (perf?.autoDodgeAttached || ++attachTries > 120) clearInterval(attachTimer);
   }, 500);
 
-  window.skyAutoDodge = { enabled, tryDodge, lockInput, get counts() { return counts; }, ready, config: AUTO_DODGE,
+  window.skyAutoDodge = { enabled, tryDodge, lockInput, get counts() { return counts; }, get lastPlan() { return lastPlan; }, get guarding() { return ce() < guardUntil; }, ready, config: AUTO_DODGE,
     get flying() { return !!flight; },
     // follow-camera.js が読む：かわしの間〜着地後 0.3 s はカメラの向きを回さない（O3）。
     get holdView() { return !!flight || ce() < holdUntil; },

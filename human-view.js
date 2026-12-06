@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261206-dodge-moves-v1';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261206-dodge-moves-v1';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261206-dodge-moves-v2';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261206-dodge-moves-v2';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261029-edge-assist-v3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261206-dodge-moves-v1';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261206-dodge-moves-v2';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
