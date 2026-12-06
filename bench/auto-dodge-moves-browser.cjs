@@ -131,7 +131,8 @@ const port = Number(process.env.SKY_TEST_PORT || 18901), base = `http://127.0.0.
         assert.ok(!r.states.includes('ledge'), `${variant} ${kind}: no ledge grab on the way`);
         assert.ok(r.maxH <= 6.2, `${variant} ${kind}: never faster than running (${r.maxH} m/s)`);
         assert.ok(r.away >= 2.8, `${variant} ${kind}: ${r.away} m from the attacker`);
-        if (variant === 'poses') assert.ok(r.clips.length === 1 && r.clips[0] === 'dodgeMove_' + kind && r.clipFrames > 10, `${kind}: plays its key poses`);
+        // A move that ends on a chaser's head plays its own leg, then the stomp off it (dodgeMove_stomp / relay).
+        if (variant === 'poses') assert.ok(r.clips[0] === 'dodgeMove_' + kind && r.clips.slice(1).every(c => /^dodgeMove_(stomp|relay)$/.test(c)) && r.clipFrames > 10, `${kind}: plays its key poses (${r.clips})`);
         else assert.equal(r.clips.length, 0, `${kind}: no key poses on a capped device`);
       }
       assert.ok(res.wall.stun0 >= 1.4 && res.wall.wallDist >= 3.4, `${variant} wall: slammed attacker, lands ${res.wall.wallDist} m from the wall`);

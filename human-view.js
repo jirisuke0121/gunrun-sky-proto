@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261206-dodge-moves-v2';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261206-dodge-moves-v2';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261206-dodge-show-v1';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261206-dodge-show-v1';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261029-edge-assist-v3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261206-dodge-moves-v2';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261206-dodge-show-v1';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -210,6 +210,9 @@ document.getElementById('bStart')?.addEventListener('click', event => {
 // Rescue is key 3 (free-hook.js; it was V); the old V view toggle flipped the camera to first person on every Rescue press.
 
 const pivot = new Vector3(), wanted = new Vector3(), delta = new Vector3(), probe = new Vector3(), forward = new Vector3(), right = new Vector3();
+const tiltF = new Vector3();
+const TILTS = [.35, .6, .85, 1.1, 1.3]; // かわしの間、後ろが詰まったときに下へ向ける角度の候補（rad）
+let showLift = 0, showReach = -1; // かわしの間、詰まったカメラを下へ向けている角度（rad）と、カメラの引きの長さ（m）
 const weaponNames = ['Sky HG','Sky SG','Sky SMG','Sky MG','Sky Unity HG','Sky Easy Shotgun','Sky Easy M4','Sky Easy Rail Gun','Sky Easy Beam Gun','Sky Easy Cluster Launcher','Sky Easy Rocket Launcher','Sky Easy M79','Sky Jump Gun'];
 const blendedGrip = new Vector3();
 let previousWeapon = -1;
@@ -330,7 +333,11 @@ function updateMotion(dt, speed) {
   const flipping = next === 'swingFlight' && c.swingFlight.perfect && c.swingFlight.flipDuration > 0;
   // 自動のかわしの技（決めポーズの層がある端末）は技ごとのクリップ（human-dodge.js の DODGE_MOVES）。無ければ今までの乗り越えの姿勢。
   const moveClip = next === 'zvault' && vault?.moveClip && motion.clips[vault.moveClip] ? vault.moveClip : null;
-  let selected = moveClip || (next === 'zvault' ? (motion.clips.parkourVault ? 'parkourVault' : 'jump') : null) || flipping || next === 'trick' ? 'parkourRoll' : (next === 'roll' || next === 'swing' || next==='gripSlip'||next==='swingFall'||next === 'swingFlight' || parkourRunEnabled) && motion.clips[special] ? special : next;
+  // 12/06 夜：STEP 3 で `moveClip || ... || flipping || next === 'trick' ? 'parkourRoll' : ...` と書き、三項の条件が全体に
+  // かかって、技の決めポーズ・ゾンビ越えがどれも前転（parkourRoll）になっていた。括弧で元の優先順に戻す。
+  let selected = moveClip || (next === 'zvault' ? (motion.clips.parkourVault ? 'parkourVault' : 'jump')
+    : (flipping || next === 'trick') ? 'parkourRoll'
+    : (next === 'roll' || next === 'swing' || next==='gripSlip'||next==='swingFall'||next === 'swingFlight' || parkourRunEnabled) && motion.clips[special] ? special : next);
   if ((next === 'hook' || next === 'zip' || next === 'glide' || next === 'rope' || next === 'dive' || next === 'blast') && !motion.clips[selected]) selected = 'jump';
   const ledgeAction = next === 'swing' || next==='gripSlip'||next === 'vault' || next === 'mantle' || next === 'catch';
   if (next === 'hook' || next === 'zip' || next === 'glide' || next === 'rope' || next === 'dive' || next === 'blast') { runPose = 0; bodyYawOffset = 0; turnBank = 0; }
@@ -340,13 +347,14 @@ function updateMotion(dt, speed) {
   if (ledgeAction) { runPose = 0; bodyYawOffset = 0; turnBank = 0; }
   const info = motion.clips[selected];
   if (!info) return;
+  // (12/06 夜：この行が下の else if の並びの途中にあり、値が変わったコマだけ綱・よじ登りなどの clipTime が飛ばされていた)
+  if (document.body.dataset.skyHumanDodgeClip !== (moveClip || '')) document.body.dataset.skyHumanDodgeClip = moveClip || '';
   if (next === 'roll') clipTime = info.duration * rollTuck(landingRoll.phase);
   else if (next === 'landing') clipTime = LANDING_SECONDS - landTime;
   else if (next === 'swing') clipTime = info.duration * Math.max(0, Math.min(1, (c.swing.angle + 1.15) / 2.3));
   else if (next==='gripSlip'||next==='swingFall')clipTime=info.duration*Math.min(1,(c.swing?.slipAge??c.swingFall?.age??0)/GRIP_SLIP_SECONDS);
   else if (next === 'trick') clipTime = info.duration * trick.tuck;
   else if (next === 'zvault') clipTime = info.duration * (moveClip ? vault.movePhase : vault.clip);
-  if (document.body.dataset.skyHumanDodgeClip !== (moveClip || '')) document.body.dataset.skyHumanDodgeClip = moveClip || '';
   else if (next === 'swingFlight') clipTime = info.duration * (flipping ? flipPose(c.swingFlight.age, c.swingFlight.flipDuration).tuck : Math.min(1,c.swingFlight.age/.42));
   else if (next === 'mantle') clipTime = info.duration * clipPhase(c.ledge.t, mantleStart);
   else if (next === 'vault' || next === 'catch') clipTime = info.duration * Math.max(0, Math.min(1, c.ledge.t));
@@ -475,7 +483,21 @@ function updateMotion(dt, speed) {
     const middle = [0, 1, 2].map(k => ((handA.left[k] + handA.right[k]) * (1 - fraction) + (handB.left[k] + handB.right[k]) * fraction) / 2);
     const phase = Math.max(0, Math.min(1, c.ledge.t)), release = Math.max(0, Math.min(1, (phase - .72) / .22));
     contactFrame = { middle, anchor: handAnchor, weight: 1 - release * release * (3 - 2 * release) };
-  } else { trackedLedge = null; handAnchor = null; }
+  } else {
+    trackedLedge = null; handAnchor = null;
+    // 自動のかわしの接触（12/06 夜、auto-dodge.js の contact）：倒立越えは両手を相手の肩へ、壁キックは右足を壁へ、
+    // 足がかりは右足を頭へ。体ごと（最大 0.6 m）ずらして手足を着ける。決めポーズの層がある端末だけ（moveClip）。
+    const touch = moveClip ? window.skyAutoDodge?.contact?.(moveClip.slice(10), vault.movePhase) : null;
+    const feet = touch && touch.limb !== 'hands' ? motion.dodgeFeet?.[selected] : null;
+    if (touch && touch.limb === 'hands') {
+      const handA = motion.hands[selected][lo], handB = motion.hands[selected][hi];
+      const middle = [0, 1, 2].map(k => ((handA.left[k] + handA.right[k]) * (1 - fraction) + (handB.left[k] + handB.right[k]) * fraction) / 2);
+      contactFrame = { middle, anchor: touch.anchor, weight: touch.weight, cap: .6 };
+    } else if (feet && feet[lo] && feet[hi]) {
+      const middle = [0, 1, 2].map(k => feet[lo].right[k] * (1 - fraction) + feet[hi].right[k] * fraction);
+      contactFrame = { middle, anchor: touch.anchor || null, plane: touch.plane || null, weight: touch.weight, cap: .6 };
+    }
+  }
   document.body.dataset.skyHumanClip = next;
   setData('skyHumanMantleStyle', next === 'mantle' ? mantleKind : '');
   setData('skyHumanMantleStart', next === 'mantle' ? mantleStart.toFixed(3) : '');
@@ -843,14 +865,22 @@ function update(dt, preparingShot = false) {
     if (third && contactFrame) {
       holder.updateMatrixWorld(true);
       contactWorld.set(...contactFrame.middle); model.localToWorld(contactWorld);
-      contactOffset.set(contactFrame.anchor.x - contactWorld.x, contactFrame.anchor.y - contactWorld.y, contactFrame.anchor.z - contactWorld.z).multiplyScalar(contactFrame.weight);
+      if (contactFrame.plane) {
+        // 壁：面の向き（u）だけ合わせる（足の高さ・横はそのまま）。
+        const P = contactFrame.plane, gap = (P.x - contactWorld.x) * P.u.x + (P.z - contactWorld.z) * P.u.z;
+        contactOffset.set(P.u.x * gap, 0, P.u.z * gap).multiplyScalar(contactFrame.weight);
+      } else contactOffset.set(contactFrame.anchor.x - contactWorld.x, contactFrame.anchor.y - contactWorld.y, contactFrame.anchor.z - contactWorld.z).multiplyScalar(contactFrame.weight);
+      if (contactFrame.cap && contactOffset.length() > contactFrame.cap) contactOffset.setLength(contactFrame.cap);
     } else if (sky.modeRef() === 'play') contactOffset.multiplyScalar(Math.exp(-dt * 22));
     holder.position.add(contactOffset);
     if (contactFrame) {
       holder.updateMatrixWorld(true); contactWorld.set(...contactFrame.middle); model.localToWorld(contactWorld);
       setData('skyHumanContactLift', contactOffset.y.toFixed(3));
-      document.body.dataset.skyHumanHandError = Math.hypot(contactWorld.x - contactFrame.anchor.x, contactWorld.y - contactFrame.anchor.y, contactWorld.z - contactFrame.anchor.z).toFixed(4);
-    } else { delete document.body.dataset.skyHumanHandError; setData('skyHumanContactLift', ''); }
+      const P = contactFrame.plane, A = contactFrame.anchor;
+      document.body.dataset.skyHumanHandError = (P ? Math.abs((P.x - contactWorld.x) * P.u.x + (P.z - contactWorld.z) * P.u.z)
+        : Math.hypot(contactWorld.x - A.x, contactWorld.y - A.y, contactWorld.z - A.z)).toFixed(4);
+      setData('skyHumanDodgeContact', contactFrame.cap ? `${contactFrame.weight.toFixed(2)}:${document.body.dataset.skyHumanHandError}` : '');
+    } else { delete document.body.dataset.skyHumanHandError; setData('skyHumanContactLift', ''); setData('skyHumanDodgeContact', ''); }
   }
   if (!third) { occludedHuman?.update(false);updateWorldWeapon(false,dt);window.skyFirstPersonView?.update(dt, false); return; }
   // Match Unity's over-shoulder distance while keeping the player in frame.
@@ -864,16 +894,59 @@ function update(dt, preparingShot = false) {
   forward.set(0, 0, -1).applyQuaternion(camera.quaternion);
   right.set(1, 0, 0).applyQuaternion(camera.quaternion);
   const chase = window.skyFixedCamera?.active ? window.skyFixedCamera.chase : window.skyDash?.camera || { distance: 3.6, shoulder: .62, height: .18 };
-  wanted.copy(pivot).addScaledVector(forward, -chase.distance).addScaledVector(right, chase.shoulder);
-  wanted.y += chase.height;
+  // 自動のかわしの見せ方（12/06 夜、dodge-show.js）：かわしの間だけ、引いて上げ、注目点を相手との間へ。向き（yaw）は変えない。
+  const show = window.skyFixedCamera?.active ? null : window.skyDodgeShow?.camera?.(forward, dt);
+  if (show) pivot.add(show.shift);
+  wanted.copy(pivot).addScaledVector(forward, -(chase.distance + (show?.distance || 0))).addScaledVector(right, chase.shoulder);
+  wanted.y += chase.height + (show?.height || 0);
   // The maps expose the same solid-field query used by player movement.
   delta.copy(wanted).sub(pivot);
   let safe = 1;
   const fixedClear = window.skyFixedCamera?.active && window.skyFixedCamera.occlusion(pivot, wanted);
-  for (let step = 1; !fixedClear && step <= 24; step++) {
-    probe.copy(pivot).addScaledVector(delta, step / 24);
-    if (!sky.oe(probe.x, probe.y - .16, probe.z, .16, .32)) { safe = Math.max(0, (step - 2) / 24); break; }
-  }
+  const clearance = () => {
+    for (let step = 1; step <= 24; step++) {
+      probe.copy(pivot).addScaledVector(delta, step / 24);
+      if (!sky.oe(probe.x, probe.y - .16, probe.z, .16, .32)) return Math.max(0, (step - 2) / 24);
+    }
+    return 1;
+  };
+  if (!fixedClear) safe = clearance();
+  // 下へ tilt だけ傾けた向きで、注目点から後ろ上へ置いたときのカメラの位置と空き（0..1）を出す。
+  const tiltedView = (cam, tilt, chase, show) => {
+    tiltF.copy(forward).applyAxisAngle(right, -tilt);
+    wanted.copy(pivot).addScaledVector(tiltF, -(chase.distance + (show?.distance || 0))).addScaledVector(right, chase.shoulder);
+    wanted.y += chase.height + (show?.height || 0);
+    delta.copy(wanted).sub(pivot); safe = clearance(); return delta.length();
+  };
+  // かわしの間に後ろの壁で詰まったら、カメラを下へ向けて（向き＝yaw はそのまま）壁の上から見下ろす（12/06 夜：
+  // 路地の壁キックで、後ろの建物に詰まって一人称になる・真上へ逃がすと体が画面の下へ外れる、の両方を直す）。
+  // 傾けるのはこのフレームの描画だけ（次のフレームでゲーム側がカメラの回転を戻すので、照準・視点の値には残らない）。
+  if (show && !fixedClear) {
+    let want = 0;
+    const room = delta.length() * safe;
+    if (room < 2.4) {
+      // 見下ろしは合わせて 1.35 rad（約 77°）まで。
+      const most = Math.max(0, 1.35 + Math.asin(Math.max(-1, Math.min(1, forward.y))));
+      let best = room;
+      for (const tilt of TILTS) {
+        if (tilt > most) break;
+        const got = tiltedView(camera, tilt, chase, show) * safe;
+        if (got > best + .3) { best = got; want = tilt; }
+        if (got >= 2.2) break;
+      }
+      tiltedView(camera, 0, chase, show);
+    }
+    // マウスで視点を動かすカメラでも、かわしの間は少し下を向ける（自動追従カメラは follow-camera.js が下げる）。越えた相手が画面の下へ外れにくい。
+    if (!window.skyFollowCamera?.active) want = Math.max(want, -(window.skyDodgeShow?.pitch?.() || 0));
+    const step = Math.min(.05, Math.max(0, dt));
+    showLift += (want - showLift) * (1 - Math.exp(-(want > showLift ? 12 : 3) * step)); // 戻すときはゆっくり（壁へ吸い込まれて跳ばないように）
+    if (showLift > .01) { tiltedView(camera, showLift, chase, show); camera.rotateX(-showLift); }
+    // 空きが急に広がっても（壁の上に抜けた等）カメラが跳ばないよう、離れるときだけゆっくり。近づくときはすぐ。
+    // 見下ろしている間は 2.8 m まで（遠くの真上から見ると体が画面の 5% ほどになった。撮った路地の壁キック）。
+    const len = delta.length(), reach = Math.min(len * safe, len - (len - Math.min(len, 2.8)) * Math.min(1, Math.max(0, showLift - .25) / .6)); // 0.2 rad ほどの下向き（上）では縮めない
+    showReach = showReach < 0 || reach < showReach ? reach : showReach + (reach - showReach) * (1 - Math.exp(-5 * step));
+    if (len > 1e-4) safe = showReach / len;
+  } else { showLift = 0; showReach = -1; }
   if(window.skyFixedCamera?.active&&window.skyFixedCamera.opaque){
     safe=window.skyFixedCamera.resolveCamera(pivot,wanted,dt);
     delta.copy(wanted).sub(pivot);camera.rotation.set(window.skyFixedCamera.pitch,window.skyFixedCamera.view.yaw,0);
@@ -884,8 +957,11 @@ function update(dt, preparingShot = false) {
   // Hide the avatar before it fills the view, with a wider return threshold
   // so a wall edge does not flicker between a full body and first person.
   const distance = delta.length() * safe;
-  closeFollowView = !!follow && distance < (closeFollowView ? 1.95 : 1.65);
-  const close = follow ? closeFollowView : safe <= .28;
+  // かわしの間は 0.9 m まで三人称のまま（dodge-show.js の closeMin）。
+  // 真上から見下ろしているときは頭の上 0.6 m まで（体は頭頂と肩しか近くに来ない）。
+  const closeMin = show ? (showLift > .6 ? Math.min(.6, show.closeMin) : show.closeMin) : 0;
+  closeFollowView = !!follow && distance < (show ? (closeFollowView ? closeMin + .2 : closeMin) : closeFollowView ? 1.95 : 1.65);
+  const close = follow ? closeFollowView : show ? distance < closeMin : safe <= .28;
   // Invulnerability blink hides the body and its held weapon together.
   // The held weapon is holstered while the arms are busy pushing a zombie off.
   const blinkOff = !!window.skyBite?.blinkOff, holster = !!window.skyBite?.holster;

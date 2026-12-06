@@ -12,16 +12,17 @@ const assert = require('node:assert/strict');
   const side = plan(P, F, Z(1, 0), [Z(1, 0)])[0];
   assert.equal(side.kind, 'kick'); assert.ok(side.dir.x < 0, 'away from the attacker');
   assert.equal(plan(P, F, Z(0, 1), [Z(0, 1)])[0].kind, 'roll');
-  // Three or more around → over the crowd, towards the most open side.
+  // Two or more around (12/06 night) → step on one of their heads and flip on (the chain's first step).
   const ring = [Z(0, -1), Z(1, .2), Z(-1, .2)];
   const c0 = plan(P, F, ring[0], ring)[0];
-  assert.equal(c0.kind, 'crowd'); assert.ok(c0.dir.z > .7, 'the open side is behind');
+  assert.equal(c0.kind, 'crowd'); assert.ok(ring.includes(c0.head), 'a crowd candidate names the head it steps on');
+  assert.equal(plan(P, F, Z(0, -1), [Z(0, -1)])[0].kind, 'over', 'one chaser alone is not a crowd');
   // Safe: same-height floor, open path, no chaser at the landing spot; horizontal speed never above the run speed (6).
   for (const k of ['over', 'kick', 'roll', 'crowd']) {
     const cand = k === 'over' ? plan(P, F, Z(0, -1), [Z(0, -1)])[0] : k === 'kick' ? side : k === 'roll' ? plan(P, F, Z(0, 1), [Z(0, 1)])[0] : c0;
     const m = safe(P, cand, [], open, flat);
     assert.ok(m, k); assert.ok(Math.hypot(m.vx, m.vz) <= 6 + 1e-9, `${k} not faster than running`);
-    if (k !== 'over') assert.ok(Math.abs(m.vy - AUTO_DODGE.gravity * cand.time / 2) < 1e-9);
+    if (k !== 'over' && k !== 'crowd') assert.ok(Math.abs(m.vy - AUTO_DODGE.gravity * cand.time / 2) < 1e-9);
     for (const ph of m.phases || []) assert.ok(Math.hypot(ph.vx, ph.vz) <= 6 + 1e-9, `${k} phase not faster than running`);
   }
   const A = Z(0, -1), over = plan(P, F, A, [A])[0];
@@ -39,7 +40,24 @@ const assert = require('node:assert/strict');
   assert.equal(safe(P, over, [A, Z(.3, -2.2)], open, flat), null, 'over: a second chaser right behind the attacker');
   assert.equal(safe(P, over, [], open, () => null), null, 'no floor (edge)');
   assert.equal(safe(P, over, [], open, () => -3), null, 'a drop is not a dodge');
-  assert.equal(safe(P, over, [Z(0, -4)], open, flat), null, 'a chaser at the landing spot');
+  // Stepping stones (design 4, 12/06 night): a chaser at the landing spot is stepped on and the move goes on beyond it.
+  const C = AUTO_DODGE.chain, stone = Z(0, -4), stone2 = Z(0, -6.8);
+  const chain1 = safe(P, over, [A, stone], open, flat);
+  assert.ok(chain1 && chain1.heads.length === 1 && chain1.heads[0] === stone && chain1.z < -6.5 && chain1.y === 0, 'over → its head → floor beyond');
+  const chain2 = safe(P, over, [A, stone, stone2], open, flat);
+  assert.ok(chain2 && chain2.heads.length === 2 && chain2.z < -9 && chain2.total <= C.maxTotal + 1e-9, 'two heads in a row, within 2.2 s');
+  for (const ph of chain2.phases) assert.ok(Math.hypot(ph.vx, ph.vz) <= 6 + 1e-9, 'a chain leg is not faster than running');
+  assert.ok(chain2.phases.filter(ph => ph.stomp).length === 2 && chain2.phases.at(-1).landY === 0, 'kicks off each head, ends on the floor');
+  const hard = safe(P, { ...over, maxSteps: 1 }, [A, stone, stone2], open, flat);
+  assert.ok(hard && hard.heads.length === 1 && Math.abs(hard.x) > .5, 'hard: one head only, then turns aside to free floor');
+  assert.equal(safe(P, over, [A, Z(0, -4, { stalker: true })], open, flat), null, 'never a stalker');
+  assert.equal(safe(P, over, [A, Z(0, -4, { h: .9 })], open, flat), null, 'never a dog (too low)');
+  assert.equal(safe(P, over, [A, Z(0, -4, { act: { kind: 'climb' } })], open, flat), null, 'never one that is climbing');
+  assert.equal(safe(P, over, [A, stone], (x, y, z, r, h) => !(y + h > 3.4 && z < -3), flat), null, 'no room above the head');
+  // The crowd: onto one head (0.55 s), then beyond; the landing is clear of all of them.
+  const cm = choose(plan(P, F, ring[0], ring), c => safe(P, c, ring, open, flat), null);
+  assert.ok(cm.cand.kind === 'crowd' && cm.move.heads.length >= 1 && Math.abs(cm.move.phases[0].T - C.leap) < 1e-9, 'crowd: leaps onto a head');
+  assert.ok(ring.every(z => Math.hypot(z.pos.x - cm.move.x, z.pos.z - cm.move.z) >= AUTO_DODGE.landClear), 'crowd: lands clear of the crowd');
   assert.equal(safe(P, over, [], (x, y, z) => !(z < -1.5 && z > -2.5), flat), null, 'a wall in the way');
   // 12/06 STEP 3: kick = wind-up hop in place, then the backflip; the push happens on the second phase.
   const km = safe(P, side, [], open, flat);
@@ -65,11 +83,12 @@ const assert = require('node:assert/strict');
   // Cooldown per difficulty (normal for unknown modes).
   assert.deepEqual([cooldownFor('easy'), cooldownFor('normal'), cooldownFor('hard'), cooldownFor('extreme'), cooldownFor('learn')], [6, 8, 12, 16, 8]);
   // Poses end upright after one full turn.
-  for (const k of ['over', 'roll', 'crowd']) assert.ok(Math.abs(vaultPose(k, 1).pitch - Math.PI * 2) < 1e-6, k);
+  for (const k of ['over', 'roll', 'stomp', 'relay']) assert.ok(Math.abs(vaultPose(k, 1).pitch - Math.PI * 2) < 1e-6, k);
+  assert.ok(Math.abs(vaultPose('crowd', 1).pitch) < .2, 'the leap onto a head stays upright');
   assert.ok(Math.abs(vaultPose('spin', 1).twist - Math.PI * 2) < 1e-6);
   // Moving backwards (towards the camera) flips backwards; sideways becomes a side flip; the spin keeps its twist.
-  const mid = vaultPose('crowd', .5);
-  assert.ok(orient(mid, { just: 'crowd', fwd: -1, side: 0 }).pitch === -mid.pitch);
+  const mid = vaultPose('stomp', .5);
+  assert.ok(orient(mid, { just: 'stomp', fwd: -1, side: 0 }).pitch === -mid.pitch);
   const sideFlip = orient(mid, { just: 'roll', fwd: 0, side: 1 });
   assert.ok(sideFlip.pitch === 0 && Math.abs(sideFlip.roll) === Math.abs(mid.pitch));
   assert.equal(orient(vaultPose('spin', .5), { just: 'spin', fwd: -1, side: 0 }).twist, vaultPose('spin', .5).twist);

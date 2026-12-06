@@ -266,7 +266,9 @@
     const elapsed = Math.min(.05, Math.max(0, dt));
     // 自動のかわしの間〜着地後 0.3 s は向きを回さない（設計書 O3）。前後で「右に倒す＝画面の右」が変わらない。
     if (window.skyAutoDodge?.holdView) {
-      view.pitch += clamp((targetPitch - view.pitch) * (1 - Math.exp(-3 * elapsed)), -.65 * elapsed, .65 * elapsed);
+      // 見せ方（dodge-show.js）：引いて上げた分だけ少し下を向く（向き＝yaw は変えない）。
+      const showPitch = window.skyDodgeShow?.pitch?.() || 0, rate = showPitch ? 1.4 : .65;
+      view.pitch += clamp((targetPitch + showPitch - view.pitch) * (1 - Math.exp(-(showPitch ? 6 : 3) * elapsed)), -rate * elapsed, rate * elapsed);
       return view;
     }
     if (screenRelative && screenUsed && ['normal', 'slide'].includes(c.state)) {
