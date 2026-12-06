@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const { spawn } = require('node:child_process'), { chromium } = require('playwright');
 const port = Number(process.env.SKY_TEST_PORT || 18931), base = `http://127.0.0.1:${port}/`;
 const out = process.env.OUT || 'browser-evidence/dodge-film', page = (process.env.MAP || 'index') + '.html';
-const frames = process.env.FRAMES !== '0';
+const frames = process.env.FRAMES !== '0', sideFrames = frames && process.env.SIDE !== '0';   // SIDE=0: follow camera only (about twice as fast)
 const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'crowd', 'over', 'kick', 'roll', 'slide', 'chain'];
 (async () => {
   let browser, server;
@@ -45,7 +45,8 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
       const side = new (g.debug.camera.constructor)(50, 16 / 9, .05, 400);
       window.__step = (wantSide, wantFollow) => {
         const R = window.__run, A = R.A;
-        g.advance(dt); g.cam(dt); skyHumanView.update(dt); R.t += dt;
+        const k = window.skyTimeScale ? window.skyTimeScale(dt) : 1, gdt = dt * k; R.k = k;
+        g.advance(gdt); g.cam(gdt); skyHumanView.update(gdt); R.t += dt;
         const counts = window.skyAutoDodge.counts;
         if (!R.trig && counts.dodges > R.startDodges) {
           const info = JSON.parse(document.body.dataset.skyAutoDodge || '{}');
@@ -80,7 +81,8 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
           g.debug.renderer.render(g.debug.scene, side); url = g.debug.renderer.domElement.toDataURL('image/jpeg', .92);
         }
         if (wantFollow) g.debug.renderer.render(g.debug.scene, g.debug.camera);
-        return { url, t: R.t, trig: !!R.trig, flying: window.skyAutoDodge.flying, near: +near.toFixed(2), clip: document.body.dataset.skyHumanDodgeClip || '',
+        if (k < 1) { R.slowN = (R.slowN || 0) + 1; R.slowMin = Math.min(R.slowMin ?? 1, k); R.slowAdd = (R.slowAdd || 0) + (1 - k) * dt; }
+        return { url, t: R.t, k: +k.toFixed(2), trig: !!R.trig, flying: window.skyAutoDodge.flying, near: +near.toFixed(2), clip: document.body.dataset.skyHumanDodgeClip || '',
           pos: [+(c.pos.x - R.home.x).toFixed(2), +(c.pos.y - R.home.y).toFixed(2), +(c.pos.z - R.home.z).toFixed(2)], st: c.state, A: [+(A.pos.x - R.home.x).toFixed(2), +(A.pos.y - R.home.y).toFixed(2), +(A.pos.z - R.home.z).toFixed(2)], stun: +(A.stun || 0).toFixed(2) };
       };
     });
@@ -103,19 +105,19 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
       let fi = 0, si = 0, after = null, log = [];
       for (let step = 0; step < 60 * 6; step++) {
         const follow = step % 2 === 0;
-        const r = await p.evaluate(([ws, wf]) => window.__step(ws, wf), [frames, follow && frames]);
-        if (frames) fs.writeFileSync(`${dir}/s-${String(si++).padStart(4, '0')}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
+        const r = await p.evaluate(([ws, wf]) => window.__step(ws, wf), [sideFrames, follow && frames]);
+        if (sideFrames) fs.writeFileSync(`${dir}/s-${String(si++).padStart(4, '0')}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
         if (follow && frames) await p.screenshot({ path: `${dir}/f-${String(fi++).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92 });
-        log.push([+r.t.toFixed(3), r.trig, r.flying, r.near, r.clip, r.pos, r.st, r.A, r.stun]);
+        log.push([+r.t.toFixed(3), r.trig, r.flying, r.near, r.clip, r.pos, r.st, r.A, r.stun, r.k]);
         if (r.trig && !r.flying && after === null) after = step;
         if (after !== null && step - after >= 60 * 1.5) break;
         if (!r.trig && step > 60 * 3.5) break;
       }
       const run = await p.evaluate(() => { const R = window.__run; return { trig: R.trig, landed: R.landed, minAfter: R.minAfter, hurt: R.hurt || null, kind: R.kind,
-        camMax: +R.camMax.toFixed(2), firstPerson: R.firstPerson, body: R.body ? (b => [b[0], b[b.length >> 1], b[b.length - 1]].map(v => +v.toFixed(2)))([...R.body].sort((x, y) => x - y)) : null, seen: R.flyN ? +(R.seen / R.flyN).toFixed(2) : null, feetLow: R.feet ? +Math.max(...R.feet).toFixed(2) : null, reacts: R.reacts, contact: R.contact, info: JSON.parse(document.body.dataset.skyAutoDodge || '{}') }; });
+        camMax: +R.camMax.toFixed(2), firstPerson: R.firstPerson, body: R.body ? (b => [b[0], b[b.length >> 1], b[b.length - 1]].map(v => +v.toFixed(2)))([...R.body].sort((x, y) => x - y)) : null, seen: R.flyN ? +(R.seen / R.flyN).toFixed(2) : null, feetLow: R.feet ? +Math.max(...R.feet).toFixed(2) : null, reacts: R.reacts, contact: R.contact, slow: { frames: R.slowN || 0, min: +(R.slowMin ?? 1).toFixed(2), added: +(R.slowAdd || 0).toFixed(3), mode: window.skyDodgeShow?.slowMode }, info: JSON.parse(document.body.dataset.skyAutoDodge || '{}') }; });
       fs.writeFileSync(`${out}/${kind}.json`, JSON.stringify({ spot, run, tries, log }, null, 1));
       console.log(kind, JSON.stringify({ trigAt: run.trig?.t?.toFixed(2), chosen: run.trig?.kind, heads: run.info.heads, landedNear: run.landed?.near?.toFixed(2), minAfter: isFinite(run.minAfter) ? run.minAfter.toFixed(2) : null, hurt: run.hurt,
-        camMax: run.camMax, firstPerson: run.firstPerson, body: run.body, seen: run.seen, feetLow: run.feetLow, reacts: run.reacts, contact: run.contact, frames: fi }));
+        camMax: run.camMax, firstPerson: run.firstPerson, body: run.body, seen: run.seen, feetLow: run.feetLow, reacts: run.reacts, contact: run.contact, slow: run.slow, frames: fi }));
     }
     console.log('errors', errors);
   } finally { await browser?.close(); server?.kill(); }

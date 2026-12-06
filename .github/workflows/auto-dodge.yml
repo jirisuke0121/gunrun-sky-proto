@@ -1,10 +1,10 @@
 name: Auto dodge
 on:
   pull_request:
-    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'bench/auto-dodge*', 'bench/dodge-poses*', '.github/workflows/auto-dodge.yml']
+    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'dodge-show.js', 'dodge-demo.js', 'bench/auto-dodge*', 'bench/dodge-poses*', 'bench/dodge-slow*', '.github/workflows/auto-dodge.yml']
   push:
     branches: [main]
-    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'bench/auto-dodge*', 'bench/dodge-poses*', '.github/workflows/auto-dodge.yml']
+    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'dodge-show.js', 'dodge-demo.js', 'bench/auto-dodge*', 'bench/dodge-poses*', 'bench/dodge-slow*', '.github/workflows/auto-dodge.yml']
 permissions:
   contents: read
 jobs:
@@ -29,3 +29,5 @@ jobs:
       - run: node bench/auto-dodge-controls-browser.cjs
       - run: node bench/dodge-poses-browser.cjs
       - run: NO_FILM=1 node bench/auto-dodge-moves-browser.cjs
+      - run: node bench/dodge-slow.test.cjs
+      - run: node bench/dodge-slow-browser.cjs

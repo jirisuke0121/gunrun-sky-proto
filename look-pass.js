@@ -111,7 +111,8 @@
   }
 
   function buildTown(game, Color) {
-    const boxes = game.jn.map((box, index) => ({ box, index, role: boxRole(box) })).filter(entry => entry.role !== 'skip');
+    // A wall that street-line.js cut in two storeys (?street=1) is painted as the one wall it was: lookLike = the lower box (same tone), lookTop = the original top.
+    const boxes = game.jn.map((box, index) => ({ box, index: box.lookLike ? game.jn.indexOf(box.lookLike) : index, role: boxRole(box) })).filter(entry => entry.role !== 'skip');
     const cell = 6, grid = new Map(), key = (i, j) => i * 4096 + j;
     for (const entry of boxes) {
       const b = entry.box;
@@ -276,7 +277,7 @@
       else if (Math.abs(up) < .5) {
         c = debug ? entry.cluster.debug : entry.cluster.colour; shade = .96 + .08 * hash(entry.index * 29 + 7);
         // painted plinth and cornice bands (colour only) on walls taller than a storey
-        if (entry.box.maxY - entry.cluster.minY > 2.2) { band[i * 2] = entry.cluster.minY; band[i * 2 + 1] = entry.box.maxY; }
+        { const top = entry.box.lookTop ?? entry.box.maxY; if (top - entry.cluster.minY > 2.2) { band[i * 2] = entry.cluster.minY; band[i * 2 + 1] = top; } }
       }
       else continue; // flat tops stay as paving, undersides untouched
       out[i * 4] = c.r * shade; out[i * 4 + 1] = c.g * shade; out[i * 4 + 2] = c.b * shade; out[i * 4 + 3] = 1; hits++;
