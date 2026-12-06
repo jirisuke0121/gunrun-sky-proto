@@ -1344,10 +1344,10 @@
   const snap = p => { let best = null; for (const s of MAP.solids) if (s.type !== 'mono' && p[0] > s.e0 && p[0] < s.e1 && p[1] > s.n0 && p[1] < s.n1 && s.h1 >= p[2] - 0.6 && s.h1 <= p[2] + 1.7) best = Math.max(best ?? -99, s.h1); return [p[0], p[1], best ?? p[2]]; };
   const api = { MAP, at, snap, build, finish, start, COLORS, startAt: null, startPose };
   // 12/06：人だけ縁をつかめない所（追手の経路は変えない）。下の屋根・床から一段上の屋根へ、全周どこからでもよじ登れた 2 か所
-  //   （tools/temple/roof-climb-scan.cjs：金堂の上の屋根 24/26 点・講堂の北の軒 14/14 点）。上がる道は、金堂＝裏の石段、講堂＝北回廊の屋根から南の軒。
+  //   （tools/temple/roof-climb-scan.cjs：金堂の上の屋根 24/26 点・講堂の北の軒 14/14 点）。上がる道は、金堂＝参道の正面（南面の中央）と裏の石段、講堂＝北回廊の屋根から南の軒。
   //   つかむ先（設計の座標）の範囲と、つかむ瞬間の体の高さ（跳んだ頂点は床 +1.3 m）で断る：below より低い／先より drop 以上低い。?tv=grabfree で前。
   const NO_GRAB = TV.has('grabfree') ? [] : [
-    { id: 'kondo-top', e0: 28.9, e1: 43.1, n0: 27.9, n1: 36.1, h0: 6.9, h1: 9.9, drop: 0.5 },
+    { id: 'kondo-top', e0: 28.9, e1: 43.1, n0: 27.9, n1: 36.1, h0: 6.9, h1: 9.9, drop: 0.5, open: [34, 38, 27.9, 29.6] }, // open：参道の正面（南面の中央 4 m）は設計の登り口（links7「金堂の下の屋根 → 上の屋根」）
     { id: 'kodo-north', e0: 23.9, e1: 48.1, n0: 56.4, n1: 58.1, h0: 6.1, h1: 6.3, below: 5.0 },
   ];
   api.NO_GRAB = NO_GRAB;
@@ -1357,7 +1357,7 @@
   const MAX_UP = 3.25;
   api.noGrab = (x, y, z, fromY, floorY) => { const e = x + MAP.origin.e, n = MAP.origin.n - z;
     if (!TV.has('grabfree') && floorY != null && y - floorY > MAX_UP && fromY - floorY < 1.5) return true;
-    return NO_GRAB.some(g => e > g.e0 && e < g.e1 && n > g.n0 && n < g.n1 && y > g.h0 && y < g.h1 && (g.below != null ? fromY < g.below : fromY < y - g.drop)); };
+    return NO_GRAB.some(g => e > g.e0 && e < g.e1 && n > g.n0 && n < g.n1 && y > g.h0 && y < g.h1 && !(g.open && e > g.open[0] && e < g.open[1] && n > g.open[2] && n < g.open[3]) && (g.below != null ? fromY < g.below : fromY < y - g.drop)); };
   root.skyTempleStart = () => (api.startAt ? startPose(api.startAt) : null);
   // 12/04：旧市街と同じ開幕（輸送機→パラグライダー→着地。paraglider-opening.js）。走者は輸送機から降り、着く場所を選ぶ。
   //   追手の最初の配置と開幕の木箱は、これまでの開始位置（山門の楼）から決める（追手の来方は今までと同じ）。投下点は境内の真ん中の上。
