@@ -54,10 +54,11 @@ export function vaultPose(just, phase) {
   if (just === 'wall') return { pitch: -TAU * smooth(.26, .86, p), twist: 0, roll: 0, clip: smooth(.3, .6, p) * (1 - smooth(.82, 1, p)) };
   // kick：膝を引いて蹴る（少し反る）→ 反動で後ろへ宙返り（0.5 付近で逆さ・開脚）→ 着地。
   if (just === 'kick') return { pitch: -.3 * smooth(0, .18, p) * (1 - smooth(.18, .32, p)) - TAU * smooth(.26, .88, p), twist: 0, roll: 0, clip: smooth(.35, .6, p) * (1 - smooth(.85, 1, p)) };
-  if (just === 'crowd') {
-    const lean = -.5 * smooth(0, .14, p);
-    return { pitch: lean + (TAU + .5) * smooth(.14, .9, p), twist: 0, roll: 0, clip: smooth(.12, .7, p) * (1 - smooth(.86, 1, p)) };
-  }
+  // 足がかりの連続（12/06 夜、auto-dodge.js の chain）。crowd：沈んで跳び、膝を引いて頭へ（回らない。最後は片足を下へ）。
+  // stomp：頭を蹴って伸身の前宙 → 三点着地。relay：頭を蹴って前宙 → 次の頭へ片足を下ろす。
+  if (just === 'crowd') return { pitch: -.3 * smooth(0, .18, p) * (1 - smooth(.3, .62, p)) + .12 * smooth(.6, 1, p), twist: 0, roll: 0, clip: 0 };
+  if (just === 'stomp') return { pitch: TAU * smooth(.1, .84, p), twist: 0, roll: 0, clip: smooth(.1, .5, p) * (1 - smooth(.84, 1, p)) };
+  if (just === 'relay') return { pitch: TAU * smooth(.08, .8, p), twist: 0, roll: 0, clip: smooth(.1, .5, p) * (1 - smooth(.8, 1, p)) };
   if (just) return { pitch: .25 * Math.sin(Math.PI * p), twist: 0, roll: TAU * smooth(.04, .82, p), clip: smooth(0, .7, p) };
   return { pitch: .55 * Math.sin(Math.PI * smooth(0, .9, p)), twist: 0, roll: 0, clip: smooth(0, .85, p) };
 }

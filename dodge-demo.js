@@ -1,0 +1,307 @@
+// 噛まれにいって自動のかわしを見る入口（2026-12-06 夜）：`index.html?dodgeDemo=1`（寺は `temple.html?dodgeDemo=1`）。
+// 本人の PC のブラウザで、5 つの技＋足がかりの連続を実際に出して、見た目を判断してもらうためのもの。
+//   - 画面の左の「かわしの確認」から場面を選ぶと、その技が出る場所へ移り、追手が 2.6 m 先から歩いてきて自分で噛む
+//     （噛ませるのは追手の普通の動き。技は auto-dodge.js がふだんどおり選ぶ）。動かずに待つだけでよい。
+//   - 「自由」：今いる所の周りに追手 3 体。ふつうに走って、噛まれにいく。
+//   - 追手は倒れない（撃っても体力が減らない）。自動射撃と自動のナイフは止める（正面 1.8 m の追手はナイフで先に払われて
+//     噛みに来ないため。保存される設定は元のまま）。ほかの追手・大物・夜の出来事は出ない。
+//   - ライフは減っても 3 に戻す。クールダウンは 1.5 s（auto-dodge.js の demoCooldown）。決めポーズは有効（?dodgePoses=0 で外す）。
+//   - 記録は channel:dev（本番のランキングに混ぜない。AGENTS.md 1 章）。ランは 2 分で終わる（終わったらもう一度スタート）。
+// tools/dodge-film.cjs も同じ場面づくり（findSpot・setup）で撮る。
+const TAU = Math.PI * 2;
+const SCENES = [
+  ['wall', '壁キック', '壁ぎわ。追手は壁の反対から'],
+  ['crowd', '群れ（頭を踏む）', '後ろ＋左右から 3 体'],
+  ['over', '倒立越え', '正面から'],
+  ['kick', '蹴り', '右から'],
+  ['roll', '前転', '後ろから'],
+  ['slide', 'スライディング', '頭上が低い所'],
+  ['chain', '足がかり ×3', '正面の追手の先に 2 体'],
+  ['free', '自由', '周りに 3 体。走って噛まれにいく'],
+];
+// 追手の来る向き（体の正面＝-Z、yaw 0 のとき）。
+const SIDE = { crowd: 0, over: Math.PI, kick: Math.PI / 2, roll: 0, chain: Math.PI };
+
+if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
+  const game = () => window.__game, sky = () => window.__skyInternals;
+  const own = new Set();
+  const spots = {};
+  let last = null, panel = null, statusEl = null, started = false, follow = null, pending = null;
+
+  const floorAt = (x, z, y) => sky().near(x - .05, z - .05, x + .05, z + .05).some(b => b.solid && !b.off && b.type !== 'mono' &&
+    x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && Math.abs(b.maxY - y) < .3);
+  // 16 方向のうち、reach m 先まで床があって体（高さ h）が通る向きの数。
+  const openDirs = (x, y, z, h = 3.6, reach = 5) => {
+    let n = 0;
+    for (let k = 0; k < 16; k++) {
+      const a = k * Math.PI / 8, ux = Math.sin(a), uz = Math.cos(a); let ok = true;
+      for (let d = .3; d <= reach && ok; d += .25) ok = sky().oe(x + ux * d, y + .1, z + uz * d, .35, h) && floorAt(x + ux * d, z + uz * d, y);
+      if (ok) n++;
+    }
+    return n;
+  };
+
+  // 追手を1体用意する（この入口の追手は倒れない・自動射撃しない）。
+  function zombie(i) {
+    const s = sky(), list = [...own].filter(z => !z.remove);
+    let z = list[i];
+    if (!z || z.dead) {
+      if (z) own.delete(z);
+      const c = game().P;
+      z = new s.ri(c.pos.x, c.pos.y + .01, c.pos.z + 30); s.Jt.push(z); own.add(z); z.__dodgeDemo = true;
+    }
+    return z;
+  }
+  function put(z, x, y, zz, extra = {}) {
+    z.pos.set(x, y, zz); z.vel.set(0, 0, 0);
+    Object.assign(z, { stun: 0, atkT: 0, atkCD: 0, act: null, stalker: false, dead: false, biteHold: false, biteCrowd: false, fall: null, rise: null, spawnT: 0, hp: Infinity }, extra);
+  }
+  // 使わない追手は片付ける（地図の下へ置くと落ちて倒されるので、消して、要るときに作り直す）。
+  function park(z) { z.dead = true; z.remove = true; own.delete(z); }
+  // この入口の追手以外は消す（湧きは suppressSpawns で止めている）。
+  function clearOthers() { for (const z of sky().Jt) if (!own.has(z) && !z.remove) { z.dead = true; z.remove = true; } }
+
+  function home(at, yaw) {
+    const g = game(), c = g.P;
+    window.skyAutoDodge?.reset(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel(); window.skyDodgeShow?.reset?.();
+    c.pos.set(at.x, at.y, at.z); c.vel.set(0, 0, 0); c.yaw = yaw; c.state = 'normal'; c.onGround = true; c.invuln = 0; c.catchCD = 0;
+    c.life = Math.max(c.life, 3);
+    for (let i = 0; i < 4; i++) g.playerStep(1 / 60);
+    c.pos.set(at.x, at.y, at.z); c.vel.set(0, 0, 0); c.yaw = yaw;
+    window.skyFollowCamera?.reset?.();
+  }
+
+  // その場所・向きで、ang の向き 0.8〜1.2 m から噛まれたら kind が出るか（動かさずに確かめる。auto-dodge.js の preview）。
+  // 追手が噛む位置は歩き方で少し変わるので、3 つの距離のどれでも同じ技になる所だけ。
+  function probe(at, yaw, ang, kind) {
+    const g = game(), c = g.P, A = zombie(0);
+    for (const z of own) if (z !== A) park(z);
+    c.vel.set(0, 0, 0); c.yaw = yaw; c.state = 'normal'; c.onGround = true;
+    // 噛まれる前に人は少し押されるので、0.2 m ずれても同じ技が出る所だけ（低い屋根の端で壁キックに変わった）。
+    for (const [ox, oz] of [[0, 0], [.2, 0], [-.2, 0], [0, .2], [0, -.2]]) {
+      c.pos.set(at.x + ox, at.y, at.z + oz);
+      if (!sky().oe(c.pos.x, at.y + .05, c.pos.z, .3, .9)) return false;
+      for (const d of [.8, 1, 1.2]) {
+        put(A, at.x + Math.sin(ang) * d, at.y, at.z + Math.cos(ang) * d);
+        if (window.skyAutoDodge.preview(A)?.kind !== kind) return false;
+      }
+    }
+    return true;
+  }
+  function findSpot(kind) {
+    if (spots[kind] !== undefined) return spots[kind];
+    const g = game(), nodes = g.NAV?.nodes || [];
+    const c = g.P, keep = { x: c.pos.x, y: c.pos.y, z: c.pos.z, yaw: c.yaw };
+    let best = null;
+    try {
+      if (kind in SIDE) {
+        // 6 m 先まで 16 方向のうち 14 方向が空いている所（追手は噛む前に人を 1.7 m まで押すので広めに）。足がかりは前に 9 m。
+        for (const n of nodes) {
+          if (Math.abs(n.x) > 70 || Math.abs(n.z) > 40) continue;
+          if (openDirs(n.x, n.y, n.z, 3.6, 6) < (kind === 'chain' ? 11 : 14)) continue;
+          const at = { x: n.x, y: n.y + .001, z: n.z };
+          if (kind === 'chain') {
+            // 足がかり：8 方向のどれかで、頭を 2 つ踏んで床へ下りられるか。
+            for (let k = 0; k < 8 && !best; k++) if (chainProbe(at, k * Math.PI / 4)) best = { home: at, yaw: k * Math.PI / 4, ang: k * Math.PI / 4 + Math.PI };
+            if (best) break;
+            continue;
+          }
+          best = { home: at, yaw: 0, ang: SIDE[kind] }; break;
+        }
+      } else if (kind === 'wall' || kind === 'slide') {
+        // 壁キック・スライディング：足場点を歩いて 8 方向から試す。周りが空いている所を優先（見やすい）。
+        for (const n of nodes) {
+          const at = { x: n.x, y: n.y + .001, z: n.z };
+          if (!sky().oe(at.x, at.y + .05, at.z, .35, kind === 'slide' ? 1 : 1.7)) continue;
+          const open = openDirs(at.x, at.y, at.z, kind === 'slide' ? 1 : 3.6, 3.5);
+          if (open < 5 || (best && open <= best.open)) continue;
+          for (let k = 0; k < 8; k++) {
+            const ang = k * Math.PI / 4;
+            // 追手が 2.6 m 先から歩いてこられる（床と体の入る空間が続く）。
+            let walk = true;
+            for (let d = .6; d <= 2.6 && walk; d += .2) { const x = at.x + Math.sin(ang) * d, z = at.z + Math.cos(ang) * d; walk = floorAt(x, z, at.y) && (d < 1.2 && kind === 'slide' ? true : sky().oe(x, at.y + .05, z, .3, 1.8)); }
+            if (!walk) continue;
+            // カメラの入る所：人の後ろ 3.5 m（目の高さ）が空いている（狭い路地では最初から寄って一人称になる。見本には向かない）。
+            let room = true;
+            for (let d = .4; d <= 3.5 && room; d += .3) room = sky().oe(at.x - Math.sin(ang) * d, at.y + 1.3, at.z - Math.cos(ang) * d, .2, .5);
+            if (!room) continue;
+            // 追手を正面に（カメラは人の後ろ、追手はその先から来る）。
+            if (probe(at, ang + Math.PI, ang, kind)) { best = { home: at, yaw: ang + Math.PI, ang, open }; break; }
+          }
+          if (best && best.open >= 9) break;
+        }
+      }
+    } finally {
+      c.pos.set(keep.x, keep.y, keep.z); c.yaw = keep.yaw;
+      for (const z of own) park(z);
+    }
+    spots[kind] = best;
+    return best;
+  }
+  // 足がかり：正面の追手を倒立越えした先と、その先 2.8 m に追手を置いて、頭を 2 つ踏めるか。
+  function chainProbe(at, yaw) {
+    const g = game(), c = g.P, [A, B, C] = [zombie(0), zombie(1), zombie(2)];
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    c.pos.set(at.x, at.y, at.z); c.yaw = yaw; c.state = 'normal'; c.onGround = true;
+    put(A, at.x + fx * .9, at.y, at.z + fz * .9); put(B, at.x + fx * 3.8, at.y, at.z + fz * 3.8, { spawnT: 999 }); put(C, at.x + fx * 6.6, at.y, at.z + fz * 6.6, { spawnT: 999 });
+    const r = window.skyAutoDodge.preview(A);
+    return r?.kind === 'over' && r.heads >= 2;
+  }
+
+  // 場面を作る。seed：追手の歩きの乱数（撮るときに同じ動きにする。省くと乱数はそのまま）。
+  function setup(kind, seed) {
+    const g = game(), s = sky(), c = g.P;
+    if (!g || g.mode !== 'play') { say('先に「スタート」でランを始めてください'); return false; }
+    clearOthers();
+    follow = null;
+    if (kind === 'free') { freeScene(); return true; }
+    const spot = findSpot(kind);
+    if (!spot) { say(`この地図では「${label(kind)}」の場所が見つかりませんでした`); return false; }
+    if (seed !== undefined) { let st = seed >>> 0; Math.random = () => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    const { home: at, yaw, ang } = spot;
+    home(at, yaw);
+    const Z = [zombie(0), zombie(1), zombie(2)];
+    const place = (z, a, d, extra) => put(z, at.x + Math.sin(a) * d, at.y, at.z + Math.cos(a) * d, extra);
+    // 追手は 2.6 m 先から歩いてきて、自分で噛む（最初に着いた1体は人を押してから噛むので、群れは近めから。スライディングの低い所は短いので 1 m）。
+    // 足がかり・スライディング・壁キックは、噛みかけ（atkT）で近くに置く：歩いてくると、噛むまでに人を 0.5〜1.8 m 押して（突き抜けて）、
+    // 先の 2 体と並ばない／低い屋根の下から押し出される、になった。
+    const close = kind === 'chain' || kind === 'slide' || kind === 'wall';
+    place(Z[0], ang, kind === 'crowd' ? 1.3 : kind === 'slide' ? 1 : close ? 1.1 : 2.6, close ? { atkT: .15 } : undefined);
+    if (kind === 'crowd') { place(Z[1], ang + 2.1, 1.5); place(Z[2], ang - 2.1, 1.5); }
+    if (kind === 'chain') { place(Z[1], ang, 3.8, { spawnT: 6 }); place(Z[2], ang, 6.6, { spawnT: 6 }); }
+    if (kind !== 'crowd' && kind !== 'chain') { park(Z[1]); park(Z[2]); }
+    last = kind;
+    say(`${label(kind)}：動かずに待つと、追手が噛みに来ます`);
+    window.__dodgeDemoRun = { kind, home: at, yaw, ang, startDodges: window.skyAutoDodge.counts.dodges, life: c.life };
+    return true;
+  }
+  // 自由：今いる所の周り 6〜8 m に 3 体。離れすぎたら近くへ戻す。
+  function freeScene() {
+    const c = game().P;
+    for (let i = 0; i < 3; i++) {
+      const z = zombie(i);
+      let placed = false;
+      for (let k = 0; k < 16 && !placed; k++) {
+        const a = i * TAU / 3 + k * .4, d = 6 + (k % 3);
+        const x = c.pos.x + Math.sin(a) * d, zz = c.pos.z + Math.cos(a) * d;
+        if (floorAt(x, zz, c.pos.y) && sky().oe(x, c.pos.y + .05, zz, .3, 1.8)) { put(z, x, c.pos.y + .01, zz); placed = true; }
+      }
+      if (!placed) park(z);
+    }
+    follow = true; last = 'free';
+    say('自由：ふつうに走って噛まれにいってください（追手は倒れません）');
+  }
+  function tick() {
+    requestAnimationFrame(tick);
+    // 一時停止（PC はマウスを出すのに Esc）の間に選んだ場面は、再開で始める。一時停止から戻っただけなら、いまの場面を続ける。
+    const g = game(); if (!g || g.mode !== 'play') { if (g?.mode !== 'pause') started = false; return; }
+    if (!started) { started = true; own.clear(); for (const k of Object.keys(spots)) delete spots[k]; const k = pending || 'free'; pending = null; setTimeout(() => { if (game()?.mode === 'play') { clearOthers(); setup(k); } }, 400); }
+    else if (pending) { const k = pending; pending = null; setup(k); }
+    const c = g.P;
+    if (c.life < 3) c.life = 3;
+    // 自動射撃を止める（正面 1.8 m の追手は、自動射撃がオンだとナイフで先に払われて噛みに来ない）。保存される設定は元のまま。
+    g.S.autoFire = false;
+    clearOthers();
+    if (follow && !c.onGround) return paintStatus();
+    if (follow) {
+      // 倒れた・落ちた・遠すぎる追手は片付けて、近く（7〜10 m）に出し直す。
+      for (const z of [...own]) if (z.remove || z.dead || z.pos.y < c.pos.y - 8 || Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) > 28) park(z);
+      for (let i = own.size; i < 3; i++) {
+        for (let k = 0; k < 16; k++) {
+          const a = Math.random() * TAU, d = 7 + Math.random() * 3, x = c.pos.x + Math.sin(a) * d, zz = c.pos.z + Math.cos(a) * d;
+          if (floorAt(x, zz, c.pos.y) && sky().oe(x, c.pos.y + .05, zz, .3, 1.8)) { put(zombie(own.size), x, c.pos.y + .01, zz); break; }
+        }
+      }
+    }
+    paintStatus();
+  }
+  const label = kind => SCENES.find(s => s[0] === kind)?.[1] || kind;
+  function say(text) { if (statusEl) statusEl.textContent = text; }
+  let lastInfo = '';
+  function paintStatus() {
+    if (!panel) return;
+    const info = document.body.dataset.skyAutoDodge || '';
+    if (info === lastInfo) return;
+    lastInfo = info;
+    try { const d = JSON.parse(info); panel.querySelector('.dd-last').textContent = `出た技：${label(d.kind)}${d.heads ? `（頭 ${d.heads}）` : ''}・${d.total}s・計 ${d.dodges} 回`; } catch {}
+  }
+  // スロー（dodge-show.js）の切り替え。dodge-show.js は後から読み込まれるので、付くまで待って印を合わせる。
+  function slowButtons() {
+    const mode = window.skyDodgeShow?.slowMode;
+    if (!mode) { setTimeout(slowButtons, 300); return; }
+    for (const b of panel.querySelectorAll('[data-slow]')) b.setAttribute('aria-pressed', String(b.dataset.slow === mode));
+  }
+  const SLOW = ['off', 'peak', 'full'];
+  // 欄から選ぶ。ランの最中でなければ（一時停止・ホーム）、次に始まる・再開したときに始める。
+  function pick(kind) {
+    const mode = game()?.mode;
+    if (mode === 'play') { setup(kind); return; }
+    pending = kind;
+    say(mode === 'pause' ? `「${label(kind)}」：再開すると始まります` : `「${label(kind)}」：スタートを押すと始まります`);
+  }
+  function build() {
+    const style = document.createElement('style');
+    style.textContent = `#dodgeDemo{position:fixed;left:8px;top:50%;transform:translateY(-50%);z-index:60;width:186px;padding:8px;border-radius:8px;background:#10201ee6;color:#e4f4ee;font:12px/1.35 system-ui,sans-serif;box-shadow:0 2px 10px #0006}
+#dodgeDemo h3{margin:0 0 4px;font-size:13px;letter-spacing:.04em}
+#dodgeDemo button{display:block;width:100%;margin:3px 0;padding:5px 6px;border:1px solid #7fe0c066;border-radius:5px;background:#1d3a35;color:#eafff6;font:600 12px/1.2 system-ui,sans-serif;text-align:left;cursor:pointer}
+#dodgeDemo button small{display:block;font-weight:400;color:#a8cfc2;font-size:10px}
+#dodgeDemo button:hover{background:#28524a}
+#dodgeDemo .dd-status,#dodgeDemo .dd-last{margin:5px 0 0;color:#cfe9df;font-size:11px}
+#dodgeDemo .dd-keys{margin:5px 0 0;color:#a8cfc2;font-size:10px;line-height:1.4}
+#dodgeDemo .dd-keys b{color:#eafff6}
+#dodgeDemo .dd-hide{position:absolute;right:6px;top:5px;width:auto;margin:0;padding:1px 6px;font-size:11px}
+#dodgeDemo .dd-slow{display:flex;align-items:center;gap:3px;margin-top:6px}
+#dodgeDemo .dd-slow span{flex:none;margin-right:2px;color:#a8cfc2;font-size:11px}
+#dodgeDemo .dd-slow button{flex:1;margin:0;padding:4px 2px;text-align:center;font-size:11px;white-space:nowrap}
+#dodgeDemo .dd-slow button[aria-pressed="true"]{background:#7fe0c0;color:#0c2420;border-color:#7fe0c0}
+#dodgeDemo.dd-min > :not(h3):not(.dd-hide){display:none}`;
+    document.head.appendChild(style);
+    panel = document.createElement('section');
+    panel.id = 'dodgeDemo'; panel.setAttribute('aria-label', 'かわしの確認');
+    panel.innerHTML = `<h3>かわしの確認（dev）</h3><button type="button" class="dd-hide">−</button>${SCENES.map(([k, t, d]) => `<button type="button" data-scene="${k}">${t}<small>${d}</small></button>`).join('')}<button type="button" data-scene="again">もう一度（R ではなく ↵ Enter）</button><div class="dd-slow" role="group" aria-label="スロー"><span>スロー</span><button type="button" data-slow="off">なし</button><button type="button" data-slow="peak">決めの一瞬</button><button type="button" data-slow="full">全編</button></div><p class="dd-keys">キー：<b>,</b> <b>.</b> 場面を送る／<b>Enter</b> もう一度／<b>0</b> スロー。マウスで押すときは Esc（一時停止）→ 選ぶ → 再開</p><p class="dd-status">スタートを押すと「自由」から始まります</p><p class="dd-last"></p>`;
+    for (const name of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) panel.addEventListener(name, e => e.stopPropagation());
+    panel.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.classList.contains('dd-hide')) { panel.classList.toggle('dd-min'); b.textContent = panel.classList.contains('dd-min') ? '+' : '−'; return; }
+      if (b.dataset.slow) { const show = window.skyDodgeShow; if (show) show.slowMode = b.dataset.slow; slowButtons(); b.blur(); return; }
+      const k = b.dataset.scene === 'again' ? last : b.dataset.scene;
+      if (k) pick(k);
+      b.blur();
+    });
+    document.body.appendChild(panel);
+    statusEl = panel.querySelector('.dd-status');
+    slowButtons();
+    // PC はラン中マウスが画面に固定されて欄を押せないので、キーでも選べる（, . で場面を送る・Enter でもう一度・0 でスロー）。
+    addEventListener('keydown', e => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '') || game()?.mode !== 'play') return;
+      const i = SCENES.findIndex(sc => sc[0] === last), n = SCENES.length;
+      if (e.key === 'Enter' && last) { e.preventDefault(); setup(last); }
+      else if (e.code === 'Period') { e.preventDefault(); setup(SCENES[(i + 1 + n) % n][0]); }
+      else if (e.code === 'Comma') { e.preventDefault(); setup(SCENES[(Math.max(i, 0) - 1 + n) % n][0]); }
+      else if (e.code === 'Digit0') { e.preventDefault(); const show = window.skyDodgeShow; if (show) { show.slowMode = SLOW[(SLOW.indexOf(show.slowMode) + 1) % SLOW.length]; slowButtons(); } }
+    });
+  }
+
+  // 湧き・大物・夜の出来事を止める（zombie-pursuit.js の口）。自動射撃はこの入口の追手を撃たない。記録は channel:dev。
+  function install() {
+    const search = window.skyZombieSearch, recoil = window.skyGunRecoil, rec = window.skyRunRecording;
+    if (!search || !recoil || !rec || !window.skyAutoDodge || !window.__game) return false;
+    search.suppressSpawns = () => true;
+    const canAutoFire = recoil.canAutoFire.bind(recoil);
+    recoil.canAutoFire = target => target?.__dodgeDemo ? false : canAutoFire(target);
+    // 設定の保存（各ページの Ua）に、この入口で止めた自動射撃を書かない。
+    const keepAutoFire = window.__game.S.autoFire, setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'gunrun-sky-proto-v1') try { const o = JSON.parse(value); if (o && typeof o === 'object') { o.autoFire = keepAutoFire; value = JSON.stringify(o); } } catch {}
+      return setItem.call(this, key, value);
+    };
+    const submit = rec.submit;
+    rec.submit = (record, ...rest) => submit({ ...record, channel: 'dev' }, ...rest);
+    document.body.dataset.skyDodgeDemo = 'on';
+    build(); requestAnimationFrame(tick);
+    return true;
+  }
+  const wait = setInterval(() => { if (install()) clearInterval(wait); }, 200);
+
+  window.skyDodgeDemo = { setup, findSpot, scenes: SCENES.map(s => s[0]), get own() { return [...own]; }, get last() { return last; } };
+}

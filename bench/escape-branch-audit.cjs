@@ -5,7 +5,8 @@ const {revealHomeControl}=require('./home-controls.cjs');
  server=spawn('python3',['-m','http.server','8786','--bind','127.0.0.1'],{stdio:'ignore'});
  for(let i=0;i<60;i++){if(await fetch('http://127.0.0.1:8786/').then(r=>r.ok,()=>false))break;await new Promise(r=>setTimeout(r,100));}
  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- for(const touch of [false,true])for(const map of ['index','canyon']){
+ // 渓谷は12/06に引退（canyon.html は旧市街へ転送される）ので、旧市街だけで回す。下の map==='canyon' の枝は転送後は動かない。
+ for(const touch of [false,true])for(const map of ['index']){
   const context=await browser.newContext({locale:'ja-JP',viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch});
   await context.addInitScript(()=>window.__hold=true);await context.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0,"ok":true}'}));
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(120000);

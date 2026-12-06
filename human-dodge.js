@@ -21,7 +21,10 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
 // 進みは zombie-vault.js の vaultPose の回転と合わせてある（宙返りの逆さの所で逆さの姿勢になる）。
 export const DODGE_MOVES = Object.freeze({
   wall: [[0, 'dodgeWallPlant'], [.18, 'dodgeWallStep'], [.3, 'dodgeKickOff'], [.48, 'parkourRoll_tuck'], [.68, 'dodgeLayout'], [.88, 'dodgeLand3'], [1, 'dodgeLand3']],
-  crowd: [[0, 'dodgeCrouch'], [.12, 'dodgeCrouch'], [.26, 'dodgeStomp'], [.48, 'dodgeLayout'], [.7, 'dodgeLayout'], [.88, 'dodgeLand3'], [1, 'dodgeLand3']],
+  // 12/06 夜：囲まれは足がかりの連続（床 → 頭 → 床）。crowd は頭へ跳ぶ区間、stomp は頭から床、relay は頭から次の頭。
+  crowd: [[0, 'dodgeCrouch'], [.18, 'dodgeCrouch'], [.5, 'dodgeChamber'], [.8, 'dodgeStomp'], [1, 'dodgeStomp']],
+  stomp: [[0, 'dodgeStomp'], [.1, 'dodgeStomp'], [.3, 'dodgeLayout'], [.6, 'dodgeLayout'], [.85, 'dodgeLand3'], [1, 'dodgeLand3']],
+  relay: [[0, 'dodgeStomp'], [.1, 'dodgeStomp'], [.32, 'parkourRoll_tuck'], [.58, 'dodgeLayout'], [.84, 'dodgeStomp'], [1, 'dodgeStomp']],
   over: [[0, 'dodgeReach'], [.18, 'dodgeReach'], [.45, 'dodgeHandstand'], [.6, 'dodgePike'], [.74, 'parkourRoll_tuck'], [.88, 'dodgeLand3'], [1, 'dodgeLand3']],
   kick: [[0, 'dodgeChamber'], [.18, 'dodgeKick'], [.3, 'dodgeKick'], [.5, 'dodgeSplit'], [.72, 'parkourRoll_tuck'], [.9, 'parkourLand_compress'], [1, 'parkourLand_compress']],
   roll: [[0, 'dodgeDive'], [.2, 'dodgeDive'], [.48, 'parkourRoll_tuck'], [.78, 'dodgeRise'], [1, 'dodgeRise']],
@@ -103,7 +106,8 @@ export function dodgePose(name) {
 // query：?dodgePoses=0|1（既定は iPhone 実機の測定が済むまで無効）、?layerCap=N（上限 N の端末を装う。検査用）。
 export function dodgePosesAllowed(gl, search = '', base = 256) {
   const q = new URLSearchParams(search);
-  const want = q.get('dodgePoses');
+  // ?dodgeDemo=1（噛まれにいって技を見る入口）は、決めた姿勢で見せる（?dodgePoses=0 で外せる）。
+  const want = q.get('dodgePoses') ?? (q.get('dodgeDemo') === '1' ? '1' : null);
   if (want !== '1') return { on: false, reason: want === '0' ? 'off' : 'default-off' };
   if (!gl) return { on: false, reason: 'no-gl' };
   const need = base + DODGE_POSES.length;

@@ -1,5 +1,5 @@
 import { createDetailRecorder } from './replay-detail.js?v=20261102-players-v1';
-import { createReplayScene } from './replay-scene.js?v=20261206-dodge-moves-v2';
+import { createReplayScene } from './replay-scene.js?v=20261206-dodge-show-v1';
 import { createReplayAudio } from './replay-audio.js?v=20261102-players-v1';
 import { formatReplayTime } from './replay-time.js?v=20261026-gear-polish-v1';
 import { MAP_VERSIONS, REPLAY_LIMIT, REPLAY_STEP, REPLAY_STATES, sampleReplay, validateGhost } from './replay-data.js?v=20261204-temple-board-v1';
