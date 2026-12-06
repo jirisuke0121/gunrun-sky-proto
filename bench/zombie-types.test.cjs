@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
   const models = [{ kind: 'unity-standard' }];
   const body = (kind = 'unity-standard', extra = {}) => {
     const meshes = shared.map(m => ({ isMesh: true, material: m }));
-    return { hp: 12, r: .3, dead: false, pushes: [], m: { src: { kind }, root: { scale: { v: 1, multiplyScalar(s) { this.v *= s; } }, traverse(fn) { meshes.forEach(fn); } }, meshes },
+    return { hp: 12, r: .3, dead: false, pushes: [], m: { src: { kind }, root: { scale: { v: 1, multiplyScalar(s) { this.v *= s; }, multiply(s) { this.v *= s.y; } }, traverse(fn) { meshes.forEach(fn); } }, meshes },
       hurt(amount, dx, dz, stun, push) { this.pushes.push(push); }, ...extra };
   };
   const game = { z: { t: 0, mission: null }, Jt: [], zombieModels: () => models };
@@ -56,5 +56,15 @@ const assert = require('node:assert/strict');
   const once = body('unity-evolved'); game.Jt = [once]; types.tick(); types.tick(); assert.equal(once.hp, 24);
   // Missions: off.
   game.z.mission = {}; const plain = body(); game.Jt = [plain]; types.tick(); assert.equal(plain.kind, undefined);
+  // 2026-12-06: dogs mixed into the ordinary respawns on tiers with `dogs` (one in six), faster and fragile.
+  game.z.mission = null; profile = { id: 'hard', dogs: 1 / 6 };
+  game.Jt = Array.from({ length: 1200 }, () => body()); types.tick();
+  const dogs = game.Jt.filter(z => z.kind === 'dog');
+  assert.ok(Math.abs(dogs.length / 1200 - 1 / 6) < .04, 'about one in six are dogs: ' + dogs.length);
+  assert.ok(dogs.every(z => z.dog && Math.abs(z.hp - 4) < 1e-9 && Math.abs(types.speed(z, 8) - 9.6) < 1e-9), 'dog: a third of the health, x1.2 speed');
+  assert.ok(game.Jt.filter(z => z.kind !== 'dog').every(z => z.kind === 'walker' && z.hp === 12 && types.speed(z, 8) === 8), 'the rest stay ordinary');
+  const mixedSpecial = [body('unity-standard', { boss: true }), body('unity-standard', { stalker: true })];
+  game.Jt = mixedSpecial; types.tick(); assert.ok(mixedSpecial.every(z => z.kind === undefined), 'bosses and stalkers never become dogs');
+  game.z.mission = {}; const noDog = body(); game.Jt = [noDog]; types.tick(); assert.equal(noDog.kind, undefined, 'no dogs in missions');
   console.log('PASS types: inert on ranked tiers, runner 6 hp x1.1 speed, brute 24 hp x0.88 speed half shove, shares, shared tint material, special bodies untouched');
 })().catch(e => { console.error(e); process.exit(1); });

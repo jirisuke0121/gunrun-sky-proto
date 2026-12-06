@@ -32,10 +32,10 @@ for (const [id, list] of Object.entries(lists)) {
 assert.ok(lists.easy.every(e => e.do === 'surge' && !e.dogs));
 // Easy and Normal land on the bells (Normal's last surge follows its squeeze in the same stage).
 for (const e of [...lists.easy, ...lists.normal]) assert.ok([30, 60, 90].includes(e.at) || (e.at === 96 && !e.name), `bell ${e.at}`);
-// Dogs only on Hard and above, never more than the bodies of their surge.
-for (const id of ['easy', 'normal']) assert.ok(lists[id].every(e => !e.dogs), id);
-assert.ok(lists.hard.some(e => e.dogs));
-for (const e of lists.hard) if (e.dogs) assert.ok(e.do === 'surge' && e.dogs <= e.n);
+// 2026-12-06: dogs are mixed into the ordinary respawns (challenge-difficulty.js `dogs`), not a stage of the script.
+for (const list of Object.values(lists)) assert.ok(list.every(e => !e.dogs));
+// Hard has two boss events (two bodies at 75 s, one more at 100 s; boss-zombie.js), the second before the push before dawn.
+assert.equal(lists.hard.filter(e => e.do === 'boss').length, 2);
 // The boss lands later than before (50 s), so Hard's hardest stretch moves toward the end.
 assert.ok(lists.hard.find(e => e.do === 'boss').at > 60);
 // The last stage of every tier is the push before dawn.

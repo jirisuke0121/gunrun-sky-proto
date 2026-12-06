@@ -3,7 +3,10 @@
 const assert = require('node:assert/strict');
 const P = require('../spawn-profile.js');
 
-for (const id of ['easy', 'normal', 'hard']) assert.equal(P.forProfile({ id }), null, `${id} は従来どおり`);
+for (const id of ['easy', 'normal']) assert.equal(P.forProfile({ id }), null, `${id} は従来どおり`);
+// 2026-12-06: ハードも余裕が最も短い地点を選ぶ（前から来る割合は従来の65%のまま）。
+assert.equal(P.forProfile({ id: 'hard' }).tight, true);
+assert.equal(P.forProfile({ id: 'hard' }).ahead, .65);
 assert.equal(P.forProfile(null), null);
 assert.equal(P.forProfile({ id: 'extreme' }).tight, true);
 assert.ok(P.forProfile({ id: 'extreme' }).ahead > .65, '前から来る割合は従来(65%)より多い');

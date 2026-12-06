@@ -25,7 +25,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
       await page.evaluate(() => document.getElementById('bStart').click());
       await page.waitForFunction(() => __skyInternals.modeRef() === 'play');
       const early = await page.evaluate(() => ({id: skyChallenge.id, events: __game.SCRIPT.map(e => e.do + '@' + (e.at ?? e.t)), pending: skyBossZombie.pending(), boss: !!skyBossZombie.boss, cap: skyChallenge.cap(0), initial: skyChallenge.initial(0), alive: __game.zombies.filter(z => !z.dead && !z.boss).length}));
-      assert.equal(early.id, 'hard'); assert.equal(early.cap, 8); assert.equal(early.initial, 8); assert.equal(early.alive, 8, 'eight ordinary zombies at start: ' + JSON.stringify(early)); assert.ok(early.events.includes('boss@75'), JSON.stringify(early)); assert.equal(early.boss, false, 'no boss at the start');
+      assert.equal(early.id, 'hard'); assert.equal(early.cap, 6); assert.equal(early.initial, 6); assert.equal(early.alive, 6, 'six ordinary zombies at start (2026-12-06): ' + JSON.stringify(early)); assert.ok(early.events.includes('boss@75'), JSON.stringify(early)); assert.equal(early.boss, false, 'no boss at the start');
       // Keep the player alive, then jump the clock to just before the event.
       await page.evaluate(() => { const s = __skyInternals; s.c.life = 99; s.z.t = Math.max(s.z.t, 72.3); __game.SCR.i = __game.SCRIPT.findIndex(e => e.do === 'boss'); });   // the jump would otherwise catch the earlier stages up first, one at a time
       await page.evaluate(() => stepFor(4));
@@ -75,7 +75,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
       // its warning until it lands, so the count and the refill below measure the ordinary spawning (kill lull 0 on Hard).
       await page.evaluate(() => { __skyInternals.z.t = 104; stepFor(4.5); });
       const population = await page.evaluate(() => ({ cap: skyChallenge.cap(0), count: __game.zombies.filter(z => !z.dead && !z.boss).length, interval: skyChallenge.interval(9), lull: skyChallenge.value('killLull', 9) }));
-      assert.equal(population.cap, 8); assert.equal(population.interval, .25); assert.equal(population.lull, 0);
+      assert.equal(population.cap, 8); assert.equal(population.interval, .6); assert.equal(population.lull, 0);
       assert.equal(population.count, 8, 'ordinary population reaches eight: ' + JSON.stringify(population));
       const replenished = await page.evaluate(() => {
         const target = __game.zombies.find(z => !z.dead && !z.boss); target.hurt(999, 1, 0, 1.2, 9);

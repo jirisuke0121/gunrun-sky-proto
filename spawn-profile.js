@@ -1,5 +1,5 @@
 // Where pursuers appear, per difficulty.
-// easy / normal / hard keep exactly the placement they had (first acceptable site wins), so the ranked tiers
+// easy / normal keep exactly the placement they had (first acceptable site wins), so the ranked tiers
 // and their record version are untouched. Only tiers listed with `tight` change how a site is chosen.
 //
 // 'tight' (trial tier): the squeeze planner and the ambush look at several acceptable sites and take the one that
@@ -10,7 +10,8 @@
   const table = Object.freeze({
     easy: null,
     normal: null,
-    hard: null,
+    // 2026-12-06: Hard takes the tight site choice too (with its own 3.2 s margin), keeping its 65% ahead share.
+    hard: Object.freeze({ tight: true, ahead: .65, samples: 4 }),
     // ahead: share of ambushes placed in front (65% before); samples: extra ambush sites compared.
     extreme: Object.freeze({ tight: true, ahead: .8, samples: 4 }),
   });

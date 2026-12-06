@@ -55,13 +55,14 @@ const port = process.env.TYPES_PORT || '8881', base = `http://127.0.0.1:${port}/
     // B. Runs
     const h = runs.hard, x = runs.extreme;
     assert.ok(h.t >= SECONDS - .1 && x.t >= SECONDS - .1, 'both runs lasted');
-    assert.deepEqual(h.kinds, {}, 'Hard has no kinds');
+    // 2026-12-06: Hard mixes dogs into the respawns (one in six); every other body stays an ordinary walker.
+    assert.ok(Object.keys(h.kinds).every(k => k === 'walker' || k === 'dog') && h.kinds.walker > 0, 'Hard: only walkers and dogs ' + JSON.stringify(h.kinds));
     // Only nine bodies spawn in this run (no kills), so whether one of them rolls a runner (31% each) depends on the seed;
     // 2026-11-24 the townsfolk models changed how many random numbers object ids take, and this seed now draws none.
     // The shares are checked over 400 bodies in zombie-types.test.cjs; here: the run works and the brute look is loaded.
-    assert.ok(x.kinds.walker > 0 && x.kinds.brute > 0 && x.evolved > 0 && x.stats.walker + x.stats.runner + x.stats.brute === Object.values(x.kinds).reduce((a, b) => a + b, 0), 'walkers and brutes appear, every body got a kind ' + JSON.stringify(x.kinds) + ' assigned ' + JSON.stringify(x.stats));
+    assert.ok(x.kinds.walker > 0 && x.kinds.brute > 0 && x.evolved > 0 && x.stats.walker + x.stats.runner + x.stats.brute + x.stats.dog === Object.values(x.kinds).reduce((a, b) => a + b, 0), 'walkers and brutes appear, every body got a kind ' + JSON.stringify(x.kinds) + ' assigned ' + JSON.stringify(x.stats));
     // Routing is Hard's own; the search count is printed for reference only (it varies run to run).
     assert.deepEqual(errors, [], 'no page errors');
-    console.log(`PASS trial tier: ${SECONDS} s run without errors, kinds ${JSON.stringify(x.kinds)} (${x.hp.join(' ')}), searches ${(x.searches / x.t).toFixed(1)}/s vs Hard ${(h.searches / h.t).toFixed(1)}/s`);
+    console.log(`PASS trial tier (Hard kinds ${JSON.stringify(h.kinds)}): ${SECONDS} s run without errors, kinds ${JSON.stringify(x.kinds)} (${x.hp.join(' ')}), searches ${(x.searches / x.t).toFixed(1)}/s vs Hard ${(h.searches / h.t).toFixed(1)}/s`);
   } finally { await browser.close(); server.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

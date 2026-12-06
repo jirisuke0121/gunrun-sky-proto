@@ -8,14 +8,18 @@
   const maxAlive = 6, corpseMinimum = .65;
   const levels = [
     { id: 'easy', lives: 8, spacing: 1, health: 4, name: 'イージー', note: '基本のジャンプや段差移動を使い、余裕をもって逃げる', startSpeed: 4.3, maxSpeed: 5.4, counts: [3, 4, 5], initial: 3, interval: 2.2, flank: .05, ahead: .1, drop: 0, lull: 5, quiet: 0, lead: 6, warn: 2.5 },
-    { id: 'normal', lives: 5, spacing: 4, health: 8, name: 'ノーマル', note: '段差・隙間・壁走りで繰り返し追跡を引き離す。銃で逃げる時間を作る', startSpeed: 6, maxSpeed: 6.8, counts: [4, 5, 6], initial: 4, interval: 1.6, flank: .3, ahead: .35, drop: .15, lull: 4, quiet: 18, lead: 5, warn: 2.5 },
-    { id: 'hard', lives: 3, spacing: 4, health: 12, name: 'ハード', note: '技を連続させ、敵の配置から着地点と逃走路を選ぶ。銃は押し落としと足止めに使う', startSpeed: 6.8, maxSpeed: 8, counts: [8, 8, 8], initial: 8, interval: .25, flank: .5, ahead: .5, drop: .25, lull: 0, quiet: 12, lead: 4, warn: 2.2 },
+    { id: 'normal', lives: 5, spacing: 4, health: 8, name: 'ノーマル', note: '段差・隙間・壁走りで繰り返し追跡を引き離す。銃で逃げる時間を作る', startSpeed: 6, maxSpeed: 6.8, counts: [4, 5, 6], initial: 4, interval: 1.6, flank: .3, ahead: .35, drop: .15, lull: 4, quiet: 18, lead: 5, warn: 2.5, dogs: 1 / 6 },
+    { id: 'hard', lives: 3, spacing: 4, health: 12, name: 'ハード', note: '技を連続させ、敵の配置から着地点と逃走路を選ぶ。銃は押し落としと足止めに使う', startSpeed: 6.8, maxSpeed: 8, counts: [6, 7, 8, 8, 8, 8], initial: 6, interval: .6, flank: .5, ahead: .5, drop: .25, lull: 0, quiet: 12, lead: 3.2, warn: 2.2, dogs: 1 / 6 },
     // Trial tier (2026-11-12): Hard's bodies, speed, health and routing, plus zombie kinds (zombie-types.js): a fast
     // fragile runner and a slow tough brute among the ordinary ones. It is not part of the shared ranking: from
     // 2026-11-29 it has its own board (scored like Hard ×1.2, ranked-rules.js `separate`), never mixed into the shared one.
-    { id: 'extreme', lives: 3, spacing: 4, health: 12, name: '超ベリーハード', note: 'ハードの追跡に、足の速い個体（体力半分）と倒れにくい個体（体力2倍・押しても動きにくい）が混ざる', startSpeed: 6.8, maxSpeed: 8, counts: [8, 8, 8], initial: 8, interval: .25, flank: .5, ahead: .5, drop: .25, lull: 0, quiet: 12, lead: 3.2, warn: 2.2, trial: true, types: true },
+    { id: 'extreme', lives: 3, spacing: 4, health: 12, name: '超ベリーハード', note: 'ハードの追跡に、足の速い個体（体力半分）と倒れにくい個体（体力2倍・押しても動きにくい）が混ざる', startSpeed: 6.8, maxSpeed: 8, counts: [6, 7, 8, 8, 8, 8], initial: 6, interval: .6, flank: .5, ahead: .5, drop: .25, lull: 0, quiet: 12, lead: 2.5, warn: 2.2, trial: true, types: true, dogs: 1 / 6 },
     { id: 'legacy', name: '自由調整', note: '従来の設定・追跡者・ランキング', counts: [] },
   ];
+  // 2026-12-06 (docs/DIFFICULTY_REVIEW_2026-12-06.md): each tier adds a new way of being attacked instead of every
+  // number jumping at once. Hard opens with 6 bodies (7 at 20 s, 8 from 40 s) and refills every 0.6 s, so the run
+  // gets harder bell by bell; its escape margin is 3.2 s with the tight site choice (spawn-profile.js), so a memorised
+  // exit is not always the one left open. `dogs`: share of ordinary respawns that come as dogs (zombie-types.js).
   const presets = levels.filter(p => p.id !== 'legacy');
   // Hard and the trial tier above it share the eight-body budget and the scripted events.
   const hardLike = p => p?.id === 'hard' || p?.id === 'extreme';
@@ -181,7 +185,7 @@
     custom.checked = selected === 'legacy';
     custom.disabled = game.modeRef() !== 'menu';
     document.getElementById('challengeDescription').textContent = preset
-      ? `${p.note}。ライフ${p.lives}。群れの上限 ${p.counts.join(' → ')}体、体力 ${p.health}（HGで${p.health}発）、通常追跡 ${range(p).start.toFixed(1)} → ${range(p).end.toFixed(1)}m/s。死体を含め通常ゾンビの表示は最大${hardLike(p) ? 8 : maxAlive}体。引き離しても追跡は続きます。${p.trial ? '試作のためランキング対象外（記録は保存されます）。' : ''}`
+      ? `${p.note}。ライフ${p.lives}。群れの上限 ${[...new Set(p.counts)].join(' → ')}体、体力 ${p.health}（HGで${p.health}発）、通常追跡 ${range(p).start.toFixed(1)} → ${range(p).end.toFixed(1)}m/s。死体を含め通常ゾンビの表示は最大${hardLike(p) ? 8 : maxAlive}体。引き離しても追跡は続きます。${p.trial ? '試作のためランキング対象外（記録は保存されます）。' : ''}`
       : 'メニューのゾンビ調整値を使います。6体の表示制限は対象外で、数を増やすほど負荷も増えます。これまでの記録はこちら。';
     document.getElementById('challengeSettingsNote').textContent = preset
       ? `${p.name}：移動・戦闘の条件は固定です。得点倍率はイージー×1.0・ノーマル×1.1・ハード×1.2。全難易度のスコアを同じランキングで競います。カメラ・感度・音量・画質は変更できます。${window.skyDevMode ? '個別に調整する場合はホームの詳細設定で「自由調整」を有効にします。' : ''}`

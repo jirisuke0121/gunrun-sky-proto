@@ -35,10 +35,14 @@ assert.equal(boss.pending(), true, 'second boss remains pending');
 assert.equal(boss.spawn(g, sky, challenge()), true);
 assert.equal(boss.pending(), false);
 assert.equal(g.zombies.length, 2);
-assert.equal(boss.spawn(g, sky, challenge()), false, 'only two bosses per run');
+assert.equal(boss.spawn(g, sky, challenge()), false, 'the first event brings two bosses');
 g.zombies[0].dead = true; assert.equal(boss.active(), true, 'second boss stays active');
 g.zombies[1].dead = true; assert.equal(boss.active(), false);
-assert.equal(boss.request(), false, 'bosses do not respawn after death');
+// 2026-12-06: a later event (Hard 1:40) brings one more, three at most a run.
+assert.equal(boss.request(), true, 'a later boss event'); assert.equal(boss.spawn(g, sky, challenge()), true);
+assert.equal(boss.pending(), false); assert.equal(boss.spawn(g, sky, challenge()), false, 'one body for a later event');
+assert.equal(g.zombies.length, 3);
+assert.equal(boss.request(), false, 'three bosses at most a run');
 z.hurt(1, 1, 0, .6, 7.8); assert.deepEqual(z.hurtArgs, [1, 1, 0, 0, 7.8 * c.shoveLight], 'hurt goes through the heavy-body reaction');
 boss.begin(); assert.equal(boss.boss, null, 'a new run starts without a boss');
-console.log('PASS boss zombie: health x5, placement, light-hit reaction, two per run, safe fallbacks');
+console.log('PASS boss zombie: health x5, placement, light-hit reaction, two on the first event, one more later, three at most, safe fallbacks');

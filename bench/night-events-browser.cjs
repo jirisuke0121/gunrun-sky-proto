@@ -106,7 +106,8 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
       const arrive = e.at ?? e.t;
       if (arrive > r.t) continue;
       let ok = false, late = null;
-      if (e.do === 'boss') { ok = r.boss?.spawns > 0; late = 0; }
+      // Hard has two bosses (2026-12-06): the n-th boss event counts when n bosses have spawned.
+      if (e.do === 'boss') { ok = (r.boss?.spawns || 0) > r.script.filter(x => x.do === 'boss' && x.t < e.t).length; late = 0; }
       else {
         // The log entry that belongs to this event: the first one at or after its trigger and before the next event's trigger.
         const next = r.script.find(x => (x.t > e.t) && x.do !== 'note');
@@ -128,7 +129,8 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
     s.n++; if (row.ok) { s.ok++; if (row.late !== null) s.late.push(row.late); }
   }
   const total = rows.length, ok = rows.filter(r => r.ok).length;
-  const dogs = runs.map(r => ({tier: r.tier, trail: r.trail, planned: r.script.reduce((n, e) => n + (e.dogs || 0), 0), born: r.born.filter(b => b.dog).length}));
+  // 2026-12-06: dogs come from the ordinary respawns (one in six on Normal and above), not from the script.
+  const dogs = runs.map(r => { const bodies = r.born.filter(b => !b.boss); return {tier: r.tier, trail: r.trail, bodies: bodies.length, born: bodies.filter(b => b.dog).length}; });
   console.log(JSON.stringify({total, ok, rate: +(ok / Math.max(1, total)).toFixed(3), duplicates: dup, dogs,
     byEvent: Object.fromEntries(Object.entries(summary).map(([k, s]) => [k, {n: s.n, ok: s.ok, maxLate: s.late.length ? Math.max(...s.late) : null}]))}, null, 1));
   const errors = runs.flatMap(r => r.errors);
@@ -138,6 +140,8 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
     if (errors.length) throw new Error('page errors');
     if (ok / total < .9) throw new Error(`events happened ${ok}/${total} (< 90%)`);
     if (dup) throw new Error(`${dup} events spawned more than once`);
-    if (dogs.some(d => d.born > d.planned)) throw new Error('more dogs than the script plans: ' + JSON.stringify(dogs));
+    if (dogs.some(d => d.tier === 'easy' && d.born)) throw new Error('dogs on Easy: ' + JSON.stringify(dogs));
+    const mixed = dogs.filter(d => d.tier !== 'easy'), share = mixed.reduce((n, d) => n + d.born, 0) / Math.max(1, mixed.reduce((n, d) => n + d.bodies, 0));
+    if (mixed.length && (share < .08 || share > .28)) throw new Error(`dog share ${share.toFixed(2)} (expected about 1/6)`);
   }
 })().catch(e => { console.error(e); process.exit(1); });

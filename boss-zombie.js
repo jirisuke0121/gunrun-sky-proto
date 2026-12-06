@@ -1,12 +1,14 @@
 // Boss zombie (hard only): the big chaser that used to be an unkillable "stalker", now a normal zombie with
 // five times the health. It is a slow-to-wear-down threat to shake off, not a gun sponge: the pistol carries
 // far fewer rounds than 5x a hard zombie's health, so it is mostly escaped, knocked off high ground or kicked.
-// It spawns from the `boss` script event (challenge-difficulty.js) as two bodies outside the ordinary-zombie budget,
-// so it arrives on time even when the ordinary crowd is full; nothing living is removed to make room for it.
+// It spawns from the `boss` script event (night-events.js) outside the ordinary-zombie budget, so it arrives on time
+// even when the ordinary crowd is full; nothing living is removed to make room for it. The first event of a run
+// brings two bodies; 2026-12-06 a later event (Hard 1:40) brings one more, three at most a run.
 (function (root) {
   const CONFIG = Object.freeze({
     healthMultiplier: 5, scale: 1.4, radius: .38, height: 2.2, speedMul: .95,
     minDistance: 22, maxDistance: 48, retrySeconds: .25, riseSeconds: 1.2,
+    firstEvent: 2, laterEvent: 1, maxPerRun: 3,
     // Light hits (pistol, knife) neither stun-lock nor shove it; a kick or a stomp still moves it.
     lightStun: 1, lightPush: 8.5, shoveLight: .2, shoveHeavy: .5, stunHeavy: .5,
   });
@@ -27,17 +29,23 @@
   // 0..1 for the HUD bar; never negative, never above full.
   const fraction = (hp, max) => max > 0 ? Math.min(1, Math.max(0, hp / max)) : 0;
 
-  const state = { want: false, bosses: [], lastT: 0, spawns: 0, timer: 0, bar: null, previewAsked: false };
+  const state = { want: false, bosses: [], lastT: 0, spawns: 0, allow: 0, timer: 0, bar: null, previewAsked: false };
 
   function reset() {
-    state.want = false; state.bosses = []; state.lastT = 0; state.spawns = 0; state.previewAsked = false;
+    state.want = false; state.bosses = []; state.lastT = 0; state.spawns = 0; state.allow = 0; state.previewAsked = false;
     hideBar();
   }
   const begin = reset;
   // True from the moment the event fires until a spawn point has been found and the boss exists.
-  const pending = () => state.want && state.spawns < 2;
+  const pending = () => state.want && state.spawns < state.allow;
   const active = () => state.bosses.some(b => !b.dead && !b.remove);
-  function request() { if (state.spawns < 2) state.want = true; return state.want; }
+  // Each boss event raises how many may exist this run: two for the first, one for each later one.
+  function request() {
+    const add = state.allow ? CONFIG.laterEvent : CONFIG.firstEvent;
+    state.allow = Math.min(CONFIG.maxPerRun, Math.max(state.allow, state.spawns) + add);
+    if (state.spawns < state.allow) state.want = true;
+    return state.want;
+  }
 
   function ensureBar() {
     if (state.bar || typeof document === 'undefined') return state.bar;
@@ -95,7 +103,7 @@
 
   // Place the boss on a walkable, well-connected node far from the player that its route can actually reach.
   function spawn(game = root.__game, sky = root.__skyInternals, challenge = root.skyChallenge) {
-    if (!game?.NAV || !game.P || !game.Zombie || !challenge?.profile?.() || state.spawns >= 2) return false;
+    if (!game?.NAV || !game.P || !game.Zombie || !challenge?.profile?.() || state.spawns >= state.allow) return false;
     const { nodes, out } = game.NAV, reach = root.skySpawnReach;
     const node = pick(nodes, game.P.pos, Math.random, n => {
       const cost = game.FIELD[n.id], straight = Math.hypot(n.x - game.P.pos.x, n.z - game.P.pos.z);
@@ -109,7 +117,7 @@
     const zombie = dress(new game.Zombie(point.x, point.y, point.z), base);
     zombie.bornDistance = Math.hypot(point.x - game.P.pos.x, point.z - game.P.pos.z);
     game.zombies.push(zombie);
-    state.bosses.push(zombie); state.spawns++; if (state.spawns >= 2) state.want = false;
+    state.bosses.push(zombie); state.spawns++; if (state.spawns >= state.allow) state.want = false;
     sky?.rn?.('ボスが現れた');
     try { sky?.Tt?.roar?.(0, .95); } catch {}
     return true;

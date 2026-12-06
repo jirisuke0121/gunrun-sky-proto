@@ -12,7 +12,7 @@ const port = process.env.SPAWN_PROFILE_PORT || '8879', base = `http://127.0.0.1:
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const errors = [];
   try {
-    for (const url of ['index.html', 'canyon.html']) for (const tier of ['hard', 'extreme']) {
+    for (const url of ['index.html', 'canyon.html', 'temple.html']) for (const tier of ['normal', 'hard', 'extreme']) {
       const page = await (await browser.newContext({ viewport: { width: 480, height: 270 } })).newPage();
       page.on('pageerror', e => errors.push(`${url} ${tier}: ${e.message}`));
       await page.route('https://**/*', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"top":[],"total":0}' }));
@@ -38,13 +38,14 @@ const port = process.env.SPAWN_PROFILE_PORT || '8879', base = `http://127.0.0.1:
         }
         return { t: g.GAME.t, minimum, picks, compared, forProfile: C.profile() && !!SP.forProfile(C.profile()) };
       }, tier);
-      if (tier === 'hard') {
-        assert.equal(out.forProfile, false, `${url} hard は従来の選び方`);
-        assert.equal(out.picks.length, 0, `${url} hard で「余裕が最も短い地点」の選択が呼ばれた`);
-        assert.equal(out.compared.length, 0, `${url} hard で地点の比較が呼ばれた`);
+      if (tier === 'normal') {
+        assert.equal(out.forProfile, false, `${url} normal は従来の選び方`);
+        assert.equal(out.picks.length, 0, `${url} normal で「余裕が最も短い地点」の選択が呼ばれた`);
+        assert.equal(out.compared.length, 0, `${url} normal で地点の比較が呼ばれた`);
       } else {
-        assert.equal(out.forProfile, true, `${url} extreme は新しい選び方`);
-        assert.equal(out.minimum, 3.2);
+        // 2026-12-06: ハードも余裕が最も短い地点を選ぶ（下限はハード 3.2 秒、超ベリーハード 2.5 秒）。
+        assert.equal(out.forProfile, true, `${url} ${tier} は余裕が最も短い地点を選ぶ`);
+        assert.equal(out.minimum, tier === 'hard' ? 3.2 : 2.5);
         const found = out.picks.filter(p => p.n);
         assert.ok(found.length >= 1, `${url} 挟み撃ちの候補が一度も見つからなかった (t=${out.t.toFixed(0)}, 試行 ${out.picks.length})`);
         for (const p of found) {

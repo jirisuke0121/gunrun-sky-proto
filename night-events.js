@@ -8,9 +8,9 @@
 //            the direction pins, so an event is something to see coming and get ready for, not a sudden spike.
 //   hold     ordinary respawns pause for HOLD seconds before an event, so a body the player has just shot down leaves
 //            a slot free for it (the population budget itself, 6 / 8 bodies, is unchanged).
-//   dogs     Hard only: small, fast, fragile pursuers (zombie-types.js `dog`: ×1.3 speed, a quarter of the health,
-//            3 pistol rounds on Hard). They move like every other zombie (jumps, climbs, beams), so they need no
-//            routing of their own. They come as a stage, never mixed in at random.
+//   dogs     2026-12-06: no longer a stage of their own. Dogs are mixed into the ordinary respawns on Normal and above
+//            (challenge-difficulty.js `dogs`, zombie-types.js `dog`: ×1.2 speed, a third of the health). A surge
+//            may still carry `dogs: n` (index.html honours it), but the script no longer uses it.
 //
 // It decides what and when; index.html places the bodies (its surge / squeeze code, with the culling and the escape
 // forecast it already had). No rule outside the script changes: speed, health and budget tables stay in
@@ -31,11 +31,12 @@
     ],
     hard: [
       { at: 30, do: 'squeeze', front: 1, back: 1, name: '回り込み' },
-      { at: 45, do: 'surge', n: 2, dogs: 2, name: '犬の群れ' },
+      { at: 45, do: 'surge', n: 2, name: '群れが来る' },
       { at: 60, do: 'squeeze', front: 1, back: 1, name: '挟み撃ち' },
       { at: 75, do: 'boss', name: '大物' },
       { at: 90, do: 'squeeze', front: 2, back: 2, name: '包囲' },
-      { at: 105, do: 'surge', n: 2, dogs: 1, name: '夜明け前の総攻め' },
+      { at: 100, do: 'boss', name: '大物' },   // 2026-12-06: one more boss (the 75 s event brings two; boss-zombie.js: three at most a run)
+      { at: 108, do: 'surge', n: 2, name: '夜明け前の総攻め' },
     ],
   };
   PLAN.extreme = PLAN.hard;   // the trial tier keeps Hard's night and adds its own zombie kinds
