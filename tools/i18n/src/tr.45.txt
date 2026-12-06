@@ -1,0 +1,15 @@
+# 2026-12-06 docs/FIRST_GOAL_2026-12-06.md STEP 1 (1037-1040) and STEP 3 guided night (1041-1050)
+1037 Şafağa kadar hayatta kal.
+1038 Güneş doğunca zombiler hareket edemez. O zamana kadar çatılarda koşmaya devam et.
+1039 Şafağa kadar hayatta kal!
+1040 Şafağa kadar zombilerden hayatta kal. Kaçış yolunu sen seç; silah zaman kazanman için otomatik nişan alıp ateş eder.
+1041 Sonraki çatıya git
+1042 Şafağa kadar hayatta kal
+1043 Kovalayanlardan kaç. Güneş doğunca zombiler hareket edemez
+1044 Güneş doğdu
+1045 Zombiler artık hareket edemez
+1046 Sol başparmağınla kaç
+1047 WASD ile kaç
+1048 Şafak
+1049 Gerçek oyun: bu, şafağa kadar 2 dakika.
+1050 Gerçek oyun: bu, 2 dakika boyunca.

@@ -128,25 +128,11 @@
   // otherwise; the line is the one word that says "success" (5 languages through i18n.js).
   let sealEl = null;
   function seal() {
-    if (!doc?.body || params.get('seal') === '0') return;
+    if (!doc?.body || params.get('seal') === '0' || !root.skyDawn?.seal) return;
     sealEl?.remove();
-    const el = sealEl = doc.createElement('div'); el.id = 'dawnSeal'; el.setAttribute('role', 'status');
-    el.innerHTML = '<i aria-hidden="true"></i><b>夜を越えた</b>';
-    doc.body.append(el);
-    const W = root.innerWidth || 844, H = root.innerHeight || 390, box = el.getBoundingClientRect();
-    const endX = (W - box.width) / 2, endY = Math.max(6, H * .06);
+    // the mark itself is shared with the guided course's dawn (dawn.js seal(), 12/06)
     const from = doc.querySelector('#dawnGauge')?.getBoundingClientRect(), clock = doc.querySelector('#unityScoreHud .unity-counter')?.getBoundingClientRect();
-    const src = from && from.width ? from : clock && clock.width ? clock : null;
-    const sx = src ? src.left + src.width / 2 - box.width / 2 : endX, sy = src ? src.top + src.height / 2 - box.height * .35 : endY;
-    const small = src ? Math.max(.12, Math.min(.4, src.height / box.height)) : .6;
-    const at = (x, y, k) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${k})`;
-    const still = reduced();
-    const frames = still
-      ? [{ transform: at(endX, endY, 1), opacity: 0 }, { transform: at(endX, endY, 1), opacity: 1, offset: .12 }, { transform: at(endX, endY, 1), opacity: 1, offset: .82 }, { transform: at(endX, endY, 1), opacity: 0 }]
-      : [{ transform: at(sx, sy, small), opacity: .9 }, { transform: at(endX, endY + 6, 1.12), opacity: 1, offset: .2, easing: 'ease-out' }, { transform: at(endX, endY, 1), opacity: 1, offset: .28 },
-        { transform: at(endX, endY, 1), opacity: 1, offset: .84 }, { transform: at(endX, endY - 8, 1.04), opacity: 0 }];
-    try { el.animate(frames, { duration: 3000, fill: 'forwards', easing: 'ease-in-out' }).onfinish = () => { if (sealEl === el) { el.remove(); sealEl = null; } }; }
-    catch { setTimeout(() => el.remove(), 3000); }
+    sealEl = root.skyDawn.seal(doc, root, { from: from && from.width ? from : clock, still: reduced(), done: el => { if (sealEl === el) sealEl = null; } });
   }
   api.sealed = () => !!sealEl;
   api.hold = () => (active ? (skipped ? 0 : length) : PLAIN); // skipped: the result at once

@@ -1,0 +1,15 @@
+# 2026-12-06 docs/FIRST_GOAL_2026-12-06.md STEP 1 (1037-1040) and STEP 3 guided night (1041-1050)
+1037 Sobreviva até o amanhecer.
+1038 Quando o sol nascer, os zumbis não conseguem se mexer. Até lá, continue correndo pelos telhados.
+1039 Sobreviva até o amanhecer!
+1040 Sobreviva aos zumbis até o amanhecer. Escolha sua rota de fuga; a arma mira e atira sozinha para ganhar tempo.
+1041 Vá para o próximo telhado
+1042 Sobreviva até o amanhecer
+1043 Fuja dos perseguidores. Quando o sol nascer, os zumbis param de se mexer
+1044 O sol nasceu
+1045 Os zumbis não conseguem mais se mexer
+1046 Corra com o polegar esquerdo
+1047 Corra com WASD
+1048 Amanhecer
+1049 A partida real: isto, por 2 minutos até o amanhecer.
+1050 A partida real: isto, por 2 minutos.

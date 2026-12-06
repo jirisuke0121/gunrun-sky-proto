@@ -1,0 +1,15 @@
+# 2026-12-06 docs/FIRST_GOAL_2026-12-06.md STEP 1 (1037-1040) and STEP 3 guided night (1041-1050)
+1037 Sống sót đến bình minh.
+1038 Khi mặt trời mọc, lũ zombie sẽ không thể cử động. Cho đến lúc đó, hãy chạy trên các mái nhà.
+1039 Sống sót đến bình minh!
+1040 Sống sót trước lũ zombie đến bình minh. Tự chọn đường thoát; súng sẽ tự ngắm và bắn để câu thêm thời gian.
+1041 Đến mái nhà tiếp theo
+1042 Sống sót đến bình minh
+1043 Chạy tránh kẻ truy đuổi. Khi mặt trời mọc, zombie sẽ không thể cử động
+1044 Mặt trời đã mọc
+1045 Zombie không thể cử động nữa
+1046 Chạy vòng bằng ngón tay trái
+1047 Chạy vòng bằng WASD
+1048 Bình minh
+1049 Màn chơi thật: như thế này, 2 phút đến bình minh.
+1050 Màn chơi thật: như thế này, trong 2 phút.

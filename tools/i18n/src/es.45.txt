@@ -1,0 +1,15 @@
+# 2026-12-06 docs/FIRST_GOAL_2026-12-06.md STEP 1 (1037-1040) and STEP 3 guided night (1041-1050)
+1037 Sobrevive hasta el amanecer.
+1038 Cuando sale el sol, los zombis no pueden moverse. Hasta entonces, sigue corriendo por los tejados.
+1039 ¡Sobrevive hasta el amanecer!
+1040 Sobrevive a los zombis hasta el amanecer. Elige tu ruta de escape; el arma apunta y dispara sola para ganarte tiempo.
+1041 Ve al siguiente tejado
+1042 Sobrevive hasta el amanecer
+1043 Huye de tus perseguidores. Cuando salga el sol, los zombis dejarán de moverse
+1044 Ha salido el sol
+1045 Los zombis ya no pueden moverse
+1046 Corre con el pulgar izquierdo
+1047 Corre con WASD
+1048 Amanecer
+1049 La partida real: esto, durante 2 minutos hasta el amanecer.
+1050 La partida real: esto, durante 2 minutos.

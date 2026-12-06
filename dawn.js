@@ -76,8 +76,70 @@
     return list.map((p, i) => ({ index: p.index, at: first + (n > 1 ? span * i / (n - 1) : 0) + (p.boss ? .12 : 0) }));
   }
 
+
+  // ---------- shared with other pages (12/06): the guided course's dawn (guided-night.js) and clear-scene.js ----------
+  // These are on window.skyDawn on every page that loads this file, themed or not (the guided course runs on the canyon
+  // page, where the dawn sky is off). Same bell, same burn, same success mark everywhere.
+  // One toll of a tower bell: a strike and seven inharmonic partials with their own decay. Synthesized, like the stingers.
+  function toll(ctx, out, at, gain = 1) {
+    const master = ctx.createGain(); master.gain.value = .2 * gain; master.connect(out);
+    const F = 207.65; // G#3: under the stingers' C major, clear of the heartbeat pulse
+    for (const [ratio, level, decay] of [[.5, .5, 3.2], [1, 1, 2.6], [1.19, .55, 2.1], [1.5, .32, 1.7], [2, .5, 1.5], [2.51, .26, 1.1], [3.01, .18, .8], [4.1, .1, .55]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = F * ratio;
+      g.gain.setValueAtTime(1e-4, at); g.gain.exponentialRampToValueAtTime(level, at + .008); g.gain.exponentialRampToValueAtTime(1e-4, at + decay);
+      o.connect(g); g.connect(master); o.start(at); o.stop(at + decay + .05);
+    }
+  }
+
+
+  // Charring at sunrise: the chaser's colours go to charcoal with an ember glow that dies out after it falls. Bodies share
+  // materials, so a burning body gets its own copies (same shader hooks and program); unburn() puts them back.
+  function burner(Color) {
+    const burnt = [], CHAR = new Color(0x1c1512), EMBER = new Color(0x8a2414);
+    function char(e, k, since) {
+      const root3 = e.m?.root; if (!root3 || k <= 0) return;
+      if (!e.dawnBurn) {
+        e.dawnBurn = [];
+        root3.traverse(o => {
+          if (!o.isMesh || !o.material || Array.isArray(o.material) || o.userData.skyInkHull || !o.material.color) return;
+          const m = o.material, c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey;
+          e.dawnBurn.push({ o, m, c, base: m.color.clone() }); o.material = c;
+        });
+        burnt.push(e);
+      }
+      const glow = k * (1 - smooth((since + .2) / 1.2)) * .9; // the glow dies out after it falls
+      for (const b of e.dawnBurn) { b.c.color.copy(b.base).lerp(CHAR, k * .88); if (b.c.emissive) b.c.emissive.copy(EMBER).multiplyScalar(glow); }
+    }
+    function unburn() {
+      for (const e of burnt.splice(0)) { for (const b of e.dawnBurn || []) { b.o.material = b.m; b.c.dispose(); } e.dawnBurn = null; }
+    }
+    return { char, unburn };
+  }
+  // The success mark (dawn.css #dawnSeal): the clock's rising sun leaves its place (`from`, a DOMRect), grows and settles
+  // at the top middle as a full sun on the horizon with one line under it, then fades (3 s). Returns the element.
+  function seal(doc, win, { from = null, still = false, label = '夜を越えた', done = null } = {}) {
+    const el = doc.createElement('div'); el.id = 'dawnSeal'; el.setAttribute('role', 'status');
+    el.innerHTML = '<i aria-hidden="true"></i><b></b>'; el.querySelector('b').textContent = label;
+    doc.body.append(el);
+    const W = win.innerWidth || 844, H = win.innerHeight || 390, box = el.getBoundingClientRect();
+    const endX = (W - box.width) / 2, endY = Math.max(6, H * .06);
+    const src = from && from.width ? from : null;
+    const sx = src ? src.left + src.width / 2 - box.width / 2 : endX, sy = src ? src.top + src.height / 2 - box.height * .35 : endY;
+    const small = src ? Math.max(.12, Math.min(.4, src.height / box.height)) : .6;
+    const at = (x, y, k) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${k})`;
+    const frames = still
+      ? [{ transform: at(endX, endY, 1), opacity: 0 }, { transform: at(endX, endY, 1), opacity: 1, offset: .12 }, { transform: at(endX, endY, 1), opacity: 1, offset: .82 }, { transform: at(endX, endY, 1), opacity: 0 }]
+      : [{ transform: at(sx, sy, small), opacity: .9 }, { transform: at(endX, endY + 6, 1.12), opacity: 1, offset: .2, easing: 'ease-out' }, { transform: at(endX, endY, 1), opacity: 1, offset: .28 },
+        { transform: at(endX, endY, 1), opacity: 1, offset: .84 }, { transform: at(endX, endY - 8, 1.04), opacity: 0 }];
+    const finish = () => { el.remove(); done?.(el); };
+    try { el.animate(frames, { duration: 3000, fill: 'forwards', easing: 'ease-in-out' }).onfinish = finish; }
+    catch { setTimeout(finish, 3000); }
+    return el;
+  }
+
   const themed = enabled();
-  const api = { RUN, BELL, NIGHTS, enabled, curve, phase, starLevel, smokeLevel, until, fallOrder,
+  const api = { RUN, BELL, NIGHTS, enabled, curve, phase, starLevel, smokeLevel, until, fallOrder, toll, burner, seal,
     // true = the "until sunrise" wording and sky are in use on this page
     themed,
     nightName: id => themed && NIGHTS[id] ? NIGHTS[id].name : '',
@@ -121,18 +183,6 @@
     mesh.onBeforeRender = (renderer, scene, camera) => { mesh.position.copy(camera.position); mesh.updateMatrixWorld(); };
     game.ue.add(mesh);
     return { mesh, count: N, triangles: N * 2 };
-  }
-
-  // One toll of a tower bell: a strike and seven inharmonic partials with their own decay. Synthesized, like the stingers.
-  function toll(ctx, out, at, gain = 1) {
-    const master = ctx.createGain(); master.gain.value = .2 * gain; master.connect(out);
-    const F = 207.65; // G#3: under the stingers' C major, clear of the heartbeat pulse
-    for (const [ratio, level, decay] of [[.5, .5, 3.2], [1, 1, 2.6], [1.19, .55, 2.1], [1.5, .32, 1.7], [2, .5, 1.5], [2.51, .26, 1.1], [3.01, .18, .8], [4.1, .1, .55]]) {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'sine'; o.frequency.value = F * ratio;
-      g.gain.setValueAtTime(1e-4, at); g.gain.exponentialRampToValueAtTime(level, at + .008); g.gain.exponentialRampToValueAtTime(1e-4, at + decay);
-      o.connect(g); g.connect(master); o.start(at); o.stop(at + decay + .05);
-    }
   }
 
   // Smoke: thin wisps rising from every chaser in the last 30 s (look only: no rule, no timer, no damage). ONE mesh of
@@ -213,25 +263,7 @@
     // ---------- charring at sunrise ----------
     // Each chaser blackens (with a dull red glow at its height) before it falls. The zombie materials are shared between
     // bodies, so a burning body gets its own copies (same shader hooks and program); they are put back on the next run.
-    const burnt = [];
-    const CHAR = new (game.ue.fog.color.constructor)(0x1c1512), EMBER = new (game.ue.fog.color.constructor)(0x8a2414);
-    function char(e, k, since) {
-      const root3 = e.m?.root; if (!root3 || k <= 0) return;
-      if (!e.dawnBurn) {
-        e.dawnBurn = [];
-        root3.traverse(o => {
-          if (!o.isMesh || !o.material || Array.isArray(o.material) || o.userData.skyInkHull || !o.material.color) return;
-          const m = o.material, c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey;
-          e.dawnBurn.push({ o, m, c, base: m.color.clone() }); o.material = c;
-        });
-        burnt.push(e);
-      }
-      const glow = k * (1 - smooth((since + .2) / 1.2)) * .9; // the glow dies out after it falls
-      for (const b of e.dawnBurn) { b.c.color.copy(b.base).lerp(CHAR, k * .88); if (b.c.emissive) b.c.emissive.copy(EMBER).multiplyScalar(glow); }
-    }
-    function unburn() {
-      for (const e of burnt.splice(0)) { for (const b of e.dawnBurn || []) { b.o.material = b.m; b.c.dispose(); } e.dawnBurn = null; }
-    }
+    const { char, unburn } = burner(game.ue.fog.color.constructor);
 
     // ---------- HUD ----------
     const $ = id => document.getElementById(id);

@@ -132,3 +132,22 @@
 
 - 11/29 に本番1回目のカードを「夜番：夜明けまで、引きつけろ！」にした。今回これを「夜明けまで、生き延びろ！」に戻す形になる。理由は 2 章の 3。夜番の物語はホームの見出しと演出（輸送機・鐘・迎え）に残る。
 - 11/13 の「イージー開始時に時計を光らせる」「入門後は難易度の倍率を光らせる」（`first-run-guide.js`）は仕組みを変えない。文言だけ変える。
+
+## 7. 実装の結果（12/06、STEP 1〜3 実装済み）
+
+### 入れたもの
+- STEP 1：`onboarding.js`（初回カード・コツ）、`first-run-guide.js`（本番1回目のカード）。`window.skyDawn?.themed` のときだけ新しい文言（渓谷・`?dawn=0` は従来）。
+- STEP 2：`dawn.css` の時計を `--gh` 1つから描く形に。PC 40×32 px・数字 23 px、幅700px以下 35×28 px・数字 20 px。前後の写真 `docs/first-goal/hud-{before,after}-{667x375,844x390}.png`、撮り方 `tools/first-goal/hud-shots.cjs`。
+- STEP 3：`guided-night.js`（新）、`guided-world.js`（広場 `dawn-plaza` x268〜284・高さ11・z±6、台 `dawn-block` 1.5 m、段 `dawn`、追手の出る所 `dawnSpawns`）、`guided-lessons.js`（`dawn` の段、`exit` の文言）、`guided-intro.js`（追手を動かす・カード・印を出さない・`skipTo` は検査用）、`guided-prompts.js`（「左で逃げ回る」、日の出後は「朝日が昇った」）。
+- 共有：`dawn.js` に `toll`・`burner`・`seal` を移した（本番の夜明け・`clear-scene.js`・入門の夜が同じ物を使う）。
+
+### 実装時に決めたこと（設計時点で未確定だった点）
+- **場所**：救済の屋上（15×7 m）だけでは狭いので、つながった広場を足した。追手は奥の2隅から出て、約4秒で走者に届く（検査で 20.5 m → 6 m 以内）。台は人も追手も登れる高さ。
+- **渓谷へ戻る入門**（救済の段が無い）：出口の段のあと、広場の段の地点へ移してから夜を始める（落ちたときの戻りと同じ瞬間移動）。カードは「本番は、これを2分間。」（渓谷の本番には夜明けの空が無いため）。
+- **空は動かしていない**（設計の「最低限」）。時計の朝日・鐘・焦げて崩れる・夜を越えたの印だけ。暗さ・重さの検査を増やさないため。
+- **長さ**：夜20秒＋崩れて印が消えるまで3.2秒＝約23秒（上限25秒）。カードは印（3秒）が消えてから。
+- **銃**はそのまま（自動射撃で追手が落ちたら、走者から遠い隅に戻す）。
+
+### 検査の結果（12/06）
+- 通った：`bench/guided-night-browser.cjs`（町・タッチ・日本語／渓谷・PC・英語）、`bench/guided-intro-cues-browser.cjs`（町・日本語／渓谷・英語。最後まで操作して夜→崩れる→カード）、`onboarding-browser`、`first-run-guide-browser`、`story-browser`、`clear-scene-browser`、`dawn-clock-browser`、`guided-paused-browser`、`guided-dawn-browser`、`i18n-browser`、`i18n-screens-browser`、単体（`dawn`・`clear-scene`・`guided-defense`・`guided-route-progress`・`guided-swing-landing`・`guided-start-audio`・`i18n-packs`）。
+- 未確認：iPhone 実機での見え方・音、4 章の「初めての人3人に聞く」。
