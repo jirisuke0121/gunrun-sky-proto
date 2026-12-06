@@ -556,6 +556,18 @@
       if (!m?.isMesh || m.parent !== scene || b.hidden || b.shape || NAMES.has(m.name) || Array.isArray(m.material) || boxRole(b) !== 'board' || m.material.color?.getHex() !== b.tint) continue;
       m.material = m.material.clone(); m.material.color.set(BOARD_WOOD); looseBoards++;
     }
+    // A cargo box that was never merged (the plaza piles of the west: green / red / navy steps beside the houses) kept its
+    // map-data colour: the palette above only reaches merged meshes. Same treatment as the loose boards: one material
+    // clone per tint, colour only (12/06).
+    let looseCrates = 0;
+    const crateClones = new Map();
+    if (town && MASONRY) for (const b of game.jn) {
+      const m = b.mesh;
+      if (!m?.isMesh || m.parent !== scene || b.hidden || b.shape || NAMES.has(m.name) || Array.isArray(m.material) || boxRole(b) !== 'crate' || m.material.color?.getHex() !== b.tint) continue;
+      let clone = crateClones.get(m.material.uuid);
+      if (!clone) { clone = m.material.clone(); clone.color.set(CRATE_WOOD[b.tint]); crateClones.set(m.material.uuid, clone); }
+      m.material = clone; looseCrates++;
+    }
     let tinted = 0, recoloured = 0, tiles = 0, woodMeshes = 0;
     for (const mesh of meshes) {
       const material = mesh.material;
@@ -603,7 +615,7 @@
       if (tile) tiles++;
     }
     for (const original of replaced) original.dispose(); // free the old GPU copies
-    return { tinted, recoloured, tiles, loose: loose.size, wood: woodMeshes, extraWalls: town?.extraWalls ?? 0, extraWood: town?.extraWood ?? 0, looseBoards, buildings: town?.clusters.length ?? 0, sameColour: town?.sameColour ?? 0 };
+    return { tinted, recoloured, tiles, loose: loose.size, wood: woodMeshes, extraWalls: town?.extraWalls ?? 0, extraWood: town?.extraWood ?? 0, looseBoards, looseCrates, buildings: town?.clusters.length ?? 0, sameColour: town?.sameColour ?? 0 };
   }
 
   let tries = 0;
@@ -617,7 +629,7 @@
       window.skyDawnClock?.refresh?.(); // the sky above is the plain dawn; during a run the dawn clock owns it (it also notices by itself)
       const world = window.skyLook === 'sky' ? { tinted: 0 }
         : tintWorld(game, window.skyLook === 'town' ? 'town' : window.skyLook === 'townDebug' ? 'debug' : null);
-      window.skyLookInfo = { tinted: world.tinted, recoloured: world.recoloured ?? 0, tileMeshes: world.tiles ?? 0, buildings: world.buildings ?? 0, loose: world.loose ?? 0, wood: world.wood ?? 0, extraWalls: world.extraWalls ?? 0, extraWood: world.extraWood ?? 0, looseBoards: world.looseBoards ?? 0, masonry: MASONRY, sameColourNeighbours: world.sameColour ?? 0 };
+      window.skyLookInfo = { tinted: world.tinted, recoloured: world.recoloured ?? 0, tileMeshes: world.tiles ?? 0, buildings: world.buildings ?? 0, loose: world.loose ?? 0, wood: world.wood ?? 0, extraWalls: world.extraWalls ?? 0, extraWood: world.extraWood ?? 0, looseBoards: world.looseBoards ?? 0, looseCrates: world.looseCrates ?? 0, masonry: MASONRY, sameColourNeighbours: world.sameColour ?? 0 };
       document.body.dataset.skyLook = window.skyLook;
     } catch (error) { console.warn('look pass skipped', error); }
   }, 200);
