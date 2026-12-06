@@ -26,7 +26,7 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
   const game = () => window.__game, sky = () => window.__skyInternals;
   const own = new Set();
   const spots = {};
-  let last = null, panel = null, statusEl = null, started = false, follow = null;
+  let last = null, panel = null, statusEl = null, started = false, follow = null, pending = null;
 
   const floorAt = (x, z, y) => sky().near(x - .05, z - .05, x + .05, z + .05).some(b => b.solid && !b.off && b.type !== 'mono' &&
     x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && Math.abs(b.maxY - y) < .3);
@@ -193,8 +193,10 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
   }
   function tick() {
     requestAnimationFrame(tick);
-    const g = game(); if (!g || g.mode !== 'play') { started = false; return; }
-    if (!started) { started = true; own.clear(); for (const k of Object.keys(spots)) delete spots[k]; setTimeout(() => { if (game()?.mode === 'play') { clearOthers(); setup('free'); } }, 400); }
+    // 一時停止（PC はマウスを出すのに Esc）の間に選んだ場面は、再開で始める。一時停止から戻っただけなら、いまの場面を続ける。
+    const g = game(); if (!g || g.mode !== 'play') { if (g?.mode !== 'pause') started = false; return; }
+    if (!started) { started = true; own.clear(); for (const k of Object.keys(spots)) delete spots[k]; const k = pending || 'free'; pending = null; setTimeout(() => { if (game()?.mode === 'play') { clearOthers(); setup(k); } }, 400); }
+    else if (pending) { const k = pending; pending = null; setup(k); }
     const c = g.P;
     if (c.life < 3) c.life = 3;
     // 自動射撃を止める（正面 1.8 m の追手は、自動射撃がオンだとナイフで先に払われて噛みに来ない）。保存される設定は元のまま。
@@ -223,6 +225,20 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     lastInfo = info;
     try { const d = JSON.parse(info); panel.querySelector('.dd-last').textContent = `出た技：${label(d.kind)}${d.heads ? `（頭 ${d.heads}）` : ''}・${d.total}s・計 ${d.dodges} 回`; } catch {}
   }
+  // スロー（dodge-show.js）の切り替え。dodge-show.js は後から読み込まれるので、付くまで待って印を合わせる。
+  function slowButtons() {
+    const mode = window.skyDodgeShow?.slowMode;
+    if (!mode) { setTimeout(slowButtons, 300); return; }
+    for (const b of panel.querySelectorAll('[data-slow]')) b.setAttribute('aria-pressed', String(b.dataset.slow === mode));
+  }
+  const SLOW = ['off', 'peak', 'full'];
+  // 欄から選ぶ。ランの最中でなければ（一時停止・ホーム）、次に始まる・再開したときに始める。
+  function pick(kind) {
+    const mode = game()?.mode;
+    if (mode === 'play') { setup(kind); return; }
+    pending = kind;
+    say(mode === 'pause' ? `「${label(kind)}」：再開すると始まります` : `「${label(kind)}」：スタートを押すと始まります`);
+  }
   function build() {
     const style = document.createElement('style');
     style.textContent = `#dodgeDemo{position:fixed;left:8px;top:50%;transform:translateY(-50%);z-index:60;width:186px;padding:8px;border-radius:8px;background:#10201ee6;color:#e4f4ee;font:12px/1.35 system-ui,sans-serif;box-shadow:0 2px 10px #0006}
@@ -231,23 +247,39 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
 #dodgeDemo button small{display:block;font-weight:400;color:#a8cfc2;font-size:10px}
 #dodgeDemo button:hover{background:#28524a}
 #dodgeDemo .dd-status,#dodgeDemo .dd-last{margin:5px 0 0;color:#cfe9df;font-size:11px}
+#dodgeDemo .dd-keys{margin:5px 0 0;color:#a8cfc2;font-size:10px;line-height:1.4}
+#dodgeDemo .dd-keys b{color:#eafff6}
 #dodgeDemo .dd-hide{position:absolute;right:6px;top:5px;width:auto;margin:0;padding:1px 6px;font-size:11px}
+#dodgeDemo .dd-slow{display:flex;align-items:center;gap:3px;margin-top:6px}
+#dodgeDemo .dd-slow span{flex:none;margin-right:2px;color:#a8cfc2;font-size:11px}
+#dodgeDemo .dd-slow button{flex:1;margin:0;padding:4px 2px;text-align:center;font-size:11px;white-space:nowrap}
+#dodgeDemo .dd-slow button[aria-pressed="true"]{background:#7fe0c0;color:#0c2420;border-color:#7fe0c0}
 #dodgeDemo.dd-min > :not(h3):not(.dd-hide){display:none}`;
     document.head.appendChild(style);
     panel = document.createElement('section');
     panel.id = 'dodgeDemo'; panel.setAttribute('aria-label', 'かわしの確認');
-    panel.innerHTML = `<h3>かわしの確認（dev）</h3><button type="button" class="dd-hide">−</button>${SCENES.map(([k, t, d]) => `<button type="button" data-scene="${k}">${t}<small>${d}</small></button>`).join('')}<button type="button" data-scene="again">もう一度（R ではなく ↵ Enter）</button><p class="dd-status">スタートを押すと「自由」から始まります</p><p class="dd-last"></p>`;
+    panel.innerHTML = `<h3>かわしの確認（dev）</h3><button type="button" class="dd-hide">−</button>${SCENES.map(([k, t, d]) => `<button type="button" data-scene="${k}">${t}<small>${d}</small></button>`).join('')}<button type="button" data-scene="again">もう一度（R ではなく ↵ Enter）</button><div class="dd-slow" role="group" aria-label="スロー"><span>スロー</span><button type="button" data-slow="off">なし</button><button type="button" data-slow="peak">決めの一瞬</button><button type="button" data-slow="full">全編</button></div><p class="dd-keys">キー：<b>,</b> <b>.</b> 場面を送る／<b>Enter</b> もう一度／<b>0</b> スロー。マウスで押すときは Esc（一時停止）→ 選ぶ → 再開</p><p class="dd-status">スタートを押すと「自由」から始まります</p><p class="dd-last"></p>`;
     for (const name of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) panel.addEventListener(name, e => e.stopPropagation());
     panel.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.classList.contains('dd-hide')) { panel.classList.toggle('dd-min'); b.textContent = panel.classList.contains('dd-min') ? '+' : '−'; return; }
+      if (b.dataset.slow) { const show = window.skyDodgeShow; if (show) show.slowMode = b.dataset.slow; slowButtons(); b.blur(); return; }
       const k = b.dataset.scene === 'again' ? last : b.dataset.scene;
-      if (k) setup(k);
+      if (k) pick(k);
       b.blur();
     });
     document.body.appendChild(panel);
     statusEl = panel.querySelector('.dd-status');
-    addEventListener('keydown', e => { if (e.key === 'Enter' && last && game()?.mode === 'play') { e.preventDefault(); setup(last); } });
+    slowButtons();
+    // PC はラン中マウスが画面に固定されて欄を押せないので、キーでも選べる（, . で場面を送る・Enter でもう一度・0 でスロー）。
+    addEventListener('keydown', e => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '') || game()?.mode !== 'play') return;
+      const i = SCENES.findIndex(sc => sc[0] === last), n = SCENES.length;
+      if (e.key === 'Enter' && last) { e.preventDefault(); setup(last); }
+      else if (e.code === 'Period') { e.preventDefault(); setup(SCENES[(i + 1 + n) % n][0]); }
+      else if (e.code === 'Comma') { e.preventDefault(); setup(SCENES[(Math.max(i, 0) - 1 + n) % n][0]); }
+      else if (e.code === 'Digit0') { e.preventDefault(); const show = window.skyDodgeShow; if (show) { show.slowMode = SLOW[(SLOW.indexOf(show.slowMode) + 1) % SLOW.length]; slowButtons(); } }
+    });
   }
 
   // 湧き・大物・夜の出来事を止める（zombie-pursuit.js の口）。自動射撃はこの入口の追手を撃たない。記録は channel:dev。

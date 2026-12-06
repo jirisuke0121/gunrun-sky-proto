@@ -8,8 +8,15 @@
 //      倒立越え＝肩を押されて沈む、壁キック＝壁へ突っ込んでのけぞる、前転・スライディング＝いた所へつんのめる、群れ＝のけぞる。
 //      体の向きを傾けるだけ（追手の位置・向き・乱数・スコアには触らない）。
 //   3. 手応え：蹴り・踏み・壁の瞬間に短い打撃音と画面の縁の光。足がかりの2回目から上に「×2」「×3」と音の高さ（設計書 4 章）。
-// 時間は遅くしない・速さは変えない（AGENTS.md 6 章）。動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさない。
-// `?dodgeShow=0` で外す（12/06 夕方までの見え方）。
+//   4. 決めの一瞬だけスロー（12/06 夜 3、本人「あっさりしすぎて、かわしてる俺かっけー感が持てない。マトリックスみたいにスローでは」→ 案 A）：
+//      噛みつきが空を切る瞬間と、決めの瞬間（肩に手・壁を蹴る・蹴りが当たる・頭を踏む）だけ、世界全体の時間を一瞬遅くする
+//      （下の DODGE_SLOW。1 回のかわしで延びる実時間は 0.9 s まで）。人も追手も 2 分の時計も同じだけ遅くなるので、
+//      有利不利・点数・記録（どれもゲームの時間）は変わらない。技の速さそのものは変えない。各ページのループが
+//      window.skyTimeScale(実時間の dt) を掛ける（ヘッドショットの止め __stopT と同じ場所）。
+//      既定は無効（本人が画面で見て決めるまで、本番の遊びは変えない）。`?dodgeSlow=1` で有効、確認用の入口（`?dodgeDemo=1`）は
+//      有効で始まり、欄の「スロー」で なし／決めの一瞬／全編（見比べ用。技の間ずっと 0.4 倍＝`?dodgeSlow=full`）を切り替える。
+// 動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさず、スローもしない。
+// `?dodgeShow=0` で全部外す（12/06 夕方までの見え方）。
 const query = new URLSearchParams(location.search);
 const off = query.get('dodgeShow') === '0';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,11 +46,39 @@ export const DODGE_SHOW = Object.freeze({
   closeMin: .9,         // m かわしの間、これより寄ったら一人称（ふだんは 1.65）
 });
 
+// 決めの一瞬のスロー。in で遅くなり、hold だけ保ち、out で戻る（どれも実時間の秒）。min＝そのときの時間の速さ（1＝ふつう）。
+export const DODGE_SLOW = Object.freeze({
+  whiff: Object.freeze({ at: .07, in: .03, hold: .06, out: .07, min: .2 }),   // 噛みつきが空を切る瞬間（技の始まりから at 秒＝ゲームの時間）
+  solo: Object.freeze({ at: .1, in: .04, hold: .18, out: .12, min: .14 }),    // 決めの瞬間が無い技（前転・スライディング）は、ここを決めにする
+  peak: Object.freeze({ in: .04, hold: .2, out: .12, min: .12 }),             // 決めの瞬間（1 回のかわしで最初の 1 つ）
+  again: Object.freeze({ in: .03, hold: .1, out: .08, min: .18 }),            // 2 つめから（足がかりの頭）は短く
+  full: .4,             // ?dodgeSlow=full（見比べ用）：技の間ずっと
+  budget: .9,           // s 1 回のかわしで延びる実時間の上限（超えたら、それ以上は遅くしない）
+  pushIn: .3,           // m 決めの瞬間、カメラを寄せる（寄るほど体が画面の下へ広がる。倒立越えの手元はもともとスキル欄の上端にあるので、控えめに）
+  cutoff: 700,          // Hz 決めの瞬間、音をこもらせる
+});
+// 時間の速さ（0..1]。age：その拍が始まってからの実時間、from：始まったときの速さ（前の拍の途中から続くとき）。
+export function slowScale(spec, age, from = 1) {
+  if (!spec || !(age >= 0)) return 1;
+  if (age < spec.in) return from + (spec.min - from) * smooth(0, spec.in, age);
+  if (age < spec.in + spec.hold) return spec.min;
+  const end = spec.in + spec.hold + spec.out;
+  return age >= end ? 1 : spec.min + (1 - spec.min) * smooth(spec.in + spec.hold, end, age);
+}
+export const slowLength = spec => spec.in + spec.hold + spec.out;
+// その拍で延びる実時間（s）。
+export const slowCost = spec => (1 - spec.min) * (spec.in / 2 + spec.hold + spec.out / 2);
+
 if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   const sky = () => window.__skyInternals;
   let act = null, focus = { x: 0, z: 0 }, shown = 0, flashEl = null, countEl = null, countAt = -9, raf = 0;
   const reacts = new Map();
-  const stats = { shows: 0, reacts: 0, impacts: 0, combo: 0 };
+  const stats = { shows: 0, reacts: 0, impacts: 0, combo: 0, beats: 0, slowAdded: 0 };
+  // スロー：'peak'（決めの一瞬）・'full'（見比べ用）・'off'。
+  // 既定は 'off'（本番の遊びは変えない。12/06 夜 3：本人が画面で見て決める）。?dodgeSlow=1 で 'peak'、確認用の入口（?dodgeDemo=1）は 'peak' から始まり、欄で切り替える。
+  const slowQuery = query.get('dodgeSlow');
+  let slowMode = slowQuery === '0' ? 'off' : slowQuery === 'full' ? 'full' : slowQuery === '1' || query.get('dodgeDemo') === '1' ? 'peak' : 'off';
+  let beat = null, lastK = 1, veilEl = null, veilShown = 0, muffle = null, noise = null;
 
   function start(info) {
     if (!info) return;
@@ -52,6 +87,9 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     focus = { x: 0, z: 0 };
     if (c && info.attacker?.pos) focus = target(c, 0);
     shown++; stats.shows++;
+    // 決めの瞬間（impact）が来ない技は、始まりの一瞬を決めにする。
+    act.solo = !['wall', 'over', 'kick', 'crowd'].includes(info.kind);
+    act.slowAt = act.t0 + (act.solo ? DODGE_SLOW.solo.at : DODGE_SLOW.whiff.at); act.peaked = false; act.spent = 0;
     document.body.dataset.skyDodgeShow = JSON.stringify({ kind: info.kind, shows: stats.shows });
   }
   // 引き具合 0..1（始まり 0.2 s で 1、着地 +0.45 s まで保ち、0.55 s で戻る）。
@@ -88,7 +126,9 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     const a = act.attacker;
     const along = a?.pos && forward ? (a.pos.x - c.pos.x) * forward.x + (a.pos.z - c.pos.z) * forward.z : 0;
     const behind = smooth(-.2, -1.2, along);
-    return { k, shift: { x: focus.x * k, y: 0, z: focus.z * k }, distance: DODGE_SHOW.pullDistance * k,
+    // 決めの瞬間は寄せる（スローの深さに合わせて）。
+    const push = beat && beat.loud ? DODGE_SLOW.pushIn * clamp01((1 - lastK) / (1 - beat.spec.min)) : 0;
+    return { k, shift: { x: focus.x * k, y: 0, z: focus.z * k }, distance: DODGE_SHOW.pullDistance * k - push,
       height: (DODGE_SHOW.pullHeight + DODGE_SHOW.behindHeight * behind) * k, closeMin: DODGE_SHOW.closeMin };
   }
   // follow-camera.js（自動カメラ）が読む：さらに下を向く量（rad）。
@@ -201,6 +241,82 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
       if (n >= 1) combo(n + 1);
     }
     flash(kind === 'kick' || kind === 'wall' ? .8 : .55);
+    if (act) { beginBeat(act.peaked ? 'again' : 'peak'); act.peaked = true; act.slowAt = undefined; }
+  }
+
+  // ── 決めの一瞬のスロー ──
+  function beginBeat(name) {
+    const spec = DODGE_SLOW[name];
+    if (slowMode !== 'peak' || reduced() || !act || !spec) return;
+    if (act.spent + slowCost(spec) > DODGE_SLOW.budget) return;
+    beat = { name, spec, age: 0, from: lastK, loud: name === 'peak' || name === 'solo' };
+    stats.beats++;
+    if (beat.loud) slowSound(spec);
+  }
+  // 各ページのループが毎コマ呼ぶ。dt：実時間（s）。返り値をゲームの dt に掛ける。
+  function timeScale(dt) {
+    dt = Math.min(.05, Math.max(0, +dt || 0));
+    if (slowMode === 'off' || reduced()) { beat = null; lastK = 1; veil(0); return 1; }
+    if (act && act.slowAt !== undefined && !beat && now() >= act.slowAt) {
+      act.slowAt = undefined;
+      if (window.skyAutoDodge?.flying) beginBeat(act.solo ? 'solo' : 'whiff');
+    }
+    let k = 1;
+    if (beat) {
+      beat.age += dt; k = slowScale(beat.spec, beat.age, beat.from);
+      if (beat.age >= slowLength(beat.spec)) beat = null;
+    } else if (slowMode === 'full' && window.skyAutoDodge?.flying) k = DODGE_SLOW.full;
+    if (act) act.spent += (1 - k) * dt;
+    stats.slowAdded += (1 - k) * dt;
+    lastK = k;
+    veil(beat && beat.loud ? clamp01((1 - k) / (1 - beat.spec.min)) : 0);
+    return k;
+  }
+  // 画面の四隅を少し暗く（決めの瞬間だけ）。値が変わったときだけ書く。
+  function veil(v) {
+    v = Math.round(v * 20) / 20;
+    if (v === veilShown) return;
+    if (!veilEl) {
+      veilEl = document.createElement('div');
+      veilEl.id = 'dodgeSlowVeil'; veilEl.setAttribute('aria-hidden', 'true');
+      Object.assign(veilEl.style, { position: 'absolute', inset: '0', pointerEvents: 'none', zIndex: '5', opacity: '0',
+        background: 'radial-gradient(ellipse at 50% 55%, rgba(10,14,30,0) 46%, rgba(10,14,30,.55) 100%)' });
+      (document.getElementById('app') || document.body).appendChild(veilEl);
+    }
+    veilShown = v; veilEl.style.opacity = String(v);
+  }
+  // 音：低い一音、その間だけ全体をこもらせ、戻るときに風切り。どれも始めに予約する（途中で止まっても、こもったままにならない）。
+  function slowSound(spec) {
+    const g = sky(), ctx = g?.Ut?.ctx, master = g?.Ut?.master;
+    if (!ctx || !master || ctx.state !== 'running') return;
+    const t = ctx.currentTime, back = t + spec.in + spec.hold;
+    try {
+      if (!muffle || muffle.ctx !== ctx) {
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = .5;
+        const dry = ctx.createGain(); dry.connect(ctx.destination);
+        master.disconnect(ctx.destination); master.connect(lp); lp.connect(ctx.destination);
+        muffle = { ctx, lp, dry };
+      }
+      const f = muffle.lp.frequency;
+      f.cancelScheduledValues(t); f.setValueAtTime(Math.max(200, f.value), t);
+      f.exponentialRampToValueAtTime(DODGE_SLOW.cutoff, t + Math.max(.02, spec.in));
+      f.setValueAtTime(DODGE_SLOW.cutoff, back); f.exponentialRampToValueAtTime(20000, back + Math.max(.05, spec.out));
+      // 自分の音はこもらせない（音量の設定には合わせる）。
+      muffle.dry.gain.setValueAtTime(master.gain.value, t);
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(40, t + .32);
+      og.gain.setValueAtTime(1e-4, t); og.gain.exponentialRampToValueAtTime(.3, t + .02); og.gain.exponentialRampToValueAtTime(1e-4, t + .36);
+      o.connect(og); og.connect(muffle.dry); o.start(t); o.stop(t + .4);
+      if (!noise || noise.sampleRate !== ctx.sampleRate) {
+        noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .4), ctx.sampleRate);
+        const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain(), dur = Math.max(.12, spec.out + .06);
+      n.buffer = noise; bp.type = 'bandpass'; bp.Q.value = 1.2;
+      bp.frequency.setValueAtTime(350, back); bp.frequency.exponentialRampToValueAtTime(2600, back + dur);
+      ng.gain.setValueAtTime(1e-4, back); ng.gain.exponentialRampToValueAtTime(.16, back + dur * .45); ng.gain.exponentialRampToValueAtTime(1e-4, back + dur);
+      n.connect(bp); bp.connect(ng); ng.connect(muffle.dry); n.start(back); n.stop(back + dur + .02);
+    } catch {}
   }
   function combo(n) {
     stats.combo = Math.max(stats.combo, n);
@@ -227,13 +343,16 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     raf = requestAnimationFrame(paintCombo);
   }
   function reset() {
-    act = null;
+    act = null; beat = null; lastK = 1; veil(0);
     for (const [z, r] of reacts) { const root = z.m?.root; if (root) { root.rotation.set(0, Number.isFinite(z.yaw) ? z.yaw : root.rotation.y, 0); if (root.position.y === r.y) root.position.y += r.dy; } }
     reacts.clear();
     if (countEl) countEl.hidden = true;
   }
 
-  window.skyDodgeShow = { start, camera, pitch, react, drop, impact, reset, config: DODGE_SHOW, stats,
+  window.skyTimeScale = timeScale;
+  window.skyDodgeShow = { start, camera, pitch, react, drop, impact, reset, timeScale, config: DODGE_SHOW, slow: DODGE_SLOW, stats,
+    get slowMode() { return slowMode; }, set slowMode(v) { slowMode = v === 'off' || v === 'full' ? v : 'peak'; beat = null; lastK = 1; veil(0); },
+    get beat() { return beat ? { name: beat.name, age: +beat.age.toFixed(3), k: +lastK.toFixed(3) } : null; },
     get active() { return level() > 0; }, get level() { return level(); },
     reaction: z => { const r = reacts.get(z); return r ? { type: r.type, age: +(now() - r.t0).toFixed(2), ang: +r.last.ang.toFixed(3), drop: +r.last.drop.toFixed(3) } : null; } };
 }
