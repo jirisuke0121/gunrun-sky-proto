@@ -25,7 +25,8 @@ fs.mkdirSync('browser-evidence', { recursive: true });
       const page = await context.newPage(), errors = [];
       page.setDefaultTimeout(60000); page.on('pageerror', e => errors.push(e.message));
       try {
-        await page.goto(new URL(map, base).href);
+        // The bite itself is under test, so the auto dodge (auto-dodge.js, which would take the first bite) is off.
+        await page.goto(new URL(map + (map.includes('?') ? '&' : '?') + 'autoDodge=0', base).href);
         await page.waitForFunction(() => window.__game && window.skyBite && window.skyHumanView && document.body.dataset.skyHumanLoaded === 'true');
         await page.locator('#bStart').click();
         await page.evaluate(() => { const g = window.__game; for (let i = 0; i < 120; i++) g.advance(1 / 60); g.frameOnce(0); });

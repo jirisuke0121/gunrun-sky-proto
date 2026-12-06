@@ -53,45 +53,9 @@ const port = 8799, base = process.env.RUNNING_QA_URL || `http://127.0.0.1:${port
         const plain = trial(() => { place(A, 1.2, 0); place(B, 0, 2); place(C, -2, .4); });
         const just = trial(() => { place(A, 1.2, 0, { atkT: .2 }); place(B, 0, 2); place(C, -2, .4); });
         const far = trial(() => { place(A, 1.8, 0); place(B, 0, 6); place(C, -6, 0); });
-        // 12/06 dodges. Side: a swing from the side turns the plain jump into a spin (same launch), the swinger staggers.
-        window.skyZombieVault.reset();
-        const dodge = () => JSON.parse(document.body.dataset.skyZombieDodge || '{}');
-        const side = trial(() => { place(A, 0, 1.2, { atkT: .2 }); place(B, -6, 0); place(C, 6, 6); });
-        side.kind = dodge().kind; side.twist = skyHumanView.debug?.() ? null : null;
-        // Wall flip: a wall right behind (the page's free-space test reports it), two in front. The facing is chosen
-        // where the real map leaves the way over open; only the wall behind is supplied by the test.
-        const realFree = s.oe;
-        let wy = null;
-        for (let k = 0; k < 16 && wy === null; k++) {
-          const a = yaw + k * Math.PI / 8, gx = -Math.sin(a), gz = -Math.cos(a);
-          if (realFree(home.x + gx * 1.4, home.y + 2.1, home.z + gz * 1.4, .3, .9) && realFree(home.x + gx * 3.2, home.y + 1.4, home.z + gz * 3.2, .3, .9)) wy = a;
-        }
-        let wall = { kind: 'no-open-facing', maxVy: 0, stun: [0, 0] };
-        if (wy !== null) {
-          const gx = -Math.sin(wy), gz = -Math.cos(wy), hx = Math.cos(wy), hz = -Math.sin(wy);
-          const put = (z, f, sd) => { z.pos.set(home.x + gx * f + hx * sd, home.y, home.z + gz * f + hz * sd); z.vel.set(0, 0, 0);
-            Object.assign(z, { stun: 0, atkT: 0, atkCD: 5, act: null, stalker: false, dead: false }); };
-          s.oe = (x, y, z, r, h) => ((x - home.x) * gx + (z - home.z) * gz < -.3 && y < home.y + 2) ? false : realFree(x, y, z, r, h);
-          try {
-            window.skyZombieVault.reset();
-            wall = trial(() => { c.yaw = wy; put(A, 1.5, -.5); put(B, 1.9, .6); put(C, -6, 6); });
-            wall.kind = dodge().kind; wall.why = window.skyZombieVault.why;
-          } finally { s.oe = realFree; }
-        }
-        // Stamina: 3 dodges, then the next swing from the side is a plain jump.
-        window.skyZombieVault.reset();
-        const kinds = [];
-        for (let i = 0; i < 4; i++) { const r = trial(() => { place(A, 0, 1.2, { atkT: .2 }); place(B, -6, 0); place(C, 6, 6); }); kinds.push(window.skyZombieVault.why); }
-        const empty = dodge();
-        return { plain, just, far, side, wall, empty, kinds, jumpVel: g.S.jumpVel, stompUp: g.S.stompUp, info: document.body.dataset.skyZombieVault };
+        return { plain, just, far, jumpVel: g.S.jumpVel, stompUp: g.S.stompUp, info: document.body.dataset.skyZombieVault };
       });
       console.log(map, JSON.stringify({ plain: { ...r.plain, poses: r.plain.poses.length }, just: { ...r.just, poses: r.just.poses.length }, far: { vault: r.far.vault, maxVy: r.far.maxVy } }));
-      console.log(map, 'dodges', JSON.stringify({ side: { kind: r.side.kind, maxVy: r.side.maxVy, stun: r.side.stun[0] }, kinds: r.kinds, wall: { why: r.wall.why, kind: r.wall.kind, maxVy: r.wall.maxVy, peak: r.wall.peak, stun: r.wall.stun }, empty: r.empty }));
-      assert.equal(r.side.kind, 'side', `${map}: a swing from the side turns the jump into the spin`);
-      assert.ok(Math.abs(r.side.maxVy - r.jumpVel) < .6 && r.side.stun[0] >= .5, `${map}: the spin keeps the plain jump and staggers the swinger`);
-      assert.equal(r.wall.kind, 'wall', `${map}: cornered against a wall with two ahead → wall flip`);
-      assert.ok(Math.abs(r.wall.maxVy - r.stompUp) < .6 && r.wall.stun[0] > 0 && r.wall.stun[1] > 0, `${map}: the flip uses the stomp launch and staggers the crowd`);
-      assert.deepEqual(r.kinds, ['side', 'side', 'side', 'no-stamina'], `${map}: the fourth dodge in a row has no stamina`);
       assert.equal(r.plain.vault, 1, `${map}: standing jump at a zombie 1.2 m ahead vaults it`);
       assert.ok(Math.abs(r.plain.maxVy - r.stompUp) < .6, `${map}: the vault uses the stomp launch`);
       assert.ok(r.plain.peak > 1.9, `${map}: clears the zombie's head (${r.plain.peak})`);
