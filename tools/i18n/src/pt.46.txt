@@ -1,0 +1,10 @@
+# 2026-12-07 緊急退避（救済から改名）と使いどきの表示 docs/RESCUE_URGE_2026-12-07.md
+1051 Resgate
+1052 Sem usos de Resgate restantes nesta partida
+1053 Não é possível usar Resgate enquanto estiver agarrado
+1054 Use Resgate quando esta manobra terminar
+1055 Use Resgate / 3
+1056 Resgate: foge sozinho para um lugar alto e seguro
+1057 Sem ponto alto
+1058 AGORA!
+1059 Última vida · Resgate usado automaticamente

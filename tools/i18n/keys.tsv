@@ -1049,6 +1049,15 @@
 1048	夜明け	Sunrise
 1049	本番は、これを夜明けまで2分。	The real run: this, for two minutes until dawn.
 1050	本番は、これを2分間。	The real run: this, for two minutes.
+1051	緊急退避	Rescue
+1052	緊急退避は残り0回 · このランでは使い切りました	No Rescue uses left in this run
+1053	つかまれ中は緊急退避を使えません	Cannot use Rescue while grabbed
+1054	移動技の終了後に緊急退避を使えます	Use Rescue after this move finishes
+1055	緊急退避を使う ／ 3	Use Rescue / 3
+1056	緊急退避：安全な高台へ自動で逃げる	Rescue: auto-escape to a safe high spot
+1057	高台なし	No high ground
+1058	今だ！	NOW!
+1059	最後のライフ · 自動で緊急退避した	Last life · Rescue used automatically
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

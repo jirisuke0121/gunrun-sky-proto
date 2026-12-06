@@ -99,3 +99,13 @@ html #skillDock#skillDock button[data-ready=false][data-wait]{filter:grayscale(1
   html #skillDock#skillDock button[data-ready=true]::after{animation:none;opacity:.75}
   #skillDock#skillDock button.skill-pop,#skillDock#skillDock button.skill-deny,#skillDock#skillDock button.skill-pop::after{animation:none}
 }
+
+/* 緊急退避の使いどき (12/07, free-hook.js data-urge). calm = small and pale, now = big fast pulse (press now),
+   none / off = the shared grey above (aria-disabled). Overrides the shared "ready = breathing" look for this button only. */
+#skillDock#skillDock #tRescue{transition:filter .15s,box-shadow .15s,scale .18s,opacity .18s}
+html #skillDock#skillDock #tRescue[data-urge=calm][data-ready=true]{opacity:.5;scale:.84;filter:saturate(.65)}
+html #skillDock#skillDock #tRescue[data-urge=calm][data-ready=true]::after{animation:none;opacity:0}
+html #skillDock#skillDock #tRescue[data-urge=now][data-ready=true]{scale:1.2;border-color:#fff;z-index:1;box-shadow:0 0 0 3px #ffffff55,0 0 26px #8be9a8}
+html #skillDock#skillDock #tRescue[data-urge=now][data-ready=true]::after{animation:rescue-urge .55s ease-in-out infinite}
+@keyframes rescue-urge{0%,100%{opacity:.45;scale:1}50%{opacity:1;scale:1.32}}
+@media(prefers-reduced-motion:reduce){html #skillDock#skillDock #tRescue[data-urge=now][data-ready=true]::after{animation:none;opacity:1}}

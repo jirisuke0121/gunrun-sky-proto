@@ -25,7 +25,7 @@
       keyRow(kb(['E']), 'スライド'),
       keyRow(kb(['1']), '閃光玉'),
       keyRow(kb(['2']), '分身'),
-      keyRow(kb(['3']), '救済'),
+      keyRow(kb(['3']), '緊急退避'),
       keyRow(kb(['4']), 'ジャンプ弾'),
       keyRow(kb(['M']), '全体地図'),
       keyRow(kb(['Esc']), '一時停止・つづける'),

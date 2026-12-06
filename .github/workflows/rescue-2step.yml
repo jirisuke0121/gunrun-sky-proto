@@ -3,10 +3,10 @@ name: Rescue two-step
 # 段1→段2で高い床に立つ・救済は1回分だけ・連打は無視・噛まれ/ポーズで段2が出ない・?rescue2=0 は前の動き。
 on:
   pull_request:
-    paths: ['free-hook.js', 'index.html', 'temple.html', 'bench/rescue-2step*', 'bench/rescue-charges*', '.github/workflows/rescue-2step.yml']
+    paths: ['free-hook.js', 'index.html', 'temple.html', 'bench/rescue-2step*', 'bench/rescue-charges*', 'bench/rescue-urge*', 'player-skills.css', '.github/workflows/rescue-2step.yml']
   push:
     branches: [main]
-    paths: ['free-hook.js', 'index.html', 'temple.html', 'bench/rescue-2step*', 'bench/rescue-charges*', '.github/workflows/rescue-2step.yml']
+    paths: ['free-hook.js', 'index.html', 'temple.html', 'bench/rescue-2step*', 'bench/rescue-charges*', 'bench/rescue-urge*', 'player-skills.css', '.github/workflows/rescue-2step.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,3 +30,5 @@ jobs:
       - run: node bench/rescue-2step-browser.cjs
       # 回数は新しいランでだけ戻る（ポーズ→再開・地図の開閉では戻らない）。12/06 のバグの再発防止。
       - run: node bench/rescue-charges-browser.cjs
+      # 使いどきの表示（calm／now／none）とイージーの自動発動（docs/RESCUE_URGE_2026-12-07.md）。
+      - run: node bench/rescue-urge-browser.cjs

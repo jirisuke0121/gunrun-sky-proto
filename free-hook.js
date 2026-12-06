@@ -1,9 +1,17 @@
-// 救済スキル（画面下のスキル欄「救済 ×2」）。ボタンを押すと、ゾンビのいない方向の高台へ自動でフックして登る。1ランに2回まで。
+// 緊急退避スキル（12/07 に「救済」から改名。コード上の名前は rescue のまま。画面下のスキル欄）。ボタンを押すと、ゾンビのいない方向の高台へ自動でフックして登る。1ランに2回まで。
 // 狙う足場: 水平14m以内・+2〜+12mの立てる足場のうち、ゾンビから4.5m以上離れていて、そこへ向かう線がどのゾンビからも3m以上離れていて、引く動きが壁や天井で止まらないもの。ゾンビから離れる向きを優先する。
 // 動きは本編のフック（引く→乗り上げる→離す）をそのまま使う。足場の手前に一時的なフックポイントを置いて引かせる。
 // 2段（12/06、docs/RESCUE_2STEP_2026-12-06.md）：頭上に床や通路があって上へ引く線が天井で止まるときは、頭上の空いた点（水平3.2〜9m先）へ
 // 先に横へ引いて（段1）、着いて立ったら、その位置から通常の行き先探しをやり直して上へ引く（段2）。救済1回分だけ使う。?rescue2=0 で前の動き。
+// 使いどきを画面が教える（12/07、docs/RESCUE_URGE_2026-12-07.md）：
+//   calm（追手が遠い）＝ボタンは小さく薄い ／ now（挟まれた・最後のライフで追手が近い、かつ行き先がある）＝大きく脈打ち、行き先の高台に印
+//   none（危ないが行き先が無い）＝灰色（押す前に分かる） ／ イージーだけ、最後のライフで追手がすぐそばまで来たら自動で発動（?rescueAuto=0 で外す）。
+//   ?rescueUrge=0 で前の見た目（いつも同じ明るさ）。回数・行き先の選び方・動きは変えていない。
 (() => {
+  // near: 「挟まれた」を数える追手の水平距離。spread: 2体の方角の開き（度）がこれ以上なら挟まれた。lastLife: 最後のライフでこの距離に追手がいれば危ない。
+  // dy: 高さがこれ以上違う追手は数えない。scan: 危なさを調べる間隔（秒）。plan: 危ない間に行き先を探し直す間隔（秒）。autoNear: 自動発動の距離。autoGap: 自動発動を試す間隔（秒）。
+  const URGE = Object.freeze({ near: 4, spread: 100, lastLife: 5, dy: 3, scan: .2, plan: .5, autoNear: 2.6, autoGap: .5, autoLevels: ['easy'] });
+  const QS = new URLSearchParams(location.search), URGE_ON = QS.get('rescueUrge') !== '0', AUTO_ON = QS.get('rescueAuto') !== '0';
   // reachUp: 線がゾンビの足元から2.4m以上の高さを通るなら、真下にいても塞がない。tries: 壁で止まる足場を飛ばして試す数（24→48）。
   // startFree: 飛ぶ線の最初の2.5mは「ゾンビから3m」の判定に入れない。引く動きはすぐ体を浮かせるし、すぐ横のゾンビこそ
   // 救済を押す理由。線全体で判定していた11/26まで、3m以内にゾンビが1体いるだけで全部の足場が外れ、追い詰められた場面の
@@ -35,9 +43,9 @@
     });
 
     // スキル欄のボタン。
-    const ICON = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v18"/><path d="M7 18a9 9 0 0 0 18 0"/><path d="M4 15l3 3 3-3M22 15l3 3 3-3"/></svg>';
+    const ICON = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 22V5"/><path d="M9 12l7-7 7 7"/><path d="M5 27h8v-5h14"/></svg>';
     const button = document.createElement('button'); button.type = 'button'; button.id = 'tRescue'; button.className = 'player-skill';
-    button.innerHTML = `${ICON}<span class="skill-value">${charges}</span><span class="skill-name">救済 <kbd>3</kbd></span>`;
+    button.innerHTML = `${ICON}<span class="skill-value">${charges}</span><span class="skill-name">緊急退避 <kbd>3</kbd></span>`;
     dock.append(button);
     const note = document.createElement('div');
     Object.assign(note.style, { position: 'fixed', left: '50%', bottom: '150px', transform: 'translateX(-50%)', zIndex: '26', pointerEvents: 'none', padding: '4px 10px', borderRadius: '8px',
@@ -49,7 +57,7 @@
     const playing = () => game.modeRef() === 'play' && !game.z.over;
     const busy = () => ['hook', 'zip'].includes(c.state) || !!pending; // 2段の間（段1の着地を待つ間も含む）は押せない
     const available = () => playing() && charges > 0 && !busy() && !window.skyBite?.locked && performance.now() >= lockUntil;
-    const unavailableReason = () => !playing()?'プレイ中に使えます':charges<=0?'救済は残り0回 · このランでは使い切りました':window.skyBite?.locked?'つかまれ中は救済を使えません':busy()||performance.now()<lockUntil?'移動技の終了後に救済を使えます':null;
+    const unavailableReason = () => !playing()?'プレイ中に使えます':charges<=0?'緊急退避は残り0回 · このランでは使い切りました':window.skyBite?.locked?'つかまれ中は緊急退避を使えません':busy()||performance.now()<lockUntil?'移動技の終了後に緊急退避を使えます':null;
     const explain = text => window.skyPlayerClarity?.explain('tRescue',text);
 
     const segDist = (x, z, x0, z0, x1, z1) => { const dx = x1 - x0, dz = z1 - z0, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / l2)); return Math.hypot(x - (x0 + dx * t), z - (z0 + dz * t)); };
@@ -228,15 +236,67 @@
     }
     let last = null, renderStamp = '';
 
+    // ---- 使いどきの表示と、イージーの自動発動 ----
+    let urge = URGE_ON && !window.skyGuidedMode ? 'calm' : 'plain', preview = null, lastDanger = null;
+    // 間隔はゲームの時計と実時間のどちらかが進めば満たす（開幕などゲームの時計が止まっている間も調べる。検査は時計だけを進める）。
+    const gate = () => ({ t: -9, r: -9e9 }), due = (g, gap) => { const t = game.z.t, r = performance.now(); if (t < g.t || t - g.t >= gap || r - g.r >= gap * 1000) { g.t = t; g.r = r; return true; } return false; },
+      clearGate = g => { g.t = -9; g.r = -9e9; }, scanG = gate(), planG = gate(), autoG = gate();
+    const urgeStats = { plans: 0, planMs: 0, planMaxMs: 0, auto: 0 };
+    // 危なさ：同じ高さの近くに、方角の開いた追手が2体以上（挟まれた）／最後のライフで追手が近い。
+    function danger() {
+      const near = []; let nearest = 99;
+      for (const z of livingZombies()) {
+        if (z.spawnT > 0 || Math.abs(z.pos.y - c.pos.y) > URGE.dy) continue;
+        const dx = z.pos.x - c.pos.x, dz = z.pos.z - c.pos.z, d = Math.hypot(dx, dz);
+        nearest = Math.min(nearest, d); if (d <= URGE.near) near.push(Math.atan2(dx, dz));
+      }
+      let pinched = false; const need = URGE.spread * Math.PI / 180;
+      for (let i = 0; i < near.length && !pinched; i++) for (let j = i + 1; j < near.length; j++) {
+        let a = Math.abs(near[i] - near[j]); if (a > Math.PI) a = 2 * Math.PI - a;
+        if (a >= need) { pinched = true; break; }
+      }
+      const lastLife = c.life <= 1 && nearest <= URGE.lastLife;
+      return { pinched, lastLife, nearest, on: pinched || lastLife };
+    }
+    // 押したときと同じ探し方（activate と同じ順）。
+    const plan = () => { let t = chooseTarget() || chooseTarget(LOOSE); if (!t && TWO_STEP && headBlocked()) t = chooseSideAny(); return t; };
+    // 行き先の印：足場の上の輪と、上へ伸びる細い柱（壁越しでも見える）。
+    const Geom = game.Geom, mark = new Geom.Group(); mark.name = 'Rescue target mark'; mark.visible = false; game.ue.add(mark);
+    const markMat = new Geom.Basic({ color: 0x8be9a8, transparent: true, opacity: .9, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
+    const markRing = new Geom.Mesh(new Geom.Torus(.9, .05, 4, 32), markMat), markBeam = new Geom.Mesh(new Geom.Box(.07, 5, .07), markMat);
+    markRing.rotation.x = Math.PI / 2; markRing.position.y = .08; markBeam.position.y = 2.6; markRing.renderOrder = markBeam.renderOrder = 20; mark.add(markRing, markBeam);
+    function urgeTick() {
+      if (urge === 'plain') return;
+      if (!playing() || !available()) { urge = playing() ? 'off' : 'calm'; preview = null; lastDanger = null; clearGate(scanG); clearGate(planG); }
+      else if (due(scanG, URGE.scan)) {
+        lastDanger = danger();
+        if (!lastDanger.on) { urge = 'calm'; preview = null; clearGate(planG); }
+        else if (due(planG, URGE.plan)) {
+          const t0 = performance.now(); preview = plan(); const ms = performance.now() - t0;
+          urgeStats.plans++; urgeStats.planMs += ms; urgeStats.planMaxMs = Math.max(urgeStats.planMaxMs, ms);
+          urge = preview ? 'now' : 'none';
+        }
+        // イージー：最後のライフで追手がすぐそば。押せなくても自動で逃がす（回数は同じく1回使う）。
+        if (AUTO_ON && lastDanger.lastLife && lastDanger.nearest <= URGE.autoNear && URGE.autoLevels.includes(window.skyChallenge?.id) && !game.demoActive?.() && due(autoG, URGE.autoGap)) {
+          urgeStats.autoTries = (urgeStats.autoTries || 0) + 1;
+          if (activate()) { urgeStats.auto++; stats.rescueAuto = (stats.rescueAuto || 0) + 1; explain('最後のライフ · 自動で緊急退避した'); }
+        }
+      }
+      const m = urge === 'now' && preview ? (preview.side ? preview.next : preview) : null;
+      mark.visible = !!m;
+      if (m) { mark.position.set(m.x, m.y, m.z); const k = 1 + .18 * Math.sin(performance.now() / 110); markRing.scale.set(k, k, 1); markMat.opacity = .65 + .3 * Math.sin(performance.now() / 110); }
+    }
+
     function render() {
-      const stamp=charges+':'+available();
+      const stamp=charges+':'+available()+':'+urge;
       if(stamp===renderStamp)return;
       renderStamp=stamp;
       button.querySelector('.skill-value').textContent = charges;
       button.classList.toggle('empty', charges <= 0);
-      button.disabled = false; button.setAttribute('aria-disabled', String(!available()));
+      button.disabled = false; button.setAttribute('aria-disabled', String(!available() || urge === 'none'));
+      if (urge === 'plain') delete button.dataset.urge; else button.dataset.urge = urge;
     }
-    function newRun() { dropPending('restart'); charges = CFG.charges; lockUntil = 0; lastT = game.z.t; render(); }
+    function newRun() { dropPending('restart'); charges = CFG.charges; lockUntil = 0; clearGate(scanG); clearGate(planG); clearGate(autoG); preview = null; lastT = game.z.t; render(); }
     function step() {
       // 回数は新しいランの始まり（ページのランの初期化が reset() を呼ぶ）でだけ戻す。12/06 まではプレイ以外の画面から
       // プレイへ戻るたびに戻していたので、ポーズ→再開・地図を開いて閉じるで救済が 2 回に戻っていた。
@@ -244,6 +304,7 @@
       if (game.modeRef() === 'play' && game.z.t < lastT - .5) newRun();
       lastT = game.z.t;
       pendingTick();
+      urgeTick();
       render();
       if (note.style.display === 'block' && performance.now() > noteUntil) note.style.display = 'none';
     }
@@ -254,6 +315,6 @@
       e.preventDefault(); activate();
     });
     import('./player-skills.js?v=20261113-viewport-v1').then(({ bindSkillPress }) => bindSkillPress(button, available, activate, () => explain(unavailableReason())));
-    window.skyRescue = { CFG, SIDE, step, activate, chooseTarget, chooseSide: chooseSideAny, headBlocked, dryPull, makeAnchor, available, interior, twoStep: TWO_STEP, get twoStats() { return twoStats; }, get pending() { return !!pending; }, get charges() { return charges; }, get last() { return last; }, reset: newRun };
+    window.skyRescue = { CFG, SIDE, step, activate, chooseTarget, chooseSide: chooseSideAny, headBlocked, dryPull, makeAnchor, available, interior, twoStep: TWO_STEP, get twoStats() { return twoStats; }, get pending() { return !!pending; }, get charges() { return charges; }, get last() { return last; }, URGE, danger, get urge() { return urge; }, get preview() { return preview; }, urgeStats, mark, reset: newRun };
   });
 })();
