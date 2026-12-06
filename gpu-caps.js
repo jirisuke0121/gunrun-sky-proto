@@ -21,6 +21,8 @@
         tex3d: gl.getParameter(gl.MAX_3D_TEXTURE_SIZE) | 0,
         gpu: String(gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '').slice(0, 80),
         morphs: morphs || null,
+        uniforms: gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) | 0,
+        dodgePoses: document.body.dataset.skyHumanDodgePoses || null,
         mem: navigator.deviceMemory || null,
       };
       return caps;

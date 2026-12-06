@@ -1,3 +1,9 @@
+## 2026-12-06（続き）自動のかわし STEP 2：決めポーズ 9 つを層に足す仕組み（既定は無効）
+
+- **本人**：「進めて」（設計書 `docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md` の STEP 2）。
+- `human-dodge.js` に 9 姿勢（壁を蹴る・頭を踏む・伸身・踏み込み・倒立・蹴り・開脚・飛び込み・三点着地）。`?dodgePoses=1` のとき人のモデルの層を 256 → 265 にする。上限の低い端末では足さない（`?layerCap=256` で確かめられる）。まだ再生はしない（STEP 3）。
+- 既定は iPhone 実機の測定まで無効。測り方は設計書の 12 章（`bench/soak-trajectory.html` に `pass=` を足した）。端末の上限と結果は `diagnostics.perf.gpu` に載る。検査 `bench/dodge-poses-browser.cjs`。
+
 ## 2026-12-06（続き）自動のかわし STEP 1：操作で迷わせない決まりとスライディング
 
 - **本人**：「設計書のSTEP 1から進めて」。設計書 `docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md` の O3・O4・O8〜O12 と C。

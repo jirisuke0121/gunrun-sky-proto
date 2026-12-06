@@ -130,7 +130,7 @@
 |---|---|---|
 | 0（済み） | 軌道の固定（O2） | `bench/auto-dodge-browser.cjs`：キーを押したままでも着地のずれ 0.3 m 未満（3 マップ合格） |
 | 1（済み 12/06） | 操作の決まり O3・O4・O8〜O12、C スライディング（層なしで作れる物） | O3：かわしの前後で `view.yaw` の差 0.02 rad 以内。O4：スティックの向き ±60° に安全な候補があればそれを選ぶ（単体）。印がボタンに見えない（PC・スマホの画面写真）。C：頭上 2.2 m の所で出る |
-| 2 | 層を足す仕組みと 9 姿勢、使えない端末の切り替え | 上限 256 を装った端末で今の動きのまま・エラーなし。**iPhone 実機で 4 周（`docs/PERF_HANDOFF_2026-11-21.md` の測り方）、今の版と 1 周あたり 1.5 ms 以内（誤差の幅）** |
+| 2（仕組み済み 12/06・iPhone 測定待ち） | 層を足す仕組みと 9 姿勢、使えない端末の切り替え | 上限 256 を装った端末で今の動きのまま・エラーなし。**iPhone 実機で 4 周（`docs/PERF_HANDOFF_2026-11-21.md` の測り方）、今の版と 1 周あたり 1.5 ms 以内（誤差の幅）** |
 | 3 | A 壁キック・B 蹴り・倒立越え・飛び込み前転を新しい姿勢で | 3 マップで各技が出て、着地で相手から 3 m 以上。近くからの連続写真（`promo/video/shots.js` の `n_*`）で手足が縮んでいない |
 | 4 | 足がかりの連続 | 着地点にゾンビを置くと踏んで次へ行く・3 回で止まる・ハードは 2 回・最後は安全な床。合計 2.2 s 以内 |
 | 5 | 記録を見て数字を直す | 「溜まっていたのに噛まれた」が 15% 以下。クールダウンの秒数は `diagnostics` の出た回数・噛まれた回数を見て決める |
@@ -153,3 +153,12 @@
 - O8：`localStorage` の `sky.autoDodgeSeen`。O9：スキル欄の**左**に置いた（上は「技で閃光弾+1」などゲームの通知が出る場所で重なったため。設計の「上」から変更）。暗い下地で明るい空でも読める。O10：`diagnostics.perf.autoDodge`（dodges・blocked・low・cooling・skipped・wished・byKind・cooldown）。O11：`skyHumanView.view === 'first'` で出さない。O12：`hop`（回転なし）。
 - 検査：`bench/auto-dodge-controls-browser.cjs`（スマホ・自動カメラ・親指を押したまま。カメラの向きのずれ 0、進む向きのずれ 0、親指の向きへ 0.002 rad、低い屋根でスライディング、通知は1回、ゲージはボタンでない、記録、一人称で出ない。PC でゲージが描かれる）。CI は `.github/workflows/auto-dodge.yml`。
 - 横の技は、STEP 3 で B（相手を蹴って後方宙返り）に替わるまで今のひねりのまま。
+
+## 12. STEP 2 の実装メモ（12/06）
+
+- `human-dodge.js`：9 姿勢（`DODGE_POSES`）。`human-actions.js` の `actionPose` と同じ作り方（胴を倒して下げ、手先・足先を2本骨で解く）。体全体の回転は入れていない（実行時の回転で付ける）。
+- `human-running.js` の `addParkourRun(…, { dodge })`：足すときは 9 層を最後に積む（256 → 265）。既存の層の番号は変えない。
+- 足すかどうか（`dodgePosesAllowed`）：**既定は無効**（`?dodgePoses=1` で有効）。iPhone 実機の 4 周（下）で今の版と 1.5 ms 以内なら既定を有効にする。有効でも、`MAX_ARRAY_TEXTURE_LAYERS < 265` または頂点の uniform が 265+128 未満の端末は足さない（今の回転だけの動き）。`?layerCap=N` で上限 N の端末を装える。決めた結果は `document.body.dataset.skyHumanDodgePoses`（`on`／`off:理由`）と、プレイ記録 `diagnostics.perf.gpu`（`layers`・`uniforms`・`dodgePoses`・`morphs`）。
+- まだ姿勢を再生していない（STEP 3）。足しても見た目・動きは変わらない。
+- 検査：`bench/dodge-poses-browser.cjs`（有効で 265 層・9 姿勢、上限 256 を装うと 256、既定は 256、どれもエラーなし。姿勢ごとの横からの写真 `browser-evidence/dodge-poses/`）。手元（swiftshader）では手足が縮む・ちぎれるものはなかった。
+- **iPhone の測り方**：冷えた状態・充電なし・明るさ同じで、①`bench/soak-trajectory.html`（今の版）を4周 →10分以上冷ます→ ②`bench/soak-trajectory.html?pass=dodgePoses%3D1` を4周。結果の見出しに「決めポーズの層:on」と出ていることを確かめる。各周の平均（ms）を比べ、②が①より 1.5 ms を超えて遅くなければ合格。

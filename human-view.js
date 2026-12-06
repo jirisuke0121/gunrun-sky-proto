@@ -1,8 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261129-perf-v1';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261206-dodge-poses-v1';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261206-dodge-poses-v1';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261029-edge-assist-v3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261129-perf-v1';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261206-dodge-poses-v1';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -116,6 +117,11 @@ function readBounds(object) {
   return { low, high };
 }
 
+// 層の上限を読む WebGL2。ゲームの描画のものがあればそれ、無ければ小さな使い捨て。
+function dodgeGl() {
+  try { const gl = window.__game?.debug?.renderer?.getContext?.(); if (gl && gl.MAX_ARRAY_TEXTURE_LAYERS) return gl; } catch {}
+  try { return document.createElement('canvas').getContext('webgl2'); } catch { return null; }
+}
 async function readAnimatedHuman() {
   if (!window.DecompressionStream) throw new Error('gzip decompression is unavailable');
   const [response, details] = await Promise.all([
@@ -150,7 +156,10 @@ function loadHuman() {
       holder.add(corrected);
       world.add(holder);
       model.traverse(node => { if (node.isMesh) { node.castShadow = true; node.frustumCulled = false; } });
-      if (motion) document.body.dataset.skyHumanRunStyle = addParkourRun(model, motion, Geom.Float32Attribute) ? 'parkour' : 'existing';
+      // 自動のかわしの決めポーズ：端末の上限を見て足すかを決める（human-dodge.js。足せない端末は今の回転だけの動き）。
+      const dodgeLayers = dodgePosesAllowed(dodgeGl(), location.search);
+      document.body.dataset.skyHumanDodgePoses = dodgeLayers.on ? 'on' : 'off:' + dodgeLayers.reason;
+      if (motion) document.body.dataset.skyHumanRunStyle = addParkourRun(model, motion, Geom.Float32Attribute, { dodge: dodgeLayers.on }) ? 'parkour' : 'existing';
       if (motion) aimRig = createHumanAim(model, motion, Geom);
       morphMeshes = [];
       model.traverse(node => { if (node.isMesh && node.morphTargetDictionary) morphMeshes.push(node); });
