@@ -157,7 +157,7 @@ function loadHuman() {
       world.add(holder);
       model.traverse(node => { if (node.isMesh) { node.castShadow = true; node.frustumCulled = false; } });
       // 自動のかわしの決めポーズ：端末の上限を見て足すかを決める（human-dodge.js。足せない端末は今の回転だけの動き）。
-      const dodgeLayers = dodgePosesAllowed(dodgeGl(), location.search);
+      const dodgeLayers = dodgePosesAllowed(dodgeGl(), typeof location === 'undefined' ? '' : location.search);
       document.body.dataset.skyHumanDodgePoses = dodgeLayers.on ? 'on' : 'off:' + dodgeLayers.reason;
       if (motion) document.body.dataset.skyHumanRunStyle = addParkourRun(model, motion, Geom.Float32Attribute, { dodge: dodgeLayers.on }) ? 'parkour' : 'existing';
       if (motion) aimRig = createHumanAim(model, motion, Geom);
