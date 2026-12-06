@@ -134,14 +134,14 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
       // 5 回め：壁A（中央の建物の西の壁）。北の窓破りの台 → 棚 ① → はしごの切れ目 → ①' → 扉の上のバルコニー ② → 窓台の帯 ③ → 南の台
       '壁A：北の台 → ① → ①\' → ② → ③ → 南の台': [[-19.6, 4.2, -12], [
         { to: [-14.55, -9.6], jump: p => p.x >= -17.6 - .32 - .25, arrive: p => shelf(p, -10.5, -6.2), floor: 3 },
-        { to: [-14.6, -4.1], jump: p => p.z >= -6.45, arrive: p => shelf(p, -4.9, -3.35), floor: 3 },
-        { to: [-14.6, 0], jump: p => p.z >= -3.65, arrive: p => shelf(p, -1.3, 1.5), floor: 3 },
-        { to: [-14.6, 6], jump: p => p.z >= 1.15, arrive: p => shelf(p, 3.9, 8.5), floor: 3 },
+        { to: [-14.6, -4.1], jump: p => p.z >= -6.55, arrive: p => shelf(p, -4.95, -3.3), floor: 3 },
+        { to: [-14.6, 1], jump: p => p.z >= -3.65, arrive: p => shelf(p, -.6, 2.5), floor: 3 },
+        { to: [-14.6, 6.8], jump: p => p.z >= 2.1, arrive: p => shelf(p, 5.2, 8.3), floor: 3 },
         { to: [-14.6, 12], jump: p => p.z >= 8.15, arrive: p => near(p.y, 4.2) && p.z > 10.9, floor: 3 }]],
       '壁A（逆）：南の台 → ③ → ② → ①\' → ① → 北の台': [[-15, 4.2, 12], [
-        { to: [-14.6, 6], jump: p => p.z <= 11.25, arrive: p => shelf(p, 3.9, 8.5), floor: 3 },
-        { to: [-14.6, 0], jump: p => p.z <= 4.25, arrive: p => shelf(p, -1.3, 1.5), floor: 3 },
-        { to: [-14.6, -4.1], jump: p => p.z <= -.95, arrive: p => shelf(p, -4.9, -3.35), floor: 3 },
+        { to: [-14.6, 6.8], jump: p => p.z <= 11.25, arrive: p => shelf(p, 5.2, 8.3), floor: 3 },
+        { to: [-14.6, 1], jump: p => p.z <= 5.6, arrive: p => shelf(p, -.6, 2.5), floor: 3 },
+        { to: [-14.6, -4.1], jump: p => p.z <= -.2, arrive: p => shelf(p, -4.95, -3.3), floor: 3 },
         { to: [-14.6, -8], jump: p => p.z <= -4.6, arrive: p => shelf(p, -10.5, -6.2), floor: 3 },
         { to: [-19, -12], jump: p => p.z <= -9.75, arrive: p => near(p.y, 4.2) && p.x < -17.6, floor: 3 }]],
       '壁A：③ → 西へ跳んで家 #67 の屋根（7 m）': [[-14.5, 4.2, 6], [{ to: [-18, 6], jump: p => p.x <= -14.75, arrive: p => near(p.y, 7) && p.x < -16, floor: 3 }]],
