@@ -15,7 +15,7 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
   let a = await open({ page: 'index.html', port: 8881, query: '&street=0' }); const off = await boxes(a.page); const offInfo = await a.page.evaluate(() => window.SKY_STREET_LINE); await a.close();
   a = await open({ page: 'index.html', port: 8882, query: '' }); const def = await boxes(a.page); const defInfo = await a.page.evaluate(() => ({ ...window.SKY_STREET_LINE, look: window.skyLookInfo })); await a.close();
   check(off === def, '既定と ?street=0 で当たり箱が同じ', `箱 ${def.split('|').length}`);
-  check(offInfo.mode === 'off' && defInfo.mode === 'dress' && !defInfo.built && defInfo.dressed >= 6, '既定は着せ替えだけ', `着せ替えた箱 ${defInfo.dressed}`);
+  check(offInfo.mode === 'off' && defInfo.mode === 'dress' && !defInfo.built && defInfo.dressed === 8, '既定は着せ替えだけ（広場の 8 個）', `着せ替えた箱 ${defInfo.dressed}`);
 
   const { page, errors, close } = await open({ page: 'index.html', port: 8883, query: '&street=1' });
   const setup = await page.evaluate(() => {
@@ -30,7 +30,7 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
       edges: { startCanopy: direct(start, canopy), canopyStart: direct(canopy, start), canopyBeam: direct(canopy, beam).length, beamHouse: direct(beam, house), houseBeam: direct(house, beam) },
       chain: reach(start, house) && reach(house, start) };
   });
-  check(setup.built && setup.lineBoxes === 4, '?street=1 で物置・板屋根・木箱・梁がある', JSON.stringify({ 小物: setup.dress }));
+  check(setup.built && setup.lineBoxes === 13, '?street=1 で足した箱が 13 個（物置・板屋根・木箱・梁／北の梁・張り出し・柱 3 本と台 3 つ・荷車）', JSON.stringify({ 小物: setup.dress }));
   check(setup.nodes.canopy >= 2 && setup.nodes.beam >= 3, '屋根と梁に経路の点が乗る', JSON.stringify(setup.nodes));
   check((setup.edges.startCanopy.length > 0 || setup.stepCanopy.length > 0) && setup.edges.canopyBeam > 0 && setup.edges.beamHouse.length > 0, '追手の経路：（積み荷か木箱）→物置の屋根→梁→家の屋根', JSON.stringify(setup.edges));
 
@@ -103,6 +103,25 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
     { to: [-26.7, 6.0], jump: p => Math.hypot(p.x + 26.7, p.z - 6) < 1.5, arrive: p => Math.abs(p.y - L.STEP.top) < .1, floor: -1 },
     { to: [-25, 5.8], jump: p => true, arrive: p => Math.abs(p.y - 4.2) < .1 && p.x > L.CANOPY.minX - .1, floor: -1 }], 6); return { from: [sx, sz], ok: r.ok, leg: r.leg, t: r.log.map(l => l[3]), end: r.end, states: r.states }; }); });
   check(up.some(r => r.ok), `地面→木箱（1.2 m）→物置の屋根（+3.0 m）へ人も上がれる ${up.filter(r => r.ok).length}/${up.length}`, JSON.stringify(up.map(r => [r.ok, r.leg, r.t, r.end])));
+  // 7) 試作の 2 回め（先に全部置く。走って通れるかだけ）
+  const trial = await page.evaluate(() => {
+    const near = (a, b, e = .12) => Math.abs(a - b) < e, runs = {
+      '北の梁：#12 → 梁 → #24 の屋根': [[-30, 4.2, -9.5], [{ to: [-30, -1.6], arrive: p => near(p.y, 4.2) && p.z > -2.6 }, { to: [-30, 1], jump: p => p.z >= -2.0, arrive: p => near(p.y, 5.5) && p.z > -1 }]],
+      '北の梁（逆）：#24 の屋根 → 梁か #12': [[-30, 5.5, 2.5], [{ to: [-30, -9], jump: p => p.z <= -1 + .32 + .25, arrive: p => near(p.y, 4.2) && p.z < -1.6, floor: 3 }]],
+      '東の柱：#12 の東の端 → 柱 → 柱 → 頭上の渡し板': [[-22.4, 4.2, -9], [{ to: [-22, -3.7], jump: p => p.z >= -6.85, arrive: p => near(p.y, 4.2) && p.z > -4.3 && p.z < -3.1, floor: 3 }, { to: [-22, -.9], jump: () => true, arrive: p => near(p.y, 4.2) && p.z > -1.5, floor: 3 }, { to: [-22.2, 2.5], jump: () => true, arrive: p => p.y > 6.1 && p.y < 7.1 && p.z > .8, floor: 3 }]],
+      '東の柱 → #25 の屋根': [[-22, 4.2, -.9], [{ to: [-26, -.4], jump: () => true, arrive: p => near(p.y, 6.4) && p.x < -24, floor: 3 }]],
+      '東の柱（逆）：柱 → 柱 → #12 の東の端': [[-22, 4.2, -.9], [{ to: [-22, -3.7], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -3.1 && p.z > -4.6, floor: 3 }, { to: [-22.4, -9], jump: () => true, arrive: p => near(p.y, 4.2) && p.z < -6.4, floor: 3 }]],
+      '地面 → 荷車 → 柱の頭': [[-26.5, 0, -4.6], [{ to: [-23.3, -3.7], jump: p => p.x >= -24.9, arrive: p => near(p.y, 1.2) }, { to: [-22, -3.7], jump: () => true, arrive: p => near(p.y, 4.2) && p.x > -22.6 }]],
+      '張り出し：西の倉庫の屋根 → 張り出し → 広場の梁の列': [[-52.5, 4.6, 8.2], [{ to: [-47.3, 8.15], jump: p => p.x >= -50.3, arrive: p => near(p.y, 4.5) && p.x > -48.7, floor: 3.5 }, { to: [-44.6, 8.05], jump: p => p.x >= -46.5, arrive: p => near(p.y, 4.4) && p.x > -45.9, floor: 3.5 }]],
+      '張り出し（逆）：広場の梁の列 → 張り出し → 西の倉庫の屋根': [[-44.6, 4.4, 8.0], [{ to: [-47.3, 8.15], jump: p => p.x <= -45.5, arrive: p => near(p.y, 4.5) && p.x < -46.0, floor: 3.5 }, { to: [-52, 8.2], jump: p => p.x <= -48.2, arrive: p => near(p.y, 4.6) && p.x < -50, floor: 3.5 }]],
+      '広場の柱：青い積み荷 → 柱の頭 → 南のデッキ': [[-31, 4.4, 7.0], [{ to: [-31, 10.8], jump: p => p.z >= 8.1, arrive: p => near(p.y, 4.4) && p.z > 10.1, floor: 3.5 }, { to: [-29.2, 13.6], jump: () => true, arrive: p => near(p.y, 4.6) && p.z > 12.5, floor: 3.5 }]],
+      '広場の柱（逆）：南のデッキ → 柱の頭 → 青い積み荷': [[-29.2, 4.6, 14.2], [{ to: [-31, 10.8], jump: p => p.z <= 12.9, arrive: p => near(p.y, 4.4) && p.z < 11.5, floor: 3.5 }, { to: [-31, 7.4], jump: () => true, arrive: p => near(p.y, 4.4) && p.z < 8.5, floor: 3.5 }]],
+      '広場の柱 → 家 #81 の屋根': [[-31, 4.4, 10.8], [{ to: [-36, 13.5], jump: () => true, arrive: p => near(p.y, 4.0) && p.x < -34.4, floor: 3 }]],
+    };
+    return Object.entries(runs).map(([name, [start, legs]]) => { const r = __lineRun(start, legs, 7); return { name, ok: r.ok, leg: r.leg, t: r.log.map(l => l[3]), end: r.end, states: r.states }; });
+  });
+  for (const r of trial) console.log((r.ok ? 'ok   ' : 'NG   ') + '試作 ' + r.name + '  ' + (r.ok ? JSON.stringify(r.t) + ' 秒' : `区間 ${r.leg} で止まる 終 ${r.end} ${r.states}`));
+  console.log(`     試作の道 ${trial.filter(r => r.ok).length}/${trial.length} 本が通れる`);
   await close();
 
   // 6) 止まって撃つ

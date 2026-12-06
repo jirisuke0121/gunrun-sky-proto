@@ -26,7 +26,21 @@
   const STEP = { minX: -27.1, maxX: -26.3, minZ: 5.5, maxZ: 6.4, top: 1.2 };       // 物置の西の木箱（経路の点 (-27, 6) が乗る）
   const BEAM = { minX: -24, maxX: -20, minZ: 5.7, maxZ: 6.3, top: 4.2, thick: .2 };
   const HOUSE = { minX: -20, maxX: -16, minZ: 3, maxZ: 8, top: 7 };            // 家 #67（既存）
-  const info = { mode: OFF ? 'off' : LINE ? 'line' : 'dress', DRESS, START, CANOPY, STEP, BEAM, HOUSE, dressed: 0, built: false };
+  // 試作の 2 回め（12/06、本人「Aで進めて」＝先に全部置いて実機で感じを見る。安全地帯の検査は残す道だけ後で）。?street=1 のときだけ。
+  //   北の通り（家 #12 と家 #24 の間、幅 5.5 m）：通りをまたぐ梁（#12 の屋根 4.2 m → #24 の壁、+1.3 m）。3 m 東に既存の板の坂（#12 → #25）がある。
+  //   東の通り（家 #25 と中央の建物の間。地上で一番詰む所）：柱の頭 2 つ（#12 の東の端 4.2 m → 柱 → 柱 → 頭上の渡し板 6.2〜6.7 m か #25 の屋根 6.4 m）、
+  //     北の柱の西に荷車（地面 → 荷車 1.2 m → 柱の頭 +3.0 m）。3 本めは置かない：z 1〜1.8 に既存の渡し板（#25 → #67、下面 6.2 m）があり、その下を跳ぶと頭が当たる。
+  //   広場の西：高い石柱の北の面の張り出し（西の倉庫の屋根 4.6 m ↔ 広場の梁の列 4.4 m。今は 4.2 m のすき間）
+  //   広場の南：柱の頭（青い積み荷 4.4 m ↔ 南のデッキ 4.6 m・家 #81 の屋根 4.0 m。ジップの綱から南へ 1.3 m 以上離してある）
+  const NORTH_BEAM = { minX: -30.3, maxX: -29.7, minZ: -6.5, maxZ: -1, top: 4.2, thick: .2 };
+  const POLES = [
+    { id: 'pole-east-1', x: -22, z: -3.7, top: 4.2, cap: 1 },   // 東の通り
+    { id: 'pole-east-2', x: -22, z: -.9, top: 4.2, cap: 1 },
+    { id: 'pole-plaza', x: -31, z: 10.8, top: 4.4, cap: 1.2 },  // 広場の南
+  ];
+  const CART = { minX: -23.9, maxX: -22.7, minZ: -4.3, maxZ: -3.1, top: 1.2 };
+  const LEDGE = { minX: -48.5, maxX: -46.1, minZ: 7.9, maxZ: 8.4, top: 4.5, thick: .2 };
+  const info = { mode: OFF ? 'off' : LINE ? 'line' : 'dress', DRESS, START, CANOPY, STEP, BEAM, HOUSE, NORTH_BEAM, POLES, CART, LEDGE, dressed: 0, built: false };
 
   function build({ ne, jn }) {
     if (OFF) return info;
@@ -36,6 +50,13 @@
       else if (b.tint === YELLOW_CRATE) { b.tint = CRATE; b.streetDress = 'crate'; info.dressed++; }
     }
     if (!LINE) return info;
+    // 試作：西の町ぜんぶの黄色い梁・木箱も木にする（窓枠の目印などの細い物・窓破りと戻り道の部品は除く）
+    for (const b of jn) {
+      if (b.off || b.hidden || b.shape || b.maxX > -14.2 || b.maxY > 7.5 || b.windowDive || b.returnLink || !['slab', 'beam'].includes(b.type)) continue;
+      if (Math.min(b.maxX - b.minX, b.maxZ - b.minZ) < .5) continue;
+      if (b.tint === YELLOW_BEAM) { b.tint = WOOD; b.streetDress = 'beam'; info.dressed++; }
+      else if (b.tint === YELLOW_CRATE) { b.tint = CRATE; b.streetDress = 'crate'; info.dressed++; }
+    }
     // 物置（家の壁に付いた小屋）と、その板屋根。下が空いた庇だけだと追手が直接上がれず、屋根の西の角で止まって撃つだけで
     // 2 分持つ回があった（48 回中 1 回・89 秒が 1 回）。地面まで当たりのある小屋にして、木箱（1.2 m）→ 屋根（+3.0 m）で追手が上がれるようにする。
     const shed = ne(CANOPY.minX, 0, CANOPY.minZ, CANOPY.maxX, CANOPY.top - CANOPY.thick, CANOPY.maxZ, 'slab'); shed.streetLine = 'shed';
@@ -44,6 +65,14 @@
     const crate = ne(STEP.minX, 0, STEP.minZ, STEP.maxX, STEP.top, STEP.maxZ, 'slab'); crate.tint = CRATE; crate.streetLine = 'crate';
     const beam = ne(BEAM.minX, BEAM.top - BEAM.thick, BEAM.minZ, BEAM.maxX, BEAM.top, BEAM.maxZ, 'beam');
     beam.tint = WOOD; beam.streetLine = 'beam';
+    // 試作の 2 回め
+    const thin = (o, tag) => { const b = ne(o.minX, o.top - o.thick, o.minZ, o.maxX, o.top, o.maxZ, 'beam'); b.tint = WOOD; b.streetLine = tag; return b; };
+    thin(NORTH_BEAM, 'north-beam'); thin(LEDGE, 'ledge');
+    for (const p of POLES) {
+      const post = ne(p.x - .25, 0, p.z - .25, p.x + .25, p.top - .2, p.z + .25, 'slab'); post.tint = CRATE; post.streetLine = p.id + '-post';
+      const cap = ne(p.x - p.cap / 2, p.top - .2, p.z - p.cap / 2, p.x + p.cap / 2, p.top, p.z + p.cap / 2, 'beam'); cap.tint = WOOD; cap.streetLine = p.id;
+    }
+    const cart = ne(CART.minX, 0, CART.minZ, CART.maxX, CART.top, CART.maxZ, 'slab'); cart.tint = CRATE; cart.streetLine = 'cart';
     info.built = true;
     return info;
   }
@@ -54,7 +83,7 @@
   addEventListener('load', () => {
     const game = window.__skyInternals;
     if (!game || !info.built || window.skyPracticeMode) return;
-    const { Box, Mesh, Group, Standard, Basic } = game.Geom;
+    const { Box, Mesh, Group, Standard, Basic, Cylinder } = game.Geom;
     if (!Box || !Mesh || !Group) return;
     const Mat = Standard || Basic, mat = hex => new Mat(Standard ? { color: hex, roughness: .9, metalness: 0 } : { color: hex });
     const timber = mat(0x6e4f36), board = mat(0x8f6a49), panel = mat(0xd9ccb0), iron = mat(0x3a3f45), clothA = mat(0x6c7a86), clothB = mat(0xcfc5ad);
@@ -71,6 +100,27 @@
     for (const x of [B.minX + .18, B.maxX - .18]) add(.3, .5, B.maxZ - B.minZ + .16, x, by - .25, bz, timber);
     [[-23.1, .62, clothA], [-22.1, .78, clothB], [-21.0, .56, clothA]].forEach(([x, h, m]) => add(.55, h, .03, x, by - h / 2 - .02, bz, m));
     add(B.maxX - B.minX - .5, .03, .03, (B.minX + B.maxX) / 2, by - .02, bz, iron);
+    // --- 試作の 2 回め ---
+    const cloths = (x0, x1, z0, z1, y, list) => list.forEach(([t, h, m]) => { const alongX = x1 - x0 > z1 - z0, x = alongX ? x0 + (x1 - x0) * t : (x0 + x1) / 2, z = alongX ? (z0 + z1) / 2 : z0 + (z1 - z0) * t; add(alongX ? .55 : .03, h, alongX ? .03 : .55, x, y - h / 2 - .02, z, m); });
+    // 北の通りの梁：#12 側の受け、#24 の壁の受け、布 4 枚
+    { const N = NORTH_BEAM, nx = (N.minX + N.maxX) / 2, ny = N.top - N.thick;
+      for (const z of [N.minZ + .18, N.maxZ - .18]) add(N.maxX - N.minX + .16, .5, .3, nx, ny - .25, z, timber);
+      cloths(N.minX, N.maxX, N.minZ, N.maxZ, ny, [[.22, .7, clothB], [.4, .55, clothA], [.6, .8, clothA], [.8, .6, clothB]]); }
+    // 柱の頭：台の下の方杖 4 本（斜め）と、柱に巻いた鉄の帯
+    for (const p of POLES) { const y = p.top - .2, r = p.cap / 2 - .08;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const o = add(dx ? .5 : .09, .09, dz ? .5 : .09, p.x + dx * (.25 + r) / 2, y - .22, p.z + dz * (.25 + r) / 2, timber); if (dx) o.rotation.z = dx * .7; else o.rotation.x = -dz * .7; }
+      for (const h of [1.1, 2.6]) add(.56, .07, .56, p.x, h, p.z, iron); }
+    // 荷車：車輪 4 つ（円柱）、轅（ながえ）2 本、荷台の縁
+    { const K = CART, kx = (K.minX + K.maxX) / 2, kz = (K.minZ + K.maxZ) / 2;
+      if (Cylinder) for (const x of [K.minX + .3, K.maxX - .3]) for (const z of [K.minZ - .05, K.maxZ + .05]) { const w = new Mesh(new Cylinder(.34, .34, .08, 12), iron); w.rotation.x = Math.PI / 2; w.position.set(x, .34, z); w.userData.skyStaticBatch = true; group.add(w); }
+      for (const z of [K.minZ + .12, K.maxZ - .12]) add(1.1, .06, .06, K.minX - .5, .62, z, timber, 0, .18);
+      add(K.maxX - K.minX + .1, .08, K.maxZ - K.minZ + .1, kx, K.top - .04, kz, timber); }
+    // 石柱の張り出し：下の持ち送り 3 つ
+    { const G = LEDGE; for (const t of [.12, .5, .88]) add(.16, .4, G.maxZ - G.minZ, G.minX + (G.maxX - G.minX) * t, G.top - G.thick - .2, (G.minZ + G.maxZ) / 2, timber); }
+    // 既にある広場の梁 3 本（z = 8 の列と南へのびる 1 本）の下にも布：物干しの梁に見せる
+    cloths(-43.6, -39.4, 7.7, 8.3, 4.0, [[.15, .6, clothA], [.5, .75, clothB], [.85, .55, clothA]]);
+    cloths(-36.4, -32.4, 7.7, 8.3, 4.0, [[.2, .7, clothB], [.6, .55, clothA]]);
+    cloths(-45.3, -44.7, 9.4, 13, 4.0, [[.2, .6, clothA], [.55, .8, clothB], [.9, .55, clothA]]);
     game.ue.add(group); info.dress = group.children.length;
   });
 })();
