@@ -3,10 +3,10 @@ name: Rescue two-step
 # 段1→段2で高い床に立つ・救済は1回分だけ・連打は無視・噛まれ/ポーズで段2が出ない・?rescue2=0 は前の動き。
 on:
   pull_request:
-    paths: ['free-hook.js', 'index.html', 'bench/rescue-2step*', '.github/workflows/rescue-2step.yml']
+    paths: ['free-hook.js', 'index.html', 'temple.html', 'bench/rescue-2step*', 'bench/rescue-charges*', '.github/workflows/rescue-2step.yml']
   push:
     branches: [main]
-    paths: ['free-hook.js', 'index.html', 'bench/rescue-2step*', '.github/workflows/rescue-2step.yml']
+    paths: ['free-hook.js', 'index.html', 'temple.html', 'bench/rescue-2step*', 'bench/rescue-charges*', '.github/workflows/rescue-2step.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,3 +28,5 @@ jobs:
             npx playwright install --with-deps chromium
           fi
       - run: node bench/rescue-2step-browser.cjs
+      # 回数は新しいランでだけ戻る（ポーズ→再開・地図の開閉では戻らない）。12/06 のバグの再発防止。
+      - run: node bench/rescue-charges-browser.cjs
