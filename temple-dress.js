@@ -476,6 +476,39 @@
     return st;
   }
 
+  // ── (7) 12/06 屋根の上の足もと：当たりは瓦の「段」（箱の階段）、見た目は斜めの瓦なので、屋根の上で足が瓦に 0.15〜0.2 m 埋まったり浮いたりして見えた。
+  //   人と追手の「見た目の体」だけを、足の下に描かれた瓦の面（瓦・棟瓦の上向きの三角形）の高さへ寄せる（±0.3 m まで・なめらかに）。
+  //   位置・当たり・カメラ・経路は動かさない（描く直前に体を動かし、描いた後に戻す）。?tv=polish11 で前、?roofFeet=0 で無し。
+  function roofFeet() {
+    if (TV.has('polish11') || Q.get('roofFeet') === '0') return null;
+    const C = 1, cells = new Map(), key = (i, j) => i * 100003 + j; let tris = 0;
+    game.ue.updateMatrixWorld(true);
+    game.ue.traverse(o => { if (!o.isMesh || !/^temple-dress-(roof|ridge)$/.test(o.name || '')) return; const p = o.geometry.attributes.position, m = o.matrixWorld.elements, idx = o.geometry.index, n3 = idx ? idx.count : p.count;
+      const P = i => { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); return [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]; };
+      for (let t = 0; t < n3; t += 3) { const a = P(idx ? idx.getX(t) : t), b = P(idx ? idx.getX(t + 1) : t + 1), c = P(idx ? idx.getX(t + 2) : t + 2);
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
+        if (Math.abs(ny / l) < 0.35) continue; tris++; const T = [a, b, c];
+        for (let i = Math.floor(Math.min(a[0], b[0], c[0]) / C); i <= Math.floor(Math.max(a[0], b[0], c[0]) / C); i++) for (let j = Math.floor(Math.min(a[2], b[2], c[2]) / C); j <= Math.floor(Math.max(a[2], b[2], c[2]) / C); j++) { const k = key(i, j); (cells.get(k) || cells.set(k, []).get(k)).push(T); } } });
+    // (x, z) で、y0 ±0.32 m の中にある瓦の面のいちばん高い所
+    const heightAt = (x, z, y0) => { const L = cells.get(key(Math.floor(x / C), Math.floor(z / C))); if (!L) return null; let best = null;
+      for (const [a, b, c] of L) { const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(d) < 1e-9) continue;
+        const w0 = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d, w1 = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d, w2 = 1 - w0 - w1;
+        if (w0 < -1e-4 || w1 < -1e-4 || w2 < -1e-4) continue; const y = w0 * a[1] + w1 * b[1] + w2 * c[1]; if (y > y0 - 0.32 && y < y0 + 0.32 && (best == null || y > best)) best = y; }
+      return best; };
+    const off = new WeakMap(), st = { tris, shifted: 0, maxOff: 0 }; let human = null, last = performance.now(), applied = [];
+    const findHuman = () => { if (human && human.parent) return human; human = null; game.ue.traverse(o => { if (!human && o.name === 'Unity challenge human') human = o; }); return human; };
+    const scene = game.ue, prevB = scene.onBeforeRender, prevA = scene.onAfterRender;
+    scene.onBeforeRender = function (...a) { if (prevB) prevB.apply(this, a);
+      const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now; applied = [];
+      const list = [[game.c, findHuman()]]; for (const z of game.Jt || []) if (z && z.m && z.m.root && !z.dead) list.push([z, z.m.root]);
+      for (const [who, root] of list) { if (!who || !who.pos || !root || !root.visible) continue;
+        let want = 0; if (who.onGround) { const y = heightAt(who.pos.x, who.pos.z, who.pos.y); if (y != null) want = Math.max(-0.3, Math.min(0.3, y - who.pos.y)); }
+        let cur = off.get(who) || 0; cur += (want - cur) * Math.min(1, dt * 16); if (Math.abs(cur) < 0.004 && want === 0) cur = 0; off.set(who, cur);
+        if (cur) { root.position.y += cur; root.updateMatrixWorld(true); applied.push([root, cur]); st.shifted++; st.maxOff = Math.max(st.maxOff, Math.abs(cur)); } } };
+    scene.onAfterRender = function (...a) { for (const [root, cur] of applied) root.position.y -= cur; applied = []; if (prevA) prevA.apply(this, a); };
+    st.heightAt = heightAt; st.offOf = who => off.get(who) || 0; return st;
+  }
+
   // 12/05：五重塔の木の大階段（3 本）と登廊（東僧房 → 五重塔の三層。ホームの絵でいちばん目立つ木の階段）を古材の灰褐色に（明るい素木で仮設の足場に見えた）。周りの瓦・石より明るいままにして経路として見分けられるように。
   //   流れごとに 1 つの材質（中心線を模様に渡すため）。形・当たりは同じ。
   function agedStairs() {
@@ -506,6 +539,6 @@
   if (SURF && !TV.has('motes')) thinMotes();
   if (SURF) { try { api.stairs = agedStairs(); } catch (e) { console.warn('temple stairs skipped', e); } }
   if (Q.get('texture') !== '0') api.textures = patchTextures();
-  if (SURF) { try { api.patterns = patchPatterns(); } catch (e) { console.warn('temple patterns skipped', e); } try { api.contact = contactBand(); } catch (e) { console.warn('temple contact skipped', e); } try { api.zipPosts = zipPosts(); } catch (e) { console.warn('temple zip posts skipped', e); } if (!LOOK10) try { api.water = pondWater(); api.waterSteps = waterSteps(api.water); } catch (e) { console.warn('temple water skipped', e); } }
+  if (SURF) { try { api.patterns = patchPatterns(); } catch (e) { console.warn('temple patterns skipped', e); } try { api.contact = contactBand(); } catch (e) { console.warn('temple contact skipped', e); } try { api.zipPosts = zipPosts(); } catch (e) { console.warn('temple zip posts skipped', e); } if (!LOOK10) try { api.water = pondWater(); api.waterSteps = waterSteps(api.water); } catch (e) { console.warn('temple water skipped', e); } try { api.roofFeet = roofFeet(); } catch (e) { console.warn('temple roof feet skipped', e); } }
   if (Q.get('ambient') !== '0') api.ambient = startAmbient();
 })();
