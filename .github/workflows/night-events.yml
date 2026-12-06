@@ -1,0 +1,32 @@
+name: Night events
+# 夜の段（時間ごとの出来事）が予定どおり来るか（docs/NIGHT_EVENTS_2026-12-05.md・docs/DIFFICULTY_REVIEW_2026-12-06.md）。
+# 2026-12-06：ブラウザ検査はクラウドの作業環境では大物が出るあたりでページが落ちるため、CI で回す（旧市街）。
+on:
+  pull_request:
+    paths: ['night-events.js', 'challenge-difficulty.js', 'zombie-types.js', 'spawn-profile.js', 'index.html', 'bench/night-events*', 'bench/data/night-trails.json', '.github/workflows/night-events.yml']
+  push:
+    branches: [main]
+    paths: ['night-events.js', 'challenge-difficulty.js', 'zombie-types.js', 'spawn-profile.js', 'index.html', 'bench/night-events*', 'bench/data/night-trails.json', '.github/workflows/night-events.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  night:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - run: node bench/night-events.test.cjs
+      - name: Events happen on schedule (old town, 90% or more)
+        run: NIGHT_ASSERT=1 NIGHT_MAPS=index.html node bench/night-events-browser.cjs
