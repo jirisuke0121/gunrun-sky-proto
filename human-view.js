@@ -898,7 +898,7 @@ function update(dt, preparingShot = false) {
   const show = window.skyFixedCamera?.active ? null : window.skyDodgeShow?.camera?.(forward, dt);
   if (show) pivot.add(show.shift);
   wanted.copy(pivot).addScaledVector(forward, -(chase.distance + (show?.distance || 0))).addScaledVector(right, chase.shoulder);
-  wanted.y += chase.height + (show?.height || 0);
+  wanted.y += chase.height;
   // The maps expose the same solid-field query used by player movement.
   delta.copy(wanted).sub(pivot);
   let safe = 1;
@@ -915,7 +915,7 @@ function update(dt, preparingShot = false) {
   const tiltedView = (cam, tilt, chase, show) => {
     tiltF.copy(forward).applyAxisAngle(right, -tilt);
     wanted.copy(pivot).addScaledVector(tiltF, -(chase.distance + (show?.distance || 0))).addScaledVector(right, chase.shoulder);
-    wanted.y += chase.height + (show?.height || 0);
+    wanted.y += chase.height;
     delta.copy(wanted).sub(pivot); safe = clearance(); return delta.length();
   };
   // かわしの間に後ろの壁で詰まったら、カメラを下へ向けて（向き＝yaw はそのまま）壁の上から見下ろす（12/06 夜：
@@ -936,8 +936,8 @@ function update(dt, preparingShot = false) {
       }
       tiltedView(camera, 0, chase, show);
     }
-    // マウスで視点を動かすカメラでも、かわしの間は少し下を向ける（自動追従カメラは follow-camera.js が下げる）。越えた相手が画面の下へ外れにくい。
-    if (!window.skyFollowCamera?.active) want = Math.max(want, -(window.skyDodgeShow?.pitch?.() || 0));
+    // 上げる分（show.height）は、真上へずらさず、人を中心に下へ回して出す（真上へずらすと人が画面の下へ下がり、スキル欄に重なった）。
+    want = Math.max(want, Math.asin(Math.min(.8, (show.height || 0) / Math.max(1, chase.distance + (show.distance || 0)))));
     const step = Math.min(.05, Math.max(0, dt));
     showLift += (want - showLift) * (1 - Math.exp(-(want > showLift ? 12 : 3) * step)); // 戻すときはゆっくり（壁へ吸い込まれて跳ばないように）
     if (showLift > .01) { tiltedView(camera, showLift, chase, show); camera.rotateX(-showLift); }

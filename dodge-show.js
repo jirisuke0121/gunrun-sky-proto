@@ -35,7 +35,7 @@ export const DODGE_SHOW = Object.freeze({
   behindHeight: .7,     // m 相手がカメラと人物の間にいるときは、さらに上へ（前転で後ろの相手がカメラの前に入って隠した）
   focusShare: .4,       // 注目点：人物から相手への 4 割
   focusMax: 1.2,        // m 注目点のずれの上限
-  pitch: -.2,           // rad 自動カメラのとき、さらに下を向く
+  pitch: 0,             // rad 自動カメラのとき、さらに下を向く（12/06 夜 2：上げる分を human-view.js で回して出すので 0）
   closeMin: .9,         // m かわしの間、これより寄ったら一人称（ふだんは 1.65）
 });
 

@@ -63,7 +63,7 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
           // 体の大きさ（画面の高さに対する、足〜頭 1.7 m の割合）と、相手が画面に入っているか（引き継ぎ 4 章の判断基準 15〜40%）。
           const view = g.debug.camera, V = view.position.constructor, ndc = (x, y, z) => new V(x, y, z).project(view);
           const feet = ndc(c.pos.x, c.pos.y, c.pos.z), head = ndc(c.pos.x, c.pos.y + 1.7, c.pos.z);
-          if (feet.z < 1 && head.z < 1) (R.body = R.body || []).push(Math.abs(head.y - feet.y) / 2);
+          if (feet.z < 1 && head.z < 1) { (R.body = R.body || []).push(Math.abs(head.y - feet.y) / 2); (R.feet = R.feet || []).push((1 - feet.y) / 2); }
           const a = ndc(A.pos.x, A.pos.y + 1, A.pos.z);
           R.seen = (R.seen || 0) + (a.z < 1 && Math.abs(a.x) < 1 && Math.abs(a.y) < 1 ? 1 : 0); R.flyN = (R.flyN || 0) + 1;
         }
@@ -112,10 +112,10 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
         if (!r.trig && step > 60 * 3.5) break;
       }
       const run = await p.evaluate(() => { const R = window.__run; return { trig: R.trig, landed: R.landed, minAfter: R.minAfter, hurt: R.hurt || null, kind: R.kind,
-        camMax: +R.camMax.toFixed(2), firstPerson: R.firstPerson, body: R.body ? (b => [b[0], b[b.length >> 1], b[b.length - 1]].map(v => +v.toFixed(2)))([...R.body].sort((x, y) => x - y)) : null, seen: R.flyN ? +(R.seen / R.flyN).toFixed(2) : null, reacts: R.reacts, contact: R.contact, info: JSON.parse(document.body.dataset.skyAutoDodge || '{}') }; });
+        camMax: +R.camMax.toFixed(2), firstPerson: R.firstPerson, body: R.body ? (b => [b[0], b[b.length >> 1], b[b.length - 1]].map(v => +v.toFixed(2)))([...R.body].sort((x, y) => x - y)) : null, seen: R.flyN ? +(R.seen / R.flyN).toFixed(2) : null, feetLow: R.feet ? +Math.max(...R.feet).toFixed(2) : null, reacts: R.reacts, contact: R.contact, info: JSON.parse(document.body.dataset.skyAutoDodge || '{}') }; });
       fs.writeFileSync(`${out}/${kind}.json`, JSON.stringify({ spot, run, tries, log }, null, 1));
       console.log(kind, JSON.stringify({ trigAt: run.trig?.t?.toFixed(2), chosen: run.trig?.kind, heads: run.info.heads, landedNear: run.landed?.near?.toFixed(2), minAfter: isFinite(run.minAfter) ? run.minAfter.toFixed(2) : null, hurt: run.hurt,
-        camMax: run.camMax, firstPerson: run.firstPerson, body: run.body, seen: run.seen, reacts: run.reacts, contact: run.contact, frames: fi }));
+        camMax: run.camMax, firstPerson: run.firstPerson, body: run.body, seen: run.seen, feetLow: run.feetLow, reacts: run.reacts, contact: run.contact, frames: fi }));
     }
     console.log('errors', errors);
   } finally { await browser?.close(); server?.kill(); }

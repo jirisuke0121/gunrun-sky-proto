@@ -7,7 +7,7 @@ import json, os, subprocess, sys
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'browser-evidence/dodge-film'
 FONT = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
-NAMES = {'wall': '壁キック宙返り', 'crowd': '群れ越え', 'over': '倒立越え（正面から）', 'kick': '蹴って後方宙返り（横から）',
+NAMES = {'wall': '壁キック宙返り', 'crowd': '群れ（頭を踏む）', 'chain': '足がかり ×3（倒立越え → 頭 → 頭）', 'over': '倒立越え（正面から）', 'kick': '蹴って後方宙返り（横から）',
          'roll': '飛び込み前転（後ろから）', 'slide': 'スライディング'}
 ENC = ['-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-r', '30']
 
@@ -27,7 +27,7 @@ def scene(name, pattern, start, count, captions):
 
 
 scenes = []
-for kind in ['wall', 'crowd', 'over', 'kick', 'roll', 'slide']:
+for kind in ['wall', 'crowd', 'over', 'kick', 'roll', 'slide', 'chain']:
     meta = f'{OUT}/{kind}.json'
     if not os.path.exists(meta):
         continue
@@ -37,7 +37,7 @@ for kind in ['wall', 'crowd', 'over', 'kick', 'roll', 'slide']:
     if trig is None:
         continue
     land = next((i for i in range(trig, len(log)) if not log[i][2]), len(log) - 1)
-    chosen = run['trig']['kind']
+    chosen = 'chain' if kind == 'chain' else run['trig']['kind']
     nf = len([f for f in os.listdir(f'{OUT}/{kind}') if f.startswith('f-')])
     a = max(0, (trig - 30) // 2)
     scenes.append(scene(f'{kind}_f', f'{OUT}/{kind}/f-%04d.jpg', a, nf - a,

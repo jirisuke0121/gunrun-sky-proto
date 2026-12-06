@@ -2,12 +2,12 @@
 
 - **本人**：引き継ぎ（`docs/HANDOFF_AUTO_DODGE_2026-12-06.md`）を渡して「これで一括して進めて」。
 - **噛まれにいく入口** `index.html?dodgeDemo=1`（`dodge-demo.js`）：左の欄で技を選ぶと、その技が出る場所に追手を置く（追手が自分で歩いてきて噛む）。Enter でもう一度。湧き・夜の出来事・自動射撃は止め、記録は `channel:dev`。
-- **カメラ**（`dodge-show.js`）：かわしの間だけ少し引いて上げ、相手の方へ寄せる。向きは変えない。後ろが壁なら下へ向けて見下ろす（路地の壁キックで一人称になっていた）。体は画面の高さの 16〜36%（7 技とも判断基準の 15〜40%）。`?dodgeShow=0` で前。
+- **カメラ**（`dodge-show.js`）：かわしの間だけ少し引いて上げ、相手の方へ寄せる。向きは変えない。後ろが壁なら下へ向けて見下ろす（路地の壁キックで一人称になっていた）。体は画面の高さの 18〜36%（7 技とも判断基準の 15〜40%。足はふだんの立ち位置より下へ下がらない）。`?dodgeShow=0` で前。
 - **相手の反応**：蹴りで倒れる（8 m/s で約 2 m）・倒立越えで肩が沈む・踏まれて膝から沈む・壁キックで壁にぶつかる・空振りでつんのめる。鈍い音と縁の光。
 - **手足の接触**：倒立越えの両手を肩へ、壁キックの足を壁へ、踏む足を頭へ（決めポーズの層がある端末だけ）。
 - **不具合**：STEP 3 から、決めポーズの技とゾンビ越えがどれも前転を再生していた（`human-view.js` の三項演算子の優先順）。直した。
 - **距離**：相手のよろけは技の時間＋1 s。**足がかり**：囲まれは頭を踏む連続に（2 体から）、どの技でも着地点の追手の頭を踏んで次へ（頭は最大 2・ハード以上 1・全体 2.2 s 以内）、「×2」「×3」。
-- 通った：`auto-dodge.test`・`auto-dodge-browser`・`auto-dodge-controls-browser`・`dodge-poses-browser`・`auto-dodge-moves-browser`・`bite-shove-browser`・`zombie-vault`（単体・ブラウザ）・`air-trick`（単体・ブラウザ）。`zombie-vault-browser` は寺で開始時の追手が 3 体そろわず時間切れになる回がある（6 回中 3 回。単独・再実行では通る）。
+- 通った：`auto-dodge.test`・`auto-dodge-browser`・`auto-dodge-controls-browser`・`dodge-poses-browser`・`auto-dodge-moves-browser`・`bite-shove-browser`・`zombie-vault`（単体・ブラウザ）・`air-trick`（単体・ブラウザ）・`human-running`・`human-view-running`・`human-actions`・`human-wallrun`・`player-skills`・`guided-intro-browser`。動画（7 技、プレイ画面と横）：`node tools/dodge-film.cjs` → `python3 tools/dodge-film.py`（足がかりも入れた）。`zombie-vault-browser` は寺で開始時の追手が 3 体そろわず時間切れになる回がある（6 回中 3 回。単独・再実行では通る）。
 - **版は上げていない**（よろけ＋1 s・蹴り 8 m/s・囲まれ 2 体から・足がかりで生き残りやすさが変わる。本人の判断）。**確かめていない**：本物の GPU での見え方・iPhone の重さ・ふつうのプレイでの出方（正面の相手にはナイフが先に出る）。
 
 ## 2026-12-06（続き）通りの上の道・試作 4 回め：市場の通り（`?street=1` だけ。`docs/STREET_LINE_2026-12-06.md` 11 章）
