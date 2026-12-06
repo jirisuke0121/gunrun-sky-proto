@@ -34,7 +34,19 @@
   ];
   const info = { ROOF, STEPS, MARKS, BOX, TOWER, off: OFF, built: false };
 
-  function build({ ne }) {
+  // 西の張り出し（鉄棒⑨ gantry-a の着地台、高さ 4.6 m）の下の建物（2.8 m）を 4.4 m に上げる（2026-12-07）。
+  // 張り出しは「下から登らせず、鉄棒で渡る」設計（old-town-swing.js）なのに、2.8 m の建物が通りのどこからでも登れ、
+  // その屋根から張り出しへ 1.8 m で上がれていた（木箱 1 m → 屋根 → 張り出しの 2 段も）。4.4 m なら地面・木箱から届かない。
+  // ?gantryBase=old で前（2.8 m）。
+  const BASE = { minX: -32, minZ: 12, maxX: -25, maxZ: 18, from: 2.8, to: 4.4 };
+  const BASE_OLD = new URLSearchParams(location.search).get('gantryBase') === 'old';
+  info.BASE = BASE;
+
+  function build({ ne, jn }) {
+    if (!BASE_OLD && jn) {
+      const b = jn.find(s => s.type === 'slab' && s.minY === 0 && s.minX === BASE.minX && s.maxX === BASE.maxX && s.minZ === BASE.minZ && s.maxZ === BASE.maxZ && Math.abs(s.maxY - BASE.from) < .01);
+      if (b) { b.maxY = BASE.to; info.baseRaised = true; } else console.warn('map links: gantry base not found');
+    }
     if (OFF) return null;
     for (const s of STEPS) {
       const step = ne(s.minX, ROOF, s.minZ, s.maxX, s.top, s.maxZ, 'slab');
