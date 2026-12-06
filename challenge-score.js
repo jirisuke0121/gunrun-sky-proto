@@ -37,7 +37,7 @@
   }
   function feedback(escape, run) {
     if (!playing()) return;
-    if (escape) { fx.escaped(run); sync(); pulse('unityEscapes', 1.35); }
+    if (escape) { fx.escaped(run, !!window.skyShakeMoment?.show(run)); sync(); pulse('unityEscapes', 1.35); }
     else fx.kill(Math.round(window.skySurvivalScore.config.perKill * (1 + level() * .1)));
   }
   function step(dt) {
