@@ -29,8 +29,6 @@ jobs:
           fi
       - name: Exercise fatigue, hand release and falling in both maps
         run: node bench/swing-fatigue-browser.cjs
-      - name: Existing timed release and swing traversal
-        run: node bench/swing-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -5,9 +5,9 @@ const deferred=()=>{let release;const promise=new Promise(r=>release=r);return{p
 (async()=>{let browser,server;const results=[];try{
  server=spawn('python3',['-m','http.server','8796','--bind','127.0.0.1'],{stdio:'ignore'});
  for(let i=0;i<60;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;await new Promise(r=>setTimeout(r,100));}
- for(const file of ['index.html','canyon.html','challenge-score.js'])assert.equal(await fetch(base+file).then(r=>r.text()),fs.readFileSync(file,'utf8'),'local server source: '+file);
+ for(const file of ['index.html','challenge-score.js'])assert.equal(await fetch(base+file).then(r=>r.text()),fs.readFileSync(file,'utf8'),'local server source: '+file);
  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- for(const touch of [false,true])for(const map of ['index.html','canyon.html']){
+ for(const touch of [false,true])for(const map of ['index.html']){
   const ctx=await browser.newContext({locale:'ja-JP',viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch});
   await ctx.addInitScript(()=>window.__hold=true);const human=deferred(),gun=deferred(),feedback=deferred();let posts=0;const errors=[];
   await ctx.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin!==new URL(base).origin){if(route.request().method()==='POST')posts++;return route.fulfill({status:200,contentType:'application/json',body:'{"ok":true,"service":"gunrun-runs","recordProtocol":2,"top":[],"total":0,"me":null}'});}

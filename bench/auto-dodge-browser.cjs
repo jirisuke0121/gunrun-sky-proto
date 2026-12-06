@@ -10,7 +10,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18821), base = `http://127.0.0.
     for (let i = 0; i < 60; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 100)); }
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-    for (const map of (process.env.MAPS || 'index.html,canyon.html,temple.html').split(',')) {
+    for (const map of (process.env.MAPS || 'index.html,temple.html').split(',')) {
       const ctx = await browser.newContext({ locale: 'ja-JP', viewport: { width: 1280, height: 720 } });
       await ctx.addInitScript(() => window.__hold = true);
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));

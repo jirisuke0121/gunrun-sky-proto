@@ -45,7 +45,7 @@ const difference = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
       return { context, page, errors, posts: () => externalPosts };
     };
 
-    if (!onlyChooser) for (const map of ['index.html', 'canyon.html']) {
+    if (!onlyChooser) for (const map of ['index.html']) {
       const { context, page, errors, posts } = await open(map);
       assert.equal(await page.evaluate(() => skyFollowCamera.mode), 'after', 'new touch users retain automatic camera');
       await page.locator('#bStart').tap();

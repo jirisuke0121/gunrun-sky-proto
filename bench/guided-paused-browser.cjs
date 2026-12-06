@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
  const results=[],base=process.env.RUNNING_QA_URL||'http://127.0.0.1:8882/',out='browser-evidence/guided-paused';fs.mkdirSync(out,{recursive:true});
- for(const map of ['index.html','canyon.html'])for(const lang of ['ja','en'])for(const [width,height,touch]of [[844,390,true],[640,320,true],[1280,720,false]]){
+ for(const map of ['index.html'])for(const lang of ['ja','en'])for(const [width,height,touch]of [[844,390,true],[640,320,true],[1280,720,false]]){
  if(process.env.PAUSE_WIDTH&&width!==+process.env.PAUSE_WIDTH)continue;
  if(process.env.LEARN_SMOKE&&(map!=='index.html'||lang!=='ja'||width!==844))continue;
  const id=map.split('.')[0]+'-'+lang+'-'+width,p=await b.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,locale:lang==='ja'?'ja-JP':'en-US'}),errors=[];

@@ -10,7 +10,7 @@ const base = 'http://127.0.0.1:8813/';
     for (let i = 0; i < 60; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 100)); }
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
       await context.addInitScript(() => { window.__hold = true; });
       await context.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"top":[],"total":0,"me":null}' }));

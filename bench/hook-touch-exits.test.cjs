@@ -45,7 +45,7 @@ assert.equal(assist.target(), first);
 anchors.splice(anchors.indexOf(first), 1);
 assert.notEqual(assist.target(), first, 'editor changes cannot leave a stale target');
 
-for (const file of ['index.html', 'canyon.html']) {
+for (const file of ['index.html']) {
   const html = fs.readFileSync(file, 'utf8');
   assert.ok(html.includes('getSkyHookAssist().pick(x,y)'));
   assert.ok(html.includes('hook:G_(__CX(n),__CY(n)),moved:0'));

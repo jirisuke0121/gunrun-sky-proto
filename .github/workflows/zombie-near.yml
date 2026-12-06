@@ -8,7 +8,7 @@ jobs:
   measure:
     strategy:
       matrix:
-        map: [index.html, canyon.html]
+        map: [index.html]  # 12/06: the canyon was retired
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -20,7 +20,7 @@ jobs:
       - run: node bench/zombie-near-bench.cjs
         env:
           BENCH_MAP: '${{ matrix.map }}'
-      - if: matrix.map == 'canyon.html'
+      - if: matrix.map == 'index.html'
         run: node bench/zombie-near-visual.cjs
       - uses: actions/upload-artifact@v4
         if: always()

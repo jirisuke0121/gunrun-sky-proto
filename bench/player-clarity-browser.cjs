@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const base=process.env.RUNNING_QA_URL||'http://127.0.0.1:8879/',out='browser-evidence/player-clarity';
 fs.mkdirSync(out,{recursive:true});
 const jp=/[\u3040-\u30ff\u4e00-\u9fff]/;
-const maps=(process.env.CLARITY_MAPS||'index.html,canyon.html').split(',');
+const maps=(process.env.CLARITY_MAPS||'index.html').split(',');
 (async()=>{for(let i=0;i<50;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;await new Promise(r=>setTimeout(r,100))}
 const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:process.platform==='darwin'?['--no-sandbox']:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const results=process.env.CLARITY_MAPS&&fs.existsSync(out+'/results.json')?JSON.parse(fs.readFileSync(out+'/results.json')).filter(r=>!maps.some(m=>r.id.startsWith(m.split('.')[0]+'-'))):[];
 try{for(const map of maps)for(const lang of ['ja','en'])for(const layout of [{id:'phone',width:844,height:390,touch:true},{id:'small',width:640,height:320,touch:true},{id:'desktop',width:1280,height:720,touch:false}]){

@@ -33,7 +33,7 @@ const dir=path.resolve(__dirname,'..'),port=process.argv[2]||'18841';
   const after=isSpot(await where(page));assert.ok(after&&after.id!==before,'restart re-rolls the spot');
   console.log('PASS varies',seen.join(','));await ctx.close();}
  // 3. Switches.
- for(const [url,expect] of [['index.html?start=default&random_start=1','default'],['index.html','default'],['canyon.html?random_start=1','default']]){
+ for(const [url,expect] of [['index.html?start=default&random_start=1','default'],['index.html','default']]){
   const {ctx,page}=await open(url);const p=await where(page);assert.equal(isSpot(p),undefined,`${url}: not a random spot`);assert.ok(p.y<1,`${url}: street start ${JSON.stringify(p)}`);console.log('PASS',url,JSON.stringify(p));await ctx.close();}
  {const id=SPOTS[2].id,{ctx,page}=await open(`index.html?start_spot=${id}`);assert.equal(isSpot(await where(page)).id,id,'?start_spot forces a spot');await ctx.close();}
  await browser.close();server.kill();console.log('PASS start-spots browser');

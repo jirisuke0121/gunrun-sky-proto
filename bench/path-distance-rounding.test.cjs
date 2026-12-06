@@ -21,7 +21,7 @@ function reference(graph, seeds, cost, limit, weights = {}) {
   return field;
 }
 
-for (const file of ['index.html', 'canyon.html']) {
+for (const file of ['index.html']) {
   const html = fs.readFileSync(file, 'utf8');
   const start = html.indexOf('var io=class');
   const end = html.indexOf('var c={pos:', start);

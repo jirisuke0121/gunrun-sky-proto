@@ -12,7 +12,7 @@ fs.mkdirSync(out, { recursive: true });
     args: process.platform === 'darwin' ? ['--no-sandbox'] : ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const results = [];
   try {
-    for (const map of ['index.html', 'canyon.html']) for (const startsPortrait of [false, true]) {
+    for (const map of ['index.html']) for (const startsPortrait of [false, true]) {
       const id = `${map.split('.')[0]}-${startsPortrait ? 'after-rotate' : 'landscape'}`, errors = [];
       const ctx = await browser.newContext({locale:'ja-JP', viewport: startsPortrait ? {width:390,height:844} : {width:844,height:390}, isMobile:true, hasTouch:true });
       await ctx.addInitScript(() => { window.__hold = true; });

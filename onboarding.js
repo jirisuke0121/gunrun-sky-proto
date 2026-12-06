@@ -182,7 +182,7 @@
       <button id="onbStart" type="button" class="onb-start"><span id="onbStartLabel">${startLabel()}</span><span aria-hidden="true">❯❯</span></button>
       <p class="onb-splash-note">入門は記録・ランキングに反映されません。</p>
     </div><div class="onb-lang"></div><a class="onb-privacy" href="./privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>`;
-    splash.querySelector('.onb-splash-scene').style.backgroundImage = location.pathname.endsWith('canyon.html') ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp')`;
+    splash.querySelector('.onb-splash-scene').style.backgroundImage = `url('./assets/lobby/old-town-chase.webp')`;
     ($('app') || document.body).append(splash); document.body.classList.add('onb-open');
     const start = $('onbStart');
     const sync = () => { const ready = courseReady(); start.disabled = !ready; $('onbStartLabel').textContent = ready ? startLabel() : '読み込み中…'; };

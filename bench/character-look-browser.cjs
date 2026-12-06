@@ -64,7 +64,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18817), base = `http://127.0.0.
       await ctx.close();
       return { ...result, random, errors };
     };
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       const pc = await run(map, '', false);
       assert.deepEqual(pc.errors, [], map + ' pc: no page errors');
       assert.ok(pc.pair, map + ' pc: two zombies appeared');

@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const base = process.env.RUNNING_QA_URL || 'http://127.0.0.1:8882/';
   try {
-    for (const [map, touch, how] of [['index.html', false, 'splash'], ['index.html', true, 'splash'], ['canyon.html', false, 'splash'], ['index.html', false, 'guide'], ['index.html', true, 'development']]) {
+    for (const [map, touch, how] of [['index.html', false, 'splash'], ['index.html', true, 'splash'], ['index.html', false, 'guide'], ['index.html', true, 'development']]) {
       const [width, height] = touch ? [844, 390] : [1280, 720], id = [map, touch ? 'touch' : 'pc', how].join(' ');
       const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
       await context.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); });

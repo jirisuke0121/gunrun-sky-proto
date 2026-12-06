@@ -21,7 +21,7 @@ async function capturePending(page, path) {
   try {
     server = spawn('python3', ['-m', 'http.server', '8798', '--bind', '127.0.0.1'], { stdio: 'ignore' });
     for (let i = 0; i < 60; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await sleep(100); }
-    for (const file of ['index.html', 'canyon.html', 'home-focus.js']) assert.equal(await fetch(base + file).then(r => r.text()), fs.readFileSync(file, 'utf8'), 'local server source: ' + file);
+    for (const file of ['index.html', 'home-focus.js']) assert.equal(await fetch(base + file).then(r => r.text()), fs.readFileSync(file, 'utf8'), 'local server source: ' + file);
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
     // home-focus.js の応答を止めた状態でページを開く。gate.release() で読み込みを再開する。
@@ -41,7 +41,7 @@ async function capturePending(page, path) {
       return { ctx, page, gate, errors };
     }
 
-    for (const map of ['index.html', 'canyon.html']) for (const query of ['', '?onboarding=auto']) {
+    for (const map of ['index.html']) for (const query of ['', '?onboarding=auto']) {
       const label = `${map}${query}`;
       // 1) 組み替え前：旧開始画面も初回スプラッシュも見えない
       const a = await open(map, query);

@@ -6,9 +6,9 @@ const port=Number(process.env.SKY_TEST_PORT||18798),base=`http://127.0.0.1:${por
  fs.mkdirSync(out,{recursive:true});
  server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1'],{stdio:'ignore'});
  for(let i=0;i<60;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;await new Promise(r=>setTimeout(r,100))}
- for(const f of ['index.html','canyon.html','survival-score.js','challenge-score.js'])assert.equal(await fetch(base+f).then(r=>r.text()),fs.readFileSync(f,'utf8'));
+ for(const f of ['index.html','survival-score.js','challenge-score.js'])assert.equal(await fetch(base+f).then(r=>r.text()),fs.readFileSync(f,'utf8'));
  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- for(const map of ['index.html','canyon.html'])for(const [difficulty,lang,touch] of [['easy','ja',false],['normal','en',true],['hard','ja',true]]){
+ for(const map of ['index.html'])for(const [difficulty,lang,touch] of [['easy','ja',false],['normal','en',true],['hard','ja',true]]){
   console.log('START',map,difficulty,lang);
   const context=await browser.newContext({locale:lang==='ja'?'ja-JP':'en-US',viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch});
   await context.addInitScript(()=>window.__hold=true);

@@ -10,7 +10,7 @@ const port=Number(process.env.SKY_TEST_PORT||18951),base=`http://127.0.0.1:${por
  server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1'],{stdio:'ignore'});
  for(let i=0;i<60;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;await new Promise(r=>setTimeout(r,100))}
  b=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- for(const [ret,touch,lang] of [['town',true,'ja'],['canyon',false,'en']]){
+ for(const [ret,touch,lang] of [['town',true,'ja'],['town',false,'en']]){
   const tag=ret+'-'+(touch?'touch':'pc')+'-'+lang;
   const ctx=await b.newContext({viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch});
   const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(90000);p.on('pageerror',e=>errors.push(e.message));
@@ -43,8 +43,8 @@ const port=Number(process.env.SKY_TEST_PORT||18951),base=`http://127.0.0.1:${por
   assert.ok(s.chasers.every(e=>e.dead),tag+': both fell');
   await p.waitForFunction(()=>!document.getElementById('learnDone').hidden,null,{timeout:5000});await frame('card');
   const card=await p.evaluate(()=>({title:document.getElementById('learnDoneTitle').textContent,body:document.getElementById('learnDoneBody').textContent}));
-  if(lang==='ja'){assert.equal(card.title,'夜を越えた');assert.equal(card.body,ret==='canyon'?'本番は、これを2分間。':'本番は、これを夜明けまで2分。');}
-  else{assert.equal(card.title,'You made it through the night');assert.equal(card.body,ret==='canyon'?'The real run: this, for two minutes.':'The real run: this, for two minutes until dawn.');}
+  if(lang==='ja'){assert.equal(card.title,'夜を越えた');assert.equal(card.body,'本番は、これを夜明けまで2分。');}
+  else{assert.equal(card.title,'You made it through the night');assert.equal(card.body,'The real run: this, for two minutes until dawn.');}
   // the header with the clock stays inside the screen
   const h=await p.evaluate(()=>{const r=document.getElementById('learnHeader').getBoundingClientRect();return{right:r.right,bottom:r.bottom,w:innerWidth,h:innerHeight}});
   assert.ok(h.right<=h.w&&h.bottom<=h.h*.6,tag+': the header fits: '+JSON.stringify(h));

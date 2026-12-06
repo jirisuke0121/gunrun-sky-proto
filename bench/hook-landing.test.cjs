@@ -54,7 +54,7 @@ for(const bad of [{...floor,off:true},{...floor,solid:false},{...floor,maxY:-23}
   assert.equal(assist.begin([0,2,0]),false,'never guide through a wall or ceiling');
   assert.equal(c.vel.x,8);
 }
-for(const file of ['index.html','canyon.html']) {
+for(const file of ['index.html']) {
   const html=fs.readFileSync(file,'utf8');
   assert.ok(html.includes('r<1.6&&window.skyHookLanding?.begin(t)'), 'only successful automatic arrivals guide');
   assert.ok(html.includes('function X_(n){window.skyHookLanding?.cancel();'), 'next hook and manual release clear previous guidance');

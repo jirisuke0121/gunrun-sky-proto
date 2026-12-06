@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-for(const file of ['index.html','canyon.html']){
+for(const file of ['index.html']){
  const html=fs.readFileSync(file,'utf8'),nodeStart=html.indexOf('function dn('),nodeEnd=html.indexOf('var io=',nodeStart);
  const pickStart=html.indexOf('pickEdge(){'),pickEnd=html.indexOf('anim(t){',pickStart);
  assert.ok(nodeStart>=0&&nodeEnd>nodeStart&&pickStart>=0&&pickEnd>pickStart);

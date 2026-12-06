@@ -30,7 +30,7 @@ const port=Number(process.env.SKY_TEST_PORT||18811),base=`http://127.0.0.1:${por
   await page.goto(base+map+'?learned=1'+query);await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);return page};
  for(const touch of [false,true]){
   const label=touch?'touch':'desktop';
-  for(const map of ['index.html','canyon.html']){
+  for(const map of ['index.html']){
    const tag=`${map.split('.')[0]}-${label}`;
    // ---- A first-timer: card -> course -> home with Easy selected -> first real run -> home ----
    let ctx=await mk(touch),page=await afterCourse(ctx,map);

@@ -36,7 +36,7 @@ for (let k = 0; k < 600; k++) {
 assert.ok(Math.hypot(T[0] - x, T[1] - y, T[2] - z) < 1.6, '到着'); assert.ok(maxDev > 1 && maxDev < 3.2, `膨らみ ${maxDev.toFixed(2)} m`);
 
 // 6) ページへのつなぎ込み（旧市街・渓谷の両方）。
-for (const page of ['index.html', 'canyon.html']) {
+for (const page of ['index.html']) {
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', page), 'utf8');
   assert.ok(html.includes('hook-arc.js'), `${page}: hook-arc.js を読み込む`);
   assert.ok(html.includes('window.skyHookArc?.steer(c,t,e,i,s,r,o)||c.vel.set(e/r*o,i/r*o,s/r*o)'), `${page}: 引き寄せから呼ぶ（なければ直線）`);

@@ -9,7 +9,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs');
   for (const flag of ['dead', 'remove', 'rise', 'fall']) assert.equal(canSeeDecoy({ ...enemy(), [flag]: true }, p, () => null), false);
   assert.equal(canSeeDecoy({ ...enemy(), spawnT: 1 }, p, () => null), false);
   assert.ok(DECOY.cooldown > DECOY.duration);
-  for (const file of ['index.html', 'canyon.html']) {
+  for (const file of ['index.html']) {
     const s = fs.readFileSync(file, 'utf8');
     for (const script of s.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
       if (script[1].includes('src=')) continue;

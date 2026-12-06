@@ -46,7 +46,7 @@ const {DatabaseSync}=require('node:sqlite');
  records=createRunRecords({storage:disk,fetcher:async()=>{throw Error('offline')}});a=run({diagnostics:{text:'x'.repeat(5000)}});await records.submit(a);assert.equal(records.history[0].localStored,true);
  const pending=JSON.parse(disk.values.get('gunrun-run-outbox-v1'));assert.equal(pending[a.clientRunId].score.total,396);assert.equal(pending[a.clientRunId].diagnostics,undefined);
  // Optional diagnostic failures must not prevent a completed result submission.
- for(const file of ['index.html','canyon.html']){
+ for(const file of ['index.html']){
   const html=fs.readFileSync(file,'utf8'),captured=[],Z={on:true,sealed:false,runId:crypto.randomUUID(),pend:[],zone:{}};
   const transitions=[],lifecycle={window:{skyTelemetryProbe:{reset(){}},skyPerfTrace:{reset(){}}},crypto:{randomUUID:()=> 'new-run'},Z:{on:true,sealed:false,runId:'old-run'},z:{t:12,over:false},ho(){transitions.push(this.Z.runId)},hp(){}};
   vm.createContext(lifecycle);vm.runInContext(html.slice(html.indexOf('function UM(){'),html.indexOf('function ps(',html.indexOf('function UM(){'))),lifecycle);

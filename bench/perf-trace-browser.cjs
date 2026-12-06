@@ -66,10 +66,7 @@ const port = process.env.PERF_TRACE_PORT || '8874', base = `http://127.0.0.1:${p
     assert.equal(back.on, true); assert.equal(back.body.channel, 'production'); assert.ok(back.body.diagnostics?.perf?.buckets.length >= 1);
     console.log('PASS ?perf=0 stops this device, ?perf=1 resumes');
 
-    // 渓谷でも同じ。
-    const canyon = await play(context, 'canyon.html', 8);
-    assert.equal(canyon.body.channel, 'production'); assert.ok(canyon.body.diagnostics?.perf?.buckets.length >= 1, 'canyon: perf block');
-    console.log('PASS canyon: ' + canyon.body.diagnostics.perf.buckets.length + ' windows');
+    // (渓谷での同じ確認は 12/06 に外した：渓谷は引退。寺は記録を送らない試作マップ)
     assert.deepEqual(errors, [], 'no page errors');
     await context.close();
     console.log('perf trace browser: ok');

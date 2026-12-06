@@ -16,7 +16,7 @@ const base = 'http://127.0.0.1:8808/';
     browser = await chromium.launch({ headless: true,
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
       await context.addInitScript(() => {
         window.__hold = true;
@@ -124,7 +124,7 @@ const base = 'http://127.0.0.1:8808/';
       }, saved);
       await context.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[]}' }));
       const page = await context.newPage();
-      await page.goto(base + 'canyon.html', { waitUntil: 'domcontentloaded' });
+      await page.goto(base + 'index.html', { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.skyFollowCamera);
       assert.equal(await page.evaluate(() => skyFollowCamera.mode), saved || 'after', 'touch retains its default/saved selection independently');
       await context.close();

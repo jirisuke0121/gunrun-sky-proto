@@ -25,7 +25,7 @@ fs.mkdirSync(out,{recursive:true});
  try{
   await new Promise(resolve=>server.listen(8991,'127.0.0.1',resolve));
   browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-  for(const [map,touch] of [['index.html',false],['canyon.html',true]]){
+  for(const [map,touch] of [['index.html',false],['index.html',true]]){
    const context=await browser.newContext({locale:'ja-JP',viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch,deviceScaleFactor:2});
    await context.addInitScript(()=>window.__hold=true);
    let externalPosts=0;await context.route('https://**/*',route=>{if(route.request().method()==='POST')externalPosts++;return route.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0,"ok":true,"recordProtocol":2}'});});

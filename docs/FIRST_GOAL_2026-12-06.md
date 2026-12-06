@@ -151,3 +151,5 @@
 ### 検査の結果（12/06）
 - 通った：`bench/guided-night-browser.cjs`（町・タッチ・日本語／渓谷・PC・英語）、`bench/guided-intro-cues-browser.cjs`（町・日本語／渓谷・英語。最後まで操作して夜→崩れる→カード）、`onboarding-browser`、`first-run-guide-browser`、`story-browser`、`clear-scene-browser`、`dawn-clock-browser`、`guided-paused-browser`、`guided-dawn-browser`、`i18n-browser`、`i18n-screens-browser`、単体（`dawn`・`clear-scene`・`guided-defense`・`guided-route-progress`・`guided-swing-landing`・`guided-start-audio`・`i18n-packs`）。
 - 未確認：iPhone 実機での見え方・音、4 章の「初めての人3人に聞く」。
+
+- 12/06 追記：渓谷マップを引退したので、「渓谷へ戻る入門」（広場への瞬間移動・「本番は、これを2分間。」）は無くなった。入門は必ず旧市街へ戻る。

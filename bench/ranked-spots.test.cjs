@@ -14,7 +14,7 @@ const read = name => fs.readFileSync(new URL('../' + name, 'file://' + __filenam
   }; } };
   DB.batch=async statements=>{db.exec('BEGIN');try{const results=[];for(const statement of statements)results.push(await statement.run());db.exec('COMMIT');return results}catch(error){db.exec('ROLLBACK');throw error}};
   let uploads = 0;
-  for (const file of ['index.html', 'canyon.html']) {
+  for (const file of ['index.html']) {
     const html = read(file), events = [], z = { t: 0, over: false }, record = { on: true, sealed: false, count: 0 };
     let placement, audio = 0, mode;
     const env = {

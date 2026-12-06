@@ -25,7 +25,7 @@ const enh = fs.readFileSync('enhancements.js', 'utf8');
 assert.ok(/RAW_ECHO\[name\]/.test(enh) && /bus\.conv/.test(enh), 'recorded shots send into the room-tail convolver');
 assert.ok(/skyTension\?\.pulse/.test(enh) && /skyTension\?\.bgmGain/.test(enh), 'the BGM asks tension-music.js for its pulse and level');
 assert.ok(fs.existsSync('tension-music.js'), 'tension-music.js exists');
-for (const page of ['index.html', 'canyon.html']) {
+for (const page of ['index.html']) {
   const html = fs.readFileSync(page, 'utf8');
   assert.ok(html.includes('./voice-sfx.js?v='), page + ' loads the module');
   assert.ok(html.includes('Tt.kill(),window.skyVoice?.death(this)}startAct'), page + ' reports the dying zombie');

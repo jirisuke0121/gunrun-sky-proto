@@ -7,7 +7,7 @@ fs.mkdirSync('browser-evidence',{recursive:true});
  try{
   if(!process.env.RUNNING_QA_URL){server=spawn('python3',['-m','http.server','8773','--bind','127.0.0.1'],{stdio:'ignore'});for(let i=0;i<100;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;await new Promise(r=>setTimeout(r,100));}}
   browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:process.platform==='darwin'?['--no-sandbox']:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-  for(const touch of [false,true])for(const map of ['index.html','canyon.html']){
+  for(const touch of [false,true])for(const map of ['index.html']){
    const id=`dash-${touch?'touch':'desktop'}-${map.split('.')[0]}`;
    const context=await browser.newContext({locale:'ja-JP',viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
    await context.addInitScript(()=>{window.__hold=true;});

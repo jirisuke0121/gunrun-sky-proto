@@ -26,7 +26,7 @@ function extract(source, name) {
   let v={x:-4.2,z:0};
   for(let i=0;i<360;i++)v=downhillVelocity(v.x,v.z,slope,24,1/120,1,0,1);
   assert.ok(v.x<0&&Math.hypot(v.x,v.z)<=15.00001,'even reversed input cannot accelerate uphill or exceed cap');
-  for (const file of ['index.html','canyon.html']) {
+  for (const file of ['index.html']) {
     const source=fs.readFileSync(file,'utf8');
     const jn=[],Ja=[];
     const c={...player,pos:{x:0,y:8.0001,z:0},vel:{x:0,y:0,z:0},yaw:Math.PI/2,h:1.75,state:'normal',slideCD:0,slideT:0,slideBuf:0,crouchPressed:true,jumpBuf:0,coyote:0,catchCD:0,lastGround:{copy(){}},airT:0};

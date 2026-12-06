@@ -11,7 +11,7 @@ import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
  const text=(ja,english)=>en()?english:ja;
  const storage={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
  const carryTrial=u=>{const trial=params.get('cameraTrial');if(['fixed','follow','follow-legacy','follow-turn'].includes(trial))u.searchParams.set('cameraTrial',trial);return u;};
- const courseURL=()=>{const u=new URL('canyon.html',location.href);u.search=new URLSearchParams({learn:'1',camera:window.skyFollowCamera?.mode||'after',controlpick:'0',hookGuide:'0',guides:'0',lang:window.skyI18n?.pref||(en()?'en':'ja'),return:location.pathname.endsWith('canyon.html')?'canyon':'town'});return carryTrial(u).href;};
+ const courseURL=()=>{const u=new URL('canyon.html',location.href);u.search=new URLSearchParams({learn:'1',camera:window.skyFollowCamera?.mode||'after',controlpick:'0',hookGuide:'0',guides:'0',lang:window.skyI18n?.pref||(en()?'en':'ja'),return:'town'});return carryTrial(u).href;};
  if(!window.skyGuidedMode){
   if(window.skyPracticeMode||window.skyOwnerReplay||params.has('replay'))return;
   // The first-visit card and コツ (onboarding.js) and the developer tab's button (#bGuidedIntro) all start the practice-map course
@@ -69,7 +69,7 @@ import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
    targets(combat());
    if (defense()) {window.skyFlashbang.reset();window.skyDecoy.reset();progress.flash=window.skyFlashbang.stats.affected;}
    if (current.id === 'rescue') window.skyRescue?.reset();
-   // The canyon's course has no rescue roof stage: the night starts with the runner placed on the plaza's stage point.
+   // The night starts where the rescue stage lands; anyone elsewhere (a test's skipTo) is placed on the stage point first.
    if (current.id === 'dawn') { if (c.pos.x < 250) practice.place(current.checkpoint); night.start(); }
    if (current.id === 'blast') {sky.U.gunOn=true;sky.U.weapon=0;sky.nl();}
    document.body.dataset.learnStage=current.id;
@@ -78,7 +78,7 @@ import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
  function finish() {
    if (finished) return; finished=true;
    storage.set('gunrun-guided-intro-v1','complete'); storage.set('gunrun-onboarding-v1',JSON.stringify({phase:'complete',at:new Date().toISOString()}));
-   const u = new URL(params.get('return') === 'canyon' ? 'canyon.html' : 'index.html',location.href);
+   const u = new URL('index.html',location.href); // 12/06: the canyon map is gone; the course always returns to the old town
    u.search=new URLSearchParams({learned:'1',camera:window.skyFollowCamera.mode,controlpick:'0',lang:window.skyI18n?.pref||(en()?'en':'ja'),});
    location.assign(carryTrial(u).href);
  }
@@ -86,11 +86,9 @@ import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
    if (completing || finished) return; completing = true;
    storage.set('gunrun-guided-intro-v1','complete'); storage.set('gunrun-onboarding-v1',JSON.stringify({phase:'complete',at:new Date().toISOString()}));
    clearInput(); coach.reset(); document.body.dataset.learnStage = 'complete';
-   // 12/06: the course ends at sunrise, so the card says what the real run is (the town's run is the same night, two minutes
-   // long; the canyon's run has no dawn sky, so it just says two minutes).
-   const town=params.get('return')!=='canyon';
+   // 12/06: the course ends at sunrise, so the card says what the real run is (the old town's run is the same night).
    setText($('learnDoneTitle'),text('夜を越えた','You made it through the night'));
-   setText($('learnDoneBody'),town?text('本番は、これを夜明けまで2分。','The real run: this, for two minutes until dawn.'):text('本番は、これを2分間。','The real run: this, for two minutes.'));
+   setText($('learnDoneBody'),text('本番は、これを夜明けまで2分。','The real run: this, for two minutes until dawn.'));
    const list=$('learnDoneChapters');list.replaceChildren();for(const name of chapters){const li=document.createElement('li');li.textContent='✓ '+name[en()?1:0];list.append(li);}
    setText($('learnDoneGo'),text('本番へ進む →','Start the real run →'));
    $('learnDone').hidden = false; $('learnDoneGo').focus?.();
@@ -162,11 +160,11 @@ import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
    if(schedule)requestAnimationFrame(()=>render());
  }
  function startCourse(){if(!trial)return;clearInput();window.skyFollowCamera.setMode(window.skyFollowCamera.mode);trial=false;course.gates.forEach(b=>{b.off=true;b.mesh.visible=false;});enter(0);render(false);$('c').focus();}
- choice=installGuidedChoice({game:g,sky,english:en,clearInput,adopt:startCourse,reset:()=>{practice.place(course.start);trialReached=false;},exit:()=>location.assign(new URL(params.get('return')==='canyon'?'canyon.html':'index.html',location.href).href)});
+ choice=installGuidedChoice({game:g,sky,english:en,clearInput,adopt:startCourse,reset:()=>{practice.place(course.start);trialReached=false;},exit:()=>location.assign(new URL('index.html',location.href).href)});
  coach=installGuidedCoach({game:g,sky,english:en,active:()=>!trial&&!finished&&!completing,lesson:()=>lesson()?.id,cue:()=>coaching});
  go.onclick=()=>choice.confirm();$('learnDoneGo').onclick=finish;$('learnBack').onclick=()=>{clearInput();practice.place(course.start);trialReached=false;choice.show();};
  addEventListener('keydown',e=>{if(trial&&['KeyQ','KeyE','KeyB','Digit3','Digit4','KeyC','Digit1','Digit2'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();}},true);
- $('bMenu').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();location.assign(new URL(params.get('return')==='canyon'?'canyon.html':'index.html',location.href).href);},true);
+ $('bMenu').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();location.assign(new URL('index.html',location.href).href);},true);
  const skip=document.createElement('button');skip.id='learnSkip';skip.textContent=text('練習を終えて本番へ','Leave practice and play');skip.onclick=finish;$('bResume').after(skip);
  for(const node of [$('learnTrialBar'),$('learnDone')])for(const type of ['pointerdown','pointerup','touchstart','touchend','touchmove'])node.addEventListener(type,e=>e.stopPropagation());
  window.skyGuidedIntro={beforeFrame(){if(completing)return true;if(!started&&g.mode==='play')render(false);if(trial)return choice.blocked;advanceLessons();render(false);return coach.blocked;},get blocked(){return completing||(trial?choice.blocked:coach.blocked)},get completing(){return completing},get choice(){return choice.phase},get pausedTarget(){return coach.target},get pauseSequence(){return coach.sequence},get total(){return lessons.length},get finished(){return finished},get trial(){return trial},get stage(){return trial?'controls':lesson()?.id},get defense(){return defense()||(dawnStage()&&night.running)},get cue(){return coaching},get completed(){return lessons.slice(0,Math.max(0,index)).map(s=>s.id)},

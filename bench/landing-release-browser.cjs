@@ -6,7 +6,7 @@ const base=process.env.RUNNING_QA_URL||'http://127.0.0.1:8782/';
 try{
  if(!process.env.RUNNING_QA_URL){server=spawn('python3',['-m','http.server','8782','--bind','127.0.0.1'],{stdio:'ignore'});for(let i=0;i<50;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;await new Promise(r=>setTimeout(r,100));}}
  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- for(const touch of [false,true])for(const map of ['index.html','canyon.html']){
+ for(const touch of [false,true])for(const map of ['index.html']){
   const id=`${touch?'touch':'desktop'}-${map.split('.')[0]}`,errors=[];
   const ctx=await browser.newContext({viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch});
   await ctx.addInitScript(()=>window.__hold=true);await ctx.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0,"ok":true}'}));

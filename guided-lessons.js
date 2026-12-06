@@ -37,7 +37,7 @@ export function createLessons(sky, game, practice, progress, night) {
     make('jumpgun', 3, ['ジャンプ弾で、もう一つ上へ', 'Use the jump charge'], ['金色の弾を拾い、ジャンプ弾 ／ 4', 'Collect gold, then Launch / 4'], [220, 8, 0], () => changed('jumpGunLaunches') && c.pos.x > 214 && c.pos.y > 7.9 && landed(), { action: 'tJumpGun' }),
     make('exit', 3, ['先の屋上へ進もう', 'Head to the next roof'], ['覚えた操作で、本番へ', 'Take these controls into a real run'], [243, 8, 0], () => reached([243, 8, 0])),
   ];
-  if (new URLSearchParams(location.search).get('return') !== 'canyon') lessons.push(
+  lessons.push(
     make('rescue', 3, ['最後は、自動で退避', 'One last escape upward'], ['救済を使う ／ 3', 'Use Rescue / 3'], [259, 11, 0], () => changed('rescues') && c.pos.y > 10.8 && landed(), { action: 'tRescue' })
   );
   // 12/06 (docs/FIRST_GOAL_2026-12-06.md STEP 3): the last stage is a 20 s night on the plaza (guided-night.js). No marker:

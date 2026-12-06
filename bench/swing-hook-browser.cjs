@@ -11,7 +11,7 @@ const root = path.resolve(__dirname, '..'), PORT = Number(process.env.PORT || 88
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   let failed = 0; const check = (name, ok, detail) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + JSON.stringify(detail))); if (!ok) failed++; };
   try {
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       const context = await browser.newContext({ locale: 'ja-JP', viewport: { width: 1280, height: 720 } });
       await context.addInitScript(() => { window.__hold = true; });
       await context.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));

@@ -10,7 +10,7 @@ const port = process.env.LEAP_CACHE_PORT || '8877', base = `http://127.0.0.1:${p
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const errors = [];
   try {
-    for (const url of ['index.html', 'canyon.html']) {
+    for (const url of ['index.html']) {
       const page = await (await browser.newContext({ viewport: { width: 480, height: 270 } })).newPage();
       page.on('pageerror', e => errors.push(url + ': ' + e.message));
       await page.route('https://**/*', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"top":[],"total":0}' }));

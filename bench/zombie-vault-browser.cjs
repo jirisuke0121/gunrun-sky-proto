@@ -12,7 +12,7 @@ const port = 8799, base = process.env.RUNNING_QA_URL || `http://127.0.0.1:${port
     }
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-    for (const map of (process.env.MAPS||'index.html,canyon.html,temple.html').split(',')) {
+    for (const map of (process.env.MAPS||'index.html,temple.html').split(',')) {
       const errors = [];
       const ctx = await browser.newContext({ locale: 'ja-JP', viewport: { width: 1280, height: 720 } });
       await ctx.addInitScript(() => window.__hold = true);

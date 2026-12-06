@@ -15,7 +15,7 @@ function setVisible(w,value){const input=w.document.getElementById('skyMinimapEn
 function overlap(a,b){return Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top))}
 async function verify(){
  const results=[];
- for(const map of ['index.html','canyon.html'])for(const layout of Object.keys(layouts)){
+ for(const map of ['index.html'])for(const layout of Object.keys(layouts)){
   status.textContent=`検証中：${map} / ${layout}`;
   const w=await load(map,layout),g=w.__game,s=w.__skyInternals,d=w.document;
   assert(w.__minimapLab,'requires isolated review server');
@@ -79,7 +79,7 @@ async function verify(){
 }
 async function performanceTest(){
  const results=[];
- for(const map of ['index.html','canyon.html']){
+ for(const map of ['index.html']){
   const w=await load(map,'desktop'),g=w.__game,s=w.__skyInternals;
   // Identical deterministic short run per block. Intro avoids death; the
   // actual movement, zombie AI, animation, Three.js render and HUD still run.

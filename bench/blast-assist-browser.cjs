@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const {chromium}=require('playwright'),{spawn}=require('child_process');
 (async()=>{let server;try{
  server=spawn('python3',['-m','http.server','8781','--bind','127.0.0.1'],{stdio:'ignore'});for(let i=0;i<50;i++){if(await fetch('http://127.0.0.1:8781').then(r=>r.ok,()=>false))break;await new Promise(r=>setTimeout(r,100));}
- for(const page of process.argv[2]?[process.argv[2]]:['index.html','canyon.html']){
+ for(const page of process.argv[2]?[process.argv[2]]:['index.html']){
   // A fresh browser per page keeps the software GL renderer within memory.
   const b=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const p=await b.newPage({viewport:{width:844,height:390}}),errors=[];p.on('pageerror',e=>errors.push(e.message));

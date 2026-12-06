@@ -11,7 +11,7 @@ const port = process.env.PATH_MEMO_PORT || '8872';
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const map of ['index.html', 'canyon.html']) {
+    for (const map of ['index.html']) {
       const context = await browser.newContext({ viewport: { width: 844, height: 390 } });
       await context.addInitScript(() => { window.__hold = true; });
       await context.route('**/*', route => {

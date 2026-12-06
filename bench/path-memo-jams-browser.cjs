@@ -11,7 +11,7 @@ const port = process.env.PATH_JAMS_PORT || '8883', base = `http://127.0.0.1:${po
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const errors = [];
   try {
-    for (const url of ['temple.html', 'index.html', 'canyon.html']) {
+    for (const url of ['temple.html', 'index.html']) {
       const context = await browser.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: 420, height: 195 }, deviceScaleFactor: 1 });
       const page = await context.newPage();
       page.on('pageerror', e => errors.push(url + ': ' + e.message));

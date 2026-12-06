@@ -17,7 +17,7 @@ fs.mkdirSync('browser-evidence', { recursive: true });
       { name: 'portrait-right', width: 390, height: 844, touch: true, rotation: '1' },
       { name: 'portrait-left', width: 390, height: 844, touch: true, rotation: '-1' },
     ];
-    for (const layout of layouts) for (const map of ['index.html', 'canyon.html']) {
+    for (const layout of layouts) for (const map of ['index.html']) {
       const id = `skills-${map.split('.')[0]}-${layout.name}`;
       const context = await browser.newContext({ viewport: { width: layout.width, height: layout.height }, hasTouch: layout.touch, isMobile: layout.touch, deviceScaleFactor: 1 });
       await context.addInitScript(rotation => { window.__hold = true; if (rotation) localStorage.setItem('gunrun-rotdir', rotation); }, layout.rotation);

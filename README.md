@@ -1,3 +1,13 @@
+## 2026-12-06（続き）渓谷マップを引退（canyon.html は入門・練習場だけ）
+
+- **本人**：「渓谷は今後使わないから削除でいいのでは」→ 入門のページだけ残して、渓谷のマップとしての入口と検査を消す形で「そうして」。
+- `canyon.html` の先頭で、`?learn`（入門）・`?practice`（練習場）・`?ownerReplay`／`?replay`（古い記録の再生）以外は旧市街へ転送（`lang`・`dev` は引き継ぐ）。ページ自体は寺（`temple.html`）の元なので残す。
+- 入門の `return=canyon` の分岐を削除：入門は必ず旧市街へ戻り、救済の段もいつも入る（`guided-intro.js`・`guided-lessons.js`・`guided-preferences.js`）。初回カードの渓谷の絵の分岐も削除（`onboarding.js`）。
+- `tools/temple/make-page.cjs`：渓谷だけの転送と入門用の `dawn.js` 読み込みを寺へ持ち込まないようにし、`dawn.js`・`dawn.css`・`clear-scene.js` の版を今の物に。
+- 検査：89 本の「両マップ」の渓谷側を外した（渓谷だけにあった組み合わせ＝英語・タッチなどは旧市街の組み合わせに置き換え、同じ物は1つに）。渓谷の鉄棒コースだけの `swing-browser`・`swing-flow-browser` は削除。CI：`zombie-near` の行列は旧市街だけ、入門の行列は `return: [town]`。`i18n-browser` の「もう1つのマップでも言語が引き継がれる」は寺で確かめる。
+- サーバー（`rock-canyon`）は過去の記録の受け口として触っていない。
+- 通った：単体 94 本すべて、`guided-night`・`guided-intro-cues`・`onboarding`・`first-run-guide`・`pc-controls`・`first-visit-course`・`controls-guide`・`i18n`・`home-first-paint`・`start-spots`・`foundation`・`run-music`・`auto-follow-entry`。前から落ちていた（今回の前のコードでも同じく落ちる）：`tip-cards-browser`（結果画面の点の行が切れる）、`guided-intro-parity-browser`（操作の見た目が本編と一致しない）。
+
 ## 2026-12-06（続き）通りの上の道・試作 2 回め：先に全部置く（`?street=1` だけ。`docs/STREET_LINE_2026-12-06.md` 9 章）
 
 - **本人**：「変化これだけ？」→「Aで進めて」（先に全部置いて実機で感じを見る。安全地帯の検査は残す道だけ後で）。

@@ -1,7 +1,7 @@
 // Measure the actual rendered wind bus, including the real intro -> Easy navigation.
 const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=user-gesture-required']});const results=[];try{
- for(const map of ['index.html','canyon.html'])for(const entry of ['manual','intro']){
+ for(const map of ['index.html'])for(const entry of ['manual','intro']){
   const ctx=await b.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true}),p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
   await ctx.addInitScript(()=>{window.__hold=true;localStorage.setItem('gunrun-quality-check-v1','done');});
   await ctx.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0,"ok":true}'}));

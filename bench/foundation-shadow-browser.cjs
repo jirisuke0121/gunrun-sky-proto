@@ -9,7 +9,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const results=[];
-  for(const map of ['index.html','canyon.html']){
+  for(const map of ['index.html']){
    const context=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:2});let posts=0;
    await context.addInitScript(()=>window.__hold=true);
    await context.route('https://**/*',r=>{if(r.request().method()==='POST')posts++;return r.fulfill({status:200,contentType:'application/json',body:'{"ok":true,"top":[],"total":0}'});});
