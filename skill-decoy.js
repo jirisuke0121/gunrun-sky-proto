@@ -1,7 +1,10 @@
 import { createDecoyAudio } from './decoy-audio.js?v=20261030-decoy-lock-v2';
 import { bindSkillPress } from './player-skills.js?v=20261113-viewport-v1';
 
-export const DECOY = Object.freeze({ duration: 6, cooldown: 18, radius: 16, releaseRadius: 22, speed: 2.4, travel: 4.8 });
+// 12/07（docs/SHOCK_DECOY_2026-12-07.md）：分身は噛まれたら消える。ゾンビが分身に噛みつく（攻撃を始める）と biteDelay 秒後に消え、追手は本人へ戻る。
+// 出してから minLife 秒は消えない（囲まれてから出しても一瞬は見える）。早めに置けば duration 秒もつ。?decoyBite=0 で前の動き（噛まれても消えない）。
+export const DECOY = Object.freeze({ duration: 6, cooldown: 18, radius: 16, releaseRadius: 22, speed: 2.4, travel: 4.8, biteDelay: .3, minLife: 1 });
+const BITE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('decoyBite') !== '0';
 
 export function canSeeDecoy(enemy, position, raycast, radius = DECOY.radius) {
   if (enemy.dead || enemy.remove || enemy.spawnT > 0 || enemy.rise || enemy.fall || Math.abs(enemy.pos.y - position.y) > 4) return false;
@@ -32,7 +35,7 @@ export function createDecoy(game, runtime) {
   lineGeometry.setAttribute('position', trailAttribute); lineGeometry.setDrawRange(0, 0);
   let active = null, cooldown = 0, scanTime = 0, fieldTime = 0, lastNode = -1, hudStamp = '';
   const lured = new Set(), field = new Float32Array(runtime.NAV.nodes.length);
-  const stats = { used: 0, attracted: 0, fieldBuilds: 0 };
+  const stats = { used: 0, attracted: 0, fieldBuilds: 0, eaten: 0 };
   const button = document.getElementById('tDecoy');
   const banner = document.createElement('div'); banner.id = 'decoyBanner'; banner.setAttribute('role', 'status');
   const pulse = document.createElement('div'); pulse.id = 'decoyPulse'; pulse.setAttribute('aria-hidden', 'true');
@@ -144,6 +147,7 @@ export function createDecoy(game, runtime) {
     if (active) {
       active.age += dt;
       if (active.age >= DECOY.duration) { clear(); hud(); return; }
+      if (active.biteAt != null && active.age >= active.biteAt) { stats.eaten++; runtime.stats.decoysEaten = (runtime.stats.decoysEaten || 0) + 1; clear(); hud(); explain('分身が噛まれて消えた'); return; }
       const distance = Math.min(active.travel, Math.max(0, active.age - .2) * DECOY.speed);
       const next = active.start.clone().addScaledVector(active.direction, distance);
       if (supported(next)) active.pos.copy(next); else active.travel = active.start.distanceTo(active.pos);
@@ -196,7 +200,12 @@ export function createDecoy(game, runtime) {
     get lured() { return lured; },
     targetFor(enemy) { return active && playing() && !enemy.dead && !enemy.remove ? active.pos : null; },
     navigationFor(enemy) { return active && playing() && !enemy.dead && !enemy.remove ? field : null; },
-    touching(enemy, distance) { return !!active && playing() && !enemy.dead && !enemy.remove && enemy.pos.distanceTo(active.pos) < distance; },
+    // ゾンビが攻撃を始めるかどうかを聞く所。届いていれば「噛みついた」として、消える時刻を 1 回だけ決める。
+    touching(enemy, distance) {
+      const hit = !!active && playing() && !enemy.dead && !enemy.remove && enemy.pos.distanceTo(active.pos) < distance;
+      if (hit && BITE_ON && active.biteAt == null) active.biteAt = Math.max(active.age + DECOY.biteDelay, DECOY.minLife);
+      return hit;
+    },
     modeChanged(mode) { cancelPress(); audio.sync(mode === 'play' && !!active && !document.hidden, active?.age || 0); hudStamp = ''; if (mode === 'menu' || mode === 'over') clear(); else hud(); }
   };
 }

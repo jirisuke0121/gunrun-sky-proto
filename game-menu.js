@@ -34,7 +34,7 @@ function modeChanged(mode) {
   runStatus.hidden=mode!=='pause'||pre||!!window.skyPracticeMode;
   if(!runStatus.hidden){
     const value=id=>document.getElementById(id).textContent;
-    runStatus.textContent=`ライフ ${value('hLife')}　閃光玉 ${value('hFlash')}　撃破 ${value('hKills')}（落下 ${value('hDrops')}）　ゾンビ ${value('hZom')}`;
+    runStatus.textContent=`ライフ ${value('hLife')}　衝撃玉 ${value('hFlash')}　撃破 ${value('hKills')}（落下 ${value('hDrops')}）　ゾンビ ${value('hZom')}`;
   }
   document.getElementById('hud').hidden=mode==='menu'||pre;
   button.hidden=!['menu','play','pause'].includes(mode);

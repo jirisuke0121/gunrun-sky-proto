@@ -23,7 +23,7 @@
       keyRow(kb(['Space']), 'ジャンプ'),
       keyRow(kb(['Q']) + '/' + kb(['右クリック']), '技（フック・爆破）'),
       keyRow(kb(['E']), 'スライド'),
-      keyRow(kb(['1']), '閃光玉'),
+      keyRow(kb(['1']), '衝撃玉'),
       keyRow(kb(['2']), '分身'),
       keyRow(kb(['3']), '緊急退避'),
       keyRow(kb(['4']), 'ジャンプ弾'),

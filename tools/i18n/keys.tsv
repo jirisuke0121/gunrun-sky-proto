@@ -1058,6 +1058,24 @@
 1057	高台なし	No high ground
 1058	今だ！	NOW!
 1059	最後のライフ · 自動で緊急退避した	Last life · Rescue used automatically
+1060	衝撃玉	Shockwave
+1061	衝撃玉（最初1個）：自分の周囲8mのゾンビを吹き飛ばし、3秒動けなくする。壁越しには効かない。技を3回決めるごとに+1（最大2個）	Shockwave (1 at the start): blasts zombies within 8 m away from you and downs them for 3 s. Does not pass through walls. +1 for every 3 moves (max 2)
+1062	分身：6秒間、全ゾンビが分身を本物と思い込み追跡。噛まれると消える。再使用まで18秒。画面下の丸いボタンでも使用可能。	Decoy: for 6 s all zombies believe the decoy is you and chase it. It vanishes when bitten. 18 s before reuse. Also usable with the round button at the bottom of the screen.
+1063	技（スライド・壁走り・縁つかみ・はしご・ジップライン・フック）を3回決めると衝撃玉+1（最大2個）	Landing 3 moves (slide, wall run, ledge grab, ladder, zipline, hook) gives +1 Shockwave (max 2)
+1064	の衝撃玉で周りのゾンビを吹き飛ばし、	Shockwave blasts nearby zombies away,
+1065	近い敵を自動で狙って撃ちます。「衝撃玉」ボタンで周りのゾンビを吹き飛ばせます	The nearest enemy is targeted and shot automatically. The Shockwave button blasts nearby zombies away.
+1066	追手を吹き飛ばして、逃げよう	Blast the pursuers away and escape
+1067	追手が近づいたら、衝撃玉を使う ／ 1	Use Shockwave when the pursuers get close / 1
+1068	追手を吹き飛ばした。今のうちに逃げよう	They are down. Escape now
+1069	衝撃が届くのを待つ	Wait for the blast
+1070	ゾンビが追いかけてきます。近づいたら衝撃玉	They are chasing you. Use Shockwave when they get close
+1071	追手が近い！ 衝撃玉で吹き飛ばそう	They are close! Blast them away with Shockwave
+1072	衝撃玉で周囲のゾンビを吹き飛ばし、逃げる時間を作ります	Shockwave blasts nearby zombies away and gives you time to escape
+1073	衝撃玉：近くのゾンビを吹き飛ばす	Shockwave: blasts nearby zombies away
+1074	吹き飛ばす	Blast
+1075	衝撃！ 命中なし	Shockwave! No hits
+1076	技で衝撃玉+1	Shockwave +1 for the move
+1077	分身が噛まれて消えた	The decoy was bitten and vanished
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left
@@ -1169,3 +1187,7 @@ p107	^記録 (\\d{4}/\\d{2}/\\d{2} \\d{2}:\\d{2})（日本時間）$	Recorded $1
 p108	^あと([\\d.]+)秒で夜明け$	$1 s until sunrise
 p109	^夜明けまで あと(\\d+:\\d{2})$	$1 until sunrise
 p110	^自己ベストまで あと([\\d,]+) pt$	$1 pts short of your best
+p111	^衝撃玉 (.+)キー 残り(\\d+)個 周囲(\\d+)mのゾンビを吹き飛ばす。離すと使用、外へずらすと取消$	Shockwave, key $1. $2 left. Blasts zombies within $3 m away. Release to use, slide away to cancel
+p112	^衝撃！ (\\d+)体を吹き飛ばした$	Shockwave! $1 zombies blasted away
+p113	^衝撃玉は残り0個 · あと技(\\d+)回で1個補充$	No Shockwaves · Complete $1 more parkour moves to refill one
+p114	^ライフ (.+) 衝撃玉 (.+) 撃破 (.+)（落下 (.+)） ゾンビ (.+)$	Life $1 · Shockwave $2 · Kills $3 (drops $4) · Zombies $5

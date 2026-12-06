@@ -1,0 +1,19 @@
+# 2026-12-07 衝撃玉（閃光玉から作り替え）・分身は噛まれたら消える docs/SHOCK_DECOY_2026-12-07.md
+1060 Sóng xung kích
+1061 Sóng xung kích (ban đầu 1): hất văng zombie trong 8 m ra xa bạn và khiến chúng bất động 3 giây. Không xuyên tường. +1 sau mỗi 3 kỹ năng (tối đa 2)
+1062 Phân thân: trong 6 giây mọi zombie tưởng phân thân là bạn và đuổi theo. Bị cắn thì biến mất. 18 giây mới dùng lại được. Cũng dùng được bằng nút tròn ở cuối màn hình.
+1063 Thực hiện 3 kỹ năng (trượt, chạy tường, bám mép, thang, zipline, móc) được +1 Sóng xung kích (tối đa 2)
+1064 Sóng xung kích hất văng zombie ở gần,
+1065 Tự động ngắm và bắn kẻ địch gần nhất. Nút Sóng xung kích hất văng zombie ở gần.
+1066 Hất văng kẻ đuổi theo rồi chạy
+1067 Dùng Sóng xung kích khi kẻ đuổi theo đến gần / 1
+1068 Chúng đã ngã. Chạy ngay
+1069 Chờ sóng lan tới
+1070 Zombie đang đuổi theo. Khi chúng đến gần hãy dùng Sóng xung kích
+1071 Chúng ở gần! Hất văng chúng bằng Sóng xung kích
+1072 Sóng xung kích hất văng zombie ở gần, cho bạn thời gian chạy thoát
+1073 Sóng xung kích: hất văng zombie ở gần
+1074 Hất văng
+1075 Sóng xung kích! Không trúng
+1076 Sóng xung kích +1 nhờ kỹ năng
+1077 Phân thân bị cắn và biến mất

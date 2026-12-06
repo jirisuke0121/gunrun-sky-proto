@@ -31,7 +31,7 @@
       block(`<div class="cg-keys">${k('Space', 'wide')}</div>`, 'ジャンプ'),
       block(`<div class="cg-keys">${k('Q', 'hot')}</div><span class="cg-or">/</span>${MOUSE(true)}`, '技（フック・爆破）', 'マークが出たら押す'),
       block(`<div class="cg-keys">${k('E', 'hot')}</div>`, 'スライド', '走りながら押す。押している間滑る'),
-      block(`<div class="cg-keys items">${k('1')}${k('2')}${k('3')}${k('4')}</div>`, 'アイテム', '閃光玉 · 分身 · 緊急退避 · ジャンプ弾'),
+      block(`<div class="cg-keys items">${k('1')}${k('2')}${k('3')}${k('4')}</div>`, 'アイテム', '衝撃玉 · 分身 · 緊急退避 · ジャンプ弾'),
     ];
   }
   let root = null, done = null;

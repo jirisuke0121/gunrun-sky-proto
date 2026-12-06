@@ -101,3 +101,7 @@ p107 Registrado em $1 (horário do Japão)
 p108 Faltam $1 s para o amanhecer
 p109 $1 para o amanhecer
 p110 Faltam $1 pt para o seu recorde
+p111 Onda de choque, tecla $1. Restam $2. Arremessa zumbis a até $3 m. Solte para usar, deslize para fora para cancelar
+p112 Onda de choque! $1 zumbis arremessados
+p113 Sem Ondas de choque · Complete mais $1 movimentos para repor 1
+p114 Vida $1 · Onda de choque $2 · Abates $3 (quedas $4) · Zumbis $5

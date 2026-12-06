@@ -1,0 +1,19 @@
+# 2026-12-07 衝撃玉（閃光玉から作り替え）・分身は噛まれたら消える docs/SHOCK_DECOY_2026-12-07.md
+1060 Onda de choque
+1061 Onda de choque (1 al inicio): lanza lejos de ti a los zombis en 8 m y los deja 3 s sin moverse. No atraviesa paredes. +1 cada 3 movimientos (máx. 2)
+1062 Señuelo: durante 6 s todos los zombis creen que el señuelo eres tú y lo persiguen. Desaparece si lo muerden. 18 s para volver a usarlo. También con el botón redondo de abajo.
+1063 Completar 3 movimientos (deslizarse, correr por la pared, agarrarse al borde, escalera, tirolina, gancho) da +1 Onda de choque (máx. 2)
+1064 la Onda de choque lanza lejos a los zombis cercanos,
+1065 Se apunta y dispara solo al enemigo más cercano. El botón Onda de choque lanza lejos a los zombis cercanos.
+1066 Lanza lejos a los perseguidores y escapa
+1067 Usa Onda de choque cuando se acerquen / 1
+1068 Están en el suelo. Escapa ahora
+1069 Espera la onda
+1070 Te persiguen. Usa Onda de choque cuando se acerquen
+1071 ¡Están cerca! Lánzalos lejos con Onda de choque
+1072 La Onda de choque lanza lejos a los zombis cercanos y te da tiempo para escapar
+1073 Onda de choque: lanza lejos a los zombis cercanos
+1074 Empuja
+1075 ¡Onda de choque! Sin impactos
+1076 Onda de choque +1 por el movimiento
+1077 Mordieron al señuelo y desapareció

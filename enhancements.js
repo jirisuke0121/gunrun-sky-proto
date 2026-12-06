@@ -3,11 +3,11 @@ import { installRunRecords } from './run-records.js?v=20261204-temple-board-v1';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
 import { createSwing } from './parkour-swing.js?v=20261122-no-swing-boost-v1';
 import { installRanking } from './ranking.js?v=20261204-temple-board-v1';
-import { createFlashbang } from './flashbang.js?v=20261126-soft-v1';
+import { createFlashbang } from './flashbang.js?v=20261207-shock-v1';
 import { installSkillDock } from './player-skills.js?v=20261113-viewport-v1';
 import { installPlayerClarity } from './player-clarity.js?v=20261207-rescue-urge-v1';
 import { installSkillReady } from './skill-ready.js?v=20261206-ready-v1';
-import { createDecoy } from './skill-decoy.js?v=20261113-hud-v1';
+import { createDecoy } from './skill-decoy.js?v=20261207-shock-v1';
 import { createZombieClimb } from './zombie-climb.js?v=20261204-temple-perf-v1';
 import { createZombieRouting } from './zombie-routing.js?v=20261122-no-intro-v1';
 import { createZombieTypes } from './zombie-types.js?v=20261206-dog-v1';
@@ -48,7 +48,7 @@ if (knifeRule) {
   );
   knifeRule.insertAdjacentHTML('afterend', '<li>銃は射線が通る近い敵を自動で狙って撃ち、弾切れ時は自動装填。HGで開始。SG・SMG・MGは10秒ごとに屋根・上層へ補給される（最大5個）</li>' +
     '<li>連射すると弾がブレる。HG・SMG・MGの自動射撃は近距離で連射、中距離で短い連射、遠距離で単発に切り替わる。少し休むと精度が戻る。</li>' +
-    '<li>技（スライド・壁走り・縁つかみ・はしご・ジップライン・フック）を3回決めると閃光弾+1（最大2個）</li>' +
+    '<li>技（スライド・壁走り・縁つかみ・はしご・ジップライン・フック）を3回決めると衝撃玉+1（最大2個）</li>' +
     (AWNINGS_OLD ? '<li>少し高い壁に走って跳ぶと、壁を蹴って駆け上がる。日よけ布に落ちると大きく跳ねる</li>' : '<li>少し高い壁に走って跳ぶと、壁を蹴って駆け上がる</li>') +
     '<li><kbd>H</kbd> 自己ベストのときの走りを青い人影（ゴースト）で表示・非表示</li>');
 }

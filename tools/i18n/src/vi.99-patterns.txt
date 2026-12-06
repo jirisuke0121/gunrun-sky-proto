@@ -101,3 +101,7 @@ p107 Ghi lúc $1 (giờ Nhật Bản)
 p108 Còn $1 giây nữa là bình minh
 p109 Còn $1 nữa là bình minh
 p110 Còn $1 pt nữa là kỷ lục cá nhân
+p111 Sóng xung kích, phím $1. Còn $2. Hất văng zombie trong $3 m. Thả để dùng, trượt ra ngoài để hủy
+p112 Sóng xung kích! Hất văng $1 zombie
+p113 Hết Sóng xung kích · Làm thêm $1 kỹ năng để nạp 1
+p114 Mạng $1 · Sóng xung kích $2 · Hạ $3 (rơi $4) · Zombie $5

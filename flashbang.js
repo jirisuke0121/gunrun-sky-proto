@@ -1,8 +1,12 @@
 import { playGearSound } from './gear-audio.js?v=20261026-gear-polish-v1';
 import { FLASH_ICON, bindSkillPress } from './player-skills.js?v=20261113-viewport-v1';
-// Defensive flashbang. Simulation time owns the fuse, cooldown and stun, including pause.
+// 衝撃玉（12/07 に「閃光玉」から作り替え。コード上の名前は flashbang のまま。docs/SHOCK_DECOY_2026-12-07.md）。
+// 止めるのをやめて、自分を中心に周囲のゾンビを外へ吹き飛ばし、duration 秒動けなくする（投げない・その場で即発動）。
+// 屋根の縁から飛ばされたゾンビには、いまある落下ダメージ（zombie-fall.js：動けない間に始まった落下）が入る。吹き飛ぶのはゾンビだけで、人は動かない。
+// knock: 中心での押す速さ（m/s。拳銃 1 発は 7.8 で約 1.9 m 滑る）。knockFar: 半径の端での割合。fling: 押された勢いを残す時間（その後はその場で動けない）。lift: 浮かせる速さ。
+// Simulation time owns the fuse, cooldown and stun, including pause.
 // The 0.8s input guard matches the existing full-screen fade and absorbs accidental repeat taps.
-export const FLASHBANG = Object.freeze({ radius: 8, duration: 4, fuse: 0.22, cooldown: 0.8, maxCharges: 2, burstDuration: 1, screenDuration: 0.5, reducedScreenDuration: 0.4 });
+export const FLASHBANG = Object.freeze({ radius: 8, duration: 3, knock: 24, knockFar: 0.5, fling: 0.9, lift: 3, fuse: 0.02, cooldown: 0.8, maxCharges: 2, burstDuration: 1, screenDuration: 0.5, reducedScreenDuration: 0.4 });
 // 11/26: the full-screen flash was 0.84 white for 0.8 s and hid the very moment the pack freezes; now a 0.5 peak over 0.5 s.
 // The per-zombie "停止 3.2秒" boards are gone (one board per zombie cluttered a pack); the shrinking bar and stars stay,
 // and the count is in the one-line notice ("閃光！ N体が4秒停止").
@@ -74,12 +78,12 @@ export function createFlashbang(game) {
     hudStamp = stamp;
     if (count) count.textContent = String(charges);
     if (button) {
-      button.innerHTML = `${FLASH_ICON}<span class="skill-value">×${charges}</span><span class="skill-name">閃光玉 <kbd>1</kbd></span><small${charges && !cooling ? ' data-quiet' : ''}>${cooling ? `${(tenth / 10).toFixed(1)}s` : charges ? `${FLASHBANG.duration}秒停止` : `技あと${3-skills}`}</small>`;
+      button.innerHTML = `${FLASH_ICON}<span class="skill-value">×${charges}</span><span class="skill-name">衝撃玉 <kbd>1</kbd></span><small${charges && !cooling ? ' data-quiet' : ''}>${cooling ? `${(tenth / 10).toFixed(1)}s` : charges ? '吹き飛ばす' : `技あと${3-skills}`}</small>`;
       button.style.setProperty('--skill-progress', String(cooling ? 1 - cooldown / FLASHBANG.cooldown : charges ? 1 : skills / 3));
       button.classList.toggle('empty', charges === 0);
       button.classList.toggle('cooling', cooling);
       button.setAttribute('aria-disabled', String(cooling || charges === 0));
-      button.setAttribute('aria-label', `閃光弾 1キー 残り${charges}個 周囲${FLASHBANG.radius}mのゾンビを${FLASHBANG.duration}秒停止。離すと使用、外へずらすと取消`);
+      button.setAttribute('aria-label', `衝撃玉 1キー 残り${charges}個 周囲${FLASHBANG.radius}mのゾンビを吹き飛ばす。離すと使用、外へずらすと取消`);
     }
   }
   function message(text, seconds = 1.3) {
@@ -114,7 +118,7 @@ export function createFlashbang(game) {
     const halo = new Mesh(ring, materials.yellow); halo.scale.setScalar(0.46); halo.rotation.x = Math.PI / 2; model.add(halo);
     const auraMaterial = haloMaterial.clone(); auraMaterial.opacity = 0.2;
     const aura = new Sprite(auraMaterial); aura.scale.set(1.25, enemy.h * 1.4, 1); root.add(aura);
-    return { model, bar, stars, halo, aura, remaining: FLASHBANG.duration, pose: [], ownedMaterials: [auraMaterial], auraMaterial };
+    return { model, bar, stars, halo, aura, remaining: FLASHBANG.duration, fling: 0, pose: [], ownedMaterials: [auraMaterial], auraMaterial };
   }
 
   function updateMarker(enemy, state) {
@@ -150,26 +154,27 @@ export function createFlashbang(game) {
       let state = affected.get(enemy);
       if (!state) { state = marker(enemy); affected.set(enemy, state); }
       state.remaining = FLASHBANG.duration;
-      // Cancel traversal and attacks, then let native stunned physics handle gravity/collisions.
+      // Cancel traversal and attacks, then push it straight away from the centre; native stunned physics does the slide, gravity and collisions.
       enemy.act = null; enemy.rise = null; enemy.fall = null;
-      enemy.atkT = 0; enemy.reach = false; enemy.bash = false;
-      enemy.vel.x = enemy.vel.z = 0; enemy.navT = 0;
-      enemy.stun = Math.max(enemy.stun, 0.05);
+      enemy.atkT = 0; enemy.reach = false; enemy.bash = false; enemy.navT = 0;
+      let ux = enemy.pos.x - center.x, uz = enemy.pos.z - center.z; const flat = Math.hypot(ux, uz);
+      if (flat > 0.05) { ux /= flat; uz /= flat; } else { ux = -Math.sin(c.yaw); uz = -Math.cos(c.yaw); }
+      const push = FLASHBANG.knock * (1 - (1 - FLASHBANG.knockFar) * Math.min(1, flat / FLASHBANG.radius)) * (enemy.stalker ? 0.5 : 1);
+      enemy.vel.x = ux * push; enemy.vel.z = uz * push; enemy.vel.y = Math.max(enemy.vel.y, FLASHBANG.lift);
+      enemy.stun = Math.max(enemy.stun, FLASHBANG.duration); enemy.lastHitT = z.t;
+      state.fling = FLASHBANG.fling; state.flung = { x: enemy.pos.x, z: enemy.pos.z };
       updateMarker(enemy, state); hits++;
     }
     stats.affected += hits;
-    message(hits ? `閃光！ ${hits}体が${FLASHBANG.duration}秒停止` : '閃光！ 命中なし');
+    message(hits ? `衝撃！ ${hits}体を吹き飛ばした` : '衝撃！ 命中なし');
     playGearSound(game, 'flash');
     if (window.__skyAudio) window.__skyAudio.flashbang++;
   }
   function throwFlashbang() {
     if (!playing() || cooldown > 0) return false;
-    if (charges <= 0) { window.skyPlayerClarity?.explain('tFlash',`閃光玉は残り0個 · あと技${3-skills}回で1個補充`); return false; }
+    if (charges <= 0) { window.skyPlayerClarity?.explain('tFlash',`衝撃玉は残り0個 · あと技${3-skills}回で1個補充`); return false; }
     const start = new Vector3(c.pos.x, c.pos.y + Math.min(c.h * 0.7, 1.1), c.pos.z);
-    const dx = -Math.sin(c.yaw), dz = -Math.cos(c.yaw);
-    const wall = raycast(start.x, start.y, start.z, dx, 0, dz, 2);
-    const distance = wall ? Math.max(0, wall.t - 0.2) : 2;
-    const end = start.clone().add(new Vector3(dx * distance, 0, dz * distance));
+    const end = start.clone(); // 投げない：自分の位置でそのまま弾ける
     const model = new Group(); model.name = 'Flashbang grenade'; model.position.copy(start);
     if (grenadeTemplate) { const detail = grenadeTemplate.clone(true); detail.scale.setScalar(0.12); model.add(detail); }
     else model.add(new Mesh(can, materials.dark));
@@ -188,14 +193,14 @@ export function createFlashbang(game) {
     if (c.state !== previousSkill) {
       if (skillStates.includes(c.state)) {
         skills = Math.min(3, skills + 1);
-        if (skills >= 3 && charges < FLASHBANG.maxCharges) { skills = 0; charges++; rn('技で閃光弾+1'); }
+        if (skills >= 3 && charges < FLASHBANG.maxCharges) { skills = 0; charges++; rn('技で衝撃玉+1'); }
         hud();
       }
       previousSkill = c.state;
     }
     noticeTime = Math.max(0, noticeTime - dt); if (!noticeTime) notice.style.display = 'none';
     for (const [enemy, state] of affected) {
-      state.remaining = Math.max(0, state.remaining - dt);
+      state.remaining = Math.max(0, state.remaining - dt); state.fling = Math.max(0, (state.fling || 0) - dt);
       if (!state.remaining || enemy.dead || enemy.remove || !Jt.includes(enemy)) {
         restorePose(state); removeEffect(state); affected.delete(enemy); continue;
       }
@@ -239,14 +244,15 @@ export function createFlashbang(game) {
   // All zombie types use the same movement and attack gate. Never freeze vertical physics.
   const originalUpdate = ri.prototype.update, originalTouching = ri.prototype.touching, originalAnim = ri.prototype.anim;
   ri.prototype.update = function updateWithFlashbang(dt) {
-    const stopped = blinded(this);
+    const stopped = blinded(this), flying = stopped && affected.get(this).fling > 0; // 吹き飛ばされている間は横の速さを残す
     if (stopped) {
       this.stun = Math.max(this.stun, dt + 0.001);
-      this.vel.x = this.vel.z = 0; this.atkT = 0;
+      if (!flying) this.vel.x = this.vel.z = 0;
+      this.atkT = 0;
       this.act = this.rise = this.fall = null; this.reach = this.bash = false;
     }
     const result = originalUpdate.call(this, dt);
-    if (stopped) this.vel.x = this.vel.z = 0;
+    if (stopped && !flying) this.vel.x = this.vel.z = 0;
     return result;
   };
   ri.prototype.touching = function touchingWithFlashbang(distance) { return !blinded(this) && originalTouching.call(this, distance); };

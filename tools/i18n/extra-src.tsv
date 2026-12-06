@@ -416,3 +416,21 @@ WASDで逃げ回る	Run around with WASD
 高台なし	No high ground
 今だ！	NOW!
 最後のライフ · 自動で緊急退避した	Last life · Rescue used automatically
+衝撃玉	Shockwave
+衝撃玉（最初1個）：自分の周囲8mのゾンビを吹き飛ばし、3秒動けなくする。壁越しには効かない。技を3回決めるごとに+1（最大2個）	Shockwave (1 at the start): blasts zombies within 8 m away from you and downs them for 3 s. Does not pass through walls. +1 for every 3 moves (max 2)
+分身：6秒間、全ゾンビが分身を本物と思い込み追跡。噛まれると消える。再使用まで18秒。画面下の丸いボタンでも使用可能。	Decoy: for 6 s all zombies believe the decoy is you and chase it. It vanishes when bitten. 18 s before reuse. Also usable with the round button at the bottom of the screen.
+技（スライド・壁走り・縁つかみ・はしご・ジップライン・フック）を3回決めると衝撃玉+1（最大2個）	Landing 3 moves (slide, wall run, ledge grab, ladder, zipline, hook) gives +1 Shockwave (max 2)
+の衝撃玉で周りのゾンビを吹き飛ばし、	Shockwave blasts nearby zombies away,
+近い敵を自動で狙って撃ちます。「衝撃玉」ボタンで周りのゾンビを吹き飛ばせます	The nearest enemy is targeted and shot automatically. The Shockwave button blasts nearby zombies away.
+追手を吹き飛ばして、逃げよう	Blast the pursuers away and escape
+追手が近づいたら、衝撃玉を使う ／ 1	Use Shockwave when the pursuers get close / 1
+追手を吹き飛ばした。今のうちに逃げよう	They are down. Escape now
+衝撃が届くのを待つ	Wait for the blast
+ゾンビが追いかけてきます。近づいたら衝撃玉	They are chasing you. Use Shockwave when they get close
+追手が近い！ 衝撃玉で吹き飛ばそう	They are close! Blast them away with Shockwave
+衝撃玉で周囲のゾンビを吹き飛ばし、逃げる時間を作ります	Shockwave blasts nearby zombies away and gives you time to escape
+衝撃玉：近くのゾンビを吹き飛ばす	Shockwave: blasts nearby zombies away
+吹き飛ばす	Blast
+衝撃！ 命中なし	Shockwave! No hits
+技で衝撃玉+1	Shockwave +1 for the move
+分身が噛まれて消えた	The decoy was bitten and vanished

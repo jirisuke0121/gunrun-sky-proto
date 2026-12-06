@@ -1,0 +1,19 @@
+# 2026-12-07 衝撃玉（閃光玉から作り替え）・分身は噛まれたら消える docs/SHOCK_DECOY_2026-12-07.md
+1060 Onda de choque
+1061 Onda de choque (1 no início): arremessa para longe os zumbis a até 8 m e os deixa 3 s sem se mexer. Não atravessa paredes. +1 a cada 3 movimentos (máx. 2)
+1062 Isca: por 6 s todos os zumbis acham que a isca é você e a perseguem. Ela some ao ser mordida. 18 s para reutilizar. Também pelo botão redondo na parte de baixo da tela.
+1063 Completar 3 movimentos (deslizar, correr na parede, agarrar a borda, escada, tirolesa, gancho) dá +1 Onda de choque (máx. 2)
+1064 a Onda de choque arremessa os zumbis próximos,
+1065 O inimigo mais próximo é mirado e atingido automaticamente. O botão Onda de choque arremessa os zumbis próximos.
+1066 Arremesse os perseguidores e fuja
+1067 Use Onda de choque quando chegarem perto / 1
+1068 Eles caíram. Fuja agora
+1069 Espere a onda
+1070 Eles estão te perseguindo. Use Onda de choque quando chegarem perto
+1071 Estão perto! Arremesse-os com Onda de choque
+1072 A Onda de choque arremessa os zumbis próximos e dá tempo para fugir
+1073 Onda de choque: arremessa os zumbis próximos
+1074 Empurra
+1075 Onda de choque! Sem acertos
+1076 Onda de choque +1 pelo movimento
+1077 A isca foi mordida e sumiu
