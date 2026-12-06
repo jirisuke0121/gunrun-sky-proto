@@ -40,6 +40,19 @@
   ];
   const CART = { minX: -23.9, maxX: -22.7, minZ: -4.3, maxZ: -3.1, top: 1.2 };
   const LEDGE = { minX: -48.5, maxX: -46.1, minZ: 7.9, maxZ: 8.4, top: 4.5, thick: .2 };
+  // 試作の 3 回め（12/06 夜、本人「まだまだ」→ 通り沿いに進む道）。動画の中心は、壁に付いた物を伝って通り沿いに進む動き。
+  //   西の町で、高くて長く、前が空いている壁は中央の建物の西の壁（長さ 28 m・高さ 8 m）だけ。ところがこの壁は壁走りの壁で、
+  //   壁から 1.47 m 以内（ke + 1.15）で跳ぶと壁走りに入って 9.3 m/s で流される。壁に付けた腕木・庇 5 つは渡れなかった（取りやめ）。
+  //   → 壁から 2.3 m 以上離した柱の頭の列（看板柱と電柱）にした：北の窓破りの台（4.2 m）→ 柱 4 本 → 家 #67 の屋根（7 m）。両向きに走れる。
+  //     地面からは、今ある卓（1.12 m、x −18.5 z −2.5）→ 3 本め。4 本めは西へ寄せ、東の通りの柱（x −22）から横に渡れる（列が 2 本 → 網になる）。
+  //     荷車と入口の庇は置かない：卓があるので荷車は同じ役、南のデッキ → 家 #67 の屋根は庇なしでそのまま跳べた（足しても行動が増えない）。
+  //     4 本めの北の頭上（z 1〜1.8）に既存の渡し板（下面 7.0〜7.2 m）がある。家 #67 の屋根から北へ跳ぶと、この板の上に着く（柱へは下りない）。
+  POLES.push(
+    { id: 'pole-wall-1', x: -17.2, z: -8.6, top: 4.2, cap: 1, sign: 1 },
+    { id: 'pole-wall-2', x: -17, z: -5.8, top: 4.2, cap: 1 },
+    { id: 'pole-mid', x: -19.6, z: -6.4, top: 4.2, cap: 1 },
+    { id: 'pole-wall-3', x: -16.9, z: .7, top: 4.2, cap: 1, sign: 1 },
+  );
   const info = { mode: OFF ? 'off' : LINE ? 'line' : 'dress', DRESS, START, CANOPY, STEP, BEAM, HOUSE, NORTH_BEAM, POLES, CART, LEDGE, dressed: 0, built: false };
 
   function build({ ne, jn }) {
@@ -109,9 +122,11 @@
     // 柱の頭：台の下の方杖 4 本（斜め）と、柱に巻いた鉄の帯
     for (const p of POLES) { const y = p.top - .2, r = p.cap / 2 - .08;
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const o = add(dx ? .5 : .09, .09, dz ? .5 : .09, p.x + dx * (.25 + r) / 2, y - .22, p.z + dz * (.25 + r) / 2, timber); if (dx) o.rotation.z = dx * .7; else o.rotation.x = -dz * .7; }
-      for (const h of [1.1, 2.6]) add(.56, .07, .56, p.x, h, p.z, iron); }
+      for (const h of [1.1, 2.6]) add(.56, .07, .56, p.x, h, p.z, iron);
+      // 看板柱：台の西の縁から下がる看板（広場の側を向く）
+      if (p.sign) { const sx = p.x - p.cap / 2 + .1; for (const z of [p.z - .3, p.z + .3]) add(.04, .26, .04, sx, y - .13, z, iron); add(.07, .5, .86, sx, y - .5, p.z, board); add(.09, .34, .7, sx, y - .5, p.z, panel); } }
     // 荷車：車輪 4 つ（円柱）、轅（ながえ）2 本、荷台の縁
-    { const K = CART, kx = (K.minX + K.maxX) / 2, kz = (K.minZ + K.maxZ) / 2;
+    for (const K of [CART]) { const kx = (K.minX + K.maxX) / 2, kz = (K.minZ + K.maxZ) / 2;
       if (Cylinder) for (const x of [K.minX + .3, K.maxX - .3]) for (const z of [K.minZ - .05, K.maxZ + .05]) { const w = new Mesh(new Cylinder(.34, .34, .08, 12), iron); w.rotation.x = Math.PI / 2; w.position.set(x, .34, z); w.userData.skyStaticBatch = true; group.add(w); }
       for (const z of [K.minZ + .12, K.maxZ - .12]) add(1.1, .06, .06, K.minX - .5, .62, z, timber, 0, .18);
       add(K.maxX - K.minX + .1, .08, K.maxZ - K.minZ + .1, kx, K.top - .04, kz, timber); }
