@@ -1,7 +1,8 @@
 // 人がよじ登れるのは 3.2 m まで（AGENTS.md）を、実ゲームの物理で確かめる。旧市街・お寺の両方で使える。
 //   node tools/climb-limit-scan.cjs [index.html|temple.html] [出力.json] [追加のクエリ]
 // 追手の経路の点 A（足場）から、水平 0.6〜2.6 m 先にある 3.25〜3.9 m 高い点 B（2 m 四方に 1 点）へ、
-// 走って跳ぶ（跳ぶ位置を 4 通り）。B の高さ ±0.3 m に立てたら「登れた」。追手なし。
+// 走って跳ぶ（跳ぶ位置を 4 通り）。途中の段・はしごを使わずに、B の高さ ±0.3 m・B から水平 1.6 m 以内に立てたら「登れた」。追手なし。
+// （12/07 まで：高さだけを見ていたので、石段・坂を上ってから登った所も数えていた）
 const fs = require('node:fs'); const { open } = require('./temple/harness.cjs');
 (async () => {
   const file = process.argv[2] || 'index.html', out = process.argv[3], extra = process.argv[4] || '';
@@ -34,11 +35,11 @@ const fs = require('node:fs'); const { open } = require('./temple/harness.cjs');
         Object.assign(c, { jumpBuf: 0, coyote: 0, slideBuf: 0, slideCD: 0, catchCD: 0, hookPressed: false, crouchPressed: false, invuln: 9, edgeJump: false, edgeOff: null });
         for (let i = 0; i < 12; i++) g.advance(dt); if (Math.abs(c.pos.y - a.y) > 0.4) continue; tried++;
         key('KeyW', 'keydown'); let jumped = false;
-        for (let i = 0; i < 120 * 2.2; i++) { g.advance(dt); if (c.state !== 'ledge' && c.state !== 'ladder') c.yaw = yaw;
+        let sawStep = false; for (let i = 0; i < 120 * 2.2; i++) { g.advance(dt); if (c.state === 'ladder' || (c.onGround && c.pos.y > a.y + 0.6 && c.pos.y < b.y - 0.6)) sawStep = true; if (c.state !== 'ledge' && c.state !== 'ladder') c.yaw = yaw;
           const along = (c.pos.x - sx) * dx + (c.pos.z - sz) * dz;
           if (!jumped && along >= back + d0 * 0.3 - before - 0.6) { key('Space', 'keydown'); jumped = true; } else if (jumped && i % 3 === 0) key('Space', 'keyup'); }
         key('KeyW', 'keyup'); key('Space', 'keyup');
-        if (c.onGround && Math.abs(c.pos.y - b.y) < 0.3) up = true; }
+        if (c.onGround && Math.abs(c.pos.y - b.y) < 0.3 && Math.hypot(c.pos.x - b.x, c.pos.z - b.z) < 1.6 && !sawStep) up = true; }
       if (tried) res.push({ a: [r2(a.x), r2(a.y), r2(a.z)], b: [r2(b.x), r2(b.y), r2(b.z)], rise: r2(b.y - a.y), d: r2(d0), up });
     }
     return res;
