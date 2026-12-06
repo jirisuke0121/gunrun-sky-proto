@@ -20,7 +20,7 @@
     const game = window.__skyInternals, G = window.__game, dock = document.getElementById('skillDock');
     if (!game || !G || !G.NAV || !dock || (window.skyPracticeMode&&!window.skyGuidedMode) || (window.SKY_CANYON_MAP&&!window.SKY_TEMPLE&&(!window.skyGuidedMode||new URLSearchParams(location.search).get('return')==='canyon'))) return;
     const c = game.c, stats = G.stats, nodes = G.NAV.nodes;
-    let charges = CFG.charges, wasPlay = false, lastT = 0, lockUntil = 0, noteUntil = 0, pending = null, twoStats = { stage1: 0, stage2: 0, ended: 0, dropped: 0, last: '' };
+    let charges = CFG.charges, lastT = 0, lockUntil = 0, noteUntil = 0, pending = null, twoStats = { stage1: 0, stage2: 0, ended: 0, dropped: 0, last: '' };
 
     // 足場の中ほど（縁から落ちにくい点）だけを狙う: 同じ高さの隣が6つ以上ある足場。
     const interior = new Uint8Array(nodes.length), cell = new Map(), key = (i, j) => i + ',' + j;
@@ -236,9 +236,12 @@
       button.classList.toggle('empty', charges <= 0);
       button.disabled = false; button.setAttribute('aria-disabled', String(!available()));
     }
+    function newRun() { dropPending('restart'); charges = CFG.charges; lockUntil = 0; lastT = game.z.t; render(); }
     function step() {
-      if (game.modeRef() !== 'play') wasPlay = false;
-      else if (!wasPlay || game.z.t < lastT - .5) { wasPlay = true; dropPending('restart'); charges = CFG.charges; lockUntil = 0; render(); }
+      // 回数は新しいランの始まり（ページのランの初期化が reset() を呼ぶ）でだけ戻す。12/06 まではプレイ以外の画面から
+      // プレイへ戻るたびに戻していたので、ポーズ→再開・地図を開いて閉じるで救済が 2 回に戻っていた。
+      // 念のため、プレイ中に時計が巻き戻ったとき（初期化を通らない作り直し）も新しいランとして戻す。
+      if (game.modeRef() === 'play' && game.z.t < lastT - .5) newRun();
       lastT = game.z.t;
       pendingTick();
       render();
@@ -251,6 +254,6 @@
       e.preventDefault(); activate();
     });
     import('./player-skills.js?v=20261113-viewport-v1').then(({ bindSkillPress }) => bindSkillPress(button, available, activate, () => explain(unavailableReason())));
-    window.skyRescue = { CFG, SIDE, step, activate, chooseTarget, chooseSide: chooseSideAny, headBlocked, dryPull, makeAnchor, available, interior, twoStep: TWO_STEP, get twoStats() { return twoStats; }, get pending() { return !!pending; }, get charges() { return charges; }, get last() { return last; }, reset() { charges = CFG.charges; lockUntil = 0; pending = null; lastT = game.z.t; render(); } };
+    window.skyRescue = { CFG, SIDE, step, activate, chooseTarget, chooseSide: chooseSideAny, headBlocked, dryPull, makeAnchor, available, interior, twoStep: TWO_STEP, get twoStats() { return twoStats; }, get pending() { return !!pending; }, get charges() { return charges; }, get last() { return last; }, reset: newRun };
   });
 })();
