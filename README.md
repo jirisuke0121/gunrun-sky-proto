@@ -26,7 +26,7 @@
 - **中央屋上の柵 2 本**を目印の黄 → 木の色に（`roof-trenches.js`。当たり判定・経路は同じ。`?walls=plain` で前）。
 - 操作説明の一文から日よけ布を外した（id 1033、5 言語のパックを作り直した）。
 - **測っただけ**（新しい道具 `tools/roof-climb-scan.cjs`）：差 0.5〜3.5 m で登れる点 85%（寺 16%）。踏み切りより 3.25 m 超に立てた点が 91（全部が壁の駆け上がり。駆け上がり無しなら 0）→ AGENTS.md 2 章に「旧市街は駆け上がりで約 4.6 m」を書き足した。追手の点が無い面 27 個は、止まって撃つで 2 分持つ所なし（最長 92.5 秒）。カメラは壁の中 0%。救済の行き先なし 27 のうち 26 は天井の下。直す案（駆け上がりの上限・台 5 か所・救済を 2 段に）は本人の判断（docs の 4 章）。
-- CI：夜の段のブラウザ検査のワークフロー `.github/workflows/night-events.yml` を足した（旧市街・予定どおり来た割合 90% 以上）。
+- CI：夜の段のブラウザ検査のワークフロー `.github/workflows/night-events.yml` を足した（旧市街・予定どおり来た割合 90% 以上）。検査の犬の数え方を直して通過（出来事 78/78、犬 0.16）。
 - **ランキングの版は上げていない**（旧市街は跳ね台が消え、寺は見えない跳ね台が消えた。上げるかは本人の判断。Worker が先）。
 - 検査：単体 93 本、`i18n-packs`、`start-readiness-browser`・`foundation-browser`・`player-clarity-browser`（12 通り）・`roof-trenches-browser`・`town-look-browser`・`tower-tunnel-browser`・`i18n-browser` 通過。`dawn-views`・`eye-views` で前後を撮って確かめた。容量 17.73 MB（スマホのトップ掲載 20MB の 89%）。
 

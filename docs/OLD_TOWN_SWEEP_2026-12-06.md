@@ -73,6 +73,8 @@
 - 柵：`roof-trenches-browser` 15 項目、`town-look-browser` 通過。
 - 塔の光の柱：`tower-tunnel.test`・`tower-tunnel-browser` 通過。`bench/dawn-views.cjs` で撮り直し、中央の列の帯が消えたことを確かめた。`i18n-browser` 通過。
 - 夜の段：クラウドの作業環境では `night-events-browser` が大物のあたりで落ちるので、CI のワークフロー `.github/workflows/night-events.yml`（旧市街・予定どおり来た割合 90% 以上）を足した。
+  - 1 回目は CI の Chrome を使っていなかった（`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` を読むように直した）。2 回目は出来事 78/78 なのに犬の割合 0.03 で落ちた。原因は検査の数え方：犬か普通かは `skyZombieTypes.tick` が一歩の頭で決めるので、その一歩で生まれた体は次の一歩まで決まっていない。生まれた直後に読むのをやめ、体を覚えておいて最後に読むようにした（ゲームは変えていない）。
+  - 3 回目（1f10ffb）で通過：出来事 78/78（100%）、犬 283 体中 45 体＝0.16（ハード 26/175・ノーマル 19/108・イージー 0/74）。ほかの作業の後の 2 回（2325f84・0e7fdab）も通過。
 
 ## 6. 確かめていないこと
 
