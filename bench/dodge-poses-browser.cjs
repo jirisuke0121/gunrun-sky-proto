@@ -1,5 +1,5 @@
 // Dodge key poses (human-dodge.js, docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md STEP 2) in the real page:
-//   ?dodgePoses=1            → 256 + 9 layers, the nine poses exist, the runner draws, no errors
+//   ?dodgePoses=1            → 256 + 15 layers (12/06 STEP 3: 3〜5 poses per move), the poses exist, the runner draws, no errors
 //   ?dodgePoses=1&layerCap=256 (a device that cannot take more) → stays at 256, no errors
 //   default (until the iPhone measurement passes) → off, 256
 // Also writes a close-up sheet of the nine poses for the eye (browser-evidence/dodge-poses/sheet.png). Not a phone.
@@ -61,11 +61,12 @@ const port = Number(process.env.SKY_TEST_PORT || 18871), base = `http://127.0.0.
       await ctx.close();
     }
     console.log(JSON.stringify(results, (k, v) => k === 'gpu' ? undefined : v));
-    assert.equal(results.on.flag, 'on'); assert.equal(results.on.morphs, 265);
-    assert.deepEqual(results.on.poses, ['dodgeWallStep', 'dodgeStomp', 'dodgeLayout', 'dodgeReach', 'dodgeHandstand', 'dodgeKick', 'dodgeSplit', 'dodgeDive', 'dodgeLand3']);
+    assert.equal(results.on.flag, 'on'); assert.equal(results.on.morphs, 256 + 15);
+    assert.deepEqual(results.on.poses, ['dodgeWallStep', 'dodgeStomp', 'dodgeLayout', 'dodgeReach', 'dodgeHandstand', 'dodgeKick', 'dodgeSplit', 'dodgeDive', 'dodgeLand3',
+      'dodgeWallPlant', 'dodgeKickOff', 'dodgeCrouch', 'dodgePike', 'dodgeChamber', 'dodgeRise']);
     assert.equal(results.capped.flag, 'off:layers'); assert.equal(results.capped.morphs, 256);
     assert.equal(results.default.flag, 'off:default-off'); assert.equal(results.default.morphs, 256);
     for (const k of ['on', 'capped', 'default']) { assert.equal(results[k].glError, 0, k); assert.deepEqual(results[k].errors, [], k); }
-    console.log('PASS dodge poses: 265 layers when allowed, 256 when capped or off, no errors');
+    console.log('PASS dodge poses: 271 layers when allowed, 256 when capped or off, no errors');
   } finally { await browser?.close(); server?.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

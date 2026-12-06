@@ -28,3 +28,4 @@ jobs:
       - run: node bench/auto-dodge-browser.cjs
       - run: node bench/auto-dodge-controls-browser.cjs
       - run: node bench/dodge-poses-browser.cjs
+      - run: NO_FILM=1 node bench/auto-dodge-moves-browser.cjs

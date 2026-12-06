@@ -8,6 +8,9 @@
 //      体は側転で越え、短い効果音と画面の光。失敗して噛まれたら従来どおり（噛まれ→押し返し）。
 // 見た目と、ゾンビの「よろけ」だけ。人の速さ・スコア・ランキングの版は変えない。`?zombieVault=0` で 2・3 を外す（1 は Kf の変更なので残る）。
 // 12/06（続き）自動のかわし（auto-dodge.js）の体の動きもここで出す（play(kind, duration)。kind は over / spin / roll / crowd）。
+// 12/06 STEP 3：playMove(kind, duration, facing, delay)。体を「技の向き」へ向け（facing＝体の向きからのずれ、カメラは動かさない）、
+//   宙返りの回転は下の vaultPose、手足の形は human-dodge.js の決めポーズ（層が足りる端末だけ。足りない端末は回転と乗り越えの姿勢）。
+//   wall（壁キック）は壁へ寄って登る delay の間は姿勢を出さず、向きだけ壁へ。終わったら向きを 0.2 s で戻す。
 const clamp = x => Math.max(0, Math.min(1, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const TAU = Math.PI * 2;
@@ -43,8 +46,14 @@ export function vaultPose(just, phase) {
   // hop：動きを減らす設定のときの横っ跳び（回転なし）。
   if (just === 'hop') return { pitch: .12 * Math.sin(Math.PI * p), twist: 0, roll: 0, clip: 0 };
   if (just === 'spin') return { pitch: .18 * Math.sin(Math.PI * p), twist: TAU * smooth(.04, .8, p), roll: 0, clip: 0 };
-  if (just === 'roll') return { pitch: TAU * smooth(.08, .88, p), twist: 0, roll: 0, clip: smooth(0, .3, p) * (1 - smooth(.8, 1, p)) };
-  if (just === 'over') return { pitch: TAU * smooth(.1, .88, p), twist: 0, roll: 0, clip: smooth(.05, .6, p) * (1 - smooth(.85, 1, p)) };
+  // roll：体を伸ばして飛び込み（0.2 で水平）、丸まって前転、立ち上がる。
+  if (just === 'roll') return { pitch: Math.PI / 2 * smooth(0, .2, p) + 1.5 * Math.PI * smooth(.2, .84, p), twist: 0, roll: 0, clip: smooth(0, .3, p) * (1 - smooth(.8, 1, p)) };
+  // over：踏み込み → 倒立（0.44 付近で逆さ）→ 腰を折って抜け → 丸まり → 三点着地。
+  if (just === 'over') return { pitch: TAU * smooth(.12, .86, p), twist: 0, roll: 0, clip: smooth(.05, .6, p) * (1 - smooth(.85, 1, p)) };
+  // wall：壁の2歩（0〜0.24）は回転なし（反りは姿勢）、蹴り離して後ろへ宙返り。
+  if (just === 'wall') return { pitch: -TAU * smooth(.26, .86, p), twist: 0, roll: 0, clip: smooth(.3, .6, p) * (1 - smooth(.82, 1, p)) };
+  // kick：膝を引いて蹴る（少し反る）→ 反動で後ろへ宙返り（0.5 付近で逆さ・開脚）→ 着地。
+  if (just === 'kick') return { pitch: -.3 * smooth(0, .18, p) * (1 - smooth(.18, .32, p)) - TAU * smooth(.26, .88, p), twist: 0, roll: 0, clip: smooth(.35, .6, p) * (1 - smooth(.85, 1, p)) };
   if (just === 'crowd') {
     const lean = -.5 * smooth(0, .14, p);
     return { pitch: lean + (TAU + .5) * smooth(.14, .9, p), twist: 0, roll: 0, clip: smooth(.12, .7, p) * (1 - smooth(.86, 1, p)) };
@@ -64,7 +73,7 @@ export function orient(pose, a) {
 if (typeof window !== 'undefined') {
   const enabled = new URLSearchParams(location.search).get('zombieVault') !== '0';
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
-  let active = null, flashEl = null;
+  let active = null, flashEl = null, tail = null;
   const counts = { vaults: 0, just: 0 };
   function flash() {
     if (reduced) return;
@@ -118,16 +127,39 @@ if (typeof window !== 'undefined') {
     // 自動のかわし（auto-dodge.js）が体の動きだけ頼む。
     // fwd・side：動く向きを体の向きで見た成分。後ろへ動くなら後ろ宙、横へなら側宙（体の向き＝カメラは変えない）。
     play(kind, duration, fwd = 1, side = 0) { if (enabled) active = { just: kind, age: 0, duration, fwd, side }; },
+    // STEP 3：facing は体の向き（c.yaw）からのずれ（rad）。delay の間は姿勢を出さず向きだけ（壁へ寄る・登る間）。
+    playMove(kind, duration, facing = 0, delay = 0) { if (enabled) { active = { just: kind, age: -delay, duration, facing, move: true }; tail = null; } },
+    // 体の向きのずれ（技の間は facing、終わったら 0.2 s で 0 へ）。human-view.js が毎コマ足す。
+    facing(dt = 0) {
+      if (active?.move) return active.facing;
+      if (!tail) return 0;
+      tail.age += dt;
+      if (tail.age >= .2) { tail = null; return 0; }
+      return tail.facing * (1 - smooth(0, .2, tail.age));
+    },
     // human-view.js から毎コマ。空中の通常の跳びの間だけ進める。
     step(dt, airborne) {
       if (!active) return null;
       active.age += dt;
-      if (!airborne && active.age > .08 || active.age >= active.duration) active = null;
+      if (active.age < 0) return null; // 技の前の寄り（向きだけ）
+      const phase = active.age / active.duration;
+      // 地面に戻ったら終わり。技（move）は、最後の 2 割（着地の姿勢）なら地面に着いても見せ切る。
+      const grounded = !airborne && active.age > .08;
+      if (phase >= 1 || (grounded && !(active.move && phase >= .8))) {
+        if (active.move && active.facing) tail = { facing: active.facing, age: 0 };
+        active = null; return null;
+      }
       return active;
     },
-    pose() { return active ? { ...orient(vaultPose(active.just, active.age / active.duration), active), just: active.just, kind: typeof active.just === 'string' ? active.just : active.just ? 'just' : 'vault', phase: clamp(active.age / active.duration) } : null; },
+    pose() {
+      if (!active || active.age < 0) return null;
+      const phase = clamp(active.age / active.duration);
+      const base = vaultPose(active.just, phase);
+      return { ...(active.move ? base : orient(base, active)), just: active.just, kind: typeof active.just === 'string' ? active.just : active.just ? 'just' : 'vault', phase,
+        moveClip: active.move ? 'dodgeMove_' + active.just : null, movePhase: phase };
+    },
     get active() { return active; },
-    cancel() { active = null; },
-    reset() { active = null; counts.vaults = counts.just = 0; }
+    cancel() { active = null; tail = null; },
+    reset() { active = null; tail = null; counts.vaults = counts.just = 0; }
   };
 }

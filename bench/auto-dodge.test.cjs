@@ -1,34 +1,59 @@
 // Auto dodge (auto-dodge.js): which move for which situation, and when it is unsafe.
 const assert = require('node:assert/strict');
 (async () => {
-  const { AUTO_DODGE, plan, safe, cooldownFor, choose, slidePlan } = await import('../auto-dodge.js');
+  const { AUTO_DODGE, plan, safe, cooldownFor, choose, slidePlan, wallPlan } = await import('../auto-dodge.js');
   const { vaultPose, orient } = await import('../zombie-vault.js');
   const P = { x: 0, y: 0, z: 0 }, F = { x: 0, z: -1 };
   const Z = (x, z, extra = {}) => ({ pos: { x, y: 0, z }, dead: false, stalker: false, ...extra });
   const open = () => true, flat = () => 0;
-  // Front → over the attacker, landing 3 m beyond it. Side → spin away. Behind → roll forward.
+  // Front → over the attacker, landing 3 m beyond it. Side → kick it and backflip away (12/06 STEP 3). Behind → roll forward.
   assert.equal(plan(P, F, Z(0, -1), [Z(0, -1)])[0].kind, 'over');
   assert.ok(Math.abs(plan(P, F, Z(0, -1), [Z(0, -1)])[0].dist - 4) < 1e-9);
   const side = plan(P, F, Z(1, 0), [Z(1, 0)])[0];
-  assert.equal(side.kind, 'spin'); assert.ok(side.dir.x < 0, 'away from the attacker');
+  assert.equal(side.kind, 'kick'); assert.ok(side.dir.x < 0, 'away from the attacker');
   assert.equal(plan(P, F, Z(0, 1), [Z(0, 1)])[0].kind, 'roll');
   // Three or more around → over the crowd, towards the most open side.
   const ring = [Z(0, -1), Z(1, .2), Z(-1, .2)];
   const c0 = plan(P, F, ring[0], ring)[0];
   assert.equal(c0.kind, 'crowd'); assert.ok(c0.dir.z > .7, 'the open side is behind');
   // Safe: same-height floor, open path, no chaser at the landing spot; horizontal speed never above the run speed (6).
-  for (const k of ['over', 'spin', 'roll', 'crowd']) {
-    const cand = k === 'over' ? plan(P, F, Z(0, -1), [Z(0, -1)])[0] : k === 'spin' ? side : k === 'roll' ? plan(P, F, Z(0, 1), [Z(0, 1)])[0] : c0;
+  for (const k of ['over', 'kick', 'roll', 'crowd']) {
+    const cand = k === 'over' ? plan(P, F, Z(0, -1), [Z(0, -1)])[0] : k === 'kick' ? side : k === 'roll' ? plan(P, F, Z(0, 1), [Z(0, 1)])[0] : c0;
     const m = safe(P, cand, [], open, flat);
     assert.ok(m, k); assert.ok(Math.hypot(m.vx, m.vz) <= 6 + 1e-9, `${k} not faster than running`);
-    assert.ok(Math.abs(m.vy - AUTO_DODGE.gravity * cand.time / 2) < 1e-9);
+    if (k !== 'over') assert.ok(Math.abs(m.vy - AUTO_DODGE.gravity * cand.time / 2) < 1e-9);
+    for (const ph of m.phases || []) assert.ok(Math.hypot(ph.vx, ph.vz) <= 6 + 1e-9, `${k} phase not faster than running`);
   }
   const over = plan(P, F, Z(0, -1), [Z(0, -1)])[0];
-  assert.ok(safe(P, over, [], open, flat).vy * safe(P, over, [], open, flat).vy / 40 > 1.9, 'over clears a zombie (peak above 1.9 m)');
+  // Over: rises to 2.1 m within 0.22 s, before reaching the attacker's body (0.62 m short of it), then comes down beyond.
+  const om = safe(P, over, [], open, flat);
+  assert.ok(om.phases.length === 2 && Math.abs(om.phases[0].vy * .22 - 10 * .22 * .22 - 2.1) < 1e-9, 'over clears the head first');
+  assert.ok(Math.hypot(om.phases[0].vx, om.phases[0].vz) * .22 <= 1 - .62 + 1e-9, 'not into the body before the top');
   assert.equal(safe(P, over, [], open, () => null), null, 'no floor (edge)');
   assert.equal(safe(P, over, [], open, () => -3), null, 'a drop is not a dodge');
   assert.equal(safe(P, over, [Z(0, -4)], open, flat), null, 'a chaser at the landing spot');
   assert.equal(safe(P, over, [], (x, y, z) => !(z < -1.5 && z > -2.5), flat), null, 'a wall in the way');
+  // 12/06 STEP 3: kick = wind-up hop in place, then the backflip; the push happens on the second phase.
+  const km = safe(P, side, [], open, flat);
+  assert.ok(km.phases.length === 2 && km.phases[0].vx === 0 && km.phases[1].kick && Math.abs(km.total - .78) < 1e-9);
+  // Wall kick: a tall wall 1 m to the east → candidates kick off westwards (±45°), first tier; low steps are not walls.
+  const wallE = (x, y, z) => !(x > 1 && x < 1.6 && y < 4);
+  const wc = wallPlan(P, wallE);
+  assert.ok(wc.length === 5 && wc.every(c => c.kind === 'wall' && c.tier === 1 && c.dir.x < -.6), 'kicks away from the wall');
+  assert.ok(Math.abs(wc[0].run - .6) < .11, 'leaps up to the wall first');
+  assert.equal(wallPlan(P, (x, y, z) => !(x > 1 && x < 1.6 && y < .5)).length, 0, 'a low step is not a wall');
+  assert.equal(wallPlan(P, (x, y, z) => !(x > 1 && x < 1.6 && y < 1.6)).length, 0, 'too low to kick off');
+  assert.equal(wallPlan(P, (x, y, z) => !(x > 2.6 && x < 3 && y < 4)).length, 0, 'too far');
+  const wm = safe(P, wc[0], [], wallE, flat);
+  assert.ok(wm && wm.phases.length === 3 && wm.phases[1].hold && wm.phases[2].landY === 0, 'leap, climb, aimed flip');
+  assert.ok(wm.phases.every(ph => Math.hypot(ph.vx, ph.vz) <= 6 + 1e-9) && wm.total <= 1.2 + 1e-9, 'not faster than running, under 1.2 s');
+  assert.ok(Math.hypot(wm.x - wc[0].run, wm.z) > 4, 'lands about 4.5 m from the wall');
+  assert.equal(safe(P, wc[0], [], (x, y, z, r, h) => wallE(x, y, z) && !(y + h > 2.2 && x > 0), flat, {}), null, 'no room to climb');
+  // Tiers: a safe wall kick wins over the front vault, and the stick picks among the kick-off directions.
+  const order = [...wc, ...plan(P, F, Z(0, -1), [Z(0, -1)])];
+  assert.equal(choose(order, c => safe(P, c, [Z(0, -1)], wallE, flat), null).cand.kind, 'wall');
+  const sw = choose(order, c => safe(P, c, [Z(0, -1)], wallE, flat), { x: -.7071, z: .7071 }).cand;
+  assert.ok(sw.kind === 'wall' && sw.dir.z > .3, 'stick back-left → kicks off back-left');
   // Cooldown per difficulty (normal for unknown modes).
   assert.deepEqual([cooldownFor('easy'), cooldownFor('normal'), cooldownFor('hard'), cooldownFor('extreme'), cooldownFor('learn')], [6, 8, 12, 16, 8]);
   // Poses end upright after one full turn.
