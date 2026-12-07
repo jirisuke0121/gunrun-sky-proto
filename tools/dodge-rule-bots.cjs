@@ -84,7 +84,7 @@ const run = ({ model, seed, seconds }) => {
       else if (stomped) res.stompCancel++; else res.cancelled++; }
   }
   key('Space', 'keyup'); key('KeyW', 'keyup'); g.keys.KeyW = false;
-  res.t = Math.round(g.GAME.t * 10) / 10; res.stomps = g.stats.stomps || 0; res.jumps = g.stats.jumps || 0; res.kills = g.stats.kills || 0;
+  res.t = Math.round(g.GAME.t * 10) / 10; res.stomps = g.stats.stomps || 0; res.kicks = g.stats.kicks || 0; res.jumps = g.stats.jumps || 0; res.kills = g.stats.kills || 0;
   res.blocked = A?.counts?.blocked || 0; res.cooling = A?.counts?.cooling || 0; res.skipped = A?.counts?.skipped || 0;
   res.survive = res.bites.length >= lives ? res.bites[lives - 1] : seconds;
   return res;
@@ -100,7 +100,7 @@ const run = ({ model, seed, seconds }) => {
     const b = mine.map(r => r.bites.length), w = sum(mine, 'windups') || 1;
     console.log([level, model, `噛まれた 中央 ${med(b)}・平均 ${(sum(mine.map(r => ({ n: r.bites.length })), 'n') / mine.length).toFixed(1)}`, `生存 中央 ${med(mine.map(r => r.survive)).toFixed(0)} 秒（2 分持った ${mine.filter(r => r.survive >= seconds).length}/${mine.length}）`,
       `構え ${sum(mine, 'windups')}：噛まれた ${sum(mine.map(r => ({ n: r.bites.length })), 'n')}（うち空中 ${sum(mine, 'air')}・かわしが出せたのに空中 ${sum(mine, 'airReady')}）／自動のかわし ${sum(mine, 'dodged')}／踏み台で取り消し ${sum(mine, 'stompCancel')}／高く浮いて外れ ${sum(mine, 'missHigh')}／離れて外れ ${sum(mine, 'missAway')}／ほか ${sum(mine, 'missOther') + sum(mine, 'cancelled')}`,
-      `押した ${sum(mine, 'presses')}（構えの間 ${sum(mine, 'inWindup')}）・踏み台 ${sum(mine, 'stomps')}・落下 ${sum(mine, 'fell')}`].join('\t'));
+      `押した ${sum(mine, 'presses')}（構えの間 ${sum(mine, 'inWindup')}）・踏み台 ${sum(mine, 'stomps')}・空中キック ${sum(mine, 'kicks')}・落下 ${sum(mine, 'fell')}`].join('\t'));
   }
   if (out) fs.writeFileSync(out, JSON.stringify({ level, file, query, seeds, seconds, rows }, null, 1));
   if (errors.length) console.log('errors', errors.slice(0, 5));

@@ -1,7 +1,7 @@
 // かわしの判定「合わせて押す」（parry.js、?parry=1、docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md 21 章）を実ページで確かめる。
 //   1 構えの間に押す → 技が出る（噛まれない・自動のクールダウンは使わない・合図の輪）   2 押さない → 自動のかわし（弱い）
 //   3 構えの外で押す → ふつうのジャンプ。床から跳んだ高さでは噛みつきは外れない（今までの作りでは外れる）
-//   4 連打・空中で押した入力は数えない   5 地面からの踏み台は出ない（今までの作りでは出る）   6 構えの長さの見比べ
+//   4 連打・空中で押した入力は数えない   5 地面からの踏み台・空中キックは出ない（今までの作りでは出る）   6 構えの長さの見比べ
 //   7 既定は無効・確認用の入口の欄とキー 7   8 寺でも同じ   9 3 ページのエンジンの入口が同じ
 // 位置は決め打ち。人が合わせられるか（0.3 s で足りるか）は測っていない。
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
@@ -65,7 +65,8 @@ async function open(browser, url, wait) {
   try {
     // 9. 3 ページとも、床からのジャンプの入口が同じ。
     const hook = 'function Kf(){if(ie!=="play")return!1;if(window.skyParry?.on)return!!window.skyParry.groundJump();';
-    for (const f of ['index.html', 'temple.html', 'canyon.html']) assert.equal(fs.readFileSync(path.join(root, f), 'utf8').split(hook).length, 2, `${f}: 床からのジャンプの入口`);
+    const kick = 'function ah(){if(In.cd>0||ie!=="play"||window.skyParry?.on)return!1;';
+    for (const f of ['index.html', 'temple.html', 'canyon.html']) { const html = fs.readFileSync(path.join(root, f), 'utf8'); assert.equal(html.split(hook).length, 2, `${f}: 床からのジャンプの入口`); assert.equal(html.split(kick).length, 2, `${f}: 空中キックの入口`); }
 
     server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], { cwd: root, stdio: 'ignore' });
     for (let i = 0; i < 60; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 100)); }
@@ -97,6 +98,9 @@ async function open(browser, url, wait) {
         // 5. 地面からの踏み台（追手は正面 1.2 m・構えていない）
         t.scene(1.2, { atkCD: 5 }); t.press(); out.a5 = t.state();
         P.on = false; t.scene(1.2, { atkCD: 5 }); t.press(); out.a5old = t.state(); P.on = true;
+        // 5b. 空中キック（空中で押すと、前の追手を蹴って跳ね返る）
+        const air = () => { t.scene(1.2, { atkCD: 5 }); const c = __game.P; c.pos.y += .6; c.onGround = false; c.coyote = 0; __game.stats.kicks = 0; t.press(); return { kicks: __game.stats.kicks || 0, vy: +c.vel.y.toFixed(2), stun: +t.Z.stun.toFixed(2) }; };
+        out.k5 = air(); P.on = false; out.k5old = air(); P.on = true;
         // 6. 構えの長さの見比べ
         P.windup = .45; t.scene(-.9); t.untilWindup(); t.step(1); out.long = +t.Z.atkT.toFixed(3); P.windup = .3;
         t.scene(-.9); t.untilWindup(); t.step(1); out.short = +t.Z.atkT.toFixed(3);
@@ -135,6 +139,8 @@ async function open(browser, url, wait) {
       // 5
       assert.ok(r.a5.stomps === 0 && r.a5.vy < 7.3 && r.a5.last === 'timing', `${tag}: 地面から追手を踏み台にしない ${JSON.stringify(r.a5)}`);
       assert.ok(r.a5old.stomps === 1 && r.a5old.vy > 9, `${tag}: 今までの作りでは踏み台が出る（変えていない）`);
+      assert.ok(r.k5.kicks === 0 && r.k5.vy < 0 && r.k5.stun === 0, `${tag}: 空中で押しても追手を蹴って跳ね返らない ${JSON.stringify(r.k5)}`);
+      assert.ok(r.k5old.kicks === 1 && r.k5old.vy > 5 && r.k5old.stun > 1, `${tag}: 今までの作りでは空中キックが出る（変えていない） ${JSON.stringify(r.k5old)}`);
       // 6
       assert.ok(r.long > .4 && r.long <= .45 && r.short <= .3 && r.short > .25, `${tag}: 構えの長さ（${r.long}・${r.short}）`);
       assert.deepEqual(errors, [], `${tag}: ページのエラーなし`);
@@ -147,6 +153,10 @@ async function open(browser, url, wait) {
       const { p, ctx, errors } = await open(browser, 'index.html?campRush=0');
       const d = await p.evaluate(() => ({ on: skyParry.on, cls: document.documentElement.classList.contains('sky-parry'), patched: !!__game.Zombie.prototype.__parryReach }));
       assert.deepEqual(d, { on: false, cls: false, patched: false }, '既定は無効（エンジンの届く判定にも触らない）');
+      // この判定に切り替えたページの記録は channel:dev。
+      const rec = await p.evaluate(async () => { const seen = []; skyRunRecording.submit = r => { seen.push(r); }; skyRunRecording.submit({ score: 1 }); skyParry.on = true;
+        await new Promise(r => setTimeout(r, 500)); skyRunRecording.submit({ score: 2 }); skyParry.on = false; return seen.map(r => r.channel || null); });
+      assert.deepEqual(rec, [null, 'dev'], '判定を切り替えたページの記録は channel:dev');
       await ctx.close(); assert.deepEqual(errors, []);
     }
     {

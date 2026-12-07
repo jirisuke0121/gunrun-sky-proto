@@ -62,7 +62,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   const fresh = () => ({ parries: 0, timing: 0, mash: 0, buffered: 0, state: 0, safe: 0, blocked: 0, cues: 0, windups: 0 });
   let stats = fresh(), press = -9, prev = -9, last = null, lastCe = 0;
   let hop = null, groundY = 0, jumps = -1;
-  let seen = new WeakMap(), cue = null, el = null, hud = null, w = 0, h = 0, sizeDirty = true, proj = null, dir = null;
+  let seen = new WeakMap(), cued = new WeakMap(), cue = null, el = null, hud = null, w = 0, h = 0, sizeDirty = true, proj = null, dir = null;
 
   // 押した時刻（ゲームの時計）。エンジンのキー・ボタンの処理と同じ出来事を聞く（プログラムが入れたジャンプは数えない）。
   const pressed = () => { if (sky()?.modeRef?.() !== 'play') return; prev = press; press = ce(); };
@@ -169,10 +169,13 @@ if (typeof window !== 'undefined' && !window.skyParry) {
       if (z.stalker || z.biteHold || z.atkT > PARRY.windupMax + .05) continue;
       stats.windups++;
       if (windup > PARRY.windup && z.atkT <= PARRY.windup + 1e-6) z.atkT += windup - PARRY.windup;   // 試作：構えを長くして比べる
-      if (window.skyAutoDodge?.flying || now < c.invuln) continue;
-      const d = Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z);
-      if (d > PARRY.cueRange || Math.abs(z.pos.y - c.pos.y) >= PARRY.height) continue;
-      if (!cue || cue.hit || z.atkT < cue.z.atkT) { cue = { z, length: z.atkT, hit: false }; stats.cues++; tone([[1250, 1900, .07, .09]]); }
+      z.__parryLen = z.atkT;
+    }
+    // 合図：合わせられる構えのうち、いちばん早く噛む 1 体に輪を出す（技の間・無敵の間は出さない）。
+    const first = window.skyAutoDodge?.flying || now < c.invuln ? null : windupNear(g.Jt, c.pos, PARRY.cueRange);
+    if (first && (!cue || (!cue.hit && cue.z !== first))) {
+      cue = { z: first, length: Math.max(first.__parryLen || 0, first.atkT), hit: false };
+      if (cued.get(first) !== seen.get(first)) { cued.set(first, seen.get(first)); stats.cues++; tone([[1250, 1900, .07, .09]]); }
     }
     paintCue(g);
   }
@@ -192,9 +195,21 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     return true;
   }
 
+  // 遊びの決まりが変わるので、この判定で遊んだページの記録は channel:dev（本番のランキングに混ぜない。AGENTS.md 1 章）。
+  let guarded = false;
+  function guardRecords() {
+    if (guarded) return;
+    const rec = window.skyRunRecording;
+    if (!rec?.submit) { setTimeout(guardRecords, 200); return; }
+    guarded = true;
+    const submit = rec.submit;
+    rec.submit = (record, ...rest) => submit({ ...record, channel: 'dev' }, ...rest);
+    document.documentElement.dataset.skyParryRecords = 'dev';
+  }
+
   window.skyParry = {
     config: PARRY, judge, windupNear, tick, groundJump,
-    get on() { return on; }, set on(v) { on = !!v; if (!on) { cue = null; if (el) el.hidden = true; } document.documentElement.classList.toggle('sky-parry', on); },
+    get on() { return on; }, set on(v) { on = !!v; if (on) guardRecords(); else { cue = null; if (el) el.hidden = true; } document.documentElement.classList.toggle('sky-parry', on); },
     get windup() { return windup; }, set windup(v) { windup = Math.max(PARRY.windup, Math.min(PARRY.windupMax, +v || PARRY.windup)); },
     get stats() { return stats; }, get last() { return last; }, get cue() { return cue && { atkT: cue.z.atkT, length: cue.length, hit: cue.hit }; },
     // 検査用：押した時刻を直接入れる。
@@ -202,5 +217,5 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     reset() { press = prev = -9; seen = new WeakMap(); stats = fresh(); cue = null; last = null; hop = null; if (el) el.hidden = true; },
     get hop() { return hop; },
   };
-  if (on) document.documentElement.classList.add('sky-parry');
+  if (on) { document.documentElement.classList.add('sky-parry'); guardRecords(); }
 }
