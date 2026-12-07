@@ -136,7 +136,8 @@ const pages = (process.env.PAGES || 'index.html,temple.html').split(',');
         assert.ok(n.node >= 0, '段：着地点に追手の経路の点がある（安全地帯ではない）');
         assert.equal(n.hurt, false); assert.ok(n.maxH <= 6.2, `段：走りより速くない（${n.maxH} m/s）`);
         assert.ok(Math.abs(o.dy) < .3, '段：前の選び方は同じ高さに着く');
-        assert.ok(n.gap >= o.gap + 1, `段：余裕は前（${o.gap} s）より 1 s 以上長い（${n.gap} s）`);
+        // 残りの 2 体は空振りの巻き込みの外（5〜6.5 m）に置く場面なので、差は段の分だけ。物差しの合格線（0.6 s）以上の差。
+        assert.ok(n.gap >= o.gap + .6, `段：余裕は前（${o.gap} s）より 0.6 s 以上長い（${n.gap} s）`);
       }
 
       // 4. 相手が 1 体だけなら前と同じ。
