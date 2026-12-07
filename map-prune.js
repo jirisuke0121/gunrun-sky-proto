@@ -19,8 +19,8 @@
   const CUT_DEFAULT = [], CUT_STREET = ['c-west', 'c-north', 'c-south', 'h67', 'e-tower'];   // e-deck は残す（外すと台が安全になる：止まって撃つ 2 分が 16 回中 0 → 3 回）
   const cutParam = params.get('ladderCut'), STREET = params.get('street') === '1';
   // 7 回め（12/07）：東の台（x 40.5〜46、z 5〜14、4.4 m）の上の箱。登っても先がなく（降りる先は同じ台だけ）、上で止まって撃つだけで
-  //   ノーマルの 16 回中 8 回が 2 分持った（追手は 2.2 m をよじ登る間に撃ち落とされる）。?street=1 のときだけ（既定にするときは版を上げる）。?boxCut=0 で残す。
-  const REMOVE_NEXT = STREET && params.get('boxCut') !== '0' ? [['slab', 43, 4.4, 9, 46, 6.6, 12, '台の上の箱：登っても先がない・安全地帯']] : [];
+  //   ノーマルの 16 回中 8 回が 2 分持った（追手は 2.2 m をよじ登る間に撃ち落とされる）。?street=1 のときだけ（既定にするときは版を上げる）。?boxCut=0 で残す・?boxCut=1 で既定の地図でも外す（測り比べ用）。
+  const REMOVE_NEXT = (STREET ? params.get('boxCut') !== '0' : params.get('boxCut') === '1') ? [['slab', 43, 4.4, 9, 46, 6.6, 12, '台の上の箱：登っても先がない・安全地帯']] : [];
   window.SKY_PRUNED_HOUSES = REMOVE_NEXT.map(r => [r[1], r[3], r[4], r[6]]);   // enhancements.js の家の皮（壁・屋根・カメラの当たり）も外す
   const CUT = OFF && cutParam == null ? [] : cutParam === '0' ? [] : cutParam === 'all' ? ['c-west', 'c-north', 'c-south'] : cutParam ? cutParam.split(',') : STREET ? CUT_STREET : CUT_DEFAULT;
   window.SKY_LADDER_CUT = { cut: CUT.slice(), removed: [], boxes: 0 };
