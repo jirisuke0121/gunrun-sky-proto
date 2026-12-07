@@ -29,6 +29,12 @@
   settings.addEventListener('click', () => $('bSettings')?.click());
   actions.append(rankButton, settings);
 
+  // 2026-12-07 (docs/TONIGHT_POST_2026-12-07.md): each map in the list shows a short flight over it (about 8 s, no sound, looping),
+  // filmed in the game with a moving camera: the whole place from the air, a pass through it at running height (under the
+  // beams / through the torii), then the thing only that map has. It is a video and not a live 3D view because the town
+  // behind the home is drawn 4 times a second on purpose (render-idle.js) and the other map lives on another page.
+  // The still (the video's first frame) and the video are fetched when the list is first opened, never on the home's first
+  // paint. Reduced motion or a data-saving connection: the still only. Retake: tools/home/post-flight.cjs -> post-video.py.
   // Top left: the map (2026-12-04). The default is 旧市街 (index.html, the page players land on); 変更 opens the list and
   // moves to the chosen map's page. The choice is not remembered: opening the game again starts in 旧市街.
   // 暁鐘の寺 is a trial map: its runs are kept on the device only (no ranking yet, run-records.js / ranking.js).
@@ -41,12 +47,24 @@
   mapButton.setAttribute('aria-haspopup', 'dialog'); mapButton.setAttribute('aria-expanded', 'false');
   const mapDialog = make('div', { id: 'homeMapDialog', hidden: true });
   mapDialog.setAttribute('role', 'dialog'); mapDialog.setAttribute('aria-modal', 'true'); mapDialog.setAttribute('aria-labelledby', 'homeMapTitle');
-  const mapCard = make('div', { className: 'home-map-card' }, '<h2 id="homeMapTitle">マップを選ぶ</h2>');
+  const mapCard = make('div', { className: 'home-map-card' });
+  const mapHead = make('header', { className: 'home-map-head' }, '<h2 id="homeMapTitle">マップを選ぶ</h2>');
+  const POST_VERSION = '20261207e';
+  const stillOnly = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
   const mapList = make('div', { className: 'home-map-list' });
   for (const m of MAPS) {
     const item = make('button', { type: 'button', className: 'home-map-item' },
       `<b>${m.name}</b>${m.trial ? '<small>試作</small>' : ''}${m === here ? '<em>選択中</em>' : ''}<span>${m.line}</span>`);
     item.dataset.map = m.id; if (m === here) item.setAttribute('aria-current', 'true');
+    const post = make('i', { className: 'home-map-post' }); post.setAttribute('aria-hidden', 'true');
+    const gone = el => { el.remove(); if (!post.children.length) post.hidden = true; }; // nothing arrived: the map is still chosen by its name and line
+    const still = make('img', { alt: '', decoding: 'async', draggable: false });
+    still.dataset.src = `./assets/lobby/post/${m.id}.webp?v=${POST_VERSION}`; still.addEventListener('error', () => gone(still));
+    const film = make('video', { muted: true, defaultMuted: true, loop: true, playsInline: true, preload: 'none', disablePictureInPicture: true, tabIndex: -1 });
+    for (const name of ['muted', 'playsinline', 'disableremoteplayback']) film.setAttribute(name, '');
+    film.dataset.src = `./assets/lobby/post/${m.id}.mp4?v=${POST_VERSION}`; film.addEventListener('error', () => gone(film));
+    film.addEventListener('playing', () => { post.dataset.playing = 'true'; });
+    post.append(still, film); item.prepend(post);
     item.addEventListener('click', () => {
       if (m === here) { closeMaps(); return; }
       const next = new URL(m.page, location.href), q = new URLSearchParams(location.search);
@@ -56,9 +74,16 @@
     mapList.append(item);
   }
   const mapClose = make('button', { type: 'button', className: 'home-map-close' }, '閉じる');
-  mapCard.append(mapList, mapClose); mapDialog.append(mapCard);
-  const openMaps = () => { if (window.__game && window.__game.mode !== 'menu') return; mapDialog.hidden = false; mapButton.setAttribute('aria-expanded', 'true'); (mapList.querySelector('[aria-current]') || mapClose).focus({ preventScroll: true }); };
-  function closeMaps() { if (mapDialog.hidden) return; mapDialog.hidden = true; mapButton.setAttribute('aria-expanded', 'false'); mapButton.focus({ preventScroll: true }); }
+  mapHead.append(mapClose); mapCard.append(mapHead);
+  mapCard.append(mapList); mapDialog.append(mapCard);
+  // Opening the list fetches the stills and (unless motion is reduced) starts the flights; closing it stops them.
+  const playPosts = () => { for (const el of mapList.querySelectorAll('.home-map-post img[data-src]')) { el.src = el.dataset.src; delete el.dataset.src; }
+    for (const film of mapList.querySelectorAll('.home-map-post video')) { if (stillOnly()) continue;
+      if (film.dataset.src) { film.src = film.dataset.src; delete film.dataset.src; }
+      const going = film.play(); if (going?.catch) going.catch(() => {}); } }; // autoplay refused (e.g. Low Power Mode): the still stays
+  const stopPosts = () => { for (const film of mapList.querySelectorAll('.home-map-post video')) film.pause(); };
+  const openMaps = () => { if (window.__game && window.__game.mode !== 'menu') return; playPosts(); mapDialog.hidden = false; mapButton.setAttribute('aria-expanded', 'true'); (mapList.querySelector('[aria-current]') || mapClose).focus({ preventScroll: true }); };
+  function closeMaps() { if (mapDialog.hidden) return; stopPosts(); mapDialog.hidden = true; mapButton.setAttribute('aria-expanded', 'false'); mapButton.focus({ preventScroll: true }); }
   mapButton.addEventListener('click', openMaps); mapClose.addEventListener('click', closeMaps);
   mapDialog.addEventListener('click', event => { if (event.target === mapDialog) closeMaps(); });
   mapDialog.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); closeMaps(); } });
@@ -70,8 +95,11 @@
   const heading = make('header', { className: 'home-heading' }, '<h1>空中回廊<span>追跡</span></h1>');
   // 2026-11-29 (dawn.js): the 2 minutes are the end of the night, and the difficulty is how deep the night is.
   // The story (docs/STORY_2026-11-29.md): each night one runner is dropped into the town of the dead and draws them until sunrise.
+  // 2026-12-07: the headline is the same two lines as the first-visit card (onboarding.js), not the story's own word
+  // 「夜番」 (a coined word that says nothing to someone who does not know the story yet). The story stays in what happens
+  // (the plane, the bell, the helicopter), not in words.
   const dawn = window.skyDawn?.themed ? window.skyDawn : null;
-  const copy = make('div', { className: 'home-scene-copy' }, `<h2>${dawn ? '今夜の夜番は、きみだ。' : '屋根を跳び、ゾンビから2分間逃げ切れ。'}</h2><p>${dawn ? '夜明けまで死者を引きつけ、屋根を跳んで逃げ切れ。' : '跳ぶ。壁を走る。追跡を引き離す。'}</p>`);
+  const copy = make('div', { className: 'home-scene-copy' }, `<h2>${dawn ? '夜明けまで、生き延びろ。' : '屋根を跳び、ゾンビから2分間逃げ切れ。'}</h2><p>${dawn ? '朝日が昇れば、ゾンビは動けない。それまで屋根を跳んで逃げ回れ。' : '跳ぶ。壁を走る。追跡を引き離す。'}</p>`);
   const difficulty = make('div', { id: 'homeDifficulty' });
   const selector = $('challengeDifficulty'); selector.hidden = true;
   const choices = make('div', { className: 'home-difficulty-choices', role: 'group', ariaLabel: '難易度' });

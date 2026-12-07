@@ -17,10 +17,27 @@ const SCENES = [
   ['roll', '前転', '後ろから'],
   ['slide', 'スライディング', '頭上が低い所'],
   ['chain', '足がかり ×3', '正面の追手の先に 2 体'],
+  ['pack', '群れ（差をつける）', '正面に 3 体の列。着地から追いつかれるまでを測る'],
+  ['ledge', '段の上へ離す', '段のそばで正面に 3 体'],
   ['free', '自由', '周りに 3 体。走って噛まれにいく'],
 ];
 // 追手の来る向き（体の正面＝-Z、yaw 0 のとき）。
 const SIDE = { crowd: 0, over: Math.PI, kick: Math.PI / 2, roll: 0, chain: Math.PI };
+// 群れの場面（12/06 夜 4、設計書 17 章）：追手の位置（前 m・右 m）。最初の 1 体は噛みかけ。want：その場所で選ばれる技の条件。
+const PACK = {
+  pack: { layouts: [[[1.1, 0, { atkT: .15 }], [3, .4], [4.6, -.5]]], open: 12, want: choice => !choice.terrain },
+  // 段の上がはっきり良い所（平らな着地より 0.3 s 以上長い）。配置は、見つかるまで順に試す（正面に広がる 3 体 → 前後の挟み → 横と正面）。
+  // clock：追手の速さは時間で上がる（ノーマル 6.0 → 6.8 m/s）。始まってすぐは遅く、平らな着地で足りるので段は選ばれない。
+  // この場面だけ、時計を 1 分経過に進めてから置く（ランは残り 1 分になる）。
+  // 残りの 2 体は 5〜6.5 m（空振りの巻き込み 4.5 m の外）＝平らな着地では明らかに足りない並び。4.5 m 以内に置くと巻き込みで足りてしまい、
+  // 平らな着地の余裕が「十分」の線の際になって、追手の歩き出しの僅かな違いで答えが変わった（12/07）。
+  ledge: { clock: 60, tries: 8000, layouts: [[[1.1, 0, { atkT: .15 }], [5.4, 1.2], [6.2, -1.4]], [[1.1, 0, { atkT: .15 }], [5.2, -1.6], [6.4, .8]], [[0, 1.1, { atkT: .15 }], [1.4, 5.4], [-1.2, 6.2]], [[0, -1.1, { atkT: .15 }], [1.4, -5.4], [-1.2, -6.2]],
+    [[1.1, 0, { atkT: .15 }], [3.4, 1.6], [3.6, -1.8]], [[1.1, 0, { atkT: .15 }], [-3.2, 0], [-4.8, .8]], [[0, 1.1, { atkT: .15 }], [3, 1.5], [4.5, -1]]], open: 0,
+    want: (choice, to, at, margin = .3) => choice.terrain && to.y > at.y + .5 && choice.respite >= choice.flat + margin,
+    // 追手の歩き出しは毎回少し違い（歩きの乱数）、平らな着地が「十分」の線（1.0 s）の際だと答えが変わる。
+    // 場所を決める前に実際に 3 回動かし（歩きの乱数を変えて）、3 回とも段に着く所だけを使う。
+    live: (choice, dy) => choice.terrain && dy > .5 && choice.flat < .7 && choice.respite >= choice.flat + .4 },
+};
 
 if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
   const game = () => window.__game, sky = () => window.__skyInternals;
@@ -155,6 +172,13 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     clearOthers();
     follow = null;
     if (kind === 'free') { freeScene(); return true; }
+    if (kind in PACK) {
+      const spot = packSpot(kind);
+      if (!spot) { say(`この地図では「${label(kind)}」の場所が見つかりませんでした`); return false; }
+      if (seed !== undefined) { let st = seed >>> 0; Math.random = () => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+      if (PACK[kind].clock) g.GAME.t = PACK[kind].clock;   // 毎回ちょうどこの時刻（追手はランが進むほど速く、時刻が違うと答えが変わる）
+      return placeSpec({ ...spot, kind, fresh: !!PACK[kind].live, label: `${label(kind)}：動かずに待つ → かわした後、追いつかれるまでの秒数が下に出ます${PACK[kind].clock ? '（追手の速さは 1 分経過に合わせています）' : ''}` });
+    }
     const spot = findSpot(kind);
     if (!spot) { say(`この地図では「${label(kind)}」の場所が見つかりませんでした`); return false; }
     if (seed !== undefined) { let st = seed >>> 0; Math.random = () => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -175,6 +199,93 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     window.__dodgeDemoRun = { kind, home: at, yaw, ang, startDodges: window.skyAutoDodge.counts.dodges, life: c.life };
     return true;
   }
+  // 測定・撮影用：決めた所に人と追手を置く（tools/dodge-respite.cjs）。spec = { at:{x,y,z}, yaw, zombies:[{x,z,y?,extra?}] }。
+  function placeSpec(spec) {
+    const g = game();
+    if (!g || g.mode !== 'play') return false;
+    clearOthers(); follow = null;
+    // 追手は使い回す（作り直すと、続けて何千回も置く測定でメモリを使い切る）。余った分だけ片付ける。
+    [...own].filter(z => !z.remove).slice(spec.fresh ? 0 : spec.zombies.length).forEach(park);   // fresh：場面を見せるときは作り直す（使い回した追手は前の動きの続きを持っていて、同じ場面でも答えが変わった）
+    home(spec.at, spec.yaw || 0);
+    spec.zombies.forEach((q, i) => put(zombie(i), q.x, q.y ?? spec.at.y, q.z, q.extra));
+    last = spec.kind || 'custom';
+    say(spec.label || '測定用の場面');
+    window.__dodgeDemoRun = { kind: last, home: spec.at, yaw: spec.yaw || 0, ang: spec.ang ?? 0, startDodges: window.skyAutoDodge.counts.dodges, life: g.P.life };
+    return true;
+  }
+  // 群れの場面の場所：乱数（固定）で選んだ足場点と向きから、人と追手 3 体が立てて、新しい選び方で want の技が出る所。
+  function packSpot(kind) {
+    if (spots[kind] !== undefined) return spots[kind];
+    const g = game(), s = sky(), c = g.P, nodes = g.NAV?.nodes || [], P = PACK[kind], A = window.skyAutoDodge;
+    const keep = { x: c.pos.x, y: c.pos.y, z: c.pos.z, yaw: c.yaw }, mode = A.planMode;
+    const stand = (x, y, z) => floorAt(x, z, y) && s.oe(x, y + .05, z, .32, 1.8);
+    if (P.clock) g.GAME.t = P.clock;
+    let seed = 20261206, best = null, layout = null, lives = 0;
+    const rand = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    A.planMode = 'edge';
+    // 直前の場面のかわしが残っていると（着地の直後など）答えが変わるので、まっさらにしてから探す。
+    A.reset(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel();
+    try {
+      // 追手の速さは時間で上がるので、差（margin）が僅かな場所は時刻で答えが変わる。見つからなければ差 0 でもう一度。
+      for (const margin of [undefined, 0]) { for (layout of P.layouts || [P.zombies]) { seed = 20261206; for (let tries = 0; tries < (P.tries || 4000) && !best; tries++) {
+        const n = nodes[Math.floor(rand() * nodes.length)], yaw = Math.floor(rand() * 8) * TAU / 8;
+        if (!n || Math.abs(n.x) > 70 || Math.abs(n.z) > 40) continue;
+        const at = { x: n.x, y: n.y + .001, z: n.z }, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+        if (!stand(at.x, at.y, at.z) || (P.open && openDirs(at.x, at.y, at.z, 1.9, 4) < P.open)) continue;
+        const zombies = [];
+        for (const [f, r, extra] of layout) {
+          const x = at.x + fx * f + rx * r, z = at.z + fz * f + rz * r;
+          let ok = stand(x, at.y, z);
+          for (let k = 1; k < 6 && ok; k++) ok = s.oe(at.x + (x - at.x) * k / 6, at.y + .3, at.z + (z - at.z) * k / 6, .25, 1.3);
+          if (!ok) break;
+          zombies.push({ x, z, extra: { ...extra, speedMul: 1 } });   // 追手の速さは 1 体ごとに違う（作り直すたびに変わる）。場面では揃えて、毎回同じ答えにする。
+        }
+        if (zombies.length < layout.length) continue;
+        // カメラの入る所（人の後ろ 3.5 m）。
+        let room = true;
+        for (let d = .4; d <= 3.5 && room; d += .3) room = s.oe(at.x - fx * d, at.y + 1.3, at.z - fz * d, .2, .5);
+        if (!room) continue;
+        c.pos.set(at.x, at.y, at.z); c.vel.set(0, 0, 0); c.yaw = yaw; c.state = 'normal'; c.onGround = true;
+        // 噛まれるまでに残りの 2 体は 1 m ほど寄るので、寄せた位置でも同じ答えになる所だけ。
+        let ok = true;
+        for (const pull of P.live ? [0] : [0, 1]) {
+          zombies.forEach((q, i) => { const d = Math.hypot(q.x - at.x, q.z - at.z) || 1, k = i ? Math.max(0, d - pull) / d : 1; put(zombie(i), at.x + (q.x - at.x) * k, at.y, at.z + (q.z - at.z) * k, q.extra); });
+          const pv = A.preview(zombie(0)), choice = A.lastChoice;
+          if (!(pv && choice && P.want(choice, pv.to, at, margin))) { ok = false; break; }
+        }
+        if (ok && P.live && (lives++ >= 60 || !liveCheck({ at, yaw, zombies }, P))) ok = false;
+        if (ok) best = { at, yaw, zombies };
+      } if (best) break; } if (best) break; }
+    } finally {
+      A.planMode = mode;
+      c.pos.set(keep.x, keep.y, keep.z); c.yaw = keep.yaw;
+      for (const z of own) park(z);
+    }
+    if (best) spots[kind] = best;   // 見つからなかったときは覚えない（次に選んだときに探し直す）
+    return best;
+  }
+  // 場面を実際に動かして確かめる（かわしが出て着地するまで）。歩きの乱数を変えて 3 回。
+  function liveCheck(spec, P) {
+    const g = game(), c = g.P, A = window.skyAutoDodge, t0 = g.GAME.t, life = c.life, shown = last, run = window.__dodgeDemoRun;
+    let ok = true;
+    const random = Math.random;
+    for (let rep = 0; rep < 3 && ok; rep++) {
+      let st = rep + 1;
+      Math.random = () => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      g.GAME.t = P.clock || t0;
+      placeSpec({ ...spec, fresh: true, label: ' ' });
+      const n0 = A.counts.dodges;
+      let i = 0;
+      for (; i < 60 && A.counts.dodges === n0; i++) g.advance(1 / 60);
+      const choice = A.counts.dodges > n0 && A.lastChoice;
+      for (i = 0; choice && i < 150 && (A.flying || !c.onGround); i++) g.advance(1 / 60);
+      ok = !!choice && c.life >= life && P.live(choice, c.pos.y - spec.at.y);
+    }
+    Math.random = random;
+    g.GAME.t = t0; g.GAME.over = false; c.life = life; c.invuln = 0; last = shown; window.__dodgeDemoRun = run;
+    A.reset(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel(); window.skyDodgeShow?.reset?.();
+    return ok;
+  }
   // 自由：今いる所の周り 6〜8 m に 3 体。離れすぎたら近くへ戻す。
   function freeScene() {
     const c = game().P;
@@ -194,7 +305,7 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
   function tick() {
     requestAnimationFrame(tick);
     // 一時停止（PC はマウスを出すのに Esc）の間に選んだ場面は、再開で始める。一時停止から戻っただけなら、いまの場面を続ける。
-    const g = game(); if (!g || g.mode !== 'play') { if (g?.mode !== 'pause') started = false; return; }
+    const g = game(); if (!g || g.mode !== 'play') { if (g?.mode !== 'pause') started = false; if (gap) gap.done = true; return; }
     if (!started) { started = true; own.clear(); for (const k of Object.keys(spots)) delete spots[k]; const k = pending || 'free'; pending = null; setTimeout(() => { if (game()?.mode === 'play') { clearOthers(); setup(k); } }, 400); }
     else if (pending) { const k = pending; pending = null; setup(k); }
     const c = g.P;
@@ -218,13 +329,44 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
   const label = kind => SCENES.find(s => s[0] === kind)?.[1] || kind;
   function say(text) { if (statusEl) statusEl.textContent = text; }
   let lastInfo = '';
+  // 余裕の実測：着地してから、よろけていない追手が 1.1 m 以内に来る（噛まれる・次のかわしが出る）まで。6 s で打ち切り。
+  let gap = null, gapText = '';
+  function measureGap() {
+    const c = game().P, A = window.skyAutoDodge, n = A.counts.dodges, now = (sky().ceRef?.() ?? performance.now() / 1000) * 1000;   // ゲームの時間（スロー・重い端末でも同じ）
+    if (!gap) { gap = { n, land: -1, done: true }; return; }
+    if (n !== gap.n) {
+      // 次のかわしが出た＝追いつかれた。場面を作り直して回数が戻ったときは数えない。
+      if (!gap.done && gap.land >= 0) finishGap((now - gap.land) / 1000);
+      const started = n > gap.n;
+      gap = { n, land: -1, done: !started };
+      if (started) { gapText = ''; lastInfo = ''; }
+      return;
+    }
+    if (gap.done) return;
+    if (gap.land < 0) { if (!A.flying && c.onGround) gap.land = now; return; }
+    const t = (now - gap.land) / 1000;
+    const near = [...own].some(z => !z.dead && !(z.stun > 0) && Math.abs(z.pos.y - c.pos.y) < 1.2 && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 1.1);
+    if (near || t >= 6) finishGap(t);
+  }
+  function finishGap(t) {
+    gap.done = true;
+    gapText = t >= 6 ? '追いつかれるまで：6 s 以上' : `追いつかれるまで：${t.toFixed(1)} s`;
+    document.body.dataset.skyDodgeGap = t.toFixed(2);
+    lastInfo = '';
+  }
   function paintStatus() {
     if (!panel) return;
+    measureGap();
     const info = document.body.dataset.skyAutoDodge || '';
     if (info === lastInfo) return;
     lastInfo = info;
-    try { const d = JSON.parse(info); panel.querySelector('.dd-last').textContent = `出た技：${label(d.kind)}${d.heads ? `（頭 ${d.heads}）` : ''}・${d.total}s・計 ${d.dodges} 回`; } catch {}
+    try {
+      const d = JSON.parse(info), ch = window.skyAutoDodge.lastChoice;
+      const plan = ch ? `見積もり ${ch.respite} s（${ch.enough ? '十分' : '足りない → 余裕の大きい技'}${ch.terrain ? '・段を使う' : ''}）` : '';
+      panel.querySelector('.dd-last').textContent = [`出た技：${label(d.kind)}${d.heads ? `（頭 ${d.heads}）` : ''}・${d.total}s・計 ${d.dodges} 回`, plan, gapText].filter(Boolean).join('／');
+    } catch {}
   }
+  function planButtons() { for (const b of panel.querySelectorAll('[data-plan]')) b.setAttribute('aria-pressed', String(b.dataset.plan === window.skyAutoDodge.planMode)); }
   // スロー（dodge-show.js）の切り替え。dodge-show.js は後から読み込まれるので、付くまで待って印を合わせる。
   function slowButtons() {
     const mode = window.skyDodgeShow?.slowMode;
@@ -258,11 +400,12 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     document.head.appendChild(style);
     panel = document.createElement('section');
     panel.id = 'dodgeDemo'; panel.setAttribute('aria-label', 'かわしの確認');
-    panel.innerHTML = `<h3>かわしの確認（dev）</h3><button type="button" class="dd-hide">−</button>${SCENES.map(([k, t, d]) => `<button type="button" data-scene="${k}">${t}<small>${d}</small></button>`).join('')}<button type="button" data-scene="again">もう一度（R ではなく ↵ Enter）</button><div class="dd-slow" role="group" aria-label="スロー"><span>スロー</span><button type="button" data-slow="off">なし</button><button type="button" data-slow="peak">決めの一瞬</button><button type="button" data-slow="full">全編</button></div><p class="dd-keys">キー：<b>,</b> <b>.</b> 場面を送る／<b>Enter</b> もう一度／<b>0</b> スロー。マウスで押すときは Esc（一時停止）→ 選ぶ → 再開</p><p class="dd-status">スタートを押すと「自由」から始まります</p><p class="dd-last"></p>`;
+    panel.innerHTML = `<h3>かわしの確認（dev）</h3><button type="button" class="dd-hide">−</button>${SCENES.map(([k, t, d]) => `<button type="button" data-scene="${k}">${t}<small>${d}</small></button>`).join('')}<button type="button" data-scene="again">もう一度（R ではなく ↵ Enter）</button><div class="dd-slow" role="group" aria-label="スロー"><span>スロー</span><button type="button" data-slow="off">なし</button><button type="button" data-slow="peak">決めの一瞬</button><button type="button" data-slow="full">全編</button></div><div class="dd-slow dd-plan" role="group" aria-label="技の選び方"><span>選び方</span><button type="button" data-plan="edge">新しい</button><button type="button" data-plan="old">前</button></div><p class="dd-keys">キー：<b>,</b> <b>.</b> 場面を送る／<b>Enter</b> もう一度／<b>0</b> スロー／<b>9</b> 選び方。マウスで押すときは Esc（一時停止）→ 選ぶ → 再開</p><p class="dd-status">スタートを押すと「自由」から始まります</p><p class="dd-last"></p>`;
     for (const name of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) panel.addEventListener(name, e => e.stopPropagation());
     panel.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.classList.contains('dd-hide')) { panel.classList.toggle('dd-min'); b.textContent = panel.classList.contains('dd-min') ? '+' : '−'; return; }
+      if (b.dataset.plan) { window.skyAutoDodge.planMode = b.dataset.plan; planButtons(); b.blur(); return; }
       if (b.dataset.slow) { const show = window.skyDodgeShow; if (show) show.slowMode = b.dataset.slow; slowButtons(); b.blur(); return; }
       const k = b.dataset.scene === 'again' ? last : b.dataset.scene;
       if (k) pick(k);
@@ -270,7 +413,7 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     });
     document.body.appendChild(panel);
     statusEl = panel.querySelector('.dd-status');
-    slowButtons();
+    slowButtons(); planButtons();
     // PC はラン中マウスが画面に固定されて欄を押せないので、キーでも選べる（, . で場面を送る・Enter でもう一度・0 でスロー）。
     addEventListener('keydown', e => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '') || game()?.mode !== 'play') return;
@@ -278,6 +421,7 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
       if (e.key === 'Enter' && last) { e.preventDefault(); setup(last); }
       else if (e.code === 'Period') { e.preventDefault(); setup(SCENES[(i + 1 + n) % n][0]); }
       else if (e.code === 'Comma') { e.preventDefault(); setup(SCENES[(Math.max(i, 0) - 1 + n) % n][0]); }
+      else if (e.code === 'Digit9') { e.preventDefault(); const A = window.skyAutoDodge; A.planMode = A.planMode === 'old' ? 'edge' : 'old'; planButtons(); say(`技の選び方：${A.planMode === 'old' ? '前' : '新しい'}`); }
       else if (e.code === 'Digit0') { e.preventDefault(); const show = window.skyDodgeShow; if (show) { show.slowMode = SLOW[(SLOW.indexOf(show.slowMode) + 1) % SLOW.length]; slowButtons(); } }
     });
   }
@@ -303,5 +447,5 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
   }
   const wait = setInterval(() => { if (install()) clearInterval(wait); }, 200);
 
-  window.skyDodgeDemo = { setup, findSpot, scenes: SCENES.map(s => s[0]), get own() { return [...own]; }, get last() { return last; } };
+  window.skyDodgeDemo = { setup, place: placeSpec, findSpot, packSpot, packs: PACK, scenes: SCENES.map(s => s[0]), get own() { return [...own]; }, get last() { return last; } };
 }

@@ -117,5 +117,26 @@ const assert = require('node:assert/strict');
   assert.equal(choose(slidePlan(P, F, Z(0, -1), null), c => safe(P, c, [], () => true, (x, z) => z < -1.5 ? null : 0), null).cand.dir.z > 0, true, 'no floor ahead → slides the other way');
   // Reduced motion: the hop has no turn.
   assert.ok(vaultPose('hop', .5).twist === 0 && vaultPose('hop', .5).roll === 0 && Math.abs(vaultPose('hop', 1).pitch) < 1e-9);
+  // 飛びかかり（12/07）：巻き込まれた追手は人がいた所へ飛びかかって転ぶ。行き先＝いた所の 0.8 m 先まで・最大 2 m（7 m/s ÷ 3.5）。
+  {
+    const { lungeOf } = await import('../auto-dodge.js');
+    const E = AUTO_DODGE.edge, far = { x: 0, y: 0, z: 30 }, near = (a, b) => Math.abs(a - b) < 1e-9;
+    const a = lungeOf(Z(0, -1), P, far, 'roll', open, flat);            // 1 m 手前 → いた所を 0.8 m 行き過ぎる
+    assert.ok(near(a.dist, 1 + E.lungeOver) && a.hit === null && near(a.uz, 1) && near(a.ux, 0));
+    const b = lungeOf(Z(0, -4), P, far, 'roll', open, flat);            // 4 m 手前 → 2 m で止まる（走りより速く飛ばない）
+    assert.ok(near(b.dist, E.lungeSpeed / E.lungeDrag) && b.dist <= 2 + 1e-9);
+    // 壁・物：ぶつかる所まで。ぶつかるまでの秒数が出る。
+    const w = lungeOf(Z(0, -3), P, far, 'roll', (x, y, z) => z < -1.9, flat);
+    assert.equal(w.hit, 'wall'); assert.ok(w.dist > .7 && w.dist < 1.2 && w.at > 0 && w.at < .5, JSON.stringify(w));
+    // 床の端：手前で止まる（落とさない）。
+    const e = lungeOf(Z(0, -3), P, far, 'roll', open, (x, z) => z > -1.6 ? null : 0);
+    assert.equal(e.hit, 'edge'); assert.ok(e.dist <= 1.0 + 1e-9 && -3 + e.dist < -1.6);
+    // 人の着地点へは滑り込まない（1.8 m 手前まで）。
+    const l = lungeOf(Z(0, -4), P, { x: 0, y: 0, z: -.5 }, 'wall', open, flat);
+    assert.equal(l.hit, 'land'); assert.ok(Math.hypot(0, -4 + l.dist + .5) >= E.lungeClear - 1e-9);
+    // 蹴りの溜め（その場に 0.18 s）：1.2 m より近い追手は動かさない（その場で転ぶ）。ほかの技では動く。
+    assert.equal(lungeOf(Z(0, -1), P, far, 'kick', open, flat).dist, 0);
+    assert.ok(lungeOf(Z(0, -1.5), P, far, 'kick', open, flat).dist >= 2 - 1e-9);
+  }
   console.log('auto-dodge ok');
 })().catch(e => { console.error(e); process.exit(1); });

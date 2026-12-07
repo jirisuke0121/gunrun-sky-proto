@@ -137,13 +137,16 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   // ---- 相手の反応（見た目だけ） ----
   // type：down 倒れて起きる / press 肩を押されて沈む / sink 頭を踏まれて沈む / slam 壁へ突っ込む / whiff つんのめる / reel のけぞる。
   // dir：倒れる・傾く向き（水平、長さは問わない）。dur：長さ（s）。
-  function react(z, type, dur, dir) {
+  // 12/07：長いよろけ（技の時間＋1.7 s）は、立ったまま固まらずに倒れて起きる＝ pressDown 肩を押されて倒れる / sinkDown 頭を踏まれて崩れる / crash 壁・物へ突っ込んで尻もち。
+  const FALLS = new Set(['down', 'crash', 'pressDown', 'sinkDown']);
+  // delay：始まるまでの秒数（壁へ飛びかかった追手は、ぶつかる瞬間から）。
+  function react(z, type, dur, dir, delay = 0) {
     if (!z || z.dead || !z.pos) return;
     const d = Math.hypot(dir?.x || 0, dir?.z || 0) || 1;
     const prev = reacts.get(z);
     // 倒れている最中に軽い反応が来ても、倒れたまま。
-    if (prev && prev.type === 'down' && type !== 'down' && now() - prev.t0 < prev.dur) return;
-    reacts.set(z, { type, t0: now(), dur: Math.max(.3, dur || .8), dx: (dir?.x || 0) / d, dz: (dir?.z || 1) / d, dy: 0, y: NaN, last: { ang: 0, drop: 0 } });
+    if (prev && FALLS.has(prev.type) && !FALLS.has(type) && now() - prev.t0 < prev.dur) return;
+    reacts.set(z, { type, t0: now() + Math.max(0, delay || 0), dur: Math.max(.3, dur || .8), dx: (dir?.x || 0) / d, dz: (dir?.z || 1) / d, dy: 0, y: NaN, last: { ang: 0, drop: 0 } });
     stats.reacts++;
     hook();
   }
@@ -161,6 +164,18 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
       case 'slam': {
         const hit = smooth(0, .16, age) * (1 - smooth(.16, .42, age)), recoil = smooth(.2, .45, age) * (1 - smooth(.6, r.dur, age));
         return { ang: .55 * hit - .3 * recoil, drop: .06 * recoil };
+      }
+      // 壁・物へ突っ込む：前のめりにぶつかり、はね返って尻もち、終わりの 0.55 s で起きる。
+      case 'crash': {
+        const hit = smooth(0, .1, age) * (1 - smooth(.14, .36, age)), back = smooth(.26, .7, age) * (1 - smooth(r.dur - .55, r.dur, age));
+        return { ang: .55 * hit - 1.3 * back, drop: -.13 * Math.sin(Math.min(Math.PI / 2, 1.3 * back)) };
+      }
+      // 肩を押される／頭を踏まれる：始めの 0.18 s は press・sink と同じ（手・足の高さを合わせる接触がこの沈みを読む）。そのまま同じ向きへ倒れ、終わりの 0.55 s で起きる。
+      case 'pressDown': case 'sinkDown': {
+        const P = r.type === 'pressDown' ? { ang: .5, drop: .28, rise: .1 } : { ang: .32, drop: .5, rise: .07 };
+        const b = smooth(0, P.rise, age), fall = smooth(.18, .62, age), up = smooth(r.dur - .55, r.dur, age);
+        const lie = 1.42 * fall * (1 - up);
+        return { ang: P.ang * b * (1 - fall) + lie, drop: P.drop * b * (1 - fall) - .13 * Math.sin(Math.min(Math.PI / 2, lie)) };
       }
       case 'whiff': { const b = smooth(0, .15, age) * (1 - smooth(.4, r.dur, age)); return { ang: .45 * b, drop: .12 * b }; }
       default: { const b = smooth(0, .12, age) * (1 - smooth(.25, r.dur, age)); return { ang: -.3 * b, drop: 0 }; }
@@ -186,7 +201,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     for (const [z, r] of reacts) {
       const root = z.m?.root;
       const yaw = Number.isFinite(z.yaw) ? z.yaw : root?.rotation.y || 0;
-      const age = t - r.t0;
+      const age = Math.max(0, t - r.t0);
       if (!root || z.dead || age >= r.dur) {
         if (root) { root.rotation.set(0, yaw, 0); if (root.position.y === r.y) root.position.y += r.dy; root.updateMatrixWorld(true); }
         reacts.delete(z); continue;
