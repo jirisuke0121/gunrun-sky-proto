@@ -138,7 +138,8 @@ python3 tools/home/post-video.py <フォルダ>    # assets/lobby/post/<マッ�
 
 ### 入れたもの
 - `home-focus.js`・`home-focus.css`：一覧のマップごとの枠（止め絵＋動画）。「閉じる」は題の右へ移した（縦の場所を絵に使うため）。一覧の幅は 560 → 最大 960 px、マップは横並び。ホームの見出し（3 章）。
-- `assets/lobby/post/<マップ>.mp4`・`<マップ>.webp`：旧市街 425 KB ＋ 48 KB、寺 430 KB ＋ 49 KB。合計 952 KB。
+- `assets/lobby/post/<マップ>.mp4`・`<マップ>.webp`：旧市街 423 KB ＋ 48 KB、寺 430 KB ＋ 49 KB。合計 950 KB。
+- 旧市街は `main` を取り込んだあと撮り直した（同じ日に既定の地図ではしご 4 本と東の台の箱が外れ、木の足場の骨組みが入った。`docs/MAP_WIDE_2026-12-07.md`）。窓破りの窓の横のはしごが映らなくなった。走者の 3 カットは同じく通った（窓破り・鉄棒 3 本・打ち上げ 22.6 m）。寺の地図は変わっていないので同じ。
 - `tools/home/post-flight.cjs`（撮る）・`tools/home/post-plays.js`（走者のカットの台本）・`tools/home/post-video.py`（変換）。
 - `bench/home-map-post-browser.cjs`（新規）。CI は `.github/workflows/home-first-paint.yml` に足した。
 - 言語パックは変えていない（一覧の文言は前のまま・見出しは初回カードと同じ文）。

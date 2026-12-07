@@ -49,7 +49,7 @@
   mapDialog.setAttribute('role', 'dialog'); mapDialog.setAttribute('aria-modal', 'true'); mapDialog.setAttribute('aria-labelledby', 'homeMapTitle');
   const mapCard = make('div', { className: 'home-map-card' });
   const mapHead = make('header', { className: 'home-map-head' }, '<h2 id="homeMapTitle">マップを選ぶ</h2>');
-  const POST_VERSION = '20261207d';
+  const POST_VERSION = '20261207e';
   const stillOnly = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
   const mapList = make('div', { className: 'home-map-list' });
   for (const m of MAPS) {
