@@ -71,6 +71,8 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
   }
   function put(z, x, y, zz, extra = {}) {
     z.pos.set(x, y, zz); z.vel.set(0, 0, 0);
+    // 判定「合わせて押す」（parry.js）：噛みかけで置くと合わせる間が無いので、1 秒立たせてから構えに入らせる。
+    if (extra?.atkT && window.skyParry?.on) extra = { ...extra, atkT: 0, stun: 1 };
     Object.assign(z, { stun: 0, atkT: 0, atkCD: 0, act: null, stalker: false, dead: false, biteHold: false, biteCrowd: false, fall: null, rise: null, spawnT: 0, hp: Infinity }, extra);
   }
   // 使わない追手は片付ける（地図の下へ置くと落ちて倒されるので、消して、要るときに作り直す）。
@@ -356,7 +358,7 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
   }
   function paintStatus() {
     if (!panel) return;
-    measureGap();
+    measureGap(); paintJudge();
     const info = document.body.dataset.skyAutoDodge || '';
     if (info === lastInfo) return;
     lastInfo = info;
@@ -374,6 +376,25 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     for (const b of panel.querySelectorAll('[data-slow]')) b.setAttribute('aria-pressed', String(b.dataset.slow === mode));
   }
   const SLOW = ['off', 'peak', 'full'];
+  // かわしの判定（12/07 夜 3、設計書 21 章、parry.js）：今まで／合わせて押す（構えの間に床でジャンプ）。構えの長さ 0.3 s／0.45 s は見比べ用。
+  function parryButtons() {
+    const P = window.skyParry; if (!P || !panel) return;
+    for (const b of panel.querySelectorAll('[data-parry]')) b.setAttribute('aria-pressed', String((b.dataset.parry === '1') === P.on));
+    for (const b of panel.querySelectorAll('[data-windup]')) b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.windup - P.windup) < .01));
+    panel.querySelector('.dd-windup').style.display = P.on ? '' : 'none';
+  }
+  function setParry(v) {
+    const P = window.skyParry; if (!P) return;
+    P.on = v; P.reset(); window.skyAutoDodge?.reset?.(); judgeText = ''; parryButtons(); paintJudge();
+  }
+  const JUDGE = { parry: '合わせた', timing: '構えの外（ふつうのジャンプ）', mash: '連打（数えない）', buffered: '空中で押した（数えない）', state: '床の上ではない', blocked: '技を出す場所がない' };
+  let judgeText = '';
+  function paintJudge() {
+    const P = window.skyParry, el = panel?.querySelector('.dd-judge'); if (!P || !el) return;
+    const A = window.skyAutoDodge, s = P.stats, auto = (A.counts.dodges || 0) - (A.counts.manual || 0);
+    const text = P.on ? `判定：${JUDGE[P.last] || '—'}／合わせた ${s.parries}・外した ${s.timing + s.mash + s.buffered}・押さずに自動 ${auto}` : '';
+    if (text !== judgeText) { judgeText = text; el.textContent = text; }
+  }
   // 大きいスロー（12/07 夜、設計書 20 章）：見せ場（追手が 2 体以上そば）だけ／なし（12/06 の短いスローだけ）／毎回（見比べ用）。
   const BIG = ['auto', 'off', 'all'], BIG_NAME = { auto: '見せ場だけ', off: 'なし', all: '毎回' };
   function bigButtons() {
@@ -395,6 +416,8 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
 #dodgeDemo button{display:block;width:100%;margin:3px 0;padding:5px 6px;border:1px solid #7fe0c066;border-radius:5px;background:#1d3a35;color:#eafff6;font:600 12px/1.2 system-ui,sans-serif;text-align:left;cursor:pointer}
 #dodgeDemo button small{display:block;font-weight:400;color:#a8cfc2;font-size:10px}
 #dodgeDemo button:hover{background:#28524a}
+#dodgeDemo .dd-judge{margin:5px 0 0;color:#fff;font-size:12px;font-weight:600}
+#dodgeDemo .dd-judge:empty{display:none}
 #dodgeDemo .dd-status,#dodgeDemo .dd-last{margin:5px 0 0;color:#cfe9df;font-size:11px}
 #dodgeDemo .dd-keys{margin:5px 0 0;color:#a8cfc2;font-size:10px;line-height:1.4}
 #dodgeDemo .dd-keys b{color:#eafff6}
@@ -407,7 +430,7 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     document.head.appendChild(style);
     panel = document.createElement('section');
     panel.id = 'dodgeDemo'; panel.setAttribute('aria-label', 'かわしの確認');
-    panel.innerHTML = `<h3>かわしの確認（dev）</h3><button type="button" class="dd-hide">−</button>${SCENES.map(([k, t, d]) => `<button type="button" data-scene="${k}">${t}<small>${d}</small></button>`).join('')}<button type="button" data-scene="again">もう一度（R ではなく ↵ Enter）</button><div class="dd-slow" role="group" aria-label="スロー"><span>スロー</span><button type="button" data-slow="off">なし</button><button type="button" data-slow="peak">決めの一瞬</button><button type="button" data-slow="full">全編</button></div><div class="dd-slow dd-big" role="group" aria-label="大きいスロー"><span>大スロー</span><button type="button" data-big="auto">見せ場</button><button type="button" data-big="off">なし</button><button type="button" data-big="all">毎回</button></div><div class="dd-slow dd-plan" role="group" aria-label="技の選び方"><span>選び方</span><button type="button" data-plan="edge">新しい</button><button type="button" data-plan="old">前</button></div><p class="dd-keys">キー：<b>,</b> <b>.</b> 場面を送る／<b>Enter</b> もう一度／<b>0</b> スロー／<b>8</b> 大スロー／<b>9</b> 選び方。マウスで押すときは Esc（一時停止）→ 選ぶ → 再開</p><p class="dd-status">スタートを押すと「自由」から始まります</p><p class="dd-last"></p>`;
+    panel.innerHTML = `<h3>かわしの確認（dev）</h3><button type="button" class="dd-hide">−</button>${SCENES.map(([k, t, d]) => `<button type="button" data-scene="${k}">${t}<small>${d}</small></button>`).join('')}<button type="button" data-scene="again">もう一度（R ではなく ↵ Enter）</button><div class="dd-slow" role="group" aria-label="スロー"><span>スロー</span><button type="button" data-slow="off">なし</button><button type="button" data-slow="peak">決めの一瞬</button><button type="button" data-slow="full">全編</button></div><div class="dd-slow dd-big" role="group" aria-label="大きいスロー"><span>大スロー</span><button type="button" data-big="auto">見せ場</button><button type="button" data-big="off">なし</button><button type="button" data-big="all">毎回</button></div><div class="dd-slow dd-plan" role="group" aria-label="技の選び方"><span>選び方</span><button type="button" data-plan="edge">新しい</button><button type="button" data-plan="old">前</button></div><div class="dd-slow dd-parry" role="group" aria-label="かわしの判定"><span>判定</span><button type="button" data-parry="0">今まで</button><button type="button" data-parry="1">合わせて押す</button></div><div class="dd-slow dd-windup" role="group" aria-label="噛みつきの構えの長さ"><span>構え</span><button type="button" data-windup="0.3">0.3 s</button><button type="button" data-windup="0.45">0.45 s</button></div><p class="dd-judge"></p><p class="dd-keys">キー：<b>,</b> <b>.</b> 場面を送る／<b>Enter</b> もう一度／<b>0</b> スロー／<b>8</b> 大スロー／<b>9</b> 選び方／<b>7</b> 判定／<b>6</b> 構え。マウスで押すときは Esc（一時停止）→ 選ぶ → 再開</p><p class="dd-status">スタートを押すと「自由」から始まります</p><p class="dd-last"></p>`;
     for (const name of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) panel.addEventListener(name, e => e.stopPropagation());
     panel.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -415,13 +438,15 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
       if (b.dataset.plan) { window.skyAutoDodge.planMode = b.dataset.plan; planButtons(); b.blur(); return; }
       if (b.dataset.slow) { const show = window.skyDodgeShow; if (show) show.slowMode = b.dataset.slow; slowButtons(); b.blur(); return; }
       if (b.dataset.big) { const show = window.skyDodgeShow; if (show) show.bigMode = b.dataset.big; bigButtons(); b.blur(); return; }
+      if (b.dataset.parry) { setParry(b.dataset.parry === '1'); b.blur(); return; }
+      if (b.dataset.windup) { const P = window.skyParry; if (P) P.windup = +b.dataset.windup; parryButtons(); b.blur(); return; }
       const k = b.dataset.scene === 'again' ? last : b.dataset.scene;
       if (k) pick(k);
       b.blur();
     });
     document.body.appendChild(panel);
     statusEl = panel.querySelector('.dd-status');
-    slowButtons(); bigButtons(); planButtons();
+    slowButtons(); bigButtons(); planButtons(); parryButtons();
     // PC はラン中マウスが画面に固定されて欄を押せないので、キーでも選べる（, . で場面を送る・Enter でもう一度・0 でスロー）。
     addEventListener('keydown', e => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '') || game()?.mode !== 'play') return;
@@ -430,6 +455,8 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
       else if (e.code === 'Period') { e.preventDefault(); setup(SCENES[(i + 1 + n) % n][0]); }
       else if (e.code === 'Comma') { e.preventDefault(); setup(SCENES[(Math.max(i, 0) - 1 + n) % n][0]); }
       else if (e.code === 'Digit9') { e.preventDefault(); const A = window.skyAutoDodge; A.planMode = A.planMode === 'old' ? 'edge' : 'old'; planButtons(); say(`技の選び方：${A.planMode === 'old' ? '前' : '新しい'}`); }
+      else if (e.code === 'Digit7') { e.preventDefault(); setParry(!window.skyParry?.on); say(`判定：${window.skyParry?.on ? '合わせて押す（構えの輪が縮む間にジャンプ）' : '今まで'}`); }
+      else if (e.code === 'Digit6') { e.preventDefault(); const P = window.skyParry; if (P) { P.windup = P.windup > .31 ? .3 : .45; parryButtons(); say(`噛みつきの構え：${P.windup} s`); } }
       else if (e.code === 'Digit8') { e.preventDefault(); const show = window.skyDodgeShow; if (show) { show.bigMode = BIG[(BIG.indexOf(show.bigMode) + 1) % BIG.length]; bigButtons(); say(`大きいスロー：${BIG_NAME[show.bigMode]}`); } }
       else if (e.code === 'Digit0') { e.preventDefault(); const show = window.skyDodgeShow; if (show) { show.slowMode = SLOW[(SLOW.indexOf(show.slowMode) + 1) % SLOW.length]; slowButtons(); } }
     });

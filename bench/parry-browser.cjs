@@ -1,0 +1,167 @@
+// かわしの判定「合わせて押す」（parry.js、?parry=1、docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md 21 章）を実ページで確かめる。
+//   1 構えの間に押す → 技が出る（噛まれない・自動のクールダウンは使わない・合図の輪）   2 押さない → 自動のかわし（弱い）
+//   3 構えの外で押す → ふつうのジャンプ。床から跳んだ高さでは噛みつきは外れない（今までの作りでは外れる）
+//   4 連打・空中で押した入力は数えない   5 地面からの踏み台は出ない（今までの作りでは出る）   6 構えの長さの見比べ
+//   7 既定は無効・確認用の入口の欄とキー 7   8 寺でも同じ   9 3 ページのエンジンの入口が同じ
+// 位置は決め打ち。人が合わせられるか（0.3 s で足りるか）は測っていない。
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const { spawn } = require('node:child_process'), { chromium } = require('playwright');
+const port = Number(process.env.SKY_TEST_PORT || 18957), base = `http://127.0.0.1:${port}/`, root = path.resolve(__dirname, '..');
+
+// ページの中で動く道具（window.__t）。
+const tools = () => {
+  const g = __game, c = g.P, s = __skyInternals, dt = 1 / 60, A = window.skyAutoDodge, P = window.skyParry;
+  g.S.sendLog = false; g.S.autoFire = g.S.aimAuto = false; g.S.gunOn = false;
+  g.GAME.spawnT = g.GAME.surgeT = 1e9; g.SCR.off = g.PACE.off = g.MARK.off = true; if (g.STALK) g.STALK.spawned = true;
+  const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code }));
+  const alive = s.Jt.filter(z => !z.dead), Z = alive[0];
+  for (const z of alive.slice(1)) z.dead = true;
+  const floorAt = (x, z, y) => s.near(x - .05, z - .05, x + .05, z + .05).some(b => b.solid && !b.off && b.type !== 'mono' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && Math.abs(b.maxY - y) < .3);
+  const openDirs = (x, y, z) => { let n = 0; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, ux = Math.sin(a), uz = Math.cos(a); let ok = true;
+    for (let d = .3; d <= 4.5 && ok; d += .25) ok = s.oe(x + ux * d, y + .1, z + uz * d, .35, 3.9) && floorAt(x + ux * d, z + uz * d, y); if (ok) n++; } return n; };
+  const spot = g.NAV.nodes.find(n => Math.abs(n.x) < 75 && Math.abs(n.z) < 45 && openDirs(n.x, n.y, n.z) >= 16);
+  c.pos.set(spot.x, spot.y + .001, spot.z);
+  for (let i = 0; i < 60; i++) g.playerStep(dt);
+  const home = c.pos.clone(), yaw = c.yaw;
+  const t = {
+    dt, Z,
+    // 追手を、人の前 f m（負なら後ろ）に置く。
+    scene(f, extra = {}) {
+      for (const k of Object.keys(g.keys)) g.keys[k] = false; key('Space', 'keyup');
+      for (const z of s.Jt) if (z !== Z) z.dead = true;
+      g.GAME.over = false; g.GAME.spawnT = g.GAME.surgeT = 1e9;
+      c.pos.copy(home); c.vel.set(0, 0, 0); c.yaw = yaw; c.state = 'normal'; c.onGround = true; c.invuln = 0; c.jumpBuf = 0; c.coyote = 0; c.life = 3;
+      A.reset(); P.reset(); A.counts.dodges = 0; A.counts.manual = 0; g.stats.stomps = 0; g.stats.jumps = 0; window.skyZombieVault?.cancel(); window.skyBite?.reset?.(); window.skyDodgeShow?.reset?.();
+      Z.pos.set(home.x - Math.sin(yaw) * f, home.y, home.z - Math.cos(yaw) * f); Z.vel.set(0, 0, 0);
+      Object.assign(Z, { stun: 0, atkT: 0, atkCD: 0, act: null, stalker: false, dead: false, biteHold: false, biteCrowd: false, fall: null, rise: null, spawnT: 0, hp: 1e6, onGround: true }, extra);
+      for (let i = 0; i < 2; i++) g.playerStep(0);
+    },
+    step(n = 1, each) { for (let i = 0; i < n; i++) { g.advance(dt); each?.(i); } },
+    press() { key('Space', 'keydown'); g.advance(dt); key('Space', 'keyup'); },
+    // 構えに入るまで進める（入らなければ -1）。
+    untilWindup(max = 40) { for (let i = 0; i < max; i++) { if (Z.atkT > 0) return i; g.advance(dt); } return Z.atkT > 0 ? max : -1; },
+    land(max = 180) { let air = false; for (let i = 0; i < max; i++) { g.advance(dt); if (!c.onGround || A.flying) air = true; else if (air) return i * dt; } return -1; },
+    state: () => ({ life: c.life, flying: A.flying, last: P.last, stats: { ...P.stats }, manual: A.counts.manual || 0, dodges: A.counts.dodges, ready: A.ready(), stomps: g.stats.stomps || 0, jumps: g.stats.jumps || 0,
+      vy: +c.vel.y.toFixed(2), ground: c.onGround, stun: +Z.stun.toFixed(2), total: A.flight?.total ?? null, kind: A.flight?.kind ?? null, cue: P.cue, cueShown: !!document.getElementById('parryCue') && !document.getElementById('parryCue').hidden }),
+  };
+  window.__t = t; return true;
+};
+
+async function open(browser, url, wait) {
+  const ctx = await browser.newContext({ locale: 'ja-JP', viewport: { width: 1280, height: 720 } });
+  await ctx.addInitScript(() => window.__hold = true);
+  await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
+  const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
+  await p.goto(base + url, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.waitForFunction(() => window.skyAutoDodge && window.skyParry && window.skyDodgeShow && document.body.dataset.skyHumanLoaded === 'true', null, { timeout: 180000 });
+  if (wait) await p.waitForFunction(wait, null, { timeout: 180000 });
+  await p.locator('#bStart').click();
+  await p.waitForFunction(() => __game.mode === 'play' && __skyInternals.Jt.filter(z => !z.dead).length >= 1, null, { timeout: 240000 });
+  return { p, ctx, errors };
+}
+
+(async () => {
+  let browser, server;
+  try {
+    // 9. 3 ページとも、床からのジャンプの入口が同じ。
+    const hook = 'function Kf(){if(ie!=="play")return!1;if(window.skyParry?.on)return!!window.skyParry.groundJump();';
+    for (const f of ['index.html', 'temple.html', 'canyon.html']) assert.equal(fs.readFileSync(path.join(root, f), 'utf8').split(hook).length, 2, `${f}: 床からのジャンプの入口`);
+
+    server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], { cwd: root, stdio: 'ignore' });
+    for (let i = 0; i < 60; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 100)); }
+    browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+      args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+
+    for (const map of (process.env.MAPS || 'index.html,temple.html').split(',')) {
+      const { p, ctx, errors } = await open(browser, map + '?parry=1&campRush=0&dodgeSlow=1');
+      await p.evaluate(tools);
+      const r = await p.evaluate(() => {
+        const t = __t, P = skyParry, out = {};
+        // 1. 構えの間に押す
+        t.scene(-.9); out.w1 = t.untilWindup(); t.step(5); out.cue1 = t.state(); t.press(); out.a1 = t.state(); out.beat1 = !!skyDodgeShow.beat || skyDodgeShow.stats.beats > 0;
+        out.land1 = t.land(); out.b1 = t.state();
+        // 2. 押さない → 自動（弱い）。続けてもう一度噛まれると、クールダウン中なので噛まれる。
+        const beats0 = skyDodgeShow.stats.beats;
+        t.scene(-.9); t.untilWindup(); let auto = null; t.step(30, () => { if (!auto && skyAutoDodge.flying) auto = t.state(); }); out.a2 = auto; out.beats2 = skyDodgeShow.stats.beats - beats0; out.land2 = t.land(); out.b2 = t.state();
+        // 比べる：今までの作り（判定を切る）で押さない → 自動（今の強さ）
+        P.on = false; t.scene(-.9); t.untilWindup(); let old = null; t.step(30, () => { if (!old && skyAutoDodge.flying) old = t.state(); }); out.a2old = old; t.land(); P.on = true;
+        // 3. 構えの外で押す（追手は後ろ。0.06 s 後に構え → 0.36 s 後に噛みつき＝ジャンプの頂点）
+        t.scene(-.9, { atkCD: .06 }); t.press(); out.a3 = t.state(); t.step(40); out.b3 = t.state();
+        P.on = false; t.scene(-.9, { atkCD: .06 }); t.press(); t.step(40); out.b3old = t.state(); P.on = true;
+        // 4a. 連打：0.3 s 前にも押している
+        t.scene(-.9, { atkCD: 5 }); dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' })); __game.P.jumpBuf = 0;
+        t.step(18); t.Z.atkT = .25; t.Z.atkCD = 0; t.press(); out.a4 = t.state();
+        // 4b. 空中で押して、着地で受け付けられた入力
+        t.scene(-.9, { atkCD: 5 }); { const c = __game.P; c.pos.y += .15; c.onGround = false; c.coyote = 0; } t.Z.atkT = .3; dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
+        t.step(12); dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' })); out.a4b = t.state();
+        // 5. 地面からの踏み台（追手は正面 1.2 m・構えていない）
+        t.scene(1.2, { atkCD: 5 }); t.press(); out.a5 = t.state();
+        P.on = false; t.scene(1.2, { atkCD: 5 }); t.press(); out.a5old = t.state(); P.on = true;
+        // 6. 構えの長さの見比べ
+        P.windup = .45; t.scene(-.9); t.untilWindup(); t.step(1); out.long = +t.Z.atkT.toFixed(3); P.windup = .3;
+        t.scene(-.9); t.untilWindup(); t.step(1); out.short = +t.Z.atkT.toFixed(3);
+        return out;
+      });
+      const tag = map.replace('.html', '');
+      // 1
+      assert.ok(r.w1 >= 0, `${tag}: 追手が構えに入る`);
+      assert.ok(r.cue1.cue && !r.cue1.cue.hit && r.cue1.cueShown, `${tag}: 構えの間、合図の輪が出ている ${JSON.stringify(r.cue1.cue)}`);
+      assert.equal(r.a1.last, 'parry', `${tag}: 構えの間に押した → 合わせた（${r.a1.last}）`);
+      assert.ok(r.a1.flying && r.a1.manual === 1 && r.a1.stats.parries === 1, `${tag}: 技が出る`);
+      assert.ok(r.a1.cue?.hit, `${tag}: 合図の輪が当たりの表示になる`);
+      assert.ok(r.beat1, `${tag}: 合わせたときはスローが掛かる（?dodgeSlow=1）`);
+      assert.ok(r.land1 > 0 && r.b1.life === 3, `${tag}: 噛まれずに着地（${r.land1}）`);
+      assert.equal(r.b1.ready, true, `${tag}: 自動のかわしのクールダウンは使わない`);
+      assert.equal(r.a1.stomps, 0);
+      // 2
+      assert.ok(r.a2 && r.a2.manual === 0 && r.a2.dodges === 1, `${tag}: 押さなければ自動のかわし`);
+      assert.equal(r.beats2, 0, `${tag}: 自動のかわしにはスローを掛けない`);
+      assert.equal(r.b2.ready, false, `${tag}: 自動はクールダウンを使う`);
+      // よろけ＝技の時間＋秒数（今の強さ 1.7 s、押さずに出た自動は 0.7 s 短い）。技は余裕の見積もりで選ぶので、弱いと別の技になることがある。
+      const after = x => +(x.stun - x.total).toFixed(2), cut = after(r.a2old) - after(r.a2);
+      assert.ok(r.a2old && Math.abs(after(r.a2old) - 1.7) < .08, `${tag}: 今までの作りの自動は今の強さ（${after(r.a2old)}）`);
+      assert.ok(Math.abs(after(r.a2) - 1.0) < .08, `${tag}: 押さずに出た自動は、よろけが 0.7 s 短い（${after(r.a2)}・${r.a2.kind}）`);
+      assert.ok(Math.abs(after(r.a1) - 1.7) < .08, `${tag}: 合わせたときのよろけは今の強さ（${after(r.a1)}・${r.a1.kind}）`);
+      // 3
+      assert.equal(r.a3.last, 'timing', `${tag}: 構えの外で押した`);
+      assert.ok(!r.a3.flying && !r.a3.ground && r.a3.vy > 6 && r.a3.vy < 7.3 && r.a3.jumps === 1, `${tag}: ふつうのジャンプ ${JSON.stringify(r.a3)}`);
+      assert.equal(r.b3.life, 2, `${tag}: 床から跳んだ高さでは噛みつきは外れない`);
+      assert.ok(r.b3.stats.hopHits >= 1, `${tag}: 跳ぶ前の床の高さで届いた`);
+      assert.equal(r.b3old.life, 3, `${tag}: 今までの作りでは、頂点で噛まれると外れる（たまたま）`);
+      // 4
+      assert.equal(r.a4.last, 'mash', `${tag}: 連打は数えない（${r.a4.last}）`);
+      assert.ok(!r.a4.flying && r.a4.manual === 0, `${tag}: 連打では技が出ない`);
+      assert.ok(r.a4b.stats.buffered >= 1 && r.a4b.manual === 0, `${tag}: 空中で押して着地を待った入力は数えない ${JSON.stringify(r.a4b.stats)}`);
+      // 5
+      assert.ok(r.a5.stomps === 0 && r.a5.vy < 7.3 && r.a5.last === 'timing', `${tag}: 地面から追手を踏み台にしない ${JSON.stringify(r.a5)}`);
+      assert.ok(r.a5old.stomps === 1 && r.a5old.vy > 9, `${tag}: 今までの作りでは踏み台が出る（変えていない）`);
+      // 6
+      assert.ok(r.long > .4 && r.long <= .45 && r.short <= .3 && r.short > .25, `${tag}: 構えの長さ（${r.long}・${r.short}）`);
+      assert.deepEqual(errors, [], `${tag}: ページのエラーなし`);
+      console.log(`parry-browser ${tag}: 合わせた→${r.a1.kind}（着地 ${r.land1.toFixed(2)} s）・自動→${r.a2.kind}（よろけ −${cut.toFixed(2)} s）・構えの外→噛まれる・連打/先行入力は数えない・踏み台なし`);
+      await ctx.close();
+    }
+
+    // 7. 既定は無効。確認用の入口：欄とキー 7。
+    {
+      const { p, ctx, errors } = await open(browser, 'index.html?campRush=0');
+      const d = await p.evaluate(() => ({ on: skyParry.on, cls: document.documentElement.classList.contains('sky-parry'), patched: !!__game.Zombie.prototype.__parryReach }));
+      assert.deepEqual(d, { on: false, cls: false, patched: false }, '既定は無効（エンジンの届く判定にも触らない）');
+      await ctx.close(); assert.deepEqual(errors, []);
+    }
+    {
+      const { p, ctx, errors } = await open(browser, 'index.html?dodgeDemo=1', () => window.skyDodgeDemo && document.querySelector('#dodgeDemo [data-parry]'));
+      const before = await p.evaluate(() => ({ on: skyParry.on, off: document.querySelector('#dodgeDemo [data-parry="0"]').getAttribute('aria-pressed') }));
+      assert.deepEqual(before, { on: false, off: 'true' }, '入口の既定は「今まで」');
+      await p.keyboard.press('Digit7');
+      const after = await p.evaluate(() => ({ on: skyParry.on, on1: document.querySelector('#dodgeDemo [data-parry="1"]').getAttribute('aria-pressed'), windup: getComputedStyle(document.querySelector('#dodgeDemo .dd-windup')).display }));
+      assert.equal(after.on, true, 'キー 7 で「合わせて押す」'); assert.equal(after.on1, 'true'); assert.notEqual(after.windup, 'none');
+      await p.keyboard.press('Digit6');
+      assert.equal(await p.evaluate(() => skyParry.windup), .45, 'キー 6 で構え 0.45 s');
+      await p.keyboard.press('Digit7');
+      assert.equal(await p.evaluate(() => skyParry.on), false);
+      await ctx.close(); assert.deepEqual(errors, []);
+    }
+    console.log('parry-browser: ok');
+  } finally { await browser?.close(); server?.kill(); }
+})().catch(e => { console.error(e); process.exit(1); });
