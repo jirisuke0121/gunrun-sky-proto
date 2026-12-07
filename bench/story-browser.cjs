@@ -1,6 +1,6 @@
 // The night-watch story told by the game itself (docs/STORY_2026-11-29.md): the plane flies toward the castle, the castle's
 // bell rings once during the descent, the plane passes over the runner as the first supply drops (once a run, not on the
-// later drops), the home headline says the role, ?supplyPlane=0 turns the pass off. Runs its own server.
+// later drops), the home headline says the goal, ?supplyPlane=0 turns the pass off. Runs its own server.
 //   node bench/story-browser.cjs
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http');
 const { chromium } = require('playwright');
@@ -35,7 +35,7 @@ const server = http.createServer(async (req, res) => { try { const name = path.r
       return { headline, heading, bell, passes, errors };
     };
     const a = await run('');
-    assert.equal(a.headline, '今夜の夜番は、きみだ。', 'the home headline says the role');
+    assert.equal(a.headline, '夜明けまで、生き延びろ。', 'the home headline says the goal in the same words as the first-visit card (12/07: no 夜番)');
     assert.ok(a.heading < .65, 'the plane flies toward the castle (the sun side): ' + a.heading.toFixed(2));
     assert.equal(a.bell, true, 'the castle bell rings during the descent');
     assert.ok(a.passes.elapsed >= 21 && a.passes.n === 1, 'one pass of the plane with the first supply, none with the second: ' + JSON.stringify(a.passes));
