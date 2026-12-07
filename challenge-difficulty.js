@@ -249,7 +249,8 @@
     spawnAllowed(point, kind) {
       if (window.skyIndoorAccess?.allows(point) === false) return false;
       if (profile() && window.skySpawnReach?.allows(point, kind) === false) return false;
-      const spacing = profile()?.spacing || 0;
+      // 居座りの対策（camp-rush.js）が落とす 2 体は、狭い足場でも同時に来させる（間隔を体の幅まで詰める）
+      const spacing = window.skyCampRush?.placing ? Math.min(profile()?.spacing || 0, 1.4) : profile()?.spacing || 0;
       const far = p => Math.hypot(p.x - point.x, p.z - point.z, (p.y - point.y) * 1.5) >= spacing;
       return !game || !spacing || game.Jt.every(e => e.dead || e.remove ||
         (far(e.pos) && (!(e.fall || e.rise || e.act?.emerge) || !e.spawnAnchor || far(e.spawnAnchor))));

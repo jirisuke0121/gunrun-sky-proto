@@ -22,4 +22,14 @@ assert.equal(allows(at,'',game(95,{own:Infinity})),true,'field not built yet: ne
 assert.equal(allows(at,'',{...game(95),nodeAt:()=>-1}),false,'a point off the walking graph is refused: the zombie could never move');
 assert.equal(allows({x:30,y:15,z:0},'origin',{...game(95),nodeAt:()=>-1}),true,'take-off points in the air are not judged');
 assert.equal(allows(at,'',{P:game(1).P}),true,'no field: allowed');
-console.log('PASS spawn gate: cost cap, detour ratio, gated kinds, opening wave, safe fallbacks');
+// 2026-12-07：断られ続けたら段々ゆるめる（行きにくい所に立つ人にも追手を出す）
+{const R=require('../spawn-reach.js');R.resetValve();
+ for(let i=0;i<R.VALVE.after;i++)assert.equal(allows(at,'',game(70)),false,'the first refusals stay refusals');
+ assert.equal(allows(at,'',game(70)),true,'after a run of refusals a slightly costlier site is let through (70 <= 60 x 1.25)');
+ assert.equal(allows(at,'',game(70)),false,'and the limit is back to normal after one spawn');
+ R.resetValve();let n=0;while(!allows(at,'',game(95))&&n<40)n++;assert.ok(n>R.VALVE.after&&n<12,'a far site needs a longer run of refusals: '+n);
+ R.resetValve();for(let i=0;i<60;i++)assert.equal(allows(at,'',game(60*R.VALVE.max+1)),false,'never wider than MAX times the limit');
+ R.resetValve();for(let i=0;i<30;i++)assert.equal(allows({x:30,y:-3.5,z:0},'',game(46)),false,'pits stay closed');
+ R.resetValve();for(let i=0;i<30;i++)assert.equal(allows(at,'',{...game(95),nodeAt:()=>-1}),false,'points off the graph stay closed');
+ R.resetValve();}
+console.log('PASS spawn gate: cost cap, detour ratio, gated kinds, opening wave, safe fallbacks, pressure valve');
