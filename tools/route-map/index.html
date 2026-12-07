@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>旧市街の道のつながり（立体）</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1d2230; color: #e8ecf4; font: 13px/1.45 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; overflow: hidden; }
+  #view { position: fixed; inset: 0; }
+  #panel { position: fixed; top: 10px; left: 10px; width: 300px; max-height: calc(100% - 20px); overflow: auto; background: rgba(20, 24, 34, .88); border: 1px solid #3a4256; border-radius: 8px; padding: 10px 12px; }
+  #panel h1 { font-size: 15px; margin: 0 0 6px; }
+  #panel h2 { font-size: 13px; margin: 10px 0 4px; color: #aab6cc; }
+  #panel label { display: flex; align-items: center; gap: 6px; margin: 2px 0; cursor: pointer; }
+  .sw { display: inline-block; width: 22px; height: 4px; border-radius: 2px; }
+  .row { display: flex; gap: 4px; flex-wrap: wrap; }
+  button, select { background: #2c3446; color: #e8ecf4; border: 1px solid #47516a; border-radius: 5px; padding: 3px 8px; font: inherit; cursor: pointer; }
+  button.on { background: #4b6db0; }
+  #info { position: fixed; right: 10px; top: 10px; width: 270px; background: rgba(20, 24, 34, .9); border: 1px solid #3a4256; border-radius: 8px; padding: 10px 12px; display: none; }
+  #stats div { margin: 1px 0; }
+  .lab { position: fixed; pointer-events: none; font-size: 11px; color: #fff; background: rgba(0, 0, 0, .45); padding: 0 4px; border-radius: 3px; transform: translate(-50%, -100%); white-space: nowrap; }
+  .lab.dead { background: rgba(190, 40, 40, .8); }
+  #hint { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); color: #9aa6bd; font-size: 12px; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="view"></div>
+<div id="labels"></div>
+<button id="fold" style="position:fixed;top:10px;left:316px;z-index:2">◀</button>
+<div id="panel">
+  <h1>旧市街の道のつながり（立体）</h1>
+  <div class="row">
+    <select id="variant"><option value="data-default.json">既定の地図</option><option value="data-street.json">?street=1（通りの上の道）</option></select>
+  </div>
+  <h2>視点</h2>
+  <div class="row"><button data-v="iso">斜め</button><button data-v="top">真上</button><button data-v="south">南から</button><button data-v="west">西から</button></div>
+  <h2>床の色</h2>
+  <div class="row"><button data-c="height" class="on">高さ</button><button data-c="loop">回って戻れる輪</button><button data-c="dead">行き止まり・要</button><button data-c="nohub">中央の屋上を取ると</button></div>
+  <h2>表示する物</h2>
+  <div id="layers"></div>
+  <h2>数</h2>
+  <div id="stats"></div>
+  <h2>読み方</h2>
+  <div style="color:#aab6cc">床＝人が立てる所（1 m 角）。線＝床のかたまりどうしのつながり（同じ種類は 1 本にまとめた）。人がよじ登れるのは 3.25 m まで、追手は 3.6 m まで。床をクリックすると詳しく出る。<br>元のデータは追手の経路（<code>tools/route-map/export.cjs</code>）。</div>
+</div>
+<div id="info"></div>
+<div id="hint">左ドラッグ：回す／右ドラッグ：動かす／ホイール：寄る</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const TYPES = {
+  climb: { name: 'よじ登る・段を上がる（人も）', color: 0x52d273, on: true },
+  climbZ: { name: 'よじ登る（追手だけ 3.25〜3.6 m）', color: 0x8a8f99, on: false },
+  down: { name: '段を降りる', color: 0x7fb7ff, on: false },
+  drop: { name: '跳び降りる（一方通行）', color: 0x3d7bff, on: false, dash: true },
+  leap: { name: '跳び移る', color: 0xffa23a, on: true },
+  ladder: { name: 'はしご', color: 0xb07a4a, on: true },
+  zip: { name: 'ジップ', color: 0xc77dff, on: true }, pad: { name: '跳ね台', color: 0xffe14d, on: true }, rope: { name: '振り子の綱', color: 0xff6fb5, on: true },
+  dive: { name: '窓破り', color: 0xff4040, on: true }, barrel: { name: '爆風樽', color: 0xff7a40, on: true },
+  hook: { name: 'フックの的', color: 0xff66ff, on: true }, bar: { name: '鉄棒', color: 0xffffff, on: true },
+};
+const EXTRA = { boxes: { name: '建物・足場（半透明）', on: true }, ground: { name: '地面の床', on: false }, groundLinks: { name: '地面との上り下りの線', on: true }, labels: { name: '高さの札', on: true } };
+const state = { color: 'height', data: null };
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); document.getElementById('view').appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1d2230);
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, .5, 1000);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404858, 1.6)); const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(40, 80, 30); scene.add(sun);
+const groups = {}; const grp = k => (groups[k] ||= (() => { const g = new THREE.Group(); scene.add(g); return g; })());
+const VIEWS = { iso: [[-62, 70, 82], [-2, 4, 0]], top: [[0, 160, .1], [0, 0, 0]], south: [[0, 30, 120], [0, 5, 0]], west: [[-130, 30, 0], [0, 5, 0]] };
+const setView = v => { const [p, t] = VIEWS[v]; camera.position.set(...p); controls.target.set(...t); controls.update(); };
+const hcol = y => { const t = Math.max(0, Math.min(1, (y - 0) / 15)); return new THREE.Color().setHSL(.62 - t * .62, .75, .55); };
+const loopCols = [0x48c774, 0xffb347, 0x6aa9ff, 0xff6f91, 0xc792ea, 0x4dd0e1, 0xf9f871];
+let tiles = null, tileNode = [];
+function clear() { for (const k in groups) { scene.remove(groups[k]); delete groups[k]; } document.getElementById('labels').innerHTML = ''; tiles = null; }
+function build(D) {
+  clear(); state.data = D; const C = D.comps, G = C.reduce((a, c) => (c.size > (a?.size || 0) && Math.abs(c.y) < .3 ? c : a), null);
+  state.groundId = G ? G.id : -1;
+  // 建物・足場
+  { const geo = new THREE.BoxGeometry(1, 1, 1), edgeGeo = new THREE.EdgesGeometry(geo), mat = new THREE.MeshLambertMaterial({ color: 0xc9cfda, transparent: true, opacity: .16, depthWrite: false }), lm = new THREE.LineBasicMaterial({ color: 0x8792a8, transparent: true, opacity: .35 });
+    for (const b of D.boxes) { if (b[7]) continue; const [x0, y0, z0, x1, y1, z1] = b; if (y1 <= 0.01 && x1 - x0 > 30) continue; const m = new THREE.Mesh(geo, mat); m.scale.set(x1 - x0, y1 - y0, z1 - z0); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); grp('boxes').add(m);
+      const e = new THREE.LineSegments(edgeGeo, lm); e.scale.copy(m.scale); e.position.copy(m.position); grp('boxes').add(e); } }
+  // 床（1 m 角）
+  { const geo = new THREE.BoxGeometry(.92, .08, .92), mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const elevIdx = [], gIdx = []; D.nodes.forEach((n, i) => (D.cOf[i] === state.groundId || n[1] < -.5 ? gIdx : elevIdx).push(i));
+    tiles = new THREE.InstancedMesh(geo, mat, elevIdx.length); tileNode = elevIdx; const m4 = new THREE.Matrix4();
+    elevIdx.forEach((i, k) => { const n = D.nodes[i]; m4.makeTranslation(n[0], n[1] + .04, n[2]); tiles.setMatrixAt(k, m4); }); grp('tiles').add(tiles);
+    const gt = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0x59617a }), gIdx.length); gIdx.forEach((i, k) => { const n = D.nodes[i]; m4.makeTranslation(n[0], n[1] + .04, n[2]); gt.setMatrixAt(k, m4); }); grp('ground').add(gt); }
+  recolor();
+  // つながり
+  const arc = (a, b, color, dash, lift) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), M = A.clone().add(B).multiplyScalar(.5); M.y = Math.max(A.y, B.y) + (lift ?? (.5 + A.distanceTo(B) * .12));
+    const pts = new THREE.QuadraticBezierCurve3(A, M, B).getPoints(16), g = new THREE.BufferGeometry().setFromPoints(pts);
+    const mat = dash ? new THREE.LineDashedMaterial({ color, dashSize: .5, gapSize: .35 }) : new THREE.LineBasicMaterial({ color }); const l = new THREE.Line(g, mat); if (dash) l.computeLineDistances();
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(.22, 8, 6), new THREE.MeshBasicMaterial({ color })); tip.position.copy(B); const o = new THREE.Group(); o.add(l, tip); return o; };
+  for (const l of D.links) { const T = TYPES[l.type]; if (!T) continue; const g0 = l.from === state.groundId || l.to === state.groundId;
+    const o = arc(l.a, l.b, T.color, T.dash); o.userData = { type: l.type, ground: g0 }; grp('link-' + l.type).add(o); }
+  for (const s of D.sp) { const T = TYPES[s.kind]; if (!T) continue;
+    if (s.b && s.kind !== 'ladderMark') { const o = arc(s.a, s.b, T.color, false, s.kind === 'zip' ? .2 : undefined); o.userData = { type: s.kind }; grp('link-' + s.kind).add(o); }
+    else if (s.kind === 'hook' || s.kind === 'bar') { const m = new THREE.Mesh(s.kind === 'hook' ? new THREE.OctahedronGeometry(.45) : new THREE.BoxGeometry(2.4, .12, .12), new THREE.MeshBasicMaterial({ color: T.color })); m.position.set(...s.a); if (s.dir) m.rotation.y = Math.atan2(s.dir[0], s.dir[1]); grp('link-' + s.kind).add(m); } }
+  // 高さの札
+  state.labels = C.filter(c => c.elev && c.size >= 12).map(c => { const el = document.createElement('div'); el.className = 'lab' + (c.dead ? ' dead' : ''); el.textContent = `${c.y} m`; document.getElementById('labels').appendChild(el); return { el, p: new THREE.Vector3(c.cx, c.y + .6, c.cz) }; });
+  applyLayers(); stats(D);
+}
+function recolor() { const D = state.data; if (!tiles) return; const col = new THREE.Color();
+  tileNode.forEach((i, k) => { const c = D.comps[D.cOf[i]], y = D.nodes[i][1];
+    if (state.color === 'height') col.copy(hcol(y));
+    else if (state.color === 'loop') col.set(c.loop != null ? loopCols[c.loop % loopCols.length] : (c.elev ? 0xd04848 : 0x5c6478));
+    else if (state.color === 'nohub') col.set(c.hub ? 0xffffff : c.loopNoHub != null ? loopCols[c.loopNoHub % loopCols.length] : (c.elev ? 0xd04848 : 0x5c6478));
+    else col.set(!c.elev ? 0x5c6478 : c.dead ? 0xff3b3b : c.cut ? 0xffc02e : c.downs === 0 ? 0xff8a3d : 0x6f7d99);
+    tiles.setColorAt(k, col); }); tiles.instanceColor.needsUpdate = true; }
+function applyLayers() { for (const [k, v] of Object.entries(TYPES)) if (groups['link-' + k]) { groups['link-' + k].visible = v.on; for (const o of groups['link-' + k].children) if (o.userData.ground != null) o.visible = !o.userData.ground || EXTRA.groundLinks.on; }
+  if (groups.boxes) groups.boxes.visible = EXTRA.boxes.on; if (groups.ground) groups.ground.visible = EXTRA.ground.on; document.getElementById('labels').style.display = EXTRA.labels.on ? '' : 'none'; }
+function stats(D) { const s = D.summary, lp = D.loops || [], c8 = D.comps.filter(c => c.elev).sort((a, b) => b.size - a.size)[0];
+  document.getElementById('stats').innerHTML = [
+    `高い床（2 m 以上）：${s.elevated} かたまり・${s.elevatedArea} ㎡`,
+    `いちばん広い高い床：${c8 ? `${c8.y} m・${c8.size} ㎡（高い床の ${Math.round(c8.size / s.elevatedArea * 100)}%）` : '-'}`,
+    `回って戻れる輪：${s.loops} 個（入る床 ${s.loopPlatforms}・${s.loopArea} ㎡）`,
+    ...lp.slice(0, 5).map(l => `<span style="color:#${loopCols[l.id % loopCols.length].toString(16).padStart(6, '0')}">■</span> 輪${l.id}：床 ${l.members.length}・${l.area} ㎡・${l.y0}〜${l.y1} m`),
+    `中央の屋上（白）を取ると、輪は ${s.loopsNoHub} 個に分かれる：` + (D.noHub || []).slice(0, 4).map(l => `<span style="color:#${loopCols[l.id % loopCols.length].toString(16).padStart(6, '0')}">■</span>床 ${l.members.length}・${l.area} ㎡（x ${Math.round(l.x0)}〜${Math.round(l.x1)}）`).join(' '),
+    `行き止まり（隣が 1 つだけ）：${s.deadEnds}`, `地面へ降りる道が無い床：${s.noDown}`, `要の床（取ると高い道が切れる）：${s.cutPlatforms}`,
+    `高さの分布（㎡）：${s.heights.filter(h => h[1] >= 20).map(h => `${h[0]}m:${h[1]}`).join(' ')}`,
+  ].map(t => `<div>${t}</div>`).join(''); }
+// UI
+const lay = document.getElementById('layers');
+for (const [k, v] of [...Object.entries(EXTRA), ...Object.entries(TYPES)]) { const id = 'L' + k, isT = k in TYPES;
+  lay.insertAdjacentHTML('beforeend', `<label><input type="checkbox" id="${id}" ${v.on ? 'checked' : ''}>${isT ? `<span class="sw" style="background:#${v.color.toString(16).padStart(6, '0')}${v.dash ? ';background:repeating-linear-gradient(90deg,#3d7bff 0 5px,transparent 5px 8px)' : ''}"></span>` : ''}${v.name}</label>`);
+  document.getElementById(id).onchange = e => { v.on = e.target.checked; applyLayers(); }; }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('on', x === b)); state.color = b.dataset.c; recolor(); });
+const load = async f => build(await (await fetch(f, { cache: 'no-store' })).json());
+document.getElementById('variant').onchange = e => load(e.target.value);
+// クリックで床の詳しい情報
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let down = null;
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || !tiles) return;
+  mouse.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(mouse, camera); const h = ray.intersectObject(tiles)[0], box = document.getElementById('info');
+  if (!h) { box.style.display = 'none'; return; } const D = state.data, i = tileNode[h.instanceId], c = D.comps[D.cOf[i]], n = D.nodes[i];
+  const nb = D.links.filter(l => l.from === c.id || l.to === c.id), cnt = t => nb.filter(l => l.type === t);
+  box.style.display = 'block'; box.innerHTML = `<b>床のかたまり #${c.id}</b><br>高さ ${c.y} m（${c.y0}〜${c.y1}）・広さ ${c.size} ㎡<br>点 (${n[0]}, ${n[1]}, ${n[2]})<br>` +
+    (c.elev ? `回って戻れる輪：${c.loop != null ? '輪' + c.loop : '<b style="color:#ff6b6b">入っていない</b>'}<br>ここから行ける高い床：${c.out}・ここへ来られる高い床：${c.inn}<br>地面から上がる所：${c.ups}・地面へ降りる所：${c.downs}<br>` +
+      (c.dead ? '<b style="color:#ff6b6b">行き止まり</b><br>' : '') + (c.cut ? '<b style="color:#ffc02e">要の床（取ると高い道が切れる）</b><br>' : '') : '') +
+    `つながり：${['climb', 'climbZ', 'leap', 'drop', 'down', 'ladder'].map(t => `${TYPES[t].name.split('（')[0]} ${cnt(t).length}`).join('・')}`; });
+const panel = document.getElementById('panel'), fold = document.getElementById('fold');
+const fit = () => { camera.aspect = innerWidth / innerHeight; const off = panel.style.display === 'none' ? 0 : 160; camera.setViewOffset(innerWidth, innerHeight, -off, 0, innerWidth, innerHeight); camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); fold.style.left = (panel.style.display === 'none' ? 10 : 316) + 'px'; fold.textContent = panel.style.display === 'none' ? '▶' : '◀'; };
+fold.onclick = () => { panel.style.display = panel.style.display === 'none' ? '' : 'none'; fit(); };
+addEventListener('resize', fit);
+const v3 = new THREE.Vector3();
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera);
+  if (EXTRA.labels.on && state.labels) for (const L of state.labels) { v3.copy(L.p).project(camera); const vis = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1; L.el.style.display = vis ? '' : 'none'; if (vis) { L.el.style.left = (v3.x + 1) / 2 * innerWidth + 'px'; L.el.style.top = (1 - v3.y) / 2 * innerHeight + 'px'; } } });
+const q = new URLSearchParams(location.search); if (q.get('data')) document.getElementById('variant').value = q.get('data');
+if (q.get('panel') === '0') panel.style.display = 'none'; fit();
+if (q.get('color')) document.querySelector(`[data-c="${q.get('color')}"]`)?.click();
+setView(q.get('view') || 'iso'); await load(document.getElementById('variant').value); if (q.get('color')) recolor();
+window.__routeMapReady = true;
+</script>
+</body>
+</html>

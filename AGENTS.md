@@ -105,6 +105,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - 三人称のカメラ（11/24、`docs/LOOK_FEEL_2026-11-24.md`）：視野角の既定 70°・走りで +8°（`camera-fov.js`。前の既定 88・16 のまま保存されている人は1回だけ移す）、追う距離 3.3 m・高さ −0.1 m（走ると −0.5 m。`dash-boost.js` の `camera`）。人物が画面下中央のスキル欄に隠れない高さにしてある。`?cam=old` で前。画面の四隅の暗がりは `screen-vignette.css`（`?vignette=0`）。
 - `server/` … Worker・D1（`server/README.md`）。`ranked-rules.js` … 順位の対象条件と版。
 - `hook-editor.html` … フック・壁ジャンプ候補のエディター（公開版には含めない）。
+- `tools/route-map/` … 旧市街の道のつながりの立体の図（`export.cjs` でデータ → `index.html`。`docs/ROUTE_MAP_2026-12-07.md`）。**道・足場を足す前に、町ぜんたいの網（回って戻れる輪・中央の屋上への集まり方）で見る。** 逃げるルートとして成立するかは `tools/escape-route.cjs`。
 - `tools/admin/` … 管理画面（地図・詰まり・プレイヤー）。`ADMIN_TOKEN` で既存のWorker APIを読む。`tools/heatmap/` はここへの転送。
 - **自動のかわしを続けるときは先に `docs/HANDOFF_AUTO_DODGE_2026-12-06.md`**（本人の評価「当初求めてた感じからずれてる」と、ずれの表・次にやること）。
 - **作業を引き継ぐときは先に `docs/HANDOFF_2026-11-24.md`**（11/24 の見た目の直しと次にやること。その前の経緯と残りは `docs/HANDOFF_2026-11-22.md`）。
