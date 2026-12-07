@@ -1,6 +1,7 @@
 // 走っていて止められる所を、実ゲームの物理で洗い出す（旧市街）。docs/MAP_POLISH_2026-11-22.md
 // 追手の経路の足場点（NAV）すべてから8方向へ、跳ばずに0.8秒走らせ（何もなければ4.7 m進む）、止まった位置を記録する。
 //   node tools/run-snags.cjs [出力.json] [間引き=1] [追加のクエリ]    全点で約25分（ソフトウェア描画）。間引き40なら約40秒。
+//   REGION=x0,x1,z0,z1 node tools/run-snags.cjs …                       その範囲の点だけ（足した物の周りの前後比べに。全点は途中でメモリが尽きることがある）。
 //   python3 tools/run-snags.py 出力.json                             壁・縁（意図どおり）と、小さい物に止められた所を仕分ける。
 // ほかのブラウザ検査と同時に回さない（固まる）。
 const fs=require('fs'),path=require('path'),{spawn}=require('child_process');
@@ -29,7 +30,8 @@ await page.evaluate(()=>{const g=__game,s=__skyInternals;for(const z of s.Jt){s.
 const nodes=await page.evaluate(()=>window.__nodes),boxes=await page.evaluate(()=>window.__boxes);
 const t0=Date.now();const base=await page.evaluate(()=>window.__probe(-8,8,8,1,0,.8));console.log('baseline',JSON.stringify(base),Date.now()-t0,'ms');
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[.7071,.7071],[-.7071,.7071],[.7071,-.7071],[-.7071,-.7071]];
-const sel=nodes.map((n,i)=>[i,n]).filter(([i,n])=>i%STRIDE===0&&Math.abs(n[0])<75&&Math.abs(n[2])<45&&n[1]>-6);
+const REG=process.env.REGION?process.env.REGION.split(',').map(Number):null;
+const sel=nodes.map((n,i)=>[i,n]).filter(([i,n])=>i%STRIDE===0&&Math.abs(n[0])<75&&Math.abs(n[2])<45&&n[1]>-6&&(!REG||(n[0]>=REG[0]&&n[0]<=REG[1]&&n[2]>=REG[2]&&n[2]<=REG[3])));
 console.log('nodes',nodes.length,'probing',sel.length);
 const res=[];for(let k=0;k<sel.length;k+=40){const chunk=sel.slice(k,k+40);const r=await page.evaluate(({chunk,DIRS})=>chunk.map(([i,n])=>DIRS.map(d=>window.__probe(n[0],n[1],n[2],d[0],d[1],.8))),{chunk,DIRS});chunk.forEach(([i,n],j)=>res.push({i,n,r:r[j]}));if(k%40===0)console.log(k,JSON.stringify(chunk[0][1]),((Date.now()-t0)/1000|0)+'s');}
 fs.writeFileSync(out,JSON.stringify({base,DIRS,boxes,res}));console.log('done',res.length,((Date.now()-t0)/1000|0)+'s');

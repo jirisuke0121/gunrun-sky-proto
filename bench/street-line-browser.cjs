@@ -32,7 +32,7 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
       edges: { startCanopy: direct(start, canopy), canopyStart: direct(canopy, start), canopyBeam: direct(canopy, beam).length, beamHouse: direct(beam, house), houseBeam: direct(house, beam) },
       chain: reach(start, house) && reach(house, start) };
   });
-  check(setup.built && setup.lineBoxes === 12 && setup.split === 2 && setup.upperNoRun, '?street=1 で足した箱が 14 個（1 回め 4・石柱の張り出し 1・壁A の張り出し 3・下屋 2 の体と屋根。6 回めで屋台・庇 2・物干し台・北の梁・荷車を外した）、壁A の 2 箱を上下に分け、上は壁走りなし', JSON.stringify({ 小物: setup.dress, 箱: setup.lineBoxes, 分けた壁: setup.split }));
+  check(setup.built && setup.lineBoxes === 14 && setup.split === 2 && setup.upperNoRun, '?street=1 で足した箱が 14 個（1 回め 4・石柱の張り出し 1・壁A の張り出し 3・下屋 3 の体と屋根＝7 回めで家 #67 の下屋を足した。6 回めで屋台・庇 2・物干し台・北の梁・荷車を外した）、壁A の 2 箱を上下に分け、上は壁走りなし', JSON.stringify({ 小物: setup.dress, 箱: setup.lineBoxes, 分けた壁: setup.split }));
   check(setup.laddersCut === 4 && !setup.wallLadder && setup.ladders === 6, '?street=1 でもはしごは 6 本（中央屋上の西と南西・家 #67・東の塔を外す。中央屋上の北・東の台・下の通路・建物の中の 6 本は残る）', `はしご ${setup.ladders} 本`);
   check(setup.eastBox === 0, '?street=1 でも東の台の上の箱は無い', `${setup.eastBox}`);
   check(setup.shelfNodes >= 8, '壁A の棚に経路の点が乗る', `${setup.shelfNodes} 点`);
@@ -144,6 +144,16 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
         { to: [-14.6, -8], jump: p => p.z <= -.2, arrive: p => shelf(p, -10.5, -3.3), floor: 3 },
         { to: [-19, -12], jump: p => p.z <= -9.75, arrive: p => near(p.y, 4.2) && p.x < -17.6, floor: 3 }]],
       '壁A：③ → 西へ跳んで家 #67 の屋根（7 m）': [[-14.5, 4.2, 6], [{ to: [-18, 6], jump: p => p.x <= -14.75, arrive: p => near(p.y, 7) && p.x < -16, floor: 3 }]],
+      // 7 回め：家 #67 の北の壁の下屋（2.6 m）＝壁A の通りの地面からの登り口。地面 → 下屋 → ② → ③ → #67 の屋根
+      ...Object.fromEntries([-18.9, -18, -17.1].map(x => [`下屋 #67：地面 x${x} → 下屋（2.6 m）→ 張り出し② → ③ → #67 の屋根`, [[x, 0, -.6], [
+        { to: [x, 2.4], jump: p => p.z >= .75, arrive: p => near(p.y, 2.6) && p.z > 1.7, floor: -1 },
+        { to: [-14.6, 1.3], jump: p => p.x >= -16.75, arrive: p => shelf(p, -.6, 2.5), floor: 1.5 },
+        { to: [-14.6, 6.8], jump: p => p.z >= 2.1, arrive: p => shelf(p, 5.2, 8.3), floor: 3 },
+        { to: [-18, 6], jump: p => p.x <= -14.75, arrive: p => near(p.y, 7) && p.x < -16, floor: 3 }]]])),
+      '下屋 #67：張り出し② → 西へ降りて下屋 → 地面': [[-14.6, 4.2, 2.1], [
+        { to: [-18, 2.35], jump: p => p.x <= -14.95, arrive: p => near(p.y, 2.6) && p.x < -16.6, floor: 1 },
+        { to: [-16.9, -.4], jump: p => p.z <= 1.95, arrive: p => near(p.y, 0) && p.z < .8 }]],
+      '下屋 #67：前の地面を走り抜ける（樽との間）': [[-22, 0, .2], [{ to: [-15, .2], arrive: p => p.x > -15.6 && near(p.y, 0) }]],
       '壁A：はしごの跡から屋上へ（通れないのが正しい）': [[-16.5, 0, -5.5], [{ to: [-13.5, -5.5], arrive: p => p.y > 3.9 }]],
       '壁A：地面の壁走り（棚の下を北へ）': [[-15, 0, -1.8], [{ to: [-15, -16], jump: p => p.z <= -3, arrive: p => p.z < -11.5 && p.y < 2.5, floor: -5 }]],
       '壁A：地面の壁走り（南の路地・棚 ③ の下を南へ）': [[-14.7, 0, 1.8], [{ to: [-14.7, 12], jump: p => p.z >= 2.6, arrive: p => p.z > 9, floor: -5 }]],
@@ -159,6 +169,8 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
   check(named('地面の壁走り').every(r => r.ok && r.states.includes('wallrun')), '壁A の地面の壁走りは棚の下で今のまま起きる', named('地面の壁走り').map(r => r.states).join(' | '));
   check(named('はしごの跡').every(r => !r.ok && !r.states.includes('ladder')), '壁A のはしごの跡では登れない（地面から屋上へ直行できない）', named('はしごの跡').map(r => `${r.states} 終 ${r.end}`).join(' | '));
   { const lean = named('下屋：').filter(r => !r.name.includes('通れないのが正しい')); check(lean.every(r => r.ok), `北の通りの下屋の道 ${lean.filter(r => r.ok).length}/${lean.length}`); }
+  { const g67 = named('下屋 #67：地面'); check(g67.every(r => r.ok), `壁A の通り：地面 → 家 #67 の下屋 → 張り出し → #67 の屋根 ${g67.filter(r => r.ok).length}/${g67.length}`); }
+  check(named('下屋 #67：張り出し②').every(r => r.ok) && named('下屋 #67：前の地面').every(r => r.ok), '家 #67 の下屋：張り出しから降りられ、前の地面を走り抜けられる');
   check(named('地面から北の下屋').every(r => !r.ok), '北の下屋（3.6 m）は地面からは人が登れない（南の下屋から跳び移る）', named('地面から北の下屋').map(r => `${r.states} 終 ${r.end}`).join(' | '));
   await close();
 
