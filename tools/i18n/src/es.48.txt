@@ -1,0 +1,4 @@
+# 2026-12-07 今夜の持ち場（マップ選び） docs/TONIGHT_POST_2026-12-07.md
+1078 Puesto de esta noche
+1079 Elige el puesto de esta noche
+1080 El vigía es alguien que vivió allí. Conoce los tejados.

@@ -29,6 +29,11 @@
   settings.addEventListener('click', () => $('bSettings')?.click());
   actions.append(rankButton, settings);
 
+  // 2026-12-07 (docs/TONIGHT_POST_2026-12-07.md): with the night-watch story, the map is "tonight's post": the button and the
+  // list say so, one line says who is sent there, and each map shows three in-engine night pictures (the whole place from
+  // the air, the roofs at running height, the thing only that map has) that cross-fade slowly. The pictures are fetched
+  // when the list is first opened, never on the home's first paint. ?dawn=0 keeps the plain wording (the pictures stay).
+  const dawn = window.skyDawn?.themed ? window.skyDawn : null;
   // Top left: the map (2026-12-04). The default is 旧市街 (index.html, the page players land on); 変更 opens the list and
   // moves to the chosen map's page. The choice is not remembered: opening the game again starts in 旧市街.
   // 暁鐘の寺 is a trial map: its runs are kept on the device only (no ranking yet, run-records.js / ranking.js).
@@ -37,16 +42,27 @@
     { id: 'temple', page: 'temple.html', name: '暁鐘の寺', line: '回廊と五重塔の寺。鐘を撞いて追手を落とす。', trial: true },
   ];
   const here = MAPS.find(m => m.id === hero.dataset.map);
-  const mapButton = make('button', { id: 'homeMapButton', type: 'button' }, `<small>マップ</small><b>${here ? here.name : '岩壁渓谷'}</b><span>変更</span>`);
+  const mapButton = make('button', { id: 'homeMapButton', type: 'button' }, `<small>${dawn ? '今夜の持ち場' : 'マップ'}</small><b>${here ? here.name : '岩壁渓谷'}</b><span>変更</span>`);
   mapButton.setAttribute('aria-haspopup', 'dialog'); mapButton.setAttribute('aria-expanded', 'false');
   const mapDialog = make('div', { id: 'homeMapDialog', hidden: true });
   mapDialog.setAttribute('role', 'dialog'); mapDialog.setAttribute('aria-modal', 'true'); mapDialog.setAttribute('aria-labelledby', 'homeMapTitle');
-  const mapCard = make('div', { className: 'home-map-card' }, '<h2 id="homeMapTitle">マップを選ぶ</h2>');
+  const mapCard = make('div', { className: 'home-map-card' });
+  const mapHead = make('header', { className: 'home-map-head' }, `<h2 id="homeMapTitle">${dawn ? '今夜の持ち場を選ぶ' : 'マップを選ぶ'}</h2>`);
+  const POST_SHOTS = 3, POST_VERSION = '20261207';
   const mapList = make('div', { className: 'home-map-list' });
   for (const m of MAPS) {
     const item = make('button', { type: 'button', className: 'home-map-item' },
       `<b>${m.name}</b>${m.trial ? '<small>試作</small>' : ''}${m === here ? '<em>選択中</em>' : ''}<span>${m.line}</span>`);
     item.dataset.map = m.id; if (m === here) item.setAttribute('aria-current', 'true');
+    const post = make('i', { className: 'home-map-post' }); post.setAttribute('aria-hidden', 'true');
+    for (let n = 1; n <= POST_SHOTS; n++) {
+      const img = make('img', { alt: '', decoding: 'async', draggable: false });
+      img.dataset.src = `./assets/lobby/post/${m.id}-${n}.webp?v=${POST_VERSION}`;
+      // a picture that does not arrive is dropped; with none left the map is still chosen by its name and line
+      img.addEventListener('error', () => { img.remove(); post.dataset.shots = String(post.children.length); if (!post.children.length) post.hidden = true; });
+      post.append(img);
+    }
+    post.dataset.shots = String(POST_SHOTS); item.prepend(post);
     item.addEventListener('click', () => {
       if (m === here) { closeMaps(); return; }
       const next = new URL(m.page, location.href), q = new URLSearchParams(location.search);
@@ -56,8 +72,14 @@
     mapList.append(item);
   }
   const mapClose = make('button', { type: 'button', className: 'home-map-close' }, '閉じる');
-  mapCard.append(mapList, mapClose); mapDialog.append(mapCard);
-  const openMaps = () => { if (window.__game && window.__game.mode !== 'menu') return; mapDialog.hidden = false; mapButton.setAttribute('aria-expanded', 'true'); (mapList.querySelector('[aria-current]') || mapClose).focus({ preventScroll: true }); };
+  mapHead.append(mapClose); mapCard.append(mapHead);
+  if (dawn) mapCard.append(make('p', { className: 'home-map-lead' }, '夜番に立つのは、そこで暮らしていた人。屋根の道を知っているから。'));
+  mapCard.append(mapList); mapDialog.append(mapCard);
+  // The first picture is also the box's background, so a map never shows an empty box while its turn has not come yet.
+  const loadPosts = () => { for (const img of mapList.querySelectorAll('img[data-src]')) {
+    if (img === img.parentElement.firstElementChild) img.parentElement.style.backgroundImage = `url('${img.dataset.src}')`;
+    img.src = img.dataset.src; delete img.dataset.src; } };
+  const openMaps = () => { if (window.__game && window.__game.mode !== 'menu') return; loadPosts(); mapDialog.hidden = false; mapButton.setAttribute('aria-expanded', 'true'); (mapList.querySelector('[aria-current]') || mapClose).focus({ preventScroll: true }); };
   function closeMaps() { if (mapDialog.hidden) return; mapDialog.hidden = true; mapButton.setAttribute('aria-expanded', 'false'); mapButton.focus({ preventScroll: true }); }
   mapButton.addEventListener('click', openMaps); mapClose.addEventListener('click', closeMaps);
   mapDialog.addEventListener('click', event => { if (event.target === mapDialog) closeMaps(); });
@@ -70,7 +92,6 @@
   const heading = make('header', { className: 'home-heading' }, '<h1>空中回廊<span>追跡</span></h1>');
   // 2026-11-29 (dawn.js): the 2 minutes are the end of the night, and the difficulty is how deep the night is.
   // The story (docs/STORY_2026-11-29.md): each night one runner is dropped into the town of the dead and draws them until sunrise.
-  const dawn = window.skyDawn?.themed ? window.skyDawn : null;
   const copy = make('div', { className: 'home-scene-copy' }, `<h2>${dawn ? '今夜の夜番は、きみだ。' : '屋根を跳び、ゾンビから2分間逃げ切れ。'}</h2><p>${dawn ? '夜明けまで死者を引きつけ、屋根を跳んで逃げ切れ。' : '跳ぶ。壁を走る。追跡を引き離す。'}</p>`);
   const difficulty = make('div', { id: 'homeDifficulty' });
   const selector = $('challengeDifficulty'); selector.hidden = true;
