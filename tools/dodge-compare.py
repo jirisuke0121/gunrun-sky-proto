@@ -8,7 +8,8 @@
 """
 import json, os, subprocess, sys
 
-FONT = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
+FONT = next((f for f in ['/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc', '/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf',
+                         '/usr/share/fonts/truetype/fonts-japanese-gothic.ttf'] if os.path.exists(f)), '')
 NAMES = {'wall': '壁キック', 'crowd': '頭を踏む', 'over': '倒立越え', 'kick': '蹴り', 'roll': '前転', 'slide': 'スライディング'}
 TITLES = {'pack': '群れ（正面に 3 体）', 'ledge': '段のそば（3 体）'}
 ENC = ['-c:v', 'libx264', '-crf', '21', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-r', '30']
@@ -16,7 +17,7 @@ ENC = ['-c:v', 'libx264', '-crf', '21', '-preset', 'veryfast', '-pix_fmt', 'yuv4
 
 def text(s, y, size=26, color='white'):
     s = s.replace(':', r'\:').replace("'", r"\'").replace('%', r'\%')
-    return f"drawtext=fontfile={FONT}:text='{s}':x=20:y={y}:fontsize={size}:fontcolor={color}:box=1:boxcolor=black@0.6:boxborderw=8"
+    return f"drawtext=fontfile={FONT}:text='{s}':x=232:y={y}:fontsize={size}:fontcolor={color}:box=1:boxcolor=black@0.6:boxborderw=8"
 
 
 def info(folder):
@@ -39,12 +40,13 @@ def scene(out, name, old, new, slow):
     (ro, no), (rn, nn) = info(old), info(new)
     n = max(no, nn)
     rate = 15 if slow else 30
-    title = TITLES.get(name, name) + ('　1/2 倍速' if slow else '　等速')
+    title = TITLES.get(name, name) + ('・1/2 倍速' if slow else '・等速')
     parts = []
     for i, (folder, run, count, tag, color) in enumerate([(old, ro, no, '前', 'white'), (new, rn, nn, '新', '0x9cf5c8')]):
         a, b = caption(tag, run)
         pad = f',tpad=stop_mode=clone:stop_duration={(n - count) / rate + .6:.2f}'
-        lines = [text(a, 14, 28, color), text(b, 60, 24, color)] + ([text(title, 496, 20)] if i == 0 else [])
+        # 左の欄（かわしの確認）と上の HUD に重ならない位置。
+        lines = [text(a + (f'　［{title}］' if i == 0 else ''), 66, 26, color), text(b, 110, 24, color)]
         parts.append(f"[{i}:v]scale=960:540{pad},{','.join(lines)}[v{i}]")
     graph = ';'.join(parts) + ';[v0][v1]vstack=inputs=2[v]'
     tmp = f'{out}.{name}.{"s" if slow else "n"}.mp4'
