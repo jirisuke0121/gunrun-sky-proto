@@ -101,3 +101,7 @@ p107 Kaydedilme: $1 (Japonya saati)
 p108 Şafağa $1 sn kaldı
 p109 Şafağa $1 kaldı
 p110 Rekoruna $1 pt kaldı
+p111 Şok dalgası, $1 tuşu. $2 kaldı. $3 m içindeki zombileri savurur. Kullanmak için bırak, iptal için dışarı kaydır
+p112 Şok dalgası! $1 zombi savruldu
+p113 Şok dalgası yok · 1 tane için $1 hareket daha yap
+p114 Can $1 · Şok dalgası $2 · Öldürme $3 (düşürme $4) · Zombiler $5

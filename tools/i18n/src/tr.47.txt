@@ -1,0 +1,19 @@
+# 2026-12-07 衝撃玉（閃光玉から作り替え）・分身は噛まれたら消える docs/SHOCK_DECOY_2026-12-07.md
+1060 Şok dalgası
+1061 Şok dalgası (başta 1): 8 m içindeki zombileri senden uzağa savurur ve 3 sn hareketsiz bırakır. Duvardan geçmez. Her 3 harekette +1 (en fazla 2)
+1062 Yem: 6 sn boyunca tüm zombiler yemin sen olduğunu sanıp onu kovalar. Isırılınca kaybolur. Tekrar kullanmak için 18 sn. Ekranın altındaki yuvarlak düğmeyle de kullanılır.
+1063 3 hareket (kayma, duvar koşusu, çıkıntıya tutunma, merdiven, zip hattı, kanca) tamamlamak +1 Şok dalgası verir (en fazla 2)
+1064 Şok dalgası yakındaki zombileri savurur,
+1065 En yakın düşman hedef alınır ve otomatik vurulur. Şok dalgası düğmesi yakındaki zombileri savurur.
+1066 Takipçileri savur ve kaç
+1067 Takipçiler yaklaşınca Şok dalgası kullan / 1
+1068 Yere serildiler. Şimdi kaç
+1069 Dalgayı bekle
+1070 Seni kovalıyorlar. Yaklaşınca Şok dalgası kullan
+1071 Yakınlar! Şok dalgasıyla savur
+1072 Şok dalgası yakındaki zombileri savurur ve sana kaçmak için zaman verir
+1073 Şok dalgası: yakındaki zombileri savurur
+1074 Savur
+1075 Şok dalgası! İsabet yok
+1076 Hareket için Şok dalgası +1
+1077 Yem ısırıldı ve kayboldu

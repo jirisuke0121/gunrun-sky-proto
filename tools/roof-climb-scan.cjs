@@ -3,9 +3,9 @@
 //   node tools/roof-climb-scan.cjs [出力.json（既定は一時フォルダ）] [間引き=1]    全点で約 1〜2 分（ソフトウェア描画・描かずに __game.advance で進める）
 //   環境変数：PORT（既定 8854）・MAX_RISE（既定 5.2 m。3.5 m を超える分は「人は 3.2 m まで」の検査用）・QUERY（追加のクエリ。例 &awnings=old）・BOX=12,40（箱の番号で絞る）
 // 出発は縁の外 2.6 m（無ければ 1.0 m）の床（追手の経路の点がある床）。高さの差 0.5 m〜MAX_RISE を試す（寺の集計と同じ 0.5〜3.5 m は別に数える）。追手はいない。
-// 壁の駆け上がり（enhancements.js の oldTownTick）は requestAnimationFrame で動き、__game.advance では走らないので、ここで同じ式を 60 Hz（2 歩に 1 回）でまねる。
-//   12/06：本物の oldTownTick（requestAnimationFrame を待って進める）と 73 走を比べ、登れた／登れないは 73 走とも一致。
-//   KICK=0 でまねを止める（駆け上がり無しの比較）。日よけ布の跳ね返り（同じ関数・12/06 に撤去）はまねない。空中で上向きの速さが 1.5 m/s 以上急に増えた走り（跳ね返り・ジャンプ台など）は登れた数に入れない。
+// 壁の駆け上がり（enhancements.js の oldTownTick）は requestAnimationFrame で動き、__game.advance では走らないので、本物の判定 __skyOldTown.kickStep を 60 Hz（2 歩に 1 回）で呼ぶ（12/06 から 3.25 m の上限つき。QUERY=&kickCap=0 で前の約 4.8 m）。
+//   12/06：前はここで同じ式をまねていた（本物と 73 走を比べて一致）。上限を入れたので本物を呼ぶ形にした。
+//   KICK=0 で駆け上がりを呼ばない（駆け上がり無しの比較）。日よけ布の跳ね返り（同じ関数・12/06 に撤去）はまねない。空中で上向きの速さが 1.5 m/s 以上急に増えた走り（跳ね返り・ジャンプ台など）は登れた数に入れない。
 // 「登れた」＝その箱の真上（縁から体の半径の内側）に、跳んだあとの着地・よじ登りで立った。はしご・ロープ・フック・壁走りを使った走り、跳ばずに歩いて（段差の乗り越え）上がった走りは数えない。
 // 出発の床：登れた跳びの踏み切りの床（最後に立っていた床）。高さ（面 − 踏み切りの床）が 3.25 m を超えたら「3.2 m の決まり」の違反として出す（寺の MAX_UP と同じ）。
 const fs = require('node:fs'); const path = require('node:path'); const os = require('node:os'); const { open } = require('./temple/harness.cjs');
@@ -53,19 +53,9 @@ const fs = require('node:fs'); const path = require('node:path'); const os = req
     const clear = () => { for (const z of g.zombies) { s.ue.remove(z.m.root); if (z.pool) s.ue.remove(z.pool); } g.zombies.length = 0; };
     clear(); g.SCR.off = g.PACE.off = g.MARK.off = true;
     Object.assign(g.S, { sendLog: false, gunOn: false, autoFire: false, aimAuto: false, stalkerOn: false, stalker2: false, dropShare: 0 });
-    // 壁の駆け上がり（enhancements.js の oldTownTick と同じ式）
-    const solidTopAhead = (px, pz, feet) => { let top = -1e9; for (const b of J) { if (b.off || b.type === 'prop' || b.type === 'rail') continue; if (px > b.minX && px < b.maxX && pz > b.minZ && pz < b.maxZ && b.minY < feet + 1.2 && b.maxY > feet + 0.4) top = Math.max(top, b.maxY); } return top; };
-    let kickUsed = false;
-    const kickTick = () => {
-      if (c.onGround) { kickUsed = false; return null; }
-      if (c.state !== 'normal' || kickUsed) return null;
-      const sp = Math.hypot(c.vel.x, c.vel.z); if (!(sp > 3.5 && c.vel.y > -2.5)) return null;
-      const dx = c.vel.x / sp, dz = c.vel.z / sp, y = c.pos.y, top = solidTopAhead(c.pos.x + dx * 0.6, c.pos.z + dz * 0.6, y), h = top - y;
-      if (!(h > U.mantleReach + 0.05 && h <= U.mantleReach + 1.6)) return null;
-      kickUsed = true; const need = h - U.mantleReach + 0.45;
-      c.vel.y = Math.max(c.vel.y, Math.sqrt(2 * U.gravity * need)); c.vel.x = dx * Math.min(sp, 3); c.vel.z = dz * Math.min(sp, 3);
-      return { y: Math.round(y * 100) / 100, h: Math.round(h * 100) / 100 };
-    };
+    // 壁の駆け上がり：enhancements.js の本物の判定（__skyOldTown.kickStep。12/06 から 3.25 m の上限つき、?kickCap=0 で前）を 2 歩に 1 回呼ぶ。
+    // 本物の oldTownTick は requestAnimationFrame で動き、__game.advance では走らないので、ここから呼ぶ（60 Hz 相当）。
+    const kickTick = () => window.__skyOldTown.kickStep();
     const r2 = v => Math.round(v * 100) / 100;
     window.__climbRun = (p, st, before, kickOn) => {
       const b = J[p.i], [dx, dz] = p.dir, yaw = Math.atan2(-dx, -dz), R = (c.r || 0.3) - 0.02;
@@ -77,7 +67,7 @@ const fs = require('node:fs'); const path = require('node:path'); const os = req
       Object.assign(c, { jumpBuf: 0, coyote: 0, slideBuf: 0, slideCD: 0, catchCD: 0, hookPressed: false, crouchPressed: false, invuln: -1, edgeJump: false, edgeOff: null });
       for (let i = 0; i < 12; i++) g.advance(dt);
       if (Math.abs(c.pos.y - st.fh) > 0.5 || !c.onGround) return { bad: true };
-      kickUsed = false; key('KeyW', 'keydown');
+      key('KeyW', 'keydown');
       let jumped = false, groundY = c.pos.y, takeoffY = c.pos.y, hop = null, kick = null, boost = 0, dash = 0, other = '', res = null, landT = -1, prevVy = c.vel.y;
       const states = new Set();
       for (let i = 0; i < 120 * 2.4; i++) {

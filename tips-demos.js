@@ -23,8 +23,8 @@
       steps: [[0, '青緑の矢印がある壁へ'], [1.3, '壁沿いに前へ進む'], [2.4, '金色の合図で跳び出す']],
       draw: t => { g.fillStyle = 'rgba(150,170,190,.2)'; g.fillRect(90, 40, 200, 40); const o = (t * 40) % 20; g.strokeStyle = TEAL; g.lineWidth = 2; for (let x = 80 + o; x < 250; x += 20) { if (x < 100) continue; g.beginPath(); g.moveTo(x, 70); g.lineTo(x + 7, 74); g.lineTo(x, 78); g.stroke(); } g.fillStyle = GOLD; g.beginPath(); g.moveTo(262, 70); g.lineTo(272, 74); g.lineTo(262, 78); g.fill(); } },
     items: { name: 'アイテム', dur: 4.2, noGhost: true, plat: [],
-      steps: [[0, '閃光玉：近くのゾンビを数秒止める'], [1.4, '分身：追手をおびき寄せる'], [2.8, '救済：安全な高台へ自動で逃げる']],
-      draw: t => { const cx = [80, 190, 300], cs = [GOLD, TEAL, GREEN], nm = ['閃光玉', '分身', '救済'], a = Math.floor(Math.min(t, 4.19) / 1.4); g.font = '500 12px sans-serif'; g.textAlign = 'center';
+      steps: [[0, '衝撃玉：近くのゾンビを吹き飛ばす'], [1.4, '分身：追手をおびき寄せる'], [2.8, '緊急退避：安全な高台へ自動で逃げる']],
+      draw: t => { const cx = [80, 190, 300], cs = [GOLD, TEAL, GREEN], nm = ['衝撃玉', '分身', '緊急退避'], a = Math.floor(Math.min(t, 4.19) / 1.4); g.font = '500 12px sans-serif'; g.textAlign = 'center';
         for (let i = 0; i < 3; i++) { const on = i === a; g.lineWidth = on ? 4 : 2; g.strokeStyle = cs[i]; g.globalAlpha = on ? 1 : .45; g.beginPath(); g.arc(cx[i], 62, on ? 30 + 2 * Math.sin(t * 9) : 26, 0, 7); g.stroke(); g.fillStyle = cs[i];
           if (i === 0) { g.beginPath(); g.moveTo(cx[i] + 4, 48); g.lineTo(cx[i] - 8, 66); g.lineTo(cx[i], 66); g.lineTo(cx[i] - 4, 78); g.lineTo(cx[i] + 8, 58); g.lineTo(cx[i], 58); g.fill(); }
           if (i === 1) { g.beginPath(); g.arc(cx[i] - 8, 60, 6, 0, 7); g.arc(cx[i] + 8, 60, 6, 0, 7); g.fill(); g.fillRect(cx[i] - 13, 67, 10, 9); g.fillRect(cx[i] + 3, 67, 10, 9); }

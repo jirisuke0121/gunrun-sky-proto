@@ -3,11 +3,11 @@ import { installRunRecords } from './run-records.js?v=20261204-temple-board-v1';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
 import { createSwing } from './parkour-swing.js?v=20261122-no-swing-boost-v1';
 import { installRanking } from './ranking.js?v=20261204-temple-board-v1';
-import { createFlashbang } from './flashbang.js?v=20261126-soft-v1';
+import { createFlashbang } from './flashbang.js?v=20261207-shock-v1';
 import { installSkillDock } from './player-skills.js?v=20261113-viewport-v1';
-import { installPlayerClarity } from './player-clarity.js?v=20261206-manual-v1';
+import { installPlayerClarity } from './player-clarity.js?v=20261207-rescue-urge-v1';
 import { installSkillReady } from './skill-ready.js?v=20261206-ready-v1';
-import { createDecoy } from './skill-decoy.js?v=20261113-hud-v1';
+import { createDecoy } from './skill-decoy.js?v=20261207-shock-v1';
 import { createZombieClimb } from './zombie-climb.js?v=20261204-temple-perf-v1';
 import { createZombieRouting } from './zombie-routing.js?v=20261122-no-intro-v1';
 import { createZombieTypes } from './zombie-types.js?v=20261206-dog-v1';
@@ -48,7 +48,7 @@ if (knifeRule) {
   );
   knifeRule.insertAdjacentHTML('afterend', '<li>銃は射線が通る近い敵を自動で狙って撃ち、弾切れ時は自動装填。HGで開始。SG・SMG・MGは10秒ごとに屋根・上層へ補給される（最大5個）</li>' +
     '<li>連射すると弾がブレる。HG・SMG・MGの自動射撃は近距離で連射、中距離で短い連射、遠距離で単発に切り替わる。少し休むと精度が戻る。</li>' +
-    '<li>技（スライド・壁走り・縁つかみ・はしご・ジップライン・フック）を3回決めると閃光弾+1（最大2個）</li>' +
+    '<li>技（スライド・壁走り・縁つかみ・はしご・ジップライン・フック）を3回決めると衝撃玉+1（最大2個）</li>' +
     (AWNINGS_OLD ? '<li>少し高い壁に走って跳ぶと、壁を蹴って駆け上がる。日よけ布に落ちると大きく跳ねる</li>' : '<li>少し高い壁に走って跳ぶと、壁を蹴って駆け上がる</li>') +
     '<li><kbd>H</kbd> 自己ベストのときの走りを青い人影（ゴースト）で表示・非表示</li>');
 }
@@ -1001,7 +1001,7 @@ window.__skyGhost = window.skyReplay;
     // roof sheds: [x0, z0, x1, z1, top, base, 'shed']
     [-70, -12, -67, -8, 5.2, 3, 'shed'], [-61, -12, -58.5, -9.5, 6.4, 4.2, 'shed'],
     [-25, -12, -22, -9.5, 6.4, 4.2, 'shed'], [-56, 1.5, -54.2, 3.5, 5.4, 3.4, 'shed'],
-  ];
+  ].filter((h) => !(window.SKY_PRUNED_HOUSES || []).some((p) => p[0] === h[0] && p[1] === h[1] && p[2] === h[2] && p[3] === h[3]));   // map-prune.js が外した箱の皮（壁・屋根）は描かない
   const inside = (x, z, skip) => houses.some((h) => h !== skip && !h[6] && x > h[0] - 0.05 && x < h[2] + 0.05 && z > h[1] - 0.05 && z < h[3] + 0.05);
   // Camera clearance follows the visible roof/eave, including its small
   // overhang. Player collision intentionally retains the original dimensions.
@@ -1157,6 +1157,39 @@ window.__skyGhost = window.skyReplay;
     return top;
   };
   let kickUsed = false, prevY = c.pos.y, wasGround = true, airMinVy = 0;
+  // 壁の駆け上がりの上限（12/06、本人の判断。docs/OLD_TOWN_SWEEP_2026-12-06.md）：人がよじ登れるのは「最後に立った床」から 3.25 m まで
+  // （AGENTS.md の 3.2 m の決まり・寺の temple-world.js の MAX_UP と同じ数）。それより高い縁へは蹴らない。
+  // 床に数えるのは、地面に立った高さと、はしご・フック・ロープ・壁走り・縁につかまる等（normal 以外）の最後の高さ。
+  // 跳ね台・爆風樽・ジャンプガンなどで空中で急に上向きに押されたあとは断らない（寺と同じ）。?kickCap=0 で前（約 4.8 m まで）。
+  const KICK_CAP = new URLSearchParams(location.search).get('kickCap') !== '0', KICK_MAX_RISE = 3.25;
+  let kickFloor = c.pos.y, kickVy = c.vel.y, kickAir = false;
+  const kickStats = { capped: 0 };
+  function kickStep() {
+    if (c.onGround) { kickUsed = false; kickFloor = c.pos.y; kickVy = c.vel.y; kickAir = false; return null; }
+    if (c.state !== 'normal') { kickFloor = c.pos.y; kickVy = c.vel.y; kickAir = false; return null; }
+    // 着地の一瞬を描画のコマの間に取りこぼしても（低い fps・置き直し）、今より下に床があったことは確か：床を今の高さまで下げる。
+    kickFloor = Math.min(kickFloor, c.pos.y);
+    // 空中で押し上げられた（跳ね台 11 m/s・爆風樽 11〜14 m/s・ジャンプガン・布）。地面から跳んだ直後の 1 コマ目は数えない（kickAir）。
+    // 地面からの打ち上げ（ふつうのジャンプ 7.2 m/s より明らかに速い）も同じ。
+    if (kickAir ? c.vel.y > kickVy + 4 : c.vel.y > U.jumpVel + 1.5) kickFloor = -Infinity;
+    kickVy = c.vel.y; kickAir = true;
+    if (kickUsed) return null;
+    const sp = Math.hypot(c.vel.x, c.vel.z);
+    if (!(sp > 3.5 && c.vel.y > -2.5)) return null;
+    const dx = c.vel.x / sp, dz = c.vel.z / sp, y = c.pos.y;
+    const top = solidTopAhead(c.pos.x + dx * 0.6, c.pos.z + dz * 0.6, y), h = top - y;
+    if (!(h > U.mantleReach + 0.05 && h <= U.mantleReach + 1.6)) return null;
+    if (KICK_CAP && top - kickFloor > KICK_MAX_RISE) { kickStats.capped++; return null; }
+    let need = h - U.mantleReach + 0.45;
+    // 蹴りで届く高さも抑える：頂点の足が「床 + 3.25 m − つかめる高さ 2 m」を超えると、手前の縁より奥の高い縁までつかめる
+    // （12/06 の測定：3.0 m の縁へ蹴って 3.4 m の箱に上がった）。抑えた蹴りが今の上向きより弱ければ蹴らない。
+    if (KICK_CAP) { need = Math.min(need, kickFloor + KICK_MAX_RISE - U.mantleReach - y); if (!(need > 0) || Math.sqrt(2 * U.gravity * need) <= c.vel.y) { kickStats.weak = (kickStats.weak || 0) + 1; return null; } }
+    kickUsed = true;
+    c.vel.y = Math.max(c.vel.y, Math.sqrt(2 * U.gravity * need)); kickVy = c.vel.y;
+    c.vel.x = dx * Math.min(sp, 3); c.vel.z = dz * Math.min(sp, 3);
+    Tt.wall(); stats.kicks++;
+    return (kickStats.last = { y: Math.round(y * 100) / 100, h: Math.round(h * 100) / 100, top: Math.round(top * 100) / 100, floor: Math.round(kickFloor * 100) / 100 });
+  }
   const awningY = (a, z) => a[4] + (a[5] - a[4]) * (z - a[2]) / (a[3] - a[2]);
   const stats = { kicks: 0, bounces: 0 };
 
@@ -1224,24 +1257,13 @@ window.__skyGhost = window.skyReplay;
           }
         }
       }
-      // Wall kick-up: running into a wall a little too tall to grab.
-      if (!kickUsed && sp > 3.5 && c.vel.y > -2.5) {
-        const dx = c.vel.x / sp, dz = c.vel.z / sp;
-        const top = solidTopAhead(c.pos.x + dx * 0.6, c.pos.z + dz * 0.6, y);
-        const h = top - y;
-        if (h > U.mantleReach + 0.05 && h <= U.mantleReach + 1.6) {
-          kickUsed = true;
-          const need = h - U.mantleReach + 0.45;
-          c.vel.y = Math.max(c.vel.y, Math.sqrt(2 * U.gravity * need));
-          c.vel.x = dx * Math.min(sp, 3); c.vel.z = dz * Math.min(sp, 3);
-          Tt.wall(); stats.kicks++;
-        }
-      }
     }
+    // Wall kick-up: running into a wall a little too tall to grab (kickStep, above; capped at 3.25 m over the last floor).
+    kickStep();
     prevY = c.pos.y;
   }
   requestAnimationFrame(oldTownTick);
-  window.__skyOldTown = { stats, awnings, houses };
+  window.__skyOldTown = { stats, awnings, houses, kickStep, kickStats, KICK_CAP, KICK_MAX_RISE };
 }
 
 // ---- iPhone (Safari) zoom guard ----------------------------------------

@@ -111,8 +111,9 @@
   }
 
   function buildTown(game, Color) {
-    // A wall that street-line.js cut in two storeys (?street=1) is painted as the one wall it was: lookLike = the lower box (same tone), lookTop = the original top.
-    const boxes = game.jn.map((box, index) => ({ box, index: box.lookLike ? game.jn.indexOf(box.lookLike) : index, role: boxRole(box) })).filter(entry => entry.role !== 'skip');
+    // street-line.js (?street=1). A wall cut in two storeys is painted as the one wall it was: lookLike = the lower box (same tone), lookTop = the original top.
+    // A lean-to against a house is painted as part of that house: lookPart = a box of the house (its plaster and tone; it does not join or split buildings).
+    const boxes = game.jn.map((box, index) => ({ box, index: box.lookLike || box.lookPart ? game.jn.indexOf(box.lookLike || box.lookPart) : index, role: boxRole(box) })).filter(entry => entry.role !== 'skip');
     const cell = 6, grid = new Map(), key = (i, j) => i * 4096 + j;
     for (const entry of boxes) {
       const b = entry.box;
@@ -122,7 +123,7 @@
         }
     }
     // Group wall boxes into buildings: volumes that overlap, or are stacked on top of each other.
-    const walls = boxes.filter(entry => entry.role === 'wall' && entry.box.type !== 'beam');
+    const walls = boxes.filter(entry => entry.role === 'wall' && entry.box.type !== 'beam' && !entry.box.lookPart);   // lookPart boxes take the building of the box they name (below)
     const parent = new Map(walls.map(entry => [entry, entry]));
     const find = (x) => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
     const union = (x, y) => { x = find(x); y = find(y); if (x !== y) parent.set(y, x); };
@@ -150,6 +151,7 @@
       cluster.minZ = Math.min(cluster.minZ, entry.box.minZ); cluster.maxZ = Math.max(cluster.maxZ, entry.box.maxZ);
       cluster.minY = Math.min(cluster.minY, entry.box.minY);
     }
+    { const entryOf = new Map(boxes.map(entry => [entry.box, entry])); for (const entry of boxes) if (entry.role === 'wall' && entry.box.lookPart) entry.cluster = entryOf.get(entry.box.lookPart)?.cluster || null; }
     // Small wall pieces (ledges, chimneys) join the building they touch; loose ones keep their colour.
     for (const entry of boxes) {
       if (entry.role !== 'wall' || entry.cluster) continue;

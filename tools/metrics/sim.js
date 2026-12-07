@@ -18,6 +18,7 @@ window.__sim = (opts = {}) => {
       const px = q.x + dx * .9, pz = q.z + dz * .9, feet = q.y + .9; let top = -1e9;
       for (const b of JJ) if (px > b.minX && px < b.maxX && pz > b.minZ && pz < b.maxZ && b.minY < feet + 1.2 && b.maxY > feet + .4) top = Math.max(top, b.maxY);
       const h = top - feet; if (!(h > mr + .05 && h <= mr + 1.6)) continue;
+      if (window.__skyOldTown.KICK_CAP && top - q.y > window.__skyOldTown.KICK_MAX_RISE) continue;   // 12/06：駆け上がりは最後に立った床から 3.25 m まで
       const v = G.nodeAt(px + dx * .6, top + .1, pz + dz * .6); if (v < 0 || Math.abs(nodes[v].y - top) > .3) continue;
       P[q.id].push([v, 1.1, 'kick', 1, h, 0]);
     }
