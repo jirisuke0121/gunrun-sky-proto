@@ -80,6 +80,11 @@
   const LEANTOS = [
     { id: 'leanto-north', minX: -29.4, maxX: -25.3, minZ: -2.5, maxZ: -1, top: 3.6, out: [0, -1], bays: 2, house: [-26.5, 2] },   // #24・#25 の北の壁。3.6 m＝人は地面からは登れない（南から跳び移る）・追手は登れる・#25 の屋根から降りられる
     { id: 'leanto-south', minX: -26.2, maxX: -23.0, minZ: -6.5, maxZ: -5.2, top: 3.0, out: [0, 1], bays: 1, house: [-27, -9] },  // #12 の南の壁（向かい）
+    // 7 回め（12/07。動画 4:58〜5:45 の「地面 → 軒 → 張り出し → 屋根」を壁の物だけで）：壁A の通りには、地面から張り出しへ上がる壁の物が無かった
+    //   （上がるには通りの端の階段 → 窓破りの台）。家 #67 の北の壁（外したはしご h67 の所）に下屋 2.6 m を付ける：
+    //   地面 → 下屋 2.6 m → 1.3 m 跳んで扉の上の張り出し② 4.2 m → ③ → #67 の屋根 7 m → 中央の屋上 8 m。爆風樽から 4.2 m・頭上の板の坂は 6.8 m 以上。
+    //   はしご h67 を残すとき（?ladderCut=0 など）は置かない。
+    ...(LADDER_CUT.includes('h67') ? [{ id: 'leanto-67', minX: -19.6, maxX: -16.4, minZ: 1.7, maxZ: 3, top: 2.6, out: [0, -1], bays: 2, house: [-18, 5] }] : []),
   ].map(o => ({ ...o, thick: .15 }));
   const info = { mode: OFF ? 'off' : LINE ? 'line' : 'dress', DRESS, START, CANOPY, STEP, BEAM, HOUSE, POLES, LEDGE, KIOSKS, AWNINGS, BALCONY, WALL_A, SHELVES, LEANTOS, LADDER_CUT, laddersCut: 0, dressed: 0, split: 0, built: false };
 
