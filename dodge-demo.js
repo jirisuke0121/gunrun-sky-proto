@@ -29,8 +29,11 @@ const PACK = {
   // 段の上がはっきり良い所（平らな着地より 0.3 s 以上長い）。配置は、見つかるまで順に試す（正面に広がる 3 体 → 前後の挟み → 横と正面）。
   // clock：追手の速さは時間で上がる（ノーマル 6.0 → 6.8 m/s）。始まってすぐは遅く、平らな着地で足りるので段は選ばれない。
   // この場面だけ、時計を 1 分経過に進めてから置く（ランは残り 1 分になる）。
-  ledge: { clock: 60, layouts: [[[1.1, 0, { atkT: .15 }], [3.4, 1.6], [3.6, -1.8]], [[1.1, 0, { atkT: .15 }], [-3.2, 0], [-4.8, .8]], [[0, 1.1, { atkT: .15 }], [3, 1.5], [4.5, -1]]], open: 0,
-    want: (choice, to, at, margin = .3) => choice.terrain && to.y > at.y + .5 && choice.respite >= choice.flat + margin },
+  ledge: { clock: 60, tries: 8000, layouts: [[[1.1, 0, { atkT: .15 }], [3.4, 1.6], [3.6, -1.8]], [[1.1, 0, { atkT: .15 }], [-3.2, 0], [-4.8, .8]], [[0, 1.1, { atkT: .15 }], [3, 1.5], [4.5, -1]]], open: 0,
+    want: (choice, to, at, margin = .3) => choice.terrain && to.y > at.y + .5 && choice.respite >= choice.flat + margin,
+    // 追手の歩き出しは毎回少し違い（歩きの乱数）、平らな着地が「十分」の線（1.0 s）の際だと答えが変わる。
+    // 場所を決める前に実際に 3 回動かし（歩きの乱数を変えて）、3 回とも段に着く所だけを使う。
+    live: (choice, dy) => choice.terrain && dy > .5 && choice.flat < .9 },
 };
 
 if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
@@ -170,8 +173,8 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
       const spot = packSpot(kind);
       if (!spot) { say(`この地図では「${label(kind)}」の場所が見つかりませんでした`); return false; }
       if (seed !== undefined) { let st = seed >>> 0; Math.random = () => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-      if (PACK[kind].clock && g.GAME.t < PACK[kind].clock) g.GAME.t = PACK[kind].clock;
-      return placeSpec({ ...spot, kind, label: `${label(kind)}：動かずに待つ → かわした後、追いつかれるまでの秒数が下に出ます${PACK[kind].clock ? '（追手の速さは 1 分経過に合わせています）' : ''}` });
+      if (PACK[kind].clock) g.GAME.t = PACK[kind].clock;   // 毎回ちょうどこの時刻（追手はランが進むほど速く、時刻が違うと答えが変わる）
+      return placeSpec({ ...spot, kind, fresh: !!PACK[kind].live, label: `${label(kind)}：動かずに待つ → かわした後、追いつかれるまでの秒数が下に出ます${PACK[kind].clock ? '（追手の速さは 1 分経過に合わせています）' : ''}` });
     }
     const spot = findSpot(kind);
     if (!spot) { say(`この地図では「${label(kind)}」の場所が見つかりませんでした`); return false; }
@@ -199,7 +202,7 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     if (!g || g.mode !== 'play') return false;
     clearOthers(); follow = null;
     // 追手は使い回す（作り直すと、続けて何千回も置く測定でメモリを使い切る）。余った分だけ片付ける。
-    [...own].filter(z => !z.remove).slice(spec.zombies.length).forEach(park);
+    [...own].filter(z => !z.remove).slice(spec.fresh ? 0 : spec.zombies.length).forEach(park);   // fresh：場面を見せるときは作り直す（使い回した追手は前の動きの続きを持っていて、同じ場面でも答えが変わった）
     home(spec.at, spec.yaw || 0);
     spec.zombies.forEach((q, i) => put(zombie(i), q.x, q.y ?? spec.at.y, q.z, q.extra));
     last = spec.kind || 'custom';
@@ -213,15 +216,15 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     const g = game(), s = sky(), c = g.P, nodes = g.NAV?.nodes || [], P = PACK[kind], A = window.skyAutoDodge;
     const keep = { x: c.pos.x, y: c.pos.y, z: c.pos.z, yaw: c.yaw }, mode = A.planMode;
     const stand = (x, y, z) => floorAt(x, z, y) && s.oe(x, y + .05, z, .32, 1.8);
-    if (P.clock && g.GAME.t < P.clock) g.GAME.t = P.clock;
-    let seed = 20261206, best = null, layout = null;
+    if (P.clock) g.GAME.t = P.clock;
+    let seed = 20261206, best = null, layout = null, lives = 0;
     const rand = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     A.planMode = 'edge';
     // 直前の場面のかわしが残っていると（着地の直後など）答えが変わるので、まっさらにしてから探す。
     A.reset(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel();
     try {
       // 追手の速さは時間で上がるので、差（margin）が僅かな場所は時刻で答えが変わる。見つからなければ差 0 でもう一度。
-      for (const margin of [undefined, 0]) { for (layout of P.layouts || [P.zombies]) { seed = 20261206; for (let tries = 0; tries < 4000 && !best; tries++) {
+      for (const margin of [undefined, 0]) { for (layout of P.layouts || [P.zombies]) { seed = 20261206; for (let tries = 0; tries < (P.tries || 4000) && !best; tries++) {
         const n = nodes[Math.floor(rand() * nodes.length)], yaw = Math.floor(rand() * 8) * TAU / 8;
         if (!n || Math.abs(n.x) > 70 || Math.abs(n.z) > 40) continue;
         const at = { x: n.x, y: n.y + .001, z: n.z }, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
@@ -242,11 +245,12 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
         c.pos.set(at.x, at.y, at.z); c.vel.set(0, 0, 0); c.yaw = yaw; c.state = 'normal'; c.onGround = true;
         // 噛まれるまでに残りの 2 体は 1 m ほど寄るので、寄せた位置でも同じ答えになる所だけ。
         let ok = true;
-        for (const pull of [0, 1]) {
+        for (const pull of P.live ? [0] : [0, 1]) {
           zombies.forEach((q, i) => { const d = Math.hypot(q.x - at.x, q.z - at.z) || 1, k = i ? Math.max(0, d - pull) / d : 1; put(zombie(i), at.x + (q.x - at.x) * k, at.y, at.z + (q.z - at.z) * k, q.extra); });
           const pv = A.preview(zombie(0)), choice = A.lastChoice;
           if (!(pv && choice && P.want(choice, pv.to, at, margin))) { ok = false; break; }
         }
+        if (ok && P.live && (lives++ >= 60 || !liveCheck({ at, yaw, zombies }, P))) ok = false;
         if (ok) best = { at, yaw, zombies };
       } if (best) break; } if (best) break; }
     } finally {
@@ -256,6 +260,28 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     }
     if (best) spots[kind] = best;   // 見つからなかったときは覚えない（次に選んだときに探し直す）
     return best;
+  }
+  // 場面を実際に動かして確かめる（かわしが出て着地するまで）。歩きの乱数を変えて 3 回。
+  function liveCheck(spec, P) {
+    const g = game(), c = g.P, A = window.skyAutoDodge, t0 = g.GAME.t, life = c.life, shown = last, run = window.__dodgeDemoRun;
+    let ok = true;
+    const random = Math.random;
+    for (let rep = 0; rep < 3 && ok; rep++) {
+      let st = rep + 1;
+      Math.random = () => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      g.GAME.t = P.clock || t0;
+      placeSpec({ ...spec, fresh: true, label: ' ' });
+      const n0 = A.counts.dodges;
+      let i = 0;
+      for (; i < 60 && A.counts.dodges === n0; i++) g.advance(1 / 60);
+      const choice = A.counts.dodges > n0 && A.lastChoice;
+      for (i = 0; choice && i < 150 && (A.flying || !c.onGround); i++) g.advance(1 / 60);
+      ok = !!choice && c.life >= life && P.live(choice, c.pos.y - spec.at.y);
+    }
+    Math.random = random;
+    g.GAME.t = t0; g.GAME.over = false; c.life = life; c.invuln = 0; last = shown; window.__dodgeDemoRun = run;
+    A.reset(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel(); window.skyDodgeShow?.reset?.();
+    return ok;
   }
   // 自由：今いる所の周り 6〜8 m に 3 体。離れすぎたら近くへ戻す。
   function freeScene() {
