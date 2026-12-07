@@ -13,10 +13,10 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
 (async () => {
   // 1) 当たり箱
   let a = await open({ page: 'index.html', port: 8881, query: '&street=0' }); const off = await boxes(a.page); const offInfo = await a.page.evaluate(() => window.SKY_STREET_LINE); await a.close();
-  a = await open({ page: 'index.html', port: 8882, query: '' }); const def = await boxes(a.page); const defInfo = await a.page.evaluate(() => ({ ...window.SKY_STREET_LINE, look: window.skyLookInfo, ladders: __game.LADDERS.length, wallLadder: __game.LADDERS.some(l => l.x === -14 && l.z === -5.5) })); await a.close();
+  a = await open({ page: 'index.html', port: 8882, query: '' }); const def = await boxes(a.page); const defInfo = await a.page.evaluate(() => ({ ...window.SKY_STREET_LINE, look: window.skyLookInfo, eastBox: __game.solids.filter(b => b.minX === 43 && b.minY === 4.4 && b.maxY === 6.6 && b.minZ === 9).length, ladders: __game.LADDERS.length, wallLadder: __game.LADDERS.some(l => l.x === -14 && l.z === -5.5) })); await a.close();
   check(off === def, '既定と ?street=0 で当たり箱が同じ', `箱 ${def.split('|').length}`);
   check(offInfo.mode === 'off' && defInfo.mode === 'dress' && !defInfo.built && defInfo.dressed === 8, '既定は着せ替えだけ（広場の 8 個）', `着せ替えた箱 ${defInfo.dressed}`);
-  check(defInfo.wallLadder && defInfo.ladders === 10, '既定では中央の建物の西の壁のはしごが残る', `はしご ${defInfo.ladders} 本`);
+  check(!defInfo.wallLadder && defInfo.ladders === 6 && defInfo.eastBox === 0, '既定（12/07 から）：地面から高い屋根へ直行するはしご 4 本と、東の台の上の箱を外してある', `はしご ${defInfo.ladders} 本・箱 ${defInfo.eastBox}`);
 
   const { page, errors, close } = await open({ page: 'index.html', port: 8883, query: '&street=1' });
   const setup = await page.evaluate(() => {
@@ -28,12 +28,13 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
     const direct = (from, to) => { const t = new Set(to); return E.filter(e => from.includes(e.from) && t.has(e.to)).map(e => e.kind); };
     const step = on(L.STEP, L.STEP.top), ground = N.map((n, i) => ({ n, i })).filter(({ n }) => Math.abs(n.y) < .1 && Math.hypot(n.x + 27.5, n.z - 7) < 2.5).map(o => o.i);
     const shelfNodes = L.SHELVES.reduce((n, o) => n + on(o, o.top).length, 0), upperNoRun = s.jn.filter(b => b.streetSplit === 'upper').every(b => b.wr === false && b.minY === L.WALL_A.split) && s.jn.filter(b => b.streetSplit === 'lower').every(b => b.maxY === L.WALL_A.split && b.wr !== false);
-    return { split: L.split, shelfNodes, upperNoRun, laddersCut: L.laddersCut, ladders: g.LADDERS.length, wallLadder: g.LADDERS.some(l => l.x === -14 && l.z === -5.5), groundStep: direct(ground, step), stepCanopy: direct(step, canopy), stepNodes: step.length, built: L.built, dress: L.dress, lineBoxes: s.jn.filter(b => b.streetLine).length, nodes: { start: start.length, canopy: canopy.length, beam: beam.length, house: house.length },
+    return { split: L.split, shelfNodes, upperNoRun, laddersCut: L.laddersCut, eastBox: __game.solids.filter(b => b.minX === 43 && b.minY === 4.4 && b.maxY === 6.6 && b.minZ === 9).length, ladders: g.LADDERS.length, wallLadder: g.LADDERS.some(l => l.x === -14 && l.z === -5.5), groundStep: direct(ground, step), stepCanopy: direct(step, canopy), stepNodes: step.length, built: L.built, dress: L.dress, lineBoxes: s.jn.filter(b => b.streetLine).length, nodes: { start: start.length, canopy: canopy.length, beam: beam.length, house: house.length },
       edges: { startCanopy: direct(start, canopy), canopyStart: direct(canopy, start), canopyBeam: direct(canopy, beam).length, beamHouse: direct(beam, house), houseBeam: direct(house, beam) },
       chain: reach(start, house) && reach(house, start) };
   });
-  check(setup.built && setup.lineBoxes === 12 && setup.split === 2 && setup.upperNoRun, '?street=1 で足した箱が 12 個（1 回め 4・石柱の張り出し 1・壁A の張り出し 3・下屋 2 の体と屋根。6 回めで屋台・庇 2・物干し台・北の梁・荷車を外した）、壁A の 2 箱を上下に分け、上は壁走りなし', JSON.stringify({ 小物: setup.dress, 箱: setup.lineBoxes, 分けた壁: setup.split }));
-  check(setup.laddersCut === 1 && !setup.wallLadder && setup.ladders === 9, '?street=1 で中央の建物の西の壁のはしごを外す（ほかのはしごは同じ）', `はしご ${setup.ladders} 本`);
+  check(setup.built && setup.lineBoxes === 12 && setup.split === 2 && setup.upperNoRun, '?street=1 で足した箱が 14 個（1 回め 4・石柱の張り出し 1・壁A の張り出し 3・下屋 2 の体と屋根。6 回めで屋台・庇 2・物干し台・北の梁・荷車を外した）、壁A の 2 箱を上下に分け、上は壁走りなし', JSON.stringify({ 小物: setup.dress, 箱: setup.lineBoxes, 分けた壁: setup.split }));
+  check(setup.laddersCut === 4 && !setup.wallLadder && setup.ladders === 6, '?street=1 でもはしごは 6 本（中央屋上の西と南西・家 #67・東の塔を外す。中央屋上の北・東の台・下の通路・建物の中の 6 本は残る）', `はしご ${setup.ladders} 本`);
+  check(setup.eastBox === 0, '?street=1 でも東の台の上の箱は無い', `${setup.eastBox}`);
   check(setup.shelfNodes >= 8, '壁A の棚に経路の点が乗る', `${setup.shelfNodes} 点`);
   check(setup.nodes.canopy >= 2 && setup.nodes.beam >= 3, '屋根と梁に経路の点が乗る', JSON.stringify(setup.nodes));
   check((setup.edges.startCanopy.length > 0 || setup.stepCanopy.length > 0) && setup.edges.canopyBeam > 0 && setup.edges.beamHouse.length > 0, '追手の経路：（積み荷か木箱）→物置の屋根→梁→家の屋根', JSON.stringify(setup.edges));

@@ -63,10 +63,8 @@
   //   z = −9.2, −6.3, −3.4, −0.5, 2.4, 5.3, 8.2）と横木（高さ 3.8 m・6.7 m）を描いている。窓と棚はその柱の間に置き、棚は
   //   「横木から根太が突き出て板を載せた張り出し」1 種類にする（鉄の棚・石の帯・布・看板・雨どいはやめた）。色は木組みの色と板の色だけ。
   //   **はしご**（6 回め。本人「中央屋上と繋がってる梯子は撤去した方がいいかも」）：壁A には地面から屋上（8 m）へのはしご（z −5.5）があった。
-  //   ?street=1 では外す（地面から屋上へ直行できる道。張り出しもはしごのせいで 2 つに切れていた）。LADDER_CUT＝外すはしごの (x, z)。
-  //   ?ladderCut=0 で残す（そのときは張り出しをはしごの両側に分ける）・?ladderCut=all で北と南の壁のはしごも外す（測り比べ用）。
-  const cutMode = params.get('ladderCut') || 'west', KEEP_LADDER = cutMode === '0';
-  const LADDER_CUT = KEEP_LADDER ? [] : cutMode === 'all' ? [[-14, -5.5], [0, -14], [-13, 14]] : [[-14, -5.5]];
+  //   ?street=1 では外す（地面から屋上へ直行できる道。張り出しもはしごのせいで 2 つに切れていた）。外す処理と一覧は map-prune.js（?ladderCut=0 で残す。そのときは張り出しをはしごの両側に分ける）。
+  const LADDER_CUT = window.SKY_LADDER_CUT?.cut || [], KEEP_LADDER = !LADDER_CUT.includes('c-west');   // 外すのは map-prune.js（はしごの一覧を先に受け取る）
   const WALL_A = { x: -14, split: 4.0, spans: [[-11.1, -1.5], [1.5, 7]], posts: [-9.2, -6.3, -3.4, -.5, 2.4, 5.3, 8.2], rail: 3.8, ladder: KEEP_LADDER ? [-6.05, -4.95] : null,
     windows: [-10.1, -7.75, KEEP_LADDER ? -4.17 : -4.85, -1.95, .95, 3.85, 6.75, 9.65], tall: .95 };   // 窓は柱の間の中央（北の端だけ、窓破りの枠を避けてずらす）
   const SHELVES = [
@@ -131,7 +129,7 @@
     for (const o of LEANTOS) { const b = ne(o.minX, 0, o.minZ, o.maxX, o.top - o.thick, o.maxZ, 'slab'); b.streetLine = o.id + '-body'; thin(o, o.id);
       b.lookPart = houseAt(o.house, b, o.top); }
     // 6 回め：はしごを外す（見た目・人の登り・追手の経路は、このあとページがはしごの一覧から作る）
-    if (ladders) for (let i = ladders.length - 1; i >= 0; i--) if (LADDER_CUT.some(([x, z]) => Math.abs(ladders[i].x - x) < .01 && Math.abs(ladders[i].z - z) < .01) && ladders[i].y1 === 8) { ladders.splice(i, 1); info.laddersCut++; }
+    info.laddersCut = window.SKY_LADDER_CUT?.removed.length || 0;
     info.built = true;
     return info;
   }

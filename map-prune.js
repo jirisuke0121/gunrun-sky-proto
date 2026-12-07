@@ -7,7 +7,24 @@
 // 判定は足場の高さの地図から機械的に出し（周りの床より高い物について、上から届く「床からは届かない高さの足場」があるか）、最後は場所ごとに目で確かめた。
 // ?prune=0 で撤去前のマップ。
 (() => {
-  const OFF = new URLSearchParams(location.search).get('prune') === '0';
+  const params = new URLSearchParams(location.search), OFF = params.get('prune') === '0';
+  // はしご（2026-12-07、docs/LADDER_REVIEW_2026-12-07.md）。「下から簡単に登れる箇所は最小限」：地面から高い屋根へ直行するはしごのうち、
+  //   同じ屋根へ上がる道がほかにある物を外す。index.html がはしごの一覧（見た目・人の登り・追手の経路を作る前）を渡す。
+  //   [名前, x, z, 上の高さ, 理由]。?ladderCut=0 で全部残す・?ladderCut=名前,名前 でその物だけ外す（測り比べ用）。
+  const LADDERS = [
+    ['c-west', -14, -5.5, 8, '中央屋上へ直行（西の壁）'], ['c-north', 0, -14, 8, '中央屋上へ直行（北の壁）'], ['c-south', -13, 14, 8, '中央屋上へ直行（南西の角）'],
+    ['h67', -18, 3, 7, '家の屋根へ直行'], ['e-tower', 40, -11, 14.4, '東の塔へ直行'], ['e-deck', 40.5, 12.5, 4.4, '東の台'],
+  ];
+  // 12/07 から既定の地図でも外す（本人「ランキング更新は不要」＝版は上げていない）。e-deck は残す（外すと台が安全になる：止まって撃つ 2 分が 16 回中 0 → 3 回）。
+  //   c-north も残す：外すと、すぐ隣の建物の中のはしご (2, −12) で追手 8 体中 4 体が登らなくなる（bench/zombie-ascent-browser.cjs の exit の場面で検出。原因は未調査）。
+  const CUT_DEFAULT = ['c-west', 'c-south', 'h67', 'e-tower'];
+  const cutParam = params.get('ladderCut');
+  // 7 回め（12/07）：東の台（x 40.5〜46、z 5〜14、4.4 m）の上の箱。登っても先がなく（降りる先は同じ台だけ）、上で止まって撃つだけで
+  //   ノーマルの 16 回中 8 回が 2 分持った（追手は 2.2 m をよじ登る間に撃ち落とされる）。12/07 から既定（版は上げていない）。?boxCut=0 で残す。
+  const REMOVE_NEXT = !OFF && params.get('boxCut') !== '0' ? [['slab', 43, 4.4, 9, 46, 6.6, 12, '台の上の箱：登っても先がない・安全地帯']] : [];
+  window.SKY_PRUNED_HOUSES = REMOVE_NEXT.map(r => [r[1], r[3], r[4], r[6]]);   // enhancements.js の家の皮（壁・屋根・カメラの当たり）も外す
+  const CUT = OFF && cutParam == null ? [] : cutParam === '0' ? [] : cutParam === 'all' ? ['c-west', 'c-north', 'c-south'] : cutParam ? cutParam.split(',') : CUT_DEFAULT;
+  window.SKY_LADDER_CUT = { cut: CUT.slice(), removed: [], boxes: 0 };
   // [種類, minX, minY, minZ, maxX, maxY, maxZ, 理由]
   const REMOVE = [
     // 中央屋上（高さ8 m）
@@ -34,10 +51,16 @@
   //   north-east（北の縁の帯、x 3.5）… north-mid (5, 8, -13) へ北の縁を東へ来る追手を遅らせる。
   const KEEP_RAILS = ['west-north', 'north-east'];
   const near = (a, b) => Math.abs(a - b) < .03;
-  function build({ jn }) {
+  function build({ jn, ladders }) {
+    if (ladders) for (const [id, x, z, y1] of LADDERS) {
+      if (!CUT.includes(id)) continue;
+      const i = ladders.findIndex(l => near(l.x, x) && near(l.z, z) && near(l.y1, y1));
+      if (i >= 0) { ladders.splice(i, 1); window.SKY_LADDER_CUT.removed.push(id); } else console.warn('ladder cut: not found', id);
+    }
     if (OFF) return null;
     const removed = [], missing = [];
-    for (const [type, x0, y0, z0, x1, y1, z1, why] of REMOVE) {
+    for (const [type, x0, y0, z0, x1, y1, z1, why] of [...REMOVE, ...REMOVE_NEXT]) {
+      if (REMOVE_NEXT.some(r => r[7] === why)) window.SKY_LADDER_CUT.boxes++;
       const i = jn.findIndex(b => b.type === type && near(b.minX, x0) && near(b.minY, y0) && near(b.minZ, z0) && near(b.maxX, x1) && near(b.maxY, y1) && near(b.maxZ, z1));
       if (i < 0) { missing.push([type, x0, y0, z0, x1, y1, z1]); continue; }
       jn.splice(i, 1); removed.push(why);

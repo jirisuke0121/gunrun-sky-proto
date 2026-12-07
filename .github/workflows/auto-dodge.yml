@@ -1,16 +1,16 @@
 name: Auto dodge
 on:
   pull_request:
-    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'dodge-show.js', 'dodge-demo.js', 'bench/auto-dodge*', 'bench/dodge-poses*', 'bench/dodge-slow*', '.github/workflows/auto-dodge.yml']
+    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'dodge-show.js', 'dodge-demo.js', 'dodge-respite.js', 'bench/auto-dodge*', 'bench/dodge-poses*', 'bench/dodge-slow*', 'bench/dodge-respite*', '.github/workflows/auto-dodge.yml']
   push:
     branches: [main]
-    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'dodge-show.js', 'dodge-demo.js', 'bench/auto-dodge*', 'bench/dodge-poses*', 'bench/dodge-slow*', '.github/workflows/auto-dodge.yml']
+    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'dodge-show.js', 'dodge-demo.js', 'dodge-respite.js', 'bench/auto-dodge*', 'bench/dodge-poses*', 'bench/dodge-slow*', 'bench/dodge-respite*', '.github/workflows/auto-dodge.yml']
 permissions:
   contents: read
 jobs:
   dodge:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -31,3 +31,5 @@ jobs:
       - run: NO_FILM=1 node bench/auto-dodge-moves-browser.cjs
       - run: node bench/dodge-slow.test.cjs
       - run: node bench/dodge-slow-browser.cjs
+      - run: node bench/dodge-respite.test.cjs
+      - run: node bench/dodge-respite-browser.cjs

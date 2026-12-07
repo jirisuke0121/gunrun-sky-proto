@@ -41,7 +41,7 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
         for (let i = 0; i < 20; i++) { g.cam(dt); skyHumanView.update(dt); }
         return true;
       };
-      window.__findSpot = kind => window.skyDodgeDemo.findSpot(kind) || (kind === 'free' ? {} : null);
+      window.__findSpot = kind => (window.skyDodgeDemo.packs[kind] ? window.skyDodgeDemo.packSpot(kind) : window.skyDodgeDemo.findSpot(kind)) || (kind === 'free' ? {} : null);
       const side = new (g.debug.camera.constructor)(50, 16 / 9, .05, 400);
       window.__step = (wantSide, wantFollow) => {
         const R = window.__run, A = R.A;
@@ -53,8 +53,11 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
           R.trig = { t: R.t, kind: info.kind, from: { x: c.pos.x, z: c.pos.z }, dir: info.to ? { x: info.to[0] - info.from[0], z: info.to[1] - info.from[1] } : null };
         }
         const near = Math.min(...window.__Z.filter(z => !z.dead).map(z => Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z)));
-        if (R.trig && !window.skyAutoDodge.flying && c.onGround) { R.landed = R.landed || { t: R.t, near, x: c.pos.x, z: c.pos.z }; R.minAfter = Math.min(R.minAfter, near); }
+        if (R.trig && !window.skyAutoDodge.flying && c.onGround) { R.landed = R.landed || { t: R.t, near, x: c.pos.x, y: c.pos.y, z: c.pos.z }; R.minAfter = Math.min(R.minAfter, near); }
         if (c.life < R.life) R.hurt = R.hurt || +R.t.toFixed(2);
+        // 余裕：着地してから、よろけていない追手が 1.1 m 以内に来るまで（tools/dodge-respite.cjs と同じ物差し）。
+        if (R.landed && R.gap === undefined && window.__Z.some(z => !z.dead && !(z.stun > 0) && Math.abs(z.pos.y - c.pos.y) < 1.2 && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 1.1)) R.gap = +(R.t - R.landed.t).toFixed(2);
+        if (R.trig && !R.choice) R.choice = window.skyAutoDodge.lastChoice || {};
         if (window.skyAutoDodge.flying) {
           const cam = g.debug.camera.position;
           R.camMax = Math.max(R.camMax, Math.hypot(cam.x - c.pos.x, cam.z - c.pos.z));
@@ -110,13 +113,13 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
         if (follow && frames) await p.screenshot({ path: `${dir}/f-${String(fi++).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92 });
         log.push([+r.t.toFixed(3), r.trig, r.flying, r.near, r.clip, r.pos, r.st, r.A, r.stun, r.k]);
         if (r.trig && !r.flying && after === null) after = step;
-        if (after !== null && step - after >= 60 * 1.5) break;
+        if (after !== null && step - after >= 60 * Number(process.env.AFTER || 1.5)) break;
         if (!r.trig && step > 60 * 3.5) break;
       }
-      const run = await p.evaluate(() => { const R = window.__run; return { trig: R.trig, landed: R.landed, minAfter: R.minAfter, hurt: R.hurt || null, kind: R.kind,
+      const run = await p.evaluate(() => { const R = window.__run; return { trig: R.trig, landed: R.landed, gap: R.gap ?? null, choice: R.choice || null, dy: R.landed ? +(R.landed.y - R.home.y).toFixed(2) : null, minAfter: R.minAfter, hurt: R.hurt || null, kind: R.kind,
         camMax: +R.camMax.toFixed(2), firstPerson: R.firstPerson, body: R.body ? (b => [b[0], b[b.length >> 1], b[b.length - 1]].map(v => +v.toFixed(2)))([...R.body].sort((x, y) => x - y)) : null, seen: R.flyN ? +(R.seen / R.flyN).toFixed(2) : null, feetLow: R.feet ? +Math.max(...R.feet).toFixed(2) : null, reacts: R.reacts, contact: R.contact, slow: { frames: R.slowN || 0, min: +(R.slowMin ?? 1).toFixed(2), added: +(R.slowAdd || 0).toFixed(3), mode: window.skyDodgeShow?.slowMode }, info: JSON.parse(document.body.dataset.skyAutoDodge || '{}') }; });
       fs.writeFileSync(`${out}/${kind}.json`, JSON.stringify({ spot, run, tries, log }, null, 1));
-      console.log(kind, JSON.stringify({ trigAt: run.trig?.t?.toFixed(2), chosen: run.trig?.kind, heads: run.info.heads, landedNear: run.landed?.near?.toFixed(2), minAfter: isFinite(run.minAfter) ? run.minAfter.toFixed(2) : null, hurt: run.hurt,
+      console.log(kind, JSON.stringify({ trigAt: run.trig?.t?.toFixed(2), chosen: run.trig?.kind, gap: run.gap, dy: run.dy, plan: run.choice && { t: run.choice.respite, enough: run.choice.enough, terrain: run.choice.terrain, best: run.choice.best }, heads: run.info.heads, landedNear: run.landed?.near?.toFixed(2), minAfter: isFinite(run.minAfter) ? run.minAfter.toFixed(2) : null, hurt: run.hurt,
         camMax: run.camMax, firstPerson: run.firstPerson, body: run.body, seen: run.seen, feetLow: run.feetLow, reacts: run.reacts, contact: run.contact, slow: run.slow, frames: fi }));
     }
     console.log('errors', errors);

@@ -1001,7 +1001,7 @@ window.__skyGhost = window.skyReplay;
     // roof sheds: [x0, z0, x1, z1, top, base, 'shed']
     [-70, -12, -67, -8, 5.2, 3, 'shed'], [-61, -12, -58.5, -9.5, 6.4, 4.2, 'shed'],
     [-25, -12, -22, -9.5, 6.4, 4.2, 'shed'], [-56, 1.5, -54.2, 3.5, 5.4, 3.4, 'shed'],
-  ];
+  ].filter((h) => !(window.SKY_PRUNED_HOUSES || []).some((p) => p[0] === h[0] && p[1] === h[1] && p[2] === h[2] && p[3] === h[3]));   // map-prune.js が外した箱の皮（壁・屋根）は描かない
   const inside = (x, z, skip) => houses.some((h) => h !== skip && !h[6] && x > h[0] - 0.05 && x < h[2] + 0.05 && z > h[1] - 0.05 && z < h[3] + 0.05);
   // Camera clearance follows the visible roof/eave, including its small
   // overhang. Player collision intentionally retains the original dimensions.

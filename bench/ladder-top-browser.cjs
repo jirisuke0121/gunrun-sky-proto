@@ -26,7 +26,8 @@ try{browser=await launch();const {p,errors}=await open(browser,base);
   return rows});
  const jump=rows.filter(r=>r.mode==='jump'&&r.pressed),hold=rows.filter(r=>r.mode==='hold');
  console.log(JSON.stringify({ladders:new Set(rows.map(r=>r.at.join())).size,jumpRuns:jump.length,takenDown:jump.filter(r=>r.ladderAt!=null).length,jumped:jump.filter(r=>r.jumped).length,holdRuns:hold.length,steppedOn:hold.filter(r=>r.ladderAt!=null).length,after:hold.map(r=>r.ladderAt)}));
- assert.ok(jump.length>=8&&hold.length>=8,'enough ladder tops were tested');
+ // 12/07：旧市街のはしごは 10 → 6 本（map-prune.js。上に立てて試せるのは 3 本 × 手前 3 m・2 m）。前は 8 回以上
+ assert.ok(jump.length>=6&&hold.length>=6,'enough ladder tops were tested');
  assert.equal(jump.filter(r=>r.ladderAt!=null).length,0,'a runner who jumps from the lip is not taken down the ladder');
  assert.ok(jump.filter(r=>r.jumped).length>=jump.length*.8,'the pressed jumps are jumps (a zip line or a vault at the same lip may take a few)');
  assert.ok(hold.every(r=>r.ladderAt!=null&&r.ladderAt<1.2),'pushing outward at the lip still steps onto the ladder within 1.2 s');

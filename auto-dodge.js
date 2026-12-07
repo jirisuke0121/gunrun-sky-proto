@@ -31,6 +31,7 @@
 //     ハード・超ベリーハードは 1 つ、全体 2.2 s 以内、最後は安全な床）。相手のよろけは「技の時間＋1 s」（上の「1 s」は古い）。
 //     蹴りは 8 m/s で約 2 m 飛ばす。見せ方（カメラ・相手の反応・×2 の表示）は dodge-show.js、噛まれにいく入口は dodge-demo.js（?dodgeDemo=1）。
 // `?autoDodge=0` で外す（従来の噛まれ→押し返しだけ）。
+import { RESPITE, reach, pick as pickByRespite } from './dodge-respite.js?v=20261207-dodge-edge-v1';
 const TAU = Math.PI * 2;
 
 export const AUTO_DODGE = Object.freeze({
@@ -49,8 +50,20 @@ export const AUTO_DODGE = Object.freeze({
     wall: { reach: 2.0, near: .4, runMax: 1.5, runSpeed: 6, climb: .22, rise: 1.2, flip: .7, dist: 4.05, minTop: 2.0, stun: 1.5 },
     // B：膝を引いて蹴る 0.18 s（小さく浮く）→ 反動で相手と反対へ 3.5 m、0.6 s の後方宙返り（5.8 m/s）。相手は後ろへ飛び 1.2 s、その後ろ 1 m の追手も 0.6 s。
     // 12/06 夜：相手が飛ぶのが見えるように 5 → 8 m/s（よろけ中は exp(-3.5 t) で止まるので約 2.3 m 飛んで倒れる）。
-    kick: { windup: .18, hop: 2.2, dist: 3.5, time: .6, push: 8, stun: 1.2, behind: 1, behindStun: .6 },
+    // 12/06 夜 4（巻き込む）：飛ばした相手の後ろ bowl m・幅 ±bowlWidth m にいる追手も倒れる（よろけは相手と同じ＝技の残り＋1 s、bowlPush m/s で押す）。
+    // fly＝飛ばされた相手が進む道のり（余裕の見積もり用。8 m/s・exp(-3.5 t) で約 2.3 m）。前（?dodgePlan=old）は真後ろ 1 m の 1 体を 0.6 s。
+    kick: { windup: .18, hop: 2.2, dist: 3.5, time: .6, push: 8, stun: 1.2, behind: 1, behindStun: .6, bowl: 4.2, bowlWidth: 1, bowlPush: 5, fly: 2.3 },
   }),
+  // 12/06 夜 4（地形で離す）：着地点の床の高さの許容（技ごと。前はどれも +0.4／−0.6 m）。壁キックは向かいの屋根へ、蹴りの宙返りは一段上へ、
+  // 前転・蹴り・壁キックは 1.6 m までの段を飛び降りる。高さの違う着地点は、追手の経路の点がある所（＝追手も来られる。安全地帯にしない）で、
+  // 進む向きの inset m 先にも同じ床が続く所だけ（勢いで縁から落ちない）。wallDist：壁キックの宙返りの距離（狭い路地用に短い方も）。
+  // trip：壁キックで、壁へ突っ込んだ相手の trip m 以内の追手がつまずく（技の残り＋tripStun s）。
+  edge: Object.freeze({ up: Object.freeze({ wall: 2.6, kick: 1.2 }), down: Object.freeze({ wall: 1.6, kick: 1.6, roll: 1.6 }),
+    inset: .45, wallDist: Object.freeze([4.05, 3]), trip: 1.6, tripStun: .5,
+    // 空振りの巻き込み：かわした瞬間、飛びかかれる距離（lunge m）にいた追手は、人が元いた所へ飛びかかって空振りする（技の時間＋lungeStun s）。
+    // 測って決めた（tools/dodge-respite.cjs）：技は 0.6〜0.9 s かかり、その間に 3〜5 m 先の追手が着地点まで走ってくる
+    // （着地した瞬間に次の 1 体が 1.1 m 以内＝余裕の中央値 0 s）。距離（3〜4 m・走りより速くしない）だけでは差が付かない。
+    lunge: 4.5, lungeStun: .6 }),
   // 足がかりの連続（設計書 4 章、12/06 夜）。着地しようとした所に追手がいたら、その頭（床 +1.8 m）を踏んで次へ。
   //   床→頭 leap 0.55 s（上へ約 8.8 m/s）、頭→頭 hop 0.5 s（上へ 5 m/s）、頭→床 down 0.6 s（上へ 3 m/s）。横はどれも 5.8 m/s 以下。
   //   頭は 2 つまで（ハード・超ベリーハードは 1 つ）、合計 2.2 s 以内。最後は必ず安全な床。踏む相手は技の始めにその場で止める
@@ -74,7 +87,9 @@ export const AUTO_DODGE = Object.freeze({
 const norm = (x, z) => { const d = Math.hypot(x, z) || 1; return { x: x / d, z: z / d }; };
 
 // 技の候補（優先順）。player:{x,y,z}、f:向き（単位）、attacker:{pos}、zombies:配列。
-export function plan(player, f, attacker, zombies, wish = null) {
+// wide（12/06 夜 4）：蹴りを相手の向きに関係なく候補に入れる（後ろから来た相手にも、振り向いて蹴り → 後方宙返りで進む向きへ。
+// 選ぶのは余裕＝dodge-respite.js）。
+export function plan(player, f, attacker, zombies, wish = null, wide = false) {
   const K = AUTO_DODGE.kinds, out = [];
   const ax = attacker.pos.x - player.x, az = attacker.pos.z - player.z, ad = Math.hypot(ax, az) || .01;
   const a = { x: ax / ad, z: az / ad }, dot = a.x * f.x + a.z * f.z;
@@ -104,9 +119,11 @@ export function plan(player, f, attacker, zombies, wish = null) {
   }
   // 段（tier）：2 = 囲まれ、3 = 相手の向きで決まる技と逃げ道。同じ段の中で O4（行きたい向き）が効く。壁キック（段 1）は wallPlan()。
   for (const c of out) c.tier = 2;
-  if (dot > .5) out.push({ kind: 'over', dir: a, dist: ad + K.over.beyond, time: K.over.time, tier: 3, target: attacker });
-  else if (dot < -.5) out.push({ kind: 'roll', dir: f, ...K.roll, tier: 3 });
-  else out.push({ kind: 'kick', dir: norm(-a.x + f.x * .35, -a.z + f.z * .35), dist: K.kick.dist, time: K.kick.time, tier: 3 });
+  // 蹴りは横から来た相手の技。wide（12/06 夜 4）：正面・後ろの相手にも候補に出す（extra＝余裕が増えるときだけ選ばれる。列を巻き込める）。
+  const kick = extra => out.push({ kind: 'kick', dir: Math.abs(dot) <= .5 ? norm(-a.x + f.x * .35, -a.z + f.z * .35) : { x: -a.x, z: -a.z }, dist: K.kick.dist, time: K.kick.time, tier: 3, ...(extra ? { extra: true } : null) });
+  if (dot > .5) { out.push({ kind: 'over', dir: a, dist: ad + K.over.beyond, time: K.over.time, tier: 3, target: attacker }); if (wide) kick(true); }
+  else if (dot < -.5) { if (wide) kick(true); out.push({ kind: 'roll', dir: f, ...K.roll, tier: 3 }); }
+  else kick(false);
   // 決めた向きが塞がっていたら、空いている向きへ飛び込み前転で抜ける（12/06 STEP 3：水平ひねりをやめた）。
   for (const o of open.slice(0, 8)) out.push({ kind: 'roll', dir: o.d, ...K.roll, tier: 3 });
   // 行きたい向き（O4）。その向きの候補も足しておく（囲まれなら群れ越え、それ以外は飛び込み前転）。
@@ -149,7 +166,7 @@ export function choose(cands, check, wish) {
 
 // A 壁キック：2.5 m 以内の壁（足もと 0.6 m 以下から 2.0 m 以上の高さまで続く面）を 16 方向で探す。近い順に2面まで。
 // 跳ぶ向きは壁の法線から ±45°（5 通り）。free(x,y,z,r,h)：空間が空いている。
-export function wallPlan(player, free) {
+export function wallPlan(player, free, wide = false) {
   const W = AUTO_DODGE.kinds.wall, walls = [];
   for (let i = 0; i < 16; i++) {
     const a = i / 16 * TAU, u = { x: Math.sin(a), z: Math.cos(a) };
@@ -173,8 +190,9 @@ export function wallPlan(player, free) {
     const base = Math.atan2(-wall.u.x, -wall.u.z);
     for (const k of [0, -1, 1, -2, 2]) {
       const g = base + k * Math.PI / 8;
-      out.push({ kind: 'wall', tier: 1, wall: wall.u, run, wallD: wall.d, dir: { x: Math.sin(g), z: Math.cos(g) }, dist: W.dist, time: W.flip,
-        total: run / W.runSpeed + W.climb + W.flip, wishDir: { x: Math.sin(g), z: Math.cos(g) } });
+      // wide（12/06 夜 4）：宙返りの距離を 2 通り（狭い路地の向かいの屋根へは短い方）。
+      for (const dist of wide ? AUTO_DODGE.edge.wallDist : [W.dist]) out.push({ kind: 'wall', tier: 1, wall: wall.u, run, wallD: wall.d, dir: { x: Math.sin(g), z: Math.cos(g) }, dist, time: W.flip,
+        total: run / W.runSpeed + W.climb + W.flip, wishDir: { x: Math.sin(g), z: Math.cos(g) }, ...(dist !== W.dist ? { extra: true } : null) });
     }
   }
   return out;
@@ -291,6 +309,23 @@ function stepInstead(occ, player, dir, cand, skip, zombies, free, floorAt, why, 
   return rest ? { head: occ, end, rest } : null;
 }
 
+// 着地点の床（無い・高さが許容の外なら null）。許容は cand.up／cand.down（無ければ +0.4／−0.6 m）。
+// 地形の候補（cand.terrain）は、高さの違う床だけ（同じ高さは、ふつうの候補が見る）。そのとき：立てる空間があり、
+// 進む向きの inset m 先にも同じ床が続く（勢いで縁から落ちない）。
+function landFloor(cand, tx, tz, y, free, floorAt) {
+  const up = cand.up ?? AUTO_DODGE.stepUp, down = cand.down ?? AUTO_DODGE.stepDown;
+  const floor = floorAt(tx, tz, y, up, down);
+  if (floor === null || floor > y + up + 1e-9 || floor < y - down - 1e-9) return null;
+  const level = floor <= y + AUTO_DODGE.stepUp && floor >= y - AUTO_DODGE.stepDown;
+  if (cand.terrain && level) return null;
+  if (!level) {
+    if (!free(tx, floor + .05, tz, .35, AUTO_DODGE.standHeight)) return null;
+    const E = AUTO_DODGE.edge, next = floorAt(tx + cand.dir.x * E.inset, tz + cand.dir.z * E.inset, floor, .3, .3);
+    if (next === null || Math.abs(next - floor) > .3) return null;
+  }
+  return floor;
+}
+
 function safeMove(player, cand, zombies, free, floorAt, why) {
   if (cand.kind === 'wall') return safeWall(player, cand, zombies, free, floorAt, why);
   if (cand.kind === 'crowd') return safeCrowd(player, cand, zombies, free, floorAt, why);
@@ -375,10 +410,12 @@ function safeOver(player, cand, zombies, free, floorAt, why) {
 }
 // 1 本の放物線（飛び込み前転・蹴りの宙返り）。allowHead：着地点の追手の頭を足がかりにしてよい（蹴りだけ。前転は低い技なので不可）。
 function safeJump(player, cand, zombies, free, floorAt, why, allowHead = false) {
-  const T = cand.time, vy = AUTO_DODGE.gravity * T / 2;
+  const T = cand.time;
   const tx = player.x + cand.dir.x * cand.dist, tz = player.z + cand.dir.z * cand.dist;
-  const floor = floorAt(tx, tz, player.y);
-  if (floor === null || floor > player.y + AUTO_DODGE.stepUp || floor < player.y - AUTO_DODGE.stepDown) return null;
+  const floor = landFloor(cand, tx, tz, player.y, free, floorAt);
+  if (floor === null) return null;
+  // 着地点の床の高さへ T 秒で着く放物線（同じ高さなら g·T/2）。
+  const vy = (floor - player.y + AUTO_DODGE.gravity * T * T / 2) / T, low = Math.min(player.y, floor);
   const occ = occupant(tx, tz, floor, zombies, [cand.target]);
   const step = occ && allowHead ? stepInstead(occ, player, cand.dir, cand, [], zombies, free, floorAt, why, (AUTO_DODGE.kinds.kick.windup || 0) + T) : null;
   if (occ && !step) return null;
@@ -394,7 +431,8 @@ function safeJump(player, cand, zombies, free, floorAt, why, allowHead = false) 
   for (let i = 1; i <= n; i++) {
     const s = i / n, t = s * T, h = vy * t - AUTO_DODGE.gravity * t * t / 2;
     const px = player.x + cand.dir.x * cand.dist * s, pz = player.z + cand.dir.z * cand.dist * s;
-    if (!free(px, player.y + Math.max(.05, h) + .05, pz, .35, AUTO_DODGE.bodyHeight)) {
+    // 下の段へ下りる途中は、いまの床より下も通る（そこに床が残っていれば届かない＝出さない）。
+    if (!free(px, Math.max(low + .05, player.y + h) + .05, pz, .35, AUTO_DODGE.bodyHeight)) {
       if (why && free(px, player.y + .05, pz, .35, AUTO_DODGE.slideHeight)) why.low = true;
       return null;
     }
@@ -408,10 +446,11 @@ function safeWall(player, cand, zombies, free, floorAt, why) {
   const cx = player.x + cand.wall.x * cand.run, cz = player.z + cand.wall.z * cand.run, y = player.y;
   for (let d = .15; d <= cand.run + 1e-6; d += .15) if (!free(player.x + cand.wall.x * d, y + .05, player.z + cand.wall.z * d, .35, 1.6)) return null;
   if (!free(cx, y + .05, cz, .3, W.rise + 1.6)) { if (why) why.low = true; return null; }
-  const tx = cx + cand.dir.x * W.dist, tz = cz + cand.dir.z * W.dist;
-  const floor = floorAt(tx, tz, y);
-  if (floor === null || floor > y + AUTO_DODGE.stepUp || floor < y - AUTO_DODGE.stepDown) return null;
-  const tRun = cand.run / W.runSpeed, start = { x: cx, y: y + W.rise, z: cz };
+  const wd = cand.dist ?? W.dist;
+  const tx = cx + cand.dir.x * wd, tz = cz + cand.dir.z * wd;
+  const floor = landFloor(cand, tx, tz, y, free, floorAt);
+  if (floor === null) return null;
+  const tRun = cand.run / W.runSpeed, start = { x: cx, y: y + W.rise, z: cz }, low = Math.min(y, floor);
   let T = W.flip;
   const occ = occupant(tx, tz, floor, zombies);
   const step = occ ? stepInstead(occ, player, cand.dir, cand, [], zombies, free, floorAt, why, tRun + W.climb + T) : null;
@@ -421,11 +460,11 @@ function safeWall(player, cand, zombies, free, floorAt, why) {
   if (Math.hypot(end.x - cx, end.z - cz) / T > 6 + 1e-9) return null;
   if (step) { if (!legClear(start, end, T, free, why, y)) return null; }
   else {
-    const vy = (floor - (y + W.rise) + g * T * T / 2) / T, n = Math.ceil(W.dist / .15);
+    const vy = (floor - (y + W.rise) + g * T * T / 2) / T, n = Math.ceil(wd / .15);
     for (let i = 1; i <= n; i++) {
       const s = i / n, t = s * T, h = W.rise + vy * t - g * t * t / 2;
-      const px = cx + cand.dir.x * W.dist * s, pz = cz + cand.dir.z * W.dist * s;
-      if (!free(px, y + Math.max(.05, h) + .05, pz, .35, AUTO_DODGE.bodyHeight)) { if (why && free(px, y + .05, pz, .35, AUTO_DODGE.slideHeight)) why.low = true; return null; }
+      const px = cx + cand.dir.x * wd * s, pz = cz + cand.dir.z * wd * s;
+      if (!free(px, Math.max(low + .05, y + h) + .05, pz, .35, AUTO_DODGE.bodyHeight)) { if (why && free(px, y + .05, pz, .35, AUTO_DODGE.slideHeight)) why.low = true; return null; }
     }
   }
   const hx = (end.x - cx) / T, hz = (end.z - cz) / T, vy = (end.y - (y + W.rise) + g * T * T / 2) / T;
@@ -470,6 +509,8 @@ if (typeof window !== 'undefined') {
   const enabled = query.get('autoDodge') !== '0';
   // ?dodgeDemo=1：噛まれにいって技を見る入口（dodge-demo.js。記録は channel:dev、クールダウンは 1.5 s）。
   const demo = enabled && query.get('dodgeDemo') === '1';
+  // 12/06 夜 4：技と着地点を「余裕」（dodge-respite.js）で選び、巻き込み・地形の着地点を使う。`?dodgePlan=old` で前（優先順で選ぶ）。
+  let planMode = query.get('dodgePlan') === 'old' ? 'old' : 'edge';
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
   const SEEN_KEY = 'sky.autoDodgeSeen';
   let lastUse = -Infinity, lastCe = 0, flight = null, holdUntil = -Infinity, wishAt = -Infinity, wish = null;
@@ -490,13 +531,13 @@ if (typeof window !== 'undefined') {
     lastCe = now;
     return now - lastUse >= cd();
   }
-  function floorAt(x, z, y) {
+  function floorAt(x, z, y, up = AUTO_DODGE.stepUp, down = AUTO_DODGE.stepDown) {
     const near = sky()?.near; if (!near) return null;
     let best = null;
     for (const r of near(x - .1, z - .1, x + .1, z + .1)) {
       if (!r.solid || r.off || r.type === 'mono') continue;
       if (x <= r.minX || x >= r.maxX || z <= r.minZ || z >= r.maxZ) continue;
-      if (r.maxY > y + AUTO_DODGE.stepUp + .05 || r.maxY < y - AUTO_DODGE.stepDown - .05) continue;
+      if (r.maxY > y + up + .05 || r.maxY < y - down - .05) continue;
       if (best === null || r.maxY > best) best = r.maxY;
     }
     return best;
@@ -521,7 +562,74 @@ if (typeof window !== 'undefined') {
     if (!c.onGround || (c.state !== 'normal' && c.state !== 'slide')) return 'state';
     return null;
   }
-  let lastPlan = null, guardUntil = -1;
+  let lastPlan = null, guardUntil = -1, lastChoice = null;
+  const speedOf = z => window.skyChallenge?.speed?.(z.speedMul || 1, (sky()?.U?.zombieSpeed || 6.4) * (z.speedMul || 1)) ?? 6.4;
+  // 技が周りに与えるよろけ（技の始まりから数えた秒）と、飛ばされる道のり。余裕の見積もり用（実際に掛けるのは tryDodge・enterPhase）。
+  function effects(cand, move, attacker, player, zombies) {
+    const K = AUTO_DODGE.kinds, total = move.total ?? cand.time, base = total + AUTO_DODGE.stunAfter;
+    const stun = new Map(), shift = new Map();
+    const set = (z, v) => { if (z && !z.stalker) stun.set(z, Math.max(stun.get(z) || 0, v)); };
+    set(attacker, cand.kind === 'wall' ? Math.max(K.wall.stun, base) : cand.kind === 'kick' ? Math.max(K.kick.stun, base) : base);
+    for (const h of move.heads || []) set(h, base);
+    const near = (z, o, r) => z && !z.dead && z.pos && Math.abs(z.pos.y - o.y) < 1.2 && Math.hypot(z.pos.x - o.x, z.pos.z - o.z) < r;
+    if (cand.kind === 'crowd') for (const z of zombies) if (near(z, player, AUTO_DODGE.crowdRadius)) set(z, base);
+    if (cand.kind === 'kick') {
+      shift.set(attacker, K.kick.fly);
+      for (const z of bowled(attacker, player, zombies)) set(z, base);
+    }
+    if (cand.kind === 'wall') for (const z of zombies) if (z !== attacker && near(z, attacker.pos, AUTO_DODGE.edge.trip)) set(z, total + AUTO_DODGE.edge.tripStun);
+    for (const z of zombies) if (z !== attacker && near(z, player, AUTO_DODGE.edge.lunge)) set(z, total + AUTO_DODGE.edge.lungeStun);
+    return { stun, shift };
+  }
+  // 蹴り飛ばした相手（a）が飛ぶ向き（from → a）の先、bowl m・幅 ±bowlWidth m にいる追手。
+  function bowled(a, from, zombies) {
+    const K = AUTO_DODGE.kinds.kick, dx = a.pos.x - from.x, dz = a.pos.z - from.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, out = [];
+    for (const z of zombies) {
+      if (!z || z === a || z.dead || z.stalker || !z.pos || Math.abs(z.pos.y - a.pos.y) > 1.2) continue;
+      const bx = z.pos.x - a.pos.x, bz = z.pos.z - a.pos.z, along = bx * ux + bz * uz, side = Math.abs(bx * uz - bz * ux);
+      if (along > -.3 && along < K.bowl && side < K.bowlWidth) out.push(z);
+    }
+    return out;
+  }
+  // 安全な候補を全部出して、余裕がいちばん大きい物を選ぶ（dodge-respite.js）。行きたい向き（O4）はその中で優先。
+  function chooseByRespite(g, cands, check, w, attacker, player) {
+    const game = window.__game, nav = game?.NAV, nodeAt = game?.nodeAt;
+    const list = [];
+    for (const cand of cands) {
+      const move = check(cand);
+      if (!move) continue;
+      // 高さの違う着地点は、追手の経路の点がある所だけ（追手も来られる台。安全地帯にしない）。
+      if (cand.terrain && !(nodeAt && nodeAt(move.x, move.y + .1, move.z) >= 0)) continue;
+      list.push({ cand, move });
+    }
+    if (!list.length) return null;
+    const zs = [], zr = [];
+    for (const z of g.Jt) {
+      if (!z || z.dead || z.remove || !z.pos || Math.hypot(z.pos.x - player.x, z.pos.z - player.z) > RESPITE.radius) continue;
+      // 経路の点：追手が持っている点（z.node）。置いた直後などで今の位置と合わなければ、位置から引き直す。
+      let node = z.onGround === false ? -1 : (z.node ?? -1);
+      if (z.onGround !== false && nav && nodeAt) { const q = node >= 0 ? nav.nodes[node] : null; if (!q || Math.abs(q.x - z.pos.x) > 1.2 || Math.abs(q.z - z.pos.z) > 1.2 || Math.abs(q.y - z.pos.y) > 1) node = nodeAt(z.pos.x, z.pos.y + .1, z.pos.z); }
+      zr.push(z); zs.push({ x: z.pos.x, y: z.pos.y, z: z.pos.z, speed: speedOf(z), node: node >= 0 ? node : -1 });
+    }
+    const cost = e => window.skyZombieRouting?.edgeCost?.(e) ?? e.len;
+    const navTravel = nav && nodeAt ? (land, list) => {
+      const target = nodeAt(land.x, land.y + .1, land.z);
+      if (!(target >= 0)) return null;
+      const got = reach(nav, cost, target, list.map(q => q.node));
+      return list.map(q => q.node >= 0 ? (got.has(q.node) ? got.get(q.node) : RESPITE.navCap) : NaN);
+    } : null;
+    const items = list.map(({ cand, move }) => {
+      const fx = effects(cand, move, attacker, player, g.Jt);
+      return { kind: cand.kind, extra: !!cand.extra, dir: cand.dir, wishDir: cand.wishDir, from: player, land: { x: move.x, y: move.y, z: move.z }, total: move.total ?? cand.time,
+        stunOf: i => Math.max(zr[i].stun || 0, fx.stun.get(zr[i]) || 0), shiftOf: i => fx.shift.get(zr[i]) || 0 };
+    });
+    const best = pickByRespite(items, zs, navTravel, w, AUTO_DODGE.wishCone);
+    if (!best) return null;
+    lastChoice = { kind: list[best.index].cand.kind, terrain: !!list[best.index].cand.terrain, extra: !!list[best.index].cand.extra, respite: best.t, enough: best.enough, nav: best.nav, zombies: zs.length, options: best.options.length,
+      flat: Math.max(-1, ...best.options.filter(o => !list[o.index].cand.terrain).map(o => o.t)),
+      best: Object.entries(best.options.reduce((m, o) => { m[o.kind] = Math.max(m[o.kind] ?? -1, o.t); return m; }, {})).map(([k, t]) => `${k} ${t}`).join(' / ') };
+    return list[best.index];
+  }
   // 技を選ぶ（動かさない）。tryDodge と、デモの場所探し（preview）が使う。
   function selectMove(g, attacker, w) {
     const c = g.c;
@@ -535,10 +643,17 @@ if (typeof window !== 'undefined') {
     // 壁キック（段 1）を先に、囲まれ（段 2）、相手の向きの技と逃げ道（段 3）。
     // 調べる用（lastPlan）：候補ごとに通ったか。
     lastPlan = [];
-    const check = cand => { const m = safe(player, cand, g.Jt, g.oe, floorAt, why); lastPlan.push({ kind: cand.kind, tier: cand.tier, dir: [+cand.dir.x.toFixed(2), +cand.dir.z.toFixed(2)], ok: !!m }); return m; };
-    const cands = [...wallPlan(player, g.oe), ...plan(player, f, attacker, g.Jt, w)];
+    const check = cand => { const m = safe(player, cand, g.Jt, g.oe, floorAt, why); lastPlan.push({ kind: cand.kind, tier: cand.tier, dir: [+cand.dir.x.toFixed(2), +cand.dir.z.toFixed(2)], ok: !!m, ...(cand.terrain ? { terrain: true, dy: m ? +(m.y - player.y).toFixed(2) : 0 } : null) }); return m; };
+    const wide = planMode !== 'old';
+    let cands = [...wallPlan(player, g.oe, wide), ...plan(player, f, attacker, g.Jt, w, wide)];
+    // 地形の候補：同じ技を、床の高さの許容を広げてもう 1 つ（一段上・段の下）。
+    if (wide) cands = cands.flatMap(cand => {
+      const up = AUTO_DODGE.edge.up[cand.kind], down = AUTO_DODGE.edge.down[cand.kind];
+      return up || down ? [cand, { ...cand, terrain: true, extra: true, up: up ?? AUTO_DODGE.stepUp, down: down ?? AUTO_DODGE.stepDown }] : [cand];
+    });
     for (const cand of cands) cand.maxSteps = maxSteps;
-    let chosen = choose(cands, check, w);
+    lastChoice = null;
+    let chosen = wide ? chooseByRespite(g, cands, check, w, attacker, player) : choose(cands, check, w);
     // 跳ぶ技が頭上の低さで出せなかったときだけ、スライディング（C）。
     if (!chosen && why.low) chosen = choose(slidePlan(player, f, attacker, w), cand => safe(player, cand, g.Jt, g.oe, floorAt), w);
     return { chosen, why, player };
@@ -588,6 +703,15 @@ if (typeof window !== 'undefined') {
         z.atkT = 0; z.act = null; z.lastHitT = t; z.stun = Math.max(z.stun || 0, stunFor);
         if (!heads.includes(z)) { z.vel.x = z.vel.z = 0; show()?.react?.(z, 'reel', .9, { x: z.pos.x - c.pos.x, z: z.pos.z - c.pos.z }); }
       }
+    }
+    // 空振りの巻き込み（12/06 夜 4）：飛びかかれる距離にいた追手は、人が元いた所へ飛びかかって空振りする。
+    if (planMode !== 'old') for (const z of g.Jt) {
+      if (!z || z === attacker || z.dead || z.stalker || !z.pos || heads.includes(z) || Math.abs(z.pos.y - c.pos.y) > 1.2) continue;
+      if (Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) >= AUTO_DODGE.edge.lunge) continue;
+      const need = total + AUTO_DODGE.edge.lungeStun;
+      if ((z.stun || 0) < need) { z.stun = need; show()?.react?.(z, 'whiff', .8, { x: c.pos.x - z.pos.x, z: c.pos.z - z.pos.z }); }
+      z.atkT = 0; z.act = null; z.lastHitT = t; z.vel.x = z.vel.z = 0;
+      flight.lunged = (flight.lunged || 0) + 1; counts.lunged = (counts.lunged || 0) + 1;
     }
     // 空振り（前転・スライディング）：相手はいた所へつんのめる。
     if (pick.kind === 'roll' || pick.kind === 'slide') show()?.react?.(attacker, 'whiff', .8, { x: c.pos.x - attacker.pos.x, z: c.pos.z - attacker.pos.z });
@@ -674,8 +798,16 @@ if (typeof window !== 'undefined') {
         a.vel.x = dx / d * K.push; a.vel.z = dz / d * K.push; a.vel.y = Math.max(a.vel.y, 2);
         a.stun = Math.max(a.stun || 0, K.stun, rest + AUTO_DODGE.stunAfter); a.atkT = 0; a.act = null; a.lastHitT = t;
         show()?.react?.(a, 'down', a.stun, { x: dx, z: dz });
-        // 飛ばされた相手の後ろ 1 m の追手もよろける（列で追われているときに効く）。
-        for (const z of g.Jt) {
+        // 巻き込む（12/06 夜 4）：飛ばされた相手の先 4.2 m・幅 ±1 m にいる追手も倒れる（よろけは相手と同じ、近いほど強く押される）。
+        if (planMode !== 'old') for (const z of bowled(a, c.pos, g.Jt)) {
+          const along = (z.pos.x - a.pos.x) * dx / d + (z.pos.z - a.pos.z) * dz / d, k = 1 - .5 * Math.max(0, along) / K.bowl;
+          z.vel.x = dx / d * K.bowlPush * k; z.vel.z = dz / d * K.bowlPush * k;
+          z.stun = Math.max(z.stun || 0, rest + AUTO_DODGE.stunAfter); z.atkT = 0; z.act = null; z.lastHitT = t;
+          show()?.react?.(z, along < 1.8 ? 'down' : 'reel', z.stun, { x: dx, z: dz });
+          flight.bowled = (flight.bowled || 0) + 1; counts.bowled = (counts.bowled || 0) + 1;
+        }
+        // 前（?dodgePlan=old）：飛ばされた相手の後ろ 1 m の追手もよろける。
+        else for (const z of g.Jt) {
           if (!z || z === a || z.dead || z.stalker || !z.pos) continue;
           const bx = z.pos.x - a.pos.x, bz = z.pos.z - a.pos.z;
           if (Math.hypot(bx, bz) < K.behind + .6 && (bx * dx + bz * dz) > 0 && Math.abs(z.pos.y - a.pos.y) < 1.2) {
@@ -695,6 +827,14 @@ if (typeof window !== 'undefined') {
       if (a && !a.dead) {
         a.vel.x = flight.wall.x * 2.5; a.vel.z = flight.wall.z * 2.5; a.lastHitT = t;
         show()?.react?.(a, 'slam', Math.min(1.4, a.stun || 1), { x: flight.wall.x, z: flight.wall.z });
+        // つまずく（12/06 夜 4）：壁へ突っ込んだ相手の 1.6 m 以内の追手も、ぶつかってよろける。
+        if (planMode !== 'old') for (const z of g.Jt) {
+          if (!z || z === a || z.dead || z.stalker || !z.pos || flight.heads.includes(z)) continue;
+          if (Math.abs(z.pos.y - a.pos.y) < 1.2 && Math.hypot(z.pos.x - a.pos.x, z.pos.z - a.pos.z) < AUTO_DODGE.edge.trip) {
+            z.stun = Math.max(z.stun || 0, rest + AUTO_DODGE.edge.tripStun); z.atkT = 0; z.act = null; z.lastHitT = t; z.vel.x = z.vel.z = 0;
+            show()?.react?.(z, 'reel', .8, { x: z.pos.x - a.pos.x, z: z.pos.z - a.pos.z }); counts.tripped = (counts.tripped || 0) + 1;
+          }
+        }
       }
       show()?.impact?.('wall');
     }
@@ -800,7 +940,7 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
   if (enabled) window.addEventListener('load', () => requestAnimationFrame(loop));
   // 見せ方（カメラ・相手の反応・手応え）と、噛まれにいく入口（?dodgeDemo=1）。
   if (enabled) import('./dodge-show.js?v=20261206-dodge-slow-v1').catch(e => console.warn('dodge-show', e));
-  if (demo) import('./dodge-demo.js?v=20261206-dodge-slow-v1').catch(e => console.warn('dodge-demo', e));
+  if (demo) import('./dodge-demo.js?v=20261207-dodge-edge-v1').catch(e => console.warn('dodge-demo', e));
 
   // プレイ記録へ（O10）：diagnostics.perf.autoDodge（gpu-caps.js と同じ道。記録を送る人だけ・?perf=0 で止まる）。
   let attachTries = 0;
@@ -814,7 +954,8 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
     if (perf?.autoDodgeAttached || ++attachTries > 120) clearInterval(attachTimer);
   }, 500);
 
-  window.skyAutoDodge = { enabled, tryDodge, lockInput, get counts() { return counts; }, get lastPlan() { return lastPlan; }, get guarding() { return ce() < guardUntil; }, ready, config: AUTO_DODGE,
+  window.skyAutoDodge = { enabled, tryDodge, lockInput, get counts() { return counts; }, get lastPlan() { return lastPlan; }, get lastChoice() { return lastChoice; },
+    get planMode() { return planMode; }, set planMode(v) { planMode = v === 'old' ? 'old' : 'edge'; }, get guarding() { return ce() < guardUntil; }, ready, config: AUTO_DODGE,
     get flying() { return !!flight; },
     contact, demo, preview,
     // dodge-show.js が読む：いまの技（種類・始まり・長さ・相手・踏む頭・着地点）。
@@ -823,6 +964,6 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
     get holdView() { return !!flight || ce() < holdUntil; },
     get cooldown() { return cd(); },
     remaining: () => Math.max(0, cd() - (ce() - lastUse)),
-    reset() { lastUse = -Infinity; flight = null; holdUntil = -Infinity; },
+reset() { lastUse = -Infinity; flight = null; holdUntil = -Infinity; wishAt = -Infinity; },
     _wish: () => wish };
 }
