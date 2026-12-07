@@ -374,6 +374,13 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     for (const b of panel.querySelectorAll('[data-slow]')) b.setAttribute('aria-pressed', String(b.dataset.slow === mode));
   }
   const SLOW = ['off', 'peak', 'full'];
+  // 大きいスロー（12/07 夜、設計書 20 章）：見せ場（追手が 2 体以上そば）だけ／なし（12/06 の短いスローだけ）／毎回（見比べ用）。
+  const BIG = ['auto', 'off', 'all'], BIG_NAME = { auto: '見せ場だけ', off: 'なし', all: '毎回' };
+  function bigButtons() {
+    const mode = window.skyDodgeShow?.bigMode;
+    if (!mode) { setTimeout(bigButtons, 300); return; }
+    for (const b of panel.querySelectorAll('[data-big]')) b.setAttribute('aria-pressed', String(b.dataset.big === mode));
+  }
   // 欄から選ぶ。ランの最中でなければ（一時停止・ホーム）、次に始まる・再開したときに始める。
   function pick(kind) {
     const mode = game()?.mode;
@@ -400,20 +407,21 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     document.head.appendChild(style);
     panel = document.createElement('section');
     panel.id = 'dodgeDemo'; panel.setAttribute('aria-label', 'かわしの確認');
-    panel.innerHTML = `<h3>かわしの確認（dev）</h3><button type="button" class="dd-hide">−</button>${SCENES.map(([k, t, d]) => `<button type="button" data-scene="${k}">${t}<small>${d}</small></button>`).join('')}<button type="button" data-scene="again">もう一度（R ではなく ↵ Enter）</button><div class="dd-slow" role="group" aria-label="スロー"><span>スロー</span><button type="button" data-slow="off">なし</button><button type="button" data-slow="peak">決めの一瞬</button><button type="button" data-slow="full">全編</button></div><div class="dd-slow dd-plan" role="group" aria-label="技の選び方"><span>選び方</span><button type="button" data-plan="edge">新しい</button><button type="button" data-plan="old">前</button></div><p class="dd-keys">キー：<b>,</b> <b>.</b> 場面を送る／<b>Enter</b> もう一度／<b>0</b> スロー／<b>9</b> 選び方。マウスで押すときは Esc（一時停止）→ 選ぶ → 再開</p><p class="dd-status">スタートを押すと「自由」から始まります</p><p class="dd-last"></p>`;
+    panel.innerHTML = `<h3>かわしの確認（dev）</h3><button type="button" class="dd-hide">−</button>${SCENES.map(([k, t, d]) => `<button type="button" data-scene="${k}">${t}<small>${d}</small></button>`).join('')}<button type="button" data-scene="again">もう一度（R ではなく ↵ Enter）</button><div class="dd-slow" role="group" aria-label="スロー"><span>スロー</span><button type="button" data-slow="off">なし</button><button type="button" data-slow="peak">決めの一瞬</button><button type="button" data-slow="full">全編</button></div><div class="dd-slow dd-big" role="group" aria-label="大きいスロー"><span>大スロー</span><button type="button" data-big="auto">見せ場</button><button type="button" data-big="off">なし</button><button type="button" data-big="all">毎回</button></div><div class="dd-slow dd-plan" role="group" aria-label="技の選び方"><span>選び方</span><button type="button" data-plan="edge">新しい</button><button type="button" data-plan="old">前</button></div><p class="dd-keys">キー：<b>,</b> <b>.</b> 場面を送る／<b>Enter</b> もう一度／<b>0</b> スロー／<b>8</b> 大スロー／<b>9</b> 選び方。マウスで押すときは Esc（一時停止）→ 選ぶ → 再開</p><p class="dd-status">スタートを押すと「自由」から始まります</p><p class="dd-last"></p>`;
     for (const name of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) panel.addEventListener(name, e => e.stopPropagation());
     panel.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.classList.contains('dd-hide')) { panel.classList.toggle('dd-min'); b.textContent = panel.classList.contains('dd-min') ? '+' : '−'; return; }
       if (b.dataset.plan) { window.skyAutoDodge.planMode = b.dataset.plan; planButtons(); b.blur(); return; }
       if (b.dataset.slow) { const show = window.skyDodgeShow; if (show) show.slowMode = b.dataset.slow; slowButtons(); b.blur(); return; }
+      if (b.dataset.big) { const show = window.skyDodgeShow; if (show) show.bigMode = b.dataset.big; bigButtons(); b.blur(); return; }
       const k = b.dataset.scene === 'again' ? last : b.dataset.scene;
       if (k) pick(k);
       b.blur();
     });
     document.body.appendChild(panel);
     statusEl = panel.querySelector('.dd-status');
-    slowButtons(); planButtons();
+    slowButtons(); bigButtons(); planButtons();
     // PC はラン中マウスが画面に固定されて欄を押せないので、キーでも選べる（, . で場面を送る・Enter でもう一度・0 でスロー）。
     addEventListener('keydown', e => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '') || game()?.mode !== 'play') return;
@@ -422,6 +430,7 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
       else if (e.code === 'Period') { e.preventDefault(); setup(SCENES[(i + 1 + n) % n][0]); }
       else if (e.code === 'Comma') { e.preventDefault(); setup(SCENES[(Math.max(i, 0) - 1 + n) % n][0]); }
       else if (e.code === 'Digit9') { e.preventDefault(); const A = window.skyAutoDodge; A.planMode = A.planMode === 'old' ? 'edge' : 'old'; planButtons(); say(`技の選び方：${A.planMode === 'old' ? '前' : '新しい'}`); }
+      else if (e.code === 'Digit8') { e.preventDefault(); const show = window.skyDodgeShow; if (show) { show.bigMode = BIG[(BIG.indexOf(show.bigMode) + 1) % BIG.length]; bigButtons(); say(`大きいスロー：${BIG_NAME[show.bigMode]}`); } }
       else if (e.code === 'Digit0') { e.preventDefault(); const show = window.skyDodgeShow; if (show) { show.slowMode = SLOW[(SLOW.indexOf(show.slowMode) + 1) % SLOW.length]; slowButtons(); } }
     });
   }

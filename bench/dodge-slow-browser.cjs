@@ -5,6 +5,9 @@
 //   3. 欄の切り替え（なし／決めの一瞬／全編）が効く。全編は技の間ずっと 0.4 倍。
 //   4. 動きを減らす設定（prefers-reduced-motion）では遅くしない。
 //   5. 3 ページのループが window.skyTimeScale を掛けている（返り値 0.25 でゲームの時計が約 1/4 の速さ）。
+//   6. 大きいスロー（12/07 夜、20 章）：追手が 2 体以上そばにいる場面では、噛みつきが届く前から 0.25 倍になり、技の間にカメラが回り込んで
+//      着地までに戻る。1 体だけの場面は前のまま。「なし」（?dodgeBig=0）は前のまま、「毎回」（?dodgeBig=all）は 1 体でも出る。
+//      そのランの最初のかわしは 1 体でも出る。噛みつきが来なかったら、すぐ元の速さへ戻る。
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process'), { chromium } = require('playwright');
 const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.1:${port}/`;
@@ -35,7 +38,10 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
           const g = __game, c = g.P, dt = 1 / 60, show = window.skyDodgeShow, dodge = window.skyAutoDodge;
           if (!window.skyDodgeDemo.setup(kind, seed)) return null;
           const start = dodge.counts.dodges, life = c.life, own = window.skyDodgeDemo.own;
-          const r = { kind, steps: 0, slowSteps: 0, minK: 1, added: 0, real: 0, game: 0, clock0: g.time, maxH: 0, flyK: [], veilMax: 0, tailK: 1, hurt: false, chosen: null };
+          const r = { kind, steps: 0, slowSteps: 0, minK: 1, added: 0, real: 0, game: 0, clock0: g.time, maxH: 0, flyK: [], veilMax: 0, tailK: 1, hurt: false, chosen: null,
+            pre: 0, preMin: 1, preReal: 0, orbitMax: 0, orbitEnd: null, yawMax: 0, yawEnd: null, bigs0: show.stats.bigs, misses0: show.stats.misses };
+          // 描いたカメラの向き（水平）が、ゲームの視点の向き（c.yaw）からどれだけ回っているか（rad）。
+          const yawOff = () => { const e = g.debug.camera.matrixWorld.elements, a = Math.atan2(e[8], e[10]) - c.yaw; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
           let after = -1, was = false;
           for (let i = 0; i < 60 * 8; i++) {
             const k = window.skyTimeScale(dt), gdt = dt * k, x = c.pos.x, z = c.pos.z;
@@ -43,6 +49,10 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
             r.steps++; r.real += dt; r.game += gdt;
             const flying = dodge.flying;
             if (dodge.counts.dodges > start && !r.chosen) r.chosen = JSON.parse(document.body.dataset.skyAutoDodge || '{}').kind;
+            // 技が始まる前の遅いコマ（大きいスローだけにある）。
+            if (dodge.counts.dodges === start && k < 1) { r.pre++; r.preMin = Math.min(r.preMin, k); r.preReal += dt; }
+            if (flying) { r.orbitMax = Math.max(r.orbitMax, Math.abs(show.orbit)); r.yawMax = Math.max(r.yawMax, yawOff()); }
+            if (was && !flying && r.orbitEnd === null) { r.orbitEnd = Math.abs(show.orbit); r.yawEnd = yawOff(); }
             if (flying) { was = true; r.flyK.push(+k.toFixed(2)); if (gdt > 1e-5) r.maxH = Math.max(r.maxH, Math.hypot(c.pos.x - x, c.pos.z - z) / gdt); }
             if (k < 1) { r.slowSteps++; r.minK = Math.min(r.minK, k); r.added += (1 - k) * dt; }
             r.veilMax = Math.max(r.veilMax, +(document.getElementById('dodgeSlowVeil')?.style.opacity || 0));
@@ -52,7 +62,8 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
             if (!was && i > 60 * 5) break;
           }
           r.clock = g.time - r.clock0; r.veilEnd = +(document.getElementById('dodgeSlowVeil')?.style.opacity || 0); r.beat = show.beat ? show.beat.name : null;
-          for (const key of ['added', 'real', 'game', 'clock', 'maxH', 'minK', 'near']) r[key] = +(+r[key]).toFixed(3);
+          r.bigs = show.stats.bigs - r.bigs0; r.misses = show.stats.misses - r.misses0;
+          for (const key of ['added', 'real', 'game', 'clock', 'maxH', 'minK', 'near', 'preMin', 'preReal', 'orbitMax', 'orbitEnd', 'yawMax', 'yawEnd']) r[key] = +(+r[key]).toFixed(3);
           return r;
         };
       });
@@ -133,6 +144,77 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
       await p.waitForFunction(() => window.skyDodgeDemo.last === 'roll');
       out.full = { steps: full.flyK.length, added: full.added };
       assert.deepEqual(errors, []); await ctx.close();
+    }
+
+    // 6. 大きいスロー。
+    {
+      const { ctx, p, errors } = await open('index.html?dodgeDemo=1&shakeMoment=0');
+      await startDemo(p);
+      assert.equal(await p.evaluate(() => skyDodgeShow.bigMode), 'auto', '大きいスローは「見せ場だけ」で始まる');
+      await p.waitForFunction(() => document.querySelector('#dodgeDemo [data-big="auto"]')?.getAttribute('aria-pressed') === 'true');
+      const S = await p.evaluate(() => ({ budget: skyDodgeShow.slow.budget, big: skyDodgeShow.slow.big, orbit: skyDodgeShow.slow.orbit }));
+      const scene = (kind, seed, mode) => p.evaluate(([k, s, m]) => { skyDodgeShow.slowMode = 'peak'; skyDodgeShow.bigMode = m; return window.__runScene(k, s); }, [kind, seed, mode]);
+      // 群れ（正面に 3 体）：なし → 見せ場だけ。
+      const packOff = await scene('pack', 1, 'off');
+      assert.ok(packOff?.chosen, '群れ：技が出る');
+      assert.equal(packOff.pre, 0, '群れ・なし：技の前は遅くならない（12/06 の形）'); assert.equal(packOff.orbitMax, 0); assert.equal(packOff.bigs, 0);
+      assert.ok(packOff.added <= .9 + .02, `群れ・なし：延びる実時間は前と同じ 0.9 s 以内（${packOff.added}）`);
+      let pack = null;
+      for (let n = 0; n < 4; n++) { pack = await scene('pack', 1, 'auto'); if (pack?.chosen === packOff.chosen) break; }
+      assert.equal(pack?.chosen, packOff.chosen, '群れ：大きいスローでも同じ技');
+      assert.equal(pack.bigs, 1, '群れ：大きいスローが出る');
+      assert.ok(pack.pre >= 12 && pack.preReal >= .25 && pack.preReal <= .7, `群れ：噛みつきが届く前から遅い（${pack.pre} コマ・実時間 ${pack.preReal} s）`);
+      assert.ok(Math.abs(pack.preMin - S.big.min) < .02, `群れ：届く前に ${S.big.min} 倍まで下がる（${pack.preMin}）`);
+      assert.ok(pack.added >= .5 && pack.added <= S.budget + .02, `群れ：延びる実時間 ${pack.added} s（上限 ${S.budget}）`);
+      assert.ok(pack.orbitMax >= S.orbit.angle * .6 && pack.orbitMax <= S.orbit.angle + 1e-6, `群れ：技の間にカメラが回り込む（${pack.orbitMax} rad）`);
+      assert.ok(pack.yawMax >= S.orbit.angle * .55, `群れ：描いたカメラが実際に回っている（${pack.yawMax} rad）`);
+      assert.equal(pack.orbitEnd, 0, '群れ：着地までに回り込みが戻る'); assert.ok(pack.yawEnd < .06, `群れ：操作が戻るときのカメラの向きは元のまま（ずれ ${pack.yawEnd} rad）`);
+      assert.equal(pack.tailK, 1); assert.equal(pack.veilEnd, 0); assert.equal(pack.beat, null); assert.equal(pack.hurt, false, '群れ：噛まれない');
+      assert.ok(Math.abs(pack.clock - pack.game) < 1e-6 && Math.abs(pack.real - pack.game - pack.added) < 1e-6, '群れ：時計は世界と同じだけ進む');
+      assert.ok(pack.maxH <= 6.2, `群れ：走りより速くならない（${pack.maxH} m/s）`);
+      { const drift = Math.hypot(pack.land[0] - packOff.land[0], pack.land[1] - packOff.land[1]); assert.ok(drift < .6, `群れ：着地点は「なし」と同じ（ずれ ${drift.toFixed(2)} m）`); pack.drift = +drift.toFixed(2); }
+      // 1 体だけ（蹴り）：見せ場ではないので前のまま。「毎回」なら出る。
+      let seed = 1, kick = null;
+      for (; seed <= 6; seed++) { kick = await scene('kick', seed, 'auto'); if (kick?.chosen === 'kick') break; }
+      assert.equal(kick?.chosen, 'kick'); assert.equal(kick.pre, 0, '蹴り（1 体）：技の前は遅くならない'); assert.equal(kick.orbitMax, 0); assert.equal(kick.bigs, 0);
+      assert.ok(kick.added > .15 && kick.added <= .9 + .02, `蹴り（1 体）：短いスローのまま（${kick.added} s）`);
+      const kickAll = await scene('kick', seed, 'all');
+      assert.ok(kickAll?.chosen, '蹴り・毎回：技が出る'); assert.equal(kickAll.bigs, 1, '蹴り・毎回：1 体でも大きいスロー'); assert.ok(kickAll.pre >= 12); assert.equal(kickAll.orbitEnd, 0); assert.equal(kickAll.hurt, false);
+      // そのランの最初のかわしは 1 体でも出る（入口は場面をやり直すので数えない。ここでは入口の印を外して確かめる）。
+      const first = await p.evaluate(([k, s]) => { skyDodgeShow.bigMode = 'auto'; const A = skyAutoDodge, keep = A.counts.dodges; A.demo = false; A.counts.dodges = 0; const a = window.__runScene(k, s), b = window.__runScene(k, s); A.demo = true; A.counts.dodges += keep; return [a, b]; }, ['kick', seed]);
+      assert.equal(first[0]?.bigs, 1, 'ランの最初のかわし：1 体でも大きいスロー'); assert.equal(first[1]?.bigs, 0, '2 回めからは、1 体なら短いスロー');
+      // 噛みつきが来なかった（届く前に離れた）：すぐ元の速さへ。技は出ない。
+      const miss = await p.evaluate(() => {
+        skyDodgeShow.bigMode = 'auto';
+        const g = __game, c = g.P, dt = 1 / 60, show = skyDodgeShow, A = skyAutoDodge;
+        if (!window.skyDodgeDemo.setup('pack', 1)) return null;
+        const n0 = A.counts.dodges, m0 = show.stats.misses, life = c.life, own = window.skyDodgeDemo.own;
+        let pre = 0, real = 0, tail = null, at = null;
+        for (let i = 0; i < 60 * 4; i++) {
+          const k = window.skyTimeScale(dt); g.advance(dt * k); g.cam(dt * k); window.skyHumanView.update(dt * k);
+          if (k < 1) { pre++; real += dt; }
+          // 遅くなり始めたら、追手を遠ざける（人が離れたのと同じ：噛みつきは届かない）。
+          if (pre === 4 && at === null) { at = i; for (const z of own) { z.pos.x += 30; z.atkT = 0; } }
+          if (at !== null && i - at >= 40) { tail = k; break; }
+        }
+        return { pre, real: +real.toFixed(3), tail, dodges: A.counts.dodges - n0, misses: show.stats.misses - m0, hurt: c.life < life, beat: show.beat, big: show.big, veil: +(document.getElementById('dodgeSlowVeil')?.style.opacity || 0) };
+      });
+      assert.ok(miss && miss.pre >= 4, '届く前に遅くなり始める'); assert.equal(miss.dodges, 0, '離れたら技は出ない'); assert.equal(miss.misses, 1);
+      assert.ok(miss.real <= .45, `噛みつきが来なければ、すぐ戻る（遅いのは実時間 ${miss?.real} s）`); assert.equal(miss.tail, 1); assert.equal(miss.beat, null); assert.equal(miss.big, null); assert.equal(miss.veil, 0); assert.equal(miss.hurt, false);
+      // キー 8 で切り替え（見せ場だけ → なし → 毎回）。
+      await p.keyboard.press('8');
+      assert.equal(await p.evaluate(() => skyDodgeShow.bigMode), 'off', 'キー 8：見せ場だけ → なし');
+      assert.equal(await p.locator('#dodgeDemo [data-big="off"]').getAttribute('aria-pressed'), 'true');
+      await p.keyboard.press('8');
+      assert.equal(await p.evaluate(() => skyDodgeShow.bigMode), 'all', 'キー 8：なし → 毎回');
+      out.big = { pack: { chosen: pack.chosen, pre: pack.pre, preReal: pack.preReal, added: pack.added, orbit: pack.orbitMax, yaw: pack.yawMax, yawEnd: pack.yawEnd, drift: pack.drift, near: [packOff.near, pack.near] },
+        packOff: { added: packOff.added }, kick: { added: kick.added }, kickAll: { added: kickAll.added, orbit: kickAll.orbitMax }, miss: { pre: miss.pre, real: miss.real } };
+      assert.deepEqual(errors, []); await ctx.close();
+      for (const [q, want] of [['dodgeBig=0', 'off'], ['dodgeBig=all', 'all']]) {
+        const o = await open('index.html?dodgeSlow=1&' + q);
+        assert.equal(await o.p.evaluate(() => skyDodgeShow.bigMode), want, `?${q}`);
+        await o.ctx.close();
+      }
     }
 
     // 4. 動きを減らす設定では遅くしない。

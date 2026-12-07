@@ -15,6 +15,12 @@
 //      window.skyTimeScale(実時間の dt) を掛ける（ヘッドショットの止め __stopT と同じ場所）。
 //      既定は無効（本人が画面で見て決めるまで、本番の遊びは変えない）。`?dodgeSlow=1` で有効、確認用の入口（`?dodgeDemo=1`）は
 //      有効で始まり、欄の「スロー」で なし／決めの一瞬／全編（見比べ用。技の間ずっと 0.4 倍＝`?dodgeSlow=full`）を切り替える。
+//   5. 大きいスロー（12/07 夜、本人「マトリックスみたいに、オレかっけー感を感じるには、もう少しスローの方がいいかも」。設計書 20 章）：
+//      長さよりも「噛みつきが届く前から遅くなる」「遅い間にカメラが回り込む」「周りが空を切ってつんのめるのが見える」で決まる。
+//      噛みつきが届く 0.15 s（ゲームの時間）前から 0.25 倍・実時間で約 1 秒。その間にカメラが人を中心に回り込み、着地までに戻る
+//      （操作が戻るときの向きは変えない＝O3）。毎回やるとテンポが落ちるので、出すのは見せ場だけ＝追手が 2 体以上そばにいるときと、
+//      そのランの最初のかわし。それ以外は 4. の短いスローのまま。`?dodgeBig=0` で出さない（12/06 の形）、`?dodgeBig=all` で毎回（見比べ用）。
+//      スローそのものが既定で無効なので、これも既定の遊びには出ない。
 // 動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさず、スローもしない。
 // `?dodgeShow=0` で全部外す（12/06 夕方までの見え方）。
 import { createStumble } from './stumble-pose.js?v=20261207-stumble-v1';
@@ -53,8 +59,14 @@ export const DODGE_SLOW = Object.freeze({
   solo: Object.freeze({ at: .1, in: .04, hold: .18, out: .12, min: .14 }),    // 決めの瞬間が無い技（前転・スライディング）は、ここを決めにする
   peak: Object.freeze({ in: .04, hold: .2, out: .12, min: .12 }),             // 決めの瞬間（1 回のかわしで最初の 1 つ）
   again: Object.freeze({ in: .03, hold: .1, out: .08, min: .18 }),            // 2 つめから（足がかりの頭）は短く
+  // 大きいスロー（見せ場だけ）：噛みつきが届く lead 秒（ゲームの時間）前から。near 体以上が radius m 以内にいるとき・そのランの最初のかわし。
+  // 実時間の長さ in + hold + out ＝ 1.0 s、延びるのは約 0.61 s。その間カメラは寄らずに、技の間と同じ「引いて上げ、相手との間を見る」形へ
+  // frame 秒（実時間）で移る（寄ると人の背中で正面の相手が隠れた）。向きは変えない。
+  big: Object.freeze({ lead: .15, in: .08, hold: .62, out: .3, min: .25, near: 2, radius: 4.5, frame: .36 }),
+  // 大きいスローの間の回り込み：angle（rad）まで、rise 秒（実時間）で回り、技の back 割を過ぎたら戻り始めて着地までに 0。
+  orbit: Object.freeze({ angle: .65, rise: .5, back: .45 }),
   full: .4,             // ?dodgeSlow=full（見比べ用）：技の間ずっと
-  budget: .9,           // s 1 回のかわしで延びる実時間の上限（超えたら、それ以上は遅くしない）
+  budget: 1.5,          // s 1 回のかわしで延びる実時間の上限（超えたら、それ以上は遅くしない。12/07 夜：0.9 → 1.5）
   pushIn: .3,           // m 決めの瞬間、カメラを寄せる（寄るほど体が画面の下へ広がる。倒立越えの手元はもともとスキル欄の上端にあるので、控えめに）
   cutoff: 700,          // Hz 決めの瞬間、音をこもらせる
 });
@@ -74,23 +86,32 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   const sky = () => window.__skyInternals;
   let act = null, focus = { x: 0, z: 0 }, shown = 0, flashEl = null, countEl = null, countAt = -9, raf = 0;
   const reacts = new Map();
-  const stats = { shows: 0, reacts: 0, impacts: 0, combo: 0, beats: 0, slowAdded: 0 };
+  const stats = { shows: 0, reacts: 0, impacts: 0, combo: 0, beats: 0, slowAdded: 0, bigs: 0, misses: 0 };
   // スロー：'peak'（決めの一瞬）・'full'（見比べ用）・'off'。
   // 既定は 'off'（本番の遊びは変えない。12/06 夜 3：本人が画面で見て決める）。?dodgeSlow=1 で 'peak'、確認用の入口（?dodgeDemo=1）は 'peak' から始まり、欄で切り替える。
   const slowQuery = query.get('dodgeSlow');
   let slowMode = slowQuery === '0' ? 'off' : slowQuery === 'full' ? 'full' : slowQuery === '1' || query.get('dodgeDemo') === '1' ? 'peak' : 'off';
   let beat = null, lastK = 1, veilEl = null, veilShown = 0, muffle = null, noise = null;
+  // 大きいスロー：'auto'（見せ場だけ）・'off'（出さない＝12/06 の短いスローだけ）・'all'（毎回。見比べ用）。
+  const bigQuery = query.get('dodgeBig');
+  let bigMode = bigQuery === '0' ? 'off' : bigQuery === 'all' ? 'all' : 'auto';
+  // pre：噛みつきが届く前に始めた大きいスロー（技が始まったら act に引き継ぐ）。orbitNow：いまの回り込み（rad）。
+  // leadK：大きいスローで、技より先に引いておく具合 0..1（実時間で進む）。
+  let pre = null, orbitK = 0, orbitNow = 0, leadK = 0;
+  let biteSeen = new WeakMap();
 
   function start(info) {
     if (!info) return;
     const c = sky()?.c;
     act = { ...info, t0: now(), end: now() + (info.total || .8) };
-    focus = { x: 0, z: 0 };
-    if (c && info.attacker?.pos) focus = target(c, 0);
+    // 大きいスローで先に相手との間を見ているときは、注目点をそのまま引き継ぐ。
+    if (!pre) { focus = { x: 0, z: 0 }; if (c && info.attacker?.pos) focus = target(c, 0); }
     shown++; stats.shows++;
     // 決めの瞬間（impact）が来ない技は、始まりの一瞬を決めにする。
     act.solo = !['wall', 'over', 'kick', 'crowd'].includes(info.kind);
     act.slowAt = act.t0 + (act.solo ? DODGE_SLOW.solo.at : DODGE_SLOW.whiff.at); act.peaked = false; act.spent = 0;
+    // 大きいスローの途中で技が始まった：空振りの拍は足さない（もう遅い）。カメラが回り込む。
+    if (pre) { act.big = true; act.spent = pre.spent; act.slowAt = undefined; act.orbit = orbitSide(info); pre = null; stats.bigs++; }
     document.body.dataset.skyDodgeShow = JSON.stringify({ kind: info.kind, shows: stats.shows });
   }
   // 引き具合 0..1（始まり 0.2 s で 1、着地 +0.45 s まで保ち、0.55 s で戻る）。
@@ -98,11 +119,11 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     if (!act) return 0;
     const t = now(), age = t - act.t0, hold = act.end + DODGE_SHOW.after;
     if (t > hold + DODGE_SHOW.back) { act = null; return 0; }
-    return smooth(0, DODGE_SHOW.rise, age) * (1 - smooth(hold, hold + DODGE_SHOW.back, t));
+    // 大きいスローでは、噛みつきが届く前から引いてある（leadK）。
+    return Math.max(smooth(0, DODGE_SHOW.rise, age), act.big ? leadK : 0) * (1 - smooth(hold, hold + DODGE_SHOW.back, t));
   }
   // 注目点のずれ（水平）：人物から相手へ 4 割（最大 1.6 m）。相手が倒れて遠くへ行ったら弱める。
-  function target(c, k) {
-    const a = act?.attacker;
+  function target(c, k, a = act?.attacker) {
     if (!a || a.dead || !a.pos) return { x: 0, z: 0 };
     let x = (a.pos.x - c.pos.x) * DODGE_SHOW.focusShare, z = (a.pos.z - c.pos.z) * DODGE_SHOW.focusShare;
     const d = Math.hypot(x, z);
@@ -113,7 +134,16 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   // human-view.js が毎コマ読む（三人称・固定カメラ以外）。forward：カメラの前向き。戻り値は足す量（m）。
   function camera(forward, dt = 1 / 60) {
     const k = level();
-    if (!k || reduced() || window.skyHumanView?.view === 'first') return null;
+    if (reduced() || window.skyHumanView?.view === 'first') return null;
+    // スローの深さ 0..1（決めの拍・大きいスローの間）。
+    const depth = beat && beat.loud ? clamp01((1 - lastK) / (1 - beat.spec.min)) : 0;
+    // 噛みつきが届く前（大きいスロー）：技の間と同じ形へ先に移る＝引いて上げ、噛みに来た相手との間を見る。向きは変えない（まだ操作できる）。
+    if (!k) {
+      if (leadK < .01) return null;
+      const c = sky()?.c; if (!c) return null;
+      if (pre) focus = target(c, 1, pre.z);
+      return { k: leadK, shift: { x: focus.x * leadK, y: 0, z: focus.z * leadK }, distance: DODGE_SHOW.pullDistance * leadK, height: DODGE_SHOW.pullHeight * leadK, closeMin: DODGE_SHOW.closeMin, orbit: 0 };
+    }
     const c = sky()?.c; if (!c) return null;
     const want = target(c, 1);
     // 相手がカメラ側（人物の後ろ）にいるときは、注目点を後ろへずらさない（カメラごと下がって、群れの足がかりで人が 6 m 先・画面の 1 割になった）。
@@ -128,9 +158,31 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     const along = a?.pos && forward ? (a.pos.x - c.pos.x) * forward.x + (a.pos.z - c.pos.z) * forward.z : 0;
     const behind = smooth(-.2, -1.2, along);
     // 決めの瞬間は寄せる（スローの深さに合わせて）。
-    const push = beat && beat.loud ? DODGE_SLOW.pushIn * clamp01((1 - lastK) / (1 - beat.spec.min)) : 0;
+    const push = depth && beat.name !== 'big' ? depth * DODGE_SLOW.pushIn : 0;
     return { k, shift: { x: focus.x * k, y: 0, z: focus.z * k }, distance: DODGE_SHOW.pullDistance * k - push,
-      height: (DODGE_SHOW.pullHeight + DODGE_SHOW.behindHeight * behind) * k, closeMin: DODGE_SHOW.closeMin };
+      height: (DODGE_SHOW.pullHeight + DODGE_SHOW.behindHeight * behind) * k, closeMin: DODGE_SHOW.closeMin, orbit: orbitNow };
+  }
+  // 回り込む側（+1：カメラが画面の右へ回る／-1：左／0：回らない）。人が動く向きの反対側へ（人がカメラへ向かって来ない）。
+  // 前後に動く技は、相手のいない側へ。回った先が壁・物でふさがっていたら反対側、どちらもふさがっていたら回らない。
+  function orbitSide(info) {
+    const g = sky(), c = g?.c, e = g?.Se?.matrixWorld?.elements;
+    if (!c || !e || !g.oe || reduced()) return 0;
+    let fx = -e[8], fz = -e[10]; const fl = Math.hypot(fx, fz);
+    if (fl < 1e-3) return 0;
+    fx /= fl; fz /= fl;
+    const right = (x, z) => -x * fz + z * fx;
+    let want = info.to && info.from ? -right(info.to.x - info.from.x, info.to.z - info.from.z) : 0;
+    if (Math.abs(want) < .6 && info.attacker?.pos) want = -right(info.attacker.pos.x - c.pos.x, info.attacker.pos.z - c.pos.z);
+    const first = want >= 0 ? 1 : -1, y = c.pos.y + (c.eye || 1.5) + .3;
+    const free = sign => {
+      for (const a of [.34, .67, 1]) {
+        const phi = sign * DODGE_SLOW.orbit.angle * a, cs = Math.cos(phi), sn = Math.sin(phi);
+        const bx = -(fx * cs + fz * sn), bz = -(-fx * sn + fz * cs);   // 後ろ向きを上向きの軸まわりに phi 回す
+        for (const s of [1.4, 2.4, 3.4, 4.3]) if (!g.oe(c.pos.x + bx * s, y - .16, c.pos.z + bz * s, .16, .32)) return false;
+      }
+      return true;
+    };
+    return free(first) ? first : free(-first) ? -first : 0;
   }
   // follow-camera.js（自動カメラ）が読む：さらに下を向く量（rad）。
   const pitch = () => reduced() ? 0 : DODGE_SHOW.pitch * level();
@@ -266,17 +318,45 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
 
   // ── 決めの一瞬のスロー ──
   function beginBeat(name) {
-    const spec = DODGE_SLOW[name];
-    if (slowMode !== 'peak' || reduced() || !act || !spec) return;
-    if (act.spent + slowCost(spec) > DODGE_SLOW.budget) return;
-    beat = { name, spec, age: 0, from: lastK, loud: name === 'peak' || name === 'solo' };
+    const spec = DODGE_SLOW[name], owner = act || pre;
+    if (slowMode !== 'peak' || reduced() || !owner || !spec) return false;
+    if (owner.spent + slowCost(spec) > DODGE_SLOW.budget) return false;
+    beat = { name, spec, age: 0, from: lastK, loud: name === 'peak' || name === 'solo' || name === 'big' };
     stats.beats++;
     if (beat.loud) slowSound(spec);
+    return true;
+  }
+  // 大きいスローの始まり：噛みつきの振りかぶり（エンジンの atkT 0.3 s）が残り lead 秒になった追手を探す。
+  // 出すのは、かわしが出せるとき（クールダウンが溜まっている・技が選べる）で、見せ場（そばに 2 体以上／そのランの最初）だけ。
+  function scanBite(A) {
+    const g = sky(), c = g?.c, B = DODGE_SLOW.big;
+    if (!g || !c || !g.Jt || !A?.enabled || g.modeRef?.() !== 'play') return;
+    const t = now();
+    for (const z of g.Jt) {
+      if (!z || z.dead || z.stalker || !z.pos || !(z.atkT > 0) || z.atkT > B.lead) continue;
+      // 1 回の噛みつきにつき 1 度だけ調べる（次の噛みつきまで 1.2 s ある）。
+      if (t - (biteSeen.get(z) ?? -9) < .5) continue;
+      biteSeen.set(z, t);
+      if (!z.touching?.(1.3) || (g.ceRef?.() ?? 0) < c.invuln || !A.ready?.()) continue;
+      let near = 0;
+      for (const o of g.Jt) if (o && !o.dead && !o.stalker && o.pos && Math.abs(o.pos.y - c.pos.y) <= 1.2 && Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < B.radius) near++;
+      // 確認用の入口（?dodgeDemo=1）は場面を何度もやり直すので、「ランの最初」は数えない。
+      const first = !A.demo && A.counts?.dodges === 0;
+      if (bigMode !== 'all' && !first && near < B.near) continue;
+      if (!A.preview?.(z)) continue;
+      pre = { z, spent: 0, near, first };
+      if (!beginBeat('big')) pre = null;
+      return;
+    }
   }
   // 各ページのループが毎コマ呼ぶ。dt：実時間（s）。返り値をゲームの dt に掛ける。
   function timeScale(dt) {
     dt = Math.min(.05, Math.max(0, +dt || 0));
-    if (slowMode === 'off' || reduced()) { beat = null; lastK = 1; veil(0); return 1; }
+    if (slowMode === 'off' || reduced()) { beat = null; pre = null; lastK = 1; orbitK = orbitNow = leadK = 0; veil(0); return 1; }
+    const A = window.skyAutoDodge;
+    if (slowMode === 'peak' && bigMode !== 'off' && !pre && !beat && !A?.flying) scanBite(A);
+    // 噛みつきが来なかった（離れた・相手が撃たれた・技が出せなかった）：すぐ戻す。
+    if (pre && !A?.flying && !(pre.z.atkT > 0)) { if (beat && beat.name === 'big') beat.age = Math.max(beat.age, beat.spec.in + beat.spec.hold); pre = null; stats.misses++; }
     if (act && act.slowAt !== undefined && !beat && now() >= act.slowAt) {
       act.slowAt = undefined;
       if (window.skyAutoDodge?.flying) beginBeat(act.solo ? 'solo' : 'whiff');
@@ -286,10 +366,18 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
       beat.age += dt; k = slowScale(beat.spec, beat.age, beat.from);
       if (beat.age >= slowLength(beat.spec)) beat = null;
     } else if (slowMode === 'full' && window.skyAutoDodge?.flying) k = DODGE_SLOW.full;
-    if (act) act.spent += (1 - k) * dt;
+    if (act) act.spent += (1 - k) * dt; else if (pre) pre.spent += (1 - k) * dt;
     stats.slowAdded += (1 - k) * dt;
     lastK = k;
     veil(beat && beat.loud ? clamp01((1 - k) / (1 - beat.spec.min)) : 0);
+    // 先に引く具合：噛みつきが届く前から技の間まで 1、それ以外は 0 へ（どちらも実時間）。
+    const lead = pre || (act && act.big && A?.flying) ? 1 : 0;
+    leadK += (lead - leadK) * (1 - Math.exp(-dt / (DODGE_SLOW.big.frame / 3)));
+    if (!lead && leadK < .01) leadK = 0;
+    // 回り込み：実時間で進む（世界が遅い間に、カメラだけが動く）。戻りはゲームの時間で、着地までに 0（操作が戻るときの向きは変えない）。
+    const O = DODGE_SLOW.orbit, on = act && act.big && act.orbit && A?.flying ? 1 : 0;
+    orbitK = on ? orbitK + (1 - orbitK) * (1 - Math.exp(-dt / (O.rise / 3))) : 0;
+    orbitNow = on ? act.orbit * O.angle * orbitK * (1 - smooth(act.t0 + (act.end - act.t0) * O.back, act.end - .03, now())) : 0;
     return k;
   }
   // 画面の四隅を少し暗く（決めの瞬間だけ）。値が変わったときだけ書く。
@@ -363,7 +451,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     raf = requestAnimationFrame(paintCombo);
   }
   function reset() {
-    act = null; beat = null; lastK = 1; veil(0);
+    act = null; beat = null; pre = null; lastK = 1; orbitK = orbitNow = leadK = 0; veil(0); biteSeen = new WeakMap();
     for (const [z, r] of reacts) { const root = z.m?.root; if (root) { if (r.st) stumble?.release(z, r); root.rotation.set(0, Number.isFinite(z.yaw) ? z.yaw : root.rotation.y, 0); if (root.position.y === r.y) root.position.y += r.dy; } }
     reacts.clear();
     if (countEl) countEl.hidden = true;
@@ -371,7 +459,9 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
 
   window.skyTimeScale = timeScale;
   window.skyDodgeShow = { start, camera, pitch, react, drop, impact, reset, timeScale, config: DODGE_SHOW, slow: DODGE_SLOW, stats,
-    get slowMode() { return slowMode; }, set slowMode(v) { slowMode = v === 'off' || v === 'full' ? v : 'peak'; beat = null; lastK = 1; veil(0); },
+    get slowMode() { return slowMode; }, set slowMode(v) { slowMode = v === 'off' || v === 'full' ? v : 'peak'; beat = null; pre = null; lastK = 1; veil(0); },
+    get bigMode() { return bigMode; }, set bigMode(v) { bigMode = v === 'off' || v === 'all' ? v : 'auto'; },
+    get orbit() { return orbitNow; }, get big() { return pre ? 'pre' : act && act.big ? 'act' : null; },
     get beat() { return beat ? { name: beat.name, age: +beat.age.toFixed(3), k: +lastK.toFixed(3) } : null; },
     get active() { return level() > 0; }, get level() { return level(); },
     poseInfo: z => reacts.get(z)?.pose || null, get stumble() { return stumble; },

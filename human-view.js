@@ -210,7 +210,7 @@ document.getElementById('bStart')?.addEventListener('click', event => {
 // Rescue is key 3 (free-hook.js; it was V); the old V view toggle flipped the camera to first person on every Rescue press.
 
 const pivot = new Vector3(), wanted = new Vector3(), delta = new Vector3(), probe = new Vector3(), forward = new Vector3(), right = new Vector3();
-const tiltF = new Vector3();
+const tiltF = new Vector3(), ORBIT_AXIS = new Vector3(0, 1, 0);
 const TILTS = [.35, .6, .85, 1.1, 1.3]; // かわしの間、後ろが詰まったときに下へ向ける角度の候補（rad）
 let showLift = 0, showReach = -1; // かわしの間、詰まったカメラを下へ向けている角度（rad）と、カメラの引きの長さ（m）
 const weaponNames = ['Sky HG','Sky SG','Sky SMG','Sky MG','Sky Unity HG','Sky Easy Shotgun','Sky Easy M4','Sky Easy Rail Gun','Sky Easy Beam Gun','Sky Easy Cluster Launcher','Sky Easy Rocket Launcher','Sky Easy M79','Sky Jump Gun'];
@@ -897,6 +897,8 @@ function update(dt, preparingShot = false) {
   // 自動のかわしの見せ方（12/06 夜、dodge-show.js）：かわしの間だけ、引いて上げ、注目点を相手との間へ。向き（yaw）は変えない。
   const show = window.skyFixedCamera?.active ? null : window.skyDodgeShow?.camera?.(forward, dt);
   if (show) pivot.add(show.shift);
+  // 大きいスローの間の回り込み（12/07 夜、dodge-show.js）：人を中心に、このコマの描画だけカメラを回す（技の間だけ。着地までに 0 に戻る）。
+  if (show?.orbit) { camera.rotateOnWorldAxis(ORBIT_AXIS, show.orbit); forward.set(0, 0, -1).applyQuaternion(camera.quaternion); right.set(1, 0, 0).applyQuaternion(camera.quaternion); }
   wanted.copy(pivot).addScaledVector(forward, -(chase.distance + (show?.distance || 0))).addScaledVector(right, chase.shoulder);
   wanted.y += chase.height;
   // The maps expose the same solid-field query used by player movement.
