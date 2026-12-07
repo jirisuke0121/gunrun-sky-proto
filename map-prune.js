@@ -15,14 +15,15 @@
     ['c-west', -14, -5.5, 8, '中央屋上へ直行（西の壁）'], ['c-north', 0, -14, 8, '中央屋上へ直行（北の壁）'], ['c-south', -13, 14, 8, '中央屋上へ直行（南西の角）'],
     ['h67', -18, 3, 7, '家の屋根へ直行'], ['e-tower', 40, -11, 14.4, '東の塔へ直行'], ['e-deck', 40.5, 12.5, 4.4, '東の台'],
   ];
-  // 既定の地図（順位対象）で外す物と、?street=1（試作）で外す物。既定を変えるときはランキングの版を上げる（Worker が先）。
-  const CUT_DEFAULT = [], CUT_STREET = ['c-west', 'c-north', 'c-south', 'h67', 'e-tower'];   // e-deck は残す（外すと台が安全になる：止まって撃つ 2 分が 16 回中 0 → 3 回）
-  const cutParam = params.get('ladderCut'), STREET = params.get('street') === '1';
+  // 12/07 から既定の地図でも外す（本人「ランキング更新は不要」＝版は上げていない）。e-deck は残す（外すと台が安全になる：止まって撃つ 2 分が 16 回中 0 → 3 回）。
+  //   c-north も残す：外すと、すぐ隣の建物の中のはしご (2, −12) で追手 8 体中 4 体が登らなくなる（bench/zombie-ascent-browser.cjs の exit の場面で検出。原因は未調査）。
+  const CUT_DEFAULT = ['c-west', 'c-south', 'h67', 'e-tower'];
+  const cutParam = params.get('ladderCut');
   // 7 回め（12/07）：東の台（x 40.5〜46、z 5〜14、4.4 m）の上の箱。登っても先がなく（降りる先は同じ台だけ）、上で止まって撃つだけで
-  //   ノーマルの 16 回中 8 回が 2 分持った（追手は 2.2 m をよじ登る間に撃ち落とされる）。?street=1 のときだけ（既定にするときは版を上げる）。?boxCut=0 で残す・?boxCut=1 で既定の地図でも外す（測り比べ用）。
-  const REMOVE_NEXT = (STREET ? params.get('boxCut') !== '0' : params.get('boxCut') === '1') ? [['slab', 43, 4.4, 9, 46, 6.6, 12, '台の上の箱：登っても先がない・安全地帯']] : [];
+  //   ノーマルの 16 回中 8 回が 2 分持った（追手は 2.2 m をよじ登る間に撃ち落とされる）。12/07 から既定（版は上げていない）。?boxCut=0 で残す。
+  const REMOVE_NEXT = !OFF && params.get('boxCut') !== '0' ? [['slab', 43, 4.4, 9, 46, 6.6, 12, '台の上の箱：登っても先がない・安全地帯']] : [];
   window.SKY_PRUNED_HOUSES = REMOVE_NEXT.map(r => [r[1], r[3], r[4], r[6]]);   // enhancements.js の家の皮（壁・屋根・カメラの当たり）も外す
-  const CUT = OFF && cutParam == null ? [] : cutParam === '0' ? [] : cutParam === 'all' ? ['c-west', 'c-north', 'c-south'] : cutParam ? cutParam.split(',') : STREET ? CUT_STREET : CUT_DEFAULT;
+  const CUT = OFF && cutParam == null ? [] : cutParam === '0' ? [] : cutParam === 'all' ? ['c-west', 'c-north', 'c-south'] : cutParam ? cutParam.split(',') : CUT_DEFAULT;
   window.SKY_LADDER_CUT = { cut: CUT.slice(), removed: [], boxes: 0 };
   // [種類, minX, minY, minZ, maxX, maxY, maxZ, 理由]
   const REMOVE = [
