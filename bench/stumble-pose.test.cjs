@@ -1,0 +1,51 @@
+// 追手のよろけ・転びの姿勢（stumble-pose.js、docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md 19 章）の時間割と形。
+//   どの反応・向き・形でも：時間割は前から後ろへ進み、よろけの長さに収まる・立ち上がって終わる・
+//   モデルの動きへの上乗せは 0 で始まり 0 で終わる・1 コマ（1/60 s）で腰や上体が跳ねない・
+//   肩を押す／頭を踏む接触の沈み（始めの 0.16 s）は形の乱数で変わらない・短いよろけでも崩れない・犬は横倒しになって戻る。
+const assert = require('node:assert/strict');
+(async () => {
+  const { POSES, stumbleTrack, stumbleAt, dogTumble } = await import('../stumble-pose.js');
+  const cases = [];
+  for (const type of ['down', 'crash', 'pressDown', 'sinkDown']) for (const back of [false, true]) for (const v0 of [.1, .6, .9]) for (const v1 of [0, .5, 1]) for (const dur of [.9, 1.6, 2.3, 2.9])
+    cases.push({ type, back, variant: [v0, v1, .3], dur });
+  const downPoses = new Set();
+  for (const c of cases) {
+    const tag = `${c.type}${c.back ? ':back' : ''} ${c.variant} ${c.dur}s`, track = stumbleTrack(c.type, c.back, c.dur, c.variant);
+    for (let i = 0; i < track.length; i++) {
+      assert.ok(POSES[track[i][1]], `${tag}: 姿勢 ${track[i][1]} がある`);
+      assert.ok(track[i][0] >= 0 && track[i][0] <= c.dur + 1e-9, `${tag}: ${track[i][1]} の時刻 ${track[i][0]} がよろけの中`);
+      if (i) assert.ok(track[i][0] > track[i - 1][0], `${tag}: 時間割は前から後ろへ`);
+    }
+    assert.equal(track[track.length - 1][1], 'rise', `${tag}: 立ち上がって終わる`);
+    assert.ok(Math.abs(stumbleAt(track, 0, c.dur).w) < 1e-9 && Math.abs(stumbleAt(track, c.dur, c.dur).w) < 1e-9, `${tag}: 上乗せは 0 で始まり 0 で終わる`);
+    assert.ok(stumbleAt(track, c.dur / 2, c.dur).w > .99, `${tag}: 途中は姿勢どおり`);
+    // 1 コマで跳ねない（腰の高さは 1 コマ 0.07 H＝約 4 m/s まで、上体は 0.16 rad まで）。
+    let prev = null, low = 1;
+    for (let t = 0; t <= c.dur; t += 1 / 60) {
+      const p = stumbleAt(track, t, c.dur);
+      for (const f of Object.keys(POSES.grab)) assert.ok(Number.isFinite(p[f]), `${tag}: ${f} が数`);
+      if (prev) {
+        assert.ok(Math.abs(p.b - prev.b) < .07, `${tag}: 腰が跳ねない（${t.toFixed(2)} s）`);
+        assert.ok(Math.abs(p.phi - prev.phi) < .16, `${tag}: 上体が跳ねない（${t.toFixed(2)} s）`);
+      }
+      low = Math.min(low, p.b); prev = p;
+    }
+    if (c.dur >= 1.5) assert.ok(low < .56, `${tag}: 腰が落ちる（膝・手・尻をつく。最も低い ${low.toFixed(2)}）`);
+    else assert.ok(low > .45 && low < .8, `${tag}: 短いよろけは倒れきらない（最も低い ${low.toFixed(2)}）`);
+    if (c.dur >= 2.3) { const mid = stumbleAt(track, c.dur - 1.2, c.dur); downPoses.add(mid.name); }
+    // 接触の沈み：肩 0.28 H・頭 0.48 H。形の乱数で変わらない。
+    if (c.type === 'pressDown' && c.dur >= 1.9) assert.ok(Math.abs(stumbleAt(track, .14, c.dur).b - .72) < .01, `${tag}: 肩を押された沈み`);
+    if (c.type === 'sinkDown' && c.dur >= 1.9) assert.ok(Math.abs(stumbleAt(track, .14, c.dur).b - .52) < .01, `${tag}: 頭を踏まれた沈み`);
+  }
+  for (const name of ['fours', 'knee', 'sprawl', 'sit', 'kneel']) assert.ok(downPoses.has(name), `倒れた形に ${name} がある（${[...downPoses]}）`);
+  // 前へ倒れるときは前へ、後ろへは後ろへ。
+  assert.ok(stumbleAt(stumbleTrack('down', false, 2.5, [.1, .5, .3]), 1.2, 2.5).phi > 1, '前へ：上体が前へ');
+  assert.ok(stumbleAt(stumbleTrack('down', true, 2.5, [.1, .5, .3]), 1.2, 2.5).phi < -.3, '後ろへ：上体が後ろへ');
+  // 犬
+  for (const dur of [.9, 1.6, 2.5]) {
+    assert.ok(Math.abs(dogTumble(0, dur).roll) < 1e-9 && Math.abs(dogTumble(dur, dur).roll) < 1e-9, '犬：立って始まり立って終わる');
+    let top = 0; for (let t = 0; t <= dur; t += 1 / 60) top = Math.max(top, dogTumble(t, dur).roll);
+    if (dur >= 1.6) assert.ok(top > 1.2 && top < 1.5, `犬：横倒しになる（${top.toFixed(2)} rad）`);
+  }
+  console.log('stumble-pose ok', cases.length, 'cases', [...downPoses].join(' '));
+})().catch(e => { console.error(e); process.exit(1); });

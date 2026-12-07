@@ -1,0 +1,258 @@
+// 追手のよろけ・転びを、骨を曲げて作る（2026-12-07、docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md の 19 章）。
+// 本人「ゾンビの倒れ方、よろけ方が不自然」。前は体を丸ごと 1 本の棒として傾けていた（dodge-show.js の shape）：膝・腰・腕が曲がらず、
+// 木が倒れるように倒れ、板が立つように起きた。モデルに「転ぶ」「起き上がる」の動きは無い（Unity ゾンビは のけぞり、町の人は 走り を
+// 流している）ので、ここで姿勢を作る：
+//   前へ（飛びかかって空振り）：つかみかかる → たたらを踏む → 手と膝をつく（四つんばい／片膝／腹ばいの 3 通り）→ 片膝を立てて起きる
+//   後ろへ（蹴られる・肩を押される・壁にぶつかる）：のけぞってよろける → 尻もち（手を後ろにつく）→ 前へ体を起こして立つ
+//   踏まれる：その場でしゃがみ込み → 両膝 → 手をつく → 起きる
+// 作り方：腰の位置と上体の傾きを決め、体の根を動かす。足首・手首は世界の点へ 2 本の骨で届かせる（character-look.js のはしごと同じ）。
+// 床に置いた手足は床から動かない。骨の名前は Unity の骨格（Base Human*）と町の人（mixamorig*）の両方。
+// 犬は骨格が別なので、横倒しに転がって起きる（体ごとの回転。前は鼻で逆立ちしていた）。
+// 見た目だけ：追手の位置・向き・当たり判定・乱数・スコアには触らない（乱数は自前）。
+// 数字の単位：長さは腰の高さ H（立ち姿、約 0.95 m）の倍、角度は rad。x は体の正面へ、y は床から。
+
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+// 姿勢。phi 上体の前傾（負は後ろ）／b 腰の高さ／a 腰の前後／roll 横への傾き／head 顔を上げる／
+// fx,fy 足首（左・右。床の上の位置。x は追手の位置から）／k 膝の向き（0 前・1.57 上・-1.57 下）／step 足踏みの大きさ／
+// hx,hy 手（肩から前・上）／plant 手を床につく割合／px,pl 床の手の位置（前・横）／eb 肘の向き（0 後ろ下・1 横）。
+const P = (o = {}) => Object.freeze(Object.assign({ phi: 0, b: 1, a: 0, roll: 0, head: 0, fLx: 0, fLy: .09, fRx: 0, fRy: .09, kL: .5, kR: .5, step: 0,
+  hLx: .12, hLy: -.5, hRx: .12, hRy: -.5, plant: 0, px: .5, pl: .2, eb: 0 }, o));
+export const POSES = Object.freeze({
+  // 前へ
+  grab: P({ phi: .42, b: .95, a: .1, step: 1, hLx: .62, hLy: .02, hRx: .58, hRy: -.06, head: .3 }),                 // つかみかかる（腕を前へ）
+  tip: P({ phi: .98, b: .74, a: .32, step: .8, hLx: .5, hLy: -.34, hRx: .46, hRy: -.42, head: .5, fLx: .06, fRx: -.1 }),     // つんのめる
+  fours: P({ phi: 1.34, b: .48, a: .22, fLx: -.3, fLy: .1, fRx: -.24, fRy: .1, kL: -.9, kR: -.9, plant: 1, px: .86, pl: .19, head: .75, eb: .25 }),   // 四つんばい
+  knee: P({ phi: 1.12, b: .55, a: .2, roll: .1, fLx: -.3, fLy: .1, fRx: .42, fRy: .09, kL: -.9, kR: .95, plant: 1, px: .84, pl: .2, head: .7, eb: .25 }),   // 片膝と両手
+  sprawl: P({ phi: 1.47, b: .19, a: .3, fLx: -.62, fLy: .09, fRx: -.56, fRy: .09, kL: -1.2, kR: -1.2, plant: 1, px: .98, pl: .3, head: .55, eb: 1 }),   // 腹ばい（腕は前）
+  push: P({ phi: 1.2, b: .46, a: .2, fLx: -.32, fLy: .1, fRx: -.26, fRy: .1, kL: -.9, kR: -.9, plant: 1, px: .84, pl: .22, head: .8, eb: .5 }),      // 腹ばいから腕で押し上げる
+  crouch: P({ phi: .72, b: .6, a: .06, fLx: -.26, fLy: .12, fRx: .3, fRy: .09, kL: -.4, kR: 1, hLx: .2, hLy: -.46, hRx: .3, hRy: -.36, head: .5 }),    // 片足を立てる
+  rise: P({ phi: .2, b: .96, a: 0, fLx: -.04, fRx: .08, hLx: .16, hLy: -.5, hRx: .18, hRy: -.5, head: .1 }),               // 立ち上がる
+  // 後ろへ
+  reel: P({ phi: -.3, b: .9, a: -.18, step: -1, hLx: .3, hLy: .2, hRx: .22, hRy: .3, head: -.25 }),                      // のけぞって後ずさる
+  reel2: P({ phi: -.42, b: .68, a: -.36, step: -.6, hLx: .1, hLy: -.1, hRx: 0, hRy: -.2, head: -.1, fLx: .06, fRx: .2 }),
+  sit: P({ phi: -.5, b: .15, a: -.5, fLx: .12, fLy: .09, fRx: .24, fRy: .09, kL: 1.45, kR: 1.3, plant: 1, px: -.86, pl: .3, head: -.7, eb: 0 }),   // 尻もち（手は後ろ）
+  sitUp: P({ phi: .25, b: .22, a: -.4, fLx: .0, fLy: .09, fRx: .12, fRy: .09, kL: 1.5, kR: 1.4, hLx: .34, hLy: -.2, hRx: .3, hRy: -.26, head: -.1 }),   // 体を起こす
+  squat: P({ phi: .7, b: .5, a: -.1, fLx: -.04, fLy: .09, fRx: .14, fRy: .09, kL: 1.1, kR: 1.1, hLx: .3, hLy: -.38, hRx: .28, hRy: -.42, head: .4 }),   // 足の上へ
+  slam: P({ phi: .3, b: .97, a: .12, hLx: .34, hLy: .26, hRx: .3, hRy: .34, head: -.3, step: .3 }),                      // 壁に当たる
+  // その場で
+  duck: P({ phi: .16, b: .72, a: 0, fLx: .06, fRx: -.06, kL: .7, kR: .7, hLx: .2, hLy: -.3, hRx: .2, hRy: -.3, head: -.2 }),       // 肩を押されて沈む（腰 0.28 H）
+  squash: P({ phi: .3, b: .52, a: 0, fLx: .1, fRx: -.08, kL: .8, kR: .8, hLx: .26, hLy: -.3, hRx: .24, hRy: -.34, head: -.5 }),    // 頭を踏まれて沈む
+  kneel: P({ phi: .5, b: .5, a: .06, fLx: -.36, fLy: .1, fRx: -.3, fRy: .1, kL: -.7, kR: -.7, hLx: .3, hLy: -.4, hRx: .28, hRy: -.44, head: .1 }),   // 両膝をつく
+});
+const FIELDS = Object.keys(POSES.grab);
+
+// 反応の種類と向きから、時間割（[秒, 姿勢の名前]）を作る。dur はよろけの長さ。variant は 0〜1 の乱数 3 つ（形・速さ・左右）。
+export function stumbleTrack(type, back, dur, variant = [0, 0, 0]) {
+  const [v0, v1] = variant, pace = .88 + v1 * .34;   // 1 体ずつ、倒れる速さが違う
+  const down = v0 < .4 ? 'fours' : v0 < .75 || dur < 2.1 ? 'knee' : 'sprawl';   // 腹ばいは起きるのに時間がかかる（2.1 s 以上のよろけだけ）
+  let keys;
+  // 短いよろけ（1.5 s 未満）は、倒れきらずに、よろけて片膝・しゃがみまで（倒れて起きるには時間が足りない）。
+  const first = type === 'crash' ? 'slam' : type === 'pressDown' ? 'duck' : type === 'sinkDown' ? 'squash' : back ? 'reel' : 'grab';
+  if (dur < 1.5) keys = back || type === 'crash' ? [[0, first], [.15, first], [.42, 'reel2'], [-.44, 'squat'], [-.16, 'rise']] : [[0, first], [.15, first], [.42, 'tip'], [-.44, 'crouch'], [-.16, 'rise']];
+  else if (type === 'crash') keys = [[0, 'slam'], [.12, 'slam'], [.4, 'reel2'], [.74, 'sit'], [-1.0, 'sit'], [-.72, 'sitUp'], [-.46, 'squat'], [-.16, 'rise']];
+  else if (type === 'sinkDown') keys = [[0, 'squash'], [.16, 'squash'], [.46, 'kneel'], [.78, back ? 'kneel' : 'fours'], [-.84, back ? 'kneel' : 'fours'], [-.46, 'crouch'], [-.16, 'rise']];
+  else if (type === 'pressDown' && back) keys = [[0, 'duck'], [.16, 'duck'], [.36, 'reel2'], [.66, 'sit'], [-1.0, 'sit'], [-.72, 'sitUp'], [-.46, 'squat'], [-.16, 'rise']];
+  else if (type === 'pressDown') keys = [[0, 'duck'], [.16, 'duck'], [.4, 'tip'], [.7, down === 'sprawl' ? 'fours' : down], [-.84, down === 'sprawl' ? 'fours' : down], [-.46, 'crouch'], [-.16, 'rise']];
+  else if (back) keys = [[0, 'reel'], [.14, 'reel'], [.36, 'reel2'], [.66, 'sit'], [-1.0, 'sit'], [-.72, 'sitUp'], [-.46, 'squat'], [-.16, 'rise']];
+  else if (down === 'sprawl') keys = [[0, 'grab'], [.15, 'grab'], [.4, 'tip'], [.7, 'sprawl'], [-1.1, 'sprawl'], [-.8, 'push'], [-.46, 'crouch'], [-.16, 'rise']];
+  else keys = [[0, 'grab'], [.15, 'grab'], [.42, 'tip'], [.72, down], [-.84, down], [-.46, 'crouch'], [-.16, 'rise']];
+  // 倒れるまで（正の秒）は速さの乱数で伸び縮み。起きる側（負の秒＝終わりから）はそのまま。短いよろけは全体を縮める。
+  const need = dur < 1.5 ? 1.2 : 1.9, k = dur < need ? dur / need : 1;
+  let last = -1;
+  return keys.map(([t, name]) => {
+    let at = t < 0 ? dur + t * k : t * pace * k;
+    // 接触の沈み（始めの 0.16 s）は乱数で動かさない（人の手・足の高さを合わせる側が読む）。
+    if (t >= 0 && t <= .16 && (type === 'pressDown' || type === 'sinkDown')) at = t * k;
+    at = Math.max(at, last + .02); last = at;
+    return [at, name];
+  });
+}
+// その時刻の姿勢（数字の表）と、モデルの動きに上乗せする重み w。
+export function stumbleAt(track, age, dur) {
+  let i = 0; while (i < track.length - 1 && age >= track[i + 1][0]) i++;
+  const [t0, n0] = track[i], next = track[Math.min(i + 1, track.length - 1)], A = POSES[n0], B = POSES[next[0] > t0 ? next[1] : n0];
+  const u = next[0] > t0 ? smooth(t0, next[0], age) : 0, out = {};
+  for (const f of FIELDS) out[f] = A[f] + (B[f] - A[f]) * u;
+  out.w = smooth(0, .1, age) * (1 - smooth(dur - .15, dur - .01, age));
+  out.name = u < .5 ? n0 : next[1];
+  return out;
+}
+// 犬：横倒しに転がって起きる。roll 横への回転（rad）／lift 持ち上げ（m）。
+export function dogTumble(age, dur) {
+  const fall = smooth(.06, .34, age), up = smooth(dur - .5, dur - .08, age), lie = fall * (1 - up);
+  return { roll: 1.3 * lie, lift: .1 * Math.sin(Math.PI * clamp01(lie)) * .5 + .1 * lie, bounce: .12 * Math.sin(Math.PI * smooth(.06, .5, age)) };
+}
+
+// ---- ブラウザ側：骨へ当てる ----
+const BONES = { pelvis: /(HumanPelvis|mixamorig:?Hips)$/, spine: /(HumanSpine1|mixamorig:?Spine)$/, chest: /(HumanRibcage|mixamorig:?Spine2)$/, neck: /(HumanNeck|mixamorig:?Neck)$/, head: /(HumanHead|mixamorig:?Head)$/,
+  lThigh: /(LLegThigh|mixamorig:?LeftUpLeg)$/, rThigh: /(RThigh|RLegThigh|mixamorig:?RightUpLeg)$/, lCalf: /(LLegCalf|mixamorig:?LeftLeg)$/, rCalf: /(RCalf|RLegCalf|mixamorig:?RightLeg)$/,
+  lFoot: /(LLegFoot|mixamorig:?LeftFoot)$/, rFoot: /(RFoot|RLegFoot|mixamorig:?RightFoot)$/,
+  lArm: /(LArmUpperarm|mixamorig:?LeftArm)$/, rArm: /(RArmUpperarm|mixamorig:?RightArm)$/, lFore: /(LArmForearm|mixamorig:?LeftForeArm)$/, rFore: /(RArmForearm|mixamorig:?RightForeArm)$/,
+  lHand: /(LArmPalm|mixamorig:?LeftHand)$/, rHand: /(RArmPalm|mixamorig:?RightHand)$/ };
+const NEED = ['pelvis', 'spine', 'neck', 'lThigh', 'rThigh', 'lCalf', 'rCalf', 'lFoot', 'rFoot', 'lArm', 'rArm', 'lFore', 'rFore', 'lHand', 'rHand'];
+const TURNED = ['spine', 'chest', 'neck', 'head', 'lThigh', 'rThigh', 'lCalf', 'rCalf', 'lArm', 'rArm', 'lFore', 'rFore'];
+
+export function createStumble(getSky) {
+  let V = null, Q = null, T = null, seed = 20261207;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const stats = { posed: 0, dogs: 0, plain: 0 };
+  function ready() {
+    if (T) return true;
+    const s = getSky(); if (!s?.Geom?.Vector3 || !s.ue) return false;
+    V = s.Geom.Vector3; Q = s.ue.quaternion.constructor;
+    T = { a: new V(), b: new V(), c: new V(), d: new V(), e: new V(), to: new V(), mid: new V(), bend: new V(), dir: new V(), f: new V(), r: new V(), up: new V(0, 1, 0), axis: new V(),
+      pel: new V(), v: new V(), base: new V(), tgt: new V(), free: new V(), hint: new V(), sh: new V(),
+      q1: new Q(), q2: new Q(), q3: new Q(), q4: new Q(), yaw: new Q(), tilt: new Q(), rollQ: new Q(), keep: new Q() };
+    return true;
+  }
+  function bonesOf(body) {
+    if (body.skyStumbleBones !== undefined) return body.skyStumbleBones;
+    const found = {}; body.root.traverse(node => { if (node.isBone) for (const key in BONES) if (!found[key] && BONES[key].test(node.name)) found[key] = node; });
+    return body.skyStumbleBones = NEED.every(k => found[k]) ? found : null;
+  }
+  // モデルの動きは、ゲームが進んだコマにだけ骨へ書かれる。書かれなかったコマ（一時停止・同じコマの 2 回目の描画）は、
+  // 前にここで書いた値が残っている：モデルの値へ戻してから始める（character-look.js の fresh と同じ決まり。あちらの控えも合わせる）。
+  function fresh(bone) {
+    const d = bone.userData;
+    if (!d.skyStOut) { d.skyStOut = bone.quaternion.clone(); d.skyStBase = bone.quaternion.clone(); }
+    else if (bone.quaternion.equals(d.skyStOut)) bone.quaternion.copy(d.skyStBase); else d.skyStBase.copy(bone.quaternion);
+  }
+  function sealBone(bone) { const d = bone.userData; d.skyStOut.copy(bone.quaternion); d.skyOut?.copy(bone.quaternion); }
+  // 骨を、世界の軸のまわりに回す。
+  function turn(bone, axis, angle) {
+    if (!bone || Math.abs(angle) < .0005) return;
+    bone.parent.getWorldQuaternion(T.q1); T.q2.setFromAxisAngle(axis, angle);
+    T.q3.copy(T.q1).invert().multiply(T.q2).multiply(T.q1); bone.quaternion.premultiply(T.q3); bone.updateWorldMatrix(false, true);
+  }
+  // 骨を、子が target の向きに来るように向ける。w は効かせる割合。
+  function point(bone, child, target, w = 1) {
+    T.keep.copy(bone.quaternion);
+    bone.getWorldPosition(T.a); child.getWorldPosition(T.b); T.b.sub(T.a).normalize(); T.to.copy(target).sub(T.a).normalize();
+    T.q1.setFromUnitVectors(T.b, T.to); bone.getWorldQuaternion(T.q2); bone.parent.getWorldQuaternion(T.q3);
+    bone.quaternion.copy(T.q3.invert().multiply(T.q2.premultiply(T.q1)));
+    if (w < 1) bone.quaternion.copy(T.keep.slerp(bone.quaternion, w));
+    bone.updateWorldMatrix(false, true);
+  }
+  // 2 本の骨で、先（end）を target へ届かせる。間の関節は bend の側へ曲げる。
+  function reach(upper, lower, end, target, bend, w = 1) {
+    upper.getWorldPosition(T.c); lower.getWorldPosition(T.d); end.getWorldPosition(T.e);
+    const l1 = T.c.distanceTo(T.d), l2 = T.d.distanceTo(T.e); T.dir.copy(target).sub(T.c);
+    const d = Math.max(Math.abs(l1 - l2) + .001, Math.min(l1 + l2 - .001, T.dir.length())); T.dir.normalize();
+    const along = (l1 * l1 - l2 * l2 + d * d) / (2 * d), off = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+    T.bend.copy(bend).addScaledVector(T.dir, -bend.dot(T.dir)); if (T.bend.lengthSq() < 1e-6) T.bend.copy(T.up).addScaledVector(T.dir, -T.dir.y); T.bend.normalize();
+    T.mid.copy(T.c).addScaledVector(T.dir, along).addScaledVector(T.bend, off);
+    T.tgt.copy(T.c).addScaledVector(T.dir, d);
+    point(upper, lower, T.mid, w); point(lower, end, T.tgt, w);
+  }
+  // ゲームが体の根を書き直さなかったコマは、前に足した分を戻してから。
+  function baseOf(root, r) {
+    if (r.out && root.position.x === r.out.x && root.position.y === r.out.y && root.position.z === r.out.z) root.position.sub(r.add);
+    T.base.copy(root.position);
+  }
+  function sealRoot(root, r) {
+    if (!r.out) { r.out = new V(); r.add = new V(); }
+    r.add.copy(root.position).sub(T.base); r.out.copy(root.position);
+  }
+  // 反応 1 つ分の決め事（形の乱数・時間割）。
+  function plan(z, r) {
+    if (r.st) return r.st;
+    const yaw = Number.isFinite(z.yaw) ? z.yaw : z.m.root.rotation.y || 0, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    const back = r.dx * fx + r.dz * fz < -.2, variant = api.force ? api.force.slice() : [rnd(), rnd(), rnd()];
+    return r.st = { back, variant, mirror: variant[2] < .5, track: z.dog ? null : stumbleTrack(r.type, back, r.dur, variant), phase: rnd() * 6.28, H: 0, side: rnd() < .5 ? -1 : 1 };
+  }
+
+  // 追手 z の反応 r（dodge-show.js の reacts）を、その時刻の姿勢にする。骨が無い体は false（呼ぶ側が体ごとの傾きで見せる）。
+  // since：反応を出してからの秒数（壁へ飛びかかる追手は、ぶつかるまで age が 0 のまま＝その間はつかみかかる姿勢）。
+  function apply(z, r, age, since = age) {
+    if (!ready()) return false;
+    const body = z.m, root = body?.root; if (!root) return false;
+    const st = plan(z, r), yaw = Number.isFinite(z.yaw) ? z.yaw : root.rotation.y || 0;
+    T.f.set(-Math.sin(yaw), 0, -Math.cos(yaw)); T.r.set(Math.cos(yaw), 0, -Math.sin(yaw)); T.axis.set(T.f.z, 0, -T.f.x);   // axis：上×正面（正の角度で頭が前へ）
+    T.yaw.setFromAxisAngle(T.up, yaw);
+    if (z.dog) {
+      baseOf(root, r);
+      const d = dogTumble(age, r.dur);
+      T.rollQ.setFromAxisAngle(T.f, st.side * d.roll); root.quaternion.copy(T.rollQ).multiply(T.yaw);
+      root.position.y += d.lift + d.bounce; root.position.addScaledVector(T.r, -st.side * .18 * Math.sin(Math.min(Math.PI / 2, d.roll)));
+      sealRoot(root, r); root.updateMatrixWorld(true);
+      r.last = { ang: d.roll, drop: 0 }; r.pose = { name: 'tumble', w: 1, hip: 0 }; stats.dogs++;
+      return true;
+    }
+    const B = bonesOf(body); if (!B) { stats.plain++; return false; }
+    baseOf(root, r);
+    root.quaternion.copy(T.yaw); root.updateMatrixWorld(true);
+    for (const k of TURNED) if (B[k]) fresh(B[k]);
+    root.updateMatrixWorld(true);
+    // 腰（モデルの動きのまま）の位置。H は立ち姿の腰の高さ（反応の始めに測る）。
+    B.pelvis.getWorldPosition(T.pel); T.v.copy(T.pel).sub(T.base);
+    // H：脚の長さ（腿＋すね）＋足首の高さ。モデルによって腰の骨の位置が違う（町の人は高い）ので、腰の骨の高さでは決めない。arm：腕の長さ。
+    if (!st.H) {
+      const leg = B.lThigh.getWorldPosition(T.a).distanceTo(B.lCalf.getWorldPosition(T.b)) + B.lCalf.getWorldPosition(T.a).distanceTo(B.lFoot.getWorldPosition(T.b));
+      st.H = Math.max(.5, Math.min(1.3, leg + .1)); st.hip = T.v.y;
+      st.arm = B.lArm.getWorldPosition(T.a).distanceTo(B.lFore.getWorldPosition(T.b)) + B.lFore.getWorldPosition(T.a).distanceTo(B.lHand.getWorldPosition(T.b));
+    }
+    const H = st.H, lead = since > age + .001 && age <= 0, p = lead ? Object.assign({}, POSES.grab, { name: 'grab' }) : stumbleAt(st.track, age, r.dur), m = st.mirror;
+    const w = smooth(0, .1, since) * (1 - smooth(r.dur - .15, r.dur - .01, age));
+    const gy = T.base.y;
+    // 体の根：腰が決めた位置に来るように。上体の傾きは根ごと。
+    const tiltAng = p.phi * w, rollAng = p.roll * w * (m ? -1 : 1);
+    T.tilt.setFromAxisAngle(T.axis, tiltAng); T.rollQ.setFromAxisAngle(T.f, rollAng); T.tilt.premultiply(T.rollQ);
+    root.quaternion.copy(T.tilt).multiply(T.yaw);
+    // 腰の行き先：モデルの腰の位置と、決めた位置を w で混ぜる。
+    T.tgt.set(T.base.x + T.f.x * p.a * H, gy + p.b * H, T.base.z + T.f.z * p.a * H);
+    T.pel.lerp(T.tgt, w);
+    T.v.applyQuaternion(T.tilt); root.position.copy(T.pel).sub(T.v);
+    root.updateMatrixWorld(true);
+    // 上体：首が腰の真上から phi だけ前へ来る向きに（モデルの動きの背の反りを消す）。
+    B.pelvis.getWorldPosition(T.pel);
+    T.tgt.copy(T.pel).addScaledVector(T.up, Math.cos(p.phi)).addScaledVector(T.f, Math.sin(p.phi)).addScaledVector(T.r, -Math.sin(rollAng) * .6);
+    point(B.spine, B.neck, T.tgt, w);
+    // 床に手をつく姿勢で肩が高すぎると手が届かない（腕の短い体）：届く高さまで体を下げる（腰は床より下げない）。
+    if (p.plant > 0) {
+      const sh = (B.lArm.getWorldPosition(T.a).y + B.rArm.getWorldPosition(T.b).y) / 2 - gy, over = sh - .05 - st.arm * .9, room = T.pel.y - gy - .13;
+      const down = Math.max(0, Math.min(over, room)) * p.plant * w;
+      if (down > 0) { root.position.y -= down; root.updateMatrixWorld(true); T.pel.y -= down; }
+    }
+    turn(B.neck, T.axis, -p.head * w * .45); turn(B.head, T.axis, -p.head * w * .55);
+    // 脚：足首を床の点へ。
+    const hipW = Math.abs(B.lThigh.getWorldPosition(T.a).sub(B.rThigh.getWorldPosition(T.b)).dot(T.r)) / 2 || .1;
+    const lSide = Math.sign(B.lThigh.getWorldPosition(T.a).sub(T.pel).dot(T.r)) || -1;
+    const cyc = st.phase + age * 21;
+    for (const [thigh, calf, foot, left] of [[B.lThigh, B.lCalf, B.lFoot, true], [B.rThigh, B.rCalf, B.rFoot, false]]) {
+      const own = left !== m, x = own ? p.fLx : p.fRx, y = own ? p.fLy : p.fRy, k = own ? p.kL : p.kR, side = left ? lSide : -lSide;
+      const ph = cyc + (left ? 0 : Math.PI), sx = .26 * p.step * Math.cos(ph), sy = .13 * Math.abs(p.step) * Math.max(0, -Math.sin(ph) * Math.sign(p.step || 1));
+      T.free.set(T.base.x, gy, T.base.z).addScaledVector(T.f, (x + sx) * H).addScaledVector(T.r, side * (hipW + .02)).addScaledVector(T.up, (y + sy) * H);
+      T.hint.copy(T.f).multiplyScalar(Math.cos(k)).addScaledVector(T.up, Math.sin(k)).addScaledVector(T.r, side * .12);
+      reach(thigh, calf, foot, T.free, T.hint, w);
+    }
+    // 腕：肩からの位置と、床の点を plant で混ぜる。
+    for (const [arm, fore, hand, left] of [[B.lArm, B.lFore, B.lHand, true], [B.rArm, B.rFore, B.rHand, false]]) {
+      const own = left !== m, hx = own ? p.hLx : p.hRx, hy = own ? p.hLy : p.hRy, side = left ? lSide : -lSide;
+      arm.getWorldPosition(T.sh);
+      T.free.copy(T.sh).addScaledVector(T.f, hx * H).addScaledVector(T.up, hy * H).addScaledVector(T.r, side * .04);
+      T.tgt.set(T.base.x, gy + .04, T.base.z).addScaledVector(T.f, p.px * H).addScaledVector(T.r, side * (p.pl * H + (own ? 0 : .05)));
+      T.free.lerp(T.tgt, p.plant);
+      // 肘：ふだんは後ろ下、床に手をつくときは外へ。後ろに手をつく（尻もち）ときは後ろ上。
+      T.hint.copy(T.f).multiplyScalar(p.px < 0 ? -.6 : -.8).addScaledVector(T.up, p.px < 0 && p.plant > .5 ? .5 : -.5).addScaledVector(T.r, side * (.25 + p.eb * 1.4));
+      reach(arm, fore, hand, T.free, T.hint, w);
+    }
+    for (const k of TURNED) if (B[k]) sealBone(B[k]);
+    sealRoot(root, r); root.updateMatrixWorld(true);
+    r.pose = { name: p.name, w: +w.toFixed(2), hip: +(T.pel.y - gy).toFixed(2), back: st.back, H: +H.toFixed(2), hipStand: +st.hip.toFixed(2), arm: +st.arm.toFixed(2) };
+    r.last = { ang: tiltAng, drop: Math.max(0, (1 - p.b) * H * w) };
+    stats.posed++;
+    return true;
+  }
+  // 反応が終わったとき：体の根と骨を元へ。
+  function release(z, r) {
+    const body = z.m, root = body?.root; if (!root || !T) return;
+    if (r.out && root.position.x === r.out.x && root.position.y === r.out.y && root.position.z === r.out.z) root.position.sub(r.add);
+    const B = z.dog ? null : body.skyStumbleBones;
+    if (B) for (const k of TURNED) { const bone = B[k], d = bone?.userData; if (d?.skyStOut && bone.quaternion.equals(d.skyStOut)) { bone.quaternion.copy(d.skyStBase); d.skyOut?.copy(bone.quaternion); } }
+  }
+  // force：形の乱数を決め打ちにする（撮影・検査用。[形, 速さ, 左右]）。
+  const api = { apply, release, stats, plan, force: null };
+  return api;
+}

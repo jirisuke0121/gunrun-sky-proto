@@ -1,0 +1,135 @@
+// Close-up photo strips of the chasers' stumble / fall reactions (dodge-show.js `react`), from the side, in the real page.
+// One row of bodies per shot: a Unity zombie, a townsfolk zombie and a dog, each given the same reaction at the same time.
+// Look at these before and after changing how a chaser falls (AGENTS.md: 見た目を直すときは、先に近くから連続写真を撮って原因を見る).
+//   node tools/stumble-shots.cjs [reaction...]      reaction = down | down:back | crash | pressDown | sinkDown | reel ...
+//   VARIANT=0.9,0.5,0.2 (shape: <.4 all fours, <.75 one knee, else sprawl; pace; mirror)
+//   MAP=index|temple  OUT=browser-evidence/stumble  QUERY="dodgePlan=old"  DUR=2.5  SPEED=5 (dive speed, m/s)  DIST=5.2  TIMES=0.05,0.2,...
+// Writes $OUT/<reaction>/t-NN.jpg and $OUT/<reaction>.jpg (the strip), and prints what was measured.
+const fs = require('node:fs');
+const { spawn, spawnSync } = require('node:child_process'), { chromium } = require('playwright');
+const port = Number(process.env.SKY_TEST_PORT || 18941), base = `http://127.0.0.1:${port}/`;
+const out = process.env.OUT || 'browser-evidence/stumble', page = (process.env.MAP || 'index') + '.html';
+const dur = Number(process.env.DUR || 2.5), speed = Number(process.env.SPEED || 5), dist = Number(process.env.DIST || 5.2);
+const times = (process.env.TIMES || '0.04,0.14,0.26,0.4,0.55,0.75,1.0,1.4,1.8,2.05,2.25,2.45').split(',').map(Number);
+const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['down', 'down:back', 'crash', 'pressDown', 'sinkDown'];
+(async () => {
+  let browser, server;
+  try {
+    server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], { stdio: 'ignore' });
+    for (let i = 0; i < 60; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 100)); }
+    browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+      args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    const ctx = await browser.newContext({ locale: 'ja-JP', viewport: { width: 960, height: 540 } });
+    await ctx.addInitScript(() => window.__hold = true);
+    await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
+    const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(300000);
+    // The ordinary page (the ?dodgeDemo=1 entrance removes every chaser it did not place itself, each frame).
+    await p.goto(base + page + '?shakeMoment=0' + (process.env.QUERY ? '&' + process.env.QUERY : ''), { waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.skyAutoDodge && window.skyDodgeShow && document.body.dataset.skyHumanLoaded === 'true');
+    await p.locator('#bStart').click();
+    await p.waitForFunction(() => __game.mode === 'play' && __skyInternals.Jt.filter(z => !z.dead).length >= 1);
+    await p.evaluate(() => window.skyDogModel?.load?.());
+    await p.waitForFunction(() => !window.skyDogModel || window.skyDogModel.ready?.() !== false, null, { timeout: 60000 }).catch(() => {});
+    await p.evaluate(([dist]) => {
+      const g = __game, c = g.P, s = __skyInternals, dt = 1 / 60, GAP = 2.7, HALF = GAP + 1.6;
+      g.S.sendLog = false; g.S.autoFire = g.S.aimAuto = false;
+      // Only the three bodies of the strip: the run's own chasers are removed as they appear.
+      const mine = new Set(), sweep = () => { for (const z of s.Jt) if (!mine.has(z) && !z.remove) { z.dead = true; z.remove = true; } };
+      const floorAt = (x, z, y) => s.near(x - .05, z - .05, x + .05, z + .05).some(b => b.solid && !b.off && b.type !== 'mono' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && Math.abs(b.maxY - y) < .12);
+      // A flat strip 9 m long with nothing between it and a camera `dist` m to the side.
+      const find = () => {
+        for (let r = 0; r < 60; r += 1.5) for (let a = 0; a < (r ? 16 : 1); a++) {
+          const cx = c.pos.x + Math.sin(a * Math.PI / 8) * r, cz = c.pos.z + Math.cos(a * Math.PI / 8) * r;
+          const tops = s.near(cx - .05, cz - .05, cx + .05, cz + .05).filter(b => b.solid && !b.off && b.type !== 'mono' && cx > b.minX && cx < b.maxX && cz > b.minZ && cz < b.maxZ).map(b => b.maxY);
+          for (const y of tops) for (let k = 0; k < 8; k++) {
+            const ang = k * Math.PI / 4, ux = Math.sin(ang), uz = Math.cos(ang), rx = uz, rz = -ux; let ok = true;
+            for (let d = -HALF; d <= HALF && ok; d += .4) for (const w of [-.7, 0, .7]) { const x = cx + ux * d + rx * w, z = cz + uz * d + rz * w; if (!floorAt(x, z, y) || !s.oe(x, y + .1, z, .3, 2.2)) { ok = false; break; } }
+            for (let d = -HALF; d <= HALF && ok; d += 1) for (let w = 1; w <= dist + .3 && ok; w += .5) ok = s.oe(cx + ux * d + rx * w, y + .5, cz + uz * d + rz * w, .2, 1.4);
+            if (ok) return { x: cx, y, z: cz, ux, uz };
+          }
+        }
+        return null;
+      };
+      const spot = find(); if (!spot) throw new Error('no flat strip found');
+      window.__spot = spot;
+      const make = kind => {
+        const keep = Math.random; Math.random = () => kind === 'town' ? .9 : .1;
+        let z; try { z = new s.ri(spot.x, spot.y + .01, spot.z); } finally { Math.random = keep; }
+        s.Jt.push(z); mine.add(z);
+        if (kind === 'dog') window.skyZombieTypes?.dressDog?.(z); else z.kind = 'walker';   // or the run's own mix turns some into dogs
+        return z;
+      };
+      sweep(); for (let i = 0; i < 5; i++) { g.advance(dt); sweep(); }
+      window.__Z = ['unity', 'town', 'dog'].map(make);
+      // The player stands off to the side, behind the camera, out of the way (and cannot be hurt).
+      window.__set = (back) => {
+        const { x, y, z, ux, uz } = spot, rx = uz, rz = -ux;
+        c.pos.set(x + rx * (dist + 3), y, z + rz * (dist + 3)); c.vel.set(0, 0, 0); c.invuln = 99; c.life = 3; c.state = 'normal'; c.onGround = true;
+        c.yaw = Math.atan2(rx, rz);   // facing the strip, so the game's own camera has the bodies in view (it hides what it cannot see)
+        for (let i = 0; i < 20; i++) g.cam(dt);
+        window.__Z.forEach((zb, i) => {
+          const d = (i - 1) * GAP - (back ? -.6 : .6);
+          zb.pos.set(x + ux * d, y + .01, z + uz * d); zb.vel.set(0, 0, 0);
+          // Facing along the strip (the body's front is -Z at yaw 0); `back`: facing the other way, so the fall is backwards.
+          const f = back ? -1 : 1; zb.yaw = Math.atan2(-ux * f, -uz * f);
+          Object.assign(zb, { stun: 0, atkT: 0, atkCD: 9, act: null, stalker: false, dead: false, remove: false, biteHold: false, biteCrowd: false, fall: null, rise: null, spawnT: 0, hp: Infinity });
+        });
+        window.skyDodgeShow.reset?.();
+        for (let i = 0; i < 3; i++) { g.advance(dt); sweep(); }
+        window.__Z.forEach((zb, i) => { const d = (i - 1) * GAP - (back ? -.6 : .6); zb.pos.set(x + ux * d, y + .01, z + uz * d); zb.vel.set(0, 0, 0); const f = back ? -1 : 1; zb.yaw = Math.atan2(-ux * f, -uz * f); });
+      };
+      window.__go = (type, dur, speed, variant) => {
+        const { ux, uz } = spot;
+        if (window.skyDodgeShow.stumble) window.skyDodgeShow.stumble.force = variant;
+        for (const zb of window.__Z) {
+          zb.stun = dur; zb.lastHitT = g.time;
+          if (type === 'down' || type === 'crash') { zb.vel.x = ux * speed; zb.vel.z = uz * speed; }
+          window.skyDodgeShow.react(zb, type, dur, { x: ux, z: uz });
+        }
+        window.__t = 0;
+      };
+      const side = new (g.debug.camera.constructor)(50, 16 / 9, .05, 400);
+      window.__shot = (until) => {
+        while (window.__t < until - 1e-6) { g.advance(dt); g.cam(dt); sweep(); window.__t += dt; for (const zb of window.__Z) zb.atkCD = 9; c.invuln = 99; }
+        const { x, y, z, ux, uz } = spot, rx = uz, rz = -ux, G = g.debug.camera;
+        side.aspect = G.aspect; side.updateProjectionMatrix();
+        side.position.set(x + rx * dist, y + 1.15, z + rz * dist); side.lookAt(x, y + .75, z); side.updateMatrixWorld(true);
+        const keep = { p: G.position.clone(), q: G.quaternion.clone(), fov: G.fov };
+        G.position.copy(side.position); G.quaternion.copy(side.quaternion); G.fov = side.fov; G.updateProjectionMatrix(); G.updateMatrixWorld(true);
+        for (const zb of window.__Z) if (zb.m?.root) zb.m.root.visible = true;
+        g.debug.renderer.render(g.debug.scene, G); const url = g.debug.renderer.domElement.toDataURL('image/jpeg', .9);
+        G.position.copy(keep.p); G.quaternion.copy(keep.q); G.fov = keep.fov; G.updateProjectionMatrix(); G.updateMatrixWorld(true);
+        return { url, info: window.__Z.map(zb => ({ kind: zb.dog ? 'dog' : zb.m?.src?.kind === 'existing' ? 'town' : 'unity', stun: +(zb.stun || 0).toFixed(2), r: window.skyDodgeShow.reaction?.(zb),
+          moved: +Math.hypot(zb.pos.x - x, zb.pos.z - z).toFixed(2), pose: window.skyDodgeShow.poseInfo?.(zb) || null })) };
+      };
+    }, [dist]);
+    fs.mkdirSync(out, { recursive: true });
+    for (const kind of kinds) {
+      const [type, mod] = kind.split(':'), name = kind.replace(':', '-'), dir = `${out}/${name}`;
+      fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+      await p.evaluate(b => window.__set(b), mod === 'back');
+      await p.evaluate(([t, d, s, v]) => window.__go(t, d, s, v), [type, dur, mod === 'back' ? -speed : speed, process.env.VARIANT ? process.env.VARIANT.split(',').map(Number) : null]);
+      const files = []; let last = null;
+      for (let i = 0; i < times.length; i++) {
+        const r = await p.evaluate(t => window.__shot(t), times[i]);
+        const f = `${dir}/t-${String(i).padStart(2, '0')}.jpg`; fs.writeFileSync(f, Buffer.from(r.url.split(',')[1], 'base64')); files.push(f); last = r.info;
+      }
+      console.log(name, JSON.stringify(last));
+      // The strip: 4 across, each frame labelled with its time.
+      const py = `
+import sys
+from PIL import Image, ImageDraw
+files = sys.argv[2:]; times = [float(t) for t in sys.argv[1].split(',')]
+ims = [Image.open(f).resize((640, 360)) for f in files]
+cols = 4; rows = (len(ims) + cols - 1) // cols
+W = Image.new('RGB', (640 * cols, 360 * rows))
+for i, im in enumerate(ims):
+    d = ImageDraw.Draw(im); d.rectangle([0, 0, 92, 22], fill=(0, 0, 0)); d.text((6, 5), '%.2f s' % times[i], fill=(255, 255, 255))
+    W.paste(im, ((i % cols) * 640, (i // cols) * 360))
+W.save(files[0].rsplit('/', 2)[0] + '/${name}.jpg', quality=84)
+`;
+      const r = spawnSync('python3', ['-c', py, times.join(','), ...files], { encoding: 'utf8' }); if (r.status) console.log(r.stderr);
+    }
+    if (errors.length) console.log('errors:', errors.slice(0, 5));
+  } finally { await browser?.close(); server?.kill(); }
+})().catch(e => { console.error(e); process.exit(1); });

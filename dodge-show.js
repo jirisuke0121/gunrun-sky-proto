@@ -17,6 +17,7 @@
 //      有効で始まり、欄の「スロー」で なし／決めの一瞬／全編（見比べ用。技の間ずっと 0.4 倍＝`?dodgeSlow=full`）を切り替える。
 // 動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさず、スローもしない。
 // `?dodgeShow=0` で全部外す（12/06 夕方までの見え方）。
+import { createStumble } from './stumble-pose.js?v=20261207-stumble-v1';
 const query = new URLSearchParams(location.search);
 const off = query.get('dodgeShow') === '0';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -139,6 +140,9 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   // dir：倒れる・傾く向き（水平、長さは問わない）。dur：長さ（s）。
   // 12/07：長いよろけ（技の時間＋1.7 s）は、立ったまま固まらずに倒れて起きる＝ pressDown 肩を押されて倒れる / sinkDown 頭を踏まれて崩れる / crash 壁・物へ突っ込んで尻もち。
   const FALLS = new Set(['down', 'crash', 'pressDown', 'sinkDown']);
+  // 12/07 夜：倒れる反応は、体ごとの傾きではなく骨を曲げて作る（stumble-pose.js。つんのめる → 手と膝をつく／尻もち → 起きる。犬は横倒し）。
+  // 骨の無い体と `?stumblePose=0`（見比べ用）は、下の体ごとの傾きのまま。
+  const stumble = query.get('stumblePose') === '0' ? null : createStumble(sky);
   // delay：始まるまでの秒数（壁へ飛びかかった追手は、ぶつかる瞬間から）。
   function react(z, type, dur, dir, delay = 0) {
     if (!z || z.dead || !z.pos) return;
@@ -146,7 +150,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     const prev = reacts.get(z);
     // 倒れている最中に軽い反応が来ても、倒れたまま。
     if (prev && FALLS.has(prev.type) && !FALLS.has(type) && now() - prev.t0 < prev.dur) return;
-    reacts.set(z, { type, t0: now() + Math.max(0, delay || 0), dur: Math.max(.3, dur || .8), dx: (dir?.x || 0) / d, dz: (dir?.z || 1) / d, dy: 0, y: NaN, last: { ang: 0, drop: 0 } });
+    reacts.set(z, { type, born: now(), t0: now() + Math.max(0, delay || 0), dur: Math.max(.3, dur || .8), dx: (dir?.x || 0) / d, dz: (dir?.z || 1) / d, dy: 0, y: NaN, last: { ang: 0, drop: 0 } });
     stats.reacts++;
     hook();
   }
@@ -203,9 +207,10 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
       const yaw = Number.isFinite(z.yaw) ? z.yaw : root?.rotation.y || 0;
       const age = Math.max(0, t - r.t0);
       if (!root || z.dead || age >= r.dur) {
-        if (root) { root.rotation.set(0, yaw, 0); if (root.position.y === r.y) root.position.y += r.dy; root.updateMatrixWorld(true); }
+        if (root) { if (r.st) stumble?.release(z, r); root.rotation.set(0, yaw, 0); if (root.position.y === r.y) root.position.y += r.dy; root.updateMatrixWorld(true); }
         reacts.delete(z); continue;
       }
+      if (stumble && FALLS.has(r.type) && stumble.apply(z, r, age, t - r.born)) continue;
       // ゲームが位置を書き直さなかったコマ（一時停止など）は、前に足した分を戻してから。
       if (root.position.y === r.y) root.position.y += r.dy;
       const { ang, drop: dy } = shape(r, age);
@@ -359,7 +364,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   }
   function reset() {
     act = null; beat = null; lastK = 1; veil(0);
-    for (const [z, r] of reacts) { const root = z.m?.root; if (root) { root.rotation.set(0, Number.isFinite(z.yaw) ? z.yaw : root.rotation.y, 0); if (root.position.y === r.y) root.position.y += r.dy; } }
+    for (const [z, r] of reacts) { const root = z.m?.root; if (root) { if (r.st) stumble?.release(z, r); root.rotation.set(0, Number.isFinite(z.yaw) ? z.yaw : root.rotation.y, 0); if (root.position.y === r.y) root.position.y += r.dy; } }
     reacts.clear();
     if (countEl) countEl.hidden = true;
   }
@@ -369,5 +374,6 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     get slowMode() { return slowMode; }, set slowMode(v) { slowMode = v === 'off' || v === 'full' ? v : 'peak'; beat = null; lastK = 1; veil(0); },
     get beat() { return beat ? { name: beat.name, age: +beat.age.toFixed(3), k: +lastK.toFixed(3) } : null; },
     get active() { return level() > 0; }, get level() { return level(); },
+    poseInfo: z => reacts.get(z)?.pose || null, get stumble() { return stumble; },
     reaction: z => { const r = reacts.get(z); return r ? { type: r.type, age: +(now() - r.t0).toFixed(2), ang: +r.last.ang.toFixed(3), drop: +r.last.drop.toFixed(3) } : null; } };
 }
