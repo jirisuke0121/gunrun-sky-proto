@@ -86,7 +86,11 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
           // dodge-show.js paints the chasers' reactions (falls) only for the game camera, so the side view borrows it: move it to the side pose, render, put it back.
           const G = g.debug.camera, keep = { p: G.position.clone(), q: G.quaternion.clone(), fov: G.fov };
           G.position.copy(side.position); G.quaternion.copy(side.quaternion); G.fov = side.fov; G.updateProjectionMatrix(); G.updateMatrixWorld(true);
+          // The engine hides chasers the player's own camera cannot see (they are behind the player after the dodge): show them for this shot.
+          const hidden = window.__Z.filter(z => !z.dead).map(z => z.m?.root).filter(r => r && !r.visible);
+          for (const r of hidden) r.visible = true;
           g.debug.renderer.render(g.debug.scene, G); url = g.debug.renderer.domElement.toDataURL('image/jpeg', .92);
+          for (const r of hidden) r.visible = false;
           G.position.copy(keep.p); G.quaternion.copy(keep.q); G.fov = keep.fov; G.updateProjectionMatrix(); G.updateMatrixWorld(true);
         }
         if (wantFollow) g.debug.renderer.render(g.debug.scene, g.debug.camera);
