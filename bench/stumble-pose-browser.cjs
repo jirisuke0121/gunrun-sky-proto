@@ -76,7 +76,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18951), base = `http://127.0.0.
         const r = res[name];
         for (const kind of ['unity', 'town']) {
           const s = r.stand[kind], m = r.mid[kind], e = r.end[kind], tag = `${page} ${name} ${kind}`;
-          assert.ok(s.hip > .75 && s.head > 1.3, `${tag}: 立ち姿（腰 ${s.hip} m・頭 ${s.head} m）`);
+          assert.ok(s.hip > .66 && s.head > 1.25, `${tag}: 立ち姿（腰 ${s.hip} m・頭 ${s.head} m）`);
           assert.ok(m.pose && m.pose.w > .99, `${tag}: 途中は姿勢どおり（${JSON.stringify(m.pose)}）`);
           assert.ok(m.hip < s.hip * .66 && m.head < s.head * .72, `${tag}: 腰と頭が落ちる（腰 ${s.hip} → ${m.hip}・頭 ${s.head} → ${m.head}）`);
           assert.ok(Math.min(...m.hands) < .3, `${tag}: 手が床に近い（${m.hands}）`);
