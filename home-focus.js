@@ -49,7 +49,7 @@
   mapDialog.setAttribute('role', 'dialog'); mapDialog.setAttribute('aria-modal', 'true'); mapDialog.setAttribute('aria-labelledby', 'homeMapTitle');
   const mapCard = make('div', { className: 'home-map-card' });
   const mapHead = make('header', { className: 'home-map-head' }, '<h2 id="homeMapTitle">マップを選ぶ</h2>');
-  const POST_VERSION = '20261207b';
+  const POST_VERSION = '20261207c';
   const stillOnly = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
   const mapList = make('div', { className: 'home-map-list' });
   for (const m of MAPS) {
@@ -95,8 +95,11 @@
   const heading = make('header', { className: 'home-heading' }, '<h1>空中回廊<span>追跡</span></h1>');
   // 2026-11-29 (dawn.js): the 2 minutes are the end of the night, and the difficulty is how deep the night is.
   // The story (docs/STORY_2026-11-29.md): each night one runner is dropped into the town of the dead and draws them until sunrise.
+  // 2026-12-07: the headline is the same two lines as the first-visit card (onboarding.js), not the story's own word
+  // 「夜番」 (a coined word that says nothing to someone who does not know the story yet). The story stays in what happens
+  // (the plane, the bell, the helicopter), not in words.
   const dawn = window.skyDawn?.themed ? window.skyDawn : null;
-  const copy = make('div', { className: 'home-scene-copy' }, `<h2>${dawn ? '今夜の夜番は、きみだ。' : '屋根を跳び、ゾンビから2分間逃げ切れ。'}</h2><p>${dawn ? '夜明けまで死者を引きつけ、屋根を跳んで逃げ切れ。' : '跳ぶ。壁を走る。追跡を引き離す。'}</p>`);
+  const copy = make('div', { className: 'home-scene-copy' }, `<h2>${dawn ? '夜明けまで、生き延びろ。' : '屋根を跳び、ゾンビから2分間逃げ切れ。'}</h2><p>${dawn ? '朝日が昇れば、ゾンビは動けない。それまで屋根を跳んで逃げ回れ。' : '跳ぶ。壁を走る。追跡を引き離す。'}</p>`);
   const difficulty = make('div', { id: 'homeDifficulty' });
   const selector = $('challengeDifficulty'); selector.hidden = true;
   const choices = make('div', { className: 'home-difficulty-choices', role: 'group', ariaLabel: '難易度' });

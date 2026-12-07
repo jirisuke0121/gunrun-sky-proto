@@ -1,6 +1,6 @@
 // ホームのマップ一覧の「見渡しの動画」を、今の見た目で撮り直す（12/07、docs/TONIGHT_POST_2026-12-07.md 2 章）。
 // 実ゲームの描画・夜（ハードの開始直後＝深い夜）・人と追手・拾い物は写さない。カメラを飛ばして 1 コマずつ撮る（世界は止めたまま）。
-// 1 マップ 3 カット：① 空から回り込む全景 ② 走る高さで道をくぐる ③ そのマップだけの物へ。
+// 1 マップ 3 カット。どれも斜め上からの中くらいの距離（近すぎず離れすぎず）で、マップの西 → 中央 → 東を順に流す。
 //   node tools/home/post-flight.cjs <出力フォルダ>          → <出力フォルダ>/<マップ>/f0001.png …（960×540、24 コマ/秒）
 //   python3 tools/home/post-video.py <出力フォルダ>          → assets/lobby/post/<マップ>.mp4 と <マップ>.webp（止め絵）
 //   ONLY=old-town か temple で片方だけ。PREVIEW=5 で各カット 5 コマだけ撮る（道を試すとき）。CUTS='[{"keys":[[目,先],...],"fov":66,"seconds":2.6}]' で道を試す。
@@ -8,37 +8,19 @@ const path = require('node:path'), fs = require('node:fs'); const { open } = req
 const outDir = process.argv[2]; if (!outDir) throw new Error('出力フォルダ'); fs.mkdirSync(outDir, { recursive: true });
 const FPS = 24, SIZE = { width: 960, height: 540 };
 
-// 塔のトンネル（tower-tunnel.js の数字）：東の長い斜面を滑り降り、塔の中を U 字に抜けて、屋上の穴から真上へ出る。
-// カメラは滑る面から 1.25 m 上を通る。u 0〜1 を「斜面 → U 字 → 打ち上げ」に割る。
-const TUNNEL = { XB: 2.07, YB: 3.43, XT: 14, YT: 8, R: 5.1, TH: 77 * Math.PI / 180, Z: -8.3, UP: 1.25 };
-function tunnelPoint(s) { // s: 道のり（m）。0 = 斜面の上（x 30）
-  const T = TUNNEL, g = (T.YT - T.YB) / (T.XT - T.XB), len = Math.hypot(1, g), slope = (30 - T.XB) * len, arc = (T.R - T.UP) * T.TH;
-  if (s <= slope) { const x = 30 - s / len; return [x, T.YB + g * (x - T.XB) + T.UP, T.Z]; }
-  if (s <= slope + arc) { const th = (s - slope) / (T.R - T.UP); return [T.XB - (T.R - T.UP) * Math.sin(th), T.YB + T.R - (T.R - T.UP) * Math.cos(th), T.Z]; }
-  const d = s - slope - arc, x0 = T.XB - (T.R - T.UP) * Math.sin(T.TH), y0 = T.YB + T.R - (T.R - T.UP) * Math.cos(T.TH);
-  return [x0 - Math.cos(T.TH) * d, y0 + Math.sin(T.TH) * d, T.Z + d * .04];
-}
-const TUNNEL_LENGTH = 52; // 打ち上げの頂点（約 23 m）の手前まで
-function tunnelCut(u) {
-  const ease = u * u * (3 - 2 * u), s = TUNNEL_LENGTH * (.25 * u + .75 * ease), eye = tunnelPoint(s), ahead = tunnelPoint(s + 4);
-  // 穴から出たら、進む先（真上）ではなく城（太陽の昇る側＝北北東）へ向き直る
-  const T = TUNNEL, inside = (30 - T.XB) * Math.hypot(1, (T.YT - T.YB) / (T.XT - T.XB)) + (T.R - T.UP) * T.TH;
-  const out = Math.min(1, Math.max(0, (s - inside + 2) / 9)), k = out * out * (3 - 2 * out);
-  const castle = [eye[0] + 37, eye[1] - 4, eye[2] - 90];
-  return { eye, look: ahead.map((v, i) => v + (castle[i] - v) * k), fov: 70 };
-}
-
 // 旧市街はゲームの座標（x 東・y 高さ・z 南）、寺は寺の座標（東・北・高さ。SKY_TEMPLE.at で直す）。keys は [目の位置, 見る先] の列。
+// どのカットも「屋根から 10〜15 m 上・見下ろし 30〜40°」で、走る道（屋根・梁・鳥居の列）が続いて見える距離。カメラは道に沿って横へ流す。
+// 合否（1 コマずつ）：つながった足場・仕掛けが 3 つ以上見える／1 枚の壁が画面の 1/3 を占めない／マップが画面の半分より小さくならない。
 const MAPS = {
   'old-town': { page: 'index.html', cuts: [
-    { keys: [[[-34, 36, 60], [-4, 2, -8]], [[-6, 34, 62], [2, 2, -8]], [[20, 33, 58], [6, 2, -8]]], fov: 60, seconds: 2.6 },
-    { keys: [[[-68, 7.5, .5], [-50, 7.6, .5]], [[-34, 7.8, .5], [-16, 8.5, .5]]], fov: 68, seconds: 2.6 },
-    { fn: 'tunnel', seconds: 3.4 },
+    { keys: [[[-72, 20, 24], [-58, 5, 0]], [[-48, 18.5, 24], [-36, 5, -3]]], fov: 62, seconds: 2.7 },   // 西の町：梁と屋根の道。奥に城
+    { keys: [[[-28, 21, 28], [-4, 7, 2]], [[-4, 19, 27], [10, 7, -4]]], fov: 62, seconds: 2.8 },        // 中央の屋上：溝・石段・渡り
+    { keys: [[[10, 21, 26], [22, 9, -6]], [[36, 20, 24], [42, 8, -8]]], fov: 62, seconds: 2.8 },        // 東：長い斜面・塔・張り出した板の道。奥に城
   ] },
   temple: { page: 'temple.html', cuts: [
-    { keys: [[[-18, -12, 32], [42, 34, 3]], [[4, -22, 30], [45, 35, 3]], [[30, -24, 29], [48, 36, 3]]], fov: 60, seconds: 2.6 },
-    { keys: [[[57.2, 47, 1.9], [69, 47, 2.4]], [[63, 47, 2.0], [74, 47.5, 3.2]], [[68.6, 47, 2.2], [75, 52, 6]]], fov: 70, seconds: 2.8 },
-    { keys: [[[20, 8, 9], [69, 33, 9]], [[44, 18, 11], [69, 33, 12]]], fov: 66, seconds: 2.6 },
+    { keys: [[[-16, 4, 19], [0, 26, 2]], [[6, 3, 18], [20, 28, 3]]], fov: 62, seconds: 2.7 },           // 雲の池・鐘楼・西の院
+    { keys: [[[12, 3, 20], [30, 30, 4]], [[30, 2, 19], [43, 32, 4]]], fov: 62, seconds: 2.7 },          // 回廊の屋根・金堂の庭の灯籠。奥に五重塔
+    { keys: [[[44, 58, 19], [60, 44, 5]], [[56, 58, 19], [70, 40, 7]]], fov: 62, seconds: 2.7 },        // 鳥居の列・大鳥居・五重塔
   ] },
 };
 const HIDE = ['JUMP item drops', 'DASH pickups and effects', 'Parkour weapon supplies', 'Rescue target mark', 'Unity human held weapon'];
@@ -53,7 +35,6 @@ function spline(points, u) {
   return b.map((_, k) => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t));
 }
 function shot(cut, u) {
-  if (cut.fn === 'tunnel') return tunnelCut(u);
   return { eye: spline(cut.keys.map(k => k[0]), u), look: spline(cut.keys.map(k => k[1]), u), fov: cut.fov || 66 };
 }
 
