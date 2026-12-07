@@ -1,0 +1,30 @@
+name: Camping brings chasers down next to the runner
+on:
+  pull_request:
+    paths: ['camp-rush.js', 'spawn-reach.js', 'challenge-difficulty.js', 'index.html', 'temple.html', 'bench/camp-rush*', 'bench/spawn-reach.test.cjs', 'bench/data/night-trails.json', 'tools/temple/harness.cjs', '.github/workflows/camp-rush.yml']
+  push:
+    branches: [main]
+    paths: ['camp-rush.js', 'spawn-reach.js', 'challenge-difficulty.js', 'index.html', 'temple.html', 'bench/camp-rush*', 'bench/spawn-reach.test.cjs', 'bench/data/night-trails.json', 'tools/temple/harness.cjs', '.github/workflows/camp-rush.yml']
+permissions:
+  contents: read
+jobs:
+  camp-rush:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: node bench/camp-rush.test.cjs
+      - run: node bench/spawn-reach.test.cjs
+      # ubuntu-latest（26.04）では playwright 1.58.2 の chromium を入れられない。ほかのワークフローと同じく、あれば Chrome を使う。
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Standing still on a pillar top no longer lasts the night; runners are left alone
+        run: node bench/camp-rush-browser.cjs

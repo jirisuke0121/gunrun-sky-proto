@@ -1,10 +1,12 @@
 // 旧市街の高い足場（2.5 m 以上の平らな面）ごとに、まん中で「止まって自動で撃つ」を測る。docs/MAP_WIDE_2026-12-07.md 7 章
 // node tools/camp-scan.cjs <query> <difficulty> <port> <seeds> <part> <parts> [count]   例：node tools/camp-scan.cjs "" normal 8862 4 0 2
+// 1 フレームは実機と同じ g.frameOnce（進行＋カメラ。描画だけ空にする）。g.advance だけだとカメラが動かず、自動射撃が 1 発も撃たれない（＝ナイフだけの数字になる）。
 // 出力（タブ区切り）：中央の秒・2 分持った回数・場所 x,y,z・面の広さ（経路の点の数）・各回の秒。ブラウザは同時 2 本まで。
 const { open } = require('./temple/harness.cjs');
 const [query, difficulty, port, seeds, part, parts, countOnly] = [process.argv[2], process.argv[3], +process.argv[4], +process.argv[5], +process.argv[6], +process.argv[7], process.argv[8]];
 (async () => {
   const { page, close } = await open({ page: 'index.html', query, port, difficulty });
+  await page.evaluate(() => { const r = __game.debug.renderer; r.render = () => {}; r.clear = () => {}; });
   const spots = await page.evaluate(() => {
     const g = __game, n = g.NAV.nodes, E = g.NAV.E, adj = n.map(() => []);
     for (const e of E) if (e.kind === 0 && Math.abs(n[e.from].y - n[e.to].y) < .06) adj[e.from].push(e.to);
@@ -20,7 +22,7 @@ const [query, difficulty, port, seeds, part, parts, countOnly] = [process.argv[2
     const ts = await page.evaluate(({ SEEDS, at }) => { const g = __game, c = g.P, ts = [];
       for (let k = 0; k < SEEDS; k++) { let v = (1000 + k * 7919) >>> 0; Math.random = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296);
         g.startGame(); Object.assign(g.S, { autoFire: true, aimAuto: true, gunOn: true, sendLog: false }); g.placeAt({ x: at[0], y: at[1] + .02, z: at[2], yaw: 0 }); window.skyIndoorAccess?.reset?.(c.pos);
-        for (let i = 0; i < 120 * 60 + 30 && !g.GAME.over; i++) g.advance(1 / 60); ts.push(Math.round(g.GAME.t)); }
+        for (let i = 0; i < 120 * 60 + 30 && !g.GAME.over; i++) g.frameOnce(1 / 60); ts.push(Math.round(g.GAME.t)); }
       return ts; }, { SEEDS: seeds, at: s.at });
     const sorted = [...ts].sort((a, b) => a - b);
     console.log([sorted[ts.length >> 1], ts.filter(t => t >= 119).length, s.at.join(','), 'n' + s.size, ts.join(' ')].join('\t'));
