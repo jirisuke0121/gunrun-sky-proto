@@ -8,7 +8,9 @@ const fs = require('node:fs');
 const { spawn } = require('node:child_process'), { chromium } = require('playwright');
 const port = Number(process.env.SKY_TEST_PORT || 18931), base = `http://127.0.0.1:${port}/`;
 const out = process.env.OUT || 'browser-evidence/dodge-film', page = (process.env.MAP || 'index') + '.html';
-const frames = process.env.FRAMES !== '0', sideFrames = frames && process.env.SIDE !== '0';   // SIDE=0: follow camera only (about twice as fast)
+const frames = process.env.FRAMES !== '0', sideFrames = frames && process.env.SIDE !== '0';
+// SIDE_ONLY=1: only the side camera, every other step, saved as f-NNNN.jpg (for tools/dodge-compare.py: shows what the chasers do behind the player). SIDE_DIST: metres off the line.
+const sideOnly = frames && process.env.SIDE_ONLY === '1', sideDist = Number(process.env.SIDE_DIST || 5.5);   // SIDE=0: follow camera only (about twice as fast)
 const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'crowd', 'over', 'kick', 'roll', 'slide', 'chain'];
 (async () => {
   let browser, server;
@@ -43,7 +45,7 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
       };
       window.__findSpot = kind => (window.skyDodgeDemo.packs[kind] ? window.skyDodgeDemo.packSpot(kind) : window.skyDodgeDemo.findSpot(kind)) || (kind === 'free' ? {} : null);
       const side = new (g.debug.camera.constructor)(50, 16 / 9, .05, 400);
-      window.__step = (wantSide, wantFollow) => {
+      window.__step = (wantSide, wantFollow, sideDist = 5.5) => {
         const R = window.__run, A = R.A;
         const k = window.skyTimeScale ? window.skyTimeScale(dt) : 1, gdt = dt * k; R.k = k;
         g.advance(gdt); g.cam(gdt); skyHumanView.update(gdt); R.t += dt;
@@ -79,9 +81,13 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
           R.cam = R.cam || { x: c.pos.x, z: c.pos.z };
           R.cam.x += (c.pos.x - R.cam.x) * .15; R.cam.z += (c.pos.z - R.cam.z) * .15;
           side.aspect = g.debug.camera.aspect; side.updateProjectionMatrix();
-          side.position.set(R.cam.x + uz * 5.5, R.home.y + 1.5, R.cam.z - ux * 5.5);
+          side.position.set(R.cam.x + uz * sideDist, R.home.y + 1.5 + (sideDist - 5.5) * .35, R.cam.z - ux * sideDist);
           side.lookAt(R.cam.x, R.home.y + 1.1, R.cam.z); side.updateMatrixWorld(true);
-          g.debug.renderer.render(g.debug.scene, side); url = g.debug.renderer.domElement.toDataURL('image/jpeg', .92);
+          // dodge-show.js paints the chasers' reactions (falls) only for the game camera, so the side view borrows it: move it to the side pose, render, put it back.
+          const G = g.debug.camera, keep = { p: G.position.clone(), q: G.quaternion.clone(), fov: G.fov };
+          G.position.copy(side.position); G.quaternion.copy(side.quaternion); G.fov = side.fov; G.updateProjectionMatrix(); G.updateMatrixWorld(true);
+          g.debug.renderer.render(g.debug.scene, G); url = g.debug.renderer.domElement.toDataURL('image/jpeg', .92);
+          G.position.copy(keep.p); G.quaternion.copy(keep.q); G.fov = keep.fov; G.updateProjectionMatrix(); G.updateMatrixWorld(true);
         }
         if (wantFollow) g.debug.renderer.render(g.debug.scene, g.debug.camera);
         if (k < 1) { R.slowN = (R.slowN || 0) + 1; R.slowMin = Math.min(R.slowMin ?? 1, k); R.slowAdd = (R.slowAdd || 0) + (1 - k) * dt; }
@@ -108,9 +114,10 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
       let fi = 0, si = 0, after = null, log = [];
       for (let step = 0; step < 60 * 6; step++) {
         const follow = step % 2 === 0;
-        const r = await p.evaluate(([ws, wf]) => window.__step(ws, wf), [sideFrames, follow && frames]);
-        if (sideFrames) fs.writeFileSync(`${dir}/s-${String(si++).padStart(4, '0')}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
-        if (follow && frames) await p.screenshot({ path: `${dir}/f-${String(fi++).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92 });
+        const r = await p.evaluate(([ws, wf, sd]) => window.__step(ws, wf, sd), [sideOnly ? follow : sideFrames, follow && frames && !sideOnly, sideDist]);
+        if (sideOnly) { if (follow) fs.writeFileSync(`${dir}/f-${String(fi++).padStart(4, '0')}.jpg`, Buffer.from(r.url.split(',')[1], 'base64')); }
+        else if (sideFrames) fs.writeFileSync(`${dir}/s-${String(si++).padStart(4, '0')}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
+        if (follow && frames && !sideOnly) await p.screenshot({ path: `${dir}/f-${String(fi++).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92 });
         log.push([+r.t.toFixed(3), r.trig, r.flying, r.near, r.clip, r.pos, r.st, r.A, r.stun, r.k]);
         if (r.trig && !r.flying && after === null) after = step;
         if (after !== null && step - after >= 60 * Number(process.env.AFTER || 1.5)) break;

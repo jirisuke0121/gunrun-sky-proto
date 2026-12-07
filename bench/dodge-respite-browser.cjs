@@ -62,11 +62,13 @@ const pages = (process.env.PAGES || 'index.html,temple.html').split(',');
               const d = JSON.parse(document.body.dataset.skyAutoDodge || '{}');
               r.kind = d.kind; r.total = d.total; r.heads = d.heads || 0; r.choice = A.lastChoice;
               r.stun = own.map(q => +(q.stun || 0).toFixed(2)); r.dist = own.map(q => +Math.hypot(q.pos.x - c.pos.x, q.pos.z - c.pos.z).toFixed(2));
+              r.p0 = [c.pos.x, c.pos.z]; r.speed0 = own.map(q => +Math.hypot(q.vel.x, q.vel.z).toFixed(2));
             }
             if (r.kind && land < 0 && A.flying) r.maxH = Math.max(r.maxH, Math.hypot(c.pos.x - x, c.pos.z - z) / dt);
             if (r.kind && land < 0 && !A.flying && c.onGround) {
               land = t; r.dy = +(c.pos.y - y0).toFixed(2); r.land = [+c.pos.x.toFixed(2), +c.pos.y.toFixed(2), +c.pos.z.toFixed(2)];
               r.node = g.nodeAt(c.pos.x, c.pos.y + .1, c.pos.z); r.stunLand = own.map(q => +(q.stun || 0).toFixed(2));
+              r.distLand0 = own.map(q => +Math.hypot(q.pos.x - r.p0[0], q.pos.z - r.p0[1]).toFixed(2));   // 人がいた所からの距離（飛びかかった追手は近づいている）
             }
             if (land >= 0 && r.gap === null && own.some(q => !q.dead && !(q.stun > 0) && Math.abs(q.pos.y - c.pos.y) < 1.2 && Math.hypot(q.pos.x - c.pos.x, q.pos.z - c.pos.z) < 1.1)) r.gap = +(t - land).toFixed(2);
             if (land >= 0 && (r.gap !== null || t - land >= after)) break;
@@ -124,6 +126,12 @@ const pages = (process.env.PAGES || 'index.html,temple.html').split(',');
           r.dist.forEach((d, i) => { if (d < 4.3) assert.ok(r.stun[i] >= r.total + .5, `${page} 群れ：${d} m の追手のよろけ ${r.stun[i]} s（技 ${r.total} s）`); });
         }
         for (const r of olds) assert.equal(r.lunged, 0, `${page} 前の選び方では空振りの巻き込みは無い`);
+        // 12/07：余裕は 2 秒前後（合格の線 1.6 s）。巻き込まれた追手はその場で固まらず、人がいた所へ飛びかかって転ぶ（走りより速く飛ばない）。
+        for (const r of news) {
+          assert.ok(r.gap >= 1.6, `${page} 群れ：余裕 ${r.gap} s（1.6 s 以上）`);
+          r.speed0.forEach(v => assert.ok(v <= 7.01, `${page} 群れ：飛びかかりは 7 m/s まで（${v}）`));
+          if (r.lunged >= 1) assert.ok(r.dist.some((d, i) => i > 0 && d > 1.2 && d < 4.4 && r.distLand0[i] < d - .4), `${page} 群れ：飛びかかった追手は人がいた所へ寄っている ${JSON.stringify([r.dist, r.distLand0])}`);
+        }
       }
 
       // 3. 段のそば（旧市街だけ。寺は、置く瞬間の 0.03 m のずれで段の技にならない場所しか見つかっていない）。

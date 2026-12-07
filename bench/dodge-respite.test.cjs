@@ -58,12 +58,12 @@ const assert = require('node:assert/strict');
   assert.equal(pick([roll, little], line, null).index, 0);
   // 余裕が十分（enough 以上）なら、巻き込む技へ寄せない＝前の出し分け（正面は倒立越え）。
   const alone = [line[0]];
-  const overAlone = item('over', { x: 0, z: -4.3 }, .7, [1.7]), kickAlone = item('kick', { x: 0, z: 3.5 }, .78, [1.98], { extra: true });
+  const overAlone = item('over', { x: 0, z: -4.3 }, .7, [2.4]), kickAlone = item('kick', { x: 0, z: 3.5 }, .78, [2.68], { extra: true });   // よろけ＝技の時間＋1.7 s（12/07）
   const pa = pick([overAlone, kickAlone], alone, null);
   assert.ok(pa.options.every(o => o.t >= RESPITE.enough), JSON.stringify(pa.options)); assert.equal(pa.index, 0); assert.equal(pa.enough, true);
   // 前からある候補が十分なら、足した候補がどれだけ良くても選ばない（出し分けを変えない）。足りなければ、差がそのまま効く（上限で切らない）。
   assert.equal(pick([overAlone, item('kick', { x: 0, z: 3.5 }, .78, [5], { extra: true })], alone, null).index, 0);
-  const weak = item('crowd', { x: 0, z: 3.4 }, .7, [1.7, 1.2, 0]), ledgeKick = item('kick', { x: 0, y: 1, z: 3.2 }, .8, [2.5, 2.5, 2.5], { extra: true });
+  const weak = item('crowd', { x: 0, z: 3.4 }, .7, [1.7, 1.2, 0]), ledgeKick = item('kick', { x: 0, y: 1, z: 3.2 }, .8, [3.2, 3.2, 3.2], { extra: true });
   const pw = pick([weak, ledgeKick], line, null);
   assert.equal(pw.index, 1); assert.equal(pw.enough, false); assert.ok(pw.options[0].t < RESPITE.enough && pw.options[1].t > RESPITE.enough);
   // 5b) 余裕が同じなら、前の優先順（壁キック → 囲まれ → 相手の向きの技 → 逃げ道）。順番ではなく技の種類で決まる。
