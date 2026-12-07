@@ -112,6 +112,8 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     act.slowAt = act.t0 + (act.solo ? DODGE_SLOW.solo.at : DODGE_SLOW.whiff.at); act.peaked = false; act.spent = 0;
     // 大きいスローの途中で技が始まった：空振りの拍は足さない（もう遅い）。カメラが回り込む。
     if (pre) { act.big = true; act.spent = pre.spent; act.slowAt = undefined; act.orbit = orbitSide(info); pre = null; stats.bigs++; }
+    // 判定「合わせて押す」（parry.js）で、押さずに出た自動のかわし：スローなし。
+    if (info.quiet) { act.quiet = true; act.slowAt = undefined; if (beat) beat = null; }
     document.body.dataset.skyDodgeShow = JSON.stringify({ kind: info.kind, shows: stats.shows });
   }
   // 引き具合 0..1（始まり 0.2 s で 1、着地 +0.45 s まで保ち、0.55 s で戻る）。
@@ -319,7 +321,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   // ── 決めの一瞬のスロー ──
   function beginBeat(name) {
     const spec = DODGE_SLOW[name], owner = act || pre;
-    if (slowMode !== 'peak' || reduced() || !owner || !spec) return false;
+    if (slowMode !== 'peak' || reduced() || !owner || !spec || owner.quiet) return false;
     if (owner.spent + slowCost(spec) > DODGE_SLOW.budget) return false;
     beat = { name, spec, age: 0, from: lastK, loud: name === 'peak' || name === 'solo' || name === 'big' };
     stats.beats++;
@@ -349,12 +351,24 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
       return;
     }
   }
+  // 判定「合わせて押す」（parry.js）：構えに合わせて押した瞬間に auto-dodge.js が呼ぶ（噛む前の先読みの代わり）。
+  // 見せ場（そばに 2 体以上／そのランの最初／?dodgeBig=all）なら、大きいスローをここから始める。直後の start() が引き継ぐ。
+  function prime(z, first) {
+    const g = sky(), c = g?.c, B = DODGE_SLOW.big;
+    if (slowMode !== 'peak' || bigMode === 'off' || reduced() || !c || !z || pre || beat) return false;
+    let near = 0;
+    for (const o of g.Jt) if (o && !o.dead && !o.stalker && o.pos && Math.abs(o.pos.y - c.pos.y) <= 1.2 && Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < B.radius) near++;
+    if (bigMode !== 'all' && !first && near < B.near) return false;
+    pre = { z, spent: 0, near, first: !!first };
+    if (!beginBeat('big')) { pre = null; return false; }
+    return true;
+  }
   // 各ページのループが毎コマ呼ぶ。dt：実時間（s）。返り値をゲームの dt に掛ける。
   function timeScale(dt) {
     dt = Math.min(.05, Math.max(0, +dt || 0));
     if (slowMode === 'off' || reduced()) { beat = null; pre = null; lastK = 1; orbitK = orbitNow = leadK = 0; veil(0); return 1; }
     const A = window.skyAutoDodge;
-    if (slowMode === 'peak' && bigMode !== 'off' && !pre && !beat && !A?.flying) scanBite(A);
+    if (slowMode === 'peak' && bigMode !== 'off' && !pre && !beat && !A?.flying && !window.skyParry?.on) scanBite(A);
     // 噛みつきが来なかった（離れた・相手が撃たれた・技が出せなかった）：すぐ戻す。
     if (pre && !A?.flying && !(pre.z.atkT > 0)) { if (beat && beat.name === 'big') beat.age = Math.max(beat.age, beat.spec.in + beat.spec.hold); pre = null; stats.misses++; }
     if (act && act.slowAt !== undefined && !beat && now() >= act.slowAt) {
@@ -458,7 +472,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   }
 
   window.skyTimeScale = timeScale;
-  window.skyDodgeShow = { start, camera, pitch, react, drop, impact, reset, timeScale, config: DODGE_SHOW, slow: DODGE_SLOW, stats,
+  window.skyDodgeShow = { start, prime, camera, pitch, react, drop, impact, reset, timeScale, config: DODGE_SHOW, slow: DODGE_SLOW, stats,
     get slowMode() { return slowMode; }, set slowMode(v) { slowMode = v === 'off' || v === 'full' ? v : 'peak'; beat = null; pre = null; lastK = 1; veil(0); },
     get bigMode() { return bigMode; }, set bigMode(v) { bigMode = v === 'off' || v === 'all' ? v : 'auto'; },
     get orbit() { return orbitNow; }, get big() { return pre ? 'pre' : act && act.big ? 'act' : null; },

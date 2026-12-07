@@ -27,6 +27,7 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
     await p.waitForFunction(() => window.skyAutoDodge && window.skyDodgeDemo && window.skyStartReadiness?.ready && document.body.dataset.skyHumanLoaded === 'true');
     await p.locator('#bStart').click();
     await p.waitForFunction(() => __game.mode === 'play' && document.body.dataset.skyDodgeDemo === 'on');
+    if (process.env.PRESS) await p.evaluate(v => { window.__press = v === 'mash' ? 'mash' : +v; }, process.env.PRESS);
     const layers = await p.evaluate(() => document.body.dataset.skyHumanDodgePoses);
     console.log('dodge poses:', layers);
     await p.evaluate(() => {
@@ -48,6 +49,15 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
       window.__step = (wantSide, wantFollow, sideDist = 5.5) => {
         const R = window.__run, A = R.A;
         const k = window.skyTimeScale ? window.skyTimeScale(dt) : 1, gdt = dt * k; R.k = k;
+        // PRESS（判定「合わせて押す」?parry=1 を撮るとき）：数字＝追手が構えに入ってからその秒数後にジャンプを 1 回／mash＝1 秒に 5 回の連打。
+        if (window.__press != null) {
+          const key = type => dispatchEvent(new KeyboardEvent(type, { code: 'Space' }));
+          if (R.pressUp) { key('keyup'); R.pressUp = false; }
+          const wind = window.__Z.some(z => !z.dead && z.atkT > 0 && !z.biteHold);
+          if (wind && R.windAt === undefined) R.windAt = R.t; if (!wind && !window.skyAutoDodge.flying) R.windAt = undefined;
+          const go = window.__press === 'mash' ? R.t - (R.pressAt ?? -9) >= .2 : wind && R.pressedFor !== R.windAt && R.t - R.windAt >= window.__press;
+          if (go && !window.skyAutoDodge.flying) { key('keydown'); R.pressUp = true; R.pressAt = R.t; R.pressedFor = R.windAt; R.presses = (R.presses || 0) + 1; }
+        }
         g.advance(gdt); g.cam(gdt); skyHumanView.update(gdt); R.t += dt;
         const counts = window.skyAutoDodge.counts;
         if (!R.trig && counts.dodges > R.startDodges) {

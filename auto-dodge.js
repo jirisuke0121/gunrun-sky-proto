@@ -32,6 +32,7 @@
 //     蹴りは 8 m/s で約 2 m 飛ばす。見せ方（カメラ・相手の反応・×2 の表示）は dodge-show.js、噛まれにいく入口は dodge-demo.js（?dodgeDemo=1）。
 // `?autoDodge=0` で外す（従来の噛まれ→押し返しだけ）。
 import { RESPITE, reach, pick as pickByRespite } from './dodge-respite.js?v=20261207-dodge-dive-v1';
+import { PARRY } from './parry.js?v=20261207-parry-v1';
 const TAU = Math.PI * 2;
 
 export const AUTO_DODGE = Object.freeze({
@@ -544,7 +545,8 @@ if (typeof window !== 'undefined') {
   let counts = fresh();
   const sky = () => window.__skyInternals;
   const ce = () => sky()?.ceRef?.() ?? 0;
-  const cd = () => demo ? AUTO_DODGE.demoCooldown : cooldownFor(window.skyChallenge?.id);
+  // 判定「合わせて押す」（parry.js）の間は、確認用の入口でも本番のクールダウン（押さなければ噛まれるのを確かめられるように）。
+  const cd = () => demo && !window.skyParry?.on ? AUTO_DODGE.demoCooldown : cooldownFor(window.skyChallenge?.id);
   const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const show = () => window.skyDodgeShow;
   const tr = text => window.skyI18n?.tr?.(text) || text;
@@ -587,7 +589,10 @@ if (typeof window !== 'undefined') {
   }
   let lastPlan = null, guardUntil = -1, lastChoice = null;
   // 技の後のよろけ（s）。前の選び方（?dodgePlan=old）は前の値のまま。
-  const stunAfter = () => planMode === 'old' ? AUTO_DODGE.stunAfter : AUTO_DODGE.edge.stunAfter;
+  // 判定「合わせて押す」（parry.js、試作）：押さずに出た自動のかわしは弱い（周りのよろけが autoCut 秒短い・スローなし）。
+  let weakNext = false;
+  const weak = () => flight ? !!flight.weak : weakNext, cut = () => weak() ? PARRY.autoCut : 0;
+  const stunAfter = () => (planMode === 'old' ? AUTO_DODGE.stunAfter : AUTO_DODGE.edge.stunAfter) - cut();
   const speedOf = z => window.skyChallenge?.speed?.(z.speedMul || 1, (sky()?.U?.zombieSpeed || 6.4) * (z.speedMul || 1)) ?? 6.4;
   // 技が周りに与えるよろけ（技の始まりから数えた秒）と、飛ばされる道のり。余裕の見積もり用（実際に掛けるのは tryDodge・enterPhase）。
   function effects(cand, move, attacker, player, zombies, free) {
@@ -606,7 +611,7 @@ if (typeof window !== 'undefined') {
     // 空振りの巻き込み：飛びかかった先から着地点までの道のりの差も数える。
     const heads = move.heads || [], dive = z => {
       const L = lungeOf(z, player, move, cand.kind, free, floorAt, z === attacker ? AUTO_DODGE.edge.lungeClearBiter : AUTO_DODGE.edge.lungeClear);
-      set(z, total + AUTO_DODGE.edge.lungeStun + (L.hit === 'wall' ? AUTO_DODGE.edge.lungeWall : 0));
+      set(z, total + AUTO_DODGE.edge.lungeStun - cut() + (L.hit === 'wall' ? AUTO_DODGE.edge.lungeWall : 0));
       const s = L.hit === 'wall' ? L.dist : Math.min(L.dist, L.want);
       shift.set(z, (shift.get(z) || 0) + Math.hypot(z.pos.x + L.ux * s - move.x, z.pos.z + L.uz * s - move.z) - Math.hypot(z.pos.x - move.x, z.pos.z - move.z));
     };
@@ -695,28 +700,31 @@ if (typeof window !== 'undefined') {
   function preview(attacker) {
     const g = sky();
     if (!enabled || !g || !attacker || skipReason(g, attacker)) return null;
+    weakNext = !!window.skyParry?.on;
     const { chosen } = selectMove(g, attacker, null);
     return chosen ? { kind: chosen.cand.kind, heads: chosen.move.heads?.length || 0, total: chosen.move.total ?? chosen.cand.time, to: { x: chosen.move.x, y: chosen.move.y, z: chosen.move.z } } : null;
   }
-  function tryDodge(attacker) {
+  // opts.manual：構えに合わせて押した（parry.js）。クールダウンを見ない・使わない。押さずに出た分は、判定「合わせて押す」の間は弱い。
+  function tryDodge(attacker, opts) {
     const g = sky();
     if (!enabled || !g || !attacker) return false;
-    const c = g.c;
+    const c = g.c, manual = !!opts?.manual;
     if (skipReason(g, attacker)) { counts.skipped++; return false; }
-    if (!ready()) { counts.cooling++; return false; }
+    if (manual) ready(); else if (!ready()) { counts.cooling++; return false; }
+    weakNext = !manual && !!window.skyParry?.on;
     const now = ce(), w = now - wishAt < .25 ? wish : null;
     const { chosen, why, player } = selectMove(g, attacker, w);
     if (!chosen) { counts.blocked++; if (why.low) counts.low++; return false; }
     const { cand: pick, move } = chosen;
     { const d = pick.wishDir || pick.dir; if (w && Math.acos(Math.max(-1, Math.min(1, d.x * w.x + d.z * w.z))) <= AUTO_DODGE.wishCone + 1e-6) counts.wished++; }
-    lastUse = now;
+    if (!manual) lastUse = now;
     const startYaw = c.yaw, total = move.total ?? pick.time;
     const phases = move.phases || [{ at: 0, vx: move.vx, vy: move.vy, vz: move.vz }];
     const heads = move.heads || [];
     flight = { phases, phase: -1, start: now, until: now + total + .15, air: false, slide: !!move.slide, yaw: startYaw, total,
       follow: !!window.skyFollowCamera?.active, attacker, kind: pick.kind, dir: pick.dir, wall: pick.wall || null, heads, steps: 0,
       face: pick.kind === 'wall' ? { x: player.x + pick.wall.x * pick.wallD, z: player.z + pick.wall.z * pick.wallD, u: pick.wall } : null,
-      lastHead: null, nextHead: null, legStart: now, legKind: pick.kind };
+      lastHead: null, nextHead: null, legStart: now, legKind: pick.kind, weak: weakNext, manual };
     c.invuln = Math.max(c.invuln, now + total + AUTO_DODGE.afterInvuln);
     guardUntil = c.invuln; // この無敵は噛まれた後のものではないので、体を点滅させない（bite-shove.js の blinkOff・無敵の輪）
     holdUntil = Infinity;
@@ -742,7 +750,7 @@ if (typeof window !== 'undefined') {
     // 12/07：その場で固まらず、飛びかかった勢いで前へ転ぶ（壁・物があればぶつかる）。もうよろけている追手は動かさない。
     const dive = (z, total, count, force) => {
       const E = AUTO_DODGE.edge, L = lungeOf(z, player, move, pick.kind, g.oe, floorAt, z === attacker ? E.lungeClearBiter : E.lungeClear);
-      const need = total + E.lungeStun + (L.hit === 'wall' ? E.lungeWall : 0);
+      const need = total + E.lungeStun - cut() + (L.hit === 'wall' ? E.lungeWall : 0);
       if (!force && (z.stun || 0) >= need) return;
       z.stun = Math.max(z.stun || 0, need);
       const s = L.hit === 'wall' ? L.want : L.dist;   // 壁へは勢いのまま（止めるのはエンジンの当たり）
@@ -781,12 +789,13 @@ if (typeof window !== 'undefined') {
     }
     window.skyFlow?.addLink?.('justVault');
     whoosh(g, pick.kind === 'crowd');
-    counts.dodges++; counts.byKind[pick.kind]++;
+    counts.dodges++; counts.byKind[pick.kind]++; if (manual) counts.manual = (counts.manual || 0) + 1;
     if (heads.length) { counts.chains++; counts.heads += heads.length; }
     document.body.dataset.skyAutoDodge = JSON.stringify({ kind: pick.kind, dodges: counts.dodges, blocked: counts.blocked, cooling: counts.cooling,
       wished: !!w, heads: heads.length, total: +total.toFixed(2), from: [+player.x.toFixed(2), +player.z.toFixed(2)], to: [+move.x.toFixed(2), +move.z.toFixed(2)] });
     // 演出（dodge-show.js）：カメラを引いて上げ、相手も入れる。
-    show()?.start?.({ kind: pick.kind, attacker, total, heads, from: player, to: { x: move.x, y: move.y, z: move.z }, face: flight.face });
+    if (manual) show()?.prime?.(attacker, !demo && counts.dodges === 1);   // 合わせて押した：見せ場なら大きいスロー（噛む前の先読みの代わり）
+    show()?.start?.({ kind: pick.kind, attacker, total, heads, from: player, to: { x: move.x, y: move.y, z: move.z }, face: flight.face, quiet: flight.weak });
     firstNotice();
     paintGauge(true);
     return true;
@@ -798,6 +807,7 @@ if (typeof window !== 'undefined') {
   function lockInput(controls) {
     const g = sky(), c = g?.c;
     if (!c) return;
+    window.skyParry?.tick?.();
     const fwd = controls.fwdIn || 0, str = controls.strIn || 0;
     if (!flight && Math.hypot(fwd, str) > .2 && (c.state === 'normal' || c.state === 'slide')) {
       const sn = Math.sin(c.yaw), cs = Math.cos(c.yaw), x = -sn * fwd + cs * str, z = -cs * fwd - sn * str, d = Math.hypot(x, z) || 1;
@@ -987,8 +997,8 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
   }
   if (enabled) window.addEventListener('load', () => requestAnimationFrame(loop));
   // 見せ方（カメラ・相手の反応・手応え）と、噛まれにいく入口（?dodgeDemo=1）。
-  if (enabled) import('./dodge-show.js?v=20261207-big-slow-v1').catch(e => console.warn('dodge-show', e));
-  if (demo) import('./dodge-demo.js?v=20261207-big-slow-v1').catch(e => console.warn('dodge-demo', e));
+  if (enabled) import('./dodge-show.js?v=20261207-parry-v1').catch(e => console.warn('dodge-show', e));
+  if (demo) import('./dodge-demo.js?v=20261207-parry-v1').catch(e => console.warn('dodge-demo', e));
 
   // プレイ記録へ（O10）：diagnostics.perf.autoDodge（gpu-caps.js と同じ道。記録を送る人だけ・?perf=0 で止まる）。
   let attachTries = 0;
