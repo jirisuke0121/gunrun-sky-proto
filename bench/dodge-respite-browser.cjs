@@ -1,0 +1,176 @@
+// 自動のかわしで「差がつく」ことを実ページで確かめる（12/06 夜 4、docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md 17 章）。
+//   余裕＝着地してから、よろけていない追手が 1.1 m 以内に来るまでの秒数（tools/dodge-respite.cjs と同じ物差し）。
+//   1. 既定は新しい選び方（edge）。?dodgePlan=old で前。
+//   2. 群れ（正面に 3 体の列）：新しい選び方の余裕は 0.6 s 以上で、前より 0.5 s 以上長い。近くの追手は空振りでよろける（前はよろけない）。
+//      技は走りより速くない（6 m/s）・噛まれない。
+//   3. 段のそば（旧市街）：高さの違う着地点（段の上）へ着く。そこは追手の経路の点がある（安全地帯ではない）・立っている。余裕は前より 1 s 以上長い。
+//   4. 相手が 1 体だけなら、技も着地点も前と同じ（入口の場面：正面・横・後ろから 1 体）。
+//   5. 蹴りの巻き込み：蹴り飛ばした相手の先の列（5 m 先まで）も倒れる（着地の時点でのよろけが、空振りだけの 0.6 s より長い）。前は倒れない。
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process'), { chromium } = require('playwright');
+const port = Number(process.env.SKY_TEST_PORT || 18957), base = `http://127.0.0.1:${port}/`;
+const pages = (process.env.PAGES || 'index.html,temple.html').split(',');
+(async () => {
+  let browser, server;
+  try {
+    server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], { stdio: 'ignore' });
+    for (let i = 0; i < 60; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 100)); }
+    browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+      args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    const open = async url => {
+      const ctx = await browser.newContext({ locale: 'ja-JP', viewport: { width: 960, height: 540 } });
+      await ctx.addInitScript(() => window.__hold = true);
+      await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
+      const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(240000);
+      await p.goto(base + url);
+      await p.waitForFunction(() => window.skyAutoDodge && window.skyStartReadiness?.ready && document.body.dataset.skyHumanLoaded === 'true');
+      return { ctx, p, errors };
+    };
+    const out = {};
+
+    // 1. 既定と切り替え。
+    {
+      const a = await open('index.html');
+      assert.equal(await a.p.evaluate(() => skyAutoDodge.planMode), 'edge', '既定は新しい選び方');
+      assert.deepEqual(a.errors, []); await a.ctx.close();
+      const b = await open('index.html?dodgePlan=old');
+      assert.equal(await b.p.evaluate(() => skyAutoDodge.planMode), 'old', '?dodgePlan=old で前');
+      await b.ctx.close();
+    }
+
+    for (const page of pages) {
+      const { ctx, p, errors } = await open(page + '?dodgeDemo=1&dodgeSlow=0&shakeMoment=0');
+      await p.waitForFunction(() => window.skyDodgeDemo);
+      await p.locator('#bStart').click();
+      await p.waitForFunction(() => __game.mode === 'play' && document.body.dataset.skyDodgeDemo === 'on');
+      await p.evaluate(() => {
+        const g = __game, c = g.P, s = __skyInternals, dt = 1 / 60, A = window.skyAutoDodge, D = window.skyDodgeDemo;
+        g.S.sendLog = false;
+        // 場面を置いて、かわし → 着地 → after 秒まで進める。start：場面を置く関数（false なら置けなかった）。
+        window.__play = (mode, start, after = 3) => {
+          A.planMode = mode; g.GAME.t = 60; g.GAME.over = false;
+          for (const k of Object.keys(g.keys)) g.keys[k] = false;
+          if (!start()) return null;
+          const own = D.own, n0 = A.counts.dodges, c0 = { ...A.counts }, life = c.life, y0 = c.pos.y;
+          const r = { mode, kind: null, gap: null, hurt: false, maxH: 0, lunged: 0, bowled: 0 };
+          let land = -1, t = 0;
+          for (let i = 0; i < 60 * 12; i++) {
+            const x = c.pos.x, z = c.pos.z;
+            g.advance(dt); t += dt;
+            if (c.life < life) r.hurt = true;
+            if (!r.kind && A.counts.dodges > n0) {
+              const d = JSON.parse(document.body.dataset.skyAutoDodge || '{}');
+              r.kind = d.kind; r.total = d.total; r.heads = d.heads || 0; r.choice = A.lastChoice;
+              r.stun = own.map(q => +(q.stun || 0).toFixed(2)); r.dist = own.map(q => +Math.hypot(q.pos.x - c.pos.x, q.pos.z - c.pos.z).toFixed(2));
+            }
+            if (r.kind && land < 0 && A.flying) r.maxH = Math.max(r.maxH, Math.hypot(c.pos.x - x, c.pos.z - z) / dt);
+            if (r.kind && land < 0 && !A.flying && c.onGround) {
+              land = t; r.dy = +(c.pos.y - y0).toFixed(2); r.land = [+c.pos.x.toFixed(2), +c.pos.y.toFixed(2), +c.pos.z.toFixed(2)];
+              r.node = g.nodeAt(c.pos.x, c.pos.y + .1, c.pos.z); r.stunLand = own.map(q => +(q.stun || 0).toFixed(2));
+            }
+            if (land >= 0 && r.gap === null && own.some(q => !q.dead && !(q.stun > 0) && Math.abs(q.pos.y - c.pos.y) < 1.2 && Math.hypot(q.pos.x - c.pos.x, q.pos.z - c.pos.z) < 1.1)) r.gap = +(t - land).toFixed(2);
+            if (land >= 0 && (r.gap !== null || t - land >= after)) break;
+            if (!r.kind && t > 6) break;
+          }
+          if (land >= 0 && r.gap === null) r.gap = after;
+          r.lunged = (A.counts.lunged || 0) - (c0.lunged || 0); r.bowled = (A.counts.bowled || 0) - (c0.bowled || 0); r.maxH = +r.maxH.toFixed(2);
+          return r;
+        };
+        window.__scene = (mode, kind, seed, after) => window.__play(mode, () => D.setup(kind, seed), after);
+        // 蹴りの巻き込み：群れの場面の場所で、右から噛む 1 体の先に 2 体（人から 3.4 m・5.2 m）。
+        const floorAt = (x, z, y) => s.near(x - .05, z - .05, x + .05, z + .05).some(b => b.solid && !b.off && b.type !== 'mono' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && Math.abs(b.maxY - y) < .3);
+        const stand = (x, y, z) => floorAt(x, z, y) && s.oe(x, y + .05, z, .32, 1.8);
+        window.__bowlSpec = () => {
+          const sp = D.packSpot('pack'); if (!sp) return null;
+          const nodes = g.NAV.nodes, mode = A.planMode, list = [];
+          A.planMode = 'edge';
+          try {
+            // 群れの場所の近くから、列が置けて蹴りが出る場所と向きを探す。
+            const near = nodes.filter(n => Math.hypot(n.x - sp.at.x, n.z - sp.at.z) < 14 && Math.abs(n.y - sp.at.y) < .2);
+            for (const n of near) for (let k = 0; k < 8; k++) {
+              const yaw = k * Math.PI / 4, rx = Math.cos(yaw), rz = -Math.sin(yaw), at = { x: n.x, y: n.y + .001, z: n.z };
+              const zs = [[1.1, { atkT: .15 }], [3.4], [5.2]].map(([d, extra]) => ({ x: at.x + rx * d, z: at.z + rz * d, extra: { ...extra, speedMul: 1 } }));
+              if (!stand(at.x, at.y, at.z) || zs.some(q => !stand(q.x, at.y, q.z))) continue;
+              let open = true; for (let d = .5; d <= 4.5 && open; d += .5) open = stand(at.x - rx * d, at.y, at.z - rz * d);
+              if (!open) continue;
+              const spec = { at, yaw, zombies: zs, kind: 'bowl' };
+              if (D.place(spec) && A.preview(D.own[0])?.kind === 'kick') list.push(spec);
+              if (list.length >= 24) return list;
+            }
+            return list;
+          } finally { A.planMode = mode; }
+        };
+        window.__place = (mode, spec, seed, after) => window.__play(mode, () => {
+          let st = seed >>> 0; Math.random = () => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+          return D.place(spec);
+        }, after);
+      });
+      const run = (mode, kind, seed, after) => p.evaluate(([m, k, sd, a]) => window.__scene(m, k, sd, a), [mode, kind, seed, after]);
+      const res = out[page] = {};
+      const median = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+
+      // 2. 群れ。
+      {
+        const olds = [], news = [];
+        for (const seed of [1, 2, 3]) { olds.push(await run('old', 'pack', seed)); news.push(await run('edge', 'pack', seed)); }
+        res.pack = { old: olds.map(r => [r.kind, r.gap]), new: news.map(r => [r.kind, r.gap, r.choice?.respite, r.lunged, r.heads, r.dist, r.stun]) };
+        for (const r of [...olds, ...news]) { assert.ok(r && r.kind, `${page} 群れ：かわしが出る`); assert.equal(r.hurt, false, `${page} 群れ：噛まれない`); assert.ok(r.maxH <= 6.2, `${page} 群れ：走りより速くない（${r.maxH} m/s）`); }
+        const o = median(olds.map(r => r.gap)), n = median(news.map(r => r.gap));
+        assert.ok(n >= .6, `${page} 群れ：新しい選び方の余裕 ${n} s は 0.6 s 以上`);
+        assert.ok(n >= o + .5, `${page} 群れ：前（${o} s）より 0.5 s 以上長い（${n} s）`);
+        for (const r of news) {
+          assert.ok(r.lunged + r.heads >= 1, `${page} 群れ：近くの追手が空振りでよろける（踏んだ頭は別に数える） ${JSON.stringify(res.pack)}`);
+          // 技の始まりで 4.5 m 以内にいた追手は、技の時間＋0.5 s 以上よろけている（噛んだ 1 体も）。
+          r.dist.forEach((d, i) => { if (d < 4.3) assert.ok(r.stun[i] >= r.total + .5, `${page} 群れ：${d} m の追手のよろけ ${r.stun[i]} s（技 ${r.total} s）`); });
+        }
+        for (const r of olds) assert.equal(r.lunged, 0, `${page} 前の選び方では空振りの巻き込みは無い`);
+      }
+
+      // 3. 段のそば（旧市街だけ。寺は、置く瞬間の 0.03 m のずれで段の技にならない場所しか見つかっていない）。
+      if (page === 'index.html') {
+        const o = await run('old', 'ledge', 1, 4), n = await run('edge', 'ledge', 1, 4);
+        res.ledge = { old: [o?.kind, o?.gap, o?.dy], new: [n?.kind, n?.gap, n?.dy, n?.choice?.respite, n?.choice?.flat] };
+        assert.ok(o && n && n.kind, `段：場面が作れて、かわしが出る ${JSON.stringify([o, n]).slice(0, 600)}`);
+        assert.equal(n.choice.terrain, true, '段：高さの違う着地点が選ばれる');
+        assert.ok(n.dy >= .5, `段：段の上に着く（+${n.dy} m）`);
+        assert.ok(n.node >= 0, '段：着地点に追手の経路の点がある（安全地帯ではない）');
+        assert.equal(n.hurt, false); assert.ok(n.maxH <= 6.2, `段：走りより速くない（${n.maxH} m/s）`);
+        assert.ok(Math.abs(o.dy) < .3, '段：前の選び方は同じ高さに着く');
+        assert.ok(n.gap >= o.gap + 1, `段：余裕は前（${o.gap} s）より 1 s 以上長い（${n.gap} s）`);
+      }
+
+      // 4. 相手が 1 体だけなら前と同じ。
+      {
+        res.single = {};
+        for (const kind of ['over', 'kick', 'roll']) {
+          const o = await run('old', kind, 1, .5), n = await run('edge', kind, 1, .5);
+          res.single[kind] = [o?.kind, n?.kind, n?.choice?.enough];
+          assert.ok(o && n, `${page} ${kind}：場面が作れる`);
+          assert.equal(n.kind, o.kind, `${page} ${kind}：相手が 1 体なら技は前と同じ ${JSON.stringify({ choice: n.choice, dist: n.dist, stun: n.stun, oland: o.land, nland: n.land })}`);
+          assert.ok(Math.hypot(n.land[0] - o.land[0], n.land[2] - o.land[2]) < .3, `${page} ${kind}：着地点も前と同じ`);
+          assert.equal(n.choice.enough, true, `${page} ${kind}：余裕は十分（技の出し分けは前のまま） ${JSON.stringify(n.choice)}`);
+        }
+      }
+
+      // 5. 蹴りの巻き込み。
+      {
+        // 候補の場所で実際に動かして、蹴りが出た最初の場所で比べる（噛まれる瞬間の位置で技が変わるので、見積もりだけでは決めない）。
+        const specs = await p.evaluate(() => window.__bowlSpec() || []);
+        let spec = null, n = null;
+        for (const sp of specs) { const r = await p.evaluate(([q]) => window.__place('edge', q, 1, 1), [sp]); if (r?.kind === 'kick') { spec = sp; n = r; break; } }
+        assert.ok(spec, `${page} 巻き込み：列を置けて蹴りが出る場所がある（候補 ${specs.length}）`);
+        const o = await p.evaluate(([sp]) => window.__place('old', sp, 1, 1), [spec]);
+        res.bowl = { old: [o.kind, o.stunLand, o.bowled], new: [n.kind, n.stunLand, n.bowled, n.dist] };
+        assert.equal(n.kind, 'kick', `${page} 巻き込み：横から来た相手は蹴り`);
+        assert.ok(n.bowled >= 2, `${page} 巻き込み：先の 2 体が倒れる（${n.bowled}）`);
+        assert.ok(n.stunLand[2] >= .8, `${page} 巻き込み：${n.dist[2]} m 先の追手は、着地の時点で 0.8 s 以上よろけている（${n.stunLand[2]} s。空振りだけなら 0.6 s）`);
+        assert.equal(o.bowled, 0);
+        if (o.kind === 'kick') assert.equal(o.stunLand[2], 0, `${page} 前の選び方では 5 m 先の追手は倒れない`);
+      }
+      assert.deepEqual(errors, [], `${page} ページのエラー`);
+      await ctx.close();
+    }
+    console.log(JSON.stringify(out));
+    console.log('PASS dodge respite: the pack staggers, kicks bowl the line, ledges separate; one chaser is unchanged');
+  } finally { await browser?.close(); server?.kill(); }
+})().catch(e => { console.error(e); process.exit(1); });
