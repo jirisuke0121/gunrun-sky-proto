@@ -131,6 +131,7 @@ async function open(browser, url, wait) {
       assert.ok(!r.a3.flying && !r.a3.ground && r.a3.vy > 6 && r.a3.vy < 7.3 && r.a3.jumps === 1, `${tag}: ふつうのジャンプ ${JSON.stringify(r.a3)}`);
       assert.equal(r.b3.life, 2, `${tag}: 床から跳んだ高さでは噛みつきは外れない`);
       assert.ok(r.b3.stats.hopHits >= 1, `${tag}: 跳ぶ前の床の高さで届いた`);
+      assert.ok(!r.b3.cueShown && !r.b3.cue, `${tag}: 噛まれた後（組み付き・無敵の間）に合図の輪を残さない ${JSON.stringify(r.b3.cue)}`);
       assert.equal(r.b3old.life, 3, `${tag}: 今までの作りでは、頂点で噛まれると外れる（たまたま）`);
       // 4
       assert.equal(r.a4.last, 'mash', `${tag}: 連打は数えない（${r.a4.last}）`);

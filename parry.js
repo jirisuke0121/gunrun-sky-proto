@@ -1,17 +1,19 @@
 // 何をしたら「かわした」ことになるか（2026-12-07 夜 3、試作。docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md 21 章）。
 // 本人「かわしてる感覚が持てない。たまたま免れたらいいなの感覚でジャンプ連打してるだけの人が増えそう。
 //       ゾンビと当たった時に反動ジャンプ可能にしていいのかも考えもの」。
-// 今の作りは、かわしの入口が 3 つあって、どれも「相手の動きを見て押す」ことを求めていなかった：
+// 今の作りは、かわしの入口が 4 つあって、どれも「相手の動きを見て押す」ことを求めていなかった（測った数字は設計書 21.1）：
 //   1. 自動のかわし（押さなくても出る）  2. 地面からの踏み台（追手が前にいれば、いつ押しても跳ねて噛みつきが消える）
-//   3. ふつうのジャンプ（たまたま 1.25 m 以上浮いている瞬間に噛まれると外れる。低く浮いている間は自動のかわしも出ない）
+//   3. 空中キック（空中で押すと、1.8 m 以内の前の追手を蹴ってよろけさせ、自分は跳ね返る。続けて出せる）
+//   4. ふつうのジャンプ（たまたま 1.25 m 以上浮いている瞬間に噛まれると外れる。低く浮いている間は自動のかわしも出ない）
 // この試作は、判定を 1 つに揃える：**追手の噛みつきの構え（0.3 s）の間に、床の上でジャンプを押したか。**
 //   合わせて押した  → かわしの技（auto-dodge.js が今までどおり選ぶ。クールダウンなし・よろけと余裕は今の強さ・スロー）
-//   構えの外で押した → ふつうのジャンプ（地面から追手を踏み台にしない＝噛みつきは取り消されない。
+//   構えの外で押した → ふつうのジャンプ（地面から追手を踏み台にしない・空中で追手を蹴って跳ね返らない＝噛みつきは取り消されない。
 //                     床から跳んだ高さでは噛みつきは外れない＝「たまたま高く浮いていて免れた」を無くす）
 //   連打            → 前の押しから lock 秒以内の押しは「合わせた」にならない（1 回のジャンプは約 0.72 s 空中にいる）
 //   押さなかった    → 自動のかわし（クールダウンは今までどおり。弱い＝よろけが autoCut 秒短い・スローなし）
 // 構えの合図：構えに入った追手の位置（画面の外なら、その向きの縁）に白い輪が出て、噛みつきの瞬間に縮み切る。短い音。
 // 既定は無効。`?parry=1`、または確認用の入口 `?dodgeDemo=1` の欄「判定」・キー 9。`?parryWindup=0.45` で構えの長さを試せる（試作の間だけ）。
+// エンジンの入口は 2 か所（3 ページ同じ）：床からのジャンプ Kf → groundJump()、空中キック ah → 判定が有効なら出さない。
 // 入れていない物：上から頭に降りたときの踏み台（今も無い。足すと 3.2 m より高い屋根へ届くので、地図の決まりと一緒に別に確かめる）。
 // 遊びの決まりを変えるので、既定にするときはランキングの版を上げる（本人の判断）。
 export const PARRY = Object.freeze({
@@ -111,7 +113,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   function paintCue(g) {
     if (!cue) { if (el && !el.hidden && !el.classList.contains('hit')) el.hidden = true; return; }
     if (!ensureCue()) return;
-    const z = cue.z, gone = !(z.atkT > 0) || z.dead;
+    const z = cue.z, gone = !(z.atkT > 0) || z.dead || z.biteHold;
     if (gone && !cue.hit) { cue = null; el.hidden = true; return; }
     if (cue.hit) { if (ce() - cue.hitAt > .25) { cue = null; el.hidden = true; el.classList.remove('hit'); } return; }
     const [x, y] = screenAt(g, z), k = cueLevel(z.atkT, cue.length), scale = .3 + .7 * k;
@@ -173,6 +175,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     }
     // 合図：合わせられる構えのうち、いちばん早く噛む 1 体に輪を出す（技の間・無敵の間は出さない）。
     const first = window.skyAutoDodge?.flying || now < c.invuln ? null : windupNear(g.Jt, c.pos, PARRY.cueRange);
+    if (!first && cue && !cue.hit) cue = null;   // 噛まれた後の組み付き（atkT が残る）・無敵の間に、輪を残さない
     if (first && (!cue || (!cue.hit && cue.z !== first))) {
       cue = { z: first, length: Math.max(first.__parryLen || 0, first.atkT), hit: false };
       if (cued.get(first) !== seen.get(first)) { cued.set(first, seen.get(first)); stats.cues++; tone([[1250, 1900, .07, .09]]); }
@@ -216,6 +219,8 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     press: pressed,
     reset() { press = prev = -9; seen = new WeakMap(); stats = fresh(); cue = null; last = null; hop = null; if (el) el.hidden = true; },
     get hop() { return hop; },
+    // 場面を作り直した（確認用の入口）：押した時刻と合図だけ忘れる。数は残す。
+    forget() { press = prev = -9; seen = new WeakMap(); cued = new WeakMap(); cue = null; hop = null; if (el) el.hidden = true; },
   };
   if (on) { document.documentElement.classList.add('sky-parry'); guardRecords(); }
 }

@@ -82,7 +82,7 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
 
   function home(at, yaw) {
     const g = game(), c = g.P;
-    window.skyAutoDodge?.reset(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel(); window.skyDodgeShow?.reset?.();
+    window.skyAutoDodge?.reset(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel(); window.skyDodgeShow?.reset?.(); window.skyParry?.forget?.();
     c.pos.set(at.x, at.y, at.z); c.vel.set(0, 0, 0); c.yaw = yaw; c.state = 'normal'; c.onGround = true; c.invuln = 0; c.catchCD = 0;
     c.life = Math.max(c.life, 3);
     for (let i = 0; i < 4; i++) g.playerStep(1 / 60);
@@ -226,7 +226,7 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     const rand = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     A.planMode = 'edge';
     // 直前の場面のかわしが残っていると（着地の直後など）答えが変わるので、まっさらにしてから探す。
-    A.reset(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel();
+    A.reset(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel(); window.skyParry?.forget?.();
     try {
       // 追手の速さは時間で上がるので、差（margin）が僅かな場所は時刻で答えが変わる。見つからなければ差 0 でもう一度。
       for (const margin of [undefined, 0]) { for (layout of P.layouts || [P.zombies]) { seed = 20261206; for (let tries = 0; tries < (P.tries || 4000) && !best; tries++) {
@@ -285,7 +285,7 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     }
     Math.random = random;
     g.GAME.t = t0; g.GAME.over = false; c.life = life; c.invuln = 0; last = shown; window.__dodgeDemoRun = run;
-    A.reset(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel(); window.skyDodgeShow?.reset?.();
+    A.reset(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel(); window.skyParry?.forget?.(); window.skyDodgeShow?.reset?.();
     return ok;
   }
   // 自由：今いる所の周り 6〜8 m に 3 体。離れすぎたら近くへ戻す。
@@ -387,7 +387,7 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     const P = window.skyParry; if (!P) return;
     P.on = v; P.reset(); window.skyAutoDodge?.reset?.(); judgeText = ''; parryButtons(); paintJudge();
   }
-  const JUDGE = { parry: '合わせた', timing: '構えの外（ふつうのジャンプ）', mash: '連打（数えない）', buffered: '空中で押した（数えない）', state: '床の上ではない', blocked: '技を出す場所がない' };
+  const JUDGE = { parry: '合わせた', timing: '構えの外（ふつうのジャンプ）', mash: '連打（数えない）', safe: '無敵の間（ふつうのジャンプ）', buffered: '空中で押した（数えない）', state: '床の上ではない', blocked: '技を出す場所がない' };
   let judgeText = '';
   function paintJudge() {
     const P = window.skyParry, el = panel?.querySelector('.dd-judge'); if (!P || !el) return;
