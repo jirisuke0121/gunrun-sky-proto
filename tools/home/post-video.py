@@ -3,12 +3,12 @@
   python3 tools/home/post-video.py <post-flight.cjs の出力フォルダ>
 <フォルダ>/<マップ>/f0001.png …（960×540、24 コマ/秒）→ assets/lobby/post/<マップ>.mp4（640×360、H.264、音なし）と
 <マップ>.webp（動画の 1 コマめ。動画が届く前・再生できない端末・動きを減らす設定で見せる止め絵）。
-動画は 1 本 380 KB 以内に収まる一番高い画質を選ぶ（ffmpeg と libx264 が要る）。"""
+動画は 1 本 450 KB 以内に収まる一番高い画質を選ぶ（ffmpeg と libx264 が要る）。"""
 import io, subprocess, sys, tempfile
 from pathlib import Path
 from PIL import Image
 
-VIDEO_LIMIT, STILL_LIMIT, FPS = 380_000, 50_000, 24
+VIDEO_LIMIT, STILL_LIMIT, FPS = 450_000, 50_000, 24
 src = Path(sys.argv[1]); out = Path(__file__).resolve().parents[2] / 'assets' / 'lobby' / 'post'
 out.mkdir(parents=True, exist_ok=True)
 total = 0
