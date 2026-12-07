@@ -22,5 +22,5 @@ jobs:
           fi
       - name: No old start screen before the home is built
         run: node bench/home-first-paint-browser.cjs
-      - name: Tonight's post (the map list and its pictures)
+      - name: Map list on the home (the flights over each map)
         run: node bench/home-map-post-browser.cjs

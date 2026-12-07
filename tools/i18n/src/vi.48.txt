@@ -1,4 +1,0 @@
-# 2026-12-07 今夜の持ち場（マップ選び） docs/TONIGHT_POST_2026-12-07.md
-1078 Chốt canh đêm nay
-1079 Chọn chốt canh đêm nay
-1080 Người canh đêm là người từng sống ở đó. Họ thuộc đường trên mái nhà.
