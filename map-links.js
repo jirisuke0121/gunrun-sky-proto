@@ -59,8 +59,8 @@
   const WOOD = 0x8ea4bd, STAIR = 0xe39a4a;   // 木の段（厚さ 0.5 m：deck-frame.js の薄い板にしない）・階段（真ん中の階段と同じ色）
   // 階段：floor から n 段（段 0.35 m・奥行き 0.65 m）。axis は上がる向きの軸（'x' か 'z'）、s0 は 1 段めの手前の端、dir は向き、[w0, w1] は幅。
   // thick を渡すと段は厚さ thick の板（下が空く）、渡さなければ bottom まで詰まった段。
-  const stairs = ({ id, axis, s0, dir, w0, w1, n = 9, floor = -3.5, bottom = -3.8, thick = 0, kind = 'stair' }) => Array.from({ length: n }, (_, k) => {
-    const a = +(s0 + dir * .65 * k).toFixed(2), b = +(a + dir * .65).toFixed(2), top = +(floor + .35 * (k + 1)).toFixed(2), lo = thick ? +(top - thick).toFixed(2) : bottom;
+  const stairs = ({ id, axis, s0, dir, w0, w1, n = 9, floor = -3.5, bottom = -3.8, thick = 0, kind = 'stair', depth = .65 }) => Array.from({ length: n }, (_, k) => {
+    const a = +(s0 + dir * depth * k).toFixed(2), b = +(a + dir * depth).toFixed(2), top = +(floor + .35 * (k + 1)).toFixed(2), lo = thick ? +(top - thick).toFixed(2) : bottom;
     const [s1, s2] = [Math.min(a, b), Math.max(a, b)];
     return { id: `${id}-${k + 1}`, kind, box: axis === 'x' ? [s1, lo, w0, s2, top, w1] : [w0, lo, s1, w1, top, s2] };
   });
@@ -69,6 +69,11 @@
     ...stairs({ id: 'a2-west-stair', axis: 'x', s0: -26.9, dir: -1, w0: -13.6, w1: -12.05 }),   // x -26.9 → -32.75（西の橋の東の面 -32.8・建物の北の面 z -12）
     // B3：道の北の縁（z 1.2）から北へ。x 57.4〜59.45 は北へ延びる台（x 59.5〜）の西の壁ぎわ。z 1.2 → -7.25。
     ...stairs({ id: 'b3-stair', axis: 'z', s0: 1.2, dir: -1, w0: 57.4, w1: 59.45, n: 13, floor: -1, thick: .5, kind: 'wood' }),
+    // A1（中央の東の下段、鉄棒⑧の受け床）：南の端に 2 本めの階段。北の端の階段（old-town-swing.js）と同じ色・南の橋の戻りの階段と同じ奥行き 0.4 m。
+    //   z -9.2 → -5.6（南の床 0 m・鉄棒⑧の着地点の手前）。x 14.25〜16.05＝建物の東の壁ぎわ（x 17 から東は南の床の上に壁）。
+    //   鉄棒⑧（z -10.2・高さ 2.8 m）の真下と、落ちたときの戻り位置（15.5, -3.5, -10.2）を外す＝階段は鉄棒より 1 m 南から。段はどれも 0 m より下なので、振りの弧に入らない。
+    //   床を上げる・消すのはやめた：上げると鉄棒⑧が平らな床の上の飾りになり、消すと失敗が奈落になる（「失敗すると高さを失い、下の道で戻る」の作り）。
+    ...stairs({ id: 'a1-south-stair', axis: 'z', s0: -9.2, dir: 1, w0: 14.25, w1: 16.05, depth: .4 }),
   ];
   info.DEAD_ENDS = DEAD_ENDS; info.deadEndsOff = DEAD_OFF; info.deadEnds = 0;
 
