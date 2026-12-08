@@ -91,7 +91,7 @@
       const top = Math.min(...M.solids.filter(r => over(r) && r.h0 > h + 2.3 && r.h0 < h + 3.2).map(r => r.h0)); if (!isFinite(top)) continue;
       const x = e - M.origin.e, z = M.origin.n - n, y = h + 2.3 - 1.2, lo = h + 2.0;   // エンジンの柱：綱の高さ（始点＋2.3 m）の 1.2 m 下を中心に 2.6 m
       game.ue.traverse(o => { const p = o.isMesh && o.geometry && o.geometry.parameters;
-        if (!p || Math.abs(p.height - 2.6) > 1e-6 || Math.abs(p.width - 0.14) > 1e-6 || Math.abs(o.position.x - x) > 0.01 || Math.abs(o.position.z - z) > 0.01 || Math.abs(o.position.y - y) > 0.01) return;
+        if (!p || o.geometry.type !== 'BoxGeometry' || !(Math.abs(p.height - 2.6) < 1e-6 && Math.abs(p.width - 0.14) < 1e-6 && Math.abs(o.position.x - x) < 0.01 && Math.abs(o.position.z - z) < 0.01 && Math.abs(o.position.y - y) < 0.01)) return;
         o.scale.y = (top - lo) / 2.6; o.position.y = (top + lo) / 2; api.hangers++; });
     }
   });

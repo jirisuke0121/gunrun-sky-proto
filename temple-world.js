@@ -647,11 +647,13 @@
     //   下に人が立てる面（その面から 1.9 m 以内に軒が来る）がある所は、0.5 m きざみで軒を切る。
     const body = byId('pagoda-body');
     const standBelow = (e, n, lo, hi) => MAP.solids.some(s => s.h1 > lo && s.h1 < hi && e > s.e0 && e < s.e1 && n > s.n0 && n < s.n1);
+    //   12/08：軒の内側の縁の下に縁の床（t<層>-…）が無い所（切り欠き）も切る。外の階段を外すと、切り欠きの前で軒の帯だけが縁から 1.5 m 離れて宙に浮いて見えた（軒の桁にぶら下がって登る所）。
     if (body) for (const top of MAP.tiers.pagoda) { const o = 3.0, w = 0.8, y1 = top - 0.02, y0 = top - 0.52; const E0 = body.e0 - o, E1 = body.e1 + o, N0 = body.n0 - o, N1 = body.n1 + o;
+      const rimTop = MAP.solids.filter(r => /^t\d-/.test(r.id) && Math.abs(r.h1 - top) < 0.01), onRim = (e, n) => !rimTop.length || rimTop.some(r => e > r.e0 - 0.12 && e < r.e1 + 0.12 && n > r.n0 - 0.12 && n < r.n1 + 0.12);
       const inner = [[E0, N0], [E1, N0], [E1, N1], [E0, N1]], outer = [[E0 - w, N0 - w], [E1 + w, N0 - w], [E1 + w, N1 + w], [E0 - w, N1 + w]];
       const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
       for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, k = Math.max(1, Math.round(Math.hypot(inner[j][0] - inner[i][0], inner[j][1] - inner[i][1]) / 0.5));
-        const open = s => [0.15, 0.5, 0.85].some(d => [0.2, 0.5, 0.8].some(u => { const [e, n] = lerp(lerp(inner[i], inner[j], (s + u) / k), lerp(outer[i], outer[j], (s + u) / k), d); return standBelow(e, n, y0 - 1.9, y1 - 0.03); }));
+        const open = s => [0.2, 0.5, 0.8].some(u => !onRim(...lerp(inner[i], inner[j], (s + u) / k))) || [0.15, 0.5, 0.85].some(d => [0.2, 0.5, 0.8].some(u => { const [e, n] = lerp(lerp(inner[i], inner[j], (s + u) / k), lerp(outer[i], outer[j], (s + u) / k), d); return standBelow(e, n, y0 - 1.9, y1 - 0.03); }));
         for (let s = 0; s < k;) { if (open(s)) { s++; continue; } let t = s + 1; while (t < k && !open(t)) t++;
           quad('roof', V(...lerp(outer[i], outer[j], s / k), y0), V(...lerp(outer[i], outer[j], t / k), y0), V(...lerp(inner[i], inner[j], t / k), y1), V(...lerp(inner[i], inner[j], s / k), y1)); s = t; } } }
     // 金堂の下の屋根（当たりは平ら）：外へ 0.8 m 張り出して 0.5 m 下がる軒だけ足す。
@@ -837,7 +839,11 @@
           if (!rs.length) continue; const rim = rs.filter(r => /^t\d-/.test(r.id)), rx = rim.length ? rim : rs; // 12/08：並べる線は縁の板だけで決める（三層は登廊の最後の段が東へ 0.48 m 出ていて、東の列が縁の外に並んでいた）
           const E0 = Math.min(...rx.map(r => r.e0)), E1 = Math.max(...rx.map(r => r.e1)), N0 = Math.min(...rx.map(r => r.n0)), N1 = Math.max(...rx.map(r => r.n1)), y = rx[0].h0;
           // 12/08：組物の四隅は、縁の床の下か、層の外形の外（角・外周で外へ 0.2 m 出るのは前から）。切り欠きの中には出さず、切り欠きの縁にまたがる物は縁の床の内側へ寄せる（両側がそろう）
-          const fits = (e, n) => [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]].every(([de, dn]) => { const x = e + de, z = n + dn; return x < E0 || x > E1 || z < N0 || z > N1 || rx.some(r => x > r.e0 - 0.05 && x < r.e1 + 0.05 && z > r.n0 - 0.05 && z < r.n1 + 0.05); });
+          // ジップの綱（始点・終点の 2.3 m 上、太さ 0.025 m）が組物の中を通る所も避ける（三層の西の切り欠きの綱が四層の組物を 2〜3 cm かすめていた）
+          const cable = (e, n) => MAP.zips.some(Z => { const A = [Z.a[0], Z.a[1], Z.a[2] + 2.3], B = [Z.b[0], Z.b[1], Z.b[2] + 2.3], L = Math.hypot(B[0] - A[0], B[1] - A[1]), m = Math.ceil(L / 0.05);
+            if (Math.min(A[0], B[0]) > e + 0.25 || Math.max(A[0], B[0]) < e - 0.25 || Math.min(A[1], B[1]) > n + 0.25 || Math.max(A[1], B[1]) < n - 0.25) return false;
+            for (let i = 0; i <= m; i++) { const t = i / m, ce = A[0] + (B[0] - A[0]) * t, cn = A[1] + (B[1] - A[1]) * t, ch = A[2] + (B[2] - A[2]) * t; if (Math.abs(ce - e) < 0.23 && Math.abs(cn - n) < 0.23 && ch > y - 0.36 && ch < y + 0.04) return true; } return false; });
+          const fits = (e, n) => !cable(e, n) && [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]].every(([de, dn]) => { const x = e + de, z = n + dn; return x < E0 || x > E1 || z < N0 || z > N1 || rx.some(r => x > r.e0 - 0.05 && x < r.e1 + 0.05 && z > r.n0 - 0.05 && z < r.n1 + 0.05); });
           for (const [a, b, fixed, ns] of [[E0, E1, N0 + 0.35, false], [E0, E1, N1 - 0.35, false], [N0, N1, E0 + 0.35, true], [N0, N1, E1 - 0.35, true]]) { const k = Math.round((b - a) / 1.5);
             for (let i = 0; i <= k; i++) { const t0 = a + (b - a) * i / k, t = [0, -0.1, 0.1, -0.2, 0.2, -0.3, 0.3, -0.4, 0.4].map(d => t0 + d).find(t => ns ? fits(fixed, t) : fits(t, fixed)); if (t === undefined) continue; const [e, n] = ns ? [fixed, t] : [t, fixed];
               if ([[0, 0], [-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]].some(([de, dn]) => standBelow(e + de, n + dn, y - 0.32 - 1.9, y - 0.32))) continue; // 12/04：下を階段が通る所は出さない（階段を上る人の頭が組物に埋まった）
