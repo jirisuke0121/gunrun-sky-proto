@@ -28,6 +28,13 @@ export const DODGE_MOVES = Object.freeze({
   over: [[0, 'dodgeReach'], [.18, 'dodgeReach'], [.45, 'dodgeHandstand'], [.6, 'dodgePike'], [.74, 'parkourRoll_tuck'], [.88, 'dodgeLand3'], [1, 'dodgeLand3']],
   kick: [[0, 'dodgeChamber'], [.18, 'dodgeKick'], [.3, 'dodgeKick'], [.5, 'dodgeSplit'], [.72, 'parkourRoll_tuck'], [.9, 'parkourLand_compress'], [1, 'parkourLand_compress']],
   roll: [[0, 'dodgeDive'], [.2, 'dodgeDive'], [.48, 'parkourRoll_tuck'], [.78, 'dodgeRise'], [1, 'dodgeRise']],
+  // 12/08 技の型（zombie-vault.js の MOVE_STYLES・STYLE_CLIPS）。層は足さず、今ある姿勢の並びを変えるだけ。
+  rollShoulder: [[0, 'dodgeDive'], [.14, 'dodgeCrouch'], [.42, 'parkourRoll_tuck'], [.76, 'dodgeRise'], [1, 'dodgeRise']],
+  overTuck: [[0, 'dodgeCrouch'], [.14, 'dodgeChamber'], [.34, 'parkourRoll_tuck'], [.7, 'parkourRoll_tuck'], [.86, 'dodgeLand3'], [1, 'dodgeLand3']],
+  kickTuck: [[0, 'dodgeChamber'], [.18, 'dodgeKick'], [.3, 'dodgeKick'], [.44, 'parkourRoll_tuck'], [.74, 'parkourRoll_tuck'], [.9, 'parkourLand_compress'], [1, 'parkourLand_compress']],
+  wallTuck: [[0, 'dodgeWallPlant'], [.18, 'dodgeWallStep'], [.3, 'dodgeKickOff'], [.44, 'parkourRoll_tuck'], [.76, 'parkourRoll_tuck'], [.9, 'dodgeLand3'], [1, 'dodgeLand3']],
+  stompTuck: [[0, 'dodgeStomp'], [.1, 'dodgeStomp'], [.26, 'parkourRoll_tuck'], [.66, 'parkourRoll_tuck'], [.84, 'dodgeLand3'], [1, 'dodgeLand3']],
+  relayPop: [[0, 'dodgeStomp'], [.12, 'dodgeStomp'], [.38, 'dodgeChamber'], [.72, 'dodgeChamber'], [.88, 'dodgeStomp'], [1, 'dodgeStomp']],
 });
 
 // side: -1 = 右（右手・右足）、+1 = 左。[右, 左] の順に書く。
@@ -103,11 +110,12 @@ export function dodgePose(name) {
 }
 
 // 足してよい端末か（7 章）。MAX_ARRAY_TEXTURE_LAYERS が 256 + 足す数 以上、頂点の uniform にも余裕があること。
-// query：?dodgePoses=0|1（既定は iPhone 実機の測定が済むまで無効）、?layerCap=N（上限 N の端末を装う。検査用）。
+// query：?dodgePoses=0|1、?layerCap=N（上限 N の端末を装う。検査用）。
+// 12/08（仮値、設計書 23 章）：既定を有効にした（層の上限が足りる端末だけ）。前は iPhone 実機の測定が済むまで無効で、公開版では
+// 技が体の回転だけ（手足の形・頭を踏む足・肩に着く手が出ない）だった。iPhone の測定（12 章の測り方）で 1.5 ms を超えて遅ければ、ここを無効に戻す。
 export function dodgePosesAllowed(gl, search = '', base = 256) {
   const q = new URLSearchParams(search);
-  // ?dodgeDemo=1（噛まれにいって技を見る入口）は、決めた姿勢で見せる（?dodgePoses=0 で外せる）。
-  const want = q.get('dodgePoses') ?? (q.get('dodgeDemo') === '1' ? '1' : null);
+  const want = q.get('dodgePoses') ?? '1';
   if (want !== '1') return { on: false, reason: want === '0' ? 'off' : 'default-off' };
   if (!gl) return { on: false, reason: 'no-gl' };
   const need = base + DODGE_POSES.length;

@@ -78,6 +78,7 @@ async function open(browser, url, wait) {
       await p.evaluate(tools);
       const r = await p.evaluate(() => {
         const t = __t, P = skyParry, out = {};
+        P.cool = 0;   // 1〜7 は合わせた後の待ちなし（待ちは 8 で見る）
         // 1. 構えの間に押す
         t.scene(-.9); out.w1 = t.untilWindup(); t.step(5); out.cue1 = t.state(); t.press(); out.a1 = t.state(); out.beat1 = !!skyDodgeShow.beat || skyDodgeShow.stats.beats > 0;
         out.land1 = t.land(); out.b1 = t.state();
@@ -125,6 +126,15 @@ async function open(browser, url, wait) {
         // 6. 構えの長さの見比べ
         P.windup = .45; t.scene(-.9); t.untilWindup(); t.step(1); out.long = +t.Z.atkT.toFixed(3); P.windup = .3;
         t.scene(-.9); t.untilWindup(); t.step(1); out.short = +t.Z.atkT.toFixed(3);
+        // 8. 合わせた後の待ち（12/08 仮値 3 s）：待ちの間は合図が暗く、押しても合わせられない。明けたら合わせられ、同じ所で続けたので待ちは 6 s。
+        { P.cool = 3; t.scene(-.9); t.untilWindup(); t.step(5); t.press(); const first = { last: P.last, wait: +P.coolLeft.toFixed(2) }; t.land();
+          const reset = P.reset; P.reset = () => {};   // 置き直しても、待ちと続けた回数は消さない（scene は新しいランのように消す）
+          t.step(30);   // 連打（前の押しから 0.8 s 以内）にならないように
+          t.scene(-.9); t.untilWindup(); t.step(5); const dim = !!document.querySelector('#parrySense.cool,#parryCue.cool,#parryMark.cool'); t.press();
+          const second = { last: P.last, left: +P.coolLeft.toFixed(2), dim }; t.step(40);
+          while (P.coolLeft > 0) t.step(10);
+          t.scene(-.9); t.untilWindup(); t.step(5); t.press(); const third = { last: P.last, wait: +P.coolLeft.toFixed(2), streak: P.campStreak }; t.land();
+          P.reset = reset; out.cool = { first, second, third }; P.cool = 0; }
         return out;
       });
       const tag = map.replace('.html', '');
@@ -170,6 +180,10 @@ async function open(browser, url, wait) {
       assert.ok(r.k5old.kicks === 1 && r.k5old.vy > 5 && r.k5old.stun > 1, `${tag}: 今までの作りでは空中キックが出る（変えていない） ${JSON.stringify(r.k5old)}`);
       // 6
       assert.ok(r.long > .4 && r.long <= .45 && r.short <= .3 && r.short > .25, `${tag}: 構えの長さ（${r.long}・${r.short}）`);
+      // 8
+      { const k = r.cool; assert.ok(k.first.last === 'parry' && k.first.wait > 2.9 && k.first.wait <= 3, `${tag}: 合わせると待ち 3 s ${JSON.stringify(k)}`);
+        assert.ok(k.second.last === 'cool' && k.second.dim && k.second.left > 0, `${tag}: 待ちの間は合図が暗く、合わせられない ${JSON.stringify(k)}`);
+        assert.ok(k.third.last === 'parry' && k.third.streak === 1 && k.third.wait > 5.8 && k.third.wait <= 6, `${tag}: 明けたら合わせられ、同じ所で続けると待ち 6 s ${JSON.stringify(k)}`); }
       assert.deepEqual(errors, [], `${tag}: ページのエラーなし`);
       console.log(`parry-browser ${tag}: 合わせた→${r.a1.kind}（着地 ${r.land1.toFixed(2)} s）・自動→${r.a2.kind}（よろけ −${cut.toFixed(2)} s）・構えの外→噛まれる・連打/先行入力は数えない・踏み台なし`);
       await ctx.close();

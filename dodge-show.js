@@ -23,7 +23,7 @@
 //      スローそのものが既定で無効なので、これも既定の遊びには出ない。
 // 動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさず、スローもしない。
 // `?dodgeShow=0` で全部外す（12/06 夕方までの見え方）。
-import { createStumble, windupAt } from './stumble-pose.js?v=20261208-windup-v1';
+import { createStumble, windupAt } from './stumble-pose.js?v=20261208-styles-v1';
 const query = new URLSearchParams(location.search);
 const off = query.get('dodgeShow') === '0';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -280,13 +280,15 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   // 骨の無い体と `?stumblePose=0`（見比べ用）は、下の体ごとの傾きのまま。
   const stumble = query.get('stumblePose') === '0' ? null : createStumble(sky);
   // delay：始まるまでの秒数（壁へ飛びかかった追手は、ぶつかる瞬間から）。
-  function react(z, type, dur, dir, delay = 0) {
+  // opts.pre：先に出す反応（12/08：足が頭に着いた瞬間に沈み始める）。後から同じ種類の反応が来たら、やり直さずに長さだけ延ばす。
+  function react(z, type, dur, dir, delay = 0, opts = null) {
     if (!z || z.dead || !z.pos) return;
     const d = Math.hypot(dir?.x || 0, dir?.z || 0) || 1;
     const prev = reacts.get(z);
+    if (prev && prev.pre && prev.type === type && !opts?.pre && now() - prev.t0 < prev.dur) { prev.dur = Math.max(prev.dur, now() - prev.t0 + Math.max(.3, dur || .8)); prev.pre = false; return; }
     // 倒れている最中に軽い反応が来ても、倒れたまま。
     if (prev && FALLS.has(prev.type) && !FALLS.has(type) && now() - prev.t0 < prev.dur) return;
-    reacts.set(z, { type, born: now(), t0: now() + Math.max(0, delay || 0), dur: Math.max(.3, dur || .8), dx: (dir?.x || 0) / d, dz: (dir?.z || 1) / d, dy: 0, y: NaN, last: { ang: 0, drop: 0 } });
+    reacts.set(z, { type, born: now(), t0: now() + Math.max(0, delay || 0), dur: Math.max(.3, dur || .8), dx: (dir?.x || 0) / d, dz: (dir?.z || 1) / d, dy: 0, y: NaN, last: { ang: 0, drop: 0 }, pre: !!opts?.pre });
     stats.reacts++;
     hook();
   }

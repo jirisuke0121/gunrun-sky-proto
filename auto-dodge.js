@@ -32,7 +32,7 @@
 //     蹴りは 8 m/s で約 2 m 飛ばす。見せ方（カメラ・相手の反応・×2 の表示）は dodge-show.js、噛まれにいく入口は dodge-demo.js（?dodgeDemo=1）。
 // `?autoDodge=0` で外す（従来の噛まれ→押し返しだけ）。
 import { RESPITE, reach, pick as pickByRespite } from './dodge-respite.js?v=20261207-dodge-dive-v1';
-import { PARRY } from './parry.js?v=20261208-windup-v1';
+import { PARRY } from './parry.js?v=20261208-styles-v1';
 const TAU = Math.PI * 2;
 
 export const AUTO_DODGE = Object.freeze({
@@ -78,7 +78,8 @@ export const AUTO_DODGE = Object.freeze({
   //   （設計書の「踏む直前に組み直す」の代わり：相手が動かないので最初に決めた道のまま）。大物・犬・登り／落ちている最中は踏まない。
   chain: Object.freeze({ leap: .55, hop: .5, down: .6, maxSpeed: 5.8, reach: 3.2, headMin: 1.4, headMax: 2.9, headDy: .6,
     floorDist: Object.freeze([3, 2.5]), turns: Object.freeze([0, Math.PI / 6, -Math.PI / 6, Math.PI / 3, -Math.PI / 3]),
-    steps: 2, hardSteps: 1, maxTotal: 2.2 }),
+    steps: 2, hardSteps: 1, maxTotal: 2.2,
+    touch: .8 }),   // 頭へ跳ぶ段のこの割合で足が頭に着き、踏まれた相手が沈み始める（12/08、見た目だけ）
   // よろけは「技の時間＋1 s」（12/06 夜、引き継ぎ書 4 章の 4）。前は 1 s 固定で、着地ごろに切れて 1.7〜2.2 s で噛まれ直した。
   stunAfter: 1,
   wishCone: Math.PI / 3, // ±60°：スティックの向きに近い候補を優先する範囲（設計書 O4）
@@ -829,6 +830,14 @@ if (typeof window !== 'undefined') {
       let next = flight.phase;
       while (next + 1 < flight.phases.length && flight.phases[next + 1].at <= elapsed + 1e-6) next++;
       if (next !== flight.phase) enterPhase(g, next);
+      // 12/08（設計書 23 章）：頭へ跳ぶ段は、足が頭に着いた瞬間（段の 8 割）から踏まれた相手が沈み始める（前は次の段の始めまで立ったままで、
+      // 人が柱の上に立っているように見えた）。見た目だけ：よろけ・時間は次の段の始め（stomp）のまま。足が頭の高さを追う（contact が drop を読む）。
+      const cur = flight.phases[Math.max(0, flight.phase)];
+      if (planMode !== 'old' && cur?.onto && !cur.sunk && !cur.onto.dead && elapsed >= cur.at + cur.T * AUTO_DODGE.chain.touch - 1e-6) {
+        cur.sunk = true;
+        const rest = Math.max(0, flight.total - elapsed);
+        show()?.react?.(cur.onto, 'sinkDown', Math.max(.9, rest + stunAfter()), { x: cur.vx, z: cur.vz }, 0, { pre: true });
+      }
     }
     const ph = flight.phases[Math.max(0, flight.phase)];
     c.vel.x = ph.vx; c.vel.z = ph.vz;
@@ -914,8 +923,9 @@ if (typeof window !== 'undefined') {
   // 手足の接触（human-view.js が毎コマ読む）。技の動き kind の進み p（0..1）で、どの手足をどこへ着けるか。
   //   over：両手を相手の肩へ（逆さになる前後）。wall：右足を壁の面へ（壁を登る 2 歩）。crowd・relay の終わり：右足を次の頭へ。
   //   stomp・relay の始め：右足をいま蹴った頭へ。weight 0..1。plane があれば、その面の向きだけ合わせる。
-  function contact(kind, p) {
+  function contact(kind, p, style = null) {
     if (!flight || flight.slide || p === undefined) return null;
+    if (kind === 'over' && style === 'tuck') kind = 'overTuck';   // 12/08 型：手を着かずに抱え込みで越える（肩に手は着けない。次の頭へ足は着ける）
     const head = z => { if (!z || z.dead) return null; const h = headOf(z); h.y -= show()?.drop?.(z) || 0; return h; };
     if (kind === 'over' && flight.attacker && !flight.attacker.dead) {
       const a = flight.attacker, weight = smooth(.2, .34, p) * (1 - smooth(.52, .64, p));
@@ -925,7 +935,7 @@ if (typeof window !== 'undefined') {
       const weight = 1 - smooth(.27, .36, p);
       if (weight > 0) return { limb: 'rightFoot', weight, plane: flight.face };
     }
-    if ((kind === 'crowd' || kind === 'relay' || kind === 'kick' || kind === 'over' || kind === 'wall') && flight.nextHead && p > .6) {
+    if ((kind === 'crowd' || kind === 'relay' || kind === 'kick' || kind === 'over' || kind === 'overTuck' || kind === 'wall') && flight.nextHead && p > .6) {
       const at = head(flight.nextHead), weight = smooth(.72, .92, p);
       return at && weight > 0 ? { limb: 'rightFoot', weight, anchor: at } : null;
     }
@@ -997,7 +1007,7 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
   }
   if (enabled) window.addEventListener('load', () => requestAnimationFrame(loop));
   // 見せ方（カメラ・相手の反応・手応え）と、噛まれにいく入口（?dodgeDemo=1）。
-  if (enabled) import('./dodge-show.js?v=20261208-warp-v1').catch(e => console.warn('dodge-show', e));
+  if (enabled) import('./dodge-show.js?v=20261208-styles-v1').catch(e => console.warn('dodge-show', e));
   if (demo) import('./dodge-demo.js?v=20261208-warp-v1').catch(e => console.warn('dodge-demo', e));
 
   // プレイ記録へ（O10）：diagnostics.perf.autoDodge（gpu-caps.js と同じ道。記録を送る人だけ・?perf=0 で止まる）。
