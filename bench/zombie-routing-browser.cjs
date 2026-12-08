@@ -1,3 +1,4 @@
+// 地図は旧市街（渓谷は 12/06 に引退し、canyon.html は旧市街へ転送する。渓谷の場面 canyon-ground-to-middle は ROUTING_MAPS=canyon でも旧市街の絵になる）
 const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync,spawn}=require('node:child_process');
 const {chromium}=require('playwright');
 const base=process.env.RUNNING_QA_URL||'http://127.0.0.1:8793/',out=process.env.ROUTING_QA_OUT||'browser-evidence/zombie-routing';
@@ -12,7 +13,7 @@ fs.mkdirSync(out,{recursive:true});
  if(!process.env.RUNNING_QA_URL){server=spawn('python3',['-m','http.server','8793','--bind','127.0.0.1'],{stdio:'ignore'});for(let i=0;i<60;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;await new Promise(r=>setTimeout(r,100));}}
  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
   args:process.platform==='darwin'?['--no-sandbox']:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- for(const map of (process.env.ROUTING_MAPS||'index,canyon').split(','))for(const touch of [false,true])for(const version of compare?['before','after']:['after']){
+ for(const map of (process.env.ROUTING_MAPS||'index').split(','))for(const touch of [false,true])for(const version of compare?['before','after']:['after']){
   const context=await browser.newContext({viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch});
   await context.addInitScript(()=>{window.__hold=true;localStorage.setItem('gunrun-sky-proto-v1',JSON.stringify({sendLog:false}));});
   await context.route('**/*',route=>{
