@@ -47,7 +47,9 @@ J('金堂の下の屋根 → 中庭の石幢（2.4 m）', [28.4, 32, R], [-1, 0]
 J('中庭の石幢 → 西回廊（2.4 m）', [23.5, 32, R], [-1, 0], 1.1, { e: [16, 20], n: [19, 37], h: R }, { sides: [0] });
 J('金堂の下の屋根 → 中庭の灯籠（東）', [44.8, 32, R], [1, 0], 1.2, { e: [47, 49.4], n: [30.8, 33.2], h: 3.6 });
 J('中庭の灯籠（東）→ 東回廊（2.6 m、1 m 上）', [47.4, 32, 3.6], [1, 0], 2, { e: [52, 56], n: [26.4, 40], h: R });
-J('東回廊 → 五重塔 初層（3.0 m）', [53, 32, R], [1, 0], 3.7, { e: [59.7, 72], n: [26, 38], h: R });
+// 12/08：寺の経路（既定）では西の階段が無く、真ん中（N29〜35）では二層の西の縁（3.0 m 上）をつかんで二層へ上がる（前は階段が塞いでいた）。初層か二層に立てば通る
+const ROUTES = !(process.env.TEMPLE_Q || '').includes('templeRoutes=0');
+J('東回廊 → 五重塔 初層（3.0 m）', [53, 32, R], [1, 0], 3.7, ROUTES ? { e: [59.7, 72], n: [26, 38], h: R, anyH: true, minH: R } : { e: [59.7, 72], n: [26, 38], h: R });
 J('回廊の切り欠き → 東の塀（3 m）', [53, 24.2, 3.4], [1, 0], 3, { e: [59, 66], n: [23.5, 24.9], h: 3.5 }, { sides: [0] });
 const GW = +(process.env.GATE_W || 6), FINE = [0.05, 0.15, 0.3, 0.45, 0.6, 0.8];
 J(`東の塀：門を直に跳ぶ（${GW} m）東へ`, [61, 24.2, 3.5], [1, 0], 5, { e: [66 + GW, 77], n: [23.5, 24.9], h: 3.5 }, { sides: [0], leads: FINE, seconds: 3.4 });
@@ -145,7 +147,7 @@ if (V7) {
 (async () => {
   const out = process.argv[2] || '/home/claude/work/temple-links.json';
   const ONLY = process.env.LINKS_ONLY; if (ONLY) { const keep = a => { const k = a.filter(x => (x.name || x[0] || '').includes(ONLY)); a.length = 0; a.push(...k); }; keep(jumps); keep(climbs); }
-  const { page, errors, close } = await open({ query: process.env.TEMPLE_TV ? '&tv=' + process.env.TEMPLE_TV : '' });
+  const { page, errors, close } = await open({ query: (process.env.TEMPLE_TV ? '&tv=' + process.env.TEMPLE_TV : '') + (process.env.TEMPLE_Q || '') /* 12/08：TEMPLE_Q='&templeRoutes=0' で前の形 */ });
   const result = await page.evaluate(async ({ jumps, climbs }) => {
     const g = __game, s = __skyInternals, c = g.P, dt = 1 / 120, T = window.SKY_TEMPLE, M = T.MAP;
     const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code }));
@@ -203,6 +205,8 @@ if (V7) {
     for (const [name, from, dir, top] of [['山門の石段（庭 → 山門の屋根）', [51, 7.6, 0], [-1, 0], 4.6], ['金堂の南の石段（庭 → 基壇）', [36, 20.6, 0], [0, 1], 1.2],
       ['金堂の裏の石段（下の屋根 → 上の屋根）', [43.5, 36.8, 4.6], [-1, 0], 7.0], ['五重塔の大階段（庭 → 初層）', [72.8, 26, 0], [0, 1], 4.6], ['五重塔 北の階段（初層 → 二層）', [70, 37.25, 4.6], [-1, 0], 7.6], ['五重塔 西の階段（二層 → 三層）', [60.6, 36, 7.6], [0, -1], 10.6], ['五重塔 南の階段（三層 → 四層）', [61, 26.75, 10.6], [1, 0], 13.6],
       ['鐘楼の石段（踊り場 → 鐘楼）', [2.5, 26.5, 0], [1, 0], 4.6], ['百段（庭 → 裏山の三段目）', [74.7, 42, 0], [0, 1], 6.9]]) {
+      // 12/08：寺の経路（temple-routes.js）が既定のときは、五重塔の外の木の階段 3 本は無い（軒の桁にぶら下がって登る。bench/temple-routes-browser.cjs）
+      if (/五重塔 (北|西|南)の階段/.test(name) && !SKY_TEMPLE.MAP.solids.some(b => /stair-pagoda-[123]/.test(b.id || ''))) continue;
       const p = run(from, dir, 99, null, 2.6); res.stairs.push({ name, ...p.end, ok: p.end.h >= top - 0.06 });
     }
     // はしご: 下から前へ押し続けて上に立つまでの時間
@@ -215,6 +219,8 @@ if (V7) {
     // 綱: 始点の近くで跳んでつかみ、終点に立つまで
     for (const Z of M.zips) {
       const approach = { 'zip-pagoda-okunoin': [[70.5, 33.5, 13.6], [0, 1]], 'zip-peak-pagoda': [[89.6, 60.2, 15.9], [-0.62, -0.78]], 'zip-pagoda-kondo': [[60.6, 34.5, 10.6], [0, -1]], 'zip-okunoin-kodo': [[84.9, 54.8, 9.2], [-1, 0]], 'zip-pagoda-bell': [[62.6, 33.5, 13.6], [-1, 0]] }[Z.id];
+      // 12/08：寺の経路（既定）では西の階段が無いので、三層の西の縁（切り欠きを登り切った所）から西へ走って綱に跳びつく
+      if (Z.id === 'zip-pagoda-kondo' && !M.solids.some(b => /stair-pagoda-[123]/.test(b.id || ''))) approach.splice(0, 2, [62.6, 32, 10.6], [-1, 0]);
       const from = approach[0], dir = approach[1];
       const yaw = reset(from, dir); key('KeyW', 'keydown'); let t = 0, done = null, states = new Set(), zipT = 0;
       for (let i = 0; i < 120 * 8; i++) {
