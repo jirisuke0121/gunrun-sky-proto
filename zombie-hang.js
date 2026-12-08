@@ -100,6 +100,7 @@
     } }
     // ---- はしごの処理に「取っ手の辺」を足す（edge.hang の辺だけ。ほかはそのまま）
     const owned = new WeakMap(), fieldScale = Z.config?.fieldScale || 6;
+    let comeDown = null;   // 下の「人がぶら下がっている間」で決める
     const live = e => !e.dead && !e.remove && G.zombies.includes(e);
     const eligible = e => Z.enabled() && G.mode === 'play' && !G.GAME.over && live(e) && !e.rise && !e.fall && !e.guard && e.spawnT <= 0 && !(e.stun > 0) &&
       !root.skyFlashbang?.blinded?.(e);
@@ -145,7 +146,7 @@
     const near = (enemy, p) => G.zombies.some(o => o !== enemy && live(o) && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < o.r + enemy.r && p.y < o.pos.y + o.h && o.pos.y < p.y + enemy.h);
     Z.step = (enemy, dt) => {
       const action = owned.get(enemy);
-      if (!action) return base.step(enemy, dt);
+      if (!action) { if (comeDown?.(enemy)) return true; return base.step(enemy, dt); }
       if (enemy.act !== action) { owned.delete(enemy); stats.interrupted++; return false; }   // 撃たれて（hurt）手を離した
       if (!eligible(enemy)) { interrupt(enemy, action); return false; }
       const part = action.parts[action.index], elapsed = Math.min(part.dur, action.elapsed + dt), k = part.dur > 1e-5 ? elapsed / part.dur : 1;
@@ -204,6 +205,16 @@
     const routeTop = new Map();
     for (const r of root.SKY_HANG_ROUTES || []) { const node = G.nodeAt(r.to[0], r.to[1] + .1, r.to[2]); if (node >= 0) for (const st of r.path || []) if (!routeTop.has(st.hold)) routeTop.set(st.hold, node); }
     const playerTarget = () => { if (!CHASE) return -1; const h = H.holdNow?.(); return h && routeTop.has(h.id) ? routeTop.get(h.id) : -1; };
+    // 3) 上の床に着いた追手は、人がまだ下の取っ手にぶら下がっていれば、同じ道を下りて来る（上で待つだけにしない）。
+    //    下りる途中で人の手・体をつかむ。下に着いたら、また上を目指して上がる。
+    const routeOf = new Map(); for (const r of root.SKY_HANG_ROUTES || []) for (const st of r.path || []) if (!routeOf.has(st.hold)) routeOf.set(st.hold, r);
+    comeDown = enemy => {
+      if (!CHASE || enemy.act || !enemy.onGround || enemy.stalker) return false;
+      const h = H.holdNow?.(), r = h && routeOf.get(h.id); if (!r) return false;
+      if (Math.hypot(enemy.pos.x - r.to[0], enemy.pos.z - r.to[2]) > 1.3 || Math.abs(enemy.pos.y - r.to[1]) > .65) return false;
+      const edge = NAV.E.find(e => e.hang && e.hangRoute === r && e.hangDir === 'back'); if (!edge) return false;
+      return Z.start(enemy, edge);
+    };
     const touchBase = ri.prototype.touching;
     ri.prototype.touching = function touchingHanging(t) {
       if (!CHASE || !H.holdNow?.()) return touchBase.call(this, t);
