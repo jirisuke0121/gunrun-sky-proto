@@ -193,10 +193,11 @@ export function createStumble(getSky) {
   }
   // 反応 1 つ分の決め事（形の乱数・時間割）。
   function plan(z, r) {
-    if (r.st) return r.st;
+    // 長さが後から延びた反応（dodge-show.js の pre）：同じ形のまま時間割だけ作り直す（起き上がりは終わりから数える）。
+    if (r.st) { if (r.st.track && r.st.dur !== r.dur) { r.st.track = stumbleTrack(r.type, r.st.back, r.dur, r.st.variant); r.st.dur = r.dur; } return r.st; }
     const yaw = Number.isFinite(z.yaw) ? z.yaw : z.m.root.rotation.y || 0, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     const back = r.dx * fx + r.dz * fz < -.2, variant = api.force ? api.force.slice() : [rnd(), rnd(), rnd()];
-    return r.st = { back, variant, mirror: variant[2] < .5, track: z.dog || r.fixed ? null : stumbleTrack(r.type, back, r.dur, variant), phase: rnd() * 6.28, H: 0, side: rnd() < .5 ? -1 : 1 };
+    return r.st = { back, variant, dur: r.dur, mirror: variant[2] < .5, track: z.dog || r.fixed ? null : stumbleTrack(r.type, back, r.dur, variant), phase: rnd() * 6.28, H: 0, side: rnd() < .5 ? -1 : 1 };
   }
 
   // 追手 z の反応 r（dodge-show.js の reacts）を、その時刻の姿勢にする。骨が無い体は false（呼ぶ側が体ごとの傾きで見せる）。
