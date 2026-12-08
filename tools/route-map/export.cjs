@@ -21,11 +21,18 @@ const HUMAN_CLIMB = 3.25, STEP = .45;
     for (const z of g.ZIPS || []) sp.push({ kind: 'zip', name: 'ジップ', a: z.a, b: z.b });
     for (const p of W.SKY_JUMP_PADS || []) sp.push({ kind: 'pad', name: '跳ね台 ' + (p.name || ''), a: p.at, b: p.land });
     for (const h of g.HOOKS || []) sp.push({ kind: 'hook', name: 'フックの的', a: h });
-    for (const b of W.skyOldTownSwingCourse?.bars || []) sp.push({ kind: 'bar', name: '鉄棒 ' + b.id, a: b.at, dir: b.direction });
     for (const st of W.SKY_ROPE_STATIONS?.STATIONS || []) sp.push({ kind: 'rope', name: '振り子の綱 ' + st.id, a: [st.px, st.py, st.pz], b: [st.px + st.dx * st.land.end, st.land.f, st.pz + st.dz * st.land.end] });
     const D = W.SKY_WINDOW_DIVE; if (D) sp.push({ kind: 'dive', name: '窓破り', a: [(D.PAD.minX + D.PAD.maxX) / 2, D.PAD.y, (D.PAD.minZ + D.PAD.maxZ) / 2], b: [D.WINDOW.maxX + 1, 4, (D.WINDOW.minZ + D.WINDOW.maxZ) / 2] });
     for (const b of W.skyBlastBarrels?.barrels || []) sp.push({ kind: 'barrel', name: '爆風樽 ' + b.id, a: [b.x, b.y + 1.1, b.z], b: b.land });
     for (const l of g.LADDERS || []) sp.push({ kind: 'ladderMark', name: 'はしご', a: [l.x, l.y0, l.z], b: [l.x, l.y1, l.z] });
+    // 鉄棒：入口（approach）→ 鉄棒 → 着地（exit）。鉄棒の位置は線の途中の点（via）
+    const C = W.skyOldTownSwingCourse; if (C) for (const rt of C.routes || []) { const bars = (C.bars || []).filter(b => b.route === rt.id || (rt.sharedBars || []).includes(b.id)).map(b => b.at);
+      sp.push({ kind: 'bar', name: '鉄棒 ' + rt.name, a: rt.approach, b: rt.exit, via: bars }); }
+    // 壁走り：壁沿いの近道（走る向きに 8 m。リング西壁は run の範囲）
+    for (const w of window.__skyWallRunRoutes || []) { const len = w.run ? Math.abs(w.run[1] - w.at[2]) : 8; sp.push({ kind: 'wallrun', name: '壁走り ' + w.name, a: [w.at[0], 1.9, w.at[2]], b: [w.at[0] + w.direction[0] * len, 1.9, w.at[2] + w.direction[1] * len] }); }
+    // 塔の筒：東の斜面を滑り降りて入る → 屋上の穴から打ち上がって西へ（着地は tower-tunnel.js の説明の「x≈-19」。おおよそ）
+    const TT = W.SKY_TOWER_TUNNEL; if (TT) sp.push({ kind: 'tunnel', name: '塔の筒（打ち上げ）', a: [TT.XT + 2, TT.YT + .5, (TT.Z0 + TT.Z1) / 2], b: [-19, 6.4, (TT.Z0 + TT.Z1) / 2], via: [[(TT.HOLE_E + TT.HOLE_W) / 2, 23, (TT.Z0 + TT.Z1) / 2]] });
+    for (const p of W.skyJumpPickups?.pickups || []) sp.push({ kind: 'jumpgun', name: 'ジャンプガン（拾う所）', a: p.position });
     return { nodes, edges, boxes, sp, query: location.search };
   });
   await close();
@@ -50,6 +57,14 @@ const HUMAN_CLIMB = 3.25, STEP = .45;
   // 仕掛けを、近いかたまりへ結ぶ
   const nearComp = p => { let best = -1, bd = 1e9; nodes.forEach((n, i) => { const d = Math.hypot(n[0] - p[0], (n[1] - p[1]) * 1.5, n[2] - p[2]); if (d < bd) { bd = d; best = i; } }); return bd < 3.5 ? cOf[best] : -1; };
   for (const s of raw.sp) { s.ca = s.a ? nearComp(s.a) : -1; s.cb = s.b ? nearComp(s.b) : -1; }
+  // 塔の筒の着地：説明の点（x≈-19）に近い、いちばん高い床（高さは見ない）
+  for (const s of raw.sp.filter(s => s.kind === 'tunnel' && s.cb < 0)) { let best = -1, bd = 1e9; nodes.forEach((n, i) => { const d = Math.hypot(n[0] - s.b[0], n[2] - s.b[2]) - n[1] * .05; if (n[1] > 2 && d < bd) { bd = d; best = i; } }); if (best >= 0) { s.b = nodes[best]; s.cb = cOf[best]; } }
+  // フック：的の下（4 m 以内）の床へ着く。引けるのは水平 7〜16 m（free-hook ではなく通常のフック。skyHookArc の minRange・fullRange）で、的より 1 m 以上低い床から
+  for (const s of raw.sp.filter(s => s.kind === 'hook')) { const [hx, hy, hz] = s.a; let best = -1, bd = 1e9;
+    nodes.forEach((n, i) => { if (n[1] > hy || n[1] < hy - 4.5) return; const d = Math.hypot(n[0] - hx, n[2] - hz) + (hy - n[1]) * .3; if (d < bd) { bd = d; best = i; } });
+    s.cb = best >= 0 && bd < 3 ? cOf[best] : -1; s.b = best >= 0 ? nodes[best] : null;
+    const from = new Map(); nodes.forEach((n, i) => { const d = Math.hypot(n[0] - hx, n[2] - hz); if (d < 7 || d > 16 || n[1] > hy - 1) return; const c = cOf[i]; if (c === s.cb) return; if (!from.has(c) || from.get(c).d > d) from.set(c, { d, p: n }); });
+    s.from = [...from.entries()].map(([c, v]) => ({ c, p: v.p, d: +v.d.toFixed(1) })); }
   // --- 数える（人の動きだけ。ジップ・跳ね台・綱・窓破り・樽も人の道に入れる。フック・鉄棒は位置だけ） ---
   const human = new Set(['climb', 'down', 'leap', 'drop', 'ladder']), G = ground ? ground.id : -1;
   const elev = c => c.id !== G && c.y >= 2 && c.size >= 4;
@@ -57,7 +72,8 @@ const HUMAN_CLIMB = 3.25, STEP = .45;
   const adj = new Map(E.map(c => [c.id, new Set()])), toGround = new Map(E.map(c => [c.id, []])), fromGround = new Map(E.map(c => [c.id, []]));
   const addLink = (f, t, kind) => { if (isE.has(f) && isE.has(t)) { adj.get(f).add(t); adj.get(t).add(f); } else if (isE.has(f) && !isE.has(t)) toGround.get(f).push(kind); else if (!isE.has(f) && isE.has(t)) fromGround.get(t).push(kind); };
   for (const l of L) if (human.has(l.type)) addLink(l.from, l.to, l.type);
-  for (const s of raw.sp) if (['zip', 'pad', 'rope', 'dive', 'barrel'].includes(s.kind) && s.ca >= 0 && s.cb >= 0 && s.ca !== s.cb) addLink(s.ca, s.cb, s.kind);
+  for (const s of raw.sp) if (['zip', 'pad', 'rope', 'dive', 'barrel', 'bar', 'tunnel'].includes(s.kind) && s.ca >= 0 && s.cb >= 0 && s.ca !== s.cb) addLink(s.ca, s.cb, s.kind);
+  for (const s of raw.sp.filter(s => s.kind === 'hook' && s.cb >= 0)) for (const f of s.from) addLink(f.c, s.cb, 'hook');
   // 屋根の島（高い床だけでつながる塊）・輪の数（辺 − 点 + 1）・行き止まり（隣が 1 つだけ）
   const seen = new Set(), islands = [];
   for (const c of E) { if (seen.has(c.id)) continue; const q = [c.id], mem = []; seen.add(c.id); while (q.length) { const u = q.pop(); mem.push(u); for (const v of adj.get(u)) if (!seen.has(v)) { seen.add(v); q.push(v); } }
@@ -71,7 +87,8 @@ const HUMAN_CLIMB = 3.25, STEP = .45;
   // 向きのあるつながり（跳び降りは一方通行）。地面に降りずに回って戻れる床の組＝強連結成分（2 つ以上の床）を「輪」とする
   const dir = new Map(E.map(c => [c.id, new Set()]));
   for (const l of L) if (human.has(l.type) && isE.has(l.from) && isE.has(l.to)) dir.get(l.from).add(l.to);
-  for (const s of raw.sp) if (['zip', 'pad', 'rope', 'dive', 'barrel'].includes(s.kind) && isE.has(s.ca) && isE.has(s.cb) && s.ca !== s.cb) dir.get(s.ca).add(s.cb);
+  for (const s of raw.sp) if (['zip', 'pad', 'rope', 'dive', 'barrel', 'bar', 'tunnel'].includes(s.kind) && isE.has(s.ca) && isE.has(s.cb) && s.ca !== s.cb) dir.get(s.ca).add(s.cb);
+  for (const s of raw.sp.filter(s => s.kind === 'hook' && isE.has(s.cb))) for (const f of s.from) if (isE.has(f.c)) dir.get(f.c).add(s.cb);
   const sccs = []; { let t = 0; const idx = new Map(), low = new Map(), on = new Set(), st = [];
     const go = u => { idx.set(u, t); low.set(u, t++); st.push(u); on.add(u); for (const v of dir.get(u)) { if (!idx.has(v)) { go(v); low.set(u, Math.min(low.get(u), low.get(v))); } else if (on.has(v)) low.set(u, Math.min(low.get(u), idx.get(v))); }
       if (low.get(u) === idx.get(u)) { const m = []; let w; do { w = st.pop(); on.delete(w); m.push(w); } while (w !== u); sccs.push(m); } };
