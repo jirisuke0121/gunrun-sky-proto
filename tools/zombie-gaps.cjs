@@ -31,6 +31,9 @@ const query = process.argv[2] ?? '', out = process.argv[3] || path.join(__dirnam
         // 縁（踏み切り）：A から進んで、同じ高さの床が切れる所
         let s = 0; while (s < 2.5 && sameAt(A.x + dx * (s + .1), A.z + dz * (s + .1), A.y)) s += .1;
         if (s >= 2.5) continue;
+        // 踏み切りまでの走りが壁で止まらないか（tops は建物の壁 mono を数えないので、床が壁の向こうまで続いて見える。12/08）
+        let blocked = false; for (let u = .1; u <= s + .001; u += .1) if (!g.freeAt(A.x + dx * u, A.y + .05, A.z + dz * u, .3, 1.7)) { blocked = true; break; }
+        if (blocked) continue;
         const takeoff = s; let gapFloor = null, gap = 0, land = null;
         for (let r = takeoff + .1; r <= takeoff + 6.6; r += .1) {
           const x = A.x + dx * r, z = A.z + dz * r, all = tops(x, z);
