@@ -6,7 +6,7 @@
 //   mash    近くに追手が来たら連打（3.5 m 以内に追手がいる間、1 秒に 5 回）
 //   mashAll ずっと連打（1 秒に 5 回）
 //   rhythm  近くに追手が来たら、着地のたびに押す（0.85 秒おき。連打よけに掛からない速さの当てずっぽう）
-//   guess13 rhythm と同じ当てずっぽうで、1.3 秒おき（空振りの待ち 1.2 秒に掛からない速さ）
+//   guessNN rhythm と同じ当てずっぽうで、NN/10 秒おき（guess13＝1.3 秒おき：空振りの待ち 1.2 秒に掛からない速さ。guess20・guess30 など）
 //   time10  合わせて押す（追手の噛みつきの構えを見て 0.10 秒後に 1 回）
 //   time20  合わせて押す（同 0.20 秒後）
 //   react   人の反応：合図（判定 ?parry=1 では skyParry の合図、今の作りでは構えの始まり）を見てから、平均 0.30 秒・ばらつき 0.06 秒後に 1 回
@@ -72,7 +72,7 @@ const run = ({ model, seed, seconds, reactMean }) => {
     if (upAt >= 0 && t >= upAt) { key('Space', 'keyup'); upAt = -1; }
     if (model === 'mashAll' || (model === 'mash' && near < 3.5)) { if (t - lastPress >= .2 - 1e-6) press(t); }
     else if (model === 'rhythm' && near < 3.5) { if (t - lastPress >= .85 - 1e-6 && c.onGround) press(t); }
-    else if (model === 'guess13' && near < 3.5) { if (t - lastPress >= 1.3 - 1e-6 && c.onGround) press(t); }
+    else if (/^guess\d+$/.test(model) && near < 3.5) { if (t - lastPress >= +model.slice(5) / 10 - 1e-6 && c.onGround) press(t); }
     else if (model === 'time10' || model === 'time20') {
       const delay = model === 'time10' ? .1 : .2;
       for (const z of zs) { if (!(z.atkT > 0) || z.biteHold) { seen.delete(z); continue; } if (!seen.has(z)) seen.set(z, { t, done: false }); const m = seen.get(z);
