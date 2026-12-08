@@ -8,7 +8,7 @@
 // 4) 後ろ（壁から離れる向き）へ跳んで壁から 3 m 以上離れて着く
 // 5) 西の広場の低い屋根（2.6 m）の縁で、つかんで → 壁へ倒し続けてよじ登る
 // 6) 人の見た目（human-view.js）：ぶら下がりの姿勢で、両手が取っ手に届く
-// 7) ?hang=0 ではつかまない／取っ手を付けない既定の地図では、何も変わらない（取っ手 0 本）
+// 7) ?hang=0 ではつかまない／北の倉の取っ手を外した地図（?facade=0）には、取っ手が 0 本（北の倉の道は bench/facade-line-browser.cjs）
 const { open } = require('../tools/temple/harness.cjs');
 const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? 'ok   ' : 'FAIL ') + label + (detail ? '  ' + detail : '')); if (!ok) fail.push(label); };
 const scenario = () => {
@@ -44,9 +44,9 @@ const scenario = () => {
   return log;
 };
 (async () => {
-  const a = await open({ page: 'index.html', port: 8973, query: '&autoDodge=0&campRush=0' });
+  const a = await open({ page: 'index.html', port: 8973, query: '&autoDodge=0&campRush=0&facade=0' });
   const r = await a.page.evaluate(scenario); const errs = a.errors.slice(); await a.close();
-  check(r.holdsAtStart === 0, '既定の地図には取っ手が無い（今の遊びは変わらない）', `取っ手 ${r.holdsAtStart}`);
+  check(r.holdsAtStart === 0, '?facade=0 の地図には取っ手が無い（試しの取っ手だけで測る）', `取っ手 ${r.holdsAtStart}`);
   check(r.grab.hang === 'T1' && Math.abs(r.grab.y - 1) < .05 && Math.abs(r.grab.x + 14.34) < .05, '地面から跳んで T1 をつかむ（足は取っ手の 2.0 m 下・壁から 0.34 m）', JSON.stringify(r.grab));
   check(r.view.view !== 'third' || (r.view.clip === 'hang' && r.view.action === 'parkourCatch' && r.view.err < .25), '人の見た目：ぶら下がりの姿勢（つかみの最初のコマ）・両手が取っ手から 0.25 m 以内', JSON.stringify(r.view));
   check(r.right.hang === 'T1' && r.right.z > r.grab.z + .8, '右へ伝う', `z ${r.grab.z} → ${r.right.z}`);
@@ -58,7 +58,7 @@ const scenario = () => {
   check(!r.eject.hang && r.eject.ground && r.eject.x < -17, '後ろへ跳んで壁から 3 m 以上離れて着く', JSON.stringify(r.eject));
   check(r.mantled === 1 && r.mTop.ground && Math.abs(r.mTop.y - 2.6) < .05, '低い屋根の縁をつかんで、壁へ倒し続けてよじ登る', JSON.stringify({ grab: r.mGrab, top: r.mTop }));
   check(errs.length === 0, 'ページのエラーなし', errs.slice(0, 3).join(' / '));
-  const b = await open({ page: 'index.html', port: 8974, query: '&autoDodge=0&campRush=0&hang=0' });
+  const b = await open({ page: 'index.html', port: 8974, query: '&autoDodge=0&campRush=0&hang=0&facade=0' });
   const r0 = await b.page.evaluate(scenario); await b.close();
   check(!r0.grab?.hang && !r0.stats?.grabs, '?hang=0 ではつかまない', JSON.stringify(r0.grab));
   console.log(fail.length ? `\n${fail.length} 件 FAIL` : '\nledge-hang-browser: ok');

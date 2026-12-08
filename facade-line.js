@@ -1,4 +1,4 @@
-// 北の線を東へ（旧市街、12/08。?facade=1 のときだけ）。docs/FACADE_LINE_2026-12-08.md
+// 北の線を東へ（旧市街、12/08。12/08 から既定。?facade=0 で前の地図）。docs/FACADE_LINE_2026-12-08.md
 // 本人：「鉄棒移動とかフックはもう既にあるしそこに頼りすぎると面白みがない。アサシン クリードにあるような取っ手とかを上手くジャンプで
 // 渡って、足場を攻略して移動するような地形がいい」「➀➁どちらも適材適所で入れたい」。
 //   ① 立てる足場（荷揚げ台）：本物の箱・経路の点が乗る（追手も跳んで来る）
@@ -9,7 +9,7 @@
 // 北の倉の屋根は、取っ手を使わないと上がれない（荷揚げ台から 4.0 m 上・地面から 8.6 m）。荷揚げ台から跳んで届く手の高さは 7.9 m まで
 // （足 4.6 + 跳び 1.3 + 手 2.0）なので、軒（つかめるのは 8.15 m から）には届かず、窓台を通る。地面からは何もつかめない（窓台は 6.7 m）。
 (() => {
-  const params = new URLSearchParams(location.search), ON = params.get('facade') === '1';
+  const params = new URLSearchParams(location.search), ON = params.get('facade') !== '0';
   const info = window.SKY_FACADE_LINE = { on: ON, built: false, boxes: 0 };
   if (!ON) return;
   const WOOD = 0x8ea4bd;
