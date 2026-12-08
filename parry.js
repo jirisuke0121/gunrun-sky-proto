@@ -123,7 +123,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   let windup = Number.isFinite(asked) ? Math.max(PARRY.windup, Math.min(PARRY.windupMax, asked)) : PARRY.windup;
   const askedPre = parseFloat(query.get('parryPre'));
   let pre = Number.isFinite(askedPre) ? Math.max(0, Math.min(PARRY.preMax, askedPre)) : PARRY.pre;
-  let cueSeq = 0, whiffUntil = -9, cueSeen = -9, lastWhiff = -99, coolUntil = -9, streak = null;
+  let cueSeq = 0, whiffUntil = -9, airWhiffUntil = -9, lastAirWhiff = -99, cueSeen = -9, lastWhiff = -99, coolUntil = -9, streak = null;
   const askedCool = parseFloat(query.get('parryCool'));
   let cool = Number.isFinite(askedCool) ? Math.max(0, Math.min(PARRY.coolMax, askedCool)) : PARRY.cool;   // ?parryCool=0〜12（見比べ・測定用）
   const campOn = query.get('parryCamp') !== '0';   // ?parryCamp=0：同じ所で続けても待ちは cool のまま（見比べ・測定用）
@@ -294,7 +294,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     const g = sky(), c = g?.c;
     if (!on || !c || !g.Jt || g.modeRef?.() !== 'play') { if (cue) { cue = null; hideAll(); } hop = null; return; }
     const now = ce();
-    if (now < lastCe - .5) { cueSeen = -9; whiffUntil = -9; lastWhiff = -99; coolUntil = -9; streak = null; press = prev = prev2 = -9; seen = new WeakMap(); stats = fresh(); hop = null; jumps = -1; } // 時計が巻き戻った＝新しいラン
+    if (now < lastCe - .5) { cueSeen = -9; whiffUntil = -9; lastWhiff = -99; airWhiffUntil = -9; lastAirWhiff = -99; coolUntil = -9; streak = null; press = prev = prev2 = -9; seen = new WeakMap(); stats = fresh(); hop = null; jumps = -1; } // 時計が巻き戻った＝新しいラン
     lastCe = now;
     installReach();
     // ふつうのジャンプ（エンジンの跳んだ回数が増えた）の間だけ、跳ぶ前の床の高さを覚える。
@@ -374,14 +374,23 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     const now = ce();
     if (now - press > PARRY.fresh + 1e-6) return false;   // プログラムが入れたジャンプ
     if (press - prev2 < PARRY.lock) { stats.airMash = (stats.airMash || 0) + 1; return false; }
+    if (press < airWhiffUntil - 1e-6) { stats.airWhiff = (stats.airWhiff || 0) + 1; return false; }
     if (gauge() < 1) { stats.airCool = (stats.airCool || 0) + 1; return false; }
     const target = airTargetOf(g, c);
-    if (!target) return false;
     // 合図に合わせて押した（床の「合わせて押す」と同じ決まり）：その追手に合図が出ていて（構え・予告）、合図から see 秒以上たってから押した。
     // 合図を求めないと、連打の 2 回めがいつも空中で当たり、3 秒ごとに蹴れた（押し方の模型、設計書 25.1）。
-    const shown = cue && !cue.hit && cue.z === target ? cue.start : null;
-    if (shown === null) { stats.airNoCue = (stats.airNoCue || 0) + 1; return false; }
-    if (press - shown < PARRY.see - 1e-6) { stats.airBlind = (stats.airBlind || 0) + 1; return false; }
+    const shown = target && cue && !cue.hit && cue.z === target ? cue.start : null;
+    if (shown === null || press - shown < PARRY.see - 1e-6) {
+      if (!target) stats.airNoTarget = (stats.airNoTarget || 0) + 1;
+      else if (shown === null) stats.airNoCue = (stats.airNoCue || 0) + 1;
+      else stats.airBlind = (stats.airBlind || 0) + 1;
+      // 空中の空振り：追手のそばで、合図の外で空中で押した → しばらく空中キックは出ない（床の空振りと同じ秒数。床の空振りとは別に数える＝
+      // 跳んでから合図を見て蹴るのは止めない）。これが無いと、連打の空中の押しが合図にたまたま当たって蹴れ、連打が何もしないより得をした（設計書 25.1）。
+      if (press - cueSeen > PARRY.whiffGrace && g.Jt.some(z => z && !z.dead && !z.stalker && z.pos && Math.abs(z.pos.y - c.pos.y) < PARRY.height + 1 && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < PARRY.whiffRange)) {
+        airWhiffUntil = press + (press - lastAirWhiff < PARRY.whiffStreak ? PARRY.whiffMax : PARRY.whiff); lastAirWhiff = press; stats.airWhiffs = (stats.airWhiffs || 0) + 1;
+      }
+      return false;
+    }
     const at = { x: c.pos.x, z: c.pos.z };
     if (!A.airKick(target)) { stats.airBlocked = (stats.airBlocked || 0) + 1; return false; }
     stats.airKicks = (stats.airKicks || 0) + 1; last = 'air';
@@ -412,16 +421,16 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     config: PARRY, judge, windupNear, tick, groundJump, airKick, get gauge() { return gauge(); },
     get on() { return on; }, set on(v) { on = !!v; if (on !== defaultOn) guardRecords(); if (!on) { cue = null; hideAll(); } document.documentElement.classList.toggle('sky-parry', on); },
     get windup() { return windup; }, set windup(v) { windup = Math.max(PARRY.windup, Math.min(PARRY.windupMax, +v || PARRY.windup)); },
-    get stats() { return stats; }, get last() { return last; }, get cue() { return cue && { atkT: cue.z.atkT, start: cue.start, biteAt: cue.biteAt, hit: cue.hit }; }, get cueSeq() { return cueSeq; }, get whiffLeft() { return Math.max(0, whiffUntil - ce()); }, get coolLeft() { return Math.max(0, coolUntil - ce()); }, get campStreak() { return streak?.n || 0; }, get cool() { return cool; }, set cool(v) { cool = Math.max(0, Math.min(PARRY.coolMax, +v || 0)); },
+    get stats() { return stats; }, get last() { return last; }, get cue() { return cue && { atkT: cue.z.atkT, start: cue.start, biteAt: cue.biteAt, hit: cue.hit }; }, get cueSeq() { return cueSeq; }, get whiffLeft() { return Math.max(0, whiffUntil - ce()); }, get airWhiffLeft() { return Math.max(0, airWhiffUntil - ce()); }, get coolLeft() { return Math.max(0, coolUntil - ce()); }, get campStreak() { return streak?.n || 0; }, get cool() { return cool; }, set cool(v) { cool = Math.max(0, Math.min(PARRY.coolMax, +v || 0)); },
     // 噛みつきの溜めを描く 1 体（合図と同じ追手・同じ時間。dodge-show.js が骨を曲げる）。p：0＝合図の始まり、1＝噛みつき。`?parryPose=0` で描かない。
     get wind() { if (!on || !cue || cue.hit || cue.z.dead || query.get('parryPose') === '0') return null; return { z: cue.z, p: Math.max(0, Math.min(1, (ce() - cue.start) / Math.max(.05, cue.biteAt - cue.start))), left: Math.max(0, cue.biteAt - ce()) }; },
     get pre() { return pre; }, set pre(v) { pre = Math.max(0, Math.min(PARRY.preMax, +v || 0)); },
     // 検査用：押した時刻を直接入れる。
     press: pressed,
-    reset() { cueSeen = -9; whiffUntil = -9; lastWhiff = -99; coolUntil = -9; streak = null; press = prev = prev2 = -9; seen = new WeakMap(); stats = fresh(); cue = null; last = null; hop = null; hideAll(); },
+    reset() { cueSeen = -9; whiffUntil = -9; lastWhiff = -99; airWhiffUntil = -9; lastAirWhiff = -99; coolUntil = -9; streak = null; press = prev = prev2 = -9; seen = new WeakMap(); stats = fresh(); cue = null; last = null; hop = null; hideAll(); },
     get hop() { return hop; },
     // 場面を作り直した（確認用の入口）：押した時刻と合図だけ忘れる。数は残す。
-    forget() { cueSeen = -9; whiffUntil = -9; lastWhiff = -99; coolUntil = -9; streak = null; press = prev = prev2 = -9; seen = new WeakMap(); cued = new WeakMap(); cue = null; hop = null; hideAll(); },
+    forget() { cueSeen = -9; whiffUntil = -9; lastWhiff = -99; airWhiffUntil = -9; lastAirWhiff = -99; coolUntil = -9; streak = null; press = prev = prev2 = -9; seen = new WeakMap(); cued = new WeakMap(); cue = null; hop = null; hideAll(); },
     // 合図の見せ方（ring／head／sense）。
     get cueStyle() { return cueStyle; }, set cueStyle(v) { if (STYLES.includes(v)) { hideAll(); cueStyle = v; } }, cueStyles: STYLES,
     // 今の見せ方の合図が画面に出ているか（検査用）。

@@ -121,7 +121,9 @@ async function open(browser, url, wait) {
           return { kicks: __game.stats.kicks || 0, vy: +c.vel.y.toFixed(2), stun: +t.Z.stun.toFixed(2), air: !!skyAutoDodge.flight?.airKick, airKicks: P.stats.airKicks || 0, gauge: +P.gauge.toFixed(2), last: P.last }; };
         P.cool = 3; out.k5 = air(); out.k5land = t.land(); out.k5life = __game.P.life;
         out.k5cool = { ...air(true), airCool: P.stats.airCool || 0 }; t.land(); P.cool = 0;
-        out.k5nocue = { ...air(false, false), noCue: P.stats.airNoCue || 0 }; t.land();
+        out.k5nocue = { ...air(false, false), noCue: P.stats.airNoCue || 0, whiffLeft: +P.airWhiffLeft.toFixed(2) }; t.land();
+        // 空中の空振り（そばの追手に合図が出ていないのに空中で押した）の後は、合図が出ても空中キックは出ない（連打の空中の押しがたまたま当たるのよけ）。
+        out.k5whiff = { ...air(true), airWhiff: P.stats.airWhiff || 0 }; t.land();
         { t.scene(1.6, { atkCD: 5 }); const c = __game.P; c.pos.y += .8; c.vel.y = 3; c.onGround = false; t.Z.atkT = .45; t.step(2); t.press();
           out.k5blind = { air: !!skyAutoDodge.flight?.airKick, blind: P.stats.airBlind || 0 }; t.land(); }
         { t.scene(-4, { atkCD: 5 }); const c = __game.P; c.pos.y += .6; c.onGround = false; c.coyote = 0; t.press(); t.step(5); t.press(); t.step(5); t.place(1.6, { atkCD: 5 }); c.pos.y = Math.max(c.pos.y, t.Z.pos.y + .5); c.onGround = false; t.Z.atkT = .45; t.press();
@@ -216,6 +218,7 @@ async function open(browser, url, wait) {
       assert.ok(!r.k5cool.air && r.k5cool.kicks === 0 && r.k5cool.airCool >= 1, `${tag}: ゲージが空なら空中キックは出ない ${JSON.stringify(r.k5cool)}`);
       assert.ok(!r.k5mash.air && r.k5mash.airMash >= 1 && r.k5mash.airKicks === 0, `${tag}: 連打では空中キックは出ない ${JSON.stringify(r.k5mash)}`);
       assert.ok(!r.k5nocue.air && r.k5nocue.noCue >= 1 && r.k5nocue.kicks === 0, `${tag}: 合図が出ていない追手は空中で蹴らない ${JSON.stringify(r.k5nocue)}`);
+      assert.ok(r.k5nocue.whiffLeft > .5 && !r.k5whiff.air && r.k5whiff.airWhiff >= 1 && r.k5whiff.kicks === 0, `${tag}: 空中の空振りの後は、合図が出ても空中キックは出ない ${JSON.stringify([r.k5nocue, r.k5whiff])}`);
       assert.ok(!r.k5blind.air && r.k5blind.blind >= 1, `${tag}: 合図が出た直後（見る前）の押しでは蹴らない ${JSON.stringify(r.k5blind)}`);
       assert.ok(r.k5old.kicks === 1 && r.k5old.vy > 5 && r.k5old.stun > 1, `${tag}: 今までの作りでは空中キックが出る（変えていない） ${JSON.stringify(r.k5old)}`);
       // 6
