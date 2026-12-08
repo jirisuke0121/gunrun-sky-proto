@@ -39,7 +39,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
           if (!window.skyDodgeDemo.setup(kind, seed)) return null;
           const start = dodge.counts.dodges, life = c.life, own = window.skyDodgeDemo.own;
           const r = { kind, steps: 0, slowSteps: 0, minK: 1, added: 0, real: 0, game: 0, clock0: g.time, maxH: 0, flyK: [], veilMax: 0, tailK: 1, hurt: false, chosen: null,
-            pre: 0, preMin: 1, preReal: 0, orbitMax: 0, orbitEnd: null, yawMax: 0, yawEnd: null, bigs0: show.stats.bigs, misses0: show.stats.misses };
+            pre: 0, preMin: 1, preReal: 0, orbitMax: 0, orbitEnd: null, yawMax: 0, yawEnd: null, bigs0: show.stats.bigs, misses0: show.stats.misses, sfx0: { ...show.stats.sfx } };
           // 描いたカメラの向き（水平）が、ゲームの視点の向き（c.yaw）からどれだけ回っているか（rad）。
           const yawOff = () => { const e = g.debug.camera.matrixWorld.elements, a = Math.atan2(e[8], e[10]) - c.yaw; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
           let after = -1, was = false;
@@ -63,6 +63,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
           }
           r.clock = g.time - r.clock0; r.veilEnd = +(document.getElementById('dodgeSlowVeil')?.style.opacity || 0); r.beat = show.beat ? show.beat.name : null;
           r.bigs = show.stats.bigs - r.bigs0; r.misses = show.stats.misses - r.misses0;
+          r.sfx = { warp: show.stats.sfx.warp - r.sfx0.warp, light: show.stats.sfx.light - r.sfx0.light }; delete r.sfx0;
           for (const key of ['added', 'real', 'game', 'clock', 'maxH', 'minK', 'near', 'preMin', 'preReal', 'orbitMax', 'orbitEnd', 'yawMax', 'yawEnd']) r[key] = +(+r[key]).toFixed(3);
           return r;
         };
@@ -163,6 +164,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
       for (let n = 0; n < 4; n++) { pack = await scene('pack', 1, 'auto'); if (pack?.chosen === packOff.chosen) break; }
       assert.equal(pack?.chosen, packOff.chosen, '群れ：大きいスローでも同じ技');
       assert.equal(pack.bigs, 1, '群れ：大きいスローが出る');
+      assert.equal(pack.sfx.warp, 1, `群れ：時空が歪む音が 1 回（${JSON.stringify(pack.sfx)}）`); assert.equal(packOff.sfx.warp, 0, '群れ・大スローなし：歪む音は鳴らない'); assert.ok(packOff.sfx.light >= 1, '群れ・大スローなし：軽い音');
       assert.ok(pack.pre >= 12 && pack.preReal >= .25 && pack.preReal <= .7, `群れ：噛みつきが届く前から遅い（${pack.pre} コマ・実時間 ${pack.preReal} s）`);
       assert.ok(Math.abs(pack.preMin - S.big.min) < .02, `群れ：届く前に ${S.big.min} 倍まで下がる（${pack.preMin}）`);
       assert.ok(pack.added >= .5 && pack.added <= S.budget + .02, `群れ：延びる実時間 ${pack.added} s（上限 ${S.budget}）`);
@@ -181,6 +183,18 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
       for (; seed <= 6; seed++) { kick = await scene('kick', seed, 'auto'); if (kick?.chosen === 'kick') break; }
       assert.equal(kick?.chosen, 'kick'); assert.equal(kick.pre, 0, '蹴り（1 体）：技の前は遅くならない'); assert.equal(kick.orbitMax, 0); assert.equal(kick.bigs, 0);
       assert.ok(kick.added > .15 && kick.added <= .9 + .02, `蹴り（1 体）：短いスローのまま（${kick.added} s）`);
+      assert.equal(kick.sfx.warp, 0, '蹴り（1 体）：見せ場ではないので歪む音は鳴らない'); assert.ok(kick.sfx.light >= 1, `蹴り（1 体）：軽い音（${JSON.stringify(kick.sfx)}）`);
+      // スローの音の切り替え（欄・キー -）：軽い＝見せ場でも前の軽い音／なし＝鳴らさない。
+      assert.equal(await p.evaluate(() => skyDodgeShow.sfxMode), 'warp', 'スローの音は「歪み」で始まる');
+      await p.waitForFunction(() => document.querySelector('#dodgeDemo [data-sfx="warp"]')?.getAttribute('aria-pressed') === 'true');
+      await p.keyboard.press('Minus'); assert.equal(await p.evaluate(() => skyDodgeShow.sfxMode), 'light', 'キー -：歪み → 軽い');
+      assert.equal(await p.locator('#dodgeDemo [data-sfx="light"]').getAttribute('aria-pressed'), 'true');
+      let packLight = null; for (let n = 0; n < 4; n++) { packLight = await scene('pack', 1, 'auto'); if (packLight?.bigs === 1) break; }
+      assert.equal(packLight?.bigs, 1); assert.equal(packLight.sfx.warp, 0, '軽い：見せ場でも歪む音は鳴らない'); assert.ok(packLight.sfx.light >= 1, '軽い：前の軽い音');
+      await p.keyboard.press('Minus'); assert.equal(await p.evaluate(() => skyDodgeShow.sfxMode), 'off', 'キー -：軽い → なし');
+      let packQuiet = null; for (let n = 0; n < 4; n++) { packQuiet = await scene('pack', 1, 'auto'); if (packQuiet?.bigs === 1) break; }
+      assert.deepEqual(packQuiet?.sfx, { warp: 0, light: 0 }, 'なし：スローでも音は鳴らない');
+      await p.keyboard.press('Minus'); assert.equal(await p.evaluate(() => skyDodgeShow.sfxMode), 'warp', 'キー -：なし → 歪み');
       const kickAll = await scene('kick', seed, 'all');
       assert.ok(kickAll?.chosen, '蹴り・毎回：技が出る'); assert.equal(kickAll.bigs, 1, '蹴り・毎回：1 体でも大きいスロー'); assert.ok(kickAll.pre >= 12); assert.equal(kickAll.orbitEnd, 0); assert.equal(kickAll.hurt, false);
       // そのランの最初のかわしは 1 体でも出る（入口は場面をやり直すので数えない。ここでは入口の印を外して確かめる）。

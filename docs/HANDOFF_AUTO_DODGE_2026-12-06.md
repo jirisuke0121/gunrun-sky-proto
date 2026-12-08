@@ -2,6 +2,11 @@
 
 Claude Code で続けるための引き継ぎ。最初にこのファイル、次に `AGENTS.md`、`docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md`（特に 2・13・14 章）を読む。
 
+## 追記（12/08 その 2）：スローの「時空が歪む音」（設計書 22 章）
+
+- 大きいスロー（見せ場）だけ歪む音、ほかは前の軽い音。`?slowSfx=warp|light|off`・入口のキー `-`。
+- **本人の答え待ち**：かっこいいか（`browser-evidence/dodge-film/slow-sfx-listen.m4a`）／うねり・揺れ・心音の強さ／合わせて押したときだけフルにするか。人の耳・スマホでは確かめていない。
+
 ## 追記（12/08）：合図を構えの 0.2 秒前から・空振り・追手の体の溜め（設計書 21.7。試作・既定は無効）
 
 - 予告 `PARRY.pre` 0.2 s（`comingNear`）／空振り `whiff` 1.2 s（続けたら `whiffMax` 2.4 s）・`whiffRange` 3.5 m・`whiffGrace` 0.4 s／溜め `WINDUP`（`?parryPose=0`）。

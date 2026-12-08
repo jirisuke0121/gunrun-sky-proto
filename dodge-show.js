@@ -69,6 +69,11 @@ export const DODGE_SLOW = Object.freeze({
   budget: 1.5,          // s 1 回のかわしで延びる実時間の上限（超えたら、それ以上は遅くしない。12/07 夜：0.9 → 1.5）
   pushIn: .3,           // m 決めの瞬間、カメラを寄せる（寄るほど体が画面の下へ広がる。倒立越えの手元はもともとスキル欄の上端にあるので、控えめに）
   cutoff: 700,          // Hz 決めの瞬間、音をこもらせる
+  // 時空が歪む音（12/08、本人「マトリックスみたいな時空が歪んだような効果音」。見せ場＝大きいスローだけ。ほかのスローは前の軽い音）：
+  // 入り＝音の高さが drop[0] → drop[1] Hz へ落ちる低いうねり（ずらした 2 本）と、高い所から下りる風／間＝世界の音（曲・追手）を
+  // こもらせたうえで揺らす（遅れ wobble 秒を wobbleHz で揺らした音を wet だけ混ぜる＝音程がゆがむ）と、心音 1 拍／
+  // 抜け＝高さが上がって戻り、風切り。自分の音（この効果音）は揺らさない。ファイルは使わず合成（容量 0）。
+  warp: Object.freeze({ drop: Object.freeze([196, 46]), level: .085, wobble: .006, wobbleHz: 5.2, wet: .6, beat: .5, rise: Object.freeze([70, 330]) }),
 });
 // 時間の速さ（0..1]。age：その拍が始まってからの実時間、from：始まったときの速さ（前の拍の途中から続くとき）。
 export function slowScale(spec, age, from = 1) {
@@ -82,16 +87,93 @@ export const slowLength = spec => spec.in + spec.hold + spec.out;
 // その拍で延びる実時間（s）。
 export const slowCost = spec => (1 - spec.min) * (spec.in / 2 + spec.hold + spec.out / 2);
 
+// スローの音の通り道：世界の音（master）→ こもらせる（lp）→ そのまま（world）＋ 揺らした遅れ（delay → wet）→ out。
+// 自分の音は dry（こもらせない・揺らさない）。master は out から外して、ここを通す。
+export function slowBus(ctx, master, out = ctx.destination) {
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = .5;
+  const world = ctx.createGain(), wet = ctx.createGain(), delay = ctx.createDelay(.1), lfo = ctx.createOscillator(), depth = ctx.createGain(), dry = ctx.createGain();
+  wet.gain.value = 0; delay.delayTime.value = .02; lfo.frequency.value = DODGE_SLOW.warp.wobbleHz; depth.gain.value = DODGE_SLOW.warp.wobble;
+  lfo.connect(depth); depth.connect(delay.delayTime); lfo.start();
+  try { master.disconnect(out); } catch {}
+  master.connect(lp); lp.connect(world); world.connect(out); lp.connect(delay); delay.connect(wet); wet.connect(out); dry.connect(out);
+  return { ctx, lp, world, wet, delay, lfo, dry };
+}
+let noiseBuf = null;
+function noiseOf(ctx) {
+  if (!noiseBuf || noiseBuf.sampleRate !== ctx.sampleRate) {
+    noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.2), ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+// 1 回のスローの音を、時刻 t から予約する（途中で止まっても、こもったままにならない）。kind：'warp'（時空が歪む）／'light'（前の軽い音）。
+// level：自分の音の大きさ（音量の設定）。返り値：鳴らした部品の数（検査用）。
+export function slowVoices(bus, spec, kind, t, level = 1) {
+  const { ctx, lp, world, wet, dry } = bus, W = DODGE_SLOW.warp, back = t + spec.in + spec.hold, end = back + Math.max(.05, spec.out);
+  let parts = 0;
+  const env = (gain, at, peak, attack, len) => { gain.setValueAtTime(1e-4, at); gain.exponentialRampToValueAtTime(peak, at + attack); gain.exponentialRampToValueAtTime(1e-4, at + len); };
+  const f = lp.frequency;
+  f.cancelScheduledValues(t); f.setValueAtTime(Math.max(200, f.value), t);
+  f.exponentialRampToValueAtTime(DODGE_SLOW.cutoff, t + Math.max(.02, spec.in));
+  f.setValueAtTime(DODGE_SLOW.cutoff, back); f.exponentialRampToValueAtTime(20000, end);
+  dry.gain.setValueAtTime(level, t);
+  // 低い一音（前から）。
+  { const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(40, t + .32);
+    env(g.gain, t, .3, .02, .36); o.connect(g); g.connect(dry); o.start(t); o.stop(t + .4); parts++; }
+  // 戻るときの風切り（前から）。
+  { const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(), dur = Math.max(.12, spec.out + .06);
+    n.buffer = noiseOf(ctx); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(350, back); bp.frequency.exponentialRampToValueAtTime(2600, back + dur);
+    g.gain.setValueAtTime(1e-4, back); g.gain.exponentialRampToValueAtTime(.16, back + dur * .45); g.gain.exponentialRampToValueAtTime(1e-4, back + dur);
+    n.connect(bp); bp.connect(g); g.connect(dry); n.start(back); n.stop(back + dur + .02); parts++; }
+  if (kind !== 'warp') { wet.gain.cancelScheduledValues(t); wet.gain.setValueAtTime(0, t); world.gain.cancelScheduledValues(t); world.gain.setValueAtTime(1, t); return parts; }
+  // 世界の音を揺らす：揺れた遅れを混ぜ、そのままの音を少し下げる。抜けで戻す。
+  wet.gain.cancelScheduledValues(t); wet.gain.setValueAtTime(0, t); wet.gain.linearRampToValueAtTime(W.wet, t + spec.in + .05);
+  wet.gain.setValueAtTime(W.wet, back); wet.gain.linearRampToValueAtTime(0, end);
+  world.gain.cancelScheduledValues(t); world.gain.setValueAtTime(1, t); world.gain.linearRampToValueAtTime(.55, t + spec.in + .05);
+  world.gain.setValueAtTime(.55, back); world.gain.linearRampToValueAtTime(1, end); parts++;
+  // 入り：高さが落ちるうねり（ずらした 2 本のノコギリ波を、閉じていくフィルターに通す）。
+  const fall = Math.max(.25, spec.in + spec.hold * .6);
+  for (const det of [-9, 11]) {
+    const o = ctx.createOscillator(), lo = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'sawtooth'; o.detune.value = det; o.frequency.setValueAtTime(W.drop[0], t); o.frequency.exponentialRampToValueAtTime(W.drop[1], t + fall);
+    lo.type = 'lowpass'; lo.Q.value = 4; lo.frequency.setValueAtTime(1800, t); lo.frequency.exponentialRampToValueAtTime(220, t + fall);
+    g.gain.setValueAtTime(1e-4, t); g.gain.exponentialRampToValueAtTime(W.level, t + .05); g.gain.setValueAtTime(W.level, t + fall * .55); g.gain.exponentialRampToValueAtTime(1e-4, back + .05);
+    o.connect(lo); lo.connect(g); g.connect(dry); o.start(t); o.stop(back + .1); parts++;
+  }
+  // 入り：高い所から下りる風（フォォン）。
+  { const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(), dur = Math.max(.3, spec.in + .3);
+    n.buffer = noiseOf(ctx); bp.type = 'bandpass'; bp.Q.value = 2.2;
+    bp.frequency.setValueAtTime(3200, t); bp.frequency.exponentialRampToValueAtTime(260, t + dur);
+    env(g.gain, t, .13, .06, dur); n.connect(bp); bp.connect(g); g.connect(dry); n.start(t); n.stop(t + dur + .02); parts++; }
+  // 間：心音 1 拍（どくん）。
+  for (const [at, a] of [[t + spec.in + spec.hold * W.beat - .12, .2], [t + spec.in + spec.hold * W.beat, .26]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(64, at); o.frequency.exponentialRampToValueAtTime(38, at + .14);
+    env(g.gain, at, a, .012, .16); o.connect(g); g.connect(dry); o.start(at); o.stop(at + .2); parts++;
+  }
+  // 抜け：高さが上がって戻る。
+  { const o = ctx.createOscillator(), lo = ctx.createBiquadFilter(), g = ctx.createGain(), dur = Math.max(.12, spec.out);
+    o.type = 'triangle'; o.frequency.setValueAtTime(W.rise[0], back); o.frequency.exponentialRampToValueAtTime(W.rise[1], back + dur);
+    lo.type = 'lowpass'; lo.frequency.value = 1400;
+    env(g.gain, back, .09, dur * .6, dur + .04); o.connect(lo); lo.connect(g); g.connect(dry); o.start(back); o.stop(back + dur + .08); parts++; }
+  return parts;
+}
+
 if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   const sky = () => window.__skyInternals;
   let act = null, focus = { x: 0, z: 0 }, shown = 0, flashEl = null, countEl = null, countAt = -9, raf = 0;
   const reacts = new Map();
-  const stats = { shows: 0, reacts: 0, impacts: 0, combo: 0, beats: 0, slowAdded: 0, bigs: 0, misses: 0 };
+  const stats = { shows: 0, reacts: 0, impacts: 0, combo: 0, beats: 0, slowAdded: 0, bigs: 0, misses: 0, sfx: { warp: 0, light: 0 } };
   // スロー：'peak'（決めの一瞬）・'full'（見比べ用）・'off'。
   // 既定は 'off'（本番の遊びは変えない。12/06 夜 3：本人が画面で見て決める）。?dodgeSlow=1 で 'peak'、確認用の入口（?dodgeDemo=1）は 'peak' から始まり、欄で切り替える。
   const slowQuery = query.get('dodgeSlow');
   let slowMode = slowQuery === '0' ? 'off' : slowQuery === 'full' ? 'full' : slowQuery === '1' || query.get('dodgeDemo') === '1' ? 'peak' : 'off';
-  let beat = null, lastK = 1, veilEl = null, veilShown = 0, muffle = null, noise = null;
+  let beat = null, lastK = 1, veilEl = null, veilShown = 0, muffle = null;
+  // スローの音：'warp'（見せ場＝大きいスローだけ時空が歪む音・ほかは軽い音）・'light'（いつも軽い音＝12/07 まで）・'off'（鳴らさない）。`?slowSfx=`。
+  const sfxQuery = query.get('slowSfx');
+  let sfxMode = sfxQuery === 'light' || sfxQuery === 'off' ? sfxQuery : 'warp', warpUntil = -9, realClock = 0;   // realClock：実時間（コマの dt の和。音の長さは実時間）
   // 大きいスロー：'auto'（見せ場だけ）・'off'（出さない＝12/06 の短いスローだけ）・'all'（毎回。見比べ用）。
   const bigQuery = query.get('dodgeBig');
   let bigMode = bigQuery === '0' ? 'off' : bigQuery === 'all' ? 'all' : 'auto';
@@ -339,7 +421,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     if (owner.spent + slowCost(spec) > DODGE_SLOW.budget) return false;
     beat = { name, spec, age: 0, from: lastK, loud: name === 'peak' || name === 'solo' || name === 'big' };
     stats.beats++;
-    if (beat.loud) slowSound(spec);
+    if (beat.loud) slowSound(spec, name);
     return true;
   }
   // 大きいスローの始まり：噛みつきの振りかぶり（エンジンの atkT 0.3 s）が残り lead 秒になった追手を探す。
@@ -379,7 +461,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   }
   // 各ページのループが毎コマ呼ぶ。dt：実時間（s）。返り値をゲームの dt に掛ける。
   function timeScale(dt) {
-    dt = Math.min(.05, Math.max(0, +dt || 0));
+    dt = Math.min(.05, Math.max(0, +dt || 0)); realClock += dt;
     if (slowMode === 'off' || reduced()) { beat = null; pre = null; lastK = 1; orbitK = orbitNow = leadK = 0; veil(0); return 1; }
     const A = window.skyAutoDodge;
     if (slowMode === 'peak' && bigMode !== 'off' && !pre && !beat && !A?.flying && !window.skyParry?.on) scanBite(A);
@@ -421,37 +503,19 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     }
     veilShown = v; veilEl.style.opacity = String(v);
   }
-  // 音：低い一音、その間だけ全体をこもらせ、戻るときに風切り。どれも始めに予約する（途中で止まっても、こもったままにならない）。
-  function slowSound(spec) {
+  // 音：見せ場（大きいスロー）は時空が歪む音、ほかは軽い音（低い一音・全体をこもらせる・戻るときに風切り）。部品は slowVoices。
+  function slowSound(spec, name) {
+    if (sfxMode === 'off') return;
+    const kind = sfxMode === 'warp' && name === 'big' ? 'warp' : 'light';
+    // 歪む音が鳴っている間（同じかわしの決めの一瞬など）は、軽い音を重ねない（こもり・揺れを途中で上書きして切ってしまう）。
+    if (kind === 'light' && realClock < warpUntil) { stats.sfx.held = (stats.sfx.held || 0) + 1; return; }
+    stats.sfx[kind]++; stats.sfxLast = kind;
+    if (kind === 'warp') warpUntil = realClock + slowLength(spec);
     const g = sky(), ctx = g?.Ut?.ctx, master = g?.Ut?.master;
     if (!ctx || !master || ctx.state !== 'running') return;
-    const t = ctx.currentTime, back = t + spec.in + spec.hold;
     try {
-      if (!muffle || muffle.ctx !== ctx) {
-        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = .5;
-        const dry = ctx.createGain(); dry.connect(ctx.destination);
-        master.disconnect(ctx.destination); master.connect(lp); lp.connect(ctx.destination);
-        muffle = { ctx, lp, dry };
-      }
-      const f = muffle.lp.frequency;
-      f.cancelScheduledValues(t); f.setValueAtTime(Math.max(200, f.value), t);
-      f.exponentialRampToValueAtTime(DODGE_SLOW.cutoff, t + Math.max(.02, spec.in));
-      f.setValueAtTime(DODGE_SLOW.cutoff, back); f.exponentialRampToValueAtTime(20000, back + Math.max(.05, spec.out));
-      // 自分の音はこもらせない（音量の設定には合わせる）。
-      muffle.dry.gain.setValueAtTime(master.gain.value, t);
-      const o = ctx.createOscillator(), og = ctx.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(40, t + .32);
-      og.gain.setValueAtTime(1e-4, t); og.gain.exponentialRampToValueAtTime(.3, t + .02); og.gain.exponentialRampToValueAtTime(1e-4, t + .36);
-      o.connect(og); og.connect(muffle.dry); o.start(t); o.stop(t + .4);
-      if (!noise || noise.sampleRate !== ctx.sampleRate) {
-        noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .4), ctx.sampleRate);
-        const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      }
-      const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain(), dur = Math.max(.12, spec.out + .06);
-      n.buffer = noise; bp.type = 'bandpass'; bp.Q.value = 1.2;
-      bp.frequency.setValueAtTime(350, back); bp.frequency.exponentialRampToValueAtTime(2600, back + dur);
-      ng.gain.setValueAtTime(1e-4, back); ng.gain.exponentialRampToValueAtTime(.16, back + dur * .45); ng.gain.exponentialRampToValueAtTime(1e-4, back + dur);
-      n.connect(bp); bp.connect(ng); ng.connect(muffle.dry); n.start(back); n.stop(back + dur + .02);
+      if (!muffle || muffle.ctx !== ctx) muffle = slowBus(ctx, master);
+      stats.sfxParts = slowVoices(muffle, spec, kind, ctx.currentTime, master.gain.value); (stats.sfxPartsBy ||= {})[kind] = stats.sfxParts;
     } catch {}
   }
   function combo(n) {
@@ -491,6 +555,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   window.skyDodgeShow = { start, prime, camera, pitch, react, drop, impact, reset, timeScale, config: DODGE_SHOW, slow: DODGE_SLOW, stats, get windLast() { return wind?.last || null; }, windupAt,
     get slowMode() { return slowMode; }, set slowMode(v) { slowMode = v === 'off' || v === 'full' ? v : 'peak'; beat = null; pre = null; lastK = 1; veil(0); },
     get bigMode() { return bigMode; }, set bigMode(v) { bigMode = v === 'off' || v === 'all' ? v : 'auto'; },
+    get sfxMode() { return sfxMode; }, set sfxMode(v) { sfxMode = v === 'light' || v === 'off' ? v : 'warp'; }, sfxModes: ['warp', 'light', 'off'], slowBus, slowVoices,
     get orbit() { return orbitNow; }, get big() { return pre ? 'pre' : act && act.big ? 'act' : null; },
     get beat() { return beat ? { name: beat.name, age: +beat.age.toFixed(3), k: +lastK.toFixed(3) } : null; },
     get active() { return level() > 0; }, get level() { return level(); },
