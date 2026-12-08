@@ -17,7 +17,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18951), base = `http://127.0.0.
       await ctx.addInitScript(() => window.__hold = true);
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
       const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(300000);
-      await p.goto(base + page + '?shakeMoment=0' + query, { waitUntil: 'domcontentloaded' });
+      await p.goto(base + page + '?shakeMoment=0&parry=0&dodgeSlow=0' + query, { waitUntil: 'domcontentloaded' });
       await p.waitForFunction(() => window.skyAutoDodge && window.skyDodgeShow && document.body.dataset.skyHumanLoaded === 'true');
       await p.locator('#bStart').click();
       await p.waitForFunction(() => __game.mode === 'play' && __skyInternals.Jt.filter(z => !z.dead).length >= 1);

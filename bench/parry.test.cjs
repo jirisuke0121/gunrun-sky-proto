@@ -78,5 +78,10 @@ const assert = require('node:assert/strict');
   assert.equal(parryWait(PARRY.cool, st, { x: PARRY.campRadius + .5, z: 0 }, 14).wait, 3, '始めの所から離れた');
   assert.equal(parryWait(PARRY.cool, st, { x: 0, z: 0 }, 13 + PARRY.campReset + .1).wait, 3, '間が空いた');
   assert.equal(parryWait(0, null, { x: 0, z: 0 }, 0).wait, 0, '?parryCool=0 は待ちなし');
+  // 合図を見てから押した（12/08、設計書 25.1）：合図が出て 0.12 s より前の押しは合わせたにならない（構えの外と同じ）。分からなければ見ていたことにする。
+  { const Z = z(1, 0, .2), w = c => judge({ now: 10, press: 10 - 1 / 60, prev: 5, onGround: true, state: 'normal', zombies: [Z], player, cueAt: () => c });
+    assert.deepEqual([w(10 - 1 / 60).ok, w(10 - 1 / 60).why, w(10 - 1 / 60).blind], [false, 'timing', true], '合図と同じ瞬間の押し');
+    assert.equal(w(10 - .2).ok, true, '合図から 0.18 s 後の押し');
+    assert.equal(w(null).ok, true, '合図の時刻が分からない'); }
   console.log('parry.test: ok');
 })().catch(e => { console.error(e); process.exit(1); });

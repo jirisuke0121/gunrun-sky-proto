@@ -33,13 +33,13 @@ const pages = (process.env.PAGES || 'index.html,temple.html').split(',');
       const a = await open('index.html');
       assert.equal(await a.p.evaluate(() => skyAutoDodge.planMode), 'edge', '既定は新しい選び方');
       assert.deepEqual(a.errors, []); await a.ctx.close();
-      const b = await open('index.html?dodgePlan=old');
+      const b = await open('index.html?dodgePlan=old&parry=0&dodgeSlow=0');
       assert.equal(await b.p.evaluate(() => skyAutoDodge.planMode), 'old', '?dodgePlan=old で前');
       await b.ctx.close();
     }
 
     for (const page of pages) {
-      const { ctx, p, errors } = await open(page + '?dodgeDemo=1&dodgeSlow=0&shakeMoment=0');
+      const { ctx, p, errors } = await open(page + '?dodgeDemo=1&dodgeSlow=0&shakeMoment=0&parry=0');
       await p.waitForFunction(() => window.skyDodgeDemo);
       await p.locator('#bStart').click();
       await p.waitForFunction(() => __game.mode === 'play' && document.body.dataset.skyDodgeDemo === 'on');

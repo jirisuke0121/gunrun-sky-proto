@@ -27,7 +27,7 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['down', 'd
     await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
     const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(300000);
     // The ordinary page (the ?dodgeDemo=1 entrance removes every chaser it did not place itself, each frame).
-    await p.goto(base + page + '?shakeMoment=0' + (process.env.QUERY ? '&' + process.env.QUERY : ''), { waitUntil: 'domcontentloaded' });
+    await p.goto(base + page + '?shakeMoment=0&parry=0' + (process.env.QUERY ? '&' + process.env.QUERY : ''), { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => window.skyAutoDodge && window.skyDodgeShow && document.body.dataset.skyHumanLoaded === 'true');
     await p.locator('#bStart').click();
     await p.waitForFunction(() => __game.mode === 'play' && __skyInternals.Jt.filter(z => !z.dead).length >= 1);

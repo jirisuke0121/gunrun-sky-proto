@@ -13,14 +13,14 @@
 //      （下の DODGE_SLOW。1 回のかわしで延びる実時間は 0.9 s まで）。人も追手も 2 分の時計も同じだけ遅くなるので、
 //      有利不利・点数・記録（どれもゲームの時間）は変わらない。技の速さそのものは変えない。各ページのループが
 //      window.skyTimeScale(実時間の dt) を掛ける（ヘッドショットの止め __stopT と同じ場所）。
-//      既定は無効（本人が画面で見て決めるまで、本番の遊びは変えない）。`?dodgeSlow=1` で有効、確認用の入口（`?dodgeDemo=1`）は
-//      有効で始まり、欄の「スロー」で なし／決めの一瞬／全編（見比べ用。技の間ずっと 0.4 倍＝`?dodgeSlow=full`）を切り替える。
+//      12/08 から既定で有効（仮値。本人「スローは規定にする（仮値で）」）。`?dodgeSlow=0` で無効（12/07 までの既定）、確認用の入口（`?dodgeDemo=1`）は
+//      欄の「スロー」で なし／決めの一瞬／全編（見比べ用。技の間ずっと 0.4 倍＝`?dodgeSlow=full`）を切り替える。
 //   5. 大きいスロー（12/07 夜、本人「マトリックスみたいに、オレかっけー感を感じるには、もう少しスローの方がいいかも」。設計書 20 章）：
 //      長さよりも「噛みつきが届く前から遅くなる」「遅い間にカメラが回り込む」「周りが空を切ってつんのめるのが見える」で決まる。
 //      噛みつきが届く 0.15 s（ゲームの時間）前から 0.25 倍・実時間で約 1 秒。その間にカメラが人を中心に回り込み、着地までに戻る
 //      （操作が戻るときの向きは変えない＝O3）。毎回やるとテンポが落ちるので、出すのは見せ場だけ＝追手が 2 体以上そばにいるときと、
 //      そのランの最初のかわし。それ以外は 4. の短いスローのまま。`?dodgeBig=0` で出さない（12/06 の形）、`?dodgeBig=all` で毎回（見比べ用）。
-//      スローそのものが既定で無効なので、これも既定の遊びには出ない。
+//      12/08 から空中キック（auto-dodge.js の airKick）はいつも大きいスロー（本人「それもマトリックスで」）。
 // 動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさず、スローもしない。
 // `?dodgeShow=0` で全部外す（12/06 夕方までの見え方）。
 import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261208-aim-v1';
@@ -167,9 +167,9 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   const reacts = new Map();
   const stats = { shows: 0, reacts: 0, impacts: 0, combo: 0, beats: 0, slowAdded: 0, bigs: 0, misses: 0, sfx: { warp: 0, light: 0 } };
   // スロー：'peak'（決めの一瞬）・'full'（見比べ用）・'off'。
-  // 既定は 'off'（本番の遊びは変えない。12/06 夜 3：本人が画面で見て決める）。?dodgeSlow=1 で 'peak'、確認用の入口（?dodgeDemo=1）は 'peak' から始まり、欄で切り替える。
+  // 既定は 'peak'（12/08 から。本人「スローは規定にする（仮値で）」。設計書 25 章）。?dodgeSlow=0 で 'off'（12/07 までの既定）、確認用の入口は欄で切り替える。
   const slowQuery = query.get('dodgeSlow');
-  let slowMode = slowQuery === '0' ? 'off' : slowQuery === 'full' ? 'full' : slowQuery === '1' || query.get('dodgeDemo') === '1' ? 'peak' : 'off';
+  let slowMode = slowQuery === '0' ? 'off' : slowQuery === 'full' ? 'full' : 'peak';
   let beat = null, lastK = 1, veilEl = null, veilShown = 0, muffle = null;
   // スローの音：'warp'（見せ場＝大きいスローだけ時空が歪む音・ほかは軽い音）・'light'（いつも軽い音＝12/07 まで）・'off'（鳴らさない）。`?slowSfx=`。
   const sfxQuery = query.get('slowSfx');

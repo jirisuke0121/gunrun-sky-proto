@@ -23,7 +23,7 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
     await ctx.addInitScript(() => window.__hold = true);
     await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
     const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(300000);
-    await p.goto(base + page + '?dodgeDemo=1&shakeMoment=0' + (process.env.QUERY ? '&' + process.env.QUERY : ''));
+    await p.goto(base + page + '?dodgeDemo=1&shakeMoment=0&parry=0' + (process.env.QUERY ? '&' + process.env.QUERY : ''));
     await p.waitForFunction(() => window.skyAutoDodge && window.skyDodgeDemo && window.skyStartReadiness?.ready && document.body.dataset.skyHumanLoaded === 'true');
     await p.locator('#bStart').click();
     await p.waitForFunction(() => __game.mode === 'play' && document.body.dataset.skyDodgeDemo === 'on');

@@ -20,7 +20,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18901), base = `http://127.0.0.
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     const all = {};
-    for (const [variant, query, film] of [['poses', '?dodgePoses=1&dodgeStyle=0', !process.env.NO_FILM], ['capped', '?dodgePoses=1&layerCap=256&dodgeStyle=0', false]]) {
+    for (const [variant, query, film] of [['poses', '?parry=0&dodgeSlow=0&dodgePoses=1&dodgeStyle=0', !process.env.NO_FILM], ['capped', '?parry=0&dodgeSlow=0&dodgePoses=1&layerCap=256&dodgeStyle=0', false]]) {
       const ctx = await browser.newContext({ locale: 'ja-JP', viewport: { width: 960, height: 540 } });
       await ctx.addInitScript(() => window.__hold = true);
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));

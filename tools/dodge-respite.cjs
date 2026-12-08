@@ -30,7 +30,7 @@ const TARGET = MODE === 'flee' ? { easy: 4, normal: 4, hard: 3, extreme: 3 } : {
       await ctx.addInitScript(id => { window.__hold = true; try { localStorage.setItem('gunrun-challenge-difficulty-v1', id); } catch {} }, level);
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
       const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(300000);
-      await p.goto(base + page + '?dodgeDemo=1&shakeMoment=0&dodgeSlow=0' + (process.env.QUERY ? '&' + process.env.QUERY : ''));
+      await p.goto(base + page + '?dodgeDemo=1&shakeMoment=0&dodgeSlow=0&parry=0' + (process.env.QUERY ? '&' + process.env.QUERY : ''));
       await p.waitForFunction(() => window.skyAutoDodge && window.skyDodgeDemo && window.skyChallenge && window.skyStartReadiness?.ready && document.body.dataset.skyHumanLoaded === 'true');
       await p.locator('#bStart').click();
       await p.waitForFunction(() => __game.mode === 'play' && document.body.dataset.skyDodgeDemo === 'on');

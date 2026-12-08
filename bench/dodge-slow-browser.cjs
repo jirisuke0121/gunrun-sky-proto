@@ -1,5 +1,5 @@
 // 自動のかわしの「決めの一瞬のスロー」を実ページで確かめる（dodge-show.js、docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md 16 章）。
-//   1. 既定は無効（本番の遊びは変えない）。?dodgeSlow=1 と確認用の入口（?dodgeDemo=1）で有効。
+//   1. 12/08 から既定で有効（仮値）。?dodgeSlow=0 で無効。確認用の入口（?dodgeDemo=1）も有効で始まる。
 //   2. 有効のとき：かわしの間に遅い拍が来る・1 回のかわしで延びる実時間は上限以内・着地したあとは 1 に戻り、四隅の暗がりも消える。
 //      ゲームの時間で見ると技は同じ：走りより速くならない（6 m/s）・着地点は「なし」と同じ（0.6 m 以内）・噛まれない。
 //   3. 欄の切り替え（なし／決めの一瞬／全編）が効く。全編は技の間ずっと 0.4 倍。
@@ -71,15 +71,15 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
     };
     const out = {};
 
-    // 1. 既定は無効。?dodgeSlow=1 で有効。
+    // 1. 12/08 から既定で有効（技が出ていない間は遅くしない）。?dodgeSlow=0 で無効（12/07 までの既定）。
     {
       const { ctx, p, errors } = await open('index.html');
       const d = await p.evaluate(() => ({ mode: skyDodgeShow.slowMode, k: [0, 1, 2].map(() => skyTimeScale(1 / 60)), veil: !!document.getElementById('dodgeSlowVeil') }));
-      assert.equal(d.mode, 'off', '既定は無効'); assert.deepEqual(d.k, [1, 1, 1]); assert.equal(d.veil, false);
+      assert.equal(d.mode, 'peak', '既定は有効'); assert.deepEqual(d.k, [1, 1, 1], '技が出ていない間は遅くしない'); assert.equal(d.veil, false);
       assert.deepEqual(errors, []); await ctx.close();
-      const on = await open('index.html?dodgeSlow=1');
-      assert.equal(await on.p.evaluate(() => skyDodgeShow.slowMode), 'peak', '?dodgeSlow=1 で有効');
-      await on.ctx.close();
+      const off = await open('index.html?dodgeSlow=0');
+      assert.equal(await off.p.evaluate(() => skyDodgeShow.slowMode), 'off', '?dodgeSlow=0 で無効');
+      await off.ctx.close();
       const no = await open('index.html?dodgeDemo=1&dodgeSlow=0');
       assert.equal(await no.p.evaluate(() => skyDodgeShow.slowMode), 'off', '?dodgeSlow=0 は入口でも無効');
       await no.ctx.close();
@@ -88,7 +88,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
 
     // 2・3. 確認用の入口：有効で始まる。場面ごとに、なし と 決めの一瞬 を比べる。
     {
-      const { ctx, p, errors } = await open('index.html?dodgeDemo=1&shakeMoment=0');
+      const { ctx, p, errors } = await open('index.html?dodgeDemo=1&shakeMoment=0&parry=0');
       await startDemo(p);
       assert.equal(await p.evaluate(() => skyDodgeShow.slowMode), 'peak', '入口は「決めの一瞬」で始まる');
       await p.waitForFunction(() => document.querySelector('#dodgeDemo [data-slow="peak"]')?.getAttribute('aria-pressed') === 'true');
@@ -149,7 +149,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
 
     // 6. 大きいスロー。
     {
-      const { ctx, p, errors } = await open('index.html?dodgeDemo=1&shakeMoment=0');
+      const { ctx, p, errors } = await open('index.html?dodgeDemo=1&shakeMoment=0&parry=0');
       await startDemo(p);
       assert.equal(await p.evaluate(() => skyDodgeShow.bigMode), 'auto', '大きいスローは「見せ場だけ」で始まる');
       await p.waitForFunction(() => document.querySelector('#dodgeDemo [data-big="auto"]')?.getAttribute('aria-pressed') === 'true');
@@ -236,7 +236,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
 
     // 4. 動きを減らす設定では遅くしない。
     {
-      const { ctx, p, errors } = await open('index.html?dodgeDemo=1&shakeMoment=0', { reducedMotion: 'reduce' });
+      const { ctx, p, errors } = await open('index.html?dodgeDemo=1&shakeMoment=0&parry=0', { reducedMotion: 'reduce' });
       await startDemo(p);
       const run = await p.evaluate(() => window.__runScene('kick', 1));
       assert.ok(run.chosen, '動きを減らす設定でも技は出る'); assert.equal(run.slowSteps, 0, '動きを減らす設定では遅くしない'); assert.equal(run.veilMax, 0);

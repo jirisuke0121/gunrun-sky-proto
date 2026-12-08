@@ -2,7 +2,7 @@
 // 同じ走り方の模型に、ジャンプの押し方だけを変えて 2 分走らせ、噛まれた回数を比べる。実ページ・本物の追手の AI・乱数は固定。
 //   node tools/dodge-rule-bots.cjs --level=normal --seeds=16 --port=8871 [--models=none,mash,…] [--query=&parry=1] [--out=file.json] [--page=index.html]
 // 押し方の模型：
-//   none    何もしない（ジャンプを押さない。自動のかわしだけに任せる）
+//   none    何もしない（ジャンプを押さない。12/08 から既定の判定では噛まれるだけ、?parry=0 では自動のかわしに任せる）
 //   mash    近くに追手が来たら連打（3.5 m 以内に追手がいる間、1 秒に 5 回）
 //   mashAll ずっと連打（1 秒に 5 回）
 //   rhythm  近くに追手が来たら、着地のたびに押す（0.85 秒おき。連打よけに掛からない速さの当てずっぽう）
@@ -100,7 +100,7 @@ const run = ({ model, seed, seconds, reactMean }) => {
   }
   key('Space', 'keyup'); key('KeyW', 'keyup'); g.keys.KeyW = false;
   res.t = Math.round(g.GAME.t * 10) / 10; res.stomps = g.stats.stomps || 0; res.kicks = g.stats.kicks || 0; res.jumps = g.stats.jumps || 0; res.kills = g.stats.kills || 0;
-  res.parries = P?.stats?.parries || 0; res.early = P?.stats?.early || 0; res.cues = P?.stats?.cues || 0;
+  res.parries = P?.stats?.parries || 0; res.airKicks = P?.stats?.airKicks || 0; res.early = P?.stats?.early || 0; res.cues = P?.stats?.cues || 0;
   res.blocked = A?.counts?.blocked || 0; res.cooling = A?.counts?.cooling || 0; res.skipped = A?.counts?.skipped || 0;
   res.survive = res.bites.length >= lives ? res.bites[lives - 1] : seconds;
   return res;
@@ -116,7 +116,7 @@ const run = ({ model, seed, seconds, reactMean }) => {
     const b = mine.map(r => r.bites.length), w = sum(mine, 'windups') || 1;
     console.log([level, model, `噛まれた 中央 ${med(b)}・平均 ${(sum(mine.map(r => ({ n: r.bites.length })), 'n') / mine.length).toFixed(1)}`, `生存 中央 ${med(mine.map(r => r.survive)).toFixed(0)} 秒（2 分持った ${mine.filter(r => r.survive >= seconds).length}/${mine.length}）`,
       `構え ${sum(mine, 'windups')}：噛まれた ${sum(mine.map(r => ({ n: r.bites.length })), 'n')}（うち空中 ${sum(mine, 'air')}・かわしが出せたのに空中 ${sum(mine, 'airReady')}）／自動のかわし ${sum(mine, 'dodged')}／踏み台で取り消し ${sum(mine, 'stompCancel')}／高く浮いて外れ ${sum(mine, 'missHigh')}／離れて外れ ${sum(mine, 'missAway')}／ほか ${sum(mine, 'missOther') + sum(mine, 'cancelled')}`,
-      `押した ${sum(mine, 'presses')}（構えの間 ${sum(mine, 'inWindup')}）・踏み台 ${sum(mine, 'stomps')}・空中キック ${sum(mine, 'kicks')}・落下 ${sum(mine, 'fell')}・合わせた ${sum(mine, 'parries')}（予告の間 ${sum(mine, 'early')}）／合図 ${sum(mine, 'cues')}`].join('\t'));
+      `押した ${sum(mine, 'presses')}（構えの間 ${sum(mine, 'inWindup')}）・踏み台 ${sum(mine, 'stomps')}・空中キック ${sum(mine, 'kicks')}（ゲージ払い ${sum(mine, 'airKicks')}）・落下 ${sum(mine, 'fell')}・合わせた ${sum(mine, 'parries')}（予告の間 ${sum(mine, 'early')}）／合図 ${sum(mine, 'cues')}`].join('\t'));
   }
   if (out) fs.writeFileSync(out, JSON.stringify({ level, file, query, seeds, seconds, rows }, null, 1));
   if (errors.length) console.log('errors', errors.slice(0, 5));

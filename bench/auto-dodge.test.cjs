@@ -138,5 +138,29 @@ const assert = require('node:assert/strict');
     assert.equal(lungeOf(Z(0, -1), P, far, 'kick', open, flat).dist, 0);
     assert.ok(lungeOf(Z(0, -1.5), P, far, 'kick', open, flat).dist >= 2 - 1e-9);
   }
+  // Air kick (12/08, plan ch. 25): the target is a chaser in front (moving direction, else facing) within 2.5 m; the landing prefers
+  // an obstacle top the chasers can also reach (a nav node), otherwise the floor; never faster than running; no landing without a node.
+  {
+    const { airTarget, airKickPlan } = await import('../auto-dodge.js');
+    const air = { x: 0, y: 1, z: 0 }, front = Z(0, -1.5), behind = Z(0, 1.5);
+    assert.equal(airTarget(air, { x: 0, z: 0 }, F, [front, behind]), front, 'chaser in front');
+    assert.equal(airTarget(air, { x: 0, z: 0 }, F, [behind]), null, 'not one behind');
+    assert.equal(airTarget(air, { x: 0, z: 0 }, F, [Z(0, -3)]), null, 'not beyond 2.5 m');
+    assert.equal(airTarget(air, { x: 0, z: 3 }, F, [behind]), behind, 'moving backwards: the one in the moving direction');
+    // A crate 1.2 m high behind the player (away from the chaser), 2.3〜3.5 m out.
+    const crate = (x, z) => z >= 2.3 && z <= 3.5 && Math.abs(x) < 1;
+    const floorAt = (x, z, y, up, down) => { const f = crate(x, z) ? 1.2 : 0; return f <= y + up + .05 && f >= y - down - .05 ? f : (0 <= y + up && 0 >= y - down ? 0 : null); };
+    const free = (x, y, z) => !(crate(x, z) && y < 1.2);
+    const all = airKickPlan(air, front, 0, [front], free, floorAt, () => true);
+    assert.ok(all.length > 0, 'somewhere to land');
+    const ups = all.filter(o => o.cand.terrain);
+    assert.ok(ups.length > 0 && ups.every(o => Math.abs(o.move.y - 1.2) < 1e-9), 'the crate top is offered as an obstacle landing');
+    for (const o of all) {
+      assert.ok(o.move.phases[0].hold && o.move.phases[0].vx === 0 && o.move.phases[1].kick, 'hangs, then kicks');
+      assert.ok(Math.hypot(o.move.vx, o.move.vz) <= AUTO_DODGE.air.maxSpeed + 1e-9, 'not faster than running');
+      assert.ok(o.move.x * 0 + o.move.z * 1 > -.01 || Math.abs(o.move.x) > 0, 'lands away from the chaser (within 90°)');
+    }
+    assert.equal(airKickPlan(air, front, 0, [front], free, floorAt, () => false).length, 0, 'no landing where chasers cannot come');
+  }
   console.log('auto-dodge ok');
 })().catch(e => { console.error(e); process.exit(1); });

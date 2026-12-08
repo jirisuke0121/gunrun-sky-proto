@@ -24,7 +24,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18861), base = `http://127.0.0.
       await ctx.addInitScript(() => { window.__hold = true; try { localStorage.removeItem('sky.autoDodgeSeen'); } catch {} });
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
       const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(240000);
-      await p.goto(base + 'index.html?camera=after&controlpick=0&hookGuide=0&lang=ja');
+      await p.goto(base + 'index.html?camera=after&controlpick=0&hookGuide=0&lang=ja&parry=0&dodgeSlow=0');
       await p.waitForFunction(() => window.skyAutoDodge && window.skyStartReadiness?.ready && document.body.dataset.skyHumanLoaded === 'true');
       await p.locator('#bStart').tap();
       await p.waitForFunction(() => __game.mode === 'play' && __skyInternals.Jt.filter(z => !z.dead).length >= 1 && skyFollowCamera.active);
@@ -161,7 +161,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18861), base = `http://127.0.0.
       await ctx.addInitScript(() => window.__hold = true);
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
       const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(240000);
-      await p.goto(base + 'index.html?lang=en');
+      await p.goto(base + 'index.html?lang=en');   // 既定（12/08 から手動のゲージ「かわし」）
       await p.waitForFunction(() => window.skyAutoDodge && document.body.dataset.skyHumanLoaded === 'true');
       await p.locator('#bStart').click();
       await p.waitForFunction(() => __game.mode === 'play' && document.getElementById('autoDodgeGauge'));
@@ -170,7 +170,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18861), base = `http://127.0.0.
         return { label: el.textContent, barW: Math.round(b.width), barH: Math.round(b.height), old: !!document.getElementById('tAutoDodge'), visible: b.width > 0 && getComputedStyle(el).visibility !== 'hidden' }; });
       await p.screenshot({ path: `${out}/pc.png` });
       console.log('pc', JSON.stringify(g));
-      assert.ok(g.visible && g.barW === 56 && g.barH === 5 && !g.old && g.label === 'Auto dodge', 'PC gauge drawn, translated, old mark gone');
+      assert.ok(g.visible && g.barW === 56 && g.barH === 5 && !g.old && g.label === 'Dodge', 'PC gauge drawn, translated (manual gauge by default), old mark gone');
       assert.deepEqual(errors, []);
       await ctx.close();
     }

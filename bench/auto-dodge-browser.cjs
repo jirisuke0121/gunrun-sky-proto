@@ -15,7 +15,8 @@ const port = Number(process.env.SKY_TEST_PORT || 18821), base = `http://127.0.0.
       await ctx.addInitScript(() => window.__hold = true);
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
       const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
-      await p.goto(base + map, { waitUntil: 'domcontentloaded', timeout: 120000 });
+      await p.goto(base + map + '?parry=0&dodgeSlow=0', {   // 自動のかわし（12/08 から既定は「合わせて押す」）
+      waitUntil: 'domcontentloaded', timeout: 120000 });
       await p.waitForFunction(() => window.skyAutoDodge && document.body.dataset.skyHumanLoaded === 'true', null, { timeout: 180000 });
       await p.locator('#bStart').click();
       await p.waitForFunction(() => __game.mode === 'play' && __skyInternals.Jt.filter(z => !z.dead).length >= 1, null, { timeout: 240000 });
