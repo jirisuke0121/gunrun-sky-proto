@@ -1,7 +1,7 @@
-// 北の線を東へ（facade-line.js、?facade=1）を実ゲームの物理で確かめる。docs/FACADE_LINE_2026-12-08.md
+// 北の線を東へ（facade-line.js、12/08 から既定）を実ゲームの物理で確かめる。docs/FACADE_LINE_2026-12-08.md
 //   node bench/facade-line-browser.cjs
-// 1) 既定の地図は何も変わらない（家・取っ手・追手の取っ手の辺が 0）
-// 2) ?facade=1：家 2 軒・荷揚げ台・手すりの切れ目、取っ手 2 本、追手の取っ手の辺 2 本（網を作る途中で確保・外れ 0）
+// 1) ?facade=0 は前の地図（家・取っ手・追手の取っ手の辺が 0）
+// 2) 既定：家 2 軒・荷揚げ台・手すりの切れ目、取っ手 2 本、追手の取っ手の辺 2 本（網を作る途中で確保・外れ 0）
 // 3) 人がキー入力だけで #110 → 荷揚げ台 → 窓台 → 軒 → 北の倉の屋根 → 隣の家 → 高い通路 を通る
 // 4) 取っ手を使わずに北の倉の屋根へは着かない（中央の屋上の角・南の坂から跳ぶ／荷揚げ台から軒へ直に＝窓台にしか届かない）
 // 5) #110 に置いた追手が、跳んで荷揚げ台 → 取っ手を伝って屋根へ上がってくる（壁登りではなく）。距離の場が取っ手の辺を通る
@@ -61,15 +61,15 @@ const chaser = () => {
   return { field, started: ZH.stats.started - s0, finished: ZH.stats.finished - f0, pillar, roofAt };
 };
 (async () => {
-  const d = await open({ page: 'index.html', port: 8975, query: '&autoDodge=0&campRush=0' });
+  const d = await open({ page: 'index.html', port: 8975, query: '&autoDodge=0&campRush=0&facade=0&hangWalls=0' });
   const r0 = await d.page.evaluate(() => ({ on: SKY_FACADE_LINE.on, built: SKY_FACADE_LINE.built, holds: skyLedgeHang.holds.length, edges: skyZombieHang.stats.edges, reserved: skyZombieHang.reserved,
     boxes: __skyInternals.jn.filter(b => b.facadeLine).length }));
   const e0 = d.errors.slice(); await d.close();
-  check(!r0.on && !r0.built && r0.holds === 0 && r0.edges === 0 && r0.reserved === 0 && r0.boxes === 0, '既定の地図は変わらない（家・取っ手・追手の取っ手の辺 0）', JSON.stringify(r0));
-  const a = await open({ page: 'index.html', port: 8976, query: '&facade=1&autoDodge=0&campRush=0' });
+  check(!r0.on && !r0.built && r0.holds === 0 && r0.edges === 0 && r0.reserved === 0 && r0.boxes === 0, '?facade=0 は前の地図（家・取っ手・追手の取っ手の辺 0）', JSON.stringify(r0));
+  const a = await open({ page: 'index.html', port: 8976, query: '&autoDodge=0&campRush=0&hangWalls=0' });
   const info = await a.page.evaluate(() => ({ built: SKY_FACADE_LINE.built, gate: SKY_FACADE_LINE.gate, boxes: __skyInternals.jn.filter(b => b.facadeLine).length, dress: SKY_FACADE_LINE.dress,
     holds: skyLedgeHang.holds.map(h => h.id), edges: skyZombieHang.stats.edges, reserved: skyZombieHang.reserved, rejects: skyZombieHang.rejects }));
-  check(info.built && info.gate && info.boxes === 5 && info.dress > 0, '?facade=1：家 2 軒・荷揚げ台・手すりの切れ目（当たりの箱 5）と窓・窓台・軒の見た目', JSON.stringify({ boxes: info.boxes, dress: info.dress }));
+  check(info.built && info.gate && info.boxes === 5 && info.dress > 0, '既定：家 2 軒・荷揚げ台・手すりの切れ目（当たりの箱 5）と窓・窓台・軒の見た目', JSON.stringify({ boxes: info.boxes, dress: info.dress }));
   check(info.holds.join() === 'fw-sill,fw-eave' && info.edges === 2 && info.reserved === 2 && !info.rejects.length, '取っ手 2 本・追手の取っ手の辺 2 本（行き・帰り。網を作る途中で確保・外れなし）', JSON.stringify(info));
   await a.page.evaluate(setup); const h = await a.page.evaluate(human);
   check(h.deck.ground && Math.abs(h.deck.y - 4.6) < .05, '#110 の手すりの切れ目から荷揚げ台（4.6 m）へ跳ぶ', JSON.stringify(h.deck));
