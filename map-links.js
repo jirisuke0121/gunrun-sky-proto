@@ -42,10 +42,43 @@
   const BASE_OLD = new URLSearchParams(location.search).get('gantryBase') === 'old';
   info.BASE = BASE;
 
+  // 袋小路の出口（2026-12-08）。docs/DEAD_ENDS_2026-12-08.md の 7 章。?deadEnds=0 で前。
+  // 下段の通路 A2（中央の北、-3.5 m）と東の外周の木の道 B3（-1 m）は、人には入口が 1 つの部屋で、追手は縁のどこからでも出入りする
+  // （A2 の深さ 3.5 m は人がよじ登れる 3.25 m を超え、追手の 3.6 m 以内。B3 は上の台が真上をふさぐ）。A2 は鉄棒の線の真下（落ちても奈落ではない）。
+  // 床は残し、奥の端に上がり口を足す。町にある物だけで作る。
+  //   A2 の東西の端：真ん中の階段と同じ作りの階段（段 0.35 m・奥行き 0.65 m・同じ色。9 段で 3.15 m 上がり、最後の 0.35 m で上の床へ）。
+  //     東：板の北の縁に沿って東へ上がり、橋（0 m、北の外周 ↔ 中央の北の板の道）へ。
+  //     西：建物の北の壁に沿って西へ上がり、西の橋（0 m、北の外周 ↔ 西の地面）と西の地面へ。
+  //     初めは木箱 1.6 m（木箱 → 上の床へ 1.9 m）にしたが、木箱の上で止まって撃つと長く持った（ノーマル 16 回：東 中央 98 秒・2 分 2 回、
+  //     西 中央 120 秒・2 分 12 回。置く前の角の床は 48 秒・0 回）。追手がよじ登る間に撃たれ、狭い木箱の上へ 1 体ずつしか来ないため。
+  //     階段なら追手も走ったまま上がって来る（真ん中の階段と同じ）。
+  //   B3 の東の端：上の台（3.6 m、鉄棒の着地台）が真上をふさいでいるので、台の北の縁の外へ踊り場を出し、木箱を 2 段（1.4 m ずつ）。
+  //     2 段めから上の台・北へ延びる台へ 1.8 m。B3 → 東の端 → 上の台 → 北、と西の端へ戻らずに抜けられる。
+  const DEAD_OFF = new URLSearchParams(location.search).get('deadEnds') === '0';
+  const WOOD = 0x8ea4bd, CRATE = 0x5f9c6c, STAIR = 0xe39a4a;   // 木の板（deck-frame.js が桁と方杖を付ける）・積み荷の木箱（look-pass.js が木の色に塗る）・階段（真ん中の階段と同じ色）
+  // 階段：floor から 9 段。x0 は 1 段めの手前の端、dir は上がる向き（+1 東・-1 西）、z は幅。
+  const stairs = (id, x0, dir, z0, z1, floor = -3.5, bottom = -3.8) => Array.from({ length: 9 }, (_, k) => {
+    const a = +(x0 + dir * .65 * k).toFixed(2), b = +(a + dir * .65).toFixed(2);
+    return { id: `${id}-${k + 1}`, kind: 'stair', box: [Math.min(a, b), bottom, z0, Math.max(a, b), +(floor + .35 * (k + 1)).toFixed(2), z1] };
+  });
+  const DEAD_ENDS = [
+    ...stairs('a2-east-stair', -7.1, 1, -18.35, -16.75),     // x -7.1 → -1.25（橋の西の面 -1.2）
+    ...stairs('a2-west-stair', -26.9, -1, -13.6, -12.05),    // x -26.9 → -32.75（西の橋の東の面 -32.8・建物の北の面 z -12）
+    { id: 'b3-landing', kind: 'board', box: [56.4, -1.3, -1.6, 59.45, -1, 1.25] },
+    { id: 'b3-crate-1', kind: 'crate', box: [56.6, -1, -1.5, 58.1, .4, .5] },
+    { id: 'b3-crate-2a', kind: 'crate', box: [58.2, -1, -1.45, 59.45, .4, .5] },
+    { id: 'b3-crate-2b', kind: 'crate', box: [58.3, .4, -1.35, 59.45, 1.8, .45] },
+  ];
+  info.DEAD_ENDS = DEAD_ENDS; info.deadEndsOff = DEAD_OFF; info.deadEnds = 0;
+
   function build({ ne, jn }) {
     if (!BASE_OLD && jn) {
       const b = jn.find(s => s.type === 'slab' && s.minY === 0 && s.minX === BASE.minX && s.maxX === BASE.maxX && s.minZ === BASE.minZ && s.maxZ === BASE.maxZ && Math.abs(s.maxY - BASE.from) < .01);
       if (b) { b.maxY = BASE.to; info.baseRaised = true; } else console.warn('map links: gantry base not found');
+    }
+    if (!DEAD_OFF) for (const d of DEAD_ENDS) {
+      const [x0, y0, z0, x1, y1, z1] = d.box, b = ne(x0, y0, z0, x1, y1, z1, d.kind === 'board' ? 'beam' : 'slab');
+      b.tint = { board: WOOD, crate: CRATE, stair: STAIR }[d.kind]; b.deadEnd = d.id; info.deadEnds++;
     }
     if (OFF) return null;
     for (const s of STEPS) {
