@@ -66,7 +66,9 @@
         if(!g.freeAt(e.pos.x,e.pos.y+.012,e.pos.z,e.r,e.h)){ladderPenetrations++;if(e.act.pursuitLadder)ownedPenetrations++;}
         for(const other of enemies)if(!other.remove&&other!==e&&Math.hypot(e.pos.x-other.pos.x,e.pos.z-other.pos.z)<e.r+other.r-.1&&Math.min(e.pos.y+e.h,other.pos.y+other.h)-Math.max(e.pos.y,other.pos.y)>.2){ladderBodyOverlaps++;if(other.act?.kind==='ladder')ladderPairOverlaps++;if(e.act.pursuitLadder&&other.act?.pursuitLadder)ownedBodyOverlaps++;}
       }
-      if(arrived[j]===null&&!e.act&&e.onGround&&Math.abs(e.pos.y-goal.y)<.35&&distance(e.pos,goal)<3.5&&skyZombieClimb.clearLine(e,e.pos,goal,true))arrived[j]=g.GAME.t;
+      // 着いたか：同じ床で 3.5 m 以内、間に壁が無い（体の通り道）。大物（半径 0.38・高さ 2.2 m）は、目標の点（ふつうの体で選ぶ）が段の屋根の下の縁にあると、
+      // 0.1 m 以内に立っていても大きな体が隣の段に当たって通り道の判定が通らない（12/08、寺のはしご 1。docs/DEAD_ENDS_2026-12-08.md 11 章）。大物はふつうの体の通り道でも見る。
+      if(arrived[j]===null&&!e.act&&e.onGround&&Math.abs(e.pos.y-goal.y)<.35&&distance(e.pos,goal)<3.5&&(skyZombieClimb.clearLine(e,e.pos,goal,true)||bossCount&&skyBossZombie.bosses.includes(e)&&skyZombieClimb.clearLine({r:.3,h:1.8},e.pos,goal,true)))arrived[j]=g.GAME.t;
       // Measure flow through the upper exit, then clear the destination area.
       // Eight stationary bodies cannot share a narrow balcony indefinitely.
       if(arrived[j]!==null&&(!blockerPoint||j!==0||released)&&!window.ascentRetain){e.remove=true;s.ue.remove(e.m.root);const k=g.zombies.indexOf(e);if(k>=0)g.zombies.splice(k,1);}
