@@ -690,6 +690,32 @@ export function createZombieClimb(game, runtime, flashbang) {
     m.root.updateMatrixWorld(true);
   }
 
+  // 取っ手を伝う追手（zombie-hang.js、12/08）：手足の行き先を外から渡して、柱登りと同じ IK で曲げる。
+  // target(side, hand, out) が false を返した手足は、ふつうの動き（anim）のまま。
+  function limbPose(enemy, target, normal) {
+    const m = enemy.m;
+    if (!m.sk) {
+      let fallback = rigs.get(m);
+      if (!fallback) {
+        fallback = { active: false, entries: [m.armL.arm, m.armR.arm, m.armL.fore, m.armR.fore, m.legL.leg, m.legR.leg, m.legL.shin, m.legR.shin]
+          .map(b => ({ b, q: b.quaternion.clone(), p: b.position.clone() })) }; rigs.set(m, fallback);
+      }
+      for (const e of fallback.entries) { e.q.copy(e.b.quaternion); e.p.copy(e.b.position); }
+      fallback.active = true;
+      m.armL.arm.rotation.x = m.armR.arm.rotation.x = 2.8; m.armL.fore.rotation.x = m.armR.fore.rotation.x = -0.3;
+      m.legL.leg.rotation.x = m.legR.leg.rotation.x = 0.35; m.legL.shin.rotation.x = m.legR.shin.rotation.x = -0.6;
+      return;
+    }
+    const rig = rigFor(enemy);
+    if (rig.limbs.length < 4) return;
+    for (const e of rig.entries) {
+      e.q.copy(e.b.quaternion); e.p.copy(e.b.position);
+      e.b.quaternion.copy(e.rest.q); e.b.position.copy(e.rest.p);
+    }
+    rig.active = true; m.root.updateMatrixWorld(true);
+    for (const [upper, lower, end, side, hand] of rig.limbs) if (target(side, hand, rig.target)) limbIK(rig, upper, lower, end, rig.target, normal, side);
+    m.root.updateMatrixWorld(true);
+  }
   const originalUpdate = ri.prototype.update, originalAnim = ri.prototype.anim;
   ri.prototype.update = function updateWithPillarClimb(dt) {
     window.skyZombieRouting?.beforeStep(this, dt);
@@ -767,6 +793,6 @@ export function createZombieClimb(game, runtime, flashbang) {
     if (approaching) this.act = action;
     if (!this.dead && this.stun <= 0 && !flashbang.blinded(this)) pose(this);
   };
-  return { config, stats, navigationTargets, clearLine, setLineMemo(on) { lineMemoAllowed = !!on; }, get columns() { return columns.size; },
+  return { config, stats, navigationTargets, clearLine, limbPose, setLineMemo(on) { lineMemoAllowed = !!on; }, get columns() { return columns.size; },
     state(enemy) { const t = tracks.get(enemy); return { wait: t?.wait || 0, climbing: enemy.act?.kind === 'pillar', stage: enemy.act?.segments?.[enemy.act.index]?.kind || null, searching: scan?.enemy === enemy }; } };
 }
