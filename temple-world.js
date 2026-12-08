@@ -647,11 +647,13 @@
     //   下に人が立てる面（その面から 1.9 m 以内に軒が来る）がある所は、0.5 m きざみで軒を切る。
     const body = byId('pagoda-body');
     const standBelow = (e, n, lo, hi) => MAP.solids.some(s => s.h1 > lo && s.h1 < hi && e > s.e0 && e < s.e1 && n > s.n0 && n < s.n1);
+    //   12/08：軒の内側の縁の下に縁の床（t<層>-…）が無い所（切り欠き）も切る。外の階段を外すと、切り欠きの前で軒の帯だけが縁から 1.5 m 離れて宙に浮いて見えた（軒の桁にぶら下がって登る所）。
     if (body) for (const top of MAP.tiers.pagoda) { const o = 3.0, w = 0.8, y1 = top - 0.02, y0 = top - 0.52; const E0 = body.e0 - o, E1 = body.e1 + o, N0 = body.n0 - o, N1 = body.n1 + o;
+      const rimTop = MAP.solids.filter(r => /^t\d-/.test(r.id) && Math.abs(r.h1 - top) < 0.01), onRim = (e, n) => !rimTop.length || rimTop.some(r => e > r.e0 - 0.12 && e < r.e1 + 0.12 && n > r.n0 - 0.12 && n < r.n1 + 0.12);
       const inner = [[E0, N0], [E1, N0], [E1, N1], [E0, N1]], outer = [[E0 - w, N0 - w], [E1 + w, N0 - w], [E1 + w, N1 + w], [E0 - w, N1 + w]];
       const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
       for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, k = Math.max(1, Math.round(Math.hypot(inner[j][0] - inner[i][0], inner[j][1] - inner[i][1]) / 0.5));
-        const open = s => [0.15, 0.5, 0.85].some(d => [0.2, 0.5, 0.8].some(u => { const [e, n] = lerp(lerp(inner[i], inner[j], (s + u) / k), lerp(outer[i], outer[j], (s + u) / k), d); return standBelow(e, n, y0 - 1.9, y1 - 0.03); }));
+        const open = s => [0.2, 0.5, 0.8].some(u => !onRim(...lerp(inner[i], inner[j], (s + u) / k))) || [0.15, 0.5, 0.85].some(d => [0.2, 0.5, 0.8].some(u => { const [e, n] = lerp(lerp(inner[i], inner[j], (s + u) / k), lerp(outer[i], outer[j], (s + u) / k), d); return standBelow(e, n, y0 - 1.9, y1 - 0.03); }));
         for (let s = 0; s < k;) { if (open(s)) { s++; continue; } let t = s + 1; while (t < k && !open(t)) t++;
           quad('roof', V(...lerp(outer[i], outer[j], s / k), y0), V(...lerp(outer[i], outer[j], t / k), y0), V(...lerp(inner[i], inner[j], t / k), y1), V(...lerp(inner[i], inner[j], s / k), y1)); s = t; } } }
     // 金堂の下の屋根（当たりは平ら）：外へ 0.8 m 張り出して 0.5 m 下がる軒だけ足す。
@@ -774,11 +776,16 @@
       const lowBodies = [];
       // v20：柱を太く（0.26 → 0.32 m）・間を詰める（3.2 → 2.4 m 以内）。柱の頭に組物（木の色の台）。柱の間の壁に、石の足もと・濃い腰板・朱の横木（内法長押）。?tv=plainwalls で v19 まで。
       const W20 = !TV.has('plainwalls'), PS = W20 ? 0.16 : 0.13, SP = W20 ? 2.4 : 3.2;
-      const post = (e, n, oe, on, eave) => { const base = Math.max(-0.05, topUnder(e + oe * 0.3, n + on * 0.3, eave - 0.9)), top = eave - 0.32; if (top - base < 0.6) return;
+      // 12/08：取っ手の軒の桁（temple-routes.js が足す朱の桁と斗。SKY_HANG_HOLDS はこの見た目を作る前に読み込まれている）の箱（寺の座標）。柱の上の組物が桁を突き抜けないように。
+      const hangBeams = (root.SKY_HANG_HOLDS || []).map(h => { const o = MAP.origin, xs = [h.a[0], h.b[0], h.a[0] + h.n[0] * 0.3, h.b[0] + h.n[0] * 0.3], zs = [h.a[1], h.b[1], h.a[1] + h.n[1] * 0.3, h.b[1] + h.n[1] * 0.3];
+        return { e0: Math.min(...xs) + o.e - 0.15, e1: Math.max(...xs) + o.e + 0.15, n0: o.n - Math.max(...zs) - 0.15, n1: o.n - Math.min(...zs) + 0.15, h0: h.y - 0.47, h1: h.y + 0.02 }; });   // 桁は両端へ 0.1 m 出る
+      const hitBeam = (e0, e1, n0, n1, h0, h1) => hangBeams.find(b => e1 > b.e0 && e0 < b.e1 && n1 > b.n0 && n0 < b.n1 && h1 > b.h0 && h0 < b.h1);
+      const post = (e, n, oe, on, eave) => { const base = Math.max(-0.05, topUnder(e + oe * 0.3, n + on * 0.3, eave - 0.9)); let top = eave - 0.32; if (top - base < 0.6) return;
         if (!blocked(e - oe * 0.2, n - on * 0.2, base + 0.3, top - 0.1)) return;   // 柱の裏に壁が無い＝開口
         if (!TV.has('in8') && !blocked(e - oe * 0.2, n - on * 0.2, base + 0.3, Math.min(top - 0.1, base + 1.8))) return; // 12/05 v9：裏の壁が上の方だけ（口・窓・抜け道の上の鴨居）なら立てない（口の前に柱が立ち、体が抜けた）
-        const c = [e + oe * 0.06, n + on * 0.06]; prism('post', c[0] - PS, c[0] + PS, c[1] - PS, c[1] + PS, base, top);
-        if (W20) { const k = [c[0] + Math.sign(oe) * 0.1, c[1] + Math.sign(on) * 0.1];
+        const c = [e + oe * 0.06, n + on * 0.06], beam = hitBeam(c[0] - 0.47, c[0] + 0.47, c[1] - 0.47, c[1] + 0.47, top - 0.06, eave); if (beam) top = Math.min(top, beam.h0 + 0.02); // 12/08：取っ手の桁の下では組物を出さず、柱は桁の斗の下の面で止める（桁と斗が柱の上の受けになる）
+        prism('post', c[0] - PS, c[0] + PS, c[1] - PS, c[1] + PS, base, top);
+        if (W20 && !beam) { const k = [c[0] + Math.sign(oe) * 0.1, c[1] + Math.sign(on) * 0.1];
           // 12/05（B2）：組物を 2 段に（下に小さな斗、上に壁に沿った肘木）。前の 1 つの台（0.54 角）の中に収める（外に出さない）。?tv=onebracket で前。
           // 12/05 v9：下に立てる床があって頭の高さ（床から 1.95 m 以内）に組物が来る所は、壁から 0.25 m 以内に収める（下の屋根で壁ぎわに立つと頭が組物に埋まった）。
           const flat = !TV.has('in8') && (top - 0.06) - base < 1.95; if (flat) { k[0] = c[0] + Math.sign(oe) * 0.02; k[1] = c[1] + Math.sign(on) * 0.02; }
@@ -829,9 +836,16 @@
       // v20 (2c') 五重塔：各層の縁の裏を濃い色に（下から見ると木の棚に見えた）、縁の外周の下に組物を 1.5 m おき、相輪に輪を 5 つと宝珠。
       if (body && !TV.has('plainwalls')) { for (const top of MAP.tiers.pagoda) { const rs = S.filter(r => r.kind === 'wood' && Math.abs(r.h1 - top) < 0.01 && r.e0 >= body.e0 - 4 && r.e1 <= body.e1 + 4 && r.n0 >= body.n0 - 4 && r.n1 <= body.n1 + 4);
           for (const r of rs) quad('ridge', V(r.e0, r.n0, r.h0 - 0.012), V(r.e1, r.n0, r.h0 - 0.012), V(r.e1, r.n1, r.h0 - 0.012), V(r.e0, r.n1, r.h0 - 0.012));
-          if (!rs.length) continue; const E0 = Math.min(...rs.map(r => r.e0)), E1 = Math.max(...rs.map(r => r.e1)), N0 = Math.min(...rs.map(r => r.n0)), N1 = Math.max(...rs.map(r => r.n1)), y = rs[0].h0;
+          if (!rs.length) continue; const rim = rs.filter(r => /^t\d-/.test(r.id)), rx = rim.length ? rim : rs; // 12/08：並べる線は縁の板だけで決める（三層は登廊の最後の段が東へ 0.48 m 出ていて、東の列が縁の外に並んでいた）
+          const E0 = Math.min(...rx.map(r => r.e0)), E1 = Math.max(...rx.map(r => r.e1)), N0 = Math.min(...rx.map(r => r.n0)), N1 = Math.max(...rx.map(r => r.n1)), y = rx[0].h0;
+          // 12/08：組物の四隅は、縁の床の下か、層の外形の外（角・外周で外へ 0.2 m 出るのは前から）。切り欠きの中には出さず、切り欠きの縁にまたがる物は縁の床の内側へ寄せる（両側がそろう）
+          // ジップの綱（始点・終点の 2.3 m 上、太さ 0.025 m）が組物の中を通る所も避ける（三層の西の切り欠きの綱が四層の組物を 2〜3 cm かすめていた）
+          const cable = (e, n) => MAP.zips.some(Z => { const A = [Z.a[0], Z.a[1], Z.a[2] + 2.3], B = [Z.b[0], Z.b[1], Z.b[2] + 2.3], L = Math.hypot(B[0] - A[0], B[1] - A[1]), m = Math.ceil(L / 0.05);
+            if (Math.min(A[0], B[0]) > e + 0.25 || Math.max(A[0], B[0]) < e - 0.25 || Math.min(A[1], B[1]) > n + 0.25 || Math.max(A[1], B[1]) < n - 0.25) return false;
+            for (let i = 0; i <= m; i++) { const t = i / m, ce = A[0] + (B[0] - A[0]) * t, cn = A[1] + (B[1] - A[1]) * t, ch = A[2] + (B[2] - A[2]) * t; if (Math.abs(ce - e) < 0.23 && Math.abs(cn - n) < 0.23 && ch > y - 0.36 && ch < y + 0.04) return true; } return false; });
+          const fits = (e, n) => !cable(e, n) && [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]].every(([de, dn]) => { const x = e + de, z = n + dn; return x < E0 || x > E1 || z < N0 || z > N1 || rx.some(r => x > r.e0 - 0.05 && x < r.e1 + 0.05 && z > r.n0 - 0.05 && z < r.n1 + 0.05); });
           for (const [a, b, fixed, ns] of [[E0, E1, N0 + 0.35, false], [E0, E1, N1 - 0.35, false], [N0, N1, E0 + 0.35, true], [N0, N1, E1 - 0.35, true]]) { const k = Math.round((b - a) / 1.5);
-            for (let i = 0; i <= k; i++) { const t = a + (b - a) * i / k, [e, n] = ns ? [fixed, t] : [t, fixed];
+            for (let i = 0; i <= k; i++) { const t0 = a + (b - a) * i / k, t = [0, -0.1, 0.1, -0.2, 0.2, -0.3, 0.3, -0.4, 0.4].map(d => t0 + d).find(t => ns ? fits(fixed, t) : fits(t, fixed)); if (t === undefined) continue; const [e, n] = ns ? [fixed, t] : [t, fixed];
               if ([[0, 0], [-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]].some(([de, dn]) => standBelow(e + de, n + dn, y - 0.32 - 1.9, y - 0.32))) continue; // 12/04：下を階段が通る所は出さない（階段を上る人の頭が組物に埋まった）
               if (SURF && !TV.has('onebracket')) { const he = ns ? 0.13 : 0.2, hn = ns ? 0.2 : 0.13; block1('wood', e - 0.11, e + 0.11, n - 0.11, n + 0.11, y - 0.32, y - 0.17); block1('wood', e - he, e + he, n - hn, n + hn, y - 0.17, y); } // 12/05（B2）：2 段（下に斗、上に縁に沿った肘木）
               else prism('wood', e - 0.2, e + 0.2, n - 0.2, n + 0.2, y - 0.32, y); } } }
