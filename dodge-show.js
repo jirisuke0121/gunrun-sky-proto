@@ -23,7 +23,7 @@
 //      スローそのものが既定で無効なので、これも既定の遊びには出ない。
 // 動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさず、スローもしない。
 // `?dodgeShow=0` で全部外す（12/06 夕方までの見え方）。
-import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261208-attack-v1';
+import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261208-aim-v1';
 const query = new URLSearchParams(location.search);
 const off = query.get('dodgeShow') === '0';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -345,24 +345,30 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   // 噛む時刻と届く距離はエンジンのまま（構え 0.3 s・1.3 m）。反応（よろけ・転び）の最中の追手は、そちらを優先する。
   // 合図が消えたとき、噛む瞬間まで来ていたら（噛まれた・届かず空を切った）手を届かせたまま 0.35 s で戻す（after）。
   let wind = null;
+  const aimOn = new URLSearchParams(location.search).get('biteAim') !== '0';   // 手を人の位置へ向ける（24.1）。?biteAim=0 で前
   function paintWindup() {
     const info = window.skyParry?.wind, z = info?.z, t = now();
-    if (wind && (wind.z !== z || reacts.has(wind.z))) {
+    const drop = () => { if (wind.r.st) stumble?.release(wind.z, wind.r); wind = null; };
+    // 噛んだ後の手の残しは 0.35 s で終わる（同じ追手がまた構えたら、次の溜めを描く）。転び・倒れたら、そちらへ。
+    if (wind?.after && (t - wind.after >= WINDUP_TIME.after || t < wind.after || reacts.has(wind.z) || wind.z.dead)) drop();
+    if (wind && !wind.after && (wind.z !== z || reacts.has(wind.z))) {
       const end = !reacts.has(wind.z) && !wind.z.dead && (wind.last?.left ?? 1) < .08;
-      if (end && !wind.after) { wind.after = t; stats.bites = (stats.bites || 0) + 1; }
-      if (!end || wind.z === z || t - wind.after >= WINDUP_TIME.after) { if (wind.r.st) stumble?.release(wind.z, wind.r); wind = null; }
+      if (end) { wind.after = t; stats.bites = (stats.bites || 0) + 1; }   // 手は噛んだ瞬間の人の位置（wind.aim）のまま
+      else drop();
     }
     if (wind?.after) {
       const a = windupAt(1, { after: t - wind.after });
-      wind.r.fixed = a;
+      wind.r.fixed = Object.assign(a, { aim: wind.aim });
       if (stumble?.apply(wind.z, wind.r, t - wind.r.t0, 1)) wind.last = { name: 'bite', w: +a.w.toFixed(2), p: 1, left: 0 };
       return;
     }
     if (!stumble || !z || reacts.has(z) || !z.m?.root) return;
     if (!wind) wind = { z, r: { fixed: null, dx: 0, dz: 0, t0: t } };
     const c = sky()?.c, dist = c?.pos && z.pos ? Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) : NaN;
-    const { pose, w } = windupAt(info.p, { left: info.left, dist });
-    wind.r.fixed = { pose, w };
+    const { pose, w, aimW } = windupAt(info.p, { left: info.left, dist });
+    // 手の行き先：人の今の位置（足。高さは stumble-pose.js が体のうち手に近い所を選ぶ。跳んでいる・横へ動いている人へも手を向ける。見た目だけ）。
+    if (c?.pos && aimOn) (wind.aim ||= c.pos.clone()).copy(c.pos);
+    wind.r.fixed = { pose, w, aimW, aim: c?.pos && aimOn ? wind.aim : null };
     if (!stumble.apply(z, wind.r, t - wind.r.t0, 1)) return;
     stats.windups = (stats.windups || 0) + 1; wind.last = { name: pose.name, w: +w.toFixed(2), p: +info.p.toFixed(2), left: +(info.left ?? 0).toFixed(3) };
   }
@@ -562,6 +568,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     act = null; beat = null; pre = null; lastK = 1; orbitK = orbitNow = leadK = 0; veil(0); biteSeen = new WeakMap();
     for (const [z, r] of reacts) { const root = z.m?.root; if (root) { if (r.st) stumble?.release(z, r); root.rotation.set(0, Number.isFinite(z.yaw) ? z.yaw : root.rotation.y, 0); if (root.position.y === r.y) root.position.y += r.dy; } }
     reacts.clear();
+    if (wind) { if (wind.r.st) stumble?.release(wind.z, wind.r); wind = null; }
     if (countEl) countEl.hidden = true;
   }
 
