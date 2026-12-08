@@ -333,7 +333,7 @@
       // Assume the fastest approach, including the short attack acceleration.
       // Slow beams and lost-sight wandering must not manufacture a safe route.
       const speed = p.maxSpeed * speedScale() * 1.2, h = edge.climb || 0; // = range(p).end * 1.2, without an object per edge
-      if (edge.kind === 6) return window.skyLeapOK?.(edge) ? .28 : Infinity;
+      if (edge.kind === 6) return window.skyLeapOK?.(edge) ? .28 : edge.gap ? .48 + edge.len / 12 : Infinity; // edge.gap：zombie-gaps.js
       if (edge.kind === 7) return .3 + Math.sqrt(2 * Math.max(0, edge.fall || 0) / game.U.gravity);
       if (edge.kind === 5) return h / ladderSpeed + .8;
       if (edge.kind === 1) return (.45 + .38 * h) * (h > 1.4 ? 1.8 : 1) + Math.max(0, edge.len - 1.6) / speed;

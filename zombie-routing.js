@@ -2,7 +2,8 @@
 // trajectory for planning and execution, with a swept body and real landing.
 export function traversalPoint(a, t) {
   const blend = v => v * v * (3 - 2 * v), mix = (x, y, v) => x + (y - x) * v;
-  if (a.kind === 'leap') return { x: mix(a.sx, a.tx, t), y: mix(a.sy, a.ty, t) + a.arc * Math.sin(Math.PI * t), z: mix(a.sz, a.tz, t) };
+  // fall：下へ跳ぶ隙間の辺（zombie-gaps.js）。高さを t³ で下げる＝跳び上がって縁を越えてから落ちる（まっすぐ下げると踏み切りの段・床の縁に体が当たる）
+  if (a.kind === 'leap') return { x: mix(a.sx, a.tx, t), y: mix(a.sy, a.ty, a.fall ? t * t * t : t) + a.arc * Math.sin(Math.PI * t), z: mix(a.sz, a.tz, t) };
   const across = Math.min(1, t / .25), fall = Math.max(0, (t - .25) / .75);
   return { x: mix(a.sx, a.tx, blend(across)), y: a.sy + (a.lift ?? .5) * Math.sin(Math.PI * across * .5) * (1 - fall) + (a.ty - a.sy) * fall * fall,
     z: mix(a.sz, a.tz, blend(across)) };
@@ -18,7 +19,10 @@ export const LEAP_LOAD = Object.freeze({
 export const leapLoad = () => LEAP_LOAD[window.skyChallenge?.id] || null;
 
 export function createZombieRouting(game, runtime, climb, flashbang) {
-  const config = Object.freeze({ jump: 4.3, rise: 1.2, drop: 64, dropAcross: 3.2, lookAhead: 8, flankDetour: 2.5 });
+  // gapJump・gapDrop：人が跳べる隙間に足した跳びの辺（edge.gap、zombie-gaps.js）だけの上限（点から点の長さ・下る高さ）
+  const config = Object.freeze({ jump: 4.3, rise: 1.2, drop: 64, dropAcross: 3.2, lookAhead: 8, flankDetour: 2.5, gapJump: 7.6, gapDrop: 6.2 });
+  const leapOK = (edge, across, dy, slack = 0) => edge.gap ? across <= config.gapJump + slack && dy <= config.rise + slack && -dy <= config.gapDrop + slack
+    : across <= config.jump + slack && Math.abs(dy) <= config.rise + slack;
   const stats = { checked: 0, shortcuts: 0, boundedFlanks: 0, jumps: 0, drops: 0, blocked: 0, interrupted: 0, maxValidationMs: 0, slowedLeaps: 0, fellShort: 0 };
   const { nodes, E: edges, out } = runtime.NAV;
   const plans = new WeakMap(), direct = new WeakMap();
@@ -42,12 +46,12 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
       runtime.near(p.x + x, p.z + z, p.x + x, p.z + z).some(b => !b.off &&
         Math.abs(b.maxY - p.y) < .08 && p.x + x >= b.minX && p.x + x <= b.maxX && p.z + z >= b.minZ && p.z + z <= b.maxZ));
   }
-  function action(from, to, kind) {
+  function action(from, to, kind, edge) {
     const length = Math.hypot(to.x - from.x, to.z - from.z), fall = from.y - to.y;
     return { kind: kind === 6 ? 'leap' : 'jumpdown', sx: from.x, sy: from.y, sz: from.z,
       tx: to.x, ty: to.y + .002, tz: to.z, t: 0, wait: .18,
       dur: kind === 6 ? .3 + length / 12 : .3 + Math.sqrt(2 * Math.max(0, fall) / game.U.gravity),
-      arc: 1.3 + Math.max(0, -fall) * .5, pursuitTraversal: true };
+      arc: 1.3 + Math.max(0, -fall) * .5, fall: !!edge?.gap && kind === 6 && fall > .45, pursuitTraversal: true };
   }
   function sweep(body, a, centreSupport = false) {
     const target = { x: a.tx, y: a.ty, z: a.tz };
@@ -105,9 +109,10 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
   }
   function validate(edge) {
     const begin = performance.now(), from = nodes[edge.from], to = nodes[edge.to];
-    let valid = !!from && !!to && (edge.kind === 6 ? edge.len <= config.jump && Math.abs(to.y - from.y) <= config.rise
+    let valid = !!from && !!to && (edge.kind === 6 ? leapOK(edge, edge.len, to.y - from.y)
       : edge.len <= config.dropAcross && from.y - to.y > .1 && from.y - to.y <= config.drop);
-    if (valid) valid = landing(from) && sweep(standing, action({ ...from, y: from.y + .003 }, to, edge.kind));
+    // 隙間の辺（edge.gap）は、細い板の縁の点からも跳ぶ（点は網が床の上に置いた物）
+    if (valid) valid = (edge.gap || landing(from)) && sweep(standing, action({ ...from, y: from.y + .003 }, to, edge.kind, edge));
     stats.checked++; stats.maxValidationMs = Math.max(stats.maxValidationMs, performance.now() - begin);
     return valid;
   }
@@ -132,7 +137,7 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     // take-off cue and the existing recovery after a higher drop.
     const load = edge.kind === 6 ? leapLoad() : null, gravity = game.U.gravity;
     if (entry.costLoad !== load || entry.costGravity !== gravity) {
-      const a = action(nodes[edge.from], nodes[edge.to], edge.kind);
+      const a = action(nodes[edge.from], nodes[edge.to], edge.kind, edge);
       // A failed leap costs about ten seconds of climbing back (60 in walking-field units).
       entry.cost = (a.wait + a.dur * (load?.slow || 1) + (edge.kind === 7 ? .55 : 0)) * 6 + (load ? load.fail * 60 : 0);
       entry.costLoad = load; entry.costGravity = gravity;
@@ -185,9 +190,9 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     const from = nodes[edge.from], to = nodes[edge.to];
     if (!enemy.onGround || enemy.h < 1 || Math.hypot(enemy.pos.x - from.x, enemy.pos.z - from.z) > 1.1 || Math.abs(enemy.pos.y - from.y) > .35) return false;
     const across = Math.hypot(to.x - enemy.pos.x, to.z - enemy.pos.z);
-    if (!landing(enemy.pos, enemy.r) || (edge.kind === 6 ? across > config.jump + .4 || Math.abs(to.y - enemy.pos.y) > config.rise + .1
+    if (!(edge.gap || landing(enemy.pos, enemy.r)) || (edge.kind === 6 ? (edge.gap ? !leapOK(edge, across, to.y - enemy.pos.y, .4) : across > config.jump + .4 || Math.abs(to.y - enemy.pos.y) > config.rise + .1)
       : across > config.dropAcross + .4 || enemy.pos.y - to.y > config.drop + .35)) return false;
-    const a = action(enemy.pos, to, edge.kind);
+    const a = action(enemy.pos, to, edge.kind, edge);
     if (!sweep(enemy, a)) {
       runtime.jamNavigationEdge?.(enemy.edge, game.ceRef() + 20); enemy.edge = -1; enemy.navT = 0; stats.blocked++; return false;
     }
