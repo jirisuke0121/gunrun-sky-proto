@@ -4,6 +4,7 @@
 //   4 連打・空中で押した入力は数えない   5 地面からの踏み台は出ない。空中で押すとゲージを使う空中キック（ゲージが空・連打では出ない）   6 構えの長さの見比べ
 //   7 12/08 から既定・?parry=0 と調整の URL は記録 channel:dev・確認用の入口の欄とキー 7   8 寺でも同じ   9 3 ページのエンジンの入口が同じ
 //   10 噛みつきの見せ方（溜め → 飛びかかり → 噛みつき → 噛んだ後。噛む時刻はエンジンのまま）・同じ追手の 2 回めも描く・合わせたら転びへ続く
+//   11 最初の合わせたかわしの言葉は「合図に合わせてかわした」（「自動でかわした」と言わない）
 // 位置は決め打ち。人が合わせられるか（0.3 s で足りるか）は測っていない。
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { spawn } = require('node:child_process'), { chromium } = require('playwright');
@@ -87,6 +88,8 @@ async function open(browser, url, wait) {
         P.cool = 0;   // 1〜7 は合わせた後の待ちなし（待ちは 8 で見る）
         // 1. 構えの間に押す
         t.scene(-.9); out.w1 = t.untilWindup(); t.step(8); out.cue1 = t.state(); t.press(); out.a1 = t.state(); out.beat1 = !!skyDodgeShow.beat || skyDodgeShow.stats.beats > 0;
+        // 最初の 1 回の言葉（O8）：合わせたかわしは「合図に合わせてかわした」（12/08 から自動のかわしは無いので「自動でかわした」と言わない）。
+        out.note1 = { text: document.getElementById('autoDodgeNote')?.textContent ?? null, manualSeen: localStorage.getItem('sky.parryDodgeSeen'), autoSeen: localStorage.getItem('sky.autoDodgeSeen') };
         out.land1 = t.land(); out.b1 = t.state();
         // 比べる：今までの作り（判定を切る）で押さない → 自動（今の強さ）
         P.on = false; t.scene(-.9); t.untilWindup(); let old = null; t.step(30, () => { if (!old && skyAutoDodge.flying) old = t.state(); }); out.a2old = old; t.land(); P.on = true;
@@ -188,6 +191,7 @@ async function open(browser, url, wait) {
       assert.ok(r.land1 > 0 && r.b1.life === 3, `${tag}: 噛まれずに着地（${r.land1}）`);
       assert.equal(r.b1.ready, true, `${tag}: 自動のかわしのクールダウンは使わない`);
       assert.equal(r.a1.stomps, 0);
+      assert.deepEqual(r.note1, { text: '合図に合わせてかわした', manualSeen: '1', autoSeen: null }, `${tag}: 最初の合わせたかわしの言葉 ${JSON.stringify(r.note1)}`);
       // 2
       assert.ok(!r.a2.auto && r.a2.life === 2 && r.a2.noAuto >= 1, `${tag}: 押さなければ噛まれる（自動のかわしは無い） ${JSON.stringify(r.a2)}`);
       // よろけ＝技の時間＋秒数（今の強さ 1.7 s）。
