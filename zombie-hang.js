@@ -211,7 +211,7 @@
       const y = c.pos.y; c.pos.y = this.pos.y;   // 高さはここで決めた。あとの決まり（無敵・分身・見失い）と横の届きは元の処理で
       try { return touchBase.call(this, t + .4); } finally { c.pos.y = y; }
     };
-    Object.assign(root.skyZombieHang, { enabled: true, routes, addRoutes, owned: e => owned.get(e) || null, state: Z.state, playerTarget });
+    Object.assign(root.skyZombieHang, { enabled: true, routes, addRoutes, owned: e => owned.get(e) || null, state: Z.state, playerTarget: CHASE ? playerTarget : null });
     attachReserved();
     // 網を作ったあとで置かれた道（ページが navHook を呼ばないなど）は、読み込みのあとで足す
     const late = (root.SKY_HANG_ROUTES || []).filter(r => !routes.includes(r));
