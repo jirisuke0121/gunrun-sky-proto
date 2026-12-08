@@ -7,7 +7,21 @@
 (function (root) {
   const OFF = new URLSearchParams(location.search).get('hang') === '0';
   const stats = { edges: 0, rejected: 0, started: 0, finished: 0, interrupted: 0, waited: 0 }, rejects = [];
-  root.skyZombieHang = { stats, rejects, enabled: false, routes: [], state: () => null };
+  root.skyZombieHang = { stats, rejects, enabled: false, routes: [], reserved: 0, state: () => null };
+  // 経路の辺は、ページが経路の網を作る途中（はしごの辺のすぐあと）で確保する（index.html が navHook を呼ぶ）。
+  // 追手の距離の場（so）は網ができた時点の配列で回るので、読み込みのあとで足した辺は場に入らない
+  // （その場合、追手は辺の入口に立ったときにしか選ばない）。中身（動きの部品・当たりの確かめ）は読み込みのあとで付け、
+  // 付くまで・確かめで外れた辺は通れない（費用が無限）。
+  if (!OFF) root.skyZombieHang.navHook = (nav, add, nodeAt) => {
+    for (const route of root.SKY_HANG_ROUTES || []) for (const [a, b, dir] of [[route.from, route.to, 'fwd'], route.oneWay ? null : [route.to, route.from, 'back']].filter(Boolean)) {
+      const na = nodeAt(a[0], a[1] + .1, a[2]), nb = nodeAt(b[0], b[1] + .1, b[2]);
+      if (na < 0 || nb < 0 || na === nb) continue;
+      const A = nav.nodes[na], B = nav.nodes[nb];
+      add(A, B, 5, Math.max(0, B.y - A.y), Math.hypot(B.x - A.x, B.z - A.z));
+      Object.assign(nav.E[nav.E.length - 1], { hangRoute: route, hangDir: dir, hangFrom: a, hangTo: b });
+      root.skyZombieHang.reserved++;
+    }
+  };
   addEventListener('load', () => {
     const Z = root.skyZombieLadders, G = root.__game, I = root.__skyInternals, H = root.skyLedgeHang, climb = root.skyZombieClimb;
     const routes = [];
@@ -51,6 +65,23 @@
       blockedAt = { type: 'end', p: prev };
       return climb.clearLine(body, prev, prev, true);
     }
+    // 網を作る途中で確保した辺に、動きの部品を付ける
+    function attachReserved() {
+      const parts = new Map();
+      NAV.E.forEach((edge, id) => {
+        const route = edge.hangRoute; if (!route) return;
+        if (!routes.includes(route)) routes.push(route);
+        if (!parts.has(route)) parts.set(route, partsOf(route));
+        const fwd = parts.get(route); if (!fwd) { stats.rejected++; rejects.push({ route: route.id, why: 'no-hold' }); return; }
+        const list = edge.hangDir === 'fwd' ? fwd : fwd.slice().reverse().map(p => ({ ...p, rev: true })), a = edge.hangFrom, b = edge.hangTo;
+        const A = NAV.nodes[edge.from], B = NAV.nodes[edge.to];
+        const why = Math.hypot(A.x - a[0], A.z - a[2]) > .9 || Math.hypot(B.x - b[0], B.z - b[2]) > .9 ? 'far-node' : valid(list) ? '' : 'blocked:' + JSON.stringify(blockedAt);
+        if (why) { stats.rejected++; rejects.push({ route: route.id, why, a, b }); return; }
+        edge.hang = { route, parts: list, total: list.reduce((s, p) => s + p.dur, 0), entry: P(...a), exit: P(...b) };
+        route.edges = (route.edges || []).concat(id); stats.edges++;
+      });
+    }
+    // 読み込みのあとで足す道（試しの道）。距離の場には入らない（上の注）
     function addRoutes(list) { for (const route of list) {
       routes.push(route);
       const fwd = partsOf(route); if (!fwd) { stats.rejected++; rejects.push({ route: route.id, why: 'no-hold' }); continue; }
@@ -73,7 +104,7 @@
     const eligible = e => Z.enabled() && G.mode === 'play' && !G.GAME.over && live(e) && !e.rise && !e.fall && !e.guard && e.spawnT <= 0 && !(e.stun > 0) &&
       !root.skyFlashbang?.blinded?.(e);
     const base = { edgeCost: Z.edgeCost, start: Z.start, step: Z.step, queueDelay: Z.queueDelay, waypoint: Z.waypoint, state: Z.state };
-    Z.edgeCost = (edge, stalker = false) => edge?.hang ? (!Z.enabled() || stalker ? Infinity : edge.hang.total * fieldScale + (edge.jamT > G.time ? 80 : 0)) : base.edgeCost(edge, stalker);
+    Z.edgeCost = (edge, stalker = false) => edge?.hangRoute && !edge.hang ? Infinity : edge?.hang ? (!Z.enabled() || stalker ? Infinity : edge.hang.total * fieldScale + (edge.jamT > G.time ? 80 : 0)) : base.edgeCost(edge, stalker);
     Z.queueDelay = (enemy, edge) => edge?.hang ? (busy(enemy, edge) ? 1.2 : 0) : base.queueDelay(enemy, edge);
     Z.waypoint = (enemy, edge) => edge?.hang ? edge.hang.entry : base.waypoint(enemy, edge);
     Z.state = enemy => { const a = owned.get(enemy); return a ? { climbing: true, hanging: true, phase: a.index, part: a.parts[a.index]?.type, blocked: 0, queued: false } : base.state(enemy); };
@@ -87,6 +118,7 @@
       return false;
     }
     Z.start = (enemy, edge) => {
+      if (edge?.hangRoute && !edge.hang) return false;
       if (!edge?.hang) return base.start(enemy, edge);
       if (!eligible(enemy) || enemy.act || !enemy.onGround || enemy.stalker) return false;
       const e = edge.hang.entry;
@@ -163,6 +195,9 @@
       }, tmpN);
     };
     Object.assign(root.skyZombieHang, { enabled: true, routes, addRoutes, owned: e => owned.get(e) || null, state: Z.state });
-    addRoutes(root.SKY_HANG_ROUTES || []);
+    attachReserved();
+    // 網を作ったあとで置かれた道（ページが navHook を呼ばないなど）は、読み込みのあとで足す
+    const late = (root.SKY_HANG_ROUTES || []).filter(r => !routes.includes(r));
+    if (late.length) addRoutes(late);
   });
 })(window);
