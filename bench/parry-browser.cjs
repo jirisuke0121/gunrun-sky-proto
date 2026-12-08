@@ -16,7 +16,11 @@ const tools = () => {
   g.S.sendLog = false; g.S.autoFire = g.S.aimAuto = false; g.S.gunOn = false;
   g.GAME.spawnT = g.GAME.surgeT = 1e9; g.SCR.off = g.PACE.off = g.MARK.off = true; if (g.STALK) g.STALK.spawned = true;
   const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code }));
+  // 追手の種類はゲームの最初の 1 歩で決まり、ノーマル以上は 6 体に 1 体が犬（zombie-types.js。乱数）。噛みつきの溜め（10）を描くのは
+  // 人の骨格だけ（犬はまだ。設計書 24 章）なので、犬を引いた回は 10 の名前が空になって落ちていた。種類をここで決め、犬を引かせない。
+  { const rnd = Math.random; Math.random = () => 1; try { window.skyZombieTypes.tick(); } finally { Math.random = rnd; } }
   const alive = s.Jt.filter(z => !z.dead), Z = alive[0];
+  if (Z.dog) throw new Error(`検査の追手が犬（${Z.kind}）`);
   for (const z of alive.slice(1)) z.dead = true;
   const floorAt = (x, z, y) => s.near(x - .05, z - .05, x + .05, z + .05).some(b => b.solid && !b.off && b.type !== 'mono' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && Math.abs(b.maxY - y) < .3);
   const openDirs = (x, y, z) => { let n = 0; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, ux = Math.sin(a), uz = Math.cos(a); let ok = true;
