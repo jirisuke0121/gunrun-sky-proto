@@ -10,6 +10,11 @@
   - `bench/guided-intro-parity-browser.cjs`（12/05 夜から赤）：緊急退避のボタンは本編だけ小さく薄くなる（12/07。入門はわざと前の見た目）ので本編を `?rescueUrge=0` で比べる。ボタンの移り変わりを止め、使える・使えない（開幕の飛行の後かどうかで揺れる）は見た目にそろえて記録だけにした。
   - `bench/zombie-ascent-browser.cjs`（12/05 夜から赤）：失敗は全部、引退した渓谷。地図を旧市街と寺に（`ASCENT_MAPS=canyon` で渓谷）。大物の場面は 12/06 から `request()` の後でしか出ない（`bench/zombie-ascent-scenarios.js`）。
   - `bench/zombie-ascent-browser.cjs` の大物・付きまといは旧市街だけで回す（`.github/workflows/nav-watch.yml`）。**寺のはしご 1（x −35, z 14）で付きまといが登り口の手前を行き来し、大物 1 体も 3 m 手前で跳ぶ・降りるをくり返す**（12/08 の寺の経路の前から。直していない。`docs/DEAD_ENDS_2026-12-08.md` 9 章）。ふつうの追手は両方の地図の全部のはしごで上へ着く。
+  - `bench/zombie-routing-browser.cjs`：地図は旧市街だけ（canyon.html は旧市街へ転送するので、渓谷の場面が旧市街の絵になって落ちていた）。
+  - `bench/guided-bar-handoff-browser.cjs`：12/05 から PC でも入門の始めにカメラを選ぶ（`guided-choice.js`）。PC はクリックで選ぶ。
+- **まだ赤い（前から。直していない）**：
+  - `bench/pursuit-audit.cjs`（`AUDIT_SET=recovery`）：記録してある 3 つの場面の始めの位置が、今の町では物と重なる（`region-1:0:0-1` の追手 (12, 8, −3)、`no-node--2:0:3-1` の追手 (−9, 9.1, 6)、`no-node--4:2:1--1` の走者 (−25.2, 2.8, 17.8)）。12/06〜12/08 の物を外しても同じ。12/05 にはもう落ちていた。場面の位置を今の町に合わせて取り直す要る。
+  - `bench/practice-browser.cjs`（12/05 に CI で「DASH の速度 +0%」で落ちた。今回は見ていない）。
 - 時計の検査（`bench/dawn-clock-browser.cjs`）は測る瞬間の画面で揺れる（CI と手元で別の所で落ち、2 回めは通った）。直していない。
 - 検査の CI（はしご・入門・走り・時計・点数・ぶら下がり）は PR か手動でしか走らない。今回は作業ブランチで手動で走らせた。
 
