@@ -46,16 +46,29 @@ const FIELDS = Object.keys(POSES.grab);
 
 // 反応の種類と向きから、時間割（[秒, 姿勢の名前]）を作る。dur はよろけの長さ。variant は 0〜1 の乱数 3 つ（形・速さ・左右）。
 // 噛みつきの溜め（12/08、設計書 21.7。parry.js の合図と同じ時間）：噛む前に、膝を曲げて沈み、両腕を前上へ上げる（溜め）→
-// 噛みつきの瞬間に前へ伸びて腕を突き出す（飛びかかり）。合図の 1 体だけ。見た目だけで、噛む時刻・位置・当たりは同じ。
+// 前へ伸びて腕を突き出す（飛びかかり）→ 噛む瞬間に人の肩へ手が届く（噛みつき。設計書 24 章）。合図の 1 体だけ。
+// 見た目だけで、噛む時刻（エンジンの構え 0.3 s）・届く距離（1.3 m）・位置・当たりは同じ＝噛みつきの当たりやすさは変わらない。
 export const WINDUP = Object.freeze({
   coil: P({ phi: .42, b: .8, a: -.05, step: .45, kL: .9, kR: .9, hLx: .44, hLy: .12, hRx: .4, hRy: .2, head: .45 }),
   lunge: P({ phi: .66, b: .9, a: .16, step: .6, hLx: .72, hLy: .06, hRx: .68, hRy: -.02, head: .3 }),
+  strike: P({ phi: .9, b: .86, a: .3, step: .3, fLx: .3, fRx: -.18, kL: .3, kR: .7, hLx: .86, hLy: .04, hRx: .84, hRy: -.04, head: .2 }),
 });
+// 時間割（噛む瞬間までの秒数）：溜め（0.25 s より前）→ 飛びかかり（0.25 → 0.06 s）→ 噛みつき（最後の 0.06 s）。
+// 噛んだ後（after：噛んでからの秒数）は手を届かせたまま 0.35 s で戻す。
+export const WINDUP_TIME = Object.freeze({ lunge: .25, strike: .06, hold: .12, after: .35 });
 const mix = (a, b, t) => { const o = {}; for (const k in a) o[k] = typeof a[k] === 'number' ? a[k] + (b[k] - a[k]) * t : a[k]; return o; };
-// p：0＝合図の始まり、1＝噛みつきの瞬間。{ pose, w }（w：姿勢を効かせる割合）。
-export function windupAt(p) {
-  const t = smooth(.72, 1, p);
-  return { pose: Object.assign(mix(WINDUP.coil, WINDUP.lunge, t), { name: t > .5 ? 'lunge' : 'coil' }), w: smooth(0, .28, p) };
+// p：0＝合図の始まり、1＝噛みつきの瞬間。o.left：噛む瞬間までの秒数（無ければ p から。合図 0.5 s として）。
+// o.dist：人までの横の距離（m。遠いほど腰を前へ出して手を届かせる）。o.after：噛んでからの秒数（手を届かせたまま戻す）。
+// { pose, w }（w：姿勢を効かせる割合）。
+export function windupAt(p, o = {}) {
+  const T = WINDUP_TIME, left = Number.isFinite(o.left) ? o.left : (1 - p) * .5;
+  const t1 = smooth(T.lunge, T.strike, left), t2 = smooth(T.strike, 0, left);
+  let pose = t2 > 0 ? mix(WINDUP.lunge, WINDUP.strike, t2) : mix(WINDUP.coil, WINDUP.lunge, t1);
+  if (Number.isFinite(o.dist)) pose.a += Math.max(0, Math.min(.22, (o.dist - 1) * .55)) * t2;
+  const name = t2 > .5 ? 'strike' : t1 > .5 ? 'lunge' : 'coil';
+  let w = smooth(0, .28, p);
+  if (Number.isFinite(o.after)) { w = 1 - smooth(T.hold, T.after, o.after); pose = mix(WINDUP.strike, POSES.rise, smooth(T.hold, T.after, o.after)); }
+  return { pose: Object.assign(pose, { name: Number.isFinite(o.after) ? 'bite' : name }), w };
 }
 
 export function stumbleTrack(type, back, dur, variant = [0, 0, 0]) {

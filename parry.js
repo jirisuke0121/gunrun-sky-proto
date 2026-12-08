@@ -357,7 +357,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     get windup() { return windup; }, set windup(v) { windup = Math.max(PARRY.windup, Math.min(PARRY.windupMax, +v || PARRY.windup)); },
     get stats() { return stats; }, get last() { return last; }, get cue() { return cue && { atkT: cue.z.atkT, start: cue.start, biteAt: cue.biteAt, hit: cue.hit }; }, get cueSeq() { return cueSeq; }, get whiffLeft() { return Math.max(0, whiffUntil - ce()); }, get coolLeft() { return Math.max(0, coolUntil - ce()); }, get campStreak() { return streak?.n || 0; }, get cool() { return cool; }, set cool(v) { cool = Math.max(0, Math.min(PARRY.coolMax, +v || 0)); },
     // 噛みつきの溜めを描く 1 体（合図と同じ追手・同じ時間。dodge-show.js が骨を曲げる）。p：0＝合図の始まり、1＝噛みつき。`?parryPose=0` で描かない。
-    get wind() { if (!on || !cue || cue.hit || cue.z.dead || query.get('parryPose') === '0') return null; return { z: cue.z, p: Math.max(0, Math.min(1, (ce() - cue.start) / Math.max(.05, cue.biteAt - cue.start))) }; },
+    get wind() { if (!on || !cue || cue.hit || cue.z.dead || query.get('parryPose') === '0') return null; return { z: cue.z, p: Math.max(0, Math.min(1, (ce() - cue.start) / Math.max(.05, cue.biteAt - cue.start))), left: Math.max(0, cue.biteAt - ce()) }; },
     get pre() { return pre; }, set pre(v) { pre = Math.max(0, Math.min(PARRY.preMax, +v || 0)); },
     // 検査用：押した時刻を直接入れる。
     press: pressed,

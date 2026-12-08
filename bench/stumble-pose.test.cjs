@@ -4,7 +4,7 @@
 //   肩を押す／頭を踏む接触の沈み（始めの 0.16 s）は形の乱数で変わらない・短いよろけでも崩れない・犬は横倒しになって戻る。
 const assert = require('node:assert/strict');
 (async () => {
-  const { POSES, stumbleTrack, stumbleAt, dogTumble } = await import('../stumble-pose.js');
+  const { POSES, stumbleTrack, stumbleAt, dogTumble, windupAt, WINDUP_TIME } = await import('../stumble-pose.js');
   const cases = [];
   for (const type of ['down', 'crash', 'pressDown', 'sinkDown']) for (const back of [false, true]) for (const v0 of [.1, .6, .9]) for (const v1 of [0, .5, 1]) for (const dur of [.9, 1.6, 2.3, 2.9])
     cases.push({ type, back, variant: [v0, v1, .3], dur });
@@ -47,5 +47,22 @@ const assert = require('node:assert/strict');
     let top = 0; for (let t = 0; t <= dur; t += 1 / 60) top = Math.max(top, dogTumble(t, dur).roll);
     if (dur >= 1.6) assert.ok(top > 1.2 && top < 1.5, `犬：横倒しになる（${top.toFixed(2)} rad）`);
   }
+  // 噛みつきの溜め（設計書 24 章）：噛む瞬間までの秒数だけで決まる。溜め → 飛びかかり → 噛みつき、噛む瞬間に手がいちばん前。
+  const at = left => windupAt(1 - left / .5, { left, dist: 1.15 });
+  assert.equal(at(.4).pose.name, 'coil', '0.4 s 前：溜め'); assert.equal(at(.12).pose.name, 'lunge', '0.12 s 前：飛びかかり'); assert.equal(at(0).pose.name, 'strike', '噛む瞬間：手が届く');
+  let prevReach = -1, prevA = -9;
+  for (let left = WINDUP_TIME.lunge; left >= -1e-9; left -= 1 / 120) {
+    const q = at(Math.max(0, left)).pose, reach = q.hLx + q.hRx;
+    assert.ok(reach >= prevReach - 1e-9 && q.a >= prevA - 1e-9, `飛びかかりの間、手と腰は前へ進むだけ（${left.toFixed(3)} s 前）`); prevReach = reach; prevA = q.a;
+  }
+  // 遠い人へは腰を前へ出して届かせる（見た目だけ。噛む距離はエンジンの 1.3 m のまま）。
+  assert.ok(windupAt(1, { left: 0, dist: 1.3 }).pose.a > windupAt(1, { left: 0, dist: .9 }).pose.a, '遠いほど腰が前へ');
+  // 噛んだ後：手を届かせたまま、0.35 s で上乗せが 0 に戻る。1 コマで跳ねない。
+  assert.ok(windupAt(1, { after: .05 }).w > .99, '噛んだ直後は手を届かせたまま');
+  assert.ok(windupAt(1, { after: WINDUP_TIME.after }).w < 1e-6, '0.35 s で戻る');
+  for (let t = 0; t < WINDUP_TIME.after; t += 1 / 60) assert.ok(Math.abs(windupAt(1, { after: t + 1 / 60 }).w - windupAt(1, { after: t }).w) < .2, '戻りが 1 コマで跳ねない');
+  // 噛む瞬間から噛んだ後へ、姿勢がつながる。
+  const s0 = at(0).pose, s1 = windupAt(1, { after: 0 }).pose;
+  for (const k of ['phi', 'a', 'hLx', 'hRx']) assert.ok(Math.abs(s0[k] - s1[k]) < .1, `噛む瞬間と噛んだ後の ${k} がつながる`);
   console.log('stumble-pose ok', cases.length, 'cases', [...downPoses].join(' '));
 })().catch(e => { console.error(e); process.exit(1); });
