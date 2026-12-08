@@ -41,17 +41,20 @@ fs.mkdirSync(out,{recursive:true});
     {id:'right-end',p:[35,5.003,-26.3],e:[37,.003,-24]},
     {id:'left-end',p:[24,5.003,-26.3],e:[21,.003,-24]},
     {id:'wall-lip-after-shove',p:[27.33,5.0001,-27.66],e:[33.25,.003,-24.9]},
-    {id:'tower-descent',p:[30,5.003,-26.3],e:[43,14.403,-9],seconds:80}];
+    // 12/08 から、塔の追手は北東の家の取っ手を伝って屋根（11.4 m）へ上がり、壁の上へ跳び降りて来る（hang-walls.js。?hangWalls=0 なら地面へ降りて壁を登る）。上から来るのも、壁が安全地帯でない証し
+    {id:'tower-descent',p:[30,5.003,-26.3],e:[43,14.403,-9],seconds:80,fromAbove:true}];
    const rows=[];
    for(const fixture of baseline?fixtures.slice(0,1):fixtures){
     start(20261102);place(fixture.p);const e=new g.Zombie(...fixture.e);
     Object.assign(e,{spawnT:0,onGround:true,flank:!!fixture.flank,dropper:false,stalker:false,lastHitT:-99});g.zombies.push(e);
-    const before={...skyZombieClimb.stats},life=c.life;let penetrations=0;
+    const before={...skyZombieClimb.stats},life=c.life,route=[];let penetrations=0;
     for(let i=0;i<(fixture.seconds||40)/dt&&!g.GAME.over&&c.life===life;i++){
      g.advance(dt);if(e.act?.kind==='pillar'&&!s.oe(e.pos.x,e.pos.y+.012,e.pos.z,e.r,e.h))penetrations++;
+     if(e.act?.kind&&e.act.kind!==route.at(-1)?.kind)route.push({kind:e.act.kind,y:+e.pos.y.toFixed(2)});
     }
+    const last=route.at(-1),dropped=!!last&&last.kind==='jumpdown'&&last.y>fixture.p[1]+1&&Math.abs(e.pos.y-fixture.p[1])<.3;
     rows.push({...fixture,damaged:c.life<life,time:g.GAME.t,life:c.life,player:c.pos.toArray(),enemy:e.pos.toArray(),
-     climbs:skyZombieClimb.stats.started-before.started,finished:skyZombieClimb.stats.finished-before.finished,penetrations});
+     climbs:skyZombieClimb.stats.started-before.started,finished:skyZombieClimb.stats.finished-before.finished,penetrations,route,dropped});
    }
    const natural=[];
    if(!baseline){
@@ -77,7 +80,7 @@ fs.mkdirSync(out,{recursive:true});
   results.push({touch,baseline,...result,errors});fs.writeFileSync(out+'/results.json',JSON.stringify(results,null,2));
   await page.screenshot({path:out+'/'+(touch?'touch':'desktop')+'.png'});
   assert.deepEqual(errors,[]);assert.equal(result.gl,0);
-  for(const row of result.rows){assert.equal(row.damaged,!baseline,JSON.stringify(row));assert.equal(row.penetrations,0);if(!baseline)assert.ok(row.finished>0,JSON.stringify(row));}
+  for(const row of result.rows){assert.equal(row.damaged,!baseline,JSON.stringify(row));assert.equal(row.penetrations,0);if(!baseline)assert.ok(row.finished>0||row.fromAbove&&row.dropped,JSON.stringify(row));}
   for(const row of result.natural){assert.equal(row.difficulty,'hard');assert.ok(row.firstDamage!==null&&row.life===0&&row.over,JSON.stringify(row));assert.equal(row.penetrations,0);}
   console.log(JSON.stringify({touch,baseline,rows:result.rows.map(({id,time,damaged})=>({id,time,damaged})),natural:result.natural}));
   await context.close();
