@@ -61,12 +61,12 @@ const chaser = () => {
   return { field, started: ZH.stats.started - s0, finished: ZH.stats.finished - f0, pillar, roofAt };
 };
 (async () => {
-  const d = await open({ page: 'index.html', port: 8975, query: '&autoDodge=0&campRush=0&facade=0' });
+  const d = await open({ page: 'index.html', port: 8975, query: '&autoDodge=0&campRush=0&facade=0&hangWalls=0' });
   const r0 = await d.page.evaluate(() => ({ on: SKY_FACADE_LINE.on, built: SKY_FACADE_LINE.built, holds: skyLedgeHang.holds.length, edges: skyZombieHang.stats.edges, reserved: skyZombieHang.reserved,
     boxes: __skyInternals.jn.filter(b => b.facadeLine).length }));
   const e0 = d.errors.slice(); await d.close();
   check(!r0.on && !r0.built && r0.holds === 0 && r0.edges === 0 && r0.reserved === 0 && r0.boxes === 0, '?facade=0 は前の地図（家・取っ手・追手の取っ手の辺 0）', JSON.stringify(r0));
-  const a = await open({ page: 'index.html', port: 8976, query: '&autoDodge=0&campRush=0' });
+  const a = await open({ page: 'index.html', port: 8976, query: '&autoDodge=0&campRush=0&hangWalls=0' });
   const info = await a.page.evaluate(() => ({ built: SKY_FACADE_LINE.built, gate: SKY_FACADE_LINE.gate, boxes: __skyInternals.jn.filter(b => b.facadeLine).length, dress: SKY_FACADE_LINE.dress,
     holds: skyLedgeHang.holds.map(h => h.id), edges: skyZombieHang.stats.edges, reserved: skyZombieHang.reserved, rejects: skyZombieHang.rejects }));
   check(info.built && info.gate && info.boxes === 5 && info.dress > 0, '既定：家 2 軒・荷揚げ台・手すりの切れ目（当たりの箱 5）と窓・窓台・軒の見た目', JSON.stringify({ boxes: info.boxes, dress: info.dress }));

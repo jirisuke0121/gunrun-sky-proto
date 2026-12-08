@@ -44,7 +44,7 @@ const scenario = () => {
   return log;
 };
 (async () => {
-  const a = await open({ page: 'index.html', port: 8973, query: '&autoDodge=0&campRush=0&facade=0' });
+  const a = await open({ page: 'index.html', port: 8973, query: '&autoDodge=0&campRush=0&facade=0&hangWalls=0' });
   const r = await a.page.evaluate(scenario); const errs = a.errors.slice(); await a.close();
   check(r.holdsAtStart === 0, '?facade=0 の地図には取っ手が無い（試しの取っ手だけで測る）', `取っ手 ${r.holdsAtStart}`);
   check(r.grab.hang === 'T1' && Math.abs(r.grab.y - 1) < .05 && Math.abs(r.grab.x + 14.34) < .05, '地面から跳んで T1 をつかむ（足は取っ手の 2.0 m 下・壁から 0.34 m）', JSON.stringify(r.grab));
@@ -58,7 +58,7 @@ const scenario = () => {
   check(!r.eject.hang && r.eject.ground && r.eject.x < -17, '後ろへ跳んで壁から 3 m 以上離れて着く', JSON.stringify(r.eject));
   check(r.mantled === 1 && r.mTop.ground && Math.abs(r.mTop.y - 2.6) < .05, '低い屋根の縁をつかんで、壁へ倒し続けてよじ登る', JSON.stringify({ grab: r.mGrab, top: r.mTop }));
   check(errs.length === 0, 'ページのエラーなし', errs.slice(0, 3).join(' / '));
-  const b = await open({ page: 'index.html', port: 8974, query: '&autoDodge=0&campRush=0&hang=0&facade=0' });
+  const b = await open({ page: 'index.html', port: 8974, query: '&autoDodge=0&campRush=0&hang=0&facade=0&hangWalls=0' });
   const r0 = await b.page.evaluate(scenario); await b.close();
   check(!r0.grab?.hang && !r0.stats?.grabs, '?hang=0 ではつかまない', JSON.stringify(r0.grab));
   console.log(fail.length ? `\n${fail.length} 件 FAIL` : '\nledge-hang-browser: ok');

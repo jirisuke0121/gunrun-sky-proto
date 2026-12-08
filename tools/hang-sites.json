@@ -1,0 +1,2135 @@
+{
+ "query": "",
+ "hub": 118,
+ "sites": [
+  {
+   "box": 701,
+   "gap": 0.4,
+   "axis": "z",
+   "side": -1,
+   "face": 2.35,
+   "t0": -55.65,
+   "t1": -54.15,
+   "len": 1.5,
+   "n": [
+    0,
+    -1
+   ],
+   "a": [
+    -55.65,
+    2.35
+   ],
+   "b": [
+    -54.15,
+    2.35
+   ],
+   "lower": {
+    "node": 379,
+    "y": 5.4,
+    "at": [
+     -55,
+     5.4,
+     2
+    ],
+    "comp": 37,
+    "hub": false
+   },
+   "upper": {
+    "node": 359,
+    "y": 10.4,
+    "at": [
+     -56,
+     10.65,
+     3
+    ],
+    "comp": 28,
+    "size": 16,
+    "hub": false
+   },
+   "rise": 5,
+   "holds": [
+    7.3,
+    9.2,
+    10.4
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": null,
+    "back": 3,
+    "direct": 8.9,
+    "detour": null
+   },
+   "second": false,
+   "reject": "行き止まりの見張り台（綱・鉄棒・跳ね台の着地のそば）",
+   "score": 14.75,
+   "id": "w1"
+  },
+  {
+   "box": 701,
+   "gap": 0.4,
+   "axis": "z",
+   "side": -1,
+   "face": 2.35,
+   "t0": -59.65,
+   "t1": -56.15,
+   "len": 3.5,
+   "n": [
+    0,
+    -1
+   ],
+   "a": [
+    -59.65,
+    2.35
+   ],
+   "b": [
+    -56.15,
+    2.35
+   ],
+   "lower": {
+    "node": 245,
+    "y": 3.4,
+    "at": [
+     -59,
+     3.4,
+     2
+    ],
+    "comp": 26,
+    "hub": false
+   },
+   "upper": {
+    "node": 249,
+    "y": 10.4,
+    "at": [
+     -59,
+     10.65,
+     3
+    ],
+    "comp": 28,
+    "size": 16,
+    "hub": false
+   },
+   "rise": 7,
+   "holds": [
+    7.2,
+    9.1,
+    10.4
+   ],
+   "reachFrom": [
+    {
+     "y": 5.4,
+     "ground": false
+    }
+   ],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": null,
+    "back": 4.2,
+    "direct": 11.5,
+    "detour": null
+   },
+   "second": false,
+   "reject": "行き止まりの見張り台（綱・鉄棒・跳ね台の着地のそば）",
+   "score": 14.25,
+   "id": "w2"
+  },
+  {
+   "box": 701,
+   "gap": 0.4,
+   "axis": "z",
+   "side": -1,
+   "face": 2.35,
+   "t0": -54.15,
+   "t1": -52.15,
+   "len": 2,
+   "n": [
+    0,
+    -1
+   ],
+   "a": [
+    -54.15,
+    2.35
+   ],
+   "b": [
+    -52.15,
+    2.35
+   ],
+   "lower": {
+    "node": 409,
+    "y": 3.4,
+    "at": [
+     -54,
+     3.4,
+     1
+    ],
+    "comp": 26,
+    "hub": false
+   },
+   "upper": {
+    "node": 413,
+    "y": 10.4,
+    "at": [
+     -54,
+     10.65,
+     3
+    ],
+    "comp": 28,
+    "size": 16,
+    "hub": false
+   },
+   "rise": 7,
+   "holds": [
+    7.2,
+    9.1,
+    10.4
+   ],
+   "reachFrom": [
+    {
+     "y": 5.4,
+     "ground": false
+    }
+   ],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": null,
+    "back": 5.2,
+    "direct": 12.5,
+    "detour": null
+   },
+   "second": false,
+   "reject": "行き止まりの見張り台（綱・鉄棒・跳ね台の着地のそば）",
+   "score": 13.5,
+   "id": "w3"
+  },
+  {
+   "box": 529,
+   "gap": 1.5,
+   "axis": "z",
+   "side": 1,
+   "face": -7.5,
+   "t0": -51.85,
+   "t1": -49.85,
+   "len": 2,
+   "n": [
+    0,
+    1
+   ],
+   "a": [
+    -51.85,
+    -7.5
+   ],
+   "b": [
+    -49.85,
+    -7.5
+   ],
+   "lower": {
+    "node": 500,
+    "y": 6.8,
+    "at": [
+     -51,
+     6.8,
+     -6
+    ],
+    "comp": 42,
+    "hub": false
+   },
+   "upper": {
+    "node": 498,
+    "y": 14.2,
+    "at": [
+     -51,
+     14.2,
+     -9
+    ],
+    "comp": 41,
+    "size": 8,
+    "hub": false
+   },
+   "rise": 7.4,
+   "holds": [
+    10.5,
+    11.1,
+    13,
+    14.2
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 48.1,
+    "back": 6.2,
+    "direct": 14.1,
+    "detour": 34
+   },
+   "second": false,
+   "reject": "高すぎる",
+   "score": 8.67,
+   "id": "w4"
+  },
+  {
+   "kind": "traverse",
+   "box": 623,
+   "gap": 0,
+   "axis": "z",
+   "side": 1,
+   "face": -10.5,
+   "t0": -37,
+   "t1": -31,
+   "len": 6,
+   "n": [
+    0,
+    1
+   ],
+   "a": [
+    -37,
+    -10.5
+   ],
+   "b": [
+    -31,
+    -10.5
+   ],
+   "lower": {
+    "node": 897,
+    "y": 2.6,
+    "at": [
+     -37,
+     2.6,
+     -10
+    ],
+    "comp": 67,
+    "hub": false
+   },
+   "upper": {
+    "node": 1193,
+    "y": 4.2,
+    "at": [
+     -31,
+     4.2,
+     -10
+    ],
+    "comp": 96,
+    "size": 71,
+    "hub": false
+   },
+   "rise": 1.6,
+   "holds": [
+    "4.6@-34.8",
+    "4.6@-33.2"
+   ],
+   "holdT": [
+    -34.8,
+    -33.2
+   ],
+   "hy": 4.6,
+   "under": 2.6,
+   "reachFrom": [
+    {
+     "y": 2.6,
+     "ground": false
+    }
+   ],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 31.2,
+    "back": 20.7,
+    "direct": 8,
+    "detour": 23.2
+   },
+   "second": false,
+   "reject": "下の床から取っ手に手が届く",
+   "score": 6.37,
+   "id": "w5"
+  },
+  {
+   "box": 646,
+   "gap": 3.6,
+   "axis": "x",
+   "side": 1,
+   "face": -47.6,
+   "t0": 12.95,
+   "t1": 14.95,
+   "len": 2,
+   "n": [
+    1,
+    0
+   ],
+   "a": [
+    -47.6,
+    12.95
+   ],
+   "b": [
+    -47.6,
+    14.95
+   ],
+   "lower": {
+    "node": 672,
+    "y": 4.4,
+    "at": [
+     -45,
+     4.4,
+     13
+    ],
+    "comp": 65,
+    "hub": false
+   },
+   "upper": {
+    "node": 563,
+    "y": 12,
+    "at": [
+     -49,
+     12,
+     13
+    ],
+    "comp": 44,
+    "size": 12,
+    "hub": false
+   },
+   "rise": 7.6,
+   "holds": [
+    6.7,
+    8.6,
+    9.6,
+    11.4,
+    12
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 23.4,
+    "back": 7.3,
+    "direct": 15.4,
+    "detour": 8
+   },
+   "second": false,
+   "reject": "高すぎる",
+   "score": 4.33,
+   "id": "w6"
+  },
+  {
+   "kind": "deck",
+   "box": 149,
+   "gap": 9,
+   "axis": "x",
+   "side": -1,
+   "face": -14,
+   "t0": -9.6,
+   "t1": -6.6,
+   "len": 3,
+   "n": [
+    -1,
+    0
+   ],
+   "a": [
+    -14,
+    -9.6
+   ],
+   "b": [
+    -14,
+    -6.6
+   ],
+   "deck": {
+    "y": 3.6,
+    "from": 9,
+    "edge": 8
+   },
+   "lower": {
+    "node": 1582,
+    "y": 4.2,
+    "at": [
+     -23,
+     4.2,
+     -9
+    ],
+    "comp": 96,
+    "hub": false
+   },
+   "upper": {
+    "node": 1914,
+    "y": 8,
+    "at": [
+     -13,
+     8,
+     -9
+    ],
+    "comp": 118,
+    "size": 914,
+    "hub": true
+   },
+   "rise": 4.4,
+   "holds": [
+    6.7,
+    8
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "samples": 3,
+   "way": {
+    "go": 37.5,
+    "back": 23.3,
+    "direct": 14.7,
+    "detour": 22.8
+   },
+   "second": true,
+   "reject": "下の床から上の床へ、今すでに直の道がある",
+   "score": 4.3,
+   "id": "w7"
+  },
+  {
+   "kind": "deck",
+   "box": 67,
+   "gap": 6,
+   "axis": "z",
+   "side": 1,
+   "face": 8,
+   "t0": -19.5,
+   "t1": -16.5,
+   "len": 3,
+   "n": [
+    0,
+    1
+   ],
+   "a": [
+    -19.5,
+    8
+   ],
+   "b": [
+    -16.5,
+    8
+   ],
+   "deck": {
+    "y": 3.6,
+    "from": 6,
+    "edge": 5
+   },
+   "lower": {
+    "node": 1742,
+    "y": 4.2,
+    "at": [
+     -19,
+     4.2,
+     14
+    ],
+    "comp": 110,
+    "hub": false
+   },
+   "upper": {
+    "node": 1740,
+    "y": 7,
+    "at": [
+     -19,
+     7,
+     6
+    ],
+    "comp": 116,
+    "size": 12,
+    "hub": false
+   },
+   "rise": 3.4,
+   "holds": [
+    7
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "samples": 8,
+   "way": {
+    "go": 14.2,
+    "back": 18.8,
+    "direct": 10.2,
+    "detour": 4
+   },
+   "second": true,
+   "reject": "下の床から上の床へ、今すでに直の道がある",
+   "score": 4.17,
+   "id": "w8"
+  },
+  {
+   "box": 646,
+   "gap": 0.8,
+   "axis": "z",
+   "side": -1,
+   "face": 12.8,
+   "t0": -50.35,
+   "t1": -48.35,
+   "len": 2,
+   "n": [
+    0,
+    -1
+   ],
+   "a": [
+    -50.35,
+    12.8
+   ],
+   "b": [
+    -48.35,
+    12.8
+   ],
+   "lower": {
+    "node": 539,
+    "y": 5,
+    "at": [
+     -50,
+     5,
+     12
+    ],
+    "comp": 10,
+    "hub": false
+   },
+   "upper": {
+    "node": 541,
+    "y": 12,
+    "at": [
+     -50,
+     12,
+     14
+    ],
+    "comp": 44,
+    "size": 12,
+    "hub": false
+   },
+   "rise": 7,
+   "holds": [
+    6.7,
+    8.6,
+    9.6,
+    11.4,
+    12
+   ],
+   "reachFrom": [
+    {
+     "y": 5.8,
+     "ground": false
+    }
+   ],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 28,
+    "back": 5.1,
+    "direct": 12.5,
+    "detour": 15.5
+   },
+   "second": false,
+   "reject": "高すぎる",
+   "score": 4.08,
+   "id": "w9"
+  },
+  {
+   "box": 646,
+   "gap": 0.8,
+   "axis": "z",
+   "side": 1,
+   "face": 15.2,
+   "t0": -50.85,
+   "t1": -48.35,
+   "len": 2.5,
+   "n": [
+    0,
+    1
+   ],
+   "a": [
+    -50.85,
+    15.2
+   ],
+   "b": [
+    -48.35,
+    15.2
+   ],
+   "lower": {
+    "node": 543,
+    "y": 5,
+    "at": [
+     -50,
+     5,
+     16
+    ],
+    "comp": 46,
+    "hub": false
+   },
+   "upper": {
+    "node": 519,
+    "y": 12,
+    "at": [
+     -51,
+     12,
+     14
+    ],
+    "comp": 44,
+    "size": 12,
+    "hub": false
+   },
+   "rise": 7,
+   "holds": [
+    6.7,
+    8.6,
+    9.6,
+    11.4,
+    12
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 17.1,
+    "back": 5.3,
+    "direct": 12.7,
+    "detour": 4.4
+   },
+   "second": false,
+   "reject": "高すぎる",
+   "score": 3.98,
+   "id": "w10"
+  },
+  {
+   "box": 1018,
+   "gap": 0.8,
+   "axis": "z",
+   "side": -1,
+   "face": -4.2,
+   "t0": 12.15,
+   "t1": 13.65,
+   "len": 1.5,
+   "n": [
+    0,
+    -1
+   ],
+   "a": [
+    12.15,
+    -4.2
+   ],
+   "b": [
+    13.65,
+    -4.2
+   ],
+   "lower": {
+    "node": 3042,
+    "y": 8,
+    "at": [
+     12,
+     8,
+     -5
+    ],
+    "comp": 118,
+    "hub": true
+   },
+   "upper": {
+    "node": 3122,
+    "y": 11.4,
+    "at": [
+     13,
+     11.4,
+     -4
+    ],
+    "comp": 141,
+    "size": 2,
+    "hub": false
+   },
+   "rise": 3.4,
+   "holds": [
+    11.4
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 13.3,
+    "back": 4.3,
+    "direct": 6.5,
+    "detour": 6.8
+   },
+   "second": true,
+   "reject": "下の床から上の床へ、今すでに直の道がある",
+   "score": 3.88,
+   "id": "w11"
+  },
+  {
+   "box": 1018,
+   "gap": 1,
+   "axis": "z",
+   "side": 1,
+   "face": -2,
+   "t0": 12.15,
+   "t1": 13.65,
+   "len": 1.5,
+   "n": [
+    0,
+    1
+   ],
+   "a": [
+    12.15,
+    -2
+   ],
+   "b": [
+    13.65,
+    -2
+   ],
+   "lower": {
+    "node": 3051,
+    "y": 8,
+    "at": [
+     12,
+     8,
+     -1
+    ],
+    "comp": 118,
+    "hub": true
+   },
+   "upper": {
+    "node": 3122,
+    "y": 11.4,
+    "at": [
+     13,
+     11.4,
+     -4
+    ],
+    "comp": 141,
+    "size": 2,
+    "hub": false
+   },
+   "rise": 3.4,
+   "holds": [
+    11.4
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": true,
+   "way": {
+    "go": 14.3,
+    "back": 5,
+    "direct": 8.3,
+    "detour": 6.1
+   },
+   "second": true,
+   "reject": "はしごの近く",
+   "score": 3.77,
+   "id": "w12"
+  },
+  {
+   "box": 618,
+   "gap": 3,
+   "axis": "x",
+   "side": -1,
+   "face": -58,
+   "t0": 14.15,
+   "t1": 15.65,
+   "len": 1.5,
+   "n": [
+    -1,
+    0
+   ],
+   "a": [
+    -58,
+    14.15
+   ],
+   "b": [
+    -58,
+    15.65
+   ],
+   "lower": {
+    "node": 214,
+    "y": 5.5,
+    "at": [
+     -61,
+     5.5,
+     14
+    ],
+    "comp": 16,
+    "hub": false
+   },
+   "upper": {
+    "node": 340,
+    "y": 9.2,
+    "at": [
+     -57,
+     9.2,
+     15
+    ],
+    "comp": 33,
+    "size": 1,
+    "hub": false
+   },
+   "rise": 3.7,
+   "holds": [
+    9.2
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 14.1,
+    "back": 8.8,
+    "direct": 9.7,
+    "detour": 4.4
+   },
+   "second": false,
+   "reject": "近くに今の道がある（今 14.1 m・直に 9.7 m）",
+   "score": 3.48,
+   "id": "w13"
+  },
+  {
+   "box": 616,
+   "gap": 0.5,
+   "axis": "x",
+   "side": -1,
+   "face": -57.5,
+   "t0": 12.15,
+   "t1": 13.65,
+   "len": 1.5,
+   "n": [
+    -1,
+    0
+   ],
+   "a": [
+    -57.5,
+    12.15
+   ],
+   "b": [
+    -57.5,
+    13.65
+   ],
+   "lower": {
+    "node": 301,
+    "y": 4.6,
+    "at": [
+     -58,
+     4.6,
+     12
+    ],
+    "comp": 10,
+    "hub": false
+   },
+   "upper": {
+    "node": 339,
+    "y": 11.6,
+    "at": [
+     -57,
+     11.6,
+     13
+    ],
+    "comp": 32,
+    "size": 3,
+    "hub": false
+   },
+   "rise": 7,
+   "holds": [
+    8.2,
+    10.1,
+    11.6
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 16.1,
+    "back": 4.5,
+    "direct": 11.9,
+    "detour": 4.2
+   },
+   "second": true,
+   "reject": "下の床から上の床へ、今すでに直の道がある",
+   "score": 3.45,
+   "id": "w14"
+  },
+  {
+   "box": 644,
+   "gap": 1,
+   "axis": "z",
+   "side": -1,
+   "face": 3,
+   "t0": -46.85,
+   "t1": -44.85,
+   "len": 2,
+   "n": [
+    0,
+    -1
+   ],
+   "a": [
+    -46.85,
+    3
+   ],
+   "b": [
+    -44.85,
+    3
+   ],
+   "lower": {
+    "node": 601,
+    "y": 6.2,
+    "at": [
+     -47,
+     6.2,
+     2
+    ],
+    "comp": 55,
+    "hub": false
+   },
+   "upper": {
+    "node": 634,
+    "y": 13,
+    "at": [
+     -46,
+     13,
+     4
+    ],
+    "comp": 62,
+    "size": 4,
+    "hub": false
+   },
+   "rise": 6.8,
+   "holds": [
+    9.6,
+    11.5,
+    13
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 14.6,
+    "back": 6.5,
+    "direct": 12.4,
+    "detour": 2.2
+   },
+   "second": true,
+   "reject": "下の床から上の床へ、今すでに直の道がある",
+   "score": 3.37,
+   "id": "w15"
+  },
+  {
+   "box": 618,
+   "gap": 1,
+   "axis": "x",
+   "side": 1,
+   "face": -56,
+   "t0": 14.15,
+   "t1": 15.65,
+   "len": 1.5,
+   "n": [
+    1,
+    0
+   ],
+   "a": [
+    -56,
+    14.15
+   ],
+   "b": [
+    -56,
+    15.65
+   ],
+   "lower": {
+    "node": 393,
+    "y": 4.4,
+    "at": [
+     -55,
+     4.4,
+     15
+    ],
+    "comp": 38,
+    "hub": false
+   },
+   "upper": {
+    "node": 340,
+    "y": 9.2,
+    "at": [
+     -57,
+     9.2,
+     15
+    ],
+    "comp": 33,
+    "size": 1,
+    "hub": false
+   },
+   "rise": 4.8,
+   "holds": [
+    8.2,
+    9.2
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 12.4,
+    "back": 3.4,
+    "direct": 9.2,
+    "detour": 3.2
+   },
+   "second": false,
+   "reject": "近くに今の道がある（今 12.4 m・直に 9.2 m）",
+   "score": 3.28,
+   "id": "w16"
+  },
+  {
+   "box": 1021,
+   "gap": 0.8,
+   "axis": "x",
+   "side": -1,
+   "face": 18.8,
+   "t0": -16.85,
+   "t1": -14.85,
+   "len": 2,
+   "n": [
+    -1,
+    0
+   ],
+   "a": [
+    18.8,
+    -16.85
+   ],
+   "b": [
+    18.8,
+    -14.85
+   ],
+   "lower": {
+    "node": 3251,
+    "y": 4.6,
+    "at": [
+     18,
+     4.6,
+     -16
+    ],
+    "comp": 143,
+    "hub": false
+   },
+   "upper": {
+    "node": 3310,
+    "y": 8.6,
+    "at": [
+     20,
+     8.6,
+     -17
+    ],
+    "comp": 148,
+    "size": 24,
+    "hub": false
+   },
+   "rise": 4,
+   "holds": [
+    6.7,
+    8.6
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 9.8,
+    "back": 3.4,
+    "direct": 8.2,
+    "detour": 1.6
+   },
+   "second": true,
+   "reject": "下の床から上の床へ、今すでに直の道がある",
+   "score": 3.27,
+   "id": "w17"
+  },
+  {
+   "box": 644,
+   "gap": 1,
+   "axis": "x",
+   "side": -1,
+   "face": -47,
+   "t0": 3.15,
+   "t1": 5.15,
+   "len": 2,
+   "n": [
+    -1,
+    0
+   ],
+   "a": [
+    -47,
+    3.15
+   ],
+   "b": [
+    -47,
+    5.15
+   ],
+   "lower": {
+    "node": 581,
+    "y": 6.2,
+    "at": [
+     -48,
+     6.2,
+     3
+    ],
+    "comp": 55,
+    "hub": false
+   },
+   "upper": {
+    "node": 634,
+    "y": 13,
+    "at": [
+     -46,
+     13,
+     4
+    ],
+    "comp": 62,
+    "size": 4,
+    "hub": false
+   },
+   "rise": 6.8,
+   "holds": [
+    9.6,
+    11.5,
+    13
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 13.2,
+    "back": 5,
+    "direct": 12.4,
+    "detour": 0.8
+   },
+   "second": true,
+   "reject": "下の床から上の床へ、今すでに直の道がある",
+   "score": 3.13,
+   "id": "w18"
+  },
+  {
+   "box": 427,
+   "gap": 1,
+   "axis": "z",
+   "side": -1,
+   "face": -14,
+   "t0": 2.15,
+   "t1": 10.15,
+   "len": 8,
+   "n": [
+    0,
+    -1
+   ],
+   "a": [
+    2.15,
+    -14
+   ],
+   "b": [
+    10.15,
+    -14
+   ],
+   "lower": {
+    "node": 2608,
+    "y": 4,
+    "at": [
+     2,
+     4,
+     -15
+    ],
+    "comp": 110,
+    "hub": false
+   },
+   "upper": {
+    "node": 2609,
+    "y": 8,
+    "at": [
+     2,
+     8,
+     -13
+    ],
+    "comp": 118,
+    "size": 914,
+    "hub": true
+   },
+   "rise": 4,
+   "holds": [
+    6.7,
+    8
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 19.2,
+    "back": 3.2,
+    "direct": 8,
+    "detour": 11.2
+   },
+   "second": true,
+   "reject": "下の床から上の床へ、今すでに直の道がある",
+   "score": 2.87,
+   "id": "w19"
+  },
+  {
+   "box": 162,
+   "gap": 1,
+   "axis": "z",
+   "side": 1,
+   "face": 14,
+   "t0": 1.65,
+   "t1": 3.15,
+   "len": 1.5,
+   "n": [
+    0,
+    1
+   ],
+   "a": [
+    1.65,
+    14
+   ],
+   "b": [
+    3.15,
+    14
+   ],
+   "lower": {
+    "node": 2594,
+    "y": 4,
+    "at": [
+     1,
+     4,
+     15
+    ],
+    "comp": 124,
+    "hub": false
+   },
+   "upper": {
+    "node": 2617,
+    "y": 8,
+    "at": [
+     2,
+     8,
+     12
+    ],
+    "comp": 118,
+    "size": 914,
+    "hub": true
+   },
+   "rise": 4,
+   "holds": [
+    6.7,
+    8
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": true,
+   "way": {
+    "go": 26.7,
+    "back": 4.4,
+    "direct": 9.2,
+    "detour": 17.6
+   },
+   "second": true,
+   "reject": "はしごの近く",
+   "score": 2.68,
+   "id": "w20"
+  },
+  {
+   "box": 616,
+   "gap": 1,
+   "axis": "z",
+   "side": -1,
+   "face": 12,
+   "t0": -57.35,
+   "t1": -54.35,
+   "len": 3,
+   "n": [
+    0,
+    -1
+   ],
+   "a": [
+    -57.35,
+    12
+   ],
+   "b": [
+    -54.35,
+    12
+   ],
+   "lower": {
+    "node": 299,
+    "y": 4.6,
+    "at": [
+     -58,
+     4.6,
+     11
+    ],
+    "comp": 10,
+    "hub": false
+   },
+   "upper": {
+    "node": 339,
+    "y": 11.6,
+    "at": [
+     -57,
+     11.6,
+     13
+    ],
+    "comp": 32,
+    "size": 3,
+    "hub": false
+   },
+   "rise": 7,
+   "holds": [
+    8.2,
+    10.1,
+    11.6
+   ],
+   "reachFrom": [
+    {
+     "y": 5.8,
+     "ground": false
+    }
+   ],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 15.7,
+    "back": 5.3,
+    "direct": 12.7,
+    "detour": 3
+   },
+   "second": true,
+   "reject": "下の床から上の床へ、今すでに直の道がある",
+   "score": 2.5,
+   "id": "w21"
+  },
+  {
+   "box": 237,
+   "gap": 0.5,
+   "axis": "z",
+   "side": 1,
+   "face": -1.5,
+   "t0": 29.15,
+   "t1": 34.65,
+   "len": 5.5,
+   "n": [
+    0,
+    1
+   ],
+   "a": [
+    29.15,
+    -1.5
+   ],
+   "b": [
+    34.65,
+    -1.5
+   ],
+   "lower": {
+    "node": 3540,
+    "y": 7,
+    "at": [
+     30,
+     7,
+     -1
+    ],
+    "comp": 155,
+    "hub": false
+   },
+   "upper": {
+    "node": 3515,
+    "y": 11.8,
+    "at": [
+     29,
+     12,
+     -3
+    ],
+    "comp": 118,
+    "size": 914,
+    "hub": true
+   },
+   "rise": 4.8,
+   "holds": [
+    9.5,
+    11.2,
+    11.8
+   ],
+   "reachFrom": [],
+   "wallrun": "壁走り 東の隙間",
+   "ladder": false,
+   "way": {
+    "go": 17.6,
+    "back": 3.7,
+    "direct": 9.4,
+    "detour": 8.1
+   },
+   "second": true,
+   "reject": "壁走りの壁（壁走り 東の隙間）",
+   "score": 2.35,
+   "id": "w22"
+  },
+  {
+   "box": 157,
+   "gap": 2,
+   "axis": "z",
+   "side": -1,
+   "face": -14,
+   "t0": -3.85,
+   "t1": -1.85,
+   "len": 2,
+   "n": [
+    0,
+    -1
+   ],
+   "a": [
+    -3.85,
+    -14
+   ],
+   "b": [
+    -1.85,
+    -14
+   ],
+   "lower": {
+    "node": 2364,
+    "y": 4,
+    "at": [
+     -3,
+     4,
+     -16
+    ],
+    "comp": 110,
+    "hub": false
+   },
+   "upper": {
+    "node": 2324,
+    "y": 8,
+    "at": [
+     -4,
+     8,
+     -13
+    ],
+    "comp": 118,
+    "size": 914,
+    "hub": true
+   },
+   "rise": 4,
+   "holds": [
+    6.7,
+    8
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": true,
+   "way": {
+    "go": 22.4,
+    "back": 12.6,
+    "direct": 9.2,
+    "detour": 13.3
+   },
+   "second": true,
+   "reject": "はしごの近く",
+   "score": 2.22,
+   "id": "w23"
+  },
+  {
+   "kind": "deck",
+   "box": 162,
+   "gap": 3,
+   "axis": "z",
+   "side": 1,
+   "face": 14,
+   "t0": 3,
+   "t1": 5,
+   "len": 2,
+   "n": [
+    0,
+    1
+   ],
+   "a": [
+    3,
+    14
+   ],
+   "b": [
+    5,
+    14
+   ],
+   "deck": {
+    "y": 4,
+    "from": 3,
+    "edge": 2
+   },
+   "lower": {
+    "node": 2711,
+    "y": 4.57,
+    "at": [
+     4,
+     4.57,
+     17
+    ],
+    "comp": 132,
+    "hub": false
+   },
+   "upper": {
+    "node": 2661,
+    "y": 8,
+    "at": [
+     3,
+     8,
+     12
+    ],
+    "comp": 118,
+    "size": 914,
+    "hub": true
+   },
+   "rise": 4,
+   "holds": [
+    6.7,
+    8
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": true,
+   "samples": 2,
+   "way": {
+    "go": 21.2,
+    "back": 8.1,
+    "direct": 8.1,
+    "detour": 13.1
+   },
+   "second": false,
+   "reject": "はしごの近く",
+   "score": 2.18,
+   "id": "w24"
+  },
+  {
+   "box": 1018,
+   "gap": 1,
+   "axis": "x",
+   "side": -1,
+   "face": 12,
+   "t0": -4.05,
+   "t1": -2.55,
+   "len": 1.5,
+   "n": [
+    -1,
+    0
+   ],
+   "a": [
+    12,
+    -4.05
+   ],
+   "b": [
+    12,
+    -2.55
+   ],
+   "lower": {
+    "node": 2979,
+    "y": 8,
+    "at": [
+     11,
+     8,
+     -4
+    ],
+    "comp": 118,
+    "hub": true
+   },
+   "upper": {
+    "node": 3122,
+    "y": 11.4,
+    "at": [
+     13,
+     11.4,
+     -4
+    ],
+    "comp": 141,
+    "size": 2,
+    "hub": false
+   },
+   "rise": 3.4,
+   "holds": [
+    11.4
+   ],
+   "reachFrom": [
+    {
+     "y": 9.1,
+     "ground": false
+    }
+   ],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 12.1,
+    "back": 3,
+    "direct": 7.1,
+    "detour": 5
+   },
+   "second": true,
+   "reject": "下の床から上の床へ、今すでに直の道がある",
+   "score": 2.08,
+   "id": "w25"
+  },
+  {
+   "box": 616,
+   "gap": 1,
+   "axis": "z",
+   "side": 1,
+   "face": 14,
+   "t0": -55.85,
+   "t1": -54.35,
+   "len": 1.5,
+   "n": [
+    0,
+    1
+   ],
+   "a": [
+    -55.85,
+    14
+   ],
+   "b": [
+    -54.35,
+    14
+   ],
+   "lower": {
+    "node": 393,
+    "y": 4.4,
+    "at": [
+     -55,
+     4.4,
+     15
+    ],
+    "comp": 38,
+    "hub": false
+   },
+   "upper": {
+    "node": 371,
+    "y": 11.6,
+    "at": [
+     -56,
+     11.6,
+     13
+    ],
+    "comp": 32,
+    "size": 3,
+    "hub": false
+   },
+   "rise": 7.2,
+   "holds": [
+    8.2,
+    10.1,
+    11.6
+   ],
+   "reachFrom": [
+    {
+     "y": 9.2,
+     "ground": false
+    }
+   ],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 16.8,
+    "back": 5.4,
+    "direct": 13,
+    "detour": 3.8
+   },
+   "second": false,
+   "reject": "近くに今の道がある（今 16.8 m・直に 13 m）",
+   "score": 1.88,
+   "id": "w26"
+  },
+  {
+   "kind": "deck",
+   "box": 162,
+   "gap": 3,
+   "axis": "z",
+   "side": 1,
+   "face": 14,
+   "t0": 4,
+   "t1": 6,
+   "len": 2,
+   "n": [
+    0,
+    1
+   ],
+   "a": [
+    4,
+    14
+   ],
+   "b": [
+    6,
+    14
+   ],
+   "deck": {
+    "y": 4.5,
+    "from": 3,
+    "edge": 2
+   },
+   "lower": {
+    "node": 2752,
+    "y": 5.14,
+    "at": [
+     5,
+     5.14,
+     17
+    ],
+    "comp": 134,
+    "hub": false
+   },
+   "upper": {
+    "node": 2706,
+    "y": 8,
+    "at": [
+     4,
+     8,
+     12
+    ],
+    "comp": 118,
+    "size": 914,
+    "hub": true
+   },
+   "rise": 3.5,
+   "holds": [
+    8
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "samples": 2,
+   "way": {
+    "go": 18.4,
+    "back": 10.4,
+    "direct": 7.3,
+    "detour": 11.1
+   },
+   "second": false,
+   "reject": "中央の屋上への集まりを増やさない",
+   "score": 1.85,
+   "id": "w27"
+  },
+  {
+   "box": 424,
+   "gap": 2,
+   "axis": "z",
+   "side": -1,
+   "face": -14,
+   "t0": -1.35,
+   "t1": 0.15,
+   "len": 1.5,
+   "n": [
+    0,
+    -1
+   ],
+   "a": [
+    -1.35,
+    -14
+   ],
+   "b": [
+    0.15,
+    -14
+   ],
+   "lower": {
+    "node": 2404,
+    "y": 4,
+    "at": [
+     -2,
+     4,
+     -16
+    ],
+    "comp": 110,
+    "hub": false
+   },
+   "upper": {
+    "node": 2446,
+    "y": 8,
+    "at": [
+     -1,
+     8,
+     -13
+    ],
+    "comp": 118,
+    "size": 914,
+    "hub": true
+   },
+   "rise": 4,
+   "holds": [
+    7,
+    8
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": true,
+   "way": {
+    "go": 18.4,
+    "back": 8.6,
+    "direct": 9.2,
+    "detour": 9.3
+   },
+   "second": true,
+   "reject": "はしごの近く",
+   "score": 1.3,
+   "id": "w28"
+  },
+  {
+   "kind": "deck",
+   "box": 237,
+   "gap": 3.5,
+   "axis": "z",
+   "side": 1,
+   "face": -1.5,
+   "t0": 17.5,
+   "t1": 22.5,
+   "len": 5,
+   "n": [
+    0,
+    1
+   ],
+   "a": [
+    17.5,
+    -1.5
+   ],
+   "b": [
+    22.5,
+    -1.5
+   ],
+   "deck": {
+    "y": 4.9,
+    "from": 3.5,
+    "edge": 2.15
+   },
+   "lower": {
+    "node": 3344,
+    "y": 5.5,
+    "at": [
+     21,
+     5.5,
+     2
+    ],
+    "comp": 118,
+    "hub": true
+   },
+   "upper": {
+    "node": 3341,
+    "y": 11.8,
+    "at": [
+     21,
+     12,
+     -3
+    ],
+    "comp": 118,
+    "size": 914,
+    "hub": true
+   },
+   "rise": 6.9,
+   "holds": [
+    6.6,
+    8.5,
+    9.5,
+    11.2,
+    11.8
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "samples": 6,
+   "way": {
+    "go": 14.8,
+    "back": 7,
+    "direct": 13,
+    "detour": 1.8
+   },
+   "second": false,
+   "reject": "高すぎる",
+   "score": 1.3,
+   "id": "w29"
+  },
+  {
+   "box": 237,
+   "gap": 2.5,
+   "axis": "z",
+   "side": 1,
+   "face": -1.5,
+   "t0": 19.65,
+   "t1": 22.15,
+   "len": 2.5,
+   "n": [
+    0,
+    1
+   ],
+   "a": [
+    19.65,
+    -1.5
+   ],
+   "b": [
+    22.15,
+    -1.5
+   ],
+   "lower": {
+    "node": 3343,
+    "y": 5.5,
+    "at": [
+     21,
+     5.5,
+     1
+    ],
+    "comp": 118,
+    "hub": true
+   },
+   "upper": {
+    "node": 3316,
+    "y": 11.8,
+    "at": [
+     20,
+     12,
+     -3
+    ],
+    "comp": 118,
+    "size": 914,
+    "hub": true
+   },
+   "rise": 6.3,
+   "holds": [
+    9.3,
+    11.2,
+    11.8
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 14.8,
+    "back": 7,
+    "direct": 13.6,
+    "detour": 1.2
+   },
+   "second": false,
+   "reject": "近くに今の道がある（今 14.8 m・直に 13.6 m）",
+   "score": 0.45,
+   "id": "w30"
+  },
+  {
+   "kind": "deck",
+   "box": 237,
+   "gap": 4,
+   "axis": "x",
+   "side": -1,
+   "face": 17,
+   "t0": -5.5,
+   "t1": -4.5,
+   "len": 1,
+   "n": [
+    -1,
+    0
+   ],
+   "a": [
+    17,
+    -5.5
+   ],
+   "b": [
+    17,
+    -4.5
+   ],
+   "deck": {
+    "y": 7.4,
+    "from": 4,
+    "edge": 3
+   },
+   "lower": {
+    "node": 3120,
+    "y": 8,
+    "at": [
+     13,
+     8,
+     -5
+    ],
+    "comp": 118,
+    "hub": true
+   },
+   "upper": {
+    "node": 3263,
+    "y": 11.8,
+    "at": [
+     18,
+     12,
+     -5
+    ],
+    "comp": 118,
+    "size": 914,
+    "hub": true
+   },
+   "rise": 4.4,
+   "holds": [
+    9.5,
+    11.2,
+    11.8
+   ],
+   "reachFrom": [],
+   "wallrun": null,
+   "ladder": false,
+   "samples": 2,
+   "way": {
+    "go": 14.4,
+    "back": 12.4,
+    "direct": 9.7,
+    "detour": 4.7
+   },
+   "second": false,
+   "reject": "近くに今の道がある（今 14.4 m・直に 9.7 m）",
+   "score": 0.28,
+   "id": "w31"
+  },
+  {
+   "box": 237,
+   "gap": 4,
+   "axis": "x",
+   "side": -1,
+   "face": 17,
+   "t0": -5.85,
+   "t1": -4.35,
+   "len": 1.5,
+   "n": [
+    -1,
+    0
+   ],
+   "a": [
+    17,
+    -5.85
+   ],
+   "b": [
+    17,
+    -4.35
+   ],
+   "lower": {
+    "node": 3119,
+    "y": 8,
+    "at": [
+     13,
+     8,
+     -6
+    ],
+    "comp": 118,
+    "hub": true
+   },
+   "upper": {
+    "node": 3263,
+    "y": 11.8,
+    "at": [
+     18,
+     12,
+     -5
+    ],
+    "comp": 118,
+    "size": 914,
+    "hub": true
+   },
+   "rise": 3.8,
+   "holds": [
+    11.8
+   ],
+   "reachFrom": [
+    {
+     "y": 8.5,
+     "ground": false
+    },
+    {
+     "y": 8.7,
+     "ground": false
+    }
+   ],
+   "wallrun": null,
+   "ladder": false,
+   "way": {
+    "go": 14.8,
+    "back": 12.9,
+    "direct": 10.8,
+    "detour": 4
+   },
+   "second": false,
+   "reject": "近くに今の道がある（今 14.8 m・直に 10.8 m）",
+   "score": -2.58,
+   "id": "w32"
+  }
+ ],
+ "missing": [],
+ "lots": []
+}
