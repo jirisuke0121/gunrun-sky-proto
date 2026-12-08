@@ -24,6 +24,7 @@ export const PARRY = Object.freeze({
   reach: 2.2,     // 構えている追手までの水平の距離の上限（m。噛みつきが届くのは 1.3 m、構えの間に追手は約 2.3 m 進む）
   height: 1.25,   // 高さの差の上限（m。エンジンの噛みつきと同じ）
   fresh: .06,     // 押してからこの秒数（ゲームの時計）以内に、床の上で受け付けた入力だけ（空中で押して着地を待った入力は数えない）
+  airGap: .3,     // 空中キック：跳んだ押しからこの秒数以内の 2 回めの押しは数えない（跳んでから出た合図を見て押すには 0.2 s 以上かかる。連打の 2 回めよけ。設計書 25.1）
   lock: .8,       // 前の押しからこの秒数以内の押しは「合わせた」にならない（連打よけ。ジャンプ 1 回の滞空 0.72 s より長く）
   hop: 1.6,       // 床から跳んだだけの高さ（m）。この高さまでは、跳ぶ前の床の高さで噛みつきが届くかを決める
   hopTime: 1,     // 床を離れてからこの秒数まで
@@ -367,13 +368,13 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   // エンジンの空中キック（ah）が、判定「合わせて押す」のときに呼ぶ。空中で押した瞬間に：ゲージが満ちていて、前 2.5 m 以内の追手に合図が出ていれば
   // 蹴ってどかし、近くの乗れる物（無ければ床）へ着地する（auto-dodge.js の airKick。大きいスロー）。ゲージは空になる（合わせたかわしと同じ待ち）。
   // 出さないとき（ゲージが溜まっていない・前に追手がいない・着地できる所が無い・連打）は false＝ふつうの空中の技。
-  // 連打よけ：この押しの前の前の押しが lock 秒以内（1 秒に 3 回以上押している）なら出さない。跳んでから押すだけなら、前の前の押しは古い。
+  // 連打よけ：この押しの前の前の押しが lock 秒以内（1 秒に 3 回以上押している）か、前の押し（跳んだ押し）から airGap 秒以内なら出さない。跳んでから合図を見て押すだけなら当たらない。
   function airKick() {
     const g = sky(), c = g?.c, A = window.skyAutoDodge;
     if (!on || !c || !A?.airKick || c.onGround || c.state !== 'normal' || A.flying) return false;
     const now = ce();
     if (now - press > PARRY.fresh + 1e-6) return false;   // プログラムが入れたジャンプ
-    if (press - prev2 < PARRY.lock) { stats.airMash = (stats.airMash || 0) + 1; return false; }
+    if (press - prev2 < PARRY.lock || press - prev < PARRY.airGap - 1e-6) { stats.airMash = (stats.airMash || 0) + 1; return false; }
     if (press < airWhiffUntil - 1e-6) { stats.airWhiff = (stats.airWhiff || 0) + 1; return false; }
     if (gauge() < 1) { stats.airCool = (stats.airCool || 0) + 1; return false; }
     const target = airTargetOf(g, c);

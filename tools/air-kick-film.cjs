@@ -68,7 +68,7 @@ const out = path.resolve(root, process.env.OUT || 'browser-evidence/air-kick-fil
         return { d, ground: c.onGround, t: F.t, jumped: F.jumped, pressed: F.pressed, cueAge, fly: skyAutoDodge.flying, kicked: (skyParry.stats.airKicks || 0) > 0 };
       });
       if (st.jumped < 0 && st.d < 3 && st.ground) { await key('keydown'); await key('keyup'); await page.evaluate(() => { window.__film.jumped = window.__film.t; }); }
-      else if (st.jumped >= 0 && st.pressed < 0 && !st.ground && st.cueAge >= .16) { await key('keydown'); await key('keyup'); await page.evaluate(() => { window.__film.pressed = window.__film.t; }); }
+      else if (st.jumped >= 0 && st.pressed < 0 && !st.ground && st.cueAge >= .16 && st.t - st.jumped >= .32) { await key('keydown'); await key('keyup'); await page.evaluate(() => { window.__film.pressed = window.__film.t; }); }
       await page.screenshot({ path: path.join(out, `f-${String(n++).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 80 });
     }
     const info = await page.evaluate(() => ({ film: window.__film, stats: skyParry.stats, counts: { air: skyAutoDodge.counts.air || 0, airUp: skyAutoDodge.counts.airUp || 0 }, last: document.body.dataset.skyAutoDodge || null }));

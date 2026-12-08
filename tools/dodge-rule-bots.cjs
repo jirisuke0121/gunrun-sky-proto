@@ -4,6 +4,7 @@
 // 押し方の模型：
 //   none    何もしない（ジャンプを押さない。12/08 から既定の判定では噛まれるだけ、?parry=0 では自動のかわしに任せる）
 //   mash    近くに追手が来たら連打（3.5 m 以内に追手がいる間、1 秒に 5 回）
+//   mash3   mash と同じで 1 秒に 3 回（ゆっくりの連打）
 //   mashAll ずっと連打（1 秒に 5 回）
 //   rhythm  近くに追手が来たら、着地のたびに押す（0.85 秒おき。連打よけに掛からない速さの当てずっぽう）
 //   stand   止まったまま（居座り）、react と同じく合図を見てから押す。standNone は止まったまま押さない
@@ -73,6 +74,7 @@ const run = ({ model, seed, seconds, reactMean }) => {
     // 押す
     if (upAt >= 0 && t >= upAt) { key('Space', 'keyup'); upAt = -1; }
     if (model === 'mashAll' || (model === 'mash' && near < 3.5)) { if (t - lastPress >= .2 - 1e-6) press(t); }
+    else if (model === 'mash3' && near < 3.5) { if (t - lastPress >= .33 - 1e-6) press(t); }
     else if (model === 'rhythm' && near < 3.5) { if (t - lastPress >= .85 - 1e-6 && c.onGround) press(t); }
     else if (/^guess\d+$/.test(model) && near < 3.5) { if (t - lastPress >= +model.slice(5) / 10 - 1e-6 && c.onGround) press(t); }
     else if (model === 'time10' || model === 'time20') {
