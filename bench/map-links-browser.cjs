@@ -2,7 +2,7 @@
 //   node bench/map-links-browser.cjs
 // 北の箱 → 石段1 → 石段2 → 石段3 → 東の塔の上 を両方向に跳び移れる／床から石段1・2には登れて石段3には登れない／
 // 石段の間を走り抜けられる／追手が石段の上の人に届く（安全地帯にならない）／?links=0 で石段がない、を見る。
-// 袋小路の出口（12/08。A2 の東西の端・B3 の東の端の階段）：歩いて上の床へ上がれる・下りられる／段の上の人に追手が届く／?deadEnds=0 で無い。
+// 袋小路の出口（12/08。A2 の東西の端・B3 の東の端の階段、A1 の南の階段、C1 の渡り板と段）：歩いて上の床へ上がれる・下りられる／段の上の人に追手が届く／?deadEnds=0 で無い。
 const path = require('node:path'), { spawn } = require('node:child_process');
 const { revealHomeControl } = require('./home-controls.cjs');
 const root = path.resolve(__dirname, '..'), PORT = 8811;
@@ -114,6 +114,8 @@ const root = path.resolve(__dirname, '..'), PORT = 8811;
         ['B3：道→階段の上（3.55 m）', [58.4, -1, 3], [0, -1], 4, 3.55], ['B3：階段の上→北へ延びる台（3.6 m）', [58.4, 3.55, -6.9], [1, 0], 1.5, 3.6],
         ['B3：北へ延びる台→階段→道', [61, 3.6, -6.9], [-1, 0], 1, 3.55], ['B3：階段の上→道（-1 m）', [58.4, 3.55, -6.9], [0, 1], 4, -1],
         ['A1：床→南の階段→南の床（0 m）', [15.15, -3.5, -11.5], [0, 1], 3, 0], ['A1：南の床→階段→床', [15.15, 0, -4.6], [0, -1], 2.2, -3.5],
+        // C1（北東の 7.4 m の屋根）：渡り板と木の段で西隣の家の屋根（8.6 m）へ。両向き。
+        ['C1：屋根→渡り板→段→西の家の屋根（8.6 m）', [28, 7.4, -19.5], [-1, 0], 2.5, 8.6], ['C1：西の家の屋根→段→渡り板→屋根（7.4 m）', [20.5, 8.6, -19.5], [1, 0], 2.5, 7.4],
       ];
       res.deadWalks = WALKS.map(([name, from, dir, secs, want]) => { const w = walk(from, dir, secs); return { name, want, ...w, ok: w.ground && Math.abs(w.y - want) < .1 }; });
       // 階段の上の段・中ほどで止まっている人に、追手が届く（20 秒以内）
@@ -122,6 +124,7 @@ const root = path.resolve(__dirname, '..'), PORT = 8811;
         ['a2-west-stair-9', [-32.4, -.35, -12.8], [-22, -3.5, -16]], ['a2-west-stair-5', [-29.8, -1.75, -12.8], [-34, 0, -19]],
         ['b3-stair-13', [58.4, 3.55, -6.9], [50, -1, 2.7]], ['b3-stair-7', [58.4, 1.45, -3], [60.7, 3.6, -10]],
         ['a1-south-stair-9', [15.15, -.35, -5.8], [17.3, -3.5, -12.5]], ['a1-south-stair-5', [15.15, -1.75, -7.4], [12, 0, -3.7]],
+        ['c1-west-bridge', [25.1, 7.4, -19.5], [29, 7.4, -15]], ['c1-west-step-2', [23.6, 8.1, -19.5], [20.5, 8.6, -16]],
       ].map(([id, pp, ep]) => ({ id, ...chase(pp, ep) }));
       // 経路の網：段の上に点があり、段の点から下の床・上の床の両方へ辺がつながる（段 0.65 m は点の間隔より短く、点の無い段もある）
       res.deadNav = [['a2-east-stair', -3.5, 0], ['a2-west-stair', -3.5, 0], ['b3-stair', -1, 3.6], ['a1-south-stair', -3.5, 0]].map(([st, lo, hi]) => {
@@ -144,7 +147,7 @@ const root = path.resolve(__dirname, '..'), PORT = 8811;
     for (const p of out.gaps) check(`石段の間を走り抜けられる x=${p.x}`, p.ok, p);
     for (const r of out.chase) check(`追手が ${r.step} の上の人に届く（20秒以内）`, r.hit !== null, r);
     for (const n of out.nav) check(`経路の網に ${n.step} の点と入口がある`, n.ok, n);
-    check('袋小路の出口：階段の段が 40 ある（A2 9＋9・B3 13・A1 9）', out.deadBuild.n === 40 && out.deadBuild.boxes === 40, out.deadBuild);
+    check('袋小路の出口：階段の段が 44 ある（A2 9＋9・B3 13・A1 9・C1 の渡り板 1＋段 3）', out.deadBuild.n === 44 && out.deadBuild.boxes === 44, out.deadBuild);
     for (const j of out.deadWalks) check(`袋小路の出口 ${j.name}（歩くだけ）`, j.ok, j);
     for (const r of out.deadChase) check(`追手が ${r.id} の上の人に届く（20秒以内）`, r.hit !== null, r);
     for (const n of out.deadNav) check(`経路の網：${n.id} の点から下の床・上の床へ出入りがある`, n.ok, n);
@@ -152,7 +155,7 @@ const root = path.resolve(__dirname, '..'), PORT = 8811;
     await context.close();
     const off = await open('&links=0');
     const none = await off.page.evaluate(() => ({ off: window.SKY_MAP_LINKS.off, boxes: __skyInternals.jn.filter(b => b.mapLink).length, marks: !!__skyInternals.ue.getObjectByName('Map link marks'), dead: __skyInternals.jn.filter(b => b.deadEnd).length }));
-    check('?links=0 で石段がない（袋小路の出口は残る）', none.off && none.boxes === 0 && !none.marks && none.dead === 40, none);
+    check('?links=0 で石段がない（袋小路の出口は残る）', none.off && none.boxes === 0 && !none.marks && none.dead === 44, none);
     await off.context.close();
     const old = await open('&deadEnds=0');
     const before = await old.page.evaluate(() => ({ off: window.SKY_MAP_LINKS.deadEndsOff, dead: __skyInternals.jn.filter(b => b.deadEnd).length, steps: __skyInternals.jn.filter(b => b.mapLink).length }));

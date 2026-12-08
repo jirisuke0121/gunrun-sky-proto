@@ -26,11 +26,16 @@
     window.skyFollowCamera?.reset();
     if(s.id==='jumpgun'&&!guided)window.skyJumpGun?.grant();
     if(s.id==='blast'){U.weapon=0;sky.nl();g.G.ammo=12;}
-    chain=0;lastStats={...g.stats};message='';
+    chain=0;lastStats=stats();message='';
     g.cam(0);window.skyHumanView?.update(0);if(g.mode==='pause')sky.Ed();document.getElementById('c').focus();
   }
   // Stationary partners use the same hit/stomp/kick targets, with no AI attacks.
   const targets=[];
+  // 練習相手の噛みつきの構え（本番のエンジンと同じ：1.1 m まで来たら 0.3 s 構えて噛む）。噛んだ後・よろけの後は rest 秒あける。
+  const DRILL={start:1.1,windup:.3,rest:1.2};
+  const drill=()=>!guided&&!!window.skyParry?.on;
+  let bites=0;
+  const stats=()=>({...g.stats,parries:window.skyParry?.stats?.parries||0,airKicks:window.skyParry?.stats?.airKicks||0});
   function restoreTargets(){
     const positions=course.targetPositions||[[5,0,18],[1,0,18]];
     if(!targets.length)for(const p of positions)targets.push(new sky.ri(...p));
@@ -81,11 +86,19 @@
       const floor=guided?(t.practiceFloor||0):0;
       if(t.pos.y<floor){t.pos.y=floor;t.vel.y=0;t.onGround=true;}else t.onGround=false;
       t.vel.x*=Math.exp(-6*dt);t.vel.z*=Math.exp(-6*dt);t.m.root.position.copy(t.pos);
-      t.anim(dt);t.atkT=t.atkCD=0;t.stun=Math.max(0,t.stun-dt);
+      t.anim(dt);t.stun=Math.max(0,t.stun-dt);
+      // 12/08：判定「合わせて押す」（parry.js）では踏み台・跳ね返る空中キックが無いので、練習相手が本番と同じ噛みつきの構え（0.3 s）をする。
+      // 近づくと構える → 合図に合わせて床でジャンプ＝かわし／跳んで合図が出たら空中で押す＝空中キック。押さなければ「噛まれた」と出るだけ（痛くない）。
+      if(!drill())t.atkT=t.atkCD=0;
+      else if(t.stun>0||t.act||t.fall||t.rise){t.atkT=0;t.atkCD=DRILL.rest;}
+      else if(t.atkT>0){t.atkT=Math.max(0,t.atkT-dt);if(!t.atkT){t.atkCD=DRILL.rest;bites++;message='噛まれた';messageUntil=z.t+1;}}
+      else{t.atkCD=Math.max(0,(t.atkCD||0)-dt);if(!t.atkCD&&Math.abs(c.pos.y-t.pos.y)<1.25&&Math.hypot(c.pos.x-t.pos.x,c.pos.z-t.pos.z)<DRILL.start)t.atkT=DRILL.windup;}
     }
-    const labels={jumps:'ジャンプ',vaults:'乗り越え',mantles:'よじ登り',wallruns:'壁走り',walljumps:'壁蹴り',barGrabs:'鉄棒つかみ',barJumps:'鉄棒ジャンプ',hooks:'フック',zips:'ジップライン',slides:'スライド',stomps:'踏みつけ',kicks:'飛び蹴り',ladders:'はしご',blastLaunches:'爆破ジャンプ',dashPickups:'ダッシュ取得'};
-    for(const [key,label] of Object.entries(labels))if((g.stats[key]||0)>(lastStats[key]||0)){
-      chain=z.t-lastAction<3?chain+1:1;lastAction=z.t;message=label;messageUntil=z.t+1;lastStats[key]=g.stats[key];
+    const labels={jumps:'ジャンプ',vaults:'乗り越え',mantles:'よじ登り',wallruns:'壁走り',walljumps:'壁蹴り',barGrabs:'鉄棒つかみ',barJumps:'鉄棒ジャンプ',hooks:'フック',zips:'ジップライン',slides:'スライド',stomps:'踏みつけ',kicks:'飛び蹴り',parries:'かわし',airKicks:'空中キック',ladders:'はしご',blastLaunches:'爆破ジャンプ',dashPickups:'ダッシュ取得'};
+    const now=stats();
+    for(const [key,label] of Object.entries(labels)){
+      if((now[key]||0)<(lastStats[key]||0))lastStats[key]=now[key]||0;   // かわしの数は parry.js の時計が戻ると 0 から
+      if((now[key]||0)>(lastStats[key]||0)){chain=z.t-lastAction<3?chain+1:1;lastAction=z.t;message=label;messageUntil=z.t+1;lastStats[key]=now[key];}
     }
   }
   const resumeAudio=()=>{if(sky.Ut.ctx?.state==='suspended')sky.Ut.ctx.resume().catch(()=>{});};
@@ -118,6 +131,6 @@
     const arrow=new T.Group();arrow.position.set(x,y+.03,z0);arrow.rotation.y=Math.atan2(dx,dz)+Math.PI;
     for(const side of [-1,1]){const stroke=new T.Mesh(new T.Box(.09,.025,.7),mat);stroke.position.x=side*.21;stroke.rotation.y=side*.72;arrow.add(stroke);}root.add(arrow);
   }
-  window.skyPractice={begin,tick,retry,place,targets, checkpoint(s){section=s;}, get section(){return section;},get retries(){return falls;}};
+  window.skyPractice={begin,tick,retry,place,targets,get drill(){return drill();},get bites(){return bites;}, checkpoint(s){section=s;}, get section(){return section;},get retries(){return falls;}};
   frame();
 })();
