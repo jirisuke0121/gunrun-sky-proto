@@ -143,7 +143,9 @@
       enemy.act = null; owned.delete(enemy); enemy.onGround = true; enemy.vel.set(0, 0, 0); enemy.node = action.node; enemy.edge = -1; enemy.navT = 0;
       enemy.stuckT = enemy.guardT = enemy.sideT = 0; stats.finished++;
     }
-    const near = (enemy, p) => G.zombies.some(o => o !== enemy && live(o) && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < o.r + enemy.r && p.y < o.pos.y + o.h && o.pos.y < p.y + enemy.h);
+    // 先の追手（同じく取っ手の道の上にいる追手）の体が空くまで待つ。地面に立っている追手は数えない
+    // （12/08：道の入口に群れた追手を待って、入口の群れは道が空くのを待つ＝両方止まっていた）
+    const near = (enemy, p) => G.zombies.some(o => o !== enemy && owned.has(o) && live(o) && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < o.r + enemy.r && p.y < o.pos.y + o.h && o.pos.y < p.y + enemy.h);
     Z.step = (enemy, dt) => {
       const action = owned.get(enemy);
       if (!action) { if (comeDown?.(enemy)) return true; return base.step(enemy, dt); }
