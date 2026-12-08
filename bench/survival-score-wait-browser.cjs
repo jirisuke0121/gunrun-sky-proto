@@ -14,7 +14,8 @@ const port=18801,base=`http://127.0.0.1:${port}/`,out='browser-evidence/survival
   await context.addInitScript(()=>{window.__hold=true;let seed=105;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)});
   let posts=0;await context.route('https://**/*',r=>{if(r.request().method()==='POST')posts++;return r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0}'})});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(90000);
-  await page.goto(base+map);await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);await page.locator('#bStart').click();
+  // 21 秒立ったまま待つので、居座りの対策（12/07、camp-rush.js：15 秒とどまると追手が降りてくる）は外す。静かな待ちの点を測る検査
+  await page.goto(base+map+'?campRush=0');await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);await page.locator('#bStart').click();
   const result=await page.evaluate(resetTracker=>{
    const g=__game,s=__skyInternals,c=g.P,N=g.NAV,dt=1/60;
    const start=N.nodes.find(n=>Math.abs(n.y)<.1&&Array.from({length:71},(_,i)=>i*.5-5).every(dx=>{
