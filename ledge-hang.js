@@ -127,6 +127,8 @@
         gait: hang.gait, moving: hang.moving, age: hang.age, brace: hang.brace, climb: hang.climb, hold: h.id, kind2: h.kind };
     },
     current: () => hang ? { hold: hang.hold, s: hang.s, age: hang.age } : null,
+    // ぶら下がっている取っ手（跳び移りの途中なら行き先）。追手の行き先・噛みつきの届き（zombie-hang.js）が使う
+    holdNow: () => hang?.hold || hop?.target?.hold || null,
     reset() { hang = hop = null; cooldown.clear(); },
   };
   addEventListener('load', () => {

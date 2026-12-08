@@ -154,8 +154,8 @@
       action.elapsed = elapsed; action.elapsedAll += dt; action.k = k;
       enemy.pos.set(p.x, p.y, p.z); enemy.vel.set(0, 0, 0); enemy.onGround = false;
       const h = part.hold; if (h) enemy.yaw = Math.atan2(h.n.x, h.n.z);
-      // 同じ取っ手にぶら下がる人に届けば噛む
-      if (part.type !== 'walk' && H.current?.() && H.current().hold === h && enemy.touching?.(1.2)) I.hurtPlayerFromZombie?.(enemy);
+      // 取っ手にぶら下がる人に届けば噛む（同じ取っ手・下の取っ手から足をつかむ。届きは下の touching）
+      if (part.type !== 'walk' && (CHASE ? H.holdNow?.() : H.current?.() && H.current().hold === h) && enemy.touching?.(1.2)) I.hurtPlayerFromZombie?.(enemy);
       enemy.anim(dt);
       if (elapsed >= part.dur) {
         if (++action.index >= action.parts.length) {
@@ -194,7 +194,24 @@
         return true;
       }, tmpN);
     };
-    Object.assign(root.skyZombieHang, { enabled: true, routes, addRoutes, owned: e => owned.get(e) || null, state: Z.state });
+    // ---- 人が取っ手にぶら下がっている間（12/08、本人「ここにいるだけで無敵状態になってる」）
+    // 前は、追手の行き先が人の真下の床（台）になり、取っ手を上がって来なかった。下の床からの噛みつきも、横 1.1 m・高さ 1.25 m
+    // までで、壁から 1 m 離れてぶら下がる人に届かなかった＝いちばん下の窓台にぶら下がるだけで 2 分持った。
+    // 1) 行き先：その取っ手の道の上の床（index.html の go() がこれを使う）。追手は取っ手を上がって来て、途中の人をつかむ。
+    // 2) 届き：ぶら下がる人には、横 +0.4 m、高さは下から足をつかむ（足が追手の足から 1.9 m まで）・上の縁から手をつかむ（2.3 m 下まで）。
+    // ?hangChase=0 で前（行き先は真下の床・届きは元のまま）
+    const CHASE = new URLSearchParams(location.search).get('hangChase') !== '0';
+    const routeTop = new Map();
+    for (const r of root.SKY_HANG_ROUTES || []) { const node = G.nodeAt(r.to[0], r.to[1] + .1, r.to[2]); if (node >= 0) for (const st of r.path || []) if (!routeTop.has(st.hold)) routeTop.set(st.hold, node); }
+    const playerTarget = () => { if (!CHASE) return -1; const h = H.holdNow?.(); return h && routeTop.has(h.id) ? routeTop.get(h.id) : -1; };
+    const touchBase = ri.prototype.touching;
+    ri.prototype.touching = function touchingHanging(t) {
+      if (!CHASE || !H.holdNow?.()) return touchBase.call(this, t);
+      const c = I.c, dy = c.pos.y - this.pos.y; if (dy > 1.9 || dy < -2.3) return false;
+      const y = c.pos.y; c.pos.y = this.pos.y;   // 高さはここで決めた。あとの決まり（無敵・分身・見失い）と横の届きは元の処理で
+      try { return touchBase.call(this, t + .4); } finally { c.pos.y = y; }
+    };
+    Object.assign(root.skyZombieHang, { enabled: true, routes, addRoutes, owned: e => owned.get(e) || null, state: Z.state, playerTarget });
     attachReserved();
     // 網を作ったあとで置かれた道（ページが navHook を呼ばないなど）は、読み込みのあとで足す
     const late = (root.SKY_HANG_ROUTES || []).filter(r => !routes.includes(r));
