@@ -52,22 +52,23 @@
   //     初めは木箱 1.6 m（木箱 → 上の床へ 1.9 m）にしたが、木箱の上で止まって撃つと長く持った（ノーマル 16 回：東 中央 98 秒・2 分 2 回、
   //     西 中央 120 秒・2 分 12 回。置く前の角の床は 48 秒・0 回）。追手がよじ登る間に撃たれ、狭い木箱の上へ 1 体ずつしか来ないため。
   //     階段なら追手も走ったまま上がって来る（真ん中の階段と同じ）。
-  //   B3 の東の端：上の台（3.6 m、鉄棒の着地台）が真上をふさいでいるので、台の北の縁の外へ踊り場を出し、木箱を 2 段（1.4 m ずつ）。
-  //     2 段めから上の台・北へ延びる台へ 1.8 m。B3 → 東の端 → 上の台 → 北、と西の端へ戻らずに抜けられる。
+  //   B3 の東の端：上の台（3.6 m、鉄棒の着地台の板）が真上をふさいでいるので、台の北の縁の外へ出て、北へ延びる台（3.6 m）の西の壁に沿って
+  //     北へ上がる木の階段（13 段・段 0.35 m。最後の段 3.55 m から東の台へ）。B3 → 東の端 → 北へ延びる台、と西の端へ戻らずに抜けられる。
+  //     初めは踊り場＋木箱 2 段（1.4 m ずつ）にしたが、2 段めの上で止まって撃つと長く持った（ノーマル 16 回：中央 71 秒・2 分 4 回。置く前の東の端は 48 秒・0 回）。
   const DEAD_OFF = new URLSearchParams(location.search).get('deadEnds') === '0';
-  const WOOD = 0x8ea4bd, CRATE = 0x5f9c6c, STAIR = 0xe39a4a;   // 木の板（deck-frame.js が桁と方杖を付ける）・積み荷の木箱（look-pass.js が木の色に塗る）・階段（真ん中の階段と同じ色）
-  // 階段：floor から 9 段。x0 は 1 段めの手前の端、dir は上がる向き（+1 東・-1 西）、z は幅。
-  const stairs = (id, x0, dir, z0, z1, floor = -3.5, bottom = -3.8) => Array.from({ length: 9 }, (_, k) => {
-    const a = +(x0 + dir * .65 * k).toFixed(2), b = +(a + dir * .65).toFixed(2);
-    return { id: `${id}-${k + 1}`, kind: 'stair', box: [Math.min(a, b), bottom, z0, Math.max(a, b), +(floor + .35 * (k + 1)).toFixed(2), z1] };
+  const WOOD = 0x8ea4bd, STAIR = 0xe39a4a;   // 木の段（厚さ 0.5 m：deck-frame.js の薄い板にしない）・階段（真ん中の階段と同じ色）
+  // 階段：floor から n 段（段 0.35 m・奥行き 0.65 m）。axis は上がる向きの軸（'x' か 'z'）、s0 は 1 段めの手前の端、dir は向き、[w0, w1] は幅。
+  // thick を渡すと段は厚さ thick の板（下が空く）、渡さなければ bottom まで詰まった段。
+  const stairs = ({ id, axis, s0, dir, w0, w1, n = 9, floor = -3.5, bottom = -3.8, thick = 0, kind = 'stair' }) => Array.from({ length: n }, (_, k) => {
+    const a = +(s0 + dir * .65 * k).toFixed(2), b = +(a + dir * .65).toFixed(2), top = +(floor + .35 * (k + 1)).toFixed(2), lo = thick ? +(top - thick).toFixed(2) : bottom;
+    const [s1, s2] = [Math.min(a, b), Math.max(a, b)];
+    return { id: `${id}-${k + 1}`, kind, box: axis === 'x' ? [s1, lo, w0, s2, top, w1] : [w0, lo, s1, w1, top, s2] };
   });
   const DEAD_ENDS = [
-    ...stairs('a2-east-stair', -7.1, 1, -18.35, -16.75),     // x -7.1 → -1.25（橋の西の面 -1.2）
-    ...stairs('a2-west-stair', -26.9, -1, -13.6, -12.05),    // x -26.9 → -32.75（西の橋の東の面 -32.8・建物の北の面 z -12）
-    { id: 'b3-landing', kind: 'board', box: [56.4, -1.3, -1.6, 59.45, -1, 1.25] },
-    { id: 'b3-crate-1', kind: 'crate', box: [56.6, -1, -1.5, 58.1, .4, .5] },
-    { id: 'b3-crate-2a', kind: 'crate', box: [58.2, -1, -1.45, 59.45, .4, .5] },
-    { id: 'b3-crate-2b', kind: 'crate', box: [58.3, .4, -1.35, 59.45, 1.8, .45] },
+    ...stairs({ id: 'a2-east-stair', axis: 'x', s0: -7.1, dir: 1, w0: -18.35, w1: -16.75 }),    // x -7.1 → -1.25（橋の西の面 -1.2）
+    ...stairs({ id: 'a2-west-stair', axis: 'x', s0: -26.9, dir: -1, w0: -13.6, w1: -12.05 }),   // x -26.9 → -32.75（西の橋の東の面 -32.8・建物の北の面 z -12）
+    // B3：道の北の縁（z 1.2）から北へ。x 57.4〜59.45 は北へ延びる台（x 59.5〜）の西の壁ぎわ。z 1.2 → -7.25。
+    ...stairs({ id: 'b3-stair', axis: 'z', s0: 1.2, dir: -1, w0: 57.4, w1: 59.45, n: 13, floor: -1, thick: .5, kind: 'wood' }),
   ];
   info.DEAD_ENDS = DEAD_ENDS; info.deadEndsOff = DEAD_OFF; info.deadEnds = 0;
 
@@ -77,8 +78,8 @@
       if (b) { b.maxY = BASE.to; info.baseRaised = true; } else console.warn('map links: gantry base not found');
     }
     if (!DEAD_OFF) for (const d of DEAD_ENDS) {
-      const [x0, y0, z0, x1, y1, z1] = d.box, b = ne(x0, y0, z0, x1, y1, z1, d.kind === 'board' ? 'beam' : 'slab');
-      b.tint = { board: WOOD, crate: CRATE, stair: STAIR }[d.kind]; b.deadEnd = d.id; info.deadEnds++;
+      const [x0, y0, z0, x1, y1, z1] = d.box, b = ne(x0, y0, z0, x1, y1, z1, 'slab');
+      b.tint = { wood: WOOD, stair: STAIR }[d.kind]; b.deadEnd = d.id; info.deadEnds++;
     }
     if (OFF) return null;
     for (const s of STEPS) {
