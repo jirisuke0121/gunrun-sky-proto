@@ -2,6 +2,7 @@
 //   node bench/map-links-browser.cjs
 // 北の箱 → 石段1 → 石段2 → 石段3 → 東の塔の上 を両方向に跳び移れる／床から石段1・2には登れて石段3には登れない／
 // 石段の間を走り抜けられる／追手が石段の上の人に届く（安全地帯にならない）／?links=0 で石段がない、を見る。
+// 袋小路の出口（12/08。A2 の東西の端・B3 の東の端の階段）：歩いて上の床へ上がれる・下りられる／段の上の人に追手が届く／?deadEnds=0 で無い。
 const path = require('node:path'), { spawn } = require('node:child_process');
 const { revealHomeControl } = require('./home-controls.cjs');
 const root = path.resolve(__dirname, '..'), PORT = 8811;
@@ -98,6 +99,41 @@ const root = path.resolve(__dirname, '..'), PORT = 8811;
       const N = g.NAV.nodes;
       res.nav = L.STEPS.map(st => { const ids = new Set(); N.forEach((n, i) => { if (Math.abs(n.y - st.top) < .05 && n.x > st.minX && n.x < st.maxX && n.z > st.minZ && n.z < st.maxZ) ids.add(i); });
         let into = 0; for (const e of g.NAV.E) if (e && ids.has(e.to) && !ids.has(e.from)) into++; return { step: st.id, nodes: ids.size, into, ok: ids.size > 0 && into > 0 }; });
+      // 袋小路の出口（12/08）：A2（-3.5 m）の東西の端・B3（-1 m）の東の端の階段を、歩いて上の床へ上がれる・下りられる。
+      const DE = Object.fromEntries(L.DEAD_ENDS.map(d => [d.id, d.box]));
+      res.deadBuild = { n: L.deadEnds, boxes: s.jn.filter(b => b.deadEnd).length };
+      // 向きへ歩き続け（跳ばない）、secs 秒後に止まっている高さと、途中で一番高かった床。
+      const walk = (from, dir, secs) => {
+        const yaw = reset(from[0], from[1] + .02, from[2], dir[0], dir[1]); key('KeyW', 'keydown'); let maxY = -99;
+        for (let i = 0; i < secs / dt; i++) { c.yaw = yaw; g.advance(dt); if (c.onGround) maxY = Math.max(maxY, c.pos.y); }
+        key('KeyW', 'keyup'); return { y: +c.pos.y.toFixed(2), maxY: +maxY.toFixed(2), x: +c.pos.x.toFixed(1), z: +c.pos.z.toFixed(1), ground: c.onGround };
+      };
+      const WALKS = [
+        ['A2 東：床→階段→橋（0 m）', [-9, -3.5, -17.55], [1, 0], 3, 0], ['A2 東：橋→階段→床', [1, 0, -17.55], [-1, 0], 2, -3.5],
+        ['A2 西：床→階段→西の橋（0 m）', [-25, -3.5, -12.8], [-1, 0], 3, 0], ['A2 西：西の橋→階段→床', [-33.6, 0, -12.8], [1, 0], 2, -3.5],
+        ['B3：道→階段の上（3.55 m）', [58.4, -1, 3], [0, -1], 4, 3.55], ['B3：階段の上→北へ延びる台（3.6 m）', [58.4, 3.55, -6.9], [1, 0], 1.5, 3.6],
+        ['B3：北へ延びる台→階段→道', [61, 3.6, -6.9], [-1, 0], 1, 3.55], ['B3：階段の上→道（-1 m）', [58.4, 3.55, -6.9], [0, 1], 4, -1],
+      ];
+      res.deadWalks = WALKS.map(([name, from, dir, secs, want]) => { const w = walk(from, dir, secs); return { name, want, ...w, ok: w.ground && Math.abs(w.y - want) < .1 }; });
+      // 階段の上の段・中ほどで止まっている人に、追手が届く（20 秒以内）
+      res.deadChase = [
+        ['a2-east-stair-9', [-1.55, -.35, -17.55], [-12, -3.5, -16]], ['a2-east-stair-5', [-4.2, -1.75, -17.55], [-4, 0, -24]],
+        ['a2-west-stair-9', [-32.4, -.35, -12.8], [-22, -3.5, -16]], ['a2-west-stair-5', [-29.8, -1.75, -12.8], [-34, 0, -19]],
+        ['b3-stair-13', [58.4, 3.55, -6.9], [50, -1, 2.7]], ['b3-stair-7', [58.4, 1.45, -3], [60.7, 3.6, -10]],
+      ].map(([id, pp, ep]) => ({ id, ...chase(pp, ep) }));
+      // 経路の網：段の上に点があり、段の点から下の床・上の床の両方へ辺がつながる（段 0.65 m は点の間隔より短く、点の無い段もある）
+      res.deadNav = [['a2-east-stair', -3.5, 0], ['a2-west-stair', -3.5, 0], ['b3-stair', -1, 3.6]].map(([st, lo, hi]) => {
+        const boxes = L.DEAD_ENDS.filter(d => d.id.startsWith(st + '-')).map(d => d.box), ids = new Set();
+        N.forEach((n, i) => { if (boxes.some(([x0, , z0, x1, y1, z1]) => Math.abs(n.y - y1) < .05 && n.x > x0 - .05 && n.x < x1 + .05 && n.z > z0 - .05 && n.z < z1 + .05)) ids.add(i); });
+        let toLo = 0, toHi = 0, fromLo = 0, fromHi = 0; const io = new Map([...ids].map(i => [i, [0, 0]]));
+        for (const e of g.NAV.E) if (e) {
+          if (ids.has(e.from)) io.get(e.from)[1]++; if (ids.has(e.to)) io.get(e.to)[0]++;
+          if (ids.has(e.from) && !ids.has(e.to)) { const y = N[e.to].y; if (Math.abs(y - lo) < .2) toLo++; if (Math.abs(y - hi) < .2) toHi++; }
+          if (ids.has(e.to) && !ids.has(e.from)) { const y = N[e.from].y; if (Math.abs(y - lo) < .2) fromLo++; if (Math.abs(y - hi) < .2) fromHi++; }
+        }
+        const lonely = [...io.values()].filter(([i, o]) => !i || !o).length;
+        return { id: st, nodes: ids.size, toLo, toHi, fromLo, fromHi, lonely, ok: ids.size > 0 && toLo && toHi && fromLo && fromHi && !lonely };
+      });
       return res;
     });
     check('石段3つと目印がある', out.build.built && out.build.boxes === 3 && out.build.tops.join() === '10,11,11.4' && out.build.base.every(y => y === 8) && out.build.marks, out.build);
@@ -106,12 +142,20 @@ const root = path.resolve(__dirname, '..'), PORT = 8811;
     for (const p of out.gaps) check(`石段の間を走り抜けられる x=${p.x}`, p.ok, p);
     for (const r of out.chase) check(`追手が ${r.step} の上の人に届く（20秒以内）`, r.hit !== null, r);
     for (const n of out.nav) check(`経路の網に ${n.step} の点と入口がある`, n.ok, n);
+    check('袋小路の出口：階段の段が 31 ある（A2 9＋9・B3 13）', out.deadBuild.n === 31 && out.deadBuild.boxes === 31, out.deadBuild);
+    for (const j of out.deadWalks) check(`袋小路の出口 ${j.name}（歩くだけ）`, j.ok, j);
+    for (const r of out.deadChase) check(`追手が ${r.id} の上の人に届く（20秒以内）`, r.hit !== null, r);
+    for (const n of out.deadNav) check(`経路の網：${n.id} の点から下の床・上の床へ出入りがある`, n.ok, n);
     check('ページのエラーなし', errors.length === 0, errors.slice(0, 3));
     await context.close();
     const off = await open('&links=0');
-    const none = await off.page.evaluate(() => ({ off: window.SKY_MAP_LINKS.off, boxes: __skyInternals.jn.filter(b => b.mapLink).length, marks: !!__skyInternals.ue.getObjectByName('Map link marks') }));
-    check('?links=0 で石段がない', none.off && none.boxes === 0 && !none.marks, none);
+    const none = await off.page.evaluate(() => ({ off: window.SKY_MAP_LINKS.off, boxes: __skyInternals.jn.filter(b => b.mapLink).length, marks: !!__skyInternals.ue.getObjectByName('Map link marks'), dead: __skyInternals.jn.filter(b => b.deadEnd).length }));
+    check('?links=0 で石段がない（袋小路の出口は残る）', none.off && none.boxes === 0 && !none.marks && none.dead === 31, none);
     await off.context.close();
+    const old = await open('&deadEnds=0');
+    const before = await old.page.evaluate(() => ({ off: window.SKY_MAP_LINKS.deadEndsOff, dead: __skyInternals.jn.filter(b => b.deadEnd).length, steps: __skyInternals.jn.filter(b => b.mapLink).length }));
+    check('?deadEnds=0 で袋小路の出口がない（石段は残る）', before.off && before.dead === 0 && before.steps === 3, before);
+    await old.context.close();
   } finally { await browser.close(); server.kill(); }
   if (failed) { console.error(`${failed} 件失敗`); process.exit(1); }
 })().catch(e => { console.error(e); process.exit(1); });
