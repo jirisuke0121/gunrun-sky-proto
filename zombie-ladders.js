@@ -61,6 +61,10 @@ export function createZombieLadders(game, runtime, climb, flashbang) {
     cache.set(variant,result);stats.checked++;if(!result)stats.rejected++;return result;
   }
   function edgeCost(edge,stalker=false) {
+    // 付きまとい（stalker）の道の重みは、跳び・跳び降り（kind 6・7）を長さだけで数えていた。ふつうの追手の跳びの決まり（zombie-routing.js：
+    // 跳びは 4.3 m・上り 1.2 m まで、体が通るか）で跳べない辺を選ぶと、踏み切りで跳べずに歩いて縁から落ち、また登ってくり返した
+    // （12/08、寺のはしご 1 の 5.7 m の跳び。docs/DEAD_ENDS_2026-12-08.md 11 章）。跳べない辺は通れない（Infinity）にする。重みはそのまま。
+    if(stalker&&(edge?.kind===6||edge?.kind===7))return window.skyZombieRouting?.edgeCost(edge)===Infinity?Infinity:null;
     if(!enabled()||edge?.kind!==5)return null;
     const route=template(edge,stalker);
     return route?route.total*config.fieldScale+(edge.jamT>game.ceRef()?80:0):Infinity;
