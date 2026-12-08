@@ -5,7 +5,8 @@
   for (const z of g.zombies) { s.ue.remove(z.m.root); if (z.pool) s.ue.remove(z.pool); } g.zombies.length = 0;
   const place = (at, yaw = 0) => { g.GAME.t = 0; skySwing.reset(); c.pos.set(...at); c.lastGround.copy(c.pos); c.safe.copy(c.pos); c.vel.set(0, 0, 0); c.state = 'normal'; c.onGround = true; c.h = 1.75; c.eye = 1.62; c.camY = c.pos.y + c.eye; c.yaw = yaw; c.pitch = -.12; c.shake = 0; c.ledge = c.ladder = c.hook = c.zip = c.doorAction = null; c.jumpBuf = c.slideBuf = 0; c.edgeJump = false; c.edgeOff = null; skyFollowCamera.reset(); window.skyFlow?.reset?.(); window.skyLandingRoll?.reset?.(); g.frameOnce(0); };
   const supported = (x, y, z) => !g.freeAt(x, y - .12, z, .1, .1);
-  window.gapLinks = (maxLen = 4.3, runup = 3) => { const list = []; for (const e of N.E) { if (e.kind !== 6) continue; const a = N.nodes[e.from], b = N.nodes[e.to], d = Math.hypot(b.x - a.x, b.z - a.z), dy = b.y - a.y; if (d > maxLen || d < (window.GAP_MIN || 0) || dy > .3 || a.y < 2.5) continue; const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d;
+  window.gapLinks = (maxLen = 4.3, runup = 3) => { const list = []; for (const e of N.E) { if (e.kind !== 6 || e.gap) continue; // e.gap = zombie-gaps.js の跳び（追手用に足した下への跳び。人の屋根から屋根の跳びの検査には入れない）
+      const a = N.nodes[e.from], b = N.nodes[e.to], d = Math.hypot(b.x - a.x, b.z - a.z), dy = b.y - a.y; if (d > maxLen || d < (window.GAP_MIN || 0) || dy > .3 || a.y < 2.5) continue; const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d;
       let ok = true; for (let k = 0; k <= runup; k += .5) { const x = a.x - ux * k, z = a.z - uz * k; if (!g.freeAt(x, a.y + .05, z, .32, 1.75) || !supported(x, a.y + .05, z)) { ok = false; break; } }
       // the lip must lie ahead of the take-off node and the far side must be floor
       let lip = null; for (let q = 0; q <= 2.5; q += .05) if (!supported(a.x + ux * q, a.y + .05, a.z + uz * q)) { lip = q; break; }

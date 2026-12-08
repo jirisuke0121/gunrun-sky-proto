@@ -39,6 +39,8 @@
 - ほかの検査：`bench/zombie-routing.test.cjs`・`zombie-types.test.cjs`・`shared-score.test.cjs`・`spawn-profile.test.cjs`、ブラウザの `leap-validity-cache`・`path-memo-jams`・`escape-lead`・`home-warm`・`touch-rescue`・`zombie-types`・`spawn-profile`（ここまで hitches.yml）・`zombie-search`・`zombie-wall-approach`・`path-search-memo`・`camp-rush`・`zombie-ascent`（`ASCENT_MAPS=index`）・`hang-walls`・`facade-line`。
 - `bench/zombie-routing-browser.cjs` は `northwest-short-gap`（4.48 秒、基準 3 秒未満）で落ちるが、直す前の `main` でも同じ数字で落ちる（running-browser.yml は 11/28 から失敗が続いている）。今回の変更とは別。
 
+- 同日の追記：`bench/landing-assist-browser.cjs`（人の屋根から屋根の跳びの着地の補助）は、網の跳びの辺をぜんぶ拾うので、足した下への跳び（`edge.gap`）まで数えて 85% の基準を割った（58/75）。`bench/jump-landing-scenario.js` の `gapLinks` で `edge.gap` を外した（人の跳びの検査の対象を前と同じにする）→ 54/60＝90% で通る。
+
 ## 5. 確かめていないこと
 
 - 実機で、下へ跳ぶ追手の見え方（跳び上がって縁を越えてから落ちる形）。

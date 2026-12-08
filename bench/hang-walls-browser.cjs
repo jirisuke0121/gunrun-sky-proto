@@ -1,10 +1,12 @@
 // 町の壁の取っ手（hang-walls.js、12/08 から既定）を実ゲームの物理で確かめる。docs/HANG_SITES_2026-12-08.md
 //   node bench/hang-walls-browser.cjs
 // 1) ?hangWalls=0 は前の地図（西の塔・東の橋の取っ手と追手の辺が無い。北の倉の 2 本だけ）
-// 2) 既定：取っ手 6 本（塔 3・橋 3）・追手の辺 4 本（網を作る途中で確保・外れ 0）・見た目
+// 2) 既定：取っ手 10 本（塔 3・橋 3・北東の家 4）・追手の辺 6 本（網を作る途中で確保・外れ 0）・見た目・北東の家の当たりの箱
 // 3) 人がキー入力だけで：西の塔＝屋根（6.2 m）→ 窓台 → 上の窓台 → 軒 → 塔の上（13 m）／東の橋＝踊り場（5.5 m）から走って跳ぶ → 持ち送り 2 段 → 軒の石 → 橋の上（12 m）
+//    北東の家＝東の倉の台（3.4 m）→ 窓台 → 小窓 → 窓台 → 軒 → 屋根（11.4 m）
 // 4) 地面から取っ手に手が届かない（橋の下の地面で跳ぶ）・踊り場から東の鉄棒 ④ へ跳ぶと、石の持ち送りではなく鉄棒をつかむ
-// 5) 追手が取っ手を伝って上がる（壁登りではなく）：塔の上・橋の上の人を、下の床に置いた追手が追う
+//    北東の家の屋根へ、取っ手を使わずに着かない（隣の家・高い通路・台・北の通りから走って跳ぶ）
+// 5) 追手が取っ手を伝って上がる（壁登りではなく）：塔の上・橋の上・北東の家の屋根の人を、下の床に置いた追手が追う
 const { open } = require('../tools/temple/harness.cjs');
 const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? 'ok   ' : 'FAIL ') + label + (detail ? '  ' + detail : '')); if (!ok) fail.push(label); };
 const setup = () => {
@@ -37,6 +39,21 @@ const human = () => {
   key('KeyW', 'keydown'); key('ShiftLeft', 'keydown'); run(.6); c.jumpBuf = .15; let hold = null, bar = false;
   run(1.5, () => { if (H.current()) hold = H.current().hold.id; if (c.state && c.state !== 'normal' && c.state !== 'ledge') bar = c.state; return hold || bar; });
   key('ShiftLeft', 'keyup'); key('KeyW', 'keyup'); out.toBar = { hold, state: bar, at: st() };
+  // 北東の家：台から跳んで窓台 → 小窓 → 窓台 → 軒 → 屋根
+  g.placeAt({ x: 34.6, y: 3.42, z: -16.6, yaw: 0 }); c.vel.set(0, 0, 0); run(.3); c.yaw = 0;
+  key('KeyW', 'keydown'); c.jumpBuf = .15; run(1, () => H.current()); key('KeyW', 'keyup');
+  out.ne = [st(), up(), up(), up()];
+  key('KeyW', 'keydown'); run(1.5, () => c.onGround && c.pos.y > 11.2); key('KeyW', 'keyup'); out.ne.push(st());
+  // 北東の家の屋根へ、取っ手を使わずに：まわりの床から走って跳ぶ（つかんだ取っ手・いちばん高く上がった足の高さ）
+  out.neBypass = [];
+  for (const [x, y, z, yaw, cond] of [[28.5, 7.4, -19.6, -Math.PI / 2, () => c.pos.x > 30.1], [28.5, 7.4, -20.2, -Math.PI / 2, () => c.pos.x > 30.1],
+    [33, 7.4, -13.8, 0, () => c.pos.z < -14.85], [37, 7.4, -13.8, 0, () => c.pos.z < -14.85], [38.5, 7.4, -13.8, 0, () => c.pos.z < -14.85],
+    [37, 3.4, -14, 0, () => c.pos.z < -17.05], [34.6, 0, -24.8, Math.PI, () => c.pos.z > -23]]) {
+    g.placeAt({ x, y: y + .02, z, yaw }); c.vel.set(0, 0, 0); run(.3); c.yaw = yaw;
+    key('KeyW', 'keydown'); key('ShiftLeft', 'keydown'); run(3, cond); c.jumpBuf = .15; let held = null, top = -99;
+    run(2.5, () => { top = Math.max(top, c.onGround ? c.pos.y : -99); if (H.current()) held = H.current().hold.id; return false; });
+    key('ShiftLeft', 'keyup'); key('KeyW', 'keyup'); out.neBypass.push({ from: [x, y, z], held, top: +top.toFixed(2) });
+  }
   return out;
 };
 const chaser = (C) => {
@@ -58,15 +75,20 @@ const chaser = (C) => {
   check(!r0.on && r0.holds.join() === 'fw-sill,fw-eave' && r0.edges === 2, '?hangWalls=0 は前の地図（北の倉の取っ手 2 本・追手の辺 2 本だけ）', JSON.stringify(r0));
   const a = await open({ page: 'index.html', port: 8980, query: '&autoDodge=0&campRush=0' });
   const info = await a.page.evaluate(() => ({ sites: SKY_HANG_WALLS.sites.map(s => s.id), holds: skyLedgeHang.holds.map(h => h.id), edges: skyZombieHang.stats.edges,
-    reserved: skyZombieHang.reserved, rejects: skyZombieHang.rejects, dress: SKY_HANG_WALLS.dress }));
-  check(info.sites.join() === 'tower,bridge' && info.holds.filter(h => /^(tw|br)-/.test(h)).length === 6 && info.dress > 0, '既定：西の塔・東の橋の取っ手 6 本と見た目', JSON.stringify({ sites: info.sites, dress: info.dress }));
-  check(info.edges === 6 && info.reserved === 6 && !info.rejects.length, '追手の取っ手の辺：北の倉 2・西の塔 2・東の橋 2（網を作る途中で確保・外れなし）', JSON.stringify({ edges: info.edges, reserved: info.reserved, rejects: info.rejects }));
+    reserved: skyZombieHang.reserved, rejects: skyZombieHang.rejects, dress: SKY_HANG_WALLS.dress, houses: SKY_HANG_WALLS.houses,
+    house: __skyInternals.jn.filter(b => b.hangWall === 'northeast' && !b.off).length }));
+  check(info.sites.join() === 'tower,bridge,northeast' && info.holds.filter(h => /^(tw|br|ne)-/.test(h)).length === 10 && info.dress > 0, '既定：西の塔・東の橋・北東の家の取っ手 10 本と見た目', JSON.stringify({ sites: info.sites, dress: info.dress }));
+  check(info.house === 1 && info.houses === 1, '北東の家の当たりの箱が 1 つ（町の箱の一覧に入る）', JSON.stringify({ house: info.house, houses: info.houses }));
+  check(info.edges === 8 && info.reserved === 8 && !info.rejects.length, '追手の取っ手の辺：北の倉 2・西の塔 2・東の橋 2・北東の家 2（網を作る途中で確保・外れなし）', JSON.stringify({ edges: info.edges, reserved: info.reserved, rejects: info.rejects }));
   await a.page.evaluate(setup); const h = await a.page.evaluate(human);
   check(h.tower.map(s => s.hang).slice(0, 3).join() === 'tw-sill,tw-loft,tw-eave' && h.tower[3].ground && Math.abs(h.tower[3].y - 13) < .05, '西の塔：屋根 → 窓台 → 上の窓台 → 軒 → 塔の上（13 m）', JSON.stringify(h.tower));
   check(h.bridge.map(s => s.hang).slice(0, 3).join() === 'br-ledge,br-ledge2,br-cap' && h.bridge[3].ground && Math.abs(h.bridge[3].y - 12) < .05, '東の橋：踊り場から跳んで持ち送り → 上の持ち送り → 軒の石 → 橋の上（12 m）', JSON.stringify(h.bridge));
   check(h.ground === null, '橋の下の地面から跳んでも取っ手に手が届かない', String(h.ground));
   check(!h.toBar.hold, '踊り場から東の鉄棒 ④ へ跳んでも、石の持ち送りにはつかまらない', JSON.stringify(h.toBar));
-  for (const [name, C] of [['西の塔', { me: [-45.8, 13, 4.2], z: [-48.4, 6.2, 1.5], top: 12.8 }], ['東の橋', { me: [20.5, 12, -3.8], z: [20.7, 5.5, 2.8], top: 11.8 }]]) {
+  check(h.ne.map(s => s.hang).slice(0, 4).join() === 'ne-sill,ne-loft,ne-sill2,ne-eave' && h.ne[4].ground && Math.abs(h.ne[4].y - 11.4) < .05, '北東の家：台から跳んで窓台 → 小窓 → 窓台 → 軒 → 屋根（11.4 m）', JSON.stringify(h.ne));
+  check(h.neBypass.every(b => b.top < 11), '北東の家の屋根へ、取っ手を使わずに着かない（隣の家・高い通路・台・北の通りから走って跳ぶ）', JSON.stringify(h.neBypass));
+  check(h.neBypass.slice(5).every(b => !b.held), '台の東の端・北の通りから跳んでも取っ手に手が届かない（入口は台の窓台と、通路から跳ぶ上の窓台だけ）', JSON.stringify(h.neBypass.slice(5)));
+  for (const [name, C] of [['西の塔', { me: [-45.8, 13, 4.2], z: [-48.4, 6.2, 1.5], top: 12.8 }], ['東の橋', { me: [20.5, 12, -3.8], z: [20.7, 5.5, 2.8], top: 11.8 }], ['北東の家', { me: [34.6, 11.4, -21], z: [36.5, 3.4, -15], top: 11.2 }]]) {
     await a.page.evaluate(setup); const z = await a.page.evaluate(chaser, C);
     check(z.started >= 1 && z.finished >= 1 && !z.pillar && z.arrive !== null, name + '：下の床の追手が取っ手を伝って上がってくる（壁登りなし）', JSON.stringify(z));
   }

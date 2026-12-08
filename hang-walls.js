@@ -2,7 +2,7 @@
 // 本人：「全体マップのほんの一部分しか手加えてないんだね」→ 候補の壁を機械で洗い出し（tools/hang-sites.cjs）、決まり
 // （AGENTS.md 2 章：地面から届かない・同じ屋根へ上がる 2 本めにしない・壁走りの壁／はしご／鉄棒・フック・綱・樽の近くを避ける）を満たす所に置く。
 //   ② 取っ手＝当たりの無い見た目の物（窓台・軒・石の持ち送り）＋取っ手の線（ledge-hang.js）。追手も同じ取っ手を伝う（zombie-hang.js）。
-// ?hangWalls=0 で全部外す（前の地図）。?hangWalls=tower,bridge のように名前で選べる。
+// ?hangWalls=0 で全部外す（前の地図）。?hangWalls=tower,bridge のように名前で選べる（northeast は家ごと建てない）。
 (() => {
   const params = new URLSearchParams(location.search), q = params.get('hangWalls');
   const pick = q == null ? null : q === '0' ? [] : q.split(',').map(s => s.trim());
@@ -25,6 +25,17 @@
       holds: [{ id: 'br-ledge', y: 8.9, kind: 'ledge' }, { id: 'br-ledge2', y: 10.75, kind: 'ledge' }, { id: 'br-cap', y: 12, kind: 'eave' }],
       route: { from: [20.7, 5.5, 1.0], to: [20.9, 12, -2.6], a: 1.3 },
     },
+    {
+      id: 'northeast', name: '北東の家（東の倉の台から窓をつたって上がる、町でいちばん高い家の屋根）',
+      // 12/08 に建てた家（x 31.5〜38.8・z −22.8〜−18.6・屋根 11.4 m）。北は地面の通り、南は東の倉の台 #156（3.4 m、壁まで 1.4 m）の上の空き地。
+      // 屋根は隣の家・高い通路（7.4 m）から 4.0 m 上＝よじ登れない（北の倉と同じ差）。台から届く手の高さは 6.7 m まで。
+      // 窓台 6.0 m（木組みの横木）→ 上の小窓 7.8 m → 窓台 9.6 m → 軒 11.4 m → 屋根 → 隣の家・高い通路へ跳び降りる
+      wall: 'plaster', n: [0, 1], face: -18.6, t0: 33.7, t1: 35.4,
+      // 当たりの箱（look-pass.js が町の家と同じに塗る）。下端 −0.7 m＝木組みの横木が 0.2 + 2.9j（窓台 6.0 m と同じ高さ）
+      house: { minX: 31.5, maxX: 38.8, minZ: -22.8, maxZ: -18.6, minY: -.7, top: 11.4 },
+      holds: [{ id: 'ne-sill', y: 6.0, kind: 'sill' }, { id: 'ne-loft', y: 7.8, kind: 'sill', small: true }, { id: 'ne-sill2', y: 9.6, kind: 'sill' }, { id: 'ne-eave', y: 11.4, kind: 'eave' }],
+      route: { from: [35, 3.4, -17], to: [34.6, 11.4, -20.6], a: .85 },
+    },
   ].filter(s => !pick || pick.includes(s.id));
   if (!SITES.length) return;
   const at = (s, t) => s.n[0] ? [s.face, t] : [t, s.face];
@@ -33,6 +44,17 @@
     for (const h of s.holds) holds.push({ id: h.id, a: at(s, s.t0), b: at(s, s.t1), y: h.y, n: s.n, kind: h.kind === 'eave' ? 'eave' : 'sill', group: s.id });
     routes.push({ id: s.id + '-climb', from: s.route.from, to: s.route.to, path: s.holds.map(h => ({ hold: h.id, a: s.route.a })) });
     info.sites.push({ id: s.id, name: s.name, holds: s.holds.map(h => h.id) });
+  }
+  // 家を建てる所：当たりの箱を町の箱の一覧に足す（street-line.js の作りに乗せる＝facade-line.js と同じ）
+  const houses = SITES.filter(s => s.house);
+  if (houses.length) {
+    const base = window.buildStreetLine;
+    window.buildStreetLine = function buildWithHangWalls(ctx) {
+      const result = base ? base.apply(this, arguments) : undefined;
+      try { for (const s of houses) if (!s.built) { const H = s.house, b = ctx.ne(H.minX, H.minY, H.minZ, H.maxX, H.top, H.maxZ, 'slab'); b.hangWall = s.id; s.built = true; info.houses = (info.houses || 0) + 1; } }
+      catch (e) { console.error('hang-walls', e); }
+      return result;
+    };
   }
   window.SKY_HANG_HOLDS = (window.SKY_HANG_HOLDS || []).concat(holds);
   window.SKY_HANG_ROUTES = (window.SKY_HANG_ROUTES || []).concat(routes);
@@ -47,6 +69,11 @@
     const timber = mat(0x64513f), leaf = mat(0x2f5d6b), slat = mat(0x284f5b), stone = mat(0x8e8f98), stoneDark = mat(0x777883);
     const group = new Group(); group.name = 'Hang walls dress';
     for (const s of SITES) {
+      // 建てた家の下の石の土台（舗装より下・当たりなし。雲の上の町の家と同じに、崖の下へ下りていく）
+      if (s.house && s.built) {
+        const H = s.house, o = new Mesh(new Box(H.maxX - H.minX - .5, H.minY + 6, H.maxZ - H.minZ - .5), stone);
+        o.position.set((H.minX + H.maxX) / 2, (H.minY - 6) / 2, (H.minZ + H.maxZ) / 2); o.userData.skyStaticBatch = true; group.add(o);
+      }
       const [nx, nz] = s.n, tm = (s.t0 + s.t1) / 2, L = s.t1 - s.t0;
       // 面から外へ o・面に沿って t・高さ y に、外へ d・沿って w・高さ h の箱
       const add = (o, t, y, d, w, h, m) => {
