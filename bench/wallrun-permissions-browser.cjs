@@ -1,3 +1,4 @@
+// 地図は旧市街（渓谷は 12/06 に引退。canyon.html の先頭の転送の script は、この確認ページに読み込むと URL を作れずに落ちる）
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {spawn}=require('node:child_process');
@@ -12,7 +13,7 @@ const {chromium}=require('playwright');
     }
     browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
     fs.mkdirSync('browser-evidence',{recursive:true});
-    for(const mobile of [false,true])for(const map of (process.env.WALLRUN_QA_MAP?[process.env.WALLRUN_QA_MAP]:['old','canyon'])){
+    for(const mobile of [false,true])for(const map of (process.env.WALLRUN_QA_MAP?[process.env.WALLRUN_QA_MAP]:['old'])){
       const context=await browser.newContext({viewport:mobile?{width:844,height:390}:{width:1280,height:720},hasTouch:mobile,isMobile:mobile});
       const page=await context.newPage(),id=`wallrun-${mobile?'touch':'desktop'}-${map}`,errors=[];
       page.on('pageerror',e=>errors.push(e.message));

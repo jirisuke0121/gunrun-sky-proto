@@ -39,7 +39,8 @@ const base=process.env.RUNNING_QA_URL||'http://127.0.0.1:8778/';
   if(!landed)console.log(await p.evaluate(()=>({inputs:qaTouch,stick:document.getElementById('stick').className,knob:document.getElementById('knob').style.transform,pos:__game.P.pos.toArray(),velocity:__game.P.vel.toArray(),settings:{sprint:__game.S.sprintSpeed,auto:__game.S.autoSprint},yaw:__game.P.yaw})));
   assert.ok(landed&&maxSpeed>10,JSON.stringify({landed,bars:[...bars],maxSpeed}));
   assert.ok(await p.locator('#dashStatus').isVisible(),'speed reward is visible in practice, whose life panel is hidden');
-  assert.match(await p.locator('#dashStatus').innerText(),/^速度 \+\d+% ↑$/);
+  // 鉄棒の完璧な離しの加速（4 秒 +8%）は 11/22 に外した（AGENTS.md 3 章）。練習場では速さの表示は出たまま、鉄棒では上がらない
+  assert.match(await p.locator('#dashStatus').innerText(),/^速度 \+0%$/);
   assert.ok(await p.locator('#practicePanel #dashStatus').count());
   if(touch)await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await p.keyboard.up('KeyW');
   await p.evaluate(()=>{__game.keys.KeyW=false;tickPractice(2);__game.frameOnce(0);});
