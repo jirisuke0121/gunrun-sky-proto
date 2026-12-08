@@ -11,8 +11,8 @@
 //                     床から跳んだ高さでは噛みつきは外れない＝「たまたま高く浮いていて免れた」を無くす）
 //   連打            → 前の押しから lock 秒以内の押しは「合わせた」にならない（1 回のジャンプは約 0.72 s 空中にいる）
 //   押さなかった    → 自動のかわし（クールダウンは今までどおり。弱い＝よろけが autoCut 秒短い・スローなし）
-// 構えの合図：構えに入った追手の位置（画面の外なら、その向きの縁）に白い輪が出て、噛みつきの瞬間に縮み切る。短い音。
-// 既定は無効。`?parry=1`、または確認用の入口 `?dodgeDemo=1` の欄「判定」・キー 9。`?parryWindup=0.45` で構えの長さを試せる（試作の間だけ）。
+// 構えの合図：短い音と、見せ方 3 通り（下の STYLES。既定は自分の頭のまわりが光る sense）。
+// 既定は無効。`?parry=1`、または確認用の入口 `?dodgeDemo=1` の欄「判定」・キー 7。`?parryWindup=0.45` で構えの長さを試せる（試作の間だけ）。
 // エンジンの入口は 2 か所（3 ページ同じ）：床からのジャンプ Kf → groundJump()、空中キック ah → 判定が有効なら出さない。
 // 入れていない物：上から頭に降りたときの踏み台（今も無い。足すと 3.2 m より高い屋根へ届くので、地図の決まりと一緒に別に確かめる）。
 // 遊びの決まりを変えるので、既定にするときはランキングの版を上げる（本人の判断）。
@@ -64,7 +64,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   const fresh = () => ({ parries: 0, timing: 0, mash: 0, buffered: 0, state: 0, safe: 0, blocked: 0, cues: 0, windups: 0 });
   let stats = fresh(), press = -9, prev = -9, last = null, lastCe = 0;
   let hop = null, groundY = 0, jumps = -1;
-  let seen = new WeakMap(), cued = new WeakMap(), cue = null, el = null, hud = null, w = 0, h = 0, sizeDirty = true, proj = null, dir = null;
+  let seen = new WeakMap(), cued = new WeakMap(), cue = null, hud = null, w = 0, h = 0, sizeDirty = true, proj = null, dir = null;
 
   // 押した時刻（ゲームの時計）。エンジンのキー・ボタンの処理と同じ出来事を聞く（プログラムが入れたジャンプは数えない）。
   const pressed = () => { if (sky()?.modeRef?.() !== 'play') return; prev = press; press = ce(); };
@@ -82,26 +82,64 @@ if (typeof window !== 'undefined' && !window.skyParry) {
       o.connect(gn); gn.connect(g.Ut.master); o.start(t); o.stop(t + d + .02);
     }
   }
+  // 合図の見せ方（12/07 夜 4。本人「相手の攻撃タイミングってなかなか難しくない？」→ 参考にしたい作り：バットマン アーカムの
+  // 「殴りかかる敵の頭の上の印」とスパイダーマン（PS4）の「主人公の頭のまわりが光る」）。どれも噛みつきの構えの間だけ出し、時刻は同じ。
+  //   ring  … 構えている追手の胸に白い輪。噛みつきの瞬間に縮み切る（最初の試作）
+  //   head  … 構えている追手の頭の上に稲妻の印。噛みつきに向けて下から満ちる。画面の外の追手は、その向きの縁に出す
+  //   sense … 自分の頭の上半分に短い波線が出て、噛みつきに向けて頭へ寄る。来る向きに矢じり（羅針盤：前＝上・後ろ＝下。後ろからでも同じ場所で分かる）
+  // 見た目だけ（判定・時刻・追手の動きは同じ）。`?parryCue=ring|head|sense`、入口のキー 5・欄「合図」。
+  const STYLES = ['ring', 'head', 'sense'];
+  let cueStyle = STYLES.includes(query.get('parryCue')) ? query.get('parryCue') : 'sense';
+  let els = null;
+  const el = () => els?.[cueStyle] || null;
+  const hideAll = () => { if (els) for (const k of STYLES) { els[k].hidden = true; els[k].classList.remove('hit'); els[k]._at = null; } };
+  const BOLT = 'M15 1 L3 23 H12 L8 41 L24 15 H15 L19 1 Z';
+  function senseSvg() {
+    let lines = '';
+    for (let i = 0; i < 7; i++) {
+      // 頭の上半分（左 → 上 → 右）。下半分は体に重なるので出さない。
+      const a = Math.PI * (1 + i / 6), pt = (r, s) => `${(100 + Math.cos(a) * r + Math.cos(a + Math.PI / 2) * s).toFixed(1)} ${(100 + Math.sin(a) * r + Math.sin(a + Math.PI / 2) * s).toFixed(1)}`;
+      lines += `M${pt(40, 0)} L${pt(45, 3.5)} L${pt(50, -3.5)} L${pt(55, 0)} `;
+    }
+    return `<svg viewBox="0 0 200 200" width="200" height="200"><path d="${lines}" class="ps-back"/><path d="${lines}" class="ps-line"/>`
+      + `<g class="ps-dir"><path d="M60 -7 L72 0 L60 7" class="ps-back"/><path d="M60 -7 L72 0 L60 7" class="ps-line"/></g></svg>`;
+  }
   function ensureCue() {
-    if (el || !(hud = document.getElementById('hud'))) return el;
+    if (els || !(hud = document.getElementById('hud'))) return el();
     const style = document.createElement('style');
     style.textContent = `#parryCue{position:absolute;left:0;top:0;width:150px;height:150px;margin:0;pointer-events:none;z-index:6;border-radius:50%;
       box-sizing:border-box;border:4px solid rgba(255,255,255,.95);box-shadow:0 0 0 2px rgba(10,16,28,.55),inset 0 0 0 2px rgba(10,16,28,.55);will-change:transform,opacity}
-      #parryCue[hidden]{display:none}
-      #parryCue.hit{border-color:#fff;border-width:7px;box-shadow:0 0 22px 6px rgba(255,255,255,.75);transition:transform .22s ease-out,opacity .22s ease-out}`;
+      #parryCue[hidden],#parryMark[hidden],#parrySense[hidden]{display:none}
+      #parryCue.hit{border-color:#fff;border-width:7px;box-shadow:0 0 22px 6px rgba(255,255,255,.75);transition:transform .22s ease-out,opacity .22s ease-out}
+      #parryMark{position:absolute;left:0;top:0;width:30px;height:46px;pointer-events:none;z-index:6;will-change:transform,opacity;filter:drop-shadow(0 0 5px rgba(150,215,255,.9))}
+      #parryMark svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+      #parryMark .pm-out path{fill:rgba(10,16,28,.45);stroke:#fff;stroke-width:2.6;stroke-linejoin:round}
+      #parryMark .pm-fill path{fill:#eaf7ff}
+      #parryMark.hit{filter:drop-shadow(0 0 14px #fff);transition:transform .22s ease-out,opacity .22s ease-out}
+      #parrySense{position:absolute;left:0;top:0;width:200px;height:200px;pointer-events:none;z-index:6;will-change:transform,opacity}
+      #parrySense svg{display:block;overflow:visible}
+      #parrySense .ps-back{fill:none;stroke:rgba(10,16,28,.55);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+      #parrySense .ps-line{fill:none;stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px rgba(150,215,255,.95))}
+      #parrySense.hit .ps-line{stroke-width:5}
+      #parrySense.hit{transition:transform .22s ease-out,opacity .22s ease-out}`;
     document.head.append(style);
-    el = document.createElement('div'); el.id = 'parryCue'; el.hidden = true; el.setAttribute('aria-hidden', 'true');
-    hud.append(el);
+    const make = (id, html) => { const d = document.createElement('div'); d.id = id; d.hidden = true; d.setAttribute('aria-hidden', 'true'); d.innerHTML = html; hud.append(d); return d; };
+    els = {
+      ring: make('parryCue', ''),
+      head: make('parryMark', `<svg class="pm-out" viewBox="0 0 27 42"><path d="${BOLT}"/></svg><svg class="pm-fill" viewBox="0 0 27 42"><path d="${BOLT}"/></svg>`),
+      sense: make('parrySense', senseSvg()),
+    };
+    els.head.fill = els.head.querySelector('.pm-fill'); els.sense.arrow = els.sense.querySelector('.ps-dir');
     try { new ResizeObserver(() => { sizeDirty = true; }).observe(hud); } catch {}
     addEventListener('resize', () => { sizeDirty = true; });
-    return el;
+    return el();
   }
-  // 追手の胸の位置を画面の点にする。画面の外なら、その向きの縁。
-  function screenAt(g, z) {
+  // 追手の体の点（足元から up m 上）を画面の点にする。画面の外なら、その向きの縁。
+  function screenAt(g, z, up = z.dog ? .5 : 1.2) {
     const Se = g.Se, c = g.c;
     if (!proj) { proj = c.pos.clone(); dir = c.pos.clone(); }
     if (sizeDirty || !w) { w = hud.clientWidth; h = hud.clientHeight; sizeDirty = false; }
-    proj.set(z.pos.x, z.pos.y + (z.dog ? .5 : 1.2), z.pos.z).project(Se);
+    proj.set(z.pos.x, z.pos.y + up, z.pos.z).project(Se);
     if (proj.z < 1 && Math.abs(proj.x) < .9 && Math.abs(proj.y) < .82) return [(proj.x * .5 + .5) * w, (-proj.y * .5 + .5) * h];
     const f = Se.getWorldDirection(dir), fl = Math.hypot(f.x, f.z) || 1, fx = f.x / fl, fz = f.z / fl;
     const dx = z.pos.x - Se.position.x, dz = z.pos.z - Se.position.z;
@@ -110,22 +148,50 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     const hx = w / 2 - 90, hy = h / 2 - (vy > 0 ? 150 : 96), t = Math.min(vx ? hx / Math.abs(vx) : Infinity, vy ? hy / Math.abs(vy) : Infinity);
     return [w / 2 + vx * t, h / 2 + vy * t];
   }
+  // 自分の頭の画面の点。一人称（カメラが頭の中）や画面の外なら、画面の中ほどの少し上。
+  function headAt(g) {
+    const Se = g.Se, c = g.c, y = c.pos.y + 1.72;
+    if (!proj) { proj = c.pos.clone(); dir = c.pos.clone(); }
+    if (sizeDirty || !w) { w = hud.clientWidth; h = hud.clientHeight; sizeDirty = false; }
+    if (Math.hypot(Se.position.x - c.pos.x, Se.position.y - y, Se.position.z - c.pos.z) > .8) {
+      proj.set(c.pos.x, y, c.pos.z).project(Se);
+      if (proj.z < 1 && Math.abs(proj.x) < .85 && Math.abs(proj.y) < .85) return [(proj.x * .5 + .5) * w, (-proj.y * .5 + .5) * h];
+    }
+    return [w / 2, h * .42];
+  }
+  const put = (node, text, extra) => { if (node._at !== text) { node._at = text; node.style.transform = text; } if (node.hidden) { node.classList.remove('hit'); node.style.opacity = '1'; node._op = null; node.hidden = false; } if (extra) extra(); };
   function paintCue(g) {
-    if (!cue) { if (el && !el.hidden && !el.classList.contains('hit')) el.hidden = true; return; }
+    if (!cue) { const e = el(); if (e && !e.hidden && !e.classList.contains('hit')) e.hidden = true; return; }
     if (!ensureCue()) return;
-    const z = cue.z, gone = !(z.atkT > 0) || z.dead || z.biteHold;
-    if (gone && !cue.hit) { cue = null; el.hidden = true; return; }
-    if (cue.hit) { if (ce() - cue.hitAt > .25) { cue = null; el.hidden = true; el.classList.remove('hit'); } return; }
-    const [x, y] = screenAt(g, z), k = cueLevel(z.atkT, cue.length), scale = .3 + .7 * k;
-    const text = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-50%) scale(${scale.toFixed(2)})`;
-    if (el._at !== text) { el._at = text; el.style.transform = text; }
-    if (el.hidden) { el.classList.remove('hit'); el.style.opacity = '1'; el.hidden = false; }
+    const z = cue.z, gone = !(z.atkT > 0) || z.dead || z.biteHold, node = el();
+    if (gone && !cue.hit) { cue = null; node.hidden = true; return; }
+    if (cue.hit) { if (ce() - cue.hitAt > .25) { cue = null; hideAll(); } return; }
+    const k = cueLevel(z.atkT, cue.length), p = 1 - k;   // p：0＝構えの始まり、1＝噛みつきの瞬間
+    if (cueStyle === 'ring') {
+      const [x, y] = screenAt(g, z);
+      put(node, `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-50%) scale(${(.3 + .7 * k).toFixed(2)})`);
+    } else if (cueStyle === 'head') {
+      const [x, y] = screenAt(g, z, z.dog ? 1.05 : 2.1), s = 1 + .25 * p;
+      const clip = `inset(${((1 - p) * 100).toFixed(0)}% 0 0 0)`;
+      put(node, `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-100%) scale(${s.toFixed(2)})`, () => { if (node.fill._clip !== clip) { node.fill._clip = clip; node.fill.style.clipPath = clip; } });
+    } else {
+      // 矢じりは羅針盤の向き：前＝上、後ろ＝下、左右＝左右（カメラの向きに対する、自分から追手への水平の向き）。
+      const [x, y] = headAt(g), r = 1.1 - .35 * p, f = g.Se.getWorldDirection(dir), fl = Math.hypot(f.x, f.z) || 1, fx = f.x / fl, fz = f.z / fl;
+      const dx = z.pos.x - g.c.pos.x, dz = z.pos.z - g.c.pos.z;
+      const ang = Math.atan2(-(dx * fx + dz * fz), dx * -fz + dz * fx) * 180 / Math.PI, rot = `rotate(${ang.toFixed(0)}deg)`;
+      put(node, `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-50%) scale(${r.toFixed(2)})`, () => {
+        const op = (.55 + .45 * p).toFixed(2); if (node._op !== op) { node._op = op; node.style.opacity = op; }
+        if (node.arrow._rot !== rot) { node.arrow._rot = rot; node.arrow.setAttribute('transform', `translate(100 100) ${rot.replace('deg', '')}`); }
+      });
+    }
   }
   function hitCue() {
-    if (!cue || !el) return;
+    const node = el();
+    if (!cue || !node) return;
     cue.hit = true; cue.hitAt = ce();
-    el.classList.add('hit'); el._at = null;
-    el.style.transform = el.style.transform.replace(/scale\([^)]*\)/, 'scale(1.25)'); el.style.opacity = '0';
+    node.classList.add('hit'); node._at = null; node._op = null;
+    node.style.transform = node.style.transform.replace(/scale\([^)]*\)/, `scale(${cueStyle === 'sense' ? 1.4 : 1.25})`); node.style.opacity = '0';
+    if (node.fill) node.fill.style.clipPath = 'inset(0 0 0 0)';
   }
 
   // 床から跳んだだけでは噛みつきは外れない：追手の「届くか」（エンジンの touching：水平の距離と、高さの差 1.25 m 未満）を、
@@ -153,7 +219,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   // 毎回のプレイヤーの更新の始めに auto-dodge.js が呼ぶ（床からのジャンプの判定より前）。
   function tick() {
     const g = sky(), c = g?.c;
-    if (!on || !c || !g.Jt || g.modeRef?.() !== 'play') { if (cue) { cue = null; if (el) el.hidden = true; } hop = null; return; }
+    if (!on || !c || !g.Jt || g.modeRef?.() !== 'play') { if (cue) { cue = null; hideAll(); } hop = null; return; }
     const now = ce();
     if (now < lastCe - .5) { press = prev = -9; seen = new WeakMap(); stats = fresh(); hop = null; jumps = -1; } // 時計が巻き戻った＝新しいラン
     lastCe = now;
@@ -212,15 +278,19 @@ if (typeof window !== 'undefined' && !window.skyParry) {
 
   window.skyParry = {
     config: PARRY, judge, windupNear, tick, groundJump,
-    get on() { return on; }, set on(v) { on = !!v; if (on) guardRecords(); else { cue = null; if (el) el.hidden = true; } document.documentElement.classList.toggle('sky-parry', on); },
+    get on() { return on; }, set on(v) { on = !!v; if (on) guardRecords(); else { cue = null; hideAll(); } document.documentElement.classList.toggle('sky-parry', on); },
     get windup() { return windup; }, set windup(v) { windup = Math.max(PARRY.windup, Math.min(PARRY.windupMax, +v || PARRY.windup)); },
     get stats() { return stats; }, get last() { return last; }, get cue() { return cue && { atkT: cue.z.atkT, length: cue.length, hit: cue.hit }; },
     // 検査用：押した時刻を直接入れる。
     press: pressed,
-    reset() { press = prev = -9; seen = new WeakMap(); stats = fresh(); cue = null; last = null; hop = null; if (el) el.hidden = true; },
+    reset() { press = prev = -9; seen = new WeakMap(); stats = fresh(); cue = null; last = null; hop = null; hideAll(); },
     get hop() { return hop; },
     // 場面を作り直した（確認用の入口）：押した時刻と合図だけ忘れる。数は残す。
-    forget() { press = prev = -9; seen = new WeakMap(); cued = new WeakMap(); cue = null; hop = null; if (el) el.hidden = true; },
+    forget() { press = prev = -9; seen = new WeakMap(); cued = new WeakMap(); cue = null; hop = null; hideAll(); },
+    // 合図の見せ方（ring／head／sense）。
+    get cueStyle() { return cueStyle; }, set cueStyle(v) { if (STYLES.includes(v)) { hideAll(); cueStyle = v; } }, cueStyles: STYLES,
+    // 今の見せ方の合図が画面に出ているか（検査用）。
+    get cueShown() { const e = el(); return !!e && !e.hidden; },
   };
   if (on) { document.documentElement.classList.add('sky-parry'); guardRecords(); }
 }

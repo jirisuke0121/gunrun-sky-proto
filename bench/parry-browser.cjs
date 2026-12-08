@@ -42,7 +42,7 @@ const tools = () => {
     untilWindup(max = 40) { for (let i = 0; i < max; i++) { if (Z.atkT > 0) return i; g.advance(dt); } return Z.atkT > 0 ? max : -1; },
     land(max = 180) { let air = false; for (let i = 0; i < max; i++) { g.advance(dt); if (!c.onGround || A.flying) air = true; else if (air) return i * dt; } return -1; },
     state: () => ({ life: c.life, flying: A.flying, last: P.last, stats: { ...P.stats }, manual: A.counts.manual || 0, dodges: A.counts.dodges, ready: A.ready(), stomps: g.stats.stomps || 0, jumps: g.stats.jumps || 0,
-      vy: +c.vel.y.toFixed(2), ground: c.onGround, stun: +Z.stun.toFixed(2), total: A.flight?.total ?? null, kind: A.flight?.kind ?? null, cue: P.cue, cueShown: !!document.getElementById('parryCue') && !document.getElementById('parryCue').hidden }),
+      vy: +c.vel.y.toFixed(2), ground: c.onGround, stun: +Z.stun.toFixed(2), total: A.flight?.total ?? null, kind: A.flight?.kind ?? null, cue: P.cue, cueShown: P.cueShown }),
   };
   window.__t = t; return true;
 };
@@ -101,12 +101,25 @@ async function open(browser, url, wait) {
         // 5b. 空中キック（空中で押すと、前の追手を蹴って跳ね返る）
         const air = () => { t.scene(1.2, { atkCD: 5 }); const c = __game.P; c.pos.y += .6; c.onGround = false; c.coyote = 0; __game.stats.kicks = 0; t.press(); return { kicks: __game.stats.kicks || 0, vy: +c.vel.y.toFixed(2), stun: +t.Z.stun.toFixed(2) }; };
         out.k5 = air(); P.on = false; out.k5old = air(); P.on = true;
+        // 7. 合図の見せ方 3 通り（輪／追手の頭の上の印／自分の頭のまわり）：構えの間に画面の中に出て、合わせると当たりの表示になる。
+        out.styles = {};
+        for (const st of P.cueStyles) {
+          P.cueStyle = st; t.scene(-.9); t.untilWindup(); t.step(5);
+          const node = { ring: 'parryCue', head: 'parryMark', sense: 'parrySense' }[st], e = document.getElementById(node), b = e.getBoundingClientRect();
+          const others = P.cueStyles.filter(o => o !== st).map(o => document.getElementById({ ring: 'parryCue', head: 'parryMark', sense: 'parrySense' }[o])).filter(x => x && !x.hidden).length;
+          const mid = [b.left + b.width / 2, b.top + b.height / 2];
+          t.press(); const hit = e.classList.contains('hit');
+          t.land();
+          out.styles[st] = { shown: !e.hidden || hit, inView: mid[0] > 0 && mid[0] < innerWidth && mid[1] > 0 && mid[1] < innerHeight, others, hit, last: P.last };
+        }
+        P.cueStyle = 'sense';
         // 6. 構えの長さの見比べ
         P.windup = .45; t.scene(-.9); t.untilWindup(); t.step(1); out.long = +t.Z.atkT.toFixed(3); P.windup = .3;
         t.scene(-.9); t.untilWindup(); t.step(1); out.short = +t.Z.atkT.toFixed(3);
         return out;
       });
       const tag = map.replace('.html', '');
+      for (const [st, v] of Object.entries(r.styles)) assert.ok(v.shown && v.inView && v.others === 0 && v.hit && v.last === 'parry', `${tag}: 合図 ${st} が画面の中に 1 つだけ出て、合わせると当たりの表示 ${JSON.stringify(v)}`);
       // 1
       assert.ok(r.w1 >= 0, `${tag}: 追手が構えに入る`);
       assert.ok(r.cue1.cue && !r.cue1.cue.hit && r.cue1.cueShown, `${tag}: 構えの間、合図の輪が出ている ${JSON.stringify(r.cue1.cue)}`);
@@ -169,6 +182,9 @@ async function open(browser, url, wait) {
       assert.equal(after.on, true, 'キー 7 で「合わせて押す」'); assert.equal(after.on1, 'true'); assert.notEqual(after.windup, 'none');
       await p.keyboard.press('Digit6');
       assert.equal(await p.evaluate(() => skyParry.windup), .45, 'キー 6 で構え 0.45 s');
+      const cues = [];
+      for (let i = 0; i < 3; i++) { await p.keyboard.press('Digit5'); cues.push(await p.evaluate(() => [skyParry.cueStyle, document.querySelector(`#dodgeDemo [data-cue="${skyParry.cueStyle}"]`).getAttribute('aria-pressed')])); }
+      assert.deepEqual(cues, [['ring', 'true'], ['head', 'true'], ['sense', 'true']], 'キー 5 で合図の見せ方が 自分 → 輪 → 頭の上 → 自分 と変わる');
       await p.keyboard.press('Digit7');
       assert.equal(await p.evaluate(() => skyParry.on), false);
       await ctx.close(); assert.deepEqual(errors, []);
