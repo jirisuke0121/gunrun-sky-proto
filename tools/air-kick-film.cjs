@@ -1,4 +1,4 @@
-// 空中キック（12/08、docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md 25 章）を実ページで撮る：追手が歩いてくる → 跳ぶ → 空中で押す →
+// 空中キック（12/08、docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md 25 章）を実ページで撮る：跳んでいる途中に前の追手が構える → 合図を見て押す →
 // 宙で止まって蹴る（大きいスロー）→ 近くの乗れる物へ着地 → 追手はよろけてから追ってくる。ゲームの画面（追うカメラ・HUD つき）を実時間 30 コマ/秒で。
 // スローは各ページのループと同じに掛ける（skyTimeScale）。乗れる物は bench/air-kick-browser.cjs と同じ組の探し方で、着地できた最初の組。
 //   node tools/air-kick-film.cjs   (OUT=フォルダ、既定は browser-evidence/air-kick-film。動画は OUT/air-kick.mp4)
@@ -46,45 +46,37 @@ const out = path.resolve(root, process.env.OUT || 'browser-evidence/air-kick-fil
     });
     if (!pick) throw new Error('乗れる物の組が見つからない');
     console.log('組', JSON.stringify(pick));
-    // 撮る：追手は 5 m 先から歩いてくる。jd m で跳び、空中で合図が 0.16 s 出てから押す（見てから押す＝PARRY.see）。跳んだ押しから 0.32 s 以上あける（PARRY.airGap）。
-    // 1 コマ＝ゲームの 2 フレーム（スローはページのループと同じ skyTimeScale）。先に撮らずに跳ぶ距離を試し、乗れる物へ着いた距離で撮る（乱数は固定）。
-    await page.evaluate(() => {
-      window.__filmSetup = ({ a, u }, jd) => {
-        const g = __game, c = g.P, A = skyAutoDodge, P = skyParry, S = skyDodgeShow, Z = window.__Z;
-        let v = 12345; Math.random = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296);
-        A.reset(); P.reset(); S.reset?.(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel?.();
-        c.pos.set(a[0], a[1] + .02, a[2]); c.vel.set(0, 0, 0); c.state = 'normal'; c.onGround = true; c.invuln = 0; c.life = 3; c.yaw = Math.atan2(u[0], u[1]);
-        Z.pos.set(a[0] - u[0] * 5, a[1], a[2] - u[1] * 5); Z.vel.set(0, 0, 0);
-        Object.assign(Z, { stun: 0, atkT: 0, atkCD: 0, act: null, dead: false, biteHold: false, hp: 1e6 });
-        for (let i = 0; i < 30; i++) g.frameOnce(1 / 60);   // カメラを落ち着かせる
-        window.__film = { jd, y0: a[1], jumped: -1, pressed: -1, t: 0, log: [], kicked: false, landedUp: null };
-      };
-      window.__filmStep = () => {
-        const g = __game, c = g.P, Z = window.__Z, F = window.__film, key = t => dispatchEvent(new KeyboardEvent(t, { code: 'Space' }));
-        const d = Math.hypot(Z.pos.x - c.pos.x, Z.pos.z - c.pos.z), cu = skyParry.cue, cueAge = cu ? __skyInternals.ceRef() - cu.start : -1;
-        if (F.jumped < 0 && d < F.jd && c.onGround) { key('keydown'); key('keyup'); F.jumped = F.t; }
-        else if (F.jumped >= 0 && F.pressed < 0 && !c.onGround && cueAge >= .16 && F.t - F.jumped >= .32) { key('keydown'); key('keyup'); F.pressed = F.t; }
-        let k = 1;
-        for (let i = 0; i < 2; i++) { const s = window.skyTimeScale ? window.skyTimeScale(1 / 60) : 1; k = Math.min(k, s); g.frameOnce(1 / 60 * s); F.t += 1 / 60 * s; }
-        if (skyAutoDodge.flight?.airKick) F.kicked = true;
-        if (F.kicked && F.landedUp === null && !skyAutoDodge.flying && c.onGround) F.landedUp = +(c.pos.y - F.y0).toFixed(2);
-        F.log.push({ t: +F.t.toFixed(3), k: +k.toFixed(2), d: +d.toFixed(2), y: +c.pos.y.toFixed(2), fly: skyAutoDodge.flying, beat: skyDodgeShow.beat?.name || null });
-      };
-    });
-    let jd = null;
-    for (const t of [3, 2.8, 2.6, 2.4, 2.2, 2, 3.2, 3.4]) {
-      const r = await page.evaluate(({ pick, t }) => { __filmSetup(pick, t); for (let i = 0; i < 150; i++) __filmStep(); const F = window.__film; return { jumped: F.jumped, pressed: F.pressed, kicked: F.kicked, up: F.landedUp }; }, { pick, t });
-      console.log('跳ぶ距離', t, JSON.stringify(r));
-      if (r.kicked && r.up > .4) { jd = t; break; }
-    }
-    if (jd === null) throw new Error('乗れる物へ着く跳び方が見つからない');
-    // 撮る回は、コマの合間にページのループが動くので、試した回と同じにならないことがある：乗れる物へ着くまで撮り直す（4 回まで）。
+    // 撮る：組を見つけたのと同じ場面（bench/air-kick-browser.cjs と同じ）。人は床 +0.8 m を上へ跳んでいる途中、追手は前 1.6 m で構える →
+    // 合図から 0.15 s で押す → 宙で止まって蹴る（大きいスロー）→ 乗れる物へ着地 → 追手はよろけてから起きる。
+    // 歩いてくる追手に合わせて跳ぶ撮り方は、コマの合間にページが動いて毎回ずれたのでやめた。1 コマ＝ゲームの 2 フレーム（スローはページのループと同じ skyTimeScale）。
     for (let take = 1; take <= 4; take++) {
       for (const f of fs.readdirSync(out)) if (/^f-\d+\.jpg$/.test(f)) fs.unlinkSync(path.join(out, f));
-      await page.evaluate(({ pick, jd }) => __filmSetup(pick, jd), { pick, jd });
+      await page.evaluate(({ a, u }) => {
+        const g = __game, c = g.P, A = skyAutoDodge, P = skyParry, S = skyDodgeShow, Z = window.__Z;
+        A.reset(); P.reset(); P.cool = 3; S.reset?.(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel?.();
+        // カメラを落ち着かせる（撮らない）：人は床に立ち、追手は 4 m 後ろ。
+        c.pos.set(a[0], a[1] + .02, a[2]); c.vel.set(0, 0, 0); c.state = 'normal'; c.onGround = true; c.invuln = 9; c.life = 3; c.yaw = Math.atan2(u[0], u[1]);
+        Z.pos.set(a[0] - u[0] * 4, a[1], a[2] - u[1] * 4); Z.vel.set(0, 0, 0); Object.assign(Z, { stun: 9, atkT: 0, atkCD: 5 });
+        for (let i = 0; i < 40; i++) g.frameOnce(1 / 60);
+        c.pos.set(a[0], a[1] + .8, a[2]); c.vel.set(0, 3, 0); c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.invuln = 0; c.airT = .3; c.yaw = Math.atan2(u[0], u[1]);
+        Z.pos.set(a[0] - u[0] * 1.6, a[1], a[2] - u[1] * 1.6); Z.vel.set(0, 0, 0);
+        Object.assign(Z, { stun: 0, atkT: .45, atkCD: 5, act: null, stalker: false, dead: false, biteHold: false, fall: null, rise: null, spawnT: 0, hp: 1e6, onGround: true });
+        window.__film = { y0: a[1], frames: 0, pressed: -1, t: 0, log: [], kicked: false, landedUp: null };
+      }, pick);
       let n = 0;
-      for (let shot = 0; shot < 150; shot++) {
-        await page.evaluate(() => __filmStep());
+      for (let shot = 0; shot < 120; shot++) {
+        await page.evaluate(() => {
+          const g = __game, c = g.P, Z = window.__Z, F = window.__film;
+          let k = 1;
+          for (let i = 0; i < 2; i++) {
+            if (F.frames === 9) { dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); F.pressed = F.t; }
+            const s = window.skyTimeScale ? window.skyTimeScale(1 / 60) : 1; k = Math.min(k, s); g.frameOnce(1 / 60 * s); F.t += 1 / 60 * s; F.frames++;
+            if (F.frames === 10) dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }));
+            if (skyAutoDodge.flight?.airKick) F.kicked = true;
+            if (F.kicked && F.landedUp === null && !skyAutoDodge.flying && c.onGround) F.landedUp = +(c.pos.y - F.y0).toFixed(2);
+          }
+          F.log.push({ t: +F.t.toFixed(3), k: +k.toFixed(2), d: +Math.hypot(Z.pos.x - c.pos.x, Z.pos.z - c.pos.z).toFixed(2), y: +c.pos.y.toFixed(2), fly: skyAutoDodge.flying, beat: skyDodgeShow.beat?.name || null });
+        });
         await page.screenshot({ path: path.join(out, `f-${String(n++).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 80 });
       }
       const F = await page.evaluate(() => ({ kicked: __film.kicked, up: __film.landedUp }));
