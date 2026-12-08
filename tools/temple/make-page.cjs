@@ -20,7 +20,10 @@ swap('var fd={x:0,y:0,z:-18,yaw:Math.PI};window.buildSkyCanyon({ne,Mh,ld,us,jn,J
   'var fd={...window.SKY_TEMPLE.start};window.buildSkyTemple({ne,Mh,ld,us,jn,Ja,hd});');
 swap('window.finishSkyCanyon(window.__skyInternals)', 'window.finishSkyTemple(window.__skyInternals)');
 // 環境音と質感（temple-dress.js、このページだけ）。12/04：作り直すとこの行が消えていた（ページに手で足してあった）。
-swap('<script type="module">window.finishSkyTemple(window.__skyInternals)</script>\n', '<script type="module">window.finishSkyTemple(window.__skyInternals)</script>\n<script type="module" src="./temple-dress.js?v=20261205-surface-v2"></script>\n');
+const hashOf = f => require('node:crypto').createHash('sha1').update(fs.readFileSync(path.join(root, f))).digest('hex').slice(0, 10);
+swap('<script type="module">window.finishSkyTemple(window.__skyInternals)</script>\n', '<script type="module">window.finishSkyTemple(window.__skyInternals)</script>\n<script type="module" src="./temple-dress.js?v=' + hashOf('temple-dress.js') + '"></script>\n');
+// 12/08：12/06 に temple.html へ手で足してあった「人だけつかめない縁と 3.25 m の上限」（temple-world.js の NO_GRAB・MAX_UP）を、作り直しで消えないようにここへ移した。
+swap('function Qa(n,t,e){if(t==="catch"&&!c.edgeJump)return;', 'function Qa(n,t,e){if(t==="catch"&&!c.edgeJump)return;if(c.state!=="ladder"&&c.state!=="hook"&&window.skyNoGrab){const lg=c.lastGround,mt=c._mT&&lg&&c._mT.x===lg.x&&c._mT.y===lg.y&&c._mT.z===lg.z?c._mT.top:-1e9;if(window.skyNoGrab(n.x,n.y,n.z,c.pos.y,Math.max(lg?lg.y:-1e9,mt)))return;if(lg)c._mT={x:lg.x,y:lg.y,z:lg.z,top:n.y}}/* 12/06：人だけつかめない縁と 3.25 m の上限（temple-world.js の NO_GRAB・MAX_UP）。乗り越えも対象（空中の乗り越えで 3.4 m 上がれた）。着地せずに続けてつかむときは、前につかんだ縁の高さを床として数える（1.15 m の段をよじ登る途中で 4.6 m をつかめた） */');
 // v19e：追手の「詰まった辺」の記録に、今の経路の網に無い辺の番号が残ると、次の経路計算で止まった（loop-chase で 1 回。lt.E[番号] が無い）。
 //   無い辺は飛ばして記録から消す。お寺のページだけ（旧市街・渓谷も同じ書き方なので、そちらは別に判断する）。
 swap('for(const edgeId of flankJamEdges)lt.E[edgeId].jamT>ce?', 'for(const edgeId of flankJamEdges)lt.E[edgeId]?.jamT>ce?');
@@ -73,5 +76,8 @@ if (!process.env.NOSLOPEFIX) {
   // 3) 乗り越えの下限：屋根の段（印 walkStair.roof）へ妻側（段の向きと直角）から入るときだけ 0.35 → 0.22 m。歩いて上がれる高さ（足もと全体で 0.42 m）と乗り越え（体の中心で 0.35 m）の間に、どちらも効かない帯があった。
   swap('l<m.maxZ&&m.maxY>r+i&&m.maxY<=r+s&&m.maxY>h&&!window.skyStairWalk?.canWalk(n,t,e,m)&&(h=m.maxY)', 'l<m.maxZ&&m.maxY>r+(m.walkStair&&m.walkStair.roof&&Math.abs(m.walkStair.axis==="x"?t:e)<.5?Math.min(i,.22):i)&&m.maxY<=r+s&&m.maxY>h&&!window.skyStairWalk?.canWalk(n,t,e,m)&&(h=m.maxY)');
 }
+// 12/08：取っ手（ledge-hang.js）と追手の伝い（zombie-hang.js）を寺にも。取っ手の場所は temple-routes.js（docs/TEMPLE_ROUTES_2026-12-08.md）。
+//   エンジンの差し込み口（網の navHook・体の処理の先頭・追手の行き先・撃てない理由・下への跳びの弧）は canyon.html にある（取っ手が無ければ何もしない）。
+swap('<script src="./rope-stations.js?v=20261204-wood-v1"></script>', '<script src="./rope-stations.js?v=20261204-wood-v1"></script>\n<script src="./temple-routes.js?v=' + hashOf('temple-routes.js') + '"></script>\n<script src="./ledge-hang.js?v=20261208-hang-v4"></script>\n<script src="./zombie-hang.js?v=20261208-hang-v4"></script>');
 fs.writeFileSync(path.join(root, 'temple.html'), s);
 console.log('temple.html', s.length, 'bytes');

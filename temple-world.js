@@ -5,6 +5,8 @@
 (function (root) {
   // 測定用の版（?tv=flatring,nowatari …）。部品を1つずつ外して効き目を比べる。ふだんは空。
   const TV = new Set(((typeof location !== 'undefined' && new URLSearchParams(location.search).get('tv')) || (typeof process !== 'undefined' && process.env && process.env.TEMPLE_TV) || '').split(',').filter(Boolean));
+  // 12/08：寺の経路（temple-routes.js）。?templeRoutes=0（Node は TEMPLE_ROUTES=0）で前の形。
+  const ROUTES = ((typeof location !== 'undefined' && new URLSearchParams(location.search).get('templeRoutes')) || (typeof process !== 'undefined' && process.env && process.env.TEMPLE_ROUTES) || '') !== '0';
   const R = TV.has('eave44') ? 4.4 : 4.6;      // 回廊屋根・塔の初層・鐘楼・鼓楼・弁天堂（撃ち落とし即死 4.5 m 以上／人が下から登れない 3.2 m 超）
   const NOTCH = 3.4;  // 回廊屋根の切り欠きの底（人は庭から登れない 3.3 m 以上／追手は登れる 3.6 m 以下）
   const HALL = 8.0;   // 拝殿・本殿の屋根
@@ -205,9 +207,21 @@
     //   よじ登りの道は、床が宙に浮いている所には作られない（下に立てる面があると「降りる」と判定される）。直すなら塔を低くするか、エンジン側の湧く条件を変える。
     stairs('stair-pagoda-0', 'N', 27, 35.5, 22, 23.6, 0, R, POND);
     box('stair-pagoda-0-top', 22, 23.6, 35.5, 37.5, POND, R, 'stone', 'slab', { part: '五重塔の大階段の踊り場' });
-    stairs('stair-pagoda-1', 'E', 19, 13, 36.5, 38, R, 7.6, R - 0.4, 'wood');
-    stairs('stair-pagoda-2', 'N', 35, 29, W0, 11.5, 7.6, 10.6, 7.2, 'wood');
-    stairs('stair-pagoda-3', 'E', 13, 19, 26, 27.5, 10.6, 13.6, 10.2, 'wood');
+    // 12/08：外の木の階段 3 本を外し、切り欠きの上の層の軒の桁にぶら下がって登る塔にした（temple-routes.js の R1。旧市街の取っ手と同じ仕組み）。
+    //   本人「アサシンクリードの感じを出したい」。?templeRoutes=0 で前（階段あり・取っ手なし）。docs/TEMPLE_ROUTES_2026-12-08.md
+    if (!ROUTES) {
+      stairs('stair-pagoda-1', 'E', 19, 13, 36.5, 38, R, 7.6, R - 0.4, 'wood');
+      stairs('stair-pagoda-2', 'N', 35, 29, W0, 11.5, 7.6, 10.6, 7.2, 'wood');
+      stairs('stair-pagoda-3', 'E', 13, 19, 26, 27.5, 10.6, 13.6, 10.2, 'wood');
+    }
+    // 切り欠きの上の層の縁（幅 1.5 m）は宙に浮いていて、下を走り抜けてしまい、軒の桁の下に壁が無かった（12/08 の実測）。
+    //   縁の外の面に、下の層の床から縁の下まで白壁の腰壁（厚さ 0.3 m）を立てて、登る面にする。壁の裏（幅 1.2 m）は通れる廊下のまま
+    //   （塔の中の踊り場・三層の窓から縁へ出る口を塞がない）。端は開けておく。
+    else {
+      box('pagoda-wall-1', 13, 19, 36.2, 36.5, R, 7.2, 'wall', 'mono', { part: '五重塔の腰壁（初層の北）' });
+      box('pagoda-wall-2', 11.5, 11.8, 29, 35, 7.6, 10.2, 'wall', 'mono', { part: '五重塔の腰壁（二層の西）' });
+      box('pagoda-wall-3', 13, 19, 27.5, 27.8, 10.6, 13.2, 'wall', 'mono', { part: '五重塔の腰壁（三層の南）' });
+    }
     // v9（12/05 夕）：初層の中（4 × 4 m の吹き抜け）を南北に通り抜けられる。まんなかに心柱、西の壁ぎわに 10 m のはしご → 三層の西の窓（金堂への綱の起点の脇）。
     //   人：地面から一気に三層へ（外の階段 3 本を回らない近道）。追手もはしごを使えるが、道のりは階段が安い（v12 の実測）ので外を回りがち。?tv=in8 で前。
     if (TV.has('pg9') && !TV.has('in8') && !TV.has('noinside')) { const P0 = 0.25, SH = 12.4;

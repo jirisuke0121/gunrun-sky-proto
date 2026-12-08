@@ -31,13 +31,13 @@
 <div id="panel">
   <h1>旧市街の道のつながり（立体）</h1>
   <div class="row">
-    <select id="variant"><option value="data-default.json">既定の地図</option><option value="data-street.json">?street=1（通りの上の道）</option></select>
+    <select id="variant"><option value="data-default.json">既定の地図</option><option value="data-street.json">?street=1（通りの上の道）</option><option value="data-temple.json">寺（temple.html）</option><option value="data-temple-before.json">寺の前（?templeRoutes=0）</option></select>
   </div>
   <h2>設計図の候補</h2>
   <div class="row" id="cands"><button data-k="" class="on">なし</button></div>
   <div id="candText" style="color:#cfd8ea;margin-top:4px"></div>
   <h2>視点</h2>
-  <div class="row"><button data-v="iso">斜め</button><button data-v="top">真上</button><button data-v="south">南から</button><button data-v="west">西から</button><button data-v="north">北から</button><button data-v="ne">北東から</button><button data-v="center">中央</button></div>
+  <div class="row"><button data-v="iso">斜め</button><button data-v="top">真上</button><button data-v="south">南から</button><button data-v="west">西から</button><button data-v="north">北から</button><button data-v="ne">北東から</button><button data-v="center">中央</button><button data-v="pagoda">五重塔</button></div>
   <h2>床の色</h2>
   <div class="row"><button data-c="height" class="on">高さ</button><button data-c="loop">回って戻れる輪</button><button data-c="dead">行き止まり・要</button><button data-c="nohub">中央の屋上を取ると</button></div>
   <h2>表示する物</h2>
@@ -74,7 +74,7 @@ const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, .5, 100
 const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
 scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x4a4036, 1.5)); const sun = new THREE.DirectionalLight(0xfff1dc, 2.2); sun.position.set(-50, 90, 40); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 70, bottom: -70, near: 1, far: 260 }); sun.shadow.bias = -.0006; scene.add(sun);
 const groups = {}; const grp = k => (groups[k] ||= (() => { const g = new THREE.Group(); scene.add(g); return g; })());
-const VIEWS = { north: [[18, 58, -88], [18, 2, -12]], ne: [[82, 52, -62], [26, 2, -4]], center: [[-38, 46, 44], [2, 5, 0]], iso: [[-62, 70, 82], [-2, 4, 0]], top: [[0, 160, .1], [0, 0, 0]], south: [[0, 30, 120], [0, 5, 0]], west: [[-130, 30, 0], [0, 5, 0]] };
+const VIEWS = { pagoda: [[50, 22, -20], [29, 10, 0]], north: [[18, 58, -88], [18, 2, -12]], ne: [[82, 52, -62], [26, 2, -4]], center: [[-38, 46, 44], [2, 5, 0]], iso: [[-62, 70, 82], [-2, 4, 0]], top: [[0, 160, .1], [0, 0, 0]], south: [[0, 30, 120], [0, 5, 0]], west: [[-130, 30, 0], [0, 5, 0]] };
 const setView = v => { const [p, t] = VIEWS[v]; camera.position.set(...p); controls.target.set(...t); controls.update(); };
 const hcol = y => { const t = Math.max(0, Math.min(1, (y - 0) / 15)); return new THREE.Color().setHSL(.62 - t * .62, .75, .55); };
 const loopCols = [0x48c774, 0xffb347, 0x6aa9ff, 0xff6f91, 0xc792ea, 0x4dd0e1, 0xf9f871];
@@ -88,7 +88,7 @@ function build(D) {
   { const geo = new THREE.BoxGeometry(1, 1, 1), M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .9 });
     const plaster = M(0xe6dccb), stone = M(0xb4ada2), slate = M(0x5f6878), wood = M(0x8a6a4a), woodTop = M(0x9b7a55), mark = M(0xe39a4a), dark = M(0x3b332c), paving = M(0xa7a39b);
     state.buildMats = [plaster, stone, slate, wood, woodTop, mark, dark, paving];
-    for (const b of D.boxes) { if (b[7]) continue; const [x0, y0, z0, x1, y1, z1, type, , tint] = b; if (y1 <= 0.01 && x1 - x0 > 30) continue;
+    for (const b of D.boxes) { if (b[7]) continue; const [x0, y0, z0, x1, y1, z1, type, , tint] = b; if (y1 <= 0.01 && x1 - x0 > 30) continue; if (/^\?challengeDebug=1(&|$)/.test(D.summary.query || '') && D.nodes.length > 7000 && y1 - y0 > 8 && (x0 < -57 || x1 > 55 || z0 < -28 || z1 > 28)) continue; /* 寺の外の崖（高い壁）は描かない */
       const h = y1 - y0, thin = h < .7, tall = y1 > 9 && h > 6;
       let side = tall ? stone : plaster, top = h > 1.2 ? slate : side;
       if (tint === 0x8ea4bd || type === 'beam' || type === 'prop') { side = wood; top = woodTop; }
@@ -141,7 +141,7 @@ function showCand() {
   // 作り直す所の床の色も隠す
   if (tiles) { const m4 = new THREE.Matrix4(), hide = (n) => cand && D_isDefault() && cand.cut.some(([x0, z0, x1, z1, y]) => n[1] > y && n[0] > x0 && n[0] < x1 && n[2] > z0 && n[2] < z1);
     tileNode.forEach((i, k) => { const n = state.data.nodes[i]; if (hide(n)) m4.makeScale(0, 0, 0); else m4.makeTranslation(n[0], n[1] + .08, n[2]); tiles.setMatrixAt(k, m4); }); tiles.instanceMatrix.needsUpdate = true; }
-  if (!cand) { txt.innerHTML = all ? '中央の屋上を通らずに、西の網と東の網を結ぶ案。案は図の上だけで、ゲームの地図は変えていない。' : ''; return; }
+  if (!cand) { txt.innerHTML = all?.map === 'temple' ? '寺の経路（temple-routes.js）。R1 は実装済み（既定）、R2〜R4 は設計だけ。案を選ぶと取っ手（木の桁＝実装／灰色＝設計だけ）と道（水色）を描く。' : all ? '中央の屋上を通らずに、西の網と東の網を結ぶ案。案は図の上だけで、ゲームの地図は変えていない。' : ''; return; }
   const g = grp('cand'), geo = new THREE.BoxGeometry(1, 1, 1), M = (c, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, emissive: c, emissiveIntensity: e });
   const mats = { stone: [M(0xbab2a4, .08), M(0xc9c1b2, .1)], wood: [M(0x8a6a4a, .08), M(0xa5825a, .1)], house: [M(0xeee3cf, .08), M(0x5f6878, .05)], slate: [M(0x5f6878, .05), M(0x5f6878, .05)] };
   const edge = new THREE.LineBasicMaterial({ color: 0x29e0ff });
@@ -157,6 +157,8 @@ function showCand() {
     const curve = new THREE.QuadraticBezierCurve3(a, mid, b), col = l.kind === 'bar' ? 0xffffff : l.two ? 0x29e0ff : 0x3d7bff;
     g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, .2, 6), new THREE.MeshBasicMaterial({ color: col })));
     const tip = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.1, 8), new THREE.MeshBasicMaterial({ color: col })); tip.position.copy(b); tip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangent(1)); g.add(tip); }
+  if (all.map === 'temple') { txt.innerHTML = `<b>${cand.name}</b>（${cand.status === 'build' ? '実装済み・既定' : '設計だけ'}）<br>${cand.concept}<br><b>見た目</b>：${cand.look}<br><b>動き</b>：${cand.parkour}<table>` +
+      cand.checks.map(c => `<tr><td>${c.name}</td><td>${c.notes.length ? '<span class="dn">' + c.notes.join('／') + '</span>' : '<span class="up">ok</span>'}<br><span style="color:#8fa0bd">${c.ok.join('・')}</span></td></tr>`).join('') + '</table>'; return; }
   const B = all.before, m = cand.metrics, ch = (a, b, better, text = b) => a === b ? `${text}` : `<span class="${better(b, a) ? 'up' : 'dn'}">${text}</span>`, hi = (x, y) => x > y, lo = (x, y) => x < y;
   const big = o => `${o.noHub[0]?.area} ㎡（x ${o.noHub[0]?.x0}〜${o.noHub[0]?.x1}）`, sp = o => Object.entries(o || {}).map(([k, v]) => `${TYPES[k]?.name.split('（')[0] || k} ${v}`).join('・') || 'なし';
   txt.innerHTML = `<b>${cand.name}</b><br>${cand.concept}<br><b>見た目</b>：${cand.look}<br><b>仕掛け</b>：${cand.parkour}
@@ -200,7 +202,8 @@ document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { document.
 const load = async f => build(await (await fetch(f, { cache: 'no-store' })).json());
 document.getElementById('variant').onchange = e => load(e.target.value);
 state.cand = new URLSearchParams(location.search).get('cand') || '';
-try { state.cands = await (await fetch('candidates.json', { cache: 'no-store' })).json(); } catch { state.cands = null; }
+const candFile = new URLSearchParams(location.search).get('cands') || (/^data-temple/.test(new URLSearchParams(location.search).get('data') || '') ? 'candidates-temple.json' : 'candidates.json');
+try { state.cands = await (await fetch(candFile, { cache: 'no-store' })).json(); } catch { state.cands = null; }
 for (const c of state.cands?.candidates || []) document.getElementById('cands').insertAdjacentHTML('beforeend', `<button data-k="${c.id}" title="${c.name}">${c.name.split('.')[0]}</button>`);
 document.querySelectorAll('[data-k]').forEach(b => { b.classList.toggle('on', b.dataset.k === state.cand); b.onclick = () => { document.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b)); state.cand = b.dataset.k; showCand(); applyLayers(); const c = state.cands?.candidates.find(c => c.id === state.cand); if (c?.view) setView(c.view); }; });
 // クリックで床の詳しい情報

@@ -11,7 +11,7 @@ const { open } = require(path.join(__dirname, '../temple/harness.cjs'));
 const query = process.argv[2] ?? '', out = process.argv[3] || path.join(__dirname, 'data-default.json');
 const HUMAN_CLIMB = 3.25, STEP = .45;
 (async () => {
-  const { page, close } = await open({ page: 'index.html', query, port: 8967, difficulty: 'normal' });
+  const { page, close } = await open({ page: process.env.PAGE || 'index.html', query, port: 8967, difficulty: 'normal' });
   const raw = await page.evaluate(() => {
     const g = __game, s = __skyInternals, r = v => Math.round(v * 100) / 100;
     const nodes = g.NAV.nodes.map(n => [r(n.x), r(n.y), r(n.z)]);
