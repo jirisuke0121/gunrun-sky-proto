@@ -6,6 +6,7 @@
 //   mash    近くに追手が来たら連打（3.5 m 以内に追手がいる間、1 秒に 5 回）
 //   mashAll ずっと連打（1 秒に 5 回）
 //   rhythm  近くに追手が来たら、着地のたびに押す（0.85 秒おき。連打よけに掛からない速さの当てずっぽう）
+//   stand   止まったまま（居座り）、react と同じく合図を見てから押す。standNone は止まったまま押さない
 //   guessNN rhythm と同じ当てずっぽうで、NN/10 秒おき（guess13＝1.3 秒おき：空振りの待ち 1.2 秒に掛からない速さ。guess20・guess30 など）
 //   time10  合わせて押す（追手の噛みつきの構えを見て 0.10 秒後に 1 回）
 //   time20  合わせて押す（同 0.20 秒後）
@@ -56,12 +57,13 @@ const run = ({ model, seed, seconds, reactMean }) => {
   const res = { model, seed, lives, bites: [], air: 0, airReady: 0, windups: 0, dodged: 0, stompCancel: 0, missHigh: 0, missAway: 0, missOther: 0, cancelled: 0, presses: 0, inWindup: 0, fell: 0, why: [] };
   let jumpAt = -1, upAt = -1, lastPress = -9; const seen = new WeakMap(); let falls0 = g.stats.falls || 0;
   const press = t => { key('Space', 'keydown'); upAt = t + .05; res.presses++; lastPress = t; if (live().some(z => z.atkT > 0 && !z.biteHold && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 1.6)) res.inWindup++; };
-  g.keys.KeyW = true; key('KeyW', 'keydown');
+  const still = model === 'stand' || model === 'standNone';
+  if (!still) { g.keys.KeyW = true; key('KeyW', 'keydown'); }
   let t = 0;
   for (let i = 0; i < 60 * seconds && !g.GAME.over; i++, t += dt) {
     const zs = live(); let near = 99; for (const z of zs) near = Math.min(near, Math.abs(z.pos.y - c.pos.y) < 1.5 ? Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) : 99);
-    // 走る
-    if (!A?.flying && c.state !== 'ledge' && c.state !== 'ladder') {
+    // 走る（stand・standNone は止まったまま＝居座り）
+    if (!still && !A?.flying && c.state !== 'ledge' && c.state !== 'ladder') {
       if (t >= pickT || !path.length) { pick(zs); pickT = t + .35; }
       while (path.length && Math.hypot(n[path[0]].x - c.pos.x, n[path[0]].z - c.pos.z) < .7) path.shift();
       if (path.length) c.yaw = Math.atan2(-(n[path[0]].x - c.pos.x), -(n[path[0]].z - c.pos.z));
@@ -78,10 +80,11 @@ const run = ({ model, seed, seconds, reactMean }) => {
       for (const z of zs) { if (!(z.atkT > 0) || z.biteHold) { seen.delete(z); continue; } if (!seen.has(z)) seen.set(z, { t, done: false }); const m = seen.get(z);
         if (!m.done && t - m.t >= delay - 1e-6 && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 1.9) { m.done = true; if (t - lastPress > .15) press(t); } }
     }
-    else if (model === 'react') {
+    else if (model === 'react' || model === 'stand') {
       if (P?.on) { if (P.cueSeq !== lastSeq) { lastSeq = P.cueSeq; if (P.cue && reactAt < 0) reactAt = t + reactDelay(); } }
       else for (const z of zs) { if (!(z.atkT > 0) || z.biteHold) { seen.delete(z); continue; } if (!seen.has(z)) { seen.set(z, 1); if (reactAt < 0 && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 1.9) reactAt = t + reactDelay(); } }
-      if (reactAt >= 0 && t >= reactAt - 1e-6) { reactAt = -1; press(t); }
+      // 合わせたかわしの待ち（合図が暗い間）は押さない（人も暗い合図には押さないとみなす）。
+      if (reactAt >= 0 && t >= reactAt - 1e-6) { reactAt = -1; if (!(P?.on && P.coolLeft > 0)) press(t); }
     }
     // 1 フレーム進めて、噛みつきの結果を数える
     const before = zs.map(z => [z, z.biteHold ? 9 : z.atkT]), state0 = c.state, y0 = c.pos.y, vy0 = c.vel.y, cnt0 = { ...(A?.counts || {}) }, life0 = c.life, dodge0 = A?.counts?.dodges || 0, stomp0 = g.stats.stomps || 0, ground0 = c.onGround, ready0 = !!A?.ready?.();

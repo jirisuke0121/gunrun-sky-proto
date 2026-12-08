@@ -25,6 +25,30 @@ export const ZOMBIE_VAULT = Object.freeze({
   targetStun: 1.2        // s ジャストのときの踏み台の相手
 });
 
+// 技の型（12/08、設計書 23 章）：同じ技でも毎回同じ動きにしない。型ごとに回転（vaultPose）と姿勢の並び（human-dodge.js の DODGE_MOVES の clip）が違う。
+// 左右（mirror）は体を左右反転して出す（踏む足・蹴る足・壁に突く足が逆）。足がかりの連続は最後まで同じ側。
+// 選ぶ乱数は自前（ゲームの乱数に触らない）。同じ技で前と同じ型は続けない。?dodgeStyle=0 で前（いつも 1 つめ・右）、?dodgeStyle=<型の名前> でその型だけ、
+// ?dodgeMirror=0|1 で左右を固定（1＝反転）。見た目だけ（位置・時間・当たりは同じ）。
+export const MOVE_STYLES = Object.freeze({
+  roll: ['dive', 'shoulder'],       // 飛び込み前転／肩から斜めに転がる
+  over: ['handstand', 'tuck'],      // 倒立越え／手を着かずに抱え込みの前宙で越える
+  kick: ['split', 'tuck'],          // 蹴って開脚の後方宙返り／抱え込みの後方宙返り
+  wall: ['layout', 'tuck'],         // 壁を蹴って伸身／抱え込み
+  stomp: ['layout', 'tuck'],        // 頭を蹴って伸身の前宙／抱え込みの前宙
+  relay: ['flip', 'pop'],           // 頭から頭へ前宙／回らずに跳び移る（飛び石）
+});
+// 型 → 姿勢の並びの名前（DODGE_MOVES のキー。無ければ技の名前のまま）。
+export const STYLE_CLIPS = Object.freeze({ 'roll:shoulder': 'rollShoulder', 'over:tuck': 'overTuck', 'kick:tuck': 'kickTuck', 'wall:tuck': 'wallTuck', 'stomp:tuck': 'stompTuck', 'relay:pop': 'relayPop' });
+// 型を選ぶ。last：技ごとの前の型。rnd：0..1 を返す関数。force：?dodgeStyle の値（'0'＝いつも 1 つめ、型の名前＝その型だけ）。
+export function pickStyle(kind, last, rnd, force = null) {
+  const list = MOVE_STYLES[kind];
+  if (!list) return null;
+  if (force === '0') return list[0];
+  if (force && list.includes(force)) return force;
+  const rest = list.length > 1 ? list.filter(x => x !== last) : list;
+  return rest[Math.min(rest.length - 1, Math.floor(rnd() * rest.length))];
+}
+
 // zombies: { pos:{x,y,z}, atkT, atkCD, stun, dead, stalker }。player: { x, y, z }。
 export function isJust(target, zombies, player) {
   const ready = z => !z.dead && !z.stalker && !(z.stun > 0) &&
@@ -39,8 +63,16 @@ export function crowdAround(zombies, player, target) {
 }
 
 // phase 0..1。pitch：前へ倒す（腰中心）。roll：側転（進む向きを軸に1回転）。clip：乗り越えの姿勢の進み。
-export function vaultPose(just, phase) {
+export function vaultPose(just, phase, style = null, mirror = 1) {
   const p = clamp(phase);
+  // 型（12/08）。m：左右（反転した体では、斜め・横の回りも逆）。
+  const m = mirror < 0 ? -1 : 1;
+  if (style === 'shoulder' && just === 'roll') return { pitch: Math.PI / 2 * smooth(0, .18, p) + 1.5 * Math.PI * smooth(.18, .82, p), twist: 0, roll: m * .55 * Math.sin(Math.PI * smooth(.12, .84, p)), clip: smooth(0, .3, p) * (1 - smooth(.8, 1, p)) };
+  if (style === 'tuck' && just === 'over') return { pitch: TAU * smooth(.14, .76, p), twist: 0, roll: 0, clip: smooth(.05, .45, p) * (1 - smooth(.8, 1, p)) };
+  if (style === 'tuck' && just === 'kick') return { pitch: -.3 * smooth(0, .18, p) * (1 - smooth(.18, .32, p)) - TAU * smooth(.28, .78, p), twist: 0, roll: 0, clip: smooth(.35, .55, p) * (1 - smooth(.8, 1, p)) };
+  if (style === 'tuck' && just === 'wall') return { pitch: -TAU * smooth(.28, .78, p), twist: 0, roll: 0, clip: smooth(.3, .5, p) * (1 - smooth(.8, 1, p)) };
+  if (style === 'tuck' && just === 'stomp') return { pitch: TAU * smooth(.12, .7, p), twist: 0, roll: 0, clip: smooth(.1, .4, p) * (1 - smooth(.76, 1, p)) };
+  if (style === 'pop' && just === 'relay') return { pitch: .22 * Math.sin(Math.PI * p), twist: 0, roll: m * .1 * Math.sin(Math.PI * p), clip: 0 };
   // 自動のかわし（auto-dodge.js）。spin：縦の軸で1回転ひねる。roll：前へ飛び込んで丸まって1回転。
   // over：相手の頭上を前宙で越える。crowd：壁を蹴るように一度体を後ろへ倒し、群れの頭上を前宙で越える。
   // hop：動きを減らす設定のときの横っ跳び（回転なし）。
@@ -75,6 +107,11 @@ if (typeof window !== 'undefined') {
   const enabled = new URLSearchParams(location.search).get('zombieVault') !== '0';
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
   let active = null, flashEl = null, tail = null;
+  // 型を選ぶ自前の乱数（ゲームの Math.random は使わない）と、技ごとの前の型。
+  let styleSeed = (Date.now() ^ 0x5bd1e995) >>> 0;
+  const styleRnd = () => { styleSeed = (styleSeed * 1664525 + 1013904223) >>> 0; return styleSeed / 4294967296; };
+  const lastStyle = {}, styleQuery = new URLSearchParams(location.search), styleForce = styleQuery.get('dodgeStyle'), mirrorForce = styleQuery.get('dodgeMirror');
+  const styleCounts = {};
   const counts = { vaults: 0, just: 0 };
   function flash() {
     if (reduced) return;
@@ -129,7 +166,18 @@ if (typeof window !== 'undefined') {
     // fwd・side：動く向きを体の向きで見た成分。後ろへ動くなら後ろ宙、横へなら側宙（体の向き＝カメラは変えない）。
     play(kind, duration, fwd = 1, side = 0) { if (enabled) active = { just: kind, age: 0, duration, fwd, side }; },
     // STEP 3：facing は体の向き（c.yaw）からのずれ（rad）。delay の間は姿勢を出さず向きだけ（壁へ寄る・登る間）。
-    playMove(kind, duration, facing = 0, delay = 0) { if (enabled) { active = { just: kind, age: -delay, duration, facing, move: true }; tail = null; } },
+    // 12/08：型と左右を選ぶ。足がかりの連続（前の技の途中で次の段へ）は、同じ足のまま（1 本の並びの始めと終わりが同じ足で踏むため）。
+    playMove(kind, duration, facing = 0, delay = 0) {
+      if (!enabled) return;
+      const chained = !!(active?.move && (kind === 'stomp' || kind === 'relay'));
+      const style = pickStyle(kind, lastStyle[kind], styleRnd, styleForce);
+      if (style) { lastStyle[kind] = style; const k = kind + ':' + style; styleCounts[k] = (styleCounts[k] || 0) + 1; }
+      const mirror = styleForce === '0' || mirrorForce === '0' ? 1 : mirrorForce === '1' ? -1 : chained ? (active.mirror || 1) : styleRnd() < .5 ? -1 : 1;
+      const clip = STYLE_CLIPS[kind + ':' + style] || kind;
+      active = { just: kind, age: -delay, duration, facing, move: true, style, mirror, clip }; tail = null;
+      document.body.dataset.skyDodgeStyle = `${kind}:${style || '-'}:${mirror < 0 ? 'L' : 'R'}`;
+    },
+    get styleCounts() { return styleCounts; },
     // 体の向きのずれ（技の間は facing、終わったら 0.2 s で 0 へ）。human-view.js が毎コマ足す。
     facing(dt = 0) {
       if (active?.move) return active.facing;
@@ -155,9 +203,9 @@ if (typeof window !== 'undefined') {
     pose() {
       if (!active || active.age < 0) return null;
       const phase = clamp(active.age / active.duration);
-      const base = vaultPose(active.just, phase);
+      const base = vaultPose(active.just, phase, active.style, active.mirror);
       return { ...(active.move ? base : orient(base, active)), just: active.just, kind: typeof active.just === 'string' ? active.just : active.just ? 'just' : 'vault', phase,
-        moveClip: active.move ? 'dodgeMove_' + active.just : null, movePhase: phase };
+        moveClip: active.move ? 'dodgeMove_' + (active.clip || active.just) : null, movePhase: phase, style: active.style || null, mirror: active.move ? active.mirror || 1 : 1 };
     },
     get active() { return active; },
     cancel() { active = null; tail = null; },

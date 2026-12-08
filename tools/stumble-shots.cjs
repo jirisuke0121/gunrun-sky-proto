@@ -111,7 +111,8 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['down', 'd
         g.debug.renderer.render(g.debug.scene, G); const url = g.debug.renderer.domElement.toDataURL('image/jpeg', .9);
         G.position.copy(keep.p); G.quaternion.copy(keep.q); G.fov = keep.fov; G.updateProjectionMatrix(); G.updateMatrixWorld(true);
         return { url, info: window.__Z.map(zb => ({ kind: zb.dog ? 'dog' : zb.m?.src?.kind === 'existing' ? 'town' : 'unity', stun: +(zb.stun || 0).toFixed(2), r: window.skyDodgeShow.reaction?.(zb),
-          moved: +Math.hypot(zb.pos.x - x, zb.pos.z - z).toFixed(2), pose: window.__wind ? window.__wind.find(w => w.zb === zb)?.info : window.skyDodgeShow.poseInfo?.(zb) || null })) };
+          moved: +Math.hypot(zb.pos.x - x, zb.pos.z - z).toFixed(2),
+          feet: (() => { const B = zb.m?.skyStumbleBones; if (!B) return null; const v = new (G.position.constructor)(); return [B.lFoot, B.rFoot].map(b => { b.getWorldPosition(v); return [+v.x.toFixed(3), +(v.y - y).toFixed(3), +v.z.toFixed(3)]; }); })(), pose: window.__wind ? window.__wind.find(w => w.zb === zb)?.info : window.skyDodgeShow.poseInfo?.(zb) || null })) };
       };
       window.__windDur = wind;
     }, [dist, wind]);
@@ -121,12 +122,16 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['down', 'd
       fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
       await p.evaluate(b => window.__set(b), mod === 'back');
       await p.evaluate(([t, d, s, v]) => window.__go(t, d, s, v), [type, dur, mod === 'back' ? -speed : speed, process.env.VARIANT ? process.env.VARIANT.split(',').map(Number) : null]);
-      const files = []; let last = null;
+      const files = []; let last = null, prevInfo = null; const slide = {};
       for (let i = 0; i < times.length; i++) {
         const r = await p.evaluate(t => window.__shot(t), times[i]);
         const f = `${dir}/t-${String(i).padStart(2, '0')}.jpg`; fs.writeFileSync(f, Buffer.from(r.url.split(',')[1], 'base64')); files.push(f); last = r.info;
+        // 足の滑り：続けて床にある（高さ 0.12 m 未満）足が、2 枚の間に水平に動いた距離の合計（体ごと・m）。体そのものが動いた分は引く。
+        if (prevInfo) r.info.forEach((b, k) => { const a = prevInfo[k]; if (!b.feet || !a?.feet) return; for (let j = 0; j < 2; j++) { const P0 = a.feet[j], P1 = b.feet[j];
+          if (P0[1] < .12 && P1[1] < .12) slide[b.kind] = +((slide[b.kind] || 0) + Math.hypot(P1[0] - P0[0], P1[2] - P0[2])).toFixed(3); } });
+        prevInfo = r.info;
       }
-      console.log(name, JSON.stringify(last));
+      console.log(name, JSON.stringify(last)); console.log(name, 'slide', JSON.stringify(slide));
       // The strip: 4 across, each frame labelled with its time.
       const py = `
 import sys

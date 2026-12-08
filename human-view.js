@@ -65,7 +65,7 @@ let motionPosition = null, lastTravelYaw = null;
 let closeFollowView = false;
 let wallFrame = null, wallPhase = 0;
 let parkourRunEnabled = true;
-let contactFrame = null, trackedLedge = null, handAnchor = null;
+let contactFrame = null, trackedLedge = null, handAnchor = null, bodyMirrored = false;
 // よじ登りの見た目（mantle-style.js）：高さで「跳び上がり」と「引き上げ」に分け、手が縁に来る所から始める。
 let mantleLedge = null, mantleKind = 'pull', mantleStart = 0;
 const setData = (key, value) => { const d = document.body.dataset; if (value === '') { if (key in d) delete d[key]; } else if (d[key] !== value) d[key] = value; };
@@ -493,7 +493,7 @@ function updateMotion(dt, speed) {
     trackedLedge = null; handAnchor = null;
     // 自動のかわしの接触（12/06 夜、auto-dodge.js の contact）：倒立越えは両手を相手の肩へ、壁キックは右足を壁へ、
     // 足がかりは右足を頭へ。体ごと（最大 0.6 m）ずらして手足を着ける。決めポーズの層がある端末だけ（moveClip）。
-    const touch = moveClip ? window.skyAutoDodge?.contact?.(moveClip.slice(10), vault.movePhase) : null;
+    const touch = moveClip ? window.skyAutoDodge?.contact?.(vault.just, vault.movePhase, vault.style) : null;
     const feet = touch && touch.limb !== 'hands' ? motion.dodgeFeet?.[selected] : null;
     if (touch && touch.limb === 'hands') {
       const handA = motion.hands[selected][lo], handB = motion.hands[selected][hi];
@@ -787,7 +787,7 @@ function updateWorldWeapon(third, dt = 0) {
     }
   }
   if (!worldWeapon) { if (third && c.doorAction) updateDoorPose(); else if (!(third && updateGripHands())) aimRig?.reset(); if (muzzleFlash) muzzleFlash.visible = false; updateHookRope(third); return; }
-  worldWeapon.visible = third && !!sky.U.gunOn && !c.doorAction && !landingRoll.active && !c.swingFlight && !c.swingFall && c.state !== 'ladder' && c.state !== 'ledge' && c.state !== 'swing' && hold.kind !== 'glide' && !window.skyLedgeHang?.active?.() && !window.skyClearScene?.hoisting?.();
+  worldWeapon.visible = third && !!sky.U.gunOn && !bodyMirrored && !c.doorAction && !landingRoll.active && !c.swingFlight && !c.swingFall && c.state !== 'ladder' && c.state !== 'ledge' && c.state !== 'swing' && hold.kind !== 'glide' && !window.skyLedgeHang?.active?.() && !window.skyClearScene?.hoisting?.();
   if (!worldWeapon.visible) { aimBlend=0;if (third && c.doorAction) updateDoorPose(); else if (!(third && updateGripHands())) aimRig?.reset(); if (muzzleFlash) muzzleFlash.visible = false; updateHookRope(third); return; }
   const aiming=aimRig && sky.Et.reloadT<=0 && (combatTarget || shotTime<.28 || Math.abs(combatTurn)>.01 || (c.onGround && c.state==='normal' && runPose<.01));
   // A shot must already have a matching pose on its first visible frame.
@@ -876,6 +876,9 @@ function update(dt, preparingShot = false) {
       if (hold.hang) { holder.position.x -= hold.hang.n.x * .16 * hold.blend; holder.position.z -= hold.hang.n.z * .16 * hold.blend; }
     }
     updateBodyFeel(dt, third);
+    // 技の型の左右（12/08、zombie-vault.js の mirror）：体を左右反転して、踏む足・蹴る足・壁に突く足を逆にする（見た目だけ）。
+    bodyMirrored = third && vaultPose?.mirror < 0;
+    if (bodyMirrored) holder.scale.x *= -1;
     document.body.dataset.skyHumanGripFatigue=String(c.swing?.fatigue||0);
     document.body.dataset.skyHumanGripSlip=String(c.swing?.slipAge??c.swingFall?.age??'');
     if (accent.pitch || accent.twist || accent.roll) {

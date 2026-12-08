@@ -66,12 +66,15 @@ export function stumbleTrack(type, back, dur, variant = [0, 0, 0]) {
   const first = type === 'crash' ? 'slam' : type === 'pressDown' ? 'duck' : type === 'sinkDown' ? 'squash' : back ? 'reel' : 'grab';
   if (dur < 1.5) keys = back || type === 'crash' ? [[0, first], [.15, first], [.42, 'reel2'], [-.44, 'squat'], [-.16, 'rise']] : [[0, first], [.15, first], [.42, 'tip'], [-.44, 'crouch'], [-.16, 'rise']];
   else if (type === 'crash') keys = [[0, 'slam'], [.12, 'slam'], [.4, 'reel2'], [.74, 'sit'], [-1.0, 'sit'], [-.72, 'sitUp'], [-.46, 'squat'], [-.16, 'rise']];
-  else if (type === 'sinkDown') keys = [[0, 'squash'], [.16, 'squash'], [.46, 'kneel'], [.78, back ? 'kneel' : 'fours'], [-.84, back ? 'kneel' : 'fours'], [-.46, 'crouch'], [-.16, 'rise']];
+  else if (type === 'sinkDown') keys = back ? [[0, 'squash'], [.16, 'squash'], [.46, 'kneel'], [-.84, 'kneel'], [-.44, 'crouch'], [-.16, 'rise']]
+    : [[0, 'squash'], [.16, 'squash'], [.46, 'kneel'], [.78, 'fours'], [-.94, 'fours'], [-.68, 'knee'], [-.42, 'crouch'], [-.16, 'rise']];
   else if (type === 'pressDown' && back) keys = [[0, 'duck'], [.16, 'duck'], [.36, 'reel2'], [.66, 'sit'], [-1.0, 'sit'], [-.72, 'sitUp'], [-.46, 'squat'], [-.16, 'rise']];
-  else if (type === 'pressDown') keys = [[0, 'duck'], [.16, 'duck'], [.4, 'tip'], [.7, down === 'sprawl' ? 'fours' : down], [-.84, down === 'sprawl' ? 'fours' : down], [-.46, 'crouch'], [-.16, 'rise']];
+  else if (type === 'pressDown') keys = down === 'knee' ? [[0, 'duck'], [.16, 'duck'], [.4, 'tip'], [.7, 'knee'], [-.84, 'knee'], [-.44, 'crouch'], [-.16, 'rise']]
+    : [[0, 'duck'], [.16, 'duck'], [.4, 'tip'], [.7, 'fours'], [-.94, 'fours'], [-.68, 'knee'], [-.42, 'crouch'], [-.16, 'rise']];
   else if (back) keys = [[0, 'reel'], [.14, 'reel'], [.36, 'reel2'], [.66, 'sit'], [-1.0, 'sit'], [-.72, 'sitUp'], [-.46, 'squat'], [-.16, 'rise']];
-  else if (down === 'sprawl') keys = [[0, 'grab'], [.15, 'grab'], [.4, 'tip'], [.7, 'sprawl'], [-1.1, 'sprawl'], [-.8, 'push'], [-.46, 'crouch'], [-.16, 'rise']];
-  else keys = [[0, 'grab'], [.15, 'grab'], [.42, 'tip'], [.72, down], [-.84, down], [-.46, 'crouch'], [-.16, 'rise']];
+  else if (down === 'sprawl') keys = [[0, 'grab'], [.15, 'grab'], [.4, 'tip'], [.7, 'sprawl'], [-1.24, 'sprawl'], [-.96, 'push'], [-.7, 'knee'], [-.42, 'crouch'], [-.16, 'rise']];
+  else if (down === 'fours') keys = [[0, 'grab'], [.15, 'grab'], [.42, 'tip'], [.72, 'fours'], [-.94, 'fours'], [-.68, 'knee'], [-.42, 'crouch'], [-.16, 'rise']];
+  else keys = [[0, 'grab'], [.15, 'grab'], [.42, 'tip'], [.72, down], [-.84, down], [-.44, 'crouch'], [-.16, 'rise']];
   // 倒れるまで（正の秒）は速さの乱数で伸び縮み。起きる側（負の秒＝終わりから）はそのまま。短いよろけは全体を縮める。
   const need = dur < 1.5 ? 1.2 : 1.9, k = dur < need ? dur / need : 1;
   let last = -1;
@@ -84,12 +87,31 @@ export function stumbleTrack(type, back, dur, variant = [0, 0, 0]) {
   });
 }
 // その時刻の姿勢（数字の表）と、モデルの動きに上乗せする重み w。
+// 12/08（本人「倒れたり起き上がったりのモーションが不自然」）：
+//   落ちる段（腰が FALL 以上下がる）は、ゆっくり始まって速くなり（重さ）、床に着いたら SETTLE 秒だけ少し沈んで戻る。
+//   床の足が前後へ STEP 以上動く段は、その足を持ち上げて踏み出す（前は床の上を滑っていた）。
+//   動きへ戻すのは終わりの BLEND 秒（前は 0.14 s で急に戻った）。
+export const STUMBLE_FEEL = Object.freeze({ fall: .12, settle: .2, sink: .045, step: .08, lift: .16, blend: .3 });
 export function stumbleAt(track, age, dur) {
+  const F = STUMBLE_FEEL;
   let i = 0; while (i < track.length - 1 && age >= track[i + 1][0]) i++;
   const [t0, n0] = track[i], next = track[Math.min(i + 1, track.length - 1)], A = POSES[n0], B = POSES[next[0] > t0 ? next[1] : n0];
-  const u = next[0] > t0 ? smooth(t0, next[0], age) : 0, out = {};
+  const x = next[0] > t0 ? clamp01((age - t0) / (next[0] - t0)) : 0, falling = B.b < A.b - F.fall;
+  // 落ちる段：ゆっくり始まり、床に着くときに速さが残る（x² と滑らかの混ぜ。着く瞬間の速さは平均の 1.2 倍＝人が崩れ落ちる 3 m/s 前後）。ほかは滑らかに。
+  const u = next[0] > t0 ? (falling ? .6 * x * x + .4 * x * x * (3 - 2 * x) : smooth(t0, next[0], age)) : 0, out = {};
   for (const f of FIELDS) out[f] = A[f] + (B[f] - A[f]) * u;
-  out.w = smooth(0, .1, age) * (1 - smooth(dur - .15, dur - .01, age));
+  // 床に着いた直後：前の段が落ちる段なら、少し沈んで戻る。
+  if (i > 0) {
+    const prev = POSES[track[i - 1][1]], land = age - t0;
+    if (A.b < prev.b - F.fall && land >= 0 && land < F.settle) { const k = Math.sin(Math.PI * land / F.settle); out.b -= F.sink * k; out.phi += F.sink * k * (A.phi >= 0 ? 1 : -1); }
+  }
+  // 足を踏み出す：床にある足（高さが低い）が前後に動くときは、動く間だけ持ち上げる。
+  out.liftL = out.liftR = 0;
+  if (next[0] > t0) for (const [fx, fy, key] of [['fLx', 'fLy', 'liftL'], ['fRx', 'fRy', 'liftR']]) {
+    const d = Math.abs(B[fx] - A[fx]);
+    if (d > F.step && Math.max(A[fy], B[fy]) < .2) { out[key] = Math.min(F.lift, d * .45) * Math.sin(Math.PI * u); out[fy] += out[key]; }
+  }
+  out.w = smooth(0, .1, age) * (1 - smooth(dur - F.blend, dur - .01, age));
   out.name = u < .5 ? n0 : next[1];
   return out;
 }

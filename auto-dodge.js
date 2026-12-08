@@ -914,8 +914,9 @@ if (typeof window !== 'undefined') {
   // 手足の接触（human-view.js が毎コマ読む）。技の動き kind の進み p（0..1）で、どの手足をどこへ着けるか。
   //   over：両手を相手の肩へ（逆さになる前後）。wall：右足を壁の面へ（壁を登る 2 歩）。crowd・relay の終わり：右足を次の頭へ。
   //   stomp・relay の始め：右足をいま蹴った頭へ。weight 0..1。plane があれば、その面の向きだけ合わせる。
-  function contact(kind, p) {
+  function contact(kind, p, style = null) {
     if (!flight || flight.slide || p === undefined) return null;
+    if (kind === 'over' && style === 'tuck') kind = 'overTuck';   // 12/08 型：手を着かずに抱え込みで越える（肩に手は着けない。次の頭へ足は着ける）
     const head = z => { if (!z || z.dead) return null; const h = headOf(z); h.y -= show()?.drop?.(z) || 0; return h; };
     if (kind === 'over' && flight.attacker && !flight.attacker.dead) {
       const a = flight.attacker, weight = smooth(.2, .34, p) * (1 - smooth(.52, .64, p));
@@ -925,7 +926,7 @@ if (typeof window !== 'undefined') {
       const weight = 1 - smooth(.27, .36, p);
       if (weight > 0) return { limb: 'rightFoot', weight, plane: flight.face };
     }
-    if ((kind === 'crowd' || kind === 'relay' || kind === 'kick' || kind === 'over' || kind === 'wall') && flight.nextHead && p > .6) {
+    if ((kind === 'crowd' || kind === 'relay' || kind === 'kick' || kind === 'over' || kind === 'overTuck' || kind === 'wall') && flight.nextHead && p > .6) {
       const at = head(flight.nextHead), weight = smooth(.72, .92, p);
       return at && weight > 0 ? { limb: 'rightFoot', weight, anchor: at } : null;
     }

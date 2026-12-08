@@ -2,7 +2,7 @@
 //   合わせた＝追手の噛みつきの構えの間に、床の上で、押した直後に受け付けたジャンプ。連打・空中で押した入力・構えの外は数えない。
 const assert = require('node:assert/strict');
 (async () => {
-  const { PARRY, judge, windupNear, cueLevel, comingNear } = await import('../parry.js');
+  const { PARRY, judge, windupNear, cueLevel, comingNear, parryWait } = await import('../parry.js');
   const z = (x, zz, atkT, extra = {}) => ({ pos: { x, y: 0, z: zz }, atkT, dead: false, stalker: false, act: null, ...extra });
   const player = { x: 0, y: 0, z: 0 };
   const at = (over = {}) => judge({ now: 10, press: 10 - 1 / 60, prev: 5, onGround: true, state: 'normal', zombies: [z(1, 0, .2)], player, ...over });
@@ -67,5 +67,16 @@ const assert = require('node:assert/strict');
   assert.equal(at({ whiffUntil: 10.5 }).why, 'whiff', '空振りの後');
   assert.equal(at({ whiffUntil: 9.9 }).ok, true, '空振りの待ちが明けた');
   assert.ok(PARRY.whiff > .85 + .3 && PARRY.whiff <= 1.5, '着地のたびに押す当てずっぽう（0.85 s おき）は、次の押しも数えない＝空振りの待ちは 0.85 s ＋構えより長く、1.5 s 以下');
+  // 9. 合わせたかわしの待ち（12/08 仮値）：coolUntil より前の押しは cool。明けたら合わせられる。空振りの方が先に見る。
+  assert.equal(at({ coolUntil: 10.5 }).why, 'cool', '合わせた後の待ち');
+  assert.equal(at({ coolUntil: 9.9 }).ok, true, '待ちが明けた');
+  assert.equal(at({ coolUntil: 10.5, whiffUntil: 10.5 }).why, 'whiff');
+  // 10. 同じ所で続けると待ちが延びる（3 → 6 → 9 → 12 で止まる）。離れる・間が空くと 3 に戻る。
+  let st = null; const waits = [];
+  for (const [t, x] of [[0, 0], [3.2, 2], [6.5, 4], [10, 1], [13, 3]]) { const w = parryWait(PARRY.cool, st, { x, z: 0 }, t); st = w.streak; waits.push(w.wait); }
+  assert.deepEqual(waits, [3, 6, 9, 12, 12]);
+  assert.equal(parryWait(PARRY.cool, st, { x: PARRY.campRadius + .5, z: 0 }, 14).wait, 3, '始めの所から離れた');
+  assert.equal(parryWait(PARRY.cool, st, { x: 0, z: 0 }, 13 + PARRY.campReset + .1).wait, 3, '間が空いた');
+  assert.equal(parryWait(0, null, { x: 0, z: 0 }, 0).wait, 0, '?parryCool=0 は待ちなし');
   console.log('parry.test: ok');
 })().catch(e => { console.error(e); process.exit(1); });
