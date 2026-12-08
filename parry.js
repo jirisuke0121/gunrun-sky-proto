@@ -24,8 +24,8 @@ export const PARRY = Object.freeze({
   reach: 2.2,     // 構えている追手までの水平の距離の上限（m。噛みつきが届くのは 1.3 m、構えの間に追手は約 2.3 m 進む）
   height: 1.25,   // 高さの差の上限（m。エンジンの噛みつきと同じ）
   fresh: .06,     // 押してからこの秒数（ゲームの時計）以内に、床の上で受け付けた入力だけ（空中で押して着地を待った入力は数えない）
-  airGap: .25,    // 空中キック：合図の外で跳んだ押しから、この秒数以内の 2 回めの押しは数えない（跳んでから出た合図を見て押すには 0.2 s 以上かかる。連打の 2 回めよけ。
-                  // 合図が出ている間に跳んだ押しには掛けない＝合図を見ている間に段差を跳び、すぐ蹴るのは止めない。設計書 25.1）
+  airGap: .25,    // 空中キック：跳んだ押しからこの秒数以内の 2 回めの押しは数えない（跳んでから出た合図を見て押すには 0.2 s 以上かかる。連打の 2 回めよけ。
+                  // 合図が出ている間に床で押せば、それが「合わせた」になる＝空中キックの出番は、跳んだ後に合図が出たときだけ。設計書 25.1）
   lock: .8,       // 前の押しからこの秒数以内の押しは「合わせた」にならない（連打よけ。ジャンプ 1 回の滞空 0.72 s より長く）
   hop: 1.6,       // 床から跳んだだけの高さ（m）。この高さまでは、跳ぶ前の床の高さで噛みつきが届くかを決める
   hopTime: 1,     // 床を離れてからこの秒数まで
@@ -125,7 +125,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   let windup = Number.isFinite(asked) ? Math.max(PARRY.windup, Math.min(PARRY.windupMax, asked)) : PARRY.windup;
   const askedPre = parseFloat(query.get('parryPre'));
   let pre = Number.isFinite(askedPre) ? Math.max(0, Math.min(PARRY.preMax, askedPre)) : PARRY.pre;
-  let pressOut = true, prevOut = true, cueSeq = 0, whiffUntil = -9, airWhiffUntil = -9, lastAirWhiff = -99, cueSeen = -9, lastWhiff = -99, coolUntil = -9, streak = null;
+  let cueSeq = 0, whiffUntil = -9, airWhiffUntil = -9, lastAirWhiff = -99, cueSeen = -9, lastWhiff = -99, coolUntil = -9, streak = null;
   const askedCool = parseFloat(query.get('parryCool'));
   let cool = Number.isFinite(askedCool) ? Math.max(0, Math.min(PARRY.coolMax, askedCool)) : PARRY.cool;   // ?parryCool=0〜12（見比べ・測定用）
   const campOn = query.get('parryCamp') !== '0';   // ?parryCamp=0：同じ所で続けても待ちは cool のまま（見比べ・測定用）
@@ -136,7 +136,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   let seen = new WeakMap(), cued = new WeakMap(), cue = null, hud = null, w = 0, h = 0, sizeDirty = true, proj = null, dir = null;
 
   // 押した時刻（ゲームの時計）。エンジンのキー・ボタンの処理と同じ出来事を聞く（プログラムが入れたジャンプは数えない）。
-  const pressed = () => { if (sky()?.modeRef?.() !== 'play') return; prev2 = prev; prev = press; press = ce(); prevOut = pressOut; pressOut = press - cueSeen > PARRY.whiffGrace; };
+  const pressed = () => { if (sky()?.modeRef?.() !== 'play') return; prev2 = prev; prev = press; press = ce(); };
   addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat) pressed(); }, true);
   document.addEventListener('pointerdown', e => { if (e.target?.closest?.('#tJump')) pressed(); }, true);
 
@@ -369,13 +369,13 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   // エンジンの空中キック（ah）が、判定「合わせて押す」のときに呼ぶ。空中で押した瞬間に：ゲージが満ちていて、前 2.5 m 以内の追手に合図が出ていれば
   // 蹴ってどかし、近くの乗れる物（無ければ床）へ着地する（auto-dodge.js の airKick。大きいスロー）。ゲージは空になる（合わせたかわしと同じ待ち）。
   // 出さないとき（ゲージが溜まっていない・前に追手がいない・着地できる所が無い・連打）は false＝ふつうの空中の技。
-  // 連打よけ：この押しの前の前の押しが lock 秒以内（1 秒に 3 回以上押している）か、合図の外で跳んだ押しから airGap 秒以内なら出さない。跳んでから合図を見て押すだけなら当たらない。
+  // 連打よけ：この押しの前の前の押しが lock 秒以内（1 秒に 3 回以上押している）か、跳んだ押しから airGap 秒以内なら出さない。跳んでから合図を見て押すだけなら当たらない。
   function airKick() {
     const g = sky(), c = g?.c, A = window.skyAutoDodge;
     if (!on || !c || !A?.airKick || c.onGround || c.state !== 'normal' || A.flying) return false;
     const now = ce();
     if (now - press > PARRY.fresh + 1e-6) return false;   // プログラムが入れたジャンプ
-    if (press - prev2 < PARRY.lock || (prevOut && press - prev < PARRY.airGap - 1e-6)) { stats.airMash = (stats.airMash || 0) + 1; return false; }
+    if (press - prev2 < PARRY.lock || press - prev < PARRY.airGap - 1e-6) { stats.airMash = (stats.airMash || 0) + 1; return false; }
     if (press < airWhiffUntil - 1e-6) { stats.airWhiff = (stats.airWhiff || 0) + 1; return false; }
     if (gauge() < 1) { stats.airCool = (stats.airCool || 0) + 1; return false; }
     const target = airTargetOf(g, c);
