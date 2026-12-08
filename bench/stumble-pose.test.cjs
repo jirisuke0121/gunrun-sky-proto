@@ -57,6 +57,8 @@ const assert = require('node:assert/strict');
   }
   // 遠い人へは腰を前へ出して届かせる（見た目だけ。噛む距離はエンジンの 1.3 m のまま）。
   assert.ok(windupAt(1, { left: 0, dist: 1.3 }).pose.a > windupAt(1, { left: 0, dist: .9 }).pose.a, '遠いほど腰が前へ');
+  // 手を人へ寄せる割合：飛びかかりの終わりから寄せ始め、噛む瞬間と噛んだ後は寄せ切る（24.1）。
+  assert.equal(at(.3).aimW, 0, '溜めの間は寄せない'); assert.ok(at(0).aimW > .99 && windupAt(1, { after: .2 }).aimW === 1, '噛む瞬間・噛んだ後は人へ');
   // 噛んだ後：手を届かせたまま、0.35 s で上乗せが 0 に戻る。1 コマで跳ねない。
   assert.ok(windupAt(1, { after: .05 }).w > .99, '噛んだ直後は手を届かせたまま');
   assert.ok(windupAt(1, { after: WINDUP_TIME.after }).w < 1e-6, '0.35 s で戻る');

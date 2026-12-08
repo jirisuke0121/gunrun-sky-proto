@@ -56,19 +56,23 @@ export const WINDUP = Object.freeze({
 // 時間割（噛む瞬間までの秒数）：溜め（0.25 s より前）→ 飛びかかり（0.25 → 0.06 s）→ 噛みつき（最後の 0.06 s）。
 // 噛んだ後（after：噛んでからの秒数）は手を届かせたまま 0.35 s で戻す。
 export const WINDUP_TIME = Object.freeze({ lunge: .25, strike: .06, hold: .12, after: .35 });
+// 噛む手の行き先（12/08、設計書 24.1）：飛びかかりの終わりから、手を人の今の位置へ寄せる。高さは、人の体（足から body[0]〜body[1] m）の
+// うち、立った人の肩の高さの行き先にいちばん近い所（立っていれば肩、跳んでいれば脚）。そこから上下は up m・左右は side rad まで
+// （それより外の人には、その向きへ伸ばすだけ）。spread：左右の手の間（m）。from／to：寄せ始め・寄せ切る時刻（噛む瞬間までの秒数）。
+export const WINDUP_AIM = Object.freeze({ up: .6, side: Math.PI / 6, spread: .13, body: [.35, 1.4], from: .15, to: .02 });
 const mix = (a, b, t) => { const o = {}; for (const k in a) o[k] = typeof a[k] === 'number' ? a[k] + (b[k] - a[k]) * t : a[k]; return o; };
 // p：0＝合図の始まり、1＝噛みつきの瞬間。o.left：噛む瞬間までの秒数（無ければ p から。合図 0.5 s として）。
 // o.dist：人までの横の距離（m。遠いほど腰を前へ出して手を届かせる）。o.after：噛んでからの秒数（手を届かせたまま戻す）。
-// { pose, w }（w：姿勢を効かせる割合）。
+// { pose, w, aimW }（w：姿勢を効かせる割合、aimW：手を人の位置へ寄せる割合。行き先は呼ぶ側が r.fixed.aim に入れる）。
 export function windupAt(p, o = {}) {
   const T = WINDUP_TIME, left = Number.isFinite(o.left) ? o.left : (1 - p) * .5;
   const t1 = smooth(T.lunge, T.strike, left), t2 = smooth(T.strike, 0, left);
   let pose = t2 > 0 ? mix(WINDUP.lunge, WINDUP.strike, t2) : mix(WINDUP.coil, WINDUP.lunge, t1);
   if (Number.isFinite(o.dist)) pose.a += Math.max(0, Math.min(.22, (o.dist - 1) * .55)) * t2;
   const name = t2 > .5 ? 'strike' : t1 > .5 ? 'lunge' : 'coil';
-  let w = smooth(0, .28, p);
-  if (Number.isFinite(o.after)) { w = 1 - smooth(T.hold, T.after, o.after); pose = mix(WINDUP.strike, POSES.rise, smooth(T.hold, T.after, o.after)); }
-  return { pose: Object.assign(pose, { name: Number.isFinite(o.after) ? 'bite' : name }), w };
+  let w = smooth(0, .28, p), aimW = smooth(WINDUP_AIM.from, WINDUP_AIM.to, left);
+  if (Number.isFinite(o.after)) { w = 1 - smooth(T.hold, T.after, o.after); aimW = 1; pose = mix(WINDUP.strike, POSES.rise, smooth(T.hold, T.after, o.after)); }
+  return { pose: Object.assign(pose, { name: Number.isFinite(o.after) ? 'bite' : name }), w, aimW };
 }
 
 export function stumbleTrack(type, back, dur, variant = [0, 0, 0]) {
@@ -152,7 +156,7 @@ export function createStumble(getSky) {
     const s = getSky(); if (!s?.Geom?.Vector3 || !s.ue) return false;
     V = s.Geom.Vector3; Q = s.ue.quaternion.constructor;
     T = { a: new V(), b: new V(), c: new V(), d: new V(), e: new V(), to: new V(), mid: new V(), bend: new V(), dir: new V(), f: new V(), r: new V(), up: new V(0, 1, 0), axis: new V(),
-      pel: new V(), v: new V(), base: new V(), tgt: new V(), free: new V(), hint: new V(), sh: new V(),
+      pel: new V(), v: new V(), base: new V(), tgt: new V(), free: new V(), hint: new V(), sh: new V(), aim: new V(),
       q1: new Q(), q2: new Q(), q3: new Q(), q4: new Q(), yaw: new Q(), tilt: new Q(), rollQ: new Q(), keep: new Q() };
     return true;
   }
@@ -185,6 +189,17 @@ export function createStumble(getSky) {
     bone.updateWorldMatrix(false, true);
   }
   // 2 本の骨で、先（end）を target へ届かせる。間の関節は bend の側へ曲げる。
+  // 手の行き先 out（肩 T.sh から決めた正面の点）を、人（足の位置 aim）の体の方へ k だけ寄せる。上下・左右は WINDUP_AIM の範囲まで。
+  function aimHand(out, aim, side, k) {
+    const A = WINDUP_AIM;
+    T.aim.copy(aim).addScaledVector(T.r, side * A.spread);   // aim：人の足の位置
+    T.aim.y = Math.max(aim.y + A.body[0], Math.min(aim.y + A.body[1], out.y));
+    T.aim.y = Math.max(out.y - A.up, Math.min(out.y + A.up, T.aim.y));
+    const dx = T.aim.x - T.sh.x, dz = T.aim.z - T.sh.z, hd = Math.hypot(dx, dz);
+    const ang = Math.atan2(dx * T.r.x + dz * T.r.z, dx * T.f.x + dz * T.f.z), cl = Math.max(-A.side, Math.min(A.side, ang));
+    if (cl !== ang) { const c = Math.cos(cl), sn = Math.sin(cl); T.aim.x = T.sh.x + (T.f.x * c + T.r.x * sn) * hd; T.aim.z = T.sh.z + (T.f.z * c + T.r.z * sn) * hd; }
+    out.lerp(T.aim, k);
+  }
   function reach(upper, lower, end, target, bend, w = 1) {
     upper.getWorldPosition(T.c); lower.getWorldPosition(T.d); end.getWorldPosition(T.e);
     const l1 = T.c.distanceTo(T.d), l2 = T.d.distanceTo(T.e); T.dir.copy(target).sub(T.c);
@@ -287,6 +302,7 @@ export function createStumble(getSky) {
       T.free.copy(T.sh).addScaledVector(T.f, hx * H).addScaledVector(T.up, hy * H).addScaledVector(T.r, side * .04);
       T.tgt.set(T.base.x, gy + .04, T.base.z).addScaledVector(T.f, p.px * H).addScaledVector(T.r, side * (p.pl * H + (own ? 0 : .05)));
       T.free.lerp(T.tgt, p.plant);
+      if (r.fixed?.aim && r.fixed.aimW > 0) aimHand(T.free, r.fixed.aim, side, r.fixed.aimW);
       // 肘：ふだんは後ろ下、床に手をつくときは外へ。後ろに手をつく（尻もち）ときは後ろ上。
       T.hint.copy(T.f).multiplyScalar(p.px < 0 ? -.6 : -.8).addScaledVector(T.up, p.px < 0 && p.plant > .5 ? .5 : -.5).addScaledVector(T.r, side * (.25 + p.eb * 1.4));
       reach(arm, fore, hand, T.free, T.hint, w);
