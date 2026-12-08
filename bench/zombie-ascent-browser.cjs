@@ -1,3 +1,4 @@
+// 地図は旧市街と寺（渓谷は 12/06 に引退。canyon.html は入門・練習場・再生だけ。渓谷を見るときは ASCENT_MAPS=canyon）。
 // 居座りの対策（camp-rush.js）は ?campRush=0 で外して回す：走者を上に 90 秒立たせて「登って来られるか」を見る検査なので、遠い追手を引き上げて落とし直されると登りの検査にならない。
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright');
@@ -7,7 +8,7 @@ const archetype=process.env.ASCENT_ARCHETYPE||'normal';
 const out=process.env.ASCENT_OUT||'browser-evidence/ascent';fs.mkdirSync(out,{recursive:true});
 (async()=>{let browser;const failures=[];try{
  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:process.platform==='darwin'?['--no-sandbox']:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- for(const map of (process.env.ASCENT_MAPS||'index,canyon').split(','))for(const difficulty of (process.env.ASCENT_LEVELS||(archetype==='stalker'?'legacy':'hard')).split(',')){
+ for(const map of (process.env.ASCENT_MAPS||'index,temple').split(','))for(const difficulty of (process.env.ASCENT_LEVELS||(archetype==='stalker'?'legacy':'hard')).split(',')){
   const touch=difficulty==='normal',stem=out+'/'+(difficulty==='hard'?'':difficulty+'-')+map;
   const context=await browser.newContext({viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch});
   await context.addInitScript(id=>{window.__hold=true;localStorage.setItem('gunrun-challenge-difficulty-v1',id);localStorage.setItem('gunrun-sky-proto-v1',JSON.stringify({sendLog:false}));},difficulty);

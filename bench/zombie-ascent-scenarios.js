@@ -41,6 +41,8 @@
   }
   if(starts.length<totalCount)return {...f,skipped:'not enough supported starts',available:starts.length};
   const enemies=starts.slice(0,f.count).map(p=>{const e=new g.Zombie(p.x,p.y,p.z,f.archetype==='stalker'?'stalker':undefined);Object.assign(e,{spawnT:0,onGround:true,flank:false,dropper:false,stalker:f.archetype==='stalker',r:radius,h:height,pz:false,speedMul:1});g.zombies.push(e);return e;});
+  // 12/06 から、大物は出来事（night-events.js）が request() で数を許してから出る（1 回めは 2 体）。本物の出来事と同じ順に
+  if(bossCount)skyBossZombie.request();
   for(let j=0;j<bossCount;j++){
     if(!skyBossZombie.spawn(g,s,skyChallenge))throw Error('The real boss spawn must succeed');
     const e=skyBossZombie.bosses.at(-1),p=starts[f.count+j];e.pos.set(p.x,p.y,p.z);e.vel.set(0,0,0);Object.assign(e,{spawnT:0,onGround:true,rise:null,fall:null});enemies.push(e);

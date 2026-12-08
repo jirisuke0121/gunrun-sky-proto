@@ -33,7 +33,7 @@ for (const [a, b, k, climb, hang, gap, len0, fall] of edges) {
   const h = Math.max(.05, hCost(k, climb, len, fall, Math.max(dy, k === 1 ? 0 : dy))), z = Math.max(.05, zCost(k, climb, len, fall, Math.max(dy, k === 1 ? 0 : dy)));
   if (Number.isFinite(h)) hAdj[a].push([b, h, k]); if (Number.isFinite(z)) zAdj[a].push([b, z, k]); }
 const GT = { zip: 12, pad: 1.6, rope: 2.2, dive: 1.4, barrel: 1.6, bar: 2.5, tunnel: 3, hook: 1.4 };
-for (const [a, b, kind] of gadget) { const d = Math.hypot(nodes[b][0] - nodes[a][0], nodes[b][2] - nodes[a][2]); hAdj[a].push([b, kind === 'zip' ? d / 12 + .6 : GT[kind] || 2, 'g:' + kind]); }
+for (const [a, b, kind] of gadget) { const d = Math.hypot(nodes[b][0] - nodes[a][0], nodes[b][2] - nodes[a][2]); hAdj[a].push([b, kind === 'zip' ? d / 12 + .6 : kind === 'jump' ? d / hS + .35 : kind === 'slide' ? d / hS + .2 : GT[kind] || 2, 'g:' + kind]); }
 class Heap { constructor() { this.k = []; this.v = []; } get size() { return this.k.length; }
   push(key, val) { const k = this.k, v = this.v; let i = k.length; k.push(key); v.push(val); while (i > 0) { const p = (i - 1) >> 1; if (k[p] <= key) break; k[i] = k[p]; v[i] = v[p]; i = p; } k[i] = key; v[i] = val; }
   pop() { const k = this.k, v = this.v, top = [k[0], v[0]], lk = k.pop(), lv = v.pop(); if (k.length) { let i = 0; const m = k.length; for (;;) { let c = 2 * i + 1; if (c >= m) break; if (c + 1 < m && k[c + 1] < k[c]) c++; if (k[c] >= lk) break; k[i] = k[c]; v[i] = v[c]; i = c; } k[i] = lk; v[i] = lv; } return top; } }

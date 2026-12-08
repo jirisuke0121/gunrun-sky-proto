@@ -69,7 +69,10 @@ try{
    if(stage&&!shotStages.has(stage)){shotStages.add(stage);const gl=await p.evaluate(()=>gripRender());assert.equal(gl,0);await p.screenshot({path:`${out}/${id}-${stage}.png`});}
    if(stage==='fall')break;
   }
-  const layers=await p.evaluate(()=>{let max=0;__skyInternals.ue.traverse(o=>{if(o.isMesh)max=Math.max(max,o.geometry?.morphAttributes?.position?.length||0)});return max;});assert.ok(layers<=256,id+' WebGL2 layers');
+  // 人のモデルは 256 層。12/08 から、上限の足りる端末だけ、かわしの決めポーズ 15 層を足す（human-dodge.js）。層は端末の上限を超えない
+  const layers=await p.evaluate(()=>{let max=0;__skyInternals.ue.traverse(o=>{if(o.isMesh)max=Math.max(max,o.geometry?.morphAttributes?.position?.length||0)});return max;});
+  const layerCap=await p.evaluate(()=>({poses:document.body.dataset.skyHumanDodgePoses,device:__game.debug.renderer.getContext().getParameter(0x88FF)}));
+  assert.ok(layers<=(layerCap.poses==='on'?256+15:256)&&layers<=layerCap.device,id+' WebGL2 layers '+layers+' '+JSON.stringify(layerCap));
   const first=await p.evaluate(()=>{window.skyHumanView.select('existing');gripSetup();for(let i=0;i<250;i++){const t=gripTick();if(t.slipAge>.17)return{...t,visibleHands:__skyInternals.mr.map(h=>({position:h.root.position.toArray(),rotation:[h.root.rotation.x,h.root.rotation.y,h.root.rotation.z]})),weaponVisible:__skyInternals.tl.visible,knifeVisible:__skyInternals.uh.visible};}throw Error('no first-person slip');});
   assert.ok(first.firstHands.every(Boolean));assert.equal(first.weaponVisible,false);assert.equal(first.knifeVisible,false);
   for(let i=0;i<2;i++)for(let k=0;k<3;k++){assert.ok(Math.abs(first.visibleHands[i].position[k]-first.firstHands[i].position[k])<.001,id+' rendered first-person wrist');assert.ok(Math.abs(first.visibleHands[i].rotation[k]-first.firstHands[i].rotation[k])<.001,id+' rendered first-person release');}

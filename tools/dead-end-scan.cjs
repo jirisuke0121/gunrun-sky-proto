@@ -4,6 +4,7 @@
 // 元は追手の経路データ（__game.NAV：1 m 格子の足場点と、点どうしの動き）。人の動きだけを使う：
 //   歩く・段・くぐる・よじ登る（3.25 m まで。3.25〜3.6 m は追手だけ）・はしご・取っ手・跳び移る・跳び降りる、
 //   と仕掛け（ジップ・跳ね台・振り子の綱・窓破り・爆風樽・鉄棒・塔の筒・フック）。緊急退避は数えない（地図の形を見るため）。
+//   網に無い人だけの動き（縁から走って跳ぶ・スライディングでくぐる）も足す（12/08 夜。HUMAN=0 で数えない。docs/DEAD_ENDS_2026-12-08.md 8 章）。
 // 決め方：足場点を「同じ床 × CELL m 四方の升」にまとめ、ある升から FAR m 離れた所まで、升を共有しない道が 2 本あるか（最大流）。
 //   1 本しか無い＝出る道がぜんぶ 1 つの升（CELL m 四方）を通る＝そこに追手が 1〜2 体いれば詰む。その升を「口」、口の内側を「袋」と呼ぶ。
 //   升の境目で口が 2 つに割れて見逃さないよう、升の位置を半分ずらして 2 回数え、どちらかで 1 本なら袋とする。
@@ -32,8 +33,66 @@ const PAGE = process.env.PAGE || 'index.html', CELL = +(process.env.CELL || 4), 
     for (const b of W.skyBlastBarrels?.barrels || []) sp.push({ kind: 'barrel', a: [b.x, b.y + 1.1, b.z], b: b.land });
     const C = W.skyOldTownSwingCourse; if (C) for (const rt of C.routes || []) sp.push({ kind: 'bar', a: rt.approach, b: rt.exit });
     const TT = W.SKY_TOWER_TUNNEL; if (TT) sp.push({ kind: 'tunnel', a: [TT.XT + 2, TT.YT + .5, (TT.Z0 + TT.Z1) / 2], b: [-19, 6.4, (TT.Z0 + TT.Z1) / 2] });
+    // 経路の網に無い人の動き（12/08 夜）：網は追手のための物なので、人だけの動きが抜けている。
+    //   跳ぶ（jump）：縁から走って跳んで、向かいの床（同じ高さ〜1.2 m 上、6 m 下まで）へ着く。tools/zombie-gaps.cjs と同じ決め方で、
+    //     届く距離の余裕は取らない（実ゲームでは縁で押せば 4 m の隙間を両向きに越えた。網の跳びの辺は点から点の長さなので、隙間より 2 m 長い）。
+    //   くぐる（slide）：走っていて、立った高さ（1.7 m）では通れず、スライディングの高さ（0.9 m）なら通れる所（ゲームは自動で滑る）。
+    const humanJumps = [], slides = [];
+    { const NN = g.NAV, cols = NN.cols, nj = NN.nj, ni = NN.ni, RUN = 6, JUMP = 7.2, G = 20, UP = 1.2, DOWN = 6, SLIDE_H = .9;
+      const tops = (x, z) => g.near(x, z, x, z).filter(b => !b.off && b.type !== 'mono' && x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && b.maxY - b.minY > .04).map(b => b.maxY);
+      const sameAt = (x, z, y) => tops(x, z).some(t => Math.abs(t - y) < .45);
+      const nodeNear = (x, y, z) => { let best = -1, bd = 1e9; const i0 = Math.round(x - NN.x0), j0 = Math.round(z - NN.z0);
+        for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) { if (i < 0 || j < 0 || i >= ni || j >= nj) continue;
+          for (const id of cols[i * nj + j]) { const n = NV[id]; if (Math.abs(n.y - y) > .3) continue; const d = Math.hypot(n.x - x, n.z - z); if (d < bd) { bd = d; best = id; } } }
+        return bd < .9 ? best : -1; };
+      const reach = dy => { const disc = JUMP * JUMP - 4 * (G / 2) * dy; return disc < 0 ? 0 : RUN * (JUMP + Math.sqrt(disc)) / G; };
+      const edgeNode = n => { for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const i = n.i + a, j = n.j + b;
+        const c = i >= 0 && j >= 0 && i < ni && j < nj ? cols[i * nj + j] : null; if (!c || !c.some(id => Math.abs(NV[id].y - n.y) < .5)) return true; } return false; };
+      const seen = new Set();
+      for (const A of NV) {
+        if (edgeNode(A)) for (let k = 0; k < 16; k++) {
+          const ang = k * Math.PI / 8, dx = Math.cos(ang), dz = Math.sin(ang);
+          let s = 0; while (s < 2.5 && sameAt(A.x + dx * (s + .1), A.z + dz * (s + .1), A.y)) s += .1;
+          if (s >= 2.5) continue;
+          let blocked = false; for (let u = .1; u <= s + .001; u += .1) if (!g.freeAt(A.x + dx * u, A.y + .05, A.z + dz * u, .3, 1.7)) { blocked = true; break; }
+          if (blocked) continue;
+          let gapFloor = null, gap = 0, land = null;
+          for (let q = s + .1; q <= s + 6.6; q += .1) {
+            const x = A.x + dx * q, z = A.z + dz * q, all = tops(x, z);
+            if (all.some(t => t > A.y + UP && t - 1.7 < A.y + UP)) break;
+            const hit = Math.max(-99, ...all.filter(t => t <= A.y + UP));
+            if (gapFloor === null) gapFloor = hit;
+            if (hit > gapFloor + .45 && hit >= A.y - DOWN) { if (gap >= .5) land = { q, y: hit }; break; }
+            gapFloor = Math.max(gapFloor, Math.min(hit, gapFloor + .45)); gap += .1;
+          }
+          if (!land) continue;
+          const dy = land.y - A.y, across = land.q - s;
+          if (dy > -.45 && dy < .45 && across < 1.2) continue;
+          if (across > reach(dy)) continue;
+          const lx = A.x + dx * (land.q + .5), lz = A.z + dz * (land.q + .5);
+          if (Math.abs(Math.max(-99, ...tops(lx, lz).filter(t => t <= A.y + UP)) - land.y) > .05) continue;
+          const B = nodeNear(lx, land.y, lz); if (B < 0 || B === A.id) continue;
+          const T = (JUMP + Math.sqrt(Math.max(0, JUMP * JUMP - 2 * G * dy))) / G, sx = A.x + dx * s, sz = A.z + dz * s;
+          let free = true;
+          for (let f = .05; f < .98; f += .05) { const t = T * f, h = A.y + JUMP * t - G / 2 * t * t;
+            if (!g.freeAt(sx + dx * (t * RUN), Math.max(h, Math.min(A.y, land.y)) + .05, sz + dz * (t * RUN), .3, 1.7)) { free = false; break; } }
+          if (!free) continue;
+          const key = A.id + '>' + B; if (seen.has(key)) continue; seen.add(key); humanJumps.push([A.id, B, r(across), r(dy)]);
+        }
+        // くぐる：軸の 4 方向に 1〜4 m 先の同じ高さの点
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let d = 1; d <= 4; d++) {
+          const B = nodeNear(A.x + dx * d, A.y, A.z + dz * d); if (B < 0 || Math.abs(NV[B].y - A.y) > .05) continue;
+          let low = false, ok = true;
+          for (let u = .1; u < d; u += .1) { const x = A.x + dx * u, z = A.z + dz * u;
+            if (!sameAt(x, z, A.y) || !g.freeAt(x, A.y + .05, z, .3, SLIDE_H)) { ok = false; break; }
+            if (!g.freeAt(x, A.y + .05, z, .3, 1.7)) low = true; }
+          if (ok && low) { slides.push([A.id, B]); break; }
+          if (!ok) break;
+        }
+      }
+    }
     const spawns = (g.SPAWNS || g.spawnPoints || []).map(p => [r(p.x), r(p.y), r(p.z)]);
-    return { nodes, edges, sp, spawns, speeds, hookLinks };
+    return { nodes, edges, sp, spawns, speeds, hookLinks, humanJumps, slides };
   });
   await close();
   const { nodes, edges } = raw, N = nodes.length;
@@ -49,6 +108,11 @@ const PAGE = process.env.PAGE || 'index.html', CELL = +(process.env.CELL || 4), 
   const gadget = [];
   for (const s of raw.sp) {
     if (!s.a || !s.b) continue; const a = nearest(s.a), b = nearest(s.b); if (a >= 0 && b >= 0 && a !== b) { hum[a].push(b); gadget.push([a, b, s.kind]); } }
+  // 網に無い人の動き（跳ぶ・くぐる）。HUMAN=0 で数えない（12/08 夜より前の数え方）
+  if (process.env.HUMAN !== '0') {
+    for (const [a, b] of raw.humanJumps) { hum[a].push(b); gadget.push([a, b, 'jump']); }
+    for (const [a, b] of raw.slides) { hum[a].push(b); gadget.push([a, b, 'slide']); }
+  }
   // HOOKS=0：フックを数えない（フックに気づかない・狙えない人には、フックでしか出られない所も袋）
   if (process.env.HOOKS !== '0') for (const [a, b] of raw.hookLinks) if (floor[a] !== floor[b]) { hum[a].push(b); gadget.push([a, b, 'hook']); }
   // 升

@@ -64,6 +64,8 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
           r.clock = g.time - r.clock0; r.veilEnd = +(document.getElementById('dodgeSlowVeil')?.style.opacity || 0); r.beat = show.beat ? show.beat.name : null;
           r.bigs = show.stats.bigs - r.bigs0; r.misses = show.stats.misses - r.misses0;
           r.sfx = { warp: show.stats.sfx.warp - r.sfx0.warp, light: show.stats.sfx.light - r.sfx0.light }; delete r.sfx0;
+          // 時計の検査は丸める前の値で（3 桁に丸めた 3 つの値の差は、丸めだけで 0.001 ずれることがある。12/08 夜、場面の場所が変わって表に出た）
+          r.clockGap = Math.abs(r.clock - r.game); r.realGap = Math.abs(r.real - r.game - r.added);
           for (const key of ['added', 'real', 'game', 'clock', 'maxH', 'minK', 'near', 'preMin', 'preReal', 'orbitMax', 'orbitEnd', 'yawMax', 'yawEnd']) r[key] = +(+r[key]).toFixed(3);
           return r;
         };
@@ -109,8 +111,8 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
         assert.ok(run.added > .15 && run.added <= budget + .02, `${kind}: 延びる実時間 ${run.added} s（上限 ${budget}）`);
         assert.ok(run.veilMax > .5, `${kind}: 四隅の暗がりが出る`);
         assert.equal(run.tailK, 1, `${kind}: 着地のあとは元の速さ`); assert.equal(run.veilEnd, 0, `${kind}: 暗がりが残らない`); assert.equal(run.beat, null);
-        assert.ok(Math.abs(run.clock - run.game) < 1e-6, `${kind}: 時計は世界と同じだけ進む`);
-        assert.ok(Math.abs(run.real - run.game - run.added) < 1e-6);
+        assert.ok(run.clockGap < 1e-6, `${kind}: 時計は世界と同じだけ進む（${run.clockGap}）`);
+        assert.ok(run.realGap < 1e-6, `${kind}: 実時間＝世界の時間＋延びた分（${run.realGap}）`);
         assert.ok(run.maxH <= 6.2, `${kind}: 走りより速くならない（${run.maxH} m/s）`);
         assert.equal(run.hurt, false, `${kind}: 噛まれない`);
         const drift = Math.hypot(run.land[0] - offRun.land[0], run.land[1] - offRun.land[1]);
@@ -172,7 +174,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
       assert.ok(pack.yawMax >= S.orbit.angle * .55, `群れ：描いたカメラが実際に回っている（${pack.yawMax} rad）`);
       assert.equal(pack.orbitEnd, 0, '群れ：着地までに回り込みが戻る'); assert.ok(pack.yawEnd < .06, `群れ：操作が戻るときのカメラの向きは元のまま（ずれ ${pack.yawEnd} rad）`);
       assert.equal(pack.tailK, 1); assert.equal(pack.veilEnd, 0); assert.equal(pack.beat, null); assert.equal(pack.hurt, false, '群れ：噛まれない');
-      assert.ok(Math.abs(pack.clock - pack.game) < 1e-6 && Math.abs(pack.real - pack.game - pack.added) < 1e-6, '群れ：時計は世界と同じだけ進む');
+      assert.ok(pack.clockGap < 1e-6 && pack.realGap < 1e-6, `群れ：時計は世界と同じだけ進む（${pack.clockGap}・${pack.realGap}）`);
       assert.ok(pack.maxH <= 6.2, `群れ：走りより速くならない（${pack.maxH} m/s）`);
       // 着地点は比べない：噛みつきが届くまでのコマ数が増えるので、追手の歩み（コマごとの乱数）が回ごとに変わり、3 体めの位置しだいで
       // 踏む頭が 1 つ／2 つに分かれる（「なし」どうしでも分かれる。144 Hz の画面で遊ぶのと同じ揺れ）。技の種類・速さ・離れ方で見る。
