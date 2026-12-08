@@ -131,6 +131,7 @@
   };
   addEventListener('load', () => {
     const I = root.__skyInternals; if (!I || OFF) return;
+    if (root.SKY_HANG_HOLDS) skyLedgeHang.add(root.SKY_HANG_HOLDS);   // 町の取っ手（facade-line.js）
     const c = I.c, U = () => I.U || { jumpVel: 7.2, gravity: 20 };
     const playing = () => I.modeRef() === 'play' && !I.z.over;
     const freeAt = (x, y, z, r = .22) => I.oe(x, y + .05, z, r, 1.7);
