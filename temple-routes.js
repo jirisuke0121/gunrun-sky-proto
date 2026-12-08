@@ -82,5 +82,17 @@
       }
     }
     game.ue.add(group); api.dress = group.children.length;
+    // 12/08：外の階段を外したので、三層の西の切り欠きの上で、ジップ（三層 → 金堂）の始点の柱が宙に浮いた（下に床が無い。軒の桁の前）。
+    // 綱の始点は動かさず（遊びを変えない）、柱を上の層の縁の下から吊る短い金具にする。下に床がある始点はそのまま。
+    const M = root.SKY_TEMPLE_MAP; api.hangers = 0;
+    if (M && M.zips && M.solids) for (const Z of M.zips) {
+      const [e, n, h] = Z.a, over = r => e > r.e0 && e < r.e1 && n > r.n0 && n < r.n1;
+      if (M.solids.some(r => over(r) && Math.abs(r.h1 - h) < 0.35)) continue;
+      const top = Math.min(...M.solids.filter(r => over(r) && r.h0 > h + 2.3 && r.h0 < h + 3.2).map(r => r.h0)); if (!isFinite(top)) continue;
+      const x = e - M.origin.e, z = M.origin.n - n, y = h + 2.3 - 1.2, lo = h + 2.0;   // エンジンの柱：綱の高さ（始点＋2.3 m）の 1.2 m 下を中心に 2.6 m
+      game.ue.traverse(o => { const p = o.isMesh && o.geometry && o.geometry.parameters;
+        if (!p || Math.abs(p.height - 2.6) > 1e-6 || Math.abs(p.width - 0.14) > 1e-6 || Math.abs(o.position.x - x) > 0.01 || Math.abs(o.position.z - z) > 0.01 || Math.abs(o.position.y - y) > 0.01) return;
+        o.scale.y = (top - lo) / 2.6; o.position.y = (top + lo) / 2; api.hangers++; });
+    }
   });
 })(typeof window === 'object' ? window : globalThis);
