@@ -132,6 +132,7 @@
 - 講堂の東の入口の床が前の絵より暗い（平均 126 → 113）。`?templeRoutes=0` で撮っても同じ 113 なので、この変更ではない（12/06 に前の絵を撮った後の、ほかの変更）。
 - 検査：`node bench/home-map-post-browser.cjs` 通る。
 - CI：反映した `main` で「Rescue two-step」が 1 回落ちた（寺の行き先探し 62.9 ms、上限 60 ms。前の 3 回は 25〜31 ms）。手元で経路あり・`?templeRoutes=0` を 3 回ずつ比べて差は無く（最大 12〜30 ms と 18〜23 ms）、CI の再実行で通った（21.2 ms）。「Main regression」の旧市街の壁走りの着地（北の梁）は、この変更より前の `main` から落ちている（別件）。
+- CI（組物・軒の帯・ジップの柱を直して 2 回めに反映した `main`＝efc2586）：7 件のうち 6 件が通った（「Main regression」も、別のスレッドの直しで通るようになった）。「Auto dodge」の `bench/parry-browser.cjs` が旧市街の「溜め → 飛びかかり → 噛みつき → 噛んだ後」で 1 回落ちた。旧市街のページは今回変えたファイル（`temple-world.js`・`temple-routes.js`・`temple.html`）を読まない。手元では同じ版で 6 回中 1 回だけ同じ所で落ち、反映の前の `main`（8a414f1）では 3 回とも通った。CI の再実行で通った。「Auto dodge」は 12/08 の `main` で通ったり落ちたりしていて、落ちる検査も毎回違う（`dodge-slow-browser`・`dodge-respite-browser` など）。
 
 ### 確かめていないこと
 
