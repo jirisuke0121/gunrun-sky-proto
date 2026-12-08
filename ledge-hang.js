@@ -191,6 +191,9 @@
     function stepHang(dt) {
       const h = hang.hold; hang.age += dt;
       if (window.skyBite?.locked) { release(h.n.x * .8, 0, h.n.z * .8, 'drop'); return true; }
+      // 追手につかまれた（ライフが減った）：手が離れて落ちる（12/08。zombie-hang.js がぶら下がる人に手を届かせる）
+      if (hang.life != null && c.life < hang.life && root.skyZombieHang?.playerTarget) { stats.pulled = (stats.pulled || 0) + 1; release(h.n.x * .8, 0, h.n.z * .8, 'drop'); return true; }
+      hang.life = c.life;
       const m = stick(), it = intent(h, m.x, m.z), jump = c.jumpBuf > 0; c.jumpBuf = 0;
       const down = crouch();
       // 跳ぶ

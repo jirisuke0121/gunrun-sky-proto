@@ -105,7 +105,7 @@ const hangBite = (C) => {
   check(h.ne.map(s => s.hang).slice(0, 6).join() === 'ne-sill,ne-sill,ne-sill2,ne-loft,ne-sill3,ne-eave' && h.ne[6].ground && Math.abs(h.ne[6].y - 11.4) < .05,
     '北東の家：東の窓台（上へ跳んでも動かない）→ 左へ → 中の窓台 → 小窓 → 左へ → 西の窓台 → 軒 → 屋根（11.4 m）', JSON.stringify(h.ne));
   check(h.neBypass.every(b => b.top < 11), '北東の家の屋根へ、取っ手を使わずに着かない（隣の家・高い通路・台・北の通りから走って跳ぶ）', JSON.stringify(h.neBypass));
-  check(h.neBypass.slice(5).every(b => !b.held), '台の東の端・北の通りから跳んでも取っ手に手が届かない（入口は台の窓台と、通路から跳ぶ上の窓台だけ）', JSON.stringify(h.neBypass.slice(5)));
+  check(h.neBypass[5].held === 'ne-sill' && !h.neBypass[6].held, '台の東から跳ぶと東の窓台（道の入口）につかまる・北の通りからは取っ手に手が届かない', JSON.stringify(h.neBypass.slice(5)));
   for (const [name, C] of [['西の塔', { me: [-45.8, 13, 4.2], z: [-48.4, 6.2, 1.5], top: 12.8 }], ['東の橋', { me: [20.5, 12, -3.8], z: [20.7, 5.5, 2.8], top: 11.8 }], ['北東の家', { me: [34.6, 11.4, -21], z: [36.5, 3.4, -15], top: 11.2 }]]) {
     await a.page.evaluate(setup); const z = await a.page.evaluate(chaser, C);
     check(z.started >= 1 && z.finished >= 1 && !z.pillar && z.arrive !== null, name + '：下の床の追手が取っ手を伝って上がってくる（壁登りなし）', JSON.stringify(z));
