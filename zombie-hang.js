@@ -100,6 +100,7 @@
     } }
     // ---- はしごの処理に「取っ手の辺」を足す（edge.hang の辺だけ。ほかはそのまま）
     const owned = new WeakMap(), fieldScale = Z.config?.fieldScale || 6;
+    let comeDown = null;   // 下の「人がぶら下がっている間」で決める
     const live = e => !e.dead && !e.remove && G.zombies.includes(e);
     const eligible = e => Z.enabled() && G.mode === 'play' && !G.GAME.over && live(e) && !e.rise && !e.fall && !e.guard && e.spawnT <= 0 && !(e.stun > 0) &&
       !root.skyFlashbang?.blinded?.(e);
@@ -142,10 +143,12 @@
       enemy.act = null; owned.delete(enemy); enemy.onGround = true; enemy.vel.set(0, 0, 0); enemy.node = action.node; enemy.edge = -1; enemy.navT = 0;
       enemy.stuckT = enemy.guardT = enemy.sideT = 0; stats.finished++;
     }
-    const near = (enemy, p) => G.zombies.some(o => o !== enemy && live(o) && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < o.r + enemy.r && p.y < o.pos.y + o.h && o.pos.y < p.y + enemy.h);
+    // 先の追手（同じく取っ手の道の上にいる追手）の体が空くまで待つ。地面に立っている追手は数えない
+    // （12/08：道の入口に群れた追手を待って、入口の群れは道が空くのを待つ＝両方止まっていた）
+    const near = (enemy, p) => G.zombies.some(o => o !== enemy && owned.has(o) && live(o) && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < o.r + enemy.r && p.y < o.pos.y + o.h && o.pos.y < p.y + enemy.h);
     Z.step = (enemy, dt) => {
       const action = owned.get(enemy);
-      if (!action) return base.step(enemy, dt);
+      if (!action) { if (comeDown?.(enemy)) return true; return base.step(enemy, dt); }
       if (enemy.act !== action) { owned.delete(enemy); stats.interrupted++; return false; }   // 撃たれて（hurt）手を離した
       if (!eligible(enemy)) { interrupt(enemy, action); return false; }
       const part = action.parts[action.index], elapsed = Math.min(part.dur, action.elapsed + dt), k = part.dur > 1e-5 ? elapsed / part.dur : 1;
@@ -154,8 +157,8 @@
       action.elapsed = elapsed; action.elapsedAll += dt; action.k = k;
       enemy.pos.set(p.x, p.y, p.z); enemy.vel.set(0, 0, 0); enemy.onGround = false;
       const h = part.hold; if (h) enemy.yaw = Math.atan2(h.n.x, h.n.z);
-      // 同じ取っ手にぶら下がる人に届けば噛む
-      if (part.type !== 'walk' && H.current?.() && H.current().hold === h && enemy.touching?.(1.2)) I.hurtPlayerFromZombie?.(enemy);
+      // 取っ手にぶら下がる人に届けば噛む（同じ取っ手・下の取っ手から足をつかむ。届きは下の touching）
+      if (part.type !== 'walk' && (CHASE ? H.holdNow?.() : H.current?.() && H.current().hold === h) && enemy.touching?.(1.2)) I.hurtPlayerFromZombie?.(enemy);
       enemy.anim(dt);
       if (elapsed >= part.dur) {
         if (++action.index >= action.parts.length) {
@@ -194,7 +197,34 @@
         return true;
       }, tmpN);
     };
-    Object.assign(root.skyZombieHang, { enabled: true, routes, addRoutes, owned: e => owned.get(e) || null, state: Z.state });
+    // ---- 人が取っ手にぶら下がっている間（12/08、本人「ここにいるだけで無敵状態になってる」）
+    // 前は、追手の行き先が人の真下の床（台）になり、取っ手を上がって来なかった。下の床からの噛みつきも、横 1.1 m・高さ 1.25 m
+    // までで、壁から 1 m 離れてぶら下がる人に届かなかった＝いちばん下の窓台にぶら下がるだけで 2 分持った。
+    // 1) 行き先：その取っ手の道の上の床（index.html の go() がこれを使う）。追手は取っ手を上がって来て、途中の人をつかむ。
+    // 2) 届き：ぶら下がる人には、横 +0.4 m、高さは下から足をつかむ（足が追手の足から 1.9 m まで）・上の縁から手をつかむ（2.3 m 下まで）。
+    // ?hangChase=0 で前（行き先は真下の床・届きは元のまま）
+    const CHASE = new URLSearchParams(location.search).get('hangChase') !== '0';
+    const routeTop = new Map();
+    for (const r of root.SKY_HANG_ROUTES || []) { const node = G.nodeAt(r.to[0], r.to[1] + .1, r.to[2]); if (node >= 0) for (const st of r.path || []) if (!routeTop.has(st.hold)) routeTop.set(st.hold, node); }
+    const playerTarget = () => { if (!CHASE) return -1; const h = H.holdNow?.(); return h && routeTop.has(h.id) ? routeTop.get(h.id) : -1; };
+    // 3) 上の床に着いた追手は、人がまだ下の取っ手にぶら下がっていれば、同じ道を下りて来る（上で待つだけにしない）。
+    //    下りる途中で人の手・体をつかむ。下に着いたら、また上を目指して上がる。
+    const routeOf = new Map(); for (const r of root.SKY_HANG_ROUTES || []) for (const st of r.path || []) if (!routeOf.has(st.hold)) routeOf.set(st.hold, r);
+    comeDown = enemy => {
+      if (!CHASE || enemy.act || !enemy.onGround || enemy.stalker) return false;
+      const h = H.holdNow?.(), r = h && routeOf.get(h.id); if (!r) return false;
+      if (Math.hypot(enemy.pos.x - r.to[0], enemy.pos.z - r.to[2]) > 1.3 || Math.abs(enemy.pos.y - r.to[1]) > .65) return false;
+      const edge = NAV.E.find(e => e.hang && e.hangRoute === r && e.hangDir === 'back'); if (!edge) return false;
+      return Z.start(enemy, edge);
+    };
+    const touchBase = ri.prototype.touching;
+    ri.prototype.touching = function touchingHanging(t) {
+      if (!CHASE || !H.holdNow?.()) return touchBase.call(this, t);
+      const c = I.c, dy = c.pos.y - this.pos.y; if (dy > 1.9 || dy < -2.3) return false;
+      const y = c.pos.y; c.pos.y = this.pos.y;   // 高さはここで決めた。あとの決まり（無敵・分身・見失い）と横の届きは元の処理で
+      try { return touchBase.call(this, t + .4); } finally { c.pos.y = y; }
+    };
+    Object.assign(root.skyZombieHang, { enabled: true, routes, addRoutes, owned: e => owned.get(e) || null, state: Z.state, playerTarget: CHASE ? playerTarget : null });
     attachReserved();
     // 網を作ったあとで置かれた道（ページが navHook を呼ばないなど）は、読み込みのあとで足す
     const late = (root.SKY_HANG_ROUTES || []).filter(r => !routes.includes(r));

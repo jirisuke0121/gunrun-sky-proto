@@ -127,6 +127,8 @@
         gait: hang.gait, moving: hang.moving, age: hang.age, brace: hang.brace, climb: hang.climb, hold: h.id, kind2: h.kind };
     },
     current: () => hang ? { hold: hang.hold, s: hang.s, age: hang.age } : null,
+    // ぶら下がっている取っ手（跳び移りの途中なら行き先）。追手の行き先・噛みつきの届き（zombie-hang.js）が使う
+    holdNow: () => hang?.hold || hop?.target?.hold || null,
     reset() { hang = hop = null; cooldown.clear(); },
   };
   addEventListener('load', () => {
@@ -189,6 +191,9 @@
     function stepHang(dt) {
       const h = hang.hold; hang.age += dt;
       if (window.skyBite?.locked) { release(h.n.x * .8, 0, h.n.z * .8, 'drop'); return true; }
+      // 追手につかまれた（ライフが減った）：手が離れて落ちる（12/08。zombie-hang.js がぶら下がる人に手を届かせる）
+      if (hang.life != null && c.life < hang.life && root.skyZombieHang?.playerTarget) { stats.pulled = (stats.pulled || 0) + 1; release(h.n.x * .8, 0, h.n.z * .8, 'drop'); return true; }
+      hang.life = c.life;
       const m = stick(), it = intent(h, m.x, m.z), jump = c.jumpBuf > 0; c.jumpBuf = 0;
       const down = crouch();
       // 跳ぶ
