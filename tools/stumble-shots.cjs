@@ -2,7 +2,7 @@
 // One row of bodies per shot: a Unity zombie, a townsfolk zombie and a dog, each given the same reaction at the same time.
 // Look at these before and after changing how a chaser falls (AGENTS.md: 見た目を直すときは、先に近くから連続写真を撮って原因を見る).
 //   node tools/stumble-shots.cjs [reaction...]      reaction = down | down:back | crash | pressDown | sinkDown | reel ...
-//   windup: the bite wind-up of parry.js (stumble-pose.js WINDUP: coil → lunge), over WIND seconds (default 0.5 = 0.2 s warning + 0.3 s wind-up)
+//   windup: the bite wind-up of parry.js (stumble-pose.js WINDUP: coil → lunge → strike, then the 0.35 s hold after the bite), over WIND seconds (default 0.5 = 0.2 s warning + 0.3 s wind-up)
 //   VARIANT=0.9,0.5,0.2 (shape: <.4 all fours, <.75 one knee, else sprawl; pace; mirror)
 //   MAP=index|temple  OUT=browser-evidence/stumble  QUERY="dodgePlan=old"  DUR=2.5  SPEED=5 (dive speed, m/s)  DIST=5.2  TIMES=0.05,0.2,...
 // Writes $OUT/<reaction>/t-NN.jpg and $OUT/<reaction>.jpg (the strip), and prints what was measured.
@@ -12,7 +12,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18941), base = `http://127.0.0.
 const out = process.env.OUT || 'browser-evidence/stumble', page = (process.env.MAP || 'index') + '.html';
 const dur = Number(process.env.DUR || 2.5), speed = Number(process.env.SPEED || 5), dist = Number(process.env.DIST || 5.2);
 const wind = Number(process.env.WIND || .5);
-const times = (process.env.TIMES || (kindsArg().includes('windup') ? '0,0.08,0.16,0.24,0.32,0.4,0.46,0.5' : null) || '0.04,0.14,0.26,0.4,0.55,0.75,1.0,1.4,1.8,2.05,2.25,2.45').split(',').map(Number);
+const times = (process.env.TIMES || (kindsArg().includes('windup') ? '0,0.12,0.25,0.31,0.37,0.44,0.5,0.6,0.7,0.85' : null) || '0.04,0.14,0.26,0.4,0.55,0.75,1.0,1.4,1.8,2.05,2.25,2.45').split(',').map(Number);
 function kindsArg() { return process.argv.slice(2); }
 const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['down', 'down:back', 'crash', 'pressDown', 'sinkDown'];
 (async () => {
@@ -107,7 +107,7 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['down', 'd
         // 溜めは、ゲームと同じく描く直前（character-look.js の後）に骨を曲げる。先に曲げると character-look.js が控えの値へ戻す。
         if (window.__wind && !window.__windHooked) { window.__windHooked = true; const sc = g.debug.scene, before = sc.onBeforeRender;
           sc.onBeforeRender = function (...a) { before?.apply(this, a); for (const w of window.__wind || []) if (w.r.fixed) w.ok = window.skyDodgeShow.stumble.apply(w.zb, w.r, window.__t, 1); }; }
-        if (window.__wind) for (const w of window.__wind) { const a = window.skyDodgeShow.windupAt(Math.min(1, window.__t / window.__windDur)); w.r.fixed = a; w.info = { name: a.pose.name, w: +a.w.toFixed(2), ok: w.ok, yaw: +(w.zb.yaw || 0).toFixed(2), root: +(w.zb.m?.root?.rotation?.y || 0).toFixed(2), pose: w.r.pose || null }; }
+        if (window.__wind) for (const w of window.__wind) { const a = window.__t <= window.__windDur ? window.skyDodgeShow.windupAt(window.__t / window.__windDur, { left: window.__windDur - window.__t, dist: 1.15 }) : window.skyDodgeShow.windupAt(1, { after: window.__t - window.__windDur }); w.r.fixed = a; w.info = { name: a.pose.name, w: +a.w.toFixed(2), ok: w.ok, yaw: +(w.zb.yaw || 0).toFixed(2), root: +(w.zb.m?.root?.rotation?.y || 0).toFixed(2), pose: w.r.pose || null }; }
         g.debug.renderer.render(g.debug.scene, G); const url = g.debug.renderer.domElement.toDataURL('image/jpeg', .9);
         G.position.copy(keep.p); G.quaternion.copy(keep.q); G.fov = keep.fov; G.updateProjectionMatrix(); G.updateMatrixWorld(true);
         return { url, info: window.__Z.map(zb => ({ kind: zb.dog ? 'dog' : zb.m?.src?.kind === 'existing' ? 'town' : 'unity', stun: +(zb.stun || 0).toFixed(2), r: window.skyDodgeShow.reaction?.(zb),

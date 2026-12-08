@@ -3,6 +3,7 @@
 //   3 構えの外で押す → ふつうのジャンプ。床から跳んだ高さでは噛みつきは外れない（今までの作りでは外れる）
 //   4 連打・空中で押した入力は数えない   5 地面からの踏み台・空中キックは出ない（今までの作りでは出る）   6 構えの長さの見比べ
 //   7 既定は無効・確認用の入口の欄とキー 7   8 寺でも同じ   9 3 ページのエンジンの入口が同じ
+//   10 噛みつきの見せ方（溜め → 飛びかかり → 噛みつき → 噛んだ後。噛む時刻はエンジンのまま）・合わせたら転びへ続く
 // 位置は決め打ち。人が合わせられるか（0.3 s で足りるか）は測っていない。
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { spawn } = require('node:child_process'), { chromium } = require('playwright');
@@ -135,6 +136,19 @@ async function open(browser, url, wait) {
           while (P.coolLeft > 0) t.step(10);
           t.scene(-.9); t.untilWindup(); t.step(5); t.press(); const third = { last: P.last, wait: +P.coolLeft.toFixed(2), streak: P.campStreak }; t.land();
           P.reset = reset; out.cool = { first, second, third }; P.cool = 0; }
+        // 10. 噛みつきの見せ方（12/08、設計書 24 章。描いたコマで見る）：押さなければ 溜め → 飛びかかり → 噛みつき → 噛んだ後（手を届かせたまま）。
+        //     噛む時刻はエンジンのまま（構えに入ってから 0.3 s）。押せば、飛びかかった姿勢のまま転びへ続く（重みが 0 へ戻らない）。
+        { const S = skyDodgeShow, A = skyAutoDodge, g = __game, names = [];
+          const draw = (n, each) => { for (let i = 0; i < n; i++) { g.frameOnce(t.dt); const w = S.windLast; if (w && names.at(-1) !== w.name) names.push(w.name); if (each?.(i)) return i; } return n; };
+          t.scene(-.9); t.untilWindup(); t.step(30); t.land();   // 自動のかわしを使い切る
+          const resetA = A.reset; A.reset = () => {};
+          t.scene(-.9); const bites0 = S.stats.bites || 0, life0 = g.P.life; let atk = -1, bit = -1;
+          draw(90, i => { if (atk < 0 && t.Z.atkT > 0) atk = i; if (bit < 0 && g.P.life < life0) bit = i; return bit >= 0 && i > bit + 30; });
+          A.reset = resetA;
+          out.show = { names: names.slice(), bites: (S.stats.bites || 0) - bites0, bitten: g.P.life < life0, frames: bit - atk, dodged: A.flying };
+          // 押す：飛びかかりから転びへ。
+          t.scene(-.9); names.length = 0; draw(60, () => t.Z.atkT > 0); draw(6); const before = S.windLast; t.press(); g.frameOnce(t.dt);
+          out.cont = { before, pose: S.poseInfo(t.Z), last: P.last }; t.land(); }
         return out;
       });
       const tag = map.replace('.html', '');
@@ -184,8 +198,15 @@ async function open(browser, url, wait) {
       { const k = r.cool; assert.ok(k.first.last === 'parry' && k.first.wait > 2.9 && k.first.wait <= 3, `${tag}: 合わせると待ち 3 s ${JSON.stringify(k)}`);
         assert.ok(k.second.last === 'cool' && k.second.dim && k.second.left > 0, `${tag}: 待ちの間は合図が暗く、合わせられない ${JSON.stringify(k)}`);
         assert.ok(k.third.last === 'parry' && k.third.streak === 1 && k.third.wait > 5.8 && k.third.wait <= 6, `${tag}: 明けたら合わせられ、同じ所で続けると待ち 6 s ${JSON.stringify(k)}`); }
+      // 10
+      { const v = r.show; assert.ok(v.bitten && !v.dodged, `${tag}: 押さず自動も無い → 噛まれる ${JSON.stringify(v)}`);
+        assert.ok(v.frames >= 16 && v.frames <= 20, `${tag}: 噛む時刻はエンジンのまま（構えから約 0.3 s＝${v.frames} コマ）`);
+        const order = ['coil', 'lunge', 'strike', 'bite'].map(n => v.names.indexOf(n));
+        assert.ok(order.every((k, i) => k >= 0 && (i === 0 || k > order[i - 1])), `${tag}: 溜め → 飛びかかり → 噛みつき → 噛んだ後 ${JSON.stringify(v.names)}`);
+        assert.equal(v.bites, 1, `${tag}: 噛んだ後の姿勢が 1 回`);
+        const c = r.cont; assert.ok(c.last === 'parry' && c.before && c.pose && c.pose.w > .8, `${tag}: 合わせると、飛びかかった姿勢のまま転びへ続く ${JSON.stringify(c)}`); }
       assert.deepEqual(errors, [], `${tag}: ページのエラーなし`);
-      console.log(`parry-browser ${tag}: 合わせた→${r.a1.kind}（着地 ${r.land1.toFixed(2)} s）・自動→${r.a2.kind}（よろけ −${cut.toFixed(2)} s）・構えの外→噛まれる・連打/先行入力は数えない・踏み台なし`);
+      console.log(`parry-browser ${tag}: 合わせた→${r.a1.kind}（着地 ${r.land1.toFixed(2)} s）・自動→${r.a2.kind}（よろけ −${cut.toFixed(2)} s）・構えの外→噛まれる・連打/先行入力は数えない・踏み台なし・噛みつき ${r.show.names.join('→')}（構えから ${r.show.frames} コマで噛む）・合わせたら重み ${r.cont.pose.w} のまま転び`);
       await ctx.close();
     }
 

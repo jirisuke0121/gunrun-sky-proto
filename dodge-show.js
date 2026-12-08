@@ -23,7 +23,7 @@
 //      スローそのものが既定で無効なので、これも既定の遊びには出ない。
 // 動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさず、スローもしない。
 // `?dodgeShow=0` で全部外す（12/06 夕方までの見え方）。
-import { createStumble, windupAt } from './stumble-pose.js?v=20261208-styles-v1';
+import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261208-attack-v1';
 const query = new URLSearchParams(location.search);
 const off = query.get('dodgeShow') === '0';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -288,7 +288,9 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     if (prev && prev.pre && prev.type === type && !opts?.pre && now() - prev.t0 < prev.dur) { prev.dur = Math.max(prev.dur, now() - prev.t0 + Math.max(.3, dur || .8)); prev.pre = false; return; }
     // 倒れている最中に軽い反応が来ても、倒れたまま。
     if (prev && FALLS.has(prev.type) && !FALLS.has(type) && now() - prev.t0 < prev.dur) return;
-    reacts.set(z, { type, born: now(), t0: now() + Math.max(0, delay || 0), dur: Math.max(.3, dur || .8), dx: (dir?.x || 0) / d, dz: (dir?.z || 1) / d, dy: 0, y: NaN, last: { ang: 0, drop: 0 }, pre: !!opts?.pre });
+    // 飛びかかっていた追手（噛みつきの溜め）：姿勢の重みを 1 から始めて、飛びかかりから転びへそのまま続ける。
+    const cont = wind && wind.z === z && !wind.after;
+    reacts.set(z, { type, born: now() - (cont ? .1 : 0), t0: now() + Math.max(0, delay || 0), dur: Math.max(.3, dur || .8), dx: (dir?.x || 0) / d, dz: (dir?.z || 1) / d, dy: 0, y: NaN, last: { ang: 0, drop: 0 }, pre: !!opts?.pre });
     stats.reacts++;
     hook();
   }
@@ -339,18 +341,30 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
       if (camera === sky().Se && (wind || window.skyParry?.on)) paintWindup();
     };
   }
-  // 噛みつきの溜め（12/08、設計書 21.7、parry.js の合図の 1 体）：膝を曲げて沈み腕を上げる → 噛む瞬間に飛びかかる。見た目だけ。
-  // 反応（よろけ・転び）の最中の追手は、そちらを優先する。
+  // 噛みつきの溜め（12/08、設計書 21.7・24 章、parry.js の合図の 1 体）：膝を曲げて沈み腕を上げる → 飛びかかる → 噛む瞬間に手が人へ届く。見た目だけ。
+  // 噛む時刻と届く距離はエンジンのまま（構え 0.3 s・1.3 m）。反応（よろけ・転び）の最中の追手は、そちらを優先する。
+  // 合図が消えたとき、噛む瞬間まで来ていたら（噛まれた・届かず空を切った）手を届かせたまま 0.35 s で戻す（after）。
   let wind = null;
   function paintWindup() {
-    const info = window.skyParry?.wind, z = info?.z;
-    if (wind && (wind.z !== z || reacts.has(wind.z))) { if (wind.r.st) stumble?.release(wind.z, wind.r); wind = null; }
+    const info = window.skyParry?.wind, z = info?.z, t = now();
+    if (wind && (wind.z !== z || reacts.has(wind.z))) {
+      const end = !reacts.has(wind.z) && !wind.z.dead && (wind.last?.left ?? 1) < .08;
+      if (end && !wind.after) { wind.after = t; stats.bites = (stats.bites || 0) + 1; }
+      if (!end || wind.z === z || t - wind.after >= WINDUP_TIME.after) { if (wind.r.st) stumble?.release(wind.z, wind.r); wind = null; }
+    }
+    if (wind?.after) {
+      const a = windupAt(1, { after: t - wind.after });
+      wind.r.fixed = a;
+      if (stumble?.apply(wind.z, wind.r, t - wind.r.t0, 1)) wind.last = { name: 'bite', w: +a.w.toFixed(2), p: 1, left: 0 };
+      return;
+    }
     if (!stumble || !z || reacts.has(z) || !z.m?.root) return;
-    if (!wind) wind = { z, r: { fixed: null, dx: 0, dz: 0, t0: now() } };
-    const { pose, w } = windupAt(info.p);
+    if (!wind) wind = { z, r: { fixed: null, dx: 0, dz: 0, t0: t } };
+    const c = sky()?.c, dist = c?.pos && z.pos ? Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) : NaN;
+    const { pose, w } = windupAt(info.p, { left: info.left, dist });
     wind.r.fixed = { pose, w };
-    if (!stumble.apply(z, wind.r, now() - wind.r.t0, 1)) return;
-    stats.windups = (stats.windups || 0) + 1; wind.last = { name: pose.name, w: +w.toFixed(2), p: +info.p.toFixed(2) };
+    if (!stumble.apply(z, wind.r, t - wind.r.t0, 1)) return;
+    stats.windups = (stats.windups || 0) + 1; wind.last = { name: pose.name, w: +w.toFixed(2), p: +info.p.toFixed(2), left: +(info.left ?? 0).toFixed(3) };
   }
   function paintReacts() {
     const t = now();
