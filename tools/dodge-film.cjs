@@ -49,11 +49,12 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['wall', 'c
       window.__step = (wantSide, wantFollow, sideDist = 5.5) => {
         const R = window.__run, A = R.A;
         const k = window.skyTimeScale ? window.skyTimeScale(dt) : 1, gdt = dt * k; R.k = k;
-        // PRESS（判定「合わせて押す」?parry=1 を撮るとき）：数字＝追手が構えに入ってからその秒数後にジャンプを 1 回／mash＝1 秒に 5 回の連打。
+        // PRESS（判定「合わせて押す」?parry=1 を撮るとき）：数字＝合図が出て（判定なしなら追手が構えに入って）からその秒数後にジャンプを 1 回／mash＝1 秒に 5 回の連打。
         if (window.__press != null) {
           const key = type => dispatchEvent(new KeyboardEvent(type, { code: 'Space' }));
           if (R.pressUp) { key('keyup'); R.pressUp = false; }
-          const wind = window.__Z.some(z => !z.dead && z.atkT > 0 && !z.biteHold);
+          const P = window.skyParry;   // 判定が有効なら、合図（構えの 0.2 s 前からの予告を含む）が出た時から数える＝人が見てから押す形
+          const wind = P && P.on ? !!P.cue && !P.cue.hit : window.__Z.some(z => !z.dead && z.atkT > 0 && !z.biteHold);
           if (wind && R.windAt === undefined) R.windAt = R.t; if (!wind && !window.skyAutoDodge.flying) R.windAt = undefined;
           const go = window.__press === 'mash' ? R.t - (R.pressAt ?? -9) >= .2 : wind && R.pressedFor !== R.windAt && R.t - R.windAt >= window.__press;
           if (go && !window.skyAutoDodge.flying) { key('keydown'); R.pressUp = true; R.pressAt = R.t; R.pressedFor = R.windAt; R.presses = (R.presses || 0) + 1; }

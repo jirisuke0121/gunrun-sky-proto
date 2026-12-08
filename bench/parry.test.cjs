@@ -2,7 +2,7 @@
 //   合わせた＝追手の噛みつきの構えの間に、床の上で、押した直後に受け付けたジャンプ。連打・空中で押した入力・構えの外は数えない。
 const assert = require('node:assert/strict');
 (async () => {
-  const { PARRY, judge, windupNear, cueLevel } = await import('../parry.js');
+  const { PARRY, judge, windupNear, cueLevel, comingNear } = await import('../parry.js');
   const z = (x, zz, atkT, extra = {}) => ({ pos: { x, y: 0, z: zz }, atkT, dead: false, stalker: false, act: null, ...extra });
   const player = { x: 0, y: 0, z: 0 };
   const at = (over = {}) => judge({ now: 10, press: 10 - 1 / 60, prev: 5, onGround: true, state: 'normal', zombies: [z(1, 0, .2)], player, ...over });
@@ -49,5 +49,23 @@ const assert = require('node:assert/strict');
   assert.ok(PARRY.cueRange >= PARRY.reach, '合わせられる構えには必ず合図が出る');
   assert.ok(PARRY.hop >= 1.3 && PARRY.hop <= 1.8, '床から跳んだ高さ（頂点 1.3 m）は入り、段の上（1.8 m 以上）は入らない');
   assert.ok(PARRY.autoCut > 0 && PARRY.autoCut <= 1, '押さずに出た自動のかわしは弱い（よろけが短い）。0 にはしない');
+  // 7. 予告（構えの pre 秒前から）：このままだと構えに入る追手。近づく速さ＝速度の差を、追手から自分への向きに落とした分。
+  const mv = (x, vx, extra = {}) => ({ ...z(x, 0, 0, extra), vel: { x: vx, y: 0, z: 0 }, atkCD: 0 });
+  assert.equal(+comingNear([mv(1.8, -4)], player, { x: 0, z: 0 }, .2)?.tau.toFixed(3), .175, '0.7 m 先から 4 m/s で近づく → 0.175 s 後に構え');
+  assert.equal(comingNear([mv(1.9, -3)], player, { x: 0, z: 0 }, .2), null, '3 m/s なら 0.27 s 後＝予告の外');
+  assert.equal(comingNear([mv(1.9, -4)], player, { x: -2, z: 0 }, .2), null, '自分も逃げている（近づく速さ 2 m/s）→ 0.4 s 後＝予告の外');
+  assert.equal(comingNear([mv(1.9, 4)], player, { x: 0, z: 0 }, .2), null, '離れていく追手は数えない');
+  assert.equal(comingNear([mv(1, 0)], player, { x: 0, z: 0 }, .2)?.tau, 0, '1.1 m 以内で構えの待ちが無い → すぐ構える');
+  assert.equal(comingNear([{ ...mv(1, 0), atkCD: .5 }], player, { x: 0, z: 0 }, .2), null, '噛んだ後の待ち（atkCD）が予告より長い');
+  for (const extra of [{ stun: 1 }, { biteHold: true }, { atkT: .2 }, { fall: {} }]) assert.equal(comingNear([mv(1.5, -4, extra)], player, { x: 0, z: 0 }, .2), null, `数えない追手 ${JSON.stringify(Object.keys(extra))}`);
+  assert.equal(comingNear([mv(1.5, -4)], player, { x: 0, z: 0 }, 0), null, '予告 0 秒＝今までの判定');
+  const early = judge({ now: 10, press: 10 - 1 / 60, prev: 5, onGround: true, state: 'normal', zombies: [mv(1.8, -4)], player, pvel: { x: 0, z: 0 }, pre: .2 });
+  assert.ok(early.ok && early.early, '予告の間に押した → 合わせた（early）');
+  assert.equal(judge({ now: 10, press: 10 - 1 / 60, prev: 5, onGround: true, state: 'normal', zombies: [mv(1.8, -4)], player }).why, 'timing', 'pre を渡さなければ今までどおり');
+  assert.ok(PARRY.pre >= 0 && PARRY.pre <= PARRY.preMax && PARRY.preMax <= .5, '予告は 0〜0.5 s');
+  // 8. 空振り：whiffUntil より前の押しは、構えの間でも数えない。
+  assert.equal(at({ whiffUntil: 10.5 }).why, 'whiff', '空振りの後');
+  assert.equal(at({ whiffUntil: 9.9 }).ok, true, '空振りの待ちが明けた');
+  assert.ok(PARRY.whiff > .85 + .3 && PARRY.whiff <= 1.5, '着地のたびに押す当てずっぽう（0.85 s おき）は、次の押しも数えない＝空振りの待ちは 0.85 s ＋構えより長く、1.5 s 以下');
   console.log('parry.test: ok');
 })().catch(e => { console.error(e); process.exit(1); });

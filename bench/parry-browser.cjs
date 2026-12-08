@@ -87,7 +87,13 @@ async function open(browser, url, wait) {
         // 比べる：今までの作り（判定を切る）で押さない → 自動（今の強さ）
         P.on = false; t.scene(-.9); t.untilWindup(); let old = null; t.step(30, () => { if (!old && skyAutoDodge.flying) old = t.state(); }); out.a2old = old; t.land(); P.on = true;
         // 3. 構えの外で押す（追手は後ろ。0.06 s 後に構え → 0.36 s 後に噛みつき＝ジャンプの頂点）
-        t.scene(-.9, { atkCD: .06 }); t.press(); out.a3 = t.state(); t.step(40); out.b3 = t.state();
+        //    （予告の分だけ早く押す：構えに入るのは押してから pre + 0.12 s 後＝予告の外）
+        t.scene(-.9, { atkCD: P.pre + .12 }); t.press(); out.a3 = t.state(); t.step(50); out.b3 = t.state();
+        // 3b. 予告の間に押す（構えに入る 0.1 s 前）→ 合わせた（early）
+        { t.scene(-.9, { atkCD: .1 }); t.press(); out.a3b = { ...t.state(), early: P.stats.early }; t.land(); }
+        // 3c. 空振り：追手がそばにいるのに合図の外で押す → 0.95 s 後に構えの間で押しても数えない（1.2 s）。
+        { t.scene(-.9, { atkCD: 5 }); t.press(); const w = { last: P.last, whiffs: P.stats.whiffs }; t.land(); t.step(Math.max(0, Math.round(.95 / t.dt) - 45));
+          t.Z.atkT = .25; t.Z.atkCD = 0; t.press(); out.a3c = { first: w, second: P.last, life: __game.P.life }; t.step(30); out.a3c.after = __game.P.life; }
         P.on = false; t.scene(-.9, { atkCD: .06 }); t.press(); t.step(40); out.b3old = t.state(); P.on = true;
         // 4a. 連打：0.3 s 前にも押している
         t.scene(-.9, { atkCD: 5 }); dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' })); __game.P.jumpBuf = 0;
@@ -143,6 +149,9 @@ async function open(browser, url, wait) {
       assert.equal(r.a3.last, 'timing', `${tag}: 構えの外で押した`);
       assert.ok(!r.a3.flying && !r.a3.ground && r.a3.vy > 6 && r.a3.vy < 7.3 && r.a3.jumps === 1, `${tag}: ふつうのジャンプ ${JSON.stringify(r.a3)}`);
       assert.equal(r.b3.life, 2, `${tag}: 床から跳んだ高さでは噛みつきは外れない`);
+      assert.deepEqual(r.a3c.first, { last: 'timing', whiffs: 1 }, `${tag}: そばに追手がいて合図の外 → 空振り`);
+      assert.equal(r.a3c.second, 'whiff', `${tag}: 空振りから 0.95 s 後の押しは、構えの間でも数えない ${JSON.stringify(r.a3c)}`);
+      assert.ok(r.a3b.last === 'parry' && r.a3b.flying && r.a3b.early === 1, `${tag}: 予告の間（構えの 0.1 s 前）に押した → 合わせた ${JSON.stringify({ last: r.a3b.last, early: r.a3b.early })}`);
       assert.ok(r.b3.stats.hopHits >= 1, `${tag}: 跳ぶ前の床の高さで届いた`);
       assert.ok(!r.b3.cueShown && !r.b3.cue, `${tag}: 噛まれた後（組み付き・無敵の間）に合図の輪を残さない ${JSON.stringify(r.b3.cue)}`);
       assert.equal(r.b3old.life, 3, `${tag}: 今までの作りでは、頂点で噛まれると外れる（たまたま）`);

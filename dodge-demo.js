@@ -390,7 +390,7 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     P.on = v; P.reset(); window.skyAutoDodge?.reset?.(); judgeText = ''; parryButtons(); paintJudge();
   }
   const CUE = { ring: '追手の胸に輪', head: '追手の頭の上に印（アーカム風）', sense: '自分の頭のまわりが光る（スパイダーセンス風）' };
-  const JUDGE = { parry: '合わせた', timing: '構えの外（ふつうのジャンプ）', mash: '連打（数えない）', safe: '無敵の間（ふつうのジャンプ）', buffered: '空中で押した（数えない）', state: '床の上ではない', blocked: '技を出す場所がない' };
+  const JUDGE = { parry: '合わせた', timing: '構えの外（ふつうのジャンプ）', mash: '連打（数えない）', whiff: '空振りの後（1.2 秒は数えない）', safe: '無敵の間（ふつうのジャンプ）', buffered: '空中で押した（数えない）', state: '床の上ではない', blocked: '技を出す場所がない' };
   let judgeText = '';
   function paintJudge() {
     const P = window.skyParry, el = panel?.querySelector('.dd-judge'); if (!P || !el) return;

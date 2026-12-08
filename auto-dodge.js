@@ -32,7 +32,7 @@
 //     蹴りは 8 m/s で約 2 m 飛ばす。見せ方（カメラ・相手の反応・×2 の表示）は dodge-show.js、噛まれにいく入口は dodge-demo.js（?dodgeDemo=1）。
 // `?autoDodge=0` で外す（従来の噛まれ→押し返しだけ）。
 import { RESPITE, reach, pick as pickByRespite } from './dodge-respite.js?v=20261207-dodge-dive-v1';
-import { PARRY } from './parry.js?v=20261207-parry-v2';
+import { PARRY } from './parry.js?v=20261208-windup-v1';
 const TAU = Math.PI * 2;
 
 export const AUTO_DODGE = Object.freeze({
@@ -997,8 +997,8 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
   }
   if (enabled) window.addEventListener('load', () => requestAnimationFrame(loop));
   // 見せ方（カメラ・相手の反応・手応え）と、噛まれにいく入口（?dodgeDemo=1）。
-  if (enabled) import('./dodge-show.js?v=20261207-parry-v1').catch(e => console.warn('dodge-show', e));
-  if (demo) import('./dodge-demo.js?v=20261207-parry-v2').catch(e => console.warn('dodge-demo', e));
+  if (enabled) import('./dodge-show.js?v=20261208-windup-v1').catch(e => console.warn('dodge-show', e));
+  if (demo) import('./dodge-demo.js?v=20261208-windup-v1').catch(e => console.warn('dodge-demo', e));
 
   // プレイ記録へ（O10）：diagnostics.perf.autoDodge（gpu-caps.js と同じ道。記録を送る人だけ・?perf=0 で止まる）。
   let attachTries = 0;

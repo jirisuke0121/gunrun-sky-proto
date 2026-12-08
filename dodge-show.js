@@ -23,7 +23,7 @@
 //      スローそのものが既定で無効なので、これも既定の遊びには出ない。
 // 動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさず、スローもしない。
 // `?dodgeShow=0` で全部外す（12/06 夕方までの見え方）。
-import { createStumble } from './stumble-pose.js?v=20261207-stumble-v1';
+import { createStumble, windupAt } from './stumble-pose.js?v=20261208-windup-v1';
 const query = new URLSearchParams(location.search);
 const off = query.get('dodgeShow') === '0';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -252,7 +252,21 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     scene.onBeforeRender = function (renderer, s, camera, target) {
       before?.call(this, renderer, s, camera, target);
       if (camera === sky().Se && reacts.size) paintReacts();
+      if (camera === sky().Se && (wind || window.skyParry?.on)) paintWindup();
     };
+  }
+  // 噛みつきの溜め（12/08、設計書 21.7、parry.js の合図の 1 体）：膝を曲げて沈み腕を上げる → 噛む瞬間に飛びかかる。見た目だけ。
+  // 反応（よろけ・転び）の最中の追手は、そちらを優先する。
+  let wind = null;
+  function paintWindup() {
+    const info = window.skyParry?.wind, z = info?.z;
+    if (wind && (wind.z !== z || reacts.has(wind.z))) { if (wind.r.st) stumble?.release(wind.z, wind.r); wind = null; }
+    if (!stumble || !z || reacts.has(z) || !z.m?.root) return;
+    if (!wind) wind = { z, r: { fixed: null, dx: 0, dz: 0, t0: now() } };
+    const { pose, w } = windupAt(info.p);
+    wind.r.fixed = { pose, w };
+    if (!stumble.apply(z, wind.r, now() - wind.r.t0, 1)) return;
+    stats.windups = (stats.windups || 0) + 1; wind.last = { name: pose.name, w: +w.toFixed(2), p: +info.p.toFixed(2) };
   }
   function paintReacts() {
     const t = now();
@@ -472,7 +486,9 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   }
 
   window.skyTimeScale = timeScale;
-  window.skyDodgeShow = { start, prime, camera, pitch, react, drop, impact, reset, timeScale, config: DODGE_SHOW, slow: DODGE_SLOW, stats,
+  // 溜め（parry.js の合図）は反応が無くても描くので、場面ができたら描く前の処理を付けておく。
+  (function hookSoon() { hook(); if (!hooked) setTimeout(hookSoon, 300); })();
+  window.skyDodgeShow = { start, prime, camera, pitch, react, drop, impact, reset, timeScale, config: DODGE_SHOW, slow: DODGE_SLOW, stats, get windLast() { return wind?.last || null; }, windupAt,
     get slowMode() { return slowMode; }, set slowMode(v) { slowMode = v === 'off' || v === 'full' ? v : 'peak'; beat = null; pre = null; lastK = 1; veil(0); },
     get bigMode() { return bigMode; }, set bigMode(v) { bigMode = v === 'off' || v === 'all' ? v : 'auto'; },
     get orbit() { return orbitNow; }, get big() { return pre ? 'pre' : act && act.big ? 'act' : null; },

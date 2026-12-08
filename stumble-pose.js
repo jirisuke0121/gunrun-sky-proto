@@ -8,6 +8,7 @@
 // 作り方：腰の位置と上体の傾きを決め、体の根を動かす。足首・手首は世界の点へ 2 本の骨で届かせる（character-look.js のはしごと同じ）。
 // 床に置いた手足は床から動かない。骨の名前は Unity の骨格（Base Human*）と町の人（mixamorig*）の両方。
 // 犬は骨格が別なので、横倒しに転がって起きる（体ごとの回転。前は鼻で逆立ちしていた）。
+// 12/08 から、噛みつきの溜め（WINDUP・windupAt。合図の 1 体だけ）も同じ作りで描く。
 // 見た目だけ：追手の位置・向き・当たり判定・乱数・スコアには触らない（乱数は自前）。
 // 数字の単位：長さは腰の高さ H（立ち姿、約 0.95 m）の倍、角度は rad。x は体の正面へ、y は床から。
 
@@ -44,6 +45,19 @@ export const POSES = Object.freeze({
 const FIELDS = Object.keys(POSES.grab);
 
 // 反応の種類と向きから、時間割（[秒, 姿勢の名前]）を作る。dur はよろけの長さ。variant は 0〜1 の乱数 3 つ（形・速さ・左右）。
+// 噛みつきの溜め（12/08、設計書 21.7。parry.js の合図と同じ時間）：噛む前に、膝を曲げて沈み、両腕を前上へ上げる（溜め）→
+// 噛みつきの瞬間に前へ伸びて腕を突き出す（飛びかかり）。合図の 1 体だけ。見た目だけで、噛む時刻・位置・当たりは同じ。
+export const WINDUP = Object.freeze({
+  coil: P({ phi: .42, b: .8, a: -.05, step: .45, kL: .9, kR: .9, hLx: .44, hLy: .12, hRx: .4, hRy: .2, head: .45 }),
+  lunge: P({ phi: .66, b: .9, a: .16, step: .6, hLx: .72, hLy: .06, hRx: .68, hRy: -.02, head: .3 }),
+});
+const mix = (a, b, t) => { const o = {}; for (const k in a) o[k] = typeof a[k] === 'number' ? a[k] + (b[k] - a[k]) * t : a[k]; return o; };
+// p：0＝合図の始まり、1＝噛みつきの瞬間。{ pose, w }（w：姿勢を効かせる割合）。
+export function windupAt(p) {
+  const t = smooth(.72, 1, p);
+  return { pose: Object.assign(mix(WINDUP.coil, WINDUP.lunge, t), { name: t > .5 ? 'lunge' : 'coil' }), w: smooth(0, .28, p) };
+}
+
 export function stumbleTrack(type, back, dur, variant = [0, 0, 0]) {
   const [v0, v1] = variant, pace = .88 + v1 * .34;   // 1 体ずつ、倒れる速さが違う
   const down = v0 < .4 ? 'fours' : v0 < .75 || dur < 2.1 ? 'knee' : 'sprawl';   // 腹ばいは起きるのに時間がかかる（2.1 s 以上のよろけだけ）
@@ -160,7 +174,7 @@ export function createStumble(getSky) {
     if (r.st) return r.st;
     const yaw = Number.isFinite(z.yaw) ? z.yaw : z.m.root.rotation.y || 0, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     const back = r.dx * fx + r.dz * fz < -.2, variant = api.force ? api.force.slice() : [rnd(), rnd(), rnd()];
-    return r.st = { back, variant, mirror: variant[2] < .5, track: z.dog ? null : stumbleTrack(r.type, back, r.dur, variant), phase: rnd() * 6.28, H: 0, side: rnd() < .5 ? -1 : 1 };
+    return r.st = { back, variant, mirror: variant[2] < .5, track: z.dog || r.fixed ? null : stumbleTrack(r.type, back, r.dur, variant), phase: rnd() * 6.28, H: 0, side: rnd() < .5 ? -1 : 1 };
   }
 
   // 追手 z の反応 r（dodge-show.js の reacts）を、その時刻の姿勢にする。骨が無い体は false（呼ぶ側が体ごとの傾きで見せる）。
@@ -171,6 +185,7 @@ export function createStumble(getSky) {
     const st = plan(z, r), yaw = Number.isFinite(z.yaw) ? z.yaw : root.rotation.y || 0;
     T.f.set(-Math.sin(yaw), 0, -Math.cos(yaw)); T.r.set(Math.cos(yaw), 0, -Math.sin(yaw)); T.axis.set(T.f.z, 0, -T.f.x);   // axis：上×正面（正の角度で頭が前へ）
     T.yaw.setFromAxisAngle(T.up, yaw);
+    if (z.dog && r.fixed) return false;   // 犬の溜めは、まだ（骨格が別）
     if (z.dog) {
       baseOf(root, r);
       const d = dogTumble(age, r.dur);
@@ -193,8 +208,10 @@ export function createStumble(getSky) {
       st.H = Math.max(.5, Math.min(1.3, leg + .1)); st.hip = T.v.y;
       st.arm = B.lArm.getWorldPosition(T.a).distanceTo(B.lFore.getWorldPosition(T.b)) + B.lFore.getWorldPosition(T.a).distanceTo(B.lHand.getWorldPosition(T.b));
     }
-    const H = st.H, lead = since > age + .001 && age <= 0, p = lead ? Object.assign({}, POSES.grab, { name: 'grab' }) : stumbleAt(st.track, age, r.dur), m = st.mirror;
-    const w = smooth(0, .1, since) * (1 - smooth(r.dur - .15, r.dur - .01, age));
+    // r.fixed：決めた姿勢と割合をそのまま（噛みつきの溜め）。
+    const H = st.H, lead = since > age + .001 && age <= 0, m = st.mirror;
+    const p = r.fixed ? r.fixed.pose : lead ? Object.assign({}, POSES.grab, { name: 'grab' }) : stumbleAt(st.track, age, r.dur);
+    const w = r.fixed ? r.fixed.w : smooth(0, .1, since) * (1 - smooth(r.dur - .15, r.dur - .01, age));
     const gy = T.base.y;
     // 体の根：腰が決めた位置に来るように。上体の傾きは根ごと。
     const tiltAng = p.phi * w, rollAng = p.roll * w * (m ? -1 : 1);

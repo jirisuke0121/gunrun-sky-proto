@@ -2,6 +2,7 @@
 // One row of bodies per shot: a Unity zombie, a townsfolk zombie and a dog, each given the same reaction at the same time.
 // Look at these before and after changing how a chaser falls (AGENTS.md: 見た目を直すときは、先に近くから連続写真を撮って原因を見る).
 //   node tools/stumble-shots.cjs [reaction...]      reaction = down | down:back | crash | pressDown | sinkDown | reel ...
+//   windup: the bite wind-up of parry.js (stumble-pose.js WINDUP: coil → lunge), over WIND seconds (default 0.5 = 0.2 s warning + 0.3 s wind-up)
 //   VARIANT=0.9,0.5,0.2 (shape: <.4 all fours, <.75 one knee, else sprawl; pace; mirror)
 //   MAP=index|temple  OUT=browser-evidence/stumble  QUERY="dodgePlan=old"  DUR=2.5  SPEED=5 (dive speed, m/s)  DIST=5.2  TIMES=0.05,0.2,...
 // Writes $OUT/<reaction>/t-NN.jpg and $OUT/<reaction>.jpg (the strip), and prints what was measured.
@@ -10,7 +11,9 @@ const { spawn, spawnSync } = require('node:child_process'), { chromium } = requi
 const port = Number(process.env.SKY_TEST_PORT || 18941), base = `http://127.0.0.1:${port}/`;
 const out = process.env.OUT || 'browser-evidence/stumble', page = (process.env.MAP || 'index') + '.html';
 const dur = Number(process.env.DUR || 2.5), speed = Number(process.env.SPEED || 5), dist = Number(process.env.DIST || 5.2);
-const times = (process.env.TIMES || '0.04,0.14,0.26,0.4,0.55,0.75,1.0,1.4,1.8,2.05,2.25,2.45').split(',').map(Number);
+const wind = Number(process.env.WIND || .5);
+const times = (process.env.TIMES || (kindsArg().includes('windup') ? '0,0.08,0.16,0.24,0.32,0.4,0.46,0.5' : null) || '0.04,0.14,0.26,0.4,0.55,0.75,1.0,1.4,1.8,2.05,2.25,2.45').split(',').map(Number);
+function kindsArg() { return process.argv.slice(2); }
 const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['down', 'down:back', 'crash', 'pressDown', 'sinkDown'];
 (async () => {
   let browser, server;
@@ -30,7 +33,7 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['down', 'd
     await p.waitForFunction(() => __game.mode === 'play' && __skyInternals.Jt.filter(z => !z.dead).length >= 1);
     await p.evaluate(() => window.skyDogModel?.load?.());
     await p.waitForFunction(() => !window.skyDogModel || window.skyDogModel.ready?.() !== false, null, { timeout: 60000 }).catch(() => {});
-    await p.evaluate(([dist]) => {
+    await p.evaluate(([dist, wind]) => {
       const g = __game, c = g.P, s = __skyInternals, dt = 1 / 60, GAP = 2.7, HALF = GAP + 1.6;
       g.S.sendLog = false; g.S.autoFire = g.S.aimAuto = false;
       // Only the three bodies of the strip: the run's own chasers are removed as they appear.
@@ -80,6 +83,8 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['down', 'd
       };
       window.__go = (type, dur, speed, variant) => {
         const { ux, uz } = spot;
+        window.__wind = null;
+        if (type === 'windup') { window.__wind = window.__Z.map(zb => ({ zb, r: { fixed: null, dx: 0, dz: 0 }, at: zb.pos.clone(), yaw: zb.yaw })); window.__t = 0; return; }
         if (window.skyDodgeShow.stumble) window.skyDodgeShow.stumble.force = variant;
         for (const zb of window.__Z) {
           zb.stun = dur; zb.lastHitT = g.time;
@@ -90,19 +95,26 @@ const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ['down', 'd
       };
       const side = new (g.debug.camera.constructor)(50, 16 / 9, .05, 400);
       window.__shot = (until) => {
-        while (window.__t < until - 1e-6) { g.advance(dt); g.cam(dt); sweep(); window.__t += dt; for (const zb of window.__Z) zb.atkCD = 9; c.invuln = 99; }
+        while (window.__t < until - 1e-6) { g.advance(dt); g.cam(dt); sweep(); window.__t += dt; for (const zb of window.__Z) zb.atkCD = 9; c.invuln = 99;
+          if (window.__wind) for (const w of window.__wind) { w.zb.pos.copy(w.at); w.zb.vel.set(0, 0, 0); w.zb.yaw = w.yaw; }   // 溜めは、その場で（追手の AI に歩かせない）
+        }
         const { x, y, z, ux, uz } = spot, rx = uz, rz = -ux, G = g.debug.camera;
         side.aspect = G.aspect; side.updateProjectionMatrix();
         side.position.set(x + rx * dist, y + 1.15, z + rz * dist); side.lookAt(x, y + .75, z); side.updateMatrixWorld(true);
         const keep = { p: G.position.clone(), q: G.quaternion.clone(), fov: G.fov };
         G.position.copy(side.position); G.quaternion.copy(side.quaternion); G.fov = side.fov; G.updateProjectionMatrix(); G.updateMatrixWorld(true);
         for (const zb of window.__Z) if (zb.m?.root) zb.m.root.visible = true;
+        // 溜めは、ゲームと同じく描く直前（character-look.js の後）に骨を曲げる。先に曲げると character-look.js が控えの値へ戻す。
+        if (window.__wind && !window.__windHooked) { window.__windHooked = true; const sc = g.debug.scene, before = sc.onBeforeRender;
+          sc.onBeforeRender = function (...a) { before?.apply(this, a); for (const w of window.__wind || []) if (w.r.fixed) w.ok = window.skyDodgeShow.stumble.apply(w.zb, w.r, window.__t, 1); }; }
+        if (window.__wind) for (const w of window.__wind) { const a = window.skyDodgeShow.windupAt(Math.min(1, window.__t / window.__windDur)); w.r.fixed = a; w.info = { name: a.pose.name, w: +a.w.toFixed(2), ok: w.ok, yaw: +(w.zb.yaw || 0).toFixed(2), root: +(w.zb.m?.root?.rotation?.y || 0).toFixed(2), pose: w.r.pose || null }; }
         g.debug.renderer.render(g.debug.scene, G); const url = g.debug.renderer.domElement.toDataURL('image/jpeg', .9);
         G.position.copy(keep.p); G.quaternion.copy(keep.q); G.fov = keep.fov; G.updateProjectionMatrix(); G.updateMatrixWorld(true);
         return { url, info: window.__Z.map(zb => ({ kind: zb.dog ? 'dog' : zb.m?.src?.kind === 'existing' ? 'town' : 'unity', stun: +(zb.stun || 0).toFixed(2), r: window.skyDodgeShow.reaction?.(zb),
-          moved: +Math.hypot(zb.pos.x - x, zb.pos.z - z).toFixed(2), pose: window.skyDodgeShow.poseInfo?.(zb) || null })) };
+          moved: +Math.hypot(zb.pos.x - x, zb.pos.z - z).toFixed(2), pose: window.__wind ? window.__wind.find(w => w.zb === zb)?.info : window.skyDodgeShow.poseInfo?.(zb) || null })) };
       };
-    }, [dist]);
+      window.__windDur = wind;
+    }, [dist, wind]);
     fs.mkdirSync(out, { recursive: true });
     for (const kind of kinds) {
       const [type, mod] = kind.split(':'), name = kind.replace(':', '-'), dir = `${out}/${name}`;
