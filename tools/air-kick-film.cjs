@@ -78,11 +78,18 @@ const out = path.resolve(root, process.env.OUT || 'browser-evidence/air-kick-fil
       if (r.kicked && r.up > .4) { jd = t; break; }
     }
     if (jd === null) throw new Error('乗れる物へ着く跳び方が見つからない');
-    await page.evaluate(({ pick, jd }) => __filmSetup(pick, jd), { pick, jd });
-    let n = 0;
-    for (let shot = 0; shot < 150; shot++) {
-      await page.evaluate(() => __filmStep());
-      await page.screenshot({ path: path.join(out, `f-${String(n++).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 80 });
+    // 撮る回は、コマの合間にページのループが動くので、試した回と同じにならないことがある：乗れる物へ着くまで撮り直す（4 回まで）。
+    for (let take = 1; take <= 4; take++) {
+      for (const f of fs.readdirSync(out)) if (/^f-\d+\.jpg$/.test(f)) fs.unlinkSync(path.join(out, f));
+      await page.evaluate(({ pick, jd }) => __filmSetup(pick, jd), { pick, jd });
+      let n = 0;
+      for (let shot = 0; shot < 150; shot++) {
+        await page.evaluate(() => __filmStep());
+        await page.screenshot({ path: path.join(out, `f-${String(n++).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 80 });
+      }
+      const F = await page.evaluate(() => ({ kicked: __film.kicked, up: __film.landedUp }));
+      console.log('撮った', take, JSON.stringify(F));
+      if (F.kicked && F.up > .4) break;
     }
     const info = await page.evaluate(() => ({ film: window.__film, stats: skyParry.stats, counts: { air: skyAutoDodge.counts.air || 0, airUp: skyAutoDodge.counts.airUp || 0 }, last: document.body.dataset.skyAutoDodge || null }));
     fs.writeFileSync(path.join(out, 'air-kick.json'), JSON.stringify({ pick, ...info }, null, 1));
