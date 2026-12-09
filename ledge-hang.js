@@ -241,6 +241,7 @@
       // 前へ倒し続けても登らず端まで横に伝っていた（寺の塔の切り欠きは奥行き 1.5 m で、縁を走って斜めに入るのが普通）。
       // 倒した向き（画面に対する前後・左右）が変わるか、離すまでは「壁へ」と読む。カメラが回っても変わらないよう、世界の向きではなく入力で覚える。
       if (how === 'grab' && LATCH) { const m = stick(), l = Math.hypot(m.f, m.r); if (l > .3 && intent(h, m.x, m.z).into > .15) hang.latch = { f: m.f / l, r: m.r / l }; }
+      if (how === 'hop' && hop?.latch && (h.lead || h.rise || h.corner)) hang.latch = hop.latch;   // 塔の登り（12/09）：連なりの間は、つかんだときの「壁へ」の倒し方を持ち越す（カメラが回っても親指はそのまま）
       hop = null;
       c.pos.set(at.x, at.y, at.z); c.vel.set(0, 0, 0); c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.airT = 0; c.h = 1.75;
       if (how === 'grab') { stats.grabs++; I.Tt?.vault?.(); window.skyLandingRoll?.cancel?.(); }
@@ -255,7 +256,7 @@
     function startHop(to, dir) {
       if (dir === 'up' && hang.hold.rise?.s) to = { hold: to.hold, s: clampS(to.hold, to.s + hang.hold.rise.s) };   // 斜めの手伸ばし（12/09 塔の登り）
       const h = hang.hold, from = { x: c.pos.x, y: c.pos.y, z: c.pos.z }, at = place(to.hold, to.s);
-      hop = { from, to: at, target: to, t: 0, dur: hopSeconds(from, at), n: to.hold.n, dir, hand: { ...pointAt(to.hold, to.s), y: to.hold.y } };
+      hop = { from, to: at, target: to, t: 0, dur: hopSeconds(from, at), n: to.hold.n, dir, hand: { ...pointAt(to.hold, to.s), y: to.hold.y }, latch: hang.latch };
       cooldown.set(h.id, now() + .2); hang = null;
       stats.hops++; if (dir === 'up') stats.hopUps++; else if (dir === 'down') stats.hopDowns++; else stats.hopSides++;
       I.Tt?.jump?.();
@@ -274,7 +275,7 @@
       const y0 = Math.atan2(-h.t.x * d, -h.t.z * d), y1 = Math.atan2(-k.t.x * cn.sign, -k.t.z * cn.sign);
       const turn = { phi: turnLeft() + wrap(y1 - y0), yaw0: c.yaw };
       hop = { from, to: at, target: cn, t: 0, dur: mode === 'walk' ? CFG.cornerTurn : hopSeconds(from, at) + .06, n: k.n, n0: h.n, dir: d > 0 ? 'right' : 'left',
-        via: cornerVia(h, hang.s, k, cn.s, CFG, d), corner: mode, turn, hand: { ...pointAt(k, cn.s), y: k.y } };
+        via: cornerVia(h, hang.s, k, cn.s, CFG, d), corner: mode, turn, hand: { ...pointAt(k, cn.s), y: k.y }, latch: hang.latch };
       cooldown.set(h.id, now() + .2); hang = null;
       if (mode === 'walk') stats.corners++; else { stats.cornerHops++; stats.hops++; I.Tt?.jump?.(); }
     }
@@ -314,7 +315,7 @@
       hang.life = c.life;
       const m = stick(turnLeft()), jump = c.jumpBuf > 0; c.jumpBuf = 0; if (proto()) c.crouchPressed = false;
       let it = intent(h, m.x, m.z);
-      if (hang.latch) { const l = Math.hypot(m.f, m.r); if (l > .3 && (m.f * hang.latch.f + m.r * hang.latch.r) / l > .8 && mantleSpot(h, hang.s)) it = { along: 0, into: m.mag, away: -m.mag }; else hang.latch = null; }
+      if (hang.latch) { const l = Math.hypot(m.f, m.r); if (l > .3 && (m.f * hang.latch.f + m.r * hang.latch.r) / l > .8 && (mantleSpot(h, hang.s) || h.lead || h.rise)) it = { along: 0, into: m.mag, away: -m.mag }; else hang.latch = null; }
       // 角でつながる取っ手（12/09 試作）：角を回ってきたあと、カメラが壁に対して斜めでも、「前」だけを倒していれば「壁へ＝登る」と読む
       // （前だけ＝入力の前後が 9 割以上。斜めのカメラだと同じ「前」が半分「横」になり、登らずに来た角へ戻っていた）。登り切れる取っ手だけ。
       if (h.corner && !hang.latch) { const l = Math.hypot(m.f, m.r); if (l > .3 && m.f / l > .9 && it.into > .3 && mantleSpot(h, hang.s)) it = { along: 0, into: m.mag, away: -m.mag }; }
