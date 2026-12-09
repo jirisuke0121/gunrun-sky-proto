@@ -651,7 +651,11 @@ if (typeof window !== 'undefined') {
   let weakNext = false;
   const weak = () => flight ? !!flight.weak : weakNext, cut = () => weak() ? PARRY.autoCut : 0;
   const stunAfter = () => (planMode === 'old' ? AUTO_DODGE.stunAfter : AUTO_DODGE.edge.stunAfter) - cut();
-  const speedOf = z => window.skyChallenge?.speed?.(z.speedMul || 1, (sky()?.U?.zombieSpeed || 6.4) * (z.speedMul || 1)) ?? 6.4;
+  // 追手の速さ（余裕の見積もり用）。12/09 から、エンジンと同じく種類の速さ（zombie-types.js：俊足 1.1・重装 0.88・犬 1.2 倍）も掛ける
+  // （前は掛けておらず、犬・俊足が着地点へ着くのを 1〜2 割遅く見積もって、犬のそばへ降りる技を「余裕あり」と選ぶことがあった）。?respiteKind=0 で前。
+  const kindSpeed = new URLSearchParams(location.search).get('respiteKind') !== '0';
+  const speedOf = z => { const v = window.skyChallenge?.speed?.(z.speedMul || 1, (sky()?.U?.zombieSpeed || 6.4) * (z.speedMul || 1)) ?? 6.4;
+    return kindSpeed ? window.skyZombieTypes?.speed?.(z, v) ?? v : v; };
   // 技が周りに与えるよろけ（技の始まりから数えた秒）と、飛ばされる道のり。余裕の見積もり用（実際に掛けるのは tryDodge・enterPhase）。
   function effects(cand, move, attacker, player, zombies, free) {
     const K = AUTO_DODGE.kinds, total = move.total ?? cand.time, base = total + stunAfter();
@@ -1103,8 +1107,8 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
   }
   if (enabled) window.addEventListener('load', () => requestAnimationFrame(loop));
   // 見せ方（カメラ・相手の反応・手応え）と、噛まれにいく入口（?dodgeDemo=1）。
-  if (enabled) import('./dodge-show.js?v=20261208-aim-v1').catch(e => console.warn('dodge-show', e));
-  if (demo) import('./dodge-demo.js?v=20261208-warp-v1').catch(e => console.warn('dodge-demo', e));
+  if (enabled) import('./dodge-show.js?v=20261209-dogwind-v1').catch(e => console.warn('dodge-show', e));
+  if (demo) import('./dodge-demo.js?v=20261209-dogwind-v1').catch(e => console.warn('dodge-demo', e));
 
   // プレイ記録へ（O10）：diagnostics.perf.autoDodge（gpu-caps.js と同じ道。記録を送る人だけ・?perf=0 で止まる）。
   let attachTries = 0;

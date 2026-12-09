@@ -92,7 +92,9 @@ const pages = (process.env.PAGES || 'index.html,temple.html').split(',');
             const near = nodes.filter(n => Math.hypot(n.x - sp.at.x, n.z - sp.at.z) < 14 && Math.abs(n.y - sp.at.y) < .2);
             for (const n of near) for (let k = 0; k < 8; k++) {
               const yaw = k * Math.PI / 4, rx = Math.cos(yaw), rz = -Math.sin(yaw), at = { x: n.x, y: n.y + .001, z: n.z };
-              const zs = [[1.1, { atkT: .15 }], [3.4], [5.2]].map(([d, extra]) => ({ x: at.x + rx * d, z: at.z + rz * d, extra: { ...extra, speedMul: 1 } }));
+              // 列の 3 体めは犬（1.2 倍）。12/09 までは種類を乱数で引いていて、この場面では 3 体めがいつも犬になっていた（入口の追手の種類を揃えたので、
+              // その形をここで決める。ふつうの追手 3 体の列では、噛まれる瞬間には前転の方が余裕が大きい）。
+              const zs = [[1.1, { atkT: .15 }], [3.4], [5.2, { typeSpeed: 1.2 }]].map(([d, extra]) => ({ x: at.x + rx * d, z: at.z + rz * d, extra: { ...extra, speedMul: 1 } }));
               if (!stand(at.x, at.y, at.z) || zs.some(q => !stand(q.x, at.y, q.z))) continue;
               let open = true; for (let d = .5; d <= 4.5 && open; d += .5) open = stand(at.x - rx * d, at.y, at.z - rz * d);
               if (!open) continue;
@@ -190,8 +192,9 @@ const pages = (process.env.PAGES || 'index.html,temple.html').split(',');
         // 候補の場所で実際に動かして、蹴りが出た最初の場所で比べる（噛まれる瞬間の位置で技が変わるので、見積もりだけでは決めない）。
         const specs = await p.evaluate(() => window.__bowlSpec() || []);
         let spec = null, n = null;
-        for (const sp of specs) { const r = await p.evaluate(([q]) => window.__place('edge', q, 1, 1), [sp]); if (r?.kind === 'kick') { spec = sp; n = r; break; } }
-        assert.ok(spec, `${page} 巻き込み：列を置けて蹴りが出る場所がある（候補 ${specs.length}）`);
+        const tried = [];
+        for (const sp of specs) { const r = await p.evaluate(([q]) => window.__place('edge', q, 1, 1), [sp]); tried.push(r ? r.kind : null); if (r?.kind === 'kick') { spec = sp; n = r; break; } }
+        assert.ok(spec, `${page} 巻き込み：列を置けて蹴りが出る場所がある（候補 ${specs.length}、出た技 ${JSON.stringify(tried)}）`);
         const o = await p.evaluate(([sp]) => window.__place('old', sp, 1, 1), [spec]);
         res.bowl = { old: [o.kind, o.stunLand, o.bowled], new: [n.kind, n.stunLand, n.bowled, n.dist] };
         assert.equal(n.kind, 'kick', `${page} 巻き込み：横から来た相手は蹴り`);

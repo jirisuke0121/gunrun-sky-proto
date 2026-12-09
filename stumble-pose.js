@@ -75,6 +75,30 @@ export function windupAt(p, o = {}) {
   return { pose: Object.assign(pose, { name: Number.isFinite(o.after) ? 'bite' : name }), w, aimW };
 }
 
+// 犬の噛みつきの溜め（12/09。本人「犬の噛みつきの溜めの姿勢は、あっても良い」）：人と同じ時間割（WINDUP_TIME）で、犬の部位の角度
+// （dog-model.js の animate と同じ名前・同じ向き：bodyX＋＝鼻先が上、neckX−＝頭が下、jawX−＝口が開く、fu＋＝前脚が前へ、hu−＝後ろ脚が後ろへ、
+// hl＋＝後ろの膝を曲げる、drop＋＝体が下がる）。溜め＝胸を低く・後ろ脚を体の下へ集めて沈む／飛びかかり＝前脚を前へ伸ばして体が伸び上がる・
+// 口を開ける／噛みつき＝頭を前へ・口を大きく。shift：体の根を前へ出す分（m。人の a と同じく見た目だけ）。見た目だけで、時刻・距離・当たりは同じ。
+export const DOG_WINDUP = Object.freeze({
+  coil: Object.freeze({ bodyX: -.16, drop: .12, neckX: -.34, headX: .2, jawX: -.1, fuR: .28, fuL: .34, flR: -.8, flL: -.75, fpR: -.25, fpL: -.25,
+    huR: .42, huL: .36, hlR: .9, hlL: .85, hpR: -.45, hpL: -.45, t1X: .3, shift: -.06 }),
+  lunge: Object.freeze({ bodyX: .24, drop: -.1, neckX: -.06, headX: -.06, jawX: -.42, fuR: 1.0, fuL: .92, flR: -.18, flL: -.26, fpR: 0, fpL: 0,
+    huR: -.9, huL: -.84, hlR: .28, hlL: .32, hpR: -.3, hpL: -.3, t1X: -.45, shift: .22 }),
+  strike: Object.freeze({ bodyX: .08, drop: -.02, neckX: .06, headX: -.18, jawX: -.66, fuR: .7, fuL: .62, flR: -.36, flL: -.4, fpR: -.1, fpL: -.1,
+    huR: -.62, huL: -.55, hlR: .4, hlL: .42, hpR: -.2, hpL: -.2, t1X: -.3, shift: .36 }),
+  stand: Object.freeze({ bodyX: 0, drop: 0, neckX: 0, headX: 0, jawX: -.14, fuR: 0, fuL: 0, flR: 0, flL: 0, fpR: 0, fpL: 0,
+    huR: 0, huL: 0, hlR: 0, hlL: 0, hpR: 0, hpL: 0, t1X: -.1, shift: 0 }),
+});
+// left：噛む瞬間までの秒数、after：噛んでからの秒数（無ければ溜めの間）、dist：人までの横の距離（遠いほど前へ伸びる。人と同じ式）。
+export function dogWindupAt(left, after, dist) {
+  const T = WINDUP_TIME, D = DOG_WINDUP;
+  if (Number.isFinite(after)) return { pose: mix(D.strike, D.stand, smooth(T.hold, T.after, after)), name: 'bite' };
+  const l = Number.isFinite(left) ? left : .5, t1 = smooth(T.lunge, T.strike, l), t2 = smooth(T.strike, 0, l);
+  const pose = t2 > 0 ? mix(D.lunge, D.strike, t2) : mix(D.coil, D.lunge, t1);
+  if (Number.isFinite(dist)) pose.shift += Math.max(0, Math.min(.22, (dist - 1) * .55)) * t2;
+  return { pose, name: t2 > .5 ? 'strike' : t1 > .5 ? 'lunge' : 'coil' };
+}
+
 export function stumbleTrack(type, back, dur, variant = [0, 0, 0]) {
   const [v0, v1] = variant, pace = .88 + v1 * .34;   // 1 体ずつ、倒れる速さが違う
   const down = v0 < .4 ? 'fours' : v0 < .75 || dur < 2.1 ? 'knee' : 'sprawl';   // 腹ばいは起きるのに時間がかかる（2.1 s 以上のよろけだけ）
@@ -236,7 +260,7 @@ export function createStumble(getSky) {
     const st = plan(z, r), yaw = Number.isFinite(z.yaw) ? z.yaw : root.rotation.y || 0;
     T.f.set(-Math.sin(yaw), 0, -Math.cos(yaw)); T.r.set(Math.cos(yaw), 0, -Math.sin(yaw)); T.axis.set(T.f.z, 0, -T.f.x);   // axis：上×正面（正の角度で頭が前へ）
     T.yaw.setFromAxisAngle(T.up, yaw);
-    if (z.dog && r.fixed) return false;   // 犬の溜めは、まだ（骨格が別）
+    if (z.dog && r.fixed) return dogWindup(z, r, root, yaw);   // 犬の溜め（12/09）：犬の部位の角度で（骨格が別）
     if (z.dog) {
       baseOf(root, r);
       const d = dogTumble(age, r.dur);
@@ -314,10 +338,35 @@ export function createStumble(getSky) {
     stats.posed++;
     return true;
   }
+  // 犬の噛みつきの溜め：dog-model.js がそのコマに決めた部位の角度を、DOG_WINDUP の姿勢へ r.fixed.w だけ寄せる（次のコマは dog-model.js が
+  // 自分の姿勢から描き直すので、戻す処理は要らない）。頭は人の今の位置へ向ける（r.fixed.aim、aimW の分）。体は前へ shift だけ（下の包み）。
+  // 犬の体（dog-model.js）が読み込まれていなければ描かない（小さい茶色の代わりの体のまま）。
+  function dogWindup(z, r, root, yaw) {
+    const d = z.dogBody, b = d?.bones; if (!b?.body) return false;
+    const f = r.fixed, w = f.w || 0;
+    const dist = f.aim ? Math.hypot(f.aim.x - z.pos.x, f.aim.z - z.pos.z) : NaN, { pose: P, name } = dogWindupAt(f.left, f.after, dist);
+    const to = (o, axis, v) => { o.rotation[axis] += (v - o.rotation[axis]) * w; };
+    to(b.body, 'x', P.bodyX); b.body.position.y += ((.47 - P.drop) - b.body.position.y) * w;
+    to(b.neck, 'x', P.neckX); to(b.head, 'x', P.headX); to(b.jaw, 'x', P.jawX); if (b.tail1) to(b.tail1, 'x', P.t1X);
+    for (const k of ['fuR', 'flR', 'fpR', 'fuL', 'flL', 'fpL', 'huR', 'hlR', 'hpR', 'huL', 'hlL', 'hpL']) if (b[k]) to(b[k], 'x', P[k]);
+    // 頭の向き：犬の体の向き（鼻先は体の -Z）から見た人の向きと高さ。首の左右 ±0.6 rad、上下 −0.3〜+0.7 rad まで。
+    if (f.aim && f.aimW > 0) {
+      const c = Math.cos(yaw), s = Math.sin(yaw), rx = f.aim.x - z.pos.x, rz = f.aim.z - z.pos.z;
+      const ox = rx * c - rz * s, oz = rx * s + rz * c, side = Math.max(-.6, Math.min(.6, Math.atan2(-ox, -oz)));
+      const up = Math.max(-.3, Math.min(.7, Math.atan2(f.aim.y + .9 - (z.pos.y + .7), Math.max(.3, Math.hypot(rx, rz)))));
+      b.neck.rotation.y += (side - b.neck.rotation.y) * f.aimW * w; b.neck.rotation.x += up * f.aimW * w;
+    }
+    // 前へ出すのは犬の体の包み（dog-model.js の wrapper。体の根の子で、鼻先は -Z）だけ：体の根はゲームと character-look.js（重なりをずらす）が
+    // 書くので、そこへ足すと書き直されなかったコマに積み重なる（12/09 に 0.5 m のはずが 0.9 m 出た）。包みは毎コマ dog-model.js が 0 に戻す。
+    d.wrapper.position.set(0, 0, -P.shift * w / (root.scale.z || 1)); root.updateMatrixWorld(true);
+    r.pose = { name, w: +w.toFixed(2), hip: 0 }; r.last = { ang: P.bodyX * w, drop: Math.max(0, P.drop * w) }; stats.dogWindups = (stats.dogWindups || 0) + 1;
+    return true;
+  }
   // 反応が終わったとき：体の根と骨を元へ。
   function release(z, r) {
     const body = z.m, root = body?.root; if (!root || !T) return;
     if (r.out && root.position.x === r.out.x && root.position.y === r.out.y && root.position.z === r.out.z) root.position.sub(r.add);
+    if (z.dogBody?.wrapper) z.dogBody.wrapper.position.set(0, 0, 0);   // 犬の溜めで前へ出した分
     const B = z.dog ? null : body.skyStumbleBones;
     if (B) for (const k of TURNED) { const bone = B[k], d = bone?.userData; if (d?.skyStOut && bone.quaternion.equals(d.skyStOut)) { bone.quaternion.copy(d.skyStBase); d.skyOut?.copy(bone.quaternion); } }
   }

@@ -4,7 +4,7 @@
 //   肩を押す／頭を踏む接触の沈み（始めの 0.16 s）は形の乱数で変わらない・短いよろけでも崩れない・犬は横倒しになって戻る。
 const assert = require('node:assert/strict');
 (async () => {
-  const { POSES, stumbleTrack, stumbleAt, dogTumble, windupAt, WINDUP_TIME } = await import('../stumble-pose.js');
+  const { POSES, stumbleTrack, stumbleAt, dogTumble, windupAt, WINDUP_TIME, dogWindupAt, DOG_WINDUP } = await import('../stumble-pose.js');
   const cases = [];
   for (const type of ['down', 'crash', 'pressDown', 'sinkDown']) for (const back of [false, true]) for (const v0 of [.1, .6, .9]) for (const v1 of [0, .5, 1]) for (const dur of [.9, 1.6, 2.3, 2.9])
     cases.push({ type, back, variant: [v0, v1, .3], dur });
@@ -66,5 +66,19 @@ const assert = require('node:assert/strict');
   // 噛む瞬間から噛んだ後へ、姿勢がつながる。
   const s0 = at(0).pose, s1 = windupAt(1, { after: 0 }).pose;
   for (const k of ['phi', 'a', 'hLx', 'hRx']) assert.ok(Math.abs(s0[k] - s1[k]) < .1, `噛む瞬間と噛んだ後の ${k} がつながる`);
+  // 犬の溜め（12/09）：人と同じ時間割。溜めは胸が低く後ろ脚を集める・飛びかかりは伸び上がって前脚が前・噛む瞬間に口がいちばん開き体がいちばん前。
+  assert.equal(dogWindupAt(.4).name, 'coil'); assert.equal(dogWindupAt(.12).name, 'lunge'); assert.equal(dogWindupAt(0).name, 'strike'); assert.equal(dogWindupAt(0, .1).name, 'bite');
+  { const c = dogWindupAt(.4).pose, l = dogWindupAt(.1).pose, k = dogWindupAt(0, undefined, 1.3).pose;
+    assert.ok(c.bodyX < -.1 && c.drop > .08 && c.hlR > .6, `溜め：胸が低く後ろ脚を曲げる（${JSON.stringify(c)}）`);
+    assert.ok(l.bodyX > .1 && l.fuR > .7 && l.huR < -.5, `飛びかかり：伸び上がって前脚が前（${JSON.stringify(l)}）`);
+    assert.ok(k.jawX < -.6 && k.shift > .3, `噛む瞬間：口が開いて体が前（${JSON.stringify(k)}）`);
+    assert.ok(k.shift <= .6, '前へ出すのは 0.6 m まで（見た目だけ）'); }
+  assert.ok(dogWindupAt(0, undefined, 1.3).pose.shift > dogWindupAt(0, undefined, .9).pose.shift, '犬も遠いほど前へ');
+  let prevShift = -9;
+  for (let left = WINDUP_TIME.lunge; left >= -1e-9; left -= 1 / 120) { const q = dogWindupAt(Math.max(0, left)).pose; assert.ok(q.shift >= prevShift - 1e-9, `犬：飛びかかりの間は前へ進むだけ（${left.toFixed(3)} s 前）`); prevShift = q.shift; }
+  { const e = dogWindupAt(0, WINDUP_TIME.after).pose; for (const k of Object.keys(DOG_WINDUP.stand)) assert.ok(Math.abs(e[k] - DOG_WINDUP.stand[k]) < 1e-6, `犬：噛んだ 0.35 s 後に立ち姿へ戻る（${k}）`);
+    const a0 = dogWindupAt(0).pose, a1 = dogWindupAt(0, 0).pose; for (const k of Object.keys(a0)) assert.ok(Math.abs(a0[k] - a1[k]) < 1e-6, `犬：噛む瞬間と噛んだ後がつながる（${k}）`); }
+  for (let left = .5; left > 0; left -= 1 / 60) { const a = dogWindupAt(left).pose, b = dogWindupAt(Math.max(0, left - 1 / 60)).pose;
+    for (const k of ['bodyX', 'neckX', 'fuR', 'huR', 'shift']) assert.ok(Math.abs(a[k] - b[k]) < .45, `犬：1 コマで跳ねない（${k}、${left.toFixed(2)} s 前）`); }
   console.log('stumble-pose ok', cases.length, 'cases', [...downPoses].join(' '));
 })().catch(e => { console.error(e); process.exit(1); });

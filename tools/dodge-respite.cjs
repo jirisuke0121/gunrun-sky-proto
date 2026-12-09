@@ -1,5 +1,6 @@
 // かわした後、どれだけ差が付くか（docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md 17 章）。実ページ・本物の追手の AI。
 //   node tools/dodge-respite.cjs [--out=file.json]     MAP=index|temple  LEVELS=normal,hard  SPOTS=8  QUERY=dodgePlan=old
+//   KINDSPEED=1.2：場面の追手の種類の速さを決め打ち（犬＝1.2・俊足 1.1・重装 0.88。無ければランの乱数の混ざり方のまま）。12/09 の見積もりの直しを測る用
 // 場面（人は立って待つ → 噛まれる瞬間に自動のかわし → 着地したら走って逃げる模型）：
 //   trail  後ろに 3 体の列（逃げている途中で追いつかれた形）   front  正面に 3 体の列
 //   ring   3 方向から囲まれる                                  side   右から 1 体、後ろと左前に 1 体ずつ
@@ -34,7 +35,7 @@ const TARGET = MODE === 'flee' ? { easy: 4, normal: 4, hard: 3, extreme: 3 } : {
       await p.waitForFunction(() => window.skyAutoDodge && window.skyDodgeDemo && window.skyChallenge && window.skyStartReadiness?.ready && document.body.dataset.skyHumanLoaded === 'true');
       await p.locator('#bStart').click();
       await p.waitForFunction(() => __game.mode === 'play' && document.body.dataset.skyDodgeDemo === 'on');
-      const info = await p.evaluate(([SPOTS, MODE, EDGE]) => {
+      const info = await p.evaluate(([SPOTS, MODE, EDGE, KINDSPEED]) => {
         const g = __game, c = g.P, s = __skyInternals, dt = 1 / 60, TAU = Math.PI * 2;
         g.S.sendLog = false;
         const floorNear = (x, z, y, tol = .3) => { let best = null; for (const b of s.near(x - .05, z - .05, x + .05, z + .05)) if (b.solid && !b.off && b.type !== 'mono' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && Math.abs(b.maxY - y) < tol && (best === null || b.maxY > best)) best = b.maxY; return best; };
@@ -89,6 +90,7 @@ const TARGET = MODE === 'flee' ? { easy: 4, normal: 4, hard: 3, extreme: 3 } : {
           g.GAME.t = 60; g.GAME.over = false;
           for (const k of Object.keys(g.keys)) g.keys[k] = false;
           if (!window.skyDodgeDemo.place(sp)) return null;
+          if (KINDSPEED) for (const z of window.skyDodgeDemo.own) { z.kind ||= 'walker'; z.typeSpeed = KINDSPEED; }
           const own = window.skyDodgeDemo.own, dodge = window.skyAutoDodge, start = dodge.counts.dodges, life = c.life;
           const r = { scene: name, spot: index, seed, at: [+sp.at.x.toFixed(1), +sp.at.y.toFixed(1), +sp.at.z.toFixed(1)], speed: +(window.skyChallenge?.speed?.(1, s.U.zombieSpeed) ?? s.U.zombieSpeed).toFixed(2) };
           let t = 0, trig = -1, land = -1, dir = null;
@@ -134,7 +136,7 @@ const TARGET = MODE === 'flee' ? { easy: 4, normal: 4, hard: 3, extreme: 3 } : {
         };
         g.GAME.t = 60;
         return { speed: window.skyChallenge?.speed?.(1, s.U.zombieSpeed) ?? s.U.zombieSpeed, level: window.skyChallenge.id, counts: Object.fromEntries(Object.entries(spots).map(([k, v]) => [k, v.length])) };
-      }, [SPOTS, MODE, process.env.EDGE === '1' ? true : process.env.EDGE || false]);
+      }, [SPOTS, MODE, process.env.EDGE === '1' ? true : process.env.EDGE || false, Number(process.env.KINDSPEED) || 0]);
       console.log(level, JSON.stringify(info));
       const rows = [];
       if (process.env.TRACE) { const [n, i, sd] = process.env.TRACE.split(':'); const r = await p.evaluate(([n, i, sd]) => { window.__trace = true; return window.__run(n, i, sd); }, [n, +i, +sd]); console.log(JSON.stringify({ ...r, trace: undefined })); console.log(r.trace.join('\n')); await ctx.close(); continue; }

@@ -6,6 +6,7 @@
 //     strafe 正面の追手に対して横へ走る（左）
 //     flee   後ろの追手から前へ走って逃げる（届かなければ空を切る）
 //   OUT=browser-evidence/bite-shots  MAP=index|temple  QUERY="biteAim=0"（手を人へ向けない前の形と比べる）
+//   DOG=1：追手を犬にする（12/09 の犬の溜め。犬の体 dog-model.js が読み込まれるのを待つ）
 // $OUT/<move>.jpg（構えに入ってからの時刻つきの連続写真）と、噛まれたか・構えから噛むまでのコマ数・手から人の体までの距離を出す。
 const fs = require('node:fs');
 const { spawn, spawnSync } = require('node:child_process'), { chromium } = require('playwright');
@@ -26,15 +27,16 @@ const AT = [0, .1, .2, .25, 'bite', 'bite+.1', 'bite+.2', 'bite+.35'];   // 構�
     const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(300000);
     await p.goto(base + page + '?parry=1&campRush=0&shakeMoment=0' + (process.env.QUERY ? '&' + process.env.QUERY : ''), { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => window.skyAutoDodge && window.skyParry && window.skyDodgeShow && document.body.dataset.skyHumanLoaded === 'true', null, { timeout: 180000 });
+    if (process.env.DOG) await p.waitForFunction(() => window.skyDogModel?.ready?.(), null, { timeout: 120000 });
     await p.locator('#bStart').click();
     await p.waitForFunction(() => __game.mode === 'play' && __skyInternals.Jt.filter(z => !z.dead).length >= 1, null, { timeout: 240000 });
-    await p.evaluate(() => {
+    await p.evaluate(dog => {
       const g = __game, c = g.P, s = __skyInternals, dt = 1 / 60, A = window.skyAutoDodge, P = window.skyParry, S = window.skyDodgeShow;
       g.S.sendLog = false; g.S.autoFire = g.S.aimAuto = false; g.S.gunOn = false;
       g.GAME.spawnT = g.GAME.surgeT = 1e9; g.SCR.off = g.PACE.off = g.MARK.off = true; if (g.STALK) g.STALK.spawned = true;
       const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code }));
       const Z = s.Jt.filter(z => !z.dead)[0]; for (const z of s.Jt) if (z !== Z) z.dead = true;
-      Z.kind = 'walker';
+      if (dog) { Z.kind = null; Z.dog = false; window.skyZombieTypes.dressDog(Z); if (!Z.dogBody) throw Error('犬の体が付かない'); } else Z.kind = 'walker';
       const floorAt = (x, z, y) => s.near(x - .05, z - .05, x + .05, z + .05).some(b => b.solid && !b.off && b.type !== 'mono' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && Math.abs(b.maxY - y) < .3);
       const openDirs = (x, y, z) => { let n = 0; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, ux = Math.sin(a), uz = Math.cos(a); let ok = true;
         for (let d = .3; d <= 4.5 && ok; d += .25) ok = s.oe(x + ux * d, y + .1, z + uz * d, .35, 3.9) && floorAt(x + ux * d, z + uz * d, y); if (ok) n++; } return n; };
@@ -91,7 +93,7 @@ const AT = [0, .1, .2, .25, 'bite', 'bite+.1', 'bite+.2', 'bite+.35'];   // 構�
           for (const a of AT) {
             const want = typeof a === 'number' ? a : bite >= 0 ? (bite - t0) * dt + Number(a.slice(5) || 0) : null;
             if (want == null || shots.some(x => x.label === String(a))) continue;
-            if (tt + 1e-6 >= want) shots.push({ label: String(a), t: +tt.toFixed(2), url: shot(view), wind: S.windLast?.name || null, gap: handGap() });
+            if (tt + 1e-6 >= want) shots.push({ label: String(a), t: +tt.toFixed(2), url: shot(view), wind: S.windLast?.name || null, gap: handGap(), off: Z.m?.root ? (o => +Math.hypot(o.x - Z.pos.x, o.z - Z.pos.z).toFixed(2))((Z.dogBody?.wrapper || Z.m.root).getWorldPosition(c.pos.clone())) : null, zd: +Math.hypot(c.pos.x - Z.pos.x, c.pos.z - Z.pos.z).toFixed(2) });
           }
           if (shots.length >= AT.length) break;
         }
@@ -99,7 +101,7 @@ const AT = [0, .1, .2, .25, 'bite', 'bite+.1', 'bite+.2', 'bite+.35'];   // 構�
         return { move, frames: bite - t0, shots, info, bitten: c.life < life0 };
       };
       window.__restoreA = () => { A.reset = resetA; };
-    });
+    }, !!process.env.DOG);
     fs.mkdirSync(out, { recursive: true });
     const summary = [];
     for (const move of moves) {
@@ -120,7 +122,7 @@ for i, im in enumerate(ims):
 W.save('${out}/${move}.jpg', quality=84)
 `;
       const sp = spawnSync('python3', ['-c', py, JSON.stringify(labels.map(l => l.replace('手と体', 'hand-body'))), ...files], { encoding: 'utf8' }); if (sp.status) console.log(sp.stderr);
-      const row = { move, bitten: r.bitten, frames: r.frames, bite: r.info[0] || null, shots: r.shots.map(s => ({ at: s.label, t: s.t, pose: s.wind, gap: s.gap })) };
+      const row = { move, bitten: r.bitten, frames: r.frames, bite: r.info[0] || null, shots: r.shots.map(s => ({ at: s.label, t: s.t, pose: s.wind, gap: s.gap, off: s.off, zd: s.zd })) };
       summary.push(row); console.log(JSON.stringify(row));
     }
     fs.writeFileSync(`${out}/summary.json`, JSON.stringify(summary, null, 2));

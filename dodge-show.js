@@ -23,7 +23,7 @@
 //      12/08 から空中キック（auto-dodge.js の airKick）はいつも大きいスロー（本人「それもマトリックスで」）。
 // 動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさず、スローもしない。
 // `?dodgeShow=0` で全部外す（12/06 夕方までの見え方）。
-import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261208-aim-v1';
+import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261209-dogwind-v1';
 const query = new URLSearchParams(location.search);
 const off = query.get('dodgeShow') === '0';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -358,7 +358,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     }
     if (wind?.after) {
       const a = windupAt(1, { after: t - wind.after });
-      wind.r.fixed = Object.assign(a, { aim: wind.aim });
+      wind.r.fixed = Object.assign(a, { aim: wind.aim, after: t - wind.after });   // after：犬の溜め（stumble-pose.js の dogWindupAt）も同じ時刻で戻す
       if (stumble?.apply(wind.z, wind.r, t - wind.r.t0, 1)) wind.last = { name: 'bite', w: +a.w.toFixed(2), p: 1, left: 0 };
       return;
     }
@@ -368,7 +368,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     const { pose, w, aimW } = windupAt(info.p, { left: info.left, dist });
     // 手の行き先：人の今の位置（足。高さは stumble-pose.js が体のうち手に近い所を選ぶ。跳んでいる・横へ動いている人へも手を向ける。見た目だけ）。
     if (c?.pos && aimOn) (wind.aim ||= c.pos.clone()).copy(c.pos);
-    wind.r.fixed = { pose, w, aimW, aim: c?.pos && aimOn ? wind.aim : null };
+    wind.r.fixed = { pose, w, aimW, aim: c?.pos && aimOn ? wind.aim : null, left: info.left };   // left：犬の溜めの時間割（人と同じ）
     if (!stumble.apply(z, wind.r, t - wind.r.t0, 1)) return;
     stats.windups = (stats.windups || 0) + 1; wind.last = { name: pose.name, w: +w.toFixed(2), p: +info.p.toFixed(2), left: +(info.left ?? 0).toFixed(3) };
   }

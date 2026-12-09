@@ -62,6 +62,21 @@ const port = Number(process.env.SKY_TEST_PORT || 18951), base = `http://127.0.0.
           step(96); const end = Object.fromEntries(names.map(n => [n, measure(Z[n])]));
           out[name] = { stand, mid, end };
         }
+        // 犬の噛みつきの溜め（12/09）：溜め → 飛びかかり → 噛む瞬間を、犬の部位で描く。体は包み（wrapper）だけ前へ出し、次のコマで 0 に戻る。
+        const St = window.skyDodgeShow.stumble, dog = Z.dog;
+        if (St && dog.dogBody) {
+          place(false); step(4);
+          const b = dog.dogBody.bones, w = dog.dogBody.wrapper, r = { fixed: null, dx: 0, dz: 0, t0: 0 }, rows = [];
+          for (const left of [.4, .12, 0]) {
+            g.advance(dt);
+            r.fixed = { pose: null, w: 1, aimW: 1, aim: c.pos, left };
+            const ok = St.apply(dog, r, 0, 1);
+            rows.push({ ok, name: r.pose?.name, bodyX: +b.body.rotation.x.toFixed(2), jawX: +b.jaw.rotation.x.toFixed(2), fuR: +b.fuR.rotation.x.toFixed(2), hlR: +b.hlR.rotation.x.toFixed(2),
+              shift: +(-w.position.z * dog.m.root.scale.z).toFixed(2), rootOff: +Math.hypot(dog.m.root.position.x - dog.pos.x, dog.m.root.position.z - dog.pos.z).toFixed(2) });
+          }
+          St.release(dog, r); step(2);
+          out.dogWind = { rows, after: +w.position.length().toFixed(3), stats: St.stats.dogWindups || 0 };
+        } else out.dogWind = { skipped: !St ? 'no stumble' : 'no dog body' };
         return out;
       });
       await ctx.close();
@@ -88,6 +103,15 @@ const port = Number(process.env.SKY_TEST_PORT || 18951), base = `http://127.0.0.
         const d = r.mid.dog, de = r.end.dog;
         if (d.kind === 'dog') { assert.ok(d.r && d.r.ang > 1 && d.tilt > .4, `${page} ${name} 犬: 横倒し（${JSON.stringify(d.r)}）`); assert.ok(de.tilt < .01, `${page} ${name} 犬: 戻る`); }
       }
+      { const W = res.dogWind, tag = `${page} 犬の溜め`;
+        assert.ok(W.rows, `${tag}: 犬の体で描く（${JSON.stringify(W)}）`);
+        const [c0, l0, k0] = W.rows;
+        assert.deepEqual(W.rows.map(x => [x.ok, x.name]), [[true, 'coil'], [true, 'lunge'], [true, 'strike']], `${tag}: 溜め → 飛びかかり → 噛みつき（${JSON.stringify(W.rows)}）`);
+        assert.ok(c0.bodyX < -.1 && c0.hlR > .6, `${tag}: 溜めは胸が低く後ろ脚を曲げる（${JSON.stringify(c0)}）`);
+        assert.ok(l0.bodyX > .1 && l0.fuR > .7, `${tag}: 飛びかかりは伸び上がって前脚が前（${JSON.stringify(l0)}）`);
+        assert.ok(k0.jawX < -.55 && k0.shift > .25 && k0.shift < .65, `${tag}: 噛む瞬間は口を開けて前へ（${JSON.stringify(k0)}）`);
+        assert.ok(W.rows.every(x => x.rootOff < .05), `${tag}: 体の根は動かさない（${W.rows.map(x => x.rootOff)}）`);
+        assert.ok(W.after < 1e-6, `${tag}: 次のコマで包みが戻る（${W.after}）`); }
       console.log(page, JSON.stringify({ front: res.front.mid, back: res.back.mid.unity, crash: res.crash.mid.town, stomp: res.stomp.mid.unity }));
     }
     // 見比べ用：骨を曲げない前の形。

@@ -85,6 +85,7 @@
     const d = z.dogBody; if (!d) return;
     const b = d.bones, root = z.m.root, s = root.scale;
     d.wrapper.scale.set(SCALE / (s.x || 1), SCALE / (s.y || 1), SCALE / (s.z || 1));
+    d.wrapper.position.set(0, 0, 0);   // 噛みつきの溜め（stumble-pose.js の dogWindup）が描くときだけ前へ出す
     d.t += dt;
     const t = d.t, act = z.act, climbing = !!(act && act.segments), air = !z.onGround && !act && !z.dead;
     const run = clamp((spd - 1.5) / 3.5, 0, 1), move = clamp(spd / 1.5, 0, 1);

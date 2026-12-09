@@ -66,6 +66,8 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
       if (z) own.delete(z);
       const c = game().P;
       z = new s.ri(c.pos.x, c.pos.y + .01, c.pos.z + 30); s.Jt.push(z); own.add(z); z.__dodgeDemo = true;
+      // 種類はふつうの追手に揃える（12/09。余裕の見積もりが種類の速さを数えるようになったので、俊足・重装・犬を乱数で引くと場面の答えが変わる。speedMul と同じ考え）
+      if (!z.kind) z.kind = 'walker';
     }
     return z;
   }
@@ -73,7 +75,8 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
     z.pos.set(x, y, zz); z.vel.set(0, 0, 0);
     // 判定「合わせて押す」（parry.js）：噛みかけで置くと合わせる間が無いので、1 秒立たせてから構えに入らせる。
     if (extra?.atkT && window.skyParry?.on) extra = { ...extra, atkT: 0, stun: 1 };
-    Object.assign(z, { stun: 0, atkT: 0, atkCD: 0, act: null, stalker: false, dead: false, biteHold: false, biteCrowd: false, fall: null, rise: null, spawnT: 0, hp: Infinity }, extra);
+    // typeSpeed：種類の速さ（zombie-types.js。犬 1.2 など）。場面が extra で決めたときだけ（前の場面の値を残さない。12/09）。
+    Object.assign(z, { stun: 0, atkT: 0, atkCD: 0, act: null, stalker: false, dead: false, biteHold: false, biteCrowd: false, fall: null, rise: null, spawnT: 0, hp: Infinity, typeSpeed: undefined }, extra);
   }
   // 使わない追手は片付ける（地図の下へ置くと落ちて倒されるので、消して、要るときに作り直す）。
   function park(z) { z.dead = true; z.remove = true; own.delete(z); }
