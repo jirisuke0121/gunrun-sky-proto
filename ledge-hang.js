@@ -40,8 +40,8 @@
       kind: h.kind || 'ledge', top: h.top ?? null, group: h.group ?? null, look: h.look ?? null,
       back: h.back ?? null, side: h.side ?? null, cam: h.cam ?? null,
       // 12/09 試作（寺の ?pagodaChain=eave だけが付ける。付いていない取っ手は前と同じ）：
-      //   any: true＝向いていなくてもつかむ（頭の上を沿って走る丸桁）／out＝つかめる距離（既定 0.8 m）／soft＝つかむ瞬間に体を飛ばさず、短い手伸ばしでつなぐ／speed＝伝う速さの倍率／mantle: false＝登り切れない（上は屋根の裏）／corner: { a, b }＝その端まで伝うと、向きの違う取っ手（軒先）へ回り込む／swingIn: { in, y }＝離すと、軒の下の床へ振り戻る
-      mantle: h.mantle ?? null, corner: h.corner ?? null, swingIn: h.swingIn ?? null, any: h.any ?? null, speed: h.speed ?? null, out: h.out ?? null, soft: h.soft ?? null };   // back: 'drop'＝後ろへ跳ばず、真下へ降りる／side: false＝横へ跳び出さない（12/09。塔の上で後ろ・横へ跳ぶと塔から落ちた）／cam: 'low'＝ぶら下がる間、カメラを腰の高さへ下げる（dash-boost.js）
+      //   any: true＝向いていなくてもつかむ（頭の上を沿って走る丸桁）／out＝つかめる距離（既定 0.8 m）／soft＝つかむ瞬間に体を飛ばさず、短い手伸ばしでつなぐ／speed＝伝う速さの倍率／mantle: false＝登り切れない（上は屋根の裏）／corner: { a, b }＝その端まで伝うと、向きの違う取っ手（軒先）へ回り込む／swingIn: { in, y }＝離すと、軒の下の床へ振り戻る／down: true＝真上の屋根の端に立ってしゃがむと、端から降りてぶら下がる
+      mantle: h.mantle ?? null, corner: h.corner ?? null, swingIn: h.swingIn ?? null, any: h.any ?? null, speed: h.speed ?? null, out: h.out ?? null, soft: h.soft ?? null, down: h.down ?? null };   // back: 'drop'＝後ろへ跳ばず、真下へ降りる／side: false＝横へ跳び出さない（12/09。塔の上で後ろ・横へ跳ぶと塔から落ちた）／cam: 'low'＝ぶら下がる間、カメラを腰の高さへ下げる（dash-boost.js）
   }
   const along = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.t.x, h.t.z);
   const out = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.n.x, h.n.z);
@@ -57,10 +57,10 @@
     for (const h of holds) {
       if (h.len < cfg.margin * 2 + .05 || cool(h.id)) continue;
       const dy = h.y - hands; if (dy > cfg.reachUp || dy < -cfg.reachDown) continue;
-      const d = out(h, p.x, p.z); if (d < -.05 || d > (h.out ?? cfg.grabOut)) continue;
+      const d = out(h, p.x, p.z); if (d < (h.any ? -.5 : -.05) || d > (h.out ?? cfg.grabOut)) continue;   // any（頭の上の丸桁）は、真下より少し外側からでもつかむ
       const s = along(h, p.x, p.z); if (s < -.15 || s > h.len + .15) continue;
       const vin = -dot(v.x, v.z, h.n.x, h.n.z), fin = -dot(face.x, face.z, h.n.x, h.n.z);
-      if (vin < -.5 || !(fin > .25 || vin > 1 || h.any)) continue;   // 壁へ向かっている（向いている）ときだけ。any＝頭の上を沿って走る桁（丸桁）：沿って走りながら跳んでもつかむ
+      if (vin < (h.any ? -3 : -.5) || !(fin > .25 || vin > 1 || h.any)) continue;   // 壁へ向かっている（向いている）ときだけ。any＝頭の上を沿って走る桁（丸桁）：沿って走りながら跳んでもつかむ
       const score = Math.abs(dy) + d * .5;
       if (score < bestScore) { bestScore = score; best = { hold: h, s: clampS(h, s, cfg) }; }
     }
@@ -121,7 +121,7 @@
   const LATCH = new URLSearchParams(location.search).get('hangLatch') !== '0';   // ?hangLatch=0 で前（斜めにつかむと「前」が横に伝うになる）
   const holds = [];
   const stats = { grabs: 0, shimmy: 0, hops: 0, hopUps: 0, hopSides: 0, hopDowns: 0, ejects: 0, sideJumps: 0, mantles: 0, drops: 0, longest: 0 };
-  let hang = null, hop = null, lastFace = { x: 0, z: -1 };
+  let hang = null, hop = null, lastFace = { x: 0, z: -1 }, crouchWas = false;
   const cooldown = new Map();
   const skyLedgeHang = root.skyLedgeHang = {
     ...api, holds, stats, enabled: !OFF,
@@ -146,7 +146,8 @@
     const c = I.c, U = () => I.U || { jumpVel: 7.2, gravity: 20 };
     const playing = () => I.modeRef() === 'play' && !I.z.over;
     const freeAt = (x, y, z, r = .22) => I.oe(x, y + .05, z, r, 1.7);
-    const busy = () => c.state !== 'normal' || c.onGround || window.skyBite?.locked || window.skyRopeSwing?.active?.() || window.skyRopeStations?.active?.() ||
+    const busy = () => c.onGround || busyBody();
+    const busyBody = () => c.state !== 'normal' || window.skyBite?.locked || window.skyRopeSwing?.active?.() || window.skyRopeStations?.active?.() ||
       window.skyTowerTunnel?.active?.() || window.skyClearScene?.hang?.() || window.skyAutoDodge?.active?.() || c.swingFlight && c.swingFlight.age < .25;
     const now = () => I.z.t;
     const cool = id => (cooldown.get(id) ?? -1) > now();
@@ -206,6 +207,19 @@
       cooldown.set(h.id, now() + .6); hang = null; stats.swingIns = (stats.swingIns || 0) + 1; I.Tt?.jump?.();
       return true;
     }
+    // 屋根の端から降りてぶら下がる（down: true の取っ手＝軒先の真上に立って、しゃがむ）：先に外へ出て、あとから下がる。体は壁の向きへ回る（回り込みと同じ）
+    function startDropTo() {
+      for (const h of holds) {
+        if (!h.down || cool(h.id) || Math.abs(c.pos.y - h.y) > .3) continue;
+        const d = out(h, c.pos.x, c.pos.z), s = along(h, c.pos.x, c.pos.z); if (d < -.9 || d > .4 || s < CFG.margin || s > h.len - CFG.margin) continue;
+        const at = place(h, s); if (!freeAt(at.x, at.y, at.z)) continue;
+        hop = { from: { x: c.pos.x, y: c.pos.y, z: c.pos.z }, to: at, target: { hold: h, s }, t: 0, dur: .5, n: h.n, dir: 'down', arc: 'under', waitUp: true, hand: { ...pointAt(h, s), y: h.y } };
+        hop.yaw0 = c.yaw; let a = Math.atan2(h.n.x, h.n.z) - c.yaw; while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; hop.yawD = a;
+        c.state = 'normal'; c.vel.set(0, 0, 0); c.onGround = false; stats.dropTos = (stats.dropTos || 0) + 1; I.Tt?.vault?.();
+        return true;
+      }
+      return false;
+    }
     function mantle(spot) {
       const h = hang.hold; cooldown.set(h.id, now() + .6);
       const rise = spot.y - c.pos.y;
@@ -223,7 +237,8 @@
       const m = stick(), jump = c.jumpBuf > 0; c.jumpBuf = 0;
       let it = intent(h, m.x, m.z);
       if (hang.latch) { const l = Math.hypot(m.f, m.r); if (l > .3 && (m.f * hang.latch.f + m.r * hang.latch.r) / l > .8 && mantleSpot(h, hang.s)) it = { along: 0, into: m.mag, away: -m.mag }; else hang.latch = null; }
-      const down = crouch();
+      if (hang.waitUp && !crouch()) hang.waitUp = false;   // 降りてつかんだ押しのまま、続けて離さない
+      const down = crouch() && !hang.waitUp;
       // 跳ぶ
       if (jump) {
         const side = Math.abs(it.along) > .45 && Math.abs(it.along) > Math.abs(it.into);
@@ -284,17 +299,20 @@
       hop.t += dt;
       const k = Math.min(1, hop.t / hop.dur), p = hop.back ? hopPoint(hop.to, hop.from, 1 - k, hop.arc) : hopPoint(hop.from, hop.to, k, hop.arc);
       c.pos.set(p.x, p.y, p.z); c.vel.set(0, 0, 0); c.onGround = false; c.jumpBuf = 0;
+      // 回り込んで着いた軒先は、壁へ倒したままなら半分の間（0.15 s）で登り切る（止まって見える間を短く）
       if (hop.yawD) c.yaw = hop.yaw0 + hop.yawD * (k * k * (3 - 2 * k));
-      if (k >= 1) { if (hop.target) begin(hop.target, hop.dir === 'reach' ? 'grab' : 'hop'); else { hop = null; release(0, 0, 0, 'drop'); } }
+      if (k >= 1) { const wait = hop.waitUp, turned = hop.dir === 'corner'; if (hop.target) { begin(hop.target, hop.dir === 'reach' ? 'grab' : 'hop'); if (wait) hang.waitUp = true; if (turned) hang.climb = CFG.climbHold * .5; } else { hop = null; release(0, 0, 0, 'drop'); } }
       return true;
     }
     function step(dt) {
       if (!playing()) { if (hang || hop) skyLedgeHang.reset(); return false; }
+      const cr = holds.length > 0 && crouch(), press = cr && !crouchWas; crouchWas = cr;
       if (hop) return stepHop(dt);
       if (hang) {
         if (c.state !== 'normal') { hang = null; document.body.dataset.skyHang = ''; return false; }   // ほかの物（噛みつき・救済など）が体を動かした
         return stepHang(dt);
       }
+      if (press && c.onGround && !busyBody() && startDropTo()) return true;
       if (!holds.length || busy()) return false;
       const hv = Math.hypot(c.vel.x, c.vel.z); if (hv > 1) lastFace = { x: c.vel.x / hv, z: c.vel.z / hv };
       const face = { x: -Math.sin(c.yaw), z: -Math.cos(c.yaw) };

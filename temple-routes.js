@@ -83,7 +83,7 @@
     const box = (o0, o1, t0, t1, y0, y1, mat) => dress.push({ a: P3(o0, t0, y0), b: P3(o1, t1, y1), mat });
     // 軒先（茅負）：切り欠きの幅ぜんぶ。登り切れる。下の縁からは届かない（外を向いた面）
     holds.push({ ...common, id: lip, a: P(LIP_O, -2.8), b: P(LIP_O, 2.8),   // 両端 0.2 m は隣の隅の縁が登り切りを塞ぐので、取っ手にしない
-      y: b.H + LIP_Y, n: b.O, kind: 'eave', swingIn: { in: LIP_O - (b.edge - .6), y: b.H } });
+      y: b.H + LIP_Y, n: b.O, kind: 'eave', down: true, swingIn: { in: LIP_O - (b.edge - .6), y: b.H } });
     box(LIP_O, LIP_O + .09, -3, 3, b.H + LIP_Y - .24, b.H + LIP_Y + .015, 'vermilion');
     let route;
     if (b.kit === 'arm') {
@@ -110,8 +110,7 @@
         const tc = (t0 + t1) / 2;
         box(face - .12, face + .22, tc - .17, tc + .17, b.H + ARM_Y - .3, b.H + ARM_Y - .06, 'bracket');      // 大斗
         box(face - .2, face + .3, tc - .29, tc + .29, b.H + ARM_Y - .06, b.H + ARM_Y + .08, 'vermilion');   // 肘木
-        for (const d of [-.2, .2]) box(face - .05, face + .17, tc + d - .08, tc + d + .08, b.H + ARM_Y + .08, b.H + 2.35, 'bracket');   // 巻斗
-        box(1.5, face - .12, tc - .09, tc + .09, b.H + ARM_Y - .28, b.H + ARM_Y - .08, 'vermilion'); }   // 柱からの通肘木
+        for (const d of [-.2, .2]) box(face - .05, face + .17, tc + d - .08, tc + d + .08, b.H + ARM_Y + .08, b.H + 2.35, 'bracket'); }   // 巻斗（軒の裏まで。壁からの通肘木は付けない＝腕木と同じ形なのにつかめない木を作らない）
       const end = segs.at(-1), tEnd = end[1] - .22;
       route = b.kit === 'purlin'
         ? { from: P3(2, -2, b.H), to: P3(3, 1, b.H + LIP_Y), path: [{ hold: `${k}-purlin`, a: .7, b: 3 - .22 }, { hold: lip, a: 2.8 + tEnd + SHIFT, arc: 'under' }] }
