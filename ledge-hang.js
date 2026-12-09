@@ -163,10 +163,16 @@
     const lift = .25 + Math.max(0, to.y - from.y) * .2;
     return { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * (1 - Math.pow(1 - t, 2.2)) + lift * Math.sin(Math.PI * t), z: from.z + (to.z - from.z) * e };
   }
+  // 高欄を越えて登り切る弧（12/09 塔の登り。drop の取っ手）：先に足を架木の高さ top まで上げ、越えてから床へ下りる（高欄の中を体が抜けない）
+  function overPoint(from, to, top, t) {
+    const sm = v => v * v * (3 - 2 * v), up = sm(Math.min(1, t / .4)), across = sm(Math.max(0, Math.min(1, (t - .38) / .44))), down = sm(Math.max(0, (t - .8) / .2));
+    return { x: from.x + (to.x - from.x) * across, y: from.y + (top - from.y) * up + (to.y - top) * down, z: from.z + (to.z - from.z) * across };
+  }
+  const overSeconds = (from, top) => .34 + .08 * Math.max(0, top - from.y);
   const hopSeconds = (from, to) => .3 + Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) * .07;
   // 登り切れる範囲（mantle が範囲の配列のとき。12/09 塔の登り）
   const inMantle = (h, s) => !Array.isArray(h.mantle) || h.mantle.some(([a, b]) => s >= a - .05 && s <= b + .05);
-  const api = { inMantle, CFG, normalize, along, out, pointAt, place, findGrab, continuation, hopTarget, intent, hopPoint, hopSeconds, cornerNext, cornerVia, viaPoint, lowerPoint, findLower };
+  const api = { inMantle, overPoint, overSeconds, CFG, normalize, along, out, pointAt, place, findGrab, continuation, hopTarget, intent, hopPoint, hopSeconds, cornerNext, cornerVia, viaPoint, lowerPoint, findLower };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
   // ---------------- ブラウザ ----------------
@@ -289,6 +295,11 @@
     }
     function mantle(spot) {
       const h = hang.hold; cooldown.set(h.id, now() + .6);
+      if (h.drop && spot.y < h.y - .15) {   // 高欄を越える（12/09 塔の登り）：足を架木の上まで上げてから床へ
+        const from = { x: c.pos.x, y: c.pos.y, z: c.pos.z }, top = h.y + .08;
+        hop = { from, to: spot, top, t: 0, dur: overSeconds(from, top), n: h.n, dir: 'up', over: true, hand: { ...pointAt(h, hang.s), y: h.y } };
+        hang = null; stats.mantles++; stats.overs = (stats.overs || 0) + 1; document.body.dataset.skyHang = ''; I.Tt?.vault?.(); return;
+      }
       const rise = spot.y - c.pos.y;
       c.ledge = { sx: c.pos.x, sy: c.pos.y, sz: c.pos.z, tx: spot.x, ty: spot.y, tz: spot.z, t: 0, dur: .22 + .08 * rise, kind: 'mantle', low: false, dx: -h.n.x, dz: -h.n.z, speed: 0, groundedVault: false };
       c.state = 'ledge'; c.vel.set(0, 0, 0); c.onGround = false; c.jumpBuf = 0;
@@ -374,8 +385,9 @@
     }
     function stepHop(dt) {
       hop.t += dt;
-      const k = Math.min(1, hop.t / hop.dur), p = hop.via ? viaPoint(hop.from, hop.to, hop.via, k) : hop.lower ? lowerPoint(hop.from, hop.to, k) : hopPoint(hop.from, hop.to, k, hop.arc);
+      const k = Math.min(1, hop.t / hop.dur), p = hop.over ? overPoint(hop.from, hop.to, hop.top, k) : hop.via ? viaPoint(hop.from, hop.to, hop.via, k) : hop.lower ? lowerPoint(hop.from, hop.to, k) : hopPoint(hop.from, hop.to, k, hop.arc);
       c.pos.set(p.x, p.y, p.z); c.vel.set(0, 0, 0); c.onGround = false; c.jumpBuf = 0; if (proto()) c.crouchPressed = false;
+      if (k >= 1 && hop.over) { hop = null; c.pos.set(p.x, p.y, p.z); c.onGround = true; c.state = 'normal'; c.coyote = 0; c.h = 1.75; return true; }   // 越えて床に立つ
       if (k >= 1) { const turn = hop.turn, low = hop.lower || hop.noDown; begin(hop.target, hop.grab ? 'grab' : 'hop'); if (turn) hang.turn = turn; if (low) hang.noDown = true; }
       return true;
     }

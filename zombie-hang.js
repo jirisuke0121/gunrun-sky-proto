@@ -47,6 +47,9 @@
           out.push({ type: 'hop', from: f, to: t, dur: corner ? (walk ? CFG.cornerTurn : H.hopSeconds(f, t) + .06) : H.hopSeconds(f, t), hold: next.hold, s0: next.a, s1: next.a, fromHold: st.hold, fromS: st.b, via: corner ? H.cornerVia(st.hold, st.b, next.hold, next.a) : null }); }
       });
       const last = steps.at(-1), hangAt = H.place(last.hold, last.b), rise = to.y - hangAt.y;
+      // 高欄を越える（12/09 塔の登り。drop の取っ手）：人と同じ弧で、足を架木の上まで上げてから床へ
+      if (last.hold.drop && to.y < last.hold.y - .15 && H.overPoint) { const top = last.hold.y + .08;
+        out.push({ type: 'over', from: hangAt, to, top, dur: H.overSeconds(hangAt, top), hold: last.hold, s0: last.b, s1: last.b, end: true }); return out; }
       out.push({ type: rise > 1.4 ? 'mantle' : 'hop', from: hangAt, to, dur: rise > 1.4 ? .22 + .08 * rise : H.hopSeconds(hangAt, to), hold: last.hold, s0: last.b, s1: last.b, end: true });
       return out;
     }
@@ -58,14 +61,16 @@
         const up = ease(Math.min(1, t / .55)), over = ease(Math.max(0, (t - .55) / .45));
         return P(a.x + (b.x - a.x) * over, a.y + (b.y - a.y) * up, a.z + (b.z - a.z) * over);
       }
+      if (part.type === 'over') return H.overPoint(a, b, part.top, t);
       return part.via ? H.viaPoint(a, b, part.via, t) : H.hopPoint(a, b, t);
     }
     // ---- 経路の辺（行き・帰り）
-    const body = { r: .3, h: 1.8 };
+    const body = { r: .3, h: 1.8 }, tuck = { r: .3, h: 1.15 };
     let blockedAt = null;
     function valid(parts) {
       let prev = at(parts[0], 0);
-      for (const part of parts) for (let i = 1; i <= 12; i++) { const p = at(part, i / 12); if (!climb.clearLine(body, prev, p)) { blockedAt = { type: part.type, i, p }; return false; } prev = p; }
+      // 高欄を越える部品（over）は体を丸めて越える（上の層の床の裏まで 1.5 m しかない）＝高さ 1.15 m の体で確かめる
+      for (const part of parts) for (let i = 1; i <= 12; i++) { const p = at(part, i / 12); if (!climb.clearLine(part.type === 'over' ? tuck : body, prev, p)) { blockedAt = { type: part.type, i, p }; return false; } prev = p; }
       blockedAt = { type: 'end', p: prev };
       return climb.clearLine(body, prev, prev, true);
     }
@@ -182,7 +187,7 @@
       const k = part.rev ? 1 - (a.k || 0) : (a.k || 0);
       const hold = part.type === 'hop' && k < .5 && part.fromHold ? part.fromHold : part.hold, n = hold.n;
       let s = part.type === 'shimmy' ? part.s0 + (part.s1 - part.s0) * k : part.type === 'hop' && hold === part.fromHold ? part.fromS : part.s0;
-      const handOn = part.type === 'shimmy' || part.type === 'mantle' || (part.type === 'hop' && (k < .25 || k > .7)) || (part.type === 'jump' && k > .7);
+      const handOn = part.type === 'shimmy' || part.type === 'mantle' || (part.type === 'over' && k < .6) || (part.type === 'hop' && (k < .25 || k > .7)) || (part.type === 'jump' && k > .7);
       const travel = part.type === 'shimmy' ? Math.abs(part.s1 - part.s0) * (part.rev ? 1 - k : k) : 0;
       const pt = H.pointAt(hold, s), self = this;
       tmpN.x = n.x; tmpN.z = n.z;
