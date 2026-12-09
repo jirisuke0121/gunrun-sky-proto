@@ -40,7 +40,11 @@
       steps.forEach((st, i) => {
         if (Math.abs(st.b - st.a) > .05) out.push({ type: 'shimmy', from: H.place(st.hold, st.a), to: H.place(st.hold, st.b), dur: Math.abs(st.b - st.a) / CFG.shimmy, hold: st.hold, s0: st.a, s1: st.b });
         const next = steps[i + 1];
-        if (next) { const f = H.place(st.hold, st.b), t = H.place(next.hold, next.a); out.push({ type: 'hop', from: f, to: t, dur: H.hopSeconds(f, t), hold: next.hold, s0: next.a, s1: next.a, fromHold: st.hold, fromS: st.b }); }
+        if (next) { const f = H.place(st.hold, st.b), t = H.place(next.hold, next.a);
+          // 角の先の取っ手（12/09 試作。ledge-hang.js の corner）：人と同じ弧で角を回る（出隅は外へふくらむ）。端がつながっていれば伝う速さ、切れていれば跳び移り
+          const corner = st.hold.corner && st.hold.corner === next.hold.corner && Math.abs(st.hold.n.x * next.hold.n.x + st.hold.n.z * next.hold.n.z) < .3 && H.cornerVia;
+          const walk = corner && Math.hypot(t.x - f.x, t.z - f.z) < 1.0;
+          out.push({ type: 'hop', from: f, to: t, dur: corner ? (walk ? CFG.cornerTurn : H.hopSeconds(f, t) + .06) : H.hopSeconds(f, t), hold: next.hold, s0: next.a, s1: next.a, fromHold: st.hold, fromS: st.b, via: corner ? H.cornerVia(st.hold, st.b, next.hold, next.a) : null }); }
       });
       const last = steps.at(-1), hangAt = H.place(last.hold, last.b), rise = to.y - hangAt.y;
       out.push({ type: rise > 1.4 ? 'mantle' : 'hop', from: hangAt, to, dur: rise > 1.4 ? .22 + .08 * rise : H.hopSeconds(hangAt, to), hold: last.hold, s0: last.b, s1: last.b, end: true });
@@ -54,7 +58,7 @@
         const up = ease(Math.min(1, t / .55)), over = ease(Math.max(0, (t - .55) / .45));
         return P(a.x + (b.x - a.x) * over, a.y + (b.y - a.y) * up, a.z + (b.z - a.z) * over);
       }
-      return H.hopPoint(a, b, t);
+      return part.via ? H.viaPoint(a, b, part.via, t) : H.hopPoint(a, b, t);
     }
     // ---- 経路の辺（行き・帰り）
     const body = { r: .3, h: 1.8 };

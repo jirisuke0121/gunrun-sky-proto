@@ -12,7 +12,10 @@
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('templeRoutes') : (typeof process !== 'undefined' && process.env && process.env.TEMPLE_ROUTES) || null;
   const ON = q !== '0';
   // 12/09 試作 ?pagodaLook=1：見た目の桁と斗（下の「見た目」）を出さない。temple-world.js が、縁の框（建物の朱）と柱の頭の組物として描く。取っ手・道のデータは同じ。
-  const LOOK = ON && typeof location !== 'undefined' ? +new URLSearchParams(location.search).get('pagodaLook') || 0 : 0;
+  // 12/09 塔の登り（?pagodaClimb=1。Node は TEMPLE_PAGODA_CLIMB=1。既定は前のまま）：切り欠きごとに「縁の框 → 高欄の架木 → 伝う／角を回る → 高欄の切れ目で登り切る」。
+  //   下の CLIMB と temple-world.js（高欄の当たり・見た目）が同じ旗を読む。docs/PAGODA_CLIMB_2026-12-09.md
+  const CLIMB = ON && ((typeof location !== 'undefined' ? new URLSearchParams(location.search).get('pagodaClimb') : (typeof process !== 'undefined' && process.env && process.env.TEMPLE_PAGODA_CLIMB)) || '') === '1';
+  const LOOK = CLIMB ? 1 : ON && typeof location !== 'undefined' ? +new URLSearchParams(location.search).get('pagodaLook') || 0 : 0;   // 塔の登りは見た目（?pagodaLook=1）と一組
   // 塔の取っ手で「後ろ＋ジャンプ」（12/09）：ふつうの後ろ跳び（外へ 6.2・上へ 5.6 m/s＝向かいの壁へ跳ぶ技）だと、奥行き 1.5 m の縁を越えて塔から落ち、
   // 登った分を全部失った。塔には向かいの壁が無いので、跳ばずに真下の縁へ降りる（しゃがみで離すのと同じ）。
   const BACK = 'drop';
@@ -61,19 +64,50 @@
       holds: [{ id: 'wa-nageshi', y: 4.0, kind: 'ledge' }],
       route: { from: [-33.2, 0, -12], to: [-34.6, 4.4, -16] } },
   ];
+  // ── 12/09 塔の登り（?pagodaClimb=1）：pagoda-1〜3 の代わり。取っ手はエンジンの座標でそのまま（角を回るので 1 つの場所に面が 2 つある）。
+  //   各層：①縁の框（建物の朱。下の層から跳んでつかむ・1 間だけ）→ ②高欄の架木（上の層の床 +1.1 m・朱）へ跳び上がる（足が下の床の追手の手から外れる）
+  //         → ③層ごとに違う動き（斜めの手伸ばし／入隅を伝って回る／親柱で切れた角を跳び移る）→ ④高欄の切れ目（柱が終わる所）で越えて登り切る。
+  //   前（壁へ倒す）だけで道なりに進む（lead）。横に倒せば逆へも伝える。下りは切れ目の縁でしゃがむ → 縁の框へ降りる → もう一度しゃがむ。
+  //   y：下の層の床 F、上の層の床 U = F + 3、架木 U + 1.1。高欄の当たり（type 'rail'）は temple-world.js が同じ数字で置く。
+  const T = { back: BACK, cam: 'low', noKnife: true };
+  const rim = (id, g, a, b, y, n, rise) => ({ id, group: g, a, b, y, n, kind: 'eave', mantle: false, rise, soft: true, ...T });
+  const rail = (id, g, a, b, y, n, o) => ({ id, group: g, a, b, y, n, kind: 'eave', speed: 1.3, drop: 1.25, over: .6, quick: true, ...T, ...o });
+  const gap = (id, g, a, b, y, n) => ({ id, group: g, a, b, y, n, kind: 'eave', from: 'hold', lower: true, ...T });
+  const CLIMB_SITES = [
+    { id: 'pagoda-1', name: '初層 → 二層（北）：縁の框（東の間）→ 斜めに手を伸ばして架木へ → 西へ伝う → 西の切れ目で越える', kind: 'reach',
+      holds: [rim('pg1-rim', 'pagoda-1', [30.6, -4.5], [32.4, -4.5], 7.6, [0, -1], { s: -1.0 }),
+        rail('pg1-rail', 'pagoda-1', [27.95, -4.5], [32.9, -4.5], 8.7, [0, -1], { lead: -1, mantle: [[0, .75]] }),
+        gap('pg1-gap', 'pagoda-1', [27.1, -4.5], [27.85, -4.5], 7.6, [0, -1])],
+      route: { from: [31.6, 4.6, -5.4], to: [28.45, 7.6, -3.8], path: [{ hold: 'pg1-rim', a: 1.0 }, { hold: 'pg1-rail', a: 2.65, b: .5 }] } },
+    { id: 'pagoda-2', name: '二層 → 三層（西）：縁の框（南の間）→ 架木へ → 南へ伝い、入隅を回って南の高欄へ → 西の切れ目で越える', kind: 'corner-walk',
+      holds: [rim('pg2-rim', 'pagoda-2', [25.5, 1.0], [25.5, 2.5], 10.6, [-1, 0], {}),
+        rail('pg2-rail', 'pagoda-2', [25.5, -2.88], [25.5, 2.88], 11.7, [-1, 0], { lead: 1, mantle: false, corner: 'pg2' }),
+        rail('pg2-end', 'pagoda-2', [25.38, 3], [24.5, 3], 11.7, [0, -1], { lead: 1, mantle: [[.6, .88]], corner: 'pg2' }),
+        gap('pg2-gap', 'pagoda-2', [24.45, 3], [23.75, 3], 10.6, [0, -1])],
+      route: { from: [24.4, 7.6, 1.6], to: [24.8, 10.6, 3.7], path: [{ hold: 'pg2-rim', a: .6 }, { hold: 'pg2-rail', a: 4.48, b: 5.54 }, { hold: 'pg2-end', a: .22, b: .62 }] } },
+    { id: 'pagoda-3', name: '三層 → 四層（南）：縁の框（西の間）→ 架木へ → 西へ伝い、親柱で切れた入隅を跳び移る → 南の切れ目で越える', kind: 'corner-hop',
+      holds: [rim('pg3-rim', 'pagoda-3', [28.0, 4.5], [29.5, 4.5], 13.6, [0, 1], {}),
+        rail('pg3-rail', 'pagoda-3', [27.8, 4.5], [32.9, 4.5], 14.7, [0, 1], { lead: -1, mantle: false, corner: 'pg3' }),
+        rail('pg3-end', 'pagoda-3', [27, 4.9], [27, 5.4], 14.7, [1, 0], { lead: 1, mantle: [[0, .5]], corner: 'pg3' }),
+        gap('pg3-gap', 'pagoda-3', [27, 5.47], [27, 5.97], 13.6, [1, 0])],
+      route: { from: [28.8, 10.6, 5.4], to: [26.4, 13.6, 5.2], path: [{ hold: 'pg3-rim', a: .8 }, { hold: 'pg3-rail', a: 1.0, b: .22 }, { hold: 'pg3-end', a: .22, b: .25 }] } },
+  ];
   const at = (s, t) => s.n[0] ? [s.face, t] : [t, s.face];
   const span = (s, h) => h.t || [s.t0, s.t1];
   const toHolds = list => list.flatMap(s => s.holds.map(h => { const [t0, t1] = span(s, h); return { id: h.id, a: at(s, t0), b: at(s, t1), y: h.y, n: s.n, kind: h.kind === 'eave' ? 'eave' : 'sill', group: s.id, back: s.back, side: s.side, cam: s.cam }; }));
   const toRoutes = list => list.map(s => ({ id: s.id + '-climb', from: s.route.from, to: s.route.to,
     path: s.holds.map(h => { const [t0, t1] = span(s, h); return { hold: h.id, a: h.a ?? s.route.a ?? (t1 - t0) / 2 }; }) }));
-  const built = ON ? SITES.filter(s => s.status === 'build') : [];
-  const api = { on: ON, look: LOOK, SITES, built: built.map(s => s.id), toHolds, toRoutes, at, span, dress: 0 };
+  const built = ON ? SITES.filter(s => s.status === 'build' && !(CLIMB && /^pagoda-[123]$/.test(s.id))) : [];
+  const climbHolds = CLIMB ? CLIMB_SITES.flatMap(s => s.holds) : [], climbRoutes = CLIMB ? CLIMB_SITES.map(s => ({ id: s.id + '-climb', ...s.route })) : [];
+  const api = { on: ON, look: LOOK, climb: CLIMB, SITES, CLIMB_SITES, built: built.map(s => s.id), toHolds, toRoutes, at, span, dress: 0 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined') return;
   root.SKY_TEMPLE_ROUTES = api;
   if (!built.length) return;
-  root.SKY_HANG_HOLDS = (root.SKY_HANG_HOLDS || []).concat(toHolds(built));
-  root.SKY_HANG_ROUTES = (root.SKY_HANG_ROUTES || []).concat(toRoutes(built));
+  // 頂の取っ手（pg-top-eave）：塔の登りでは、屋根の西の縁でしゃがむと降りてつかめる（下りの道。lower）
+  const topHolds = toHolds(built).map(h => CLIMB && h.id === 'pg-top-eave' ? { ...h, lower: true } : h);
+  root.SKY_HANG_HOLDS = (root.SKY_HANG_HOLDS || []).concat(climbHolds, topHolds);
+  root.SKY_HANG_ROUTES = (root.SKY_HANG_ROUTES || []).concat(climbRoutes, toRoutes(built));
   // 見た目（当たりなし）。軒の桁：上の層の縁の外の面に朱の桁、その下に組物（斗）を 0.7 m おき。寺の材料（朱の木）だけで、よその材料は足さない。
   addEventListener('load', () => {
     const game = root.__skyInternals; if (!game || !game.Geom) return;

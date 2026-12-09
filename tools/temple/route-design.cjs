@@ -61,4 +61,38 @@ const out = { map: 'temple', before: {}, candidates: [...groups].map(([id, cs]) 
   status: cs.some(c => c.status === 'build') ? 'build' : 'design', ...TEXT[id], parts: cs.flatMap(c => c.parts), links: cs.flatMap(c => c.links),
   checks: rows.filter(r => r.route === id).map(r => ({ id: r.id, name: r.name, ok: r.ok, notes: r.notes })), metrics: {} })) };
 fs.writeFileSync(path.join(root, 'tools/route-map/candidates-temple.json'), JSON.stringify(out, null, 1));
+// ── 12/09 塔の登り（TEMPLE_PAGODA_CLIMB=1 のときの CLIMB_SITES）：層ごとの連なりを確かめる ─────────────────────────────
+//   届く：入口の框は下の床から 3.25〜3.8 m（跳んで届く・ふつうのよじ登りでは届かない）／架木は 3.8 m を超える（直には届かない）
+//   跳び上がり：框 → 架木は上へ 0.6〜1.9 m（rise.s は斜めの手伸ばし）／角：入隅の端どうし 0.45 m 未満＝伝って回る・1.0 m 未満＝跳び移る
+//   足：架木にぶら下がる足（架木 − 2.0 m）が下の床の追手の届き（+1.9 m）より上／登り切り：mantle の範囲の 0.6 m 奥に、取っ手の y − drop〜+0.6 の床
+//   高欄：架木の取っ手の真下に高欄の当たりがあり、切れ目の取っ手（gap）の上には無い／近道：取っ手の外 0.3〜0.8 m の床から 3.8 m 以内の取っ手は入口の框だけ
+const climbRows = [];
+if (R.climb) {
+  const H = require(path.join(root, 'ledge-hang.js'));
+  const all = R.CLIMB_SITES.flatMap(s => s.holds).map((h, i) => H.normalize(h, i)), byId = id => all.find(h => h.id === id);
+  const rails = solids.filter(b => /^pagoda-rail-/.test(b.id));
+  const railUnder = (h, s) => { const p = H.pointAt(h, s), x = p.x - h.n.x * .06, z = p.z - h.n.z * .06; return rails.some(b => x > b.x0 - .01 && x < b.x1 + .01 && z > b.z0 - .01 && z < b.z1 + .01 && Math.abs(b.y1 - h.y) < .05); };
+  for (const S of R.CLIMB_SITES) {
+    const ok = [], notes = [], F = S.route.from[1], hs = S.holds.map(h => byId(h.id)), rim = hs.find(h => h.rise), rs = hs.filter(h => h.lead), gp = hs.find(h => h.from === 'hold');
+    const reach = rim.y - F, rp = H.pointAt(rim, rim.len / 2), engineNo = W.noGrab(rp.x, rim.y, rp.z, F + 1.3, F);   // ふつうのよじ登り（エンジン）は、3.25 m 以下でも NO_GRAB で断る
+    (reach <= 3.8 && (reach > 3.25 || engineNo) ? ok : notes).push(`框 ${r2(reach)} m${engineNo ? '（ふつうのよじ登りは断る）' : ''}`);
+    for (const b of solids.filter(b => b.type !== 'mono' && Math.abs(b.y1 - (F + 3)) < .05 && b.x1 > 22 && b.x0 < 38 && b.z1 > -7 && b.z0 < 7)) for (let k = 0; k < 4; k++) { // 上の層の縁（切り欠きに面する辺）を下の床からつかめないか
+      const ex = [[b.x0, (b.z0 + b.z1) / 2, -1, 0], [b.x1, (b.z0 + b.z1) / 2, 1, 0], [(b.x0 + b.x1) / 2, b.z0, 0, -1], [(b.x0 + b.x1) / 2, b.z1, 0, 1]][k], below = floorsAt(ex[0] + ex[2] * .5, ex[1] + ex[3] * .5);
+      if (below.some(y => Math.abs(y - F) < .05) && !below.some(y => y > F + .5) && !W.noGrab(ex[0], F + 3, ex[1], F + 1.3, F)) notes.push(`縁 ${b.id} の${'西東北南'[k]}をふつうにつかめる`); }
+    for (const h of rs) { const d = h.y - F; (d > 3.8 ? ok : notes).push(`架木 ${h.id} ${r2(d)} m（直には届かない）`);
+      const feet = h.y - 2.0 - F; (feet > 1.9 ? ok : notes).push(`架木の足 下の床 +${r2(feet)} m`);
+      const k = Math.round(h.len / .1); let miss = 0; for (let i = 0; i <= k; i++) if (!railUnder(h, i * h.len / k)) miss++; (miss ? notes : ok).push(miss ? `${h.id} の下に高欄が無い所 ${miss}/${k + 1}` : `${h.id} の下は高欄`); }
+    const up = H.hopTarget(all, rim, rim.len / 2, 'up'); (up ? ok : notes).push(up ? `框 → ${up.hold.id} 上へ ${r2(up.hold.y - rim.y)} m` : '框の上に架木が無い');
+    for (const h of rs) for (const e of [-1, 1]) { const cn = H.cornerNext(all, h, e); if (cn) ok.push(`${h.id} → ${cn.hold.id} ${cn.walk ? '入隅を伝う' : '跳び移る'} ${r2(cn.gap)} m`); }
+    const ex = rs.filter(h => Array.isArray(h.mantle)); if (!ex.length) notes.push('登り切る範囲が無い');
+    for (const h of ex) for (const [a, b] of h.mantle) { const sm = Math.min(h.len - .22, Math.max(.22, (a + b) / 2)), p = H.pointAt(h, sm), x = p.x - h.n.x * (h.over ?? .45), z = p.z - h.n.z * (h.over ?? .45);
+      const fl = floorsAt(x, z).filter(y => y > h.y - (h.drop ?? .15) && y < h.y + .6); (fl.length ? ok : notes).push(fl.length ? `${h.id} 切れ目で登り切り ${r2(Math.max(...fl))} m` : `${h.id} の切れ目に床が無い`); }
+    if (gp) { const p = H.pointAt(gp, gp.len / 2), x = p.x - gp.n.x * .06, z = p.z - gp.n.z * .06; (rails.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) ? notes : ok).push('切れ目に高欄が無い'); }
+    const near = new Set(); for (const h of hs) for (let t = 0; t <= h.len; t += .25) for (const o of [.3, .55, .8]) { const p = H.pointAt(h, t);
+      for (const y of floorsAt(p.x + h.n.x * o, p.z + h.n.z * o)) if (h.y - y <= 3.8 && h.y - y > 1 && h !== rim && h.from !== 'hold') near.add(`${h.id}←${r2(y)}`); }
+    (near.size ? notes : ok).push(near.size ? '框を飛ばして届く：' + [...near].slice(0, 3).join('・') : '途中を飛ばせない');
+    climbRows.push({ id: S.id, kind: S.kind, ok, notes });
+  }
+}
+for (const r of climbRows) console.log(`R1 climb  ${r.id.padEnd(12)} ${r.kind.padEnd(12)} ${r.notes.length ? '要確認：' + r.notes.join('／') : 'ok'}  （${r.ok.join('・')}）`);
 for (const r of rows) console.log(`${r.route} ${r.status.padEnd(6)} ${r.id.padEnd(12)} ${r.notes.length ? '要確認：' + r.notes.join('／') : 'ok'}  （${r.ok.join('・')}）`);

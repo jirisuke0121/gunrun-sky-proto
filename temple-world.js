@@ -11,7 +11,19 @@
   //   胴の柱を全部の面に・腰壁を柱と長押の壁に・取っ手の桁を縁の框（朱）と柱の頭の組物に・胴の頭の帯を木の色に（登れない壁に「朱の横木」を残さない）・四層の柱を 1 間の壁に・張り出しを根太と持ち送りの舞台に。
   //   ?pagodaBand=red で胴の頭の帯だけ朱のまま（見比べ用）。docs/TEMPLE_PAGODA_LOOK_2026-12-09.md
   const LOOKQ = k => (typeof location !== 'undefined' && new URLSearchParams(location.search).get(k)) || (typeof process !== 'undefined' && process.env && process.env['TEMPLE_' + k.replace(/[A-Z]/g, c => '_' + c).toUpperCase()]) || '';
-  const LOOK = ROUTES ? (+LOOKQ('pagodaLook') || 0) : 0, LOOK_BAND_RED = LOOKQ('pagodaBand') === 'red';
+  // 12/09 塔の登り（?pagodaClimb=1。Node は TEMPLE_PAGODA_CLIMB=1。既定は前のまま）：切り欠きの縁に高欄（当たり）と、人だけ縁を直につかめない範囲。
+  //   取っ手と道は temple-routes.js（同じ旗）。見た目は ?pagodaLook=1 と一組（旗が立てば LOOK も立つ）。docs/PAGODA_CLIMB_2026-12-09.md
+  const CLIMB = ROUTES && LOOKQ('pagodaClimb') === '1';
+  const LOOK = ROUTES ? (CLIMB ? 1 : +LOOKQ('pagodaLook') || 0) : 0, LOOK_BAND_RED = LOOKQ('pagodaBand') === 'red';
+  // 高欄（設計の座標、OX を足す前）：[名前, e0, e1, n0, n1, 床の高さ, 架木が取っ手か]。高さ 1.1 m・厚さ 0.12 m。切れ目（登り切る口）は開ける：
+  //   二層の北＝西の 0.9 m（x 27〜27.9）／三層の西＝南の高欄の西の 0.8 m（x 23.7〜24.5）／四層の南＝西の高欄の南の 0.55 m（z 5.45〜6）と入隅（親柱で切る）。
+  const CLIMB_RAILS = CLIMB ? [
+    ['1-front', 13.9, 19, 36.38, 36.5, 7.6, 1], ['1-west', 12.88, 13, 36.5, 38, 7.6, 0], ['1-east', 19, 19.12, 36.5, 38, 7.6, 0],
+    ['2-front', 11.5, 11.62, 29, 35, 10.6, 1], ['2-north', 9.7, 11.5, 35, 35.12, 10.6, 0], ['2-south', 10.5, 11.5, 28.88, 29, 10.6, 1],
+    ['3-front', 13.45, 19, 27.5, 27.62, 13.6, 1], ['3-west', 12.88, 13, 26.55, 27.25, 13.6, 1], ['3-east', 19, 19.12, 26, 27.5, 13.6, 0],
+  ].map(([id, e0, e1, n0, n1, h, hold]) => ({ id: 'pagoda-rail-' + id, e0, e1, n0, n1, h0: h, h1: h + 1.1, hold: !!hold })) : [];
+  // 縁の框の取っ手（入口の 1 間。朱）：[e0, e1, n0, n1, 高さ]（設計の座標、OX を足す前）。temple-routes.js の pg1-rim〜pg3-rim と同じ。
+  const CLIMB_RIMS = CLIMB ? [[16.6, 18.4, 36.4, 36.6, 7.6], [11.4, 11.6, 29.5, 31, 10.6], [14.0, 15.5, 27.4, 27.6, 13.6]] : [];
   const R = TV.has('eave44') ? 4.4 : 4.6;      // 回廊屋根・塔の初層・鐘楼・鼓楼・弁天堂（撃ち落とし即死 4.5 m 以上／人が下から登れない 3.2 m 超）
   const NOTCH = 3.4;  // 回廊屋根の切り欠きの底（人は庭から登れない 3.3 m 以上／追手は登れる 3.6 m 以下）
   const HALL = 8.0;   // 拝殿・本殿の屋根
@@ -226,6 +238,8 @@
       box('pagoda-wall-1', 13, 19, 36.2, 36.5, R, 7.2, 'wall', 'mono', { part: '五重塔の腰壁（初層の北）' });
       box('pagoda-wall-2', 11.5, 11.8, 29, 35, 7.6, 10.2, 'wall', 'mono', { part: '五重塔の腰壁（二層の西）' });
       box('pagoda-wall-3', 13, 19, 27.5, 27.8, 10.6, 13.2, 'wall', 'mono', { part: '五重塔の腰壁（三層の南）' });
+      // 12/09 塔の登り：高欄の当たり（mono＝上に経路の点を作らない。白箱は描かない。見た目は下の (g)）
+      for (const r of CLIMB_RAILS) box(r.id, r.e0, r.e1, r.n0, r.n1, r.h0, r.h1, 'post', 'mono', { part: '五重塔の高欄', hidden: true, rail: { hold: r.hold } });
     }
     // v9（12/05 夕）：初層の中（4 × 4 m の吹き抜け）を南北に通り抜けられる。まんなかに心柱、西の壁ぎわに 10 m のはしご → 三層の西の窓（金堂への綱の起点の脇）。
     //   人：地面から一気に三層へ（外の階段 3 本を回らない近道）。追手もはしごを使えるが、道のりは階段が安い（v12 の実測）ので外を回りがち。?tv=in8 で前。
@@ -908,10 +922,10 @@
           const face = alongE ? (d > 0 ? r.n1 : r.n0) : (d > 0 ? r.e1 : r.e0), T = alongE ? r.n1 - r.n0 : r.e1 - r.e0, t0 = alongE ? r.e0 : r.n0, t1 = alongE ? r.e1 : r.n1, y0 = r.h0, yu = r.h1, F = frame(alongE, face, d);
           const bodyFace = alongE ? (d > 0 ? body.n1 : body.n0) : (d > 0 ? body.e1 : body.e0), gap = Math.abs(face - bodyFace) - T, n = Math.max(1, Math.round((t1 - t0) / 2)), ps = Array.from({ length: n + 1 }, (_, i) => t0 + (t1 - t0) * i / n);
           for (const t of ps) F.box('post', t - 0.13, t + 0.13, y0, yu - 0.52, -T - 0.05, 0.06);
-          F.box('post', t0 - 0.13, t1 + 0.13, yu - 0.52, yu - 0.30, -T - 0.05, 0.06);                                                         // 頭貫
+          F.box('wood', t0 - 0.13, t1 + 0.13, yu - 0.52, yu - 0.30, -T - 0.05, 0.06);                                                         // 頭貫（木の色：つかむ高さの朱の横木は取っ手の桁だけ。12/09）
           for (let i = 0; i < n; i++) { const tA = ps[i] + 0.13, tB = ps[i + 1] - 0.13; F.box('post', tA, tB, y0, y0 + 0.16, -T - 0.04, 0.05); F.box('post', tA, tB, y0 + 0.94, y0 + 1.06, -T - 0.03, 0.04);
             bayShade(F, tA, tB, y0 + 0.16, yu - 0.52, y0 + 0.94); }
-          for (const t of [t0, t1]) F.box('post', t - 0.10, t + 0.10, yu - 0.52, yu - 0.30, -T - gap - 0.02, -T - 0.05);                            // 頭貫の返し（胴の角の柱へ）
+          for (const t of [t0, t1]) F.box('wood', t - 0.10, t + 0.10, yu - 0.52, yu - 0.30, -T - gap - 0.02, -T - 0.05);                            // 頭貫の返し（胴の角の柱へ）
           const nb = Math.max(1, Math.round(t1 - t0)); for (let i = 0; i <= nb; i++) { const t = t0 + (t1 - t0) * i / nb;                           // 組物：柱の頭と間の中ほど（1 m おき）
             F.box('wood', Math.max(t - 0.11, t0 - 0.13), Math.min(t + 0.11, t1 + 0.13), yu - 0.30, yu - 0.16, 0, 0.10); F.box('wood', Math.max(t - 0.28, t0 - 0.13), Math.min(t + 0.28, t1 + 0.13), yu - 0.16, yu, 0, 0.13); }
           F.shade(t0, t1, yu - 0.30, yu, 0.35, 0.35, 1, 1); }
@@ -929,7 +943,11 @@
               if (cov(...F.pt(mid, 0.05))) continue; const inRing = alongE ? (mid > E0 && mid < E1) : (mid > N0 && mid < N1), skirted = inRing && Math.abs(face - (alongE ? (d < 0 ? N0 : N1) : (d < 0 ? E0 : E1))) < 1e-6;
               const k = Math.max(1, Math.round((b - a) / 0.5)); let s0 = -1;
               for (let s = 0; s <= k; s++) { const ok = s < k && !abut(...F.pt(a + (b - a) * (s + 0.5) / k, 0.15)); if (ok && s0 < 0) s0 = s; if (!ok && s0 >= 0) { const tA = a + (b - a) * s0 / k, tB = a + (b - a) * s / k; s0 = -1;
-                if (skirted) F.box('post', tA, tB, top - 0.4, top - 0.09, 0, 0.05); else F.box('post', tA, tB, top - 0.4, top, 0, hold(...F.pt(mid, -0.1)) ? 0.12 : 0.06); } } } } }
+                if (CLIMB) F.box('wood', tA, tB, top - 0.4, skirted ? top - 0.09 : top, 0, skirted ? 0.05 : 0.06);   // 塔の登り：朱は取っ手（入口の框・架木）だけ。ほかの縁の小口は木の色（届く高さの朱の帯＝登れる、と読めるので）
+                else if (skirted) F.box('post', tA, tB, top - 0.4, top - 0.09, 0, 0.05); else F.box('post', tA, tB, top - 0.4, top, 0, hold(...F.pt(mid, -0.1)) ? 0.12 : 0.06); } } } } }
+        // 塔の登り：入口の縁の框（取っ手の 1 間）だけ朱で 0.12 m 出す（下の組物が受ける）。
+        for (const [e0, e1, n0, n1, h] of CLIMB_RIMS) { const E0 = e0 + 50, E1 = e1 + 50, alongE = e1 - e0 > n1 - n0, c = alongE ? (n0 + n1) / 2 : (E0 + E1) / 2, d = alongE ? (c > (body.n0 + body.n1) / 2 ? 1 : -1) : (c > (body.e0 + body.e1) / 2 ? 1 : -1);
+          const F = frame(alongE, c, d); alongE ? F.box('post', E0, E1, h - 0.4, h, -0.02, 0.12) : F.box('post', n0, n1, h - 0.4, h, -0.02, 0.12); }
         // (d) 四層の柱（pagoda-corner）を 1 間の壁に：柱 4 本・白壁・地覆・腰長押・頭貫・西の面に組物。朱の塊の箱は隠す（当たりは同じ）。
         //   最上の軒：四方とも軒先に木の色の板（茅負）。つかめる所（柱の幅）だけ朱の桁にして、下の 3 つと同じ「柱・組物・朱の桁・上は空」にする。
         const pier = byId('pagoda-corner');
@@ -948,6 +966,15 @@
         if (wing) { const xe = wing.e1, y = wing.h0; bx('post', xe - 0.09, xe + 0.09, wing.n0 + 0.05, wing.n1 - 0.05, y - 0.46, y);
           const nj = 4; for (let i = 0; i < nj; i++) { const n = wing.n0 + 0.3 + (wing.n1 - wing.n0 - 0.6) * i / (nj - 1);
             bx('wood', wing.e0 + 0.08, xe - 0.09, n - 0.08, n + 0.08, y - 0.16, y); bx('wood', xe - 0.7, xe - 0.09, n - 0.07, n + 0.07, y - 0.30, y - 0.16); bx('wood', xe - 0.4, xe - 0.09, n - 0.07, n + 0.07, y - 0.44, y - 0.30); } }
+        // (g) 塔の登り（?pagodaClimb=1）：切り欠きの縁の高欄。地覆・平桁・束（0.9 m おき）・両端の親柱（擬宝珠）。架木は取っ手なら朱、そうでなければ木の色。
+        //   当たりは MAP.solids の pagoda-rail-*（高さ 1.1 m・厚さ 0.12 m・mono）。見た目は当たりの箱の中（架木だけ外へ 1 cm）。
+        for (const r of S.filter(r => r.rail)) { const alongE = r.e1 - r.e0 > r.n1 - r.n0, t0 = alongE ? r.e0 : r.n0, t1 = alongE ? r.e1 : r.n1, a0 = alongE ? r.n0 : r.e0, a1 = alongE ? r.n1 : r.e1;
+          const B = (k, ta, tb, aa, ab, h0, h1) => alongE ? bx(k, ta, tb, aa, ab, h0, h1) : bx(k, aa, ab, ta, tb, h0, h1), y0 = r.h0, y1 = r.h1, m = (a0 + a1) / 2;
+          B('wood', t0, t1, a0 + 0.01, a1 - 0.01, y0, y0 + 0.12);                                   // 地覆
+          B('wood', t0, t1, m - 0.035, m + 0.035, y0 + 0.5, y0 + 0.58);                             // 平桁
+          B(r.rail.hold ? 'post' : 'wood', t0, t1, a0 - 0.01, a1 + 0.01, y1 - 0.09, y1);           // 架木（取っ手）
+          const k = Math.max(1, Math.round((t1 - t0) / 0.9)); for (let i = 1; i < k; i++) { const t = t0 + (t1 - t0) * i / k; B('wood', t - 0.04, t + 0.04, m - 0.04, m + 0.04, y0 + 0.12, y1 - 0.09); }
+          for (const t of [t0 + 0.08, t1 - 0.08]) { B('wood', t - 0.08, t + 0.08, m - 0.07, m + 0.07, y0, y1 + 0.16); B('gold', t - 0.06, t + 0.06, m - 0.05, m + 0.05, y1 + 0.16, y1 + 0.26); } }   // 親柱と擬宝珠
         // (f) 相輪の足もとに露盤（四角い台）。相輪の当たり（0.92 m 角）から 0.16 m 以内＝体は届かない。
         if (capS) { const ce = (capS.e0 + capS.e1) / 2, cn = (capS.n0 + capS.n1) / 2; bx('gold', ce - 0.62, ce + 0.62, cn - 0.62, cn + 0.62, capS.h1 + 2.56, capS.h1 + 2.74); }
       }
@@ -1477,6 +1504,12 @@
   const NO_GRAB = TV.has('grabfree') ? [] : [
     { id: 'kondo-top', e0: 28.9, e1: 43.1, n0: 27.9, n1: 36.1, h0: 6.9, h1: 9.9, drop: 0.5, open: [34, 38, 27.9, 29.6] }, // open：参道の正面（南面の中央 4 m）は設計の登り口（links7「金堂の下の屋根 → 上の屋根」）
     { id: 'kodo-north', e0: 23.9, e1: 48.1, n0: 56.4, n1: 58.1, h0: 6.1, h1: 6.3, below: 5.0 },
+    // 12/09 塔の登り（?pagodaClimb=1）：切り欠きの縁（高欄の下・切れ目・両端の角の板）は、下の層から直にはつかめない（縁の框 → 架木の取っ手で上がる。追手の経路は変えない）。
+    ...(CLIMB ? [
+      { id: 'climb-1', e0: 62.4, e1: 69.6, n0: 34.9, n1: 38.1, h0: 7.5, h1: 7.7, below: 7.0 },
+      { id: 'climb-2', e0: 59.6, e1: 63.1, n0: 28.4, n1: 35.6, h0: 10.5, h1: 10.7, below: 10.0 },
+      { id: 'climb-3', e0: 62.4, e1: 69.6, n0: 25.9, n1: 29.1, h0: 13.5, h1: 13.7, below: 13.0 },
+    ] : []),
   ];
   api.NO_GRAB = NO_GRAB;
   // 12/06：人がよじ登れるのは 3.2 m まで（AGENTS.md）。普通に跳んだだけ（つかむ瞬間の体が最後に立った床の 1.5 m 以内）で
