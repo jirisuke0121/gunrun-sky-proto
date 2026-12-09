@@ -7,6 +7,11 @@
   const TV = new Set(((typeof location !== 'undefined' && new URLSearchParams(location.search).get('tv')) || (typeof process !== 'undefined' && process.env && process.env.TEMPLE_TV) || '').split(',').filter(Boolean));
   // 12/08：寺の経路（temple-routes.js）。?templeRoutes=0（Node は TEMPLE_ROUTES=0）で前の形。
   const ROUTES = ((typeof location !== 'undefined' && new URLSearchParams(location.search).get('templeRoutes')) || (typeof process !== 'undefined' && process.env && process.env.TEMPLE_ROUTES) || '') !== '0';
+  // 12/09 試作：五重塔の見た目（?pagodaLook=1。Node は TEMPLE_PAGODA_LOOK=1）。見た目だけ＝当たり・取っ手・経路の網は 1 つも変えない。既定は無し（今のまま）。
+  //   胴の柱を全部の面に・腰壁を柱と長押の壁に・取っ手の桁を縁の框（朱）と柱の頭の組物に・胴の頭の帯を木の色に（登れない壁に「朱の横木」を残さない）・四層の柱を 1 間の壁に・張り出しを根太と持ち送りの舞台に。
+  //   ?pagodaBand=red で胴の頭の帯だけ朱のまま（見比べ用）。docs/TEMPLE_PAGODA_LOOK_2026-12-09.md
+  const LOOKQ = k => (typeof location !== 'undefined' && new URLSearchParams(location.search).get(k)) || (typeof process !== 'undefined' && process.env && process.env['TEMPLE_' + k.replace(/[A-Z]/g, c => '_' + c).toUpperCase()]) || '';
+  const LOOK = ROUTES ? (+LOOKQ('pagodaLook') || 0) : 0, LOOK_BAND_RED = LOOKQ('pagodaBand') === 'red';
   const R = TV.has('eave44') ? 4.4 : 4.6;      // 回廊屋根・塔の初層・鐘楼・鼓楼・弁天堂（撃ち落とし即死 4.5 m 以上／人が下から登れない 3.2 m 超）
   const NOTCH = 3.4;  // 回廊屋根の切り欠きの底（人は庭から登れない 3.3 m 以上／追手は登れる 3.6 m 以下）
   const HALL = 8.0;   // 拝殿・本殿の屋根
@@ -654,8 +659,11 @@
       const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
       for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, k = Math.max(1, Math.round(Math.hypot(inner[j][0] - inner[i][0], inner[j][1] - inner[i][1]) / 0.5));
         const open = s => [0.2, 0.5, 0.8].some(u => !onRim(...lerp(inner[i], inner[j], (s + u) / k))) || [0.15, 0.5, 0.85].some(d => [0.2, 0.5, 0.8].some(u => { const [e, n] = lerp(lerp(inner[i], inner[j], (s + u) / k), lerp(outer[i], outer[j], (s + u) / k), d); return standBelow(e, n, y0 - 1.9, y1 - 0.03); }));
+        const notch = s => [0.2, 0.5, 0.8].some(u => !onRim(...lerp(inner[i], inner[j], (s + u) / k)));   // 切り欠き（縁の床が無い所）で切れた端だけ。下に立てる床があって切った端は体の入る所なので付けない
         for (let s = 0; s < k;) { if (open(s)) { s++; continue; } let t = s + 1; while (t < k && !open(t)) t++;
-          quad('roof', V(...lerp(outer[i], outer[j], s / k), y0), V(...lerp(outer[i], outer[j], t / k), y0), V(...lerp(inner[i], inner[j], t / k), y1), V(...lerp(inner[i], inner[j], s / k), y1)); s = t; } } }
+          quad('roof', V(...lerp(outer[i], outer[j], s / k), y0), V(...lerp(outer[i], outer[j], t / k), y0), V(...lerp(inner[i], inner[j], t / k), y1), V(...lerp(inner[i], inner[j], s / k), y1));
+          if (LOOK) for (const u of [s > 0 && notch(s - 1) ? s : -1, t < k && notch(t) ? t : -1]) if (u >= 0) { const pi = lerp(inner[i], inner[j], u / k), po = lerp(outer[i], outer[j], u / k); tri('ridge', V(...pi, y1), V(...po, y0), V(...pi, y0)); } // 12/09 試作：切った軒の端に小口（瓦の帯が紙 1 枚に見えた）
+          s = t; } } }
     // 金堂の下の屋根（当たりは平ら）：外へ 0.8 m 張り出して 0.5 m 下がる軒だけ足す。
     const lip = (r, w, d) => { const inner = [[r.e0, r.n0], [r.e1, r.n0], [r.e1, r.n1], [r.e0, r.n1]], outer = [[r.e0 - w, r.n0 - w], [r.e1 + w, r.n0 - w], [r.e1 + w, r.n1 + w], [r.e0 - w, r.n1 + w]];
       for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad('roof', V(outer[i][0], outer[i][1], r.h1 - d), V(outer[j][0], outer[j][1], r.h1 - d), V(inner[j][0], inner[j][1], r.h1 - 0.02), V(inner[i][0], inner[i][1], r.h1 - 0.02)); } };
@@ -756,7 +764,9 @@
         skirt(ns, edge, dir, l0, l1, Math.min(v0, v1)); }
       // 12/05：鐘楼・五重塔の最上の屋根（寄棟の段にした 2 つ）は、前の四角錐と同じくらいの浅い軒（金堂・講堂の 1.7 m だと、塔の上がいちばん大きな屋根になった）。
       const HIPEAVE = h => h.id === 'pagoda-hip' ? [0.35, 0.2] : h.id === 'bell-hip' ? [0.55, 0.25] : TV.has('smallhalls') ? [OUT, DROP] : [1.7, 0.62];
-      for (const h of MAP.hips || []) { const [o, d] = HIPEAVE(h); /* v16：寄棟（金堂・講堂）は軒を深く */ skirt(true, h.e0, -1, h.n0 - o, h.n1 + o, h.eave, o, d); skirt(true, h.e1, 1, h.n0 - o, h.n1 + o, h.eave, o, d); skirt(false, h.n0, -1, h.e0, h.e1, h.eave, o, d); skirt(false, h.n1, 1, h.e0, h.e1, h.eave, o, d); }
+      for (const h of MAP.hips || []) { const [o, d] = HIPEAVE(h); /* v16：寄棟（金堂・講堂）は軒を深く */
+        const pier = LOOK && h.id === 'pagoda-hip' && byId('pagoda-corner'); // 12/09 試作：頂の取っ手（柱の幅）の上だけ軒先の瓦を切り、軒の桁が空に出る（下の 3 つの切り欠きと同じ形）
+        if (pier) { skirt(true, h.e0, -1, h.n0 - o, pier.n0 - 0.1, h.eave, o, d); skirt(true, h.e0, -1, pier.n1 + 0.1, h.n1 + o, h.eave, o, d); } else skirt(true, h.e0, -1, h.n0 - o, h.n1 + o, h.eave, o, d); skirt(true, h.e1, 1, h.n0 - o, h.n1 + o, h.eave, o, d); skirt(false, h.n0, -1, h.e0, h.e1, h.eave, o, d); skirt(false, h.n1, 1, h.e0, h.e1, h.eave, o, d); }
       if (klow) { skirt(true, klow.e0, -1, klow.n0 - OUT, klow.n1 + OUT, klow.h1); skirt(true, klow.e1, 1, klow.n0 - OUT, klow.n1 + OUT, klow.h1); skirt(false, klow.n0, -1, klow.e0, klow.e1, klow.h1); skirt(false, klow.n1, 1, klow.e0, klow.e1, klow.h1); }
       // v20 (1b) 軒の反り：軒の四隅の先を、斜め外へ 0.35 m・上へ 0.45 m 持ち上げる薄い面（当たりなし）。下に人が立てる面がある隅は出さない。
       if (!TV.has('plainwalls')) { const Y = (k, a, b, c) => tri(k, V(...a), V(...b), V(...c));
@@ -769,7 +779,7 @@
         for (const h of MAP.hips || []) { const [o, d] = HIPEAVE(h); for (const [ce, de] of [[h.e0 - o, -1], [h.e1 + o, 1]]) for (const [cn, dn] of [[h.n0 - o, -1], [h.n1 + o, 1]]) tipHip(ce, cn, de, dn, h.eave - d); }
         if (body) for (const top of MAP.tiers.pagoda) { const o = 3.8, y = top - 0.52; for (const [ce, de] of [[body.e0 - o, -1], [body.e1 + o, 1]]) for (const [cn, dn] of [[body.n0 - o, -1], [body.n1 + o, 1]]) tipHip(ce, cn, de, dn, y); } }
       // (2) 柱と長押：建物の壁に、朱の柱（0.26 m 角）を 3.2 m 以内の間隔で立て、軒の下に横木を回す。壁の無い所（門・通り抜け）には立てない。
-      const bodies = [...MAP.gables, ...(MAP.hips || [])].map(g => ({ e0: g.e0, e1: g.e1, n0: g.n0, n1: g.n1, eave: g.eave }));
+      const bodies = [...MAP.gables, ...(MAP.hips || [])].map(g => ({ e0: g.e0, e1: g.e1, n0: g.n0, n1: g.n1, eave: g.eave, id: g.id }));
       for (const r of S) if (/^roof-(s|n|w|e)-[a-z-]+$/.test(r.id) && r.type === 'mono') bodies.push({ e0: r.e0, e1: r.e1, n0: r.n0, n1: r.n1, eave: r.h1 });
       const gate = byId('gate'); if (gate) bodies.push({ e0: gate.e0, e1: gate.e1, n0: gate.n0, n1: gate.n1, eave: gate.h1 });
       if (klow) bodies.push({ e0: klow.e0, e1: klow.e1, n0: klow.n0, n1: klow.n1, eave: klow.h1 });
@@ -816,7 +826,7 @@
       const bays = (b) => { if (!W20) return; const le = b.e1 - b.e0, ln = b.n1 - b.n0, ke = Math.max(1, Math.ceil(le / SP)), kn = Math.max(1, Math.ceil(ln / SP));
         for (let i = 0; i < ke; i++) { const e0 = b.e0 + le * i / ke, e1 = b.e0 + le * (i + 1) / ke; bay([e0, b.n0], [e1, b.n0], 0, -1, b.eave); bay([e0, b.n1], [e1, b.n1], 0, 1, b.eave); }
         for (let i = 0; i < kn; i++) { const n0 = b.n0 + ln * i / kn, n1 = b.n0 + ln * (i + 1) / kn; bay([b.e0, n0], [b.e0, n1], -1, 0, b.eave); bay([b.e1, n0], [b.e1, n1], 1, 0, b.eave); } };
-      for (const b of bodies) { bays(b); const le = b.e1 - b.e0, ln = b.n1 - b.n0, ke = Math.max(1, Math.ceil(le / SP)), kn = Math.max(1, Math.ceil(ln / SP));
+      for (const b of bodies) { if (LOOK && b.id === 'pagoda-hip') continue; /* 12/09 試作：五重塔の最上の軒と四層の柱は下の pagodaLook が描く */ bays(b); const le = b.e1 - b.e0, ln = b.n1 - b.n0, ke = Math.max(1, Math.ceil(le / SP)), kn = Math.max(1, Math.ceil(ln / SP));
         for (let i = 0; i <= ke; i++) { const e = b.e0 + le * i / ke, oe = i === 0 ? -0.5 : i === ke ? 0.5 : 0; post(e, b.n0, oe, -1, b.eave); post(e, b.n1, oe, 1, b.eave); }
         for (let i = 1; i < kn; i++) { const n = b.n0 + ln * i / kn; post(b.e0, n, -1, 0, b.eave); post(b.e1, n, 1, 0, b.eave); }
         const y0 = b.eave - 0.34, y1 = b.eave - 0.1, o = 0.05; prism('post', b.e0 - o, b.e1 + o, b.n0 - o, b.n1 + o, y0, y1); }
@@ -826,7 +836,7 @@
         skirt(true, r.e0, -1, r.n0 - OUT, r.n1 + OUT, r.h1); skirt(true, r.e1, 1, r.n0 - OUT, r.n1 + OUT, r.h1); skirt(false, r.n0, -1, r.e0, r.e1, r.h1); skirt(false, r.n1, 1, r.e0, r.e1, r.h1); lowBodies.push({ e0: r.e0, e1: r.e1, n0: r.n0, n1: r.n1, eave: r.h1 }); }
       for (const b of lowBodies) { bays(b); for (const [e, n, oe, on] of [[b.e0, b.n0, -0.5, -1], [b.e1, b.n0, 0.5, -1], [b.e0, b.n1, -0.5, 1], [b.e1, b.n1, 0.5, 1]]) post(e, n, oe, on, b.eave); prism('post', b.e0 - 0.05, b.e1 + 0.05, b.n0 - 0.05, b.n1 + 0.05, b.eave - 0.34, b.eave - 0.1); }
       // (2c) v12 五重塔の胴：層ごとに朱の柱（角と 2 m おき）と、縁の下の横木。
-      if (body) { const tops = [0.25, ...MAP.tiers.pagoda, (byId('pagoda-cap') || { h0: 16.6 }).h0 + 0.4];
+      if (body && !LOOK) { const tops = [0.25, ...MAP.tiers.pagoda, (byId('pagoda-cap') || { h0: 16.6 }).h0 + 0.4];
         for (let k = 0; k + 1 < tops.length; k++) { const y0 = tops[k], y1 = tops[k + 1] - 0.4; if (y1 - y0 < 1) continue;
           for (let i = 0; i <= 3; i++) { const e = body.e0 + (body.e1 - body.e0) * i / 3, n = body.n0 + (body.n1 - body.n0) * i / 3;
             for (const [ce, cn, de, dn] of [[e, body.n0 - 0.06, 0, 1], [e, body.n1 + 0.06, 0, -1], [body.e0 - 0.06, n, 1, 0], [body.e1 + 0.06, n, -1, 0]]) {
@@ -851,6 +861,96 @@
               else prism('wood', e - 0.2, e + 0.2, n - 0.2, n + 0.2, y - 0.32, y); } } }
         const cap2 = byId('pagoda-cap'); if (cap2) { const ce = (cap2.e0 + cap2.e1) / 2, cn = (cap2.n0 + cap2.n1) / 2; for (let i = 0; i < 5; i++) { const y = cap2.h1 + 3.0 + i * 0.62; prism('gold', ce - 0.46, ce + 0.46, cn - 0.46, cn + 0.46, y, y + 0.12); }
           pyramid('gold', ce - 0.34, ce + 0.34, cn - 0.34, cn + 0.34, cap2.h1 + 6.35, 0.55); pyramid('gold', ce - 0.34, ce + 0.34, cn - 0.34, cn + 0.34, cap2.h1 + 6.35, -0.3); } }
+      // ── 12/09 試作 (2e) ?pagodaLook=1：五重塔を「建物の部材」で描き直す（見た目だけ。MAP.solids・取っ手・経路の網は同じ）。docs/TEMPLE_PAGODA_LOOK_2026-12-09.md ──
+      //   足す物は全部、今ある描画のまとまり（temple-dress-post／wood／wall／gold／roof と陰の板）に三角形を足すだけ＝描画命令は増えない。
+      //   体の入る所へ出さない：壁から 0.19 m 以内（今の柱と同じ）・床から 2.05 m より上・ぶら下がる面は 0.06 m（桁と組物だけ 0.12〜0.13 m。今の桁は 0.2 m）。
+      if (body && LOOK) {
+        const bx = (k, e0, e1, n0, n1, h0, h1) => { const q = [[e0, n0], [e1, n0], [e1, n1], [e0, n1]];   // 6 面の箱（材質は両面なので 1 枚ずつ）
+          for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4]; quad(k, V(p[0], p[1], h0), V(r[0], r[1], h0), V(r[0], r[1], h1), V(p[0], p[1], h1)); }
+          quad(k, V(e0, n0, h1), V(e0, n1, h1), V(e1, n1, h1), V(e1, n0, h1)); quad(k, V(e0, n0, h0), V(e1, n0, h0), V(e1, n1, h0), V(e0, n1, h0)); };
+        // 壁の面の枠：t＝面に沿う座標、o＝面から外への距離（負は壁の中）。alongE＝面が東西に延びる（法線は南北）。
+        const frame = (alongE, face, d) => ({ pt: (t, o) => alongE ? [t, face + d * o] : [face + d * o, t],
+          box: (k, tA, tB, h0, h1, oA, oB) => { const a = face + d * oA, b = face + d * oB, lo = Math.min(a, b), hi = Math.max(a, b); if (tB - tA < 0.02) return; alongE ? bx(k, tA, tB, lo, hi, h0, h1) : bx(k, lo, hi, tA, tB, h0, h1); },
+          shade: (tA, tB, h0, h1, s00, s10, s11, s01) => { if (!SHADE || tB - tA < 0.05 || h1 - h0 < 0.02) return; const P = (t, h) => alongE ? V(t, face + d * 0.014, h) : V(face + d * 0.014, t, h); shadeQuad(P(tA, h0), P(tB, h0), P(tB, h1), P(tA, h1), s00, s10, s11, s01); } });
+        // 1 間の白壁の陰（ほかの堂の bay() と同じ：頭の下・柱の脇・足もと・腰長押の下）
+        const bayShade = (F, tA, tB, lo, top, rail) => { const L = tB - tA, pw = Math.min(0.42, L * 0.22);
+          F.shade(tA, tB, top - 1.0, top, 0, 0, 1, 1); F.shade(tA, tB, lo, lo + 0.35, 0.6, 0.6, 0, 0); if (rail != null) F.shade(tA, tB, rail - 0.28, rail, 0, 0, 0.6, 0.6);
+          F.shade(tA, tA + pw, lo, top, 0.8, 0, 0, 0.8); F.shade(tB - pw, tB, lo, top, 0, 0.8, 0.8, 0); };
+        const capS = byId('pagoda-cap'), tops = [0.25, ...MAP.tiers.pagoda, (capS || { h0: 16.6 }).h0 + 0.4];
+        // (a) 胴：各層・各面に柱 4 本（角と 2 m おき）。前の (2c) は、柱の芯が胴をくり抜いた箱の継ぎ目（東経 65・67 など）に乗ると「壁が無い」と数え、角は胴の外 0.14 m を見ていて、80 本のうち 13 本しか立たなかった。
+        //   継ぎ目を含めて壁を数え、口・窓に当たる柱は口の脇（方立）へ寄せ、口の上に鴨居を渡す。柱の間は地覆・腰長押（壁から 4 cm）と陰。
+        //   頭の帯（縁の裏のすぐ下）は木の色・壁から 4 cm：登れない壁（上が縁の裏）に「跳ぶ高さの朱の横木」を残さない（取っ手の桁とそっくりだった）。
+        const isBody = s => /^pagoda-body/.test(s.id), wallAt = (e, n, h) => S.some(s => isBody(s) && e >= s.e0 - 1e-6 && e <= s.e1 + 1e-6 && n >= s.n0 - 1e-6 && n <= s.n1 + 1e-6 && h > s.h0 && h < s.h1);
+        const R2 = v => Math.round(v * 100) / 100;
+        for (let k = 0; k + 1 < tops.length; k++) { const y0 = tops[k], yu = tops[k + 1] - 0.4; if (yu - y0 < 1) continue;
+          for (const [ce, cn] of [[body.e0, body.n0], [body.e1, body.n0], [body.e1, body.n1], [body.e0, body.n1]]) { const se = ce === body.e0 ? -1 : 1, sn = cn === body.n0 ? -1 : 1;
+            bx('post', Math.min(ce + se * 0.19, ce - se * 0.07), Math.max(ce + se * 0.19, ce - se * 0.07), Math.min(cn + sn * 0.19, cn - sn * 0.07), Math.max(cn + sn * 0.19, cn - sn * 0.07), y0, yu); }
+          const p = LOOK_BAND_RED ? 0.1 : 0.04; prism(LOOK_BAND_RED ? 'post' : 'wood', body.e0 - p, body.e1 + p, body.n0 - p, body.n1 + p, yu - 0.26, yu);
+          for (const [alongE, face, d] of [[true, body.n1, 1], [true, body.n0, -1], [false, body.e0, -1], [false, body.e1, 1]]) { const F = frame(alongE, face, d), lo = alongE ? body.e0 : body.n0, hi = alongE ? body.e1 : body.n1;
+            const solid = t => { const [e, n] = F.pt(t, -0.25); return wallAt(e, n, y0 + 0.5) && wallAt(e, n, y0 + 1.5); };
+            const opens = []; let a = null; const m = Math.round((hi - lo) / 0.05);
+            for (let i = 0; i <= m; i++) { const t = lo + 0.025 + i * 0.05, s = i < m ? solid(t) : true; if (!s && a == null) a = R2(t - 0.025); if (s && a != null) { const b = R2(t - 0.025), [me, mn] = F.pt((a + b) / 2, -0.25); let top = y0 + 0.5; while (top < yu && !wallAt(me, mn, top)) top += 0.05; opens.push([a, b, R2(top)]); a = null; } }
+            const n = Math.max(1, Math.round((hi - lo) / 2)), mids = [];
+            for (let i = 1; i < n; i++) { let t = lo + (hi - lo) * i / n; for (const [oa, ob] of opens) if (t > oa - 0.14 && t < ob + 0.14) t = (t - (oa - 0.13) <= (ob + 0.13) - t) ? oa - 0.13 : ob + 0.13;
+              if (t > lo + 0.4 && t < hi - 0.4 && !mids.some(u => Math.abs(u - t) < 0.3)) mids.push(t); }
+            mids.sort((u, v) => u - v); for (const t of mids) F.box('post', t - 0.13, t + 0.13, y0, yu, -0.07, 0.19);
+            const edges = [lo + 0.07, ...mids.flatMap(t => [t - 0.13, t + 0.13]), hi - 0.07];
+            for (let i = 0; i < edges.length; i += 2) { const tA = edges[i], tB = edges[i + 1], op = opens.find(o => o[1] > tA + 0.05 && o[0] < tB - 0.05);
+              if (op) { if (op[2] + 0.14 < yu - 0.26) F.box('wood', tA, tB, op[2], op[2] + 0.14, 0, 0.05);                                  // 口・窓の上の鴨居（木の色：頭より上の朱の横木は、つかめる桁だけにする）
+                for (const [u, v] of [[tA, Math.min(tB, op[0])], [Math.max(tA, op[1]), tB]]) if (v - u > 0.2) F.box('post', u, v, y0, y0 + 0.14, 0, 0.04); continue; }
+              F.box('post', tA, tB, y0, y0 + 0.14, 0, 0.04); F.box('post', tA, tB, y0 + 0.94, y0 + 1.06, 0, 0.04);                             // 地覆・腰長押
+              if (yu - y0 > 3.6) F.box('wood', tA, tB, y0 + 2.75, y0 + 2.89, 0, 0.04);                                                       // 初層（高さ 4 m）だけ、口の鴨居の高さに内法長押
+              bayShade(F, tA, tB, y0 + 0.14, yu - 0.26, y0 + 0.94); } } }
+        // (b) 腰壁（登る面）3 枚：胴と同じ 2 m の割りで柱 4 本・地覆・腰長押・頭貫。頭貫は両端で胴の角の柱へ返す（裏の通路が「囲われた廊」に見える）。
+        //   柱の頭（と間の中ほど）に木の組物 2 段、その上に縁の框（朱の桁＝つかむ材。(c) が描く）。桁の下に陰の線。
+        const screens = S.filter(r => /^pagoda-wall-\d+$/.test(r.id));
+        for (const r of screens) { const alongE = (r.e1 - r.e0) > (r.n1 - r.n0), c = alongE ? (r.n0 + r.n1) / 2 : (r.e0 + r.e1) / 2, d = c > (alongE ? (body.n0 + body.n1) / 2 : (body.e0 + body.e1) / 2) ? 1 : -1;
+          const face = alongE ? (d > 0 ? r.n1 : r.n0) : (d > 0 ? r.e1 : r.e0), T = alongE ? r.n1 - r.n0 : r.e1 - r.e0, t0 = alongE ? r.e0 : r.n0, t1 = alongE ? r.e1 : r.n1, y0 = r.h0, yu = r.h1, F = frame(alongE, face, d);
+          const bodyFace = alongE ? (d > 0 ? body.n1 : body.n0) : (d > 0 ? body.e1 : body.e0), gap = Math.abs(face - bodyFace) - T, n = Math.max(1, Math.round((t1 - t0) / 2)), ps = Array.from({ length: n + 1 }, (_, i) => t0 + (t1 - t0) * i / n);
+          for (const t of ps) F.box('post', t - 0.13, t + 0.13, y0, yu - 0.52, -T - 0.05, 0.06);
+          F.box('post', t0 - 0.13, t1 + 0.13, yu - 0.52, yu - 0.30, -T - 0.05, 0.06);                                                         // 頭貫
+          for (let i = 0; i < n; i++) { const tA = ps[i] + 0.13, tB = ps[i + 1] - 0.13; F.box('post', tA, tB, y0, y0 + 0.16, -T - 0.04, 0.05); F.box('post', tA, tB, y0 + 0.94, y0 + 1.06, -T - 0.03, 0.04);
+            bayShade(F, tA, tB, y0 + 0.16, yu - 0.52, y0 + 0.94); }
+          for (const t of [t0, t1]) F.box('post', t - 0.10, t + 0.10, yu - 0.52, yu - 0.30, -T - gap - 0.02, -T - 0.05);                            // 頭貫の返し（胴の角の柱へ）
+          const nb = Math.max(1, Math.round(t1 - t0)); for (let i = 0; i <= nb; i++) { const t = t0 + (t1 - t0) * i / nb;                           // 組物：柱の頭と間の中ほど（1 m おき）
+            F.box('wood', Math.max(t - 0.11, t0 - 0.13), Math.min(t + 0.11, t1 + 0.13), yu - 0.30, yu - 0.16, 0, 0.10); F.box('wood', Math.max(t - 0.28, t0 - 0.13), Math.min(t + 0.28, t1 + 0.13), yu - 0.16, yu, 0, 0.13); }
+          F.shade(t0, t1, yu - 0.30, yu, 0.35, 0.35, 1, 1); }
+        // (c) 縁の框：各層の縁（t<層>-…と四層の張り出し）の外形の小口を、全部、建物の朱の材にする（今は素木の板の小口）。
+        //   軒の瓦が掛かる外周は瓦の下に 5 cm、切り欠きの 3 辺と張り出しは上面まで。腰壁の真上（＝取っ手の線）だけ 12 cm 出して、下の組物が受ける。
+        //   「朱の桁がある所＝道」ではなく「届く所＝登れる」にする（縁の小口は、届けばどこでもつかめる）。
+        for (const top of MAP.tiers.pagoda) { const rs = S.filter(r => /^t\d-/.test(r.id) && Math.abs(r.h1 - top) < 0.01); if (!rs.length) continue;
+          const ring = rs.filter(r => !/wing/.test(r.id)), E0 = Math.min(...ring.map(r => r.e0)), E1 = Math.max(...ring.map(r => r.e1)), N0 = Math.min(...ring.map(r => r.n0)), N1 = Math.max(...ring.map(r => r.n1));
+          const uniq = a => [...new Set(a.map(R2))].sort((u, v) => u - v), es = uniq(rs.flatMap(r => [r.e0, r.e1])), ns = uniq(rs.flatMap(r => [r.n0, r.n1]));
+          const cov = (e, n) => rs.some(r => inside(r, e, n)) || inside(body, e, n);
+          const abut = (e, n) => S.some(s => !/^t\d-/.test(s.id) && s.kind !== 'void' && s.h1 > top - 0.3 && s.h0 < top + 0.3 && inside(s, e, n));
+          const hold = (e, n) => screens.some(s => Math.abs(s.h1 - (top - 0.4)) < 0.01 && e > s.e0 - 0.05 && e < s.e1 + 0.05 && n > s.n0 - 0.05 && n < s.n1 + 0.05);
+          for (let i = 0; i + 1 < es.length; i++) for (let j = 0; j + 1 < ns.length; j++) { const ce = (es[i] + es[i + 1]) / 2, cn = (ns[j] + ns[j + 1]) / 2; if (!rs.some(r => inside(r, ce, cn))) continue;
+            for (const [alongE, face, d] of [[false, es[i], -1], [false, es[i + 1], 1], [true, ns[j], -1], [true, ns[j + 1], 1]]) { const F = frame(alongE, face, d), a = alongE ? es[i] : ns[j], b = alongE ? es[i + 1] : ns[j + 1], mid = (a + b) / 2;
+              if (cov(...F.pt(mid, 0.05))) continue; const inRing = alongE ? (mid > E0 && mid < E1) : (mid > N0 && mid < N1), skirted = inRing && Math.abs(face - (alongE ? (d < 0 ? N0 : N1) : (d < 0 ? E0 : E1))) < 1e-6;
+              const k = Math.max(1, Math.round((b - a) / 0.5)); let s0 = -1;
+              for (let s = 0; s <= k; s++) { const ok = s < k && !abut(...F.pt(a + (b - a) * (s + 0.5) / k, 0.15)); if (ok && s0 < 0) s0 = s; if (!ok && s0 >= 0) { const tA = a + (b - a) * s0 / k, tB = a + (b - a) * s / k; s0 = -1;
+                if (skirted) F.box('post', tA, tB, top - 0.4, top - 0.09, 0, 0.05); else F.box('post', tA, tB, top - 0.4, top, 0, hold(...F.pt(mid, -0.1)) ? 0.12 : 0.06); } } } } }
+        // (d) 四層の柱（pagoda-corner）を 1 間の壁に：柱 4 本・白壁・地覆・腰長押・頭貫・西の面に組物。朱の塊の箱は隠す（当たりは同じ）。
+        //   最上の軒：四方とも軒先に木の色の板（茅負）。つかめる所（柱の幅）だけ朱の桁にして、下の 3 つと同じ「柱・組物・朱の桁・上は空」にする。
+        const pier = byId('pagoda-corner');
+        if (capS) { const y0 = capS.h0 + 0.02, y1 = capS.h1 - 0.02, o = 0.05, cut = pier ? [pier.n0 - 0.1, pier.n1 + 0.1] : null;
+          bx('wood', capS.e0, capS.e1, capS.n0 - o, capS.n0, y0, y1); bx('wood', capS.e0, capS.e1, capS.n1, capS.n1 + o, y0, y1); bx('wood', capS.e1, capS.e1 + o, capS.n0 - o, capS.n1 + o, y0, y1);
+          if (cut) { bx('wood', capS.e0 - o, capS.e0, capS.n0 - o, cut[0], y0, y1); bx('wood', capS.e0 - o, capS.e0, cut[1], capS.n1 + o, y0, y1); bx('post', capS.e0 - 0.12, capS.e0, cut[0], cut[1], capS.h0, capS.h1); }
+          else bx('wood', capS.e0 - o, capS.e0, capS.n0 - o, capS.n1 + o, y0, y1); }
+        if (pier && capS) { if (pier.block && pier.block.mesh) pier.block.mesh.visible = false; const { e0, e1, n0, n1, h0, h1 } = pier, q = 0.03;
+          prism('wall', e0, e1, n0, n1, h0, h1);
+          for (const [ce, se] of [[e0, 1], [e1, -1]]) for (const [cn, sn] of [[n0, 1], [n1, -1]]) bx('post', Math.min(ce - se * q, ce + se * 0.23), Math.max(ce - se * q, ce + se * 0.23), Math.min(cn - sn * q, cn + sn * 0.23), Math.max(cn - sn * q, cn + sn * 0.23), h0, h1 - 0.52);
+          prism('post', e0 - q, e1 + q, n0 - q, n1 + q, h1 - 0.52, h1 - 0.30); prism('post', e0 - 0.025, e1 + 0.025, n0 - 0.025, n1 + 0.025, h0, h0 + 0.16); prism('post', e0 - 0.02, e1 + 0.02, n0 - 0.02, n1 + 0.02, h0 + 0.94, h0 + 1.06);
+          for (const n of [n0 + 0.1, (n0 + n1) / 2, n1 - 0.1]) { bx('wood', e0 - 0.10, e0, Math.max(n - 0.11, n0 - q), Math.min(n + 0.11, n1 + q), h1 - 0.30, h1 - 0.16); bx('wood', e0 - 0.13, e0, Math.max(n - 0.28, n0 - q), Math.min(n + 0.28, n1 + q), h1 - 0.16, h1); }
+          const F = frame(false, e0, -1); bayShade(F, n0 + 0.23, n1 - 0.23, h0 + 0.16, h1 - 0.52, h0 + 0.94); F.shade(n0, n1, h1 - 0.30, h1, 0.35, 0.35, 1, 1); }
+        // (e) 張り出し（t4-wing）を舞台に：縁の小口の下に受けの桁、そこから根太 4 本、根太ごとに 2 段の持ち送り（方杖の代わり。下に柱が無い＝斜めの材を受ける所が無い）。
+        const wing = byId('t4-wing');
+        if (wing) { const xe = wing.e1, y = wing.h0; bx('post', xe - 0.09, xe + 0.09, wing.n0 + 0.05, wing.n1 - 0.05, y - 0.46, y);
+          const nj = 4; for (let i = 0; i < nj; i++) { const n = wing.n0 + 0.3 + (wing.n1 - wing.n0 - 0.6) * i / (nj - 1);
+            bx('wood', wing.e0 + 0.08, xe - 0.09, n - 0.08, n + 0.08, y - 0.16, y); bx('wood', xe - 0.7, xe - 0.09, n - 0.07, n + 0.07, y - 0.30, y - 0.16); bx('wood', xe - 0.4, xe - 0.09, n - 0.07, n + 0.07, y - 0.44, y - 0.30); } }
+        // (f) 相輪の足もとに露盤（四角い台）。相輪の当たり（0.92 m 角）から 0.16 m 以内＝体は届かない。
+        if (capS) { const ce = (capS.e0 + capS.e1) / 2, cn = (capS.n0 + capS.n1) / 2; bx('gold', ce - 0.62, ce + 0.62, cn - 0.62, cn + 0.62, capS.h1 + 2.56, capS.h1 + 2.74); }
+      }
       // (2d) 鳥居の列：当たりは笠木の高さの板 1 枚。柱に当たりは無い。
       //   v14：1.2 m おきの鳥居（v13 は 0.85 m おきで、笠木が上面で黒くつながり「赤い棚」に見えた）。上面は焦げ茶の板の道に、朱の笠木が横切る形。
       //   笠木は道の両側へ 0.55 m はみ出し、先が少し反る。柱は細め（0.22 m）で足もとが黒（根巻）。貫は柱の外へ少し出る。
