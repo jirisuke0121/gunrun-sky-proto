@@ -98,11 +98,11 @@
       const s0 = .35, s1 = LIP_O - 1.85 - .22;
       route = { from: P3(2, -2, b.H), to: P3(3, -1, b.H + LIP_Y), path: [{ hold: `${k}-arm1a`, a: s0, b: s1 }, { hold: lip, a: 2.8 - 1.44, arc: 'under' }] };
     } else {
-      const face = b.edge - .1, segs = b.kit === 'purlin' ? [[-1.8, .8]] : [[-2.7, -1.3], [-.7, .3]];
+      const face = b.edge - .1, segs = b.kit === 'purlin' ? [[-2.7, .3]] : [[-2.7, -1.3], [-.7, .3]], SHIFT = .55;   // 丸桁は隅の柱の組物から始まる（上の縁へ着いて角を回ると、すぐ頭の上に見える）。SHIFT＝木鼻の先を回り込む分（丸桁の木を体が突き抜けない）
       segs.forEach(([t0, t1], i) => {
         const last = i === segs.length - 1, first = i === 0;
-        holds.push({ ...common, id: `${k}-purlin${segs.length > 1 ? i + 1 : ''}`, a: P(face, t0), b: P(face, t1), y: b.H + ARM_Y, n: inN, kind: 'beam', mantle: false, any: true, out: 1.1, speed: FAST,
-          corner: b.kit === 'purlin' ? { a: lip, b: lip } : last ? { b: lip } : null });
+        holds.push({ ...common, id: `${k}-purlin${segs.length > 1 ? i + 1 : ''}`, a: P(face, t0), b: P(face, t1), y: b.H + ARM_Y, n: inN, kind: 'beam', mantle: false, any: true, out: 1.25, speed: FAST,
+          corner: b.kit === 'purlin' ? { a: lip, b: lip, shift: SHIFT } : last ? { b: lip, shift: SHIFT } : null });
         box(face, face + .2, t0 - (first && b.kit === 'purlin' ? .18 : 0), t1 + (last ? .18 : 0), b.H + ARM_Y - .24, b.H + ARM_Y, 'vermilion');   // 丸桁（端は木鼻）
         for (const t of [t0 + .15, t1 - .15]) box(face + .02, face + .18, t - .09, t + .09, b.H + ARM_Y, b.H + 2.35, 'bracket');   // 釣束（軒の裏から丸桁を吊る）
       });
@@ -114,8 +114,8 @@
         box(1.5, face - .12, tc - .09, tc + .09, b.H + ARM_Y - .28, b.H + ARM_Y - .08, 'vermilion'); }   // 柱からの通肘木
       const end = segs.at(-1), tEnd = end[1] - .22;
       route = b.kit === 'purlin'
-        ? { from: P3(2, -1, b.H), to: P3(3, 1, b.H + LIP_Y), path: [{ hold: `${k}-purlin`, a: .8, b: 2.6 - .22 }, { hold: lip, a: 2.8 + tEnd, arc: 'under' }] }
-        : { from: P3(2, -2, b.H), to: P3(3, 0, b.H + LIP_Y), path: [{ hold: `${k}-purlin1`, a: .7, b: 1.4 - .22 }, { hold: `${k}-purlin2`, a: .22, b: 1 - .22 }, { hold: lip, a: 2.8 + tEnd, arc: 'under' }] };
+        ? { from: P3(2, -2, b.H), to: P3(3, 1, b.H + LIP_Y), path: [{ hold: `${k}-purlin`, a: .7, b: 3 - .22 }, { hold: lip, a: 2.8 + tEnd + SHIFT, arc: 'under' }] }
+        : { from: P3(2, -2, b.H), to: P3(3, 1, b.H + LIP_Y), path: [{ hold: `${k}-purlin1`, a: .7, b: 1.4 - .22 }, { hold: `${k}-purlin2`, a: .22, b: 1 - .22 }, { hold: lip, a: 2.8 + tEnd + SHIFT, arc: 'under' }] };
     }
     return { id: b.id, line: 'R1', status: 'build', name: b.name, chain: b.kit, bay: b, holds, dress, route };
   }

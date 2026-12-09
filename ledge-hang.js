@@ -263,9 +263,9 @@
         const v = CFG.shimmy * (h.speed || 1) * Math.max(-1, Math.min(1, it.along / .8)), next = hang.s + v * dt;
         let target = null;
         if (next > h.len - CFG.margin) target = continuation(holds, h, 1); else if (next < CFG.margin) target = continuation(holds, h, -1);
-        // 端まで伝った先が、向きの違う取っ手（軒先）へ続く：回り込む
+        // 端まで伝った先が、向きの違う取っ手（軒先）へ続く：回り込む（shift＝木の端（木鼻）の先へずれて回り込む。木を体が突き抜けない）
         const turn = !target && h.corner && (next > h.len - CFG.margin ? h.corner.b : next < CFG.margin ? h.corner.a : null), k = turn && holds.find(q => q.id === turn);
-        if (k) { const to = { hold: k, s: clampS(k, along(k, c.pos.x, c.pos.z)) }, at2 = place(k, to.s); if (freeAt(at2.x, at2.y, at2.z)) { startHop(to, 'corner'); return true; } }
+        if (k) { const sh = (h.corner.shift || 0) * (next > h.len - CFG.margin ? 1 : -1) * Math.sign(dot(h.t.x, h.t.z, k.t.x, k.t.z)), to = { hold: k, s: clampS(k, along(k, c.pos.x, c.pos.z) + sh) }, at2 = place(k, to.s); if (freeAt(at2.x, at2.y, at2.z)) { startHop(to, 'corner'); return true; } }
         const hold2 = target ? target.hold : h, s2 = target ? target.s : clampS(h, next), at = place(hold2, s2);
         if (freeAt(at.x, at.y, at.z)) {
           const moved = Math.hypot(at.x - c.pos.x, at.z - c.pos.z);
