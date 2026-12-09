@@ -38,7 +38,11 @@
     let nx = h.n[0], nz = h.n[1]; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
     return { id: h.id ?? 'h' + i, a: { x: ax, z: az }, b: { x: bx, z: bz }, y: h.y, n: { x: nx, z: nz }, t: { x: tx, z: tz }, len,
       kind: h.kind || 'ledge', top: h.top ?? null, group: h.group ?? null, look: h.look ?? null,
-      back: h.back ?? null, side: h.side ?? null, cam: h.cam ?? null };   // back: 'drop'＝後ろへ跳ばず、真下へ降りる／side: false＝横へ跳び出さない（12/09。塔の上で後ろ・横へ跳ぶと塔から落ちた）／cam: 'low'＝ぶら下がる間、カメラを腰の高さへ下げる（dash-boost.js）
+      back: h.back ?? null, side: h.side ?? null, cam: h.cam ?? null,
+      // 12/09 試作（寺の塔の「連なり」。temple-routes.js の ?pagodaChain=…。既定の取っ手には付いていない）
+      //   from: 'hold'＝床からの跳びではつかめない（下の取っ手から跳び移る・伝うときだけ）／mantle: false＝ここからは登り切れない、[s0, s1]＝その範囲だけ登り切れる（上が高欄でふさがる所）
+      //   lead: 'left' | 'right'＝ジャンプを押して真上に取っ手も縁も無いとき、その向きの上の取っ手へ跳び移る（前＋ジャンプだけで道を進める）
+      from: h.from ?? null, mantle: h.mantle ?? null, lead: h.lead ?? null };   // back: 'drop'＝後ろへ跳ばず、真下へ降りる／side: false＝横へ跳び出さない（12/09。塔の上で後ろ・横へ跳ぶと塔から落ちた）／cam: 'low'＝ぶら下がる間、カメラを腰の高さへ下げる（dash-boost.js）
   }
   const along = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.t.x, h.t.z);
   const out = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.n.x, h.n.z);
@@ -52,7 +56,7 @@
     let best = null, bestScore = Infinity;
     const hands = p.y + cfg.hang;
     for (const h of holds) {
-      if (h.len < cfg.margin * 2 + .05 || cool(h.id)) continue;
+      if (h.len < cfg.margin * 2 + .05 || cool(h.id) || h.from === 'hold') continue;
       const dy = h.y - hands; if (dy > cfg.reachUp || dy < -cfg.reachDown) continue;
       const d = out(h, p.x, p.z); if (d < -.05 || d > cfg.grabOut) continue;
       const s = along(h, p.x, p.z); if (s < -.15 || s > h.len + .15) continue;
@@ -155,6 +159,7 @@
     const crouch = () => !!(I.keys.KeyC || I.keys.ControlLeft || I.inputState.slideHeld);
     // 取っ手の上が立てる縁か（登り切れるか）：壁の面から奥へ mantleOver の点に、取っ手の高さ −0.15〜+0.6 m の床があり、上に体が入る
     function mantleSpot(h, s) {
+      if (h.mantle === false || h.mantle && (s < h.mantle[0] || s > h.mantle[1])) return null;
       const p = pointAt(h, s), x = p.x - h.n.x * CFG.mantleOver, z = p.z - h.n.z * CFG.mantleOver;
       let top = -Infinity;
       for (const b of I.near(x, z, x, z)) if (!b.off && b.type !== 'rail' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY > h.y - .15 && b.maxY < h.y + .6 && b.maxY > top) top = b.maxY;
@@ -225,6 +230,7 @@
         const up = hopTarget(holds, h, hang.s, 'up');
         if (up) { startHop(up, 'up'); return true; }
         const spot = mantleSpot(h, hang.s); if (spot) { mantle(spot); return true; }
+        if (h.lead) { const to = hopTarget(holds, h, hang.s, h.lead); if (to && to.hold.y >= h.y) { startHop(to, h.lead); return true; } }
         return true;   // 上に何も無い：ぶら下がったまま
       }
       if (down) {
@@ -232,8 +238,8 @@
         if (below) { startHop(below, 'down'); return true; }
         stats.drops++; release(h.n.x * .9, 0, h.n.z * .9, 'drop'); return true;
       }
-      // 壁へ倒し続けて登り切る
-      if (it.into > .6 && Math.abs(it.along) < .5) { hang.climb += dt; if (hang.climb >= CFG.climbHold) { const spot = mantleSpot(h, hang.s); if (spot) { mantle(spot); return true; } } }
+      // 壁へ倒し続けて登り切る（登る口の決まった取っ手 mantle: [s0, s1] は、斜めに倒したまま伝っても、口に入れば登る）
+      if (it.into > .6 && Math.abs(it.along) < .5 || Array.isArray(h.mantle) && it.into > .5) { hang.climb += dt; if (hang.climb >= CFG.climbHold) { const spot = mantleSpot(h, hang.s); if (spot) { mantle(spot); return true; } } }
       else hang.climb = 0;
       // 横に伝う
       hang.moving = 0;
@@ -272,7 +278,9 @@
       if (!holds.length || busy()) return false;
       const hv = Math.hypot(c.vel.x, c.vel.z); if (hv > 1) lastFace = { x: c.vel.x / hv, z: c.vel.z / hv };
       const face = { x: -Math.sin(c.yaw), z: -Math.cos(c.yaw) };
-      const g = findGrab(holds, c.pos, c.vel, dot(face.x, face.z, lastFace.x, lastFace.z) > -.2 ? face : lastFace, CFG, cool);
+      // 12/09 試作（window.SKY_HANG_STAND_FACE。temple-routes.js の ?pagodaChain=… だけが立てる）：壁に体を付けて立ったまま跳ぶ（横の速さ 1 m/s 以下）ときは、今の向きで決める。
+      //   lastFace は空中で動いたときしか更新されないので、前に逆向きへ跳んでいると、壁に向かって立って跳んでもつかめなかった（既定では前のまま）。
+      const g = findGrab(holds, c.pos, c.vel, (root.SKY_HANG_STAND_FACE && hv <= 1) || dot(face.x, face.z, lastFace.x, lastFace.z) > -.2 ? face : lastFace, CFG, cool);
       if (!g) return false;
       begin(g, 'grab'); return true;
     }

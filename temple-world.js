@@ -7,6 +7,10 @@
   const TV = new Set(((typeof location !== 'undefined' && new URLSearchParams(location.search).get('tv')) || (typeof process !== 'undefined' && process.env && process.env.TEMPLE_TV) || '').split(',').filter(Boolean));
   // 12/08：寺の経路（temple-routes.js）。?templeRoutes=0（Node は TEMPLE_ROUTES=0）で前の形。
   const ROUTES = ((typeof location !== 'undefined' && new URLSearchParams(location.search).get('templeRoutes')) || (typeof process !== 'undefined' && process.env && process.env.TEMPLE_ROUTES) || '') !== '0';
+  // 12/09 試作（既定は前のまま）：?pagodaChain=nageshi（Node は PAGODA_CHAIN）＝塔の登りを「長押 → 縁框 → 登り切る」の連なりにする（temple-routes.js）。
+  //   ここでは、切り欠きの縁の高欄（当たり。?chainRail=nograb で見た目だけ）と、人だけ縁を直につかめない範囲を足す。
+  const CHAIN_Q = k => (typeof location !== 'undefined' && new URLSearchParams(location.search).get(k)) || (typeof process !== 'undefined' && process.env && process.env[{ pagodaChain: 'PAGODA_CHAIN', chainRail: 'CHAIN_RAIL', chainNoGrab: 'CHAIN_NOGRAB' }[k]]) || '';
+  const CHAIN = ROUTES && CHAIN_Q('pagodaChain') === 'nageshi', CHAIN_RAIL = CHAIN_Q('chainRail') || 'solid';
   const R = TV.has('eave44') ? 4.4 : 4.6;      // 回廊屋根・塔の初層・鐘楼・鼓楼・弁天堂（撃ち落とし即死 4.5 m 以上／人が下から登れない 3.2 m 超）
   const NOTCH = 3.4;  // 回廊屋根の切り欠きの底（人は庭から登れない 3.3 m 以上／追手は登れる 3.6 m 以下）
   const HALL = 8.0;   // 拝殿・本殿の屋根
@@ -222,6 +226,14 @@
       box('pagoda-wall-2', 11.5, 11.8, 29, 35, 7.6, 10.2, 'wall', 'mono', { part: '五重塔の腰壁（二層の西）' });
       box('pagoda-wall-3', 13, 19, 27.5, 27.8, 10.6, 13.2, 'wall', 'mono', { part: '五重塔の腰壁（三層の南）' });
     }
+    // 12/09 試作 ?pagodaChain=nageshi：切り欠きの縁の高欄（高さ 0.85 m）。登り切る口（1 間）だけ開ける。切り欠きの両端の縁（下の縁から 3.0 m で直によじ登れる）にも回す。
+    //   当たりは mono（上に経路の点を作らない）・白箱は描かない（見た目は temple-routes.js）。[e0, e1, n0, n1, 縁の高さ]（OX を足す前の座標）
+    const chainRails = !CHAIN ? [] : [
+      ['1-back', 15, 19.43, 36.27, 36.43, 7.6], ['1-west', 12.57, 12.73, 36.7, 38, 7.6], ['1-east', 19.27, 19.43, 36.43, 38, 7.6],        // 二層の北：口は西の 1 間（x 27〜29）
+      ['2-back', 11.57, 11.73, 31, 35.43, 10.6], ['2-north', 9.7, 11.57, 35.27, 35.43, 10.6], ['2-south', 9.7, 11.4, 28.57, 28.73, 10.6],   // 三層の西：口は南の 1 間（z 1〜3）
+      ['3-back', 12.57, 17, 27.57, 27.73, 13.6], ['3-west', 12.57, 12.73, 26, 27.57, 13.6], ['3-east', 19.27, 19.43, 26, 27.3, 13.6],       // 四層の南：口は東の 1 間（x 31〜33）
+    ].map(([id, e0, e1, n0, n1, h]) => ({ id: 'pagoda-rail-' + id, e0: e0 + OX, e1: e1 + OX, n0, n1, h0: h, h1: h + 0.85 }));
+    if (CHAIN_RAIL !== 'nograb') for (const r of chainRails) box(r.id, r.e0 - OX, r.e1 - OX, r.n0, r.n1, r.h0, r.h1, 'post', 'mono', { part: '五重塔の高欄（試作）', hidden: true });
     // v9（12/05 夕）：初層の中（4 × 4 m の吹き抜け）を南北に通り抜けられる。まんなかに心柱、西の壁ぎわに 10 m のはしご → 三層の西の窓（金堂への綱の起点の脇）。
     //   人：地面から一気に三層へ（外の階段 3 本を回らない近道）。追手もはしごを使えるが、道のりは階段が安い（v12 の実測）ので外を回りがち。?tv=in8 で前。
     if (TV.has('pg9') && !TV.has('in8') && !TV.has('noinside')) { const P0 = 0.25, SH = 12.4;
@@ -532,6 +544,7 @@
     return { version: WIDE ? 'temple-v6-design' : 'temple-v7-footing', name: '暁鐘の寺', english: 'Dawn Bell Temple', whole, footprint,
       bounds: { e: [W_E - 2, E_E + 2], n: [0, 64], h: [POND, 17] }, origin: { e: 36, n: 32 },
       tiers: { ground: 0, pond: POND, wall: WALL, notch: NOTCH, drum: DRUM, roof: R, step: STEP, hall: HALL, pagoda: [R, 7.6, 10.6, 13.6] },
+      chain: CHAIN ? { id: 'nageshi', rail: CHAIN_RAIL, rails: chainRails } : null,
       solids, gables, hips, torii, ladders, zips, bars, barrels, pads, ropes, hooks, starts, labels,
       // v19：鐘（撞木の綱をつかむと撞く）。鐘楼のまんなか・効く範囲・次に効くまで。?tv=nobell で鳴るだけ（v18 まで）。
       // v19e：次に効くまで 25 → 60 秒（2 分で 2〜3 回）。25 秒は一周 39 秒より短く、毎周いつでも効くので「追手が遠いときは取っておく」判断が生まれなかった。?tv=bell25 で前。
@@ -1377,6 +1390,13 @@
   const NO_GRAB = TV.has('grabfree') ? [] : [
     { id: 'kondo-top', e0: 28.9, e1: 43.1, n0: 27.9, n1: 36.1, h0: 6.9, h1: 9.9, drop: 0.5, open: [34, 38, 27.9, 29.6] }, // open：参道の正面（南面の中央 4 m）は設計の登り口（links7「金堂の下の屋根 → 上の屋根」）
     { id: 'kodo-north', e0: 23.9, e1: 48.1, n0: 56.4, n1: 58.1, h0: 6.1, h1: 6.3, below: 5.0 },
+    // 12/09 試作 ?pagodaChain=nageshi：塔の切り欠きの縁（両端の角の板も）は、下の縁から直にはつかめない（長押 → 縁框の取っ手で上がる。追手の経路は変えない）。
+    //   ?chainNoGrab=0 で外す（高欄の当たりだけで塞げるかの比べ用）
+    ...(CHAIN && CHAIN_Q('chainNoGrab') !== '0' ? [
+      { id: 'chain-1', e0: 62.4, e1: 69.6, n0: 34.9, n1: 38.1, h0: 7.5, h1: 7.7, below: 7.0 },
+      { id: 'chain-2', e0: 59.6, e1: 63.1, n0: 28.4, n1: 35.6, h0: 10.5, h1: 10.7, below: 10.0 },
+      { id: 'chain-3', e0: 62.4, e1: 69.6, n0: 25.9, n1: 29.1, h0: 13.5, h1: 13.7, below: 13.0 },
+    ] : []),
   ];
   api.NO_GRAB = NO_GRAB;
   // 12/06：人がよじ登れるのは 3.2 m まで（AGENTS.md）。普通に跳んだだけ（つかむ瞬間の体が最後に立った床の 1.5 m 以内）で
