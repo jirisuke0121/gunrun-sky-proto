@@ -56,6 +56,7 @@
   //     北へ上がる木の階段（13 段・段 0.35 m。最後の段 3.55 m から東の台へ）。B3 → 東の端 → 北へ延びる台、と西の端へ戻らずに抜けられる。
   //     初めは踊り場＋木箱 2 段（1.4 m ずつ）にしたが、2 段めの上で止まって撃つと長く持った（ノーマル 16 回：中央 71 秒・2 分 4 回。置く前の東の端は 48 秒・0 回）。
   const DEAD_OFF = new URLSearchParams(location.search).get('deadEnds') === '0';
+  const C1_OFF = new URLSearchParams(location.search).get('c1Bridge') === '0';   // C1 の渡り板だけ外す（測り比べ用）
   const WOOD = 0x8ea4bd, STAIR = 0xe39a4a;   // 木の段（厚さ 0.5 m：deck-frame.js の薄い板にしない）・階段（真ん中の階段と同じ色）
   // 階段：floor から n 段（段 0.35 m・奥行き 0.65 m）。axis は上がる向きの軸（'x' か 'z'）、s0 は 1 段めの手前の端、dir は向き、[w0, w1] は幅。
   // thick を渡すと段は厚さ thick の板（下が空く）、渡さなければ bottom まで詰まった段。
@@ -74,6 +75,14 @@
     //   鉄棒⑧（z -10.2・高さ 2.8 m）の真下と、落ちたときの戻り位置（15.5, -3.5, -10.2）を外す＝階段は鉄棒より 1 m 南から。段はどれも 0 m より下なので、振りの弧に入らない。
     //   床を上げる・消すのはやめた：上げると鉄棒⑧が平らな床の上の飾りになり、消すと失敗が奈落になる（「失敗すると高さを失い、下の道で戻る」の作り）。
     ...stairs({ id: 'a1-south-stair', axis: 'z', s0: -9.2, dir: 1, w0: 14.25, w1: 16.05, depth: .4 }),
+    // C1（北東の 7.4 m の屋根、x 26〜30.3）：西隣の家の屋根（8.6 m、x 18.8〜23。中央の屋上へ跳び移り・はしごでつながる）へ渡り板と木の段 3 つ。
+    //   出口が東の通路だけだったのを、西へも歩いて抜けられる通り道にする（追手も通る＝追手だけの戸口にはならない）。
+    //   北の外周の道へ降りる段は置かない：真下（x 26〜33）は北の道の切れ目で、そこを壁走り（z -25.2、高さ 1.9）で渡る技の上をふさぐ。
+    //   z -20.5〜-18.6（家の北の端）に置く：ジップの綱（(26, 13.3, -8) → (24, 2.3, -24)）は、ここでは高さ 4.7〜5.6 m で板の 1.5 m 以上下を通る
+    //   （もっと南だと、綱にぶら下がった人の体が板に当たる）。板は薄い木の板（deck-frame.js が桁と方杖を付ける）、段は真ん中の階段と同じ 0.35 m。
+    //   ?c1Bridge=0 でこれだけ外す。
+    { id: 'c1-west-bridge', kind: 'wood', box: [24.2, 7.1, -20.5, 26, 7.4, -18.6] },
+    ...[7.75, 8.1, 8.45].map((top, k) => ({ id: `c1-west-step-${k + 1}`, kind: 'wood', box: [+(23.8 - .4 * k).toFixed(2), +(top - .5).toFixed(2), -20.5, +(24.2 - .4 * k).toFixed(2), top, -18.6] })),
   ];
   info.DEAD_ENDS = DEAD_ENDS; info.deadEndsOff = DEAD_OFF; info.deadEnds = 0;
 
@@ -83,6 +92,7 @@
       if (b) { b.maxY = BASE.to; info.baseRaised = true; } else console.warn('map links: gantry base not found');
     }
     if (!DEAD_OFF) for (const d of DEAD_ENDS) {
+      if (C1_OFF && d.id.startsWith('c1-')) continue;
       const [x0, y0, z0, x1, y1, z1] = d.box, b = ne(x0, y0, z0, x1, y1, z1, 'slab');
       b.tint = { wood: WOOD, stair: STAIR }[d.kind]; b.deadEnd = d.id; info.deadEnds++;
     }

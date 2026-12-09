@@ -129,6 +129,9 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   const askedCool = parseFloat(query.get('parryCool'));
   let cool = Number.isFinite(askedCool) ? Math.max(0, Math.min(PARRY.coolMax, askedCool)) : PARRY.cool;   // ?parryCool=0〜12（見比べ・測定用）
   const campOn = query.get('parryCamp') !== '0';   // ?parryCamp=0：同じ所で続けても待ちは cool のまま（見比べ・測定用）
+  // 練習場の「かわし・空中キック」（practice.js）：練習中は噛まれても痛くない（c.invuln が無限）ので、その無敵では合図を止めない。
+  // 同じ所で練習し続けるので、居座りの待ちの延びも掛けない（待ちは cool のまま）。
+  const drill = () => window.skyPractice?.drill === true;
   const sky = () => window.__skyInternals, ce = () => sky()?.ceRef?.() ?? 0;
   const fresh = () => ({ cool: 0, whiff: 0, whiffs: 0, early: 0, parries: 0, timing: 0, mash: 0, buffered: 0, state: 0, safe: 0, blocked: 0, cues: 0, windups: 0 });
   let stats = fresh(), press = -9, prev = -9, prev2 = -9, last = null, lastCe = 0, coolWait = 1;
@@ -316,7 +319,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     }
     // 合図：合わせられる構えのうち、いちばん早く噛む 1 体に輪を出す（技の間・無敵の間は出さない）。
     // 構えの pre 秒前から（予告）：このままだと構えに入る追手にも出す。噛みつきの時刻＝構えなら残りの秒数、予告なら構えまで＋構えの長さ。
-    const busy = window.skyAutoDodge?.flying || now < c.invuln;
+    const busy = window.skyAutoDodge?.flying || (now < c.invuln && !drill());
     let first = busy ? null : windupNear(g.Jt, c.pos, PARRY.cueRange), tau = 0;
     if (!first && !busy) { const k = comingNear(g.Jt, c.pos, c.vel, pre); if (k) { first = k.z; tau = k.tau; } }
     const biteAt = first ? (first.atkT > 0 ? now + first.atkT : now + tau + windup) : 0;
@@ -336,7 +339,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     if (!on || !c || !A?.enabled) return false;
     // 合図が出た時刻：今の合図の追手ならその始まり、前に合図を出した追手ならその時刻（出していなければ分からない＝見ていたことにする）。
     const cueAt = z => cue && cue.z === z ? cue.start : (cued.has(z) ? cued.get(z) : null);
-    const v = judge({ now: ce(), press, prev, onGround: c.onGround, state: c.state, zombies: g.Jt, player: c.pos, safe: ce() < c.invuln, pvel: c.vel, pre, whiffUntil, coolUntil, cueAt });
+    const v = judge({ now: ce(), press, prev, onGround: c.onGround, state: c.state, zombies: g.Jt, player: c.pos, safe: ce() < c.invuln && !drill(), pvel: c.vel, pre, whiffUntil, coolUntil, cueAt });
     last = v.ok ? 'parry' : v.why;
     if (!v.ok) {
       stats[v.why]++; if (v.blind) stats.blind = (stats.blind || 0) + 1;
@@ -356,7 +359,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
 
   // ゲージを空にする（合わせたかわし・空中キック）。at：技で動く前の所（同じ所で続けたら待ちが延びる）。
   function spend(at) {
-    const w = parryWait(cool, campOn ? streak : null, at, ce()); streak = w.streak; coolWait = Math.max(.05, w.wait); coolUntil = ce() + w.wait; stats.camp = Math.max(stats.camp || 0, streak.n);
+    const w = parryWait(cool, campOn && !drill() ? streak : null, at, ce()); streak = w.streak; coolWait = Math.max(.05, w.wait); coolUntil = ce() + w.wait; stats.camp = Math.max(stats.camp || 0, streak.n);
   }
   // ゲージ（0..1、1＝使える）：合わせたかわし・空中キックの後の待ち。auto-dodge.js がスキル欄の左に描く。
   // 空振りの待ちは出さない（追手のそばで跳ぶたびにゲージが揺れる。パルクールでは追手のそばでいつも跳ぶ）。空振りは床での「合わせた」だけを止める。

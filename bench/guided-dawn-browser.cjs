@@ -1,7 +1,7 @@
 // 入門コース（canyon.html?learn=1）が本編と同じ世界（雲海の上の城塞の町・朝焼け）に見えること（guided-dawn.js・guided-art.js）。
 //   1. 既定：朝焼けの数値（mood.js と同じ）・遠景1メッシュがカメラに付いてくる（どこまで走っても150 m以内は雲だけ）・床がいちばん明るい面
 //   2. ?guidedLook=sand：前の砂色の町（遠景なし・空の色も前のまま）。描画回数の増え方は +4 以内
-//   3. 渓谷の本編（canyon.html）と練習場には何も足さない
+//   3. 練習場には何も足さない（渓谷の本編は 12/06 に引退して旧市街へ転送する）
 // 自前でサーバーを立てる。  node bench/guided-dawn-browser.cjs
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http');
 const { chromium } = require('playwright');
@@ -62,13 +62,13 @@ const probe = () => {
     town.calls.forEach((n, i) => assert.ok(n - sand.calls[i] <= 4, `draw calls at pose ${i}: ${sand.calls[i]} -> ${n}`));
     assert.deepEqual(b.errors, []);
     await b.ctx.close();
-    // 3. the canyon run and the practice ground are untouched
-    for (const url of ['canyon.html?lang=ja', 'canyon.html?practice=1&lang=ja']) {
+    // 3. the practice ground is untouched. 渓谷の本編（canyon.html?lang=ja）は 12/06 に引退し、旧市街へ転送する（旧市街は朝焼けと遠景がある）ので見ない。
+    for (const url of ['canyon.html?practice=1&lang=ja']) {
       const c = await open(url), other = await c.page.evaluate(probe);
       assert.equal(other.far, null, url); assert.equal(other.mood, null, url); assert.equal(other.hasMood, false, url); assert.equal(other.bg, '#d9ccab', url);
       assert.deepEqual(c.errors, []);
       await c.ctx.close();
     }
-    console.log('PASS guided dawn: same dawn numbers as mood.js, far scenery follows the camera (1 mesh, ' + town.far.triangles + ' triangles), draw calls ' + JSON.stringify(sand.calls) + ' -> ' + JSON.stringify(town.calls) + ', sand look and the canyon / practice pages unchanged');
+    console.log('PASS guided dawn: same dawn numbers as mood.js, far scenery follows the camera (1 mesh, ' + town.far.triangles + ' triangles), draw calls ' + JSON.stringify(sand.calls) + ' -> ' + JSON.stringify(town.calls) + ', sand look and the practice page unchanged');
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

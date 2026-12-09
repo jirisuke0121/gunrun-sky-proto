@@ -16,7 +16,7 @@
     {id:'swing',name:'鉄棒連続',at:[-16.9,5.2,-6],yaw:-Math.PI/2,floor:5.2,hint:'走ってジャンプ → 鉄棒 → 前へ振れたらジャンプを押し直す'},
     {id:'ladder',name:'はしご',at:[9,8,-5.4],yaw:Math.PI,floor:8,hint:'はしごへ前入力 → 上のデッキへ登る'},
     {id:'dash',name:'ダッシュ',at:[9,11.2,6],yaw:Math.PI,floor:11.2,hint:'青いDASHを取って直線を駆け抜ける → ジャンプで下の床へ'},
-    {id:'kick',name:'踏みつけ・飛び蹴り',at:[10,0,18],yaw:Math.PI/2,floor:0,hint:'練習相手へジャンプで踏みつけ／空中でジャンプを押して飛び蹴り'},
+    {id:'kick',name:'かわし・空中キック',at:[10,0,18],yaw:Math.PI/2,floor:0,hint:'練習相手に近づくと噛みつきの構え。合図に合わせてジャンプでかわす／跳んで合図が出たら空中でジャンプ＝空中キック'},
     {id:'blast',name:'爆破ジャンプ',at:[-12,0,17],yaw:Math.PI/2,floor:0,hint:'赤い缶の上に乗り、缶を撃つ／タップ → 高い戻り足場へ'},
     {id:'jumpgun',name:'ジャンプガン',at:[-27,2,7],yaw:0,floor:2,hint:'金色のJUMPを拾い、発射で高台へ → 左奥の階段で開始地点へ'},
     {id:'loop',name:'周回の戻り道',at:[-30,8,-16],yaw:0,floor:0,hint:'階段を下る → 右へ曲がる → STARTへ戻ってもう一周'},
