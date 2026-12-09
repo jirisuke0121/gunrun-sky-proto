@@ -37,7 +37,8 @@
     const len = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / (len || 1), tz = (bz - az) / (len || 1);
     let nx = h.n[0], nz = h.n[1]; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
     return { id: h.id ?? 'h' + i, a: { x: ax, z: az }, b: { x: bx, z: bz }, y: h.y, n: { x: nx, z: nz }, t: { x: tx, z: tz }, len,
-      kind: h.kind || 'ledge', top: h.top ?? null, group: h.group ?? null, look: h.look ?? null };
+      kind: h.kind || 'ledge', top: h.top ?? null, group: h.group ?? null, look: h.look ?? null,
+      back: h.back ?? null, side: h.side ?? null, cam: h.cam ?? null };   // back: 'drop'＝後ろへ跳ばず、真下へ降りる／side: false＝横へ跳び出さない（12/09。塔の上で後ろ・横へ跳ぶと塔から落ちた）／cam: 'low'＝ぶら下がる間、カメラを腰の高さへ下げる（dash-boost.js）
   }
   const along = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.t.x, h.t.z);
   const out = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.n.x, h.n.z);
@@ -110,6 +111,7 @@
 
   // ---------------- ブラウザ ----------------
   const OFF = new URLSearchParams(location.search).get('hang') === '0';
+  const LATCH = new URLSearchParams(location.search).get('hangLatch') !== '0';   // ?hangLatch=0 で前（斜めにつかむと「前」が横に伝うになる）
   const holds = [];
   const stats = { grabs: 0, shimmy: 0, hops: 0, hopUps: 0, hopSides: 0, hopDowns: 0, ejects: 0, sideJumps: 0, mantles: 0, drops: 0, longest: 0 };
   let hang = null, hop = null, lastFace = { x: 0, z: -1 };
@@ -148,7 +150,7 @@
       const m = inp.on ? Math.hypot(inp.x, inp.y) : 0;
       if (m > .18) { f = Math.max(-1, Math.min(1, f - inp.y / m * Math.min(1, m))); r = Math.max(-1, Math.min(1, r + inp.x / m * Math.min(1, m))); }
       const s = Math.sin(c.yaw), co = Math.cos(c.yaw);
-      return { x: -s * f + co * r, z: -co * f - s * r, mag: Math.min(1, Math.hypot(f, r)) };
+      return { x: -s * f + co * r, z: -co * f - s * r, mag: Math.min(1, Math.hypot(f, r)), f, r };
     }
     const crouch = () => !!(I.keys.KeyC || I.keys.ControlLeft || I.inputState.slideHeld);
     // 取っ手の上が立てる縁か（登り切れるか）：壁の面から奥へ mantleOver の点に、取っ手の高さ −0.15〜+0.6 m の床があり、上に体が入る
@@ -162,6 +164,10 @@
     function begin(g, how) {
       const h = g.hold, at = place(h, g.s);
       hang = { hold: h, s: g.s, age: 0, gait: 0, moving: 0, climb: 0, into: 0, brace: 0, t0: now() };
+      // つかむ前から倒し続けている向き＝「この壁を登る」（12/09）。斜めに走ってつかむと、同じ向きが取っ手に対しては「横」になり、
+      // 前へ倒し続けても登らず端まで横に伝っていた（寺の塔の切り欠きは奥行き 1.5 m で、縁を走って斜めに入るのが普通）。
+      // 倒した向き（画面に対する前後・左右）が変わるか、離すまでは「壁へ」と読む。カメラが回っても変わらないよう、世界の向きではなく入力で覚える。
+      if (how === 'grab' && LATCH) { const m = stick(), l = Math.hypot(m.f, m.r); if (l > .3 && intent(h, m.x, m.z).into > .15) hang.latch = { f: m.f / l, r: m.r / l }; }
       hop = null;
       c.pos.set(at.x, at.y, at.z); c.vel.set(0, 0, 0); c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.airT = 0; c.h = 1.75;
       if (how === 'grab') { stats.grabs++; I.Tt?.vault?.(); window.skyLandingRoll?.cancel?.(); }
@@ -194,7 +200,9 @@
       // 追手につかまれた（ライフが減った）：手が離れて落ちる（12/08。zombie-hang.js がぶら下がる人に手を届かせる）
       if (hang.life != null && c.life < hang.life && root.skyZombieHang?.playerTarget) { stats.pulled = (stats.pulled || 0) + 1; release(h.n.x * .8, 0, h.n.z * .8, 'drop'); return true; }
       hang.life = c.life;
-      const m = stick(), it = intent(h, m.x, m.z), jump = c.jumpBuf > 0; c.jumpBuf = 0;
+      const m = stick(), jump = c.jumpBuf > 0; c.jumpBuf = 0;
+      let it = intent(h, m.x, m.z);
+      if (hang.latch) { const l = Math.hypot(m.f, m.r); if (l > .3 && (m.f * hang.latch.f + m.r * hang.latch.r) / l > .8 && mantleSpot(h, hang.s)) it = { along: 0, into: m.mag, away: -m.mag }; else hang.latch = null; }
       const down = crouch();
       // 跳ぶ
       if (jump) {
@@ -202,12 +210,14 @@
         if (side) {
           const dir = it.along > 0 ? 'right' : 'left', to = hopTarget(holds, h, hang.s, dir);
           if (to) { startHop(to, dir); return true; }
+          if (h.side === false) return true;   // この取っ手は横へ跳び出さない（先が奈落）
           const sg = Math.sign(it.along);
           stats.sideJumps++; I.Tt?.jump?.();
           release(h.t.x * sg * CFG.sideAlong + h.n.x * CFG.sideOut, CFG.sideUp, h.t.z * sg * CFG.sideAlong + h.n.z * CFG.sideOut, 'side');
           return true;
         }
         if (it.away > .45) {   // 後ろへ：壁を蹴って、向きを壁の反対へ
+          if (h.back === 'drop') { stats.drops++; release(h.n.x * .4, 0, h.n.z * .4, 'drop'); return true; }   // 向かいの壁が無い取っ手：後ろへ跳ばず、真下の床へ降りる
           stats.ejects++; I.Tt?.jump?.();
           release(h.n.x * CFG.ejectOut, CFG.ejectUp, h.n.z * CFG.ejectOut, 'eject');
           return true;

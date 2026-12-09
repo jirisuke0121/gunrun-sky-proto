@@ -91,6 +91,11 @@ export function createDash(sky, game) {
   if (rule) { const li = document.createElement('li'); li.textContent = '青いDASHリングを取ると5秒間、速度が1.3倍。再出現は36秒後'; rule.appendChild(li); }
   let remaining = 0, age = 0, time = 0, pulse = 0, run = 0, boost = 0, aimTime = 0, shots = game.stats.shots || 0;
   let previous = null, previousFactor = 1, swingView = 0;
+  // 12/09 取っ手にぶら下がる間のカメラ：取っ手が cam: 'low' のときだけ、下げて少し引く（ledge-hang.js。付けているのは寺の塔の桁＝temple-routes.js）。
+  // ふつうの高さ（足 + 1.5 m）は、つかんだ桁のすぐ下＝上の階の軒の瓦の帯の中で、壁に斜めの向きだと、カメラが隅の軒の瓦の裏へ入って人が全部隠れた
+  // （軒は当たりの無い飾りで、カメラの当たりは避けない）。腰の高さからだと、軒・上の縁の箱より下に出る。向き（yaw・pitch）は変えない。`?hangCam=0` で前。
+  const HANG_CAM = typeof location !== 'undefined' && new URLSearchParams(location.search).get('hangCam') === '0' ? null : { drop: .95, back: .25 };
+  let hangView = 0;
   const trail = [], forward = new Vector3(), right = new Vector3(), centre = new Vector3();
   // 2026-11-24 三人称のカメラを近く・低く（camera-fov.js と同じ回の変更）。前は距離3.6・高さ+0.18（走ると-0.12）。
   // 低くすると人物が画面の上へ寄り、画面下中央のスキル欄に脚が隠れない。`?cam=old` で前の位置と視野角。
@@ -160,9 +165,10 @@ export function createDash(sky, game) {
     swingView = ease(swingView, swingTarget, dt, reduced ? 5 : 9);
     // 12/06: 振り切った瞬間だけ、自動追従カメラを少し引いて上げる（shakeoff-moment.js。見た目だけ）。
     const shakePull = window.skyShakeMoment?.camera?.();
-    camera.distance = CAM.d + run * .25 + boost * run * .3 + .25 * swingView + (shakePull?.distance || 0);
+    hangView = HANG_CAM ? ease(hangView, window.skyLedgeHang?.current?.()?.hold.cam === 'low' ? 1 : 0, dt, reduced ? 5 : 7) : 0;
+    camera.distance = CAM.d + run * .25 + boost * run * .3 + .25 * swingView + (shakePull?.distance || 0) + (HANG_CAM ? HANG_CAM.back * hangView : 0);
     camera.shoulder = .62 - run * .28 - boost * run * .1 + 1.4 * swingView;
-    camera.height = CAM.h - run * CAM.hRun - boost * run * .07 + CAM.hSwing * swingView + (shakePull?.height || 0);
+    camera.height = CAM.h - run * CAM.hRun - boost * run * .07 + CAM.hSwing * swingView + (shakePull?.height || 0) - (HANG_CAM ? HANG_CAM.drop * hangView : 0);
     const moving = smooth(.7, U.sprintSpeed, speed), ringsOn = boost * moving;
     // Normal sprint draws thin side streaks too; the DASH ring still adds the full trail and echo rings.
     // 12/05: ふつうの走りでは、画面の水色の放射の縞と体の横の水色の帯を出さない（「風がチープ」の主因。走りの風は wind-fx.js の世界側の筋が受け持つ）。
