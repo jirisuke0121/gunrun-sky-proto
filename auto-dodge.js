@@ -20,6 +20,7 @@
 //     O3 かわしの間〜着地後 0.3 s はカメラの向きを回さない（follow-camera.js が holdView を読む）。かんたん操作では進む向きも保つ。
 //     O4 倒しているスティックの向き ±60° に安全な候補があれば、その中でいちばん近いものを選ぶ。
 //     O8 その人の最初の1回だけ「自動でかわした」。O9 溜まり具合はスキル欄の左の細いゲージ（ボタンに見せない・押すと「自動で出ます」）。
+//     12/08 から既定の判定「合わせて押す」（parry.js）では、O8 は「合図に合わせてかわした」・O9 はゲージ「かわし」で押すと「合図に合わせてジャンプ」。
 //     O10 出た回数・溜まっていたのに噛まれた回数をプレイ記録（diagnostics.perf.autoDodge）へ。O11 一人称では出さない。
 //     O12 動きを減らす設定では回転なしの横っ跳び。
 //   - 頭上が低くて跳ぶ技が出せないときは、スライディングで相手の脇を抜ける（C）。
@@ -592,6 +593,8 @@ if (typeof window !== 'undefined') {
   let planMode = query.get('dodgePlan') === 'old' ? 'old' : 'edge';
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
   const SEEN_KEY = 'sky.autoDodgeSeen';
+  // 合わせて押したかわし（既定）の初回の言葉は別に覚える（前に「自動でかわした」を見た人にも、新しい決まりを 1 回だけ伝える）。
+  const SEEN_MANUAL_KEY = 'sky.parryDodgeSeen';
   let lastUse = -Infinity, lastCe = 0, flight = null, holdUntil = -Infinity, wishAt = -Infinity, wish = null;
   let gauge = null, gaugeFill = -1, note = null, noteTimer = 0;
   const fresh = () => ({ dodges: 0, blocked: 0, low: 0, cooling: 0, skipped: 0, wished: 0, chains: 0, heads: 0, byKind: { crowd: 0, over: 0, spin: 0, roll: 0, slide: 0, wall: 0, kick: 0 } });
@@ -881,7 +884,7 @@ if (typeof window !== 'undefined') {
     // 合わせて押した：見せ場なら大きいスロー（噛む前の先読みの代わり）。空中キックはいつも（本人「それもマトリックスで」）。
     if (manual) show()?.prime?.(attacker, air || (!demo && counts.dodges === 1));
     show()?.start?.({ kind: pick.kind, attacker, total, heads, from: player, to: { x: move.x, y: move.y, z: move.z }, face: flight.face, quiet: flight.weak });
-    firstNotice();
+    firstNotice(manual);
     paintGauge(true);
     return true;
   }
@@ -1031,10 +1034,12 @@ if (typeof window !== 'undefined') {
   }
 
   // その人の最初の1回だけ、画面上部に「自動でかわした」（O8）。
-  function firstNotice() {
+  // 12/08：合わせて押したかわし・空中キック（既定。自動のかわしは無い）は「合図に合わせてかわした」。自動は ?parry=0・?dodgeAuto=1 だけ。
+  function firstNotice(manual) {
+    const key = manual ? SEEN_MANUAL_KEY : SEEN_KEY;
     let seen = false;
-    try { seen = localStorage.getItem(SEEN_KEY) === '1'; localStorage.setItem(SEEN_KEY, '1'); } catch {}
-    if (!seen) toast(tr('自動でかわした'), 1500);
+    try { seen = localStorage.getItem(key) === '1'; localStorage.setItem(key, '1'); } catch {}
+    if (!seen) toast(tr(manual ? '合図に合わせてかわした' : '自動でかわした'), 1500);
   }
   function toast(text, ms) {
     if (!note) {
@@ -1052,7 +1057,7 @@ if (typeof window !== 'undefined') {
 
   // かわしの溜まり具合（O9）。押すボタンに見せない：スキル欄の左に細い横長のゲージと小さい文字。数字キーなし。
   // 上に置くと、同じ所に出るゲームの通知（「技で閃光弾+1」など、各ページの rn）と重なったので左へ（12/06）。
-  // 押されたら「自動で出ます」を 1 秒（無反応にしない）。
+  // 押されたら「自動で出ます」（判定「合わせて押す」＝既定では「合図に合わせてジャンプ」）を 1 秒（無反応にしない）。
   function ensureGauge() {
     if (gauge) return gauge;
     const dock = document.getElementById('skillDock');
