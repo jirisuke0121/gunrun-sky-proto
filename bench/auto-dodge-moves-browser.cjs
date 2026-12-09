@@ -31,7 +31,14 @@ const port = Number(process.env.SKY_TEST_PORT || 18901), base = `http://127.0.0.
       await p.waitForFunction(() => __game.mode === 'play' && __skyInternals.Jt.filter(z => !z.dead).length >= 1);
       await p.evaluate(() => {
         const g = __game, c = g.P, s = __skyInternals, dt = 1 / 60;
-        g.S.sendLog = false; g.S.autoFire = g.S.aimAuto = false; g.GAME.spawnT = g.GAME.surgeT = Infinity;
+        g.S.sendLog = false; g.S.autoFire = g.S.aimAuto = false;
+        // No chaser may come besides the three set up below. Besides the timers (spawnT, surgeT) the game also spawns from the score
+        // marker (MARK: from 2 s of game time, up to two "guard" chasers about 7-60 m away, the marker weighted to the way the runner
+        // faces = the 'over' direction), the night script (SCR), the quiet-time pace (PACE) and the stalker (STALK). Same switches as the
+        // game's mission mode and bench/parry-browser.cjs. Until 12/09 a marker guard sometimes rose about 12 m ahead just before the
+        // 'over' trial (the first one after 2 s): the vault would have landed next to it, so the respite planner rightly took the back
+        // roll ("over: chosen roll", 5 of 22 CI runs on 12/08-12/09).
+        g.GAME.spawnT = g.GAME.surgeT = Infinity; g.SCR.off = g.PACE.off = g.MARK.off = true; if (g.STALK) g.STALK.spawned = true;
         // Three chasers are needed for the crowd; make sure there are at least three.
         const alive = s.Jt.filter(z => !z.dead);
         window.__Z = alive.slice(0, 3);
@@ -68,6 +75,9 @@ const port = Number(process.env.SKY_TEST_PORT || 18901), base = `http://127.0.0.
           if (kind === 'kick') put(A, .2, .9, { atkT: .2 });
           if (kind === 'roll') put(A, -.9, 0, { atkT: .2 });
           const start = { x: c.pos.x, z: c.pos.z }, a0 = { x: A.pos.x, z: A.pos.z };
+          // The move choice weighs every chaser within 14 m (dodge-respite.js, RESPITE.radius): stop plainly if one that is not ours is near.
+          const stray = s.Jt.find(z => !z.dead && !Z.includes(z) && Math.hypot(z.pos.x - home.x, z.pos.z - home.z) < 20);
+          if (stray) throw Error(`${kind}: a chaser that is not part of the test is ${Math.hypot(stray.pos.x - home.x, stray.pos.z - home.z).toFixed(1)} m away (born: ${stray.born || 'at the start'})`);
           const life = c.life; s.hurtPlayerFromZombie(A);
           const info = JSON.parse(document.body.dataset.skyAutoDodge || '{}');
           const dodged = c.life === life, stun0 = +A.stun.toFixed(2);
