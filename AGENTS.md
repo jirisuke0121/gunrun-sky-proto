@@ -99,6 +99,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - 単体：`node bench/<名前>.test.cjs`
 - ブラウザ：`node bench/<名前>-browser.cjs`（Playwright が必要）
 - CI は `.github/workflows/`。変更したファイルに対応するワークフローのコマンドをそのまま実行する。
+- `main` へ直接入れると、ほとんどのワークフロー（`on: pull_request` だけ）は走らない（12/08：51 本中 8 本）。反映した後は、変更したファイルに対応するワークフローを `gh api -X POST repos/jirisuke0121/gunrun-sky-proto/actions/workflows/<ファイル>/dispatches -f ref=main` で回して結果を見る。
 - 例（スコア系）：`survival-score.test.cjs` / `shared-score.test.cjs` / `record-integrity.test.cjs` / `survival-score-browser.cjs`
 
 ## 8. 主なファイルと詳細
