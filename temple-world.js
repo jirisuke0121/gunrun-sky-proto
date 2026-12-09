@@ -7,6 +7,8 @@
   const TV = new Set(((typeof location !== 'undefined' && new URLSearchParams(location.search).get('tv')) || (typeof process !== 'undefined' && process.env && process.env.TEMPLE_TV) || '').split(',').filter(Boolean));
   // 12/08：寺の経路（temple-routes.js）。?templeRoutes=0（Node は TEMPLE_ROUTES=0）で前の形。
   const ROUTES = ((typeof location !== 'undefined' && new URLSearchParams(location.search).get('templeRoutes')) || (typeof process !== 'undefined' && process.env && process.env.TEMPLE_ROUTES) || '') !== '0';
+  // 12/09 試作（既定は無効）：?pagodaChain=traverse（Node は TEMPLE_CHAIN=traverse）。五重塔の初層 → 二層・二層 → 三層を「端の桁をつかむ → 手で出隅を回る → 高欄の切れ目で登り切る」に（temple-routes.js の CHAIN）。
+  const CHAIN = ROUTES && ((typeof location !== 'undefined' && new URLSearchParams(location.search).get('pagodaChain')) || (typeof process !== 'undefined' && process.env && process.env.TEMPLE_CHAIN) || '') === 'traverse';
   const R = TV.has('eave44') ? 4.4 : 4.6;      // 回廊屋根・塔の初層・鐘楼・鼓楼・弁天堂（撃ち落とし即死 4.5 m 以上／人が下から登れない 3.2 m 超）
   const NOTCH = 3.4;  // 回廊屋根の切り欠きの底（人は庭から登れない 3.3 m 以上／追手は登れる 3.6 m 以下）
   const HALL = 8.0;   // 拝殿・本殿の屋根
@@ -190,7 +192,7 @@
     // 12/05：最上の屋根へ追手が登れるように（前は経路の点が 0。四層の床が屋根の下にそろっていて、「降りる」と解釈され、よじ登りの辺が作られなかった）。
     //   西の縁に、屋根の外へ 1.2 m 張り出す縁（四層と同じ高さ 13.6 m）と、その奥の軒の下に床から屋根まで届く柱（二〜三層の階段（北寄り）を避けて、南西寄りの 2 m。四層より下は当たりだけで、地面まで届かせる）。
     //   縁から屋根の上まで 3.4 m：追手 3.6 m は登れて、人 3.2 m は登れない。?tv=capclimb0 で前。
-    if (HIP && !TV.has('cappyramid') && !TV.has('capclimb0')) { box('pagoda-corner', 9.5, 10.4, 26.5, 28.5, 13.6, 16.6, 'post', 'mono', { part: '五重塔の四層の柱' }); box('pagoda-corner-lo', 9.5, TV.has('cornerlo0') ? 10.4 : 9.7, 26.5, 28.5, 0.25, 13.6, 'void', 'mono', { part: '五重塔の四層の柱の下（当たりだけ。地面まで届かないと、経路の網が「降りる」と解釈してよじ登りの辺が作られない）', hidden: true }); box('t4-wing', 8.3, 9.7, 26, 29.5, 13.2, 13.6, 'wood', 'beam', { part: '五重塔の縁（四層・西の張り出し）' }); }
+    if (HIP && !TV.has('cappyramid') && !TV.has('capclimb0')) { box('pagoda-corner', 9.5, 10.4, 26.5, 28.5, 13.6, 16.6, 'post', 'mono', { part: '五重塔の四層の柱' }); box('pagoda-corner-lo', 9.5, TV.has('cornerlo0') ? 10.4 : 9.7, 26.5, 28.5, 0.25, CHAIN ? 7.6 : 13.6 /* 試作：三層の縁の南西の外の面（二層 → 三層の桁。体は 8.6 m から下がる）を塞がない。頂への道は取っ手の辺（pagoda-top）が残る */, 'void', 'mono', { part: '五重塔の四層の柱の下（当たりだけ。地面まで届かないと、経路の網が「降りる」と解釈してよじ登りの辺が作られない）', hidden: true }); box('t4-wing', 8.3, 9.7, 26, 29.5, 13.2, 13.6, 'wood', 'beam', { part: '五重塔の縁（四層・西の張り出し）' }); }
     const W0 = 9.7;
     const ring = (tier, top, open) => {
       const e = (id, e0, e1, n0, n1) => box(`t${tier}-${id}`, e0, e1, n0, n1, top - 0.4, top, 'wood', 'beam', { part: `五重塔の縁（${['初', '二', '三', '四'][tier - 1]}層）` });
@@ -653,7 +655,8 @@
       const inner = [[E0, N0], [E1, N0], [E1, N1], [E0, N1]], outer = [[E0 - w, N0 - w], [E1 + w, N0 - w], [E1 + w, N1 + w], [E0 - w, N1 + w]];
       const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
       for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, k = Math.max(1, Math.round(Math.hypot(inner[j][0] - inner[i][0], inner[j][1] - inner[i][1]) / 0.5));
-        const open = s => [0.2, 0.5, 0.8].some(u => !onRim(...lerp(inner[i], inner[j], (s + u) / k))) || [0.15, 0.5, 0.85].some(d => [0.2, 0.5, 0.8].some(u => { const [e, n] = lerp(lerp(inner[i], inner[j], (s + u) / k), lerp(outer[i], outer[j], (s + u) / k), d); return standBelow(e, n, y0 - 1.9, y1 - 0.03); }));
+        const cuts = (root.SKY_TEMPLE_ROUTES && root.SKY_TEMPLE_ROUTES.eaveCuts || []).filter(c => Math.abs(c[0] - top) < 0.01);   // 12/09 試作：縁の外の面の桁にぶら下がる所は、軒の帯を切る（体が瓦の帯に埋まる）
+        const open = s => [0.2, 0.5, 0.8].some(u => { const [e, n] = lerp(inner[i], inner[j], (s + u) / k); return cuts.some(c => e > c[1] && e < c[2] && n > c[3] && n < c[4]); }) || [0.2, 0.5, 0.8].some(u => !onRim(...lerp(inner[i], inner[j], (s + u) / k))) || [0.15, 0.5, 0.85].some(d => [0.2, 0.5, 0.8].some(u => { const [e, n] = lerp(lerp(inner[i], inner[j], (s + u) / k), lerp(outer[i], outer[j], (s + u) / k), d); return standBelow(e, n, y0 - 1.9, y1 - 0.03); }));
         for (let s = 0; s < k;) { if (open(s)) { s++; continue; } let t = s + 1; while (t < k && !open(t)) t++;
           quad('roof', V(...lerp(outer[i], outer[j], s / k), y0), V(...lerp(outer[i], outer[j], t / k), y0), V(...lerp(inner[i], inner[j], t / k), y1), V(...lerp(inner[i], inner[j], s / k), y1)); s = t; } } }
     // 金堂の下の屋根（当たりは平ら）：外へ 0.8 m 張り出して 0.5 m 下がる軒だけ足す。
@@ -1377,6 +1380,8 @@
   const NO_GRAB = TV.has('grabfree') ? [] : [
     { id: 'kondo-top', e0: 28.9, e1: 43.1, n0: 27.9, n1: 36.1, h0: 6.9, h1: 9.9, drop: 0.5, open: [34, 38, 27.9, 29.6] }, // open：参道の正面（南面の中央 4 m）は設計の登り口（links7「金堂の下の屋根 → 上の屋根」）
     { id: 'kodo-north', e0: 23.9, e1: 48.1, n0: 56.4, n1: 58.1, h0: 6.1, h1: 6.3, below: 5.0 },
+    // 12/09 試作（?pagodaChain=traverse）：五重塔の北・西の切り欠きの縁は高欄で閉じる（下の層から直によじ登れない。登り切る口は出隅を回った先の高欄の切れ目）
+    ...(CHAIN ? [{ id: 'pagoda-notch-n', e0: 62.3, e1: 69.7, n0: 35.8, n1: 38.1, h0: 7.5, h1: 7.7, below: 7.3 }, { id: 'pagoda-notch-w', e0: 59.6, e1: 62.2, n0: 28.3, n1: 35.7, h0: 10.5, h1: 10.7, below: 10.3 }] : []),
   ];
   api.NO_GRAB = NO_GRAB;
   // 12/06：人がよじ登れるのは 3.2 m まで（AGENTS.md）。普通に跳んだだけ（つかむ瞬間の体が最後に立った床の 1.5 m 以内）で
