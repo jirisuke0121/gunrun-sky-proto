@@ -11,6 +11,10 @@
 (function (root) {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('templeRoutes') : (typeof process !== 'undefined' && process.env && process.env.TEMPLE_ROUTES) || null;
   const ON = q !== '0';
+  // 12/09 試作（本人の選択待ち。既定は今のまま）：?pagodaChain=eave（Node は PAGODA_CHAIN=eave）＝切り欠きを「本物の断面」にして、層ごとに違う手がかりの連なりで登る。
+  //   temple-world.js が切り欠きの上に軒の斜面（立てる瓦の段）を置く。下の縁から軒先（茅負）へは直に届かないので、軒の下の木（腕木・丸桁）をつかんで外へ回り込む。
+  const qc = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('pagodaChain') : (typeof process !== 'undefined' && process.env && process.env.PAGODA_CHAIN) || null;
+  const CHAIN = ON && qc === 'eave';
   // 塔の取っ手で「後ろ＋ジャンプ」（12/09）：ふつうの後ろ跳び（外へ 6.2・上へ 5.6 m/s＝向かいの壁へ跳ぶ技）だと、奥行き 1.5 m の縁を越えて塔から落ち、
   // 登った分を全部失った。塔には向かいの壁が無いので、跳ばずに真下の縁へ降りる（しゃがみで離すのと同じ）。
   const BACK = 'drop';
@@ -59,26 +63,88 @@
       holds: [{ id: 'wa-nageshi', y: 4.0, kind: 'ledge' }],
       route: { from: [-33.2, 0, -12], to: [-34.6, 4.4, -16] } },
   ];
+  // ── ?pagodaChain=eave：切り欠きごとの部材と取っ手 ─────────────────────────────
+  // 切り欠きの座標：c ＝ 胴の面の真ん中、O ＝ 外向き、T ＝ 螺旋の進む向き（人は −T の側から入る。外はいつも右手）。o ＝ 胴の面から外へ、t ＝ T に沿って −3〜+3（柱は −3・−1・+1・+3）。
+  //   高さ（下の縁 H から）：腕木・丸桁の上面 +2.07（ぶら下がると足が縁の 7 cm 上）／軒先（茅負）+2.55（斜面の下の面は +2.35＝ぶら下がる体の頭の上）。
+  //   A 腕木（初層 → 二層・北）：柱から軒先まで外へ出る腕木をつかむ → 外へ伝う（足が縁の外へ出る）→ 先で軒先へ回り込む → 登り切る → 斜面を上がる。
+  //   B 丸桁（二層 → 三層・西）：縁の外の線の上の丸桁を、外へ向かって跳んでつかむ → 壁に沿って伝う → 木鼻（端）で軒先へ回り込む → 登り切る。
+  //   C 丸桁 2 本（三層 → 四層・南）：丸桁が組物で切れている。つかむ → 伝う → 組物を跳び越えて次の丸桁へ → 木鼻で軒先へ回り込む → 登り切る。
+  //   腕木・丸桁は登り切れない（上は屋根の裏）。軒先へ移れるのは木の端だけ（corner）。軒先からしゃがむと、軒の下の縁へ振り戻る（swingIn。塔の外へ落とさない）。
+  const BAYS = [
+    { tier: 1, id: 'pagoda-1', H: 4.6, c: [30, -3], O: [0, -1], T: [-1, 0], edge: 3.0, kit: 'arm', name: '五重塔 初層 → 二層（北：腕木を外へ伝う → 軒先へ回り込む → 瓦の斜面）' },
+    { tier: 2, id: 'pagoda-2', H: 7.6, c: [27, 0], O: [-1, 0], T: [0, 1], edge: 3.3, kit: 'purlin', name: '五重塔 二層 → 三層（西：丸桁を壁沿いに伝う → 木鼻で軒先へ回り込む → 瓦の斜面）' },
+    { tier: 3, id: 'pagoda-3', H: 10.6, c: [30, 3], O: [0, 1], T: [1, 0], edge: 3.0, kit: 'purlin2', name: '五重塔 三層 → 四層（南：丸桁 → 組物を跳び越えて次の丸桁 → 木鼻で軒先へ → 瓦の斜面）' },
+  ];
+  const ARM_Y = 2.07, LIP_Y = 2.55, LIP_O = 3.8;
+  function chainSite(b) {
+    const P = (o, t) => [b.c[0] + b.O[0] * o + b.T[0] * t, b.c[1] + b.O[1] * o + b.T[1] * t], P3 = (o, t, y) => { const [x, z] = P(o, t); return [x, y, z]; };
+    const k = 'pg' + b.tier, lip = k + '-lip', inN = [-b.O[0], -b.O[1]], backN = [-b.T[0], -b.T[1]];
+    const holds = [], dress = [], common = { group: b.id, back: BACK, side: false, cam: 'low', soft: true }, FAST = 1.5;   // 腕木・丸桁は体が宙に浮く（壁に足を付けない）ので、手を送るのが速い（1.4 → 2.1 m/s。走り 6 m/s よりずっと遅い）
+    const box = (o0, o1, t0, t1, y0, y1, mat) => dress.push({ a: P3(o0, t0, y0), b: P3(o1, t1, y1), mat });
+    // 軒先（茅負）：切り欠きの幅ぜんぶ。登り切れる。下の縁からは届かない（外を向いた面）
+    holds.push({ ...common, id: lip, a: P(LIP_O, -2.8), b: P(LIP_O, 2.8),   // 両端 0.2 m は隣の隅の縁が登り切りを塞ぐので、取っ手にしない
+      y: b.H + LIP_Y, n: b.O, kind: 'eave', swingIn: { in: LIP_O - (b.edge - .6), y: b.H } });
+    box(LIP_O, LIP_O + .09, -3, 3, b.H + LIP_Y - .24, b.H + LIP_Y + .015, 'vermilion');
+    let route;
+    if (b.kit === 'arm') {
+      for (const t of [-1, 1]) {
+        for (const [face, n, tag] of [[t - .1, backN, 'a'], [t + .1, b.T, 'b']]) holds.push({ ...common, id: `${k}-arm${t < 0 ? 1 : 2}${tag}`, a: P(1.85, face), b: P(LIP_O, face), y: b.H + ARM_Y, n, kind: 'beam', mantle: false, speed: FAST, corner: { b: lip }, swingIn: { s: b.edge - .35 - 1.85, y: b.H } });
+        box(1.5, LIP_O, t - .1, t + .1, b.H + ARM_Y - .26, b.H + ARM_Y, 'vermilion');             // 腕木（腰壁の柱から軒先まで）
+        box(LIP_O, LIP_O + .22, t - .08, t + .08, b.H + ARM_Y - .2, b.H + ARM_Y - .04, 'bracket');   // 木鼻
+        box(1.5, 1.9, t - .16, t + .16, b.H + ARM_Y - .5, b.H + ARM_Y - .26, 'bracket');             // 柱の頭の肘木
+        box(1.5, 1.62, t - .1, t + .1, b.H, b.H + ARM_Y - .5, 'vermilion');                           // 腰壁の柱
+        for (const o of [2.5, 3.5]) box(o - .12, o + .12, t - .12, t + .12, b.H + ARM_Y, b.H + 2.35, 'bracket');   // 腕木の上の斗（屋根の裏を受ける）
+      }
+      const s0 = .35, s1 = LIP_O - 1.85 - .22;
+      route = { from: P3(2, -2, b.H), to: P3(3, -1, b.H + LIP_Y), path: [{ hold: `${k}-arm1a`, a: s0, b: s1 }, { hold: lip, a: 2.8 - 1.44, arc: 'under' }] };
+    } else {
+      const face = b.edge - .1, segs = b.kit === 'purlin' ? [[-1.8, .8]] : [[-2.7, -1.3], [-.7, .3]];
+      segs.forEach(([t0, t1], i) => {
+        const last = i === segs.length - 1, first = i === 0;
+        holds.push({ ...common, id: `${k}-purlin${segs.length > 1 ? i + 1 : ''}`, a: P(face, t0), b: P(face, t1), y: b.H + ARM_Y, n: inN, kind: 'beam', mantle: false, any: true, out: 1.1, speed: FAST,
+          corner: b.kit === 'purlin' ? { a: lip, b: lip } : last ? { b: lip } : null });
+        box(face, face + .2, t0 - (first && b.kit === 'purlin' ? .18 : 0), t1 + (last ? .18 : 0), b.H + ARM_Y - .24, b.H + ARM_Y, 'vermilion');   // 丸桁（端は木鼻）
+        for (const t of [t0 + .15, t1 - .15]) box(face + .02, face + .18, t - .09, t + .09, b.H + ARM_Y, b.H + 2.35, 'bracket');   // 釣束（軒の裏から丸桁を吊る）
+      });
+      if (b.kit === 'purlin2') for (const [t0, t1] of [[-3, -2.7], [-1.3, -.7]]) {   // 組物（柱の上。丸桁を切る）
+        const tc = (t0 + t1) / 2;
+        box(face - .12, face + .22, tc - .17, tc + .17, b.H + ARM_Y - .3, b.H + ARM_Y - .06, 'bracket');      // 大斗
+        box(face - .2, face + .3, tc - .29, tc + .29, b.H + ARM_Y - .06, b.H + ARM_Y + .08, 'vermilion');   // 肘木
+        for (const d of [-.2, .2]) box(face - .05, face + .17, tc + d - .08, tc + d + .08, b.H + ARM_Y + .08, b.H + 2.35, 'bracket');   // 巻斗
+        box(1.5, face - .12, tc - .09, tc + .09, b.H + ARM_Y - .28, b.H + ARM_Y - .08, 'vermilion'); }   // 柱からの通肘木
+      const end = segs.at(-1), tEnd = end[1] - .22;
+      route = b.kit === 'purlin'
+        ? { from: P3(2, -1, b.H), to: P3(3, 1, b.H + LIP_Y), path: [{ hold: `${k}-purlin`, a: .8, b: 2.6 - .22 }, { hold: lip, a: 2.8 + tEnd, arc: 'under' }] }
+        : { from: P3(2, -2, b.H), to: P3(3, 0, b.H + LIP_Y), path: [{ hold: `${k}-purlin1`, a: .7, b: 1.4 - .22 }, { hold: `${k}-purlin2`, a: .22, b: 1 - .22 }, { hold: lip, a: 2.8 + tEnd, arc: 'under' }] };
+    }
+    return { id: b.id, line: 'R1', status: 'build', name: b.name, chain: b.kit, bay: b, holds, dress, route };
+  }
+  const CHAIN_SITES = BAYS.map(chainSite);
   const at = (s, t) => s.n[0] ? [s.face, t] : [t, s.face];
   const span = (s, h) => h.t || [s.t0, s.t1];
   const toHolds = list => list.flatMap(s => s.holds.map(h => { const [t0, t1] = span(s, h); return { id: h.id, a: at(s, t0), b: at(s, t1), y: h.y, n: s.n, kind: h.kind === 'eave' ? 'eave' : 'sill', group: s.id, back: s.back, side: s.side, cam: s.cam }; }));
   const toRoutes = list => list.map(s => ({ id: s.id + '-climb', from: s.route.from, to: s.route.to,
     path: s.holds.map(h => { const [t0, t1] = span(s, h); return { hold: h.id, a: h.a ?? s.route.a ?? (t1 - t0) / 2 }; }) }));
-  const built = ON ? SITES.filter(s => s.status === 'build') : [];
-  const api = { on: ON, SITES, built: built.map(s => s.id), toHolds, toRoutes, at, span, dress: 0 };
+  const plain = ON ? SITES.filter(s => s.status === 'build' && !(CHAIN && /^pagoda-[123]$/.test(s.id))) : [], chained = CHAIN ? CHAIN_SITES : [];
+  const built = chained.concat(plain);
+  const api = { on: ON, chain: CHAIN ? 'eave' : null, SITES, CHAIN_SITES, BAYS, built: built.map(s => s.id), toHolds, toRoutes, at, span, dress: 0 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined') return;
   root.SKY_TEMPLE_ROUTES = api;
   if (!built.length) return;
-  root.SKY_HANG_HOLDS = (root.SKY_HANG_HOLDS || []).concat(toHolds(built));
-  root.SKY_HANG_ROUTES = (root.SKY_HANG_ROUTES || []).concat(toRoutes(built));
+  root.SKY_HANG_HOLDS = (root.SKY_HANG_HOLDS || []).concat(chained.flatMap(s => s.holds), toHolds(plain));
+  root.SKY_HANG_ROUTES = (root.SKY_HANG_ROUTES || []).concat(chained.map(s => ({ id: s.id + '-climb', ...s.route })), toRoutes(plain));
   // 見た目（当たりなし）。軒の桁：上の層の縁の外の面に朱の桁、その下に組物（斗）を 0.7 m おき。寺の材料（朱の木）だけで、よその材料は足さない。
   addEventListener('load', () => {
     const game = root.__skyInternals; if (!game || !game.Geom) return;
     const { Box, Mesh, Group, Standard, Basic } = game.Geom; if (!Box || !Mesh || !Group) return;
     const Mat = Standard || Basic, mat = hex => new Mat(Standard ? { color: hex, roughness: .85, metalness: 0 } : { color: hex });
     const vermilion = mat(0x8a2a22), bracket = mat(0x6e2a22), group = new Group(); group.name = 'Temple routes dress';
-    for (const s of built) {
+    // ?pagodaChain=eave の部材（当たりなし。朱の木と組物の色だけ）
+    for (const s of chained) for (const d of s.dress) { const [ax, ay, az] = d.a, [bx, by, bz] = d.b;
+      const m = new Mesh(new Box(Math.abs(bx - ax), Math.abs(by - ay), Math.abs(bz - az)), d.mat === 'bracket' ? bracket : vermilion);
+      m.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); m.userData.skyStaticBatch = true; group.add(m); }
+    for (const s of plain) {
       const [nx, nz] = s.n;
       const add = (o, t, y, d, w, h, m) => { const b = new Mesh(new Box(nx ? d : w, h, nx ? w : d), m), [x, z] = at(s, t);
         b.position.set(x + nx * o, y, z + nz * o); b.userData.skyStaticBatch = true; group.add(b); };

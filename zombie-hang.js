@@ -32,15 +32,15 @@
     // ---- 道 → 動きの部品（行きの向き）。部品：walk（寄る）・jump（跳んでつかむ）・shimmy（伝う）・hop（跳び移る）・mantle（よじ登る）
     function partsOf(route) {
       const byId = id => H.holds.find(h => h.id === id);
-      const steps = route.path.map(st => ({ hold: byId(st.hold), a: st.a, b: st.b ?? st.a }));
+      const steps = route.path.map(st => ({ hold: byId(st.hold), a: st.a, b: st.b ?? st.a, arc: st.arc }));   // arc 'under'＝軒の下から軒先へ回り込む弧（12/09 試作。寺の ?pagodaChain=eave だけ）
       if (steps.some(st => !st.hold)) return null;
       const from = P(route.from[0], route.from[1] + .003, route.from[2]), to = P(route.to[0], route.to[1] + .003, route.to[2]), out = [];
       const first = steps[0], grab = H.place(first.hold, first.a);
       out.push({ type: 'jump', from, to: grab, dur: H.hopSeconds(from, grab) + .12, hold: first.hold, s0: first.a, s1: first.a });
       steps.forEach((st, i) => {
-        if (Math.abs(st.b - st.a) > .05) out.push({ type: 'shimmy', from: H.place(st.hold, st.a), to: H.place(st.hold, st.b), dur: Math.abs(st.b - st.a) / CFG.shimmy, hold: st.hold, s0: st.a, s1: st.b });
+        if (Math.abs(st.b - st.a) > .05) out.push({ type: 'shimmy', from: H.place(st.hold, st.a), to: H.place(st.hold, st.b), dur: Math.abs(st.b - st.a) / (CFG.shimmy * (st.hold.speed || 1)), hold: st.hold, s0: st.a, s1: st.b });
         const next = steps[i + 1];
-        if (next) { const f = H.place(st.hold, st.b), t = H.place(next.hold, next.a); out.push({ type: 'hop', from: f, to: t, dur: H.hopSeconds(f, t), hold: next.hold, s0: next.a, s1: next.a, fromHold: st.hold, fromS: st.b }); }
+        if (next) { const f = H.place(st.hold, st.b), t = H.place(next.hold, next.a); out.push({ type: 'hop', from: f, to: t, dur: H.hopSeconds(f, t) + (next.arc ? .08 : 0), hold: next.hold, s0: next.a, s1: next.a, fromHold: st.hold, fromS: st.b, arc: next.arc }); }
       });
       const last = steps.at(-1), hangAt = H.place(last.hold, last.b), rise = to.y - hangAt.y;
       out.push({ type: rise > 1.4 ? 'mantle' : 'hop', from: hangAt, to, dur: rise > 1.4 ? .22 + .08 * rise : H.hopSeconds(hangAt, to), hold: last.hold, s0: last.b, s1: last.b, end: true });
@@ -54,7 +54,7 @@
         const up = ease(Math.min(1, t / .55)), over = ease(Math.max(0, (t - .55) / .45));
         return P(a.x + (b.x - a.x) * over, a.y + (b.y - a.y) * up, a.z + (b.z - a.z) * over);
       }
-      return H.hopPoint(a, b, t);
+      return H.hopPoint(a, b, t, part.arc);
     }
     // ---- 経路の辺（行き・帰り）
     const body = { r: .3, h: 1.8 };

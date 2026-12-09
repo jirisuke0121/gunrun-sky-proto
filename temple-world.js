@@ -7,6 +7,9 @@
   const TV = new Set(((typeof location !== 'undefined' && new URLSearchParams(location.search).get('tv')) || (typeof process !== 'undefined' && process.env && process.env.TEMPLE_TV) || '').split(',').filter(Boolean));
   // 12/08：寺の経路（temple-routes.js）。?templeRoutes=0（Node は TEMPLE_ROUTES=0）で前の形。
   const ROUTES = ((typeof location !== 'undefined' && new URLSearchParams(location.search).get('templeRoutes')) || (typeof process !== 'undefined' && process.env && process.env.TEMPLE_ROUTES) || '') !== '0';
+  // 12/09 試作（本人の選択待ち。既定は今のまま）：?pagodaChain=eave（Node は PAGODA_CHAIN=eave）＝五重塔の切り欠きを「本物の断面」にする。
+  //   縁 → 腰壁（下の層の壁）→ 軒の下の腕木 → 軒先（茅負）→ 瓦の斜面 → 上の層の縁。上の層の縁は軒の奥なので、下の縁から直には届かない。取っ手は temple-routes.js。
+  const CHAIN = ROUTES && ((typeof location !== 'undefined' && new URLSearchParams(location.search).get('pagodaChain')) || (typeof process !== 'undefined' && process.env && process.env.PAGODA_CHAIN) || '') === 'eave';
   const R = TV.has('eave44') ? 4.4 : 4.6;      // 回廊屋根・塔の初層・鐘楼・鼓楼・弁天堂（撃ち落とし即死 4.5 m 以上／人が下から登れない 3.2 m 超）
   const NOTCH = 3.4;  // 回廊屋根の切り欠きの底（人は庭から登れない 3.3 m 以上／追手は登れる 3.6 m 以下）
   const HALL = 8.0;   // 拝殿・本殿の屋根
@@ -221,6 +224,18 @@
       box('pagoda-wall-1', 13, 19, 36.2, 36.5, R, 7.2, 'wall', 'mono', { part: '五重塔の腰壁（初層の北）' });
       box('pagoda-wall-2', 11.5, 11.8, 29, 35, 7.6, 10.2, 'wall', 'mono', { part: '五重塔の腰壁（二層の西）' });
       box('pagoda-wall-3', 13, 19, 27.5, 27.8, 10.6, 13.2, 'wall', 'mono', { part: '五重塔の腰壁（三層の南）' });
+    }
+    // 12/09 試作 ?pagodaChain=eave：切り欠きの上に、上の層の縁から軒先まで下がる瓦の斜面（立てる。段 0.15 m）。外の縁は今の軒の線（胴から 3.8 m）で、塔は広がらない。
+    //   軒先の帯（奥行き 1.15 m・上の縁の 0.45 m 下）→ 段 → 踏み面（上の縁の 0.15 m 下）→ 上の縁。帯と踏み面の真ん中が 1 m の格子に乗る（追手の経路の点）。
+    //   下の縁から見ると天井（下の面は下の縁から 2.35 m）で、軒先の外の面は外を向く＝下の縁からは、ふつうのよじ登りでは届かない（取っ手で外へ回り込む）。
+    if (CHAIN) {
+      const slope = (tier, side, top) => { const P = { part: `五重塔の軒の斜面（${['', '', '二', '三', '四'][tier]}層の${{ n: '北', w: '西', s: '南' }[side]}）`, eaveSlope: side }, lo = top - 0.65;
+        const rows = [[3.8, 2.65, top - 0.45], [2.65, 2.35, top - 0.30], [2.35, 1.5, top - 0.15]];   // 胴からの距離（外 → 内）と上面
+        rows.forEach(([o1, o0, h], i) => { const id = `pg-slope-${tier}-${i}`;
+          if (side === 'n') box(id, 13, 19, 35 + o0, 35 + o1, lo, h, 'roof', 'beam', P);
+          else if (side === 's') box(id, 13, 19, 29 - o1, 29 - o0, lo, h, 'roof', 'beam', P);
+          else box(id, 13 - o1, 13 - o0, 29, 35, lo, h, 'roof', 'beam', P); }); };
+      slope(2, 'n', 7.6); slope(3, 'w', 10.6); slope(4, 's', 13.6);
     }
     // v9（12/05 夕）：初層の中（4 × 4 m の吹き抜け）を南北に通り抜けられる。まんなかに心柱、西の壁ぎわに 10 m のはしご → 三層の西の窓（金堂への綱の起点の脇）。
     //   人：地面から一気に三層へ（外の階段 3 本を回らない近道）。追手もはしごを使えるが、道のりは階段が安い（v12 の実測）ので外を回りがち。?tv=in8 で前。

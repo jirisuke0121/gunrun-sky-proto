@@ -38,7 +38,10 @@
     let nx = h.n[0], nz = h.n[1]; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
     return { id: h.id ?? 'h' + i, a: { x: ax, z: az }, b: { x: bx, z: bz }, y: h.y, n: { x: nx, z: nz }, t: { x: tx, z: tz }, len,
       kind: h.kind || 'ledge', top: h.top ?? null, group: h.group ?? null, look: h.look ?? null,
-      back: h.back ?? null, side: h.side ?? null, cam: h.cam ?? null };   // back: 'drop'＝後ろへ跳ばず、真下へ降りる／side: false＝横へ跳び出さない（12/09。塔の上で後ろ・横へ跳ぶと塔から落ちた）／cam: 'low'＝ぶら下がる間、カメラを腰の高さへ下げる（dash-boost.js）
+      back: h.back ?? null, side: h.side ?? null, cam: h.cam ?? null,
+      // 12/09 試作（寺の ?pagodaChain=eave だけが付ける。付いていない取っ手は前と同じ）：
+      //   any: true＝向いていなくてもつかむ（頭の上を沿って走る丸桁）／out＝つかめる距離（既定 0.8 m）／soft＝つかむ瞬間に体を飛ばさず、短い手伸ばしでつなぐ／speed＝伝う速さの倍率／mantle: false＝登り切れない（上は屋根の裏）／corner: { a, b }＝その端まで伝うと、向きの違う取っ手（軒先）へ回り込む／swingIn: { in, y }＝離すと、軒の下の床へ振り戻る
+      mantle: h.mantle ?? null, corner: h.corner ?? null, swingIn: h.swingIn ?? null, any: h.any ?? null, speed: h.speed ?? null, out: h.out ?? null, soft: h.soft ?? null };   // back: 'drop'＝後ろへ跳ばず、真下へ降りる／side: false＝横へ跳び出さない（12/09。塔の上で後ろ・横へ跳ぶと塔から落ちた）／cam: 'low'＝ぶら下がる間、カメラを腰の高さへ下げる（dash-boost.js）
   }
   const along = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.t.x, h.t.z);
   const out = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.n.x, h.n.z);
@@ -54,10 +57,10 @@
     for (const h of holds) {
       if (h.len < cfg.margin * 2 + .05 || cool(h.id)) continue;
       const dy = h.y - hands; if (dy > cfg.reachUp || dy < -cfg.reachDown) continue;
-      const d = out(h, p.x, p.z); if (d < -.05 || d > cfg.grabOut) continue;
+      const d = out(h, p.x, p.z); if (d < -.05 || d > (h.out ?? cfg.grabOut)) continue;
       const s = along(h, p.x, p.z); if (s < -.15 || s > h.len + .15) continue;
       const vin = -dot(v.x, v.z, h.n.x, h.n.z), fin = -dot(face.x, face.z, h.n.x, h.n.z);
-      if (vin < -.5 || !(fin > .25 || vin > 1)) continue;   // 壁へ向かっている（向いている）ときだけ
+      if (vin < -.5 || !(fin > .25 || vin > 1 || h.any)) continue;   // 壁へ向かっている（向いている）ときだけ。any＝頭の上を沿って走る桁（丸桁）：沿って走りながら跳んでもつかむ
       const score = Math.abs(dy) + d * .5;
       if (score < bestScore) { bestScore = score; best = { hold: h, s: clampS(h, s, cfg) }; }
     }
@@ -101,8 +104,12 @@
     return { along: al, into, away: -into };
   }
   // 跳び移りの弧：t = 0〜1
-  function hopPoint(from, to, t) {
-    const e = t * t * (3 - 2 * t), lift = .25 + Math.max(0, to.y - from.y) * .2;
+  function hopPoint(from, to, t, arc) {
+    const e = t * t * (3 - 2 * t);
+    // arc 'under'（軒の下から軒先の外へ回り込む）：先に外へ出て、あとから上がる（頭が軒先の下の面をくぐる）。跳び上がらない
+    if (arc === 'reach') return { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, z: from.z + (to.z - from.z) * e };
+    if (arc === 'under') return { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * Math.pow(t, 2.5), z: from.z + (to.z - from.z) * e };
+    const lift = .25 + Math.max(0, to.y - from.y) * .2;
     return { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * (1 - Math.pow(1 - t, 2.2)) + lift * Math.sin(Math.PI * t), z: from.z + (to.z - from.z) * e };
   }
   const hopSeconds = (from, to) => .3 + Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) * .07;
@@ -155,6 +162,7 @@
     const crouch = () => !!(I.keys.KeyC || I.keys.ControlLeft || I.inputState.slideHeld);
     // 取っ手の上が立てる縁か（登り切れるか）：壁の面から奥へ mantleOver の点に、取っ手の高さ −0.15〜+0.6 m の床があり、上に体が入る
     function mantleSpot(h, s) {
+      if (h.mantle === false) return null;
       const p = pointAt(h, s), x = p.x - h.n.x * CFG.mantleOver, z = p.z - h.n.z * CFG.mantleOver;
       let top = -Infinity;
       for (const b of I.near(x, z, x, z)) if (!b.off && b.type !== 'rail' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY > h.y - .15 && b.maxY < h.y + .6 && b.maxY > top) top = b.maxY;
@@ -182,9 +190,21 @@
     function startHop(to, dir) {
       const h = hang.hold, from = { x: c.pos.x, y: c.pos.y, z: c.pos.z }, at = place(to.hold, to.s);
       hop = { from, to: at, target: to, t: 0, dur: hopSeconds(from, at), n: to.hold.n, dir, hand: { ...pointAt(to.hold, to.s), y: to.hold.y } };
+      // 回り込み（corner）：体が向きを変えるので、カメラも行き先の壁へ向ける（「前」＝新しい壁へ、のまま登り切れる。前の取っ手で倒していた向きが「後ろ」になって落ちない）
+      if (dir === 'corner') { hop.arc = 'under'; hop.dur += .08; hop.yaw0 = c.yaw; let d = Math.atan2(to.hold.n.x, to.hold.n.z) - c.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; hop.yawD = d; stats.corners = (stats.corners || 0) + 1; }
       cooldown.set(h.id, now() + .2); hang = null;
-      stats.hops++; if (dir === 'up') stats.hopUps++; else if (dir === 'down') stats.hopDowns++; else stats.hopSides++;
+      stats.hops++; if (dir === 'up') stats.hopUps++; else if (dir === 'down') stats.hopDowns++; else if (dir !== 'corner') stats.hopSides++;
       I.Tt?.jump?.();
+    }
+    // 軒先から離す：塔の外へ落ちずに、軒の下の床へ振り戻る（回り込みの弧を逆に）
+    function startSwingIn() {
+      const h = hang.hold, p = pointAt(h, hang.s), from = { x: c.pos.x, y: c.pos.y, z: c.pos.z }, w = h.swingIn;
+      if (w.s != null && hang.s <= w.s) return false;   // w.s：取っ手に沿って、ここまでは真下が床（ふつうに離す）。その先は床の上まで戻る
+      const q = w.s != null ? place(h, w.s) : { x: p.x - h.n.x * w.in, z: p.z - h.n.z * w.in }, to = { x: q.x, y: w.y + .02, z: q.z };
+      if (!freeAt(to.x, to.y, to.z, c.r * .9)) return false;
+      hop = { from, to, target: null, t: 0, dur: hopSeconds(from, to) + .08, n: h.n, dir: 'in', arc: 'under', back: true, hand: { ...p, y: h.y } };
+      cooldown.set(h.id, now() + .6); hang = null; stats.swingIns = (stats.swingIns || 0) + 1; I.Tt?.jump?.();
+      return true;
     }
     function mantle(spot) {
       const h = hang.hold; cooldown.set(h.id, now() + .6);
@@ -217,6 +237,7 @@
           return true;
         }
         if (it.away > .45) {   // 後ろへ：壁を蹴って、向きを壁の反対へ
+          if (h.swingIn && startSwingIn()) return true;
           if (h.back === 'drop') { stats.drops++; release(h.n.x * .4, 0, h.n.z * .4, 'drop'); return true; }   // 向かいの壁が無い取っ手：後ろへ跳ばず、真下の床へ降りる
           stats.ejects++; I.Tt?.jump?.();
           release(h.n.x * CFG.ejectOut, CFG.ejectUp, h.n.z * CFG.ejectOut, 'eject');
@@ -230,6 +251,7 @@
       if (down) {
         const below = hopTarget(holds, h, hang.s, 'down');
         if (below) { startHop(below, 'down'); return true; }
+        if (h.swingIn && startSwingIn()) return true;
         stats.drops++; release(h.n.x * .9, 0, h.n.z * .9, 'drop'); return true;
       }
       // 壁へ倒し続けて登り切る
@@ -238,9 +260,12 @@
       // 横に伝う
       hang.moving = 0;
       if (Math.abs(it.along) > .25) {
-        const v = CFG.shimmy * Math.max(-1, Math.min(1, it.along / .8)), next = hang.s + v * dt;
+        const v = CFG.shimmy * (h.speed || 1) * Math.max(-1, Math.min(1, it.along / .8)), next = hang.s + v * dt;
         let target = null;
         if (next > h.len - CFG.margin) target = continuation(holds, h, 1); else if (next < CFG.margin) target = continuation(holds, h, -1);
+        // 端まで伝った先が、向きの違う取っ手（軒先）へ続く：回り込む
+        const turn = !target && h.corner && (next > h.len - CFG.margin ? h.corner.b : next < CFG.margin ? h.corner.a : null), k = turn && holds.find(q => q.id === turn);
+        if (k) { const to = { hold: k, s: clampS(k, along(k, c.pos.x, c.pos.z)) }, at2 = place(k, to.s); if (freeAt(at2.x, at2.y, at2.z)) { startHop(to, 'corner'); return true; } }
         const hold2 = target ? target.hold : h, s2 = target ? target.s : clampS(h, next), at = place(hold2, s2);
         if (freeAt(at.x, at.y, at.z)) {
           const moved = Math.hypot(at.x - c.pos.x, at.z - c.pos.z);
@@ -257,9 +282,10 @@
     }
     function stepHop(dt) {
       hop.t += dt;
-      const k = Math.min(1, hop.t / hop.dur), p = hopPoint(hop.from, hop.to, k);
+      const k = Math.min(1, hop.t / hop.dur), p = hop.back ? hopPoint(hop.to, hop.from, 1 - k, hop.arc) : hopPoint(hop.from, hop.to, k, hop.arc);
       c.pos.set(p.x, p.y, p.z); c.vel.set(0, 0, 0); c.onGround = false; c.jumpBuf = 0;
-      if (k >= 1) begin(hop.target, 'hop');
+      if (hop.yawD) c.yaw = hop.yaw0 + hop.yawD * (k * k * (3 - 2 * k));
+      if (k >= 1) { if (hop.target) begin(hop.target, hop.dir === 'reach' ? 'grab' : 'hop'); else { hop = null; release(0, 0, 0, 'drop'); } }
       return true;
     }
     function step(dt) {
@@ -274,6 +300,9 @@
       const face = { x: -Math.sin(c.yaw), z: -Math.cos(c.yaw) };
       const g = findGrab(holds, c.pos, c.vel, dot(face.x, face.z, lastFace.x, lastFace.z) > -.2 ? face : lastFace, CFG, cool);
       if (!g) return false;
+      // soft：体を 1 コマで取っ手へ飛ばさず、短い手伸ばし（0.1〜0.28 s）でつなぐ
+      const at = g.hold.soft && place(g.hold, g.s), far = at ? Math.hypot(at.x - c.pos.x, at.y - c.pos.y, at.z - c.pos.z) : 0;
+      if (far > .12) { hop = { from: { x: c.pos.x, y: c.pos.y, z: c.pos.z }, to: at, target: g, t: 0, dur: Math.min(.28, .08 + .3 * far), n: g.hold.n, dir: 'reach', arc: 'reach', hand: { ...pointAt(g.hold, g.s), y: g.hold.y } }; c.vel.set(0, 0, 0); return true; }
       begin(g, 'grab'); return true;
     }
     // ゲームの体の処理の先頭（塔の筒より前）に入る
