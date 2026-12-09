@@ -6,12 +6,13 @@
 //      requestIdleCallback, so the old idle warm-up (3 ms every 60 ms) needed about 25 s; a run started sooner did
 //      the rest inside the start tap (0.4-0.8 s on the temple map in a desktop browser).
 //   2. weapon supplies: the landing/headroom test per node (weapon-drops.js warm), also done inside the start tap.
+//   2b. the stalker's bigger body on the same leap/drop edges, only when the stalker is on (legacy difficulty).
 //   3. textures already in the scene (gun, hands, body: about 15) are uploaded and their shaders compiled, instead of
 //      on the first drawn frame of the run.
 (() => {
   if (new URLSearchParams(location.search).get('homeWarm') === '0') return;
   const TICK = 40, BUDGET = 8;
-  const stats = { ticks: 0, routing: false, supplies: false, textures: 0, compiles: 0, ms: 0, errors: 0 };
+  const stats = { ticks: 0, routing: false, supplies: false, stalker: false, textures: 0, compiles: 0, ms: 0, errors: 0 };
   let queue = [], scannedAt = -1e9, compiledFor = -1, uploadedSinceCompile = 0;
   const home = () => !window.__hold && window.__skyInternals?.modeRef?.() === 'menu';
   const materialsOf = o => Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
@@ -38,6 +39,10 @@
     try {
       if (!stats.routing) stats.routing = window.skyZombieRouting?.warm?.(BUDGET) !== false;
       if (stats.routing && !stats.supplies) stats.supplies = window.skyWeaponDrops?.warm?.(BUDGET) !== false;
+      // 付きまといが出る設定（自由調整）のときだけ、その体の跳びの判定も（zombie-routing.js warmBody。初回の道の計算が
+      // 120〜180 ms かかっていた。docs/DEAD_ENDS_2026-12-08.md 12-5）。
+      if (stats.supplies && !stats.stalker && window.skyChallenge?.value?.('stalkerOn', true))
+        stats.stalker = window.skyZombieRouting?.warmBody?.({ r: .42, h: 2.4 }, BUDGET) !== false;
       if (performance.now() - begin < BUDGET / 2) {
         if (!queue.length && begin - scannedAt > 2000) { scannedAt = begin; scan(renderer); }
         // One texture per tick: an upload decodes the image, which can take tens of milliseconds on a phone.
