@@ -11,18 +11,28 @@ const probe = () => {
   const s = window.__skyInternals, R = window.__game.debug.renderer, scene = s.ue, camera = s.Se, hex = c => '#' + c.getHexString();
   let sun = null, hemi = null; scene.traverse(o => { if (o.isDirectionalLight && o.castShadow && !sun) sun = o; else if (o.isHemisphereLight && !hemi) hemi = o; });
   const far = window.skyFarScenery?.mesh || null;
-  // Draw from fixed poses along the lane: the count, and where the far scenery sits relative to the camera.
-  const calls = [], offsets = [];
+  // Play out the gun effects of the shader warm-up first (enhancements.js, about 3 s after load: a fake HG and SG shot and
+  // a head hit far below the map; open() waits until it has fired). Its casings, smoke and blood drops are never culled
+  // (the two casings and the blood batch, +3 calls, live longest: 0.8 s of game time) and the game steps them at most 0.05 s
+  // a frame, so on a slow runner (CI, a few frames a second) they were still drawn when one look was read and gone in the
+  // other: 293 -> 299 = +3 for the look and +3 for the warm-up. 30 steps of 0.05 s = 1.5 s outlives every one of them.
+  for (let i = 0; i < 30; i++) window.__gunFx.step(.05);
+  // Draw from fixed poses along the lane: the count (and what was drawn, for the failure message), and where the far
+  // scenery sits relative to the camera.
+  const calls = [], offsets = [], drawn = [];
   for (const x of [0, 60, 140, 240]) {
     camera.position.set(x - 3, 5, 0); camera.lookAt(x + 12, 3, 0); camera.updateMatrixWorld();
-    R.info.reset(); R.render(scene, camera); calls.push(R.info.render.calls);
+    const seen = {}, direct = R.renderBufferDirect;
+    R.renderBufferDirect = function (cam, sc, geometry, material, object) { const k = `${object.name || object.parent?.name || object.type} (${geometry.type})`; seen[k] = (seen[k] || 0) + 1; return direct.apply(this, arguments); };
+    try { R.info.reset(); R.render(scene, camera); } finally { R.renderBufferDirect = direct; }
+    calls.push(R.info.render.calls); drawn.push(seen);
     if (far) offsets.push([+(far.matrixWorld.elements[12] - camera.position.x).toFixed(3), +(far.matrixWorld.elements[14] - camera.position.z).toFixed(3)]);
   }
   // Floor against the block sides at the start roof, top view: read the middle of the frame and a wall beside the lane.
   const floor = window.skyPracticeCourse?.surfaceMaterial;
   return { mood: document.body.dataset.skyMood || null, hasMood: 'skyMood' in window, bg: hex(scene.background), fog: hex(scene.fog.color), sunColor: hex(sun.color), sunIntensity: sun.intensity,
     sky: hex(hemi.color), ground: hex(hemi.groundColor), exposure: R.toneMappingExposure, far: far ? { triangles: window.skyFarScenery.triangles, gap: window.skyFarScenery.gap, cloudY: window.skyFarScenery.cloudY, culled: far.frustumCulled, shadow: far.castShadow || far.receiveShadow } : null,
-    calls, offsets, fallY: s.fallY, town: window.skyGuidedTownLook, floorMap: !!floor?.map, want: window.skyMood ? { haze: '#' + window.skyMood.haze.toString(16).padStart(6, '0'), sun: '#' + window.skyMood.sun.color.toString(16).padStart(6, '0'), sky: '#' + window.skyMood.hemi.sky.toString(16).padStart(6, '0'), ground: '#' + window.skyMood.hemi.ground.toString(16).padStart(6, '0'), exposure: window.skyMood.exposure } : null };
+    calls, drawn, offsets, fallY: s.fallY, town: window.skyGuidedTownLook, floorMap: !!floor?.map, want: window.skyMood ? { haze: '#' + window.skyMood.haze.toString(16).padStart(6, '0'), sun: '#' + window.skyMood.sun.color.toString(16).padStart(6, '0'), sky: '#' + window.skyMood.hemi.sky.toString(16).padStart(6, '0'), ground: '#' + window.skyMood.hemi.ground.toString(16).padStart(6, '0'), exposure: window.skyMood.exposure } : null };
 };
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -37,6 +47,7 @@ const probe = () => {
       await page.goto(base + url);
       await page.waitForFunction(() => window.skyStartReadiness?.ready && document.body.dataset.skyHumanLoaded === 'true');
       await page.waitForTimeout(2500);
+      await page.waitForFunction(() => window.__gunFxWarming === false); // the shader warm-up has fired (see probe)
       return { page, errors, ctx };
     };
     // 1. default: the same dawn as the old town, the far scenery follows the camera
@@ -59,7 +70,8 @@ const probe = () => {
     const b = await open('canyon.html?learn=1&lang=ja&guidedLook=sand');
     const sand = await b.page.evaluate(probe);
     assert.equal(sand.town, false); assert.equal(sand.far, null); assert.equal(sand.mood, null); assert.equal(sand.bg, '#d9ccab'); assert.equal(sand.hasMood, false, 'mood.js is not loaded');
-    town.calls.forEach((n, i) => assert.ok(n - sand.calls[i] <= 4, `draw calls at pose ${i}: ${sand.calls[i]} -> ${n}`));
+    const differ = (was, now) => Object.keys({ ...was, ...now }).filter(k => (was[k] || 0) !== (now[k] || 0)).map(k => `${k}: ${was[k] || 0} -> ${now[k] || 0}`).join('; ');
+    town.calls.forEach((n, i) => assert.ok(n - sand.calls[i] <= 4, `draw calls at pose ${i}: ${sand.calls[i]} -> ${n} (${differ(sand.drawn[i], town.drawn[i])})`));
     assert.deepEqual(b.errors, []);
     await b.ctx.close();
     // 3. the practice ground is untouched. 渓谷の本編（canyon.html?lang=ja）は 12/06 に引退し、旧市街へ転送する（旧市街は朝焼けと遠景がある）ので見ない。
