@@ -62,3 +62,33 @@ const out = { map: 'temple', before: {}, candidates: [...groups].map(([id, cs]) 
   checks: rows.filter(r => r.route === id).map(r => ({ id: r.id, name: r.name, ok: r.ok, notes: r.notes })), metrics: {} })) };
 fs.writeFileSync(path.join(root, 'tools/route-map/candidates-temple.json'), JSON.stringify(out, null, 1));
 for (const r of rows) console.log(`${r.route} ${r.status.padEnd(6)} ${r.id.padEnd(12)} ${r.notes.length ? '要確認：' + r.notes.join('／') : 'ok'}  （${r.ok.join('・')}）`);
+// 12/09 試作：?pagodaChain=traverse の連なり（TEMPLE_CHAIN=traverse node tools/temple/route-design.cjs）。角でつながる取っ手の道をデータだけで確かめる。
+//   最初の取っ手：床から 3.8 m 以内・そこでは登り切れない（高欄）・その縁はふつうのよじ登りも閉じてある（NO_GRAB）
+//   角：続く 2 本の端が 1.0 m 以内・向きが直角（0.45 m 以内は伝って回る・それより離れていれば跳び移る）
+//   登り切る取っ手：外 0.3〜0.8 m の帯に、3.8 m 以内の床が無い（床から直に届かない＝最初の取っ手を飛ばせない）・0.45 m 奥に床がある
+//   手の旅：道の長さ（2〜3 m が目安）と、伝う速さ 1.4 m/s での秒数
+if (R.chain) {
+  const noGrab = (W.NO_GRAB || (W.MAP && W.MAP.NO_GRAB) || []);
+  console.log('\n連なり（?pagodaChain=' + R.chain + '）');
+  const all = R.chainHolds(R.CHAINS), by = id => all.find(h => h.id === id), len = h => Math.hypot(h.b[0] - h.a[0], h.b[1] - h.a[1]), pt = (h, s) => { const L = len(h); return [h.a[0] + (h.b[0] - h.a[0]) * s / L, h.a[1] + (h.b[1] - h.a[1]) * s / L]; };
+  for (const c of R.CHAINS) for (const r of R.chainRoutes([c])) {
+    const notes = [], ok = [], P = r.path.map(st => ({ ...st, h: by(st.hold) })), first = P[0], last = P[P.length - 1];
+    const rise = c.top - r.from[1]; (rise <= 3.8 ? ok : notes).push(`届く ${r2(rise)} m`);
+    (first.h.mantle === false ? ok : notes).push(first.h.mantle === false ? '最初の取っ手では登り切れない（高欄）' : '最初の取っ手で登り切れる（1 手で済む）');
+    const [fx, fz] = pt(first.h, first.a), e = fx + 36 - first.h.n[0] * .1, n = 32 - (fz - first.h.n[1] * .1), closed = noGrab.some(g => e > g.e0 && e < g.e1 && n > g.n0 && n < g.n1 && c.top > g.h0 && c.top < g.h1);
+    (closed ? ok : notes).push(closed ? 'その縁はよじ登りも閉じてある' : 'その縁をふつうによじ登れる（NO_GRAB に無い）');
+    let travel = 0, sec = 0;
+    P.forEach((st, i) => { const d = Math.abs((st.b ?? st.a) - st.a); travel += d; sec += d / 1.4; const nx = P[i + 1]; if (!nx) return;
+      const [ax, az] = pt(st.h, st.b ?? st.a), [bx, bz] = pt(nx.h, nx.a), ends = [st.h.a, st.h.b].flatMap(p => [nx.h.a, nx.h.b].map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))), gap = Math.min(...ends), dot = st.h.n[0] * nx.h.n[0] + st.h.n[1] * nx.h.n[1];
+      const hop = gap >= .45, d2 = Math.hypot(bx - ax, bz - az); travel += d2; sec += hop ? .36 + d2 * .07 : .34;
+      (gap <= 1.0 && Math.abs(dot) < .3 ? ok : notes).push(`角 ${st.hold}→${nx.hold}：端 ${r2(gap)} m・${hop ? '跳び移る' : '伝って回る'}`); });
+    for (const st of P.filter(st => st.h.mantle !== false)) { const reach = new Set(), L = len(st.h);
+      for (let s = 0; s <= L; s += .25) for (const o of [.3, .55, .8]) { const [x, z] = pt(st.h, s); for (const y of floorsAt(x + st.h.n[0] * o, z + st.h.n[1] * o)) if (y < c.top - 1 && c.top - y <= 3.8) reach.add(r2(y)); }
+      (reach.size ? notes : ok).push(reach.size ? `${st.hold} に床から直に届く（${[...reach].join('・')} m）` : `${st.hold} は床から届かない（下に床が無い）`); }
+    const [lx, lz] = pt(last.h, last.b ?? last.a), top = floorsAt(lx - last.h.n[0] * .45, lz - last.h.n[1] * .45).filter(y => y > c.top - .15 && y < c.top + .6);
+    (top.length ? ok : notes).push(top.length ? `登り切り ${r2(Math.max(...top))} m` : '登り切る床が無い');
+    (travel <= 3.6 ? ok : notes).push(`手の旅 ${r2(travel)} m・約 ${r2(sec)} 秒（跳んでつかむ・登り切るを除く）`);
+    ok.push('縦に積んでいない（同じ高さを横へ）');
+    console.log(`R1 chain  ${r.id.padEnd(12)} ${notes.length ? '要確認：' + notes.join('／') : 'ok'}  （${ok.join('・')}）`);
+  }
+}

@@ -13,9 +13,11 @@
   const ON = q !== '0';
   // 12/09 試作（既定は無効）：?pagodaChain=traverse（Node は TEMPLE_CHAIN=traverse）。「手が旅をする」登り＝横の移動と角の向き変えを壁の上で。
   //   評価（シャドウズの感じ）の指摘：どの層も「跳ぶ → 0.3 秒止まる → 登り切る」の同じ 1 手・横の移動 27 m は全部が縁を走る・次の登り口が見えない・降りる道が無い。
-  //   初層 → 二層・二層 → 三層を次の連なりに替える（三層 → 四層・頂は今のまま。全部の桁に「縁でしゃがむと降りてつかむ」を足す）：
+  //   初層 → 二層・二層 → 三層・三層 → 四層を次の連なりに替える（頂は今のまま。全部の桁に「縁でしゃがむと降りてつかむ」を足す）：
   //     切り欠きの帯を走ったまま、突き当たりの縁框（隅の縁の切り口の桁）へ跳んでつかむ → 手で出隅を回る（初層＝伝ったまま／二層＝隅の柱で桁が切れていて跳び移る）
   //     → 縁の外の面の桁（下に床が無い＝下の層からは届かない）→ 高欄の切れ目で登り切る。登り切ると、次の切り欠きの帯が正面にある。
+  //     三層 → 四層は折り返し：南の切り欠きの正面の桁（今の桁。上は高欄）へ跳ぶ → 左へ伝って入隅を回る → 切り口の桁 → 出隅を回る → 縁の外の面 → 登り切ると、頂への張り出しのすぐ脇。
+  //   縁の外の面の桁（down: 'corner'）では、しゃがみ・後ろ＋ジャンプで落ちずに角の内側へ回る＝縁でしゃがむ → 回る → 降りる、が降りる道。
   //   切り欠きの縁は高欄で閉じる（temple-world.js の NO_GRAB。高欄は見た目だけ）。追手も同じ連なりを通る（zombie-hang.js。下の route）。
   const cq = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('pagodaChain') : (typeof process !== 'undefined' && process.env && process.env.TEMPLE_CHAIN) || null;
   const CHAIN_ON = ON && cq === 'traverse';
@@ -35,15 +37,26 @@
       holds: [{ id: 'tr2n-end', a: [25.3, -3], b: [23.7, -3], n: [0, 1], mantle: false }, { id: 'tr2n-out', a: [23.7, -3], b: [23.7, -5], n: [-1, 0], side: false, lower: true }],
       route: { from: [24.9, 7.6, -2.1], to: [24.2, 10.6, -3.6], path: [{ hold: 'tr2n-end', a: .5, b: 1.38 }, { hold: 'tr2n-out', a: .22, b: .6 }] } },
   ];
-  const chainHolds = list => list.flatMap(c => c.holds.map(h => ({ ...CH, ...h, y: c.top, group: c.id, corner: c.id })));
-  const chainRoutes = list => list.map(c => ({ id: c.id + '-climb', ...c.route }));
+  // 三層 → 四層：正面の桁 1 本（今の pg3 と同じ場所・上は高欄）の両端から、入隅 → 切り口 → 出隅 → 縁の外の面。西は頂への張り出しの脇に、東は峰からのジップの着く側に登り切る
+  CHAINS.push({ id: 'tr3', line: 'R1', tier: 3, name: '五重塔 三層 → 四層（南の切り欠きの正面の桁 → 入隅 → 切り口 → 出隅を回る。西・東）', floor: 10.6, top: 13.6,
+    holds: [{ id: 'tr3-in', a: [27, 4.5], b: [33, 4.5], n: [0, 1], mantle: false },
+      { id: 'tr3w-end', a: [27, 4.5], b: [27, 6], n: [1, 0], mantle: false }, { id: 'tr3w-out', a: [27, 6], b: [25, 6], n: [0, 1], side: false, lower: true },
+      { id: 'tr3e-end', a: [33, 4.5], b: [33, 6], n: [-1, 0], mantle: false }, { id: 'tr3e-out', a: [33, 6], b: [35, 6], n: [0, 1], side: false, lower: true }],
+    corners: [['tr3-in', 'b0', 'tr3w-end'], ['tr3w-end', 'b', 'tr3w-out'], ['tr3-in', 'b', 'tr3e-end'], ['tr3e-end', 'b', 'tr3e-out']],
+    // 追手の体（半径 0.3）は、入隅では両方の壁から 0.36 m 離す（人は 0.22）
+    routes: [{ id: 'tr3w-climb', from: [28.2, 10.6, 5.25], to: [26.4, 13.6, 5.5], path: [{ hold: 'tr3-in', a: .9, b: .36 }, { hold: 'tr3w-end', a: .36, b: 1.28 }, { hold: 'tr3w-out', a: .22, b: .6 }] },
+      { id: 'tr3e-climb', from: [31.8, 10.6, 5.25], to: [33.6, 13.6, 5.5], path: [{ hold: 'tr3-in', a: 5.1, b: 5.64 }, { hold: 'tr3e-end', a: .36, b: 1.28 }, { hold: 'tr3e-out', a: .22, b: .6 }] }] });
+  // 縁の外の面の桁（lower: true）は、下に床が無い：しゃがみ・後ろ＋ジャンプで落ちずに角の内側へ回る（down: 'corner'）
+  const chainHolds = list => list.flatMap(c => c.holds.map(h => ({ ...CH, ...h, y: c.top, group: c.id, corner: c.id, down: h.lower ? 'corner' : null })));
+  const chainRoutes = list => list.flatMap(c => c.routes || [{ id: c.id + '-climb', ...c.route }]);
   // 高欄（見た目だけ）：切り欠きの縁（正面と両端）と、登り切る口の両脇の外周。[層の高さ, x0, z0, x1, z1]
   const RAILS = [
     [7.6, 27, -4.5, 33, -4.5], [7.6, 27, -6, 27, -4.5], [7.6, 33, -6, 33, -4.5], [7.6, 23.7, -6, 25, -6], [7.6, 35, -6, 36, -6],
     [10.6, 25.5, -3, 25.5, 3], [10.6, 23.7, -3, 25.5, -3], [10.6, 23.7, 3, 25.5, 3], [10.6, 23.7, -6, 23.7, -5], [10.6, 23.7, 5.5, 23.7, 6],
+    [13.6, 27, 4.5, 33, 4.5], [13.6, 27, 4.5, 27, 6], [13.6, 33, 4.5, 33, 6], [13.6, 23.7, 6, 25, 6], [13.6, 35, 6, 36, 6],
   ];
   // 軒の瓦の帯を切る所（設計の座標 [層の高さ, e0, e1, n0, n1]。temple-world.js の軒）：縁の外の面の桁にぶら下がる体が、帯に埋まらないように
-  const EAVE_CUTS = [[7.6, 60.6, 63.4, 37.5, 38.5], [7.6, 68.6, 71.4, 37.5, 38.5], [10.6, 59.2, 60.2, 26.1, 28.9], [10.6, 59.2, 60.2, 34.6, 37.4]];
+  const EAVE_CUTS = [[7.6, 60.6, 63.4, 37.5, 38.5], [7.6, 68.6, 71.4, 37.5, 38.5], [10.6, 59.2, 60.2, 26.1, 28.9], [10.6, 59.2, 60.2, 34.6, 37.4], [13.6, 60.6, 63.4, 25.5, 26.5], [13.6, 68.6, 71.4, 25.5, 26.5]];
   // 塔の取っ手で「後ろ＋ジャンプ」（12/09）：ふつうの後ろ跳び（外へ 6.2・上へ 5.6 m/s＝向かいの壁へ跳ぶ技）だと、奥行き 1.5 m の縁を越えて塔から落ち、
   // 登った分を全部失った。塔には向かいの壁が無いので、跳ばずに真下の縁へ降りる（しゃがみで離すのと同じ）。
   const BACK = 'drop';
@@ -97,7 +110,7 @@
   const toHolds = list => list.flatMap(s => s.holds.map(h => { const [t0, t1] = span(s, h); return { id: h.id, a: at(s, t0), b: at(s, t1), y: h.y, n: s.n, kind: h.kind === 'eave' ? 'eave' : 'sill', group: s.id, back: s.back, side: s.side, cam: s.cam }; }));
   const toRoutes = list => list.map(s => ({ id: s.id + '-climb', from: s.route.from, to: s.route.to,
     path: s.holds.map(h => { const [t0, t1] = span(s, h); return { hold: h.id, a: h.a ?? s.route.a ?? (t1 - t0) / 2 }; }) }));
-  const built = ON ? SITES.filter(s => s.status === 'build' && !(CHAIN_ON && (s.id === 'pagoda-1' || s.id === 'pagoda-2'))) : [];
+  const built = ON ? SITES.filter(s => s.status === 'build' && !(CHAIN_ON && /^pagoda-[123]$/.test(s.id))) : [];
   const chains = CHAIN_ON ? CHAINS : [];
   const api = { on: ON, SITES, built: built.map(s => s.id).concat(chains.map(c => c.id)), toHolds, toRoutes, at, span, dress: 0,
     chain: CHAIN_ON ? 'traverse' : null, CHAINS, chainHolds, chainRoutes, eaveCuts: CHAIN_ON ? EAVE_CUTS : [], rails: CHAIN_ON ? RAILS : [] };
@@ -105,7 +118,7 @@
   if (typeof window === 'undefined') return;
   root.SKY_TEMPLE_ROUTES = api;
   if (!built.length) return;
-  // 試作：残した桁（三層 → 四層・頂）にも「縁でしゃがむと降りてつかむ」
+  // 試作：残した桁（頂）にも「縁でしゃがむと降りてつかむ」
   root.SKY_HANG_HOLDS = (root.SKY_HANG_HOLDS || []).concat(toHolds(built).map(h => CHAIN_ON ? { ...h, lower: true } : h), chainHolds(chains));
   root.SKY_HANG_ROUTES = (root.SKY_HANG_ROUTES || []).concat(toRoutes(built), chainRoutes(chains));
   // 見た目（当たりなし）。軒の桁：上の層の縁の外の面に朱の桁、その下に組物（斗）を 0.7 m おき。寺の材料（朱の木）だけで、よその材料は足さない。
@@ -133,8 +146,10 @@
         for (const t of L > 1.6 ? [.12, .5, .88] : [.15, .85]) put(ax + (bx - ax) * t + h.n[0] * .08, c.top - .34, az + (bz - az) * t + h.n[1] * .08, alongX ? .26 : .16, .22, alongX ? .16 : .26, bracket);
       }
       // 出隅：2 本の桁の端を受ける隅の斗（端が離れている角＝隅の柱の筋は、桁より太い受け）
-      const e = c.holds[0].b, o = c.holds[1].a, gap = Math.hypot(e[0] - o[0], e[1] - o[1]), cx = (e[0] + o[0]) / 2 + (c.holds[0].n[0] + c.holds[1].n[0]) * .1, cz = (e[1] + o[1]) / 2 + (c.holds[0].n[1] + c.holds[1].n[1]) * .1;
-      if (gap > .3) { put(cx, c.top - .16, cz, .46, .5, .62, bracket); put(cx, c.top + .14, cz, .3, .12, .46, vermilion); } else put(cx, c.top - .3, cz, .3, .3, .3, bracket);
+      const byId = id => c.holds.find(h => h.id === id);
+      for (const [i0, end, i1] of c.corners || [[c.holds[0].id, 'b', c.holds[1].id]]) { const h0 = byId(i0), h1 = byId(i1);
+        const e = end === 'b0' ? h0.a : h0.b, o = h1.a, gap = Math.hypot(e[0] - o[0], e[1] - o[1]), cx = (e[0] + o[0]) / 2 + (h0.n[0] + h1.n[0]) * .1, cz = (e[1] + o[1]) / 2 + (h0.n[1] + h1.n[1]) * .1;
+        if (gap > .3) { put(cx, c.top - .16, cz, .46, .5, .62, bracket); put(cx, c.top + .14, cz, .3, .12, .46, vermilion); } else put(cx, c.top - .3, cz, .3, .3, .3, bracket); }
     }
     for (const [y, x0, z0, x1, z1] of api.rails) {
       const L = Math.hypot(x1 - x0, z1 - z0), alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, n = Math.max(1, Math.round(L / 1.0));

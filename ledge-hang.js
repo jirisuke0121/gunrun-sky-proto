@@ -46,8 +46,10 @@
     let nx = h.n[0], nz = h.n[1]; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
     return { id: h.id ?? 'h' + i, a: { x: ax, z: az }, b: { x: bx, z: bz }, y: h.y, n: { x: nx, z: nz }, t: { x: tx, z: tz }, len,
       kind: h.kind || 'ledge', top: h.top ?? null, group: h.group ?? null, look: h.look ?? null,
-      back: h.back ?? null, side: h.side ?? null, cam: h.cam ?? null,
-      corner: h.corner ?? null, mantle: h.mantle ?? null, over: h.over ?? null, lower: h.lower ?? null };   // 12/09 試作：corner＝同じ名前の取っ手と角でつながる／mantle: false＝上が高欄で登り切れない／over＝登り切る足の位置（面から奥へ）／lower: true＝上の縁でしゃがむと、降りてつかむ   // back: 'drop'＝後ろへ跳ばず、真下へ降りる／side: false＝横へ跳び出さない（12/09。塔の上で後ろ・横へ跳ぶと塔から落ちた）／cam: 'low'＝ぶら下がる間、カメラを腰の高さへ下げる（dash-boost.js）
+      back: h.back ?? null, side: h.side ?? null, cam: h.cam ?? null,   // back: 'drop'＝後ろへ跳ばず、真下へ降りる／side: false＝横へ跳び出さない（12/09。塔の上で後ろ・横へ跳ぶと塔から落ちた）／cam: 'low'＝ぶら下がる間、カメラを腰の高さへ下げる（dash-boost.js）
+      // 12/09 試作（付いていなければ前と同じ）：corner＝同じ名前の取っ手と角でつながる／mantle: false＝上が高欄で登り切れない／over＝登り切る足の位置（面から奥へ）
+      //   lower: true＝上の縁でしゃがむと、降りてつかむ／down: 'corner'＝下に床が無い取っ手。しゃがみ・後ろ＋ジャンプは、落ちずに角の内側の取っ手へ回る
+      corner: h.corner ?? null, mantle: h.mantle ?? null, over: h.over ?? null, lower: h.lower ?? null, down: h.down ?? null };
   }
   const along = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.t.x, h.t.z);
   const out = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.n.x, h.n.z);
@@ -93,8 +95,8 @@
     return best;
   }
   // 角を回る道の途中の点：出隅（進む向きが先の壁の外向きと同じ）は角から外へふくらむ。入隅はまっすぐ。
-  function cornerVia(h, sFrom, k, sTo, cfg = CFG) {
-    const from = place(h, sFrom, cfg), to = place(k, sTo, cfg), dh = sFrom > h.len / 2 ? 1 : -1;
+  function cornerVia(h, sFrom, k, sTo, cfg = CFG, dh = sFrom > h.len / 2 ? 1 : -1) {   // dh＝今の取っ手のどちらの端の角か（+1 は b）。省くと近い端
+    const from = place(h, sFrom, cfg), to = place(k, sTo, cfg);
     const eh = dh > 0 ? h.b : h.a, o = out(k, eh.x, eh.z), cx = eh.x - k.n.x * o, cz = eh.z - k.n.z * o;   // 角＝今の取っ手の端を、先の壁の面へ下ろした点（柱で切れた角でも、壁の角）
     const convex = dot(h.t.x * dh, h.t.z * dh, k.n.x, k.n.z) > .5;
     return convex ? { x: cx + (h.n.x + k.n.x) * cfg.cornerOut, y: (from.y + to.y) / 2, z: cz + (h.n.z + k.n.z) * cfg.cornerOut } : { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2, z: (from.z + to.z) / 2 };
@@ -205,6 +207,8 @@
       return { x: -s * f + co * r, z: -co * f - s * r, mag: Math.min(1, Math.hypot(f, r)), f, r };
     }
     const crouch = () => !!(I.keys.KeyC || I.keys.ControlLeft || I.inputState.slideHeld);
+    // 12/09 試作の取っ手（corner・lower）が 1 本でもあるか。無ければ（既定の町・寺）、しゃがみの押しはぶら下がりの間も前と同じに残す
+    const proto = () => holds.some(h => h.corner || h.lower === true);
     // 取っ手の上が立てる縁か（登り切れるか）：壁の面から奥へ mantleOver の点に、取っ手の高さ −0.15〜+0.6 m の床があり、上に体が入る
     function mantleSpot(h, s) {
       if (h.mantle === false) return null;   // 上が高欄（12/09 試作）
@@ -253,9 +257,18 @@
       const y0 = Math.atan2(-h.t.x * d, -h.t.z * d), y1 = Math.atan2(-k.t.x * cn.sign, -k.t.z * cn.sign);
       const turn = { phi: turnLeft() + wrap(y1 - y0), yaw0: c.yaw };
       hop = { from, to: at, target: cn, t: 0, dur: mode === 'walk' ? CFG.cornerTurn : hopSeconds(from, at) + .06, n: k.n, n0: h.n, dir: d > 0 ? 'right' : 'left',
-        via: cornerVia(h, hang.s, k, cn.s), corner: mode, turn, hand: { ...pointAt(k, cn.s), y: k.y } };
+        via: cornerVia(h, hang.s, k, cn.s, CFG, d), corner: mode, turn, hand: { ...pointAt(k, cn.s), y: k.y } };
       cooldown.set(h.id, now() + .2); hang = null;
       if (mode === 'walk') stats.corners++; else { stats.cornerHops++; stats.hops++; I.Tt?.jump?.(); }
+    }
+    // 下に床が無い取っ手（縁の外の面。down: 'corner'）：しゃがみ・後ろ＋ジャンプは、落ちずに、角の内側の取っ手へ回る（12/09 試作）。
+    // 内側の取っ手の下は床なので、もう一度しゃがむと下の層に降りる＝縁でしゃがむ → 回る → 降りる、が塔の「降りる道」になる
+    function cornerBack() {
+      const h = hang.hold; if (h.down !== 'corner') return false;
+      for (const e of hang.s < h.len / 2 ? [-1, 1] : [1, -1]) { const cn = cornerNext(holds, h, e); if (!cn) continue;
+        const at = place(cn.hold, cn.s); if (!freeAt(at.x, at.y, at.z)) continue;
+        startCorner(cn, 'hop', e); hop.noDown = true; stats.cornerBacks = (stats.cornerBacks || 0) + 1; return true; }
+      return false;
     }
     // 縁の上でしゃがむ：真下の取っ手へ降りてつかむ（12/09 試作。追手の「降りてぶら下がる」と同じ動き）
     function startLower(g) {
@@ -277,9 +290,12 @@
       // 追手につかまれた（ライフが減った）：手が離れて落ちる（12/08。zombie-hang.js がぶら下がる人に手を届かせる）
       if (hang.life != null && c.life < hang.life && root.skyZombieHang?.playerTarget) { stats.pulled = (stats.pulled || 0) + 1; release(h.n.x * .8, 0, h.n.z * .8, 'drop'); return true; }
       hang.life = c.life;
-      const m = stick(turnLeft()), jump = c.jumpBuf > 0; c.jumpBuf = 0; c.crouchPressed = false;
+      const m = stick(turnLeft()), jump = c.jumpBuf > 0; c.jumpBuf = 0; if (proto()) c.crouchPressed = false;
       let it = intent(h, m.x, m.z);
       if (hang.latch) { const l = Math.hypot(m.f, m.r); if (l > .3 && (m.f * hang.latch.f + m.r * hang.latch.r) / l > .8 && mantleSpot(h, hang.s)) it = { along: 0, into: m.mag, away: -m.mag }; else hang.latch = null; }
+      // 角でつながる取っ手（12/09 試作）：角を回ってきたあと、カメラが壁に対して斜めでも、「前」だけを倒していれば「壁へ＝登る」と読む
+      // （前だけ＝入力の前後が 9 割以上。斜めのカメラだと同じ「前」が半分「横」になり、登らずに来た角へ戻っていた）。登り切れる取っ手だけ。
+      if (h.corner && !hang.latch) { const l = Math.hypot(m.f, m.r); if (l > .3 && m.f / l > .9 && it.into > .3 && mantleSpot(h, hang.s)) it = { along: 0, into: m.mag, away: -m.mag }; }
       if (hang.noDown && !crouch()) hang.noDown = false;   // 縁から降りたときのしゃがみは、いちど離すまで「離す」に数えない
       const down = crouch() && !hang.noDown;
       // 跳ぶ
@@ -296,6 +312,7 @@
           return true;
         }
         if (it.away > .45) {   // 後ろへ：壁を蹴って、向きを壁の反対へ
+          if (cornerBack()) return true;
           if (h.back === 'drop') { stats.drops++; release(h.n.x * .4, 0, h.n.z * .4, 'drop'); return true; }   // 向かいの壁が無い取っ手：後ろへ跳ばず、真下の床へ降りる
           stats.ejects++; I.Tt?.jump?.();
           release(h.n.x * CFG.ejectOut, CFG.ejectUp, h.n.z * CFG.ejectOut, 'eject');
@@ -309,6 +326,7 @@
       if (down) {
         const below = hopTarget(holds, h, hang.s, 'down');
         if (below) { startHop(below, 'down'); return true; }
+        if (cornerBack()) return true;
         stats.drops++; release(h.n.x * .9, 0, h.n.z * .9, 'drop'); return true;
       }
       // 壁へ倒し続けて登り切る
@@ -341,8 +359,8 @@
     function stepHop(dt) {
       hop.t += dt;
       const k = Math.min(1, hop.t / hop.dur), p = hop.via ? viaPoint(hop.from, hop.to, hop.via, k) : hop.lower ? lowerPoint(hop.from, hop.to, k) : hopPoint(hop.from, hop.to, k);
-      c.pos.set(p.x, p.y, p.z); c.vel.set(0, 0, 0); c.onGround = false; c.jumpBuf = 0; c.crouchPressed = false;
-      if (k >= 1) { const turn = hop.turn, low = hop.lower; begin(hop.target, 'hop'); if (turn) hang.turn = turn; if (low) hang.noDown = true; }
+      c.pos.set(p.x, p.y, p.z); c.vel.set(0, 0, 0); c.onGround = false; c.jumpBuf = 0; if (proto()) c.crouchPressed = false;
+      if (k >= 1) { const turn = hop.turn, low = hop.lower || hop.noDown; begin(hop.target, 'hop'); if (turn) hang.turn = turn; if (low) hang.noDown = true; }
       return true;
     }
     function step(dt) {
