@@ -3,7 +3,8 @@
 //   1. 既定は新しい選び方（edge）。?dodgePlan=old で前。
 //   2. 群れ（正面に 3 体の列）：新しい選び方の余裕は 0.6 s 以上で、前より 0.5 s 以上長い。近くの追手は空振りでよろける（前はよろけない）。
 //      技は走りより速くない（6 m/s）・噛まれない。
-//   3. 段のそば（旧市街）：高さの違う着地点（段の上）へ着く。そこは追手の経路の点がある（安全地帯ではない）・立っている。余裕は前より 1 s 以上長い。
+//   3. 段のそば（旧市街）：高さの違う着地点（段の上）へ着く。そこは追手の経路の点がある（安全地帯ではない）・立っている。余裕は前より 0.6 s 以上長い。
+//      比べるのは、前の選び方が同じ高さに着く場面（入口の「段の上へ離す」と同じ探し方の候補から、前の選び方で動かして選ぶ）。
 //   4. 相手が 1 体だけなら、技も着地点も前と同じ（入口の場面：正面・横・後ろから 1 体）。
 //   5. 蹴りの巻き込み：蹴り飛ばした相手の先の列（5 m 先まで）も倒れる（着地の時点でのよろけが、空振りだけの 0.6 s より長い）。前は倒れない。
 const assert = require('node:assert/strict');
@@ -106,6 +107,14 @@ const pages = (process.env.PAGES || 'index.html,temple.html').split(',');
           let st = seed >>> 0; Math.random = () => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
           return D.place(spec);
         }, after);
+        // 段の場面の候補：入口の「段の上へ離す」（packSpot('ledge')）と同じ探し方・同じ条件で、skip の足場点を除いた次の 1 か所。
+        // skip が空なら packSpot('ledge') と同じ所（探す順も乱数も同じ）。入口の場面と覚えた場所には触らない（仮の名前で探して消す）。
+        let ledgeN = 0;
+        window.__ledgeSpot = skip => {
+          const P = D.packs.ledge, kind = `ledge-test-${++ledgeN}`;
+          D.packs[kind] = { ...P, want: (choice, to, at, margin) => !skip.some(q => Math.hypot(q.x - at.x, q.y - at.y, q.z - at.z) < 1e-3) && P.want(choice, to, at, margin) };
+          try { return D.packSpot(kind); } finally { delete D.packs[kind]; }
+        };
       });
       const run = (mode, kind, seed, after) => p.evaluate(([m, k, sd, a]) => window.__scene(m, k, sd, a), [mode, kind, seed, after]);
       const res = out[page] = {};
@@ -135,8 +144,23 @@ const pages = (process.env.PAGES || 'index.html,temple.html').split(',');
       }
 
       // 3. 段のそば（旧市街だけ。寺は、置く瞬間の 0.03 m のずれで段の技にならない場所しか見つかっていない）。
+      // 比べる相手は「前の選び方が同じ高さに着く」場面。場所は入口と同じ探し方（新しい選び方で段が選ばれ、3 回動かして 3 回とも段に着く所）で、
+      // 前の選び方で実際に動かして同じ高さに着く最初の所を使う（巻き込みの場面 5 と同じく、見積もりだけでは決めない）。
+      // 12/08：地図が変わると最初に見つかる所が変わり、93fddd2 では「平らな着地の候補が無く、前の選び方ではかわしが出ない」所になって
+      // 比べられなかった（差が段の分だけにならない）。そういう所は飛ばして次の候補へ。見つからなければ失敗。
       if (page === 'index.html') {
-        const o = await run('old', 'ledge', 1, 4), n = await run('edge', 'ledge', 1, 4);
+        const scene = (mode, spot) => p.evaluate(([m, q]) => window.__place(m, { ...q, kind: 'ledge', fresh: true }, 1, 4), [mode, spot]);
+        const skipped = [];
+        let spot = null, o = null;
+        while (!spot && skipped.length < 8) {
+          const sp = await p.evaluate(skip => window.__ledgeSpot(skip), skipped.map(q => q.at));
+          if (!sp) break;
+          const r = await scene('old', sp);
+          if (r?.kind && Math.abs(r.dy) < .3) { spot = sp; o = r; } else skipped.push({ at: sp.at, old: [r?.kind, r?.dy, r?.hurt] });
+        }
+        res.ledgeSkipped = skipped;
+        assert.ok(spot, `段：前の選び方が同じ高さに着く場所がある（飛ばした候補 ${JSON.stringify(skipped)}）`);
+        const n = await scene('edge', spot);
         res.ledge = { old: [o?.kind, o?.gap, o?.dy], new: [n?.kind, n?.gap, n?.dy, n?.choice?.respite, n?.choice?.flat] };
         assert.ok(o && n && n.kind, `段：場面が作れて、かわしが出る ${JSON.stringify([o, n]).slice(0, 600)}`);
         assert.equal(n.choice.terrain, true, '段：高さの違う着地点が選ばれる');

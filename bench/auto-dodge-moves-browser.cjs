@@ -53,6 +53,9 @@ const port = Number(process.env.SKY_TEST_PORT || 18901), base = `http://127.0.0.
           const put = (z, f, sd, extra = {}) => { z.pos.set(home.x + fx * f + sx * sd, home.y, home.z + fz * f + sz * sd); z.vel.set(0, 0, 0);
             Object.assign(z, { stun: 0, atkT: 0, atkCD: 5, act: null, stalker: false, dead: false, biteHold: false, biteCrowd: false, fall: null }, extra); };
           for (const z of Z) put(z, -30, 30);
+          // 場面に用意した 3 体のほかの追手を消す（12/09）。湧きを止めていても途中で 1 体湧くことがあり、14 m 以内に来た回は
+          // 「越える」の余裕が 2.0 → 1.3 秒に下がって、余裕で技を選ぶ決まりどおり前転が選ばれ、検査が落ちていた（CI でときどき）。
+          for (const z of s.Jt) if (!z.dead && !Z.includes(z)) z.dead = true;
           let wall = null;
           if (kind === 'wall') {
             // A tall wall 1 m to the east (+X), 6 m wide, 4 m high. The attacker comes from the front.
@@ -98,6 +101,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18901), base = `http://127.0.0.
             c.pos.set(home.x, home.y, home.z); c.vel.set(0, 0, 0); c.yaw = 0; c.state = 'normal'; c.onGround = true; c.invuln = 0;
             const put = (z, f, sd) => { z.pos.set(home.x + sd, home.y, home.z - f); z.vel.set(0, 0, 0); Object.assign(z, { stun: 0, atkT: 0, atkCD: 5, act: null, dead: false, biteHold: false }); };
             for (const z of Z) put(z, -30, 30);
+            for (const z of s.Jt) if (!z.dead && !Z.includes(z)) z.dead = true;   // 場面の 3 体のほかは消す（上と同じ）
             let wall = null;
             if (kind === 'wall') { wall = { x0: home.x + 1, x1: home.x + 1.6, z0: home.z - 3, z1: home.z + 3 };
               s.oe = (x, y, z, r, h) => (x + r > wall.x0 && x - r < wall.x1 && z + r > wall.z0 && z - r < wall.z1 && y < home.y + 4 && y + h > home.y) ? false : window.__realFree(x, y, z, r, h); }

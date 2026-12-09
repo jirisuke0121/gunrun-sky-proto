@@ -43,9 +43,9 @@ jobs:
       - name: All authored ladders with solo, crowd, entrance and exit blockers
         run: |
           node bench/zombie-ascent-browser.cjs
-          # 大物・付きまといは旧市街だけ。寺のはしご 1（x -35, z 14）は、付きまといが登り口の手前で行き来をくり返し、大物 1 体も 3 m 手前で跳ぶ・降りるをくり返す（12/08 の経路の前から。docs/DEAD_ENDS_2026-12-08.md 9 章。直したら ASCENT_MAPS を外す）
-          ASCENT_MAPS=index ASCENT_ARCHETYPE=boss ASCENT_COUNTS=8 ASCENT_MODES=free ASCENT_OUT=browser-evidence/ascent-boss node bench/zombie-ascent-browser.cjs
-          ASCENT_MAPS=index ASCENT_ARCHETYPE=stalker ASCENT_COUNTS=1 ASCENT_MODES=free ASCENT_OUT=browser-evidence/ascent-stalker node bench/zombie-ascent-browser.cjs
+          # 大物・付きまといは両方の地図（寺のはしご 1 の行き来は 12/08 夜に直した。docs/DEAD_ENDS_2026-12-08.md 11 章）
+          ASCENT_ARCHETYPE=boss ASCENT_COUNTS=8 ASCENT_MODES=free ASCENT_OUT=browser-evidence/ascent-boss node bench/zombie-ascent-browser.cjs
+          ASCENT_ARCHETYPE=stalker ASCENT_COUNTS=1 ASCENT_MODES=free ASCENT_OUT=browser-evidence/ascent-stalker node bench/zombie-ascent-browser.cjs
       - name: Regress reported stalls on narrow roofs, entries and disconnected cells
         run: AUDIT_SET=recovery node bench/pursuit-audit.cjs
       - uses: actions/upload-artifact@v4

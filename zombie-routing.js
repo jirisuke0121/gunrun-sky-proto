@@ -127,6 +127,23 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     return entry;
   }
   const usable = edge => entryFor(edge).valid;
+  // 体の大きさを変えて同じ確かめをする（付きまといは半径 0.42・高さ 2.4 m）。ふつうの体で通る辺だけを、体ごとに 1 回ずつ確かめて覚える
+  // （周りの箱が変わったら確かめ直す）。踏み切りの床に体が乗るか（startTraversal と同じ landing）と、体の通り道（sweep）。
+  // 12/09、付きまといが体の大きさで断られる跳びを道に選び、縁から歩いて落ちるのを防ぐ（docs/DEAD_ENDS_2026-12-08.md 12 章）。
+  const bodyCache = new WeakMap();
+  function usableFor(edge, body) {
+    if (!owns(edge)) return true;
+    const entry = entryFor(edge);
+    if (!entry.valid) return false;
+    let memo = bodyCache.get(edge);
+    if (!memo || memo.sig !== entry.sig || memo.r !== body.r || memo.h !== body.h) {
+      const from = nodes[edge.from], to = nodes[edge.to];
+      memo = { sig: entry.sig, r: body.r, h: body.h,
+        valid: (edge.gap || landing(from, body.r)) && sweep(body, action({ ...from, y: from.y + .003 }, to, edge.kind, edge)) };
+      bodyCache.set(edge, memo);
+    }
+    return memo.valid;
+  }
   function edgeCost(edge) {
     if (edge?.kind === 5) return window.skyZombieLadders?.edgeCost(edge) ?? null;
     if (!owns(edge)) return null;
@@ -264,5 +281,18 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     }
     return true;
   }
-  return { config, stats, owns, edgeCost, validateFresh: validate, warm, afterPick, waypoint, directChase, startTraversal, beforeStep, sweep, queueDelay };
+  // 付きまといの体の跳びの判定もホームで先に済ませる（12/09、docs/DEAD_ENDS_2026-12-08.md 12-5。home-warm.js）。
+  let bodyWarmAt = 0, bodyWarmEpoch = -1;
+  function warmBody(body, budgetMs = 3) {
+    if (!active()) return true;
+    if (bodyWarmEpoch !== cacheEpoch) { bodyWarmEpoch = cacheEpoch; bodyWarmAt = 0; }
+    const begin = performance.now();
+    while (bodyWarmAt < edges.length) {
+      const edge = edges[bodyWarmAt++];
+      if (edge && (edge.kind === 6 || edge.kind === 7)) usableFor(edge, body);
+      if ((bodyWarmAt & 15) === 0 && performance.now() - begin >= budgetMs) return false;
+    }
+    return true;
+  }
+  return { config, stats, owns, edgeCost, usableFor, warmBody, validateFresh: validate, warm, afterPick, waypoint, directChase, startTraversal, beforeStep, sweep, queueDelay };
 }

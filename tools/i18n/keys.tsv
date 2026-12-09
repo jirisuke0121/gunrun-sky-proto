@@ -1077,6 +1077,7 @@
 1076	技で衝撃玉+1	Shockwave +1 for the move
 1077	分身が噛まれて消えた	The decoy was bitten and vanished
 1078	合図に合わせてジャンプ	Jump on the warning sign
+1079	合図に合わせてかわした	Dodged on the warning sign
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

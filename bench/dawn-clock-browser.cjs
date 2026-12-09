@@ -25,6 +25,15 @@ const state=p=>p.evaluate(()=>{const g=window.__skyInternals,S=g.ue;return{t:g.z
  sunline:window.skySunlit?.height.value,sunK:window.skySunlit?.strength.value,cssP:getComputedStyle(document.getElementById('vignette')||document.documentElement).getPropertyValue('--dawn-p').trim(),smoke:window.skyDawn?.state?.smoke,
  lights:(()=>{const l=window.skyFarScenery?.lights;return l?{visible:l.visible,opacity:l.material.opacity,count:window.skyFarScenery.lightCount,triangles:l.geometry.attributes.position.count/3,named:l.name}:null})()}});
 const luma=h=>.2126*(h>>16&255)+.7152*(h>>8&255)+.0722*(h&255);
+// Wait `ms` AND `n` animation frames of the page after changing the clock. dawn-clock.js / dawn.js only move the sky in
+// requestAnimationFrame, and with three town pages open under SwiftShader a page draws 1-2 frames a second (gaps up to
+// 2.5 s measured 12/08): a 250 ms wait could pass with no frame, the sample was then the previous step's sky (CI on 12/08:
+// "the dawn band is gone at full dawn" read the 119 s band). Two frames: the game ends the run in the first (z.t >= 120),
+// dawn.js starts the clear's pulse in the second, so the pulse wait that follows sees it. Callbacks run in request order,
+// so the page's own loops have run before ours in each frame.
+const settle=(p,ms,n=2)=>p.evaluate(([ms,n])=>Promise.race([
+ Promise.all([new Promise(r=>setTimeout(r,ms)),new Promise(r=>{const f=()=>--n?requestAnimationFrame(f):r();requestAnimationFrame(f)})]),
+ new Promise((_,no)=>setTimeout(()=>no(Error('no animation frame for 30 s')),30000))]),[ms,n]);
 async function dark(p,view){
  return p.evaluate(v=>new Promise(resolve=>{
   const g=window.__skyInternals,r=window.__game.debug.renderer;
@@ -46,7 +55,7 @@ async function dark(p,view){
   assert.equal(full.p,undefined,'?clock=0 has no clock');assert.equal(full.ambient,1.95);assert.equal(full.fog,0xf6b78e);
   assert.ok(full.lights&&full.lights.visible===false,'without the clock the far lights stay hidden (the plain dawn is day)');
   await clock.p.waitForFunction(()=>window.skyDawnClock);
-  await clock.p.evaluate(()=>{window.__skyInternals.z.t=0});await clock.p.waitForTimeout(400);
+  await clock.p.evaluate(()=>{window.__skyInternals.z.t=0});await settle(clock.p,400);
   const start=await state(clock.p);
   assert.ok(start.p<.45,'the run starts before dawn: '+start.p); // dawn.js starts easy at .4, normal (this page) at .18, hard at 0 (bench/dawn.test.cjs)
   assert.ok(luma(start.fog)<luma(full.fog)-40&&start.sunIntensity<full.sunIntensity,'the start is dimmer than the full dawn');
@@ -61,13 +70,20 @@ async function dark(p,view){
   // 1b. the clock owns the sky: when something paints the plain dawn over it while the run clock stands still (look-pass.js
   //     finishing late during the plane and the glide did exactly this), the night comes back at once, not at the landing
   await clock.p.evaluate(()=>{const g=window.__skyInternals,S=g.ue;g.z.t=0;S.fog.color.set(0xf6b78e);S.background?.set?.(0xf6b78e);window.__domeBefore=Array.from(g.Se.children.find(c=>c.geometry?.attributes?.color&&c.geometry.attributes.position).geometry.attributes.color.array.slice(0,30));});
-  await clock.p.waitForTimeout(500);
+  await settle(clock.p,500);
   const healed=await state(clock.p);
   assert.ok(luma(healed.fog)<luma(full.fog)-40,'a foreign haze colour is replaced by the night again: '+healed.fog.toString(16));
+  // The player's own view (VIEWS[0] = null in 4 and 4b) is the clock page's game camera here, at the start of the run, held
+  // as a fixed view for both pages. After the 120 s step below the run is over and the clear scene (clear-scene.js, 11/30)
+  // flies the camera (behind the runner and up under the beams while the runner is hoisted): measured 12/08, that camera
+  // read 2-26% near-black at t = 70 depending on the frame the check landed on, and 41% once, so "the player's camera"
+  // later in the test was neither the player's view nor the same view on the two pages.
+  await clock.p.waitForFunction(()=>!window.skyParaglider||window.skyParaglider.phase==='off');
+  const playerView=await clock.p.evaluate(()=>{const c=window.__skyInternals.Se,at=c.getWorldDirection(c.position.clone()).multiplyScalar(10).add(c.position);return[c.position.x,c.position.y,c.position.z,at.x,at.y,at.z,c.fov]});
   // 2. monotonic over the run, equal to the plain dawn at 120 s
   let prev=null;const samples=[],bandSeen=[],sunSeen=[];
   for(const t of [0,10,20,30,45,60,75,90,105,119,120]){
-   await clock.p.evaluate(t=>{window.__skyInternals.z.t=t},t);await clock.p.waitForTimeout(250);
+   await clock.p.evaluate(t=>{window.__skyInternals.z.t=t},t);await settle(clock.p,250);
    // a bell (30/60/90 s) or the clear (120 s) adds a pulse of sunlight for ~3 s (pulse()); measure the light after it
    await clock.p.waitForFunction(()=>!window.skyDawnClock.pulsing?.(),null,{timeout:8000});await clock.p.waitForTimeout(100);
    const s=await state(clock.p);samples.push([t,+s.p.toFixed(3),+s.ambient.toFixed(3),luma(s.fog)|0]);
@@ -98,21 +114,22 @@ async function dark(p,view){
   summary.samples=samples;
   // 3. practice / guided stay in dawn; clockAt freezes
   // the flag alone makes other modules look for the practice course's data, so give them an empty one while it is on
-  await clock.p.evaluate(()=>{window.__skyInternals.z.t=0;window.skyPracticeCourse={wallSpots:[],dashPositions:[]};window.skyPracticeMode=true});await clock.p.waitForTimeout(400);
+  await clock.p.evaluate(()=>{window.__skyInternals.z.t=0;window.skyPracticeCourse={wallSpots:[],dashPositions:[]};window.skyPracticeMode=true});await settle(clock.p,400);
   assert.equal((await state(clock.p)).p,1,'practice and the guided course stay in full dawn');
   const f=await state(frozen.p);assert.ok(Math.abs(f.p-.5)<.01,'clockAt=0.5 freezes at half: '+f.p);
-  await frozen.p.evaluate(()=>{window.__skyInternals.z.t=100});await frozen.p.waitForTimeout(300);assert.ok(Math.abs((await state(frozen.p)).p-.5)<.01,'a frozen clock ignores run time');
+  await frozen.p.evaluate(()=>{window.__skyInternals.z.t=100});await settle(frozen.p,300);assert.ok(Math.abs((await state(frozen.p)).p-.5)<.01,'a frozen clock ignores run time');
   // 4. the start of the run is dark but readable
-  await clock.p.evaluate(()=>{window.skyPracticeMode=false;delete window.skyPracticeCourse;window.__skyInternals.z.t=0});await clock.p.waitForTimeout(400);
+  await clock.p.evaluate(()=>{window.skyPracticeMode=false;delete window.skyPracticeCourse;window.__skyInternals.z.t=0});await settle(clock.p,400);
   summary.dark=[];
-  for(const view of VIEWS){const a=await dark(plain.p,view),b=await dark(clock.p,view);summary.dark.push([+a.toFixed(3),+b.toFixed(3)]);
-   assert.ok(b<=.2&&b-a<.12,`the start is too dark in a fixed view (${JSON.stringify(view)}): dawn ${a} -> start ${b}`);}
+  const label=view=>view?JSON.stringify(view):'player view '+JSON.stringify(playerView.map(v=>+v.toFixed(1)));
+  for(const view of VIEWS){const a=await dark(plain.p,view||playerView),b=await dark(clock.p,view||playerView);summary.dark.push([+a.toFixed(3),+b.toFixed(3)]);
+   assert.ok(b<=.2&&b-a<.12,`the start is too dark in a fixed view (${label(view)}): dawn ${a} -> start ${b}`);}
   // 4b. and stays readable through the sunrise: just before it (the sky light must hold until the sun is up: it once
   //     dropped early and a view went to 14% near-black) and just after it (a low sun, long shadows)
   summary.darkRise=[];
-  for(const t of [45,70]){await clock.p.evaluate(t=>{window.__skyInternals.z.t=t},t);await clock.p.waitForTimeout(400);await clock.p.waitForFunction(()=>!window.skyDawnClock.pulsing?.(),null,{timeout:15000});
-   for(const view of VIEWS){const a=await dark(plain.p,view),b=await dark(clock.p,view);summary.darkRise.push([t,+a.toFixed(3),+b.toFixed(3)]);
-    assert.ok(b<=.2&&b-a<.12,`too dark around the sunrise (t=${t}, ${JSON.stringify(view)}): dawn ${a} -> ${b}`);}}
+  for(const t of [45,70]){await clock.p.evaluate(t=>{window.__skyInternals.z.t=t},t);await settle(clock.p,400);await clock.p.waitForFunction(()=>!window.skyDawnClock.pulsing?.(),null,{timeout:15000});
+   for(const view of VIEWS){const a=await dark(plain.p,view||playerView),b=await dark(clock.p,view||playerView);summary.darkRise.push([t,+a.toFixed(3),+b.toFixed(3)]);
+    assert.ok(b<=.2&&b-a<.12,`too dark around the sunrise (t=${t}, ${label(view)}): dawn ${a} -> ${b}`);}}
   await clock.p.evaluate(()=>{window.__skyInternals.z.t=0});
   for(const o of [plain,clock,frozen])assert.deepEqual(o.errors,[],'no page errors');
   // 5. the visible sun climbs from under the ridge while the light keeps its angle; a pulse only adds light and ends
