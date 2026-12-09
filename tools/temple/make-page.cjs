@@ -79,5 +79,8 @@ if (!process.env.NOSLOPEFIX) {
 // 12/08：取っ手（ledge-hang.js）と追手の伝い（zombie-hang.js）を寺にも。取っ手の場所は temple-routes.js（docs/TEMPLE_ROUTES_2026-12-08.md）。
 //   エンジンの差し込み口（網の navHook・体の処理の先頭・追手の行き先・撃てない理由・下への跳びの弧）は canyon.html にある（取っ手が無ければ何もしない）。
 swap('<script src="./rope-stations.js?v=20261204-wood-v1"></script>', '<script src="./rope-stations.js?v=20261204-wood-v1"></script>\n<script src="./temple-routes.js?v=' + hashOf('temple-routes.js') + '"></script>\n<script src="./ledge-hang.js?v=' + hashOf('ledge-hang.js') + '"></script>\n<script src="./zombie-hang.js?v=' + hashOf('zombie-hang.js') + '"></script>');
+// 12/09 試作（?pagodaChain=eave だけ）：両手でぶら下がる間はナイフも振らない（取っ手に noKnife が付いているときだけ。今の取っ手には付けていない＝前と同じ）。
+//   軒先にぶら下がると、丸桁を伝って来る追手（届き 1.6 m）より先に自動のナイフ（1.8 m）が当たり続け、8 回中 4 回が 2 分持った。
+swap('ie!=="play"||["ledge","ladder","zip","hook"].includes(c.state))return;nn.cd=.45', 'ie!=="play"||["ledge","ladder","zip","hook"].includes(c.state)||window.skyLedgeHang?.holdNow?.()?.noKnife)return;nn.cd=.45');
 fs.writeFileSync(path.join(root, 'temple.html'), s);
 console.log('temple.html', s.length, 'bytes');

@@ -40,8 +40,8 @@
       kind: h.kind || 'ledge', top: h.top ?? null, group: h.group ?? null, look: h.look ?? null,
       back: h.back ?? null, side: h.side ?? null, cam: h.cam ?? null,
       // 12/09 試作（寺の ?pagodaChain=eave だけが付ける。付いていない取っ手は前と同じ）：
-      //   any: true＝向いていなくてもつかむ（頭の上を沿って走る丸桁）／out＝つかめる距離（既定 0.8 m）／soft＝つかむ瞬間に体を飛ばさず、短い手伸ばしでつなぐ／speed＝伝う速さの倍率／mantle: false＝登り切れない（上は屋根の裏）／corner: { a, b }＝その端まで伝うと、向きの違う取っ手（軒先）へ回り込む／swingIn: { in, y }＝離すと、軒の下の床へ振り戻る／down: true＝真上の屋根の端に立ってしゃがむと、端から降りてぶら下がる
-      mantle: h.mantle ?? null, corner: h.corner ?? null, swingIn: h.swingIn ?? null, any: h.any ?? null, speed: h.speed ?? null, out: h.out ?? null, soft: h.soft ?? null, down: h.down ?? null };   // back: 'drop'＝後ろへ跳ばず、真下へ降りる／side: false＝横へ跳び出さない（12/09。塔の上で後ろ・横へ跳ぶと塔から落ちた）／cam: 'low'＝ぶら下がる間、カメラを腰の高さへ下げる（dash-boost.js）
+      //   any: true＝向いていなくてもつかむ（頭の上を沿って走る丸桁）／out＝つかめる距離（既定 0.8 m）／soft＝つかむ瞬間に体を飛ばさず、短い手伸ばしでつなぐ／speed＝伝う速さの倍率／mantle: false＝登り切れない（上は屋根の裏）／corner: { a, b }＝その端まで伝うと、向きの違う取っ手（軒先）へ回り込む／swingIn: { in, y }＝離すと、軒の下の床へ振り戻る／down: true＝真上の屋根の端に立ってしゃがむと、端から降りてぶら下がる／noKnife: true＝ぶら下がる間はナイフも振らない（寺のページの make-page.cjs の差し替えが読む）
+      mantle: h.mantle ?? null, corner: h.corner ?? null, swingIn: h.swingIn ?? null, any: h.any ?? null, speed: h.speed ?? null, out: h.out ?? null, soft: h.soft ?? null, down: h.down ?? null, noKnife: h.noKnife ?? null };   // back: 'drop'＝後ろへ跳ばず、真下へ降りる／side: false＝横へ跳び出さない（12/09。塔の上で後ろ・横へ跳ぶと塔から落ちた）／cam: 'low'＝ぶら下がる間、カメラを腰の高さへ下げる（dash-boost.js）
   }
   const along = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.t.x, h.t.z);
   const out = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.n.x, h.n.z);
@@ -234,6 +234,8 @@
       // 追手につかまれた（ライフが減った）：手が離れて落ちる（12/08。zombie-hang.js がぶら下がる人に手を届かせる）
       if (hang.life != null && c.life < hang.life && root.skyZombieHang?.playerTarget) { stats.pulled = (stats.pulled || 0) + 1; release(h.n.x * .8, 0, h.n.z * .8, 'drop'); return true; }
       hang.life = c.life;
+      // soft の取っ手（寺の ?pagodaChain=eave の腕木・丸桁・軒先）は床の高さにぶら下がるので、追手の体に押される。体を毎回取っ手の下へ戻す（押されて宙に浮いたまま、誰にも届かない所へずれない）
+      if (h.soft) { const at = place(h, hang.s); c.pos.set(at.x, at.y, at.z); }
       const m = stick(), jump = c.jumpBuf > 0; c.jumpBuf = 0;
       let it = intent(h, m.x, m.z);
       if (hang.latch) { const l = Math.hypot(m.f, m.r); if (l > .3 && (m.f * hang.latch.f + m.r * hang.latch.r) / l > .8 && mantleSpot(h, hang.s)) it = { along: 0, into: m.mag, away: -m.mag }; else hang.latch = null; }

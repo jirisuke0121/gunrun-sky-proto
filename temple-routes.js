@@ -79,7 +79,7 @@
   function chainSite(b) {
     const P = (o, t) => [b.c[0] + b.O[0] * o + b.T[0] * t, b.c[1] + b.O[1] * o + b.T[1] * t], P3 = (o, t, y) => { const [x, z] = P(o, t); return [x, y, z]; };
     const k = 'pg' + b.tier, lip = k + '-lip', inN = [-b.O[0], -b.O[1]], backN = [-b.T[0], -b.T[1]];
-    const holds = [], dress = [], common = { group: b.id, back: BACK, side: false, cam: 'low', soft: true }, FAST = 1.5;   // 腕木・丸桁は体が宙に浮く（壁に足を付けない）ので、手を送るのが速い（1.4 → 2.1 m/s。走り 6 m/s よりずっと遅い）
+    const holds = [], dress = [], common = { group: b.id, back: BACK, side: false, cam: 'low', soft: true, noKnife: true }, FAST = 1.5;   // 腕木・丸桁は体が宙に浮く（壁に足を付けない）ので、手を送るのが速い（1.4 → 2.1 m/s。走り 6 m/s よりずっと遅い）
     const box = (o0, o1, t0, t1, y0, y1, mat) => dress.push({ a: P3(o0, t0, y0), b: P3(o1, t1, y1), mat });
     // 軒先（茅負）：切り欠きの幅ぜんぶ。登り切れる。下の縁からは届かない（外を向いた面）
     holds.push({ ...common, id: lip, a: P(LIP_O, -2.8), b: P(LIP_O, 2.8),   // 両端 0.2 m は隣の隅の縁が登り切りを塞ぐので、取っ手にしない
