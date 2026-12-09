@@ -85,7 +85,8 @@ async function dark(p,view){
   for(const t of [0,10,20,30,45,60,75,90,105,119,120]){
    await clock.p.evaluate(t=>{window.__skyInternals.z.t=t},t);await settle(clock.p,250);
    // a bell (30/60/90 s) or the clear (120 s) adds a pulse of sunlight for ~3 s (pulse()); measure the light after it
-   await clock.p.waitForFunction(()=>!window.skyDawnClock.pulsing?.(),null,{timeout:8000});await clock.p.waitForTimeout(100);
+   // the pulse is ~3 s of real time but ends only on a frame; 15 s like 4b below (CPU x6: a frame every 0.5-1 s, 8 s ran out once)
+   await clock.p.waitForFunction(()=>!window.skyDawnClock.pulsing?.(),null,{timeout:15000});await clock.p.waitForTimeout(100);
    const s=await state(clock.p);samples.push([t,+s.p.toFixed(3),+s.ambient.toFixed(3),luma(s.fog)|0]);
    if(prev){assert.ok(s.p>=prev.p&&luma(s.fog)>=luma(prev.fog)-.01&&s.sunIntensity>=prev.sunIntensity-1e-6&&s.exposure<=prev.exposure+1e-6,`brightness never goes down (t=${t})`)}
    if(prev)assert.ok(s.lights.opacity<=prev.lights.opacity+1e-6,`the far lights only go out (t=${t})`);

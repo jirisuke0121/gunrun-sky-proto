@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# 3 本の検査は別々のジョブ（並んで走る）。12/09：1 つのジョブで続けて回すと CI で 15〜16 分かかり、15 分の時間切れに届いていた
+# （夜明けの時計 5〜6 分・クリアの場面 4〜5 分・物語 4〜5 分。CI の SwiftShader では 1 コマ約 0.3 s）。
 jobs:
   dawn-clock:
     runs-on: ubuntu-latest
@@ -25,9 +27,46 @@ jobs:
           fi
       - name: "Dawn clock - starts before dawn, ends on the plain dawn, readable start"
         run: node bench/dawn-clock-browser.cjs
+  clear-scene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
       # クリアの場面（2026-11-29）：結果が約4秒待つ・タップで飛ばせる・?clearScene=0 は従来の1.4秒・焦げた追手の素材は次のランで戻る。
       - name: "Clear scene - waits for the morning, a tap skips, materials restored"
         run: node bench/clear-scene-browser.cjs
+  story:
+    runs-on: ubuntu-latest
+    # 2 回のランとも、2 回めの補給（ゲームの 21 s）まで待つ。CI ではゲームが実時間の約 1/6 で進むので 1 回 2 分ほど（上限 5 分）。
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
       # 物語「夜番」（2026-11-29）：ホームの見出し・機上は城へ向かう・降下中の鐘・最初の補給だけ輸送機が頭上を越える。
       - name: "Night-watch story - headline, plane toward the castle, descent bell, one supply pass"
         run: node bench/story-browser.cjs

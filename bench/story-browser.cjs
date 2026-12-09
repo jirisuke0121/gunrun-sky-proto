@@ -27,10 +27,20 @@ const server = http.createServer(async (req, res) => { try { const name = path.r
       for (let i = 0; i < 60; i++) { const ph = await p.evaluate(() => window.skyParaglider.phase); if (ph !== 'plane') bell = bell || await p.evaluate(() => !!window.skyDawn?.state?.descentBell); if (ph === 'off' && i > 2) break; await p.locator('#tJump').tap().catch(() => {}); await p.waitForTimeout(400); }
       await p.evaluate(() => { window.__game.P.invuln = 999; });
       // through the first two drops: count the passes of the plane
+      // The real-time limits only guard against a hang. The game step is capped at 0.05 s a frame, so where a frame takes about
+      // 0.3 s (CI: SwiftShader, no GPU) 21 game seconds take about 2 real minutes (12/09 CI: 18.79 game s in 120 s, the old fixed limit).
+      // Keep waiting while the drop clock still moves; stop when it has not moved for 30 s, or after 5 minutes. `real` is the wait in s.
       const passes = await p.evaluate(async () => { let n = 0, was = false; const t0 = performance.now();
         const drops = () => JSON.parse(document.body.dataset.skyWeaponDrops || '{}'), base = drops().spawned; // the opening crates count too
-        while (performance.now() - t0 < 120000 && drops().elapsed < 21) { const now = !!window.skyParaglider.picking; if (now && !was) n++; was = now; window.__game.P.invuln = 999; await new Promise(r => setTimeout(r, 50)); }
-        return { n, timed: drops().spawned - base, elapsed: drops().elapsed }; });
+        let seen = drops().elapsed, moved = t0;
+        for (;;) {
+          const t = performance.now(), e = drops().elapsed;
+          if (e >= 21) break;
+          if (e > seen) { seen = e; moved = t; }
+          if (t - moved > 30000 || t - t0 > 300000) break;
+          const now = !!window.skyParaglider.picking; if (now && !was) n++; was = now; window.__game.P.invuln = 999; await new Promise(r => setTimeout(r, 50));
+        }
+        return { n, timed: drops().spawned - base, elapsed: drops().elapsed, real: Math.round((performance.now() - t0) / 1000) }; });
       await ctx.close();
       return { headline, heading, bell, passes, errors };
     };
