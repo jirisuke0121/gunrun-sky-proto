@@ -114,6 +114,12 @@ const root = path.resolve(__dirname, '..'), PORT = 8798;
       // 8) 試合をやり直すと、乗っている途中でも解除される。
       run([-28.4, 6.4, R.Z], 1, 3.9, 'never', 1.6); const mid = rope.active(); g.startGame(); for (let i = 0; i < 30; i++) g.advance(dt);
       res.restart = { mid, after: rope.active(), ok: mid && !rope.active() };
+      // startGame brings back the opening chasers and turns the score marker (MARK), night script and pace on again. Until 12/09 they
+      // stayed for step 9: a marker guard (once a dog on the west platform) sometimes got in the swing, and "green but fell" failed
+      // now and then (CI 12/05 and 12/09). Clear them again so step 9 measures the rope alone.
+      for (const z of s.Jt) { s.ue.remove(z.m.root); if (z.pool) s.ue.remove(z.pool); } s.Jt.length = 0;
+      g.SCR.off = g.PACE.off = g.MARK.off = true;
+      Object.assign(g.S, { stalkerOn: false, stalker2: false, dropShare: 0 });
       // 9) 数値: 離す窓（A→B）の幅。つかんでから 0.05 秒刻みで離して、着地できる回数が連続して並ぶか。
       const wins = { A: [], B: [] };
       let mismatch = 0, samples = 0, strict = 0;
@@ -123,7 +129,7 @@ const root = path.resolve(__dirname, '..'), PORT = 8798;
           if (r.cueAtPress !== null) { samples++; if (r.cueAtPress && !ok) mismatch++; else if (!r.cueAtPress && ok) strict++; } // 緑なのに着地できない = 誤り。緑でないのに着地できた = 控えめ（許容）
         }
       }
-      res.cueMatch = { samples, mismatch, strict, ok: samples > 20 && mismatch === 0 };
+      res.cueMatch = { samples, mismatch, strict, chasers: s.Jt.length, ok: samples > 20 && mismatch === 0 && s.Jt.length === 0 };
       const width = a => a.reduce((n, v) => n + v, 0) * .05;
       res.window = { A: wins.A.join(''), B: wins.B.join(''), widthA: +width(wins.A).toFixed(2), widthB: +width(wins.B).toFixed(2), ok: width(wins.A) >= .3 && width(wins.B) >= .4 };
       // 10) 数値の整合: 駐車位置の手が円に載る・柱と支点の高さ。
