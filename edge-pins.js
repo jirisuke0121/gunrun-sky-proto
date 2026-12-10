@@ -1,5 +1,7 @@
 // Direction pins at the screen edge (2026-11-14, from a first-time PC playtest):
-//  - pursuers that are off screen get a pinpoint arrow (nearest three, red) instead of relying on the soft red edge alone;
+//  - pursuers that are off screen get a pinpoint arrow (nearest three) instead of relying on the soft red edge alone;
+//    (2026-12-10: the arrow's SIZE follows the distance continuously - small and faint at 30 m+, up to 1.8x at 8 m - and it is
+//    red + pulsing only within about 8 m. Pursuers in nearly the same direction share one arrow, the nearest one.);
 //  - once the gun is completely empty, a crossed-out gun + "EMPTY" and one click sound (not a repeating click).
 //    (The always-on AMMO supply-crate pin was removed 2026-11-22: it was cut off at the screen edge and read as noise.)
 //  - 2026-12-06: a crate pin again, but ONLY while the gun is dry, pointing at the nearest landed supply crate, gone the moment
@@ -49,6 +51,10 @@ if (game && hud) {
   const ammoBox = document.getElementById('ammoBox');
   let wasDry = false, noteAt = -1e9;
   const RANGE = 35;
+  // Pursuer arrow: size/opacity by distance (2026-12-10; before that: three fixed sizes, always red).
+  const FAR = 30, NEAR_ON = 8, NEAR_OFF = 9.5, S_MIN = .75, S_MAX = 1.8, O_MIN = .6, MERGE_DEG = 16;
+  const step = (v, k) => +(Math.round(v / k) * k).toFixed(2);       // coarse steps: the style is rewritten only when a step is crossed
+  const angGap = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
   const alive = e => e && !e.dead && !e.remove && !e.rise && !(e.spawnT > 0);
   const Vec = game.Geom.Vector3, proj = new Vec(), dir = new Vec();
   // Screen position of a world point: on screen -> its own pixel; off screen -> the screen edge in that direction.
@@ -76,6 +82,7 @@ if (game && hud) {
     }
     put(el, '_pinAt', `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-50%)`, v => { el.style.transform = v; });
     put(el, '_pinTurn', angle.toFixed(1) + 'deg', v => el.style.setProperty('--turn', v));
+    el._ang = angle;
     return onScreen;
   }
   function playing() { return game.modeRef() === 'play' && !game.z.over && !window.skyPracticeMode && !game.z.mission; }
@@ -103,10 +110,16 @@ if (game && hud) {
       const el = pursuerPins[used];
       const visible = place(el, e.pos.x, e.pos.y + (e.dog ? .5 : 1.1), e.pos.z, 46, 130, 84);
       if (visible) continue;                                   // on screen: the zombie itself is the marker
+      let same = false;                                        // nearly the same direction as a nearer pin: that pin already says it
+      for (let i = 0; i < used; i++) if (angGap(el._ang, pursuerPins[i]._ang) < MERGE_DEG) { same = true; break; }
+      if (same) continue;
+      const t = Math.min(1, Math.max(0, (FAR - d) / (FAR - NEAR_ON)));
+      put(el, '_pinS', step(S_MIN + (S_MAX - S_MIN) * t, .05), v => el.style.setProperty('--s', v));
+      put(el, '_pinO', step(O_MIN + (1 - O_MIN) * t, .05), v => el.style.setProperty('--o', v));
+      const close = el._close ? d < NEAR_OFF : d < NEAR_ON;     // a little hysteresis so it does not flicker around 8 m
+      if (el._close !== close) { el._close = close; el.dataset.near = close ? '1' : '0'; }
       if (el.hidden) el.hidden = false;
       used++;
-      const tier = d < 6 ? '3' : d < 12 ? '2' : '1';
-      if (el.dataset.tier !== tier) el.dataset.tier = tier;
     }
     for (let i = used; i < pursuerPins.length; i++) if (!pursuerPins[i].hidden) pursuerPins[i].hidden = true;
     // ---- empty ----
