@@ -107,7 +107,7 @@ export const AUTO_DODGE = Object.freeze({
     // 上がれる（蹴った所から redRise m 上まで）。前は 2.2 m で、町の屋根はたいてい外れていた。乗れる物に届く場面 旧市街 19% → 27%。
     // 高い屋根は、ふつうの弧だと頂点のあたりで着いて縁に当たるので、頂点が着地より redArc m 上を越える弧（redMaxTime s まで）も試す。
     // よじ登れる 3.2 m より上の屋根は、蹴りでしか上がれない＝上で止まって撃つを測った（設計書 27.2）。
-    redDist: Object.freeze([4.5, 4, 3.6, 3.2, 2.6, 2]), redUp: 4.0, redRise: 3.2, redArc: Object.freeze([.6, 1.0, 1.6]), redMaxTime: 1.4, redNo: Object.freeze({ town: Object.freeze([]), temple: Object.freeze([]) }), lift: .8, liftTime: .2, upWorse: .3 }),
+    redDist: Object.freeze([4.5, 4, 3.6, 3.2, 2.6, 2]), redUp: 4.0, redRise: 3.2, redArc: Object.freeze([.6, 1.0, 1.6]), redMaxTime: 1.4, redNo: Object.freeze({ town: Object.freeze([Object.freeze([-57, 9.2, 15, 3])]), temple: Object.freeze([]) }), lift: .8, liftTime: .2, upWorse: .3 }),
 });
 
 const norm = (x, z) => { const d = Math.hypot(x, z) || 1; return { x: x / d, z: z / d }; };
