@@ -1,7 +1,7 @@
 name: Paraglider opening
 on:
   pull_request:
-    paths: ['paraglider-opening.js', 'weapon-drops.js', 'start-spots.js', 'index.html', 'bench/paraglider-opening*', '.github/workflows/paraglider-opening.yml']
+    paths: ['paraglider-opening.js', 'weapon-drops.js', 'manual-fire-option.js', 'challenge-difficulty.js', 'start-spots.js', 'index.html', 'bench/paraglider-opening*', '.github/workflows/paraglider-opening.yml']
 permissions:
   contents: read
 jobs:
@@ -24,3 +24,5 @@ jobs:
           fi
       - name: Plane, glide, release and landing in the browser
         run: node bench/paraglider-opening-browser.cjs
+      - name: Empty hands at the start, handgun crate, ranking rules unchanged
+        run: node bench/start-unarmed-browser.cjs

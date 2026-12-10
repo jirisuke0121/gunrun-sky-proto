@@ -14,7 +14,13 @@ const TYPES = [
   { index: 1, name: 'SG', color: 0x6cc8ff, pillar: 0x1f9bff, height: 3.5, distance: 15 },
   { index: 2, name: 'SMG', color: 0x78e7b0, pillar: 0x14c97a, height: 5, distance: 23 },
   { index: 3, name: 'MG', color: 0xc0a0ff, pillar: 0x9a5cff, height: 8, distance: 30 },
+  // 12/10: the handgun is a pickup too (it no longer comes with the runner). Only the opening puts it down (seedOpening); the
+  // 10-second supplies cycle through the three above. Pink: not a marker colour (orange/yellow) and not the pursuers' red.
+  { index: 0, name: 'HG', color: 0xffa6dc, pillar: 0xe8379b, height: 3.5, distance: 12 },
 ];
+const ROTATION = TYPES.slice(0, 3), HG_TYPE = 3;
+// ?startGun=1 starts with the handgun in hand (the way it was until 12/09).
+const START_ARMED = (() => { try { return new URLSearchParams(location.search).get('startGun') === '1'; } catch { return false; } })();
 
 // Use the actual directed traversal graph in both directions. A roof must be
 // reachable from the start and offer a way back, including climbs and ladders.
@@ -59,11 +65,11 @@ export function createWeaponDrops(sky, game) {
   const status = document.createElement('div'); status.id = 'weaponSupplyStatus'; status.hidden = true;
   document.getElementById('hud').append(status);
   let candidates = [], previous = null, recent = [], elapsed = 0, next = WEAPON_DROP_INTERVAL, sequence = 0;
-  let spawned = 0, collected = 0, announced = false;
+  let spawned = 0, collected = 0, announced = false, unarmed = false;
 
   function reset() {
     sky.resetWeaponRun();
-    elapsed = sequence = spawned = collected = 0; next = WEAPON_DROP_INTERVAL; announced = false;
+    elapsed = sequence = spawned = collected = 0; next = WEAPON_DROP_INTERVAL; announced = false; unarmed = false;
     previous = null; recent = []; candidates = [];
     game.stats.weaponPickups = 0;
     items.forEach(item => { item.node = null; item.group.visible = false; });
@@ -134,7 +140,7 @@ export function createWeaponDrops(sky, game) {
   function spawn() {
     const item = items.find(i => !i.node);
     if (!item) return;
-    const type = TYPES[sequence % TYPES.length];
+    const type = ROTATION[sequence % ROTATION.length];
     const otherItems = [...(window.skyDash?.pickups || []), ...(window.skyJumpPickups?.pickups || [])];
     let pick = null, best = Infinity;
     for (const n of candidates) {
@@ -146,7 +152,7 @@ export function createWeaponDrops(sky, game) {
       if (score < best) { best = score; pick = n; }
     }
     if (!pick) return;
-    item.node = pick; item.type = sequence % TYPES.length; item.age = 0;
+    item.node = pick; item.type = sequence % ROTATION.length; item.age = 0;
     const material = materials[item.type];
     item.band.material = item.ring.material = item.beam.material = material.color;
     item.pillarMaterial.color.setHex(TYPES[item.type].pillar); item.glowMaterial.color.setHex(TYPES[item.type].pillar);
@@ -173,11 +179,47 @@ export function createWeaponDrops(sky, game) {
       spawned++;
       placed.push({ weapon: TYPES[item.type].name, position: [pick.node.x, pick.node.y, pick.node.z], danger: pick.danger });
     }
+    // The runner starts with empty hands (knife only): one handgun crate where the waiting zombies are thinnest, near the
+    // middle of the drop so any landing can reach it. No handgun crate, no unarmed start (the run keeps its gun).
+    const hg = START_ARMED || window.skyGuidedMode ? null : openingHandgun(zombies, placed);
+    if (hg) {
+      const item = items.find(i => !i.node);
+      if (item) {
+        item.node = hg.node; item.type = HG_TYPE; item.age = FALL_SECONDS; setLook(item);
+        item.group.position.set(hg.node.x, hg.node.y + 1, hg.node.z); spawned++;
+        placed.push({ weapon: 'HG', position: [hg.node.x, hg.node.y, hg.node.z], danger: hg.danger });
+        unarmed = true; U.gunOn = false; Et.trigger = 0;
+      }
+    }
     return placed;
+  }
+  function setLook(item) {
+    const material = materials[item.type];
+    item.band.material = item.ring.material = item.beam.material = material.color;
+    item.pillarMaterial.color.setHex(TYPES[item.type].pillar); item.glowMaterial.color.setHex(TYPES[item.type].pillar);
+    item.label.material = material.label;
+  }
+  const HANDGUN = Object.freeze({ radius: 16, minZombie: 6, apart: 12, reach: 34 });
+  function openingHandgun(zombies, placed) {
+    const center = window.skyParaglider?.CONFIG?.center || { x: 0, z: 0 };
+    let best = null;
+    for (const n of candidates) {
+      if (Math.hypot(n.x - center.x, n.z - center.z) > HANDGUN.reach) continue;
+      if (placed.some(p => Math.hypot(p.position[0] - n.x, p.position[2] - n.z) < HANDGUN.apart)) continue;
+      let danger = 0, closest = Infinity;
+      for (const e of zombies) {
+        const d = Math.hypot(e.x - n.x, e.z - n.z) + Math.abs(e.y - n.y) * 1.5;
+        closest = Math.min(closest, d);
+        if (d < HANDGUN.radius) danger += 1 - d / HANDGUN.radius;
+      }
+      if (closest < HANDGUN.minZombie) continue;
+      if (!best || danger < best.danger - 1e-9 || Math.abs(danger - best.danger) <= 1e-9 && n.id < best.node.id) best = { node: n, danger: +danger.toFixed(3) };
+    }
+    return best;
   }
   function collect(item) {
     const type = TYPES[item.type], profile = sky.WP[type.index];
-    U.gunOn = true; sky.equipWeapon(type.index);
+    unarmed = false; U.gunOn = true; sky.equipWeapon(type.index);
     Object.assign(Et, { mag: profile.mag, reloadLen: profile.rl, ammo: profile.mag,
       reserve: U.reserveAmmo >= 99 ? 99 : profile.res, reloadT: 0, autoReload: 0, fireCD: .18, held: false, trigger: 0 });
     item.node = null; item.group.visible = false; collected++;
@@ -241,5 +283,5 @@ export function createWeaponDrops(sky, game) {
   // Landed, collectable crates (for the ammo direction pin in edge-pins.js).
   const crates = () => items.filter(i => i.node && i.age >= FALL_SECONDS).map(i => ({ x: i.node.x, y: i.node.y + 1, z: i.node.z, weapon: TYPES[i.type].name }));
   // candidateIds: for bench/home-warm-browser.cjs (the landing memo must not change the choice of supply spots).
-  return { reset, placePickups, seedOpening, step, frame, crates, warm, candidateIds: () => candidates.map(n => n.id) };
+  return { reset, placePickups, seedOpening, unarmed: () => unarmed, step, frame, crates, warm, candidateIds: () => candidates.map(n => n.id) };
 }

@@ -167,8 +167,12 @@
   function applySettings() {
     const fixed = active !== 'legacy' && !window.skyPracticeMode && !game.z.mission;
     if (fixed && !fixedApplied) customSettings = snapshotSettings(game.U);
-    if (fixed) Object.assign(game.U, fixedSettings);
-    else if (fixedApplied) Object.assign(game.U, customSettings);
+    if (fixed) {
+      Object.assign(game.U, fixedSettings);
+      // 12/10: the run that starts with empty hands (weapon-drops.js) keeps the gun off until the handgun crate is taken. The record's
+      // fixedSettings (snapshot in begin(), before the opening) still say gunOn: true, so the ranking rules are the same as before.
+      if (game.modeRef() !== 'menu' && window.skyWeaponDrops?.unarmed?.()) game.U.gunOn = false;
+    } else if (fixedApplied) Object.assign(game.U, customSettings);
     fixedApplied = fixed;
   }
   function sync() {
