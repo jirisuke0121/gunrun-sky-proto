@@ -49,7 +49,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - 屋根を滑る足場。ゾンビの見失い・徘徊（継続追跡にした）。
 - 壁走りの全面解禁。有効にするのは、コースのショートカットになる壁だけ（`hook-editor` で緑＝有効候補／赤＝除外理由あり）。
 - 武器は当面 HG のみ（他は隠す）。TPS視点を核にしない。
-  - **12/10：素手で始め、HG も拾う物**（開幕の武器箱に HG の箱を足した。`weapon-drops.js`、`?startGun=1` で前、`docs/START_UNARMED_2026-12-10.md`）。**PC のマウス視点は手動射撃（左クリック）が既定、照準は自動**（`manual-fire-option.js`、`?manualFire=0|1`。スマホ・かんたん操作は自動射撃のまま。自動操作のブラウザは自動射撃）。ランキングの版は本人の判断で上げていない（記録の固定設定は `gunOn: true` のまま、実行中だけ `U.gunOn` を外す）。銃を持つか分かれる処理は `weapon-drops.js` の `unarmed()`・`challenge-difficulty.js` の `applySettings`・`blast-barrels.js` の `startAuto`。検査は `bench/start-unarmed-browser.cjs`。手動射撃の「止まって撃つ」・スマホの射撃ボタン既定は未測定。
+  - **12/10：素手で始め、HG も拾う物**（開幕の武器箱に HG の箱を足した。`weapon-drops.js`、`?startGun=1` で前、`docs/START_UNARMED_2026-12-10.md`）。**PC のマウス視点は手動射撃（左クリック）が既定、照準は自動**（`manual-fire-option.js`、`?manualFire=0|1`。スマホは選べるが既定は自動射撃のまま＝実機で遊んでから決める。自動操作のブラウザは自動射撃）。ランキングの版は本人の判断で上げていない（記録の固定設定は `gunOn: true` のまま、実行中だけ `U.gunOn` を外す）。銃を持つか分かれる処理は `weapon-drops.js` の `unarmed()`・`challenge-difficulty.js` の `applySettings`・`blast-barrels.js` の `startAuto`。検査は `bench/start-unarmed-browser.cjs`。手動射撃の「止まって撃つ」・スマホの既定を手動にするかは未測定（スマホの射撃ボタンの重なり・タップは検査済み）。**スマホの射撃ボタン（`#tFire`）は、ページの HUD 更新が毎フレーム隠していたので、`skyManualFire.fireButton` を HUD の式に足した**（`index.html`・`canyon.html`・`temple.html` の 3 つ）。
 - NIGHTLINE の画質調整の仕様の取り込み。操作場面ごとの動画案。
 
 ## 4. 素材・容量
@@ -92,7 +92,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - 実機のカクつきは `diagnostics.perf`（プレイ記録）で原因を見てから直す。11/12に直した3つと、試して入れなかった追跡の案は `docs/HITCHES_2026-11-12.md`。超ベリーハードは試作で、11/29から**専用ランキング**（ハードと同じ ×1.2 で検算、全難易度共通には混ぜない。`ranked-rules.js` の `separate`、`docs/EXTREME_BOARD_2026-11-29.md`）。順位対象の難易度の挙動を変えるときは版を上げる。
 - スマホの既定操作は「画面の向きへ倒す」（`docs/SCREEN_STICK_2026-11-10.md`）。操作方式を変えるときは、決め打ちの入力列だけで合否を決めず、親指の模型（`bench/control-model.cjs`・`bench/screen-stick-browser.cjs`）で前後を比べる。
 - 時間ごとの出来事（増援・挟み・犬・ボス）の時間割は `night-events.js`（12/05、`docs/NIGHT_EVENTS_2026-12-05.md`）。**徐々に難しくする**：段を入れ替えない、上の難易度は下の流れに足すだけ。出来事には必ず予告（バナーの段の名前・音・方向ピン）を付ける。新しい種類は犬だけ。犬は12/06から段ではなく通常の補充に混ぜる（ノーマル以上で6体に1体、速さ1.2倍・体力1/3。`challenge-difficulty.js` の `dogs`・`zombie-types.js`）。難易度の分け方は `docs/DIFFICULTY_REVIEW_2026-12-06.md`：上の難易度ほど数字を一度に上げず「新しい攻められ方」を1つ足す（ハードは開始6体→40秒で8体・補充0.6秒・逃げ道の余裕3.2秒＋余裕の最も短い地点・1:40に大物をもう1体で計3体）。変えたら `bench/night-events.test.cjs` と `bench/night-events-browser.cjs`（予定どおり来た割合 90% 以上）。出来事の処理は `index.html`・`temple.html`・`canyon.html` で同じ物なので、直すときは3つとも同じに（12/05 の差分は `tools/night-events-patch.py`）。12/05・12/06 の変更は本人の判断でランキングの版を上げていない。
-- 自動射撃が撃つ場面は `auto-fire-gate.js`（12/06、`docs/AUTO_FIRE_GATE_2026-12-06.md`）：水平 15 m 以内で、登り・跳び移りの最中／7 m 以内（2 m 以上下は除く）／押せば縁から落ちる、のときだけ。オンオフのボタンは足さない（初心者向け）。手動射撃は操作設定の「手動で撃つ」（`manual-fire-option.js`）で、PC のマウス視点・スマホの FPS 操作のときだけ選べる（既定は自動。かんたん操作では出さない）。数字を変えるときはプレイ記録の `diagnostics.gun`（予備切れの秒数・撃った距離）と `bench/auto-fire-ammo-browser.cjs` で前後を比べる。
+- 自動射撃が撃つ場面は `auto-fire-gate.js`（12/06、`docs/AUTO_FIRE_GATE_2026-12-06.md`）：水平 15 m 以内で、登り・跳び移りの最中／7 m 以内（2 m 以上下は除く）／押せば縁から落ちる、のときだけ。オンオフのボタンは足さない（初心者向け）。手動射撃は操作設定の「手動で撃つ」（`manual-fire-option.js`）で、PC のマウス視点・スマホ（12/10 から、画面の向きへ倒す既定の操作でも）で選べる（PC のマウス視点は 12/10 から既定が手動。スマホは既定が自動。PC のかんたん操作では出さない）。数字を変えるときはプレイ記録の `diagnostics.gun`（予備切れの秒数・撃った距離）と `bench/auto-fire-ammo-browser.cjs` で前後を比べる。
 - 追手の出現場所の選び方は難易度ごとに `spawn-profile.js` の表で決める（`normal` までは `null`＝従来どおり。ハードは12/06から超ベリーハードと同じ「余裕の最も短い地点」）。順位対象の難易度の出現場所を変えるときは表を埋め、原則は版を上げる（Worker が先。12/06 のハードは本人の判断で上げていない）。`bench/spawn-profile-browser.cjs` で3マップを確かめる。
 
 ## 7. テスト

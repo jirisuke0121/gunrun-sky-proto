@@ -11,8 +11,8 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18861';
   await new Promise(r => setTimeout(r, 1200));
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
-  const open = async (query, difficulty = 'normal') => {
-    const ctx = await browser.newContext({ viewport: { width: 480, height: 270 } });
+  const open = async (query, difficulty = 'normal', device = {}) => {
+    const ctx = await browser.newContext({ viewport: { width: 480, height: 270 }, ...device });
     await ctx.addInitScript(() => { window.__hold = true; });
     await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0}' }));
     const page = await ctx.newPage(); page.setDefaultTimeout(120000);
@@ -104,6 +104,41 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18861';
     assert.equal(s.gunOn, true, 'without the opening the gun stays');
     assert.equal(errors.length, 0, errors.join('\n'));
     console.log('PASS no opening keeps the gun');
+    await ctx.close();
+  }
+  // 4. A phone (screen-stick view): empty hands show the knife button; with "手動で撃つ" on, the HG gives a fire button that does not
+  //    overlap the other buttons and spends one round per tap. The phone default stays the automatic shot.
+  {
+    const phone = { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true };
+    const { ctx, page, errors } = await open('paraglider=1', 'normal', phone);
+    assert.equal(await page.evaluate(() => skyManualFire.active), false, 'phone default is the automatic shot');
+    assert.equal(await page.evaluate(() => skyManualFire.box.hidden), false, 'the option is offered on a phone in the default view');
+    assert.equal(await page.evaluate(() => skyFollowCamera.mode), 'after', 'default phone view is the screen stick');
+    await page.evaluate(() => { const i = skyManualFire.input; i.checked = true; i.dispatchEvent(new Event('change')); });
+    assert.equal(await land(page), 'off');
+    await page.evaluate(() => { for (let i = 0; i < 6; i++) __game.frameOnce(1 / 60); });
+    const knife = await page.evaluate(() => { const b = document.getElementById('tFire'); return { hidden: b.hidden, text: b.textContent }; });
+    assert.equal(knife.hidden, false, 'empty hands: the knife button is shown'); assert.equal(knife.text, 'ナイフ');
+    const hg = (await info(page)).items.find(i => i.weapon === 'HG');
+    await page.evaluate(([x, y, z]) => { const c = __skyInternals.c; c.pos.set(x, y + .02, z); c.vel.set(0, 0, 0); for (let i = 0; i < 6; i++) __game.frameOnce(1 / 60); }, hg.position);
+    await page.evaluate(() => { for (let i = 0; i < 10; i++) __game.frameOnce(1 / 60); });
+    await page.waitForTimeout(400); // the button is placed by manual-fire-option.js's own animation-frame loop
+    const g = await page.evaluate(() => {
+      const r = id => { const b = document.getElementById(id); if (!b || b.hidden) return null; const q = b.getBoundingClientRect(); return q.width ? { id, x: q.left, y: q.top, w: q.width, h: q.height } : null; };
+      const fire = r('tFire'), others = [...document.querySelectorAll('.tb')].filter(b => b.id !== 'tFire').map(b => b.id).map(r).filter(Boolean);
+      return { fire, others, ammo: __skyInternals.Et.ammo, gunOn: __skyInternals.U.gunOn, autoFire: __skyInternals.U.autoFire };
+    });
+    assert.equal(g.gunOn, true); assert.equal(g.autoFire, false); assert.ok(g.fire, 'the fire button is shown after the pickup');
+    assert.ok(g.fire.w >= 40 && g.fire.h >= 40, 'fire button is big enough: ' + JSON.stringify(g.fire));
+    for (const o of g.others) {
+      const hit = g.fire.x < o.x + o.w && o.x < g.fire.x + g.fire.w && g.fire.y < o.y + o.h && o.y < g.fire.y + g.fire.h;
+      assert.ok(!hit, `fire button overlaps ${o.id}: ${JSON.stringify([g.fire, o])}`);
+    }
+    await page.touchscreen.tap(g.fire.x + g.fire.w / 2, g.fire.y + g.fire.h / 2);
+    await page.evaluate(() => { for (let i = 0; i < 20; i++) __game.frameOnce(1 / 60); });
+    assert.ok((await info(page)).ammo < 8, 'a tap on the fire button fires the handgun');
+    assert.equal(errors.length, 0, errors.join('\n'));
+    console.log('PASS phone: knife button → HG → fire button', JSON.stringify(g.fire), 'others', g.others.length);
     await ctx.close();
   }
   await browser.close(); server.kill();
