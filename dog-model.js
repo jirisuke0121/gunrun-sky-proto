@@ -31,9 +31,9 @@
 
   function load() {
     if (off || template || loading) return loading;
-    if (typeof T2 === 'undefined' || !T2.GLTFLoader || typeof DecompressionStream === 'undefined') { stats.failed = 'unsupported'; return null; }
+    if (typeof T2 === 'undefined' || !T2.GLTFLoader || typeof window.skyGunzip !== 'function') { stats.failed = 'unsupported'; return null; }
     loading = fetch(URL_GZ)
-      .then(r => { if (!r.ok) throw new Error('http ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
+      .then(r => { if (!r.ok) throw new Error('http ' + r.status); return window.skyGunzip(r); })
       .then(buffer => new Promise((ok, fail) => new T2.GLTFLoader().parse(buffer, '', ok, fail)))
       .then(gltf => {
         const sky = window.__skyInternals;

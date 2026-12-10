@@ -125,13 +125,12 @@ function dodgeGl() {
   try { return document.createElement('canvas').getContext('webgl2'); } catch { return null; }
 }
 async function readAnimatedHuman() {
-  if (!window.DecompressionStream) throw new Error('gzip decompression is unavailable');
   const [response, details] = await Promise.all([
     fetch('./assets/human-gunrun-animated.glb.gz?v=20261114-morph-int16-v1'),
     fetch('./assets/human-gunrun-animated.json?v=20261025-slide-pose-v5').then(r => { if (!r.ok) throw new Error('motion metadata'); return r.json(); })
   ]);
   if (!response.ok) throw new Error('animated human GLB');
-  const bytes = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const bytes = await window.skyGunzip(response);   // gz-unpack.js：DecompressionStream が無い・配信側が展開済みでも読める
   const gltf = await new Promise((resolve, reject) => loader.parse(bytes, './assets/', resolve, reject));
   return { gltf, details };
 }

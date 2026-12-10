@@ -159,7 +159,7 @@ html.touch .hookmark{width:48px;height:48px;margin:-24px;border-width:3px;backgr
 <script src="./practice-world.js?v=20261208-drill-v1"></script>
 <script src="./wall-jump-spots.js?v=20261122-face-key-v1"></script>
 <script src="./hook-targeting.js?v=20261106-guided-v1"></script>
-<script src="./three-loader.js?v=20261201-split-v1"></script><script src="./dog-model.js?v=20261209-dogwind-v1"></script>
+<script src="./gz-unpack.js?v=20261210-gz-v1"></script><script src="./three-loader.js?v=20261201-split-v1"></script><script src="./dog-model.js?v=20261210-gz-v1"></script>
 <script src="./zombie-base.js?v=20261201-split-v1"></script>
 <script src="./touch-rescue.js?v=20261112-rescue-v1"></script>
 <script src="./perf-trace.js?v=20261108-perf-v2"></script><script src="./render-idle.js?v=20261129-perf-v1"></script><script src="./home-warm.js?v=20261209-stalker-v1"></script>
@@ -299,10 +299,10 @@ function settled(){done++;
 if(done<urls.length)next()}
 let loader=new T2.GLTFLoader(),idx=0,donor=null;
 // 2026-11-24: the larger zombie models ship gzipped (about 40% smaller; GitHub Pages does not compress .glb). Same names
-// in the code; the file on disk is name + ".gz", unpacked here. Without DecompressionStream the model is skipped.
+// in the code; the file on disk is name + ".gz", unpacked here. Unpacked by gz-unpack.js (works without DecompressionStream and when the host already unpacked it).
 const zGz=new Set(["assets/zombie-gunrun-standard.glb","assets/zombie-decayed-man.glb","assets/zombie-decayed-woman.glb","assets/zombie-old-worker.glb","assets/zombie-hoodie.glb","assets/zombie-decayed-man-lo.glb","assets/zombie-decayed-woman-lo.glb","assets/zombie-old-worker-lo.glb","assets/zombie-hoodie-lo.glb"]);
 {const plain=loader.load.bind(loader);loader.load=(url,ok,progress,fail)=>{if(!zGz.has(url))return plain(url,ok,progress,fail);
-  fetch(url+".gz?v=20261124-gz-v1").then(r=>{if(!r.ok||!window.DecompressionStream)throw Error("cannot unpack "+url);return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()})
+  fetch(url+".gz?v=20261124-gz-v1").then(r=>{if(!r.ok)throw Error("cannot unpack "+url);return window.skyGunzip(r)})
   .then(bytes=>loader.parse(bytes,"",ok,fail)).catch(err=>fail?fail(err):console.warn(err))}}
 // LODs contain geometry only. Reuse each source's skin, material and clips.
 // Standard and evolved have identical geometry and share one request/buffer.
@@ -515,12 +515,12 @@ window.skyFoundation?.attach(window.__skyInternals,window.__game);
 <script type="module" src="./control-style.js?v=20261122-no-intro-v1"></script>
 <script type="module" src="./controls-guide.js?v=20261207-shock-v1"></script>
 <script src="./desktop-look-fallback.js?v=20261205-pc-ux-v1"></script>
-<script type="module" src="./zombie-near.js?v=20261124-gz-v1"></script>
+<script type="module" src="./zombie-near.js?v=20261210-gz-v1"></script>
 <script src="./blast-barrels.js?v=20261210-unarmed-v1"></script><script src="./bite-shove.js?v=20261206-dodge-noblink"></script><script src="./voice-sfx.js?v=20261105-voice-v4"></script><script src="./tension-music.js?v=20261128-run-music-v1"></script><script src="./run-music.js?v=20261129-track-v1"></script><script src="./speed-sfx.js?v=20261129-speed-sfx-v1"></script>
 <script src="./free-hook.js?v=20261207-rescue-urge-v1"></script>
 <script type="module" src="./enhancements.js?v=20261210-climb-cam-v8"></script>
-<script type="module" src="./flow-feel.js?v=20261206-air-trick-v2"></script><script type="module" src="./zombie-vault.js?v=20261208-styles-v1"></script><script type="module" src="./auto-dodge.js?v=20261210-redcue-v2"></script><script type="module" src="./wind-fx.js?v=20261205-wind-soft-v1"></script>
-<script type="module" src="./human-view.js?v=20261210-climb-cam-v1"></script>
+<script type="module" src="./flow-feel.js?v=20261206-air-trick-v2"></script><script type="module" src="./zombie-vault.js?v=20261208-styles-v1"></script><script type="module" src="./auto-dodge.js?v=20261210-redwhy-v1"></script><script type="module" src="./wind-fx.js?v=20261205-wind-soft-v1"></script>
+<script type="module" src="./human-view.js?v=20261210-gz-v1"></script>
 <script type="module" src="./auto-fire-controls.js?v=20261114-no-toggle-v2"></script>
 <script type="module" src="./auto-fire-gate.js?v=20261206-gate-v3"></script>
 <script type="module" src="./weapon-hud.js?v=20261113-hud-v2"></script>
