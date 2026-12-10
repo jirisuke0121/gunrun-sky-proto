@@ -38,7 +38,8 @@
       const first = steps[0], grab = H.place(first.hold, first.a);
       out.push({ type: 'jump', from, to: grab, dur: H.hopSeconds(from, grab) + .12, hold: first.hold, s0: first.a, s1: first.a });
       steps.forEach((st, i) => {
-        if (Math.abs(st.b - st.a) > .05) out.push({ type: 'shimmy', from: H.place(st.hold, st.a), to: H.place(st.hold, st.b), dur: Math.abs(st.b - st.a) / CFG.shimmy, hold: st.hold, s0: st.a, s1: st.b });
+        // 12/10：伝う速さは人と同じ（取っ手の speed。塔の登りの高欄だけ 1.8 倍。ほかの取っ手は speed が無い＝同じ）
+        if (Math.abs(st.b - st.a) > .05) out.push({ type: 'shimmy', from: H.place(st.hold, st.a), to: H.place(st.hold, st.b), dur: Math.abs(st.b - st.a) / (CFG.shimmy * (st.hold.speed || 1)), hold: st.hold, s0: st.a, s1: st.b });
         const next = steps[i + 1];
         if (next) { const f = H.place(st.hold, st.b), t = H.place(next.hold, next.a);
           // 角の先の取っ手（12/09 試作。ledge-hang.js の corner）：人と同じ弧で角を回る（出隅は外へふくらむ）。端がつながっていれば伝う速さ、切れていれば跳び移り
