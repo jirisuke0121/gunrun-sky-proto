@@ -18,7 +18,7 @@ const cases = [['A', 'native'], ['B', 'js'], ['C', 'plain']];
 const pages = ['index.html?dev=1', 'temple.html', 'canyon.html?learn=1'];
 (async () => {
   let fail = 0;
-  const br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const br = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   for (const [mode, gz] of cases) {
     const srv = await serve(8912, mode === 'C');
     for (const page of pages) {
