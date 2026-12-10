@@ -70,7 +70,7 @@ const file = arg('page', 'index.html'), port = +arg('port', 8874), tries = +arg(
       assert.ok(x.big || x.beats > 0, `スローが掛かる ${JSON.stringify(x)}`);
     }
     assert.ok(ups.length >= 3, `乗れる物へ着地する（${ups.length}）`);
-    for (const x of ups) assert.ok(x.dy > .4 && x.dy < 2.7, `乗れる物の高さ ${JSON.stringify(x)}`);
+    for (const x of ups) assert.ok(x.dy > .4 && x.dy < 4.1, `乗れる物の高さ ${JSON.stringify(x)}`);
     if (r.res.at(-1)?.kicked) assert.ok(gauge && gauge.label === 'かわし' && !gauge.ready, `スキル欄の左のゲージ「かわし」が減って見える ${JSON.stringify(gauge)}`);
     assert.deepEqual(errors.filter(e => !/favicon|Failed to load resource/.test(e)), [], 'ページのエラーなし');
     if (out) fs.writeFileSync(out, JSON.stringify(ups.map(x => x.at), null, 1));

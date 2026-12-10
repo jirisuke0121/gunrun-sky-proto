@@ -274,6 +274,8 @@ export function createSwing(sky, game, course) {
     const to = c.pos.toArray();
     const from = previous || to;
     previous = c.pos.toArray();
+    // かわしの技（auto-dodge.js）の飛ぶ間は鉄棒をつかまない：着地点を決めて飛んでいる（12/10、赤の蹴りの高い弧が鉄棒に取られた）。
+    if (window.skyAutoDodge?.flying) return false;
     // Dropping onto a bar from above (or coming down past it after a jump) catches it too:
     // no run-up speed and no fall-speed limit. The bar is caught when it reaches the
     // hands, i.e. the feet are 0.9-1.9 m below it, so the pull into the hang is short.
