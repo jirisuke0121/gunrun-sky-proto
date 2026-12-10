@@ -1,7 +1,7 @@
 // 2 段の合図（12/10、docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md 27 章、parry.js・auto-dodge.js）を実ページで確かめる。
 //   1 合図はオレンジで出て、噛みつきの 0.15 s 前から赤（合図の要素に two・red のクラス）。
 //   2 床で赤のときに押す → 跳び上がって追手を蹴る（kick・赤）。近くに乗れる物があればその上（床より 0.45 m 以上高い・追手の経路の点がある）。噛まれない。
-//   3 床でオレンジのときに押す → 今までの技（赤ではない）。赤で倒した相手のよろけは、オレンジより長い（＋0.8 s）。
+//   3 床でオレンジのときに押す → 今までの技（赤ではない）。12/10 から着地は床へだけ（物の上へ乗らない）。赤で倒した相手のよろけは、オレンジより長い（＋0.8 s）。
 //   4 空中でオレンジのときに押す → 蹴っても乗れる物へは降りない（床へだけ）。
 //   5 ?parryRed=0 は 1 段（前）：合図に two のクラスが付かない。
 //   7 赤で押すたびに、物の上へ行かなかった理由が記録される（counts.redLog → プレイ記録の diagnostics.perf.autoDodge）。?redWhy=1 では画面に出る（設計書 27.3）。
@@ -104,6 +104,9 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8
   const goDone = go.filter(x => x.kind);
   assert.ok(goDone.length >= go.length * .5, `床でオレンジ：たいてい技が出る（${goDone.length}/${go.length}）`);
   for (const x of goDone) assert.ok(!x.red && x.lastTier === 'orange' && x.landed >= 0 && x.life === 3, `床でオレンジ：今までの技 ${JSON.stringify(x)}`);
+  // 12/10（設計書 27.4。本人「オレンジでは物に乗れなくていい」）：床でオレンジのときは物の上へ着地しない（段の下へは降りる）。
+  for (const x of goDone) assert.ok(x.dy <= .45, `床でオレンジ：物の上へ乗らない ${JSON.stringify(x)}`);
+  console.log(`  床でオレンジの着地の高さ：${JSON.stringify(goDone.map(x => x.dy))}`);
   const avg = L => L.reduce((a, x) => a + x.stunStart, 0) / Math.max(1, L.length);
   const redKick = grDone.filter(x => x.kind === 'kick');
   console.log(`  相手のよろけ（技の始め）：赤の蹴り ${avg(redKick).toFixed(2)} s／オレンジの技 ${avg(goDone).toFixed(2)} s`);
