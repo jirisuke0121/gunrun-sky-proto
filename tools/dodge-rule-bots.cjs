@@ -40,6 +40,7 @@ const run = ({ model, seed, seconds, reactMean }) => {
   const P = window.skyParry; let lastSeq = P?.cueSeq ?? 0, reactAt = -1;
   for (const k of Object.keys(g.keys)) g.keys[k] = false; key('Space', 'keyup'); key('KeyW', 'keyup');
   g.startGame(); Object.assign(g.S, { autoFire: true, aimAuto: true, gunOn: true, sendLog: false });
+  P?.reset?.(); lastSeq = P?.cueSeq ?? 0;   // 12/10：合わせた・赤の数を乱数ごとに数える（前は前の乱数の数に足されていた）
   const s0 = n[W.main[(seed * 977 + 131) % W.main.length]];
   g.placeAt({ x: s0.x, y: s0.y + .02, z: s0.z, yaw: 0 }); window.skyIndoorAccess?.reset?.(c.pos);
   const lives = window.skyChallenge.maxLives(3); c.life = 99;
