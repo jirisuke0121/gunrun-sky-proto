@@ -12,7 +12,7 @@ const fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const R = require(path.join(root, 'temple-routes.js'));
 const W = require(path.join(root, 'temple-world.js'));
-const solids = W.MAP.solids.map(b => ({ id: b.id, part: b.part || b.id, type: b.type, x0: b.e0 - 36, x1: b.e1 - 36, z0: 32 - b.n1, z1: 32 - b.n0, y0: b.h0, y1: b.h1 }));
+const solids = W.MAP.solids.map(b => ({ id: b.id, part: b.part || b.id, type: b.type, x0: b.e0 - 36, x1: b.e1 - 36, z0: 32 - b.n1, z1: 32 - b.n0, y0: b.h0, y1: b.h1, top: b.rail && b.rail.top != null ? b.rail.top : b.h1 }));
 const floorsAt = (x, z) => solids.filter(b => b.type !== 'mono' && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1).map(b => b.y1);
 const r2 = v => Math.round(v * 100) / 100;
 const rows = [], cands = [];
@@ -71,7 +71,7 @@ if (R.climb) {
   const H = require(path.join(root, 'ledge-hang.js'));
   const all = R.CLIMB_SITES.flatMap(s => s.holds).map((h, i) => H.normalize(h, i)), byId = id => all.find(h => h.id === id);
   const rails = solids.filter(b => /^pagoda-rail-/.test(b.id));
-  const railUnder = (h, s) => { const p = H.pointAt(h, s), x = p.x - h.n.x * .06, z = p.z - h.n.z * .06; return rails.some(b => x > b.x0 - .01 && x < b.x1 + .01 && z > b.z0 - .01 && z < b.z1 + .01 && Math.abs(b.y1 - h.y) < .05); };
+  const railUnder = (h, s) => { const p = H.pointAt(h, s), x = p.x - h.n.x * .06, z = p.z - h.n.z * .06; return rails.some(b => x > b.x0 - .01 && x < b.x1 + .01 && z > b.z0 - .01 && z < b.z1 + .01 && Math.abs(b.top - h.y) < .05); };
   for (const S of R.CLIMB_SITES) {
     const ok = [], notes = [], F = S.route.from[1], hs = S.holds.map(h => byId(h.id)), rim = hs.find(h => h.rise), rs = hs.filter(h => h.lead), gp = hs.find(h => h.from === 'hold');
     const reach = rim.y - F, rp = H.pointAt(rim, rim.len / 2), engineNo = W.noGrab(rp.x, rim.y, rp.z, F + 1.3, F);   // ふつうのよじ登り（エンジン）は、3.25 m 以下でも NO_GRAB で断る

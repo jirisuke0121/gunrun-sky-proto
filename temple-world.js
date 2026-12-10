@@ -17,6 +17,7 @@
   const LOOK = ROUTES ? (CLIMB ? 1 : +LOOKQ('pagodaLook') || 0) : 0, LOOK_BAND_RED = LOOKQ('pagodaBand') === 'red';
   // 高欄（設計の座標、OX を足す前）：[名前, e0, e1, n0, n1, 床の高さ, 架木が取っ手か]。高さ 1.1 m・厚さ 0.12 m。切れ目（登り切る口）は開ける：
   //   二層の北＝西の 0.9 m（x 27〜27.9）／三層の西＝南の高欄の西の 0.8 m（x 23.7〜24.5）／四層の南＝西の高欄の南の 0.55 m（z 5.45〜6）と入隅（親柱で切る）。
+  const RAIL_GUARD = LOOKQ('railGuard') === '0' ? 0 : 0.4;   // 高欄の当たりを架木より高くする量（?railGuard=0 で 12/09 の 1.1 m）
   const CLIMB_RAILS = CLIMB ? [
     ['1-front', 13.9, 19, 36.38, 36.5, 7.6, 1], ['1-west', 12.87, 12.99, 36.5, 38, 7.6, 0], ['1-east', 19.01, 19.13, 36.5, 38, 7.6, 0],
     ['2-front', 11.5, 11.62, 29, 35, 10.6, 1], ['2-north', 9.7, 11.5, 35.01, 35.11, 10.6, 0], ['2-south', 10.5, 11.5, 28.89, 28.99, 10.6, 1],
@@ -241,7 +242,9 @@
       // 12/09 塔の登り：高欄の当たり。type 'rail'＝人のよじ登り・乗り越え・段の上がりの対象にしない（高欄の上に乗らない・越えて落ちない）。
       //   上に経路の点ができないよう、1 m の格子（整数の座標）に掛からない位置（縁から 1 cm 内）に置く。高さ 1.1 m＝上に乗っても横の床の追手が噛める（噛む届きは上下 1.25 m 未満）。
       //   白箱は描かない。見た目は下の (g)
-      for (const r of CLIMB_RAILS) box(r.id, r.e0, r.e1, r.n0, r.n1, r.h0, r.h1, 'post', 'rail', { part: '五重塔の高欄', hidden: true, rail: { hold: r.hold } });
+      //   12/10：当たりだけ架木の上へ 0.4 m 伸ばす（1.5 m）。1.1 m だと跳んで 12 cm の架木の上に乗れ（3936 回中 200 回）、親柱・擬宝珠に体がめり込んだ（clip-check +12）。
+      //   跳びの頂（床 +1.25 m）より高いので乗れない。ぶら下がる手は架木の外の面・体はその下なので当たらない。登り切る弧（切れ目のそば）は位置を決めて動かすので当たらない。
+      for (const r of CLIMB_RAILS) box(r.id, r.e0, r.e1, r.n0, r.n1, r.h0, r.h1 + RAIL_GUARD, 'post', 'rail', { part: '五重塔の高欄', hidden: true, rail: { hold: r.hold, top: r.h1 } });
     }
     // v9（12/05 夕）：初層の中（4 × 4 m の吹き抜け）を南北に通り抜けられる。まんなかに心柱、西の壁ぎわに 10 m のはしご → 三層の西の窓（金堂への綱の起点の脇）。
     //   人：地面から一気に三層へ（外の階段 3 本を回らない近道）。追手もはしごを使えるが、道のりは階段が安い（v12 の実測）ので外を回りがち。?tv=in8 で前。
@@ -971,7 +974,7 @@
         // (g) 塔の登り（?pagodaClimb=1）：切り欠きの縁の高欄。地覆・平桁・束（0.9 m おき）・両端の親柱（擬宝珠）。架木は取っ手なら朱、そうでなければ木の色。
         //   当たりは MAP.solids の pagoda-rail-*（高さ 1.1 m・厚さ 0.10〜0.12 m・rail）。見た目は当たりの箱の中（架木だけ外へ 1 cm）。
         for (const r of S.filter(r => r.rail)) { const alongE = r.e1 - r.e0 > r.n1 - r.n0, t0 = alongE ? r.e0 : r.n0, t1 = alongE ? r.e1 : r.n1, a0 = alongE ? r.n0 : r.e0, a1 = alongE ? r.n1 : r.e1;
-          const B = (k, ta, tb, aa, ab, h0, h1) => alongE ? bx(k, ta, tb, aa, ab, h0, h1) : bx(k, aa, ab, ta, tb, h0, h1), y0 = r.h0, y1 = r.h1, m = (a0 + a1) / 2;
+          const B = (k, ta, tb, aa, ab, h0, h1) => alongE ? bx(k, ta, tb, aa, ab, h0, h1) : bx(k, aa, ab, ta, tb, h0, h1), y0 = r.h0, y1 = r.rail.top ?? r.h1, m = (a0 + a1) / 2;
           B('wood', t0, t1, a0 + 0.01, a1 - 0.01, y0, y0 + 0.12);                                   // 地覆
           B('wood', t0, t1, m - 0.035, m + 0.035, y0 + 0.5, y0 + 0.58);                             // 平桁
           B(r.rail.hold ? 'post' : 'wood', t0, t1, a0 - 0.01, a1 + 0.01, y1 - 0.09, y1);           // 架木（取っ手）

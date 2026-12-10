@@ -221,7 +221,10 @@
       let f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0), r = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0);
       const m = inp.on ? Math.hypot(inp.x, inp.y) : 0;
       if (m > .18) { f = Math.max(-1, Math.min(1, f - inp.y / m * Math.min(1, m))); r = Math.max(-1, Math.min(1, r + inp.x / m * Math.min(1, m))); }
-      const s = Math.sin(c.yaw + off), co = Math.cos(c.yaw + off);
+      // view: 'keep' の取っ手（12/10 塔の登り）：スマホの親指は画面（カメラ）に対する向きなので、体の向き c.yaw ではなくカメラの向きで読む。
+      //   「画面の向きへ倒す」では c.yaw は進む向きで、ぶら下がる間は回さない（follow-camera.js）ので、カメラとずれたままになる。
+      const F = root.skyFollowCamera, kh = hang?.hold || hop?.target?.hold, vy = m > .18 && kh?.view === 'keep' && F?.active && F.mode === 'after' && Number.isFinite(F.view?.yaw) ? F.view.yaw : c.yaw;
+      const s = Math.sin(vy + off), co = Math.cos(vy + off);
       return { x: -s * f + co * r, z: -co * f - s * r, mag: Math.min(1, Math.hypot(f, r)), f, r };
     }
     const crouch = () => !!(I.keys.KeyC || I.keys.ControlLeft || I.inputState.slideHeld);
