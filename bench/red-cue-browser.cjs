@@ -110,7 +110,7 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8
   // 6 建物の高さ（12/10 の続き。本人「近くに建物があるのに乗れない。ゾンビを蹴った勢いで乗れるようにしたい」）：床で赤のとき、
   //   跳ぶ前の床から 3.3〜4.0 m 上の屋根が 2.2〜4.4 m 先にあれば、その屋根へ蹴り上がる（よじ登れる 3.2 m より上）。
   //   場面は頭上が 4.6 m 空いている所だけ（軒・渡り板の下からは、天井を抜けて上がれないのが正しい）。
-  const hi = await run('', scenes, { tries, modes: ['ground-red'], dyMin: 3.3, dyMax: 4, dMax: 4.4, clear: 4.6 });
+  const hi = await run('', scenes, { tries: Math.max(tries, 24), modes: ['ground-red'], dyMin: 3.3, dyMax: 4, dMax: 4.4, clear: 4.6 });
   const H = hi.r.out['ground-red'], Hup = H.filter(x => x.up && x.dy > 3.25);
   console.log(`  建物の高さの屋根（組 ${hi.r.pairs}）：${JSON.stringify({ n: H.length, kick: H.filter(x => x.kind === 'kick').length, up: Hup.length, dy: Hup.map(x => x.dy) })}`);
   assert.ok(Hup.length >= 3, `床で赤：3.25 m より上の屋根へ蹴り上がる（${Hup.length}）`);
