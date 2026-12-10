@@ -21,10 +21,11 @@
   //   架木の上に立てないのは、エンジンの方で「高欄（type 'rail'）の上には着地しない＝横へ滑り落ちる」にした（tools/temple/make-page.cjs の差し替え）。
   //   ?railGuard=0.4 で 12/10 昼の 1.5 m（見えない上乗せ）。
   const RAIL_GUARD = +LOOKQ('railGuard') || 0;
-  // 12/10：区域ごとの景観（?districts=0。Node は TEMPLE_DISTRICTS=0 で前の見た目）。見た目だけ＝当たり・経路の網は 1 つも変えない。docs/TEMPLE_DISTRICTS_2026-12-10.md
+  // 12/10：区域ごとの景観。**試作＝既定は前の見た目。?districts=1 のときだけ**（Node は TEMPLE_DISTRICTS=1）。本人が iPhone で見て決めるまで既定にしない。
+  //   見た目だけ＝当たり・経路の網は 1 つも変えない。docs/TEMPLE_DISTRICTS_2026-12-10.md
   //   中央＝金色の伽藍（鮮やかな朱・金・蝋燭）／西と北西＝竹林の荒れ寺（色あせ・苔・竹）／南東＝枯山水の庭（白砂の砂紋）／北東＝裏山の墓地（墓石・苔・深い杉）／雲の池は前のまま。
   //   四角は設計の座標 [e0, e1, n0, n1]。temple-dress.js（面の塗り）とこのファイル（崖の上の木立・小物）が同じ表を読む。
-  const DIST = LOOKQ('districts') !== '0' && !TV.has('plainlook');
+  const DIST = LOOKQ('districts') === '1' && !TV.has('plainlook');
   const DISTRICTS = DIST ? { aged: [[-30, -7, -5, 70], [-30, 15, 38.6, 70]], vivid: [[16, 56, 13, 60], [29, 43, 2, 14]], garden: [[51, 79.6, 4.4, 23.5]], grave: [[56, 96, 39.6, 70]],
     // 枯山水の苔の島 [e, n, 半径, 南北の縮み]。1 つめは御神木の根もと。
     islands: [[72, 9.6, 2.3, 1], [59.5, 15.5, 1.9, 0.72], [66.5, 19.2, 1.2, 1], [55.2, 8.2, 1.3, 0.8]] } : null;
