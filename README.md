@@ -1,3 +1,11 @@
+## 2026-12-10 Y8 の差し戻し（Build 007「キャラが歩く・走るアニメーションをしない」）への対応（`gz-unpack.js`）
+
+- **指摘**（12/10 18:31）：「We ran into bugs that stop the game from being playable as intended. The character is not animating (walking/running)」。審査されたのは 12/05 の Build 007（`y8-20261205-9b7b769`）。素手の姿勢（12/10）の変更とは無関係。
+- **原因（再現済み）**：人・ゾンビ・犬のモデルは `assets/*.gz` で出荷し、各所が `new DecompressionStream('gzip')` へ直接流していた。次の 2 つの環境では展開に失敗する。人は失敗すると**動かない静止モデル**（`human-gunrun.glb`、`skyHumanAnimated=fallback`）に落ちるため、歩きも走りも出なかった（ゾンビ・犬は読み込みごと諦めて出ない）。(1) `DecompressionStream` が無い端末（Safari 16.4 未満・古い WebView）。(2) 配信側が `.gz` を `Content-Encoding: gzip` で返し、ブラウザが先に展開してしまう（展開済みを二重に展開して失敗）。審査環境がどちらかは**未確認**（この環境から Y8 の配信には届かない）。どちらも実ブラウザで再現し、直った。
+- **直したこと**：共通の読み込み `gz-unpack.js`（`window.skyGunzip`）。先頭が gzip の印（1f 8b）なら展開（`DecompressionStream`、無ければ JS の小さな inflate）、印が無ければ展開済みとしてそのまま使う。`human-view.js`・`index.html`／`temple.html`／`canyon.html` のゾンビ読み込み・`zombie-near.js`・`dog-model.js` を差し替えた。どの経路を通ったかは `document.body.dataset.skyGzMode`（`native`／`js`／`plain`）。ゲームの動き・点数・ランキングの版は変えていない。
+- **確かめた**：`node bench/gz-unpack.test.cjs`（`assets/*.gz` 12 本すべてで JS の展開が zlib と一致）、`node bench/gz-fallback-browser.cjs`（新規。A 通常／B `DecompressionStream` なし／C 配信側が展開済み × 旧市街・寺・入門で、人がアニメーション付き・ゾンビの LOD が読めること。9 件 PASS）、`bench/human-running.test.cjs`・`human-view-running.test.cjs`・`human-running-browser.cjs`・`start-unarmed-browser.cjs` は PASS。容量 19.24 MB（スマホ枠 20MB の 96%）。
+- **確認できていないこと**：Y8 の実環境での表示（再提出して確かめる）。審査側の端末で他の原因（GPU の層の上限など）が重なっていないか。再提出は `python3 tools/make_release_zip.py` で zip を作り直す。
+
 ## 2026-12-10 寺：区域ごとに違う景観の試作（`temple-world.js`・`temple-dress.js`、`docs/TEMPLE_DISTRICTS_2026-12-10.md`）
 
 - **本人**：（参考の絵 8 枚）「お寺マップだけど、区域によっていろんな景観が楽しめるようにする案どう思う？」→ キーワード「竹林・森林・墓・住宅街・廃寺・砂利・蝋燭・金の装飾品・鮮やかな色合い・地味な色合い・夕焼け・畑」→「さっきの順に進めて」。**試作＝`temple.html?districts=1` のときだけ（12/10 夜、本人「一旦上記で反映」で `main` に旗の裏で入れた。既定は前の見た目のまま。本人が iPhone で見て決めてから既定にする）。**
