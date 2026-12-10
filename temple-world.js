@@ -653,7 +653,7 @@
     // 箱（側面 4 枚＋上。底は描かない）。側面は向きで少し明るさを変える（影のない端末でも立体に見える）。
     // 12/10（2 回め）：金の建物＝山門・中門・金堂・講堂（軒の出まで含めた範囲）。軒先の小口・長押の下の線・柱の金具・釣灯籠を金にする。回廊は朱のまま（差で金が立つ）。
     const GOLDHALL = DIST ? [[29, 43, 1, 11], [30, 42, 13, 21], [24, 48, 23, 41], [22, 50, 45, 60]] : [], inGold = (e, n) => GOLDHALL.some(r => e > r[0] && e < r[1] && n > r[2] && n < r[3]);
-    const GILT1 = DIST ? lin(0xd0a438) : null, GILT2 = DIST ? lin(0xe6c25a) : null, gstat = { bands: 0, lips: 0, lanterns: 0 };
+    /* 12/10 夜 3：金が朝の光で黄色い箱（＝目印の色）に見えたので、彩度と明るさを落とした古金に（前 0xd0a438・0xe6c25a）。金具は細く。 */ const GILT1 = DIST ? lin(0xa3853f) : null, GILT2 = DIST ? lin(0xbc9f58) : null, gstat = { bands: 0, lips: 0, lanterns: 0 };
     const cband = (c, e0, e1, n0, n1, h0, h1) => { const q = [[e0, n0], [e1, n0], [e1, n1], [e0, n1]]; for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; cquad(c, V(a[0], a[1], h0), V(b[0], b[1], h0), V(b[0], b[1], h1), V(a[0], a[1], h1), [0.82, 1, 0.9, 1.06][i]); } };
     let LIPK = 'ridge';
     const cbox = (c, e0, e1, n0, n1, h0, h1, k = 1) => { const q = [[e0, n0], [e1, n0], [e1, n1], [e0, n1]];
@@ -849,7 +849,7 @@
         if (!TV.has('in8') && !blocked(e - oe * 0.2, n - on * 0.2, base + 0.3, Math.min(top - 0.1, base + 1.8))) return; // 12/05 v9：裏の壁が上の方だけ（口・窓・抜け道の上の鴨居）なら立てない（口の前に柱が立ち、体が抜けた）
         const c = [e + oe * 0.06, n + on * 0.06], beam = hitBeam(c[0] - 0.47, c[0] + 0.47, c[1] - 0.47, c[1] + 0.47, top - 0.06, eave); if (beam) top = Math.min(top, beam.h0 + 0.02); // 12/08：取っ手の桁の下では組物を出さず、柱は桁の斗の下の面で止める（桁と斗が柱の上の受けになる）
         prism('post', c[0] - PS, c[0] + PS, c[1] - PS, c[1] + PS, base, top);
-        if (DIST && (oe === 0 || on === 0) && inGold(c[0], c[1]) && top - base > 1.6) { /* 角の柱（斜めに出ていて体が届く）には付けない */ const g = PS + 0.012; cband(GILT1, c[0] - g, c[0] + g, c[1] - g, c[1] + g, base + 0.01, base + 0.17); cband(GILT2, c[0] - g, c[0] + g, c[1] - g, c[1] + g, top - 0.24, top - 0.08); gstat.bands += 2; } // 柱の根巻と頭の金具
+        if (DIST && (oe === 0 || on === 0) && inGold(c[0], c[1]) && top - base > 1.6) { /* 角の柱（斜めに出ていて体が届く）には付けない */ const g = PS + 0.012; cband(GILT1, c[0] - g, c[0] + g, c[1] - g, c[1] + g, base + 0.01, base + 0.075); cband(GILT2, c[0] - g, c[0] + g, c[1] - g, c[1] + g, top - 0.17, top - 0.09); gstat.bands += 2; } // 柱の根巻と頭の金具
         if (W20 && !beam) { const k = [c[0] + Math.sign(oe) * 0.1, c[1] + Math.sign(on) * 0.1];
           // 12/05（B2）：組物を 2 段に（下に小さな斗、上に壁に沿った肘木）。前の 1 つの台（0.54 角）の中に収める（外に出さない）。?tv=onebracket で前。
           // 12/05 v9：下に立てる床があって頭の高さ（床から 1.95 m 以内）に組物が来る所は、壁から 0.25 m 以内に収める（下の屋根で壁ぎわに立つと頭が組物に埋まった）。
@@ -1339,24 +1339,28 @@
         const D = MAP.districts, treeKind0 = (e, n) => !D ? 0 : (e < -7 || (n > 38 && e < 15.5)) ? 1 : ((n > 60 && e > 19 && e < 54) || (n < 4 && e > 24 && e < 48)) ? 2 : (n > 39 && e > 56) ? 3 : 0;
         // 木を混ぜる帯：境（前の線）を中心に 16〜20 m で、竹・紅葉・深い杉の割合を 0 → 1 に上げる。1 本ごとに、その割合で種類を引く（杉の間に竹が 1 本、2 本と混じり始める）。
         const up = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a))), treeKind = (e, n) => { if (!D || !DFADE) return treeKind0(e, n);
-          const wB = Math.max(1 - up(e, -17, 3), n > 38 ? 1 - up(e, 5, 25) : 0), wM = n > 60 ? Math.min(up(e, 11, 27), 1 - up(e, 46, 62)) : n < 4 ? Math.min(up(e, 16, 32), 1 - up(e, 40, 56)) : 0, wD = n > 60 ? up(e, 48, 64) : e > 56 ? up(n, 31, 47) : 0;
+          const wB = Math.max(1 - up(e, -17, 3), n > 38 ? 1 - up(e, 5, 25) : 0), wM = n > 60 ? Math.min(up(e, 11, 27), 1 - up(e, 46, 62)) : n < 4 ? Math.max(Math.min(up(e, 12, 20), 1 - up(e, 24, 31)), Math.min(up(e, 41, 48), 1 - up(e, 52, 60))) : 0, /* 南の崖は山門の両脇だけ（中央 E 31〜41 は開幕の降下の軸。真っ赤な塊が手前で寺を隠していた） */ wD = n > 60 ? up(e, 48, 64) : e > 56 ? up(n, 31, 47) : 0;
           const r = hsp(e, n, 41); return r < wB ? 1 : r < wB + wM ? 2 : r < wB + wM + wD ? 3 : 0; };
-        const CULM = [0x7a9447, 0x6c8a3f, 0x8ea552].map(lin), SASA = [0x7f9c4a, 0x729042, 0x8dab55, 0x66853c].map(lin), MOMIJI = [0x8e2f2a, 0x9d3a2e, 0x7a2a28, 0xa5472f].map(lin), BARKC = lin(0x4a3a2e), DEEPC = lin(0x36513c);
+        const CULM = [0x7a9447, 0x6c8a3f, 0x8ea552].map(lin), SASA = [0x7f9c4a, 0x729042, 0x8dab55, 0x66853c].map(lin), MOMIJI = [0x8e2f2a, 0x9d3a2e, 0x7a2a28, 0x93332c, 0x6b2426].map(lin), BARKC = lin(0x4a3a2e), DEEPC = lin(0x36513c);
         const bamboo = (e, n, h0, sd, inE, inN, tall = 1) => { const m = 2 + Math.floor(hsp(e, n, sd) * 2.6);
           for (let i = 0; i < m; i++) { const a = hsp(e + i, n, sd + 1) * 6.283, rr = 0.25 + hsp(e, n + i, sd + 2) * 1.2, be = e + Math.cos(a) * rr, bn = n + Math.sin(a) * rr;
             const H = (7.5 + 5.5 * hsp(be, bn, sd + 3)) * tall, la = hsp(bn, be, sd + 4) * 6.283, ld = 0.5 + 1.5 * hsp(be, bn, sd + 5), le = Math.cos(la) * ld * 0.6 + inE * ld * 0.8, ln = Math.sin(la) * ld * 0.6 + inN * ld * 0.8;
             const P = t => [be + le * t * t, bn + ln * t * t, h0 + H * t], cc = CULM[Math.floor(hsp(be, bn, sd + 10) * 3)], ts = [0, 0.55, 1], rad = [0.095, 0.07, 0.016];
             const ring = j => { const p = P(ts[j]); return [0, 1, 2].map(q => V(p[0] + Math.cos(q * 2.094 + a) * rad[j], p[1] + Math.sin(q * 2.094 + a) * rad[j], p[2])); };
             for (let j = 0; j < 2; j++) { const r0 = ring(j), r1 = ring(j + 1); for (let q = 0; q < 3; q++) cquad(cc, r0[q], r0[(q + 1) % 3], r1[(q + 1) % 3], r1[q], [1.0, 0.8, 0.9][q]); }
-            const nl = 4;
-            for (let j = 0; j < nl; j++) { const t = 0.42 + 0.58 * (j + hsp(be + j, bn, sd + 7)) / nl, p = P(t), az = hsp(be, bn + j, sd + 8) * 6.283, L = (1.5 + 1.1 * hsp(be + j, bn + j, sd + 9)) * (1.3 - 0.5 * t), w = L * 0.4, dx = Math.cos(az), dy = Math.sin(az);
+            const nl = 5; // 12/10 夜 3：葉を小さく（前は長さ 1.2〜3.4 m・幅 4 割の板 4 枚で、紙吹雪や凧に見えた）・数を 5 枚に
+            for (let j = 0; j < nl; j++) { const t = 0.42 + 0.58 * (j + hsp(be + j, bn, sd + 7)) / nl, p = P(t), az = hsp(be, bn + j, sd + 8) * 6.283, L = (0.85 + 0.6 * hsp(be + j, bn + j, sd + 9)) * (1.3 - 0.5 * t), w = L * 0.24, dx = Math.cos(az), dy = Math.sin(az);
               const lc = SASA[Math.floor(hsp(be + j, bn - j, sd + 11) * 4)], root = V(p[0], p[1], p[2]), tip = V(p[0] + dx * L, p[1] + dy * L, p[2] - 0.3 * L), ma = V(p[0] + dx * L * 0.5 - dy * w, p[1] + dy * L * 0.5 + dx * w, p[2] + 0.08 * L), mb = V(p[0] + dx * L * 0.5 + dy * w, p[1] + dy * L * 0.5 - dx * w, p[2] + 0.08 * L);
               ctri(lc, root, ma, tip, 1.05); ctri(lc, root, tip, mb, 0.85); } } };
         const blob = (c, e, n, h, r, ry, sd) => { const k = 7, top = V(e, n, h + ry), bot = V(e, n, h - ry * 0.7), rim = i => { const a = (i % k) / k * 6.283 + sd, q = r * (0.8 + 0.35 * hsp(e + (i % k), n, sd)); return V(e + Math.cos(a) * q, n + Math.sin(a) * q, h + (hsp(e, n + (i % k), sd) - 0.5) * ry * 0.5); };
           for (let i = 0; i < k; i++) { ctri(c, rim(i), rim(i + 1), top, 0.94 + 0.16 * hsp(i, sd, e)); ctri(c, rim(i + 1), rim(i), bot, 0.66); } };
-        const maple = (e, n, h0, s, sd) => { cbox(BARKC, e - 0.16, e + 0.16, n - 0.16, n + 0.16, h0 - 0.6, h0 + 2.4 * s);
-          const pick = i => MOMIJI[Math.floor(hsp(e + i, n, sd + 20) * 4)], a = hsp(e, n, sd + 21) * 6.283;
-          blob(pick(0), e, n, h0 + 3.5 * s, 2.2 * s, 1.25 * s, 1); blob(pick(1), e + Math.cos(a) * 1.4 * s, n + Math.sin(a) * 1.4 * s, h0 + 2.7 * s, 1.6 * s, 0.95 * s, 2); blob(pick(2), e - Math.cos(a) * 1.3 * s, n - Math.sin(a) * 1.3 * s, h0 + 3.0 * s, 1.5 * s, 0.9 * s, 3); };
+        // 紅葉 1 本（12/10 夜 3：前は平たい塊 3 つで「赤い傘・きのこ」に見えた）：幹と枝 2 本、その上に丸い葉むらを 6 つ（中央に 1・まわりに 5。高さと大きさをずらす）。
+        const maple = (e, n, h0, s, sd) => { const a = hsp(e, n, sd + 21) * 6.283, pick = i => MOMIJI[Math.floor(hsp(e + i, n, sd + 20) * 5)];
+          cbox(BARKC, e - 0.14, e + 0.14, n - 0.14, n + 0.14, h0 - 0.6, h0 + 2.1 * s);
+          for (const d of [0.6, 3.5]) { const be = e + Math.cos(a + d) * 0.7 * s, bn = n + Math.sin(a + d) * 0.7 * s; cbox(BARKC, be - 0.07, be + 0.07, bn - 0.07, bn + 0.07, h0 + 1.5 * s, h0 + 2.5 * s, 0.85); }
+          blob(pick(0), e, n, h0 + 3.55 * s, 1.25 * s, 0.95 * s, 1);
+          for (let i = 0; i < 5; i++) { const b = a + i * 1.257 + (hsp(e, n + i, sd + 22) - 0.5) * 0.5, d = (1.15 + 0.35 * hsp(e + i, n, sd + 23)) * s, r = (0.85 + 0.3 * hsp(n, e + i, sd + 24)) * s;
+            blob(pick(i + 1), e + Math.cos(b) * d, n + Math.sin(b) * d, h0 + (2.55 + 0.55 * hsp(e + i, n + i, sd + 25)) * s, r, r * 0.78, i + 2); } };
         const ctiers = (c, e, n, h0, r, ht) => { const k = 7, rot = hsp(e, n, 1) * 6.28; for (let t = 0; t < 3; t++) { const yb = h0 + ht * [0.1, 0.36, 0.6][t], yt = h0 + ht * [0.56, 0.8, 1.0][t], rr = r * [1.0, 0.74, 0.48][t];
           const tip = V(e + (hsp(e, n, t + 5) - 0.5) * 0.3 * r, n + (hsp(n, e, t + 5) - 0.5) * 0.3 * r, yt);
           const rim = Array.from({ length: k }, (_, i) => { const a = rot + i / k * Math.PI * 2 + t * 0.45, q = rr * (0.72 + 0.4 * hsp(e + i, n + t, 3)); return V(e + Math.cos(a) * q, n + Math.sin(a) * q, yb - hsp(e, n + i, t) * 0.08 * ht); });
@@ -1440,7 +1444,7 @@
     if (MAP.districts) { const S2 = MAP.solids.filter(q => !q.hidden), ins = (q, e, n) => e > q.e0 && e < q.e1 && n > q.n0 && n < q.n1;
       const blk = (e, n, lo, hi) => S2.some(q => q.h1 > lo && q.h0 < hi && ins(q, e, n)), floorAt = (e, n, lim) => { let h = -99; for (const q of S2) if (q.h1 <= lim && q.h1 > h && ins(q, e, n)) h = q.h1; return h; };
       const dh = (a, b, c) => { const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return x - Math.floor(x); };
-      const WAX = lin(0xe6dfcc), GOLD = lin(0xd0a438), GOLD2 = lin(0xe6c25a), STONES = [0x7d7b77, 0x86837e, 0x6f706b, 0x6f7763, 0x8b877f].map(lin), SOTOBA = lin(0xa08c68), BIB = lin(0xb0342a), stat = { candles: 0, bells: 0, graves: 0, lanterns: 0, gold: gstat };
+      const WAX = lin(0xe6dfcc), GOLD = lin(0xa3853f), GOLD2 = lin(0xbc9f58), BRONZE = lin(0x4f4a3c), BRONZE2 = lin(0x625b48), STONES = [0x7d7b77, 0x86837e, 0x6f706b, 0x6f7763, 0x8b877f].map(lin), SOTOBA = lin(0xa08c68), BIB = lin(0xb0342a), stat = { candles: 0, bells: 0, graves: 0, lanterns: 0, gold: gstat };
       // 蝋燭 1 本：蝋の四角柱＋炎（灯りの色の小さな四角錐）。
       const candle = (e, n, f, h) => { const w = 0.036, P3 = (r, y) => [0, 1, 2].map(i => V(e + Math.cos(i * 2.094 + 0.5) * r, n + Math.sin(i * 2.094 + 0.5) * r, y)), b = P3(w, f), u = P3(w, f + h), q = P3(0.024, f + h + 0.012), t = V(e, n, f + h + 0.085);
         for (let i = 0; i < 3; i++) { cquad(WAX, b[i], b[(i + 1) % 3], u[(i + 1) % 3], u[i], [1.0, 0.86, 0.93][i]); tri('lamp', q[i], q[(i + 1) % 3], t); } ctri(WAX, u[0], u[1], u[2], 1.05); stat.candles++; };
@@ -1472,12 +1476,12 @@
         const top = (b.eave ?? b.h1) - 0.25; for (const [e, n] of [[b.e0 - out, b.n0 - out], [b.e1 + out, b.n0 - out], [b.e1 + out, b.n1 + out], [b.e0 - out, b.n1 + out]]) bell(e, n, top); }
       // 釣灯籠（金の笠と枠・灯りの面）：金堂の下の屋根の軒下（正面と両脇）と、講堂の正面、中門の通り抜けの天井。下に 2.1 m の空きがある所だけ。
       const lantern = (e, n, yTop, glow) => { const bot = yTop - 0.56; if (blk(e, n, bot - 2.1, yTop - 0.03) || [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]].some(([a, b]) => blk(e + a, n + b, bot - 2.1, bot + 0.05))) return 0;
-        cquad(GOLD, V(e - 0.012, n, yTop - 0.16), V(e + 0.012, n, yTop - 0.16), V(e + 0.012, n, yTop), V(e - 0.012, n, yTop), 0.7); cquad(GOLD, V(e, n - 0.012, yTop - 0.16), V(e, n + 0.012, yTop - 0.16), V(e, n + 0.012, yTop), V(e, n - 0.012, yTop), 0.7);
+        cquad(BRONZE, V(e - 0.012, n, yTop - 0.16), V(e + 0.012, n, yTop - 0.16), V(e + 0.012, n, yTop), V(e - 0.012, n, yTop), 0.7); cquad(BRONZE, V(e, n - 0.012, yTop - 0.16), V(e, n + 0.012, yTop - 0.16), V(e, n + 0.012, yTop), V(e, n - 0.012, yTop), 0.7);
         const y1 = yTop - 0.16, q = [[e - 0.16, n - 0.16], [e + 0.16, n - 0.16], [e + 0.16, n + 0.16], [e - 0.16, n + 0.16]], ap = V(e, n, y1);
-        for (let i = 0; i < 4; i++) ctri(GOLD2, V(...q[i], y1 - 0.1), V(...q[(i + 1) % 4], y1 - 0.1), ap, [0.8, 0.95, 1.05, 0.9][i]);
+        for (let i = 0; i < 4; i++) ctri(BRONZE2, V(...q[i], y1 - 0.1), V(...q[(i + 1) % 4], y1 - 0.1), ap, [0.8, 0.95, 1.05, 0.9][i]);
         const b0 = y1 - 0.34, b1 = y1 - 0.1, r = 0.1; for (const [a0, a1, c0, c1] of [[e - r, e + r, n - r, n - r], [e + r, e + r, n - r, n + r], [e + r, e - r, n + r, n + r], [e - r, e - r, n + r, n - r]]) quad('lamp', V(a0, c0, b0), V(a1, c1, b0), V(a1, c1, b1), V(a0, c0, b1));
-        for (const [de, dn] of [[-r, -r], [r, -r], [r, r], [-r, r]]) cquad(GOLD, V(e + de - 0.012 * Math.sign(de), n + dn, b0), V(e + de, n + dn - 0.012 * Math.sign(dn), b0), V(e + de, n + dn - 0.012 * Math.sign(dn), b1), V(e + de - 0.012 * Math.sign(de), n + dn, b1), 0.85); // 四隅の枠
-        cband(GOLD, e - 0.125, e + 0.125, n - 0.125, n + 0.125, b0 - 0.04, b0); cband(GOLD2, e - 0.03, e + 0.03, n - 0.03, n + 0.03, bot, b0 - 0.04); if (glow) glowAt.push([e, n, y1 - 0.22, 0.5]); stat.lanterns++; return 1; };
+        for (const [de, dn] of [[-r, -r], [r, -r], [r, r], [-r, r]]) cquad(BRONZE, V(e + de - 0.02 * Math.sign(de), n + dn, b0), V(e + de, n + dn - 0.02 * Math.sign(dn), b0), V(e + de, n + dn - 0.02 * Math.sign(dn), b1), V(e + de - 0.02 * Math.sign(de), n + dn, b1), 0.85); // 四隅の枠
+        cband(BRONZE, e - 0.125, e + 0.125, n - 0.125, n + 0.125, b0 - 0.04, b0); cband(GOLD2, e - 0.03, e + 0.03, n - 0.03, n + 0.03, bot, b0 - 0.04); if (glow) glowAt.push([e, n, y1 - 0.22, 0.5]); stat.lanterns++; return 1; };
       { const kl = (MAP.whole || {})['kondo-low'] || MAP.solids.find(q => q.id === 'kondo-low'); if (kl) { const y = kl.h1 - 0.25, k = Math.round((kl.e1 - kl.e0) / 2.4);
           for (let i = 0; i < k; i++) { const e = kl.e0 + (kl.e1 - kl.e0) * (i + 0.5) / k; lantern(e, kl.n0 - 0.55, y, i % 2 === 0); lantern(e, kl.n1 + 0.55, y, false); }
           const kn = Math.round((kl.n1 - kl.n0) / 2.4); for (let i = 0; i < kn; i++) { const n = kl.n0 + (kl.n1 - kl.n0) * (i + 0.5) / kn; lantern(kl.e0 - 0.55, n, y, i % 3 === 1); lantern(kl.e1 + 0.55, n, y, i % 3 === 1); } }

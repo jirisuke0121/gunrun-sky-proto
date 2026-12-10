@@ -15,7 +15,7 @@ const dataHash = off => { if (off) delete process.env.TEMPLE_DISTRICTS; else pro
 // [名前, 目 (E,N,H), 見る先 (E,N,H)]：西の帯・北西の庭・中庭・枯山水・墓の列・裏山の段
 const VIEWS = [['west', [-10.5, 36, 1.7], [-20, 30, 4.5]], ['northwest', [15, 41.3, 1.7], [-2, 50, 4]], ['court', [27, 20.5, 1.7], [36, 30, 3.5]], ['garden', [52, 13, 1.7], [72, 12, 1.5]], ['graves', [78.5, 41.6, 1.5], [84, 43, 0.6]], ['terrace', [77.5, 44.6, 4.0], [88, 47, 2.8]]];
 const ROOFTOP = [[-14, 24, 34], [-14, 30, 0]], ROOF_GREEN_LIMIT = 6; // 西の僧房を真上近くから。屋根の画素のうち、緑が勝つ画素の上限（%。苔のまだらを屋根の 6 割に塗っていた版は 12/10 夜の実測で 18.6%。直した後 3.1%）
-const TRI_LIMIT = 16000; // 飾りの三角形の上限（12/10 の実測 11,695 → 2 回め：金の軒先・柱の金具・釣灯籠を足して 14,581）
+const TRI_LIMIT = 16000; // 飾りの三角形の上限（12/10 の実測 11,695 → 2 回め：金の軒先・柱の金具・釣灯籠を足して 14,581 → 5 回め：紅葉を丸い葉むら 6 つ・竹の葉 5 枚にして 15,443）
 async function measure(query) {
   const { page, errors, close } = await open({ difficulty: 'normal', query: '&paraglider=0' + query, viewport: { width: 640, height: 360 } });
   try {
