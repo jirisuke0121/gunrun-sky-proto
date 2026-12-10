@@ -239,11 +239,16 @@
         vec3 dull = mix(vec3(lm0) * 1.5, diffuseColor.rgb, 0.45) * 0.9 + bare * 0.35; // 残った朱（くすんだ弁柄）
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(bare, dull, keep * 0.5), ag); }
       if (vv > 0.001) { float lm = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, (vec3(lm) + (diffuseColor.rgb - vec3(lm)) * 1.1) * vec3(1.14, 1.07, 1.0), vv); } }`,
-    // 白壁・築地塀
-    plaster: `{ ${DZ_HEAD}
-      if (ag > 0.001 && za.y < 0.7) { float pe = smoothstep(0.54, 0.6, pgF(zu * vec2(0.42, 0.62) + 21.0)), st = 0.9 - 0.1 * pgF(zu * vec2(1.7, 0.18) + 5.0);
-        vec3 c2 = diffuseColor.rgb * st * vec3(1.0, 0.97, 0.9); c2 = mix(c2, ${dzLin(0xa88e68)} * (0.85 + 0.3 * pgN(zu * 3.0)), pe * 0.9);
-        float ms = (1.0 - smoothstep(0.15, 0.7 + 0.7 * pgN(zu * 1.3 + 7.0), W.y)) * step(-0.3, W.y); c2 = mix(c2, ${dzLin(0x66754a)} * (0.8 + 0.4 * pgN(zu * 2.5)), ms * 0.7);
+    // 白壁・築地塀（12/10 2 回め：染みを「剥がれ」に。漆喰が落ちて下の土壁と小舞（横の筋）が見える。縁ははっきり・上の縁に影。雨だれは灰色＝橙にしない）
+    plaster: `{ ${DZ_HEAD} float lf = pgFade(vec2(zu.y / 0.11), 0.2, 0.6);
+      if (ag > 0.001 && za.y < 0.7) { float st = pgN(vec2(zu.x * 2.6 + 4.0, zu.y * 0.07 + pgN(zu * 0.5) * 0.6)); vec3 c2 = diffuseColor.rgb * mix(vec3(1.0), vec3(0.87, 0.89, 0.92), smoothstep(0.5, 0.85, st));
+        vec2 pq = zu * vec2(0.42, 0.62) + 21.0; float pd = 0.07 * (pgN(zu * 3.7) - 0.5) + 0.035 * (pgN(zu * 11.0) - 0.5);
+        float pn = pgF(pq) + pd, pu = pgF(pq + vec2(0.0, 0.045 * 0.62)) + pd; float pe = smoothstep(0.59, 0.602, pn), sh = pe * (1.0 - smoothstep(0.59, 0.602, pu));
+        float lt = abs(fract(zu.y / 0.11 + 0.3 * pgN(vec2(zu.x * 0.7, floor(zu.y / 0.11)))) - 0.5), ln = (1.0 - smoothstep(0.36, 0.44, lt)) * lf;
+        vec3 earth = ${dzLin(0x9d9387)} * (0.88 + 0.24 * pgN(zu * 5.0)); earth = mix(earth, ${dzLin(0x716a60)}, ln * 0.65) * (1.0 - 0.28 * sh);
+        c2 = mix(c2, earth, pe); c2 *= 1.0 + 0.1 * (smoothstep(0.572, 0.59, pn) - pe); // 剥がれの縁の漆喰は少し浮いて明るい
+        float mh = 0.22 + 0.6 * pgN(vec2(zu.x * 1.3 + 7.0, 3.0)) + 0.1 * pgN(zu * 6.0); float ms = (1.0 - smoothstep(mh - 0.05, mh + 0.05, W.y)) * step(-0.3, W.y);
+        c2 = mix(c2, ${dzLin(0x66754a)} * (0.75 + 0.5 * pgN(zu * 4.5)), ms * 0.78);
         diffuseColor.rgb = mix(diffuseColor.rgb, c2, ag); } }`,
     // 瓦
     roof: `{ ${DZ_HEAD} float zz = max(ag, 0.7 * dzGrave(dp));
@@ -255,17 +260,18 @@
     wood: `{ ${DZ_HEAD}
       if (ag > 0.001) { float lm = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(lm), diffuseColor.rgb, 0.35) * vec3(1.04, 1.03, 1.0), ag * 0.85); } }`,
     // 地面（上を向く面だけ）
-    ground: `{ ${DZ_HEAD} float gv = dzGrave(dp), gd = dzGarden(dp); float isle = dzIsle(dp); float rp = isle < 1.75 ? isle : dp.y; float rf = pgFade(vec2(rp / 0.26), 0.16, 0.5); float ff = pgFade(W.xz * 22.0, 0.35, 1.1), fl = pgFade(W.xz * 3.2, 0.25, 0.7);
+    ground: `{ ${DZ_HEAD} float gv = dzGrave(dp), gd = dzGarden(dp); float isle = dzIsle(dp); float rp = isle < 1.75 ? isle : dp.y; float rf = pgFade(vec2(rp / 0.26), 0.16, 0.5); float ff = pgFade(W.xz * 22.0, 0.35, 1.1), fl = pgFade(W.xz * 3.2, 0.25, 0.7), ff2 = pgFade(W.xz * 5.5, 0.3, 0.9);
       if (za.y > 0.5) {
-        if (ag > 0.001) { float mz = smoothstep(0.42, 0.68, pgF(W.xz * 0.22 + 41.0)); vec3 soil = ${dzLin(0x9c8c70)} * (0.85 + 0.3 * pgF(W.xz * 0.8)), mosg = ${dzLin(0x788a52)} * (0.8 + 0.4 * pgF(W.xz * 1.7 + 3.0));
+        if (ag > 0.001) { float mz = smoothstep(0.5, 0.56, pgF(W.xz * 0.22 + 41.0) + 0.09 * (pgN(W.xz * 1.9) - 0.5) + 0.05 * (pgN(W.xz * 6.5) - 0.5)); vec3 soil = ${dzLin(0x9c8c70)} * (0.85 + 0.3 * pgF(W.xz * 0.8)), mosg = ${dzLin(0x788a52)} * (0.72 + 0.34 * pgF(W.xz * 1.7 + 3.0) + 0.3 * pgN(W.xz * 5.5) * ff2);
           vec3 c2 = mix(soil, mosg, mz); vec2 lc = floor(W.xz * 3.2); float lv = step(0.72, pgH(lc + 5.3)); vec2 lo = vec2(pgH(lc + 1.9), pgH(lc + 8.1)) * 0.6 + 0.2; float la = pgH(lc + 3.7) * 3.1416;
           vec2 ld = fract(W.xz * 3.2) - lo; ld = vec2(ld.x * cos(la) + ld.y * sin(la), (ld.y * cos(la) - ld.x * sin(la)) * 4.5); float leaf = lv * (1.0 - smoothstep(0.1, 0.16, length(ld))) * fl;
-          c2 = mix(c2, ${dzLin(0xc4b782)} * (0.85 + 0.3 * pgH(lc + 6.6)), leaf); diffuseColor.rgb = mix(diffuseColor.rgb, c2, ag * 0.72); }
-        if (gv > 0.001) { float mz = smoothstep(0.4, 0.66, pgF(W.xz * 0.25 + 61.0)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.9), ${dzLin(0x74864f)} * (0.8 + 0.4 * pgF(W.xz * 1.7 + 9.0)), mz * 0.7), gv); }
+          c2 = mix(c2, ${dzLin(0xc4b782)} * (0.85 + 0.3 * pgH(lc + 6.6)), leaf); diffuseColor.rgb = mix(diffuseColor.rgb, c2, ag * mix(0.72, 0.9, mz)); }
+        if (gv > 0.001) { float mz = smoothstep(0.48, 0.54, pgF(W.xz * 0.25 + 61.0) + 0.09 * (pgN(W.xz * 1.9 + 4.0) - 0.5) + 0.05 * (pgN(W.xz * 6.5) - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(0.94, 0.96, 0.92), ${dzLin(0x74864f)} * (0.72 + 0.34 * pgF(W.xz * 1.7 + 9.0) + 0.3 * pgN(W.xz * 5.5) * ff2), mz * 0.82), gv); }
         if (gd > 0.001) { float gz = 0.5 - 0.5 * cos(fract(rp / 0.26) * 6.2832), fine = pgH(floor(W.xz * 22.0));
           vec3 sand = ${dzLin(0xcbc5b7)} * (0.88 + 0.06 * pgF(W.xz * 0.4) + (gz - 0.5) * 0.2 * rf + (fine - 0.5) * 0.1 * ff);
-          vec3 mosg = ${dzLin(0x61773f)} * (0.72 + 0.5 * pgF(W.xz * 1.9 + 13.0)) * (0.9 + 0.2 * smoothstep(-0.9, 0.0, isle));
-          vec3 c2 = mix(mosg, sand, smoothstep(-0.06, 0.06, isle + 0.12 * (pgN(W.xz * 1.4) - 0.5)));
+          float ie = isle + 0.12 * (pgN(W.xz * 1.4) - 0.5); sand *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.16, ie)); // 島のきわの砂に影（苔が盛り上がって見える）
+          vec3 mosg = ${dzLin(0x61773f)} * (0.66 + 0.4 * pgF(W.xz * 1.9 + 13.0) + 0.3 * pgN(W.xz * 6.0) * ff2) * (0.82 + 0.34 * smoothstep(-0.5, -0.05, ie) - 0.2 * smoothstep(-0.12, 0.0, ie));
+          vec3 c2 = mix(mosg, sand, smoothstep(-0.025, 0.025, ie));
           diffuseColor.rgb = mix(diffuseColor.rgb, c2, gd); } } }`,
   } : {};
   // 面の種類 → 区域の塗り。当たりの箱（templeKind）と、見た目のメッシュ（temple-dress-<素材>）。

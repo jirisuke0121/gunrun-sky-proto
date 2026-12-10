@@ -11,7 +11,7 @@ const dataHash = off => { if (off) process.env.TEMPLE_DISTRICTS = '0'; else dele
   return [MAP.solids.length, crypto.createHash('sha1').update(JSON.stringify([MAP.solids.map(s => [s.id, s.e0, s.e1, s.n0, s.n1, s.h0, s.h1, s.type, s.kind, !!s.hidden]), MAP.ladders, MAP.zips, MAP.bars, MAP.hooks, MAP.ropes, MAP.pads, MAP.barrels, MAP.starts])).digest('hex'), !!MAP.districts]; };
 // [名前, 目 (E,N,H), 見る先 (E,N,H)]：西の帯・北西の庭・中庭・枯山水・墓の列・裏山の段
 const VIEWS = [['west', [-10.5, 36, 1.7], [-20, 30, 4.5]], ['northwest', [15, 41.3, 1.7], [-2, 50, 4]], ['court', [27, 20.5, 1.7], [36, 30, 3.5]], ['garden', [52, 13, 1.7], [72, 12, 1.5]], ['graves', [78.5, 41.6, 1.5], [84, 43, 0.6]], ['terrace', [77.5, 44.6, 4.0], [88, 47, 2.8]]];
-const TRI_LIMIT = 13000; // 飾りの三角形の上限（12/10 の実測 約 11,700）
+const TRI_LIMIT = 16000; // 飾りの三角形の上限（12/10 の実測 11,695 → 2 回め：金の軒先・柱の金具・釣灯籠を足して 14,581）
 async function measure(query) {
   const { page, errors, close } = await open({ difficulty: 'normal', query: '&paraglider=0' + query, viewport: { width: 640, height: 360 } });
   try {
@@ -38,12 +38,13 @@ async function measure(query) {
   assert.deepEqual(a.errors, [], 'エラーなし（既定）: ' + a.errors.join(' | ')); assert.deepEqual(b.errors, [], 'エラーなし（?districts=0）: ' + b.errors.join(' | '));
   assert.equal(a.r.mesh, 1, '飾りは 1 メッシュ'); assert.ok(a.r.tris > 3000 && a.r.tris <= TRI_LIMIT, `飾りの三角形 ${a.r.tris}（上限 ${TRI_LIMIT}）`);
   assert.ok(a.r.stat && a.r.stat.candles >= 60 && a.r.stat.bells >= 8 && a.r.stat.graves >= 30, '蝋燭・風鐸・墓がある: ' + JSON.stringify(a.r.stat));
+  assert.ok(a.r.stat.lanterns >= 20 && a.r.stat.gold && a.r.stat.gold.bands >= 100 && a.r.stat.gold.lips >= 60, '中央の金（釣灯籠・柱の金具・軒先）がある: ' + JSON.stringify(a.r.stat));
   assert.ok(a.r.zoned >= 5, '区域の塗りが入った材質: ' + a.r.zoned); assert.ok(a.r.glow > b.r.glow && a.r.glow - b.r.glow <= 70, `丸い光 ${b.r.glow} → ${a.r.glow}`);
   assert.equal(b.r.mesh, 0, '?districts=0 では飾りを作らない'); assert.equal(b.r.zoned, 0, '?districts=0 では塗らない'); assert.ok(b.r.pine > a.r.pine, '西の杉は竹に替わる（?districts=0 では杉のまま）');
   for (const [name] of VIEWS) { const x = a.r.views[name], y = b.r.views[name];
     assert.ok(x.dark <= y.dark + 2, `${name}：暗い画素が増えていない ${y.dark}% → ${x.dark}%`); assert.ok(x.white <= y.white + 1, `${name}：白飛びが増えていない ${y.white}% → ${x.white}%`);
     assert.ok(x.luma >= y.luma * 0.82, `${name}：平均の輝度が 2 割以上は下がらない ${y.luma} → ${x.luma}`);
     console.log(`ok   ${name.padEnd(10)} 輝度 ${y.luma} → ${x.luma}  暗い ${y.dark}% → ${x.dark}%  白飛び ${y.white}% → ${x.white}%`); }
-  console.log(`ok   飾り ${a.r.tris} 三角形・1 メッシュ／蝋燭 ${a.r.stat.candles}・風鐸 ${a.r.stat.bells}・墓 ${a.r.stat.graves}／丸い光 ${b.r.glow} → ${a.r.glow}／塗りの入った材質 ${a.r.zoned}`);
+  console.log(`ok   飾り ${a.r.tris} 三角形・1 メッシュ／蝋燭 ${a.r.stat.candles}・風鐸 ${a.r.stat.bells}・墓 ${a.r.stat.graves}・釣灯籠 ${a.r.stat.lanterns}・柱の金具 ${a.r.stat.gold.bands}・金の軒先 ${a.r.stat.gold.lips}／丸い光 ${b.r.glow} → ${a.r.glow}／塗りの入った材質 ${a.r.zoned}`);
   console.log('PASS temple districts: collision data unchanged, one decoration mesh under the triangle limit, zone tint compiled, no darker / whiter views');
 })().catch(e => { console.error(e); process.exit(1); });
