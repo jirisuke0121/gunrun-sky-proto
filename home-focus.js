@@ -68,7 +68,7 @@
     item.addEventListener('click', () => {
       if (m === here) { closeMaps(); return; }
       const next = new URL(m.page, location.href), q = new URLSearchParams(location.search);
-      for (const key of ['lang', 'dev', 'cameraTrial']) if (q.has(key)) next.searchParams.set(key, q.get(key));
+      for (const key of ['lang', 'dev', 'cameraTrial', 'districts']) if (q.has(key)) next.searchParams.set(key, q.get(key));
       location.assign(next.href);
     });
     mapList.append(item);

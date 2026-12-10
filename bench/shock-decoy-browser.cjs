@@ -1,6 +1,6 @@
 // 衝撃玉（flashbang.js）と分身（skill-decoy.js）の 12/07 の作り替え（docs/SHOCK_DECOY_2026-12-07.md）。旧市街と寺で確かめる：
 // 衝撃玉＝その場で弾ける／両側 2.5 m の追手が外へ 3 m 以上飛ぶ／人は動かない／飛ばされた追手は duration 秒は噛めない・そのあと動ける／屋根の縁の追手は落ちて落下ダメージ。
-// 分身＝追手が噛みつくと消える（eaten）／追手が届かなければ duration 秒もつ／?decoyBite=0 は噛まれても消えない。
+// 分身＝既定は噛まれても消えず duration 秒もつ（12/10）／?decoyBite=1（12/07 の作り）は追手が噛みつくと消える（eaten）。
 const assert = require('node:assert/strict'), { spawn } = require('node:child_process');
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require('playwright-core')); }
 const { revealHomeControl } = require('./home-controls.cjs');
@@ -91,12 +91,13 @@ const PORT = 8818;
       assert.deepEqual(r.blindedMid, [true, true]); assert.deepEqual(r.touchMid, [false, false], `${file}: 動けない間は噛めない`);
       assert.deepEqual(r.blindedEnd, [false, false], `${file}: ${r.cfg.duration} 秒で動けるようになる`);
       if (r.roof) assert.ok(r.roof.drop >= 1.5 && (r.roof.died || r.roof.minHp < r.roof.hp0), `${file}: 屋根の縁の追手は落ちて落下ダメージ（${JSON.stringify(r.roof)}）`);
-      assert.equal(r.decoyNear.ok, true); assert.equal(r.decoyNear.eaten, 1, `${file}: 追手が噛みつくと分身は消える`);
-      assert.ok(r.decoyNear.life >= 1 && r.decoyNear.life < r.cfg.decoy - 1, `${file}: 噛まれた分身は 1 秒以上・${r.cfg.decoy} 秒より早く消える（${r.decoyNear.life} s）`);
-      assert.equal(r.decoyNear.targetAfter, false); assert.ok(r.decoyNear.cooldown > 10, `${file}: 消えても再使用待ちは続く`);
+      assert.equal(r.decoyNear.ok, true); assert.equal(r.decoyNear.eaten, 0, `${file}: 既定では追手が届いても分身は消えない`);
+      assert.ok(Math.abs(r.decoyNear.life - r.cfg.decoy) < .1, `${file}: 噛まれても ${r.cfg.decoy} 秒もつ（${r.decoyNear.life} s）`);
+      assert.equal(r.decoyNear.targetAfter, false); assert.ok(r.decoyNear.cooldown > 10, `${file}: 切れたあとも再使用待ちは続く`);
       assert.equal(r.decoyFar.eaten, 0); assert.ok(Math.abs(r.decoyFar.life - r.cfg.decoy) < .1, `${file}: 届かなければ ${r.cfg.decoy} 秒もつ（${r.decoyFar.life} s）`);
-      const off = await run(file, '&decoyBite=0'); console.log(file, 'decoyBite=0', JSON.stringify(off.decoyNear));
-      assert.equal(off.decoyNear.eaten, 0); assert.ok(Math.abs(off.decoyNear.life - off.cfg.decoy) < .1, `${file}: ?decoyBite=0 は噛まれても消えない`);
+      const on = await run(file, '&decoyBite=1'); console.log(file, 'decoyBite=1', JSON.stringify(on.decoyNear));
+      assert.equal(on.decoyNear.eaten, 1, `${file}: ?decoyBite=1 は追手が噛みつくと分身が消える`);
+      assert.ok(on.decoyNear.life >= 1 && on.decoyNear.life < on.cfg.decoy - 1, `${file}: ?decoyBite=1 は 1 秒以上・${on.cfg.decoy} 秒より早く消える（${on.decoyNear.life} s）`);
     }
     console.log('shock + decoy ok');
   } finally { await browser.close(); server.kill(); }

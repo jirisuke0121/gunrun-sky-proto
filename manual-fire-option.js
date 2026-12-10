@@ -1,6 +1,6 @@
 // 手動射撃（2026-12-06 に操作設定の選択として作り、12/10 に自動射撃を廃止して唯一の撃ち方にした。docs/START_UNARMED_2026-12-10.md）。
 //   * 本人（12/10）「自動射撃は廃止する。射撃なくても逃げることはできるから」。実際に遊ぶ人は、PC・スマホ・どの操作・入門コースでも手動：
-//     PC は左クリック、スマホは右下の射撃ボタン（#tFire。射撃の絵で出す）。照準は自動のまま（撃った弾は狙っている相手へ飛ぶ）。
+//     PC は左クリック、スマホは右下の射撃ボタン（#tFire。弾丸の絵で出す）。照準は自動のまま（撃った弾は狙っている相手へ飛ぶ）。
 //   * 設定の項目は無い（`#manualFireOption` は置き場だけ。隠したまま）。保存もしない。
 //   * 自動操作のブラウザ（検査・測定の道具）は従来の自動射撃のまま（`?manualFire=1` で手動）。`?manualFire=0` はその訪問だけ自動射撃（開発用）。
 //   * 自動のナイフは残す。練習場は自分で autoFire:false を決めているので触らない。
@@ -45,8 +45,8 @@
   const loop = () => { apply(); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   const style = make('style', { id: 'manualFireStyle' });
-  // 射撃ボタンは文字（本体が毎フレーム「起爆」などを書く）を隠し、照準の絵だけを出す（言葉に頼らない）。
-  // 12/10 夜（本人「弾丸のボタン、違和感ある」）：touch-controls.css の html.touch #tFire{font-size:11px} のほうが強く、照準の絵の上に
+  // 射撃ボタンは文字（本体が毎フレーム「起爆」などを書く）を隠し、弾丸の絵だけを出す（言葉に頼らない。照準の的は「狙う」に見えるので使わない）。
+  // 12/10 夜（本人「弾丸のボタン、違和感ある」）：touch-controls.css の html.touch #tFire{font-size:11px} のほうが強く、絵の上に
   //   「起爆」が出ていた → !important で消す。置き場も、廃止した自動射撃の切り替え（#tAutoFire）の横のままで、
   //   宙に浮いて残弾の箱（minimap.css が横へ寄せる）と重なっていた → 射撃・ナイフのボタンはジャンプの真上、残弾の箱はその左（スライドの真上）。
   style.textContent = `
@@ -55,7 +55,7 @@
 html.touch.manual-fire #tFire{right:calc(var(--touch-right) + (var(--touch-main) - var(--touch-secondary)) / 2)!important;bottom:calc(var(--touch-bottom) + var(--touch-main) + var(--touch-gap))!important;width:var(--touch-secondary)!important;height:var(--touch-secondary)!important}
 html.touch.manual-fire #hud .ammo{right:calc(var(--touch-right) + var(--touch-main) + var(--touch-gap))!important;top:auto!important;bottom:calc(var(--touch-bottom) + var(--touch-main) + var(--touch-gap) + (var(--touch-secondary) - 40px) / 2)!important}
 #tFire.manual-fire-button.manual-fire-dry{opacity:.4}
-#tFire.manual-fire-button{font-size:0!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='white' stroke-width='2.4'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 2v8M16 22v8M2 16h8M22 16h8'/%3E%3Ccircle cx='16' cy='16' r='1.6' fill='white'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:46%}`;
+#tFire.manual-fire-button{font-size:0!important;background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%20fill='white'%3E%3Cg%20transform='rotate%2840%2016%2016%29'%3E%3Cpath%20d='M16%202.5C19.2%204.6%2021.2%208.6%2021.2%2013.2H10.8C10.8%208.6%2012.8%204.6%2016%202.5Z'/%3E%3Crect%20x='10.8'%20y='14.6'%20width='10.4'%20height='11.4'%20rx='1'/%3E%3Crect%20x='9.2'%20y='27.2'%20width='13.6'%20height='2.8'%20rx='1.2'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:52%}`;
   document.head.append(style);
   // true while the phone's fire button should be on screen (the page's HUD update reads it, so it does not hide the button again every frame)
   window.skyManualFire = { box, input, manual, get active() { return !!active; }, get fireButton() { return !!active && touch() && game.U.gunOn && game.modeRef() === 'play' && (game.U.weapon | 0) !== 12; }, apply };

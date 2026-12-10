@@ -148,15 +148,15 @@ html.touch .hookmark{width:48px;height:48px;margin:-24px;border-width:3px;backgr
 <script src="./stair-walk.js?v=20261031-stairs-v1"></script>
 <script src="./wall-jump-spots.js?v=20261122-face-key-v1"></script>
 <script src="./hook-targeting.js?v=20261106-guided-v1"></script>
-<script src="./three-loader.js?v=20261201-split-v1"></script><script src="./dog-model.js?v=20261209-dogwind-v1"></script>
+<script src="./gz-unpack.js?v=20261210-gz-v1"></script><script src="./three-loader.js?v=20261201-split-v1"></script><script src="./dog-model.js?v=20261210-gz-v1"></script>
 <script src="./zombie-base.js?v=20261201-split-v1"></script>
 <script src="./touch-rescue.js?v=20261112-rescue-v1"></script>
 <script src="./perf-trace.js?v=20261108-perf-v2"></script><script src="./render-idle.js?v=20261129-perf-v1"></script><script src="./home-warm.js?v=20261209-stalker-v1"></script>
 <script src="./threat-math.js?v=20261113-threat-v5"></script>
 <script src="./telemetry-probe.js"></script>
 <script src="./old-town-swing.js?v=20261122-no-intro-v1"></script>
-<script src="./town-heights.js?v=20261103-open-barrels-v4"></script><script src="./tower-tunnel.js?v=20261206-shaftfade-v2"></script><script src="./roof-trenches.js?v=20261206-wood-v3"></script><script src="./map-prune.js?v=20261207-ladders-v2"></script><script src="./map-links.js?v=20261208-deadends-v4"></script><script src="./street-line.js?v=20261207-street-v9"></script><script src="./facade-line.js?v=20261208-facade-v2"></script><script src="./hang-walls.js?v=20261208-walls-v3"></script><script src="./deck-frame.js?v=20261207-deck-v1"></script><script src="./return-links.js?v=20261110-v1"></script><script src="./rope-swing.js?v=20261129-ropes-v1"></script><script src="./rope-stations.js?v=20261129-ropes-v1"></script><script src="./ledge-hang.js?v=20261209-hang-v5"></script>
-<script src="./zombie-hang.js?v=20261208-hang-v4"></script><script src="./zombie-gaps.js?v=20261208-gaps-v2"></script><script src="./window-dive.js?v=20261124-shards-v1"></script>
+<script src="./town-heights.js?v=20261103-open-barrels-v4"></script><script src="./tower-tunnel.js?v=20261206-shaftfade-v2"></script><script src="./roof-trenches.js?v=20261206-wood-v3"></script><script src="./map-prune.js?v=20261207-ladders-v2"></script><script src="./map-links.js?v=20261208-deadends-v4"></script><script src="./street-line.js?v=20261207-street-v9"></script><script src="./facade-line.js?v=20261208-facade-v2"></script><script src="./hang-walls.js?v=20261208-walls-v3"></script><script src="./deck-frame.js?v=20261207-deck-v1"></script><script src="./return-links.js?v=20261110-v1"></script><script src="./rope-swing.js?v=20261129-ropes-v1"></script><script src="./rope-stations.js?v=20261129-ropes-v1"></script><script src="./ledge-hang.js?v=20261210-climb-v11"></script>
+<script src="./zombie-hang.js?v=20261210-climb-v8"></script><script src="./zombie-gaps.js?v=20261208-gaps-v2"></script><script src="./window-dive.js?v=20261124-shards-v1"></script>
 <script src="./indoor-access.js?v=20261122-top-face-v1"></script>
 <script src="./indoor-feedback.js?v=20261101-entry-v1"></script>
 <script src="./start-readiness.js?v=20261122-no-intro-v1"></script>
@@ -173,7 +173,7 @@ html.touch .hookmark{width:48px;height:48px;margin:-24px;border-width:3px;backgr
 <link rel="stylesheet" href="./player-skills.css?v=20261207-rescue-urge-v1">
 <link rel="stylesheet" href="./weapon-hud.css?v=20261113-hud-v2">
 <link rel="stylesheet" href="./threat-edge.css?v=20261204-has-v1">
-<link rel="stylesheet" href="./edge-pins.css?v=20261206-ammo-pin-v1">
+<link rel="stylesheet" href="./edge-pins.css?v=20261210-dist-pin-v1">
 <link rel="stylesheet" href="./hud-declutter.css?v=20261204-has-v1">
 <link rel="stylesheet" href="./home-focus.css?v=20261207-post-v5">
 <link rel="stylesheet" href="./pause-focus.css?v=20261205-pc-ux-v1">
@@ -301,10 +301,10 @@ function settled(){done++;
 if(done<urls.length)next()}
 let loader=new T2.GLTFLoader(),idx=0,donor=null;
 // 2026-11-24: the larger zombie models ship gzipped (about 40% smaller; GitHub Pages does not compress .glb). Same names
-// in the code; the file on disk is name + ".gz", unpacked here. Without DecompressionStream the model is skipped.
+// in the code; the file on disk is name + ".gz", unpacked here. Unpacked by gz-unpack.js (works without DecompressionStream and when the host already unpacked it).
 const zGz=new Set(["assets/zombie-gunrun-standard.glb","assets/zombie-decayed-man.glb","assets/zombie-decayed-woman.glb","assets/zombie-old-worker.glb","assets/zombie-hoodie.glb","assets/zombie-decayed-man-lo.glb","assets/zombie-decayed-woman-lo.glb","assets/zombie-old-worker-lo.glb","assets/zombie-hoodie-lo.glb"]);
 {const plain=loader.load.bind(loader);loader.load=(url,ok,progress,fail)=>{if(!zGz.has(url))return plain(url,ok,progress,fail);
-  fetch(url+".gz?v=20261124-gz-v1").then(r=>{if(!r.ok||!window.DecompressionStream)throw Error("cannot unpack "+url);return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()})
+  fetch(url+".gz?v=20261124-gz-v1").then(r=>{if(!r.ok)throw Error("cannot unpack "+url);return window.skyGunzip(r)})
   .then(bytes=>loader.parse(bytes,"",ok,fail)).catch(err=>fail?fail(err):console.warn(err))}}
 // LODs contain geometry only. Reuse each source's skin, material and clips.
 // Standard and evolved have identical geometry and share one request/buffer.
@@ -506,29 +506,29 @@ window.skyFoundation?.attach(window.__skyInternals,window.__game);
 <link rel="stylesheet" href="./control-style.css?v=20261122-no-intro-v1">
 <link rel="stylesheet" href="./controls-guide.css?v=20261114-controls-guide-v1">
 <link rel="stylesheet" href="./minimap.css?v=20261204-has-v1">
-<script type="module" src="./follow-camera.js?v=20261206-dodge-show-v1"></script>
+<script type="module" src="./follow-camera.js?v=20261210-hangview-v1"></script>
 <script type="module" src="./fixed-camera-trial.js?v=20261122-no-fade-v1"></script>
 <script type="module" src="./control-style.js?v=20261122-no-intro-v1"></script>
 <script type="module" src="./controls-guide.js?v=20261207-shock-v1"></script>
 <script src="./desktop-look-fallback.js?v=20261205-pc-ux-v1"></script>
-<script type="module" src="./zombie-near.js?v=20261124-gz-v1"></script>
+<script type="module" src="./zombie-near.js?v=20261210-gz-v1"></script>
 <script src="./blast-barrels.js?v=20261210-unarmed-v1"></script><script src="./jump-pads.js?v=20261103-pad-v1"></script><script src="./free-hook.js?v=20261207-rescue-urge-v1"></script><script src="./bite-shove.js?v=20261206-dodge-noblink"></script><script src="./voice-sfx.js?v=20261105-voice-v4"></script><script src="./tension-music.js?v=20261128-run-music-v1"></script><script src="./run-music.js?v=20261129-track-v1"></script><script src="./speed-sfx.js?v=20261129-speed-sfx-v1"></script>
-<script type="module" src="./enhancements.js?v=20261210-redcue-v2"></script>
-<script type="module" src="./flow-feel.js?v=20261206-air-trick-v2"></script><script type="module" src="./zombie-vault.js?v=20261208-styles-v1"></script><script type="module" src="./auto-dodge.js?v=20261210-redcue-v2"></script><script type="module" src="./wind-fx.js?v=20261205-wind-soft-v1"></script>
-<script type="module" src="./human-view.js?v=20261210-unarmed-v1"></script>
+<script type="module" src="./enhancements.js?v=20261210-climb-cam-v8"></script>
+<script type="module" src="./flow-feel.js?v=20261206-air-trick-v2"></script><script type="module" src="./zombie-vault.js?v=20261208-styles-v1"></script><script type="module" src="./auto-dodge.js?v=20261210-redwhy-v1"></script><script type="module" src="./wind-fx.js?v=20261205-wind-soft-v1"></script>
+<script type="module" src="./human-view.js?v=20261210-gz-v1"></script>
 <script type="module" src="./auto-fire-controls.js?v=20261114-no-toggle-v2"></script>
 <script type="module" src="./auto-fire-gate.js?v=20261206-gate-v3"></script>
 <script type="module" src="./weapon-hud.js?v=20261113-hud-v2"></script>
 <script type="module" src="./threat-trace.js?v=20261113-threat-v5"></script>
 <script type="module" src="./threat-edge.js?v=20261113-threat-v5"></script>
-<script type="module" src="./edge-pins.js?v=20261206-dog-v1"></script>
+<script type="module" src="./edge-pins.js?v=20261210-dist-pin-v1"></script>
 <script src="./hud-declutter.js?v=20261115-declutter-v1" defer></script>
 <script type="module" src="./context-click.js?v=20261114-click-v2"></script>
 <script type="module" src="./game-menu.js?v=20261207-shock-v1"></script>
 <script type="module" src="./wallrun-guides.js?v=20261204-has-v1"></script>
 
 <script type="module" src="./escape-routes.js?v=20261205-pc-ux-v1"></script>
-<script type="module" src="./home-focus.js?v=20261207-post-v5"></script>
+<script type="module" src="./home-focus.js?v=20261210-districts"></script>
 <link rel="stylesheet" href="./onboarding.css?v=20261205-pc-ux-v1">
 <link rel="stylesheet" href="./first-run-guide.css?v=20261113-first-run-v1">
 <script src="./player-name.js?v=20261102-onboarding-v3"></script>
@@ -537,7 +537,7 @@ window.skyFoundation?.attach(window.__skyInternals,window.__game);
 <script type="module" src="./first-run-guide.js?v=20261206-first-goal-v1"></script>
 <script type="module" src="./credits.js?v=20261204-temple-dress"></script>
 <script type="module" src="./first-person-option.js?v=20261122-first-person-v2"></script>
-<script type="module" src="./manual-fire-option.js?v=20261210-firebtn-v1"></script>
+<script type="module" src="./manual-fire-option.js?v=20261210-firebtn-v2"></script>
 <script type="module" src="./pause-focus.js?v=20261207-shock-v1"></script>
 <script type="module" src="./mood.js?v=20261129-sunrise-v1"></script>
 <script src="./dawn-clock.js?v=20261204-restyle-v1"></script>

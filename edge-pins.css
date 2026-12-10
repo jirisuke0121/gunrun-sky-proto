@@ -1,11 +1,12 @@
-/* Direction pins (edge-pins.js). Red = off-screen pursuer. No yellow/orange (marker colours). */
+/* Direction pins (edge-pins.js). Pink -> red = off-screen pursuer (red only when close). No yellow/orange (marker colours). */
 .edge-pin{position:absolute;left:0;top:0;pointer-events:none;z-index:7;will-change:transform}
 .edge-pin[hidden]{display:none}
-.edge-pin.pursuer{width:30px;height:30px}
-.edge-pin.pursuer svg{display:block;width:100%;height:100%;transform:rotate(var(--turn,0deg));fill:#ff3347;stroke:#fff;stroke-width:2.5;stroke-linejoin:round;filter:drop-shadow(0 0 5px #000a)}
-.edge-pin.pursuer[data-tier='2'] svg{width:36px;height:36px;margin:-3px}
-.edge-pin.pursuer[data-tier='3'] svg{width:44px;height:44px;margin:-7px}
-@media (prefers-reduced-motion:no-preference){.edge-pin.pursuer[data-tier='3'] svg{animation:edgePinPulse .5s ease-in-out infinite}}
+.edge-pin.pursuer{width:30px;height:30px;opacity:var(--o,1)}
+/* Far/mid: a pale pink arrow, small and faint. It grows with the pursuer's distance (--s, --o set in edge-pins.js).
+   Within about 8 m (data-near='1') it turns red and pulses: red means "about to be bitten". */
+.edge-pin.pursuer svg{display:block;width:100%;height:100%;transform:rotate(var(--turn,0deg)) scale(var(--s,1));fill:#ffd0d4;stroke:#7a1624;stroke-width:2.5;stroke-linejoin:round;filter:drop-shadow(0 0 5px #000a)}
+.edge-pin.pursuer[data-near='1'] svg{fill:#ff3347;stroke:#fff}
+@media (prefers-reduced-motion:no-preference){.edge-pin.pursuer[data-near='1'] svg{animation:edgePinPulse .5s ease-in-out infinite}}
 @keyframes edgePinPulse{0%,100%{opacity:1}50%{opacity:.55}}
 #ammoEmptyNote{position:absolute;left:50%;top:34%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:8px;padding:6px 16px 6px 10px;border-radius:8px;background:#3a0c14e6;border:2px solid #ff3347;color:#fff;font:900 20px/1.2 system-ui,sans-serif;letter-spacing:.08em;pointer-events:none;white-space:nowrap}
 #ammoEmptyNote svg{width:36px;height:27px}#ammoEmptyNote .g{fill:#e8edf2;opacity:.9}#ammoEmptyNote .x{fill:none;stroke:#ff3347;stroke-width:3.5;stroke-linecap:round}
