@@ -103,7 +103,11 @@ export const AUTO_DODGE = Object.freeze({
     // 2 段の合図の赤で押した（12/10、設計書 27 章、parry.js）：乗れる物を redDist まで広く探す（旧市街で、乗れる物に届く場面 14% → 19%。
     // ±120° まで広げると追手の側へ回り込むので広げない）。床で押したときは、lift m を liftTime s で跳び上がってから蹴る（床の上で宙に止まらない）。
     // 物の上は、余裕（dodge-respite.js）が床の最良より 0.3 s 以上悪くなければ選ぶ（追手の真ん中へ降りない）。
-    redDist: Object.freeze([4.5, 4, 3.6, 3.2, 2.6, 2]), lift: .8, liftTime: .2, upWorse: .3 }),
+    // 12/10 の続き（本人「近くに建物があるのに乗れない。ゾンビを蹴った勢いで乗れるようにしたい」→ 4.0 m）：赤の蹴りは、跳ぶ前の床から redUp m まで
+    // 上がれる（蹴った所から redRise m 上まで）。前は 2.2 m で、町の屋根はたいてい外れていた。乗れる物に届く場面 旧市街 19% → 27%。
+    // 高い屋根は、ふつうの弧だと頂点のあたりで着いて縁に当たるので、頂点が着地より redArc m 上を越える弧（redMaxTime s まで）も試す。
+    // よじ登れる 3.2 m より上の屋根は、蹴りでしか上がれない＝上で止まって撃つを測った（設計書 27.2）。
+    redDist: Object.freeze([4.5, 4, 3.6, 3.2, 2.6, 2]), redUp: 4.0, redRise: 3.2, redArc: Object.freeze([.6, 1.0, 1.6]), redMaxTime: 1.4, redNo: Object.freeze({ town: Object.freeze([Object.freeze([-57, 9.2, 15, 3])]), temple: Object.freeze([]) }), lift: .8, liftTime: .2, upWorse: .3 }),
 });
 
 const norm = (x, z) => { const d = Math.hypot(x, z) || 1; return { x: x / d, z: z / d }; };
@@ -411,17 +415,31 @@ export function airKickPlan(player, target, base, zombies, free, floorAt, nodeOk
       const floor = floorAt(tx, tz, top, 0, top - bottom);
       if (floor === null || floor > top + 1e-9 || floor < bottom - 1e-9) continue;
       if (!free(tx, floor + .05, tz, .35, AUTO_DODGE.standHeight)) continue;
+      // 赤の蹴りで乗せない所（上で止まって撃つと 2 分持った屋根。[x, y, z, 半径]。設計書 27.2）。
+      if (A.no && A.no.some(p => Math.abs(floor - p[1]) < .3 && Math.hypot(tx - p[0], tz - p[2]) < p[3])) continue;
       // 着地して勢いで縁から落ちない（進む向きの inset m 先も同じ床）。
       const next = floorAt(tx + dir.x * E.inset, tz + dir.z * E.inset, floor, .3, .3);
       if (next === null || Math.abs(next - floor) > .3) continue;
       if (!nodeOk(tx, floor, tz)) continue;   // 追手も来られる所だけ（安全地帯にしない）
       if (occupant(tx, tz, floor, zombies, [target])) continue;
-      const T = Math.max(A.time, dist / A.maxSpeed), vx = dir.x * dist / T, vz = dir.z * dist / T;
-      const phases = [{ at: 0, vx: 0, vy: 0, vz: 0, hold: true }, { at: A.hang, vx, vy: (floor - hangY + g * T * T / 2) / T, vz, kick: true, landY: floor, T }];
-      const total = A.hang + T;
-      // 通り道：蹴った所から着地点への放物線（0.15 m ごと・体の大きさ。段ごとにたどると最後に床へ少しめり込んで、物の上を断ってしまう）。
-      if (!legClear(player, { x: tx, y: floor, z: tz }, T, free, null, Math.min(player.y, floor))) continue;
-      if (!bodiesClear(player, phases, total, zombies, [target])) continue;
+      // 飛ぶ時間：ふつうは T0。高い屋根（赤の蹴り）は、T0 の放物線が頂点のあたりで着くので縁・壁に当たる。
+      // そのときだけ、頂点が着地の高さより arc m 上を越えて、下りながら屋根に着く長い弧（T）も試す。
+      const T0 = Math.max(A.time, dist / A.maxSpeed), dy = floor - hangY, Ts = [T0];
+      for (const c of (A.arc || [])) {
+        if (dy + c <= 0) continue;
+        const Tc = (Math.sqrt(2 * g * (dy + c)) + Math.sqrt(2 * g * c)) / g;
+        if (Tc > T0 + .02 && Tc <= A.maxTime) Ts.push(Tc);
+      }
+      let T = null, phases = null, total = 0;
+      for (const Tt of Ts) {
+        const ph = [{ at: 0, vx: 0, vy: 0, vz: 0, hold: true }, { at: A.hang, vx: dir.x * dist / Tt, vy: (dy + g * Tt * Tt / 2) / Tt, vz: dir.z * dist / Tt, kick: true, landY: floor, T: Tt }];
+        // 通り道：蹴った所から着地点への放物線（0.15 m ごと・体の大きさ。段ごとにたどると最後に床へ少しめり込んで、物の上を断ってしまう）。
+        if (!legClear(player, { x: tx, y: floor, z: tz }, Tt, free, null, Math.min(player.y, floor))) continue;
+        if (!bodiesClear(player, ph, A.hang + Tt, zombies, [target])) continue;
+        T = Tt; phases = ph; total = A.hang + Tt; break;
+      }
+      if (T === null) continue;
+      const vx = phases[1].vx, vz = phases[1].vz;
       out.push({ cand: { kind: 'kick', air: true, dir, dist, time: T, terrain: floor >= base + A.obstacle, extra: false, tier: 3 },
         move: { x: tx, y: floor, z: tz, vx, vy: phases[1].vy, vz, phases, total, heads: [], firstLeg: total, end: { x: tx, y: floor, z: tz } } });
     }
@@ -431,10 +449,14 @@ export function airKickPlan(player, target, base, zombies, free, floorAt, nodeOk
 
 // 床から赤で押した（2 段の合図の赤、設計書 27 章）：lift m を liftTime s で跳び上がり（宙に止まる段の代わり）、そこから空中キックと同じに蹴って着地。
 // 返り値は airKickPlan と同じ形（段の時刻を liftTime ずらす）。頭上が lift m 空いていなければ出さない。
+// 今のマップで赤の蹴りが乗せない所（寺のページは SKY_TEMPLE_MAP がある）。
+export function redNoHere(A = AUTO_DODGE.air) {
+  return (typeof window !== 'undefined' && window.SKY_TEMPLE_MAP ? A.redNo?.temple : A.redNo?.town) || [];
+}
 export function groundKickPlan(player, target, zombies, free, floorAt, nodeOk, A = AUTO_DODGE.air) {
   if (!free(player.x, player.y + .05, player.z, .35, AUTO_DODGE.bodyHeight + A.lift)) return [];
   const up = { x: player.x, y: player.y + A.lift, z: player.z };
-  return airKickPlan(up, target, player.y, zombies, free, floorAt, nodeOk, { ...A, hang: 0, dist: A.redDist }).map(({ cand, move }) => {
+  return airKickPlan(up, target, player.y, zombies, free, floorAt, nodeOk, { ...A, hang: 0, dist: A.redDist, up: A.redUp, rise: A.redRise, arc: A.redArc, maxTime: A.redMaxTime, no: redNoHere(A) }).map(({ cand, move }) => {
     const phases = [{ at: 0, vx: 0, vy: A.lift / A.liftTime, vz: 0, hold: true }, ...move.phases.slice(1).map(ph => ({ ...ph, at: ph.at + A.liftTime }))];
     const total = move.total + A.liftTime;
     return { cand: { ...cand, ground: true, time: cand.time + A.liftTime }, move: { ...move, phases, total, firstLeg: total } };
@@ -820,7 +842,7 @@ if (typeof window !== 'undefined') {
     // 跳ぶ前の床：ふつうのジャンプなら parry.js が覚えた床、無ければ足の下の床（4 m 以内）、それも無ければ相手の足元。
     const base = window.skyParry?.hop?.y ?? floorAt(c.pos.x, c.pos.z, c.pos.y, 0, 4) ?? target.pos.y;
     const A = AUTO_DODGE.air;
-    let list = airKickPlan(player, target, base, g.Jt, g.oe, floorAt, navOk(), redNext ? { ...A, dist: A.redDist } : A);
+    let list = airKickPlan(player, target, base, g.Jt, g.oe, floorAt, navOk(), redNext ? { ...A, dist: A.redDist, up: A.redUp, rise: A.redRise, arc: A.redArc, maxTime: A.redMaxTime, no: redNoHere(A) } : A);
     if (opts?.floorOnly) list = list.filter(o => !o.cand.terrain);   // オレンジ：床へだけ
     lastPlan = list.map(({ cand, move }) => ({ kind: 'kick', air: true, dir: [+cand.dir.x.toFixed(2), +cand.dir.z.toFixed(2)], ok: true, terrain: cand.terrain, dy: +(move.y - base).toFixed(2) }));
     const chosen = redNext ? pickKick(g, list, target, player, w) : pickKickOld(g, list, target, player, w);
@@ -854,7 +876,7 @@ if (typeof window !== 'undefined') {
     flight = { phases, phase: -1, start: now, until: now + total + .15, air: false, slide: !!move.slide, yaw: startYaw, total,
       follow: !!window.skyFollowCamera?.active, attacker, kind: pick.kind, dir: pick.dir, wall: pick.wall || null, heads, steps: 0,
       face: pick.kind === 'wall' ? { x: player.x + pick.wall.x * pick.wallD, z: player.z + pick.wall.z * pick.wallD, u: pick.wall } : null,
-      lastHead: null, nextHead: null, legStart: now, legKind: pick.kind, weak: weakNext, red: redNext, up: !!(air && pick.terrain), manual, airKick: air };
+      lastHead: null, nextHead: null, legStart: now, legKind: pick.kind, weak: weakNext, red: redNext, up: !!(air && pick.terrain), manual, airKick: air, landY: move.end?.y ?? move.y };
     if (redNext) counts.red = (counts.red || 0) + 1;
     c.invuln = Math.max(c.invuln, now + total + AUTO_DODGE.afterInvuln);
     guardUntil = c.invuln; // この無敵は噛まれた後のものではないので、体を点滅させない（bite-shove.js の blinkOff・無敵の輪）
@@ -1167,7 +1189,7 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
     get flying() { return !!flight; },
     contact, demo, preview,
     // dodge-show.js が読む：いまの技（種類・始まり・長さ・相手・踏む頭・着地点）。
-    get flight() { return flight && { kind: flight.kind, start: flight.start, total: flight.total, attacker: flight.attacker, heads: flight.heads, steps: flight.steps, wall: flight.wall, airKick: !!flight.airKick, red: !!flight.red, up: !!flight.up }; },
+    get flight() { return flight && { kind: flight.kind, start: flight.start, total: flight.total, attacker: flight.attacker, heads: flight.heads, steps: flight.steps, wall: flight.wall, airKick: !!flight.airKick, red: !!flight.red, up: !!flight.up, landY: flight.landY }; },
     // parry.js が読む：今の技が赤か・乗れる物の上へ着地するか。
     get flightInfo() { return flight && { red: !!flight.red, up: !!flight.up, kind: flight.kind }; },
     // follow-camera.js が読む：かわしの間〜着地後 0.3 s はカメラの向きを回さない（O3）。

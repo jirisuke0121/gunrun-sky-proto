@@ -5,6 +5,8 @@
 // 3) 人がキー入力だけで 初層 → 二層 → 三層 → 四層 → 頂 を登る（各切り欠きで跳んで軒の桁をつかみ、登り切る）
 // 4) 取っ手を使わずに頂へは着かない（四層の縁から最上の軒へ。?templeRoutes=0 で同じ跳び）
 // 5) 初層に置いた追手が、軒の桁を伝って上の層へ上がってくる（取っ手の辺を使う）
+// 6) ?pagodaClimb=1（試作。docs/PAGODA_CLIMB_2026-12-09.md）：初層〜三層は 框 → 高欄 → 切れ目 の連なり（軒の桁の代わり）。
+//    前へ倒したままで各層を登り切る・追手の取っ手の辺の外れ 0・追手が初層から二層へ
 const { open } = require('../tools/temple/harness.cjs');
 const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? 'ok   ' : 'FAIL ') + label + (detail ? '  ' + detail : '')); if (!ok) fail.push(label); };
 const setup = () => {
@@ -58,6 +60,23 @@ const chaser = () => {
   for (let i = 0; i < 60 * 25 && upAt === null; i++) { c.invuln = 1e9; c.vel.x = c.vel.z = 0; g.advance(1 / 60); if (z.onGround && z.pos.y > 7.3) upAt = +(i / 60).toFixed(1); }
   return { upAt, started: ZH.stats.started - s0, y: +z.pos.y.toFixed(2) };
 };
+// ?pagodaClimb=1：route.from から框へ向いて、前へ倒したまま 1 回跳ぶだけで上の層に立つか
+const climbChain = () => {
+  const g = __game, I = __skyInternals, c = I.c, H = skyLedgeHang, out = [];
+  const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code }));
+  for (const r of (window.SKY_HANG_ROUTES || []).filter(r => /^pagoda-[123]-climb$/.test(r.id))) {
+    const h = H.holds.find(q => q.id === r.path[0].hold), p = H.place(h, r.path[0].a), dx = p.x - r.from[0], dz = p.z - r.from[2], yaw = Math.atan2(-dx, -dz);
+    H.reset?.(); g.placeAt({ x: r.from[0] - dx * .3, y: r.from[1] + .02, z: r.from[2] - dz * .3, yaw }); c.vel.set(0, 0, 0);
+    for (let i = 0; i < 18; i++) { c.invuln = 1e9; c.yaw = yaw; g.frameOnce(1 / 60); }
+    key('KeyW', 'keydown'); const seen = []; let t = null;
+    for (let i = 0; i < 60 * 8; i++) { if (i === 4) { key('Space', 'keydown'); key('Space', 'keyup'); } c.invuln = 1e9; g.frameOnce(1 / 60);
+      const id = H.current()?.hold?.id; if (id && seen.at(-1) !== id) seen.push(id);
+      if (seen.length && c.onGround && c.state === 'normal' && c.pos.y > r.from[1] + 2.5) { t = +(i / 60).toFixed(2); break; } }
+    key('KeyW', 'keyup');
+    out.push({ id: r.id, holds: seen, y: +c.pos.y.toFixed(2), t, ok: t !== null && Math.abs(c.pos.y - (r.from[1] + 3)) < .3 && seen.length >= 2 });
+  }
+  return out;
+};
 (async () => {
   {
     const { page, errors, close } = await open({ query: '&templeRoutes=0&autoDodge=0&campRush=0', port: 8851 });
@@ -79,5 +98,20 @@ const chaser = () => {
   check(ch.upAt !== null && ch.started > 0, '追手が初層から軒の桁を伝って二層へ', JSON.stringify(ch));
   check(!errors.length, 'エラーなし', errors.slice(0, 3).join(' | '));
   await close();
+  {
+    const { page, errors, close } = await open({ query: '&pagodaClimb=1&autoDodge=0&campRush=0', port: 8853 });
+    await page.evaluate(() => { const r = __game.debug.renderer; r.render = () => {}; r.clear = () => {}; });
+    await page.evaluate(setup); const f = await page.evaluate(facts);
+    const climbIds = (await page.evaluate(() => (window.SKY_HANG_HOLDS || []).map(h => h.id)));
+    check(f.stairs === 0 && f.built.length === 1 && climbIds.filter(id => /^pg[123]-/.test(id)).length === 11, '?pagodaClimb=1：初層〜三層は 框・高欄・切れ目（11 本）、頂の軒は前のまま', JSON.stringify({ ...f, climbIds }));
+    check(f.hang.edges >= 8 && f.hang.rejected === 0, '?pagodaClimb=1：追手の取っ手の辺（外れ 0）', JSON.stringify(f.hang));
+    const legs = await page.evaluate(climbChain);
+    for (const l of legs) check(l.ok, '?pagodaClimb=1：前へ倒したまま登り切る ' + l.id, JSON.stringify(l));
+    await page.evaluate(setup);
+    const ch = await page.evaluate(chaser);
+    check(ch.upAt !== null && ch.started > 0, '?pagodaClimb=1：追手が初層から連なりを伝って二層へ', JSON.stringify(ch));
+    check(!errors.length, 'エラーなし（?pagodaClimb=1）', errors.slice(0, 3).join(' | '));
+    await close();
+  }
   console.log(fail.length ? `\n${fail.length} 件の不合格` : '\nすべて合格'); process.exit(fail.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

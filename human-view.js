@@ -950,6 +950,8 @@ function update(dt, preparingShot = false) {
   pivot.set(c.pos.x, c.camY === undefined ? c.pos.y + c.eye : c.camY, c.pos.z);
   if (c.state === 'swing') pivot.y=c.pos.y+c.eye;
   if (c.state === 'ledge' && holder) pivot.y = holder.position.y + Math.min(c.eye, 1.5);
+  // 12/10 夜 寺の塔の登り（view: 'keep' の取っ手だけ。ledge-hang.js の pivotCap）：注目点を上の層の床の裏より下に（越える弧で天井に入り、一人称になった）
+  { const cap = window.skyLedgeHang?.pivotCap?.(); if (cap != null && pivot.y > cap) pivot.y = cap; }
   if (window.skyFixedCamera?.active) {
     window.skyFixedCamera.camera(camera);
     pivot.set(c.pos.x, c.pos.y + 1.3, c.pos.z);

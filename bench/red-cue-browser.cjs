@@ -22,7 +22,7 @@ async function run(query, body, opts) {
 }
 
 // 場面：足場の点 a（跳ぶ所）と、2.2〜3.3 m 先で 0.6〜2.2 m 高い点 b（乗れる物）。追手は a の、b と反対側 1.6 m（同じ床）で構える。
-function scenes({ tries, modes }) {
+function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8 }) {
   const g = __game, s = __skyInternals, c = g.P, A = skyAutoDodge, P = skyParry, dt = 1 / 60, n = g.NAV.nodes;
   g.S.sendLog = false; g.S.autoFire = g.S.aimAuto = false; g.S.gunOn = false;
   g.GAME.spawnT = g.GAME.surgeT = 1e9; g.SCR.off = g.PACE.off = g.MARK.off = true; if (g.STALK) g.STALK.spawned = true;
@@ -32,10 +32,10 @@ function scenes({ tries, modes }) {
   for (let i = 0; i < n.length; i += 3) {
     const a = n[i];
     for (let j = 0; j < n.length; j += 2) {
-      const b = n[j], dy = b.y - a.y; if (dy < .6 || dy > 2.2) continue;
-      const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < 2.2 || d > 3.3) continue;
+      const b = n[j], dy = b.y - a.y; if (dy < dyMin || dy > dyMax) continue;
+      const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < 2.2 || d > dMax) continue;
       const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d, zx = a.x - ux * 1.6, zz = a.z - uz * 1.6;
-      if (!(g.nodeAt(zx, a.y + .1, zz) >= 0) || !s.oe(a.x, a.y + .05, a.z, .35, 2.8)) continue;
+      if (!(g.nodeAt(zx, a.y + .1, zz) >= 0) || !s.oe(a.x, a.y + .05, a.z, .35, clear)) continue;
       pairs.push({ a, ux, uz }); break;
     }
   }
@@ -62,12 +62,12 @@ function scenes({ tries, modes }) {
       }
       const tierBefore = P.tier;
       key('Space', 'keydown'); g.frameOnce(dt); key('Space', 'keyup');
-      const fl = A.flight, kind = fl?.kind || null, red = !!fl?.red, up = !!fl?.up;
+      const fl = A.flight, kind = fl?.kind || null, red = !!fl?.red, up = !!fl?.up, planY = fl?.landY ?? null;
       const stunStart = +Z.stun.toFixed(2);
-      let landed = -1; for (let i = 0; i < 150; i++) { g.frameOnce(dt); if (!A.flying && c.onGround) { landed = i; break; } }
+      let landed = -1; for (let i = 0; i < 300; i++) { g.frameOnce(dt); if (!A.flying && c.onGround) { landed = i; break; } }
       const y = c.pos.y;
       res.push({ at: [+q.a.x.toFixed(1), +q.a.y.toFixed(1), +q.a.z.toFixed(1)], tierBefore, lastTier: P.lastTier, kind, red, up, dy: +(y - q.a.y).toFixed(2), landed, life: c.life,
-        node: g.nodeAt(c.pos.x, y + .1, c.pos.z) >= 0, stunStart, cls, last: P.last });
+        node: g.nodeAt(c.pos.x, y + .1, c.pos.z) >= 0, stunStart, cls, last: P.last, state: c.state, plan: planY === null ? null : +(planY - q.a.y).toFixed(2) });
     }
     out[mode] = res;
   }
@@ -91,7 +91,7 @@ function scenes({ tries, modes }) {
   for (const x of grDone) {
     assert.ok(x.red && x.lastTier === 'red' && x.landed >= 0 && x.life === 3, `床で赤：赤の技で噛まれずに着地 ${JSON.stringify(x)}`);
     assert.ok(x.node, `着地点に追手の経路の点 ${JSON.stringify(x)}`);
-    if (x.up) assert.ok(x.dy > .4 && x.dy < 2.7, `乗れる物の高さ ${JSON.stringify(x)}`);
+    if (x.up) assert.ok(x.dy > .4 && x.dy < 4.1, `乗れる物の高さ ${JSON.stringify(x)}`);
   }
   assert.ok(grDone.filter(x => x.kind === 'kick').length >= grDone.length * .6, '床で赤：たいてい蹴り');
   assert.ok(grDone.filter(x => x.up).length >= 3, `床で赤：乗れる物へ着地する（${grDone.filter(x => x.up).length}）`);
@@ -107,6 +107,15 @@ function scenes({ tries, modes }) {
   assert.ok(ao.every(x => !x.up), `空中でオレンジ：乗れる物へは降りない ${JSON.stringify(ao.filter(x => x.up))}`);
   assert.ok(ao.filter(x => x.kind === 'kick').length >= 3, '空中でオレンジ：蹴りは出る');
   assert.deepEqual(errors, [], 'ページのエラーなし');
+  // 6 建物の高さ（12/10 の続き。本人「近くに建物があるのに乗れない。ゾンビを蹴った勢いで乗れるようにしたい」）：床で赤のとき、
+  //   跳ぶ前の床から 3.3〜4.0 m 上の屋根が 2.2〜4.4 m 先にあれば、その屋根へ蹴り上がる（よじ登れる 3.2 m より上）。
+  //   場面は頭上が 4.6 m 空いている所だけ（軒・渡り板の下からは、天井を抜けて上がれないのが正しい）。
+  const hi = await run('', scenes, { tries: Math.max(tries, 24), modes: ['ground-red'], dyMin: 3.3, dyMax: 4, dMax: 4.4, clear: 4.6 });
+  const H = hi.r.out['ground-red'], Hup = H.filter(x => x.up && x.dy > 3.25);
+  console.log(`  建物の高さの屋根（組 ${hi.r.pairs}）：${JSON.stringify({ n: H.length, kick: H.filter(x => x.kind === 'kick').length, up: Hup.length, dy: Hup.map(x => x.dy) })}`);
+  assert.ok(Hup.length >= 3, `床で赤：3.25 m より上の屋根へ蹴り上がる（${Hup.length}）`);
+  for (const x of Hup) assert.ok(x.red && x.landed >= 0 && x.life === 3 && x.node && x.dy < 4.1, `屋根へ噛まれずに着地・経路の点がある ${JSON.stringify(x)}`);
+  assert.deepEqual(hi.errors, [], 'ページのエラーなし（建物）');
   // 5 1 段（前）
   const one = await run('&parryRed=0', scenes, { tries: 3, modes: ['ground-red'] });
   const c1 = one.r.out['ground-red'].map(x => x.cls);
