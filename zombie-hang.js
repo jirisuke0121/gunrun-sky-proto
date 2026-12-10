@@ -13,7 +13,8 @@
   // （その場合、追手は辺の入口に立ったときにしか選ばない）。中身（動きの部品・当たりの確かめ）は読み込みのあとで付け、
   // 付くまで・確かめで外れた辺は通れない（費用が無限）。
   if (!OFF) root.skyZombieHang.navHook = (nav, add, nodeAt) => {
-    for (const route of root.SKY_HANG_ROUTES || []) for (const [a, b, dir] of [[route.from, route.to, 'fwd'], route.oneWay ? null : [route.to, route.from, 'back']].filter(Boolean)) {
+    // downOnly（12/10 夜、寺の塔の「高欄を越えて降りる」）：帰り（to → from）の辺だけ。付いていなければ前と同じ
+    for (const route of root.SKY_HANG_ROUTES || []) for (const [a, b, dir] of [route.downOnly ? null : [route.from, route.to, 'fwd'], route.oneWay ? null : [route.to, route.from, 'back']].filter(Boolean)) {
       const na = nodeAt(a[0], a[1] + .1, a[2]), nb = nodeAt(b[0], b[1] + .1, b[2]);
       if (na < 0 || nb < 0 || na === nb) continue;
       const A = nav.nodes[na], B = nav.nodes[nb];
@@ -96,7 +97,7 @@
       routes.push(route);
       const fwd = partsOf(route); if (!fwd) { stats.rejected++; rejects.push({ route: route.id, why: 'no-hold' }); continue; }
       const back = fwd.slice().reverse().map(p => ({ ...p, rev: true }));
-      for (const [parts, a, b] of [[fwd, route.from, route.to], [route.oneWay ? null : back, route.to, route.from]]) {
+      for (const [parts, a, b] of [[route.downOnly ? null : fwd, route.from, route.to], [route.oneWay ? null : back, route.to, route.from]]) {
         if (!parts) continue;
         const na = G.nodeAt(a[0], a[1] + .1, a[2]), nb = G.nodeAt(b[0], b[1] + .1, b[2]);
         const A = NAV.nodes[na], B = NAV.nodes[nb];
@@ -115,7 +116,10 @@
     const eligible = e => Z.enabled() && G.mode === 'play' && !G.GAME.over && live(e) && !e.rise && !e.fall && !e.guard && e.spawnT <= 0 && !(e.stun > 0) &&
       !root.skyFlashbang?.blinded?.(e);
     const base = { edgeCost: Z.edgeCost, start: Z.start, step: Z.step, queueDelay: Z.queueDelay, waypoint: Z.waypoint, state: Z.state };
-    Z.edgeCost = (edge, stalker = false) => edge?.hangRoute && !edge.hang ? Infinity : edge?.hang ? (!Z.enabled() || stalker ? Infinity : edge.hang.total * fieldScale + (edge.jamT > G.time ? 80 : 0)) : base.edgeCost(edge, stalker);
+    // yieldTo（12/10 夜、寺の塔の切れ目の上り）：人がその組（group）の取っ手にぶら下がっている間は、行き（上り）の辺を使わない
+    //   （連なりを登る人を、先回りして登り切る所で待たない）。付いていなければ前と同じ
+    const yielded = edge => edge.hangDir === 'fwd' && edge.hang.route.yieldTo && H.holdNow?.()?.group === edge.hang.route.yieldTo;
+    Z.edgeCost = (edge, stalker = false) => edge?.hangRoute && !edge.hang ? Infinity : edge?.hang ? (!Z.enabled() || stalker || yielded(edge) ? Infinity : edge.hang.total * fieldScale + (edge.jamT > G.time ? 80 : 0)) : base.edgeCost(edge, stalker);
     Z.queueDelay = (enemy, edge) => edge?.hang ? (busy(enemy, edge) ? 1.2 : 0) : base.queueDelay(enemy, edge);
     Z.waypoint = (enemy, edge) => edge?.hang ? edge.hang.entry : base.waypoint(enemy, edge);
     Z.state = enemy => { const a = owned.get(enemy); return a ? { climbing: true, hanging: true, phase: a.index, part: a.parts[a.index]?.type, blocked: 0, queued: false } : base.state(enemy); };
@@ -215,11 +219,12 @@
     // ?hangChase=0 で前（行き先は真下の床・届きは元のまま）
     const CHASE = new URLSearchParams(location.search).get('hangChase') !== '0';
     const routeTop = new Map();
-    for (const r of root.SKY_HANG_ROUTES || []) { const node = G.nodeAt(r.to[0], r.to[1] + .1, r.to[2]); if (node >= 0) for (const st of r.path || []) if (!routeTop.has(st.hold)) routeTop.set(st.hold, node); }
+    // aside（12/10 夜）：追手だけの 2 本めの道（寺の塔の切れ目・高欄越え）は、ぶら下がる人の取っ手の「道」にしない
+    for (const r of root.SKY_HANG_ROUTES || []) { if (r.aside) continue; const node = G.nodeAt(r.to[0], r.to[1] + .1, r.to[2]); if (node >= 0) for (const st of r.path || []) if (!routeTop.has(st.hold)) routeTop.set(st.hold, node); }
     const playerTarget = () => { if (!CHASE) return -1; const h = H.holdNow?.(); return h && routeTop.has(h.id) ? routeTop.get(h.id) : -1; };
     // 3) 上の床に着いた追手は、人がまだ下の取っ手にぶら下がっていれば、同じ道を下りて来る（上で待つだけにしない）。
     //    下りる途中で人の手・体をつかむ。下に着いたら、また上を目指して上がる。
-    const routeOf = new Map(); for (const r of root.SKY_HANG_ROUTES || []) for (const st of r.path || []) if (!routeOf.has(st.hold)) routeOf.set(st.hold, r);
+    const routeOf = new Map(); for (const r of root.SKY_HANG_ROUTES || []) { if (r.aside) continue; for (const st of r.path || []) if (!routeOf.has(st.hold)) routeOf.set(st.hold, r); }
     comeDown = enemy => {
       if (!CHASE || enemy.act || !enemy.onGround || enemy.stalker) return false;
       const h = H.holdNow?.(), r = h && routeOf.get(h.id); if (!r) return false;

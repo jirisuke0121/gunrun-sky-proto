@@ -99,8 +99,23 @@
   const toRoutes = list => list.map(s => ({ id: s.id + '-climb', from: s.route.from, to: s.route.to,
     path: s.holds.map(h => { const [t0, t1] = span(s, h); return { hold: h.id, a: h.a ?? s.route.a ?? (t1 - t0) / 2 }; }) }));
   const built = ON ? SITES.filter(s => s.status === 'build' && !(CLIMB && /^pagoda-[123]$/.test(s.id))) : [];
-  const climbHolds = CLIMB ? CLIMB_SITES.flatMap(s => s.holds) : [], climbRoutes = CLIMB ? CLIMB_SITES.map(s => ({ id: s.id + '-climb', ...s.route })) : [];
-  const api = { on: ON, look: LOOK, climb: CLIMB, SITES, CLIMB_SITES, built: built.map(s => s.id), toHolds, toRoutes, at, span, dress: 0 };
+  // 12/10 夜（審査）：追手の 2 本めの道（人の連なりの道は変えない）。高欄で切り欠きの縁の上り下りが無くなり、追手が上の層から下の切り欠きへ
+  //   降りて来るのに今の 2〜10 倍かかり（1 層上を回ることも）、登り切った先の床で止まって撃つと、追手が連なりから 1 体ずつしか来ないので長く持った。
+  //   ・切れ目（gap）：下の床から切れ目の縁（pg*-gap）へ跳びついて登る／上の床から切れ目の縁へ降りて下へ降りる。人は下からはつかめない
+  //     （from: 'hold' と NO_GRAB。人と違う所は、寺のほかの屋根の NO_GRAB と同じ「人だけつかめない縁」）。
+  //     上りは、人がその層の取っ手にぶら下がっている間は使わない（yieldTo。連なりを登る人を、先回りして切れ目の上で待たない＝追ってくる追手は人と同じ連なりを来る）。
+  //   ・高欄を越えて降りる（drop）：切れ目と反対の端で、高欄を外へ越えて架木にぶら下がり、手を離して下の切り欠きへ（下りだけ。downOnly）。人も助走して跳べば高欄を越えて降りられる。
+  //   aside：人がぶら下がる取っ手の「道」（追手の行き先・上から下りて来る道）には使わない（連なりの道のまま）。
+  const LANES = [
+    { id: 'pagoda-1-gap', yieldTo: 'pagoda-1', aside: true, from: [27.475, 4.6, -5.4], to: [27.475, 7.6, -3.85], path: [{ hold: 'pg1-gap', a: .375 }] },
+    { id: 'pagoda-1-drop', downOnly: true, aside: true, from: [32.55, 4.6, -5.4], to: [32.55, 7.6, -3.85], path: [{ hold: 'pg1-rail', a: 4.6 }] },
+    { id: 'pagoda-2-gap', yieldTo: 'pagoda-2', aside: true, from: [24.1, 7.6, 2.2], to: [24.1, 10.6, 3.7], path: [{ hold: 'pg2-gap', a: .35 }] },
+    { id: 'pagoda-2-drop', downOnly: true, aside: true, from: [24.6, 7.6, -2.48], to: [26.2, 10.6, -2.48], path: [{ hold: 'pg2-rail', a: .4 }] },
+    { id: 'pagoda-3-gap', yieldTo: 'pagoda-3', aside: true, from: [27.8, 10.6, 5.77], to: [26.3, 13.6, 5.77], path: [{ hold: 'pg3-gap', a: .3 }] },
+    { id: 'pagoda-3-drop', downOnly: true, aside: true, from: [32.4, 10.6, 5.4], to: [32.4, 13.6, 3.85], path: [{ hold: 'pg3-rail', a: 4.6 }] },
+  ];
+  const climbHolds = CLIMB ? CLIMB_SITES.flatMap(s => s.holds) : [], climbRoutes = CLIMB ? [...CLIMB_SITES.map(s => ({ id: s.id + '-climb', ...s.route })), ...LANES] : [];
+  const api = { on: ON, look: LOOK, climb: CLIMB, SITES, CLIMB_SITES, LANES, built: built.map(s => s.id), toHolds, toRoutes, at, span, dress: 0 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined') return;
   root.SKY_TEMPLE_ROUTES = api;
