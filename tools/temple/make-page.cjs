@@ -78,6 +78,15 @@ if (!process.env.NOSLOPEFIX) {
 }
 // 12/08：取っ手（ledge-hang.js）と追手の伝い（zombie-hang.js）を寺にも。取っ手の場所は temple-routes.js（docs/TEMPLE_ROUTES_2026-12-08.md）。
 //   エンジンの差し込み口（網の navHook・体の処理の先頭・追手の行き先・撃てない理由・下への跳びの弧）は canyon.html にある（取っ手が無ければ何もしない）。
-swap('<script src="./rope-stations.js?v=20261204-wood-v1"></script>', '<script src="./rope-stations.js?v=20261204-wood-v1"></script>\n<script src="./temple-routes.js?v=' + hashOf('temple-routes.js') + '"></script>\n<script src="./ledge-hang.js?v=20261209-hang-v5"></script>\n<script src="./zombie-hang.js?v=20261208-hang-v4"></script>');
+swap('<script src="./rope-stations.js?v=20261204-wood-v1"></script>', '<script src="./rope-stations.js?v=20261204-wood-v1"></script>\n<script src="./temple-routes.js?v=' + hashOf('temple-routes.js') + '"></script>\n<script src="./ledge-hang.js?v=' + hashOf('ledge-hang.js') + '"></script>\n<script src="./zombie-hang.js?v=' + hashOf('zombie-hang.js') + '"></script>');
+// 12/09 塔の登り（?pagodaClimb=1 だけ）：両手でぶら下がる間はナイフも振らない（取っ手に noKnife が付いているときだけ。ほかの取っ手には付いていない＝前と同じ）。
+swap('ie!=="play"||["ledge","ladder","zip","hook"].includes(c.state))return;nn.cd=.45', 'ie!=="play"||["ledge","ladder","zip","hook"].includes(c.state)||window.skyLedgeHang?.holdNow?.()?.noKnife)return;nn.cd=.45');
+// 12/10 夜 塔の登り：高欄（type 'rail'。temple-world.js が ?pagodaClimb=1 のときだけ置く）の上には着地しない・歩いて段のように上がらない。
+//   上から落ちて来た体は、高欄の薄い向きに、体の中心がある側へ滑り落ちる。12 cm の架木の上に立てた（審査：床から跳んで 3936 回中 200 回）のを、
+//   見えない 0.4 m の上乗せ（見えない壁）ではなく、ここで止める。高欄が無ければ（旗なし・ほかのマップ）何も変わらない。
+swap('if(e!==0){n.pos.y+=e;for(let o of a)Vc(o,n)&&(e<0?(n.pos.y=o.maxY+ei,r.ground=!0):(n.pos.y=o.minY-n.h-ei,r.ceil=!0))}',
+  'if(e!==0){n.pos.y+=e;for(let o of a)Vc(o,n)&&(e<0&&o.type==="rail"?(o.maxX-o.minX<o.maxZ-o.minZ?(n.pos.x=n.pos.x<(o.minX+o.maxX)/2?o.minX-n.r-ei:o.maxX+n.r+ei):(n.pos.z=n.pos.z<(o.minZ+o.maxZ)/2?o.minZ-n.r-ei:o.maxZ+n.r+ei)):e<0?(n.pos.y=o.maxY+ei,r.ground=!0):(n.pos.y=o.minY-n.h-ei,r.ceil=!0))}');
+swap('let l=o.maxY-n.pos.y;if(s>0&&l>0&&l<=s&&oe(n.pos.x,o.maxY+ei,n.pos.z,n.r,n.h)){n.pos.y=o.maxY+ei;continue}', 'let l=o.maxY-n.pos.y;if(o.type!=="rail"&&s>0&&l>0&&l<=s&&oe(n.pos.x,o.maxY+ei,n.pos.z,n.r,n.h)){n.pos.y=o.maxY+ei;continue}', 2);
+if (!process.env.NOSLOPEFIX) swap('for(let o of a)Vc(o,n)&&o.maxY-n.pos.y<=s&&o.maxY>q&&(q=o.maxY)', 'for(let o of a)Vc(o,n)&&o.type!=="rail"&&o.maxY-n.pos.y<=s&&o.maxY>q&&(q=o.maxY)', 2);
 fs.writeFileSync(path.join(root, 'temple.html'), s);
 console.log('temple.html', s.length, 'bytes');

@@ -13,7 +13,8 @@
   // （その場合、追手は辺の入口に立ったときにしか選ばない）。中身（動きの部品・当たりの確かめ）は読み込みのあとで付け、
   // 付くまで・確かめで外れた辺は通れない（費用が無限）。
   if (!OFF) root.skyZombieHang.navHook = (nav, add, nodeAt) => {
-    for (const route of root.SKY_HANG_ROUTES || []) for (const [a, b, dir] of [[route.from, route.to, 'fwd'], route.oneWay ? null : [route.to, route.from, 'back']].filter(Boolean)) {
+    // downOnly（12/10 夜、寺の塔の「高欄を越えて降りる」）：帰り（to → from）の辺だけ。付いていなければ前と同じ
+    for (const route of root.SKY_HANG_ROUTES || []) for (const [a, b, dir] of [route.downOnly ? null : [route.from, route.to, 'fwd'], route.oneWay ? null : [route.to, route.from, 'back']].filter(Boolean)) {
       const na = nodeAt(a[0], a[1] + .1, a[2]), nb = nodeAt(b[0], b[1] + .1, b[2]);
       if (na < 0 || nb < 0 || na === nb) continue;
       const A = nav.nodes[na], B = nav.nodes[nb];
@@ -38,11 +39,19 @@
       const first = steps[0], grab = H.place(first.hold, first.a);
       out.push({ type: 'jump', from, to: grab, dur: H.hopSeconds(from, grab) + .12, hold: first.hold, s0: first.a, s1: first.a });
       steps.forEach((st, i) => {
-        if (Math.abs(st.b - st.a) > .05) out.push({ type: 'shimmy', from: H.place(st.hold, st.a), to: H.place(st.hold, st.b), dur: Math.abs(st.b - st.a) / CFG.shimmy, hold: st.hold, s0: st.a, s1: st.b });
+        // 12/10：伝う速さは人と同じ（取っ手の speed。塔の登りの高欄だけ 1.8 倍。ほかの取っ手は speed が無い＝同じ）
+        if (Math.abs(st.b - st.a) > .05) out.push({ type: 'shimmy', from: H.place(st.hold, st.a), to: H.place(st.hold, st.b), dur: Math.abs(st.b - st.a) / (CFG.shimmy * (st.hold.speed || 1)), hold: st.hold, s0: st.a, s1: st.b });
         const next = steps[i + 1];
-        if (next) { const f = H.place(st.hold, st.b), t = H.place(next.hold, next.a); out.push({ type: 'hop', from: f, to: t, dur: H.hopSeconds(f, t), hold: next.hold, s0: next.a, s1: next.a, fromHold: st.hold, fromS: st.b }); }
+        if (next) { const f = H.place(st.hold, st.b), t = H.place(next.hold, next.a);
+          // 角の先の取っ手（12/09 試作。ledge-hang.js の corner）：人と同じ弧で角を回る（出隅は外へふくらむ）。端がつながっていれば伝う速さ、切れていれば跳び移り
+          const corner = st.hold.corner && st.hold.corner === next.hold.corner && Math.abs(st.hold.n.x * next.hold.n.x + st.hold.n.z * next.hold.n.z) < .3 && H.cornerVia;
+          const walk = corner && Math.hypot(t.x - f.x, t.z - f.z) < 1.0;
+          out.push({ type: 'hop', from: f, to: t, dur: corner ? (walk ? CFG.cornerTurn : H.hopSeconds(f, t) + .06) : H.hopSeconds(f, t), hold: next.hold, s0: next.a, s1: next.a, fromHold: st.hold, fromS: st.b, via: corner ? H.cornerVia(st.hold, st.b, next.hold, next.a) : null }); }
       });
       const last = steps.at(-1), hangAt = H.place(last.hold, last.b), rise = to.y - hangAt.y;
+      // 高欄を越える（12/09 塔の登り。drop の取っ手）：人と同じ弧で、足を架木の上まで上げてから床へ
+      if (last.hold.drop && to.y < last.hold.y - .15 && H.overPoint) { const top = last.hold.y + .08;
+        out.push({ type: 'over', from: hangAt, to, top, dur: H.overSeconds(hangAt, top), hold: last.hold, s0: last.b, s1: last.b, end: true }); return out; }
       out.push({ type: rise > 1.4 ? 'mantle' : 'hop', from: hangAt, to, dur: rise > 1.4 ? .22 + .08 * rise : H.hopSeconds(hangAt, to), hold: last.hold, s0: last.b, s1: last.b, end: true });
       return out;
     }
@@ -54,14 +63,16 @@
         const up = ease(Math.min(1, t / .55)), over = ease(Math.max(0, (t - .55) / .45));
         return P(a.x + (b.x - a.x) * over, a.y + (b.y - a.y) * up, a.z + (b.z - a.z) * over);
       }
-      return H.hopPoint(a, b, t);
+      if (part.type === 'over') return H.overPoint(a, b, part.top, t);
+      return part.via ? H.viaPoint(a, b, part.via, t) : H.hopPoint(a, b, t);
     }
     // ---- 経路の辺（行き・帰り）
-    const body = { r: .3, h: 1.8 };
+    const body = { r: .3, h: 1.8 }, tuck = { r: .3, h: 1.15, passRail: true };   // passRail：高欄（type 'rail'）の見えない上乗せは越える弧の邪魔をしない（12/10）
     let blockedAt = null;
     function valid(parts) {
       let prev = at(parts[0], 0);
-      for (const part of parts) for (let i = 1; i <= 12; i++) { const p = at(part, i / 12); if (!climb.clearLine(body, prev, p)) { blockedAt = { type: part.type, i, p }; return false; } prev = p; }
+      // 高欄を越える部品（over）は体を丸めて越える（上の層の床の裏まで 1.5 m しかない）＝高さ 1.15 m の体で確かめる
+      for (const part of parts) for (let i = 1; i <= 12; i++) { const p = at(part, i / 12); if (!climb.clearLine(part.type === 'over' ? tuck : body, prev, p)) { blockedAt = { type: part.type, i, p }; return false; } prev = p; }
       blockedAt = { type: 'end', p: prev };
       return climb.clearLine(body, prev, prev, true);
     }
@@ -86,7 +97,7 @@
       routes.push(route);
       const fwd = partsOf(route); if (!fwd) { stats.rejected++; rejects.push({ route: route.id, why: 'no-hold' }); continue; }
       const back = fwd.slice().reverse().map(p => ({ ...p, rev: true }));
-      for (const [parts, a, b] of [[fwd, route.from, route.to], [route.oneWay ? null : back, route.to, route.from]]) {
+      for (const [parts, a, b] of [[route.downOnly ? null : fwd, route.from, route.to], [route.oneWay ? null : back, route.to, route.from]]) {
         if (!parts) continue;
         const na = G.nodeAt(a[0], a[1] + .1, a[2]), nb = G.nodeAt(b[0], b[1] + .1, b[2]);
         const A = NAV.nodes[na], B = NAV.nodes[nb];
@@ -105,7 +116,10 @@
     const eligible = e => Z.enabled() && G.mode === 'play' && !G.GAME.over && live(e) && !e.rise && !e.fall && !e.guard && e.spawnT <= 0 && !(e.stun > 0) &&
       !root.skyFlashbang?.blinded?.(e);
     const base = { edgeCost: Z.edgeCost, start: Z.start, step: Z.step, queueDelay: Z.queueDelay, waypoint: Z.waypoint, state: Z.state };
-    Z.edgeCost = (edge, stalker = false) => edge?.hangRoute && !edge.hang ? Infinity : edge?.hang ? (!Z.enabled() || stalker ? Infinity : edge.hang.total * fieldScale + (edge.jamT > G.time ? 80 : 0)) : base.edgeCost(edge, stalker);
+    // yieldTo（12/10 夜、寺の塔の切れ目の上り）：人がその組（group）の取っ手にぶら下がっている間は、行き（上り）の辺を使わない
+    //   （連なりを登る人を、先回りして登り切る所で待たない）。付いていなければ前と同じ
+    const yielded = edge => edge.hangDir === 'fwd' && edge.hang.route.yieldTo && H.holdNow?.()?.group === edge.hang.route.yieldTo;
+    Z.edgeCost = (edge, stalker = false) => edge?.hangRoute && !edge.hang ? Infinity : edge?.hang ? (!Z.enabled() || stalker || yielded(edge) ? Infinity : edge.hang.total * fieldScale + (edge.jamT > G.time ? 80 : 0)) : base.edgeCost(edge, stalker);
     Z.queueDelay = (enemy, edge) => edge?.hang ? (busy(enemy, edge) ? 1.2 : 0) : base.queueDelay(enemy, edge);
     Z.waypoint = (enemy, edge) => edge?.hang ? edge.hang.entry : base.waypoint(enemy, edge);
     Z.state = enemy => { const a = owned.get(enemy); return a ? { climbing: true, hanging: true, phase: a.index, part: a.parts[a.index]?.type, blocked: 0, queued: false } : base.state(enemy); };
@@ -178,7 +192,7 @@
       const k = part.rev ? 1 - (a.k || 0) : (a.k || 0);
       const hold = part.type === 'hop' && k < .5 && part.fromHold ? part.fromHold : part.hold, n = hold.n;
       let s = part.type === 'shimmy' ? part.s0 + (part.s1 - part.s0) * k : part.type === 'hop' && hold === part.fromHold ? part.fromS : part.s0;
-      const handOn = part.type === 'shimmy' || part.type === 'mantle' || (part.type === 'hop' && (k < .25 || k > .7)) || (part.type === 'jump' && k > .7);
+      const handOn = part.type === 'shimmy' || part.type === 'mantle' || (part.type === 'over' && k < .6) || (part.type === 'hop' && (k < .25 || k > .7)) || (part.type === 'jump' && k > .7);
       const travel = part.type === 'shimmy' ? Math.abs(part.s1 - part.s0) * (part.rev ? 1 - k : k) : 0;
       const pt = H.pointAt(hold, s), self = this;
       tmpN.x = n.x; tmpN.z = n.z;
@@ -205,11 +219,12 @@
     // ?hangChase=0 で前（行き先は真下の床・届きは元のまま）
     const CHASE = new URLSearchParams(location.search).get('hangChase') !== '0';
     const routeTop = new Map();
-    for (const r of root.SKY_HANG_ROUTES || []) { const node = G.nodeAt(r.to[0], r.to[1] + .1, r.to[2]); if (node >= 0) for (const st of r.path || []) if (!routeTop.has(st.hold)) routeTop.set(st.hold, node); }
+    // aside（12/10 夜）：追手だけの 2 本めの道（寺の塔の切れ目・高欄越え）は、ぶら下がる人の取っ手の「道」にしない
+    for (const r of root.SKY_HANG_ROUTES || []) { if (r.aside) continue; const node = G.nodeAt(r.to[0], r.to[1] + .1, r.to[2]); if (node >= 0) for (const st of r.path || []) if (!routeTop.has(st.hold)) routeTop.set(st.hold, node); }
     const playerTarget = () => { if (!CHASE) return -1; const h = H.holdNow?.(); return h && routeTop.has(h.id) ? routeTop.get(h.id) : -1; };
     // 3) 上の床に着いた追手は、人がまだ下の取っ手にぶら下がっていれば、同じ道を下りて来る（上で待つだけにしない）。
     //    下りる途中で人の手・体をつかむ。下に着いたら、また上を目指して上がる。
-    const routeOf = new Map(); for (const r of root.SKY_HANG_ROUTES || []) for (const st of r.path || []) if (!routeOf.has(st.hold)) routeOf.set(st.hold, r);
+    const routeOf = new Map(); for (const r of root.SKY_HANG_ROUTES || []) { if (r.aside) continue; for (const st of r.path || []) if (!routeOf.has(st.hold)) routeOf.set(st.hold, r); }
     comeDown = enemy => {
       if (!CHASE || enemy.act || !enemy.onGround || enemy.stalker) return false;
       const h = H.holdNow?.(), r = h && routeOf.get(h.id); if (!r) return false;

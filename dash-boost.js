@@ -165,7 +165,7 @@ export function createDash(sky, game) {
     swingView = ease(swingView, swingTarget, dt, reduced ? 5 : 9);
     // 12/06: 振り切った瞬間だけ、自動追従カメラを少し引いて上げる（shakeoff-moment.js。見た目だけ）。
     const shakePull = window.skyShakeMoment?.camera?.();
-    hangView = HANG_CAM ? ease(hangView, window.skyLedgeHang?.current?.()?.hold.cam === 'low' ? 1 : 0, dt, reduced ? 5 : 7) : 0;
+    hangView = HANG_CAM ? ease(hangView, (window.skyLedgeHang?.camHold ? window.skyLedgeHang.camHold() : window.skyLedgeHang?.current?.()?.hold)?.cam === 'low' ? 1 : 0, dt, reduced ? 5 : 7) : 0;
     camera.distance = CAM.d + run * .25 + boost * run * .3 + .25 * swingView + (shakePull?.distance || 0) + (HANG_CAM ? HANG_CAM.back * hangView : 0);
     camera.shoulder = .62 - run * .28 - boost * run * .1 + 1.4 * swingView;
     camera.height = CAM.h - run * CAM.hRun - boost * run * .07 + CAM.hSwing * swingView + (shakePull?.height || 0) - (HANG_CAM ? HANG_CAM.drop * hangView : 0);
