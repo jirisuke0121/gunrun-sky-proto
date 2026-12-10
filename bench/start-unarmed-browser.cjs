@@ -106,15 +106,14 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18861';
     console.log('PASS no opening keeps the gun');
     await ctx.close();
   }
-  // 4. A phone (screen-stick view): empty hands show the knife button; with "手動で撃つ" on, the HG gives a fire button that does not
-  //    overlap the other buttons and spends one round per tap. The phone default stays the automatic shot.
+  // 4. A phone (screen-stick view): empty hands show the knife button; the HG gives a fire button that does not
+  //    overlap the other buttons and spends one round per tap. There is no automatic shot any more.
   {
     const phone = { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true };
-    const { ctx, page, errors } = await open('paraglider=1', 'normal', phone);
-    assert.equal(await page.evaluate(() => skyManualFire.active), false, 'phone default is the automatic shot');
-    assert.equal(await page.evaluate(() => skyManualFire.box.hidden), false, 'the option is offered on a phone in the default view');
+    const { ctx, page, errors } = await open('paraglider=1&manualFire=1', 'normal', phone);
+    assert.equal(await page.evaluate(() => skyManualFire.active), true, 'a phone shoots by hand (no automatic shot)');
+    assert.equal(await page.evaluate(() => skyManualFire.box.hidden), true, 'there is no setting for it');
     assert.equal(await page.evaluate(() => skyFollowCamera.mode), 'after', 'default phone view is the screen stick');
-    await page.evaluate(() => { const i = skyManualFire.input; i.checked = true; i.dispatchEvent(new Event('change')); });
     assert.equal(await land(page), 'off');
     await page.evaluate(() => { for (let i = 0; i < 6; i++) __game.frameOnce(1 / 60); });
     const knife = await page.evaluate(() => { const b = document.getElementById('tFire'); return { hidden: b.hidden, text: b.textContent }; });
@@ -139,6 +138,22 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18861';
     assert.ok((await info(page)).ammo < 8, 'a tap on the fire button fires the handgun');
     assert.equal(errors.length, 0, errors.join('\n'));
     console.log('PASS phone: knife button → HG → fire button', JSON.stringify(g.fire), 'others', g.others.length);
+    await ctx.close();
+  }
+  // 5. PC with the easy (auto camera) view: the left click still fires by hand.
+  {
+    const { ctx, page, errors } = await open('paraglider=1&manualFire=1&camera=after');
+    assert.equal(await page.evaluate(() => skyFollowCamera.mode), 'after');
+    assert.equal(await land(page), 'off');
+    const hg = (await info(page)).items.find(i => i.weapon === 'HG');
+    await page.evaluate(([x, y, z]) => { const c = __skyInternals.c; c.pos.set(x, y + .02, z); c.vel.set(0, 0, 0); for (let i = 0; i < 6; i++) __game.frameOnce(1 / 60); }, hg.position);
+    await page.evaluate(() => { for (let i = 0; i < 90; i++) __game.frameOnce(1 / 60); });
+    assert.equal((await info(page)).ammo, 8, 'no automatic shot in the easy view');
+    await page.mouse.move(240, 135); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up();
+    await page.evaluate(() => { for (let i = 0; i < 20; i++) __game.frameOnce(1 / 60); });
+    assert.ok((await info(page)).ammo < 8, 'a click fires the handgun in the easy view too');
+    assert.equal(errors.length, 0, errors.join('\n'));
+    console.log('PASS easy view: click fires, nothing fires by itself');
     await ctx.close();
   }
   await browser.close(); server.kill();
