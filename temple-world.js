@@ -15,6 +15,12 @@
   //   取っ手と道は temple-routes.js（同じ旗）。見た目は ?pagodaLook=1 と一組（旗が立てば LOOK も立つ）。docs/PAGODA_CLIMB_2026-12-09.md
   const CLIMB = ROUTES && LOOKQ('pagodaClimb') === '1';
   const LOOK = ROUTES ? (CLIMB ? 1 : +LOOKQ('pagodaLook') || 0) : 0, LOOK_BAND_RED = LOOKQ('pagodaBand') === 'red';
+  // 12/11 試作 ?climbEntry=1（?pagodaClimb=1 のときだけ）：各層の登り始めを、物で見せる（矢印・画面の表示は足さない）。
+  //   本人「階段を外して縁につかまる仕様にしたことで、初見だとどこから登ればいいかわからない」。登り始めの柱の間に、框の真下の石の段（0.35 m）と、
+  //   その両脇の柱に橙の垂れ布（町の決まり：黄・橙＝目印だけ）。段は追手も乗れる低さ（ぶら下がる人の足に届かない＝0.35 m）。
+  //   ENTRY_BAYS：[層の床の高さ, 面（box の座標）, 外向き, 柱の間の中心（面に沿う座標）]
+  const ENTRY = CLIMB && LOOKQ('climbEntry') === '1';
+  const ENTRY_BAYS = ENTRY ? [[4.6, 'N', 36.5, 1, 16.8], [7.6, 'E', 11.5, -1, 32.1], [10.6, 'N', 27.5, -1, 16.3]] : [];
   // 高欄（設計の座標、OX を足す前）：[名前, e0, e1, n0, n1, 床の高さ, 架木が取っ手か]。高さ 1.1 m・厚さ 0.12 m。切れ目（登り切る口）は開ける：
   //   二層の北＝西の 0.9 m（x 27〜27.9）／三層の西＝南の高欄の西の 0.8 m（x 23.7〜24.5）／四層の南＝西の高欄の南の 0.55 m（z 5.45〜6）と入隅（親柱で切る）。
   // 12/10 夜：高欄の当たりは見た目と同じ 1.1 m（架木の上の見えない 0.4 m をやめた。審査：見えない壁＝跳び越えようとして何も無い所に当たる）。
@@ -259,6 +265,10 @@
         box('pagoda-hall-2', 11.8, 13, 29, 35, 7.6, 10.2, 'wall', 'mono', { part: '五重塔の腰壁の裏（二層の西）' });
         box('pagoda-hall-3', 13, 19, 27.8, 29, 10.6, 13.2, 'wall', 'mono', { part: '五重塔の腰壁の裏（三層の南）' });
       }
+      // 12/11 試作：登り始めの石の段（?climbEntry=1）。框の真下、奥の壁から 0.05 m 離す。幅 1.0 m・奥行き 0.75 m・高さ 0.35 m。
+      for (const [floor, face, at, d, c] of ENTRY_BAYS) { const a = at + d * 0.05, b = at + d * 0.8;
+        if (face === 'N') box('pagoda-entry-' + floor, c - 0.5, c + 0.5, Math.min(a, b), Math.max(a, b), floor, floor + 0.35, 'stone', 'slab', { part: '五重塔の登り始めの石段' });
+        else box('pagoda-entry-' + floor, Math.min(a, b), Math.max(a, b), c - 0.5, c + 0.5, floor, floor + 0.35, 'stone', 'slab', { part: '五重塔の登り始めの石段' }); }
       // 12/09 塔の登り：高欄の当たり。type 'rail'＝人のよじ登り・乗り越え・段の上がりの対象にしない（高欄の上に乗らない・越えて落ちない）。
       //   上に経路の点ができないよう、1 m の格子（整数の座標）に掛からない位置（縁から 1 cm 内）に置く。高さ 1.1 m＝上に乗っても横の床の追手が噛める（噛む届きは上下 1.25 m 未満）。
       //   白箱は描かない。見た目は下の (g)
@@ -638,7 +648,7 @@
   function dressRoofs(game, mats) {
     if (TV.has('boxroof') || !game.Geom || !game.Geom.BufferGeometry) return;
     const { BufferGeometry, Float32Attribute, Mesh, Standard } = game.Geom;
-    const buf = { deck: { pos: [], nor: [] }, bark: { pos: [], nor: [] }, maku: { pos: [], nor: [] }, rope: { pos: [], nor: [] }, sand: { pos: [], nor: [] }, path: { pos: [], nor: [] }, pathline: { pos: [], nor: [] }, lamp: { pos: [], nor: [] }, cloth: { pos: [], nor: [] }, moss: { pos: [], nor: [] }, pine: { pos: [], nor: [] }, vermil: { pos: [], nor: [] }, roof: { pos: [], nor: [] }, wall: { pos: [], nor: [] }, gold: { pos: [], nor: [] }, ridge: { pos: [], nor: [] }, leaf: { pos: [], nor: [] }, wood: { pos: [], nor: [] }, post: { pos: [], nor: [] }, stone: { pos: [], nor: [] }, wains: { pos: [], nor: [] }, rockface: { pos: [], nor: [] }, inwall: { pos: [], nor: [] }, urushi: { pos: [], nor: [] }, ceil: { pos: [], nor: [] }, gilt: { pos: [], nor: [] } };
+    const buf = { deck: { pos: [], nor: [] }, bark: { pos: [], nor: [] }, maku: { pos: [], nor: [] }, rope: { pos: [], nor: [] }, sand: { pos: [], nor: [] }, path: { pos: [], nor: [] }, pathline: { pos: [], nor: [] }, lamp: { pos: [], nor: [] }, cloth: { pos: [], nor: [] }, mark: { pos: [], nor: [] }, moss: { pos: [], nor: [] }, pine: { pos: [], nor: [] }, vermil: { pos: [], nor: [] }, roof: { pos: [], nor: [] }, wall: { pos: [], nor: [] }, gold: { pos: [], nor: [] }, ridge: { pos: [], nor: [] }, leaf: { pos: [], nor: [] }, wood: { pos: [], nor: [] }, post: { pos: [], nor: [] }, stone: { pos: [], nor: [] }, wains: { pos: [], nor: [] }, rockface: { pos: [], nor: [] }, inwall: { pos: [], nor: [] }, urushi: { pos: [], nor: [] }, ceil: { pos: [], nor: [] }, gilt: { pos: [], nor: [] } };
     const SURF = !TV.has('oldsurface'); // 12/04：面の塗りの直し（鳥居の上の板・御神木・軒先の線・参道の目地は temple-dress.js の模様に任せる）。?tv=oldsurface で前。
     const SKIN = !TV.has('noskin'); // v9：見た目の皮（軒の出・薄い屋根・棟瓦・柱と長押・石幢の形・塔の屋根）。当たりは 1 つも変えない。?tv=noskin で v8 の見た目。
     const V = (e, n, h) => at(e, n, h);
@@ -974,6 +984,9 @@
         // 塔の登り：入口の縁の框（取っ手の 1 間）だけ朱で 0.12 m 出す（下の組物が受ける）。
         for (const [e0, e1, n0, n1, h, dir] of CLIMB_RIMS) { const E0 = e0 + 50, E1 = e1 + 50, alongE = dir[0] === 'N', c = alongE ? (n0 + n1) / 2 : (E0 + E1) / 2, d = dir[1] === '+' ? 1 : -1;
           const F = frame(alongE, c, d); alongE ? F.box('post', E0, E1, h - 0.4, h, -0.02, 0.12) : F.box('post', n0, n1, h - 0.4, h, -0.02, 0.12); }
+        // 12/11 試作（?climbEntry=1）：登り始めの柱の間の両脇に橙の垂れ布（幅 0.42 m・框の下から 1.65 m、上に木の竿。壁から 0.02〜0.04 m＝ぶら下がる体の外）。
+        for (const [floor, face, at, d, c] of ENTRY_BAYS) { const alongE = face === 'N', C = alongE ? c + 50 : c, F = frame(alongE, alongE ? at : at + 50, d), h = floor + 3.0;
+          for (const t of [C - 1.1, C + 1.1]) { F.box('mark', t - 0.21, t + 0.21, h - 2.1, h - 0.45, 0.02, 0.04); F.box('wood', t - 0.25, t + 0.25, h - 0.5, h - 0.42, 0.015, 0.05); } }
         // (d) 四層の柱（pagoda-corner）を 1 間の壁に：柱 4 本・白壁・地覆・腰長押・頭貫・西の面に組物。朱の塊の箱は隠す（当たりは同じ）。
         //   最上の軒：四方とも軒先に木の色の板（茅負）。つかめる所（柱の幅）だけ朱の桁にして、下の 3 つと同じ「柱・組物・朱の桁・上は空」にする。
         const pier = byId('pagoda-corner');
@@ -1384,7 +1397,7 @@
         quad('roof', V(r.e0, r.n0, top + 0.012), V(r.e0, r.n1, top + 0.012), V(r.e1, r.n1, top + 0.012), V(r.e1, r.n0, top + 0.012));
     }
     const gold = new Standard({ color: 0xc9a23c, roughness: 0.5, metalness: 0.4 });
-    for (const [k, mat] of [['sand', new Standard({ color: 0xd9d4c8, roughness: 1 })], ['path', new Standard({ color: 0x9a948a, roughness: 0.95 })], ['pathline', new Standard({ color: 0x6f6a62, roughness: 1 })], ['lamp', new game.Geom.Basic({ color: 0xffb35c, side: 2 })], ['cloth', new Standard({ color: 0xb02a22, roughness: 0.9, side: 2 })], ['moss', new Standard({ color: 0x5d7343, roughness: 1, side: 2 })], ['pine', new Standard({ color: 0x3f5a3c, roughness: 1, side: 2, flatShading: true })], ['vermil', new Standard({ color: 0xc8402a, roughness: 0.8, side: 2 })], ['roof', mats.roof], ['wall', mats.wall], ['gold', gold], ['ridge', new Standard({ color: SKIN ? 0x2f2c2a : 0x8c96a2, roughness: 0.8, side: 2 })], ['post', new Standard({ color: 0x8a3524, roughness: 0.9, side: 2 })], ['stone', new Standard({ color: COLORS.stone, roughness: 0.95, side: 2 })], ['leaf', new Standard(SURF ? { color: 0x46613f, roughness: 1, side: 2, flatShading: true } : { color: 0x64805c, roughness: 0.95, side: 2 })], ['deck', new Standard({ color: 0x5a3e2e, roughness: 0.8, side: 2 })], ['bark', new Standard({ color: 0x5b4636, roughness: 1, side: 2 })], ['maku', new Standard({ color: 0x4b2f5e, roughness: 0.95, side: 2 })], ['rope', new Standard({ color: 0x9c8458, roughness: 1, side: 2, flatShading: true })], ['wood', new Standard({ color: 0x8a6a48, roughness: 0.9, side: 2 })], ['wains', new Standard({ color: 0x4a3a2c, roughness: 0.95, side: 2 })], ['inwall', new Standard({ color: 0xa08465, roughness: 0.95, side: 2, emissive: 0x160f08 })], ['urushi', new Standard({ color: 0x3c1a14, roughness: 0.32, metalness: 0.1, side: 2 })], ['ceil', new Standard({ color: 0x8f7050, roughness: 0.9, side: 2, emissive: 0x1a120a })], ['gilt', new Standard({ color: 0xd2a842, roughness: 0.45, metalness: 0.35, emissive: 0x4a3410 })], ['rockface', new Standard({ color: COLORS.rock, roughness: 1, side: 2, flatShading: true })]]) { if (!buf[k].pos.length) continue;
+    for (const [k, mat] of [['sand', new Standard({ color: 0xd9d4c8, roughness: 1 })], ['path', new Standard({ color: 0x9a948a, roughness: 0.95 })], ['pathline', new Standard({ color: 0x6f6a62, roughness: 1 })], ['lamp', new game.Geom.Basic({ color: 0xffb35c, side: 2 })], ['cloth', new Standard({ color: 0xb02a22, roughness: 0.9, side: 2 })], ['mark', new Standard({ color: 0xffa21f, roughness: 0.9, side: 2 })], ['moss', new Standard({ color: 0x5d7343, roughness: 1, side: 2 })], ['pine', new Standard({ color: 0x3f5a3c, roughness: 1, side: 2, flatShading: true })], ['vermil', new Standard({ color: 0xc8402a, roughness: 0.8, side: 2 })], ['roof', mats.roof], ['wall', mats.wall], ['gold', gold], ['ridge', new Standard({ color: SKIN ? 0x2f2c2a : 0x8c96a2, roughness: 0.8, side: 2 })], ['post', new Standard({ color: 0x8a3524, roughness: 0.9, side: 2 })], ['stone', new Standard({ color: COLORS.stone, roughness: 0.95, side: 2 })], ['leaf', new Standard(SURF ? { color: 0x46613f, roughness: 1, side: 2, flatShading: true } : { color: 0x64805c, roughness: 0.95, side: 2 })], ['deck', new Standard({ color: 0x5a3e2e, roughness: 0.8, side: 2 })], ['bark', new Standard({ color: 0x5b4636, roughness: 1, side: 2 })], ['maku', new Standard({ color: 0x4b2f5e, roughness: 0.95, side: 2 })], ['rope', new Standard({ color: 0x9c8458, roughness: 1, side: 2, flatShading: true })], ['wood', new Standard({ color: 0x8a6a48, roughness: 0.9, side: 2 })], ['wains', new Standard({ color: 0x4a3a2c, roughness: 0.95, side: 2 })], ['inwall', new Standard({ color: 0xa08465, roughness: 0.95, side: 2, emissive: 0x160f08 })], ['urushi', new Standard({ color: 0x3c1a14, roughness: 0.32, metalness: 0.1, side: 2 })], ['ceil', new Standard({ color: 0x8f7050, roughness: 0.9, side: 2, emissive: 0x1a120a })], ['gilt', new Standard({ color: 0xd2a842, roughness: 0.45, metalness: 0.35, emissive: 0x4a3410 })], ['rockface', new Standard({ color: COLORS.rock, roughness: 1, side: 2, flatShading: true })]]) { if (!buf[k].pos.length) continue;
       if (!buf[k].pos.length) continue; const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(buf[k].pos), 3)); geo.setAttribute('normal', new Float32Attribute(new Float32Array(buf[k].nor), 3));
       const m = k === 'roof' ? new Standard({ color: COLORS.roof, roughness: 0.85, side: 2 }) : k === 'wall' ? new Standard({ color: COLORS.wall, roughness: 0.95, side: 2 }) : mat;
       const mesh = new Mesh(geo, m); mesh.name = 'temple-dress-' + k; game.ue.add(mesh); }
