@@ -65,7 +65,7 @@
       return part.via ? H.viaPoint(a, b, part.via, t) : H.hopPoint(a, b, t);
     }
     // ---- 経路の辺（行き・帰り）
-    const body = { r: .3, h: 1.8 }, tuck = { r: .3, h: 1.15 };
+    const body = { r: .3, h: 1.8 }, tuck = { r: .3, h: 1.15, passRail: true };   // passRail：高欄（type 'rail'）の見えない上乗せは越える弧の邪魔をしない（12/10）
     let blockedAt = null;
     function valid(parts) {
       let prev = at(parts[0], 0);

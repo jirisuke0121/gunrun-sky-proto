@@ -74,7 +74,7 @@ export function createZombieClimb(game, runtime, flashbang) {
   function clearLine(enemy, a, b, grounded = false) {
     if (!lineMemoOn) return clearLineRaw(enemy, a, b, grounded);
     const k = lineScratch;
-    k[0] = a.x; k[1] = a.y; k[2] = a.z; k[3] = b.x; k[4] = b.y; k[5] = b.z; k[6] = enemy.r; k[7] = enemy.h;
+    k[0] = a.x; k[1] = a.y; k[2] = a.z; k[3] = b.x; k[4] = b.y; k[5] = b.z; k[6] = enemy.r; k[7] = enemy.h + (enemy.passRail ? 1000 : 0);
     let hash = grounded ? 0x2545f491 : 0x1b873593;
     for (let i = 0; i < 16; i++) hash = Math.imul(hash ^ lineWords[i], 0x9e3779b1) ^ (hash >>> 15);
     const slot = hash & (LINE_SLOTS - 1), base = slot * 8, stored = lineValue[slot];
@@ -97,6 +97,7 @@ export function createZombieClimb(game, runtime, flashbang) {
     for (const box of runtime.near(Math.min(a.x, b.x) - r, Math.min(a.z, b.z) - r,
         Math.max(a.x, b.x) + r, Math.max(a.z, b.z) + r)) {
       if (box.off) continue;
+      if (enemy.passRail && box.type === 'rail') continue;   // 12/10 塔の登り：高欄を越える弧（zombie-hang.js の over）は高欄の当たり（架木の上の見えない 0.4 m）を通ってよい
       if (lineInterval([
         [a.x, b.x, box.minX - r, box.maxX + r],
         [a.y + 0.012, b.y + 0.012, box.minY - h, box.maxY],
