@@ -960,7 +960,7 @@
         if (pier && capS) { if (pier.block && pier.block.mesh) pier.block.mesh.visible = false; const { e0, e1, n0, n1, h0, h1 } = pier, q = 0.03;
           prism('wall', e0, e1, n0, n1, h0, h1);
           for (const [ce, se] of [[e0, 1], [e1, -1]]) for (const [cn, sn] of [[n0, 1], [n1, -1]]) bx('post', Math.min(ce - se * q, ce + se * 0.23), Math.max(ce - se * q, ce + se * 0.23), Math.min(cn - sn * q, cn + sn * 0.23), Math.max(cn - sn * q, cn + sn * 0.23), h0, h1 - 0.52);
-          prism('post', e0 - q, e1 + q, n0 - q, n1 + q, h1 - 0.52, h1 - 0.30); prism('post', e0 - 0.025, e1 + 0.025, n0 - 0.025, n1 + 0.025, h0, h0 + 0.16); prism('post', e0 - 0.02, e1 + 0.02, n0 - 0.02, n1 + 0.02, h0 + 0.94, h0 + 1.06);
+          prism(CLIMB ? 'wood' : 'post', e0 - q, e1 + q, n0 - q, n1 + q, h1 - 0.52, h1 - 0.30);   // 頭貫：塔の登りでは木の色（つかむ高さの朱は取っ手だけ。登れない柱に朱の横木を残さない） prism('post', e0 - 0.025, e1 + 0.025, n0 - 0.025, n1 + 0.025, h0, h0 + 0.16); prism('post', e0 - 0.02, e1 + 0.02, n0 - 0.02, n1 + 0.02, h0 + 0.94, h0 + 1.06);
           for (const n of [n0 + 0.1, (n0 + n1) / 2, n1 - 0.1]) { bx('wood', e0 - 0.10, e0, Math.max(n - 0.11, n0 - q), Math.min(n + 0.11, n1 + q), h1 - 0.30, h1 - 0.16); bx('wood', e0 - 0.13, e0, Math.max(n - 0.28, n0 - q), Math.min(n + 0.28, n1 + q), h1 - 0.16, h1); }
           const F = frame(false, e0, -1); bayShade(F, n0 + 0.23, n1 - 0.23, h0 + 0.16, h1 - 0.52, h0 + 0.94); F.shade(n0, n1, h1 - 0.30, h1, 0.35, 0.35, 1, 1); }
         // (e) 張り出し（t4-wing）を舞台に：縁の小口の下に受けの桁、そこから根太 4 本、根太ごとに 2 段の持ち送り（方杖の代わり。下に柱が無い＝斜めの材を受ける所が無い）。

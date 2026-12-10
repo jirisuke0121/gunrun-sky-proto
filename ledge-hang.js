@@ -55,7 +55,9 @@
       //   lead: ±1＝壁へ倒す（前）と、登り切れない所では取っ手の a→b（+1）／b→a（−1）へ伝う（前だけで道なりに進む）／speed＝伝う速さの倍率
       //   rise: { s }＝壁へ倒す（前）と、すぐ上の取っ手へ跳び上がる（s＝上の取っ手で横へずらす量。斜めの手伸ばし）／from: 'hold'＝跳んで直にはつかめない（降りる・跳び移るだけ）
       //   soft＝つかむ瞬間に体を飛ばさず、短い手伸ばし（0.1〜0.28 s）でつなぐ／noKnife＝ぶら下がる間はナイフも振らない（temple.html の差し替えが読む）／quick＝登り切るまでの押し続けを短く
-      lead: h.lead ?? null, speed: h.speed ?? null, rise: h.rise ?? null, from: h.from ?? null, drop: h.drop ?? null, soft: h.soft ?? null, noKnife: h.noKnife ?? null, quick: h.quick ?? null };
+      lead: h.lead ?? null, speed: h.speed ?? null, rise: h.rise ?? null, from: h.from ?? null, drop: h.drop ?? null, soft: h.soft ?? null, noKnife: h.noKnife ?? null, quick: h.quick ?? null,
+      // view: 'keep'＝ぶら下がる間、スマホの「画面の向きへ倒す」で体の向き（＝カメラ）を回さない（follow-camera.js が読む。横に倒すと回って、伝う向きが画面の上で逆になった。12/10）
+      view: h.view ?? null };
   }
   const along = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.t.x, h.t.z);
   const out = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.n.x, h.n.z);

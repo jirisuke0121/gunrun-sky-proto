@@ -70,7 +70,7 @@
   //   框から架木へは、出口の側へ斜めに跳び上がる（rise.s）：下から跳んでくる追手の手（框の前の床から 1.5 m）から、すぐ離れる。
   //   前（壁へ倒す）だけで道なりに進む（lead）。横に倒せば逆へも伝える。下りは切れ目の縁でしゃがむ → 縁の框へ降りる → もう一度しゃがむ。
   //   y：下の層の床 F、上の層の床 U = F + 3、架木 U + 1.1。高欄の当たり（type 'rail'）は temple-world.js が同じ数字で置く。
-  const T = { back: BACK, cam: 'low', noKnife: true };
+  const T = { back: BACK, cam: 'low', noKnife: true, view: 'keep' };
   const rim = (id, g, a, b, y, n, rise) => ({ id, group: g, a, b, y, n, kind: 'eave', mantle: false, rise, soft: true, ...T });
   const rail = (id, g, a, b, y, n, o) => ({ id, group: g, a, b, y, n, kind: 'eave', speed: 1.8, drop: 1.25, over: .6, quick: true, ...T, ...o });
   const gap = (id, g, a, b, y, n) => ({ id, group: g, a, b, y, n, kind: 'eave', from: 'hold', lower: true, ...T });
