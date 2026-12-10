@@ -57,7 +57,12 @@
       //   soft＝つかむ瞬間に体を飛ばさず、短い手伸ばし（0.1〜0.28 s）でつなぐ／noKnife＝ぶら下がる間はナイフも振らない（temple.html の差し替えが読む）／quick＝登り切るまでの押し続けを短く
       lead: h.lead ?? null, speed: h.speed ?? null, rise: h.rise ?? null, from: h.from ?? null, drop: h.drop ?? null, soft: h.soft ?? null, noKnife: h.noKnife ?? null, quick: h.quick ?? null,
       // view: 'keep'＝ぶら下がる間、スマホの「画面の向きへ倒す」で体の向き（＝カメラ）を回さない（follow-camera.js が読む。横に倒すと回って、伝う向きが画面の上で逆になった。12/10）
-      view: h.view ?? null };
+      view: h.view ?? null,
+      // 12/10 夜 2（塔の登り）：lower: 'exit'＝mantle の範囲（出口）でだけ降りる／lowerDy＝立つ床は取っ手の高さ + これ（高欄の架木なら −1.1：高欄の内の床から、高欄を越えて架木にぶら下がる）
+      lowerDy: h.lowerDy ?? null,
+      //   cornerEnds: [-1｜1 …]＝角を回って出て行ける端（−1＝a・+1＝b）。付いていなければ両端（前と同じ）。
+      //   出口の架木の脇の角は、先が行き止まり（登り切れない横の架木）なので、スマホで出口へ倒し続けても角を回らずに越える（審査：初層で 0.8 秒回り道）
+      cornerEnds: h.cornerEnds ?? null };
   }
   const along = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.t.x, h.t.z);
   const out = (h, x, z) => dot(x - h.a.x, z - h.a.z, h.n.x, h.n.z);
@@ -94,7 +99,7 @@
   // 角の先の取っ手（12/09 試作）：同じ高さ・向きが直角・同じ corner の名前・端どうしが cornerHop 以内。
   //   walk＝端が cornerWalk 以内（伝ったまま回る）。sign＝先の取っ手で角から離れる向き（+1 は a → b）。
   function cornerNext(holds, h, end, cfg = CFG) {
-    if (!h.corner) return null;
+    if (!h.corner || h.cornerEnds && !h.cornerEnds.includes(end > 0 ? 1 : -1)) return null;
     const e = end > 0 ? h.b : h.a; let best = null, bd = cfg.cornerHop;
     for (const k of holds) {
       if (k === h || k.corner !== h.corner || Math.abs(k.y - h.y) > .1 || Math.abs(dot(k.n.x, k.n.z, h.n.x, h.n.z)) > .3 || k.len < cfg.margin * 2 + .05) continue;
@@ -122,9 +127,10 @@
   function findLower(holds, p, v, cfg = CFG) {
     let best = null, bd = Infinity;
     for (const h of holds) {
-      if (h.lower !== true || h.len < cfg.margin * 2 + .05 || Math.abs(p.y - h.y) > .3) continue;
+      if (!(h.lower === true || h.lower === 'exit') || h.len < cfg.margin * 2 + .05 || Math.abs(p.y - (h.y + (h.lowerDy || 0))) > .3) continue;
       const d = -out(h, p.x, p.z); if (d < -.25 || d > cfg.lowerReach + (h.over ?? cfg.mantleOver) - cfg.mantleOver) continue;
       const s = along(h, p.x, p.z); if (s < 0 || s > h.len) continue;
+      if (h.lower === 'exit' && !(Array.isArray(h.mantle) && h.mantle.some(([a, b]) => s >= a - .3 && s <= b + .3))) continue;   // 出口の脇だけ
       if (Math.abs(dot(v.x, v.z, h.t.x, h.t.z)) > cfg.lowerSpeed) continue;
       if (d < bd) { bd = d; best = { hold: h, s: clampS(h, s, cfg) }; }
     }
@@ -182,7 +188,7 @@
   const LATCH = new URLSearchParams(location.search).get('hangLatch') !== '0';   // ?hangLatch=0 で前（斜めにつかむと「前」が横に伝うになる）
   const holds = [];
   const stats = { grabs: 0, shimmy: 0, hops: 0, hopUps: 0, hopSides: 0, hopDowns: 0, ejects: 0, sideJumps: 0, mantles: 0, drops: 0, longest: 0, corners: 0, cornerHops: 0, lowers: 0 };
-  let hang = null, hop = null, lastFace = { x: 0, z: -1 };
+  let hang = null, hop = null, lastFace = { x: 0, z: -1 }, chainEntry = null;
   const cooldown = new Map();
   const skyLedgeHang = root.skyLedgeHang = {
     ...api, holds, stats, enabled: !OFF,
@@ -202,9 +208,19 @@
     current: () => hang ? { hold: hang.hold, s: hang.s, age: hang.age } : null,
     // ぶら下がっている取っ手（跳び移りの途中なら行き先）。追手の行き先・噛みつきの届き（zombie-hang.js）が使う
     holdNow: () => hang?.hold || hop?.target?.hold || null,
+    // 今の連なりで最初につかんだ取っ手（跳びついた・上から降りた取っ手。伝う・跳び移るでは変わらない）。追手の yieldTo（zombie-hang.js、12/10 夜 2）が読む
+    entryNow: () => (hang || hop?.target) ? chainEntry : null,
     // カメラの取っ手（dash-boost.js の cam: 'low'）。view: 'keep' の取っ手（寺の塔の登り）だけ、跳び移り・越える弧の間も同じ取っ手と読む
     //   （12/10 夜。越える弧でカメラが上がり、上の層の床の裏に入って一人称になった）。ほかの取っ手は前と同じ＝ぶら下がっている間だけ
     camHold: () => { const k = hang?.hold || hop?.target?.hold || hop?.overHold || null; return k?.view === 'keep' ? k : hang?.hold || null; },
+    // 跳んで view: 'keep' の取っ手へ向かっている（human-view.js。12/10 夜 2）：宙にいて、keep の取っ手が横 1.6 m 以内・手の届く高さ（足の上 0〜3.4 m）にある。
+    //   つかむ前の宙でも、斜めに入るとカメラが下の層の床・高欄に当たって一人称になった（タッチの初層・−60°）。keep の取っ手が無い所は false（前と同じ）
+    keepNear: () => {
+      if (hang || hop) return false; const c = root.__skyInternals?.c; if (!c || c.onGround || c.state !== 'normal') return false;
+      for (const h of holds) { if (h.view !== 'keep') continue; const dy = h.y - c.pos.y; if (dy < 0 || dy > 3.4) continue;
+        const s = Math.max(0, Math.min(h.len, along(h, c.pos.x, c.pos.z))), p = pointAt(h, s); if (Math.hypot(p.x - c.pos.x, p.z - c.pos.z) < 1.6) return true; }
+      return false;
+    },
     // カメラの注目点の高さの上限（human-view.js）：view: 'keep' の取っ手にぶら下がる・跳び移る・越える間だけ、真上の天井（上の層の床の裏）の 0.35 m 下まで。
     //   ほかの取っ手・ぶら下がっていないときは null（前と同じ）
     pivotCap: () => {
@@ -237,7 +253,7 @@
       //   「画面の向きへ倒す」では c.yaw は進む向きで、ぶら下がる間は回さない（follow-camera.js）ので、カメラとずれたままになる。
       const F = root.skyFollowCamera, kh = hang?.hold || hop?.target?.hold, vy = m > .18 && kh?.view === 'keep' && F?.active && F.mode === 'after' && Number.isFinite(F.view?.yaw) ? F.view.yaw : c.yaw;
       const s = Math.sin(vy + off), co = Math.cos(vy + off);
-      return { x: -s * f + co * r, z: -co * f - s * r, mag: Math.min(1, Math.hypot(f, r)), f, r };
+      return { x: -s * f + co * r, z: -co * f - s * r, mag: Math.min(1, Math.hypot(f, r)), f, r, yaw: vy + off };
     }
     const crouch = () => !!(I.keys.KeyC || I.keys.ControlLeft || I.inputState.slideHeld);
     // 12/09 試作の取っ手（corner・lower）が 1 本でもあるか。無ければ（既定の町・寺）、しゃがみの押しはぶら下がりの間も前と同じに残す
@@ -253,6 +269,7 @@
     }
     function begin(g, how) {
       const h = g.hold, at = place(h, g.s);
+      if (how === 'grab' || hop?.lower || !chainEntry) chainEntry = h;
       hang = { hold: h, s: g.s, age: 0, gait: 0, moving: 0, climb: 0, into: 0, brace: 0, t0: now() };
       // つかむ前から倒し続けている向き＝「この壁を登る」（12/09）。斜めに走ってつかむと、同じ向きが取っ手に対しては「横」になり、
       // 前へ倒し続けても登らず端まで横に伝っていた（寺の塔の切り欠きは奥行き 1.5 m で、縁を走って斜めに入るのが普通）。
@@ -308,7 +325,9 @@
     // 縁の上でしゃがむ：真下の取っ手へ降りてつかむ（12/09 試作。追手の「降りてぶら下がる」と同じ動き）
     function startLower(g) {
       const from = { x: c.pos.x, y: c.pos.y, z: c.pos.z }, at = place(g.hold, g.s);
-      hop = { from, to: at, target: g, t: 0, dur: CFG.lowerTime, n: g.hold.n, dir: 'down', lower: true, hand: { ...pointAt(g.hold, g.s), y: g.hold.y } };
+      // 高欄の架木へ降りる（lowerDy。12/10 夜 2）：先に足を架木の上まで上げ、外へ越えてから下がる（登り切る弧の逆。高欄の中を体が抜けない）
+      const over = g.hold.lowerDy ? g.hold.y + .08 : null;
+      hop = { from, to: at, target: g, t: 0, dur: over != null ? overSeconds(from, over) + .12 : CFG.lowerTime, n: g.hold.n, dir: 'down', lower: true, overDown: over, hand: { ...pointAt(g.hold, g.s), y: g.hold.y } };
       c.vel.set(0, 0, 0); c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.slideBuf = 0; stats.lowers++; window.skyLandingRoll?.cancel?.();
     }
     function mantle(spot) {
@@ -332,6 +351,11 @@
       hang.life = c.life;
       const m = stick(turnLeft()), jump = c.jumpBuf > 0; c.jumpBuf = 0; if (proto()) c.crouchPressed = false;
       let it = intent(h, m.x, m.z);
+      // view: 'keep'（12/10 夜 2、塔の登り）：倒した向きを、壁が画面に見える向きで読む＝上は「登る（壁へ）」、左右は「画面で壁が延びる向きへ伝う」。
+      //   カメラが壁に斜め（35〜60°）のまま止まっていると、世界の向きで読んだ親指が「壁から離れる」になり、出口を指しても 8 秒ぶら下がったままの回があった（審査）。
+      //   カメラが壁に沿うほど横を向いている（画面の横と壁の延びる向きが 0.3 未満）ときは、前と同じ世界の向き。
+      if (h.view === 'keep') { const rt = h.t.x * Math.cos(m.yaw) - h.t.z * Math.sin(m.yaw);
+        if (Math.abs(rt) > .3 && m.mag > .05) it = { along: Math.sign(rt) * m.r, into: m.f, away: -m.f }; }
       if (hang.latch) { const l = Math.hypot(m.f, m.r); if (l > .3 && (m.f * hang.latch.f + m.r * hang.latch.r) / l > .8 && (mantleSpot(h, hang.s) || h.lead || h.rise)) it = { along: 0, into: m.mag, away: -m.mag }; else hang.latch = null; }
       // 角でつながる取っ手（12/09 試作）：角を回ってきたあと、カメラが壁に対して斜めでも、「前」だけを倒していれば「壁へ＝登る」と読む
       // （前だけ＝入力の前後が 9 割以上。斜めのカメラだと同じ「前」が半分「横」になり、登らずに来た角へ戻っていた）。登り切れる取っ手だけ。
@@ -415,7 +439,7 @@
     }
     function stepHop(dt) {
       hop.t += dt;
-      const k = Math.min(1, hop.t / hop.dur), p = hop.over ? overPoint(hop.from, hop.to, hop.top, k) : hop.via ? viaPoint(hop.from, hop.to, hop.via, k) : hop.lower ? lowerPoint(hop.from, hop.to, k) : hopPoint(hop.from, hop.to, k, hop.arc);
+      const k = Math.min(1, hop.t / hop.dur), p = hop.over ? overPoint(hop.from, hop.to, hop.top, k) : hop.overDown != null ? overPoint(hop.from, hop.to, hop.overDown, k) : hop.via ? viaPoint(hop.from, hop.to, hop.via, k) : hop.lower ? lowerPoint(hop.from, hop.to, k) : hopPoint(hop.from, hop.to, k, hop.arc);
       c.pos.set(p.x, p.y, p.z); c.vel.set(0, 0, 0); c.onGround = false; c.jumpBuf = 0; if (proto()) c.crouchPressed = false;
       if (k >= 1 && hop.over) { hop = null; c.pos.set(p.x, p.y, p.z); c.onGround = true; c.state = 'normal'; c.coyote = 0; c.h = 1.75; return true; }   // 越えて床に立つ
       if (k >= 1) { const turn = hop.turn, low = hop.lower || hop.noDown; begin(hop.target, hop.grab ? 'grab' : 'hop'); if (turn) hang.turn = turn; if (low) hang.noDown = true; }
