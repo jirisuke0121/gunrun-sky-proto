@@ -825,20 +825,24 @@ if (window.T2?.GLTFLoader) {
   const hudKeys = document.querySelector('.hud-tr');
   const setHints = () => {
     if (!hudKeys) return;
-    hudKeys.innerHTML = U.gunOn
+    hudKeys.innerHTML = U.gunOn && window.skyManualFire?.active
+      ? '<kbd>クリック</kbd> 射撃　<kbd>F</kbd> ナイフ　<kbd>Q</kbd>/<kbd>右クリック</kbd> 技（フック・爆破）　<kbd>E</kbd> スライド　<kbd>1</kbd>-<kbd>4</kbd> アイテム　<kbd>Esc</kbd> 一時停止・調整'
+      : U.gunOn
       ? '自動射撃・自動ナイフ　<kbd>Q</kbd>/<kbd>右クリック</kbd> 技（フック・爆破）　<kbd>E</kbd> スライド　<kbd>1</kbd>-<kbd>4</kbd> アイテム　<kbd>Esc</kbd> 一時停止・調整'
       : '<kbd>クリック</kbd> ナイフ　<kbd>Q</kbd>/<kbd>右クリック</kbd> 技（フック・爆破）　<kbd>E</kbd> スライド　<kbd>1</kbd>-<kbd>4</kbd> アイテム　<kbd>Esc</kbd> 一時停止・調整';
   };
   for (const item of document.querySelectorAll('#ovStart .rules .keys li')) {
     item.innerHTML = item.innerHTML.replace('<kbd>クリック</kbd>/<kbd>F</kbd>/<kbd>右クリック</kbd> ナイフ', 'ナイフ（銃オフのときはクリックも）');
   }
-  let prevMode = '';
+  let prevMode = '', hintKey = '';
   const audioTick = () => {
     requestAnimationFrame(audioTick);
     const now = performance.now(), dt = Math.min(0.1, (now - lastNow) / 1000);
     lastNow = now;
     const mode = modeRef();
     if (mode !== prevMode) { if (mode === 'play') setHints(); prevMode = mode; }
+    // 12/10: the hint line follows the gun (empty hands at the start, then the handgun) and the manual shot.
+    if (mode === 'play') { const key = (U.gunOn ? 1 : 0) + (window.skyManualFire?.active ? 'm' : 'a'); if (key !== hintKey) { hintKey = key; setHints(); } } else hintKey = '';
     if (!Ut.ctx || !Ut.noise) return;
     if (!loops) loops = { zip: makeLoop(1500, 3), reel: makeLoop(900, 5) };
     const t = Ut.ctx.currentTime;

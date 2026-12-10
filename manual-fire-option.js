@@ -1,5 +1,6 @@
 // 手動射撃（2026-12-06、docs/AUTO_FIRE_GATE_2026-12-06.md の「手動射撃」）。操作設定に選べるだけの項目。
-//   * 既定は自動射撃（auto-fire-gate.js で撃つ場面を絞った形）。初心者・かんたん操作の人はそのまま。
+//   * 既定：PC のマウス視点は手動射撃（12/10。ハンドガンも拾う物になったので、撃つのは自分の判断）。スマホ・かんたん操作は自動射撃
+//     （auto-fire-gate.js で撃つ場面を絞った形）。保存は '1'＝手動／'0'＝自動。`?manualFire=0|1` でその訪問だけ変える。
 //   * 出すのは、自分で視点を回す操作（PC のマウス視点・スマホの FPS 操作＝skyFollowCamera.mode 'before'）のときだけ。
 //     かんたん操作・自動カメラに切り替えると、保存した選択に関係なく自動射撃に戻る（指が足りない・照準を自分で動かさない）。
 //   * 選ぶと自動射撃を止める（U.autoFire=false。照準の自動は残す＝撃った弾は狙っている相手へ飛ぶ）。
@@ -16,12 +17,20 @@
   const input = make('input', { type: 'checkbox', id: 'manualFireToggle' });
   label.append(input, make('span', {}, '手動で撃つ'));
   box.append(label, make('p', { className: 'note' }, '自動射撃を止めて、自分で撃ちます。PCは左クリック、スマホは右下の射撃ボタン。照準は自動のままです。'));
-  let saved = false;
-  try { saved = localStorage.getItem(KEY) === '1'; } catch {}
+  // 12/10: on a PC with the mouse view the default is the manual shot (left click; the aim stays automatic). The handgun is a
+  // pickup now, so the shot is the player's to spend. A phone keeps the automatic shot unless it was switched on here.
+  // The saved choice is '1' (manual) or '0' (automatic); nothing saved = the default. ?manualFire=0|1 overrides for a visit.
+  // Automated browsers (tests, bench tools) keep the automatic shot unless ?manualFire=1, like the opening (paraglider-opening.js).
+  let saved = !fc?.touchDevice && navigator.webdriver !== true;
+  try {
+    const stored = localStorage.getItem(KEY), query = new URLSearchParams(location.search).get('manualFire');
+    if (query === '0' || query === '1') saved = query === '1';
+    else if (stored === '1' || stored === '0') saved = stored === '1';
+  } catch {}
   input.checked = saved;
   input.addEventListener('change', () => {
     saved = input.checked;
-    try { saved ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY); } catch {}
+    try { localStorage.setItem(KEY, saved ? '1' : '0'); } catch {}
     apply();
   });
   const excluded = () => !!(window.skyGuidedMode || window.skyPracticeMode);

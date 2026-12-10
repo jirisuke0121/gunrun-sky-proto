@@ -49,6 +49,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - 屋根を滑る足場。ゾンビの見失い・徘徊（継続追跡にした）。
 - 壁走りの全面解禁。有効にするのは、コースのショートカットになる壁だけ（`hook-editor` で緑＝有効候補／赤＝除外理由あり）。
 - 武器は当面 HG のみ（他は隠す）。TPS視点を核にしない。
+  - **12/10：素手で始め、HG も拾う物**（開幕の武器箱に HG の箱を足した。`weapon-drops.js`、`?startGun=1` で前、`docs/START_UNARMED_2026-12-10.md`）。**PC のマウス視点は手動射撃（左クリック）が既定、照準は自動**（`manual-fire-option.js`、`?manualFire=0|1`。スマホ・かんたん操作は自動射撃のまま。自動操作のブラウザは自動射撃）。ランキングの版は本人の判断で上げていない（記録の固定設定は `gunOn: true` のまま、実行中だけ `U.gunOn` を外す）。銃を持つか分かれる処理は `weapon-drops.js` の `unarmed()`・`challenge-difficulty.js` の `applySettings`・`blast-barrels.js` の `startAuto`。検査は `bench/start-unarmed-browser.cjs`。手動射撃の「止まって撃つ」・スマホの射撃ボタン既定は未測定。
 - NIGHTLINE の画質調整の仕様の取り込み。操作場面ごとの動画案。
 
 ## 4. 素材・容量
