@@ -1,10 +1,10 @@
 name: Auto dodge
 on:
   pull_request:
-    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'dodge-show.js', 'dodge-demo.js', 'dodge-respite.js', 'stumble-pose.js', 'parry.js', 'bench/parry*', 'bench/stumble-pose*', 'bench/auto-dodge*', 'bench/dodge-poses*', 'bench/dodge-slow*', 'bench/dodge-respite*', '.github/workflows/auto-dodge.yml']
+    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'dodge-show.js', 'dodge-demo.js', 'dodge-respite.js', 'stumble-pose.js', 'parry.js', 'bench/parry*', 'bench/red-cue*', 'bench/air-kick*', 'bench/stumble-pose*', 'bench/auto-dodge*', 'bench/dodge-poses*', 'bench/dodge-slow*', 'bench/dodge-respite*', '.github/workflows/auto-dodge.yml']
   push:
     branches: [main]
-    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'dodge-show.js', 'dodge-demo.js', 'dodge-respite.js', 'stumble-pose.js', 'parry.js', 'bench/parry*', 'bench/stumble-pose*', 'bench/auto-dodge*', 'bench/dodge-poses*', 'bench/dodge-slow*', 'bench/dodge-respite*', '.github/workflows/auto-dodge.yml']
+    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'dodge-show.js', 'dodge-demo.js', 'dodge-respite.js', 'stumble-pose.js', 'parry.js', 'bench/parry*', 'bench/red-cue*', 'bench/air-kick*', 'bench/stumble-pose*', 'bench/auto-dodge*', 'bench/dodge-poses*', 'bench/dodge-slow*', 'bench/dodge-respite*', '.github/workflows/auto-dodge.yml']
 permissions:
   contents: read
 jobs:
@@ -37,3 +37,25 @@ jobs:
       - run: node bench/stumble-pose-browser.cjs
       - run: node bench/parry.test.cjs
       - run: node bench/parry-browser.cjs
+  # 2 段の合図（12/10、設計書 27 章）と空中キック：1 つの仕事に足すと 35 分の上限を超えたので、別の仕事で並べて回す（CI では red-cue 1 本に 14 分ほど）。
+  red-cue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        test: ['bench/red-cue-browser.cjs', 'bench/red-cue-browser.cjs --page=temple.html', 'bench/air-kick-browser.cjs']
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - run: node ${{ matrix.test }}
