@@ -21,6 +21,13 @@
   //   架木の上に立てないのは、エンジンの方で「高欄（type 'rail'）の上には着地しない＝横へ滑り落ちる」にした（tools/temple/make-page.cjs の差し替え）。
   //   ?railGuard=0.4 で 12/10 昼の 1.5 m（見えない上乗せ）。
   const RAIL_GUARD = +LOOKQ('railGuard') || 0;
+  // 12/10：区域ごとの景観（?districts=0。Node は TEMPLE_DISTRICTS=0 で前の見た目）。見た目だけ＝当たり・経路の網は 1 つも変えない。docs/TEMPLE_DISTRICTS_2026-12-10.md
+  //   中央＝金色の伽藍（鮮やかな朱・金・蝋燭）／西と北西＝竹林の荒れ寺（色あせ・苔・竹）／南東＝枯山水の庭（白砂の砂紋）／北東＝裏山の墓地（墓石・苔・深い杉）／雲の池は前のまま。
+  //   四角は設計の座標 [e0, e1, n0, n1]。temple-dress.js（面の塗り）とこのファイル（崖の上の木立・小物）が同じ表を読む。
+  const DIST = LOOKQ('districts') !== '0' && !TV.has('plainlook');
+  const DISTRICTS = DIST ? { aged: [[-30, -7, -5, 70], [-30, 15, 38.6, 70]], vivid: [[16, 56, 13, 60], [29, 43, 2, 14]], garden: [[51, 79.6, 4.4, 23.5]], grave: [[56, 96, 39.6, 70]],
+    // 枯山水の苔の島 [e, n, 半径, 南北の縮み]。1 つめは御神木の根もと。
+    islands: [[72, 9.6, 2.3, 1], [59.5, 15.5, 1.9, 0.72], [66.5, 19.2, 1.2, 1], [55.2, 8.2, 1.3, 0.8]] } : null;
   const CLIMB_RAILS = CLIMB ? [
     ['1-front', 13.9, 19, 36.38, 36.5, 7.6, 1], ['1-west', 12.87, 12.99, 36.5, 38, 7.6, 0], ['1-east', 19.01, 19.13, 36.5, 38, 7.6, 0],
     ['2-front', 11.5, 11.62, 29, 35, 10.6, 1], ['2-north', 9.7, 11.5, 35.01, 35.11, 10.6, 0], ['2-south', 10.5, 11.5, 28.89, 28.99, 10.6, 1],
@@ -568,6 +575,7 @@
   }
 
   const MAP = design();
+  MAP.districts = DISTRICTS;
   // 設計の点 → エンジンの点
   const at = (e, n, h) => [e - MAP.origin.e, h, MAP.origin.n - n];
 
@@ -630,6 +638,16 @@
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       for (const q of [a, b, c]) { buf[k].pos.push(q[0], q[1], q[2]); buf[k].nor.push(nx, ny, nz); } };
     const quad = (k, a, b, c, d) => { tri(k, a, b, c); tri(k, a, c, d); };
+    // 12/10：区域の飾り（崖の上の竹・紅葉・深い杉、墓石、蝋燭、金の飾り）。頂点ごとの色で 1 メッシュ・1 回の描画（temple-dress-district）。当たりなし。
+    const dz = { pos: [], nor: [], col: [] }, lin = hex => [((hex >> 16) / 255) ** 2.2, (((hex >> 8) & 255) / 255) ** 2.2, ((hex & 255) / 255) ** 2.2];
+    const ctri = (c, a, b, d, k = 1) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      for (const q of [a, b, d]) { dz.pos.push(q[0], q[1], q[2]); dz.nor.push(nx, ny, nz); dz.col.push(c[0] * k, c[1] * k, c[2] * k); } };
+    const cquad = (c, a, b, d, f, k = 1) => { ctri(c, a, b, d, k); ctri(c, a, d, f, k); };
+    // 箱（側面 4 枚＋上。底は描かない）。側面は向きで少し明るさを変える（影のない端末でも立体に見える）。
+    const cbox = (c, e0, e1, n0, n1, h0, h1, k = 1) => { const q = [[e0, n0], [e1, n0], [e1, n1], [e0, n1]];
+      for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4]; cquad(c, V(p[0], p[1], h0), V(r[0], r[1], h0), V(r[0], r[1], h1), V(p[0], p[1], h1), k * [0.86, 0.94, 1.0, 0.9][i]); }
+      cquad(c, V(e0, n0, h1), V(e0, n1, h1), V(e1, n1, h1), V(e1, n0, h1), k * 1.06); };
     // 12/06：陰の板（1 回の描画・半透明）。頂点ごとの濃さ（0〜1）。白壁の軒の下・柱の脇などに。?tv=look10 で無し。
     const SHADE = !TV.has('look10') && !TV.has('plainwalls'), shadeBuf = { pos: [], s: [] };
     const shadeQuad = (a, b, c, d, sa, sb, sc, sd) => { for (const [p, v] of [[a, sa], [b, sb], [c, sc], [a, sa], [c, sc], [d, sd]]) { shadeBuf.pos.push(p[0], p[1], p[2]); shadeBuf.s.push(v); } };
@@ -646,7 +664,7 @@
       quad('roof', V(g.e0, g.n0, g.eave + 0.012), V(g.e0, g.n1, g.eave + 0.012), V(g.e1, g.n1, g.eave + 0.012), V(g.e1, g.n0, g.eave + 0.012)); // 軒の帯と平らな端も瓦の色にする（屋根が箱の上の小屋根に見えた）
       if (SKIN) { quad('roof', P(a0, l0, g.eave + 0.014), P(a0, l1, g.eave + 0.014), P(b0, l1, y0), P(b0, l0, y0)); quad('roof', P(b1, l0, y0), P(b1, l1, y0), P(a1, l1, g.eave + 0.014), P(a1, l0, g.eave + 0.014)); // 軒の帯はゆるく上げる（軒はゆるく・棟へ向かって急に。帯の内側の端で足もとより最大 0.22 m 高い）
         for (const l of [l0 - 0.015, l1 + 0.015]) { tri('wall', P(a0, l, g.eave), P(b0, l, y0), P(b0, l, g.eave)); tri('wall', P(b1, l, g.eave), P(b1, l, y0), P(a1, l, g.eave)); }
-        if (rise >= 2) for (const [l, d] of [[l0 + 0.3, -1], [l1 - 0.3, 1]]) { const ll = TV.has('finial9') ? l : l + d * 0.3, [e, n] = N ? [g.c, ll] : [ll, g.c]; finials.push([g.id === 'kondo' ? 'gold' : 'ridge', e, n, y1 + 0.16, N ? 'n' : 'e', d]); } } // 棟の両端の飾り（鴟尾の代わりの小さな錐）
+        if (rise >= 2) for (const [l, d] of [[l0 + 0.3, -1], [l1 - 0.3, 1]]) { const ll = TV.has('finial9') ? l : l + d * 0.3, [e, n] = N ? [g.c, ll] : [ll, g.c]; finials.push([g.id === 'kondo' || (DIST && g.id === 'kodo') ? 'gold' : 'ridge', e, n, y1 + 0.16, N ? 'n' : 'e', d]); } } // 棟の両端の飾り（鴟尾の代わりの小さな錐）
       for (const l of [l0 - 0.015, l1 + 0.015]) { tri('wall', P(b0, l, g.eave), P(r0, l, y1), P(r0, l, g.eave)); tri('wall', P(r1, l, g.eave), P(r1, l, y1), P(b1, l, g.eave)); quad('wall', P(r0, l, g.eave), P(r0, l, y1), P(r1, l, y1), P(r1, l, g.eave)); } // 妻の壁は 1.5 cm 外へ（棟の箱の端面と同じ面だと、点々の模様にちらついた）
     }
     for (const s of MAP.solids) if (s.gable && s.stair && !s.ring && s.block && s.block.mesh) s.block.mesh.visible = false; // 瓦の段の箱は隠す（当たりは残る）
@@ -1302,17 +1320,48 @@
           const rim = Array.from({ length: k }, (_, i) => { const a = rot + i / k * Math.PI * 2 + t * 0.45, q = rr * (0.72 + 0.4 * hsp(e + i, n + t, 3)); return V(e + Math.cos(a) * q, n + Math.sin(a) * q, yb - hsp(e, n + i, t) * 0.08 * ht); });
           for (let i = 0; i < k; i++) tri('pine', rim[i], rim[(i + 1) % k], tip); } };
         const STAG = SURF && !TV.has('onerow'); // ?tv=onerow で 1 列（12/05 の前）
+        // 12/10：区域の木立。西と北西＝竹（細い稈がしなり、上の半分に笹の葉）／中央の北と南＝紅葉（丸い樹冠・深い赤）を杉に混ぜる／北東＝杉の奥に高く暗い杉の列。
+        //   どれも崖の外（人は入れない・見えない壁の向こう）。乱数の列（rnd）は引かない（前からある飾りの位置を変えない）。
+        const D = MAP.districts, treeKind = (e, n) => !D ? 0 : (e < -7 || (n > 38 && e < 15.5)) ? 1 : ((n > 60 && e > 19 && e < 54) || (n < 4 && e > 24 && e < 48)) ? 2 : (n > 39 && e > 56) ? 3 : 0;
+        const CULM = [0x7a9447, 0x6c8a3f, 0x8ea552].map(lin), SASA = [0x7f9c4a, 0x729042, 0x8dab55, 0x66853c].map(lin), MOMIJI = [0x8e2f2a, 0x9d3a2e, 0x7a2a28, 0xa5472f].map(lin), BARKC = lin(0x4a3a2e), DEEPC = lin(0x36513c);
+        const bamboo = (e, n, h0, sd, inE, inN, tall = 1) => { const m = 2 + Math.floor(hsp(e, n, sd) * 2.6);
+          for (let i = 0; i < m; i++) { const a = hsp(e + i, n, sd + 1) * 6.283, rr = 0.25 + hsp(e, n + i, sd + 2) * 1.2, be = e + Math.cos(a) * rr, bn = n + Math.sin(a) * rr;
+            const H = (7.5 + 5.5 * hsp(be, bn, sd + 3)) * tall, la = hsp(bn, be, sd + 4) * 6.283, ld = 0.5 + 1.5 * hsp(be, bn, sd + 5), le = Math.cos(la) * ld * 0.6 + inE * ld * 0.8, ln = Math.sin(la) * ld * 0.6 + inN * ld * 0.8;
+            const P = t => [be + le * t * t, bn + ln * t * t, h0 + H * t], cc = CULM[Math.floor(hsp(be, bn, sd + 10) * 3)], ts = [0, 0.55, 1], rad = [0.095, 0.07, 0.016];
+            const ring = j => { const p = P(ts[j]); return [0, 1, 2].map(q => V(p[0] + Math.cos(q * 2.094 + a) * rad[j], p[1] + Math.sin(q * 2.094 + a) * rad[j], p[2])); };
+            for (let j = 0; j < 2; j++) { const r0 = ring(j), r1 = ring(j + 1); for (let q = 0; q < 3; q++) cquad(cc, r0[q], r0[(q + 1) % 3], r1[(q + 1) % 3], r1[q], [1.0, 0.8, 0.9][q]); }
+            const nl = 4;
+            for (let j = 0; j < nl; j++) { const t = 0.42 + 0.58 * (j + hsp(be + j, bn, sd + 7)) / nl, p = P(t), az = hsp(be, bn + j, sd + 8) * 6.283, L = (1.5 + 1.1 * hsp(be + j, bn + j, sd + 9)) * (1.3 - 0.5 * t), w = L * 0.4, dx = Math.cos(az), dy = Math.sin(az);
+              const lc = SASA[Math.floor(hsp(be + j, bn - j, sd + 11) * 4)], root = V(p[0], p[1], p[2]), tip = V(p[0] + dx * L, p[1] + dy * L, p[2] - 0.3 * L), ma = V(p[0] + dx * L * 0.5 - dy * w, p[1] + dy * L * 0.5 + dx * w, p[2] + 0.08 * L), mb = V(p[0] + dx * L * 0.5 + dy * w, p[1] + dy * L * 0.5 - dx * w, p[2] + 0.08 * L);
+              ctri(lc, root, ma, tip, 1.05); ctri(lc, root, tip, mb, 0.85); } } };
+        const blob = (c, e, n, h, r, ry, sd) => { const k = 7, top = V(e, n, h + ry), bot = V(e, n, h - ry * 0.7), rim = i => { const a = (i % k) / k * 6.283 + sd, q = r * (0.8 + 0.35 * hsp(e + (i % k), n, sd)); return V(e + Math.cos(a) * q, n + Math.sin(a) * q, h + (hsp(e, n + (i % k), sd) - 0.5) * ry * 0.5); };
+          for (let i = 0; i < k; i++) { ctri(c, rim(i), rim(i + 1), top, 0.94 + 0.16 * hsp(i, sd, e)); ctri(c, rim(i + 1), rim(i), bot, 0.66); } };
+        const maple = (e, n, h0, s, sd) => { cbox(BARKC, e - 0.16, e + 0.16, n - 0.16, n + 0.16, h0 - 0.6, h0 + 2.4 * s);
+          const pick = i => MOMIJI[Math.floor(hsp(e + i, n, sd + 20) * 4)], a = hsp(e, n, sd + 21) * 6.283;
+          blob(pick(0), e, n, h0 + 3.5 * s, 2.2 * s, 1.25 * s, 1); blob(pick(1), e + Math.cos(a) * 1.4 * s, n + Math.sin(a) * 1.4 * s, h0 + 2.7 * s, 1.6 * s, 0.95 * s, 2); blob(pick(2), e - Math.cos(a) * 1.3 * s, n - Math.sin(a) * 1.3 * s, h0 + 3.0 * s, 1.5 * s, 0.9 * s, 3); };
+        const ctiers = (c, e, n, h0, r, ht) => { const k = 7, rot = hsp(e, n, 1) * 6.28; for (let t = 0; t < 3; t++) { const yb = h0 + ht * [0.1, 0.36, 0.6][t], yt = h0 + ht * [0.56, 0.8, 1.0][t], rr = r * [1.0, 0.74, 0.48][t];
+          const tip = V(e + (hsp(e, n, t + 5) - 0.5) * 0.3 * r, n + (hsp(n, e, t + 5) - 0.5) * 0.3 * r, yt);
+          const rim = Array.from({ length: k }, (_, i) => { const a = rot + i / k * Math.PI * 2 + t * 0.45, q = rr * (0.72 + 0.4 * hsp(e + i, n + t, 3)); return V(e + Math.cos(a) * q, n + Math.sin(a) * q, yb - hsp(e, n + i, t) * 0.08 * ht); });
+          for (let i = 0; i < k; i++) ctri(c, rim[i], rim[(i + 1) % k], tip, 0.85 + 0.3 * hsp(i, t, e)); } };
         const cone = (e, n, h0, r, ht) => { if (SURF) return tiers(e, n, h0, r, ht); const k = 7; for (let i = 0; i < k; i++) { const a0 = i / k * Math.PI * 2, a1 = (i + 1) / k * Math.PI * 2; tri('pine', V(e + Math.cos(a0) * r, n + Math.sin(a0) * r, h0), V(e + Math.cos(a1) * r, n + Math.sin(a1) * r, h0), V(e, n, h0 + ht)); } };
         for (const r of S) if (/^cliff/.test(r.id) && !r.hidden) { const long = r.e1 - r.e0 > r.n1 - r.n0, L = long ? r.e1 - r.e0 : r.n1 - r.n0, n = Math.floor(L / 3.2);
           for (let i = 0; i < n; i++) { const t = (i + 0.5 + (rnd() - 0.5) * 0.5) / n, e = long ? r.e0 + L * t : (r.e0 + r.e1) / 2, nn = long ? (r.n0 + r.n1) / 2 : r.n0 + L * t;
             const out = long ? (r.n0 < 10 ? -1.6 : 1.6) : (r.e0 < 0 ? -1.6 : 1.6), sz = 0.8 + rnd() * 0.6;
             // 12/05（B4）：手前の列に切れ目（2 割）と大きさのばらつき。乱数の列（rnd）は前と同じ回数だけ引く（後の飾りの位置を変えない）。
             const gap = STAG && hsp(e, nn, 11) < 0.2, s1 = STAG ? sz * (0.85 + 0.35 * hsp(nn, e, 12)) : sz;
+            const tk = treeKind(e, nn), inE = long ? 0 : -Math.sign(out), inN = long ? -Math.sign(out) : 0, fe = long ? e : e + out, fn = long ? nn + out : nn;
+            if (tk === 1) { bamboo(fe, fn, r.h1 - 0.3, 1, inE, inN); if (hsp(e, nn, 37) < 0.5) bamboo(fe - inE * 1.5 + inN * 1.6, fn - inN * 1.5 + inE * 1.6, r.h1 - 0.5, 4, inE, inN); }
+            else if (tk === 2 && !gap && hsp(e, nn, 31) < 0.62) maple(fe, fn, r.h1 - 0.3, 0.8 + 0.4 * hsp(nn, e, 32), 5);
+            else
             if (!gap) { cone(long ? e : e + out, long ? nn + out : nn, r.h1 - 0.4, 1.6 * s1, 5.5 * s1); prism(SURF ? 'bark' : 'wood', (long ? e : e + out) - 0.15, (long ? e : e + out) + 0.15, (long ? nn + out : nn) - 0.15, (long ? nn + out : nn) + 0.15, r.h1 - 0.5, r.h1 + 0.6); }
             if (STAG) { // 奥の列：半分ずらして 3.4〜5.2 m 外、根もとを下げて（斜面を下る木立に見せる・根は霧に沈む）。ときどき 6.5 m 外に高い杉。幹は葉に隠れるので作らない。
               const sg = Math.sign(out), t2 = t + 0.5 / n, e2 = long ? r.e0 + L * t2 : e, n2 = long ? nn : r.n0 + L * t2, d2 = 3.4 + 1.8 * hsp(e2, n2, 13), s2 = 0.9 + 0.7 * hsp(n2, e2, 14);
+              if (tk === 1) { if (t2 < 1) bamboo(long ? e2 : e2 + sg * d2, long ? n2 + sg * d2 : n2, r.h1 - 0.6 - 0.25 * d2, 2, inE, inN, 1.15); if (hsp(e, nn, 16) < 0.35) bamboo(long ? e : e + sg * 6.5, long ? nn + sg * 6.5 : nn, r.h1 - 2.2, 3, inE, inN, 1.35); }
+              else {
               if (t2 < 1 && hsp(e2, n2, 15) > 0.12) cone(long ? e2 : e2 + sg * d2, long ? n2 + sg * d2 : n2, r.h1 - 0.6 - 0.25 * d2, 1.6 * s2, 5.5 * s2);
-              if (hsp(e, nn, 16) < 0.22) { const s3 = 1.5 + 0.4 * hsp(e, nn, 17); cone(long ? e : e + sg * 6.5, long ? nn + sg * 6.5 : nn, r.h1 - 2.2, 1.5 * s3, 5.5 * s3); } } } }
+              if (hsp(e, nn, 16) < 0.22) { const s3 = 1.5 + 0.4 * hsp(e, nn, 17); cone(long ? e : e + sg * 6.5, long ? nn + sg * 6.5 : nn, r.h1 - 2.2, 1.5 * s3, 5.5 * s3); }
+              if (tk === 2 && hsp(nn, e, 33) < 0.3) maple(long ? e2 : e2 + sg * (d2 + 2.6), long ? n2 + sg * (d2 + 2.6) : n2, r.h1 - 1.6, 1.0 + 0.4 * hsp(e2, n2, 34), 6);
+              if (tk === 3) { const s4 = 1.9 + 0.7 * hsp(e, nn, 35), d4 = 8.2 + 2.2 * hsp(nn, e, 36); ctiers(DEEPC, long ? e2 : e2 + sg * d4, long ? n2 + sg * d4 : n2, r.h1 - 2.6, 1.55 * s4, 5.6 * s4); } } } } }
       }
       // (2f) v17 中庭の白砂と石畳（見た目だけ）。回廊の内側を白砂、山門 → 中門 → 金堂の軸と、回廊の潜り門へ石畳。
       if (!TV.has('plainlook')) { const G = (k, e0, e1, n0, n1, h = 0.012) => quad(k, V(e0, n0, h), V(e0, n1, h), V(e1, n1, h), V(e1, n0, h));
@@ -1367,6 +1416,58 @@
       if (body) for (const top of MAP.tiers.pagoda) for (const r of S) if (r.kind === 'wood' && !r.stair && !/^pagoda-landing/.test(r.id) && Math.abs(r.h1 - top) < 0.01 && r.e0 >= body.e0 - 4 && r.e1 <= body.e1 + 4 && r.n0 >= body.n0 - 4 && r.n1 <= body.n1 + 4)
         quad('roof', V(r.e0, r.n0, top + 0.012), V(r.e0, r.n1, top + 0.012), V(r.e1, r.n1, top + 0.012), V(r.e1, r.n0, top + 0.012));
     }
+    // 12/10：区域の小物（当たりなし）。置くのは「壁から 0.3 m 以内（体の中心が入れない＝clip-check の壁ぎわ）」か「下に 2.1 m 以上の空き（頭に掛からない）」だけ。
+    //   蝋燭＝中央（中門の通り抜け・金堂の基壇の足もとと縁・須弥壇の前）と墓前。炎は灯籠と同じ暖色（lamp）、丸い光は夜だけ（朝焼けで消える）。
+    //   金＝軒の角の風鐸と、金堂の幕の竿・紋の輪。墓＝裏山の段の石垣に沿って 3 列（和型・五輪塔・自然石・卒塔婆・地蔵）。
+    if (MAP.districts) { const S2 = MAP.solids.filter(q => !q.hidden), ins = (q, e, n) => e > q.e0 && e < q.e1 && n > q.n0 && n < q.n1;
+      const blk = (e, n, lo, hi) => S2.some(q => q.h1 > lo && q.h0 < hi && ins(q, e, n)), floorAt = (e, n, lim) => { let h = -99; for (const q of S2) if (q.h1 <= lim && q.h1 > h && ins(q, e, n)) h = q.h1; return h; };
+      const dh = (a, b, c) => { const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return x - Math.floor(x); };
+      const WAX = lin(0xe6dfcc), GOLD = lin(0xd0a438), GOLD2 = lin(0xe6c25a), STONES = [0x7d7b77, 0x86837e, 0x6f706b, 0x6f7763, 0x8b877f].map(lin), SOTOBA = lin(0xa08c68), BIB = lin(0xb0342a), stat = { candles: 0, bells: 0, graves: 0 };
+      // 蝋燭 1 本：蝋の四角柱＋炎（灯りの色の小さな四角錐）。
+      const candle = (e, n, f, h) => { const w = 0.036, P3 = (r, y) => [0, 1, 2].map(i => V(e + Math.cos(i * 2.094 + 0.5) * r, n + Math.sin(i * 2.094 + 0.5) * r, y)), b = P3(w, f), u = P3(w, f + h), q = P3(0.024, f + h + 0.012), t = V(e, n, f + h + 0.085);
+        for (let i = 0; i < 3; i++) { cquad(WAX, b[i], b[(i + 1) % 3], u[(i + 1) % 3], u[i], [1.0, 0.86, 0.93][i]); tri('lamp', q[i], q[(i + 1) % 3], t); } ctri(WAX, u[0], u[1], u[2], 1.05); stat.candles++; };
+      // 蝋燭のかたまり：壁（wE, wN の向きに 0.3 m 以内に面）の足もとに 2〜4 本。光は 1 つ。
+      const cluster = (e, n, lim, wE, wN, sd, glow = true) => { const f = floorAt(e, n, lim); if (f < -1 || !blk(e + wE * 0.3, n + wN * 0.3, f + 0.1, f + 0.7) || blk(e, n, f + 0.02, f + 0.6)) return 0;
+        const m = 2 + Math.floor(dh(e, n, sd) * 2); for (let i = 0; i < m; i++) { const along = (i - (m - 1) / 2) * 0.11 + (dh(e + i, n, sd + 1) - 0.5) * 0.04, back = (dh(e, n + i, sd + 2) - 0.5) * 0.08;
+          candle(e - wN * along + wE * back, n + wE * along + wN * back, f, 0.09 + 0.16 * dh(e + i, n + i, sd + 3)); }
+        if (glow) glowAt.push([e, n, f + 0.3, 0.42]); return 1; };
+      const row = (e0, n0, e1, n1, lim, wE, wN, step, sd) => { const L = Math.hypot(e1 - e0, n1 - n0), k = Math.max(1, Math.round(L / step)); for (let i = 0; i <= k; i++) cluster(e0 + (e1 - e0) * i / k, n0 + (n1 - n0) * i / k, lim, wE, wN, sd + i, i % 2 === 0); };
+      // 中門の通り抜け（参道から見える灯の列）：両側の壁の足もと。
+      for (let n = 14.6; n <= 19.6; n += 1.25) { cluster(34.66, n, 0.5, -1, 0, 3); cluster(37.34, n, 0.5, 1, 0, 4); }
+      // 金堂の基壇：南の面の足もと（石段の両脇）と、縁の上の壁ぎわ。
+      { const kb = MAP.solids.find(q => q.id === 'kondo-plinth') || { e0: 25, e1: 47, n0: 24, n1: 40, h1: 1.2 }, st = [33, 39];
+        row(kb.e0 + 0.7, kb.n0 - 0.14, st[0] - 0.5, kb.n0 - 0.14, 0.5, 0, 1, 1.3, 10); row(st[1] + 0.5, kb.n0 - 0.14, kb.e1 - 0.7, kb.n0 - 0.14, 0.5, 0, 1, 1.3, 30);
+        row(kb.e0 + 1.6, kb.n0 + 0.86, st[0] - 0.6, kb.n0 + 0.86, kb.h1 + 0.1, 0, 1, 1.5, 50); row(st[1] + 0.6, kb.n0 + 0.86, kb.e1 - 1.6, kb.n0 + 0.86, kb.h1 + 0.1, 0, 1, 1.5, 70);
+        row(kb.e0 - 0.14, kb.n0 + 1.2, kb.e0 - 0.14, kb.n1 - 1.2, 0.5, 1, 0, 1.9, 90); row(kb.e1 + 0.14, kb.n0 + 1.2, kb.e1 + 0.14, kb.n1 - 1.2, 0.5, -1, 0, 1.9, 110); }
+      // 須弥壇の前（金堂・講堂）：壇の南の面の足もと。
+      for (const id of ['kondo-dais', 'kodo-dais']) { const al = MAP.solids.find(q => q.id === id); if (al) row(al.e0 + 0.4, al.n0 - 0.13, al.e1 - 0.4, al.n0 - 0.13, al.h1 - 0.3, 0, 1, 1.15, 130); }
+      // 風鐸（軒の角の金の鈴）：鎖＋鈴＋短冊。下に 2.1 m の空きがある角だけ。
+      const bell = (e, n, yTop) => { const bot = yTop - 0.72; if (blk(e, n, bot - 2.1, yTop - 0.02) || blk(e + 0.25, n, bot - 2.1, bot) || blk(e - 0.25, n, bot - 2.1, bot) || blk(e, n + 0.25, bot - 2.1, bot) || blk(e, n - 0.25, bot - 2.1, bot)) return;
+        cbox(GOLD, e - 0.012, e + 0.012, n - 0.012, n + 0.012, yTop - 0.3, yTop, 0.7); cbox(GOLD, e - 0.07, e + 0.07, n - 0.07, n + 0.07, yTop - 0.36, yTop - 0.3); cbox(GOLD2, e - 0.095, e + 0.095, n - 0.095, n + 0.095, yTop - 0.52, yTop - 0.36);
+        cbox(GOLD, e - 0.008, e + 0.008, n - 0.008, n + 0.008, yTop - 0.62, yTop - 0.52, 0.7); cbox(GOLD2, e - 0.055, e + 0.055, n - 0.006, n + 0.006, yTop - 0.72, yTop - 0.6); stat.bells++; };
+      for (const [id, out] of [['kondo-low', 0.45], ['kondo', 0.45], ['kodo', 0.45], ['chumon', 0.4], ['gate-upper', 0.4], ['gate', 0.35]]) { const b = (MAP.whole || {})[id] || MAP.solids.find(q => q.id === id) || MAP.gables.find(q => q.id === id) || (MAP.hips || []).find(q => q.id === id); if (!b) continue;
+        const top = (b.eave ?? b.h1) - 0.25; for (const [e, n] of [[b.e0 - out, b.n0 - out], [b.e1 + out, b.n0 - out], [b.e1 + out, b.n1 + out], [b.e0 - out, b.n1 + out]]) bell(e, n, top); }
+      // 金堂の幕：上の竿を金に、白い紋のまわりに金の輪。
+      { const kl = (MAP.whole || {})['kondo-low'] || MAP.solids.find(q => q.id === 'kondo-low'); if (kl && SURF) { const y0 = kl.h1 - 0.36, n = kl.n0 - 0.285, L = kl.e1 - kl.e0, bays = Math.max(1, Math.ceil(L / 2.4));
+          if (![0.1, 0.3, 0.5, 0.7, 0.9].some(f => blk(kl.e0 + L * f, n - 0.2, y0 - 0.5 - 1.9, y0))) { cquad(GOLD, V(kl.e0, n, y0 - 0.03), V(kl.e1, n, y0 - 0.03), V(kl.e1, n, y0 + 0.045), V(kl.e0, n, y0 + 0.045));
+            for (let b = 0; b < bays; b++) { const ce = kl.e0 + L * (b + 0.5) / bays, cy = y0 - 0.25, k = 12; for (let i = 0; i < k; i++) { const a = i / k * 6.283, c = (i + 1) / k * 6.283;
+              cquad(GOLD2, V(ce + Math.cos(a) * 0.165, n + 0.002, cy + Math.sin(a) * 0.165), V(ce + Math.cos(c) * 0.165, n + 0.002, cy + Math.sin(c) * 0.165), V(ce + Math.cos(c) * 0.215, n + 0.002, cy + Math.sin(c) * 0.215), V(ce + Math.cos(a) * 0.215, n + 0.002, cy + Math.sin(a) * 0.215)); } } } } }
+      // 墓：石垣の面（北が壁）に沿って、0.8 m おきに 1 基。奥行きは壁から 0.27 m まで。
+      const grave = (e, n, f, sd) => { const t = dh(e, n, sd), c = STONES[Math.floor(dh(n, e, sd + 1) * 5)], k = 0.85 + 0.3 * dh(e, f, sd + 2), d = 0.27; if (t < 0.16) return; stat.graves++;
+        if (t < 0.52) { const hh = 0.55 + 0.35 * dh(e, n, sd + 3); cbox(c, e - 0.27, e + 0.27, n - d, n, f, f + 0.15, k * 0.92); cbox(c, e - 0.2, e + 0.2, n - 0.23, n, f + 0.15, f + 0.28, k); cbox(c, e - 0.13, e + 0.13, n - 0.19, n - 0.02, f + 0.28, f + 0.28 + hh, k * 1.05); }      // 和型
+        else if (t < 0.7) { cbox(c, e - 0.19, e + 0.19, n - 0.26, n, f, f + 0.3, k); cbox(c, e - 0.14, e + 0.14, n - 0.23, n - 0.03, f + 0.3, f + 0.52, k * 1.06); const y = f + 0.52, q = [[e - 0.21, n - 0.27], [e + 0.21, n - 0.27], [e + 0.21, n], [e - 0.21, n]], ap = V(e, n - 0.13, y + 0.2);
+          for (let i = 0; i < 4; i++) ctri(c, V(...q[i], y), V(...q[(i + 1) % 4], y), ap, k * [0.86, 0.95, 1, 0.9][i]); cbox(c, e - 0.05, e + 0.05, n - 0.18, n - 0.08, y + 0.14, y + 0.34, k * 1.08); }                                                         // 五輪塔
+        else if (t < 0.86) { const w = 0.16 + 0.1 * dh(e, n, sd + 4), hh = 0.4 + 0.35 * dh(n, e, sd + 5); cbox(c, e - w, e + w, n - 0.17, n - 0.02, f, f + hh, k); }                                                                              // 自然石
+        else { for (let i = 0; i < 3; i++) { const x = e - 0.3 + i * 0.3, hh = 0.34 + 0.06 * dh(x, n, sd + 6); cbox(c, x - 0.09, x + 0.09, n - 0.2, n - 0.04, f, f + hh, k); cbox(c, x - 0.075, x + 0.075, n - 0.19, n - 0.05, f + hh, f + hh + 0.15, k * 1.08);
+            cquad(BIB, V(x - 0.085, n - 0.205, f + hh - 0.13), V(x + 0.085, n - 0.205, f + hh - 0.13), V(x + 0.085, n - 0.205, f + hh), V(x - 0.085, n - 0.205, f + hh)); } }                                                                         // 地蔵 3 体（赤い前掛け）
+        if (t < 0.7 && dh(e, n, sd + 7) < 0.45) for (let i = 0; i < 1 + Math.floor(dh(n, e, sd + 8) * 3); i++) { const x = e - 0.2 + i * 0.13 + 0.3 * (dh(e, i, sd) - 0.5), hh = 1.35 + 0.55 * dh(x, n, sd + 9); cbox(SOTOBA, x - 0.04, x + 0.04, n - 0.02, n - 0.002, f, f + hh, 0.8 + 0.3 * dh(x, f, sd)); } // 卒塔婆
+        if (t < 0.7 && dh(n, e, sd + 10) < 0.3) { const x = e + (dh(e, n, sd + 11) < 0.5 ? -0.21 : 0.21); candle(x, n - 0.22, f + 0.15, 0.08 + 0.08 * dh(x, n, sd)); glowAt.push([x, n - 0.22, f + 0.4, 0.4]); } };
+      for (const [id, e0, e1] of [['hill-1', 77.2, 90.6], ['hill-2', 76.8, 93.0], ['hill-3', 76.8, 93.0]]) { const hb = MAP.solids.find(q => q.id === id); if (!hb) continue; const n = hb.n0;
+        for (let e = e0, i = 0; e <= e1; e += 0.8, i++) { const ee = e + (dh(e, n, 1) - 0.5) * 0.16, f = floorAt(ee, n - 0.15, hb.h1 - 0.5); if (f < -1 || blk(ee, n - 0.15, f + 0.02, f + 1.2) || blk(ee - 0.25, n - 0.15, f + 0.02, f + 1.2) || blk(ee + 0.25, n - 0.15, f + 0.02, f + 1.2)) continue; grave(ee, n, f, 40 + i); } }
+      MAP.districtStat = stat;
+    }
+    if (dz.pos.length) { const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(dz.pos), 3)); geo.setAttribute('normal', new Float32Attribute(new Float32Array(dz.nor), 3)); geo.setAttribute('color', new Float32Attribute(new Float32Array(dz.col), 3));
+      const mesh = new Mesh(geo, new Standard({ color: 0xffffff, roughness: 1, side: 2, flatShading: true, vertexColors: true })); mesh.name = 'temple-dress-district'; game.ue.add(mesh); MAP.districtTris = dz.pos.length / 9; }
     const gold = new Standard({ color: 0xc9a23c, roughness: 0.5, metalness: 0.4 });
     for (const [k, mat] of [['sand', new Standard({ color: 0xd9d4c8, roughness: 1 })], ['path', new Standard({ color: 0x9a948a, roughness: 0.95 })], ['pathline', new Standard({ color: 0x6f6a62, roughness: 1 })], ['lamp', new game.Geom.Basic({ color: 0xffb35c, side: 2 })], ['cloth', new Standard({ color: 0xb02a22, roughness: 0.9, side: 2 })], ['moss', new Standard({ color: 0x5d7343, roughness: 1, side: 2 })], ['pine', new Standard({ color: 0x3f5a3c, roughness: 1, side: 2, flatShading: true })], ['vermil', new Standard({ color: 0xc8402a, roughness: 0.8, side: 2 })], ['roof', mats.roof], ['wall', mats.wall], ['gold', gold], ['ridge', new Standard({ color: SKIN ? 0x2f2c2a : 0x8c96a2, roughness: 0.8, side: 2 })], ['post', new Standard({ color: 0x8a3524, roughness: 0.9, side: 2 })], ['stone', new Standard({ color: COLORS.stone, roughness: 0.95, side: 2 })], ['leaf', new Standard(SURF ? { color: 0x46613f, roughness: 1, side: 2, flatShading: true } : { color: 0x64805c, roughness: 0.95, side: 2 })], ['deck', new Standard({ color: 0x5a3e2e, roughness: 0.8, side: 2 })], ['bark', new Standard({ color: 0x5b4636, roughness: 1, side: 2 })], ['maku', new Standard({ color: 0x4b2f5e, roughness: 0.95, side: 2 })], ['rope', new Standard({ color: 0x9c8458, roughness: 1, side: 2, flatShading: true })], ['wood', new Standard({ color: 0x8a6a48, roughness: 0.9, side: 2 })], ['wains', new Standard({ color: 0x4a3a2c, roughness: 0.95, side: 2 })], ['inwall', new Standard({ color: 0xa08465, roughness: 0.95, side: 2, emissive: 0x160f08 })], ['urushi', new Standard({ color: 0x3c1a14, roughness: 0.32, metalness: 0.1, side: 2 })], ['ceil', new Standard({ color: 0x8f7050, roughness: 0.9, side: 2, emissive: 0x1a120a })], ['gilt', new Standard({ color: 0xd2a842, roughness: 0.45, metalness: 0.35, emissive: 0x4a3410 })], ['rockface', new Standard({ color: COLORS.rock, roughness: 1, side: 2, flatShading: true })]]) { if (!buf[k].pos.length) continue;
       if (!buf[k].pos.length) continue; const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(buf[k].pos), 3)); geo.setAttribute('normal', new Float32Attribute(new Float32Array(buf[k].nor), 3));

@@ -1,0 +1,49 @@
+// 暁鐘の寺の区域ごとの景観（12/10、temple-world.js の DISTRICTS・temple-dress.js の ZONES。docs/TEMPLE_DISTRICTS_2026-12-10.md）。
+//   見た目だけの変更なので、確かめるのは：
+//   (1) 当たり・仕掛けのデータが ?districts=0 と 1 つも違わない（Node で同じデータを 2 回作って比べる）
+//   (2) 飾りは 1 メッシュ（temple-dress-district）で、三角形は上限以内。蝋燭・風鐸・墓が置かれている。?districts=0 では作らない
+//   (3) 区域の塗りが材質に入っている（シェーダーのエラーが出ない）
+//   (4) 区域の中の固定の視点で、夜の「暗い画素（輝度 40 未満）」と「白く飛んだ画素（235 以上）」が前より増えていない
+//   node bench/temple-districts-browser.cjs     （Playwright。tools/temple/harness.cjs のサーバーを使う）
+const assert = require('node:assert/strict'), crypto = require('node:crypto'), path = require('node:path'); const { open } = require('../tools/temple/harness.cjs');
+const worldFile = path.resolve(__dirname, '../temple-world.js');
+const dataHash = off => { if (off) process.env.TEMPLE_DISTRICTS = '0'; else delete process.env.TEMPLE_DISTRICTS; delete require.cache[worldFile]; const { MAP } = require(worldFile);
+  return [MAP.solids.length, crypto.createHash('sha1').update(JSON.stringify([MAP.solids.map(s => [s.id, s.e0, s.e1, s.n0, s.n1, s.h0, s.h1, s.type, s.kind, !!s.hidden]), MAP.ladders, MAP.zips, MAP.bars, MAP.hooks, MAP.ropes, MAP.pads, MAP.barrels, MAP.starts])).digest('hex'), !!MAP.districts]; };
+// [名前, 目 (E,N,H), 見る先 (E,N,H)]：西の帯・北西の庭・中庭・枯山水・墓の列・裏山の段
+const VIEWS = [['west', [-10.5, 36, 1.7], [-20, 30, 4.5]], ['northwest', [15, 41.3, 1.7], [-2, 50, 4]], ['court', [27, 20.5, 1.7], [36, 30, 3.5]], ['garden', [52, 13, 1.7], [72, 12, 1.5]], ['graves', [78.5, 41.6, 1.5], [84, 43, 0.6]], ['terrace', [77.5, 44.6, 4.0], [88, 47, 2.8]]];
+const TRI_LIMIT = 13000; // 飾りの三角形の上限（12/10 の実測 約 11,700）
+async function measure(query) {
+  const { page, errors, close } = await open({ difficulty: 'normal', query: '&paraglider=0' + query, viewport: { width: 640, height: 360 } });
+  try {
+    await page.waitForFunction(() => !window.skyTempleDress?.textures || window.skyTempleDress.textures.loaded >= 3, null, { timeout: 30000 }).catch(() => {});
+    const r = await page.evaluate(VIEWS => { const g = __game, s = __skyInternals, T = SKY_TEMPLE, M = SKY_TEMPLE_MAP, d = g.debug, rr = d.renderer, cam = d.camera, gl = rr.getContext();
+      for (const z of g.zombies) { s.ue.remove(z.m.root); if (z.pool) s.ue.remove(z.pool); } g.zombies.length = 0; g.GAME.spawnT = g.GAME.surgeT = 1e9; g.P.invuln = 1e9; for (let i = 0; i < 10; i++) g.frameOnce(1 / 60);
+      s.ue.traverse(o => { if (o.isSkinnedMesh) o.visible = false; });
+      const out = { districts: !!M.districts, tris: M.districtTris || 0, stat: M.districtStat || null, glow: M.glowCount || 0, mesh: 0, zoned: 0, pine: 0, views: {} };
+      s.ue.traverse(o => { if (!o.isMesh) return; if (o.name === 'temple-dress-district') out.mesh++; if (o.name === 'temple-dress-pine') out.pine = o.geometry.attributes.position.count / 3;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.customProgramCacheKey && /:dz-/.test(m.customProgramCacheKey())) out.zoned++; });
+      const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+      for (const [name, from, to] of VIEWS) { const [x, y, z] = T.at(...from), [tx, ty, tz] = T.at(...to); cam.fov = 74; cam.aspect = w / h; cam.near = 0.05; cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
+        rr.setRenderTarget(null); rr.render(d.scene, cam); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        let sum = 0, dark = 0, white = 0; const n = w * h; for (let i = 0; i < n; i++) { const l = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]; sum += l; if (l < 40) dark++; if (l >= 235) white++; }
+        out.views[name] = { luma: Math.round(sum / n * 10) / 10, dark: Math.round(dark / n * 1000) / 10, white: Math.round(white / n * 1000) / 10 }; }
+      return out; }, VIEWS);
+    return { r, errors };
+  } finally { await close(); }
+}
+(async () => {
+  const on = dataHash(false), off = dataHash(true); delete process.env.TEMPLE_DISTRICTS;
+  assert.equal(on[1], off[1], '当たり・仕掛けのデータは ?districts=0 と同じ'); assert.ok(on[2] && !off[2], '既定で区域の表があり、?districts=0 で無い');
+  const a = await measure(''), b = await measure('&districts=0');
+  assert.deepEqual(a.errors, [], 'エラーなし（既定）: ' + a.errors.join(' | ')); assert.deepEqual(b.errors, [], 'エラーなし（?districts=0）: ' + b.errors.join(' | '));
+  assert.equal(a.r.mesh, 1, '飾りは 1 メッシュ'); assert.ok(a.r.tris > 3000 && a.r.tris <= TRI_LIMIT, `飾りの三角形 ${a.r.tris}（上限 ${TRI_LIMIT}）`);
+  assert.ok(a.r.stat && a.r.stat.candles >= 60 && a.r.stat.bells >= 8 && a.r.stat.graves >= 30, '蝋燭・風鐸・墓がある: ' + JSON.stringify(a.r.stat));
+  assert.ok(a.r.zoned >= 5, '区域の塗りが入った材質: ' + a.r.zoned); assert.ok(a.r.glow > b.r.glow && a.r.glow - b.r.glow <= 70, `丸い光 ${b.r.glow} → ${a.r.glow}`);
+  assert.equal(b.r.mesh, 0, '?districts=0 では飾りを作らない'); assert.equal(b.r.zoned, 0, '?districts=0 では塗らない'); assert.ok(b.r.pine > a.r.pine, '西の杉は竹に替わる（?districts=0 では杉のまま）');
+  for (const [name] of VIEWS) { const x = a.r.views[name], y = b.r.views[name];
+    assert.ok(x.dark <= y.dark + 2, `${name}：暗い画素が増えていない ${y.dark}% → ${x.dark}%`); assert.ok(x.white <= y.white + 1, `${name}：白飛びが増えていない ${y.white}% → ${x.white}%`);
+    assert.ok(x.luma >= y.luma * 0.82, `${name}：平均の輝度が 2 割以上は下がらない ${y.luma} → ${x.luma}`);
+    console.log(`ok   ${name.padEnd(10)} 輝度 ${y.luma} → ${x.luma}  暗い ${y.dark}% → ${x.dark}%  白飛び ${y.white}% → ${x.white}%`); }
+  console.log(`ok   飾り ${a.r.tris} 三角形・1 メッシュ／蝋燭 ${a.r.stat.candles}・風鐸 ${a.r.stat.bells}・墓 ${a.r.stat.graves}／丸い光 ${b.r.glow} → ${a.r.glow}／塗りの入った材質 ${a.r.zoned}`);
+  console.log('PASS temple districts: collision data unchanged, one decoration mesh under the triangle limit, zone tint compiled, no darker / whiter views');
+})().catch(e => { console.error(e); process.exit(1); });

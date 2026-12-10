@@ -217,11 +217,65 @@
       diffuseColor.rgb *= mix(vec3(1.0), vec3(1.25, 1.0, 0.62), clamp(lit, 0.0, 1.0)) * mix(vec3(1.0), vec3(1.30, 1.12, 0.92), clamp(sweep, 0.0, 1.0));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.80, 0.56), clamp(rim * 0.55, 0.0, 1.0));
     }`;
+  // 12/10：区域ごとの景観（docs/TEMPLE_DISTRICTS_2026-12-10.md）。面の種類ごとに、世界の位置（設計の座標）で色をずらす。材質・メッシュ・描画は増えない。?districts=0 で前。
+  //   aged（西・北西の僧房＝竹林の荒れ寺）：朱は剥げて灰茶の木地、白壁は雨じみと剥げた土壁・足もとの苔、瓦と石に苔、地面は土と苔と笹の落ち葉。
+  //   vivid（中央の伽藍）：朱を鮮やかに。garden（南東の庭）：白砂に砂紋（苔の島のまわりは輪）。grave（北東の裏山）：石と地面に苔、湿った暗い土。
+  //   色は絶対値でなく「今の色との混ぜ」で書く（朝日の線・夜の光はそのまま乗る）。暗い面をさらに暗くしない（朱 → 木地は明るくなる側）。
+  const DZ = MAP.districts || null;
+  const dzLin = hex => { const f = v => Math.pow(v / 255, 2.2).toFixed(4); return `vec3(${f(hex >> 16)}, ${f((hex >> 8) & 255)}, ${f(hex & 255)})`; };
+  const dzBoxes = list => list.map(([e0, e1, n0, n1]) => `dzBox(dp, vec4(${e0.toFixed(2)}, ${e1.toFixed(2)}, ${n0.toFixed(2)}, ${n1.toFixed(2)}), FADE)`).reduce((a, b) => `max(${a}, ${b})`);
+  const DZ_LIB = DZ ? `
+    float dzBox(vec2 p, vec4 r, float f) { vec2 d = min(p - r.xz, r.yw - p); return smoothstep(-f, f, min(d.x, d.y)); }
+    float dzAged(vec2 dp) { return ${dzBoxes(DZ.aged).replace(/FADE/g, '1.2')}; }
+    float dzVivid(vec2 dp) { return ${dzBoxes(DZ.vivid).replace(/FADE/g, '1.0')}; }
+    float dzGrave(vec2 dp) { return ${dzBoxes(DZ.grave).replace(/FADE/g, '1.5')}; }
+    float dzGarden(vec2 dp) { return ${dzBoxes(DZ.garden).replace(/FADE/g, '0.02')}; }
+    float dzIsle(vec2 dp) { float d = 99.0; ${DZ.islands.map(([e, n, r, sy]) => `d = min(d, length((dp - vec2(${e.toFixed(2)}, ${n.toFixed(2)})) * vec2(1.0, ${(1 / sy).toFixed(3)})) - ${r.toFixed(2)});`).join(' ')} return d; }` : '';
+  const DZ_HEAD = `vec2 dp = vec2(W.x + ${MAP.origin.e.toFixed(1)}, ${MAP.origin.n.toFixed(1)} - W.z); vec3 za = abs(N); vec2 zu = za.y > 0.7 ? W.xz : (za.x > za.z ? vec2(W.z, W.y) : vec2(W.x, W.y)); float ag = dzAged(dp);`;
+  const ZONES = DZ ? {
+    // 朱の柱・鳥居・長押
+    red: `{ ${DZ_HEAD} float vv = dzVivid(dp);
+      if (ag > 0.001) { float keep = smoothstep(0.4, 0.66, pgF(zu * vec2(1.1, 0.4) + 11.0)), gr = 0.78 + 0.44 * pgN(vec2(zu.x * 9.0, zu.y * 0.6)); vec3 bare = ${dzLin(0x6f675d)} * gr; float lm0 = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+        vec3 dull = mix(vec3(lm0) * 1.5, diffuseColor.rgb, 0.45) * 0.9 + bare * 0.35; // 残った朱（くすんだ弁柄）
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(bare, dull, keep * 0.5), ag); }
+      if (vv > 0.001) { float lm = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, (vec3(lm) + (diffuseColor.rgb - vec3(lm)) * 1.1) * vec3(1.14, 1.07, 1.0), vv); } }`,
+    // 白壁・築地塀
+    plaster: `{ ${DZ_HEAD}
+      if (ag > 0.001 && za.y < 0.7) { float pe = smoothstep(0.54, 0.6, pgF(zu * vec2(0.42, 0.62) + 21.0)), st = 0.9 - 0.1 * pgF(zu * vec2(1.7, 0.18) + 5.0);
+        vec3 c2 = diffuseColor.rgb * st * vec3(1.0, 0.97, 0.9); c2 = mix(c2, ${dzLin(0xa88e68)} * (0.85 + 0.3 * pgN(zu * 3.0)), pe * 0.9);
+        float ms = (1.0 - smoothstep(0.15, 0.7 + 0.7 * pgN(zu * 1.3 + 7.0), W.y)) * step(-0.3, W.y); c2 = mix(c2, ${dzLin(0x66754a)} * (0.8 + 0.4 * pgN(zu * 2.5)), ms * 0.7);
+        diffuseColor.rgb = mix(diffuseColor.rgb, c2, ag); } }`,
+    // 瓦
+    roof: `{ ${DZ_HEAD} float zz = max(ag, 0.7 * dzGrave(dp));
+      if (zz > 0.001) { float mo = smoothstep(0.48, 0.7, pgF(W.xz * 0.3 + 31.0) + 0.14 * pgN(W.xz * 2.1)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(1.12, 1.1, 1.02), ${dzLin(0x5f6e40)} * (0.8 + 0.4 * pgN(W.xz * 1.6)), mo * 0.72), zz); } }`,
+    // 石（切石・石垣・岩）
+    stone: `{ ${DZ_HEAD} float zz = max(ag, dzGrave(dp));
+      if (zz > 0.001) { float mo = smoothstep(0.46, 0.72, pgF(zu * 0.5 + 51.0) + (za.y > 0.7 ? 0.1 : 0.0)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(0.92, 0.96, 0.88), ${dzLin(0x66754a)} * (0.8 + 0.4 * pgN(zu * 2.2)), mo * 0.62), zz); } }`,
+    // 素木（板・縁・腰板）
+    wood: `{ ${DZ_HEAD}
+      if (ag > 0.001) { float lm = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(lm), diffuseColor.rgb, 0.35) * vec3(1.04, 1.03, 1.0), ag * 0.85); } }`,
+    // 地面（上を向く面だけ）
+    ground: `{ ${DZ_HEAD} float gv = dzGrave(dp), gd = dzGarden(dp); float isle = dzIsle(dp); float rp = isle < 1.75 ? isle : dp.y; float rf = pgFade(vec2(rp / 0.26), 0.16, 0.5); float ff = pgFade(W.xz * 22.0, 0.35, 1.1), fl = pgFade(W.xz * 3.2, 0.25, 0.7);
+      if (za.y > 0.5) {
+        if (ag > 0.001) { float mz = smoothstep(0.42, 0.68, pgF(W.xz * 0.22 + 41.0)); vec3 soil = ${dzLin(0x9c8c70)} * (0.85 + 0.3 * pgF(W.xz * 0.8)), mosg = ${dzLin(0x788a52)} * (0.8 + 0.4 * pgF(W.xz * 1.7 + 3.0));
+          vec3 c2 = mix(soil, mosg, mz); vec2 lc = floor(W.xz * 3.2); float lv = step(0.72, pgH(lc + 5.3)); vec2 lo = vec2(pgH(lc + 1.9), pgH(lc + 8.1)) * 0.6 + 0.2; float la = pgH(lc + 3.7) * 3.1416;
+          vec2 ld = fract(W.xz * 3.2) - lo; ld = vec2(ld.x * cos(la) + ld.y * sin(la), (ld.y * cos(la) - ld.x * sin(la)) * 4.5); float leaf = lv * (1.0 - smoothstep(0.1, 0.16, length(ld))) * fl;
+          c2 = mix(c2, ${dzLin(0xc4b782)} * (0.85 + 0.3 * pgH(lc + 6.6)), leaf); diffuseColor.rgb = mix(diffuseColor.rgb, c2, ag * 0.72); }
+        if (gv > 0.001) { float mz = smoothstep(0.4, 0.66, pgF(W.xz * 0.25 + 61.0)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.9), ${dzLin(0x74864f)} * (0.8 + 0.4 * pgF(W.xz * 1.7 + 9.0)), mz * 0.7), gv); }
+        if (gd > 0.001) { float gz = 0.5 - 0.5 * cos(fract(rp / 0.26) * 6.2832), fine = pgH(floor(W.xz * 22.0));
+          vec3 sand = ${dzLin(0xcbc5b7)} * (0.88 + 0.06 * pgF(W.xz * 0.4) + (gz - 0.5) * 0.2 * rf + (fine - 0.5) * 0.1 * ff);
+          vec3 mosg = ${dzLin(0x61773f)} * (0.72 + 0.5 * pgF(W.xz * 1.9 + 13.0)) * (0.9 + 0.2 * smoothstep(-0.9, 0.0, isle));
+          vec3 c2 = mix(mosg, sand, smoothstep(-0.06, 0.06, isle + 0.12 * (pgN(W.xz * 1.4) - 0.5)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, c2, gd); } } }`,
+  } : {};
+  // 面の種類 → 区域の塗り。当たりの箱（templeKind）と、見た目のメッシュ（temple-dress-<素材>）。
+  const ZONE_KIND = { post: 'red', wall: 'plaster', roof: 'roof', stone: 'stone', rock: 'stone', wood: 'wood', ground: 'ground' };
+  const ZONE_DRESS = { post: 'red', vermil: 'red', wall: 'plaster', roof: 'roof', ridge: 'roof', stone: 'stone', rockface: 'stone', path: 'stone', wood: 'wood', deck: 'wood', wains: 'wood' };
   const PAT_KIND = { ground: 'gravel', rock: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', wood: 'woodS', post: 'plain' };
-  const PAT_DRESS = { sand: 'sand', path: 'paving', rockface: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', deck: 'planks', moss: 'moss', vermil: 'lacquer', pine: 'needles', ridge: 'ridgeS', wood: 'woodS', rope: 'twist', post: 'plain', wains: 'plain', bark: 'plain', leaf: 'plain', maku: 'plain', inwall: 'plaster', ceil: 'plain', gilt: 'plain', urushi: 'plain' };
+  const PAT_DRESS = { sand: 'sand', path: 'paving', rockface: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', deck: 'planks', moss: 'moss', vermil: 'lacquer', pine: 'needles', ridge: 'ridgeS', wood: 'woodS', rope: 'twist', post: 'plain', wains: 'plain', bark: 'plain', leaf: 'plain', maku: 'plain', inwall: 'plaster', ceil: 'plain', gilt: 'plain', urushi: 'plain', district: 'plain' };
   function patchPatterns() {
     const out = { patched: 0 }, seen = new Set();
-    const patch = (mat, name) => {
+    const patch = (mat, name, zone) => { const ZN = (zone && ZONES[zone]) || '';
       if (!mat || seen.has(mat) || PATTERNS[name] == null || !(mat.isMeshStandardMaterial || mat.isMeshLambertMaterial || mat.isMeshPhongMaterial)) return; seen.add(mat);
       const prev = mat.onBeforeCompile;
       mat.onBeforeCompile = (shader, renderer) => {
@@ -233,18 +287,18 @@
         if (SUNLIT) { const sun = window.skySunlit ||= { height: { value: 999 }, strength: { value: 0 }, sweep: { value: 0 }, sweepK: { value: 0 } };
           shader.uniforms.townSunH = sun.height; shader.uniforms.townSunK = sun.strength; shader.uniforms.townSweep = sun.sweep; shader.uniforms.townSweepK = sun.sweepK;
           shader.uniforms.townSunDir = { get value() { return window.skySunDir || { x: 1, y: 0.3, z: 0, isVector3: true }; } }; }
-        shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec3 vPgW; varying vec3 vPgN;\n' + (SUNLIT ? 'uniform float townSunH, townSunK, townSweep, townSweepK; uniform vec3 townSunDir;\n' : '') + GLSL_LIB + '\nvoid main() {')
-          .replace('#include <map_fragment>', `#include <map_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN) * (gl_FrontFacing ? 1.0 : -1.0); float k = 1.0; vec3 tc = vec3(1.0); ${PATTERNS[name]}\n  diffuseColor.rgb *= k * tc; ${SUNLIT || ''} }`);
+        shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec3 vPgW; varying vec3 vPgN;\n' + (SUNLIT ? 'uniform float townSunH, townSunK, townSweep, townSweepK; uniform vec3 townSunDir;\n' : '') + GLSL_LIB + (ZN ? DZ_LIB : '') + '\nvoid main() {')
+          .replace('#include <map_fragment>', `#include <map_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN) * (gl_FrontFacing ? 1.0 : -1.0); float k = 1.0; vec3 tc = vec3(1.0); ${PATTERNS[name]}\n  diffuseColor.rgb *= k * tc; ${ZN} ${SUNLIT || ''} }`);
         if (SOFFIT.has(name)) shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'void main() {\n  float pgLift = 0.0;')
           .replace('#include <color_fragment>', `#include <color_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN) * (gl_FrontFacing ? 1.0 : -1.0); vec3 c = diffuseColor.rgb; pgSoffit(W, N, c, pgLift); diffuseColor.rgb = c; }`)
           .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * pgLift;');
       };
       const prevKey = mat.customProgramCacheKey && mat.customProgramCacheKey.bind(mat);
-      mat.customProgramCacheKey = () => (prevKey ? prevKey() : '') + `|templePat:${name}${SUNLIT ? ':sun' : ''}`;
+      mat.customProgramCacheKey = () => (prevKey ? prevKey() : '') + `|templePat:${name}${SUNLIT ? ':sun' : ''}${ZN ? ':dz-' + zone : ''}`;
       mat.needsUpdate = true; out.patched++;
     };
-    for (const b of game.jn || []) { const name = b.templeAged ? 'stairW' : b.templeLook || PAT_KIND[b.templeKind]; if (name && b.mesh) b.mesh.traverse(o => { if (o.isMesh) patch(o.material, name); }); }
-    game.ue.traverse(o => { const m = /^temple-dress-(.+)$/.exec(o.name || ''), name = m && PAT_DRESS[m[1]]; if (o.isMesh && name) patch(o.material, name); });
+    for (const b of game.jn || []) { const name = b.templeAged ? 'stairW' : b.templeLook || PAT_KIND[b.templeKind]; if (name && b.mesh) b.mesh.traverse(o => { if (o.isMesh) patch(o.material, name, ZONE_KIND[b.templeKind]); }); }
+    game.ue.traverse(o => { const m = /^temple-dress-(.+)$/.exec(o.name || ''), name = m && PAT_DRESS[m[1]]; if (o.isMesh && name) patch(o.material, name, ZONE_DRESS[m[1]]); });
     return out;
   }
 

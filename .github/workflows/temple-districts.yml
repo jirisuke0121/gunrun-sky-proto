@@ -1,0 +1,29 @@
+name: Temple districts change the look only
+on:
+  pull_request:
+    paths: ['temple-world.js', 'temple-dress.js', 'temple.html', 'bench/temple-districts*', 'tools/temple/harness.cjs', '.github/workflows/temple-districts.yml']
+  push:
+    branches: [main]
+    paths: ['temple-world.js', 'temple-dress.js', 'temple.html', 'bench/temple-districts*', 'tools/temple/harness.cjs', '.github/workflows/temple-districts.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  temple-districts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      # ubuntu-latest（26.04）では playwright 1.58.2 の chromium を入れられない。ほかのワークフローと同じく、あれば Chrome を使う。
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Districts keep the collision data, add one mesh, and do not darken or wash out the night views
+        run: node bench/temple-districts-browser.cjs
