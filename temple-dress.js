@@ -223,13 +223,18 @@
   //   色は絶対値でなく「今の色との混ぜ」で書く（朝日の線・夜の光はそのまま乗る）。暗い面をさらに暗くしない（朱 → 木地は明るくなる側）。
   const DZ = MAP.districts || null;
   const dzLin = hex => { const f = v => Math.pow(v / 255, 2.2).toFixed(4); return `vec3(${f(hex >> 16)}, ${f((hex >> 8) & 255)}, ${f(hex & 255)})`; };
-  const dzBoxes = list => list.map(([e0, e1, n0, n1]) => `dzBox(dp, vec4(${e0.toFixed(2)}, ${e1.toFixed(2)}, ${n0.toFixed(2)}, ${n1.toFixed(2)}), FADE)`).reduce((a, b) => `max(${a}, ${b})`);
+  // 12/10 夜 2（本人「グラデーション的に移り変わりが自然に楽しめたら」）：区域の境の幅を 1.0〜1.5 m → 8〜10 m に広げた（?districtFade=0 で前の幅）。
+  //   dzBox は箱の辺を中心に ±f で 0 → 1。帯は区域の外へ伸ばす（区域の中は今までどおり濃い）。箱は temple-world.js の DISTRICTS.fade。
+  //   広げただけだと「薄い苔が一面」になるので、下の塗りは強さではなく面積で増やす（しきい値を区域の強さで動かす＝境に近いほど斑点が少ない）。
+  const dzBoxes = (list, fade) => list.map(([e0, e1, n0, n1, f]) => `dzBox(dp, vec4(${[e0, e1, n0, n1].map(v => v.toFixed(2)).join(', ')}), ${(f ?? fade).toFixed(2)})`).reduce((a, b) => `max(${a}, ${b})`);
+  const DZ_F = (DZ && DZ.fade) || null; // 帯の箱（temple-world.js の DISTRICTS.fade）。無ければ前の幅
   const DZ_LIB = DZ ? `
     float dzBox(vec2 p, vec4 r, float f) { vec2 d = min(p - r.xz, r.yw - p); return smoothstep(-f, f, min(d.x, d.y)); }
-    float dzAged(vec2 dp) { return ${dzBoxes(DZ.aged).replace(/FADE/g, '1.2')}; }
-    float dzVivid(vec2 dp) { return ${dzBoxes(DZ.vivid).replace(/FADE/g, '1.0')}; }
-    float dzGrave(vec2 dp) { return ${dzBoxes(DZ.grave).replace(/FADE/g, '1.5')}; }
-    float dzGarden(vec2 dp) { return ${dzBoxes(DZ.garden).replace(/FADE/g, '0.02')}; }
+    float dzAged(vec2 dp) { return ${DZ_F ? dzBoxes(DZ_F.aged) : dzBoxes(DZ.aged, 1.2)}; }
+    float dzVivid(vec2 dp) { return ${DZ_F ? dzBoxes(DZ_F.vivid) : dzBoxes(DZ.vivid, 1.0)}; }
+    float dzGrave(vec2 dp) { return ${DZ_F ? dzBoxes(DZ_F.grave) : dzBoxes(DZ.grave, 1.5)}; }
+    float dzGarden(vec2 dp) { return ${dzBoxes(DZ.garden, 0.02)}; } // 枯山水は塀で囲まれた庭なので、縁はくっきりのまま
+    float dzOn(float z) { return smoothstep(0.0, 0.3, z); } // 斑点（苔・剥がれ）は、出た所でははっきり出す
     float dzIsle(vec2 dp) { float d = 99.0; ${DZ.islands.map(([e, n, r, sy]) => `d = min(d, length((dp - vec2(${e.toFixed(2)}, ${n.toFixed(2)})) * vec2(1.0, ${(1 / sy).toFixed(3)})) - ${r.toFixed(2)});`).join(' ')} return d; }` : '';
   // 12/10 夜（本人「プレイ中重くなってる気がする」）：区域の塗りは、画素ごとに乱数の模様を 10〜15 回計算していた（西の区域で 1 画面の計算が 3〜5 割増）。
   //   模様を 256×256 の絵 1 枚（読み込み時に作る。ファイルなし）に焼いて、画素ごとに 2 回読むだけにした。遠くは絵の縮小版で自然にならされる。
@@ -259,20 +264,20 @@
     // 白壁・築地塀：漆喰が剥がれて下の土壁と小舞（横の筋）が見える。縁ははっきり・上の縁に影。足もとに苔。（雨だれは元の塗りにあるので足さない）
     plaster: `{ ${DZ_HEAD} float lf = pgFade(vec2(zu.y / 0.11), 0.2, 0.6);
       if (ag > 0.001 && za.y < 0.7) {${DZ_TEX('0.055', '0.33')} vec3 c2 = diffuseColor.rgb * (0.94 + 0.08 * n0.b);
-        float pd = 0.06 * (n1.b - 0.5), pn = n0.r + pd, pe = smoothstep(0.83, 0.85, pn);
-        if (pe > 0.0) { float sh = 1.0 - smoothstep(0.83, 0.85, n0.g + pd), lt = abs(fract(zu.y / 0.11 + 0.3 * n1.r) - 0.5), ln = (1.0 - smoothstep(0.36, 0.44, lt)) * lf;
+        float pd = 0.06 * (n1.b - 0.5), pn = n0.r + pd, pt = mix(1.08, 0.83, ag), pe = smoothstep(pt, pt + 0.02, pn);
+        if (pe > 0.0) { float sh = 1.0 - smoothstep(pt, pt + 0.02, n0.g + pd), lt = abs(fract(zu.y / 0.11 + 0.3 * n1.r) - 0.5), ln = (1.0 - smoothstep(0.36, 0.44, lt)) * lf;
           vec3 earth = ${dzLin(0x9d9387)} * (0.88 + 0.24 * n1.r); earth = mix(earth, ${dzLin(0x716a60)}, ln * 0.65) * (1.0 - 0.28 * sh); c2 = mix(c2, earth, pe); }
-        else c2 *= 1.0 + 0.1 * smoothstep(0.8, 0.83, pn); // 剥がれの縁の漆喰は少し浮いて明るい
-        float mh = 0.12 + 0.7 * n0.b + 0.12 * (n1.r - 0.5), ms = (1.0 - smoothstep(mh - 0.05, mh + 0.05, W.y)) * step(-0.3, W.y);
+        else c2 *= 1.0 + 0.1 * smoothstep(pt - 0.03, pt, pn); // 剥がれの縁の漆喰は少し浮いて明るい
+        float mh = (0.12 + 0.7 * n0.b + 0.12 * (n1.r - 0.5)) * ag, ms = (1.0 - smoothstep(mh - 0.05, mh + 0.05, W.y)) * step(-0.3, W.y);
         if (ms > 0.0) c2 = mix(c2, ${dzLin(0x66754a)} * (0.8 + 0.4 * n1.b), ms * 0.78);
-        diffuseColor.rgb = mix(diffuseColor.rgb, c2, ag); } }`,
+        diffuseColor.rgb = mix(diffuseColor.rgb, c2, dzOn(ag)); } }`,
     // 瓦：色あせと、まばらで暗い苔だけ。12/10 夜（本人「屋根があったのに地形外した？」）：前は屋根の 6 割に明るい苔を塗っていて、
     //   上から見ると屋根が苔の地面に溶け、屋根が無くなったように見えた。乗れる屋根は、どの区域でも屋根の色と形で読めるようにする。
     roof: `{ ${DZ_HEAD} float zz = max(ag, 0.7 * dzGrave(dp));
-      if (zz > 0.001) {${DZ_TEX('0.045', '0.3')} float mo = smoothstep(0.84, 0.97, n0.b + 0.14 * (n1.r - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * (0.97 + 0.1 * n1.b), ${dzLin(0x46523a)} * (0.85 + 0.3 * n1.b), mo * 0.45), zz); } }`,
+      if (zz > 0.001) {${DZ_TEX('0.045', '0.3')} float rt = mix(1.1, 0.84, zz), mo = smoothstep(rt, rt + 0.13, n0.b + 0.14 * (n1.r - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * (0.97 + 0.1 * n1.b), ${dzLin(0x46523a)} * (0.85 + 0.3 * n1.b), mo * 0.45), dzOn(zz)); } }`,
     // 石（切石・石垣・岩）
     stone: `{ ${DZ_HEAD} float zz = max(ag, dzGrave(dp));
-      if (zz > 0.001) {${DZ_TEX('0.06', '0.3')} float mo = smoothstep(0.38, 0.96, n0.r + 0.1 * (n1.b - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(0.92, 0.96, 0.88), ${dzLin(0x66754a)} * (0.85 + 0.3 * n1.r), mo * (za.y > 0.7 ? 0.4 : 0.62)), zz); } }`,
+      if (zz > 0.001) {${DZ_TEX('0.06', '0.3')} float st = mix(1.06, 0.38, zz), mo = smoothstep(st, st + 0.58, n0.r + 0.1 * (n1.b - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * mix(vec3(1.0), vec3(0.92, 0.96, 0.88), zz), ${dzLin(0x66754a)} * (0.85 + 0.3 * n1.r), mo * (za.y > 0.7 ? 0.4 : 0.62)), dzOn(zz)); } }`,
     // 素木（板・縁・腰板）
     wood: `{ ${DZ_HEAD}
       if (ag > 0.001) { float lm = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(lm), diffuseColor.rgb, 0.35) * vec3(1.04, 1.03, 1.0), ag * 0.85); } }`,
@@ -280,12 +285,12 @@
     ground: `{ ${DZ_HEAD} float gv = dzGrave(dp), gd = dzGarden(dp);
       float rf = pgFade(vec2(dp.y / 0.26), 0.16, 0.5), ff = pgFade(W.xz * 22.0, 0.35, 1.1), fl = pgFade(W.xz * 3.2, 0.25, 0.7);
       if (za.y > 0.5 && max(ag, max(gv, gd)) > 0.001) {${DZ_TEX('0.03', '0.21', 'W.xz')}
-        if (ag > 0.001) { float mz = smoothstep(0.5, 0.58, n0.b + 0.14 * (n1.r - 0.5)); vec3 c2 = mix(${dzLin(0x9c8c70)} * (0.88 + 0.24 * n1.b), ${dzLin(0x788a52)} * (0.82 + 0.36 * n1.r), mz);
-          vec2 lc = floor(W.xz * 3.2); if (fl > 0.0 && pgH(lc + 5.3) > 0.72) { vec2 lo = vec2(pgH(lc + 1.9), pgH(lc + 8.1)) * 0.6 + 0.2; float la = pgH(lc + 3.7) * 3.1416;
+        if (ag > 0.001) { float gt = mix(1.1, 0.5, ag), mz = smoothstep(gt, gt + 0.08, n0.b + 0.14 * (n1.r - 0.5)); vec3 c2 = mix(${dzLin(0x9c8c70)} * (0.88 + 0.24 * n1.b), ${dzLin(0x788a52)} * (0.82 + 0.36 * n1.r), mz);
+          vec2 lc = floor(W.xz * 3.2); if (fl > 0.0 && pgH(lc + 5.3) > mix(1.0, 0.72, ag)) { vec2 lo = vec2(pgH(lc + 1.9), pgH(lc + 8.1)) * 0.6 + 0.2; float la = pgH(lc + 3.7) * 3.1416;
             vec2 ld = fract(W.xz * 3.2) - lo; ld = vec2(ld.x * cos(la) + ld.y * sin(la), (ld.y * cos(la) - ld.x * sin(la)) * 4.5);
             c2 = mix(c2, ${dzLin(0xc4b782)} * (0.85 + 0.3 * pgH(lc + 6.6)), (1.0 - smoothstep(0.1, 0.16, length(ld))) * fl); } // 笹の落ち葉
-          diffuseColor.rgb = mix(diffuseColor.rgb, c2, ag * mix(0.72, 0.9, mz)); }
-        if (gv > 0.001) { float mz = smoothstep(0.48, 0.56, n0.r + 0.14 * (n1.b - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(0.94, 0.96, 0.92), ${dzLin(0x74864f)} * (0.82 + 0.36 * n1.r), mz * 0.82), gv); }
+          diffuseColor.rgb = mix(diffuseColor.rgb, c2, mix(0.72 * ag, 0.9 * dzOn(ag), mz)); }
+        if (gv > 0.001) { float vt = mix(1.1, 0.48, gv), mz = smoothstep(vt, vt + 0.08, n0.r + 0.14 * (n1.b - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * mix(vec3(1.0), vec3(0.94, 0.96, 0.92), gv), ${dzLin(0x74864f)} * (0.82 + 0.36 * n1.r), mz * 0.82), dzOn(gv)); }
         if (gd > 0.001) { float isle = dzIsle(dp), rp = isle < 1.75 ? isle : dp.y, gz = 0.5 - 0.5 * cos(fract(rp / 0.26) * 6.2832), fine = pgH(floor(W.xz * 22.0));
           vec3 sand = ${dzLin(0xcbc5b7)} * (0.89 + 0.05 * n0.b + (gz - 0.5) * 0.2 * rf + (fine - 0.5) * 0.1 * ff);
           float ie = isle + 0.14 * (n1.b - 0.5); sand *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.16, ie)); // 島のきわの砂に影（苔が盛り上がって見える）

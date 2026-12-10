@@ -6,6 +6,7 @@
 //   (3) 区域の塗りが材質に入っている（シェーダーのエラーが出ない）
 //   (4) 区域の中の固定の視点で、夜の「暗い画素（輝度 40 未満）」と「白く飛んだ画素（235 以上）」が前より増えていない
 //   (5) 12/10 夜（本人「屋根があったのに地形外した？」）：西の区域を上から見て、屋根の画素が苔の色に変わっていない（乗れる屋根は屋根の色で読める）
+//   (6) 12/10 夜 2（本人「グラデーション的に移り変わりが自然に楽しめたら」）：境の帯の箱がある・回廊の壁の足もとにまばらな蝋燭がある（?districtFade=0 で前）
 //   node bench/temple-districts-browser.cjs     （Playwright。tools/temple/harness.cjs のサーバーを使う）
 const assert = require('node:assert/strict'), crypto = require('node:crypto'), path = require('node:path'); const { open } = require('../tools/temple/harness.cjs');
 const worldFile = path.resolve(__dirname, '../temple-world.js');
@@ -22,7 +23,7 @@ async function measure(query) {
     const r = await page.evaluate(([VIEWS, ROOFTOP]) => { const g = __game, s = __skyInternals, T = SKY_TEMPLE, M = SKY_TEMPLE_MAP, d = g.debug, rr = d.renderer, cam = d.camera, gl = rr.getContext();
       for (const z of g.zombies) { s.ue.remove(z.m.root); if (z.pool) s.ue.remove(z.pool); } g.zombies.length = 0; g.GAME.spawnT = g.GAME.surgeT = 1e9; g.P.invuln = 1e9; for (let i = 0; i < 10; i++) g.frameOnce(1 / 60);
       s.ue.traverse(o => { if (o.isSkinnedMesh) o.visible = false; });
-      const out = { districts: !!M.districts, tris: M.districtTris || 0, stat: M.districtStat || null, glow: M.glowCount || 0, mesh: 0, zoned: 0, pine: 0, views: {} };
+      const out = { fade: !!(M.districts && M.districts.fade), districts: !!M.districts, tris: M.districtTris || 0, stat: M.districtStat || null, glow: M.glowCount || 0, mesh: 0, zoned: 0, pine: 0, views: {} };
       s.ue.traverse(o => { if (!o.isMesh) return; if (o.name === 'temple-dress-district') out.mesh++; if (o.name === 'temple-dress-pine') out.pine = o.geometry.attributes.position.count / 3;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.customProgramCacheKey && /:dz-/.test(m.customProgramCacheKey())) out.zoned++; });
       const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
@@ -44,6 +45,7 @@ async function measure(query) {
   assert.ok(a.r.mesh >= 1 && a.r.mesh <= 6, '飾りは 6 つまでの区画: ' + a.r.mesh); assert.ok(a.r.tris > 3000 && a.r.tris <= TRI_LIMIT, `飾りの三角形 ${a.r.tris}（上限 ${TRI_LIMIT}）`);
   assert.ok(a.r.stat && a.r.stat.candles >= 60 && a.r.stat.bells >= 8 && a.r.stat.graves >= 30, '蝋燭・風鐸・墓がある: ' + JSON.stringify(a.r.stat));
   assert.ok(a.r.stat.lanterns >= 20 && a.r.stat.gold && a.r.stat.gold.bands >= 100 && a.r.stat.gold.lips >= 60, '中央の金（釣灯籠・柱の金具・軒先）がある: ' + JSON.stringify(a.r.stat));
+  assert.ok(a.r.fade, '境の帯の箱がある（DISTRICTS.fade）'); assert.ok(a.r.stat.far >= 12, '回廊の壁の足もとの、まばらな蝋燭のかたまり: ' + a.r.stat.far);
   assert.ok(a.r.zoned >= 5, '区域の塗りが入った材質: ' + a.r.zoned); assert.ok(a.r.glow > b.r.glow && a.r.glow - b.r.glow <= 70, `丸い光 ${b.r.glow} → ${a.r.glow}`);
   assert.equal(b.r.mesh, 0, '既定では飾りを作らない'); assert.equal(b.r.zoned, 0, '既定では塗らない'); assert.ok(b.r.pine > a.r.pine, '西の杉は竹に替わる（既定では杉のまま）');
   for (const [name] of VIEWS) { const x = a.r.views[name], y = b.r.views[name];

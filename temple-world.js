@@ -26,9 +26,14 @@
   //   中央＝金色の伽藍（鮮やかな朱・金・蝋燭）／西と北西＝竹林の荒れ寺（色あせ・苔・竹）／南東＝枯山水の庭（白砂の砂紋）／北東＝裏山の墓地（墓石・苔・深い杉）／雲の池は前のまま。
   //   四角は設計の座標 [e0, e1, n0, n1]。temple-dress.js（面の塗り）とこのファイル（崖の上の木立・小物）が同じ表を読む。
   const DIST = LOOKQ('districts') === '1' && !TV.has('plainlook');
+  // 12/10 夜 2（本人「グラデーション的に移り変わりが自然に楽しめたら」）：区域の境を線で切り替えず、10〜12 m の帯で混ぜる（塗りは temple-dress.js、木と小物はここ）。?districtFade=0 で前（線で切り替え）。
+  const DFADE = DIST && LOOKQ('districtFade') !== '0';
   const DISTRICTS = DIST ? { aged: [[-30, -7, -5, 70], [-30, 15, 38.6, 70]], vivid: [[16, 56, 13, 60], [29, 43, 2, 14]], garden: [[51, 79.6, 4.4, 23.5]], grave: [[56, 96, 39.6, 70]],
     // 枯山水の苔の島 [e, n, 半径, 南北の縮み]。1 つめは御神木の根もと。
-    islands: [[72, 9.6, 2.3, 1], [59.5, 15.5, 1.9, 0.72], [66.5, 19.2, 1.2, 1], [55.2, 8.2, 1.3, 0.8]] } : null;
+    islands: [[72, 9.6, 2.3, 1], [59.5, 15.5, 1.9, 0.72], [66.5, 19.2, 1.2, 1], [55.2, 8.2, 1.3, 0.8]],
+    // 塗りの境の帯 [e0, e1, n0, n1, f]：辺を中心に ±f m で 0 → 1（幅 2f）。区域の中（上の箱）では今までどおり濃く、帯は区域の外へ伸ばす（区域を狭めない）。寺の外へ出る辺は遠くへ。
+    //   西の帯 → 池（E -7 で濃い・E 3 で 0）／北西の僧房 → 回廊の西の外面（E 16 で 0）・池の北岸／中央 → 回廊が帯（内面 E 21 で濃い・外面の 5 m 先で 0）／墓 → 東回廊の外面（E 56 で 0）・五重塔の北（N 33 で 0）。
+    fade: DFADE ? { aged: [[-80, -2, -40, 110, 5], [-80, 12, 34.6, 110, 4]], vivid: [[16, 56, 13, 66, 5], [24, 48, -40, 14, 5]], grave: [[60, 140, 37, 110, 4]] } : null } : null;
   const CLIMB_RAILS = CLIMB ? [
     ['1-front', 13.9, 19, 36.38, 36.5, 7.6, 1], ['1-west', 12.87, 12.99, 36.5, 38, 7.6, 0], ['1-east', 19.01, 19.13, 36.5, 38, 7.6, 0],
     ['2-front', 11.5, 11.62, 29, 35, 10.6, 1], ['2-north', 9.7, 11.5, 35.01, 35.11, 10.6, 0], ['2-south', 10.5, 11.5, 28.89, 28.99, 10.6, 1],
@@ -1331,7 +1336,11 @@
         const STAG = SURF && !TV.has('onerow'); // ?tv=onerow で 1 列（12/05 の前）
         // 12/10：区域の木立。西と北西＝竹（細い稈がしなり、上の半分に笹の葉）／中央の北と南＝紅葉（丸い樹冠・深い赤）を杉に混ぜる／北東＝杉の奥に高く暗い杉の列。
         //   どれも崖の外（人は入れない・見えない壁の向こう）。乱数の列（rnd）は引かない（前からある飾りの位置を変えない）。
-        const D = MAP.districts, treeKind = (e, n) => !D ? 0 : (e < -7 || (n > 38 && e < 15.5)) ? 1 : ((n > 60 && e > 19 && e < 54) || (n < 4 && e > 24 && e < 48)) ? 2 : (n > 39 && e > 56) ? 3 : 0;
+        const D = MAP.districts, treeKind0 = (e, n) => !D ? 0 : (e < -7 || (n > 38 && e < 15.5)) ? 1 : ((n > 60 && e > 19 && e < 54) || (n < 4 && e > 24 && e < 48)) ? 2 : (n > 39 && e > 56) ? 3 : 0;
+        // 木を混ぜる帯：境（前の線）を中心に 16〜20 m で、竹・紅葉・深い杉の割合を 0 → 1 に上げる。1 本ごとに、その割合で種類を引く（杉の間に竹が 1 本、2 本と混じり始める）。
+        const up = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a))), treeKind = (e, n) => { if (!D || !DFADE) return treeKind0(e, n);
+          const wB = Math.max(1 - up(e, -17, 3), n > 38 ? 1 - up(e, 5, 25) : 0), wM = n > 60 ? Math.min(up(e, 11, 27), 1 - up(e, 46, 62)) : n < 4 ? Math.min(up(e, 16, 32), 1 - up(e, 40, 56)) : 0, wD = n > 60 ? up(e, 48, 64) : e > 56 ? up(n, 31, 47) : 0;
+          const r = hsp(e, n, 41); return r < wB ? 1 : r < wB + wM ? 2 : r < wB + wM + wD ? 3 : 0; };
         const CULM = [0x7a9447, 0x6c8a3f, 0x8ea552].map(lin), SASA = [0x7f9c4a, 0x729042, 0x8dab55, 0x66853c].map(lin), MOMIJI = [0x8e2f2a, 0x9d3a2e, 0x7a2a28, 0xa5472f].map(lin), BARKC = lin(0x4a3a2e), DEEPC = lin(0x36513c);
         const bamboo = (e, n, h0, sd, inE, inN, tall = 1) => { const m = 2 + Math.floor(hsp(e, n, sd) * 2.6);
           for (let i = 0; i < m; i++) { const a = hsp(e + i, n, sd + 1) * 6.283, rr = 0.25 + hsp(e, n + i, sd + 2) * 1.2, be = e + Math.cos(a) * rr, bn = n + Math.sin(a) * rr;
@@ -1450,6 +1459,11 @@
         row(kb.e0 - 0.14, kb.n0 + 1.2, kb.e0 - 0.14, kb.n1 - 1.2, 0.5, 1, 0, 1.9, 90); row(kb.e1 + 0.14, kb.n0 + 1.2, kb.e1 + 0.14, kb.n1 - 1.2, 0.5, -1, 0, 1.9, 110); }
       // 須弥壇の前（金堂・講堂）：壇の南の面の足もと。
       for (const id of ['kondo-dais', 'kodo-dais']) { const al = MAP.solids.find(q => q.id === id); if (al) row(al.e0 + 0.4, al.n0 - 0.13, al.e1 - 0.4, al.n0 - 0.13, al.h1 - 0.3, 0, 1, 1.15, 130); }
+      // 12/10 夜 2：蝋燭の密度の坂。金堂のまわり（上）は密、回廊の内側の壁の足もとは 3.2 m おきの 6 割、回廊の外側は 6.5 m おきの半分（光なし）。その先には置かない。
+      if (DFADE) { const sparse = (e0, n0, e1, n1, wE, wN, step, sd, keep, glow) => { const L = Math.hypot(e1 - e0, n1 - n0), k = Math.round(L / step);
+          for (let i = 0; i <= k; i++) { const e = e0 + (e1 - e0) * i / k + (dh(i, sd, 5) - 0.5) * 0.8 * Math.abs(wN), n = n0 + (n1 - n0) * i / k + (dh(i, sd, 6) - 0.5) * 0.8 * Math.abs(wE); if (dh(e, n, sd) < keep) stat.far += cluster(e, n, 0.5, wE, wN, sd + i, glow && dh(n, e, sd + 1) < 0.3); } };
+        stat.far = 0; sparse(20.14, 20.5, 20.14, 43.5, -1, 0, 3.2, 150, 0.6, true); sparse(51.86, 20.5, 51.86, 43.5, 1, 0, 3.2, 170, 0.6, true); sparse(21.5, 19.14, 50.5, 19.14, 0, -1, 3.2, 190, 0.6, true); sparse(21.5, 44.86, 50.5, 44.86, 0, 1, 3.2, 210, 0.6, true);
+        sparse(15.86, 20, 15.86, 48, 1, 0, 6.5, 230, 0.5, false); sparse(56.14, 20, 56.14, 48, -1, 0, 6.5, 250, 0.5, false); }
       // 風鐸（軒の角の金の鈴）：鎖＋鈴＋短冊。下に 2.1 m の空きがある角だけ。
       const bell = (e, n, yTop) => { const bot = yTop - 0.72; if (blk(e, n, bot - 2.1, yTop - 0.02) || blk(e + 0.25, n, bot - 2.1, bot) || blk(e - 0.25, n, bot - 2.1, bot) || blk(e, n + 0.25, bot - 2.1, bot) || blk(e, n - 0.25, bot - 2.1, bot)) return;
         cbox(GOLD, e - 0.012, e + 0.012, n - 0.012, n + 0.012, yTop - 0.3, yTop, 0.7); cbox(GOLD, e - 0.07, e + 0.07, n - 0.07, n + 0.07, yTop - 0.36, yTop - 0.3); cbox(GOLD2, e - 0.095, e + 0.095, n - 0.095, n + 0.095, yTop - 0.52, yTop - 0.36);
@@ -1474,6 +1488,7 @@
           if (![0.1, 0.3, 0.5, 0.7, 0.9].some(f => blk(kl.e0 + L * f, n - 0.2, y0 - 0.5 - 1.9, y0))) { cquad(GOLD, V(kl.e0, n, y0 - 0.03), V(kl.e1, n, y0 - 0.03), V(kl.e1, n, y0 + 0.045), V(kl.e0, n, y0 + 0.045));
             for (let b = 0; b < bays; b++) { const ce = kl.e0 + L * (b + 0.5) / bays, cy = y0 - 0.25, k = 12; for (let i = 0; i < k; i++) { const a = i / k * 6.283, c = (i + 1) / k * 6.283;
               cquad(GOLD2, V(ce + Math.cos(a) * 0.165, n + 0.002, cy + Math.sin(a) * 0.165), V(ce + Math.cos(c) * 0.165, n + 0.002, cy + Math.sin(c) * 0.165), V(ce + Math.cos(c) * 0.215, n + 0.002, cy + Math.sin(c) * 0.215), V(ce + Math.cos(a) * 0.215, n + 0.002, cy + Math.sin(a) * 0.215)); } } } } }
+      const up2 = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a)));
       // 墓：石垣の面（北が壁）に沿って、0.8 m おきに 1 基。奥行きは壁から 0.27 m まで。
       const grave = (e, n, f, sd) => { const t = dh(e, n, sd), c = STONES[Math.floor(dh(n, e, sd + 1) * 5)], k = 0.85 + 0.3 * dh(e, f, sd + 2), d = 0.27; if (t < 0.16) return; stat.graves++;
         if (t < 0.52) { const hh = 0.55 + 0.35 * dh(e, n, sd + 3); cbox(c, e - 0.27, e + 0.27, n - d, n, f, f + 0.15, k * 0.92); cbox(c, e - 0.2, e + 0.2, n - 0.23, n, f + 0.15, f + 0.28, k); cbox(c, e - 0.13, e + 0.13, n - 0.19, n - 0.02, f + 0.28, f + 0.28 + hh, k * 1.05); }      // 和型
@@ -1485,7 +1500,9 @@
         if (t < 0.7 && dh(e, n, sd + 7) < 0.45) for (let i = 0; i < 1 + Math.floor(dh(n, e, sd + 8) * 3); i++) { const x = e - 0.2 + i * 0.13 + 0.3 * (dh(e, i, sd) - 0.5), hh = 1.35 + 0.55 * dh(x, n, sd + 9); cbox(SOTOBA, x - 0.04, x + 0.04, n - 0.02, n - 0.002, f, f + hh, 0.8 + 0.3 * dh(x, f, sd)); } // 卒塔婆
         if (t < 0.7 && dh(n, e, sd + 10) < 0.3) { const x = e + (dh(e, n, sd + 11) < 0.5 ? -0.21 : 0.21); candle(x, n - 0.22, f + 0.15, 0.08 + 0.08 * dh(x, n, sd)); glowAt.push([x, n - 0.22, f + 0.4, 0.4]); } };
       for (const [id, e0, e1] of [['hill-1', 77.2, 90.6], ['hill-2', 76.8, 93.0], ['hill-3', 76.8, 93.0]]) { const hb = MAP.solids.find(q => q.id === id); if (!hb) continue; const n = hb.n0;
-        for (let e = e0, i = 0; e <= e1; e += 0.8, i++) { const ee = e + (dh(e, n, 1) - 0.5) * 0.16, f = floorAt(ee, n - 0.15, hb.h1 - 0.5); if (f < -1 || blk(ee, n - 0.15, f + 0.02, f + 1.2) || blk(ee - 0.25, n - 0.15, f + 0.02, f + 1.2) || blk(ee + 0.25, n - 0.15, f + 0.02, f + 1.2)) continue; grave(ee, n, f, 40 + i); } }
+        for (let e = e0, i = 0; e <= e1; e += 0.8, i++) { const ee = e + (dh(e, n, 1) - 0.5) * 0.16, f = floorAt(ee, n - 0.15, hb.h1 - 0.5); if (f < -1 || blk(ee, n - 0.15, f + 0.02, f + 1.2) || blk(ee - 0.25, n - 0.15, f + 0.02, f + 1.2) || blk(ee + 0.25, n - 0.15, f + 0.02, f + 1.2)) continue;
+          if (DFADE && dh(e, n, 77) > 0.3 + 0.7 * up2(e, e0, e0 + 6)) continue; // 墓は段の西の端からまばらに始まり、6 m で元の密度に
+          grave(ee, n, f, 40 + i); } }
       MAP.districtStat = stat;
     }
     // 12/10 夜（本人「プレイ中重くなってる気がする」）：前は寺ぜんたいの飾りが 1 メッシュで、画面の外の竹や墓も毎回描いていた。
