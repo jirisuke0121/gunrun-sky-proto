@@ -1,0 +1,114 @@
+// 2 段の合図（12/10、docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md 27 章、parry.js・auto-dodge.js）を実ページで確かめる。
+//   1 合図はオレンジで出て、噛みつきの 0.15 s 前から赤（合図の要素に two・red のクラス）。
+//   2 床で赤のときに押す → 跳び上がって追手を蹴る（kick・赤）。近くに乗れる物があればその上（床より 0.45 m 以上高い・追手の経路の点がある）。噛まれない。
+//   3 床でオレンジのときに押す → 今までの技（赤ではない）。赤で倒した相手のよろけは、オレンジより長い（＋0.8 s）。
+//   4 空中でオレンジのときに押す → 蹴っても乗れる物へは降りない（床へだけ）。
+//   5 ?parryRed=0 は 1 段（前）：合図に two のクラスが付かない。
+//   node bench/red-cue-browser.cjs [--page=index.html] [--port=8876] [--tries=16]
+const assert = require('node:assert/strict');
+const { open } = require('../tools/temple/harness.cjs');
+const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=') || d;
+const file = arg('page', 'index.html'), port = +arg('port', 8876), tries = +arg('tries', 16);
+
+async function run(query, body, opts) {
+  const { page, errors, close } = await open({ page: file, port, query: '&campRush=0&dodgeSlow=1' + query, difficulty: 'normal' });
+  try {
+    await page.waitForFunction(() => window.skyAutoDodge && window.skyParry && window.skyDodgeShow && __skyInternals.Jt.some(z => !z.dead));
+    const r = await page.evaluate(body, opts);
+    return { r, errors: errors.filter(e => !/favicon|Failed to load resource/.test(e)) };
+  } finally { await close(); }
+}
+
+// 場面：足場の点 a（跳ぶ所）と、2.2〜3.3 m 先で 0.6〜2.2 m 高い点 b（乗れる物）。追手は a の、b と反対側 1.6 m（同じ床）で構える。
+function scenes({ tries, modes }) {
+  const g = __game, s = __skyInternals, c = g.P, A = skyAutoDodge, P = skyParry, dt = 1 / 60, n = g.NAV.nodes;
+  g.S.sendLog = false; g.S.autoFire = g.S.aimAuto = false; g.S.gunOn = false;
+  g.GAME.spawnT = g.GAME.surgeT = 1e9; g.SCR.off = g.PACE.off = g.MARK.off = true; if (g.STALK) g.STALK.spawned = true;
+  const Z = s.Jt.find(z => !z.dead); for (const z of s.Jt) if (z !== Z) z.dead = true;
+  const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code }));
+  const pairs = [];
+  for (let i = 0; i < n.length; i += 3) {
+    const a = n[i];
+    for (let j = 0; j < n.length; j += 2) {
+      const b = n[j], dy = b.y - a.y; if (dy < .6 || dy > 2.2) continue;
+      const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < 2.2 || d > 3.3) continue;
+      const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d, zx = a.x - ux * 1.6, zz = a.z - uz * 1.6;
+      if (!(g.nodeAt(zx, a.y + .1, zz) >= 0) || !s.oe(a.x, a.y + .05, a.z, .35, 2.8)) continue;
+      pairs.push({ a, ux, uz }); break;
+    }
+  }
+  const pick = []; for (let k = 0; k < tries && pairs.length; k++) pick.push(pairs[Math.floor((k * 0.618034 % 1) * pairs.length)]);
+  const out = {};
+  for (const mode of modes) {
+    const [from, tier] = mode.split('-'), res = [];
+    for (const q of pick) {
+      for (const k of Object.keys(g.keys)) g.keys[k] = false; key('Space', 'keyup');
+      A.reset(); P.reset(); P.cool = 3; skyDodgeShow.reset?.(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel?.();
+      const air = from === 'air';
+      c.pos.set(q.a.x, q.a.y + (air ? .8 : 0), q.a.z); c.vel.set(0, air ? 3 : 0, 0); c.state = 'normal'; c.onGround = !air; c.coyote = 0; c.jumpBuf = 0; c.invuln = 0; c.life = 3; c.airT = air ? .3 : 0;
+      c.yaw = Math.atan2(q.ux, q.uz);   // 体の前＝追手の方
+      Z.pos.set(q.a.x - q.ux * 1.6, q.a.y, q.a.z - q.uz * 1.6); Z.vel.set(0, 0, 0);
+      Object.assign(Z, { stun: 0, atkT: .45, atkCD: 5, act: null, stalker: false, dead: false, biteHold: false, biteCrowd: false, fall: null, rise: null, spawnT: 0, hp: 1e6, onGround: true });
+      // 赤：噛みつきの 0.12 s 前。オレンジ：0.27 s 前（合図から 0.18 s 後）。床の場面は、押すまで人を床に留める。
+      const until = tier === 'red' ? .12 : .27;
+      const cls = { orange: null, red: null };
+      for (let i = 0; i < 40 && !(Z.atkT <= until); i++) {
+        if (!air) { c.pos.set(q.a.x, q.a.y, q.a.z); c.vel.set(0, 0, 0); }
+        g.frameOnce(dt);
+        const e = document.getElementById('parrySense');
+        if (e && !e.hidden) { const k = e.classList.contains('red') ? 'red' : 'orange'; cls[k] = cls[k] || [...e.classList].join(' '); }
+      }
+      const tierBefore = P.tier;
+      key('Space', 'keydown'); g.frameOnce(dt); key('Space', 'keyup');
+      const fl = A.flight, kind = fl?.kind || null, red = !!fl?.red, up = !!fl?.up;
+      const stunStart = +Z.stun.toFixed(2);
+      let landed = -1; for (let i = 0; i < 150; i++) { g.frameOnce(dt); if (!A.flying && c.onGround) { landed = i; break; } }
+      const y = c.pos.y;
+      res.push({ at: [+q.a.x.toFixed(1), +q.a.y.toFixed(1), +q.a.z.toFixed(1)], tierBefore, lastTier: P.lastTier, kind, red, up, dy: +(y - q.a.y).toFixed(2), landed, life: c.life,
+        node: g.nodeAt(c.pos.x, y + .1, c.pos.z) >= 0, stunStart, cls, last: P.last });
+    }
+    out[mode] = res;
+  }
+  return { pairs: pairs.length, out };
+}
+
+(async () => {
+  const modes = ['ground-red', 'ground-orange', 'air-orange'];
+  const { r, errors } = await run('', scenes, { tries, modes });
+  const sum = m => { const L = r.out[m]; return { n: L.length, done: L.filter(x => x.kind).length, kick: L.filter(x => x.kind === 'kick').length, red: L.filter(x => x.red).length, up: L.filter(x => x.up).length }; };
+  for (const m of modes) console.log(`red-cue-browser ${file} ${m}: ${JSON.stringify(sum(m))}`);
+  const gr = r.out['ground-red'], go = r.out['ground-orange'], ao = r.out['air-orange'];
+  // 1 合図の色
+  const any = L => L.find(x => x.cls.orange && x.cls.red);
+  assert.ok(any(gr), `赤の場面で、合図はオレンジ → 赤 ${JSON.stringify(gr.map(x => x.cls))}`);
+  assert.ok(/\btwo\b/.test(any(gr).cls.orange) && !/\bred\b/.test(any(gr).cls.orange) && /\bred\b/.test(any(gr).cls.red), '合図のクラス two・red');
+  assert.ok(gr.every(x => !x.kind || x.tierBefore === 'red') && go.every(x => !x.kind || x.tierBefore === 'orange'), '押す前の合図の段');
+  // 2 床で赤
+  const grDone = gr.filter(x => x.kind);
+  assert.ok(grDone.length >= gr.length * .6, `床で赤：たいてい技が出る（${grDone.length}/${gr.length}）`);
+  for (const x of grDone) {
+    assert.ok(x.red && x.lastTier === 'red' && x.landed >= 0 && x.life === 3, `床で赤：赤の技で噛まれずに着地 ${JSON.stringify(x)}`);
+    assert.ok(x.node, `着地点に追手の経路の点 ${JSON.stringify(x)}`);
+    if (x.up) assert.ok(x.dy > .4 && x.dy < 2.7, `乗れる物の高さ ${JSON.stringify(x)}`);
+  }
+  assert.ok(grDone.filter(x => x.kind === 'kick').length >= grDone.length * .6, '床で赤：たいてい蹴り');
+  assert.ok(grDone.filter(x => x.up).length >= 3, `床で赤：乗れる物へ着地する（${grDone.filter(x => x.up).length}）`);
+  // 3 床でオレンジ
+  const goDone = go.filter(x => x.kind);
+  assert.ok(goDone.length >= go.length * .6, `床でオレンジ：たいてい技が出る（${goDone.length}/${go.length}）`);
+  for (const x of goDone) assert.ok(!x.red && x.lastTier === 'orange' && x.landed >= 0 && x.life === 3, `床でオレンジ：今までの技 ${JSON.stringify(x)}`);
+  const avg = L => L.reduce((a, x) => a + x.stunStart, 0) / Math.max(1, L.length);
+  const redKick = grDone.filter(x => x.kind === 'kick');
+  console.log(`  相手のよろけ（技の始め）：赤の蹴り ${avg(redKick).toFixed(2)} s／オレンジの技 ${avg(goDone).toFixed(2)} s`);
+  assert.ok(avg(redKick) > avg(goDone) + .3, '赤で倒した相手のよろけは長い');
+  // 4 空中でオレンジ：床へだけ
+  assert.ok(ao.every(x => !x.up), `空中でオレンジ：乗れる物へは降りない ${JSON.stringify(ao.filter(x => x.up))}`);
+  assert.ok(ao.filter(x => x.kind === 'kick').length >= 3, '空中でオレンジ：蹴りは出る');
+  assert.deepEqual(errors, [], 'ページのエラーなし');
+  // 5 1 段（前）
+  const one = await run('&parryRed=0', scenes, { tries: 3, modes: ['ground-red'] });
+  const c1 = one.r.out['ground-red'].map(x => x.cls);
+  assert.ok(c1.some(x => x.orange !== null) && c1.every(x => !x.red && !/\btwo\b/.test(x.orange || '')), `?parryRed=0 は 1 段 ${JSON.stringify(c1)}`);
+  assert.ok(one.r.out['ground-red'].every(x => !x.red), '?parryRed=0 は赤の技なし');
+  console.log('red-cue-browser: ok');
+})().catch(e => { console.error(e); process.exit(1); });

@@ -33,7 +33,7 @@
 //     蹴りは 8 m/s で約 2 m 飛ばす。見せ方（カメラ・相手の反応・×2 の表示）は dodge-show.js、噛まれにいく入口は dodge-demo.js（?dodgeDemo=1）。
 // `?autoDodge=0` で外す（従来の噛まれ→押し返しだけ）。
 import { RESPITE, reach, pick as pickByRespite } from './dodge-respite.js?v=20261207-dodge-dive-v1';
-import { PARRY } from './parry.js?v=20261208-practice-v1';
+import { PARRY } from './parry.js?v=20261210-redcue-v1';
 const TAU = Math.PI * 2;
 
 export const AUTO_DODGE = Object.freeze({
@@ -99,7 +99,11 @@ export const AUTO_DODGE = Object.freeze({
   // 着地の高さは、跳ぶ前の床から up m（よじ登れる 3.2 m より低い）・下へ down m まで。
   air: Object.freeze({ reach: 2.5, cone: .5, hang: .18, dist: Object.freeze([3.2, 2.6, 2]),
     turns: Object.freeze([0, Math.PI / 6, -Math.PI / 6, Math.PI / 3, -Math.PI / 3, Math.PI / 2, -Math.PI / 2]),
-    up: 2.6, rise: 1.4, down: 1.6, obstacle: .45, maxSpeed: 6, time: .6 }),
+    up: 2.6, rise: 1.4, down: 1.6, obstacle: .45, maxSpeed: 6, time: .6,
+    // 2 段の合図の赤で押した（12/10、設計書 27 章、parry.js）：乗れる物を redDist まで広く探す（旧市街で、乗れる物に届く場面 14% → 19%。
+    // ±120° まで広げると追手の側へ回り込むので広げない）。床で押したときは、lift m を liftTime s で跳び上がってから蹴る（床の上で宙に止まらない）。
+    // 物の上は、余裕（dodge-respite.js）が床の最良より 0.3 s 以上悪くなければ選ぶ（追手の真ん中へ降りない）。
+    redDist: Object.freeze([4.5, 4, 3.6, 3.2, 2.6, 2]), lift: .8, liftTime: .2, upWorse: .3 }),
 });
 
 const norm = (x, z) => { const d = Math.hypot(x, z) || 1; return { x: x / d, z: z / d }; };
@@ -425,6 +429,18 @@ export function airKickPlan(player, target, base, zombies, free, floorAt, nodeOk
   return out;
 }
 
+// 床から赤で押した（2 段の合図の赤、設計書 27 章）：lift m を liftTime s で跳び上がり（宙に止まる段の代わり）、そこから空中キックと同じに蹴って着地。
+// 返り値は airKickPlan と同じ形（段の時刻を liftTime ずらす）。頭上が lift m 空いていなければ出さない。
+export function groundKickPlan(player, target, zombies, free, floorAt, nodeOk, A = AUTO_DODGE.air) {
+  if (!free(player.x, player.y + .05, player.z, .35, AUTO_DODGE.bodyHeight + A.lift)) return [];
+  const up = { x: player.x, y: player.y + A.lift, z: player.z };
+  return airKickPlan(up, target, player.y, zombies, free, floorAt, nodeOk, { ...A, hang: 0, dist: A.redDist }).map(({ cand, move }) => {
+    const phases = [{ at: 0, vx: 0, vy: A.lift / A.liftTime, vz: 0, hold: true }, ...move.phases.slice(1).map(ph => ({ ...ph, at: ph.at + A.liftTime }))];
+    const total = move.total + A.liftTime;
+    return { cand: { ...cand, ground: true, time: cand.time + A.liftTime }, move: { ...move, phases, total, firstLeg: total } };
+  });
+}
+
 // 段ごとの速さで動きを 0.02 s ずつたどり、体の大きさで通れるか確かめる（段で速さが変わる技用）。
 function pathClear(player, phases, total, free, why) {
   const g = AUTO_DODGE.gravity, dt = .02;
@@ -648,8 +664,9 @@ if (typeof window !== 'undefined') {
   let lastPlan = null, guardUntil = -1, lastChoice = null;
   // 技の後のよろけ（s）。前の選び方（?dodgePlan=old）は前の値のまま。
   // 判定「合わせて押す」（parry.js、試作）：押さずに出た自動のかわしは弱い（周りのよろけが autoCut 秒短い・スローなし）。
-  let weakNext = false;
-  const weak = () => flight ? !!flight.weak : weakNext, cut = () => weak() ? PARRY.autoCut : 0;
+  let weakNext = false, redNext = false;
+  const weak = () => flight ? !!flight.weak : weakNext, cut = () => (weak() ? PARRY.autoCut : 0) - ((flight ? flight.red : redNext) ? PARRY.redStun : 0);
+  // 赤で押した（2 段の合図、設計書 27 章）：cut が負＝周りのよろけが redStun 秒長い。
   const stunAfter = () => (planMode === 'old' ? AUTO_DODGE.stunAfter : AUTO_DODGE.edge.stunAfter) - cut();
   // 追手の速さ（余裕の見積もり用）。12/09 から、エンジンと同じく種類の速さ（zombie-types.js：俊足 1.1・重装 0.88・犬 1.2 倍）も掛ける
   // （前は掛けておらず、犬・俊足が着地点へ着くのを 1〜2 割遅く見積もって、犬のそばへ降りる技を「余裕あり」と選ぶことがあった）。?respiteKind=0 で前。
@@ -762,7 +779,7 @@ if (typeof window !== 'undefined') {
   function preview(attacker) {
     const g = sky();
     if (!enabled || !g || !attacker || skipReason(g, attacker)) return null;
-    weakNext = !!window.skyParry?.on;
+    weakNext = !!window.skyParry?.on; redNext = false;
     const { chosen } = selectMove(g, attacker, null);
     return chosen ? { kind: chosen.cand.kind, heads: chosen.move.heads?.length || 0, total: chosen.move.total ?? chosen.cand.time, to: { x: chosen.move.x, y: chosen.move.y, z: chosen.move.z } } : null;
   }
@@ -776,36 +793,58 @@ if (typeof window !== 'undefined') {
     if (!manual && window.skyParry?.on && !autoKeep) { counts.noAuto = (counts.noAuto || 0) + 1; return false; }
     if (skipReason(g, attacker)) { counts.skipped++; return false; }
     if (manual) ready(); else if (!ready()) { counts.cooling++; return false; }
-    weakNext = !manual && !!window.skyParry?.on;
+    weakNext = !manual && !!window.skyParry?.on; redNext = manual && !!opts?.red;
     const now = ce(), w = now - wishAt < .25 ? wish : null;
+    // 赤で押した（2 段の合図、設計書 27 章）：跳び上がって蹴り、近くに乗れる物があればその上へ（無ければ床）。出せなければ下の今までの技（赤のよろけ・大きいスローは同じ）。
+    if (redNext) {
+      const c = g.c, player = { x: c.pos.x, y: c.pos.y, z: c.pos.z };
+      const k = c.state === 'normal' && window.skyHumanView?.view !== 'first' ? pickKick(g, groundKickPlan(player, attacker, g.Jt, g.oe, floorAt, navOk()), attacker, player, w) : null;
+      if (k) { counts.redKick = (counts.redKick || 0) + 1; if (k.cand.terrain) counts.redUp = (counts.redUp || 0) + 1; return launch(g, attacker, k.cand, k.move, player, w, true, true); }
+      counts.redFallback = (counts.redFallback || 0) + 1;
+    }
     const { chosen, why, player } = selectMove(g, attacker, w);
     if (!chosen) { counts.blocked++; if (why.low) counts.low++; return false; }
     if (!manual) lastUse = now;
     return launch(g, attacker, chosen.cand, chosen.move, player, w, manual, false);
   }
   // 空中キック（判定「合わせて押す」のとき、parry.js の airKick が呼ぶ。ゲージは parry.js が見る）。target：前の追手（airTarget）。
-  function airKick(target) {
+  // opts.red：2 段の合図の赤で押した（乗れる物を広く探す・よろけが長い）。opts.floorOnly：オレンジで押した（床へだけ）。
+  function airKick(target, opts) {
     const g = sky();
     if (!enabled || !g || !target || flight) return false;
     const c = g.c;
     if (c.onGround || c.state !== 'normal' || window.skyHumanView?.view === 'first' || target.stalker) { counts.airSkip = (counts.airSkip || 0) + 1; return false; }
     ready();
-    weakNext = false;
+    weakNext = false; redNext = !!opts?.red;
     const player = { x: c.pos.x, y: c.pos.y, z: c.pos.z }, w = ce() - wishAt < .25 ? wish : null;
     // 跳ぶ前の床：ふつうのジャンプなら parry.js が覚えた床、無ければ足の下の床（4 m 以内）、それも無ければ相手の足元。
     const base = window.skyParry?.hop?.y ?? floorAt(c.pos.x, c.pos.z, c.pos.y, 0, 4) ?? target.pos.y;
-    const nodeAt = window.__game?.nodeAt, nodeOk = (x, y, z) => !!nodeAt && nodeAt(x, y + .1, z) >= 0;
-    const list = airKickPlan(player, target, base, g.Jt, g.oe, floorAt, nodeOk);
+    const A = AUTO_DODGE.air;
+    let list = airKickPlan(player, target, base, g.Jt, g.oe, floorAt, navOk(), redNext ? { ...A, dist: A.redDist } : A);
+    if (opts?.floorOnly) list = list.filter(o => !o.cand.terrain);   // オレンジ：床へだけ
     lastPlan = list.map(({ cand, move }) => ({ kind: 'kick', air: true, dir: [+cand.dir.x.toFixed(2), +cand.dir.z.toFixed(2)], ok: true, terrain: cand.terrain, dy: +(move.y - base).toFixed(2) }));
-    // 近くに乗れる物があればそこへ（本人の案）。その中、無ければ同じ高さの床の中で、余裕（dodge-respite.js）の大きい所。
-    const ups = list.filter(o => o.cand.terrain), pickFrom = ups.length ? ups : list;
-    lastChoice = null;
-    const chosen = pickFrom.length ? chooseByRespite(g, pickFrom.map(o => o.cand), cand => pickFrom.find(o => o.cand === cand).move, w, target, player) : null;
+    const chosen = redNext ? pickKick(g, list, target, player, w) : pickKickOld(g, list, target, player, w);
     if (!chosen) { counts.airBlocked = (counts.airBlocked || 0) + 1; return false; }
     counts.air = (counts.air || 0) + 1; if (chosen.cand.terrain) counts.airUp = (counts.airUp || 0) + 1;
     return launch(g, target, chosen.cand, chosen.move, player, w, true, true);
   }
-  // 技を始める（地面の技・空中キックで同じ）。air：空中キック（いつも大きいスロー）。
+  const navOk = () => { const nodeAt = window.__game?.nodeAt; return (x, y, z) => !!nodeAt && nodeAt(x, y + .1, z) >= 0; };
+  // 1 段の合図（前・オレンジ以外の空中キック）：近くに乗れる物があればそこへ（本人の案）。その中、無ければ同じ高さの床の中で、余裕（dodge-respite.js）の大きい所。
+  function pickKickOld(g, list, target, player, w) {
+    const ups = list.filter(o => o.cand.terrain), pickFrom = ups.length ? ups : list;
+    lastChoice = null;
+    return pickFrom.length ? chooseByRespite(g, pickFrom.map(o => o.cand), cand => pickFrom.find(o => o.cand === cand).move, w, target, player) : null;
+  }
+  // 赤（設計書 27 章）：乗れる物の上の最良と床の最良を余裕で比べ、物の上が upWorse 秒以上悪くなければ物の上（追手の真ん中へ降りない）。
+  function pickKick(g, list, target, player, w) {
+    const of = sub => { lastChoice = null; const k = sub.length ? chooseByRespite(g, sub.map(o => o.cand), cand => sub.find(o => o.cand === cand).move, w, target, player) : null; return k && { k, t: lastChoice?.respite ?? 0, choice: lastChoice }; };
+    const up = of(list.filter(o => o.cand.terrain)), flat = of(list.filter(o => !o.cand.terrain));
+    const best = up && (!flat || up.t >= Math.min(flat.t, RESPITE.enough) - AUTO_DODGE.air.upWorse) ? up : flat || up;
+    lastChoice = best ? { ...best.choice, red: true, up: !!(best === up), upRespite: up?.t ?? null, flatRespite: flat?.t ?? null } : null;
+    return best ? best.k : null;
+  }
+  // 技を始める（地面の技・空中キックで同じ）。air：蹴り（空中キック・床から赤で押した蹴り）。大きいスローは、赤・そのランの最初・見せ場（そばに 2 体以上）。
+  // 1 段の合図（?parryRed=0）の空中キックは前のまま、いつも大きいスロー。
   function launch(g, attacker, pick, move, player, w, manual, air) {
     const c = g.c, now = ce();
     { const d = pick.wishDir || pick.dir; if (w && Math.acos(Math.max(-1, Math.min(1, d.x * w.x + d.z * w.z))) <= AUTO_DODGE.wishCone + 1e-6) counts.wished++; }
@@ -815,7 +854,8 @@ if (typeof window !== 'undefined') {
     flight = { phases, phase: -1, start: now, until: now + total + .15, air: false, slide: !!move.slide, yaw: startYaw, total,
       follow: !!window.skyFollowCamera?.active, attacker, kind: pick.kind, dir: pick.dir, wall: pick.wall || null, heads, steps: 0,
       face: pick.kind === 'wall' ? { x: player.x + pick.wall.x * pick.wallD, z: player.z + pick.wall.z * pick.wallD, u: pick.wall } : null,
-      lastHead: null, nextHead: null, legStart: now, legKind: pick.kind, weak: weakNext, manual, airKick: air };
+      lastHead: null, nextHead: null, legStart: now, legKind: pick.kind, weak: weakNext, red: redNext, up: !!(air && pick.terrain), manual, airKick: air };
+    if (redNext) counts.red = (counts.red || 0) + 1;
     c.invuln = Math.max(c.invuln, now + total + AUTO_DODGE.afterInvuln);
     guardUntil = c.invuln; // この無敵は噛まれた後のものではないので、体を点滅させない（bite-shove.js の blinkOff・無敵の輪）
     holdUntil = Infinity;
@@ -883,10 +923,10 @@ if (typeof window !== 'undefined') {
     counts.dodges++; counts.byKind[pick.kind]++; if (manual) counts.manual = (counts.manual || 0) + 1;
     if (heads.length) { counts.chains++; counts.heads += heads.length; }
     document.body.dataset.skyAutoDodge = JSON.stringify({ kind: pick.kind, dodges: counts.dodges, blocked: counts.blocked, cooling: counts.cooling,
-      wished: !!w, heads: heads.length, total: +total.toFixed(2), air: !!air, up: air ? +(move.y - player.y).toFixed(2) : 0, from: [+player.x.toFixed(2), +player.z.toFixed(2)], to: [+move.x.toFixed(2), +move.z.toFixed(2)] });
+      wished: !!w, heads: heads.length, total: +total.toFixed(2), air: !!air, red: redNext, onto: flight.up, up: air ? +(move.y - player.y).toFixed(2) : 0, from: [+player.x.toFixed(2), +player.z.toFixed(2)], to: [+move.x.toFixed(2), +move.z.toFixed(2)] });
     // 演出（dodge-show.js）：カメラを引いて上げ、相手も入れる。
     // 合わせて押した：見せ場なら大きいスロー（噛む前の先読みの代わり）。空中キックはいつも（本人「それもマトリックスで」）。
-    if (manual) show()?.prime?.(attacker, air || (!demo && counts.dodges === 1));
+    if (manual) show()?.prime?.(attacker, redNext || (air && !(window.skyParry?.red > 0)) || (!demo && counts.dodges === 1));
     show()?.start?.({ kind: pick.kind, attacker, total, heads, from: player, to: { x: move.x, y: move.y, z: move.z }, face: flight.face, quiet: flight.weak });
     firstNotice(manual);
     paintGauge(true);
@@ -1108,7 +1148,7 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
   if (enabled) window.addEventListener('load', () => requestAnimationFrame(loop));
   // 見せ方（カメラ・相手の反応・手応え）と、噛まれにいく入口（?dodgeDemo=1）。
   if (enabled) import('./dodge-show.js?v=20261209-dogwind-v1').catch(e => console.warn('dodge-show', e));
-  if (demo) import('./dodge-demo.js?v=20261209-dogwind-v1').catch(e => console.warn('dodge-demo', e));
+  if (demo) import('./dodge-demo.js?v=20261210-redcue-v1').catch(e => console.warn('dodge-demo', e));
 
   // プレイ記録へ（O10）：diagnostics.perf.autoDodge（gpu-caps.js と同じ道。記録を送る人だけ・?perf=0 で止まる）。
   let attachTries = 0;
@@ -1127,7 +1167,9 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
     get flying() { return !!flight; },
     contact, demo, preview,
     // dodge-show.js が読む：いまの技（種類・始まり・長さ・相手・踏む頭・着地点）。
-    get flight() { return flight && { kind: flight.kind, start: flight.start, total: flight.total, attacker: flight.attacker, heads: flight.heads, steps: flight.steps, wall: flight.wall, airKick: !!flight.airKick }; },
+    get flight() { return flight && { kind: flight.kind, start: flight.start, total: flight.total, attacker: flight.attacker, heads: flight.heads, steps: flight.steps, wall: flight.wall, airKick: !!flight.airKick, red: !!flight.red, up: !!flight.up }; },
+    // parry.js が読む：今の技が赤か・乗れる物の上へ着地するか。
+    get flightInfo() { return flight && { red: !!flight.red, up: !!flight.up, kind: flight.kind }; },
     // follow-camera.js が読む：かわしの間〜着地後 0.3 s はカメラの向きを回さない（O3）。
     get holdView() { return !!flight || ce() < holdUntil; },
     get cooldown() { return cd(); },

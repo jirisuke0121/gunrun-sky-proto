@@ -13,6 +13,8 @@
 //   time20  合わせて押す（同 0.20 秒後）
 //   react   人の反応：合図（判定 ?parry=1 では skyParry の合図、今の作りでは構えの始まり）を見てから、平均 0.30 秒・ばらつき 0.06 秒後に 1 回
 //           （目で見てから押すまで 0.2〜0.25 s ＋スマホのタッチの遅れ。--react=0.35 で平均を変える。遅れの乱数はゲームの乱数と別）
+//   redAim  2 段の合図（12/10、設計書 27 章）の赤を狙う人：合図が赤になった最初のコマで 1 回押す（オレンジで備えて赤で押す、の上手い人＝上限）
+//   standRed 止まったまま（居座り）、redAim と同じに赤で押す
 // 走り方（共通）：同じ高さの床を歩いてつながる経路の点だけを使い、4〜14 m 先で追手からいちばん遠い点へ走る（0.35 秒ごとに選び直す。登らない）。
 // ライフは減らさずに 2 分走らせ、噛まれた時刻を全部記録する（「その難易度のライフが尽きる時刻」＝生存時間もここから出す）。
 // 1 フレームは g.frameOnce（進行＋カメラ。自動射撃が実機と同じに撃つ）。ブラウザは同時 2 本まで。
@@ -58,7 +60,8 @@ const run = ({ model, seed, seconds, reactMean }) => {
   const res = { model, seed, lives, bites: [], air: 0, airReady: 0, windups: 0, dodged: 0, stompCancel: 0, missHigh: 0, missAway: 0, missOther: 0, cancelled: 0, presses: 0, inWindup: 0, fell: 0, why: [] };
   let jumpAt = -1, upAt = -1, lastPress = -9; const seen = new WeakMap(); let falls0 = g.stats.falls || 0;
   const press = t => { key('Space', 'keydown'); upAt = t + .05; res.presses++; lastPress = t; if (live().some(z => z.atkT > 0 && !z.biteHold && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 1.6)) res.inWindup++; };
-  const still = model === 'stand' || model === 'standNone';
+  const still = model === 'stand' || model === 'standNone' || model === 'standRed';
+  let redSeq = -1;
   if (!still) { g.keys.KeyW = true; key('KeyW', 'keydown'); }
   let t = 0;
   for (let i = 0; i < 60 * seconds && !g.GAME.over; i++, t += dt) {
@@ -82,6 +85,9 @@ const run = ({ model, seed, seconds, reactMean }) => {
       for (const z of zs) { if (!(z.atkT > 0) || z.biteHold) { seen.delete(z); continue; } if (!seen.has(z)) seen.set(z, { t, done: false }); const m = seen.get(z);
         if (!m.done && t - m.t >= delay - 1e-6 && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 1.9) { m.done = true; if (t - lastPress > .15) press(t); } }
     }
+    else if (model === 'redAim' || model === 'standRed') {
+      if (P?.on && P.tier === 'red' && P.cueSeq !== redSeq && !(P.coolLeft > 0)) { redSeq = P.cueSeq; press(t); }
+    }
     else if (model === 'react' || model === 'stand') {
       if (P?.on) { if (P.cueSeq !== lastSeq) { lastSeq = P.cueSeq; if (P.cue && reactAt < 0) reactAt = t + reactDelay(); } }
       else for (const z of zs) { if (!(z.atkT > 0) || z.biteHold) { seen.delete(z); continue; } if (!seen.has(z)) { seen.set(z, 1); if (reactAt < 0 && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 1.9) reactAt = t + reactDelay(); } }
@@ -102,6 +108,7 @@ const run = ({ model, seed, seconds, reactMean }) => {
   }
   key('Space', 'keyup'); key('KeyW', 'keyup'); g.keys.KeyW = false;
   res.t = Math.round(g.GAME.t * 10) / 10; res.stomps = g.stats.stomps || 0; res.kicks = g.stats.kicks || 0; res.jumps = g.stats.jumps || 0; res.kills = g.stats.kills || 0;
+  res.red = P?.stats?.red || 0; res.redUp = P?.stats?.redUp || 0;
   res.parries = P?.stats?.parries || 0; res.airKicks = P?.stats?.airKicks || 0; res.early = P?.stats?.early || 0; res.cues = P?.stats?.cues || 0;
   res.blocked = A?.counts?.blocked || 0; res.cooling = A?.counts?.cooling || 0; res.skipped = A?.counts?.skipped || 0;
   res.survive = res.bites.length >= lives ? res.bites[lives - 1] : seconds;
@@ -118,7 +125,7 @@ const run = ({ model, seed, seconds, reactMean }) => {
     const b = mine.map(r => r.bites.length), w = sum(mine, 'windups') || 1;
     console.log([level, model, `噛まれた 中央 ${med(b)}・平均 ${(sum(mine.map(r => ({ n: r.bites.length })), 'n') / mine.length).toFixed(1)}`, `生存 中央 ${med(mine.map(r => r.survive)).toFixed(0)} 秒（2 分持った ${mine.filter(r => r.survive >= seconds).length}/${mine.length}）`,
       `構え ${sum(mine, 'windups')}：噛まれた ${sum(mine.map(r => ({ n: r.bites.length })), 'n')}（うち空中 ${sum(mine, 'air')}・かわしが出せたのに空中 ${sum(mine, 'airReady')}）／自動のかわし ${sum(mine, 'dodged')}／踏み台で取り消し ${sum(mine, 'stompCancel')}／高く浮いて外れ ${sum(mine, 'missHigh')}／離れて外れ ${sum(mine, 'missAway')}／ほか ${sum(mine, 'missOther') + sum(mine, 'cancelled')}`,
-      `押した ${sum(mine, 'presses')}（構えの間 ${sum(mine, 'inWindup')}）・踏み台 ${sum(mine, 'stomps')}・空中キック ${sum(mine, 'kicks')}（ゲージ払い ${sum(mine, 'airKicks')}）・落下 ${sum(mine, 'fell')}・合わせた ${sum(mine, 'parries')}（予告の間 ${sum(mine, 'early')}）／合図 ${sum(mine, 'cues')}`].join('\t'));
+      `押した ${sum(mine, 'presses')}（構えの間 ${sum(mine, 'inWindup')}）・踏み台 ${sum(mine, 'stomps')}・空中キック ${sum(mine, 'kicks')}（ゲージ払い ${sum(mine, 'airKicks')}）・落下 ${sum(mine, 'fell')}・合わせた ${sum(mine, 'parries')}（予告の間 ${sum(mine, 'early')}・赤 ${sum(mine, 'red')}・物の上 ${sum(mine, 'redUp')}）／合図 ${sum(mine, 'cues')}`].join('\t'));
   }
   if (out) fs.writeFileSync(out, JSON.stringify({ level, file, query, seeds, seconds, rows }, null, 1));
   if (errors.length) console.log('errors', errors.slice(0, 5));

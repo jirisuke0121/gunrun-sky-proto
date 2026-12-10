@@ -1,10 +1,10 @@
 name: Auto dodge
 on:
   pull_request:
-    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'dodge-show.js', 'dodge-demo.js', 'dodge-respite.js', 'stumble-pose.js', 'parry.js', 'bench/parry*', 'bench/stumble-pose*', 'bench/auto-dodge*', 'bench/dodge-poses*', 'bench/dodge-slow*', 'bench/dodge-respite*', '.github/workflows/auto-dodge.yml']
+    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'dodge-show.js', 'dodge-demo.js', 'dodge-respite.js', 'stumble-pose.js', 'parry.js', 'bench/parry*', 'bench/red-cue*', 'bench/air-kick*', 'bench/stumble-pose*', 'bench/auto-dodge*', 'bench/dodge-poses*', 'bench/dodge-slow*', 'bench/dodge-respite*', '.github/workflows/auto-dodge.yml']
   push:
     branches: [main]
-    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'dodge-show.js', 'dodge-demo.js', 'dodge-respite.js', 'stumble-pose.js', 'parry.js', 'bench/parry*', 'bench/stumble-pose*', 'bench/auto-dodge*', 'bench/dodge-poses*', 'bench/dodge-slow*', 'bench/dodge-respite*', '.github/workflows/auto-dodge.yml']
+    paths: ['auto-dodge.js', 'zombie-vault.js', 'follow-camera.js', 'bite-shove.js', 'human-view.js', 'index.html', 'canyon.html', 'temple.html', 'human-dodge.js', 'human-running.js', 'gpu-caps.js', 'dodge-show.js', 'dodge-demo.js', 'dodge-respite.js', 'stumble-pose.js', 'parry.js', 'bench/parry*', 'bench/red-cue*', 'bench/air-kick*', 'bench/stumble-pose*', 'bench/auto-dodge*', 'bench/dodge-poses*', 'bench/dodge-slow*', 'bench/dodge-respite*', '.github/workflows/auto-dodge.yml']
 permissions:
   contents: read
 jobs:
@@ -37,3 +37,5 @@ jobs:
       - run: node bench/stumble-pose-browser.cjs
       - run: node bench/parry.test.cjs
       - run: node bench/parry-browser.cjs
+      - run: node bench/red-cue-browser.cjs
+      - run: node bench/air-kick-browser.cjs
