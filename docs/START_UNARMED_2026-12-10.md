@@ -54,3 +54,8 @@
 - 旧 `bench/manual-fire-browser.cjs`（選択式の検査）は消した。`bench/start-unarmed-browser.cjs` が PC・PC のかんたん操作（自動カメラ）・スマホで「自分では撃たない・押すと 1 発」を見る。
 - **居座りの測定について**：`tools/camp-scan.cjs`・`bench/camp-rush*.cjs` は自動射撃で測った数字。実際の遊びは手動になるので、止まって撃つだけで 2 分持つ場所は、人が押し続けない限り増えない（弾が尽きるのも早い）。手動の数字は未測定。
 - 変えていないもの：ランキングの版・追手の数と速さ・弾の数。
+
+
+## 素手の姿勢（12/10 夜）
+
+本人「武器持ってないのに、武器構えてるモーションのままになってる」。原因は、立ち（idle）・歩き・横／後ろ走りの元のクリップが全部 `*_Weapons_Up`（銃を構えた姿勢）で、銃を外しても姿勢はそのままだったこと。`human-view.js` で `U.gunOn` が false の間だけ、立ちはジャンプの最初のコマ（腕を下ろした立ち。`unarmedIdle` を実行時に作る）、動きはどの向き・速さでも `parkourRun`（腕を振る走り）にし、体は進む向きへ向ける（真後ろへ動くときも）。見た目だけ。`?unarmedPose=0` で前。確認：立ち＝`jump_000`、前・後ろ・左へ動く＝`parkourRun_*`（`?unarmedPose=0` は `idle_*`・`runBack_*`・`runLeft_*`）。`bench/human-view-running.test.cjs`・`human-running-browser.cjs` は通る。実機での見え方（歩きの足の運び）は未確認。
