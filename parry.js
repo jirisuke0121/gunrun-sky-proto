@@ -152,11 +152,13 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   let cool = Number.isFinite(askedCool) ? Math.max(0, Math.min(PARRY.coolMax, askedCool)) : PARRY.cool;   // ?parryCool=0〜12（見比べ・測定用）
   // 12/11 から既定は延ばさない（本人「やればやるほど交わすのが難しくなる仕様はやめたい」）。`?parryCamp=1` で前（同じ所で続けると 3 → 6 → 9 → 12 s。見比べ・測定用）。
   const campOn = query.get('parryCamp') === '1';
-  // 試作（12/11、本人「クールタイムって必要なのかな」→ 赤だけ待ちなしを測る）：`?parryRedCool=秒` で、赤で合わせた後の待ちだけをこの秒数に（0＝待ちなし）。
-  // 空中の赤だけ別にするなら `?parryRedCoolAir=秒`。既定は付けない＝赤もオレンジも cool。記録は channel:dev。
+  // 12/11 から既定：赤で技が決まったら待ちを付けない（本人「クールタイムは赤になって技が決まれば減らないでいいんじゃないかな」）。オレンジは今までの cool（3 s）。
+  // 測定（模型 16 回ずつ）：ハードで走って赤を狙う人は噛まれる回数がほぼ半分（5.3 → 2.1）。ノーマルで止まったまま赤だけ合わせる人が 2 分持つ回は 5 → 10（完璧な人）。
+  // 待ちの長さを変えても分けられなかった（1.5 秒・1 秒も同じ）。居座りは camp-rush.js 側で見る。
+  // `?parryRedCool=秒` で赤の待ちをこの秒数に（3 で前＝赤もオレンジと同じ）、空中の赤だけ別なら `?parryRedCoolAir=秒`。付けたページの記録は channel:dev。
   const askedRedCool = parseFloat(query.get('parryRedCool')), askedRedCoolAir = parseFloat(query.get('parryRedCoolAir'));
   const clampCool = v => Math.max(0, Math.min(PARRY.coolMax, v));
-  const redCool = Number.isFinite(askedRedCool) ? clampCool(askedRedCool) : null;
+  const redCool = Number.isFinite(askedRedCool) ? clampCool(askedRedCool) : 0;
   const redCoolAir = Number.isFinite(askedRedCoolAir) ? clampCool(askedRedCoolAir) : redCool;
   // 練習場の「かわし・空中キック」（practice.js）：練習中は噛まれても痛くない（c.invuln が無限）ので、その無敵では合図を止めない。
   // 同じ所で練習し続けるので、居座りの待ちの延びも掛けない（待ちは cool のまま）。
