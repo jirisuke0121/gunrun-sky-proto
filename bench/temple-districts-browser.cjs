@@ -15,7 +15,7 @@ const dataHash = off => { if (off) delete process.env.TEMPLE_DISTRICTS; else pro
 // [名前, 目 (E,N,H), 見る先 (E,N,H)]：西の帯・北西の庭・中庭・枯山水・墓の列・裏山の段
 const VIEWS = [['west', [-10.5, 36, 1.7], [-20, 30, 4.5]], ['northwest', [15, 41.3, 1.7], [-2, 50, 4]], ['court', [27, 20.5, 1.7], [36, 30, 3.5]], ['garden', [52, 13, 1.7], [72, 12, 1.5]], ['graves', [78.5, 41.6, 1.5], [84, 43, 0.6]], ['terrace', [77.5, 44.6, 4.0], [88, 47, 2.8]]];
 const ROOFTOP = [[-14, 24, 34], [-14, 30, 0]], ROOF_GREEN_LIMIT = 6; // 西の僧房を真上近くから。屋根の画素のうち、緑が勝つ画素の上限（%。苔のまだらを屋根の 6 割に塗っていた版は 12/10 夜の実測で 18.6%。直した後 3.1%）
-const TRI_LIMIT = 16000; // 飾りの三角形の上限（12/10 の実測 11,695 → 2 回め：金の軒先・柱の金具・釣灯籠を足して 14,581 → 5 回め：紅葉を丸い葉むら 6 つ・竹の葉 5 枚にして 15,443）
+const TRI_LIMIT = 16000; // 飾りの三角形の上限（12/10 の実測 11,695 → 2 回め：金の軒先・柱の金具・釣灯籠を足して 14,581 → 5 回め：紅葉を丸い葉むら 6 つ・竹の葉 5 枚にして 15,443 → 12/11：塔の風鐸 16・崖沿いの墓 20 を足し、鈴と墓石の見えない面を省いて 15,573）
 async function measure(query) {
   const { page, errors, close } = await open({ difficulty: 'normal', query: '&paraglider=0' + query, viewport: { width: 640, height: 360 } });
   try {
@@ -45,6 +45,7 @@ async function measure(query) {
   assert.ok(a.r.mesh >= 1 && a.r.mesh <= 6, '飾りは 6 つまでの区画: ' + a.r.mesh); assert.ok(a.r.tris > 3000 && a.r.tris <= TRI_LIMIT, `飾りの三角形 ${a.r.tris}（上限 ${TRI_LIMIT}）`);
   assert.ok(a.r.stat && a.r.stat.candles >= 60 && a.r.stat.bells >= 8 && a.r.stat.graves >= 30, '蝋燭・風鐸・墓がある: ' + JSON.stringify(a.r.stat));
   assert.ok(a.r.stat.lanterns >= 20 && a.r.stat.gold && a.r.stat.gold.bands >= 100 && a.r.stat.gold.lips >= 60, '中央の金（釣灯籠・柱の金具・軒先）がある: ' + JSON.stringify(a.r.stat));
+  assert.ok(a.r.stat.pagodaBells >= 12 && a.r.stat.graves2 >= 10, '12/11：五重塔の軒の角の風鐸・崖沿いの墓がある（?districtMore=0 で前）: ' + JSON.stringify([a.r.stat.pagodaBells, a.r.stat.graves2]));
   assert.ok(a.r.fade, '境の帯の箱がある（DISTRICTS.fade）'); assert.ok(a.r.stat.far >= 12, '回廊の壁の足もとの、まばらな蝋燭のかたまり: ' + a.r.stat.far);
   assert.ok(a.r.zoned >= 5, '区域の塗りが入った材質: ' + a.r.zoned); assert.ok(a.r.glow > b.r.glow && a.r.glow - b.r.glow <= 70, `丸い光 ${b.r.glow} → ${a.r.glow}`);
   assert.equal(b.r.mesh, 0, '既定では飾りを作らない'); assert.equal(b.r.zoned, 0, '既定では塗らない'); assert.ok(b.r.pine > a.r.pine, '西の杉は竹に替わる（既定では杉のまま）');
