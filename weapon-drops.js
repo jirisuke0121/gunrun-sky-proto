@@ -18,7 +18,7 @@ const TYPES = [
   // 10-second supplies cycle through the three above. Pink: not a marker colour (orange/yellow) and not the pursuers' red.
   { index: 0, name: 'HG', color: 0xffa6dc, pillar: 0xe8379b, height: 3.5, distance: 12 },
   // 12/11: SR (sniper.js, docs/SNIPER_2026-12-11.md). White: not a marker, pursuer or other weapon colour. High and far.
-  { index: 13, name: 'SR', color: 0xdfe8f0, pillar: 0xffffff, height: 8, distance: 28 },
+  { index: 13, name: 'SR', color: 0xdfe8f0, pillar: 0x10162a, height: 8, distance: 28 },
 ];
 const ROTATION = TYPES.slice(0, 3), HG_TYPE = 3, SR_TYPE = 4;
 // The 4th and 8th timed crates (40 s, 80 s) are SR; the SG/SMG/MG turn moves one back. No random numbers.
