@@ -6,18 +6,29 @@
 //   ボスは倒れない（最大体力の 3 割＋大きくのけぞる）。吹っ飛んだ体は後ろの追手を 3 体まで押す（ダメージ 0、縁なら落ちる）。
 //   本体の引き金（index.html の bv() → zd()）は通さない（__easyWeaponPort.allowBaseTrigger(13) === false。ジャンプ弾と同じ口）。
 //   ?sniper=0 で箱が出ない（weapon-drops.js）。?sniper=all で全部の箱が SR（検査・実機確認用）。
+// 12/12（本人「ズームして撃ってる間にやられる」→ 案 1〜4 を全部）：
+//   1. 覗いている間、世界（人・追手・2 分の時計）を 0.3 倍に。覗いてから実時間 2 秒で等速へ戻す。撃った後の 0.45 秒はスローのまま
+//      （吹っ飛びを見せる）。自動のかわしのスロー（dodge-show.js）と同じく時計も遅くなるので、点数・記録の重みは変わらない。?srSlow=0
+//   2. 5 m 以内に追手がいると覗き窓の縁が赤く点滅。2 m 以内に来たら自動で三人称へ（弾は減らない）。ただし覗いている相手そのものは、
+//      噛みつきの構えに入るまで撃てる（近い相手を撃つのを邪魔しない）。?srGuard=0
+//   3. 覗いた瞬間、6 m 以内に追手がいれば画面の中央ではなく一番近い追手に合わせる（最初の 1 体だけ。後はスワイプで遠くへ）。?srNear=0
+//   4. 覗くまで 0.22 → 0.12 秒。?srQuick=0
+//   どれかを外した（＝既定と違う）ページの記録、?sniper=all のページの記録は channel:dev。
 (function (root) {
   'use strict';
   const INDEX = 13;
   const SNIPER = Object.freeze({
     mag: 3, res: 0,
-    scopeIn: .22, queue: .3, fov: 20, range: 90,
+    scopeIn: .12, scopeInOld: .22, queue: .3, fov: 20, range: 90,
     cone: 35 * Math.PI / 180, switchCone: 60 * Math.PI / 180, switchCD: .25, lostSight: .4,
     knock: 22, lift: 4, after: .45,
     bossShare: .3, bossStun: 3, bossPush: 22,
     sweepLength: 6, sweepWidth: 1, sweepHeight: 1.5, sweepMax: 3, sweepKnock: 12, sweepStun: .8,
     stick: .35, mouseSwitch: 60, mouseWindow: .3, swipe: 40,
     turnRate: 10,       // 1/s: how fast the scope settles on the target (0.2 s to ~90%)
+    slow: .3, slowMax: 2, slowIn: .1, slowBack: .3,   // world speed while scoped; real seconds: total, ease in, ease back
+    near: 6,                                          // near-first: metres (horizontal) at the moment of scoping in
+    guardWarn: 5, guardLeave: 2, guardHeight: 1.8,    // red blink / leave the scope (horizontal metres; same floor band)
   });
   const CATCH = new Set(['ladder', 'leap', 'column', 'hang', 'mantle', 'pillar', 'climb']);
 
@@ -86,12 +97,49 @@
     return out.sort((a, b) => a.along - b.along).slice(0, SNIPER.sweepMax);
   }
   const catchable = e => !!(e?.act && CATCH.has(e.act.kind));
+  // Near-first: the nearest candidate within `near` m (horizontal), else the usual pick.
+  function nearFirst(list, eye, view, near = SNIPER.near) {
+    let best = null, d = Infinity;
+    for (const c of list) { const h = Math.hypot(c.point.x - eye.x, c.point.z - eye.z); if (h <= near && h < d) { best = c; d = h; } }
+    return best || pickTarget(list, eye, view);
+  }
+  // Who is close: nearest horizontal distance (same floor band), warn within guardWarn, leave within guardLeave.
+  // The locked target (`armed`: scoping in or on) may come close and still be shot, until it starts its bite (atkT > 0).
+  function guard(enemies, pos, target, armed) {
+    let nearest = Infinity, leave = false;
+    for (const e of enemies) {
+      if (!alive(e) || Math.abs(e.pos.y - pos.y) > SNIPER.guardHeight) continue;
+      const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z);
+      if (d < nearest) nearest = d;
+      if (d <= SNIPER.guardLeave && (e !== target || !armed || (e.atkT || 0) > 0)) leave = true;
+    }
+    return { nearest, warn: nearest <= SNIPER.guardWarn, leave };
+  }
+  // World speed `t` real seconds after scoping in (after = the shot is being shown: stay slow).
+  function slowAt(t, after) {
+    if (after) return SNIPER.slow;
+    const into = Math.min(1, t / SNIPER.slowIn), back = Math.max(0, Math.min(1, (SNIPER.slowMax - t) / SNIPER.slowBack));
+    return 1 - (1 - SNIPER.slow) * into * back;
+  }
 
-  const pure = { SNIPER, INDEX, chest, angleTo, candidates, pickTarget, switchTarget, sideAngle, damageFor, sweepTargets, catchable };
+  const pure = { SNIPER, INDEX, chest, angleTo, candidates, pickTarget, switchTarget, sideAngle, damageFor, sweepTargets, catchable, nearFirst, guard, slowAt };
   if (typeof module === 'object' && module.exports) { module.exports = pure; return; }
 
   // ---------- page ----------
   const params = new URLSearchParams(location.search);
+  const OPT = { slow: params.get('srSlow') !== '0', guard: params.get('srGuard') !== '0', near: params.get('srNear') !== '0',
+    scopeIn: params.get('srQuick') === '0' ? SNIPER.scopeInOld : SNIPER.scopeIn };
+  // The page loop multiplies the frame's dt by window.skyTimeScale(real dt) (dodge-show.js sets one; modules load after this file).
+  // Keep whatever is set there and multiply ours on top. `sniperScale` is filled in when the page part starts.
+  let innerScale = root.skyTimeScale, sniperScale = null;
+  try {
+    Object.defineProperty(root, 'skyTimeScale', { configurable: true,
+      get: () => combinedScale, set: v => { if (v !== combinedScale) innerScale = v; } });
+  } catch {}
+  function combinedScale(dt) {
+    const k = typeof innerScale === 'function' ? innerScale(dt) : 1;
+    return k * (sniperScale ? sniperScale(dt) : 1);
+  }
   let tries = 0;
   const boot = setInterval(() => {
     const sky = root.__skyInternals, port = root.__easyWeaponPort, hv = root.skyHumanView;
@@ -106,22 +154,24 @@
     const V = sky.Geom.Vector3;
     const app = document.getElementById('app');
     const html = document.documentElement;
-    const stats = { scopes: 0, shots: 0, kills: 0, bossHits: 0, swept: 0, cancelled: 0, missed: 0 };
+    const stats = { scopes: 0, shots: 0, kills: 0, bossHits: 0, swept: 0, cancelled: 0, missed: 0, guarded: 0, nearPicks: 0, slowReal: 0 };
     let state = 'off';            // off | in | on | after
     let t = 0, queued = -1, target = null, lostT = 0, switchT = 0, mouseAcc = 0, mouseT = 0;
     let view = { yaw: 0, pitch: 0 }, fromPos = new V(), fromFov = 70, eyePos = new V();
     let pending = [], lastClock = 0, runner = null, held = null;
+    let slowT = 0, appliedK = 1;   // real seconds since scoping in; the factor our time scale gave this frame
     const tmp = new V();
 
     // ---- screen ----
     const scope = document.createElement('div'); scope.id = 'sniperScope'; scope.setAttribute('aria-hidden', 'true');
     const frame = document.createElement('div'); frame.id = 'sniperFrame'; frame.setAttribute('aria-hidden', 'true');
     frame.innerHTML = '<i></i><i></i><i></i><i></i><b></b>';
+    const danger = document.createElement('div'); danger.id = 'sniperDanger'; danger.setAttribute('aria-hidden', 'true');
     const hint = document.createElement('div'); hint.id = 'sniperHint'; hint.hidden = true; hint.textContent = '押す：覗く → もう一度：撃つ';
     // The dark ring goes under the HUD and the buttons (they have no z-index: DOM order decides), the frame and the hint above.
     const hudEl = document.getElementById('hud');
     if (hudEl?.parentNode) hudEl.parentNode.insertBefore(scope, hudEl); else app.append(scope);
-    app.append(frame, hint);
+    app.append(danger, frame, hint);
     const style = document.createElement('style'); style.id = 'sniperStyle';
     const SCOPE_ICON = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='white' stroke-width='2.4'%3E%3Ccircle cx='16' cy='16' r='9.5'/%3E%3Cpath d='M16 3v8M16 21v8M3 16h8M21 16h8' stroke-linecap='round'/%3E%3C/svg%3E\")";
     style.textContent = `
@@ -139,6 +189,11 @@
 #sniperFrame.drop b{display:block}
 html.sniper-scope #sniperFrame.locked{display:block}
 html.sniper-scope #lockMk,html.sniper-scope #hookMark,html.sniper-scope #hitm{visibility:hidden}
+#sniperDanger{position:fixed;inset:0;pointer-events:none;display:none;z-index:6;
+ background:radial-gradient(circle at 50% 50%,transparent calc(min(42vw,44vh) - 16px),#ff2b2bd0 calc(min(42vw,44vh) - 4px),#ff2b2bd0 calc(min(42vw,44vh) + 4px),transparent calc(min(42vw,44vh) + 18px));
+ animation:sniperDanger .4s steps(1,end) infinite}
+html.sniper-scope.sniper-danger #sniperDanger{display:block}
+@keyframes sniperDanger{50%{opacity:.2}}
 #sniperHint{position:fixed;padding:5px 10px;border-radius:6px;background:#121c24e6;color:#fff;font:700 13px system-ui,sans-serif;pointer-events:none;z-index:16;white-space:nowrap}
 html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!important}
 `;
@@ -175,7 +230,10 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
       fromPos.copy(Se.position); fromFov = Se.fov;
       const dir = tmp.set(0, 0, -1).applyQuaternion(Se.quaternion);
       view = { yaw: Math.atan2(-dir.x, -dir.z), pitch: Math.asin(Math.max(-1, Math.min(1, dir.y))) };
-      target = pickTarget(list(), eyePos, view);
+      const all = list();
+      target = OPT.near ? nearFirst(all, eyePos, view) : pickTarget(all, eyePos, view);
+      if (OPT.near && target && Math.hypot(target.point.x - eyePos.x, target.point.z - eyePos.z) <= SNIPER.near) stats.nearPicks++;
+      slowT = 0;
       stats.scopes++;
       flag(html, 'sniper-scope', true);
       scopeSound();
@@ -185,8 +243,8 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
     function leave(cancelled) {
       if (state === 'off') return;
       if (cancelled && state !== 'after') stats.cancelled++;
-      state = 'off'; target = null; queued = -1;
-      flag(html, 'sniper-scope', false);
+      state = 'off'; target = null; queued = -1; appliedK = 1;
+      flag(html, 'sniper-scope', false); flag(html, 'sniper-danger', false);
       scope.style.opacity = '0'; flag(frame, 'locked', false); flag(frame, 'drop', false);
       Se.fov = fromFov; Se.updateProjectionMatrix();
       // The chase camera turns from here: the runner faces where the scope looked.
@@ -329,6 +387,13 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
       if (state === 'off') { lifeAtEnter = c.life; return; }
       if (sky.modeRef() === 'pause') return;
       if (state !== 'after' && mustLeave()) { leave(true); return; }
+      // Our own timers run in real seconds: take our slow-down back out of the game's dt.
+      dt = dt / (appliedK > .05 ? appliedK : 1);
+      if (OPT.guard) {
+        const g = guard(Jt, c.pos, target?.enemy, state === 'in' || state === 'on');
+        flag(html, 'sniper-danger', g.warn && state !== 'after');
+        if (g.leave) { if (state !== 'after') stats.guarded++; leave(true); report({ left: 'near' }); return; }
+      }
       t += dt; switchT = Math.max(0, switchT - dt);
       c.vel.x = 0; c.vel.z = 0;
       // keep the target honest: alive and in sight, else look again after lostSight
@@ -346,7 +411,7 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
         const want = look(target.point), k = 1 - Math.exp(-SNIPER.turnRate * dt);
         view.yaw += wrap(want.yaw - view.yaw) * k; view.pitch += (want.pitch - view.pitch) * k;
       }
-      if (state === 'in' && t >= SNIPER.scopeIn) { state = 'on'; t = 0; if (queued >= 0) { queued = -1; fire(); } }
+      if (state === 'in' && t >= OPT.scopeIn) { state = 'on'; t = 0; if (queued >= 0) { queued = -1; fire(); } }
       else if (state === 'after' && t >= SNIPER.after) { leave(false); return; }
       flag(frame, 'locked', !!target && state === 'on');
       flag(frame, 'drop', !!target && catchable(target.enemy));
@@ -355,7 +420,7 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
     // Camera: after the human view has placed the chase camera, move it to the eye (blended over scopeIn).
     function camera() {
       if (state === 'off' || sky.modeRef() === 'menu') return;
-      const k = state === 'in' ? Math.min(1, t / SNIPER.scopeIn) : 1, s = k * k * (3 - 2 * k);
+      const k = state === 'in' ? Math.min(1, t / OPT.scopeIn) : 1, s = k * k * (3 - 2 * k);
       eye(eyePos);
       const dir = tmp.set(-Math.sin(view.yaw) * Math.cos(view.pitch), Math.sin(view.pitch), -Math.cos(view.yaw) * Math.cos(view.pitch));
       const at = eyePos.clone().addScaledVector(dir, .3);
@@ -366,6 +431,15 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
       const op = s >= 1 ? '1' : s.toFixed(2); if (scope.style.opacity !== op) scope.style.opacity = op;
       if (s > .6) for (const o of bodyParts()) if (o) o.visible = false;
     }
+    // World speed while scoped (the page loop calls this with the real dt, before the frame runs).
+    sniperScale = realDt => {
+      if (!OPT.slow || state === 'off' || !playing()) { appliedK = 1; return 1; }
+      const d = Math.min(.05, Math.max(0, +realDt || 0));
+      slowT += d;
+      appliedK = slowAt(slowT, state === 'after');
+      stats.slowReal += d * (1 - appliedK);
+      return appliedK;
+    };
     // Hook into the frame: the game calls skyHumanView.update after its own camera (bd), then renders.
     const baseUpdate = hv.update;
     let lastNow = performance.now();
@@ -404,10 +478,21 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
     }
     const resetStats = () => { for (const k of Object.keys(stats)) stats[k] = 0; };
     document.getElementById('bStart')?.addEventListener('click', resetStats);
-    root.skySniper = Object.assign({}, pure, {
+    // Getters stay live (Object.assign would copy them once as plain values).
+    root.skySniper = Object.assign({
       get state() { return state; }, get target() { return target?.enemy || null; }, stats, enter, leave, fire, switchTo,
-      resetStats, step, camera,
-    });
+      resetStats, step, camera, options: OPT, get slowT() { return slowT; }, get appliedK() { return appliedK; },
+    }, pure);
+    // Pages played with a non-default sniper rule (or every crate an SR) keep their records out of the ranking.
+    const tuned = ['srSlow', 'srGuard', 'srNear', 'srQuick'].some(k => params.has(k)) || params.get('sniper') === 'all';
+    const guardRecords = () => {
+      const rec = root.skyRunRecording;
+      if (!rec?.submit) { setTimeout(guardRecords, 200); return; }
+      const submit = rec.submit;
+      rec.submit = (record, ...rest) => submit({ ...record, channel: 'dev' }, ...rest);
+      html.dataset.skySniperRecords = 'dev';
+    };
+    if (tuned) guardRecords();
     report();
   }
 })(typeof window !== 'undefined' ? window : globalThis);

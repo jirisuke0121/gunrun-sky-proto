@@ -53,6 +53,35 @@ assert.ok(S.catchable(z(0, 0, 0, { act: { kind: 'ladder' } })));
 assert.ok(S.catchable(z(0, 0, 0, { act: { kind: 'leap' } })));
 assert.ok(!S.catchable(z(0, 0, 0, { act: null })));
 assert.ok(!S.catchable(z(0, 0, 0, { act: { kind: 'descent' } })));
+// 12/12 nearFirst: a chaser within 6 m (horizontal) beats the centre of the screen; otherwise the usual pick
+{
+  const far = z(0, 0, -40), near = z(4, 0, 3), nearer = z(-2, 0, 2.5), out = z(0, 0, 7);
+  assert.equal(S.nearFirst(S.candidates([far, near, nearer], eye, open), eye, ahead).enemy, nearer, 'the nearest within 6 m, even behind');
+  assert.equal(S.nearFirst(S.candidates([far, out], eye, open), eye, ahead).enemy, far, 'none within 6 m: centre of the screen');
+  assert.equal(S.nearFirst([], eye, ahead), null);
+}
+// 12/12 guard: warn within 5 m, leave within 2 m; the locked target may come close until it starts to bite
+{
+  const me = { x: 0, y: 0, z: 0 };
+  assert.deepEqual([S.guard([z(0, 0, 6)], me, null, true).warn, S.guard([z(0, 0, 4.5)], me, null, true).warn], [false, true]);
+  const close = z(1.5, 0, 0);
+  assert.equal(S.guard([close], me, null, true).leave, true, 'someone else at 1.5 m: leave');
+  assert.equal(S.guard([close], me, close, true).leave, false, 'the locked target at 1.5 m: still shootable');
+  assert.equal(S.guard([z(1.5, 0, 0, { atkT: .2 })], me, null, true).leave, true);
+  const biting = z(1.5, 0, 0, { atkT: .2 });
+  assert.equal(S.guard([biting], me, biting, true).leave, true, 'the target starts its bite: leave');
+  assert.equal(S.guard([close], me, close, false).leave, true, 'not armed (after the shot): leave');
+  assert.equal(S.guard([z(1, 3, 0)], me, null, true).leave, false, 'a floor above does not count');
+  assert.equal(S.guard([z(1, 0, 0, { dead: true })], me, null, true).leave, false);
+}
+// 12/12 slowAt: 0.3 while scoped, back to 1 by 2 s real, slow again while the shot is shown
+{
+  assert.ok(S.slowAt(0, false) > .99 && Math.abs(S.slowAt(.1, false) - .3) < 1e-9 && Math.abs(S.slowAt(1.5, false) - .3) < 1e-9);
+  assert.ok(S.slowAt(1.85, false) > .3 && S.slowAt(1.85, false) < 1);
+  assert.equal(S.slowAt(2, false), 1); assert.equal(S.slowAt(5, false), 1);
+  assert.equal(S.slowAt(5, true), .3, 'the shot is shown slow even after the 2 s');
+  assert.ok(S.SNIPER.scopeIn <= .12 && S.SNIPER.scopeInOld === .22);
+}
 console.log('sniper.test: ok');
 // weapon-drops.js: which timed crate is SR
 import('../weapon-drops.js').then(W => {

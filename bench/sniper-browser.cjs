@@ -1,11 +1,13 @@
 // SR (sniper.js) in the real page. docs/SNIPER_2026-12-11.md
-//  1 press = scope in (0.22 s), the zombie in the middle of the view is picked even past 25 m, press again = it dies and flies
+//  1 press = scope in (0.12 s from 12/12), the zombie in the middle of the view is picked even past 25 m, press again = it dies and flies
 //  2 standing still while scoped; moving / jumping leaves the scope without using a round
 //  3 a boss is not one-shot: 30% of its health
 //  4 Z / X move to the neighbour; a wall hides a zombie from the scope
 //  5 the body sweeps the one behind it; the frame marks a climbing zombie
 //  6 crates: ?sniper=all gives SR crates, the default (automated browser) none; picking one gives 3 + 0
 //  7 phone (844x390, touch): the fire button scopes and shoots, a right-half swipe switches
+//  8 (12/12) a chaser within 6 m is picked first; the world runs at 0.3 for 2 s real and while the shot is shown;
+//    red blink within 5 m; another chaser within 2 m drops the scope (the locked one may come close); ?sniper=all records are dev
 const assert = require('node:assert/strict'), path = require('node:path'), { spawn } = require('node:child_process');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const PAGE = process.env.PAGE || 'index.html';
@@ -150,7 +152,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     results.push('4 Z/X switch');
     // 5: sweep and the climbing frame
     await fresh();
-    ids = await place(page, [[...at(B.d), 'ladder'], [...at(-2.5, 0, s.pos[1])]]); // the second one waits behind the runner
+    ids = await place(page, [[...at(B.d), 'ladder'], [...at(-7, 0, s.pos[1])]]); // the second one waits behind the runner (past the 6 m of near-first)
     await press(page); st = await frames(page, 16);
     await page.evaluate(([i, p]) => { const e = window.__srZ[i]; e.pos.set(p[0], p[1], p[2]); e.vel.set(0, 0, 0); }, [ids[1], at(B.d + 1.5)]);
     assert.equal(st.target, ids[0]); assert.ok(st.catchable, 'a climbing zombie is marked');
@@ -170,6 +172,42 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     assert.deepEqual(errors, []);
     await ctx.close();
     results.push('6 crates');
+    // 8 (12/12): near-first, quick scope, slow world, red blink, auto leave
+    ({ ctx, page, errors } = await open('sniper=all'));
+    s = await setup(page); B = s.best;
+    at = (d, side = 0, y = B.y) => [s.pos[0] + B.fx * d + B.fz * side, y, s.pos[2] + B.fz * d - B.fx * side];
+    ids = await place(page, [[...at(B.d)], [...at(3.5, 2, s.pos[1])]]); // far one in the middle, near one 4 m away off to the side
+    await frames(page, 2);
+    await press(page); st = await frames(page, 8);
+    assert.equal(st.state, 'on', 'scoped after 0.12 s (8 frames)');
+    assert.equal(st.target, ids[1], 'near-first: the one within 6 m, not the one in the middle');
+    let ks = await page.evaluate(() => [0, 1, 2, 3, 4, 5, 6, 7].map(() => window.skyTimeScale(1 / 60)));
+    assert.ok(ks[0] < 1 && Math.abs(ks[7] - .3) < .02, 'the world slows to 0.3 ' + ks);
+    const htmlCls = await page.evaluate(() => { __game.frameOnce(1 / 60); return document.documentElement.className; });
+    assert.match(htmlCls, /sniper-danger/, 'red blink with a chaser within 5 m');
+    await page.evaluate(([i, p]) => { const e = window.__srZ[i]; e.pos.set(p[0], p[1], p[2]); }, [ids[1], at(1.2, .6, s.pos[1])]);
+    st = await frames(page, 2);
+    assert.equal(st.state, 'on', 'the locked target may come close and still be shot');
+    await page.evaluate(([i, p]) => { const e = window.__srZ[i]; e.pos.set(p[0], p[1], p[2]); }, [ids[0], at(-1.4, -.5, s.pos[1])]);
+    st = await frames(page, 2);
+    assert.equal(st.state, 'off', 'another chaser within 2 m: back to third person');
+    assert.equal(st.ammo, 3, 'no round used'); assert.equal(st.guarded, 1);
+    ks = await page.evaluate(() => window.skyTimeScale(1 / 60));
+    assert.equal(ks, 1, 'and the world is back to speed');
+    // the 2 s cap (real time; the loop is held here, so drive the scale by hand)
+    ids = await place(page, [[...at(B.d)]]);
+    await press(page); await frames(page, 8);
+    ks = await page.evaluate(() => Array.from({ length: 140 }, () => window.skyTimeScale(1 / 60)));
+    assert.ok(Math.abs(ks[60] - .3) < .02 && ks[139] === 1, 'slow for about 2 s, then full speed ' + [ks[60], ks[139]]);
+    await press(page); await frames(page, 1);
+    ks = await page.evaluate(() => window.skyTimeScale(1 / 60));
+    assert.ok(Math.abs(ks - .3) < .02, 'the shot is shown slow');
+    st = await frames(page, 30);
+    assert.equal(st.state, 'off');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.skySniperRecords), 'dev', '?sniper=all records go to dev');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+    results.push('8 near-first / quick / slow / red blink / auto leave');
     // ---------- phone ----------
     const phone = await open('sniper=all', { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
     const sp = await setup(phone.page);
