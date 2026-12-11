@@ -101,6 +101,10 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     st = await frames(page, 16);
     assert.equal(st.state, 'on', 'scoped after 0.22 s');
     assert.equal(st.target, ids[0], 'picked the one in the middle of the view (past 25 m), not the nearer side one');
+    const aim = await page.evaluate(() => { const g = __skyInternals, e = skySniper.target, cam = g.Se, f = new g.Geom.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+      const off = y => { const dx = e.pos.x - cam.position.x, dy = e.pos.y + y - cam.position.y, dz = e.pos.z - cam.position.z, l = Math.hypot(dx, dy, dz); return Math.acos((dx * f.x + dy * f.y + dz * f.z) / l) * 180 / Math.PI; };
+      return { head: off(1.69), chest: off(1.1) }; });
+    assert.ok(aim.head < .6 && aim.head < aim.chest, 'the scope sits on the head ' + JSON.stringify(aim));
     const fov = await page.evaluate(() => __skyInternals.Se.fov);
     assert.ok(fov < 25, `zoomed (fov ${fov})`);
     const p0 = await page.evaluate(() => [__skyInternals.c.pos.x, __skyInternals.c.pos.z]);
@@ -182,6 +186,11 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     assert.equal(st.state, 'on', 'scoped after 0.12 s (8 frames)');
     assert.equal(st.target, ids[1], 'near-first: the one within 6 m, not the one in the middle');
     let ks = await page.evaluate(() => [0, 1, 2, 3, 4, 5, 6, 7].map(() => window.skyTimeScale(1 / 60)));
+    // bullet-time sound: the world goes through the shared muffle (only when the page's audio runs here)
+    const snd = await page.evaluate(() => new Promise(res => setTimeout(() => { const ctx = __skyInternals.Ut?.ctx, bus = skyDodgeShow?.bus?.();
+      res({ running: ctx?.state === 'running', on: skySniper.sfxOn, lp: bus?.lp.frequency.value, same: bus === skyDodgeShow?.bus?.() }); }, 350)));
+    if (snd.running) { assert.ok(snd.on && snd.lp < 3000 && snd.same, 'muffled while slow, one shared bus ' + JSON.stringify(snd)); }
+    else console.log('  (audio not running here: sound part skipped)', JSON.stringify(snd));
     assert.ok(ks[0] < 1 && Math.abs(ks[7] - .3) < .02, 'the world slows to 0.3 ' + ks);
     const htmlCls = await page.evaluate(() => { __game.frameOnce(1 / 60); return document.documentElement.className; });
     assert.match(htmlCls, /sniper-danger/, 'red blink with a chaser within 5 m');
@@ -194,6 +203,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     assert.equal(st.ammo, 3, 'no round used'); assert.equal(st.guarded, 1);
     ks = await page.evaluate(() => window.skyTimeScale(1 / 60));
     assert.equal(ks, 1, 'and the world is back to speed');
+    assert.equal(await page.evaluate(() => skySniper.sfxOn), false, 'the slow sound stops with the scope');
     // the 2 s cap (real time; the loop is held here, so drive the scale by hand)
     ids = await place(page, [[...at(B.d)]]);
     await press(page); await frames(page, 8);

@@ -14,6 +14,10 @@
 //   3. 覗いた瞬間、6 m 以内に追手がいれば画面の中央ではなく一番近い追手に合わせる（最初の 1 体だけ。後はスワイプで遠くへ）。?srNear=0
 //   4. 覗くまで 0.22 → 0.12 秒。?srQuick=0
 //   どれかを外した（＝既定と違う）ページの記録、?sniper=all のページの記録は channel:dev。
+// 12/12 その 2（本人「SRはヘッドショット狙う前提で。照準が頭になる」「スローなんだから音もマトリックスみたいに」）：
+//   照準は頭（エンジンの頭の当たり箱の中心＝足から 1.69 m。犬は犬の頭の箱）。当たりはヘッドショットの見せ方（頭の血・頭の音・一瞬の止め）。
+//   覗いてスローの間は「弾丸の時間」の音：入りで高さが落ちる風・世界の音がこもって揺れる（かわしの大きいスローと同じ道）・低いうなりと心音。
+//   撃つと銃声は低く遅く、こもらずに鳴り、弾が空気を切る音。等速へ戻るときは上がる風。?srSfx=0 で鳴らさない（音だけ。記録は変わらない）。
 (function (root) {
   'use strict';
   const INDEX = 13;
@@ -34,6 +38,14 @@
 
   // ---------- pure parts (bench/sniper.test.cjs) ----------
   const chest = e => e.dog ? .5 : Math.min(1.5, (e.h || 1.8) * .62);
+  // Head: the centre of the engine's head box (index.html Ud: y + 1.52 .. 1.86 for everyone but dogs, whatever their height),
+  // a dog's from dog-model.js hit(): local (0, .78, -.48) x SCALE, nose toward -Z, turned by its yaw.
+  const HEAD_Y = 1.69, DOG_HEAD = { y: .78, z: -.48 };
+  function headPoint(e, dogScale = 1.1) {
+    if (e.dog) { const k = dogScale, yaw = e.yaw || 0, f = DOG_HEAD.z * k;
+      return { x: e.pos.x + f * Math.sin(yaw), y: e.pos.y + DOG_HEAD.y * k, z: e.pos.z + f * Math.cos(yaw) }; }
+    return { x: e.pos.x, y: e.pos.y + HEAD_Y, z: e.pos.z };
+  }
   const alive = e => !!e && !e.dead && !e.remove && !((e.spawnT || 0) > 0) && !e.stalker;
   // Angle between the view (yaw, pitch) and the direction to a point.
   function angleTo(view, from, to) {
@@ -42,11 +54,11 @@
     return Math.acos(Math.max(-1, Math.min(1, (dx * fx + dy * fy + dz * fz) / l)));
   }
   // Candidates: alive, in range, line of sight from the eye (`clear(from, to)` true when nothing is in the way).
-  function candidates(enemies, eye, clear, range = SNIPER.range) {
+  function candidates(enemies, eye, clear, range = SNIPER.range, dogScale = 1.1) {
     const out = [];
     for (const e of enemies) {
       if (!alive(e)) continue;
-      const p = { x: e.pos.x, y: e.pos.y + chest(e), z: e.pos.z }, d = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
+      const p = headPoint(e, dogScale), d = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
       if (d > range || d < .4 || !clear(eye, p, d)) continue;
       out.push({ enemy: e, point: p, distance: d });
     }
@@ -122,12 +134,12 @@
     return 1 - (1 - SNIPER.slow) * into * back;
   }
 
-  const pure = { SNIPER, INDEX, chest, angleTo, candidates, pickTarget, switchTarget, sideAngle, damageFor, sweepTargets, catchable, nearFirst, guard, slowAt };
+  const pure = { SNIPER, INDEX, chest, angleTo, candidates, pickTarget, switchTarget, sideAngle, damageFor, sweepTargets, catchable, nearFirst, guard, slowAt, headPoint };
   if (typeof module === 'object' && module.exports) { module.exports = pure; return; }
 
   // ---------- page ----------
   const params = new URLSearchParams(location.search);
-  const OPT = { slow: params.get('srSlow') !== '0', guard: params.get('srGuard') !== '0', near: params.get('srNear') !== '0',
+  const OPT = { sfx: params.get('srSfx') !== '0' && params.get('slowSfx') !== 'off', slow: params.get('srSlow') !== '0', guard: params.get('srGuard') !== '0', near: params.get('srNear') !== '0',
     scopeIn: params.get('srQuick') === '0' ? SNIPER.scopeInOld : SNIPER.scopeIn };
   // The page loop multiplies the frame's dt by window.skyTimeScale(real dt) (dodge-show.js sets one; modules load after this file).
   // Keep whatever is set there and multiply ours on top. `sniperScale` is filled in when the page part starts.
@@ -154,7 +166,7 @@
     const V = sky.Geom.Vector3;
     const app = document.getElementById('app');
     const html = document.documentElement;
-    const stats = { scopes: 0, shots: 0, kills: 0, bossHits: 0, swept: 0, cancelled: 0, missed: 0, guarded: 0, nearPicks: 0, slowReal: 0 };
+    const stats = { scopes: 0, shots: 0, kills: 0, bossHits: 0, swept: 0, cancelled: 0, missed: 0, guarded: 0, nearPicks: 0, slowReal: 0, heads: 0, sfx: 0 };
     let state = 'off';            // off | in | on | after
     let t = 0, queued = -1, target = null, lostT = 0, switchT = 0, mouseAcc = 0, mouseT = 0;
     let view = { yaw: 0, pitch: 0 }, fromPos = new V(), fromFov = 70, eyePos = new V();
@@ -204,7 +216,9 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
     const holding = () => (U.weapon | 0) === INDEX && U.gunOn;
     const eye = out => out.set(c.pos.x, c.pos.y + (c.eye || 1.62) - .05, c.pos.z);
     const clear = (from, to, d) => !sky.raycast(from.x, from.y, from.z, (to.x - from.x) / d, (to.y - from.y) / d, (to.z - from.z) / d, Math.max(.01, d - .45));
-    const list = () => candidates(Jt, eye(eyePos), clear);
+    const dogScale = () => root.skyDogModel?.SCALE || 1.1;
+    const aimAt = e => { const p = headPoint(e, dogScale()); return new V(p.x, p.y, p.z); };
+    const list = () => candidates(Jt, eye(eyePos), clear, SNIPER.range, dogScale());
     const look = p => { eye(eyePos); const dx = p.x - eyePos.x, dy = p.y - eyePos.y, dz = p.z - eyePos.z;
       return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }; };
     const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -243,7 +257,7 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
     function leave(cancelled) {
       if (state === 'off') return;
       if (cancelled && state !== 'after') stats.cancelled++;
-      state = 'off'; target = null; queued = -1; appliedK = 1;
+      state = 'off'; target = null; queued = -1; appliedK = 1; sfxStop();
       flag(html, 'sniper-scope', false); flag(html, 'sniper-danger', false);
       scope.style.opacity = '0'; flag(frame, 'locked', false); flag(frame, 'drop', false);
       Se.fov = fromFov; Se.updateProjectionMatrix();
@@ -258,7 +272,7 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
       const dir = new V(-Math.sin(view.yaw) * Math.cos(view.pitch), Math.sin(view.pitch), -Math.cos(view.yaw) * Math.cos(view.pitch));
       let end = null, hitEnemy = null;
       if (target && alive(target.enemy)) {
-        const e = target.enemy, p = new V(e.pos.x, e.pos.y + chest(e), e.pos.z), d = p.distanceTo(eyePos);
+        const e = target.enemy, p = aimAt(e), d = p.distanceTo(eyePos);
         if (clear(eyePos, p, d)) { hitEnemy = e; end = p; dir.copy(p).sub(eyePos).normalize(); }
       }
       if (!end) {
@@ -266,6 +280,7 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
         end = eyePos.clone().addScaledVector(dir, h ? h.t : SNIPER.range);
         stats.missed++;
       }
+      if (OPT.slow && !sfx) sfxStart(true);   // the shot is always shown slow: be in slow sound before the gun sounds
       Tt.hg();
       try { root.skyHumanView?.noteShot?.(); } catch {}
       const muzzle = eyePos.clone().addScaledVector(dir, .6).add(new V(0, -.12, 0));
@@ -287,6 +302,7 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
         e.vel.x = hx * SNIPER.knock; e.vel.z = hz * SNIPER.knock; e.vel.y = Math.max(e.vel.y || 0, SNIPER.lift);
         if (e.dead) stats.kills++;
       } else stats.bossHits++;
+      stats.heads++;
       try { root.__gunFx?.hit(true, point, e, dir); } catch {}
       Tt.hit?.();
       // Sweep: the flying body pushes the ones behind it, when it gets there.
@@ -308,6 +324,88 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
           s.connect(b); b.connect(g); g.connect(master); s.start(ctx.currentTime + at);
         }
       } catch {}
+    }
+
+    // ---- bullet-time sound (12/12) ----
+    // The world goes through the dodge show's muffle (skyDodgeShow.bus(): master -> low-pass + wobble), our own voices go to its
+    // dry input (not muffled). Without the dodge show (?dodgeShow=0) the voices play on the master and nothing is muffled.
+    const SFX = { cutoff: 900, wet: .55, world: .6, into: .15, back: .3, beat: .9 };
+    let sfx = null, noise = null;
+    const noiseOf = ctx => { if (!noise || noise.sampleRate !== ctx.sampleRate) { noise = ctx.createBuffer(1, ctx.sampleRate * 1.2 | 0, ctx.sampleRate);
+      const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return noise; };
+    function audio() {
+      const ctx = sky.Ut?.ctx, master = sky.Ut?.master;
+      if (!OPT.sfx || !ctx || !master || ctx.state !== 'running') return null;
+      let bus = null; try { bus = root.skyDodgeShow?.bus?.() || null; } catch {}
+      return { ctx, master, bus, out: bus ? bus.dry : master };
+    }
+    const env = (g, at, peak, attack, len) => { g.setValueAtTime(1e-4, at); g.exponentialRampToValueAtTime(peak, at + attack); g.exponentialRampToValueAtTime(1e-4, at + len); };
+    function whoosh(a, at, from, to, len, peak, q = 2.2) {
+      const n = a.ctx.createBufferSource(), bp = a.ctx.createBiquadFilter(), g = a.ctx.createGain();
+      n.buffer = noiseOf(a.ctx); bp.type = 'bandpass'; bp.Q.value = q;
+      bp.frequency.setValueAtTime(from, at); bp.frequency.exponentialRampToValueAtTime(to, at + len);
+      env(g.gain, at, peak, Math.min(.08, len * .3), len); n.connect(bp); bp.connect(g); g.connect(a.out); n.start(at); n.stop(at + len + .03);
+    }
+    function thump(a, at, peak) {
+      const o = a.ctx.createOscillator(), g = a.ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(62, at); o.frequency.exponentialRampToValueAtTime(36, at + .15);
+      env(g.gain, at, peak, .012, .17); o.connect(g); g.connect(a.out); o.start(at); o.stop(at + .22);
+    }
+    // Into slow time. `light`: already in the middle of something (slow again for the shot): no falling sweep.
+    function sfxStart(light) {
+      const a = audio(); if (!a || sfx) return;
+      const { ctx, bus } = a, t = ctx.currentTime;
+      sfx = { a, beatAt: t + .35, drones: [] };
+      try {
+        if (bus) {
+          bus.dry.gain.setValueAtTime(a.master.gain.value, t);
+          const f = bus.lp.frequency; f.cancelScheduledValues(t); f.setValueAtTime(Math.max(200, f.value), t); f.exponentialRampToValueAtTime(SFX.cutoff, t + SFX.into);
+          bus.wet.gain.cancelScheduledValues(t); bus.wet.gain.setValueAtTime(bus.wet.gain.value, t); bus.wet.gain.linearRampToValueAtTime(SFX.wet, t + SFX.into + .05);
+          bus.world.gain.cancelScheduledValues(t); bus.world.gain.setValueAtTime(bus.world.gain.value, t); bus.world.gain.linearRampToValueAtTime(SFX.world, t + SFX.into + .05);
+        }
+        if (!light) whoosh(a, t, 3200, 240, .45, .14);
+        // Falling saws that settle into a low hum while the world is slow.
+        for (const det of [-9, 11]) {
+          const o = ctx.createOscillator(), lo = ctx.createBiquadFilter(), g = ctx.createGain();
+          o.type = 'sawtooth'; o.detune.value = det; o.frequency.setValueAtTime(light ? 60 : 196, t); o.frequency.exponentialRampToValueAtTime(46, t + (light ? .1 : .5));
+          lo.type = 'lowpass'; lo.Q.value = 4; lo.frequency.setValueAtTime(light ? 400 : 1800, t); lo.frequency.exponentialRampToValueAtTime(220, t + .5);
+          g.gain.setValueAtTime(1e-4, t); g.gain.exponentialRampToValueAtTime(.075, t + .05); g.gain.exponentialRampToValueAtTime(.03, t + .7);
+          o.connect(lo); lo.connect(g); g.connect(a.out); o.start(t); sfx.drones.push({ o, g });
+        }
+        stats.sfx = (stats.sfx || 0) + 1;
+      } catch {}
+    }
+    // Back to speed: the muffle opens, the hum fades, a rising sweep.
+    function sfxStop() {
+      if (!sfx) return;
+      const { a, drones } = sfx; sfx = null;
+      try {
+        const { ctx, bus } = a, t = ctx.currentTime, end = t + SFX.back;
+        if (bus) {
+          const f = bus.lp.frequency; f.cancelScheduledValues(t); f.setValueAtTime(Math.max(200, f.value), t); f.exponentialRampToValueAtTime(20000, end);
+          bus.wet.gain.cancelScheduledValues(t); bus.wet.gain.setValueAtTime(bus.wet.gain.value, t); bus.wet.gain.linearRampToValueAtTime(0, end);
+          bus.world.gain.cancelScheduledValues(t); bus.world.gain.setValueAtTime(bus.world.gain.value, t); bus.world.gain.linearRampToValueAtTime(1, end);
+        }
+        for (const { o, g } of drones) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(1e-4, g.gain.value), t); g.gain.exponentialRampToValueAtTime(1e-4, t + .2); o.stop(t + .25); }
+        whoosh(a, t, 350, 2600, SFX.back + .06, .12, 1.2);
+        const o = ctx.createOscillator(), lo = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(330, end);
+        lo.type = 'lowpass'; lo.frequency.value = 1400; env(g.gain, t, .08, SFX.back * .6, SFX.back + .04);
+        o.connect(lo); lo.connect(g); g.connect(a.out); o.start(t); o.stop(end + .08);
+      } catch {}
+    }
+    // Each frame while slow: a heartbeat every 0.9 s (real).
+    function sfxFrame() {
+      if (!sfx) return;
+      const t = sfx.a.ctx.currentTime;
+      if (t >= sfx.beatAt - .06) { try { thump(sfx.a, sfx.beatAt - .12, .18); thump(sfx.a, sfx.beatAt, .24); } catch {} sfx.beatAt += SFX.beat; }
+    }
+    // The shot in slow time (enhancements.js playSniper asks): lower, slower, not muffled; plus the round cutting the air.
+    function shotSound() {
+      if (!OPT.slow || !sfx) return null;
+      const a = sfx.a;
+      try { const t = a.ctx.currentTime; whoosh(a, t + .02, 2400, 420, .75, .2, 5); thump(a, t, .3); } catch {}
+      return { rate: .62, out: a.out, gain: .85 };
     }
 
     // ---- input ----
@@ -401,7 +499,7 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
         const e = target.enemy;
         if (!alive(e)) target = null;
         else {
-          eye(eyePos); const p = new V(e.pos.x, e.pos.y + chest(e), e.pos.z), d = p.distanceTo(eyePos);
+          eye(eyePos); const p = aimAt(e), d = p.distanceTo(eyePos);
           target.point = p; target.distance = d;
           if (d > SNIPER.range || !clear(eyePos, p, d)) { lostT += dt; if (lostT >= SNIPER.lostSight) target = null; } else lostT = 0;
         }
@@ -433,11 +531,13 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
     }
     // World speed while scoped (the page loop calls this with the real dt, before the frame runs).
     sniperScale = realDt => {
-      if (!OPT.slow || state === 'off' || !playing()) { appliedK = 1; return 1; }
+      if (!OPT.slow || state === 'off' || !playing()) { appliedK = 1; sfxStop(); return 1; }
       const d = Math.min(.05, Math.max(0, +realDt || 0));
       slowT += d;
       appliedK = slowAt(slowT, state === 'after');
       stats.slowReal += d * (1 - appliedK);
+      if (appliedK < .98) { if (!sfx) sfxStart(state === 'after' || slowT > SNIPER.slowIn * 3); sfxFrame(); }
+      else if (sfx && slowT > SNIPER.slowIn) sfxStop();
       return appliedK;
     };
     // Hook into the frame: the game calls skyHumanView.update after its own camera (bd), then renders.
@@ -481,7 +581,7 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
     // Getters stay live (Object.assign would copy them once as plain values).
     root.skySniper = Object.assign({
       get state() { return state; }, get target() { return target?.enemy || null; }, stats, enter, leave, fire, switchTo,
-      resetStats, step, camera, options: OPT, get slowT() { return slowT; }, get appliedK() { return appliedK; },
+      resetStats, step, camera, shotSound, options: OPT, get sfxOn() { return !!sfx; }, get slowT() { return slowT; }, get appliedK() { return appliedK; },
     }, pure);
     // Pages played with a non-default sniper rule (or every crate an SR) keep their records out of the ranking.
     const tuned = ['srSlow', 'srGuard', 'srNear', 'srQuick'].some(k => params.has(k)) || params.get('sniper') === 'all';

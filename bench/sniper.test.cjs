@@ -82,6 +82,15 @@ assert.ok(!S.catchable(z(0, 0, 0, { act: { kind: 'descent' } })));
   assert.equal(S.slowAt(5, true), .3, 'the shot is shown slow even after the 2 s');
   assert.ok(S.SNIPER.scopeIn <= .12 && S.SNIPER.scopeInOld === .22);
 }
+// 12/12 headPoint: the centre of the engine's head box (1.52..1.86 m), a dog's head box in front of it along its yaw
+{
+  assert.deepEqual(S.headPoint(z(2, 3, 4)), { x: 2, y: 3 + 1.69, z: 4 });
+  assert.deepEqual(S.headPoint(z(0, 0, 0, { h: 2.4, boss: true })).y, 1.69, 'the boss too: the engine box does not grow');
+  const dog = S.headPoint(z(0, 0, 0, { dog: true, yaw: Math.PI / 2 }), 1.1);
+  assert.ok(Math.abs(dog.x + .528) < 1e-9 && Math.abs(dog.z) < 1e-9 && Math.abs(dog.y - .858) < 1e-9, 'dog head ahead of its body ' + JSON.stringify(dog));
+  const [c] = S.candidates([z(0, 0, -20)], eye, open);
+  assert.ok(Math.abs(c.point.y - 1.69) < 1e-9, 'the scope aims at the head');
+}
 console.log('sniper.test: ok');
 // weapon-drops.js: which timed crate is SR
 import('../weapon-drops.js').then(W => {
