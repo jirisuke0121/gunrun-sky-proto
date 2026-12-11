@@ -152,6 +152,14 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   let cool = Number.isFinite(askedCool) ? Math.max(0, Math.min(PARRY.coolMax, askedCool)) : PARRY.cool;   // ?parryCool=0〜12（見比べ・測定用）
   // 12/11 から既定は延ばさない（本人「やればやるほど交わすのが難しくなる仕様はやめたい」）。`?parryCamp=1` で前（同じ所で続けると 3 → 6 → 9 → 12 s。見比べ・測定用）。
   const campOn = query.get('parryCamp') === '1';
+  // 12/11 から既定：赤で技が決まったら待ちを付けない（本人「クールタイムは赤になって技が決まれば減らないでいいんじゃないかな」）。オレンジは今までの cool（3 s）。
+  // 測定（模型 16 回ずつ）：ハードで走って赤を狙う人は噛まれる回数がほぼ半分（5.3 → 2.1）。ノーマルで止まったまま赤だけ合わせる人が 2 分持つ回は 5 → 10（完璧な人）。
+  // 待ちの長さを変えても分けられなかった（1.5 秒・1 秒も同じ）。居座りは camp-rush.js 側で見る。
+  // `?parryRedCool=秒` で赤の待ちをこの秒数に（3 で前＝赤もオレンジと同じ）、空中の赤だけ別なら `?parryRedCoolAir=秒`。付けたページの記録は channel:dev。
+  const askedRedCool = parseFloat(query.get('parryRedCool')), askedRedCoolAir = parseFloat(query.get('parryRedCoolAir'));
+  const clampCool = v => Math.max(0, Math.min(PARRY.coolMax, v));
+  const redCool = Number.isFinite(askedRedCool) ? clampCool(askedRedCool) : 0;
+  const redCoolAir = Number.isFinite(askedRedCoolAir) ? clampCool(askedRedCoolAir) : redCool;
   // 練習場の「かわし・空中キック」（practice.js）：練習中は噛まれても痛くない（c.invuln が無限）ので、その無敵では合図を止めない。
   // 同じ所で練習し続けるので、居座りの待ちの延びも掛けない（待ちは cool のまま）。
   const drill = () => window.skyPractice?.drill === true;
@@ -446,7 +454,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     if (!A.tryDodge(v.attacker, { manual: true, red: tier === 'red', floorOnly: tier === 'orange' })) { last = 'blocked'; stats.blocked++; setRes(last); return false; }
     stats.parries++; if (v.early) stats.early++;
     lastTier = tier; if (tier) stats[tier]++; if (tier === 'red' && A.flightInfo?.up) stats.redUp++;
-    spend(at);
+    spend(at, tier);
     if (!cue || cue.z !== v.attacker) cue = { z: v.attacker, start: ce(), biteAt: ce() + (v.attacker.atkT || windup), hit: false };
     hitCue(); tone([[1500, 2400, .09, .12], [2250, 3300, .05, .18, 'sine']]);
     document.body.dataset.skyParry = JSON.stringify({ parries: stats.parries, last, tier: lastTier });
@@ -454,8 +462,9 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   }
 
   // ゲージを空にする（合わせたかわし・空中キック）。at：技で動く前の所（同じ所で続けたら待ちが延びる）。
-  function spend(at) {
-    const w = parryWait(cool, campOn && !drill() ? streak : null, at, ce()); streak = w.streak; coolWait = Math.max(.05, w.wait); coolUntil = ce() + w.wait; stats.camp = Math.max(stats.camp || 0, streak.n);
+  function spend(at, tier = null, air = false) {
+    const mine = tier === 'red' ? (air ? redCoolAir : redCool) : null;
+    const w = parryWait(mine ?? cool, campOn && !drill() ? streak : null, at, ce()); streak = w.streak; coolWait = Math.max(.05, w.wait); coolUntil = ce() + w.wait; stats.camp = Math.max(stats.camp || 0, streak.n);
   }
   // ゲージ（0..1、1＝使える）：合わせたかわし・空中キックの後の待ち。auto-dodge.js がスキル欄の左に描く。
   // 空振りの待ちは出さない（追手のそばで跳ぶたびにゲージが揺れる。パルクールでは追手のそばでいつも跳ぶ）。空振りは床での「合わせた」だけを止める。
@@ -503,7 +512,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     note('air');
     stats.airKicks = (stats.airKicks || 0) + 1; last = 'air'; lastTier = tier;
     if (tier) stats[tier]++; if (tier === 'red') { stats.redAir++; if (A.flightInfo?.up) stats.redUp++; }
-    spend(at);
+    spend(at, tier, true);
     if (!cue || cue.z !== target) cue = { z: target, start: now, biteAt: now + .01, hit: false };
     hitCue(); tone([[1500, 2400, .09, .12], [2250, 3300, .05, .18, 'sine']]);
     document.body.dataset.skyParry = JSON.stringify({ parries: stats.parries, airKicks: stats.airKicks, last, tier: lastTier });
@@ -568,7 +577,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   // 既定と違う決まりで遊んだページの記録は channel:dev（本番のランキングに混ぜない。AGENTS.md 1 章）：
   // 判定を切った（`?parry=0`・入口で切り替えた）、押さなければ自動のかわし（`?dodgeAuto=1`）、構え・予告・待ちの長さを変えた（`?parryWindup=` など）。
   // 既定の判定（12/08 から）で遊んだ記録は、ふつうにランキングへ（版は上げていない＝本人の判断）。
-  const tuned = ['parryWindup', 'parryPre', 'parryCool', 'parryCamp', 'parryRed', 'dodgeAuto', 'redOver'].some(k => query.has(k));
+  const tuned = ['parryWindup', 'parryPre', 'parryCool', 'parryRedCool', 'parryRedCoolAir', 'parryCamp', 'parryRed', 'dodgeAuto', 'redOver'].some(k => query.has(k));
   let guarded = false;
   function guardRecords() {
     if (guarded) return;

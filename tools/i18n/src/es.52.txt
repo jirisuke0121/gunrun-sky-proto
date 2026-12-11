@@ -1,0 +1,22 @@
+# 2026-12-11 disparo manual / carteles de la zona de práctica
+1099 Después de recoger un arma, toca el botón de la bala. La puntería es automática
+1100 Después de recoger un arma, haz clic izquierdo. La puntería es automática
+1101 La puntería y el cuchillo son automáticos
+1102 Clic izquierdo
+1103 Disparar (después de recoger un arma)
+1104 Sobrevive a los zombis hasta el amanecer. Tú te mueves y eliges la ruta de escape; dispara con las armas que recojas para ganar tiempo y huir.
+1105 Escapa de los zombis durante 2 minutos. Tú te mueves y eliges la ruta de escape; dispara con las armas que recojas para ganar tiempo y huir.
+1106 Recoge un arma y dispara
+1107 Recoge un arma de una caja de armas y usa
+1108 para disparar (la puntería es automática).
+1109 Recoge un arma de una caja de armas y toca el botón de la bala para disparar (la puntería es automática).
+1110 El botón Onda de choque lanza por los aires a los zombis cercanos
+1111 Recorrido completo
+1112 Esquiva y patada aérea
+1113 Cadena de barras
+1114 Camino de vuelta del circuito
+1115 Carrera por pared (práctica)
+1116 Impulso
+1117 Trepar
+1118 Patada en la pared
+1119 Escalera

@@ -32,7 +32,7 @@
   // is up - not "2 minutes" (read as a time limit) and not "escape" (read as "find the exit"). The canyon (no dawn.js)
   // and ?dawn=0 keep the old wording.
   const dawn = !!window.skyDawn?.themed;
-  const DAWN_LEAD = '夜明けまで、ゾンビから生き延びよう。自分で移動して逃げ道を選び、銃の自動照準・射撃で逃げる時間を作ります。';
+  const DAWN_LEAD = '夜明けまで、ゾンビから生き延びよう。自分で移動して逃げ道を選び、拾った銃で撃って逃げる時間を作ります。';
   const state = () => { try { return JSON.parse(read(STORE) || 'null') || {}; } catch { return {}; } };
   const saveState = patch => write(STORE, JSON.stringify({ at: new Date().toISOString(), ...state(), ...patch }));
   const savedName = () => { const value = read(NAME); return value ? names.normalize(value) : ''; };
@@ -46,14 +46,14 @@
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'onbTitle');
   root.innerHTML = `<div class="onb-card">
     <header><p class="onb-kicker">GUNRUN · PARKOUR SURVIVAL</p><h2 id="onbTitle">コツ</h2>
-      <p class="onb-lead" data-for="again">${dawn ? DAWN_LEAD : '2分間、ゾンビから逃げ切ろう。自分で移動して逃げ道を選び、銃の自動照準・射撃で逃げる時間を作ります。'}</p>
+      <p class="onb-lead" data-for="again">${dawn ? DAWN_LEAD : '2分間、ゾンビから逃げ切ろう。自分で移動して逃げ道を選び、拾った銃で撃って逃げる時間を作ります。'}</p>
       <p class="onb-lead" data-for="name">ランキングに表示される名前です。あとからでも決められます。</p>
       <p class="onb-lead" data-for="need">ランキングに記録するため、ニックネームを決めてください。</p></header>
     <ol class="onb-steps">
       <li><b>走る・跳ぶ</b><span class="onb-pc"><kbd>W A S D</kbd> 移動　<kbd>Space</kbd> ジャンプ　<kbd>Q</kbd> 技（フック・爆破）　<kbd>E</kbd> スライド</span><span id="onbTouchMove" class="onb-touch">左側に指を置き、上へずらして押したまま前進。離すと停止。「ジャンプ」で跳ぶ</span></li>
       <li><b id="onbLookTitle">視点を回す</b><span id="onbPcLook" class="onb-pc"><kbd>マウス</kbd> で視点を動かす</span><span id="onbTouchLook" class="onb-touch"></span></li>
       <li><b>技で引き離す</b><span class="onb-pc">壁走り・縁つかみ・はしご・ジップラインに加えて、<kbd>Q</kbd> でフック</span><span class="onb-touch">壁走り・縁つかみ・はしご・ジップラインに加えて、画面の輪をタップでフック</span></li>
-      <li><b>銃は自動</b><span class="onb-pc">近い敵を自動で狙って撃ちます。<kbd>1</kbd> の衝撃玉で周りのゾンビを吹き飛ばし、<kbd>2</kbd> の分身でおびき寄せます</span><span class="onb-touch">近い敵を自動で狙って撃ちます。「衝撃玉」ボタンで周りのゾンビを吹き飛ばせます</span></li>
+      <li><b>銃は拾って撃つ</b><span class="onb-pc">武器箱で銃を拾い、<kbd>クリック</kbd> で撃つ（照準は自動）。<kbd>1</kbd> の衝撃玉で周りのゾンビを吹き飛ばし、<kbd>2</kbd> の分身でおびき寄せます</span><span class="onb-touch">武器箱で銃を拾い、弾丸のボタンで撃つ（照準は自動）。「衝撃玉」ボタンで周りのゾンビを吹き飛ばせます</span></li>
     </ol>
     <section class="onb-tips" aria-label="コツ"><ul id="onbTipList" class="onb-tip-list"></ul>
       <div class="onb-tip-view"><div id="onbTipStage" class="onb-tip-stage"></div><p id="onbTipCap" class="onb-tip-cap" aria-live="off"></p></div></section>

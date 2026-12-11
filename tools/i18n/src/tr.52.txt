@@ -1,0 +1,22 @@
+# 2026-12-11 elle ateş / antrenman alanı tabelaları
+1099 Silah aldıktan sonra mermi düğmesine dokun. Nişan otomatik
+1100 Silah aldıktan sonra sol tıkla. Nişan otomatik
+1101 Nişan ve bıçak otomatiktir
+1102 Sol tık
+1103 Ateş (silah aldıktan sonra)
+1104 Şafağa kadar zombilerden hayatta kal. Sen hareket eder, kaçış rotasını seçersin; kaçmak için zaman kazanmak üzere aldığın silahlarla ateş et.
+1105 Zombilerden 2 dakika kaç. Sen hareket eder, kaçış rotasını seçersin; kaçmak için zaman kazanmak üzere aldığın silahlarla ateş et.
+1106 Silahı al, sonra ateş et
+1107 Silah sandığından bir silah al ve
+1108 ile ateş et (nişan otomatik).
+1109 Silah sandığından bir silah al ve ateş etmek için mermi düğmesine dokun (nişan otomatik).
+1110 Şok dalgası düğmesi yakındaki zombileri savurur
+1111 Tam parkur
+1112 Kaçınma ve havada tekme
+1113 Bar zinciri
+1114 Tur dönüş yolu
+1115 Duvar koşusu (antrenman)
+1116 Atılma
+1117 Tırman
+1118 Duvar tekmesi
+1119 Merdiven

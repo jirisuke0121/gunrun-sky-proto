@@ -1097,6 +1097,27 @@
 1096	木箱から遠かった。マークに立ってから	Too far from the crates. Stand on the marker first
 1097	木箱から、ジャンプで降りる	Jump down from the crate
 1098	縁では止まります。降りるときはジャンプ	You stop at edges. Jump to get down
+1099	銃を拾ったら弾丸のボタン。照準は自動	After picking up a gun, tap the bullet button. Aiming is automatic
+1100	銃を拾ったら左クリック。照準は自動	After picking up a gun, left-click. Aiming is automatic
+1101	照準とナイフは自動です	Aiming and the knife are automatic
+1102	左クリック	Left-click
+1103	射撃（銃を拾ったら）	Shoot (after picking up a gun)
+1104	夜明けまで、ゾンビから生き延びよう。自分で移動して逃げ道を選び、拾った銃で撃って逃げる時間を作ります。	Survive the zombies until dawn. You move and choose the escape route; shoot with the guns you pick up to buy time to get away.
+1105	2分間、ゾンビから逃げ切ろう。自分で移動して逃げ道を選び、拾った銃で撃って逃げる時間を作ります。	Escape the zombies for 2 minutes. You move and choose the escape route; shoot with the guns you pick up to buy time to get away.
+1106	銃は拾って撃つ	Pick up a gun, then shoot
+1107	武器箱で銃を拾い、	Grab a gun from a weapon crate and
+1108	で撃つ（照準は自動）。	to shoot (aiming is automatic).
+1109	武器箱で銃を拾い、弾丸のボタンで撃つ（照準は自動）。	Grab a gun from a weapon crate and tap the bullet button to shoot (aiming is automatic).
+1110	「衝撃玉」ボタンで周りのゾンビを吹き飛ばせます	The Shockwave button blasts nearby zombies away
+1111	連続コース	Full course
+1112	かわし・空中キック	Dodge & air kick
+1113	鉄棒連続	Bar chain
+1114	周回の戻り道	Loop return path
+1115	練習場の壁走り	Practice wall-run
+1116	ダッシュ	Dash
+1117	よじ登り	Climb up
+1118	壁蹴り	Wall kick
+1119	はしご	Ladder
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left
