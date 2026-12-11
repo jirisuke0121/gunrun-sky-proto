@@ -322,6 +322,10 @@ function updateMotion(dt, speed) {
   else if (speed > .2) next = groundClip;
   else if (reload > 0) next = 'reload';
   else if (shotTime < .24) next = 'shoot';
+  // 素手の爆破ジャンプ（12/11、blast-barrels.js の knifePose）：缶の上で突き立てる間は着地の沈みの形で膝を曲げる。
+  const knifeStab = window.skyBlastBarrels?.knifePose?.() || null;
+  const knifeCrouch = knifeStab && knifeStab.stage !== 'raise' && motion.clips.parkourRoll ? knifeStab.crouch : -1;
+  if (knifeCrouch >= 0) next = 'knifeCrouch';
   // Air trick (air-trick.js): a second jump press mid-jump spins the body only. Read after the game step,
   // so presses that a wall jump, zip line or hook already used never reach it.
   // Zombie vault (zombie-vault.js): the stomp's launch, shown as a vault over the zombie (a cartwheel when timed to its attack).
@@ -349,7 +353,7 @@ function updateMotion(dt, speed) {
     }
   } else { mantleLedge = null; mantleKind = 'pull'; mantleStart = 0; }
   const special = next === 'mantle' && mantleKind === 'hop' ? 'parkourVault' : next === 'wallrun' ? (wallFrame.side < 0 ? 'parkourWallLeft' : 'parkourWallRight')
-    : { roll: 'parkourRoll', landing: 'parkourLand', vault: 'parkourVault', mantle: 'parkourMantle', catch: 'parkourCatch', hang: 'parkourCatch', jump: 'parkourJump', hook: 'parkourJump', zip: 'parkourJump', glide: 'parkourJump', rope: 'parkourSwing', dive: 'parkourSwing', blast: 'parkourSwing', swing: 'parkourSwing', gripSlip:'parkourGripSlip',swingFall:'parkourGripSlip',swingFlight: 'parkourSwingFlight' }[next];
+    : { roll: 'parkourRoll', knifeCrouch: 'parkourRoll', landing: 'parkourLand', vault: 'parkourVault', mantle: 'parkourMantle', catch: 'parkourCatch', hang: 'parkourCatch', jump: 'parkourJump', hook: 'parkourJump', zip: 'parkourJump', glide: 'parkourJump', rope: 'parkourSwing', dive: 'parkourSwing', blast: 'parkourSwing', swing: 'parkourSwing', gripSlip:'parkourGripSlip',swingFall:'parkourGripSlip',swingFlight: 'parkourSwingFlight' }[next];
   const flipping = next === 'swingFlight' && c.swingFlight.perfect && c.swingFlight.flipDuration > 0;
   // 自動のかわしの技（決めポーズの層がある端末）は技ごとのクリップ（human-dodge.js の DODGE_MOVES）。無ければ今までの乗り越えの姿勢。
   const moveClip = next === 'zvault' && vault?.moveClip && motion.clips[vault.moveClip] ? vault.moveClip : null;
@@ -357,7 +361,7 @@ function updateMotion(dt, speed) {
   // かかって、技の決めポーズ・ゾンビ越えがどれも前転（parkourRoll）になっていた。括弧で元の優先順に戻す。
   let selected = moveClip || (next === 'zvault' ? (motion.clips.parkourVault ? 'parkourVault' : 'jump')
     : (flipping || next === 'trick') ? 'parkourRoll'
-    : (next === 'roll' || next === 'swing' || next==='gripSlip'||next==='swingFall'||next === 'swingFlight' || parkourRunEnabled) && motion.clips[special] ? special : next);
+    : (next === 'roll' || next === 'knifeCrouch' || next === 'swing' || next==='gripSlip'||next==='swingFall'||next === 'swingFlight' || parkourRunEnabled) && motion.clips[special] ? special : next);
   if (selected === 'idle' && unarmedIdleOn) selected = 'unarmedIdle';
   if ((next === 'hook' || next === 'zip' || next === 'glide' || next === 'rope' || next === 'dive' || next === 'blast' || next === 'hang') && !motion.clips[selected]) selected = 'jump';
   const ledgeAction = next === 'swing' || next==='gripSlip'||next === 'vault' || next === 'mantle' || next === 'catch';
@@ -372,6 +376,7 @@ function updateMotion(dt, speed) {
   if (document.body.dataset.skyHumanDodgeClip !== (moveClip || '')) document.body.dataset.skyHumanDodgeClip = moveClip || '';
   if (next === 'roll') clipTime = info.duration * rollTuck(landingRoll.phase);
   else if (next === 'landing') clipTime = LANDING_SECONDS - landTime;
+  else if (next === 'knifeCrouch') clipTime = info.duration * KNIFE_SQUAT * knifeCrouch;
   else if (next === 'swing') clipTime = info.duration * Math.max(0, Math.min(1, (c.swing.angle + 1.15) / 2.3));
   else if (next==='gripSlip'||next==='swingFall')clipTime=info.duration*Math.min(1,(c.swing?.slipAge??c.swingFall?.age??0)/GRIP_SLIP_SECONDS);
   else if (next === 'trick') clipTime = info.duration * trick.tuck;
@@ -540,6 +545,56 @@ function updateMotion(dt, speed) {
 const aimPoint = new Vector3(), aimOrigin = new Vector3(), aimDirection = new Vector3(), aimHand = new Vector3(), aimSupport = new Vector3(), aimPalm = new Vector3();
 const bore = new Vector3(), gunMuzzle = new Vector3(), actualDirection = new Vector3();
 const doorTarget = new Vector3(), doorLean = new Vector3();
+// 素手の爆破ジャンプのナイフ（12/11）：一人称の手のナイフと同じモデル（assets/knife-meshy-low.glb）を、三人称の右手に持たせる。
+// モデルは長さ 1.9（−X が刃先・+X が柄）。原点＝握りで、刃が −Y を向くように置き、握りの向きは刃の向きで決める。
+let blastKnife = null, blastKnifeLoading = false;
+const knifeDir = new Vector3(), knifeDown = new Vector3(0, -1, 0), knifePalm = new Vector3(), knifeReach = new Vector3();
+const KNIFE_SQUAT = +(viewQuery?.get?.('knifeSquat') ?? '') || .6;   // how far into the roll's tuck frame the stab crouches
+const KNIFE_DROP = +(viewQuery?.get?.('knifeDrop') ?? '') || .55;   // metres per full tuck
+const KNIFE_ARM = Math.hypot(.15, .39, .03) + Math.hypot(.095, .358, .041);   // shoulder→elbow + elbow→hand of human-aim.js (model units)
+function blastKnifeModel() {
+  if (blastKnife || blastKnifeLoading) return blastKnife;
+  blastKnifeLoading = true;
+  loader.load('./assets/knife-meshy-low.glb', gltf => {
+    const pivot = new Group(), root = gltf.scene;
+    pivot.name = 'Blast knife (third person)';
+    root.scale.setScalar(.19);                 // 1.9 -> 0.36 m (a little large, to read at chase distance)
+    root.rotation.z = Math.PI / 2;             // blade (-X) -> -Y
+    root.position.y = -.12;                    // the grip (+0.6 on X) to the pivot
+    root.traverse(child => { if (child.isMesh) { child.castShadow = false; child.frustumCulled = false; } });
+    pivot.add(root); pivot.visible = false; world.add(pivot);
+    blastKnife = pivot;
+  }, undefined, () => {});
+  return null;
+}
+function updateKnifePose() {
+  const pose = window.skyBlastBarrels?.knifePose?.();
+  if (!pose || !aimRig || !holder || !model) return false;
+  holder.updateMatrixWorld(true);
+  doorTarget.set(pose.hand[0], pose.hand[1], pose.hand[2]);
+  model.worldToLocal(doorTarget);
+  // The chest turns toward the hand only part way (a full turn folds the body over the lid), and the hand stops at
+  // arm's length; the knife is drawn at the hand the arm actually reaches, so it never floats away from the fist.
+  aimRig.prepare(doorTarget.toArray(), pose.weight * (.9 - .25 * pose.crouch), pose.weight * pose.lean);
+  const roots = aimRig.shoulders();
+  knifeReach.set(roots[0][0], roots[0][1], roots[0][2]);
+  const span = doorTarget.distanceTo(knifeReach), reach = KNIFE_ARM * .97;
+  if (span > reach) doorTarget.sub(knifeReach).multiplyScalar(reach / span).add(knifeReach);
+  const left = [roots[1][0] + .04, roots[1][1] - .5, roots[1][2] + .16 + .25 * pose.crouch];
+  knifeDir.set(pose.blade[0], pose.blade[1], pose.blade[2]).normalize();
+  knifePalm.copy(knifeDir).transformDirection(aimInverse.copy(model.matrixWorld).invert());
+  const error = aimRig.apply([doorTarget.toArray(), left], knifePalm.toArray(), pose.weight);
+  const knife = blastKnifeModel();
+  if (knife) {
+    knife.visible = pose.weight > .3;
+    knife.position.copy(doorTarget); model.localToWorld(knife.position);
+    knife.quaternion.setFromUnitVectors(knifeDown, knifeDir);
+  }
+  setData('skyHumanAction', 'blastKnife');
+  setData('skyHumanBlastKnife', pose.stage);
+  document.body.dataset.skyHumanKnifeReachError = ((error || 0) * holder.scale.x).toFixed(4);
+  return true;
+}
 // The two swing ropes (rope-swing.js, rope-stations.js) keep the player in the normal airborne state; ask them.
 // Ask the return ropes first: skyRopeSwing.active() also reports them (rope-stations.js wraps it) but has no direction,
 // so a north-south rope used to pose the body east-west.
@@ -793,6 +848,9 @@ function aimWeaponAt(target) {
   document.body.dataset.skyHumanAimBlend=aimBlend.toFixed(3);
 }
 function updateWorldWeapon(third, dt = 0) {
+  if (blastKnife) blastKnife.visible = false;
+  else if (window.skyWeaponDrops?.unarmed?.()) blastKnifeModel();     // ready before the first unarmed blast jump
+  if (!window.skyBlastBarrels?.knifePose?.()) setData('skyHumanBlastKnife', '');
   const index = sky.U.weapon | 0;
   const prototype = (index < 4 ? tl : fo).getObjectByName(weaponNames[index]);
   if (index !== worldWeaponIndex || (prototype && worldWeapon?.userData.sourceChildren !== prototype.children.length)) {
@@ -805,9 +863,9 @@ function updateWorldWeapon(third, dt = 0) {
       world.add(worldWeapon);
     }
   }
-  if (!worldWeapon) { if (third && c.doorAction) updateDoorPose(); else if (!(third && updateGripHands())) aimRig?.reset(); if (muzzleFlash) muzzleFlash.visible = false; updateHookRope(third); return; }
+  if (!worldWeapon) { if (third && c.doorAction) updateDoorPose(); else if (third && updateKnifePose()) {} else if (!(third && updateGripHands())) aimRig?.reset(); if (muzzleFlash) muzzleFlash.visible = false; updateHookRope(third); return; }
   worldWeapon.visible = third && !!sky.U.gunOn && !bodyMirrored && !c.doorAction && !landingRoll.active && !c.swingFlight && !c.swingFall && c.state !== 'ladder' && c.state !== 'ledge' && c.state !== 'swing' && hold.kind !== 'glide' && !window.skyLedgeHang?.active?.() && !window.skyClearScene?.hoisting?.();
-  if (!worldWeapon.visible) { aimBlend=0;if (third && c.doorAction) updateDoorPose(); else if (!(third && updateGripHands())) aimRig?.reset(); if (muzzleFlash) muzzleFlash.visible = false; updateHookRope(third); return; }
+  if (!worldWeapon.visible) { aimBlend=0;if (third && c.doorAction) updateDoorPose(); else if (third && updateKnifePose()) {} else if (!(third && updateGripHands())) aimRig?.reset(); if (muzzleFlash) muzzleFlash.visible = false; updateHookRope(third); return; }
   const aiming=aimRig && sky.Et.reloadT<=0 && (combatTarget || shotTime<.28 || Math.abs(combatTurn)>.01 || (c.onGround && c.state==='normal' && runPose<.01));
   // A shot must already have a matching pose on its first visible frame.
   aimBlend=shotTime<.28&&aiming?1:aimBlend+((aiming?1:0)-aimBlend)*(1-Math.exp(-dt*18));
@@ -864,7 +922,10 @@ function update(dt, preparingShot = false) {
     }
     const sliding = third && c.state === 'slide';
     slidePose += ((sliding ? 1 : 0) - slidePose) * (1 - Math.exp(-dt * (sliding ? 20 : 14)));
-    holder.position.set(c.pos.x, c.pos.y - .12 * slidePose, c.pos.z);
+    // 素手の爆破ジャンプのしゃがみ（転がりの丸まりのコマ）は足が浮くので、その分だけ体を下げて足を缶の蓋に着ける。
+    const knifeSit = third ? window.skyBlastBarrels?.knifePose?.() : null;
+    const knifeDrop = knifeSit && knifeSit.stage !== 'raise' ? KNIFE_DROP * KNIFE_SQUAT * knifeSit.crouch : 0;
+    holder.position.set(c.pos.x, c.pos.y - .12 * slidePose - knifeDrop, c.pos.z);
     const ladderYaw = c.ladder ? Math.atan2(-c.ladder.nx, -c.ladder.nz) : c.yaw + Math.PI;
     const ledgeYaw = c.state === 'ledge' && c.ledge ? Math.atan2(c.ledge.dx, c.ledge.dz) : null;
     const swinging = c.state === 'swing' && c.swing;
