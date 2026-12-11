@@ -87,7 +87,8 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMin = 2.2, dMax = 3.3,
       let landed = -1; for (let i = 0; i < 300; i++) { step(); { const rt = window.skyDodgeShow?.reactType?.(Z); if (rt) zReacts.add(rt); } if (i === 17) zEarly = +Math.hypot(Z.pos.x - z0[0], Z.pos.z - z0[1]).toFixed(2); if (!A.flying && c.onGround) { landed = i; break; } }
       const y = c.pos.y, moved = +Math.hypot(c.pos.x - q.a.x, c.pos.z - q.a.z).toFixed(2);
       res.push({ zEarly, zReacts: [...zReacts], shownBefore, big: !!fl?.big, zFall: !!(Z.fall || Z.rise), tierPick, total, moved, toward: +(((c.pos.x - q.a.x) * q.ux + (c.pos.z - q.a.z) * q.uz) * side).toFixed(2), zAt: +(((Z.pos.x - q.a.x) * q.ux + (Z.pos.z - q.a.z) * q.uz) * side).toFixed(2), at: [+q.a.x.toFixed(1), +q.a.y.toFixed(1), +q.a.z.toFixed(1)], tierBefore, lastTier: P.lastTier, kind, red, up, dy: +(y - q.a.y).toFixed(2), landed, life: c.life,
-        node: g.nodeAt(c.pos.x, y + .1, c.pos.z) >= 0, stunStart, cls, last: P.last, state: c.state, plan: planY === null ? null : +(planY - q.a.y).toFixed(2),
+        // 着地は勢いで計画した点を 0.3 m ほど行き過ぎるので、まわり 0.5 m も見る（寺の (12, 0, 3)：行き過ぎが 1 cm 違うだけで、真下に経路の点が無い回があった）。
+        node: [[0, 0], [.5, 0], [-.5, 0], [0, .5], [0, -.5], [.35, .35], [.35, -.35], [-.35, .35], [-.35, -.35]].some(([ox, oz]) => g.nodeAt(c.pos.x + ox, y + .1, c.pos.z + oz) >= 0), stunStart, cls, last: P.last, state: c.state, plan: planY === null ? null : +(planY - q.a.y).toFixed(2),
         why: rw?.why ?? null, obj: rw?.obj ?? null, wished, zStun: +Z.stun.toFixed(2), zMoved: +Math.hypot(Z.pos.x - (q.a.x - q.ux * (side > 0 ? -1.2 : 1.6)), Z.pos.z - (q.a.z - q.uz * (side > 0 ? -1.2 : 1.6))).toFixed(2), note: rw && note ? note.textContent : null });
     }
     out[mode] = res;

@@ -91,7 +91,8 @@ export const AUTO_DODGE = Object.freeze({
   slideHeight: .85, standHeight: 1.7,
   bodyHeight: 1.8,       // m 跳ぶ技の通り道を確かめる体の高さ（人の当たりは 1.75 m。1.5 だと高い所で頭を梁にぶつけて早く落ちた）
   gravity: 20,
-  skim: Object.freeze({ gap: .2, ends: .8 }),   // m 弧の足の下に空ける高さ・出だしと着地の手前で見ない距離（?dodgeSkim=0 で前）
+  // down：高い面へは、頂点が着地の高さより down m 以上うえを越えて、下りながら着く弧だけ（頂点ちょうどで着く弧は、縁の壁に当たって床へ落ちた。12/11 夜）。
+  skim: Object.freeze({ gap: .2, ends: .8, down: .1 }),   // m 弧の足の下に空ける高さ・出だしと着地の手前で見ない距離（?dodgeSkim=0 で前）
   // 大物（ボス。今は出ない追跡者も）：技の踏み台にはなるが、倒れない（12/11 夜、設計書 27.10。本人「折衷案：踏めるが倒れない」）。
   // stun：蹴られた・手をつかれた・踏まれた瞬間から、この秒数だけ足が止まる（倒れない・飛ばされない）。top：踏む高さ（見た目の頭）m。
   // `?redBig=0` で前（ボスはほかの追手と同じに倒れる・追跡者はかわせない）。top は `?bigTop=0` で前（当たりの高さ）。
@@ -331,6 +332,14 @@ function occupant(tx, tz, floor, zombies, skip = []) {
 }
 // a から b へ T 秒の放物線で、体の大きさで通れるか（0.15 m ごと）。
 const skimOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('dodgeSkim') !== '0';
+// 高い面へ着く弧は、下りながら着く（12/11 夜、設計書 27.10 の末尾）。dy m 上へ T 秒で着く放物線の頂点が、着地の高さより skim.down m 以上うえにあり、
+// 着く前に頂点を過ぎていること。寺の (3, 0, -21)：2 m 先の 3.6 m の屋根へ 0.6 s の弧（頂点が着地の 1.4 cm 上）は、通り道の確認（足の下 5 cm の余裕）を
+// 通るのに、1 コマごとの当たりでは縁の壁に当たって床へ落ちた（赤の合図の検査が 4 回中 2 回落ちた原因）。
+export function arcDown(dy, T, g = AUTO_DODGE.gravity) {
+  if (!skimOn || !(dy > 0)) return true;
+  const vy = (dy + g * T * T / 2) / T;
+  return vy - g * T < 0 && vy * vy / (2 * g) - dy >= AUTO_DODGE.skim.down - 1e-9;
+}
 function legClear(a, b, T, free, why, floorY) {
   const g = AUTO_DODGE.gravity, vy = (b.y - a.y + g * T * T / 2) / T, dist = Math.hypot(b.x - a.x, b.z - a.z);
   const n = Math.max(6, Math.ceil(dist / .15)), K = skimOn ? AUTO_DODGE.skim : null;
@@ -476,7 +485,7 @@ export function airKickPlan(player, target, base, zombies, free, floorAt, nodeOk
       for (const Tt of Ts) {
         const ph = [{ at: 0, vx: 0, vy: 0, vz: 0, hold: true }, { at: A.hang, vx: dir.x * dist / Tt, vy: (dy + g * Tt * Tt / 2) / Tt, vz: dir.z * dist / Tt, kick: true, landY: floor, T: Tt }];
         // 通り道：蹴った所から着地点への放物線（0.15 m ごと・体の大きさ。段ごとにたどると最後に床へ少しめり込んで、物の上を断ってしまう）。
-        if (!legClear(player, { x: tx, y: floor, z: tz }, Tt, free, null, Math.min(player.y, floor))) continue;
+        if (!arcDown(dy, Tt) || !legClear(player, { x: tx, y: floor, z: tz }, Tt, free, null, Math.min(player.y, floor))) continue;
         if (!bodiesClear(player, ph, A.hang + Tt, zombies, [target])) { cut = 'bodies'; continue; }
         T = Tt; phases = ph; total = A.hang + Tt; break;
       }
@@ -562,7 +571,7 @@ export function redStepPlan(player, target, zombies, free, floorAt, nodeOk, A = 
       for (const T of Ts) {
         if (Th + T > F.total + 1e-9) continue;
         const phases = [first, { at: Th, vx: lx / T, vy: 0, vz: lz / T, landY: floor, T, stomp: target, move: { kind: 'stomp', duration: T } }];
-        if (!legClear(H, { x: tx, y: floor, z: tz }, T, free, null, Math.min(H.y, floor))) continue;
+        if (!arcDown(dy, T) || !legClear(H, { x: tx, y: floor, z: tz }, T, free, null, Math.min(H.y, floor))) continue;
         if (!bodiesClear(player, phases, Th + T, zombies, [target])) { cut = 'bodies'; continue; }
         hit = { T, phases }; break;
       }
@@ -612,7 +621,7 @@ export function redOverPlan(player, target, zombies, free, floorAt, nodeOk, A = 
       for (const T of Ts) {
         const phases = [{ at: 0, vx: dir.x * x0 / t0, vy: vy0, vz: dir.z * x0 / t0 },
           { at: t0, vx: dir.x * d1 / T, vy: (dy + g * T * T / 2) / T, vz: dir.z * d1 / T, landY: floor, T, press: target }];
-        if (!legClear(p1, { x: tx, y: floor, z: tz }, T, free, null, Math.min(p1.y, floor))) continue;
+        if (!arcDown(dy, T) || !legClear(p1, { x: tx, y: floor, z: tz }, T, free, null, Math.min(p1.y, floor))) continue;
         if (!bodiesClear(player, phases, t0 + T, zombies)) { cut = 'bodies'; continue; }
         hit = { T, phases }; break;
       }
