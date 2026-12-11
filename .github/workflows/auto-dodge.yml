@@ -39,13 +39,15 @@ jobs:
       - run: node bench/parry.test.cjs
       - run: node bench/parry-browser.cjs
   # 2 段の合図（12/10、設計書 27 章）と空中キック：1 つの仕事に足すと 35 分の上限を超えたので、別の仕事で並べて回す（CI では red-cue 1 本に 14 分ほど）。
+  # 12/11：寺の red-cue は 48 場面（16 場面だと、地図を直して道の点の番号がずれるたびに場面が入れ替わり、床でオレンジの合格線 8/16 の前後で揺れた。
+  #   48 場面で 67〜77%。描画を止めてあるので CI でも 1 本 3 分ほど）。
   red-cue:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        test: ['bench/red-cue-browser.cjs', 'bench/red-cue-browser.cjs --page=temple.html', 'bench/air-kick-browser.cjs', 'bench/parry-bite-browser.cjs', 'bench/parry-bite-browser.cjs --page=temple.html']
+        test: ['bench/red-cue-browser.cjs', 'bench/red-cue-browser.cjs --page=temple.html --tries=48', 'bench/air-kick-browser.cjs', 'bench/parry-bite-browser.cjs', 'bench/parry-bite-browser.cjs --page=temple.html', 'bench/parry-press-browser.cjs', 'bench/parry-press-browser.cjs --page=temple.html']
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}

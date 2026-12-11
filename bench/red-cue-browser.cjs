@@ -5,7 +5,7 @@
 //   4 空中でオレンジのときに押す → 蹴っても乗れる物へは降りない（床へだけ）。
 //   5 ?parryRed=0 は 1 段（前）：合図に two のクラスが付かない。
 //   7 赤で押すたびに、物の上へ行かなかった理由が記録される（counts.redLog → プレイ記録の diagnostics.perf.autoDodge）。?redWhy=1 では画面に出る（設計書 27.3）。
-//   node bench/red-cue-browser.cjs [--page=index.html] [--port=8876] [--tries=16]
+//   node bench/red-cue-browser.cjs [--page=index.html] [--port=8876] [--tries=16]（CI の寺は --tries=48）
 const assert = require('node:assert/strict');
 const { open } = require('../tools/temple/harness.cjs');
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=') || d;
@@ -25,6 +25,9 @@ async function run(query, body, opts) {
 // 場面：足場の点 a（跳ぶ所）と、2.2〜3.3 m 先で 0.6〜2.2 m 高い点 b（乗れる物）。追手は a の、b と反対側 1.6 m（同じ床）で構える。
 function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8 }) {
   const g = __game, s = __skyInternals, c = g.P, A = skyAutoDodge, P = skyParry, dt = 1 / 60, n = g.NAV.nodes;
+  // 12/11：ランの時計は 60 秒で止める（16 場面で 41〜47 秒。48 場面だと 2 分を越えてランが終わり、記録の回数がランごとに 0 に戻る＝auto-dodge.js の lastRunT）。
+  //   1 コマ（1/60 s）ずつ戻すだけなので、ランが変わったとは数えない。
+  const step = () => { g.frameOnce(dt); if (g.GAME.t > 60) g.GAME.t = 60; };
   g.S.sendLog = false; g.S.autoFire = g.S.aimAuto = false; g.S.gunOn = false;
   g.GAME.spawnT = g.GAME.surgeT = 1e9; g.SCR.off = g.PACE.off = g.MARK.off = true; if (g.STALK) g.STALK.spawned = true;
   const Z = s.Jt.find(z => !z.dead); for (const z of s.Jt) if (z !== Z) z.dead = true;
@@ -57,17 +60,17 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8
       const cls = { orange: null, red: null };
       for (let i = 0; i < 40 && !(Z.atkT <= until); i++) {
         if (!air) { c.pos.set(q.a.x, q.a.y, q.a.z); c.vel.set(0, 0, 0); }
-        g.frameOnce(dt);
+        step();
         const e = document.getElementById('parrySense');
         if (e && !e.hidden) { const k = e.classList.contains('red') ? 'red' : 'orange'; cls[k] = cls[k] || [...e.classList].join(' '); }
       }
       const tierBefore = P.tier, logN = A.counts.redLog?.length ?? 0, logT = A.counts.redLog?.at?.(-1);
-      key('Space', 'keydown'); g.frameOnce(dt); key('Space', 'keyup');
+      key('Space', 'keydown'); step(); key('Space', 'keyup');
       const rl = A.counts.redLog || [], rw = rl.length !== logN || rl.at(-1) !== logT ? rl.at(-1) : null;
       const note = document.getElementById('redWhyNote');
       const fl = A.flight, kind = fl?.kind || null, red = !!fl?.red, up = !!fl?.up, planY = fl?.landY ?? null;
       const stunStart = +Z.stun.toFixed(2);
-      let landed = -1; for (let i = 0; i < 300; i++) { g.frameOnce(dt); if (!A.flying && c.onGround) { landed = i; break; } }
+      let landed = -1; for (let i = 0; i < 300; i++) { step(); if (!A.flying && c.onGround) { landed = i; break; } }
       const y = c.pos.y;
       res.push({ at: [+q.a.x.toFixed(1), +q.a.y.toFixed(1), +q.a.z.toFixed(1)], tierBefore, lastTier: P.lastTier, kind, red, up, dy: +(y - q.a.y).toFixed(2), landed, life: c.life,
         node: g.nodeAt(c.pos.x, y + .1, c.pos.z) >= 0, stunStart, cls, last: P.last, state: c.state, plan: planY === null ? null : +(planY - q.a.y).toFixed(2),
