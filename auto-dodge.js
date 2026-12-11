@@ -462,7 +462,7 @@ export function redNoHere(A = AUTO_DODGE.air) {
   return (typeof window !== 'undefined' && window.SKY_TEMPLE_MAP ? A.redNo?.temple : A.redNo?.town) || [];
 }
 export function groundKickPlan(player, target, zombies, free, floorAt, nodeOk, A = AUTO_DODGE.air, why = null) {
-  if (!free(player.x, player.y + .05, player.z, .35, AUTO_DODGE.bodyHeight + A.lift)) { if (why) why.head = true; return []; }
+  if (!free(player.x, player.y + .05, player.z, .2, AUTO_DODGE.bodyHeight + A.lift)) { if (why) why.head = true; return []; }
   const up = { x: player.x, y: player.y + A.lift, z: player.z };
   return airKickPlan(up, target, player.y, zombies, free, floorAt, nodeOk, { ...A, hang: 0, dist: A.redDist, up: A.redUp, rise: A.redRise, arc: A.redArc, maxTime: A.redMaxTime, no: redNoHere(A) }, why).map(({ cand, move }) => {
     const phases = [{ at: 0, vx: 0, vy: A.lift / A.liftTime, vz: 0, hold: true }, ...move.phases.slice(1).map(ph => ({ ...ph, at: ph.at + A.liftTime }))];
@@ -479,7 +479,7 @@ export function redOverPlan(player, target, zombies, free, floorAt, nodeOk, A = 
   const dA = Math.hypot(target.pos.x - player.x, target.pos.z - player.z);
   if (dA < .2 || Math.abs(target.pos.y - base) > .6) return out;   // 同じ床の追手だけ（肩に手が届く）
   const toward = norm(target.pos.x - player.x, target.pos.z - player.z), t0 = A.overPlant, vy0 = (A.overTop + g * t0 * t0 / 2) / t0;
-  if (!free(player.x, base + .05, player.z, .35, AUTO_DODGE.bodyHeight + A.lift)) { if (why) why.head = true; return out; }
+  if (!free(player.x, base + .05, player.z, .2, AUTO_DODGE.bodyHeight + A.lift)) { if (why) why.head = true; return out; }
   for (const turn of A.overTurns) {
     const cs = Math.cos(turn), sn = Math.sin(turn), dir = { x: toward.x * cs - toward.z * sn, z: toward.x * sn + toward.z * cs };
     // 伸び上がる間に進む距離：追手の体の手前まで（そこで頭より高い。体の幅の所でまだ低いと、体で押して運ぶ＝safeOver の 12/06 の直しと同じ）。

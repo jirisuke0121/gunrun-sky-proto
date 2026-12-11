@@ -10,6 +10,7 @@ const file = arg('page', 'index.html'), port = +arg('port', 8874), out = arg('ou
   const { page, close } = await open({ page: file, port, query: '&campRush=0', difficulty: 'normal' });
   try {
     await page.waitForFunction(() => window.skyAutoDodge && __game.NAV?.nodes?.length);
+    await page.evaluate(h => { window.__hugOnly = h; }, process.env.HUG === '1');
     const r = await page.evaluate(async () => {
       const src = [...document.querySelectorAll('script[type=module]')].map(s => s.src).find(u => /auto-dodge\.js/.test(u));
       const M = await import(src), g = __game, s = __skyInternals, n = g.NAV.nodes, A = M.AUTO_DODGE.air;
@@ -28,7 +29,8 @@ const file = arg('page', 'index.html'), port = +arg('port', 8874), out = arg('ou
       const kickLand = new Set(), overLand = new Map();
       for (let i = 0; i < n.length; i++) {
         const a = n[i];
-        if (!s.oe(a.x, a.y + .05, a.z, .35, 1.8)) continue;
+        if (!s.oe(a.x, a.y + .05, a.z, .2, 1.8)) continue;
+        const hug = !s.oe(a.x, a.y + .05, a.z, .35, 1.8); if (window.__hugOnly && !hug) continue;
         for (let k = 0; k < 8; k++) {
           const ang = k * Math.PI / 4, zx = a.x + Math.sin(ang), zz = a.z + Math.cos(ang);
           if (!(g.nodeAt(zx, a.y + .1, zz) >= 0) || Math.abs(n[g.nodeAt(zx, a.y + .1, zz)].y - a.y) > .3) continue;   // 追手が立てる所から来る
