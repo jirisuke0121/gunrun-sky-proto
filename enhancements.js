@@ -16,12 +16,12 @@ import { createZombieDescent } from './zombie-descent.js?v=20261209-stalker-v4';
 import { createZombieFall } from './zombie-fall.js?v=20261126-ledge-v1';
 import { createNavWatch } from './nav-watch.js?v=20261103-nav-watch-v1';
 import { createZombiePursuit } from './zombie-pursuit.js?v=20261106-ascent-v1';
-import { createGhostReplay } from './ghost-replay.js?v=20261208-styles-v1';
+import { createGhostReplay } from './ghost-replay.js?v=20261211-sniper-v1';
 import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapon-port.js?v=20261206-dog-v1';
 import { createUnityExplosionFx } from './unity-explosion-fx.js?v=20261124-blast-v12';
-import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261122-first-person-v2';
+import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261211-sniper-v1';
 import { createJumpPickups } from './jump-pickups.js?v=20261101-jump-stash-v1';
-import { createWeaponDrops } from './weapon-drops.js?v=20261210-unarmed-v1';
+import { createWeaponDrops } from './weapon-drops.js?v=20261211-sniper-v1';
 import { createDash } from './dash-boost.js?v=20261210-climb-cam-v1';
 import { mergeStaticMaterialGroups } from './world-batching.js?v=20261129-perf-v1';
 import { installWallReadability } from './wall-readability.js?v=20261106-south-v1';
@@ -188,7 +188,18 @@ const jumpGunView=makeWeapon('Jump Gun',g=>{
   box(g,.075,.11,.10,palette.grip,0,-.05,-.35);
   box(g,.025,.025,.06,cyan,0,.14,-.16);
 });
-for (const view of [unityHgView, ...easyWeaponViews, jumpGunView]) {
+// 12/11 SR (sniper.js): long barrel, scope tube, stock. Code-built like the others (no model file).
+const sniperView = makeWeapon('SR', (g) => {
+  box(g, .12, .11, .40, palette.steel, 0, .05, -.10);
+  cylinder(g, .022, .022, .78, palette.dark, 0, .07, -.68).rotation.x = Math.PI / 2;
+  cylinder(g, .034, .034, .05, palette.dark, 0, .07, -1.06).rotation.x = Math.PI / 2;
+  cylinder(g, .045, .045, .34, palette.dark, 0, .17, -.12, 12).rotation.x = Math.PI / 2;
+  cylinder(g, .055, .055, .05, palette.silver, 0, .17, -.31, 12).rotation.x = Math.PI / 2;
+  box(g, .07, .16, .07, palette.grip, 0, -.07, .02).rotation.x = -.2;
+  box(g, .10, .13, .34, palette.grip, 0, .0, .26).rotation.x = -.08;
+  box(g, .025, .05, .04, palette.silver, .07, .09, .02);
+});
+for (const view of [unityHgView, ...easyWeaponViews, jumpGunView, sniperView]) {
   tl.remove(view);
   fo.add(view);
   view.scale.setScalar(0.75);
@@ -451,6 +462,8 @@ WP.push(
   { n: 'Easy Rocket', mag: 6, res: 18, cd: 0.5, rl: 2.4, dmg: 6, head: 1, knock: 9, stun: 0.9, range: 90, cone: 0, explosive: 4, auto: 1 },
   { n: 'Easy M79', mag: 6, res: 18, cd: 1 / 3, rl: 2, dmg: 4.5, head: 1, knock: 8, stun: 0.8, range: 80, cone: 0, explosive: 3.2 },
   { n: 'Jump Gun', mag:1, res:99, cd:.55, rl:.8, dmg:0, head:0, knock:0, stun:0, range:4.5, cone:0, auto:0, jumpGun:true },
+  // 13: SR (sniper.js owns the trigger: scope, auto aim, one shot). 3 rounds, no reserve.
+  { n: 'SR', mag: 3, res: 0, cd: .8, rl: 2, dmg: 0, head: 0, knock: 0, stun: 0, range: 90, cone: 0, auto: 0, sniper: true },
 );
 // Match the prefab's Semi/Full setting. The M79 is fired on charge release.
 for (const [index, source] of Object.entries(UNITY_WEAPONS)) WP[+index].auto = source.trigger === 'full' ? 1 : 0;
@@ -537,7 +550,7 @@ function syncWeapon(weapon) {
   const mode=game.modeRef();
   if(weapon===lastWeapon)return;
   weaponViews.forEach((view,index)=>{view.visible=U.gunOn && c.state!=='ladder' && c.state!=='swing' && index===weapon;});
-  vd.position.z=[-.25,-.62,-.34,-.82,-.25,-.62,-.72,-.82,-.72,-.82,-.9,-.72][weapon]??-.25;
+  vd.position.z=[-.25,-.62,-.34,-.82,-.25,-.62,-.72,-.82,-.72,-.82,-.9,-.72,-.62,-1.1][weapon]??-.25;
   if((mode==='play'||mode==='pause') && lastWeapon>=0) {
     weaponAmmo.set(lastWeapon,{ammo:Et.ammo,reserve:Et.reserve,reloadT:Et.reloadT});
     const profile=WP[weapon],saved=weaponAmmo.get(weapon);
@@ -1704,6 +1717,27 @@ window.__skyGhost = window.skyReplay;
     }
     return true;
   };
+  // SR (12/11): no new file. The AK-47 long take (MG, a rifle recording from the same CC0 library) played lower and
+  // louder, with a long street echo, so one round reads as a heavy rifle crack across the town.
+  const playSniper = (ctx) => {
+    const longs = (sampleBuf.MG || []).filter((b) => !b.__head);
+    if (!longs.length) return false;
+    const buf = longs[pickTake('SR', longs.length)], when = ctx.currentTime;
+    const src = ctx.createBufferSource(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+    // 12/12 bullet time: while the scope slows the world, sniper.js gives a lower rate and an output that skips the muffle.
+    const slowShot = window.skySniper?.shotSound?.() || null;
+    src.buffer = buf; src.playbackRate.value = rnd(.78, .82) * (slowShot?.rate || 1);
+    lp.type = 'lowshelf'; lp.frequency.value = 200; lp.gain.value = 4; g.gain.value = 1.05;
+    let lim = rawLimiter.get(ctx);
+    if (!lim) { lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .08; lim.connect(Ut.master); rawLimiter.set(ctx, lim); }
+    src.connect(lp); lp.connect(g);
+    if (slowShot?.out) { const o = ctx.createGain(); o.gain.value = slowShot.gain || .85; g.connect(o); o.connect(slowShot.out); } else g.connect(lim);
+    const bus = getBus(ctx, Ut.master);
+    const wet = ctx.createGain(); wet.gain.value = .5; g.connect(wet); wet.connect(bus.conv);
+    const sl = ctx.createGain(); sl.gain.value = .4; g.connect(sl); sl.connect(bus.slap);
+    src.start(when);
+    return true;
+  };
   Tt.hg = () => {
     const name = wpc().n;
     const weaponIndex = U.weapon | 0;
@@ -1713,6 +1747,7 @@ window.__skyGhost = window.skyReplay;
     if (!Ut.ctx || !Ut.master) return;
     if (weaponIndex === 12) { window.skyJumpGun.playSound(); return; }
     loadSamples();
+    if (weaponIndex === 13) { if (!playSniper(Ut.ctx)) gunVoice(Ut.ctx, Ut.master, 'SG'); return; }
     if (weaponIndex >= 4) {
       const [file, gain] = EASY_FIRE[weaponIndex] || ['', 0];
       if (!(weaponIndex === 8 ? playBeamSound() : playEasySound(file, gain))) gunVoice(Ut.ctx, Ut.master,

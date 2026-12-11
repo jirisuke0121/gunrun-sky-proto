@@ -23,7 +23,7 @@
 //      12/08 から空中キック（auto-dodge.js の airKick）はいつも大きいスロー（本人「それもマトリックスで」）。
 // 動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさず、スローもしない。
 // `?dodgeShow=0` で全部外す（12/06 夕方までの見え方）。
-import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261211-kickup-v1';
+import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261212-kickup-sr-v1';
 const query = new URLSearchParams(location.search);
 const off = query.get('dodgeShow') === '0';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -530,6 +530,9 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     }
     veilShown = v; veilEl.style.opacity = String(v);
   }
+  // こもらせる道（主音量 → こもり → 出口）は 1 本だけ作って、スナイパーの覗きのスロー（sniper.js）と分け合う（2 本作ると主音量が 2 回つながる）。
+  function sharedBus(ctx, master) { if (!muffle || muffle.ctx !== ctx) muffle = slowBus(ctx, master); return muffle; }
+  function bus() { const g = sky(), ctx = g?.Ut?.ctx, master = g?.Ut?.master; return ctx && master ? sharedBus(ctx, master) : null; }
   // 音：見せ場（大きいスロー）は時空が歪む音、ほかは軽い音（低い一音・全体をこもらせる・戻るときに風切り）。部品は slowVoices。
   function slowSound(spec, name) {
     if (sfxMode === 'off') return;
@@ -541,7 +544,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     const g = sky(), ctx = g?.Ut?.ctx, master = g?.Ut?.master;
     if (!ctx || !master || ctx.state !== 'running') return;
     try {
-      if (!muffle || muffle.ctx !== ctx) muffle = slowBus(ctx, master);
+      muffle = sharedBus(ctx, master);
       stats.sfxParts = slowVoices(muffle, spec, kind, ctx.currentTime, master.gain.value); (stats.sfxPartsBy ||= {})[kind] = stats.sfxParts;
     } catch {}
   }
@@ -583,7 +586,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   window.skyDodgeShow = { start, prime, camera, pitch, react, reactType: z => reacts.get(z)?.type || null, head: z => stumble?.head?.(z) || null, drop, impact, reset, timeScale, config: DODGE_SHOW, slow: DODGE_SLOW, stats, get windLast() { return wind?.last || null; }, windupAt,
     get slowMode() { return slowMode; }, set slowMode(v) { slowMode = v === 'off' || v === 'full' ? v : 'peak'; beat = null; pre = null; lastK = 1; veil(0); },
     get bigMode() { return bigMode; }, set bigMode(v) { bigMode = v === 'off' || v === 'all' ? v : 'auto'; },
-    get sfxMode() { return sfxMode; }, set sfxMode(v) { sfxMode = v === 'light' || v === 'off' ? v : 'warp'; }, sfxModes: ['warp', 'light', 'off'], slowBus, slowVoices,
+    bus, get sfxMode() { return sfxMode; }, set sfxMode(v) { sfxMode = v === 'light' || v === 'off' ? v : 'warp'; }, sfxModes: ['warp', 'light', 'off'], slowBus, slowVoices,
     get orbit() { return orbitNow; }, get big() { return pre ? 'pre' : act && act.big ? 'act' : null; },
     get beat() { return beat ? { name: beat.name, age: +beat.age.toFixed(3), k: +lastK.toFixed(3) } : null; },
     get active() { return level() > 0; }, get level() { return level(); },

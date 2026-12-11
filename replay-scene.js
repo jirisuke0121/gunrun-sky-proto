@@ -1,11 +1,11 @@
-import { buildHeldWeapon } from './human-aim.js?v=20261208-styles-v1';
+import { buildHeldWeapon } from './human-aim.js?v=20261211-sniper-v1';
 import { DETAIL_ACTORS, ENEMY_CLIPS, sampleEnemies } from './replay-detail.js?v=20261031-ghost-scene-v1';
 
 export function createReplayScene(game, avatar) {
   const { Geom, ue } = game, fallback = [...avatar.children];
   const root = new Geom.Group(); root.name = 'Recorded combat'; root.visible = false; ue.add(root);
   let human = null, held = null, weaponIndex = -1;
-  const weaponNames = ['Sky HG', 'Sky SG', 'Sky SMG', 'Sky MG', 'Sky Unity HG', 'Sky Easy Shotgun', 'Sky Easy M4', 'Sky Easy Rail Gun', 'Sky Easy Beam Gun', 'Sky Easy Cluster Launcher', 'Sky Easy Rocket Launcher', 'Sky Easy M79', 'Sky Jump Gun'];
+  const weaponNames = ['Sky HG', 'Sky SG', 'Sky SMG', 'Sky MG', 'Sky Unity HG', 'Sky Easy Shotgun', 'Sky Easy M4', 'Sky Easy Rail Gun', 'Sky Easy Beam Gun', 'Sky Easy Cluster Launcher', 'Sky Easy Rocket Launcher', 'Sky Easy M79', 'Sky Jump Gun', 'Sky SR'];
   const gripOffset = new Geom.Vector3();
   const enemies = [];
   const tracerGeometry = new Geom.BufferGeometry(), positions = new Float32Array(6);
