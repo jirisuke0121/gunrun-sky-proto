@@ -74,8 +74,8 @@ export function parryWait(base, streak, at, now, P = PARRY) {
 
 // 構えに入っている追手のうち、いちばん早く噛む 1 体。zombies: { pos, atkT, dead, stalker, act }。player: { x, y, z }。
 // 大物（追跡者）の噛みつきにも合図を出す（12/11 夜、設計書 27.10。本人「折衷案：踏めるが倒れない」）：合わせられるのは赤だけ。
-// 赤になるまでの合図は灰色（待ちの間と同じ＝押しても合わない）。`?redBig=0` で前（大物には合図を出さない・かわせない）。
-export const BIG_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('redBig') !== '0';
+// 赤になるまでの合図は灰色（待ちの間と同じ＝押しても合わない）。試作 `?redBig=1` のときだけ（既定は前＝追跡者には合図を出さない・かわせない。node の検査では有効）。
+export const BIG_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('redBig') === '1';
 export function windupNear(zombies, player, reach = PARRY.reach) {
   let best = null;
   for (const z of zombies || []) {
@@ -585,7 +585,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   // 既定と違う決まりで遊んだページの記録は channel:dev（本番のランキングに混ぜない。AGENTS.md 1 章）：
   // 判定を切った（`?parry=0`・入口で切り替えた）、押さなければ自動のかわし（`?dodgeAuto=1`）、構え・予告・待ちの長さを変えた（`?parryWindup=` など）。
   // 既定の判定（12/08 から）で遊んだ記録は、ふつうにランキングへ（版は上げていない＝本人の判断）。
-  const tuned = ['parryWindup', 'parryPre', 'parryCool', 'parryRedCool', 'parryRedCoolAir', 'parryCamp', 'parryRed', 'dodgeAuto', 'redOver', 'redOrder', 'redFar', 'redClimb', 'redFine', 'dodgeSkim', 'redBig'].some(k => query.has(k));
+  const tuned = ['parryWindup', 'parryPre', 'parryCool', 'parryRedCool', 'parryRedCoolAir', 'parryCamp', 'parryRed', 'dodgeAuto', 'redOver', 'redOrder', 'redFar', 'redClimb', 'redFine', 'dodgeSkim', 'redBig', 'bigTop'].some(k => query.has(k));
   let guarded = false;
   function guardRecords() {
     if (guarded) return;

@@ -12,8 +12,10 @@
 //     出せないときは従来どおり噛まれる（bite-shove.js の押し返し）。
 //   - 横の速さは 3.8〜5.5 m/s で、走りの速さ（6 m/s）を超えない（技で速くしない）。時間も遅くしない。
 //   - 相手は 1 s よろける（群れ越えは周りも 1 s）。かわしている間と着地後 0.4 s は無敵。
-//   - 大物（ボス boss-zombie.js）は、ほかの追手と同じに合わせられるが、倒れない・押されない（のけぞる／沈むだけ。12/11、AUTO_DODGE.big・solid()。
-//     `?redBig=0` で前＝ほかの追手と同じに倒れる）。今は出していない追跡者（stalker）は、床から赤で押したときだけ技になる（オレンジ・空中・自動は出ない）。
+//   - 大物（ボス boss-zombie.js）は、ほかの追手と同じにかわせて、同じに倒れる（踏む高さだけ見た目の頭 big.top。12/11、`?bigTop=0` で前）。
+//     今は出していない追跡者（stalker）の攻撃はかわさない。
+//     試作 `?redBig=1`（12/11、設計書 27.10。既定は無効＝本人の判断待ち）：ボスは踏み台にはなるが倒れない・押されない（のけぞる／沈むだけ。
+//     AUTO_DODGE.big・solid()）、追跡者は床から赤で押したときだけ技になる。
 //     地上（通常・スライディング）にいるときだけ。
 //   - クールダウンは難易度ごと（イージー 6 s・ノーマル 8 s・ハード 12 s・超ベリーハード 16 s）。ランの最初は溜まっている。
 //   - かわしている間は軌道を固定する（lockInput）。走っている人はスティックを倒したままなので、空中の操作を効かせると
@@ -93,7 +95,7 @@ export const AUTO_DODGE = Object.freeze({
   skim: Object.freeze({ gap: .2, ends: .8 }),   // m 弧の足の下に空ける高さ・出だしと着地の手前で見ない距離（?dodgeSkim=0 で前）
   // 大物（ボス。今は出ない追跡者も）：技の踏み台にはなるが、倒れない（12/11 夜、設計書 27.10。本人「折衷案：踏めるが倒れない」）。
   // stun：蹴られた・手をつかれた・踏まれた瞬間から、この秒数だけ足が止まる（倒れない・飛ばされない）。top：踏む高さ（見た目の頭）m。
-  // ?redBig=0 で前（ボスはほかの追手と同じに倒れる・追跡者はかわせない）。
+  // 試作：`?redBig=1` のときだけ（既定は無効。ハードが目に見えて厳しくなるので、本人の判断待ち）。top だけは既定（`?bigTop=0` で前）。
   big: Object.freeze({ stun: .5, top: 2.4 }),
   landClear: 1.3,      // m 着地点のまわりに追手がいない
   stepUp: .4, stepDown: .6, // m 着地点の床の高さの許容（同じ高さ）
@@ -313,10 +315,12 @@ export function steppable(z, baseY) {
 // 12/11 夜：犬は背中の高さ（当たりの箱は 1.8 m のままなので、前は犬の 1 m 上の宙を踏んでいた）。
 // 倒れない相手（12/11、設計書 27.10。本人「折衷案：踏めるが倒れない」）：大物＝ボス（boss-zombie.js。ハードの体力 5 倍・1.4 倍の体）と、
 // 今は出していない追跡者（stalker）。技の踏み台（蹴る・肩に手・頭を踏む）にはなるが、倒れない・飛ばない・周りの空振りにも巻き込まれない。
-// 足が止まるのは、触れた瞬間から AUTO_DODGE.big.stun 秒だけ。踏む高さは見た目の頭（big.top m。当たりの高さ 2.2 m より上）。`?redBig=0` で前。
-const SOLID_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('redBig') !== '0';
+// 足が止まるのは、触れた瞬間から AUTO_DODGE.big.stun 秒だけ。踏む高さは見た目の頭（big.top m。当たりの高さ 2.2 m より上。これだけは既定）。
+// **既定は無効**（`?redBig=1` で試す）：合わせた後にボスがすぐ動き出すので、ハードの 1:15 からが今より厳しくなる（設計書 27.10）。node の検査では有効。
+const SOLID_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('redBig') === '1';
+const TOP_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('bigTop') !== '0';
 export const solid = z => !!z && !!(z.stalker || (SOLID_ON && z.boss));
-const solidTop = z => SOLID_ON && z.boss ? Math.max(z.h || 1.8, AUTO_DODGE.big.top) : (z.h || 1.8);
+const solidTop = z => TOP_ON && z.boss ? Math.max(z.h || 1.8, AUTO_DODGE.big.top) : (z.h || 1.8);
 export const headOf = z => ({ x: z.pos.x, y: z.pos.y + (z.dog ? AUTO_DODGE.air.far.dogTop : solidTop(z)), z: z.pos.z });
 // 着地点の 1.3 m 以内にいる追手（いなければ null）。
 function occupant(tx, tz, floor, zombies, skip = []) {
@@ -850,7 +854,7 @@ if (typeof window !== 'undefined') {
   const facingOf = (c, face) => reduced ? 0 : Math.atan2(Math.sin(Math.atan2(-face.x, -face.z) - c.yaw), Math.cos(Math.atan2(-face.x, -face.z) - c.yaw));
   let counts = fresh(), lastRunT = 0;
   const redOrderOn = query.get('redOrder') !== '0';   // ?redOrder=0：赤の行き先を前の選び方に（スティックの向きが先・蹴りと前宙を余裕で比べる。12/11 夜より前）
-  const redBigOn = query.get('redBig') !== '0';       // ?redBig=0：追跡者は前のとおりかわせない（ボスは solid() の SOLID_ON）
+  const redBigOn = query.get('redBig') === '1';       // ?redBig=1（試作）：追跡者も床から赤で踏み台にできる（ボスは solid() の SOLID_ON）。既定は前のとおりかわせない
   const redFarOn = query.get('redFar') !== '0';       // ?redFar=0：遠い物へ（頭を蹴ってバク宙・頭を踏んで前宙）を出さない
   const redOverOn = query.get('redOver') !== '0';   // ?redOver=0：赤で追手の側の物へ前宙で越えない（12/10 までの作り。見比べ・測定用）
   const sky = () => window.__skyInternals;
