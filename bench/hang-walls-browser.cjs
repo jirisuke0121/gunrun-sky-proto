@@ -41,7 +41,7 @@ const human = () => {
   key('KeyW', 'keydown'); key('ShiftLeft', 'keydown'); run(.6); c.jumpBuf = .15; let hold = null, bar = false;
   run(1.5, () => { if (H.current()) hold = H.current().hold.id; if (c.state && c.state !== 'normal' && c.state !== 'ledge') bar = c.state; return hold || bar; });
   key('ShiftLeft', 'keyup'); key('KeyW', 'keyup'); out.toBar = { hold, state: bar, at: st() };
-  // 北東の家：台の東から跳んで東の窓台 → 上へ跳んでも何も無い → 左へ跳び移る → 上へ → 左へ → 上へ（軒）→ 屋根
+  // 北東の家：台の東から跳んで東の窓台 → 上へ・左へと押す（12/12 から上へでも左上の窓台へ跳ぶ）→ 屋根
   const side = k => { run(.2); key(k, 'keydown'); run(.05); c.jumpBuf = .15; run(.15); key(k, 'keyup'); run(.6); return st(); };
   g.placeAt({ x: 37.2, y: 3.42, z: -16.6, yaw: 0 }); c.vel.set(0, 0, 0); run(.3); c.yaw = 0;
   key('KeyW', 'keydown'); c.jumpBuf = .15; run(1, () => H.current()); key('KeyW', 'keyup');
@@ -102,8 +102,10 @@ const hangBite = (C) => {
   check(h.bridge.map(s => s.hang).slice(0, 3).join() === 'br-ledge,br-ledge2,br-cap' && h.bridge[3].ground && Math.abs(h.bridge[3].y - 12) < .05, '東の橋：踊り場から跳んで持ち送り → 上の持ち送り → 軒の石 → 橋の上（12 m）', JSON.stringify(h.bridge));
   check(h.ground === null, '橋の下の地面から跳んでも取っ手に手が届かない', String(h.ground));
   check(!h.toBar.hold, '踊り場から東の鉄棒 ④ へ跳んでも、石の持ち送りにはつかまらない', JSON.stringify(h.toBar));
-  check(h.ne.map(s => s.hang).slice(0, 6).join() === 'ne-sill,ne-sill,ne-sill2,ne-loft,ne-sill3,ne-eave' && h.ne[6].ground && Math.abs(h.ne[6].y - 11.4) < .05,
-    '北東の家：東の窓台（上へ跳んでも動かない）→ 左へ → 中の窓台 → 小窓 → 左へ → 西の窓台 → 軒 → 屋根（11.4 m）', JSON.stringify(h.ne));
+  // 12/12 から、倒さないジャンプは次の取っ手へ（ledge-hang.js の NEXT）：東の窓台で上へ跳ぶと、左上の中の窓台へ跳び移る（前は動かず、左へ倒して跳んだ）
+  { const seen = h.ne.map(s => s.hang).filter((v, i, a) => v && v !== a[i - 1]);
+    check(seen.join() === 'ne-sill,ne-sill2,ne-loft,ne-sill3,ne-eave' && h.ne[6].ground && Math.abs(h.ne[6].y - 11.4) < .05,
+      '北東の家：東の窓台 → 中の窓台 → 小窓 → 西の窓台 → 軒 → 屋根（11.4 m）', JSON.stringify(h.ne)); }
   check(h.neBypass.every(b => b.top < 11), '北東の家の屋根へ、取っ手を使わずに着かない（隣の家・高い通路・台・北の通りから走って跳ぶ）', JSON.stringify(h.neBypass));
   check(h.neBypass[5].held === 'ne-sill' && !h.neBypass[6].held, '台の東から跳ぶと東の窓台（道の入口）につかまる・北の通りからは取っ手に手が届かない', JSON.stringify(h.neBypass.slice(5)));
   for (const [name, C] of [['西の塔', { me: [-45.8, 13, 4.2], z: [-48.4, 6.2, 1.5], top: 12.8 }], ['東の橋', { me: [20.5, 12, -3.8], z: [20.7, 5.5, 2.8], top: 11.8 }], ['北東の家', { me: [34.6, 11.4, -21], z: [36.5, 3.4, -15], top: 11.2 }]]) {

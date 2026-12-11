@@ -63,4 +63,27 @@ const near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
   assert.ok(near(p0.y, 2) && near(p1.y, 3.5) && pm.y > 2.75);
   assert.ok(H.hopSeconds(f, t) > .3 && H.hopSeconds(f, t) < .5);
 }
+// 7) ジャンプで次へ（12/12、pickNext）：北東の家の形。手の位置に関係なく、上の取っ手を選ぶ・遠い取っ手は far の印で返す
+{
+  const mk = (id, x0, x1, y) => H.normalize({ id, a: [x0, -18.6], b: [x1, -18.6], y, n: [0, 1] });
+  const ne = [mk('ne-sill', 36.4, 38.1, 6.0), mk('ne-sill2', 33.3, 34.6, 6.9), mk('ne-loft', 33.3, 34.6, 8.7), mk('ne-sill3', 31.8, 32.8, 9.6), mk('ne-eave', 31.6, 33.0, 11.4), mk('other', 50, 52, 6.9)];
+  const [s1, s2, loft] = ne;
+  // a は西（x が小さい）＝ t は +x。真ん中からは届く（左上へ 2.4 m）
+  const g = H.pickNext(ne, s1, s1.len / 2, 'forward');
+  assert.ok(g && g.hold.id === 'ne-sill2' && !g.far && g.d < 0, '東の窓台の真ん中から、左上の中の窓台へ');
+  // 東の端（x 37.9）からは 3.5 m 先で届かない → far の印で返す（先に今の取っ手の上を跳んで近づく）
+  assert.equal(H.pickNext(ne, s1, s1.len, 'forward'), null, '東の端からは届かない');
+  const f = H.pickNext(ne, s1, s1.len, 'forward', H.CFG, true); assert.ok(f && f.far && f.hold.id === 'ne-sill2');
+  // 中の窓台からは真上の小窓（いちばん高い所で、2.7 m 上の西の窓台は届かない）・下へは東の窓台
+  assert.equal(H.pickNext(ne, s2, .3, 'forward').hold.id, 'ne-loft');
+  assert.equal(H.pickNext(ne, s2, .3, 'forward').dir, 'up');
+  assert.equal(H.pickNext(ne, loft, .3, 'down').hold.id, 'ne-sill2');
+  // 横：右（+x）へは右下の東の窓台（同じ壁の 'other' は遠すぎて選ばない）
+  assert.equal(H.pickNext(ne, s2, s2.len, 'right').hold.id, 'ne-sill');
+  assert.ok(!H.nextReach(ne, s2, s2.len).some(q => q.hold.id === 'other'));
+  // 道の先へ寄せる：出口（mantle の範囲）のある取っ手へは、届く範囲で出口に寄せて着く
+  const rim = H.normalize({ id: 'rim', a: [0, 0], b: [6, 0], y: 7.6, n: [0, -1] }), rail = H.normalize({ id: 'rail', a: [0, 0], b: [6, 0], y: 8.7, n: [0, -1], mantle: [[0, .75]] });
+  const r = H.pickNext([rim, rail], rim, 3, 'forward'); assert.ok(r.hold.id === 'rail' && r.s < 1, '架木の出口へ寄せる ' + r.s);
+  assert.ok(Math.abs(H.mantleNear(rail, 4) - .6) < 1e-6);
+}
 console.log('ledge-hang: ok');
