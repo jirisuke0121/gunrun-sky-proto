@@ -113,7 +113,13 @@ export const AUTO_DODGE = Object.freeze({
     // 蹴ると追手は着地する側へ飛ぶので蹴らない（追手はその場で押されて倒れる）。物の上だけ（追手の向こうの床へは降りない）。
     // どの物へ行くかは、今までと同じくスティックの向き（±60°）を先に見て、余裕で選ぶ（pickKick）。`?redOver=0` で前（追手と反対の半円だけ）。
     overTurns: Object.freeze([0, Math.PI / 6, -Math.PI / 6, Math.PI / 3, -Math.PI / 3]), overDist: Object.freeze([4.5, 4, 3.6, 3.2, 2.6]),
-    overPlant: .3, overTop: 1.9, overPass: 2.0, overTime: .5, overClear: 1.0 }),
+    overPlant: .3, overTop: 1.9, overPass: 2.0, overTime: .5, overClear: 1.0,
+    // 壁ぎわから真上へ伸び上がって乗る（groundKickPlan の climb。縁より over m 上まで上がってから time s 以上で台の上へ）。`?redClimb=0` で前。
+    climb: Object.freeze({ over: .35, time: .3 }),
+    // 12/11：赤の蹴りの探す点を細かく（7 向き × 6 距離 → 13 向き（15° おき）× 11 距離（0.25 m おき））。粗いと、1 つの物に点が 1〜2 個しか
+    // 落ちず、その点が縁・壁ぎわで断られると物ごと外れていた（記録の「縁」「すき間」）。`?redFine=0` で前。
+    redTurns: Object.freeze([0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90].map(a => a * Math.PI / 180)),
+    redDistFine: Object.freeze([4.5, 4.25, 4, 3.75, 3.5, 3.25, 3, 2.75, 2.5, 2.25, 2]) }),
 });
 
 const norm = (x, z) => { const d = Math.hypot(x, z) || 1; return { x: x / d, z: z / d }; };
@@ -446,9 +452,23 @@ export function airKickPlan(player, target, base, zombies, free, floorAt, nodeOk
         if (!bodiesClear(player, ph, A.hang + Tt, zombies, [target])) { cut = 'bodies'; continue; }
         T = Tt; phases = ph; total = A.hang + Tt; break;
       }
+      // 12/11（本人「全然障害物にまだ乗らない」）：壁にくっついて立つと、その壁の上へ向かう弧は最初から壁に当たる（記録：西の通りの 2.6 m の台を
+      // 0.3 m の所から、弧で全部断っていた）。床から赤で押したとき（climb）だけ、その場で真上へ伸び上がって縁を越え、上で台の上へ移る 2 段も試す。
+      if (T === null && cut === 'arc' && A.climb) {
+        const yPeak = floor + A.climb.over, h = yPeak - hangY;
+        if (h > 0 && free(player.x, hangY + .05, player.z, .2, h + AUTO_DODGE.bodyHeight)) {
+          const vyR = Math.sqrt(2 * g * h), tr = vyR / g, T2 = Math.max(A.climb.time, dist / A.maxSpeed);
+          if (tr + T2 <= A.maxTime + 1e-9 && legClear({ x: player.x, y: yPeak, z: player.z }, { x: tx, y: floor, z: tz }, T2, free, null, floor)) {
+            const ph = [{ at: 0, vx: 0, vy: 0, vz: 0, hold: true }, { at: A.hang, vx: 0, vy: vyR, vz: 0, kick: true },
+              { at: A.hang + tr, vx: dir.x * dist / T2, vy: (floor - yPeak + g * T2 * T2 / 2) / T2, vz: dir.z * dist / T2, landY: floor, T: T2 }];
+            if (bodiesClear(player, ph, A.hang + tr + T2, zombies, [target])) { T = tr + T2; phases = ph; total = A.hang + T; }
+            else cut = 'bodies';
+          }
+        }
+      }
       if (T === null) { no(cut); continue; }
-      const vx = phases[1].vx, vz = phases[1].vz;
-      out.push({ cand: { kind: 'kick', air: true, dir, dist, time: T, terrain: floor >= base + A.obstacle, extra: false, tier: 3 },
+      const vx = phases[phases.length - 1].vx, vz = phases[phases.length - 1].vz;
+      out.push({ cand: { kind: 'kick', air: true, dir, dist, time: T, terrain: floor >= base + A.obstacle, extra: false, tier: 3, ...(phases.length > 2 ? { climb: true } : null) },
         move: { x: tx, y: floor, z: tz, vx, vy: phases[1].vy, vz, phases, total, heads: [], firstLeg: total, end: { x: tx, y: floor, z: tz } } });
     }
   }
@@ -461,10 +481,15 @@ export function airKickPlan(player, target, base, zombies, free, floorAt, nodeOk
 export function redNoHere(A = AUTO_DODGE.air) {
   return (typeof window !== 'undefined' && window.SKY_TEMPLE_MAP ? A.redNo?.temple : A.redNo?.town) || [];
 }
+// ?redClimb=0：壁ぎわから真上へ伸び上がって乗る 2 段を試さない（12/11 より前。見比べ用）。
+const climbOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('redClimb') !== '0';
+// ?redFine=0：赤の蹴りの探す点を前の粗さ（7 向き × 6 距離）に。
+const fineOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('redFine') !== '0';
+export const redGrid = (A = AUTO_DODGE.air) => fineOn ? { turns: A.redTurns, dist: A.redDistFine } : { turns: A.turns, dist: A.redDist };
 export function groundKickPlan(player, target, zombies, free, floorAt, nodeOk, A = AUTO_DODGE.air, why = null) {
   if (!free(player.x, player.y + .05, player.z, .2, AUTO_DODGE.bodyHeight + A.lift)) { if (why) why.head = true; return []; }
   const up = { x: player.x, y: player.y + A.lift, z: player.z };
-  return airKickPlan(up, target, player.y, zombies, free, floorAt, nodeOk, { ...A, hang: 0, dist: A.redDist, up: A.redUp, rise: A.redRise, arc: A.redArc, maxTime: A.redMaxTime, no: redNoHere(A) }, why).map(({ cand, move }) => {
+  return airKickPlan(up, target, player.y, zombies, free, floorAt, nodeOk, { ...A, hang: 0, ...redGrid(A), up: A.redUp, rise: A.redRise, arc: A.redArc, maxTime: A.redMaxTime, no: redNoHere(A), climb: climbOn ? A.climb : null }, why).map(({ cand, move }) => {
     const phases = [{ at: 0, vx: 0, vy: A.lift / A.liftTime, vz: 0, hold: true }, ...move.phases.slice(1).map(ph => ({ ...ph, at: ph.at + A.liftTime }))];
     const total = move.total + A.liftTime;
     return { cand: { ...cand, ground: true, time: cand.time + A.liftTime }, move: { ...move, phases, total, firstLeg: total } };
@@ -958,7 +983,7 @@ if (typeof window !== 'undefined') {
     const base = window.skyParry?.hop?.y ?? floorAt(c.pos.x, c.pos.z, c.pos.y, 0, 4) ?? target.pos.y;
     const A = AUTO_DODGE.air;
     const why = redNext ? { rej: {} } : null;
-    let list = airKickPlan(player, target, base, g.Jt, g.oe, floorAt, navOk(), redNext ? { ...A, dist: A.redDist, up: A.redUp, rise: A.redRise, arc: A.redArc, maxTime: A.redMaxTime, no: redNoHere(A) } : A, why);
+    let list = airKickPlan(player, target, base, g.Jt, g.oe, floorAt, navOk(), redNext ? { ...A, ...redGrid(A), up: A.redUp, rise: A.redRise, arc: A.redArc, maxTime: A.redMaxTime, no: redNoHere(A) } : A, why);
     if (opts?.floorOnly) list = list.filter(o => !o.cand.terrain);   // オレンジ：床へだけ
     lastPlan = list.map(({ cand, move }) => ({ kind: 'kick', air: true, dir: [+cand.dir.x.toFixed(2), +cand.dir.z.toFixed(2)], ok: true, terrain: cand.terrain, dy: +(move.y - base).toFixed(2) }));
     const chosen = redNext ? pickKick(g, list, target, player, w) : pickKickOld(g, list, target, player, w);

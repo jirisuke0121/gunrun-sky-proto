@@ -7,7 +7,7 @@ const { open } = require('./temple/harness.cjs');
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=') || d;
 const file = arg('page', 'index.html'), port = +arg('port', 8874), out = arg('out', '');
 (async () => {
-  const { page, close } = await open({ page: file, port, query: '&campRush=0', difficulty: 'normal' });
+  const { page, close } = await open({ page: file, port, query: '&campRush=0' + (process.env.QUERY || ''), difficulty: 'normal' });
   try {
     await page.waitForFunction(() => window.skyAutoDodge && __game.NAV?.nodes?.length);
     await page.evaluate(h => { window.__hugOnly = h; }, process.env.HUG === '1');
@@ -46,7 +46,7 @@ const file = arg('page', 'index.html'), port = +arg('port', 8874), out = arg('ou
         }
       }
       const fresh = [...overLand].filter(([id]) => !kickLand.has(id)).map(([id, v]) => ({ node: id, ...v }));
-      return { scenes, kick, over, both, any, kickHigh, overHigh, anyHigh, kickLand: kickLand.size, overLand: overLand.size, fresh };
+      return { scenes, kick, over, both, any, kickHigh, overHigh, anyHigh, kickLand: kickLand.size, overLand: overLand.size, fresh, kickIds: [...kickLand].map(id => [id, +n[id].x.toFixed(1), +n[id].y.toFixed(1), +n[id].z.toFixed(1)]), overIds: [...overLand.keys()] };
     });
     const pc = v => (v / r.scenes * 100).toFixed(1) + '%';
     console.log(`${file}: 場面 ${r.scenes}`);

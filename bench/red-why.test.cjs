@@ -22,9 +22,9 @@ const assert = require('node:assert/strict');
   };
   const P = { x: 0, y: 0, z: 0 }, target = { pos: { x: 0, y: 0, z: -1 }, dead: false };   // 追手は -z、追手と反対は +z
   const away = { x: 0, z: 1 }, navAll = () => true;
-  const run = (boxes, nodeOk = navAll) => {
+  const run = (boxes, nodeOk = navAll, AA = A) => {
     const { floorAt, free } = world(boxes), why = { rej: {} };
-    const plan = groundKickPlan(P, target, [target], free, floorAt, nodeOk, A, why);
+    const plan = groundKickPlan(P, target, [target], free, floorAt, nodeOk, AA, why);
     const pts = why.head ? [] : redScan(P, 0, away, free, floorAt, nodeOk, A);
     const { geo, obj } = redClass(pts, Math.min(A.redUp, A.lift + A.redRise), A);
     const upN = plan.filter(o => o.cand.terrain).length;
@@ -43,8 +43,16 @@ const assert = require('node:assert/strict');
   { const r = run([[-1.5, 1.5, -4.4, -2.2, 1]]); assert.equal(r.upN, 0); assert.equal(r.reason, 'behind'); assert.ok(Math.abs(r.obj.ang) > 90); }
   // 前に 5 m の高い屋根だけ → high（4.0 m まで）。
   { const r = run([[-3, 3, 2.2, 6, 5]]); assert.equal(r.upN, 0); assert.equal(r.reason, 'high'); assert.ok(r.obj.dy > A.redUp); }
-  // 斜め 45° の 3 m 先の細い柱の頭（0.8 m 角）：探す点（0°・±30°・±60°・±90° × 6 距離）の間 → gap。
-  { const c = 3 / Math.SQRT2; const r = run([[c - .4, c + .4, c - .4, c + .4, 1]]); assert.equal(r.upN, 0); assert.equal(r.reason, 'gap'); }
+  // 斜め 45° の 3 m 先の細い柱の頭（0.8 m 角）：前の粗い探す点（0°・±30°・±60°・±90° × 6 距離）の間 → gap。
+  // 12/11 から探す点は 15° × 0.25 m おき（redTurns・redDistFine）＝同じ柱に届く。
+  { const c = 3 / Math.SQRT2, post = [[c - .4, c + .4, c - .4, c + .4, 1]];
+    const coarse = { ...A, redTurns: A.turns, redDistFine: A.redDist };
+    const r0 = run(post, navAll, coarse); assert.equal(r0.upN, 0); assert.equal(r0.reason, 'gap');
+    const r = run(post); assert.ok(r.upN > 0, 'the fine grid reaches the 45° post'); assert.equal(r.reason, 'ok'); }
+  // 壁ぎわ（台の壁から 0.3 m）で、台の上へ：弧は最初から壁に当たるので、真上へ伸び上がってから乗る 2 段（climb）。
+  { const wall = [[-3, 3, .3, 4, 2.6]];
+    const r = run(wall); assert.ok(r.upN > 0, 'climbs the wall it hugs'); assert.ok(r.plan.some(o => o.cand.climb), 'via the climb kick');
+    const r0 = run(wall, navAll, { ...A, climb: null }); assert.equal(r0.upN, 0, 'without climb the hugged wall is not reached'); }
   // 斜め 20° の 3 m 先の細い柱の頭（0.25 m 角）：15° の網の目を抜ける。追手の経路の点を渡せば物として数える → gap。
   { const r20 = 20 * Math.PI / 180, cx = 3 * Math.sin(r20), cz = 3 * Math.cos(r20), post = [cx - .125, cx + .125, cz - .125, cz + .125, 1];
     const { floorAt, free } = world([post]);
