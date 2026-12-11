@@ -568,7 +568,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   // 既定と違う決まりで遊んだページの記録は channel:dev（本番のランキングに混ぜない。AGENTS.md 1 章）：
   // 判定を切った（`?parry=0`・入口で切り替えた）、押さなければ自動のかわし（`?dodgeAuto=1`）、構え・予告・待ちの長さを変えた（`?parryWindup=` など）。
   // 既定の判定（12/08 から）で遊んだ記録は、ふつうにランキングへ（版は上げていない＝本人の判断）。
-  const tuned = ['parryWindup', 'parryPre', 'parryCool', 'parryCamp', 'parryRed', 'dodgeAuto'].some(k => query.has(k));
+  const tuned = ['parryWindup', 'parryPre', 'parryCool', 'parryCamp', 'parryRed', 'dodgeAuto', 'redOver'].some(k => query.has(k));
   let guarded = false;
   function guardRecords() {
     if (guarded) return;

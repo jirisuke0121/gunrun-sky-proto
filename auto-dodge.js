@@ -33,7 +33,7 @@
 //     蹴りは 8 m/s で約 2 m 飛ばす。見せ方（カメラ・相手の反応・×2 の表示）は dodge-show.js、噛まれにいく入口は dodge-demo.js（?dodgeDemo=1）。
 // `?autoDodge=0` で外す（従来の噛まれ→押し返しだけ）。
 import { RESPITE, reach, pick as pickByRespite } from './dodge-respite.js?v=20261207-dodge-dive-v1';
-import { PARRY } from './parry.js?v=20261211-nocamp-v1';
+import { PARRY } from './parry.js?v=20261211-redover-v1';
 const TAU = Math.PI * 2;
 
 export const AUTO_DODGE = Object.freeze({
@@ -107,7 +107,13 @@ export const AUTO_DODGE = Object.freeze({
     // 上がれる（蹴った所から redRise m 上まで）。前は 2.2 m で、町の屋根はたいてい外れていた。乗れる物に届く場面 旧市街 19% → 27%。
     // 高い屋根は、ふつうの弧だと頂点のあたりで着いて縁に当たるので、頂点が着地より redArc m 上を越える弧（redMaxTime s まで）も試す。
     // よじ登れる 3.2 m より上の屋根は、蹴りでしか上がれない＝上で止まって撃つを測った（設計書 27.2）。
-    redDist: Object.freeze([4.5, 4, 3.6, 3.2, 2.6, 2]), redUp: 4.0, redRise: 3.2, redArc: Object.freeze([.6, 1.0, 1.6]), redMaxTime: 1.4, redNo: Object.freeze({ town: Object.freeze([Object.freeze([-57, 9.2, 15, 3])]), temple: Object.freeze([]) }), lift: .8, liftTime: .2, upWorse: .3 }),
+    redDist: Object.freeze([4.5, 4, 3.6, 3.2, 2.6, 2]), redUp: 4.0, redRise: 3.2, redArc: Object.freeze([.6, 1.0, 1.6]), redMaxTime: 1.4, redNo: Object.freeze({ town: Object.freeze([Object.freeze([-57, 9.2, 15, 3]), Object.freeze([-67.5, 4.4, 1, 3.5])]), temple: Object.freeze([]) }), lift: .8, liftTime: .2, upWorse: .3,
+    // 12/11（設計書 27.7。本人「前にしか障害物ないなら前宙とかにした方がいいのでは」「移動アナログパッドの向きに応じて変えるのも一案」）：
+    // 追手の側（追手の向きから ±60°）の乗れる物へは、蹴らずに、追手の肩に手をついて前宙で越えて乗る（kind over・床から赤で押したときだけ）。
+    // 蹴ると追手は着地する側へ飛ぶので蹴らない（追手はその場で押されて倒れる）。物の上だけ（追手の向こうの床へは降りない）。
+    // どの物へ行くかは、今までと同じくスティックの向き（±60°）を先に見て、余裕で選ぶ（pickKick）。`?redOver=0` で前（追手と反対の半円だけ）。
+    overTurns: Object.freeze([0, Math.PI / 6, -Math.PI / 6, Math.PI / 3, -Math.PI / 3]), overDist: Object.freeze([4.5, 4, 3.6, 3.2, 2.6]),
+    overPlant: .3, overTop: 1.9, overPass: 2.0, overTime: .5, overClear: 1.0 }),
 });
 
 const norm = (x, z) => { const d = Math.hypot(x, z) || 1; return { x: x / d, z: z / d }; };
@@ -465,6 +471,57 @@ export function groundKickPlan(player, target, zombies, free, floorAt, nodeOk, A
   });
 }
 
+// 床から赤で押した・追手の側の乗れる物へ（12/11、設計書 27.7）：追手の肩に手をついて前宙で越え、その先の物の上へ。
+// 段：追手の手前で伸び上がる（overPlant s で overTop m＝追手の頭より上）→ 肩に手をついて（press）追手の上を越え、放物線で物の上へ。
+// 返り値は airKickPlan と同じ形（cand.kind は over。物の上だけ）。why.rej に断った理由を足す。
+export function redOverPlan(player, target, zombies, free, floorAt, nodeOk, A = AUTO_DODGE.air, why = null) {
+  const g = AUTO_DODGE.gravity, E = AUTO_DODGE.edge, out = [], base = player.y, no0 = A.no ?? redNoHere(A);
+  const dA = Math.hypot(target.pos.x - player.x, target.pos.z - player.z);
+  if (dA < .2 || Math.abs(target.pos.y - base) > .6) return out;   // 同じ床の追手だけ（肩に手が届く）
+  const toward = norm(target.pos.x - player.x, target.pos.z - player.z), t0 = A.overPlant, vy0 = (A.overTop + g * t0 * t0 / 2) / t0;
+  if (!free(player.x, base + .05, player.z, .35, AUTO_DODGE.bodyHeight + A.lift)) { if (why) why.head = true; return out; }
+  for (const turn of A.overTurns) {
+    const cs = Math.cos(turn), sn = Math.sin(turn), dir = { x: toward.x * cs - toward.z * sn, z: toward.x * sn + toward.z * cs };
+    // 伸び上がる間に進む距離：追手の体の手前まで（そこで頭より高い。体の幅の所でまだ低いと、体で押して運ぶ＝safeOver の 12/06 の直しと同じ）。
+    // 追手の上は次の段で越える（下の bodiesClear は追手も数える＝足が頭より上を通る弧だけ）。
+    const x0 = Math.max(0, Math.min(A.overPass, dA * cs - (.3 + (target.r || .35)) - .05)),   // 追手がすぐそば（噛まれる距離 0.5〜0.8 m）なら、その場で伸び上がる
+      p1 = { x: player.x + dir.x * x0, y: base + A.overTop, z: player.z + dir.z * x0 };
+    if (x0 / t0 > A.maxSpeed + 1e-9) continue;
+    let rise = true;   // 伸び上がりの通り道（体の大きさ）
+    for (let i = 1; i <= 5 && rise; i++) { const t = t0 * i / 5; rise = free(player.x + dir.x * x0 * i / 5, base + vy0 * t - g * t * t / 2 + .05, player.z + dir.z * x0 * i / 5, .35, AUTO_DODGE.bodyHeight); }
+    for (const dist of A.overDist) {
+      if (dist < x0 + A.overClear) continue;
+      const tx = player.x + dir.x * dist, tz = player.z + dir.z * dist, top = base + A.redUp;
+      const floor = floorAt(tx, tz, top, 0, top - base);
+      if (floor === null || floor > top + 1e-9 || floor < base + A.obstacle) continue;   // 物の上だけ
+      const no = why ? r => { why.rej[r] = (why.rej[r] || 0) + 1; } : () => {};
+      if (!free(tx, floor + .05, tz, .35, AUTO_DODGE.standHeight)) { no('room'); continue; }
+      if (no0.some(p => Math.abs(floor - p[1]) < .3 && Math.hypot(tx - p[0], tz - p[2]) < p[3])) { no('redNo'); continue; }
+      const next = floorAt(tx + dir.x * E.inset, tz + dir.z * E.inset, floor, .3, .3);
+      if (next === null || Math.abs(next - floor) > .3) { no('edge'); continue; }
+      if (!nodeOk(tx, floor, tz)) { no('nav'); continue; }
+      if (occupant(tx, tz, floor, zombies, [target])) { no('occupied'); continue; }
+      if (!rise) { no('arc'); continue; }
+      const d1 = dist - x0, dy = floor - p1.y, Ts = [Math.max(A.overTime, d1 / A.maxSpeed)];
+      for (const c of A.redArc) { if (dy + c <= 0) continue; const Tc = (Math.sqrt(2 * g * (dy + c)) + Math.sqrt(2 * g * c)) / g; if (Tc > Ts[0] + .02 && t0 + Tc <= A.redMaxTime + A.liftTime) Ts.push(Tc); }
+      let hit = null, cut = 'arc';
+      for (const T of Ts) {
+        const phases = [{ at: 0, vx: dir.x * x0 / t0, vy: vy0, vz: dir.z * x0 / t0 },
+          { at: t0, vx: dir.x * d1 / T, vy: (dy + g * T * T / 2) / T, vz: dir.z * d1 / T, landY: floor, T, press: target }];
+        if (!legClear(p1, { x: tx, y: floor, z: tz }, T, free, null, Math.min(p1.y, floor))) continue;
+        if (!bodiesClear(player, phases, t0 + T, zombies)) { cut = 'bodies'; continue; }
+        hit = { T, phases }; break;
+      }
+      if (!hit) { no(cut); continue; }
+      const total = t0 + hit.T;
+      // extra：追手と反対へ蹴って乗れる物があって余裕が足りていれば、そちらを先に（追手の側へ越えるのは、スティックがその向きか、そのほうが余裕が大きいとき）。
+      out.push({ cand: { kind: 'over', red: true, air: true, ground: true, dir, dist, time: total, terrain: true, extra: true, tier: 3, target },
+        move: { x: tx, y: floor, z: tz, vx: hit.phases[1].vx, vy: vy0, vz: hit.phases[1].vz, phases: hit.phases, total, heads: [], firstLeg: total, end: { x: tx, y: floor, z: tz } } });
+    }
+  }
+  return out;
+}
+
 // 赤で押したのに物の上へ行かなかった理由（計測用、12/10。本人「赤で決めても、障害物近くでも乗れないことがある」。設計書 27.3）。動きは変えない。
 // redScan：押した所のまわり 4.5 m を 15° × 0.25 m ごとに調べ、乗れそうな物（床より obstacle m 以上高く、上に立てる面。高さは +6 m まで）を集める。
 //   ang：追手と反対の向きから測った角度（°、0＝追手の真反対、±180＝追手の側）。蹴りが探すのは ±90°・redDist の 2〜4.5 m・+topDy m まで。
@@ -513,7 +570,7 @@ export function redReason({ state = false, head = false, landedUp = false, upOk 
 }
 export const RED_WHY_TEXT = Object.freeze({ ok: '物の上へ', respite: '床のほうが安全', arc: '弧が軒・壁に当たる', bodies: '通り道に追手', occupied: '着く所に追手',
   nav: '追手の経路の点がない物', edge: '奥行きが足りない（縁）', redNo: '乗せない所', room: '上に立つ高さがない', gap: '探す点のすき間（細い・斜め）',
-  near: '近すぎ（2 m より近い）', behind: '追手の側にある', high: '高すぎ（4.0 m 超）', none: '近くに乗れる物なし', head: '頭上がふさがっている', state: '技を出せない姿勢' });
+  near: '近すぎ（2 m より近い）', behind: '追手の側にある（越える道なし）', high: '高すぎ（4.0 m 超）', none: '近くに乗れる物なし', head: '頭上がふさがっている', state: '技を出せない姿勢' });
 
 // 段ごとの速さで動きを 0.02 s ずつたどり、体の大きさで通れるか確かめる（段で速さが変わる技用）。
 function pathClear(player, phases, total, free, why) {
@@ -691,6 +748,7 @@ if (typeof window !== 'undefined') {
   // 体の向き（c.yaw）から見た、face の向きのずれ（rad）。動きを減らす設定では 0。
   const facingOf = (c, face) => reduced ? 0 : Math.atan2(Math.sin(Math.atan2(-face.x, -face.z) - c.yaw), Math.cos(Math.atan2(-face.x, -face.z) - c.yaw));
   let counts = fresh(), lastRunT = 0;
+  const redOverOn = query.get('redOver') !== '0';   // ?redOver=0：赤で追手の側の物へ前宙で越えない（12/10 までの作り。見比べ・測定用）
   const sky = () => window.__skyInternals;
   const ce = () => sky()?.ceRef?.() ?? 0;
   // 判定「合わせて押す」（parry.js）の間は、確認用の入口でも本番のクールダウン（押さなければ噛まれるのを確かめられるように）。
@@ -874,9 +932,11 @@ if (typeof window !== 'undefined') {
     if (redNext) {
       const c = g.c, player = { x: c.pos.x, y: c.pos.y, z: c.pos.z }, can = c.state === 'normal' && window.skyHumanView?.view !== 'first', why = { rej: {} };
       const plan = can ? groundKickPlan(player, attacker, g.Jt, g.oe, floorAt, navOk(), AUTO_DODGE.air, why) : [];
+      // 追手の側の物へは、蹴らずに肩に手をついて前宙で越える（12/11、設計書 27.7。?redOver=0 で前）。
+      if (can && redOverOn) plan.push(...redOverPlan(player, attacker, g.Jt, g.oe, floorAt, navOk(), AUTO_DODGE.air, why));
       const k = can ? pickKick(g, plan, attacker, player, w) : null;
       noteRed(g, player, player.y, player.y + AUTO_DODGE.air.lift, attacker, plan, k, why, false, !can);
-      if (k) { counts.redKick = (counts.redKick || 0) + 1; if (k.cand.terrain) counts.redUp = (counts.redUp || 0) + 1; return launch(g, attacker, k.cand, k.move, player, w, true, true); }
+      if (k) { counts.redKick = (counts.redKick || 0) + 1; if (k.cand.terrain) counts.redUp = (counts.redUp || 0) + 1; if (k.cand.kind === 'over') counts.redOver = (counts.redOver || 0) + 1; return launch(g, attacker, k.cand, k.move, player, w, true, true); }
       counts.redFallback = (counts.redFallback || 0) + 1;
     }
     const { chosen, why, player } = selectMove(g, attacker, w, manual && !!opts?.floorOnly);

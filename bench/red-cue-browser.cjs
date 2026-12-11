@@ -23,7 +23,8 @@ async function run(query, body, opts) {
 }
 
 // 場面：足場の点 a（跳ぶ所）と、2.2〜3.3 m 先で 0.6〜2.2 m 高い点 b（乗れる物）。追手は a の、b と反対側 1.6 m（同じ床）で構える。
-function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8 }) {
+// side：1 なら追手は a の、b の側 1.2 m（人と物の間。12/11、設計書 27.7＝前宙で越えて物の上へ）。stick：押す間スティックを倒すキー（体の前＝追手の方）。
+function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8, side = -1, stick = null }) {
   const g = __game, s = __skyInternals, c = g.P, A = skyAutoDodge, P = skyParry, dt = 1 / 60, n = g.NAV.nodes;
   // 12/11：ランの時計は 60 秒で止める（16 場面で 41〜47 秒。48 場面だと 2 分を越えてランが終わり、記録の回数がランごとに 0 に戻る＝auto-dodge.js の lastRunT）。
   //   1 コマ（1/60 s）ずつ戻すだけなので、ランが変わったとは数えない。
@@ -38,8 +39,8 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8
     for (let j = 0; j < n.length; j += 2) {
       const b = n[j], dy = b.y - a.y; if (dy < dyMin || dy > dyMax) continue;
       const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < 2.2 || d > dMax) continue;
-      const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d, zx = a.x - ux * 1.6, zz = a.z - uz * 1.6;
-      if (!(g.nodeAt(zx, a.y + .1, zz) >= 0) || !s.oe(a.x, a.y + .05, a.z, .35, clear)) continue;
+      const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d, zd = side > 0 ? -1.2 : 1.6, zx = a.x - ux * zd, zz = a.z - uz * zd;
+      if (!(g.nodeAt(zx, a.y + .1, zz) >= 0) || Math.abs(n[g.nodeAt(zx, a.y + .1, zz)].y - a.y) > .3 || (side > 0 && d < 2.8) || !s.oe(a.x, a.y + .05, a.z, .35, clear)) continue;
       pairs.push({ a, ux, uz }); break;
     }
   }
@@ -52,8 +53,9 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8
       A.reset(); P.reset(); P.cool = 3; skyDodgeShow.reset?.(); window.skyBite?.reset?.(); window.skyZombieVault?.cancel?.();
       const air = from === 'air';
       c.pos.set(q.a.x, q.a.y + (air ? .8 : 0), q.a.z); c.vel.set(0, air ? 3 : 0, 0); c.state = 'normal'; c.onGround = !air; c.coyote = 0; c.jumpBuf = 0; c.invuln = 0; c.life = 3; c.airT = air ? .3 : 0;
-      c.yaw = Math.atan2(q.ux, q.uz);   // 体の前＝追手の方
-      Z.pos.set(q.a.x - q.ux * 1.6, q.a.y, q.a.z - q.uz * 1.6); Z.vel.set(0, 0, 0);
+      c.yaw = Math.atan2(q.ux * -side, q.uz * -side);   // 体の前＝追手の方
+      { const zd = side > 0 ? -1.2 : 1.6; Z.pos.set(q.a.x - q.ux * zd, q.a.y, q.a.z - q.uz * zd); } Z.vel.set(0, 0, 0);
+      if (stick) g.keys[stick] = true;
       Object.assign(Z, { stun: 0, atkT: .45, atkCD: 5, act: null, stalker: false, dead: false, biteHold: false, biteCrowd: false, fall: null, rise: null, spawnT: 0, hp: 1e6, onGround: true });
       // 赤：噛みつきの 0.12 s 前。オレンジ：0.27 s 前（合図から 0.18 s 後）。床の場面は、押すまで人を床に留める。
       const until = tier === 'red' ? .12 : .27;
@@ -68,13 +70,15 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8
       key('Space', 'keydown'); step(); key('Space', 'keyup');
       const rl = A.counts.redLog || [], rw = rl.length !== logN || rl.at(-1) !== logT ? rl.at(-1) : null;
       const note = document.getElementById('redWhyNote');
+      const wished = !!JSON.parse(document.body.dataset.skyAutoDodge || '{}').wished;
+      if (stick) g.keys[stick] = false;
       const fl = A.flight, kind = fl?.kind || null, red = !!fl?.red, up = !!fl?.up, planY = fl?.landY ?? null;
       const stunStart = +Z.stun.toFixed(2);
       let landed = -1; for (let i = 0; i < 300; i++) { step(); if (!A.flying && c.onGround) { landed = i; break; } }
       const y = c.pos.y;
       res.push({ at: [+q.a.x.toFixed(1), +q.a.y.toFixed(1), +q.a.z.toFixed(1)], tierBefore, lastTier: P.lastTier, kind, red, up, dy: +(y - q.a.y).toFixed(2), landed, life: c.life,
         node: g.nodeAt(c.pos.x, y + .1, c.pos.z) >= 0, stunStart, cls, last: P.last, state: c.state, plan: planY === null ? null : +(planY - q.a.y).toFixed(2),
-        why: rw?.why ?? null, obj: rw?.obj ?? null, note: rw && note ? note.textContent : null });
+        why: rw?.why ?? null, obj: rw?.obj ?? null, wished, zStun: +Z.stun.toFixed(2), zMoved: +Math.hypot(Z.pos.x - (q.a.x - q.ux * (side > 0 ? -1.2 : 1.6)), Z.pos.z - (q.a.z - q.uz * (side > 0 ? -1.2 : 1.6))).toFixed(2), note: rw && note ? note.textContent : null });
     }
     out[mode] = res;
   }
@@ -141,6 +145,20 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8
   assert.ok(Hup.length >= 3, `床で赤：3.25 m より上の屋根へ蹴り上がる（${Hup.length}）`);
   for (const x of Hup) assert.ok(x.red && x.landed >= 0 && x.life === 3 && x.node && x.dy < 4.1, `屋根へ噛まれずに着地・経路の点がある ${JSON.stringify(x)}`);
   assert.deepEqual(hi.errors, [], 'ページのエラーなし（建物）');
+  // 8 追手の側の物へ（12/11、設計書 27.7。本人「前にしか障害物ないなら前宙とかにした方がいいのでは」「アナログパッドの向きに応じて」）：
+  //   追手が人と物の間にいる場面で、床で赤 → 蹴らずに、追手の肩に手をついて前宙で越え（kind over）、その先の物の上へ。噛まれない・経路の点がある。
+  //   スティックを追手の方（＝物の方）へ倒して押しても同じ（行きたい向きに数える）。?redOver=0 は前（越えない）。
+  { const ov = await run('', scenes, { tries: Math.max(tries, 24), modes: ['ground-red'], side: 1, stick: 'KeyW' });
+    const O = ov.r.out['ground-red'], Oup = O.filter(x => x.kind === 'over' && x.up);
+    console.log(`  追手の側の物（組 ${ov.r.pairs}）：${JSON.stringify({ n: O.length, over: Oup.length, kickUp: O.filter(x => x.kind === 'kick' && x.up).length, dy: Oup.map(x => x.dy), wished: Oup.filter(x => x.wished).length })}`);
+    console.log(`  理由（追手の側）：${JSON.stringify(whyOf(O))}`);
+    assert.ok(Oup.length >= 3, `床で赤：追手の側の物へ前宙で越えて乗る（${Oup.length}）`);
+    for (const x of Oup) assert.ok(x.red && x.lastTier === 'red' && x.landed >= 0 && x.life === 3 && x.node && x.dy > .4 && x.dy < 4.1 && x.why === 'ok', `越えて噛まれずに着地・経路の点がある ${JSON.stringify(x)}`);
+    assert.ok(Oup.filter(x => x.wished).length >= Oup.length * .6, 'スティックの向きの物へ（行きたい向きに数える）');
+    assert.ok(Oup.every(x => x.stunStart > 2), `越えられた追手もよろける ${JSON.stringify(Oup.map(x => x.stunStart))}`);
+    assert.deepEqual(ov.errors, [], 'ページのエラーなし（追手の側）');
+    const off = await run('&redOver=0', scenes, { tries: Math.max(tries, 24), modes: ['ground-red'], side: 1 });
+    assert.ok(off.r.out['ground-red'].every(x => x.kind !== 'over' || !x.red || !x.up), '?redOver=0 は越えて物の上へ乗らない'); }
   // 5 1 段（前）
   const one = await run('&parryRed=0', scenes, { tries: 3, modes: ['ground-red'] });
   const c1 = one.r.out['ground-red'].map(x => x.cls);

@@ -2,7 +2,7 @@
 // 床 1 枚と箱だけの小さな世界で、理由が場面どおりに分かれるかを見る。蹴りの動き（groundKickPlan）が前と同じかも見る。
 const assert = require('node:assert/strict');
 (async () => {
-  const { AUTO_DODGE, groundKickPlan, redScan, redClass, redReason, RED_WHY_ORDER, RED_WHY_TEXT } = await import('../auto-dodge.js');
+  const { AUTO_DODGE, groundKickPlan, redOverPlan, bodiesClear, redScan, redClass, redReason, RED_WHY_ORDER, RED_WHY_TEXT } = await import('../auto-dodge.js');
   const A = AUTO_DODGE.air;
   // 世界：地面（上面 0）と箱 [minX, maxX, minZ, maxZ, maxY]。
   const world = boxes => {
@@ -70,4 +70,36 @@ const assert = require('node:assert/strict');
     const a = groundKickPlan(P, target, [target], free, floorAt, navAll, A), b = groundKickPlan(P, target, [target], free, floorAt, navAll, A, { rej: {} });
     assert.equal(JSON.stringify(a), JSON.stringify(b)); }
   console.log('red-why: ok');
+
+  // 追手の側の物へ前宙で越える（12/11、設計書 27.7、redOverPlan）。追手は -z の 1 m 先。
+  { const over = (boxes, nodeOk = navAll, zs = [target]) => { const { floorAt, free } = world(boxes), why = { rej: {} }; return { list: redOverPlan(P, target, zs, free, floorAt, nodeOk, { ...A, no: [] }, why), why }; };
+    // 追手の向こう 3 m に高さ 1 m の台 → 越えて台の上へ。段は 伸び上がり → 手をつく（press＝追手）。蹴らない。
+    const r = over([[-1.5, 1.5, -4.6, -2.4, 1]]);
+    assert.ok(r.list.length > 0, 'a box beyond the attacker is reached by vaulting over');
+    for (const { cand, move } of r.list) {
+      assert.equal(cand.kind, 'over'); assert.equal(cand.terrain, true); assert.equal(cand.extra, true);
+      assert.equal(move.y, 1); assert.ok(move.z < -2.4 && move.z > -4.6);
+      assert.equal(move.phases.length, 2); assert.equal(move.phases[1].press, target); assert.ok(!move.phases.some(ph => ph.kick));
+      for (const ph of move.phases) assert.ok(Math.hypot(ph.vx, ph.vz) <= A.maxSpeed + 1e-6, 'no faster than a run');
+      assert.ok(move.total <= A.redMaxTime + A.liftTime + 1e-6);
+    }
+    // 真っすぐ越える候補：追手の真上で足が頭より上（体を突き抜けない）。
+    const straight = r.list.find(o => Math.abs(o.cand.dir.x) < 1e-6);
+    assert.ok(straight, 'straight over the attacker');
+    assert.ok(bodiesClear(P, straight.move.phases, straight.move.total, [{ pos: target.pos, r: .35, h: 1.8 }]), 'clears the head of the attacker');
+    // 追手の向こうが平らな床だけ → 出さない（物の上だけ）。追手と反対の台 → 出さない（そちらは蹴り）。
+    assert.equal(over([]).list.length, 0);
+    assert.equal(over([[-1.5, 1.5, 2.2, 4.4, 1]]).list.length, 0);
+    // 経路の点が無い台 → nav。高さ 5 m → 出さない。頭上がふさがる（1.9 m の天井）→ head。
+    { const q = over([[-1.5, 1.5, -4.6, -2.4, 1]], (x, y, z) => y < .5); assert.equal(q.list.length, 0); assert.ok(q.why.rej.nav > 0); }
+    assert.equal(over([[-1.5, 1.5, -4.6, -2.4, 5]]).list.length, 0);
+    { const { floorAt, free } = world([[-1.5, 1.5, -4.6, -2.4, 1]]), why = { rej: {} };
+      const low = (x, y, z, r, h) => free(x, y, z, r, h) && y + h < 2.4;
+      assert.equal(redOverPlan(P, target, [target], low, floorAt, navAll, { ...A, no: [] }, why).length, 0); assert.equal(why.head, true); }
+    // 台の上に別の追手 → occupied。乗せない所（redNo）→ 出さない。
+    { const other = { pos: { x: 0, y: 1, z: -3.5 }, dead: false }; const q = over([[-1.5, 1.5, -4.6, -2.4, 1]], navAll, [target, other]); assert.ok(q.why.rej.occupied > 0); }
+    { const { floorAt, free } = world([[-1.5, 1.5, -4.6, -2.4, 1]]); assert.equal(redOverPlan(P, target, [target], free, floorAt, navAll, { ...A, no: [[0, 1, -3.5, 4]] }).length, 0); }
+    // 高い所の追手（床の高さが違う）は越えない。
+    { const { floorAt, free } = world([[-1.5, 1.5, -4.6, -2.4, 1]]); assert.equal(redOverPlan(P, { pos: { x: 0, y: 1.2, z: -1 } }, [], free, floorAt, navAll, { ...A, no: [] }).length, 0); }
+  }
 })().catch(e => { console.error(e); process.exit(1); });
