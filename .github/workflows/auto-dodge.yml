@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: ['bench/red-cue-browser.cjs', 'bench/red-cue-browser.cjs --page=temple.html', 'bench/air-kick-browser.cjs']
+        test: ['bench/red-cue-browser.cjs', 'bench/red-cue-browser.cjs --page=temple.html', 'bench/air-kick-browser.cjs', 'bench/parry-bite-browser.cjs', 'bench/parry-bite-browser.cjs --page=temple.html']
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
