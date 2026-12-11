@@ -214,6 +214,9 @@ const pivot = new Vector3(), wanted = new Vector3(), delta = new Vector3(), prob
 const tiltF = new Vector3(), ORBIT_AXIS = new Vector3(0, 1, 0);
 const TILTS = [.35, .6, .85, 1.1, 1.3]; // かわしの間、後ろが詰まったときに下へ向ける角度の候補（rad）
 let showLift = 0, showReach = -1; // かわしの間、詰まったカメラを下へ向けている角度（rad）と、カメラの引きの長さ（m）
+// 寺の塔の登り（view: 'keep' の取っ手だけ。12/10 夜 2）：斜めに入って後ろが詰まったとき、カメラを下へ向けて上から見る角度の候補（rad）と、今の角度・引きの長さ
+const KEEP_TILTS = [.2, .35, .5, .7, .9, 1.1];
+let keepLift = 0, keepReach = -1;
 const weaponNames = ['Sky HG','Sky SG','Sky SMG','Sky MG','Sky Unity HG','Sky Easy Shotgun','Sky Easy M4','Sky Easy Rail Gun','Sky Easy Beam Gun','Sky Easy Cluster Launcher','Sky Easy Rocket Launcher','Sky Easy M79','Sky Jump Gun'];
 const blendedGrip = new Vector3();
 let previousWeapon = -1;
@@ -969,10 +972,18 @@ function update(dt, preparingShot = false) {
   delta.copy(wanted).sub(pivot);
   let safe = 1;
   const fixedClear = window.skyFixedCamera?.active && window.skyFixedCamera.occlusion(pivot, wanted);
+  // 寺の塔の登り（view: 'keep' の取っ手だけ。12/10 夜 2）：斜めに入ると、カメラが横の手すり・下の層の床に当たって一人称になった
+  //   （キー：二層め 6/18・三層め 3/18、タッチ：一層め 13/30）。手すり（type: 'rail'。細い棒）はカメラの空きに数えず、
+  //   後ろが詰まったら下へ向けて上から見る（向き＝yaw は変えない。傾けるのは描画だけ）。ほかの取っ手・旗なしは前と同じ。
+  const keepHold = !show && !window.skyFixedCamera?.active && (window.skyLedgeHang?.camHold?.()?.view === 'keep' || !!window.skyLedgeHang?.keepNear?.());
+  const freeAt = keepHold ? (x, y, z, r, h) => {
+    for (const b of sky.near(x - r, z - r, x + r, z + r)) if (b.type !== 'rail' && x - r < b.maxX && x + r > b.minX && y < b.maxY && y + h > b.minY && z - r < b.maxZ && z + r > b.minZ) return false;
+    return true;
+  } : sky.oe;
   const clearance = () => {
     for (let step = 1; step <= 24; step++) {
       probe.copy(pivot).addScaledVector(delta, step / 24);
-      if (!sky.oe(probe.x, probe.y - .16, probe.z, .16, .32)) return Math.max(0, (step - 2) / 24);
+      if (!freeAt(probe.x, probe.y - .16, probe.z, .16, .32)) return Math.max(0, (step - 2) / 24);
     }
     return 1;
   };
@@ -1013,6 +1024,36 @@ function update(dt, preparingShot = false) {
     showReach = showReach < 0 || reach < showReach ? reach : showReach + (reach - showReach) * (1 - Math.exp(-5 * step));
     if (len > 1e-4) safe = showReach / len;
   } else { showLift = 0; showReach = -1; }
+  if (keepHold) {
+    // 後ろが 2.2 m より詰まったら、下へ向ける角度を探す（合わせて 1.1 rad まで）。上がるときは速く、戻すときはゆっくり。
+    let want = 0, best = delta.length() * safe, now = best; const flat = best;
+    if (best < 2.2) {
+      const most = Math.max(0, 1.1 + Math.asin(Math.max(-1, Math.min(1, forward.y))));
+      for (const tilt of KEEP_TILTS) {
+        if (tilt > most) break;
+        const got = tiltedView(camera, tilt, chase, null) * safe;
+        if (got > best + .25) { best = got; want = tilt; }
+        if (got >= 2.2) break;
+      }
+    }
+    if (keepLift > .01) now = tiltedView(camera, keepLift, chase, null) * safe;   // 今の傾きでの空き
+    tiltedView(camera, 0, chase, null);
+    const step = Math.min(.05, Math.max(0, dt));
+    // 戻すのはゆっくり。ただし今の傾きのほうが詰まっている（上の層の床の裏へ押し上げている）ときは速く
+    // 今の傾きのままでは一人称（0.9 m）の手前まで詰まるときは、待たずにその角度へ（12/10 夜 2 の 2 回め：初層の東の端へ −60° で跳びつくと、
+    //   傾きが追いつく前の 0.13 秒＝9 コマ一人称になった。スマホ 60 回中 4 回）
+    if (want > keepLift && (keepLift > .01 ? now : flat) < 1.0) keepLift = want;
+    else keepLift += (want - keepLift) * (1 - Math.exp(-(want > keepLift || now < best - .25 ? 9 : 2.5) * step));
+    if (keepLift > .01) { tiltedView(camera, keepLift, chase, null); camera.rotateX(-keepLift); }
+    // 詰まるときはすぐ寄せ、空くときはゆっくり引く（カメラが跳ばないように）
+    const len = delta.length(), reach = len * safe;
+    keepReach = keepReach < 0 || reach < keepReach ? reach : keepReach + (reach - keepReach) * (1 - Math.exp(-4 * step));
+    if (len > 1e-4) safe = keepReach / len;
+  } else if (keepLift > .01 && !show && !window.skyFixedCamera?.active) {
+    // 登り切った後も、上から見ていた角度はゆっくり戻す（急に水平へ戻して跳ばないように）
+    keepLift *= Math.exp(-4 * Math.min(.05, Math.max(0, dt))); keepReach = -1;
+    tiltedView(camera, keepLift, chase, null); camera.rotateX(-keepLift);
+  } else { keepLift = 0; keepReach = -1; }
   if(window.skyFixedCamera?.active&&window.skyFixedCamera.opaque){
     safe=window.skyFixedCamera.resolveCamera(pivot,wanted,dt);
     delta.copy(wanted).sub(pivot);camera.rotation.set(window.skyFixedCamera.pitch,window.skyFixedCamera.view.yaw,0);
@@ -1026,8 +1067,9 @@ function update(dt, preparingShot = false) {
   // かわしの間は 0.9 m まで三人称のまま（dodge-show.js の closeMin）。
   // 真上から見下ろしているときは頭の上 0.6 m まで（体は頭頂と肩しか近くに来ない）。
   const closeMin = show ? (showLift > .6 ? Math.min(.6, show.closeMin) : show.closeMin) : 0;
-  closeFollowView = !!follow && distance < (show ? (closeFollowView ? closeMin + .2 : closeMin) : closeFollowView ? 1.95 : 1.65);
-  const close = follow ? closeFollowView : show ? distance < closeMin : safe <= .28;
+  // 寺の塔の登りの取っ手（view: 'keep'）は 0.9 m まで三人称のまま（体は手と頭が近いだけ。上から見下ろしている）
+  closeFollowView = !!follow && distance < (show ? (closeFollowView ? closeMin + .2 : closeMin) : keepHold ? (closeFollowView ? 1.1 : .9) : closeFollowView ? 1.95 : 1.65);
+  const close = follow ? closeFollowView : show ? distance < closeMin : keepHold ? distance < .9 : safe <= .28;
   // Invulnerability blink hides the body and its held weapon together.
   // The held weapon is holstered while the arms are busy pushing a zombie off.
   const blinkOff = !!window.skyBite?.blinkOff, holster = !!window.skyBite?.holster;

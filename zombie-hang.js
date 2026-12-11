@@ -118,7 +118,13 @@
     const base = { edgeCost: Z.edgeCost, start: Z.start, step: Z.step, queueDelay: Z.queueDelay, waypoint: Z.waypoint, state: Z.state };
     // yieldTo（12/10 夜、寺の塔の切れ目の上り）：人がその組（group）の取っ手にぶら下がっている間は、行き（上り）の辺を使わない
     //   （連なりを登る人を、先回りして登り切る所で待たない）。付いていなければ前と同じ
-    const yielded = edge => edge.hangDir === 'fwd' && edge.hang.route.yieldTo && H.holdNow?.()?.group === edge.hang.route.yieldTo;
+    //   12/10 夜 2：人がその道の取っ手にぶら下がっていれば使う（端の框から上がる道は人も同じ道。後ろから伝って追う）
+    //   人の道＝人が跳びついた取っ手（entryNow）も今の取っ手も、その道にあるとき（12/10 夜 2 の 2 回め：連なりの出口の取っ手は端の面の道にもあり、
+    //   人が出口へ伝う間に、追手が端の面の框から先回りして足をつかんだ＝12 m 後ろの追手で噛まれ 3/36）
+    const yielded = edge => { if (edge.hangDir !== 'fwd' || !edge.hang.route.yieldTo) return false; const h = H.holdNow?.();
+      if (h?.group !== edge.hang.route.yieldTo) return false;
+      const on = k => edge.hang.route.path.some(st => st.hold === k.id), e = H.entryNow?.() || h;
+      return !(on(h) && on(e)); };
     Z.edgeCost = (edge, stalker = false) => edge?.hangRoute && !edge.hang ? Infinity : edge?.hang ? (!Z.enabled() || stalker || yielded(edge) ? Infinity : edge.hang.total * fieldScale + (edge.jamT > G.time ? 80 : 0)) : base.edgeCost(edge, stalker);
     Z.queueDelay = (enemy, edge) => edge?.hang ? (busy(enemy, edge) ? 1.2 : 0) : base.queueDelay(enemy, edge);
     Z.waypoint = (enemy, edge) => edge?.hang ? edge.hang.entry : base.waypoint(enemy, edge);
@@ -139,6 +145,7 @@
       const e = edge.hang.entry;
       if (Math.hypot(enemy.pos.x - e.x, enemy.pos.z - e.z) > 1.3 || Math.abs(enemy.pos.y - e.y) > .65) return false;
       if (busy(enemy, edge)) { stats.waited++; return false; }
+      if (edge.hang.route.giveWay && yielded(edge)) { stats.waited++; return false; }   // 12/10 夜 2：網の費用（距離の場）は作り直すまで古いまま＝人が別の道にぶら下がった後に、譲る道へ入らない
       const parts = edge.hang.parts.map(p => ({ ...p }));
       // 今立っている所から最初の部品へ（寄る）
       const first = at(parts[0], 0);
@@ -167,7 +174,12 @@
       if (!eligible(enemy)) { interrupt(enemy, action); return false; }
       const part = action.parts[action.index], elapsed = Math.min(part.dur, action.elapsed + dt), k = part.dur > 1e-5 ? elapsed / part.dur : 1;
       const p = part.type === 'walk' ? P(part.from.x + (part.to.x - part.from.x) * k, part.from.y + (part.to.y - part.from.y) * k, part.from.z + (part.to.z - part.from.z) * k) : at(part, k);
-      if (near(enemy, p)) { enemy.vel.set(0, 0, 0); enemy.anim(dt); return true; }   // 先の追手の体が空くまで待つ（ぶら下がったまま）
+      if (near(enemy, p)) {   // 先の追手の体が空くまで待つ（ぶら下がったまま）
+        // giveWay（12/10 夜 2、寺の塔）：1.2 秒ふさがれたら手を離して下へ落ちる（向かい合う 2 体が両方待って止まらない）
+        if (action.route.giveWay && part.type !== 'walk' && (action.blockedT = (action.blockedT || 0) + dt) > 1.2) { interrupt(enemy, action); return false; }
+        enemy.vel.set(0, 0, 0); enemy.anim(dt); return true;
+      }
+      if (action.blockedT) action.blockedT = 0;
       action.elapsed = elapsed; action.elapsedAll += dt; action.k = k;
       enemy.pos.set(p.x, p.y, p.z); enemy.vel.set(0, 0, 0); enemy.onGround = false;
       const h = part.hold; if (h) enemy.yaw = Math.atan2(h.n.x, h.n.z);
@@ -184,6 +196,16 @@
     };
     // ---- 姿勢：手は取っ手の上（肩幅）、足は壁があれば壁に当てる。伝う間は手を交互に、跳ぶ間は行き先へ伸ばす。
     const ri = I.ri, originalAnim = ri.prototype.anim;
+    // knifeRail（12/10 夜 2、寺の塔の登り）：高欄の外で架木にぶら下がる追手には、高欄の内に立つ人のナイフは届かない（高欄が間にある）。
+    //   越える弧の後ろ半分（体が高欄の内に入った）からは届く。弾は前と同じ（撃ち落とせる）。
+    //   前はナイフが高欄を抜けて届き、登り切る所で止まると、高欄を越えようとする追手を 1 体ずつ切れた（止まって撃つが隣の床より 8 秒長かった）。
+    const originalHurt = ri.prototype.hurt, U = I.U || {};
+    const knife = (dmg, stun, knock) => (dmg === U.knifeDmg && stun === U.knifeStun && knock === U.knifeKnock) || (dmg === 99 && stun === 1 && knock === 3);
+    if ((root.SKY_HANG_ROUTES || []).some(r => r.knifeRail)) ri.prototype.hurt = function hurtHanging(dmg, x, z, stun, knock) {
+      const a = owned.get(this), part = a?.route.knifeRail && knife(dmg, stun, knock) ? a.parts[a.index] : null;
+      if (part?.hold && part.type !== 'walk' && part.hold.y > I.c.pos.y + .5 && !(part.type === 'over' && (part.rev ? 1 - (a.k || 0) : (a.k || 0)) > .5)) return;
+      return originalHurt.call(this, dmg, x, z, stun, knock);
+    };
     const tmpN = { x: 0, y: 0, z: 0 };
     ri.prototype.anim = function animateHang(dt) {
       originalAnim.call(this, dt);

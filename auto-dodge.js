@@ -33,7 +33,7 @@
 //     蹴りは 8 m/s で約 2 m 飛ばす。見せ方（カメラ・相手の反応・×2 の表示）は dodge-show.js、噛まれにいく入口は dodge-demo.js（?dodgeDemo=1）。
 // `?autoDodge=0` で外す（従来の噛まれ→押し返しだけ）。
 import { RESPITE, reach, pick as pickByRespite } from './dodge-respite.js?v=20261207-dodge-dive-v1';
-import { PARRY } from './parry.js?v=20261210-redcue-v1';
+import { PARRY } from './parry.js?v=20261210-bitewhy-v1';
 const TAU = Math.PI * 2;
 
 export const AUTO_DODGE = Object.freeze({
@@ -822,7 +822,8 @@ if (typeof window !== 'undefined') {
     return list[best.index];
   }
   // 技を選ぶ（動かさない）。tryDodge と、デモの場所探し（preview）が使う。
-  function selectMove(g, attacker, w) {
+  // floorOnly：オレンジで押した（12/10、設計書 27.4。本人「オレンジでは物に乗れなくていい」）＝段の上への着地（edge.up）を外す。段の下へは降りる。
+  function selectMove(g, attacker, w, floorOnly = false) {
     const c = g.c;
     // 前・横・後ろは体の向き（c.yaw）で決める。12/06 動画で見つけた：噛まれる直前は追手に押されて後ろへ動いているので、
     // 速さの向きで決めると正面や横から来た相手が「後ろ」になり、ほぼ全部が飛び込み前転になっていた。
@@ -839,7 +840,7 @@ if (typeof window !== 'undefined') {
     let cands = [...wallPlan(player, g.oe, wide), ...plan(player, f, attacker, g.Jt, w, wide)];
     // 地形の候補：同じ技を、床の高さの許容を広げてもう 1 つ（一段上・段の下）。
     if (wide) cands = cands.flatMap(cand => {
-      const up = AUTO_DODGE.edge.up[cand.kind], down = AUTO_DODGE.edge.down[cand.kind];
+      const up = floorOnly ? undefined : AUTO_DODGE.edge.up[cand.kind], down = AUTO_DODGE.edge.down[cand.kind];
       return up || down ? [cand, { ...cand, terrain: true, extra: true, up: up ?? AUTO_DODGE.stepUp, down: down ?? AUTO_DODGE.stepDown }] : [cand];
     });
     for (const cand of cands) cand.maxSteps = maxSteps;
@@ -864,7 +865,7 @@ if (typeof window !== 'undefined') {
     const manual = !!opts?.manual;
     // 12/08（設計書 25 章。本人「そもそも、自動が不要。手動の交わしゲージのつもりだった」）：判定「合わせて押す」のときは、押さずに出るかわしは無い
     // （押さなければ噛まれる）。`?dodgeAuto=1` で前（押さなければ弱い自動のかわし）。
-    if (!manual && window.skyParry?.on && !autoKeep) { counts.noAuto = (counts.noAuto || 0) + 1; return false; }
+    if (!manual && window.skyParry?.on && !autoKeep) { counts.noAuto = (counts.noAuto || 0) + 1; window.skyParry.bitten?.(attacker); return false; }
     if (skipReason(g, attacker)) { counts.skipped++; return false; }
     if (manual) ready(); else if (!ready()) { counts.cooling++; return false; }
     weakNext = !manual && !!window.skyParry?.on; redNext = manual && !!opts?.red;
@@ -878,7 +879,7 @@ if (typeof window !== 'undefined') {
       if (k) { counts.redKick = (counts.redKick || 0) + 1; if (k.cand.terrain) counts.redUp = (counts.redUp || 0) + 1; return launch(g, attacker, k.cand, k.move, player, w, true, true); }
       counts.redFallback = (counts.redFallback || 0) + 1;
     }
-    const { chosen, why, player } = selectMove(g, attacker, w);
+    const { chosen, why, player } = selectMove(g, attacker, w, manual && !!opts?.floorOnly);
     if (!chosen) { counts.blocked++; if (why.low) counts.low++; return false; }
     if (!manual) lastUse = now;
     return launch(g, attacker, chosen.cand, chosen.move, player, w, manual, false);
@@ -938,17 +939,20 @@ if (typeof window !== 'undefined') {
     if (e.obj && e.why !== 'ok') s += `｜物 ${num(e.obj.d)} m・${side(e.obj.ang)}・+${num(e.obj.dy)} m${e.obj.nav ? '' : '・経路の点なし'}`;
     return s;
   }
-  function showRed(e) {
+  function showRed(e) { devNote(redText(e), e.why === 'ok'); }
+  // 開発用の 1 行（?redWhy=1・?dodgeDemo=1）。parry.js の「噛まれた理由」もここに出す。good：緑の地。
+  function devNote(text, good) {
+    if (!redWhyShow) return;
     if (!redEl) {
       redEl = document.createElement('div');
       redEl.id = 'redWhyNote'; redEl.setAttribute('role', 'status');
       Object.assign(redEl.style, { position: 'absolute', left: '50%', top: 'calc(env(safe-area-inset-top,0px) + 36%)', transform: 'translateX(-50%)', zIndex: '40',
-        padding: '4px 10px', borderRadius: '6px', background: e.why === 'ok' ? '#0d2a1acc' : '#2a0d0dcc', color: '#fff2ef', font: '600 13px/1.35 system-ui,sans-serif',
+        padding: '4px 10px', borderRadius: '6px', background: '#2a0d0dcc', color: '#fff2ef', font: '600 13px/1.35 system-ui,sans-serif',
         pointerEvents: 'none', whiteSpace: 'nowrap', maxWidth: '92vw', overflow: 'hidden', textOverflow: 'ellipsis', transition: 'opacity .3s' });
       (document.getElementById('app') || document.body).appendChild(redEl);
     }
-    redEl.style.background = e.why === 'ok' ? '#0d2a1acc' : '#2a0d0dcc';
-    redEl.textContent = redText(e); redEl.style.opacity = '1';
+    redEl.style.background = good ? '#0d2a1acc' : '#2a0d0dcc';
+    redEl.textContent = text; redEl.style.opacity = '1';
     clearTimeout(redTimer); redTimer = setTimeout(() => { if (redEl) redEl.style.opacity = '0'; }, 3200);
   }
   const navOk = () => { const nodeAt = window.__game?.nodeAt; return (x, y, z) => !!nodeAt && nodeAt(x, y + .1, z) >= 0; };
@@ -1285,7 +1289,7 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
     if (perf?.autoDodgeAttached || ++attachTries > 120) clearInterval(attachTimer);
   }, 500);
 
-  window.skyAutoDodge = { enabled, tryDodge, airKick, airTarget, lockInput, get autoKeep() { return autoKeep; }, get counts() { return counts; }, get lastPlan() { return lastPlan; }, get lastChoice() { return lastChoice; }, get lastRed() { return lastRed; }, redText,
+  window.skyAutoDodge = { enabled, tryDodge, airKick, airTarget, lockInput, get autoKeep() { return autoKeep; }, get counts() { return counts; }, get lastPlan() { return lastPlan; }, get lastChoice() { return lastChoice; }, get lastRed() { return lastRed; }, redText, devNote, get devNotes() { return redWhyShow; },
     get planMode() { return planMode; }, set planMode(v) { planMode = v === 'old' ? 'old' : 'edge'; }, get guarding() { return ce() < guardUntil; }, ready, config: AUTO_DODGE,
     get flying() { return !!flight; },
     contact, demo, preview,

@@ -37,16 +37,25 @@
       const show = on && touch() && game.U.gunOn && game.modeRef() === 'play';
       if (show && !shown) { shown = true; fire.hidden = false; fire.classList.add('manual-fire-button'); }
       else if (!show && shown) { shown = false; fire.hidden = true; fire.classList.remove('manual-fire-button'); }
-    } else if (shown) { shown = false; fire.classList.remove('manual-fire-button'); }
+      // 装填も予備も 0（撃てない）の間は射撃ボタンを薄くする（押しても出ない）
+      const dry = shown && (game.Et?.ammo | 0) <= 0 && (game.Et?.reloadT || 0) <= 0 && (game.U.reserveAmmo | 0) < 99 && (game.Et?.reserve | 0) <= 0;
+      if (dry !== fire.classList.contains('manual-fire-dry')) fire.classList.toggle('manual-fire-dry', dry);
+    } else if (shown) { shown = false; fire.classList.remove('manual-fire-button', 'manual-fire-dry'); }
   }
   const loop = () => { apply(); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   const style = make('style', { id: 'manualFireStyle' });
-  // 射撃ボタンは文字（本体が毎フレーム「起爆」などを書く）を隠し、弾丸の絵だけを出す（言葉に頼らない。照準の的は「狙う」に見えるので使わない）
+  // 射撃ボタンは文字（本体が毎フレーム「起爆」などを書く）を隠し、弾丸の絵だけを出す（言葉に頼らない。照準の的は「狙う」に見えるので使わない）。
+  // 12/10 夜（本人「弾丸のボタン、違和感ある」）：touch-controls.css の html.touch #tFire{font-size:11px} のほうが強く、絵の上に
+  //   「起爆」が出ていた → !important で消す。置き場も、廃止した自動射撃の切り替え（#tAutoFire）の横のままで、
+  //   宙に浮いて残弾の箱（minimap.css が横へ寄せる）と重なっていた → 射撃・ナイフのボタンはジャンプの真上、残弾の箱はその左（スライドの真上）。
   style.textContent = `
 #app>.manual-fire-option,.manual-fire-option[hidden]{display:none}
 #ovPause .manual-fire-option .note{margin:2px 0 0 30px;font-size:11px;line-height:1.4;color:#9fb0bd}
-#tFire.manual-fire-button{font-size:0;background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%20fill='white'%3E%3Cg%20transform='rotate%2840%2016%2016%29'%3E%3Cpath%20d='M16%202.5C19.2%204.6%2021.2%208.6%2021.2%2013.2H10.8C10.8%208.6%2012.8%204.6%2016%202.5Z'/%3E%3Crect%20x='10.8'%20y='14.6'%20width='10.4'%20height='11.4'%20rx='1'/%3E%3Crect%20x='9.2'%20y='27.2'%20width='13.6'%20height='2.8'%20rx='1.2'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:52%}`;
+html.touch.manual-fire #tFire{right:calc(var(--touch-right) + (var(--touch-main) - var(--touch-secondary)) / 2)!important;bottom:calc(var(--touch-bottom) + var(--touch-main) + var(--touch-gap))!important;width:var(--touch-secondary)!important;height:var(--touch-secondary)!important}
+html.touch.manual-fire #hud .ammo{right:calc(var(--touch-right) + var(--touch-main) + var(--touch-gap))!important;top:auto!important;bottom:calc(var(--touch-bottom) + var(--touch-main) + var(--touch-gap) + (var(--touch-secondary) - 40px) / 2)!important}
+#tFire.manual-fire-button.manual-fire-dry{opacity:.4}
+#tFire.manual-fire-button{font-size:0!important;background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%20fill='white'%3E%3Cg%20transform='rotate%2840%2016%2016%29'%3E%3Cpath%20d='M16%202.5C19.2%204.6%2021.2%208.6%2021.2%2013.2H10.8C10.8%208.6%2012.8%204.6%2016%202.5Z'/%3E%3Crect%20x='10.8'%20y='14.6'%20width='10.4'%20height='11.4'%20rx='1'/%3E%3Crect%20x='9.2'%20y='27.2'%20width='13.6'%20height='2.8'%20rx='1.2'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:52%}`;
   document.head.append(style);
   // true while the phone's fire button should be on screen (the page's HUD update reads it, so it does not hide the button again every frame)
   window.skyManualFire = { box, input, manual, get active() { return !!active; }, get fireButton() { return !!active && touch() && game.U.gunOn && game.modeRef() === 'play' && (game.U.weapon | 0) !== 12; }, apply };

@@ -18,7 +18,7 @@
   // the castle (in-engine render of the current town, 2026-11-23; promo/README.md).
   const scene = make('div', { className: 'home-scene' });
   scene.setAttribute('aria-hidden', 'true');
-  scene.style.backgroundImage = temple ? `url('./assets/lobby/temple.webp?v=night8')` : canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp')`;
+  scene.style.backgroundImage = temple ? `url('./assets/lobby/temple.webp?v=night9')` : canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp')`;
 
   // Top right: Ranking and Settings only.
   const top = make('header', { className: 'home-top' });
@@ -49,7 +49,7 @@
   mapDialog.setAttribute('role', 'dialog'); mapDialog.setAttribute('aria-modal', 'true'); mapDialog.setAttribute('aria-labelledby', 'homeMapTitle');
   const mapCard = make('div', { className: 'home-map-card' });
   const mapHead = make('header', { className: 'home-map-head' }, '<h2 id="homeMapTitle">マップを選ぶ</h2>');
-  const POST_VERSION = '20261207e';
+  const POST_VERSION = '20261211a';
   const stillOnly = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
   const mapList = make('div', { className: 'home-map-list' });
   for (const m of MAPS) {

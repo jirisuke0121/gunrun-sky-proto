@@ -202,7 +202,7 @@
     if (playing() && window.skyFixedCamera?.active) { window.skyFixedCamera.step(dt, controls); return; }
     // 自動のかわしの間は進む向きを変えない（auto-dodge.js が始めの向きに保つ。設計書 O3）。
     if (playing() && window.skyAutoDodge?.flying) return;
-    // 12/10 塔の登り（temple.html?pagodaClimb=1）：view: 'keep' の取っ手にぶら下がる間は向きを変えない（親指の横は伝う向き。カメラを回すと画面の上で逆に動いた）。
+    // 12/10 塔の登り（temple.html の既定。?pagodaClimb=0 で前）：view: 'keep' の取っ手にぶら下がる間は向きを変えない（親指の横は伝う向き。カメラを回すと画面の上で逆に動いた）。
     if (playing() && window.skyLedgeHang?.holdNow?.()?.view === 'keep') return;
     if (!playing()) { direct = false; fromAction = false; gestureId = null; return; }
     if (!controls.direct) { legacyStep(dt, controls); return; }
