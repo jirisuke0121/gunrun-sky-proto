@@ -102,6 +102,7 @@
     function assistTarget() {
       const player = game.c;
       if (autoBlast || game.modeRef() !== 'play' || game.z.over || player.state === 'hook') return null;
+      if (!KNIFE_ON && window.skyWeaponDrops?.unarmed?.()) return null;
       game.Se.updateMatrixWorld();
       const ex = player.pos.x, ey = player.pos.y + (player.eye || 1.6), ez = player.pos.z;
       let best = null;
@@ -484,6 +485,7 @@
     // physics and the existing run / jump / shoot animations; only the input,
     // the heading and the view pitch are driven here.
     const SEQ = { run: 11, hopFrom: 2.1, aim: 0.14, afterShot: 0.1, timeout: 3 };
+    const KNIFE_ON = !/[?&]blastKnife=0(?:&|$)/.test(location.search);
     const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
     let fovKick = 0, postPitch = null;
     const cameraView = () => window.skyFollowCamera?.view ?? game.c;
@@ -493,7 +495,10 @@
     function startAuto(barrel) {
       const player = game.c;
       if (autoBlast || !barrel?.active || game.z.over || player.state === 'hook') return false;
-      if (window.skyWeaponDrops?.unarmed?.()) return false; // 12/10: no gun in hand yet (the handgun is a pickup)
+      // 12/11: with no gun in hand (the handgun is a pickup since 12/10) the runner stabs the lid with the knife
+      // instead of shooting it. Same phases and the same 0.24 s on top of the barrel (?blastKnife=0: no blast jump unarmed).
+      const knife = !!window.skyWeaponDrops?.unarmed?.();
+      if (knife && !KNIFE_ON) return false;
       if (player.state === 'ledge' || player.state === 'ladder' ||
           player.state === 'slide') player.state = 'normal';
       player.ledge = null;
@@ -502,9 +507,10 @@
       const flat = Math.hypot(barrel.x - player.pos.x, barrel.z - player.pos.z);
       const level = player.onGround && Math.abs(player.pos.y - barrel.y) < 0.6;
       const onTop = player.onGround && Math.abs(player.pos.y - topY) < 0.25 && flat < 0.9;
-      autoBlast = { barrel, topY, t: 0, phaseT: 0, fired: false, pitch0: getPitch(),
+      autoBlast = { barrel, topY, t: 0, phaseT: 0, fired: false, pitch0: getPitch(), knife,
                     gunWas: game.U.gunOn, phase: onTop ? 'aim' : level ? 'run' : 'fly' };
-      game.U.gunOn = true; // The gun must be drawn for the shot.
+      if (!knife) game.U.gunOn = true; // The gun must be drawn for the shot.
+      stats.blastKnife = (stats.blastKnife || 0) + (knife ? 1 : 0);
       postPitch = null;
       stats.blastAssists = (stats.blastAssists || 0) + 1;
       return true;
@@ -512,7 +518,7 @@
 
     function endAuto(restoreGun = true) {
       if (!autoBlast) return;
-      if (restoreGun) game.U.gunOn = autoBlast.gunWas;
+      if (restoreGun && !autoBlast.knife) game.U.gunOn = autoBlast.gunWas;
       postPitch = autoBlast.fired ? { t: 0, pitch: autoBlast.pitch0 } : null;
       autoBlast = null;
     }
@@ -588,10 +594,18 @@
           Math.hypot(barrel.x - cam.x, barrel.z - cam.z));
         const wanted = Math.max(-1.3, Math.min(-0.35, look));
         setPitch(getPitch() + (wanted - getPitch()) * (1 - Math.exp(-dt * 16)));
+        if (a.knife && !a.swished) { a.swished = true; game.Tt?.swish?.(); }
         if (!a.fired && a.phaseT >= SEQ.aim) {
           a.fired = true; a.firedAt = a.phaseT;
-          window.skyHumanView?.noteShot?.();
-          game.Tt?.hg?.();
+          if (a.knife) {
+            const lid = knifeLid(a);
+            game.Tt?.kick?.();
+            stabSparks(lid.x, lid.y, lid.z);
+            game.c.shake = Math.max(game.c.shake || 0, 0.35);
+          } else {
+            window.skyHumanView?.noteShot?.();
+            game.Tt?.hg?.();
+          }
         }
         if (a.fired && a.phaseT >= a.firedAt + SEQ.afterShot) {
           fovKick = 6;
@@ -601,8 +615,67 @@
       }
     }
 
+    // ---- Knife stab (unarmed blast jump, 12/11) ----
+    // In the air on the way up to the lid the knife is raised overhead in a reverse grip; on the barrel the body
+    // drops into the landing crouch and the hand drives the blade into the lid in front of the toes (SEQ.aim = 0.14 s),
+    // sparks fly, and 0.1 s later the barrel goes off, exactly when the shot would have. Drawn by human-view.js.
+    function knifeLid(a) {
+      const yaw = game.c.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+      return { x: a.barrel.x + fx * 0.36 + rx * 0.12, y: a.topY + 0.02, z: a.barrel.z + fz * 0.36 + rz * 0.12, fx, fz, rx, rz };
+    }
+    const knifeHand = { hand: [0, 0, 0], blade: [0, -1, 0], weight: 0, lean: 0, crouch: 0, stage: '' };
+    function knifePose() {
+      const a = autoBlast;
+      if (!a?.knife || game.modeRef() !== 'play') return null;
+      const player = game.c, lid = knifeLid(a);
+      const ease = x => x * x * (3 - 2 * x);
+      // Raised: above the right shoulder, the blade pointing forward and down at where it will go in.
+      const up = [player.pos.x + lid.rx * 0.2 + lid.fx * 0.12, player.pos.y + 1.5, player.pos.z + lid.rz * 0.2 + lid.fz * 0.12];
+      if (a.phase === 'run') {
+        // The last steps before the hop: the hand comes up.
+        const lift = Math.max(0, Math.min(1, 1 - (Math.hypot(a.barrel.x - player.pos.x, a.barrel.z - player.pos.z) - SEQ.hopFrom) / 2.5));
+        if (lift <= 0) return null;
+        Object.assign(knifeHand, { weight: ease(lift) * 0.85, lean: 0, crouch: 0, stage: 'raise' });
+        knifeHand.hand = up; knifeHand.blade = [lid.fx * 0.55, -0.83, lid.fz * 0.55];
+        return knifeHand;
+      }
+      if (a.phase !== 'aim') {
+        Object.assign(knifeHand, { weight: 1, lean: 0, crouch: 0, stage: 'raise' });
+        knifeHand.hand = up; knifeHand.blade = [lid.fx * 0.55, -0.83, lid.fz * 0.55];
+        return knifeHand;
+      }
+      const p = ease(Math.max(0, Math.min(1, a.phaseT / SEQ.aim)));
+      const down = [lid.x, lid.y + 0.27, lid.z];          // the fist; the 0.3 m blade below it goes into the lid
+      knifeHand.hand = [up[0] + (down[0] - up[0]) * p, up[1] + (down[1] - up[1]) * p, up[2] + (down[2] - up[2]) * p];
+      const bx = lid.fx * 0.55 * (1 - p) + lid.fx * 0.12 * p, bz = lid.fz * 0.55 * (1 - p) + lid.fz * 0.12 * p;
+      const by = -0.83 * (1 - p) - 0.99 * p, n = Math.hypot(bx, by, bz) || 1;
+      knifeHand.blade = [bx / n, by / n, bz / n];
+      Object.assign(knifeHand, { weight: 1, lean: 0.15 * p, crouch: p, stage: a.fired ? 'stuck' : 'stab' });
+      return knifeHand;
+    }
+    const sparkMat = new Basic({ color: 0xffe9a6, transparent: true, opacity: 1, depthWrite: false, blending: 2 });
+    const sparkGeoSmall = new Box(0.02, 0.02, 0.32);
+    function stabSparks(x, y, z) {
+      const root = new Group(); root.position.set(x, y, z); game.ue.add(root);
+      const bits = [];
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.39996, m = new Mesh(sparkGeoSmall, sparkMat);
+        const v = new Vector3(Math.cos(a) * 0.9, 0.55 + (i % 3) * 0.35, Math.sin(a) * 0.9).normalize();
+        m.lookAt(v); root.add(m); bits.push({ m, v });
+      }
+      const start = performance.now();
+      const tick = now => {
+        const t = (now - start) / 1000;
+        if (t > 0.22) { game.ue.remove(root); return; }
+        sparkMat.opacity = Math.max(0, 1 - t / 0.22);
+        for (const b of bits) { b.m.position.copy(b.v).multiplyScalar(0.05 + t * 4.2); b.m.scale.set(1, 1, 0.5 + t * 3); }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+
     function reset() {
-      if (autoBlast) game.U.gunOn = autoBlast.gunWas;
+      if (autoBlast && !autoBlast.knife) game.U.gunOn = autoBlast.gunWas;
       autoBlast = null;
       fovKick = 0;
       postPitch = null;
@@ -638,6 +711,7 @@
           return startAuto(assist.barrel);
         }
       }
+      if (window.skyWeaponDrops?.unarmed?.()) return false; // no gun: the barrel cannot be shot from where you stand
       game.Se.updateMatrixWorld();
       const samples = touch ? [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]] : [[0, 0]];
       for (const [offsetX, offsetY] of samples) {
@@ -675,7 +749,7 @@
     window.skyBlastBarrels = { barrels, pickShot, aimedAt, detonate, reset, tapAt,
                                // Seconds since a blast threw the runner, while still in the air (-1 otherwise): the thrown pose (human-view.js).
                                flightAge() { const p = game.c; if (launchedAt < 0) return -1; const age = game.z.t - launchedAt; if (age < 0 || age > 2.5 || p.state !== 'normal' || (p.onGround && age > 0.2)) { launchedAt = -1; return -1; } return age; },
-                               step, assistTarget, startAuto, blastArc, fov: value => value + fovKick,
+                               step, assistTarget, startAuto, blastArc, knifePose, fov: value => value + fovKick,
                                get sequence() { return autoBlast; } };
   });
 })();
