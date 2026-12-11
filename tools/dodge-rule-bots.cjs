@@ -15,6 +15,8 @@
 //           （目で見てから押すまで 0.2〜0.25 s ＋スマホのタッチの遅れ。--react=0.35 で平均を変える。遅れの乱数はゲームの乱数と別）
 //   redAim  2 段の合図（12/10、設計書 27 章）の赤を狙う人：合図が赤になった最初のコマで 1 回押す（オレンジで備えて赤で押す、の上手い人＝上限）
 //   standRed 止まったまま（居座り）、redAim と同じに赤で押す
+//   redHuman 赤を狙う人（上限ではなく、ずれのある人）：合図ごとに「噛みつきの 0.075 秒前（赤の真ん中）」を狙い、ずれ（標準偏差 --jitter=0.05 秒）を足して 1 回押す。
+//            早すぎればオレンジ、遅すぎれば噛まれる。standRedHuman は止まったまま同じ押し方
 // 走り方（共通）：同じ高さの床を歩いてつながる経路の点だけを使い、4〜14 m 先で追手からいちばん遠い点へ走る（0.35 秒ごとに選び直す。登らない）。
 // ライフは減らさずに 2 分走らせ、噛まれた時刻を全部記録する（「その難易度のライフが尽きる時刻」＝生存時間もここから出す）。
 // 1 フレームは g.frameOnce（進行＋カメラ。自動射撃が実機と同じに撃つ）。ブラウザは同時 2 本まで。
@@ -22,9 +24,9 @@ const fs = require('node:fs');
 const { open } = require('./temple/harness.cjs');
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=') || d;
 const level = arg('level', 'normal'), seeds = +arg('seeds', 16), port = +arg('port', 8871), query = arg('query', ''), out = arg('out', ''), file = arg('page', 'index.html');
-const models = arg('models', 'none,mash,mashAll,time10,time20').split(','), seconds = +arg('seconds', 120), reactMean = +arg('react', .3);
+const models = arg('models', 'none,mash,mashAll,time10,time20').split(','), seconds = +arg('seconds', 120), reactMean = +arg('react', .3), jitter = +arg('jitter', .05);
 
-const run = ({ model, seed, seconds, reactMean }) => {
+const run = ({ model, seed, seconds, reactMean, jitter }) => {
   const g = __game, c = g.P, N = g.NAV, n = N.nodes, A = window.skyAutoDodge, dt = 1 / 60;
   const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code }));
   if (!window.__walk) { // 歩いてつながる点（同じ高さ）のつながり
@@ -61,8 +63,9 @@ const run = ({ model, seed, seconds, reactMean }) => {
   const res = { model, seed, lives, bites: [], air: 0, airReady: 0, windups: 0, dodged: 0, stompCancel: 0, missHigh: 0, missAway: 0, missOther: 0, cancelled: 0, presses: 0, inWindup: 0, fell: 0, why: [] };
   let jumpAt = -1, upAt = -1, lastPress = -9; const seen = new WeakMap(); let falls0 = g.stats.falls || 0;
   const press = t => { key('Space', 'keydown'); upAt = t + .05; res.presses++; lastPress = t; if (live().some(z => z.atkT > 0 && !z.biteHold && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 1.6)) res.inWindup++; };
-  const still = model === 'stand' || model === 'standNone' || model === 'standRed';
-  let redSeq = -1;
+  const still = model === 'stand' || model === 'standNone' || model === 'standRed' || model === 'standRedHuman';
+  let redSeq = -1, aimLeft = null;
+  const gauss = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, rnd()))) * Math.cos(2 * Math.PI * rnd());
   if (!still) { g.keys.KeyW = true; key('KeyW', 'keydown'); }
   let t = 0;
   for (let i = 0; i < 60 * seconds && !g.GAME.over; i++, t += dt) {
@@ -88,6 +91,13 @@ const run = ({ model, seed, seconds, reactMean }) => {
     }
     else if (model === 'redAim' || model === 'standRed') {
       if (P?.on && P.tier === 'red' && P.cueSeq !== redSeq && !(P.coolLeft > 0)) { redSeq = P.cueSeq; press(t); }
+    }
+    else if (model === 'redHuman' || model === 'standRedHuman') {
+      if (P?.on) {
+        if (P.cueSeq !== redSeq) { redSeq = P.cueSeq; aimLeft = P.cue ? .075 + jitter * gauss() : null; }
+        const w = P.wind;
+        if (aimLeft !== null && w && w.left <= aimLeft + 1e-6) { aimLeft = null; if (!(P.coolLeft > 0)) press(t); }
+      }
     }
     else if (model === 'react' || model === 'stand') {
       if (P?.on) { if (P.cueSeq !== lastSeq) { lastSeq = P.cueSeq; if (P.cue && reactAt < 0) reactAt = t + reactDelay(); } }
@@ -122,7 +132,7 @@ const run = ({ model, seed, seconds, reactMean }) => {
   const rows = [], med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0; }, sum = (a, k) => a.reduce((s, r) => s + r[k], 0);
   for (const model of models) {
     const mine = [];
-    for (let seed = 0; seed < seeds; seed++) { const r = await page.evaluate(run, { model, seed, seconds, reactMean }); mine.push(r); rows.push(r); }
+    for (let seed = 0; seed < seeds; seed++) { const r = await page.evaluate(run, { model, seed, seconds, reactMean, jitter }); mine.push(r); rows.push(r); }
     const b = mine.map(r => r.bites.length), w = sum(mine, 'windups') || 1;
     console.log([level, model, `噛まれた 中央 ${med(b)}・平均 ${(sum(mine.map(r => ({ n: r.bites.length })), 'n') / mine.length).toFixed(1)}`, `生存 中央 ${med(mine.map(r => r.survive)).toFixed(0)} 秒（2 分持った ${mine.filter(r => r.survive >= seconds).length}/${mine.length}）`,
       `構え ${sum(mine, 'windups')}：噛まれた ${sum(mine.map(r => ({ n: r.bites.length })), 'n')}（うち空中 ${sum(mine, 'air')}・かわしが出せたのに空中 ${sum(mine, 'airReady')}）／自動のかわし ${sum(mine, 'dodged')}／踏み台で取り消し ${sum(mine, 'stompCancel')}／高く浮いて外れ ${sum(mine, 'missHigh')}／離れて外れ ${sum(mine, 'missAway')}／ほか ${sum(mine, 'missOther') + sum(mine, 'cancelled')}`,
