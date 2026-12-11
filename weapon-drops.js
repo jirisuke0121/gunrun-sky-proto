@@ -23,7 +23,9 @@ const TYPES = [
 const ROTATION = TYPES.slice(0, 3), HG_TYPE = 3, SR_TYPE = 4;
 // The 4th and 8th timed crates (40 s, 80 s) are SR; the SG/SMG/MG turn moves one back. No random numbers.
 // Automated browsers (the measuring tools run on auto fire) get no SR unless ?sniper=1. ?sniper=0 none, ?sniper=all every crate.
-export const SNIPER_SEQUENCE = Object.freeze([3, 7]);
+// 12/12: the second SR is the 6th crate (60 s), not the 8th (80 s): on hard the boss comes at 75 s. ?srDrop=old for before.
+const DROP_QUERY = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(''); } })();
+export const SNIPER_SEQUENCE = Object.freeze(DROP_QUERY.get('srDrop') === 'old' ? [3, 7] : [3, 5]);
 export function sniperMode(search = '', webdriver = false) {
   const q = new URLSearchParams(search).get('sniper');
   return q === '0' ? 'off' : q === 'all' ? 'all' : q === '1' ? 'on' : webdriver ? 'off' : 'on';
@@ -33,6 +35,54 @@ export function crateType(sequence, rotation, mode) {
   return rotation % ROTATION.length;
 }
 const SNIPER_MODE = (() => { try { return sniperMode(location.search, navigator.webdriver === true); } catch { return 'off'; } })();
+// 12/12 (docs/WEAPON_DROPS_2026-12-12.md): where a 10-second crate lands. Before: a straight-line distance from the runner
+// (15-30 m by weapon) and an absolute height, whichever way the runner was going. 80% of the crates were never taken.
+// Now: the distance is the walk along the traversal graph (what it costs to get there), the side the runner is moving
+// towards is preferred, easy / normal get them nearer, and a runner with empty hands or no rounds left gets the next
+// crate close by. The order of the weapons, the 10 s clock and the cap are unchanged. ?drops=old for before.
+export const DROP_ROUTE = Object.freeze({
+  on: DROP_QUERY.get('drops') !== 'old',
+  scale: Object.freeze({ easy: .6, normal: .8 }),   // hard and above: 1
+  need: 10,       // m of walking: empty hands, or magazine and reserve both empty
+  min: 6, max: 60, // m: straight-line minimum (not on the runner's head), walk maximum
+  climb: 3.25,    // m: a step higher than this is the pursuers' only (the runner cannot mantle it)
+  speed: 2, behind: 4, // moving faster than `speed` m/s: up to 2 x `behind` m of penalty for a crate straight behind
+});
+export function dropScale(difficulty, cfg = DROP_ROUTE) { return cfg.scale[difficulty] ?? 1; }
+// Walking distance from `start` to every node (Infinity: not reachable within `limit`). Binary-heap Dijkstra, once a crate.
+export function routeDistances(graph, start, limit = 80, climb = DROP_ROUTE.climb) {
+  const dist = new Float64Array(graph.nodes.length).fill(Infinity); // 64-bit: a rounded-up 32-bit entry is beaten by its own value again and again
+  if (!(start >= 0)) return dist;
+  const heap = [[0, start]]; dist[start] = 0;
+  const push = e => { let i = heap.push(e) - 1; for (; i > 0;) { const p = i - 1 >> 1; if (heap[p][0] <= e[0]) break; heap[i] = heap[p]; i = p; } heap[i] = e; };
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (heap[k][0] >= last[0]) break; heap[i] = heap[k]; i = k; } heap[i] = last; }
+    return top;
+  };
+  while (heap.length) {
+    const [d, id] = pop();
+    if (d > dist[id]) continue;
+    const a = graph.nodes[id];
+    for (const eid of graph.out[id] || []) {
+      const edge = graph.E[eid];
+      if (edge.door && !edge.door.off || edge.climb > climb) continue;
+      const b = graph.nodes[edge.to], nd = d + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+      if (nd < dist[edge.to] && nd <= limit) { dist[edge.to] = nd; push([nd, edge.to]); }
+    }
+  }
+  return dist;
+}
+// The score of one spot (lower is better; null: not allowed). `route` is the walk to it, `noise` the game's random 0-1.
+export function dropScore(node, player, type, route, opts = {}, cfg = DROP_ROUTE) {
+  const dx = node.x - player.x, dz = node.z - player.z, flat = Math.hypot(dx, dz);
+  if (flat < cfg.min || !(route <= cfg.max)) return null;
+  const target = opts.need ? cfg.need : type.distance * (opts.scale ?? 1);
+  const speed = Math.hypot(player.vx || 0, player.vz || 0);
+  const behind = speed > cfg.speed ? (1 - (dx * player.vx + dz * player.vz) / (flat * speed)) * cfg.behind : 0;
+  return Math.abs(route - target) + behind + (opts.noise || 0) * 3;
+}
+
 // ?startGun=1 starts with the handgun in hand (the way it was until 12/09).
 const START_ARMED = (() => { try { return new URLSearchParams(location.search).get('startGun') === '1'; } catch { return false; } })();
 
@@ -79,7 +129,7 @@ export function createWeaponDrops(sky, game) {
   const status = document.createElement('div'); status.id = 'weaponSupplyStatus'; status.hidden = true;
   document.getElementById('hud').append(status);
   let candidates = [], previous = null, recent = [], elapsed = 0, next = WEAPON_DROP_INTERVAL, sequence = 0, rotation = 0;
-  let spawned = 0, collected = 0, announced = false, unarmed = false;
+  let spawned = 0, collected = 0, announced = false, unarmed = false, lastDrop = null;
 
   function reset() {
     sky.resetWeaponRun();
@@ -157,14 +207,24 @@ export function createWeaponDrops(sky, game) {
     const typeIndex = crateType(sequence, rotation, SNIPER_MODE), type = TYPES[typeIndex];
     const otherItems = [...(window.skyDash?.pickups || []), ...(window.skyJumpPickups?.pickups || [])];
     let pick = null, best = Infinity;
+    // Route placement: only when the runner's spot on the graph is known (in the air it is the floor below).
+    const here = DROP_ROUTE.on ? game.nodeAt(c.pos.x, c.pos.y + .1, c.pos.z) : -1;
+    const route = here >= 0 ? routeDistances(game.NAV, here) : null;
+    const player = { x: c.pos.x, z: c.pos.z, vx: c.vel.x, vz: c.vel.z };
+    const opts = { need: unarmed || U.gunOn && Et.ammo + Et.reserve <= 0, scale: dropScale(window.skyChallenge?.id) };
+    lastDrop = null;
     for (const n of candidates) {
       const distance = Math.hypot(n.x - c.pos.x, n.z - c.pos.z);
-      if (distance < 8 || distance > 48 || recent.some(p => Math.hypot(p.x - n.x, p.z - n.z) < 10)) continue;
+      if (!route && (distance < 8 || distance > 48)) continue;
+      if (recent.some(p => Math.hypot(p.x - n.x, p.z - n.z) < 10)) continue;
       if (items.some(i => i.node && Math.hypot(i.node.x - n.x, i.node.z - n.z) < 7)) continue;
       if (otherItems.some(p => Math.hypot(p.position[0] - n.x, p.position[1] - n.y, p.position[2] - n.z) < 3)) continue;
-      const score = Math.abs(distance - type.distance) + Math.abs(n.y - type.height) * 2 + Math.random() * 3;
+      const base = route ? dropScore(n, player, type, route[n.id], opts) : Math.abs(distance - type.distance) + Math.abs(n.y - type.height) * 2;
+      if (base === null) continue;
+      const score = base + Math.random() * 3;
       if (score < best) { best = score; pick = n; }
     }
+    if (pick) lastDrop = { weapon: type.name, id: pick.id, flat: +Math.hypot(pick.x - c.pos.x, pick.z - c.pos.z).toFixed(1), route: route ? +route[pick.id].toFixed(1) : null, need: !!(route && opts.need) };
     if (!pick) return;
     item.node = pick; item.type = typeIndex; item.age = 0;
     const material = materials[item.type];
@@ -297,5 +357,5 @@ export function createWeaponDrops(sky, game) {
   // Landed, collectable crates (for the ammo direction pin in edge-pins.js).
   const crates = () => items.filter(i => i.node && i.age >= FALL_SECONDS).map(i => ({ x: i.node.x, y: i.node.y + 1, z: i.node.z, weapon: TYPES[i.type].name }));
   // candidateIds: for bench/home-warm-browser.cjs (the landing memo must not change the choice of supply spots).
-  return { reset, placePickups, seedOpening, unarmed: () => unarmed, step, frame, crates, warm, candidateIds: () => candidates.map(n => n.id) };
+  return { reset, placePickups, seedOpening, unarmed: () => unarmed, lastDrop: () => lastDrop, spawnNow: spawn, step, frame, crates, warm, candidateIds: () => candidates.map(n => n.id) };
 }

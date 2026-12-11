@@ -87,7 +87,7 @@ console.log('sniper.test: ok');
 import('../weapon-drops.js').then(W => {
   const seq = Array.from({ length: 11 }, (_, i) => i), rot = [];
   let r = 0; const on = seq.map(q => { const t = W.crateType(q, r, 'on'); if (t !== 4) r++; return t; });
-  assert.deepEqual(on.map((t, i) => t === 4 ? i : -1).filter(i => i >= 0), [3, 7], 'the 4th and 8th crates (40 s, 80 s)');
+  assert.deepEqual(on.map((t, i) => t === 4 ? i : -1).filter(i => i >= 0), [3, 5], 'the 4th and 6th crates (40 s, 60 s; 12/12)');
   assert.deepEqual(on.filter(t => t !== 4).slice(0, 6), [0, 1, 2, 0, 1, 2], 'SG / SMG / MG keep their turn');
   assert.ok(seq.every(q => W.crateType(q, q, 'off') !== 4), 'off: never');
   assert.ok(seq.every(q => W.crateType(q, q, 'all') === 4), 'all: always');
