@@ -44,7 +44,8 @@ export function installSurfaceReadability(game) {
   }
   // The pictured roof edges and the small houses share these existing bounds.
   // Stairs keep their individual treads; outlining every step would add noise.
-  const roofs=location.pathname.endsWith('canyon.html')?[]:[
+  // 旧市街の屋根の座標。寺（temple.html）・渓谷（canyon.html）では描かない（12/11：寺で旧市街の座標の白い縁取りが、屋根・地面の上に細い白線として出ていた）
+  const roofs=/(canyon|temple)\.html$/.test(location.pathname)?[]:[
     [-42,-12,-36.5,-5,2.6],[-31.5,-12,-22,-6.5,4.2],[-34,-1,-29,5,5.5],[-29,-1,-24,5,6.4],
     [-32,12,-25,18,2.8],[-20,3,-16,8,7],[-70,-12,-64,-3,3],[-61,-12,-55,-5.5,4.2],
     [-52,-12,-47,-5.5,4.4],[-38,12,-34.5,18,4],[-45,13.5,-41,18,4.4],[-51,11,-48,18,5],

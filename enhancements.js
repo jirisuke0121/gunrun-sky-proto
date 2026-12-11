@@ -25,7 +25,7 @@ import { createWeaponDrops } from './weapon-drops.js?v=20261210-unarmed-v1';
 import { createDash } from './dash-boost.js?v=20261210-climb-cam-v1';
 import { mergeStaticMaterialGroups } from './world-batching.js?v=20261129-perf-v1';
 import { installWallReadability } from './wall-readability.js?v=20261106-south-v1';
-import { installSurfaceReadability } from './surface-readability.js?v=20261122-no-fade-v1';
+import { installSurfaceReadability } from './surface-readability.js?v=20261211-no-temple-rims-v1';
 
 // Air-corridor equipment kit. The base game exposes only the objects used here.
 const game = window.__skyInternals;
