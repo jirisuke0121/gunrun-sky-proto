@@ -25,7 +25,7 @@ const file = arg('page', 'index.html'), port = +arg('port', 8874), out = arg('ou
         return best;
       };
       const nodeOk = (x, y, z) => g.nodeAt(x, y + .1, z) >= 0;
-      let scenes = 0, kick = 0, over = 0, both = 0, any = 0, kickHigh = 0, overHigh = 0, anyHigh = 0;
+      const miss = {}; let scenes = 0, kick = 0, over = 0, both = 0, any = 0, kickHigh = 0, overHigh = 0, anyHigh = 0;
       const kickLand = new Set(), overLand = new Map();
       for (let i = 0; i < n.length; i++) {
         const a = n[i];
@@ -36,8 +36,23 @@ const file = arg('page', 'index.html'), port = +arg('port', 8874), out = arg('ou
           if (!(g.nodeAt(zx, a.y + .1, zz) >= 0) || Math.abs(n[g.nodeAt(zx, a.y + .1, zz)].y - a.y) > .3) continue;   // 追手が立てる所から来る
           scenes++;
           const target = { pos: { x: zx, y: a.y, z: zz }, r: .35, h: 1.8 }, P = { x: a.x, y: a.y, z: a.z };
-          const ks = M.groundKickPlan(P, target, [target], s.oe, floorAt, nodeOk).filter(o => o.cand.terrain);
-          const os = M.redOverPlan(P, target, [target], s.oe, floorAt, nodeOk);
+          const wk = { rej: {} }, wo = { rej: {} };
+          const ks = M.groundKickPlan(P, target, [target], s.oe, floorAt, nodeOk, undefined, wk).filter(o => o.cand.terrain);
+          const os = M.redOverPlan(P, target, [target], s.oe, floorAt, nodeOk, undefined, wo);
+          // 届かなかった場面の内訳（12/11）：まわり 4.5 m に物が無い／高すぎ（4.0 m 超）だけ／近すぎ（2 m 未満）だけ／追手の経路の点が無いだけ／物はあるが断った（理由）
+          if (!ks.length && !os.length) {
+            const away = { x: a.x - zx, z: a.z - zz }, pts = wk.head ? null : M.redScan(P, a.y, away, s.oe, floorAt, nodeOk);
+            let cat;
+            if (wk.head) cat = 'head';
+            else if (!pts.length) cat = 'none';
+            else if (pts.every(p => p.dy > A.redUp + 1e-6)) cat = 'high';
+            else { const ok = pts.filter(p => p.dy <= A.redUp + 1e-6);
+              if (ok.every(p => p.d < 2)) cat = 'near';
+              else if (ok.every(p => !p.nav)) cat = 'nav';
+              else { const rej = { ...wk.rej }; for (const [k, v] of Object.entries(wo.rej)) rej[k] = (rej[k] || 0) + v;
+                const top = Object.entries(rej).sort((x, y) => y[1] - x[1])[0]; cat = 'rej:' + (top ? top[0] : 'grid'); } }
+            miss[cat] = (miss[cat] || 0) + 1;
+          }
           const hi = o => o.move.y - a.y > 3.25;
           if (ks.length) kick++; if (os.length) over++; if (ks.length && os.length) both++; if (ks.length || os.length) any++;
           if (ks.some(hi)) kickHigh++; if (os.some(hi)) overHigh++; if (ks.some(hi) || os.some(hi)) anyHigh++;
@@ -46,12 +61,13 @@ const file = arg('page', 'index.html'), port = +arg('port', 8874), out = arg('ou
         }
       }
       const fresh = [...overLand].filter(([id]) => !kickLand.has(id)).map(([id, v]) => ({ node: id, ...v }));
-      return { scenes, kick, over, both, any, kickHigh, overHigh, anyHigh, kickLand: kickLand.size, overLand: overLand.size, fresh, kickIds: [...kickLand].map(id => [id, +n[id].x.toFixed(1), +n[id].y.toFixed(1), +n[id].z.toFixed(1)]), overIds: [...overLand.keys()] };
+      return { miss, scenes, kick, over, both, any, kickHigh, overHigh, anyHigh, kickLand: kickLand.size, overLand: overLand.size, fresh, kickIds: [...kickLand].map(id => [id, +n[id].x.toFixed(1), +n[id].y.toFixed(1), +n[id].z.toFixed(1)]), overIds: [...overLand.keys()] };
     });
     const pc = v => (v / r.scenes * 100).toFixed(1) + '%';
     console.log(`${file}: 場面 ${r.scenes}`);
     console.log(`  物の上へ：蹴り ${pc(r.kick)}／前宙で越える ${pc(r.over)}／どちらか ${pc(r.any)}（両方 ${pc(r.both)}）`);
     console.log(`  3.25 m より上：蹴り ${pc(r.kickHigh)}／前宙 ${pc(r.overHigh)}／どちらか ${pc(r.anyHigh)}`);
+    console.log(`  届かない場面の内訳：${Object.entries(r.miss).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${pc(v)}`).join('／')}`);
     console.log(`  3.25 m より上の着地の点：蹴り ${r.kickLand}・前宙 ${r.overLand}・前宙でだけ着ける ${r.fresh.length}`);
     if (out) fs.writeFileSync(out, JSON.stringify(r, null, 1));
   } finally { await close(); }
