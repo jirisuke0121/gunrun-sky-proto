@@ -9,7 +9,7 @@
 const assert = require('node:assert/strict');
 const { open } = require('../tools/temple/harness.cjs');
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=') || d;
-const file = arg('page', 'index.html'), port = +arg('port', 8876), tries = +arg('tries', 16);
+const file = arg('page', 'index.html'), port = +arg('port', 8876), tries = +arg('tries', 16), part = arg('part', 'all');
 
 async function run(query, body, opts) {
   const { page, errors, close } = await open({ page: file, port, query: '&campRush=0&dodgeSlow=1' + query, difficulty: 'normal' });
@@ -24,7 +24,7 @@ async function run(query, body, opts) {
 
 // 場面：足場の点 a（跳ぶ所）と、2.2〜3.3 m 先で 0.6〜2.2 m 高い点 b（乗れる物）。追手は a の、b と反対側 1.6 m（同じ床）で構える。
 // side：1 なら追手は a の、b の側 1.2 m（人と物の間。12/11、設計書 27.7＝前宙で越えて物の上へ）。stick：押す間スティックを倒すキー（体の前＝追手の方）。
-function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMin = 2.2, dMax = 3.3, clear = 2.8, side = -1, stick = null, lonely = false }) {
+function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMin = 2.2, dMax = 3.3, clear = 2.8, side = -1, stick = null, lonely = false, big = false }) {
   const g = __game, s = __skyInternals, c = g.P, A = skyAutoDodge, P = skyParry, dt = 1 / 60, n = g.NAV.nodes;
   // 12/11：ランの時計は 60 秒で止める（16 場面で 41〜47 秒。48 場面だと 2 分を越えてランが終わり、記録の回数がランごとに 0 に戻る＝auto-dodge.js の lastRunT）。
   //   1 コマ（1/60 s）ずつ戻すだけなので、ランが変わったとは数えない。
@@ -60,7 +60,9 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMin = 2.2, dMax = 3.3,
       c.yaw = Math.atan2(q.ux * -side, q.uz * -side);   // 体の前＝追手の方
       { const zd = side > 0 ? -1.2 : 1.6; Z.pos.set(q.a.x - q.ux * zd, q.a.y, q.a.z - q.uz * zd); } Z.vel.set(0, 0, 0);
       if (stick) g.keys[stick] = true;
-      Object.assign(Z, { stun: 0, atkT: .45, atkCD: 5, act: null, stalker: false, dead: false, biteHold: false, biteCrowd: false, fall: null, rise: null, spawnT: 0, hp: 1e6, onGround: true });
+      Object.assign(Z, { stun: 0, atkT: .45, atkCD: 5, act: null, stalker: false, boss: false, dead: false, biteHold: false, biteCrowd: false, fall: null, rise: null, spawnT: 0, hp: 1e6, onGround: true });
+      if (big === 'boss') Object.assign(Z, { boss: true, r: .38, h: 2.2 });   // 大物（ボス。boss-zombie.js の dress と同じ当たり）
+      else if (big) Object.assign(Z, { stalker: true, hp: Infinity, r: .42, h: 2.4 });   // 追跡者（今は出ない。エンジンの Bv と同じ当たり）
       // 赤：噛みつきの 0.12 s 前。オレンジ：0.27 s 前（合図から 0.18 s 後）。床の場面は、押すまで人を床に留める。
       const until = tier === 'red' ? .12 : .27;
       const cls = { orange: null, red: null };
@@ -72,7 +74,7 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMin = 2.2, dMax = 3.3,
         const e = document.getElementById('parrySense');
         if (e && !e.hidden) { const k = e.classList.contains('red') ? 'red' : 'orange'; cls[k] = cls[k] || [...e.classList].join(' '); }
       }
-      const tierBefore = P.tier, logN = A.counts.redLog?.length ?? 0, logT = A.counts.redLog?.at?.(-1);
+      const tierBefore = P.tier, shownBefore = P.shown, logN = A.counts.redLog?.length ?? 0, logT = A.counts.redLog?.at?.(-1);
       key('Space', 'keydown'); step(); key('Space', 'keyup');
       const rl = A.counts.redLog || [], rw = rl.length !== logN || rl.at(-1) !== logT ? rl.at(-1) : null;
       const note = document.getElementById('redWhyNote');
@@ -80,9 +82,11 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMin = 2.2, dMax = 3.3,
       if (stick) g.keys[stick] = false;
       const fl = A.flight, kind = fl?.kind || null, red = !!fl?.red, up = !!fl?.up, planY = fl?.landY ?? null, tierPick = fl ? A.lastChoice?.tier ?? null : null, total = fl ? +fl.total.toFixed(2) : null;
       const stunStart = +Z.stun.toFixed(2);
-      let landed = -1; for (let i = 0; i < 300; i++) { step(); if (!A.flying && c.onGround) { landed = i; break; } }
+      // zEarly：押してから 0.3 s 後（技の間）に、追手が元の所からどれだけ動いたか（蹴り飛ばされたか）。
+      const z0 = [Z.pos.x, Z.pos.z]; let zEarly = null; const zReacts = new Set();
+      let landed = -1; for (let i = 0; i < 300; i++) { step(); { const rt = window.skyDodgeShow?.reactType?.(Z); if (rt) zReacts.add(rt); } if (i === 17) zEarly = +Math.hypot(Z.pos.x - z0[0], Z.pos.z - z0[1]).toFixed(2); if (!A.flying && c.onGround) { landed = i; break; } }
       const y = c.pos.y, moved = +Math.hypot(c.pos.x - q.a.x, c.pos.z - q.a.z).toFixed(2);
-      res.push({ tierPick, total, moved, toward: +(((c.pos.x - q.a.x) * q.ux + (c.pos.z - q.a.z) * q.uz) * side).toFixed(2), zAt: +(((Z.pos.x - q.a.x) * q.ux + (Z.pos.z - q.a.z) * q.uz) * side).toFixed(2), at: [+q.a.x.toFixed(1), +q.a.y.toFixed(1), +q.a.z.toFixed(1)], tierBefore, lastTier: P.lastTier, kind, red, up, dy: +(y - q.a.y).toFixed(2), landed, life: c.life,
+      res.push({ zEarly, zReacts: [...zReacts], shownBefore, big: !!fl?.big, zFall: !!(Z.fall || Z.rise), tierPick, total, moved, toward: +(((c.pos.x - q.a.x) * q.ux + (c.pos.z - q.a.z) * q.uz) * side).toFixed(2), zAt: +(((Z.pos.x - q.a.x) * q.ux + (Z.pos.z - q.a.z) * q.uz) * side).toFixed(2), at: [+q.a.x.toFixed(1), +q.a.y.toFixed(1), +q.a.z.toFixed(1)], tierBefore, lastTier: P.lastTier, kind, red, up, dy: +(y - q.a.y).toFixed(2), landed, life: c.life,
         node: g.nodeAt(c.pos.x, y + .1, c.pos.z) >= 0, stunStart, cls, last: P.last, state: c.state, plan: planY === null ? null : +(planY - q.a.y).toFixed(2),
         why: rw?.why ?? null, obj: rw?.obj ?? null, wished, zStun: +Z.stun.toFixed(2), zMoved: +Math.hypot(Z.pos.x - (q.a.x - q.ux * (side > 0 ? -1.2 : 1.6)), Z.pos.z - (q.a.z - q.uz * (side > 0 ? -1.2 : 1.6))).toFixed(2), note: rw && note ? note.textContent : null });
     }
@@ -92,7 +96,63 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMin = 2.2, dMax = 3.3,
   return { pairs: pairs.length, out, redWhy: A.counts.redWhy, perfLog: perf ? { n: perf.redLog?.length ?? -1, why: perf.redWhy } : null };
 }
 
+// 大物（10a ボス・10b 追跡者）。`--part=big` でここだけ、`--part=main` でここ以外（CI は 2 つの仕事に分ける）。
+async function bigPart() {
+  // 10a 大物（ボス。boss-zombie.js＝実際のランに出る大きい追手。12/11 夜、設計書 27.10。本人「折衷案：踏めるが倒れない」）：
+  //     合図・合わせ方はほかの追手と同じ（オレンジでも赤でも技が出る）・倒れない／飛ばされない（のけぞる・沈むだけ）・足が止まるのは短い・
+  //     踏む高さは見た目の頭（2.4 m）。?redBig=0 は前（ほかの追手と同じに倒れる）。
+  { const FALLS = ['down', 'crash', 'pressDown', 'sinkDown'], falls = x => x.zReacts.some(t => FALLS.includes(t));
+    const N = await run('', scenes, { tries: 8, modes: ['ground-red'] });
+    const nd = N.r.out['ground-red'].filter(x => x.kind);
+    assert.ok(nd.length >= 4 && nd.filter(falls).length >= nd.length * .7 && nd.every(x => !x.big), `（比べる相手）ふつうの追手は赤の技で倒れる ${JSON.stringify(nd.map(x => [x.kind, x.zReacts]))}`);
+    const B = await run('', scenes, { tries: Math.max(tries, 16), modes: ['ground-red', 'ground-orange'], big: 'boss' });
+    const br = B.r.out['ground-red'], bo = B.r.out['ground-orange'], brDone = br.filter(x => x.kind), boDone = bo.filter(x => x.kind);
+    const kinds = l => l.reduce((m, x) => { m[x.kind] = (m[x.kind] || 0) + 1; return m; }, {});
+    console.log(`  ボス：赤 ${JSON.stringify({ n: br.length, done: brDone.length, kinds: kinds(brDone), up: brDone.filter(x => x.up).length, stun: brDone.map(x => x.stunStart), reacts: [...new Set(brDone.flatMap(x => x.zReacts))] })}／オレンジ ${JSON.stringify({ n: bo.length, done: boDone.length, kinds: kinds(boDone), stun: boDone.map(x => x.stunStart), reacts: [...new Set(boDone.flatMap(x => x.zReacts))] })}`);
+    assert.ok(brDone.length >= br.length * .6 && boDone.length >= bo.length * .5, `ボス：赤でもオレンジでも技が出る（${brDone.length}/${br.length}・${boDone.length}/${bo.length}）`);
+    for (const x of brDone) assert.ok(x.big && x.red && x.shownBefore === 'red' && x.landed >= 0 && x.life === 3, `ボス：赤の技で噛まれずに着地 ${JSON.stringify(x)}`);
+    for (const x of boDone) assert.ok(x.big && !x.red && x.shownBefore === 'orange' && x.landed >= 0 && x.life === 3, `ボス：オレンジの技で噛まれずに着地 ${JSON.stringify(x)}`);
+    for (const x of [...brDone, ...boDone]) assert.ok(x.stunStart > 0 && x.stunStart <= 1.6 && !falls(x) && x.zEarly < .3, `ボスは倒れない・飛ばされない・足が止まるのは短い ${JSON.stringify([x.kind, x.stunStart, x.zReacts, x.zEarly])}`);
+    assert.ok(brDone.filter(x => x.up).length >= 2, 'ボスを踏み台に物の上へ');
+    assert.deepEqual(B.errors, [], 'ページのエラーなし（ボス）');
+    const F = await run('', scenes, { tries: Math.max(tries, 32), modes: ['ground-red'], dyMin: .5, dyMax: 3.6, dMin: 4.8, dMax: 6.3, clear: 4.6, side: 1, lonely: true, big: 'boss' });
+    const fs = F.r.out['ground-red'].filter(x => x.tierPick === 'farStep');
+    console.log(`  ボスの頭を踏む（farStep）：${JSON.stringify({ n: F.r.out['ground-red'].length, far: fs.length, dy: fs.map(x => x.dy), reacts: [...new Set(fs.flatMap(x => x.zReacts))] })}`);
+    assert.ok(fs.length >= 2, `ボスの頭を踏んで遠い物へ（${fs.length}）`);
+    for (const x of fs) assert.ok(x.big && x.landed >= 0 && x.life === 3 && Math.abs(x.dy - x.plan) < .3 && !falls(x) && x.zEarly < .3, `ボスの頭を踏んで着地・ボスは倒れない ${JSON.stringify(x)}`);
+    const off = await run('&redBig=0', scenes, { tries: 8, modes: ['ground-red'], big: 'boss' });
+    const od = off.r.out['ground-red'].filter(x => x.kind);
+    assert.ok(od.length >= 4 && od.every(x => !x.big) && od.filter(falls).length >= od.length * .7, `?redBig=0 はボスもほかの追手と同じに倒れる ${JSON.stringify(od.map(x => [x.kind, x.zReacts]))}`); }
+  // 10b 追跡者（stalker。今はどの難易度にも出ない不死身の追手。12/11 夜、設計書 27.10。本人「折衷案：踏めるが倒れない」）：合図は赤になるまで灰色・オレンジの間の押しは合わない・
+  //    赤で押すと踏み台にして技が出る（蹴る・手をつく・踏む）・大物は倒れない・飛ばされない・よろけは短い（0.5 s＋当たるまで）。?redBig=0 は前（かわせない）。
+  { const B = await run('', scenes, { tries: Math.max(tries, 16), modes: ['ground-red', 'ground-orange'], big: true });
+    const br = B.r.out['ground-red'], bo = B.r.out['ground-orange'], brDone = br.filter(x => x.kind);
+    console.log(`  大物：赤 ${JSON.stringify({ n: br.length, done: brDone.length, kinds: brDone.reduce((m, x) => { m[x.kind] = (m[x.kind] || 0) + 1; return m; }, {}), up: brDone.filter(x => x.up).length, stun: brDone.map(x => x.stunStart), zEarly: brDone.map(x => x.zEarly) })}／オレンジ ${JSON.stringify({ n: bo.length, done: bo.filter(x => x.kind).length, shown: [...new Set(bo.map(x => x.shownBefore))] })}`);
+    assert.ok(brDone.length >= br.length * .6, `大物：赤で押すとたいてい技が出る（${brDone.length}/${br.length}）`);
+    for (const x of brDone) {
+      assert.ok(x.big && x.red && x.lastTier === 'red' && x.shownBefore === 'red' && x.landed >= 0 && x.life === 3 && x.node, `追跡者：赤の技で噛まれずに着地 ${JSON.stringify(x)}`);
+      assert.ok(['kick', 'over', 'crowd'].includes(x.kind), `大物には蹴る・手をつく・踏む技だけ ${x.kind}`);
+      assert.ok(x.stunStart > 0 && x.stunStart <= 1.5 && !x.zFall && x.zEarly < .3, `大物は倒れない・飛ばされない・よろけは短い ${JSON.stringify(x)}`);
+    }
+    assert.ok(brDone.filter(x => x.up).length >= 2, '大物を踏み台に物の上へ');
+    // 合図が出ない場面（寺で、追手が合図の範囲の外にいる組）もあるので、「灰色か、出ていない」。オレンジ・赤に見えていたら誤り。
+    for (const x of bo) assert.ok(!x.kind && (x.shownBefore === 'gray' || x.shownBefore === null) && (x.last === 'big' || x.last === 'timing' || x.last === 'mash'), `追跡者：オレンジの間は灰色・押しても技は出ない ${JSON.stringify([x.kind, x.shownBefore, x.last])}`);
+    assert.ok(bo.filter(x => x.shownBefore === 'gray').length >= bo.length * .6, `追跡者：オレンジの間はたいてい灰色の合図が出ている ${JSON.stringify(bo.map(x => x.shownBefore))}`);
+    assert.ok(bo.some(x => x.last === 'big'), '大物：灰色の間の押しは big');
+    { const c = br.find(x => x.cls.orange && x.cls.red); assert.ok(c && /\bcool\b/.test(c.cls.orange) && !/\bcool\b/.test(c.cls.red) && /\bred\b/.test(c.cls.red), `大物の合図：灰色 → 赤 ${JSON.stringify(br.map(x => x.cls))}`); }
+    assert.deepEqual(B.errors, [], 'ページのエラーなし（大物）');
+    // 遠い物へ：頭（2.4 m）を踏んで前宙。
+    const F = await run('', scenes, { tries: Math.max(tries, 32), modes: ['ground-red'], dyMin: .5, dyMax: 3.6, dMin: 4.8, dMax: 6.3, clear: 4.6, side: 1, lonely: true, big: true });
+    const fs = F.r.out['ground-red'].filter(x => x.tierPick === 'farStep');
+    console.log(`  大物の頭を踏む（farStep）：${JSON.stringify({ n: F.r.out['ground-red'].length, far: fs.length, dy: fs.map(x => x.dy), moved: fs.map(x => x.moved) })}`);
+    assert.ok(fs.length >= 2, `大物の頭を踏んで遠い物へ（${fs.length}）`);
+    for (const x of fs) assert.ok(x.big && x.landed >= 0 && x.life === 3 && Math.abs(x.dy - x.plan) < .3 && !x.zFall && x.zEarly < .3, `大物の頭を踏んで着地・大物は倒れない ${JSON.stringify(x)}`);
+    const off = await run('&redBig=0', scenes, { tries: 6, modes: ['ground-red'], big: true });
+    assert.ok(off.r.out['ground-red'].every(x => !x.kind && x.shownBefore === null), '?redBig=0 は大物に合図を出さない・かわせない'); }
+}
+
 (async () => {
+  if (part === 'big') { await bigPart(); console.log('red-cue-browser (big): ok'); return; }
   const modes = ['ground-red', 'ground-orange', 'air-orange'];
   const { r, errors } = await run('&redWhy=1', scenes, { tries, modes });
   const sum = m => { const L = r.out[m]; return { n: L.length, done: L.filter(x => x.kind).length, kick: L.filter(x => x.kind === 'kick').length, red: L.filter(x => x.red).length, up: L.filter(x => x.up).length }; };
@@ -185,6 +245,7 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMin = 2.2, dMax = 3.3,
     const off = await run('&redFar=0', scenes, { tries: Math.max(tries, 32), modes: ['ground-red'], dyMin: .5, dyMax: 3.6, dMin: 4.8, dMax: 6.3, clear: 4.6, side, lonely: true });
     assert.ok(off.r.out['ground-red'].every(x => !/^far/.test(x.tierPick || '')), '?redFar=0 は遠くへ飛ばない');
   }
+  if (part !== 'main') await bigPart();
   // 5 1 段（前）
   const one = await run('&parryRed=0', scenes, { tries: 3, modes: ['ground-red'] });
   const c1 = one.r.out['ground-red'].map(x => x.cls);

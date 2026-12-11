@@ -2,7 +2,7 @@
 // 床 1 枚と箱だけの小さな世界で、理由が場面どおりに分かれるかを見る。蹴りの動き（groundKickPlan）が前と同じかも見る。
 const assert = require('node:assert/strict');
 (async () => {
-  const { AUTO_DODGE, groundKickPlan, redOverPlan, redStepPlan, farDist, stepTop, bodiesClear, redScan, redClass, redReason, RED_WHY_ORDER, RED_WHY_TEXT } = await import('../auto-dodge.js');
+  const { AUTO_DODGE, groundKickPlan, redOverPlan, redStepPlan, farDist, stepTop, bodiesClear, redScan, redClass, redReason, RED_WHY_ORDER, RED_WHY_TEXT, solid, headOf } = await import('../auto-dodge.js');
   const A = AUTO_DODGE.air;
   // 世界：地面（上面 0）と箱 [minX, maxX, minZ, maxZ, maxY]。
   const world = boxes => {
@@ -117,6 +117,10 @@ const assert = require('node:assert/strict');
     assert.ok(farDist(F).every(d => d > A.redDistFine[0] - 1e-9 || d > F.min), 'the far ring starts beyond the near ring');
     // 踏む高さ：人の追手は頭（1.8 m）、犬は背（0.75 m）、大物は 2.4 m。
     assert.equal(stepTop({ pos: { y: 2 }, h: 1.8 }, A), 3.8); assert.equal(stepTop({ pos: { y: 2 }, h: 1.8, dog: true }, A), 2 + F.dogTop); assert.equal(stepTop({ pos: { y: 0 }, h: 2.4 }, A), 2.4);
+    // 大物（ボス）：当たりの高さは 2.2 m（低い所では 1.8 m）だが、踏む高さは見た目の頭 big.top。倒れない相手は ボス と 追跡者。
+    assert.equal(stepTop({ pos: { y: 1 }, h: 2.2, boss: true }, A), 1 + AUTO_DODGE.big.top); assert.equal(stepTop({ pos: { y: 0 }, h: 1.8, boss: true }, A), AUTO_DODGE.big.top);
+    assert.equal(headOf({ pos: { x: 3, y: 1, z: 4 }, h: 2.2, boss: true }).y, 1 + AUTO_DODGE.big.top);
+    assert.ok(solid({ boss: true }) && solid({ stalker: true }) && !solid({}) && !solid(null) && !solid({ dog: true }));
     // ③ 追手と反対の 5〜7 m 先の台（近くには何も無い）：近い網では 0、遠い網で届く。どの段も走りの速さ以下・全体は far.maxTime＋伸び上がり以内。
     { const box = [[-1.5, 1.5, 5, 7.4, 1.2]], { floorAt, free } = world(box);
       assert.equal(groundKickPlan(P, target, [target], free, floorAt, navAll, AA).filter(o => o.cand.terrain).length, 0, 'out of the near ring');

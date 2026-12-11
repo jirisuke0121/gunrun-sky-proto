@@ -575,7 +575,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   window.skyTimeScale = timeScale;
   // 溜め（parry.js の合図）は反応が無くても描くので、場面ができたら描く前の処理を付けておく。
   (function hookSoon() { hook(); if (!hooked) setTimeout(hookSoon, 300); })();
-  window.skyDodgeShow = { start, prime, camera, pitch, react, drop, impact, reset, timeScale, config: DODGE_SHOW, slow: DODGE_SLOW, stats, get windLast() { return wind?.last || null; }, windupAt,
+  window.skyDodgeShow = { start, prime, camera, pitch, react, reactType: z => reacts.get(z)?.type || null, drop, impact, reset, timeScale, config: DODGE_SHOW, slow: DODGE_SLOW, stats, get windLast() { return wind?.last || null; }, windupAt,
     get slowMode() { return slowMode; }, set slowMode(v) { slowMode = v === 'off' || v === 'full' ? v : 'peak'; beat = null; pre = null; lastK = 1; veil(0); },
     get bigMode() { return bigMode; }, set bigMode(v) { bigMode = v === 'off' || v === 'all' ? v : 'auto'; },
     get sfxMode() { return sfxMode; }, set sfxMode(v) { sfxMode = v === 'light' || v === 'off' ? v : 'warp'; }, sfxModes: ['warp', 'light', 'off'], slowBus, slowVoices,

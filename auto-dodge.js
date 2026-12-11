@@ -12,7 +12,9 @@
 //     出せないときは従来どおり噛まれる（bite-shove.js の押し返し）。
 //   - 横の速さは 3.8〜5.5 m/s で、走りの速さ（6 m/s）を超えない（技で速くしない）。時間も遅くしない。
 //   - 相手は 1 s よろける（群れ越えは周りも 1 s）。かわしている間と着地後 0.4 s は無敵。
-//   - 大物（stalker）の攻撃はかわさない。地上（通常・スライディング）にいるときだけ。
+//   - 大物（ボス boss-zombie.js）は、ほかの追手と同じに合わせられるが、倒れない・押されない（のけぞる／沈むだけ。12/11、AUTO_DODGE.big・solid()。
+//     `?redBig=0` で前＝ほかの追手と同じに倒れる）。今は出していない追跡者（stalker）は、床から赤で押したときだけ技になる（オレンジ・空中・自動は出ない）。
+//     地上（通常・スライディング）にいるときだけ。
 //   - クールダウンは難易度ごと（イージー 6 s・ノーマル 8 s・ハード 12 s・超ベリーハード 16 s）。ランの最初は溜まっている。
 //   - かわしている間は軌道を固定する（lockInput）。走っている人はスティックを倒したままなので、空中の操作を効かせると
 //     安全を確かめた着地点から最大 5.2 m ずれた（12/06 実測）。移動・ジャンプ・スライド・フックの入力は着地まで受け付けない。
@@ -33,7 +35,7 @@
 //     蹴りは 8 m/s で約 2 m 飛ばす。見せ方（カメラ・相手の反応・×2 の表示）は dodge-show.js、噛まれにいく入口は dodge-demo.js（?dodgeDemo=1）。
 // `?autoDodge=0` で外す（従来の噛まれ→押し返しだけ）。
 import { RESPITE, reach, pick as pickByRespite } from './dodge-respite.js?v=20261207-dodge-dive-v1';
-import { PARRY } from './parry.js?v=20261211-redfar-v1';
+import { PARRY } from './parry.js?v=20261211-redbig-v1';
 const TAU = Math.PI * 2;
 
 export const AUTO_DODGE = Object.freeze({
@@ -89,6 +91,10 @@ export const AUTO_DODGE = Object.freeze({
   bodyHeight: 1.8,       // m 跳ぶ技の通り道を確かめる体の高さ（人の当たりは 1.75 m。1.5 だと高い所で頭を梁にぶつけて早く落ちた）
   gravity: 20,
   skim: Object.freeze({ gap: .2, ends: .8 }),   // m 弧の足の下に空ける高さ・出だしと着地の手前で見ない距離（?dodgeSkim=0 で前）
+  // 大物（ボス。今は出ない追跡者も）：技の踏み台にはなるが、倒れない（12/11 夜、設計書 27.10。本人「折衷案：踏めるが倒れない」）。
+  // stun：蹴られた・手をつかれた・踏まれた瞬間から、この秒数だけ足が止まる（倒れない・飛ばされない）。top：踏む高さ（見た目の頭）m。
+  // ?redBig=0 で前（ボスはほかの追手と同じに倒れる・追跡者はかわせない）。
+  big: Object.freeze({ stun: .5, top: 2.4 }),
   landClear: 1.3,      // m 着地点のまわりに追手がいない
   stepUp: .4, stepDown: .6, // m 着地点の床の高さの許容（同じ高さ）
   stun: 1, crowdStun: 1, afterInvuln: .4,
@@ -305,7 +311,13 @@ export function steppable(z, baseY) {
     Math.abs(z.pos.y - baseY) <= AUTO_DODGE.chain.headDy;
 }
 // 12/11 夜：犬は背中の高さ（当たりの箱は 1.8 m のままなので、前は犬の 1 m 上の宙を踏んでいた）。
-export const headOf = z => ({ x: z.pos.x, y: z.pos.y + (z.dog ? AUTO_DODGE.air.far.dogTop : (z.h || 1.8)), z: z.pos.z });
+// 倒れない相手（12/11、設計書 27.10。本人「折衷案：踏めるが倒れない」）：大物＝ボス（boss-zombie.js。ハードの体力 5 倍・1.4 倍の体）と、
+// 今は出していない追跡者（stalker）。技の踏み台（蹴る・肩に手・頭を踏む）にはなるが、倒れない・飛ばない・周りの空振りにも巻き込まれない。
+// 足が止まるのは、触れた瞬間から AUTO_DODGE.big.stun 秒だけ。踏む高さは見た目の頭（big.top m。当たりの高さ 2.2 m より上）。`?redBig=0` で前。
+const SOLID_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('redBig') !== '0';
+export const solid = z => !!z && !!(z.stalker || (SOLID_ON && z.boss));
+const solidTop = z => SOLID_ON && z.boss ? Math.max(z.h || 1.8, AUTO_DODGE.big.top) : (z.h || 1.8);
+export const headOf = z => ({ x: z.pos.x, y: z.pos.y + (z.dog ? AUTO_DODGE.air.far.dogTop : solidTop(z)), z: z.pos.z });
 // 着地点の 1.3 m 以内にいる追手（いなければ null）。
 function occupant(tx, tz, floor, zombies, skip = []) {
   for (const z of zombies || []) {
@@ -513,7 +525,7 @@ export function groundKickPlan(player, target, zombies, free, floorAt, nodeOk, A
 // 遠い物を探す距離（max から min の手前まで step おき）。
 export const farDist = F => { const out = []; for (let d = F.max; d > F.min + 1e-6; d -= F.step) out.push(+d.toFixed(2)); return out; };
 // 踏む高さ：犬は背中（当たりの箱は人と同じ 1.8 m なので、絵の背の高さで）、ほかは体の高さ。
-export const stepTop = (z, A = AUTO_DODGE.air) => z.pos.y + (z.dog ? A.far.dogTop : (z.h || 1.8));   // headOf と同じ高さ
+export const stepTop = (z, A = AUTO_DODGE.air) => z.pos.y + (z.dog ? A.far.dogTop : solidTop(z));   // headOf と同じ高さ
 
 // 床から赤で押した・追手の向こうの遠い物へ（12/11 夜、設計書 27.9）：追手の頭を踏み台に、前宙でその先の物の上へ。
 // 段：床 → 頭（onto。足が着いたら相手が沈む）→ 頭を蹴って（stomp）放物線で物の上へ。返り値は airKickPlan と同じ形（cand.kind は crowd＝頭へ跳ぶ動き）。
@@ -838,6 +850,7 @@ if (typeof window !== 'undefined') {
   const facingOf = (c, face) => reduced ? 0 : Math.atan2(Math.sin(Math.atan2(-face.x, -face.z) - c.yaw), Math.cos(Math.atan2(-face.x, -face.z) - c.yaw));
   let counts = fresh(), lastRunT = 0;
   const redOrderOn = query.get('redOrder') !== '0';   // ?redOrder=0：赤の行き先を前の選び方に（スティックの向きが先・蹴りと前宙を余裕で比べる。12/11 夜より前）
+  const redBigOn = query.get('redBig') !== '0';       // ?redBig=0：追跡者は前のとおりかわせない（ボスは solid() の SOLID_ON）
   const redFarOn = query.get('redFar') !== '0';       // ?redFar=0：遠い物へ（頭を蹴ってバク宙・頭を踏んで前宙）を出さない
   const redOverOn = query.get('redOver') !== '0';   // ?redOver=0：赤で追手の側の物へ前宙で越えない（12/10 までの作り。見比べ・測定用）
   const sky = () => window.__skyInternals;
@@ -877,9 +890,9 @@ if (typeof window !== 'undefined') {
     }
   }
   // 出さない場面（O10・O11）。理由を返す（出せるなら null）。
-  function skipReason(g, attacker) {
+  function skipReason(g, attacker, red = false) {
     const c = g.c;
-    if (attacker.stalker) return 'stalker';
+    if (attacker.stalker && !(redBigOn && red)) return 'stalker';   // 大物は、床から赤で押したときだけ（踏み台。倒れない）
     if (window.skyHumanView?.view === 'first') return 'firstPerson';
     if (!c.onGround || (c.state !== 'normal' && c.state !== 'slide')) return 'state';
     return null;
@@ -900,16 +913,17 @@ if (typeof window !== 'undefined') {
   function effects(cand, move, attacker, player, zombies, free) {
     const K = AUTO_DODGE.kinds, total = move.total ?? cand.time, base = total + stunAfter();
     const stun = new Map(), shift = new Map();
-    const set = (z, v) => { if (z && !z.stalker) stun.set(z, Math.max(stun.get(z) || 0, v)); };
+    const bigAt = (move.phases || []).find(ph => ph.kick || ph.press || ph.stomp)?.at ?? 0;
+    const set = (z, v) => { if (!z) return; if (solid(z)) { if (z === attacker || (move.heads || []).includes(z)) stun.set(z, bigAt + AUTO_DODGE.big.stun); return; } stun.set(z, Math.max(stun.get(z) || 0, v)); };
     set(attacker, cand.kind === 'wall' ? Math.max(K.wall.stun, base) : cand.kind === 'kick' ? Math.max(K.kick.stun, base) : base);
     for (const h of move.heads || []) set(h, base);
     const near = (z, o, r) => z && !z.dead && z.pos && Math.abs(z.pos.y - o.y) < 1.2 && Math.hypot(z.pos.x - o.x, z.pos.z - o.z) < r;
     if (cand.kind === 'crowd') for (const z of zombies) if (near(z, player, AUTO_DODGE.crowdRadius)) set(z, base);
-    if (cand.kind === 'kick') {
+    if (cand.kind === 'kick' && !solid(attacker)) {   // 大物は飛ばない（後ろの追手も巻き込まない）
       shift.set(attacker, K.kick.fly);
       for (const z of bowled(attacker, player, zombies)) set(z, base);
     }
-    if (cand.kind === 'wall') for (const z of zombies) if (z !== attacker && near(z, attacker.pos, AUTO_DODGE.edge.trip)) set(z, total + AUTO_DODGE.edge.tripStun);
+    if (cand.kind === 'wall' && !solid(attacker)) for (const z of zombies) if (z !== attacker && near(z, attacker.pos, AUTO_DODGE.edge.trip)) set(z, total + AUTO_DODGE.edge.tripStun);
     // 空振りの巻き込み：飛びかかった先から着地点までの道のりの差も数える。
     const heads = move.heads || [], dive = z => {
       const L = lungeOf(z, player, move, cand.kind, free, floorAt, z === attacker ? AUTO_DODGE.edge.lungeClearBiter : AUTO_DODGE.edge.lungeClear);
@@ -918,14 +932,14 @@ if (typeof window !== 'undefined') {
       shift.set(z, (shift.get(z) || 0) + Math.hypot(z.pos.x + L.ux * s - move.x, z.pos.z + L.uz * s - move.z) - Math.hypot(z.pos.x - move.x, z.pos.z - move.z));
     };
     for (const z of zombies) if (z !== attacker && !heads.includes(z) && near(z, player, AUTO_DODGE.edge.lunge)) dive(z);
-    if (cand.kind === 'roll' || cand.kind === 'slide') dive(attacker);
+    if ((cand.kind === 'roll' || cand.kind === 'slide') && !solid(attacker)) dive(attacker);   // 大物は空振りしても転ばない（上の set の big.stun だけ）
     return { stun, shift };
   }
   // 蹴り飛ばした相手（a）が飛ぶ向き（from → a）の先、bowl m・幅 ±bowlWidth m にいる追手。
   function bowled(a, from, zombies) {
     const K = AUTO_DODGE.kinds.kick, dx = a.pos.x - from.x, dz = a.pos.z - from.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, out = [];
     for (const z of zombies) {
-      if (!z || z === a || z.dead || z.stalker || !z.pos || Math.abs(z.pos.y - a.pos.y) > 1.2) continue;
+      if (!z || z === a || z.dead || solid(z) || !z.pos || Math.abs(z.pos.y - a.pos.y) > 1.2) continue;
       const bx = z.pos.x - a.pos.x, bz = z.pos.z - a.pos.z, along = bx * ux + bz * uz, side = Math.abs(bx * uz - bz * ux);
       if (along > -.3 && along < K.bowl && side < K.bowlWidth) out.push(z);
     }
@@ -1015,7 +1029,7 @@ if (typeof window !== 'undefined') {
     // 12/08（設計書 25 章。本人「そもそも、自動が不要。手動の交わしゲージのつもりだった」）：判定「合わせて押す」のときは、押さずに出るかわしは無い
     // （押さなければ噛まれる）。`?dodgeAuto=1` で前（押さなければ弱い自動のかわし）。
     if (!manual && window.skyParry?.on && !autoKeep) { counts.noAuto = (counts.noAuto || 0) + 1; window.skyParry.bitten?.(attacker); return false; }
-    if (skipReason(g, attacker)) { counts.skipped++; return false; }
+    if (skipReason(g, attacker, manual && !!opts?.red)) { counts.skipped++; return false; }
     if (manual) ready(); else if (!ready()) { counts.cooling++; return false; }
     weakNext = !manual && !!window.skyParry?.on; redNext = manual && !!opts?.red;
     const now = ce(), w = now - wishAt < .25 ? wish : null;
@@ -1031,6 +1045,8 @@ if (typeof window !== 'undefined') {
         if (k.cand.far) { if (k.cand.step) counts.redFarStep = (counts.redFarStep || 0) + 1; else counts.redFarKick = (counts.redFarKick || 0) + 1; }
         return launch(g, attacker, k.cand, k.move, player, redOrderOn ? null : w, true, true); }
       counts.redFallback = (counts.redFallback || 0) + 1;
+      // 大物には、蹴る・手をつく・踏む技だけ（前転・スライディングで「空振りさせて転ばせる」技は、倒れない相手には出さない）。
+      if (attacker.stalker) { counts.blocked++; counts.bigBlocked = (counts.bigBlocked || 0) + 1; return false; }
     }
     const { chosen, why, player } = selectMove(g, attacker, w, manual && !!opts?.floorOnly);
     if (!chosen) { counts.blocked++; if (why.low) counts.low++; return false; }
@@ -1167,15 +1183,18 @@ if (typeof window !== 'undefined') {
     const t = g.z?.t ?? now;
     // よろけは「技の時間＋1 s」（12/06 夜。前は 1 s で、着地ごろに切れた）。
     const stunFor = total + stunAfter();
-    attacker.atkT = 0; attacker.act = null; attacker.lastHitT = t; attacker.stun = Math.max(attacker.stun || 0, stunFor);
+    // 大物（設計書 27.10）：倒れない。蹴る・手をつく・踏む瞬間（その段の始め）から big.stun 秒だけ足が止まる。
+    const bigFor = (phases.find(ph => ph.kick || ph.press || ph.stomp)?.at ?? 0) + AUTO_DODGE.big.stun, stunOf = z => solid(z) ? bigFor : stunFor;
+    if (solid(attacker)) { flight.big = true; counts.big = (counts.big || 0) + 1; }
+    attacker.atkT = 0; attacker.act = null; attacker.lastHitT = t; attacker.stun = Math.max(attacker.stun || 0, stunOf(attacker));
     // 相手はその場でよろける（12/06：走ってきた勢いのまま滑ると、技の通り道へ入ってくる。bodiesClear はこの位置で確かめている）。
     attacker.vel.x = attacker.vel.z = 0;
     // 壁キック：相手は壁際でよろける（前は壁の方へ押していたが、壁を登る体とぶつかるので、蹴り離した瞬間に壁へ突っ込ませる）。
-    if (pick.kind === 'wall') attacker.stun = Math.max(attacker.stun, AUTO_DODGE.kinds.wall.stun, stunFor);
+    if (pick.kind === 'wall' && !solid(attacker)) attacker.stun = Math.max(attacker.stun, AUTO_DODGE.kinds.wall.stun, stunFor);
     // 踏む相手は技の始めにその場で止める（道は最初に決めたまま。設計書 4 章の「組み直し」の代わり）。
-    for (const h of heads) { h.atkT = 0; h.act = null; h.lastHitT = t; h.stun = Math.max(h.stun || 0, stunFor); h.vel.x = h.vel.z = 0; }
+    for (const h of heads) { h.atkT = 0; h.act = null; h.lastHitT = t; h.stun = Math.max(h.stun || 0, stunOf(h)); h.vel.x = h.vel.z = 0; }
     if (pick.kind === 'crowd') for (const z of g.Jt) {
-      if (!z || z.dead || z.stalker || !z.pos || Math.abs(z.pos.y - c.pos.y) > 1.2) continue;
+      if (!z || z.dead || solid(z) || !z.pos || Math.abs(z.pos.y - c.pos.y) > 1.2) continue;
       if (Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < AUTO_DODGE.crowdRadius) {
         z.atkT = 0; z.act = null; z.lastHitT = t; z.stun = Math.max(z.stun || 0, stunFor);
         // 12/07：新しい選び方では、踏まない追手は下の「飛びかかり」で人がいた所へ突っ込んで転ぶ（立ったまま固まらない）。
@@ -1196,14 +1215,15 @@ if (typeof window !== 'undefined') {
     };
     if (planMode !== 'old') for (const z of g.Jt) {
       // 群れ越え（頭を踏んで越える）では、噛みに来た相手も踏まれなければ一緒に突っ込む（上の crowd でよろけは付いているので、動きだけ足す）。
-      if (!z || (z === attacker && pick.kind !== 'crowd') || z.dead || z.stalker || !z.pos || heads.includes(z) || Math.abs(z.pos.y - c.pos.y) > 1.2) continue;
+      if (!z || (z === attacker && pick.kind !== 'crowd') || z.dead || solid(z) || !z.pos || heads.includes(z) || Math.abs(z.pos.y - c.pos.y) > 1.2) continue;
       if (Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) >= AUTO_DODGE.edge.lunge) continue;
       z.atkT = 0; z.act = null; z.lastHitT = t; z.vel.x = z.vel.z = 0;
       dive(z, total, true, pick.kind === 'crowd');
       flight.lunged = (flight.lunged || 0) + 1; counts.lunged = (counts.lunged || 0) + 1;
     }
     // 空振り（前転・スライディング）：噛みに来た相手も、いた所へ飛びかかって転ぶ。
-    if (pick.kind === 'roll' || pick.kind === 'slide') { if (planMode !== 'old') dive(attacker, total, false, true); else show()?.react?.(attacker, 'whiff', .8, { x: c.pos.x - attacker.pos.x, z: c.pos.z - attacker.pos.z }); }
+    if (solid(attacker)) { if (!phases.some(ph => ph.kick || ph.press || ph.stomp)) show()?.react?.(attacker, 'whiff', .7, { x: c.pos.x - attacker.pos.x, z: c.pos.z - attacker.pos.z }); }   // 大物：触れない技（前転・スライディング・壁キック）では、空を噛んでつんのめるだけ
+    else if (pick.kind === 'roll' || pick.kind === 'slide') { if (planMode !== 'old') dive(attacker, total, false, true); else show()?.react?.(attacker, 'whiff', .8, { x: c.pos.x - attacker.pos.x, z: c.pos.z - attacker.pos.z }); }
     if (move.slide) {
       c.vel.set(move.vx, 0, move.vz);
       g.startSlide?.();
@@ -1275,7 +1295,8 @@ if (typeof window !== 'undefined') {
       if (planMode !== 'old' && cur?.onto && !cur.sunk && !cur.onto.dead && elapsed >= cur.at + cur.T * AUTO_DODGE.chain.touch - 1e-6) {
         cur.sunk = true;
         const rest = Math.max(0, flight.total - elapsed);
-        show()?.react?.(cur.onto, 'sinkDown', Math.max(.9, rest + stunAfter()), { x: cur.vx, z: cur.vz }, 0, { pre: true });
+        if (solid(cur.onto)) show()?.react?.(cur.onto, 'sink', .75, { x: cur.vx, z: cur.vz });   // 大物は沈むだけ（倒れない）
+        else show()?.react?.(cur.onto, 'sinkDown', Math.max(.9, rest + stunAfter()), { x: cur.vx, z: cur.vz }, 0, { pre: true });
       }
     }
     const ph = flight.phases[Math.max(0, flight.phase)];
@@ -1296,7 +1317,12 @@ if (typeof window !== 'undefined') {
     flight.nextHead = ph.onto || null;
     if (ph.kick) {
       const K = AUTO_DODGE.kinds.kick, a = flight.attacker;
-      if (a && !a.dead) {
+      if (a && !a.dead && solid(a)) {
+        // 大物は蹴っても飛ばない・倒れない：のけぞるだけ（よろけは launch の big.stun のまま）。蹴った手応え（音・画面）は同じ。
+        show()?.react?.(a, 'reel', Math.max(.4, a.stun || 0), { x: a.pos.x - c.pos.x, z: a.pos.z - c.pos.z });
+        g.Mn?.(.08, 900, .9, .45, 'lowpass');
+        show()?.impact?.('kick');
+      } else if (a && !a.dead) {
         const dx = a.pos.x - c.pos.x, dz = a.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
         a.vel.x = dx / d * K.push; a.vel.z = dz / d * K.push; a.vel.y = Math.max(a.vel.y, 2);
         a.stun = Math.max(a.stun || 0, K.stun, rest + stunAfter()); a.atkT = 0; a.act = null; a.lastHitT = t;
@@ -1311,7 +1337,7 @@ if (typeof window !== 'undefined') {
         }
         // 前（?dodgePlan=old）：飛ばされた相手の後ろ 1 m の追手もよろける。
         else for (const z of g.Jt) {
-          if (!z || z === a || z.dead || z.stalker || !z.pos) continue;
+          if (!z || z === a || z.dead || solid(z) || !z.pos) continue;
           const bx = z.pos.x - a.pos.x, bz = z.pos.z - a.pos.z;
           if (Math.hypot(bx, bz) < K.behind + .6 && (bx * dx + bz * dz) > 0 && Math.abs(z.pos.y - a.pos.y) < 1.2) {
             z.stun = Math.max(z.stun || 0, K.behindStun); z.atkT = 0; z.act = null; z.lastHitT = t;
@@ -1324,17 +1350,17 @@ if (typeof window !== 'undefined') {
     }
     // 倒立越え：手を肩に着いた瞬間、相手は押されて沈み、前へつんのめる。
     // 12/07：新しい選び方では、そのまま倒れて、よろけが切れる前に起きる（立ったまま固まらない）。
-    if (ph.press && !ph.press.dead) { if (planMode !== 'old') show()?.react?.(ph.press, 'pressDown', Math.max(.9, ph.press.stun || 0), { x: ph.vx, z: ph.vz }); else show()?.react?.(ph.press, 'press', .7, { x: ph.vx, z: ph.vz }); show()?.impact?.('press'); }
+    if (ph.press && !ph.press.dead) { if (planMode !== 'old' && !solid(ph.press)) show()?.react?.(ph.press, 'pressDown', Math.max(.9, ph.press.stun || 0), { x: ph.vx, z: ph.vz }); else show()?.react?.(ph.press, 'press', .7, { x: ph.vx, z: ph.vz }); show()?.impact?.('press'); }
     // 壁キック：蹴り離した瞬間、相手は（もう人のいない）壁へ突っ込んでよろける。
     if (ph.slam && flight.wall) {
       const a = flight.attacker;
-      if (a && !a.dead) {
+      if (a && !a.dead && !solid(a)) {   // 大物は壁へ突っ込まない（launch の空振りの絵のまま）
         a.vel.x = flight.wall.x * 2.5; a.vel.z = flight.wall.z * 2.5; a.lastHitT = t;
         if (planMode !== 'old') show()?.react?.(a, 'crash', Math.max(1, a.stun || 0), { x: flight.wall.x, z: flight.wall.z });   // 12/07：壁にぶつかって尻もち → 起きる
         else show()?.react?.(a, 'slam', Math.min(1.4, a.stun || 1), { x: flight.wall.x, z: flight.wall.z });
         // つまずく（12/06 夜 4）：壁へ突っ込んだ相手の 1.6 m 以内の追手も、ぶつかってよろける。
         if (planMode !== 'old') for (const z of g.Jt) {
-          if (!z || z === a || z.dead || z.stalker || !z.pos || flight.heads.includes(z)) continue;
+          if (!z || z === a || z.dead || solid(z) || !z.pos || flight.heads.includes(z)) continue;
           if (Math.abs(z.pos.y - a.pos.y) < 1.2 && Math.hypot(z.pos.x - a.pos.x, z.pos.z - a.pos.z) < AUTO_DODGE.edge.trip) {
             z.stun = Math.max(z.stun || 0, rest + AUTO_DODGE.edge.tripStun); z.atkT = 0; z.act = null; z.lastHitT = t; z.vel.x = z.vel.z = 0;
             show()?.react?.(z, 'reel', .8, { x: z.pos.x - a.pos.x, z: z.pos.z - a.pos.z }); counts.tripped = (counts.tripped || 0) + 1;
@@ -1347,7 +1373,8 @@ if (typeof window !== 'undefined') {
     if (ph.stomp) {
       const z = ph.stomp;
       flight.lastHead = z; flight.steps++;
-      if (!z.dead) { z.stun = Math.max(z.stun || 0, rest + stunAfter()); z.atkT = 0; z.act = null; z.lastHitT = t; z.vel.x = z.vel.z = 0;
+      if (!z.dead && solid(z)) { z.atkT = 0; z.act = null; z.vel.x = z.vel.z = 0; }   // 大物：沈むだけ（絵は頭に足が着いた時の sink。よろけは launch の big.stun）
+      else if (!z.dead) { z.stun = Math.max(z.stun || 0, rest + stunAfter()); z.atkT = 0; z.act = null; z.lastHitT = t; z.vel.x = z.vel.z = 0;
         if (planMode !== 'old') show()?.react?.(z, 'sinkDown', Math.max(.9, z.stun || 0), { x: ph.vx, z: ph.vz });   // 12/07：踏まれて崩れ落ち → 起きる
         else show()?.react?.(z, 'sink', .75, { x: ph.vx, z: ph.vz }); }
       show()?.impact?.('stomp', flight.steps);
@@ -1455,7 +1482,7 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
   }
   if (enabled) window.addEventListener('load', () => requestAnimationFrame(loop));
   // 見せ方（カメラ・相手の反応・手応え）と、噛まれにいく入口（?dodgeDemo=1）。
-  if (enabled) import('./dodge-show.js?v=20261209-dogwind-v1').catch(e => console.warn('dodge-show', e));
+  if (enabled) import('./dodge-show.js?v=20261211-redbig-v1').catch(e => console.warn('dodge-show', e));
   if (demo) import('./dodge-demo.js?v=20261210-redcue-v1').catch(e => console.warn('dodge-demo', e));
 
   // プレイ記録へ（O10）：diagnostics.perf.autoDodge（gpu-caps.js と同じ道。記録を送る人だけ・?perf=0 で止まる）。
@@ -1475,7 +1502,7 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
     get flying() { return !!flight; },
     contact, demo, preview,
     // dodge-show.js が読む：いまの技（種類・始まり・長さ・相手・踏む頭・着地点）。
-    get flight() { return flight && { kind: flight.kind, start: flight.start, total: flight.total, attacker: flight.attacker, heads: flight.heads, steps: flight.steps, wall: flight.wall, airKick: !!flight.airKick, red: !!flight.red, up: !!flight.up, landY: flight.landY }; },
+    get flight() { return flight && { kind: flight.kind, start: flight.start, total: flight.total, attacker: flight.attacker, heads: flight.heads, steps: flight.steps, wall: flight.wall, airKick: !!flight.airKick, red: !!flight.red, up: !!flight.up, landY: flight.landY, big: !!flight.big }; },
     // parry.js が読む：今の技が赤か・乗れる物の上へ着地するか。
     get flightInfo() { return flight && { red: !!flight.red, up: !!flight.up, kind: flight.kind }; },
     // follow-camera.js が読む：かわしの間〜着地後 0.3 s はカメラの向きを回さない（O3）。

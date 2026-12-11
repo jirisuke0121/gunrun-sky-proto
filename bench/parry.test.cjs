@@ -22,7 +22,16 @@ const assert = require('node:assert/strict');
   assert.equal(at({ safeUntil: 10.3 }).why, 'safe', '残り 0.2 s の噛みつきは無敵の間に来る → ふつうのジャンプ');
   assert.equal(at({ safeUntil: 9 }).ok, true, '無敵が終わっている');
   assert.equal(at({ zombies: [z(1, 0, .9)] }).why, 'timing', '噛んだ後の組み付き（atkT 0.9 s）は構えではない');
-  for (const extra of [{ dead: true }, { stalker: true }, { act: {} }, { biteHold: true }]) assert.equal(at({ zombies: [z(1, 0, .2, extra)] }).why, 'timing', `数えない追手 ${JSON.stringify(extra)}`);
+  for (const extra of [{ dead: true }, { act: {} }, { biteHold: true }]) assert.equal(at({ zombies: [z(1, 0, .2, extra)] }).why, 'timing', `数えない追手 ${JSON.stringify(extra)}`);
+  // 大物（追跡者。12/11 夜、設計書 27.10）：合わせられるのは赤だけ。赤になるまで（灰色の合図の間）の押しは big（空振りの timing ではない）。
+  { const big = (atkT, over = {}) => judge({ now: 10, press: 10 - 1 / 60, prev: 5, onGround: true, state: 'normal', zombies: [z(1, 0, atkT, { stalker: true })], player, red: PARRY.red, ...over });
+    assert.deepEqual(big(.2), { ok: false, why: 'big' }, '大物：オレンジの間は合わない');
+    { const v = big(.1); assert.equal(v.ok, true, '大物：赤で合わせられる'); assert.equal(v.tier, 'red'); assert.equal(v.attacker.stalker, true); }
+    assert.equal(big(.1, { red: 0 }).why, 'big', '1 段の合図（?parryRed=0）では大物に合わせられない');
+    // 予告（構えの前）は赤より前なので合わない。大物と人の追手が両方構えていれば、早く噛む方を判定する。
+    assert.equal(judge({ now: 10, press: 10 - 1 / 60, prev: 5, onGround: true, state: 'normal', zombies: [z(1.5, 0, 0, { stalker: true, vel: { x: -6, z: 0 } })], player, pre: .2, red: PARRY.red }).why, 'big');
+    { const v = judge({ now: 10, press: 10 - 1 / 60, prev: 5, onGround: true, state: 'normal', zombies: [z(1, 0, .25, { stalker: true }), z(-1, 0, .2)], player, red: PARRY.red }); assert.equal(v.ok, true); assert.equal(v.tier, 'orange'); assert.ok(!v.attacker.stalker); }
+    assert.equal(windupNear([z(1, 0, .2, { stalker: true })], player).stalker, true, '大物の構えにも合図を出す'); }
 
   // 3. 床の上で、押した直後だけ
   assert.equal(at({ onGround: false }).why, 'state', '空中');
