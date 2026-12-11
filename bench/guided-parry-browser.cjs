@@ -1,7 +1,8 @@
 // 入門の「かわし」の段（12/11、docs/GUIDED_PARRY_2026-12-11.md、guided-parry.js）。
 //  - 木箱の間のマークに立つと、前から追手が来る。合図はオレンジ → 赤。赤になった瞬間に画面が止まり「赤。今、ジャンプ！」
 //  - 止まっている間は世界が進まない。ジャンプ（スマホはボタン・PC は Space）で再開し、本番と同じ赤の蹴りで木箱の上へ → 次の段（exit）
-//  - オレンジで押すと「オレンジは早い」と出て、追手がまた構え、次の赤でまた止まる
+//  - 外れは作らない（本人「外すパターンなんてないよ。赤の時にジャンプを押させるように、画面止めればいい」）：追手が来てから
+//    赤で止まるまでは、ジャンプを押しても跳ばず（合図の前・オレンジ）、移動を入れても動かない。かわしの記録も増えない
 //  - この段の間は自動の射撃・ナイフが止まっている（構えを消さない）。かわした後、追手は次の段でも追ってくる
 // 写真は browser-evidence/guided-parry/。
 const assert=require('node:assert/strict'),fs=require('fs'),{spawn}=require('node:child_process'),{chromium}=require('playwright');
@@ -39,16 +40,23 @@ const port=Number(process.env.SKY_TEST_PORT||18953),base=`http://127.0.0.1:${por
    if(q.motion==='toward'){const dx=q.at[0]-c.pos.x,dz=q.at[2]-c.pos.z,d=Math.hypot(dx,dz);if(d>.3){const yaw=skyFixedCamera.pose.yaw;Object.assign(sky.inputState,{on:true,id:900,x:(Math.cos(yaw)*dx-Math.sin(yaw)*dz)/d,y:(Math.sin(yaw)*dx+Math.cos(yaw)*dz)/d});}}
    __game.advance(1/120);}
   Object.assign(__skyInternals.inputState,{on:false,x:0,y:0,id:null});return{seen,t:-1};},{want,max});
+  // 追手が来てから赤で止まるまで：押しても跳ばない・動かない・かわしの記録も増えない（外れを作らない）
+  const tryEarly=async when=>{
+   const s0=await look();
+   if(touch)await p.locator('#tJump').tap();else await p.keyboard.press('Space');
+   await p.evaluate(()=>{const g=__game,sky=__skyInternals;for(let i=0;i<12;i++){g.keys.KeyW=true;Object.assign(sky.inputState,{on:true,id:900,x:.7,y:-.7});g.advance(1/120);}g.keys.KeyW=false;Object.assign(sky.inputState,{on:false,x:0,y:0,id:null});});
+   const s1=await look(),moved=Math.hypot(s1.pos[0]-s0.pos[0],s1.pos[2]-s0.pos[2]);
+   assert.ok(s1.onGround&&Math.abs(s1.pos[1]-8)<.05,tag+': a press '+when+' does not jump: '+s1.pos);
+   assert.ok(moved<.05,tag+': the player stays put while the chaser comes ('+moved.toFixed(3)+' m)');
+   for(const k of ['orange','red','whiffs','timing','parries'])assert.equal(s1.stats[k]||0,s0.stats[k]||0,tag+': a press '+when+' is not judged ('+k+')');
+   assert.equal(s1.miss,null);assert.equal(s1.misses,0);
+  };
   if(orangeFirst){
    const o=await until('orange');assert.ok(o.t>=0,tag+': the orange cue shows');s=await look();
    if(lang==='en')assert.equal(s.title,'Orange. Not yet');assert.equal(s.blocked,false,tag+': orange does not pause');
    await frame('2-orange');
-   await p.evaluate(()=>{for(let i=0;i<18;i++)__game.advance(1/120)});assert.equal(await p.evaluate(()=>skyParry.tier),'orange',tag+': still orange 0.15 s later');
-   await p.keyboard.press('Space');await p.evaluate(()=>{for(let i=0;i<240;i++)__game.advance(1/120)});s=await look();
-   assert.ok(s.stats.orange>=1,tag+': the orange press is an orange dodge: '+JSON.stringify(s.stats));assert.equal(s.stage,'parry',tag+': orange does not finish the stage');
-   assert.equal(s.miss,'orange');assert.equal(s.hint,'Orange dodges too. Red takes you onto the crate',tag+': says orange was early');
-   await frame('3-orange-miss');
-  }
+   await tryEarly('on orange');
+  }else await tryEarly('before the cue');
   if(process.env.DEBUG)await p.evaluate(()=>window.__dbg=[]);const r=await until('blocked',16);if(process.env.DEBUG)console.log(JSON.stringify(await p.evaluate(()=>window.__dbg)));assert.ok(r.t>=0,tag+': the red cue pauses the game: '+JSON.stringify(await look()));
   s=await look();if(process.env.DEBUG)console.log('paused',JSON.stringify(s));assert.equal(s.tier,'red',tag+': paused on red');assert.equal(s.paused,'tJump');
   if(lang==='ja')assert.equal(s.coach,'赤。今、ジャンプ！');else assert.equal(s.coach,'Red. Jump now!');
@@ -57,6 +65,7 @@ const port=Number(process.env.SKY_TEST_PORT||18953),base=`http://127.0.0.1:${por
   assert.equal(JSON.stringify([s.pos,s.chaser.pos,s.chaser.atkT]),before,tag+': frozen while paused');
   await frame('4-red-paused');
   if(touch)await p.locator('#tJump').tap();else await p.keyboard.press('Space');
+  if(process.env.DEBUG)console.log('after press',JSON.stringify(await look()));
   const trace=[];let landed=null;
   for(let i=0;i<60&&!landed;i++){await p.evaluate(()=>{for(let i=0;i<6;i++)__game.advance(1/120)});s=await look();trace.push([s.stage,s.pos.map(v=>+v.toFixed(2)),s.kicked,s.onCrate]);if(i===3)await frame('5-kick');if(s.stage!=='parry')landed=s;}
   assert.ok(landed,tag+': the stage ends: '+JSON.stringify(trace.slice(-8)));
@@ -80,6 +89,7 @@ const port=Number(process.env.SKY_TEST_PORT||18953),base=`http://127.0.0.1:${por
   const d1=Math.hypot(s.chaser.pos[0]-s.pos[0],s.chaser.pos[2]-s.pos[2]);
   assert.ok(d1<Math.max(1.6,d0),tag+`: it gets up and follows (${d0.toFixed(1)} -> ${d1.toFixed(1)} m)`);
   assert.deepEqual(errors,[],tag+': no page errors');
+  assert.equal(landed.misses,0,tag+': no miss at all');assert.equal(landed.bites,0,tag+': never bitten');
   console.log('PASS',tag,JSON.stringify({kick:landed.pos.map(v=>+v.toFixed(2)),misses:landed.misses,bites:landed.bites}));
   await ctx.close();
  }
