@@ -32,7 +32,7 @@ export function createReplayAudio(game) {
     }));
   }
   // Archived nonstandard weapons use the closest shipped firearm voice.
-  const kind = index => index === 12 ? 12 : index === 1 || [5, 9, 10, 11].includes(index) ? 1 : index === 2 || index === 8 ? 2 : index === 3 || index === 6 ? 3 : 0;
+  const kind = index => index === 12 ? 12 : index === 1 || [5, 9, 10, 11].includes(index) ? 1 : index === 2 || index === 8 ? 2 : index === 3 || index === 6 || index === 13 ? 3 : 0;
   function update(shots, time, playing) {
     if (!playing) { stop(); return; }
     let burst = 0;

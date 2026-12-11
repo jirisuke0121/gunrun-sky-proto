@@ -1,0 +1,413 @@
+// スナイパー（SR、武器番号 13。12/11、docs/SNIPER_2026-12-11.md）。
+//   射撃ボタン 1 回目＝覗く（0.22 秒）→ 自動で 1 体に合う → 2 回目＝撃つ → 普通の追手は 1 発で倒れて吹っ飛ぶ。
+//   覗いている間はその場で止まり、動いたら（移動・ジャンプ・ダッシュ・スキル…）三人称へ戻る。撃った後は 0.45 秒見せて自動で戻る。
+//   合う相手：覗いた瞬間の画面の中央に一番近い追手（左右 35° 以内）→ いなければ一番近い追手 → いなければ合わせない（見回せる）。
+//   覗いている間に左右へ振ると隣の追手へ移る（マウス・画面右半分の横スワイプ・Z／X キー）。
+//   ボスは倒れない（最大体力の 3 割＋大きくのけぞる）。吹っ飛んだ体は後ろの追手を 3 体まで押す（ダメージ 0、縁なら落ちる）。
+//   本体の引き金（index.html の bv() → zd()）は通さない（__easyWeaponPort.allowBaseTrigger(13) === false。ジャンプ弾と同じ口）。
+//   ?sniper=0 で箱が出ない（weapon-drops.js）。?sniper=all で全部の箱が SR（検査・実機確認用）。
+(function (root) {
+  'use strict';
+  const INDEX = 13;
+  const SNIPER = Object.freeze({
+    mag: 3, res: 0,
+    scopeIn: .22, queue: .3, fov: 20, range: 90,
+    cone: 35 * Math.PI / 180, switchCone: 60 * Math.PI / 180, switchCD: .25, lostSight: .4,
+    knock: 22, lift: 4, after: .45,
+    bossShare: .3, bossStun: 3, bossPush: 22,
+    sweepLength: 6, sweepWidth: 1, sweepHeight: 1.5, sweepMax: 3, sweepKnock: 12, sweepStun: .8,
+    stick: .35, mouseSwitch: 60, mouseWindow: .3, swipe: 40,
+    turnRate: 10,       // 1/s: how fast the scope settles on the target (0.2 s to ~90%)
+  });
+  const CATCH = new Set(['ladder', 'leap', 'column', 'hang', 'mantle', 'pillar', 'climb']);
+
+  // ---------- pure parts (bench/sniper.test.cjs) ----------
+  const chest = e => e.dog ? .5 : Math.min(1.5, (e.h || 1.8) * .62);
+  const alive = e => !!e && !e.dead && !e.remove && !((e.spawnT || 0) > 0) && !e.stalker;
+  // Angle between the view (yaw, pitch) and the direction to a point.
+  function angleTo(view, from, to) {
+    const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z, l = Math.hypot(dx, dy, dz) || 1;
+    const fx = -Math.sin(view.yaw) * Math.cos(view.pitch), fy = Math.sin(view.pitch), fz = -Math.cos(view.yaw) * Math.cos(view.pitch);
+    return Math.acos(Math.max(-1, Math.min(1, (dx * fx + dy * fy + dz * fz) / l)));
+  }
+  // Candidates: alive, in range, line of sight from the eye (`clear(from, to)` true when nothing is in the way).
+  function candidates(enemies, eye, clear, range = SNIPER.range) {
+    const out = [];
+    for (const e of enemies) {
+      if (!alive(e)) continue;
+      const p = { x: e.pos.x, y: e.pos.y + chest(e), z: e.pos.z }, d = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
+      if (d > range || d < .4 || !clear(eye, p, d)) continue;
+      out.push({ enemy: e, point: p, distance: d });
+    }
+    return out;
+  }
+  // 1) closest to the centre of the view within the cone, 2) else the nearest, 3) else null.
+  function pickTarget(list, eye, view, cone = SNIPER.cone) {
+    let best = null, score = Infinity;
+    for (const c of list) { const a = angleTo(view, eye, c.point); if (a <= cone && a < score) { best = c; score = a; } }
+    if (best) return best;
+    for (const c of list) if (c.distance < score) { best = c; score = c.distance; }
+    return best;
+  }
+  // Signed horizontal angle of a point seen from the eye, relative to yaw (positive = to the right).
+  function sideAngle(yaw, eye, p) {
+    const a = Math.atan2(-(p.x - eye.x), -(p.z - eye.z)), d = Math.atan2(Math.sin(yaw - a), Math.cos(yaw - a));
+    return d; // yaw - a > 0 means the point is to the right (yaw grows to the left)
+  }
+  // The neighbour on `side` (+1 right, -1 left) of the current target, within switchCone of it.
+  function switchTarget(list, eye, current, side, maxAngle = SNIPER.switchCone) {
+    if (!current) return null;
+    const yaw = Math.atan2(-(current.point.x - eye.x), -(current.point.z - eye.z));
+    let best = null, score = Infinity;
+    for (const c of list) {
+      if (c.enemy === current.enemy) continue;
+      const s = sideAngle(yaw, eye, c.point);
+      if (s * side <= 1e-4 || Math.abs(s) > maxAngle) continue;
+      if (Math.abs(s) < score) { best = c; score = Math.abs(s); }
+    }
+    return best;
+  }
+  // What one round does to an enemy: [damage, stun, push]. Bosses are not one-shot.
+  function damageFor(enemy) {
+    if (enemy.boss) return { damage: Math.max(0, (enemy.maxHp || enemy.hp) * SNIPER.bossShare), stun: SNIPER.bossStun, push: SNIPER.bossPush, kill: false };
+    return { damage: Math.max(0, enemy.hp) + .01, stun: .5, push: 0, kill: true };
+  }
+  // Up to sweepMax enemies on the line the body flies along (from `start`, horizontal direction dir, `length` metres).
+  function sweepTargets(enemies, hit, start, dir, length = SNIPER.sweepLength) {
+    const out = [];
+    for (const e of enemies) {
+      if (e === hit || !alive(e)) continue;
+      const rx = e.pos.x - start.x, rz = e.pos.z - start.z, along = rx * dir.x + rz * dir.z;
+      if (along < -.2 || along > length) continue;
+      const lateral = Math.abs(rx * dir.z - rz * dir.x);
+      if (lateral > SNIPER.sweepWidth + (e.r || .3) || Math.abs(e.pos.y - start.y) > SNIPER.sweepHeight) continue;
+      out.push({ enemy: e, along });
+    }
+    return out.sort((a, b) => a.along - b.along).slice(0, SNIPER.sweepMax);
+  }
+  const catchable = e => !!(e?.act && CATCH.has(e.act.kind));
+
+  const pure = { SNIPER, INDEX, chest, angleTo, candidates, pickTarget, switchTarget, sideAngle, damageFor, sweepTargets, catchable };
+  if (typeof module === 'object' && module.exports) { module.exports = pure; return; }
+
+  // ---------- page ----------
+  const params = new URLSearchParams(location.search);
+  let tries = 0;
+  const boot = setInterval(() => {
+    const sky = root.__skyInternals, port = root.__easyWeaponPort, hv = root.skyHumanView;
+    if (++tries > 600) return clearInterval(boot);
+    if (!sky || !port || !hv || !sky.WP?.[INDEX] || !document.getElementById('app')) return;
+    clearInterval(boot);
+    start(sky, port, hv);
+  }, 100);
+
+  function start(sky, port, hv) {
+    const { c, U, Et, z, Jt, Se, Tt } = sky;
+    const V = sky.Geom.Vector3;
+    const app = document.getElementById('app');
+    const html = document.documentElement;
+    const stats = { scopes: 0, shots: 0, kills: 0, bossHits: 0, swept: 0, cancelled: 0, missed: 0 };
+    let state = 'off';            // off | in | on | after
+    let t = 0, queued = -1, target = null, lostT = 0, switchT = 0, mouseAcc = 0, mouseT = 0;
+    let view = { yaw: 0, pitch: 0 }, fromPos = new V(), fromFov = 70, eyePos = new V();
+    let pending = [], lastClock = 0, runner = null, held = null;
+    const tmp = new V();
+
+    // ---- screen ----
+    const scope = document.createElement('div'); scope.id = 'sniperScope'; scope.setAttribute('aria-hidden', 'true');
+    const frame = document.createElement('div'); frame.id = 'sniperFrame'; frame.setAttribute('aria-hidden', 'true');
+    frame.innerHTML = '<i></i><i></i><i></i><i></i><b></b>';
+    const hint = document.createElement('div'); hint.id = 'sniperHint'; hint.hidden = true; hint.textContent = '押す：覗く → もう一度：撃つ';
+    // The dark ring goes under the HUD and the buttons (they have no z-index: DOM order decides), the frame and the hint above.
+    const hudEl = document.getElementById('hud');
+    if (hudEl?.parentNode) hudEl.parentNode.insertBefore(scope, hudEl); else app.append(scope);
+    app.append(frame, hint);
+    const style = document.createElement('style'); style.id = 'sniperStyle';
+    const SCOPE_ICON = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='white' stroke-width='2.4'%3E%3Ccircle cx='16' cy='16' r='9.5'/%3E%3Cpath d='M16 3v8M16 21v8M3 16h8M21 16h8' stroke-linecap='round'/%3E%3C/svg%3E\")";
+    style.textContent = `
+#sniperScope{position:fixed;inset:0;pointer-events:none;opacity:0;
+ background:radial-gradient(circle at 50% 50%,transparent 0,transparent calc(min(42vw,44vh) - 2px),#0b0f12 calc(min(42vw,44vh) + 2px),#0b0f12 100%)}
+#sniperScope::before,#sniperScope::after{content:'';position:absolute;left:50%;top:50%;background:#0b0f12d0}
+#sniperScope::before{width:min(84vw,88vh);height:1.5px;transform:translate(-50%,-50%)}
+#sniperScope::after{height:min(84vw,88vh);width:1.5px;transform:translate(-50%,-50%)}
+#sniperFrame{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;z-index:7;display:none}
+#sniperFrame i{position:absolute;width:12px;height:12px;border:2.5px solid #fff;filter:drop-shadow(0 0 2px #000)}
+#sniperFrame i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}#sniperFrame i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+#sniperFrame i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}#sniperFrame i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+#sniperFrame b{display:none;position:absolute;left:50%;top:100%;margin:6px 0 0 -7px;border:7px solid transparent;border-top:9px solid #fff;filter:drop-shadow(0 0 2px #000)}
+#sniperFrame.drop{width:58px;height:58px;margin:-29px 0 0 -29px;outline:2px solid #ffffffb0;outline-offset:4px}
+#sniperFrame.drop b{display:block}
+html.sniper-scope #sniperFrame.locked{display:block}
+html.sniper-scope #lockMk,html.sniper-scope #hookMark,html.sniper-scope #hitm{visibility:hidden}
+#sniperHint{position:fixed;padding:5px 10px;border-radius:6px;background:#121c24e6;color:#fff;font:700 13px system-ui,sans-serif;pointer-events:none;z-index:16;white-space:nowrap}
+html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!important}
+`;
+    document.head.append(style);
+
+    // ---- helpers ----
+    const playing = () => sky.modeRef() === 'play' && !z.over;
+    const holding = () => (U.weapon | 0) === INDEX && U.gunOn;
+    const eye = out => out.set(c.pos.x, c.pos.y + (c.eye || 1.62) - .05, c.pos.z);
+    const clear = (from, to, d) => !sky.raycast(from.x, from.y, from.z, (to.x - from.x) / d, (to.y - from.y) / d, (to.z - from.z) / d, Math.max(.01, d - .45));
+    const list = () => candidates(Jt, eye(eyePos), clear);
+    const look = p => { eye(eyePos); const dx = p.x - eyePos.x, dy = p.y - eyePos.y, dz = p.z - eyePos.z;
+      return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }; };
+    const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+    const bodyParts = () => {
+      if (!runner && !held) sky.ue.traverse(o => { if (o.name === 'Unity challenge human') runner = o; else if (o.name === 'Unity human held weapon') held = o; });
+      return [runner, held];
+    };
+    // Written only when it changes (no per-frame DOM writes: AGENTS.md 8).
+    let lastReport = '';
+    const report = (extra = {}) => { const text = JSON.stringify({ state, target: target ? Jt.indexOf(target.enemy) : -1,
+      ammo: Et.ammo, catchable: !!(target && catchable(target.enemy)), ...stats, ...extra });
+      if (text !== lastReport) { lastReport = text; document.body.dataset.skySniper = text; } };
+    const flags = {};
+    const flag = (el, name, on) => { const key = (el.id || 'html') + name; if (flags[key] === on) return; flags[key] = on; el.classList.toggle(name, on); };
+
+    function enter() {
+      if (state !== 'off' || !holding() || !playing()) return false;
+      if (sky.gunBlockReason?.()) return false;
+      if (!c.onGround || c.state !== 'normal' || c.doorAction || root.skyAutoDodge?.active || root.skyBite?.locked) return false;
+      if (Et.ammo <= 0) { Tt.empty?.(); return false; }
+      state = 'in'; t = 0; queued = -1; lostT = 0; switchT = 0; mouseAcc = 0; runner = held = null; bodyParts();
+      c.vel.x = 0; c.vel.z = 0;
+      fromPos.copy(Se.position); fromFov = Se.fov;
+      const dir = tmp.set(0, 0, -1).applyQuaternion(Se.quaternion);
+      view = { yaw: Math.atan2(-dir.x, -dir.z), pitch: Math.asin(Math.max(-1, Math.min(1, dir.y))) };
+      target = pickTarget(list(), eyePos, view);
+      stats.scopes++;
+      flag(html, 'sniper-scope', true);
+      scopeSound();
+      report();
+      return true;
+    }
+    function leave(cancelled) {
+      if (state === 'off') return;
+      if (cancelled && state !== 'after') stats.cancelled++;
+      state = 'off'; target = null; queued = -1;
+      flag(html, 'sniper-scope', false);
+      scope.style.opacity = '0'; flag(frame, 'locked', false); flag(frame, 'drop', false);
+      Se.fov = fromFov; Se.updateProjectionMatrix();
+      // The chase camera turns from here: the runner faces where the scope looked.
+      c.yaw = view.yaw; c.pitch = Math.max(-.6, Math.min(.6, view.pitch * .5));
+      report({ left: cancelled ? 'cancel' : 'shot' });
+    }
+    function fire() {
+      if (state !== 'on' || Et.ammo <= 0) return;
+      Et.ammo--; stats.shots++;
+      eye(eyePos);
+      const dir = new V(-Math.sin(view.yaw) * Math.cos(view.pitch), Math.sin(view.pitch), -Math.cos(view.yaw) * Math.cos(view.pitch));
+      let end = null, hitEnemy = null;
+      if (target && alive(target.enemy)) {
+        const e = target.enemy, p = new V(e.pos.x, e.pos.y + chest(e), e.pos.z), d = p.distanceTo(eyePos);
+        if (clear(eyePos, p, d)) { hitEnemy = e; end = p; dir.copy(p).sub(eyePos).normalize(); }
+      }
+      if (!end) {
+        const h = sky.raycast(eyePos.x, eyePos.y, eyePos.z, dir.x, dir.y, dir.z, SNIPER.range);
+        end = eyePos.clone().addScaledVector(dir, h ? h.t : SNIPER.range);
+        stats.missed++;
+      }
+      Tt.hg();
+      try { root.skyHumanView?.noteShot?.(); } catch {}
+      const muzzle = eyePos.clone().addScaledVector(dir, .6).add(new V(0, -.12, 0));
+      try { root.__gunFx?.shot(muzzle, end, { n: 'SR', cone: 0 }, dir); } catch {}
+      try { root.skyReplay?.recordShot?.(muzzle, end, INDEX); } catch {}
+      c.shake = Math.max(c.shake || 0, .35);
+      if (hitEnemy) hit(hitEnemy, dir, end);
+      state = 'after'; t = 0;
+      flag(frame, 'locked', false); flag(frame, 'drop', false);
+      report({ fired: true });
+    }
+    function hit(e, dir, point) {
+      const h = Math.hypot(dir.x, dir.z) || 1, hx = dir.x / h, hz = dir.z / h;
+      const { damage, stun, push, kill } = damageFor(e);
+      e.gunT = z.t;
+      e.hurt(damage, hx, hz, stun, push);
+      if (kill) {
+        if (!e.dead && typeof e.die === 'function') e.die(false);
+        e.vel.x = hx * SNIPER.knock; e.vel.z = hz * SNIPER.knock; e.vel.y = Math.max(e.vel.y || 0, SNIPER.lift);
+        if (e.dead) stats.kills++;
+      } else stats.bossHits++;
+      try { root.__gunFx?.hit(true, point, e, dir); } catch {}
+      Tt.hit?.();
+      // Sweep: the flying body pushes the ones behind it, when it gets there.
+      const startP = { x: e.pos.x, y: e.pos.y, z: e.pos.z };
+      let length = SNIPER.sweepLength;
+      const wall = sky.raycast(e.pos.x, e.pos.y + 1, e.pos.z, hx, 0, hz, length);
+      if (wall) length = Math.max(0, wall.t);
+      for (const s of sweepTargets(Jt, e, startP, { x: hx, z: hz }, length))
+        pending.push({ enemy: s.enemy, at: z.t + Math.max(0, s.along) / SNIPER.knock, hx, hz });
+    }
+    function scopeSound() {
+      const ctx = sky.Ut?.ctx, master = sky.Ut?.master; if (!ctx || !master) return;
+      try { // a short mechanical click: two filtered noise ticks (synthesized, no file)
+        for (const [at, f] of [[0, 2400], [.07, 1500]]) {
+          const n = ctx.createBuffer(1, ctx.sampleRate * .03 | 0, ctx.sampleRate), d = n.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * .18));
+          const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
+          s.buffer = n; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 2.5; g.gain.value = .28;
+          s.connect(b); b.connect(g); g.connect(master); s.start(ctx.currentTime + at);
+        }
+      } catch {}
+    }
+
+    // ---- input ----
+    const basePress = port.trigger, baseAllow = port.allowBaseTrigger;
+    port.allowBaseTrigger = w => (w | 0) === INDEX ? false : baseAllow ? baseAllow(w) : true;
+    port.trigger = pressed => {
+      if ((U.weapon | 0) !== INDEX) return basePress?.(pressed);
+      Et.trigger = 0; Et.held = false;
+      if (!pressed || !playing()) return;
+      if (state === 'off') enter();
+      else if (state === 'in') queued = t;
+      else if (state === 'on') fire();
+    };
+    const switchTo = side => {
+      if (state !== 'on' && state !== 'in' || switchT > 0) return;
+      const next = switchTarget(list(), eyePos, target, side);
+      if (next) { target = next; switchT = SNIPER.switchCD; lostT = 0; report({ switched: side }); }
+    };
+    // Skills, hook, slide and the like: leave the scope, and let the press do its own thing.
+    const LEAVE_KEYS = new Set(['Digit1', 'Digit2', 'Digit3', 'Digit4', 'KeyQ', 'KeyB', 'KeyC', 'ShiftLeft', 'ShiftRight', 'Space']);
+    document.addEventListener('keydown', e => { if (state !== 'off' && state !== 'after' && LEAVE_KEYS.has(e.code)) leave(true); }, true);
+    document.addEventListener('pointerdown', e => {
+      if (state !== 'off' && state !== 'after' && e.target?.closest?.('.player-skill,#tFlash,#tDecoy,#tRescue,#tJumpGun,#hookMark,#tSlide,#tJump,#blastMark')) leave(true);
+    }, true);
+    document.addEventListener('keydown', e => {
+      if (state === 'off' || e.repeat) return;
+      if (e.code === 'KeyZ') { e.preventDefault(); switchTo(-1); } else if (e.code === 'KeyX') { e.preventDefault(); switchTo(1); }
+    }, true);
+    document.addEventListener('mousemove', e => {
+      if (state === 'off' || !document.pointerLockElement) return;
+      const dx = e.movementX || 0;
+      if (!target) { view.yaw -= dx * .0016; view.pitch = Math.max(-1.2, Math.min(1.2, view.pitch - (e.movementY || 0) * .0016)); return; }
+      const now = performance.now() / 1000;
+      if (now - mouseT > SNIPER.mouseWindow || Math.sign(dx) !== Math.sign(mouseAcc)) mouseAcc = 0;
+      mouseT = now; mouseAcc += dx;
+      if (Math.abs(mouseAcc) >= SNIPER.mouseSwitch) { switchTo(Math.sign(mouseAcc)); mouseAcc = 0; }
+    });
+    const swipe = new Map();
+    addEventListener('touchstart', e => {
+      if (state === 'off') return;
+      for (const p of e.changedTouches) if (p.clientX > innerWidth / 2 && !e.target?.closest?.('button,.tb,#stick')) swipe.set(p.identifier, { x: p.clientX, y: p.clientY, used: false });
+    }, { passive: true, capture: true });
+    addEventListener('touchmove', e => {
+      if (state === 'off') return;
+      for (const p of e.changedTouches) {
+        const s = swipe.get(p.identifier); if (!s) continue;
+        const dx = p.clientX - s.x;
+        if (!target) { view.yaw -= (p.clientX - s.x) * .004; view.pitch = Math.max(-1.2, Math.min(1.2, view.pitch - (p.clientY - s.y) * .004)); s.x = p.clientX; s.y = p.clientY; continue; }
+        if (!s.used && Math.abs(dx) >= SNIPER.swipe) { s.used = true; switchTo(Math.sign(dx)); }
+      }
+    }, { passive: true, capture: true });
+    for (const type of ['touchend', 'touchcancel']) addEventListener(type, e => { for (const p of e.changedTouches) swipe.delete(p.identifier); }, { passive: true, capture: true });
+
+    // ---- per frame ----
+    const moving = () => {
+      const k = sky.keys || {}, s = sky.inputState;
+      if (k.KeyW || k.KeyA || k.KeyS || k.KeyD || k.ArrowUp || k.ArrowDown || k.ArrowLeft || k.ArrowRight) return true;
+      return !!(s?.on && Math.hypot(s.x, s.y) > SNIPER.stick);
+    };
+    const mustLeave = () => !holding() || !playing() || !c.onGround || c.state !== 'normal' || c.doorAction ||
+      c.jumpBuf > 0 || moving() || Et.ammo < 0 || !!root.skyAutoDodge?.active || !!root.skyBite?.locked ||
+      !!c.swingFlight || (c.life !== undefined && lifeAtEnter !== undefined && c.life < lifeAtEnter);
+    let lifeAtEnter;
+    function step(dt) {
+      // run reset / menu
+      if (z.t + .05 < lastClock || sky.modeRef() === 'menu') { pending = []; if (state !== 'off') leave(false); }
+      lastClock = z.t;
+      if (holding()) { Et.reserve = 0; }
+      flag(html, 'sniper-hold', holding() && state === 'off' && playing());
+      // sweep pushes land when the body gets there
+      if (pending.length && playing()) pending = pending.filter(p => {
+        if (z.t < p.at) return true;
+        if (alive(p.enemy)) { p.enemy.hurt(0, p.hx, p.hz, SNIPER.sweepStun, SNIPER.sweepKnock); stats.swept++; }
+        return false;
+      });
+      hintFrame();
+      if (state === 'off') { lifeAtEnter = c.life; return; }
+      if (sky.modeRef() === 'pause') return;
+      if (state !== 'after' && mustLeave()) { leave(true); return; }
+      t += dt; switchT = Math.max(0, switchT - dt);
+      c.vel.x = 0; c.vel.z = 0;
+      // keep the target honest: alive and in sight, else look again after lostSight
+      if (target) {
+        const e = target.enemy;
+        if (!alive(e)) target = null;
+        else {
+          eye(eyePos); const p = new V(e.pos.x, e.pos.y + chest(e), e.pos.z), d = p.distanceTo(eyePos);
+          target.point = p; target.distance = d;
+          if (d > SNIPER.range || !clear(eyePos, p, d)) { lostT += dt; if (lostT >= SNIPER.lostSight) target = null; } else lostT = 0;
+        }
+        if (!target && state !== 'after') { target = pickTarget(list(), eyePos, view); lostT = 0; }
+      }
+      if (target && state !== 'after') {
+        const want = look(target.point), k = 1 - Math.exp(-SNIPER.turnRate * dt);
+        view.yaw += wrap(want.yaw - view.yaw) * k; view.pitch += (want.pitch - view.pitch) * k;
+      }
+      if (state === 'in' && t >= SNIPER.scopeIn) { state = 'on'; t = 0; if (queued >= 0) { queued = -1; fire(); } }
+      else if (state === 'after' && t >= SNIPER.after) { leave(false); return; }
+      flag(frame, 'locked', !!target && state === 'on');
+      flag(frame, 'drop', !!target && catchable(target.enemy));
+      report();
+    }
+    // Camera: after the human view has placed the chase camera, move it to the eye (blended over scopeIn).
+    function camera() {
+      if (state === 'off' || sky.modeRef() === 'menu') return;
+      const k = state === 'in' ? Math.min(1, t / SNIPER.scopeIn) : 1, s = k * k * (3 - 2 * k);
+      eye(eyePos);
+      const dir = tmp.set(-Math.sin(view.yaw) * Math.cos(view.pitch), Math.sin(view.pitch), -Math.cos(view.yaw) * Math.cos(view.pitch));
+      const at = eyePos.clone().addScaledVector(dir, .3);
+      Se.position.lerpVectors(fromPos, at, s);
+      Se.rotation.set(view.pitch, view.yaw, 0);
+      Se.fov = fromFov + (SNIPER.fov - fromFov) * s; Se.updateProjectionMatrix(); Se.updateMatrixWorld();
+      c.yaw = view.yaw; c.pitch = view.pitch;
+      const op = s >= 1 ? '1' : s.toFixed(2); if (scope.style.opacity !== op) scope.style.opacity = op;
+      if (s > .6) for (const o of bodyParts()) if (o) o.visible = false;
+    }
+    // Hook into the frame: the game calls skyHumanView.update after its own camera (bd), then renders.
+    const baseUpdate = hv.update;
+    let lastNow = performance.now();
+    hv.update = function (dt, ...rest) {
+      const r = baseUpdate.call(this, dt, ...rest);
+      const now = performance.now(), d = Number.isFinite(dt) && dt > 0 ? dt : Math.min(.05, (now - lastNow) / 1000);
+      lastNow = now;
+      try { step(Math.min(.1, d)); camera(); } catch (err) { console.warn('sniper', err); }
+      return r;
+    };
+
+    // First two times the SR is in hand: one line above the fire button.
+    const HINT_KEY = 'gunrun-sniper-hint-v1';
+    let hintShown = (() => { try { return +localStorage.getItem(HINT_KEY) || 0; } catch { return 0; } })(), hintOn = false, hintT = 0, hintSince = -1;
+    // Above the ammo box (next to the fire button on a phone), or above the skill row on a PC.
+    function placeHint() {
+      const ammo = document.getElementById('ammoBox')?.getBoundingClientRect();
+      if (html.classList.contains('touch') && ammo?.width) {
+        hint.style.left = 'auto'; hint.style.transform = 'none';
+        hint.style.right = Math.max(8, innerWidth - ammo.right) + 'px'; hint.style.bottom = (innerHeight - ammo.top + 8) + 'px';
+      } else { hint.style.right = 'auto'; hint.style.left = '50%'; hint.style.transform = 'translateX(-50%)'; hint.style.bottom = '24%'; }
+    }
+    function hintFrame() {
+      const want = holding() && playing() && state === 'off' && stats.scopes === 0 && hintShown < 2;
+      if (want && !hintOn) { placeHint(); hintOn = true; hintSince = z.t; hintShown++; try { localStorage.setItem(HINT_KEY, String(hintShown)); } catch {} }
+      if (hintOn && (!want || z.t - hintSince > 6)) { hintOn = false; hint.hidden = true; return; }
+      if (hintOn) { const label = root.skyI18n?.tr?.('押す：覗く → もう一度：撃つ') || '押す：覗く → もう一度：撃つ'; if (hint.textContent !== label) hint.textContent = label; hint.hidden = false; }
+    }
+
+    // Record: diagnostics.gun.sniper (and stats.sniper on the live game).
+    const probe = root.skyTelemetryProbe;
+    if (probe && typeof probe.snapshot === 'function' && !probe.__sniper) {
+      const base = probe.snapshot.bind(probe);
+      probe.snapshot = tt => { const s = base(tt); if (s && typeof s === 'object') { if (s.gun && typeof s.gun === 'object') s.gun = { ...s.gun, sniper: { ...stats } }; else s.sniper = { ...stats }; } return s; };
+      probe.__sniper = true;
+    }
+    const resetStats = () => { for (const k of Object.keys(stats)) stats[k] = 0; };
+    document.getElementById('bStart')?.addEventListener('click', resetStats);
+    root.skySniper = Object.assign({}, pure, {
+      get state() { return state; }, get target() { return target?.enemy || null; }, stats, enter, leave, fire, switchTo,
+      resetStats, step, camera,
+    });
+    report();
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

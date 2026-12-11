@@ -1,0 +1,2 @@
+# 2026-12-11 SR (sniper)
+1120 Toque: mirar pela luneta → toque de novo: atirar

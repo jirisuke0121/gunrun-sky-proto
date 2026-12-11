@@ -17,8 +17,22 @@ const TYPES = [
   // 12/10: the handgun is a pickup too (it no longer comes with the runner). Only the opening puts it down (seedOpening); the
   // 10-second supplies cycle through the three above. Pink: not a marker colour (orange/yellow) and not the pursuers' red.
   { index: 0, name: 'HG', color: 0xffa6dc, pillar: 0xe8379b, height: 3.5, distance: 12 },
+  // 12/11: SR (sniper.js, docs/SNIPER_2026-12-11.md). White: not a marker, pursuer or other weapon colour. High and far.
+  { index: 13, name: 'SR', color: 0xdfe8f0, pillar: 0xffffff, height: 8, distance: 28 },
 ];
-const ROTATION = TYPES.slice(0, 3), HG_TYPE = 3;
+const ROTATION = TYPES.slice(0, 3), HG_TYPE = 3, SR_TYPE = 4;
+// The 4th and 8th timed crates (40 s, 80 s) are SR; the SG/SMG/MG turn moves one back. No random numbers.
+// Automated browsers (the measuring tools run on auto fire) get no SR unless ?sniper=1. ?sniper=0 none, ?sniper=all every crate.
+export const SNIPER_SEQUENCE = Object.freeze([3, 7]);
+export function sniperMode(search = '', webdriver = false) {
+  const q = new URLSearchParams(search).get('sniper');
+  return q === '0' ? 'off' : q === 'all' ? 'all' : q === '1' ? 'on' : webdriver ? 'off' : 'on';
+}
+export function crateType(sequence, rotation, mode) {
+  if (mode === 'all' || mode === 'on' && SNIPER_SEQUENCE.includes(sequence)) return SR_TYPE;
+  return rotation % ROTATION.length;
+}
+const SNIPER_MODE = (() => { try { return sniperMode(location.search, navigator.webdriver === true); } catch { return 'off'; } })();
 // ?startGun=1 starts with the handgun in hand (the way it was until 12/09).
 const START_ARMED = (() => { try { return new URLSearchParams(location.search).get('startGun') === '1'; } catch { return false; } })();
 
@@ -64,12 +78,12 @@ export function createWeaponDrops(sky, game) {
   });
   const status = document.createElement('div'); status.id = 'weaponSupplyStatus'; status.hidden = true;
   document.getElementById('hud').append(status);
-  let candidates = [], previous = null, recent = [], elapsed = 0, next = WEAPON_DROP_INTERVAL, sequence = 0;
+  let candidates = [], previous = null, recent = [], elapsed = 0, next = WEAPON_DROP_INTERVAL, sequence = 0, rotation = 0;
   let spawned = 0, collected = 0, announced = false, unarmed = false;
 
   function reset() {
     sky.resetWeaponRun();
-    elapsed = sequence = spawned = collected = 0; next = WEAPON_DROP_INTERVAL; announced = false; unarmed = false;
+    elapsed = sequence = rotation = spawned = collected = 0; next = WEAPON_DROP_INTERVAL; announced = false; unarmed = false;
     previous = null; recent = []; candidates = [];
     game.stats.weaponPickups = 0;
     items.forEach(item => { item.node = null; item.group.visible = false; });
@@ -140,7 +154,7 @@ export function createWeaponDrops(sky, game) {
   function spawn() {
     const item = items.find(i => !i.node);
     if (!item) return;
-    const type = ROTATION[sequence % ROTATION.length];
+    const typeIndex = crateType(sequence, rotation, SNIPER_MODE), type = TYPES[typeIndex];
     const otherItems = [...(window.skyDash?.pickups || []), ...(window.skyJumpPickups?.pickups || [])];
     let pick = null, best = Infinity;
     for (const n of candidates) {
@@ -152,13 +166,13 @@ export function createWeaponDrops(sky, game) {
       if (score < best) { best = score; pick = n; }
     }
     if (!pick) return;
-    item.node = pick; item.type = sequence % ROTATION.length; item.age = 0;
+    item.node = pick; item.type = typeIndex; item.age = 0;
     const material = materials[item.type];
     item.band.material = item.ring.material = item.beam.material = material.color;
     item.pillarMaterial.color.setHex(TYPES[item.type].pillar); item.glowMaterial.color.setHex(TYPES[item.type].pillar);
     item.label.material = material.label; item.group.position.set(pick.x, pick.y + 1, pick.z);
     recent.push(pick); if (recent.length > 2) recent.shift();
-    sequence++; spawned++;
+    sequence++; spawned++; if (typeIndex !== SR_TYPE) rotation++;
     if(!window.skyPlayerClarity)sky.rn(`${type.name}の武器箱が出現 · 光る箱に触れると装備・弾を補充`);
   }
   // Paraglider opening (paraglider-opening.js): crates are put down before the player lands, on the spots where the waiting

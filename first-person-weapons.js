@@ -14,6 +14,7 @@ export const FIRST_PERSON_WEAPONS = [
   { length:1.02,position:[.37,-.15,-.30], grip:[0,-.12,-.50], support:[-.035,-.07,-.67], kick:.105, pitch:.17, reload:'rocket' },
   { length:.78, position:[.30,-.19,-.32], grip:[0,-.13,-.35], support:[-.045,-.08,-.51], kick:.085, pitch:.16, reload:'breech' },
   { length:.68, position:[.30,-.18,-.34], grip:[0,-.13,-.24], support:[-.045,-.08,-.43], kick:.14, pitch:.25, reload:'cell' },
+  { length:1.12,position:[.34,-.20,-.30], grip:[0,-.14,-.36], support:[-.05,-.09,-.70], kick:.12, pitch:.2, reload:'magazine' },
 ];
 
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
