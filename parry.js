@@ -156,8 +156,8 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   const drill = () => window.skyPractice?.drill === true;
   const sky = () => window.__skyInternals, ce = () => sky()?.ceRef?.() ?? 0;
   const fresh = () => ({ cool: 0, whiff: 0, whiffs: 0, early: 0, parries: 0, timing: 0, mash: 0, buffered: 0, state: 0, safe: 0, blocked: 0, cues: 0, windups: 0, red: 0, orange: 0, redAir: 0, redUp: 0,
-    tierFix: 0, biteWhy: {}, biteLog: [] });
-  let stats = fresh(), press = -9, prev = -9, prev2 = -9, last = null, lastCe = 0, coolWait = 1;
+    tierFix: 0, biteWhy: {}, biteLog: [], presses: 0, pressLog: [], lateTap: 0 });
+  let stats = fresh(), press = -9, prev = -9, prev2 = -9, last = null, lastCe = 0, lastRunT = 0, coolWait = 1;
   let hop = null, groundY = 0, jumps = -1, wasGuard = false, guardEnd = -9;
   let seen = new WeakMap(), cued = new WeakMap(), cue = null, hud = null, w = 0, h = 0, sizeDirty = true, proj = null, dir = null;
 
@@ -166,9 +166,47 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   //   tier：orange／red／gray（待ち）／null（合図なし）、z：合図の追手。result：その押しの判定の結果（groundJump・airKick が入れる。噛まれた理由の記録用）。
   let pressInfo = { t: -9, tier: null, z: null, result: null };
   const shownTier = () => !cue || cue.hit ? null : ce() < coolUntil ? 'gray' : red > 0 ? tierOf(cue.biteAt - ce(), red) : 'one';
-  const pressed = () => { if (sky()?.modeRef?.() !== 'play') return; prev2 = prev; prev = press; press = ce(); pressInfo = { t: press, tier: shownTier(), z: cue && !cue.hit ? cue.z : null, result: null }; };
-  addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat) pressed(); }, true);
-  document.addEventListener('pointerdown', e => { if (e.target?.closest?.('#tJump')) pressed(); }, true);
+  const pressed = ev => {
+    if (sky()?.modeRef?.() !== 'play') return;
+    prev2 = prev; prev = press; press = ce(); pressInfo = { t: press, tier: shownTier(), z: cue && !cue.hit ? cue.z : null, result: null, log: null };
+    notePress(ev);
+  };
+  addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat) pressed(e); }, true);
+  document.addEventListener('pointerdown', e => { if (e.target?.closest?.('#tJump')) pressed(e); }, true);
+  // 押しの明細（12/11、設計書 27.5。本人「2 番実装して」）：噛まれた理由の「押していない」が、押していない・早すぎ・遅すぎ（噛まれた後）・空中・
+  // 取りこぼしのどれかを、押した 1 回ずつで分けるための記録。動き・判定は変えない。
+  // 残すのは、合図が出ている・追手が 4 m 以内・噛まれて 0.6 s 以内の押しだけ（パルクールの押しは数だけ＝presses）。直近 60 回。
+  //   t：ランの時計（diagnostics.jumps と同じ）  g：床の上なら 1  st：姿勢（normal 以外のとき）  tier：押した瞬間の合図の色（orange／red／gray／null）
+  //   toBite：噛みつきまでの残り（s。負＝その追手はもう噛んだ時刻を過ぎた）  cueAge：合図が出てからの秒数  d：いちばん近い追手（m）
+  //   after：前に噛まれてからの秒数（0.6 s 以内のとき＝噛まれた後に押した）  lag：指が触れてからこの処理までの ms（端末の遅れ）
+  //   res：その押しの判定（parry／air／timing・mash・blind・cool…／null＝ジャンプの判定まで届かなかった）
+  function notePress(ev) {
+    try {
+      const g = sky(), c = g?.c;
+      if (!c) return;
+      stats.presses++;
+      const now = press, r2 = v => Math.round(v * 100) / 100;
+      const after = lastBite && now - lastBite.ce <= .6 ? now - lastBite.ce : null;
+      let d = null;
+      for (const z of g.Jt || []) {
+        if (!z || z.dead || z.stalker || !z.pos || Math.abs(z.pos.y - c.pos.y) > 3) continue;
+        const k = Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z);
+        if (d === null || k < d) d = k;
+      }
+      const live = cue && !cue.hit;
+      if (!live && after === null && !(d !== null && d <= 4)) return;
+      if (after !== null && lastBite.pressAfter == null) { lastBite.pressAfter = r2(after); if (after <= .4) stats.lateTap++; }
+      const lag = ev && Number.isFinite(ev.timeStamp) && ev.timeStamp > 0 ? Math.round(performance.now() - ev.timeStamp) : null;
+      const e = { t: r2(g.z?.t ?? 0), g: c.onGround ? 1 : 0, tier: pressInfo.tier, toBite: live ? r2(cue.biteAt - now) : null, cueAge: live ? r2(now - cue.start) : null,
+        d: d === null ? null : Math.round(d * 10) / 10, after: after === null ? null : r2(after), lag: lag !== null && lag >= 0 && lag < 2000 ? lag : null, res: null };
+      if (c.state !== 'normal') e.st = c.state;
+      pressInfo.log = e;
+      stats.pressLog.push(e); if (stats.pressLog.length > 60) stats.pressLog.shift();
+      if (after !== null && window.skyAutoDodge?.devNotes) window.skyAutoDodge.devNote?.(`押した：噛まれた ${after.toFixed(2)} s 後`, false);
+    } catch (err) { console.warn('parry press', err); }
+  }
+  // その押しの判定を残す（pressInfo と押しの明細の両方）。
+  const setRes = r => { if (pressInfo.t === press) { pressInfo.result = r; if (pressInfo.log) pressInfo.log.res = r; } };
 
   function tone(list) {
     const g = sky(), ctx = g?.Ut?.ctx;
@@ -339,8 +377,11 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     const g = sky(), c = g?.c;
     if (!on || !c || !g.Jt || g.modeRef?.() !== 'play') { if (cue) { cue = null; hideAll(); } hop = null; return; }
     const now = ce();
-    if (now < lastCe - .5) { cueSeen = -9; whiffUntil = -9; lastWhiff = -99; airWhiffUntil = -9; lastAirWhiff = -99; coolUntil = -9; streak = null; press = prev = prev2 = -9; pressInfo = { t: -9, tier: null, z: null, result: null }; guardEnd = -9; wasGuard = false; seen = new WeakMap(); stats = fresh(); hop = null; jumps = -1; } // 時計が巻き戻った＝新しいラン
-    lastCe = now;
+    // 新しいラン：ゲームの時計 ce が巻き戻った（検査のページ）か、ランの時計 z.t が戻った（12/11。ce はページを開いている間ずっと進むので、
+    // ふつうのリトライでは巻き戻らず、記録の回数・噛まれた理由が前のランから足されたまま、待ちの時刻も前のランのまま残っていた）。
+    const rt = g.z?.t ?? 0;
+    if (now < lastCe - .5 || rt < lastRunT - .5) { cueSeen = -9; whiffUntil = -9; lastWhiff = -99; airWhiffUntil = -9; lastAirWhiff = -99; coolUntil = -9; streak = null; press = prev = prev2 = -9; pressInfo = { t: -9, tier: null, z: null, result: null }; guardEnd = -9; wasGuard = false; seen = new WeakMap(); stats = fresh(); hop = null; jumps = -1; lastBite = null; }
+    lastCe = now; lastRunT = rt;
     installReach();
     // ふつうのジャンプ（エンジンの跳んだ回数が増えた）の間だけ、跳ぶ前の床の高さを覚える。
     const n = window.__game?.stats?.jumps || 0;
@@ -388,7 +429,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     const cueAt = z => cue && cue.z === z ? cue.start : (cued.has(z) ? cued.get(z) : null);
     const v = judge({ now: ce(), press, prev, onGround: c.onGround, state: c.state, zombies: g.Jt, player: c.pos, safeUntil: drill() ? -9 : c.invuln, pvel: c.vel, pre, whiffUntil, coolUntil, cueAt, red, windup });
     last = v.ok ? 'parry' : v.why;
-    if (pressInfo.t === press) pressInfo.result = last;
+    setRes(last);
     if (!v.ok) {
       stats[v.why]++; if (v.blind) stats.blind = (stats.blind || 0) + 1;
       // 空振り：追手がそばにいるのに合図の外で押した（当てずっぽう）→ しばらく「合わせた」にならない。
@@ -401,7 +442,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     if (tier !== v.tier) stats.tierFix++;
     // 赤：追手を蹴って、近くに乗れる物があればその上へ（auto-dodge.js が出せなければ今までの技。どちらも赤のよろけ・大きいスロー）。
     // オレンジ：今までの技で、着地は床へだけ（物の上へは乗らない。12/10、本人「オレンジでは物に乗れなくていい」）。
-    if (!A.tryDodge(v.attacker, { manual: true, red: tier === 'red', floorOnly: tier === 'orange' })) { last = 'blocked'; stats.blocked++; if (pressInfo.t === press) pressInfo.result = last; return false; }
+    if (!A.tryDodge(v.attacker, { manual: true, red: tier === 'red', floorOnly: tier === 'orange' })) { last = 'blocked'; stats.blocked++; setRes(last); return false; }
     stats.parries++; if (v.early) stats.early++;
     lastTier = tier; if (tier) stats[tier]++; if (tier === 'red' && A.flightInfo?.up) stats.redUp++;
     spend(at);
@@ -432,7 +473,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     if (!on || !c || !A?.airKick || c.onGround || c.state !== 'normal' || A.flying) return false;
     const now = ce();
     if (now - press > PARRY.fresh + 1e-6) return false;   // プログラムが入れたジャンプ
-    const note = r => { if (pressInfo.t === press) pressInfo.result = r; return false; };
+    const note = r => { setRes(r); return false; };
     if (press - prev2 < PARRY.lock || press - prev < PARRY.airGap - 1e-6) { stats.airMash = (stats.airMash || 0) + 1; return note('airMash'); }
     if (press < airWhiffUntil - 1e-6) { stats.airWhiff = (stats.airWhiff || 0) + 1; return note('airWhiff'); }
     if (gauge() < 1) { stats.airCool = (stats.airCool || 0) + 1; return note('airCool'); }
@@ -492,13 +533,13 @@ if (typeof window !== 'undefined' && !window.skyParry) {
       else if (now < whiffUntil) why = 'whiffLock';
       else why = 'noPress';
       const r2 = v => Math.round(v * 100) / 100;
-      const e = { t: Math.round(now * 10) / 10, map: window.SKY_TEMPLE_MAP ? 'temple' : 'town', why, res: why === 'rejected' ? pr.result || 'unhandled' : null,
+      const e = { t: Math.round(now * 10) / 10, rt: Math.round((g.z?.t ?? 0) * 100) / 100, map: window.SKY_TEMPLE_MAP ? 'temple' : 'town', why, res: why === 'rejected' ? pr.result || 'unhandled' : null,
         lead: lead === null ? null : r2(lead), len: len === null ? null : r2(len), bump: len !== null && len < .2, afterGuard: r2(now - guardEnd) < 1 ? r2(now - guardEnd) : null,
         press: pr ? r2(now - pr.t) : null, pressTier: pr?.tier ?? null, d: r2(Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z)), dy: r2(z.pos.y - c.pos.y),
         air: !c.onGround, state: c.state, kind: z.dog ? 'dog' : z.stalker ? 'stalker' : null, at: [Math.round(c.pos.x * 10) / 10, Math.round(c.pos.y * 10) / 10, Math.round(c.pos.z * 10) / 10] };
       stats.biteWhy[why] = (stats.biteWhy[why] || 0) + 1;
       stats.biteLog.push(e); if (stats.biteLog.length > 40) stats.biteLog.shift();
-      lastBite = e;
+      lastBite = e; Object.defineProperty(e, 'ce', { value: now, enumerable: false });   // ce：押しの明細の after 用（記録には出さない）
       const A = window.skyAutoDodge;
       if (A?.devNotes) {
         let s = `噛まれた：${BITE_TEXT[why]}`;
@@ -517,7 +558,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     const perf = window.skyPerfTrace;
     if (perf && !perf.parryAttached && typeof perf.snapshot === 'function') {
       const original = perf.snapshot.bind(perf);
-      perf.snapshot = () => { const v = original(); return v && typeof v === 'object' ? { ...v, parry: { ...stats, biteWhy: { ...stats.biteWhy }, biteLog: stats.biteLog.slice() } } : v; };
+      perf.snapshot = () => { const v = original(); return v && typeof v === 'object' ? { ...v, parry: { ...stats, biteWhy: { ...stats.biteWhy }, biteLog: stats.biteLog.map(e => ({ ...e })), pressLog: stats.pressLog.map(e => ({ ...e })) } } : v; };
       perf.parryAttached = true;
     }
     if (perf?.parryAttached || ++tries > 120) clearInterval(timer);
@@ -553,7 +594,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     get tier() { return cue && !cue.hit ? tierOf(cue.biteAt - ce(), red) : null; },
     // 検査用：押した時刻を直接入れる。
     press: pressed,
-    reset() { lastTier = null; cueSeen = -9; whiffUntil = -9; lastWhiff = -99; airWhiffUntil = -9; lastAirWhiff = -99; coolUntil = -9; streak = null; press = prev = prev2 = -9; pressInfo = { t: -9, tier: null, z: null, result: null }; guardEnd = -9; wasGuard = false; seen = new WeakMap(); stats = fresh(); cue = null; last = null; hop = null; hideAll(); },
+    reset() { lastTier = null; cueSeen = -9; whiffUntil = -9; lastWhiff = -99; airWhiffUntil = -9; lastAirWhiff = -99; coolUntil = -9; streak = null; press = prev = prev2 = -9; pressInfo = { t: -9, tier: null, z: null, result: null }; guardEnd = -9; wasGuard = false; seen = new WeakMap(); stats = fresh(); cue = null; last = null; hop = null; lastBite = null; hideAll(); },
     get hop() { return hop; },
     // 場面を作り直した（確認用の入口）：押した時刻と合図だけ忘れる。数は残す。
     forget() { cueSeen = -9; whiffUntil = -9; lastWhiff = -99; airWhiffUntil = -9; lastAirWhiff = -99; coolUntil = -9; streak = null; press = prev = prev2 = -9; pressInfo = { t: -9, tier: null, z: null, result: null }; guardEnd = -9; wasGuard = false; seen = new WeakMap(); cued = new WeakMap(); cue = null; hop = null; hideAll(); },

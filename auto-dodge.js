@@ -33,7 +33,7 @@
 //     蹴りは 8 m/s で約 2 m 飛ばす。見せ方（カメラ・相手の反応・×2 の表示）は dodge-show.js、噛まれにいく入口は dodge-demo.js（?dodgeDemo=1）。
 // `?autoDodge=0` で外す（従来の噛まれ→押し返しだけ）。
 import { RESPITE, reach, pick as pickByRespite } from './dodge-respite.js?v=20261207-dodge-dive-v1';
-import { PARRY } from './parry.js?v=20261210-bitewhy-v1';
+import { PARRY } from './parry.js?v=20261211-presslog-v1';
 const TAU = Math.PI * 2;
 
 export const AUTO_DODGE = Object.freeze({
@@ -690,7 +690,7 @@ if (typeof window !== 'undefined') {
   const fresh = () => ({ dodges: 0, blocked: 0, low: 0, cooling: 0, skipped: 0, wished: 0, chains: 0, heads: 0, byKind: { crowd: 0, over: 0, spin: 0, roll: 0, slide: 0, wall: 0, kick: 0 }, redWhy: {}, redLog: [] });
   // 体の向き（c.yaw）から見た、face の向きのずれ（rad）。動きを減らす設定では 0。
   const facingOf = (c, face) => reduced ? 0 : Math.atan2(Math.sin(Math.atan2(-face.x, -face.z) - c.yaw), Math.cos(Math.atan2(-face.x, -face.z) - c.yaw));
-  let counts = fresh();
+  let counts = fresh(), lastRunT = 0;
   const sky = () => window.__skyInternals;
   const ce = () => sky()?.ceRef?.() ?? 0;
   // 判定「合わせて押す」（parry.js）の間は、確認用の入口でも本番のクールダウン（押さなければ噛まれるのを確かめられるように）。
@@ -1066,6 +1066,9 @@ if (typeof window !== 'undefined') {
   function lockInput(controls) {
     const g = sky(), c = g?.c;
     if (!c) return;
+    // ランの時計（z.t）が戻った＝新しいラン：記録の回数を 0 に戻す（12/11。ゲームの時計 ce はページを開いている間ずっと進むので、
+    // ready() の「ce が巻き戻った」は起きず、リトライしても前のランの redWhy・redLog が足されたまま記録に乗っていた）。
+    { const rt = g.z?.t ?? 0; if (rt < lastRunT - .5) counts = fresh(); lastRunT = rt; }
     window.skyParry?.tick?.();
     const fwd = controls.fwdIn || 0, str = controls.strIn || 0;
     if (!flight && Math.hypot(fwd, str) > .2 && (c.state === 'normal' || c.state === 'slide')) {
