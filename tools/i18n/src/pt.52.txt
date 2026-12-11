@@ -1,0 +1,22 @@
+# 2026-12-11 tiro manual / placas da área de treino
+1099 Depois de pegar uma arma, toque no botão da bala. A mira é automática
+1100 Depois de pegar uma arma, clique com o botão esquerdo. A mira é automática
+1101 A mira e a faca são automáticas
+1102 Clique esquerdo
+1103 Atirar (depois de pegar uma arma)
+1104 Sobreviva aos zumbis até o amanhecer. Você se move e escolhe a rota de fuga; atire com as armas que pegar para ganhar tempo para fugir.
+1105 Fuja dos zumbis por 2 minutos. Você se move e escolhe a rota de fuga; atire com as armas que pegar para ganhar tempo para fugir.
+1106 Pegue uma arma e atire
+1107 Pegue uma arma numa caixa de armas e use
+1108 para atirar (a mira é automática).
+1109 Pegue uma arma numa caixa de armas e toque no botão da bala para atirar (a mira é automática).
+1110 O botão Onda de choque arremessa os zumbis ao redor
+1111 Percurso completo
+1112 Esquiva e chute aéreo
+1113 Sequência de barras
+1114 Caminho de volta do circuito
+1115 Corrida na parede (treino)
+1116 Arrancada
+1117 Escalar
+1118 Chute na parede
+1119 Escada

@@ -21,6 +21,8 @@
       keyRow('<span class="keysBefore">' + kb(['W', 'A', 'S', 'D']) + '</span><span class="keysAfter">' + kb(['W', 'S']) + ' ' + kb(['A', 'D']) + '</span>',
         '<span class="keysBefore">移動</span><span class="keysAfter">前後・曲がる</span>'),
       keyRow(kb(['Space']), 'ジャンプ'),
+      keyRow(kb(['左クリック']), '射撃（銃を拾ったら）'),
+      keyRow(kb(['F']), 'ナイフ'),
       keyRow(kb(['Q']) + '/' + kb(['右クリック']), '技（フック・爆破）'),
       keyRow(kb(['E']), 'スライド'),
       keyRow(kb(['1']), '衝撃玉'),
@@ -29,7 +31,7 @@
       keyRow(kb(['4']), 'ジャンプ弾'),
       keyRow(kb(['M']), '全体地図'),
       keyRow(kb(['Esc']), '一時停止・つづける'),
-    ].join('') + '</ul><p class="pk-auto">射撃とナイフは自動です</p>');
+    ].join('') + '</ul><p class="pk-auto">照準とナイフは自動です</p>');
   const keysTouch = make('p', { className: 'note pauseKeys pauseKeysTouch' },
     '<b>目的</b> 2分間ゾンビから逃げ切る　<span class="keysAfter">左スティックで移動（視点は自動）、</span><span class="keysBefore">左ドラッグで移動、右ドラッグで視点、</span>「ジャンプ」で跳ぶ');
 

@@ -123,7 +123,7 @@
   const mat=new T.Basic({color:0x58e7e2}),root=new T.Group();sky.ue.add(root);
   if(!guided)for(const s of course.sections){
     const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;const ctx=canvas.getContext('2d');
-    ctx.fillStyle='#18343ee8';ctx.fillRect(0,0,512,96);ctx.fillStyle='#cafff6';ctx.font='700 32px system-ui';ctx.textAlign='center';ctx.fillText(s.name,256,61);
+    ctx.fillStyle='#18343ee8';ctx.fillRect(0,0,512,96);ctx.fillStyle='#cafff6';ctx.font='700 32px system-ui';ctx.textAlign='center';ctx.fillText(window.skyI18n?.tr(s.name)||s.name,256,61,496);
     const label=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(canvas),depthWrite:false}));label.position.set(s.at[0],s.at[1]+2.8,s.at[2]);label.scale.set(3.5,.65,1);root.add(label);
     const mark=new T.Mesh(new T.Torus(.65,.035,5,20),mat);mark.rotation.x=Math.PI/2;mark.position.set(s.at[0],s.at[1]+.03,s.at[2]);root.add(mark);
   }

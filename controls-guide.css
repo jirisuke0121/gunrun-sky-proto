@@ -24,3 +24,7 @@
 @media (max-height:470px){.cg-panel{gap:8px;padding:10px 14px}.cg-panel h2{font-size:19px}.cg-pic{min-height:64px}.cg-block{padding:8px 6px}.cg-key{padding:5px 5px;font-size:15px;min-width:32px}.cg-key.wide{min-width:92px}.cg-ok{padding:9px 22px;font-size:16px}}
 .cg-a{color:#35c4e8}.cg-b{color:#7be0a0}
 .cg-keys.items{white-space:nowrap}.cg-keys.items .cg-key{min-width:34px;padding:8px 4px;margin:2px 1px}.cg-block b::first-letter{text-transform:uppercase}
+
+/* 12/11: 手動射撃の絵（スマホの弾丸のボタン） */
+.cg-btn.cg-fire{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;padding:0}
+@media (max-height:470px){.cg-block{flex-basis:120px;min-width:108px}}

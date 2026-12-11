@@ -26,8 +26,9 @@ const { chromium } = require('playwright');
       assert.equal(info.kind, touch ? 'touch' : 'pc'); assert.equal(info.mode, mode); assert.ok(info.box, id + ': everything fits on screen');
       if (!touch) {
         assert.ok(['W', 'A', 'S', 'D', 'Q', 'E', 'Space', '1', '2', '3', '4'].every(k => info.keys.includes(k)), id + ': all the keys are pictured');
-        assert.equal(info.blocks, 6); assert.equal(info.mouse, mode === 'before' ? 2 : 1, id + ': mouse look only when the camera is yours (right-click mouse is always there)');
-      } else assert.equal(info.blocks, 4);
+        assert.equal(info.blocks, 7); assert.equal(info.mouse, mode === 'before' ? 3 : 2, id + ': mouse look only when the camera is yours (the left-click shoot and right-click mice are always there)');
+        assert.ok(!/射撃とナイフは自動|Shooting and the knife are automatic/.test(info.text), id + ': no auto-fire claim (12/10: manual fire)');
+      } else assert.equal(info.blocks, 5);
       if (lang === 'en') assert.ok(!/[ぁ-んァ-ン一-龥]/.test(info.text), id + ': English screen has no Japanese: ' + info.text.replace(/\n/g, ' | '));
       await page.screenshot({ path: `${out}/${id}.png` });
       await page.locator('.cg-ok').click();

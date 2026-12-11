@@ -1,0 +1,22 @@
+# 2026-12-11 bắn thủ công / biển khu luyện tập
+1099 Sau khi nhặt súng, chạm nút viên đạn. Tự động ngắm
+1100 Sau khi nhặt súng, nhấp chuột trái. Tự động ngắm
+1101 Ngắm và dao là tự động
+1102 Nhấp chuột trái
+1103 Bắn (sau khi nhặt súng)
+1104 Sống sót trước zombie đến bình minh. Bạn tự di chuyển và chọn đường thoát; bắn bằng súng nhặt được để có thêm thời gian chạy.
+1105 Chạy thoát khỏi zombie trong 2 phút. Bạn tự di chuyển và chọn đường thoát; bắn bằng súng nhặt được để có thêm thời gian chạy.
+1106 Nhặt súng rồi bắn
+1107 Nhặt súng ở hộp vũ khí rồi
+1108 để bắn (tự động ngắm).
+1109 Nhặt súng ở hộp vũ khí rồi chạm nút viên đạn để bắn (tự động ngắm).
+1110 Nút Sóng xung kích đẩy văng zombie xung quanh
+1111 Đường liên hoàn
+1112 Né và đá trên không
+1113 Chuỗi xà
+1114 Đường quay lại vòng
+1115 Chạy tường (luyện tập)
+1116 Lướt nhanh
+1117 Leo lên
+1118 Đạp tường
+1119 Thang
