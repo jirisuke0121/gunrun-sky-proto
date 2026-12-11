@@ -3,6 +3,14 @@
   if (!new URLSearchParams(location.search).has('learn')) return;
   window.skyGuidedMode = window.skyPracticeMode = true;
   window.skyGuidedScene = true;
+  // 12/11 かわしの段（guided-parry.js）：追手が来てから赤で止まるまでのジャンプは捨てる（外れを作らない）。
+  // parry.js・guided-coach.js・エンジンより先に（window の capture で、最初に）受ける。止まった画面での押しは通す。
+  const swallow = e => {
+    if (!window.skyGuidedIntro?.parryHold) return;
+    if (e.type === 'keydown' ? e.code !== 'Space' : !e.target?.closest?.('#tJump')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  };
+  for (const type of ['keydown', 'pointerdown', 'touchstart', 'mousedown']) addEventListener(type, swallow, { capture: true, passive: false });
   const east = -Math.PI / 2;
   const section = (id, at, floor = at[1]) => ({ id, at, floor, yaw: east, name: id, hint: '' });
   const sections = [

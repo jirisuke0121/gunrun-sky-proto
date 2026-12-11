@@ -4,7 +4,7 @@ import { describeLesson } from './guided-prompts.js?v=20261211-parry-v1';
 import { createLessons } from './guided-lessons.js?v=20261211-parry-v1';
 import { createPursuit, approachingPursuer } from './guided-defense.js?v=20261207-shock-v1';
 import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
-import { createGuidedParry } from './guided-parry.js?v=20261211-parry-v1';
+import { createGuidedParry } from './guided-parry.js?v=20261211-parry-v2';
 // A real input trial followed by a physical course. No action is fired on the player's behalf.
 (() => {
  const params=new URLSearchParams(location.search),$=id=>document.getElementById(id);
@@ -42,6 +42,14 @@ import { createGuidedParry } from './guided-parry.js?v=20261211-parry-v1';
  const combat = () => !trial && (lesson()?.id==='flash' || dawnStage());
  const parryStage = () => !trial && lesson()?.id === 'parry';
  let parryMisses = 0;
+ // 12/11（本人「外すパターンなんてないよ。赤の時にジャンプを押させるように、画面止めればいい」）：追手が来てから赤で止まるまでは、
+ // ジャンプを受け付けず（guided-world.js が押しを捨てる）、その場から動かさない（移動の入力を 0 に）。押せるのは赤で止まった画面だけ。
+ const parryHold = () => parryStage() && parry.engaged && !parry.kicked && !parry.flying && !coach.blocked;
+ function holdParry() {
+   if (!parryHold()) return;
+   for (const k of ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']) g.keys[k] = false;
+   sky.inputState.x = sky.inputState.y = 0;   // ジャンプの予約は消さない（止まった画面で押した分が、再開の次のコマで跳ぶ）
+ }
  let coaching=null;
  document.body.classList.add('guided-intro');
  document.title = window.skyI18n?.tr(text('屋上で操作を試す','Try your controls on the rooftops'))||text('屋上で操作を試す','Try your controls on the rooftops');
@@ -178,7 +186,7 @@ import { createGuidedParry } from './guided-parry.js?v=20261211-parry-v1';
  $('bMenu').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();location.assign(new URL('index.html',location.href).href);},true);
  const skip=document.createElement('button');skip.id='learnSkip';skip.textContent=text('練習を終えて本番へ','Leave practice and play');skip.onclick=finish;$('bResume').after(skip);
  for(const node of [$('learnTrialBar'),$('learnDone')])for(const type of ['pointerdown','pointerup','touchstart','touchend','touchmove'])node.addEventListener(type,e=>e.stopPropagation());
- window.skyGuidedIntro={beforeFrame(){if(completing)return true;if(!started&&g.mode==='play')render(false);if(trial)return choice.blocked;advanceLessons();render(false);return coach.blocked;},get blocked(){return completing||(trial?choice.blocked:coach.blocked)},get completing(){return completing},get choice(){return choice.phase},get pausedTarget(){return coach.target},get pauseSequence(){return coach.sequence},get total(){return lessons.length},get finished(){return finished},get trial(){return trial},get stage(){return trial?'controls':lesson()?.id},get defense(){return defense()||(dawnStage()&&night.running)},get parryDrill(){return parryStage()},parryDrive(e,dt){return parry.drive(e,dt)},get cue(){return coaching},get completed(){return lessons.slice(0,Math.max(0,index)).map(s=>s.id)},
+ window.skyGuidedIntro={beforeFrame(){if(completing)return true;if(!started&&g.mode==='play')render(false);if(trial)return choice.blocked;advanceLessons();render(false);holdParry();return coach.blocked;},get parryHold(){return parryHold()},get blocked(){return completing||(trial?choice.blocked:coach.blocked)},get completing(){return completing},get choice(){return choice.phase},get pausedTarget(){return coach.target},get pauseSequence(){return coach.sequence},get total(){return lessons.length},get finished(){return finished},get trial(){return trial},get stage(){return trial?'controls':lesson()?.id},get defense(){return defense()||(dawnStage()&&night.running)},get parryDrill(){return parryStage()},parryDrive(e,dt){return parry.drive(e,dt)},get cue(){return coaching},get completed(){return lessons.slice(0,Math.max(0,index)).map(s=>s.id)},
    retrying(){coach.reset();reset(lesson());retryUntil=g.GAME.t+2;progress.path=0;if(lesson()?.id==='flash')window.skyFlashbang.reset();},
    restored(){progress.stats={...g.stats};targets(combat()); },finish,complete,
    // tests only (bench/guided-night-browser.cjs): go straight to a stage after the controls are chosen
