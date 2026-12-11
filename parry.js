@@ -44,7 +44,7 @@ export const PARRY = Object.freeze({
   cool: 3,         // 合わせたかわしの後、この秒数は次を合わせられない（12/08 仮値。止まったまま合わせ続けると、ノーマルで 16 回中 10 回が 2 分持った＝居座り。設計書 23 章）。
                    // 待ちの間の合図は暗く出す（合わせられないことを画面で見せる）。押しても、ふつうのジャンプ。
   coolMax: 12,     // ?parryCool と、同じ所で続けたときの待ちの上限
-  // 同じ所で合わせ続ける（12/08 仮値、設計書 23 章）：前の「合わせた」から campReset 秒以内に、続きの始めの所から campRadius m 以内でまた合わせたら、
+  // 同じ所で合わせ続ける（12/08 仮値、設計書 23 章。12/11 から既定では使わない＝`?parryCamp=1` のときだけ）：前の「合わせた」から campReset 秒以内に、続きの始めの所から campRadius m 以内でまた合わせたら、
   // 待ちを cool × (1＋続けた回数) に延ばす（3 → 6 → 9 → 12 s）。走って場所を変えながら合わせる人は 3 s のまま。待ち 3 s だけでは、止まったまま合わせ続けて
   // ノーマル 16 回中 7 回が 2 分持った（居座り。待ちなしは 10 回）。
   campRadius: 6,   // m（居座りの対策 camp-rush.js と同じ半径）
@@ -150,7 +150,8 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   let cueSeq = 0, whiffUntil = -9, airWhiffUntil = -9, lastAirWhiff = -99, cueSeen = -9, lastWhiff = -99, coolUntil = -9, streak = null;
   const askedCool = parseFloat(query.get('parryCool'));
   let cool = Number.isFinite(askedCool) ? Math.max(0, Math.min(PARRY.coolMax, askedCool)) : PARRY.cool;   // ?parryCool=0〜12（見比べ・測定用）
-  const campOn = query.get('parryCamp') !== '0';   // ?parryCamp=0：同じ所で続けても待ちは cool のまま（見比べ・測定用）
+  // 12/11 から既定は延ばさない（本人「やればやるほど交わすのが難しくなる仕様はやめたい」）。`?parryCamp=1` で前（同じ所で続けると 3 → 6 → 9 → 12 s。見比べ・測定用）。
+  const campOn = query.get('parryCamp') === '1';
   // 練習場の「かわし・空中キック」（practice.js）：練習中は噛まれても痛くない（c.invuln が無限）ので、その無敵では合図を止めない。
   // 同じ所で練習し続けるので、居座りの待ちの延びも掛けない（待ちは cool のまま）。
   const drill = () => window.skyPractice?.drill === true;

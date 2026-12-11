@@ -85,7 +85,7 @@ async function open(browser, url, wait) {
       args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
     for (const map of (process.env.MAPS || 'index.html,temple.html').split(',')) {
-      const { p, ctx, errors } = await open(browser, map + '?parry=1&campRush=0&dodgeSlow=1');
+      const { p, ctx, errors } = await open(browser, map + '?parry=1&campRush=0&dodgeSlow=1' + (process.env.CAMP === '1' ? '&parryCamp=1' : ''));   // CAMP=1：同じ所で続けると待ちが延びる前の作り（12/11 から既定は延ばさない）
       await p.evaluate(tools);
       const r = await p.evaluate(() => {
         const t = __t, P = skyParry, out = {};
@@ -154,7 +154,7 @@ async function open(browser, url, wait) {
         // 6. 構えの長さの見比べ
         P.windup = .45; t.scene(-.9); t.untilWindup(); t.step(1); out.long = +t.Z.atkT.toFixed(3); P.windup = .3;
         t.scene(-.9); t.untilWindup(); t.step(1); out.short = +t.Z.atkT.toFixed(3);
-        // 8. 合わせた後の待ち（12/08 仮値 3 s）：待ちの間は合図が暗く、押しても合わせられない。明けたら合わせられ、同じ所で続けたので待ちは 6 s。
+        // 8. 合わせた後の待ち（12/08 仮値 3 s）：待ちの間は合図が暗く、押しても合わせられない。明けたら合わせられ、同じ所で続けても待ちは 3 s のまま（12/11 から。?parryCamp=1 は 6 s）。
         { P.cool = 3; t.scene(-.9); t.untilWindup(); t.step(8); t.press(); const first = { last: P.last, wait: +P.coolLeft.toFixed(2) }; t.land();
           const reset = P.reset; P.reset = () => {};   // 置き直しても、待ちと続けた回数は消さない（scene は新しいランのように消す）
           t.step(30);   // 連打（前の押しから 0.8 s 以内）にならないように
@@ -234,7 +234,8 @@ async function open(browser, url, wait) {
       // 8
       { const k = r.cool; assert.ok(k.first.last === 'parry' && k.first.wait > 2.9 && k.first.wait <= 3, `${tag}: 合わせると待ち 3 s ${JSON.stringify(k)}`);
         assert.ok(k.second.last === 'cool' && k.second.dim && k.second.left > 0, `${tag}: 待ちの間は合図が暗く、合わせられない ${JSON.stringify(k)}`);
-        assert.ok(k.third.last === 'parry' && k.third.streak === 1 && k.third.wait > 5.8 && k.third.wait <= 6, `${tag}: 明けたら合わせられ、同じ所で続けると待ち 6 s ${JSON.stringify(k)}`); }
+        if (process.env.CAMP === '1') assert.ok(k.third.last === 'parry' && k.third.streak === 1 && k.third.wait > 5.8 && k.third.wait <= 6, `${tag}: 明けたら合わせられ、同じ所で続けると待ち 6 s（?parryCamp=1） ${JSON.stringify(k)}`);
+        else assert.ok(k.third.last === 'parry' && k.third.wait > 2.9 && k.third.wait <= 3, `${tag}: 明けたら合わせられ、同じ所で続けても待ちは 3 s のまま ${JSON.stringify(k)}`); }
       // 10
       { const v = r.show; assert.ok(v.bitten && !v.dodged, `${tag}: 押さず自動も無い → 噛まれる ${JSON.stringify(v)}`);
         assert.ok(v.frames >= 16 && v.frames <= 20, `${tag}: 噛む時刻はエンジンのまま（構えから約 0.3 s＝${v.frames} コマ）`);
