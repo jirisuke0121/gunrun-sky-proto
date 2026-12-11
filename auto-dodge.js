@@ -317,6 +317,7 @@ export function steppable(z, baseY) {
 // 今は出していない追跡者（stalker）。技の踏み台（蹴る・肩に手・頭を踏む）にはなるが、倒れない・飛ばない・周りの空振りにも巻き込まれない。
 // 足が止まるのは、触れた瞬間から AUTO_DODGE.big.stun 秒だけ。踏む高さは見た目の頭（big.top m。当たりの高さ 2.2 m より上。`?bigTop=0` で前）。
 // `?redBig=0` で前（ボスはほかの追手と同じに倒れる）。押し方の模型（ハード・逃げる人）では、噛まれる回数に差は見えなかった（設計書 27.10）。
+const kickUpOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('kickUp') !== '0';   // ?kickUp=0：蹴り上げの見せ方なし
 const SOLID_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('redBig') !== '0';
 const TOP_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('bigTop') !== '0';
 export const solid = z => !!z && !!(z.stalker || (SOLID_ON && z.boss));
@@ -1252,7 +1253,9 @@ if (typeof window !== 'undefined') {
       const face = pick.kind === 'wall' ? pick.wall : pick.kind === 'kick' ? { x: attacker.pos.x - c.pos.x, z: attacker.pos.z - c.pos.z } : pick.dir;
       const delay = pick.kind === 'wall' ? (move.delay || 0) : 0;
       const first = (move.firstLeg ?? total) - delay;
-      window.skyZombieVault?.playMove?.(reduced ? 'hop' : pick.kind, first, facingOf(c, face), delay);
+      // 床から赤の蹴り（跳び上がってから蹴る）：蹴り上げの見せ方（zombie-vault.js。当たる時刻と相手を渡す。大物も同じ＝のけぞるだけ）。
+      const kph = pick.kind === 'kick' && phases[0]?.hold ? phases.findIndex(ph => ph.kick) : -1;
+      window.skyZombieVault?.playMove?.(reduced ? 'hop' : pick.kind, first, facingOf(c, face), delay, kph > 0 ? { hit: { at: phases[kph].at, lift: AUTO_DODGE.air.lift, target: attacker } } : null);
       flight.legStart = now + delay; flight.legLength = first;
     }
     window.skyFlow?.addLink?.('justVault');
@@ -1338,7 +1341,7 @@ if (typeof window !== 'undefined') {
         const dx = a.pos.x - c.pos.x, dz = a.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
         a.vel.x = dx / d * K.push; a.vel.z = dz / d * K.push; a.vel.y = Math.max(a.vel.y, 2);
         a.stun = Math.max(a.stun || 0, K.stun, rest + stunAfter()); a.atkT = 0; a.act = null; a.lastHitT = t;
-        show()?.react?.(a, 'down', a.stun, { x: dx, z: dz });
+        show()?.react?.(a, kickUpOn && flight.phases[0]?.hold ? 'kickUp' : 'down', a.stun, { x: dx, z: dz });   // 床から赤の蹴り：蹴り上げられて浮き、背中から落ちる（12/11。見た目だけ）
         // 巻き込む（12/06 夜 4）：飛ばされた相手の先 4.2 m・幅 ±1 m にいる追手も倒れる（よろけは相手と同じ、近いほど強く押される）。
         if (planMode !== 'old') for (const z of bowled(a, c.pos, g.Jt)) {
           const along = (z.pos.x - a.pos.x) * dx / d + (z.pos.z - a.pos.z) * dz / d, k = 1 - .5 * Math.max(0, along) / K.bowl;
@@ -1494,7 +1497,7 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
   }
   if (enabled) window.addEventListener('load', () => requestAnimationFrame(loop));
   // 見せ方（カメラ・相手の反応・手応え）と、噛まれにいく入口（?dodgeDemo=1）。
-  if (enabled) import('./dodge-show.js?v=20261211-redbig-v1').catch(e => console.warn('dodge-show', e));
+  if (enabled) import('./dodge-show.js?v=20261211-kickup-v1').catch(e => console.warn('dodge-show', e));
   if (demo) import('./dodge-demo.js?v=20261210-redcue-v1').catch(e => console.warn('dodge-demo', e));
 
   // プレイ記録へ（O10）：diagnostics.perf.autoDodge（gpu-caps.js と同じ道。記録を送る人だけ・?perf=0 で止まる）。

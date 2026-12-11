@@ -102,7 +102,7 @@ async function bigPart() {
   // 10a 大物（ボス。boss-zombie.js＝実際のランに出る大きい追手。12/11 夜、設計書 27.10。本人「折衷案：踏めるが倒れない」）：
   //     合図・合わせ方はほかの追手と同じ（オレンジでも赤でも技が出る）・倒れない／飛ばされない（のけぞる・沈むだけ）・足が止まるのは短い・
   //     踏む高さは見た目の頭（2.4 m）。?redBig=0 は前（ほかの追手と同じに倒れる）。
-  { const FALLS = ['down', 'crash', 'pressDown', 'sinkDown'], falls = x => x.zReacts.some(t => FALLS.includes(t));
+  { const FALLS = ['down', 'kickUp', 'crash', 'pressDown', 'sinkDown'], falls = x => x.zReacts.some(t => FALLS.includes(t));
     const N = await run('', scenes, { tries: 8, modes: ['ground-red'] });
     const nd = N.r.out['ground-red'].filter(x => x.kind);
     assert.ok(nd.length >= 4 && nd.filter(falls).length >= nd.length * .7 && nd.every(x => !x.big), `（比べる相手）ふつうの追手は赤の技で倒れる ${JSON.stringify(nd.map(x => [x.kind, x.zReacts]))}`);

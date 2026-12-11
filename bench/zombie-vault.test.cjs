@@ -55,5 +55,23 @@ const assert = require('node:assert/strict');
   }
   assert.equal(pickStyle('crowd', null, Math.random), null, 'the take-off leg has one style');
   assert.ok(vaultPose('over', .45, 'tuck').pitch > vaultPose('over', .45, 'handstand').pitch * .9, 'the tuck vault turns as fast');
+  // 蹴り上げ（12/11）：当たる瞬間が姿勢の並びの「蹴り」に来る・見た目の体は当たる瞬間に止まって（速さ 0）から実際の位置へ追いつく・床より下へ行かない。
+  { const { KICK_UP, kickWarp, kickUpPose, kickUpShift, kickUpSpot } = await import('../zombie-vault.js');
+    for (const hitP of [.14, .2, .25]) { assert.ok(Math.abs(kickWarp(hitP, hitP) - KICK_UP.at) < 1e-9); assert.equal(kickWarp(0, hitP), 0); assert.ok(Math.abs(kickWarp(1, hitP) - 1) < 1e-9);
+      for (let p = 0; p < 1; p += .01) assert.ok(kickWarp(p + .01, hitP) > kickWarp(p, hitP), '進みは戻らない'); }
+    assert.ok(Math.abs(kickUpPose(KICK_UP.at).pitch + KICK_UP.lean) < 1e-6, '当たる瞬間は lean だけ反る'); assert.ok(Math.abs(kickUpPose(1).pitch + Math.PI * 2) < 1e-6, '後ろへ 1 回転して終わる');
+    for (let p = 0; p < 1; p += .01) assert.ok(kickUpPose(p + .01).pitch <= kickUpPose(p).pitch + 1e-9, '回転は後ろ向きのまま');
+    const S = { x: 0, y: 2, z: 0 }, lift = .8, at = .2, chin = { x: 0, y: 3.6, z: 1 }, H = kickUpSpot(S, lift, chin);
+    assert.ok(H.y >= S.y && H.y <= S.y + lift && Math.hypot(H.x, H.z) <= KICK_UP.reach + 1e-9);
+    assert.ok(Math.abs((H.z + KICK_UP.foot.fwd + KICK_UP.chin.fwd) - chin.z) < 1e-9 && Math.abs(H.y + KICK_UP.foot.up + KICK_UP.chin.down - chin.y) < 1e-9, '足先が顎に来る');
+    assert.equal(kickUpSpot(S, lift, { x: 0, y: 2.3, z: 1 }).y, S.y, '低い相手でも床より下げない');
+    const real = t => t < at ? { x: 0, y: S.y + lift * t / at, z: 0 } : { x: 0, y: S.y + lift + 6 * (t - at), z: -5 * (t - at) };
+    const seen = t => { const c = real(t), s = kickUpShift(S, H, lift, c, t, at) || { x: 0, y: 0, z: 0 }; return { x: c.x + s.x, y: c.y + s.y, z: c.z + s.z }; };
+    assert.ok(Math.abs(seen(at * KICK_UP.crouch * .9).y - S.y) < 1e-9, '溜め：始めは床のまま');
+    for (let t = 0; t < .6; t += 1 / 120) assert.ok(seen(t).y >= S.y - 1e-9, '床より下へ行かない');
+    const a = seen(at - 1 / 60), b = seen(at), c2 = seen(at + 2 / 60);
+    assert.ok(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) < .03 && Math.hypot(c2.x - b.x, c2.y - b.y, c2.z - b.z) < .06, '当たる前後は止まって見える');
+    assert.equal(kickUpShift(S, H, lift, real(at + KICK_UP.catchUp), at + KICK_UP.catchUp, at), null, '追いついたらずらさない');
+    for (const k of ['kickUp', 'kickUpTuck']) assert.ok(DODGE_MOVES[k].some(([t, n]) => n === 'dodgeKick' && t <= KICK_UP.at) && DODGE_MOVES[k][0][1] === 'parkourLand_compress', k + '：沈んでから蹴る'); }
   console.log('zombie-vault ok');
 })().catch(e => { console.error(e); process.exit(1); });

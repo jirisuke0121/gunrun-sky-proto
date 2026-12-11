@@ -36,6 +36,11 @@ export const POSES = Object.freeze({
   sit: P({ phi: -.5, b: .15, a: -.5, fLx: .12, fLy: .09, fRx: .24, fRy: .09, kL: 1.45, kR: 1.3, plant: 1, px: -.86, pl: .3, head: -.7, eb: 0 }),   // 尻もち（手は後ろ）
   sitUp: P({ phi: .25, b: .22, a: -.4, fLx: .0, fLy: .09, fRx: .12, fRy: .09, kL: 1.5, kR: 1.4, hLx: .34, hLy: -.2, hRx: .3, hRy: -.26, head: -.1 }),   // 体を起こす
   squat: P({ phi: .7, b: .5, a: -.1, fLx: -.04, fLy: .09, fRx: .14, fRy: .09, kL: 1.1, kR: 1.1, hLx: .3, hLy: -.38, hRx: .28, hRy: -.42, head: .4 }),   // 足の上へ
+  // 蹴り上げられる（12/11、設計書 28 章）：顎が跳ね上がる → 足が床を離れて浮く → 背中から落ちる。b が 1 より大きい＝腰が立ち姿より上。
+  kicked: P({ phi: -.55, b: 1.06, a: -.08, head: -1.1, fLx: .08, fLy: .1, fRx: .2, fRy: .16, kL: .9, kR: 1.0, hLx: .3, hLy: .3, hRx: .24, hRy: .42 }),
+  aloft: P({ phi: -1.15, b: 1.24, a: -.42, head: -.7, fLx: .3, fLy: .42, fRx: .46, fRy: .56, kL: 1.3, kR: 1.2, hLx: .1, hLy: .42, hRx: 0, hRy: .52, eb: .6 }),
+  aloftF: P({ phi: 1.15, b: 1.22, a: .4, head: -.3, fLx: -.34, fLy: .44, fRx: -.5, fRy: .58, kL: -1.2, kR: -1.1, hLx: .6, hLy: .1, hRx: .56, hRy: 0 }),   // 後ろから蹴られて前へ浮く
+  flat: P({ phi: -1.42, b: .14, a: -.85, head: -.15, fLx: .12, fLy: .1, fRx: -.18, fRy: .1, kL: 1.2, kR: 1.45, plant: 1, px: -1.3, pl: .5, eb: 1 }),   // あお向け
   slam: P({ phi: .3, b: .97, a: .12, hLx: .34, hLy: .26, hRx: .3, hRy: .34, head: -.3, step: .3 }),                      // 壁に当たる
   // その場で
   duck: P({ phi: .16, b: .72, a: 0, fLx: .06, fRx: -.06, kL: .7, kR: .7, hLx: .2, hLy: -.3, hRx: .2, hRy: -.3, head: -.2 }),       // 肩を押されて沈む（腰 0.28 H）
@@ -112,6 +117,9 @@ export function stumbleTrack(type, back, dur, variant = [0, 0, 0]) {
   else if (type === 'pressDown' && back) keys = [[0, 'duck'], [.16, 'duck'], [.36, 'reel2'], [.66, 'sit'], [-1.0, 'sit'], [-.72, 'sitUp'], [-.46, 'squat'], [-.16, 'rise']];
   else if (type === 'pressDown') keys = down === 'knee' ? [[0, 'duck'], [.16, 'duck'], [.4, 'tip'], [.7, 'knee'], [-.84, 'knee'], [-.44, 'crouch'], [-.16, 'rise']]
     : [[0, 'duck'], [.16, 'duck'], [.4, 'tip'], [.7, 'fours'], [-.94, 'fours'], [-.68, 'knee'], [-.42, 'crouch'], [-.16, 'rise']];
+  else if (type === 'kickUp' && back) keys = [[0, 'kicked'], [.06, 'kicked'], [.24, 'aloft'], [.52, 'flat'], [-1.1, 'flat'], [-.8, 'sit'], [-.6, 'sitUp'], [-.4, 'squat'], [-.16, 'rise']];
+  else if (type === 'kickUp') keys = dur >= 2.1 ? [[0, 'grab'], [.06, 'grab'], [.24, 'aloftF'], [.52, 'sprawl'], [-1.24, 'sprawl'], [-.96, 'push'], [-.7, 'knee'], [-.42, 'crouch'], [-.16, 'rise']]
+    : [[0, 'grab'], [.06, 'grab'], [.24, 'aloftF'], [.52, 'fours'], [-.94, 'fours'], [-.68, 'knee'], [-.42, 'crouch'], [-.16, 'rise']];
   else if (back) keys = [[0, 'reel'], [.14, 'reel'], [.36, 'reel2'], [.66, 'sit'], [-1.0, 'sit'], [-.72, 'sitUp'], [-.46, 'squat'], [-.16, 'rise']];
   else if (down === 'sprawl') keys = [[0, 'grab'], [.15, 'grab'], [.4, 'tip'], [.7, 'sprawl'], [-1.24, 'sprawl'], [-.96, 'push'], [-.7, 'knee'], [-.42, 'crouch'], [-.16, 'rise']];
   else if (down === 'fours') keys = [[0, 'grab'], [.15, 'grab'], [.42, 'tip'], [.72, 'fours'], [-.94, 'fours'], [-.68, 'knee'], [-.42, 'crouch'], [-.16, 'rise']];
@@ -265,7 +273,7 @@ export function createStumble(getSky) {
       baseOf(root, r);
       const d = dogTumble(age, r.dur);
       T.rollQ.setFromAxisAngle(T.f, st.side * d.roll); root.quaternion.copy(T.rollQ).multiply(T.yaw);
-      root.position.y += d.lift + d.bounce; root.position.addScaledVector(T.r, -st.side * .18 * Math.sin(Math.min(Math.PI / 2, d.roll)));
+      root.position.y += d.lift + d.bounce + (r.type === 'kickUp' ? .4 * Math.sin(Math.PI * clamp01(age / .46)) : 0); root.position.addScaledVector(T.r, -st.side * .18 * Math.sin(Math.min(Math.PI / 2, d.roll)));
       sealRoot(root, r); root.updateMatrixWorld(true);
       r.last = { ang: d.roll, drop: 0 }; r.pose = { name: 'tumble', w: 1, hip: 0 }; stats.dogs++;
       return true;
@@ -371,6 +379,13 @@ export function createStumble(getSky) {
     if (B) for (const k of TURNED) { const bone = B[k], d = bone?.userData; if (d?.skyStOut && bone.quaternion.equals(d.skyStOut)) { bone.quaternion.copy(d.skyStBase); d.skyOut?.copy(bone.quaternion); } }
   }
   // force：形の乱数を決め打ちにする（撮影・検査用。[形, 速さ, 左右]）。
-  const api = { apply, release, stats, plan, force: null };
+  // 頭の骨の今の位置（世界。前の描画の姿勢）。骨の無い体・犬は null。蹴りの足先を顎へ合わせる側（zombie-vault.js）が読む。
+  const headV = ready() ? new V() : null;
+  function head(z) {
+    const body = z?.m; if (!ready() || !body?.root || z.dog) return null;
+    const B = bonesOf(body); if (!B?.head) return null;
+    const v = headV || new V(); B.head.getWorldPosition(v); return { x: v.x, y: v.y, z: v.z };
+  }
+  const api = { apply, release, stats, plan, head, force: null };
   return api;
 }

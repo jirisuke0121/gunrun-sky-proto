@@ -27,6 +27,10 @@ export const DODGE_MOVES = Object.freeze({
   relay: [[0, 'dodgeStomp'], [.1, 'dodgeStomp'], [.32, 'parkourRoll_tuck'], [.58, 'dodgeLayout'], [.84, 'dodgeStomp'], [1, 'dodgeStomp']],
   over: [[0, 'dodgeReach'], [.18, 'dodgeReach'], [.45, 'dodgeHandstand'], [.6, 'dodgePike'], [.74, 'parkourRoll_tuck'], [.88, 'dodgeLand3'], [1, 'dodgeLand3']],
   kick: [[0, 'dodgeChamber'], [.18, 'dodgeKick'], [.3, 'dodgeKick'], [.5, 'dodgeSplit'], [.72, 'parkourRoll_tuck'], [.9, 'parkourLand_compress'], [1, 'parkourLand_compress']],
+  // 12/11 蹴り上げ（床から赤の蹴り。設計書 28 章、zombie-vault.js の kickUpPose）：しゃがむ（溜め）→ 膝を引く → 足先が顎に当たる（0.22）→
+  // 反動で膝が縮む → 後ろへ宙返り。層は足さない。
+  kickUp: [[0, 'parkourLand_compress'], [.05, 'dodgeChamber'], [.13, 'dodgeKick'], [.24, 'dodgeKick'], [.34, 'dodgeChamber'], [.52, 'dodgeSplit'], [.72, 'parkourRoll_tuck'], [.9, 'parkourLand_compress'], [1, 'parkourLand_compress']],
+  kickUpTuck: [[0, 'parkourLand_compress'], [.05, 'dodgeChamber'], [.13, 'dodgeKick'], [.24, 'dodgeKick'], [.34, 'dodgeChamber'], [.46, 'parkourRoll_tuck'], [.74, 'parkourRoll_tuck'], [.9, 'parkourLand_compress'], [1, 'parkourLand_compress']],
   roll: [[0, 'dodgeDive'], [.2, 'dodgeDive'], [.48, 'parkourRoll_tuck'], [.78, 'dodgeRise'], [1, 'dodgeRise']],
   // 12/08 技の型（zombie-vault.js の MOVE_STYLES・STYLE_CLIPS）。層は足さず、今ある姿勢の並びを変えるだけ。
   rollShoulder: [[0, 'dodgeDive'], [.14, 'dodgeCrouch'], [.42, 'parkourRoll_tuck'], [.76, 'dodgeRise'], [1, 'dodgeRise']],
