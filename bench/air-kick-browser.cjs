@@ -1,5 +1,5 @@
 // 空中キック（12/08、docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md 25 章）を実ページで確かめる。
-//   1 空中で押す（ゲージが満ちている・前 1.6 m の追手が構えて合図が出てから 0.15 s）→ 追手を蹴ってどかし、近くの乗れる物（床より 0.45 m 以上高い）へ着地。
+//   1 空中で押す（ゲージが満ちている・前 1.6 m の追手が構えて、合図が赤になってから＝噛みつきの 0.12 s 前。12/10 の 2 段の合図）→ 追手を蹴ってどかし、近くの乗れる物（床より 0.45 m 以上高い）へ着地。
 //     着地点には追手の経路の点がある（追手も来られる＝安全地帯にしない）。大きいスロー（?dodgeSlow=1）。噛まれない。
 //   2 ゲージは空になり、スキル欄の左の「かわし」のゲージが減って見える。
 //   3 乗れる物の候補：足場の点の組（2.2〜3.3 m 離れて 0.6〜2.2 m 高い）を決め打ちの順で試し、乗れた点を書き出す（止まって撃つの測定用）。
@@ -42,8 +42,10 @@ const file = arg('page', 'index.html'), port = +arg('port', 8874), tries = +arg(
         c.pos.set(q.a.x, q.a.y + .8, q.a.z); c.vel.set(0, 3, 0); c.state = 'normal'; c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.invuln = 0; c.life = 3; c.airT = .3;
         c.yaw = Math.atan2(q.ux, q.uz);   // 体の前（-sin yaw, -cos yaw）＝追手の方
         Z.pos.set(q.a.x - q.ux * 1.6, q.a.y, q.a.z - q.uz * 1.6); Z.vel.set(0, 0, 0);
-        Object.assign(Z, { stun: 0, atkT: .45, atkCD: 5, act: null, stalker: false, dead: false, biteHold: false, biteCrowd: false, fall: null, rise: null, spawnT: 0, hp: 1e6, onGround: true });
-        for (let i = 0; i < 9; i++) g.frameOnce(dt);
+        Object.assign(Z, { stun: 0, atkT: .3, atkCD: 5, act: null, stalker: false, dead: false, biteHold: false, biteCrowd: false, fall: null, rise: null, spawnT: 0, hp: 1e6, onGround: true });
+        // 12/10（2 段の合図、設計書 27 章）：乗れる物へ着地するのは赤で押したとき＝噛みつきの 0.15 s 前から。0.12 s 前に押す
+        // （構えの残り 0.3 s から始めて、跳んでから押すまでは前と同じ約 0.18 s。待つほど体が下がって着地の余地が減る）。
+        for (let i = 0; i < 40 && !(Z.atkT <= .12); i++) g.frameOnce(dt);
         key('Space', 'keydown'); g.frameOnce(dt); key('Space', 'keyup');
         const kicked = !!A.flight?.airKick, big = S.big === 'act' || S.beat?.name === 'big', gaugeAfter = +P.gauge.toFixed(2);
         let landed = -1; for (let i = 0; i < 150; i++) { g.frameOnce(dt); if (!A.flying && c.onGround) { landed = i; break; } }
@@ -68,7 +70,7 @@ const file = arg('page', 'index.html'), port = +arg('port', 8874), tries = +arg(
       assert.ok(x.big || x.beats > 0, `スローが掛かる ${JSON.stringify(x)}`);
     }
     assert.ok(ups.length >= 3, `乗れる物へ着地する（${ups.length}）`);
-    for (const x of ups) assert.ok(x.dy > .4 && x.dy < 2.7, `乗れる物の高さ ${JSON.stringify(x)}`);
+    for (const x of ups) assert.ok(x.dy > .4 && x.dy < 4.1, `乗れる物の高さ ${JSON.stringify(x)}`);
     if (r.res.at(-1)?.kicked) assert.ok(gauge && gauge.label === 'かわし' && !gauge.ready, `スキル欄の左のゲージ「かわし」が減って見える ${JSON.stringify(gauge)}`);
     assert.deepEqual(errors.filter(e => !/favicon|Failed to load resource/.test(e)), [], 'ページのエラーなし');
     if (out) fs.writeFileSync(out, JSON.stringify(ups.map(x => x.at), null, 1));

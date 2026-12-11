@@ -493,6 +493,7 @@
     function startAuto(barrel) {
       const player = game.c;
       if (autoBlast || !barrel?.active || game.z.over || player.state === 'hook') return false;
+      if (window.skyWeaponDrops?.unarmed?.()) return false; // 12/10: no gun in hand yet (the handgun is a pickup)
       if (player.state === 'ledge' || player.state === 'ladder' ||
           player.state === 'slide') player.state = 'normal';
       player.ledge = null;

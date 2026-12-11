@@ -65,6 +65,8 @@ let motionPosition = null, lastTravelYaw = null;
 let closeFollowView = false;
 let wallFrame = null, wallPhase = 0;
 let parkourRunEnabled = true;
+// 素手の間の姿勢（12/10）：銃を構えた idle・歩きをやめる。?unarmedPose=0 で前。
+const unarmedPoseOn = !/[?&]unarmedPose=0(?:&|$)/.test(typeof location === 'undefined' ? '' : location.search);
 let contactFrame = null, trackedLedge = null, handAnchor = null, bodyMirrored = false;
 // よじ登りの見た目（mantle-style.js）：高さで「跳び上がり」と「引き上げ」に分け、手が縁に来る所から始める。
 let mantleLedge = null, mantleKind = 'pull', mantleStart = 0;
@@ -123,13 +125,12 @@ function dodgeGl() {
   try { return document.createElement('canvas').getContext('webgl2'); } catch { return null; }
 }
 async function readAnimatedHuman() {
-  if (!window.DecompressionStream) throw new Error('gzip decompression is unavailable');
   const [response, details] = await Promise.all([
     fetch('./assets/human-gunrun-animated.glb.gz?v=20261114-morph-int16-v1'),
     fetch('./assets/human-gunrun-animated.json?v=20261025-slide-pose-v5').then(r => { if (!r.ok) throw new Error('motion metadata'); return r.json(); })
   ]);
   if (!response.ok) throw new Error('animated human GLB');
-  const bytes = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const bytes = await window.skyGunzip(response);   // gz-unpack.js：DecompressionStream が無い・配信側が展開済みでも読める
   const gltf = await new Promise((resolve, reject) => loader.parse(bytes, './assets/', resolve, reject));
   return { gltf, details };
 }
@@ -255,16 +256,22 @@ function updateMotion(dt, speed) {
     else wallPhase = strideAdvance(wallPhase, distance, WALLRUN_STRIDE);
   }
   const firing = !!sky.U.gunOn && (reload > 0 || shotTime < .28 || !!combatTarget);
-  const runTarget = parkourRunEnabled && normalGround && front > speed * .6 && !firing && motion.clips.parkourRun
-    ? runningBlend(speed, sky.U.walkSpeed, sky.U.sprintSpeed) : 0;
+  // 素手（12/10）：idle・walk・横／後ろ走りの元のクリップは「銃を構えた」姿勢（Weapons_Up）なので、
+  // 銃を持たない間は、どの向き・速さでも腕を振る走りの姿勢（parkourRun）にし、体は進む向きへ向ける。
+  const unarmedLook = !sky.U.gunOn && unarmedPoseOn && !!motion.clips.parkourRun;
+  const runTarget = parkourRunEnabled && normalGround && !firing && motion.clips.parkourRun
+    ? unarmedLook ? (speed > .2 ? 1 : 0) : front > speed * .6 ? runningBlend(speed, sky.U.walkSpeed, sky.U.sprintSpeed) : 0 : 0;
   runPose += (runTarget - runPose) * (1 - Math.exp(-dt * (firing ? 30 : 16)));
   const dashStrength = runTarget > 0 && motion.clips.parkourDash ? Math.max(0, Math.min(1, window.skyDash?.boost || 0)) : 0;
   if (normalGround && !teleported && speed > .2) gaitPhase = strideAdvance(gaitPhase, distance, speed < sky.U.walkSpeed + .15 ? 1.8 : RUN_STRIDE + (DASH_STRIDE - RUN_STRIDE) * dashStrength);
   if (normalGround && speed > .5) {
     const yaw = Math.atan2(c.vel.x, c.vel.z);
     const angle = yaw - (c.yaw + Math.PI);
-    const offset = Math.max(-1.05, Math.min(1.05, Math.atan2(Math.sin(angle), Math.cos(angle)))) * runPose;
-    bodyYawOffset += (offset - bodyYawOffset) * (1 - Math.exp(-dt * 14));
+    const turnLimit = unarmedLook ? Math.PI : 1.05;
+    const offset = Math.max(-turnLimit, Math.min(turnLimit, Math.atan2(Math.sin(angle), Math.cos(angle)))) * runPose;
+    const gap = offset - bodyYawOffset;
+    bodyYawOffset += Math.atan2(Math.sin(gap), Math.cos(gap)) * (1 - Math.exp(-dt * 14));
+    bodyYawOffset = Math.atan2(Math.sin(bodyYawOffset), Math.cos(bodyYawOffset));
     const change = lastTravelYaw === null ? 0 : Math.atan2(Math.sin(yaw - lastTravelYaw), Math.cos(yaw - lastTravelYaw));
     const bank = Math.max(-.20, Math.min(.20, -change / Math.max(.001, dt) * .075)) * runPose;
     turnBank += (bank - turnBank) * (1 - Math.exp(-dt * 12));
@@ -277,6 +284,13 @@ function updateMotion(dt, speed) {
     bodyYawOffset = Math.atan2(Math.sin(angle), Math.cos(angle));
     turnBank = 0; runPose = 0;
   }
+  // 素手で立つ姿勢：ジャンプの最初のコマ（腕を下ろした立ち）。銃を構える idle の代わり。
+  if (unarmedPoseOn && !motion.clips.unarmedIdle && motion.clips.jump && motion.grips.jump) {
+    const idle = motion.clips.idle, frame = motion.clips.jump.frames[0];
+    motion.clips.unarmedIdle = { frames: [frame, frame], times: [0, idle.duration], duration: idle.duration, source: 'jump frame 0 (unarmed stand)' };
+    motion.grips.unarmedIdle = [motion.grips.jump[0], motion.grips.jump[0]];
+  }
+  const unarmedIdleOn = !sky.U.gunOn && unarmedPoseOn && !!motion.clips.unarmedIdle;
   let next = 'idle';
   const walking = speed < (sky.U.walkSpeed + sky.U.sprintSpeed) / 2;
   const poseYaw = c.yaw + combatTurn;
@@ -344,6 +358,7 @@ function updateMotion(dt, speed) {
   let selected = moveClip || (next === 'zvault' ? (motion.clips.parkourVault ? 'parkourVault' : 'jump')
     : (flipping || next === 'trick') ? 'parkourRoll'
     : (next === 'roll' || next === 'swing' || next==='gripSlip'||next==='swingFall'||next === 'swingFlight' || parkourRunEnabled) && motion.clips[special] ? special : next);
+  if (selected === 'idle' && unarmedIdleOn) selected = 'unarmedIdle';
   if ((next === 'hook' || next === 'zip' || next === 'glide' || next === 'rope' || next === 'dive' || next === 'blast' || next === 'hang') && !motion.clips[selected]) selected = 'jump';
   const ledgeAction = next === 'swing' || next==='gripSlip'||next === 'vault' || next === 'mantle' || next === 'catch';
   if (next === 'hook' || next === 'zip' || next === 'glide' || next === 'rope' || next === 'dive' || next === 'blast' || next === 'hang') { runPose = 0; bodyYawOffset = 0; turnBank = 0; }
@@ -412,12 +427,13 @@ function updateMotion(dt, speed) {
   const recovery = next === 'landing' ? visualSmooth(.25, 1, 1 - landTime / LANDING_SECONDS) : 1;
   let recoveryGrip = null;
   if (next === 'landing') {
-    const ground = motion.clips[groundClip], sample = sampleClip(ground, groundClip === 'idle' ? 0 : gaitPhase);
+    const landClip = groundClip === 'idle' && unarmedIdleOn ? 'unarmedIdle' : groundClip;
+    const ground = motion.clips[landClip], sample = sampleClip(ground, groundClip === 'idle' ? 0 : gaitPhase);
     for (const name of Object.keys(targets)) targets[name] *= 1 - recovery;
     for (const [i, w] of [[sample.lo, 1 - sample.fraction], [sample.hi, sample.fraction]]) {
       const name = ground.frames[i]; targets[name] = (targets[name] || 0) + w * recovery;
     }
-    const a = motion.grips[groundClip][sample.lo], b = motion.grips[groundClip][sample.hi];
+    const a = motion.grips[landClip][sample.lo], b = motion.grips[landClip][sample.hi];
     recoveryGrip = a.map((v, k) => v + (b[k] - v) * sample.fraction);
   }
   const runWeight = runPose * recovery;

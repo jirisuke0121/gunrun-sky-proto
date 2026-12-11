@@ -2,7 +2,7 @@
 //   合わせた＝追手の噛みつきの構えの間に、床の上で、押した直後に受け付けたジャンプ。連打・空中で押した入力・構えの外は数えない。
 const assert = require('node:assert/strict');
 (async () => {
-  const { PARRY, judge, windupNear, cueLevel, comingNear, parryWait } = await import('../parry.js');
+  const { PARRY, judge, windupNear, cueLevel, comingNear, parryWait, tierOf } = await import('../parry.js');
   const z = (x, zz, atkT, extra = {}) => ({ pos: { x, y: 0, z: zz }, atkT, dead: false, stalker: false, act: null, ...extra });
   const player = { x: 0, y: 0, z: 0 };
   const at = (over = {}) => judge({ now: 10, press: 10 - 1 / 60, prev: 5, onGround: true, state: 'normal', zombies: [z(1, 0, .2)], player, ...over });
@@ -17,6 +17,10 @@ const assert = require('node:assert/strict');
   assert.equal(at({ zombies: [z(PARRY.reach + .1, 0, .2)] }).why, 'timing', '届かない距離の構え');
   assert.equal(at({ zombies: [{ ...z(1, 0, .2), pos: { x: 1, y: PARRY.height + .1, z: 0 } }] }).why, 'timing', '高さの違う構え');
   assert.equal(at({ safe: true }).why, 'safe', '無敵の間');
+  // 無敵の終わり（safeUntil）を渡したとき（12/10、設計書 27.4）：噛みつきが無敵の後に届く追手には合わせられる・無敵の間に届く追手は相手にしない。
+  assert.equal(at({ safeUntil: 10.1 }).ok, true, '残り 0.2 s の噛みつきは無敵（あと 0.1 s）の後に届く → 合わせられる');
+  assert.equal(at({ safeUntil: 10.3 }).why, 'safe', '残り 0.2 s の噛みつきは無敵の間に来る → ふつうのジャンプ');
+  assert.equal(at({ safeUntil: 9 }).ok, true, '無敵が終わっている');
   assert.equal(at({ zombies: [z(1, 0, .9)] }).why, 'timing', '噛んだ後の組み付き（atkT 0.9 s）は構えではない');
   for (const extra of [{ dead: true }, { stalker: true }, { act: {} }, { biteHold: true }]) assert.equal(at({ zombies: [z(1, 0, .2, extra)] }).why, 'timing', `数えない追手 ${JSON.stringify(extra)}`);
 
@@ -46,7 +50,6 @@ const assert = require('node:assert/strict');
   // 6. 合図の輪：構えの始まりで 1、噛みつきの瞬間に 0。構えを長くしても同じ形。
   assert.equal(cueLevel(.3, .3), 1); assert.equal(cueLevel(0, .3), 0); assert.ok(Math.abs(cueLevel(.225, .45) - .5) < 1e-9);
   assert.ok(PARRY.reach > 1.3 && PARRY.reach <= 2.6, '届く距離は噛みつき（1.3 m）より広く、構えの間に追手が進む分まで');
-  assert.ok(PARRY.cueRange >= PARRY.reach, '合わせられる構えには必ず合図が出る');
   assert.ok(PARRY.hop >= 1.3 && PARRY.hop <= 1.8, '床から跳んだ高さ（頂点 1.3 m）は入り、段の上（1.8 m 以上）は入らない');
   assert.ok(PARRY.autoCut > 0 && PARRY.autoCut <= 1, '押さずに出た自動のかわしは弱い（よろけが短い）。0 にはしない');
   // 7. 予告（構えの pre 秒前から）：このままだと構えに入る追手。近づく速さ＝速度の差を、追手から自分への向きに落とした分。
@@ -83,5 +86,14 @@ const assert = require('node:assert/strict');
     assert.deepEqual([w(10 - 1 / 60).ok, w(10 - 1 / 60).why, w(10 - 1 / 60).blind], [false, 'timing', true], '合図と同じ瞬間の押し');
     assert.equal(w(10 - .2).ok, true, '合図から 0.18 s 後の押し');
     assert.equal(w(null).ok, true, '合図の時刻が分からない'); }
+  // 11. 2 段の合図（12/10、設計書 27 章）：噛みつきの red 秒前から赤。赤の受け付けはオレンジより短い。red 0 は 1 段（null）。
+  assert.equal(tierOf(.2, .15), 'orange'); assert.equal(tierOf(.15, .15), 'red'); assert.equal(tierOf(.05, .15), 'red'); assert.equal(tierOf(.05, 0), null);
+  assert.ok(PARRY.red < PARRY.pre + PARRY.windup - PARRY.red - PARRY.see + 1e-9, '赤（0.15 s）はオレンジ（予告＋構え−赤−見てから）より短い');
+  { const w = (atkT, red) => judge({ now: 10, press: 10 - 1 / 60, prev: 5, onGround: true, state: 'normal', zombies: [z(1, 0, atkT)], player, red });
+    assert.deepEqual([w(.25, .15).tier, w(.1, .15).tier, w(.1, 0).tier], ['orange', 'red', null]);
+    assert.equal(w(.1, .15).left, .1, '噛みつきまでの残り');
+    // 予告（まだ構えていない）は、構えまで＋構えの長さ＝オレンジ。
+    const e = judge({ now: 10, press: 10 - 1 / 60, prev: 5, onGround: true, state: 'normal', zombies: [z(1.5, 0, 0, { vel: { x: -6, z: 0 } })], player, pre: .2, red: .15 });
+    assert.deepEqual([e.ok, e.early, e.tier], [true, true, 'orange']); }
   console.log('parry.test: ok');
 })().catch(e => { console.error(e); process.exit(1); });

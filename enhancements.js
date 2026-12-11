@@ -1,7 +1,7 @@
 import { installMinimap } from './minimap.js?v=20261114-big-enemies-v1';
 import { installRunRecords } from './run-records.js?v=20261204-temple-board-v1';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
-import { createSwing } from './parkour-swing.js?v=20261122-no-swing-boost-v1';
+import { createSwing } from './parkour-swing.js?v=20261210-dodge-nocatch-v1';
 import { installRanking } from './ranking.js?v=20261204-temple-board-v1';
 import { createFlashbang } from './flashbang.js?v=20261207-shock-v1';
 import { installSkillDock } from './player-skills.js?v=20261113-viewport-v1';
@@ -21,7 +21,7 @@ import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapo
 import { createUnityExplosionFx } from './unity-explosion-fx.js?v=20261124-blast-v12';
 import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261122-first-person-v2';
 import { createJumpPickups } from './jump-pickups.js?v=20261101-jump-stash-v1';
-import { createWeaponDrops } from './weapon-drops.js?v=20261204-restyle-v1';
+import { createWeaponDrops } from './weapon-drops.js?v=20261210-unarmed-v1';
 import { createDash } from './dash-boost.js?v=20261210-climb-cam-v1';
 import { mergeStaticMaterialGroups } from './world-batching.js?v=20261129-perf-v1';
 import { installWallReadability } from './wall-readability.js?v=20261106-south-v1';
@@ -825,20 +825,24 @@ if (window.T2?.GLTFLoader) {
   const hudKeys = document.querySelector('.hud-tr');
   const setHints = () => {
     if (!hudKeys) return;
-    hudKeys.innerHTML = U.gunOn
+    hudKeys.innerHTML = U.gunOn && window.skyManualFire?.active
+      ? '<kbd>クリック</kbd> 射撃　<kbd>F</kbd> ナイフ　<kbd>Q</kbd>/<kbd>右クリック</kbd> 技（フック・爆破）　<kbd>E</kbd> スライド　<kbd>1</kbd>-<kbd>4</kbd> アイテム　<kbd>Esc</kbd> 一時停止・調整'
+      : U.gunOn
       ? '自動射撃・自動ナイフ　<kbd>Q</kbd>/<kbd>右クリック</kbd> 技（フック・爆破）　<kbd>E</kbd> スライド　<kbd>1</kbd>-<kbd>4</kbd> アイテム　<kbd>Esc</kbd> 一時停止・調整'
       : '<kbd>クリック</kbd> ナイフ　<kbd>Q</kbd>/<kbd>右クリック</kbd> 技（フック・爆破）　<kbd>E</kbd> スライド　<kbd>1</kbd>-<kbd>4</kbd> アイテム　<kbd>Esc</kbd> 一時停止・調整';
   };
   for (const item of document.querySelectorAll('#ovStart .rules .keys li')) {
     item.innerHTML = item.innerHTML.replace('<kbd>クリック</kbd>/<kbd>F</kbd>/<kbd>右クリック</kbd> ナイフ', 'ナイフ（銃オフのときはクリックも）');
   }
-  let prevMode = '';
+  let prevMode = '', hintKey = '';
   const audioTick = () => {
     requestAnimationFrame(audioTick);
     const now = performance.now(), dt = Math.min(0.1, (now - lastNow) / 1000);
     lastNow = now;
     const mode = modeRef();
     if (mode !== prevMode) { if (mode === 'play') setHints(); prevMode = mode; }
+    // 12/10: the hint line follows the gun (empty hands at the start, then the handgun) and the manual shot.
+    if (mode === 'play') { const key = (U.gunOn ? 1 : 0) + (window.skyManualFire?.active ? 'm' : 'a'); if (key !== hintKey) { hintKey = key; setHints(); } } else hintKey = '';
     if (!Ut.ctx || !Ut.noise) return;
     if (!loops) loops = { zip: makeLoop(1500, 3), reel: makeLoop(900, 5) };
     const t = Ut.ctx.currentTime;

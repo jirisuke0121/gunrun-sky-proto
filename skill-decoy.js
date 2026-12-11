@@ -1,10 +1,10 @@
 import { createDecoyAudio } from './decoy-audio.js?v=20261030-decoy-lock-v2';
 import { bindSkillPress } from './player-skills.js?v=20261113-viewport-v1';
 
-// 12/07（docs/SHOCK_DECOY_2026-12-07.md）：分身は噛まれたら消える。ゾンビが分身に噛みつく（攻撃を始める）と biteDelay 秒後に消え、追手は本人へ戻る。
-// 出してから minLife 秒は消えない（囲まれてから出しても一瞬は見える）。早めに置けば duration 秒もつ。?decoyBite=0 で前の動き（噛まれても消えない）。
+// 12/07（docs/SHOCK_DECOY_2026-12-07.md）に「噛まれたら消える分身」を試したが、すぐ効果が切れるので 12/10 に外した（本人「噛まれても消えない前の方が良かった」）。
+// 既定は噛まれても消えない（duration 秒もつ）。?decoyBite=1 で 12/07 の作り：ゾンビが噛みつく（攻撃を始める）と biteDelay 秒後に消え、追手は本人へ戻る（出してから minLife 秒は消えない）。
 export const DECOY = Object.freeze({ duration: 6, cooldown: 18, radius: 16, releaseRadius: 22, speed: 2.4, travel: 4.8, biteDelay: .3, minLife: 1 });
-const BITE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('decoyBite') !== '0';
+const BITE_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).get('decoyBite') === '1';
 
 export function canSeeDecoy(enemy, position, raycast, radius = DECOY.radius) {
   if (enemy.dead || enemy.remove || enemy.spawnT > 0 || enemy.rise || enemy.fall || Math.abs(enemy.pos.y - position.y) > 4) return false;
