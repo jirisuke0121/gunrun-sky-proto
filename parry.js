@@ -74,8 +74,8 @@ export function parryWait(base, streak, at, now, P = PARRY) {
 
 // 構えに入っている追手のうち、いちばん早く噛む 1 体。zombies: { pos, atkT, dead, stalker, act }。player: { x, y, z }。
 // 大物（追跡者）の噛みつきにも合図を出す（12/11 夜、設計書 27.10。本人「折衷案：踏めるが倒れない」）：合わせられるのは赤だけ。
-// 赤になるまでの合図は灰色（待ちの間と同じ＝押しても合わない）。試作 `?redBig=1` のときだけ（既定は前＝追跡者には合図を出さない・かわせない。node の検査では有効）。
-export const BIG_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('redBig') === '1';
+// 赤になるまでの合図は灰色（待ちの間と同じ＝押しても合わない）。`?redBig=0` で前（追跡者には合図を出さない・かわせない）。
+export const BIG_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('redBig') !== '0';
 export function windupNear(zombies, player, reach = PARRY.reach) {
   let best = null;
   for (const z of zombies || []) {
