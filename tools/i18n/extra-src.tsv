@@ -437,3 +437,22 @@ WASDで逃げ回る	Run around with WASD
 合図に合わせてジャンプ	Jump on the warning sign
 合図に合わせてかわした	Dodged on the warning sign
 射撃	Shoot
+# 2026-12-11 入門の「かわし」の段（guided-parry.js）
+赤で跳んで、かわす	Jump on red to dodge
+追手の合図が赤になったらジャンプ	Jump when the cue turns red
+かわした！ そのまま木箱の上へ	Dodged! Onto the crate
+赤で跳ぶと、追手を蹴って近くの物へ乗れます	Jumping on red kicks the chaser and lands you on something nearby
+赤。今、ジャンプ！	Red. Jump now!
+追手を蹴って、木箱へ跳び乗る	Kick the chaser and land on the crate
+オレンジ。まだ押さない	Orange. Not yet
+赤に変わったらジャンプ	Jump when it turns red
+木箱の間のマークへ	Move to the marker between the crates
+追手が来たら、合図に合わせてかわします	When the chaser comes, dodge on its cue
+追手が来る。止まって、合図を見る	A chaser is coming. Stop and watch the cue
+頭のまわりの合図が オレンジ → 赤。赤でジャンプ	The cue around your head: orange → red. Jump on red
+噛まれた（ここでは痛くない）。赤になったらジャンプ	Bitten (no harm here). Jump when it turns red
+オレンジでも、かわせる。木箱へ跳び乗るのは赤	Orange dodges too. Red takes you onto the crate
+合図の前に押した。赤になってからジャンプ	That was before the cue. Wait for red, then jump
+木箱から遠かった。マークに立ってから	Too far from the crates. Stand on the marker first
+木箱から、ジャンプで降りる	Jump down from the crate
+縁では止まります。降りるときはジャンプ	You stop at edges. Jump to get down

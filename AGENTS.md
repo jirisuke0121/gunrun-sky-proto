@@ -14,6 +14,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - 新しい公開先を足すときは、そのページのOriginを `server/wrangler.toml` の `ALLOWED_ORIGINS`（`https://*.example.com` 形式可、`server/origins.js`）に追加し、`npx wrangler deploy` する。足さないと記録・ランキングが403で入らない。
 - 言語は Auto/日本語/English/ไทย/Tiếng Việt/Português (Brasil)/Türkçe/Español。画面の文言は日本語がコード上の正で、`i18n.js` が辞書で置き換える。文言を足したら `docs/I18N_2026-11-13.md` の手順で5言語のパックを作り直す（`i18n-<言語>.js` は生成物で直接編集しない）。
 - **渓谷マップは 12/06 に引退**（本人の判断）。`canyon.html` は入門（`?learn`）・パルクール練習場（`?practice`）・古い記録の再生（`?ownerReplay`・`?replay`）だけを置くページで、それ以外は先頭の script が旧市街へ転送する。`temple.html` は `canyon.html` から `tools/temple/make-page.cjs` で作るので、`SKY_CANYON_MAP`（＝旧市街ではない）の目印とエンジンは消さない（作るときに転送の script は持ち込まない）。サーバーの `rock-canyon` は過去の記録の受け口として残す。検査は旧市街（と寺）で回す。
+- 入門の「かわし」の段（12/11、`guided-parry.js`、`docs/GUIDED_PARRY_2026-12-11.md`）：ジャンプ弾の後の屋上で、木箱 2 つの間に立つと前から追手が来て、合図の赤が画面に描かれた瞬間に一時停止「赤。今、ジャンプ！」→ 本番と同じ赤の蹴りで木箱の上へ。判定は本番のまま（甘くしない）。外したら追手は持ち場へ歩いて戻る（瞬間移動しない）。この段の間は自動の射撃・ナイフを止める。検査は `bench/guided-parry-browser.cjs` と `bench/guided-intro-cues-browser.cjs`。
 - 初回プレイは onboarding.js の初回カード→入門。連続入門コース（canyon.html?learn=1）は通常のホームには出さない（URLで直接開く。`?dev=1` を付けるとホーム左下に「開発用」タブが出る）。
 - ホームの「開発用」タブは `?dev=1`（記憶される。`?dev=0` で解除）のときだけ表示する。クレジットのリンクは、CC BY の帰属表示を兼ねるので、タブの外の常時表示フッター（`#homeFooter`）に置く。Poki・Y8などへ出すURLには `?dev=1` を付けない。
 - プレイ記録のテストデータを本番ランキングに混ぜない（`channel:dev` を付ける）。

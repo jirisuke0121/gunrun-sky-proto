@@ -1079,6 +1079,24 @@
 1078	合図に合わせてジャンプ	Jump on the warning sign
 1079	合図に合わせてかわした	Dodged on the warning sign
 1080	射撃	Shoot
+1081	赤で跳んで、かわす	Jump on red to dodge
+1082	追手の合図が赤になったらジャンプ	Jump when the cue turns red
+1083	かわした！ そのまま木箱の上へ	Dodged! Onto the crate
+1084	赤で跳ぶと、追手を蹴って近くの物へ乗れます	Jumping on red kicks the chaser and lands you on something nearby
+1085	赤。今、ジャンプ！	Red. Jump now!
+1086	追手を蹴って、木箱へ跳び乗る	Kick the chaser and land on the crate
+1087	オレンジ。まだ押さない	Orange. Not yet
+1088	赤に変わったらジャンプ	Jump when it turns red
+1089	木箱の間のマークへ	Move to the marker between the crates
+1090	追手が来たら、合図に合わせてかわします	When the chaser comes, dodge on its cue
+1091	追手が来る。止まって、合図を見る	A chaser is coming. Stop and watch the cue
+1092	頭のまわりの合図が オレンジ → 赤。赤でジャンプ	The cue around your head: orange → red. Jump on red
+1093	噛まれた（ここでは痛くない）。赤になったらジャンプ	Bitten (no harm here). Jump when it turns red
+1094	オレンジでも、かわせる。木箱へ跳び乗るのは赤	Orange dodges too. Red takes you onto the crate
+1095	合図の前に押した。赤になってからジャンプ	That was before the cue. Wait for red, then jump
+1096	木箱から遠かった。マークに立ってから	Too far from the crates. Stand on the marker first
+1097	木箱から、ジャンプで降りる	Jump down from the crate
+1098	縁では止まります。降りるときはジャンプ	You stop at edges. Jump to get down
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

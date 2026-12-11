@@ -1,0 +1,19 @@
+# 2026-12-11 入門の「かわし」の段
+1081 Pule no vermelho para desviar
+1082 Pule quando o sinal ficar vermelho
+1083 Desviou! Para cima do caixote
+1084 Pular no vermelho chuta o perseguidor e te leva para cima de algo próximo
+1085 Vermelho. Pule agora!
+1086 Chute o perseguidor e pule no caixote
+1087 Laranja. Ainda não
+1088 Pule quando ficar vermelho
+1089 Vá até a marca entre os caixotes
+1090 Quando o perseguidor chegar, desvie no sinal
+1091 Um perseguidor vem aí. Pare e observe o sinal
+1092 O sinal ao redor da cabeça: laranja → vermelho. Pule no vermelho
+1093 Mordido (aqui não dói). Pule quando ficar vermelho
+1094 No laranja também desvia. O vermelho te leva para o caixote
+1095 Foi antes do sinal. Espere o vermelho e pule
+1096 Longe demais dos caixotes. Fique na marca primeiro
+1097 Pule para descer do caixote
+1098 Você para nas bordas. Pule para descer

@@ -15,6 +15,9 @@
     section('swing', [119, 4, 0]), section('dash', [142, 6.8, 0], 0),
     section('flash', [169, 0, 0]),
     section('blast', [183, 0, 0]), section('jumpgun', [199, 2, 0]),
+    // 12/11 (docs/GUIDED_PARRY_2026-12-11.md): the dodge on the long roof after the jump charge - wait for the red cue,
+    // jump, kick the chaser away and land on a crate. The checkpoint is the stand point between the two crates.
+    section('parry', [230, 8, 0]),
     section('exit', [220, 8, 0]), section('rescue', [243, 8, 0]),
     // 12/06 (docs/FIRST_GOAL_2026-12-06.md STEP 3): the last stage - a short night on the plaza beyond the rescue roof.
     section('dawn', [262, 11, 0]),
@@ -27,6 +30,9 @@
     // the dawn stage: the two chasers come from the far corners of the plaza, toward the runner on the rescue roof
     dawnSpawns: [[282, 11, -4.6], [282, 11, 4.6]],
     dashPositions: [[145, 6.8, 0]], jumpPositions: [[201, 2, 0]],
+    // the dodge stage (guided-parry.js): stand between the crates, the chaser comes from ahead (east). The red kick goes away
+    // from it (west half) and 2-4.5 m out, so a crate on each side behind the stand point is in reach whichever way it turns.
+    parry: { stand: [230, 8, 0], chaser: [239, 8, 0], crates: [[226.6, 1.5, 228.6, 3.3], [226.6, -3.3, 228.6, -1.5]], height: 1.3 },
     wallSpots: [], paint: [], gates: [],
   };
   window.buildSkyCanyon = ({ ne, Mh, ld, us, jn }) => {
@@ -91,6 +97,8 @@
     window.SKY_CANYON_BLAST_BARRELS = [barrel];
     roof('blast-landing', 194, 207, 2, -3.5, 3.5, 'blast');
     roof('jumpgun-landing', 214, 245, 8, -3.5, 3.5, 'jumpgun');
+    // two wooden crates (1.3 m: the runner mantles them, the chaser climbs them) beside the lane, behind the stand point
+    for (const [x1, z1, x2, z2] of course.parry.crates) add('parry-crate', [x1, 8, z1], [x2, 8 + course.parry.height, z2], 'beam', 'parry');
     roof('rescue-roof', 253, 268, 11, -3.5, 3.5, 'rescue');
     // The dawn plaza (12/06): joined to the rescue roof, wider (12 m), with one block in the middle that the runner and the
     // chasers can both climb (1.5 m: under the 3.2 m mantle and the chasers' 3.6 m), so there is something to go up and

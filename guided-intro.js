@@ -1,9 +1,10 @@
 import { installGuidedChoice } from './guided-choice.js?v=20261205-pc-ux-v1';
 import { installGuidedCoach } from './guided-coach.js?v=20261117-no-rotation-v1';
-import { describeLesson } from './guided-prompts.js?v=20261207-shock-v1';
-import { createLessons } from './guided-lessons.js?v=20261207-shock-v1';
+import { describeLesson } from './guided-prompts.js?v=20261211-parry-v1';
+import { createLessons } from './guided-lessons.js?v=20261211-parry-v1';
 import { createPursuit, approachingPursuer } from './guided-defense.js?v=20261207-shock-v1';
 import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
+import { createGuidedParry } from './guided-parry.js?v=20261211-parry-v1';
 // A real input trial followed by a physical course. No action is fired on the player's behalf.
 (() => {
  const params=new URLSearchParams(location.search),$=id=>document.getElementById(id);
@@ -28,7 +29,9 @@ import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
  const course = window.skyPracticeCourse;
  const progress = { stats: {}, flash: 0, lured: false, path: 0 };
  const night = window.skyGuidedNight = createNight({ game: g, sky, practice, english: en });
- const { lessons, goal, near, reached, observe, baseline, reset } = createLessons(sky, g, practice, progress, night);
+ // 12/11: the dodge stage (guided-parry.js) - one chaser, two crates, the red cue
+ const parry = window.skyGuidedParry = createGuidedParry({ game: g, sky, practice, course });
+ const { lessons, goal, near, reached, observe, baseline, reset } = createLessons(sky, g, practice, progress, night, parry);
  const chapters = [['はじめの一歩','First steps'],['屋上を渡る','Across the rooftops'],['追手をかわす','Shake off pursuers'],['本番へ','Ready to run']];
  let index = -1, trial = true, started = false, finished = false, completing = false, trialReached = false, trialJumps = 0;
  let copyKey = '', lastStage = '', retryUntil = 0;
@@ -37,6 +40,8 @@ import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
  // the dawn stage (12/06): the two targets chase across the plaza until the sun is up, then stay for their fall
  const dawnStage = () => !trial && lesson()?.id === 'dawn';
  const combat = () => !trial && (lesson()?.id==='flash' || dawnStage());
+ const parryStage = () => !trial && lesson()?.id === 'parry';
+ let parryMisses = 0;
  let coaching=null;
  document.body.classList.add('guided-intro');
  document.title = window.skyI18n?.tr(text('屋上で操作を試す','Try your controls on the rooftops'))||text('屋上で操作を試す','Try your controls on the rooftops');
@@ -54,6 +59,10 @@ import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
    window.skyFollowCamera.reset();
  }
  function targets(active) {
+   if (parryStage()) { parry.enter(practice.targets); return; }
+   // after a dodge the chaser gets up and follows over the next roofs (it cannot bite); the night places both again
+   if (parry.following && !active) { practice.targets.forEach((e,j)=>{ if (e===parry.chaser) return; e.dead=e.remove=true; e.m.root.visible=false; }); return; }
+   if (active) parry.release();
    practice.targets.forEach((e,j) => {
      e.dead = e.remove = !active; e.m.root.visible = active;
      if (!active) return;
@@ -64,6 +73,7 @@ import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
    if (defense()) { progress.flashOrigins = createPursuit(practice.targets); progress.flashPursued = false; }
  }
  function enter(i) {
+   if (lesson()?.id === 'parry' && lessons[i]?.id !== 'parry') parry.leave(lesson().done());
    index = i; progress.stats = baseline(lesson()); progress.path = 0; progress.lured = false;
    const current = lesson(); practice.checkpoint(current.checkpoint);
    targets(combat());
@@ -101,6 +111,7 @@ import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
    if (trial) {if(near(course.trialGoal,1.4))trialReached=true;render(false);return;}
    const current=lesson();if(!current||finished||completing)return;
    if(current.id==='dawn')night.tick(dt);
+   if(current.id==='parry'){parry.watch();if(parry.misses!==parryMisses){parryMisses=parry.misses;coach.reset();}}
    if(current.id==='flash'&&!progress.flashPursued)progress.flash=window.skyFlashbang.stats.affected;
    if(current.id==='flash'&&window.skyFlashbang.charges===0&&!window.skyFlashbang.grenades.length&&window.skyFlashbang.stats.affected<=progress.flash)window.skyFlashbang.reset();
    advanceLessons();
@@ -167,7 +178,7 @@ import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
  $('bMenu').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();location.assign(new URL('index.html',location.href).href);},true);
  const skip=document.createElement('button');skip.id='learnSkip';skip.textContent=text('練習を終えて本番へ','Leave practice and play');skip.onclick=finish;$('bResume').after(skip);
  for(const node of [$('learnTrialBar'),$('learnDone')])for(const type of ['pointerdown','pointerup','touchstart','touchend','touchmove'])node.addEventListener(type,e=>e.stopPropagation());
- window.skyGuidedIntro={beforeFrame(){if(completing)return true;if(!started&&g.mode==='play')render(false);if(trial)return choice.blocked;advanceLessons();render(false);return coach.blocked;},get blocked(){return completing||(trial?choice.blocked:coach.blocked)},get completing(){return completing},get choice(){return choice.phase},get pausedTarget(){return coach.target},get pauseSequence(){return coach.sequence},get total(){return lessons.length},get finished(){return finished},get trial(){return trial},get stage(){return trial?'controls':lesson()?.id},get defense(){return defense()||(dawnStage()&&night.running)},get cue(){return coaching},get completed(){return lessons.slice(0,Math.max(0,index)).map(s=>s.id)},
+ window.skyGuidedIntro={beforeFrame(){if(completing)return true;if(!started&&g.mode==='play')render(false);if(trial)return choice.blocked;advanceLessons();render(false);return coach.blocked;},get blocked(){return completing||(trial?choice.blocked:coach.blocked)},get completing(){return completing},get choice(){return choice.phase},get pausedTarget(){return coach.target},get pauseSequence(){return coach.sequence},get total(){return lessons.length},get finished(){return finished},get trial(){return trial},get stage(){return trial?'controls':lesson()?.id},get defense(){return defense()||(dawnStage()&&night.running)},get parryDrill(){return parryStage()},parryDrive(e,dt){return parry.drive(e,dt)},get cue(){return coaching},get completed(){return lessons.slice(0,Math.max(0,index)).map(s=>s.id)},
    retrying(){coach.reset();reset(lesson());retryUntil=g.GAME.t+2;progress.path=0;if(lesson()?.id==='flash')window.skyFlashbang.reset();},
    restored(){progress.stats={...g.stats};targets(combat()); },finish,complete,
    // tests only (bench/guided-night-browser.cjs): go straight to a stage after the controls are chosen

@@ -20,6 +20,7 @@ import { mergeStaticMaterialGroups } from './world-batching.js?v=20261129-perf-v
   // the palest surface on screen, like the pale stone decks of the old town.
   if (town && roof.map) roof.color.setRGB(1.1, 1.2, 1.42);
   const wall = matte(town?0xbfb3a3:0x8f8267), gate = matte(town?0xb5a898:0xa49a80), vent = matte(town?0xc9bda4:0xa6a294);
+  const crate = matte(0x9a7650);
   const slate = town ? matte(0x4a5f8f) : side, street = matte(town?0x55565e:0x5e7480);
   const paint = new T.Basic({color:colors.paint}), amber = new T.Basic({color:colors.active});
   const box = (w,h,d,x,y,z,mat,parent=root) => {const m=new T.Mesh(new T.Box(w,h,d),mat);m.position.set(x,y,z);m.userData.skyStaticBatch=parent===root||parent.parent===root;parent.add(m);return m;};
@@ -45,6 +46,10 @@ import { mergeStaticMaterialGroups } from './world-batching.js?v=20261129-perf-v
     if(b.practice==='low-gate'||b.practice==='gate-post')b.mesh.traverse(o=>{if(o.isMesh)o.material=gate;});
     if(b.practice==='trial-gate')b.mesh.traverse(o=>{if(o.isMesh)o.material=trim;});
     if(b.practice==='roof-vent')b.mesh.traverse(o=>{if(o.isMesh)o.material=vent;});
+    // 12/11: the two crates of the dodge stage (guided-parry.js) are WOOD (what people added), with darker plank seams.
+    if(b.practice==='parry-crate'){b.mesh.traverse(o=>{if(o.isMesh)o.material=crate;});const w=b.maxX-b.minX,d=b.maxZ-b.minZ,h=b.maxY-b.minY,x=(b.minX+b.maxX)/2,z=(b.minZ+b.maxZ)/2;
+      for(let k=1;k<3;k++){const y=b.minY+h*k/3;box(w+.02,.05,d+.02,x,y,z,dark);}
+      for(const sx of [-1,1])for(const sz of [-1,1])box(.09,h+.01,.09,x+sx*(w/2-.03),b.minY+h/2,z+sz*(d/2-.03),dark);}
     const broad=b.practice?.includes('roof')||b.practice==='gap-landing'||b.practice==='run-exit'||b.practice==='zip-landing'||b.practice==='blast-landing'||b.practice==='jumpgun-landing'||b.swingCourse==='upper-landing';
     if(broad&&b.maxX-b.minX>3&&b.maxZ-b.minZ>3){
       const w=b.maxX-b.minX,d=b.maxZ-b.minZ,y=b.minY;

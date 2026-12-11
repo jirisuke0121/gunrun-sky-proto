@@ -1,0 +1,19 @@
+# 2026-12-11 入門の「かわし」の段
+1081 Kaçmak için kırmızıda zıpla
+1082 İşaret kırmızıya dönünce zıpla
+1083 Kaçtın! Sandığın üstüne
+1084 Kırmızıda zıplamak takipçiyi tekmeler ve seni yakındaki bir şeyin üstüne indirir
+1085 Kırmızı. Şimdi zıpla!
+1086 Takipçiyi tekmele ve sandığa atla
+1087 Turuncu. Henüz değil
+1088 Kırmızıya dönünce zıpla
+1089 Sandıkların arasındaki işarete git
+1090 Takipçi gelince işarete göre kaç
+1091 Bir takipçi geliyor. Dur ve işareti izle
+1092 Başının etrafındaki işaret: turuncu → kırmızı. Kırmızıda zıpla
+1093 Isırıldın (burada zarar yok). Kırmızıya dönünce zıpla
+1094 Turuncuda da kaçarsın. Seni sandığa kırmızı çıkarır
+1095 İşaretten önce bastın. Kırmızıyı bekle, sonra zıpla
+1096 Sandıklardan çok uzaktın. Önce işaretin üstünde dur
+1097 Sandıktan zıplayarak in
+1098 Kenarlarda durursun. İnmek için zıpla

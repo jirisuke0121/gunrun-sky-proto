@@ -1,5 +1,5 @@
 // Course state is separate from its presentation. Only native actions complete a lesson.
-export function createLessons(sky, game, practice, progress, night) {
+export function createLessons(sky, game, practice, progress, night, parry) {
   const c = game.P, course = window.skyPracticeCourse;
   const changed = key => (game.stats[key] || 0) > (progress.stats[key] || 0);
   const landed = () => c.onGround && c.state === 'normal';
@@ -35,6 +35,8 @@ export function createLessons(sky, game, practice, progress, night) {
     make('flash', 2, ['追手を吹き飛ばして、逃げよう', 'Blast the pursuers away and escape'], ['追手が近づいたら、衝撃玉を使う ／ 1', 'Use Shockwave when the pursuers get close / 1'], [176, 0, 0], () => progress.flashPursued && window.skyFlashbang.stats.affected > progress.flash && c.pos.x > 180.3 && landed(), { action: 'tFlash' }),
     make('blast', 3, ['赤い缶で、高く跳ぶ', 'Launch with the red barrel'], ['缶をタップ ／ Q', 'Tap the barrel / Q'], [198, 2, 0], () => changed('blastLaunches') && c.pos.x > 194 && c.pos.y > 1.9 && landed(), { action: 'barrel' }),
     make('jumpgun', 3, ['ジャンプ弾で、もう一つ上へ', 'Use the jump charge'], ['金色の弾を拾い、ジャンプ弾 ／ 4', 'Collect gold, then Launch / 4'], [220, 8, 0], () => changed('jumpGunLaunches') && c.pos.x > 214 && c.pos.y > 7.9 && landed(), { action: 'tJumpGun' }),
+    // 12/11 (docs/GUIDED_PARRY_2026-12-11.md, guided-parry.js): wait for the red cue, jump, kick the chaser and land on a crate.
+    make('parry', 3, ['赤で跳んで、かわす', 'Jump on red to dodge'], ['追手の合図が赤になったらジャンプ', 'Jump when the cue turns red'], course.parry?.stand || [230, 8, 0], () => !!parry?.done(), { action: 'tJump' }),
     make('exit', 3, ['先の屋上へ進もう', 'Head to the next roof'], ['覚えた操作で、本番へ', 'Take these controls into a real run'], [243, 8, 0], () => reached([243, 8, 0])),
   ];
   lessons.push(

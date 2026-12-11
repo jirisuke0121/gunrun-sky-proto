@@ -1,0 +1,19 @@
+# 2026-12-11 入門の「かわし」の段
+1081 Salta en rojo para esquivar
+1082 Salta cuando la señal se ponga roja
+1083 ¡Esquivado! Sobre la caja
+1084 Saltar en rojo patea al perseguidor y te deja sobre algo cercano
+1085 Rojo. ¡Salta ya!
+1086 Patea al perseguidor y súbete a la caja
+1087 Naranja. Todavía no
+1088 Salta cuando se ponga rojo
+1089 Ve a la marca entre las cajas
+1090 Cuando llegue el perseguidor, esquiva con la señal
+1091 Viene un perseguidor. Detente y mira la señal
+1092 La señal alrededor de tu cabeza: naranja → rojo. Salta en rojo
+1093 Te mordieron (aquí no hace daño). Salta cuando se ponga rojo
+1094 En naranja también esquivas. El rojo te sube a la caja
+1095 Fue antes de la señal. Espera al rojo y salta
+1096 Demasiado lejos de las cajas. Primero ponte en la marca
+1097 Salta para bajar de la caja
+1098 Te detienes en los bordes. Salta para bajar

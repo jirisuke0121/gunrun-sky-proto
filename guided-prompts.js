@@ -92,5 +92,27 @@ export function describeLesson(lesson, {game, sky, practice, progress, goal, nea
     prompt.action='';prompt.press='';prompt.cue='dawn';prompt.motion='free';
     if(window.skyGuidedNight&&!window.skyGuidedNight.running){prompt.title=text('朝日が昇った','The sun is up');prompt.hint=text('ゾンビはもう動けない','The zombies cannot move anymore');prompt.motion='stop';}
   }
+  // 12/11: after the dodge the runner stands on a crate, and the engine stops walking at a ledge higher than 0.4 m (jump to
+  // get down). Say so; after 1.2 s on the crate, pause on Jump like the other first-time actions.
+  if(id==='exit'&&window.skyGuidedParry?.onCrate()){
+    const long=window.skyGuidedParry.crateFor>1.2;
+    tell(['木箱から、ジャンプで降りる','Jump down from the crate'],['縁では止まります。降りるときはジャンプ','You stop at edges. Jump to get down'],long?'tJump':'',long?'jump':'move',long?['ジャンプ','Jump']:'');
+    prompt.motion='forward';
+  }
+  // 12/11 (docs/GUIDED_PARRY_2026-12-11.md): the dodge. Stand between the crates, watch the cue around your head go orange
+  // then red, and jump on red: the game pauses once the cue is red (guided-coach.js) and resumes on the real Jump.
+  if(id==='parry'){
+    const P=window.skyGuidedParry,tier=P?.tier?.(),miss=P?.miss,done=P?.kicked||P?.flying;
+    Object.assign(prompt,{at:window.skyPracticeCourse.parry.stand,action:'',press:'',cue:'wait',motion:'stop'});
+    if(done)tell(['かわした！ そのまま木箱の上へ','Dodged! Onto the crate'],['赤で跳ぶと、追手を蹴って近くの物へ乗れます','Jumping on red kicks the chaser and lands you on something nearby'],'','wait');
+    else if(!P?.engaged)tell(['木箱の間のマークへ','Move to the marker between the crates'],['追手が来たら、合図に合わせてかわします','When the chaser comes, dodge on its cue'],'','move');
+    else if(tier==='red')tell(['赤。今、ジャンプ！','Red. Jump now!'],['追手を蹴って、木箱へ跳び乗る','Kick the chaser and land on the crate'],'tJump','parry-red',['今ジャンプ','Jump now']);
+    else if(tier==='orange')tell(['オレンジ。まだ押さない','Orange. Not yet'],['赤に変わったらジャンプ','Jump when it turns red'],'','wait');
+    else tell(['追手が来る。止まって、合図を見る','A chaser is coming. Stop and watch the cue'],['頭のまわりの合図が オレンジ → 赤。赤でジャンプ','The cue around your head: orange → red. Jump on red'],'','wait');
+    prompt.motion=prompt.cue==='move'?'toward':'stop';
+    // after a miss, the hint says what to change (one whole sentence each, so the dictionaries can translate it)
+    const fix={bite:['噛まれた（ここでは痛くない）。赤になったらジャンプ','Bitten (no harm here). Jump when it turns red'],orange:['オレンジでも、かわせる。木箱へ跳び乗るのは赤','Orange dodges too. Red takes you onto the crate'],early:['合図の前に押した。赤になってからジャンプ','That was before the cue. Wait for red, then jump'],floor:['木箱から遠かった。マークに立ってから','Too far from the crates. Stand on the marker first']}[miss];
+    if(fix&&!done)prompt.hint=text(...fix);
+  }
   return prompt;
 }

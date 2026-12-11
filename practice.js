@@ -33,7 +33,8 @@
   const targets=[];
   // 練習相手の噛みつきの構え（本番のエンジンと同じ：1.1 m まで来たら 0.3 s 構えて噛む）。噛んだ後・よろけの後は rest 秒あける。
   const DRILL={start:1.1,windup:.3,rest:1.2};
-  const drill=()=>!guided&&!!window.skyParry?.on;
+  // 入門の「かわし」の段（guided-parry.js、12/11）も、練習中の無敵で合図を止めない。
+  const drill=()=>!!window.skyParry?.on&&(!guided||!!window.skyGuidedIntro?.parryDrill);
   let bites=0;
   const stats=()=>({...g.stats,parries:window.skyParry?.stats?.parries||0,airKicks:window.skyParry?.stats?.airKicks||0});
   function restoreTargets(){
@@ -81,6 +82,7 @@
     c.invuln=Infinity;U.sendLog=false;
     if(window.skyBlastBarrels?.barrels.some(b=>!b.active)){blastReset+=dt;if(blastReset>3){const a=g.stats.blasts,b=g.stats.blastLaunches;window.skyBlastBarrels.reset();g.stats.blasts=a;g.stats.blastLaunches=b;blastReset=0;}}else blastReset=0;
     for(const t of targets){
+      if(guided&&window.skyGuidedIntro?.parryDrive?.(t,dt))continue;
       if(guided&&window.skyGuidedIntro?.defense){t.atkT=0;t.atkCD=999;t.update(dt);continue;}
       t.vel.y-=U.gravity*dt;t.pos.addScaledVector(t.vel,dt);
       const floor=guided?(t.practiceFloor||0):0;

@@ -1,0 +1,19 @@
+# 2026-12-11 入門の「かわし」の段
+1081 Nhảy khi chuyển đỏ để né
+1082 Nhảy khi tín hiệu chuyển sang đỏ
+1083 Né được rồi! Lên thùng gỗ nào
+1084 Nhảy khi đỏ sẽ đá kẻ truy đuổi và đáp lên vật gần đó
+1085 Đỏ. Nhảy ngay!
+1086 Đá kẻ truy đuổi và nhảy lên thùng gỗ
+1087 Cam. Chưa bấm
+1088 Nhảy khi chuyển sang đỏ
+1089 Đến dấu giữa hai thùng gỗ
+1090 Khi kẻ truy đuổi tới, hãy né theo tín hiệu
+1091 Kẻ truy đuổi đang tới. Dừng lại và xem tín hiệu
+1092 Tín hiệu quanh đầu: cam → đỏ. Nhảy khi đỏ
+1093 Bị cắn (ở đây không sao). Nhảy khi chuyển sang đỏ
+1094 Cam cũng né được. Đỏ mới đưa bạn lên thùng gỗ
+1095 Bấm trước tín hiệu. Đợi đỏ rồi nhảy
+1096 Xa thùng gỗ quá. Hãy đứng lên dấu trước
+1097 Nhảy xuống khỏi thùng gỗ
+1098 Bạn sẽ dừng ở mép. Muốn xuống thì nhảy
