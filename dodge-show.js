@@ -23,7 +23,7 @@
 //      12/08 から空中キック（auto-dodge.js の airKick）はいつも大きいスロー（本人「それもマトリックスで」）。
 // 動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさず、スローもしない。
 // `?dodgeShow=0` で全部外す（12/06 夕方までの見え方）。
-import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261209-dogwind-v1';
+import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261212-kickup-sr-v1';
 const query = new URLSearchParams(location.search);
 const off = query.get('dodgeShow') === '0';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -272,10 +272,10 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   const pitch = () => reduced() ? 0 : DODGE_SHOW.pitch * level();
 
   // ---- 相手の反応（見た目だけ） ----
-  // type：down 倒れて起きる / press 肩を押されて沈む / sink 頭を踏まれて沈む / slam 壁へ突っ込む / whiff つんのめる / reel のけぞる。
+  // type：down 倒れて起きる / kickUp 蹴り上げられて浮き、背中から落ちて起きる / press 肩を押されて沈む / sink 頭を踏まれて沈む / slam 壁へ突っ込む / whiff つんのめる / reel のけぞる。
   // dir：倒れる・傾く向き（水平、長さは問わない）。dur：長さ（s）。
   // 12/07：長いよろけ（技の時間＋1.7 s）は、立ったまま固まらずに倒れて起きる＝ pressDown 肩を押されて倒れる / sinkDown 頭を踏まれて崩れる / crash 壁・物へ突っ込んで尻もち。
-  const FALLS = new Set(['down', 'crash', 'pressDown', 'sinkDown']);
+  const FALLS = new Set(['down', 'kickUp', 'crash', 'pressDown', 'sinkDown']);
   // 12/07 夜：倒れる反応は、体ごとの傾きではなく骨を曲げて作る（stumble-pose.js。つんのめる → 手と膝をつく／尻もち → 起きる。犬は横倒し）。
   // 骨の無い体と `?stumblePose=0`（見比べ用）は、下の体ごとの傾きのまま。
   const stumble = query.get('stumblePose') === '0' ? null : createStumble(sky);
@@ -298,6 +298,11 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   function shape(r, age) {
     const p = age / r.dur;
     switch (r.type) {
+      // 蹴り上げられる（12/11）：骨の無い体は、倒れながら 0.4 m 浮いて落ちる。
+      case 'kickUp': {
+        const fall = Math.pow(clamp01(age / .32), 1.6), up = smooth(r.dur - .55, r.dur, age), ang = 1.42 * fall * (1 - up);
+        return { ang, drop: -.13 * Math.sin(Math.min(Math.PI / 2, ang)) - .4 * Math.sin(Math.PI * clamp01(age / .46)) };
+      }
       case 'down': {
         const fall = Math.pow(clamp01(age / .32), 1.6), up = smooth(r.dur - .55, r.dur, age);
         const ang = 1.42 * fall * (1 - up);
@@ -525,6 +530,9 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     }
     veilShown = v; veilEl.style.opacity = String(v);
   }
+  // こもらせる道（主音量 → こもり → 出口）は 1 本だけ作って、スナイパーの覗きのスロー（sniper.js）と分け合う（2 本作ると主音量が 2 回つながる）。
+  function sharedBus(ctx, master) { if (!muffle || muffle.ctx !== ctx) muffle = slowBus(ctx, master); return muffle; }
+  function bus() { const g = sky(), ctx = g?.Ut?.ctx, master = g?.Ut?.master; return ctx && master ? sharedBus(ctx, master) : null; }
   // 音：見せ場（大きいスロー）は時空が歪む音、ほかは軽い音（低い一音・全体をこもらせる・戻るときに風切り）。部品は slowVoices。
   function slowSound(spec, name) {
     if (sfxMode === 'off') return;
@@ -536,7 +544,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     const g = sky(), ctx = g?.Ut?.ctx, master = g?.Ut?.master;
     if (!ctx || !master || ctx.state !== 'running') return;
     try {
-      if (!muffle || muffle.ctx !== ctx) muffle = slowBus(ctx, master);
+      muffle = sharedBus(ctx, master);
       stats.sfxParts = slowVoices(muffle, spec, kind, ctx.currentTime, master.gain.value); (stats.sfxPartsBy ||= {})[kind] = stats.sfxParts;
     } catch {}
   }
@@ -575,10 +583,10 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   window.skyTimeScale = timeScale;
   // 溜め（parry.js の合図）は反応が無くても描くので、場面ができたら描く前の処理を付けておく。
   (function hookSoon() { hook(); if (!hooked) setTimeout(hookSoon, 300); })();
-  window.skyDodgeShow = { start, prime, camera, pitch, react, reactType: z => reacts.get(z)?.type || null, drop, impact, reset, timeScale, config: DODGE_SHOW, slow: DODGE_SLOW, stats, get windLast() { return wind?.last || null; }, windupAt,
+  window.skyDodgeShow = { start, prime, camera, pitch, react, reactType: z => reacts.get(z)?.type || null, head: z => stumble?.head?.(z) || null, drop, impact, reset, timeScale, config: DODGE_SHOW, slow: DODGE_SLOW, stats, get windLast() { return wind?.last || null; }, windupAt,
     get slowMode() { return slowMode; }, set slowMode(v) { slowMode = v === 'off' || v === 'full' ? v : 'peak'; beat = null; pre = null; lastK = 1; veil(0); },
     get bigMode() { return bigMode; }, set bigMode(v) { bigMode = v === 'off' || v === 'all' ? v : 'auto'; },
-    get sfxMode() { return sfxMode; }, set sfxMode(v) { sfxMode = v === 'light' || v === 'off' ? v : 'warp'; }, sfxModes: ['warp', 'light', 'off'], slowBus, slowVoices,
+    bus, get sfxMode() { return sfxMode; }, set sfxMode(v) { sfxMode = v === 'light' || v === 'off' ? v : 'warp'; }, sfxModes: ['warp', 'light', 'off'], slowBus, slowVoices,
     get orbit() { return orbitNow; }, get big() { return pre ? 'pre' : act && act.big ? 'act' : null; },
     get beat() { return beat ? { name: beat.name, age: +beat.age.toFixed(3), k: +lastK.toFixed(3) } : null; },
     get active() { return level() > 0; }, get level() { return level(); },

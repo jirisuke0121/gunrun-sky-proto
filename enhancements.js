@@ -1724,11 +1724,14 @@ window.__skyGhost = window.skyReplay;
     if (!longs.length) return false;
     const buf = longs[pickTake('SR', longs.length)], when = ctx.currentTime;
     const src = ctx.createBufferSource(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
-    src.buffer = buf; src.playbackRate.value = rnd(.78, .82);
+    // 12/12 bullet time: while the scope slows the world, sniper.js gives a lower rate and an output that skips the muffle.
+    const slowShot = window.skySniper?.shotSound?.() || null;
+    src.buffer = buf; src.playbackRate.value = rnd(.78, .82) * (slowShot?.rate || 1);
     lp.type = 'lowshelf'; lp.frequency.value = 200; lp.gain.value = 4; g.gain.value = 1.05;
     let lim = rawLimiter.get(ctx);
     if (!lim) { lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .08; lim.connect(Ut.master); rawLimiter.set(ctx, lim); }
-    src.connect(lp); lp.connect(g); g.connect(lim);
+    src.connect(lp); lp.connect(g);
+    if (slowShot?.out) { const o = ctx.createGain(); o.gain.value = slowShot.gain || .85; g.connect(o); o.connect(slowShot.out); } else g.connect(lim);
     const bus = getBus(ctx, Ut.master);
     const wet = ctx.createGain(); wet.gain.value = .5; g.connect(wet); wet.connect(bus.conv);
     const sl = ctx.createGain(); sl.gain.value = .4; g.connect(sl); sl.connect(bus.slap);

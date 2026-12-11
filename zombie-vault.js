@@ -95,6 +95,35 @@ export function vaultPose(just, phase, style = null, mirror = 1) {
   return { pitch: .55 * Math.sin(Math.PI * smooth(0, .9, p)), twist: 0, roll: 0, clip: smooth(0, .85, p) };
 }
 
+// 蹴り上げ（12/11、設計書 28 章）：床から赤で押した蹴り。見た目だけ（位置・速さ・判定は auto-dodge.js のまま）。
+//   溜め → 当たる → 飛ぶ の順に見せる：跳び上がる段（0.2 s）の間、見た目の体は床で沈んでから蹴り足を振り上げ、足先が追手の顎に届いた所で
+//   一瞬止まり（速さ 0 で着く）、そこから実際の位置へ追いつく（蹴った反動で飛ぶように見える）。
+// hitP：当たる時刻（技の長さに対する割合）。進みを、当たる瞬間が at（姿勢の並びの「蹴り」）に来るように伸び縮みさせる。
+export const KICK_UP = Object.freeze({ at: .22, lean: .6, foot: Object.freeze({ fwd: .75, up: 1.1 }), chin: Object.freeze({ fwd: .1, down: .06 }),
+  crouch: .3, hold: .14, catchUp: .22, reach: .9, lag: .45 });
+export const kickWarp = (phase, hitP, K = KICK_UP) => phase < hitP ? K.at * phase / hitP : K.at + (1 - K.at) * (phase - hitP) / (1 - hitP);
+// p：伸び縮みさせた後の進み。当たる瞬間に上体が lean rad 反って蹴り足が斜め上を向き、そのまま後ろ宙返りへ続く。
+export function kickUpPose(p, style = null, K = KICK_UP) {
+  const tuck = style === 'tuck';
+  return { pitch: -K.lean * smooth(.05, K.at - .02, p) - (TAU - K.lean) * smooth(.27, tuck ? .78 : .88, p), twist: 0, roll: 0,
+    clip: smooth(.35, tuck ? .55 : .6, p) * (1 - smooth(tuck ? .8 : .85, 1, p)) };
+}
+// 見た目の体の位置。S：技の始めの位置、H：当たる瞬間の見た目の位置、lift：当たる瞬間の実際の高さ（S から）、c：今の実際の位置。age：技の秒数、at：当たる秒。
+export function kickUpShift(S, H, lift, c, age, at, K = KICK_UP) {
+  if (age < at) { const u = smooth(K.crouch, 1, age / at); return { x: S.x + (H.x - S.x) * u - c.x, y: S.y + (H.y - S.y) * u - c.y, z: S.z + (H.z - S.z) * u - c.z }; }
+  const t = age - at, g = Math.min(1, (t / K.hold) ** 2), e = Math.min(1, (t / K.catchUp) ** 2);
+  if (e >= 1) return null;
+  const R = { x: S.x, y: S.y + lift, z: S.z };
+  return { x: H.x + (c.x - R.x) * g + (R.x - H.x) * e - c.x, y: H.y + (c.y - R.y) * g + (R.y - H.y) * e - c.y, z: H.z + (c.z - R.z) * g + (R.z - H.z) * e - c.z };
+}
+// 当たる瞬間の見た目の体の位置：足先が顎（chin）に来る所。床より下・実際の高さより上にはしない。横は S から reach m まで。顎が無ければ lag m 低いだけ。
+export function kickUpSpot(S, lift, chin, K = KICK_UP) {
+  if (!chin) return { x: S.x, y: S.y + Math.max(0, lift - K.lag), z: S.z };
+  const dx = chin.x - S.x, dz = chin.z - S.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+  let along = d - K.chin.fwd - K.foot.fwd; along = Math.max(-K.reach, Math.min(K.reach, along));
+  return { x: S.x + ux * along, y: Math.max(S.y, Math.min(S.y + lift, chin.y - K.chin.down - K.foot.up)), z: S.z + uz * along };
+}
+
 // 前宙の回転を、動く向きに合わせて後ろ宙・側宙に置き換える（spin のひねりと、踏み台の越えはそのまま）。
 export function orient(pose, a) {
   if (!a || a.fwd === undefined || a.just === 'spin' || a.just === 'hop' || typeof a.just !== 'string') return pose;
@@ -112,6 +141,7 @@ if (typeof window !== 'undefined') {
   const styleRnd = () => { styleSeed = (styleSeed * 1664525 + 1013904223) >>> 0; return styleSeed / 4294967296; };
   const lastStyle = {}, styleQuery = new URLSearchParams(location.search), styleForce = styleQuery.get('dodgeStyle'), mirrorForce = styleQuery.get('dodgeMirror');
   const styleCounts = {};
+  const kickUpOn = styleQuery.get('kickUp') !== '0';   // ?kickUp=0：蹴り上げの見せ方なし（12/11 より前）
   const counts = { vaults: 0, just: 0 };
   function flash() {
     if (reduced) return;
@@ -167,14 +197,18 @@ if (typeof window !== 'undefined') {
     play(kind, duration, fwd = 1, side = 0) { if (enabled) active = { just: kind, age: 0, duration, fwd, side }; },
     // STEP 3：facing は体の向き（c.yaw）からのずれ（rad）。delay の間は姿勢を出さず向きだけ（壁へ寄る・登る間）。
     // 12/08：型と左右を選ぶ。足がかりの連続（前の技の途中で次の段へ）は、同じ足のまま（1 本の並びの始めと終わりが同じ足で踏むため）。
-    playMove(kind, duration, facing = 0, delay = 0) {
+    // opts.hit（12/11、蹴り上げ）：{ at 当たる秒, lift その時の高さ, target 蹴る追手 }。
+    playMove(kind, duration, facing = 0, delay = 0, opts = null) {
       if (!enabled) return;
       const chained = !!(active?.move && (kind === 'stomp' || kind === 'relay'));
       const style = pickStyle(kind, lastStyle[kind], styleRnd, styleForce);
       if (style) { lastStyle[kind] = style; const k = kind + ':' + style; styleCounts[k] = (styleCounts[k] || 0) + 1; }
       const mirror = styleForce === '0' || mirrorForce === '0' ? 1 : mirrorForce === '1' ? -1 : chained ? (active.mirror || 1) : styleRnd() < .5 ? -1 : 1;
-      const clip = STYLE_CLIPS[kind + ':' + style] || kind;
-      active = { just: kind, age: -delay, duration, facing, move: true, style, mirror, clip }; tail = null;
+      const sky = window.__skyInternals;
+      const hit = kickUpOn && sky && kind === 'kick' && opts?.hit && opts.hit.at > 0 && opts.hit.at < duration * .6 && sky.c?.pos
+        ? { at: opts.hit.at, lift: opts.hit.lift || 0, target: opts.hit.target || null, S: { x: sky.c.pos.x, y: sky.c.pos.y, z: sky.c.pos.z }, H: null } : null;
+      const clip = hit ? (style === 'tuck' ? 'kickUpTuck' : 'kickUp') : STYLE_CLIPS[kind + ':' + style] || kind;
+      active = { just: kind, age: -delay, duration, facing, move: true, style, mirror, clip, hit }; tail = null;
       document.body.dataset.skyDodgeStyle = `${kind}:${style || '-'}:${mirror < 0 ? 'L' : 'R'}`;
     },
     get styleCounts() { return styleCounts; },
@@ -202,8 +236,18 @@ if (typeof window !== 'undefined') {
     },
     pose() {
       if (!active || active.age < 0) return null;
-      const phase = clamp(active.age / active.duration);
-      const base = vaultPose(active.just, phase, active.style, active.mirror);
+      let phase = clamp(active.age / active.duration);
+      const h = active.hit;
+      let shift = null;
+      if (h) {
+        // 当たるまでは、追手の頭の今の位置へ足先を合わせ続ける（当たったらそこで止める）。
+        if (active.age < h.at || !h.H) { const z = h.target, head = z && !z.dead ? window.skyDodgeShow?.head?.(z) : null;
+          h.H = kickUpSpot(h.S, h.lift, head); h.chin = head; }
+        shift = kickUpShift(h.S, h.H, h.lift, window.__skyInternals.c.pos, active.age, h.at);
+        phase = kickWarp(phase, h.at / active.duration);
+      }
+      const base = h ? kickUpPose(phase, active.style) : vaultPose(active.just, phase, active.style, active.mirror);
+      if (shift) base.shift = shift;
       return { ...(active.move ? base : orient(base, active)), just: active.just, kind: typeof active.just === 'string' ? active.just : active.just ? 'just' : 'vault', phase,
         moveClip: active.move ? 'dodgeMove_' + (active.clip || active.just) : null, movePhase: phase, style: active.style || null, mirror: active.move ? active.mirror || 1 : 1 };
     },

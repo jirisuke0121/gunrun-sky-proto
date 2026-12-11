@@ -80,5 +80,11 @@ const assert = require('node:assert/strict');
     const a0 = dogWindupAt(0).pose, a1 = dogWindupAt(0, 0).pose; for (const k of Object.keys(a0)) assert.ok(Math.abs(a0[k] - a1[k]) < 1e-6, `犬：噛む瞬間と噛んだ後がつながる（${k}）`); }
   for (let left = .5; left > 0; left -= 1 / 60) { const a = dogWindupAt(left).pose, b = dogWindupAt(Math.max(0, left - 1 / 60)).pose;
     for (const k of ['bodyX', 'neckX', 'fuR', 'huR', 'shift']) assert.ok(Math.abs(a[k] - b[k]) < .45, `犬：1 コマで跳ねない（${k}、${left.toFixed(2)} s 前）`); }
+  // 蹴り上げられる（12/11）：足が床を離れて浮き（腰が立ち姿より上・両足が 0.3 H より上）、後ろ向きならあお向けに落ち、立って終わる。1 コマで跳ねない。
+  for (const back of [true, false]) for (const dur of [2.3, 3.4]) { const tr = stumbleTrack('kickUp', back, dur, [.5, .5, .5]); let air = 0, low = 9, prev = null;
+    for (let t = 0; t <= dur; t += 1 / 60) { const p = stumbleAt(tr, t, dur); if (p.b > 1.15 && p.fLy > .3 && p.fRy > .3) air++; low = Math.min(low, p.b);
+      if (prev) assert.ok(Math.abs(p.b - prev.b) < .12 && Math.abs(p.phi - prev.phi) < .3, `蹴り上げ：1 コマで跳ねない（${t.toFixed(2)}）`); prev = p; }
+    assert.ok(air >= 6, '浮くコマがある'); assert.ok(low < .3, '床に落ちる'); assert.equal(tr[tr.length - 1][1], 'rise');
+    if (back) assert.ok(stumbleAt(tr, .9, dur).phi < -1.2, 'あお向け'); else assert.ok(stumbleAt(tr, .9, dur).phi > 1, '前へ'); }
   console.log('stumble-pose ok', cases.length, 'cases', [...downPoses].join(' '));
 })().catch(e => { console.error(e); process.exit(1); });

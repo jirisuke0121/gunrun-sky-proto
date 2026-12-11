@@ -1,6 +1,6 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261208-styles-v1';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261208-styles-v1';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261212-kickup-sr-v1';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261212-kickup-sr-v1';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261029-edge-assist-v3';
 import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261211-sniper-v1';
@@ -936,6 +936,8 @@ function update(dt, preparingShot = false) {
     const rolling = third && landingRoll.active && !!motion?.rollGround;
     const flip = flight?.perfect && flight.flipDuration > 0 && !c.onGround && c.state === 'normal' ? flipPose(flight.age, flight.flipDuration) : null;
     const vaultPose = third && !c.onGround && c.state === 'normal' ? window.skyZombieVault?.pose() : null;
+    // 蹴り上げ（12/11、zombie-vault.js の kickUpShift）：見た目の体だけ、溜め → 当たる → 飛ぶ の位置へ（当たり・カメラは動かさない）。
+    if (vaultPose?.shift) { holder.position.x += vaultPose.shift.x; holder.position.y += vaultPose.shift.y; holder.position.z += vaultPose.shift.z; }
     const trickPose = third && !vaultPose && !c.onGround && c.state === 'normal' ? airTrick.pose() : null;
     const accent = vaultPose ? { pitch: vaultPose.pitch, twist: vaultPose.twist || 0, roll: vaultPose.roll } : trickPose ? { pitch: trickPose.pitch, twist: trickPose.twist } : flip ? { pitch: flip.pitch, twist: 0 } : flight && !c.onGround && c.state === 'normal' ? releaseAccent(flight.age, reducedMotion) : { pitch: 0, twist: 0 };
     holder.rotation.set(rolling ? rollTurn(landingRoll.phase) : c.state === 'ladder' ? .09 : swingLean, rolling ? landingRoll.yaw : c.state === 'ladder' ? ladderYaw : swingYaw ?? ledgeYaw ?? c.yaw + Math.PI + bodyYawOffset + combatTurn + 1.25 * slidePose, ledgeYaw === null ? turnBank : 0, 'YXZ');
