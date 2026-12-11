@@ -150,7 +150,8 @@
           lock[side] = Math.max(0, lock[side] - dt); const f = 1 - lock[side] / RETURN_SECONDS, e = f * f * (3 - 2 * f), home = angleOf(side);
           drawRope(side, from[side] + (home - from[side]) * e);
         }
-        if (!playing() || c.state !== 'normal' || c.onGround || window.skyBite?.locked || window.skyRopeStations?.canGrab?.() === false) return false;
+        // かわしの技（auto-dodge.js）の飛ぶ間は綱をつかまない：着地点を決めて飛んでいる（12/11、遠い物への蹴りの弧が寺の綱に取られた）。
+        if (!playing() || c.state !== 'normal' || c.onGround || window.skyBite?.locked || window.skyAutoDodge?.flying || window.skyRopeStations?.canGrab?.() === false) return false;
         for (const side of ['A', 'B']) {
           if (lock[side] > 0 || !inGrab(side, c.pos) || c.vel.x * SIDES[side].dir < GRAB.minSpeed) continue;
           begin(side); break;

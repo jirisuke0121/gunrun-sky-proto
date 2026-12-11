@@ -2,7 +2,7 @@
 // 床 1 枚と箱だけの小さな世界で、理由が場面どおりに分かれるかを見る。蹴りの動き（groundKickPlan）が前と同じかも見る。
 const assert = require('node:assert/strict');
 (async () => {
-  const { AUTO_DODGE, groundKickPlan, redOverPlan, bodiesClear, redScan, redClass, redReason, RED_WHY_ORDER, RED_WHY_TEXT } = await import('../auto-dodge.js');
+  const { AUTO_DODGE, groundKickPlan, redOverPlan, redStepPlan, farDist, stepTop, bodiesClear, redScan, redClass, redReason, RED_WHY_ORDER, RED_WHY_TEXT } = await import('../auto-dodge.js');
   const A = AUTO_DODGE.air;
   // 世界：地面（上面 0）と箱 [minX, maxX, minZ, maxZ, maxY]。
   const world = boxes => {
@@ -110,4 +110,52 @@ const assert = require('node:assert/strict');
     // 高い所の追手（床の高さが違う）は越えない。
     { const { floorAt, free } = world([[-1.5, 1.5, -4.6, -2.4, 1]]); assert.equal(redOverPlan(P, { pos: { x: 0, y: 1.2, z: -1 } }, [], free, floorAt, navAll, { ...A, no: [] }).length, 0); }
   }
+
+  // 遠い物へ（12/11 夜、設計書 27.9）。近くに乗れる物が無いときだけ、追手の頭を踏み台にして 4.5〜6.5 m 先の物へ。
+  { const F = A.far, AA = { ...A, no: [] };
+    assert.deepEqual([farDist(F)[0], farDist(F).at(-1)], [F.max, F.min + F.step]);
+    assert.ok(farDist(F).every(d => d > A.redDistFine[0] - 1e-9 || d > F.min), 'the far ring starts beyond the near ring');
+    // 踏む高さ：人の追手は頭（1.8 m）、犬は背（0.75 m）、大物は 2.4 m。
+    assert.equal(stepTop({ pos: { y: 2 }, h: 1.8 }, A), 3.8); assert.equal(stepTop({ pos: { y: 2 }, h: 1.8, dog: true }, A), 2 + F.dogTop); assert.equal(stepTop({ pos: { y: 0 }, h: 2.4 }, A), 2.4);
+    // ③ 追手と反対の 5〜7 m 先の台（近くには何も無い）：近い網では 0、遠い網で届く。どの段も走りの速さ以下・全体は far.maxTime＋伸び上がり以内。
+    { const box = [[-1.5, 1.5, 5, 7.4, 1.2]], { floorAt, free } = world(box);
+      assert.equal(groundKickPlan(P, target, [target], free, floorAt, navAll, AA).filter(o => o.cand.terrain).length, 0, 'out of the near ring');
+      const far = groundKickPlan(P, target, [target], free, floorAt, navAll, AA, null, true);
+      assert.ok(far.length > 0, 'the far kick reaches a box 5.5 m away');
+      for (const { cand, move } of far) {
+        assert.equal(cand.kind, 'kick'); assert.ok(cand.far && cand.terrain); assert.equal(move.y, 1.2); assert.ok(move.z > 5 && move.z < 7.4);
+        assert.ok(cand.dist > F.min && cand.dist <= F.max + 1e-9);
+        for (const ph of move.phases) assert.ok(Math.hypot(ph.vx, ph.vz) <= A.maxSpeed + 1e-6, 'no faster than a run');
+        assert.ok(move.total <= F.maxTime + A.liftTime + A.hang + 1e-6);
+      }
+      // 床だけの候補は返さない（遠くの床へは飛ばない）。
+      assert.equal(groundKickPlan(P, target, [target], world([]).free, world([]).floorAt, navAll, AA, null, true).length, 0); }
+    // ④ 追手の向こう 5〜7 m 先の台：頭へ跳び乗る（onto）→ 頭を踏んで（stomp）台の上へ。追手は -z の 1 m 先。
+    { const step = (boxes, t = target, nodeOk = navAll, zs = [t]) => { const { floorAt, free } = world(boxes), why = { rej: {} }; return { list: redStepPlan(P, t, zs, free, floorAt, nodeOk, AA, why), why }; };
+      const box = [[-1.5, 1.5, -7.4, -5, 1.2]], r = step(box);
+      assert.ok(r.list.length > 0, 'steps on the head and reaches the box beyond');
+      for (const { cand, move } of r.list) {
+        assert.equal(cand.kind, 'crowd'); assert.ok(cand.far && cand.step && cand.terrain && cand.red); assert.equal(cand.head, target);
+        assert.equal(move.y, 1.2); assert.ok(move.z < -5 && move.z > -7.4);
+        assert.equal(move.phases.length, 2); assert.equal(move.phases[0].onto, target); assert.equal(move.phases[0].landY, 1.8); assert.equal(move.phases[1].stomp, target);
+        for (const ph of move.phases) assert.ok(Math.hypot(ph.vx, ph.vz) <= A.maxSpeed + 1e-6, 'no faster than a run');
+        assert.ok(move.total <= F.total + 1e-6); assert.deepEqual(move.heads, [target]);
+      }
+      // 犬：背（0.75 m）を踏む。大物（2.4 m）も踏める高さ。
+      { const dog = { pos: { x: 0, y: 0, z: -1 }, dog: true, h: 1.8 }, q = step(box, dog); assert.ok(q.list.length > 0, 'a dog is a step too'); assert.equal(q.list[0].move.phases[0].landY, F.dogTop); }
+      { const big = { pos: { x: 0, y: 0, z: -1 }, h: 2.4, stalker: true }, q = step(box, big); assert.ok(q.list.length > 0, 'the big one is a step too'); assert.equal(q.list[0].move.phases[0].landY, 2.4); }
+      // 向こうが床だけ → 出さない。追手と反対の台 → 出さない（そちらは蹴り）。経路の点が無い → nav。別の追手がいる → occupied。
+      assert.equal(step([]).list.length, 0);
+      assert.equal(step([[-1.5, 1.5, 5, 7.4, 1.2]]).list.length, 0);
+      { const q = step(box, target, (x, y, z) => y < .5); assert.equal(q.list.length, 0); assert.ok(q.why.rej.nav > 0); }
+      { const other = { pos: { x: 0, y: 1.2, z: -6 }, dead: false }, q = step(box, target, navAll, [target, other]); assert.ok(q.why.rej.occupied > 0); }
+      // 追手が遠い（3.2 m より先）・高さが違う・倒れている → 踏めない。頭上がふさがる → head。
+      assert.equal(step(box, { pos: { x: 0, y: 0, z: -3.6 } }).list.length, 0);
+      assert.equal(step(box, { pos: { x: 0, y: 1.2, z: -1 } }).list.length, 0);
+      assert.equal(step(box, { pos: { x: 0, y: 0, z: -1 }, fall: {} }).list.length, 0);
+      { const { floorAt, free } = world(box), why = { rej: {} }, low = (x, y, z, r, h) => free(x, y, z, r, h) && y + h < 2.4;
+        assert.equal(redStepPlan(P, target, [target], low, floorAt, navAll, AA, why).length, 0); assert.equal(why.head, true); }
+    }
+  }
+  console.log('red-why far: ok');
 })().catch(e => { console.error(e); process.exit(1); });

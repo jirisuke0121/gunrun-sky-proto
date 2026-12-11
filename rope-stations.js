@@ -218,7 +218,8 @@
           n.lock = Math.max(0, n.lock - dt); const f = 1 - n.lock / RETURN_SECONDS, e = f * f * (3 - 2 * f); n.yaw = n.yaw0 + (((n.yawFrom - n.yaw0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * (1 - e); n.draw(n.from + (n.s.th0 - n.from) * e); } }
         if (c.onGround && grip < 1) grip = Math.min(1, grip + GRIP_REGEN * dt);
         showGrip();
-        if (!playing() || c.state !== 'normal' || c.onGround || assistFlight || window.skyBite?.locked || grip < GRIP_MIN) return false;
+        // かわしの技（auto-dodge.js）の飛ぶ間は綱をつかまない（12/11。鉄棒 parkour-swing.js と同じ）。
+        if (!playing() || c.state !== 'normal' || c.onGround || assistFlight || window.skyBite?.locked || window.skyAutoDodge?.flying || grip < GRIP_MIN) return false;
         for (const id in nodes) {
           const n = nodes[id], s = n.s;
           if (n.lock > 0 || !inGrab(s, c.pos) || c.vel.y < -GRAB.maxFall) continue;

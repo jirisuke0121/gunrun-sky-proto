@@ -29,11 +29,11 @@ swap('function Qa(n,t,e){if(t==="catch"&&!c.edgeJump)return;', 'function Qa(n,t,
 swap('for(const edgeId of flankJamEdges)lt.E[edgeId].jamT>ce?', 'for(const edgeId of flankJamEdges)lt.E[edgeId]?.jamT>ce?');
 // 振り子のロープ（rope-swing.js・rope-stations.js。旧市街と同じ部品）。置き場所は temple-world.js が window.SKY_ROPE_STATION_LIST に出す。
 // 渓谷のページには毎フレームの入口が無いので、鉄棒（skySwing）の前に足す（旧市街のページと同じ順）。
-swap('<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>', '<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>\n<script src="./rope-swing.js?v=20261129-ropes-v1"></script>\n<script src="./rope-stations.js?v=20261204-wood-v1"></script>');
+swap('<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>', '<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>\n<script src="./rope-swing.js?v=20261211-dodge-v1"></script>\n<script src="./rope-stations.js?v=20261211-dodge-v1"></script>');
 // 朝焼けの光と雲海（旧市街の mood.js・far-scenery.js）。エンジンの太陽の向きと外の明るさを、旧市街のページと同じく window から変えられるようにする。
 swap('kc=new P(-.45,1,.35).normalize();', 'kc=window.skySunDir=new P(-.45,1,.35).normalize();');
 swap('od.intensity=Mt(2,5,ba)', 'od.intensity=Mt(window.skyAmbient??2,5,ba)');
-swap('<script src="./rope-swing.js?v=20261129-ropes-v1"></script>', '<script type="module" src="./mood.js?v=20261129-sunrise-v1"></script>\n<script src="./dawn-clock.js?v=20261204-temple-v1"></script>\n<script type="module" src="./far-scenery.js?v=20261204-temple-v1"></script>\n<script src="./rope-swing.js?v=20261129-ropes-v1"></script>');
+swap('<script src="./rope-swing.js?v=20261211-dodge-v1"></script>', '<script type="module" src="./mood.js?v=20261129-sunrise-v1"></script>\n<script src="./dawn-clock.js?v=20261204-temple-v1"></script>\n<script type="module" src="./far-scenery.js?v=20261204-temple-v1"></script>\n<script src="./rope-swing.js?v=20261211-dodge-v1"></script>');
 // 夜明けまでの 2 分（dawn.js）：旧市街と同じく、得点の決まり（survival-score.js）のあとに読む。
 swap('<script src="./survival-score.js?v=20261129-shakeoff-v2"></script>', '<script src="./survival-score.js?v=20261129-shakeoff-v2"></script>\n<script src="./dawn.js?v=20261206-first-goal-v1"></script>');
 swap('if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;', 'if(window.skyRopeSwing?.step?.(n,{fwdIn:t,strIn:e}))return;if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;');
@@ -78,7 +78,7 @@ if (!process.env.NOSLOPEFIX) {
 }
 // 12/08：取っ手（ledge-hang.js）と追手の伝い（zombie-hang.js）を寺にも。取っ手の場所は temple-routes.js（docs/TEMPLE_ROUTES_2026-12-08.md）。
 //   エンジンの差し込み口（網の navHook・体の処理の先頭・追手の行き先・撃てない理由・下への跳びの弧）は canyon.html にある（取っ手が無ければ何もしない）。
-swap('<script src="./rope-stations.js?v=20261204-wood-v1"></script>', '<script src="./rope-stations.js?v=20261204-wood-v1"></script>\n<script src="./temple-routes.js?v=' + hashOf('temple-routes.js') + '"></script>\n<script src="./ledge-hang.js?v=' + hashOf('ledge-hang.js') + '"></script>\n<script src="./zombie-hang.js?v=' + hashOf('zombie-hang.js') + '"></script>');
+swap('<script src="./rope-stations.js?v=20261211-dodge-v1"></script>', '<script src="./rope-stations.js?v=20261211-dodge-v1"></script>\n<script src="./temple-routes.js?v=' + hashOf('temple-routes.js') + '"></script>\n<script src="./ledge-hang.js?v=' + hashOf('ledge-hang.js') + '"></script>\n<script src="./zombie-hang.js?v=' + hashOf('zombie-hang.js') + '"></script>');
 // 12/09 塔の登り（12/11 から既定。?pagodaClimb=0 で前）：両手でぶら下がる間はナイフも振らない（取っ手に noKnife が付いているときだけ。ほかの取っ手には付いていない＝前と同じ）。
 swap('ie!=="play"||["ledge","ladder","zip","hook"].includes(c.state))return;nn.cd=.45', 'ie!=="play"||["ledge","ladder","zip","hook"].includes(c.state)||window.skyLedgeHang?.holdNow?.()?.noKnife)return;nn.cd=.45');
 // 12/10 夜 塔の登り：高欄（type 'rail'。temple-world.js が塔の登りのときだけ置く）の上には着地しない・歩いて段のように上がらない。

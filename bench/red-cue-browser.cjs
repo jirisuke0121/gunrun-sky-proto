@@ -24,7 +24,7 @@ async function run(query, body, opts) {
 
 // 場面：足場の点 a（跳ぶ所）と、2.2〜3.3 m 先で 0.6〜2.2 m 高い点 b（乗れる物）。追手は a の、b と反対側 1.6 m（同じ床）で構える。
 // side：1 なら追手は a の、b の側 1.2 m（人と物の間。12/11、設計書 27.7＝前宙で越えて物の上へ）。stick：押す間スティックを倒すキー（体の前＝追手の方）。
-function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8, side = -1, stick = null }) {
+function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMin = 2.2, dMax = 3.3, clear = 2.8, side = -1, stick = null, lonely = false }) {
   const g = __game, s = __skyInternals, c = g.P, A = skyAutoDodge, P = skyParry, dt = 1 / 60, n = g.NAV.nodes;
   // 12/11：ランの時計は 60 秒で止める（16 場面で 41〜47 秒。48 場面だと 2 分を越えてランが終わり、記録の回数がランごとに 0 に戻る＝auto-dodge.js の lastRunT）。
   //   1 コマ（1/60 s）ずつ戻すだけなので、ランが変わったとは数えない。
@@ -38,9 +38,13 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8
     const a = n[i];
     for (let j = 0; j < n.length; j += 2) {
       const b = n[j], dy = b.y - a.y; if (dy < dyMin || dy > dyMax) continue;
-      const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < 2.2 || d > dMax) continue;
+      const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < dMin || d > dMax) continue;
       const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d, zd = side > 0 ? -1.2 : 1.6, zx = a.x - ux * zd, zz = a.z - uz * zd;
       if (!(g.nodeAt(zx, a.y + .1, zz) >= 0) || Math.abs(n[g.nodeAt(zx, a.y + .1, zz)].y - a.y) > .3 || (side > 0 && d < 2.8) || !s.oe(a.x, a.y + .05, a.z, .35, clear)) continue;
+      // lonely：a のまわり 4.6 m に乗れる高さの点が無い（＝近くの物へは行けない。遠い物への場面、設計書 27.9）
+      //   lonely 'away'：追手と反対の側（蹴りが探す半円）にだけ無い（＝前宙で越える段の場面、設計書 27.7）
+      if (lonely && n.some(m => { const h = m.y - a.y, md = Math.hypot(m.x - a.x, m.z - a.z); if (h < .4 || h > 4.2 || md >= 4.6) return false;
+        return lonely !== 'away' || ((m.x - a.x) * ux + (m.z - a.z) * uz) * side <= .1 * md; })) continue;
       pairs.push({ a, ux, uz }); break;
     }
   }
@@ -62,6 +66,8 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8
       const cls = { orange: null, red: null };
       for (let i = 0; i < 40 && !(Z.atkT <= until); i++) {
         if (!air) { c.pos.set(q.a.x, q.a.y, q.a.z); c.vel.set(0, 0, 0); }
+        // 追手が人と物の間にいる場面（side 1）は、押すまで追手もその場に留める（1.2 m から歩いて人をすり抜け、反対側へ回ってしまう）。
+        if (side > 0) { Z.pos.set(q.a.x + q.ux * 1.2, q.a.y, q.a.z + q.uz * 1.2); Z.vel.set(0, 0, 0); }
         step();
         const e = document.getElementById('parrySense');
         if (e && !e.hidden) { const k = e.classList.contains('red') ? 'red' : 'orange'; cls[k] = cls[k] || [...e.classList].join(' '); }
@@ -72,11 +78,11 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8
       const note = document.getElementById('redWhyNote');
       const wished = !!JSON.parse(document.body.dataset.skyAutoDodge || '{}').wished;
       if (stick) g.keys[stick] = false;
-      const fl = A.flight, kind = fl?.kind || null, red = !!fl?.red, up = !!fl?.up, planY = fl?.landY ?? null;
+      const fl = A.flight, kind = fl?.kind || null, red = !!fl?.red, up = !!fl?.up, planY = fl?.landY ?? null, tierPick = fl ? A.lastChoice?.tier ?? null : null, total = fl ? +fl.total.toFixed(2) : null;
       const stunStart = +Z.stun.toFixed(2);
       let landed = -1; for (let i = 0; i < 300; i++) { step(); if (!A.flying && c.onGround) { landed = i; break; } }
-      const y = c.pos.y;
-      res.push({ at: [+q.a.x.toFixed(1), +q.a.y.toFixed(1), +q.a.z.toFixed(1)], tierBefore, lastTier: P.lastTier, kind, red, up, dy: +(y - q.a.y).toFixed(2), landed, life: c.life,
+      const y = c.pos.y, moved = +Math.hypot(c.pos.x - q.a.x, c.pos.z - q.a.z).toFixed(2);
+      res.push({ tierPick, total, moved, toward: +(((c.pos.x - q.a.x) * q.ux + (c.pos.z - q.a.z) * q.uz) * side).toFixed(2), zAt: +(((Z.pos.x - q.a.x) * q.ux + (Z.pos.z - q.a.z) * q.uz) * side).toFixed(2), at: [+q.a.x.toFixed(1), +q.a.y.toFixed(1), +q.a.z.toFixed(1)], tierBefore, lastTier: P.lastTier, kind, red, up, dy: +(y - q.a.y).toFixed(2), landed, life: c.life,
         node: g.nodeAt(c.pos.x, y + .1, c.pos.z) >= 0, stunStart, cls, last: P.last, state: c.state, plan: planY === null ? null : +(planY - q.a.y).toFixed(2),
         why: rw?.why ?? null, obj: rw?.obj ?? null, wished, zStun: +Z.stun.toFixed(2), zMoved: +Math.hypot(Z.pos.x - (q.a.x - q.ux * (side > 0 ? -1.2 : 1.6)), Z.pos.z - (q.a.z - q.uz * (side > 0 ? -1.2 : 1.6))).toFixed(2), note: rw && note ? note.textContent : null });
     }
@@ -148,17 +154,37 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMax = 3.3, clear = 2.8
   // 8 追手の側の物へ（12/11、設計書 27.7。本人「前にしか障害物ないなら前宙とかにした方がいいのでは」「アナログパッドの向きに応じて」）：
   //   追手が人と物の間にいる場面で、床で赤 → 蹴らずに、追手の肩に手をついて前宙で越え（kind over）、その先の物の上へ。噛まれない・経路の点がある。
   //   スティックを追手の方（＝物の方）へ倒して押しても同じ（行きたい向きに数える）。?redOver=0 は前（越えない）。
-  { const ov = await run('', scenes, { tries: Math.max(tries, 24), modes: ['ground-red'], side: 1, stick: 'KeyW' });
+  { const ov = await run('', scenes, { tries: Math.max(tries, 24), modes: ['ground-red'], side: 1, stick: 'KeyW', lonely: 'away' });
     const O = ov.r.out['ground-red'], Oup = O.filter(x => x.kind === 'over' && x.up);
     console.log(`  追手の側の物（組 ${ov.r.pairs}）：${JSON.stringify({ n: O.length, over: Oup.length, kickUp: O.filter(x => x.kind === 'kick' && x.up).length, dy: Oup.map(x => x.dy), wished: Oup.filter(x => x.wished).length })}`);
     console.log(`  理由（追手の側）：${JSON.stringify(whyOf(O))}`);
     assert.ok(Oup.length >= 3, `床で赤：追手の側の物へ前宙で越えて乗る（${Oup.length}）`);
     for (const x of Oup) assert.ok(x.red && x.lastTier === 'red' && x.landed >= 0 && x.life === 3 && x.node && x.dy > .4 && x.dy < 4.1 && x.why === 'ok', `越えて噛まれずに着地・経路の点がある ${JSON.stringify(x)}`);
-    assert.ok(Oup.filter(x => x.wished).length >= Oup.length * .6, 'スティックの向きの物へ（行きたい向きに数える）');
+    // 12/11 夜（設計書 27.9）：赤の行き先は位置で決まり、スティックは見ない（倒していても同じ物へ）。
+    assert.ok(Oup.every(x => !x.wished && x.tierPick === 'over'), `位置で決まる（スティックは数えない・前宙の段） ${JSON.stringify(Oup.map(x => [x.wished, x.tierPick]))}`);
     assert.ok(Oup.every(x => x.stunStart > 2), `越えられた追手もよろける ${JSON.stringify(Oup.map(x => x.stunStart))}`);
     assert.deepEqual(ov.errors, [], 'ページのエラーなし（追手の側）');
     const off = await run('&redOver=0', scenes, { tries: Math.max(tries, 24), modes: ['ground-red'], side: 1 });
     assert.ok(off.r.out['ground-red'].every(x => x.kind !== 'over' || !x.red || !x.up), '?redOver=0 は越えて物の上へ乗らない'); }
+  // 9 遠い物へ（12/11 夜、設計書 27.9。本人「近くに乗れる範囲で障害物がないなら、ゾンビの頭を蹴り上げてバク宙でより遠くに飛べたり、頭を踏み台に前宙して飛び乗れたり」）：
+  //   まわり 4.6 m に乗れる物が無く、4.8〜6.3 m 先にある場面。追手と反対の物へ＝頭を蹴ってバク宙（farKick）、追手の向こうの物へ＝頭を踏んで前宙（farStep）。
+  //   噛まれない・物の上・経路の点がある・近くの技より遠くへ飛ぶ・横の速さは 6 m/s 以下。?redFar=0 は遠くへ飛ばない。
+  for (const [side, tier, kind] of [[-1, 'farKick', 'kick'], [1, 'farStep', 'crowd']]) {
+    const far = await run('', scenes, { tries: Math.max(tries, 32), modes: ['ground-red'], dyMin: .5, dyMax: 3.6, dMin: 4.8, dMax: 6.3, clear: 4.6, side, lonely: true });
+    const F = far.r.out['ground-red'], Fup = F.filter(x => x.tierPick === tier);
+    console.log(`  遠い物（${tier}・組 ${far.r.pairs}）：${JSON.stringify({ n: F.length, far: Fup.length, tiers: F.reduce((m, x) => { m[x.tierPick] = (m[x.tierPick] || 0) + 1; return m; }, {}), moved: Fup.map(x => x.moved), total: Fup.map(x => x.total), dy: Fup.map(x => x.dy) })}`);
+    assert.ok(Fup.length >= 3, `床で赤：遠い物へ（${tier} ${Fup.length}）`);
+    for (const x of Fup) assert.ok(x.kind === kind && x.red && x.up && x.landed >= 0 && x.life === 3 && x.node && x.dy > .4 && x.dy < 4.1 && x.moved > 4.4 && x.moved < 7.2 && x.why === 'ok', `遠い物の上へ噛まれずに着地 ${JSON.stringify(x)}`);
+    // 計画した面に着く（弧が途中の屋根の角をかすめて、そこへ着地しない。auto-dodge.js の skim）。
+    for (const x of Fup) assert.ok(Math.abs(x.dy - x.plan) < .3, `計画した面に着く ${JSON.stringify(x)}`);
+    for (const x of Fup) assert.ok(x.moved / x.total <= 6.05, `横の速さは 6 m/s 以下 ${JSON.stringify([x.moved, x.total])}`);
+    assert.ok(Fup.every(x => x.stunStart > 2), `蹴られた・踏まれた追手もよろける ${JSON.stringify(Fup.map(x => x.stunStart))}`);
+    // 技が出た場面は、どの段でも噛まれない・着地する（技が出なかった場面＝合図が赤にならなかった組は数えない。ほかの節と同じ）。
+    for (const x of F) if (x.kind) assert.ok(x.life === 3 && x.landed >= 0, `遠い物の場面で噛まれない・落ちない ${JSON.stringify(x)}`);
+    assert.deepEqual(far.errors, [], `ページのエラーなし（${tier}）`);
+    const off = await run('&redFar=0', scenes, { tries: Math.max(tries, 32), modes: ['ground-red'], dyMin: .5, dyMax: 3.6, dMin: 4.8, dMax: 6.3, clear: 4.6, side, lonely: true });
+    assert.ok(off.r.out['ground-red'].every(x => !/^far/.test(x.tierPick || '')), '?redFar=0 は遠くへ飛ばない');
+  }
   // 5 1 段（前）
   const one = await run('&parryRed=0', scenes, { tries: 3, modes: ['ground-red'] });
   const c1 = one.r.out['ground-red'].map(x => x.cls);
