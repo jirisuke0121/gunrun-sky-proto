@@ -12,9 +12,9 @@
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('templeRoutes') : (typeof process !== 'undefined' && process.env && process.env.TEMPLE_ROUTES) || null;
   const ON = q !== '0';
   // 12/09 試作 ?pagodaLook=1：見た目の桁と斗（下の「見た目」）を出さない。temple-world.js が、縁の框（建物の朱）と柱の頭の組物として描く。取っ手・道のデータは同じ。
-  // 12/09 塔の登り（?pagodaClimb=1。Node は TEMPLE_PAGODA_CLIMB=1。既定は前のまま）：切り欠きごとに「縁の框 → 高欄の架木 → 伝う／角を回る → 高欄の切れ目で登り切る」。
+  // 12/09 塔の登り（12/11 から既定。?pagodaClimb=0 で前、Node は TEMPLE_PAGODA_CLIMB=0）：切り欠きごとに「縁の框 → 高欄の架木 → 伝う／角を回る → 高欄の切れ目で登り切る」。
   //   下の CLIMB と temple-world.js（高欄の当たり・見た目）が同じ旗を読む。docs/PAGODA_CLIMB_2026-12-09.md
-  const CLIMB = ON && ((typeof location !== 'undefined' ? new URLSearchParams(location.search).get('pagodaClimb') : (typeof process !== 'undefined' && process.env && process.env.TEMPLE_PAGODA_CLIMB)) || '') === '1';
+  const CLIMB = ON && ((typeof location !== 'undefined' ? new URLSearchParams(location.search).get('pagodaClimb') : (typeof process !== 'undefined' && process.env && process.env.TEMPLE_PAGODA_CLIMB)) || '') !== '0';
   const LOOK = CLIMB ? 1 : ON && typeof location !== 'undefined' ? +new URLSearchParams(location.search).get('pagodaLook') || 0 : 0;   // 塔の登りは見た目（?pagodaLook=1）と一組
   // 塔の取っ手で「後ろ＋ジャンプ」（12/09）：ふつうの後ろ跳び（外へ 6.2・上へ 5.6 m/s＝向かいの壁へ跳ぶ技）だと、奥行き 1.5 m の縁を越えて塔から落ち、
   // 登った分を全部失った。塔には向かいの壁が無いので、跳ばずに真下の縁へ降りる（しゃがみで離すのと同じ）。

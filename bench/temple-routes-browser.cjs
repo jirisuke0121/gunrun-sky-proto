@@ -1,11 +1,11 @@
 // 寺の経路（temple-routes.js・R1 五重塔）を実ゲームの物理で確かめる。docs/TEMPLE_ROUTES_2026-12-08.md
 //   node bench/temple-routes-browser.cjs
 // 1) ?templeRoutes=0 は前の形（外の木の階段 3 本あり・取っ手 0・追手の取っ手の辺 0）
-// 2) 既定：階段なし・取っ手 4 本・追手の取っ手の辺（行き・帰り）が網を作る途中で確保され、外れ 0。見た目が付く
+// 2) ?pagodaClimb=0（12/11 まで の既定）：階段なし・取っ手 4 本・追手の取っ手の辺（行き・帰り）が網を作る途中で確保され、外れ 0。見た目が付く
 // 3) 人がキー入力だけで 初層 → 二層 → 三層 → 四層 → 頂 を登る（各切り欠きで跳んで軒の桁をつかみ、登り切る）
 // 4) 取っ手を使わずに頂へは着かない（四層の縁から最上の軒へ。?templeRoutes=0 で同じ跳び）
 // 5) 初層に置いた追手が、軒の桁を伝って上の層へ上がってくる（取っ手の辺を使う）
-// 6) ?pagodaClimb=1（試作。docs/PAGODA_CLIMB_2026-12-09.md）：初層〜三層は 框 → 高欄の架木 → 親柱の脇で越える の連なり（軒の桁の代わり）。
+// 6) 既定（12/11 から。前は ?pagodaClimb=1 の試作。docs/PAGODA_CLIMB_2026-12-09.md）：初層〜三層は 框 → 高欄の架木 → 親柱の脇で越える の連なり（軒の桁の代わり）。
 //    12/10 夜 2：框と架木は切り欠きの 3 辺とも（層ごとに 6 本）・人の通れない高欄の切れ目（切れ目の取っ手 pg*-gap は無い）。
 //    前へ倒したままで各層を登り切る・追手の取っ手の辺の外れ 0・追手が初層から二層へ
 const { open } = require('../tools/temple/harness.cjs');
@@ -87,9 +87,9 @@ const climbChain = () => {
     check(top0 === 0, '取っ手なしでは四層の縁から頂に着かない', `${top0}/6`);
     check(!errors.length, 'エラーなし（前の形）', errors.slice(0, 3).join(' | ')); await close();
   }
-  const { page, errors, close } = await open({ query: '&autoDodge=0&campRush=0', port: 8852 });
+  const { page, errors, close } = await open({ query: '&pagodaClimb=0&autoDodge=0&campRush=0', port: 8852 });
   await page.evaluate(setup); const f = await page.evaluate(facts);
-  check(f.stairs === 0 && f.holds === 4 && f.built.length === 4, '既定：階段なし・取っ手 4 本', JSON.stringify(f));
+  check(f.stairs === 0 && f.holds === 4 && f.built.length === 4, '?pagodaClimb=0：階段なし・取っ手 4 本', JSON.stringify(f));
   check(f.hang.edges >= 8 && f.hang.rejected === 0, '追手の取っ手の辺が網を作る途中で確保される（行き・帰り、外れ 0）', JSON.stringify(f.hang));
   check(f.dress > 0, '軒の桁と組物の見た目', 'meshes ' + f.dress);
   const legs = await page.evaluate(climb);
@@ -97,23 +97,23 @@ const climbChain = () => {
   await page.evaluate(setup);
   const ch = await page.evaluate(chaser);
   check(ch.upAt !== null && ch.started > 0, '追手が初層から軒の桁を伝って二層へ', JSON.stringify(ch));
-  check(!errors.length, 'エラーなし', errors.slice(0, 3).join(' | '));
+  check(!errors.length, 'エラーなし（?pagodaClimb=0）', errors.slice(0, 3).join(' | '));
   await close();
   {
-    const { page, errors, close } = await open({ query: '&pagodaClimb=1&autoDodge=0&campRush=0', port: 8853 });
+    const { page, errors, close } = await open({ query: '&autoDodge=0&campRush=0', port: 8853 });
     await page.evaluate(() => { const r = __game.debug.renderer; r.render = () => {}; r.clear = () => {}; });
     await page.evaluate(setup); const f = await page.evaluate(facts);
     const climbIds = (await page.evaluate(() => (window.SKY_HANG_HOLDS || []).map(h => h.id)));
     const pg = climbIds.filter(id => /^pg[123]-/.test(id));
     check(f.stairs === 0 && f.built.length === 1 && pg.length === 18 && !pg.some(id => /gap/.test(id)) && [1, 2, 3].every(t => pg.filter(id => id.startsWith('pg' + t + '-rim')).length === 3),
-      '?pagodaClimb=1：初層〜三層は 框 3 辺・架木 3 辺（18 本。切れ目の取っ手なし）、頂の軒は前のまま', JSON.stringify({ ...f, climbIds }));
-    check(f.hang.edges >= 8 && f.hang.rejected === 0, '?pagodaClimb=1：追手の取っ手の辺（外れ 0）', JSON.stringify(f.hang));
+      '既定：初層〜三層は 框 3 辺・架木 3 辺（18 本。切れ目の取っ手なし）、頂の軒は前のまま', JSON.stringify({ ...f, climbIds }));
+    check(f.hang.edges >= 8 && f.hang.rejected === 0, '既定：追手の取っ手の辺（外れ 0）', JSON.stringify(f.hang));
     const legs = await page.evaluate(climbChain);
-    for (const l of legs) check(l.ok, '?pagodaClimb=1：前へ倒したまま登り切る ' + l.id, JSON.stringify(l));
+    for (const l of legs) check(l.ok, '既定：前へ倒したまま登り切る ' + l.id, JSON.stringify(l));
     await page.evaluate(setup);
     const ch = await page.evaluate(chaser);
-    check(ch.upAt !== null && ch.started > 0, '?pagodaClimb=1：追手が初層から連なりを伝って二層へ', JSON.stringify(ch));
-    check(!errors.length, 'エラーなし（?pagodaClimb=1）', errors.slice(0, 3).join(' | '));
+    check(ch.upAt !== null && ch.started > 0, '既定：追手が初層から連なりを伝って二層へ', JSON.stringify(ch));
+    check(!errors.length, 'エラーなし（既定）', errors.slice(0, 3).join(' | '));
     await close();
   }
   console.log(fail.length ? `\n${fail.length} 件の不合格` : '\nすべて合格'); process.exit(fail.length ? 1 : 0);

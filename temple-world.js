@@ -11,11 +11,11 @@
   //   胴の柱を全部の面に・腰壁を柱と長押の壁に・取っ手の桁を縁の框（朱）と柱の頭の組物に・胴の頭の帯を木の色に（登れない壁に「朱の横木」を残さない）・四層の柱を 1 間の壁に・張り出しを根太と持ち送りの舞台に。
   //   ?pagodaBand=red で胴の頭の帯だけ朱のまま（見比べ用）。docs/TEMPLE_PAGODA_LOOK_2026-12-09.md
   const LOOKQ = k => (typeof location !== 'undefined' && new URLSearchParams(location.search).get(k)) || (typeof process !== 'undefined' && process.env && process.env['TEMPLE_' + k.replace(/[A-Z]/g, c => '_' + c).toUpperCase()]) || '';
-  // 12/09 塔の登り（?pagodaClimb=1。Node は TEMPLE_PAGODA_CLIMB=1。既定は前のまま）：切り欠きの縁に高欄（当たり）と、人だけ縁を直につかめない範囲。
+  // 12/09 塔の登り（12/11 から既定。?pagodaClimb=0 で前、Node は TEMPLE_PAGODA_CLIMB=0）：切り欠きの縁に高欄（当たり）と、人だけ縁を直につかめない範囲。
   //   取っ手と道は temple-routes.js（同じ旗）。見た目は ?pagodaLook=1 と一組（旗が立てば LOOK も立つ）。docs/PAGODA_CLIMB_2026-12-09.md
-  const CLIMB = ROUTES && LOOKQ('pagodaClimb') === '1';
+  const CLIMB = ROUTES && LOOKQ('pagodaClimb') !== '0';
   const LOOK = ROUTES ? (CLIMB ? 1 : +LOOKQ('pagodaLook') || 0) : 0, LOOK_BAND_RED = LOOKQ('pagodaBand') === 'red';
-  // 12/11 試作 ?climbEntry=1（?pagodaClimb=1 のときだけ）：各層の登り始めを、物で見せる（矢印・画面の表示は足さない）。
+  // 12/11 試作 ?climbEntry=1（塔の登りのときだけ）：各層の登り始めを、物で見せる（矢印・画面の表示は足さない）。
   //   本人「階段を外して縁につかまる仕様にしたことで、初見だとどこから登ればいいかわからない」。登り始めの柱の間に、框の真下の床の敷石（見た目だけ）と、
   //   その両脇に橙の垂れ布（町の決まり：黄・橙＝目印だけ）。当たりは何も足さない。
   //   ENTRY_BAYS：[層の床の高さ, 面（box の座標）, 外向き, 柱の間の中心（面に沿う座標）]
