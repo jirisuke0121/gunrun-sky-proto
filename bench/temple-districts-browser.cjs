@@ -1,7 +1,7 @@
 // 暁鐘の寺の区域ごとの景観（12/10、temple-world.js の DISTRICTS・temple-dress.js の ZONES。docs/TEMPLE_DISTRICTS_2026-12-10.md）。
 //   見た目だけの変更なので、確かめるのは：
-//   12/10 夜：試作なので既定は前の見た目。?districts=1 のときだけ区域が入る（既定では何も作らない・塗らない）。
-//   (1) 当たり・仕掛けのデータが、既定と ?districts=1 で 1 つも違わない（Node で同じデータを 2 回作って比べる）
+//   12/11：既定にした。?districts=0 のときは区域を入れない（何も作らない・塗らない）。以下の「既定」は ?districts=0 のこと。
+//   (1) 当たり・仕掛けのデータが、既定と ?districts=0 で 1 つも違わない（Node で同じデータを 2 回作って比べる）
 //   (2) 飾り（temple-dress-district。材質 1 つ・6 つまでの区画）の三角形は上限以内。蝋燭・風鐸・墓が置かれている。既定では作らない
 //   (3) 区域の塗りが材質に入っている（シェーダーのエラーが出ない）
 //   (4) 区域の中の固定の視点で、夜の「暗い画素（輝度 40 未満）」と「白く飛んだ画素（235 以上）」が前より増えていない
@@ -10,7 +10,7 @@
 //   node bench/temple-districts-browser.cjs     （Playwright。tools/temple/harness.cjs のサーバーを使う）
 const assert = require('node:assert/strict'), crypto = require('node:crypto'), path = require('node:path'); const { open } = require('../tools/temple/harness.cjs');
 const worldFile = path.resolve(__dirname, '../temple-world.js');
-const dataHash = off => { if (off) delete process.env.TEMPLE_DISTRICTS; else process.env.TEMPLE_DISTRICTS = '1'; delete require.cache[worldFile]; const { MAP } = require(worldFile);
+const dataHash = off => { if (off) process.env.TEMPLE_DISTRICTS = '0'; else delete process.env.TEMPLE_DISTRICTS; delete require.cache[worldFile]; const { MAP } = require(worldFile);
   return [MAP.solids.length, crypto.createHash('sha1').update(JSON.stringify([MAP.solids.map(s => [s.id, s.e0, s.e1, s.n0, s.n1, s.h0, s.h1, s.type, s.kind, !!s.hidden]), MAP.ladders, MAP.zips, MAP.bars, MAP.hooks, MAP.ropes, MAP.pads, MAP.barrels, MAP.starts])).digest('hex'), !!MAP.districts]; };
 // [名前, 目 (E,N,H), 見る先 (E,N,H)]：西の帯・北西の庭・中庭・枯山水・墓の列・裏山の段
 const VIEWS = [['west', [-10.5, 36, 1.7], [-20, 30, 4.5]], ['northwest', [15, 41.3, 1.7], [-2, 50, 4]], ['court', [27, 20.5, 1.7], [36, 30, 3.5]], ['garden', [52, 13, 1.7], [72, 12, 1.5]], ['graves', [78.5, 41.6, 1.5], [84, 43, 0.6]], ['terrace', [77.5, 44.6, 4.0], [88, 47, 2.8]]];
@@ -39,9 +39,9 @@ async function measure(query) {
 }
 (async () => {
   const on = dataHash(false), off = dataHash(true); delete process.env.TEMPLE_DISTRICTS;
-  assert.equal(on[1], off[1], '当たり・仕掛けのデータは、既定と ?districts=1 で同じ'); assert.ok(on[2] && !off[2], '?districts=1 で区域の表があり、既定では無い');
-  const a = await measure('&districts=1'), b = await measure('');
-  assert.deepEqual(a.errors, [], 'エラーなし（?districts=1）: ' + a.errors.join(' | ')); assert.deepEqual(b.errors, [], 'エラーなし（既定）: ' + b.errors.join(' | '));
+  assert.equal(on[1], off[1], '当たり・仕掛けのデータは、既定と ?districts=0 で同じ'); assert.ok(on[2] && !off[2], '既定で区域の表があり、?districts=0 では無い');
+  const a = await measure(''), b = await measure('&districts=0');
+  assert.deepEqual(a.errors, [], 'エラーなし（既定）: ' + a.errors.join(' | ')); assert.deepEqual(b.errors, [], 'エラーなし（?districts=0）: ' + b.errors.join(' | '));
   assert.ok(a.r.mesh >= 1 && a.r.mesh <= 6, '飾りは 6 つまでの区画: ' + a.r.mesh); assert.ok(a.r.tris > 3000 && a.r.tris <= TRI_LIMIT, `飾りの三角形 ${a.r.tris}（上限 ${TRI_LIMIT}）`);
   assert.ok(a.r.stat && a.r.stat.candles >= 60 && a.r.stat.bells >= 8 && a.r.stat.graves >= 30, '蝋燭・風鐸・墓がある: ' + JSON.stringify(a.r.stat));
   assert.ok(a.r.stat.lanterns >= 20 && a.r.stat.gold && a.r.stat.gold.bands >= 100 && a.r.stat.gold.lips >= 60, '中央の金（釣灯籠・柱の金具・軒先）がある: ' + JSON.stringify(a.r.stat));
