@@ -66,12 +66,12 @@ const file = arg('page', 'index.html'), port = +arg('port', 8874), tries = +arg(
       assert.ok(x.landed >= 0 && x.life === 3, `噛まれずに着地 ${JSON.stringify(x)}`);
       assert.ok(x.node, `着地点に追手の経路の点がある（安全地帯にしない） ${JSON.stringify(x)}`);
       assert.ok(x.stun > 1, `相手はよろける ${JSON.stringify(x)}`);
-      assert.ok(x.gaugeAfter < .05 && x.last === 'air', `ゲージは空になる ${JSON.stringify(x)}`);
+      assert.ok(x.gaugeAfter > .95 && x.last === 'air', `赤で決めたらゲージは減らない（12/11、赤の待ちは 0。オレンジは空になる） ${JSON.stringify(x)}`);
       assert.ok(x.big || x.beats > 0, `スローが掛かる ${JSON.stringify(x)}`);
     }
     assert.ok(ups.length >= 3, `乗れる物へ着地する（${ups.length}）`);
     for (const x of ups) assert.ok(x.dy > .4 && x.dy < 4.1, `乗れる物の高さ ${JSON.stringify(x)}`);
-    if (r.res.at(-1)?.kicked) assert.ok(gauge && gauge.label === 'かわし' && !gauge.ready, `スキル欄の左のゲージ「かわし」が減って見える ${JSON.stringify(gauge)}`);
+    if (r.res.at(-1)?.kicked) assert.ok(gauge && gauge.label === 'かわし', `スキル欄の左のゲージ「かわし」がある ${JSON.stringify(gauge)}`);
     assert.deepEqual(errors.filter(e => !/favicon|Failed to load resource/.test(e)), [], 'ページのエラーなし');
     if (out) fs.writeFileSync(out, JSON.stringify(ups.map(x => x.at), null, 1));
     console.log('air-kick-browser: ok');

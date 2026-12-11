@@ -12,7 +12,8 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sp
 const file = arg('page', 'index.html'), port = +arg('port', 8878);
 
 (async () => {
-  const { page, errors, close } = await open({ page: file, port, query: '&campRush=0&redWhy=1', difficulty: 'normal' });
+  // 12/11 から赤で合わせた後は待ちなし。ここは待ち（灰色）の間に噛まれる経路を見る検査なので、赤にも待ちを付ける（`?parryRedCool=3`＝前）。
+  const { page, errors, close } = await open({ page: file, port, query: '&campRush=0&redWhy=1&parryRedCool=3', difficulty: 'normal' });
   try {
     await page.waitForFunction(() => window.skyAutoDodge && window.skyParry && __skyInternals.Jt.some(z => !z.dead));
     await page.evaluate(() => { const r = __game.debug.renderer; r.render = () => {}; r.clear = () => {}; });
