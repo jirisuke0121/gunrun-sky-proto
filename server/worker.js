@@ -119,6 +119,11 @@ async function receive(req, env, cors, origin, allowed) {
   a.environment=validateEnvironment(a.environment)||{};
   const geo=req.cf?.country;
   a.country=typeof geo==='string' && /^[A-Z]{2}$/.test(geo) && geo!=='XX'?geo:null;
+  // Region (prefecture in Japan) is only the Cloudflare IP-geo guess from the direct request; it stays in the
+  // stored run JSON (admin-only), never from the body and never in public responses. Old runs have none.
+  const regionOf=v=>typeof v==='string' && v.length>0 && v.length<=64 && /^[\p{L}\p{N} .'\-]+$/u.test(v)?v:null;
+  a.region=regionOf(req.cf?.region);
+  a.regionCode=regionOf(req.cf?.regionCode);
   if (a.ghost != null) {
     const ghost = validateGhost(a.ghost, recordMap(a), a.t);
     if (!ghost) a.replayError = 'bad_ghost';

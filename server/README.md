@@ -1,5 +1,9 @@
 # プレイ記録サーバー（Cloudflare Workers + D1）
 
+## 2026-12-12：都道府県（地域）の保存
+
+記録の受信時に、Cloudflareが付ける `request.cf.region`（日本では都道府県名、例 Kanagawa）と `regionCode`（例 14）を、保存する記録のJSON（`runs.json` の `$.region`・`$.regionCode`）へ入れる。IPからの推定なので VPN・モバイル回線では外れる。ゲームからの本文の値は使わず上書きする。公開APIには出さない（管理用の `/run/:id` のみ）。D1のスキーマ変更はなし＝Workerを `cd server && npx wrangler deploy` するだけ。過去の記録には入らない。県別に見るには `json_extract(json,'$.region')`。
+
 ## 2026-11-28：パラグライダー開幕の規則v16
 
 `corridor-balanced-score-v16`へ移行。得点配分はv14・v15と同じで、開幕が「飛行機→パラグライダーで好きな場所に着地」になり、生存時間と追跡が着地から始まり、開幕の武器箱がゾンビの多い場所に置かれるため順位を分離。キャッシュ済みv15の保存・検証・順位・ゴーストは維持する（許可の一覧にv15を足した）。DBスキーマ変更なし。Workerを先に更新し、GET /のrankedRulesがv16であることを確認してからPagesを公開する。
