@@ -76,7 +76,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     const { Jt } = __skyInternals, live = Jt.filter(e => !e.dead && !e.stalker);
     for (const e of live) { e.pos.set(e.pos.x + 400, -60, e.pos.z + 400); e.stun = 99; } // out of the way
     window.__srZ = {};
-    return list.map((p, i) => { const e = live[i]; if (e) window.__srZ[Jt.indexOf(e)] = e; if (!e) return -1; e.pos.set(p[0], p[1], p[2]); e.vel.set(0, 0, 0); e.stun = 99; e.act = p[3] === 'ladder' ? { kind: 'ladder', e: .31, sx: p[0], sy: p[1], sz: p[2], fx: p[0], fz: p[2], tx: p[0], ty: p[1] + 6, tz: p[2], L: { y0: p[1], y1: p[1] + 6, nx: 0, nz: 1 } } : null; e.boss = !!p[4]; if (p[4]) { e.hp = e.maxHp = 60; } return Jt.indexOf(e); });
+    return list.map((p, i) => { const e = live[i]; if (e) window.__srZ[Jt.indexOf(e)] = e; if (!e) return -1; e.pos.set(p[0], p[1], p[2]); e.vel.set(0, 0, 0); e.stun = 99; e.spawnT = 0; /* a zombie that has just spawned cannot be a target (sniper.js alive()) */ e.act = p[3] === 'ladder' ? { kind: 'ladder', e: .31, sx: p[0], sy: p[1], sz: p[2], fx: p[0], fz: p[2], tx: p[0], ty: p[1] + 6, tz: p[2], L: { y0: p[1], y1: p[1] + 6, nx: 0, nz: 1 } } : null; e.boss = !!p[4]; if (p[4]) { e.hp = e.maxHp = 60; } return Jt.indexOf(e); });
   }, list);
   const frames = (page, n = 1) => (process.env.TRACE && console.log('frames', n, new Error().stack.split('\n')[2].trim()), page.evaluate(n => { for (let i = 0; i < n; i++) __game.frameOnce(1 / 60); return JSON.parse(document.body.dataset.skySniper || '{}'); }, n));
   const press = page => (process.env.TRACE && console.log('press'), page.evaluate(() => { __easyWeaponPort.trigger(true); __easyWeaponPort.trigger(false); }));
@@ -229,11 +229,11 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     assert.equal(st.state, 'off', 'a chaser within 5 m: no scope'); assert.equal(st.snaps, 1); assert.equal(st.ammo, 2);
     assert.ok((await zinfo(page, ids[1])).dead, 'the near one is down'); assert.ok(!(await zinfo(page, ids[0])).dead, 'not the far one');
     assert.equal(await page.evaluate(() => window.skyTimeScale(1 / 60)), 1, 'no slow');
-    ids = await place(page, [[...at(B.d)], [...at(3.5, 2, s.pos[1])]]);
+    ids = await place(page, [[...at(3.5, 2, s.pos[1])]]);   // one near chaser is enough (how many are alive depends on the game's random order)
     await press(page); st = await frames(page, 1);
     assert.equal(st.state, 'off'); assert.equal(st.snaps, 1, 'within 0.8 s the press is swallowed (no scope either)');
     st = await frames(page, 90); await press(page); st = await frames(page, 1);
-    assert.equal(st.snaps, 2, 'after the cool-down it fires again'); assert.ok((await zinfo(page, ids[1])).dead);
+    assert.equal(st.snaps, 2, 'after the cool-down it fires again'); assert.ok((await zinfo(page, ids[0])).dead);
     ids = await place(page, [[...at(B.d)]]);
     await frames(page, 50); await press(page); st = await frames(page, 8);
     assert.equal(st.state, 'on', 'nobody near: scope as before');

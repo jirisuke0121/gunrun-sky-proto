@@ -111,12 +111,20 @@ export function createWeaponDrops(sky, game) {
   const pillarGeometry = new T.Cylinder(PILLAR_RADIUS, PILLAR_RADIUS, PILLAR_HEIGHT, 8), glowGeometry = new T.Cylinder(PILLAR_GLOW_RADIUS, PILLAR_GLOW_RADIUS, PILLAR_HEIGHT, 10);
   const crateMaterial = new T.Standard({ color: 0x303b3c, roughness: .8 });
   // SR pillar bands (one texture for every crate that is SR): navy / white, repeated along the 60 m pillar.
-  let stripes = null;
-  try {
-    const canvas = document.createElement('canvas'); canvas.width = 2; canvas.height = 16;
-    const g = canvas.getContext('2d'); g.fillStyle = '#10162a'; g.fillRect(0, 0, 2, 8); g.fillStyle = '#ffffff'; g.fillRect(0, 8, 2, 8);
-    stripes = new T.CanvasTexture(canvas); stripes.wrapS = stripes.wrapT = 1000; stripes.colorSpace = 'srgb'; stripes.repeat.set(1, PILLAR_HEIGHT / 1.2);
-  } catch { stripes = null; }
+  // Made the first time an SR crate lands, NOT at load: a three.js texture draws a uuid from Math.random(), which would move
+  // the game's random order for every player (and the measuring tools, which never get SR) -- found 12/12 when bench/red-cue-browser.cjs
+  // (temple, 48 scenes) went from 35 to 34 on the floor and failed in CI.
+  let stripes = null, stripesTried = false;
+  const stripeTexture = () => {
+    if (stripesTried) return stripes;
+    stripesTried = true;
+    try {
+      const canvas = document.createElement('canvas'); canvas.width = 2; canvas.height = 16;
+      const g = canvas.getContext('2d'); g.fillStyle = '#10162a'; g.fillRect(0, 0, 2, 8); g.fillStyle = '#ffffff'; g.fillRect(0, 8, 2, 8);
+      stripes = new T.CanvasTexture(canvas); stripes.wrapS = stripes.wrapT = 1000; stripes.colorSpace = 'srgb'; stripes.repeat.set(1, PILLAR_HEIGHT / 1.2);
+    } catch { stripes = null; }
+    return stripes;
+  };
   const materials = TYPES.map(type => {
     const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 96;
     const ctx = canvas.getContext('2d'); ctx.font = '800 54px system-ui'; ctx.textAlign = 'center';
@@ -349,7 +357,7 @@ export function createWeaponDrops(sky, game) {
     const playing = !window.skyPracticeMode && sky.modeRef() === 'play' && !z.over && !z.mission;
     root.visible = playing;
     const active = items.filter(i => i.node);
-    if (stripes) stripes.offset.y = 1 - elapsed * .8 % 1;   // the bands climb (about 1 m/s)
+    if (stripes && items.some(i => i.striped)) stripes.offset.y = 1 - elapsed * .8 % 1;   // the bands climb (about 1 m/s)
     for (const item of items) {
       item.group.visible = !!item.node;
       if (!item.node) continue;
@@ -361,9 +369,9 @@ export function createWeaponDrops(sky, game) {
       const near = Math.min(1, Math.max(PILLAR_NEAR_FADE, (Math.hypot(item.node.x - c.pos.x, item.node.z - c.pos.z) - PILLAR_NEAR) / (PILLAR_FAR - PILLAR_NEAR)));
       const look = TYPES[item.type], [speed, depth] = look.pulse || [1.6, .18], wide = look.wide || 1;
       if (item.pillar.scale.x !== wide) item.pillar.scale.set(wide, 1, wide);
-      const map = look.stripes ? stripes : null;
-      if (item.pillarMaterial.map !== map) { item.pillarMaterial.map = map; item.pillarMaterial.needsUpdate = true; }
-      if (map) item.pillarMaterial.color.setHex(0xffffff);
+      // Only an SR crate (or a pillar that was SR and is now another weapon) touches its material: the others stay exactly as before.
+      if (look.stripes && stripeTexture()) { if (!item.striped) { item.striped = true; item.pillarMaterial.map = stripes; item.pillarMaterial.needsUpdate = true; } item.pillarMaterial.color.setHex(0xffffff); }
+      else if (item.striped) { item.striped = false; item.pillarMaterial.map = null; item.pillarMaterial.needsUpdate = true; }
       const strength = near * (1 - depth + depth * Math.sin(elapsed * speed + item.type)) * Math.min(1, item.age / FALL_SECONDS);
       item.pillarMaterial.opacity = (look.coreOpacity ?? PILLAR_OPACITY) * strength; item.glowMaterial.opacity = (look.glowOpacity ?? PILLAR_GLOW_OPACITY) * strength;
     }
