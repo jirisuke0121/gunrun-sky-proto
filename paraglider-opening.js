@@ -431,6 +431,15 @@
     // The rectangle only holds once the player is inside it (a jump from the plane starts outside the town).
     if (!inside && box) inside = c.pos.x >= box.minX && c.pos.x <= box.maxX && c.pos.z >= box.minZ && c.pos.z <= box.maxZ;
     if (inside) contain(c.pos, c.vel, box);
+    // A map with invisible walls around its edge (the temple: 見えない壁 up to 40 m, hidden from raycasts) gives `clearY`: until the
+    // player is inside the rectangle (an early jump from the plane starts far outside), they stay above it and head for the
+    // rectangle at `clearSpeed`. Gliding in below it would meet the wall from the side and the body ends up standing on top of
+    // it, in mid-air (the player step stops there and land() then starts the run). The wait is not counted against the 14 s limit.
+    else if (C.clearY != null && box) {
+      if (c.pos.y < C.clearY) { c.pos.y = C.clearY; if (c.vel.y < 0) c.vel.y = 0; airT -= dt; }
+      const dx = clamp(c.pos.x, box.minX, box.maxX) - c.pos.x, dz = clamp(c.pos.z, box.minZ, box.maxZ) - c.pos.z, d = Math.hypot(dx, dz);
+      if (d > .01) { const sp = Math.max(C.clearSpeed ?? C.glideSpeed, Math.hypot(c.vel.x, c.vel.z)); c.vel.x = dx / d * sp; c.vel.z = dz / d * sp; }
+    }
   }
   // Nearest spot that can be landed on from above (no higher than maxY). With a heading (horizontal velocity), spots ahead
   // count as closer and spots behind as farther, so a player crossing a gap is set down on its far side, not turned back.

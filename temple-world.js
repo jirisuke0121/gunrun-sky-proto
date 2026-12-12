@@ -1736,7 +1736,7 @@
   // 12/04：旧市街と同じ開幕（輸送機→パラグライダー→着地。paraglider-opening.js）。走者は輸送機から降り、着く場所を選ぶ。
   //   追手の最初の配置と開幕の木箱は、これまでの開始位置（山門の楼）から決める（追手の来方は今までと同じ）。投下点は境内の真ん中の上。
   //   滑空の範囲は歩ける点の外枠から 2 m 内側（崖の外へ出ない）。?paraglider=0 で外せる（従来どおり山門の楼から始まる）。
-  root.SKY_PARAGLIDER = { config: { center: { x: 0, z: 0 }, boundsMargin: 2 }, spots: { choose: () => ({ id: 'sanmon', ...(api.startAt ? startPose(api.startAt) : start) }) } };
+  root.SKY_PARAGLIDER = { config: { center: { x: 0, z: 0 }, boundsMargin: 2, clearY: 41, clearSpeed: 22 /* 崖の上の見えない壁（cliff の '-sky'、上端 40 m）より上。範囲の外にいる間はこの高さで待つ */ }, spots: { choose: () => ({ id: 'sanmon', ...(api.startAt ? startPose(api.startAt) : start) }) } };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.SKY_TEMPLE_MAP = MAP; root.SKY_TEMPLE = api; root.skyNoGrab = api.noGrab; if (!TV.has('plainlook')) root.SKY_FAR_SCENERY = { noBuilt: true }; if (!TV.has('plainlook') && !TV.has('nodawn')) root.SKY_DAWN_CLOCK = true; /* v17：夜明けまでの 2 分（dawn.js・dawn-clock.js）。30 秒ごとに鐘が鳴り、空が朝に近づく */ /* v16：far-scenery.js（雲海と山並み）をこのページでも描く */ root.buildSkyTemple = build; root.finishSkyTemple = finish;
     // 振り子のロープの置き場所（rope-stations.js がこのあと読む）。L = 8.5 m・手は足の 1.9 m 上・跳ぶ位置では足が床の 1.5 m 上（rope-stations.js と同じ数字）。

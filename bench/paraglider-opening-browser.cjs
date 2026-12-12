@@ -85,6 +85,9 @@ const PAGE=process.env.PAGE||'index.html',CZ=PAGE==='temple.html'?0:4;
   assert.equal(await page.evaluate(()=>document.getElementById('tJump').textContent),'飛び降りる','still 飛び降りる under the glider');
   await run(page,14);const e=await state(page);
   assert.equal(e.phase,'off','landed');assert.equal(e.stats.rescued,false,'reached the town');
+  // (12/12) Landed on real ground, not standing in mid-air: on the temple an early jump used to glide into the invisible cliff wall
+  // (top 40 m, not in raycasts) and end up standing on top of it. `clearY` keeps the player above it until inside the town.
+  assert.ok(await page.evaluate(()=>{const I=__skyInternals,c=I.c,h=I.raycast(c.pos.x,c.pos.y+.1,c.pos.z,0,-1,0,3);return c.state!=='normal'||!!h&&h.t<1.2}),`standing on ground after the early jump (${e.y.toFixed(1)} m)`);
   await page.evaluate(()=>__game.frameOnce(1/60));
   assert.equal(await page.evaluate(()=>document.getElementById('tJump').textContent),'ジャンプ');
   // Any moment on the plane, glide or let go: always lands on the town.
@@ -94,8 +97,9 @@ const PAGE=process.env.PAGE||'index.html',CZ=PAGE==='temple.html'?0:4;
     __game.setMode('menu');__game.startGame();
     const c=I.c,off=rnd()*2.4,rel=r%2?off+1+rnd()*3:99;let t=0;
     while(skyParaglider.phase!=='off'&&t<25){if(skyParaglider.phase==='plane'&&t>=off)c.jumpBuf=.15;if(skyParaglider.phase==='glide'&&t>=rel)c.jumpBuf=.15;__game.advance(1/60);t+=1/60}
-    res.push({off:+off.toFixed(2),t:+t.toFixed(1),rescued:skyParaglider.stats.rescued,phase:skyParaglider.phase})}return res});
-  assert.ok(out.every(r=>r.phase==='off'),'all landed '+JSON.stringify(out));assert.equal(out.filter(r=>r.rescued).length,0,'none fell into the cloud sea '+JSON.stringify(out));
+    const h=I.raycast(c.pos.x,c.pos.y+.1,c.pos.z,0,-1,0,3);
+    res.push({off:+off.toFixed(2),t:+t.toFixed(1),y:+c.pos.y.toFixed(1),air:c.state==='normal'&&!(h&&h.t<1.2),rescued:skyParaglider.stats.rescued,phase:skyParaglider.phase})}return res});
+  assert.ok(out.every(r=>r.phase==='off'),'all landed '+JSON.stringify(out));assert.equal(out.filter(r=>r.air).length,0,'none ends standing in mid-air '+JSON.stringify(out));assert.equal(out.filter(r=>r.rescued).length,0,'none fell into the cloud sea '+JSON.stringify(out));
   assert.equal(errors.length,0,errors.join('\n'));console.log('PASS plane jump-off',out.map(r=>r.off+'s→'+r.t+'s').join(' '));await ctx.close();}
  // 8. Reach: from the middle, steering straight in 16 directions reaches the edge of the town in every direction
  // (gaps inside the town are crossed high up), and nobody sinks into a gap or the cloud sea.
