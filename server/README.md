@@ -1,3 +1,9 @@
+## 2026-12-12：管理画面の全プレイ一覧（`/admin/records`）とデータ修正
+
+- `GET /admin/records`（`ADMIN_TOKEN` 要）。`owner_runs` と `runs` を結び、新しい順 50 件＋`nextCursor`。絞り込み：`days`／`from`・`to`、`map`、`difficulty`、`place`（`kanagawa`・`jp_other`・`abroad`・`region_unknown`）、`source`、`ranked=1`、`replay=1`、`q`、`exclude`（匿名IDのカンマ区切り）。本文は返さない。スキーマ変更なし。**Worker を先に更新**（`cd server && npx wrangler deploy`）。
+- 本番 D1 の直し（12/12 実施）：①`owner_runs.difficulty` が `unknown` だった超ベリーハード 96 件を `extreme` に。②寺の記録（`$.map.id='temple_v1'`）が旧市街になっていた 76 件（`runs.json` の `mapKey` と `owner_runs.map` 64 件）を `temple` に。原因は 04a313c より前の `recordMap` が `temple_v1` を知らなかったこと。旧市街ランキングに入っていた寺の順位対象 22 件は寺のランキングへ移った。戻すときは `map.id='temple_v1'` かつ `mapKey='temple'` で 12/12 03:43Z より前の行を `old-town` に（ただし該当行には元から寺だった行も混ざらない前提のため、戻す前に件数 76 を確かめる）。
+- 失われたもの：寺の記録のうち ghost が検証で捨てられた 63 件以上は再生できない。
+
 # プレイ記録サーバー（Cloudflare Workers + D1）
 
 ## 2026-12-12：都道府県（地域）の保存

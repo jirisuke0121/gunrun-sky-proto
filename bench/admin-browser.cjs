@@ -87,7 +87,7 @@ const player=(n,name)=>({player:'p'.repeat(8)+n,name,lastAt:Date.parse('2026-11-
  const q=calls.filter(c=>c.startsWith('/admin/players')).at(-1);
  assert.match(q,/days=30/);assert.match(q,/completion=finished/);assert.match(q,/q=%E5%A4%AA%E9%83%8E/);assert.doesNotMatch(q,/cursor/,'a new search starts from the top');
  await page.click('#pRows tr[data-id]');await page.waitForSelector('#pDetail:not([hidden])');
- const pd=await page.textContent('#pDetail');assert.match(pd,/3400/);assert.match(pd,/github/);assert.match(pd,/11-03 20:00/,'time in Japan time');assert.match(pd,/Sitesの管理画面/);
+ const pd=await page.textContent('#pDetail');assert.match(pd,/3400/);assert.match(pd,/github/);assert.match(pd,/11-03 20:00/,'time in Japan time');assert.match(pd,/全プレイ/);
  assert.equal(await page.evaluate(()=>window.__xss),undefined);
  await page.screenshot({path:'browser-evidence/admin-players.png'});
 

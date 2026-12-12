@@ -76,3 +76,34 @@ export async function ownerReplay(env,cors,url){
  if(!ghost)return reply({error:'unavailable'},404,cors);
  return reply({ghost,name:record.name||null,tag:'プレイヤー',score:row.score,playedAt:row.playedAt||row.receivedAt},200,cors);
 }
+// 全プレイヤー横断の保存済みプレイ一覧（管理画面の「全プレイ」）。owner_runs を新しい順に50件ずつ、
+// 順位対象・都道府県・内訳・再生できる種類（full=完全／trail=旧い1秒軌跡／none=なし）を元の記録から読む。
+// 本文（ghost・診断）は返さない。再生データは /admin/replay で1件ずつ取る。
+const MAPS=['old-town','rock-canyon','temple'],DIFFS=['easy','normal','hard','extreme','expert','master','ultra','legacy','unknown'];
+const PLACES=['all','kanagawa','jp_other','abroad','region_unknown'];
+export async function ownerRecords(env,cors,url){
+ const range=telemetryRange(url.searchParams);if(!range)return reply({error:'bad_date_range'},400,cors);
+ const p=url.searchParams,map=p.get('map')||'',difficulty=p.get('difficulty')||'',place=p.get('place')||'all',source=p.get('source')||'',q=p.get('q')||'';
+ const exclude=(p.get('exclude')||'').split(',').filter(Boolean);
+ if((map&&!MAPS.includes(map))||(difficulty&&!DIFFS.includes(difficulty))||!PLACES.includes(place)||(source&&!['github','y8','unknown'].includes(source))||q.length>64||exclude.length>40||!exclude.every(validId))return reply({error:'bad_filter'},400,cors);
+ const region="json_extract(r.json,'$.region')",where=['o.received_at>=?','o.received_at<?'],args=[range.fromMs,range.toExclusiveMs];
+ if(map){where.push('o.map=?');args.push(map)}
+ if(difficulty){where.push('o.difficulty=?');args.push(difficulty)}
+ if(source){where.push('o.source=?');args.push(source)}
+ if(p.get('ranked')==='1')where.push("json_extract(r.json,'$.rankingEligible') IN (1,'true')");
+ if(p.get('replay')==='1')where.push("(COALESCE(json_array_length(r.json,'$.ghost.samples'),0)>=2 OR COALESCE(json_array_length(r.json,'$.trail'),0)>=2)");
+ if(place==='kanagawa')where.push(`${region}='Kanagawa'`);
+ if(place==='jp_other')where.push(`o.country='JP' AND ${region} IS NOT NULL AND ${region}<>'Kanagawa'`);
+ if(place==='abroad')where.push("o.country IS NOT NULL AND o.country<>'JP'");
+ if(place==='region_unknown')where.push(`${region} IS NULL`);
+ if(q){where.push("(instr(upper(COALESCE(o.name,'')),upper(?))>0 OR instr(upper(o.player),upper(?))>0)");args.push(q,q)}
+ if(exclude.length){where.push(`o.player NOT IN (${exclude.map(()=>'?').join(',')})`);args.push(...exclude)}
+ if(p.has('cursor')){const c=cursor(p.get('cursor'));if(!c)return reply({error:'bad_filter'},400,cors);where.push('(o.received_at<? OR (o.received_at=? AND o.id<?))');args.push(c.at,c.at,c.id)}
+ const rows=(await env.DB.prepare(`SELECT o.id,o.received_at AS receivedAt,o.player,o.name,o.map,o.difficulty,o.reason,o.t,o.score,o.source,o.device,o.country,
+ ${region} AS region,json_extract(r.json,'$.rankingEligible') AS ranked,json_extract(r.json,'$.input') AS input,json_extract(r.json,'$.lives') AS lives,
+ json_extract(r.json,'$.score.kills') AS kills,json_extract(r.json,'$.stats.shots') AS shots,json_extract(r.json,'$.stats.hits') AS hits,json_extract(r.json,'$.stats.topSpeed') AS topSpeed,
+ CASE WHEN COALESCE(json_array_length(r.json,'$.ghost.samples'),0)>=2 THEN 'full' WHEN COALESCE(json_array_length(r.json,'$.trail'),0)>=2 THEN 'trail' ELSE 'none' END AS replayKind
+ FROM owner_runs o JOIN runs r ON r.id=o.id WHERE ${where.join(' AND ')} ORDER BY o.received_at DESC,o.id DESC LIMIT 51`).bind(...args).all()).results;
+ const more=rows.length>50,list=rows.slice(0,50).map(r=>({...r,ranked:r.ranked===1||r.ranked==='true'}));
+ return reply({range,records:list,nextCursor:more?encode({at:list.at(-1).receivedAt,id:list.at(-1).id}):null},200,cors);
+}

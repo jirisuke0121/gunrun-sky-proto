@@ -63,3 +63,26 @@ test('first-visit onboarding does not create UI inside an owner replay frame',()
  const vm=require('node:vm'),source=fs.readFileSync('onboarding.js','utf8');
  for(const flag of [false,true])vm.runInNewContext(source,{window:{skyOwnerReplay:flag},location:{search:'?ownerReplay=1&onboarding=auto'},URLSearchParams,document:{getElementById(){throw Error('owner replay must not create onboarding')}}});
 });
+
+test('/admin/records lists every player\'s saved plays with region, ranked flag and replay kind, no bodies',async()=>{
+ const{default:worker}=await import('../server/worker.js');const{sql,DB,env}=fixture();
+ const mk=(player,name,extra={})=>({clientRunId:crypto.randomUUID(),player,name,at:'2026-11-01T00:00:00Z',t:5,reason:'caught',kind:'map',mapKey:'old-town',build:'fixture',source:'github',device:'android',score:{total:20,kills:3},stats:{shots:9,hits:4,topSpeed:11},input:'touch',performance:perf,diagnostics:{secret:'never-listed'},ghost:{v:1,map:'old-town',mapVersion:'old-town-beams-20261025',samples:[[0,0,0,0,0,0,0,3,0],[2,1,0,0,0,0,0,3,0]]},...extra});
+ const post=async(body,cf)=>{const req=new Request('https://fixture/runs',{method:'POST',body:JSON.stringify(body)});Object.defineProperty(req,'cf',{value:cf});return worker.fetch(req,env)};
+ const a=crypto.randomUUID(),b=crypto.randomUUID();
+ assert.equal((await post(mk(a,'KANA'),{country:'JP',region:'Kanagawa',regionCode:'14'})).status,200);
+ assert.equal((await post(mk(b,'TOKY'),{country:'JP',region:'Tokyo',regionCode:'13'})).status,200);
+ assert.equal((await post(mk(b,'USER',{ghost:undefined}),{country:'US',region:'Texas'})).status,200);
+ const at=Date.parse('2026-11-01T00:00:00Z');sql.prepare('UPDATE owner_runs SET received_at=?').run(at);
+ const get=(path,token=env.ADMIN_TOKEN)=>worker.fetch(new Request('https://fixture'+path,{headers:{Authorization:'Bearer '+token}}),env);
+ const q='from=2026-11-01&to=2026-11-02';
+ assert.equal((await worker.fetch(new Request('https://fixture/admin/records?'+q),env)).status,401);
+ const all=await(await get('/admin/records?'+q)).json();assert.equal(all.records.length,3);
+ for(const r of all.records){assert.ok(!('json' in r)&&!('ghost' in r)&&!('diagnostics' in r));assert.equal(r.input,'touch');assert.equal(r.shots,9)}
+ const by=name=>all.records.find(r=>r.name===name);
+ assert.equal(by('KANA').region,'Kanagawa');assert.equal(by('KANA').replayKind,'full');
+ const places=async p=>(await(await get('/admin/records?'+q+'&place='+p)).json()).records.map(r=>r.name).sort();
+ assert.deepEqual(await places('kanagawa'),['KANA']);assert.deepEqual(await places('jp_other'),['TOKY']);assert.deepEqual(await places('abroad'),['USER']);
+ assert.equal((await(await get('/admin/records?'+q+'&replay=1')).json()).records.length,2);
+ assert.equal((await(await get('/admin/records?'+q+'&exclude='+a)).json()).records.length,2);
+ assert.equal((await get('/admin/records?'+q+'&map=bogus')).status,400);
+});

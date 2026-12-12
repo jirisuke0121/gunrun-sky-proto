@@ -4,7 +4,7 @@ import survivalScore from '../survival-score.js';
 import playerName from '../player-name.js';
 const sharedRules = rules => ['corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', rankedRules.version].includes(rules);
 import {ownerRunStatement} from './player-facts.js';
-import {ownerPlayers,ownerReplay} from './players.js';
+import {ownerPlayers,ownerReplay,ownerRecords} from './players.js';
 import {validateEnvironment} from './telemetry.js';
 import { originAllowed, corsOrigin } from './origins.js';
 import { receiveTelemetry, telemetryOverview } from './telemetry.js';
@@ -35,9 +35,9 @@ export default {
 
     try {
       if (url.pathname === '/telemetry' && req.method === 'POST') return await receiveTelemetry(req, env, cors, origin, allowed);
-      if (['/admin/players','/admin/player','/admin/replay'].includes(url.pathname) && req.method==='GET') {
+      if (['/admin/players','/admin/player','/admin/replay','/admin/records'].includes(url.pathname) && req.method==='GET') {
         if (!canReadOverview(req,env)) return json({error:'unauthorized'},401,{...cors,'cache-control':'private, no-store'});
-        return url.pathname==='/admin/replay' ? await ownerReplay(env,cors,url) : await ownerPlayers(env,cors,url,url.pathname==='/admin/player');
+        return url.pathname==='/admin/replay' ? await ownerReplay(env,cors,url) : url.pathname==='/admin/records' ? await ownerRecords(env,cors,url) : await ownerPlayers(env,cors,url,url.pathname==='/admin/player');
       }
       if (url.pathname === '/admin/overview' && req.method === 'GET') {
         if (!canReadOverview(req, env)) return json({ error: 'unauthorized' }, 401, { ...cors, 'cache-control': 'private, no-store' });

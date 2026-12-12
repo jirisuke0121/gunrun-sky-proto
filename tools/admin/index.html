@@ -65,6 +65,7 @@ a{color:#80d9bb}
   <button data-tab="map" class="on">地図</button>
   <button data-tab="stuck">詰まり</button>
   <button data-tab="players">プレイヤー</button>
+  <button data-tab="plays">全プレイ</button>
   <button data-tab="more">リプレイ・概要</button>
 </nav>
 
@@ -121,10 +122,36 @@ a{color:#80d9bb}
   <section id="pDetail" style="margin-top:12px" hidden></section>
 </div>
 
+<div id="tab-plays" class="panel" hidden>
+  <div class="bar">
+    <select id="rDays"><option value="1">直近1日</option><option value="7" selected>直近7日</option><option value="14">直近14日</option><option value="30">直近30日</option></select>
+    <select id="rMap"><option value="">マップすべて</option><option value="old-town">旧市街</option><option value="temple">暁鐘の寺</option><option value="rock-canyon">ロックキャニオン</option></select>
+    <select id="rDiff"><option value="">難易度すべて</option><option value="easy">イージー</option><option value="normal">ノーマル</option><option value="hard">ハード</option><option value="extreme">超ベリーハード</option></select>
+    <select id="rPlace"><option value="all">場所すべて</option><option value="kanagawa">神奈川</option><option value="jp_other">日本・神奈川以外</option><option value="abroad">海外</option><option value="region_unknown">場所不明（旧い記録）</option></select>
+    <select id="rSource"><option value="">配信元すべて</option><option value="github">GitHub</option><option value="y8">Y8</option><option value="unknown">不明</option></select>
+    <label><input id="rRanked" type="checkbox">順位対象のみ</label>
+    <label><input id="rReplay" type="checkbox">再生できるものだけ</label>
+    <label title="この端末で遊んだ自分の匿名IDを入れると、一覧から外せます（カンマ区切り）"><input id="rExclude" type="text" placeholder="外す匿名ID（自分）" style="width:150px"></label>
+    <input id="rQ" type="search" placeholder="名前・匿名ID">
+    <button id="rLoad">読み込む</button>
+  </div>
+  <div class="note" id="rNote">全プレイヤーの保存済みプレイを新しい順に表示します。行の「再生」でその場で見られます。表が右にはみ出すときは横にスクロールしてください。</div>
+  <div class="scroll"><table>
+    <thead><tr><th>再生</th><th>受信（日本時間）</th><th>名前</th><th>マップ</th><th>難易度</th><th>結果</th><th class="num">時間</th><th class="num">スコア</th><th>順位</th><th class="num">倒/撃/当</th><th class="num">最高速</th><th class="num">ライフ</th><th>操作</th><th>端末</th><th>配信元</th><th>場所</th></tr></thead>
+    <tbody id="rRows"></tbody>
+  </table></div>
+  <div style="margin-top:8px"><button id="rMore" class="ghost" hidden>さらに読み込む</button></div>
+</div>
+
+<div id="replayBox" hidden style="position:fixed;inset:0;z-index:50;background:#000c;display:flex;flex-direction:column">
+  <div style="display:flex;gap:8px;align-items:center;padding:8px;background:#0e141b"><b id="replayTitleBar" style="flex:1"></b><button id="replayShut" class="ghost">閉じる</button></div>
+  <iframe id="replayFrame" style="flex:1;border:0;width:100%;background:#000" allow="autoplay"></iframe>
+</div>
+
 <div id="tab-more" class="panel" hidden>
   <section>
     <h3>リプレイ・概要・動作診断</h3>
-    <p>この3つは今、本人専用Sites（ChatGPT）の管理画面にあります。ここへ移すときは Worker の <code>/admin/replay</code>・<code>/admin/overview</code> をこの画面に足します。</p>
+    <p>リプレイの再生は「全プレイ」タブに移しました。概要・動作診断は今、本人専用Sites（ChatGPT）の管理画面にあります。ここへ移すときは Worker の <code>/admin/replay</code>・<code>/admin/overview</code> をこの画面に足します。</p>
     <p><a id="sitesLink" href="https://sky-corridor-owner.jirisuke.chatgpt.site/" target="_blank" rel="noopener noreferrer">Sitesの管理画面を開く</a></p>
   </section>
   <section style="margin-top:12px">
@@ -145,7 +172,7 @@ const $ = id => document.getElementById(id);
 const COLORS = { hit: [255, 150, 40], death: [255, 40, 70], fall: [90, 170, 255], stuck: [180, 107, 255] };
 const LABEL = { hit: '被弾', death: '死亡', fall: '落下', stuck: '詰まり' };
 const MAP_NAME = { 'old-town': '旧市街', 'rock-canyon': 'ロックキャニオン', 'temple': '暁鐘の寺' };
-const DIFF_NAME = { easy: 'イージー', normal: 'ノーマル', hard: 'ハード', legacy: '旧版' };
+const DIFF_NAME = { easy: 'イージー', normal: 'ノーマル', hard: 'ハード', extreme: '超ベリーハード', legacy: '旧版', unknown: '不明' };
 // nav-watch.js の cause。短い名前と、見分け方。
 const CAUSE = {
   'player-no-node': ['足元にノードなし', '立っている床にナビ用のノードがない。ゾンビの目標が直前の屋上などのまま残り、全員そこで止まる。'],
@@ -378,7 +405,7 @@ async function api(path) {
 }
 function showTab(name) {
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === name);
-  for (const t of ['map', 'stuck', 'players', 'more']) $('tab-' + t).hidden = t !== name;
+  for (const t of ['map', 'stuck', 'players', 'plays', 'more']) $('tab-' + t).hidden = t !== name;
   if (name === 'map') { size(); draw(); }
 }
 $('tabs').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); };
@@ -446,9 +473,67 @@ $('pRows').onclick = async e => {
       + `<div class="scroll"><table><thead><tr><th>受信</th><th>マップ・難易度</th><th>結果</th><th class="num">時間</th><th class="num">スコア</th><th>配信元</th><th>端末</th><th>リプレイ</th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="muted">この期間の保存済みプレイなし</td></tr>'}</tbody></table></div>`
       + (d.recordsCursor ? '<div class="note">保存済みプレイは新しい順に50件まで表示しています。</div>' : '')
       + `<h3 style="margin-top:10px">直近の行動（最大30件）</h3><div class="scroll"><table><thead><tr><th>日時</th><th>出来事</th><th>結果</th><th>マップ</th></tr></thead><tbody>${tl || '<tr><td colspan="4" class="muted">なし</td></tr>'}</tbody></table></div>`
-      + '<div class="note">リプレイの再生は、今はSitesの管理画面（「リプレイ・概要」タブのリンク）で行います。</div>';
+      + '<div class="note">リプレイの再生は「全プレイ」タブの「再生」から行えます。</div>';
     box.hidden = false; box.scrollIntoView?.({ block: 'nearest' }); $('msg').textContent = '';
   } catch (e) { $('msg').textContent = '読み込み失敗：' + e.message; }
+};
+
+
+// ---- 全プレイタブ（/admin/records）と再生（/admin/replay → iframe に postMessage） ----
+let rCursor = null;
+const PLACE_NAME = { Kanagawa: '神奈川' };
+const placeOf = r => r.region ? (r.country === 'JP' ? (PLACE_NAME[r.region] || r.region) : `${r.country} ${r.region}`) : (r.country ? r.country + '（地域なし）' : '—');
+const REPLAY_LABEL = { full: '再生', trail: '再生（旧・簡易）' };
+const REASON_NAME = { time: '夜明けまで完走', caught: '捕まった', fell: '落下', quit: '途中終了' };
+async function loadRecords(more = false) {
+  $('msg').textContent = '読み込み中…';
+  try {
+    const q = new URLSearchParams({ days: $('rDays').value, place: $('rPlace').value });
+    for (const [k, id] of [['map', 'rMap'], ['difficulty', 'rDiff'], ['source', 'rSource'], ['q', 'rQ'], ['exclude', 'rExclude']]) { const v = $(id).value.trim().replace(/\s+/g, ''); if (v) q.set(k, v); }
+    if ($('rRanked').checked) q.set('ranked', '1');
+    if ($('rReplay').checked) q.set('replay', '1');
+    if (more && rCursor) q.set('cursor', rCursor);
+    const d = await api('/admin/records?' + q);
+    rCursor = d.nextCursor || null;
+    const html = (d.records || []).map(r => {
+      const btn = REPLAY_LABEL[r.replayKind] ? `<button class="ghost" data-play="${esc(r.id)}" data-map="${esc(r.map)}" data-title="${esc((r.name || '名前なし') + ' · ' + (MAP_NAME[r.map] || r.map) + ' · ' + (DIFF_NAME[r.difficulty] || r.difficulty))}">${REPLAY_LABEL[r.replayKind]}</button>` : '<span class="muted">なし</span>';
+      return `<tr><td>${btn}</td><td>${esc(fmtTime(r.receivedAt))}</td><td>${esc(r.name || '名前なし')}<div class="muted">${esc(String(r.player || '').slice(0, 8))}</div></td>`
+        + `<td>${esc(MAP_NAME[r.map] || dash(r.map))}</td><td>${esc(DIFF_NAME[r.difficulty] || dash(r.difficulty))}</td><td>${esc(REASON_NAME[r.reason] || dash(r.reason))}</td>`
+        + `<td class="num">${esc(r.t == null ? '—' : Number(r.t).toFixed(1) + '秒')}</td><td class="num">${esc(dash(r.score))}</td><td>${r.ranked ? '対象' : '—'}</td>`
+        + `<td class="num">${esc(dash(r.kills))}/${esc(dash(r.shots))}/${esc(dash(r.hits))}</td><td class="num">${esc(r.topSpeed == null ? '—' : Number(r.topSpeed).toFixed(1))}</td><td class="num">${esc(dash(r.lives))}</td>`
+        + `<td>${esc(dash(r.input))}</td><td>${esc(dash(r.device))}</td><td>${esc(dash(r.source))}</td><td>${esc(placeOf(r))}</td></tr>`;
+    }).join('');
+    if (more) $('rRows').insertAdjacentHTML('beforeend', html); else $('rRows').innerHTML = html || '<tr><td colspan="16" class="muted">該当なし</td></tr>';
+    $('rMore').hidden = !rCursor;
+    $('msg').textContent = `全プレイ：${$('rRows').querySelectorAll('tr').length}件${rCursor ? '（続きあり）' : ''}`;
+  } catch (e) { $('msg').textContent = '読み込み失敗：' + e.message; }
+}
+$('rLoad').onclick = () => loadRecords(false);
+$('rMore').onclick = () => loadRecords(true);
+$('rQ').onkeydown = e => { if (e.key === 'Enter') loadRecords(false); };
+$('rExclude').value = localStorage.getItem('admin-exclude') || '';
+$('rExclude').onchange = () => localStorage.setItem('admin-exclude', $('rExclude').value);
+
+const PAGE_OF = { 'old-town': '../../index.html', 'temple': '../../temple.html', 'rock-canyon': '../../canyon.html' };
+let replayPending = null;
+function closeReplay() { $('replayBox').hidden = true; $('replayFrame').src = 'about:blank'; replayPending = null; }
+$('replayShut').onclick = closeReplay;
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || e.source !== $('replayFrame').contentWindow) return;
+  if (e.data?.type === 'sky-owner-replay-ready' && replayPending) { $('replayFrame').contentWindow.postMessage({ type: 'sky-owner-replay', record: replayPending }, location.origin); replayPending = null; }
+  if (e.data?.type === 'sky-owner-replay-closed') closeReplay();
+});
+$('rRows').onclick = async e => {
+  const b = e.target.closest('button[data-play]'); if (!b) return;
+  $('msg').textContent = 'リプレイを読み込み中…';
+  try {
+    const d = await api('/admin/replay?id=' + encodeURIComponent(b.dataset.play));
+    replayPending = d;
+    $('replayTitleBar').textContent = b.dataset.title;
+    $('replayBox').hidden = false;
+    $('replayFrame').src = (PAGE_OF[b.dataset.map] || PAGE_OF['old-town']) + '?ownerReplay=1';
+    $('msg').textContent = '';
+  } catch (err) { $('msg').textContent = 'リプレイを読めません：' + err.message; }
 };
 
 // ---- Workerの状態 ----

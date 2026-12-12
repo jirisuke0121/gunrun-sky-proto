@@ -1,7 +1,7 @@
 name: Admin page (map, stuck, players)
 on:
   pull_request:
-    paths: ['tools/admin/**', 'tools/heatmap/**', 'nav-watch.js', 'bench/admin-*', '.github/workflows/admin.yml']
+    paths: ['tools/admin/**', 'tools/heatmap/**', 'nav-watch.js', 'bench/admin-*', 'bench/player-console.test.cjs', 'server/players.js', 'ghost-replay.js', '.github/workflows/admin.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,6 +14,8 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
+      - name: Worker admin lists (records, players)
+        run: node --test bench/player-console.test.cjs
       - name: Point extraction, stuck causes and formatting
         run: node bench/admin-extract.test.cjs
       - name: Install browser
@@ -26,6 +28,8 @@ jobs:
           fi
       - name: Every tab against a mocked Worker, escaping, phone width
         run: node bench/admin-browser.cjs
+      - name: All plays list and in-page replay
+        run: node bench/admin-replay-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

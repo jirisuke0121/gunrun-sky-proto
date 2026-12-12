@@ -139,7 +139,7 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
     camera.fov = saved.fov; camera.updateProjectionMatrix();
     for (const [object, visible] of saved.visibility) object.visible = visible;
     game.An(saved.mode); saved.focus?.focus();
-    if(window.skyOwnerReplay && window.parent!==window)window.parent.postMessage({type:'sky-owner-replay-closed'},'https://sky-corridor-owner.jirisuke.chatgpt.site');
+    if(window.skyOwnerReplay && window.parent!==window)for(const to of ownerOrigins())window.parent.postMessage({type:'sky-owner-replay-closed'},to);
   }
   async function open(id, button, { mode = 'score', difficulty = window.skyChallenge.id, record = null } = {}) {
     difficulty = window.skyChallenge.rankingDifficulty(difficulty);
@@ -183,6 +183,8 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
       if (token === fetchToken && active) el('replayNote').textContent = 'この記録のゴーストを読み込めませんでした。ランキングに戻って選び直してください。';
     } finally {clearTimeout(timer);if(replayRequest===controller)replayRequest=null;}
   }
+  // 本人専用Sites と、同じ配信元（GitHub Pages 上の tools/admin）の親ページだけが再生を頼める。
+  function ownerOrigins(){return ['https://sky-corridor-owner.jirisuke.chatgpt.site',location.origin]}
   function syncAudio() {
     const hasShots = !!active?.ghost?.detail?.shots.length;
     el('replayAudio').textContent = !hasShots ? active?.ghost?.detail ? '発砲なし' : '銃声の記録なし' : audio.muted ? '銃声オフ' : '銃声オン';
@@ -200,12 +202,11 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
     if (window.skyDevMode && !active && event.code === 'KeyH' && !event.repeat && game.modeRef() === 'play') toggleBest();
   });
   if(window.skyOwnerReplay && window.parent!==window){
-    const ownerOrigin='https://sky-corridor-owner.jirisuke.chatgpt.site';
     addEventListener('message',event=>{
-      if(event.source!==window.parent || event.origin!==ownerOrigin || event.data?.type!=='sky-owner-replay')return;
+      if(event.source!==window.parent || !ownerOrigins().includes(event.origin) || event.data?.type!=='sky-owner-replay')return;
       open('',null,{record:event.data.record});
     });
-    queueMicrotask(()=>window.parent.postMessage({type:'sky-owner-replay-ready'},ownerOrigin));
+    queueMicrotask(()=>{for(const to of ownerOrigins())window.parent.postMessage({type:'sky-owner-replay-ready'},to)});
   }
   const target = new Geom.Vector3();
   function update(dt) {
