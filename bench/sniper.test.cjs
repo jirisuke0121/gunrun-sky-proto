@@ -107,3 +107,12 @@ import('../weapon-drops.js').then(W => {
   assert.equal(W.sniperMode('?sniper=0', false), 'off');
   console.log('sniper.test (crates): ok');
 }).catch(e => { console.error(e); process.exit(1); });
+
+// snapPick (12/12): nearest within 5 m on the runner's floor band, any direction; else null
+{
+  const pos = { x: 0, y: 0, z: 0 }, cand = (x, y, z) => ({ enemy: { pos: { x, y, z } }, point: { x, y: y + 1.69, z } });
+  const a = cand(4, 0, 0), b = cand(0, 0, -3), up = cand(1, 3, 0), far = cand(6, 0, 0);
+  assert.equal(S.snapPick([a, b, up, far], pos), b, 'nearest, even behind');
+  assert.equal(S.snapPick([up, far], pos), null, 'another floor / past 5 m: none');
+  assert.equal(S.SNIPER.snap, S.SNIPER.guardWarn, 'the snap distance is the red-blink distance');
+}

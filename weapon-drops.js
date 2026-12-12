@@ -18,7 +18,10 @@ const TYPES = [
   // 10-second supplies cycle through the three above. Pink: not a marker colour (orange/yellow) and not the pursuers' red.
   { index: 0, name: 'HG', color: 0xffa6dc, pillar: 0xe8379b, height: 3.5, distance: 12 },
   // 12/11: SR (sniper.js, docs/SNIPER_2026-12-11.md). White: not a marker, pursuer or other weapon colour. High and far.
-  { index: 13, name: 'SR', color: 0xdfe8f0, pillar: 0x10162a, height: 8, distance: 28 },
+  { index: 13, name: 'SR', color: 0xdfe8f0, pillar: 0x10162a, wide: 2.5, coreOpacity: 1, glowOpacity: .25, pulse: [3.2, .2], stripes: true, height: 8, distance: 28 },
+  // 12/12 その 2（本人「見えづらいのは SR の箱だけ」）: SR only: core 0.22 -> 0.55 m, opaque, navy and white bands (0.6 m each)
+  // that climb about 1 m/s. One plain dark colour went grey through the town's mist and a plain light one vanished on the dawn
+  // sky; bands keep one of the two in contrast on any background, and the movement catches the eye. Other crates unchanged.
 ];
 const ROTATION = TYPES.slice(0, 3), HG_TYPE = 3, SR_TYPE = 4;
 // The 4th and 8th timed crates (40 s, 80 s) are SR; the SG/SMG/MG turn moves one back. No random numbers.
@@ -107,6 +110,13 @@ export function createWeaponDrops(sky, game) {
   const ringGeometry = new T.Torus(.58, .035, 5, 28), beamGeometry = new T.Cylinder(.025, .025, 2.6, 5);
   const pillarGeometry = new T.Cylinder(PILLAR_RADIUS, PILLAR_RADIUS, PILLAR_HEIGHT, 8), glowGeometry = new T.Cylinder(PILLAR_GLOW_RADIUS, PILLAR_GLOW_RADIUS, PILLAR_HEIGHT, 10);
   const crateMaterial = new T.Standard({ color: 0x303b3c, roughness: .8 });
+  // SR pillar bands (one texture for every crate that is SR): navy / white, repeated along the 60 m pillar.
+  let stripes = null;
+  try {
+    const canvas = document.createElement('canvas'); canvas.width = 2; canvas.height = 16;
+    const g = canvas.getContext('2d'); g.fillStyle = '#10162a'; g.fillRect(0, 0, 2, 8); g.fillStyle = '#ffffff'; g.fillRect(0, 8, 2, 8);
+    stripes = new T.CanvasTexture(canvas); stripes.wrapS = stripes.wrapT = 1000; stripes.colorSpace = 'srgb'; stripes.repeat.set(1, PILLAR_HEIGHT / 1.2);
+  } catch { stripes = null; }
   const materials = TYPES.map(type => {
     const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 96;
     const ctx = canvas.getContext('2d'); ctx.font = '800 54px system-ui'; ctx.textAlign = 'center';
@@ -231,7 +241,7 @@ export function createWeaponDrops(sky, game) {
     item.node = pick; item.type = typeIndex; item.age = 0;
     const material = materials[item.type];
     item.band.material = item.ring.material = item.beam.material = material.color;
-    item.pillarMaterial.color.setHex(TYPES[item.type].pillar); item.glowMaterial.color.setHex(TYPES[item.type].pillar);
+    item.pillarMaterial.color.setHex(TYPES[item.type].pillar); item.glowMaterial.color.setHex(TYPES[item.type].glow ?? TYPES[item.type].pillar);
     item.label.material = material.label; item.group.position.set(pick.x, pick.y + 1, pick.z);
     recent.push(pick); if (recent.length > 2) recent.shift();
     sequence++; spawned++; if (typeIndex !== SR_TYPE) rotation++;
@@ -250,7 +260,7 @@ export function createWeaponDrops(sky, game) {
       item.node = pick.node; item.type = SNIPER_MODE === 'all' ? SR_TYPE : pick.type; item.age = FALL_SECONDS; // ?sniper=all: the opening three are SR too
       const material = materials[item.type];
       item.band.material = item.ring.material = item.beam.material = material.color;
-      item.pillarMaterial.color.setHex(TYPES[item.type].pillar); item.glowMaterial.color.setHex(TYPES[item.type].pillar);
+      item.pillarMaterial.color.setHex(TYPES[item.type].pillar); item.glowMaterial.color.setHex(TYPES[item.type].glow ?? TYPES[item.type].pillar);
       item.label.material = material.label; item.group.position.set(pick.node.x, pick.node.y + 1, pick.node.z);
       spawned++;
       placed.push({ weapon: TYPES[item.type].name, position: [pick.node.x, pick.node.y, pick.node.z], danger: pick.danger });
@@ -272,7 +282,7 @@ export function createWeaponDrops(sky, game) {
   function setLook(item) {
     const material = materials[item.type];
     item.band.material = item.ring.material = item.beam.material = material.color;
-    item.pillarMaterial.color.setHex(TYPES[item.type].pillar); item.glowMaterial.color.setHex(TYPES[item.type].pillar);
+    item.pillarMaterial.color.setHex(TYPES[item.type].pillar); item.glowMaterial.color.setHex(TYPES[item.type].glow ?? TYPES[item.type].pillar);
     item.label.material = material.label;
   }
   const HANDGUN = Object.freeze({ radius: 16, minZombie: 6, apart: 12, reach: 34 });
@@ -339,6 +349,7 @@ export function createWeaponDrops(sky, game) {
     const playing = !window.skyPracticeMode && sky.modeRef() === 'play' && !z.over && !z.mission;
     root.visible = playing;
     const active = items.filter(i => i.node);
+    if (stripes) stripes.offset.y = 1 - elapsed * .8 % 1;   // the bands climb (about 1 m/s)
     for (const item of items) {
       item.group.visible = !!item.node;
       if (!item.node) continue;
@@ -348,8 +359,13 @@ export function createWeaponDrops(sky, game) {
       item.beam.visible = item.age < FALL_SECONDS || Math.sin(elapsed * 2) > -.6;
       // Pillar: fades in while the crate falls, pulses slowly, and thins out when the player is close (the crate itself is then visible).
       const near = Math.min(1, Math.max(PILLAR_NEAR_FADE, (Math.hypot(item.node.x - c.pos.x, item.node.z - c.pos.z) - PILLAR_NEAR) / (PILLAR_FAR - PILLAR_NEAR)));
-      const strength = near * (.82 + .18 * Math.sin(elapsed * 1.6 + item.type)) * Math.min(1, item.age / FALL_SECONDS);
-      item.pillarMaterial.opacity = PILLAR_OPACITY * strength; item.glowMaterial.opacity = PILLAR_GLOW_OPACITY * strength;
+      const look = TYPES[item.type], [speed, depth] = look.pulse || [1.6, .18], wide = look.wide || 1;
+      if (item.pillar.scale.x !== wide) item.pillar.scale.set(wide, 1, wide);
+      const map = look.stripes ? stripes : null;
+      if (item.pillarMaterial.map !== map) { item.pillarMaterial.map = map; item.pillarMaterial.needsUpdate = true; }
+      if (map) item.pillarMaterial.color.setHex(0xffffff);
+      const strength = near * (1 - depth + depth * Math.sin(elapsed * speed + item.type)) * Math.min(1, item.age / FALL_SECONDS);
+      item.pillarMaterial.opacity = (look.coreOpacity ?? PILLAR_OPACITY) * strength; item.glowMaterial.opacity = (look.glowOpacity ?? PILLAR_GLOW_OPACITY) * strength;
     }
     // The crates (beam, ring) stay; the text guidance ("○の箱 ○m · 触れて武器・弾を補充") is no longer shown.
     // Written only when it changes (12/04): it used to flip false -> true every frame, which re-styled the HUD each frame.

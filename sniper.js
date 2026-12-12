@@ -33,6 +33,7 @@
     slow: .3, slowMax: 2, slowIn: .1, slowBack: .3,   // world speed while scoped; real seconds: total, ease in, ease back
     near: 6,                                          // near-first: metres (horizontal) at the moment of scoping in
     guardWarn: 5, guardLeave: 2, guardHeight: 1.8,    // red blink / leave the scope (horizontal metres; same floor band)
+    snap: 5, snapCD: .8,                              // 12/12: a chaser this close (same floor band): fire at once, no scope; seconds between
   });
   const CATCH = new Set(['ladder', 'leap', 'column', 'hang', 'mantle', 'pillar', 'climb']);
 
@@ -127,6 +128,15 @@
     }
     return { nearest, warn: nearest <= SNIPER.guardWarn, leave };
   }
+  // 12/12 snap shot: the nearest candidate within `near` m (horizontal) on the runner's floor band, any direction; else null.
+  function snapPick(list, pos, near = SNIPER.snap, height = SNIPER.guardHeight) {
+    let best = null, d = Infinity;
+    for (const c of list) {
+      const e = c.enemy; if (Math.abs(e.pos.y - pos.y) > height) continue;
+      const h = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z); if (h <= near && h < d) { best = c; d = h; }
+    }
+    return best;
+  }
   // World speed `t` real seconds after scoping in (after = the shot is being shown: stay slow).
   function slowAt(t, after) {
     if (after) return SNIPER.slow;
@@ -134,12 +144,12 @@
     return 1 - (1 - SNIPER.slow) * into * back;
   }
 
-  const pure = { SNIPER, INDEX, chest, angleTo, candidates, pickTarget, switchTarget, sideAngle, damageFor, sweepTargets, catchable, nearFirst, guard, slowAt, headPoint };
+  const pure = { SNIPER, INDEX, chest, angleTo, candidates, pickTarget, switchTarget, sideAngle, damageFor, sweepTargets, catchable, nearFirst, guard, slowAt, headPoint, snapPick };
   if (typeof module === 'object' && module.exports) { module.exports = pure; return; }
 
   // ---------- page ----------
   const params = new URLSearchParams(location.search);
-  const OPT = { sfx: params.get('srSfx') !== '0' && params.get('slowSfx') !== 'off', slow: params.get('srSlow') !== '0', guard: params.get('srGuard') !== '0', near: params.get('srNear') !== '0',
+  const OPT = { sfx: params.get('srSfx') !== '0' && params.get('slowSfx') !== 'off', slow: params.get('srSlow') !== '0', guard: params.get('srGuard') !== '0', near: params.get('srNear') !== '0', snap: params.get('srSnap') !== '0',
     scopeIn: params.get('srQuick') === '0' ? SNIPER.scopeInOld : SNIPER.scopeIn };
   // The page loop multiplies the frame's dt by window.skyTimeScale(real dt) (dodge-show.js sets one; modules load after this file).
   // Keep whatever is set there and multiply ours on top. `sniperScale` is filled in when the page part starts.
@@ -166,7 +176,7 @@
     const V = sky.Geom.Vector3;
     const app = document.getElementById('app');
     const html = document.documentElement;
-    const stats = { scopes: 0, shots: 0, kills: 0, bossHits: 0, swept: 0, cancelled: 0, missed: 0, guarded: 0, nearPicks: 0, slowReal: 0, heads: 0, sfx: 0 };
+    const stats = { scopes: 0, shots: 0, kills: 0, bossHits: 0, swept: 0, cancelled: 0, missed: 0, guarded: 0, nearPicks: 0, snaps: 0, slowReal: 0, heads: 0, sfx: 0 };
     let state = 'off';            // off | in | on | after
     let t = 0, queued = -1, target = null, lostT = 0, switchT = 0, mouseAcc = 0, mouseT = 0;
     let view = { yaw: 0, pitch: 0 }, fromPos = new V(), fromFov = 70, eyePos = new V();
@@ -292,6 +302,30 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
       flag(frame, 'locked', false); flag(frame, 'drop', false);
       report({ fired: true });
     }
+    // 12/12 snap shot (本人「警戒位置にゾンビがいる場合はスコープ覗かずに射撃される仕様に」): a chaser within 5 m on the runner's
+    // floor band, any direction: no scope, no slow, no standing still; one round to its head. Returns true when the press is used.
+    let snapT = 0;
+    function snap() {
+      if (!OPT.snap || !holding() || !playing() || sky.gunBlockReason?.()) return false;
+      if (c.doorAction || root.skyAutoDodge?.active || root.skyBite?.locked) return false;
+      if (snapT > 0) return true;                 // 0.8 s after a snap shot every press is swallowed (no scoping in on the follow-through)
+      const pick = snapPick(list(), c.pos);
+      if (!pick) return false;
+      if (Et.ammo <= 0) { Tt.empty?.(); return true; }
+      Et.ammo--; stats.shots++; stats.snaps++;
+      eye(eyePos);
+      const e = pick.enemy, end = aimAt(e), dir = end.clone().sub(eyePos).normalize();
+      Tt.hg();
+      try { root.skyHumanView?.noteShot?.(); } catch {}
+      const muzzle = eyePos.clone().addScaledVector(dir, .6).add(new V(0, -.12, 0));
+      try { root.__gunFx?.shot(muzzle, end, { n: 'SR', cone: 0 }, dir); } catch {}
+      try { root.skyReplay?.recordShot?.(muzzle, end, INDEX); } catch {}
+      c.shake = Math.max(c.shake || 0, .25);
+      hit(e, dir, end);
+      snapT = SNIPER.snapCD;
+      report({ snapped: true });
+      return true;
+    }
     function hit(e, dir, point) {
       const h = Math.hypot(dir.x, dir.z) || 1, hx = dir.x / h, hz = dir.z / h;
       const { damage, stun, push, kill } = damageFor(e);
@@ -415,7 +449,7 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
       if ((U.weapon | 0) !== INDEX) return basePress?.(pressed);
       Et.trigger = 0; Et.held = false;
       if (!pressed || !playing()) return;
-      if (state === 'off') enter();
+      if (state === 'off') { if (!snap()) enter(); }
       else if (state === 'in') queued = t;
       else if (state === 'on') fire();
     };
@@ -482,6 +516,7 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
         return false;
       });
       hintFrame();
+      snapT = Math.max(0, snapT - dt);
       if (state === 'off') { lifeAtEnter = c.life; return; }
       if (sky.modeRef() === 'pause') return;
       if (state !== 'after' && mustLeave()) { leave(true); return; }
@@ -584,7 +619,7 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
       resetStats, step, camera, shotSound, options: OPT, get sfxOn() { return !!sfx; }, get slowT() { return slowT; }, get appliedK() { return appliedK; },
     }, pure);
     // Pages played with a non-default sniper rule (or every crate an SR) keep their records out of the ranking.
-    const tuned = ['srSlow', 'srGuard', 'srNear', 'srQuick'].some(k => params.has(k)) || params.get('sniper') === 'all';
+    const tuned = ['srSlow', 'srGuard', 'srNear', 'srQuick', 'srSnap'].some(k => params.has(k)) || params.get('sniper') === 'all';
     const guardRecords = () => {
       const rec = root.skyRunRecording;
       if (!rec?.submit) { setTimeout(guardRecords, 200); return; }

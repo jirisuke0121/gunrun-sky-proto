@@ -180,7 +180,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     ({ ctx, page, errors } = await open('sniper=all'));
     s = await setup(page); B = s.best;
     at = (d, side = 0, y = B.y) => [s.pos[0] + B.fx * d + B.fz * side, y, s.pos[2] + B.fz * d - B.fx * side];
-    ids = await place(page, [[...at(B.d)], [...at(3.5, 2, s.pos[1])]]); // far one in the middle, near one 4 m away off to the side
+    ids = await place(page, [[...at(B.d)], [...at(5.4, 2, s.pos[1])]]); // far one in the middle, near one 5.8 m away off to the side (past the 5 m snap shot)
     await frames(page, 2);
     await press(page); st = await frames(page, 8);
     assert.equal(st.state, 'on', 'scoped after 0.12 s (8 frames)');
@@ -192,6 +192,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     if (snd.running) { assert.ok(snd.on && snd.lp < 3000 && snd.same, 'muffled while slow, one shared bus ' + JSON.stringify(snd)); }
     else console.log('  (audio not running here: sound part skipped)', JSON.stringify(snd));
     assert.ok(ks[0] < 1 && Math.abs(ks[7] - .3) < .02, 'the world slows to 0.3 ' + ks);
+    await page.evaluate(([i, p]) => { const e = window.__srZ[i]; e.pos.set(p[0], p[1], p[2]); }, [ids[1], at(3.5, 2, s.pos[1])]);
     const htmlCls = await page.evaluate(() => { __game.frameOnce(1 / 60); return document.documentElement.className; });
     assert.match(htmlCls, /sniper-danger/, 'red blink with a chaser within 5 m');
     await page.evaluate(([i, p]) => { const e = window.__srZ[i]; e.pos.set(p[0], p[1], p[2]); }, [ids[1], at(1.2, .6, s.pos[1])]);
@@ -218,6 +219,27 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     assert.deepEqual(errors, []);
     await ctx.close();
     results.push('8 near-first / quick / slow / red blink / auto leave');
+    // 9 (12/12): snap shot: a chaser within 5 m -> no scope, one round to it at once; a cool-down; nobody near -> scope as before
+    ({ ctx, page, errors } = await open('sniper=all'));
+    s = await setup(page); B = s.best;
+    at = (d, side = 0, y = B.y) => [s.pos[0] + B.fx * d + B.fz * side, y, s.pos[2] + B.fz * d - B.fx * side];
+    ids = await place(page, [[...at(B.d)], [...at(3.5, 2, s.pos[1])]]);
+    await frames(page, 2);
+    await press(page); st = await frames(page, 1);
+    assert.equal(st.state, 'off', 'a chaser within 5 m: no scope'); assert.equal(st.snaps, 1); assert.equal(st.ammo, 2);
+    assert.ok((await zinfo(page, ids[1])).dead, 'the near one is down'); assert.ok(!(await zinfo(page, ids[0])).dead, 'not the far one');
+    assert.equal(await page.evaluate(() => window.skyTimeScale(1 / 60)), 1, 'no slow');
+    ids = await place(page, [[...at(B.d)], [...at(3.5, 2, s.pos[1])]]);
+    await press(page); st = await frames(page, 1);
+    assert.equal(st.state, 'off'); assert.equal(st.snaps, 1, 'within 0.8 s the press is swallowed (no scope either)');
+    st = await frames(page, 90); await press(page); st = await frames(page, 1);
+    assert.equal(st.snaps, 2, 'after the cool-down it fires again'); assert.ok((await zinfo(page, ids[1])).dead);
+    ids = await place(page, [[...at(B.d)]]);
+    await frames(page, 50); await press(page); st = await frames(page, 8);
+    assert.equal(st.state, 'on', 'nobody near: scope as before');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+    results.push('9 snap shot');
     // ---------- phone ----------
     const phone = await open('sniper=all', { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
     const sp = await setup(phone.page);
