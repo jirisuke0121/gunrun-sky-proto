@@ -1,0 +1,147 @@
+// Drive the actual movement bindings. Freeze the clock between inputs to sample both sides of the timing window.
+const assert = require('node:assert/strict');
+const { open } = require('./harness.cjs');
+
+const secondFloor = process.argv.includes('--second-floor');
+const tower = secondFloor || process.argv.includes('--pagoda');
+const bar = tower ? 'pagoda-east-grip' : 'kodo-timber-grip';
+const spawn = tower ? {x:34.75,y:secondFloor ? 7.61 : 13.61,z:.95} : {x:5.75,y:3.61,z:-22.05};
+
+async function check(touch) {
+  const { page, context, close, errors } = await open({
+    query: '&' + (tower ? 'pagodaVent' : 'kodoVent') + '=1&paraglider=0&channel=dev&qa=1' + (secondFloor ? '&ventFloor=2' : ''), touch,
+    viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 720 }
+  });
+  try {
+    const origin = { id: 1, x: 140, y: 280 }, stick = { ...origin, y: 195 };
+    const session = touch && await context.newCDPSession(page);
+    const fingers = (type, touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const forward = async () => {
+      if (!touch) return page.keyboard.down('w');
+      await fingers('touchStart', [origin]);
+      await fingers('touchMove', [stick]);
+    };
+    const jump = async () => {
+      if (!touch) return page.keyboard.press('Space');
+      const b = await page.locator('#tJump').boundingBox();
+      const button = { id: 2, x: b.x + b.width / 2, y: b.y + b.height / 2 };
+      await fingers('touchStart', [stick, button]);
+      await fingers('touchEnd', [button]);
+    };
+    const tick = n => page.evaluate(n => {
+      for (let i = 0; i < n; i++) __game.advance(1 / 120);
+    }, n);
+    assert.ok(await page.evaluate(p => __game.P.pos.distanceTo(p) < .1, spawn), 'start near ' + bar);
+    // Isolate traversal across repeats; the shared hunt clock would otherwise keep spawning enemies.
+    await page.evaluate(() => {
+      __game.SCR.off = __game.PACE.off = __game.MARK.off = true;
+      __game.GAME.spawnT = __game.GAME.surgeT = 1e9;
+      for (const enemy of __game.zombies) __skyInternals.ue.remove(enemy.m.root);
+      __game.zombies.length = 0;
+    });
+    const samples = secondFloor ? [.155, .04, .285, -.22, .005, .33, null] : [.65, .51, .95, -.15, .44, 1.06, null];
+    for (const angle of samples) {
+      const perfect = angle !== null && (secondFloor ? angle >= .035 && angle <= .31 : angle >= .5 && angle <= 1);
+      await page.evaluate(() => __game.placeAt(skyTempleStart()));
+      await tick(10);
+      await forward();
+      await tick(34);
+      await jump();
+      const caught = await page.evaluate(({angle, bar, secondFloor}) => {
+        for (let i = 0; i < 160; i++) {
+          __game.advance(1 / 120);
+          if (secondFloor) {
+            const rope = skyRopeStations.current();
+            if (rope?.id === 102 && rope.th >= (angle ?? 0)) return i + 1;
+          } else if (skySwing.active?.bar.id === bar && skySwing.active.angle >= (angle ?? 0)) return i + 1;
+        }
+        return false;
+      }, {angle, bar, secondFloor});
+      assert.ok(caught, JSON.stringify(await page.evaluate(()=>({p:__game.P.pos.toArray(),state:__game.P.state,mode:__game.mode,stick:__skyInternals.inputState.on,over:__game.GAME.over}))));
+      if (angle !== null) await jump();
+      const end = await page.evaluate(({tower, waitForDrop, frames}) => {
+        const c = __game.P;
+        const releaseX = c.pos.x, releaseY = c.pos.y, mouthX = SKY_TEMPLE.at(tower ? 86.3 : 25.5,0,0)[0];
+        let peak = releaseY, mouthSeconds = null, mouthDrop = null, uprightFlight = 0, landing = null;
+        let inPassage = false, exitPeak = 0, lowCamera = false, clearedBridge = false;
+        for (let i = 0; i < (waitForDrop ? 1350 : 480); i++) {
+          __game.advance(1 / 120);
+          const {x,y,z} = c.pos, e = x+36, n = 32-z;
+          if (mouthSeconds === null) peak = Math.max(peak, y);
+          if (mouthSeconds === null && c.h < .85 && (tower ? x >= mouthX : x <= mouthX)) {
+            mouthSeconds = (i+1)/120;
+            mouthDrop = releaseY-y;
+          }
+          if (mouthSeconds === null && !c.onGround && c.h >= 1.7 && c.state === 'normal') uprightFlight += 1/120;
+          if (c.h < .85 && (tower ? e > 86.56 && n > 33 && n < 40 : e < 25.3 && n > 56)) {
+            inPassage = true;
+            if (!lowCamera) {
+              __game.cam(1/120);
+              lowCamera = c.eye < .74 && c.eye > .2;
+            }
+          }
+          if (inPassage && n > (tower ? 40.5 : 59.5) && !c.onGround) exitPeak = Math.max(exitPeak, y);
+          if (!landing && c.onGround) landing = {e,n,y,seconds:(34 + frames + i + 1)/120};
+          if (c.onGround && y < .1 && e > 88.4 && n > 29.7 && n < 32.7) clearedBridge = true;
+        }
+        return { peak, mouthSeconds, mouthDrop, releaseDistance: Math.abs(releaseX-mouthX), uprightFlight, inPassage,
+          lowCamera, exitPeak, landing, clearedBridge, x: c.pos.x, y: c.pos.y, z: c.pos.z, ground: c.onGround };
+      }, {tower, frames: caught, waitForDrop: tower && !secondFloor && angle === null});
+      const info = JSON.stringify(end);
+      assert.equal(end.inPassage, perfect, info);
+      if (perfect) {
+        assert.ok(end.lowCamera && end.releaseDistance > (secondFloor ? 5 : 9.5) && end.uprightFlight >= .85, info);
+        if (tower) {
+          assert.ok(end.mouthSeconds >= 1.15 && end.mouthSeconds < 1.6, info);
+          if (secondFloor) {
+            assert.ok(end.peak > 8.3 && end.peak < 9.5, info);
+            assert.ok(end.landing?.seconds < 3.85, info);
+          }
+          assert.ok(secondFloor ? end.mouthDrop > 3 && end.mouthDrop < 4.5 : end.mouthDrop > 9, info);
+          assert.ok(end.landing?.n > 43 && end.landing.n < 47 && Math.abs(end.landing.y-2.3) < .04, info);
+        } else {
+          assert.ok(end.releaseDistance > 10 && end.mouthSeconds >= .9 && end.mouthSeconds < 1.4, info);
+          assert.ok(end.landing?.n > 59.5 && Math.abs(end.landing.y-3.5) < .04 && end.exitPeak > 4.6, info);
+        }
+      } else if (tower) {
+        assert.ok(end.landing?.y < .1 && end.landing.e < 86.3 && end.clearedBridge, info);
+      } else assert.ok(end.x < -12 && end.y < .1, info);
+      if (secondFloor) assert.equal(await page.evaluate(() => skyTempleBell.strikes), 0);
+      if (touch) await fingers('touchEnd', []); else await page.keyboard.up('w');
+      console.log(touch ? 'touch' : 'desktop', angle, end);
+    }
+    const approaches = tower ? [[[83,31.05,0], [88,31.05]], [[87.3,44,2.3], [87.3,39]]]
+      : [[[21.7,55,0], [28,55]], [[24.8,60,3.5], [24.8,55]]];
+    for (const [start, face] of approaches) {
+      await page.evaluate(([p, target]) => __game.placeAt(SKY_TEMPLE.startPose(p, target)), [start, face]);
+      await tick(10);
+      await forward();
+      await jump();
+      const entered = await page.evaluate(tower => {
+        for (let i = 0; i < 200; i++) {
+          __game.advance(1 / 120);
+          const c = __game.P;
+          const {x, y, z} = c.pos;
+          if (tower && x > 50.3 && x < 52.1 && z < 1.65 && z > -8 && y > 3.2 && y < 3.3) return true;
+          if (!tower && x < -10.7 && x > -11.75 && z < -23.7 && z > -25.8 && y > 3.4 && y < 3.65) return true;
+        }
+        return false;
+      }, tower);
+      assert.equal(entered, false, 'direct jump from ' + start);
+      if (secondFloor) assert.equal(await page.evaluate(() => skyTempleBell.strikes), 0);
+      if (touch) await fingers('touchEnd', []); else await page.keyboard.up('w');
+    }
+    // The full length of each mouth is too low for ordinary slide/jump bodies, in either direction.
+    assert.ok(await page.evaluate(tower => {
+      const { oe, c } = __skyInternals;
+      for (const [e,n] of tower ? [[86.65,31.05],[87.3,39.9]] : [[25.15,55],[24.8,57.9]]) {
+        const [x,y,z] = SKY_TEMPLE.at(e,n,tower ? 3.25 : 3.49);
+        if (oe(x,y,z,c.r,.9) || oe(x,y,z,c.r,1.75) || !oe(x,y,z,c.r,.74)) return false;
+      }
+      return true;
+    }, tower));
+    assert.deepEqual(errors.filter(e => !e.startsWith('console:')), []);
+  } finally { await close(); }
+}
+
+(async () => { await check(false); await check(true); })().catch(e => { console.error(e); process.exitCode = 1; });
