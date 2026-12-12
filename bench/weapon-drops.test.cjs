@@ -1,6 +1,8 @@
 // 12/12: where a 10-second crate lands (weapon-drops.js, docs/WEAPON_DROPS_2026-12-12.md).
 const assert = require('node:assert/strict');
 import('../weapon-drops.js').then(W => {
+  assert.equal(W.srAmmo(0, false), 5); assert.equal(W.srAmmo(2, false), 5, 'not holding SR: a fresh 5');
+  assert.equal(W.srAmmo(2, true), 7); assert.equal(W.srAmmo(0, true), 5); assert.equal(W.srAmmo(6, true), 8, 'capped at 8'); assert.equal(W.srAmmo(8, true), 8);
   const { routeDistances, dropScore, dropScale, DROP_ROUTE, SNIPER_SEQUENCE } = W;
   // A line of nodes 2 m apart on the floor, a 3 m step (the runner can mantle it) and a 3.5 m step (pursuers only).
   const nodes = [0, 2, 4, 6, 8].map((x, id) => ({ id, x, y: 0, z: 0 }));

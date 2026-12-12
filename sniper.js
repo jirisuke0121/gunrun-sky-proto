@@ -22,7 +22,7 @@
   'use strict';
   const INDEX = 13;
   const SNIPER = Object.freeze({
-    mag: 3, res: 0,
+    mag: 5, res: 0, cap: 8,   // 12/12: 3 -> 5 a crate; a second SR crate while still holding SR adds 5, up to 8 (weapon-drops.js srAmmo)
     scopeIn: .12, scopeInOld: .22, queue: .3, fov: 20, range: 90,
     cone: 35 * Math.PI / 180, switchCone: 60 * Math.PI / 180, switchCD: .25, lostSight: .4,
     knock: 22, lift: 4, after: .45,

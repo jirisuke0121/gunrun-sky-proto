@@ -40,7 +40,8 @@ const ahead = { yaw: 0, pitch: 0 }; // looking toward -z
   const boss = S.damageFor(z(0, 0, 0, { boss: true, hp: 60, maxHp: 60 }));
   assert.equal(boss.kill, false); assert.ok(Math.abs(boss.damage - 18) < 1e-9);
   assert.ok(boss.stun >= 1 && boss.push >= 8.5, 'counts as a heavy hit in boss-zombie.js reaction()');
-  assert.ok(boss.damage * S.SNIPER.mag < 60, 'three rounds do not kill a boss');
+  assert.ok(boss.damage < 60 && boss.damage * 3 < 60, 'up to three rounds do not kill a boss (4 do: 12/12 mag 5)');
+  assert.equal(S.SNIPER.mag, 5); assert.equal(S.SNIPER.cap, 8);
 }
 // sweepTargets: on the line, in order, at most three, same floor only
 {

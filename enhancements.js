@@ -21,7 +21,7 @@ import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapo
 import { createUnityExplosionFx } from './unity-explosion-fx.js?v=20261124-blast-v12';
 import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261211-sniper-v1';
 import { createJumpPickups } from './jump-pickups.js?v=20261101-jump-stash-v1';
-import { createWeaponDrops } from './weapon-drops.js?v=20261212-route-pillar-v1';
+import { createWeaponDrops } from './weapon-drops.js?v=20261212-sr-ammo-v1';
 import { createDash } from './dash-boost.js?v=20261210-climb-cam-v1';
 import { mergeStaticMaterialGroups } from './world-batching.js?v=20261129-perf-v1';
 import { installWallReadability } from './wall-readability.js?v=20261106-south-v1';
@@ -463,7 +463,7 @@ WP.push(
   { n: 'Easy M79', mag: 6, res: 18, cd: 1 / 3, rl: 2, dmg: 4.5, head: 1, knock: 8, stun: 0.8, range: 80, cone: 0, explosive: 3.2 },
   { n: 'Jump Gun', mag:1, res:99, cd:.55, rl:.8, dmg:0, head:0, knock:0, stun:0, range:4.5, cone:0, auto:0, jumpGun:true },
   // 13: SR (sniper.js owns the trigger: scope, auto aim, one shot). 3 rounds, no reserve.
-  { n: 'SR', mag: 3, res: 0, cd: .8, rl: 2, dmg: 0, head: 0, knock: 0, stun: 0, range: 90, cone: 0, auto: 0, sniper: true },
+  { n: 'SR', mag: 5, res: 0, cd: .8, rl: 2, dmg: 0, head: 0, knock: 0, stun: 0, range: 90, cone: 0, auto: 0, sniper: true },
 );
 // Match the prefab's Semi/Full setting. The M79 is fired on charge release.
 for (const [index, source] of Object.entries(UNITY_WEAPONS)) WP[+index].auto = source.trigger === 'full' ? 1 : 0;

@@ -30,6 +30,8 @@ export function sniperMode(search = '', webdriver = false) {
   const q = new URLSearchParams(search).get('sniper');
   return q === '0' ? 'off' : q === 'all' ? 'all' : q === '1' ? 'on' : webdriver ? 'off' : 'on';
 }
+// 12/12: SR rounds after taking an SR crate. Holding SR already: add one crate's worth (keep what is left), up to `cap`.
+export function srAmmo(left, holding, mag = 5, cap = 8) { return holding ? Math.min(cap, Math.max(0, left) + mag) : mag; }
 export function crateType(sequence, rotation, mode) {
   if (mode === 'all' || mode === 'on' && SNIPER_SEQUENCE.includes(sequence)) return SR_TYPE;
   return rotation % ROTATION.length;
@@ -245,7 +247,7 @@ export function createWeaponDrops(sky, game) {
     for (const pick of rank(candidates, zombies)) {
       const item = items.find(i => !i.node);
       if (!item) break;
-      item.node = pick.node; item.type = pick.type; item.age = FALL_SECONDS;
+      item.node = pick.node; item.type = SNIPER_MODE === 'all' ? SR_TYPE : pick.type; item.age = FALL_SECONDS; // ?sniper=all: the opening three are SR too
       const material = materials[item.type];
       item.band.material = item.ring.material = item.beam.material = material.color;
       item.pillarMaterial.color.setHex(TYPES[item.type].pillar); item.glowMaterial.color.setHex(TYPES[item.type].pillar);
@@ -293,8 +295,10 @@ export function createWeaponDrops(sky, game) {
   }
   function collect(item) {
     const type = TYPES[item.type], profile = sky.WP[type.index];
+    const stack = type.index === 13 && (U.weapon | 0) === 13 && U.gunOn && !unarmed;
+    const rounds = type.index === 13 ? srAmmo(Et.ammo, stack, profile.mag, window.skySniper?.SNIPER?.cap ?? 8) : profile.mag;
     unarmed = false; U.gunOn = true; sky.equipWeapon(type.index);
-    Object.assign(Et, { mag: profile.mag, reloadLen: profile.rl, ammo: profile.mag,
+    Object.assign(Et, { mag: Math.max(profile.mag, rounds), reloadLen: profile.rl, ammo: rounds,
       reserve: U.reserveAmmo >= 99 ? 99 : profile.res, reloadT: 0, autoReload: 0, fireCD: .18, held: false, trigger: 0 });
     item.node = null; item.group.visible = false; collected++;
     game.stats.weaponPickups = collected;
