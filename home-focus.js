@@ -38,6 +38,22 @@
   // Top left: the map (2026-12-04). The default is 旧市街 (index.html, the page players land on); 変更 opens the list and
   // moves to the chosen map's page. The choice is not remembered: opening the game again starts in 旧市街.
   // 暁鐘の寺 is a trial map: its runs are kept on the device only (no ranking yet, run-records.js / ranking.js).
+  const goOn = new URLSearchParams(location.search).get('mapGo') !== '0';
+  const pageUrl = page => {
+    const next = new URL(page, location.href), q = new URLSearchParams(location.search);
+    for (const key of ['lang', 'dev', 'cameraTrial', 'districts', 'mapGo']) if (q.has(key)) next.searchParams.set(key, q.get(key));
+    return next;
+  };
+  // A plain cover with the map's name while a page loads (or while leaving for another page).
+  let cover = null;
+  function showCover(name) {
+    if (!cover) {
+      cover = make('div', { id: 'homeGoCover' }, '<b></b><span>読み込み中…</span>');
+      cover.setAttribute('role', 'status'); document.body.append(cover);
+    }
+    cover.querySelector('b').textContent = name || ''; cover.hidden = false;
+  }
+  const hideCover = () => { if (cover) cover.hidden = true; };
   const MAPS = [
     { id: 'old-town', page: 'index.html', name: '旧市街', line: '雲海の上の城塞の町。屋根と路地を跳び移る。' },
     { id: 'temple', page: 'temple.html', name: '暁鐘の寺', line: '回廊と五重塔の寺。鐘を撞いて追手を落とす。', trial: true },
@@ -54,7 +70,7 @@
   const mapList = make('div', { className: 'home-map-list' });
   for (const m of MAPS) {
     const item = make('button', { type: 'button', className: 'home-map-item' },
-      `<b>${m.name}</b>${m.trial ? '<small>試作</small>' : ''}${m === here ? '<em>選択中</em>' : ''}<span>${m.line}</span>`);
+      `<b>${m.name}</b>${m.trial ? '<small>試作</small>' : ''}${m === here ? '<em>選択中</em>' : ''}<strong class="home-map-go">このマップで始める</strong><span>${m.line}</span>`);
     item.dataset.map = m.id; if (m === here) item.setAttribute('aria-current', 'true');
     const post = make('i', { className: 'home-map-post' }); post.setAttribute('aria-hidden', 'true');
     const gone = el => { el.remove(); if (!post.children.length) post.hidden = true; }; // nothing arrived: the map is still chosen by its name and line
@@ -65,15 +81,19 @@
     film.dataset.src = `./assets/lobby/post/${m.id}.mp4?v=${POST_VERSION}`; film.addEventListener('error', () => gone(film));
     film.addEventListener('playing', () => { post.dataset.playing = 'true'; });
     post.append(still, film); item.prepend(post);
+    // 2026-12-13 (本人「選択画面タップでそのまま、そのコースでゲーム開始がいい」): a tap starts a run on that map. The same
+    // map starts here; another map's page opens with ?go=1, loads behind a plain loading cover and starts by itself, so its
+    // own home screen is never shown. `?mapGo=0` keeps the old behaviour (the list only switches the page).
     item.addEventListener('click', () => {
-      if (m === here) { closeMaps(); return; }
-      const next = new URL(m.page, location.href), q = new URLSearchParams(location.search);
-      for (const key of ['lang', 'dev', 'cameraTrial', 'districts']) if (q.has(key)) next.searchParams.set(key, q.get(key));
-      location.assign(next.href);
+      if (m === here) { closeMaps(); if (goOn) startWhenReady(false); return; }
+      const next = pageUrl(m.page);
+      if (goOn) next.searchParams.set('go', '1');
+      showCover(m.name); location.assign(next.href);
     });
     mapList.append(item);
   }
   const mapClose = make('button', { type: 'button', className: 'home-map-close' }, '閉じる');
+  if (!goOn) for (const go of mapList.querySelectorAll('.home-map-go')) go.remove();
   mapHead.append(mapClose); mapCard.append(mapHead);
   mapCard.append(mapList); mapDialog.append(mapCard);
   // Opening the list fetches the stills and (unless motion is reduced) starts the flights; closing it stops them.
@@ -129,6 +149,41 @@
   const meta = make('div', { className: 'home-meta' }); meta.append(details, links);
   difficulty.append(choices, meta, selector, bonus);
   const startButton = $('bStart');
+  // Start once the page can: the start button is enabled, and (on a page opened from the list) the home-screen warm-up
+  // (home-warm.js: zombie routing, weapon supplies, textures and shaders) has run, so the first seconds do not stutter.
+  // The warm-up is waited for at most 5 s after the page is ready; after 40 s the cover goes and the home shows instead.
+  function startWhenReady(warm) {
+    const began = performance.now(); let readyAt = 0;
+    const tick = () => {
+      if (window.__game?.mode && window.__game.mode !== 'menu') { hideCover(); return; }
+      const now = performance.now();
+      if (now - began > 40000) { hideCover(); return; }
+      if (!startButton.disabled && window.skyStartReadiness?.ready !== false) {
+        readyAt ||= now;
+        const st = window.skyHomeWarm?.stats;
+        const warmed = !warm || !st || (st.supplies && st.compiles > 0) || now - readyAt > 5000;
+        if (warmed) { startButton.click(); setTimeout(hideCover, 600); return; }
+      }
+      setTimeout(tick, 150);
+    };
+    tick();
+  }
+  {
+    const params = new URLSearchParams(location.search);
+    if (goOn && params.get('go') === '1' && here) {
+      params.delete('go');
+      try { history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash); } catch {}
+      showCover(here.name); startWhenReady(true);
+    }
+    // There is no home screen of its own for a map other than 旧市街 any more: 「ホームへ」 on the result and 「タイトルへ」
+    // in the pause menu go back to 旧市街's home. The page's own handler runs first (the run is closed and its record
+    // sent), then the page changes. 「もう一度逃げる」 stays on this map.
+    if (goOn && here && here.page !== 'index.html') {
+      for (const id of ['bMenu2', 'bMenu']) $(id)?.addEventListener('click', () => {
+        showCover('旧市街'); setTimeout(() => location.assign(pageUrl('index.html').href), 400);
+      });
+    }
+  }
   main.append(heading, copy, startButton, $('startReadyStatus'));
   for (const button of [...plate.querySelectorAll(':scope > [data-retry-start]')]) main.append(button);
   main.append(difficulty);
