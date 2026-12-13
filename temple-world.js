@@ -29,6 +29,8 @@
   const previewKodoVent = LOOKQ('kodoVent') === '1';
   const previewPagodaVent = !previewKodoVent && LOOKQ('pagodaVent') === '1';
   const standardVents = !previewKodoVent && !previewPagodaVent && LOOKQ('templeVents') !== '0';
+  const pondSkimMode = LOOKQ('pondSkim');
+  const pondSkim = pondSkimMode === '1' || (standardVents && pondSkimMode !== '0');
   const kodoVent = (standardVents || previewKodoVent) && !TV.has('in8') && !TV.has('noinside') && !TV.has('nokodostairw');
   // The east dormitory is split by an alley only on the current map.
   const pagodaVent = (standardVents || previewPagodaVent) && !TV.has('wide') && !TV.has('v7') && !TV.has('noinside');
@@ -339,6 +341,10 @@
 
     // ── 雲の池・鐘楼・弁天堂・池の塀・池の渡廊（回廊の西。v4 までの形のまま 50 m 西へ）──────────
     OX = -50;
+    // 雲の池のイカダが鐘楼北側から西回廊の軒まで駆け上がる石段。
+    if (pondSkim) {
+      stairs('pond-skimmer-step', 'E', 60.35, 66, 30, 33.3, -1.35, 3.4, DEEP);
+    }
     box('bell-base', 59, 66, 23, 30, DEEP, R, 'stone', 'slab', { part: '鐘楼' });
     for (const [i, e, n] of [[1, 59, 23], [2, 59, 29.5], [3, 65.5, 23], [4, 65.5, 29.5]]) box(`bell-post-${i}`, e, e + 0.5, n, n + 0.5, R, 8.0, 'post', 'mono');
     box('bell-roof', 58.4, 66.6, 22.4, 30.6, 8.0, 8.4, 'roof', 'mono', { part: '鐘楼の屋根' });

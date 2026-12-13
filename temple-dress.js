@@ -509,7 +509,7 @@
     mesh.onBeforeRender = () => { const now = performance.now(); U.uTime.value = (now / 1000) % 1000;
       // 池に入っている人・追手（足が水面より下）。動いているほど強い波紋。
       const list = [], P = game.c, Z = game.Jt || [];
-      for (const a of [P, ...Z]) { if (!a || !a.pos || a.dead) continue; const y = a.pos.y; if (y > HW - 0.05 || y < FLOOR - 0.5) continue; const e = a.pos.x + MAP.origin.e, n = MAP.origin.n - a.pos.z; if (!water(e, n)) continue;
+      for (const a of [P, ...Z]) { if (!a || !a.pos || a.dead) continue; const y = a.pos.y; if ((y > HW - 0.05 && !(a === P && window.skyPondSkim?.active)) || y < FLOOR - 0.5) continue; const e = a.pos.x + MAP.origin.e, n = MAP.origin.n - a.pos.z; if (!water(e, n)) continue;
         const sp = a.vel ? Math.hypot(a.vel.x, a.vel.z) : 0; list.push([a.pos.x, a.pos.z, 0.35 + 0.65 * Math.min(1, sp / 5)]); if (list.length >= 8) break; }
       const R4 = U.uRip.value; for (let i = 0; i < 8; i++) { const q = list[i]; if (q) { R4[i * 4] = q[0]; R4[i * 4 + 1] = q[1]; R4[i * 4 + 2] = q[2]; R4[i * 4 + 3] = i * 1.7; } else R4[i * 4 + 2] = 0; } tPrev = now; };
     game.ue.add(mesh);
@@ -557,6 +557,7 @@
         let who = null; for (const z of game.Jt || []) { if (!z || z.dead || z.stepPh == null) continue; const k = Math.floor(z.stepPh / Math.PI); if (last.get(z) !== k) { last.set(z, k); if (!who) who = z; } }
         if (who && water.inWater(who.pos)) { st.zsplash++; return play(Math.min(0.6, (n || 0) * 1.5), pan, false); } return prev.call(this, n, pan, ...a); }; } };
     install(); setInterval(install, 1000);
+    st.splashSkim = () => play(.62, 0, true);
     return st;
   }
 
