@@ -110,6 +110,31 @@ const { readFileSync } = require('node:fs');
   data = await (await request('/ghosts/' + uploaded.id)).json();
   assert.equal(data.score, 30);
   assert.deepEqual(data.ghost.samples, samples, 'uploaded samples match the selected ranking replay');
+  const { version, templeVersion, settings } = require('../ranked-rules.js');
+  const scoring = require('../survival-score.js');
+  const score = { elapsed: 2, damageUnits: 0, kills: 0, gunShots: 0, parkour: 0 };
+  Object.assign(score, scoring.evaluate(2, 0, 1, score));
+  async function submitRanked(mapKey, rules) {
+    const reply = await worker.fetch(new Request('https://local.invalid/runs', {
+      method: 'POST',
+      body: JSON.stringify({
+        t: 2, reason: 'caught', player: 'ranked-test-player', kind: 'map', channel: 'production',
+        mapKey, ghost: mapKey === 'temple' ? { ...ghost, map: mapKey, mapVersion: 'temple-whitebox-v1' } : ghost,
+        challenge: { id: 'normal', version: rules, fixedSettings: settings }, score,
+      }),
+    }), { DB }, {});
+    assert.equal(reply.status, 200);
+    return reply.json();
+  }
+  const beforeVents = await submitRanked('temple', version);
+  const withVents = await submitRanked('temple', templeVersion);
+  assert.equal(beforeVents.receipt.ranked, true);
+  assert.equal(withVents.receipt.ranked, true);
+  assert.equal((await submitRanked('old-town', templeVersion)).receipt.ranked, false);
+  for (const [rules, id] of [[version, beforeVents.id], [templeVersion, withVents.id]]) {
+    const board = await (await request('/ranking?map=temple&difficulty=normal&rules=' + rules)).json();
+    assert.deepEqual(board.top.map(row => row.replayId), [id]);
+  }
   sqlite.close();
   console.log('PASS ranked ghosts: interpolation, respawn cuts, legacy path, exact run, map isolation, private diagnostics, invalid upload');
 })().catch(error => { console.error(error); process.exitCode = 1; });

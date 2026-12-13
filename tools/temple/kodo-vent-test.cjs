@@ -2,14 +2,18 @@
 const assert = require('node:assert/strict');
 const { open } = require('./harness.cjs');
 
+const standard = process.argv.includes('--standard');
 const secondFloor = process.argv.includes('--second-floor');
 const tower = secondFloor || process.argv.includes('--pagoda');
 const bar = tower ? 'pagoda-east-grip' : 'kodo-timber-grip';
+const routeStart = tower ? [[70.75, 31.05, secondFloor ? 7.6 : 13.6], [74.6, 31.05]] : [[41.75, 54.05, 3.6], [24, 54.05]];
 const spawn = tower ? {x:34.75,y:secondFloor ? 7.61 : 13.61,z:.95} : {x:5.75,y:3.61,z:-22.05};
 
 async function check(touch) {
   const { page, context, close, errors } = await open({
-    query: '&' + (tower ? 'pagodaVent' : 'kodoVent') + '=1&paraglider=0&channel=dev&qa=1' + (secondFloor ? '&ventFloor=2' : ''), touch,
+    query: standard ? '&paraglider=0&channel=dev&qa=1'
+      : '&' + (tower ? 'pagodaVent' : 'kodoVent') + '=1&paraglider=0&channel=dev&qa=1' + (secondFloor ? '&ventFloor=2' : ''),
+    touch,
     viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 720 }
   });
   try {
@@ -31,6 +35,19 @@ async function check(touch) {
     const tick = n => page.evaluate(n => {
       for (let i = 0; i < n; i++) __game.advance(1 / 120);
     }, n);
+    if (standard) {
+      const ready = await page.evaluate(() => ({
+        normalSpawn: !skyTempleStart() && __game.P.pos.distanceTo(SKY_TEMPLE.start) < .15,
+        hall: SKY_TEMPLE.MAP.bars.some(bar => bar.id === 'kodo-timber-grip'),
+        floor2: SKY_TEMPLE.MAP.ropes.some(rope => rope.id === 102 && rope.park[2] === 7.6),
+        floor4: SKY_TEMPLE.MAP.bars.some(bar => bar.id === 'pagoda-east-grip'),
+        version: skyChallenge.version,
+      }));
+      assert.deepEqual(ready, {
+        normalSpawn: true, hall: true, floor2: true, floor4: false, version: 'corridor-balanced-score-v17-temple',
+      });
+      await page.evaluate(args => __game.placeAt(SKY_TEMPLE.startPose(...args)), routeStart);
+    }
     assert.ok(await page.evaluate(p => __game.P.pos.distanceTo(p) < .1, spawn), 'start near ' + bar);
     // Isolate traversal across repeats; the shared hunt clock would otherwise keep spawning enemies.
     await page.evaluate(() => {
@@ -42,7 +59,7 @@ async function check(touch) {
     const samples = secondFloor ? [.155, .04, .285, -.22, .005, .33, null] : [.65, .51, .95, -.15, .44, 1.06, null];
     for (const angle of samples) {
       const perfect = angle !== null && (secondFloor ? angle >= .035 && angle <= .31 : angle >= .5 && angle <= 1);
-      await page.evaluate(() => __game.placeAt(skyTempleStart()));
+      await page.evaluate(args => __game.placeAt(args ? SKY_TEMPLE.startPose(...args) : skyTempleStart()), standard ? routeStart : null);
       await tick(10);
       await forward();
       await tick(34);

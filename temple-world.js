@@ -26,11 +26,14 @@
   // 12/10 夜：高欄の当たりは見た目と同じ 1.1 m（架木の上の見えない 0.4 m をやめた。審査：見えない壁＝跳び越えようとして何も無い所に当たる）。
   //   架木の上に立てないのは、エンジンの方で「高欄（type 'rail'）の上には着地しない＝横へ滑り落ちる」にした（tools/temple/make-page.cjs の差し替え）。
   //   ?railGuard=0.4 で 12/10 昼の 1.5 m（見えない上乗せ）。
-  const kodoVent = LOOKQ('kodoVent') === '1' && !TV.has('in8') && !TV.has('noinside') && !TV.has('nokodostairw');
+  const previewKodoVent = LOOKQ('kodoVent') === '1';
+  const previewPagodaVent = !previewKodoVent && LOOKQ('pagodaVent') === '1';
+  const standardVents = !previewKodoVent && !previewPagodaVent && LOOKQ('templeVents') !== '0';
+  const kodoVent = (standardVents || previewKodoVent) && !TV.has('in8') && !TV.has('noinside') && !TV.has('nokodostairw');
   // The east dormitory is split by an alley only on the current map.
-  const pagodaVent = !kodoVent && LOOKQ('pagodaVent') === '1' && !TV.has('wide') && !TV.has('v7') && !TV.has('noinside');
+  const pagodaVent = (standardVents || previewPagodaVent) && !TV.has('wide') && !TV.has('v7') && !TV.has('noinside');
   // The lower rope and the upper bar share an alley and a landing, but have separate release windows.
-  const secondFloor = pagodaVent && LOOKQ('ventFloor') === '2';
+  const secondFloor = pagodaVent && (standardVents || LOOKQ('ventFloor') === '2');
   const towerFloor = secondFloor ? 7.6 : 13.6;
   const towerRopeId = 102;
   const towerBar = { id: 'pagoda-east-grip', e: 74.6, n: 31.05, h: towerFloor + 1.04, dE: 1, dN: 0, width: 1.35 };
@@ -1820,10 +1823,10 @@
     return NO_GRAB.some(g => e > g.e0 && e < g.e1 && n > g.n0 && n < g.n1 && y > g.h0 && y < g.h1 && !(g.open && e > g.open[0] && e < g.open[1] && n > g.open[2] && n < g.open[3]) && (g.below != null ? fromY < g.below : fromY < y - g.drop)); };
   root.skyTempleStart = () => {
     if (api.startAt) return startPose(api.startAt);
-    if (pagodaVent) return startPose([70.75, towerBar.n, towerFloor], [towerBar.e, towerBar.n]);
-    return kodoVent ? startPose([swingGap[1] + 1.25, gripN, 3.6], [24, gripN]) : null;
+    if (pagodaVent && previewPagodaVent) return startPose([70.75, towerBar.n, towerFloor], [towerBar.e, towerBar.n]);
+    return kodoVent && previewKodoVent ? startPose([swingGap[1] + 1.25, gripN, 3.6], [24, gripN]) : null;
   };
-  if (kodoVent || pagodaVent) {
+  function makeVent(pagodaVent, secondFloor) {
     // Point at the lip before turning. Keep the body clear at every movement step.
     const barId = pagodaVent ? towerBar.id : gripId, dir = pagodaVent ? 1 : -1;
     const waypoints = (pagodaVent ? [
@@ -1834,7 +1837,7 @@
       [24.55, 58.98, 3.57], [24.24, 59.52, 3.58], [23.75, 59.87, 3.57], [22.2, 59.94, 3.56]]).map(p => at(...p));
     const tucked = .74, launchLeg = waypoints.length - 1;
     let held = false, flight = null, leg = -1, speed = 0;
-    root.skyKodoVent = {
+    return {
       // One forward pass. The colour cue and release consume the same pendulum sample.
       timing: secondFloor ? {
         canGrab: (c, s) => Math.abs(c.pos.z - s.pz) <= .75 && c.pos.x >= s.px - .1 && c.pos.x <= s.px + 1.5 &&
@@ -1941,6 +1944,18 @@
         }
         return true;
       }
+    };
+  }
+  const hallVent = kodoVent ? makeVent(false, false) : null;
+  const towerVent = pagodaVent ? makeVent(true, secondFloor) : null;
+  root.skyTempleRankedVents = standardVents && kodoVent && pagodaVent;
+  root.skyTempleVentVariant = !root.skyTempleRankedVents;
+  if (hallVent || towerVent) {
+    root.skyKodoVent = {
+      timing: towerVent?.timing,
+      get eyeHeight() { return hallVent?.eyeHeight ?? towerVent?.eyeHeight; },
+      reset() { hallVent?.reset(); towerVent?.reset(); },
+      step(dt) { return hallVent?.step(dt) || towerVent?.step(dt) || false; }
     };
   }
   // 12/04：旧市街と同じ開幕（輸送機→パラグライダー→着地。paraglider-opening.js）。走者は輸送機から降り、着く場所を選ぶ。
