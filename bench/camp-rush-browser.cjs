@@ -54,5 +54,57 @@ const run = async (page, at, seeds, mover) => page.evaluate(({ at, seeds, mover 
   assert.ok(temple.out.every(r => r.over <= 0), '寺：追手の数は上限を超えない');
   assert.deepStrictEqual(h.errors, []);
   await h.close();
+  // 5) 戻りの先回り（12/13、docs/RETURN_RUSH_2026-12-13.md）：旧市街の地面 → フックで中央の屋上（追手は大回り）。
+  //    1 回めは何も起きない／離れて 40 秒以内に同じ近道で戻ると、そばに追手が降りてくる（数は上限を超えない）／?returnRush=0 で外れる
+  const hookTwice = async (page, gapSeconds) => page.evaluate(gap => {
+    const g = __game, c = g.P, S = window.skyCampRush.stats; const r = g.debug.renderer; r.render = () => {}; r.clear = () => {};
+    let v = 4242 >>> 0; Math.random = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296);
+    g.startGame(); Object.assign(g.S, { autoFire: false, sendLog: false });
+    const safe = () => { c.invuln = g.time + 99; c.life = 5; };
+    for (let i = 0; i < 60 * 12 && !(c.onGround && g.GAME.t > .5); i++) { safe(); g.frameOnce(1 / 60); }
+    const a = g.HOOKS.reduce((b, h) => Math.hypot(h[0] + 13.6, h[1] - 9.6, h[2] - 8) < Math.hypot(b[0] + 13.6, b[1] - 9.6, b[2] - 8) ? h : b);
+    const yawTo = (x, z) => Math.atan2(-(x - c.pos.x), -(z - c.pos.z));
+    const hook = () => {            // 地面の (-18.7, 0, -5.2) からフック → 屋上の (-11, 8, 7) へ歩いて着く
+      g.placeAt({ x: -18.7, y: .02, z: -5.2, yaw: 0 }); c.vel.set(0, 0, 0); c.hookCD = 0;
+      for (let i = 0; i < 20; i++) { safe(); g.frameOnce(1 / 60); }      // 床に立つまで待つ（近道の「離れた所」は、最後に床にいた点）
+      let went = false;
+      for (let i = 0; i < 60 * 6; i++) {
+        safe();
+        if (c.state === 'hook') went = true;
+        if (!went) { g.keys.KeyW = false; c.yaw = yawTo(a[0], a[2]); c.pitch = Math.atan2(a[1] - c.pos.y - 1.6, Math.hypot(a[0] - c.pos.x, a[2] - c.pos.z)) * .8; if (i % 20 === 2) { c.hookPick = a; c.hookPressed = true; } }
+        else if (c.state !== 'hook') { c.yaw = yawTo(-11, 7); g.keys.KeyW = Math.hypot(-11 - c.pos.x, 7 - c.pos.z) > .8; }
+        g.frameOnce(1 / 60);
+        if (went && c.onGround && c.pos.y > 7.5 && c.state === 'normal' && !g.keys.KeyW) break;
+      }
+      g.keys.KeyW = false;
+      for (let i = 0; i < 90; i++) { safe(); g.frameOnce(1 / 60); }      // 着いた後、道のりの場の更新と追手の落下を待つ
+      return [c.pos.x, c.pos.y, c.pos.z].map(n => Math.round(n * 10) / 10);
+    };
+    const first = hook(), afterFirst = { shortcuts: S.shortcuts, returns: S.returns, drops: S.returnDrops };
+    // 離れる：東の屋上（30 m 先）に置いて待つ
+    g.placeAt({ x: 12, y: 8.02, z: 2, yaw: 0 }); c.vel.set(0, 0, 0);
+    for (let i = 0; i < 60 * gap; i++) { safe(); if (i % 300 === 299) g.placeAt({ x: i % 600 === 599 ? 12 : 2, y: 8.02, z: 2, yaw: 0 }); g.frameOnce(1 / 60); }   // 居座りにならないよう 5 秒ごとに動く
+    const second = hook();
+    let over = -99, near = 99; const alive = g.zombies.filter(e => !e.dead && !e.remove && !e.boss && !e.stalker);
+    over = alive.length - window.skyChallenge.cap(0);
+    for (const e of alive) if (e.born === 'camp') near = Math.min(near, Math.hypot(e.pos.x - c.pos.x, e.pos.z - c.pos.z));
+    return { first, second, afterFirst, shortcuts: S.shortcuts, returns: S.returns, drops: S.returnDrops, miss: S.returnMiss, over, near: Math.round(near * 10) / 10, log: S.returnLog, off: window.skyCampRush.returnOff };
+  }, gapSeconds);
+  h = await open({ page: 'index.html', port: 8891, difficulty: 'normal' });
+  const back = await hookTwice(h.page, 12);
+  console.log('戻り（12 秒あけて同じフック）', JSON.stringify(back));
+  assert.ok(back.first[1] > 7.5 && back.second[1] > 7.5, 'フックで屋上に着いた');
+  assert.deepStrictEqual(back.afterFirst, { shortcuts: 1, returns: 0, drops: 0 }, '1 回めは近道に数えるだけで、何も起きない');
+  assert.ok(back.shortcuts === 2 && back.returns === 1 && back.drops >= 1, '離れて戻ると、追手が降りてくる');
+  assert.ok(back.over <= 0, '追手の数は上限を超えない');
+  const forgot = await hookTwice(h.page, 45);
+  console.log('45 秒あけた', JSON.stringify({ shortcuts: forgot.shortcuts, returns: forgot.returns, drops: forgot.drops }));
+  assert.ok(forgot.shortcuts === 2 && forgot.returns === 0 && forgot.drops === 0, '40 秒たてば忘れる');
+  assert.deepStrictEqual(h.errors, []);
+  await h.close();
+  h = await open({ page: 'index.html', port: 8891, query: '&returnRush=0', difficulty: 'normal' });
+  const noReturn = await hookTwice(h.page, 12);
+  assert.ok(noReturn.off && noReturn.shortcuts === 0 && noReturn.returns === 0 && noReturn.drops === 0, '?returnRush=0 で外れる');
+  await h.close();
   console.log('PASS camp-rush-browser');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -46,7 +46,7 @@
     ['奥の院の下へ走る', () => { st.mv = null; st.path = route(37, 6.8, -27); }, () => drive(st.path || []), 30],
     ['フックで山頂へ', () => { keys({}); st.a = anchor(52.6, 17.4, -27.2); st.i = 0; st.went = false; }, () => { st.i++; if (c.state === 'hook') st.went = true; if (!st.went) { keys({}); fire(st.a); return false; } steer([53, 15.9, -27]); return c.onGround && c.pos.y > 14 && c.state === 'normal'; }, 10],
     ['ジップの乗り口へ', () => { st.mv = null; st.path = route(46.8, 9.2, -22.8); }, () => drive(st.path || [], .7, true), 20],
-    ['ジップで講堂へ', () => { st.i = 0; st.on = false; }, () => { st.i++; const Z = window.__game.ZIPS.find(z => Math.hypot(z.a[0] - 46.8, z.a[2] + 22.8) < 1); if (!st.on) { c.yaw = yawTo(Z.b[0] - Z.a[0], Z.b[2] - Z.a[2]); keys({}); if (c.state === 'zip') st.on = true; else if (c.onGround && st.i % 15 === 1) jump(); return false; } keys({}); return c.state !== 'zip' && c.onGround; }, 15],
+    ['ジップで講堂へ', () => { st.i = 0; st.on = false; st.Z = null; }, () => { st.i++; const Z = st.Z || (st.Z = window.__game.ZIPS.reduce((b, z) => Math.hypot(z.a[0] - c.pos.x, z.a[2] - c.pos.z) < Math.hypot(b.a[0] - c.pos.x, b.a[2] - c.pos.z) ? z : b)); /* いちばん近い綱（1 周めは奥の院の綱、2 周めからは山頂の綱） */ if (!st.on) { const off = Math.hypot(Z.a[0] - c.pos.x, Z.a[2] - c.pos.z); if (c.state === 'zip') st.on = true; else if (off > 2.0 && c.onGround) { c.yaw = yawTo(Z.a[0] - c.pos.x, Z.a[2] - c.pos.z); keys({ KeyW: true }); } /* 噛まれて押し出されたら乗り口へ戻る */ else { c.yaw = yawTo(Z.b[0] - Z.a[0], Z.b[2] - Z.a[2]); keys({}); if (c.onGround && st.i % 15 === 1) jump(); } return false; } keys({}); return c.state !== 'zip' && c.onGround; }, 15],
   ];
   const R = { leg: 0, t: 0, laps: 0, log: [], fail: null };
   function begin() { R.t = 0; LEGS[R.leg][1](); }

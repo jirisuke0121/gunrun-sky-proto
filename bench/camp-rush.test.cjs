@@ -1,7 +1,7 @@
 // node bench/camp-rush.test.cjs — 居座りの対策（camp-rush.js）の決まり。docs/MAP_WIDE_2026-12-07.md 9 章
 const assert = require('assert');
 const fs = require('fs'), path = require('path');
-const { RULE, createDwell, landings, pickPair } = require('../camp-rush.js');
+const { RULE, RETURN, createDwell, createFlight, createRefuges, shortcut, landings, pickPair, returnLandings } = require('../camp-rush.js');
 
 // 1) 居座りの時計：半径 6 m の球の中にいる間だけ進む。出たら数え直す。新しいラン（時計が戻る）でも数え直す。
 {
@@ -50,5 +50,49 @@ const { RULE, createDwell, landings, pickPair } = require('../camp-rush.js');
   }
   assert.strictEqual(pickPair([{ n: { id: 0 }, a: 0 }, { n: { id: 1 }, a: .1 }], 2, () => 0).length, 2, '反対側が無ければ同じ側でも 2 体');
   assert.strictEqual(pickPair([], 2, () => 0).length, 0);
+}
+// ---- 戻りの先回り（12/13、docs/RETURN_RUSH_2026-12-13.md）
+// R1) 床を離れて着くまで：0.35 秒より長く離れたときだけ返す。床の上の移動・短い段・置き直し（速すぎる）は返さない
+{
+  const f = createFlight(); const P = (x, y = 0, z = 0) => ({ x, y, z });
+  assert.strictEqual(f.update(P(0), true, 0), null);
+  assert.strictEqual(f.update(P(1), true, .1), null, '床の上を走っているだけ');
+  assert.strictEqual(f.update(P(2, 1), false, .2), null);
+  assert.strictEqual(f.update(P(3), true, .4), null, '0.3 秒の小さな跳び');
+  f.update(P(4, 2), false, .5); f.update(P(15, 6), false, 1.5);
+  const hop = f.update(P(24, 8), true, 2.5);
+  assert.ok(hop && Math.abs(hop.air - 2.1) < 1e-9 && Math.abs(hop.hop - Math.hypot(21, 8)) < 1e-9 && hop.from.x === 3 && hop.to.x === 24, '離れた所と着いた所・秒・直線');
+  f.update(P(24, 9), false, 2.6);
+  assert.strictEqual(f.update(P(90, 8), true, 3.1), null, '0.5 秒で 66 m は置き直し');
+  f.update(P(91, 9), false, 3.2); assert.strictEqual(f.update(P(95, 8), true, 1), null, '時計が戻ったら数え直す');
+}
+// R2) 近道：5 m より遠く・追手の道のりが 45 以上（来られない所も）
+{
+  assert.ok(shortcut(34, 62.8) && shortcut(20, 58) && shortcut(20, Infinity), '鉄棒④・山頂へのフック・追手が来られない所');
+  assert.ok(!shortcut(20, 39.7) && !shortcut(3.8, 83.7) && !shortcut(10.5, 16.5), '道のりが短い・近すぎる（段を登っただけ）・跳び降り');
+}
+// R3) 覚え：1 回めは 0。いちど離れて、40 秒以内に同じ所（半径 6 m）へ戻ったら数える。離れていなければ数えない。40 秒で忘れる
+{
+  const r = createRefuges(); const A = { x: 0, y: 10, z: 0 }, B = { x: 30, y: 4, z: 0 };
+  assert.strictEqual(r.visit(A, 5), 0, '1 回めは何も起きない');
+  assert.strictEqual(r.visit({ x: 2, y: 11, z: 1 }, 7), 0, '離れずに同じ所へもう 1 段（2 段の登り）は戻りではない');
+  r.leave({ x: 5, y: 10, z: 0 }); assert.strictEqual(r.visit(A, 9), 0, '5 m は離れたうちに入らない');
+  r.leave(B); assert.strictEqual(r.visit(B, 15), 0, '別の所の 1 回め');
+  assert.strictEqual(r.visit({ x: 3, y: 10, z: 3 }, 26), 1, '離れて戻った：前の滞在は 1 つに数える');
+  r.leave(A); assert.strictEqual(r.visit(B, 36), 1);
+  r.leave(B); assert.strictEqual(r.visit(A, 70), 0, '40 秒たてば忘れる（最後に着いたのは 26 秒）');
+  r.leave(B); assert.strictEqual(r.visit(A, 3), 0, '時計が戻ったら忘れる');
+  assert.strictEqual(RETURN.window, 40); assert.strictEqual(RETURN.radius, RULE.radius, '同じ所の広さは居座りと同じ');
+}
+// R4) 落とす足場：同じ高さの 4〜9 m → 無ければ同じ高さの 2〜4 m（狭い台）→ 無ければ 3.5 m までの段違い。足元（2 m 以内）には落とさない
+{
+  const N = list => list.map(([x, y, z], id) => ({ id, x, y, z })), at = { x: 0, y: 0, z: 0 }, ids = l => l.map(c => c.n.id);
+  const wide = N([[1.5, 0, 0], [3, 0, 0], [5, 0, 0], [0, .9, 8], [0, -3, 6], [10, 0, 0], [0, 0, -7]]);
+  assert.deepStrictEqual(ids(returnLandings(wide, [1.5, 3, 5, 8, 7, 10, Infinity], at)), [2, 3], '広い床：同じ高さの 4〜9 m（近い・段違い・遠い・経路の外は選ばない）');
+  const small = N([[1.5, 0, 0], [3, 0, 0], [0, 0, 2.5], [5, -3, 0], [0, -3.2, 6]]);
+  assert.deepStrictEqual(ids(returnLandings(small, [1.5, 3, 2.5, 12, 14], at)), [1, 2], '狭い台：同じ高さの 2〜4 m（下の段より先）');
+  const tiny = N([[1, 0, 0], [5, -3, 0], [0, 3.4, 6], [0, -4, 6]]);
+  assert.deepStrictEqual(ids(returnLandings(tiny, [1, 12, 14, 13], at)), [1, 2], '台に足場が無ければ、3.5 m までの段違い');
+  assert.deepStrictEqual(returnLandings(N([[1, 0, 0], [20, 0, 0]]), [1, 20], at), []);
 }
 console.log('PASS camp-rush');

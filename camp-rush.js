@@ -9,7 +9,69 @@
 //     落とすのは「すぐ歩いて来られる点」だけ（同じ高さでも隣の柱に落とすと、また 1 体ずつになる）。2 体めは反対側。
 //   * 動けば止まる（逃げるゲームなので、逃げた人には何も起きない）。
 // 入門・練習場・記録の再生には入れない。?campRush=0 で外す。乱数はゲームと同じ Math.random。
+//
+// 戻りの先回り（2026-12-13）。docs/RETURN_RUSH_2026-12-13.md
+// 居座りの兄弟：追手が大回りしないと来られない所（鉄棒・フック・ジップ・綱の先など）へ、近道で「戻り続ける」人。
+// 走者（撃たない・かわさない）が寺の山頂の輪（フック → ジップ）を回るだけで、ノーマル 8 回中 5 回が 2 分持った。
+// 追手の速さ・体力・数は変えず、同じ決まりで直す：
+//   * 近道で着いた＝0.35 秒より長く床を離れて 5 m より遠くへ着き、元の所から追手が来る道のり（経路の費用）が 45 以上。
+//     道具ごとの決まりは作らない（道のりだけで決める。跳び移りでも同じ。緊急退避・落ちてやり直しは数えない）。
+//   * 1 回めは何も起きない（振り切った人は報われる）。40 秒以内に、いちど離れた同じ所（半径 6 m）へ近道でまた着いたら「戻り」：
+//     居座りと同じに、遠い追手を 2 体（戻りが続くと 2 回ごとに 1 体多く、4 体まで）引き上げて、着いた所のそば（同じ高さの 4〜9 m。狭い台なら 2〜4 m）の足場へ頭上から落とす。数は増やさない。
+//   * 40 秒たてば忘れる。別の所へ行く・別の近道を使う人には起きない。?returnRush=0 で外す。
 (function (root) {
+  const RETURN = Object.freeze({ air: .35, hop: 5, lead: 45, settle: .45, radius: 6, away: 8, window: 40, pair: 2, pairMax: 4, grow: 2, gap: 4, retry: 1.5,
+    maxSpeed: 45, reach: 6,
+    // 落とす足場の探し方（上から順に、見つかった段で決める）：同じ高さの 4〜9 m → 同じ高さの 2〜4 m（山頂のような狭い台）→ 3.5 m までの段違い
+    //   段違いは最後：追手はよじ登る間に攻撃できないので、着いた人のそばへ来るのが遅い（寺の山頂で 5 秒かかり、ジップで逃げられた）
+    tiers: Object.freeze([{ near: 4, far: 9, level: 1.2 }, { near: 2, far: 4, level: 1.2 }, { near: 4, far: 9, level: 3.5 }]) });
+  function returnLandings(nodes, field, pos, rule = RETURN) {
+    for (const tier of rule.tiers) { const list = landings(nodes, field, pos, { ...tier, reach: rule.reach }); if (list.length) return list; }
+    return [];
+  }
+  // 床を離れて、また床に着くまで。返り値：着いたときだけ { from, to, air（秒）, hop（m） }
+  function createFlight(rule = RETURN) {
+    let last = null, off = false, prev = -1;
+    return {
+      reset() { last = null; off = false; prev = -1; },
+      update(pos, anchored, t) {
+        if (t < prev) { last = null; off = false; }
+        prev = t;
+        if (!anchored) { off = !!last; return null; }
+        const here = { x: pos.x, y: pos.y, z: pos.z, t };
+        let out = null;
+        if (off && last) {
+          const air = t - last.t, hop = Math.hypot(pos.x - last.x, pos.y - last.y, pos.z - last.z);
+          if (air >= rule.air && hop / air <= rule.maxSpeed) out = { from: { x: last.x, y: last.y, z: last.z }, to: { x: pos.x, y: pos.y, z: pos.z }, air, hop };
+        }
+        last = here; off = false;
+        return out;
+      },
+    };
+  }
+  // 近道か：遠くへ着き、追手の道のりが長い（来られない＝無限も含む）
+  const shortcut = (hop, lead, rule = RETURN) => hop >= rule.hop && lead >= rule.lead;
+  // 近道で着いた所の覚え。
+  //   leave(pos)：床にいる間は毎歩呼ぶ。覚えた所から away m より離れたら「いちど離れた」。
+  //   visit(pos, t)：近道で着いたときに呼ぶ。返り値＝window 秒以内に近道で着いて、いちど離れた同じ所（半径 radius）の数（今回を除く）
+  //   （段を 2 つ続けて登って同じ所に着く、は戻りに数えない）
+  function createRefuges(rule = RETURN) {
+    let seen = [], prev = -1;
+    const far = (pos, s) => Math.hypot(pos.x - s.x, pos.y - s.y, pos.z - s.z);
+    return {
+      reset() { seen = []; prev = -1; },
+      leave(pos) { for (const s of seen) if (!s.left && far(pos, s) > rule.away) s.left = true; },
+      visit(pos, t) {
+        if (t < prev) seen = [];
+        prev = t;
+        seen = seen.filter(s => t - s.t <= rule.window);
+        const here = seen.filter(s => far(pos, s) <= rule.radius), n = here.filter(s => s.left).length;
+        const stay = here.find(s => !s.left);      // まだ離れていない＝同じ滞在。数を増やさず、時刻だけ新しくする
+        if (stay) stay.t = t; else seen.push({ x: pos.x, y: pos.y, z: pos.z, t, left: false });
+        return n;
+      },
+    };
+  }
   const RULE = Object.freeze({ radius: 6, after: 15, gap: 5, pair: 2, pairMax: 4, grow: 3, near: .8, far: 7, reach: 4, level: 1.2, pullFrom: 12, endGuard: 3 });
 
   // 居座りの時計：pos が anchor から radius を超えたら数え直す。時計が戻ったら（新しいラン）も数え直す。
@@ -54,29 +116,19 @@
     return picked;
   }
 
-  const api = { RULE, createDwell, landings, pickPair };
+  const api = { RULE, RETURN, returnLandings, createDwell, createFlight, createRefuges, shortcut, landings, pickPair };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
-  const off = /[?&]campRush=0(&|$)/.test(root.location.search || '') || /[?&](replay|ownerReplay)=/.test(root.location.search || '');
-  const dwell = createDwell();
-  const stats = { waves: 0, drops: 0, pulled: 0, dwellMax: 0 };
+  const replay = /[?&](replay|ownerReplay)=/.test(root.location.search || '');
+  const off = /[?&]campRush=0(&|$)/.test(root.location.search || '') || replay;
+  const returnOff = /[?&]returnRush=0(&|$)/.test(root.location.search || '') || replay;
+  const dwell = createDwell(), flight = createFlight(), refuges = createRefuges();
+  const stats = { waves: 0, drops: 0, pulled: 0, dwellMax: 0, shortcuts: 0, returns: 0, returnDrops: 0, returnMiss: 0, returnLog: [] };
   let nextAt = 0, lastT = -1, wave = 0;
-  function step() {
-    const g = root.__game;
-    if (off || !g || root.skyGuidedMode || root.skyPracticeMode) return;
-    const z = g.GAME, c = g.P;
-    if (!z || z.over || z.mission || g.mode !== 'play' || !root.skyChallenge?.profile?.()) return;   // 難易度の上限の無い遊び方（旧設定）には入れない：数が増え続ける
-    if (z.t < lastT) { dwell.reset(); nextAt = 0; wave = 0; stats.waves = stats.drops = stats.pulled = stats.dwellMax = 0; }
-    lastT = z.t;
-    const stay = dwell.update(c.pos, z.t);
-    if (stay > stats.dwellMax) stats.dwellMax = stay;
-    if (stay < RULE.after) { nextAt = 0; wave = 0; return; }
-    if (z.t < nextAt || z.t > (g.RUN_LEN || 120) - RULE.endGuard || !c.onGround || root.skyZombieSearch?.suppressSpawns?.()) return;
-    nextAt = z.t + RULE.gap;
-    // 居座りが続くほど増える：3 回ごとに 1 体多く（2 → 3 → 4 体。上限の数は超えない）
-    const count = Math.min(RULE.pairMax, RULE.pair + Math.floor(wave / RULE.grow)); wave++;
-    const spots = pickPair(landings(g.NAV.nodes, g.FIELD, c.pos), count, Math.random);
-    if (!spots.length) return;
+  // 戻りの先回りの途中：base＝床にいた最後の時点の落下・緊急退避の数、landed＝着いた後 FIELD の更新を待つ、due＝落とす足場を探している
+  let base = null, landed = null, due = null, returnAt = 0, streak = 0, lastReturn = -1e9;
+  // 遠い追手を引き上げて、選んだ足場へ頭上から落とす（数は増やさない）。返り値：落とせた数
+  function dropAt(g, spots) {
     // もうすぐ着く追手（道のり pullFrom 以内）はそのまま。遠い順に引き上げる。大物・追跡者・動作の途中は触らない。
     const alive = g.zombies.filter(e => !e.dead && !e.remove);
     // 「遠い」は直線ではなく歩く道のり（経路の費用）で決める：真下に溜まった追手は直線では近いが、上がって来られない。
@@ -101,8 +153,69 @@
       done++;
     }
     state.placing = false;
+    return done;
+  }
+  const nodeNear = (g, p) => { for (const d of [0, 1, 2]) for (const [dx, dz] of d ? [[d, 0], [-d, 0], [0, d], [0, -d]] : [[0, 0]]) { const n = g.nodeAt(p.x + dx, p.y + .1, p.z + dz); if (n >= 0) return n; } return -1; };
+  const r1 = v => Math.round(v * 10) / 10;
+  // 戻りの先回り（このファイルの先頭の節）
+  function returnStep(g, z, c, canDrop) {
+    const now = { falls: g.stats?.falls | 0, charges: Number(root.skyRescue?.charges) };
+    const anchored = c.onGround && (c.state === 'normal' || c.state === 'slide');
+    const hop = flight.update(c.pos, anchored, z.t);
+    if (hop) {
+      // 落ちてやり直し（置き直される）・緊急退避（回数に限りのある別の道具）は近道に数えない
+      const skip = !base || now.falls !== base.falls || (Number.isFinite(base.charges) && now.charges < base.charges);
+      landed = skip ? null : { ...hop, at: z.t, node: nodeNear(g, hop.from) };
+    }
+    if (anchored) { base = now; refuges.leave(c.pos); }
+    if (landed && z.t - landed.at >= RETURN.settle) {     // 追手の道のりの場（FIELD）が、着いた所へ向けて更新されるのを待ってから読む
+      const L = landed; landed = null;
+      const lead = L.node >= 0 ? g.FIELD[L.node] : NaN;
+      root.__returnDebug?.push({ t: r1(L.at), from: [r1(L.from.x), r1(L.from.y), r1(L.from.z)], to: [r1(L.to.x), r1(L.to.y), r1(L.to.z)], air: r1(L.air), hop: r1(L.hop), lead: lead < Infinity ? r1(lead) : -1 });   // 検査用（tools/loop-bot）
+      if (lead === lead && shortcut(L.hop, lead)) {
+        stats.shortcuts++;
+        const n = refuges.visit(L.to, L.at);
+        if (stats.returnLog.length < 24) stats.returnLog.push({ t: r1(L.at), from: [r1(L.from.x), r1(L.from.y), r1(L.from.z)], to: [r1(L.to.x), r1(L.to.y), r1(L.to.z)], hop: r1(L.hop), lead: lead < Infinity ? Math.round(lead) : -1, n });
+        if (n >= 1 && z.t >= returnAt) {
+          // 戻りが続くほど増える（居座りと同じ考え）：window 秒あけずに続いた戻りの 2 回ごとに 1 体多く（2 → 3 → 4 体）
+          streak = z.t - lastReturn <= RETURN.window ? streak + 1 : 0; lastReturn = z.t;
+          stats.returns++; returnAt = z.t + RETURN.gap;
+          due = { count: Math.min(RETURN.pairMax, RETURN.pair + Math.floor(streak / RETURN.grow)), until: z.t + RETURN.retry };
+        }
+      }
+    }
+    if (due && canDrop && c.onGround) {
+      const spots = pickPair(returnLandings(g.NAV.nodes, g.FIELD, c.pos), due.count, Math.random);
+      const done = spots.length ? dropAt(g, spots) : 0;
+      if (done) { stats.returnDrops += done; due = null; root.__skyInternals?.Tt?.groan?.(.85, 0, false); }
+      else if (z.t > due.until) { stats.returnMiss++; due = null; }
+    }
+  }
+  function step() {
+    const g = root.__game;
+    if ((off && returnOff) || !g || root.skyGuidedMode || root.skyPracticeMode) return;
+    const z = g.GAME, c = g.P;
+    if (!z || z.over || z.mission || g.mode !== 'play' || !root.skyChallenge?.profile?.()) return;   // 難易度の上限の無い遊び方（旧設定）には入れない：数が増え続ける
+    if (z.t < lastT) {
+      dwell.reset(); nextAt = 0; wave = 0; stats.waves = stats.drops = stats.pulled = stats.dwellMax = 0;
+      flight.reset(); refuges.reset(); base = landed = due = null; returnAt = 0; streak = 0; lastReturn = -1e9; stats.shortcuts = stats.returns = stats.returnDrops = stats.returnMiss = 0; stats.returnLog.length = 0;
+    }
+    lastT = z.t;
+    const canDrop = z.t <= (g.RUN_LEN || 120) - RULE.endGuard && !root.skyZombieSearch?.suppressSpawns?.();
+    if (!returnOff) returnStep(g, z, c, canDrop);
+    if (off) return;
+    const stay = dwell.update(c.pos, z.t);
+    if (stay > stats.dwellMax) stats.dwellMax = stay;
+    if (stay < RULE.after) { nextAt = 0; wave = 0; return; }
+    if (z.t < nextAt || !canDrop || !c.onGround) return;
+    nextAt = z.t + RULE.gap;
+    // 居座りが続くほど増える：3 回ごとに 1 体多く（2 → 3 → 4 体。上限の数は超えない）
+    const count = Math.min(RULE.pairMax, RULE.pair + Math.floor(wave / RULE.grow)); wave++;
+    const spots = pickPair(landings(g.NAV.nodes, g.FIELD, c.pos), count, Math.random);
+    if (!spots.length) return;
+    const done = dropAt(g, spots);
     if (done) { stats.waves++; stats.drops += done; }
   }
   const state = { placing: false };
-  root.skyCampRush = { ...api, step, stats, get off() { return off; }, get placing() { return state.placing; } };
+  root.skyCampRush = { ...api, step, stats, get off() { return off; }, get returnOff() { return returnOff; }, get placing() { return state.placing; } };
 })(globalThis);
