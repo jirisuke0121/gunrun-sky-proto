@@ -53,7 +53,6 @@
 #unityResultActions button:hover,#unityScoreDetails button:hover{filter:brightness(1.15);background-color:#263542}#unityResultActions #unityRetry:hover{background:#f39b74}
 #unityResultActions button:disabled{opacity:.5;cursor:wait}#unityResultActions button:focus-visible,#unityScoreDetails button:focus-visible{outline:3px solid #fff1c4;outline-offset:2px}
 #unityScoreDetails{position:absolute;inset:3%;overflow:auto;z-index:2;background:#101a25fa;padding:24px;color:#edf7fc;text-shadow:none;border:1px solid #657380;border-radius:8px}#unityScoreDetails[hidden]{display:none}#unityScoreDetails h2{margin-top:0}
-#unityRunMoves{font-size:12px;color:#b0c2cf;line-height:1.6}
 #unityResultCard[data-compact=true]{padding:10px 18px 8px}
 #unityResultCard[data-compact=true] header{padding-bottom:8px}#unityResultCard[data-compact=true] .uc-result-top{margin-bottom:5px}
 #unityResultCard[data-compact=true] #unityResultTitle{font-size:24px}#unityResultCard[data-compact=true] #unityResultGoal{font-size:12px}

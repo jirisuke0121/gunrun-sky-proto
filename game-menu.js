@@ -31,7 +31,9 @@ function modeChanged(mode) {
   resume.textContent=pre?'ホームに戻る':'つづける';
   restart.hidden=pre;
   document.getElementById('bMenu').hidden=pre;
-  runStatus.hidden=mode!=='pause'||pre||!!window.skyPracticeMode;
+  // 2026-12-13: the status line (life, shockwaves, kills/drops, zombie count) is gone: what scores is in 得点の内訳 just below,
+  // life and shockwaves are on the HUD, and drops / zombie count earn nothing. The element stays as pause-focus.js's anchor.
+  runStatus.hidden=true;
   if(!runStatus.hidden){
     const value=id=>document.getElementById(id).textContent;
     runStatus.textContent=`ライフ ${value('hLife')}　衝撃玉 ${value('hFlash')}　撃破 ${value('hKills')}（落下 ${value('hDrops')}）　ゾンビ ${value('hZom')}`;

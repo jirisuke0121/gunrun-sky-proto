@@ -158,7 +158,6 @@
     // 2026-11-29 (dawn.js): with the dawn sky the goal is sunrise (the numbers are the same).
     const sunrise = !!window.skyDawn?.themed, left = Math.max(0, window.__game.RUN_LEN - b.elapsed).toFixed(1);
     set('unityResultGoal', failed ? `あと${left}秒で${sunrise ? '夜明け' : '逃げ切り'}` : sunrise ? '夜明けまで逃げ切った' : '2分間の逃走をクリア');
-    set('unityRunMoves', `フック ${window.__game.stats.hooks || 0}　壁走り ${window.__game.stats.wallruns || 0}　乗り越え ${window.__game.stats.vaults || 0}　落下 ${window.__game.stats.falls || 0}`);
     set('unityResultDifficulty', `難易度　${window.skyChallenge.name}`);
     set('unityResultBonus', '×' + b.difficulty.toFixed(1));
     set('unitySurvivalMetric', b.elapsed.toFixed(1) + '秒');
@@ -177,7 +176,7 @@
     set('unityResultBest', best ? '自己ベスト更新' : gap ? `自己ベストまで あと${gap.toLocaleString('ja-JP')} pt` : '');
     $('unityResultBest').dataset.best = String(!!best);
     $('unityResultBest').dataset.gap = String(gap);
-    set('unityRunDetails', `生存 ${b.elapsed.toFixed(1)}秒 / 撃破 ${b.kills}体（落下撃破 ${window.__game.stats.drops}体）`);
+    set('unityRunDetails', `生存 ${b.elapsed.toFixed(1)}秒 / 撃破 ${b.kills}体`);
     $('unityScoreDetails').hidden = true;
     $('unityResultCard').hidden = false;
     // 2nd finished real run: up to two unused moves as small looping demos (once; skipped on very short screens).
@@ -247,7 +246,7 @@
         <section id="unityTips" hidden aria-label="コツ"></section>
         <footer id="unityResultActions"><button id="unityRetry" type="button">もう一度逃げる</button><button id="unityMenu" type="button">ホームへ</button><button id="unityMore" type="button">ランキング・記録</button></footer>
       </article>
-      <section id="unityScoreDetails" hidden><h2>ランキング・プレイの記録</h2><p id="unityRunDetails"></p><p id="unityRunMoves"></p><div id="unityScoreRanking"></div><p id="unityRecordStatus"></p><button id="unityDetailsBack" type="button">リザルトに戻る</button></section>`;
+      <section id="unityScoreDetails" hidden><h2>ランキング・プレイの記録</h2><p id="unityRunDetails"></p><div id="unityScoreRanking"></div><p id="unityRecordStatus"></p><button id="unityDetailsBack" type="button">リザルトに戻る</button></section>`;
     $('ovOver').append(result);
     $('unityScoreDetails').setAttribute('role', 'dialog');
     $('unityScoreDetails').setAttribute('aria-label', 'ランキング・プレイの記録');
