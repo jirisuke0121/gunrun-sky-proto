@@ -76,7 +76,9 @@ function policyFixture(practice = false) {
   const post=async a=>{const r=await fetcher('https://fixture/runs',{method:'POST',body:JSON.stringify(a)});assert.equal(r.status,200);return r.json();};
   const first=make('one','hard',2200);await post(first);
   const ghost={v:1,map:'old-town',mapVersion:'old-town-beams-20261025',samples:[[0,0,0,0,0,0,0,8,0],[120,1,0,0,0,0,0,8,0]]};
-  const winner=make('one','easy',2400,{ghost});const receipt=await post(winner);
+  const winner=make('one','easy',2400,{ghost});
+  // 12/13：0 体でダメージ 300（イージーの追手 75 体ぶんの体力）は起こり得ないので、10 体倒した形で同じ 2400 点にする（survival-score.js の plausible）
+  winner.stats={shots:1,kills:10};winner.score=evaluate(120,10,0,{damageUnits:150,gunShots:1});assert.equal(winner.score.total,2400);const receipt=await post(winner);
   await post(make('two','normal',2300,{name:'runner_2'}));
   await post(make('three','hard',2250,{reason:'caught',t:110,name:'x<script>'}));
   const ranking=await get('/ranking?'+scope+'&me=one');
@@ -99,18 +101,20 @@ function policyFixture(practice = false) {
   const missing=make('missing','normal',99999);delete missing.challenge.fixedSettings;
   assert.equal((await post(missing)).receipt.ranked,false);
   assert.equal((await get('/ranking?'+scope)).total,3,'all altered results are preserved outside the ranking');
-  const otherMap=make('other-map','hard',99999,{mapKey:'rock-canyon'});await post(otherMap);
+  // 12/13：99999 点（0 体でダメージ約 4 万）は起こり得ないので順位に入らない。起こり得る点で地図の分け方を見る
+  const otherMap=make('other-map','hard',2700,{mapKey:'rock-canyon'});await post(otherMap);
   assert.equal((await get('/ranking?'+scope)).top[0].score,2400);
-  assert.equal((await get('/ranking?'+scope.replace('old-town','rock-canyon'))).top[0].score,99999);
+  assert.equal((await get('/ranking?'+scope.replace('old-town','rock-canyon'))).top[0].score,2700);
   const old=make('old','normal',99999,{challenge:{id:'normal',version:'corridor-parkour-v8'}});await post(old);
   assert.equal((await get('/ranking?'+scope)).top[0].score,2400);
   assert.equal((await get('/ranking?map=old-town&rules=corridor-parkour-v8&difficulty=normal')).top[0].score,99999);
 
   // A trial-tier run goes to its own board (scored like Hard), never the shared one.
-  const trial=make('trial','hard',99999,{rankingEligible:true});trial.challenge.id='extreme';
+  // 12/13：起こり得る点にした（99999 は survival-score.js の plausible で落ちる）
+  const trial=make('trial','hard',2700,{rankingEligible:true});trial.challenge.id='extreme';
   assert.equal((await post(trial)).receipt.ranked,true,'the trial tier is ranked on its own board');
   assert.equal((await get('/ranking?'+scope)).top[0].score,2400,'the shared board never shows the trial tier');
-  assert.equal((await get('/ranking?'+scope.replace('difficulty=all','difficulty=extreme'))).top[0].score,99999);
+  assert.equal((await get('/ranking?'+scope.replace('difficulty=all','difficulty=extreme'))).top[0].score,2700);
   const forged=make('forged','normal',99999);forged.score.total++;
   assert.equal((await post(forged)).receipt.ranked,false,'inconsistent score arithmetic is saved outside ranking');
   const alteredDifficulty=make('bad-multiplier','normal',99999);alteredDifficulty.score.difficulty=99;
@@ -119,6 +123,14 @@ function policyFixture(practice = false) {
   assert.equal((await get('/ranking?'+scope)).top[0].score,2400,'old threat scores stay outside the time board');
   const overkill=make('bad-kill-count','normal',99999);overkill.score.kills=99;
   assert.equal((await post(overkill)).receipt.ranked,false,'kill count must match run stats');
+  // 12/13：点の辻褄は合っていても、起こり得ないダメージ（0 体で 10 万）・倒した数（5000 体）は順位に入らない
+  const hugeDamage=make('huge-damage','normal',2000);hugeDamage.score=evaluate(120,0,1,{damageUnits:1e5,gunShots:1});
+  assert.equal((await post(hugeDamage)).receipt.ranked,false,'impossible damage is saved outside ranking');
+  const hugeKills=make('huge-kills','normal',2000);hugeKills.stats={shots:1,kills:5000};hugeKills.score=evaluate(120,5000,1,{damageUnits:5000*8,gunShots:1});
+  assert.equal((await post(hugeKills)).receipt.ranked,false,'impossible kill count is saved outside ranking');
+  // 遊びの決まりを変える URL の切り替えを付けたラン（channel:dev）は、受け取りの返事でも対象外
+  assert.equal((await post(make('url-flag','normal',2000,{channel:'dev',ruleFlags:['hangChase']}))).receipt.ranked,false,'channel:dev runs are not ranked');
+  assert.equal((await get('/ranking?'+scope)).top[0].score,2400);
   const rounded=make('rounded','hard',18000,{t:119.9,mapKey:'rock-canyon'});
   rounded.score=evaluate(119.94,0,2,{damageUnits:20,gunShots:1});
   assert.equal((await post(rounded)).receipt.ranked,true,'record clock rounded to 0.1s does not discard a valid result');

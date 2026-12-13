@@ -1,0 +1,72 @@
+// 遊びの決まりを変える URL の切り替え（?campRush=0 など）を付けて遊んだランは、ランキングに混ぜない（2026-12-13）。
+// 本人のプレイの洗い出しで、?hangChase=0 を付けて取っ手にぶら下がるだけでノーマル 2 分持った（付けないと 37 秒前後）。
+// 居座りの対策・はしごの撤去・袋小路の階段なども URL で外せて、記録にもサーバーにも残らなかった。
+// 決まり：URL に RULE の名前が 1 つでもあれば、記録を channel:'dev' にする（Worker のランキングは channel:dev を除く）。
+//   LOOK … 見た目・音・カメラ・案内・言語・計測だけで、遊びの決まり（当たり・経路・追手・道具・点）を変えない切り替え。
+//   RULE … それ以外。迷ったら RULE に入れる（ランキングから外れるだけで、遊べなくはならない）。
+//   どちらにも無い名前（公開先が足す ?tag= など、コードが読まない物）は数えない。
+// 切り替えを足したら `node tools/rule-flags-scan.cjs --new` で漏れを見て、どちらかに入れる（`bench/rule-flags.test.cjs` が落ちる）。
+(function (root) {
+  const LOOK = Object.freeze([
+    // 行き先・言語・開発用タブ
+    'lang', 'go', 'mapGo', 'dev',
+    // 音
+    'bgm', 'snd', 'snd_debug', 'speedSfx', 'slowSfx', 'srSfx', 'heliSfx', 'planeHum', 'waterSfx',
+    // 空・光・遠景・塗り（当たりは同じ）
+    'mood', 'motes', 'scenery', 'sea', 'farLights', 'foundation', 'look', 'walls', 'texture', 'ambient', 'sunlit', 'nosunlit',
+    'nowater', 'stars', 'smoke', 'dawn', 'clock', 'seal', 'clearScene', 'hoist', 'pickup', 'supplyPlane', 'guidedLook',
+    'markerFade', 'bgDecor', 'wallReadability', 'deckFrame', 'districts', 'districtFade', 'districtMore',
+    'oldsurface', 'plainlook', 'look10', 'polish11', 'roofFeet',
+    // 人・追手の見た目と動きの絵（位置・秒数・当たりは同じ）
+    'chars', 'charOutline', 'zombieLife', 'zombieWear', 'footShadow', 'townFull', 'headKeep', 'outline', 'contact', 'dress',
+    'gripPose', 'bodyFeel', 'mantleStyle', 'unarmedPose', 'ventPose', 'stumblePose', 'parryCue', 'parryPose', 'biteAim',
+    'kickUp', 'dodgeMirror', 'dodgeStyle', 'dodgePoses', 'layerCap', 'dodgeShow', 'dodgeCount',
+    // 画面の演出
+    'shakeMoment', 'flowFeel', 'flowTag', 'flowEdge', 'flowTrail', 'threatHud', 'windFx', 'windLook', 'vignette',
+    // カメラ（固定カメラは公開の遊び方）
+    'cam', 'camera', 'cameraTrial', 'hangCam', 'fixedDistance', 'fixedPitch', 'fixedYaw',
+    // 案内・初回・計測
+    'controlsGuide', 'onboarding', 'firstGuide', 'namegate', 'guidedEntry', 'learned', 'redWhy',
+    'perf', 'renderIdle', 'lateBatch', 'nomerge', 'homeWarm',
+  ]);
+  const RULE = Object.freeze([
+    // 旧市街の地形の足し引き
+    'awnings', 'boxCut', 'c1Bridge', 'deadEnds', 'facade', 'gantryBase', 'hangWalls', 'ladderCut', 'links', 'prune', 'ropes', 'street',
+    'oldtown_swing', 'swing_route', 'swingCourse',
+    // 寺の地形・経路（tv= の値の名前も含む。URL の名前としては来ないが、来ても決まりの側）
+    'tv', 'templeRoutes', 'templeVents', 'pagodaClimb', 'pagodaLook', 'pagodaBand', 'pagodaHall', 'pagodaVent', 'pondSkim',
+    'climbEntry', 'kodoRoom', 'kodoVent', 'railGuard', 'ventFloor', 'ventMark', 'cornerLo',
+    'attic9', 'bell25', 'bell7', 'bellclimb0', 'bellhook61', 'bellpyramid', 'boxroof', 'bush9', 'capclimb0', 'cappyramid', 'cornerlo0',
+    'eave44', 'finial9', 'flatall', 'flatkondo', 'flatring', 'gableroof', 'gatebox', 'gatepost24', 'gatestrip', 'grabfree', 'hall44',
+    'holeup', 'in8', 'kodostaire', 'kondohook265', 'lantern2', 'lowcliff', 'lowroof', 'narrowbell', 'noambush', 'nobell', 'nochozu',
+    'nodawn', 'nogatepost', 'noglow', 'noinside', 'nokodostairw', 'nolongzip', 'nolows', 'nomist', 'nopeak', 'nopool', 'noroofwalk',
+    'noskin', 'nosutrapillar', 'notoro', 'notree', 'nowesthooks', 'onebracket', 'onerow', 'otorii9', 'pg9', 'pgeast', 'pgwin1',
+    'pillar9', 'plaincourt', 'plainrock', 'plainwalls', 'pondpost', 'pondpost0', 'ringbump', 'sekido36', 'shrine12', 'shrine9',
+    'shumokubar', 'slabbase', 'smallhalls', 'stairs', 'startpagoda', 'strictspawn', 'toripost9', 'toro3', 'v7', 'wallne', 'wide', 'zushi0',
+    // 人の動き・取っ手・着地
+    'hang', 'hangChase', 'hangLatch', 'hangNext', 'kickCap', 'landAssist', 'airTrick', 'autoJump', 'zombieVault',
+    // 追手・出現・出来事
+    'campRush', 'spawnValve', 'zombieGaps', 'squeezeAim', 'boss', 'dogModel', 'random_start', 'start', 'start_spot', 'paraglider',
+    // かわし
+    'parry', 'parryCamp', 'parryCool', 'parryPre', 'parryRed', 'parryRedCool', 'parryRedCoolAir', 'parryWindup',
+    'autoDodge', 'dodgeAuto', 'dodgeDemo', 'dodgePlan', 'dodgeSkim', 'dodgeSlow', 'dodgeBig', 'respiteKind',
+    'redBig', 'redClimb', 'redFar', 'redFine', 'redOrder', 'redOver', 'bigTop',
+    // 道具・武器
+    'decoyBite', 'rescue2', 'rescueAuto', 'rescueUrge', 'return', 'blastKnife', 'drops', 'srDrop', 'startGun', 'manualFire',
+    'autoFireGate', 'sniper', 'srGuard', 'srNear', 'srQuick', 'srSlow', 'srSnap',
+    // 開発・検査・別の遊び方（もともとランキングに載らない物も、念のため）
+    'challengeDebug', 'channel', 'clockAt', 'learn', 'practice', 'section', 'replay', 'ownerReplay', 'qa',
+  ]);
+  const rule = new Set(RULE);
+  // URL の検索部分（'?a=1&b=2'）から、遊びの決まりを変える名前だけを返す
+  function inSearch(search) {
+    let params;
+    try { params = new URLSearchParams(search || ''); } catch { return []; }
+    const out = [];
+    for (const key of params.keys()) if (rule.has(key) && !out.includes(key)) out.push(key);
+    return out;
+  }
+  const api = Object.freeze({ LOOK, RULE, inSearch });
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.skyRuleFlags = api;
+})(globalThis);

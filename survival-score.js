@@ -113,7 +113,26 @@
       log() { return shakeLog.map(e => ({ ...e, from: e.from.slice() })); },
     };
   }
-  const api = { config, evaluate, createTracker };
+  // 起こり得る上限（2026-12-13）。Worker は点の辻褄しか見ていなかったので、damageUnits を桁違いにした記録が順位に入れた。
+  // ダメージはエンジンが「その追手の残りの体力まで」しか数えない（index.html の hurt）。なので
+  //   倒した数 ≤ 出てこられた数（開始の上限＋出来事の余裕＋補充の間隔の 2 倍の速さで出続けた数）
+  //   ダメージ ≤ 1 体の体力 ×（倒した数＋そのとき居られる数＋余裕）＋ 大物 3 体ぶん（体力 5 倍）
+  // どちらもわざと甘くしてある（ふつうのランを落とさない）。数字は challenge-difficulty.js の難易度表と同じ。
+  const LIMIT = Object.freeze({
+    easy: { health: 4, cap: 5, interval: 2.2, type: 1 }, normal: { health: 8, cap: 6, interval: 1.6, type: 1 },
+    hard: { health: 12, cap: 8, interval: .6, type: 1 }, extreme: { health: 12, cap: 8, interval: .6, type: 2 },
+  });
+  function limits(difficultyId, seconds) {
+    const p = LIMIT[difficultyId]; if (!p) return null;
+    const elapsed = clamp(Number(seconds) || 0, 0, 120), body = p.health * p.type;
+    const kills = p.cap + 30 + Math.ceil(2 * elapsed / p.interval);
+    return { kills, damage: n => body * (Math.min(n, kills) + p.cap + 32) + 3 * 5 * p.health };
+  }
+  function plausible(difficultyId, seconds, kills, damageUnits) {
+    const l = limits(difficultyId, seconds); if (!l) return false;
+    return Number.isInteger(kills) && kills >= 0 && kills <= l.kills && Number.isFinite(damageUnits) && damageUnits >= 0 && damageUnits <= l.damage(kills) + 1e-6;
+  }
+  const api = { config, evaluate, createTracker, limits, plausible };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.skySurvivalScore = api;
 })(globalThis);

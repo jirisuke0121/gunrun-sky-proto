@@ -90,6 +90,9 @@ function validRankedScore(record) {
   } : survivalScore.evaluate(b.elapsed, b.kills, difficulty, { ...b,
     // Zero-valued stats are omitted from the stored record, so a missing key means 0. Jump-gun launches are movement.
     gunShots: Math.max(0, (record.stats?.shots || 0) - (record.stats?.jumpGunLaunches || 0)) });
+  // 起こり得ない倒した数・ダメージ（点の辻褄は合っていても）は順位に入れない。今の版（旧市街・寺）だけ。前の版の板はそのまま。
+  if ([rankedRules.version, rankedRules.templeVersion].includes(record.challenge.version) &&
+      !survivalScore.plausible(record.challenge.id, b.elapsed, b.kills, b.damageUnits)) return false;
   if (legacyThreat || legacyTime || legacyBalanced) expected.total = expected.survival + expected.damage + expected.kill;
   const keys = ['difficulty', 'survival', 'damage', 'kill', 'total'];
   if (!legacyThreat && !legacyTime && !legacyBalanced) keys.push('gunShots', 'parkour', 'parkourBonus');
@@ -113,7 +116,8 @@ async function receive(req, env, cors, origin, allowed) {
     // Separate boards (超ベリーハード) exist only from the current rules on; older trial runs stay unranked.
     const separate = Object.hasOwn(rankedRules.separate, a.challenge.id);
     const templeRules = a.challenge.version === rankedRules.templeVersion;
-    a.rankingEligible = (!templeRules || a.mapKey === 'temple') && !!rankedRules.eligible(a) &&
+    // 遊びの決まりを変える URL の切り替えを付けたラン（rule-flags.js が channel:dev にする）は、受け取りの返事でも対象外と返す。
+    a.rankingEligible = a.channel !== 'dev' && (!templeRules || a.mapKey === 'temple') && !!rankedRules.eligible(a) &&
       (!separate || a.challenge.version === rankedRules.version || templeRules) &&
       (a.challenge.version === 'corridor-shared-score-v9' || validRankedScore(a));
     a.stars = 0;

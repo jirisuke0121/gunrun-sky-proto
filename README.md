@@ -1,3 +1,11 @@
+## 2026-12-13 その 10 抜け道 3 つを塞ぐ（URL の切り替え・点の偽造・落ち続ける無敵）
+
+- **本人**：「バグ技がないか洗い出してほしい」→「まずは上記直して」。詳細は `docs/EXPLOITS_2026-12-13.md`。
+- `?hangChase=0` などの決まりを変える URL の切り替えを付けたランは `channel:dev`（ランキングに入らない）。`rule-flags.js`、分け漏れは `node tools/rule-flags-scan.cjs --new`。
+- Worker：起こり得ない倒した数・ダメージの記録は順位に入れない（`survival-score.js` の `plausible`）。**Worker の更新が要る**（`cd server && npx wrangler deploy`）。版は上げていない。
+- 落ちて戻った後の 3 秒の無敵の間にもう一度落ちたら、ライフが減る（前は減らなかった）。噛まれた直後・練習場は今まで通り。
+- 検査：`bench/rule-flags.test.cjs`・`bench/rule-flags-browser.cjs`・`bench/shared-score.test.cjs`。
+
 ## 2026-12-13 その 9 講堂の天井裏を広げて、鉄棒で振れるようにした
 
 - **本人**：「鉄棒掴んでも、振り子運動できるスペースがなくて、やりづらい。後どこに穴があるかも分かりづらい」→ 案 2（天井裏を広げる）に「２番やる」

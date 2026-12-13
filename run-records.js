@@ -1,6 +1,7 @@
 import { randomUUID } from './random-uuid.js?v=20261106-lan-v1';
 import { recordMap } from './replay-data.js?v=20261204-temple-board-v1';
 import { formatReplayTime } from './replay-time.js?v=20261026-gear-polish-v1';
+import './rule-flags.js?v=20261213-rules-v1';
 
 export const RECORD_ENDPOINT = 'https://gunrun-runs.jirisuke0121.workers.dev';
 const OUTBOX = 'gunrun-run-outbox-v1', HISTORY = 'gunrun-run-history-v1';
@@ -12,7 +13,7 @@ export function movementOnly(value) {
 }
 const timeout = ms => typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? {signal:AbortSignal.timeout(ms)} : {};
 export function resultOnly(a) {
-  const keys = ['v','clientRunId','player','at','build','channel','mapVersion','mapKey','map','kind','mission','challenge','reason','t','score','stars','lives','input','screen','name','source','device','environment','performance','_deliveryUncertain'];
+  const keys = ['v','clientRunId','player','at','build','channel','ruleFlags','mapVersion','mapKey','map','kind','mission','challenge','reason','t','score','stars','lives','input','screen','name','source','device','environment','performance','_deliveryUncertain'];
   const result = Object.fromEntries(keys.filter(key => key in a).map(key => [key, a[key]]));
   // The Worker cross-checks kills and gun shots against these, so the compact form keeps just them.
   if (a.stats && typeof a.stats === 'object') result.stats = Object.fromEntries(['kills','shots','jumpGunLaunches'].filter(key => Number.isFinite(a.stats[key])).map(key => [key, a.stats[key]]));
@@ -123,6 +124,9 @@ export function createRunRecords({ storage, fetcher = fetch, uuid = () => random
     try { a = copy(value); } catch { a = copy(resultOnly(value)); }
     const profile=globalThis.window?.skyFoundation?.profile?.();if(profile)Object.assign(a,profile);
     a.clientRunId ||= uuid(); a.player = player; a.mapKey = recordMap(a);
+    // 遊びの決まりを変える URL の切り替え（?hangChase=0 など）を付けたランは channel:dev＝ランキングに混ぜない（rule-flags.js）。
+    const ruleFlags = globalThis.skyRuleFlags?.inSearch?.(globalThis.location?.search) || [];
+    if (ruleFlags.length) { a.channel = 'dev'; a.ruleFlags = ruleFlags; }
     // Optional nickname chosen on the first-visit guide; the Worker validates it again.
     try { const nick = storage.getItem('gunrun-name'); if (nick) a.name = nick; else delete a.name; } catch {}
     const existing = history.find(row => row.clientRunId === a.clientRunId);
