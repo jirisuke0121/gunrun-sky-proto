@@ -14,6 +14,13 @@
   const params = new URLSearchParams(location.search);
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
   const feelOn = params.get('flowFeel') !== '0';
+  // 2026-12-13: the FLOW ×n counter earns no points and read as a second combo next to the shake-off cue,
+  // so the tag is hidden by default (the edge streak, whoosh, notes and camera stay). `?flowTag=1` shows it.
+  const tagOn = params.get('flowTag') === '1';
+  // 2026-12-13: the cyan edge glow and the chain's widening view are off too (本人「はい」to removing them): with no number the glow
+  // meant nothing and sat where the red pursuit edge lives, and a view that widens by itself throws off jump distances.
+  // The view still widens a little in the air so the landing is visible. `?flowEdge=1` brings both back.
+  const edgeOn = params.get('flowEdge') === '1';
   let autoJump = params.get('autoJump') === '1';
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -261,7 +268,7 @@
     const playing = sky.modeRef() === 'play' && !z.over;
     fx(dt, playing);
     const dash = window.skyDash;
-    if (dash && !patched) { patched = true; const original = dash.fov; dash.fov = base => original(base) + (feelOn ? (reduced ? .4 : 1) * (3.5 * level + 4.5 * airView) : 0); }
+    if (dash && !patched) { patched = true; const original = dash.fov; dash.fov = base => original(base) + (feelOn ? (reduced ? .4 : 1) * ((edgeOn ? 3.5 * level : 0) + 4.5 * airView) : 0); }
     if (!playing || !feelOn) { tag.style.opacity = edge.style.opacity = '0'; level = airView = 0; return; }
     const speed = Math.hypot(c.vel.x, c.vel.z), flying = !c.onGround && (c.state === 'normal' || c.state === 'slide');
     airTime = flying ? airTime + dt : 0;
@@ -269,17 +276,17 @@
     level = ease(level, chain >= 2 ? Math.min(chain, 6) / 6 : 0, dt, 4);
     pulse = Math.max(0, pulse - dt * 4);
     if (dash?.camera) {                             // dash.frame() has just written this frame's chase values
-      dash.camera.distance += .4 * airView + .15 * level;
+      dash.camera.distance += .4 * airView + (edgeOn ? .15 * level : 0);
       dash.camera.height += .2 * airView;
     }
-    const shown = chain >= 2;
+    const shown = tagOn && chain >= 2;
     tag.style.opacity = shown ? '1' : '0';
     if (shown) {
       count.textContent = '×' + chain;
       tag.style.setProperty('--pop', (1 + .28 * pulse).toFixed(3));
       tag.style.setProperty('--left', clamp(timer / WINDOW).toFixed(3));
     }
-    edge.style.opacity = reduced ? '0' : (pulse * (.25 + .45 * Math.min(chain, 6) / 6) * (chain >= 2 ? 1 : 0)).toFixed(3);
+    edge.style.opacity = reduced || !edgeOn ? '0' : (pulse * (.25 + .45 * Math.min(chain, 6) / 6) * (chain >= 2 ? 1 : 0)).toFixed(3);
   }
 
   window.skyFlow = { step, frame, reset,

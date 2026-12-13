@@ -55,7 +55,7 @@ const port=Number(process.env.SKY_TEST_PORT||18798),base=`http://127.0.0.1:${por
         const escaped=document.getElementById('threatFeedback').textContent;
         const bigBanner=document.getElementById('shakeMoment'),big=!!bigBanner&&!bigBanner.hidden;
         // 12/06: when the next chaser is not close, the big banner (shakeoff-moment.js) replaces the small toast.
-        if(big?!/×1/.test(bigBanner.textContent):!escaped.startsWith('ESCAPED'))throw Error('Escape cue: '+(big?bigBanner.textContent:escaped));
+        if(big?(/×|COMBO/.test(bigBanner.textContent)||!bigBanner.textContent.trim()):(!escaped.startsWith('ESCAPED')||/×|COMBO/.test(escaped)))throw Error('Escape cue: '+(big?bigBanner.textContent:escaped));
         if(score.current().damage+score.current().kill!==beforeEscape)throw Error('Escape cue/score');
         const escapeNotes=notes.map(o=>o.frequency.value);
         if(escapeNotes.length||score.feedbackState().sounds.at(-1)?.key!=='escape')throw Error('Escape must use the ported Unity sample');
@@ -131,17 +131,18 @@ const port=Number(process.env.SKY_TEST_PORT||18798),base=`http://127.0.0.1:${por
       assert.equal(JSON.parse(result).total,evidence.total,'result freezes the earned total');
       if(lang==='en')assert.doesNotMatch(await page.locator('#unityResultCard').innerText(),/[\u3040-\u30ff\u4e00-\u9fff]/,'result fully translated');
       assert.equal(await page.locator('.uc-breakdown>div:not([hidden])').count(),3,'survival, damage and kill rows are visible');
-      for(const id of ['unitySurvivalFormula','unityDamageFormula','unityKillFormula','unityResultEquation'])
+      for(const id of ['unitySurvivalFormula','unityDamageFormula','unityKillFormula'])
         assert.equal(await page.locator('#'+id).isVisible(),true,'score arithmetic is visible without expanding: '+id);
+      // 12/13: shake-offs earn no points, so neither they nor the duplicate summary lines are on the result.
+      for(const id of ['unityShakeRow','unityEscapeRecord','unityResultEquation'])assert.equal(await page.locator('#'+id).count(),0,id+' removed');
       const frozen=JSON.parse(result);
-      assert.equal(await page.locator('#unityResultEquation').innerText(),
-        [frozen.survival,frozen.damage,frozen.kill].map(n=>n.toLocaleString('ja-JP')).join(' + ')+' = '+frozen.total.toLocaleString('ja-JP')+' pt');
+      assert.equal((await page.locator('#unityResultTotal').innerText()).replace(/\D/g,''),String(frozen.total));
       assert.equal(await page.locator('#unityScoreMath').count(),0,'core breakdown is never collapsed');
       await page.screenshot({path:`${out}/${map}-${lang}-result.png`});
       if(touch){
         await page.setViewportSize({width:844,height:320});
         await page.waitForFunction(()=>document.getElementById('unityResultCard').dataset.tiny==='true');
-        for(const id of ['unityResultTotal','unityResultSurvival','unityResultDamage','unityResultKill','unitySurvivalFormula','unityDamageFormula','unityKillFormula','unityResultEquation','unityRetry','unityMenu','unityMore']){
+        for(const id of ['unityResultTotal','unityResultSurvival','unityResultDamage','unityResultKill','unitySurvivalFormula','unityDamageFormula','unityKillFormula','unityRetry','unityMenu','unityMore']){
           const box=await page.locator('#'+id).boundingBox();
           assert.ok(box&&box.y>=0&&box.y+box.height<=320,id+' remains in the tiny viewport');
         }

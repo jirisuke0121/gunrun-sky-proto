@@ -1,0 +1,6 @@
+# 2026-12-13 squeeze banner when it can only come from behind
+1122 ⚠ Vienen por detrás
+1123 ⚠ Te cortan el paso — por detrás
+1124 ⚠ El último asalto antes del amanecer — por detrás
+1125 ⚠ Emboscada en pinza — por detrás
+1126 ⚠ Rodeado — por detrás

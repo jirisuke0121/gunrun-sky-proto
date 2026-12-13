@@ -550,6 +550,8 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   }
   function combo(n) {
     stats.combo = Math.max(stats.combo, n);
+    // 2026-12-13：点にならない数字は出さない（本人「点にならないならいらない派」）。数は stats.combo にだけ残す。`?dodgeCount=1` で前。
+    if (!/[?&]dodgeCount=1(&|$)/.test(location.search)) return;
     if (!countEl) {
       const style = document.createElement('style');
       style.textContent = `#dodgeCombo{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 31%);transform:translate(-50%,0);z-index:40;pointer-events:none;padding:4px 18px 6px;border-radius:6px;background:linear-gradient(90deg,#162d29cc,#1c302bcc);border-bottom:2px solid #7fe0c0cc;color:#ffdfa0;font:700 34px/1 system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap;will-change:transform,opacity}

@@ -2,7 +2,7 @@
 //  A. Gap auto-jump trial: on every roof-to-roof jump link the map's own navigation graph lists
 //     (kind 6, up to 7.2 m), run straight at the gap holding only "forward" – never pressing jump.
 //     Compared with the trial off (edge assist stops the runner at the lip).
-//  B. FLOW chain: a slide followed by a cleared gap makes a chain of 2, shows the tag, and a hit ends it.
+//  B. FLOW chain: a slide followed by a cleared gap makes a chain of 2 (the ×n tag is hidden since 12/13), and a hit ends it.
 //  D. What does NOT make a link: plain jumps and hops, flying across a gap without jumping,
 //     crawling, the edge-catch, a vault or mantle from a standstill. What does: a jump across 3 m or more of
 //     open air, and a vault while running. Landing ring and the trail from the 3rd link.
@@ -56,7 +56,7 @@ try{
      tick(8);g.stats.slides=(g.stats.slides||0)+1;                      // stand-in for the move that precedes the gap on a real line
      const shots=[];for(let i=0;i<150;i++){tick(1);if(skyFlow.state.chain>=2&&!shots.length){shots.push({...skyFlow.state,tag:getComputedStyle(document.getElementById('flowTag')).opacity,text:document.getElementById('flowTag').textContent});break}}
      return shots[0]||{...skyFlow.state,missing:true}},L);
-   assert.ok(state.chain>=2&&!state.missing,'a move followed by a cleared gap is a chain of 2: '+JSON.stringify(state));assert.match(state.text,/FLOW×2/);
+   assert.ok(state.chain>=2&&!state.missing,'a move followed by a cleared gap is a chain of 2: '+JSON.stringify(state));assert.equal(state.tag,'0','the FLOW ×n counter stays hidden (12/13: it earns no points); the chain itself still runs');
    const frame=await p.evaluate(()=>{const g=__game,s=__skyInternals;tick(6);g.debug.renderer.clear();g.debug.renderer.render(s.ue,g.debug.camera);const r=document.getElementById('flowTag').getBoundingClientRect();return{image:g.debug.renderer.domElement.toDataURL('image/jpeg',.82),tag:[r.x,r.y,r.width,r.height]}});
    fs.writeFileSync(path.join(out,'flow-chain.jpg'),Buffer.from(frame.image.split(',')[1],'base64'));summary.tagBox=frame.tag.map(Math.round);
    await p.screenshot({path:path.join(out,'flow-chain-page.png'),timeout:12000}).catch(()=>{});

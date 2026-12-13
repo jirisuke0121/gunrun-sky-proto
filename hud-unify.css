@@ -32,11 +32,11 @@ html.touch .hud-tl .hud-detail:has(#hFlash){display:none}
 }
 .hud-tl #unityDifficulty:before{content:none}
 
-/* Time, kills and score share a single compact row. Multipliers are in pause. */
+/* Time and score share a single compact row (shake-offs left the HUD on 2026-12-13: no points). Multipliers are in pause. */
 #unityScoreHud{
   top:10px;left:50%;right:auto;transform:translateX(-50%);
-  width:min(440px,calc(100% - 300px));max-width:none;
-  grid-template-columns:1fr .85fr 1fr;gap:0 14px;
+  width:min(300px,calc(100% - 300px));max-width:none;
+  grid-template-columns:1fr 1fr;gap:0 14px;
 }
 .unity-counter{
   grid-template-columns:22px max-content 1fr;grid-template-rows:34px;

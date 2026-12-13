@@ -34,9 +34,9 @@ const port=Number(process.env.SKY_TEST_PORT||18811),base=`http://127.0.0.1:${por
   const sub=r.survival+r.damage+r.kill,expected=scenario==='shot'?0:Math.floor(sub*.3+1e-7);
   assert.equal(r.elapsed,120);assert.equal(r.parkour,scenario!=='shot');assert.equal(r.parkourBonus,expected);assert.equal(r.total,sub+expected);
   assert.equal(await page.locator('#unityParkourRow').isVisible(),scenario!=='shot');
-  const eq=await page.locator('#unityResultEquation').innerText();
   if(scenario!=='shot'){
-   assert.ok(eq.includes('+ '+expected.toLocaleString('ja-JP'))||eq.includes(expected.toLocaleString('ja-JP')),'equation lists the bonus: '+eq);
+   const bonus=await page.locator('#unityResultParkour').innerText();
+   assert.ok(bonus.includes(expected.toLocaleString('ja-JP')),'breakdown lists the bonus: '+bonus);
    assert.equal((await page.locator('#unityResultTotal').innerText()).replace(/\D/g,''),String(r.total));
    assert.match(await page.locator('#unityParkourFormula').innerText(),lang==='ja'?/銃撃・撃破なしで完走　小計 × 1\.3/:/no shots and no kills/);
   } else assert.equal(r.total,sub);

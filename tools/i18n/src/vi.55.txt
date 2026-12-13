@@ -1,0 +1,6 @@
+# 2026-12-13 squeeze banner when it can only come from behind
+1122 ⚠ Đến từ phía sau
+1123 ⚠ Bị chặn đường — từ phía sau
+1124 ⚠ Đợt tấn công cuối trước bình minh — từ phía sau
+1125 ⚠ Gọng kìm — từ phía sau
+1126 ⚠ Bị bao vây — từ phía sau

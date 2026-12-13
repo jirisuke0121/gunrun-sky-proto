@@ -1,0 +1,6 @@
+# 2026-12-13 squeeze banner when it can only come from behind
+1122 ⚠ Vindo por trás
+1123 ⚠ Cercado — por trás
+1124 ⚠ O último ataque antes do amanhecer — por trás
+1125 ⚠ Ataque em pinça — por trás
+1126 ⚠ Encurralado — por trás

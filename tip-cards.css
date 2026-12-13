@@ -9,7 +9,7 @@
 .ut-text b{font-size:15px;line-height:1.2;color:#f4f0e8}
 .ut-cap{margin:0;font-size:12px;line-height:1.3;color:#ffdfa0;min-height:2.6em}
 /* Make room: drop the formula lines and the help paragraph (the totals stay). */
-#unityResultCard[data-tips=true] .uc-entry p,#unityResultCard[data-tips=true] .uc-equation,#unityResultCard[data-tips=true] .uc-score-help,#unityResultCard[data-tips=true] #runRecordStatus{display:none}
+#unityResultCard[data-tips=true] .uc-entry p,#unityResultCard[data-tips=true] #runRecordStatus{display:none}
 #unityResultCard[data-tips=true] .uc-breakdown>div{padding-block:3px}
 #unityResultCard[data-tips=true] #unityResultContent{padding-top:6px;flex:1 1 auto}
 #unityResultCard[data-tips=true] .uc-total{margin-block:4px}

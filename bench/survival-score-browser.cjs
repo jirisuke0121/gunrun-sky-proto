@@ -60,7 +60,7 @@ const port=Number(process.env.SKY_TEST_PORT||18798),base=`http://127.0.0.1:${por
   assert.equal(await page.locator('#unityResultBest').getAttribute('data-gap'),'0','first run: no stored best, no gap line');
   const resultText=await page.locator('#unityResultCard').innerText();assert.doesNotMatch(resultText,/脅威|threat weight|chaser distance/i);
   if(lang==='en')assert.doesNotMatch(resultText,/[\u3040-\u30ff\u4e00-\u9fff]/,'result and equations translated');
-  for(const id of ['unitySurvivalFormula','unityDamageFormula','unityKillFormula','unityResultEquation'])assert.equal(await page.locator('#'+id).isVisible(),true,'all calculations visible');
+  for(const id of ['unitySurvivalFormula','unityDamageFormula','unityKillFormula'])assert.equal(await page.locator('#'+id).isVisible(),true,'all calculations visible');
   await page.screenshot({path:`${out}/${map}-${difficulty}-result.png`});
   if(touch){await page.setViewportSize({width:844,height:320});await page.waitForFunction(()=>document.getElementById('unityResultCard').dataset.tiny==='true');
    for(const id of ['unityRetry','unityMenu','unityMore']){const b=await page.locator('#'+id).boundingBox();assert.ok(b&&b.y>=0&&b.y+b.height<=320,id+' inside short viewport')}

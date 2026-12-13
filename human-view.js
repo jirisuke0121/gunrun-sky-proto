@@ -18,7 +18,9 @@ const aimInverse = camera.matrixWorld.clone();
 const morphBindings = new WeakMap();
 let morphBindingBuilds = 0;
 const landingRoll = window.skyLandingRoll = createLandingRoll(sky);
-const airTrick = window.skyAirTrick = createAirTrick(sky, { enabled: !/[?&]airTrick=0(&|$)/.test(globalThis.location?.search || '') });
+// 2026-12-13: off by default (本人「ジャンプする時に無駄に横回転する」): the second jump press in the air is also the parry, the next hang
+// and the wall jump, so the spin came out unasked and hid the landing. `?airTrick=1` turns it back on.
+const airTrick = window.skyAirTrick = createAirTrick(sky, { enabled: /[?&]airTrick=1(&|$)/.test(globalThis.location?.search || '') });
 const choiceButtons = [...document.querySelectorAll('#humanSel button')];
 const status = document.getElementById('humanStatus');
 const loader = new T2.GLTFLoader();
