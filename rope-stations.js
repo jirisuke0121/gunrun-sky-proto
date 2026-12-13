@@ -116,10 +116,17 @@
       const y = s.fs + .03, mark = (w, d, u, v) => { const m = new Mesh(new Box(w, .03, d), orange); m.position.set(u, y, v); g.add(m); };
       mark(.14, 1.8, -.4, 0); mark(4, .1, -2.2, -.85); mark(4, .1, -2.2, .85);
       for (const u of [-1.6, -2.8, -4]) for (const sd of [-1, 1]) { const m = new Mesh(new Box(.7, .03, .1), orange); m.position.set(u, y, sd * .22); m.rotation.y = sd * .6; g.add(m); }
-      n.draw = th => { const hx = L * Math.sin(th), hy = s.py - L * Math.cos(th), len = Math.hypot(hx, hy - s.py); n.th = th; rg.rotation.y = -n.yaw;
-        n.rope.scale.y = len; n.rope.position.set(hx / 2, (hy + s.py) / 2, 0); n.rope.rotation.z = th; n.handle.position.set(hx, hy - .27, 0); };
+      // 二層の待機中は軒下で輪を正面に見せる。つかむ瞬間に手の位置へ戻し、振り子の計算には使わない。
+      if (s.timing) n.handle.rotation.y = Math.PI / 2;
+      n.draw = (th, parked = 0) => {
+        const rest = s.timing ? parked : 0, angle = th + .16 * rest;
+        const hx = L * Math.sin(angle), hy = s.py - L * Math.cos(angle);
+        n.th = th; rg.rotation.y = -n.yaw + .09 * rest;
+        n.rope.scale.y = L; n.rope.position.set(hx / 2, (hy + s.py) / 2, 0); n.rope.rotation.z = angle;
+        n.handle.position.set(hx, hy - .27, 0);
+      };
       n.setDir = e => { n.yaw = Math.atan2(e.z, e.x); };
-      n.draw(s.th0);
+      n.draw(s.th0, 1);
     }
     game.ue.add(group);
 
@@ -128,6 +135,7 @@
     hint.style.cssText = 'position:fixed;left:50%;bottom:22%;transform:translateX(-50%);padding:6px 14px;border-radius:14px;background:#23364de6;border:2px solid #ffb647;color:#fff1cd;font:700 15px/1.2 var(--font,sans-serif);pointer-events:none;opacity:0;transition:opacity .15s;z-index:12';
     hint.textContent = 'ジャンプで離す（緑のとき着地）'; document.body.appendChild(hint);
     const tr = window.skyI18n?.tr; if (tr) hint.textContent = tr(hint.textContent);
+    const landingHint = hint.textContent;
     const bar = document.createElement('div'), fill = document.createElement('div');
     bar.style.cssText = 'position:fixed;left:50%;bottom:17%;transform:translateX(-50%);width:120px;height:8px;border-radius:5px;background:#23364dcc;border:1px solid #ffb647;pointer-events:none;opacity:0;transition:opacity .2s;z-index:12;overflow:hidden';
     fill.style.cssText = 'height:100%;width:100%;background:#ffb647'; bar.appendChild(fill); document.body.appendChild(bar);
@@ -160,7 +168,7 @@
       return lim;
     }
     function pick(s, p) {
-      const e0 = dirFor(s, p), A = anchor(s), base0 = Math.atan2(e0.z, e0.x) * 180 / Math.PI;
+      const e0 = s.timing ? { x: s.dx, z: s.dz } : dirFor(s, p), A = anchor(s), base0 = Math.atan2(e0.z, e0.x) * 180 / Math.PI;
       const home = Math.atan2(s.dz, s.dx) * 180 / Math.PI, toHome = ((home - base0 + 540) % 360) - 180; // つかんだ向き → 本来の向き（度）
       const turns = [0, ...(Math.abs(toHome) > 1 && Math.abs(toHome) <= 75 ? [toHome] : []), 25, -25, 50, -50, 75, -75];
       for (const turn of turns) {
@@ -173,6 +181,9 @@
     }
     function begin(n, pk) {
       const { e, th, w, lo, hi } = pk;
+      hint.textContent = landingHint; hint.style.background = '#23364de6';
+      hint.style.top = n.s.timing ? '25%' : 'auto';
+      hint.style.bottom = n.s.timing ? 'auto' : '22%';
       n.setDir(e);
       riding = { n, e, th, w, lo, hi, t0: game.z.t, last: null, age: 0 };
       pressed = false;
@@ -193,10 +204,16 @@
       r.n.from = r.th; r.n.yawFrom = r.n.yaw; r.n.lock = RETURN_SECONDS; r.n.mat.color.setHex(0xffa21f);
       stats.ropeReleases = (stats.ropeReleases || 0) + 1;
       riding = null; pressed = false; hint.style.opacity = '0';
+      if (s.timing && (why === 'jump' || why === 'miss')) {
+        bar.style.opacity = '0';
+        s.timing.release(why === 'jump' && s.timing.ready(r.th, r.w));
+        return true;
+      }
+      return false;
     }
     function cancel() {
       riding = null; pressed = false; hint.style.opacity = '0'; grip = 1; bar.style.opacity = '0';
-      for (const id in nodes) { const n = nodes[id]; n.lock = 0; n.yaw = n.yaw0; n.draw(n.s.th0); n.mat.color.setHex(0xffa21f); }
+      for (const id in nodes) { const n = nodes[id]; n.lock = 0; n.yaw = n.yaw0; n.draw(n.s.th0, 1); n.mat.color.setHex(0xffa21f); }
     }
     function showGrip() { fill.style.width = Math.round(Math.max(0, grip) * 100) + '%'; fill.style.background = grip < .3 ? '#e24b4a' : '#ffb647'; bar.style.opacity = riding || base.active?.() || grip < .999 ? '1' : '0'; }
     // ドカン・フックで飛ばされている間（爆破の打ち上げ／フックの引き寄せが終わってから、着地するか別の動作に移るまで）は、
@@ -215,7 +232,7 @@
       if (riding && (!playing() || game.z.t < riding.t0 || (riding.last && c.pos.distanceTo(riding.last) > 1))) cancel();
       if (!riding) {
         for (const id in nodes) { const n = nodes[id]; if (n.lock > 0) { // 空のロープが元の位置へ戻る
-          n.lock = Math.max(0, n.lock - dt); const f = 1 - n.lock / RETURN_SECONDS, e = f * f * (3 - 2 * f); n.yaw = n.yaw0 + (((n.yawFrom - n.yaw0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * (1 - e); n.draw(n.from + (n.s.th0 - n.from) * e); } }
+          n.lock = Math.max(0, n.lock - dt); const f = 1 - n.lock / RETURN_SECONDS, e = f * f * (3 - 2 * f); n.yaw = n.yaw0 + (((n.yawFrom - n.yaw0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * (1 - e); n.draw(n.from + (n.s.th0 - n.from) * e, e); } }
         if (c.onGround && grip < 1) grip = Math.min(1, grip + GRIP_REGEN * dt);
         showGrip();
         // かわしの技（auto-dodge.js）の飛ぶ間は綱をつかまない（12/11。鉄棒 parkour-swing.js と同じ）。
@@ -223,6 +240,7 @@
         for (const id in nodes) {
           const n = nodes[id], s = n.s;
           if (n.lock > 0 || !inGrab(s, c.pos) || c.vel.y < -GRAB.maxFall) continue;
+          if (s.timing && !s.timing.canGrab(c, s)) continue;
           const pk = pick(n.s, c.pos); if (!pk) continue;
           begin(n, pk); break;
         }
@@ -231,7 +249,8 @@
       const r = riding, n = r.n, s = n.s, gravity = U.gravity;
       // Release from the pose whose green landing cue the player saw, before
       // another physics step can reverse the pendulum at its angle limit.
-      if (pressed) { n.draw(r.th); release('jump'); return false; }
+      if (pressed) { n.draw(r.th); return release('jump'); }
+      if (s.timing?.missed(r.th, r.w)) return release('miss');
       // 振っている最中でもフック（Q／右クリック／マークをタップ）で移れる。先が有効なときだけ手を離して本体のフック処理へ渡す
       // （大スイングにあった 11/14 の仕組みを、11/29 に復帰ロープへ移した）。先がなければ入力を捨てて、つかんだまま。
       if (c.hookPressed) {
@@ -249,9 +268,15 @@
         // Reaching the safety angle (or the angle just short of a wall / beam in this plane) reverses the pendulum; it never opens the grip.
         if (r.th > r.hi) { r.th = r.hi; r.w = -Math.abs(r.w); } else if (r.th < r.lo) { r.th = r.lo; r.w = Math.abs(r.w); }
       }
-      const cue = landing(s, r.th, r.w, gravity, r.e);
+      const cue = s.timing ? { ok: s.timing.ready(r.th, r.w) } : landing(s, r.th, r.w, gravity, r.e);
+      if (s.timing) {
+        const text = cue.ok ? '今！' : '振り上がりでジャンプ';
+        hint.textContent = tr ? tr(text) : text;
+        hint.style.background = cue.ok ? '#16754a' : '#23364de6';
+      }
       n.mat.color.setHex(cue.ok ? 0x7ef0aa : 0xffa21f);
-      hint.style.opacity = '1'; showGrip();
+      hint.style.opacity = '1';
+      if (s.timing) bar.style.opacity = '0'; else showGrip();
       c.jumpBuf = 0;
       // 前へ押していて、進む先に登れる縁が手の届く所にあれば、ロープを離してそのままよじ登る（ジャンプ中と同じ判定へ渡す）。
       const climbable = r.age > .3 && r.th > .15 && r.w > 0 && input && (input.fwdIn || 0) > .25 && (() => { const k = window.__skyInternals, f = k?.canExitLadder; if (!f) return false;
@@ -270,7 +295,7 @@
       c.pos.set(c.pos.x + (w.x - c.pos.x) * blend, c.pos.y + (p.y - c.pos.y) * blend, c.pos.z + (w.z - c.pos.z) * blend);
       const v = r.w * L; c.vel.set(e.x * v * Math.cos(r.th), v * Math.sin(r.th), e.z * v * Math.cos(r.th));
       c.yaw = Math.atan2(-e.x, -e.z); c.onGround = false; c.h = 1.75;
-      riding.last = c.pos.clone(); n.draw(r.th);
+      riding.last = c.pos.clone(); n.draw(r.th, 1 - blend);
       return true;
     }
     // 大スイングの関数を包む: 先にこちらを見て、乗っていなければ元の処理へ。

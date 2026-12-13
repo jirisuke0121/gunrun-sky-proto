@@ -36,7 +36,7 @@ swap('od.intensity=Mt(2,5,ba)', 'od.intensity=Mt(window.skyAmbient??2,5,ba)');
 swap('<script src="./rope-swing.js?v=20261211-dodge-v1"></script>', '<script type="module" src="./mood.js?v=20261129-sunrise-v1"></script>\n<script src="./dawn-clock.js?v=20261204-temple-v1"></script>\n<script type="module" src="./far-scenery.js?v=20261204-temple-v1"></script>\n<script src="./rope-swing.js?v=20261211-dodge-v1"></script>');
 // 夜明けまでの 2 分（dawn.js）：旧市街と同じく、得点の決まり（survival-score.js）のあとに読む。
 swap('<script src="./survival-score.js?v=20261129-shakeoff-v2"></script>', '<script src="./survival-score.js?v=20261129-shakeoff-v2"></script>\n<script src="./dawn.js?v=20261206-first-goal-v1"></script>');
-swap('if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;', 'if(window.skyRopeSwing?.step?.(n,{fwdIn:t,strIn:e}))return;if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;');
+swap('if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;', 'if(window.skyKodoVent?.step(n))return;if(window.skyRopeSwing?.step?.(n,{fwdIn:t,strIn:e}))return;if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;');
 // 12/04：クリアの場面（clear-scene.js。旧市街と同じ部品）。成功したランだけ結果画面を約7秒待たせ、追手が崩れ、ヘリが来て走者を吊り上げる。
 //   旧市街のページと同じ 2 か所の入口：ランの終わりの待ち時間（hold）と、描く直前（frame）。dawn.js が朝日の瞬間に start() を呼ぶ。
 // dawn.css（夜明けの時計の朝日・一言・画面の縁・成功の印・場面の間 HUD を消す）も読む。12/04 まで寺のページに無く、時計の一言が飾りなしで出ていた。
@@ -44,9 +44,12 @@ swap('<script src="./dawn.js?v=20261206-first-goal-v1"></script>', '<script src=
 swap('z.overT+=n;for(let h of Jt)h.anim(n);z.overT>1.4&&Ev();return}', 'z.overT+=n;for(let h of Jt)h.anim(n);z.overT>(window.skyClearScene?.hold?.()??1.4)&&Ev();return}');
 swap('window.skyDecoy?.frame(),jv(n)', 'window.skyDecoy?.frame(),window.skyClearScene?.frame?.(n),jv(n)');
 // 12/04：開幕の輸送機とパラグライダー（旧市街と同じ paraglider-opening.js。寺の設定は temple-world.js の SKY_PARAGLIDER）
-swap('<script src="./opening-wave.js?v=20261102-opening-wave-v2"></script>', '<script src="./opening-wave.js?v=20261102-opening-wave-v2"></script>\n<script src="./paraglider-opening.js?v=20261204-temple-v1"></script>');
+swap('<script src="./opening-wave.js?v=20261102-opening-wave-v2"></script>', '<script src="./opening-wave.js?v=20261102-opening-wave-v2"></script>\n<script src="./paraglider-opening.js?v=20261212-clear-y"></script>');
 swap('function br(){wh();', 'function br(){const paragliderFrom=ie;wh();');
 swap('z.mission=null;window.skyChallenge.begin();ol(),', 'z.mission=null;const startAt=window.skyParaglider?.anchor?.()||null;window.skyChallenge.begin();ol(startAt),window.skyParaglider?.begin?.(paragliderFrom!=="menu"),');
+swap('function xo(n){', 'function xo(n){window.skyKodoVent?.reset();');
+// The vent's tucked body is lower than a regular slide. Keep the camera inside the passage.
+swap('c.eye=Mt(c.eye,c.h===Je?', 'c.eye=window.skyKodoVent?.eyeHeight??Mt(c.eye,c.h===Je?');
 swap('function ol(){', 'function ol(startAt){');
 swap('gd(e),t-=e}}wv(n)', 'window.skyParaglider?.beforePlayerStep?.(e)||(gd(e),window.skyParaglider?.afterPlayerStep?.(e)),t-=e}}wv(n)');
 swap('z.overT>(window.skyClearScene?.hold?.()??1.4)&&Ev();return}z.t+=n;', 'z.overT>(window.skyClearScene?.hold?.()??1.4)&&Ev();return}if(window.skyParaglider?.holdWorld?.(n))return;z.t+=n;');
@@ -63,7 +66,7 @@ swap('gunrun-sky-proto-missions-rock-canyon-v1', 'gunrun-sky-proto-missions-temp
 swap('<title>岩壁渓谷 | 空中回廊</title>', '<title>暁鐘の寺（白箱） | 空中回廊</title>');
 swap('<h1>岩壁渓谷<span>白箱</span></h1>', '<h1>暁鐘の寺<span>白箱</span></h1>');
 // プレイ記録：公開ページ（jirisuke0121.github.io）だけ production（寺専用の板 map=temple に入る。Worker は 12/04 に公開済み）。ローカル・テスト（`?channel=dev`）は dev で、順位に混ざらない。
-swap('channel:"production"', 'channel:location.hostname==="jirisuke0121.github.io"&&!/[?&]channel=dev\\b/.test(location.search)?"production":"dev"', N_CHANNEL);
+swap('channel:"production"', 'channel:location.hostname==="jirisuke0121.github.io"&&!window.skyKodoVent&&!/[?&]channel=dev\\b/.test(location.search)?"production":"dev"', N_CHANNEL);
 // ── エンジンの小さな直し 2 つ（このページだけ。渓谷・旧市街のページは触らない）。?tv=noslopefix を付けても外れないので、比べるときは NOSLOPEFIX=1 で作り直す。
 if (!process.env.NOSLOPEFIX) {
   // 1) 段差の上がり方：足もとに高さの違う段が 2 つ以上かかっていると、調べる順によって「上がれない」になっていた（切妻の妻側から低い所へ入ると止まる）。
@@ -78,7 +81,7 @@ if (!process.env.NOSLOPEFIX) {
 }
 // 12/08：取っ手（ledge-hang.js）と追手の伝い（zombie-hang.js）を寺にも。取っ手の場所は temple-routes.js（docs/TEMPLE_ROUTES_2026-12-08.md）。
 //   エンジンの差し込み口（網の navHook・体の処理の先頭・追手の行き先・撃てない理由・下への跳びの弧）は canyon.html にある（取っ手が無ければ何もしない）。
-swap('<script src="./rope-stations.js?v=20261211-dodge-v1"></script>', '<script src="./rope-stations.js?v=20261211-dodge-v1"></script>\n<script src="./temple-routes.js?v=' + hashOf('temple-routes.js') + '"></script>\n<script src="./ledge-hang.js?v=' + hashOf('ledge-hang.js') + '"></script>\n<script src="./zombie-hang.js?v=' + hashOf('zombie-hang.js') + '"></script>');
+swap('<script src="./rope-stations.js?v=20261211-dodge-v1"></script>', '<script src="./rope-stations.js?v=' + hashOf('rope-stations.js') + '"></script>\n<script src="./temple-routes.js?v=' + hashOf('temple-routes.js') + '"></script>\n<script src="./ledge-hang.js?v=' + hashOf('ledge-hang.js') + '"></script>\n<script src="./zombie-hang.js?v=' + hashOf('zombie-hang.js') + '"></script>');
 // 12/09 塔の登り（12/11 から既定。?pagodaClimb=0 で前）：両手でぶら下がる間はナイフも振らない（取っ手に noKnife が付いているときだけ。ほかの取っ手には付いていない＝前と同じ）。
 swap('ie!=="play"||["ledge","ladder","zip","hook"].includes(c.state))return;nn.cd=.45', 'ie!=="play"||["ledge","ladder","zip","hook"].includes(c.state)||window.skyLedgeHang?.holdNow?.()?.noKnife)return;nn.cd=.45');
 // 12/10 夜 塔の登り：高欄（type 'rail'。temple-world.js が塔の登りのときだけ置く）の上には着地しない・歩いて段のように上がらない。

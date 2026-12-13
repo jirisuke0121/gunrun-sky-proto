@@ -26,6 +26,20 @@
   // 12/10 夜：高欄の当たりは見た目と同じ 1.1 m（架木の上の見えない 0.4 m をやめた。審査：見えない壁＝跳び越えようとして何も無い所に当たる）。
   //   架木の上に立てないのは、エンジンの方で「高欄（type 'rail'）の上には着地しない＝横へ滑り落ちる」にした（tools/temple/make-page.cjs の差し替え）。
   //   ?railGuard=0.4 で 12/10 昼の 1.5 m（見えない上乗せ）。
+  const kodoVent = LOOKQ('kodoVent') === '1' && !TV.has('in8') && !TV.has('noinside') && !TV.has('nokodostairw');
+  // The east dormitory is split by an alley only on the current map.
+  const pagodaVent = !kodoVent && LOOKQ('pagodaVent') === '1' && !TV.has('wide') && !TV.has('v7') && !TV.has('noinside');
+  // The lower rope and the upper bar share an alley and a landing, but have separate release windows.
+  const secondFloor = pagodaVent && LOOKQ('ventFloor') === '2';
+  const towerFloor = secondFloor ? 7.6 : 13.6;
+  const towerRopeId = 102;
+  const towerBar = { id: 'pagoda-east-grip', e: 74.6, n: 31.05, h: towerFloor + 1.04, dE: 1, dN: 0, width: 1.35 };
+  const gripPitch = secondFloor ? -.26 : -.54;
+  const gripE = 37.9, gripN = 54.05;
+  // Keep the north walkway and the crossing at E29 to the west roof notch.
+  const swingGap = [29.6, gripE + 2.6, 53.6, 55.68];
+  const ventGaps = [swingGap, [25.5, 28.2, 53.6, 55.68]];
+  const gripId = 'kodo-timber-grip';
   const RAIL_GUARD = +LOOKQ('railGuard') || 0;
   // 12/10 夜 2（審査 2 回め）：切れ目は体の幅（0.54 m）より狭く（0.25〜0.35 m）。親柱で区切った所＝出口の印で、下からも上からも通れない（見えない決まりをやめた）。
   //   架木は 3 辺とも取っ手（朱）。二層の北＝西の 0.35 m（x 27〜27.35）／三層の西＝南の高欄の西の 0.35 m（x 23.7〜24.05）／四層の南＝入隅（x 27〜27.35・z 4.5〜4.75）と西の高欄の南の 0.35 m（z 5.65〜6）。
@@ -584,12 +598,35 @@
         for (const a of [27.3, 41.3]) carve(KD, a + 0.1, a + 3.3, 47, 48.5, ATT, 5.79);
         // v10：天井裏の床に 2 か所、天井板の抜けた所（東西 2.6 m・南北 5.1 m）。人は跳び越える（北の端を回っても行ける）。?tv=attic9 で v9。
         const ATTGAP = TV.has('attic9') ? [] : [[31.3, 33.9], [38.1, 40.7]];
+        if (kodoVent) {
+          for (const gap of ventGaps) carve(idIs('kodo-attic', 'kodo-attic-w'), ...gap, 3.3, 3.7);
+          // The passage turns inside the thickness of the west wall and opens to the north.
+          carve(KD, 24.12, 25.5, 54.32, 55.68, 3.48, 4.33);
+          carve(KD, 24.12, 25.48, 55, 58, 3.48, 4.33);
+          bars.push({ id: gripId, e: gripE, n: gripN, h: 4.64, dE: -1, dN: 0, width: 1.35 });
+        }
         for (const [g0, g1] of ATTGAP) carve(idIs('kodo-attic'), g0, g1, 48, 53.6, 3.3, 3.7); // 北の 1.2 m（穴の手前）と北の通り（来迎壁の上）は切らない：南北いっぱい切ると、まんなかの区切りが追手の来られない島になり、止まって撃つと 12 回中 12 回が 2 分（2.6 m の隙間を追手が跳ばなかった） // 上は講堂の軒の段（5.8 m）の真下まで。低いと口の前に回廊の朱の柱が立った（柱の裏に壁があると判定）
         for (const c of pagodaCuts) carve(idIs('pagoda-body'), ...c);
         if (pagodaInfo) footprint.push({ step: 10, what: '五重塔の中', ...pagodaInfo });
         else if (pagodaCuts.length) footprint.push({ step: 9, what: '五重塔の初層の中', room: [64, 68, 30, 34], floor: 0.25, ceil: 12.4, window: pagodaCuts[3], extra: pagodaCuts.slice(4).map(c => [...c, c[1] - c[0] < 1.5 ? 'E' : 'N']) });
         footprint.push({ step: 9, what: '金堂の吹き抜けと高窓', room: [30.5, 41.5, 29.5, 34.5], windows: [[29, 30.5], [41.5, 43]] }, { step: 9, what: '講堂の天井裏', attic: [25.5, 46.5, 48.5, 56.5, ATT, ATTC], hatch: [33, 39, 54.8, 55.8], raigo: [33, 39, 55.8, 56.5], gaps: ATTGAP, gapN: 53.6 });
       }
+    }
+
+    if (pagodaVent) {
+      if (secondFloor) {
+        ropes.push({ id: towerRopeId, park: [72.45, towerBar.n, towerFloor], dE: 1, dN: 0, alpha: 44,
+          mast: [80.5, 28.7, 4.6] });
+      } else bars.push(towerBar);
+      // A shallow timber link between the two gables. The alley stays open below it.
+      const link = (id, e0, e1, n0, n1, h0, h1, kind) =>
+        box('emonk-vent-' + id, e0, e1, n0, n1, h0, h1, kind, 'slab', { part: '東僧房の渡り廊下' });
+      link('floor', 86.3, 88.3, 29.7, 32.7, 3, 3.23, 'wood');
+      link('cap', 86.3, 88.3, 29.7, 32.7, 4.08, 4.6, 'roof');
+      link('back', 88.04, 88.3, 29.7, 32.7, 3.23, 4.08, 'wood');
+      link('south', 86.3, 88.04, 29.7, 30.35, 3.23, 4.08, 'wood');
+      link('corner', 86.3, 86.56, 31.75, 32.7, 3.23, 4.08, 'wood');
+      carve(idIs('emonk-n2'), 86.56, 88.04, 32.7, 40, 3.23, 4.08);
     }
 
     for (const [text, e, n, h] of [['山門', 36, 5.8, GU + GR], ['中門', 36, 17, 6.1], ['金堂', 36, 32, KONDO + KONDO_RISE], ['講堂', 36, 51.5, 7.7], ['五重塔', 66, 32, 17], ['鐘楼', 12.5, 26.5, 4.6],
@@ -601,7 +638,7 @@
       solids, gables, hips, torii, ladders, zips, bars, barrels, pads, ropes, hooks, starts, labels,
       // v19：鐘（撞木の綱をつかむと撞く）。鐘楼のまんなか・効く範囲・次に効くまで。?tv=nobell で鳴るだけ（v18 まで）。
       // v19e：次に効くまで 25 → 60 秒（2 分で 2〜3 回）。25 秒は一周 39 秒より短く、毎周いつでも効くので「追手が遠いときは取っておく」判断が生まれなかった。?tv=bell25 で前。
-      bell: ropes.length && !TV.has('nobell') ? { e: 12.5, n: 26.5, h: R, base: 'bell-base', radius: TV.has('bell7') ? 7 : 10, cool: TV.has('bell25') ? 25 : 60 } : null };
+      bell: ropes.some(r => r.id === 101) && !TV.has('nobell') ? { e: 12.5, n: 26.5, h: R, base: 'bell-base', radius: TV.has('bell7') ? 7 : 10, cool: TV.has('bell25') ? 25 : 60 } : null };
   }
 
   const MAP = design();
@@ -708,6 +745,32 @@
       for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4]; tri(k, V(p[0], p[1], h), V(r[0], r[1], h), V(c[0], c[1], h + rise)); tri(k, V(r[0], r[1], h), V(p[0], p[1], h), V(c[0], c[1], h + rise)); } };
     const prism = (k, e0, e1, n0, n1, h0, h1) => { const q = [[e0, n0], [e1, n0], [e1, n1], [e0, n1]];
       for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4]; quad(k, V(p[0], p[1], h0), V(r[0], r[1], h0), V(r[0], r[1], h1), V(p[0], p[1], h1)); quad(k, V(r[0], r[1], h0), V(p[0], p[1], h0), V(p[0], p[1], h1), V(r[0], r[1], h1)); } };
+    if (pagodaVent && !secondFloor) {
+      // Project two rafters from the pagoda and hang the grip between them.
+      const soffit = 16.6;
+      for (const n of [towerBar.n - .76, towerBar.n + .76]) {
+        prism('bark', 71.4, 74.86, n - .10, n + .10, soffit - .32, soffit - .03);
+        prism('post', 74.5, 74.7, n - .09, n + .09, towerBar.h - .11, soffit - .31);
+        for (const h of [towerBar.h - .07, soffit - .5]) prism('gold', 74.48, 74.72, n - .11, n + .11, h, h + .1);
+      }
+    }
+    if (pagodaVent) {
+      // Slats stop short of the open bay. The same worn sill marks the exit.
+      for (const n of [29.78, 29.97, 30.16, 30.30, 31.8, 32, 32.2, 32.4, 32.6])
+        prism('bark', 86.20, 86.3, n - .04, n + .04, 3.2, 4.12);
+      for (const h of [3.14, 4.08]) {
+        prism('wood', 86.18, 86.32, 29.7, 32.7, h, h + .09);
+        prism('wood', 86.52, 88.08, 40, 40.12, h, h + .09);
+      }
+      for (const n of [30.31, 31.79]) prism('gold', 86.16, 86.21, n - .04, n + .04, 3.2, 3.43);
+      prism('bark', 88.02, 88.04, 30.35, 32.7, 3.23, 4.08);
+      for (const e of [86.56, 88.02]) prism('bark', e, e + .02, 32.7, 40, 3.24, 3.54);
+      for (const n of [32.7, 34.16, 35.62, 37.08, 38.54]) {
+        for (const e of [86.56, 87.97]) prism('bark', e, e + .07, n, n + .11, 3.23, 4.08);
+        prism('wood', 86.56, 88.04, n, n + 1.45, 3.23, 3.24);
+        prism('bark', 86.56, 88.04, n, n + 1.45, 4.06, 4.08);
+      }
+    }
     // 12/05：両面の材質（wood など side 2）用の箱：側面 1 枚ずつ＋底（組物の下から見て中が抜けない）。prism の半分の三角形。
     //   下に立てる面が頭の高さ（1.95 m）以内にある所は底を付けない（前の箱と同じ。底があると走る人の頭が面に埋まって見える）。
     const block1 = (k, e0, e1, n0, n1, h0, h1) => { const q = [[e0, n0], [e1, n0], [e1, n1], [e0, n1]];
@@ -1067,7 +1130,7 @@
           B('post', c - 0.08, c + 0.08, a0 - 0.32, a1 + 0.32, top - 1.0, top - 0.82);                                             // 貫
           for (const a of [a0 + 0.12, a1 - 0.34]) { B('post', c - 0.11, c + 0.11, a, a + 0.22, base + 0.32, top - 0.42); B('ridge', c - 0.14, c + 0.14, a - 0.03, a + 0.25, base, base + 0.32); } } } // 柱と根巻
       // 鐘楼の鐘と撞木（見た目だけ）。
-      { const bb = byId('bell-base'); if (bb && (MAP.ropes || []).length) { const ce = (bb.e0 + bb.e1) / 2, cn = (bb.n0 + bb.n1) / 2; prism('ridge', ce - 0.7, ce + 0.7, cn - 0.7, cn + 0.7, 6.55, 7.7); pyramid('ridge', ce - 0.7, ce + 0.7, cn - 0.7, cn + 0.7, 7.7, 0.3); quad('ridge', V(ce - 0.7, cn - 0.7, 6.55), V(ce + 0.7, cn - 0.7, 6.55), V(ce + 0.7, cn + 0.7, 6.55), V(ce - 0.7, cn + 0.7, 6.55));
+      { const bb = byId('bell-base'); if (bb && MAP.ropes.some(r => r.id === 101)) { const ce = (bb.e0 + bb.e1) / 2, cn = (bb.n0 + bb.n1) / 2; prism('ridge', ce - 0.7, ce + 0.7, cn - 0.7, cn + 0.7, 6.55, 7.7); pyramid('ridge', ce - 0.7, ce + 0.7, cn - 0.7, cn + 0.7, 7.7, 0.3); quad('ridge', V(ce - 0.7, cn - 0.7, 6.55), V(ce + 0.7, cn - 0.7, 6.55), V(ce + 0.7, cn + 0.7, 6.55), V(ce - 0.7, cn + 0.7, 6.55));
         prism('wood', ce - 3.3, ce - 0.9, cn - 0.16, cn + 0.16, 6.95, 7.27); }
         const gp = byId('gate-pond'); if (gp) { for (const e of (TV.has('pondpost') || TV.has('polish11')) ? [gp.e0 + 0.2, (gp.e0 + gp.e1) / 2 - 1.2, gp.e1 - 0.5] : [gp.e0 + 0.2, gp.e1 - 0.6]) for (const n of [gp.n0 + 0.2, gp.n1 - 0.5]) if (!blocked(e + 0.15, n + 0.15, 0.3, 2.8) || MAP.solids.some(q => /^gate-pond-post-/.test(q.id) && Math.abs(q.e0 - e) < 0.01 && Math.abs(q.n0 - n) < 0.01)) prism('post', e, e + 0.3, n, n + 0.3, -0.05, gp.h0); skirt(true, gp.e0, -1, gp.n0 - OUT, gp.n1 + OUT, gp.h1); skirt(true, gp.e1, 1, gp.n0 - OUT, gp.n1 + OUT, gp.h1); skirt(false, gp.n0, -1, gp.e0, gp.e1, gp.h1); skirt(false, gp.n1, 1, gp.e0, gp.e1, gp.h1); } }
       // (2e) v16 本線の目印（見た目だけ・当たりなし）。次に向かう見せ場が遠くから見えるように。?tv=plainlook で無し。
@@ -1242,7 +1305,7 @@
           if (DI) { const [e0, e1, n0, n1] = DI.room, fl = 0, ce = 3.4;
             H('deck', e0, e1, n0, n1, fl + 0.012); { const k = Math.round((e1 - e0) / 0.3); for (let i = 1; i < k; i++) { const e = e0 + (e1 - e0) * i / k; H('wains', e - 0.008, e + 0.008, n0, n1, fl + 0.014); } }
             walls(e0, e1, n0, n1, fl, ce);
-            const hole = DA ? DA.hatch : null; coffer(e0, e1, n0, n1, ce - 0.015, 0.95, DA ? [DA.hatch, ...(DA.gaps || []).map(([g0, g1]) => [g0, g1, DA.attic[2], DA.gapN || DA.hatch[2]])] : null);
+            const hole = DA ? DA.hatch : null; coffer(e0, e1, n0, n1, ce - 0.015, 0.95, DA ? [DA.hatch, ...(kodoVent ? ventGaps : []), ...(DA.gaps || []).map(([g0, g1]) => [g0, g1, DA.attic[2], DA.gapN || DA.hatch[2]])] : null);
             for (const [g0, g1] of (DA && DA.gaps) || []) for (const [a, b, d] of [[g0, g0 + 0.6, 1], [g1 - 0.7, g1, -1]]) for (const n of [49.6, 52.4]) quad('wood', V(a, n, ce - 0.02), V(a, n + 0.9, ce - 0.02), V(a + d * 0.15 + (d > 0 ? 0 : 0), n + 0.85, ce - 0.32), V(b, n + 0.05, ce - 0.3)); // 抜けた所の縁に割れた天井板（頭の上 3.1 m で止める）
             for (const bud of MAP.solids.filter(q => q.id === 'kodo-zushi')) zushi('kodo-zushi', 0.6, 0.3);
             const bud = MAP.solids.find(s => s.id === 'kodo-buddha'); if (bud && bud.block && bud.block.mesh) bud.block.mesh.visible = false;
@@ -1268,7 +1331,30 @@
             rafters(e0, e1, n0, n1, ce - 0.015, 'e');
             for (let e = e0 + 1.5; e < e1 - 0.5; e += 3) prism('bark', e - 0.14, e + 0.14, n0, n1, ce - 0.2, ce - 0.01); // 梁は天井に付ける（跳ぶと頭が梁を抜けた）
             prism('bark', e0, e1, (n0 + n1) / 2 - 0.15, (n0 + n1) / 2 + 0.15, ce - 0.2, ce - 0.01);
-            for (const [fixed, ns, dir, l0, l1] of [[e0, true, 1, n0, n1], [e1, true, -1, n0, n1], [n1, false, -1, e0, e1]]) { const F = fixed + dir * 0.03; ns ? WE('bark', F, l0, l1, fl, ce) : WN('bark', F, l0, l1, fl, ce); }
+            for (const [fixed, ns, dir, l0, l1] of [[e0, true, 1, n0, n1], [e1, true, -1, n0, n1], [n1, false, -1, e0, e1]]) { const F = fixed + dir * 0.03; if (kodoVent && ns && fixed === e0) {
+                WE('bark', F, l0, 54.32, fl, ce); WE('bark', F, 55.68, l1, fl, ce);
+                WE('bark', F, 54.32, 55.68, 4.33, ce);
+                // Line the cut through the plaster with timber. The battens frame the daylight at the far end.
+                for (const [a, b, c, d] of [[24.12, 25.5, 54.32, 55.68], [24.12, 25.48, 55.68, 58]]) {
+                  H('wood', a, b, c, d, 3.49); H('bark', a, b, c, d, 4.32);
+                }
+                WE('wains', 24.13, 54.32, 58, 3.49, 4.32);
+                WE('bark', 25.47, 55.68, 58, 3.49, 4.32);
+                WN('bark', 54.33, 24.13, 25.5, 3.49, 4.32);
+                for (const n of [55.8, 56.7, 57.6]) prism('wood', 24.15, 25.45, n, n + .06, 4.28, 4.32);
+                // The worn sill and the rubbed edge of the broken floor line up with the grip.
+                for (const h of [4.35, 4.48, 4.61]) prism('wains', F, F + .1, 54.25, 55.75, h, h + .055);
+                prism('wood', F, F + .12, 54.28, 55.72, 3.39, 3.48);
+                prism('wood', F, F + .12, 54.28, 55.72, 4.33, 4.40);
+                for (const n of [54.26, 55.68]) prism('wood', F, F + .10, n, n + .06, 3.48, 4.33);
+                H('wood', swingGap[1], swingGap[1] + .16, gripN - .43, gripN + .48, fl + .017);
+                for (const n of [gripN - .71, gripN + .71]) prism('bark', gripE - .06, gripE + .06, n - .055, n + .055, 4.63, ce);
+                for (const [n0, n1] of [[-.76, -.48], [-.22, .22], [.48, .76]]) {
+                  prism('wood', gripE - .072, gripE + .072, gripN + n0, gripN + n1, 4.568, 4.712);
+                }
+                continue;
+              }
+              ns ? WE('bark', F, l0, l1, fl, ce) : WN('bark', F, l0, l1, fl, ce); }
             for (const [a, b] of [[e0, 27.4], [30.6, 41.4], [44.6, e1]]) WN('bark', n0 + 0.03, a, b, fl, ce); // 南の壁（切り欠きへの口 2 つを除く）
              }
 
@@ -1732,7 +1818,131 @@
   api.noGrab = (x, y, z, fromY, floorY) => { const e = x + MAP.origin.e, n = MAP.origin.n - z;
     if (!TV.has('grabfree') && floorY != null && y - floorY > MAX_UP && fromY - floorY < 1.5) return true;
     return NO_GRAB.some(g => e > g.e0 && e < g.e1 && n > g.n0 && n < g.n1 && y > g.h0 && y < g.h1 && !(g.open && e > g.open[0] && e < g.open[1] && n > g.open[2] && n < g.open[3]) && (g.below != null ? fromY < g.below : fromY < y - g.drop)); };
-  root.skyTempleStart = () => (api.startAt ? startPose(api.startAt) : null);
+  root.skyTempleStart = () => {
+    if (api.startAt) return startPose(api.startAt);
+    if (pagodaVent) return startPose([70.75, towerBar.n, towerFloor], [towerBar.e, towerBar.n]);
+    return kodoVent ? startPose([swingGap[1] + 1.25, gripN, 3.6], [24, gripN]) : null;
+  };
+  if (kodoVent || pagodaVent) {
+    // Point at the lip before turning. Keep the body clear at every movement step.
+    const barId = pagodaVent ? towerBar.id : gripId, dir = pagodaVent ? 1 : -1;
+    const waypoints = (pagodaVent ? [
+      [85.7, 31.05, 3.26], [86.76, 31.05, 3.26], [87.08, 31.15, 3.26], [87.25, 31.39, 3.26],
+      [87.3, 31.76, 3.26], [87.3, 39, 3.26], [87.3, 40.58, 3.26]
+    ] : [[26.1, 55, 3.51], [25.15, 55, 3.51], [24.90, 55.10, 3.51], [24.8, 55.35, 3.51], [24.8, 58.38, 3.51],
+      // Curl around the eave before standing and kicking off the lip of the north wall.
+      [24.55, 58.98, 3.57], [24.24, 59.52, 3.58], [23.75, 59.87, 3.57], [22.2, 59.94, 3.56]]).map(p => at(...p));
+    const tucked = .74, launchLeg = waypoints.length - 1;
+    let held = false, flight = null, leg = -1, speed = 0;
+    root.skyKodoVent = {
+      // One forward pass. The colour cue and release consume the same pendulum sample.
+      timing: secondFloor ? {
+        canGrab: (c, s) => Math.abs(c.pos.z - s.pz) <= .75 && c.pos.x >= s.px - .1 && c.pos.x <= s.px + 1.5 &&
+          c.vel.x > 0 && Math.abs(c.lastGround?.y - towerFloor) < .2,
+        ready: (th, w) => th >= .035 && th <= .31 && w > .85,
+        missed: (th, w) => th >= .39 || w <= 0,
+        release(ok) {
+          const { c, Tt, U } = root.__skyInternals;
+          if (!ok) {
+            c.vel.set(5.4, Math.min(0, c.vel.y), 0);
+            c.edgeJump = false;
+            return;
+          }
+          const start = c.pos.clone();
+          // Convert the upswing to a rising leap, then dive through the slot.
+          const rise = Math.min(9, c.vel.y + 5);
+          const duration = (rise + Math.sqrt(rise * rise + 2 * U.gravity * (start.y - waypoints[0][1]))) / U.gravity;
+          // Carry the rope's speed along the passage and skim over the gap to the first terrace.
+          speed = Math.min(15.5, Math.max(14, c.vel.x));
+          flight = { start, elapsed: 0, duration, rise };
+          c.swingFlight = { age: 0, angle: 0, direction: [1,0], perfect: true, flipDuration: duration * .84 };
+          Tt.jump();
+        }
+      } : null,
+      get eyeHeight() { return leg >= 0 ? .43 : null; },
+      reset() { held = false; flight = null; leg = -1; },
+      step(dt) {
+        const { c, oe, Tt, U } = root.__skyInternals;
+        if (!flight && leg < 0) {
+          if (secondFloor && root.skyRopeStations?.current?.()?.id === towerRopeId) {
+            c.pitch += (gripPitch - c.pitch) * Math.min(1, dt * 5);
+            return false;
+          }
+          const released = held && c.state === 'normal';
+          const launched = released && c.swingFlight?.perfect && c.swingFlight.direction[0] * dir > .9;
+          held = c.swing?.bar?.id === barId && c.state === 'swing';
+          if (pagodaVent && held) c.pitch += (gripPitch - c.pitch) * Math.min(1, dt * 5);
+          // A mistimed kick loses its boost. Normal gravity and steering take over above the alley.
+          if (pagodaVent && released && !launched && c.swingFlight?.direction[0] > .9) {
+            c.vel.x = Math.min(5.4, c.vel.x);
+            c.vel.y = Math.min(1, c.vel.y);
+          }
+          if (!launched) return false;
+          speed = pagodaVent ? Math.min(8.3, Math.max(7, c.vel.x * .74)) : Math.min(11.8, Math.max(8.7, -c.vel.x));
+          const start = c.pos.clone();
+          flight = { start, elapsed: 0, duration: (waypoints[0][0] - start.x) * dir / speed };
+          // Time the flip to the guided arc instead of the original ballistic ceiling contact.
+          c.swingFlight.flipDuration = flight.duration * .90;
+        }
+        if (flight) {
+          // Stay full height across the hall. Only fold into the dive just in front of the sill.
+          if (c.state !== 'normal' || c.onGround) { this.reset(); return false; }
+          const { start, duration } = flight, [x, y, z] = waypoints[0];
+          flight.elapsed += dt;
+          const t = Math.min(1, flight.elapsed / duration);
+          // The ceiling is at 5.8 m. Leave 5 cm above the standing body even on a late release.
+          const lift = 4 - Math.max(start.y, y);
+          const nx = start.x + (x - start.x) * t, nz = start.z + (z - start.z) * t;
+          // A short rise, then a dive which levels out before the low lintel.
+          let ny;
+          if (secondFloor) {
+            const time = duration * t;
+            ny = start.y + flight.rise * time - .5 * U.gravity * time * time;
+          } else if (pagodaVent) ny = start.y + (y - start.y) * t*t*(3 - 2*t) + 6*t*(1-t)*(1-t);
+          else ny = start.y + (y - start.y) * t + 4 * lift * t * (1 - t);
+          if (pagodaVent) {
+            if (secondFloor) {
+              const dive = Math.min(1, t / .8);
+              c.pitch = gripPitch - .49 * dive * dive + .67 * Math.max(0, (t - .8) / .2);
+            } else {
+              const level = Math.max(0, Math.min(1, (t - .66) / .32));
+              c.pitch = gripPitch - .4 * Math.sin(Math.PI * t) + (-.08 - gripPitch) * level;
+            }
+          }
+          if (!oe(nx, ny, nz, c.r, c.h)) { this.reset(); return false; }
+          c.vel.set((nx - c.pos.x) / dt, (ny - c.pos.y) / dt, (nz - c.pos.z) / dt);
+          c.pos.set(nx, ny, nz); c.airT += dt; c.jumpBuf = 0;
+          if (c.swingFlight) c.swingFlight.age += dt;
+          if (t === 1) {
+            flight = null; leg = 1; c.swingFlight = null; c.state = 'slide'; c.h = tucked;
+          }
+          return true;
+        }
+        if (c.state !== 'slide') { this.reset(); return false; }
+        if (pagodaVent) c.pitch += (-.02 - c.pitch) * Math.min(1, dt * 16);
+        const [x, y, z] = waypoints[leg], dx = x - c.pos.x, dy = y - c.pos.y, dz = z - c.pos.z;
+        const distance = Math.hypot(dx, dy, dz), f = Math.min(1, (leg === launchLeg ? 12.5 : speed) * dt / Math.max(.001, distance));
+        const next = [c.pos.x + dx*f, c.pos.y + dy*f, c.pos.z + dz*f];
+        if (!oe(...next, c.r, tucked)) {
+          this.reset(); c.state = 'normal'; c.vel.set(0, 0, 0); return false;
+        }
+        c.vel.set(dx*f/dt, dy*f/dt, dz*f/dt); c.pos.set(...next);
+        const turn = Math.atan2(-dx, -dz) - c.yaw;
+        c.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 16);
+        c.onGround = false; c.jumpBuf = 0;
+        if (f === 1 && ++leg === waypoints.length) {
+          this.reset(); c.state = 'normal';
+          if (oe(c.pos.x, c.pos.y, c.pos.z, c.r, 1.75)) c.h = 1.75;
+          if (secondFloor) c.vel.set(0, 1.2, -11.4);
+          else if (pagodaVent) c.vel.set(0, 3.8, -7.7);
+          else c.vel.set(-8.8, U.jumpVel, 0);
+          c.yaw = pagodaVent ? 0 : Math.PI / 2; c.coyote = 0; c.airT = 0; c.edgeJump = false; c.slideT = 0;
+          Tt.jump();
+        }
+        return true;
+      }
+    };
+  }
   // 12/04：旧市街と同じ開幕（輸送機→パラグライダー→着地。paraglider-opening.js）。走者は輸送機から降り、着く場所を選ぶ。
   //   追手の最初の配置と開幕の木箱は、これまでの開始位置（山門の楼）から決める（追手の来方は今までと同じ）。投下点は境内の真ん中の上。
   //   滑空の範囲は歩ける点の外枠から 2 m 内側（崖の外へ出ない）。?paraglider=0 で外せる（従来どおり山門の楼から始まる）。
@@ -1741,7 +1951,7 @@
   else { root.SKY_TEMPLE_MAP = MAP; root.SKY_TEMPLE = api; root.skyNoGrab = api.noGrab; if (!TV.has('plainlook')) root.SKY_FAR_SCENERY = { noBuilt: true }; if (!TV.has('plainlook') && !TV.has('nodawn')) root.SKY_DAWN_CLOCK = true; /* v17：夜明けまでの 2 分（dawn.js・dawn-clock.js）。30 秒ごとに鐘が鳴り、空が朝に近づく */ /* v16：far-scenery.js（雲海と山並み）をこのページでも描く */ root.buildSkyTemple = build; root.finishSkyTemple = finish;
     // 振り子のロープの置き場所（rope-stations.js がこのあと読む）。L = 8.5 m・手は足の 1.9 m 上・跳ぶ位置では足が床の 1.5 m 上（rope-stations.js と同じ数字）。
     root.SKY_ROPE_STATION_LIST = MAP.ropes.map(r => { const [px, , pz] = at(r.park[0], r.park[1], 0), k = Math.hypot(r.dE, r.dN), dx = r.dE / k, dz = -r.dN / k, a = r.alpha * Math.PI / 180, [mx, , mz] = at(r.mast[0], r.mast[1], 0);
-      return { id: r.id, look: 'wood', px, pz, fs: r.park[2], dx, dz, alpha: r.alpha, pu: 8.5 * Math.sin(a), py: r.park[2] + 3.4 + 8.5 * Math.cos(a), mast: { x: mx, z: mz, base: r.mast[2] }, land: r.land, minGain: r.minGain }; });
+      return { id: r.id, ...(r.id === towerRopeId ? { timing: root.skyKodoVent.timing } : {}), look: 'wood', px, pz, fs: r.park[2], dx, dz, alpha: r.alpha, pu: 8.5 * Math.sin(a), py: r.park[2] + 3.4 + 8.5 * Math.cos(a), mast: { x: mx, z: mz, base: r.mast[2] }, land: r.land, minGain: r.minGain }; });
     // 撞木をつかんだ瞬間に鐘を鳴らす（合成音・音声ファイルは足さない）。ゲームの音の出口（__game.Ut.master：音量の設定に従う）につなぐ。音量 0・一時停止中は鳴らさない。
     // v19：鐘を撞くと、鐘のまわり（10 m）の追手が吹き飛ぶ。扱いは HG の撃ち落としと同じ（当たった扱い・体力 1・気絶 0.6 秒・押し）。
     //   倒れるかどうかは落ちる高さで決まる（zombie-fall.js：押されて 4.5 m 以上落ちたら倒れる）。鐘楼の上にいる追手は近いほうの池（南か北）へ押す：
@@ -1790,7 +2000,7 @@
           if (need > 0) for (const z of ordinary.filter(z => !z.act && Math.hypot(z.pos.x - c.pos.x, z.pos.y - c.pos.y, z.pos.z - c.pos.z) > 12 && (far(z) > 30 || Math.min(...pts.map(p => Math.abs(z.pos.y - p[1]))) > 8)).sort((a, b) => far(b) - far(a))) { if (need <= 0) break; z.dead = true; z.remove = true; sky.ue.remove(z.m.root); if (z.pool) sky.ue.remove(z.pool); const k = sky.Jt.indexOf(z); if (k >= 0) sky.Jt.splice(k, 1); need--; } // 枠を空けるには Jt から抜く（challenge-difficulty.js の reserve と同じ）
           const before = sky.Jt.filter(z => z.born === 'temple-ambush').length; for (const [x, y, zz] of pts) { const id2 = g.nodeAt(x, y + 0.1, zz), node = id2 >= 0 && g.NAV.nodes[id2]; if (node) g.postAt(node, 1, g.MARK ? g.MARK.i + 1 : 0, 'temple-ambush'); } // 見張り（guard）：人が 12 m 以内に来るか撃たれるまで、その場で人の方を向いて待つ（エンジンの見張りと同じ）
           const n = Math.max(0, sky.Jt.filter(z => z.born === 'temple-ambush').length - before); amb.posted += n; amb.log.push([+t.toFixed(1), id, n]); return n; } };
-      const tick = () => { const f = root.skyRopeStations && root.skyRopeStations.active, on = !!(f && f()); if (on && !was) bell.strike(); was = on;
+      const tick = () => { const on = root.skyRopeStations?.current?.()?.id === 101; if (on && !was) bell.strike(); was = on;
         const P = root.__game && root.__game.P; if (P && root.__game.mode === 'play') amb.watch(P.pos.x + MAP.origin.e, MAP.origin.n - P.pos.z, P.pos.y);
         root.requestAnimationFrame(tick); }; root.requestAnimationFrame(tick); } }
 })(typeof globalThis !== 'undefined' ? globalThis : this);
