@@ -99,11 +99,27 @@
       if (playing() && !broken && prevX !== null && (prevX - PANE.x) * (p.x - PANE.x) < 0 && Math.abs(p.x - prevX) < 1.5 &&
           p.z > PANE.minZ - .1 && p.z < PANE.maxZ + .1 && p.y > PANE.minY - .5 && p.y < PANE.maxY) {
         // 飛び込み = 外から、空中で入った。
-        smash(p.x > prevX ? 1 : -1, p.y, p.z, Math.hypot(c.vel.x, c.vel.z), p.x > prevX && !c.onGround);
+        const dive = p.x > prevX && !c.onGround;
+        smash(p.x > prevX ? 1 : -1, p.y, p.z, Math.hypot(c.vel.x, c.vel.z), dive);
+        if (dive && POSE) { passed = 1; window.skyLandingRoll?.arm?.(.8); }
       }
       prevX = p.x;
       return false;
     }
-    Object.assign(window.skyWindowDive, { step, restore, broken: () => broken, diving: () => diveT > 0, group });
+    // 12/13 姿勢の見直し（本人「窓ガラスの抜け穴のモーションが不自然」。?ventPose=0 で前の腕を前へ伸ばした飛び込み）：
+    //   前は踏み切った直後から着地まで、体を水平に寝かせた飛び込みのまま → 足で着地。踏み切りはふつうのジャンプで、
+    //   窓の 0.42 s 手前から体を丸めて肩から窓へ入り（腕で頭を守る）、着地で前転して勢いを流す。見た目だけ（位置・速さは同じ）。
+    const POSE = !/[?&]ventPose=0(&|$)/.test(location.search);
+    let passed = 0;
+    function pose() {
+      if (!POSE || !playing() || c.onGround || c.state !== 'normal') { if (c.onGround) passed = 0; return null; }
+      const p = c.pos, after = broken && passed > 0 && p.x > PANE.x - .1;
+      if (!after && !(diveT > 0 && !broken && c.vel.x > 3)) return null;
+      const smooth = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
+      const tuck = after ? 1 : smooth((.42 - (PANE.x - p.x) / Math.max(1, c.vel.x)) / .26);
+      if (tuck < .04) return null;
+      return { clip: 'tuck', tuck: .55 + .4 * tuck, pitch: .2 + .45 * tuck, drop: .15 * tuck, yaw: Math.atan2(c.vel.x, c.vel.z) };
+    }
+    Object.assign(window.skyWindowDive, { step, restore, pose, broken: () => broken, diving: () => POSE ? !!pose() : diveT > 0, group });
   });
 })();

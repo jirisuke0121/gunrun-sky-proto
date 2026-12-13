@@ -1836,7 +1836,16 @@
       // Curl around the eave before standing and kicking off the lip of the north wall.
       [24.55, 58.98, 3.57], [24.24, 59.52, 3.58], [23.75, 59.87, 3.57], [22.2, 59.94, 3.56]]).map(p => at(...p));
     const tucked = .74, launchLeg = waypoints.length - 1;
-    let held = false, flight = null, leg = -1, speed = 0;
+    // 12/13 動きの見直し（本人「抜け穴のモーションが不自然」。?ventPose=0 で前）：前宙は 0.5 s で回り切り、その後は
+    //   進む向きへ頭から飛び込む姿勢 → 風抜きの中は腹ばいで頭から滑る（横向きのスライディングにしない）→ 出口で体を
+    //   丸める。滑る速さは入った速さから出口の速さへなめらかに落とす（前は 15.5 m/s のまま進み、出口で 11.4 に落ちた）。
+    //   姿勢は見た目だけ（human-view.js が pose() を読む）。位置・当たり・時間の作りは同じ。
+    const POSE = LOOKQ('ventPose') !== '0';
+    const exitSpeed = pagodaVent ? (secondFloor ? 11.4 : 7.7) : 8.8, exitHold = pagodaVent ? .7 : .26;
+    let held = false, flight = null, leg = -1, speed = 0, duct = null, exitAge = -1;
+    const pathLeft = from => { let d = Math.hypot(...waypoints[from].map((v, k) => v - root.__skyInternals.c.pos.toArray()[k]));
+      for (let i = from + 1; i < waypoints.length; i++) d += Math.hypot(...waypoints[i].map((v, k) => v - waypoints[i - 1][k])); return d; };
+    const smooth01 = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
     return {
       // One forward pass. The colour cue and release consume the same pendulum sample.
       timing: secondFloor ? {
@@ -1858,14 +1867,34 @@
           // Carry the rope's speed along the passage and skim over the gap to the first terrace.
           speed = Math.min(15.5, Math.max(14, c.vel.x));
           flight = { start, elapsed: 0, duration, rise };
-          c.swingFlight = { age: 0, angle: 0, direction: [1,0], perfect: true, flipDuration: duration * .84 };
+          c.swingFlight = { age: 0, angle: 0, direction: [1,0], perfect: true, flipDuration: POSE ? Math.min(.5, duration * .45) : duration * .84 };
           Tt.jump();
         }
       } : null,
       get eyeHeight() { return leg >= 0 ? .43 : null; },
-      reset() { held = false; flight = null; leg = -1; },
+      reset() { held = false; flight = null; leg = -1; duct = null; exitAge = -1; },
+      // 見た目の姿勢（human-view.js）：clip 'swing0'＝腕を前へ伸ばした飛び込み／'tuck'＝体を丸める。pitch は前へ倒す角度。
+      pose() {
+        if (!POSE) return null;
+        const { c } = root.__skyInternals, sp = Math.hypot(c.vel.x, c.vel.z), yaw = sp > .5 ? Math.atan2(c.vel.x, c.vel.z) : c.yaw + Math.PI;
+        if (flight) {
+          const f = c.swingFlight?.flipDuration || 0;
+          if (flight.elapsed < f) return null;                                   // 前宙の間は前宙のまま
+          const down = Math.atan2(-c.vel.y, Math.max(.5, sp));                    // 進む向きの下向きの角度
+          const into = smooth01((flight.elapsed - f) / .18);
+          return { clip: 'swing0', pitch: Math.max(.55, Math.min(1.9, 1.0 + down * .8)) * (.6 + .4 * into), drop: 0, yaw };
+        }
+        if (leg >= 0 && c.state === 'slide') return { clip: 'swing0', pitch: 1.12, drop: .6, yaw };
+        if (exitAge >= 0 && exitAge < exitHold && !c.onGround && c.state === 'normal') {
+          const k = exitAge / exitHold;
+          return pagodaVent ? { clip: 'tuck', tuck: .35 + .5 * smooth01(k / .4), pitch: 1.0 - .75 * smooth01(k / .5), drop: .25 * (1 - smooth01(k / .4)), yaw }
+            : { clip: 'tuck', tuck: .55 * (1 - smooth01(k)), pitch: .9 * (1 - smooth01(k)), drop: .3 * (1 - smooth01(k / .6)), yaw };
+        }
+        return null;
+      },
       step(dt) {
         const { c, oe, Tt, U } = root.__skyInternals;
+        if (exitAge >= 0) { exitAge += dt; if (c.onGround || c.state !== 'normal' || exitAge > 1.5) exitAge = -1; }
         if (!flight && leg < 0) {
           if (secondFloor && root.skyRopeStations?.current?.()?.id === towerRopeId) {
             c.pitch += (gripPitch - c.pitch) * Math.min(1, dt * 5);
@@ -1885,7 +1914,7 @@
           const start = c.pos.clone();
           flight = { start, elapsed: 0, duration: (waypoints[0][0] - start.x) * dir / speed };
           // Time the flip to the guided arc instead of the original ballistic ceiling contact.
-          c.swingFlight.flipDuration = flight.duration * .90;
+          c.swingFlight.flipDuration = POSE ? Math.min(.5, flight.duration * .5) : flight.duration * .90;
         }
         if (flight) {
           // Stay full height across the hall. Only fold into the dive just in front of the sill.
@@ -1924,7 +1953,10 @@
         if (c.state !== 'slide') { this.reset(); return false; }
         if (pagodaVent) c.pitch += (-.02 - c.pitch) * Math.min(1, dt * 16);
         const [x, y, z] = waypoints[leg], dx = x - c.pos.x, dy = y - c.pos.y, dz = z - c.pos.z;
-        const distance = Math.hypot(dx, dy, dz), f = Math.min(1, (leg === launchLeg ? 12.5 : speed) * dt / Math.max(.001, distance));
+        // 入った速さから出口の速さへ、残りの道のりに応じて落とす（POSE のとき）。
+        if (POSE && !duct) duct = { total: Math.max(.5, pathLeft(leg)), from: speed };
+        const ductSpeed = POSE ? duct.from + (exitSpeed - duct.from) * smooth01(1 - pathLeft(leg) / duct.total) : leg === launchLeg ? 12.5 : speed;
+        const distance = Math.hypot(dx, dy, dz), f = Math.min(1, ductSpeed * dt / Math.max(.001, distance));
         const next = [c.pos.x + dx*f, c.pos.y + dy*f, c.pos.z + dz*f];
         if (!oe(...next, c.r, tucked)) {
           this.reset(); c.state = 'normal'; c.vel.set(0, 0, 0); return false;
@@ -1940,6 +1972,7 @@
           else if (pagodaVent) c.vel.set(0, 3.8, -7.7);
           else c.vel.set(-8.8, U.jumpVel, 0);
           c.yaw = pagodaVent ? 0 : Math.PI / 2; c.coyote = 0; c.airT = 0; c.edgeJump = false; c.slideT = 0;
+          if (POSE) exitAge = 0;   // 出口で丸まる（塔は着地の先がすぐ段の壁なので前転はさせない）
           Tt.jump();
         }
         return true;
@@ -1954,6 +1987,7 @@
     root.skyKodoVent = {
       timing: towerVent?.timing,
       get eyeHeight() { return hallVent?.eyeHeight ?? towerVent?.eyeHeight; },
+      pose() { return hallVent?.pose() || towerVent?.pose() || null; },
       reset() { hallVent?.reset(); towerVent?.reset(); },
       step(dt) { return hallVent?.step(dt) || towerVent?.step(dt) || false; }
     };

@@ -2,7 +2,7 @@
 import { dodgePosesAllowed } from './human-dodge.js?v=20261212-kickup-sr-v1';
 import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261212-kickup-sr-v1';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
-import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261029-edge-assist-v3';
+import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261213-vent-roll-v1';
 import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261211-sniper-v1';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
@@ -87,7 +87,11 @@ const mantleStyleOn = viewQuery.get('mantleStyle') !== '0';
 const hold = { kind: null, last: null, blend: 0, yaw: 0, pitch: 0, drop: 0, age: 0, sign: 1, swing: 0, target: new Vector3(), hand: new Vector3(), handValid: false };
 const gripLocal = new Vector3(), gripRoot = new Vector3(), gripDir = new Vector3(), gripLeft = new Vector3(), gripRight = new Vector3();
 let hookRope = null, cameraRope = null;
-const holdsOn = () => !!hold.kind && hold.kind !== 'dive' && hold.kind !== 'blast';     // the hands have something to hold
+const holdsOn = () => !!hold.kind && hold.kind !== 'dive' && hold.kind !== 'blast';
+// 抜け穴を通る姿勢（12/13）：窓破り（window-dive.js の pose）と寺の風抜き（temple-world.js の skyKodoVent.pose）が
+//   { clip: 'swing0'（腕を前へ伸ばした飛び込み）| 'tuck'（丸まる）, tuck, pitch, drop, yaw } を返す。毎コマ update の頭で読む。
+//   見た目だけ（位置・カメラ・当たりは動かさない）。?ventPose=0 で前の姿勢（各ファイルが null を返す）。
+let throughNow = null;     // the hands have something to hold
 const rungs = { left: null, right: null };     // where each hand is on the ladder (world height), hand over hand
 // Body feel (2026-11-24, moved here from character-look.js so that the gun and the hand contacts follow it):
 // stretch at take-off, lean in the air, squash on landing, breathing and a slow weight shift while standing.
@@ -304,6 +308,7 @@ function updateMotion(dt, speed) {
   // 壁の取っ手にぶら下がる・伝う・跳び移る（ledge-hang.js）
   const hangPose = window.skyLedgeHang?.active?.() ? window.skyLedgeHang.pose() : null;
   if (rolling && motion.clips.parkourRoll) next = 'roll';
+  else if (throughNow) next = 'dive';
   else if (c.state === 'swing' && c.swing?.slipAge!==undefined && motion.clips.parkourGripSlip) next = 'gripSlip';
   else if (c.swingFall && !grounded && c.state==='normal' && motion.clips.parkourGripSlip) next = 'swingFall';
   else if (c.state === 'swing' && c.swing && motion.clips.parkourSwing) next = 'swing';
@@ -364,6 +369,7 @@ function updateMotion(dt, speed) {
   let selected = moveClip || (next === 'zvault' ? (motion.clips.parkourVault ? 'parkourVault' : 'jump')
     : (flipping || next === 'trick') ? 'parkourRoll'
     : (next === 'roll' || next === 'knifeCrouch' || next === 'swing' || next==='gripSlip'||next==='swingFall'||next === 'swingFlight' || parkourRunEnabled) && motion.clips[special] ? special : next);
+  if (next === 'dive' && throughNow?.clip === 'tuck' && motion.clips.parkourRoll) selected = 'parkourRoll';
   if (selected === 'idle' && unarmedIdleOn) selected = 'unarmedIdle';
   if ((next === 'hook' || next === 'zip' || next === 'glide' || next === 'rope' || next === 'dive' || next === 'blast' || next === 'hang') && !motion.clips[selected]) selected = 'jump';
   const ledgeAction = next === 'swing' || next==='gripSlip'||next === 'vault' || next === 'mantle' || next === 'catch';
@@ -400,7 +406,7 @@ function updateMotion(dt, speed) {
   else if (next === 'glide') clipTime = info.duration * (selected === 'parkourJump' ? .43 : .45);
   // The bar-swing clip: legs gather at the bottom and drive out ahead on the way up.
   else if (next === 'blast') clipTime = selected === 'parkourSwing' ? info.duration * .88 : info.duration * .3;
-  else if (next === 'dive') clipTime = selected === 'parkourSwing' ? 0 : info.duration * .3;
+  else if (next === 'dive') clipTime = selected === 'parkourRoll' ? info.duration * Math.max(0, Math.min(1, throughNow?.tuck ?? .6)) : selected === 'parkourSwing' ? 0 : info.duration * .3;
   else if (next === 'rope') clipTime = info.duration * (selected === 'parkourSwing' ? Math.max(0, Math.min(1, (hold.swing + 1.15) / 2.3)) : .45);
   else if (next === 'jump') {
     if (selected === 'parkourJump') clipTime = info.duration * jumpPhase(c.vel.y, sky.U.jumpVel, grounded ? landTime : 0);
@@ -610,7 +616,9 @@ function updateGripFrame(dt, third) {
   let kind = null;
   if (gripPoseOn && third && sky.modeRef() === 'play') {
     const hp = c.state === 'normal' && window.skyLedgeHang?.active?.() ? window.skyLedgeHang.pose() : null;
-    if (hp) {
+    if (throughNow) {
+      kind = 'dive'; hold.yaw = throughNow.yaw; hold.pitch = throughNow.pitch; hold.drop = throughNow.drop || 0;
+    } else if (hp) {
       // 壁の取っ手（ledge-hang.js）：壁を向き、両手を取っ手の上へ。伝う間は進む側の手が先に出て、もう一方が追う。
       kind = 'hang'; hold.yaw = hp.yaw; hold.drop = 0; hold.hang = hp;
       const settle = reducedMotion ? 0 : .16 * Math.exp(-(hp.age || 0) * 3.2) * Math.sin((hp.age || 0) * 7.5);   // つかんだ直後の振れ
@@ -907,6 +915,7 @@ function update(dt, preparingShot = false) {
     delete document.body.dataset.skyHumanDoorReachError;
   }
   const third = choice === 'unity' && view === 'third' && !!holder && sky.modeRef() !== 'menu' && sky.modeRef() !== 'replay' && !window.skySettings?.beforeRun;
+  throughNow = third && gripPoseOn && sky.modeRef() === 'play' ? (window.skyKodoVent?.pose?.() || window.skyWindowDive?.pose?.() || null) : null;
   if (view !== desiredView()) { view = desiredView(); sync(); }
   if (choice === 'unity' && view === 'first' && sky.modeRef() === 'play') firstPersonRun = true;
   updateCombatTurn(dt, third, preparingShot);
@@ -922,7 +931,7 @@ function update(dt, preparingShot = false) {
       contactFrame = null; trackedLedge = null; handAnchor = null; contactOffset.set(0, 0, 0);
       aimRig?.reset();aimBlend=0;shotTarget=null;
     }
-    const sliding = third && c.state === 'slide';
+    const sliding = third && c.state === 'slide' && !throughNow;
     slidePose += ((sliding ? 1 : 0) - slidePose) * (1 - Math.exp(-dt * (sliding ? 20 : 14)));
     // 素手の爆破ジャンプのしゃがみ（転がりの丸まりのコマ）は足が浮くので、その分だけ体を下げて足を缶の蓋に着ける。
     const knifeSit = third ? window.skyBlastBarrels?.knifePose?.() : null;

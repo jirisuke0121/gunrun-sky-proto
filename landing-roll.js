@@ -45,7 +45,7 @@ export function landingRollPose(phase) {
 export function createLandingRoll(game) {
   const { c, z, U } = game;
   let peak = c.pos.y, airTime = 0, elapsed = -1, yaw = 0, snapOut = false, lastPosition = null;
-  let drop = 0, impact = 0;
+  let drop = 0, impact = 0, armed = 0;
   const active = () => elapsed >= 0 && elapsed < LANDING_ROLL.duration;
   function cancel() { if (active()) snapOut = true; elapsed = -1; }
   function reset() { cancel(); peak = c.pos.y; airTime = 0; lastPosition = null; }
@@ -58,6 +58,7 @@ export function createLandingRoll(game) {
       if (!c.onGround || c.state !== 'normal' || c.jumpBuf > 0 || c.hookPressed || c.crouchPressed || c.h < 1) cancel();
       else { elapsed += dt; if (speed > .3) yaw = Math.atan2(c.vel.x, c.vel.z); }
     }
+    if (armed > 0) armed = Math.max(0, armed - dt);
     if (c.onGround || c.state !== 'normal') { peak = c.pos.y; airTime = 0; }
     else { peak = Math.max(peak, c.pos.y); airTime += dt; }
   }
@@ -65,7 +66,10 @@ export function createLandingRoll(game) {
     peak - c.pos.y >= LANDING_ROLL.minDrop && -velocityY >= LANDING_ROLL.minImpact;
   function land(velocityY) {
     drop = peak - c.pos.y; impact = -velocityY;
-    if (!canLand(velocityY)) return false;
+    // 抜け穴（窓破り・寺の風抜き）を頭から抜けた後は、高さが足りなくても前転で受ける（12/13。arm で予約）。
+    const forced = armed > 0 && c.state === 'normal' && c.h >= 1 && Math.hypot(c.vel.x, c.vel.z) > 2;
+    armed = 0;
+    if (!forced && !canLand(velocityY)) return false;
     elapsed = 0;
     yaw = Math.hypot(c.vel.x, c.vel.z) > .3 ? Math.atan2(c.vel.x, c.vel.z) : c.yaw + Math.PI;
     game.Mn?.(.16, 850, .6, .30);
@@ -91,7 +95,9 @@ export function createLandingRoll(game) {
     const weight = Math.sin(Math.PI * phase), scale = reduced ? .2 : 1;
     return { dip: .24 * weight * scale, pitch: -.085 * weight * scale, bank: .035 * Math.sin(phase * Math.PI * 2) * scale, fov: 3 * weight * scale };
   }
-  return { step, land, move, reset, cancel, camera, get active() { return active(); },
+  // 次の着地を（高さ・速さの条件なしで）前転にする。seconds の間だけ有効。見た目と、着地の勢いを保つ move だけ。
+  const arm = (seconds = 1) => { armed = Math.max(armed, seconds); };
+  return { step, land, move, reset, cancel, camera, arm, get active() { return active(); },
     get phase() { return active() ? elapsed / LANDING_ROLL.duration : 1; }, get yaw() { return yaw; },
     takeSnap() { const value = snapOut; snapOut = false; return value; } };
 }

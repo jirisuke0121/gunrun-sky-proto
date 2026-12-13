@@ -2,8 +2,8 @@
 // Asset-space metres: +Y up, +Z forward, the right hand is on -X.
 import { actionPose, boneMap, solveLimb, landingPose, LANDING_SECONDS } from './human-actions.js?v=20261129-perf-v1';
 export { LANDING_SECONDS, releaseAccent } from './human-actions.js?v=20261129-perf-v1';
-import { landingRollPose, rollTuck, rollTurn, LANDING_ROLL } from './landing-roll.js?v=20261029-edge-assist-v3';
-export { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261029-edge-assist-v3';
+import { landingRollPose, rollTuck, rollTurn, LANDING_ROLL } from './landing-roll.js?v=20261213-vent-roll-v1';
+export { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261213-vent-roll-v1';
 import { wallRunPose, WALLRUN_SAMPLES } from './human-wallrun.js?v=20261027-wallrun-v2';
 import { DODGE_POSES, DODGE_MOVES, dodgePose } from './human-dodge.js?v=20261212-kickup-sr-v1';
 export { wallRunFrame, WALLRUN_STRIDE } from './human-wallrun.js?v=20261027-wallrun-v2';
