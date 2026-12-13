@@ -3,7 +3,7 @@
 //  2 standing still while scoped; moving / jumping leaves the scope without using a round
 //  3 a boss is not one-shot: 30% of its health
 //  4 Z / X move to the neighbour; a wall hides a zombie from the scope
-//  5 the body sweeps the one behind it; the frame marks a climbing zombie
+//  5 (12/13) the round goes through the one behind it on the line (dies); the body sweeps one just off the line (pushed); the frame marks a climbing zombie
 //  6 crates: ?sniper=all gives SR crates, the default (automated browser) none; picking one gives 3 + 0
 //  7 phone (844x390, touch): the fire button scopes and shoots, a right-half swipe switches
 //  8 (12/12) a chaser within 6 m is picked first; the world runs at 0.3 for 2 s real and while the shot is shown;
@@ -73,7 +73,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     return { best, live: live.length, pos: [c.pos.x, c.pos.y, c.pos.z] };
   });
   const place = (page, list) => page.evaluate(list => {
-    const { Jt } = __skyInternals, live = Jt.filter(e => !e.dead && !e.stalker);
+    const { Jt } = __skyInternals, live = Jt.filter(e => !e.dead && !e.stalker).sort((a, b) => !!a.dog - !!b.dog);   // people first: a dog is low (a round at head height flies over it)
     for (const e of live) { e.pos.set(e.pos.x + 400, -60, e.pos.z + 400); e.stun = 99; } // out of the way
     window.__srZ = {};
     return list.map((p, i) => { const e = live[i]; if (e) window.__srZ[Jt.indexOf(e)] = e; if (!e) return -1; e.pos.set(p[0], p[1], p[2]); e.vel.set(0, 0, 0); e.stun = 99; e.spawnT = 0; /* a zombie that has just spawned cannot be a target (sniper.js alive()) */ e.act = p[3] === 'ladder' ? { kind: 'ladder', e: .31, sx: p[0], sy: p[1], sz: p[2], fx: p[0], fz: p[2], tx: p[0], ty: p[1] + 6, tz: p[2], L: { y0: p[1], y1: p[1] + 6, nx: 0, nz: 1 } } : null; e.boss = !!p[4]; if (p[4]) { e.hp = e.maxHp = 60; } return Jt.indexOf(e); });
@@ -156,18 +156,21 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     results.push('4 Z/X switch');
     // 5: sweep and the climbing frame
     await fresh();
-    ids = await place(page, [[...at(B.d), 'ladder'], [...at(-7, 0, s.pos[1])]]); // the second one waits behind the runner (past the 6 m of near-first)
+    ids = await place(page, [[...at(B.d), 'ladder'], [...at(-7, 0, s.pos[1])], [...at(-8, 2, s.pos[1])]]); // the others wait behind the runner (past the 6 m of near-first)
     await press(page); st = await frames(page, 16);
-    await page.evaluate(([i, p]) => { const e = window.__srZ[i]; e.pos.set(p[0], p[1], p[2]); e.vel.set(0, 0, 0); }, [ids[1], at(B.d + 1.5)]);
+    const ty = (await zinfo(page, ids[0])).pos[1];   // the climbing one may have gone up its ladder: stand the others at its height
+    await page.evaluate(([i, p]) => { const e = window.__srZ[i]; e.pos.set(p[0], p[1], p[2]); e.vel.set(0, 0, 0); }, [ids[1], at(B.d + 1.5, 0, ty)]);
+    await page.evaluate(([i, p]) => { const e = window.__srZ[i]; e.pos.set(p[0], p[1], p[2]); e.vel.set(0, 0, 0); }, [ids[2], at(B.d + 2.5, .8, ty)]);
     assert.equal(st.target, ids[0]); assert.ok(st.catchable, 'a climbing zombie is marked');
     const cls = await page.evaluate(() => document.getElementById('sniperFrame').className);
     assert.match(cls, /drop/);
     await press(page); await frames(page, 12);
-    const behind = await zinfo(page, ids[1]);
-    assert.ok(!behind.dead && behind.stun >= .5, 'the one behind is pushed, not killed ' + JSON.stringify([behind, await zinfo(page, ids[0]), await frames(page, 0)]));
+    const behind = await zinfo(page, ids[1]), beside = await zinfo(page, ids[2]);
+    assert.ok(behind.dead, 'the round goes through: the one behind on the line dies ' + JSON.stringify(behind));
+    assert.ok(!beside.dead && beside.stun >= .5, 'the one just off the line is pushed, not killed ' + JSON.stringify([beside, await zinfo(page, ids[0]), await frames(page, 0)]));
     st = await frames(page, 30);
-    assert.ok(st.swept >= 1, 'counted as swept');
-    results.push('5 sweep + catchable frame');
+    assert.ok(st.swept >= 1 && st.pierced >= 1 && st.kills >= 2, 'counted as pierced and swept ' + JSON.stringify(st));
+    results.push('5 pierce + sweep + catchable frame');
     // 6: crates (?sniper=all: every timed crate is SR; the plain automated browser gets none: bench/sniper.test.cjs crateType)
     await fresh();
     await frames(page, 60 * 11);
@@ -184,6 +187,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     await frames(page, 2);
     await press(page); st = await frames(page, 8);
     assert.equal(st.state, 'on', 'scoped after 0.12 s (8 frames)');
+    if (st.target !== ids[1]) console.log('DBG', JSON.stringify(await page.evaluate(ids => ids.map(i => { const e = __skyInternals.Jt[i], c = __skyInternals.c; return { i, dog: e.dog, boss: e.boss, kind: e.kind, pos: [e.pos.x, e.pos.y, e.pos.z], d: Math.hypot(e.pos.x - c.pos.x, e.pos.z - c.pos.z), head: skySniper.headOf(e), box: skySniper.headPoint(e) }; }), ids)));
     assert.equal(st.target, ids[1], 'near-first: the one within 6 m, not the one in the middle');
     let ks = await page.evaluate(() => [0, 1, 2, 3, 4, 5, 6, 7].map(() => window.skyTimeScale(1 / 60)));
     // bullet-time sound: the world goes through the shared muffle (only when the page's audio runs here)

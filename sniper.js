@@ -29,7 +29,9 @@
     bossShare: .3, bossStun: 3, bossPush: 22,
     sweepLength: 6, sweepWidth: 1, sweepHeight: 1.5, sweepMax: 3, sweepKnock: 12, sweepStun: .8,
     stick: .35, mouseSwitch: 60, mouseWindow: .3, swipe: 40,
-    turnRate: 10,       // 1/s: how fast the scope settles on the target (0.2 s to ~90%)
+    turnRate: 10,       // 1/s: (before 12/13) how fast the scope settled on the target; ?srLock=0
+    swing: .15,         // 12/13: seconds to swing onto a new target, then the view stays locked on the drawn head (no lag)
+    pierce: 4, pierceR: .1, pierceKnock: 16,          // 12/13: the round goes on through up to 4 more bodies past the locked one; a boss stops it
     slow: .3, slowMax: 2, slowIn: .1, slowBack: .3,   // world speed while scoped; real seconds: total, ease in, ease back
     near: 6,                                          // near-first: metres (horizontal) at the moment of scoping in
     guardWarn: 5, guardLeave: 2, guardHeight: 1.8,    // red blink / leave the scope (horizontal metres; same floor band)
@@ -55,11 +57,11 @@
     return Math.acos(Math.max(-1, Math.min(1, (dx * fx + dy * fy + dz * fz) / l)));
   }
   // Candidates: alive, in range, line of sight from the eye (`clear(from, to)` true when nothing is in the way).
-  function candidates(enemies, eye, clear, range = SNIPER.range, dogScale = 1.1) {
+  function candidates(enemies, eye, clear, range = SNIPER.range, dogScale = 1.1, head = null) {
     const out = [];
     for (const e of enemies) {
       if (!alive(e)) continue;
-      const p = headPoint(e, dogScale), d = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
+      const p = head ? head(e) : headPoint(e, dogScale), d = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
       if (d > range || d < .4 || !clear(eye, p, d)) continue;
       out.push({ enemy: e, point: p, distance: d });
     }
@@ -109,6 +111,33 @@
     }
     return out.sort((a, b) => a.along - b.along).slice(0, SNIPER.sweepMax);
   }
+  // 12/13 pierce (本人「貫通でキル可能にしたい」): who the round passes through, eye -> dir (unit), up to maxT metres (the wall).
+  // A body is a standing column (feet + .1 .. top) of radius r + pierceR; the ray hits it where it passes closest (horizontally).
+  // `forced`: the locked target, always hit at tForced (its head). Past the locked one at most `pierce` more; a boss stops the round.
+  function bodyTop(e) { if (e.dog) return .95; return Math.max(1.95, (e.h || 1.86) + .1, e.boss ? 2.6 : 0); }
+  function pierceList(enemies, eye, dir, maxT, forced = null, tForced = 0, pierce = SNIPER.pierce) {
+    const hits = [], hl = dir.x * dir.x + dir.z * dir.z;
+    for (const e of enemies) {
+      if (e === forced || !alive(e)) continue;
+      if (hl < 1e-6) continue;   // straight up / down: nobody stands on the line
+      const t = ((e.pos.x - eye.x) * dir.x + (e.pos.z - eye.z) * dir.z) / hl;
+      if (t < .3 || t > maxT) continue;
+      const lat = Math.hypot(eye.x + dir.x * t - e.pos.x, eye.z + dir.z * t - e.pos.z), y = eye.y + dir.y * t - e.pos.y;
+      if (lat > (e.dog ? .45 : (e.r || .3)) + SNIPER.pierceR || y < .05 || y > bodyTop(e) + .05) continue;
+      hits.push({ enemy: e, t, y });
+    }
+    if (forced && tForced <= maxT + .5) hits.push({ enemy: forced, t: tForced, y: null, forced: true });
+    hits.sort((a, b) => a.t - b.t);
+    // `out.stopped`: the round ended in the last body (a boss, or the last one allowed), not at the wall.
+    const out = []; out.stopped = false;
+    let past = -1;   // bodies past the locked one (or past the first body when nothing is locked); -1 = not there yet
+    for (const h of hits) {
+      out.push(h);
+      if (h.forced || (!forced && out.length === 1)) past = 0; else if (past >= 0) past++;
+      if (h.enemy.boss || past >= pierce) { out.stopped = true; break; }
+    }
+    return out;
+  }
   const catchable = e => !!(e?.act && CATCH.has(e.act.kind));
   // Near-first: the nearest candidate within `near` m (horizontal), else the usual pick.
   function nearFirst(list, eye, view, near = SNIPER.near) {
@@ -144,12 +173,13 @@
     return 1 - (1 - SNIPER.slow) * into * back;
   }
 
-  const pure = { SNIPER, INDEX, chest, angleTo, candidates, pickTarget, switchTarget, sideAngle, damageFor, sweepTargets, catchable, nearFirst, guard, slowAt, headPoint, snapPick };
+  const pure = { SNIPER, INDEX, chest, angleTo, candidates, pickTarget, switchTarget, sideAngle, damageFor, sweepTargets, pierceList, bodyTop, catchable, nearFirst, guard, slowAt, headPoint, snapPick };
   if (typeof module === 'object' && module.exports) { module.exports = pure; return; }
 
   // ---------- page ----------
   const params = new URLSearchParams(location.search);
   const OPT = { sfx: params.get('srSfx') !== '0' && params.get('slowSfx') !== 'off', slow: params.get('srSlow') !== '0', guard: params.get('srGuard') !== '0', near: params.get('srNear') !== '0', snap: params.get('srSnap') !== '0',
+    lock: params.get('srLock') !== '0', pierce: params.get('srPierce') !== '0', drawnHead: params.get('srHead') !== 'box',
     scopeIn: params.get('srQuick') === '0' ? SNIPER.scopeInOld : SNIPER.scopeIn };
   // The page loop multiplies the frame's dt by window.skyTimeScale(real dt) (dodge-show.js sets one; modules load after this file).
   // Keep whatever is set there and multiply ours on top. `sniperScale` is filled in when the page part starts.
@@ -176,9 +206,10 @@
     const V = sky.Geom.Vector3;
     const app = document.getElementById('app');
     const html = document.documentElement;
-    const stats = { scopes: 0, shots: 0, kills: 0, bossHits: 0, swept: 0, cancelled: 0, missed: 0, guarded: 0, nearPicks: 0, snaps: 0, slowReal: 0, heads: 0, sfx: 0 };
+    const stats = { scopes: 0, shots: 0, kills: 0, bossHits: 0, swept: 0, pierced: 0, drawnHeads: 0, boxHeads: 0, cancelled: 0, missed: 0, guarded: 0, nearPicks: 0, snaps: 0, slowReal: 0, heads: 0, sfx: 0 };
     let state = 'off';            // off | in | on | after
     let t = 0, queued = -1, target = null, lostT = 0, switchT = 0, mouseAcc = 0, mouseT = 0;
+    let swing = null;             // 12/13: { yaw, pitch, t, len } while turning onto a new target; then locked
     let view = { yaw: 0, pitch: 0 }, fromPos = new V(), fromFov = 70, eyePos = new V();
     let pending = [], lastClock = 0, runner = null, held = null;
     let slowT = 0, appliedK = 1;   // real seconds since scoping in; the factor our time scale gave this frame
@@ -227,8 +258,52 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
     const eye = out => out.set(c.pos.x, c.pos.y + (c.eye || 1.62) - .05, c.pos.z);
     const clear = (from, to, d) => !sky.raycast(from.x, from.y, from.z, (to.x - from.x) / d, (to.y - from.y) / d, (to.z - from.z) / d, Math.max(.01, d - .45));
     const dogScale = () => root.skyDogModel?.SCALE || 1.1;
-    const aimAt = e => { const p = headPoint(e, dogScale()); return new V(p.x, p.y, p.z); };
-    const list = () => candidates(Jt, eye(eyePos), clear, SNIPER.range, dogScale());
+    // 12/13 (本人「ちゃんと頭に狙い定まるように」): aim at the head as it was drawn, not at the engine's box. Measured on the
+    // live page: the drawn head bone sits 1.41-2.0 m over the feet and up to 0.95 m off to the side (lunges, stoop, the boss
+    // stands 2.4 m), so the fixed 1.69 m point could be under the chin or beside the face. The skull's centre is worked out
+    // once per bone from the skin (the middle of the box around the vertices that follow the head bone, in the bone's own space); each frame it is
+    // placed with the bone's matrix from the last draw (character-look.js leaves the drawn offsets there). Hits are still
+    // decided as before (the locked one is always hit). Falls back to the box when the body was not drawn lately
+    // (the root's drawn place is not where the zombie stands) or has no head bone. `?srHead=box` = before.
+    const centres = new WeakMap(), hc = new V(), rootAt = new V();
+    function skullLocal(rootObj, bone) {
+      if (centres.has(bone)) return centres.get(bone);
+      let n = 0; const lo = new V(Infinity, Infinity, Infinity), hi = new V(-Infinity, -Infinity, -Infinity), v = new V();
+      rootObj.traverse(o => {
+        if (!o.isSkinnedMesh || o.userData?.skyInkHull || o.userData?.dogInk) return;
+        const bi = o.skeleton?.bones?.indexOf(bone) ?? -1; if (bi < 0 || !o.skeleton.boneInverses?.[bi]) return;
+        const g = o.geometry, pos = g?.attributes?.position, si = g?.attributes?.skinIndex, sw = g?.attributes?.skinWeight; if (!pos || !si || !sw) return;
+        const M = o.skeleton.boneInverses[bi].clone().multiply(o.bindMatrix);
+        for (let i = 0; i < pos.count; i++) {
+          const w = (si.getX(i) === bi ? sw.getX(i) : 0) + (si.getY(i) === bi ? sw.getY(i) : 0) + (si.getZ(i) === bi ? sw.getZ(i) : 0) + (si.getW(i) === bi ? sw.getW(i) : 0);
+          if (w < .5) continue;
+          v.fromBufferAttribute(pos, i).applyMatrix4(M); lo.min(v); hi.max(v); n++;
+        }
+      });
+      const out = n >= 8 ? lo.add(hi).multiplyScalar(.5) : null;   // the middle of the box (the mean sits low: the face and jaw have more vertices)
+      centres.set(bone, out); return out;
+    }
+    function headBone(e) {
+      if (e.dog) return e.dogBody?.bones?.head || null;
+      const body = e.m; if (!body?.root) return null;
+      if (body.skySrHead === undefined) { body.skySrHead = null; body.root.traverse(n => { if (!body.skySrHead && n.isBone && /(HumanHead|mixamorig:?Head)$/.test(n.name)) body.skySrHead = n; }); }
+      return body.skySrHead;
+    }
+    function drawnHead(e) {
+      if (!OPT.drawnHead || e.dead) return null;
+      const rootObj = e.m?.root, bone = headBone(e); if (!rootObj || !bone || !rootObj.visible) return null;
+      rootAt.setFromMatrixPosition(rootObj.matrixWorld);
+      if (Math.hypot(rootAt.x - e.pos.x, rootAt.z - e.pos.z) > .8 || Math.abs(rootAt.y - e.pos.y) > 1.2) return null;   // not drawn here lately
+      const local = skullLocal(e.dog ? e.dogBody?.body || rootObj : rootObj, bone); if (!local) return null;   // the dog's wrapper does not let traverse in
+      hc.copy(local).applyMatrix4(bone.matrixWorld);
+      const top = bodyTop(e) + .4;
+      if (Math.hypot(hc.x - e.pos.x, hc.z - e.pos.z) > 1.3 || hc.y - e.pos.y < .1 || hc.y - e.pos.y > top) return null;
+      return { x: hc.x, y: hc.y, z: hc.z };
+    }
+    let headDrawn = false;
+    const headAt = e => { const p = drawnHead(e); headDrawn = !!p; return p || headPoint(e, dogScale()); };
+    const aimAt = e => { const p = headAt(e); return new V(p.x, p.y, p.z); };
+    const list = () => candidates(Jt, eye(eyePos), clear, SNIPER.range, dogScale(), OPT.drawnHead ? headAt : null);
     const look = p => { eye(eyePos); const dx = p.x - eyePos.x, dy = p.y - eyePos.y, dz = p.z - eyePos.z;
       return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }; };
     const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -256,6 +331,7 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
       view = { yaw: Math.atan2(-dir.x, -dir.z), pitch: Math.asin(Math.max(-1, Math.min(1, dir.y))) };
       const all = list();
       target = OPT.near ? nearFirst(all, eyePos, view) : pickTarget(all, eyePos, view);
+      swing = { yaw: view.yaw, pitch: view.pitch, t: 0, len: OPT.scopeIn };
       if (OPT.near && target && Math.hypot(target.point.x - eyePos.x, target.point.z - eyePos.z) <= SNIPER.near) stats.nearPicks++;
       slowT = 0;
       stats.scopes++;
@@ -267,7 +343,7 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
     function leave(cancelled) {
       if (state === 'off') return;
       if (cancelled && state !== 'after') stats.cancelled++;
-      state = 'off'; target = null; queued = -1; appliedK = 1; sfxStop();
+      state = 'off'; target = null; swing = null; queued = -1; appliedK = 1; sfxStop();
       flag(html, 'sniper-scope', false); flag(html, 'sniper-danger', false);
       scope.style.opacity = '0'; flag(frame, 'locked', false); flag(frame, 'drop', false);
       Se.fov = fromFov; Se.updateProjectionMatrix();
@@ -280,24 +356,13 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
       Et.ammo--; stats.shots++;
       eye(eyePos);
       const dir = new V(-Math.sin(view.yaw) * Math.cos(view.pitch), Math.sin(view.pitch), -Math.cos(view.yaw) * Math.cos(view.pitch));
-      let end = null, hitEnemy = null;
+      let head = null, hitEnemy = null;
       if (target && alive(target.enemy)) {
         const e = target.enemy, p = aimAt(e), d = p.distanceTo(eyePos);
-        if (clear(eyePos, p, d)) { hitEnemy = e; end = p; dir.copy(p).sub(eyePos).normalize(); }
-      }
-      if (!end) {
-        const h = sky.raycast(eyePos.x, eyePos.y, eyePos.z, dir.x, dir.y, dir.z, SNIPER.range);
-        end = eyePos.clone().addScaledVector(dir, h ? h.t : SNIPER.range);
-        stats.missed++;
+        if (clear(eyePos, p, d)) { hitEnemy = e; head = p; dir.copy(p).sub(eyePos).normalize(); stats[headDrawn ? 'drawnHeads' : 'boxHeads']++; }
       }
       if (OPT.slow && !sfx) sfxStart(true);   // the shot is always shown slow: be in slow sound before the gun sounds
-      Tt.hg();
-      try { root.skyHumanView?.noteShot?.(); } catch {}
-      const muzzle = eyePos.clone().addScaledVector(dir, .6).add(new V(0, -.12, 0));
-      try { root.__gunFx?.shot(muzzle, end, { n: 'SR', cone: 0 }, dir); } catch {}
-      try { root.skyReplay?.recordShot?.(muzzle, end, INDEX); } catch {}
-      c.shake = Math.max(c.shake || 0, .35);
-      if (hitEnemy) hit(hitEnemy, dir, end);
+      shoot(dir, hitEnemy, head, .35);
       state = 'after'; t = 0;
       flag(frame, 'locked', false); flag(frame, 'drop', false);
       report({ fired: true });
@@ -314,32 +379,57 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
       if (Et.ammo <= 0) { Tt.empty?.(); return true; }
       Et.ammo--; stats.shots++; stats.snaps++;
       eye(eyePos);
-      const e = pick.enemy, end = aimAt(e), dir = end.clone().sub(eyePos).normalize();
+      const e = pick.enemy, head = aimAt(e), dir = head.clone().sub(eyePos).normalize();
+      stats[headDrawn ? 'drawnHeads' : 'boxHeads']++;
+      shoot(dir, e, head, .25);
+      snapT = SNIPER.snapCD;
+      report({ snapped: true });
+      return true;
+    }
+    // One round from the eye along dir: the locked one (`first`, at its head) and, from 12/13, everyone else on the line up to
+    // the wall (pierceList: past the locked one 4 more, a boss stops it). `?srPierce=0`: only the locked one, as before.
+    function shoot(dir, first, head, shake) {
+      const wall = sky.raycast(eyePos.x, eyePos.y, eyePos.z, dir.x, dir.y, dir.z, SNIPER.range), maxT = wall ? wall.t : SNIPER.range;
+      const tFirst = head ? head.distanceTo(eyePos) : 0;
+      const hits = OPT.pierce ? pierceList(Jt, eyePos, dir, maxT, first, tFirst) : Object.assign(first ? [{ enemy: first, t: tFirst, forced: true }] : [], { stopped: !!first });
+      const last = hits[hits.length - 1];
+      // The tracer runs on through to the wall; it ends in a body only when that body took the round (a boss, or the last one allowed).
+      const end = hits.stopped ? (last.forced ? head.clone() : eyePos.clone().addScaledVector(dir, last.t)) : eyePos.clone().addScaledVector(dir, maxT);
+      if (!hits.length) stats.missed++;
       Tt.hg();
       try { root.skyHumanView?.noteShot?.(); } catch {}
       const muzzle = eyePos.clone().addScaledVector(dir, .6).add(new V(0, -.12, 0));
       try { root.__gunFx?.shot(muzzle, end, { n: 'SR', cone: 0 }, dir); } catch {}
       try { root.skyReplay?.recordShot?.(muzzle, end, INDEX); } catch {}
-      c.shake = Math.max(c.shake || 0, .25);
-      hit(e, dir, end);
-      snapT = SNIPER.snapCD;
-      report({ snapped: true });
-      return true;
+      c.shake = Math.max(c.shake || 0, shake);
+      let flew = null;
+      hits.forEach((h, i) => {
+        const point = h.forced ? head : eyePos.clone().addScaledVector(dir, h.t);
+        const atHead = h.forced || (h.enemy.dog ? h.y > .5 : h.y > 1.4);
+        if (i > 0) stats.pierced++;
+        if (hit(h.enemy, dir, point, atHead, h.forced || i === 0 ? SNIPER.knock : SNIPER.pierceKnock, i === 0)) flew = h.enemy;
+      });
+      if (flew) sweepFrom(flew, dir);
     }
-    function hit(e, dir, point) {
+    // What the round does to one body. Returns true when it died (and flies).
+    function hit(e, dir, point, atHead = true, knock = SNIPER.knock, sound = true) {
       const h = Math.hypot(dir.x, dir.z) || 1, hx = dir.x / h, hz = dir.z / h;
       const { damage, stun, push, kill } = damageFor(e);
       e.gunT = z.t;
       e.hurt(damage, hx, hz, stun, push);
       if (kill) {
         if (!e.dead && typeof e.die === 'function') e.die(false);
-        e.vel.x = hx * SNIPER.knock; e.vel.z = hz * SNIPER.knock; e.vel.y = Math.max(e.vel.y || 0, SNIPER.lift);
+        e.vel.x = hx * knock; e.vel.z = hz * knock; e.vel.y = Math.max(e.vel.y || 0, SNIPER.lift);
         if (e.dead) stats.kills++;
       } else stats.bossHits++;
-      stats.heads++;
-      try { root.__gunFx?.hit(true, point, e, dir); } catch {}
-      Tt.hit?.();
-      // Sweep: the flying body pushes the ones behind it, when it gets there.
+      if (atHead) stats.heads++;
+      try { root.__gunFx?.hit(atHead, point, e, dir); } catch {}
+      if (sound) Tt.hit?.();
+      return !!(kill && e.dead);
+    }
+    // Sweep: the flying body (the last one the round went through) pushes the ones behind it, when it gets there.
+    function sweepFrom(e, dir) {
+      const h = Math.hypot(dir.x, dir.z) || 1, hx = dir.x / h, hz = dir.z / h;
       const startP = { x: e.pos.x, y: e.pos.y, z: e.pos.z };
       let length = SNIPER.sweepLength;
       const wall = sky.raycast(e.pos.x, e.pos.y + 1, e.pos.z, hx, 0, hz, length);
@@ -456,7 +546,7 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
     const switchTo = side => {
       if (state !== 'on' && state !== 'in' || switchT > 0) return;
       const next = switchTarget(list(), eyePos, target, side);
-      if (next) { target = next; switchT = SNIPER.switchCD; lostT = 0; report({ switched: side }); }
+      if (next) { target = next; swing = { yaw: view.yaw, pitch: view.pitch, t: 0, len: SNIPER.swing }; switchT = SNIPER.switchCD; lostT = 0; report({ switched: side }); }
     };
     // Skills, hook, slide and the like: leave the scope, and let the press do its own thing.
     const LEAVE_KEYS = new Set(['Digit1', 'Digit2', 'Digit3', 'Digit4', 'KeyQ', 'KeyB', 'KeyC', 'ShiftLeft', 'ShiftRight', 'Space']);
@@ -538,11 +628,16 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
           target.point = p; target.distance = d;
           if (d > SNIPER.range || !clear(eyePos, p, d)) { lostT += dt; if (lostT >= SNIPER.lostSight) target = null; } else lostT = 0;
         }
-        if (!target && state !== 'after') { target = pickTarget(list(), eyePos, view); lostT = 0; }
+        if (!target && state !== 'after') { target = pickTarget(list(), eyePos, view); lostT = 0; if (target) swing = { yaw: view.yaw, pitch: view.pitch, t: 0, len: SNIPER.swing }; }
       }
       if (target && state !== 'after') {
-        const want = look(target.point), k = 1 - Math.exp(-SNIPER.turnRate * dt);
-        view.yaw += wrap(want.yaw - view.yaw) * k; view.pitch += (want.pitch - view.pitch) * k;
+        const want = look(target.point);
+        if (!OPT.lock) { const k = 1 - Math.exp(-SNIPER.turnRate * dt); view.yaw += wrap(want.yaw - view.yaw) * k; view.pitch += (want.pitch - view.pitch) * k; }
+        else if (swing) {   // swing over (smooth step), then hold the head in the middle of the cross every frame
+          swing.t += dt; const u = Math.min(1, swing.t / Math.max(.01, swing.len)), k = u * u * (3 - 2 * u);
+          view.yaw = swing.yaw + wrap(want.yaw - swing.yaw) * k; view.pitch = swing.pitch + (want.pitch - swing.pitch) * k;
+          if (u >= 1) swing = null;
+        } else { view.yaw = want.yaw; view.pitch = want.pitch; }
       }
       if (state === 'in' && t >= OPT.scopeIn) { state = 'on'; t = 0; if (queued >= 0) { queued = -1; fire(); } }
       else if (state === 'after' && t >= SNIPER.after) { leave(false); return; }
@@ -615,11 +710,11 @@ html.sniper-hold #tFire.manual-fire-button{background-image:${SCOPE_ICON}!import
     document.getElementById('bStart')?.addEventListener('click', resetStats);
     // Getters stay live (Object.assign would copy them once as plain values).
     root.skySniper = Object.assign({
-      get state() { return state; }, get target() { return target?.enemy || null; }, stats, enter, leave, fire, switchTo,
+      get state() { return state; }, get target() { return target?.enemy || null; }, headOf: e => drawnHead(e), stats, enter, leave, fire, switchTo,
       resetStats, step, camera, shotSound, options: OPT, get sfxOn() { return !!sfx; }, get slowT() { return slowT; }, get appliedK() { return appliedK; },
     }, pure);
     // Pages played with a non-default sniper rule (or every crate an SR) keep their records out of the ranking.
-    const tuned = ['srSlow', 'srGuard', 'srNear', 'srQuick', 'srSnap'].some(k => params.has(k)) || params.get('sniper') === 'all';
+    const tuned = ['srSlow', 'srGuard', 'srNear', 'srQuick', 'srSnap', 'srHead', 'srLock', 'srPierce'].some(k => params.has(k)) || params.get('sniper') === 'all';
     const guardRecords = () => {
       const rec = root.skyRunRecording;
       if (!rec?.submit) { setTimeout(guardRecords, 200); return; }

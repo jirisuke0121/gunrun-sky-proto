@@ -53,7 +53,7 @@
     'redBig', 'redClimb', 'redFar', 'redFine', 'redOrder', 'redOver', 'bigTop',
     // 道具・武器
     'decoyBite', 'rescue2', 'rescueAuto', 'rescueUrge', 'return', 'blastKnife', 'drops', 'srDrop', 'startGun', 'manualFire',
-    'autoFireGate', 'sniper', 'srGuard', 'srNear', 'srQuick', 'srSlow', 'srSnap',
+    'autoFireGate', 'sniper', 'srGuard', 'srNear', 'srQuick', 'srSlow', 'srSnap', 'srHead', 'srLock', 'srPierce',
     // 開発・検査・別の遊び方（もともとランキングに載らない物も、念のため）
     'challengeDebug', 'channel', 'clockAt', 'learn', 'practice', 'section', 'replay', 'ownerReplay', 'qa',
   ]);

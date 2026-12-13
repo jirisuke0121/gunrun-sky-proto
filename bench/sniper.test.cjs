@@ -116,3 +116,26 @@ import('../weapon-drops.js').then(W => {
   assert.equal(S.snapPick([up, far], pos), null, 'another floor / past 5 m: none');
   assert.equal(S.SNIPER.snap, S.SNIPER.guardWarn, 'the snap distance is the red-blink distance');
 }
+
+// 12/13 pierceList: the round goes through everyone on the line, past the locked one at most 4 more; a boss stops it;
+// off the line / over the head / past the wall: not hit; bodies in front of the locked one are hit too
+{
+  const dir = { x: 0, y: 0, z: -1 }, e0 = { x: 0, y: 1.6, z: 0 };
+  const lock = z(0, 0, -20), front = z(.2, 0, -10), b1 = z(0, 0, -22), b2 = z(-.3, 0, -24), b3 = z(0, 0, -26), b4 = z(0, 0, -28), b5 = z(0, 0, -30);
+  const off = z(.9, 0, -23), low = z(0, 2.5, -25), wallBehind = z(0, 0, -45);
+  let out = S.pierceList([lock, front, b1, b2, b3, b4, b5, off, low, wallBehind], e0, dir, 40, lock, 20);
+  assert.deepEqual(out.map(h => h.enemy), [front, lock, b1, b2, b3, b4], 'front one, the locked one, then 4 more in order');
+  assert.ok(out.stopped, 'the round ends in the last one allowed');
+  out = S.pierceList([lock, b1, z(0, 0, -50)], e0, dir, 40, lock, 20);
+  assert.deepEqual(out.map(h => h.enemy), [lock, b1], 'nobody past the wall'); assert.ok(!out.stopped, 'the round goes on to the wall');
+  const boss = z(0, 0, -23, { boss: true, h: 2.4 });
+  out = S.pierceList([lock, b1, boss, b3], e0, dir, 40, lock, 20);
+  assert.deepEqual(out.map(h => h.enemy), [lock, b1, boss], 'a boss takes the round'); assert.ok(out.stopped);
+  const dog = z(0, 0, -24, { dog: true });
+  out = S.pierceList([dog], { x: 0, y: .7, z: 0 }, dir, 40);
+  assert.deepEqual(out.map(h => h.enemy), [dog], 'a dog low on the line, nothing locked: the first body is hit');
+  out = S.pierceList([dog], e0, dir, 40);
+  assert.equal(out.length, 0, 'a round at head height flies over a dog');
+  assert.ok(S.bodyTop(boss) >= 2.6 && S.bodyTop(dog) < 1);
+}
+console.log('sniper.test (pierce): ok');
