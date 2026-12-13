@@ -19,7 +19,7 @@ const port = 8797, base = process.env.RUNNING_QA_URL || `http://127.0.0.1:${port
       await ctx.addInitScript(() => window.__hold = true);
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
       const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
-      await p.goto(base + map, { waitUntil: 'domcontentloaded', timeout: 120000 });
+      await p.goto(base + map + '?airTrick=1', { waitUntil: 'domcontentloaded', timeout: 120000 });
       await p.waitForFunction(() => window.skyAirTrick && document.body.dataset.skyHumanLoaded === 'true', null, { timeout: 120000 });
       await p.locator('#bStart').click();
       await p.waitForFunction(() => __game.mode === 'play', null, { timeout: 60000 });
@@ -88,7 +88,16 @@ const port = 8797, base = process.env.RUNNING_QA_URL || `http://127.0.0.1:${port
       assert.equal(r.late.filter(t => t.trick).length, 0, `${map}: a press just before touchdown does nothing`);
       assert.deepEqual(errors, [], `${map}: page errors`);
       await ctx.close();
+      { // 12/13: off unless ?airTrick=1 (本人「ジャンプする時に無駄に横回転する」)
+        const c2 = await browser.newContext({ locale: 'ja-JP', viewport: { width: 1280, height: 720 } });
+        await c2.addInitScript(() => window.__hold = true);
+        await c2.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
+        const q = await c2.newPage(); await q.goto(base + map, { waitUntil: 'domcontentloaded', timeout: 120000 });
+        await q.waitForFunction(() => window.skyAirTrick, null, { timeout: 120000 });
+        assert.equal(await q.evaluate(() => window.skyAirTrick.enabled), false, 'the air trick is off by default');
+        await c2.close();
+      }
     }
-    console.log('PASS air trick: physics unchanged, body-only spin, upright before touchdown, no spin near the ground');
+    console.log('PASS air trick (off by default, ?airTrick=1): physics unchanged, body-only spin, upright before touchdown, no spin near the ground');
   } finally { await browser?.close(); server?.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });
