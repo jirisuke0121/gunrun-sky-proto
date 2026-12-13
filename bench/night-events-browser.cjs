@@ -37,6 +37,11 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
       await ctx.route(`http://127.0.0.1:${port}/${map}`, async route => {
         const response = await route.fetch(); let body = await response.text();
         body = body.replace('ve={i:0,pending:null,warn:null,log:[],off:!1};', 've={i:0,pending:null,warn:null,log:[],off:!1};window.__ve=ve;');
+        // 2026-12-13: does an event arrive the way its banner says? Hooks that only read: where the squeeze's bodies land
+        // relative to the runner, and whether a surge lands at the spot its pin pointed to.
+        body = body.replace('function gh(n,t){', 'function gh(n,t){window.__sqHook&&window.__sqHook(n,t);');
+        if (process.env.NIGHT_TIME) body = body.replace('function lp(n,t,e){', 'function lp(n,t,e){let T0=performance.now(),R=lp0(n,t,e);(window.__lpT||(window.__lpT=[])).push(performance.now()-T0);return R}function lp0(n,t,e){');
+        body = body.replace('h=h||l[Math.random()*l.length|0];', 'h=h||l[Math.random()*l.length|0];window.__gaHook&&window.__gaHook(h0,h);');
         await route.fulfill({response, body});
       });
       const page = await ctx.newPage(), errors = [];
@@ -48,7 +53,19 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
       await page.waitForFunction(() => __game.mode === 'play');
       await page.evaluate(trail => {
         const g = __game, c = g.P;
-        window.__night = {trail, born: [], alive: [], dogs: 0};
+        window.__night = {trail, born: [], alive: [], dogs: 0, sq: [], ga: []};
+        const S = window.__skyInternals, N0 = window.__night;
+        // Angle (degrees, 0 = straight ahead) of a point from the runner, against where the runner is heading (the
+        // trail's velocity) and against where the camera looks.
+        const ang = (q, hx, hz) => { const dx = q.x - S.c.pos.x, dz = q.z - S.c.pos.z, d = Math.hypot(dx, dz) || 1, h = Math.hypot(hx, hz) || 1;
+          return Math.round(Math.acos(Math.max(-1, Math.min(1, (dx * hx + dz * hz) / d / h))) * 180 / Math.PI); };
+        window.__sqHook = (n, backOnly) => {
+          const v = S.c.vel, sp = Math.hypot(v.x, v.z), hx = sp > 1 ? v.x : -Math.sin(S.c.yaw), hz = sp > 1 ? v.z : -Math.cos(S.c.yaw);
+          const cx = -Math.sin(S.c.yaw), cz = -Math.cos(S.c.yaw);
+          N0.sq.push({t: +S.z.t.toFixed(1), backOnly: !!backOnly, saidBack: !!n.back, front: ang(n.f, hx, hz), back: ang(n.b, hx, hz), frontCam: ang(n.f, cx, cz), backCam: ang(n.b, cx, cz),
+            frontDist: +Math.hypot(n.f.x - S.c.pos.x, n.f.z - S.c.pos.z).toFixed(1), backDist: +Math.hypot(n.b.x - S.c.pos.x, n.b.z - S.c.pos.z).toFixed(1)});
+        };
+        window.__gaHook = (h0, h) => { if (h0) N0.ga.push({t: +S.z.t.toFixed(1), sameSpot: Math.hypot(h0.x - h.x, h0.z - h.z) < .5, off: +Math.hypot(h0.x - h.x, h0.z - h.z).toFixed(1)}); };
         Object.assign(g.S, {sendLog: false});
         c.life = 99; c.invuln = 1e9;
       }, trail);
@@ -84,7 +101,7 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
         const ve = window.__ve || window.skyNight?.state?.(), N = window.__night;
         return {t: +__game.GAME.t.toFixed(1), script: (window.__game.SCRIPT || []).map(e => ({...e})), log: ve ? ve.log.slice() : null,
           boss: window.skyBossZombie ? {spawns: window.skyBossZombie.spawns, at: window.skyBossZombie.spawnedAt ?? null} : null,
-          born: N.born.map((b, i) => ({...b, dog: !!N.refs[i].dog, kind: N.refs[i].kind || ''})), alive: N.alive};
+          born: N.born.map((b, i) => ({...b, dog: !!N.refs[i].dog, kind: N.refs[i].kind || ''})), alive: N.alive, sq: N.sq, ga: N.ga, lpT: window.__lpT || null};
       });
       runs.push({map, tier, trail: trailId, seed, errors, ...result});
       console.error(`${map} ${tier} ${trailId} seed ${seed}: t=${result.t} log=${JSON.stringify(result.log)}`);
@@ -118,6 +135,8 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
         if (log.filter(l => mine(l) && (l.do === 'squeeze' || l.ok)).length > 1) dup++;
         if (entry) {
           ok = entry.do === 'squeeze' ? true : !!entry.ok;
+          // 2026-12-13: a squeeze that could not be planned is announced as a surge first; it counts when that surge lands.
+          if (entry.warned) { const landed = log.find(l => l.t > entry.t && l.do === 'surge'); ok = !!landed?.ok; }
           late = +(entry.t - arrive).toFixed(1);
         }
       }
@@ -132,6 +151,21 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
   const total = rows.length, ok = rows.filter(r => r.ok).length;
   // 2026-12-06: dogs come from the ordinary respawns (one in six on Normal and above), not from the script.
   const dogs = runs.map(r => { const bodies = r.born.filter(b => !b.boss); return {tier: r.tier, trail: r.trail, bodies: bodies.length, born: bodies.filter(b => b.dog).length}; });
+  // 2026-12-13: does the squeeze come the way the banner says (「前と後ろから」)? Front = within 60° of where the runner is
+  // heading, back = more than 120° away. Surges: did the bodies land where the pin pointed?
+  const sqs = runs.flatMap(r => (r.sq || []).map(q => ({...q, tier: r.tier})));
+  // Since 12/13 the banner switches to 「後ろから」 when only the back can come; that counts as said when it lands back-only.
+  const asSaid = q => q.backOnly ? q.saidBack : !q.saidBack && q.front <= 60 && q.back >= 120;
+  const warnedFallbacks = runs.reduce((n, r) => n + (r.log || []).filter(l => l.do === 'squeeze→surge' && l.warned).length, 0);
+  const unwarned = runs.reduce((n, r) => n + (r.log || []).filter(l => l.do === 'squeeze→surge' && !l.warned && !l.skipped).length, 0);
+  // A surge that was announced (banner + pin) but then had no room to land; and one dropped before any banner (honest).
+  const announcedMissing = runs.reduce((n, r) => n + (r.log || []).filter(l => l.do === 'surge' && !l.ok && !l.skipped).length, 0);
+  const skippedQuietly = runs.reduce((n, r) => n + (r.log || []).filter(l => l.skipped).length, 0);
+  const truth = {announcedMissing, skippedQuietly, unannouncedSurges: unwarned, announcedFallbacks: warnedFallbacks, squeezes: sqs.length, asSaid: sqs.filter(asSaid).length, backOnly: sqs.filter(q => q.backOnly).length, backOnlyAnnounced: sqs.filter(q => q.backOnly && q.saidBack).length,
+    sideways: sqs.filter(q => !q.backOnly && !asSaid(q)).length,
+    surgesWithPin: runs.reduce((n, r) => n + (r.ga || []).length, 0), surgesAtPin: runs.reduce((n, r) => n + (r.ga || []).filter(g => g.sameSpot).length, 0)};
+  console.log(JSON.stringify({truth}, null, 1));
+  if (process.env.NIGHT_VERBOSE) console.log(JSON.stringify(sqs));
   console.log(JSON.stringify({total, ok, rate: +(ok / Math.max(1, total)).toFixed(3), duplicates: dup, dogs,
     byEvent: Object.fromEntries(Object.entries(summary).map(([k, s]) => [k, {n: s.n, ok: s.ok, maxLate: s.late.length ? Math.max(...s.late) : null}]))}, null, 1));
   const errors = runs.flatMap(r => r.errors);
@@ -142,6 +176,9 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
     if (ok / total < .9) throw new Error(`events happened ${ok}/${total} (< 90%)`);
     if (dup) throw new Error(`${dup} events spawned more than once`);
     if (dogs.some(d => d.tier === 'easy' && d.born)) throw new Error('dogs on Easy: ' + JSON.stringify(dogs));
+    // 12/13: what the banner says is what comes. Measured: 23/27 squeezes as said (before: 8/27), no announced-but-missing.
+    if (truth.squeezes && truth.asSaid / truth.squeezes < .75) throw new Error(`squeezes as announced ${truth.asSaid}/${truth.squeezes} (< 75%)`);
+    if (truth.announcedMissing || truth.unannouncedSurges) throw new Error('announced but missing / unannounced: ' + JSON.stringify(truth));
     const mixed = dogs.filter(d => d.tier !== 'easy'), share = mixed.reduce((n, d) => n + d.born, 0) / Math.max(1, mixed.reduce((n, d) => n + d.bodies, 0));
     if (mixed.length && (share < .08 || share > .28)) throw new Error(`dog share ${share.toFixed(2)} (expected about 1/6)`);
   }

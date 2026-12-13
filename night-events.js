@@ -51,9 +51,11 @@
     return list.map(e => ({ ...e, t: +(e.at - warn - (e.do === 'squeeze' ? TRY_EARLY : 0)).toFixed(2) }));
   }
   // The banner over the pins while an event is on its way.
-  function banner(e) {
-    if (!e?.name) return e?.do === 'surge' ? '⚠ 群れが来る' : '⚠ 前と後ろから来る';
-    if (e.do === 'squeeze') return `⚠ ${e.name} — 前と後ろから`;
+  // `back`: the squeeze can only come from behind this time (no fair front point: the escape check failed), so the banner says
+  // so and the front pin goes (2026-12-13). Before, the banner kept saying 「前と後ろから」 while everything came from behind.
+  function banner(e, back) {
+    if (!e?.name) return e?.do === 'surge' ? '⚠ 群れが来る' : back ? '⚠ 後ろから来る' : '⚠ 前と後ろから来る';
+    if (e.do === 'squeeze') return back ? `⚠ ${e.name} — 後ろから` : `⚠ ${e.name} — 前と後ろから`;
     if (e.do === 'boss') return `⚠ ${e.name}が来る`;
     return `⚠ ${e.name}`;
   }
@@ -67,7 +69,44 @@
   // Late event: the attempt keeps being retried until this time, then falls back (a squeeze to a plain surge).
   const deadline = e => (e.at ?? e.t) + 3;
 
-  const api = { PLAN, HOLD, TRY_EARLY, events, banner, arrival, holding, deadline };
+  // 2026-12-13: make a squeeze come the way its banner says, 「前と後ろから」 (本人「告知通りちゃんと機能してるのかチェックして改善」).
+  // Measured on Hard (bench/night-events-browser.cjs, 3 real trails): of 8 squeezes only 1 landed with one body ahead and one
+  // behind the runner. The rest: 4 came only from behind (the front point had ended up within 8 m, or the escape check failed),
+  // 3 came from the side or both from behind, because (a) the planner also tried left/right pairs and (b) the points were fixed
+  // 2.5 s before landing while the runner kept turning. Now:
+  //   axes   only the runner's heading, turned by ±25° and then ±45°, is tried (no side pairs);
+  //   asSaid a pair is used only if the front point is within 60° of the heading and the back point more than 120° away;
+  //   bands  a farther ring (26–32 m) is tried too, so the escape check finds a fair pair more often;
+  //   the page plans again every 0.5 s during the warning (the pins follow) and once more at landing, but only when the
+//   planned pair no longer reads as front-and-back from where the runner is now (`still`) or no longer passes the escape check.
+  // `?squeezeAim=0` restores the old planner. Nothing else changes: the bodies, the escape check and the budget are the same.
+  const aimOn = !(typeof location === 'object' && /[?&]squeezeAim=0(&|$)/.test(location.search || ''));
+  const TURN = .44, TURN2 = .79;   // ±25°, then ±45°
+  function axes(o, l) {
+    if (!aimOn) return null;
+    const c = Math.cos(TURN), s = Math.sin(TURN);
+    const c2 = Math.cos(TURN2), s2 = Math.sin(TURN2);
+    return [[o, l], [o * c - l * s, o * s + l * c], [o * c + l * s, -o * s + l * c], [o * c2 - l * s2, o * s2 + l * c2], [o * c2 + l * s2, -o * s2 + l * c2]];
+  }
+  const bands = () => aimOn ? [[12, 20], [20, 26], [26, 32]] : null;
+  function asSaid(from, front, back, o, l) {
+    if (!aimOn) return true;
+    const cos = q => { const dx = q.x - from.x, dz = q.z - from.z, d = Math.hypot(dx, dz) || 1; return (dx * o + dz * l) / d; };
+    return cos(front) >= .5 && cos(back) <= -.5;
+  }
+  const REPLAN = .5;
+  // Hard and above pick the tightest fair pair from a pool; with the wider search the pool is cut at 4 (nearest, most
+  // straight-ahead first), so one planning step costs about what it did before.
+  const POOL = 4;
+  // The planned pair still reads as 「前と後ろから」 from where the runner is now (and the front is not on top of them):
+  // then (if the escape check still passes) nothing is planned again: a full planning step costs more than one escape check.
+  function still(c, w) {
+    if (!w?.f || !w?.b) return false;
+    const v = c.vel, sp = Math.hypot(v.x, v.z), o = sp > 1 ? v.x / sp : -Math.sin(c.yaw), l = sp > 1 ? v.z / sp : -Math.cos(c.yaw);
+    return Math.hypot(w.f.x - c.pos.x, w.f.z - c.pos.z) >= 8 && asSaid(c.pos, w.f, w.b, o, l);
+  }
+
+  const api = { PLAN, HOLD, TRY_EARLY, events, banner, arrival, holding, deadline, axes, bands, asSaid, still, REPLAN, POOL, get aim() { return aimOn; } };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.skyNightEvents = api;
 })(globalThis);

@@ -1120,6 +1120,11 @@
 1119	はしご	Ladder
 1120	押す：覗く → もう一度：撃つ	Press: scope in → press again: shoot
 1121	つかまれた	Caught
+1122	⚠ 後ろから来る	⚠ Coming from behind
+1123	⚠ 回り込み — 後ろから	⚠ Cut off — from behind
+1124	⚠ 夜明け前の総攻め — 後ろから	⚠ The last push before dawn — from behind
+1125	⚠ 挟み撃ち — 後ろから	⚠ Pincer — from behind
+1126	⚠ 包囲 — 後ろから	⚠ Surrounded — from behind
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left
