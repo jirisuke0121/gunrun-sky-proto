@@ -12,6 +12,9 @@
 (() => {
   if (new URLSearchParams(location.search).get('homeWarm') === '0') return;
   const TICK = 40, BUDGET = 8;
+  // 2026-12-13: while a page opened from the map list is behind its loading cover (html.sky-go, home-focus.js), nothing
+  // on screen can stutter, so the warm-up runs at full speed (it used to take about 6 s there at the home pace).
+  const covered = () => document.documentElement.classList.contains('sky-go');
   const stats = { ticks: 0, routing: false, supplies: false, stalker: false, textures: 0, compiles: 0, ms: 0, errors: 0 };
   let queue = [], scannedAt = -1e9, compiledFor = -1, uploadedSinceCompile = 0;
   const home = () => !window.__hold && window.__skyInternals?.modeRef?.() === 'menu';
@@ -31,19 +34,20 @@
     queue = [...found];
   }
   function tick() {
-    setTimeout(tick, TICK);
+    const fast = covered(), budget = fast ? 45 : BUDGET;
+    setTimeout(tick, fast ? 4 : TICK);
     if (!home()) return;
     const renderer = window.__game?.debug?.renderer;
     if (!renderer || !window.skyStartReadiness?.ready) return;
     const begin = performance.now(); stats.ticks++;
     try {
-      if (!stats.routing) stats.routing = window.skyZombieRouting?.warm?.(BUDGET) !== false;
-      if (stats.routing && !stats.supplies) stats.supplies = window.skyWeaponDrops?.warm?.(BUDGET) !== false;
+      if (!stats.routing) stats.routing = window.skyZombieRouting?.warm?.(budget) !== false;
+      if (stats.routing && !stats.supplies) stats.supplies = window.skyWeaponDrops?.warm?.(budget) !== false;
       // 付きまといが出る設定（自由調整）のときだけ、その体の跳びの判定も（zombie-routing.js warmBody。初回の道の計算が
       // 120〜180 ms かかっていた。docs/DEAD_ENDS_2026-12-08.md 12-5）。
       if (stats.supplies && !stats.stalker && window.skyChallenge?.value?.('stalkerOn', true))
-        stats.stalker = window.skyZombieRouting?.warmBody?.({ r: .42, h: 2.4 }, BUDGET) !== false;
-      if (performance.now() - begin < BUDGET / 2) {
+        stats.stalker = window.skyZombieRouting?.warmBody?.({ r: .42, h: 2.4 }, budget) !== false;
+      if (performance.now() - begin < budget / 2) {
         if (!queue.length && begin - scannedAt > 2000) { scannedAt = begin; scan(renderer); }
         // One texture per tick: an upload decodes the image, which can take tens of milliseconds on a phone.
         const texture = queue.shift();
@@ -58,5 +62,5 @@
     stats.ms += performance.now() - begin;
   }
   window.skyHomeWarm = { stats };
-  setTimeout(tick, 1000);
+  setTimeout(tick, covered() ? 50 : 1000);
 })();

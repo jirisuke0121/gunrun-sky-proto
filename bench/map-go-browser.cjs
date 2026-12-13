@@ -30,6 +30,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18893), base = `http://127.0.0.
     await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0}' }));
     const page = await ctx.newPage(), errors = [];
     page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(150000);
+    const asked = []; page.on('request', r => { if (/temple/.test(r.url())) asked.push(r.url()); });
     // 1
     await page.goto(base + 'index.html');
     await page.waitForFunction(() => window.__game && window.skyStartReadiness?.ready);
@@ -37,6 +38,10 @@ const port = Number(process.env.SKY_TEST_PORT || 18893), base = `http://127.0.0.
     await page.locator('#homeMapButton').tap();
     const labels = await page.locator('.home-map-go').allInnerTexts();
     assert.deepEqual(labels, ['このマップで始める', 'このマップで始める'], 'each map says a tap starts it');
+    // 12/13: while the list is open, the temple page and the files only it uses are fetched ahead.
+    // (The page's resource timing buffer is full by now, so the requests are watched instead.)
+    for (let i = 0; i < 150 && !asked.some(u => /temple-world\.js/.test(u)); i++) await page.waitForTimeout(100);
+    assert.ok(asked.some(u => /temple\.html/.test(u)) && asked.some(u => /temple-world\.js/.test(u)), 'temple prefetched: ' + asked.length);
     const t0 = Date.now();
     await Promise.all([page.waitForURL(/temple\.html\?go=1/), page.locator('.home-map-item[data-map=temple]').tap()]);
     await page.waitForFunction(() => window.__game?.mode === 'play');
@@ -48,6 +53,8 @@ const port = Number(process.env.SKY_TEST_PORT || 18893), base = `http://127.0.0.
     assert.equal(started.tier, 'hard', 'the difficulty chosen on 旧市街 carries over');
     assert.equal(started.homeShown, 0, 'the temple home is never shown');
     assert.ok(started.coverSeen > 0, 'the loading cover was up while the page was in the menu');
+    assert.equal(await page.evaluate(() => document.getElementById('homeGoCover')?.getAttribute('aria-valuenow')), '100', 'the bar ends full');
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('sky-go')), false, 'the page is shown again');
     await page.waitForFunction(() => document.getElementById('homeGoCover')?.hidden !== false, null, { timeout: 5000 });
     // 2
     await page.evaluate(() => { __game.endGame('caught'); __game.advance(1.5); window.skyChallengeScore?.sync(); });
@@ -61,6 +68,6 @@ const port = Number(process.env.SKY_TEST_PORT || 18893), base = `http://127.0.0.
     assert.ok(/\/index\.html/.test(page.url()), 'the same map starts on its own page');
     assert.deepEqual(errors, []);
     await ctx.close();
-    console.log('PASS map list starts the run: temple without its home (Hard carried over), back to 旧市街 home, 旧市街 starts in place');
+    console.log('PASS map list starts the run (temple prefetched, loading bar to 100%): temple without its home (Hard carried over), back to 旧市街 home, 旧市街 starts in place');
   } finally { await browser?.close(); server?.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

@@ -45,15 +45,55 @@
     return next;
   };
   // A plain cover with the map's name while a page loads (or while leaving for another page).
-  let cover = null;
+  // 2026-12-13 (本人「時短できない？もしくはロードバー出すとか」): the bar follows the steps that have really finished
+  // (start-readiness.js: person, gun, game, zombies, effects; then home-warm.js), so it never runs ahead and a stall
+  // shows where it stalled. It only moves forward.
+  let cover = null, shown = 0;
   function showCover(name) {
+    // The page's head script may already have put the cover up at DOMContentLoaded (html.sky-go): adopt it.
+    cover ||= document.getElementById('homeGoCover');
+    if (cover && !cover.querySelector('u')) { cover.remove(); cover = null; }
     if (!cover) {
-      cover = make('div', { id: 'homeGoCover' }, '<b></b><span>読み込み中…</span>');
-      cover.setAttribute('role', 'status'); document.body.append(cover);
+      cover = make('div', { id: 'homeGoCover' }, '<b></b><span>読み込み中…</span><i aria-hidden="true"><u></u></i>');
+      cover.setAttribute('role', 'progressbar'); cover.setAttribute('aria-valuemin', '0'); cover.setAttribute('aria-valuemax', '100');
+      document.body.append(cover);
     }
-    cover.querySelector('b').textContent = name || ''; cover.hidden = false;
+    cover.querySelector('b').textContent = name || ''; cover.hidden = false; progress(.1);
   }
-  const hideCover = () => { if (cover) cover.hidden = true; };
+  function progress(value, label) {
+    if (!cover) return;
+    shown = Math.max(shown, Math.min(1, value));
+    cover.querySelector('u').style.transform = `scaleX(${shown.toFixed(3)})`;
+    cover.setAttribute('aria-valuenow', String(Math.round(shown * 100)));
+    const line = cover.querySelector('span'); if (label && line.textContent !== label) line.textContent = label;
+  }
+  const STEPS = [['人物を読み込み中…', .2], ['銃を読み込み中…', .35], ['ゲームを準備中…', .5], ['ゾンビを読み込み中…', .62], ['演出を読み込み中…', .72]];
+  function readinessProgress() {
+    const state = window.skyStartReadiness?.state;
+    if (!state) return;
+    if (state.phase === 'ready') { progress(.8, 'ゲームを準備中…'); return; }
+    const step = STEPS.find(([message]) => message === state.message);
+    if (step) progress(step[1], step[0]);
+  }
+  const hideCover = () => { if (cover) cover.hidden = true; document.documentElement.classList.remove('sky-go'); };
+  // While the list is open (its flights are playing), the other map's page and the files only it uses are fetched
+  // into the browser cache, so a tap does not wait on the network for them. Not on a data-saving connection.
+  let prefetched = false;
+  function prefetchMaps() {
+    if (prefetched || !goOn || navigator.connection?.saveData) return;
+    prefetched = true;
+    const have = new Set(performance.getEntriesByType('resource').map(e => e.name).concat([...document.scripts].map(x => x.src)));
+    for (const m of MAPS) {
+      if (m === here) continue;
+      const url = pageUrl(m.page); url.searchParams.set('go', '1');
+      fetch(url.href, { credentials: 'same-origin' }).then(r => r.ok ? r.text() : '').then(html => {
+        for (const [, ref] of html.matchAll(/(?:src|href)="(\.\/[^"#]+\.(?:js|css)(?:\?[^"]*)?)"/g)) {
+          const file = new URL(ref, url).href;
+          if (!have.has(file)) { have.add(file); fetch(file, { credentials: 'same-origin' }).catch(() => {}); }
+        }
+      }).catch(() => {});
+    }
+  }
   const MAPS = [
     { id: 'old-town', page: 'index.html', name: '旧市街', line: '雲海の上の城塞の町。屋根と路地を跳び移る。' },
     { id: 'temple', page: 'temple.html', name: '暁鐘の寺', line: '回廊と五重塔の寺。鐘を撞いて追手を落とす。', trial: true },
@@ -102,7 +142,7 @@
       if (film.dataset.src) { film.src = film.dataset.src; delete film.dataset.src; }
       const going = film.play(); if (going?.catch) going.catch(() => {}); } }; // autoplay refused (e.g. Low Power Mode): the still stays
   const stopPosts = () => { for (const film of mapList.querySelectorAll('.home-map-post video')) film.pause(); };
-  const openMaps = () => { if (window.__game && window.__game.mode !== 'menu') return; playPosts(); mapDialog.hidden = false; mapButton.setAttribute('aria-expanded', 'true'); (mapList.querySelector('[aria-current]') || mapClose).focus({ preventScroll: true }); };
+  const openMaps = () => { if (window.__game && window.__game.mode !== 'menu') return; playPosts(); setTimeout(prefetchMaps, 600); mapDialog.hidden = false; mapButton.setAttribute('aria-expanded', 'true'); (mapList.querySelector('[aria-current]') || mapClose).focus({ preventScroll: true }); };
   function closeMaps() { if (mapDialog.hidden) return; stopPosts(); mapDialog.hidden = true; mapButton.setAttribute('aria-expanded', 'false'); mapButton.focus({ preventScroll: true }); }
   mapButton.addEventListener('click', openMaps); mapClose.addEventListener('click', closeMaps);
   mapDialog.addEventListener('click', event => { if (event.target === mapDialog) closeMaps(); });
@@ -151,20 +191,24 @@
   const startButton = $('bStart');
   // Start once the page can: the start button is enabled, and (on a page opened from the list) the home-screen warm-up
   // (home-warm.js: zombie routing, weapon supplies, textures and shaders) has run, so the first seconds do not stutter.
-  // The warm-up is waited for at most 5 s after the page is ready; after 40 s the cover goes and the home shows instead.
+  // 2026-12-13: only the zombie routing and the weapon supplies are waited for (they otherwise land in the start tap);
+  // the shader warm-up is not (it never finished behind the cover and cost the full wait). At most 2.5 s after the page
+  // is ready; after 40 s the cover goes and the home shows instead.
   function startWhenReady(warm) {
     const began = performance.now(); let readyAt = 0;
     const tick = () => {
-      if (window.__game?.mode && window.__game.mode !== 'menu') { hideCover(); return; }
+      if (window.__game?.mode && window.__game.mode !== 'menu') { progress(1); hideCover(); return; }
       const now = performance.now();
       if (now - began > 40000) { hideCover(); return; }
+      readinessProgress();
       if (!startButton.disabled && window.skyStartReadiness?.ready !== false) {
         readyAt ||= now;
         const st = window.skyHomeWarm?.stats;
-        const warmed = !warm || !st || (st.supplies && st.compiles > 0) || now - readyAt > 5000;
-        if (warmed) { startButton.click(); setTimeout(hideCover, 600); return; }
+        if (st?.routing) progress(.9);
+        const warmed = !warm || !st || st.supplies || now - readyAt > 2500;
+        if (warmed) { progress(.97); startButton.click(); setTimeout(() => { progress(1); hideCover(); }, 500); return; }
       }
-      setTimeout(tick, 150);
+      setTimeout(tick, 100);
     };
     tick();
   }
