@@ -36,7 +36,13 @@ swap('od.intensity=Mt(2,5,ba)', 'od.intensity=Mt(window.skyAmbient??2,5,ba)');
 swap('<script src="./rope-swing.js?v=20261211-dodge-v1"></script>', '<script type="module" src="./mood.js?v=20261129-sunrise-v1"></script>\n<script src="./dawn-clock.js?v=20261204-temple-v1"></script>\n<script type="module" src="./far-scenery.js?v=20261204-temple-v1"></script>\n<script src="./rope-swing.js?v=20261211-dodge-v1"></script>');
 // 夜明けまでの 2 分（dawn.js）：旧市街と同じく、得点の決まり（survival-score.js）のあとに読む。
 swap('<script src="./survival-score.js?v=20261129-shakeoff-v2"></script>', '<script src="./survival-score.js?v=20261129-shakeoff-v2"></script>\n<script src="./dawn.js?v=20261206-first-goal-v1"></script>');
-swap('if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;', 'if(window.skyKodoVent?.step(n))return;if(window.skyRopeSwing?.step?.(n,{fwdIn:t,strIn:e}))return;if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;');
+swap('<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>', '<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>\n<script src="./temple-pond-skim.js?v=' + hashOf('temple-pond-skim.js') + '"></script>');
+// Keep the starting DASH ring behind the trial, and the chase camera inside the gap between posts.
+swap('window.skyDash?.placePickups(c.pos,c.yaw);', 'window.skyDash?.placePickups(c.pos,window.skyPondSkim?.start?c.yaw+Math.PI:c.yaw);');
+swap('u=(followView?.pitch??c.pitch)+h', 'u=(followView?.pitch??c.pitch)-(window.skyPondSkim?.lookDown||0)+h');
+swap('window.skyDash?.frame(n);', 'window.skyDash?.frame(n);window.skyPondSkim?.camera(window.skyDash?.camera);');
+swap('window.skySlopeSlide?.frame();', 'window.skySlopeSlide?.frame();window.skyPondSkim?.frame();');
+swap('if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;', 'if(window.skyPondSkim?.step(n,Math.hypot(t,e)))return;if(window.skyKodoVent?.step(n))return;if(window.skyRopeSwing?.step?.(n,{fwdIn:t,strIn:e}))return;if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;');
 // 12/04：クリアの場面（clear-scene.js。旧市街と同じ部品）。成功したランだけ結果画面を約7秒待たせ、追手が崩れ、ヘリが来て走者を吊り上げる。
 //   旧市街のページと同じ 2 か所の入口：ランの終わりの待ち時間（hold）と、描く直前（frame）。dawn.js が朝日の瞬間に start() を呼ぶ。
 // dawn.css（夜明けの時計の朝日・一言・画面の縁・成功の印・場面の間 HUD を消す）も読む。12/04 まで寺のページに無く、時計の一言が飾りなしで出ていた。
@@ -47,7 +53,7 @@ swap('window.skyDecoy?.frame(),jv(n)', 'window.skyDecoy?.frame(),window.skyClear
 swap('<script src="./opening-wave.js?v=20261102-opening-wave-v2"></script>', '<script src="./opening-wave.js?v=20261102-opening-wave-v2"></script>\n<script src="./paraglider-opening.js?v=20261212-clear-y"></script>');
 swap('function br(){wh();', 'function br(){const paragliderFrom=ie;wh();');
 swap('z.mission=null;window.skyChallenge.begin();ol(),', 'z.mission=null;const startAt=window.skyParaglider?.anchor?.()||null;window.skyChallenge.begin();ol(startAt),window.skyParaglider?.begin?.(paragliderFrom!=="menu"),');
-swap('function xo(n){', 'function xo(n){window.skyKodoVent?.reset();');
+swap('function xo(n){', 'function xo(n){window.skyKodoVent?.reset();window.skyPondSkim?.reset();');
 // The vent's tucked body is lower than a regular slide. Keep the camera inside the passage.
 swap('c.eye=Mt(c.eye,c.h===Je?', 'c.eye=window.skyKodoVent?.eyeHeight??Mt(c.eye,c.h===Je?');
 swap('function ol(){', 'function ol(startAt){');
@@ -55,7 +61,7 @@ swap('gd(e),t-=e}}wv(n)', 'window.skyParaglider?.beforePlayerStep?.(e)||(gd(e),w
 swap('z.overT>(window.skyClearScene?.hold?.()??1.4)&&Ev();return}z.t+=n;', 'z.overT>(window.skyClearScene?.hold?.()??1.4)&&Ev();return}if(window.skyParaglider?.holdWorld?.(n))return;z.t+=n;');
 swap('function xp(n){', 'function xp(n){window.skyParaglider?.frame?.(n);');
 // 開始位置を差し替えられるようにする（開始位置の候補の測定と、あとで入れる高台のランダム開始のため）。
-swap('xo(fd),c.life=window.skyChallenge.maxLives(3)', 'xo(startAt||window.skyTempleStart?.()||fd),c.life=window.skyChallenge.maxLives(3)');
+swap('xo(fd),c.life=window.skyChallenge.maxLives(3)', 'xo(startAt||window.skyPondSkim?.start||window.skyTempleStart?.()||fd),c.life=window.skyChallenge.maxLives(3)');
 // 壁走り：渓谷のページは練習コースだけ有効。このマップでは、印を付けた塀の面（temple-world.js）で有効にする。
 swap('function $_(n,t){if(!window.skyPracticeMode)return null;', 'function $_(n,t){if(!window.skyPracticeMode&&!window.SKY_TEMPLE_MAP)return null;');
 swap('rock_canyon_v1', 'temple_v1');
@@ -68,7 +74,7 @@ swap('<h1>岩壁渓谷<span>白箱</span></h1>', '<h1>暁鐘の寺<span>白箱</
 swap('ranked-rules.js?v=20261129-extreme-board-v1', 'ranked-rules.js?v=' + hashOf('ranked-rules.js'));
 swap('challenge-difficulty.js?v=20261210-unarmed-v1', 'challenge-difficulty.js?v=' + hashOf('challenge-difficulty.js'));
 // プレイ記録：公開ページ（jirisuke0121.github.io）だけ production（寺専用の板 map=temple に入る。Worker は 12/04 に公開済み）。ローカル・テスト（`?channel=dev`）は dev で、順位に混ざらない。
-swap('channel:"production"', 'channel:location.hostname==="jirisuke0121.github.io"&&!window.skyTempleVentVariant&&!/[?&]channel=dev\\b/.test(location.search)?"production":"dev"', N_CHANNEL);
+swap('channel:"production"', 'channel:location.hostname==="jirisuke0121.github.io"&&!/[?&]pondSkim=[01]\\b/.test(location.search)&&!window.skyTempleVentVariant&&!/[?&]channel=dev\\b/.test(location.search)?"production":"dev"', N_CHANNEL);
 // ── エンジンの小さな直し 2 つ（このページだけ。渓谷・旧市街のページは触らない）。?tv=noslopefix を付けても外れないので、比べるときは NOSLOPEFIX=1 で作り直す。
 if (!process.env.NOSLOPEFIX) {
   // 1) 段差の上がり方：足もとに高さの違う段が 2 つ以上かかっていると、調べる順によって「上がれない」になっていた（切妻の妻側から低い所へ入ると止まる）。
