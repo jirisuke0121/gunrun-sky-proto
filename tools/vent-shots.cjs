@@ -8,7 +8,7 @@ const out = process.env.OUT || 'browser-evidence/vents', step = +(process.env.ST
 const names = process.argv.slice(2).length ? process.argv.slice(2) : ['hall', 'tower', 'window'];
 
 const ROUTES = {
-  hall: { page: 'temple.html', start: [[41.75, 54.05, 3.6], [24, 54.05]], grab: { bar: 'kodo-timber-grip', angle: .75 } },
+  hall: { page: 'temple.html', start: [[41.75, 54.05, 3.6], [24, 54.05]], grab: { bar: 'kodo-timber-grip', angle: +(process.env.ANGLE || .75) } },
   tower: { page: 'temple.html', start: [[70.75, 31.05, 7.6], [74.6, 31.05]], grab: { rope: 102, angle: .17 } },
   window: { page: 'index.html', place: { x: -20.3, y: 4.2, z: -12, yaw: -Math.PI / 2 }, jumpAtX: -17.85 }
 };

@@ -42,6 +42,12 @@
   const towerBar = { id: 'pagoda-east-grip', e: 74.6, n: 31.05, h: towerFloor + 1.04, dE: 1, dN: 0, width: 1.35 };
   const gripPitch = secondFloor ? -.26 : -.54;
   const gripE = 37.9, gripN = 54.05;
+  // 12/13 講堂の天井裏を広げる（本人「鉄棒掴んでも、振り子運動できるスペースがなくて、やりづらい」→ 案 2。?kodoRoom=0 で前）：
+  //   前は鉄棒が天井裏の床から 1.04 m（4.64 m）で、体は床の細い穴（幅 2 m）へ沈んで振れ、上の当たりの天井は 5.8 m。
+  //   鉄棒を 6.15 m に上げ、振る所と飛ぶ道の天井（見えない当たり。見た目の屋根はもっと高い）を 7.1／6.75 m まで削る。
+  //   体は天井裏の床の上（足が床から 0.35 m 上）で振れる。屋根の上の面（歩く所）は変えない。
+  const KODO_ROOM = LOOKQ('kodoRoom') !== '0';
+  const gripH = KODO_ROOM ? 6.15 : 4.64, kodoFlightCeil = KODO_ROOM ? 5.1 : 4;   // 飛ぶ線の山の高さ（足）。広げた天井の下で少し上がってから口へ下りる
   // Keep the north walkway and the crossing at E29 to the west roof notch.
   const swingGap = [29.6, gripE + 2.6, 53.6, 55.68];
   const ventGaps = [swingGap, [25.5, 28.2, 53.6, 55.68]];
@@ -613,7 +619,17 @@
           // The passage turns inside the thickness of the west wall and opens to the north.
           carve(KD, 24.12, 25.5, 54.32, 55.68, 3.48, 4.33);
           carve(KD, 24.12, 25.48, 55, 58, 3.48, 4.33);
-          bars.push({ id: gripId, e: gripE, n: gripN, h: 4.64, dE: -1, dN: 0, width: 1.35 });
+          bars.push({ id: gripId, e: gripE, n: gripN, h: gripH, dE: -1, dN: 0, width: 1.35 });
+          if (KODO_ROOM) {
+            // 屋根の段（瓦の段の当たり。見た目は隠れている）は、上の面から 0.3 m は残す（屋根の上を歩く当たりを抜かない）。
+            //   東の端（天井裏の東の端 46.3 まで）も削る：振っている間、後ろのカメラが低い天井に当たって人に寄りすぎた（連続写真）。
+            const ROOFSTEP = s => /^kodo-([nsew]\d+|ridge)$/.test(s.id.split('#')[0]);
+            for (const [e0, e1, n0, n1, top] of [[26.0, 46.3, 53.35, 54.8, 7.1], [26.0, 46.3, 54.8, 55.7, 6.75]]) {   // 鉄棒のまわり／北の端（屋根が低い）
+              carve(idIs('kodo'), e0, e1, n0, n1, 5.5, top);
+              for (const r of solids.filter(r => ROOFSTEP(r) && r.e1 > e0 && r.e0 < e1 && r.n1 > n0 && r.n0 < n1 && r.h0 < top && r.h1 - 0.3 > 5.5))
+                carve(x => x === r, e0, e1, n0, n1, 5.5, Math.min(top, r.h1 - 0.3));
+            }
+          }
         }
         for (const [g0, g1] of ATTGAP) carve(idIs('kodo-attic'), g0, g1, 48, 53.6, 3.3, 3.7); // 北の 1.2 m（穴の手前）と北の通り（来迎壁の上）は切らない：南北いっぱい切ると、まんなかの区切りが追手の来られない島になり、止まって撃つと 12 回中 12 回が 2 分（2.6 m の隙間を追手が跳ばなかった） // 上は講堂の軒の段（5.8 m）の真下まで。低いと口の前に回廊の朱の柱が立った（柱の裏に壁があると判定）
         for (const c of pagodaCuts) carve(idIs('pagoda-body'), ...c);
@@ -1348,8 +1364,20 @@
             // 床：穴（来迎壁の前）は抜く（床の板が穴の上まで続いていて、板の上で落ちた）。来迎壁の上も床と同じ板。
             const [hx0, hx1, hy0, hy1] = DA.hatch, floorRects = [[e0, e1, n0, hy0], [e0, hx0, hy0, n1], [hx1, e1, hy0, n1], [hx0, hx1, hy1, n1]];
             for (const L of MAP.solids.filter(q => /^kodo-attic/.test(q.id))) { const [a, b, c, d] = [L.e0, L.e1, L.n0, L.n1]; H('bark', a, b, c, d, fl + 0.012); const k = Math.max(1, Math.round((b - a) / 0.4)); for (let i = 1; i < k; i++) { const e = a + (b - a) * i / k; H('wains', e - 0.01, e + 0.01, c, d, fl + 0.014); } }
+            // 12/13：鉄棒の上は天井を上げた（KODO_ROOM。当たりと同じ 7.1／6.75 m）。上げた所は垂木の天井を高く張り、縁に板の壁、梁は渡さない（振る体が梁を抜けない）。
+            const RM = KODO_ROOM && kodoVent ? [26.0, 46.3, 53.35, 54.8, 55.7] : null;
+            if (RM) {
+              const [a0, a1, b0, bm, b1] = RM, T1 = 7.1, T2 = 6.75;
+              rafters(e0, e1, n0, b0, ce - 0.015, 'e'); rafters(e0, e1, b1, n1, ce - 0.015, 'e'); rafters(e0, a0, b0, b1, ce - 0.015, 'e'); rafters(a1, e1, b0, b1, ce - 0.015, 'e');
+              rafters(a0, a1, b0, bm, T1 - 0.015, 'e'); rafters(a0, a1, bm, b1, T2 - 0.015, 'e');
+              // 縁の板は両面（中から見ても外の天井裏から見ても抜けない）
+              for (const [x, y] of [[a0, a1], [a1, a0]]) { WN('bark', b0, x, y, ce - 0.02, T1); WN('bark', bm, x, y, T2 - 0.02, T1); WN('bark', b1, x, y, ce - 0.02, T2); }
+              for (const a of [a0, a1]) for (const [p, q, r] of [[b0, bm, b1], [bm, b0, b1]]) { WE('bark', a, p, q, ce - 0.02, T1); WE('bark', a, q === b0 ? b1 : bm, q === b0 ? bm : b1, ce - 0.02, T2); }
+              for (let e = e0 + 1.5; e < e1 - 0.5; e += 3) for (const [c, d] of [[n0, b0], [b1, n1]]) prism('bark', e - 0.14, e + 0.14, c, d, ce - 0.2, ce - 0.01);
+            } else {
             rafters(e0, e1, n0, n1, ce - 0.015, 'e');
             for (let e = e0 + 1.5; e < e1 - 0.5; e += 3) prism('bark', e - 0.14, e + 0.14, n0, n1, ce - 0.2, ce - 0.01); // 梁は天井に付ける（跳ぶと頭が梁を抜けた）
+            }
             prism('bark', e0, e1, (n0 + n1) / 2 - 0.15, (n0 + n1) / 2 + 0.15, ce - 0.2, ce - 0.01);
             for (const [fixed, ns, dir, l0, l1] of [[e0, true, 1, n0, n1], [e1, true, -1, n0, n1], [n1, false, -1, e0, e1]]) { const F = fixed + dir * 0.03; if (kodoVent && ns && fixed === e0) {
                 WE('bark', F, l0, 54.32, fl, ce); WE('bark', F, 55.68, l1, fl, ce);
@@ -1940,7 +1968,7 @@
           flight.elapsed += dt;
           const t = Math.min(1, flight.elapsed / duration);
           // The ceiling is at 5.8 m. Leave 5 cm above the standing body even on a late release.
-          const lift = 4 - Math.max(start.y, y);
+          const lift = kodoFlightCeil - Math.max(start.y, y);
           const nx = start.x + (x - start.x) * t, nz = start.z + (z - start.z) * t;
           // A short rise, then a dive which levels out before the low lintel.
           let ny;
