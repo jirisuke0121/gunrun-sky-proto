@@ -62,14 +62,14 @@ async function verify(){
   w.skyChallengeScore.sync();const score=w.skyChallengeScore.current();
   assert(w.getComputedStyle(d.getElementById('unityScoreHud')).display!=='none','existing score HUD remains visible');
   assert(Number(d.getElementById('unityTotal').textContent.replaceAll(',',''))===score.total,'actual score, no simplified replacement');
-  assert(Number(d.getElementById('unityKills').textContent)===score.kills,'kill count preserved');
+  // 12/13: the kill/shake-off counter left the HUD (kills still score; the total carries them).
+  assert(!d.getElementById('unityKills'),'no separate kill counter on the HUD');
   assert(!d.getElementById('threatScoreHud'),'obsolete threat HUD is absent');
   assert(!d.getElementById('proposalScore'),'no duplicate mock score');
   const victim=s.Jt.find(e=>!e.dead);victim.spawnT=0;s.c.invuln=0;
   victim.hurt(1,1,0,.6,0);victim.hurt(999,1,0,.6,0);w.skyChallengeScore.sync();
   const earned=w.skyChallengeScore.current();assert(earned.total>score.total&&earned.kills===score.kills+1,'actual hit and kill increase score');
   assert(Number(d.getElementById('unityTotal').textContent.replaceAll(',',''))===earned.total,'nonzero earned total reaches existing HUD');
-  assert(Number(d.getElementById('unityKills').textContent)===earned.kills,'nonzero kill count reaches existing HUD');
   g.setMode('pause');d.getElementById('bRestart').click();assert(snapshot(w).visible,'restart');
   assert(w.__externalPosts===0,'no external result/telemetry writes');assert(w.__errors.length===0,w.__errors.join(';'));
   results.push({map,layout,passed:true,boxes:initial.boxes,levels:initial.levels,cacheBytes:initial.cachedBytes,bakeMs:initial.bakeMs,overlap:collisions,localSpan:40,unityCircularHeadingUp:true,scoreHudPreserved:true,nonzeroScoreHud:true,threatHudRemoved:true,radarInputPassThrough:true,playerCentredAtMapEdge:true,nearbyEnemies:true,heightMarkers:true,offSkipsWork:true,externalPosts:w.__externalPosts,errors:w.__errors});
