@@ -29,7 +29,6 @@
 #unityResultDifficulty{font-size:12px;color:#edb58e}
 .uc-result-heading{display:flex;align-items:center;justify-content:space-between;gap:20px}
 #unityResultTitle{font-size:30px;margin:0;line-height:1.25;font-weight:800;letter-spacing:.04em}
-#unityEscapeRecord{font-size:13px;color:#b9c8d3;line-height:1.5;margin:6px 0 0}
 #unityResultGoal{font-size:13px;color:#edb58e;margin:0;text-align:right;line-height:1.6}
 #unityResultCard[data-failed=true]{border-top-color:#8696a2}#unityResultCard[data-failed=true] #unityResultGoal{color:#b6c2cb}
 #unityResultContent{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.65fr);gap:12px 26px;padding-top:18px;min-height:0;overflow:auto;overscroll-behavior:contain}
@@ -47,8 +46,7 @@
 .uc-entry{font-size:13px;line-height:1.25}.uc-entry>div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.uc-entry span{font-size:14px;font-weight:700;color:#edf0ed}
 .uc-entry small{font-size:11px;color:#b4c6d2}.uc-entry p{font-size:12px;line-height:1.5;color:#b4c6d2;margin:3px 0 0;overflow-wrap:anywhere}
 .uc-breakdown b{font-size:24px;color:#f4f0e8;white-space:nowrap}
-#unityParkourRow[hidden]{display:none}.uc-equation{font-size:13px;color:#fff0da;text-align:right;margin:9px 0 0;line-height:1.5}
-.uc-score-help{margin:10px 0 0;padding-bottom:0;font-size:11px;color:#b0c2cf;line-height:1.5}
+#unityParkourRow[hidden]{display:none}
 #unityResultActions{flex:none;display:grid;grid-template-columns:1.4fr 1fr auto;gap:10px;padding-top:12px;border-top:1px solid #3a4855;margin-top:4px}
 #unityResultActions button,#unityScoreDetails button{min-height:46px;cursor:pointer;font:inherit;border:1px solid #657380;border-radius:5px;padding:10px 16px;margin:0;background:transparent;color:#e6edf1;font-size:14px;text-shadow:none}
 #unityResultActions #unityRetry{background:#e98258;color:#15191d;border-color:#ffb18b;font-weight:800}#unityResultActions #unityMore{font-size:12px;border-color:transparent;color:#b7c7d2;padding-inline:8px}
@@ -58,19 +56,18 @@
 #unityRunMoves{font-size:12px;color:#b0c2cf;line-height:1.6}
 #unityResultCard[data-compact=true]{padding:10px 18px 8px}
 #unityResultCard[data-compact=true] header{padding-bottom:8px}#unityResultCard[data-compact=true] .uc-result-top{margin-bottom:5px}
-#unityResultCard[data-compact=true] #unityResultTitle{font-size:24px}#unityResultCard[data-compact=true] #unityEscapeRecord{display:none}#unityResultCard[data-compact=true] #unityResultGoal{font-size:12px}
+#unityResultCard[data-compact=true] #unityResultTitle{font-size:24px}#unityResultCard[data-compact=true] #unityResultGoal{font-size:12px}
 #unityResultCard[data-compact=true] #unityResultContent{padding-top:9px;gap:7px 20px}
 #unityResultCard[data-compact=true] .uc-points{padding:6px 16px 6px 0}#unityResultCard[data-compact=true] .uc-total-label{font-size:14px}
 #unityResultCard[data-compact=true] .uc-total{margin:8px 0}
 #unityResultCard[data-compact=true] .uc-breakdown>div{padding:4px 0;gap:8px;grid-template-columns:22px minmax(0,1fr) auto}
 #unityResultCard[data-compact=true] .uc-breakdown img{width:21px;height:21px}#unityResultCard[data-compact=true] .uc-entry span{font-size:13px}
 #unityResultCard[data-compact=true] .uc-entry p{font-size:11px;margin-top:2px}#unityResultCard[data-compact=true] .uc-breakdown b{font-size:20px}
-#unityResultCard[data-compact=true] .uc-equation{margin-top:6px;font-size:12px}#unityResultCard[data-compact=true] .uc-score-help{padding-bottom:4px;font-size:10px}
 #unityResultCard[data-compact=true] #unityResultActions{padding-top:8px;gap:8px}#unityResultCard[data-compact=true] #unityResultActions button{min-height:44px;padding:8px 10px;font-size:13px}
 #unityResultCard[data-tiny=true]{padding-inline:14px}#unityResultCard[data-tiny=true] .uc-result-top{display:none}
 #unityResultCard[data-tiny=true] #unityResultTitle{font-size:22px}#unityResultCard[data-tiny=true] #unityResultContent{padding-top:6px;column-gap:14px;grid-template-columns:minmax(0,.75fr) minmax(0,1.75fr)}
-#unityResultCard[data-tiny=true] .uc-points{padding:2px 12px 2px 0}#unityResultCard[data-tiny=true] .uc-total{gap:4px;margin-block:6px}#unityResultCard[data-tiny=true] .uc-total>b{font-size:clamp(22px,18cqi,44px)}#unityResultCard[data-tiny=true] .uc-score-help{margin-top:6px}#unityResultCard[data-tiny=true] #unityResultBest{margin-bottom:2px}
-#unityResultCard[data-tiny=true] .uc-breakdown>div{padding-block:3px}#unityResultCard[data-tiny=true] .uc-equation{font-size:11px;line-height:1.3;margin-top:4px}
+#unityResultCard[data-tiny=true] .uc-points{padding:2px 12px 2px 0}#unityResultCard[data-tiny=true] .uc-total{gap:4px;margin-block:6px}#unityResultCard[data-tiny=true] .uc-total>b{font-size:clamp(22px,18cqi,44px)}#unityResultCard[data-tiny=true] #unityResultBest{margin-bottom:2px}
+#unityResultCard[data-tiny=true] .uc-breakdown>div{padding-block:3px}
 #unityResultCard[data-tiny=true] .uc-ledger-heading h3{font-size:12px}#unityResultCard[data-tiny=true] .uc-breakdown b{font-size:18px}
 #unityResultCard #runRecordStatus{flex:none;margin:4px 0 2px;color:#aebfcb;font-size:11px;line-height:1.5}
 .unity-challenge-score #ovOver:has(#unityResultCard[data-tiny=true]){padding:4px}
@@ -121,11 +118,3 @@
 
 
 /* Shake-offs: the count on the HUD (kills move to the small line) and the row on the result card. */
-.unity-escapes>img{filter:drop-shadow(0 1px 1px #000)}.unity-escapes>b{color:#9fe6cb}
-.unity-escapes #unityKillFactor{margin-left:8px;color:#aebfc9}
-.uc-shake{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin:0;font-size:12px;color:#b9c8d3;line-height:1.5}
-.uc-shake>img{width:18px;height:18px;align-self:center;object-fit:contain}
-.uc-shake>b{font-size:15px;color:#9fe6cb;margin-right:6px;font-variant-numeric:tabular-nums}
-.uc-shake>b:first-of-type{font-size:22px}
-.uc-shake>em{display:none;font-style:normal;font-weight:700;color:#ffbb8f;flex-basis:100%}
-.uc-shake[data-record=true]>em{display:block}

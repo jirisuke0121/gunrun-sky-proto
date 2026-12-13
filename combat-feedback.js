@@ -153,9 +153,9 @@
       else counts.escapes++;
       if (escape && quiet) { sound('escape'); return; }
       toast.dataset.kind = escape ? 'escape' : 'kill'; toast.querySelector('img').src = base + (escape ? 'escaped.svg' : 'skull.png');
-      toast.querySelector('.cf-event-caption').textContent = escape ? 'ESCAPED' + (run?.escapes > 1 ? ' ×' + run.escapes : '') : 'KILL' + (killCount > 1 ? ' ×' + killCount : '');
+      toast.querySelector('.cf-event-caption').textContent = escape ? 'ESCAPED' : 'KILL' + (killCount > 1 ? ' ×' + killCount : '');
       toast.querySelector('.cf-event-title').textContent = tr(escape ? '追手を撒いた' : 'ゾンビ撃破');
-      toast.querySelector('.cf-event-detail').textContent = escape ? (run?.streak > 1 ? 'COMBO ×' + run.streak : '') : '+' + killPoints + ' pt';
+      toast.querySelector('.cf-event-detail').textContent = escape ? '' : '+' + killPoints + ' pt';
       toast.hidden = false; toastAt = at; toastDuration = escape ? 1.5 : 1.05;
       sound(escape ? 'escape' : 'kill');
     }

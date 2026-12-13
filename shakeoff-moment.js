@@ -1,6 +1,7 @@
 // 振り切った瞬間の見返り（2026-12-06）。
 // 振り切りの判定（survival-score.js の createTracker）が出たとき、従来の小さな通知（combat-feedback.js）の代わりに：
-//   1. 画面の上のほうに大きく「振り切り ×N」（2回目以降の連続は COMBO ×n）。中央はふさがない（top 17%）。
+//   1. 画面の上のほうに大きく「追手を撒いた」。中央はふさがない（top 17%）。
+//      2026-12-13：点にならない回数（×N）と COMBO ×n は出さない（本人「点にならないならいらない」）。
 //   2. 自動追従カメラのときだけ、カメラを約1.3秒だけ少し引いて上げる（dash-boost.js の camera が読む）。
 //      マウス・FPS操作で自分で視点を動かしている人のカメラは動かさない。視線の向きは変えない。
 //   BGM が一瞬抜けるのは run-music.js の release（既存）。
@@ -31,11 +32,12 @@
     style.textContent = `#shakeMoment{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 17%);transform:translate(-50%,0);z-index:40;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;will-change:transform,opacity}
 #shakeMoment[hidden]{display:none}
 #shakeMoment .sm-main{display:flex;align-items:baseline;gap:10px;padding:6px 18px 7px;border-radius:6px;background:linear-gradient(90deg,#162d29cc,#1c302bcc);border-bottom:2px solid #73c9adcc;color:#e9f5dc;font-weight:700;letter-spacing:.04em;white-space:nowrap}
-#shakeMoment .sm-label{font-size:18px}
+#shakeMoment .sm-label{font-size:22px}
 #shakeMoment .sm-count{font-size:34px;color:#ffdfa0;line-height:1}
+#shakeMoment .sm-count:empty{display:none}
 #shakeMoment .sm-combo{font-size:13px;font-weight:700;color:#99dcc3;letter-spacing:.12em}
 #shakeMoment .sm-combo:empty{display:none}
-@media (max-height:430px){#shakeMoment .sm-label{font-size:15px}#shakeMoment .sm-count{font-size:28px}}`;
+@media (max-height:430px){#shakeMoment .sm-label{font-size:18px}#shakeMoment .sm-count{font-size:28px}}`;
     document.head.appendChild(style);
     node = document.createElement('div');
     node.id = 'shakeMoment'; node.hidden = true; node.setAttribute('aria-live', 'polite');
@@ -81,9 +83,9 @@
     if (off || !run || !(run.escapes > 0)) return false;
     if (document.hidden || nextChaserNear()) { skipped++; return false; }
     const el = ensureNode();
-    el.querySelector('.sm-label').textContent = tr('振り切り');
-    el.querySelector('.sm-count').textContent = '×' + run.escapes;
-    el.querySelector('.sm-combo').textContent = run.streak > 1 ? 'COMBO ×' + run.streak : '';
+    el.querySelector('.sm-label').textContent = tr('追手を撒いた');
+    el.querySelector('.sm-count').textContent = '';
+    el.querySelector('.sm-combo').textContent = '';
     el.hidden = false; shownAt = now(); shown++;
     camOn = !!window.skyFollowCamera?.active && !window.skyFixedCamera?.active && window.skyHumanView?.view !== 'first' && !reduced();
     if (camOn) camAt = shownAt;
