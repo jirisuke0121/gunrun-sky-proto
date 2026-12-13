@@ -2,7 +2,7 @@ import { recordMap, replayFromRecord, validateGhost } from '../replay-data.js';
 import rankedRules from '../ranked-rules.js';
 import survivalScore from '../survival-score.js';
 import playerName from '../player-name.js';
-const sharedRules = rules => ['corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', rankedRules.version].includes(rules);
+const sharedRules = rules => ['corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', rankedRules.version, rankedRules.templeVersion].includes(rules);
 import {ownerRunStatement} from './player-facts.js';
 import {ownerPlayers,ownerReplay,ownerRecords} from './players.js';
 import {validateEnvironment} from './telemetry.js';
@@ -50,7 +50,7 @@ export default {
       if (ghost && req.method === "GET") return await publicGhost(env, cors, url, ghost[1]);
       const m = url.pathname.match(/^\/runs\/([\w-]+)$/);
       if (m && req.method === "GET") return await one(req, env, cors, m[1]);
-      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-11-29-extreme-board-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, rankedRules: rankedRules.version }, 200, cors);
+      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-11-29-extreme-board-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
       return json({ error: "not_found" }, 404, cors);
     } catch (e) {
       return json({ error: "server_error" }, 500, cors);
@@ -108,14 +108,16 @@ async function receive(req, env, cors, origin, allowed) {
   const nickname = playerName.normalize(a.name); if (nickname) a.name = nickname; else delete a.name;
   // Keep the result even when it cannot participate in the fixed competition.
   // Eligibility is server-owned; a client-supplied flag is never trusted.
+  a.mapKey = recordMap(a);
   if (sharedRules(a.challenge?.version) && a.challenge.id !== 'legacy') {
     // Separate boards (超ベリーハード) exist only from the current rules on; older trial runs stay unranked.
     const separate = Object.hasOwn(rankedRules.separate, a.challenge.id);
-    a.rankingEligible = !!rankedRules.eligible(a) && (!separate || a.challenge.version === rankedRules.version) &&
+    const templeRules = a.challenge.version === rankedRules.templeVersion;
+    a.rankingEligible = (!templeRules || a.mapKey === 'temple') && !!rankedRules.eligible(a) &&
+      (!separate || a.challenge.version === rankedRules.version || templeRules) &&
       (a.challenge.version === 'corridor-shared-score-v9' || validRankedScore(a));
     a.stars = 0;
   }
-  a.mapKey = recordMap(a);
   a.environment=validateEnvironment(a.environment)||{};
   const geo=req.cf?.country;
   a.country=typeof geo==='string' && /^[A-Z]{2}$/.test(geo) && geo!=='XX'?geo:null;
@@ -217,14 +219,14 @@ function rankCte(clear, three = false, shared = false) { return `
 WITH s AS (
   SELECT id, player, score, t, played_at, received_at, (reason = 'time') AS cleared,
          COALESCE(json_extract(json, '$.challenge.id'), 'legacy') AS difficulty,
-         CASE WHEN json_extract(json, '$.challenge.version') IN ('corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', '${rankedRules.version}') THEN 0 WHEN reason != 'time' THEN 0 WHEN stars > 0 THEN MIN(3, CAST(stars AS INTEGER)) ELSE
+         CASE WHEN json_extract(json, '$.challenge.version') IN ('corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', '${rankedRules.version}', '${rankedRules.templeVersion}') THEN 0 WHEN reason != 'time' THEN 0 WHEN stars > 0 THEN MIN(3, CAST(stars AS INTEGER)) ELSE
            1 + (score >= COALESCE(json_extract(json, '$.settings.star2'), 430)) + (score >= COALESCE(json_extract(json, '$.settings.star3'), 470)) END AS stars,
          (COALESCE(json_array_length(json, '$.ghost.samples'),0) >= 2 OR COALESCE(json_array_length(json, '$.trail'),0) >= 2) AS replay,
-         ${clear ? `CASE json_extract(json, '$.challenge.id') WHEN 'easy' THEN 0 WHEN 'normal' THEN 1 WHEN 'hard' THEN 2 WHEN 'expert' THEN 3 WHEN 'master' THEN 4 WHEN 'ultra' THEN 5 END` : `(CASE WHEN json_extract(json, '$.challenge.version') IN ('corridor-score-v3', 'corridor-cap12-v4', 'corridor-health-v5', 'corridor-crowd6-v6', 'corridor-three-v7', 'corridor-parkour-v8', 'corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', '${rankedRules.version}') AND json_extract(json, '$.challenge.id') != 'legacy' THEN 0 WHEN reason = 'time' THEN 1000000 ELSE 0 END) + score`} AS k
+         ${clear ? `CASE json_extract(json, '$.challenge.id') WHEN 'easy' THEN 0 WHEN 'normal' THEN 1 WHEN 'hard' THEN 2 WHEN 'expert' THEN 3 WHEN 'master' THEN 4 WHEN 'ultra' THEN 5 END` : `(CASE WHEN json_extract(json, '$.challenge.version') IN ('corridor-score-v3', 'corridor-cap12-v4', 'corridor-health-v5', 'corridor-crowd6-v6', 'corridor-three-v7', 'corridor-parkour-v8', 'corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', '${rankedRules.version}', '${rankedRules.templeVersion}') AND json_extract(json, '$.challenge.id') != 'legacy' THEN 0 WHEN reason = 'time' THEN 1000000 ELSE 0 END) + score`} AS k
   FROM runs
   WHERE reason IN ('time','caught','fell') AND score IS NOT NULL AND (build IS NULL OR build NOT LIKE '%-dev')
     AND COALESCE(json_extract(json, '$.channel'), 'production') != 'dev'
-    AND (COALESCE(json_extract(json, '$.challenge.version'), '') NOT IN ('corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', '${rankedRules.version}')
+    AND (COALESCE(json_extract(json, '$.challenge.version'), '') NOT IN ('corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', '${rankedRules.version}', '${rankedRules.templeVersion}')
          OR json_extract(json, '$.challenge.id') = 'legacy' OR json_extract(json, '$.rankingEligible') = 1)
     AND COALESCE(json_extract(json, '$.mapKey'), CASE WHEN json_extract(json, '$.map.id') = 'rock_canyon_v1' OR json_extract(json, '$.mapVersion') = 'rock-canyon-v1'
               THEN 'rock-canyon' ELSE 'old-town' END) = ?
@@ -239,7 +241,7 @@ const RANK_CTE = rankCte(false), CLEAR_RANK_CTE = rankCte(true), THREE_CLEAR_RAN
 
 function rankQuery(mode, map, difficulty, rules) {
   if (mode === 'score' && sharedRules(rules) && difficulty === 'all') return {sql: SHARED_SCORE_RANK_CTE, args: [map, rules]};
-  return mode === 'clear' ? { sql: ['corridor-three-v7', 'corridor-parkour-v8', 'corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', rankedRules.version].includes(rules) ? THREE_CLEAR_RANK_CTE : CLEAR_RANK_CTE, args: [map, rules] }
+  return mode === 'clear' ? { sql: ['corridor-three-v7', 'corridor-parkour-v8', 'corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', rankedRules.version, rankedRules.templeVersion].includes(rules) ? THREE_CLEAR_RANK_CTE : CLEAR_RANK_CTE, args: [map, rules] }
     : { sql: RANK_CTE, args: [map, difficulty, difficulty, rules] };
 }
 
@@ -255,8 +257,8 @@ function publicTime(row) {
 }
 
 const DIFFICULTIES = ['easy', 'normal', 'hard', 'expert', 'master', 'ultra', 'legacy'];
-const RULES = ['unity-v1', 'corridor-v2', 'corridor-score-v3', 'corridor-cap12-v4', 'corridor-health-v5', 'corridor-crowd6-v6', 'corridor-three-v7', 'corridor-parkour-v8', 'corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', rankedRules.version];
-const validDifficulty = (rules, difficulty) => (sharedRules(rules) ? ['all', 'easy', 'normal', 'hard', 'legacy', ...(rules === rankedRules.version ? Object.keys(rankedRules.separate) : [])] : ['corridor-three-v7', 'corridor-parkour-v8'].includes(rules) ? ['easy', 'normal', 'hard', 'legacy'] : DIFFICULTIES).includes(difficulty);
+const RULES = ['unity-v1', 'corridor-v2', 'corridor-score-v3', 'corridor-cap12-v4', 'corridor-health-v5', 'corridor-crowd6-v6', 'corridor-three-v7', 'corridor-parkour-v8', 'corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', rankedRules.version, rankedRules.templeVersion];
+const validDifficulty = (rules, difficulty) => (sharedRules(rules) ? ['all', 'easy', 'normal', 'hard', 'legacy', ...((rules === rankedRules.version || rules === rankedRules.templeVersion) ? Object.keys(rankedRules.separate) : [])] : ['corridor-three-v7', 'corridor-parkour-v8'].includes(rules) ? ['easy', 'normal', 'hard', 'legacy'] : DIFFICULTIES).includes(difficulty);
 
 async function ranking(env, cors, url) {
   const mode = url.searchParams.get('mode') || 'score';

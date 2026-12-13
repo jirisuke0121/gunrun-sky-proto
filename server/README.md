@@ -1,3 +1,7 @@
+## 2026-12-13 暁鐘の寺の秘密通路
+
+秘密通路を含む寺の順位を `corridor-balanced-score-v17-temple` に分ける。旧市街と従来の寺は引き続き v16 を参照できる。DBスキーマ変更なし。Worker を先に更新し、GET / の `templeRankedRules` を確認してから Pages へ反映する。
+
 ## 2026-12-12：管理画面の全プレイ一覧（`/admin/records`）とデータ修正
 
 - `GET /admin/records`（`ADMIN_TOKEN` 要）。`owner_runs` と `runs` を結び、新しい順 50 件＋`nextCursor`。絞り込み：`days`／`from`・`to`、`map`、`difficulty`、`place`（`kanagawa`・`jp_other`・`abroad`・`region_unknown`）、`source`、`ranked=1`、`replay=1`、`q`、`exclude`（匿名IDのカンマ区切り）。本文は返さない。スキーマ変更なし。**Worker を先に更新**（`cd server && npx wrangler deploy`）。

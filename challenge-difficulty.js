@@ -1,7 +1,8 @@
 // Unity Challenge pacing, adapted to the 120-second aerial-corridor course.
 // Source settings and intentional adaptations are documented in CHALLENGE_DIFFICULTY.md.
 (() => {
-  const { version, settings: fixedSettings } = window.skyRankedRules;
+  const { version: defaultVersion, templeVersion, settings: fixedSettings } = window.skyRankedRules;
+  const version = window.skyTempleRankedVents ? templeVersion : defaultVersion;
   const storage = 'gunrun-challenge-difficulty-v1';
   // Standard ordinary-zombie budget. Hard has its own eight-body budget; corpses also occupy slots.
   // This is a conservative population budget, not a device-FPS guarantee.
