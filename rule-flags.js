@@ -16,7 +16,7 @@
     'mood', 'motes', 'scenery', 'sea', 'farLights', 'foundation', 'look', 'walls', 'texture', 'ambient', 'sunlit', 'nosunlit',
     'nowater', 'stars', 'smoke', 'dawn', 'clock', 'seal', 'clearScene', 'hoist', 'pickup', 'supplyPlane', 'guidedLook',
     'markerFade', 'bgDecor', 'wallReadability', 'deckFrame', 'districts', 'districtFade', 'districtMore',
-    'oldsurface', 'plainlook', 'look10', 'look14', 'polish11', 'roofFeet',
+    'oldsurface', 'plainlook', 'look10', 'look14', 'norenji', 'polish11', 'roofFeet',
     // 人・追手の見た目と動きの絵（位置・秒数・当たりは同じ）
     'chars', 'charOutline', 'zombieLife', 'zombieWear', 'footShadow', 'townFull', 'headKeep', 'outline', 'contact', 'dress',
     'gripPose', 'bodyFeel', 'mantleStyle', 'unarmedPose', 'ventPose', 'stumblePose', 'parryCue', 'parryPose', 'biteAim',

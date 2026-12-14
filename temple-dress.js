@@ -228,6 +228,9 @@
     if (uPgNight > 0.001) { float nIn = step(${NB[0]}, W.x) * step(W.x, ${NB[1]}) * step(${NB[2]}, W.z) * step(W.z, ${NB[3]}), nOut = 1.0 - nIn;
       float nl = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); vec3 moon = (vec3(nl) + (diffuseColor.rgb - vec3(nl)) * 0.8) * vec3(0.86, 0.99, 1.30);
       diffuseColor.rgb = mix(diffuseColor.rgb, moon * mix(1.0, 0.72, nOut), uPgNight * mix(0.7, 1.0, nOut)); }` : '';
+  // 12/14 その 2 連子窓（temple-world.js の bay() が置く板 1 枚）：12 cm おきの縦格子（幅 6.5 cm）。格子の間は暗い穴にせず、沈んだ緑灰（0.42 倍）。遠くでは平均の明るさへ。
+  PATTERNS.renji = `vec3 an = abs(N); float u = an.x > an.z ? W.z : W.x; float f = abs(fract(u / 0.12) - 0.5) * 0.12, aa = fwidth(u) * 1.2, bar = 1.0 - smoothstep(0.0325, 0.0325 + aa, f);
+      float fd = pgFade(vec2(u / 0.12), 0.2, 0.55); k = mix(0.73, mix(0.42, 1.0 + 0.1 * (pgH(vec2(floor(u / 0.12), 2.0)) - 0.5), bar), fd); tc = mix(vec3(0.8, 0.86, 0.9), vec3(1.0), mix(1.0, bar, fd));`;
   const SOFFIT = new Set(['tile', 'ridgeS', 'woodS']);
   // 12/05：朝日の線（旧市街の look-pass.js の SUNLIT_GLSL と同じ考え・同じ値）。dawn-clock.js が window.skySunlit を動かす
   //   （線の高さが鐘ごとに下りてくる・太陽を向いた面だけ・色合いをずらすだけで暗くしない）。寺のページは look-pass.js を読まないので、
@@ -326,7 +329,7 @@
   const ZONE_KIND = { post: 'red', wall: 'plaster', roof: 'roof', stone: 'stone', rock: 'stone', wood: 'wood', ground: 'ground' };
   const ZONE_DRESS = { post: 'red', vermil: 'red', wall: 'plaster', roof: 'roof', ridge: 'roof', stone: 'stone', rockface: 'stone', path: 'stone', wood: 'wood', deck: 'wood', wains: 'wood' };
   const PAT_KIND = { ground: 'gravel', rock: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', wood: 'woodS', post: 'plain' };
-  const PAT_DRESS = { sand: 'sand', path: 'paving', rockface: LOOK14 ? 'cliff' : 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', deck: 'planks', moss: 'moss', vermil: 'lacquer', pine: 'needles', ridge: 'ridgeS', wood: 'woodS', rope: 'twist', post: 'plain', wains: 'plain', bark: 'plain', leaf: 'plain', maku: 'plain', inwall: 'plaster', ceil: 'plain', gilt: 'plain', urushi: 'plain', district: 'plain' };
+  const PAT_DRESS = { sand: 'sand', path: 'paving', rockface: LOOK14 ? 'cliff' : 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', deck: 'planks', moss: 'moss', vermil: 'lacquer', pine: 'needles', ridge: 'ridgeS', wood: 'woodS', rope: 'twist', post: 'plain', wains: 'plain', bark: 'plain', leaf: 'plain', maku: 'plain', renji: 'renji', inwall: 'plaster', ceil: 'plain', gilt: 'plain', urushi: 'plain', district: 'plain' };
   function patchPatterns() {
     const out = { patched: 0 }, seen = new Set(); if (DZ && !DZ_NOISE.value) DZ_NOISE.value = dzNoiseTex();
     const patch = (mat, name, zone) => { const ZN = (zone && ZONES[zone]) || '';
