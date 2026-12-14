@@ -29,6 +29,12 @@
   // 12/04（SURF）：模様（下の PATTERNS）を足す面は、絵を薄く・細かくして「石の中の粒」にだけ使う（大きく伸ばした絵が雲や雪に見えた）。
   const SURF = !TV.has('oldsurface');
   const LOOK10 = TV.has('look10'); // 12/06 仕上げ（筋塀・池の水・堂の中）の前の見た目
+  // 12/14（本人「夜と夜明けの差・崖の石垣をやってほしい。プレイ中の負荷にも気をつけて」。docs/TEMPLE_LOOK_2026-12-14.md。?tv=look14 で前）：
+  //   夜の色（NIGHT）：日が昇るまで、寺の面を月明かりの色へ寄せる（青く・少し色を抜く。明るさは同じ＝足場は暗くしない）。崖と、崖の外の木立だけ暗くして影絵にする。
+  //   値は dawn-clock.js の夜の進み（0＝いちばん深い夜、rise.p＝日の出）から。日の出の前後（p 0.40〜0.62）で 1 → 0。シェーダーの数値 1 つで、描画・メッシュ・絵は増えない。
+  const LOOK14 = !TV.has('look14');
+  const nightOf = p => { const t = Math.min(1, Math.max(0, (p - 0.40) / 0.22)); return 1 - t * t * (3 - 2 * t); };
+  const NIGHT = { get value() { const c = window.skyDawnClock; return c && c.progress ? nightOf(c.progress()) : 0; } };
   const BY_KIND = SURF ? { roof: ['roof', 0.5], wood: 'wood', post: 'wood', stone: ['stone', 0.35, 1 / 1.6], rock: ['stone', 0.3, 1 / 1.8], ground: null }
     : { roof: 'roof', wood: 'wood', post: 'wood', stone: 'stone', rock: ['stone', 0.5, 1 / 4.5], ground: ['stone', 0.25, 1 / 6] };
   // 見た目のメッシュ（dressRoofs の temple-dress-<素材>）→ 貼る絵。
@@ -203,6 +209,25 @@
   PATTERNS.plaster = PATTERNS.plaster.replace('PLASTER_AGE', LOOK10 ? '' : `if (an.y < 0.7) { float st2 = pgN(vec2(uv.x * 3.1 + 4.0, uv.y * 0.09 + pgN(uv * 0.5 + 2.0) * 0.7)); k -= 0.08 * smoothstep(0.5, 0.8, st2); }
       k *= 0.91 + 0.07 * (pgF(uv * 0.4 + 9.0) - 0.5) * 2.0; tc *= vec3(1.0, 0.965, 0.9);`);
   PATTERNS.gravel = LOOK10 ? PATTERNS.gravel.replace('if (!LOOK10 && an.y < 0.5) SHORE_GLSL else ', '') : PATTERNS.gravel.replace('if (!LOOK10 && an.y < 0.5) SHORE_GLSL else ', 'if (an.y < 0.5) ' + SHORE + ' else ');
+  // 12/14 崖（でこぼこの殻 temple-dress-rockface）：どの視点でも背景を占めるのに、同じ大きさの石が上から下まで一様に並んでいた。高さで 3 つに分ける：
+  //   足もと（約 2.7 m まで）＝大きな石の腰巻き石垣／中ほど＝今までの野面積み／上（約 7 m から）＝目地の無い岩肌（横の地層の筋）。境は横に波打たせる。
+  //   上は霞んだ青み・全体を少し沈めて、手前の堂と塀より奥に見せる。夜はさらに暗く（影絵）。乱数の計算は前の 10 回 → 7 回、岩肌の所は石の模様（3×3 の探し）を計算しない＝前より軽い。
+  PATTERNS.cliff = `vec3 an = abs(N); if (an.y > 0.7) { k = 0.9 + 0.2 * pgF(W.xz * 0.6); } else { vec2 uv = an.x > an.z ? vec2(W.z, W.y) : vec2(W.x, W.y);
+      float wob = pgN(vec2(uv.x * 0.22, 3.7)), y1 = 2.5 + 0.5 * wob, y2 = 6.6 + 1.6 * pgN(vec2(uv.x * 0.13, 9.1)), up = smoothstep(y2 - 0.6, y2 + 0.6, uv.y), big = 1.0 - step(y1, uv.y);
+      vec2 wu = uv + 0.45 * vec2(pgN(uv * 0.55), pgN(uv * 0.55 + 5.3)); vec2 q = wu / mix(vec2(0.8, 0.5), vec2(1.35, 0.8), big);
+      float fd = pgFade(q, 0.12, 0.4) * (1.0 - up); vec2 st = fd > 0.0 ? pgPebble(q, 0.08) : vec2(1.0, 0.5);
+      float tone = 0.78 + 0.4 * st.y, stone = mix(0.93, mix(0.42, tone * (0.92 + 0.1 * st.x), st.x), fd);
+      float strata = 0.76 + 0.44 * pgN(vec2(uv.x * 0.28, uv.y * 1.9 + 1.6 * wob));
+      k = mix(stone, strata, up) * (0.9 + 0.2 * pgN(uv * 0.3)) * 0.93;
+      float dl = (uv.y - y1) / 0.13; k *= 1.0 - 0.3 * exp(-dl * dl) * pgFade(vec2(uv.y * 4.0), 0.3, 1.0);   // 腰巻きの上の影の線
+      float hue = pgH(vec2(st.y * 91.0, 3.0)); tc = mix(vec3(1.0), mix(vec3(1.04, 1.0, 0.93), vec3(0.94, 0.99, 1.05), hue), fd);
+      float mo = (1.0 - st.x) * smoothstep(0.45, 0.7, pgN(uv * 0.45 + 2.0)) * fd; tc = mix(tc, vec3(0.72, 0.9, 0.55), mo * 0.7);
+      tc *= mix(vec3(0.95, 0.96, 1.0), vec3(0.98, 1.02, 1.1), up); CLIFF_NIGHT }`.replace('CLIFF_NIGHT', LOOK14 ? 'k *= 1.0 - 0.16 * uPgNight;' : '');
+  const NB = MAP.bounds ? [MAP.bounds.e[0] + 2.3 - MAP.origin.e, MAP.bounds.e[1] - 2.3 - MAP.origin.e, MAP.origin.n - (MAP.bounds.n[1] - 2.3), MAP.origin.n - (MAP.bounds.n[0] + 2.3)].map(v => v.toFixed(2)) : null; // 崖の内側の面（世界の x0, x1, z0, z1）
+  const NIGHT_GLSL = LOOK14 && NB ? `
+    if (uPgNight > 0.001) { float nIn = step(${NB[0]}, W.x) * step(W.x, ${NB[1]}) * step(${NB[2]}, W.z) * step(W.z, ${NB[3]}), nOut = 1.0 - nIn;
+      float nl = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); vec3 moon = (vec3(nl) + (diffuseColor.rgb - vec3(nl)) * 0.8) * vec3(0.86, 0.99, 1.30);
+      diffuseColor.rgb = mix(diffuseColor.rgb, moon * mix(1.0, 0.72, nOut), uPgNight * mix(0.7, 1.0, nOut)); }` : '';
   const SOFFIT = new Set(['tile', 'ridgeS', 'woodS']);
   // 12/05：朝日の線（旧市街の look-pass.js の SUNLIT_GLSL と同じ考え・同じ値）。dawn-clock.js が window.skySunlit を動かす
   //   （線の高さが鐘ごとに下りてくる・太陽を向いた面だけ・色合いをずらすだけで暗くしない）。寺のページは look-pass.js を読まないので、
@@ -301,7 +326,7 @@
   const ZONE_KIND = { post: 'red', wall: 'plaster', roof: 'roof', stone: 'stone', rock: 'stone', wood: 'wood', ground: 'ground' };
   const ZONE_DRESS = { post: 'red', vermil: 'red', wall: 'plaster', roof: 'roof', ridge: 'roof', stone: 'stone', rockface: 'stone', path: 'stone', wood: 'wood', deck: 'wood', wains: 'wood' };
   const PAT_KIND = { ground: 'gravel', rock: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', wood: 'woodS', post: 'plain' };
-  const PAT_DRESS = { sand: 'sand', path: 'paving', rockface: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', deck: 'planks', moss: 'moss', vermil: 'lacquer', pine: 'needles', ridge: 'ridgeS', wood: 'woodS', rope: 'twist', post: 'plain', wains: 'plain', bark: 'plain', leaf: 'plain', maku: 'plain', inwall: 'plaster', ceil: 'plain', gilt: 'plain', urushi: 'plain', district: 'plain' };
+  const PAT_DRESS = { sand: 'sand', path: 'paving', rockface: LOOK14 ? 'cliff' : 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', deck: 'planks', moss: 'moss', vermil: 'lacquer', pine: 'needles', ridge: 'ridgeS', wood: 'woodS', rope: 'twist', post: 'plain', wains: 'plain', bark: 'plain', leaf: 'plain', maku: 'plain', inwall: 'plaster', ceil: 'plain', gilt: 'plain', urushi: 'plain', district: 'plain' };
   function patchPatterns() {
     const out = { patched: 0 }, seen = new Set(); if (DZ && !DZ_NOISE.value) DZ_NOISE.value = dzNoiseTex();
     const patch = (mat, name, zone) => { const ZN = (zone && ZONES[zone]) || '';
@@ -314,17 +339,18 @@
         if (name === 'stairW') { shader.uniforms.pgStair = { value: mat.userData.pgStair }; shader.fragmentShader = 'uniform vec3 pgStair;\n' + shader.fragmentShader; }
         if (name === 'suji') { shader.uniforms.pgTop = { value: mat.userData.pgTop ?? 3.25 }; shader.fragmentShader = 'uniform float pgTop;\n' + shader.fragmentShader; }
         if (ZN) { shader.uniforms.uDzN = DZ_NOISE; shader.fragmentShader = 'uniform sampler2D uDzN;\n' + shader.fragmentShader; }
+        if (NIGHT_GLSL) { shader.uniforms.uPgNight = NIGHT; shader.fragmentShader = 'uniform float uPgNight;\n' + shader.fragmentShader; }
         if (SUNLIT) { const sun = window.skySunlit ||= { height: { value: 999 }, strength: { value: 0 }, sweep: { value: 0 }, sweepK: { value: 0 } };
           shader.uniforms.townSunH = sun.height; shader.uniforms.townSunK = sun.strength; shader.uniforms.townSweep = sun.sweep; shader.uniforms.townSweepK = sun.sweepK;
           shader.uniforms.townSunDir = { get value() { return window.skySunDir || { x: 1, y: 0.3, z: 0, isVector3: true }; } }; }
         shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec3 vPgW; varying vec3 vPgN;\n' + (SUNLIT ? 'uniform float townSunH, townSunK, townSweep, townSweepK; uniform vec3 townSunDir;\n' : '') + GLSL_LIB + (ZN ? DZ_LIB : '') + '\nvoid main() {')
-          .replace('#include <map_fragment>', `#include <map_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN) * (gl_FrontFacing ? 1.0 : -1.0); float k = 1.0; vec3 tc = vec3(1.0); ${PATTERNS[name]}\n  diffuseColor.rgb *= k * tc; ${ZN} ${SUNLIT || ''} }`);
+          .replace('#include <map_fragment>', `#include <map_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN) * (gl_FrontFacing ? 1.0 : -1.0); float k = 1.0; vec3 tc = vec3(1.0); ${PATTERNS[name]}\n  diffuseColor.rgb *= k * tc; ${ZN} ${NIGHT_GLSL} ${SUNLIT || ''} }`);
         if (SOFFIT.has(name)) shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'void main() {\n  float pgLift = 0.0;')
           .replace('#include <color_fragment>', `#include <color_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN) * (gl_FrontFacing ? 1.0 : -1.0); vec3 c = diffuseColor.rgb; pgSoffit(W, N, c, pgLift); diffuseColor.rgb = c; }`)
           .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * pgLift;');
       };
       const prevKey = mat.customProgramCacheKey && mat.customProgramCacheKey.bind(mat);
-      mat.customProgramCacheKey = () => (prevKey ? prevKey() : '') + `|templePat:${name}${SUNLIT ? ':sun' : ''}${ZN ? ':dz-' + zone : ''}`;
+      mat.customProgramCacheKey = () => (prevKey ? prevKey() : '') + `|templePat:${name}${SUNLIT ? ':sun' : ''}${ZN ? ':dz-' + zone : ''}${NIGHT_GLSL ? ':n14' : ''}`;
       mat.needsUpdate = true; out.patched++;
     };
     for (const b of game.jn || []) { const name = b.templeAged ? 'stairW' : b.templeLook || PAT_KIND[b.templeKind]; if (name && b.mesh) b.mesh.traverse(o => { if (o.isMesh) patch(o.material, name, ZONE_KIND[b.templeKind]); }); }
@@ -626,4 +652,9 @@
   if (Q.get('texture') !== '0') api.textures = patchTextures();
   if (SURF) { try { api.patterns = patchPatterns(); } catch (e) { console.warn('temple patterns skipped', e); } try { api.contact = contactBand(); } catch (e) { console.warn('temple contact skipped', e); } try { api.zipPosts = zipPosts(); } catch (e) { console.warn('temple zip posts skipped', e); } if (!LOOK10) try { api.water = pondWater(); api.waterSteps = waterSteps(api.water); } catch (e) { console.warn('temple water skipped', e); } try { api.roofFeet = roofFeet(); } catch (e) { console.warn('temple roof feet skipped', e); } }
   if (Q.get('ambient') !== '0') api.ambient = startAmbient();
+  // 12/14：寺の夜の空を深い藍に（旧市街の夜の値は青紫で、ノーマルの開始（p 0.18）では朝焼けと混ざって薄紫に明るく見えた）。夜明けの値（END）は同じ＝着く絵は変わらない。
+  //   dawn-clock.js の PRE（このページの中だけの値）を書き換えるだけ。空と霧の色で、光（太陽・環境光・露出）には触らない。?tv=look14 で前。
+  //   skyEase 3：空と霧の色だけ、夜の進み p を p³ で進める（色の混ぜは光の量で線形なので、p 0.18 でも朝焼けが 18% 混ざって明るかった）。日の出まで深く、そのあと一気に明ける。
+  if (LOOK14 && !TV.has('nodawn')) { let n = 0; const t = setInterval(() => { const c = window.skyDawnClock; if (c && c.pre) { Object.assign(c.pre, { haze: 0x4b5794, skyMid: 0x293268, skyTop: 0x0a1030, skyLow: 0x282d54, skyEase: 3 }); api.nightSky = true; clearInterval(t); } else if (++n > 600) clearInterval(t); }, 100); }
+  api.night = LOOK14 ? { of: nightOf, now: () => NIGHT.value } : null;
 })();

@@ -748,6 +748,8 @@
       cquad(c, V(e0, n0, h1), V(e0, n1, h1), V(e1, n1, h1), V(e1, n0, h1), k * 1.06); };
     // 12/06：陰の板（1 回の描画・半透明）。頂点ごとの濃さ（0〜1）。白壁の軒の下・柱の脇などに。?tv=look10 で無し。
     const SHADE = !TV.has('look10') && !TV.has('plainwalls'), shadeBuf = { pos: [], s: [] };
+    // 12/14（本人「白壁・軒下の陰・中門の通路をやってほしい。プレイ中の負荷にも気をつけて」）：白壁の小壁に束・腰長押、陰を濃く、中門の通り抜けを門の中らしく。全部、今ある描画のまとまりに三角形を足すだけ（描画命令は増えない）。?tv=look14 で前。docs/TEMPLE_LOOK_2026-12-14.md
+    const L14 = !TV.has('look14') && SHADE, l14 = { rails: 0, struts: 0, passage: 0 };
     const shadeQuad = (a, b, c, d, sa, sb, sc, sd) => { for (const [p, v] of [[a, sa], [b, sb], [c, sc], [a, sa], [c, sc], [d, sd]]) { shadeBuf.pos.push(p[0], p[1], p[2]); shadeBuf.s.push(v); } };
     // 切妻：g.axis='N' は棟が南北。P(横, 縦, 高さ) で向きをそろえる（横＝棟に直角、縦＝棟の向き）。
     const finials = [], glowAt = [], poolAt = [];
@@ -993,11 +995,18 @@
         if (SHADE) { const g = topUnder(m[0] + oe * 0.3, m[1] + on * 0.3, eave - 0.9); if (g < base - 0.1) F('stone', g, base, 0.05); } // 12/06：池の中に立つ壁（弁天堂）は水の中まで石の土台（白い漆喰が水に浸かって見えた）
         const band = H > 2.8 ? base + Math.max(1.95, H * 0.62) : null;
         if (band != null) { const y = band; F('post', y, y + 0.17, 0.06); quad('post', V(a[0] + oe * 0.06, a[1] + on * 0.06, y + 0.17), V(b[0] + oe * 0.06, b[1] + on * 0.06, y + 0.17), V(b[0], b[1], y + 0.17), V(a[0], a[1], y + 0.17)); }
+        // 12/14：白い 1 間が「無地の板」に見えた。窓・扉は塗らない決まり（本物の入口と紛れる）なので、木組みだけ足す：
+        //   腰板の上に腰長押（朱の細い横木）、内法長押の無い低い壁（上の層の壁など）には貫を 1 本、小壁（長押・貫の上）のまんなかに間斗束（朱の束＋木の斗）。壁から 5〜6 cm（柱と同じ・体は届かない）。
+        if (L14) { const Lb = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / (Lb || 1), uy = (b[1] - a[1]) / (Lb || 1);
+          const Fp = (k, t0, t1, y0, y1, o) => quad(k, V(a[0] + ux * t0 + oe * o, a[1] + uy * t0 + on * o, y0), V(a[0] + ux * t1 + oe * o, a[1] + uy * t1 + on * o, y0), V(a[0] + ux * t1 + oe * o, a[1] + uy * t1 + on * o, y1), V(a[0] + ux * t0 + oe * o, a[1] + uy * t0 + on * o, y1));
+          if (H > 2.2) { F('post', base + 0.95, base + 1.05, 0.05); l14.rails++; }
+          const rail = band != null ? band + 0.17 : (H > 2.2 ? null : base + H * 0.56 + 0.1); if (band == null && rail != null) { F('post', rail - 0.1, rail, 0.05); l14.rails++; }
+          if (rail != null && top - rail > 0.5 && Lb > 1.1) { const c = Lb / 2; Fp('post', c - 0.07, c + 0.07, rail, top - 0.15, 0.05); Fp('wood', c - 0.19, c + 0.19, top - 0.15, top, 0.055); l14.struts++; } }
         // 12/06 仕上げ：白壁の陰（軒の下・柱の脇・長押の下・腰板の上に、柔らかい暗がり）。真っ白な一枚の板に見えた。?tv=look10 で前。
         if (SHADE) { const lo = H > 2.2 ? base + 0.95 : base + 0.28, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / (L || 1), uy = (b[1] - a[1]) / (L || 1), o = 0.014;
           const Pt = (t, y) => V(a[0] + ux * t + oe * o, a[1] + uy * t + on * o, y);
           const S4 = (t0, t1, y0, y1, s00, s10, s11, s01) => shadeQuad(Pt(t0, y0), Pt(t1, y0), Pt(t1, y1), Pt(t0, y1), s00, s10, s11, s01);
-          S4(0, L, top - 1.1, top, 0, 0, 1, 1);                                                 // 軒の下（頭貫の下）
+          S4(0, L, top - (L14 ? Math.min(1.7, H * 0.55) : 1.1), top, 0, 0, 1, 1);                 // 軒の下（頭貫の下）。12/14：1.1 → 1.7 m まで（軒の影が壁に落ちて見える深さ）
           if (band != null) S4(0, L, band - 0.32, band, 0, 0, 0.7, 0.7);                         // 内法長押の下
           S4(0, L, lo, lo + 0.35, 0.6, 0.6, 0, 0);                                               // 腰板の上（はね返りの汚れ）
           const pw = Math.min(0.42, L * 0.22); if (postA) S4(0, pw, lo, top, 0.8, 0, 0, 0.8); if (postB) S4(L - pw, L, lo, top, 0, 0.8, 0.8, 0); } };
@@ -1009,6 +1018,16 @@
         for (let i = 1; i < kn; i++) { const n = b.n0 + ln * i / kn; post(b.e0, n, -1, 0, b.eave); post(b.e1, n, 1, 0, b.eave); }
         const y0 = b.eave - 0.34, y1 = b.eave - 0.1, o = 0.05; prism('post', b.e0 - o, b.e1 + o, b.n0 - o, b.n1 + o, y0, y1);
         if (DIST && inGold((b.e0 + b.e1) / 2, (b.n0 + b.n1) / 2)) { cband(GILT1, b.e0 - o - 0.008, b.e1 + o + 0.008, b.n0 - o - 0.008, b.n1 + o + 0.008, y0 - 0.005, y0 + 0.055); cband(GILT1, b.e0 - o - 0.008, b.e1 + o + 0.008, b.n0 - o - 0.008, b.n1 + o + 0.008, y1 - 0.045, y1 + 0.005); } } // 長押の上下の金の線
+      // (2a) 12/14：中門の通り抜け（開幕の正面の軸。両側が白い壁・上が無地の板で「白いトンネル」に見えた）。壁に 1 間ずつの柱・腰板・腰長押・内法長押・間斗束と陰、
+      //   天井に化粧垂木（軒裏と同じ塗り）と虹梁 3 本。柱は壁から 7 cm・虹梁は天井から 14 cm（頭上 3.06 m）。当たり・経路は同じ。窓・扉・くぼみは描かない。
+      if (L14) { const cw = byId('chumon-w'), ce = byId('chumon-e'), ct = byId('chumon-top');
+        if (cw && ce && ct && ct.h0 > 2.6) { const n0 = ct.n0, n1 = ct.n1, ceil = ct.h0, kb = Math.max(1, Math.round((n1 - n0) / 2));
+          for (const [face, d] of [[cw.e1, 1], [ce.e0, -1]]) { const f0 = Math.min(face, face + d * 0.07), f1 = Math.max(face, face + d * 0.07);
+            for (let i = 0; i < kb; i++) bay([face, n0 + (n1 - n0) * i / kb], [face, n0 + (n1 - n0) * (i + 1) / kb], d, 0, ceil + 0.34, true);
+            for (let i = 0; i <= kb; i++) { const n = Math.min(n1 - 0.14, Math.max(n0 + 0.14, n0 + (n1 - n0) * i / kb)); block1('post', f0, f1, n - 0.13, n + 0.13, -0.05, ceil - 0.2); }
+            block1('post', f0, f1, n0, n1, ceil - 0.2, ceil - 0.01); l14.passage++; }
+          const c = ceil - 0.012; quad('wood', V(cw.e1, n0, c), V(ce.e0, n0, c), V(ce.e0, n1, c), V(cw.e1, n1, c));
+          for (let i = 0; i < 3; i++) { const n = n0 + (n1 - n0) * (i + 0.5) / 3; block1('post', cw.e1, ce.e0, n - 0.1, n + 0.1, ceil - 0.14, ceil - 0.012); } } }
       // (2b) v12 下屋（僧房・経蔵の脇の 3.5 m の台）：木の色の箱に見えた。白壁・瓦の色の上面・軒の出・柱にする（当たりは箱のまま）。
       for (const r of S) if (/-(low|eave)$/.test(r.id) && r.kind === 'wood' && /下屋/.test(r.part || '')) { if (r.block && r.block.mesh) r.block.mesh.visible = false;
         prism('wall', r.e0, r.e1, r.n0, r.n1, -0.05, r.h1); quad('roof', V(r.e0, r.n0, r.h1 + 0.012), V(r.e0, r.n1, r.h1 + 0.012), V(r.e1, r.n1, r.h1 + 0.012), V(r.e1, r.n0, r.h1 + 0.012));
@@ -1703,11 +1722,12 @@
       if (!buf[k].pos.length) continue; const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(buf[k].pos), 3)); geo.setAttribute('normal', new Float32Attribute(new Float32Array(buf[k].nor), 3));
       const m = k === 'roof' ? new Standard({ color: COLORS.roof, roughness: 0.85, side: 2 }) : k === 'wall' ? new Standard({ color: COLORS.wall, roughness: 0.95, side: 2 }) : mat;
       const mesh = new Mesh(geo, m); mesh.name = 'temple-dress-' + k; game.ue.add(mesh); }
+    MAP.look14 = L14 ? l14 : null;
     if (shadeBuf.pos.length) { const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(shadeBuf.pos), 3)); geo.setAttribute('aShade', new Float32Attribute(new Float32Array(shadeBuf.s), 1));
       const mat = new game.Geom.Basic({ color: 0x3b2c2a, transparent: true, depthWrite: false, side: 2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aShade; varying float vShade;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShade = aShade;');
-        sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vShade;\nvoid main() {').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= 0.6 * pow(vShade, 1.4);'); };
-      mat.customProgramCacheKey = () => 'temple-wallshade-v1';
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vShade;\nvoid main() {').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= ' + (L14 ? '0.8 * pow(vShade, 1.15)' : '0.6 * pow(vShade, 1.4)') + ';'); };
+      mat.customProgramCacheKey = () => 'temple-wallshade-v' + (L14 ? 2 : 1);
       const mesh = new Mesh(geo, mat); mesh.name = 'temple-wall-shade'; mesh.renderOrder = 1; mesh.castShadow = mesh.receiveShadow = false; game.ue.add(mesh); }
     // v18：夜の灯り。提灯・灯籠のまわりに柔らかい光の輪（縦 2 枚・横 1 枚の板を十字に組んだもの。全部で 1 回の描画）。
     //   明るさは空に見えている夜の進み（dawn-clock.js の progress）で決める：夜は強く、朝焼けで消える。時計が無いとき（ホーム・?tv=nodawn）は出さない。

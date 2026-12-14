@@ -156,8 +156,13 @@
     }
 
     // The dome is the same three-stop gradient look-pass.js paints, written for an in-between palette.
-    function paintDome(p) {
+    // 12/14: PRE.skyEase (a map may set it; the temple does, temple-dress.js) bends the SKY's progress only: p -> p^ease.
+    // The blends are linear in light, so at p = .18 (Normal's start) 18% of the dawn already made the night sky a pale
+    // lavender. With ease 2 the dome and the haze stay deep until the sunrise and then open quickly. Unset = as before.
+    const skyP = p => (PRE.skyEase ? Math.pow(p, PRE.skyEase) : p);
+    function paintDome(p0) {
       if (!dome) return;
+      const p = skyP(p0);
       const color = dome.geometry.attributes.color, position = dome.geometry.attributes.position;
       const haze = blend(PRE.haze, END.haze, p), mid = blend(PRE.skyMid, END.skyMid, p), top = blend(PRE.skyTop, END.skyTop, p);
       const low = blend(PRE.skyLow, END.skyLow, p), mix = new Color();
@@ -186,7 +191,7 @@
       cssSide = css('--dawn-sx', (50 + 50 * Math.max(-1.2, Math.min(1.2, x))).toFixed(0) + '%', cssSide);
     }
     function apply(p) {
-      const haze = blend(PRE.haze, END.haze, p);
+      const haze = blend(PRE.haze, END.haze, skyP(p));
       scene.background?.copy?.(haze); scene.fog?.color.copy(haze);
       // the sun: moonlight until the crest, then the sunrise comes in low and gold and climbs to the plain dawn
       const R = PRE.rise, up = smooth(R.p - R.width[0], R.p + R.width[1], p), after = smooth(R.p, 1, p), rad = Math.PI / 180;
@@ -198,7 +203,7 @@
       // town had neither, 14% near-black in a fixed view), then hands over to the sun
       window.skyAmbient = lerp(PRE.ambient, lerp(R.ambient, END.ambient, after), up);
       if (renderer) renderer.toneMappingExposure = lerp(PRE.exposure, lerp(R.exposure, END.exposure, after), up);
-      const tint = PRE.far.map(v => lerp(v, 1, p));
+      const tint = PRE.far.map(v => lerp(v, 1, skyP(p)));
       for (const mesh of [window.skyFarScenery?.mesh, window.skyTownFoundation?.mesh]) mesh?.material?.color?.setRGB(...tint);
       const lights = window.skyFarScenery?.lights;
       if (lights) { const k = 1 - smooth(PRE.lights[0], PRE.lights[1], p); lights.material.opacity = k; lights.visible = k > .01; }

@@ -1,10 +1,10 @@
 name: Temple districts change the look only
 on:
   pull_request:
-    paths: ['temple-world.js', 'temple-dress.js', 'temple.html', 'bench/temple-districts*', 'tools/temple/harness.cjs', '.github/workflows/temple-districts.yml']
+    paths: ['temple-world.js', 'temple-dress.js', 'temple.html', 'bench/temple-districts*', 'bench/temple-look14*', 'dawn-clock.js', 'tools/temple/harness.cjs', '.github/workflows/temple-districts.yml']
   push:
     branches: [main]
-    paths: ['temple-world.js', 'temple-dress.js', 'temple.html', 'bench/temple-districts*', 'tools/temple/harness.cjs', '.github/workflows/temple-districts.yml']
+    paths: ['temple-world.js', 'temple-dress.js', 'temple.html', 'bench/temple-districts*', 'bench/temple-look14*', 'dawn-clock.js', 'tools/temple/harness.cjs', '.github/workflows/temple-districts.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,3 +27,5 @@ jobs:
           fi
       - name: Districts keep the collision data, add one mesh, and do not darken or wash out the night views
         run: node bench/temple-districts-browser.cjs
+      - name: The 12/14 look pass (night grade, cliff, wall framing, middle gate) keeps the collision data and the draw calls
+        run: node bench/temple-look14-browser.cjs

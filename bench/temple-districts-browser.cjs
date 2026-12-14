@@ -40,7 +40,8 @@ async function measure(query) {
 (async () => {
   const on = dataHash(false), off = dataHash(true); delete process.env.TEMPLE_DISTRICTS;
   assert.equal(on[1], off[1], '当たり・仕掛けのデータは、既定と ?districts=0 で同じ'); assert.ok(on[2] && !off[2], '既定で区域の表があり、?districts=0 では無い');
-  const a = await measure(''), b = await measure('&districts=0');
+  // 12/14：夜の色（temple-dress.js の NIGHT。面を青へ寄せる）が入ると、(5) の「瓦の色＝青い画素」の見分けが地面や壁まで拾う。区域の検査は夜の色を外して（?tv=look14）比べる。夜の色は bench/temple-look14-browser.cjs が見る。
+  const a = await measure('&tv=look14'), b = await measure('&districts=0&tv=look14');
   assert.deepEqual(a.errors, [], 'エラーなし（既定）: ' + a.errors.join(' | ')); assert.deepEqual(b.errors, [], 'エラーなし（?districts=0）: ' + b.errors.join(' | '));
   assert.ok(a.r.mesh >= 1 && a.r.mesh <= 6, '飾りは 6 つまでの区画: ' + a.r.mesh); assert.ok(a.r.tris > 3000 && a.r.tris <= TRI_LIMIT, `飾りの三角形 ${a.r.tris}（上限 ${TRI_LIMIT}）`);
   assert.ok(a.r.stat && a.r.stat.candles >= 60 && a.r.stat.bells >= 8 && a.r.stat.graves >= 30, '蝋燭・風鐸・墓がある: ' + JSON.stringify(a.r.stat));
