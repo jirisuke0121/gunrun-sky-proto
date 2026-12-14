@@ -11,8 +11,9 @@ const spawn = tower ? {x:34.75,y:secondFloor ? 7.61 : 13.61,z:.95} : {x:5.75,y:3
 
 async function check(touch) {
   const { page, context, close, errors } = await open({
-    query: standard ? '&paraglider=0&channel=dev&qa=1'
-      : '&' + (tower ? 'pagodaVent' : 'kodoVent') + '=1&paraglider=0&channel=dev&qa=1' + (secondFloor ? '&ventFloor=2' : ''),
+    // 同じ始点へ何度も置き直して近道を繰り返す検査なので、戻りの先回り（12/13、追手が落ちてくる）は切る。
+    query: standard ? '&paraglider=0&channel=dev&qa=1&returnRush=0'
+      : '&' + (tower ? 'pagodaVent' : 'kodoVent') + '=1&paraglider=0&channel=dev&qa=1&returnRush=0' + (secondFloor ? '&ventFloor=2' : ''),
     touch,
     viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 720 }
   });
