@@ -757,6 +757,7 @@
     const RENJI = L14 && !TV.has('norenji'); let noWin = false;
     // 12/14 その 3（本人「6〜11 も同様に進めて」）：堂の中・木・池・屋根・雲・動く物。?tv=look15 で前。docs/TEMPLE_LOOK_2026-12-14.md の 8 章〜
     const L15 = L14 && !TV.has('look15'), l15 = { gables: 0, flags: 0, spill: 0, poles: [], indoor: [] };
+    const L17 = L15 && !TV.has('look16') && !TV.has('look17'), l17 = { sugi: 0, tall: 0, gaps: 0, domes: 0, shinboku: 0 }; // 12/14 その 5（7 の残り）：木の形と並び。?tv=look17 で前
     const shadeQuad = (a, b, c, d, sa, sb, sc, sd) => { for (const [p, v] of [[a, sa], [b, sb], [c, sc], [a, sa], [c, sc], [d, sd]]) { shadeBuf.pos.push(p[0], p[1], p[2]); shadeBuf.s.push(v); } };
     // 切妻：g.axis='N' は棟が南北。P(横, 縦, 高さ) で向きをそろえる（横＝棟に直角、縦＝棟の向き）。
     const finials = [], glowAt = [], poolAt = [];
@@ -921,7 +922,10 @@
           const e = ce + de, n = cn + dn, k = 9, rim = [];
           for (let i = 0; i < k; i++) { const a = q * 0.7 + i / k * Math.PI * 2, j = 0.8 + 0.35 * hs(q, i); rim.push(V(e + Math.cos(a) * rx * j, n + Math.sin(a) * rz * j, y + (hs(q + 9, i) - 0.5) * 0.3)); }
           /* 12/14 その 3（7）：葉むらが平たい板に見えた → 上を高く・下もふくらませる（下は頭の上 1.95 m を割らない） */ const up = L15 ? th * 1.9 : th, dn2 = L15 ? Math.min(th * 0.95, Math.max(th * 0.45, y - (tree.h1 + 1.97))) : th * 0.45;
-          const T = V(e, n, y + up), B = V(e, n, y - dn2); for (let i = 0; i < k; i++) { const a = rim[i], b = rim[(i + 1) % k]; tri('leaf', a, b, T); tri('leaf', b, a, B); }
+          const T = V(e, n, y + up), B = V(e, n, y - dn2);
+          if (L17) { /* 12/14 その 5：ひし形 → 肩のあるドーム（縁の内側・上に 2 周め） */ l17.shinboku++; const sh = rim.map((p, i) => { const a = q * 0.7 + i / k * Math.PI * 2 + 0.35, j = 0.58 + 0.12 * hs(q + 3, i); return V(e + Math.cos(a) * rx * j, n + Math.sin(a) * rz * j, y + up * 0.62); });
+            for (let i = 0; i < k; i++) { const i2 = (i + 1) % k; tri('leaf', sh[i], sh[i2], T); quad('leaf', rim[i], rim[i2], sh[i2], sh[i]); tri('leaf', rim[i2], rim[i], B); } }
+          else for (let i = 0; i < k; i++) { const a = rim[i], b = rim[(i + 1) % k]; tri('leaf', a, b, T); tri('leaf', b, a, B); }
           if (Math.hypot(de, dn) > 0.5) { const w = 0.08, y0 = Math.max(tree.h1 + 1.95, Math.min(y - 0.9, 14.0)); quad('bark', V(ce - w, cn, y0), V(ce + w, cn, y0), V(e + w, n, y - 0.25), V(e - w, n, y - 0.25)); quad('bark', V(ce, cn - w, y0), V(ce, cn + w, y0), V(e, n + w, y - 0.25), V(e, n - w, y - 0.25)); } });
         // 注連縄と紙垂（幹のまわり。幹の当たりの 8 cm 外。人は当たりから 0.3 m で止まるので体に掛からない）
         const g0 = Math.max(0, ...MAP.solids.filter(q => q.h1 <= 5 && tree.e1 + 1 > q.e0 && tree.e1 + 1 < q.e1 && cn > q.n0 && cn < q.n1).map(q => q.h1)), ry = g0 + 2.1, o = 0.09, R = [[tree.e0 - o, tree.n0 - o], [tree.e1 + o, tree.n0 - o], [tree.e1 + o, tree.n1 + o], [tree.e0 - o, tree.n1 + o]];
@@ -1564,36 +1568,54 @@
             for (let j = 0; j < nl; j++) { const t = 0.42 + 0.58 * (j + hsp(be + j, bn, sd + 7)) / nl, p = P(t), az = hsp(be, bn + j, sd + 8) * 6.283, L = (0.85 + 0.6 * hsp(be + j, bn + j, sd + 9)) * (1.3 - 0.5 * t), w = L * 0.24, dx = Math.cos(az), dy = Math.sin(az);
               const lc = SASA[Math.floor(hsp(be + j, bn - j, sd + 11) * 4)], root = V(p[0], p[1], p[2]), tip = V(p[0] + dx * L, p[1] + dy * L, p[2] - 0.3 * L), ma = V(p[0] + dx * L * 0.5 - dy * w, p[1] + dy * L * 0.5 + dx * w, p[2] + 0.08 * L), mb = V(p[0] + dx * L * 0.5 + dy * w, p[1] + dy * L * 0.5 - dx * w, p[2] + 0.08 * L);
               ctri(lc, root, ma, tip, 1.05); ctri(lc, root, tip, mb, 0.85); } } };
-        const blob = (c, e, n, h, r, ry, sd) => { const k = 7, top = V(e, n, h + ry), bot = V(e, n, h - ry * 0.7), rim = i => { const a = (i % k) / k * 6.283 + sd, q = r * (0.8 + 0.35 * hsp(e + (i % k), n, sd)); return V(e + Math.cos(a) * q, n + Math.sin(a) * q, h + (hsp(e, n + (i % k), sd) - 0.5) * ry * 0.5); };
+        // 12/14 その 5：葉むらを丸く（前は縁 1 周＋上下の頂点＝平たいひし形で「赤い板・傘」に見えた）→ 縁を上下 2 周にしてドーム形・上の面を明るく。
+        const dome = (c, e, n, h, r, ry, sd) => { const k = 5, top = V(e, n, h + ry * 1.15), bot = V(e, n, h - ry * 0.55); l17.domes++;
+          const ring = (q0, y, o) => i => { const a = (i % k) / k * 6.283 + sd + o, q = r * q0 * (0.82 + 0.3 * hsp(e + (i % k), n + o, sd)); return V(e + Math.cos(a) * q, n + Math.sin(a) * q, h + y * ry + (hsp(e, n + (i % k), sd + o) - 0.5) * ry * 0.25); };
+          const up = ring(0.66, 0.72, 0.5), lo = ring(1, -0.05, 0);
+          for (let i = 0; i < k; i++) { ctri(c, up(i), up(i + 1), top, 1.12 + 0.12 * hsp(i, sd, e)); cquad(c, lo(i), lo(i + 1), up(i + 1), up(i), 0.9 + 0.14 * hsp(i + 7, sd, e)); ctri(c, lo(i + 1), lo(i), bot, 0.6); } };
+        const blob = (c, e, n, h, r, ry, sd) => { if (L17) return dome(c, e, n, h, r * 0.92, ry * 1.2, sd); const k = 7, top = V(e, n, h + ry), bot = V(e, n, h - ry * 0.7), rim = i => { const a = (i % k) / k * 6.283 + sd, q = r * (0.8 + 0.35 * hsp(e + (i % k), n, sd)); return V(e + Math.cos(a) * q, n + Math.sin(a) * q, h + (hsp(e, n + (i % k), sd) - 0.5) * ry * 0.5); };
           for (let i = 0; i < k; i++) { ctri(c, rim(i), rim(i + 1), top, 0.94 + 0.16 * hsp(i, sd, e)); ctri(c, rim(i + 1), rim(i), bot, 0.66); } };
         // 紅葉 1 本（12/10 夜 3：前は平たい塊 3 つで「赤い傘・きのこ」に見えた）：幹と枝 2 本、その上に丸い葉むらを 6 つ（中央に 1・まわりに 5。高さと大きさをずらす）。
         const maple = (e, n, h0, s, sd) => { const a = hsp(e, n, sd + 21) * 6.283, pick = i => MOMIJI[Math.floor(hsp(e + i, n, sd + 20) * 5)];
           cbox(BARKC, e - 0.14, e + 0.14, n - 0.14, n + 0.14, h0 - 0.6, h0 + 2.1 * s);
           for (const d of [0.6, 3.5]) { const be = e + Math.cos(a + d) * 0.7 * s, bn = n + Math.sin(a + d) * 0.7 * s; cbox(BARKC, be - 0.07, be + 0.07, bn - 0.07, bn + 0.07, h0 + 1.5 * s, h0 + 2.5 * s, 0.85); }
           blob(pick(0), e, n, h0 + 3.55 * s, 1.25 * s, 0.95 * s, 1);
-          for (let i = 0; i < 5; i++) { const b = a + i * 1.257 + (hsp(e, n + i, sd + 22) - 0.5) * 0.5, d = (1.15 + 0.35 * hsp(e + i, n, sd + 23)) * s, r = (0.85 + 0.3 * hsp(n, e + i, sd + 24)) * s;
+          /* 12/14 その 5：丸い葉むらは三角形が増えるので、まわりは 5 → 4 つ（少し大きく）。飾りの上限 16,000 を守る */ for (let i = 0, m = L17 ? 4 : 5; i < m; i++) { const b = a + i * (6.283 / m) + (hsp(e, n + i, sd + 22) - 0.5) * 0.5, d = (1.15 + 0.35 * hsp(e + i, n, sd + 23)) * s, r = (0.85 + 0.3 * hsp(n, e + i, sd + 24)) * s * (L17 ? 1.1 : 1);
             blob(pick(i + 1), e + Math.cos(b) * d, n + Math.sin(b) * d, h0 + (2.55 + 0.55 * hsp(e + i, n + i, sd + 25)) * s, r, r * 0.78, i + 2); } };
         const ctiers = (c, e, n, h0, r, ht) => { const k = 7, rot = hsp(e, n, 1) * 6.28; for (let t = 0; t < 3; t++) { const yb = h0 + ht * [0.1, 0.36, 0.6][t], yt = h0 + ht * [0.56, 0.8, 1.0][t], rr = r * [1.0, 0.74, 0.48][t];
           const tip = V(e + (hsp(e, n, t + 5) - 0.5) * 0.3 * r, n + (hsp(n, e, t + 5) - 0.5) * 0.3 * r, yt);
           const rim = Array.from({ length: k }, (_, i) => { const a = rot + i / k * Math.PI * 2 + t * 0.45, q = rr * (0.72 + 0.4 * hsp(e + i, n + t, 3)); return V(e + Math.cos(a) * q, n + Math.sin(a) * q, yb - hsp(e, n + i, t) * 0.08 * ht); });
           for (let i = 0; i < k; i++) ctri(c, rim[i], rim[(i + 1) % k], tip, 0.85 + 0.3 * hsp(i, t, e)); } };
-        const cone = (e, n, h0, r, ht) => { if (SURF) return tiers(e, n, h0, r, ht); const k = 7; for (let i = 0; i < k; i++) { const a0 = i / k * Math.PI * 2, a1 = (i + 1) / k * Math.PI * 2; tri('pine', V(e + Math.cos(a0) * r, n + Math.sin(a0) * r, h0), V(e + Math.cos(a1) * r, n + Math.sin(a1) * r, h0), V(e, n, h0 + ht)); } };
+        // 12/14 その 5（7 の残り）：杉。3 段の円錐は同じ形・同じ高さの「クリスマスツリーの列」に見えた → 細く高く（幅 0.62 倍・高さ 1.25〜2.1 倍）・枝の段を 5 つ（縁は垂れる）・下 2 割は幹を見せる・1 本ごとに高さを変える。
+        //   南の山門の正面（E 26〜46・N<4＝開幕の滑空の軸）は高くしない。当たりなし（崖の外）。
+        const sugi = (e, n, h0, r, ht, trunk) => { const south = n < 4 && e > 26 && e < 46, hv0 = south ? 1 : 1.25 + 0.85 * Math.pow(hsp(e, n, 51), 2), /* 高さの上限 13 m・北（日の出の側）は 9.5 m＝前の一番高い杉と同じ */ H = Math.max(ht, Math.min(ht * hv0, n > 58 ? 9.5 : 13)), hv = H / ht, R = r * 0.62 * (0.9 + 0.25 * hsp(n, e, 52)), k = 6, rot = hsp(e, n, 1) * 6.28;
+          const le = (hsp(e, n, 53) - 0.5) * 0.07 * H, ln = (hsp(n, e, 54) - 0.5) * 0.07 * H; l17.sugi++; if (hv > 1.7) l17.tall++;
+          if (trunk) { const w = 0.11 + 0.02 * hv; prism('bark', e - w, e + w, n - w, n + w, h0 - 0.5, h0 + H * 0.3); }
+          for (let t = 0; t < 5; t++) { const f0 = [0.2, 0.36, 0.52, 0.67, 0.81][t], f1 = [0.52, 0.66, 0.8, 0.92, 1][t], rr = R * [1, 0.88, 0.72, 0.54, 0.36][t], ce = e + le * f0, cn = n + ln * f0;
+            const tip = V(e + le * f1, n + ln * f1, h0 + H * f1);
+            const rim = Array.from({ length: k }, (_, i) => { const a = rot + i / k * Math.PI * 2 + t * 0.52, q = rr * (0.74 + 0.4 * hsp(e + i, n + t, 3)); return V(ce + Math.cos(a) * q, cn + Math.sin(a) * q, h0 + H * f0 - (0.03 + 0.05 * hsp(e, n + i, t)) * H); });
+            for (let i = 0; i < k; i++) tri('pine', rim[i], rim[(i + 1) % k], tip); } };
+        // 並び：等間隔の 1 列が「お盆の縁」に見えた → 9 m ほどの波で、木立のかたまりと切れ目（雲が見える）を作る。
+        const grove = (e, n) => 0.5 + 0.5 * Math.sin(e * 0.21 + Math.sin(n * 0.13) * 1.7) * Math.cos(n * 0.19 + Math.sin(e * 0.11) * 1.3);
+        const cone = (e, n, h0, r, ht, trunk) => { if (L17) return sugi(e, n, h0, r, ht, trunk); if (SURF) return tiers(e, n, h0, r, ht); const k = 7; for (let i = 0; i < k; i++) { const a0 = i / k * Math.PI * 2, a1 = (i + 1) / k * Math.PI * 2; tri('pine', V(e + Math.cos(a0) * r, n + Math.sin(a0) * r, h0), V(e + Math.cos(a1) * r, n + Math.sin(a1) * r, h0), V(e, n, h0 + ht)); } };
         for (const r of S) if (/^cliff/.test(r.id) && !r.hidden) { const long = r.e1 - r.e0 > r.n1 - r.n0, L = long ? r.e1 - r.e0 : r.n1 - r.n0, n = Math.floor(L / 3.2);
           for (let i = 0; i < n; i++) { const t = (i + 0.5 + (rnd() - 0.5) * 0.5) / n, e = long ? r.e0 + L * t : (r.e0 + r.e1) / 2, nn = long ? (r.n0 + r.n1) / 2 : r.n0 + L * t;
             const out = long ? (r.n0 < 10 ? -1.6 : 1.6) : (r.e0 < 0 ? -1.6 : 1.6), sz = 0.8 + rnd() * 0.6;
             // 12/05（B4）：手前の列に切れ目（2 割）と大きさのばらつき。乱数の列（rnd）は前と同じ回数だけ引く（後の飾りの位置を変えない）。
-            const gap = STAG && hsp(e, nn, 11) < 0.2, s1 = STAG ? sz * (0.85 + 0.35 * hsp(nn, e, 12)) : sz;
+            const gv = L17 ? grove(e, nn) : 1, gap = STAG && (hsp(e, nn, 11) < 0.2 || (gv < 0.3 && treeKind(e, nn) === 0)), s1 = STAG ? sz * (0.85 + 0.35 * hsp(nn, e, 12)) : sz;
             const tk = treeKind(e, nn), inE = long ? 0 : -Math.sign(out), inN = long ? -Math.sign(out) : 0, fe = long ? e : e + out, fn = long ? nn + out : nn;
             if (tk === 1) { bamboo(fe, fn, r.h1 - 0.3, 1, inE, inN); if (hsp(e, nn, 37) < 0.5) bamboo(fe - inE * 1.5 + inN * 1.6, fn - inN * 1.5 + inE * 1.6, r.h1 - 0.5, 4, inE, inN); }
             else if (tk === 2 && !gap && hsp(e, nn, 31) < 0.62) maple(fe, fn, r.h1 - 0.3, 0.8 + 0.4 * hsp(nn, e, 32), 5);
             else
-            if (!gap) { cone(long ? e : e + out, long ? nn + out : nn, r.h1 - 0.4, 1.6 * s1, 5.5 * s1); prism(SURF ? 'bark' : 'wood', (long ? e : e + out) - 0.15, (long ? e : e + out) + 0.15, (long ? nn + out : nn) - 0.15, (long ? nn + out : nn) + 0.15, r.h1 - 0.5, r.h1 + 0.6); }
+            if (L17 && gap) l17.gaps++;
+            if (!gap && L17) { const o2 = out * (1 + 0.9 * hsp(nn, e, 55)); cone(long ? e : e + o2 - out, long ? nn + o2 : nn, r.h1 - 0.4, 1.6 * s1, 5.5 * s1, true); }
+            else if (!gap) { cone(long ? e : e + out, long ? nn + out : nn, r.h1 - 0.4, 1.6 * s1, 5.5 * s1); prism(SURF ? 'bark' : 'wood', (long ? e : e + out) - 0.15, (long ? e : e + out) + 0.15, (long ? nn + out : nn) - 0.15, (long ? nn + out : nn) + 0.15, r.h1 - 0.5, r.h1 + 0.6); }
             if (STAG) { // 奥の列：半分ずらして 3.4〜5.2 m 外、根もとを下げて（斜面を下る木立に見せる・根は霧に沈む）。ときどき 6.5 m 外に高い杉。幹は葉に隠れるので作らない。
               const sg = Math.sign(out), t2 = t + 0.5 / n, e2 = long ? r.e0 + L * t2 : e, n2 = long ? nn : r.n0 + L * t2, d2 = 3.4 + 1.8 * hsp(e2, n2, 13), s2 = 0.9 + 0.7 * hsp(n2, e2, 14);
               if (tk === 1) { if (t2 < 1) bamboo(long ? e2 : e2 + sg * d2, long ? n2 + sg * d2 : n2, r.h1 - 0.6 - 0.25 * d2, 2, inE, inN, 1.15); if (hsp(e, nn, 16) < 0.35) bamboo(long ? e : e + sg * 6.5, long ? nn + sg * 6.5 : nn, r.h1 - 2.2, 3, inE, inN, 1.35); }
               else {
-              if (t2 < 1 && hsp(e2, n2, 15) > 0.12) cone(long ? e2 : e2 + sg * d2, long ? n2 + sg * d2 : n2, r.h1 - 0.6 - 0.25 * d2, 1.6 * s2, 5.5 * s2);
-              if (hsp(e, nn, 16) < 0.22) { const s3 = 1.5 + 0.4 * hsp(e, nn, 17); cone(long ? e : e + sg * 6.5, long ? nn + sg * 6.5 : nn, r.h1 - 2.2, 1.5 * s3, 5.5 * s3); }
+              if (t2 < 1 && hsp(e2, n2, 15) > (L17 ? 0.12 + 0.5 * Math.max(0, 0.45 - gv) : 0.12)) cone(long ? e2 : e2 + sg * d2, long ? n2 + sg * d2 : n2, r.h1 - 0.6 - 0.25 * d2, 1.6 * s2, 5.5 * s2);
+              if (hsp(e, nn, 16) < (L17 ? 0.1 + 0.4 * gv : 0.22)) { const s3 = 1.5 + 0.4 * hsp(e, nn, 17); cone(long ? e : e + sg * 6.5, long ? nn + sg * 6.5 : nn, r.h1 - 2.2, 1.5 * s3, 5.5 * s3); }
               if (tk === 2 && hsp(nn, e, 33) < 0.3) maple(long ? e2 : e2 + sg * (d2 + 2.6), long ? n2 + sg * (d2 + 2.6) : n2, r.h1 - 1.6, 1.0 + 0.4 * hsp(e2, n2, 34), 6);
               if (tk === 3) { const s4 = 1.9 + 0.7 * hsp(e, nn, 35), d4 = 8.2 + 2.2 * hsp(nn, e, 36); ctiers(DEEPC, long ? e2 : e2 + sg * d4, long ? n2 + sg * d4 : n2, r.h1 - 2.6, 1.55 * s4, 5.6 * s4); } } } } }
       }
@@ -1797,7 +1819,7 @@
         const o = outside(ce, cn); if (o < 11 || o > 85) continue; if (MASS.some(([me, mn, re, rn]) => Math.pow((ce - me) / re, 2) + Math.pow((cn - mn) / rn, 2) < 0.9)) continue;
         const north = cn > IN1, s = 0.8 + 0.7 * h3(i, 3, 63), ht = (north ? 2.2 : 3.2) * s + 0.02 * o;                                                       // 北（日の昇る側）は低く
         puff(ce, cn, 9.4, 7.5 * s, 6 * s, ht); puff(ce + 5.5 * s * (h3(i, 4, 64) - 0.5) * 2, cn + 4.5 * s * (h3(i, 5, 65) - 0.5) * 2, 9.4, 5 * s, 4.4 * s, ht * 0.72); puff(ce - 4 * s, cn + 3 * s * (h3(i, 6, 66) - 0.5), 9.4, 4.2 * s, 3.8 * s, ht * 0.55); l16.clouds++; } }
-    MAP.look16 = L16 ? l16 : null;
+    MAP.look16 = L16 ? l16 : null; MAP.look17 = L17 ? l17 : null;
     const gold = new Standard({ color: 0xc9a23c, roughness: 0.5, metalness: 0.4 });
     for (const [k, mat] of [['sand', new Standard({ color: 0xd9d4c8, roughness: 1 })], ['path', new Standard({ color: 0x9a948a, roughness: 0.95 })], ['pathline', new Standard({ color: 0x6f6a62, roughness: 1 })], ['lamp', new game.Geom.Basic({ color: 0xffb35c, side: 2 })], ['cloth', new Standard({ color: 0xb02a22, roughness: 0.9, side: 2 })], ['mark', new Standard({ color: 0xffa21f, roughness: 0.9, side: 2 })], ['ventmark', new game.Geom.Basic({ color: 0xffa21f, side: 2 })], ['moss', new Standard({ color: 0x5d7343, roughness: 1, side: 2 })], ['pine', new Standard({ color: 0x3f5a3c, roughness: 1, side: 2, flatShading: true })], ['vermil', new Standard({ color: 0xc8402a, roughness: 0.8, side: 2 })], ['roof', mats.roof], ['wall', mats.wall], ['gold', gold], ['ridge', new Standard({ color: SKIN ? 0x2f2c2a : 0x8c96a2, roughness: 0.8, side: 2 })], ['post', new Standard({ color: 0x8a3524, roughness: 0.9, side: 2 })], ['stone', new Standard({ color: COLORS.stone, roughness: 0.95, side: 2 })], ['leaf', new Standard(SURF ? { color: 0x46613f, roughness: 1, side: 2, flatShading: true } : { color: 0x64805c, roughness: 0.95, side: 2 })], ['deck', new Standard({ color: 0x5a3e2e, roughness: 0.8, side: 2 })], ['bark', new Standard({ color: 0x5b4636, roughness: 1, side: 2 })], ['maku', new Standard({ color: 0x4b2f5e, roughness: 0.95, side: 2 })], ['rope', new Standard({ color: 0x9c8458, roughness: 1, side: 2, flatShading: true })], ['wood', new Standard({ color: 0x8a6a48, roughness: 0.9, side: 2 })], ['wains', new Standard({ color: 0x4a3a2c, roughness: 0.95, side: 2 })], ['renji', new Standard({ color: 0x587a62, roughness: 0.9, side: 2 })], ['inwall', new Standard({ color: 0xa08465, roughness: 0.95, side: 2, emissive: 0x160f08 })], ['urushi', new Standard({ color: 0x3c1a14, roughness: 0.32, metalness: 0.1, side: 2 })], ['ceil', new Standard({ color: 0x8f7050, roughness: 0.9, side: 2, emissive: 0x1a120a })], ['gilt', new Standard({ color: 0xd2a842, roughness: 0.45, metalness: 0.35, emissive: 0x4a3410 })], ['rockface', new Standard({ color: COLORS.rock, roughness: 1, side: 2, flatShading: true })]]) { if (!buf[k].pos.length) continue;
       if (!buf[k].pos.length) continue; const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(buf[k].pos), 3)); geo.setAttribute('normal', new Float32Attribute(new Float32Array(buf[k].nor), 3));
