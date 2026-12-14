@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process'), { chromium } = require('playwright');
 const port = Number(process.env.SKY_TEST_PORT || 18957), base = `http://127.0.0.1:${port}/`;
 const pages = (process.env.PAGES || 'index.html,temple.html').split(',');
+const TEMPLE_PACK_SPOT = {"at":{"x":21,"y":0.001,"z":24},"yaw":4.71238898038469,"zombies":[{"x":22.1,"z":24,"extra":{"atkT":0.15,"speedMul":1}},{"x":24,"z":24.4,"extra":{"speedMul":1}},{"x":25.6,"z":23.5,"extra":{"speedMul":1}}]};
 (async () => {
   let browser, server;
   try {
@@ -21,6 +22,10 @@ const pages = (process.env.PAGES || 'index.html,temple.html').split(',');
     const open = async url => {
       const ctx = await browser.newContext({ locale: 'ja-JP', viewport: { width: 960, height: 540 } });
       await ctx.addInitScript(() => window.__hold = true);
+      // 寺の群れの場所は固定する（12/14）：乱数で選ぶ足場点の並びは、マップに物を足すと変わる。寺のダクト（6755df2）で場所が (21, 24) から (26, -5) へ動き、
+      // そこは段差の縁で飛びかかりが短く（0.8〜2.4 m/s）、検査 2 の「飛びかかった追手は人がいた所へ寄っている」だけが落ちた。ダクトありで元の場所に固定して回すと、
+      // 飛びかかり 6.6 m/s・着地 4.14 → 2.31 m・余裕 2.1 s で、ダクトなしと同じ数字（かわしの動きは変わっていない）。
+      if (url.startsWith('temple.html')) await ctx.addInitScript(spot => { window.__packOverride = spot; }, TEMPLE_PACK_SPOT);
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
       const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(240000);
       await p.goto(base + url);

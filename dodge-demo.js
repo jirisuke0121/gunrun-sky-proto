@@ -220,6 +220,9 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
   }
   // 群れの場面の場所：乱数（固定）で選んだ足場点と向きから、人と追手 3 体が立てて、新しい選び方で want の技が出る所。
   function packSpot(kind) {
+    // 検査用の固定口（12/14）：群れの場所は乱数で足場点を選ぶので、マップに物を足すと点の並びが変わって場所が動く（寺のダクト #163 で動いた）。
+    // `window.__packOverride`（検査が入れる）があればそれを使う。入れなければ何も起きない。
+    if (kind === 'pack' && window.__packOverride) return (spots[kind] = window.__packOverride);
     if (spots[kind] !== undefined) return spots[kind];
     const g = game(), s = sky(), c = g.P, nodes = g.NAV?.nodes || [], P = PACK[kind], A = window.skyAutoDodge;
     const keep = { x: c.pos.x, y: c.pos.y, z: c.pos.z, yaw: c.yaw }, mode = A.planMode;
