@@ -6,6 +6,7 @@
 //   (4) 描画命令の増えは 1 つまで（連子窓の格子）・三角形の増えは上限以内（重さ）
 //   (5) 固定の視点の下 55%（足場の側）で、夜の「暗い画素（輝度 40 未満）」が前より増えていない（足場は暗くしない。空は暗くしてある）
 //   (6) 12/14 その 3（?tv=look15 で前）：妻の飾り・幟・滝雲・堂の中の朱・揺れ・水面。当たりのデータは同じ・描画命令は増えない・足場の側は暗くならない
+//   (7) 12/14 その 4（?tv=look16 で前）：崖の上の岩・崖の外の岩山と雲。当たりのデータは同じ・描画命令は雲の 1 つだけ
 //   node bench/temple-look14-browser.cjs     （Playwright。tools/temple/harness.cjs のサーバーを使う）
 const assert = require('node:assert/strict'); const { open } = require('../tools/temple/harness.cjs');
 // [名前, 目 (E,N,H), 見る先 (E,N,H)]：中庭・枯山水・西の帯・回廊の屋根の上・山門の上（開始位置）
@@ -20,9 +21,9 @@ async function measure(query) {
     const r = await page.evaluate(([VIEWS, PASSAGE]) => { const g = __game, s = __skyInternals, T = SKY_TEMPLE, M = SKY_TEMPLE_MAP, d = g.debug, rr = d.renderer, cam = d.camera, gl = rr.getContext(), D = window.skyTempleDress || {};
       for (const z of g.zombies) { s.ue.remove(z.m.root); if (z.pool) s.ue.remove(z.pool); } g.zombies.length = 0; g.GAME.spawnT = g.GAME.surgeT = 1e9; g.P.invuln = 1e9; for (let i = 0; i < 90; i++) g.frameOnce(1 / 60);
       s.ue.traverse(o => { if (o.isSkinnedMesh) o.visible = false; });
-      const out = { look15: M.look15 ? { gables: M.look15.gables, flags: M.look15.flags, spill: M.look15.spill, indoor: M.look15.indoor.length } : null, sway: 0, indoorMats: 0, water: 0, mist: M.mist || 0, look14: M.look14 || null, nightSky: !!D.nightSky, night: D.night ? [D.night.of(0), D.night.of(0.18), D.night.of(0.51), D.night.of(0.7), D.night.of(1), D.night.now()] : null, p: window.skyDawnClock?.progress?.(), ease: window.skyDawnClock?.pre?.skyEase || 0, graded: 0, cliff: 0, tris: 0, views: {},
+      const out = { look16: M.look16 || null, cloudTris: M.cloudTris || 0, cloudMesh: 0, look15: M.look15 ? { gables: M.look15.gables, flags: M.look15.flags, spill: M.look15.spill, indoor: M.look15.indoor.length } : null, sway: 0, indoorMats: 0, water: 0, mist: M.mist || 0, look14: M.look14 || null, nightSky: !!D.nightSky, night: D.night ? [D.night.of(0), D.night.of(0.18), D.night.of(0.51), D.night.of(0.7), D.night.of(1), D.night.now()] : null, p: window.skyDawnClock?.progress?.(), ease: window.skyDawnClock?.pre?.skyEase || 0, graded: 0, cliff: 0, tris: 0, views: {},
         data: JSON.stringify([M.solids.map(q => [q.id, q.e0, q.e1, q.n0, q.n1, q.h0, q.h1, q.type, q.kind, !!q.hidden]), M.ladders, M.zips, M.bars, M.hooks, M.ropes, M.pads, M.barrels, M.starts]) };
-      s.ue.traverse(o => { if (!o.isMesh) return; if (/^temple-dress-/.test(o.name) && o.geometry.attributes.position) out.tris += o.geometry.attributes.position.count / 3;
+      s.ue.traverse(o => { if (!o.isMesh) return; if (o.name === 'temple-clouds') out.cloudMesh++; if (/^temple-dress-/.test(o.name) && o.geometry.attributes.position) out.tris += o.geometry.attributes.position.count / 3;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.customProgramCacheKey) { const k = m.customProgramCacheKey(); if (/:n14/.test(k)) out.graded++; if (/templePat:cliff/.test(k)) out.cliff++; if (/:sw-/.test(k)) out.sway++; if (/:ind/.test(k)) out.indoorMats++; if (k === 'temple-water-v2') out.water++; } });
       const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4); rr.info.autoReset = false;
       const shot = (from, to) => { const [x, y, z] = T.at(...from), [tx, ty, tz] = T.at(...to); cam.fov = 74; cam.aspect = w / h; cam.near = 0.05; cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
@@ -36,7 +37,7 @@ async function measure(query) {
   } finally { await close(); }
 }
 (async () => {
-  const a = await measure(''), b = await measure('&tv=look14'), c = await measure('&tv=look15');
+  const a = await measure(''), b = await measure('&tv=look14'), c = await measure('&tv=look15'), d = await measure('&tv=look16');
   assert.deepEqual(a.errors, [], 'エラーなし（既定）: ' + a.errors.join(' | ')); assert.deepEqual(b.errors, [], 'エラーなし（?tv=look14）: ' + b.errors.join(' | '));
   assert.equal(a.r.data, b.r.data, '当たり・仕掛けのデータは、既定と ?tv=look14 で同じ');
   assert.ok(a.r.look14 && a.r.look14.rails >= 100 && a.r.look14.struts >= 100 && a.r.look14.passage === 2, '白壁の腰長押・間斗束と、中門の両側の壁がある: ' + JSON.stringify(a.r.look14)); assert.equal(b.r.look14, null, '?tv=look14 では作らない');
@@ -45,20 +46,26 @@ async function measure(query) {
   assert.ok(a.r.night[5] === 1 && a.r.p < 0.3, `ノーマルの開始直後は夜（p ${a.r.p}・夜の色 ${a.r.night[5]}）`);
   assert.ok(a.r.nightSky && a.r.ease === 3, '寺の夜の空の値が入っている'); assert.ok(!b.r.nightSky && !b.r.ease && b.r.night == null, '?tv=look14 では入れない');
   assert.ok(a.r.graded >= 8 && a.r.cliff >= 1, `夜の色の入った材質 ${a.r.graded}・崖の塗り ${a.r.cliff}`); assert.equal(b.r.graded + b.r.cliff, 0, '?tv=look14 では塗らない');
-  assert.ok(a.r.tris - b.r.tris > 500 && a.r.tris - b.r.tris <= TRI_LIMIT, `足した三角形 ${a.r.tris - b.r.tris}（上限 ${TRI_LIMIT}）`);
+  assert.ok(d.r.tris - b.r.tris > 500 && d.r.tris - b.r.tris <= TRI_LIMIT, `足した三角形 ${a.r.tris - b.r.tris}（上限 ${TRI_LIMIT}）`);
   for (const [name] of VIEWS) { const x = a.r.views[name], y = b.r.views[name];
-    assert.ok(x.calls <= y.calls + CALLS_EXTRA, `${name}：描画命令は +${CALLS_EXTRA} まで ${y.calls} → ${x.calls}`); assert.ok(x.dark <= y.dark + 2, `${name}：暗い画素が増えていない ${y.dark}% → ${x.dark}%`);
+    assert.ok(x.calls <= y.calls + CALLS_EXTRA + 1, `${name}：描画命令は +${CALLS_EXTRA + 1} まで（連子窓の格子・雲）${y.calls} → ${x.calls}`); assert.ok(x.dark <= y.dark + 2, `${name}：暗い画素が増えていない ${y.dark}% → ${x.dark}%`);
     assert.ok(x.luma >= y.luma * 0.75, `${name}：平均の輝度（空を含む）が 25% 以上は下がらない ${y.luma} → ${x.luma}`);
     console.log(`ok   ${name.padEnd(8)} 輝度 ${y.luma} → ${x.luma}  暗い ${y.dark}% → ${x.dark}%  描画 ${y.calls} → ${x.calls}`); }
-  assert.ok(a.r.passage.calls <= b.r.passage.calls + CALLS_EXTRA, `中門：描画命令は増えても 1 つ ${b.r.passage.calls} → ${a.r.passage.calls}`); assert.ok(a.r.passage.luma >= 60, `中門の通り抜けが暗すぎない（輝度 ${a.r.passage.luma}）`);
+  assert.ok(a.r.passage.calls <= b.r.passage.calls + CALLS_EXTRA + 1, `中門：描画命令は増えても 1 つ ${b.r.passage.calls} → ${a.r.passage.calls}`); assert.ok(a.r.passage.luma >= 60, `中門の通り抜けが暗すぎない（輝度 ${a.r.passage.luma}）`);
   console.log(`ok   中門     輝度 ${b.r.passage.luma} → ${a.r.passage.luma}  暗い ${b.r.passage.dark}% → ${a.r.passage.dark}%`);
   console.log(`ok   腰長押・貫 ${a.r.look14.rails}・間斗束 ${a.r.look14.struts}・連子窓 ${a.r.look14.windows}／足した三角形 ${a.r.tris - b.r.tris}／夜の色の入った材質 ${a.r.graded}`);
   // (6) その 3（6〜11）：既定と ?tv=look15
   assert.deepEqual(c.errors, [], 'エラーなし（?tv=look15）: ' + c.errors.join(' | ')); assert.equal(a.r.data, c.r.data, '当たり・仕掛けのデータは、既定と ?tv=look15 で同じ');
   assert.ok(a.r.look15 && a.r.look15.gables >= 6 && a.r.look15.flags === 2 && a.r.look15.spill >= 30 && a.r.look15.indoor >= 2, '妻の飾り・幟・滝雲・堂の中の範囲がある: ' + JSON.stringify(a.r.look15)); assert.equal(c.r.look15, null, '?tv=look15 では作らない');
   assert.ok(a.r.sway >= 3 && a.r.indoorMats >= 1 && a.r.water === 1, `揺れの入った材質 ${a.r.sway}・堂の中の朱 ${a.r.indoorMats}・水面 ${a.r.water}`); assert.equal(c.r.sway + c.r.indoorMats + c.r.water, 0, '?tv=look15 では入れない');
-  assert.ok(a.r.tris - c.r.tris <= 2500, `その 3 で足した三角形 ${a.r.tris - c.r.tris}（上限 2,500。霧のメッシュは別：${c.r.mist} → ${a.r.mist}）`);
-  for (const [name] of VIEWS) { const x = a.r.views[name], y = c.r.views[name]; assert.ok(x.calls <= y.calls, `${name}：その 3 で描画命令が増えていない ${y.calls} → ${x.calls}`); assert.ok(x.dark <= y.dark + 2, `${name}：その 3 で暗い画素が増えていない ${y.dark}% → ${x.dark}%`); }
-  console.log(`ok   その 3：妻の飾り ${a.r.look15.gables}・幟 ${a.r.look15.flags}・滝雲 ${a.r.look15.spill} 枚・堂の中 ${a.r.look15.indoor} 部屋／揺れの材質 ${a.r.sway}／足した三角形 ${a.r.tris - c.r.tris}・霧 ${c.r.mist} → ${a.r.mist}`);
+  assert.ok(d.r.tris - c.r.tris <= 2500, `その 3 で足した三角形 ${d.r.tris - c.r.tris}（上限 2,500。霧のメッシュは別：${c.r.mist} → ${a.r.mist}）`);
+  for (const [name] of VIEWS) { const x = a.r.views[name], y = c.r.views[name]; assert.ok(x.calls <= y.calls + 1, `${name}：その 3・4 で描画命令は雲の 1 つだけ ${y.calls} → ${x.calls}`); assert.ok(x.dark <= y.dark + 2, `${name}：その 3 で暗い画素が増えていない ${y.dark}% → ${x.dark}%`); }
+  console.log(`ok   その 3：妻の飾り ${a.r.look15.gables}・幟 ${a.r.look15.flags}・滝雲 ${a.r.look15.spill} 枚・堂の中 ${a.r.look15.indoor} 部屋／揺れの材質 ${a.r.sway}／足した三角形 ${d.r.tris - c.r.tris}・霧 ${c.r.mist} → ${a.r.mist}`);
+  // (7) その 4（7・10：崖の外の岩・岩山・雲。?tv=look16 で前）
+  assert.deepEqual(d.errors, [], 'エラーなし（?tv=look16）: ' + d.errors.join(' | ')); assert.equal(a.r.data, d.r.data, '当たり・仕掛けのデータは、既定と ?tv=look16 で同じ');
+  assert.ok(a.r.look16 && a.r.look16.crags >= 60 && a.r.look16.massifs === 5 && a.r.look16.trees >= 40 && a.r.look16.clouds >= 30 && a.r.cloudMesh === 1, '崖の上の岩・岩山・杉・雲がある: ' + JSON.stringify(a.r.look16)); assert.ok(d.r.look16 == null && d.r.cloudMesh === 0, '?tv=look16 では作らない');
+  assert.ok(a.r.tris - d.r.tris <= 6000 && a.r.cloudTris <= 6500, `その 4 で足した三角形：崖の上の岩 ${a.r.tris - d.r.tris}（上限 6,000）・雲と岩山と杉の軽いメッシュ ${a.r.cloudTris}（上限 6,500）`);
+  for (const [name] of VIEWS) { const x = a.r.views[name], y = d.r.views[name]; assert.ok(x.calls <= y.calls + 1, `${name}：その 4 で描画命令は雲の 1 つだけ ${y.calls} → ${x.calls}`); assert.ok(x.dark <= y.dark + 2, `${name}：その 4 で暗い画素が増えていない ${y.dark}% → ${x.dark}%`); }
+  console.log(`ok   その 4：崖の上の岩 ${a.r.look16.crags}・岩山 ${a.r.look16.massifs}・杉 ${a.r.look16.trees}・雲 ${a.r.look16.clouds}／三角形：崖の上の岩 ${a.r.tris - d.r.tris}・軽いメッシュ ${a.r.cloudTris}`);
   console.log('temple look14: PASS');
 })().catch(e => { console.error(e); process.exit(1); });
