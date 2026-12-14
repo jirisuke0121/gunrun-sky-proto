@@ -19,7 +19,7 @@
 //   ?dogModel=0   off (the stand-in), for comparison
 (() => {
   const query = new URLSearchParams(location.search);
-  const URL_GZ = './assets/zombie-dog.glb.gz?v=20261206-dog-v1';
+  const URL_GZ = './assets/zombie-dog.glb.gz?v=20261214-dog-v2';
   const SCALE = 1.1;            // the sheet is a .62 m-shouldered dog; next to ~2 m zombies a little more reads better
   const stats = { loaded: false, failed: '', attached: 0, hits: 0, heads: 0 };
   let template = null, loading = null;
