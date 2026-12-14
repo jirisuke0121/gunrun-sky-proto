@@ -1,3 +1,10 @@
+## 2026-12-15 iPhone で最初のランだけ音（BGM・効果音）が出ないのを直した（`audio-recovery.js`・3 ページの `wh()`）
+
+- **本人**：「BGM等音が流れないバグがある。一度流れるとあとは大丈夫」。プレイ記録では iPhone（iOS 18.7・Safari）の寺。
+- 原因：マップ一覧から寺を選ぶと `temple.html?go=1` がページ自身の `bStart.click()` で始まる（12/13）。このクリックはユーザーの操作ではないので、`br()` の中の `wh()` が作る音声の箱（AudioContext）は止まったまま。復帰（`audio-recovery.js`）はタッチの `pointerdown` でも起こそうとしていたが、タッチの `pointerdown` はユーザー操作として数えられない。結果、結果画面のボタンのタップまで無音だった（「一度流れるとあとは大丈夫」）。
+- 直し：① `wh()` は `navigator.userActivation.isActive` のときだけ箱を作る（API の無いブラウザは前のまま）。② 復帰は `pointerup`・`mousedown` も聞き、ユーザー操作の入力（タッチなら指を離した瞬間）で箱を作り、同じ入力の中で無音の 1 サンプルを鳴らして出力を開く（Safari 向け）。作るのはプレイ中と再生中だけ。ふつうの「本番をはじめる」のタップは今までどおりその場で鳴る。
+- 検査：`bench/audio-recovery.test.cjs`（タッチの pointerdown では作らない・ユーザー操作の入力で作って 1 回だけ鳴らす、を足した）、`bench/*.test.cjs` 105 本、`bench/audio-recovery-browser.cjs`・`bench/map-go-browser.cjs`（バーが 100% になるのを待つように直した。開始が速くなって 0.5 秒後の 100% と競っていた）・`bench/run-music-browser.cjs`・`bench/admin-replay-browser.cjs`。ブラウザで `temple.html?go=1` を開き、タップの前は箱なし → 最初のタップで作られて曲が流れることを確かめた。**iPhone 実機では未確認**。
+
 ## 2026-12-15 寺のダクト検査を CI に入れた（`.github/workflows/temple-vents.yml`）／Worker の版の確認
 
 - **本人**：「改善まで続けて」。ゲームは変えていない。

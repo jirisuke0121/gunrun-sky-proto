@@ -3,7 +3,7 @@
 export function installAudioRecovery(game, win = window, doc = document) {
   const audio = game.Ut;
   let observed = null, pending = null, retry = null, disposed = false;
-  const stats = { attempts: 0, failures: 0, state: 'uninitialized', reason: null };
+  const stats = { attempts: 0, failures: 0, state: 'uninitialized', reason: null, primed: 0, created: null };
   const visible = () => !doc.hidden;
   function observe(ctx) {
     if (ctx === observed) return;
@@ -49,14 +49,35 @@ export function installAudioRecovery(game, win = window, doc = document) {
     resume(event.type);
     scheduleRetry();
   }
+  // 12/15: iOS Safari kept the first run silent when the run was started by the page (?go=1 from the map list: a
+  // synthetic click, no user activation). A touch pointerdown is not an activation either, so a context created or
+  // resumed there stayed silent until a later button tap. Only an input that carries activation creates the graph,
+  // and that same input starts one silent sample, which is what makes WebKit actually open the output.
+  const activating = event => {
+    const ua = win.navigator?.userActivation;
+    if (ua && typeof ua.isActive === 'boolean') return ua.isActive;
+    return event.type !== 'pointerdown' || event.pointerType === 'mouse';
+  };
+  let primed = null;
+  function prime(ctx) {
+    if (!ctx || primed === ctx || ctx.state === 'closed') return;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
+      src.connect(ctx.destination); src.start(0);
+      primed = ctx; stats.primed = (stats.primed || 0) + 1;
+    } catch {}
+  }
   function input(event) {
     if (!event.isTrusted || !visible()) return;
+    const active = activating(event);
     // A new document cannot inherit the tutorial's audio activation. If a
     // programmatic start left no graph, create it inside this actual gesture.
-    if (!audio.ctx && game.modeRef?.() === 'play') game.initAudio?.();
+    if (!audio.ctx && active && ['play', 'replay'].includes(game.modeRef?.())) { game.initAudio?.(); stats.created = event.type; }
     resume(event.type, true);
+    if (active) prime(audio.ctx);
   }
-  const inputs = ['pointerdown', 'touchend', 'click', 'keydown'];
+  const inputs = ['pointerdown', 'pointerup', 'mousedown', 'touchend', 'click', 'keydown'];
   const options = { capture: true, passive: true };
   for (const name of inputs) doc.addEventListener(name, input, options);
   doc.addEventListener('visibilitychange', foreground);

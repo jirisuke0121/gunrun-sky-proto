@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
     listeners = new Map();
     addEventListener(n, f) { if (!this.listeners.has(n)) this.listeners.set(n, new Set()); this.listeners.get(n).add(f); }
     removeEventListener(n, f) { this.listeners.get(n)?.delete(f); }
-    emit(type, isTrusted = false) { for (const f of this.listeners.get(type) || []) f({ type, isTrusted }); }
+    emit(type, isTrusted = false, extra = {}) { for (const f of this.listeners.get(type) || []) f({ type, isTrusted, ...extra }); }
   }
   const doc = new Events(), win = new Events(), timers = new Map(); let serial = 0;
   win.setTimeout = f => { timers.set(++serial, f); return serial; };
@@ -58,7 +58,19 @@ const assert = require('node:assert/strict');
   const r2=installAudioRecovery(fresh,win2,doc2);ctx.resume=normal;ctx.state='suspended';
   doc2.emit('click',true);assert.equal(initialized,0,'menu input does not create an audio graph');
   fresh.mode='play';doc2.emit('click',false);assert.equal(initialized,0,'synthetic auto-start is not activation');
-  doc2.emit('pointerdown',true);await flush();assert.equal(initialized,1);assert.equal(ctx.state,'running');
+  doc2.emit('pointerdown',true,{pointerType:'touch'});assert.equal(initialized,0,'a touch pointerdown carries no activation (iOS kept such a context silent)');
+  doc2.emit('touchend',true);await flush();assert.equal(initialized,1);assert.equal(ctx.state,'running');
   doc2.emit('click',true);assert.equal(initialized,1,'existing graph is retained');r2.dispose();
-  console.log('PASS interrupted/suspended, foreground/input, hidden, rejection/hung promise, preserved graph/volume/mute, cleanup');
+  // 12/15: with navigator.userActivation, only an input that is an activation creates the graph and primes it with a
+  // silent sample (started inside that input); a page-started run (?go=1) gets its audio on the first real tap.
+  const doc3=new Events(),win3=new Events();Object.assign(win3,{setTimeout:win.setTimeout,clearTimeout:win.clearTimeout});
+  const ua={isActive:false};win3.navigator={userActivation:ua};let started=0,made=0;
+  const ctx3=new Events();ctx3.state='suspended';ctx3.sampleRate=48000;ctx3.destination={};ctx3.resume=()=>{ctx3.state='running';return Promise.resolve();};
+  ctx3.createBuffer=()=>({});ctx3.createBufferSource=()=>({connect(){},start(){started++;}});
+  const g3={Ut:{ctx:null},modeRef:()=>'play',initAudio(){made++;this.Ut.ctx=ctx3;}};
+  const r3=installAudioRecovery(g3,win3,doc3);
+  doc3.emit('touchend',true);assert.equal(made,0,'no activation: no graph');
+  ua.isActive=true;doc3.emit('touchend',true);await flush();assert.equal(made,1);assert.equal(started,1,'primed inside the tap');assert.equal(ctx3.state,'running');
+  doc3.emit('click',true);assert.equal(started,1,'primed once per context');assert.equal(r3.stats.created,'touchend');r3.dispose();
+  console.log('PASS interrupted/suspended, foreground/input, hidden, rejection/hung promise, preserved graph/volume/mute, cleanup, activation-only creation + priming');
 })().catch(e => { console.error(e); process.exitCode = 1; });

@@ -53,6 +53,8 @@ const port = Number(process.env.SKY_TEST_PORT || 18893), base = `http://127.0.0.
     assert.equal(started.tier, 'hard', 'the difficulty chosen on 旧市街 carries over');
     assert.equal(started.homeShown, 0, 'the temple home is never shown');
     assert.ok(started.coverSeen > 0, 'the loading cover was up while the page was in the menu');
+    // the bar is filled 0.5 s after the start (home-focus.js): wait for it rather than racing it
+    await page.waitForFunction(() => document.getElementById('homeGoCover')?.getAttribute('aria-valuenow') === '100', null, { timeout: 5000 }).catch(() => {});
     assert.equal(await page.evaluate(() => document.getElementById('homeGoCover')?.getAttribute('aria-valuenow')), '100', 'the bar ends full');
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains('sky-go')), false, 'the page is shown again');
     await page.waitForFunction(() => document.getElementById('homeGoCover')?.hidden !== false, null, { timeout: 5000 });
