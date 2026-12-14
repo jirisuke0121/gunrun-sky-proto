@@ -1,0 +1,38 @@
+name: Temple vents
+# 寺の抜け穴（講堂・五重塔）の動作検査。12/13 に戻りの先回り（camp-rush.js）が入ったとき、この検査だけが
+# CI に無く、12/14 まで落ちていたのに気づけなかった。同じ見落としを防ぐために、関係するファイルが変わったら回す。
+on:
+  pull_request:
+    paths: ['temple-world.js', 'temple-routes.js', 'temple.html', 'canyon.html', 'camp-rush.js', 'parkour-swing.js', 'rope-swing.js', 'rope-stations.js', 'ledge-hang.js', 'rule-flags.js', 'ranked-rules.js', 'tools/temple/kodo-vent-test.cjs', 'tools/temple/harness.cjs', '.github/workflows/temple-vents.yml']
+  push:
+    branches: [main]
+    paths: ['temple-world.js', 'temple-routes.js', 'temple.html', 'canyon.html', 'camp-rush.js', 'parkour-swing.js', 'rope-swing.js', 'rope-stations.js', 'ledge-hang.js', 'rule-flags.js', 'ranked-rules.js', 'tools/temple/kodo-vent-test.cjs', 'tools/temple/harness.cjs', '.github/workflows/temple-vents.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  temple-vents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      # 手元では 1 型あたり 2〜4 分（デスクトップ 7 回・タッチ 7 回の試行）。
+      - name: Standard map (as shipped) - lecture hall vent
+        run: node tools/temple/kodo-vent-test.cjs --standard
+      - name: Lecture hall vent
+        run: node tools/temple/kodo-vent-test.cjs
+      - name: Pagoda second-floor vent
+        run: node tools/temple/kodo-vent-test.cjs --second-floor
+      - name: Pagoda fourth-floor vent
+        run: node tools/temple/kodo-vent-test.cjs --pagoda

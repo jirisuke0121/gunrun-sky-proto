@@ -1,3 +1,9 @@
+## 2026-12-15 寺のダクト検査を CI に入れた（`.github/workflows/temple-vents.yml`）／Worker の版の確認
+
+- **本人**：「改善まで続けて」。ゲームは変えていない。
+- ダクトの動作検査（`tools/temple/kodo-vent-test.cjs`）だけ CI に無く、12/13 の戻りの先回りで落ちても 12/14 まで気づけなかった（直しは前の節）。**4 つの型（標準マップ・講堂・五重塔 2 階・4 階）を回すワークフロー**を足した。対象は寺のページ・`temple-world.js`・`camp-rush.js`・鉄棒／綱の仕組み・`rule-flags.js` など。`workflow_dispatch` も付けた。
+- Worker の版：本番 `GET /` は `rankedRules: corridor-balanced-score-v16`・`templeRankedRules: corridor-balanced-score-v17-temple`。`ranked-rules.js` の `version`・`templeVersion` と一致（サーバーは寺の版を受けられる状態）。**確認できていないこと**：`build` の表示は `2026-11-29-extreme-board-v1` のままなので、`aacf311` の `server/worker.js` の変更（起こり得ない点を順位に入れない）が本番に出ているかは、この表示からは分からない。手元のシェルは本番 Worker に届かないため、公開ページの内容だけで見た。
+
 ## 2026-12-14 旧市街：景観その 2＝黒い屋上の原因・光の柱・石壁／マップ一覧の動画
 
 - **本人**：「進めて」。`docs/TOWN_LOOK_2026-12-14.md` の 9 章。`?townLook=0` で前。
