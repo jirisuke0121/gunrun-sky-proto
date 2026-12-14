@@ -18,6 +18,8 @@ async function measure(query) {
   const { page, errors, close } = await open({ difficulty: 'normal', query: '&paraglider=0' + query, viewport: { width: 640, height: 360 } });
   try {
     await page.waitForFunction(() => !window.skyTempleDress?.textures || window.skyTempleDress.textures.loaded >= 3, null, { timeout: 30000 }).catch(() => {});
+    // 遅れて読み込まれる物（モデルなど）が出そろうまで待つ：そろう前に測ると、同じページでも描画命令が 5 つ少なく出る（12/14、CI で 163 と 168 に割れた）
+    for (let same = 0, last = -1, i = 0; i < 40 && same < 5; i++) { const n = await page.evaluate(() => { let k = 0; __skyInternals.ue.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) k++; }); return k; }); same = n === last ? same + 1 : 0; last = n; await page.waitForTimeout(500); }
     const r = await page.evaluate(([VIEWS, PASSAGE]) => { const g = __game, s = __skyInternals, T = SKY_TEMPLE, M = SKY_TEMPLE_MAP, d = g.debug, rr = d.renderer, cam = d.camera, gl = rr.getContext(), D = window.skyTempleDress || {};
       for (const z of g.zombies) { s.ue.remove(z.m.root); if (z.pool) s.ue.remove(z.pool); } g.zombies.length = 0; g.GAME.spawnT = g.GAME.surgeT = 1e9; g.P.invuln = 1e9; for (let i = 0; i < 90; i++) g.frameOnce(1 / 60);
       s.ue.traverse(o => { if (o.isSkinnedMesh) o.visible = false; });
