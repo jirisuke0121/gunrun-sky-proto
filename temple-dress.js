@@ -231,6 +231,23 @@
   // 12/14 その 2 連子窓（temple-world.js の bay() が置く板 1 枚）：12 cm おきの縦格子（幅 6.5 cm）。格子の間は暗い穴にせず、沈んだ緑灰（0.42 倍）。遠くでは平均の明るさへ。
   PATTERNS.renji = `vec3 an = abs(N); float u = an.x > an.z ? W.z : W.x; float f = abs(fract(u / 0.12) - 0.5) * 0.12, aa = fwidth(u) * 1.2, bar = 1.0 - smoothstep(0.0325, 0.0325 + aa, f);
       float fd = pgFade(vec2(u / 0.12), 0.2, 0.55); k = mix(0.73, mix(0.42, 1.0 + 0.1 * (pgH(vec2(floor(u / 0.12), 2.0)) - 0.5), bar), fd); tc = mix(vec3(0.8, 0.86, 0.9), vec3(1.0), mix(1.0, bar, fd));`;
+  // 12/14 その 3（本人「6〜11 も同様に進めて」。?tv=look15 で前）：
+  //   揺れ（SWAY）：崖の外の木立（杉・竹・紅葉＝崖の上 10.6 m より上だけ）と御神木の葉を風で揺らす、山頂の幟をはためかせる。頂点の計算だけ（画素の計算・描画命令は増えない）。当たりの無い物だけ。
+  //   堂の中の朱（INDOOR）：堂の中は明るい環境光（5）で、朱の梁と柱が蛍光の赤に飛んでいた → 部屋の中だけ、少し暗い弁柄へ。
+  const L15 = LOOK14 && !TV.has('look15') && MAP.look15 ? MAP.look15 : null;
+  const TIME = { get value() { return (performance.now() / 1000) % 1000; } };
+  const SWAY_KEYS = { district: 'tree', pine: 'tree', leaf: 'leaf', cloth: 'flag' };
+  const SWAY_GLSL = L15 && NB ? {
+    tree: `{ float sIn = step(${NB[0]}, transformed.x) * step(transformed.x, ${NB[1]}) * step(${NB[2]}, transformed.z) * step(transformed.z, ${NB[3]});
+      float sh = max(0.0, transformed.y - 10.6) * (1.0 - sIn), ph = uPgT * 1.25 + transformed.x * 0.21 + transformed.z * 0.17;
+      transformed.x += sin(ph) * 0.02 * sh; transformed.z += cos(ph * 0.83 + 1.7) * 0.015 * sh; }`,
+    leaf: `{ float sh = max(0.0, transformed.y - 9.6), ph = uPgT * 1.1 + transformed.x * 0.5 + transformed.z * 0.4; transformed.x += sin(ph) * 0.014 * sh; transformed.z += cos(ph * 0.9 + 1.0) * 0.011 * sh; }`,
+    flag: (L15.poles || []).length ? `{ float fd = 99.0; ${L15.poles.map(([x, , z]) => `fd = min(fd, distance(transformed.xz, vec2(${x.toFixed(2)}, ${z.toFixed(2)})));`).join(' ')}
+      if (fd < 1.6 && transformed.y > 17.0) { float w = uPgT * 5.2 - fd * 5.0 + transformed.y * 0.9; transformed.x += (sin(w) * 0.16 + sin(w * 0.47 + 1.3) * 0.08) * fd; transformed.y += cos(w) * 0.03 * fd; } }` : '',
+  } : null;
+  const INDOOR_GLSL = L15 && (L15.indoor || []).length ? `{ float inD = 0.0; ${L15.indoor.map(([e0, e1, n0, n1]) => `inD = max(inD, step(${(e0 - MAP.origin.e).toFixed(2)}, W.x) * step(W.x, ${(e1 - MAP.origin.e).toFixed(2)}) * step(${(MAP.origin.n - n1).toFixed(2)}, W.z) * step(W.z, ${(MAP.origin.n - n0).toFixed(2)}));`).join(' ')}
+      if (inD > 0.5) { float il = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = (vec3(il) + (diffuseColor.rgb - vec3(il)) * 0.82) * vec3(0.62, 0.6, 0.6); } }` : '';
+  const RED_KEYS = new Set(['post', 'vermil']);
   const SOFFIT = new Set(['tile', 'ridgeS', 'woodS']);
   // 12/05：朝日の線（旧市街の look-pass.js の SUNLIT_GLSL と同じ考え・同じ値）。dawn-clock.js が window.skySunlit を動かす
   //   （線の高さが鐘ごとに下りてくる・太陽を向いた面だけ・色合いをずらすだけで暗くしない）。寺のページは look-pass.js を読まないので、
@@ -332,13 +349,14 @@
   const PAT_DRESS = { sand: 'sand', path: 'paving', rockface: LOOK14 ? 'cliff' : 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', deck: 'planks', moss: 'moss', vermil: 'lacquer', pine: 'needles', ridge: 'ridgeS', wood: 'woodS', rope: 'twist', post: 'plain', wains: 'plain', bark: 'plain', leaf: 'plain', maku: 'plain', renji: 'renji', inwall: 'plaster', ceil: 'plain', gilt: 'plain', urushi: 'plain', district: 'plain' };
   function patchPatterns() {
     const out = { patched: 0 }, seen = new Set(); if (DZ && !DZ_NOISE.value) DZ_NOISE.value = dzNoiseTex();
-    const patch = (mat, name, zone) => { const ZN = (zone && ZONES[zone]) || '';
+    const patch = (mat, name, zone, key) => { const ZN = (zone && ZONES[zone]) || '', SW = (SWAY_GLSL && key && SWAY_GLSL[SWAY_KEYS[key]]) || '', IND = (INDOOR_GLSL && RED_KEYS.has(key)) ? INDOOR_GLSL : '';
       if (!mat || seen.has(mat) || PATTERNS[name] == null || !(mat.isMeshStandardMaterial || mat.isMeshLambertMaterial || mat.isMeshPhongMaterial)) return; seen.add(mat);
       const prev = mat.onBeforeCompile;
       mat.onBeforeCompile = (shader, renderer) => {
         if (prev) prev.call(mat, shader, renderer);
         shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec3 vPgW; varying vec3 vPgN;\nvoid main() {')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vPgW = (modelMatrix * vec4(transformed, 1.0)).xyz; vPgN = normalize(mat3(modelMatrix) * objectNormal);');
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\n  ' + SW.replace(/\n\s*/g, ' ') + '\n  vPgW = (modelMatrix * vec4(transformed, 1.0)).xyz; vPgN = normalize(mat3(modelMatrix) * objectNormal);');
+        if (SW) { shader.uniforms.uPgT = TIME; shader.vertexShader = 'uniform float uPgT;\n' + shader.vertexShader; }
         if (name === 'stairW') { shader.uniforms.pgStair = { value: mat.userData.pgStair }; shader.fragmentShader = 'uniform vec3 pgStair;\n' + shader.fragmentShader; }
         if (name === 'suji') { shader.uniforms.pgTop = { value: mat.userData.pgTop ?? 3.25 }; shader.fragmentShader = 'uniform float pgTop;\n' + shader.fragmentShader; }
         if (ZN) { shader.uniforms.uDzN = DZ_NOISE; shader.fragmentShader = 'uniform sampler2D uDzN;\n' + shader.fragmentShader; }
@@ -347,17 +365,17 @@
           shader.uniforms.townSunH = sun.height; shader.uniforms.townSunK = sun.strength; shader.uniforms.townSweep = sun.sweep; shader.uniforms.townSweepK = sun.sweepK;
           shader.uniforms.townSunDir = { get value() { return window.skySunDir || { x: 1, y: 0.3, z: 0, isVector3: true }; } }; }
         shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec3 vPgW; varying vec3 vPgN;\n' + (SUNLIT ? 'uniform float townSunH, townSunK, townSweep, townSweepK; uniform vec3 townSunDir;\n' : '') + GLSL_LIB + (ZN ? DZ_LIB : '') + '\nvoid main() {')
-          .replace('#include <map_fragment>', `#include <map_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN) * (gl_FrontFacing ? 1.0 : -1.0); float k = 1.0; vec3 tc = vec3(1.0); ${PATTERNS[name]}\n  diffuseColor.rgb *= k * tc; ${ZN} ${NIGHT_GLSL} ${SUNLIT || ''} }`);
+          .replace('#include <map_fragment>', `#include <map_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN) * (gl_FrontFacing ? 1.0 : -1.0); float k = 1.0; vec3 tc = vec3(1.0); ${PATTERNS[name]}\n  diffuseColor.rgb *= k * tc; ${ZN} ${IND} ${NIGHT_GLSL} ${SUNLIT || ''} }`);
         if (SOFFIT.has(name)) shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'void main() {\n  float pgLift = 0.0;')
           .replace('#include <color_fragment>', `#include <color_fragment>\n  { vec3 W = vPgW; vec3 N = normalize(vPgN) * (gl_FrontFacing ? 1.0 : -1.0); vec3 c = diffuseColor.rgb; pgSoffit(W, N, c, pgLift); diffuseColor.rgb = c; }`)
           .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * pgLift;');
       };
       const prevKey = mat.customProgramCacheKey && mat.customProgramCacheKey.bind(mat);
-      mat.customProgramCacheKey = () => (prevKey ? prevKey() : '') + `|templePat:${name}${SUNLIT ? ':sun' : ''}${ZN ? ':dz-' + zone : ''}${NIGHT_GLSL ? ':n14' : ''}`;
+      mat.customProgramCacheKey = () => (prevKey ? prevKey() : '') + `|templePat:${name}${SUNLIT ? ':sun' : ''}${ZN ? ':dz-' + zone : ''}${NIGHT_GLSL ? ':n14' : ''}${SW ? ':sw-' + SWAY_KEYS[key] : ''}${IND ? ':ind' : ''}`;
       mat.needsUpdate = true; out.patched++;
     };
-    for (const b of game.jn || []) { const name = b.templeAged ? 'stairW' : b.templeLook || PAT_KIND[b.templeKind]; if (name && b.mesh) b.mesh.traverse(o => { if (o.isMesh) patch(o.material, name, ZONE_KIND[b.templeKind]); }); }
-    game.ue.traverse(o => { const m = /^temple-dress-(.+)$/.exec(o.name || ''), name = m && PAT_DRESS[m[1]]; if (o.isMesh && name) patch(o.material, name, ZONE_DRESS[m[1]]); });
+    for (const b of game.jn || []) { const name = b.templeAged ? 'stairW' : b.templeLook || PAT_KIND[b.templeKind]; if (name && b.mesh) b.mesh.traverse(o => { if (o.isMesh) patch(o.material, name, ZONE_KIND[b.templeKind], b.templeKind); }); }
+    game.ue.traverse(o => { const m = /^temple-dress-(.+)$/.exec(o.name || ''), name = m && PAT_DRESS[m[1]]; if (o.isMesh && name) patch(o.material, name, ZONE_DRESS[m[1]], m[1]); });
     return out;
   }
 
@@ -496,21 +514,24 @@
     if (!(E1 > E0)) return null;
     const near = occ.filter(r => r.e1 > E0 - 3 && r.e0 < E1 + 3 && r.n1 > N0 - 3 && r.n0 < N1 + 3);
     const shore = (e, n) => { let d = 9; for (const r of near) { const dx = Math.max(r.e0 - e, 0, e - r.e1), dn = Math.max(r.n0 - n, 0, n - r.n1); d = Math.min(d, Math.hypot(dx, dn)); } return d; };
-    const ke = Math.round((E1 - E0) / C), kn = Math.round((N1 - N0) / C), vid = new Map(), pos = [], sh = [], idx = [];
-    const v = (i, j) => { const key = i * 10007 + j; if (vid.has(key)) return vid.get(key); const e = E0 + i * C, n = N0 + j * C, [x, y, z] = T.at(e, n, HW); pos.push(x, y, z); sh.push(shore(e, n)); vid.set(key, pos.length / 3 - 1); return pos.length / 3 - 1; };
+    const ke = Math.round((E1 - E0) / C), kn = Math.round((N1 - N0) / C), vid = new Map(), pos = [], sh = [], bl = [], idx = [];
+    // 岸の堂（白壁・朱の柱の建物。水面より 2 m 以上高い壁の箱）までの距離：その近くの水面にだけ、朱の映り込みを薄く乗せる
+    const blds = S.filter(r => r.kind === 'wall' && !r.hidden && r.h1 > HW + 2 && r.e1 > E0 - 3 && r.e0 < E1 + 3 && r.n1 > N0 - 3 && r.n0 < N1 + 3), bldDist = (e, n) => { let d = 9; for (const r of blds) d = Math.min(d, Math.hypot(Math.max(r.e0 - e, 0, e - r.e1), Math.max(r.n0 - n, 0, n - r.n1))); return d; };
+    const v = (i, j) => { const key = i * 10007 + j; if (vid.has(key)) return vid.get(key); const e = E0 + i * C, n = N0 + j * C, [x, y, z] = T.at(e, n, HW); pos.push(x, y, z); sh.push(shore(e, n)); bl.push(bldDist(e, n)); vid.set(key, pos.length / 3 - 1); return pos.length / 3 - 1; };
     let cells = 0;
     for (let i = 0; i < ke; i++) for (let j = 0; j < kn; j++) { const a = E0 + i * C, b = a + C, c = N0 + j * C, d = c + C;
       if (![[(a + b) / 2, (c + d) / 2], [a + 0.02, c + 0.02], [b - 0.02, c + 0.02], [a + 0.02, d - 0.02], [b - 0.02, d - 0.02]].some(([e, n]) => water(e, n))) continue;
       const p00 = v(i, j), p10 = v(i + 1, j), p11 = v(i + 1, j + 1), p01 = v(i, j + 1); idx.push(p00, p10, p11, p00, p11, p01); cells++; }
     const geo = new G.BufferGeometry(); geo.setAttribute('position', new G.Float32Attribute(new Float32Array(pos), 3));
     const nor = new Float32Array(pos.length); for (let i = 1; i < nor.length; i += 3) nor[i] = 1; geo.setAttribute('normal', new G.Float32Attribute(nor, 3));
-    geo.setAttribute('aShore', new G.Float32Attribute(new Float32Array(sh), 1)); geo.setIndex(idx); geo.computeBoundingSphere?.();
+    geo.setAttribute('aShore', new G.Float32Attribute(new Float32Array(sh), 1)); geo.setAttribute('aBld', new G.Float32Attribute(new Float32Array(bl), 1)); geo.setIndex(idx); geo.computeBoundingSphere?.();
     const mat = new G.Standard({ color: 0x2a4a55, roughness: 0.14, metalness: 0.0 });
-    const U = { uTime: { value: 0 }, uRip: { value: new Float32Array(32) } };
+    const W15 = !!L15; // 12/14 その 3（8）：水面がベタだった → 空の映り込みを強く、昇る日の照り返し、岸の堂（朱の柱と白壁）の映り込み
+    const U = { uTime: { value: 0 }, uRip: { value: new Float32Array(32) }, uSunW: { get value() { return window.skyGlowDir || window.skySunDir || { x: 0, y: 1, z: 0, isVector3: true }; } } };
     mat.onBeforeCompile = sh2 => { Object.assign(sh2.uniforms, U);
-      sh2.vertexShader = sh2.vertexShader.replace('void main() {', 'attribute float aShore; varying float vShore; varying vec3 vWW;\nvoid main() {')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vShore = aShore; vWW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh2.fragmentShader = sh2.fragmentShader.replace('void main() {', 'uniform float uTime; uniform vec4 uRip[8]; varying float vShore; varying vec3 vWW;\nvoid main() {\n  float wRing = 0.0;')
+      sh2.vertexShader = sh2.vertexShader.replace('void main() {', 'attribute float aShore; attribute float aBld; varying float vShore; varying float vBld; varying vec3 vWW;\nvoid main() {')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vShore = aShore; vBld = aBld; vWW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh2.fragmentShader = sh2.fragmentShader.replace('void main() {', 'uniform float uTime; uniform vec4 uRip[8]; uniform vec3 uSunW; varying float vShore; varying float vBld; varying vec3 vWW;\nvoid main() {\n  float wRing = 0.0; vec3 wNrm = vec3(0.0, 1.0, 0.0); vec2 wG = vec2(0.0);')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   { vec2 p = vWW.xz; float t = uTime; vec2 fw = fwidth(p); float far = 1.0 - smoothstep(0.04, 0.25, max(fw.x, fw.y)); vec2 g = vec2(0.0);
     g += vec2(0.8, 0.6) * cos(dot(p, vec2(0.8, 0.6)) * 2.1 + t * 1.2) * 0.045;
@@ -519,7 +540,7 @@
     g += vec2(-0.2, -0.98) * cos(dot(p, vec2(-0.2, -0.98)) * 11.0 + t * 3.1) * 0.014 * far;
     for (int i = 0; i < 8; i++) { vec4 rp = uRip[i]; if (rp.z <= 0.0) continue; vec2 d = p - rp.xy; float r = length(d) + 1e-3, fall = exp(-r * 1.4) * smoothstep(0.05, 0.3, r);
       g += d / r * sin(r * 13.0 - t * 7.5 + rp.w) * fall * 0.16 * rp.z; wRing = max(wRing, rp.z * fall * smoothstep(0.75, 1.0, sin(r * 13.0 - t * 7.5 + rp.w))); }
-    vec3 nW = normalize(vec3(-g.x, 1.0, -g.y)); normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz); }`)
+    vec3 nW = normalize(vec3(-g.x, 1.0, -g.y)); wNrm = nW; wG = g; normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz); }`)
         .replace('#include <opaque_fragment>', `{ vec3 vd = normalize(vViewPosition); float fr = pow(1.0 - clamp(dot(normal, vd), 0.0, 1.0), 3.0);
     #ifdef USE_FOG
       vec3 sky = fogColor;
@@ -529,10 +550,14 @@
     float shallow = 1.0 - smoothstep(0.0, 1.6, vShore);
     outgoingLight = mix(outgoingLight, outgoingLight * vec3(1.2, 1.32, 1.08), shallow * 0.45);
     outgoingLight = mix(outgoingLight, sky * 0.78, clamp(0.06 + 0.5 * fr, 0.0, 0.5));
+    ${W15 ? `{ vec3 vW = normalize(cameraPosition - vWW), rW = reflect(-vW, wNrm), sW = normalize(uSunW); float up = smoothstep(-0.02, 0.07, sW.y), sd = max(dot(rW, sW), 0.0);
+      outgoingLight += vec3(1.0, 0.86, 0.8) * (pow(sd, 120.0) * 0.8 + pow(sd, 14.0) * 0.1) * up;
+      float nr = 1.0 - smoothstep(0.2, 2.6, vBld); if (nr > 0.0) { float wv = 0.55 + 0.45 * sin((vWW.x + vWW.z) * 2.3 + wG.x * 40.0 + wG.y * 40.0);
+        outgoingLight = mix(outgoingLight, vec3(0.5, 0.2, 0.16) * (0.45 + 0.55 * dot(sky, vec3(0.33))), nr * nr * wv * (0.16 + 0.22 * fr)); } }` : ''}
     float foam = (1.0 - smoothstep(0.0, 0.16, vShore)) * (0.5 + 0.5 * sin(vShore * 40.0 - uTime * 1.8)) + wRing * 0.8;
     outgoingLight = mix(outgoingLight, sky * 1.05 + vec3(0.05), clamp(foam, 0.0, 1.0) * 0.26); }
   #include <opaque_fragment>`); };
-    mat.customProgramCacheKey = () => 'temple-water-v1';
+    mat.customProgramCacheKey = () => 'temple-water-v' + (W15 ? 2 : 1);
     const mesh = new G.Mesh(geo, mat); mesh.name = 'temple-pond-water'; mesh.receiveShadow = true; mesh.castShadow = false;
     const ripOf = []; let tPrev = performance.now();
     mesh.onBeforeRender = () => { const now = performance.now(); U.uTime.value = (now / 1000) % 1000;
@@ -545,7 +570,7 @@
     // 睡蓮：岸ぎわ（岸から 0.3〜0.9 m）の 4 か所に葉の群れ（切れ込みのある円）と小さな桃色の花。頂点の色で 1 回の描画。
     const lp = [], ln = [], lc = [], hsh = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
     const put = (x, y, z, c) => { lp.push(x, y, z); ln.push(0, 1, 0); lc.push(...c); };
-    const seeds = []; for (let i = 0; i < 400 && seeds.length < 5; i++) { const e = E0 + hsh(i, 1) * (E1 - E0), n = N0 + hsh(i, 2) * (N1 - N0), d = shore(e, n); if (water(e, n) && d > 0.35 && d < 0.8 && seeds.every(([a, b]) => Math.hypot(a - e, b - n) > 5)) seeds.push([e, n]); }
+    const seeds = []; for (let i = 0; i < 400 && seeds.length < (L15 ? 9 : 5); i++) { const e = E0 + hsh(i, 1) * (E1 - E0), n = N0 + hsh(i, 2) * (N1 - N0), d = shore(e, n); if (water(e, n) && d > 0.35 && d < 0.8 && seeds.every(([a, b]) => Math.hypot(a - e, b - n) > (L15 ? 3.2 : 5))) seeds.push([e, n]); }
     let leaves = 0;
     for (const [se, sn] of seeds) for (let k = 0; k < 9; k++) { const a = hsh(k, se) * 6.283, rr = 0.15 + hsh(k, sn) * 0.75, e = se + Math.cos(a) * rr, n = sn + Math.sin(a) * rr, d = shore(e, n); if (!water(e, n) || d < 0.25 || d > 1.0) continue;
       const R = 0.2 + 0.14 * hsh(k + 3, se), notch = hsh(k, 7) * 6.283, h = HW + 0.012 + 0.003 * k, col = hsh(k, 9) < 0.5 ? [0.22, 0.36, 0.18] : [0.28, 0.42, 0.2], [cx, cy, cz] = T.at(e, n, h);

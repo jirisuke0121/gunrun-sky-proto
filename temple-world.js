@@ -755,6 +755,8 @@
     //   ③ 本物の入口・通り抜けがある面には置かない（その面のどこかで、壁の足もとが空いていたら面ごと無し。中門の通り抜けの中も無し）。
     //   窓 1 つ＝板 1 枚（格子は temple-dress.js の PATTERNS.renji が塗る）＋朱の枠 4 本。壁から 4.5〜5.5 cm。当たりは無い。?tv=norenji で無し。
     const RENJI = L14 && !TV.has('norenji'); let noWin = false;
+    // 12/14 その 3（本人「6〜11 も同様に進めて」）：堂の中・木・池・屋根・雲・動く物。?tv=look15 で前。docs/TEMPLE_LOOK_2026-12-14.md の 8 章〜
+    const L15 = L14 && !TV.has('look15'), l15 = { gables: 0, flags: 0, spill: 0, poles: [], indoor: [] };
     const shadeQuad = (a, b, c, d, sa, sb, sc, sd) => { for (const [p, v] of [[a, sa], [b, sb], [c, sc], [a, sa], [c, sc], [d, sd]]) { shadeBuf.pos.push(p[0], p[1], p[2]); shadeBuf.s.push(v); } };
     // 切妻：g.axis='N' は棟が南北。P(横, 縦, 高さ) で向きをそろえる（横＝棟に直角、縦＝棟の向き）。
     const finials = [], glowAt = [], poolAt = [];
@@ -770,7 +772,16 @@
       if (SKIN) { quad('roof', P(a0, l0, g.eave + 0.014), P(a0, l1, g.eave + 0.014), P(b0, l1, y0), P(b0, l0, y0)); quad('roof', P(b1, l0, y0), P(b1, l1, y0), P(a1, l1, g.eave + 0.014), P(a1, l0, g.eave + 0.014)); // 軒の帯はゆるく上げる（軒はゆるく・棟へ向かって急に。帯の内側の端で足もとより最大 0.22 m 高い）
         for (const l of [l0 - 0.015, l1 + 0.015]) { tri('wall', P(a0, l, g.eave), P(b0, l, y0), P(b0, l, g.eave)); tri('wall', P(b1, l, g.eave), P(b1, l, y0), P(a1, l, g.eave)); }
         if (rise >= 2) for (const [l, d] of [[l0 + 0.3, -1], [l1 - 0.3, 1]]) { const ll = TV.has('finial9') ? l : l + d * 0.3, [e, n] = N ? [g.c, ll] : [ll, g.c]; finials.push([g.id === 'kondo' || (DIST && g.id === 'kodo') ? 'gold' : 'ridge', e, n, y1 + 0.16, N ? 'n' : 'e', d]); } } // 棟の両端の飾り（鴟尾の代わりの小さな錐）
-      for (const l of [l0 - 0.015, l1 + 0.015]) { tri('wall', P(b0, l, g.eave), P(r0, l, y1), P(r0, l, g.eave)); tri('wall', P(r1, l, g.eave), P(r1, l, y1), P(b1, l, g.eave)); quad('wall', P(r0, l, g.eave), P(r0, l, y1), P(r1, l, y1), P(r1, l, g.eave)); } // 妻の壁は 1.5 cm 外へ（棟の箱の端面と同じ面だと、点々の模様にちらついた）
+      for (const l of [l0 - 0.015, l1 + 0.015]) { tri('wall', P(b0, l, g.eave), P(r0, l, y1), P(r0, l, g.eave)); tri('wall', P(r1, l, g.eave), P(r1, l, y1), P(b1, l, g.eave)); quad('wall', P(r0, l, g.eave), P(r0, l, y1), P(r1, l, y1), P(r1, l, g.eave)); }
+      // 12/14 その 3（9 屋根の輪郭）：妻の白い三角が無地だった。破風板（屋根の線に沿う木の帯）・束（まんなかの朱の柱）・懸魚（頂の下の木の飾り）。妻の面から 4.5〜6 cm（当たり無し・屋根の上には出さない）。
+      if (L15 && y1 - g.eave >= 0.9) { for (const [l, d] of [[l0 - 0.015, -1], [l1 + 0.015, 1]]) { const o = l + d * 0.045, o2 = l + d * 0.06, c = (r0 + r1) / 2, bw = 0.2;
+          { const q = l + d * 0.3, xa = SKIN ? a0 : b0, xb = SKIN ? a1 : b1, nk = Math.max(2, Math.ceil((xb - xa) / 0.4) + 1), near = Array.from({ length: nk }, (_, i) => xa + (xb - xa) * i / (nk - 1)).some(x => MAP.solids.some(s => !s.hidden && String(s.id).split('#')[0] !== g.id && s.h1 > g.eave - 0.1 && s.h1 < y1 && (N ? x : q) > s.e0 && (N ? x : q) < s.e1 && (N ? q : x) > s.n0 && (N ? q : x) < s.n1)); if (near) continue; } // 妻のすぐ前に、軒より高い立てる床がある所には付けない（体に掛かる）
+          const pts = SKIN ? [[a0, g.eave], [b0, y0], [r0, y1], [r1, y1], [b1, y0], [a1, g.eave]] : [[b0, g.eave], [r0, y1], [r1, y1], [b1, g.eave]];
+          for (let i = SKIN ? 1 : 0; i + 1 < pts.length - (SKIN ? 1 : 0); i++) { const [x0, h0] = pts[i], [x1, h1] = pts[i + 1]; quad('wood', P(x0, o2, h0), P(x1, o2, h1), P(x1, o2, Math.max(h1 - bw, g.eave + 0.55)), P(x0, o2, Math.max(h0 - bw, g.eave + 0.55))); } // 軒の帯（足もとの高さ）には付けない＝屋根の端に立つ足に掛かる
+          // 虹梁（軒の高さの横木）は置かない：妻の前の低い段に立つ足に掛かった（すり抜けの検査）
+          quad('post', P(c - 0.08, o, g.eave + 0.3), P(c + 0.08, o, g.eave + 0.3), P(c + 0.08, o, y1 - bw), P(c - 0.08, o, y1 - bw));
+          const gy = y1 - bw, gh = Math.min(0.62, (y1 - g.eave) * 0.36); quad('wood', P(c - 0.2, o2, gy), P(c + 0.2, o2, gy), P(c + 0.13, o2, gy - gh * 0.55), P(c - 0.13, o2, gy - gh * 0.55)); tri('wood', P(c - 0.13, o2, gy - gh * 0.55), P(c + 0.13, o2, gy - gh * 0.55), P(c, o2, gy - gh)); l15.gables++; } }
+      // 妻の壁は 1.5 cm 外へ（棟の箱の端面と同じ面だと、点々の模様にちらついた）
     }
     for (const s of MAP.solids) if (s.gable && s.stair && !s.ring && s.block && s.block.mesh) s.block.mesh.visible = false; // 瓦の段の箱は隠す（当たりは残る）
     // 宝形（四方に下る屋根）：立てない所だけ。cx, cy の四角の上に高さ rise の四角錐。
@@ -909,7 +920,8 @@
           let y = y0; if (Math.hypot(de, dn) - Math.max(rx, rz) * 1.15 < 0.95 && y - th * 0.45 < tree.h1 + 1.95) y = tree.h1 + 1.95 + th * 0.45 + 0.05; // 12/05：幹の上に立てる（0.6 m 角）ので、葉の底は頭の上（1.95 m）より上に
           const e = ce + de, n = cn + dn, k = 9, rim = [];
           for (let i = 0; i < k; i++) { const a = q * 0.7 + i / k * Math.PI * 2, j = 0.8 + 0.35 * hs(q, i); rim.push(V(e + Math.cos(a) * rx * j, n + Math.sin(a) * rz * j, y + (hs(q + 9, i) - 0.5) * 0.3)); }
-          const T = V(e, n, y + th), B = V(e, n, y - th * 0.45); for (let i = 0; i < k; i++) { const a = rim[i], b = rim[(i + 1) % k]; tri('leaf', a, b, T); tri('leaf', b, a, B); }
+          /* 12/14 その 3（7）：葉むらが平たい板に見えた → 上を高く・下もふくらませる（下は頭の上 1.95 m を割らない） */ const up = L15 ? th * 1.9 : th, dn2 = L15 ? Math.min(th * 0.95, Math.max(th * 0.45, y - (tree.h1 + 1.97))) : th * 0.45;
+          const T = V(e, n, y + up), B = V(e, n, y - dn2); for (let i = 0; i < k; i++) { const a = rim[i], b = rim[(i + 1) % k]; tri('leaf', a, b, T); tri('leaf', b, a, B); }
           if (Math.hypot(de, dn) > 0.5) { const w = 0.08, y0 = Math.max(tree.h1 + 1.95, Math.min(y - 0.9, 14.0)); quad('bark', V(ce - w, cn, y0), V(ce + w, cn, y0), V(e + w, n, y - 0.25), V(e - w, n, y - 0.25)); quad('bark', V(ce, cn - w, y0), V(ce, cn + w, y0), V(e, n + w, y - 0.25), V(e, n - w, y - 0.25)); } });
         // 注連縄と紙垂（幹のまわり。幹の当たりの 8 cm 外。人は当たりから 0.3 m で止まるので体に掛からない）
         const g0 = Math.max(0, ...MAP.solids.filter(q => q.h1 <= 5 && tree.e1 + 1 > q.e0 && tree.e1 + 1 < q.e1 && cn > q.n0 && cn < q.n1).map(q => q.h1)), ry = g0 + 2.1, o = 0.09, R = [[tree.e0 - o, tree.n0 - o], [tree.e1 + o, tree.n0 - o], [tree.e1 + o, tree.n1 + o], [tree.e0 - o, tree.n1 + o]];
@@ -1324,7 +1336,11 @@
           const zushi = (id, sc, back) => { const z = MAP.solids.find(q => q.id === id); if (!z) return; if (z.block && z.block.mesh) z.block.mesh.visible = false;
             const { e0, e1, n0, n1, h0, h1 } = z, o = 0.012, cE = (e0 + e1) / 2;
             WN(LAC, n1 + o, e0, e1, h0, h1); WE(LAC, e0 - o, n0, n1, h0, h1); WE(LAC, e1 + o, n0, n1, h0, h1);           // 外：黒漆の背と脇
-            WN(GILT, n1 - o, e0, e1, h0, h1);                                                                                    // 中：金の背（光背が浮いて見える）
+            if (L15) { // 12/14 その 3（6）：金の背に金の像で、格子越しに像が見えなかった。背は黒漆にして、像の後ろだけ金の光背（舟形）。
+              WN(LAC, n1 - o, e0, e1, h0, h1); const hw = Math.min((e1 - e0) / 2 - 0.3, 1.05 * sc), hb = h0 + 0.2 * sc, ht = Math.min(h1 - 0.2, h0 + 2.75 * sc), k = 10, yn = n1 - o * 3;
+              for (let i = 0; i < k; i++) { const t0 = i / k, t1 = (i + 1) / k, w = t => hw * Math.sqrt(Math.max(0, 1 - Math.pow(t * 1.02 - 0.32, 2) / 0.5)) * (t > 0.32 ? 1 - 0.55 * Math.pow((t - 0.32) / 0.68, 2.2) : 1);
+                quad(GILT, V(cE - w(t0), yn, hb + (ht - hb) * t0), V(cE + w(t0), yn, hb + (ht - hb) * t0), V(cE + w(t1), yn, hb + (ht - hb) * t1), V(cE - w(t1), yn, hb + (ht - hb) * t1)); } }
+            else WN(GILT, n1 - o, e0, e1, h0, h1);                                                                               // 中：金の背（光背が浮いて見える）
             for (const [a, b] of [[e0, e0 + 0.14], [e1 - 0.14, e1]]) for (const [c, d] of [[n0, n0 + 0.14], [n1 - 0.14, n1]]) prism(LAC, a, b, c, d, h0, h1);   // 4 本の柱
             for (const [ee, dir] of [[e0 - o * 2, -1], [e1 + o * 2, 1]]) { for (const t of [n0 + 0.35, (n0 + n1) / 2, n1 - 0.35]) WE('gold', ee, t - 0.02, t + 0.02, h0 + 0.3, h1 - 0.25); WE('gold', ee, n0 + 0.14, n1 - 0.14, h1 - 0.3, h1 - 0.24); WE('gold', ee, n0 + 0.14, n1 - 0.14, h0 + 0.24, h0 + 0.3); }
             const k = Math.round((e1 - e0) / 0.22); for (let i = 1; i < k; i++) { const e = e0 + (e1 - e0) * i / k; WN('gold', n0 - o, e - 0.018, e + 0.018, h0 + 0.12, h1 - 0.1); }   // 前の格子（縦）
@@ -1490,7 +1506,10 @@
         for (const r of S) if (/^peak-(shrine|pole)/.test(r.id) && r.block && r.block.mesh) r.block.mesh.visible = false;
         { const h = 15.9; prism('wood', 90.0, 90.9, 59.6, 60.5, h, h + 1.0); pyramid('roof', 89.85, 91.05, 59.45, 60.65, h + 1.0, 0.55); TV.has('polish11') ? lamp(89.8, 59.6, h + 0.95, 0.3, 0.42) : lamp(90.45, 59.48, h + 0.95, 0.22, 0.36); // 12/06：提灯は祠の正面の軒の下（脇に下げると、横を通る体に掛かった）
           for (const [e, n, dn] of [[90.85, 57.45, 1], [87.65, 60.45, -1]]) { prism('wood', e - 0.07, e + 0.07, n - 0.07, n + 0.07, h, h + 7.2); prism('wood', e - 0.04, e + 0.04, n, n + dn * 1.25, h + 7.0, h + 7.08);
-            const n0 = Math.min(n, n + dn * 1.2), n1 = Math.max(n, n + dn * 1.2); prism('cloth', e - 0.025, e + 0.025, n0, n1, h + 2.6, h + 7.0); } }
+            const n0 = Math.min(n, n + dn * 1.2), n1 = Math.max(n, n + dn * 1.2);
+            if (L15) { /* 12/14 その 3（11）：幟を 6 × 8 のますに割る（temple-dress.js が竿から遠いほど大きくはためかせる）。 */ const kx = 6, ky = 8; l15.poles.push(at(e, n, 0)); l15.flags++;
+              for (let i = 0; i < kx; i++) for (let j = 0; j < ky; j++) { const a = n + dn * 1.2 * i / kx, b = n + dn * 1.2 * (i + 1) / kx, y0 = h + 2.6 + 4.4 * j / ky, y1 = h + 2.6 + 4.4 * (j + 1) / ky; quad('cloth', V(e, a, y0), V(e, b, y0), V(e, b, y1), V(e, a, y1)); } }
+            else prism('cloth', e - 0.025, e + 0.025, n0, n1, h + 2.6, h + 7.0); } }
         // 綱に提灯（山頂 → 四層、四層 → 鐘楼）。綱は足もとの 2.3 m 上。
         for (const Z of MAP.zips) if (Z.id === 'zip-peak-pagoda' || Z.id === 'zip-pagoda-bell') { const L = Math.hypot(Z.b[0] - Z.a[0], Z.b[1] - Z.a[1]), n = Math.max(2, Math.round(L / 5.5));
           for (let i = 1; i < n; i++) { const t = i / n, e = Z.a[0] + (Z.b[0] - Z.a[0]) * t, nn = Z.a[1] + (Z.b[1] - Z.a[1]) * t, hh = Z.a[2] + (Z.b[2] - Z.a[2]) * t + 2.3 - 0.75; lamp(e, nn, hh); prism('ridge', e - 0.01, e + 0.01, nn - 0.01, nn + 0.01, hh, hh + 0.75); } }
@@ -1732,7 +1751,7 @@
       if (!buf[k].pos.length) continue; const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(buf[k].pos), 3)); geo.setAttribute('normal', new Float32Attribute(new Float32Array(buf[k].nor), 3));
       const m = k === 'roof' ? new Standard({ color: COLORS.roof, roughness: 0.85, side: 2 }) : k === 'wall' ? new Standard({ color: COLORS.wall, roughness: 0.95, side: 2 }) : mat;
       const mesh = new Mesh(geo, m); mesh.name = 'temple-dress-' + k; game.ue.add(mesh); }
-    MAP.look14 = L14 ? l14 : null;
+    MAP.look14 = L14 ? l14 : null; if (L15) { for (const f of MAP.footprint || []) if (f.room && /の中$/.test(f.what || '')) l15.indoor.push(f.room.slice(0, 4)); } MAP.look15 = L15 ? l15 : null;
     if (shadeBuf.pos.length) { const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(shadeBuf.pos), 3)); geo.setAttribute('aShade', new Float32Attribute(new Float32Array(shadeBuf.s), 1));
       const mat = new game.Geom.Basic({ color: 0x3b2c2a, transparent: true, depthWrite: false, side: 2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aShade; varying float vShade;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShade = aShade;');
@@ -1787,6 +1806,14 @@
       for (const [y, op] of [[10.4, 1], [12.0, 0.55]]) for (let r = 0; r + 1 < rings.length; r++) { const a = R(rings[r][0]), b = R(rings[r + 1][0]);
         for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, q = [[a[i], rings[r][1]], [a[j], rings[r][1]], [b[j], rings[r + 1][1]], [b[i], rings[r + 1][1]]];
           for (const k of [0, 1, 2, 0, 2, 3]) { const [[e, n], al] = q[k]; P.push(...at(e, n, y)); A.push(al * op); Uv.push(e / 46, n / 46 + y); } } }
+      // 12/14 その 3（10）：塀の中から雲海が見えなかった。崖の上の霧を、崖の縁から内側へこぼれさせる（滝雲）：崖の内側の面の 1.3 m 手前に、上端 10.5 m から 2.9 m 下へ消えていく幕。
+      //   同じ材質・同じ 1 回の描画に足すだけ。幕の下端は 7.6 m＝走れる築地塀の上（3.5 m）の頭より上。
+      if (L15) { const a = R(-1.9), b = R(1.5), yT = 10.5, yB = 7.6, push = (e, n, y, al) => { P.push(...at(e, n, y)); A.push(al); Uv.push((e + n) / 30, y / 9 + (e - n) / 46); };
+        for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, len = Math.hypot(a[j][0] - a[i][0], a[j][1] - a[i][1]), k = Math.max(1, Math.round(len / 6));
+          for (let q = 0; q < k; q++) { const L = t => [a[i][0] + (a[j][0] - a[i][0]) * t, a[i][1] + (a[j][1] - a[i][1]) * t], M = t => [b[i][0] + (b[j][0] - b[i][0]) * t, b[i][1] + (b[j][1] - b[i][1]) * t], t0 = q / k, t1 = (q + 1) / k;
+            const w0 = 0.55 + 0.45 * Math.sin(q * 1.7 + i * 2.1), w1 = 0.55 + 0.45 * Math.sin((q + 1) * 1.7 + i * 2.1); // 幕の濃さを 6 m ごとに変える（一様な帯にしない）
+            for (const [pt, y, al] of [[L(t0), yB, 0], [L(t1), yB, 0], [L(t1), yT, 0.8 * w1], [L(t0), yB, 0], [L(t1), yT, 0.8 * w1], [L(t0), yT, 0.8 * w0],
+              [L(t0), yT, 0.8 * w0], [L(t1), yT, 0.8 * w1], [M(t1), yT + 0.3, 0.9], [L(t0), yT, 0.8 * w0], [M(t1), yT + 0.3, 0.9], [M(t0), yT + 0.3, 0.9]]) push(pt[0], pt[1], y, al); l15.spill++; } } }
       const cv = document.createElement('canvas'); cv.width = cv.height = 128; const cx = cv.getContext('2d'); cx.fillStyle = '#000'; cx.fillRect(0, 0, 128, 128); cx.globalCompositeOperation = 'lighter'; /* alphaMap は緑の値を読む */ let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
       for (let i = 0; i < 70; i++) { const x = rn() * 128, y = rn() * 128, r = 10 + rn() * 26, a = 0.08 + rn() * 0.14; for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]) {
         const g = cx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = g; cx.fillRect(x + ox - r, y + oy - r, r * 2, r * 2); } }
@@ -1794,9 +1821,9 @@
       const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(P), 3)); geo.setAttribute('uv', new Float32Attribute(new Float32Array(Uv), 2)); geo.setAttribute('aMist', new Float32Attribute(new Float32Array(A), 1));
       geo.setAttribute('normal', new Float32Attribute(new Float32Array(P.length).map((_, i) => i % 3 === 1 ? 1 : 0), 3));
       const mat = new Standard({ color: 0xdfe4ee, roughness: 1, transparent: true, depthWrite: false, side: 2, alphaMap: tex }); const U = { uMistT: { value: 0 } };
-      mat.onBeforeCompile = sh => { sh.uniforms.uMistT = U.uMistT; sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aMist; varying float vMist; uniform float uMistT;\nvoid main() {').replace('#include <uv_vertex>', '#include <uv_vertex>\n vMist = aMist;\n#ifdef USE_ALPHAMAP\n vAlphaMapUv += vec2(uMistT * 0.006, uMistT * 0.002);\n#endif');
+      mat.onBeforeCompile = sh => { sh.uniforms.uMistT = U.uMistT; sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aMist; varying float vMist; uniform float uMistT;\nvoid main() {').replace('#include <uv_vertex>', '#include <uv_vertex>\n vMist = aMist;\n#ifdef USE_ALPHAMAP\n vAlphaMapUv += vec2(uMistT * ' + (L15 ? '0.012, uMistT * 0.007' : '0.006, uMistT * 0.002') + ');\n#endif');
         sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vMist;\nvoid main() {').replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n diffuseColor.a *= vMist * 2.3;'); };
-      mat.customProgramCacheKey = () => 'temple-mist-v1';
+      mat.customProgramCacheKey = () => 'temple-mist-v' + (L15 ? 2 : 1);
       const mist = new Mesh(geo, mat); mist.name = 'temple-mist'; mist.renderOrder = 1; mist.frustumCulled = false; mist.castShadow = mist.receiveShadow = false;
       mist.onBeforeRender = () => { U.uMistT.value = performance.now() / 1000 % 10000; }; game.ue.add(mist); MAP.mist = P.length / 9; }
   }
