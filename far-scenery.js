@@ -105,7 +105,13 @@
     }
 
     // --- 2. billows: soft domes whose feet melt into the sea, bright toward the sun ---------------
-    const billow = (cx, cz, rx, ry, rz) => {
+    // 12/14 (?townLook=0 = before): the billows were 8-sided domes with a white ring half way up, so from the roofs they read as
+    // flat ice floes on a blue sea. Now each is a lumpy mound (14 sides, the outline wobbles), the white comes in gradually
+    // from a misty foot, a pale skirt of mist lies on the sea around it, and two or three smaller puffs sit on its rim.
+    // Same heights (rule 2: under the fall line), same mesh, no texture. Its own hash, so the shared rand() sequence is unchanged.
+    const SOFT_CLOUDS = params.get('townLook') !== '0';
+    const bhash = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+    const billowOld = (cx, cz, rx, ry, rz) => {
       const N = 8, LAT = [0, 0.5, 0.86], rings = LAT.map(s => { const y = s * ry, k = Math.sqrt(1 - s * s); return Array.from({ length: N }, (_, j) => { const a = j / N * Math.PI * 2 + cx * 0.37; return [cx + Math.cos(a) * rx * k, CLOUD_Y - 0.6 + y, cz + Math.sin(a) * rz * k]; }); });
       const top = [cx, CLOUD_Y - 0.6 + ry, cz], h = hazeAt(Math.hypot(cx - CX, cz - CZ)) * 0.8;
       const shade = (p, foot) => {
@@ -117,6 +123,33 @@
       for (let i = 0; i < LAT.length - 1; i++) for (let j = 0; j < N; j++) { const j1 = (j + 1) % N, a = rings[i][j], b = rings[i][j1], c = rings[i + 1][j1], d = rings[i + 1][j]; softQuad(a, shade(a, i === 0), b, shade(b, i === 0), c, shade(c), d, shade(d)); }
       const last = rings[LAT.length - 1], ct = shade(top);
       for (let j = 0; j < N; j++) soft(last[j], shade(last[j]), last[(j + 1) % N], shade(last[(j + 1) % N]), top, ct);
+    };
+    const mound = (cx, cz, rx, ry, rz, puff) => {
+      const N = puff ? 6 : 10, LAT = puff ? [0, 0.45, 0.85] : [0, 0.16, 0.4, 0.68, 0.9], h = hazeAt(Math.hypot(cx - CX, cz - CZ)) * 0.8, ph = bhash(cx, cz) * 6.28;
+      const wob = j => 1 + 0.16 * Math.sin(j / N * Math.PI * 2 * 3 + ph) + 0.10 * Math.sin(j / N * Math.PI * 2 * 5 + ph * 1.7);
+      const rings = LAT.map(s => { const y = s * ry, k = Math.sqrt(1 - s * s); return Array.from({ length: N }, (_, j) => { const a = j / N * Math.PI * 2 + cx * 0.37, w = wob(j); return [cx + Math.cos(a) * rx * k * w, CLOUD_Y - 0.6 + y, cz + Math.sin(a) * rz * k * w]; }); });
+      const top = [cx, CLOUD_Y - 0.6 + ry, cz], FADE = puff ? [0, 0.85, 1] : [0, 0.4, 0.82, 1, 1];
+      const shade = (p, i) => {
+        const sea = seaColour(p[0], p[2]); if (i === 0) return sea;
+        let nx = (p[0] - cx) / (rx * rx), ny = (p[1] - CLOUD_Y) / (ry * ry) * 0.6, nz = (p[2] - cz) / (rz * rz); const n = Math.hypot(nx, ny, nz) || 1;
+        const lit = Math.pow(Math.max(0, (nx * SUN[0] + ny * SUN[1] + nz * SUN[2]) / n * 0.5 + 0.5), 1.4);
+        return mix(sea, mix(mix(C.cloudShade, mix(C.cloud, WARM, 0.22), lit), HAZE, h), FADE[i]);
+      };
+      if (!puff) { // the skirt: a wide, flat ring of thin mist on the sea (the sea colour, a little toward the cloud; nothing at its rim)
+        const skirt = rings[0].map(p => [cx + (p[0] - cx) * 1.55, CLOUD_Y - 0.9, cz + (p[2] - cz) * 1.55]);
+        for (let j = 0; j < N; j++) { const j1 = (j + 1) % N, a = skirt[j], b = skirt[j1], c = rings[0][j1], d = rings[0][j], m = p => mix(seaColour(p[0], p[2]), C.cloudShade, 0.34); softQuad(a, seaColour(a[0], a[2]), b, seaColour(b[0], b[2]), c, m(c), d, m(d)); }
+      }
+      const foot = p => puff ? seaColour(p[0], p[2]) : mix(seaColour(p[0], p[2]), C.cloudShade, 0.34);
+      for (let i = 0; i < LAT.length - 1; i++) for (let j = 0; j < N; j++) { const j1 = (j + 1) % N, a = rings[i][j], b = rings[i][j1], c = rings[i + 1][j1], d = rings[i + 1][j]; softQuad(a, i === 0 ? foot(a) : shade(a, i), b, i === 0 ? foot(b) : shade(b, i), c, shade(c, i + 1), d, shade(d, i + 1)); }
+      const L = LAT.length - 1, last = rings[L], ct = shade(top, L);
+      for (let j = 0; j < N; j++) soft(last[j], shade(last[j], L), last[(j + 1) % N], shade(last[(j + 1) % N], L), top, ct);
+    };
+    const billow = !SOFT_CLOUDS ? billowOld : (cx, cz, rx, ry, rz) => {
+      if (Math.hypot(cx - CX, cz - CZ) > 185) return billowOld(cx, cz, rx, ry, rz); // the far banks are a few pixels: the old 40 triangles each
+      mound(cx, cz, rx, ry, rz, false);
+      const n = 2;
+      for (let k = 0; k < n; k++) { const a = bhash(cx + k * 7.1, cz - k * 3.3) * 6.28, d = 0.62 + 0.25 * bhash(cz + k, cx), s = 0.34 + 0.22 * bhash(cx - k * 1.9, cz + 5);
+        mound(cx + Math.cos(a) * rx * d, cz + Math.sin(a) * rz * d, rx * s, Math.min(ry * 0.92, rx * s * 0.42), rz * s, true); }
     };
     const bank = (x, z, s, n) => { for (let k = 0; k < n; k++) { const rx = (16 + rand() * 16) * s; billow(x + (rand() - 0.5) * 40 * s, z + (rand() - 0.5) * 40 * s, rx, Math.min(8.4, rx * (0.2 + rand() * 0.1)), rx * (0.7 + rand() * 0.3)); } };
 

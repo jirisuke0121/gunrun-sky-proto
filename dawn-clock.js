@@ -49,6 +49,15 @@
   // A pulse (dawn.js: every 30 s bell and the clear) is a short burst of warm sunlight on the town: the sun gets stronger
   // and warmer, the halo swells and, on the clear, light shafts fan out from it. It only ever adds light.
   const CX = -4, CZ = -6; // the middle of the old town (far-scenery.js uses the same)
+  // 12/14 (?townLook=0 = before): the old town's night is a night. At the start of a Normal run (p .18) the sky was already a pale
+  // lilac, because the colours blend linearly and 18% of the dawn is a lot of light. Same cure as the temple got the same day
+  // (docs/TEMPLE_LOOK_2026-12-14.md): a deeper indigo for the sky and haze only, and skyEase (the SKY's progress is p^3: deep until
+  // sunrise, then it breaks fast). The sun, ambient, exposure, sunlit line and bells are untouched: the town is not darker.
+  // And the town's faces lean to moonlight until sunrise (look-pass.js, townNight: bluer, a little less colour, the SAME brightness).
+  const TOWN_NIGHT = !window.SKY_CANYON_MAP && params.get('townLook') !== '0';
+  if (TOWN_NIGHT) Object.assign(PRE, { haze: 0x4b5794, skyMid: 0x2c366e, skyTop: 0x202b6e, skyLow: 0x2c3260, skyEase: 3, far: [.17, .21, .46] }); // the top stays above the darkness limit of bench/dawn-clock-browser.cjs (the temple's top, 0x0a1030, counts as black there)
+  const townNightOf = p => { const t = Math.min(1, Math.max(0, (p - .40) / .22)); return 1 - t * t * (3 - 2 * t); };
+  const townNight = window.skyTownNight ||= { value: 0 };
   if (params.get('sunlit') === '0') { PRE.sunlit = 0; PRE.sweep.k = 0; } // ?sunlit=0: no morning on the town (the sky only)
   const PULSE = { sunBoost: 1.1, warm: 0xffc890, glowSwell: .6, exposure: .14 };
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -213,6 +222,7 @@
       glowBase = lerp(PRE.glow, 1, smooth(0, .7, p));
       if (Math.abs(p - domeAt) >= .01 || p === 1 || p === 0) { paintDome(p); paintBand(p); domeAt = p; }
       sunlit.height.value = sunlineAt(p); sunlit.strength.value = PRE.sunlit;
+      townNight.value = TOWN_NIGHT ? townNightOf(p) : 0;
       cssP = css('--dawn-p', p.toFixed(2), cssP);
     }
     // the pulse on top of apply(p): only adds sunlight, then returns exactly to apply(p)'s values

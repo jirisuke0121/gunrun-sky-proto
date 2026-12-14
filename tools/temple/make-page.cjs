@@ -33,7 +33,7 @@ swap('<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>', '<script>wi
 // 朝焼けの光と雲海（旧市街の mood.js・far-scenery.js）。エンジンの太陽の向きと外の明るさを、旧市街のページと同じく window から変えられるようにする。
 swap('kc=new P(-.45,1,.35).normalize();', 'kc=window.skySunDir=new P(-.45,1,.35).normalize();');
 swap('od.intensity=Mt(2,5,ba)', 'od.intensity=Mt(window.skyAmbient??2,5,ba)');
-swap('<script src="./rope-swing.js?v=20261211-dodge-v1"></script>', '<script type="module" src="./mood.js?v=20261129-sunrise-v1"></script>\n<script src="./dawn-clock.js?v=20261214-temple-v2"></script>\n<script type="module" src="./far-scenery.js?v=20261204-temple-v1"></script>\n<script src="./rope-swing.js?v=20261211-dodge-v1"></script>');
+swap('<script src="./rope-swing.js?v=20261211-dodge-v1"></script>', '<script type="module" src="./mood.js?v=20261129-sunrise-v1"></script>\n<script src="./dawn-clock.js?v=20261214-townlook-v1"></script>\n<script type="module" src="./far-scenery.js?v=20261214-townlook-v1"></script>\n<script src="./rope-swing.js?v=20261211-dodge-v1"></script>');
 // 夜明けまでの 2 分（dawn.js）：旧市街と同じく、得点の決まり（survival-score.js）のあとに読む。
 swap('<script src="./survival-score.js?v=20261129-shakeoff-v2"></script>', '<script src="./survival-score.js?v=20261129-shakeoff-v2"></script>\n<script src="./dawn.js?v=20261206-first-goal-v1"></script>');
 swap('<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>', '<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>\n<script src="./temple-pond-skim.js?v=' + hashOf('temple-pond-skim.js') + '"></script>');

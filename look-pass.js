@@ -347,6 +347,18 @@
   //     left can be read off the walls. Faces turned to the sun take more of it. Only brightens (readability limit).
   //   - the bell sweep: on each bell a band of sunlight runs across the town from the sun's side to the far side.
   // Colour only, in the shader that already paints the town: no mesh, no light, no draw call. Off without dawn-clock.js.
+  // 12/14 the night on the town (dawn-clock.js moves townNight: 1 until just before sunrise, 0 after; 0 without the clock):
+  // every painted face leans to moonlight - bluer, a fifth of its colour taken out, the SAME brightness (the weights below
+  // sum to .9975), so nothing a runner stands on gets darker. Route cues and anything vivid keep their colour.
+  const TOWN_LOOK14 = params.get('townLook') !== '0'; // 12/14: night colour, deeper foot shade and eave shade on plaster walls (docs/TOWN_LOOK_2026-12-14.md)
+  const TOWN_NIGHT_GLSL = !TOWN_LOOK14 ? '' : `
+        if (townNight > 0.001) {
+          float nSat = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+          float nCue = smoothstep(.40, .52, nSat); // plaster and wood (warm, but soft) take the moonlight; the yellow / orange cues and signs do not
+          float nl = dot(diffuseColor.rgb, vec3(.3, .55, .15));
+          vec3 moon = (vec3(nl) + (diffuseColor.rgb - vec3(nl)) * .8) * vec3(.86, .99, 1.30);
+          diffuseColor.rgb = mix(diffuseColor.rgb, moon, townNight * .7 * (1.0 - nCue));
+        }`;
   const SUNLIT_GLSL = `
         if (townSunK > 0.001 || townSweepK > 0.001) {
           vec3 sunN = normalize(cross(dFdx(vTownPos), dFdy(vTownPos)));
@@ -377,9 +389,10 @@
       const sun = window.skySunlit ||= { height: { value: 999 }, strength: { value: 0 }, sweep: { value: 0 }, sweepK: { value: 0 }, dir: { value: window.skySunDir } };
       shader.uniforms.townSunH = sun.height; shader.uniforms.townSunK = sun.strength; shader.uniforms.townSweep = sun.sweep; shader.uniforms.townSweepK = sun.sweepK;
       shader.uniforms.townSunDir = { get value() { return window.skySunDir; } };
+      shader.uniforms.townNight = window.skyTownNight ||= { value: 0 };
       shader.vertexShader = 'attribute vec4 aTownPalette;\nattribute vec2 aTownBand;\nvarying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\n' +
         shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTownPalette = aTownPalette; vTownBand = aTownBand; vTownPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vTownY = vTownPos.y;');
-      shader.fragmentShader = (MASONRY ? '#define TOWN_MASONRY\n' : '') + 'varying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\nuniform float townLumaRef;\nuniform float townSunH, townSunK, townSweep, townSweepK;\nuniform vec3 townSunDir;\n' + PLASTER_GLSL + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      shader.fragmentShader = (MASONRY ? '#define TOWN_MASONRY\n' : '') + 'varying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\nuniform float townLumaRef;\nuniform float townSunH, townSunK, townSweep, townSweepK;\nuniform vec3 townSunDir;\nuniform float townNight;\n' + PLASTER_GLSL + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         #ifdef TOWN_MASONRY
         if (vTownPalette.a > 1.5) {
           // WOOD: the decks and walkways people added. Boards run along x on the deck (0.26 m wide), and lie flat on the
@@ -419,7 +432,7 @@
             #ifdef TOWN_MASONRY
             townColour *= 1.0 + .22 * blotch + .10 * grain - .20 * streak * (1.0 - .5 * cornice);
             townColour = mix(townColour, townColour * vec3(.80, .75, .70), foot * .30);
-            townColour *= mix(.90, 1.0, rise);
+            townColour *= mix(${TOWN_LOOK14 ? '.82' : '.90'}, 1.0, rise);
             float townH = vTownY - vTownBand.x, townTop = vTownBand.y - vTownY;
             vec2 townFw = fwidth(wall);
             float townLod = clamp(1.25 - max(townFw.x, townFw.y) * 14.0, 0., 1.); // fine joints fade out with distance
@@ -446,6 +459,7 @@
             float timberMask = max(plate, framed * max(max(post, rail), brace));
             float frameLod = clamp(1.6 - max(townFw.x, townFw.y) * 6.0, 0., 1.);
             vec3 timber = vec3(.15, .097, .068) * (1.05 + .5 * grain + .25 * blotch);
+            ${TOWN_LOOK14 ? 'townColour *= 1.0 - .17 * (1.0 - smoothstep(.26, 1.2, townTop)); // the shade under the eave: darkest right under the wall plate, gone 1.2 m down' : ''}
             townColour = mix(townColour, timber, timberMask * mix(.3, .93, frameLod));
             // (3) cut-stone base: two courses, greyer and darker than the wall, each block a little different
             float baseMask = 1.0 - smoothstep(.88, .90, townH);
@@ -509,10 +523,11 @@
           }
           #endif
         }
+        ${TOWN_NIGHT_GLSL}
         ${SUNLIT_GLSL}`);
     };
     const keyBefore = material.customProgramCacheKey.bind(material);
-    clone.customProgramCacheKey = () => keyBefore() + '|town-palette-v12' + (MASONRY ? '-masonry' : '');
+    clone.customProgramCacheKey = () => keyBefore() + '|town-palette-v13' + (TOWN_NIGHT_GLSL ? '-night' : '') + (MASONRY ? '-masonry' : '');
   }
 
   // Every vertex of a deck mesh gets the wood colour; alpha 2 tells the shader "wood" (0 = untouched, 0..1 = plaster).

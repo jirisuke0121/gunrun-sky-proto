@@ -18,25 +18,61 @@ function material(width, height, paint) {
   paint(canvas.getContext('2d'), width, height);
   return new T.Basic({ map: new T.CanvasTexture(canvas), transparent: true, depthWrite: false });
 }
+// 12/14 (?townLook=0 = before): the band and the JUMP board were a neon strip and a plastic plate on an old stone town.
+// Same meshes, same size and place, same cue colours (teal = wall-run, yellow = jump) - only what is painted on the canvas:
+// the band is worn paint on the wall (no glowing rims, chipped, chevrons brushed in off-white) and the board is a wooden
+// signboard (planks, an iron strap and nails, the letters painted in the cue yellow).
+const DRESSED = new URLSearchParams(location.search).get('townLook') !== '0';
+const rnd = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+function chip(ctx, w, h, r, count, size) { // knock flakes out of the paint: more of them along the top and bottom edges
+  ctx.save(); ctx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < count; i++) { const edge = r() < .6, x = r() * w, y = edge ? (r() < .5 ? r() * h * .16 : h - r() * h * .16) : r() * h, a = size * (.35 + r());
+    ctx.globalAlpha = .55 + .45 * r(); ctx.beginPath(); ctx.ellipse(x, y, a * (1 + r() * 1.6), a * .7, r() * 3.14, 0, 6.283); ctx.fill(); }
+  ctx.restore();
+}
 const bands = new Map();
 function bandMaterial(sign) {
   if (bands.has(sign)) return bands.get(sign);
   const mat = material(1024, 128, (ctx, w, h) => {
-    ctx.fillStyle = 'rgba(3,40,40,.82)'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#75ffe1'; ctx.fillRect(0, 0, w, 9); ctx.fillRect(0, h - 9, w, 9);
+    if (!DRESSED) {
+      ctx.fillStyle = 'rgba(3,40,40,.82)'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#75ffe1'; ctx.fillRect(0, 0, w, 9); ctx.fillRect(0, h - 9, w, 9);
+    } else {
+      const r = rnd(sign > 0 ? 77 : 191);
+      ctx.fillStyle = 'rgba(4,44,46,.86)'; ctx.fillRect(0, 10, w, h - 20);            // the paint: the same teal, a shade deeper, not glowing
+      for (let i = 0; i < 46; i++) { ctx.fillStyle = `rgba(${r() < .5 ? '0,26,30' : '16,70,66'},${(.12 + .2 * r()).toFixed(2)})`; ctx.fillRect(r() * w, 10 + r() * (h - 26), 40 + r() * 190, 3 + r() * 7); } // brush strokes
+      ctx.fillStyle = 'rgba(150,226,206,.8)'; ctx.fillRect(0, 16, w, 5); ctx.fillRect(0, h - 21, w, 5);  // two thin brushed lines
+    }
     for (let x = 72; x < w; x += 150) {
       ctx.beginPath(); ctx.moveTo(x - sign * 30, 31); ctx.lineTo(x + sign * 5, h / 2);
       ctx.lineTo(x - sign * 30, h - 31); ctx.lineWidth = 16;
-      ctx.strokeStyle = '#b3ffed'; ctx.stroke();
+      ctx.strokeStyle = DRESSED ? '#e6f4ea' : '#b3ffed'; if (DRESSED) { ctx.lineCap = 'round'; ctx.lineJoin = 'round'; } ctx.stroke();
     }
+    if (DRESSED) chip(ctx, w, h, rnd(sign > 0 ? 5 : 9), 70, 6);
   }); bands.set(sign, mat); return mat;
 }
 const jumpMaterial = material(768, 256, (ctx, w, h) => {
-  ctx.fillStyle = 'rgba(44,30,5,.92)'; ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = '#ffdc79'; ctx.lineWidth = 16; ctx.strokeRect(8, 8, w - 16, h - 16);
-  ctx.fillStyle = '#ffdc79'; ctx.font = '900 100px system-ui'; ctx.textAlign = 'center';
+  const note = 'ここで壁ジャンプ';
+  if (!DRESSED) {
+    ctx.fillStyle = 'rgba(44,30,5,.92)'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#ffdc79'; ctx.lineWidth = 16; ctx.strokeRect(8, 8, w - 16, h - 16);
+    ctx.fillStyle = '#ffdc79'; ctx.font = '900 100px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('↑ JUMP', w / 2, 127);
+    ctx.fillStyle = '#fff6d9'; ctx.font = '700 50px system-ui'; ctx.fillText(window.skyI18n?.tr(note) || note, w / 2, 207, w - 60);
+    return;
+  }
+  const r = rnd(4242), planks = 4, ph = (h - 12) / planks;
+  for (let i = 0; i < planks; i++) { // dark timber planks (the town's frame colour), each its own tone, with grain
+    const t = .82 + .32 * r(); ctx.fillStyle = `rgb(${Math.round(24 * t)},${Math.round(14 * t)},${Math.round(9 * t)})`; ctx.fillRect(6, 6 + i * ph, w - 12, ph - 2);
+    for (let g = 0; g < 9; g++) { ctx.fillStyle = `rgba(${r() < .5 ? '6,3,2' : '52,32,20'},${(.10 + .16 * r()).toFixed(2)})`; ctx.fillRect(6 + r() * (w - 240), 6 + i * ph + 4 + r() * (ph - 10), 90 + r() * 220, 2); }
+  }
+  for (const x of [58, w - 58]) { ctx.fillStyle = 'rgba(5,5,7,.92)'; ctx.fillRect(x - 13, 6, 26, h - 12); // iron straps and nails
+    for (let i = 0; i < planks; i++) { ctx.fillStyle = '#3c3a40'; ctx.beginPath(); ctx.arc(x, 6 + (i + .5) * ph, 5.5, 0, 6.283); ctx.fill(); } }
+  ctx.strokeStyle = '#ffb92a'; ctx.lineWidth = 7; ctx.strokeRect(90, 22, w - 180, h - 44);            // a thin painted frame in the cue yellow
+  ctx.fillStyle = '#ffb92a'; ctx.font = '900 100px Georgia, "Times New Roman", serif'; ctx.textAlign = 'center';
   ctx.fillText('↑ JUMP', w / 2, 127);
-  ctx.fillStyle = '#fff6d9'; ctx.font = '700 50px system-ui'; const note = 'ここで壁ジャンプ'; ctx.fillText(window.skyI18n?.tr(note) || note, w / 2, 207, w - 60);
+  ctx.fillStyle = '#ffe6a6'; ctx.font = '700 48px system-ui'; ctx.fillText(window.skyI18n?.tr(note) || note, w / 2, 203, w - 230);
+  chip(ctx, w, h, rnd(31), 26, 5);
 });
 function addPanel(route, along, y, width, height, mat, offset) {
   const [nx, nz] = route.normal, mesh = new T.Mesh(panelGeometry(width, height), mat);

@@ -7,6 +7,7 @@
 (() => {
   const params = new URLSearchParams(location.search);
   if (params.get('contact') === '0') return;
+  const UPPER = params.get('townLook') !== '0';
   const WIDTH = 1.0, LIFT = .014, STEP = .5, INK = 0x2a1a28, STRENGTH = .62;
 
   function build(game) {
@@ -29,22 +30,57 @@
     for (const w of boxes) {
       if (w.type !== 'slab' && w.type !== 'mono' && w.type !== 'beam') continue;
       const height = w.maxY - w.minY, footprint = (w.maxX - w.minX) * (w.maxZ - w.minZ);
-      if (w.tint || height < 1.4 || height > 40 || footprint > 700) continue;
+      if (w.tint || height < (UPPER ? .8 : 1.4) || height > 40 || footprint > 700) continue;
+      const levels = [w.minY];
+      if (UPPER) { const seen = new Set(); for (let cx = Math.floor((w.minX - 1) / CELL); cx <= Math.floor((w.maxX + 1) / CELL); cx++) for (let cz = Math.floor((w.minZ - 1) / CELL); cz <= Math.floor((w.maxZ + 1) / CELL); cz++) for (const f of grid.get(key(cx, cz)) || []) {
+        if (f === w || (f.type !== 'slab' && f.type !== 'mono') || f.maxY <= w.minY + .12 || f.maxY > w.maxY - .45) continue;
+        if (f.maxX < w.minX - 1 || f.minX > w.maxX + 1 || f.maxZ < w.minZ - 1 || f.minZ > w.maxZ + 1) continue;
+        const q = Math.round(f.maxY * 8); if (!seen.has(q)) { seen.add(q); levels.push(f.maxY); } } }
       // [fixed axis value, outward sign, range start, range end, is the fixed axis x]
       for (const [fixed, sign, lo, hi, fixedIsX] of [[w.minX, -1, w.minZ, w.maxZ, true], [w.maxX, 1, w.minZ, w.maxZ, true], [w.minZ, -1, w.minX, w.maxX, false], [w.maxZ, 1, w.minX, w.maxX, false]]) {
-        const y = w.minY + LIFT; let start = null, last = null;
-        const flush = () => {
-          if (start === null) return;
-          const a = start, b = last + STEP * .5, at = (t, d) => fixedIsX ? [fixed + sign * d, y, t] : [t, y, fixed + sign * d];
-          quad(at(a, 0), at(b, 0), at(a, WIDTH), at(b, WIDTH), 1, 1); runs++; start = null;
-        };
-        for (let t = lo + STEP / 2; t < hi; t += STEP) {
-          const ox = fixedIsX ? fixed + sign * WIDTH * .5 : t, oz = fixedIsX ? t : fixed + sign * WIDTH * .5;
-          const floor = floorAt(ox, oz, w.minY, w);
-          const ok = floor && !blocked(ox, oz, w.minY, w, floor) && !blocked(fixedIsX ? fixed + sign * WIDTH : t, fixedIsX ? t : fixed + sign * WIDTH, w.minY, w, floor);
-          if (ok) { if (start === null) start = t - STEP / 2; last = t; } else flush();
+        // 12/14 (?townLook=0 = before): also every floor that meets the wall HIGHER up. Most buildings are one box from the
+        // street to the roof, so the roofs and decks beside them had no band and the wall seemed to pass through the floor.
+        for (const base of levels) {
+          const y = base + LIFT; let start = null, last = null;
+          const flush = () => {
+            if (start === null) return;
+            const a = start, b = last + STEP * .5, at = (t, d) => fixedIsX ? [fixed + sign * d, y, t] : [t, y, fixed + sign * d];
+            quad(at(a, 0), at(b, 0), at(a, WIDTH), at(b, WIDTH), 1, 1); runs++; start = null;
+          };
+          for (let t = lo + STEP / 2; t < hi; t += STEP) {
+            const ox = fixedIsX ? fixed + sign * WIDTH * .5 : t, oz = fixedIsX ? t : fixed + sign * WIDTH * .5;
+            const floor = floorAt(ox, oz, base, w);
+            const ok = floor && !blocked(ox, oz, base, w, floor) && !blocked(fixedIsX ? fixed + sign * WIDTH : t, fixedIsX ? t : fixed + sign * WIDTH, base, w, floor);
+            if (ok) { if (start === null) start = t - STEP / 2; last = t; } else flush();
+          }
+          flush();
         }
-        flush();
+      }
+    }
+    // 12/14 kerb stones (?townLook=0 = before): the roofs and terraces were bare slabs that just stopped. Along every free
+    // edge of a stone floor (a drop of half a metre or more beyond it, nothing standing on it) a row of kerb stones is
+    // painted, 0.34 m deep, each stone its own tone. Same mesh and material as the bands above: paint only, no draw call.
+    // It also marks where the floor ends, which is what a runner reads before a jump.
+    let kerbs = 0;
+    if (UPPER) {
+      const DEPTH = .34, LEN = 1.15, covers = (x, z, lo, hi, self) => near(x, z).some(b => b !== self && inside(b, x, z) && b.maxY > lo && b.minY < hi);
+      const kh = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+      for (const f of boxes) {
+        if ((f.type !== 'slab' && f.type !== 'mono') || f.tint != null || f.mesh?.visible === false) continue;
+        const sx = f.maxX - f.minX, sz = f.maxZ - f.minZ, top = f.maxY; if (Math.min(sx, sz) < 1.6 || sx * sz < 6 || sx * sz > 2500) continue;
+        if (near((f.minX + f.maxX) / 2, (f.minZ + f.maxZ) / 2).some(b => b !== f && b.minY < top + .05 && b.maxY > top + 2.2 && b.minX <= f.minX && b.maxX >= f.maxX && b.minZ <= f.minZ && b.maxZ >= f.maxZ)) continue; // buried in a bigger block
+        for (const [fixed, sign, lo, hi, fixedIsX] of [[f.minX, -1, f.minZ, f.maxZ, true], [f.maxX, 1, f.minZ, f.maxZ, true], [f.minZ, -1, f.minX, f.maxX, false], [f.maxZ, 1, f.minX, f.maxX, false]]) {
+          const n = Math.max(1, Math.round((hi - lo) / LEN)), len = (hi - lo) / n, y = top + LIFT;
+          for (let i = 0; i < n; i++) {
+            const t = lo + (i + .5) * len, P = d => fixedIsX ? [fixed + sign * d, t] : [t, fixed + sign * d];
+            const [ox, oz] = P(.3), [ix, iz] = P(-DEPTH * .5);
+            if (covers(ox, oz, top - .5, top + 1.9, f) || covers(ix, iz, top + .06, top + 1.9, f)) continue; // a floor or a wall beyond the edge / something standing on the stone
+            const a = t - len / 2 + .025, b = t + len / 2 - .025, at = (u, d) => fixedIsX ? [fixed - sign * d, y, u] : [u, y, fixed - sign * d];
+            const sh = .56 + .18 * kh(Math.round(t * 7) + fixed, top);
+            for (const [q, v] of [[at(a, .03), sh], [at(b, .03), sh], [at(b, DEPTH), sh], [at(a, .03), sh], [at(b, DEPTH), sh], [at(a, DEPTH), sh]]) { pos.push(q[0], q[1], q[2]); shade.push(v); }
+            kerbs++;
+          }
+        }
       }
     }
     if (!pos.length) return null;
@@ -62,7 +98,7 @@
     const apply = () => { mesh.visible = params.get('contact') === '1' || document.body.dataset.skyRenderQuality !== 'minimum'; };
     apply(); document.addEventListener('sky-render-quality-change', apply);
     game.ue.add(mesh);
-    window.skyContactShadow = { runs, triangles: pos.length / 9, mesh };
+    window.skyContactShadow = { runs, kerbs, triangles: pos.length / 9, mesh };
     return mesh;
   }
 
