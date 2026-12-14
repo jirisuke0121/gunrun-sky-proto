@@ -515,11 +515,17 @@
             vec2 ashlar = vec2(vTownPos.x + vTownPos.z, vTownPos.y), ashlarSize = vec2(1.3, .62);
             vec2 ashlarFw = fwidth(ashlar);
             float ashlarLod = clamp(1.25 - max(ashlarFw.x, ashlarFw.y) * 9.0, 0., 1.);
-            float tone = (.93 + .14 * townBlock(ashlar, ashlarSize)) * (.94 + .12 * plasterNoise(ashlar * .35));
+            float ashlarBlock = townBlock(ashlar, ashlarSize);
+            float tone = (.93 + .14 * ashlarBlock) * (.94 + .12 * plasterNoise(ashlar * .35));
             tone *= 1.0 - .22 * townJoint(ashlar, ashlarSize, .035) * ashlarLod;
+            ${TOWN_LOOK14 ? `// 12/14: the stone districts were one flat grey-blue. Rain streaks run down the wall (a noise stretched 9:1), and
+            // about one block in five is a warmer or a cooler stone. No height is known for these walls, so nothing is tied to the ground.
+            float streak = smoothstep(.48, .8, plasterNoise(vec2(ashlar.x * 1.15, ashlar.y * .13)));
+            tone *= 1.0 - .19 * streak;
+            vec3 stoneHue = mix(vec3(1.0), ashlarBlock > .5 ? vec3(1.11, 1.0, .87) : vec3(.89, .98, 1.09), step(.3, abs(ashlarBlock - .5)) * (1.0 - cue));` : 'vec3 stoneHue = vec3(1.0);'}
             // Never darken a face that is already dark (a shaded brown roof rim sat right on the readability limit).
             float dimFace = 1.0 - smoothstep(.02, .07, dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)));
-            diffuseColor.rgb *= mix(tone, mix(max(tone, 1.0), 1.0, cue), max(cue, dimFace));
+            diffuseColor.rgb *= mix(tone, mix(max(tone, 1.0), 1.0, cue), max(cue, dimFace)) * stoneHue;
           }
           #endif
         }
@@ -527,7 +533,7 @@
         ${SUNLIT_GLSL}`);
     };
     const keyBefore = material.customProgramCacheKey.bind(material);
-    clone.customProgramCacheKey = () => keyBefore() + '|town-palette-v13' + (TOWN_NIGHT_GLSL ? '-night' : '') + (MASONRY ? '-masonry' : '');
+    clone.customProgramCacheKey = () => keyBefore() + '|town-palette-v14' + (TOWN_NIGHT_GLSL ? '-night' : '') + (MASONRY ? '-masonry' : '');
   }
 
   // Every vertex of a deck mesh gets the wood colour; alpha 2 tells the shader "wood" (0 = untouched, 0..1 = plaster).

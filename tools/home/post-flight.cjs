@@ -57,7 +57,10 @@ function shot(cut, u) {
     for (const [c, cut] of cuts.entries()) {
       const full = Math.round(cut.seconds * FPS), frames = cut.play ? full : preview || full; marks.push(n);
       const keep = f => !preview || !cut.play || Math.round(f * (preview - 1) / (full - 1)) !== Math.round((f - 1) * (preview - 1) / (full - 1)) || f === 0; // 走者のカットは全部進めて、試し撮りでは間引いて残す
-      if (cut.play) await page.evaluate(([name, hold]) => { POST_PLAY.start(name); for (let i = 0; i < hold; i++) POST_PLAY.frame(1, { width: 16, height: 9 }); }, [cut.play, Math.round((cut.skip || 0) * 60)]);
+      // 撮る前に進める分は 10 歩ずつに分ける：1 回の呼び出しで 120 回続けて描くと、ソフト描画のブラウザが WebGL のコンテキストを失い、
+      // そのあとのコマがページの地の色一色・屋上の床が真っ黒になる（12/14。旧市街の滑り台のカット＝skip 2.0 で起きた。docs/TOWN_LOOK_2026-12-14.md 8 章）
+      if (cut.play) { await page.evaluate(name => POST_PLAY.start(name), cut.play);
+        for (let hold = Math.round((cut.skip || 0) * 60); hold > 0; hold -= 10) await page.evaluate(n => { for (let i = 0; i < n; i++) POST_PLAY.frame(1, { width: 16, height: 9 }); }, Math.min(10, hold)); }
       let kept = 0;
       for (let f = 0; f < frames; f++) {
         if (cut.play) { // 1 コマ = 2.5 歩（1/60 秒）。2 歩と 3 歩を交互に
@@ -74,6 +77,7 @@ function shot(cut, u) {
       if (cut.play) await page.evaluate(() => POST_PLAY.end());
     }
     if (!preview) fs.writeFileSync(path.join(dir, 'cuts.json'), JSON.stringify({ fps: FPS, frames: n, cuts: marks }));
+    if (await page.evaluate(() => __game.debug.renderer.getContext().isContextLost())) throw new Error(id + '：WebGL のコンテキストを失った（撮ったコマは使えない）');
     console.log(id, preview ? 'preview' : n + ' frames', errors.length ? 'errors ' + JSON.stringify(errors.slice(0, 3)) : '');
     await close();
   }

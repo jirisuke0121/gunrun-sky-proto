@@ -135,8 +135,14 @@
     put(new Box(.15, .05, Z1 - Z0), stripe, HOLE_E + .075, rimY, zc);
     // The light shaft: full strength over the hole, fading to nothing at the top (it was a hard-edged box 15 m tall,
     // which read as a pane of glass standing on the roof). Same mesh and draw call; alpha rides in the colour attribute.
-    const shaftGeometry = new Box(hw, 15, Z1 - Z0 - .2, 1, 6, 1), shaftAt = shaftGeometry.attributes.position, shaftColor = new Float32Array(shaftAt.count * 4);
-    for (let i = 0; i < shaftAt.count; i++) { const t = (shaftAt.getY(i) + 7.5) / 15, k = Math.min(1, Math.max(0, (t - .3) / .7)); shaftColor.set([1, 1, 1, 1 - k * k * (3 - 2 * k)], i * 4); }
+    // 12/14 (?townLook=0 = before): it still read as a pane - four flat faces with hard vertical edges. Each side face now
+    // fades to nothing toward its two vertical edges (strongest down its middle) and the lid is not drawn, so what is left
+    // is a soft column of light with no outline. Same mesh, material and draw call.
+    const softShaft = new URLSearchParams(location.search).get('townLook') !== '0', sd = Z1 - Z0 - .2;
+    const shaftGeometry = softShaft ? new Box(hw, 15, sd, 4, 6, 4) : new Box(hw, 15, sd, 1, 6, 1), shaftAt = shaftGeometry.attributes.position, shaftN = shaftGeometry.attributes.normal, shaftColor = new Float32Array(shaftAt.count * 4);
+    for (let i = 0; i < shaftAt.count; i++) { const t = (shaftAt.getY(i) + 7.5) / 15, k = Math.min(1, Math.max(0, (t - .3) / .7)); let a = 1 - k * k * (3 - 2 * k);
+      if (softShaft) { const u = Math.abs(shaftN.getY(i)) > .5 ? 1 : Math.abs(shaftN.getX(i)) > .5 ? Math.abs(shaftAt.getZ(i)) / (sd / 2) : Math.abs(shaftAt.getX(i)) / (hw / 2); a *= Math.max(0, 1 - u * u) * 1.25; }
+      shaftColor.set([1, 1, 1, Math.min(1, a)], i * 4); }
     shaftGeometry.setAttribute('color', new game.Geom.Float32Attribute(shaftColor, 4));
     const shaft = put(shaftGeometry, beam, hx, 8 + 7.5, zc);
     game.ue.add(group);

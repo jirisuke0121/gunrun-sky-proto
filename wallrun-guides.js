@@ -22,7 +22,7 @@ function material(width, height, paint) {
 // Same meshes, same size and place, same cue colours (teal = wall-run, yellow = jump) - only what is painted on the canvas:
 // the band is worn paint on the wall (no glowing rims, chipped, chevrons brushed in off-white) and the board is a wooden
 // signboard (planks, an iron strap and nails, the letters painted in the cue yellow).
-const DRESSED = new URLSearchParams(location.search).get('townLook') !== '0';
+const DRESSED = !/[?&]townLook=0(&|$)/.test(globalThis.location?.search || ''); // no URLSearchParams here: bench/editor-autosave.test.cjs runs this file in a bare vm
 const rnd = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 function chip(ctx, w, h, r, count, size) { // knock flakes out of the paint: more of them along the top and bottom edges
   ctx.save(); ctx.globalCompositeOperation = 'destination-out';
