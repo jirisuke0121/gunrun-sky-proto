@@ -85,7 +85,10 @@
     const d = z.dogBody; if (!d) return;
     const b = d.bones, root = z.m.root, s = root.scale;
     d.wrapper.scale.set(SCALE / (s.x || 1), SCALE / (s.y || 1), SCALE / (s.z || 1));
-    d.wrapper.position.set(0, 0, 0);   // 噛みつきの溜め（stumble-pose.js の dogWindup）が描くときだけ前へ出す
+    // 飛びつき（12/15、dog-pounce.js）：宙の高さは包みだけ上げる（エンジンの位置は床のまま）。
+    // 前へ出すのは噛みつきの溜め（stumble-pose.js の dogWindup）が描くときだけ（z だけ書く）。
+    const lift = window.skyDogPounce?.height(z, dt) || 0; d.air = lift;
+    d.wrapper.position.set(0, lift / (s.y || 1), 0);
     d.t += dt;
     const t = d.t, act = z.act, climbing = !!(act && act.segments), air = !z.onGround && !act && !z.dead;
     const run = clamp((spd - 1.5) / 3.5, 0, 1), move = clamp(spd / 1.5, 0, 1);
@@ -113,7 +116,13 @@
       P.t1X = -.1 - .3 * run; P.t1Y += Math.sin(ph) * .12 * move; P.t2X = .05 * run;
     }
     // the bite: lunge, head down, jaw snapping
-    if (z.atkT > 0 && !z.dead) {
+    const leap = window.skyDogPounce?.progress(z);
+    if (leap != null) {
+      // 飛びつき：踏み切りで鼻先を上げ、前脚を前へ・後ろ脚を後ろへ伸ばして宙を渡り、落ちながら鼻先を下げて口を開ける
+      P.bodyX = .25 * (1 - 2 * leap); P.neckX = -.1 - .2 * leap; P.headX = -.1 * leap; P.jawX = -.2 - .5 * leap;
+      P.fuR = P.fuL = .9 + .2 * leap; P.flR = P.flL = -.25; P.fpR = P.fpL = 0;
+      P.huR = P.huL = -.9 + .3 * leap; P.hlR = P.hlL = .3; P.hpR = P.hpL = -.3; P.t1X = -.45; P.t1Y = 0;
+    } else if (z.atkT > 0 && !z.dead) {
       P.bodyX = -.14; P.neckX = -.15; P.headX = -.1; P.jawX = -.15 - .45 * Math.abs(Math.sin(t * 15));
       P.fuR = P.fuL = .25; P.huR = P.huL = -.2;
     } else if (z.reach || z.bash) {
@@ -131,7 +140,7 @@
       const up = clamp((z.vel?.y || 0) / 6, -1, 1);
       P.bodyX = .25 * up; P.fuR = P.fuL = .95; P.flR = P.flL = -.2; P.huR = P.huL = -.85; P.hlR = P.hlL = .35; P.hpR = P.hpL = -.3;
       P.neckX = -.1; P.t1X = -.45;
-    } else if (air || z.fall) {
+    } else if (air || z.fall || (d.air > .05 && leap == null)) {
       P.fuR = .55; P.fuL = .35; P.flR = P.flL = -.4; P.huR = -.45; P.huL = -.6; P.hlR = P.hlL = .5; P.t1X = -.5; P.jawX = -.35;
     }
     if (z.stun > 0 && !z.dead && !z.biteCrowd) {
@@ -163,7 +172,7 @@
   // box(ox,oy,oz, dx,dy,dz, minX,minY,minZ, maxX,maxY,maxZ, maxT) -> distance or -1 (index.html's Oa).
   function hit(z, origin, dir, maxT, box) {
     const k = SCALE, c = Math.cos(z.yaw), sn = Math.sin(z.yaw);
-    const rx = origin.x - z.pos.x, ry = origin.y - z.pos.y, rz = origin.z - z.pos.z;
+    const rx = origin.x - z.pos.x, ry = origin.y - z.pos.y - (z.dogBody?.air || 0), rz = origin.z - z.pos.z;   // 飛びつきの宙の高さも当たりに
     const ox = rx * c - rz * sn, oz = rx * sn + rz * c, dx = dir.x * c - dir.z * sn, dz = dir.x * sn + dir.z * c;
     if (z.dead) return null;
     let best = null;

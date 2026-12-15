@@ -51,6 +51,7 @@
     'parry', 'parryCamp', 'parryCool', 'parryPre', 'parryRed', 'parryRedCool', 'parryRedCoolAir', 'parryWindup',
     'autoDodge', 'dodgeAuto', 'dodgeDemo', 'dodgePlan', 'dodgeSkim', 'dodgeSlow', 'dodgeBig', 'respiteKind',
     'redBig', 'redClimb', 'redFar', 'redFine', 'redOrder', 'redOver', 'bigTop',
+    'dogPounce', 'sideRoll', 'dogStep',   // 12/15 犬の飛びつき・横でんぐり返し・宙の犬の背中を踏む（docs/DOG_POUNCE_2026-12-15.md）
     // 道具・武器
     'decoyBite', 'rescue2', 'rescueAuto', 'rescueUrge', 'return', 'blastKnife', 'drops', 'srDrop', 'startGun', 'manualFire',
     'autoFireGate', 'sniper', 'srGuard', 'srNear', 'srQuick', 'srSlow', 'srSnap', 'srHead', 'srLock', 'srPierce',

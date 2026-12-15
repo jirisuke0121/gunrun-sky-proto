@@ -19,14 +19,16 @@
 //            早すぎればオレンジ、遅すぎれば噛まれる。standRedHuman は止まったまま同じ押し方
 // 走り方（共通）：同じ高さの床を歩いてつながる経路の点だけを使い、4〜14 m 先で追手からいちばん遠い点へ走る（0.35 秒ごとに選び直す。登らない）。
 // ライフは減らさずに 2 分走らせ、噛まれた時刻を全部記録する（「その難易度のライフが尽きる時刻」＝生存時間もここから出す）。
+// --dogs=1：補充の追手を全部犬にする（12/15、犬の飛びつき dog-pounce.js を測る。docs/DOG_POUNCE_2026-12-15.md）。0.1666 なら今の混ざり方（ノーマル以上の 6 体に 1 体）。
+//   犬が縁から落ちた回数（犬の z.fall が始まった回数）dogFalls と、飛びつき pounces も数える。
 // 1 フレームは g.frameOnce（進行＋カメラ。自動射撃が実機と同じに撃つ）。ブラウザは同時 2 本まで。
 const fs = require('node:fs');
 const { open } = require('./temple/harness.cjs');
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=') || d;
 const level = arg('level', 'normal'), seeds = +arg('seeds', 16), port = +arg('port', 8871), query = arg('query', ''), out = arg('out', ''), file = arg('page', 'index.html');
-const models = arg('models', 'none,mash,mashAll,time10,time20').split(','), seconds = +arg('seconds', 120), reactMean = +arg('react', .3), jitter = +arg('jitter', .05);
+const models = arg('models', 'none,mash,mashAll,time10,time20').split(','), seconds = +arg('seconds', 120), reactMean = +arg('react', .3), jitter = +arg('jitter', .05), dogs = arg('dogs', '');
 
-const run = ({ model, seed, seconds, reactMean, jitter }) => {
+const run = ({ model, seed, seconds, reactMean, jitter, dogs }) => {
   const g = __game, c = g.P, N = g.NAV, n = N.nodes, A = window.skyAutoDodge, dt = 1 / 60;
   const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code }));
   if (!window.__walk) { // 歩いてつながる点（同じ高さ）のつながり
@@ -41,6 +43,8 @@ const run = ({ model, seed, seconds, reactMean, jitter }) => {
   const reactDelay = () => { const u = Math.max(1e-9, rnd()), w = rnd(); return Math.max(.18, Math.min(.55, reactMean + .06 * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * w))); };
   const P = window.skyParry; let lastSeq = P?.cueSeq ?? 0, reactAt = -1;
   for (const k of Object.keys(g.keys)) g.keys[k] = false; key('Space', 'keyup'); key('KeyW', 'keyup');
+  if (dogs !== '') { const pr = window.skyChallenge.profile(); if (pr) pr.dogs = +dogs; }
+  const DP = window.skyDogPounce, pounce0 = DP?.stats?.pounces || 0, pfell0 = DP?.stats?.fell || 0, dogFall = new WeakSet();
   g.startGame(); Object.assign(g.S, { autoFire: true, aimAuto: true, gunOn: true, sendLog: false });
   P?.reset?.(); lastSeq = P?.cueSeq ?? 0;   // 12/10：合わせた・赤の数を乱数ごとに数える（前は前の乱数の数に足されていた）
   const s0 = n[W.main[(seed * 977 + 131) % W.main.length]];
@@ -60,7 +64,7 @@ const run = ({ model, seed, seconds, reactMean, jitter }) => {
       s -= pen; if (s > bestS) { bestS = s; best = b; } }
     for (let k = best; k >= 0 && k !== from; k = par.get(k)) path.unshift(k);
   };
-  const res = { model, seed, lives, bites: [], air: 0, airReady: 0, windups: 0, dodged: 0, stompCancel: 0, missHigh: 0, missAway: 0, missOther: 0, cancelled: 0, presses: 0, inWindup: 0, fell: 0, why: [] };
+  const res = { model, seed, lives, dogFalls: 0, dogBites: 0, bites: [], air: 0, airReady: 0, windups: 0, dodged: 0, stompCancel: 0, missHigh: 0, missAway: 0, missOther: 0, cancelled: 0, presses: 0, inWindup: 0, fell: 0, why: [] };
   let jumpAt = -1, upAt = -1, lastPress = -9; const seen = new WeakMap(); let falls0 = g.stats.falls || 0;
   const press = t => { key('Space', 'keydown'); upAt = t + .05; res.presses++; lastPress = t; if (live().some(z => z.atkT > 0 && !z.biteHold && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 1.6)) res.inWindup++; };
   const still = model === 'stand' || model === 'standNone' || model === 'standRed' || model === 'standRedHuman';
@@ -109,6 +113,8 @@ const run = ({ model, seed, seconds, reactMean, jitter }) => {
     const before = zs.map(z => [z, z.biteHold ? 9 : z.atkT]), state0 = c.state, y0 = c.pos.y, vy0 = c.vel.y, cnt0 = { ...(A?.counts || {}) }, life0 = c.life, dodge0 = A?.counts?.dodges || 0, stomp0 = g.stats.stomps || 0, ground0 = c.onGround, ready0 = !!A?.ready?.();
     g.frameOnce(dt);
     const bitten = c.life < life0 && (g.stats.falls || 0) === falls0; if ((g.stats.falls || 0) !== falls0) { res.fell += (g.stats.falls || 0) - falls0; falls0 = g.stats.falls || 0; c.life = 99; }
+    for (const z of g.zombies) if (z.dog && !z.dead) { if (z.fall && !dogFall.has(z)) { dogFall.add(z); res.dogFalls++; } else if (!z.fall) dogFall.delete(z); }
+    if (bitten && zs.some(z => z.dog && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 1.5)) res.dogBites++;
     if (bitten) { res.bites.push(Math.round((t + dt) * 100) / 100); if (!ground0) { res.air++; if (ready0) res.airReady++; } c.life = 99;
       const k0 = A?.counts || {}; res.why.push([ground0 ? 'ground' : 'air', state0, ready0 ? 'ready' : 'cooling', `skip${k0.skipped - cnt0.skipped} cool${k0.cooling - cnt0.cooling} block${k0.blocked - cnt0.blocked}`, Math.round(y0 * 100) / 100, Math.round(vy0 * 10) / 10].join(' ')); }
     const dodged = (A?.counts?.dodges || 0) > dodge0, stomped = (g.stats.stomps || 0) > stomp0; if (dodged) res.dodged++;
@@ -122,6 +128,8 @@ const run = ({ model, seed, seconds, reactMean, jitter }) => {
   res.red = P?.stats?.red || 0; res.redUp = P?.stats?.redUp || 0;
   res.parries = P?.stats?.parries || 0; res.airKicks = P?.stats?.airKicks || 0; res.early = P?.stats?.early || 0; res.cues = P?.stats?.cues || 0;
   res.blocked = A?.counts?.blocked || 0; res.cooling = A?.counts?.cooling || 0; res.skipped = A?.counts?.skipped || 0;
+  // 12/15 から dog-pounce.js は新しいランで数え直す（前の作りのページでは差で数える）
+  const pd = (DP?.stats?.pounces || 0) - pounce0; res.pounces = pd >= 0 && pounce0 <= (DP?.stats?.pounces || 0) && pounce0 > 0 ? pd : DP?.stats?.pounces || 0; res.pounceFell = Math.max(0, (DP?.stats?.fell || 0) - (pd >= 0 && pounce0 > 0 ? pfell0 : 0));
   res.survive = res.bites.length >= lives ? res.bites[lives - 1] : seconds;
   return res;
 };
@@ -132,11 +140,11 @@ const run = ({ model, seed, seconds, reactMean, jitter }) => {
   const rows = [], med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0; }, sum = (a, k) => a.reduce((s, r) => s + r[k], 0);
   for (const model of models) {
     const mine = [];
-    for (let seed = 0; seed < seeds; seed++) { const r = await page.evaluate(run, { model, seed, seconds, reactMean, jitter }); mine.push(r); rows.push(r); }
+    for (let seed = 0; seed < seeds; seed++) { const r = await page.evaluate(run, { model, seed, seconds, reactMean, jitter, dogs }); mine.push(r); rows.push(r); }
     const b = mine.map(r => r.bites.length), w = sum(mine, 'windups') || 1;
     console.log([level, model, `噛まれた 中央 ${med(b)}・平均 ${(sum(mine.map(r => ({ n: r.bites.length })), 'n') / mine.length).toFixed(1)}`, `生存 中央 ${med(mine.map(r => r.survive)).toFixed(0)} 秒（2 分持った ${mine.filter(r => r.survive >= seconds).length}/${mine.length}）`,
       `構え ${sum(mine, 'windups')}：噛まれた ${sum(mine.map(r => ({ n: r.bites.length })), 'n')}（うち空中 ${sum(mine, 'air')}・かわしが出せたのに空中 ${sum(mine, 'airReady')}）／自動のかわし ${sum(mine, 'dodged')}／踏み台で取り消し ${sum(mine, 'stompCancel')}／高く浮いて外れ ${sum(mine, 'missHigh')}／離れて外れ ${sum(mine, 'missAway')}／ほか ${sum(mine, 'missOther') + sum(mine, 'cancelled')}`,
-      `押した ${sum(mine, 'presses')}（構えの間 ${sum(mine, 'inWindup')}）・踏み台 ${sum(mine, 'stomps')}・空中キック ${sum(mine, 'kicks')}（ゲージ払い ${sum(mine, 'airKicks')}）・落下 ${sum(mine, 'fell')}・合わせた ${sum(mine, 'parries')}（予告の間 ${sum(mine, 'early')}・赤 ${sum(mine, 'red')}・物の上 ${sum(mine, 'redUp')}）／合図 ${sum(mine, 'cues')}`].join('\t'));
+      `押した ${sum(mine, 'presses')}（構えの間 ${sum(mine, 'inWindup')}）・踏み台 ${sum(mine, 'stomps')}・空中キック ${sum(mine, 'kicks')}（ゲージ払い ${sum(mine, 'airKicks')}）・落下 ${sum(mine, 'fell')}・犬に噛まれた ${sum(mine, 'dogBites')}・犬の飛びつき ${sum(mine, 'pounces')}・犬が落ちた ${sum(mine, 'dogFalls')}（飛びつきの最中・直後 ${sum(mine, 'pounceFell')}）・合わせた ${sum(mine, 'parries')}（予告の間 ${sum(mine, 'early')}・赤 ${sum(mine, 'red')}・物の上 ${sum(mine, 'redUp')}）／合図 ${sum(mine, 'cues')}`].join('\t'));
   }
   if (out) fs.writeFileSync(out, JSON.stringify({ level, file, query, seeds, seconds, rows }, null, 1));
   if (errors.length) console.log('errors', errors.slice(0, 5));

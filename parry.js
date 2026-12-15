@@ -34,6 +34,7 @@ export const PARRY = Object.freeze({
   windup: .3,     // エンジンの構えの長さ（s。読むだけ）
   windupMax: .6,  // ?parryWindup の上限
   start: 1.1,     // 追手がこの距離（m）まで来ると構えに入る（エンジンの touching(1.1)。読むだけ）
+  dogReach: 3.4,  // 12/15 犬の飛びつき（dog-pounce.js）：跳んでいる犬の合図・判定の距離の上限（m。構えに入る距離は最大 2.2 m＋予告 0.2 s の間の近づき）
   pre: .2,        // 予告：構えに入るこの秒数前から、合図を出して受け付ける（見てから押す人の反応 0.2〜0.3 s に間に合わせる。設計書 21.7）
   preMax: .4,     // ?parryPre の上限
   whiff: 1.2,     // 空振り：追手が whiffRange 以内にいるのに、合図の外で押した → この秒数は「合わせた」にならない（当てずっぽうの押しよけ。設計書 21.7）
@@ -81,7 +82,7 @@ export function windupNear(zombies, player, reach = PARRY.reach) {
   for (const z of zombies || []) {
     // biteHold・長い atkT：噛んだ後に組み付いている間（bite-shove.js が噛む動きを流し続ける）は構えではない。
     if (!z || z.dead || (z.stalker && !BIG_ON) || z.act || z.biteHold || !z.pos || !(z.atkT > 0) || z.atkT > PARRY.windupMax + .05) continue;
-    if (Math.abs(z.pos.y - player.y) >= PARRY.height || Math.hypot(z.pos.x - player.x, z.pos.z - player.z) >= reach) continue;
+    if (Math.abs(z.pos.y - player.y) >= PARRY.height || Math.hypot(z.pos.x - player.x, z.pos.z - player.z) >= (z.skyPounce ? Math.max(reach, PARRY.dogReach) : reach)) continue;
     if (!best || z.atkT < best.atkT) best = z;
   }
   return best;
@@ -96,12 +97,14 @@ export function comingNear(zombies, player, pvel, pre = PARRY.pre) {
     if (!z || z.dead || (z.stalker && !BIG_ON) || z.act || z.biteHold || z.fall || z.rise || !z.pos || z.atkT > 0 || (z.stun || 0) > 0) continue;
     if (Math.abs(z.pos.y - player.y) >= PARRY.height) continue;
     const dx = player.x - z.pos.x, dz = player.z - z.pos.z, d = Math.hypot(dx, dz);
+    // 構えに入る距離：犬は飛びつき（12/15、dog-pounce.js が毎コマ z.skyPounceD に置く。跳べない所では 1.1 m）
+    const start = z.skyPounceD > PARRY.start ? z.skyPounceD : PARRY.start;
     let tau;
-    if (d <= PARRY.start) tau = 0;
+    if (d <= start) tau = 0;
     else {
       const zv = z.vel || { x: 0, z: 0 }, pv = pvel || { x: 0, z: 0 }, close = ((zv.x - pv.x) * dx + (zv.z - pv.z) * dz) / d;
       if (close < .5) continue;
-      tau = (d - PARRY.start) / close;
+      tau = (d - start) / close;
     }
     tau = Math.max(tau, z.atkCD || 0);
     if (tau <= pre && tau < bestT) { bestT = tau; best = z; }
@@ -302,6 +305,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   }
   // 追手の体の点（足元から up m 上）を画面の点にする。画面の外なら、その向きの縁。
   function screenAt(g, z, up = z.dog ? .5 : 1.2) {
+    up += z.dogBody?.air || 0;   // 12/15 犬の飛びつき：宙の犬の頭に付いていく
     const Se = g.Se, c = g.c;
     if (!proj) { proj = c.pos.clone(); dir = c.pos.clone(); }
     if (sizeDirty || !w) { w = hud.clientWidth; h = hud.clientHeight; sizeDirty = false; }

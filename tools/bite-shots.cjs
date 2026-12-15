@@ -7,13 +7,16 @@
 //     flee   後ろの追手から前へ走って逃げる（届かなければ空を切る）
 //   OUT=browser-evidence/bite-shots  MAP=index|temple  QUERY="biteAim=0"（手を人へ向けない前の形と比べる）
 //   DOG=1：追手を犬にする（12/09 の犬の溜め。犬の体 dog-model.js が読み込まれるのを待つ）
+//     12/15 の飛びつき（dog-pounce.js）は、離れた所から走って来させる 2 つで撮る：
+//     rush   止まった人へ、後ろ 4 m から走って来る　　chase  前へ逃げる人を、後ろ 4 m から追う
+//     各コマの lift（犬の包みの宙の高さ m）と、構えに入った距離 start を出す
 // $OUT/<move>.jpg（構えに入ってからの時刻つきの連続写真）と、噛まれたか・構えから噛むまでのコマ数・手から人の体までの距離を出す。
 const fs = require('node:fs');
 const { spawn, spawnSync } = require('node:child_process'), { chromium } = require('playwright');
 const port = Number(process.env.SKY_TEST_PORT || 18947), base = `http://127.0.0.1:${port}/`;
 const out = process.env.OUT || 'browser-evidence/bite-shots', page = (process.env.MAP || 'index') + '.html';
 const moves = process.argv.slice(2).length ? process.argv.slice(2) : ['stand', 'jump', 'strafe', 'flee'];
-const AT = [0, .1, .2, .25, 'bite', 'bite+.1', 'bite+.2', 'bite+.35'];   // 構えに入ってからの秒数（bite＝噛みつきの瞬間）
+const AT = [0, .1, .15, .2, .25, 'bite', 'bite+.1', 'bite+.2', 'bite+.35'];   // 構えに入ってからの秒数（bite＝噛みつきの瞬間）
 (async () => {
   let browser, server;
   try {
@@ -73,8 +76,8 @@ const AT = [0, .1, .2, .25, 'bite', 'bite+.1', 'bite+.2', 'bite+.35'];   // 構�
         a.add(b).multiplyScalar(.5); const y = Math.max(c.pos.y + .1, Math.min(c.pos.y + 1.6, a.y));
         return +Math.max(0, Math.hypot(a.x - c.pos.x, a.y - y, a.z - c.pos.z) - .2).toFixed(2); };
       window.__bite = (move, AT) => {
-        const ups = { flee: ['KeyW'], strafe: ['KeyA'] }[move] || [];
-        place(move === 'strafe' ? .95 : move === 'flee' ? -1.0 : -.9, move === 'jump' ? { atkCD: .05 } : {});
+        const ups = { flee: ['KeyW'], strafe: ['KeyA'], chase: ['KeyW'] }[move] || [];
+        place(move === 'strafe' ? .95 : move === 'flee' ? -1.0 : move === 'rush' || move === 'chase' ? -4 : -.9, move === 'jump' ? { atkCD: .05 } : {});
         if (move === 'jump') { P.on = false; key('Space', 'keydown'); g.advance(dt); key('Space', 'keyup'); P.on = true; }
         for (const k of ups) key(k, 'keydown');
         // 撮る向き：構えに入った時の追手 → 人の線の横から（横へ走るときは、追手の肩の後ろの上から）。
@@ -82,7 +85,7 @@ const AT = [0, .1, .2, .25, 'bite', 'bite+.1', 'bite+.2', 'bite+.35'];   // 構�
         for (let i = 0; i < 150; i++) {
           g.frameOnce(dt);
           if (t0 < 0 && Z.atkT > 0) {
-            t0 = i; const dx = c.pos.x - Z.pos.x, dz = c.pos.z - Z.pos.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, mx = (c.pos.x + Z.pos.x) / 2, mz = (c.pos.z + Z.pos.z) / 2, y = home.y;
+            t0 = i; info.start = +Math.hypot(c.pos.x - Z.pos.x, c.pos.z - Z.pos.z).toFixed(2); info.pounce = !!Z.skyPounce; const dx = c.pos.x - Z.pos.x, dz = c.pos.z - Z.pos.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, mx = (c.pos.x + Z.pos.x) / 2, mz = (c.pos.z + Z.pos.z) / 2, y = home.y;
             const V = c.pos.constructor;
             view = move === 'strafe' ? { from: new V(Z.pos.x - ux * 3.2, y + 2.4, Z.pos.z - uz * 3.2), to: new V(mx, y + 1, mz) } : { from: new V(mx + uz * 4.2, y + 1.3, mz - ux * 4.2), to: new V(mx, y + .9, mz) };
           }
@@ -93,7 +96,7 @@ const AT = [0, .1, .2, .25, 'bite', 'bite+.1', 'bite+.2', 'bite+.35'];   // 構�
           for (const a of AT) {
             const want = typeof a === 'number' ? a : bite >= 0 ? (bite - t0) * dt + Number(a.slice(5) || 0) : null;
             if (want == null || shots.some(x => x.label === String(a))) continue;
-            if (tt + 1e-6 >= want) shots.push({ label: String(a), t: +tt.toFixed(2), url: shot(view), wind: S.windLast?.name || null, gap: handGap(), off: Z.m?.root ? (o => +Math.hypot(o.x - Z.pos.x, o.z - Z.pos.z).toFixed(2))((Z.dogBody?.wrapper || Z.m.root).getWorldPosition(c.pos.clone())) : null, zd: +Math.hypot(c.pos.x - Z.pos.x, c.pos.z - Z.pos.z).toFixed(2) });
+            if (tt + 1e-6 >= want) shots.push({ label: String(a), t: +tt.toFixed(2), url: shot(view), wind: S.windLast?.name || null, gap: handGap(), off: Z.m?.root ? (o => +Math.hypot(o.x - Z.pos.x, o.z - Z.pos.z).toFixed(2))((Z.dogBody?.wrapper || Z.m.root).getWorldPosition(c.pos.clone())) : null, zd: +Math.hypot(c.pos.x - Z.pos.x, c.pos.z - Z.pos.z).toFixed(2), lift: Z.dogBody ? +(Z.dogBody.air || 0).toFixed(2) : null });
           }
           if (shots.length >= AT.length) break;
         }
@@ -122,7 +125,7 @@ for i, im in enumerate(ims):
 W.save('${out}/${move}.jpg', quality=84)
 `;
       const sp = spawnSync('python3', ['-c', py, JSON.stringify(labels.map(l => l.replace('手と体', 'hand-body'))), ...files], { encoding: 'utf8' }); if (sp.status) console.log(sp.stderr);
-      const row = { move, bitten: r.bitten, frames: r.frames, bite: r.info[0] || null, shots: r.shots.map(s => ({ at: s.label, t: s.t, pose: s.wind, gap: s.gap, off: s.off, zd: s.zd })) };
+      const row = { move, bitten: r.bitten, frames: r.frames, start: r.info.start, pounce: r.info.pounce, bite: r.info[0] || null, shots: r.shots.map(s => ({ at: s.label, t: s.t, pose: s.wind, gap: s.gap, off: s.off, zd: s.zd, lift: s.lift })) };
       summary.push(row); console.log(JSON.stringify(row));
     }
     fs.writeFileSync(`${out}/summary.json`, JSON.stringify(summary, null, 2));

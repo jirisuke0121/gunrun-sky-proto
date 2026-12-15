@@ -1,0 +1,34 @@
+name: Dog pounce
+# 12/15 犬の飛びつき・横でんぐり返し・宙の犬の背中を踏む（docs/DOG_POUNCE_2026-12-15.md）
+on:
+  pull_request:
+    paths: ['dog-pounce.js', 'dog-model.js', 'auto-dodge.js', 'parry.js', 'stumble-pose.js', 'zombie-vault.js', 'human-dodge.js', 'index.html', 'canyon.html', 'temple.html', 'bench/dog-pounce*', 'bench/side-roll*', 'bench/dog-step*', '.github/workflows/dog-pounce.yml']
+  push:
+    branches: [main]
+    paths: ['dog-pounce.js', 'dog-model.js', 'auto-dodge.js', 'parry.js', 'stumble-pose.js', 'zombie-vault.js', 'human-dodge.js', 'index.html', 'canyon.html', 'temple.html', 'bench/dog-pounce*', 'bench/side-roll*', 'bench/dog-step*', '.github/workflows/dog-pounce.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        test: ['bench/dog-pounce-browser.cjs index', 'bench/dog-pounce-browser.cjs temple', 'bench/side-roll-browser.cjs index', 'bench/side-roll-browser.cjs temple', 'bench/dog-step-browser.cjs index', 'bench/dog-step-browser.cjs temple']
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - run: node bench/dog-pounce.test.cjs
+      - run: node ${{ matrix.test }}

@@ -36,6 +36,7 @@ export const MOVE_STYLES = Object.freeze({
   wall: ['layout', 'tuck'],         // 壁を蹴って伸身／抱え込み
   stomp: ['layout', 'tuck'],        // 頭を蹴って伸身の前宙／抱え込みの前宙
   relay: ['flip', 'pop'],           // 頭から頭へ前宙／回らずに跳び移る（飛び石）
+  sideRoll: ['tuck', 'shoulder'],   // 12/15 横でんぐり返し：抱え込んで横へ 1 回転／肩から斜めに入って横へ 1 回転
 });
 // 型 → 姿勢の並びの名前（DODGE_MOVES のキー。無ければ技の名前のまま）。
 export const STYLE_CLIPS = Object.freeze({ 'roll:shoulder': 'rollShoulder', 'over:tuck': 'overTuck', 'kick:tuck': 'kickTuck', 'wall:tuck': 'wallTuck', 'stomp:tuck': 'stompTuck', 'relay:pop': 'relayPop' });
@@ -76,6 +77,10 @@ export function vaultPose(just, phase, style = null, mirror = 1) {
   // 自動のかわし（auto-dodge.js）。spin：縦の軸で1回転ひねる。roll：前へ飛び込んで丸まって1回転。
   // over：相手の頭上を前宙で越える。crowd：壁を蹴るように一度体を後ろへ倒し、群れの頭上を前宙で越える。
   // hop：動きを減らす設定のときの横っ跳び（回転なし）。
+  // 12/15 横でんぐり返し（犬にオレンジ。auto-dodge.js の sideRoll）：体は犬を向いたまま、進む向き（体の横）へ床を 1 回転転がる。
+  // mirror：転がる側（+1＝体の右へ、−1＝左へ。playMove の opts.side）。shoulder は肩から入るので、少し前へ倒れる。
+  if (just === 'sideRoll') { const lean = style === 'shoulder' ? .55 : .2;
+    return { pitch: lean * Math.sin(Math.PI * smooth(0, .9, p)), twist: 0, roll: -m * TAU * smooth(.1, .8, p), clip: smooth(0, .22, p) * (1 - smooth(.82, 1, p)) }; }
   if (just === 'hop') return { pitch: .12 * Math.sin(Math.PI * p), twist: 0, roll: 0, clip: 0 };
   if (just === 'spin') return { pitch: .18 * Math.sin(Math.PI * p), twist: TAU * smooth(.04, .8, p), roll: 0, clip: 0 };
   // roll：体を伸ばして飛び込み（0.2 で水平）、丸まって前転、立ち上がる。
@@ -203,7 +208,8 @@ if (typeof window !== 'undefined') {
       const chained = !!(active?.move && (kind === 'stomp' || kind === 'relay'));
       const style = pickStyle(kind, lastStyle[kind], styleRnd, styleForce);
       if (style) { lastStyle[kind] = style; const k = kind + ':' + style; styleCounts[k] = (styleCounts[k] || 0) + 1; }
-      const mirror = styleForce === '0' || mirrorForce === '0' ? 1 : mirrorForce === '1' ? -1 : chained ? (active.mirror || 1) : styleRnd() < .5 ? -1 : 1;
+      const mirror = kind === 'sideRoll' ? (opts?.side < 0 ? -1 : 1)   // 横でんぐり返し：転がる側で決まる（乱数で反転しない）
+        : styleForce === '0' || mirrorForce === '0' ? 1 : mirrorForce === '1' ? -1 : chained ? (active.mirror || 1) : styleRnd() < .5 ? -1 : 1;
       const sky = window.__skyInternals;
       const hit = kickUpOn && sky && kind === 'kick' && opts?.hit && opts.hit.at > 0 && opts.hit.at < duration * .6 && sky.c?.pos
         ? { at: opts.hit.at, lift: opts.hit.lift || 0, target: opts.hit.target || null, S: { x: sky.c.pos.x, y: sky.c.pos.y, z: sky.c.pos.z }, H: null } : null;

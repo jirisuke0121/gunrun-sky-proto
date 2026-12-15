@@ -4,7 +4,7 @@ import { describeLesson } from './guided-prompts.js?v=20261211-parry-v1';
 import { createLessons } from './guided-lessons.js?v=20261211-parry-v1';
 import { createPursuit, approachingPursuer } from './guided-defense.js?v=20261207-shock-v1';
 import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
-import { createGuidedParry } from './guided-parry.js?v=20261211-parry-v2';
+import { createGuidedParry } from './guided-parry.js?v=20261215-pounce-v1';
 // A real input trial followed by a physical course. No action is fired on the player's behalf.
 (() => {
  const params=new URLSearchParams(location.search),$=id=>document.getElementById(id);
