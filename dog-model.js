@@ -116,7 +116,7 @@
       P.t1X = -.1 - .3 * run; P.t1Y += Math.sin(ph) * .12 * move; P.t2X = .05 * run;
     }
     // the bite: lunge, head down, jaw snapping
-    const leap = window.skyDogPounce?.progress(z);
+    const leap = window.skyDogPounce?.pose?.(z) ?? window.skyDogPounce?.progress(z) ?? null;   // 合わせた後も宙を進む間は跳びの姿勢のまま（12/15 夜）
     if (leap != null) {
       // 飛びつき：踏み切りで鼻先を上げ、前脚を前へ・後ろ脚を後ろへ伸ばして宙を渡り、落ちながら鼻先を下げて口を開ける
       P.bodyX = .25 * (1 - 2 * leap); P.neckX = -.1 - .2 * leap; P.headX = -.1 * leap; P.jawX = -.2 - .5 * leap;
@@ -143,7 +143,7 @@
     } else if (air || z.fall || (d.air > .05 && leap == null)) {
       P.fuR = .55; P.fuL = .35; P.flR = P.flL = -.4; P.huR = -.45; P.huL = -.6; P.hlR = P.hlL = .5; P.t1X = -.5; P.jawX = -.35;
     }
-    if (z.stun > 0 && !z.dead && !z.biteCrowd) {
+    if (z.stun > 0 && !z.dead && !z.biteCrowd && leap == null) {
       P.bodyZ = Math.sin(t * 18) * .18; P.neckY = Math.sin(t * 13) * .4; P.jawX = -.4;
     }
     if (z.h < 1 && !z.dead) { P.drop = .16; P.fuR = P.fuL = P.huR = P.huL = 0; P.flR = P.flL = -.8; P.hlR = P.hlL = .8; }

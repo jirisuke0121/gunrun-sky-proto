@@ -40,4 +40,17 @@ assert.ok(pathClear(from, to, flat, freeAll));
 { const why = {}; assert.ok(!pathClear(from, to, flat, (x) => !(x > .7 && x < 1.0), POUNCE, why)); assert.strictEqual(why.reason, 'wall'); }
 { const why = {}; assert.ok(!pathClear(from, { x: 2, y: .9, z: 0 }, flat, freeAll, POUNCE, why)); assert.strictEqual(why.reason, 'rise'); }
 
+
+// 12/15 夜（設計書 6.7）：オレンジでかわされた犬の宙の弧（miss）と、赤で踏まれるまでの動き（carry）。
+{ const { missArc, carryAhead } = require('../dog-pounce.js');
+  for (const [cross, dist, h0] of [[1.0, 2.4, .22], [1.3, 2.7, .5], [.9, 1.2, .55]]) {
+    const a = missArc(cross, dist, h0), at = t => h0 + a.v0 * t - .5 * a.g * t * t, tc = cross / a.vm;
+    assert.ok(a.vm >= POUNCE.missSpeed[0] - 1e-9 && a.vm <= POUNCE.missSpeed[1] + 1e-9, '宙の横の速さは上限・下限の内');
+    assert.ok(Math.abs(at(a.T)) < 1e-6, '着地の時刻に床（高さ 0）');
+    assert.ok(at(Math.min(tc, a.T)) >= .2, `人のいた所の上を通るとき宙にいる（${at(tc).toFixed(2)} m）`);
+  }
+  const c0 = carryAhead(.133, 1, 0, 0), c1 = carryAhead(.133, 1, 0, .2);
+  assert.ok(c1.dx > .2 && c1.h < c0.h && c1.h > .1, '赤：踏まれるまで犬は人へ進みながら下がり、0.2 s 後も宙にいる');
+}
+
 console.log('dog-pounce ok', 'D', reachFor(8.64).toFixed(2), reachFor(9.79).toFixed(2), reachFor(11.52).toFixed(2));

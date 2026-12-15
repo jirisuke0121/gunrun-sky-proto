@@ -55,17 +55,17 @@ const setup = async per => {
       Object.assign(Z, { stun: 0, atkT: 0, atkCD: 0, act: null, dead: false, biteHold: false, biteCrowd: false, fall: null, rise: null, spawnT: 0, hp: 1e6, onGround: true, lost: false });
       for (let i = 0; i < 2; i++) g.playerStep(0);
       const k0 = JSON.stringify(A.counts?.dogStep || {}), base = sc.y, life0 = c.life;
-      let pressed = -1, pounced = false, touch = null, slam = -1, touchF = -1, end = null, minY = c.pos.y, maxY = c.pos.y, airAtPress = null;
+      let pressed = -1, pounced = false, touch = null, slam = -1, touchF = -1, end = null, minY = c.pos.y, maxY = c.pos.y, airAtPress = null, dogAtPress = null;
       for (let i = 0; i < 150; i++) {
         if (Z.skyPounce) pounced = true;
-        if (pressed < 0 && P.tier === 'red') { key('Space', 'keydown'); pressed = i; airAtPress = +(Z.dogBody.air || 0).toFixed(2); }
+        if (pressed < 0 && P.tier === 'red') { key('Space', 'keydown'); pressed = i; airAtPress = +(Z.dogBody.air || 0).toFixed(2); dogAtPress = { x: Z.pos.x, z: Z.pos.z, h: Z.dogBody.air || 0 }; }
         if (pressed >= 0 && i === pressed + 2) key('Space', 'keyup');
         g.frameOnce(dt);
         minY = Math.min(minY, c.pos.y); maxY = Math.max(maxY, c.pos.y);
         // 足が背中に着く：人の足と犬の背中の差がいちばん小さいコマ（技の始めから 0.5 s まで）
         if (pressed >= 0 && i <= pressed + 30 && A.flying) {
           const back = Z.pos.y + .75 + (Z.dogBody.air || 0), d = Math.hypot(c.pos.x - Z.pos.x, c.pos.y - back, c.pos.z - Z.pos.z);
-          if (!touch || d < touch.d) { touch = { d: +d.toFixed(2), air: +(Z.dogBody.air || 0).toFixed(2), f: i - pressed }; touchF = i; }
+          if (!touch || d < touch.d) { touch = { d: +d.toFixed(2), air: +(Z.dogBody.air || 0).toFixed(2), f: i - pressed, moved: +Math.hypot(Z.pos.x - dogAtPress.x, Z.pos.z - dogAtPress.z).toFixed(2), sank: +(dogAtPress.h - (Z.dogBody.air || 0)).toFixed(2) }; touchF = i; }
         }
         if (touchF >= 0 && slam < 0 && (Z.dogBody.air || 0) < .02) slam = i - touchF;
         if (pressed >= 0 && i > pressed + 8 && !A.flying && c.onGround && !end) end = { x: c.pos.x, y: c.pos.y, z: c.pos.z, i };
@@ -105,6 +105,9 @@ const setup = async per => {
     if (r.mode !== 'floor') assert.ok(r.up >= .4, `物の上へ着いていない ${JSON.stringify(r)}`); else assert.ok(Math.abs(r.up) < .35, `床の高さが違う ${JSON.stringify(r)}`);
     assert.ok(r.touch && r.touch.d <= .35, `足が背中に届かない ${JSON.stringify(r.touch)}`);
     assert.ok(r.touch.air > .05, `踏んだとき犬が宙にいない ${JSON.stringify(r.touch)}`);
+    // 12/15 夜（設計書 6.7）：犬は宙で止まらず、押してから足が着くまでに人へ進みながら下がる（前は 0.6 m 手前の宙で止まり、人が真上へ跳ねた）
+    assert.ok(r.touch.moved >= .15 && r.touch.sank >= .1, `踏まれるまで犬が宙で止まっていた ${JSON.stringify(r.touch)}`);
+    assert.ok(r.touch.f <= 12, `押してから足が背中に着くまで ${r.touch.f} コマ`);
     assert.ok(r.slam >= 0 && r.slam <= 30, `踏まれた犬が床へ落ちない（${r.slam} コマ）`);
   }
   const off = await one('&dogStep=0');

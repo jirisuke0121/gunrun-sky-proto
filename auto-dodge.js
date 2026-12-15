@@ -36,7 +36,7 @@
 //     蹴りは 8 m/s で約 2 m 飛ばす。見せ方（カメラ・相手の反応・×2 の表示）は dodge-show.js、噛まれにいく入口は dodge-demo.js（?dodgeDemo=1）。
 // `?autoDodge=0` で外す（従来の噛まれ→押し返しだけ）。
 import { RESPITE, reach, pick as pickByRespite } from './dodge-respite.js?v=20261207-dodge-dive-v1';
-import { PARRY } from './parry.js?v=20261215-pounce-v1';
+import { PARRY } from './parry.js?v=20261215-pounce-v2';
 const TAU = Math.PI * 2;
 
 export const AUTO_DODGE = Object.freeze({
@@ -54,7 +54,8 @@ export const AUTO_DODGE = Object.freeze({
     // 体は低いまま（腰 0.45 m・頭上は room m あれば出せる）。hop：浮く速さ（m/s。前半 hop で上がり、後半 hop × fall で下がる＝最大 hop × time / 2 m。
     // 下りを少し遅くして、床に着くのを転がり切る時刻に合わせる＝床に吸い付く分だけ早く着いて 2.4 m に届かなかった）。
     // enough：この余裕（s）があれば今の技の選び方より先に決める。leapOver・leapClear：飛びつき中の犬が人のいた所を越えて滑る距離・着地点へ近づける距離。
-    sideRoll: { dist: 2.4, time: .5, hop: .8, fall: .8, room: 1.0, enough: 1.0, lateral: .3, leapOver: 2.5, leapClear: 1.7 },
+    // first：前半（time の半分）で進む距離の割合（12/15 夜。0.62＝前半 6.0 m/s・後半 3.6 m/s。犬の鼻先が人の肩の高さを過ぎる前に横へ抜ける）。
+    sideRoll: { dist: 2.4, time: .5, hop: .8, fall: .8, room: 1.0, enough: 1.0, lateral: .3, leapOver: 1.4, leapClear: 1.7, first: .62 },
     slide: { dist: 3.2, time: .55, side: .7 },
     // A：壁まで最大 1.5 m 寄り（6 m/s）、壁に 2 歩（0.22 s で 1.2 m 上がる）、蹴って 0.7 s の宙返りで 4.05 m 先（壁から約 4.5 m）。
     wall: { reach: 2.0, near: .4, runMax: 1.5, runSpeed: 6, climb: .22, rise: 1.2, flip: .7, dist: 4.05, minTop: 2.0, stun: 1.5 },
@@ -139,8 +140,8 @@ export const AUTO_DODGE = Object.freeze({
     //   追手と反対：頭を蹴り上げてバク宙（蹴りと同じ段。飛ぶ時間 maxTime s まで）。
     //   追手の向こう：頭を踏み台に前宙（床 → 頭 leap s 以上（横 5.8 m/s 以下）→ 頭から物の上へ stepTime s 以上。全体 total s まで）。
     // 踏む高さは追手ごと（犬は背中 dogTop m・ほかは体の高さ）。`?redFar=0` で前（近くの物だけ）。
-    // 12/15 宙の犬（dog-pounce.js の飛びつき中）を赤で踏む：床から 0.22 s で背中へ（dogLeap）。物が無ければ犬の向こう dogFloor m の床へ前宙。
-    dogLeap: .22, dogFloor: 3, dogSlam: 6, dogFloorTurns: Object.freeze([0, 15, -15].map(a => a * Math.PI / 180)),
+    // 12/15 宙の犬（dog-pounce.js の飛びつき中）を赤で踏む：床から 0.2 s で背中へ（dogLeap。12/15 夜：犬は止まらずに進みながら下がるので、その先の背中へ）。物が無ければ犬の向こう dogFloor m の床へ前宙。
+    dogLeap: .2, dogFloor: 3, dogSlam: 6, dogFloorTurns: Object.freeze([0, 15, -15].map(a => a * Math.PI / 180)),
     far: Object.freeze({ min: 4.5, max: 6.5, step: .25, maxTime: 1.6, leap: .45, stepTime: .5, total: 2.0, dogTop: .75,
       stepTurns: Object.freeze([0, 15, -15, 30, -30, 45, -45, 60, -60].map(a => a * Math.PI / 180)) }) }),
 });
@@ -562,9 +563,16 @@ export function redStepPlan(player, target, zombies, free, floorAt, nodeOk, A = 
   const g = AUTO_DODGE.gravity, E = AUTO_DODGE.edge, C = AUTO_DODGE.chain, F = A.far, out = [], base = player.y, no0 = A.no ?? redNoHere(A);
   const leap = !!(target?.dog && target.skyPounce && dogAir(target) > .05);
   if (!target?.pos || target.dead || target.act || target.fall || target.rise || Math.abs(target.pos.y - base) > C.headDy) return out;
-  const H = { x: target.pos.x, y: stepTop(target, A), z: target.pos.z }, hd = Math.hypot(H.x - player.x, H.z - player.z);
-  if (hd < .2 || hd > C.reach) return out;
-  const Th = Math.max(leap ? A.dogLeap : F.leap, hd / C.maxSpeed), toward = norm(H.x - player.x, H.z - player.z);
+  const H = { x: target.pos.x, y: stepTop(target, A), z: target.pos.z };
+  // 12/15 夜：宙の犬は止まらずに人へ進みながら下がる（dog-pounce.js の carry）。足は dogLeap s 後の背中へ（間で出会う）。
+  const ahead = leap && DOG_STEP_ON && globalThis.skyDogPounce?.carryAhead;
+  if (ahead) {
+    const u = norm(player.x - target.pos.x, player.z - target.pos.z), a = ahead(target.atkT || 0, u.x, u.z, A.dogLeap);
+    H.x += a.dx; H.z += a.dz; H.y = target.pos.y + F.dogTop + a.h;
+  }
+  const hd = Math.hypot(H.x - player.x, H.z - player.z);
+  if ((ahead ? hd < 0 : hd < .2) || hd > C.reach) return out;
+  const Th = Math.max(leap ? A.dogLeap : F.leap, hd / C.maxSpeed), toward = hd > .05 ? norm(H.x - player.x, H.z - player.z) : norm(target.pos.x - player.x, target.pos.z - player.z);
   if (!free(player.x, base + .05, player.z, .2, AUTO_DODGE.bodyHeight + A.lift)) { if (why) why.head = true; return out; }
   // 頭の上に立てる・床から頭への弧が通る（どちらも地形だけ。追手の体は下の bodiesClear）。
   if (!free(H.x, H.y + .05, H.z, .35, AUTO_DODGE.bodyHeight) || !legClear(player, H, Th, free, null, base)) return out;
@@ -885,9 +893,11 @@ function safeSideRoll(player, cand, zombies, free, floorAt) {
     floor = f;
   }
   if (!free(tx, floor + .05, tz, .35, AUTO_DODGE.standHeight)) return null;
-  const vx = cand.dir.x * cand.dist / T, vz = cand.dir.z * cand.dist / T;
+  // 12/15 夜：前半を速く（first の割合の距離を前半で）。犬が人のいた所の上を通る 0.2 s までに横へ 0.8 m 以上（前は同じ速さで 0.15 s に 0.72 m）。
+  const d1 = cand.dist * K.first, v1 = d1 / (T / 2), v2 = (cand.dist - d1) / (T / 2);
+  const vx = cand.dir.x * v1, vz = cand.dir.z * v1, wx = cand.dir.x * v2, wz = cand.dir.z * v2;
   return { x: tx, y: floor, z: tz, vx, vy: K.hop, vz, total: T, end: { x: tx, y: floor, z: tz },
-    phases: [{ at: 0, vx, vy: K.hop, vz, hold: true, T: T / 2 }, { at: T / 2, vx, vy: -K.hop * K.fall, vz, hold: true, T: T / 2 }] };
+    phases: [{ at: 0, vx, vy: K.hop, vz, hold: true, T: T / 2 }, { at: T / 2, vx: wx, vy: -K.hop * K.fall, vz: wz, hold: true, T: T / 2 }] };
 }
 
 export function cooldownFor(id) { return AUTO_DODGE.cooldown[id] ?? AUTO_DODGE.cooldown.normal; }
@@ -991,8 +1001,11 @@ if (typeof window !== 'undefined') {
     // 空振りの巻き込み：飛びかかった先から着地点までの道のりの差も数える。
     const heads = move.heads || [], dive = z => {
       const L = lungeOf(z, player, move, cand.kind, free, floorAt, z === attacker ? AUTO_DODGE.edge.lungeClearBiter : AUTO_DODGE.edge.lungeClear);
-      set(z, total + AUTO_DODGE.edge.lungeStun - cut() + (L.hit === 'wall' ? AUTO_DODGE.edge.lungeWall : 0));
       const s = L.hit === 'wall' ? L.dist : Math.min(L.dist, L.want);
+      // 12/15 夜：横でんぐり返しでかわされた宙の犬は、着地するまで（dog-pounce.js の miss）よろけが始まらない＝その分も数える（tryDodge の dive と同じ）。
+      const arc = cand.kind === 'sideRoll' && z.skyPounce && window.skyDogPounce?.missArc
+        ? window.skyDogPounce.missArc(Math.hypot(player.x - z.pos.x, player.z - z.pos.z), L.hit === 'wall' ? L.want : L.dist, z.dogBody?.air || 0).T : 0;
+      set(z, total + AUTO_DODGE.edge.lungeStun - cut() + (L.hit === 'wall' ? AUTO_DODGE.edge.lungeWall : 0) + arc);
       shift.set(z, (shift.get(z) || 0) + Math.hypot(z.pos.x + L.ux * s - move.x, z.pos.z + L.uz * s - move.z) - Math.hypot(z.pos.x - move.x, z.pos.z - move.z));
     };
     for (const z of zombies) if (z !== attacker && !heads.includes(z) && near(z, player, AUTO_DODGE.edge.lunge)) dive(z);
@@ -1257,7 +1270,10 @@ if (typeof window !== 'undefined') {
       lastHead: null, nextHead: null, legStart: now, legKind: pick.kind, weak: weakNext, red: redNext, up: !!(air && pick.terrain), manual, airKick: air, landY: move.end?.y ?? move.y };
     if (redNext) counts.red = (counts.red || 0) + 1;
     // 12/15 宙の犬の背中を踏む：足が着くまで犬を宙の高さに止める（dog-pounce.js の hold。踏んだ瞬間に叩き落とす）。
-    if (dogStepOn) for (const h of heads) if (h?.dog && h.skyPounce) h.skyPounce.hold = true;
+    if (dogStepOn) for (const h of heads) if (h?.dog && h.skyPounce) {
+      const u = norm(player.x - h.pos.x, player.z - h.pos.z);
+      if (window.skyDogPounce?.carry) window.skyDogPounce.carry(h, u.x, u.z); else h.skyPounce.hold = true;
+    }
     c.invuln = Math.max(c.invuln, now + total + AUTO_DODGE.afterInvuln);
     guardUntil = c.invuln; // この無敵は噛まれた後のものではないので、体を点滅させない（bite-shove.js の blinkOff・無敵の輪）
     holdUntil = Infinity;
@@ -1290,6 +1306,11 @@ if (typeof window !== 'undefined') {
       if (!force && (z.stun || 0) >= need) return;
       z.stun = Math.max(z.stun || 0, need);
       const s = L.hit === 'wall' ? L.want : L.dist;   // 壁へは勢いのまま（止めるのはエンジンの当たり）
+      // 12/15 夜：横でんぐり返しでかわされた飛びつき中の犬は、跳びを打ち切らずに宙のまま人のいた所の上を越えて着地し（dog-pounce.js の miss）、
+      // 着いてから倒れる（前は押した瞬間に跳びが切れ、低いまま人へ走り込んで体が重なった）。
+      const airT = pick.kind === 'sideRoll' && z.skyPounce && window.skyDogPounce?.miss
+        ? window.skyDogPounce.miss(z, { ux: L.ux, uz: L.uz, cross: Math.hypot(player.x - z.pos.x, player.z - z.pos.z), dist: s }) : 0;
+      if (airT > 0) { z.stun = Math.max(z.stun || 0, airT + need); show()?.react?.(z, 'down', need, { x: L.ux, z: L.uz }, airT); return; }
       z.vel.x = L.ux * s * E.lungeDrag; z.vel.z = L.uz * s * E.lungeDrag;
       if (L.hit === 'wall') { show()?.react?.(z, 'crash', need, { x: L.ux, z: L.uz }, L.at); if (count) { flight.crashed = (flight.crashed || 0) + 1; counts.crashed = (counts.crashed || 0) + 1; } }
       else show()?.react?.(z, 'down', need, { x: L.ux, z: L.uz });
@@ -1377,7 +1398,7 @@ if (typeof window !== 'undefined') {
       const cur = flight.phases[Math.max(0, flight.phase)];
       if (planMode !== 'old' && cur?.onto && !cur.sunk && !cur.onto.dead && elapsed >= cur.at + cur.T * AUTO_DODGE.chain.touch - 1e-6) {
         cur.sunk = true;
-        if (cur.onto.skyPounce?.hold) { cur.onto.skyPounce.hold = false; cur.onto.skyPounce.v = -AUTO_DODGE.air.dogSlam; }   // 宙の犬：踏まれて床へ叩き落とされる
+        if (cur.onto.skyPounce && (cur.onto.skyPounce.carry || cur.onto.skyPounce.hold)) window.skyDogPounce?.stomp?.(cur.onto, AUTO_DODGE.air.dogSlam);   // 宙の犬：踏まれて床へ叩き落とされる
         const rest = Math.max(0, flight.total - elapsed);
         if (solid(cur.onto)) show()?.react?.(cur.onto, 'sink', .75, { x: cur.vx, z: cur.vz });   // 大物は沈むだけ（倒れない）
         else show()?.react?.(cur.onto, 'sinkDown', Math.max(.9, rest + stunAfter()), { x: cur.vx, z: cur.vz }, 0, { pre: true });
@@ -1566,7 +1587,7 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
   }
   if (enabled) window.addEventListener('load', () => requestAnimationFrame(loop));
   // 見せ方（カメラ・相手の反応・手応え）と、噛まれにいく入口（?dodgeDemo=1）。
-  if (enabled) import('./dodge-show.js?v=20261215-pounce-v1').catch(e => console.warn('dodge-show', e));
+  if (enabled) import('./dodge-show.js?v=20261215-pounce-v2').catch(e => console.warn('dodge-show', e));
   if (demo) import('./dodge-demo.js?v=20261210-redcue-v1').catch(e => console.warn('dodge-demo', e));
 
   // プレイ記録へ（O10）：diagnostics.perf.autoDodge（gpu-caps.js と同じ道。記録を送る人だけ・?perf=0 で止まる）。

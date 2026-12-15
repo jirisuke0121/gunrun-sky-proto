@@ -80,7 +80,7 @@ export function vaultPose(just, phase, style = null, mirror = 1) {
   // 12/15 横でんぐり返し（犬にオレンジ。auto-dodge.js の sideRoll）：体は犬を向いたまま、進む向き（体の横）へ床を 1 回転転がる。
   // mirror：転がる側（+1＝体の右へ、−1＝左へ。playMove の opts.side）。shoulder は肩から入るので、少し前へ倒れる。
   if (just === 'sideRoll') { const lean = style === 'shoulder' ? .55 : .2;
-    return { pitch: lean * Math.sin(Math.PI * smooth(0, .9, p)), twist: 0, roll: -m * TAU * smooth(.1, .8, p), clip: smooth(0, .22, p) * (1 - smooth(.82, 1, p)) }; }
+    return { pitch: lean * Math.sin(Math.PI * smooth(0, .9, p)), twist: 0, roll: -m * TAU * smooth(.1, .8, p), clip: smooth(0, .14, p) * (1 - smooth(.82, 1, p)) }; }
   if (just === 'hop') return { pitch: .12 * Math.sin(Math.PI * p), twist: 0, roll: 0, clip: 0 };
   if (just === 'spin') return { pitch: .18 * Math.sin(Math.PI * p), twist: TAU * smooth(.04, .8, p), roll: 0, clip: 0 };
   // roll：体を伸ばして飛び込み（0.2 で水平）、丸まって前転、立ち上がる。
