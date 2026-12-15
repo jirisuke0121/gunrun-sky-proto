@@ -5,7 +5,7 @@
 - 犬にオレンジで合わせた：横でんぐり返し（犬の線に直角へ約 2.3 m・スティックの横の向き、無ければ余裕の大きい側）。跳んでいた犬は人のいた所を越えて滑って転ぶ。余裕が 1.0 s に届かなければ今までの技。`?sideRoll=0`。
 - 宙の犬に赤で合わせた：犬の側の物（②）・遠い物（④）・物が無ければ犬の向こうの床（⑤）へ、背中を踏んで前宙。踏まれた犬は床へ叩き落とされる。①③（追手と反対へ蹴る）は今のまま。`?dogStep=0`。
 - 3 つとも RULE（付けたランは `channel:dev`）。ランキングの版は上げていない（本人の判断待ち）。記録は `diagnostics.perf.dogPounce` と `autoDodge` の `sideRoll`・`dogStep`。
-- 検査：`bench/dog-pounce.test.cjs`・`bench/dog-pounce-browser.cjs`・`bench/side-roll-browser.cjs`・`bench/dog-step-browser.cjs`（旧市街・寺）、`bench/*.test.cjs` 全部。届く割合（`DOG=1 node tools/red-reach.cjs`）は犬相手でもゾンビ相手とほぼ同じ（旧市街 53.2%／53.8%・寺 66.5%／67.1%）、新しく乗れる高い面は 0。連続写真は `node tools/dog-pounce-shots.cjs`。押し方の模型（ノーマル・全部犬）は設計書 6.3：見てから押す人の噛まれる回数が +28%（構え 1 回あたり +11%）。ハードは未測定。CI は `.github/workflows/dog-pounce.yml`。
+- 検査：`bench/dog-pounce.test.cjs`・`bench/dog-pounce-browser.cjs`・`bench/side-roll-browser.cjs`・`bench/dog-step-browser.cjs`（旧市街・寺）、`bench/*.test.cjs` 全部。届く割合（`DOG=1 node tools/red-reach.cjs`）は犬相手でもゾンビ相手とほぼ同じ（旧市街 53.2%／53.8%・寺 66.5%／67.1%）、新しく乗れる高い面は 0。連続写真は `node tools/dog-pounce-shots.cjs`。押し方の模型（ノーマル・全部犬）は設計書 6.3：ノーマルで見てから押す人の噛まれる回数が +28%（構え 1 回あたり +11%）、ハードは +32%（犬の来る回数 +51%・構え 1 回あたりは 32.6 → 28.2%）。赤を狙う人は前より噛まれない。CI は `.github/workflows/dog-pounce.yml`。
 
 ## 2026-12-15 iPhone で最初のランだけ音（BGM・効果音）が出ないのを直した（`audio-recovery.js`・3 ページの `wh()`）
 
