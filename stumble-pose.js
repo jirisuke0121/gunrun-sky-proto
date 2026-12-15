@@ -370,7 +370,7 @@ export function createStumble(getSky) {
     }
     // 前へ出すのは犬の体の包み（dog-model.js の wrapper。体の根の子で、鼻先は -Z）だけ：体の根はゲームと character-look.js（重なりをずらす）が
     // 書くので、そこへ足すと書き直されなかったコマに積み重なる（12/09 に 0.5 m のはずが 0.9 m 出た）。包みは毎コマ dog-model.js が 0 に戻す。
-    d.wrapper.position.z = -P.shift * w / (root.scale.z || 1); root.updateMatrixWorld(true);   // y は飛びつきの高さ（dog-model.js）
+    d.wrapper.position.z = ((d.back || 0) - P.shift * w) / (root.scale.z || 1); root.updateMatrixWorld(true);   // y は飛びつきの高さ・back は見た目の犬の遅れ（dog-model.js）
     r.pose = { name, w: +w.toFixed(2), hip: 0 }; r.last = { ang: P.bodyX * w, drop: Math.max(0, P.drop * w) }; stats.dogWindups = (stats.dogWindups || 0) + 1;
     return true;
   }
@@ -378,7 +378,7 @@ export function createStumble(getSky) {
   function release(z, r) {
     const body = z.m, root = body?.root; if (!root || !T) return;
     if (r.out && root.position.x === r.out.x && root.position.y === r.out.y && root.position.z === r.out.z) root.position.sub(r.add);
-    if (z.dogBody?.wrapper) z.dogBody.wrapper.position.z = 0;   // 犬の溜めで前へ出した分（y は飛びつきの高さ。dog-model.js が毎コマ書く）
+    if (z.dogBody?.wrapper) z.dogBody.wrapper.position.z = (z.dogBody.back || 0) / (z.m?.root?.scale?.z || 1);   // 犬の溜めで前へ出した分（y は飛びつきの高さ。dog-model.js が毎コマ書く）
     const B = z.dog ? null : body.skyStumbleBones;
     if (B) for (const k of TURNED) { const bone = B[k], d = bone?.userData; if (d?.skyStOut && bone.quaternion.equals(d.skyStOut)) { bone.quaternion.copy(d.skyStBase); d.skyOut?.copy(bone.quaternion); } }
   }

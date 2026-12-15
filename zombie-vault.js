@@ -13,6 +13,16 @@
 //   wall（壁キック）は壁へ寄って登る delay の間は姿勢を出さず、向きだけ壁へ。終わったら向きを 0.2 s で戻す。
 const clamp = x => Math.max(0, Math.min(1, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+// 12/15 夜 2 横でんぐり返し（犬の下をくぐる、docs/DOG_POUNCE_2026-12-15.md 6.8）：体は腰（0.92 m）を軸に回るので、丸まった体が床から浮く。
+// その浮き（m、技の割合ごと。旧市街で測った値）だけ下げて、体を床に付けたまま転がす。見た目だけ。?sideRollLow=0 で前。
+export const SIDE_ROLL_LIFT = Object.freeze([[0, 0], [.024, 0], [.071, .11], [.119, .4], [.167, .34], [.214, .29], [.262, .26], [.31, .23], [.357, .21], [.405, .19], [.452, .17], [.5, .13],
+  [.548, .17], [.595, .2], [.643, .25], [.69, .41], [.738, .48], [.786, .47], [.833, .3], [.881, .12], [.929, 0], [1, 0]].map(Object.freeze));
+export function sideRollLift(p, T = SIDE_ROLL_LIFT) {
+  if (!(p > T[0][0])) return T[0][1];
+  for (let i = 1; i < T.length; i++) if (p <= T[i][0]) { const [a, va] = T[i - 1], [b, vb] = T[i]; return va + (vb - va) * (p - a) / (b - a); }
+  return T[T.length - 1][1];
+}
+const sideRollLow = typeof location === 'undefined' || new URLSearchParams(location.search).get('sideRollLow') !== '0';
 const TAU = Math.PI * 2;
 
 export const ZOMBIE_VAULT = Object.freeze({
@@ -80,7 +90,8 @@ export function vaultPose(just, phase, style = null, mirror = 1) {
   // 12/15 横でんぐり返し（犬にオレンジ。auto-dodge.js の sideRoll）：体は犬を向いたまま、進む向き（体の横）へ床を 1 回転転がる。
   // mirror：転がる側（+1＝体の右へ、−1＝左へ。playMove の opts.side）。shoulder は肩から入るので、少し前へ倒れる。
   if (just === 'sideRoll') { const lean = style === 'shoulder' ? .55 : .2;
-    return { pitch: lean * Math.sin(Math.PI * smooth(0, .9, p)), twist: 0, roll: -m * TAU * smooth(.1, .8, p), clip: smooth(0, .14, p) * (1 - smooth(.82, 1, p)) }; }
+    // 12/15 夜 2：すぐ丸まって横へ倒れ（83°）、犬が頭上を越える間は低く横へずれ、そのあと残りを転がって抜ける（auto-dodge.js の slow）。
+    return { pitch: lean * Math.sin(Math.PI * smooth(0, .9, p)), twist: 0, roll: -m * (1.45 * smooth(.01, .13, p) + (TAU - 1.45) * smooth(.46, .88, p)), clip: smooth(0, .07, p) * (1 - smooth(.86, 1, p)) }; }
   if (just === 'hop') return { pitch: .12 * Math.sin(Math.PI * p), twist: 0, roll: 0, clip: 0 };
   if (just === 'spin') return { pitch: .18 * Math.sin(Math.PI * p), twist: TAU * smooth(.04, .8, p), roll: 0, clip: 0 };
   // roll：体を伸ばして飛び込み（0.2 で水平）、丸まって前転、立ち上がる。
@@ -214,7 +225,9 @@ if (typeof window !== 'undefined') {
       const hit = kickUpOn && sky && kind === 'kick' && opts?.hit && opts.hit.at > 0 && opts.hit.at < duration * .6 && sky.c?.pos
         ? { at: opts.hit.at, lift: opts.hit.lift || 0, target: opts.hit.target || null, S: { x: sky.c.pos.x, y: sky.c.pos.y, z: sky.c.pos.z }, H: null } : null;
       const clip = hit ? (style === 'tuck' ? 'kickUpTuck' : 'kickUp') : STYLE_CLIPS[kind + ':' + style] || kind;
-      active = { just: kind, age: -delay, duration, facing, move: true, style, mirror, clip, hit }; tail = null;
+      // 12/15 夜 2 横でんぐり返し：体を床へ下ろす（犬の下をくぐる）。始めの足元の高さ（体の動きの浮きを消す）。
+      const floorY = kind === 'sideRoll' && sky?.c?.pos ? sky.c.pos.y : null;
+      active = { just: kind, age: -delay, duration, facing, move: true, style, mirror, clip, hit, floorY }; tail = null;
       document.body.dataset.skyDodgeStyle = `${kind}:${style || '-'}:${mirror < 0 ? 'L' : 'R'}`;
     },
     get styleCounts() { return styleCounts; },
@@ -254,6 +267,7 @@ if (typeof window !== 'undefined') {
       }
       const base = h ? kickUpPose(phase, active.style) : vaultPose(active.just, phase, active.style, active.mirror);
       if (shift) base.shift = shift;
+      if (active.floorY != null && sideRollLow) { const c = window.__skyInternals?.c; if (c?.pos) base.shift = { x: 0, y: active.floorY - c.pos.y - sideRollLift(phase), z: 0 }; }
       return { ...(active.move ? base : orient(base, active)), just: active.just, kind: typeof active.just === 'string' ? active.just : active.just ? 'just' : 'vault', phase,
         moveClip: active.move ? 'dodgeMove_' + (active.clip || active.just) : null, movePhase: phase, style: active.style || null, mirror: active.move ? active.mirror || 1 : 1 };
     },

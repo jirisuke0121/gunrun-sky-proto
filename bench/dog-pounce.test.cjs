@@ -18,13 +18,21 @@ for (let v = 6; v <= 14; v += .25) {
   assert.ok(end < 1.3, '噛みつきの届く 1.3 m の内');
 }
 
-// 3) 宙の高さ：踏み切り 0 → 0.15 s で頂点 0.55 m（合図が赤に変わる時刻）→ 噛む瞬間 0
+// 3) 宙の高さ（12/15 夜 2、設計書 6.8）：踏み切り 0 → apexAt（0.135 s）で頂点 0.62 m → 噛む瞬間 0.35 m（犬の頭が人の胸〜首）。
+//    合図が赤に変わる時刻（構えの半分）は頂点のすぐ後で、まだ高い。合わせなければ噛んだ後に床へ落ちる（dog-pounce.js の height）。
+const { heightS, visualDist, approach } = require('../dog-pounce.js');
 assert.strictEqual(heightAt(.3), 0);
-assert.ok(Math.abs(heightAt(.15) - .55) < 1e-9);
+assert.ok(Math.abs(heightS(POUNCE.apexAt) - POUNCE.apex) < 1e-9);
+assert.ok(Math.abs(heightS(1) - POUNCE.endH) < 1e-9);
+assert.ok(heightAt(.15) > .55, '赤に変わる時刻もほぼ頂点');
 assert.strictEqual(heightAt(0), 0);
 assert.strictEqual(heightAt(-1), 0);
-for (let t = .3; t > .15; t -= .01) assert.ok(heightAt(t - .01) >= heightAt(t) - 1e-9, '頂点までは上がるだけ');
-for (let t = .15; t > .01; t -= .01) assert.ok(heightAt(t - .01) <= heightAt(t) + 1e-9, '頂点の後は下がるだけ');
+for (let s = 0; s < POUNCE.apexAt; s += .01) assert.ok(heightS(s + .01) >= heightS(s) - 1e-9 || s + .01 > POUNCE.apexAt, '頂点までは上がるだけ');
+for (let s = POUNCE.apexAt; s < 1.3; s += .01) assert.ok(heightS(s + .01) <= heightS(s) + 1e-9, '頂点の後は下がるだけ');
+// 見た目の犬は踏み切りの距離から噛む瞬間の reachEnd（0.6 m）へ等速で近づく：赤の瞬間（構えの半分）はまだ約 1 m 手前
+assert.ok(Math.abs(visualDist(1.33, 0) - 1.33) < 1e-9 && Math.abs(visualDist(1.33, 1) - POUNCE.reachEnd) < 1e-9);
+assert.ok(visualDist(1.33, .5) > .9, '赤の瞬間に約 1 m 手前');
+assert.ok(Math.abs(approach(1.33) - (1.33 - .6) / .3) < 1e-9);
 
 // 4) 間の床：続いていれば跳ぶ。切れ目・0.4 m を超える段・壁・高さの差 0.8 m 超では跳ばない
 const flat = () => 0, freeAll = () => true;
@@ -41,16 +49,14 @@ assert.ok(pathClear(from, to, flat, freeAll));
 { const why = {}; assert.ok(!pathClear(from, { x: 2, y: .9, z: 0 }, flat, freeAll, POUNCE, why)); assert.strictEqual(why.reason, 'rise'); }
 
 
-// 12/15 夜（設計書 6.7）：オレンジでかわされた犬の宙の弧（miss）と、赤で踏まれるまでの動き（carry）。
-{ const { missArc, carryAhead } = require('../dog-pounce.js');
-  for (const [cross, dist, h0] of [[1.0, 2.4, .22], [1.3, 2.7, .5], [.9, 1.2, .55]]) {
-    const a = missArc(cross, dist, h0), at = t => h0 + a.v0 * t - .5 * a.g * t * t, tc = cross / a.vm;
+// 12/15 夜 2（設計書 6.8）：オレンジでかわされた犬の宙の弧（miss）。体の中心が人のいた所の上を通るとき missHigh、着地で 0。
+{ const { missArc } = require('../dog-pounce.js');
+  for (const [cross, dist, h0] of [[1.0, 2.4, .22], [1.3, 2.7, .5], [.9, 1.2, .55], [1.4, 2.8, .3]]) {
+    const a = missArc(cross, dist, h0), at = t => h0 + a.v0 * t - .5 * a.g * t * t;
     assert.ok(a.vm >= POUNCE.missSpeed[0] - 1e-9 && a.vm <= POUNCE.missSpeed[1] + 1e-9, '宙の横の速さは上限・下限の内');
     assert.ok(Math.abs(at(a.T)) < 1e-6, '着地の時刻に床（高さ 0）');
-    assert.ok(at(Math.min(tc, a.T)) >= .2, `人のいた所の上を通るとき宙にいる（${at(tc).toFixed(2)} m）`);
+    assert.ok(at(a.tc) >= POUNCE.missHigh - .02, `人のいた所の上を通るとき ${POUNCE.missHigh} m（${at(a.tc).toFixed(2)} m）`);
   }
-  const c0 = carryAhead(.133, 1, 0, 0), c1 = carryAhead(.133, 1, 0, .2);
-  assert.ok(c1.dx > .2 && c1.h < c0.h && c1.h > .1, '赤：踏まれるまで犬は人へ進みながら下がり、0.2 s 後も宙にいる');
 }
 
 console.log('dog-pounce ok', 'D', reachFor(8.64).toFixed(2), reachFor(9.79).toFixed(2), reachFor(11.52).toFixed(2));

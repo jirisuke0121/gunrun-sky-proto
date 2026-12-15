@@ -305,11 +305,11 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   }
   // 追手の体の点（足元から up m 上）を画面の点にする。画面の外なら、その向きの縁。
   function screenAt(g, z, up = z.dog ? .5 : 1.2) {
-    up += z.dogBody?.air || 0;   // 12/15 犬の飛びつき：宙の犬の頭に付いていく
-    const Se = g.Se, c = g.c;
+    up += z.dogBody?.air || 0;   // 12/15 犬の飛びつき：宙の犬の頭に付いていく（12/15 夜 2：見た目の犬がエンジンより後ろにいる分も）
+    const Se = g.Se, c = g.c, V = z.dog ? window.skyDogPounce?.vis?.(z) : null;
     if (!proj) { proj = c.pos.clone(); dir = c.pos.clone(); }
     if (sizeDirty || !w) { w = hud.clientWidth; h = hud.clientHeight; sizeDirty = false; }
-    proj.set(z.pos.x, z.pos.y + up, z.pos.z).project(Se);
+    proj.set(z.pos.x + (V?.dx || 0), z.pos.y + up, z.pos.z + (V?.dz || 0)).project(Se);
     if (proj.z < 1 && Math.abs(proj.x) < .9 && Math.abs(proj.y) < .82) return [(proj.x * .5 + .5) * w, (-proj.y * .5 + .5) * h];
     const f = Se.getWorldDirection(dir), fl = Math.hypot(f.x, f.z) || 1, fx = f.x / fl, fz = f.z / fl;
     const dx = z.pos.x - Se.position.x, dz = z.pos.z - Se.position.z;

@@ -33,7 +33,7 @@ export const DODGE_MOVES = Object.freeze({
   kickUpTuck: [[0, 'parkourLand_compress'], [.05, 'dodgeChamber'], [.13, 'dodgeKick'], [.24, 'dodgeKick'], [.34, 'dodgeChamber'], [.46, 'parkourRoll_tuck'], [.74, 'parkourRoll_tuck'], [.9, 'parkourLand_compress'], [1, 'parkourLand_compress']],
   roll: [[0, 'dodgeDive'], [.2, 'dodgeDive'], [.48, 'parkourRoll_tuck'], [.78, 'dodgeRise'], [1, 'dodgeRise']],
   // 12/15 横でんぐり返し（犬にオレンジ。docs/DOG_POUNCE_2026-12-15.md 2 章）：しゃがむ → 丸まって横へ 1 回転 → 立ち上がる（走り出せる姿勢）。層は足さない。
-  sideRoll: [[0, 'dodgeCrouch'], [.16, 'parkourRoll_tuck'], [.7, 'parkourRoll_tuck'], [.86, 'dodgeRise'], [1, 'dodgeRise']],
+  sideRoll: [[0, 'dodgeCrouch'], [.07, 'parkourRoll_tuck'], [.8, 'parkourRoll_tuck'], [.9, 'dodgeRise'], [1, 'dodgeRise']],
   // 12/08 技の型（zombie-vault.js の MOVE_STYLES・STYLE_CLIPS）。層は足さず、今ある姿勢の並びを変えるだけ。
   rollShoulder: [[0, 'dodgeDive'], [.14, 'dodgeCrouch'], [.42, 'parkourRoll_tuck'], [.76, 'dodgeRise'], [1, 'dodgeRise']],
   overTuck: [[0, 'dodgeCrouch'], [.14, 'dodgeChamber'], [.34, 'parkourRoll_tuck'], [.7, 'parkourRoll_tuck'], [.86, 'dodgeLand3'], [1, 'dodgeLand3']],

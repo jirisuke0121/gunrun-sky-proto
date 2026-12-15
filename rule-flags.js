@@ -8,6 +8,8 @@
 // 切り替えを足したら `node tools/rule-flags-scan.cjs --new` で漏れを見て、どちらかに入れる（`bench/rule-flags.test.cjs` が落ちる）。
 (function (root) {
   const LOOK = Object.freeze([
+    // 12/15 夜 2 横でんぐり返しの体を床へ下ろす（見た目だけ）
+    'sideRollLow',
     // 行き先・言語・開発用タブ
     'lang', 'go', 'mapGo', 'dev',
     // 音

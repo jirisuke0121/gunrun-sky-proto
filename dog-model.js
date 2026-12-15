@@ -88,7 +88,8 @@
     // 飛びつき（12/15、dog-pounce.js）：宙の高さは包みだけ上げる（エンジンの位置は床のまま）。
     // 前へ出すのは噛みつきの溜め（stumble-pose.js の dogWindup）が描くときだけ（z だけ書く）。
     const lift = window.skyDogPounce?.height(z, dt) || 0; d.air = lift;
-    d.wrapper.position.set(0, lift / (s.y || 1), 0);
+    d.back = z.skyPounce?.back || 0;   // 12/15 夜 2：見た目の犬は人へ等速で近づく（エンジンの位置より後ろ。包みの +Z＝犬の後ろ）
+    d.wrapper.position.set(0, lift / (s.y || 1), d.back / (s.z || 1));
     d.t += dt;
     const t = d.t, act = z.act, climbing = !!(act && act.segments), air = !z.onGround && !act && !z.dead;
     const run = clamp((spd - 1.5) / 3.5, 0, 1), move = clamp(spd / 1.5, 0, 1);
@@ -173,7 +174,7 @@
   function hit(z, origin, dir, maxT, box) {
     const k = SCALE, c = Math.cos(z.yaw), sn = Math.sin(z.yaw);
     const rx = origin.x - z.pos.x, ry = origin.y - z.pos.y - (z.dogBody?.air || 0), rz = origin.z - z.pos.z;   // 飛びつきの宙の高さも当たりに
-    const ox = rx * c - rz * sn, oz = rx * sn + rz * c, dx = dir.x * c - dir.z * sn, dz = dir.x * sn + dir.z * c;
+    const ox = rx * c - rz * sn, oz = rx * sn + rz * c - (z.dogBody?.back || 0), dx = dir.x * c - dir.z * sn, dz = dir.x * sn + dir.z * c;
     if (z.dead) return null;
     let best = null;
     const head = box(ox, ry, oz, dx, dir.y, dz, -.095 * k, .6 * k, -.66 * k, .095 * k, .96 * k, -.3 * k, maxT);

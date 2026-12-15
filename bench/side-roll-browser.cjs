@@ -1,6 +1,7 @@
 // node bench/side-roll-browser.cjs [index|temple] — 横でんぐり返し（auto-dodge.js の sideRoll、docs/DOG_POUNCE_2026-12-15.md 2 章）を実ページで確かめる。
 // 後ろ 3.8 m から走って来た犬が飛びつき、合図がオレンジの間（噛む 0.27〜0.17 s 前）に床でジャンプを押す。
-//   開けた床 8 か所 × （スティックなし・左・右）：横でんぐり返しが出る・2.4 m 横へ・床の外へ出ない・着地で犬と 2.8 m 以上離れる・犬は人のいた所を越える
+//   開けた床 8 か所 × （スティックなし・左・右）：横でんぐり返しが出る・2.4 m 横へ・床の外へ出ない・着地で犬と 2.8 m 以上離れる・犬は人のいた所を越える・
+//   犬が人の上を越える間、犬の腹は人の体の上端より 0.3 m 以上うえ（人が犬の下をくぐる。12/15 夜 2）
 //   縁のそば 8 か所 × （スティックなし・縁の側へ倒す）：縁の外へ転がらない（出せなければ別の技か、噛まれる）
 //   ?sideRoll=0：犬にオレンジで合わせても横でんぐり返しは出ない
 // 横の連続写真を browser-evidence/side-roll/<map>.jpg に出す（1 か所め）。
@@ -38,6 +39,14 @@ const setup = () => {
     }
   }
   const side = new (g.debug.camera.constructor)(50, 16 / 9, .05, 400), G = g.debug.camera;
+  // 12/15 夜 2：体の実寸（人のモーフの体の上端・犬の胴の骨の高さ）。人の体はいちばん頂点の多いモーフの体の親の親（体の組）。
+  const V3 = c.pos.constructor, tv = new V3(), bw = new V3(), hw = new V3();
+  let hm = null; g.debug.scene.traverse(o => { if (o.isMesh && o.morphTargetInfluences && o.morphTargetInfluences.length > 20 && (!hm || o.geometry.attributes.position.count > hm.geometry.attributes.position.count)) hm = o; });
+  const HG = hm?.parent?.parent || null;
+  const humanTop = () => { let hi = -1e9; HG.updateMatrixWorld(true); HG.traverse(o => { if (!o.isMesh || !o.visible) return; const n = o.geometry.attributes.position.count; for (let i = 0; i < n; i += 5) { o.getVertexPosition(i, tv); tv.applyMatrix4(o.matrixWorld); if (tv.y > hi) hi = tv.y; } }); return hi; };
+  // 犬の腹（胴の骨の 0.12 m 下）と体の中心、鼻先（頭の骨から犬の向きへ 0.21 m。立ち姿で測った値）
+  const dogPts = () => { Z.m.root.updateMatrixWorld(true); const b = Z.dogBody.bones; b.body.getWorldPosition(bw); b.head.getWorldPosition(hw);
+    const f = { x: -Math.sin(Z.yaw), z: -Math.cos(Z.yaw) }; return { belly: bw.y - .12, x: bw.x, z: bw.z, nose: { x: hw.x + f.x * .21, z: hw.z + f.z * .21 } }; };
   const shot = view => {
     if (!view) { g.debug.renderer.__clear(), g.debug.renderer.__render(g.debug.scene, G); return g.debug.renderer.domElement.toDataURL('image/jpeg', .85); }   // ゲームのカメラ（遊ぶ人の見え方）
     side.aspect = G.aspect; side.updateProjectionMatrix(); side.position.copy(view.from); side.lookAt(view.to); side.updateMatrixWorld(true);
@@ -65,7 +74,7 @@ const setup = () => {
       const lx = -sp.uz, lz = sp.ux, bodyLeftX = -Math.cos(c.yaw), bodyLeftZ = Math.sin(c.yaw);
       const leftKey = (lx * bodyLeftX + lz * bodyLeftZ) > 0 ? 'KeyA' : 'KeyD', rightKey = leftKey === 'KeyA' ? 'KeyD' : 'KeyA';
       const k0 = { ...(A.counts?.byKind || {}) }, start = { x: c.pos.x, y: c.pos.y, z: c.pos.z }, frames = [];
-      const trace = []; let close = null; let pressed = -1, t0 = -1, kindUsed = null, pounced = false, dogStart = null, end = null, minY = c.pos.y, life0 = c.life, view = null;
+      const trace = []; let close = null, under = null; let pressed = -1, t0 = -1, kindUsed = null, pounced = false, dogStart = null, end = null, minY = c.pos.y, life0 = c.life, view = null;
       for (let i = 0; i < 160; i++) {
         if (t0 < 0 && Z.atkT > 0) { t0 = i; pounced = !!Z.skyPounce; dogStart = { x: Z.pos.x, z: Z.pos.z };
           // 犬の線の延長の斜め上から（人は左右どちらにも転がるので、線の上から見る）
@@ -78,9 +87,13 @@ const setup = () => {
         g.frameOnce(dt);
         if (pressed >= 0 && i === pressed + 3) release();
         minY = Math.min(minY, c.pos.y);
+        // 12/15 夜 2（設計書 6.8）：犬が人の上を越える間（犬の体の中心が人から横 0.55 m 以内・宙 0.3 m 以上）、犬の腹と人の体の上端の差のいちばん小さいコマ
+        if (HG && pressed >= 0 && i > pressed && i <= pressed + 45 && (Z.dogBody?.air || 0) > .3) { const d = dogPts(), dd = Math.hypot(d.x - c.pos.x, d.z - c.pos.z);
+          if (dd < .55) { const gap = d.belly - humanTop(); if (!under || gap < under.gap) under = { gap: +gap.toFixed(2), d: +dd.toFixed(2), f: i - pressed }; } }
         if (pressed >= 0 && i > pressed && i <= pressed + 30) { const dd = Math.hypot(Z.pos.x - c.pos.x, Z.pos.z - c.pos.z); if (!close || dd < close.d) close = { d: +dd.toFixed(2), air: +(Z.dogBody?.air || 0).toFixed(2), f: i - pressed }; }   // 12/15 夜：押した後、犬がいちばん近づいた瞬間（距離・宙の高さ）
         if (photo === 'film') { trace.push({ i, d: +Math.hypot(Z.pos.x - c.pos.x, Z.pos.z - c.pos.z).toFixed(2), atk: +(Z.atkT || 0).toFixed(3), pz: !!Z.skyPounce, prog: +(window.skyDogPounce?.progress?.(Z) || 0).toFixed(2), air: +(Z.dogBody?.air || 0).toFixed(2), hy: +(c.pos.y - start.y).toFixed(2), fly: !!A.flying, tier: P.tier || '', st: c.state }); }
-        if (photo === 'film' ? frames.length < 100 : photo && t0 >= 0 && (i - t0) % 3 === 0 && frames.length < 16) {   // 'film'：最初から毎コマ 100 コマ（tools/dog-pounce-shots.cjs FILM=1）   // 斜め上から（人の後ろ 2 m・高さ 5 m、犬の来る線を見下ろす）
+        if (photo === 'filmSide' && frames.length < 100) { const V = c.pos.constructor; frames.push(shot({ from: new V(start.x + sp.ux * .7 + lx * 4.2, start.y + 1.1, start.z + sp.uz * .7 + lz * 4.2), to: new V(start.x + sp.ux * .7, start.y + .8, start.z + sp.uz * .7) })); }   // 真横から（犬の線に直角、腰の高さ）
+        else if (photo === 'film' ? frames.length < 100 : photo && t0 >= 0 && (i - t0) % 3 === 0 && frames.length < 16) {   // 'film'：最初から毎コマ 100 コマ（tools/dog-pounce-shots.cjs FILM=1）   // 斜め上から（人の後ろ 2 m・高さ 5 m、犬の来る線を見下ろす）
           const V = c.pos.constructor; frames.push(shot({ from: new V(start.x - sp.ux * 1.6 - lx * 3.2, start.y + 2.6, start.z - sp.uz * 1.6 - lz * 3.2), to: new V(start.x + sp.ux * .8, start.y + .3, start.z + sp.uz * .8) })); }
         if ((pressed >= 0 ? i > pressed + 6 && !A.flying : press === 'none' && t0 >= 0 && i > t0 + 24) && c.onGround && !end) end = { x: c.pos.x, y: c.pos.y, z: c.pos.z, i };
         if (end && i > end.i + 18) break;
@@ -92,7 +105,7 @@ const setup = () => {
       // 犬が人のいた所を越えたか：犬の線（犬の踏み切り → 人のいた所）の上で、人のいた所の先へ何 m 行ったか
       const along = dogStart ? ((Z.pos.x - start.x) * -sp.ux + (Z.pos.z - start.z) * -sp.uz) : null;
       return { kind, idx, stick, pressed: pressed >= 0, pounced, used: kindUsed, lateral: +lateral.toFixed(2), drop: +(start.y - minY).toFixed(2), endDrop: +(start.y - e.y).toFixed(2),
-        gap: +Math.hypot(Z.pos.x - e.x, Z.pos.z - e.z).toFixed(2), past: along === null ? null : +along.toFixed(2), bitten: c.life < life0, edge: sp.edge || 0, frames, trace, close, pressedAt: pressed, t0 };
+        gap: +Math.hypot(Z.pos.x - e.x, Z.pos.z - e.z).toFixed(2), past: along === null ? null : +along.toFixed(2), bitten: c.life < life0, edge: sp.edge || 0, frames, trace, close, under, pressedAt: pressed, t0 };
     },
   };
 };
@@ -125,7 +138,7 @@ if (require.main === module) (async () => {
   const rolled = openRows.filter(r => r.used === 'sideRoll');
   console.log(map, '場所', JSON.stringify(on.n));
   for (const r of rows) console.log(JSON.stringify(r));
-  console.log(map, '開けた床：横でんぐり返し', rolled.length, '/', openRows.length, '・横へ', rolled.map(r => r.lateral).join(' '), '・犬との間', rolled.map(r => r.gap).join(' '), '・犬が越えた', rolled.map(r => r.past).join(' '), '・いちばん近づいた瞬間（距離/宙）', rolled.map(r => r.close ? r.close.d + '/' + r.close.air : '-').join(' '));
+  console.log(map, '開けた床：横でんぐり返し', rolled.length, '/', openRows.length, '・横へ', rolled.map(r => r.lateral).join(' '), '・犬との間', rolled.map(r => r.gap).join(' '), '・犬が越えた', rolled.map(r => r.past).join(' '), '・犬が頭上を越える間の腹と人の上端の差（m）', rolled.map(r => r.under ? r.under.gap : '-').join(' '));
   assert.ok(openRows.length >= 12, '開けた床が足りない');
   assert.ok(rolled.length >= openRows.length * .8, `開けた床で横でんぐり返しが ${rolled.length}/${openRows.length}`);
   for (const r of rolled) {
@@ -135,7 +148,8 @@ if (require.main === module) (async () => {
     assert.ok(r.gap >= 1.9, `着地で犬と ${r.gap} m`);   // 人のいた所のすぐ先で床が切れる所は、犬が縁で止まる（落とさない）ので短い
     if (r.pounced) assert.ok(r.past >= .4, `犬が人のいた所を ${r.past} m しか越えない`);
     // 12/15 夜（設計書 6.7）：犬は跳んだまま人の横を抜ける＝いちばん近づいた瞬間も 0.75 m 以上離れ、宙に 0.3 m 以上（前は 0.46 m・0.15 m で体が重なった）
-    if (r.pounced && r.close) assert.ok(r.close.d >= .75 && r.close.air >= .3, `犬がいちばん近づいた瞬間 ${JSON.stringify(r.close)}`);
+    // 12/15 夜 2（設計書 6.8。本人「人が犬の下をくぐる」）：犬が人の上（横 0.55 m 以内）を越える間、犬の腹は人の体の上端より 0.3 m 以上うえ
+    if (r.pounced) assert.ok(r.under && r.under.gap >= .3, `犬の下をくぐっていない ${JSON.stringify(r.under)}`);
     if (r.stick) assert.ok(Math.sign(r.lateral) === r.stick, `スティック ${r.stick} なのに ${r.lateral}`);
   }
   const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };

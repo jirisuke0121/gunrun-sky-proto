@@ -21,7 +21,12 @@
     run: 6,          // 人の走り（U.sprintSpeed。読むだけ）
     windup: .3,      // エンジンの構え（s。読むだけ）
     boost: 1.2,      // 構えの間のエンジンの速さの倍率（読むだけ）
-    apex: .55,       // 宙の高さ（m。足の下の高さ。仮値）
+    // 12/15 夜 2（設計書 6.8。本人「でんぐり返しは人が犬の下をくぐる」「噛みつかれてから前宙キックしててタイミング合ってない」）：
+    // 宙の高さ（m。犬の包みの持ち上げ）は 踏み切り 0 → apexAt で apex → 噛む瞬間 endH（犬の頭が人の胸〜首 1.1〜1.2 m）→ 床へ落ちる。
+    apex: .62, apexAt: .45, endH: .35,
+    // 見た目の犬は、踏み切りから噛む瞬間まで人へ等速で近づく（エンジンの位置は前のまま＝構えの前半で人の手前 0.6 m まで詰めて待つ）。
+    // reachEnd：噛む瞬間の犬の体の中心と人の距離（鼻先 0.36 m＋人の体 0.25 m）。赤の瞬間（構えの半分）にまだ約 1 m 手前の宙。
+    reachEnd: .6,
     probes: 4,       // 間の床を見る点の数（少なくとも）
     wallStep: .25,   // 間の壁を見る点の間隔（m）
     step: .4,        // 間の床の高さの差の上限（m）
@@ -29,14 +34,13 @@
     fallG: 15.7,     // 途中で止められたときの落ち方（m/s²。宙から床へ 0.2 s ほどで）
     holdMax: .6,     // 赤で背中を踏まれるまでの上限（s。これを過ぎたら落とす）
     // 12/15 夜（設計書 6.7。本人「両方のパターンとも、タイミングがあってない」）：合わせた後も犬は跳んだまま進む。
-    // オレンジ（横でんぐり返し）：跳びを打ち切らずに人のいた所の上を越えて先へ着地する（miss）。人のいた所を通るのは押して missCross s 後。
-    missCross: .26,  // 押してから人のいた所の上を通るまで（s）
-    missSpeed: Object.freeze([3.8, 7.5]),   // 宙の横の速さの下限・上限（m/s）
-    missG: 12,       // 宙の弧の重さ（m/s²。頂点が人のいた所のあたりに来る値）
+    // オレンジ（横でんぐり返し）：跳びを打ち切らず、人のいた所の上を missHigh m の高さ（腹が 1.25 m＝低く転がる人の頭より 0.3 m 以上うえ）で越え、
+    // 先へ着地する（miss）。人のいた所の上を通るのは押して missCross s 後（宙の横の速さ missSpeed の内）。
+    missCross: .32, missSpeed: Object.freeze([3, 6.5]), missHigh: 1.15,
     missSkid: .35,   // 着地したときに残す横の速さの割合（その後はエンジンのよろけの減り方）
-    // 赤（背中を踏む）：宙で止めず、残りの弧のまま人へ進みながら下がる（carry）。人の足はこの先の背中へ着く。
-    carrySpeed: 1.5, // 踏まれるまでの横の速さ（m/s。人も同じくらい前へ出て、間で背中に足が着く）
-    carryRate: .5,   // 残りの弧を進む速さ（1＝そのまま。0.5＝下がり方を半分に：背中の高さは人の足が 0.2 s で届く 1 m ほどに保つ）
+    // 赤（口が届く前に迎え撃つ）：押したら、犬は宙のまま同じ速さで近づき続け（carry）、人は 0.1 s で足を前へ出して犬の胸を蹴る。
+    carryMax: .45,   // 蹴られずに着くまでの上限（s）
+    kickPush: 1.5,   // 蹴られた犬が後ろへ飛ぶ速さ（m/s。よろけで減る。後ろの床が無ければ押さない）
   });
   const clampV = (v, a, b) => v < a ? a : v > b ? b : v;
   const q = root.location ? new URLSearchParams(root.location.search) : null;
@@ -47,12 +51,18 @@
     if (!Number.isFinite(v)) return P.start;
     return Math.max(P.start, Math.min(P.max, P.start + P.gain * (v - P.run)));
   }
-  // 構えの残り atkT（s）から、宙の高さ（m）。
-  function heightAt(atkT, P = POUNCE) {
-    if (!(atkT > 0)) return 0;
-    const s = Math.max(0, Math.min(1, 1 - atkT / P.windup));
-    return P.apex * 4 * s * (1 - s);
+  // 踏み切りからの割合 s（0 踏み切り → 1 噛む。1 より先は合わせた後に宙を進む分）から、宙の高さ（m）。
+  function heightS(s, P = POUNCE) {
+    if (!(s > 0)) return 0;
+    if (s <= P.apexAt) return P.apex * Math.sin(Math.PI / 2 * s / P.apexAt);
+    if (s <= 1) return P.endH + (P.apex - P.endH) * (1 + Math.cos(Math.PI * (s - P.apexAt) / (1 - P.apexAt))) / 2;
+    return P.endH * Math.max(0, 1 - ((s - 1) / .35) ** 2);
   }
+  // 構えの残り atkT（s）から、宙の高さ（m）。
+  function heightAt(atkT, P = POUNCE) { return atkT > 0 ? heightS(1 - atkT / P.windup, P) : 0; }
+  // 見た目の犬と人の距離（踏み切りの距離 d0 から等速で reachEnd へ）。
+  const visualDist = (d0, s, P = POUNCE) => Math.max(Math.min(d0, P.reachEnd), d0 - (d0 - P.reachEnd) * Math.max(0, s));
+  const approach = (d0, P = POUNCE) => Math.max(0, d0 - P.reachEnd) / P.windup;   // 見た目の近づく速さ（m/s）
   // 間の床が続いているか。floorAt(x,z,y,up,down)：y 付近の床の高さか null。free(x,y,z,r,h)：空いているか。
   function pathClear(from, to, floorAt, free, P = POUNCE, why = null) {
     if (Math.abs(to.y - from.y) > P.rise) { if (why) why.reason = 'rise'; return false; }
@@ -67,21 +77,15 @@
     return true;
   }
 
-  // 赤で踏むときの、t s 後の宙の犬（carry の動き）。from：今の構えの残り atkT・位置・人へ向かう向き。返り値：位置の差 dx,dz と高さ h。
-  function carryAhead(atkT, ux, uz, t, P = POUNCE) {
-    const k = Math.max(0, t) * P.carrySpeed;
-    return { dx: ux * k, dz: uz * k, h: heightAt(atkT - P.carryRate * Math.max(0, t), P) };
-  }
-  // オレンジでかわされた犬の宙の弧。cross：人のいた所までの距離・dist：着地までの横の距離・h0：今の高さ。返り値 { T, v0, g, vm }。
+  // オレンジでかわされた犬の宙の弧。cross：人のいた所までの距離・dist：着地までの横の距離・h0：今の高さ。
+  // 弧は (0, h0)・(体の中心が人のいた所の上, missHigh)・(着地, 0) を通る放物線。返り値 { T, v0, g, vm, tc }。
   function missArc(cross, dist, h0, P = POUNCE) {
-    const vm = clampV(cross / P.missCross, P.missSpeed[0], P.missSpeed[1]);
-    const T = Math.max(.15, dist / vm);
-    let g = P.missG, v0 = (.5 * g * T * T - h0) / T;
-    if (v0 < 0) { v0 = 0; g = 2 * h0 / (T * T); }
-    return { T, v0, g, vm };
+    const vm = clampV(cross / P.missCross, P.missSpeed[0], P.missSpeed[1]), tc = Math.max(.05, cross / vm);
+    const T = Math.max(tc + .15, dist / vm), H = Math.max(P.missHigh, h0);
+    const g = Math.max(4, 2 * (H * T / (T - tc) - h0) / (T * tc)), v0 = (.5 * g * T * T - h0) / T;
+    return { T, v0, g, vm, tc };
   }
-
-  const api = { POUNCE, reachFor, heightAt, pathClear, carryAhead, missArc };
+  const api = { POUNCE, reachFor, heightS, heightAt, visualDist, approach, pathClear, missArc };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (!root.document) return;
 
@@ -128,7 +132,7 @@
     if (!z?.skyPounceOk) return;
     z.skyPounceOk = false;
     const c = sky()?.c, d = c ? Math.hypot(c.pos.x - z.pos.x, c.pos.z - z.pos.z) : 0;
-    z.skyPounce = { from: d };
+    z.skyPounce = { from: d, d0: d, back: 0 };
     stats.pounces++; if (d < POUNCE.start) stats.short++;
     stats.last = { d: +d.toFixed(2), from: [z.pos.x, z.pos.y, z.pos.z].map(v => +v.toFixed(2)), to: c ? [c.pos.x, c.pos.y, c.pos.z].map(v => +v.toFixed(2)) : null };
   }
@@ -136,32 +140,59 @@
   const active = z => !!(z?.skyPounce && z.atkT > 0 && !z.dead && !(z.stun > 0) && !z.act);
   // エンジンのよろけは毎コマ速さを exp(-3.5 dt) で落とすので、その分を足して置く（このあとのコマで狙った速さになる）。
   const drive = (z, vx, vz, dt) => { const k = Math.exp(3.5 * Math.min(dt || 0, .1)); z.vel.x = vx * k; z.vel.z = vz * k; };
-  // オレンジでかわされた（auto-dodge.js の dive）：跳びを打ち切らず、今の高さから弧を描いて人のいた所の上を越え、先へ着地する。
-  // o：{ ux, uz 向き, cross 人のいた所までの距離, dist 着地までの横の距離 }。返り値：宙にいる秒数（着地してから倒れる反応を始める）。
+  const facing = z => ({ x: -Math.sin(z.yaw || 0), z: -Math.cos(z.yaw || 0) });
+  // 見た目の犬はエンジンの位置より back m 後ろ（犬の向きの逆）。合わせた瞬間に、エンジンの位置を見た目の所へ移す（床があって空いていれば）。
+  function settle(z) {
+    const p = z?.skyPounce; if (!p || !(p.back > .02)) { if (p) p.back = 0; return 0; }
+    const f = facing(z), x = z.pos.x - f.x * p.back, zz = z.pos.z - f.z * p.back, b = p.back;
+    const fl = floorAt(x, zz, z.pos.y, .3, .3), free = sky()?.oe;
+    if (fl != null && (!free || free(x, fl + .05, zz, z.r || .3, .6))) { z.pos.x = x; z.pos.z = zz; z.pos.y = Math.max(z.pos.y, fl); }
+    p.back = 0; return b;
+  }
+  // オレンジでかわされた（auto-dodge.js の dive）：跳びを打ち切らず、人のいた所の上を高く越えて先へ着地する。
+  // o：{ ux, uz 向き, at 人のいた所 {x,z}, dist エンジンの位置からの着地までの横の距離 }。返り値：宙にいる秒数（着地してから倒れる反応を始める）。
   function miss(z, o) {
     const p = z?.skyPounce; if (!p || !o || off) return 0;
-    const h0 = p.h || 0, a = missArc(o.cross, o.dist, h0);
+    const moved = settle(z), cross = o.at ? Math.hypot(o.at.x - z.pos.x, o.at.z - z.pos.z) : o.cross;
+    const h0 = p.h || 0, a = missArc(cross, (o.dist || 0) + moved, h0);
     p.miss = { t: 0, ...a, h0, vx: o.ux * a.vm, vz: o.uz * a.vm, s0: p.s ?? 0 };
-    p.carry = null; p.hold = false; p.live = false; stats.missed++;
+    p.carry = null; p.live = false; stats.missed++;
     z.vel.x = p.miss.vx; z.vel.z = p.miss.vz;
     return a.T;
   }
-  // 赤で背中を踏まれる（auto-dodge.js の redStepPlan）：宙で止めず、残りの弧のまま人へ進みながら下がる。足が着いたら stomp で叩き落とす。
+  // 赤で迎え撃たれる（auto-dodge.js の redStepPlan）：宙のまま同じ速さで人へ近づき続ける。足が当たったら kick で叩き落とす。
   function carry(z, ux, uz) {
     const p = z?.skyPounce; if (!p || off) return;
-    p.carry = { t: 0, atkT: p.atkT ?? 0, ux, uz }; p.miss = null; p.live = false; stats.carried++;
+    settle(z);
+    p.carry = { t: 0, s: p.s ?? .5, v: approach(p.d0 ?? POUNCE.start), ux, uz }; p.miss = null; p.live = false; stats.carried++;
   }
-  // 足が背中に着いた：床へ叩き落とす（横の動きは止める）。
-  function stomp(z, v) {
+  // t s 後の見た目の犬の体の中心（赤の計画用）：今の見た目の所から、人へ向かって見た目の速さで、高さは同じ弧の先。
+  function ahead(z, t, toward) {
+    const p = z?.skyPounce, f = facing(z), b = p?.back || 0;
+    const x0 = z.pos.x - f.x * b, z0 = z.pos.z - f.z * b;
+    const u = toward ? (d => ({ x: (toward.x - x0) / d, z: (toward.z - z0) / d }))(Math.hypot(toward.x - x0, toward.z - z0) || 1) : f;
+    const s0 = p?.carry ? p.carry.s + p.carry.t / POUNCE.windup : p?.s ?? 1, v = approach(p?.d0 ?? POUNCE.start);
+    return { x: x0 + u.x * v * t, z: z0 + u.z * v * t, h: heightS(s0 + t / POUNCE.windup), ux: u.x, uz: u.z, v };
+  }
+  // 足が当たった：床へ叩き落とし、少し後ろへ飛ばす（後ろの床が無ければ押さない）。
+  function kick(z, v) {
     const p = z?.skyPounce; if (!p) return;
-    p.carry = null; p.hold = false; p.v = -v; z.vel.x = z.vel.z = 0;
+    const k = p.carry; p.carry = null; p.v = -v; z.vel.x = z.vel.z = 0;
+    if (k) { const bx = z.pos.x - k.ux * .6, bz = z.pos.z - k.uz * .6; if (floorAt(bx, bz, z.pos.y, .3, .3) != null) { z.vel.x = -k.ux * POUNCE.kickPush; z.vel.z = -k.uz * POUNCE.kickPush; } }
   }
-  // 犬の包みの高さ（m）。dog-model.js が毎コマ呼ぶ。途中で止められたら（撃たれた・踏まれた）、その高さから落とす。
+  // 犬の包みの高さ（m）。dog-model.js が毎コマ呼ぶ。途中で止められたら（撃たれた・蹴られた）、その高さから落とす。
+  // 見た目の犬がエンジンの位置より後ろにいる分（p.back）もここで決める（dog-model.js の包み・当たり箱・合図の位置が読む）。
   function height(z, dt) {
     const p = z?.skyPounce; if (!p) return 0;
     if (z.fall && !p.fell) { p.fell = true; stats.fell++; }   // 跳んだ犬が縁から落ちた（跳んでいる間か、落ちてくる途中。追って自分で段を下りる drop は数えない）
-    if (active(z)) { const h = heightAt(z.atkT); p.h = h; p.v = 0; p.live = true; p.atkT = z.atkT; p.s = 1 - z.atkT / POUNCE.windup; return h; }
+    if (active(z)) {
+      const s = 1 - z.atkT / POUNCE.windup, h = heightS(s), c = sky()?.c;
+      p.h = h; p.v = 0; p.live = true; p.atkT = z.atkT; p.s = s;
+      p.back = c ? Math.max(0, visualDist(p.d0 ?? POUNCE.start, s) - Math.hypot(c.pos.x - z.pos.x, c.pos.z - z.pos.z)) : 0;
+      return h;
+    }
     if (p.live) { p.live = false; if (z.atkT <= 0 && !(z.stun > 0) && (p.h || 0) < .05) stats.landed++; else stats.cut++; }
+    if (z.dead || z.fall) p.back = 0; else if (p.back > 0) p.back = Math.max(0, p.back - 3 * (dt || 0));   // 合わせずに止められた（撃たれた・ほかの技）：0.2 s ほどでエンジンの位置へ寄せる
     if (p.miss && !z.dead && !z.fall) {
       const m = p.miss; m.t += dt;
       if (m.t < m.T) { drive(z, m.vx, m.vz, dt); p.h = Math.max(0, m.h0 + m.v0 * m.t - .5 * m.g * m.t * m.t); return p.h; }
@@ -169,15 +200,20 @@
     }
     if (p.carry && !z.dead && !z.fall) {
       const k = p.carry; k.t += dt;
-      const a = carryAhead(k.atkT, k.ux, k.uz, k.t);
-      if (k.t < POUNCE.holdMax && a.h > 0) { drive(z, k.ux * POUNCE.carrySpeed, k.uz * POUNCE.carrySpeed, dt); p.h = a.h; return p.h; }
-      p.carry = null; z.vel.x = z.vel.z = 0;   // 踏まれずに着いた（長くても holdMax s）
+      const h = heightS(k.s + k.t / POUNCE.windup);
+      if (k.t < POUNCE.carryMax && h > 0) { drive(z, k.ux * k.v, k.uz * k.v, dt); p.h = h; return p.h; }
+      p.carry = null; z.vel.x = z.vel.z = 0;   // 蹴られずに着いた（長くても carryMax s）
     }
     p.miss = p.carry = null;
     if (!(p.h > 0)) { z.skyPounce = null; return 0; }
     p.v = (p.v || 0) - POUNCE.fallG * dt; p.h = Math.max(0, p.h + p.v * dt);
     if (p.h <= 0) z.skyPounce = null;
     return p.h;
+  }
+  // 見た目の犬のエンジンの位置からのずれ（m。dx・dz と宙の高さ h）。当たり箱・合図・踏み台の高さが読む。
+  function vis(z) {
+    const p = z?.skyPounce, b = p?.back || 0, f = b ? facing(z) : null;
+    return { dx: f ? -f.x * b : 0, dz: f ? -f.z * b : 0, h: z?.dogBody?.air || 0, back: b };
   }
   // 今の踏み切りからの割合（0 踏み切り → 1 噛む）。跳んでいなければ null。
   const progress = z => active(z) ? Math.max(0, Math.min(1, 1 - z.atkT / POUNCE.windup)) : null;
@@ -186,8 +222,14 @@
     const p = z?.skyPounce; if (!p) return null;
     if (active(z)) return progress(z);
     if (p.miss) return Math.min(1, p.miss.s0 + (1 - p.miss.s0) * p.miss.t / p.miss.T);
-    if (p.carry) return Math.min(1, 1 - (p.carry.atkT - POUNCE.carryRate * p.carry.t) / POUNCE.windup);
+    if (p.carry) return Math.min(1, p.carry.s + p.carry.t / POUNCE.windup);
     return null;
   }
-  root.skyDogPounce = { ...api, reach, begin, active, height, progress, pose, miss, carry, stomp, stats, get off() { return off; } };
+  // 自動照準の狙う点（12/15 夜 2）：宙の犬は見た目の体（エンジンの位置より後ろ・上）を狙う（当たり箱も見た目に付いている）。跳んでいなければ null。
+  function aimOf(z) {
+    if (!z?.dog || !z.skyPounce || !z.dogBody) return null;
+    const v = vis(z); if (!(v.h > .02) && !(v.back > .02)) return null;
+    return { x: z.pos.x + v.dx, y: z.pos.y + .5 + v.h, z: z.pos.z + v.dz };
+  }
+  root.skyDogPounce = { ...api, aimOf, reach, begin, active, height, progress, pose, miss, carry, ahead, kick, stomp: kick, vis, stats, get off() { return off; } };
 })(globalThis);

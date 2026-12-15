@@ -33,17 +33,17 @@ const setup = () => {
     rush() {
       const n = g.NAV.nodes.find(n => Math.abs(n.x) < 75 && Math.abs(n.z) < 45 && open(n)); if (!n) return { skip: 'no open floor' };
       place(n.x, n.y, n.z, n.x, n.y, n.z - 3.8);
-      const rows = []; let t0 = -1, cueAt = -1, redAt = -1, start = null, apex = 0, apexF = -1, bite = -1, cueZ = null, life0 = c.life;
+      const rows = []; let redDist = null, t0 = -1, cueAt = -1, redAt = -1, start = null, apex = 0, apexF = -1, bite = -1, cueZ = null, life0 = c.life;
       for (let i = 0; i < 150; i++) {
         g.frameOnce(dt);
         if (cueAt < 0 && P?.cue) { cueAt = i; cueZ = P.wind?.z === Z || P.cue === true; }
         if (t0 < 0 && Z.atkT > 0) { t0 = i; start = Math.hypot(c.pos.x - Z.pos.x, c.pos.z - Z.pos.z); }
         const h = Z.dogBody.air || 0; if (h > apex) { apex = h; apexF = i; }
-        if (t0 >= 0 && redAt < 0 && P?.tier === 'red') redAt = i;
+        if (t0 >= 0 && redAt < 0 && P?.tier === 'red') { redAt = i; const v = window.skyDogPounce?.vis?.(Z); redDist = +Math.hypot(Z.pos.x + (v?.dx || 0) - c.pos.x, Z.pos.z + (v?.dz || 0) - c.pos.z).toFixed(2); }   // 12/15 夜 2：赤の瞬間の見た目の犬（体の中心）と人の距離
         if (t0 >= 0 && bite < 0 && (c.life < life0 || !(Z.atkT > 0))) { bite = i; break; }
         if (t0 >= 0) rows.push(+h.toFixed(2));
       }
-      return { start: start && +start.toFixed(2), frames: bite - t0, apex: +apex.toFixed(2), apexF: apexF - t0, redF: redAt - t0, cueBefore: t0 - cueAt, cueZ, bitten: c.life < life0, lifts: rows, stats: window.skyDogPounce?.stats };
+      return { start: start && +start.toFixed(2), frames: bite - t0, apex: +apex.toFixed(2), apexF: apexF - t0, redF: redAt - t0, redDist, cueBefore: t0 - cueAt, cueZ, bitten: c.life < life0, lifts: rows, stats: window.skyDogPounce?.stats };
     },
     // 地図から、犬と人の間で跳ばない理由のある組を拾う（犬は人から 1.8 m）
     pairs(want = 16) {
@@ -96,11 +96,14 @@ const setup = () => {
   console.log(map, '飛びつき', JSON.stringify({ ...on.rush, lifts: on.rush.lifts?.join(' '), stats: undefined }));
   assert.ok(!on.rush.skip, on.rush.skip);
   assert.ok(on.rush.start > 1.2 && on.rush.start < 2.25, `構えに入った距離 ${on.rush.start}`);
-  assert.ok(on.rush.apex >= .5 && on.rush.apex <= .6, `頂点 ${on.rush.apex}`);
+  assert.ok(on.rush.apex >= .58 && on.rush.apex <= .66, `頂点 ${on.rush.apex}`);
   assert.ok(on.rush.frames >= 17 && on.rush.frames <= 21, `構えから噛むまで ${on.rush.frames} コマ`);
   assert.ok(on.rush.bitten, '押さなければ噛まれる');
   assert.ok(on.rush.cueBefore >= 1, `合図が構えより前に出る（${on.rush.cueBefore} コマ前）`);
-  assert.ok(Math.abs(on.rush.redF - on.rush.apexF) <= 1, `赤は頂点のコマ ±1（赤 ${on.rush.redF}・頂点 ${on.rush.apexF}）`);
+  assert.ok(on.rush.redF >= on.rush.apexF - 1 && on.rush.redF <= on.rush.apexF + 3, `赤は頂点のすぐ後（赤 ${on.rush.redF}・頂点 ${on.rush.apexF}）`);
+  // 12/15 夜 2（設計書 6.8）：赤の瞬間、見た目の犬はまだ人の 0.85 m 以上手前の宙（口が届く前に迎え撃てる）。噛む瞬間の高さは 0.3 m 以上（胸へ飛びつく）
+  assert.ok(on.rush.redDist >= .85, `赤の瞬間の犬と人の距離 ${on.rush.redDist}`);
+  assert.ok(on.rush.lifts.at(-1) >= .3, `噛む瞬間の宙の高さ ${on.rush.lifts.at(-1)}`);
   const kinds = {}; for (const r of on.refuse) kinds[r.why] = (kinds[r.why] || 0) + 1;
   const bad = on.refuse.filter(r => r.through || (!r.pounced && r.maxH > .01)), around = on.refuse.filter(r => r.pounced && !r.through);
   console.log(map, '跳ばない所', on.refuse.length, 'か所', JSON.stringify(kinds), '間をまたいで跳んだ', bad.length, bad.length ? JSON.stringify(bad) : '',
