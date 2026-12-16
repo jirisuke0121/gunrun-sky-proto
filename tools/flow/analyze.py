@@ -58,6 +58,10 @@ for p in P:
         g = min((g for g in GP if kinds and g['gim'] in kinds), key=lambda g: math.dist(g['A'], t['land']), default=None) if kinds else None
         if g and math.dist(g['A'], t['land']) < 9: d.update(land=g['land'], T=t['T']+g['T'], flow=True, note='→'+g['name'], via=g['gim'], u=g['u'])
         else: d.update(ok=False, note='途中で '+t['gim']+' に入る')
+    elif t['ok'] and t['ds'].get('falls'):
+        d.update(ok=False, note='奈落に落ちて戻される')          # 落下の数が増えた＝床の無い所へ跳んだ（着地は復帰した位置）
+    elif t['ok'] and p['cls'] == 'J' and (t['land'][0]-a[0])*t['u'][0] + (t['land'][2]-a[2])*t['u'][1] < 1.0:
+        d.update(ok=False, note='前へ進まない')
     elif t['ok']:
         d['kind'] = '登る' if p['cls'] == 'U' else ('跳び移る' if abs(t['land'][1]-a[1]) <= .6 else '跳び降りる' if t['land'][1] < a[1] else '跳び上がる')
         d['flow'] = t['lost'] <= LOST_MAX
