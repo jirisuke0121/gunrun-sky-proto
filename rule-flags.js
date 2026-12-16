@@ -35,6 +35,7 @@
     // 旧市街の地形の足し引き
     'awnings', 'boxCut', 'c1Bridge', 'deadEnds', 'facade', 'gantryBase', 'hangWalls', 'ladderCut', 'links', 'prune', 'ropes', 'street',
     'oldtown_swing', 'swing_route', 'swingCourse',
+    'flow',   // 12/17 連続性の直し（東の橋の溝。flow-links.js、docs/FLOW_BRIDGE_2026-12-17.md）
     // 寺の地形・経路（tv= の値の名前も含む。URL の名前としては来ないが、来ても決まりの側）
     'tv', 'templeRoutes', 'templeVents', 'pagodaClimb', 'pagodaLook', 'pagodaBand', 'pagodaHall', 'pagodaVent', 'pondSkim',
     'climbEntry', 'kodoRoom', 'kodoVent', 'railGuard', 'ventFloor', 'ventMark', 'cornerLo',
