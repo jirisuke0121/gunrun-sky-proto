@@ -100,7 +100,8 @@ const setup = () => {
   assert.ok(on.rush.frames >= 17 && on.rush.frames <= 21, `構えから噛むまで ${on.rush.frames} コマ`);
   assert.ok(on.rush.bitten, '押さなければ噛まれる');
   assert.ok(on.rush.cueBefore >= 1, `合図が構えより前に出る（${on.rush.cueBefore} コマ前）`);
-  assert.ok(on.rush.redF >= on.rush.apexF - 1 && on.rush.redF <= on.rush.apexF + 3, `赤は頂点のすぐ後（赤 ${on.rush.redF}・頂点 ${on.rush.apexF}）`);
+  // 12/16（設計書 6.9）：オレンジの間は床で溜め、赤になった瞬間に踏み切る＝頂点は赤の後
+  assert.ok(on.rush.apexF > on.rush.redF && on.rush.lifts[Math.max(0, on.rush.redF - 2)] < .05, `赤で踏み切る（赤 ${on.rush.redF}・頂点 ${on.rush.apexF}）`);
   // 12/15 夜 2（設計書 6.8）：赤の瞬間、見た目の犬はまだ人の 0.85 m 以上手前の宙（口が届く前に迎え撃てる）。噛む瞬間の高さは 0.3 m 以上（胸へ飛びつく）
   assert.ok(on.rush.redDist >= .85, `赤の瞬間の犬と人の距離 ${on.rush.redDist}`);
   assert.ok(on.rush.lifts.at(-1) >= .3, `噛む瞬間の宙の高さ ${on.rush.lifts.at(-1)}`);

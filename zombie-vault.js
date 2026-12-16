@@ -15,8 +15,7 @@ const clamp = x => Math.max(0, Math.min(1, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 // 12/15 夜 2 横でんぐり返し（犬の下をくぐる、docs/DOG_POUNCE_2026-12-15.md 6.8）：体は腰（0.92 m）を軸に回るので、丸まった体が床から浮く。
 // その浮き（m、技の割合ごと。旧市街で測った値）だけ下げて、体を床に付けたまま転がす。見た目だけ。?sideRollLow=0 で前。
-export const SIDE_ROLL_LIFT = Object.freeze([[0, 0], [.024, 0], [.071, .11], [.119, .4], [.167, .34], [.214, .29], [.262, .26], [.31, .23], [.357, .21], [.405, .19], [.452, .17], [.5, .13],
-  [.548, .17], [.595, .2], [.643, .25], [.69, .41], [.738, .48], [.786, .47], [.833, .3], [.881, .12], [.929, 0], [1, 0]].map(Object.freeze));
+export const SIDE_ROLL_LIFT = Object.freeze([[0, 0], [0.033, 0], [0.1, 0], [0.167, 0.02], [0.233, 0.05], [0.3, 0.17], [0.367, 0.25], [0.433, 0.24], [0.5, 0.21], [0.567, 0.38], [0.633, 0.47], [0.7, 0.45], [0.767, 0.28], [0.833, 0.13], [0.9, 0], [0.967, 0], [1, 0]].map(Object.freeze));
 export function sideRollLift(p, T = SIDE_ROLL_LIFT) {
   if (!(p > T[0][0])) return T[0][1];
   for (let i = 1; i < T.length; i++) if (p <= T[i][0]) { const [a, va] = T[i - 1], [b, vb] = T[i]; return va + (vb - va) * (p - a) / (b - a); }
@@ -90,8 +89,8 @@ export function vaultPose(just, phase, style = null, mirror = 1) {
   // 12/15 横でんぐり返し（犬にオレンジ。auto-dodge.js の sideRoll）：体は犬を向いたまま、進む向き（体の横）へ床を 1 回転転がる。
   // mirror：転がる側（+1＝体の右へ、−1＝左へ。playMove の opts.side）。shoulder は肩から入るので、少し前へ倒れる。
   if (just === 'sideRoll') { const lean = style === 'shoulder' ? .55 : .2;
-    // 12/15 夜 2：すぐ丸まって横へ倒れ（83°）、犬が頭上を越える間は低く横へずれ、そのあと残りを転がって抜ける（auto-dodge.js の slow）。
-    return { pitch: lean * Math.sin(Math.PI * smooth(0, .9, p)), twist: 0, roll: -m * (1.45 * smooth(.01, .13, p) + (TAU - 1.45) * smooth(.46, .88, p)), clip: smooth(0, .07, p) * (1 - smooth(.86, 1, p)) }; }
+    // 12/16：沈む（0.1 s）→ 床を 1 回転がる → 立つ（丸まったまま滑らせない）。
+    return { pitch: lean * Math.sin(Math.PI * smooth(0, .9, p)), twist: 0, roll: -m * TAU * smooth(.12, .84, p), clip: smooth(0, .16, p) * (1 - smooth(.8, 1, p)) }; }
   if (just === 'hop') return { pitch: .12 * Math.sin(Math.PI * p), twist: 0, roll: 0, clip: 0 };
   if (just === 'spin') return { pitch: .18 * Math.sin(Math.PI * p), twist: TAU * smooth(.04, .8, p), roll: 0, clip: 0 };
   // roll：体を伸ばして飛び込み（0.2 で水平）、丸まって前転、立ち上がる。

@@ -117,7 +117,7 @@
       P.t1X = -.1 - .3 * run; P.t1Y += Math.sin(ph) * .12 * move; P.t2X = .05 * run;
     }
     // the bite: lunge, head down, jaw snapping
-    const leap = window.skyDogPounce?.pose?.(z) ?? window.skyDogPounce?.progress(z) ?? null;   // 合わせた後も宙を進む間は跳びの姿勢のまま（12/15 夜）
+    const leap = window.skyDogPounce?.pose ? window.skyDogPounce.pose(z) : null;   // 合わせた後も宙を進む間は跳びの姿勢のまま（12/15 夜）
     if (leap != null) {
       // 飛びつき：踏み切りで鼻先を上げ、前脚を前へ・後ろ脚を後ろへ伸ばして宙を渡り、落ちながら鼻先を下げて口を開ける
       P.bodyX = .25 * (1 - 2 * leap); P.neckX = -.1 - .2 * leap; P.headX = -.1 * leap; P.jawX = -.2 - .5 * leap;

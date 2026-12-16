@@ -1,4 +1,4 @@
-import { buildHeldWeapon } from './human-aim.js?v=20261216-pounce-v3';
+import { buildHeldWeapon } from './human-aim.js?v=20261216-pounce-v4';
 import { DETAIL_ACTORS, ENEMY_CLIPS, sampleEnemies } from './replay-detail.js?v=20261031-ghost-scene-v1';
 
 export function createReplayScene(game, avatar) {

@@ -23,7 +23,8 @@
     boost: 1.2,      // 構えの間のエンジンの速さの倍率（読むだけ）
     // 12/15 夜 2（設計書 6.8。本人「でんぐり返しは人が犬の下をくぐる」「噛みつかれてから前宙キックしててタイミング合ってない」）：
     // 宙の高さ（m。犬の包みの持ち上げ）は 踏み切り 0 → apexAt で apex → 噛む瞬間 endH（犬の頭が人の胸〜首 1.1〜1.2 m）→ 床へ落ちる。
-    apex: .62, apexAt: .45, endH: .35,
+    // 12/16（設計書 6.9。本人「赤はまだタイミング合ってない」）：構えの前半（オレンジの間、launch まで）は床で溜め、赤になった瞬間に踏み切る。
+    apex: .62, apexAt: .45, endH: .35, launch: .5,
     // 見た目の犬は、踏み切りから噛む瞬間まで人へ等速で近づく（エンジンの位置は前のまま＝構えの前半で人の手前 0.6 m まで詰めて待つ）。
     // reachEnd：噛む瞬間の犬の体の中心と人の距離（鼻先 0.36 m＋人の体 0.25 m）。赤の瞬間（構えの半分）にまだ約 1 m 手前の宙。
     reachEnd: .6,
@@ -36,11 +37,11 @@
     // 12/15 夜（設計書 6.7。本人「両方のパターンとも、タイミングがあってない」）：合わせた後も犬は跳んだまま進む。
     // オレンジ（横でんぐり返し）：跳びを打ち切らず、人のいた所の上を missHigh m の高さ（腹が 1.25 m＝低く転がる人の頭より 0.3 m 以上うえ）で越え、
     // 先へ着地する（miss）。人のいた所の上を通るのは押して missCross s 後（宙の横の速さ missSpeed の内）。
-    missCross: .32, missSpeed: Object.freeze([3, 6.5]), missHigh: 1.15,
+    missCross: .22, missSpeed: Object.freeze([4, 6.5]), missHigh: .95,
     missSkid: .35,   // 着地したときに残す横の速さの割合（その後はエンジンのよろけの減り方）
     // 赤（口が届く前に迎え撃つ）：押したら、犬は宙のまま同じ速さで近づき続け（carry）、人は 0.1 s で足を前へ出して犬の胸を蹴る。
     carryMax: .45,   // 蹴られずに着くまでの上限（s）
-    kickPush: 1.5,   // 蹴られた犬が後ろへ飛ぶ速さ（m/s。よろけで減る。後ろの床が無ければ押さない）
+    kickPush: 3.5,   // 蹴られた犬が後ろへ飛ぶ速さ（m/s。よろけで減る。後ろの床が無ければ押さない）
   });
   const clampV = (v, a, b) => v < a ? a : v > b ? b : v;
   const q = root.location ? new URLSearchParams(root.location.search) : null;
@@ -53,16 +54,15 @@
   }
   // 踏み切りからの割合 s（0 踏み切り → 1 噛む。1 より先は合わせた後に宙を進む分）から、宙の高さ（m）。
   function heightS(s, P = POUNCE) {
-    if (!(s > 0)) return 0;
-    if (s <= P.apexAt) return P.apex * Math.sin(Math.PI / 2 * s / P.apexAt);
-    if (s <= 1) return P.endH + (P.apex - P.endH) * (1 + Math.cos(Math.PI * (s - P.apexAt) / (1 - P.apexAt))) / 2;
-    return P.endH * Math.max(0, 1 - ((s - 1) / .35) ** 2);
+    if (!(s > P.launch)) return 0;
+    if (s <= 1) return P.apex * Math.sin(.8 * Math.PI * (s - P.launch) / (1 - P.launch));   // 踏み切り → 頂点（62%）→ 噛む瞬間 endH≒0.36
+    return P.apex * Math.sin(.8 * Math.PI) * Math.max(0, 1 - ((s - 1) / .35) ** 2);
   }
   // 構えの残り atkT（s）から、宙の高さ（m）。
   function heightAt(atkT, P = POUNCE) { return atkT > 0 ? heightS(1 - atkT / P.windup, P) : 0; }
   // 見た目の犬と人の距離（踏み切りの距離 d0 から等速で reachEnd へ）。
-  const visualDist = (d0, s, P = POUNCE) => Math.max(Math.min(d0, P.reachEnd), d0 - (d0 - P.reachEnd) * Math.max(0, s));
-  const approach = (d0, P = POUNCE) => Math.max(0, d0 - P.reachEnd) / P.windup;   // 見た目の近づく速さ（m/s）
+  const visualDist = (d0, s, P = POUNCE) => Math.max(Math.min(d0, P.reachEnd), d0 - (d0 - P.reachEnd) * Math.max(0, (s - P.launch) / (1 - P.launch)));
+  const approach = (d0, P = POUNCE) => Math.max(0, d0 - P.reachEnd) / (P.windup * (1 - P.launch));   // 見た目の近づく速さ（m/s）
   // 間の床が続いているか。floorAt(x,z,y,up,down)：y 付近の床の高さか null。free(x,y,z,r,h)：空いているか。
   function pathClear(from, to, floorAt, free, P = POUNCE, why = null) {
     if (Math.abs(to.y - from.y) > P.rise) { if (why) why.reason = 'rise'; return false; }
@@ -81,7 +81,7 @@
   // 弧は (0, h0)・(体の中心が人のいた所の上, missHigh)・(着地, 0) を通る放物線。返り値 { T, v0, g, vm, tc }。
   function missArc(cross, dist, h0, P = POUNCE) {
     const vm = clampV(cross / P.missCross, P.missSpeed[0], P.missSpeed[1]), tc = Math.max(.05, cross / vm);
-    const T = Math.max(tc + .15, dist / vm), H = Math.max(P.missHigh, h0);
+    const T = Math.max(tc + .2, dist / vm), H = Math.max(P.missHigh, h0);
     const g = Math.max(4, 2 * (H * T / (T - tc) - h0) / (T * tc)), v0 = (.5 * g * T * T - h0) / T;
     return { T, v0, g, vm, tc };
   }
@@ -164,14 +164,14 @@
   function carry(z, ux, uz) {
     const p = z?.skyPounce; if (!p || off) return;
     settle(z);
-    p.carry = { t: 0, s: p.s ?? .5, v: approach(p.d0 ?? POUNCE.start), ux, uz }; p.miss = null; p.live = false; stats.carried++;
+    p.carry = { t: 0, s: Math.max(POUNCE.launch, p.s ?? .5), v: approach(p.d0 ?? POUNCE.start), ux, uz }; p.miss = null; p.live = false; stats.carried++;
   }
   // t s 後の見た目の犬の体の中心（赤の計画用）：今の見た目の所から、人へ向かって見た目の速さで、高さは同じ弧の先。
   function ahead(z, t, toward) {
     const p = z?.skyPounce, f = facing(z), b = p?.back || 0;
     const x0 = z.pos.x - f.x * b, z0 = z.pos.z - f.z * b;
     const u = toward ? (d => ({ x: (toward.x - x0) / d, z: (toward.z - z0) / d }))(Math.hypot(toward.x - x0, toward.z - z0) || 1) : f;
-    const s0 = p?.carry ? p.carry.s + p.carry.t / POUNCE.windup : p?.s ?? 1, v = approach(p?.d0 ?? POUNCE.start);
+    const s0 = p?.carry ? p.carry.s + p.carry.t / POUNCE.windup : Math.max(POUNCE.launch, p?.s ?? 1), v = approach(p?.d0 ?? POUNCE.start);
     return { x: x0 + u.x * v * t, z: z0 + u.z * v * t, h: heightS(s0 + t / POUNCE.windup), ux: u.x, uz: u.z, v };
   }
   // 足が当たった：床へ叩き落とし、少し後ろへ飛ばす（後ろの床が無ければ押さない）。
@@ -220,9 +220,10 @@
   // 体の姿勢に使う跳びの割合（dog-model.js）：跳んでいる間と、合わせた後も宙を進む間（miss・carry）。
   function pose(z) {
     const p = z?.skyPounce; if (!p) return null;
-    if (active(z)) return progress(z);
-    if (p.miss) return Math.min(1, p.miss.s0 + (1 - p.miss.s0) * p.miss.t / p.miss.T);
-    if (p.carry) return Math.min(1, p.carry.s + p.carry.t / POUNCE.windup);
+    const L = POUNCE.launch, fly = s => s <= L ? null : Math.min(1, (s - L) / (1 - L));   // 溜めの間は null（床の構えの姿勢）
+    if (active(z)) return fly(progress(z));
+    if (p.miss) return Math.min(1, p.miss.t / p.miss.T);
+    if (p.carry) return fly(p.carry.s + p.carry.t / POUNCE.windup);
     return null;
   }
   // 自動照準の狙う点（12/15 夜 2）：宙の犬は見た目の体（エンジンの位置より後ろ・上）を狙う（当たり箱も見た目に付いている）。跳んでいなければ null。

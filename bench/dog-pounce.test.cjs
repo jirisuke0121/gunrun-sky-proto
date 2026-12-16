@@ -18,21 +18,19 @@ for (let v = 6; v <= 14; v += .25) {
   assert.ok(end < 1.3, '噛みつきの届く 1.3 m の内');
 }
 
-// 3) 宙の高さ（12/15 夜 2、設計書 6.8）：踏み切り 0 → apexAt（0.135 s）で頂点 0.62 m → 噛む瞬間 0.35 m（犬の頭が人の胸〜首）。
-//    合図が赤に変わる時刻（構えの半分）は頂点のすぐ後で、まだ高い。合わせなければ噛んだ後に床へ落ちる（dog-pounce.js の height）。
+// 3) 宙の高さ（12/16、設計書 6.9）：構えの前半（launch＝0.5 まで。オレンジの間）は床で溜め、赤になった瞬間に踏み切る → 頂点 0.62 m → 噛む瞬間 約 0.36 m。
 const { heightS, visualDist, approach } = require('../dog-pounce.js');
 assert.strictEqual(heightAt(.3), 0);
-assert.ok(Math.abs(heightS(POUNCE.apexAt) - POUNCE.apex) < 1e-9);
-assert.ok(Math.abs(heightS(1) - POUNCE.endH) < 1e-9);
-assert.ok(heightAt(.15) > .55, '赤に変わる時刻もほぼ頂点');
+assert.strictEqual(heightAt(.16), 0, '溜めの間は床');
+assert.ok(heightAt(.1) > .3, '赤の間は宙');
+assert.ok(Math.abs(heightS(1) - POUNCE.apex * Math.sin(.8 * Math.PI)) < 1e-9 && heightS(1) > .3);
 assert.strictEqual(heightAt(0), 0);
 assert.strictEqual(heightAt(-1), 0);
-for (let s = 0; s < POUNCE.apexAt; s += .01) assert.ok(heightS(s + .01) >= heightS(s) - 1e-9 || s + .01 > POUNCE.apexAt, '頂点までは上がるだけ');
-for (let s = POUNCE.apexAt; s < 1.3; s += .01) assert.ok(heightS(s + .01) <= heightS(s) + 1e-9, '頂点の後は下がるだけ');
-// 見た目の犬は踏み切りの距離から噛む瞬間の reachEnd（0.6 m）へ等速で近づく：赤の瞬間（構えの半分）はまだ約 1 m 手前
-assert.ok(Math.abs(visualDist(1.33, 0) - 1.33) < 1e-9 && Math.abs(visualDist(1.33, 1) - POUNCE.reachEnd) < 1e-9);
-assert.ok(visualDist(1.33, .5) > .9, '赤の瞬間に約 1 m 手前');
-assert.ok(Math.abs(approach(1.33) - (1.33 - .6) / .3) < 1e-9);
+let top = 0; for (let s = 0; s <= 1; s += .01) top = Math.max(top, heightS(s));
+assert.ok(Math.abs(top - POUNCE.apex) < .01);
+// 見た目の犬は溜めの間は踏み切りの距離のまま、赤の間に reachEnd（0.6 m）へ等速で跳ぶ
+assert.ok(Math.abs(visualDist(1.33, .5) - 1.33) < 1e-9 && Math.abs(visualDist(1.33, 1) - POUNCE.reachEnd) < 1e-9);
+assert.ok(Math.abs(approach(1.33) - (1.33 - .6) / .15) < 1e-9);
 
 // 4) 間の床：続いていれば跳ぶ。切れ目・0.4 m を超える段・壁・高さの差 0.8 m 超では跳ばない
 const flat = () => 0, freeAll = () => true;

@@ -102,6 +102,7 @@ export function dogWindupAt(left, after, dist, leap = null) {
   if (Number.isFinite(after)) return { pose: mix(D.strike, D.stand, smooth(T.hold, T.after, after)), name: 'bite' };
   const l = Number.isFinite(left) ? left : .5, t1 = smooth(T.lunge, T.strike, l), t2 = smooth(T.strike, 0, l);
   const pose = t2 > 0 ? mix(D.lunge, D.strike, t2) : mix(D.coil, D.lunge, t1);
+  if (leap === -1) { pose.shift = 0; return { pose, name: 'coil' }; }
   if (Number.isFinite(leap)) { pose.shift = 0; pose.drop = 0; pose.bodyX = .25 * (1 - 2 * leap); return { pose, name: leap < .5 ? 'leap' : 'strike' }; }
   if (Number.isFinite(dist)) pose.shift += Math.max(0, Math.min(.22, (dist - 1) * .55)) * t2;
   return { pose, name: t2 > .5 ? 'strike' : t1 > .5 ? 'lunge' : 'coil' };
@@ -355,7 +356,7 @@ export function createStumble(getSky) {
   function dogWindup(z, r, root, yaw) {
     const d = z.dogBody, b = d?.bones; if (!b?.body) return false;
     const f = r.fixed, w = f.w || 0;
-    const leap = globalThis.skyDogPounce?.progress?.(z) ?? null;
+    const leap = globalThis.skyDogPounce?.pose ? (globalThis.skyDogPounce.pose(z) ?? (z.skyPounce ? -1 : null)) : null;   // -1＝飛びつきの溜め（床。体は前へ出さない）
     const dist = f.aim ? Math.hypot(f.aim.x - z.pos.x, f.aim.z - z.pos.z) : NaN, { pose: P, name } = dogWindupAt(f.left, f.after, dist, leap);
     const to = (o, axis, v) => { o.rotation[axis] += (v - o.rotation[axis]) * w; };
     to(b.body, 'x', P.bodyX); b.body.position.y += ((.47 - P.drop) - b.body.position.y) * w;

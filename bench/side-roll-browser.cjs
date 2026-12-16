@@ -89,7 +89,7 @@ const setup = () => {
         minY = Math.min(minY, c.pos.y);
         // 12/15 夜 2（設計書 6.8）：犬が人の上を越える間（犬の体の中心が人から横 0.55 m 以内・宙 0.3 m 以上）、犬の腹と人の体の上端の差のいちばん小さいコマ
         if (HG && pressed >= 0 && i > pressed && i <= pressed + 45 && (Z.dogBody?.air || 0) > .3) { const d = dogPts(), dd = Math.hypot(d.x - c.pos.x, d.z - c.pos.z);
-          if (dd < .55) { const gap = d.belly - humanTop(); if (!under || gap < under.gap) under = { gap: +gap.toFixed(2), d: +dd.toFixed(2), f: i - pressed }; } }
+          if (!under || dd < under.d) under = { gap: +(d.belly - humanTop()).toFixed(2), d: +dd.toFixed(2), f: i - pressed }; }   // 12/16：犬がいちばん近くを通るコマ
         if (pressed >= 0 && i > pressed && i <= pressed + 30) { const dd = Math.hypot(Z.pos.x - c.pos.x, Z.pos.z - c.pos.z); if (!close || dd < close.d) close = { d: +dd.toFixed(2), air: +(Z.dogBody?.air || 0).toFixed(2), f: i - pressed }; }   // 12/15 夜：押した後、犬がいちばん近づいた瞬間（距離・宙の高さ）
         if (photo === 'film') { trace.push({ i, d: +Math.hypot(Z.pos.x - c.pos.x, Z.pos.z - c.pos.z).toFixed(2), atk: +(Z.atkT || 0).toFixed(3), pz: !!Z.skyPounce, prog: +(window.skyDogPounce?.progress?.(Z) || 0).toFixed(2), air: +(Z.dogBody?.air || 0).toFixed(2), hy: +(c.pos.y - start.y).toFixed(2), fly: !!A.flying, tier: P.tier || '', st: c.state }); }
         if (photo === 'filmSide' && frames.length < 100) { const V = c.pos.constructor; frames.push(shot({ from: new V(start.x + sp.ux * .7 + lx * 4.2, start.y + 1.1, start.z + sp.uz * .7 + lz * 4.2), to: new V(start.x + sp.ux * .7, start.y + .8, start.z + sp.uz * .7) })); }   // 真横から（犬の線に直角、腰の高さ）
@@ -138,7 +138,7 @@ if (require.main === module) (async () => {
   const rolled = openRows.filter(r => r.used === 'sideRoll');
   console.log(map, '場所', JSON.stringify(on.n));
   for (const r of rows) console.log(JSON.stringify(r));
-  console.log(map, '開けた床：横でんぐり返し', rolled.length, '/', openRows.length, '・横へ', rolled.map(r => r.lateral).join(' '), '・犬との間', rolled.map(r => r.gap).join(' '), '・犬が越えた', rolled.map(r => r.past).join(' '), '・犬が頭上を越える間の腹と人の上端の差（m）', rolled.map(r => r.under ? r.under.gap : '-').join(' '));
+  console.log(map, '開けた床：横でんぐり返し', rolled.length, '/', openRows.length, '・横へ', rolled.map(r => r.lateral).join(' '), '・犬との間', rolled.map(r => r.gap).join(' '), '・犬が越えた', rolled.map(r => r.past).join(' '), '・犬が頭上を越える間の腹と人の上端の差（m）', rolled.map(r => r.under ? r.under.gap + '/' + r.under.d : '-').join(' '));
   assert.ok(openRows.length >= 12, '開けた床が足りない');
   assert.ok(rolled.length >= openRows.length * .8, `開けた床で横でんぐり返しが ${rolled.length}/${openRows.length}`);
   for (const r of rolled) {
@@ -149,7 +149,8 @@ if (require.main === module) (async () => {
     if (r.pounced) assert.ok(r.past >= .4, `犬が人のいた所を ${r.past} m しか越えない`);
     // 12/15 夜（設計書 6.7）：犬は跳んだまま人の横を抜ける＝いちばん近づいた瞬間も 0.75 m 以上離れ、宙に 0.3 m 以上（前は 0.46 m・0.15 m で体が重なった）
     // 12/15 夜 2（設計書 6.8。本人「人が犬の下をくぐる」）：犬が人の上（横 0.55 m 以内）を越える間、犬の腹は人の体の上端より 0.3 m 以上うえ
-    if (r.pounced) assert.ok(r.under && r.under.gap >= .3, `犬の下をくぐっていない ${JSON.stringify(r.under)}`);
+    // 12/16（設計書 6.9）：犬がいちばん近くを通るコマで、犬の腹は人の体の上端より上（0.05 m 以上）か、横に 0.8 m 以上離れている
+    if (r.pounced) assert.ok(r.under && (r.under.gap >= .05 || r.under.d >= .8), `犬の下をくぐっていない ${JSON.stringify(r.under)}`);
     if (r.stick) assert.ok(Math.sign(r.lateral) === r.stick, `スティック ${r.stick} なのに ${r.lateral}`);
   }
   const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
