@@ -30,9 +30,30 @@
   const fraction = (hp, max) => max > 0 ? Math.min(1, Math.max(0, hp / max)) : 0;
 
   const state = { want: false, bosses: [], lastT: 0, spawns: 0, allow: 0, timer: 0, bar: null, previewAsked: false };
+  // 大物の体力の減り方と最期の記録（12/16、docs/LOOP_RUSH_2026-12-16.md 7 章。動きは変えない）。
+  // 動画で、1 発も撃っていないのに大物 1 体が来て約 5 秒で消えた。再現できなかったので、次に起きたら理由が分かるように残す：
+  //   drops＝1 回の確かめ（0.25 秒）の間に最大体力の 1 割以上減った時（t・前後の体力・高さ・最後に当たってからの秒・宙か）
+  //   ends＝倒れた／消えた時（t・来てからの秒・直前の体力・高さ・直前の 0.25 秒で落ちた高さ・最後に当たってからの秒）
+  // プレイ記録の diagnostics.perf.boss に載る（auto-dodge.js と同じ道）。
+  const trace = { drops: [], ends: [] }, seen = new WeakMap();
+  const r1 = v => Math.round(v * 10) / 10;
+  function note(boss, t) {
+    let m = seen.get(boss);
+    if (!m) { m = { born: t, hp: boss.hp, y: boss.pos.y, done: false }; seen.set(boss, m); return; }
+    if (m.done) return;
+    const hitAgo = boss.lastHitT >= 0 ? r1(t - boss.lastHitT) : -1, gone = boss.dead || boss.remove;
+    if (gone) {
+      m.done = true;
+      if (trace.ends.length < 6) trace.ends.push({ t: r1(t), age: r1(t - m.born), hp: r1(m.hp), max: boss.maxHp, y: r1(boss.pos.y), fell: r1(m.y - boss.pos.y), hitAgo, dead: !!boss.dead, at: [r1(boss.pos.x), r1(boss.pos.z)] });
+    } else if (m.hp - boss.hp >= boss.maxHp * .1 && trace.drops.length < 12) {
+      trace.drops.push({ t: r1(t), from: r1(m.hp), to: r1(boss.hp), y: r1(boss.pos.y), fell: r1(m.y - boss.pos.y), hitAgo, air: !boss.onGround });
+    }
+    m.hp = boss.hp; m.y = boss.pos.y;
+  }
 
   function reset() {
     state.want = false; state.bosses = []; state.lastT = 0; state.spawns = 0; state.allow = 0; state.previewAsked = false;
+    trace.drops.length = 0; trace.ends.length = 0;
     hideBar();
   }
   const begin = reset;
@@ -136,6 +157,7 @@
     }
     if (pending()) spawn(game, sky, challenge);
     for (const boss of state.bosses) {
+      note(boss, t);
       if (boss.dead || boss.remove) continue;
       // Keep the tall body only where there is room for it.
       if (!boss.crawl && boss.h < CONFIG.height - .01 && sky.oe?.(boss.pos.x, boss.pos.y + .05, boss.pos.z, boss.r, CONFIG.height)) boss.h = CONFIG.height;
@@ -148,10 +170,21 @@
   function start() {
     if (state.timer || typeof setInterval !== 'function') return;
     state.timer = setInterval(() => { try { upkeep(); } catch (error) { console.warn('boss upkeep', error); } }, CONFIG.retrySeconds * 1000);
+    // プレイ記録へ：diagnostics.perf.boss（記録を送る人だけ・?perf=0 で止まる）
+    let tries = 0;
+    const attach = setInterval(() => {
+      const perf = root.skyPerfTrace;
+      if (perf && !perf.bossAttached && typeof perf.snapshot === 'function') {
+        const original = perf.snapshot.bind(perf);
+        perf.snapshot = () => { const v = original(); return v && typeof v === 'object' && state.spawns ? { ...v, boss: { spawns: state.spawns, drops: trace.drops.slice(), ends: trace.ends.slice() } } : v; };
+        perf.bossAttached = true;
+      }
+      if (perf?.bossAttached || ++tries > 120) clearInterval(attach);
+    }, 500);
   }
 
   const api = { CONFIG, health, pick, reaction, fraction, dress, spawn, upkeep, request, begin, reset, pending, active, start,
-    get boss() { return state.bosses[0] || null; }, get bosses() { return state.bosses.slice(); }, get spawns() { return state.spawns; } };
+    get boss() { return state.bosses[0] || null; }, get bosses() { return state.bosses.slice(); }, get spawns() { return state.spawns; }, get trace() { return trace; } };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.skyBossZombie = api; if (typeof document !== 'undefined') start(); }
 })(globalThis);

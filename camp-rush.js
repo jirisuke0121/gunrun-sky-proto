@@ -340,6 +340,20 @@
     if (done) { stats.waves++; stats.drops += done; }
   }
   const state = { placing: false };
+  // プレイ記録へ：diagnostics.perf.camp（12/16。居座り・戻り・小さい輪が出た回数と、輪の最初の秒・落とした所。auto-dodge.js と同じ道）
+  if (typeof setInterval === 'function') {
+    let tries = 0;
+    const attach = setInterval(() => {
+      const perf = root.skyPerfTrace;
+      if (perf && !perf.campAttached && typeof perf.snapshot === 'function') {
+        const original = perf.snapshot.bind(perf);
+        perf.snapshot = () => { const v = original(); return v && typeof v === 'object' && (stats.waves || stats.returns || stats.loops)
+          ? { ...v, camp: { waves: stats.waves, drops: stats.drops, returns: stats.returns, returnDrops: stats.returnDrops, loops: stats.loops, loopDrops: stats.loopDrops, loopMiss: stats.loopMiss, loopFirst: stats.loopFirst, loopLog: stats.loopLog.slice(0, 8) } } : v; };
+        perf.campAttached = true;
+      }
+      if (perf?.campAttached || ++tries > 120) clearInterval(attach);
+    }, 500);
+  }
   root.skyCampRush = { ...api, step, stats, get off() { return off; }, get returnOff() { return returnOff; }, get loopOff() { return loopOff; },
     // 輪の中か（先回り役・挟み撃ちが読む）。ahead(dt)：前の周の足あとの dt 秒先の点（無ければ null）
     loop: { get on() { return !loopOff && !!loopNow; }, get visits() { return loopNow ? loopNow.n : 0; },

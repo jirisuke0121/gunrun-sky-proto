@@ -3,7 +3,8 @@
   const g = window.__game, I = window.__skyInternals, c = g.P, K = g.keys, U = I.U;
   const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
   const keys = (o = {}) => { for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'Space', 'KeyC']) K[k] = !!o[k]; };
-  const jump = () => { c.jumpBuf = U.jumpBuffer || .15; };
+  // 溝を跳ぶ押し：既定はエンジンへ直に（かわしの判定に数えられない）。__keyJump があれば本物のキー（人と同じに、追手のそばの押しは空振りに数えられる）
+  const jump = () => { if (window.__keyJump) window.__keyJump(); else c.jumpBuf = U.jumpBuffer || .15; };
   const R0 = window.__R || 4.5;
   // 北西 → 北東 → 南東 → 南西（時計回り）。[行き先 x,z, 踏み切り判定]
   const W = [
