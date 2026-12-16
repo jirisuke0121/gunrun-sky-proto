@@ -41,11 +41,20 @@ export function fallDamage(drop, maxHealth, cfg = FALL) {
   return maxHealth * Math.min(1, (drop - cfg.free) / (cfg.lethal - cfg.free));
 }
 
+// 大物（ボス、boss-zombie.js。体力はふつうの追手の 5 倍）の落下は、最大体力の割合ではなく「ふつうの追手の体力」を物差しにする
+// （12/16、docs/LOOP_RUSH_2026-12-16.md 8 章）。割合のままだと、当てられた直後に 4.5 m 落ちるだけで 5 倍の体力が 1 回で無くなり、
+// 撃たずに大物が消えて見えた。今は 4.5 m 以上の落下で最大体力の 1/5（ふつうの追手 1 体ぶん）。落とせば遅れる・削れるのは同じ。
+// ?bossFall=ratio で前（割合）。
+export const bossFallRatio = () => typeof location === 'object' && /[?&]bossFall=ratio(&|$)/.test(location.search || '');
+
 export function createZombieFall(game, cfg = FALL, edge = EDGE) {
-  const stats = { knocked: 0, damaged: 0, killed: 0, maxDrop: 0, lastDrop: 0, carried: 0 };
+  const stats = { knocked: 0, damaged: 0, killed: 0, maxDrop: 0, lastDrop: 0, carried: 0, bossFalls: 0 };
   const flights = new WeakMap();
-  const maxHealth = zombie => zombie.maxHp ||
-    (window.skyChallenge?.value?.('zombieHealth', game.U?.zombieHealth) ?? game.U?.zombieHealth) || zombie.hp;
+  const baseHealth = () => (window.skyChallenge?.value?.('zombieHealth', game.U?.zombieHealth) ?? game.U?.zombieHealth);
+  const maxHealth = zombie => zombie.maxHp || baseHealth() || zombie.hp;
+  const ratio = bossFallRatio();
+  // 落下のダメージの物差し：大物はふつうの追手の体力（無ければ最大体力の 1/5）
+  const fallBasis = zombie => zombie.boss && !ratio ? (baseHealth() || maxHealth(zombie) / 5) : maxHealth(zombie);
 
   function step(zombie, beforeY) {
     // Scripted moves (jumps, drops, ladders, wall climbs, spawns) set the position
@@ -69,9 +78,9 @@ export function createZombieFall(game, cfg = FALL, edge = EDGE) {
     stats.lastDrop = drop; stats.maxDrop = Math.max(stats.maxDrop, drop);
     if (!flight.knocked) return;
     stats.knocked++;
-    const damage = fallDamage(drop, maxHealth(zombie), cfg);
+    const damage = fallDamage(drop, fallBasis(zombie), cfg);
     if (damage <= 0) return;
-    stats.damaged++;
+    stats.damaged++; if (zombie.boss) stats.bossFalls++;
     const wasAlive = !zombie.dead;
     // hurt() scores the damage, starts the usual hit reaction and kills at 0 health.
     zombie.hurt(damage, 0, 0, Math.min(cfg.maxStun, cfg.stun + cfg.stunPerMetre * drop), 0);

@@ -4,14 +4,15 @@
 // 人の跳び：走り 6 m/s・跳び 7.2 m/s・重力 20。縁から走って跳び、向かいの床（同じ高さ〜1.2 m 上、または 6 m 下まで）へ着けるか。
 // 追手：経路の網（NAV）と、ゲームと同じ道のりの重み（__skyInternals.decoyField）で、跳んだ先まで何 m 回り道するか。
 // 回り道が 20 m 以上（か、行けない）を「追手が跳べない隙間」として、場所ごとにまとめて書き出す。
+// PAGE=temple.html で寺、DETOUR=8 で回り道の下限を変える（12/16：小さい輪を探すため。旧市街の屋上の溝は回り道 約 15 で、20 では出なかった）。
 const fs = require('fs'), path = require('path');
 const { open } = require(path.join(__dirname, 'temple/harness.cjs'));
 const query = process.argv[2] ?? '', out = process.argv[3] || path.join(__dirname, 'zombie-gaps.json');
 (async () => {
-  const { page, close, errors } = await open({ page: 'index.html', query: '&autoDodge=0&campRush=0' + query, port: 8961, difficulty: 'normal' });
-  const res = await page.evaluate(() => {
+  const { page, close, errors } = await open({ page: process.env.PAGE || 'index.html', query: '&autoDodge=0&campRush=0' + query, port: +process.env.PORT || 8961, difficulty: 'normal' });
+  const res = await page.evaluate(DETOUR_ARG => {
     const g = __game, I = __skyInternals, N = g.NAV, nodes = N.nodes, cols = N.cols, nj = N.nj, ni = N.ni;
-    const RUN = 6, JUMP = 7.2, G = 20, UP = 1.2, DOWN = 6, DETOUR = 20;
+    const RUN = 6, JUMP = 7.2, G = 20, UP = 1.2, DOWN = 6, DETOUR = DETOUR_ARG;
     const tops = (x, z) => g.near(x, z, x, z).filter(b => !b.off && b.type !== 'mono' && x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && b.maxY - b.minY > .04).map(b => b.maxY);
     const sameAt = (x, z, y) => tops(x, z).some(t => Math.abs(t - y) < .45);
     const nodeNear = (x, y, z) => { let best = -1, bd = 1e9; const i0 = Math.round(x - N.x0), j0 = Math.round(z - N.z0);
@@ -72,7 +73,7 @@ const query = process.argv[2] ?? '', out = process.argv[3] || path.join(__dirnam
       }
     }
     return { nodes: nodes.length, cands: cands.length, flagged: flagged.map(c => ({ ...c, a: [nodes[c.A].x, nodes[c.A].y, nodes[c.A].z], b: [nodes[c.B].x, nodes[c.B].y, nodes[c.B].z] })) };
-  });
+  }, +(process.env.DETOUR || 20));
   await close();
   // 場所ごとにまとめる：踏み切りの床の高さ・跳ぶ向き・着く床の高さが同じで、踏み切りが 3 m 以内
   const groups = [];

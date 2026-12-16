@@ -39,5 +39,14 @@ const assert=require('node:assert/strict');
  // Health share follows the difficulty setting, and a higher max health survives longer.
  game.U.zombieHealth=12;z=run({from:3,stun:.5,hp:12});assert.equal(z.hits[0].damage,6);assert.equal(z.dead,false);
  assert.ok(fall.stats.damaged>=4&&fall.stats.killed>=1);assert.ok(game.Tt.n>=4,'landing thud');
+ // 12/16：大物の落下は、ふつうの追手の体力（ここでは 12）を物差しにする。5 倍の体力（60）は 4.5 m 以上落ちても 12 だけ減る
+ function runBoss(from){const z=new Zombie();Object.assign(z,{boss:true,maxHp:60,hp:60});z.pos.y=from;z.stun=.5;
+  const frames=[];for(let y=from;y>0;y-=.5)frames.push(y);let i=0;
+  z.moved=function(){if(i<frames.length){this.onGround=false;this.pos.y=Math.max(0,frames[i++]-.5);}else{this.pos.y=0;this.onGround=true;}};
+  for(let k=0;k<frames.length+3;k++)z.update(1/60);return z;}
+ z=runBoss(8);assert.equal(z.hits.length,1);assert.equal(z.hits[0].damage,12,'8 m の落下でふつうの追手 1 体ぶん');assert.equal(z.dead,false,'大物は落下 1 回では倒れない');
+ z=runBoss(3);assert.equal(z.hits[0].damage,6,'3 m は半分');
+ game.U.zombieHealth=undefined;z=runBoss(8);assert.equal(z.hits[0].damage,12,'難易度の値が無ければ最大体力の 1/5');game.U.zombieHealth=12;
+ assert.ok(fall.stats.bossFalls>=3);
  console.log('PASS zombie fall damage: height curve, knocked-only, scripted moves exempt, difficulty share');
 })().catch(e=>{console.error(e);process.exitCode=1});

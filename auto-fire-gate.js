@@ -6,7 +6,7 @@
 //   撃たない：それ以外（15 m より遠く、7〜15 m の平地、下にいて登っていない）
 // 照準の印（#lockMk）は狙い続け、撃たない間は点線で薄く出す。入門コース・練習場は従来どおり。?autoFireGate=0 で外せる。
 // 弾の記録（自動で撃った数とその距離・理由、弾切れの秒数、手動射撃で遊んだか manual）はプレイ記録の diagnostics.gun に乗せる（記録の送信と同じ扱い）。
-import { lipAhead } from './zombie-fall.js?v=20261126-ledge-v1';
+import { lipAhead } from './zombie-fall.js?v=20261216-bossfall-v1';
 
 export const GATE = Object.freeze({
   near: 7,          // m（水平）：近接の区切り。gun-recoil.js の「連射」の距離と同じ。ノーマル終盤 6.8 m/s で約1秒で届く
