@@ -33,10 +33,10 @@
 //     1.7 秒先（今の進む向きの側）のまわりの足場へ頭上から落とす。今いる所から 6 m 以内には落とさない。数は増やさない。
 //     1.7 秒＝落ちた追手が動き出す（落ちて約 0.9 秒＋起きて約 0.6 秒）ころに人が着く。もっと先（2.5 秒）に落とすと、
 //     人を待たずに追い始めて溝へ降り、人はその頭の上を跳び越えた（12/16 に実ゲームで見た）。
-//   * 輪をやめれば止まる（足あとは 30 秒で忘れる）。?loopRush=0 で外す。
+//   * 輪をやめれば止まる（足あとは 30 秒で忘れる）。落ちてやり直し・置き直しでも忘れる（同じ跳びに続けて失敗した人を数えない）。?loopRush=0 で外す。
 (function (root) {
   const LOOP = Object.freeze({ every: .5, keep: 30, near: 3, level: 1.2, minAge: 4, same: .5, run: 20, after: 2, gap: 5, pair: 2, pairMax: 4, grow: 2, window: 40,
-    lead: 1.7, apart: 1.5, reach: Object.freeze([2.5, 4]), clear: 6, retry: 1.5 });
+    lead: 1.7, apart: 1.5, maxSpeed: 45, reach: Object.freeze([2.5, 4]), clear: 6, retry: 1.5 });
   // 足あと。add：床にいる間だけ呼ぶ（every 秒ごとに 1 点。d＝そこまでに走った長さ）。
   //   visits(pos, t, dir)：今の所を、今と同じ向き（dir＝進む向き {x,z}。60° 以内）に前に通った回
   //     （回と回の間も、今との間も run m 以上走っていること。minAge 秒より新しい点は数えない。止まっている人は 0 回）。
@@ -53,6 +53,8 @@
         if (t < prev) { pts = []; dist = 0; last = null; }
         prev = t;
         if (last && t - last.t < rule.every) return false;
+        // 置き直された（落ちてやり直し・検査の置き直し）：足あとを忘れる。同じ跳びに 3 回失敗した人を輪に数えない
+        if (last && Math.hypot(pos.x - last.x, pos.y - last.y, pos.z - last.z) / (t - last.t) > rule.maxSpeed) { pts = []; dist = 0; last = null; }
         if (last) dist += Math.hypot(pos.x - last.x, pos.y - last.y, pos.z - last.z);
         last = { x: pos.x, y: pos.y, z: pos.z, t, d: dist };
         pts.push(last);
@@ -208,7 +210,7 @@
   const stats = { waves: 0, drops: 0, pulled: 0, dwellMax: 0, shortcuts: 0, returns: 0, returnDrops: 0, returnMiss: 0, returnLog: [],
     loops: 0, loopDrops: 0, loopMiss: 0, loopFirst: -1, loopLog: [] };
   // 小さい輪の先回りの途中：loopNow＝今、輪の中か（いちばん新しい前の回の足あとの番号つき）、loopDue＝落とす足場を探している
-  let loopNow = null, loopDue = null, loopAt = 0, loopStreak = 0, lastLoop = -1e9, loopCheck = 0;
+  let loopNow = null, loopDue = null, loopAt = 0, loopStreak = 0, lastLoop = -1e9, loopCheck = 0, loopFalls = 0;
   let nextAt = 0, lastT = -1, wave = 0;
   // 戻りの先回りの途中：base＝床にいた最後の時点の落下・緊急退避の数、landed＝着いた後 FIELD の更新を待つ、due＝落とす足場を探している
   let base = null, landed = null, due = null, returnAt = 0, streak = 0, lastReturn = -1e9;
@@ -279,6 +281,8 @@
   // 小さい輪の先回り（このファイルの先頭の節）
   function loopStep(g, z, c, canDrop) {
     const anchored = c.onGround && (c.state === 'normal' || c.state === 'slide');
+    const falls = g.stats?.falls | 0;
+    if (falls !== loopFalls) { loopFalls = falls; trail.reset(); loopNow = loopDue = null; }   // 落ちてやり直し：足あとを忘れる
     if (anchored) trail.add(c.pos, z.t);
     if (anchored && z.t >= loopCheck) {
       loopCheck = z.t + LOOP.every;

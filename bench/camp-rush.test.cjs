@@ -137,4 +137,11 @@ const { RULE, RETURN, LOOP, createTrail, looping, loopLandings, createDwell, cre
   assert.deepStrictEqual(loopLandings(N([[5, 8, 0], [4, 8, 1]]), [1, 1], { x: 4, y: 8, z: 0 }, me), [], '人から 6 m 以内には落とさない');
   assert.ok(LOOP.run >= 2 * Math.PI * (RULE.radius / 2), '居座りが数える輪（直径 6 m・1 周 約 19 m）より大きい輪から');
 }
+// L4) 置き直し（落ちてやり直し）：足あとを忘れる。同じ跳びに 3 回失敗して同じ道を 3 回走っても輪ではない
+{
+  const tr = createTrail(); let t = 0;
+  for (let rep = 0; rep < 3; rep++) { for (let k = 0; k <= 8; k++, t += .5) tr.add({ x: k * 3, y: 8, z: 0 }, t); }   // 24 m 走る → 落ちる → 始めの所に置き直される
+  assert.ok(!looping(tr.visits({ x: 12, y: 8, z: 0 }, t, { x: 1, z: 0 })), '置き直しをまたいだ足あとは数えない');
+  assert.ok(tr.points.length <= 9, '置き直しで忘れる');
+}
 console.log('PASS camp-rush');
