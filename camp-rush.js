@@ -19,7 +19,88 @@
 //   * 1 回めは何も起きない（振り切った人は報われる）。40 秒以内に、いちど離れた同じ所（半径 6 m）へ近道でまた着いたら「戻り」：
 //     居座りと同じに、遠い追手を 2 体（戻りが続くと 2 回ごとに 1 体多く、4 体まで）引き上げて、着いた所のそば（同じ高さの 4〜9 m。狭い台なら 2〜4 m）の足場へ頭上から落とす。数は増やさない。
 //   * 40 秒たてば忘れる。別の所へ行く・別の近道を使う人には起きない。?returnRush=0 で外す。
+//
+// 小さい輪の先回り（2026-12-16）。docs/LOOP_RUSH_2026-12-16.md
+// 居座り・戻りのどちらにも当たらない輪：中央屋上の十字の溝の交点のまわりを回るだけで、超ベリーハードが持った
+// （半径 6 m の球は毎周出る・溝の跳びは「道のり 45 以上の近道」ではない・追手は溝を跳べず 1 周ごとに約 7 秒遅れる）。
+// 追手の速さ・体力・数・溝は変えず、同じ決まりで直す：
+//   * 足あと：床にいる間、0.5 秒ごとに位置を覚える（直近 30 秒）。
+//   * 同じ所（3 m 以内・高さ ±1.2 m）を、同じ向き（60° 以内）に、20 m 以上走って戻ってくるのが 30 秒以内に 3 回め＝「輪」。
+//     1・2 回めは何も起きない。同じ道を行って戻る人は数えない（実プレイ 3 本のうち 1 本が、西の橋を東・西・東と渡って当たったため）。
+//     20 m：1 周 19 m より小さい輪は直径 6 m に収まり、居座りが数える。30 秒：1 周 15 秒より長い輪（旧市街の東ループ 約 20 秒・
+//     寺の山頂ループ 約 18 秒）は仕掛けの近道を使う輪で、戻りの先回りが数える（40 秒だと両方に当たった）。
+//   * 輪の間は 5 秒ごとに、遠い追手を 2 体（続くと 2 回ごとに 1 体多く、4 体まで）引き上げて、本人の前の周の足あとの
+//     1.7 秒先（今の進む向きの側）のまわりの足場へ頭上から落とす。今いる所から 6 m 以内には落とさない。数は増やさない。
+//     1.7 秒＝落ちた追手が動き出す（落ちて約 0.9 秒＋起きて約 0.6 秒）ころに人が着く。もっと先（2.5 秒）に落とすと、
+//     人を待たずに追い始めて溝へ降り、人はその頭の上を跳び越えた（12/16 に実ゲームで見た）。
+//   * 輪をやめれば止まる（足あとは 30 秒で忘れる）。?loopRush=0 で外す。
 (function (root) {
+  const LOOP = Object.freeze({ every: .5, keep: 30, near: 3, level: 1.2, minAge: 4, same: .5, run: 20, after: 2, gap: 5, pair: 2, pairMax: 4, grow: 2, window: 40,
+    lead: 1.7, apart: 1.5, reach: Object.freeze([2.5, 4]), clear: 6, retry: 1.5 });
+  // 足あと。add：床にいる間だけ呼ぶ（every 秒ごとに 1 点。d＝そこまでに走った長さ）。
+  //   visits(pos, t, dir)：今の所を、今と同じ向き（dir＝進む向き {x,z}。60° 以内）に前に通った回
+  //     （回と回の間も、今との間も run m 以上走っていること。minAge 秒より新しい点は数えない。止まっている人は 0 回）。
+  //     返り値は新しい回が先。各回 { p: その回でいちばん近い点, i: その番号, t }
+  //   ahead(p, dt, dir)：点 p（番号でもよい。古い点が捨てられると番号はずれるので、覚えておくのは点）の dt 秒先の足あと。dir（今の進む向き {x,z}）が前の周と逆なら dt 秒前。無ければ null
+  function createTrail(rule = LOOP) {
+    let pts = [], dist = 0, last = null, prev = -1;
+    const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+    return {
+      reset() { pts = []; dist = 0; last = null; prev = -1; },
+      get points() { return pts; },
+      get dist() { return dist; },
+      add(pos, t) {
+        if (t < prev) { pts = []; dist = 0; last = null; }
+        prev = t;
+        if (last && t - last.t < rule.every) return false;
+        if (last) dist += Math.hypot(pos.x - last.x, pos.y - last.y, pos.z - last.z);
+        last = { x: pos.x, y: pos.y, z: pos.z, t, d: dist };
+        pts.push(last);
+        while (pts.length && t - pts[0].t > rule.keep) pts.shift();
+        return true;
+      },
+      visits(pos, t, dir) {
+        const out = []; let cur = null;
+        if (!dir) return out;
+        for (let i = pts.length - 1; i >= 0; i--) {
+          const p = pts[i];
+          if (t - p.t < rule.minAge || dist - p.d < rule.run) continue;
+          const d = flat(p, pos);
+          if (d > rule.near || Math.abs(p.y - pos.y) > rule.level) continue;
+          // 同じ向きに通った回だけ（行って戻る人の逆向きの通過は数えない）
+          const q = pts[i + 1] && pts[i + 1].t - p.t <= rule.every * 3 ? pts[i + 1] : null, len = q ? flat(p, q) : 0;
+          if (len < .5 || ((q.x - p.x) * dir.x + (q.z - p.z) * dir.z) / len < rule.same) continue;
+          if (cur && cur.from - p.d < rule.run) { if (d < cur.d) { cur.d = d; cur.i = i; cur.p = p; cur.t = p.t; } }   // 前の回から run m 走っていない点は同じ回
+          else { cur = { i, p, t: p.t, d, from: p.d }; out.push(cur); }
+        }
+        return out;
+      },
+      ahead(ref, dt, dir) {
+        const i = typeof ref === 'number' ? ref : pts.indexOf(ref), a = pts[i]; if (!a) return null;
+        let back = false;
+        if (dir) { const b = pts[i + 1] || pts[i - 1], s = pts[i + 1] ? 1 : -1; if (b && ((b.x - a.x) * dir.x + (b.z - a.z) * dir.z) * s < 0) back = true; }
+        if (back) { for (let k = i - 1; k >= 0; k--) if (a.t - pts[k].t >= dt) return pts[k]; return null; }
+        for (let k = i + 1; k < pts.length; k++) if (pts[k].t - a.t >= dt) return pts[k];
+        return null;
+      },
+    };
+  }
+  // 輪か：今の所を前に after 回（既定 2 回）以上通っている＝3 回め
+  const looping = (visits, rule = LOOP) => visits.length >= rule.after;
+  // 落とす足場：足あとの先の点 q の近く（reach m 以内・同じ高さ）で、追手が歩いて来られる点。今の人から clear m 以内は使わない。q に近い順
+  function loopLandings(nodes, field, q, runner, rule = LOOP) {
+    for (const reach of rule.reach) {
+      const out = [];
+      for (const n of nodes) {
+        const d = Math.hypot(n.x - q.x, n.z - q.z);
+        if (d > reach || Math.abs(n.y - q.y) > rule.level || !(field[n.id] < Infinity)) continue;
+        if (Math.hypot(n.x - runner.x, n.z - runner.z) < rule.clear) continue;
+        out.push({ n, d });
+      }
+      if (out.length) return out.sort((a, b) => a.d - b.d);
+    }
+    return [];
+  }
   const RETURN = Object.freeze({ air: .35, hop: 5, lead: 45, settle: .45, radius: 6, away: 8, window: 40, pair: 2, pairMax: 4, grow: 2, gap: 4, retry: 1.5,
     maxSpeed: 45, reach: 6,
     // 落とす足場の探し方（上から順に、見つかった段で決める）：同じ高さの 4〜9 m → 同じ高さの 2〜4 m（山頂のような狭い台）→ 3.5 m までの段違い
@@ -116,14 +197,18 @@
     return picked;
   }
 
-  const api = { RULE, RETURN, returnLandings, createDwell, createFlight, createRefuges, shortcut, landings, pickPair };
+  const api = { RULE, RETURN, LOOP, createTrail, looping, loopLandings, returnLandings, createDwell, createFlight, createRefuges, shortcut, landings, pickPair };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
   const replay = /[?&](replay|ownerReplay)=/.test(root.location.search || '');
   const off = /[?&]campRush=0(&|$)/.test(root.location.search || '') || replay;
   const returnOff = /[?&]returnRush=0(&|$)/.test(root.location.search || '') || replay;
-  const dwell = createDwell(), flight = createFlight(), refuges = createRefuges();
-  const stats = { waves: 0, drops: 0, pulled: 0, dwellMax: 0, shortcuts: 0, returns: 0, returnDrops: 0, returnMiss: 0, returnLog: [] };
+  const loopOff = /[?&]loopRush=0(&|$)/.test(root.location.search || '') || replay;
+  const dwell = createDwell(), flight = createFlight(), refuges = createRefuges(), trail = createTrail();
+  const stats = { waves: 0, drops: 0, pulled: 0, dwellMax: 0, shortcuts: 0, returns: 0, returnDrops: 0, returnMiss: 0, returnLog: [],
+    loops: 0, loopDrops: 0, loopMiss: 0, loopFirst: -1, loopLog: [] };
+  // 小さい輪の先回りの途中：loopNow＝今、輪の中か（いちばん新しい前の回の足あとの番号つき）、loopDue＝落とす足場を探している
+  let loopNow = null, loopDue = null, loopAt = 0, loopStreak = 0, lastLoop = -1e9, loopCheck = 0;
   let nextAt = 0, lastT = -1, wave = 0;
   // 戻りの先回りの途中：base＝床にいた最後の時点の落下・緊急退避の数、landed＝着いた後 FIELD の更新を待つ、due＝落とす足場を探している
   let base = null, landed = null, due = null, returnAt = 0, streak = 0, lastReturn = -1e9;
@@ -191,18 +276,52 @@
       else if (z.t > due.until) { stats.returnMiss++; due = null; }
     }
   }
+  // 小さい輪の先回り（このファイルの先頭の節）
+  function loopStep(g, z, c, canDrop) {
+    const anchored = c.onGround && (c.state === 'normal' || c.state === 'slide');
+    if (anchored) trail.add(c.pos, z.t);
+    if (anchored && z.t >= loopCheck) {
+      loopCheck = z.t + LOOP.every;
+      const sp0 = Math.hypot(c.vel.x, c.vel.z);
+      const seen = trail.visits(c.pos, z.t, sp0 > 1 ? { x: c.vel.x / sp0, z: c.vel.z / sp0 } : null);
+      loopNow = seen.length ? { p: seen[0].p, n: seen.length, t: z.t } : (loopNow && z.t - loopNow.t < LOOP.every * 3 ? loopNow : null);
+      if (looping(seen) && z.t >= loopAt) {
+        loopStreak = z.t - lastLoop <= LOOP.window ? loopStreak + 1 : 0; lastLoop = z.t;
+        stats.loops++; loopAt = z.t + LOOP.gap; if (stats.loopFirst < 0) stats.loopFirst = r1(z.t);
+        loopDue = { count: Math.min(LOOP.pairMax, LOOP.pair + Math.floor(loopStreak / LOOP.grow)), until: z.t + LOOP.retry, p: seen[0].p };
+      }
+    }
+    if (loopDue && canDrop && c.onGround) {
+      const sp = Math.hypot(c.vel.x, c.vel.z), dir = sp > 1 ? { x: c.vel.x / sp, z: c.vel.z / sp } : null;
+      // 前の周の足あとの lead 秒先＝落ちた追手が動き出すころに人が着く所。そのまわりに、体の幅より離して count 体
+      const q = trail.ahead(loopDue.p, LOOP.lead, dir), spots = [];
+      if (q) for (const s of loopLandings(g.NAV.nodes, g.FIELD, q, c.pos)) {
+        if (spots.length >= loopDue.count) break;
+        if (spots.every(o => Math.hypot(o.n.x - s.n.x, o.n.z - s.n.z) >= LOOP.apart)) spots.push(s);
+      }
+      root.__loopDebug?.push({ t: r1(z.t), at: [r1(c.pos.x), r1(c.pos.z)], q: q ? [r1(q.x), r1(q.y), r1(q.z)] : null, spots: spots.length });
+      const done = spots.length ? dropAt(g, spots) : 0;
+      if (done) {
+        stats.loopDrops += done;
+        if (stats.loopLog.length < 24) stats.loopLog.push({ t: r1(z.t), at: [r1(c.pos.x), r1(c.pos.y), r1(c.pos.z)], to: spots.slice(0, done).map(s => [r1(s.n.x), r1(s.n.y), r1(s.n.z)]), n: done });
+        loopDue = null; root.__skyInternals?.Tt?.groan?.(.85, 0, false);
+      } else if (z.t > loopDue.until) { stats.loopMiss++; loopDue = null; }
+    }
+  }
   function step() {
     const g = root.__game;
-    if ((off && returnOff) || !g || root.skyGuidedMode || root.skyPracticeMode) return;
+    if ((off && returnOff && loopOff) || !g || root.skyGuidedMode || root.skyPracticeMode) return;
     const z = g.GAME, c = g.P;
     if (!z || z.over || z.mission || g.mode !== 'play' || !root.skyChallenge?.profile?.()) return;   // 難易度の上限の無い遊び方（旧設定）には入れない：数が増え続ける
     if (z.t < lastT) {
       dwell.reset(); nextAt = 0; wave = 0; stats.waves = stats.drops = stats.pulled = stats.dwellMax = 0;
       flight.reset(); refuges.reset(); base = landed = due = null; returnAt = 0; streak = 0; lastReturn = -1e9; stats.shortcuts = stats.returns = stats.returnDrops = stats.returnMiss = 0; stats.returnLog.length = 0;
+      trail.reset(); loopNow = loopDue = null; loopAt = 0; loopStreak = 0; lastLoop = -1e9; loopCheck = 0; stats.loops = stats.loopDrops = stats.loopMiss = 0; stats.loopFirst = -1; stats.loopLog.length = 0;
     }
     lastT = z.t;
     const canDrop = z.t <= (g.RUN_LEN || 120) - RULE.endGuard && !root.skyZombieSearch?.suppressSpawns?.();
     if (!returnOff) returnStep(g, z, c, canDrop);
+    if (!loopOff) loopStep(g, z, c, canDrop);
     if (off) return;
     const stay = dwell.update(c.pos, z.t);
     if (stay > stats.dwellMax) stats.dwellMax = stay;
@@ -217,5 +336,8 @@
     if (done) { stats.waves++; stats.drops += done; }
   }
   const state = { placing: false };
-  root.skyCampRush = { ...api, step, stats, get off() { return off; }, get returnOff() { return returnOff; }, get placing() { return state.placing; } };
+  root.skyCampRush = { ...api, step, stats, get off() { return off; }, get returnOff() { return returnOff; }, get loopOff() { return loopOff; },
+    // 輪の中か（先回り役・挟み撃ちが読む）。ahead(dt)：前の周の足あとの dt 秒先の点（無ければ null）
+    loop: { get on() { return !loopOff && !!loopNow; }, get visits() { return loopNow ? loopNow.n : 0; },
+      ahead(dt, dir) { return !loopOff && loopNow ? trail.ahead(loopNow.p, dt, dir || null) : null; } }, get placing() { return state.placing; } };
 })(globalThis);

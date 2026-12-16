@@ -36,7 +36,7 @@ const [script, mode, seeds, diff, port] = [process.argv[2], process.argv[3] || '
       }
       const cr = window.skyCampRush?.stats || {};
       return { ...LOOP.state, t: +g.GAME.t.toFixed(1), over: g.GAME.over, reason: g.GAME.reason || null, lifeLog, lives: c.life,
-        respite, rush: { shortcuts: cr.shortcuts, returns: cr.returns, returnDrops: cr.returnDrops, returnMiss: cr.returnMiss, waves: cr.waves, log: cr.returnLog }, arrivals: window.__returnDebug };
+        respite, rush: { shortcuts: cr.shortcuts, returns: cr.returns, returnDrops: cr.returnDrops, returnMiss: cr.returnMiss, waves: cr.waves, loops: cr.loops, loopDrops: cr.loopDrops, log: cr.returnLog }, arrivals: window.__returnDebug };
     }, { mode, k, START });
     res.push(r); console.log(JSON.stringify(r));
   }

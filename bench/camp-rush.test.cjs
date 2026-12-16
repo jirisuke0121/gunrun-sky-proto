@@ -1,7 +1,7 @@
 // node bench/camp-rush.test.cjs — 居座りの対策（camp-rush.js）の決まり。docs/MAP_WIDE_2026-12-07.md 9 章
 const assert = require('assert');
 const fs = require('fs'), path = require('path');
-const { RULE, RETURN, createDwell, createFlight, createRefuges, shortcut, landings, pickPair, returnLandings } = require('../camp-rush.js');
+const { RULE, RETURN, LOOP, createTrail, looping, loopLandings, createDwell, createFlight, createRefuges, shortcut, landings, pickPair, returnLandings } = require('../camp-rush.js');
 
 // 1) 居座りの時計：半径 6 m の球の中にいる間だけ進む。出たら数え直す。新しいラン（時計が戻る）でも数え直す。
 {
@@ -94,5 +94,47 @@ const { RULE, RETURN, createDwell, createFlight, createRefuges, shortcut, landin
   const tiny = N([[1, 0, 0], [5, -3, 0], [0, 3.4, 6], [0, -4, 6]]);
   assert.deepStrictEqual(ids(returnLandings(tiny, [1, 12, 14, 13], at)), [1, 2], '台に足場が無ければ、3.5 m までの段違い');
   assert.deepStrictEqual(returnLandings(N([[1, 0, 0], [20, 0, 0]]), [1, 20], at), []);
+}
+// L) 小さい輪の先回り（2026-12-16）。docs/LOOP_RUSH_2026-12-16.md
+// L1) 足あと：1 周 36 m の四角を回ると、1 周めは 0 回・2 周めは 1 回・3 周めから 2 回＝輪。逆向き・行って戻る・止まっている人は数えない
+{
+  const sq = t => { const u = (t * 6) % 36, k = Math.floor(u / 9), v = u - k * 9;   // 1 辺 9 m・6 m/s・1 周 6 秒
+    return [{ x: v, z: 0 }, { x: 9, z: v }, { x: 9 - v, z: 9 }, { x: 0, z: 9 - v }][k]; };
+  const dirOf = t => { const a = sq(t), b = sq(t + .05), l = Math.hypot(b.x - a.x, b.z - a.z); return { x: (b.x - a.x) / l, z: (b.z - a.z) / l }; };
+  const tr = createTrail(); const seen = {};
+  for (let i = 0; i <= 44; i++) { const t = i * .5, p = { ...sq(t), y: 8 }; tr.add(p, t); seen[t] = tr.visits(p, t, dirOf(t)).length; }
+  assert.strictEqual(seen[5], 0, '1 周めは何も無い');
+  assert.strictEqual(seen[7], 1, '2 周め：前に 1 回通った');
+  assert.ok(!looping(tr.visits({ ...sq(7), y: 8 }, 7, dirOf(7))), '2 回めは輪ではない');
+  assert.strictEqual(seen[13], 2, '3 周め：前に 2 回');
+  assert.ok(looping(tr.visits({ ...sq(13), y: 8 }, 13, dirOf(13))), '3 回めから輪');
+  const d = dirOf(22), back = { x: -d.x, z: -d.z };
+  assert.strictEqual(tr.visits({ ...sq(22), y: 8 }, 22, back).length, 0, '逆向きに通るのは数えない');
+  assert.strictEqual(tr.visits({ ...sq(22), y: 8 }, 22, null).length, 0, '止まっている人は数えない（居座りの役）');
+  assert.strictEqual(tr.visits({ ...sq(22), y: 10 }, 22, d).length, 0, '高さが 1.2 m より違えば別の所');
+  // 先の点：前の周の 1.7 秒先。進む向きが逆なら 1.7 秒前
+  const v = tr.visits({ ...sq(22), y: 8 }, 22, d)[0], q = tr.ahead(v.p, LOOP.lead, d), want = sq(v.t + 2);
+  assert.ok(q && q.t - v.t >= LOOP.lead && q.t - v.t <= LOOP.lead + LOOP.every && Math.hypot(q.x - want.x, q.z - want.z) < 1e-6, '1.7 秒より先の最初の足あと');
+  const qb = tr.ahead(v.p, LOOP.lead, back); assert.ok(qb && v.t - qb.t >= LOOP.lead, '逆向きなら前の点');
+  assert.ok(tr.points.length <= LOOP.keep / LOOP.every + 1, '覚えるのは直近 30 秒');
+  tr.add({ x: 0, y: 8, z: 0 }, 1); assert.strictEqual(tr.points.length, 1, '時計が戻ったら忘れる');
+}
+// L2) 行って戻る（同じ道を東・西・東）：3 回通っても、同じ向きは 2 回なので輪ではない。小さく行き来しただけ（20 m 未満）も数えない
+{
+  const tr = createTrail(); let t = 0; const go = (x0, x1, sec) => { for (let k = 0; k <= sec * 2; k++, t += .5) tr.add({ x: x0 + (x1 - x0) * k / (sec * 2), y: 6, z: 0 }, t); };
+  go(0, 30, 5); go(30, 0, 5); go(0, 15, 2.5);
+  assert.strictEqual(tr.visits({ x: 15, y: 6, z: 0 }, t, { x: 1, z: 0 }).length, 1, '東向きは前に 1 回だけ');
+  const tw = createTrail(); t = 0; const hop = (x0, x1, sec) => { for (let k = 0; k <= sec * 2; k++, t += .5) tw.add({ x: x0 + (x1 - x0) * k / (sec * 2), y: 6, z: 0 }, t); };
+  hop(0, 6, 1.5); hop(6, 0, 1.5); hop(0, 6, 1.5); hop(6, 0, 1.5); hop(0, 6, 1.5); hop(6, 0, 1.5); hop(0, 3, 1);
+  assert.ok(!looping(tw.visits({ x: 3, y: 6, z: 0 }, t, { x: 1, z: 0 })), '6 m の行き来（1 往復 12 m）は輪に数えない');
+}
+// L3) 落とす足場：先の点の 2.5 m 以内（無ければ 4 m）・同じ高さ・歩いて来られる点。今の人から 6 m 以内は使わない。先の点に近い順
+{
+  const N = list => list.map(([x, y, z], id) => ({ id, x, y, z })), q = { x: 10, y: 8, z: 0 }, me = { x: 0, y: 8, z: 0 }, ids = l => l.map(c => c.n.id);
+  const nodes = N([[10, 8, 1], [11.5, 8, 0], [10, 6.2, 0], [10, 8, 2], [5, 8, 0], [13, 8, 0]]);
+  assert.deepStrictEqual(ids(loopLandings(nodes, [1, 1, 1, Infinity, 1, 1], q, me)), [0, 1], '溝の底（1.8 m 下）・経路の外・遠い点は選ばない');
+  assert.deepStrictEqual(ids(loopLandings(N([[5, 8, 0], [13, 8, 0]]), [1, 1], q, me)), [1], '2.5 m に無ければ 4 m まで');
+  assert.deepStrictEqual(loopLandings(N([[5, 8, 0], [4, 8, 1]]), [1, 1], { x: 4, y: 8, z: 0 }, me), [], '人から 6 m 以内には落とさない');
+  assert.ok(LOOP.run >= 2 * Math.PI * (RULE.radius / 2), '居座りが数える輪（直径 6 m・1 周 約 19 m）より大きい輪から');
 }
 console.log('PASS camp-rush');
