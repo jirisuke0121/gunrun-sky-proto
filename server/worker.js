@@ -264,6 +264,9 @@ const DIFFICULTIES = ['easy', 'normal', 'hard', 'expert', 'master', 'ultra', 'le
 const RULES = ['unity-v1', 'corridor-v2', 'corridor-score-v3', 'corridor-cap12-v4', 'corridor-health-v5', 'corridor-crowd6-v6', 'corridor-three-v7', 'corridor-parkour-v8', 'corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', rankedRules.version, rankedRules.templeVersion];
 const validDifficulty = (rules, difficulty) => (sharedRules(rules) ? ['all', 'easy', 'normal', 'hard', 'legacy', ...((rules === rankedRules.version || rules === rankedRules.templeVersion) ? Object.keys(rankedRules.separate) : [])] : ['corridor-three-v7', 'corridor-parkour-v8'].includes(rules) ? ['easy', 'normal', 'hard', 'legacy'] : DIFFICULTIES).includes(difficulty);
 
+// 国コードは受け取り時に Cloudflare の IP 推定で保存した 2 文字（大文字）。形が合わない・不明は null。
+const publicCountry = v => (typeof v === 'string' && /^[A-Z]{2}$/.test(v) && v !== 'XX' ? v : null);
+
 async function ranking(env, cors, url) {
   const mode = url.searchParams.get('mode') || 'score';
   if (!['score', 'clear'].includes(mode)) return json({ error: 'bad_mode' }, 400, cors);
@@ -282,18 +285,19 @@ async function ranking(env, cors, url) {
       COALESCE((SELECT json_extract(n.json,'$.name') FROM runs n WHERE n.player=r.player AND json_extract(n.json,'$.name') IS NOT NULL ORDER BY n.received_at DESC LIMIT 1),
         (SELECT json_extract(runs.json,'$.name') FROM runs WHERE runs.id=r.id)) AS name,
       cleared,score,difficulty,stars,t,(player=?) AS me,CASE WHEN replay THEN id ELSE NULL END AS replayId,
+      (SELECT json_extract(c.json,'$.country') FROM runs c WHERE c.id=r.id) AS countryCode,
       played_at AS playedAt,received_at AS receivedAt FROM r ORDER BY pos,score DESC,id LIMIT 20)
     SELECT (SELECT COUNT(*) FROM r) AS total,
       (SELECT json_group_array(json_object('runId',runId,'pos',pos,'tag',tag,'name',name,'cleared',cleared,
         'score',score,'difficulty',difficulty,'stars',stars,'t',t,'me',me,'replayId',replayId,
-        'playedAt',playedAt,'receivedAt',receivedAt)) FROM top) AS top,
+        'countryCode',countryCode,'playedAt',playedAt,'receivedAt',receivedAt)) FROM top) AS top,
       (SELECT json_object('runId',id,'pos',pos,'cleared',cleared,'score',score,'difficulty',difficulty,
         'stars',stars,'t',t,'playedAt',played_at,'receivedAt',received_at) FROM r WHERE player=?) AS mine`)
     .bind(...query.args,me,me).first();
   const mine = me && result.mine ? JSON.parse(result.mine) : null;
   return json({ map, mode, difficulty: mode === 'clear' ? 'all' : difficulty, rules, total: result.total,
     me: mine ? publicTime(mine) : null,
-    top: JSON.parse(result.top).map(row => publicTime({ ...row, name: playerName.normalize(row.name) || null })) },
+    top: JSON.parse(result.top).map(row => publicTime({ ...row, name: playerName.normalize(row.name) || null, countryCode: publicCountry(row.countryCode) })) },
     200, { ...cors, "cache-control": "no-store" });
 }
 
