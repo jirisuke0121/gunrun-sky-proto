@@ -49,7 +49,7 @@
     // 人の動き・取っ手・着地
     'hang', 'hangChase', 'hangLatch', 'hangNext', 'kickCap', 'landAssist', 'airTrick', 'autoJump', 'zombieVault',
     // 追手・出現・出来事
-    'campRush', 'returnRush', 'loopRush', 'bossFall', 'spawnValve', 'zombieGaps', 'squeezeAim', 'boss', 'dogModel', 'random_start', 'start', 'start_spot', 'paraglider',
+    'campRush', 'returnRush', 'loopRush', 'loopTry', 'bossFall', 'spawnValve', 'zombieGaps', 'squeezeAim', 'boss', 'dogModel', 'random_start', 'start', 'start_spot', 'paraglider',
     // かわし
     'parry', 'parryCamp', 'parryCool', 'parryPre', 'parryRed', 'parryRedCool', 'parryRedCoolAir', 'parryWindup',
     'autoDodge', 'dodgeAuto', 'dodgeDemo', 'dodgePlan', 'dodgeSkim', 'dodgeSlow', 'dodgeBig', 'respiteKind',

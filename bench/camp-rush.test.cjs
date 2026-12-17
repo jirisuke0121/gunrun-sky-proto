@@ -1,7 +1,7 @@
 // node bench/camp-rush.test.cjs — 居座りの対策（camp-rush.js）の決まり。docs/MAP_WIDE_2026-12-07.md 9 章
 const assert = require('assert');
 const fs = require('fs'), path = require('path');
-const { RULE, RETURN, LOOP, createTrail, looping, loopLandings, createDwell, createFlight, createRefuges, shortcut, landings, pickPair, returnLandings } = require('../camp-rush.js');
+const { RULE, RETURN, LOOP, createTrail, looping, loopLandings, createDwell, createFlight, createRefuges, shortcut, landings, pickPair, returnLandings, pickLeader, LEAD } = require('../camp-rush.js');
 
 // 1) 居座りの時計：半径 6 m の球の中にいる間だけ進む。出たら数え直す。新しいラン（時計が戻る）でも数え直す。
 {
@@ -143,5 +143,25 @@ const { RULE, RETURN, LOOP, createTrail, looping, loopLandings, createDwell, cre
   for (let rep = 0; rep < 3; rep++) { for (let k = 0; k <= 8; k++, t += .5) tr.add({ x: k * 3, y: 8, z: 0 }, t); }   // 24 m 走る → 落ちる → 始めの所に置き直される
   assert.ok(!looping(tr.visits({ x: 12, y: 8, z: 0 }, t, { x: 1, z: 0 })), '置き直しをまたいだ足あとは数えない');
   assert.ok(tr.points.length <= 9, '置き直しで忘れる');
+}
+// ---- 試作（12/17、docs/LOOP_HUMAN_2026-12-17.md。既定では使わない）
+// T1) ?loopTry=detect：走って角を跳ぶ四角い輪（6 m/s・1 周 6 秒、角の手前から次の辺の途中まで宙）。足あとに向きを残すと数えられる。行って戻る人は数えない
+{
+  const LAP = JSON.parse(fs.readFileSync(path.join(__dirname, 'data/trench-square-lap.json'), 'utf8'));
+  const count = keep => { const tr = createTrail(); let n = 0, check = 0;
+    for (let lap = 0; lap < 8; lap++) for (const [f, x, z, vx, vz] of LAP.floor) { const t = (lap * LAP.frames + f) / 60, sp = Math.hypot(vx, vz), dir = { x: vx / sp, z: vz / sp };
+      tr.add({ x, y: 8, z }, t, keep ? dir : null); if (t >= check) { check = t + .5; if (looping(tr.visits({ x, y: 8, z }, t, dir))) n++; } }
+    return n; };
+  assert.strictEqual(count(false), 0, '今の決まり（次の足あとへの直線）では、8 周しても数えられない');
+  assert.ok(count(true) >= 10, '向きを残すと、3 周めから続けて数える');
+  const tr = createTrail(); let n = 0; for (let i = 0; i < 60 * 40; i++) { const t = i / 60, d = (t * 6) % 60, x = d < 30 ? d : 60 - d, dir = { x: d < 30 ? 1 : -1, z: 0 }; tr.add({ x, y: 0, z: 0 }, t, dir);
+    if (t < 20 && i % 30 === 0 && looping(tr.visits({ x, y: 0, z: 0 }, t, dir))) n++; }
+  assert.strictEqual(n, 0, '同じ道を行って戻る人の逆向きの通過は数えない（同じ向きの 3 回めの前まで 0）');
+}
+// T2) ?loopTry=lead：間に合う追手のうち、いちばん早い 1 体。間に合わなければ出さない
+{
+  assert.strictEqual(pickLeader([{ e: 'a', cost: 18, speed: 8 }, { e: 'b', cost: 12, speed: 8 }, { e: 'c', cost: 40, speed: 8 }]).e, 'b');
+  assert.strictEqual(pickLeader([{ e: 'a', cost: LEAD.ahead * 8, speed: 8 }, { e: 'b', cost: Infinity, speed: 8 }]), null, '同時に着くのでは遅い');
+  assert.strictEqual(pickLeader([]), null);
 }
 console.log('PASS camp-rush');

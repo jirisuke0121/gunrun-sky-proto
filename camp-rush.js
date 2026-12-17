@@ -34,7 +34,15 @@
 //     1.7 秒＝落ちた追手が動き出す（落ちて約 0.9 秒＋起きて約 0.6 秒）ころに人が着く。もっと先（2.5 秒）に落とすと、
 //     人を待たずに追い始めて溝へ降り、人はその頭の上を跳び越えた（12/16 に実ゲームで見た）。
 //   * 輪をやめれば止まる（足あとは 30 秒で忘れる）。落ちてやり直し・置き直しでも忘れる（同じ跳びに続けて失敗した人を数えない）。?loopRush=0 で外す。
+//
+// 試作（2026-12-17、docs/LOOP_HUMAN_2026-12-17.md）。既定では何も変わらない。?loopTry= で 1 つだけ選ぶ（同時には入らない）：
+//   * ?loopTry=detect … 輪の数え方だけを直す：足あとに走っていた向きを残して比べる。走って角を跳ぶ輪（1 周 5.5 秒）は、18 周しても数えられていなかった。
+//   * ?loopTry=fill … 1 回に落とす数の不足を埋める。追手の多くは溝の登り降りの途中で引き上げられず、2〜4 体の予定が 1 体で終わっていた
+//     （本人の更新後の 2 ランで 8 回中 7 回が 1 体）。落とせた分だけ数を減らし、期限（retry 秒）まで残りを、その時の足あとの先へ落とす。
+//   * ?loopTry=lead … 落とす代わりに、今いる追手 1 体が、前の周で約 3 秒後に通った角へ先に行って待つ（新しい追手は出さない）。
+//     先に着ける追手がいなければ何もしない。人が近づく・通り過ぎる・離れる・時間切れで、ふつうの追跡に戻る。行き先は途中で変えない。
 (function (root) {
+  const LEAD = Object.freeze({ ahead: 3, margin: .3, near: 2.5, level: 1.2, wait: 2, meet: 5, leave: 16, life: 7 });
   const LOOP = Object.freeze({ every: .5, keep: 30, near: 3, level: 1.2, minAge: 4, same: .5, run: 20, after: 2, gap: 5, pair: 2, pairMax: 4, grow: 2, window: 40,
     lead: 1.7, apart: 1.5, maxSpeed: 45, reach: Object.freeze([2.5, 4]), clear: 6, retry: 1.5 });
   // 足あと。add：床にいる間だけ呼ぶ（every 秒ごとに 1 点。d＝そこまでに走った長さ）。
@@ -49,14 +57,14 @@
       reset() { pts = []; dist = 0; last = null; prev = -1; },
       get points() { return pts; },
       get dist() { return dist; },
-      add(pos, t) {
+      add(pos, t, dir = null) {
         if (t < prev) { pts = []; dist = 0; last = null; }
         prev = t;
         if (last && t - last.t < rule.every) return false;
         // 置き直された（落ちてやり直し・検査の置き直し）：足あとを忘れる。同じ跳びに 3 回失敗した人を輪に数えない
         if (last && Math.hypot(pos.x - last.x, pos.y - last.y, pos.z - last.z) / (t - last.t) > rule.maxSpeed) { pts = []; dist = 0; last = null; }
         if (last) dist += Math.hypot(pos.x - last.x, pos.y - last.y, pos.z - last.z);
-        last = { x: pos.x, y: pos.y, z: pos.z, t, d: dist };
+        last = { x: pos.x, y: pos.y, z: pos.z, t, d: dist, dir };
         pts.push(last);
         while (pts.length && t - pts[0].t > rule.keep) pts.shift();
         return true;
@@ -70,8 +78,13 @@
           const d = flat(p, pos);
           if (d > rule.near || Math.abs(p.y - pos.y) > rule.level) continue;
           // 同じ向きに通った回だけ（行って戻る人の逆向きの通過は数えない）
+          //   足あとに、その時に走っていた向き（dir）があればそれで比べる（?loopTry=detect）。無ければ次の足あとへの直線で比べる：
+          //   跳んで角を曲がる人は、次の足あとが角の先になり、向きが 60° より大きくずれて、何周しても数えられない（12/17）
+          if (p.dir) { if (p.dir.x * dir.x + p.dir.z * dir.z < rule.same) continue; }
+          else {
           const q = pts[i + 1] && pts[i + 1].t - p.t <= rule.every * 3 ? pts[i + 1] : null, len = q ? flat(p, q) : 0;
           if (len < .5 || ((q.x - p.x) * dir.x + (q.z - p.z) * dir.z) / len < rule.same) continue;
+          }
           if (cur && cur.from - p.d < rule.run) { if (d < cur.d) { cur.d = d; cur.i = i; cur.p = p; cur.t = p.t; } }   // 前の回から run m 走っていない点は同じ回
           else { cur = { i, p, t: p.t, d, from: p.d }; out.push(cur); }
         }
@@ -102,6 +115,12 @@
       if (out.length) return out.sort((a, b) => a.d - b.d);
     }
     return [];
+  }
+  // 先回り役：角 q へ、人（ahead 秒後）より margin 秒以上早く着ける追手のうち、いちばん早い 1 体。list の各要素 { e, cost（角までの道のり）, speed }
+  function pickLeader(list, rule = LEAD) {
+    let best = null;
+    for (const c of list) { const eta = c.cost / Math.max(.1, c.speed); if (eta <= rule.ahead - rule.margin && (!best || eta < best.eta)) best = { ...c, eta }; }
+    return best;
   }
   const RETURN = Object.freeze({ air: .35, hop: 5, lead: 45, settle: .45, radius: 6, away: 8, window: 40, pair: 2, pairMax: 4, grow: 2, gap: 4, retry: 1.5,
     maxSpeed: 45, reach: 6,
@@ -199,13 +218,14 @@
     return picked;
   }
 
-  const api = { RULE, RETURN, LOOP, createTrail, looping, loopLandings, returnLandings, createDwell, createFlight, createRefuges, shortcut, landings, pickPair };
+  const api = { RULE, RETURN, LOOP, LEAD, pickLeader, createTrail, looping, loopLandings, returnLandings, createDwell, createFlight, createRefuges, shortcut, landings, pickPair };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
   const replay = /[?&](replay|ownerReplay)=/.test(root.location.search || '');
   const off = /[?&]campRush=0(&|$)/.test(root.location.search || '') || replay;
   const returnOff = /[?&]returnRush=0(&|$)/.test(root.location.search || '') || replay;
   const loopOff = /[?&]loopRush=0(&|$)/.test(root.location.search || '') || replay;
+  const loopTry = replay ? '' : (/[?&]loopTry=(detect|fill|lead)(&|$)/.exec(root.location.search || '') || [])[1] || '';
   const dwell = createDwell(), flight = createFlight(), refuges = createRefuges(), trail = createTrail();
   const stats = { waves: 0, drops: 0, pulled: 0, dwellMax: 0, shortcuts: 0, returns: 0, returnDrops: 0, returnMiss: 0, returnLog: [],
     loops: 0, loopDrops: 0, loopMiss: 0, loopFirst: -1, loopLog: [] };
@@ -244,6 +264,54 @@
   }
   const nodeNear = (g, p) => { for (const d of [0, 1, 2]) for (const [dx, dz] of d ? [[d, 0], [-d, 0], [0, d], [0, -d]] : [[0, 0]]) { const n = g.nodeAt(p.x + dx, p.y + .1, p.z + dz); if (n >= 0) return n; } return -1; };
   const r1 = v => Math.round(v * 10) / 10;
+  // 先回り役（?loopTry=lead）。行き先は分身と同じ口（skyDecoy の targetFor・navigationFor）で 1 体にだけ渡す。その間は噛まない
+  let leader = null, leadWrapped = false;
+  const leadStats = { tried: 0, sent: 0, none: 0, arrived: 0, met: 0, passed: 0, left: 0, late: 0, log: [] };
+  function wrapLead() {
+    const D = root.skyDecoy; if (leadWrapped || !D?.targetFor) return leadWrapped;
+    const target = D.targetFor.bind(D), nav = D.navigationFor.bind(D);
+    D.targetFor = e => target(e) || (leader && leader.e === e ? leader.q : null);
+    D.navigationFor = e => nav(e) || (leader && leader.e === e ? leader.field : null);
+    return leadWrapped = true;
+  }
+  function leadEnd(why, t) {
+    const L = leader; leader = null; leadStats[why]++;
+    L.e.navT = 0; L.e.edge = -1; L.e.atkT = 0;
+    Object.assign(L.log, { end: why, endAt: r1(t) });
+  }
+  function leadStep(g, z, c) {
+    if (leader) {
+      const L = leader, e = L.e, d = Math.hypot(c.pos.x - e.pos.x, c.pos.y - e.pos.y, c.pos.z - e.pos.z), away = Math.hypot(c.pos.x - L.q.x, c.pos.z - L.q.z);
+      if (e.dead || e.remove) { leader = null; L.log.end = 'dead'; return; }
+      if (L.at < 0 && Math.hypot(e.pos.x - L.q.x, e.pos.z - L.q.z) < 1.2 && Math.abs(e.pos.y - L.q.y) < 1) { L.at = z.t; leadStats.arrived++; L.log.arrive = r1(z.t); }
+      if (away < LEAD.near && L.log.pass == null) L.log.pass = r1(z.t);
+      if (d < LEAD.meet && away < LEAD.meet) return leadEnd('met', z.t);                       // 角で出会った
+      if (away > LEAD.leave) return leadEnd('left', z.t);                                      // 別の方へ離れた
+      if (L.at >= 0 && z.t - L.at > LEAD.wait && z.t > L.due + 1) return leadEnd('passed', z.t);  // 来なかった・通り過ぎた
+      if (z.t - L.from > LEAD.life) return leadEnd('late', z.t);
+      return;
+    }
+    if (!loopDue || !wrapLead()) return;
+    const sp = Math.hypot(c.vel.x, c.vel.z), dir = sp > 1 ? { x: c.vel.x / sp, z: c.vel.z / sp } : null;
+    const q0 = trail.ahead((loopNow || loopDue).p, LEAD.ahead, dir), I = root.__skyInternals;
+    let q = null, best = null;
+    if (q0) for (const n of g.NAV.nodes) { const d = Math.hypot(n.x - q0.x, n.z - q0.z); if (d < LEAD.near && Math.abs(n.y - q0.y) < LEAD.level && (!q || d < q.d)) q = { n, d }; }
+    if (q) {
+      const field = new Float32Array(g.NAV.nodes.length); I.decoyField(q.n.id, field);
+      const list = g.zombies.filter(e => !e.dead && !e.remove && !e.boss && !e.stalker && !e.guard && !e.act && !e.fall && !e.rise && e.onGround && !(e.stun > 0)).map(e => {
+        const n = g.nodeAt(e.pos.x, e.pos.y + .1, e.pos.z); return { e, cost: n >= 0 ? field[n] : Infinity, speed: root.skyChallenge.speed(e.speedMul || 1, 6.4) * (e.typeSpeed || 1) }; });
+      best = pickLeader(list);
+      loopDue.least = Math.min(loopDue.least ?? 99, ...list.map(x => x.cost / x.speed));
+      if (best) {
+        const log = { t: r1(z.t), at: [r1(c.pos.x), r1(c.pos.z)], q: [r1(q.n.x), r1(q.n.y), r1(q.n.z)], eta: r1(best.eta), from: [r1(best.e.pos.x), r1(best.e.pos.y), r1(best.e.pos.z)] };
+        leader = { e: best.e, q: { x: q.n.x, y: q.n.y + .01, z: q.n.z, distanceTo: null }, field, from: z.t, due: z.t + LEAD.ahead, at: -1, log };
+        leader.q = new I.Geom.Vector3(q.n.x, q.n.y + .01, q.n.z);
+        best.e.navT = 0; best.e.edge = -1; best.e.atkT = 0; leadStats.sent++; if (leadStats.log.length < 40) leadStats.log.push(log);
+        loopDue = null; return;
+      }
+    }
+    if (z.t > loopDue.until) { leadStats.none++; if (leadStats.log.length < 40) leadStats.log.push({ t: r1(z.t), none: !q0 ? '足あとなし' : !q ? '足場なし' : '間に合う追手なし', least: loopDue.least < 99 ? r1(loopDue.least) : null }); loopDue = null; }
+  }
   // 戻りの先回り（このファイルの先頭の節）
   function returnStep(g, z, c, canDrop) {
     const now = { falls: g.stats?.falls | 0, charges: Number(root.skyRescue?.charges) };
@@ -283,7 +351,8 @@
     const anchored = c.onGround && (c.state === 'normal' || c.state === 'slide');
     const falls = g.stats?.falls | 0;
     if (falls !== loopFalls) { loopFalls = falls; trail.reset(); loopNow = loopDue = null; }   // 落ちてやり直し：足あとを忘れる
-    if (anchored) trail.add(c.pos, z.t);
+    const spAdd = loopTry === 'detect' ? Math.hypot(c.vel.x, c.vel.z) : 0;
+    if (anchored) trail.add(c.pos, z.t, spAdd > 1 ? { x: c.vel.x / spAdd, z: c.vel.z / spAdd } : null);
     if (anchored && z.t >= loopCheck) {
       loopCheck = z.t + LOOP.every;
       const sp0 = Math.hypot(c.vel.x, c.vel.z);
@@ -295,21 +364,25 @@
         loopDue = { count: Math.min(LOOP.pairMax, LOOP.pair + Math.floor(loopStreak / LOOP.grow)), until: z.t + LOOP.retry, p: seen[0].p };
       }
     }
+    if (loopTry === 'lead') { if (loopDue && !loopDue.lead) { loopDue.lead = true; leadStats.tried++; } leadStep(g, z, c); return; }
     if (loopDue && canDrop && c.onGround) {
       const sp = Math.hypot(c.vel.x, c.vel.z), dir = sp > 1 ? { x: c.vel.x / sp, z: c.vel.z / sp } : null;
       // 前の周の足あとの lead 秒先＝落ちた追手が動き出すころに人が着く所。そのまわりに、体の幅より離して count 体
-      const q = trail.ahead(loopDue.p, LOOP.lead, dir), spots = [];
+      //   fill：残りを落とすころには人は先へ進んでいるので、いま通っている前の周の点から数え直す
+      const q = trail.ahead(loopTry === 'fill' && loopNow ? loopNow.p : loopDue.p, LOOP.lead, dir), spots = [];
       if (q) for (const s of loopLandings(g.NAV.nodes, g.FIELD, q, c.pos)) {
         if (spots.length >= loopDue.count) break;
         if (spots.every(o => Math.hypot(o.n.x - s.n.x, o.n.z - s.n.z) >= LOOP.apart)) spots.push(s);
       }
-      root.__loopDebug?.push({ t: r1(z.t), at: [r1(c.pos.x), r1(c.pos.z)], q: q ? [r1(q.x), r1(q.y), r1(q.z)] : null, spots: spots.length });
+      root.__loopDebug?.push({ t: r1(z.t), at: [r1(c.pos.x), r1(c.pos.z)], q: q ? [r1(q.x), r1(q.y), r1(q.z)] : null, spots: spots.length, want: loopDue.count });
       const done = spots.length ? dropAt(g, spots) : 0;
       if (done) {
         stats.loopDrops += done;
         if (stats.loopLog.length < 24) stats.loopLog.push({ t: r1(z.t), at: [r1(c.pos.x), r1(c.pos.y), r1(c.pos.z)], to: spots.slice(0, done).map(s => [r1(s.n.x), r1(s.n.y), r1(s.n.z)]), n: done });
-        loopDue = null; root.__skyInternals?.Tt?.groan?.(.85, 0, false);
-      } else if (z.t > loopDue.until) { stats.loopMiss++; loopDue = null; }
+        const rest = loopTry === 'fill' ? loopDue.count - done : 0;
+        loopDue = rest > 0 && z.t < loopDue.until ? { ...loopDue, count: rest, part: true } : null;
+        root.__skyInternals?.Tt?.groan?.(.85, 0, false);
+      } else if (z.t > loopDue.until) { if (!loopDue.part) stats.loopMiss++; loopDue = null; }
     }
   }
   function step() {
@@ -320,7 +393,7 @@
     if (z.t < lastT) {
       dwell.reset(); nextAt = 0; wave = 0; stats.waves = stats.drops = stats.pulled = stats.dwellMax = 0;
       flight.reset(); refuges.reset(); base = landed = due = null; returnAt = 0; streak = 0; lastReturn = -1e9; stats.shortcuts = stats.returns = stats.returnDrops = stats.returnMiss = 0; stats.returnLog.length = 0;
-      trail.reset(); loopNow = loopDue = null; loopAt = 0; loopStreak = 0; lastLoop = -1e9; loopCheck = 0; stats.loops = stats.loopDrops = stats.loopMiss = 0; stats.loopFirst = -1; stats.loopLog.length = 0;
+      trail.reset(); loopNow = loopDue = null; loopAt = 0; loopStreak = 0; lastLoop = -1e9; loopCheck = 0; stats.loops = stats.loopDrops = stats.loopMiss = 0; stats.loopFirst = -1; stats.loopLog.length = 0; leader = null;
     }
     lastT = z.t;
     const canDrop = z.t <= (g.RUN_LEN || 120) - RULE.endGuard && !root.skyZombieSearch?.suppressSpawns?.();
@@ -355,6 +428,7 @@
     }, 500);
   }
   root.skyCampRush = { ...api, step, stats, get off() { return off; }, get returnOff() { return returnOff; }, get loopOff() { return loopOff; },
+    loopTry, lead: { stats: leadStats, get now() { return leader; } },
     // 輪の中か（先回り役・挟み撃ちが読む）。ahead(dt)：前の周の足あとの dt 秒先の点（無ければ null）
     loop: { get on() { return !loopOff && !!loopNow; }, get visits() { return loopNow ? loopNow.n : 0; },
       ahead(dt, dir) { return !loopOff && loopNow ? trail.ahead(loopNow.p, dt, dir || null) : null; } }, get placing() { return state.placing; } };

@@ -20,7 +20,7 @@
       const L = W[R.leg];
       if (c.pos.y < 7.3 && c.onGround) R.inPit++;
       c.yaw = yawTo(L.p[0] - c.pos.x, L.p[1] - c.pos.z);
-      keys({ KeyW: true, ShiftLeft: true });
+      keys({ KeyW: true, ShiftLeft: !window.__RUN });   // 既定は歩き（4.6 m/s）：Shift は「常にダッシュ」の逆。12/16 までの数字はこれ。__RUN で走る（6.0 m/s、人と同じ）
       if (c.onGround && (L.jump() || c.pos.y < 7.3)) jump();
       if (Math.hypot(L.p[0] - c.pos.x, L.p[1] - c.pos.z) < 1.2) { R.leg = (R.leg + 1) % 4; if (R.leg === 0) R.laps++; }
     },
