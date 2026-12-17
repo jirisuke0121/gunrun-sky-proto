@@ -23,6 +23,7 @@ const ONLY = (process.argv[2] || '').split(',').filter(Boolean), RUNS = +process
       const TR = window.__TR || 15; for (let r = 0; r < RUNS; r++) {
         const a = pts[0], b = pts[1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, ux = (b.x - a.x) / L, uz = (b.z - a.z) / L, off = sym() * .3 * NOISE;
         reset(a.x - uz * off, a.y + .02, a.z + ux * off, yawTo(ux, uz) + sym() * .175 * NOISE);
+        window.skyComboLinks?.restoreAll();   // 崩れる渡り板は毎回戻す（前の回で落ちたまま 9 秒待つのを数えない）
         const ahead = NOISE ? .4 + rnd() * 1.2 : .9, s0 = g.stats.falls || 0;
         const tr = []; let prevPos = null, ropeBest = 99, hookTry = 0, k = 1, last = 0, i = 0, yaw = c.yaw, tapK = null, jumped = false, hooked = false, slid = false, hookAir = false, zipLeft = false, reached = [], fail = null, devs = [], prevState = '';
         const turn = (t, rate) => { const d = Math.atan2(Math.sin(t - yaw), Math.cos(t - yaw)); yaw += Math.max(-rate, Math.min(rate, d)); };
