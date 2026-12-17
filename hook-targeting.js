@@ -8,7 +8,7 @@ globalThis.SkyHookAssist = {
       const dx = anchor[0] - player.pos.x, dy = anchor[1] - player.pos.y - player.eye, dz = anchor[2] - player.pos.z;
       const distance = Math.hypot(dx, dy, dz), point = project(anchor);
       let reason = null;
-      if (distance > settings.hookRange) reason = 'out_of_range';
+      if (distance > (globalThis.skyHookRange || settings.hookRange)) reason = 'out_of_range';  // 寺は temple-world.js の skyHookRange（12/18、45 m）
       else if (distance < 2.5) reason = 'too_close';
       else if (point.z < -1 || point.z > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1) reason = 'offscreen';
       else if (occluded(dx / distance, dy / distance, dz / distance, distance - 0.6)) reason = 'occluded';

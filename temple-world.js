@@ -11,6 +11,10 @@
   //   胴の柱を全部の面に・腰壁を柱と長押の壁に・取っ手の桁を縁の框（朱）と柱の頭の組物に・胴の頭の帯を木の色に（登れない壁に「朱の横木」を残さない）・四層の柱を 1 間の壁に・張り出しを根太と持ち送りの舞台に。
   //   ?pagodaBand=red で胴の頭の帯だけ朱のまま（見比べ用）。docs/TEMPLE_PAGODA_LOOK_2026-12-09.md
   const LOOKQ = k => (typeof location !== 'undefined' && new URLSearchParams(location.search).get(k)) || (typeof process !== 'undefined' && process.env && process.env['TEMPLE_' + k.replace(/[A-Z]/g, c => '_' + c).toUpperCase()]) || '';
+  // 12/18 フックの届く距離（本人「お寺のフック、どこからでも掴めるように。掴める範囲増やして」）：寺だけ 22 → 45 m。
+  //   設定の hookRange（ranked-rules.js の固定値 22）は変えず、狙いの判定（hook-targeting.js）と逃げ道の見積もり（make-page.cjs で差し替え）だけがこの値を読む。
+  //   45 m は引き寄せの打ち切り 3 秒（最大 18 m/s、弧の分も込み）で着ける上限。?templeHook=old（Node は TEMPLE_TEMPLE_HOOK=old）で前の 22 m。
+  if (typeof window !== 'undefined') window.skyHookRange = LOOKQ('templeHook') === 'old' ? null : 45;
   // 12/09 塔の登り（12/11 から既定。?pagodaClimb=0 で前、Node は TEMPLE_PAGODA_CLIMB=0）：切り欠きの縁に高欄（当たり）と、人だけ縁を直につかめない範囲。
   //   取っ手と道は temple-routes.js（同じ旗）。見た目は ?pagodaLook=1 と一組（旗が立てば LOOK も立つ）。docs/PAGODA_CLIMB_2026-12-09.md
   const CLIMB = ROUTES && LOOKQ('pagodaClimb') !== '0';

@@ -22,6 +22,8 @@ swap('window.finishSkyCanyon(window.__skyInternals)', 'window.finishSkyTemple(wi
 // 環境音と質感（temple-dress.js、このページだけ）。12/04：作り直すとこの行が消えていた（ページに手で足してあった）。
 const hashOf = f => require('node:crypto').createHash('sha1').update(fs.readFileSync(path.join(root, f))).digest('hex').slice(0, 10);
 swap('<script type="module">window.finishSkyTemple(window.__skyInternals)</script>\n', '<script type="module">window.finishSkyTemple(window.__skyInternals)</script>\n<script type="module" src="./temple-dress.js?v=' + hashOf('temple-dress.js') + '"></script>\n');
+// 12/18：寺はフックが 45 m まで届く（temple-world.js の skyHookRange）。逃げ道の見積もり（フックの辺）も同じ距離で数える。設定の U.hookRange は順位の固定値のまま。
+swap('if(a<2.5||a>U.hookRange||e.id===t)continue;', 'if(a<2.5||a>(window.skyHookRange||U.hookRange)||e.id===t)continue;');
 // 12/08：12/06 に temple.html へ手で足してあった「人だけつかめない縁と 3.25 m の上限」（temple-world.js の NO_GRAB・MAX_UP）を、作り直しで消えないようにここへ移した。
 swap('function Qa(n,t,e){if(t==="catch"&&!c.edgeJump)return;', 'function Qa(n,t,e){if(t==="catch"&&!c.edgeJump)return;if(c.state!=="ladder"&&c.state!=="hook"&&window.skyNoGrab){const lg=c.lastGround,mt=c._mT&&lg&&c._mT.x===lg.x&&c._mT.y===lg.y&&c._mT.z===lg.z?c._mT.top:-1e9;if(window.skyNoGrab(n.x,n.y,n.z,c.pos.y,Math.max(lg?lg.y:-1e9,mt)))return;if(lg)c._mT={x:lg.x,y:lg.y,z:lg.z,top:n.y}}/* 12/06：人だけつかめない縁と 3.25 m の上限（temple-world.js の NO_GRAB・MAX_UP）。乗り越えも対象（空中の乗り越えで 3.4 m 上がれた）。着地せずに続けてつかむときは、前につかんだ縁の高さを床として数える（1.15 m の段をよじ登る途中で 4.6 m をつかめた） */');
 // v19e：追手の「詰まった辺」の記録に、今の経路の網に無い辺の番号が残ると、次の経路計算で止まった（loop-chase で 1 回。lt.E[番号] が無い）。
