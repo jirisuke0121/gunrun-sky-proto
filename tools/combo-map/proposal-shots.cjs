@@ -1,5 +1,5 @@
 // 案の見え方を、遊ぶ視点で前後に並べて撮る（ゲームのファイルは変えない。ページの中に見た目だけの物を足して撮る）。docs/COMBO_PLAN_2026-12-17.md 12 章
-//   node tools/combo-map/proposal-shots.cjs <保存先> [port]
+//   node tools/combo-map/proposal-shots.cjs <保存先> [port]      TAG=bar1 QUERY='&combo=bar1' で試作の地図そのものを撮る・ONLY='[[名前,x,y,z,[dx,dz]],…]' で視点を替える
 // 案 A＝北の鉄棒 3 本（外周の北東の角 → 北の階段の北の奈落 → 東の倉の台）／案 C＝綱⑥の台と窓の台の間の板。当たり・経路は足していない（絵だけ）。
 const { open } = require('../temple/harness.cjs'); const fs = require('fs'); const dir = process.argv[2] || '/tmp/proposal-shots';
 const VIEWS = (process.env.ONLY ? JSON.parse(process.env.ONLY) : [   // [名前, x, y, z, 向き(dx,dz), 案]
@@ -9,7 +9,7 @@ const VIEWS = (process.env.ONLY ? JSON.parse(process.env.ONLY) : [   // [名前,
 ]);
 (async () => {
   fs.mkdirSync(dir, { recursive: true });
-  const { page, close } = await open({ page: 'index.html', port: +process.argv[3] || 9360, difficulty: 'normal', viewport: { width: 844, height: 390 } });
+  const { page, close } = await open({ page: 'index.html', query: process.env.QUERY || '', port: +process.argv[3] || 9360, difficulty: 'normal', viewport: { width: 844, height: 390 } });
   const shoot = async tag => { for (const v of VIEWS) {
     await page.evaluate(v => { const g = __game, c = g.P; g.setMode('play'); const yaw = Math.atan2(-v[4][0], -v[4][1]);
       g.placeAt({ x: v[1], y: v[2], z: v[3], yaw }); c.vel.set(0, 0, 0);
@@ -17,6 +17,7 @@ const VIEWS = (process.env.ONLY ? JSON.parse(process.env.ONLY) : [   // [名前,
       for (let i = 0; i < 40; i++) { const last = i >= 38; rr.render = last ? R.render : () => {}; rr.clear = last ? R.clear : () => {};   // 落ち着くまでは描かない（描くと遅い）。最後の 2 コマだけ描く
         g.GAME.spawnT = g.GAME.surgeT = 1e9; c.invuln = g.time + 99; for (const z of g.zombies) { z.dead = true; z.remove = true; } c.yaw = yaw; c.pitch = 0; c.vel.x = c.vel.z = 0; g.frameOnce(1 / 60); } }, v);
     await page.screenshot({ path: `${dir}/${v[0]}_${tag}.jpg`, type: 'jpeg', quality: 82 }); } };
+  if (process.env.TAG) { await shoot(process.env.TAG); await close(); return; }   // TAG=… QUERY=&combo=bar1：試作の切り替えを入れた地図をそのまま撮る（絵は足さない）
   await shoot('now');
   await page.evaluate(() => { const I = __skyInternals, G = I.Geom, scene = I.ue; const grp = new G.Group(); grp.name = 'proposal-preview'; scene.add(grp);
     const steel = new G.Standard({ color: 0x243c52, metalness: .65, roughness: .4 }), grip = new G.Standard({ color: 0xffaa35, emissive: 0x633509, roughness: .5 }), wood = new G.Standard({ color: 0x8ea4bd, roughness: .9 }), beam = new G.Standard({ color: 0x64513f, roughness: .9 });

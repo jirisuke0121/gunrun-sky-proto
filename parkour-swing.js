@@ -233,6 +233,8 @@ export function createSwing(sky, game, course) {
     if (active) {
       const a = active;
       a.age += dt;
+      // 試作（?combo=bar1／barline の鉄棒だけ）：ぶら下がっている間もフックの待ちを進める。ふだんは鉄棒・綱・取っ手・はしごの間、待ちは止まっている（本体の待ちの計算より前に、この step が処理を返すため）。
+      if (a.bar.tickHook && c.hookCD > 0) c.hookCD = Math.max(0, c.hookCD - dt);
       // Approach buffers and held/repeated inputs never release a grip. Only a
       // fresh press made while attached is consumed, at this exact swing phase.
       c.jumpBuf = 0;

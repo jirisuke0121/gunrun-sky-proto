@@ -303,6 +303,8 @@
        escape:[[15.5,0,-3.7],[12,0,-3.7],[12,0,-9]],
        returnVia:[12,0,-3.7],fallback:[15.5,-3.5,-10.2]},
     ];
+    // 連続技の試作の鉄棒（?combo=bar1／barline のときだけ。combo-links.js、docs/COMBO_PLAN_2026-12-17.md 13 章）
+    for(const b of window.SKY_COMBO_BARS?.bars||[])bars.push(b);for(const [f,t] of window.SKY_COMBO_BARS?.struts||[])strut(f,t);
     bars.push(...extraBars); // 新しいスポットの鉄棒。順位・スポット選択の対象（routes）には入れない
     window.skyOldTownSwingCourse={id:'oldtown-swing-escape-v1',oldTown:true,name:'旧市街の鉄棒と逃走分岐',bars,routes,spotRoutes:extraRoutes,supports,
       approach:routes[0].approach,approachYaw:routes[0].yaw,pad:routes[0].approach,exit:routes[0].exit,

@@ -1,7 +1,7 @@
 import { installMinimap } from './minimap.js?v=20261114-big-enemies-v1';
 import { installRunRecords } from './run-records.js?v=20261216-pounce-v4';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
-import { createSwing } from './parkour-swing.js?v=20261210-dodge-nocatch-v1';
+import { createSwing } from './parkour-swing.js?v=20261218-tickhook-v1';
 import { installRanking } from './ranking.js?v=20261204-temple-board-v1';
 import { createFlashbang } from './flashbang.js?v=20261207-shock-v1';
 import { installSkillDock } from './player-skills.js?v=20261113-viewport-v1';
