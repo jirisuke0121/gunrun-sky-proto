@@ -3,8 +3,12 @@
 // 1 本＝点の列。点の種類で操作を決める：jump＝縁で跳ぶ・高い所へ跳び上がる／drop＝跳ばずに降りる／bar＝跳んで鉄棒・綱をつかみ、前へ振れたら離す／
 // zip＝ジップの端で跳ぶ／hook＝いちばん近いフックの的が有効なとき（ゲームと同じ判定）に引く／land＝着地を待つ（5 m 以内）／door＝扉の真ん中を通る／wall＝壁走り／window＝窓へ跳ぶ／hang＝取っ手へ跳ぶ／slide＝しゃがんで滑る。
 // red（赤回避）は追手が要るので走者では押さない：次の点へ置き直して続きを測る（赤回避で届くかは tools/red-reach.cjs の結果で見る）。
+// 判定（12/18 その 6）：仕掛けの点（bar・slide・zip・zipoff・hook・wall・hang）は、その仕掛けの状態に入らないと「使った」と数えない。仕掛けを使わずに次の点へ着いた回は
+// 「技を飛ばして着いた」として完走と分けて数える（前は完走に入れていた）。赤回避を置き直した本は、表示に「赤回避は置き直し」と出す。
+// PLAIN=1：技なしの走者＝走る・跳ぶ・よじ登るだけ（フック・しゃがみを押さない）。仕掛けの状態に 1 度も入らずに最後の点へ着いた回を数える（物を足す前後で比べる。増えたら関所が消えている）。
 // ばらつき：始めの横ずれ ±0.3 m（細い梁から始める物があるので）・向き ±10°・踏み切り 縁の 0.4〜1.6 m 手前。位置の書き換えは始めと赤回避だけ。
 const { open } = require('../temple/harness.cjs'); const fs = require('fs');
+const PLAIN = process.env.PLAIN === '1';
 const ONLY = (process.argv[2] || '').split(',').filter(Boolean), RUNS = +process.argv[3] || 24, NOISE = +(process.argv[4] ?? 1), PORT = +process.argv[5] || 9310;
 (async () => {
   const ALL = JSON.parse(fs.readFileSync(__dirname + '/combos.json', 'utf8')).filter(p => (!ONLY.length || ONLY.includes(p.id)) && (p.q || '') === (process.env.QUERY || ''));
@@ -13,7 +17,7 @@ const ONLY = (process.argv[2] || '').split(',').filter(Boolean), RUNS = +process
   const out = {};
   for (const P of ALL) {
     if (process.env.TR) await page.evaluate(n => { window.__TR = n; }, +process.env.TR);
-    out[P.id] = await page.evaluate(({ P, RUNS, NOISE }) => {
+    out[P.id] = await page.evaluate(({ P, RUNS, NOISE, PLAIN }) => {
       const { g, c, K, yawTo, reset, quiet, jump, floorAt } = F; const U = __skyInternals.U;
       const key = t => { for (const o of [window, document]) o.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true })); };
       const HA = __skyInternals.hookAssist(); const H = g.HOOKS.map(h => { const p = h.position || h.pos || h.p || h; return { h, x: p.x ?? p[0], y: p.y ?? p[1], z: p.z ?? p[2] }; });
@@ -25,13 +29,14 @@ const ONLY = (process.argv[2] || '').split(',').filter(Boolean), RUNS = +process
         reset(a.x - uz * off, a.y + .02, a.z + ux * off, yawTo(ux, uz) + sym() * .175 * NOISE);
         window.skyComboLinks?.restoreAll();   // 崩れる渡り板は毎回戻す（前の回で落ちたまま 9 秒待つのを数えない）
         const ahead = NOISE ? .4 + rnd() * 1.2 : .9, s0 = g.stats.falls || 0;
-        const tr = []; let prevPos = null, ropeBest = 99, hookTry = 0, k = 1, last = 0, i = 0, yaw = c.yaw, tapK = null, jumped = false, hooked = false, slid = false, hookAir = false, zipLeft = false, reached = [], fail = null, devs = [], prevState = '';
+        const tr = []; let prevPos = null, ropeBest = 99, hookTry = 0, k = 1, last = 0, i = 0, yaw = c.yaw, tapK = null, jumped = false, hooked = false, slid = false, hookAir = false, zipLeft = false, reached = [], fail = null, devs = [], prevState = '', skipped = [], placed = 0;
+        const DEV = ['bar', 'slide', 'zip', 'zipoff', 'hook', 'wall', 'hang'];
         const turn = (t, rate) => { const d = Math.atan2(Math.sin(t - yaw), Math.cos(t - yaw)); yaw += Math.max(-rate, Math.min(rate, d)); };
         const tap = () => { if (tapK == null) { key('keydown'); tapK = 3; } };
         for (; i < 60 * 40 && k < pts.length; i++) {
           quiet(); const t = pts[k], st = c.state, dx = t.x - c.pos.x, dz = t.z - c.pos.z, d = Math.hypot(dx, dz), dy = t.y - c.pos.y;
           if (st !== prevState && st !== 'normal') devs.push(st); prevState = st;
-          if (t.k === 'red') { const n = pts[k + 1] || t; reached.push([k, +(i / 60).toFixed(1), 'red']); k++; if (n) { c.pos.set(n.x, n.y + .05, n.z); c.vel.set(0, 0, 0); c.onGround = true; c.state = 'normal'; reached.push([k, +(i / 60).toFixed(1), 'placed']); k++; last = i; } continue; }
+          if (t.k === 'red') { const n = pts[k + 1] || t; reached.push([k, +(i / 60).toFixed(1), 'red']); k++; if (n) { c.pos.set(n.x, n.y + .05, n.z); c.vel.set(0, 0, 0); c.onGround = true; c.state = 'normal'; reached.push([k, +(i / 60).toFixed(1), 'placed']); k++; last = i; placed++; } continue; }
           K.KeyW = !(st === 'slide' && (t.k === 'slide' || t.k === 'land')) && st !== 'hook' && !(hookAir && !c.onGround); if (c.onGround && st !== 'hook') hookAir = false; if (st === 'hook') hookAir = true; K.ShiftLeft = false;   // 斜面を滑っている間（post-plays.js と同じ）と、フックで引かれて着地するまでは前を離す
           if (st === 'swing' || window.skyRopeStations?.current?.()) { const A = window.skySwing.active, R = window.skyRopeStations?.current?.();
             if (A && A.angle >= .7 && A.omega > 1.1) tap();
@@ -41,7 +46,7 @@ const ONLY = (process.argv[2] || '').split(',').filter(Boolean), RUNS = +process
           else if (st === 'ledge') { if (i % 20 === 5) jump(); }
           else if (st === 'normal' || st === 'slide') {
             turn(yawTo(dx, dz), c.onGround ? .2 : .06);
-            const kind = t.k;
+            const kind = PLAIN ? (t.k === 'run' || t.k === 'drop' || t.k === 'land' || t.k === 'door' ? t.k : 'jump') : t.k;
             if (c.onGround) {
               const noFloor = floorAt(c.pos.x + Math.sin(-yaw) * -1 * 0 + -Math.sin(yaw) * ahead, c.pos.z - Math.cos(yaw) * ahead, c.pos.y, .5) == null;
               const up = dy > .55 && d < 2.6;
@@ -51,7 +56,7 @@ const ONLY = (process.argv[2] || '').split(',').filter(Boolean), RUNS = +process
               else if (kind === 'zip' && d < 1.8) jump();
               if (kind === 'slide' && !slid && st === 'normal' && d < 1.6) { const n = pts[k + 1] || t; yaw = yawTo(n.x - t.x, n.z - t.z); c.yaw = yaw; c.crouchPressed = true; slid = true; }   // 滑り出しの点で、次の点へ向いてしゃがむ
             } else if (kind === 'hang' && Math.abs(c.vel.y) < .3 && i % 20 === 5) jump();
-            if (kind === 'hook' && !hooked) { const hk = H.slice().sort((p, q) => Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z) - Math.hypot(q.x - t.x, q.y - t.y, q.z - t.z))[0];
+            if (kind === 'hook' && !hooked && !PLAIN) { const hk = H.slice().sort((p, q) => Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z) - Math.hypot(q.x - t.x, q.y - t.y, q.z - t.z))[0];
               if (hk && i % 4 === 0 && (!t.near || Math.hypot(hk.x - c.pos.x, hk.z - c.pos.z) <= t.near)) { const y0 = c.yaw, p0 = c.pitch; c.yaw = yawTo(hk.x - c.pos.x, hk.z - c.pos.z); c.pitch = Math.atan2(hk.y - c.pos.y - 1.6, Math.hypot(hk.x - c.pos.x, hk.z - c.pos.z));
                 g.frameOnce(0); if (HA.valid(hk.h)) { c.hookPick = hk.h; c.hookPressed = true; yaw = c.yaw; hookTry++; } else { c.yaw = y0; c.pitch = p0; } } }
           }
@@ -59,21 +64,24 @@ const ONLY = (process.argv[2] || '').split(',').filter(Boolean), RUNS = +process
           if (tapK != null && --tapK <= 0) { key('keyup'); tapK = null; }
           // 着いたか：この点か、先の点（飛ばしてもよい）
           const devOk = { bar: ['swing'], slide: ['slide'], zip: ['zip'], hook: ['hook'], wall: ['wallrun'], hang: ['ledge'] };
-          for (let j = Math.min(pts.length - 1, k + 1); j >= k; j--) { const q = pts[j], dd = Math.hypot(q.x - c.pos.x, q.z - c.pos.z), yy = Math.abs(q.y - c.pos.y);
-            const onRope = !!window.skyRopeStations?.current?.(); const ok = q.k === 'zipoff' ? zipLeft && c.state !== 'zip' : devOk[q.k] ? (devOk[q.k].includes(c.state) || (q.k === 'bar' && onRope)) && dd < (q.k === 'slide' ? 3 : 8) : dd < (q.k === 'door' ? .45 : q.k === 'land' ? 5 : 2.2) && yy < 1.2 && c.onGround;
-            if (ok) { reached.push([j, +(i / 60).toFixed(1)]); k = j + 1; last = i; jumped = false; hooked = j < pts.length - 1 && pts[j + 1].k === 'hook' ? false : hooked; if (pts[j + 1]?.k === 'hook') hooked = false; slid = false; zipLeft = false; ropeBest = 99; break; } }
+          for (const j of (PLAIN ? pts.map((_, n) => n).filter(n => n >= k).reverse() : [k, k + 1].filter(n => n < pts.length))) { /* 今の点を先に見る（先の点を先に見ると、同じ仕掛けの 2 つめで 1 つめを飛ばしたことになる） */ const q = pts[j], dd = Math.hypot(q.x - c.pos.x, q.z - c.pos.z), yy = Math.abs(q.y - c.pos.y);
+            const onRope = !!window.skyRopeStations?.current?.(); const onHang = !!window.skyLedgeHang?.active?.(); const posOk = dd < (q.k === 'door' ? .45 : q.k === 'land' ? 5 : 2.2) && yy < 1.2 && c.onGround; const ok = PLAIN ? posOk : q.k === 'zipoff' ? zipLeft && c.state !== 'zip' : devOk[q.k] ? (devOk[q.k].includes(c.state) || (q.k === 'bar' && onRope) || (q.k === 'hang' && onHang)) && (q.k === 'hang' ? dd < 1.5 && yy < 1.6 : dd < (q.k === 'slide' ? 3 : 8)) : dd < (q.k === 'door' ? .45 : q.k === 'land' ? 5 : 2.2) && yy < 1.2 && c.onGround;
+            if (ok) { if (!PLAIN && j > k && DEV.includes(pts[k].k)) skipped.push(k); reached.push([j, +(i / 60).toFixed(1)]); k = j + 1; last = i; jumped = false; hooked = j < pts.length - 1 && pts[j + 1].k === 'hook' ? false : hooked; if (pts[j + 1]?.k === 'hook') hooked = false; slid = false; zipLeft = false; ropeBest = 99; break; } }
           if ((g.stats.falls || 0) > s0) { fail = '落下'; break; }
           if (i - last > 60 * 11) { fail = '止まった'; break; }
         }
         if (tapK != null) key('keyup'); for (const q of Object.keys(K)) K[q] = false;
-        res.push({ ok: k >= pts.length, k, sec: +(i / 60).toFixed(1), fail, at: [c.pos.x, c.pos.y, c.pos.z].map(v => +v.toFixed(1)), state: c.state, devs: [...new Set(devs)], reached, tr: r === 0 ? tr : undefined });
+        const used = [...new Set(devs)].filter(d => d !== 'ledge'); res.push({ ok: k >= pts.length && !skipped.length, arrived: k >= pts.length, skipped, placed, plain: k >= pts.length && !used.length, k, sec: +(i / 60).toFixed(1), fail, at: [c.pos.x, c.pos.y, c.pos.z].map(v => +v.toFixed(1)), state: c.state, devs: [...new Set(devs)], reached, tr: r === 0 ? tr : undefined });
       }
       return res;
-    }, { P, RUNS, NOISE });
-    const R = out[P.id], ok = R.filter(r => r.ok).length, by = {};
-    for (const r of R) if (!r.ok) { const key = (r.k) + ' ' + P.pts[r.k]?.[3]; (by[key] = by[key] || []).push(r.fail + '@' + r.at.join(',') + ' ' + r.state); }
+    }, { P, RUNS, NOISE, PLAIN });
+    const R = out[P.id], ok = R.filter(r => r.ok).length, by = {}, sk = {};
+    for (const r of R) for (const k of r.skipped) sk[P.pts[k][3]] = (sk[P.pts[k][3]] || 0) + 1;
+    for (const r of R) if (!r.arrived) { const key = (r.k) + ' ' + P.pts[r.k]?.[3]; (by[key] = by[key] || []).push(r.fail + '@' + r.at.join(',') + ' ' + r.state); }
     const secs = R.filter(r => r.ok).map(r => r.sec).sort((a, b) => a - b);
-    console.log(P.id, P.name, '完走', ok + '/' + R.length, secs.length ? '秒 ' + secs[0] + '〜' + secs.at(-1) : '');
+    if (PLAIN) console.log(P.id, P.name, '技なしで最後の点に着いた', R.filter(r => r.plain).length + '/' + R.length, '（仕掛けに入って着いた ' + R.filter(r => r.arrived && !r.plain).length + '）');
+    else console.log(P.id, P.name, '技を全部使って完走', ok + '/' + R.length, secs.length ? '秒 ' + secs[0] + '〜' + secs.at(-1) : '', '・技を飛ばして着いた', R.filter(r => r.arrived && !r.ok).length, R[0].placed ? '・赤回避は置き直し（未測定）' : '');
+    for (const [k, v] of Object.entries(sk)) console.log('   飛ばした技 →', k, '×' + v);
     for (const [k, v] of Object.entries(by)) console.log('   切れた →', k, '×' + v.length, v.slice(0, 3).join(' | '));
   }
   fs.writeFileSync(process.env.OUT || '/tmp/combo-run.json', JSON.stringify(out)); await close();
