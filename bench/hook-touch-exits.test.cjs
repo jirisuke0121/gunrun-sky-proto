@@ -49,7 +49,7 @@ for (const file of ['index.html']) {
   const html = fs.readFileSync(file, 'utf8');
   assert.ok(html.includes('getSkyHookAssist().pick(x,y)'));
   assert.ok(html.includes('hook:G_(__CX(n),__CY(n)),moved:0'));
-  assert.ok(html.includes('&&yd(t.x,t.y,t.hook)'));
+  assert.ok(html.includes('&&yd(t.x,t.y,t.hook,n.pointerId===Ot.id)'));   // 12/19：4 つ目＝左のスティックの指か（docs/PERF_CONTROLS_2026-12-19.md）
   assert.ok(html.includes('Math.max(t.moved,Math.hypot(__CX(n)-t.x,__CY(n)-t.y))<28'));
 }
 
