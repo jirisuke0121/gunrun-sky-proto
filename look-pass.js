@@ -73,9 +73,14 @@
   // bases, big walls), PLASTER between dark TIMBER frames (the houses) and WOOD (what people added later: decks and
   // walkways). The plaster is one warm, light family; districts differ by a gentle shift, not by unrelated hues, so the
   // yellow / orange route cues are the only saturated colours on screen. (Before: 0xc0635c 0xd58f50 0xd9b765 0x93a672 0x74a3a4 0xd2c6a8.)
+  // 12/19 (?town19=0 = before, docs/TOWN_LOOK_2026-12-19.md): the night read as an ice-and-candy toy town (royal blue roofs, pink
+  // walls and pink stairs, ice-white plaster), the streets were as bright as the roofs (no height in the picture) and the central
+  // roof was a grey slab. Colour only: the night colour of the faces, stone stairs, one plaster tone, a haze on what lies far below
+  // the eye and a sundial laid into the central roof. No mesh, light, texture or draw call.
+  const TOWN19 = params.get('town19') !== '0' && params.get('townLook') !== '0' && params.get('walls') !== 'plain';
   const WALL_HEX = params.get('walls') === 'plain'
     ? { rose: 0xc0635c, terracotta: 0xd58f50, ochre: 0xd9b765, sage: 0x93a672, teal: 0x74a3a4, stone: 0xd2c6a8 }
-    : { rose: 0xd2988c, terracotta: 0xd8aa7c, ochre: 0xdcc48c, sage: 0xc4c39a, teal: 0xe6dac4, stone: 0xcbbba6 }; // 'teal' is now a pale cream (the names are kept for the district table)
+    : { rose: TOWN19 ? 0xcb9d80 : 0xd2988c, terracotta: 0xd8aa7c, ochre: 0xdcc48c, sage: 0xc4c39a, teal: 0xe6dac4, stone: 0xcbbba6 }; // 'teal' is now a pale cream (the names are kept for the district table)
   const WOOD_TINT = 0x8ea4bd, WOOD_HEX = 0x8f6a49; // the blue-grey decks and pads of the map data become timber
   // Plaster choices per district (first listed colour is the district's signature), centre mixes all.
   const DISTRICT_WALLS = {
@@ -91,6 +96,7 @@
   // The yellow crates (the first step of each stack) stay yellow: that is the cue colour. ?walls=plain keeps the old colours.
   const HOUSE_TINTS = params.get('walls') === 'plain' ? new Set() : new Set([0xb5604a, 0x8f4a3a]);
   const CRATE_WOOD = params.get('walls') === 'plain' ? {} : { 0x5f9c6c: 0xa5805a, 0xc2624e: 0x8f6a49, 0x5b88c2: 0x74573f };
+  const STEP_STONE = 0xb4a999; // 12/19: the risers of stone stairs (they took the plaster of the house they lean on: pink stairs)
   const BOARD_WOOD = 0x8f6a49, HOUSE_TOP = 0xc9bda4; // thin tinted panels (under 0.35 m); the flat top of a recoloured wall (pale stone)
   const hash = (n) => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
   const sizeOf = (b) => [b.maxX - b.minX, b.maxY - b.minY, b.maxZ - b.minZ];
@@ -162,6 +168,22 @@
         if (overlap(b.minX, b.maxX, o.minX - m, o.maxX + m) > 0 && overlap(b.minY, b.maxY, o.minY - m, o.maxY + m) > 0 && overlap(b.minZ, b.maxZ, o.minZ - m, o.maxZ + m) > 0) { entry.cluster = other.cluster; break; }
       }
     }
+    // 12/19 stone stairs: a run of narrow beams, each a step higher than the one beside it. They are stone, not the plaster
+    // of the building they touch (and get no timber frame painted on their risers).
+    if (TOWN19) {
+      const stepColour = new Color().set(STEP_STONE);
+      const beams = boxes.filter(entry => entry.role === 'wall' && entry.box.type === 'beam' && Math.min(entry.box.maxX - entry.box.minX, entry.box.maxZ - entry.box.minZ) < .9);
+      for (const entry of beams) {
+        const b = entry.box;
+        for (const other of near(entry, .1)) {
+          const o = other.box; if (other.role !== 'wall' || o.type !== 'beam') continue;
+          const rise = Math.abs(b.maxY - o.maxY); if (rise < .12 || rise > .5) continue;
+          const alongX = (Math.abs(b.maxX - o.minX) < .04 || Math.abs(b.minX - o.maxX) < .04) && Math.abs(b.minZ - o.minZ) < .06 && Math.abs(b.maxZ - o.maxZ) < .06;
+          const alongZ = (Math.abs(b.maxZ - o.minZ) < .04 || Math.abs(b.minZ - o.maxZ) < .04) && Math.abs(b.minX - o.minX) < .06 && Math.abs(b.maxX - o.maxX) < .06;
+          if (alongX || alongZ) { entry.step = stepColour; break; }
+        }
+      }
+    }
     // Neighbouring buildings must not share a colour: assign in a stable order, avoiding used ones.
     for (const cluster of clusters) for (const entry of cluster.boxes) for (const other of near(entry, .3))
       if (other.cluster && other.cluster !== cluster) { cluster.neighbours.add(other.cluster); other.cluster.neighbours.add(cluster); }
@@ -220,7 +242,7 @@
     const houseTop = colour(HOUSE_TOP);
     let sameColour = 0;
     for (const cluster of clusters) for (const other of cluster.neighbours) if (other.id > cluster.id && other.name === cluster.name) sameColour++;
-    return { entries: boxes, grid, key, cell, clusters, sameColour, houseTop, extraWalls: houses.length, extraWood: boxes.filter(entry => entry.wood).length, slateTop: colour(SLATE_TOP), slateSide: colour(SLATE_SIDE), cx, cz, hx, hz };
+    return { entries: boxes, grid, key, cell, clusters, sameColour, steps: boxes.filter(entry => entry.step).length, houseTop, extraWalls: houses.length, extraWood: boxes.filter(entry => entry.wood).length, slateTop: colour(SLATE_TOP), slateSide: colour(SLATE_SIDE), cx, cz, hx, hz };
   }
 
   // The box whose face the vertex lies on (first match), or null when the vertex belongs to something else.
@@ -256,6 +278,7 @@
       if (!entry) continue;
       if (entry.role === 'roof') groups[i] = 'roof'; // stepped roof boxes are stacked and coplanar: any roof box will do
       else if (entry.wood) groups[i] = 'w' + entry.box.tint; // boxes of one tint share a colour, so a corner shared by two stacked crates is fine
+      else if (entry.step) groups[i] = 'step';
       else if (entry.cluster) groups[i] = 'c' + entry.cluster.id;
       else continue;
       owners[i] = entry;
@@ -276,6 +299,7 @@
         out[i * 4] = entry.wood.r; out[i * 4 + 1] = entry.wood.g; out[i * 4 + 2] = entry.wood.b; out[i * 4 + 3] = 2; hits++; continue;
       }
       else if (entry.role === 'house' && up > .5) { c = town.houseTop; shade = .96 + .08 * hash(entry.index * 29 + 7); } // the top of a recoloured wall would keep the red of its material
+      else if (entry.step) { if (Math.abs(up) >= .5) continue; c = entry.step; shade = .93 + .12 * hash(entry.index * 29 + 7); } // risers and cheeks; the tread stays paving
       else if (Math.abs(up) < .5) {
         c = debug ? entry.cluster.debug : entry.cluster.colour; shade = .96 + .08 * hash(entry.index * 29 + 7);
         // painted plinth and cornice bands (colour only) on walls taller than a storey
@@ -351,7 +375,20 @@
   // every painted face leans to moonlight - bluer, a fifth of its colour taken out, the SAME brightness (the weights below
   // sum to .9975), so nothing a runner stands on gets darker. Route cues and anything vivid keep their colour.
   const TOWN_LOOK14 = params.get('townLook') !== '0'; // 12/14: night colour, deeper foot shade and eave shade on plaster walls (docs/TOWN_LOOK_2026-12-14.md)
-  const TOWN_NIGHT_GLSL = !TOWN_LOOK14 ? '' : `
+  // 12/19 (?town19=0 = the 12/14 night): the night light itself is blue (hemisphere 0xaab6ec), and the 12/14 colour pushed the
+  // faces bluer on top of it: slate roofs came out royal blue, clay plaster pink and pale plaster ice white. Now the faces lose
+  // most of their COLOUR at night (it comes back with the sun) and lean a little the other way, so the blue light gives
+  // moonlit stone: silver plaster, charcoal slate. Already-cool faces (slate, grey-blue stone) lose more. Same brightness
+  // (both tints keep the luma of the weights below within 1%), cues and anything vivid untouched.
+  const TOWN_NIGHT_GLSL = !TOWN_LOOK14 ? '' : TOWN19 ? `
+        if (townNight > 0.001) {
+          float nSat = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+          float nCue = smoothstep(.40, .52, nSat);
+          float nl = dot(diffuseColor.rgb, vec3(.3, .55, .15));
+          float nCool = smoothstep(-.01, .06, diffuseColor.b - diffuseColor.r);
+          vec3 moon = (vec3(nl) + (diffuseColor.rgb - vec3(nl)) * mix(.42, .26, nCool)) * mix(vec3(1.06, 1.01, .84), vec3(1.14, 1.0, .72), nCool);
+          diffuseColor.rgb = mix(diffuseColor.rgb, moon, townNight * .9 * (1.0 - nCue));
+        }` : `
         if (townNight > 0.001) {
           float nSat = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
           float nCue = smoothstep(.40, .52, nSat); // plaster and wood (warm, but soft) take the moonlight; the yellow / orange cues and signs do not
@@ -498,6 +535,25 @@
             float stoneTone = .90 + .20 * fract(slabTone + isCut * step(.5, across) * .41);
             diffuseColor.rgb *= mix(1.0, stoneTone * (1.0 - .17 * cutLine * groundLod), paving);
             #endif
+            ${TOWN19 ? `// 12/19 the sundial of the central roof (brightness only, never brighter: the paving is near white). The roof was
+            // one grey slab with a dark cross (the trenches). The cross is now the cardinal lines of a dial laid into the paving:
+            // an inner ring, a ring through the ends of the north-south trench (8.6 m), a ring through the ends of the east-west
+            // trench (11 m), wedge-shaped flags between the rings and twelve hour marks in the outer band.
+            if (abs(vTownPos.y - 8.0) < .12 && abs(vTownPos.x) < 14.05 && abs(vTownPos.z) < 14.05) {
+              vec2 dialD = vTownPos.xz - vec2(0., 2.5);
+              float dialR = length(dialD), dialA = atan(dialD.y, dialD.x), dialFw = fwidth(dialR) + 1e-4;
+              float ringLine = max(max(1.0 - smoothstep(.22, .22 + dialFw, abs(dialR - 5.0)), 1.0 - smoothstep(.26, .26 + dialFw, abs(dialR - 8.6))), 1.0 - smoothstep(.32, .32 + dialFw, abs(dialR - 11.0)));
+              float inBand = step(5.0, dialR) * step(dialR, 11.0), outer = step(8.6, dialR);
+              float wedges = mix(24.0, 12.0, outer), wa = dialA / 6.2831853 * wedges;
+              float toRay = (.5 - abs(fract(wa) - .5)) / wedges * 6.2831853 * dialR;                  // metres to the nearest radial joint
+              float rayLine = (1.0 - smoothstep(.022, .022 + dialFw, toRay)) * inBand;
+              float wedgeTone = mix(1.0, (.84 + .16 * plasterHash(vec2(floor(wa), 3.0 + outer))) * mix(1.0, .93, outer), inBand);
+              float hourAt = (.5 - abs(fract(dialA / 6.2831853 * 12.0 + .5) - .5)) / 12.0 * 6.2831853 * dialR; // metres to the nearest hour line (the middle of an outer wedge)
+              float hour = (1.0 - smoothstep(.21, .21 + dialFw, hourAt)) * smoothstep(9.2, 9.25, dialR) * (1.0 - smoothstep(10.4, 10.45, dialR));
+              float hub = 1.0 - smoothstep(4.83, 4.9, dialR);
+              float dial = wedgeTone * (1.0 - .40 * max(ringLine, hour)) * (1.0 - .22 * rayLine * groundLod) * (1.0 - .10 * hub);
+              diffuseColor.rgb *= mix(1.0, dial, paving);
+            }` : ''}
             // Floorboards on the dark warm floors (indoors): each board its own tone, thin joints. Brightness only.
             float wood = (1.0 - smoothstep(.035, .075, floorLuma)) * step(diffuseColor.b * 1.3, diffuseColor.r) * step(diffuseColor.g * .9, diffuseColor.r); // only the really dark warm floors, never paving in shade
             vec2 board = vec2(ground.x / 2.6 + floor(ground.y / .32) * .37, ground.y / .32);
@@ -531,9 +587,17 @@
         }
         ${TOWN_NIGHT_GLSL}
         ${SUNLIT_GLSL}`);
+      // 12/19 height in the picture: what lies far BELOW the eye and low in the town sinks into the haze (the fog colour:
+      // indigo at night, lilac at dawn). From a roof the streets fall away; standing in the street nothing changes (the haze
+      // needs 3.5 m of drop to start), and the roofs never take it (it ends at 9 m), so a wide shot from the sky keeps the
+      // roofs clear above hazy streets. Two smoothsteps and a mix per fragment; chasers and props are not hazed (they stand out).
+      if (TOWN19) shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', `#include <fog_fragment>
+        #ifdef USE_FOG
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * vec3(.80, .82, .92), .52 * smoothstep(3.5, 13.0, cameraPosition.y - vTownPos.y) * (1.0 - smoothstep(1.0, 9.0, vTownPos.y)));
+        #endif`);
     };
     const keyBefore = material.customProgramCacheKey.bind(material);
-    clone.customProgramCacheKey = () => keyBefore() + '|town-palette-v14' + (TOWN_NIGHT_GLSL ? '-night' : '') + (MASONRY ? '-masonry' : '');
+    clone.customProgramCacheKey = () => keyBefore() + '|town-palette-v15' + (TOWN_NIGHT_GLSL ? '-night' : '') + (TOWN19 ? '-t19' : '') + (MASONRY ? '-masonry' : '');
   }
 
   // Every vertex of a deck mesh gets the wood colour; alpha 2 tells the shader "wood" (0 = untouched, 0..1 = plaster).
@@ -639,7 +703,7 @@
       if (tile) tiles++;
     }
     for (const original of replaced) original.dispose(); // free the old GPU copies
-    return { tinted, recoloured, tiles, loose: loose.size, wood: woodMeshes, extraWalls: town?.extraWalls ?? 0, extraWood: town?.extraWood ?? 0, looseBoards, looseCrates, buildings: town?.clusters.length ?? 0, sameColour: town?.sameColour ?? 0 };
+    return { tinted, recoloured, tiles, loose: loose.size, wood: woodMeshes, extraWalls: town?.extraWalls ?? 0, extraWood: town?.extraWood ?? 0, looseBoards, looseCrates, buildings: town?.clusters.length ?? 0, sameColour: town?.sameColour ?? 0, steps: town?.steps ?? 0 };
   }
 
   let tries = 0;
@@ -653,7 +717,7 @@
       window.skyDawnClock?.refresh?.(); // the sky above is the plain dawn; during a run the dawn clock owns it (it also notices by itself)
       const world = window.skyLook === 'sky' ? { tinted: 0 }
         : tintWorld(game, window.skyLook === 'town' ? 'town' : window.skyLook === 'townDebug' ? 'debug' : null);
-      window.skyLookInfo = { tinted: world.tinted, recoloured: world.recoloured ?? 0, tileMeshes: world.tiles ?? 0, buildings: world.buildings ?? 0, loose: world.loose ?? 0, wood: world.wood ?? 0, extraWalls: world.extraWalls ?? 0, extraWood: world.extraWood ?? 0, looseBoards: world.looseBoards ?? 0, looseCrates: world.looseCrates ?? 0, masonry: MASONRY, sameColourNeighbours: world.sameColour ?? 0 };
+      window.skyLookInfo = { tinted: world.tinted, recoloured: world.recoloured ?? 0, tileMeshes: world.tiles ?? 0, buildings: world.buildings ?? 0, loose: world.loose ?? 0, wood: world.wood ?? 0, extraWalls: world.extraWalls ?? 0, extraWood: world.extraWood ?? 0, looseBoards: world.looseBoards ?? 0, looseCrates: world.looseCrates ?? 0, masonry: MASONRY, sameColourNeighbours: world.sameColour ?? 0, town19: TOWN19, steps: world.steps ?? 0 };
       document.body.dataset.skyLook = window.skyLook;
     } catch (error) { console.warn('look pass skipped', error); }
   }, 200);
