@@ -29,7 +29,7 @@
     'cam', 'camera', 'cameraTrial', 'hangCam', 'fixedDistance', 'fixedPitch', 'fixedYaw',
     // 案内・初回・計測
     'controlsGuide', 'onboarding', 'firstGuide', 'namegate', 'guidedEntry', 'learned', 'redWhy',
-    'perf', 'renderIdle', 'lateBatch', 'nomerge', 'homeWarm',
+    'perf', 'renderIdle', 'lateBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers',
   ]);
   const RULE = Object.freeze([
     // 旧市街の地形の足し引き
@@ -49,6 +49,7 @@
     'shumokubar', 'slabbase', 'smallhalls', 'stairs', 'startpagoda', 'strictspawn', 'toripost9', 'toro3', 'v7', 'wallne', 'wide', 'zushi0',
     // 人の動き・取っ手・着地
     'hang', 'hangChase', 'hangLatch', 'hangNext', 'kickCap', 'landAssist', 'airTrick', 'autoJump', 'zombieVault',
+    'hookTapAny',   // 12/19 印が出ている間は、どこをタップしてもその支点へ掛ける（docs/PERF_CONTROLS_2026-12-19.md）
     // 追手・出現・出来事
     'campRush', 'returnRush', 'loopRush', 'loopTry', 'bossFall', 'spawnValve', 'zombieGaps', 'squeezeAim', 'boss', 'dogModel', 'random_start', 'start', 'start_spot', 'paraglider',
     // かわし

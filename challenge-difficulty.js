@@ -96,6 +96,16 @@
     }
     keys[i] = key; values[i] = value;
   }
+  // Everything the per-edge costs read (see escapeLead). A different key, or different cost functions, empties the
+  // price tables; leadWarm then starts over.
+  function leadFresh(B, enemyCost, playerCost) {
+    const U = game.U, frame = (window.skyIndoorAccess?.revision ?? 0) + ':' + active + ':' + !!window.skyPracticeMode + ':' +
+      !!game.z.mission + ':' + U.sprintSpeed + ':' + U.gravity + ':' + U.ladderSpeed + ':' + U.mantleReach + ':' + U.jumpVel + ':' + U.zombieSpeed;
+    if (B.frame !== frame || B.enemyCost !== enemyCost || B.playerCost !== playerCost) {
+      B.enemy.fill(NaN); B.player.fill(NaN); B.baseKey = null;
+      B.frame = frame; B.enemyCost = enemyCost; B.playerCost = playerCost; B.warmAt = 0;
+    }
+  }
   const ladderExits = new WeakMap();
   function usableLadder(edge) {
     if (!edge.ladder) return false;
@@ -278,12 +288,7 @@
       // indoor rooms. Until 2026-12-04 this also held the game time, so every squeeze attempt priced every edge
       // again (83,000 on the temple map, about half of an attempt). No cost reads the time: pursuitCost uses the
       // tier's top speed, not the ramp, and the fallbacks read only these settings (docs/TEMPLE_PERF_2026-12-04.md).
-      const U = game.U, frame = (window.skyIndoorAccess?.revision ?? 0) + ':' + active + ':' + !!window.skyPracticeMode + ':' +
-        !!game.z.mission + ':' + U.sprintSpeed + ':' + U.gravity + ':' + U.ladderSpeed + ':' + U.mantleReach + ':' + U.jumpVel + ':' + U.zombieSpeed;
-      if (B.frame !== frame || B.enemyCost !== enemyCost || B.playerCost !== playerCost) {
-        B.enemy.fill(NaN); B.player.fill(NaN); B.baseKey = null;
-        B.frame = frame; B.enemyCost = enemyCost; B.playerCost = playerCost;
-      }
+      leadFresh(B, enemyCost, playerCost);
       const spread = (arrival, sources) => {
         B.size = 0;
         for (const [node, time] of sources) if (time < arrival[node]) { arrival[node] = time; heapPush(B, time, node); }
@@ -332,6 +337,30 @@
       }
       return lead;
     },
+    // 2026-12-19: the first squeeze attempt of a run priced every edge in one frame (40-70 ms on a desktop, more on
+    // a phone; real-device records, docs/PERF_CONTROLS_2026-12-19.md). The page calls this every play frame: it fills
+    // the same tables a little at a time (about half a millisecond), long before the first attempt at 20 s. The
+    // prices are the ones escapeLead would compute itself (same functions, same key), so the forecast is unchanged.
+    // `budget` is in ms; `done` is true once every edge is priced for the current key.
+    leadWarm({ nav, enemyCost, playerCost }, budget = .5) {
+      if (!game || !profile()) return false;
+      const B = leadBuffers(nav), end = B.enemy.length;
+      if (B.warmAt >= end) { B.warmTick = ((B.warmTick || 0) + 1) % 30; if (B.warmTick) return true; } // done: look at the key twice a second
+      leadFresh(B, enemyCost, playerCost);
+      const E = nav.E, enemy = B.enemy, player = B.player, t0 = performance.now();
+      let i = B.warmAt || 0;
+      while (i < end) {
+        for (const stop = Math.min(end, i + 32); i < stop; i++) {
+          if (enemy[i] !== enemy[i]) enemy[i] = enemyCost(E[i]);
+          if (player[i] !== player[i]) player[i] = playerCost(E[i]);
+        }
+        if (performance.now() - t0 >= budget) break;
+      }
+      B.warmAt = i;
+      return i >= end;
+    },
+    // For the checks: the price tables as they are now (NaN = not priced yet).
+    leadTables(nav) { const B = leadBuffers(nav); return { enemy: B.enemy, player: B.player, warmAt: B.warmAt || 0 }; },
     pursuitCost(edge, fallback, ladderSpeed) {
       const p = profile();
       if (!p) return fallback;

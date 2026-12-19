@@ -465,6 +465,9 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     // オレンジ：今までの技で、着地は床へだけ（物の上へは乗らない。12/10、本人「オレンジでは物に乗れなくていい」）。
     if (!A.tryDodge(v.attacker, { manual: true, red: tier === 'red', floorOnly: tier === 'orange' })) { last = 'blocked'; stats.blocked++; setRes(last); return false; }
     stats.parries++; if (v.early) stats.early++;
+    // 12/19：ジャンプの押しの記録（telemetry-probe.js）に「かわしに使った」と残す。前は「不発」と同じ not_accepted のままで、
+    // 記録の上では地上の不発が 423 回あるように見えた（docs/PERF_CONTROLS_2026-12-19.md）。記録だけで、動きは変えない。
+    try { window.skyTelemetryProbe?.jumpAccepted(sky()?.z?.t ?? 0, 'parry'); } catch {}
     lastTier = tier; if (tier) stats[tier]++; if (tier === 'red' && A.flightInfo?.up) stats.redUp++;
     spend(at, tier);
     if (!cue || cue.z !== v.attacker) cue = { z: v.attacker, start: ce(), biteAt: ce() + (v.attacker.atkT || windup), hit: false };
@@ -523,6 +526,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     if (!A.airKick(target, { red: tier === 'red', floorOnly: tier === 'orange' })) { stats.airBlocked = (stats.airBlocked || 0) + 1; return note('airBlocked'); }
     note('air');
     stats.airKicks = (stats.airKicks || 0) + 1; last = 'air'; lastTier = tier;
+    try { window.skyTelemetryProbe?.jumpAccepted(sky()?.z?.t ?? 0, 'air_kick'); } catch {}
     if (tier) stats[tier]++; if (tier === 'red') { stats.redAir++; if (A.flightInfo?.up) stats.redUp++; }
     spend(at, tier, true);
     if (!cue || cue.z !== target) cue = { z: target, start: now, biteAt: now + .01, hit: false };
