@@ -190,5 +190,5 @@
   const start = () => (window.requestIdleCallback ? requestIdleCallback(() => load(), { timeout: 4000 }) : setTimeout(load, 1500));
   if (!off) { if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true }); }
 
-  window.skyDogModel = { load, ready, attach, animate, hit, stats, SCALE, aimHeight: .5 };
+  window.skyDogModel = { load, ready, attach, animate, hit, stats, SCALE, aimHeight: .5, template: () => template };   // template: home-warm.js draws it once at home (12/19)
 })();

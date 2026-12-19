@@ -13,6 +13,11 @@
 //      its morph-target textures (271 poses, about 37 MB of float texels) were uploaded on the first drawn frame of
 //      the first run. Here it is drawn once into one covered pixel, with everything else hidden and the lights left
 //      as they are (same shaders). ?homePrime=0 turns only this step off.
+//   5. (2026-12-19, same document) what the run otherwise shows the GPU for the first time in the middle of play, where
+//      it stopped a phone for 100-450 ms outside our frame (iPhone records: 10-15 s, 25-30 s, 55-60 s, 75 s):
+//      the SG/SMG/MG models (fetched 2-7 s into the run), the four town zombies (4 MB of texture each, on their first
+//      spawn), the zombie shaders, the far/near/low bodies, the dog, and the boss's re-tinted copy (a new shader at 1:15).
+//      The gun models are requested here; every zombie model is drawn once, one per tick, into the same covered pixel.
 (() => {
   if (new URLSearchParams(location.search).get('homeWarm') === '0') return;
   const TICK = 40, BUDGET = 8;
@@ -21,6 +26,14 @@
   const covered = () => document.documentElement.classList.contains('sky-go');
   const stats = { ticks: 0, routing: false, supplies: false, stalker: false, textures: 0, compiles: 0, primed: false, primeMs: 0, ms: 0, errors: 0 };
   const PRIME = new URLSearchParams(location.search).get('homePrime') === '0' ? [] : ['Unity challenge human', 'Occluded player silhouette'];
+  const PRIME_REST = new URLSearchParams(location.search).get('homePrime') !== '0';
+  let restQueue = null, gunsAsked = false;
+  const primedModels = new WeakSet();
+  // A model that arrives after the first pass (a slow phone: the page loads them one after another) is drawn on a later
+  // home tick: once a second, look for models not drawn yet.
+  let restLookedAt = 0;
+  const unprimed = () => (window.__skyInternals?.zombieModels?.() || []).some(ent => ent.scene && !primedModels.has(ent)) ||
+    (window.skyDogModel?.template?.() && !primedModels.has(window.skyDogModel.template()));
   let queue = [], scannedAt = -1e9, compiledFor = -1, uploadedSinceCompile = 0;
   const home = () => !window.__hold && window.__skyInternals?.modeRef?.() === 'menu';
   const materialsOf = o => Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
@@ -63,6 +76,66 @@
     }
     return true;
   }
+  // Draws `root` (not in the scene) once into the covered pixel: everything in the scene hidden but the lights, the root
+  // added for the draw and taken out again, not culled, shadows not redrawn. `before`/`after` swap geometry or materials.
+  function drawAlone(renderer, root) {
+    const [scene, camera] = scenes()[0] || [];
+    if (!scene || !root || root.parent) return;
+    const box = () => ({ copy(v) { this.x = v.x; this.y = v.y; this.z = v.z; this.w = v.w; return this; } });
+    const kept = scene.children.map(o => [o, o.visible]), culled = [], viewport = renderer.getViewport(box()), scissor = renderer.getScissor(box());
+    const scissorTest = renderer.getScissorTest(), shadows = renderer.shadowMap, auto = shadows.autoUpdate, needs = shadows.needsUpdate;
+    try {
+      for (const o of scene.children) if (!o.isLight) o.visible = false;
+      root.traverse(o => { if (o.isMesh && o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+      scene.add(root); root.updateMatrixWorld(true);
+      shadows.autoUpdate = false; shadows.needsUpdate = false;
+      renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true);
+      renderer.render(scene, camera);
+    } finally {
+      scene.remove(root);
+      for (const o of culled) o.frustumCulled = true;
+      for (const [o, visible] of kept) o.visible = visible;
+      shadows.autoUpdate = auto; shadows.needsUpdate = needs;
+      renderer.setViewport(viewport.x, viewport.y, viewport.z, viewport.w); renderer.setScissor(scissor.x, scissor.y, scissor.z, scissor.w);
+      renderer.setScissorTest(scissorTest);
+    }
+  }
+  // The steps of 5, built once every model has arrived (each a function; one runs per tick).
+  function restSteps() {
+    const models = window.__skyInternals?.zombieModels?.() || [], look = window.skyCharacterLook, dog = window.skyDogModel;
+    // Wait (up to 8 s from the first ask) for the zombie models (the page loads them one after another), their low
+    // bodies and the dog; then draw what has arrived. A model that arrives later is drawn on its first spawn, as before.
+    const now = performance.now(); restSteps.since ??= now;
+    const waiting = models.length < 5 || models.some(ent => !ent.lo) || (dog && !dog.template?.() && !dog.stats?.failed);
+    if (waiting && now - restSteps.since < 8000) return null;
+    const steps = [];
+    for (const ent of models) {
+      const root = ent.scene, town = ent.kind === 'existing';
+      if (!root || primedModels.has(ent)) continue;
+      primedModels.add(ent); stats.models = (stats.models || 0) + 1;
+      let mesh = null; root.traverse(o => { if (o.isSkinnedMesh && !o.userData.skyInkHull && !mesh) mesh = o; });
+      const shapes = [...new Set([mesh?.geometry, ent.originalHi, ent.nearHi, ent.hi, ent.lo].filter(Boolean))];
+      steps.push(renderer => {
+        // The page's first body of each model lights it with its own texture (index.html zMeshyBuild, `src.lit`), which
+        // changes the shader: done here the same way, once, so the first body finds it done.
+        if (!ent.lit) { ent.lit = 1; root.traverse(o => { if (o.isSkinnedMesh && o.material && o.material.map) { o.material.emissive.set(16777215); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = .3; o.material.needsUpdate = true; } }); }
+        if (look?.primeLook) look.primeLook(root, town);   // the zombie's own look, as its first dress would do
+        if (!mesh) return drawAlone(renderer, root);
+        const own = mesh.geometry;
+        try { for (const shape of shapes) { mesh.geometry = shape; drawAlone(renderer, root); } } finally { mesh.geometry = own; }
+      });
+      // The boss is a zombie whose materials are cloned and re-tinted (boss-zombie.js tint): a clone has no look hook, so
+      // it is its own shader. The clones are kept (not disposed), so the shader stays built for the run.
+      steps.push(renderer => {
+        const swapped = [];
+        root.traverse(o => { if (o.isMesh && o.material && !o.userData.skyInkHull) { swapped.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); } });
+        try { drawAlone(renderer, root); } finally { for (const [o, m] of swapped) o.material = m; }
+      });
+    }
+    const dogRoot = dog?.template?.();
+    if (dogRoot && !primedModels.has(dogRoot)) { primedModels.add(dogRoot); steps.push(renderer => drawAlone(renderer, dogRoot)); }
+    return steps;
+  }
   function tick() {
     const fast = covered(), budget = fast ? 45 : BUDGET;
     setTimeout(tick, fast ? 4 : TICK);
@@ -87,6 +160,20 @@
           for (const [scene, camera] of scenes()) renderer.compile(scene, camera);
           compiledFor = stats.textures; uploadedSinceCompile = 0; stats.compiles++;
         } else if (!queue.length && !stats.primed) stats.primed = prime(renderer);
+        else if (!queue.length && PRIME_REST && stats.rest && begin - restLookedAt > 1000) {
+          restLookedAt = begin;
+          if (unprimed()) { stats.rest = false; restQueue = null; restSteps.since = begin - 8000; }
+        }
+        else if (!queue.length && PRIME_REST && !stats.rest) {
+          // The guns first: their textures arrive into the scene and the scan above uploads them on later ticks.
+          if (!gunsAsked) { gunsAsked = true; for (const key of ['sg', 'smg', 'mg']) window.__skyEnsureWeaponDetail?.(key); }
+          if (!restQueue) restQueue = restSteps();
+          if (restQueue) {
+            const step = restQueue.shift(), began = performance.now();
+            if (step) { step(renderer); stats.restSteps = (stats.restSteps || 0) + 1; stats.restMs = (stats.restMs || 0) + Math.round(performance.now() - began); }
+            if (!restQueue.length) { stats.rest = true; scannedAt = -1e9; uploadedSinceCompile++; }
+          }
+        }
       }
     } catch { stats.errors++; }
     stats.ms += performance.now() - begin;
