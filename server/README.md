@@ -1,3 +1,7 @@
+## 2026-12-19 公開の「最近のプレイ」（`GET /recent`）
+
+`GET /recent?limit=30&map=old-town` は、順位に入らないプレイも含めた最近のプレイを受信の新しい順に返す（誰でも）。`owner_runs` から読み、端末 ID・記録 ID・都道府県・再生データは出さない（名前はその端末の最新のニックネーム、国は2文字コード）。`GET /` の `recentPlays: 1` で有無を確かめられる。DBスキーマ変更なし。Worker を先に更新（`cd server && npx wrangler deploy`）してから、これを読むクライアント（ホーム画面ウィジェット）を出す。検査 `node bench/recent-plays.test.cjs`。
+
 ## 2026-12-13 暁鐘の寺の秘密通路
 
 秘密通路を含む寺の順位を `corridor-balanced-score-v17-temple` に分ける。旧市街と従来の寺は引き続き v16 を参照できる。DBスキーマ変更なし。Worker を先に更新し、GET / の `templeRankedRules` を確認してから Pages へ反映する。
