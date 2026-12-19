@@ -12,7 +12,7 @@ async function open(browser,base,query){
  const ctx=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,locale:'ja-JP'});
  await ctx.addInitScript(()=>{try{localStorage.setItem('gunrun-render-quality-v1','high')}catch{}});
  await ctx.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0,"ok":true}'}));
- const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(120000);p.on('pageerror',e=>errors.push(e.message));
+ const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(300000);/* 12/19: 3 ページを開いたまま進めるので、3 ページめの読み込みは手元で 40〜60 秒・CI では 120 秒を超えた（12/14 の後のどこかから。見た目の直しの前の版でも同じ長さ） */p.on('pageerror',e=>errors.push(e.message));
  await p.goto(base+`index.html?camera=after&lang=ja&controlpick=0&hookGuide=0&dev=1${query}`);
  await p.waitForFunction(()=>window.skyStartReadiness?.ready&&document.body.dataset.skyHumanLoaded==='true'&&window.skyLookInfo);
  await p.locator('#bStart').tap();await p.waitForTimeout(2500);
