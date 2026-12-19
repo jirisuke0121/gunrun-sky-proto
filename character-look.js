@@ -565,7 +565,17 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
     footShadows(renderer, bodies);
   };
   const inkScratch = new sky.Geom.Vector3(); // stands in for the Vector2 the renderer fills (x, y only)
-  window.skyCharacterLook = { enabled: true, stats, outline: outlineOn, variants: VARIANTS.length, styled: material => hooks.has(material),
+  // 2026-12-19 (docs/PERF_CONTROLS_2026-12-19.md): the home screen draws each zombie model once before the run (home-warm.js),
+  // so the shaders are built there. A body's first dress (above) styles the model's own materials in place; this does the
+  // same to a model before any zombie wears it, so the shader built at home is the one the run uses. Same calls, same order.
+  function primeLook(root, town) {
+    root.traverse(node => {
+      if (!node.isSkinnedMesh || node.userData.skyInkHull || !node.material) return;
+      if (town) stylize(node.material, TOWN_LOOK);
+      else if (!variantCache.has(node.material)) stylize(node.material, ZOMBIE_LOOK);
+    });
+  }
+  window.skyCharacterLook = { enabled: true, stats, outline: outlineOn, variants: VARIANTS.length, styled: material => hooks.has(material), primeLook,
     // For checks: the drawn offsets of one body — `apart` (parting overlapping bodies) and `head` (keeping the head over its box).
     offset: zombie => { const o = offsets.get(zombie); return o ? { apart: [o.x, o.z], head: [o.lx || 0, o.lz || 0] } : null; } };
 })();

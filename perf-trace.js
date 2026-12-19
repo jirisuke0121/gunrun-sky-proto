@@ -45,9 +45,35 @@
     return timerMs = Number.isFinite(best) ? Math.round(best * 1000) / 1000 : null;
   };
   let cur = blank(), zMax = { ms: 0 }, run = null, wrapped = false;
+  // 2026-12-19 (docs/PERF_CONTROLS_2026-12-19.md): frames that stopped 100+ ms with almost nothing inside our callback.
+  // On a phone the GPU work of a new shader, a texture or a big buffer is paid outside the callback (when the frame is
+  // presented), so each slow frame now carries what was handed to WebGL in it and in the frame before: gl = [shaders
+  // linked, texture KB, buffer KB]. Counting only (a number added per call), nothing about the drawing changes.
+  // Where the browser can say which script ran outside the frame (long-animation-frame, Chrome), that is kept too.
+  const gl = { lk: 0, tx: 0, bf: 0 }, glPrev = { lk: 0, tx: 0, bf: 0 }, glFrame = { lk: 0, tx: 0, bf: 0 };
+  const bytesOf = a => { for (const v of a) { if (v && typeof v === 'object') { if (v.byteLength) return v.byteLength; if (v.width && v.height) return v.width * v.height * 4; } } return 0; };
+  for (const proto of [globalThis.WebGL2RenderingContext?.prototype, globalThis.WebGLRenderingContext?.prototype]) {
+    if (!proto || proto.__skyPerfGl) continue;
+    proto.__skyPerfGl = true;
+    const wrap = (name, count) => { const original = proto[name]; if (typeof original !== 'function') return; proto[name] = function (...args) { count(args); return original.apply(this, args); }; };
+    wrap('linkProgram', () => { gl.lk++; });
+    for (const name of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'compressedTexImage2D']) wrap(name, args => { gl.tx += bytesOf(args); });
+    wrap('bufferData', args => { gl.bf += typeof args[1] === 'number' ? args[1] : args[1]?.byteLength || 0; });
+  }
+  const loaf = [];
+  try {
+    if (PerformanceObserver.supportedEntryTypes?.includes('long-animation-frame')) new PerformanceObserver(list => {
+      for (const e of list.getEntries()) {
+        const top = e.scripts?.slice().sort((a, b) => b.duration - a.duration)[0];
+        loaf.push({ end: e.startTime + e.duration, ms: Math.round(e.duration), block: Math.round(e.blockingDuration || 0), style: Math.round(e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0),
+          js: top ? [Math.round(top.duration), (top.invoker || '').slice(0, 60), (top.sourceURL || '').split('/').pop().split('?')[0] + ':' + (top.sourceCharPosition ?? '')] : null });
+        if (loaf.length > 24) loaf.shift();
+      }
+    }).observe({ type: 'long-animation-frame', buffered: false });
+  } catch {}
 
   function reset() {
-    run = { schema: 1, buckets: [], worst: [], truncated: 0 };
+    run = { schema: 1, buckets: [], worst: [], truncated: 0 };   // 12/19: worst[] gained gl, glPrev and loaf (added fields; older readers ignore them)
     cur = blank(); zMax = { ms: 0 };
   }
   reset();
@@ -82,6 +108,8 @@
 
   function frame(interval, time, active, cpu) {
     const c = cur, z = zMax;
+    glPrev.lk = glFrame.lk; glPrev.tx = glFrame.tx; glPrev.bf = glFrame.bf;
+    glFrame.lk = gl.lk; glFrame.tx = gl.tx; glFrame.bf = gl.bf; gl.lk = gl.tx = gl.bf = 0;
     cur = blank(); zMax = { ms: 0 };
     if (!run || !active || !(interval > 0) || interval > 1000 || !(cpu >= 0)) return;
     wrapZombies();
@@ -127,7 +155,12 @@
       render: round(c.render), ai: round(c.ai), so: round(c.so), soCalls: c.soCalls, rest: round(cpu - c.adv - c.cam - c.hv - c.render),
       zMax: z.ms > 0 ? { ms: round(z.ms), x: round(z.x), y: round(z.y), z: round(z.z), act: z.act, fl: z.fl, st: z.st, dr: z.dr } : null,
       ctx: ctx && { p: ctx.p?.map(round), z: ctx.z, near: ctx.near, m: ctx.m },
+      gl: [glFrame.lk, Math.round(glFrame.tx / 1024), Math.round(glFrame.bf / 1024)], glPrev: [glPrev.lk, Math.round(glPrev.tx / 1024), Math.round(glPrev.bf / 1024)],
     };
+    // The long-animation-frame entry that ended closest to now (Chrome only; Safari has none).
+    const nowT = now(); let near = null;
+    for (const e of loaf) if (nowT - e.end < 250 && (!near || e.ms > near.ms)) near = e;
+    if (near) entry.loaf = { ms: near.ms, block: near.block, style: near.style, js: near.js };
     list[slot] = entry;
   }
 
