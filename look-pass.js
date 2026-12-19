@@ -380,6 +380,10 @@
   // most of their COLOUR at night (it comes back with the sun) and lean a little the other way, so the blue light gives
   // moonlit stone: silver plaster, charcoal slate. Already-cool faces (slate, grey-blue stone) lose more. Same brightness
   // (both tints keep the luma of the weights below within 1%), cues and anything vivid untouched.
+  // 12/19 part 2 (?townGrain=0 = before): the painted joints were drawn for giants - 1.3 x 0.62 m stone blocks, deck boards
+  // 0.26 m wide - which made every wall and deck look like a small model seen close up. Blocks are 0.92 x 0.44 m and boards
+  // 0.19 m now; the block-to-block tone fades out with distance together with the joints (smaller blocks would shimmer).
+  const GRAIN = params.get('townGrain') !== '0' && TOWN19;
   const TOWN_NIGHT_GLSL = !TOWN_LOOK14 ? '' : TOWN19 ? `
         if (townNight > 0.001) {
           float nSat = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
@@ -437,13 +441,13 @@
           vec3 woodN = normalize(cross(dFdx(vTownPos), dFdy(vTownPos)));
           float deck = step(.7, abs(woodN.y));
           vec2 woodUv = deck > .5 ? vTownPos.xz : vec2(vTownPos.x + vTownPos.z, vTownPos.y);
-          vec2 boardSize = vec2(2.4, mix(.22, .26, deck)), woodFw = fwidth(woodUv) + 1e-4;
+          vec2 boardSize = ${GRAIN ? 'vec2(1.9, mix(.16, .19, deck))' : 'vec2(2.4, mix(.22, .26, deck))'}, woodFw = fwidth(woodUv) + 1e-4;
           vec2 boardUv = vec2(woodUv.x / boardSize.x + floor(woodUv.y / boardSize.y) * .43, woodUv.y / boardSize.y);
           vec2 toJoint = (.5 - abs(fract(boardUv) - .5)) * boardSize;
           float joint = max(1.0 - smoothstep(.012, .012 + woodFw.x, toJoint.x), 1.0 - smoothstep(.012, .012 + woodFw.y, toJoint.y));
           float woodLod = clamp(1.25 - max(woodFw.x, woodFw.y) * 14.0, 0., 1.);
           float woodLuma = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
-          vec3 woodColour = vTownPalette.rgb * mix(1.0, clamp(woodLuma / townLumaRef, .72, 1.28), .5) * (.82 + .36 * plasterHash(floor(boardUv)));
+          vec3 woodColour = vTownPalette.rgb * mix(1.0, clamp(woodLuma / townLumaRef, .72, 1.28), .5) * ${GRAIN ? 'mix(1.0, .82 + .36 * plasterHash(floor(boardUv)), .3 + .7 * woodLod)' : '(.82 + .36 * plasterHash(floor(boardUv)))'};
           diffuseColor.rgb = woodColour * (1.0 - .36 * joint * woodLod) * mix(.76, 1.0, deck);
         } else
         #endif
@@ -556,8 +560,9 @@
             }` : ''}
             // Floorboards on the dark warm floors (indoors): each board its own tone, thin joints. Brightness only.
             float wood = (1.0 - smoothstep(.035, .075, floorLuma)) * step(diffuseColor.b * 1.3, diffuseColor.r) * step(diffuseColor.g * .9, diffuseColor.r); // only the really dark warm floors, never paving in shade
-            vec2 board = vec2(ground.x / 2.6 + floor(ground.y / .32) * .37, ground.y / .32);
-            vec2 toJoint = (.5 - abs(fract(board) - .5)) * vec2(2.6, .32);
+            vec2 boardDim = ${GRAIN ? 'vec2(2.0, .24)' : 'vec2(2.6, .32)'};
+            vec2 board = vec2(ground.x / boardDim.x + floor(ground.y / boardDim.y) * .37, ground.y / boardDim.y);
+            vec2 toJoint = (.5 - abs(fract(board) - .5)) * boardDim;
             float boardLine = max(1.0 - smoothstep(.012, .012 + groundFw.x, toJoint.x), 1.0 - smoothstep(.012, .012 + groundFw.y, toJoint.y));
             diffuseColor.rgb *= mix(1.0, (1.02 + .36 * plasterHash(floor(board))) * (1.0 - .22 * boardLine * groundLod), wood); // boards only brighten: a dark floor must not get darker (readability limit in bench/mood-browser.cjs)
             #endif
@@ -568,11 +573,11 @@
             // little different, with soft weathering. Route cues (saturated yellow / orange / red) are left alone.
             float townSat = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
             float cue = max(step(.22, townSat) * step(.12, diffuseColor.r - diffuseColor.b), step(.5, townSat)); // warm cues, and anything vivid (signs, markers)
-            vec2 ashlar = vec2(vTownPos.x + vTownPos.z, vTownPos.y), ashlarSize = vec2(1.3, .62);
+            vec2 ashlar = vec2(vTownPos.x + vTownPos.z, vTownPos.y), ashlarSize = ${GRAIN ? 'vec2(.92, .44)' : 'vec2(1.3, .62)'};
             vec2 ashlarFw = fwidth(ashlar);
             float ashlarLod = clamp(1.25 - max(ashlarFw.x, ashlarFw.y) * 9.0, 0., 1.);
             float ashlarBlock = townBlock(ashlar, ashlarSize);
-            float tone = (.93 + .14 * ashlarBlock) * (.94 + .12 * plasterNoise(ashlar * .35));
+            float tone = ${GRAIN ? 'mix(1.0, .93 + .14 * ashlarBlock, .25 + .75 * ashlarLod)' : '(.93 + .14 * ashlarBlock)'} * (.94 + .12 * plasterNoise(ashlar * .35));
             tone *= 1.0 - .22 * townJoint(ashlar, ashlarSize, .035) * ashlarLod;
             ${TOWN_LOOK14 ? `// 12/14: the stone districts were one flat grey-blue. Rain streaks run down the wall (a noise stretched 9:1), and
             // about one block in five is a warmer or a cooler stone. No height is known for these walls, so nothing is tied to the ground.
@@ -597,7 +602,7 @@
         #endif`);
     };
     const keyBefore = material.customProgramCacheKey.bind(material);
-    clone.customProgramCacheKey = () => keyBefore() + '|town-palette-v15' + (TOWN_NIGHT_GLSL ? '-night' : '') + (TOWN19 ? '-t19' : '') + (MASONRY ? '-masonry' : '');
+    clone.customProgramCacheKey = () => keyBefore() + '|town-palette-v15' + (TOWN_NIGHT_GLSL ? '-night' : '') + (TOWN19 ? '-t19' : '') + (GRAIN ? '-g' : '') + (MASONRY ? '-masonry' : '');
   }
 
   // Every vertex of a deck mesh gets the wood colour; alpha 2 tells the shader "wood" (0 = untouched, 0..1 = plaster).
@@ -717,7 +722,7 @@
       window.skyDawnClock?.refresh?.(); // the sky above is the plain dawn; during a run the dawn clock owns it (it also notices by itself)
       const world = window.skyLook === 'sky' ? { tinted: 0 }
         : tintWorld(game, window.skyLook === 'town' ? 'town' : window.skyLook === 'townDebug' ? 'debug' : null);
-      window.skyLookInfo = { tinted: world.tinted, recoloured: world.recoloured ?? 0, tileMeshes: world.tiles ?? 0, buildings: world.buildings ?? 0, loose: world.loose ?? 0, wood: world.wood ?? 0, extraWalls: world.extraWalls ?? 0, extraWood: world.extraWood ?? 0, looseBoards: world.looseBoards ?? 0, looseCrates: world.looseCrates ?? 0, masonry: MASONRY, sameColourNeighbours: world.sameColour ?? 0, town19: TOWN19, steps: world.steps ?? 0 };
+      window.skyLookInfo = { tinted: world.tinted, recoloured: world.recoloured ?? 0, tileMeshes: world.tiles ?? 0, buildings: world.buildings ?? 0, loose: world.loose ?? 0, wood: world.wood ?? 0, extraWalls: world.extraWalls ?? 0, extraWood: world.extraWood ?? 0, looseBoards: world.looseBoards ?? 0, looseCrates: world.looseCrates ?? 0, masonry: MASONRY, sameColourNeighbours: world.sameColour ?? 0, town19: TOWN19, grain: GRAIN, steps: world.steps ?? 0 };
       document.body.dataset.skyLook = window.skyLook;
     } catch (error) { console.warn('look pass skipped', error); }
   }, 200);

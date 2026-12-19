@@ -15,7 +15,7 @@
     // 音
     'bgm', 'snd', 'snd_debug', 'speedSfx', 'slowSfx', 'srSfx', 'heliSfx', 'planeHum', 'waterSfx',
     // 空・光・遠景・塗り（当たりは同じ）
-    'mood', 'motes', 'scenery', 'sea', 'townLook', 'town19', 'farLights', 'foundation', 'look', 'walls', 'texture', 'ambient', 'sunlit', 'nosunlit',
+    'mood', 'motes', 'scenery', 'sea', 'townLook', 'town19', 'lowerTown', 'townLife', 'townGrain', 'farLights', 'foundation', 'look', 'walls', 'texture', 'ambient', 'sunlit', 'nosunlit',
     'nowater', 'stars', 'smoke', 'dawn', 'clock', 'seal', 'clearScene', 'hoist', 'pickup', 'supplyPlane', 'guidedLook',
     'markerFade', 'bgDecor', 'wallReadability', 'deckFrame', 'districts', 'districtFade', 'districtMore',
     'oldsurface', 'plainlook', 'look10', 'look14', 'look15', 'look16', 'look17', 'norenji', 'polish11', 'roofFeet',

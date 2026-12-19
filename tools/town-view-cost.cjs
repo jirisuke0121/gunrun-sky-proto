@@ -10,7 +10,7 @@ const {chromium} = require('playwright');
 const root = path.resolve(__dirname, '..'), query = process.argv[2] || '';
 // [名前, カメラ, 見る点]：屋上の日時計が画面いっぱい／屋上を横から／屋根の縁から通りを見下ろす（霧）／壁の間近（夜の色）／全景
 const VIEWS = [['dial-top', [0, 30, 2.6], [0, 8, 2.5]], ['dial-eye', [-12.5, 10.3, 12.5], [6, 8, -5]], ['roof-nw', [-16.3, 10.8, -15.5], [-6, 8.8, -8]], ['down-west', [-17, 12.5, 5], [-40, 0, 9]],
-  ['down-east', [30, 24, 34], [-6, 2, -4]], ['wall-near', [-40.6, 2.8, 9.6], [-32, .8, 5.5]], ['east-high', [15.3, 12.1, -7.2], [26.6, 10.1, -9.5]], ['overview', [-78, 46, 66], [0, 4, 0]]];
+  ['down-east', [30, 24, 34], [-6, 2, -4]], ['wall-near', [-40.6, 2.8, 9.6], [-32, .8, 5.5]], ['east-high', [15.3, 12.1, -7.2], [26.6, 10.1, -9.5]], ['overview', [-78, 46, 66], [0, 4, 0]], ['edge-out', [58, 12.3, -10], [90, -30, -40]], ['wide-low', [-120, 20, 90], [0, -12, 0]]]; // 末尾の 2 つは 12/19 の 2 部（縁から下町を見下ろす・岩と下町の全景）
 const server = http.createServer((req, res) => { try { const name = path.resolve(root, '.' + decodeURIComponent(new URL(req.url, 'http://localhost').pathname)); if (!name.startsWith(root + path.sep)) throw Error('path'); const type = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp'}[path.extname(name)] || 'application/octet-stream'; res.writeHead(200, {'content-type': type, 'cache-control': 'no-store'}); fs.createReadStream(name).on('error', () => res.end()).pipe(res); } catch { res.writeHead(404); res.end(); } });
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));

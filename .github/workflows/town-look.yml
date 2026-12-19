@@ -25,3 +25,5 @@ jobs:
           fi
       - name: Palette, slate roofs, one-mesh outline, no black walls
         run: node bench/town-look-browser.cjs
+      - name: Lower town and town life - one mesh, under the fall line, birds, switches
+        run: node bench/lower-town-browser.cjs
