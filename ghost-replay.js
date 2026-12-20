@@ -55,16 +55,29 @@ export function createGhostReplay(game) {
   style.textContent = `
 body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,body.sky-replaying #rotate{display:none!important}
 #ghostReplay{position:fixed;inset:0;z-index:80;pointer-events:none;color:#fff;text-shadow:0 1px 3px #000;font:14px system-ui}
-#ghostReplay[hidden]{display:none}#ghostReplay .replay-panel{pointer-events:auto;background:#191e25eb;padding:10px 14px;border-radius:12px;box-sizing:border-box}
-#ghostReplay .replay-top{position:absolute;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#replayDate{flex-basis:100%;margin:0;font-size:12px;color:#cad9e3}#ghostReplay h2{font-size:17px;margin:0;flex:1}#ghostReplay .replay-bottom{position:absolute;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom))}
-#ghostReplay .replay-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#ghostReplay button,#ghostReplay select{min-height:42px;font:600 14px system-ui;color:#fff;background:#344353;border:1px solid #8194a8;border-radius:7px;padding:7px 10px}
-#ghostReplay input{width:100%;margin:8px 0;min-height:28px;touch-action:pan-x}#ghostReplay p{font-size:12px;margin:4px 0;line-height:1.45}#ghostReplay output{font-variant-numeric:tabular-nums}
-#replayMarks{position:relative;height:16px;margin:-4px 8px 4px}#ghostReplay #replayMarks button{position:absolute;top:0;width:10px;height:14px;min-height:0;padding:0;margin-left:-5px;border:1px solid #0008;border-radius:3px;cursor:pointer}
-#ghostReplay .mk-bite{background:#ff5a5a!important}#ghostReplay .mk-fall{background:#b98cff!important}#ghostReplay .mk-dodge{background:#5fe08a!important}#replayMarkSum{display:flex;gap:6px;align-items:center;font-size:13px}#replayMarkSum i{display:inline-block;width:9px;height:12px;border-radius:2px}#replayMarkSum b{margin-right:6px}
+#ghostReplay[hidden]{display:none}
+/* 12/20 その 4：再生の画面を広く見せる（本人「ゴースト再生画面見づらい」）。箱をやめ、上下の端だけ薄い影。上は 1 行、下は 2 行。画面をタップすると操作を隠す／出す。 */
+#ghostReplay .replay-panel{pointer-events:auto;position:absolute;left:0;right:0;box-sizing:border-box;transition:opacity .2s}
+#ghostReplay.ui-off .replay-panel{opacity:0;pointer-events:none}
+#ghostReplay .replay-top{top:0;display:flex;align-items:center;gap:10px;padding:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 18px max(12px,env(safe-area-inset-left));background:linear-gradient(#000a,#0000)}
+#ghostReplay .replay-head{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px}
+#ghostReplay h2{font-size:15px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#replayDate{margin:0;font-size:11px;color:#cad9e3;white-space:nowrap}
+#ghostReplay .replay-bottom{bottom:0;padding:16px max(12px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:linear-gradient(#0000,#000b 45%)}
+#ghostReplay button,#ghostReplay select{min-height:32px;font:600 12px system-ui;color:#fff;background:#1c2530c4;border:1px solid #ffffff40;border-radius:16px;padding:4px 10px}
+#ghostReplay button.ico{min-width:38px;padding:4px 8px;font-size:14px;line-height:1}#ghostReplay button:disabled,#ghostReplay select:disabled{opacity:.45}
+#ghostReplay #replayClose{flex:none}
+#ghostReplay .replay-seekrow{display:flex;align-items:center;gap:10px}#ghostReplay #replayToggle{min-width:44px;min-height:36px;font-size:15px}
+#ghostReplay .replay-track{position:relative;flex:1;min-width:0;padding-top:9px}
+#ghostReplay input{display:block;width:100%;margin:0;min-height:24px;touch-action:pan-x}
+#ghostReplay output{font:600 12px system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;color:#dfe8ef}
+#ghostReplay .replay-controls{display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#ghostReplay .replay-controls::-webkit-scrollbar{display:none}
+#ghostReplay .replay-controls>*{flex:none}
+#ghostReplay p#replayNote{font-size:12px;margin:0 0 4px;line-height:1.4}#ghostReplay.loaded p#replayNote{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
+#replayMarks{position:absolute;top:0;left:8px;right:8px;height:9px}#ghostReplay #replayMarks button{position:absolute;top:0;width:8px;height:9px;min-height:0;min-width:0;padding:0;margin-left:-4px;border:0;border-radius:2px;cursor:pointer}
+#ghostReplay #replayMarks button::before{content:"";position:absolute;inset:-8px -6px -14px}
+#ghostReplay .mk-bite{background:#ff5a5a!important}#ghostReplay .mk-fall{background:#b98cff!important}#ghostReplay .mk-dodge{background:#5fe08a!important}#replayMarkSum{display:flex;gap:5px;align-items:center;font-size:11px;color:#dfe8ef;margin-left:4px}#replayMarkSum i{display:inline-block;width:7px;height:9px;border-radius:2px}#replayMarkSum b{margin-right:5px}
 #ghostBest{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0;font:13px system-ui;color:var(--dim)}
 #ghostBest[hidden]{display:none}#ghostBest button{min-height:44px}
-@media(max-width:600px){#ghostReplay .replay-panel{padding:7px 10px}#replayDate{flex-basis:100%;margin:0;font-size:12px;color:#cad9e3}#ghostReplay h2{font-size:14px}#ghostReplay .replay-controls{gap:5px}#ghostReplay button,#ghostReplay select{font-size:12px;padding:6px 8px}}
 `;
   document.head.append(style);
   const chip = document.createElement('div'); chip.id = 'ghostBest'; chip.hidden = true;
@@ -88,12 +101,17 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
   bestToggle.addEventListener('click', toggleBest);
   const overlay = document.createElement('section');
   overlay.id = 'ghostReplay'; overlay.hidden = true; overlay.setAttribute('aria-label', 'ゴースト閲覧');
-  overlay.innerHTML = `<div class="replay-panel replay-top"><h2 id="replayTitle">ゴースト</h2><button id="replayClose" type="button">ランキングに戻る</button><p id="replayDate"></p></div>
-<div class="replay-panel replay-bottom"><p id="replayNote" role="status"></p><input id="replaySeek" aria-label="再生位置" type="range" min="0" max="1" step="0.01" value="0"><div id="replayMarks"></div>
-<div class="replay-controls"><button id="replayToggle" type="button">一時停止</button><button id="replayRestart" type="button">最初から</button><select id="replaySpeed" aria-label="再生速度"><option value="0.5">0.5倍速</option><option value="1" selected>1倍速</option><option value="2">2倍速</option></select><select id="replayView" aria-label="再生視点"><option value="follow">追従視点</option><option value="first">本人視点</option><option value="top">上から視点</option></select><button id="replayPrev" type="button">前の出来事</button><button id="replayNext" type="button">次の出来事</button><span id="replayMarkSum"></span><button id="replayAudio" type="button" aria-pressed="true">銃声オン</button><output id="replayClock"></output></div></div>`;
+  overlay.innerHTML = `<div class="replay-panel replay-top"><div class="replay-head"><h2 id="replayTitle">ゴースト</h2><p id="replayDate"></p></div><button id="replayClose" type="button">ランキングに戻る</button></div>
+<div class="replay-panel replay-bottom"><p id="replayNote" role="status"></p>
+<div class="replay-seekrow"><button id="replayToggle" class="ico" type="button" aria-label="一時停止" title="一時停止">❚❚</button><div class="replay-track"><div id="replayMarks"></div><input id="replaySeek" aria-label="再生位置" type="range" min="0" max="1" step="0.01" value="0"></div><output id="replayClock"></output></div>
+<div class="replay-controls"><button id="replayRestart" class="ico" type="button" aria-label="最初から" title="最初から">⏮\uFE0E</button><button id="replayPrev" class="ico" type="button" aria-label="前の出来事" title="前の出来事">◀︎◆</button><button id="replayNext" class="ico" type="button" aria-label="次の出来事" title="次の出来事">◆▶︎</button><select id="replaySpeed" aria-label="再生速度"><option value="0.5">0.5倍速</option><option value="1" selected>1倍速</option><option value="2">2倍速</option></select><select id="replayView" aria-label="再生視点"><option value="follow">追従視点</option><option value="first">本人視点</option><option value="top">上から視点</option></select><button id="replayAudio" class="ico" type="button" aria-pressed="true" aria-label="銃声オン" title="銃声オン">🔊</button><span id="replayMarkSum"></span></div></div>`;
   document.body.append(overlay);
   if(window.skyOwnerReplay)overlay.querySelector('#replayClose').textContent='閉じる'; // 12/20: 管理画面の枠の「閉じる」は外し、ここ1つにした
   const el = id => overlay.querySelector('#' + id);
+  // 絵文字で書いたボタンは、見出しを aria-label / title に置く（辞書にある日本語なので、各言語に訳される）。変わったときだけ書く。
+  function setIcon(button, icon, label) { if (button.dataset.icon !== icon) { button.textContent = icon; button.dataset.icon = icon; } if (button.getAttribute('aria-label') !== label) { button.setAttribute('aria-label', label); button.title = label; } }
+  // 画面（操作の帯の外）をタップすると、操作を隠す／出す。
+  document.addEventListener('click', event => { if (active && !overlay.hidden && !event.target.closest?.('.replay-panel')) overlay.classList.toggle('ui-off'); });
   const controls = ['replaySeek', 'replayToggle', 'replayRestart', 'replaySpeed', 'replayView', 'replayAudio', 'replayPrev', 'replayNext'].map(el);
   const detailRecorder = createDetailRecorder(game);
   const scene = createReplayScene({ ...game, sampleReplay }, avatar);
@@ -156,7 +174,7 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
     game.An('replay'); document.exitPointerLock?.(); U.showBody = false;
     U.volume = 0; game.Ut.master?.gain.setValueAtTime(0, game.Ut.ctx.currentTime);
     for (const [object] of visibility) object.visible = false;
-    chip.hidden = true; overlay.hidden = false; document.body.classList.add('sky-replaying'); window.dispatchEvent(new Event('resize'));
+    chip.hidden = true; overlay.classList.remove('loaded', 'ui-off'); overlay.hidden = false; document.body.classList.add('sky-replaying'); window.dispatchEvent(new Event('resize'));
     el('replayNote').textContent = 'ゴーストを読み込み中…'; el('replayTitle').textContent = 'ゴースト';
     el('replayDate').textContent = ''; el('replayClock').textContent = ''; marks = []; drawMarks(1); controls.forEach(control => { control.disabled = true; }); el('replayClose').focus();
     const controller=new AbortController();replayRequest=controller;
@@ -181,7 +199,7 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
       el('replayView').querySelector('[value="first"]').disabled = data.ghost.source === 'legacy-trail';
       el('replayView').value = 'follow'; el('replaySpeed').value = '1';
       el('replaySeek').min = active.time; el('replaySeek').max = data.ghost.samples.at(-1)[0];
-      el('replayToggle').textContent = '一時停止'; controls.forEach(control => { control.disabled = false; });
+      setIcon(el('replayToggle'), '❚❚', '一時停止'); overlay.classList.add('loaded'); controls.forEach(control => { control.disabled = false; });
       el('replayAudio').disabled = !data.ghost.detail?.shots.length;
       marks = replayMarks(data.ghost); drawMarks(data.ghost.samples.at(-1)[0] - active.time);
       el('replayPrev').disabled = el('replayNext').disabled = !marks.length;
@@ -195,7 +213,8 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
   function ownerOrigins(){return ['https://sky-corridor-owner.jirisuke.chatgpt.site',location.origin]}
   function syncAudio() {
     const hasShots = !!active?.ghost?.detail?.shots.length;
-    el('replayAudio').textContent = !hasShots ? active?.ghost?.detail ? '発砲なし' : '銃声の記録なし' : audio.muted ? '銃声オフ' : '銃声オン';
+    const label = !hasShots ? active?.ghost?.detail ? '発砲なし' : '銃声の記録なし' : audio.muted ? '銃声オフ' : '銃声オン';
+    setIcon(el('replayAudio'), hasShots && !audio.muted ? '🔊' : '🔇', label);
     el('replayAudio').setAttribute('aria-pressed', String(hasShots && !audio.muted));
   }
   el('replayAudio').addEventListener('click', () => { audio.toggle(); syncAudio(); });
@@ -294,7 +313,7 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
       pin.visible = view === 'top'; if (pin.visible) pin.position.set(pose[1], pose[2] + .08, pose[3]);
       el('replaySeek').value = active.time;
       el('replayClock').textContent = `${active.time.toFixed(1)} / ${end.toFixed(1)}秒`;
-      el('replayToggle').textContent = active.paused ? '再生' : '一時停止';
+      setIcon(el('replayToggle'), active.paused ? '▶︎' : '❚❚', active.paused ? '再生' : '一時停止');
       return;
     }
     syncBest();
