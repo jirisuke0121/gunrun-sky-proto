@@ -1,3 +1,25 @@
+## 2026-12-20：Worker の自動デプロイ（GitHub Actions）
+
+`main` に push すると、Worker が読むファイルが変わっていたときだけ、`.github/workflows/deploy-worker.yml` が Worker を更新する（本人「毎回ターミナルは面倒」。画面だけの直しでは動かない）。
+
+**動く条件**：`server/worker.js`・`origins.js`・`player-facts.js`・`players.js`・`telemetry.js`・`telemetry-range.js`・`wrangler.toml`、共有の `replay-data.js`・`replay-detail.js`・`ranked-rules.js`・`survival-score.js`・`player-name.js`。Worker に import を足したら、このファイルの `paths` にも足す（一覧が足りないと更新されない）。
+
+**中身**：Secrets の確認 → D1 の SQL が同じ push に無いか → Worker 用の単体テスト 13 本 → `wrangler deploy` → `node tools/worker-verify.cjs`（本番の `GET /` が、このコミットの `build`・`rankedRules`・`templeRankedRules` と同じになるまで最大 40 秒待つ）。どれかが赤なら本番は更新されない（テスト・SQL の段で止まる）か、更新後に「版が違う」と赤く出る。**Worker を直したら `server/worker.js` の `build` 文字列も日付つきで変える**（確認はこの文字列で行う）。
+
+**最初に 1 回だけ（iPhone のブラウザでできる）**
+1. Cloudflare：右上のアイコン → マイプロフィール → API トークン → トークンを作成 → 「カスタムトークン」。権限は **アカウント ／ Workers スクリプト ／ 編集** だけ。アカウントのリソースは自分のアカウント 1 つだけ。作ったトークンの値は 1 度しか出ない。
+2. Cloudflare：ダッシュボードの URL（`dash.cloudflare.com/` のあとの 32 文字）が **アカウント ID**。
+3. GitHub：リポジトリ → Settings → Secrets and variables → Actions → New repository secret で、`CLOUDFLARE_API_TOKEN`（1 のトークン）と `CLOUDFLARE_ACCOUNT_ID`（2 の ID）を入れる。Claude にはトークンの値を見せない。
+4. 権限が足りないと最初のデプロイが赤くなり、エラー文に足りない権限が出る。その権限を足す。
+
+**使い分け**
+- 普通の直し：`main` へ push するだけ。Actions の「Deploy Worker」が緑になれば本番は新しい。
+- **ランキングの版を上げるとき（Worker が先）**：作業用ブランチへ push →「Deploy Worker」を Actions の「Run workflow」で **そのブランチを選んで** 実行（緑を待つ）→ `main` へ入れる。`main` へ先に入れると Pages（ゲーム本体）が Worker より先に出てしまう。
+- **D1 の SQL（`server/*.sql`）を変えるとき**：先に `wrangler d1 execute` で適用。同じ push に SQL があると自動デプロイは止まる（赤）ので、適用してから「Run workflow」で手動実行する。
+- 手動実行はどのブランチでも本番の Worker を更新する。試し打ちには使わない。
+
+検査：`node tools/worker-verify.cjs <URL>`（一致で 0・不一致で 1。ローカルの模擬サーバーで一致・遅れて一致・不一致を確認済み）、`cd server && npx wrangler@4 deploy --dry-run --outdir /tmp/x`（認証なしで組み立てだけ確かめる。77.8 KiB で通る）。
+
 ## 2026-12-19 公開の「最近のプレイ」（`GET /recent`）
 
 `GET /recent?limit=30&map=old-town` は、順位に入らないプレイも含めた最近のプレイを受信の新しい順に返す（誰でも）。`owner_runs` から読み、端末 ID・記録 ID・都道府県・再生データは出さない（名前はその端末の最新のニックネーム、国は2文字コード）。`GET /` の `recentPlays: 1` で有無を確かめられる。DBスキーマ変更なし。Worker を先に更新（`cd server && npx wrangler deploy`）してから、これを読むクライアント（ホーム画面ウィジェット）を出す。検査 `node bench/recent-plays.test.cjs`。

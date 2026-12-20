@@ -1,3 +1,11 @@
+## 2026-12-20 Worker の自動デプロイ（GitHub Actions）
+
+- **本人**：「デプロイって毎回必要？」「ちょっとめんどいよね？」→ iPhone からターミナルより自動化を提案し、「そうして」。
+- `main` への push で、Worker が読むファイル（`server/*.js`・`wrangler.toml`・`replay-data.js`・`replay-detail.js`・`ranked-rules.js`・`survival-score.js`・`player-name.js`）が変わったときだけ `.github/workflows/deploy-worker.yml` が Worker を更新する。画面だけの直しでは動かない。
+- 順番：Secrets の確認 → 同じ push に D1 の SQL が無いか（あれば止める）→ 単体テスト 13 本 → `wrangler@4 deploy` → `tools/worker-verify.cjs`（本番の `GET /` の `build`・`rankedRules`・`templeRankedRules` がこのコミットと同じか）。
+- ランキングの版を上げるときは、ブランチから「Run workflow」で Worker を先に更新してから `main` へ（`server/README.md`）。
+- **まだ動いていない**：本人が GitHub の Secrets（`CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID`）を入れるまでは赤くなる。確かめたのは、YAML の構文・`paths` が Worker の import と過不足なく一致・単体テスト 13 本・確認の道具（模擬サーバーで一致／遅れて一致／不一致）・SQL 検査の差分・`wrangler deploy --dry-run`（認証なしの組み立て）まで。**本物の Cloudflare への実際のデプロイは未確認**。
+
 ## 2026-12-20 リプレイ その 4：再生の画面を広く（上 1 行・下 2 行・タップで隠す）
 
 - **本人**：「ゴースト再生画面見づらい」（スマホ横画面で、上の箱と下の箱が画面の約 7 割を覆っていた）。

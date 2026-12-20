@@ -1,0 +1,98 @@
+name: Deploy Worker
+# 記録サーバー（Cloudflare Worker `gunrun-runs`）を自動で更新する（12/20）。
+# - main に入った push のうち、Worker が読むファイルが変わったときだけ動く（画面だけの直しでは動かない）。
+# - ランキングの版（ranked-rules.js の version）を上げるときは「Worker が先、Pages が後」：
+#   ブランチへ push →「Run workflow」でそのブランチを選んで Worker を更新 → 確認 → main へ入れる。
+# - D1 の SQL（server/*.sql）が同じ push に入っているときは自動では更新しない（先に D1 へ適用する決まり）。
+# 必要な Secrets：CLOUDFLARE_API_TOKEN（Workers Scripts の編集）・CLOUDFLARE_ACCOUNT_ID。手順は server/README.md。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/worker.js'
+      - 'server/origins.js'
+      - 'server/player-facts.js'
+      - 'server/players.js'
+      - 'server/telemetry.js'
+      - 'server/telemetry-range.js'
+      - 'server/wrangler.toml'
+      - 'replay-data.js'
+      - 'replay-detail.js'
+      - 'ranked-rules.js'
+      - 'survival-score.js'
+      - 'player-name.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WORKER_URL: https://gunrun-runs.jirisuke0121.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+
+      - name: Secrets are set
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=""
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::GitHub の Secrets が未設定です:$missing（手順は server/README.md の「Worker の自動デプロイ」）"
+            exit 1
+          fi
+
+      - name: D1 SQL is not part of this push
+        if: github.event_name == 'push'
+        run: |
+          before="${{ github.event.before }}"
+          if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$before^{commit}" 2>/dev/null; then
+            echo "::warning::直前の commit が分からないので SQL の検査を飛ばします"
+            exit 0
+          fi
+          changed="$(git diff --name-only "$before" "${{ github.sha }}" -- 'server/*.sql')"
+          if [ -n "$changed" ]; then
+            echo "::error::この push に D1 の SQL の変更があります。先に D1 へ適用してから、Actions の「Run workflow」で手動実行してください:"
+            echo "$changed"
+            exit 1
+          fi
+
+      - name: Worker contracts (unit tests)
+        run: |
+          for t in origins foundation foundation-environment db-efficiency player-console record-integrity \
+                   shared-score ranked-ghost replay-extra temple-board extreme-board recent-plays ranking-name; do
+            node "bench/$t.test.cjs"
+          done
+
+      - name: Deploy
+        working-directory: server
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx --yes wrangler@4 deploy 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+
+      - name: Live Worker matches this commit
+        run: node tools/worker-verify.cjs "$WORKER_URL" 8 5
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Worker デプロイ"
+            echo "- commit: \`${{ github.sha }}\`（ref: \`${{ github.ref_name }}\`）"
+            echo "- 結果: ${{ job.status }}"
+            grep -E "Current Version ID|Deployed " "$RUNNER_TEMP/deploy.log" 2>/dev/null | sed 's/^/- /' || true
+          } >> "$GITHUB_STEP_SUMMARY"
