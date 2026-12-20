@@ -277,13 +277,21 @@
 
   // Ranking overlay (NIGHTLINE style); the nickname is edited from its header, next to the board it appears on.
   const rankSlot = make('section', { id: 'homeRanking', ariaLabel: 'ランキング' });
+  // One card: the header stays put and only the list scrolls (a short phone screen keeps 閉じる and the tabs in view).
+  const rankCard = make('div', { className: 'home-ranking-card' }); rankSlot.append(rankCard);
+  const rankHead = make('div', { className: 'home-ranking-head' }, '<h2>ランキング<small></small></h2>');
   const more = make('details', { id: 'homeMore' });
   more.append(make('summary', {}, '開発者向け（?dev=1）'));
   const body = make('div', { className: 'homeMoreBody' }); more.append(body);
   const mainControls = new Set(main.children), linkControls = new Set(links.children);
   const rotFlip = $('rotFlip'); plate.insertBefore(rankSlot, rotFlip || null); plate.insertBefore(more, rotFlip || null);
   // The ranking module adds #titleRanking next to the (hidden) map switch, which sits in the fold: bring it out.
-  const adoptRanking = () => { const box = $('titleRanking'); if (box && box.parentElement !== rankSlot) rankSlot.append(box); };
+  const adoptRanking = () => {
+    const box = $('titleRanking'); if (!box || box.parentElement === rankCard) return;
+    rankCard.append(box);
+    const where = box.querySelector('h3 small'), label = rankHead.querySelector('h2 small');
+    if (where && label) label.textContent = where.textContent;
+  };
   const sweep = () => {
     for (const child of [...plate.children]) if (![hero, rankSlot, more, rotFlip].includes(child)) body.append(child);
     adoptRanking();
@@ -292,7 +300,6 @@
   new MutationObserver(adoptRanking).observe(body, { childList: true, subtree: true });
   rankSlot.setAttribute('role', 'dialog'); rankSlot.setAttribute('aria-modal', 'true'); rankSlot.setAttribute('aria-label', 'ランキング'); rankSlot.hidden = true;
   const rankClose = make('button', { id: 'homeRankingClose', type: 'button', ariaLabel: 'ランキングを閉じる' }, '閉じる');
-  const rankHead = make('div', { className: 'home-ranking-head' }, '<h2>ランキング</h2>');
   // Nickname chip (like NIGHTLINE's racer chip): the name is visible beside the board and one tap edits it.
   const nameChip = make('button', { id: 'homeName', type: 'button' });
   const syncName = () => {
@@ -304,7 +311,7 @@
   nameChip.addEventListener('click', () => window.skyOnboarding?.open('name'));
   document.addEventListener('sky-name-change', syncName); syncName(); addEventListener('load', syncName);
   const rankTools = make('div', { className: 'home-ranking-tools' }); rankTools.append(nameChip, rankClose);
-  rankHead.append(rankTools); rankSlot.prepend(rankHead);
+  rankHead.append(rankTools); rankCard.prepend(rankHead); adoptRanking();
   const openRanking = () => { rankSlot.hidden = false; rankButton.setAttribute('aria-expanded', 'true'); window.skyRanking?.refreshTitle?.(); rankClose.focus({ preventScroll: true }); };
   const closeRanking = () => { if (rankSlot.hidden) return; rankSlot.hidden = true; rankButton.setAttribute('aria-expanded', 'false'); rankButton.focus({ preventScroll: true }); };
   rankButton.addEventListener('click', openRanking); rankClose.addEventListener('click', closeRanking);

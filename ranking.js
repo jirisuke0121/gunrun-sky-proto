@@ -1,4 +1,3 @@
-import { formatReplayTime } from './replay-time.js?v=20261026-gear-polish-v1';
 
 // One score competition across Easy/Normal/Hard. Free adjustment stays separate.
 export function installRanking(game) {
@@ -22,9 +21,19 @@ export function installRanking(game) {
       if (ghost) window.skyReplay.open(ghost.dataset.replay, ghost, { mode: state.mode, difficulty: ghost.dataset.difficulty });
     });
     box.querySelector('select').addEventListener('change', event => { state.difficulty = event.target.value; refresh(state); });
+    // The board choice as visible tabs (the select stays in the DOM as the source of truth, hidden).
+    const select = box.querySelector('select'), filter = box.querySelector('.rank-filter');
+    const tabs = document.createElement('div'); tabs.className = 'rank-tabs'; tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'ランキングの区分');
+    for (const option of select.options) {
+      const tab = document.createElement('button'); tab.type = 'button'; tab.dataset.board = option.value; tab.textContent = option.textContent;
+      tab.addEventListener('click', () => { if (select.value === option.value) return; select.value = option.value; select.dispatchEvent(new Event('change')); });
+      tabs.append(tab);
+    }
+    filter.hidden = true; filter.after(tabs); state.tabs = tabs;
     boxes.push(state); return state;
   }
   function controls(state) {
+    for (const tab of state.tabs.children) tab.setAttribute('aria-pressed', String(tab.dataset.board === state.difficulty));
     state.box.querySelector('.rank-note').textContent = temple && state.difficulty !== 'legacy' && state.difficulty !== 'extreme' ? '試作マップの順位です。地形を作り直したときは、新しい順位に分けます。全難易度の最高スコア順（難易度の倍率を反映）。'
       : state.difficulty === 'legacy'
       ? '自由調整の記録。クリア優先、同じ場合は得点順。通常ランキングとは分けて表示します。'
@@ -33,15 +42,21 @@ export function installRanking(game) {
   }
   const clearOf = row => `<span class="rank-clear">${esc(name(row.difficulty))} · ${row.cleared ? 'クリア' : `${row.t}秒`}</span>`;
   const scoreOf = row => `<b class="rank-score">${row.score.toLocaleString('ja-JP')}点</b>`;
-  const record = row => clearOf(row) + scoreOf(row);
-  // "2026/11/04 21:30" -> "11/04 21:30" (the column header says it is Japan time)
-  const shortTime = value => { const t = formatReplayTime(value); return t === '日時不明' ? '—' : t.replace(/^\d{4}\//, ''); };
+  // The viewer's own clock (players abroad, e.g. Y8): "12/19" + " 21:30" (a narrow box drops the time of day).
+  const localTime = new Intl.DateTimeFormat('ja-JP', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const shortTime = value => {
+    if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) return '';
+    const p = Object.fromEntries(localTime.formatToParts(new Date(value)).map(x => [x.type, x.value]));
+    return `<span class="rank-date">${p.month}/${p.day}</span><span class="rank-hour"> ${p.hour}:${p.minute}</span>`;
+  };
+  const rowOf = (row, ghost) => `<li class="${row.me ? 'me' : ''}" data-pos="${Number(row.pos) || ''}"><b class="rank-pos">${row.pos}位</b><span class="rank-name">${row.me ? 'あなた' : esc(row.name || row.tag)}</span><span class="rank-meta">${clearOf(row)}<time class="rank-time"${row.playedAt ? ` datetime="${esc(row.playedAt)}"` : ''}>${shortTime(row.playedAt)}</time></span>${scoreOf(row)}${ghost && row.replayId ? `<button type="button" class="ghost-button" data-replay="${esc(row.replayId)}" data-difficulty="${esc(row.difficulty)}">ゴーストを見る</button>` : '<span class="rank-noghost" aria-hidden="true"></span>'}</li>`;
   function render(state, data) {
     const body = state.box.querySelector('.rank-body'); state.data = data;
     const rows = data.top.slice(0, state.limit);
-    const list = rows.map(row => `<li class="${row.me ? 'me' : ''}"><b class="rank-pos">${row.pos}位</b><span class="rank-name">${row.me ? 'あなた' : esc(row.name || row.tag)}</span><span class="rank-meta">${clearOf(row)}<time class="rank-time"${row.playedAt ? ` datetime="${esc(row.playedAt)}"` : ''}>${esc(shortTime(row.playedAt))}</time></span>${scoreOf(row)}${row.replayId ? `<button type="button" class="ghost-button" data-replay="${esc(row.replayId)}" data-difficulty="${esc(row.difficulty)}">ゴーストを見る</button>` : '<small class="rank-time rank-noghost" title="ゴースト記録なし" aria-label="ゴースト記録なし">—</small>'}</li>`).join('');
-    const mine = data.me && !rows.some(row => row.me) ? `<div class="rank-mine">あなた：${data.me.pos}位 / ${data.total}人　${record(data.me)}</div>` : '';
-    body.innerHTML = `<div class="rank-columns"><span>順位 / プレイヤー</span><span>難易度 · 日時（日本時間）· スコア</span></div>${list ? `<ol>${list}</ol>` : '<p class="rank-empty">スコア記録はまだありません。最初の記録を目指そう。</p>'}${mine}<small class="rank-scope">練習・検証モード以外のプレイが対象です。</small>`;
+    const list = rows.map(row => rowOf(row, true)).join('');
+    // Your own place stays in view under the list when it is outside the shown rows.
+    const mine = data.me && !rows.some(row => row.me) ? `<ol class="rank-mine">${rowOf({ ...data.me, me: true }, false)}</ol>` : '';
+    body.innerHTML = `${list ? `<ol class="rank-list">${list}</ol>` : '<p class="rank-empty">スコア記録はまだありません。最初の記録を目指そう。</p>'}${mine}<small class="rank-scope">練習・検証モード以外のプレイが対象です。</small>`;
   }
   async function refresh(state) {
     const token = ++state.token; controls(state);
