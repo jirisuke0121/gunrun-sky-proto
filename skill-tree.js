@@ -309,7 +309,7 @@
     stopAll();
     el.hidden = !summary; if (!summary) { el.innerHTML = ''; return; }
     const g = summary.gain, before = summary.sp - g.total, goal = nextGoal();
-    el.innerHTML = `<p class="sk-gain"><b>+0</b><small>SP</small><span class="sk-split"><span>生存</span> <i>0</i>　<span>課題</span> <i>0</i></span></p>
+    el.innerHTML = `<p class="sk-gain"><b>+0</b><small>SP</small><span class="sk-split">(<span>生存</span> <i>0</i> + <span>課題</span> <i>0</i>)</span></p>
       <ul class="sk-tasks">${summary.results.map(row => `<li data-done="false" data-will="${row.done}"><i aria-hidden="true"></i><span>${esc(row.text)}</span><b>+${core.EARN.task}</b></li>`).join('')}</ul>
       ${goal ? `<div class="sk-next"><p class="sk-next-head"><span>次のスキル</span> <b></b></p><i class="sk-bar" aria-hidden="true"><u></u></i><p class="sk-next-n"><b>${before}</b><small> / ${goal.cost} SP</small></p><p class="sk-ready" hidden><span>解放できる！</span></p></div>`
         : '<p class="sk-all"><span>全スキル解放済み</span></p>'}`;
