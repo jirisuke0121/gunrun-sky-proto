@@ -1,0 +1,8 @@
+{
+  "name": "three-loader-build",
+  "private": true,
+  "description": "Builds ../../three-loader.js (window.T2). See README.md.",
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": { "esbuild": "0.24.2", "three": "0.160.0" }
+}
