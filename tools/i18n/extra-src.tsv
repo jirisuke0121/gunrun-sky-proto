@@ -512,3 +512,4 @@ WASDで逃げ回る	Run around with WASD
 マップを覚えた人向け	For players who know the map
 追手を見て逃げ道を選べる人向け	For players who read the chase
 ベテラン向け	For veterans
+クリアした一番上の難易度ごとに、先にクリアした人から並べます（日付は初めてクリアした日）。	Grouped by the hardest difficulty cleared, earliest clear first (the date is the first clear).

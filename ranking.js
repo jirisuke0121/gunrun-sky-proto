@@ -2,8 +2,10 @@
 // One score board per map: Easy/Normal/Hard and 超ベリーハード together (12/20). Each row shows its difficulty.
 // The 自由調整 and 超ベリーハード tabs were removed (本人「不要では？」); the Worker keeps those boards for old cached clients.
 // 12/20 その 2：ホームの一覧に「得点」「クリア」のタブ（本人「難易度クリア順とかの欄も欲しい」）。クリアは、いちばん難しい
-// クリア難易度の順・同じ難易度なら得点順（Worker の mode=clear）。読むのはタブを押したときだけ（1 回で記録を全件読むため）。
+// クリア難易度の順（Worker の mode=clear）。読むのはタブを押したときだけ（1 回で記録を全件読むため）。
 // リザルトの一覧は得点のまま。
+// 同じ日のその 2（本人「クリアモード別の欄に順位あるのおかしくない？」）：クリアは順位の番号を出さず、難易度の見出しの下に
+// 先にクリアした人から並べる（日付は、その難易度を初めてクリアした日）。自分の行が一覧の外なら、下に「あなた · ハード · クリア」。
 export function installRanking(game) {
   if(window.skyOwnerReplay)return;
   const $ = id => document.getElementById(id), policy = window.skyChallenge;
@@ -30,7 +32,7 @@ export function installRanking(game) {
   }
   function controls(state) {
     for (const tab of state.box.querySelectorAll('[data-mode]')) tab.setAttribute('aria-pressed', String(tab.dataset.mode === state.mode));
-    if (state.mode === 'clear') { state.box.querySelector('.rank-note').textContent = 'いちばん難しいクリア難易度の順（同じ難易度なら得点順）。'; return; }
+    if (state.mode === 'clear') { state.box.querySelector('.rank-note').textContent = 'クリアした一番上の難易度ごとに、先にクリアした人から並べます（日付は初めてクリアした日）。'; return; }
     state.box.querySelector('.rank-note').textContent = temple ? '試作マップの順位です。地形を作り直したときは、新しい順位に分けます。全難易度の最高スコア順（難易度の倍率を反映）。'
       : '全難易度の最高スコア順（難易度の倍率を反映）。';
   }
@@ -43,14 +45,21 @@ export function installRanking(game) {
     const p = Object.fromEntries(localTime.formatToParts(new Date(value)).map(x => [x.type, x.value]));
     return `<span class="rank-date">${p.month}/${p.day}</span><span class="rank-hour"> ${p.hour}:${p.minute}</span>`;
   };
-  const rowOf = (row, ghost) => `<li class="${row.me ? 'me' : ''}" data-pos="${Number(row.pos) || ''}"><b class="rank-pos">${row.pos}位</b><span class="rank-name">${row.me ? 'あなた' : esc(row.name || row.tag)}</span><span class="rank-meta">${clearOf(row)}<time class="rank-time"${row.playedAt ? ` datetime="${esc(row.playedAt)}"` : ''}>${shortTime(row.playedAt)}</time></span>${scoreOf(row)}${ghost && row.replayId ? `<button type="button" class="ghost-button" data-replay="${esc(row.replayId)}" data-difficulty="${esc(row.difficulty)}">ゴーストを見る</button>` : '<span class="rank-noghost" aria-hidden="true"></span>'}</li>`;
+  // byClear：クリアの一覧の行（番号なし・難易度は見出しに出すので行には出さない。一覧の外の自分の行だけ難易度を出す）。
+  const rowOf = (row, ghost, byClear = false) => `<li class="${row.me ? 'me' : ''}"${byClear ? '' : ` data-pos="${Number(row.pos) || ''}"`}>${byClear ? '' : `<b class="rank-pos">${row.pos}位</b>`}<span class="rank-name">${row.me ? 'あなた' : esc(row.name || row.tag)}</span><span class="rank-meta">${byClear && ghost ? '<span class="rank-clear"></span>' : clearOf(row)}<time class="rank-time"${row.playedAt ? ` datetime="${esc(row.playedAt)}"` : ''}>${shortTime(row.playedAt)}</time></span>${scoreOf(row)}${ghost && row.replayId ? `<button type="button" class="ghost-button" data-replay="${esc(row.replayId)}" data-difficulty="${esc(row.difficulty)}">ゴーストを見る</button>` : '<span class="rank-noghost" aria-hidden="true"></span>'}</li>`;
   function render(state, data) {
     const body = state.box.querySelector('.rank-body'); state.data = data;
-    const rows = data.top.slice(0, state.limit);
-    const list = rows.map(row => rowOf(row, true)).join('');
+    const rows = data.top.slice(0, state.limit), byClear = state.mode === 'clear';
+    // The clear list: a heading per difficulty (hardest first, as the Worker sends them), no place numbers.
+    let group = null;
+    const list = rows.map(row => {
+      if (!byClear) return rowOf(row, true);
+      const head = row.difficulty !== group ? `<li class="rank-group">${esc(name(row.difficulty))}</li>` : '';
+      group = row.difficulty; return head + rowOf(row, true, true);
+    }).join('');
     // Your own place stays in view under the list when it is outside the shown rows.
-    const mine = data.me && !rows.some(row => row.me) ? `<ol class="rank-mine">${rowOf({ ...data.me, me: true }, false)}</ol>` : '';
-    body.innerHTML = `${list ? `<ol class="rank-list">${list}</ol>` : (state.mode === 'clear' ? '<p class="rank-empty">クリア記録はまだありません。</p>' : '<p class="rank-empty">スコア記録はまだありません。最初の記録を目指そう。</p>')}${mine}<small class="rank-scope">練習・検証モード以外のプレイが対象です。</small>`;
+    const mine = data.me && !rows.some(row => row.me) ? `<ol class="rank-mine${byClear ? ' by-clear' : ''}">${rowOf({ ...data.me, me: true }, false, byClear)}</ol>` : '';
+    body.innerHTML = `${list ? `<ol class="rank-list${byClear ? ' by-clear' : ''}">${list}</ol>` : (state.mode === 'clear' ? '<p class="rank-empty">クリア記録はまだありません。</p>' : '<p class="rank-empty">スコア記録はまだありません。最初の記録を目指そう。</p>')}${mine}<small class="rank-scope">練習・検証モード以外のプレイが対象です。</small>`;
   }
   async function refresh(state) {
     const token = ++state.token; controls(state);

@@ -1,0 +1,2 @@
+# 2026-12-20 clear board: grouped by difficulty, earliest clear first
+1152 Nhóm theo độ khó cao nhất đã vượt qua, ai vượt qua trước xếp trước (ngày là lần vượt qua đầu tiên).

@@ -1,0 +1,2 @@
+# 2026-12-20 clear board: grouped by difficulty, earliest clear first
+1152 Agrupado pela dificuldade mais alta concluída, quem concluiu primeiro vem antes (a data é a da primeira conclusão).

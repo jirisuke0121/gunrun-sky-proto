@@ -1,0 +1,2 @@
+# 2026-12-20 clear board: grouped by difficulty, earliest clear first
+1152 Geçilen en zor seviyeye göre gruplanır, önce geçen önce gelir (tarih ilk geçiş tarihidir).

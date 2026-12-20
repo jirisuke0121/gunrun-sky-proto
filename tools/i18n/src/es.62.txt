@@ -1,0 +1,2 @@
+# 2026-12-20 clear board: grouped by difficulty, earliest clear first
+1152 Agrupado por la dificultad más alta superada, primero quien la superó antes (la fecha es la de la primera vez).

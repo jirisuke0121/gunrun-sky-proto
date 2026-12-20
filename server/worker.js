@@ -52,7 +52,7 @@ export default {
       if (ghost && req.method === "GET") return await publicGhost(env, cors, url, ghost[1]);
       const m = url.pathname.match(/^\/runs\/([\w-]+)$/);
       if (m && req.method === "GET") return await one(req, env, cors, m[1]);
-      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-20-clear-board-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
+      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-20-clear-board-v2", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
       return json({ error: "not_found" }, 404, cors);
     } catch (e) {
       return json({ error: "server_error" }, 500, cors);
@@ -226,7 +226,9 @@ async function one(req, env, cors, id) {
 const SHARED_BOARD_IDS = [...rankedRules.shared, ...Object.keys(rankedRules.separate)].map(id => `'${id}'`).join(',');
 // 公開ランキングで返す上位の数（ホームは 50 位までスクロールで見せる。自分の順位は別に返す）。
 const RANKING_TOP = 50;
-// クリア順（mode=clear）：いちばん難しいクリア難易度の順、同じ難易度なら得点順（12/20、本人「難易度クリア順とかの欄も欲しい」）。
+// クリア順（mode=clear）：いちばん難しいクリア難易度の順、同じ難易度なら先にクリアした順（12/20、本人「難易度クリア順とかの欄も欲しい」）。
+// 同じ日のその 2：本人「クリアモード別の欄に順位あるのおかしくない？」→ ページは順位の番号を出さず、難易度の見出しごとに並べる。
+// 1 人 1 行で、その人がクリアした一番上の難易度の、初めてのクリアを載せる（日付・得点・ゴーストもその記録）。並びの時刻は受け取った時刻。
 // 3 段の版でも超ベリーハードを載せる（ハードより上）。前の版には超ベリーハードの順位対象の記録が無いので、見え方は変わらない。
 const CLEAR_BOARD_IDS = ['easy', 'normal', 'hard', ...Object.keys(rankedRules.separate)].map(id => `'${id}'`).join(',');
 function rankCte(clear, three = false, shared = false) { return `
@@ -246,9 +248,9 @@ WITH s AS (
               THEN 'rock-canyon' ELSE 'old-town' END) = ?
     ${shared ? `AND json_extract(json, '$.challenge.id') IN (${SHARED_BOARD_IDS}) AND json_extract(json, '$.challenge.version') = ?` : clear ? `AND reason = 'time' AND json_extract(json, '$.challenge.id') IN (${three ? CLEAR_BOARD_IDS : "'easy','normal','hard','expert','master','ultra'"}) AND json_extract(json, '$.challenge.version') = ?` : `AND COALESCE(json_extract(json, '$.challenge.id'), 'legacy') = ? AND (? = 'legacy' OR json_extract(json, '$.challenge.version') = ?)`}
 ), b AS (
-  SELECT *, ROW_NUMBER() OVER (PARTITION BY player ORDER BY k DESC, ${clear ? 'score DESC,' : ''} t DESC, received_at DESC, id DESC) AS rn FROM s
+  SELECT *, ROW_NUMBER() OVER (PARTITION BY player ORDER BY k DESC, ${clear ? 'received_at ASC, id ASC' : 't DESC, received_at DESC, id DESC'}) AS rn FROM s
 ), r AS (
-  SELECT id, player, replay, cleared, score, difficulty, stars, played_at, received_at, ROUND(t) AS t, RANK() OVER (ORDER BY k DESC${clear ? ', score DESC' : ''}) AS pos FROM b WHERE rn = 1
+  SELECT id, player, replay, cleared, score, difficulty, stars, played_at, received_at, ROUND(t) AS t, ${clear ? 'ROW_NUMBER() OVER (ORDER BY k DESC, received_at ASC, id ASC)' : 'RANK() OVER (ORDER BY k DESC)'} AS pos FROM b WHERE rn = 1
 )`; }
 
 const RANK_CTE = rankCte(false), CLEAR_RANK_CTE = rankCte(true), THREE_CLEAR_RANK_CTE = rankCte(true, true), SHARED_SCORE_RANK_CTE = rankCte(false, true, true);
