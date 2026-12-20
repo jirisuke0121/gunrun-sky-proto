@@ -1,12 +1,14 @@
 // スキルポイント・課題・スキルツリーの決まり（2026-12-20、docs/SKILL_TREE_2026-12-20.md）。画面は skill-tree.js。
 //   狙い：下手な人でも、やられても、遊ぶたびに何かが貯まって次のランが少し楽になる（本人「下手な初心者でも下手なりに継続して楽しめる仕組み」）。
 //   ・スキルポイント（SP）：生き延びた 10 秒ごとに 1（逃げ切りで 12）。課題 1 つで 3。やられても入る。
-//   ・課題：毎ラン 3 つ（①生き延びる秒数 ②移動の技 ③追手・道具）。達成した物だけ次のランで入れ替わる。4 回続けて逃したら入れ替える。
+//   ・課題：日替わり 3 つ（①生き延びる秒数 ②移動の技 ③追手・道具。12/21、本人「デイリーミッションみたいに」）。端末の時計の 0 時に入れ替わる。
+//     1 つずつ、どれか 1 ランで条件を満たせば ✓ が付いてその日は残る（何ランかけて埋めてよい）。3 つ埋めたら全部達成ボーナス。
+//     どのマップ・難易度でもできる物だけを選ぶ（マップを変えても入れ替わらない）。
 //   ・ツリー：3 系統 × 3 段＝9 個（10・20・30 SP、合計 180）。段は上から順に。
 //   端末にだけ残す（サーバーへは送らない）。得点の式・ランキングの版は変えない。
 (function (root) {
   const SAVE = 'gunrun-skill-tree-v1';
-  const EARN = Object.freeze({ seconds: 10, task: 3, seedCap: 30, stale: 4 });
+  const EARN = Object.freeze({ seconds: 10, task: 3, bonus: 6, seedCap: 30 });
   const LINES = Object.freeze([
     { id: 'run', name: '逃げ' }, { id: 'gear', name: '道具' }, { id: 'gun', name: '銃' },
   ]);
@@ -25,7 +27,8 @@
   ]);
   const RANK = { easy: 0, normal: 1, hard: 2, extreme: 3 };
   // 課題。slot：0＝生き延びる／1＝移動の技／2＝追手・道具。test は 1 ランの数（seconds・cleared・c＝数えた回数）を見る。
-  // maps：そのマップでだけ出す。from：その難易度以上で出す。need：マップに物があるときだけ（skill-tree.js が答える）。after：先にこの課題を 1 回達成してから。
+  // maps：そのマップでだけ／from：その難易度以上でだけできる＝日替わりには選ばない（12/21。表には残す）。
+  // need：マップに物があるときだけ（旧市街・寺どちらにもある）。after：先にこの課題を 1 回達成してから。
   const count = (key, n) => r => (r.c[key] || 0) >= n;
   const TASKS = Object.freeze([
     { id: 's30', slot: 0, text: '30秒生き延びる', at: 30, test: r => r.seconds >= 30 },
@@ -52,9 +55,11 @@
   const task = id => TASKS.find(t => t.id === id) || null;
   const total = NODES.reduce((sum, n) => sum + n.cost, 0);
 
-  // storage：getItem・setItem だけ使う。random：課題の選び方（検査では決め打ち）。
-  function createSkillTree(storage, random = Math.random) {
-    const blank = () => ({ sp: 0, earned: 0, runs: 0, best: 0, owned: {}, tasks: [], done: {}, seeded: false, told: {} });
+  // storage：getItem・setItem だけ使う。random：課題の選び方（検査では決め打ち）。now：日付（検査では決め打ち）。
+  const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const daily = t => !t.maps && !t.from;
+  function createSkillTree(storage, random = Math.random, now = () => new Date()) {
+    const blank = () => ({ sp: 0, earned: 0, runs: 0, best: 0, owned: {}, day: '', tasks: [], bonus: false, seen: '', done: {}, seeded: false, told: {} });
     function read() {
       let v = null; try { v = JSON.parse(storage.getItem(SAVE)); } catch { v = null; }
       const s = blank(); if (!v || typeof v !== 'object') return s;
@@ -62,12 +67,15 @@
       s.runs = Math.max(0, Math.floor(+v.runs || 0)); s.best = Math.max(0, Math.min(120, +v.best || 0)); s.seeded = !!v.seeded;
       for (const n of NODES) if (v.owned && v.owned[n.id]) s.owned[n.id] = 1;
       for (const t of TASKS) if (v.done && v.done[t.id] > 0) s.done[t.id] = Math.floor(v.done[t.id]);
-      if (Array.isArray(v.tasks)) for (const row of v.tasks) if (row && task(row.id) && !s.tasks.some(x => x.id === row.id)) s.tasks.push({ id: row.id, miss: Math.max(0, Math.floor(+row.miss || 0)) });
+      // 12/20 の毎ランの保存（day が無い）は、次に開いたときに今日の課題へ入れ替わる。
+      s.day = typeof v.day === 'string' ? v.day : ''; s.bonus = !!v.bonus; s.seen = typeof v.seen === 'string' ? v.seen : '';
+      if (Array.isArray(v.tasks)) for (const row of v.tasks) if (row && task(row.id) && !s.tasks.some(x => x.id === row.id)) s.tasks.push({ id: row.id, done: row.done === true });
       if (v.told && typeof v.told === 'object') for (const key of Object.keys(v.told)) if (v.told[key]) s.told[key] = 1;
       return s;
     }
     let state = read();
     const save = () => { try { storage.setItem(SAVE, JSON.stringify(state)); return true; } catch { return false; } };
+    const today = () => dayOf(now());
 
     const owned = id => !!state.owned[id];
     // 段は上から順に：同じ系統の 1 つ前の段を持っていること。
@@ -87,76 +95,51 @@
     }
     const affordable = () => NODES.filter(n => canBuy(n.id)).map(n => n.id);
 
-    // ctx：{ map, difficulty, has(need) }。そのマップ・難易度で出せる課題か。
-    function allowed(t, ctx = {}) {
-      if (t.maps && ctx.map && !t.maps.includes(ctx.map)) return false;
-      if (t.from && ctx.difficulty && (RANK[ctx.difficulty] ?? 1) < RANK[t.from]) return false;
-      if (t.need && typeof ctx.has === 'function' && !ctx.has(t.need)) return false;
-      if (t.after && !state.done[t.after]) return false;
-      return true;
-    }
-    function pick(slot, ctx, avoid = []) {
+    // 日替わりに出せる課題か（マップ・難易度に依らない物・先の課題は前の物を済ませてから）。
+    const allowed = t => daily(t) && (!t.after || !!state.done[t.after]);
+    function pick(slot, avoid = []) {
       if (slot === 0) {
         // 自己ベストのすぐ上の秒数。90 秒を越えた人は「逃げ切る」。
         const next = TASKS.find(t => t.slot === 0 && t.at > state.best + 1e-6) || task('clear');
         return next.id;
       }
-      const pool = TASKS.filter(t => t.slot === slot && allowed(t, ctx) && !avoid.includes(t.id));
+      let pool = TASKS.filter(t => t.slot === slot && allowed(t) && !avoid.includes(t.id));
+      if (!pool.length) pool = TASKS.filter(t => t.slot === slot && allowed(t));
       if (!pool.length) return null;
       // まだ 1 回も達成していない物を先に（表の上から 2 つまでの中で選ぶ＝易しい物から）。全部済んだら、どれでも。
       const fresh = pool.filter(t => !state.done[t.id]);
       const from = fresh.length ? fresh.slice(0, 2) : pool;
       return from[Math.min(from.length - 1, Math.floor(random() * from.length))].id;
     }
-    // 3 つの枠を埋める。出せなくなった課題（マップ・難易度を変えた）は入れ替える。変わったら true。
-    function ensure(ctx = {}) {
-      let changed = false;
-      const bySlot = [null, null, null];
-      for (const row of state.tasks) { const t = task(row.id); if (t && !bySlot[t.slot] && (t.slot === 0 || allowed(t, ctx))) bySlot[t.slot] = row; else changed = true; }
-      // 生き延びる課題は、自己ベストが伸びたら上の秒数へ進める。
-      if (bySlot[0] && bySlot[0].id !== pick(0, ctx)) { bySlot[0] = null; changed = true; }
-      for (let slot = 0; slot < 3; slot++) {
-        if (bySlot[slot]) continue;
-        const id = pick(slot, ctx, state.tasks.map(r => r.id));
-        if (id) { bySlot[slot] = { id, miss: 0 }; changed = true; }
-      }
-      const next = bySlot.filter(Boolean);
-      if (changed || next.length !== state.tasks.length) { state.tasks = next; save(); return true; }
-      return false;
+    const valid = () => state.tasks.length === 3 && [0, 1, 2].every(slot => task(state.tasks[slot].id).slot === slot);
+    // 日付が変わった（または保存が壊れていた）ら、今日の 3 つを選び直す。変わったら true。ctx は前の版との互換のため受け取るだけ。
+    function ensure() {
+      const day = today();
+      if (state.day === day && valid()) return false;
+      const yesterday = state.tasks.map(row => row.id);
+      state.tasks = [0, 1, 2].map(slot => pick(slot, yesterday)).filter(Boolean).map(id => ({ id, done: false }));
+      state.day = day; state.bonus = false; save();
+      return true;
     }
-    const tasks = () => state.tasks.map(row => ({ id: row.id, text: task(row.id).text, miss: row.miss }));
-    // 途中経過：今のランの数で、どの課題が済んでいるか（払うのは finish）。
-    const progress = run => state.tasks.map(row => ({ id: row.id, text: task(row.id).text, done: !!task(row.id).test(norm(run)) }));
+    const tasks = () => state.tasks.map(row => ({ id: row.id, text: task(row.id).text, done: row.done }));
+    // 途中経過：今のランの数で、どの課題が済んでいるか（払うのは finish）。earlier＝今日の前のランで済ませた物。
+    const progress = run => { const r = norm(run); return state.tasks.map(row => ({ id: row.id, text: task(row.id).text, earlier: row.done, done: row.done || !!task(row.id).test(r) })); };
     function norm(run = {}) { return { seconds: Math.max(0, Math.min(120, +run.seconds || 0)), cleared: !!run.cleared, c: run.c || {} }; }
 
-    // 1 ランの終わり。SP を払い、済んだ課題と逃し続けた課題を次のランの分へ入れ替える。
-    function finish(run, ctx = {}) {
+    // 1 ランの終わり。SP を払い、今日の課題に ✓ を付ける（入れ替えは日付が変わったときの ensure だけ）。
+    function finish(run) {
       const r = norm(run), rows = progress(r);
-      const survival = Math.floor(r.seconds / EARN.seconds + 1e-9), doneCount = rows.filter(x => x.done).length;
-      const gain = { survival, tasks: doneCount * EARN.task, total: survival + doneCount * EARN.task };
+      const fresh = rows.filter(x => x.done && !x.earlier);
+      const all = rows.length === 3 && rows.every(x => x.done), bonus = all && !state.bonus ? EARN.bonus : 0;
+      const survival = Math.floor(r.seconds / EARN.seconds + 1e-9);
+      const gain = { survival, tasks: fresh.length * EARN.task + bonus, bonus, total: survival + fresh.length * EARN.task + bonus };
       const before = affordable();
       state.sp += gain.total; state.earned += gain.total; state.runs++; state.best = Math.max(state.best, r.seconds);
-      const keep = [];
-      for (const row of state.tasks) {
-        const hit = rows.find(x => x.id === row.id)?.done;
-        if (hit) { state.done[row.id] = (state.done[row.id] || 0) + 1; continue; }
-        row.miss++;
-        // 逃し続けた技・道具の課題は入れ替える（生き延びる課題は、自己ベストで決まるので残す）。
-        if (task(row.id).slot !== 0 && row.miss >= EARN.stale) continue;
-        keep.push(row);
-      }
-      const dropped = state.tasks.filter(row => !keep.includes(row)).map(row => row.id);
-      state.tasks = keep;
-      // 入れ替えるときは、いま外した物をすぐには選ばない。
-      for (let slot = 0; slot < 3; slot++) {
-        if (state.tasks.some(row => task(row.id).slot === slot)) continue;
-        const id = pick(slot, ctx, [...dropped, ...state.tasks.map(row => row.id)]) || pick(slot, ctx, state.tasks.map(row => row.id));
-        if (id) state.tasks.push({ id, miss: 0 });
-      }
-      state.tasks.sort((a, b) => task(a.id).slot - task(b.id).slot);
+      for (const row of state.tasks) if (fresh.some(x => x.id === row.id)) { row.done = true; state.done[row.id] = (state.done[row.id] || 0) + 1; }
+      if (bonus) state.bonus = true;
       save();
-      const now = affordable();
-      return { gain, sp: state.sp, results: rows, next: tasks(), affordable: now, newlyAffordable: now.filter(id => !before.includes(id)) };
+      const after = affordable();
+      return { gain, sp: state.sp, results: rows, allDone: all, next: tasks(), affordable: after, newlyAffordable: after.filter(id => !before.includes(id)) };
     }
     // 前から遊んでいる端末：端末の履歴（生き延びた秒数）から、最初の分を 1 回だけ入れる。
     function seed(history = []) {
@@ -175,6 +158,9 @@
       get sp() { return state.sp; }, get runs() { return state.runs; }, get best() { return state.best; }, get earned() { return state.earned; },
       owned, ownedIds: () => NODES.filter(n => owned(n.id)).map(n => n.id), why, canBuy, buy, affordable,
       ensure, tasks, progress, finish, seed, tell, told: key => !!state.told[key],
+      get day() { return state.day; }, get bonusDone() { return state.bonus; }, left: () => state.tasks.filter(row => !row.done).length,
+      // 今日の課題をまだ開いて見ていないか（日付が変わったらボタンを光らせる）。
+      unseen: () => !!state.day && state.seen !== state.day, see() { if (state.seen !== state.day) { state.seen = state.day; save(); } },
       set(change) { Object.assign(state, change); save(); }, reload() { state = read(); }, snapshot: () => JSON.parse(JSON.stringify(state)),
     };
   }

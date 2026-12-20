@@ -2,11 +2,11 @@
 //   （素手で始まるのは開幕の降下があるときだけ＝自動操作のブラウザでは ?paraglider=1 を付ける）
 //   1) 初めての端末：スキルも課題も出ない。効果も無い（緊急退避 2 回・ライフ 5・衝撃玉 1 個・素手）
 //   2) やられても SP が入る（生き延びた 10 秒ごとに 1・課題 1 つで 3）。リザルトに出る。2 回数えない
-//   3) ホームに「スキル」と「今回の課題」が出て、解放できるときは 1 回だけ照らす
+//   3) ホームに「スキル」と「課題」（12/21 日替わり：残りの数・押すと一覧）が出て、解放できるときは 1 回だけ照らす
 //   4) スキルの画面で解放 → SP が減り、次のランから効く（緊急退避 3 回）。プレイ中は始まりに課題・達成で 1 行
 //   5) ?skills=all：9 個の効果（かわしの待ちは SKILL_PARRY=1 node bench/parry-browser.cjs）
 //   6) ?skills=0 は効果なし。入門コースでは効果なし
-//   7) 寺：旧市街だけの課題は出ない   8) 前から遊んでいる端末は履歴から SP（上限 30）   9) 英語で日本語が残らない
+//   7) 寺：12/20 の毎ランの保存は今日の課題に入れ替わる（旧市街だけの課題は出ない）   8) 前から遊んでいる端末は履歴から SP（上限 30）   9) 英語で日本語が残らない
 const assert = require('node:assert/strict'), path = require('node:path'), { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..'), PORT = 8898, base = `http://127.0.0.1:${PORT}/`;
@@ -27,9 +27,10 @@ const home = async page => {
   await page.waitForFunction(() => __game.mode === 'menu' && !document.getElementById('ovStart').hidden, null, { timeout: 30000 });
 };
 const state = page => page.evaluate(() => ({ sp: skySkills.sp, runs: skySkills.runs, owned: skySkills.owned, tasks: skySkills.tasks.map(t => t.id), last: skySkills.last,
-  button: !document.getElementById('homeSkillButton')?.hidden, card: !document.getElementById('homeTasks')?.hidden,
+  button: !document.getElementById('homeSkillButton')?.hidden, card: !document.getElementById('homeTaskButton')?.hidden, left: document.querySelector('#homeTaskButton b')?.textContent,
+  fresh: document.getElementById('homeTaskButton')?.classList.contains('sk-fresh'),
   badge: document.querySelector('#homeSkillButton b')?.textContent, can: document.getElementById('homeSkillButton')?.classList.contains('sk-can'),
-  rows: document.querySelectorAll('#homeTasks li').length }));
+  rows: skySkills.tasks.length }));
 const run = page => page.evaluate(() => ({ rescue: skyRescue.charges, life: __game.P.life, shock: skyFlashbang.charges, unarmed: skyWeaponDrops.unarmed(), gunOn: __skyInternals.U.gunOn,
   ammo: __skyInternals.Et.ammo, reserve: __skyInternals.Et.reserve, label: document.getElementById('tFlash')?.getAttribute('aria-label') || '',
   hud: !document.getElementById('skillTaskHud').hidden, hudRows: document.querySelectorAll('#skillTaskHud li').length }));
@@ -84,7 +85,7 @@ const land = page => page.evaluate(() => { const g = __game, r = g.debug.rendere
       // 同じ結果をもう一度描いても 2 回数えない
       await page.evaluate(() => { const card = document.getElementById('unityResultCard'); skyChallengeScore.showResult(skyChallengeScore.freeze(), 'caught'); return card.hidden; });
       assert.equal((await state(page)).sp, s.sp, '2 回数えない');
-      assert.equal(s.tasks[0], 'clear', '90 秒を越えたら、次の生き延びる課題は「逃げ切る」');
+      assert.equal(s.tasks[0], 's30', '同じ日のうちは課題が入れ替わらない（済んだ物は ✓ のまま）');
       if (process.env.SHOTS) await page.screenshot({ path: '/tmp/skill-result.png' });
       // 3) ホーム
       await home(page);
@@ -92,7 +93,16 @@ const land = page => page.evaluate(() => { const g = __game, r = g.debug.rendere
       assert.equal(await page.evaluate(() => document.querySelector('#firstRunGuide h2').textContent), 'スキルを解放できる');
       await page.evaluate(() => document.querySelector('#firstRunGuide .fg-ok').click());
       s = await state(page);
-      assert.deepEqual([s.button, s.card, s.badge, s.can, s.rows], [true, true, String(s.sp), true, 3], 'ホームにスキルと課題 ' + JSON.stringify(s));
+      assert.deepEqual([s.button, s.card, s.badge, s.can, s.rows, s.left, s.fresh], [true, true, String(s.sp), true, 3, String(3 - s.last.done.length), true], 'ホームにスキルと課題 ' + JSON.stringify(s));
+      // 課題の一覧：今日の 3 つ＋全部達成ボーナス、済んだ物に ✓。開いたら光が消える
+      await page.evaluate(() => document.getElementById('homeTaskButton').click());
+      const list = await page.evaluate(() => ({ open: !document.getElementById('taskDialog').hidden, title: document.getElementById('taskTitle').textContent,
+        rows: [...document.querySelectorAll('#taskDialog li')].map(li => [li.querySelector('span').textContent, li.dataset.done]), fresh: document.getElementById('homeTaskButton').classList.contains('sk-fresh') }));
+      assert.equal(list.open, true); assert.equal(list.title, '今日の課題'); assert.equal(list.fresh, false, '開いたら光が消える');
+      assert.equal(list.rows.length, 4); assert.deepEqual(list.rows[0], ['30秒生き延びる', 'true']); assert.deepEqual(list.rows[3], ['全部達成ボーナス', 'false']);
+      if (process.env.SHOTS) await page.screenshot({ path: '/tmp/skill-tasks.png' });
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(() => document.getElementById('taskDialog').hidden), true);
       // 4) 解放
       await page.evaluate(() => document.getElementById('homeSkillButton').click());
       assert.equal(await page.evaluate(() => document.getElementById('skillDialog').hidden), false);
@@ -125,7 +135,8 @@ const land = page => page.evaluate(() => { const g = __game, r = g.debug.rendere
       const spBefore = (await state(page)).sp;
       assert.deepEqual(await end(page, 20, 'caught'), { mode: 'over', reason: 'caught' });
       s = await state(page);
-      assert.deepEqual(s.last.gain, { survival: 2, tasks: 3, total: 5 }, JSON.stringify(s.last)); assert.equal(s.sp, spBefore + 5); assert.equal(s.runs, 2);
+      assert.deepEqual(s.last.gain, { survival: 2, tasks: 3, bonus: 0, total: 5 }, '30 秒の課題は済んでいるので数えない ' + JSON.stringify(s.last)); assert.equal(s.sp, spBefore + 5); assert.equal(s.runs, 2);
+      assert.equal(await page.evaluate(() => document.querySelectorAll('#unityResultSkill li.sk-earlier').length), 1, 'リザルト：前のランで済ませた課題は最初から ✓');
       await context.close();
     }
     { // 5) 9 個の効果
@@ -184,7 +195,7 @@ const land = page => page.evaluate(() => { const g = __game, r = g.debug.rendere
       const { context, page } = await fresh(([key, value]) => { try { if (!localStorage.getItem(key)) localStorage.setItem(key, value); } catch {} }, [SAVE, JSON.stringify(seeded)]);
       await open(page, 'temple.html?lang=ja&unlock=all');
       let s = await state(page);
-      assert.ok(s.button && s.card && s.rows === 3 && !s.tasks.includes('window1') && s.tasks[0] === 's30', '寺：窓の課題は入れ替わる ' + JSON.stringify(s));
+      assert.ok(s.button && s.card && s.rows === 3 && !s.tasks.includes('window1') && s.tasks[0] === 's30', '寺：前の保存は今日の課題に入れ替わる ' + JSON.stringify(s));
       await start(page, 'easy');
       assert.deepEqual(await end(page, 0, 'time'), { mode: 'over', reason: 'time' });
       s = await state(page);
@@ -207,9 +218,13 @@ const land = page => page.evaluate(() => { const g = __game, r = g.debug.rendere
         await page.evaluate(() => document.getElementById('homeSkillButton').click());
         await page.waitForTimeout(600);
         for (const id of ['parry', 'rescue', 'dropNear']) { await page.evaluate(id => document.querySelector(`.sk-node[data-id="${id}"]`).click(), id); await page.waitForTimeout(150);
-          const text = await page.evaluate(() => document.getElementById('skillDialog').innerText + '\n' + document.getElementById('homeTasks').innerText + '\n' + document.getElementById('homeSkillButton').innerText);
+          const text = await page.evaluate(() => document.getElementById('skillDialog').innerText + '\n' + document.getElementById('homeTaskButton').innerText + '\n' + document.getElementById('homeSkillButton').innerText);
           assert.ok(!/[぀-ヿ一-鿿]/.test(text), `${lang}: 日本語が残っている\n${text}`); }
         if (lang === 'en') assert.equal(await page.evaluate(() => document.querySelector('#homeSkillButton span').textContent), 'Skills');
+        await page.evaluate(() => { document.querySelector('#skillDialog .sk-close').click(); document.getElementById('homeTaskButton').click(); });
+        await page.waitForTimeout(300);
+        const tasks = await page.evaluate(() => document.getElementById('taskDialog').innerText);
+        assert.ok(!/[぀-ヿ一-鿿]/.test(tasks), `${lang}: 課題の一覧に日本語が残っている\n${tasks}`);
         if (process.env.SHOTS) await page.screenshot({ path: `/tmp/skill-${lang}.png` });
       }
       await context.close();

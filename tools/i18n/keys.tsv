@@ -1215,6 +1215,10 @@
 1214	近くのゾンビを吹き飛ばす「衝撃玉」を、2個持って始まる。	Start with 2 Shockwaves (they blast nearby zombies away).
 1215	追手をおびき寄せる「分身」を、もう一度出せるまでが14秒になる。	The Decoy (lures chasers away) is ready again after 14 seconds.
 1216	武器箱が落ちてくる場所が、今までの70%の距離まで近づく。	Weapon crates land at 70% of the usual distance.
+1217	今日の課題	Today's goals
+1218	全部達成ボーナス	All-goals bonus
+1219	毎日0時に入れ替わる	New goals every day at midnight
+1220	生き延びた10秒ごとに1 SP、今日の課題1つで3 SP（全部達成で+6）。やられても貯まる。	1 SP for every 10 seconds survived, 3 SP per daily goal (+6 for all three). You earn them even when you are caught.
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left
