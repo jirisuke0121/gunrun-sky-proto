@@ -2,6 +2,9 @@
 export const DETAIL_MAX_BYTES = 128000;
 export const DETAIL_ACTORS = 6;
 export const ENEMY_CLIPS = ['Walking', 'Running', 'Attack', 'Dead', 'Limping_Walk_1'];
+// 武器番号の上限。12/11 に SR（13）を足したとき、ここが 12 のままで、SR を撃ったランは敵・発砲の記録ごと捨てられていた（12/20）。
+// 武器を足したら上げる。Worker もこの関数で受けるので、Worker の更新も要る。
+export const WEAPON_MAX = 13;
 const MAX_FRAMES = 1202, MAX_SHOTS = 2048, TRACK_BYTES = 62000;
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const integer = (n, low, high) => Number.isInteger(n) && n >= low && n <= high;
@@ -16,7 +19,7 @@ export function validateReplayDetail(value, duration) {
   let previous = -1;
   for (const row of value.shots) {
     if (!Array.isArray(row) || row.length !== 8 || !row.every(finite) || row[0] < previous || row[0] < 0 || row[0] > duration + .11 ||
-        !integer(row[1], 0, 12) || !row.slice(2).every(n => integer(n, -1000000, 1000000))) return null;
+        !integer(row[1], 0, WEAPON_MAX) || !row.slice(2).every(n => integer(n, -1000000, 1000000))) return null;
     previous = row[0];
   }
   previous = -1;

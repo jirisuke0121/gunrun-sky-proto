@@ -1,8 +1,8 @@
-import { createDetailRecorder } from './replay-detail.js?v=20261102-players-v1';
+import { createDetailRecorder } from './replay-detail.js?v=20261220-replay-sr-v1';
 import { createReplayScene } from './replay-scene.js?v=20261216-pounce-v4';
 import { createReplayAudio } from './replay-audio.js?v=20261211-sniper-v1';
 import { formatReplayTime } from './replay-time.js?v=20261026-gear-polish-v1';
-import { MAP_VERSIONS, REPLAY_LIMIT, REPLAY_STEP, REPLAY_STATES, sampleReplay, validateGhost } from './replay-data.js?v=20261204-temple-board-v1';
+import { MAP_VERSIONS, REPLAY_LIMIT, REPLAY_STEP, REPLAY_STATES, sampleReplay, validateGhost } from './replay-data.js?v=20261220-replay-sr-v1';
 
 export function createGhostReplay(game) {
   if(window.skyPracticeMode)return {start(){},finish(){},update(){},snapshot(){return null;},get active(){return null;}};
@@ -193,7 +193,12 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
   el('replayAudio').addEventListener('click', () => { audio.toggle(); syncAudio(); });
   el('replaySpeed').addEventListener('change', () => audio.stop());
   el('replayClose').addEventListener('click', close);
-  el('replayToggle').addEventListener('click', () => { if (active) { active.paused = !active.paused; update(0); } });
+  el('replayToggle').addEventListener('click', () => {
+    if (!active) return;
+    // 12/20: 最後まで再生した後の「再生」は頭から（前は終わりに張り付いて何も起きなかった）
+    if (active.paused && active.ghost && active.time >= active.ghost.samples.at(-1)[0] - .05) { active.time = active.ghost.samples[0][0]; audio.seek(active.ghost.detail?.shots || [], active.time - .001); }
+    active.paused = !active.paused; update(0);
+  });
   el('replayRestart').addEventListener('click', () => { if (active?.ghost) { active.time = active.ghost.samples[0][0]; audio.seek(active.ghost.detail?.shots || [], active.time - .001); active.paused = false; update(0); } });
   el('replaySeek').addEventListener('input', event => { if (active?.ghost) { active.time = Number(event.target.value); audio.seek(active.ghost.detail?.shots || [], active.time); update(0); } });
   el('replayView').addEventListener('change', () => update(0));

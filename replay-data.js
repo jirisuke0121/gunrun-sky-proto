@@ -1,4 +1,4 @@
-import { validateReplayDetail } from './replay-detail.js?v=20261031-ghost-scene-v1';
+import { validateReplayDetail } from './replay-detail.js?v=20261220-replay-sr-v1';
 // Shared by the recorder, viewer and Worker. Samples use recorded positions;
 // playback never re-runs physics or interpolates across a respawn.
 export const REPLAY_VERSION = 1;

@@ -19,9 +19,12 @@ const { readFileSync } = require('node:fs');
   assert.ok(detailed.detail);
   assert.ok(!JSON.stringify(detailed).includes('never-public'), 'public detail uses a fixed allowlist');
   assert.equal(sampleEnemies(detail.frames, .5)[0][1], 100);
+  // 12/20: SR（武器 13）を撃ったランでも、敵・発砲の記録を残す
+  assert.ok(validateGhost({ ...ghost, detail: { ...detail, shots: [[.5, 13, 0, 140, 0, 0, 140, -1000]] } }, 'old-town', 2).detail, 'SR shots keep the detail');
   assert.ok(Math.abs(Math.abs(sampleEnemies(detail.frames, .5)[0][4] / 1000) - Math.PI) < .001);
   for (const bad of [
     { ...detail, shots: [[3, 0, 0, 0, 0, 0, 0, 0]] },
+    { ...detail, shots: [[.5, 14, 0, 0, 0, 0, 0, 0]] },
     { ...detail, frames: [[0, Array(7).fill(detail.frames[0][1][0])]] },
     { ...detail, shots: [[.5, 0, NaN, 0, 0, 0, 0, 0]] },
     { ...detail, extra: 'x'.repeat(DETAIL_MAX_BYTES) }
