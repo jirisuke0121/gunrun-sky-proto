@@ -5,7 +5,8 @@ For every *.wav under the given folders: encode FLAC (same sample rate, channels
 decode it again and compare the PCM with the original (md5). Only when they are identical is the WAV removed.
 Why FLAC and not AAC/MP3/Opus: no quality change at all, no encoder delay (a lossy encoder adds a short silence at the start,
 which would shift gunshots), and decodeAudioData reads FLAC in Chrome, Firefox and Safari (iOS 11+).
-Needs ffmpeg. pool/ is not touched unless you pass it."""
+Needs ffmpeg. pool/ is not touched unless you pass it.
+12/21: the shipped effects are AAC 96k now. After this script, run tools/sfx_to_aac.py (FLAC -> .m4a, FLAC moves to pool/)."""
 import subprocess, sys
 from pathlib import Path
 

@@ -20,13 +20,13 @@ Made by jirisuke0121. The in-game list (home screen → クレジット / Credit
 
 | What | Source | License |
 |---|---|---|
-| `assets/sfx/hg*.flac`, `mg*.flac`, `sg*.flac`, `smg*.flac` (gunshots) | The Free Firearm Sound Library (Ben Jaszczak and others), OpenGameArt.org, unprocessed (`tools/build_sfx_takes.py`) | CC0 |
+| `assets/sfx/hg*.m4a`, `mg*.m4a`, `sg*.m4a`, `smg*.m4a` (gunshots; lossless masters in `pool/assets/sfx/*.flac`) | The Free Firearm Sound Library (Ben Jaszczak and others), OpenGameArt.org, unprocessed (`tools/build_sfx_takes.py`) | CC0 |
 | `assets/sfx/bite/*` | See `assets/sfx/bite/CREDITS.md` (RPG / Zombies / Swishes Sound Packs by artisticdude, Squish Sounds by EZduzziteh, 80 CC0 creature SFX by rubberduck, Punch and vocal sounds by qubodup) | CC0 |
 | `assets/sfx/voice/*` | See `assets/sfx/voice/CREDITS.md` (adds Breathing Tired by mikeask, Fantozzi's Footsteps, 100 CC0 metal and wood SFX by rubberduck, 50 RPG sound effects by Kenney, and other CC0 uploads) | CC0 |
 | `assets/music/determined-pursuit.m4a` (run music) | "Determined Pursuit (epic orchestra loop)" by Emma_MA, OpenGameArt.org (https://opengameart.org/content/determined-pursuit-epic-orchestra-loop), encoded from the WAV to AAC 96 kbps, otherwise unprocessed | CC0 |
 | `assets/temple/temple-night.m4a`, `temple-dawn.m4a`, `temple-water.m4a` (temple map ambience) | "Crickets Ambient Noise - loopable" by Wolfgang_ (https://opengameart.org/content/crickets-ambient-noise-loopable), "Forest Ambience" by TinyWorlds (https://opengameart.org/content/forest-ambience), "Sea and river wave sounds" (VistulaShort) by RandomMind (https://opengameart.org/content/sea-and-river-wave-sounds), OpenGameArt.org. Cut, crossfaded into loops, mono, level-matched, encoded to AAC 40 kbps (water: low-passed at 5 kHz) | CC0 |
-| `assets/sfx/easy-weapons/explosion_4.flac` | Easy Weapons, Unity Asset Store | Unity Asset Store license — see "Open checks" |
-| `assets/sfx/gunrun-headshot.mp3`, `assets/combat-feedback/*.flac` | From the author's Unity project GunRun (`Resources/GunRunAudio`) | Origin to be confirmed — see "Open checks" |
+| `assets/sfx/easy-weapons/explosion_4.m4a` | Easy Weapons, Unity Asset Store | Unity Asset Store license — see "Open checks" |
+| `assets/sfx/gunrun-headshot.mp3`, `assets/combat-feedback/*.m4a` | From the author's Unity project GunRun (`Resources/GunRunAudio`) | Origin to be confirmed — see "Open checks" |
 
 ## Images and font
 

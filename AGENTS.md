@@ -73,7 +73,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - **モデル（.glb）は `.glb.gz` で出荷する**（12/20、`docs/SIZE_CANDIDATES_2026-12-20.md`）。コードの名前は `.glb` のまま、`zombie-base.js` の一覧 `GZ` に足すと `T2.GLTFLoader` が `.gz` を取って展開する（大きいゾンビ・犬・動く人間は前から各自で `.gz` を読む）。元は `pool/assets/`。予備の静止の人間（`human-gunrun.glb`）と寺のホームの絵は 12/20 に `pool/` へ移した。
 - **`three-loader.js`（`window.T2`）は `tools/three-loader/` で作る**（12/21）。three.js r160 の `three/src/` から、ゲームが使う 6 つだけ（232 KB）。T2 の名前を新しく使うときは `entry.js` に足して作り直す（`three-core.js` は別物で、作り直す道具は無い）。
 - MG/SG/SMG の銃声WAV（`assets/sfx`）は `pool/` に移さない。HG以外の武器も拾って使う前提。
-- 曲（BGM）は AAC（`assets/music/*.m4a`）で出荷。効果音は **FLAC（可逆）** で出荷（`assets/` にWAVを置かない）。音を作り直したら `python3 tools/wav_to_flac.py`（PCM一致のときだけWAVを消す）。`docs/AUDIO_FLAC_2026-11-13.md`。
+- 曲（BGM）は AAC（`assets/music/*.m4a`、96k のまま）で出荷。**効果音は AAC 96k（`.m4a`）で出荷**（12/21、本人が聞き比べて決めた。元の FLAC は `pool/` に同じ道で置く。`assets/` に WAV・FLAC を置かない）。音を作り直したら `python3 tools/wav_to_flac.py`（WAV → FLAC、PCM一致のときだけWAVを消す）→ `python3 tools/sfx_to_aac.py`（FLAC → m4a、長さと時刻のずれを確かめて FLAC を `pool/` へ）。時刻のずれは相互相関で見る（AAC の前エコーで、しきい値の出だしは 2 ms ほど早く見える）。`docs/AUDIO_FLAC_2026-11-13.md`・`docs/SIZE_CANDIDATES_2026-12-20.md`。
 - 公開先の目安：CrazyGames の初回ダウンロード 50MB 以内、スマホのトップ掲載 20MB 以内。Y8 の上限は提出画面で確認する。
 
 ## 5. 公開計画
