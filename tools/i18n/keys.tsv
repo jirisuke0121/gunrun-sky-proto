@@ -1215,6 +1215,53 @@
 1214	近くのゾンビを吹き飛ばす「衝撃玉」を、2個持って始まる。	Start with 2 Shockwaves (they blast nearby zombies away).
 1215	追手をおびき寄せる「分身」を、もう一度出せるまでが14秒になる。	The Decoy (lures chasers away) is ready again after 14 seconds.
 1216	武器箱が落ちてくる場所が、今までの70%の距離まで近づく。	Weapon crates land at 70% of the usual distance.
+1217	攻略帳	Feats
+1218	初達成	New feat
+1219	次の一手	Try next
+1220	達成済み	Done
+1221	すべて	All
+1222	保存できませんでした	Could not save
+1223	隠し記録	Secret
+1224	降りたら即装備	Ready on landing
+1225	滑空で着地して1秒以内に武器箱を拾う	Grab a weapon crate within 1 s of landing from the glider.
+1226	窓からお邪魔	Window entry
+1227	旧市街の北西の踏み切り台に降り、6秒以内に窓を破って通路の奥へ	Glide onto the NW jump platform in Old Town. Break the window and run deep inside within 6 s.
+1228	ひとっ飛び	Long shot
+1229	足場からフックで水平に20m以上移動して着地する	Grapple from a platform and land at least 20 m away horizontally.
+1230	屋根まで一直線	Straight up
+1231	足場からフックで4m以上高い場所に着地する	Grapple from a platform and land at least 4 m higher.
+1232	山頂から五重塔へ	Peak to pagoda
+1233	寺の山頂からジップラインを最後まで滑り、五重塔の四層に着地する	Ride the temple summit zipline to its end and land on level 4 of the pagoda.
+1234	空中乗り換え	Air transfer
+1235	ジップラインから跳び、空中でフックを使って着地する	Jump off a zipline, grapple in midair and land.
+1236	二段ロケット	Double launch
+1237	旧市街の塔から着地後2秒以内に交差点の樽を起爆し、爆風で飛んで着地する	After landing from the Old Town tower, trigger the crossroads barrel within 2 s and land the blast jump.
+1238	旧市街をひと筆で	Old Town express
+1239	二段ロケットの着地から6秒以内に西の窓を破り、通路の奥まで走る	Within 6 s of landing Double launch, smash the west window and run deep inside.
+1240	形勢逆転	Turn the tables
+1241	赤の合図で上にかわし、50cm以上高い場所に着地する	Dodge upward on red and land at least 50 cm higher.
+1242	身代わり大脱出	Great escape
+1243	分身の3m以内に追手を2体集め、無傷で分身から10m以上離れて接地する	Draw 2 pursuers within 3 m of your decoy. Stand 10 m away or more without taking damage.
+1244	爆風に乗って	Ride the blast
+1245	同じ樽で追手を倒し、爆風で飛んで着地する	Defeat a pursuer and land a blast jump with the same barrel.
+1246	一石二鳥	Two for one
+1247	樽1個の爆発で追手を2体以上倒す	Defeat at least 2 pursuers with one barrel.
+1248	分身の罠	Decoy trap
+1249	分身から2m以内の樽1個で追手を2体以上倒す	Defeat 2 or more with a single barrel within 2 m of your active decoy.
+1250	一歩も通すな	Hold the line
+1251	衝撃玉1個で追手を3体以上吹き飛ばす	Blast at least 3 pursuers with one shockwave.
+1252	まとめて一発	Scattershot
+1253	ショットガンの1発を追手2体以上に当てる	Hit at least 2 pursuers with one shotgun blast.
+1254	風のように	Like the wind
+1255	発砲も撃破もせずに夜明けを迎える	Reach dawn without firing or defeating anyone.
+1256	薄氷の夜明け	By a thread
+1257	ライフ1で夜明けを迎えた	Reached dawn with 1 life left.
+1258	樽のそばに2体集めてみよう	Wait for two by the barrel.
+1259	衝撃玉は3体が集まった瞬間に	Wait for three before using the shockwave.
+1260	2体が重なったらショットガンを撃とう	Fire when two line up.
+1261	着地したら交差点の樽でもう一度飛ぼう	Launch again from the crossroads barrel.
+1262	ジップから跳んだら空中でフックを使おう	Grapple after jumping off the zipline.
+1263	窓の奥を狙って走り続けよう	Aim beyond the window and keep running.
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

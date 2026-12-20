@@ -1,0 +1,47 @@
+1217 Chiến tích
+1218 Lần đầu
+1219 Thử tiếp
+1220 Đã đạt
+1221 Tất cả
+1222 Không thể lưu
+1223 Bí mật
+1224 Tiếp đất có súng
+1225 Nhặt thùng vũ khí trong 1 giây sau khi hạ dù.
+1226 Qua cửa sổ
+1227 Hạ dù xuống bục tây bắc phố cổ. Phá cửa sổ và chạy sâu vào trong vòng 6 giây.
+1228 Cú bay xa
+1229 Dùng móc từ mặt đất và đáp cách ít nhất 20 m theo chiều ngang.
+1230 Lên mái
+1231 Dùng móc đáp xuống chỗ cao hơn ít nhất 4 m.
+1232 Từ đỉnh đến tháp
+1233 Trượt hết dây từ đỉnh núi ở chùa và đáp xuống tầng 4 của tháp.
+1234 Chuyển giữa không trung
+1235 Nhảy khỏi dây trượt, dùng móc trên không rồi tiếp đất.
+1236 Phóng hai lần
+1237 Sau khi đáp từ tháp phố cổ, kích nổ thùng ở ngã tư trong 2 giây rồi đáp sau cú bật.
+1238 Xuyên phố cổ
+1239 Sau Phóng hai lần, phá cửa sổ phía tây và chạy sâu vào trong vòng 6 giây.
+1240 Lật thế cờ
+1241 Né lên khi có tín hiệu đỏ và đáp cao hơn ít nhất 50 cm.
+1242 Đánh lạc hướng
+1243 Dụ 2 kẻ đuổi đến cách mồi nhử dưới 3 m và chạm đất cách mồi ít nhất 10 m mà không bị thương.
+1244 Cưỡi sóng nổ
+1245 Hạ một kẻ đuổi và bật nhảy tiếp đất bằng cùng một thùng nổ.
+1246 Một công đôi việc
+1247 Hạ ít nhất 2 kẻ đuổi bằng một thùng nổ.
+1248 Bẫy mồi nhử
+1249 Hạ ít nhất 2 kẻ bằng một thùng nổ cách mồi nhử còn hoạt động tối đa 2 m.
+1250 Giữ vững
+1251 Hất văng ít nhất 3 kẻ bằng một quả cầu xung kích.
+1252 Một phát trúng đôi
+1253 Bắn trúng ít nhất 2 kẻ bằng một phát súng săn.
+1254 Như gió
+1255 Sống tới bình minh mà không bắn hay hạ ai.
+1256 Trong gang tấc
+1257 Đến bình minh khi còn 1 mạng.
+1258 Chờ hai kẻ bên thùng.
+1259 Chờ ba kẻ tụ lại rồi dùng xung kích.
+1260 Bắn khi hai kẻ thẳng hàng.
+1261 Bật tiếp bằng thùng nổ ở ngã tư.
+1262 Dùng móc khi nhảy khỏi dây trượt.
+1263 Nhắm qua cửa sổ và chạy tiếp.

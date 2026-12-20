@@ -1,0 +1,47 @@
+1217 Başarılar
+1218 Yeni başarı
+1219 Sırada
+1220 Tamam
+1221 Tümü
+1222 Kaydedilemedi
+1223 Gizli
+1224 İner inmez
+1225 Planörle indikten sonra 1 sn içinde silah kutusu al.
+1226 Pencereden içeri
+1227 Eski şehirde kuzeybatı rampasına in. 6 sn içinde camı kır ve koridorda ilerle.
+1228 Uzun atlayış
+1229 Bir zeminden kancayla yatayda en az 20 m uzağa in.
+1230 Çatıya doğru
+1231 Kancayla en az 4 m yükseğe çıkıp in.
+1232 Zirveden pagodaya
+1233 Tapınağın zirvesindeki zipline ile sona kadar kayıp pagodanın 4. katına in.
+1234 Havada geçiş
+1235 Zipline üzerinden atla, havada kancayı kullan ve in.
+1236 Çifte fırlatma
+1237 Eski şehir kulesinden indikten sonra 2 sn içinde kavşaktaki varili patlat ve sıçrayıp in.
+1238 Şehir turu
+1239 Çifte fırlatmadan sonra 6 sn içinde batı camını kır ve koridorda ilerle.
+1240 Ters köşe
+1241 Kırmızıda yukarı kaç ve en az 50 cm yükseğe in.
+1242 Büyük kaçış
+1243 Yemin 3 m yakınına 2 düşman çek ve hasar almadan en az 10 m ötede yere bas.
+1244 Patlamayla uç
+1245 Aynı varille bir düşmanı yen ve patlamayla sıçrayıp in.
+1246 Bir taşla iki kuş
+1247 Tek varille en az 2 düşmanı yen.
+1248 Yem tuzağı
+1249 Aktif yemin en fazla 2 m uzağındaki tek varille en az 2 düşmanı yen.
+1250 Geçit yok
+1251 Tek şok dalgasıyla en az 3 düşmanı savur.
+1252 Çifte isabet
+1253 Tek pompalı atışıyla en az 2 düşmanı vur.
+1254 Rüzgâr gibi
+1255 Ateş etmeden ve düşman yenmeden şafağa ulaş.
+1256 Kıl payı
+1257 Şafağa 1 canla ulaştın.
+1258 Varilin yanında ikisini bekle.
+1259 Şok dalgası için üçünü bekle.
+1260 İkisi hizalanınca ateş et.
+1261 Kavşaktaki varille tekrar sıçra.
+1262 Zipline’dan atlayınca kancayı kullan.
+1263 Pencerenin ötesine nişan al ve koş.

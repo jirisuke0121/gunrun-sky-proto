@@ -168,6 +168,7 @@ export function createFlashbang(game) {
       updateMarker(enemy, state); hits++;
     }
     stats.affected += hits;
+    globalThis.skyFeats?.move("shock", { hits });
     message(hits ? `衝撃！ ${hits}体を吹き飛ばした` : '衝撃！ 命中なし');
     playGearSound(game, 'flash');
     if (window.__skyAudio) window.__skyAudio.flashbang++;

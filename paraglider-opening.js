@@ -465,6 +465,7 @@
     c.invuln = s.ceRef() + C.landInvuln;
     for (const e of s.Jt) if (!e.dead) e.spawnT = Math.min(e.spawnT, C.zombieReaction);
     if (stats) { stats.landed = [+c.pos.x.toFixed(2), +c.pos.y.toFixed(2), +c.pos.z.toFixed(2)]; stats.rescued = !!rescued; }
+    root.skyFeats?.move("opening", { rescued: !!rescued });
     // The run starts here: the replay is recorded from the landing, not from the sky.
     root.skyReplay?.start?.();
     if (notice) { s.rn?.('着地 · 逃げ切れ'); notice = ''; }

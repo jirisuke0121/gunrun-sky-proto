@@ -1,0 +1,47 @@
+1217 Feitos
+1218 Novo feito
+1219 Tente
+1220 Concluídos
+1221 Todos
+1222 Erro ao salvar
+1223 Segredo
+1224 Pouso armado
+1225 Pegue uma caixa de armas até 1 s após pousar de parapente.
+1226 Pela janela
+1227 Pouse na plataforma noroeste da cidade velha. Quebre a janela e avance pelo corredor em 6 s.
+1228 Salto longo
+1229 Use o gancho de uma plataforma e pouse a pelo menos 20 m na horizontal.
+1230 Ao telhado
+1231 Use o gancho e pouse pelo menos 4 m acima.
+1232 Do pico ao pagode
+1233 Percorra a tirolesa do pico do templo até o fim e pouse no nível 4 do pagode.
+1234 Troca no ar
+1235 Salte da tirolesa, use o gancho no ar e pouse.
+1236 Impulso duplo
+1237 Ao pousar da torre da cidade velha, ative o barril do cruzamento em 2 s e aterrisse após o salto.
+1238 Expresso urbano
+1239 Após o Impulso duplo, quebre a janela oeste e avance pelo corredor em 6 s.
+1240 Virada
+1241 Desvie para cima no vermelho e pouse pelo menos 50 cm acima.
+1242 Grande fuga
+1243 Atraia 2 inimigos a até 3 m da isca e toque o chão a pelo menos 10 m sem sofrer dano.
+1244 Na onda
+1245 Derrote um inimigo e complete um salto com o mesmo barril.
+1246 Dois de uma vez
+1247 Derrote 2 ou mais inimigos com um barril.
+1248 Armadilha
+1249 Derrote 2 ou mais com um barril a até 2 m da isca ativa.
+1250 Segure a linha
+1251 Afaste pelo menos 3 inimigos com uma onda.
+1252 Tiro duplo
+1253 Acerte pelo menos 2 inimigos com um disparo de escopeta.
+1254 Como o vento
+1255 Chegue ao amanhecer sem atirar nem derrotar inimigos.
+1256 Por um fio
+1257 Chegou ao amanhecer com 1 vida.
+1258 Espere dois perto do barril.
+1259 Espere três para usar a onda.
+1260 Atire quando dois se alinharem.
+1261 Salte de novo com o barril do cruzamento.
+1262 Use o gancho ao saltar da tirolesa.
+1263 Mire além da janela e continue correndo.

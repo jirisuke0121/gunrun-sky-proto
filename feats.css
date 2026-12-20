@@ -1,0 +1,45 @@
+#homeTasks #featBook,#featResult,#featDialog button{appearance:none;cursor:pointer;pointer-events:auto;font:inherit;font-weight:750;letter-spacing:0;color:#8cece3;border:1px solid #60d4ca69;border-radius:6px;background:#103538;padding:5px 10px;line-height:1.3;touch-action:manipulation}
+#homeTasks #featBook{position:absolute;right:7px;top:3px;font-size:11px;min-height:24px;padding:3px 8px}
+#homeTasks #featBook::after{content:"  ›"}
+#homeHero[data-compact=true] #homeTasks #featBook{top:0}
+#featDialog{box-sizing:border-box;width:min(850px,96vw);height:min(630px,94dvh);color:#f2f7fb;border:1px solid #475864;background:#101b25;border-radius:14px;box-shadow:0 18px 72px #0009;padding:0;overflow:hidden;font:500 14px/1.45 system-ui,sans-serif}
+#featDialog[open]{display:flex;flex-direction:column}
+#featDialog::backdrop{background:#030910bf}
+#featDialog .featHead,#featDialog nav{display:flex;align-items:center;gap:14px;padding:14px 20px}
+#featDialog h2{font-size:21px;margin:0}
+#featCount{font-variant-numeric:tabular-nums;color:#89e6d6}
+#featMeter{flex:1;max-width:160px;height:7px;accent-color:#77e6cf}
+#featDialog .featHead button{margin-left:auto}
+#featDialog nav{padding-block:0 12px;gap:6px;border-bottom:1px solid #364452}
+#featDialog nav button{background:transparent;color:#c9d7df;border-color:transparent}
+#featDialog nav [aria-pressed=true]{background:#2c444f;color:white}
+#featDialog nav button:disabled{opacity:.46;cursor:default}
+#featRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;list-style:none;margin:0;padding:14px;gap:9px;min-height:0;scrollbar-color:#59717c transparent}
+#featRows li{display:flex;gap:12px;align-items:flex-start;padding:14px 12px;border:1px solid #354654;background:#1a2835;border-radius:9px;text-align:left;overflow-wrap:anywhere}
+#featRows i{box-sizing:border-box;flex:none;border-radius:50%;width:21px;height:21px;border:2px solid #64798a;text-align:center;line-height:17px;font-weight:900;font-style:normal}
+#featRows strong{font-size:15px}
+#featRows p{margin:4px 0 0;color:#bdccd6;font-size:13px}
+#featRows [data-complete=true]{border-color:#38786e;background:#163437}
+#featRows [data-complete=true] i{background:#7be7ca;border-color:#7be7ca;color:#143433}
+#featRows .featNew strong,#featRows small{color:#ffce90}
+#featRows small{display:block}
+#featResult{display:flex;align-items:center;gap:8px;width:100%;margin-top:5px;padding:5px 9px;text-align:left;font-size:13px}
+#featResult b,#featResult small,#featResult i{flex:none}
+#featResult span{flex:1;color:#f7fbff}
+#featResult i{font:700 17px/1 system-ui}
+#featResult[data-fresh=true]{background:#43321e;color:#ffd08e;border-color:#ffb76285}
+#featResult[data-fresh=true] b::before{content:'✓ '}
+#unityResultCard[data-compact=true] #featResult{font-size:11.5px;padding:4px 7px;margin-top:3px}
+#featDialog button:focus-visible,#featBook:focus-visible,#featResult:focus-visible{outline:2px solid #ffcd89;outline-offset:1px}
+@media (prefers-reduced-motion:no-preference){#featResult[data-fresh=true]{animation:featGlow .6s .35s ease-out both}}
+@keyframes featGlow{from{box-shadow:0 0 18px #ffb55366;transform:translateY(4px)}to{box-shadow:none;transform:translateY(0)}}
+@media(max-height:510px){#featDialog .featHead{padding:7px 14px}#featDialog nav{padding:0 12px 7px}#featRows{padding:9px}#featRows li{padding:9px}#featDialog h2{font-size:18px}}
+@media(max-width:620px){#featRows{grid-template-columns:1fr}#featMeter{display:none}#featDialog nav{gap:0;font-size:12px}}
+#unityResultCard .uc-result-heading:has(#featResult){gap:10px;flex-wrap:wrap}
+#unityResultCard .uc-result-heading #featResult{width:auto;margin:0;max-width:100%;flex:0 1 auto;min-height:30px}
+#unityResultCard .uc-result-heading #featResult span{flex:0 1 auto}
+#unityResultCard[data-compact=true] .uc-result-heading:has(#featResult){gap:3px 8px}
+#featMeter{appearance:none;border:none;border-radius:4px;overflow:hidden;background:#344753}
+#featMeter::-webkit-progress-bar{background:#344753}
+#featMeter::-webkit-progress-value{background:#7be7ca}
+#featDialog .featHead,#featDialog nav{flex-shrink:0}

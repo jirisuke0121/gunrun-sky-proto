@@ -394,6 +394,7 @@
       const topShot = options.auto || (player.onGround && Math.abs(player.pos.y - barrel.y - 1.12) < 0.16 &&
         Math.abs(player.pos.x - barrel.x) < 0.82 &&
         Math.abs(player.pos.z - barrel.z) < 0.82);
+      const deaths = [], launches = stats.blastLaunches || 0;
       barrel.active = false;
       barrel.block.off = true;
       if (barrel.block.mesh) barrel.block.mesh.visible = false;
@@ -426,6 +427,7 @@
         const strength = 1 - distance / BLAST_RADIUS;
         zombie.hurt(damage, dx / horizontal, dz / horizontal,
                     core ? 1.25 : 1, 3 + 7 * strength);
+        if (zombie.dead) deaths.push(zombie);
         if (!zombie.boss && !zombie.stalker) {
           zombie.vel.y = Math.max(zombie.vel.y, 2.2 + 2.3 * strength);
         }
@@ -465,6 +467,7 @@
         game.rn(topShot ? '爆破ジャンプ！ 空中で進路を調整' :
           '爆風で上昇！ 空中で進路を調整');
       } else game.rn(hitEnemy ? 'ドラム缶爆発！ 近くの敵を吹き飛ばした' : 'ドラム缶爆発！');
+      window.skyFeats?.blast(barrel, deaths, (stats.blastLaunches || 0) > launches, options.acceptedAt ?? game.z.t);
       return true;
     }
 
@@ -507,7 +510,7 @@
       const flat = Math.hypot(barrel.x - player.pos.x, barrel.z - player.pos.z);
       const level = player.onGround && Math.abs(player.pos.y - barrel.y) < 0.6;
       const onTop = player.onGround && Math.abs(player.pos.y - topY) < 0.25 && flat < 0.9;
-      autoBlast = { barrel, topY, t: 0, phaseT: 0, fired: false, pitch0: getPitch(), knife,
+      autoBlast = { barrel, acceptedAt: game.z.t, topY, t: 0, phaseT: 0, fired: false, pitch0: getPitch(), knife,
                     gunWas: game.U.gunOn, phase: onTop ? 'aim' : level ? 'run' : 'fly' };
       if (!knife) game.U.gunOn = true; // The gun must be drawn for the shot.
       stats.blastKnife = (stats.blastKnife || 0) + (knife ? 1 : 0);
@@ -610,7 +613,7 @@
         if (a.fired && a.phaseT >= a.firedAt + SEQ.afterShot) {
           fovKick = 6;
           endAuto();           // restores the gun setting and eases the view back
-          detonate(barrel, { auto: true });
+          detonate(barrel, { auto: true, acceptedAt: a.acceptedAt });
         }
       }
     }

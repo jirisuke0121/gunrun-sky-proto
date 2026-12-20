@@ -1,0 +1,47 @@
+1217 Hazañas
+1218 Nueva hazaña
+1219 Prueba
+1220 Completadas
+1221 Todas
+1222 Error al guardar
+1223 Secreto
+1224 Aterrizaje armado
+1225 Recoge una caja de armas en 1 s tras aterrizar en parapente.
+1226 Por la ventana
+1227 Aterriza en la plataforma NO del casco antiguo. Rompe la ventana y entra al fondo en 6 s.
+1228 Gran salto
+1229 Usa el gancho desde una plataforma y aterriza a 20 m o más en horizontal.
+1230 Al tejado
+1231 Usa el gancho y aterriza al menos 4 m más arriba.
+1232 De la cima a la pagoda
+1233 Recorre toda la tirolina de la cima del templo y aterriza en el nivel 4 de la pagoda.
+1234 Transbordo aéreo
+1235 Salta de la tirolina, usa el gancho en el aire y aterriza.
+1236 Doble impulso
+1237 Tras caer de la torre del casco antiguo, activa el barril del cruce en 2 s y aterriza tras la explosión.
+1238 Ruta exprés
+1239 Tras el Doble impulso, rompe la ventana oeste y corre al fondo en 6 s.
+1240 Giro inesperado
+1241 Esquiva hacia arriba en rojo y aterriza al menos 50 cm más alto.
+1242 La gran fuga
+1243 Atrae a 2 enemigos a 3 m del señuelo y toca tierra a 10 m o más sin sufrir daño.
+1244 En la onda
+1245 Elimina a un enemigo y completa un salto con el mismo barril.
+1246 Dos de un golpe
+1247 Elimina a 2 enemigos o más con un barril.
+1248 Trampa señuelo
+1249 Elimina a 2 o más con un barril a 2 m o menos del señuelo activo.
+1250 Ni un paso
+1251 Repele al menos a 3 enemigos con una onda.
+1252 Disparo doble
+1253 Alcanza al menos a 2 enemigos con un tiro de escopeta.
+1254 Como el viento
+1255 Llega al amanecer sin disparar ni eliminar enemigos.
+1256 Por los pelos
+1257 Llegaste al amanecer con 1 vida.
+1258 Espera a dos junto al barril.
+1259 Espera a tres para lanzar la onda.
+1260 Dispara cuando se alineen dos.
+1261 Salta otra vez con el barril del cruce.
+1262 Usa el gancho al saltar de la tirolina.
+1263 Apunta más allá de la ventana y sigue corriendo.
