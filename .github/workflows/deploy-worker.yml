@@ -72,7 +72,7 @@ jobs:
       - name: Worker contracts (unit tests)
         run: |
           for t in origins foundation foundation-environment db-efficiency player-console record-integrity \
-                   shared-score ranked-ghost replay-extra temple-board extreme-board recent-plays ranking-name; do
+                   shared-score ranked-ghost replay-extra temple-board extreme-board recent-plays ranking-name rank-cache; do
             node "bench/$t.test.cjs"
           done
 

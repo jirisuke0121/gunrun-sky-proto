@@ -44,8 +44,13 @@ test('ranking computes one indexed snapshot for top, total, self outside the top
  add.run('duplicate','2026-11-01T00:00:00Z','player0','caught',100,59,'release',JSON.stringify({mapKey:'old-town',challenge:{id:'normal',version:'corridor-time-score-v11'},rankingEligible:true}));
  const response=await worker.fetch(new Request('https://fixture/ranking?map=old-town&rules=corridor-time-score-v11&difficulty=all&me=player59'),{DB});
  assert.equal(response.status,200);const data=await response.json();assert.equal(data.total,60);assert.equal(data.top.length,50);assert.equal(data.me.pos,60);assert.equal(data.top[0].runId,'id0');assert.ok(!JSON.stringify(data).includes('player59'));
- assert.equal(calls.length,1);
- const plan=sql.prepare('EXPLAIN QUERY PLAN '+calls[0].query).all(...calls[0].args).map(r=>r.detail);
+ // 12/20：板の計算は 1 回だけ（rank_cache を読む・世代を読む・計算する）。同じ板の 2 回めは計算しない。
+ const snapshots=()=>calls.filter(c=>/^\s*WITH s AS/.test(c.query));
+ assert.equal(snapshots().length,1);assert.equal(calls.length,3);
+ const again=await(await worker.fetch(new Request('https://fixture/ranking?map=old-town&rules=corridor-time-score-v11&difficulty=all&me=player59'),{DB})).json();
+ assert.deepEqual(again,data);assert.equal(snapshots().length,1,'the second request reads the stored board');
+ const snap=snapshots()[0];
+ const plan=sql.prepare('EXPLAIN QUERY PLAN '+snap.query).all(...snap.args).map(r=>r.detail);
  assert.equal(plan.filter(x=>/SEARCH runs USING INDEX runs_rank_scope/.test(x)).length,1);
  add.run('empty-player','2026-11-01T00:00:00Z','','caught',1,60,'release',JSON.stringify({mapKey:'old-town'}));
  assert.equal((await(await worker.fetch(new Request('https://fixture/ranking'),{DB})).json()).me,null,'omitting me never selects an empty player ID');

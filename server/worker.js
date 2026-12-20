@@ -52,7 +52,7 @@ export default {
       if (ghost && req.method === "GET") return await publicGhost(env, cors, url, ghost[1]);
       const m = url.pathname.match(/^\/runs\/([\w-]+)$/);
       if (m && req.method === "GET") return await one(req, env, cors, m[1]);
-      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-20-clear-board-v2", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
+      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-20-rank-cache-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, rankCache: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
       return json({ error: "not_found" }, 404, cors);
     } catch (e) {
       return json({ error: "server_error" }, 500, cors);
@@ -173,6 +173,10 @@ async function receive(req, env, cors, origin, allowed) {
     JSON.stringify(a)
   );
   await env.DB.batch([insertRun,ownerRunStatement(env.DB,id)]);
+  // ランキングのためた結果を古くする（rank_cache。失敗しても記録は保存済み＝6 時間で計算し直す）。
+  if (['time', 'caught', 'fell'].includes(a.reason) && Number.isFinite(sc)) {
+    try { await env.DB.prepare('INSERT INTO rank_gen (map, gen) VALUES (?, 1) ON CONFLICT(map) DO UPDATE SET gen = gen + 1').bind(a.mapKey).run(); } catch {}
+  }
   // A successful response is issued only after reading back the stored result.
   const stored = await env.DB.prepare('SELECT id,player,t,score,reason,json FROM runs WHERE id = ?').bind(id).first();
   if (!stored || !matching(stored)) return json({error:'receipt_mismatch'},409,cors);
@@ -279,6 +283,52 @@ const validDifficulty = (rules, difficulty) => (sharedRules(rules) ? ['all', 'ea
 // 国コードは受け取り時に Cloudflare の IP 推定で保存した 2 文字（大文字）。形が合わない・不明は null。
 const publicCountry = v => (typeof v === 'string' && /^[A-Z]{2}$/.test(v) && v !== 'XX' ? v : null);
 
+// 12/20：ランキングの結果を D1 にためる（D1 の無料枠＝1 日 500 万行の読み取りの 83% に達したため）。
+// 1 回の計算で板の記録を全部読む（12/20 の旧市街で約 2,400 行）。ゲームは 1 ランごとにリザルト・待ち合わせ・送信の確認・
+// ホームで 5 回ほど /ranking を読むので、毎回計算すると記録の数 × 呼ぶ回数で増える。
+// ためた結果は、そのマップに記録が届く（rank_gen の世代が上がる）か 6 時間たつまで使う（中身は計算し直しと同じ）。
+// rank_cache・rank_gen が無い・壊れているときは、前と同じく毎回計算する（server/rank-cache-schema.sql）。
+const RANK_CACHE_TTL = 6 * 3600 * 1000;
+const rankKey = (mode, map, difficulty, rules) => [mode, map, mode === 'clear' ? 'all' : difficulty, rules].join('|');
+function snapshotStatement(DB, mode, map, difficulty, rules) {
+  const query = rankQuery(mode, map, difficulty, rules);
+  // Materialize the ranked metadata once for top/total/everyone's place. Keep full replay JSON out of the result and load
+  // names only for the <=RANKING_TOP displayed rows. A name is the device's latest one (set after a best run was sent).
+  // `p`（端末 ID）と all は Worker の中だけで使い、応答には出さない。
+  return DB.prepare(query.sql.replace('r AS (', 'r AS MATERIALIZED (') + `
+    , top AS (SELECT id AS runId,pos,substr(player,1,4) AS tag,player AS p,
+      COALESCE((SELECT json_extract(n.json,'$.name') FROM runs n WHERE n.player=r.player AND json_extract(n.json,'$.name') IS NOT NULL ORDER BY n.received_at DESC LIMIT 1),
+        (SELECT json_extract(runs.json,'$.name') FROM runs WHERE runs.id=r.id)) AS name,
+      cleared,score,difficulty,stars,t,CASE WHEN replay THEN id ELSE NULL END AS replayId,
+      (SELECT json_extract(c.json,'$.country') FROM runs c WHERE c.id=r.id) AS countryCode,
+      played_at AS playedAt,received_at AS receivedAt FROM r ORDER BY pos,score DESC,id LIMIT ${RANKING_TOP})
+    SELECT (SELECT COUNT(*) FROM r) AS total,
+      (SELECT json_group_array(json_object('runId',runId,'pos',pos,'tag',tag,'p',p,'name',name,'cleared',cleared,
+        'score',score,'difficulty',difficulty,'stars',stars,'t',t,'replayId',replayId,
+        'countryCode',countryCode,'playedAt',playedAt,'receivedAt',receivedAt)) FROM top) AS top,
+      (SELECT json_group_array(json_array(player,id,pos,cleared,score,difficulty,stars,t,played_at,received_at,replay)) FROM r) AS everyone`).bind(...query.args);
+}
+const snapshotOf = row => ({ total: row.total, top: JSON.parse(row.top), all: JSON.parse(row.everyone) });
+async function rankSnapshot(env, mode, map, difficulty, rules) {
+  const key = rankKey(mode, map, difficulty, rules);
+  let cached = true;
+  try {
+    const hit = await env.DB.prepare('SELECT c.body, c.at, c.gen, COALESCE(g.gen, 0) AS cur FROM rank_cache c LEFT JOIN rank_gen g ON g.map = c.map WHERE c.key = ?').bind(key).first();
+    if (hit && hit.gen === hit.cur && Date.now() - hit.at < RANK_CACHE_TTL) return JSON.parse(hit.body);
+  } catch { cached = false; }
+  if (!cached) return snapshotOf(await snapshotStatement(env.DB, mode, map, difficulty, rules).first());
+  // Read the generation before computing: a run that lands while this computes raises the generation past the stored one,
+  // so the next request computes again (never a cached board that misses a stored run).
+  const gen = (await env.DB.prepare('SELECT COALESCE((SELECT gen FROM rank_gen WHERE map = ?), 0) AS gen').bind(map).first()).gen;
+  const snap = snapshotOf(await snapshotStatement(env.DB, mode, map, difficulty, rules).first());
+  try {
+    await env.DB.prepare(`INSERT INTO rank_cache (key, map, gen, at, body) VALUES (?,?,?,?,?)
+      ON CONFLICT(key) DO UPDATE SET gen = excluded.gen, at = excluded.at, body = excluded.body WHERE excluded.gen >= rank_cache.gen`)
+      .bind(key, map, gen, Date.now(), JSON.stringify(snap)).run();
+  } catch {}
+  return snap;
+}
+
 async function ranking(env, cors, url) {
   const mode = url.searchParams.get('mode') || 'score';
   if (!['score', 'clear'].includes(mode)) return json({ error: 'bad_mode' }, 400, cors);
@@ -289,27 +339,14 @@ async function ranking(env, cors, url) {
   const map = url.searchParams.get("map") || "old-town";
   if (!["old-town", "rock-canyon", "temple"].includes(map)) return json({ error: "bad_map" }, 400, cors);
   const me = (url.searchParams.get("me") || "").slice(0, 40);
-  const query = rankQuery(mode, map, difficulty, rules);
-  // Materialize the ranked metadata once for top/total/self. Keep full replay
-  // JSON out of the result and load names only for the <=RANKING_TOP displayed rows. A name is the device's latest one (set after a best run was sent).
-  const result = await env.DB.prepare(query.sql.replace('r AS (', 'r AS MATERIALIZED (') + `
-    , top AS (SELECT id AS runId,pos,substr(player,1,4) AS tag,
-      COALESCE((SELECT json_extract(n.json,'$.name') FROM runs n WHERE n.player=r.player AND json_extract(n.json,'$.name') IS NOT NULL ORDER BY n.received_at DESC LIMIT 1),
-        (SELECT json_extract(runs.json,'$.name') FROM runs WHERE runs.id=r.id)) AS name,
-      cleared,score,difficulty,stars,t,(player=?) AS me,CASE WHEN replay THEN id ELSE NULL END AS replayId,
-      (SELECT json_extract(c.json,'$.country') FROM runs c WHERE c.id=r.id) AS countryCode,
-      played_at AS playedAt,received_at AS receivedAt FROM r ORDER BY pos,score DESC,id LIMIT ${RANKING_TOP})
-    SELECT (SELECT COUNT(*) FROM r) AS total,
-      (SELECT json_group_array(json_object('runId',runId,'pos',pos,'tag',tag,'name',name,'cleared',cleared,
-        'score',score,'difficulty',difficulty,'stars',stars,'t',t,'me',me,'replayId',replayId,
-        'countryCode',countryCode,'playedAt',playedAt,'receivedAt',receivedAt)) FROM top) AS top,
-      (SELECT json_object('runId',id,'pos',pos,'cleared',cleared,'score',score,'difficulty',difficulty,
-        'stars',stars,'t',t,'playedAt',played_at,'receivedAt',received_at) FROM r WHERE player=?) AS mine`)
-    .bind(...query.args,me,me).first();
-  const mine = me && result.mine ? JSON.parse(result.mine) : null;
-  return json({ map, mode, difficulty: mode === 'clear' ? 'all' : difficulty, rules, total: result.total,
+  const snap = await rankSnapshot(env, mode, map, difficulty, rules);
+  const own = me ? snap.all.find(r => r[0] === me) : null;
+  const mine = own ? { runId: own[1], pos: own[2], cleared: own[3], score: own[4], difficulty: own[5], stars: own[6], t: own[7], playedAt: own[8], receivedAt: own[9] } : null;
+  return json({ map, mode, difficulty: mode === 'clear' ? 'all' : difficulty, rules, total: snap.total,
     me: mine ? publicTime(mine) : null,
-    top: JSON.parse(result.top).map(row => publicTime({ ...row, name: playerName.normalize(row.name) || null, countryCode: publicCountry(row.countryCode) })) },
+    top: snap.top.map(({ p, ...row }) => publicTime({ runId: row.runId, pos: row.pos, tag: row.tag, name: playerName.normalize(row.name) || null,
+      cleared: row.cleared, score: row.score, difficulty: row.difficulty, stars: row.stars, t: row.t, me: me && p === me ? 1 : 0, replayId: row.replayId,
+      countryCode: publicCountry(row.countryCode), playedAt: row.playedAt, receivedAt: row.receivedAt })) },
     200, { ...cors, "cache-control": "no-store" });
 }
 
@@ -372,8 +409,7 @@ async function publicGhost(env, cors, url, id) {
   if (!["old-town", "rock-canyon", "temple"].includes(map)) return json({ error: "bad_map" }, 400, cors);
   // Publish only the ranking's selected run and its movement. Full diagnostic
   // records, device IDs and settings remain administrator-only. Recorded-at time is public.
-  const query = rankQuery(mode, map, difficulty, rules);
-  const ranked = await env.DB.prepare(query.sql + " SELECT id FROM r WHERE id = ? AND replay = 1").bind(...query.args, id).first();
+  const ranked = (await rankSnapshot(env, mode, map, difficulty, rules)).all.some(r => r[1] === id && r[10]);
   if (!ranked) return json({ error: "not_found" }, 404, cors);
   const row = await env.DB.prepare("SELECT player, score, json, played_at AS playedAt, received_at AS receivedAt FROM runs WHERE id = ?").bind(id).first();
   if (!row) return json({ error: "not_found" }, 404, cors);
