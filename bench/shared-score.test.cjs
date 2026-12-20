@@ -109,12 +109,15 @@ function policyFixture(practice = false) {
   assert.equal((await get('/ranking?'+scope)).top[0].score,2400);
   assert.equal((await get('/ranking?map=old-town&rules=corridor-parkour-v8&difficulty=normal')).top[0].score,99999);
 
-  // A trial-tier run goes to its own board (scored like Hard), never the shared one.
+  // A trial-tier run is scored like Hard and ranked on its own board; from 12/20 the shared board lists it too.
   // 12/13：起こり得る点にした（99999 は survival-score.js の plausible で落ちる）
   const trial=make('trial','hard',2700,{rankingEligible:true});trial.challenge.id='extreme';
   assert.equal((await post(trial)).receipt.ranked,true,'the trial tier is ranked on its own board');
-  assert.equal((await get('/ranking?'+scope)).top[0].score,2400,'the shared board never shows the trial tier');
+  const withTrial=await get('/ranking?'+scope);
+  assert.deepEqual([withTrial.top[0].score,withTrial.top[0].difficulty],[2700,'extreme'],'the shared board lists the trial tier with its difficulty (12/20)');
   assert.equal((await get('/ranking?'+scope.replace('difficulty=all','difficulty=extreme'))).top[0].score,2700);
+  // The rest of this test checks the normal-difficulty runs against the shared board.
+  db.prepare("DELETE FROM runs WHERE player='trial'").run();
   const forged=make('forged','normal',99999);forged.score.total++;
   assert.equal((await post(forged)).receipt.ranked,false,'inconsistent score arithmetic is saved outside ranking');
   const alteredDifficulty=make('bad-multiplier','normal',99999);alteredDifficulty.score.difficulty=99;

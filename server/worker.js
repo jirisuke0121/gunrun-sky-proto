@@ -51,7 +51,7 @@ export default {
       if (ghost && req.method === "GET") return await publicGhost(env, cors, url, ghost[1]);
       const m = url.pathname.match(/^\/runs\/([\w-]+)$/);
       if (m && req.method === "GET") return await one(req, env, cors, m[1]);
-      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-11-29-extreme-board-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
+      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-20-merged-board-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
       return json({ error: "not_found" }, 404, cors);
     } catch (e) {
       return json({ error: "server_error" }, 500, cors);
@@ -220,6 +220,11 @@ async function one(req, env, cors, id) {
 
 // ランキング：端末ごとの最高記録。corridor-score-v3以降のチャレンジは得点順（v7は3段階、旧版は6段階）、旧版・自由調整はクリア優先。
 // 対象は本番（map）の記録のみ（ミッションは score が null）。dev版（build が -dev で終わる）と途中終了（quit）は除く。
+// 12/20 から全難易度共通の板に超ベリーハード（separate）も載せる（本人の判断。点はハードと同じ ×1.2、行に難易度を出す）。
+// 専用の板（difficulty=extreme）は、古い版のページのために残す。前の版（超ベリーハードの無い規則）には extreme の順位対象の記録は無い。
+const SHARED_BOARD_IDS = [...rankedRules.shared, ...Object.keys(rankedRules.separate)].map(id => `'${id}'`).join(',');
+// 公開ランキングで返す上位の数（ホームは 50 位までスクロールで見せる。自分の順位は別に返す）。
+const RANKING_TOP = 50;
 function rankCte(clear, three = false, shared = false) { return `
 WITH s AS (
   SELECT id, player, score, t, played_at, received_at, (reason = 'time') AS cleared,
@@ -235,7 +240,7 @@ WITH s AS (
          OR json_extract(json, '$.challenge.id') = 'legacy' OR json_extract(json, '$.rankingEligible') = 1)
     AND COALESCE(json_extract(json, '$.mapKey'), CASE WHEN json_extract(json, '$.map.id') = 'rock_canyon_v1' OR json_extract(json, '$.mapVersion') = 'rock-canyon-v1'
               THEN 'rock-canyon' ELSE 'old-town' END) = ?
-    ${shared ? `AND json_extract(json, '$.challenge.id') IN ('easy','normal','hard') AND json_extract(json, '$.challenge.version') = ?` : clear ? `AND reason = 'time' AND json_extract(json, '$.challenge.id') IN (${three ? "'easy','normal','hard'" : "'easy','normal','hard','expert','master','ultra'"}) AND json_extract(json, '$.challenge.version') = ?` : `AND COALESCE(json_extract(json, '$.challenge.id'), 'legacy') = ? AND (? = 'legacy' OR json_extract(json, '$.challenge.version') = ?)`}
+    ${shared ? `AND json_extract(json, '$.challenge.id') IN (${SHARED_BOARD_IDS}) AND json_extract(json, '$.challenge.version') = ?` : clear ? `AND reason = 'time' AND json_extract(json, '$.challenge.id') IN (${three ? "'easy','normal','hard'" : "'easy','normal','hard','expert','master','ultra'"}) AND json_extract(json, '$.challenge.version') = ?` : `AND COALESCE(json_extract(json, '$.challenge.id'), 'legacy') = ? AND (? = 'legacy' OR json_extract(json, '$.challenge.version') = ?)`}
 ), b AS (
   SELECT *, ROW_NUMBER() OVER (PARTITION BY player ORDER BY k DESC, ${clear ? 'score DESC,' : ''} t DESC, received_at DESC, id DESC) AS rn FROM s
 ), r AS (
@@ -280,14 +285,14 @@ async function ranking(env, cors, url) {
   const me = (url.searchParams.get("me") || "").slice(0, 40);
   const query = rankQuery(mode, map, difficulty, rules);
   // Materialize the ranked metadata once for top/total/self. Keep full replay
-  // JSON out of the result and load names only for the <=20 displayed rows. A name is the device's latest one (set after a best run was sent).
+  // JSON out of the result and load names only for the <=RANKING_TOP displayed rows. A name is the device's latest one (set after a best run was sent).
   const result = await env.DB.prepare(query.sql.replace('r AS (', 'r AS MATERIALIZED (') + `
     , top AS (SELECT id AS runId,pos,substr(player,1,4) AS tag,
       COALESCE((SELECT json_extract(n.json,'$.name') FROM runs n WHERE n.player=r.player AND json_extract(n.json,'$.name') IS NOT NULL ORDER BY n.received_at DESC LIMIT 1),
         (SELECT json_extract(runs.json,'$.name') FROM runs WHERE runs.id=r.id)) AS name,
       cleared,score,difficulty,stars,t,(player=?) AS me,CASE WHEN replay THEN id ELSE NULL END AS replayId,
       (SELECT json_extract(c.json,'$.country') FROM runs c WHERE c.id=r.id) AS countryCode,
-      played_at AS playedAt,received_at AS receivedAt FROM r ORDER BY pos,score DESC,id LIMIT 20)
+      played_at AS playedAt,received_at AS receivedAt FROM r ORDER BY pos,score DESC,id LIMIT ${RANKING_TOP})
     SELECT (SELECT COUNT(*) FROM r) AS total,
       (SELECT json_group_array(json_object('runId',runId,'pos',pos,'tag',tag,'name',name,'cleared',cleared,
         'score',score,'difficulty',difficulty,'stars',stars,'t',t,'me',me,'replayId',replayId,

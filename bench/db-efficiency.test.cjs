@@ -37,13 +37,13 @@ test('overview batches all panels, with indexed dates and primary-key environmen
  }
  sql.close();
 });
-test('ranking computes one indexed snapshot for top, total, self outside top 20 and tied scores',async()=>{
+test('ranking computes one indexed snapshot for top, total, self outside the top 50 and tied scores',async()=>{
  const{default:worker}=await import('../server/worker.js');const{sql,DB,calls}=database();
  const add=sql.prepare('INSERT INTO runs(id,received_at,player,reason,score,t,build,json) VALUES(?,?,?,?,?,?,?,?)');
- for(let i=0;i<30;i++)add.run('id'+i,'2026-11-01T00:00:00Z','player'+i,'caught',100-i,60,'release',JSON.stringify({mapKey:'old-town',challenge:{id:'normal',version:'corridor-time-score-v11'},rankingEligible:true}));
+ for(let i=0;i<60;i++)add.run('id'+i,'2026-11-01T00:00:00Z','player'+i,'caught',100-i,60,'release',JSON.stringify({mapKey:'old-town',challenge:{id:'normal',version:'corridor-time-score-v11'},rankingEligible:true}));
  add.run('duplicate','2026-11-01T00:00:00Z','player0','caught',100,59,'release',JSON.stringify({mapKey:'old-town',challenge:{id:'normal',version:'corridor-time-score-v11'},rankingEligible:true}));
- const response=await worker.fetch(new Request('https://fixture/ranking?map=old-town&rules=corridor-time-score-v11&difficulty=all&me=player29'),{DB});
- assert.equal(response.status,200);const data=await response.json();assert.equal(data.total,30);assert.equal(data.top.length,20);assert.equal(data.me.pos,30);assert.equal(data.top[0].runId,'id0');assert.ok(!JSON.stringify(data).includes('player29'));
+ const response=await worker.fetch(new Request('https://fixture/ranking?map=old-town&rules=corridor-time-score-v11&difficulty=all&me=player59'),{DB});
+ assert.equal(response.status,200);const data=await response.json();assert.equal(data.total,60);assert.equal(data.top.length,50);assert.equal(data.me.pos,60);assert.equal(data.top[0].runId,'id0');assert.ok(!JSON.stringify(data).includes('player59'));
  assert.equal(calls.length,1);
  const plan=sql.prepare('EXPLAIN QUERY PLAN '+calls[0].query).all(...calls[0].args).map(r=>r.detail);
  assert.equal(plan.filter(x=>/SEARCH runs USING INDEX runs_rank_scope/.test(x)).length,1);

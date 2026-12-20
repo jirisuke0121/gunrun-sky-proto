@@ -1,4 +1,4 @@
-// 超ベリーハード（extreme）は専用の順位表に載り、全難易度共通の順位表には混ざらない（2026-11-29）。
+// 超ベリーハード（extreme）は専用の順位表に載る（2026-11-29）。12/20 から全難易度共通の順位表にも載る（ハードと同じ ×1.2）。
 const assert = require('node:assert/strict'), fs = require('node:fs');
 const { DatabaseSync } = require('node:sqlite');
 const rules = require('../ranked-rules.js');
@@ -34,10 +34,17 @@ const survival = require('../survival-score.js');
   assert.equal(extreme.top[0].me, 1); assert.equal(extreme.me.runId, x.id);
 
   const all = await (await board('all')).json();
-  assert.deepEqual(all.top.map(r => r.difficulty), ['hard'], 'the shared board never shows extreme runs');
+  assert.deepEqual(all.top.map(r => [r.difficulty, r.me]), [['extreme', 1], ['hard', 0]], 'the shared board lists extreme runs with the others (12/20)');
+  assert.equal(all.me.runId, x.id, 'your own place on the shared board counts your extreme run');
+  assert.equal(info.mergedBoard, 1, 'GET / advertises the merged board');
+  const allGhost = await fetcher(`https://fixture/ghosts/${x.id}?map=old-town&mode=score&difficulty=all&rules=${rules.version}`);
+  assert.notEqual(allGhost.status, 400, 'an extreme run is reachable as a ghost from the shared board');
+  // Older rules (no extreme board then) still never list extreme runs.
+  const old = await (await board('all', 'corridor-balanced-score-v15')).json();
+  assert.equal(old.top.some(r => r.difficulty === 'extreme'), false, 'older shared boards stay as they were');
 
   assert.equal((await board('extreme', 'corridor-balanced-score-v15')).status, 400, 'no extreme board for older rules');
   const ghost = await fetcher(`https://fixture/ghosts/${x.id}?map=old-town&mode=score&difficulty=extreme&rules=${rules.version}`);
   assert.notEqual(ghost.status, 400, 'ghost lookups accept the extreme board');
-  console.log('PASS extreme has its own board, scored like Hard, kept out of the shared board');
+  console.log('PASS extreme has its own board, scored like Hard, and appears on the shared board');
 })().catch(e => { console.error(e); process.exit(1); });
