@@ -17,7 +17,8 @@ const deferred=()=>{let release;const promise=new Promise(r=>release=r);return{p
    return route.continue();});
   const page=await ctx.newPage();page.setDefaultTimeout(90000);page.on('pageerror',e=>errors.push(e.message));
   // Asset requests are deliberately pending; waiting for window.load is unnecessary.
-  await page.goto(base+map,{waitUntil:'domcontentloaded'});
+  // 12/20：難易度の解放（difficulty-unlock.js）で、ノーマルを逃げ切るとホームがハードを選ぶ。この検査は難易度の切り替えを見ないので全部開く。
+  await page.goto(base+map+'?unlock=all',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.skyStartReadiness&&window.skyHumanView&&document.body.dataset.skyGameExtensionsReady==='true');
   const blocked=await page.evaluate(()=>({mode:__game.mode,phase:skyStartReadiness.state,normal:document.getElementById('bStart').disabled}));
   assert.equal(blocked.mode,'menu');assert.equal(blocked.normal,true);assert.match(blocked.phase.message,/人物/);
