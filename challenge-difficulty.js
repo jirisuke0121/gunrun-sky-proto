@@ -195,12 +195,13 @@
     selector.disabled = selected === 'legacy';
     const scoreBonus = document.getElementById('challengeScoreBonus');
     scoreBonus.hidden = !preset;
-    scoreBonus.textContent = level(selected).trial ? '試作：スコアはハードと同じ ×1.2 ｜ 専用ランキング' : `スコアボーナス ×${(1 + .1 * levels.indexOf(level(selected))).toFixed(1)} ｜ 生存・撃破の両方に適用`;
+    // 12/20: the top tier scores like Hard (×1.2) and is on the shared board (docs/RANKING_BOARD_2026-12-20.md).
+    scoreBonus.textContent = `スコアボーナス ×${(level(selected).trial ? 1.2 : 1 + .1 * levels.indexOf(level(selected))).toFixed(1)} ｜ 生存・撃破の両方に適用`;
     const custom = document.getElementById('challengeCustom');
     custom.checked = selected === 'legacy';
     custom.disabled = game.modeRef() !== 'menu';
     document.getElementById('challengeDescription').textContent = preset
-      ? `${p.note}。ライフ${p.lives}。群れの上限 ${[...new Set(p.counts)].join(' → ')}体、体力 ${p.health}（HGで${p.health}発）、通常追跡 ${range(p).start.toFixed(1)} → ${range(p).end.toFixed(1)}m/s。死体を含め通常ゾンビの表示は最大${hardLike(p) ? 8 : maxAlive}体。引き離しても追跡は続きます。${p.trial ? '試作のためランキング対象外（記録は保存されます）。' : ''}`
+      ? `${p.note}。ライフ${p.lives}。群れの上限 ${[...new Set(p.counts)].join(' → ')}体、体力 ${p.health}（HGで${p.health}発）、通常追跡 ${range(p).start.toFixed(1)} → ${range(p).end.toFixed(1)}m/s。死体を含め通常ゾンビの表示は最大${hardLike(p) ? 8 : maxAlive}体。引き離しても追跡は続きます。`
       : 'メニューのゾンビ調整値を使います。6体の表示制限は対象外で、数を増やすほど負荷も増えます。これまでの記録はこちら。';
     document.getElementById('challengeSettingsNote').textContent = preset
       ? `${p.name}：移動・戦闘の条件は固定です。得点倍率はイージー×1.0・ノーマル×1.1・ハード×1.2。全難易度のスコアを同じランキングで競います。カメラ・感度・音量・画質は変更できます。${window.skyDevMode ? '個別に調整する場合はホームの詳細設定で「自由調整」を有効にします。' : ''}`
@@ -407,7 +408,7 @@
       game = internals;
       window.installSkyStartReadiness(game);
       const selector = document.getElementById('challengeDifficulty');
-      for (const p of levels) if (p.id !== 'legacy') selector.add(new Option(p.trial ? `${p.name}（試作・専用ランキング）` : `${p.name}（スコア ×${(1 + .1 * levels.indexOf(p)).toFixed(1)}）`, p.id));
+      for (const p of levels) if (p.id !== 'legacy') selector.add(new Option(`${p.name}（スコア ×${(p.trial ? 1.2 : 1 + .1 * levels.indexOf(p)).toFixed(1)}）`, p.id));
       selector.addEventListener('change', () => select(selector.value));
       document.getElementById('challengeCustom').addEventListener('change', event => {
         select(event.target.checked ? 'legacy' : lastPreset);

@@ -1,0 +1,10 @@
+# 2026-12-20 difficulty unlock
+1135 Cực khó (điểm ×1.2)
+1136 Sống sót ở mức Thường để mở khóa
+1137 Còn 1 bước tới Cực khó: Khó ở Chùa Chuông Bình Minh
+1138 Còn 1 bước tới Cực khó: Khó ở Phố Cổ
+1139 Sống sót ở mức Khó tại cả Phố Cổ và Chùa Chuông Bình Minh để mở khóa
+1140 Đã mở khóa Khó!
+1141 Đã mở khóa Cực khó!
+1142 Bạn đã sống sót ở mức Thường. Tiếp theo, hãy vượt qua đêm ở mức Khó.
+1143 Bạn đã sống sót ở mức Khó trên cả 2 bản đồ. Đêm tối nhất có cả zombie chạy nhanh và zombie trâu.

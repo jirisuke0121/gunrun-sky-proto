@@ -1133,6 +1133,15 @@
 1132	落下	Fell
 1133	かわした	Dodged
 1134	移動・視点・発砲・体の動きと、近くの敵（最大12体）を再生します。敵の補間は近似です。	Replays movement, view, shots, body motion and nearby enemies (up to 12). Enemy interpolation is approximate.
+1135	超ベリーハード（スコア ×1.2）	Extreme (score ×1.2)
+1136	ノーマルを逃げ切ると解放	Survive Normal to unlock
+1137	超ベリーハードまで あと1つ：暁鐘の寺のハード	One more for Extreme: Hard on Dawn Bell Temple
+1138	超ベリーハードまで あと1つ：旧市街のハード	One more for Extreme: Hard on Old Town
+1139	旧市街と暁鐘の寺、両方のハードを逃げ切ると解放	Survive Hard on both Old Town and Dawn Bell Temple to unlock
+1140	ハード解放！	Hard unlocked!
+1141	超ベリーハード解放！	Extreme unlocked!
+1142	ノーマルを逃げ切った。次はハードで夜を越えよう。	You survived Normal. Next, make it through the night on Hard.
+1143	2つのマップでハードを逃げ切った。俊足と重装が混ざる、いちばん深い夜。	You survived Hard on both maps. Fast runners and heavy brutes join the darkest night.
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

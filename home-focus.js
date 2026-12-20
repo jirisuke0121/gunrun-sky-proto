@@ -166,10 +166,9 @@
   const details = make('p', { className: 'home-difficulty-detail' });
   const levels = window.skyChallenge.levels.filter(p => p.id !== 'legacy');
   for (const [index, p] of levels.entries()) {
-    // The trial tier is a small muted tab after the three shared-board ones: it has its own board.
-    const button = p.trial
-      ? make('button', { type: 'button', className: 'home-difficulty-trial' }, `<span>${p.name}</span><small>試作</small>`)
-      : make('button', { type: 'button' }, `<span>${p.name}</span>`);
+    // 12/20 (difficulty-unlock.js): the top tier is the reward for clearing Hard on both maps, so it is a tab like the
+    // others (no 試作 label; it scores like Hard, ×1.2, on the shared board).
+    const button = make('button', { type: 'button' }, `<span>${p.name}</span>`);
     button.dataset.difficulty = p.id;
     if (dawn && !p.trial) button.dataset.night = p.id;
     button.addEventListener('click', () => {
@@ -178,7 +177,7 @@
     }); choices.append(button);
     // One line per level, built once (so the translator sees static text) and shown for the selected level.
     const line = p.trial
-      ? make('span', {}, '<span>俊足と重装が混ざる</span><span>専用ランキング</span>')
+      ? make('span', {}, '<span>俊足と重装が混ざる</span><span><em>スコア</em><b>×1.2</b></span>')
       : make('span', {}, `${dawn?.nightName(p.id) ? `<span class="home-night">${dawn.nightName(p.id)}</span>` : ''}<span>追手 最大${Math.max(...p.counts)}体</span><span>ライフ${p.lives}</span><span><em>スコア</em><b>×${(1 + .1 * index).toFixed(1)}</b></span>`);
     line.dataset.difficulty = p.id; line.hidden = true; details.append(line);
   }

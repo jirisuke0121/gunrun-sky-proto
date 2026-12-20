@@ -32,6 +32,8 @@ const port = Number(process.env.SKY_TEST_PORT || 18893), base = `http://127.0.0.
     page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(150000);
     const asked = []; page.on('request', r => { if (/temple/.test(r.url())) asked.push(r.url()); });
     // 1
+    // 12/20: hard is unlocked on this device (difficulty-unlock.js), so the choice carries to the temple page
+    await ctx.addInitScript(() => localStorage.setItem('gunrun-difficulty-unlock-v1', '{"hard":1,"extreme":1}'));
     await page.goto(base + 'index.html');
     await page.waitForFunction(() => window.__game && window.skyStartReadiness?.ready);
     await page.locator('#homeDifficulty [data-difficulty="hard"]').first().tap();

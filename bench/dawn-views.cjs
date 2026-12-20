@@ -24,7 +24,7 @@ const server = http.createServer(async (req, res) => { try { const name = path.r
       await ctx.addInitScript(q => { try { localStorage.setItem('gunrun-render-quality-v1', q); } catch {} }, quality);
       await ctx.route('https://**/*', x => x.fulfill({status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}'}));
       const p = await ctx.newPage(); p.setDefaultTimeout(180000); p.on('pageerror', e => console.log('PAGEERR', e.message));
-      await p.goto(base + `index.html?lang=ja&controlpick=0&hookGuide=0&paraglider=0&clockAt=${STAGES[r]}${query}`);
+      await p.goto(base + `index.html?unlock=all&lang=ja&controlpick=0&hookGuide=0&paraglider=0&clockAt=${STAGES[r]}${query}`);
       await p.waitForFunction(() => window.skyStartReadiness?.ready && document.body.dataset.skyHumanLoaded === 'true');
       await p.waitForTimeout(1200);
       await p.locator('[data-difficulty=hard]').first().tap(); await p.locator('#bStart').tap(); await p.waitForTimeout(3000);

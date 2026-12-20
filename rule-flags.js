@@ -11,7 +11,7 @@
     // 12/15 夜 2 横でんぐり返しの体を床へ下ろす（見た目だけ）
     'sideRollLow',
     // 行き先・言語・開発用タブ
-    'lang', 'go', 'mapGo', 'dev',
+    'lang', 'go', 'mapGo', 'dev', 'unlock', // unlock: difficulty-unlock.js（all＝全部開く・reset＝消す。選べる難易度だけ）
     // 音
     'bgm', 'snd', 'snd_debug', 'speedSfx', 'slowSfx', 'srSfx', 'heliSfx', 'planeHum', 'waterSfx',
     // 空・光・遠景・塗り（当たりは同じ）

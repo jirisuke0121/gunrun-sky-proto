@@ -1,0 +1,10 @@
+# 2026-12-20 difficulty unlock
+1135 Aşırı (puan ×1.2)
+1136 Kilidi açmak için Normal'de hayatta kal
+1137 Aşırı için 1 kaldı: Şafak Çanı Tapınağı'nda Zor
+1138 Aşırı için 1 kaldı: Eski Şehir'de Zor
+1139 Kilidi açmak için hem Eski Şehir'de hem Şafak Çanı Tapınağı'nda Zor'da hayatta kal
+1140 Zor açıldı!
+1141 Aşırı açıldı!
+1142 Normal'de hayatta kaldın. Şimdi geceyi Zor'da atlat.
+1143 2 haritada da Zor'da hayatta kaldın. En karanlık gecede hızlı koşucular ve iri yarılar var.

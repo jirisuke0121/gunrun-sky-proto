@@ -135,5 +135,7 @@
   window.skyFirstRunGuide = {
     get state() { return { ...state }; }, get visible() { return !!layer?.isConnected; }, get kind() { return current?.kind || null; },
     dismiss: hide, tick,
+    // 12/20: difficulty-unlock.js lights the newly opened difficulty button with the same dim-and-ring card.
+    light: spec => show(spec),
   };
 })();

@@ -495,3 +495,12 @@ WASDで逃げ回る	Run around with WASD
 # 2026-12-20 replay: recorded body and dodge markers
 かわした	Dodged
 移動・視点・発砲・体の動きと、近くの敵（最大12体）を再生します。敵の補間は近似です。	Replays movement, view, shots, body motion and nearby enemies (up to 12). Enemy interpolation is approximate.
+超ベリーハード（スコア ×1.2）	Extreme (score ×1.2)
+ノーマルを逃げ切ると解放	Survive Normal to unlock
+超ベリーハードまで あと1つ：暁鐘の寺のハード	One more for Extreme: Hard on Dawn Bell Temple
+超ベリーハードまで あと1つ：旧市街のハード	One more for Extreme: Hard on Old Town
+旧市街と暁鐘の寺、両方のハードを逃げ切ると解放	Survive Hard on both Old Town and Dawn Bell Temple to unlock
+ハード解放！	Hard unlocked!
+超ベリーハード解放！	Extreme unlocked!
+ノーマルを逃げ切った。次はハードで夜を越えよう。	You survived Normal. Next, make it through the night on Hard.
+2つのマップでハードを逃げ切った。俊足と重装が混ざる、いちばん深い夜。	You survived Hard on both maps. Fast runners and heavy brutes join the darkest night.

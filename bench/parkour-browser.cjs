@@ -13,7 +13,7 @@ const port=Number(process.env.SKY_TEST_PORT||18811),base=`http://127.0.0.1:${por
   await context.addInitScript(()=>window.__hold=true);
   await context.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0}'}));
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(90000);
-  await page.goto(base+map);await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);
+  await page.goto(base+map+(map.includes('?')?'&':'?')+'unlock=all');await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);
   await page.locator('#homeDifficulty button[data-difficulty="hard"]').click();
   await page.locator('#bStart').click();
   await page.evaluate(()=>{const g=__game,s=__skyInternals;

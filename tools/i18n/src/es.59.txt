@@ -1,0 +1,10 @@
+# 2026-12-20 difficulty unlock
+1135 Extremo (puntuación ×1.2)
+1136 Sobrevive en Normal para desbloquear
+1137 Falta 1 para Extremo: Difícil en el Templo de la Campana del Alba
+1138 Falta 1 para Extremo: Difícil en el Casco Antiguo
+1139 Sobrevive en Difícil en el Casco Antiguo y en el Templo de la Campana del Alba para desbloquear
+1140 ¡Difícil desbloqueado!
+1141 ¡Extremo desbloqueado!
+1142 Sobreviviste en Normal. Ahora, aguanta la noche en Difícil.
+1143 Sobreviviste en Difícil en los 2 mapas. Corredores veloces y brutos llegan en la noche más oscura.

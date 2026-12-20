@@ -1,0 +1,30 @@
+/* 難易度の解放（difficulty-unlock.js） */
+#homeDifficulty{position:relative}
+.home-difficulty-choices button.du-locked{color:#7d8a95;cursor:not-allowed}
+.home-difficulty-choices button.du-locked:hover{color:#97a4ae}
+.home-difficulty-choices button .du-lock{display:inline-block;width:11px;height:13px;margin-right:5px;vertical-align:-1px}
+.home-difficulty-choices button.du-shake{animation:du-shake .38s ease}
+@keyframes du-shake{0%,100%{transform:none}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+/* 鍵が外れる：鍵が跳ねて消え、文字が金色に光ってから選択中の色に戻る */
+.home-difficulty-choices button.du-unlocking{animation:du-glow 1.6s ease-out}
+.home-difficulty-choices button.du-unlocking::before{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;box-shadow:0 0 0 2px #ffd27a;opacity:0;animation:du-ring .9s ease-out}
+@keyframes du-glow{0%{color:#fff3c4;text-shadow:0 0 18px #ffd27a,0 0 4px #fff}60%{color:#ffd27a;text-shadow:0 0 12px #ffb54a}100%{text-shadow:0 1px 8px #000c}}
+@keyframes du-ring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(9)}}
+.du-toast{display:none;margin:0;color:#ffd27a;font-size:12px;font-weight:700;white-space:nowrap;text-shadow:0 1px 6px #000c}
+#homeDifficulty.du-toasting .du-toast{display:block;animation:du-fade .25s ease-out}
+#homeDifficulty.du-toasting .home-difficulty-detail{display:none}
+@keyframes du-fade{0%{opacity:0;transform:translateY(-3px)}100%{opacity:1;transform:none}}
+/* マップ選択の一覧：逃げ切った印 */
+/* 背が増えないよう、絵の左上に重ねる（667×375 の電話でも一覧がスクロールしない） */
+.home-map-item{position:relative}
+.home-map-item .du-clears{position:absolute;left:8px;top:8px;z-index:2;display:flex;gap:4px;pointer-events:none}
+.home-map-item .du-clears i{font-style:normal;font-size:10px;font-weight:700;line-height:1.5;padding:0 6px;border-radius:9px;border:1px solid #8796a366;background:#0b141ccc;color:#8796a3}
+.home-map-item .du-clears i[data-on=true]{border-color:#e9b75a;background:#3a2d12e6;color:#ffd27a}
+.home-map-item .du-clears i[data-on=true]::before{content:"✓ "}
+/* リザルト */
+#unityResultUnlock{display:flex;align-items:center;justify-content:flex-start;gap:6px;margin:2px 0 6px;font-weight:800}
+#unityResultUnlock[hidden]{display:none}
+#unityResultUnlock[data-kind=open]{color:#ffd27a;font-size:17px;text-shadow:0 0 12px #ffb54a99;animation:du-pop .7s .4s both}
+#unityResultUnlock[data-kind=next]{color:#d9c79e;font-size:12px;text-wrap:balance;text-align:left}
+@keyframes du-pop{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.12)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.home-difficulty-choices button.du-unlocking,.home-difficulty-choices button.du-unlocking::before,#unityResultUnlock[data-kind=open],.home-difficulty-choices button.du-shake{animation:none}}

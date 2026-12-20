@@ -1,0 +1,10 @@
+# 2026-12-20 difficulty unlock
+1135 Extremo (pontuação ×1.2)
+1136 Sobreviva no Normal para desbloquear
+1137 Falta 1 para o Extremo: Difícil no Templo do Sino da Aurora
+1138 Falta 1 para o Extremo: Difícil na Cidade Velha
+1139 Sobreviva no Difícil na Cidade Velha e no Templo do Sino da Aurora para desbloquear
+1140 Difícil desbloqueado!
+1141 Extremo desbloqueado!
+1142 Você sobreviveu no Normal. Agora, atravesse a noite no Difícil.
+1143 Você sobreviveu no Difícil nos 2 mapas. Corredores rápidos e brutamontes chegam na noite mais escura.

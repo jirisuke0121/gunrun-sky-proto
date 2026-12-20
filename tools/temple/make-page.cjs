@@ -74,7 +74,7 @@ swap('gunrun-sky-proto-missions-rock-canyon-v1', 'gunrun-sky-proto-missions-temp
 swap('<title>岩壁渓谷 | 空中回廊</title>', '<title>暁鐘の寺（白箱） | 空中回廊</title>');
 swap('<h1>岩壁渓谷<span>白箱</span></h1>', '<h1>暁鐘の寺<span>白箱</span></h1>');
 swap('ranked-rules.js?v=20261129-extreme-board-v1', 'ranked-rules.js?v=' + hashOf('ranked-rules.js'));
-swap('challenge-difficulty.js?v=20261219-leadwarm-v1', 'challenge-difficulty.js?v=' + hashOf('challenge-difficulty.js'));
+swap('challenge-difficulty.js?v=20261220-unlock-v1', 'challenge-difficulty.js?v=' + hashOf('challenge-difficulty.js'));
 // プレイ記録：公開ページ（jirisuke0121.github.io）だけ production（寺専用の板 map=temple に入る。Worker は 12/04 に公開済み）。ローカル・テスト（`?channel=dev`）は dev で、順位に混ざらない。
 swap('channel:"production"', 'channel:location.hostname==="jirisuke0121.github.io"&&!/[?&]pondSkim=[01]\\b/.test(location.search)&&!window.skyTempleVentVariant&&!/[?&]channel=dev\\b/.test(location.search)?"production":"dev"', N_CHANNEL);
 // ── エンジンの小さな直し 2 つ（このページだけ。渓谷・旧市街のページは触らない）。?tv=noslopefix を付けても外れないので、比べるときは NOSLOPEFIX=1 で作り直す。
