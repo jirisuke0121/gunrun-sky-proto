@@ -37,7 +37,9 @@ export function clearRateText(stat, minPlayers = 10) {
     const mine = window.skyUnlock?.clears?.[map] || {};
     for (const button of box.querySelectorAll('button[data-difficulty]')) {
       let mark = button.querySelector('.home-cleared');
-      if (!mine[button.dataset.difficulty]) { mark?.remove(); continue; }
+      // 12/20: a harder clear counts for the easier levels too (difficulty-unlock.js `cleared`).
+      const done = window.skyUnlock?.cleared ? window.skyUnlock.cleared(map, button.dataset.difficulty) : mine[button.dataset.difficulty];
+      if (!done) { mark?.remove(); continue; }
       if (!mark) { mark = document.createElement('i'); mark.className = 'home-cleared'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = '✓'; button.append(mark); }
     }
   }

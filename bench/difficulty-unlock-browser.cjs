@@ -80,7 +80,8 @@ const locked = page => page.evaluate(() => [...document.querySelectorAll('#homeD
     await page.evaluate(() => document.getElementById('homeMapButton').click());
     const marks = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.home-map-item[data-map]')].map(item =>
       [item.dataset.map, [...item.querySelectorAll('.du-clears i')].map(i => i.dataset.on === 'true' ? 1 : 0).join('')])));
-    assert.deepEqual(marks, { 'old-town': '011', temple: '001' }, 'マップごとの印');
+    assert.deepEqual(marks, { 'old-town': '111', temple: '111' }, 'マップごとの印（上の難易度を逃げ切れば、下の印も付く）');
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#homeDifficulty button[data-difficulty] .home-cleared')].map(i => i.closest('button').dataset.difficulty)), ['easy', 'normal', 'hard'], 'ボタンの ✓ も同じ（寺：ハードを逃げ切った）');
     if (process.env.SHOTS) await page.screenshot({ path: '/tmp/unlock-maps.png', timeout: 60000 }).catch(() => {});
     await context.close();
     // 5) 前から遊んでいた端末

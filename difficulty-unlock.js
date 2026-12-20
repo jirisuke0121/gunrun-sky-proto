@@ -3,6 +3,7 @@
 //   ハード       ：どちらかのマップでノーマル（以上）を逃げ切る
 //   超ベリーハード：旧市街と暁鐘の寺の両方で、ハード（以上）を逃げ切る
 //   逃げ切った記録はマップごとに端末へ残し、マップ選択の一覧に印（イージー・ノーマル・ハード）を出す。
+//   印は「その難易度以上を逃げ切った」で点く（ハードを逃げ切ればイージー・ノーマルにも付く）。
 //   ランキング・得点・遊びの決まりは何も変えない（選べる難易度が増えるだけ）。?dev=1 では全部開く。
 //   challenge-difficulty.js より先に読む：保存された難易度がまだ鍵つきなら、読む前にノーマルへ戻す。
 (() => {
@@ -98,7 +99,8 @@
       const map = item.dataset.map; if (!MAPS.includes(map)) continue;
       let row = item.querySelector('.du-clears');
       if (!row) { row = document.createElement('div'); row.className = 'du-clears'; item.append(row); }
-      row.innerHTML = ['easy', 'normal', 'hard'].map(id => `<i data-on="${!!clears[map]?.[id] || (id === 'hard' && !!clears[map]?.extreme)}">${{ easy: 'イージー', normal: 'ノーマル', hard: 'ハード' }[id]}</i>`).join('');
+      // 12/20: a harder clear marks the easier levels too (本人「ハードクリアしてるなら、それ以下もクリア扱い」).
+      row.innerHTML = ['easy', 'normal', 'hard'].map(id => `<i data-on="${cleared(map, id)}">${{ easy: 'イージー', normal: 'ノーマル', hard: 'ハード' }[id]}</i>`).join('');
     }
   }
   function select(id) {
@@ -157,7 +159,7 @@
   }
 
   window.skyUnlock = {
-    isOpen, need, get clears() { return JSON.parse(JSON.stringify(clears)); }, get pending() { return pending(); }, paint: () => { paintButtons(); paintMaps(); },
+    isOpen, need, cleared, get clears() { return JSON.parse(JSON.stringify(clears)); }, get pending() { return pending(); }, paint: () => { paintButtons(); paintMaps(); },
   };
   document.addEventListener('DOMContentLoaded', () => {
     hookResult();
