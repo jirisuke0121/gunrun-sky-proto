@@ -1146,6 +1146,10 @@
 1145	いちばん難しいクリア難易度の順（同じ難易度なら得点順）。	Ranked by the hardest difficulty cleared (ties by score).
 1146	クリア記録はまだありません。	No clears yet.
 1147	クリア率	Clear rate
+1148	初見の人向け	For first-timers
+1149	マップを覚えた人向け	For players who know the map
+1150	追手を見て逃げ道を選べる人向け	For players who read the chase
+1151	ベテラン向け	For veterans
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

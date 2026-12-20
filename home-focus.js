@@ -165,6 +165,7 @@
   const choices = make('div', { className: 'home-difficulty-choices', role: 'group', ariaLabel: '難易度' });
   const details = make('p', { className: 'home-difficulty-detail' });
   const levels = window.skyChallenge.levels.filter(p => p.id !== 'legacy');
+  const LEVEL_FOR = { easy: '初見の人向け', normal: 'マップを覚えた人向け', hard: '追手を見て逃げ道を選べる人向け', extreme: 'ベテラン向け' };
   for (const [index, p] of levels.entries()) {
     // 12/20 (difficulty-unlock.js): the top tier is the reward for clearing Hard on both maps, so it is a tab like the
     // others (no 試作 label; it scores like Hard, ×1.2, on the shared board).
@@ -176,9 +177,10 @@
       selector.value = p.id; selector.dispatchEvent(new Event('change', { bubbles: true }));
     }); choices.append(button);
     // One line per level, built once (so the translator sees static text) and shown for the selected level.
-    const line = p.trial
-      ? make('span', {}, '<span>俊足と重装が混ざる</span><span><em>スコア</em><b>×1.2</b></span>')
-      : make('span', {}, `${dawn?.nightName(p.id) ? `<span class="home-night">${dawn.nightName(p.id)}</span>` : ''}<span>追手 最大${Math.max(...p.counts)}体</span><span>ライフ${p.lives}</span><span><em>スコア</em><b>×${(1 + .1 * index).toFixed(1)}</b></span>`);
+    // 12/20 (本人「どのくらい難しいか一言で」): who the level is for, lives, score factor. The night names and the zombie
+    // count are gone (flavour / a number nobody feels). The top tier scores like Hard (×1.2). The score stays the last span
+    // (first-run-guide.js lights it).
+    const line = make('span', {}, `<span class="home-level-for">${LEVEL_FOR[p.id] || ''}</span><span>ライフ${p.lives}</span><span><em>スコア</em><b>×${(p.trial ? 1.2 : 1 + .1 * index).toFixed(1)}</b></span>`);
     line.dataset.difficulty = p.id; line.hidden = true; details.append(line);
   }
   const bonus = $('challengeScoreBonus'); bonus.classList.add('home-sr-only');
@@ -230,7 +232,10 @@
   main.append(heading, copy, startButton, $('startReadyStatus'));
   for (const button of [...plate.querySelectorAll(':scope > [data-retry-start]')]) main.append(button);
   main.append(difficulty);
-  const best = $('bestLine'); links.append(best);
+  // 12/20: the best score sits under the Ranking button, not in the difficulty row (it read as the selected level's best,
+  // but Easy, Normal and Hard share one best).
+  const best = $('bestLine');
+  const rankWrap = make('div', { className: 'home-rank-wrap' }); rankButton.before(rankWrap); rankWrap.append(rankButton, best);
 
   // Bottom right: key guide (PC), credits, privacy, language, and the developer tab (?dev=1).
   const foot = make('footer', { className: 'home-foot' });

@@ -1,0 +1,5 @@
+# 2026-12-20 difficulty: who each level is for
+1148 Cho người mới chơi
+1149 Cho người đã thuộc bản đồ
+1150 Cho người biết nhìn kẻ truy đuổi để chọn đường thoát
+1151 Cho người chơi kỳ cựu

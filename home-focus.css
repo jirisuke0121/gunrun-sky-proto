@@ -202,3 +202,9 @@ body.sky-lobby #onboarding{z-index:72}
 #homeGoCover span{font-size:13px;color:#aebbc6}
 #homeGoCover i{display:block;width:220px;height:4px;margin-top:6px;border-radius:2px;background:#ffffff22;overflow:hidden}
 #homeGoCover u{display:block;height:100%;background:#e8805a;transform-origin:left center;transform:scaleX(0);transition:transform .25s ease-out}
+
+/* 12/20: who each level is for, and the best score under the Ranking button (home-focus.js) */
+.home-level-for{color:#f1e7d6;font-weight:700}
+.home-rank-wrap{position:relative;display:flex}
+#homeHero .home-rank-wrap #bestLine{position:absolute;top:100%;right:0;margin-top:5px;padding:1px 8px;border-radius:5px;background:#0a0f16a0;color:#dfe6ea;white-space:nowrap;font-size:12px}#homeHero .home-rank-wrap #bestLine:empty{display:none}
+#homeHero[data-compact=true] .home-rank-wrap #bestLine{font-size:11px;margin-top:3px}

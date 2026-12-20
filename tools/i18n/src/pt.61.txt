@@ -1,0 +1,5 @@
+# 2026-12-20 difficulty: who each level is for
+1148 Para quem está começando
+1149 Para quem já conhece o mapa
+1150 Para quem escolhe a rota de fuga de olho nos perseguidores
+1151 Para veteranos

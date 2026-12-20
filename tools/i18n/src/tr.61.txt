@@ -1,0 +1,5 @@
+# 2026-12-20 difficulty: who each level is for
+1148 İlk kez oynayanlar için
+1149 Haritayı bilenler için
+1150 Takipçilere bakıp kaçış yolunu seçebilenler için
+1151 Usta oyuncular için
