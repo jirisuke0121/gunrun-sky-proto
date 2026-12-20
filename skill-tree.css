@@ -33,7 +33,7 @@ li[data-done=true]>i::after{content:"";position:absolute;left:2.5px;top:-.5px;wi
 .sk-how{margin:0;color:#b9c5cf;font-size:12.5px;line-height:1.5}
 .sk-lines{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start}
 .sk-line{display:grid;gap:14px;position:relative}
-.sk-line h3{margin:0;padding-bottom:4px;border-bottom:2px solid #ffffff22;color:#ffc79f;font-size:13px;letter-spacing:.14em}
+.sk-line h3{display:flex;align-items:center;gap:6px;margin:0;padding-bottom:4px;border-bottom:2px solid #ffffff22;color:#ffc79f;font-size:13px;letter-spacing:.14em}
 .sk-node{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;min-height:50px;padding:8px 10px 8px 12px;border:1.5px solid #ffffff2e;border-radius:7px;background:#18222e;color:#f1ece2;font-size:13.5px;font-weight:700;text-align:left;line-height:1.3}
 .sk-node+.sk-node::before{content:"";position:absolute;left:22px;top:-15.5px;width:2px;height:14px;background:#ffffff2e}
 .sk-node em{display:flex;align-items:baseline;gap:2px;font-style:normal;color:#ffb98e;font-variant-numeric:tabular-nums}
@@ -46,18 +46,16 @@ li[data-done=true]>i::after{content:"";position:absolute;left:2.5px;top:-.5px;wi
 .sk-node[data-state=owned] em{visibility:hidden}
 .sk-node[data-state=owned]::after{content:"";position:absolute;right:16px;top:50%;width:6px;height:12px;margin-top:-9px;border:solid #1b1206;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 .sk-node[aria-pressed=true]{outline:2px solid #fff;outline-offset:2px}
-.sk-node.sk-got{animation:sk-got .6s ease-out}
-@keyframes sk-got{0%{transform:scale(1)}35%{transform:scale(1.08);box-shadow:0 0 26px #ffb872}100%{transform:scale(1)}}
-.sk-detail{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:12px;padding-top:10px;border-top:1px solid #ffffff22}
+.sk-detail{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:12px;padding-top:10px;border-top:1px solid #ffffff22}
 .sk-detail[hidden]{display:none}
 .sk-detail h3{margin:0 0 2px;font-size:15px}.sk-detail p{margin:0;color:#c6d0d7;font-size:12.5px;line-height:1.45}
 .sk-detail .sk-why{color:#ffc79f;font-size:12.5px;font-weight:700;white-space:nowrap}.sk-detail .sk-why[hidden]{display:none}
 .sk-buy{display:flex;align-items:baseline;gap:8px;min-height:46px;padding:8px 20px;border:0;border-radius:6px;background:#ffa25c;color:#1b1206;font-size:15px;font-weight:800;white-space:nowrap}
 .sk-buy[hidden]{display:none}
 .sk-buy em{font-style:normal;font-variant-numeric:tabular-nums}.sk-buy em small{margin-left:2px;font-size:10px}
-.sk-buy:disabled{background:#3a4552;color:#9aa7b3}
+.sk-buy.sk-off{background:#3a4552;color:#9aa7b3}
 @container (max-height:430px){.sk-card{gap:6px;padding:10px 14px}.sk-how{font-size:11.5px}.sk-line{gap:10px}.sk-node{min-height:40px;padding:5px 8px 5px 10px;font-size:12px}.sk-node+.sk-node::before{top:-11.5px;height:10px}.sk-card h2{font-size:16px}.sk-close{min-height:36px}.sk-buy{min-height:40px}.sk-detail{padding-top:7px}}
-@container (max-width:560px){.sk-detail{grid-template-columns:1fr auto}.sk-detail>div{grid-column:1/-1}}
+@container (max-width:560px){.sk-detail{grid-template-columns:auto 1fr auto}.sk-detail>div{grid-column:1/-1}}
 /* ---- プレイ中：始まりの 6 秒と達成の 1 行 ---- */
 #skillTaskHud{position:relative;z-index:6;box-sizing:border-box;width:max-content;max-width:min(270px,40vw);margin-top:6px;padding:6px 11px 5px;border-left:2px solid #ffa25c;border-radius:0 6px 6px 0;background:#0a0f16b3;color:#f1ece2;text-shadow:none;pointer-events:none;animation:sk-in .35s ease-out}
 #hud>#skillTaskHud{position:absolute;left:max(14px,env(safe-area-inset-left));top:27%}
@@ -78,7 +76,6 @@ html.touch #skillTaskHud li,html.touch #skillTaskHud .sk-note{font-size:11.5px}
 #unityResultSkill li{font-size:12px;padding:1px 0}
 #unityResultSkill li[data-done=false]{color:#9fabb6}#unityResultSkill li[data-done=false] b{visibility:hidden}
 #unityResultSkill .sk-can-buy{margin:4px 0 0;color:#ffd27a;font-size:12px;font-weight:800}
-#unityResultCard[data-compact=true] #unityResultSkill ul{display:none}
 #unityResultCard[data-compact=true] #unityResultSkill{margin-top:2px;padding-top:4px}
 #unityResultCard[data-compact=true] #unityResultSkill .sk-can-buy{margin-top:1px}
 #unityResultCard[data-tiny=true] #unityResultSkill .sk-can-buy{display:none}
@@ -86,3 +83,79 @@ html.touch #skillTaskHud li,html.touch #skillTaskHud .sk-note{font-size:11.5px}
 #firstRunGuide[data-kind=skill]{pointer-events:auto;cursor:pointer}#firstRunGuide[data-kind=skill] svg path{opacity:.72}
 #skillPauseTasks{margin-top:10px;padding:8px 12px;border-left:2px solid #ffa25c;background:#ffffff0d;color:#f1ece2;text-align:left}
 .ps-pane>#skillPauseTasks{grid-column:1 / -1}
+
+/* ---- 12/20 その 2：演出 ---- */
+.sk-line h3 svg{width:15px;height:15px;fill:currentColor;flex:none}
+/* 前 → 後 */
+.sk-cmp{display:flex;align-items:baseline;gap:7px;margin:0;padding:4px 12px;border-radius:6px;background:#ffffff0d;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sk-cmp[hidden]{display:none}
+.sk-cmp s{color:#9aa7b3;font-size:15px;font-weight:700;text-decoration:line-through;text-decoration-color:#9aa7b380}
+.sk-cmp i{color:#ffa25c;font-style:normal;font-weight:800}
+.sk-cmp b{color:#ffd27a;font-size:22px;font-weight:900}
+.sk-cmp small{color:#ffd9b8;font-size:12px;font-weight:700}
+.sk-cmp[data-owned=true] s{display:none}.sk-cmp[data-owned=true] i{display:none}
+.sk-cmp.sk-got b{animation:sk-cmp-pop .7s ease-out}
+@keyframes sk-cmp-pop{0%{transform:scale(1)}30%{transform:scale(1.5);text-shadow:0 0 18px #ffc070}100%{transform:scale(1)}}
+/* 解放の瞬間：塗りが左から走る・輪・粒 */
+.sk-node{overflow:visible;isolation:isolate}
+.sk-node.sk-got{animation:sk-got .7s cubic-bezier(.2,.9,.3,1.3)}
+.sk-node.sk-got::after{animation:sk-check .45s .15s both}
+@keyframes sk-got{0%{transform:scale(1);background:#18222e;box-shadow:0 0 0 0 #ffb87200}25%{transform:scale(.94)}55%{transform:scale(1.1);box-shadow:0 0 0 10px #ffb87233,0 0 34px #ffb872}100%{transform:scale(1);box-shadow:0 0 0 18px #ffb87200}}
+@keyframes sk-check{0%{transform:rotate(45deg) scale(0)}70%{transform:rotate(45deg) scale(1.4)}100%{transform:rotate(45deg) scale(1)}}
+.sk-burst{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:2}
+.sk-burst i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#ffd27a;box-shadow:0 0 8px #ffb872;animation:sk-dot .8s cubic-bezier(.15,.7,.3,1) forwards}
+.sk-burst i:nth-child(3n){background:#fff4dc;width:4px;height:4px}
+@keyframes sk-dot{0%{transform:rotate(var(--a)) translateX(0) scale(1.2);opacity:1}100%{transform:rotate(var(--a)) translateX(var(--d)) scale(.2);opacity:0}}
+/* 次の段へ線が伸びて、押せるようになる */
+.sk-node.sk-wire::before{background:#ffa25c!important;transform-origin:top;animation:sk-wire .42s ease-out both}
+@keyframes sk-wire{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.sk-node.sk-opened{animation:sk-opened .9s ease-out}
+@keyframes sk-opened{0%{box-shadow:0 0 0 0 #ffa25c00}35%{box-shadow:0 0 0 4px #ffa25c66,0 0 22px #ff9a4a}100%{box-shadow:0 0 10px #ff9a4a44}}
+.sk-sp.sk-bump{animation:sk-bump .45s ease-out}
+@keyframes sk-bump{40%{transform:scale(1.18)}}
+.sk-shake{animation:sk-shake .36s ease-in-out}
+@keyframes sk-shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+/* ホーム：SP が増えた・新しい課題 */
+#homeSkillButton.sk-bump{animation:sk-bump .5s ease-out}
+#homeSkillButton.sk-bump b{animation:sk-badge 1s ease-out}
+@keyframes sk-badge{0%,60%{background:#ffd27a;color:#1b1206;box-shadow:0 0 14px #ffc070}}
+#homeTasks li.sk-new span::after{content:"NEW";margin-left:6px;padding:0 5px;border-radius:3px;background:#ffa25c;color:#1b1206;font-size:9.5px;font-weight:900;letter-spacing:.04em;vertical-align:1px}
+#homeTasks li.sk-new{animation:sk-in .5s ease-out both}
+#homeTasks li.sk-new:nth-child(2){animation-delay:.12s}#homeTasks li.sk-new:nth-child(3){animation-delay:.24s}
+/* プレイ中の達成 */
+#skillTaskHud .sk-note em{margin-left:4px;padding:0 6px;border-radius:3px;background:#ffa25c;color:#1b1206;font-size:11px;font-style:normal;font-weight:900}
+#skillTaskHud.sk-pop{animation:sk-note-pop .55s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes sk-note-pop{0%{transform:translateX(-14px) scale(.9);opacity:0}60%{transform:translateX(2px) scale(1.06);opacity:1;box-shadow:0 0 18px #ffb87288}100%{transform:none}}
+/* リザルト：数え上げ・課題を 1 つずつ・次のスキルまで */
+#unityResultSkill .sk-gain>b{display:inline-block;min-width:2.2em}
+#unityResultSkill .sk-gain>b.sk-bump{animation:sk-bump .4s ease-out}
+#unityResultSkill .sk-tasks li{opacity:.28;transition:opacity .25s}
+#unityResultSkill .sk-tasks li.sk-shown{opacity:1}
+#unityResultSkill .sk-tasks li.sk-shown[data-done=false]{opacity:.55}
+#unityResultSkill .sk-tasks li.sk-pop>i{animation:sk-box-pop .45s cubic-bezier(.2,.9,.3,1.6)}
+#unityResultSkill .sk-tasks li.sk-pop>b{animation:sk-plus .7s ease-out}
+@keyframes sk-box-pop{0%{transform:scale(.3)}60%{transform:scale(1.45);box-shadow:0 0 12px #ffb872}100%{transform:scale(1)}}
+@keyframes sk-plus{0%{transform:translateY(6px);opacity:0}40%{transform:translateY(-4px);opacity:1;color:#ffd27a}100%{transform:none}}
+#unityResultSkill .sk-tasks li[data-done=true] b{visibility:visible}
+.sk-next{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;margin-top:6px}
+.sk-next-head{grid-column:1/-1;margin:0;color:#b9c5cf;font-size:11px}.sk-next-head b{margin-left:2px;color:#f1ece2;font-size:12px}
+.sk-bar{position:relative;display:block;height:7px;border-radius:4px;background:#ffffff1a;overflow:hidden}
+.sk-bar u{position:absolute;inset:0;border-radius:4px;background:linear-gradient(90deg,#ff8a3c,#ffb36b);transform:scaleX(0);transform-origin:left;transition:transform .18s ease-out;text-decoration:none}
+.sk-next-n{margin:0;color:#ffd9b8;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}.sk-next-n small{color:#9fabb6;font-weight:700}
+.sk-next-n[hidden],.sk-ready[hidden]{display:none}
+.sk-ready{margin:0;color:#ffd27a;font-size:13px;font-weight:900;white-space:nowrap;text-shadow:0 0 10px #ffb54a99}
+.sk-next[data-full=true] .sk-bar u{background:linear-gradient(90deg,#ffc36b,#fff0c0,#ffc36b);background-size:200% 100%;animation:sk-shine 1.4s linear infinite}
+@keyframes sk-shine{to{background-position:-200% 0}}
+.sk-next.sk-pop .sk-ready{animation:sk-ready .7s cubic-bezier(.2,.9,.3,1.5)}
+@keyframes sk-ready{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
+.sk-all{margin:6px 0 0;color:#ffd27a;font-size:12px;font-weight:800}
+/* 低い画面：課題は ✓ の箱と +3 だけを横に並べる */
+#unityResultCard[data-compact=true] #unityResultSkill ul{display:flex;gap:10px}
+#unityResultCard[data-compact=true] #unityResultSkill li{grid-template-columns:12px auto;gap:3px}
+#unityResultCard[data-compact=true] #unityResultSkill li span{display:none}
+#unityResultCard[data-compact=true] .sk-next{grid-template-columns:auto minmax(40px,1fr) auto;gap:0 8px;margin-top:3px}
+#unityResultCard[data-compact=true] .sk-next-head{grid-column:auto;white-space:nowrap}
+#unityResultCard[data-compact=true] .sk-next-head>span{display:none}
+#unityResultCard[data-compact=true] .sk-ready{font-size:12px}
+#unityResultCard[data-compact=true] .sk-gain{margin-bottom:1px}
+@media (prefers-reduced-motion:reduce){.sk-node.sk-got,.sk-node.sk-got::after,.sk-node.sk-wire::before,.sk-node.sk-opened,.sk-sp.sk-bump,.sk-shake,#homeSkillButton.sk-bump,#homeSkillButton.sk-bump b,#homeTasks li.sk-new,#skillTaskHud.sk-pop,#unityResultSkill *,.sk-cmp.sk-got b{animation:none!important;transition:none!important}}

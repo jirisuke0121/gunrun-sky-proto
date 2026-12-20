@@ -40,12 +40,14 @@ const land = page => page.evaluate(() => { const g = __game, r = g.debug.rendere
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: root, stdio: 'ignore' });
   for (let i = 0; i < 80; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 100)); }
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || '/usr/bin/google-chrome',
-    args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
+    args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
   const errors = [];
   const fresh = async (init, arg) => {
     const context = await browser.newContext({ locale: 'ja-JP', viewport: { width: 1280, height: 720 } });
     await context.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
     if (init) await context.addInitScript(init, arg);
+    // 鳴らした音の数（合成の音の 1 つ＝オシレーター 1 つ）
+    await context.addInitScript(() => { window.__notes = 0; const A = window.AudioContext; if (A) { const o = A.prototype.createOscillator; A.prototype.createOscillator = function () { window.__notes++; return o.call(this); }; } });
     const page = await context.newPage(); page.setDefaultTimeout(120000);
     page.on('pageerror', e => errors.push(e.message));
     return { context, page };
@@ -72,8 +74,13 @@ const land = page => page.evaluate(() => { const g = __game, r = g.debug.rendere
       s = await state(page);
       assert.equal(s.last.gain.survival, 10); assert.ok(s.last.done.includes('s30'), JSON.stringify(s.last));
       assert.equal(s.sp, s.last.gain.total); assert.ok(s.sp >= 13 && s.runs === 1, JSON.stringify(s));
-      const shown = await page.evaluate(() => { const el = document.getElementById('unityResultSkill'); return { on: el && !el.hidden && el.getBoundingClientRect().height > 0, gain: el?.querySelector('.sk-gain b')?.textContent, rows: el?.querySelectorAll('li').length, can: !!el?.querySelector('.sk-can-buy') }; });
-      assert.deepEqual(shown, { on: true, gain: '+' + s.sp, rows: 3, can: true }, 'リザルトに SP と課題 ' + JSON.stringify(shown));
+      // 数え上げ → 課題を 1 つずつ → 次のスキルまでの棒（12/20 その 2）。終わるまで待って最後の形を見る。音も鳴る。
+      await page.evaluate(() => { const r = __game.debug.renderer; r.render = () => {}; r.clear = () => {}; });
+      await page.waitForFunction(() => !document.querySelector('#unityResultSkill .sk-ready')?.hidden, null, { timeout: 15000 });
+      const shown = await page.evaluate(() => { const el = document.getElementById('unityResultSkill'); return { on: el && !el.hidden && el.getBoundingClientRect().height > 0, gain: el?.querySelector('.sk-gain b')?.textContent, rows: el?.querySelectorAll('li').length,
+        done: el?.querySelectorAll('li[data-done=true]').length, goal: el?.querySelector('.sk-next-head b')?.textContent, bar: el?.querySelector('.sk-bar u')?.style.transform }; });
+      assert.deepEqual(shown, { on: true, gain: '+' + s.sp, rows: 3, done: s.last.done.length, goal: '緊急退避 +1回', bar: 'scaleX(1)' }, 'リザルトに SP・課題・次のスキル ' + JSON.stringify(shown));
+      assert.ok(await page.evaluate(() => window.__notes) > 0, 'リザルトで音が鳴る');
       // 同じ結果をもう一度描いても 2 回数えない
       await page.evaluate(() => { const card = document.getElementById('unityResultCard'); skyChallengeScore.showResult(skyChallengeScore.freeze(), 'caught'); return card.hidden; });
       assert.equal((await state(page)).sp, s.sp, '2 回数えない');
@@ -95,7 +102,13 @@ const land = page => page.evaluate(() => { const g = __game, r = g.debug.rendere
       assert.deepEqual([st.rescue, st.shock2, st.startGun, st.parry, st.life], ['open', 'open', 'open', 'locked', 'locked'], JSON.stringify(st));
       await page.evaluate(() => document.querySelector('.sk-node[data-id="parry"]').click());
       assert.deepEqual(await page.evaluate(() => ({ buy: document.querySelector('.sk-buy').hidden, why: document.querySelector('.sk-why').textContent })), { buy: true, why: '上のスキルを先に解放' });
-      await page.evaluate(() => { document.querySelector('.sk-node[data-id="rescue"]').click(); document.querySelector('.sk-buy').click(); });
+      assert.ok(await page.evaluate(() => document.querySelector('.sk-node[data-id="parry"]').classList.contains('sk-shake')), 'まだ取れない段は揺れる');
+      await page.evaluate(() => document.querySelector('.sk-node[data-id="rescue"]').click());
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.sk-cmp s, .sk-cmp b, .sk-cmp small')].map(e => e.textContent)), ['2', '3', '回'], '前 → 後');
+      const notes0 = await page.evaluate(() => window.__notes);
+      await page.evaluate(() => document.querySelector('.sk-buy').click());
+      assert.ok(await page.evaluate(() => window.__notes) - notes0 >= 8, '解放の音');
+      assert.ok(await page.evaluate(() => document.querySelector('.sk-node[data-id="parry"]').classList.contains('sk-wire')), '次の段へ線が伸びる');
       s = await state(page); st = await states();
       assert.deepEqual([s.sp, s.owned, st.rescue, st.parry], [before - 10, ['rescue'], 'owned', before - 10 >= 20 ? 'open' : 'short'], JSON.stringify([s, st]));
       assert.deepEqual(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).owned, SAVE), { rescue: 1 }, '端末に残る');

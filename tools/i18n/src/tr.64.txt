@@ -1,0 +1,9 @@
+# 2026-12-20 skill tree effects (result bar, before/after units)
+1204 Sonraki yetenek
+1205 Açılmaya hazır!
+1206 Tüm yetenekler açıldı
+1207 kez
+1208 adet
+1209 Çıplak el
+1210 Tabanca
+1211 şarjör

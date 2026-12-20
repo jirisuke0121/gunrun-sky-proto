@@ -1202,6 +1202,14 @@
 1201	分身を使う	Use a Decoy
 1202	かわしを3回決める	Land 3 dodges
 1203	赤の合図でかわす	Dodge on the red cue
+1204	次のスキル	Next skill
+1205	解放できる！	Ready to unlock!
+1206	全スキル解放済み	All skills unlocked
+1207	回	uses
+1208	個	held
+1209	素手	Bare hands
+1210	ハンドガン	Handgun
+1211	マガジン	magazine
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

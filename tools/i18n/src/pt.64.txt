@@ -1,0 +1,9 @@
+# 2026-12-20 skill tree effects (result bar, before/after units)
+1204 Próxima habilidade
+1205 Pronta para desbloquear!
+1206 Todas as habilidades desbloqueadas
+1207 usos
+1208 unidades
+1209 Mãos vazias
+1210 Pistola
+1211 carregador
