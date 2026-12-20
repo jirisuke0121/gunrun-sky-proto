@@ -1,8 +1,8 @@
-import { createDetailRecorder } from './replay-detail.js?v=20261220-replay-sr-v1';
-import { createReplayScene } from './replay-scene.js?v=20261216-pounce-v4';
+import { createDetailRecorder } from './replay-detail.js?v=20261220-replay-x-v1';
+import { createReplayScene } from './replay-scene.js?v=20261220-replay-x-v1';
 import { createReplayAudio } from './replay-audio.js?v=20261211-sniper-v1';
 import { formatReplayTime } from './replay-time.js?v=20261026-gear-polish-v1';
-import { MAP_VERSIONS, REPLAY_LIMIT, REPLAY_STEP, REPLAY_STATES, sampleReplay, validateGhost } from './replay-data.js?v=20261220-replay-sr-v1';
+import { MAP_VERSIONS, REPLAY_LIMIT, REPLAY_STEP, REPLAY_STATES, sampleReplay, validateGhost } from './replay-data.js?v=20261220-replay-x-v1';
 
 export function createGhostReplay(game) {
   if(window.skyPracticeMode)return {start(){},finish(){},update(){},snapshot(){return null;},get active(){return null;}};
@@ -61,7 +61,7 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
 #ghostReplay .replay-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#ghostReplay button,#ghostReplay select{min-height:42px;font:600 14px system-ui;color:#fff;background:#344353;border:1px solid #8194a8;border-radius:7px;padding:7px 10px}
 #ghostReplay input{width:100%;margin:8px 0;min-height:28px;touch-action:pan-x}#ghostReplay p{font-size:12px;margin:4px 0;line-height:1.45}#ghostReplay output{font-variant-numeric:tabular-nums}
 #replayMarks{position:relative;height:16px;margin:-4px 8px 4px}#ghostReplay #replayMarks button{position:absolute;top:0;width:10px;height:14px;min-height:0;padding:0;margin-left:-5px;border:1px solid #0008;border-radius:3px;cursor:pointer}
-#ghostReplay .mk-bite{background:#ff5a5a!important}#ghostReplay .mk-fall{background:#b98cff!important}#replayMarkSum{display:flex;gap:6px;align-items:center;font-size:13px}#replayMarkSum i{display:inline-block;width:9px;height:12px;border-radius:2px}#replayMarkSum b{margin-right:6px}
+#ghostReplay .mk-bite{background:#ff5a5a!important}#ghostReplay .mk-fall{background:#b98cff!important}#ghostReplay .mk-dodge{background:#5fe08a!important}#replayMarkSum{display:flex;gap:6px;align-items:center;font-size:13px}#replayMarkSum i{display:inline-block;width:9px;height:12px;border-radius:2px}#replayMarkSum b{margin-right:6px}
 #ghostBest{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0;font:13px system-ui;color:var(--dim)}
 #ghostBest[hidden]{display:none}#ghostBest button{min-height:44px}
 @media(max-width:600px){#ghostReplay .replay-panel{padding:7px 10px}#replayDate{flex-basis:100%;margin:0;font-size:12px;color:#cad9e3}#ghostReplay h2{font-size:14px}#ghostReplay .replay-controls{gap:5px}#ghostReplay button,#ghostReplay select{font-size:12px;padding:6px 8px}}
@@ -177,7 +177,7 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
       active.ghost = data.ghost; active.time = data.ghost.samples[0][0];
       el('replayTitle').textContent = title ? `${title} · ${data.score}点` : `${data.name || data.tag} のゴースト · ${data.score}点`;
       el('replayDate').textContent = `記録 ${formatReplayTime(data.playedAt)}${data.playedAt ? '（日本時間）' : ''}`;
-      el('replayNote').textContent = data.ghost.source === 'legacy-trail' ? '旧記録：1秒間隔のおおまかな軌跡です。発砲・敵の記録はありません。人間の動作は近似です。' : data.ghost.detail ? `移動・視点・発砲と近くの敵（最大6体）を再生します。人間の動作と敵の補間は近似です。${data.ghost.detail.shotsComplete ? '' : '発砲は一部のみ記録されています。'}` : '移動・視点を再生します。この記録には発砲・敵の情報がありません。人間の動作は近似です。';
+      el('replayNote').textContent = data.ghost.detail?.x?.body ? '移動・視点・発砲・体の動きと、近くの敵（最大12体）を再生します。敵の補間は近似です。' : data.ghost.source === 'legacy-trail' ? '旧記録：1秒間隔のおおまかな軌跡です。発砲・敵の記録はありません。人間の動作は近似です。' : data.ghost.detail ? `移動・視点・発砲と近くの敵（最大6体）を再生します。人間の動作と敵の補間は近似です。${data.ghost.detail.shotsComplete ? '' : '発砲は一部のみ記録されています。'}` : '移動・視点を再生します。この記録には発砲・敵の情報がありません。人間の動作は近似です。';
       el('replayView').querySelector('[value="first"]').disabled = data.ghost.source === 'legacy-trail';
       el('replayView').value = 'follow'; el('replaySpeed').value = '1';
       el('replaySeek').min = active.time; el('replaySeek').max = data.ghost.samples.at(-1)[0];
@@ -216,14 +216,16 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
   function replayMarks(ghost) {
     const s = ghost.samples, out = [];
     for (let i = 1; i < s.length; i++) if (s[i][7] < s[i - 1][7]) out.push({ t: s[i][0], kind: Math.min(s[i - 1][2], s[i][2]) < -15 ? 'fall' : 'bite' });
-    return out;
+    // 12/20 その 3：かわした瞬間（detail.x.ev。記録した版から）
+    for (const [t] of ghost.detail?.x?.ev || []) out.push({ t, kind: 'dodge' });
+    return out.sort((a, b) => a.t - b.t);
   }
   function seekTo(t) {
     if (!active?.ghost) return;
     active.time = Math.max(active.ghost.samples[0][0], Math.min(active.ghost.samples.at(-1)[0], t));
     audio.seek(active.ghost.detail?.shots || [], active.time - .001); camState.snap = true; update(0);
   }
-  const MARK_NAME = { bite: '噛まれた', fall: '落下' };
+  const MARK_NAME = { bite: '噛まれた', fall: '落下', dodge: 'かわした' };
   function drawMarks(span) {
     const box = el('replayMarks'), start = active?.ghost ? active.ghost.samples[0][0] : 0;
     box.replaceChildren(...marks.map(m => {
@@ -233,7 +235,7 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
       b.addEventListener('click', () => seekTo(m.t - 2)); return b;
     }));
     const sum = el('replayMarkSum'); sum.replaceChildren();
-    for (const kind of ['bite', 'fall']) {
+    for (const kind of ['bite', 'fall', 'dodge']) {
       const n = marks.filter(m => m.kind === kind).length; if (!n) continue;
       const dot = document.createElement('i'), name = document.createElement('span'), count = document.createElement('b');
       dot.className = 'mk-' + kind; name.textContent = MARK_NAME[kind]; count.textContent = String(n); sum.append(dot, name, count);

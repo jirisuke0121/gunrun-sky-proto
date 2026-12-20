@@ -1,0 +1,3 @@
+# 2026-12-20 replay: recorded body and dodge markers
+1133 Kaçındı
+1134 Hareketi, bakışı, atışları, beden hareketini ve yakındaki düşmanları (en fazla 12) oynatır. Düşman ara değerlemesi yaklaşıktır.

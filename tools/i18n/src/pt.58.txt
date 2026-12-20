@@ -1,0 +1,3 @@
+# 2026-12-20 replay: recorded body and dodge markers
+1133 Esquivou
+1134 Reproduz movimento, visão, tiros, movimento do corpo e inimigos próximos (até 12). A interpolação dos inimigos é aproximada.

@@ -29,6 +29,8 @@ let loading = null, activeClip = '', clipTime = 0, jumpTime = 0, landTime = 0, w
 let occludedHuman=null;
 let gripPoint = new Vector3(), muzzleFlash = null;
 let gaitPhase = 0, runPose = 0, gripPitch = 0, bodyYawOffset = 0, turnBank = 0;
+// 12/20: リプレイの記録へ渡す、今の体の動き（使っている姿勢の名前と、その中の位置 0〜1）。ghost-replay.js が 10 回／秒読む。
+let replayClip = '', replayPhase = 0;
 let swingLean = 0;
 let combatTurn = 0, combatTarget = null;
 const wrapAngle = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
@@ -428,6 +430,7 @@ function updateMotion(dt, speed) {
   }
   const looping = next === 'ladder' || next === 'idle' || next.startsWith('walk') || next.startsWith('run');
   const time = looping ? ((clipTime % info.duration) + info.duration) % info.duration : Math.min(info.duration, clipTime);
+  replayClip = selected; replayPhase = info.duration > 0 ? Math.max(0, Math.min(1, time / info.duration)) : 0;
   let hi = info.times.findIndex(t => t >= time);
   if (hi < 0) hi = info.times.length - 1;
   const lo = Math.max(0, hi - 1);
@@ -920,7 +923,7 @@ function update(dt, preparingShot = false) {
   if (choice === 'unity' && view === 'first' && sky.modeRef() === 'play') firstPersonRun = true;
   updateCombatTurn(dt, third, preparingShot);
   if (holder) {
-    holder.visible = third;
+    holder.visible = third; if (!third) replayClip = '';
     const speed = Math.hypot(c.vel.x, c.vel.z);
     if (third && sky.modeRef() === 'play') updateMotion(dt, speed);
     else if (!third) {
@@ -1200,6 +1203,24 @@ function createDecoyAvatar(color = 0xff68e2) {
     if (node.morphTargetInfluences) { node.morphTargetInfluences = [...node.morphTargetInfluences]; meshes.push(node); }
   });
   return { root, material,
+    // 12/20: 記録した姿勢をそのまま（名前と 0〜1 の位置）。無い名前なら false を返し、呼んだ側は前の近似（animate）へ戻る。
+    pose(name, phase) {
+      const clip = motion?.clips[name];
+      if (!clip) return false;
+      const sample = sampleClip(clip, Math.max(0, Math.min(.9999, phase)));
+      for (const mesh of meshes) {
+        mesh.morphTargetInfluences.fill(0);
+        const a = mesh.morphTargetDictionary[clip.frames[sample.lo]], b = mesh.morphTargetDictionary[clip.frames[sample.hi]];
+        if (a !== undefined) mesh.morphTargetInfluences[a] += 1 - sample.fraction;
+        if (b !== undefined) mesh.morphTargetInfluences[b] += sample.fraction;
+      }
+      if (color === null && motion?.grips[name]) {
+        const a = motion.grips[name][sample.lo], b = motion.grips[name][sample.hi];
+        const point = new Vector3(...a.map((v, i) => v + (b[i] - v) * sample.fraction));
+        root.updateMatrixWorld(true); return root.children[0].localToWorld(point);
+      }
+      return true;
+    },
     animate(time, moving = true, state = 0) {
       const special = { 1: 'parkourJump', 2: 'slide', 3: 'parkourWallRight', 4: 'parkourVault', 5: 'parkourMantle', 6: 'parkourCatch', 9: 'ladder', 10: 'shoot' }[state];
       const key = motion?.clips[special] ? special : moving ? motion?.clips.parkourRun ? 'parkourRun' : 'runForward' : 'idle';
@@ -1225,6 +1246,12 @@ window.skyHumanView = { update, select, getMuzzleWorld, prepareShot, createDecoy
   // A scripted shot (blast jump): same shoot pose and muzzle flash as a real round.
   noteShot() { shotTime = 0; },
   createReplayAvatar: () => createDecoyAvatar(null),
+  // 12/20: リプレイの記録（ghost-replay.js）：姿勢の名前・位置と、見た目の体の向き・傾き・ずれ（当たりの位置から）。三人称で体を描いている間だけ。
+  get replayPose() {
+    if (!holder || !replayClip) return null;   // 一人称のランは名前を空にする（カメラが近くて体を一瞬隠す間は記録を続ける）
+    return { clip: replayClip, phase: replayPhase, rx: holder.rotation.x, ry: holder.rotation.y, rz: holder.rotation.z,
+      dx: holder.position.x - c.pos.x, dy: holder.position.y - c.pos.y, dz: holder.position.z - c.pos.z };
+  },
   get aimWork() { return aimRig?.work || null; },
   get morphBindingWork() { return { revision: 'dictionary-cache-v1', builds: morphBindingBuilds,
     meshes: morphMeshes.length, entries: morphMeshes.reduce((sum, mesh) => sum + (morphBindings.get(mesh)?.entries.length || 0), 0) }; },
