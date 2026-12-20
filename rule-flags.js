@@ -28,7 +28,7 @@
     // カメラ（固定カメラは公開の遊び方）
     'cam', 'camera', 'cameraTrial', 'hangCam', 'fixedDistance', 'fixedPitch', 'fixedYaw',
     // 案内・初回・計測
-    'controlsGuide', 'onboarding', 'firstGuide', 'namegate', 'guidedEntry', 'learned', 'redWhy',
+    'controlsGuide', 'onboarding', 'firstGuide', 'skillSpot', 'namegate', 'guidedEntry', 'learned', 'redWhy',
     'perf', 'renderIdle', 'lateBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers',
   ]);
   const RULE = Object.freeze([

@@ -18,7 +18,8 @@
   // the castle (in-engine render of the current town, 2026-11-23; promo/README.md).
   const scene = make('div', { className: 'home-scene' });
   scene.setAttribute('aria-hidden', 'true');
-  scene.style.backgroundImage = temple ? `url('./assets/lobby/temple.webp?v=night9')` : canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp')`;
+  // 12/20：寺のホームは 12/13 から通らない（寺のページを直接開いたときだけ）ので、専用の絵（160 KB、pool/assets/lobby/）をやめ、マップ一覧の寺の止め絵を使う。
+  scene.style.backgroundImage = temple ? `url('./assets/lobby/post/temple.webp?v=20261219b')` : canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp')`;
 
   // Top right: Ranking and Settings only.
   const top = make('header', { className: 'home-top' });

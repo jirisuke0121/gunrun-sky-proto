@@ -235,8 +235,10 @@
     paintHome();
   }
   // 初めて解放できるようになったら、ホームで「スキル」を 1 回だけ照らす（難易度の解放・初回の案内が出ている間は待つ）。
+  // 自動操作のブラウザ（検査・測定の道具）では出さない（開始ボタンを覆って、ホームへ戻る検査が止まる）。出して確かめるときは ?skillSpot=1。
+  const spotOff = navigator.webdriver && params.get('skillSpot') !== '1';
   function spotlight() {
-    if (tree.told('firstBuy') || !tree.affordable().length || !introduced()) return true;
+    if (spotOff || tree.told('firstBuy') || !tree.affordable().length || !introduced()) return true;
     const g = window.__game;
     if (!g || g.mode !== 'menu' || $('ovStart')?.hidden || document.body.classList.contains('onb-open') || window.skyOnboarding?.dialogVisible) return false;
     if (window.skyFirstRunGuide?.visible || window.skyUnlock?.pending || !window.skyFirstRunGuide?.light) return false;

@@ -132,10 +132,10 @@ function dodgeGl() {
   try { const gl = window.__game?.debug?.renderer?.getContext?.(); if (gl && gl.MAX_ARRAY_TEXTURE_LAYERS) return gl; } catch {}
   try { return document.createElement('canvas').getContext('webgl2'); } catch { return null; }
 }
-async function readAnimatedHuman() {
+async function readAnimatedHuman(init) {
   const [response, details] = await Promise.all([
-    fetch('./assets/human-gunrun-animated.glb.gz?v=20261114-morph-int16-v1'),
-    fetch('./assets/human-gunrun-animated.json?v=20261025-slide-pose-v5').then(r => { if (!r.ok) throw new Error('motion metadata'); return r.json(); })
+    fetch('./assets/human-gunrun-animated.glb.gz?v=20261114-morph-int16-v1', init),
+    fetch('./assets/human-gunrun-animated.json?v=20261025-slide-pose-v5', init).then(r => { if (!r.ok) throw new Error('motion metadata'); return r.json(); })
   ]);
   if (!response.ok) throw new Error('animated human GLB');
   const bytes = await window.skyGunzip(response);   // gz-unpack.js：DecompressionStream が無い・配信側が展開済みでも読める
@@ -146,8 +146,10 @@ function loadHuman() {
   if (asset || loading) return loading || Promise.resolve(asset);
   status.textContent = 'Unity人間とアニメーションを読み込み中…';
   loading = readAnimatedHuman().catch(error => {
-    console.warn('Animated human unavailable; using static model', error);
-    return new Promise((resolve, reject) => loader.load('./assets/human-gunrun.glb', gltf => resolve({ gltf, details: null }), undefined, reject));
+    console.warn('Animated human unavailable; retrying once without cache', error);
+    // 12/20：前はここで動かない予備の人間（assets/human-gunrun.glb、468 KB）に落ちていた。容量のため pool/ へ移し、
+    // 同じ動く人間をもう 1 回（キャッシュを使わずに）取りに行く。2 回とも失敗したら、これまでどおり「人物を読み込めませんでした」。
+    return readAnimatedHuman({ cache: 'reload' });
   })
     .then(({ gltf, details }) => {
       asset = gltf;

@@ -59,7 +59,7 @@ const land = page => page.evaluate(() => { const g = __game, r = g.debug.rendere
   try {
     { // 1)〜4)
       const { context, page } = await fresh();
-      await open(page, 'index.html?lang=ja&unlock=all&paraglider=1');
+      await open(page, 'index.html?lang=ja&unlock=all&paraglider=1&skillSpot=1');   // skillSpot=1：自動操作のブラウザでも案内を出す
       let s = await state(page);
       assert.deepEqual([s.sp, s.runs, s.button, s.card], [0, 0, false, false], '初めての端末：スキルも課題も出ない ' + JSON.stringify(s));
       await start(page, 'normal'); await land(page);
@@ -141,7 +141,11 @@ const land = page => page.evaluate(() => { const g = __game, r = g.debug.rendere
         for (let i = 0; i < 60 * 30 && window.skyParaglider?.phase && skyParaglider.phase !== 'off'; i++) { s.c.jumpBuf = 1; g.frameOnce(1 / 60); }
         const out = { life: skyChallenge.maxLives(), dots: skyChallenge.lifeDisplay(6) };
         // 分身：出した後の待ちが 14 秒
-        s.c.invuln = 1e9; out.decoy = skyDecoy.activate(); out.decoyCool = skyDecoy.cooldown;
+        s.c.invuln = 1e9;
+        // 分身は足場の上でしか出せない（開幕の着地点はランダム）。出せるまで、経路の網の点へ立ち直して試す。
+        out.decoy = skyDecoy.activate();
+        for (const n of g.NAV.nodes.filter((_, i) => i % 37 === 0).slice(0, 40)) { if (out.decoy) break; s.c.pos.set(n.x, n.y + .01, n.z); s.c.vel.set(0, 0, 0); s.c.onGround = true; for (let i = 0; i < 3; i++) g.frameOnce(1 / 60); out.decoy = skyDecoy.activate(); }
+        out.decoyCool = skyDecoy.cooldown;
         // 武器箱：近くに落ちる（道のりの倍率 0.8 × 0.7）、拾うと予備が 1 マガジン多い
         skyWeaponDrops.spawnNow(); out.drop = skyWeaponDrops.lastDrop();
         for (let i = 0; i < 60 * 8 && !skyWeaponDrops.crates().length; i++) g.frameOnce(1 / 60);
