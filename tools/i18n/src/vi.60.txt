@@ -1,0 +1,5 @@
+# 2026-12-20 clear board and clear rate
+1144 Sắp xếp theo
+1145 Xếp theo độ khó cao nhất đã vượt qua (bằng nhau thì theo điểm).
+1146 Chưa có ai vượt qua.
+1147 Tỉ lệ qua màn

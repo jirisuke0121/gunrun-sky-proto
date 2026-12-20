@@ -1,6 +1,9 @@
 
 // One score board per map: Easy/Normal/Hard and 超ベリーハード together (12/20). Each row shows its difficulty.
 // The 自由調整 and 超ベリーハード tabs were removed (本人「不要では？」); the Worker keeps those boards for old cached clients.
+// 12/20 その 2：ホームの一覧に「得点」「クリア」のタブ（本人「難易度クリア順とかの欄も欲しい」）。クリアは、いちばん難しい
+// クリア難易度の順・同じ難易度なら得点順（Worker の mode=clear）。読むのはタブを押したときだけ（1 回で記録を全件読むため）。
+// リザルトの一覧は得点のまま。
 export function installRanking(game) {
   if(window.skyOwnerReplay)return;
   const $ = id => document.getElementById(id), policy = window.skyChallenge;
@@ -11,19 +14,23 @@ export function installRanking(game) {
   const name = id => policy.levels.find(p => p.id === id)?.name || id;
   const player = () => { try { return window.skyRunRecording?.player || localStorage.getItem('gunrun-pid') || ''; } catch { return ''; } };
   const boxes = [], BOARD = 'all';
-  function create(id, limit) {
+  function create(id, limit, tabs = false) {
     const box = document.createElement('section'); box.className = 'rankbox'; box.id = id;
-    box.innerHTML = `<h3>スコアランキング <small>${temple ? '暁鐘の寺' : map === 'old-town' ? '旧市街' : '岩壁渓谷'}</small></h3><label class="rank-filter" hidden>ランキングの区分 <select aria-label="ランキングの区分"><option value="all">全難易度共通</option></select></label><p class="rank-note"></p><div class="rank-body" aria-live="polite"></div>`;
+    box.innerHTML = `<h3>スコアランキング <small>${temple ? '暁鐘の寺' : map === 'old-town' ? '旧市街' : '岩壁渓谷'}</small></h3><label class="rank-filter" hidden>ランキングの区分 <select aria-label="ランキングの区分"><option value="all">全難易度共通</option></select></label>${tabs ? '<div class="rank-tabs" role="group" aria-label="並べ方"><button type="button" data-mode="score" aria-pressed="true">得点</button><button type="button" data-mode="clear" aria-pressed="false">クリア</button></div>' : ''}<p class="rank-note"></p><div class="rank-body" aria-live="polite"></div>`;
     const state = { box, limit, mode: 'score', difficulty: BOARD, token: 0, data: null };
     box.querySelector('select').value = state.difficulty;
     box.addEventListener('click', event => {
       if (event.target.closest('[data-refresh]')) refresh(state);
+      const tab = event.target.closest('[data-mode]');
+      if (tab && tab.dataset.mode !== state.mode) { state.mode = tab.dataset.mode; refresh(state); }
       const ghost = event.target.closest('[data-replay]');
       if (ghost) window.skyReplay.open(ghost.dataset.replay, ghost, { mode: state.mode, difficulty: state.difficulty });
     });
     boxes.push(state); return state;
   }
   function controls(state) {
+    for (const tab of state.box.querySelectorAll('[data-mode]')) tab.setAttribute('aria-pressed', String(tab.dataset.mode === state.mode));
+    if (state.mode === 'clear') { state.box.querySelector('.rank-note').textContent = 'いちばん難しいクリア難易度の順（同じ難易度なら得点順）。'; return; }
     state.box.querySelector('.rank-note').textContent = temple ? '試作マップの順位です。地形を作り直したときは、新しい順位に分けます。全難易度の最高スコア順（難易度の倍率を反映）。'
       : '全難易度の最高スコア順（難易度の倍率を反映）。';
   }
@@ -43,7 +50,7 @@ export function installRanking(game) {
     const list = rows.map(row => rowOf(row, true)).join('');
     // Your own place stays in view under the list when it is outside the shown rows.
     const mine = data.me && !rows.some(row => row.me) ? `<ol class="rank-mine">${rowOf({ ...data.me, me: true }, false)}</ol>` : '';
-    body.innerHTML = `${list ? `<ol class="rank-list">${list}</ol>` : '<p class="rank-empty">スコア記録はまだありません。最初の記録を目指そう。</p>'}${mine}<small class="rank-scope">練習・検証モード以外のプレイが対象です。</small>`;
+    body.innerHTML = `${list ? `<ol class="rank-list">${list}</ol>` : (state.mode === 'clear' ? '<p class="rank-empty">クリア記録はまだありません。</p>' : '<p class="rank-empty">スコア記録はまだありません。最初の記録を目指そう。</p>')}${mine}<small class="rank-scope">練習・検証モード以外のプレイが対象です。</small>`;
   }
   async function refresh(state) {
     const token = ++state.token; controls(state);
@@ -64,7 +71,7 @@ export function installRanking(game) {
     }
   }
   // The home board scrolls through the top 50 (the Worker sends up to 50; your own row stays pinned under the list).
-  const title = create('titleRanking', 50), over = create('resultRanking', 5);
+  const title = create('titleRanking', 50, true), over = create('resultRanking', 5);
   $('ovStart').querySelector('.map-select').before(title.box);
   $('oStats').before(over.box);
   const reset = state => { state.difficulty = BOARD; return refresh(state); };

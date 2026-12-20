@@ -1,0 +1,5 @@
+# 2026-12-20 clear board and clear rate
+1144 Ordenar por
+1145 Por la dificultad más alta superada (empate por puntuación).
+1146 Aún nadie la ha superado.
+1147 Tasa de éxito

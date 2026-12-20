@@ -1,0 +1,5 @@
+# 2026-12-20 clear board and clear rate
+1144 Sıralama
+1145 Geçilen en zor seviyeye göre (eşitse puana göre).
+1146 Henüz geçen yok.
+1147 Geçme oranı

@@ -1,0 +1,5 @@
+# 2026-12-20 clear board and clear rate
+1144 Ordenar por
+1145 Pela dificuldade mais alta concluída (empate pela pontuação).
+1146 Ainda não há conclusões.
+1147 Taxa de conclusão

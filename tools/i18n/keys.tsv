@@ -1142,6 +1142,10 @@
 1141	超ベリーハード解放！	Extreme unlocked!
 1142	ノーマルを逃げ切った。次はハードで夜を越えよう。	You survived Normal. Next, make it through the night on Hard.
 1143	2つのマップでハードを逃げ切った。俊足と重装が混ざる、いちばん深い夜。	You survived Hard on both maps. Fast runners and heavy brutes join the darkest night.
+1144	並べ方	Sort by
+1145	いちばん難しいクリア難易度の順（同じ難易度なら得点順）。	Ranked by the hardest difficulty cleared (ties by score).
+1146	クリア記録はまだありません。	No clears yet.
+1147	クリア率	Clear rate
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

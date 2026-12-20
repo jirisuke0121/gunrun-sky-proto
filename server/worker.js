@@ -46,12 +46,13 @@ export default {
       if (url.pathname === "/runs" && req.method === "POST") return await receive(req, env, cors, origin, allowed);
       if (url.pathname === "/runs" && req.method === "GET") return await list(req, env, cors, url);
       if (url.pathname === "/ranking" && req.method === "GET") return await ranking(env, cors, url);
+      if (url.pathname === "/stats/clear" && req.method === "GET") return await clearStats(env, cors, url);
       if (url.pathname === "/recent" && req.method === "GET") return await recent(env, cors, url);
       const ghost = url.pathname.match(/^\/ghosts\/([\w-]+)$/);
       if (ghost && req.method === "GET") return await publicGhost(env, cors, url, ghost[1]);
       const m = url.pathname.match(/^\/runs\/([\w-]+)$/);
       if (m && req.method === "GET") return await one(req, env, cors, m[1]);
-      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-20-merged-board-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
+      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-20-clear-board-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
       return json({ error: "not_found" }, 404, cors);
     } catch (e) {
       return json({ error: "server_error" }, 500, cors);
@@ -225,6 +226,9 @@ async function one(req, env, cors, id) {
 const SHARED_BOARD_IDS = [...rankedRules.shared, ...Object.keys(rankedRules.separate)].map(id => `'${id}'`).join(',');
 // 公開ランキングで返す上位の数（ホームは 50 位までスクロールで見せる。自分の順位は別に返す）。
 const RANKING_TOP = 50;
+// クリア順（mode=clear）：いちばん難しいクリア難易度の順、同じ難易度なら得点順（12/20、本人「難易度クリア順とかの欄も欲しい」）。
+// 3 段の版でも超ベリーハードを載せる（ハードより上）。前の版には超ベリーハードの順位対象の記録が無いので、見え方は変わらない。
+const CLEAR_BOARD_IDS = ['easy', 'normal', 'hard', ...Object.keys(rankedRules.separate)].map(id => `'${id}'`).join(',');
 function rankCte(clear, three = false, shared = false) { return `
 WITH s AS (
   SELECT id, player, score, t, played_at, received_at, (reason = 'time') AS cleared,
@@ -232,7 +236,7 @@ WITH s AS (
          CASE WHEN json_extract(json, '$.challenge.version') IN ('corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', '${rankedRules.version}', '${rankedRules.templeVersion}') THEN 0 WHEN reason != 'time' THEN 0 WHEN stars > 0 THEN MIN(3, CAST(stars AS INTEGER)) ELSE
            1 + (score >= COALESCE(json_extract(json, '$.settings.star2'), 430)) + (score >= COALESCE(json_extract(json, '$.settings.star3'), 470)) END AS stars,
          (COALESCE(json_array_length(json, '$.ghost.samples'),0) >= 2 OR COALESCE(json_array_length(json, '$.trail'),0) >= 2) AS replay,
-         ${clear ? `CASE json_extract(json, '$.challenge.id') WHEN 'easy' THEN 0 WHEN 'normal' THEN 1 WHEN 'hard' THEN 2 WHEN 'expert' THEN 3 WHEN 'master' THEN 4 WHEN 'ultra' THEN 5 END` : `(CASE WHEN json_extract(json, '$.challenge.version') IN ('corridor-score-v3', 'corridor-cap12-v4', 'corridor-health-v5', 'corridor-crowd6-v6', 'corridor-three-v7', 'corridor-parkour-v8', 'corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', '${rankedRules.version}', '${rankedRules.templeVersion}') AND json_extract(json, '$.challenge.id') != 'legacy' THEN 0 WHEN reason = 'time' THEN 1000000 ELSE 0 END) + score`} AS k
+         ${clear ? `CASE json_extract(json, '$.challenge.id') WHEN 'easy' THEN 0 WHEN 'normal' THEN 1 WHEN 'hard' THEN 2 WHEN 'expert' THEN 3 WHEN 'extreme' THEN 3 WHEN 'master' THEN 4 WHEN 'ultra' THEN 5 END` : `(CASE WHEN json_extract(json, '$.challenge.version') IN ('corridor-score-v3', 'corridor-cap12-v4', 'corridor-health-v5', 'corridor-crowd6-v6', 'corridor-three-v7', 'corridor-parkour-v8', 'corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', '${rankedRules.version}', '${rankedRules.templeVersion}') AND json_extract(json, '$.challenge.id') != 'legacy' THEN 0 WHEN reason = 'time' THEN 1000000 ELSE 0 END) + score`} AS k
   FROM runs
   WHERE reason IN ('time','caught','fell') AND score IS NOT NULL AND (build IS NULL OR build NOT LIKE '%-dev')
     AND COALESCE(json_extract(json, '$.channel'), 'production') != 'dev'
@@ -240,11 +244,11 @@ WITH s AS (
          OR json_extract(json, '$.challenge.id') = 'legacy' OR json_extract(json, '$.rankingEligible') = 1)
     AND COALESCE(json_extract(json, '$.mapKey'), CASE WHEN json_extract(json, '$.map.id') = 'rock_canyon_v1' OR json_extract(json, '$.mapVersion') = 'rock-canyon-v1'
               THEN 'rock-canyon' ELSE 'old-town' END) = ?
-    ${shared ? `AND json_extract(json, '$.challenge.id') IN (${SHARED_BOARD_IDS}) AND json_extract(json, '$.challenge.version') = ?` : clear ? `AND reason = 'time' AND json_extract(json, '$.challenge.id') IN (${three ? "'easy','normal','hard'" : "'easy','normal','hard','expert','master','ultra'"}) AND json_extract(json, '$.challenge.version') = ?` : `AND COALESCE(json_extract(json, '$.challenge.id'), 'legacy') = ? AND (? = 'legacy' OR json_extract(json, '$.challenge.version') = ?)`}
+    ${shared ? `AND json_extract(json, '$.challenge.id') IN (${SHARED_BOARD_IDS}) AND json_extract(json, '$.challenge.version') = ?` : clear ? `AND reason = 'time' AND json_extract(json, '$.challenge.id') IN (${three ? CLEAR_BOARD_IDS : "'easy','normal','hard','expert','master','ultra'"}) AND json_extract(json, '$.challenge.version') = ?` : `AND COALESCE(json_extract(json, '$.challenge.id'), 'legacy') = ? AND (? = 'legacy' OR json_extract(json, '$.challenge.version') = ?)`}
 ), b AS (
   SELECT *, ROW_NUMBER() OVER (PARTITION BY player ORDER BY k DESC, ${clear ? 'score DESC,' : ''} t DESC, received_at DESC, id DESC) AS rn FROM s
 ), r AS (
-  SELECT id, player, replay, cleared, score, difficulty, stars, played_at, received_at, ROUND(t) AS t, RANK() OVER (ORDER BY k DESC) AS pos FROM b WHERE rn = 1
+  SELECT id, player, replay, cleared, score, difficulty, stars, played_at, received_at, ROUND(t) AS t, RANK() OVER (ORDER BY k DESC${clear ? ', score DESC' : ''}) AS pos FROM b WHERE rn = 1
 )`; }
 
 const RANK_CTE = rankCte(false), CLEAR_RANK_CTE = rankCte(true), THREE_CLEAR_RANK_CTE = rankCte(true, true), SHARED_SCORE_RANK_CTE = rankCte(false, true, true);
@@ -321,6 +325,38 @@ async function recent(env, cors, url) {
   return json({ limit, records: rows.map(r => ({ map: r.map, difficulty: r.difficulty, reason: r.reason, t: r.t, score: r.score, replay: !!r.replay,
     name: playerName.normalize(r.name) || null, countryCode: publicCountry(r.countryCode), playedAt: new Date(r.receivedAt).toISOString() })) },
     200, { ...cors, "cache-control": "no-store" });
+}
+
+// 難易度を選ぶときのクリア率（12/20、本人「クリア率〜%とかで、難易度モード選んだ時に示す」）。
+// 1 人ごと＝順位対象の記録がその難易度にある端末のうち、1 回でも逃げ切った端末の割合（1 回ごとだと、同じ上手い人の
+// 繰り返しで上の難易度の率が上がる。12/20 の旧市街で超ベリーハード 18%＞ハード 13%）。挑戦した端末が
+// CLEAR_STATS_MIN 未満の難易度は、画面に率を出さない（ページ側が minPlayers を見る）。版ごとに数え直しになる。
+// 記録を全件読むので、Cloudflare の Cache で 1 時間ためる（ホームを開くたびに数えない）。
+const CLEAR_STATS_MIN = 10, CLEAR_STATS_TTL = 3600;
+async function clearStats(env, cors, url) {
+  const map = url.searchParams.get('map') || 'old-town';
+  if (!['old-town', 'temple'].includes(map)) return json({ error: 'bad_map' }, 400, cors);
+  const rules = url.searchParams.get('rules') || '';
+  if (![rankedRules.version, rankedRules.templeVersion].includes(rules)) return json({ error: 'bad_rules' }, 400, cors);
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const key = new Request(`${url.origin}/stats/clear?map=${map}&rules=${encodeURIComponent(rules)}`);
+  const hit = cache && await cache.match(key).catch(() => null);
+  if (hit) { const body = await hit.text(); return new Response(body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${CLEAR_STATS_TTL}`, ...cors } }); }
+  const ids = ['easy', 'normal', 'hard', ...Object.keys(rankedRules.separate)];
+  const rows = (await env.DB.prepare(`SELECT json_extract(json, '$.challenge.id') AS d, COUNT(DISTINCT player) AS players,
+      COUNT(DISTINCT CASE WHEN reason = 'time' THEN player END) AS cleared
+    FROM runs
+    WHERE reason IN ('time','caught','fell') AND score IS NOT NULL AND (build IS NULL OR build NOT LIKE '%-dev')
+      AND COALESCE(json_extract(json, '$.channel'), 'production') != 'dev' AND json_extract(json, '$.rankingEligible') = 1
+      AND COALESCE(json_extract(json, '$.mapKey'), CASE WHEN json_extract(json, '$.map.id') = 'rock_canyon_v1' OR json_extract(json, '$.mapVersion') = 'rock-canyon-v1'
+              THEN 'rock-canyon' ELSE 'old-town' END) = ?
+      AND json_extract(json, '$.challenge.version') = ? AND json_extract(json, '$.challenge.id') IN (${ids.map(id => `'${id}'`).join(',')})
+    GROUP BY d`).bind(map, rules).all()).results;
+  const difficulties = Object.fromEntries(ids.map(id => [id, { players: 0, cleared: 0 }]));
+  for (const r of rows) if (difficulties[r.d]) difficulties[r.d] = { players: Number(r.players) || 0, cleared: Number(r.cleared) || 0 };
+  const body = JSON.stringify({ map, rules, minPlayers: CLEAR_STATS_MIN, countedAt: new Date().toISOString(), difficulties });
+  if (cache) await cache.put(key, new Response(body, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${CLEAR_STATS_TTL}` } })).catch(() => {});
+  return new Response(body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${CLEAR_STATS_TTL}`, ...cors } });
 }
 
 async function publicGhost(env, cors, url, id) {
