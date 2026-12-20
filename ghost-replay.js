@@ -48,6 +48,9 @@ export function createGhostReplay(game) {
   const nose = new Geom.Mesh(new Geom.Box(0.12, 0.1, 0.18), material);
   nose.position.set(0, 1.55, -0.15);
   avatar.add(body, head, nose); avatar.visible = false; ue.add(avatar);
+  // 12/20: 上から視点では、屋根に紛れて走者が見つけにくいので、足元に屋根越しにも見える輪を出す（再生の間の上から視点だけ）。
+  const pin = new Geom.Mesh(new Geom.Torus(0.9, 0.11, 8, 40), new Geom.Basic({ color: 0x7fd8ff, transparent: true, opacity: .9, depthTest: false, depthWrite: false }));
+  pin.name = 'Replay runner ring'; pin.rotation.x = Math.PI / 2; pin.renderOrder = 999; pin.visible = false; ue.add(pin);
   const style = document.createElement('style');
   style.textContent = `
 body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,body.sky-replaying #rotate{display:none!important}
@@ -57,6 +60,8 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
 #replayDate{flex-basis:100%;margin:0;font-size:12px;color:#cad9e3}#ghostReplay h2{font-size:17px;margin:0;flex:1}#ghostReplay .replay-bottom{position:absolute;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom))}
 #ghostReplay .replay-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#ghostReplay button,#ghostReplay select{min-height:42px;font:600 14px system-ui;color:#fff;background:#344353;border:1px solid #8194a8;border-radius:7px;padding:7px 10px}
 #ghostReplay input{width:100%;margin:8px 0;min-height:28px;touch-action:pan-x}#ghostReplay p{font-size:12px;margin:4px 0;line-height:1.45}#ghostReplay output{font-variant-numeric:tabular-nums}
+#replayMarks{position:relative;height:16px;margin:-4px 8px 4px}#ghostReplay #replayMarks button{position:absolute;top:0;width:10px;height:14px;min-height:0;padding:0;margin-left:-5px;border:1px solid #0008;border-radius:3px;cursor:pointer}
+#ghostReplay .mk-bite{background:#ff5a5a!important}#ghostReplay .mk-fall{background:#b98cff!important}#replayMarkSum{display:flex;gap:6px;align-items:center;font-size:13px}#replayMarkSum i{display:inline-block;width:9px;height:12px;border-radius:2px}#replayMarkSum b{margin-right:6px}
 #ghostBest{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0;font:13px system-ui;color:var(--dim)}
 #ghostBest[hidden]{display:none}#ghostBest button{min-height:44px}
 @media(max-width:600px){#ghostReplay .replay-panel{padding:7px 10px}#replayDate{flex-basis:100%;margin:0;font-size:12px;color:#cad9e3}#ghostReplay h2{font-size:14px}#ghostReplay .replay-controls{gap:5px}#ghostReplay button,#ghostReplay select{font-size:12px;padding:6px 8px}}
@@ -84,12 +89,12 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
   const overlay = document.createElement('section');
   overlay.id = 'ghostReplay'; overlay.hidden = true; overlay.setAttribute('aria-label', 'ゴースト閲覧');
   overlay.innerHTML = `<div class="replay-panel replay-top"><h2 id="replayTitle">ゴースト</h2><button id="replayClose" type="button">ランキングに戻る</button><p id="replayDate"></p></div>
-<div class="replay-panel replay-bottom"><p id="replayNote" role="status"></p><input id="replaySeek" aria-label="再生位置" type="range" min="0" max="1" step="0.01" value="0">
-<div class="replay-controls"><button id="replayToggle" type="button">一時停止</button><button id="replayRestart" type="button">最初から</button><select id="replaySpeed" aria-label="再生速度"><option value="0.5">0.5倍速</option><option value="1" selected>1倍速</option><option value="2">2倍速</option></select><select id="replayView" aria-label="再生視点"><option value="follow">追従視点</option><option value="first">本人視点</option></select><button id="replayAudio" type="button" aria-pressed="true">銃声オン</button><output id="replayClock"></output></div></div>`;
+<div class="replay-panel replay-bottom"><p id="replayNote" role="status"></p><input id="replaySeek" aria-label="再生位置" type="range" min="0" max="1" step="0.01" value="0"><div id="replayMarks"></div>
+<div class="replay-controls"><button id="replayToggle" type="button">一時停止</button><button id="replayRestart" type="button">最初から</button><select id="replaySpeed" aria-label="再生速度"><option value="0.5">0.5倍速</option><option value="1" selected>1倍速</option><option value="2">2倍速</option></select><select id="replayView" aria-label="再生視点"><option value="follow">追従視点</option><option value="first">本人視点</option><option value="top">上から視点</option></select><button id="replayPrev" type="button">前の出来事</button><button id="replayNext" type="button">次の出来事</button><span id="replayMarkSum"></span><button id="replayAudio" type="button" aria-pressed="true">銃声オン</button><output id="replayClock"></output></div></div>`;
   document.body.append(overlay);
-  if(window.skyOwnerReplay)overlay.querySelector('#replayClose').textContent='リプレイを閉じる';
+  if(window.skyOwnerReplay)overlay.querySelector('#replayClose').textContent='閉じる'; // 12/20: 管理画面の枠の「閉じる」は外し、ここ1つにした
   const el = id => overlay.querySelector('#' + id);
-  const controls = ['replaySeek', 'replayToggle', 'replayRestart', 'replaySpeed', 'replayView', 'replayAudio'].map(el);
+  const controls = ['replaySeek', 'replayToggle', 'replayRestart', 'replaySpeed', 'replayView', 'replayAudio', 'replayPrev', 'replayNext'].map(el);
   const detailRecorder = createDetailRecorder(game);
   const scene = createReplayScene({ ...game, sampleReplay }, avatar);
   const audio = createReplayAudio(game);
@@ -133,7 +138,7 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
     ++fetchToken; replayRequest?.abort(); replayRequest=null;
     if (!active) return;
     const saved = active.saved; active = null; audio.close(); scene.hide();
-    document.body.classList.remove('sky-replaying'); window.dispatchEvent(new Event('resize')); overlay.hidden = true; avatar.visible = false;
+    document.body.classList.remove('sky-replaying'); window.dispatchEvent(new Event('resize')); overlay.hidden = true; avatar.visible = false; pin.visible = false;
     U.showBody = saved.showBody; game.U.volume = saved.volume; game.Ut.master?.gain.setValueAtTime(saved.volume, game.Ut.ctx.currentTime);
     c.pos.copy(saved.position); c.yaw = saved.yaw; c.pitch = saved.pitch;
     camera.fov = saved.fov; camera.updateProjectionMatrix();
@@ -141,7 +146,7 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
     game.An(saved.mode); saved.focus?.focus();
     if(window.skyOwnerReplay && window.parent!==window)for(const to of ownerOrigins())window.parent.postMessage({type:'sky-owner-replay-closed'},to);
   }
-  async function open(id, button, { mode = 'score', difficulty = window.skyChallenge.id, record = null } = {}) {
+  async function open(id, button, { mode = 'score', difficulty = window.skyChallenge.id, record = null, title = '' } = {}) {
     difficulty = window.skyChallenge.rankingDifficulty(difficulty);
     if (!['menu', 'over'].includes(game.modeRef()) || active) return;
     const token = ++fetchToken;
@@ -153,7 +158,7 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
     for (const [object] of visibility) object.visible = false;
     chip.hidden = true; overlay.hidden = false; document.body.classList.add('sky-replaying'); window.dispatchEvent(new Event('resize'));
     el('replayNote').textContent = 'ゴーストを読み込み中…'; el('replayTitle').textContent = 'ゴースト';
-    el('replayDate').textContent = ''; el('replayClock').textContent = ''; controls.forEach(control => { control.disabled = true; }); el('replayClose').focus();
+    el('replayDate').textContent = ''; el('replayClock').textContent = ''; marks = []; drawMarks(1); controls.forEach(control => { control.disabled = true; }); el('replayClose').focus();
     const controller=new AbortController();replayRequest=controller;
     const timer=setTimeout(()=>controller.abort(),15000);
     try {
@@ -170,7 +175,7 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
       await audio.prepare(data.ghost.detail?.shots || [], active.saved.volume);
       if (token !== fetchToken || !active) return;
       active.ghost = data.ghost; active.time = data.ghost.samples[0][0];
-      el('replayTitle').textContent = `${data.name || data.tag} のゴースト · ${data.score}点`;
+      el('replayTitle').textContent = title ? `${title} · ${data.score}点` : `${data.name || data.tag} のゴースト · ${data.score}点`;
       el('replayDate').textContent = `記録 ${formatReplayTime(data.playedAt)}${data.playedAt ? '（日本時間）' : ''}`;
       el('replayNote').textContent = data.ghost.source === 'legacy-trail' ? '旧記録：1秒間隔のおおまかな軌跡です。発砲・敵の記録はありません。人間の動作は近似です。' : data.ghost.detail ? `移動・視点・発砲と近くの敵（最大6体）を再生します。人間の動作と敵の補間は近似です。${data.ghost.detail.shotsComplete ? '' : '発砲は一部のみ記録されています。'}` : '移動・視点を再生します。この記録には発砲・敵の情報がありません。人間の動作は近似です。';
       el('replayView').querySelector('[value="first"]').disabled = data.ghost.source === 'legacy-trail';
@@ -178,6 +183,9 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
       el('replaySeek').min = active.time; el('replaySeek').max = data.ghost.samples.at(-1)[0];
       el('replayToggle').textContent = '一時停止'; controls.forEach(control => { control.disabled = false; });
       el('replayAudio').disabled = !data.ghost.detail?.shots.length;
+      marks = replayMarks(data.ghost); drawMarks(data.ghost.samples.at(-1)[0] - active.time);
+      el('replayPrev').disabled = el('replayNext').disabled = !marks.length;
+      camState.snap = true;
       syncAudio();
     } catch {
       if (token === fetchToken && active) el('replayNote').textContent = 'この記録のゴーストを読み込めませんでした。ランキングに戻って選び直してください。';
@@ -201,7 +209,39 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
   });
   el('replayRestart').addEventListener('click', () => { if (active?.ghost) { active.time = active.ghost.samples[0][0]; audio.seek(active.ghost.detail?.shots || [], active.time - .001); active.paused = false; update(0); } });
   el('replaySeek').addEventListener('input', event => { if (active?.ghost) { active.time = Number(event.target.value); audio.seek(active.ghost.detail?.shots || [], active.time); update(0); } });
-  el('replayView').addEventListener('change', () => update(0));
+  el('replayView').addEventListener('change', () => { camState.snap = true; update(0); });
+  // 12/20: シークバーの目印。記録の中の「ライフが減った所」を、奈落の高さ（-22 m）の近くなら落下、それ以外は噛まれたとして並べる。
+  // Worker・記録の形は変えない（サンプルのライフと位置だけで分かる）。目印を押すと、その 2 秒前から再生する。
+  let marks = [];
+  function replayMarks(ghost) {
+    const s = ghost.samples, out = [];
+    for (let i = 1; i < s.length; i++) if (s[i][7] < s[i - 1][7]) out.push({ t: s[i][0], kind: Math.min(s[i - 1][2], s[i][2]) < -15 ? 'fall' : 'bite' });
+    return out;
+  }
+  function seekTo(t) {
+    if (!active?.ghost) return;
+    active.time = Math.max(active.ghost.samples[0][0], Math.min(active.ghost.samples.at(-1)[0], t));
+    audio.seek(active.ghost.detail?.shots || [], active.time - .001); camState.snap = true; update(0);
+  }
+  const MARK_NAME = { bite: '噛まれた', fall: '落下' };
+  function drawMarks(span) {
+    const box = el('replayMarks'), start = active?.ghost ? active.ghost.samples[0][0] : 0;
+    box.replaceChildren(...marks.map(m => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'mk-' + m.kind;
+      b.style.left = `${(m.t - start) / Math.max(.001, span) * 100}%`;
+      b.title = MARK_NAME[m.kind]; b.setAttribute('aria-label', MARK_NAME[m.kind]);
+      b.addEventListener('click', () => seekTo(m.t - 2)); return b;
+    }));
+    const sum = el('replayMarkSum'); sum.replaceChildren();
+    for (const kind of ['bite', 'fall']) {
+      const n = marks.filter(m => m.kind === kind).length; if (!n) continue;
+      const dot = document.createElement('i'), name = document.createElement('span'), count = document.createElement('b');
+      dot.className = 'mk-' + kind; name.textContent = MARK_NAME[kind]; count.textContent = String(n); sum.append(dot, name, count);
+    }
+  }
+  // 前／次の出来事：今の位置から見て、2 秒前から再生している目印は「今」の目印として飛ばす。
+  el('replayPrev').addEventListener('click', () => { if (!active?.ghost) return; const m = marks.filter(m => m.t - 2 < active.time - .3).at(-1); seekTo(m ? m.t - 2 : active.ghost.samples[0][0]); });
+  el('replayNext').addEventListener('click', () => { if (!active?.ghost) return; const m = marks.find(m => m.t - 2 > active.time + .3); if (m) seekTo(m.t - 2); });
   document.addEventListener('keydown', event => {
     if (active && event.code === 'Escape') { event.preventDefault(); close(); }
     if (window.skyDevMode && !active && event.code === 'KeyH' && !event.repeat && game.modeRef() === 'play') toggleBest();
@@ -209,11 +249,33 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
   if(window.skyOwnerReplay && window.parent!==window){
     addEventListener('message',event=>{
       if(event.source!==window.parent || !ownerOrigins().includes(event.origin) || event.data?.type!=='sky-owner-replay')return;
-      open('',null,{record:event.data.record});
+      open('',null,{record:event.data.record,title:typeof event.data.title==='string'?event.data.title.slice(0,120):''});
     });
     queueMicrotask(()=>{for(const to of ownerOrigins())window.parent.postMessage({type:'sky-owner-replay-ready'},to)});
   }
   const target = new Geom.Vector3();
+  // 12/20: 再生のカメラ。前は 5 m 後ろ・2.5 m 上から 1 本の線だけで壁を調べていたので、壁ぎわ・柱の陰でカメラが壁の向こうへ出ていた。
+  // 追従：体の 1.4 m 上を、走る向きのなめらかな後ろ 4 m・少し上から見る。壁は 5 本の線（真ん中・左右・上下へ 0.35 m ずらす）で調べ、
+  // 一番近い当たりの 0.3 m 手前まで寄せる（寄るのはすぐ・離れるのはゆっくり）。上から：16 m 離れて 58° 見下ろす（周りの追手が見える）。
+  const camState = { yaw: 0, dist: 4, snap: true, last: 0 };
+  const angle = n => Math.atan2(Math.sin(n), Math.cos(n));
+  function placeCamera(pose, dt, top) {
+    if (camState.snap || Math.abs(active.time - camState.last) > .6) { camState.yaw = pose[4]; camState.dist = top ? 16 : 4; }
+    else camState.yaw += angle(pose[4] - camState.yaw) * (1 - Math.exp(-dt * 5));
+    camState.snap = false; camState.last = active.time;
+    const want = top ? 16 : 4, pitch = top ? 1.01 : .32;
+    target.set(pose[1], pose[2] + (top ? .6 : 1.4), pose[3]);
+    const dx = Math.sin(camState.yaw) * Math.cos(pitch), dy = Math.sin(pitch), dz = Math.cos(camState.yaw) * Math.cos(pitch);
+    const sx = Math.cos(camState.yaw), sz = -Math.sin(camState.yaw);
+    let near = want;
+    for (const [ox, oy, oz] of [[0, 0, 0], [sx * .35, 0, sz * .35], [-sx * .35, 0, -sz * .35], [0, .35, 0], [0, -.25, 0]]) {
+      const hit = game.raycast(target.x + ox, target.y + oy, target.z + oz, dx, dy, dz, want + .3);
+      if (hit) near = Math.min(near, hit.t - .3);
+    }
+    near = Math.max(.5, near);
+    camState.dist = near < camState.dist ? near : Math.min(near, camState.dist + dt * 3);
+    camera.position.set(target.x + dx * camState.dist, target.y + dy * camState.dist, target.z + dz * camState.dist); camera.lookAt(target);
+  }
   function update(dt) {
     if (active) {
       if (!active.ghost) return;
@@ -221,18 +283,13 @@ body.sky-replaying #hud,body.sky-replaying #touch,body.sky-replaying #bSettings,
       if (!active.paused) active.time = Math.min(end, active.time + dt * Number(el('replaySpeed').value));
       if (active.time >= end) active.paused = true;
       const pose = sampleReplay(path, active.time); poseAvatar(pose);
-      const first = el('replayView').value === 'first'; avatar.visible = !first;
+      const view = el('replayView').value, first = view === 'first'; avatar.visible = !first;
       scene.update(active.ghost, active.time, pose, first);
       audio.update(active.ghost.detail?.shots || [], active.time, !active.paused);
       camera.fov = 75; camera.updateProjectionMatrix();
       if (first) { camera.position.set(pose[1], pose[2] + (pose[6] === 2 ? 0.86 : 1.62), pose[3]); camera.rotation.set(pose[5], pose[4], 0, 'YXZ'); }
-      else {
-        target.set(pose[1], pose[2] + 1, pose[3]);
-        const dx = Math.sin(pose[4]) * 5, dy = 2.5, dz = Math.cos(pose[4]) * 5, length = Math.hypot(dx, dy, dz);
-        const hit = game.raycast(target.x, target.y, target.z, dx / length, dy / length, dz / length, length);
-        const distance = hit ? Math.max(0.3, Math.min(length, hit.t - 0.25)) : length;
-        camera.position.set(target.x + dx / length * distance, target.y + dy / length * distance, target.z + dz / length * distance); camera.lookAt(target);
-      }
+      else placeCamera(pose, dt, view === 'top');
+      pin.visible = view === 'top'; if (pin.visible) pin.position.set(pose[1], pose[2] + .08, pose[3]);
       el('replaySeek').value = active.time;
       el('replayClock').textContent = `${active.time.toFixed(1)} / ${end.toFixed(1)}秒`;
       el('replayToggle').textContent = active.paused ? '再生' : '一時停止';

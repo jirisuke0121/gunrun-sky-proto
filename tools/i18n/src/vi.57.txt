@@ -1,0 +1,6 @@
+# 2026-12-20 replay: overhead view and event markers
+1128 Góc nhìn từ trên
+1129 Sự kiện trước
+1130 Sự kiện tiếp theo
+1131 Bị cắn
+1132 Rơi xuống

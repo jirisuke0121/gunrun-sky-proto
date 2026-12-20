@@ -26,10 +26,12 @@
   const query = norm(new URLSearchParams(location.search).get('lang'));
   let saved = null;
   try {
-    if (query) localStorage.setItem(STORE, query);
+    if (query && new URLSearchParams(location.search).get('ownerReplay') !== '1') localStorage.setItem(STORE, query);
     saved = norm(localStorage.getItem(STORE));
   } catch { /* storage may be unavailable */ }
-  const pref = query || saved || 'auto';
+  // 12/20: 管理画面のリプレイ（?ownerReplay=1）は日本語に固定する。同じ配信元なので保存値には書かない（本人のふだんの言語を変えない）。
+  const owner = new URLSearchParams(location.search).get('ownerReplay') === '1';
+  const pref = owner ? 'ja' : query || saved || 'auto';
   const lang = pref === 'auto' ? detect() : pref;
 
   const JP = /[぀-ヿ一-鿿＀-￯]/;

@@ -1,0 +1,6 @@
+# 2026-12-20 replay: overhead view and event markers
+1128 Yukarıdan görünüm
+1129 Önceki olay
+1130 Sonraki olay
+1131 Isırıldı
+1132 Düştü

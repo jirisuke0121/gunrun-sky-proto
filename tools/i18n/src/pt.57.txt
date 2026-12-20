@@ -1,0 +1,6 @@
+# 2026-12-20 replay: overhead view and event markers
+1128 Vista de cima
+1129 Evento anterior
+1130 Próximo evento
+1131 Mordido
+1132 Caiu

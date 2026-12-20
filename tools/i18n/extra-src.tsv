@@ -486,3 +486,9 @@ WASDで逃げ回る	Run around with WASD
 ⚠ 挟み撃ち — 後ろから	⚠ Pincer — from behind
 ⚠ 包囲 — 後ろから	⚠ Surrounded — from behind
 このマップで始める	Play this map
+# 2026-12-20 replay: overhead view and event markers
+上から視点	Overhead view
+前の出来事	Previous event
+次の出来事	Next event
+噛まれた	Bitten
+落下	Fell

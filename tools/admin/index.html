@@ -144,7 +144,8 @@ a{color:#80d9bb}
 </div>
 
 <div id="replayBox" hidden style="position:fixed;inset:0;z-index:50;background:#000c;display:flex;flex-direction:column">
-  <div style="display:flex;gap:8px;align-items:center;padding:8px;background:#0e141b"><b id="replayTitleBar" style="flex:1"></b><button id="replayShut" class="ghost">閉じる</button></div>
+  <!-- 12/20: 閉じるボタンは再生画面の中の 1 つだけ。ゲームのページが応答しないときだけ、この予備を出す -->
+  <button id="replayShut" class="ghost" hidden style="position:absolute;top:8px;right:8px;z-index:1">閉じる</button>
   <iframe id="replayFrame" style="flex:1;border:0;width:100%;background:#000" allow="autoplay"></iframe>
 </div>
 
@@ -515,12 +516,13 @@ $('rExclude').value = localStorage.getItem('admin-exclude') || '';
 $('rExclude').onchange = () => localStorage.setItem('admin-exclude', $('rExclude').value);
 
 const PAGE_OF = { 'old-town': '../../index.html', 'temple': '../../temple.html', 'rock-canyon': '../../canyon.html' };
-let replayPending = null;
-function closeReplay() { $('replayBox').hidden = true; $('replayFrame').src = 'about:blank'; replayPending = null; }
+let replayPending = null, replayTitle = '', replayWatch = 0;
+function closeReplay() { clearTimeout(replayWatch); $('replayBox').hidden = true; $('replayShut').hidden = true; $('replayFrame').src = 'about:blank'; replayPending = null; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('replayBox').hidden) closeReplay(); });
 $('replayShut').onclick = closeReplay;
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || e.source !== $('replayFrame').contentWindow) return;
-  if (e.data?.type === 'sky-owner-replay-ready' && replayPending) { $('replayFrame').contentWindow.postMessage({ type: 'sky-owner-replay', record: replayPending }, location.origin); replayPending = null; }
+  if (e.data?.type === 'sky-owner-replay-ready' && replayPending) { clearTimeout(replayWatch); $('replayFrame').contentWindow.postMessage({ type: 'sky-owner-replay', record: replayPending, title: replayTitle }, location.origin); replayPending = null; }
   if (e.data?.type === 'sky-owner-replay-closed') closeReplay();
 });
 $('rRows').onclick = async e => {
@@ -528,9 +530,9 @@ $('rRows').onclick = async e => {
   $('msg').textContent = 'リプレイを読み込み中…';
   try {
     const d = await api('/admin/replay?id=' + encodeURIComponent(b.dataset.play));
-    replayPending = d;
-    $('replayTitleBar').textContent = b.dataset.title;
-    $('replayBox').hidden = false;
+    replayPending = d; replayTitle = b.dataset.title;
+    $('replayBox').hidden = false; $('replayShut').hidden = true;
+    clearTimeout(replayWatch); replayWatch = setTimeout(() => { $('replayShut').hidden = false; }, 20000);
     $('replayFrame').src = (PAGE_OF[b.dataset.map] || PAGE_OF['old-town']) + '?ownerReplay=1';
     $('msg').textContent = '';
   } catch (err) { $('msg').textContent = 'リプレイを読めません：' + err.message; }
