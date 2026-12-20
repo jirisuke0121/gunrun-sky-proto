@@ -572,3 +572,8 @@ SPが足りない	Not enough SP
 素手	Bare hands
 ハンドガン	Handgun
 マガジン	magazine
+かわしの再使用 −1秒	Dodge cooldown −1 s
+安全な高台へ自動で逃げる「緊急退避」を、1ランに3回使える。	Use Rescue (auto-escape to safe high ground) 3 times per run.
+近くのゾンビを吹き飛ばす「衝撃玉」を、2個持って始まる。	Start with 2 Shockwaves (they blast nearby zombies away).
+追手をおびき寄せる「分身」を、もう一度出せるまでが14秒になる。	The Decoy (lures chasers away) is ready again after 14 seconds.
+武器箱が落ちてくる場所が、今までの70%の距離まで近づく。	Weapon crates land at 70% of the usual distance.

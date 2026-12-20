@@ -1,0 +1,5 @@
+1212 Kaçış bekleme süresi −1 sn
+1213 Kurtarma'yı (güvenli yükseğe otomatik kaçış) her koşuda 3 kez kullan.
+1214 2 Şok dalgası ile başla (yakındaki zombileri savurur).
+1215 Yem (takipçileri başka yere çeker) 14 saniye sonra yeniden hazır olur.
+1216 Silah sandıkları eskisinin %70 mesafesine düşer.

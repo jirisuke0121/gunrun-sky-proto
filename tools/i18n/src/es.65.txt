@@ -1,0 +1,5 @@
+1212 Recarga de esquiva −1 s
+1213 Usa el Rescate (huida automática a un punto alto seguro) 3 veces por partida.
+1214 Empieza con 2 Ondas de choque (lanzan lejos a los zombis cercanos).
+1215 El Señuelo (atrae a los perseguidores) vuelve a estar listo tras 14 segundos.
+1216 Las cajas de armas caen al 70% de la distancia habitual.

@@ -1,0 +1,5 @@
+1212 Recarga da esquiva −1 s
+1213 Use o Resgate (fuga automática para um ponto alto seguro) 3 vezes por partida.
+1214 Comece com 2 Ondas de choque (arremessam os zumbis próximos).
+1215 A Isca (atrai os perseguidores) fica pronta de novo após 14 segundos.
+1216 As caixas de armas caem a 70% da distância de antes.

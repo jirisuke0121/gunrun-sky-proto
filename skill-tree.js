@@ -7,6 +7,7 @@
 //   ?skills=0＝効果なし／all＝全部持っている扱い／名前,名前＝その物だけ／reset＝端末の SP・解放・課題を消す。?sp=数＝SP をその数に（検査用）。どれも記録は channel:dev。
 (() => {
   const core = window.skySkillCore; if (!core || typeof document === 'undefined') return;
+  const art = window.skySkillArt;   // 12/20 その 3：カードの絵と効果の図（無くても動く）
   const params = new URLSearchParams(location.search), flag = params.get('skills');
   const MAPS = ['old-town', 'temple'], HISTORY = 'gunrun-run-history-v1';
   const storage = { getItem: key => { try { return localStorage.getItem(key); } catch { return null; } }, setItem: (key, value) => localStorage.setItem(key, value) };
@@ -157,6 +158,9 @@
     detail.hidden = !n; if (!n) return;
     const why = tree.why(n.id), buy = detail.querySelector('.sk-buy'), note = detail.querySelector('.sk-why');
     detail.querySelector('h3').textContent = n.name; detail.querySelector('div > p').textContent = n.note;
+    // 12/20 その 3：効果の図（skill-art.js）。選び直したときだけ差し替える（動きを頭から見せる。同じ物の塗り直しでは止めない）。
+    const fig = detail.querySelector('.sk-art'), pic = art?.art(n.id) || '';
+    if (fig && fig.dataset.id !== n.id) { fig.dataset.id = n.id; fig.innerHTML = pic; fig.hidden = !pic; }
     const [from, to, unit] = n.cmp || ['', '', ''], cmp = detail.querySelector('.sk-cmp');
     cmp.hidden = !n.cmp; cmp.dataset.owned = String(why === 'owned');
     cmp.querySelector('s').textContent = from; cmp.querySelector('b').textContent = to;
@@ -197,11 +201,11 @@
       gun: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4.6h11.2l1.2 1V8H7.6l-.8 1.2H5.4l-.8 3.8H1.8l1.4-5.4H1z"/></svg>',
     };
     const column = line => `<section class="sk-line" data-line="${line.id}"><h3>${ICON[line.id]}<span>${esc(line.name)}</span></h3>${core.NODES.filter(n => n.line === line.id).map(n =>
-      `<button type="button" class="sk-node" data-id="${n.id}"><span>${esc(n.name)}</span><em><b>${n.cost}</b><small>SP</small></em></button>`).join('')}</section>`;
+      `<button type="button" class="sk-node" data-id="${n.id}">${art?.icon(n.id) || ''}<span>${esc(n.name)}</span><em><b>${n.cost}</b><small>SP</small></em></button>`).join('')}</section>`;
     dialog.innerHTML = `<div class="sk-card"><header><h2 id="skillTitle">スキル</h2><p class="sk-sp"><b>0</b><small>SP</small></p><button type="button" class="sk-close">閉じる</button></header>
       <p class="sk-how">生き延びた10秒ごとに1 SP、課題1つで3 SP。やられても貯まる。</p>
       <div class="sk-lines">${core.LINES.map(column).join('')}</div>
-      <footer class="sk-detail" hidden><div><h3></h3><p></p></div><p class="sk-cmp" hidden><s></s><i aria-hidden="true">→</i><b></b><small></small></p><p class="sk-why" hidden></p><button type="button" class="sk-buy"><span>解放する</span><em><b></b><small>SP</small></em></button></footer></div>`;
+      <footer class="sk-detail" hidden><div><h3></h3><p></p></div><figure class="sk-art" aria-hidden="true" hidden></figure><p class="sk-cmp" hidden><s></s><i aria-hidden="true">→</i><b></b><small></small></p><p class="sk-why" hidden></p><button type="button" class="sk-buy"><span>解放する</span><em><b></b><small>SP</small></em></button></footer></div>`;
     hero.append(dialog);
     button.addEventListener('click', openDialog);
     dialog.querySelector('.sk-close').addEventListener('click', closeDialog);

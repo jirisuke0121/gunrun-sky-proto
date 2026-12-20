@@ -13,15 +13,15 @@
   // 効果はそれぞれのファイルが `skySkills.has(id)` で読む（順位の固定設定 ranked-rules.js の値は触らない）。
   // cmp：スキルの画面で見せる「前 → 後」と単位（単位は別の要素に置いて、辞書で訳す）。
   const NODES = Object.freeze([
-    { id: 'rescue', line: 'run', tier: 1, cost: 10, name: '緊急退避 +1回', note: '緊急退避を1ランに3回使える。' , cmp: ['2', '3', '回'] },
-    { id: 'parry', line: 'run', tier: 2, cost: 20, name: 'かわしの待ち −1秒', note: 'かわした後、次のかわしまでの待ちが2秒になる。' , cmp: ['3', '2', '秒'] },
+    { id: 'rescue', line: 'run', tier: 1, cost: 10, name: '緊急退避 +1回', note: '安全な高台へ自動で逃げる「緊急退避」を、1ランに3回使える。' , cmp: ['2', '3', '回'] },
+    { id: 'parry', line: 'run', tier: 2, cost: 20, name: 'かわしの再使用 −1秒', note: 'かわした後、次のかわしまでの待ちが2秒になる。' , cmp: ['3', '2', '秒'] },
     { id: 'life', line: 'run', tier: 3, cost: 30, name: 'ライフ +1', note: 'ライフが1つ多い状態で始まる。' , cmp: ['+0', '+1', 'ライフ'] },
-    { id: 'shock2', line: 'gear', tier: 1, cost: 10, name: '衝撃玉 2個で開始', note: '衝撃玉を2個持って始まる。' , cmp: ['1', '2', '個'] },
+    { id: 'shock2', line: 'gear', tier: 1, cost: 10, name: '衝撃玉 2個で開始', note: '近くのゾンビを吹き飛ばす「衝撃玉」を、2個持って始まる。' , cmp: ['1', '2', '個'] },
     { id: 'shockWide', line: 'gear', tier: 2, cost: 20, name: '衝撃玉の範囲 +2m', note: '衝撃玉が周囲10mまで届く。' , cmp: ['8', '10', 'm'] },
-    { id: 'decoyFast', line: 'gear', tier: 3, cost: 30, name: '分身の再使用 −4秒', note: '分身をもう一度出せるまでが14秒になる。' , cmp: ['18', '14', '秒'] },
+    { id: 'decoyFast', line: 'gear', tier: 3, cost: 30, name: '分身の再使用 −4秒', note: '追手をおびき寄せる「分身」を、もう一度出せるまでが14秒になる。' , cmp: ['18', '14', '秒'] },
     { id: 'startGun', line: 'gun', tier: 1, cost: 10, name: 'ハンドガンで開始', note: 'ハンドガンを持って始まる。' , cmp: ['素手', 'ハンドガン', ''] },
     { id: 'ammo', line: 'gun', tier: 2, cost: 20, name: '予備の弾 +1マガジン', note: '武器箱を拾うと予備の弾が1マガジン多い。' , cmp: ['+0', '+1', 'マガジン'] },
-    { id: 'dropNear', line: 'gun', tier: 3, cost: 30, name: '武器箱が近くに落ちる', note: '武器箱が今までより近くに落ちてくる。' , cmp: ['100', '70', '%'] },
+    { id: 'dropNear', line: 'gun', tier: 3, cost: 30, name: '武器箱が近くに落ちる', note: '武器箱が落ちてくる場所が、今までの70%の距離まで近づく。' , cmp: ['100', '70', '%'] },
   ]);
   const RANK = { easy: 0, normal: 1, hard: 2, extreme: 3 };
   // 課題。slot：0＝生き延びる／1＝移動の技／2＝追手・道具。test は 1 ランの数（seconds・cleared・c＝数えた回数）を見る。
