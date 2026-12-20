@@ -1,0 +1,39 @@
+name: Skill points, goals and the skill tree
+on:
+  pull_request:
+    paths: ['skill-tree*', 'free-hook.js', 'parry.js', 'flashbang.js', 'skill-decoy.js', 'weapon-drops.js', 'challenge-difficulty.js', 'challenge-score.js', 'home-focus.js', 'first-run-guide.js', 'rule-flags.js', 'i18n*.js', 'index.html', 'canyon.html', 'temple.html', 'bench/skill-tree*', '.github/workflows/skill-tree.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  skill-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          node bench/skill-tree.test.cjs
+          node bench/rule-flags.test.cjs
+          node bench/i18n-packs.test.cjs
+  skill-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Points, goals, unlocking and the nine effects on both maps
+        run: |
+          node bench/skill-tree-browser.cjs

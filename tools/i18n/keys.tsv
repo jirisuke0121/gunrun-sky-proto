@@ -1151,6 +1151,57 @@
 1150	追手を見て逃げ道を選べる人向け	For players who read the chase
 1151	ベテラン向け	For veterans
 1152	クリアした一番上の難易度ごとに、先にクリアした人から並べます（日付は初めてクリアした日）。	Grouped by the hardest difficulty cleared, earliest clear first (the date is the first clear).
+1153	スキル	Skills
+1154	今回の課題	This run's goals
+1155	生き延びた10秒ごとに1 SP、課題1つで3 SP。やられても貯まる。	1 SP for every 10 seconds survived, 3 SP per goal. You earn them even when you are caught.
+1156	逃げ	Escape
+1157	道具	Gear
+1158	銃	Guns
+1159	解放する	Unlock
+1160	解放済み	Unlocked
+1161	上のスキルを先に解放	Unlock the skill above first
+1162	SPが足りない	Not enough SP
+1163	課題達成	Goal done
+1164	課題	Goals
+1165	スキルを解放できる	You can unlock a skill
+1166	遊ぶたびにSPが貯まる。スキルを解放すると、次の夜が少し楽になる。	Every run earns SP. Unlock a skill and the next night gets a little easier.
+1167	緊急退避 +1回	Rescue +1
+1168	緊急退避を1ランに3回使える。	Use Rescue 3 times per run.
+1169	かわしの待ち −1秒	Dodge wait −1 s
+1170	かわした後、次のかわしまでの待ちが2秒になる。	After a dodge, the wait before the next one is 2 seconds.
+1171	ライフ +1	Life +1
+1172	ライフが1つ多い状態で始まる。	Start with 1 extra life.
+1173	衝撃玉 2個で開始	Start with 2 Shockwaves
+1174	衝撃玉を2個持って始まる。	Start each run holding 2 Shockwaves.
+1175	衝撃玉の範囲 +2m	Shockwave range +2 m
+1176	衝撃玉が周囲10mまで届く。	Shockwave reaches zombies within 10 m.
+1177	分身の再使用 −4秒	Decoy cooldown −4 s
+1178	分身をもう一度出せるまでが14秒になる。	Decoy is ready again after 14 seconds.
+1179	ハンドガンで開始	Start with a handgun
+1180	ハンドガンを持って始まる。	Start each run with a handgun in hand.
+1181	予備の弾 +1マガジン	Reserve ammo +1 magazine
+1182	武器箱を拾うと予備の弾が1マガジン多い。	Weapon crates give 1 more magazine of reserve ammo.
+1183	武器箱が近くに落ちる	Weapon crates land closer
+1184	武器箱が今までより近くに落ちてくる。	Weapon crates drop nearer to you than before.
+1185	30秒生き延びる	Survive 30 seconds
+1186	60秒生き延びる	Survive 60 seconds
+1187	90秒生き延びる	Survive 90 seconds
+1188	夜明けまで逃げ切る	Survive until sunrise
+1189	スライディングを3回する	Slide 3 times
+1190	ジップラインを2回使う	Ride a zipline 2 times
+1191	フックを2回使う	Use the hook 2 times
+1192	壁走りを1回決める	Do 1 wall run
+1193	ロープにつかまって振る	Swing on a rope
+1194	爆破ジャンプを1回決める	Do 1 blast jump
+1195	窓を破って飛び込む	Dive through a window
+1196	かわしを1回決める	Land 1 dodge
+1197	衝撃玉を使う	Use a Shockwave
+1198	緊急退避を使う	Use Rescue
+1199	武器箱を拾う	Pick up a weapon crate
+1200	追手を3体倒す	Take down 3 zombies
+1201	分身を使う	Use a Decoy
+1202	かわしを3回決める	Land 3 dodges
+1203	赤の合図でかわす	Dodge on the red cue
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

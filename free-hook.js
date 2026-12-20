@@ -28,7 +28,9 @@
     const game = window.__skyInternals, G = window.__game, dock = document.getElementById('skillDock');
     if (!game || !G || !G.NAV || !dock || (window.skyPracticeMode&&!window.skyGuidedMode) || (window.SKY_CANYON_MAP&&!window.SKY_TEMPLE&&(!window.skyGuidedMode||new URLSearchParams(location.search).get('return')==='canyon'))) return;
     const c = game.c, stats = G.stats, nodes = G.NAV.nodes;
-    let charges = CFG.charges, lastT = 0, lockUntil = 0, noteUntil = 0, pending = null, twoStats = { stage1: 0, stage2: 0, ended: 0, dropped: 0, last: '' };
+    // 12/20 スキル「緊急退避 +1回」（skill-tree.js）。
+    const runCharges = () => CFG.charges + (window.skySkills?.has?.('rescue') ? 1 : 0);
+    let charges = runCharges(), lastT = 0, lockUntil = 0, noteUntil = 0, pending = null, twoStats = { stage1: 0, stage2: 0, ended: 0, dropped: 0, last: '' };
 
     // 足場の中ほど（縁から落ちにくい点）だけを狙う: 同じ高さの隣が6つ以上ある足場。
     const interior = new Uint8Array(nodes.length), cell = new Map(), key = (i, j) => i + ',' + j;
@@ -296,7 +298,7 @@
       button.disabled = false; button.setAttribute('aria-disabled', String(!available() || urge === 'none'));
       if (urge === 'plain') delete button.dataset.urge; else button.dataset.urge = urge;
     }
-    function newRun() { dropPending('restart'); charges = CFG.charges; lockUntil = 0; clearGate(scanG); clearGate(planG); clearGate(autoG); preview = null; lastT = game.z.t; render(); }
+    function newRun() { dropPending('restart'); charges = runCharges(); lockUntil = 0; clearGate(scanG); clearGate(planG); clearGate(autoG); preview = null; lastT = game.z.t; render(); }
     function step() {
       // 回数は新しいランの始まり（ページのランの初期化が reset() を呼ぶ）でだけ戻す。12/06 まではプレイ以外の画面から
       // プレイへ戻るたびに戻していたので、ポーズ→再開・地図を開いて閉じるで救済が 2 回に戻っていた。

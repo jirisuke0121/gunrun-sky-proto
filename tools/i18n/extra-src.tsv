@@ -513,3 +513,54 @@ WASDで逃げ回る	Run around with WASD
 追手を見て逃げ道を選べる人向け	For players who read the chase
 ベテラン向け	For veterans
 クリアした一番上の難易度ごとに、先にクリアした人から並べます（日付は初めてクリアした日）。	Grouped by the hardest difficulty cleared, earliest clear first (the date is the first clear).
+スキル	Skills
+今回の課題	This run's goals
+生き延びた10秒ごとに1 SP、課題1つで3 SP。やられても貯まる。	1 SP for every 10 seconds survived, 3 SP per goal. You earn them even when you are caught.
+逃げ	Escape
+道具	Gear
+銃	Guns
+解放する	Unlock
+解放済み	Unlocked
+上のスキルを先に解放	Unlock the skill above first
+SPが足りない	Not enough SP
+課題達成	Goal done
+課題	Goals
+スキルを解放できる	You can unlock a skill
+遊ぶたびにSPが貯まる。スキルを解放すると、次の夜が少し楽になる。	Every run earns SP. Unlock a skill and the next night gets a little easier.
+緊急退避 +1回	Rescue +1
+緊急退避を1ランに3回使える。	Use Rescue 3 times per run.
+かわしの待ち −1秒	Dodge wait −1 s
+かわした後、次のかわしまでの待ちが2秒になる。	After a dodge, the wait before the next one is 2 seconds.
+ライフ +1	Life +1
+ライフが1つ多い状態で始まる。	Start with 1 extra life.
+衝撃玉 2個で開始	Start with 2 Shockwaves
+衝撃玉を2個持って始まる。	Start each run holding 2 Shockwaves.
+衝撃玉の範囲 +2m	Shockwave range +2 m
+衝撃玉が周囲10mまで届く。	Shockwave reaches zombies within 10 m.
+分身の再使用 −4秒	Decoy cooldown −4 s
+分身をもう一度出せるまでが14秒になる。	Decoy is ready again after 14 seconds.
+ハンドガンで開始	Start with a handgun
+ハンドガンを持って始まる。	Start each run with a handgun in hand.
+予備の弾 +1マガジン	Reserve ammo +1 magazine
+武器箱を拾うと予備の弾が1マガジン多い。	Weapon crates give 1 more magazine of reserve ammo.
+武器箱が近くに落ちる	Weapon crates land closer
+武器箱が今までより近くに落ちてくる。	Weapon crates drop nearer to you than before.
+30秒生き延びる	Survive 30 seconds
+60秒生き延びる	Survive 60 seconds
+90秒生き延びる	Survive 90 seconds
+夜明けまで逃げ切る	Survive until sunrise
+スライディングを3回する	Slide 3 times
+ジップラインを2回使う	Ride a zipline 2 times
+フックを2回使う	Use the hook 2 times
+壁走りを1回決める	Do 1 wall run
+ロープにつかまって振る	Swing on a rope
+爆破ジャンプを1回決める	Do 1 blast jump
+窓を破って飛び込む	Dive through a window
+かわしを1回決める	Land 1 dodge
+衝撃玉を使う	Use a Shockwave
+緊急退避を使う	Use Rescue
+武器箱を拾う	Pick up a weapon crate
+追手を3体倒す	Take down 3 zombies
+分身を使う	Use a Decoy
+かわしを3回決める	Land 3 dodges
+赤の合図でかわす	Dodge on the red cue

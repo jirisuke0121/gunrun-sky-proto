@@ -1,0 +1,52 @@
+# 2026-12-20 skill points, goals and the skill tree (skill-tree.js)
+1153 Habilidades
+1154 Objetivos desta partida
+1155 1 SP a cada 10 segundos de sobrevivência e 3 SP por objetivo. Você ganha mesmo se for pego.
+1156 Fuga
+1157 Equipamento
+1158 Armas
+1159 Desbloquear
+1160 Desbloqueada
+1161 Desbloqueie primeiro a habilidade de cima
+1162 Faltam SP
+1163 Objetivo concluído
+1164 Objetivos
+1165 Você pode desbloquear uma habilidade
+1166 Cada partida rende SP. Desbloqueie uma habilidade e a próxima noite fica um pouco mais fácil.
+1167 Resgate +1
+1168 Use o Resgate 3 vezes por partida.
+1169 Espera da esquiva −1 s
+1170 Depois de uma esquiva, a espera até a próxima é de 2 segundos.
+1171 Vida +1
+1172 Você começa com 1 vida extra.
+1173 Comece com 2 ondas de choque
+1174 Você começa cada partida com 2 ondas de choque.
+1175 Alcance da onda de choque +2 m
+1176 A onda de choque atinge zumbis a até 10 m.
+1177 Recarga da isca −4 s
+1178 A isca fica pronta de novo após 14 segundos.
+1179 Comece com pistola
+1180 Você começa cada partida com uma pistola na mão.
+1181 Munição reserva +1 carregador
+1182 As caixas de armas dão 1 carregador a mais de reserva.
+1183 As caixas de armas caem mais perto
+1184 As caixas de armas caem mais perto de você do que antes.
+1185 Sobreviva 30 segundos
+1186 Sobreviva 60 segundos
+1187 Sobreviva 90 segundos
+1188 Sobreviva até o amanhecer
+1189 Deslize 3 vezes
+1190 Use a tirolesa 2 vezes
+1191 Use o gancho 2 vezes
+1192 Faça 1 corrida na parede
+1193 Balance em uma corda
+1194 Faça 1 pulo com explosão
+1195 Mergulhe por uma janela
+1196 Acerte 1 esquiva
+1197 Use uma onda de choque
+1198 Use o Resgate
+1199 Pegue uma caixa de armas
+1200 Derrube 3 zumbis
+1201 Use uma isca
+1202 Acerte 3 esquivas
+1203 Esquive no sinal vermelho

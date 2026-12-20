@@ -117,6 +117,9 @@
     const g = window.__game;
     if (!g || g.mode !== 'menu' || $('ovStart')?.hidden || window.skyOnboarding?.dialogVisible || document.body.classList.contains('onb-open')) return false;
     if (window.skyFirstRunGuide?.visible) return false;
+    // 寺の「ホームへ」は、読み込みの覆いを出して 0.4 秒後に旧市街のページへ移る（home-focus.js）。その間にここで照らすと、
+    // 解放の合図を使い切ってからページが変わり、旧市街のホームでは何も出なかった（12/20）。覆いの間は待つ。
+    if (document.getElementById('homeGoCover')) return false;
     const button = document.querySelector(`#homeDifficulty button[data-difficulty="${id}"]`);
     if (!button || !(button.getBoundingClientRect().width > 0)) return false;
     grant = { ...read(GRANT, {}), [id]: 1 }; delete grant.pending; write(GRANT, grant);

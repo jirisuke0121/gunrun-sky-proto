@@ -8,6 +8,8 @@
 // 位置は決め打ち。人が合わせられるか（0.3 s で足りるか）は測っていない。
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { spawn } = require('node:child_process'), { chromium } = require('playwright');
+// SKILL_PARRY=1：スキル「かわしの待ち −1秒」（skill-tree.js、?skills=parry）を持っているときの待ち（3 → 2 s）を同じ手順で確かめる。
+const SKILL_PARRY = process.env.SKILL_PARRY === '1', WAIT = SKILL_PARRY ? 2 : 3;
 const port = Number(process.env.SKY_TEST_PORT || 18957), base = `http://127.0.0.1:${port}/`, root = path.resolve(__dirname, '..');
 
 // ページの中で動く道具（window.__t）。
@@ -85,7 +87,7 @@ async function open(browser, url, wait) {
       args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
     for (const map of (process.env.MAPS || 'index.html,temple.html').split(',')) {
-      const { p, ctx, errors } = await open(browser, map + '?parry=1&campRush=0&dodgeSlow=1' + (process.env.CAMP === '1' ? '&parryCamp=1' : ''));   // CAMP=1：同じ所で続けると待ちが延びる前の作り（12/11 から既定は延ばさない）
+      const { p, ctx, errors } = await open(browser, map + '?parry=1&campRush=0&dodgeSlow=1' + (process.env.CAMP === '1' ? '&parryCamp=1' : '') + (SKILL_PARRY ? '&skills=parry' : ''));   // CAMP=1：同じ所で続けると待ちが延びる前の作り（12/11 から既定は延ばさない）
       await p.evaluate(tools);
       const r = await p.evaluate(() => {
         const t = __t, P = skyParry, out = {};
@@ -232,10 +234,10 @@ async function open(browser, url, wait) {
       // 6
       assert.ok(r.long > .4 && r.long <= .45 && r.short <= .3 && r.short > .25, `${tag}: 構えの長さ（${r.long}・${r.short}）`);
       // 8
-      { const k = r.cool; assert.ok(k.first.last === 'parry' && k.first.wait > 2.9 && k.first.wait <= 3, `${tag}: 合わせると待ち 3 s ${JSON.stringify(k)}`);
+      { const k = r.cool; assert.ok(k.first.last === 'parry' && k.first.wait > WAIT - .1 && k.first.wait <= WAIT, `${tag}: 合わせると待ち ${WAIT} s ${JSON.stringify(k)}`);
         assert.ok(k.second.last === 'cool' && k.second.dim && k.second.left > 0, `${tag}: 待ちの間は合図が暗く、合わせられない ${JSON.stringify(k)}`);
         if (process.env.CAMP === '1') assert.ok(k.third.last === 'parry' && k.third.streak === 1 && k.third.wait > 5.8 && k.third.wait <= 6, `${tag}: 明けたら合わせられ、同じ所で続けると待ち 6 s（?parryCamp=1） ${JSON.stringify(k)}`);
-        else assert.ok(k.third.last === 'parry' && k.third.wait > 2.9 && k.third.wait <= 3, `${tag}: 明けたら合わせられ、同じ所で続けても待ちは 3 s のまま ${JSON.stringify(k)}`); }
+        else assert.ok(k.third.last === 'parry' && k.third.wait > WAIT - .1 && k.third.wait <= WAIT, `${tag}: 明けたら合わせられ、同じ所で続けても待ちは ${WAIT} s のまま ${JSON.stringify(k)}`); }
       // 10
       { const v = r.show; assert.ok(v.bitten && !v.dodged, `${tag}: 押さず自動も無い → 噛まれる ${JSON.stringify(v)}`);
         assert.ok(v.frames >= 16 && v.frames <= 20, `${tag}: 噛む時刻はエンジンのまま（構えから約 0.3 s＝${v.frames} コマ）`);

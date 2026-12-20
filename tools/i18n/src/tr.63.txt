@@ -1,0 +1,52 @@
+# 2026-12-20 skill points, goals and the skill tree (skill-tree.js)
+1153 Yetenekler
+1154 Bu turun hedefleri
+1155 Hayatta kaldığın her 10 saniye için 1 SP, hedef başına 3 SP. Yakalansan bile kazanırsın.
+1156 Kaçma
+1157 Ekipman
+1158 Silahlar
+1159 Aç
+1160 Açıldı
+1161 Önce üstteki yeteneği aç
+1162 Yeterli SP yok
+1163 Hedef tamam
+1164 Hedefler
+1165 Bir yetenek açabilirsin
+1166 Her tur SP kazandırır. Bir yetenek aç, sonraki gece biraz kolaylaşsın.
+1167 Kurtarma +1
+1168 Kurtarmayı her turda 3 kez kullan.
+1169 Kaçış beklemesi −1 sn
+1170 Bir kaçıştan sonra sonrakine kadar bekleme 2 saniye olur.
+1171 Can +1
+1172 1 ekstra canla başlarsın.
+1173 2 şok dalgasıyla başla
+1174 Her tura 2 şok dalgasıyla başlarsın.
+1175 Şok dalgası menzili +2 m
+1176 Şok dalgası 10 m içindeki zombilere ulaşır.
+1177 Yem bekleme süresi −4 sn
+1178 Yem 14 saniye sonra yeniden hazır olur.
+1179 Tabancayla başla
+1180 Her tura elinde tabancayla başlarsın.
+1181 Yedek mermi +1 şarjör
+1182 Silah sandıkları 1 şarjör daha yedek mermi verir.
+1183 Silah sandıkları daha yakına düşer
+1184 Silah sandıkları öncekinden daha yakınına düşer.
+1185 30 saniye hayatta kal
+1186 60 saniye hayatta kal
+1187 90 saniye hayatta kal
+1188 Şafağa kadar hayatta kal
+1189 3 kez kay
+1190 Zip hattını 2 kez kullan
+1191 Kancayı 2 kez kullan
+1192 1 duvar koşusu yap
+1193 Bir ipte sallan
+1194 1 patlamayla zıplama yap
+1195 Bir pencereden dal
+1196 1 kaçış yap
+1197 Bir şok dalgası kullan
+1198 Kurtarmayı kullan
+1199 Bir silah sandığı al
+1200 3 zombi devir
+1201 Bir yem kullan
+1202 3 kaçış yap
+1203 Kırmızı işarette kaç

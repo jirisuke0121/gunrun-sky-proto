@@ -7,6 +7,8 @@ import { FLASH_ICON, bindSkillPress } from './player-skills.js?v=20261113-viewpo
 // Simulation time owns the fuse, cooldown and stun, including pause.
 // The 0.8s input guard matches the existing full-screen fade and absorbs accidental repeat taps.
 export const FLASHBANG = Object.freeze({ radius: 8, duration: 3, knock: 24, knockFar: 0.5, fling: 0.9, lift: 3, fuse: 0.02, cooldown: 0.8, maxCharges: 2, burstDuration: 1, screenDuration: 0.5, reducedScreenDuration: 0.4 });
+// 12/20 スキル「衝撃玉の範囲 +2m」（skill-tree.js）。届く距離・押す強さの物差し・輪の大きさが同じ値を読む。
+export const flashRadius = () => FLASHBANG.radius + (globalThis.skySkills?.has?.('shockWide') ? 2 : 0);
 // 11/26: the full-screen flash was 0.84 white for 0.8 s and hid the very moment the pack freezes; now a 0.5 peak over 0.5 s.
 // The per-zombie "停止 3.2秒" boards are gone (one board per zombie cluttered a pack); the shrinking bar and stars stay,
 // and the count is in the one-line notice ("閃光！ N体が4秒停止").
@@ -24,7 +26,7 @@ export function flashCanReach(origin, enemy, raycast) {
   if (enemy.dead || enemy.remove || enemy.rise?.t < 0 || enemy.fall?.wait > 0) return false;
   const dx = enemy.pos.x - origin.x, dy = enemy.pos.y + Math.min(1.5, enemy.h * 0.8) - origin.y, dz = enemy.pos.z - origin.z;
   const distance = Math.hypot(dx, dy, dz);
-  return distance <= FLASHBANG.radius && (distance < 0.05 || !raycast(origin.x, origin.y, origin.z, dx / distance, dy / distance, dz / distance, Math.max(0, distance - 0.1)));
+  return distance <= flashRadius() && (distance < 0.05 || !raycast(origin.x, origin.y, origin.z, dx / distance, dy / distance, dz / distance, Math.max(0, distance - 0.1)));
 }
 
 export function createFlashbang(game) {
@@ -83,7 +85,7 @@ export function createFlashbang(game) {
       button.classList.toggle('empty', charges === 0);
       button.classList.toggle('cooling', cooling);
       button.setAttribute('aria-disabled', String(cooling || charges === 0));
-      button.setAttribute('aria-label', `衝撃玉 1キー 残り${charges}個 周囲${FLASHBANG.radius}mのゾンビを吹き飛ばす。離すと使用、外へずらすと取消`);
+      button.setAttribute('aria-label', `衝撃玉 1キー 残り${charges}個 周囲${flashRadius()}mのゾンビを吹き飛ばす。離すと使用、外へずらすと取消`);
     }
   }
   function message(text, seconds = 1.3) {
@@ -107,7 +109,7 @@ export function createFlashbang(game) {
     grenades.length = bursts.length = 0;
     notice.style.display = 'none'; noticeTime = 0; glow.style.opacity = '0'; light.intensity = 0;
   }
-  function reset() { clear(); charges = 1; skills = 0; cooldown = 0; previousSkill = 'none'; hud(); }
+  function reset() { clear(); charges = window.skySkills?.has?.('shock2') ? 2 : 1; /* 12/20 スキル「衝撃玉 2個で開始」 */ skills = 0; cooldown = 0; previousSkill = 'none'; hud(); }
   function marker(enemy) {
     const model = new Group(); model.name = 'Flash stunned zombie'; root.add(model);
     const bar = new Mesh(box, materials.yellow); bar.scale.set(1.2, 0.07, 0.06); model.add(bar);
@@ -159,7 +161,7 @@ export function createFlashbang(game) {
       enemy.atkT = 0; enemy.reach = false; enemy.bash = false; enemy.navT = 0;
       let ux = enemy.pos.x - center.x, uz = enemy.pos.z - center.z; const flat = Math.hypot(ux, uz);
       if (flat > 0.05) { ux /= flat; uz /= flat; } else { ux = -Math.sin(c.yaw); uz = -Math.cos(c.yaw); }
-      const push = FLASHBANG.knock * (1 - (1 - FLASHBANG.knockFar) * Math.min(1, flat / FLASHBANG.radius)) * (enemy.stalker ? 0.5 : 1);
+      const push = FLASHBANG.knock * (1 - (1 - FLASHBANG.knockFar) * Math.min(1, flat / flashRadius())) * (enemy.stalker ? 0.5 : 1);
       enemy.vel.x = ux * push; enemy.vel.z = uz * push; enemy.vel.y = Math.max(enemy.vel.y, FLASHBANG.lift);
       enemy.stun = Math.max(enemy.stun, FLASHBANG.duration); enemy.lastHitT = z.t;
       state.fling = FLASHBANG.fling; state.flung = { x: enemy.pos.x, z: enemy.pos.z };
@@ -213,7 +215,7 @@ export function createFlashbang(game) {
       effect.core.scale.setScalar(1.5 + Math.min(1, effect.age / 0.09) * 5.5);
       effect.core.material.opacity = Math.max(0, 1 - effect.age / 0.28);
       effect.halo.scale.setScalar(2 + p * 16); effect.halo.material.opacity = Math.exp(-p * 5) * 0.9;
-      const radius = 0.25 + Math.min(1, effect.age / 0.6) * FLASHBANG.radius;
+      const radius = 0.25 + Math.min(1, effect.age / 0.6) * flashRadius();
       effect.wave.scale.setScalar(radius); effect.vertical.scale.setScalar(radius * 0.85); effect.wave.material.opacity = (1 - p) * 0.85;
       effect.rays.forEach(ray => { ray.position.copy(ray.userData.direction).multiplyScalar(0.2 + p * 7); ray.scale.set(0.012 * (1 - p), 0.012 * (1 - p), 0.2 + (1 - p) * 0.7); });
     }

@@ -73,7 +73,8 @@ const locked = page => page.evaluate(() => [...document.querySelectorAll('#homeD
     await finish(page);
     assert.equal(await banner(page), '超ベリーハード解放！');
     await page.evaluate(() => { document.getElementById('unityMenu').disabled = false; document.getElementById('unityMenu').click(); });
-    await page.waitForFunction(() => document.querySelector('#firstRunGuide[data-kind=unlock]'), null, { timeout: 8000 });
+    // 寺の「ホームへ」は旧市街のページへ移る：解放の合図は、移った先のホームで出る（移る途中の寺のページで使い切らない）。
+    await page.waitForFunction(() => location.pathname.endsWith('index.html') && document.querySelector('#firstRunGuide[data-kind=unlock]'), null, { timeout: 60000 });
     assert.equal(await page.evaluate(() => window.skyChallenge.selected), 'extreme');
     assert.deepEqual(await locked(page), []);
     await page.evaluate(() => window.skyFirstRunGuide.dismiss());

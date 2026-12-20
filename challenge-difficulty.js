@@ -245,13 +245,15 @@
     game.refreshChallengeBest(); game.nl(); sync();
     document.dispatchEvent(new CustomEvent('sky-difficulty-change'));
   }
+  // 12/20 スキル「ライフ +1」（skill-tree.js。入門・練習場では付かない）。
+  const extraLife = () => window.skySkills?.has?.('life') ? 1 : 0;
   window.skyChallenge = {
     version, debug, get maxAlive() { return hardLike(profile()) ? 8 : maxAlive; },
     get maxRendered() { return hardLike(profile()) ? 8 : maxAlive; }, get hardLike() { return hardLike(profile()); }, corpseMinimum, levels, key, profile, limit, value, room, reserve, events, begin, rankingDifficulty,
     settingsForStorage() { return game ? (fixedApplied ? { ...game.U, ...customSettings } : game.U) : undefined; },
     get id() { return active; }, get selected() { return selected; },
     get name() { return level(active).name; },
-    maxLives(fallback = 3) { return profile()?.lives ?? fallback; },
+    maxLives(fallback = 3) { return (profile()?.lives ?? fallback) + extraLife(); },
     damageLife() {
       game.c.life = Math.max(0, game.c.life - 1);
       return game.c.life;
@@ -259,7 +261,7 @@
     lifeLabel(life) { return window.skyGuidedMode ? '∞' : String(life); },
     lifeDisplay(life, fallback = 3) {
       if (window.skyGuidedMode) return '∞';
-      const maximum = profile()?.lives ?? fallback;
+      const maximum = (profile()?.lives ?? fallback) + extraLife();
       return '●'.repeat(Math.max(0, Math.min(maximum, life))) + '○'.repeat(Math.max(0, maximum - life));
     },
     spawnAllowed(point, kind) {
@@ -398,7 +400,7 @@
       document.getElementById('hDifficulty').dataset.challenge = JSON.stringify({
         id: game.z.mission ? "mission" : active, t: +game.z.t.toFixed(2), cap: limit(game.z.t, game.U.maxZombies),
         alive: alive.length, rendered: game.Jt.length, corpses: game.Jt.filter(e => e.dead).length, stalkers: alive.filter(e => e.stalker).length,
-        health: value('zombieHealth', game.U.zombieHealth), lives: game.c.life, maximumLives: profile()?.lives ?? 3,
+        health: value('zombieHealth', game.U.zombieHealth), lives: game.c.life, maximumLives: (profile()?.lives ?? 3) + extraLife(),
         speed: +(profile() ? currentSpeed(profile()) : game.U.zombieSpeed).toFixed(3),
         moving: alive.filter(e => !e.act && !e.fall && !e.rise && e.onGround && e.stun <= 0 && e.atkT <= 0)
           .map(e => +Math.hypot(e.vel.x, e.vel.z).toFixed(3)),

@@ -1,0 +1,52 @@
+# 2026-12-20 skill points, goals and the skill tree (skill-tree.js)
+1153 Habilidades
+1154 Objetivos de esta partida
+1155 1 SP por cada 10 segundos que sobrevivas y 3 SP por objetivo. Los ganas aunque te atrapen.
+1156 Huida
+1157 Equipo
+1158 Armas
+1159 Desbloquear
+1160 Desbloqueada
+1161 Desbloquea primero la habilidad de arriba
+1162 Faltan SP
+1163 Objetivo cumplido
+1164 Objetivos
+1165 Puedes desbloquear una habilidad
+1166 Cada partida da SP. Desbloquea una habilidad y la próxima noche será un poco más fácil.
+1167 Rescate +1
+1168 Usa Rescate 3 veces por partida.
+1169 Espera de esquiva −1 s
+1170 Tras una esquiva, la espera hasta la siguiente es de 2 segundos.
+1171 Vida +1
+1172 Empiezas con 1 vida extra.
+1173 Empieza con 2 ondas de choque
+1174 Empiezas cada partida con 2 ondas de choque.
+1175 Alcance de onda de choque +2 m
+1176 La onda de choque alcanza a los zombis a 10 m.
+1177 Recarga del señuelo −4 s
+1178 El señuelo vuelve a estar listo tras 14 segundos.
+1179 Empieza con pistola
+1180 Empiezas cada partida con una pistola en la mano.
+1181 Munición de reserva +1 cargador
+1182 Las cajas de armas dan 1 cargador más de reserva.
+1183 Las cajas de armas caen más cerca
+1184 Las cajas de armas caen más cerca de ti que antes.
+1185 Sobrevive 30 segundos
+1186 Sobrevive 60 segundos
+1187 Sobrevive 90 segundos
+1188 Sobrevive hasta el amanecer
+1189 Deslízate 3 veces
+1190 Usa la tirolesa 2 veces
+1191 Usa el gancho 2 veces
+1192 Haz 1 carrera por pared
+1193 Balancéate en una cuerda
+1194 Haz 1 salto con explosión
+1195 Lánzate a través de una ventana
+1196 Logra 1 esquiva
+1197 Usa una onda de choque
+1198 Usa Rescate
+1199 Recoge una caja de armas
+1200 Derriba a 3 zombis
+1201 Usa un señuelo
+1202 Logra 3 esquivas
+1203 Esquiva con la señal roja

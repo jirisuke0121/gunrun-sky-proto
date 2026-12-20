@@ -479,7 +479,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   // ゲージを空にする（合わせたかわし・空中キック）。at：技で動く前の所（同じ所で続けたら待ちが延びる）。
   function spend(at, tier = null, air = false) {
     const mine = tier === 'red' ? (air ? redCoolAir : redCool) : null;
-    const w = parryWait(mine ?? cool, campOn && !drill() ? streak : null, at, ce()); streak = w.streak; coolWait = Math.max(.05, w.wait); coolUntil = ce() + w.wait; stats.camp = Math.max(stats.camp || 0, streak.n);
+    const w = parryWait(mine ?? Math.max(0, cool - (window.skySkills?.has?.('parry') ? 1 : 0)) /* 12/20 スキル「かわしの待ち −1秒」（skill-tree.js） */, campOn && !drill() ? streak : null, at, ce()); streak = w.streak; coolWait = Math.max(.05, w.wait); coolUntil = ce() + w.wait; stats.camp = Math.max(stats.camp || 0, streak.n);
   }
   // ゲージ（0..1、1＝使える）：合わせたかわし・空中キックの後の待ち。auto-dodge.js がスキル欄の左に描く。
   // 空振りの待ちは出さない（追手のそばで跳ぶたびにゲージが揺れる。パルクールでは追手のそばでいつも跳ぶ）。空振りは床での「合わせた」だけを止める。

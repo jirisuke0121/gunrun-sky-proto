@@ -4,6 +4,8 @@ import { bindSkillPress } from './player-skills.js?v=20261113-viewport-v1';
 // 12/07（docs/SHOCK_DECOY_2026-12-07.md）に「噛まれたら消える分身」を試したが、すぐ効果が切れるので 12/10 に外した（本人「噛まれても消えない前の方が良かった」）。
 // 既定は噛まれても消えない（duration 秒もつ）。?decoyBite=1 で 12/07 の作り：ゾンビが噛みつく（攻撃を始める）と biteDelay 秒後に消え、追手は本人へ戻る（出してから minLife 秒は消えない）。
 export const DECOY = Object.freeze({ duration: 6, cooldown: 18, radius: 16, releaseRadius: 22, speed: 2.4, travel: 4.8, biteDelay: .3, minLife: 1 });
+// 12/20 スキル「分身の再使用 −4秒」（skill-tree.js）。
+const decoyCooldown = () => DECOY.cooldown - (globalThis.skySkills?.has?.('decoyFast') ? 4 : 0);
 const BITE_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).get('decoyBite') === '1';
 
 export function canSeeDecoy(enemy, position, raycast, radius = DECOY.radius) {
@@ -103,7 +105,7 @@ export function createDecoy(game, runtime) {
       button.setAttribute('aria-label', active ? `分身発動中 残り${value}` : cooldown > 0 ? `分身 再使用まで${Math.ceil(cooldown)}秒` : '分身 2キー 6秒間ゾンビを撹乱');
       hudStamp = state;
     }
-    button.style.setProperty('--skill-progress', String(active ? Math.max(0, 1 - active.age / DECOY.duration) : 1 - cooldown / DECOY.cooldown));
+    button.style.setProperty('--skill-progress', String(active ? Math.max(0, 1 - active.age / DECOY.duration) : 1 - cooldown / decoyCooldown()));
   }
   function buildField(force = false) {
     const node = runtime.nodeAt(active.pos.x, active.pos.y + .1, active.pos.z);
@@ -133,7 +135,7 @@ export function createDecoy(game, runtime) {
     const body = avatar(0xff65df), echoes = reduced ? [] : [avatar(0x5dfff0), avatar(0xff8ce9)];
     ue.add(body.root); echoes.forEach(e => ue.add(e.root));
     active = { pos, start: pos.clone(), direction, travel, age: 0, body, echoes, yaw: Math.atan2(direction.x, direction.z), history: [], historyTime: 0 };
-    cooldown = DECOY.cooldown; scanTime = fieldTime = 0; root.visible = true;
+    cooldown = decoyCooldown(); scanTime = fieldTime = 0; root.visible = true;
     stats.used++; runtime.stats.decoys = (runtime.stats.decoys || 0) + 1;
     buildField(true); scan(); frame(); hud();
     if(window.skyPlayerClarity)explain('分身発動 · 追手を引きつけている間に逃げよう');

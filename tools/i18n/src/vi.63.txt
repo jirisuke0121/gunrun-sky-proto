@@ -1,0 +1,52 @@
+# 2026-12-20 skill points, goals and the skill tree (skill-tree.js)
+1153 Kỹ năng
+1154 Mục tiêu lượt này
+1155 1 SP cho mỗi 10 giây sống sót, 3 SP cho mỗi mục tiêu. Bị bắt vẫn được nhận.
+1156 Chạy trốn
+1157 Dụng cụ
+1158 Súng
+1159 Mở khóa
+1160 Đã mở khóa
+1161 Hãy mở khóa kỹ năng phía trên trước
+1162 Chưa đủ SP
+1163 Đạt mục tiêu
+1164 Mục tiêu
+1165 Bạn có thể mở khóa một kỹ năng
+1166 Mỗi lượt chơi đều nhận SP. Mở khóa kỹ năng để đêm sau dễ hơn một chút.
+1167 Cứu hộ +1
+1168 Dùng Cứu hộ 3 lần mỗi lượt.
+1169 Chờ né −1 giây
+1170 Sau khi né, thời gian chờ đến lần né tiếp theo là 2 giây.
+1171 Mạng +1
+1172 Bắt đầu với thêm 1 mạng.
+1173 Bắt đầu với 2 sóng xung kích
+1174 Mỗi lượt bắt đầu với 2 sóng xung kích.
+1175 Tầm sóng xung kích +2 m
+1176 Sóng xung kích chạm tới zombie trong vòng 10 m.
+1177 Hồi mồi nhử −4 giây
+1178 Mồi nhử sẵn sàng lại sau 14 giây.
+1179 Bắt đầu với súng lục
+1180 Mỗi lượt bắt đầu với súng lục trong tay.
+1181 Đạn dự trữ +1 băng
+1182 Hộp vũ khí cho thêm 1 băng đạn dự trữ.
+1183 Hộp vũ khí rơi gần hơn
+1184 Hộp vũ khí rơi gần bạn hơn trước.
+1185 Sống sót 30 giây
+1186 Sống sót 60 giây
+1187 Sống sót 90 giây
+1188 Sống sót đến bình minh
+1189 Trượt 3 lần
+1190 Dùng dây cáp trượt 2 lần
+1191 Dùng móc 2 lần
+1192 Chạy tường 1 lần
+1193 Đu trên dây thừng
+1194 Nhảy bằng vụ nổ 1 lần
+1195 Lao qua cửa sổ
+1196 Né thành công 1 lần
+1197 Dùng sóng xung kích
+1198 Dùng Cứu hộ
+1199 Nhặt một hộp vũ khí
+1200 Hạ 3 zombie
+1201 Dùng mồi nhử
+1202 Né thành công 3 lần
+1203 Né khi có tín hiệu đỏ

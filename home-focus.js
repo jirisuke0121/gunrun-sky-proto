@@ -180,7 +180,7 @@
     // 12/20 (本人「どのくらい難しいか一言で」): who the level is for, lives, score factor. The night names and the zombie
     // count are gone (flavour / a number nobody feels). The top tier scores like Hard (×1.2). The score stays the last span
     // (first-run-guide.js lights it).
-    const line = make('span', {}, `<span class="home-level-for">${LEVEL_FOR[p.id] || ''}</span><span>ライフ${p.lives}</span><span><em>スコア</em><b>×${(p.trial ? 1.2 : 1 + .1 * index).toFixed(1)}</b></span>`);
+    const line = make('span', {}, `<span class="home-level-for">${LEVEL_FOR[p.id] || ''}</span><span data-lives="${p.lives}">ライフ${p.lives}</span><span><em>スコア</em><b>×${(p.trial ? 1.2 : 1 + .1 * index).toFixed(1)}</b></span>`);
     line.dataset.difficulty = p.id; line.hidden = true; details.append(line);
   }
   const bonus = $('challengeScoreBonus'); bonus.classList.add('home-sr-only');

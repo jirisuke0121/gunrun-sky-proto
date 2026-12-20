@@ -231,7 +231,7 @@ export function createWeaponDrops(sky, game) {
     const here = DROP_ROUTE.on ? game.nodeAt(c.pos.x, c.pos.y + .1, c.pos.z) : -1;
     const route = here >= 0 ? routeDistances(game.NAV, here) : null;
     const player = { x: c.pos.x, z: c.pos.z, vx: c.vel.x, vz: c.vel.z };
-    const opts = { need: unarmed || U.gunOn && Et.ammo + Et.reserve <= 0, scale: dropScale(window.skyChallenge?.id) };
+    const opts = { need: unarmed || U.gunOn && Et.ammo + Et.reserve <= 0, scale: dropScale(window.skyChallenge?.id) * (window.skySkills?.has?.('dropNear') ? .7 : 1) /* 12/20 スキル「武器箱が近くに落ちる」 */ };
     lastDrop = null;
     for (const n of candidates) {
       const distance = Math.hypot(n.x - c.pos.x, n.z - c.pos.z);
@@ -244,7 +244,7 @@ export function createWeaponDrops(sky, game) {
       const score = base + Math.random() * 3;
       if (score < best) { best = score; pick = n; }
     }
-    if (pick) lastDrop = { weapon: type.name, id: pick.id, flat: +Math.hypot(pick.x - c.pos.x, pick.z - c.pos.z).toFixed(1), route: route ? +route[pick.id].toFixed(1) : null, need: !!(route && opts.need) };
+    if (pick) lastDrop = { weapon: type.name, id: pick.id, flat: +Math.hypot(pick.x - c.pos.x, pick.z - c.pos.z).toFixed(1), route: route ? +route[pick.id].toFixed(1) : null, need: !!(route && opts.need), scale: +opts.scale.toFixed(2) };
     if (!pick) return;
     item.node = pick; item.type = typeIndex; item.age = 0;
     const material = materials[item.type];
@@ -275,7 +275,7 @@ export function createWeaponDrops(sky, game) {
     }
     // The runner starts with empty hands (knife only): one handgun crate where the waiting zombies are thinnest, near the
     // middle of the drop so any landing can reach it. No handgun crate, no unarmed start (the run keeps its gun).
-    const hg = START_ARMED || window.skyGuidedMode ? null : openingHandgun(zombies, placed);
+    const hg = START_ARMED || window.skyGuidedMode || window.skySkills?.has?.('startGun') /* 12/20 スキル「ハンドガンで開始」 */ ? null : openingHandgun(zombies, placed);
     if (hg) {
       const item = items.find(i => !i.node);
       if (item) {
@@ -317,7 +317,7 @@ export function createWeaponDrops(sky, game) {
     const rounds = type.index === 13 ? srAmmo(Et.ammo, stack, profile.mag, window.skySniper?.SNIPER?.cap ?? 8) : profile.mag;
     unarmed = false; U.gunOn = true; sky.equipWeapon(type.index);
     Object.assign(Et, { mag: Math.max(profile.mag, rounds), reloadLen: profile.rl, ammo: rounds,
-      reserve: U.reserveAmmo >= 99 ? 99 : profile.res, reloadT: 0, autoReload: 0, fireCD: .18, held: false, trigger: 0 });
+      reserve: U.reserveAmmo >= 99 ? 99 : profile.res + (type.index !== 13 && window.skySkills?.has?.('ammo') ? profile.mag : 0) /* 12/20 スキル「予備の弾 +1マガジン」（SR は予備なしのまま） */, reloadT: 0, autoReload: 0, fireCD: .18, held: false, trigger: 0 });
     item.node = null; item.group.visible = false; collected++;
     game.stats.weaponPickups = collected;
     const reserve=U.reserveAmmo>=99?'∞':Et.reserve;
