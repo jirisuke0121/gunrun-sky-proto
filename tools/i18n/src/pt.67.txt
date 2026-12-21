@@ -1,0 +1,4 @@
+1221 Missões diárias
+1222 Missão concluída
+1223 Tudo feito
+1224 1 SP a cada 10 segundos de sobrevivência, 3 SP por missão diária (+6 pelas três). Você ganha mesmo se for pego.

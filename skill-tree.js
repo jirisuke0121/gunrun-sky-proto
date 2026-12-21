@@ -1,5 +1,5 @@
 // スキルポイント・課題・スキルツリーの画面とゲームへのつなぎ（2026-12-20、docs/SKILL_TREE_2026-12-20.md）。決まりは skill-tree-core.js。
-//   ・ホーム：右上に「スキル」（持っている SP。解放できる物があれば光る）と「課題」（12/21：日替わり 3 つ。残りの数・全部済んだら ✓・日付が変わったら光る。押すと一覧）。
+//   ・ホーム：右上に「スキル」（文字だけ。解放できる物があるときだけ光る。SP の数はスキルの画面の中だけ）と、右下に「デイリーミッション」の札（12/21 その 3：3 つと ✓ と +3 SP。全部済んだら 1 行。押すと一覧）。
 //   ・プレイ中：始まって 6 秒だけ課題を出し、達成した瞬間に 1 行（常時は出さない）。一時停止の間は出す。
 //   ・リザルト：もらった SP が数え上がり、課題が 1 つずつ ✓、次のスキルまでの棒が伸びる（12/20 その 2：音と演出）。
 //   ・音はすべて合成（ファイルを足さない）。ゲームの音量（設定の volume）に従う。動きを減らす設定では動かさず、最後の形だけ出す。
@@ -122,29 +122,29 @@
   const stopAll = () => { for (const id of timers) { clearTimeout(id); cancelAnimationFrame(id); } timers = []; };
 
   // ---- ホーム ----
-  let button, taskButton, taskDialog, dialog, picked = null, shownSp = null;
+  let button, taskButton, taskDialog, dialog, picked = null;
   function paintHome() {
     if (!button) return;
-    const can = tree.affordable().length > 0, home = !$('ovStart')?.hidden;
+    const can = tree.affordable().length > 0;
     button.hidden = taskButton.hidden = !introduced();
-    // ホームに戻ったとき、増えた SP を数え上げて見せる（ホームが見えていない間は数字だけ合わせる）。
-    const badge = button.querySelector('b'), to = tree.sp;
-    if (shownSp !== null && to > shownSp && home && !calm() && !button.hidden) {
-      const from = shownSp; later(350, () => { restart(button, 'sk-bump'); roll(from, to, 600, value => { badge.textContent = String(value); }); });
-    } else if (shownSp !== to) badge.textContent = String(to);
-    shownSp = to;
     button.classList.toggle('sk-can', can);
     if (introduced()) {
       tree.ensure(ctx());
-      // 課題のボタン：残りの数。全部済んだら ✓。日付が変わって、まだ一覧を開いていなければ光る。
-      const left = tree.left(), mark = left ? String(left) : '✓', tb = taskButton.querySelector('b');
-      if (tb.textContent !== mark) tb.textContent = mark;
-      taskButton.classList.toggle('sk-all', !left); taskButton.classList.toggle('sk-fresh', tree.unseen() && left > 0);
+      paintCard();
       if (!taskDialog.hidden) paintTasks();
     }
     // 難易度の下の 1 行のライフも、スキル「ライフ +1」を持っていれば 1 つ多く出す。
     for (const el of document.querySelectorAll('#homeDifficulty [data-lives]')) { const text = 'ライフ' + (+el.dataset.lives + (has('life') ? 1 : 0)); if (el.dataset.shown !== text) { el.dataset.shown = text; el.textContent = text; } }
     if (dialog && !dialog.hidden) paintDialog();
+  }
+  // 右下の札：3 つの中身・✓・もらえる SP。全部済んだら見出しの 1 行だけにして、絵を隠さない。
+  function paintCard() {
+    const rows = tree.tasks(), done = rows.filter(row => row.done).length, key = rows.map(row => row.id + +row.done).join();
+    if (taskButton.dataset.key === key) return; taskButton.dataset.key = key;
+    const all = done === rows.length;
+    taskButton.classList.toggle('sk-all', all);
+    taskButton.innerHTML = `<span class="tk-head"><span>デイリーミッション</span>${all ? '<b><i aria-hidden="true">✓</i> <span>全部達成</span></b>' : `<b>${done} / ${rows.length}</b>`}</span>`
+      + (all ? '' : rows.map(row => `<span class="tk-row" data-done="${!!row.done}"><i aria-hidden="true"></i><span>${esc(row.text)}</span><b>+${core.EARN.task} SP</b></span>`).join(''));
   }
   function paintDialog() {
     dialog.querySelector('.sk-sp b').textContent = String(tree.sp);
@@ -176,7 +176,7 @@
     dialog.querySelector('.sk-close').focus({ preventScroll: true });
   }
   function closeDialog() { if (!dialog || dialog.hidden) return; dialog.hidden = true; button.setAttribute('aria-expanded', 'false'); button.focus({ preventScroll: true }); paintHome(); }
-  // ---- ホーム：今日の課題の一覧 ----
+  // ---- ホーム：デイリーミッションの一覧 ----
   function paintTasks() {
     const rows = tree.tasks(), key = rows.map(row => row.id + +row.done).join() + +tree.bonusDone;
     if (taskDialog.dataset.key === key) return; taskDialog.dataset.key = key;
@@ -185,7 +185,7 @@
   function openTasks() {
     if (!taskDialog) return;
     tree.ensure(ctx()); taskDialog.hidden = false; taskButton.setAttribute('aria-expanded', 'true'); paintTasks();
-    tree.see(); taskButton.classList.remove('sk-fresh'); SFX.pick();
+    SFX.pick();
     taskDialog.querySelector('.sk-close').focus({ preventScroll: true });
   }
   function closeTasks() { if (!taskDialog || taskDialog.hidden) return; taskDialog.hidden = true; taskButton.setAttribute('aria-expanded', 'false'); taskButton.focus({ preventScroll: true }); paintHome(); }
@@ -197,17 +197,17 @@
     el.append(box); later(900, () => box.remove());
   }
   function buildHome() {
-    const actions = document.querySelector('#homeHero .home-heading-actions'), hero = $('homeHero');
-    if (!actions || !hero || $('homeSkillButton')) return;
-    button = make('button', { id: 'homeSkillButton', type: 'button' }, '<span>スキル</span><b>0</b><small>SP</small>');
+    const actions = document.querySelector('#homeHero .home-heading-actions'), hero = $('homeHero'), foot = hero?.querySelector('.home-foot');
+    if (!actions || !foot || $('homeSkillButton')) return;
+    button = make('button', { id: 'homeSkillButton', type: 'button' }, '<span>スキル</span>');
     button.setAttribute('aria-haspopup', 'dialog'); button.setAttribute('aria-expanded', 'false');
     actions.prepend(button);
-    taskButton = make('button', { id: 'homeTaskButton', type: 'button' }, '<span>課題</span><b>3</b>');
+    taskButton = make('button', { id: 'homeTaskButton', type: 'button' });
     taskButton.setAttribute('aria-haspopup', 'dialog'); taskButton.setAttribute('aria-expanded', 'false');
-    button.after(taskButton);
+    foot.prepend(taskButton);
     taskDialog = make('div', { id: 'taskDialog', hidden: true });
     taskDialog.setAttribute('role', 'dialog'); taskDialog.setAttribute('aria-modal', 'true'); taskDialog.setAttribute('aria-labelledby', 'taskTitle');
-    taskDialog.innerHTML = `<div class="sk-card"><header><h2 id="taskTitle">今日の課題</h2><button type="button" class="sk-close">閉じる</button></header>
+    taskDialog.innerHTML = `<div class="sk-card"><header><h2 id="taskTitle">デイリーミッション</h2><button type="button" class="sk-close">閉じる</button></header>
       <ul class="tk-list"></ul><p class="sk-how">毎日0時に入れ替わる</p></div>`;
     hero.append(taskDialog);
     taskButton.addEventListener('click', openTasks);
@@ -224,7 +224,7 @@
     const column = line => `<section class="sk-line" data-line="${line.id}"><h3>${ICON[line.id]}<span>${esc(line.name)}</span></h3>${core.NODES.filter(n => n.line === line.id).map(n =>
       `<button type="button" class="sk-node" data-id="${n.id}">${art?.icon(n.id) || ''}<span>${esc(n.name)}</span><em><b>${n.cost}</b><small>SP</small></em></button>`).join('')}</section>`;
     dialog.innerHTML = `<div class="sk-card"><header><h2 id="skillTitle">スキル</h2><p class="sk-sp"><b>0</b><small>SP</small></p><button type="button" class="sk-close">閉じる</button></header>
-      <p class="sk-how">生き延びた10秒ごとに1 SP、今日の課題1つで3 SP（全部達成で+6）。やられても貯まる。</p>
+      <p class="sk-how">生き延びた10秒ごとに1 SP、デイリーミッション1つで3 SP（全部達成で+6）。やられても貯まる。</p>
       <div class="sk-lines">${core.LINES.map(column).join('')}</div>
       <footer class="sk-detail" hidden><div><h3></h3><p></p></div><figure class="sk-art" aria-hidden="true" hidden></figure><p class="sk-cmp" hidden><s></s><i aria-hidden="true">→</i><b></b><small></small></p><p class="sk-why" hidden></p><button type="button" class="sk-buy"><span>解放する</span><em><b></b><small>SP</small></em></button></footer></div>`;
     hero.append(dialog);
@@ -279,7 +279,7 @@
   let hud, lastT = 1e9, shownUntil = 0, noteUntil = 0, announced = new Set(), hudKey = '', popNote = false;
   function buildHud() {
     const host = $('hud'); if (!host || $('skillTaskHud')) return;
-    hud = make('div', { id: 'skillTaskHud', hidden: true }, `<h3>今日の課題</h3><ul></ul><p class="sk-note" hidden><span>課題達成</span> <b></b> <em>+${core.EARN.task} SP</em></p>`);
+    hud = make('div', { id: 'skillTaskHud', hidden: true }, `<h3>デイリーミッション</h3><ul></ul><p class="sk-note" hidden><span>ミッション達成</span> <b></b> <em>+${core.EARN.task} SP</em></p>`);
     hud.setAttribute('aria-live', 'polite');
     // 左上の表示の列（難易度・ライフ・操作の一言）の下に並べる：ほかの表示と重ならない。
     (document.querySelector('.hud-tl') || host).append(hud);
@@ -305,7 +305,7 @@
     // 一時停止の間は、得点の内訳の下に出す（HUD は一時停止で消えるので）。
     if (mode === 'pause' && introduced()) {
       let box = $('skillPauseTasks'); const anchor = $('unityScorePause');
-      if (!box && anchor) { box = make('aside', { id: 'skillPauseTasks' }, '<h3>今日の課題</h3><ul></ul>'); anchor.after(box); }
+      if (!box && anchor) { box = make('aside', { id: 'skillPauseTasks' }, '<h3>デイリーミッション</h3><ul></ul>'); anchor.after(box); }
       const pauseKey = rows.map(row => row.id + +row.done).join('');
       if (box && box.dataset.key !== pauseKey) { box.dataset.key = pauseKey; box.querySelector('ul').innerHTML = taskRows(rows); }
     }
@@ -331,7 +331,7 @@
     stopAll();
     el.hidden = !summary; if (!summary) { el.innerHTML = ''; return; }
     const g = summary.gain, before = summary.sp - g.total, goal = nextGoal();
-    el.innerHTML = `<p class="sk-gain"><b>+0</b><small>SP</small><span class="sk-split">(<span>生存</span> <i>0</i> + <span>課題</span> <i>0</i>)</span></p>
+    el.innerHTML = `<p class="sk-gain"><b>+0</b><small>SP</small><span class="sk-split">(<span>生存</span> <i>0</i> + <span>ミッション</span> <i>0</i>)</span></p>
       <ul class="sk-tasks">${summary.results.map(row => row.earlier
         ? `<li data-done="true" class="sk-earlier sk-shown"><i aria-hidden="true"></i><span>${esc(row.text)}</span><b>+${core.EARN.task}</b></li>`
         : `<li data-done="false" data-will="${row.done}"><i aria-hidden="true"></i><span>${esc(row.text)}</span><b>+${core.EARN.task}</b></li>`).join('')}${g.bonus

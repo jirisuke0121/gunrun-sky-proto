@@ -578,6 +578,10 @@ SPが足りない	Not enough SP
 追手をおびき寄せる「分身」を、もう一度出せるまでが14秒になる。	The Decoy (lures chasers away) is ready again after 14 seconds.
 武器箱が落ちてくる場所が、今までの70%の距離まで近づく。	Weapon crates land at 70% of the usual distance.
 今日の課題	Today's goals
-全部達成ボーナス	All-goals bonus
-毎日0時に入れ替わる	New goals every day at midnight
+全部達成ボーナス	All-missions bonus
+毎日0時に入れ替わる	New missions every day at midnight
 生き延びた10秒ごとに1 SP、今日の課題1つで3 SP（全部達成で+6）。やられても貯まる。	1 SP for every 10 seconds survived, 3 SP per daily goal (+6 for all three). You earn them even when you are caught.
+デイリーミッション	Daily missions
+ミッション達成	Mission complete
+全部達成	All done
+生き延びた10秒ごとに1 SP、デイリーミッション1つで3 SP（全部達成で+6）。やられても貯まる。	1 SP for every 10 seconds survived, 3 SP per daily mission (+6 for all three). You earn them even when you are caught.

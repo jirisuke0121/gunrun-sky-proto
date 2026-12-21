@@ -1,4 +1,4 @@
 1217 Mục tiêu hôm nay
 1218 Thưởng hoàn thành tất cả
-1219 Mục tiêu mới mỗi ngày lúc 0 giờ
+1219 Nhiệm vụ mới mỗi ngày lúc 0 giờ
 1220 1 SP cho mỗi 10 giây sống sót, 3 SP cho mỗi mục tiêu hôm nay (hoàn thành cả ba +6). Bị bắt vẫn được nhận.

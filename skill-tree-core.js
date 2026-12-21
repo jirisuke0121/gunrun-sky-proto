@@ -59,7 +59,7 @@
   const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const daily = t => !t.maps && !t.from;
   function createSkillTree(storage, random = Math.random, now = () => new Date()) {
-    const blank = () => ({ sp: 0, earned: 0, runs: 0, best: 0, owned: {}, day: '', tasks: [], bonus: false, seen: '', done: {}, seeded: false, told: {} });
+    const blank = () => ({ sp: 0, earned: 0, runs: 0, best: 0, owned: {}, day: '', tasks: [], bonus: false, done: {}, seeded: false, told: {} });
     function read() {
       let v = null; try { v = JSON.parse(storage.getItem(SAVE)); } catch { v = null; }
       const s = blank(); if (!v || typeof v !== 'object') return s;
@@ -68,7 +68,7 @@
       for (const n of NODES) if (v.owned && v.owned[n.id]) s.owned[n.id] = 1;
       for (const t of TASKS) if (v.done && v.done[t.id] > 0) s.done[t.id] = Math.floor(v.done[t.id]);
       // 12/20 の毎ランの保存（day が無い）は、次に開いたときに今日の課題へ入れ替わる。
-      s.day = typeof v.day === 'string' ? v.day : ''; s.bonus = !!v.bonus; s.seen = typeof v.seen === 'string' ? v.seen : '';
+      s.day = typeof v.day === 'string' ? v.day : ''; s.bonus = !!v.bonus;
       if (Array.isArray(v.tasks)) for (const row of v.tasks) if (row && task(row.id) && !s.tasks.some(x => x.id === row.id)) s.tasks.push({ id: row.id, done: row.done === true });
       if (v.told && typeof v.told === 'object') for (const key of Object.keys(v.told)) if (v.told[key]) s.told[key] = 1;
       return s;
@@ -159,8 +159,6 @@
       owned, ownedIds: () => NODES.filter(n => owned(n.id)).map(n => n.id), why, canBuy, buy, affordable,
       ensure, tasks, progress, finish, seed, tell, told: key => !!state.told[key],
       get day() { return state.day; }, get bonusDone() { return state.bonus; }, left: () => state.tasks.filter(row => !row.done).length,
-      // 今日の課題をまだ開いて見ていないか（日付が変わったらボタンを光らせる）。
-      unseen: () => !!state.day && state.seen !== state.day, see() { if (state.seen !== state.day) { state.seen = state.day; save(); } },
       set(change) { Object.assign(state, change); save(); }, reload() { state = read(); }, snapshot: () => JSON.parse(JSON.stringify(state)),
     };
   }

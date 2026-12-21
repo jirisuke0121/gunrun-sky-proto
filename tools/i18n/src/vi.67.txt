@@ -1,0 +1,4 @@
+1221 Nhiệm vụ hằng ngày
+1222 Hoàn thành nhiệm vụ
+1223 Đã xong hết
+1224 1 SP cho mỗi 10 giây sống sót, 3 SP cho mỗi nhiệm vụ hằng ngày (hoàn thành cả ba +6). Bị bắt vẫn được nhận.

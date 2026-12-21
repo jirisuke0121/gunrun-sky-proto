@@ -1,22 +1,30 @@
 /* スキルポイント・課題・スキルツリー（skill-tree.js、docs/SKILL_TREE_2026-12-20.md）。色はホームの橙（はじめるボタン）と生成りに合わせる。 */
 /* ---- ホーム：右上の「スキル」 ---- */
-#homeSkillButton{display:inline-flex;align-items:baseline;gap:6px;min-height:44px;padding:8px 14px 8px 18px;border:1px solid #ffffff40;border-radius:6px;background:#0a0f1670;color:#f6f1e7;font-size:15px;font-weight:700;letter-spacing:.02em;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#homeSkillButton{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border:1px solid #ffffff40;border-radius:6px;background:#0a0f1670;color:#f6f1e7;font-size:15px;font-weight:700;letter-spacing:.02em;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #homeSkillButton[hidden]{display:none}
 #homeSkillButton:hover{background:#0a0f16b0;border-color:#ffffff80}
-#homeSkillButton b{min-width:1.4em;padding:1px 7px;border-radius:999px;background:#ffffff1f;color:#ffd9b8;font-size:13px;font-variant-numeric:tabular-nums;text-align:center}
-#homeSkillButton small{margin-left:-3px;color:#c6d0d7;font-size:10.5px;font-weight:700}
-#homeSkillButton.sk-can{border-color:#ffb072;box-shadow:0 0 0 1px #ffb07255,0 0 14px #ff9a4a66;animation:sk-glow 1.8s ease-in-out infinite}
-#homeSkillButton.sk-can b{background:#ffa25c;color:#1b1206}
-#homeHero[data-compact=true] #homeSkillButton{min-height:38px;padding:6px 10px 6px 14px;font-size:13px}
+#homeSkillButton.sk-can{border-color:#ffb072;color:#ffd9b8;box-shadow:0 0 0 1px #ffb07255,0 0 14px #ff9a4a66;animation:sk-glow 1.8s ease-in-out infinite}
+#homeHero[data-compact=true] #homeSkillButton{min-height:38px;padding:6px 14px;font-size:13px}
 @keyframes sk-glow{50%{box-shadow:0 0 0 1px #ffb07299,0 0 22px #ff9a4aaa}}
-/* ---- ホーム：右上の「課題」（12/21：日替わり。残りの数・全部済んだら ✓・新しい日は光る） ---- */
-#homeTaskButton{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 12px 8px 16px;border:1px solid #ffffff40;border-radius:6px;background:#0a0f1670;color:#f6f1e7;font-size:15px;font-weight:700;letter-spacing:.02em;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* ---- ホーム：右下の「デイリーミッション」の札（12/21 その 3。全部済んだら見出しの 1 行だけ） ---- */
+#homeTaskButton{display:grid;gap:3px;width:300px;max-width:100%;margin:0 0 8px;padding:10px 14px 11px;border:1px solid #ffffff30;border-radius:7px;background:#0a0f16b8;color:#f6f1e7;text-align:left;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #homeTaskButton[hidden]{display:none}
-#homeTaskButton:hover{background:#0a0f16b0;border-color:#ffffff80}
-#homeTaskButton b{min-width:1.5em;padding:1px 7px;border-radius:999px;background:#ffa25c;color:#1b1206;font-size:13px;font-variant-numeric:tabular-nums;text-align:center}
-#homeTaskButton.sk-all b{background:#ffffff1f;color:#ffd27a}
-#homeTaskButton.sk-fresh{border-color:#ffb072;box-shadow:0 0 0 1px #ffb07255,0 0 14px #ff9a4a66;animation:sk-glow 1.8s ease-in-out infinite}
-#homeHero[data-compact=true] #homeTaskButton{min-height:38px;padding:6px 10px 6px 12px;font-size:13px}
+#homeTaskButton:hover{background:#0a0f16d8;border-color:#ffffff70}
+#homeTaskButton .tk-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:13.5px;font-weight:800;letter-spacing:.02em}
+#homeTaskButton .tk-head b{color:#c6d0d7;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#homeTaskButton .tk-head i{font-style:normal}
+#homeTaskButton .tk-row{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:8px;font-size:13px;line-height:1.55}
+#homeTaskButton .tk-row i{position:relative;width:12px;height:12px;border:1.5px solid #ffffff90;border-radius:3px}
+#homeTaskButton .tk-row b{color:#ffd9b8;font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#homeTaskButton .tk-row[data-done=true]{color:#9fabb6}
+#homeTaskButton .tk-row[data-done=true] b{color:#7f8b96}
+#homeTaskButton .tk-row[data-done=true] i{border-color:transparent}
+#homeTaskButton .tk-row[data-done=true] i::after{content:"";position:absolute;left:3px;top:-1px;width:4px;height:8.5px;border:solid #a0e1de;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#homeTaskButton.sk-all{width:auto}#homeTaskButton.sk-all .tk-head b{color:#a0e1de}
+#homeHero[data-compact=true] #homeTaskButton{gap:1px;width:236px;margin-bottom:5px;padding:7px 11px 8px}
+#homeHero[data-compact=true] #homeTaskButton.sk-all{width:auto}
+#homeHero[data-compact=true] #homeTaskButton .tk-head{font-size:11.5px}#homeHero[data-compact=true] #homeTaskButton .tk-head b{font-size:11px}
+#homeHero[data-compact=true] #homeTaskButton .tk-row{gap:6px;font-size:11.5px}#homeHero[data-compact=true] #homeTaskButton .tk-row b{font-size:10.5px}
 #skillTaskHud h3,#skillPauseTasks h3{margin:0 0 5px;color:#ffc79f;font-size:11px;font-weight:800;letter-spacing:.12em}
 #taskDialog ul,#skillTaskHud ul,#skillPauseTasks ul,#unityResultSkill ul{margin:0;padding:0;list-style:none}
 #taskDialog li,#skillTaskHud li,#skillPauseTasks li,#unityResultSkill li{display:grid;grid-template-columns:14px 1fr auto;align-items:baseline;gap:7px;padding:2px 0;font-size:13px;line-height:1.35}
@@ -96,7 +104,7 @@ html.touch #skillTaskHud li,html.touch #skillTaskHud .sk-note{font-size:11.5px}
 #unityResultCard[data-compact=true] #unityResultSkill{margin-top:2px;padding-top:4px}
 #unityResultCard[data-compact=true] #unityResultSkill .sk-can-buy{margin-top:1px}
 #unityResultCard[data-tiny=true] #unityResultSkill .sk-can-buy{display:none}
-@media (prefers-reduced-motion:reduce){#homeSkillButton.sk-can,#homeTaskButton.sk-fresh,.sk-node.sk-got,#skillTaskHud{animation:none}}
+@media (prefers-reduced-motion:reduce){#homeSkillButton.sk-can,.sk-node.sk-got,#skillTaskHud{animation:none}}
 #firstRunGuide[data-kind=skill]{pointer-events:auto;cursor:pointer}#firstRunGuide[data-kind=skill] svg path{opacity:.72}
 #skillPauseTasks{margin-top:10px;padding:8px 12px;border-left:2px solid #ffa25c;background:#ffffff0d;color:#f1ece2;text-align:left}
 .ps-pane>#skillPauseTasks{grid-column:1 / -1}
@@ -132,10 +140,6 @@ html.touch #skillTaskHud li,html.touch #skillTaskHud .sk-note{font-size:11.5px}
 @keyframes sk-bump{40%{transform:scale(1.18)}}
 .sk-shake{animation:sk-shake .36s ease-in-out}
 @keyframes sk-shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
-/* ホーム：SP が増えた・新しい課題 */
-#homeSkillButton.sk-bump{animation:sk-bump .5s ease-out}
-#homeSkillButton.sk-bump b{animation:sk-badge 1s ease-out}
-@keyframes sk-badge{0%,60%{background:#ffd27a;color:#1b1206;box-shadow:0 0 14px #ffc070}}
 /* プレイ中の達成 */
 #skillTaskHud .sk-note em{margin-left:4px;padding:0 6px;border-radius:3px;background:#ffa25c;color:#1b1206;font-size:11px;font-style:normal;font-weight:900}
 #skillTaskHud.sk-pop{animation:sk-note-pop .55s cubic-bezier(.2,.9,.3,1.4)}
@@ -169,7 +173,7 @@ html.touch #skillTaskHud li,html.touch #skillTaskHud .sk-note{font-size:11.5px}
 #unityResultCard[data-compact=true] .sk-next-head{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #unityResultCard[data-compact=true] .sk-ready{font-size:12px}
 #unityResultCard[data-compact=true] .sk-gain{margin-bottom:1px}
-@media (prefers-reduced-motion:reduce){.sk-node.sk-got,.sk-node.sk-got::after,.sk-node.sk-wire::before,.sk-node.sk-opened,.sk-sp.sk-bump,.sk-shake,#homeSkillButton.sk-bump,#homeSkillButton.sk-bump b,#skillTaskHud.sk-pop,#unityResultSkill *,.sk-cmp.sk-got b{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.sk-node.sk-got,.sk-node.sk-got::after,.sk-node.sk-wire::before,.sk-node.sk-opened,.sk-sp.sk-bump,.sk-shake,#skillTaskHud.sk-pop,#unityResultSkill *,.sk-cmp.sk-got b{animation:none!important;transition:none!important}}
 
 /* ---- 12/20 その 3：カードの絵と効果の図（skill-art.js） ---- */
 .sk-node>span{text-wrap:balance}

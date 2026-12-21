@@ -1,0 +1,4 @@
+1221 Günlük görevler
+1222 Görev tamam
+1223 Hepsi tamam
+1224 Hayatta kaldığın her 10 saniye için 1 SP, günlük görev başına 3 SP (üçü için +6). Yakalansan bile kazanırsın.

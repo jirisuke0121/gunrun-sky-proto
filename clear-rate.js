@@ -20,7 +20,8 @@ export function clearRateText(stat, minPlayers = 10) {
   const style = document.createElement('style');
   style.textContent = '.home-difficulty-detail .home-clear-rate b{color:#a0e1de}'
     + '#homeDifficulty button[data-difficulty] .home-cleared{margin-left:4px;font-style:normal;font-weight:700;color:#a0e1de}'
-    + '#homeDifficulty button[data-difficulty][aria-pressed=true] .home-cleared{color:inherit}';
+    + '#homeDifficulty button[data-difficulty][aria-pressed=true] .home-cleared{color:inherit}'
+    + '#homeDifficulty button.du-locked .home-cleared{display:none}';   // 12/21: 鍵と ✓ を同時に出さない（鍵が外れたら出る）
   document.head.append(style);
 
   let stats = null;

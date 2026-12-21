@@ -17,8 +17,7 @@ const clock = (d = '2026-12-21T09:00:00') => { const c = { at: new Date(d) }; c.
   const s = store(), day = clock(), tree = core.createSkillTree(s, () => 0, day.now);
   assert.equal(tree.ensure(ctx()), true); assert.equal(tree.day, '2026-12-21');
   assert.deepEqual(tree.tasks().map(t => t.id), ['s30', 'slide3', 'parry1'], '最初の課題：生き延びる・移動の技・追手');
-  assert.equal(tree.left(), 3); assert.equal(tree.unseen(), true, '新しい日はまだ見ていない');
-  tree.see(); assert.equal(tree.unseen(), false);
+  assert.equal(tree.left(), 3);
   let out = tree.finish({ seconds: 42.9, cleared: false, c: { slides: 3 } });
   assert.deepEqual(out.gain, { survival: 4, tasks: 6, bonus: 0, total: 10 }, '42.9 秒＋課題 2 つ（30 秒・スライディング）');
   assert.equal(tree.sp, 10); assert.equal(tree.runs, 1); assert.equal(tree.left(), 1);
@@ -46,7 +45,7 @@ const clock = (d = '2026-12-21T09:00:00') => { const c = { at: new Date(d) }; c.
   day.set('2026-12-22T00:00:01');
   assert.equal(again.ensure(ctx()), true); assert.equal(again.day, '2026-12-22');
   assert.deepEqual(again.tasks().map(t => [t.id, t.done]), [['s60', false], ['zip2', false], ['shock1', false]]);
-  assert.equal(again.bonusDone, false); assert.equal(again.unseen(), true, '新しい日はボタンを光らせる');
+  assert.equal(again.bonusDone, false);
   // 日付をまたいだランは、始めた日の課題で数える（入れ替えはホームに戻ってから）
   day.set('2026-12-22T23:59:00'); again.ensure(ctx()); day.set('2026-12-23T00:01:00');
   assert.deepEqual(again.finish({ seconds: 61, c: {} }).gain, { survival: 6, tasks: 3, bonus: 0, total: 9 });

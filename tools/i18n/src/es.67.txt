@@ -1,0 +1,4 @@
+1221 Misiones diarias
+1222 Misión cumplida
+1223 Todo hecho
+1224 1 SP por cada 10 segundos que sobrevivas, 3 SP por misión diaria (+6 por las tres). Los ganas aunque te atrapen.
