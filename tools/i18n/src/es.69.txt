@@ -1,0 +1,23 @@
+1228 Justo antes de la mordida, el brillo pasa de naranja a rojo
+1229 Salta en rojo (pulsar sin parar no funciona)
+1230 Patea al perseguidor y escapa a una plataforma cercana
+1231 Cuando aparezca una marca de rombo en lo alto
+1232 Toca la pantalla / tecla Q
+1233 La cuerda te sube de un tirón
+1234 Corre hacia una pared con franja turquesa
+1235 Salta junto a la pared. Sigue avanzando para correr por ella
+1236 Salta otra vez en el cartel JUMP
+1237 Toca el barril / tecla Q
+1238 Subes solo al barril y la explosión te lanza al tejado alto
+1239 Botón Disparo de salto / tecla 4
+1240 Salta en el borde y agarras la cuerda solo
+1241 Mantén adelante para balancearte más
+1242 Salta cuando el agarre se ponga verde
+1243 Barras
+1244 Salta hacia la barra y la agarras solo
+1245 Balancéate hacia delante y salta cuando el agarre esté verde
+1246 Enlaza con la siguiente barra o plataforma
+1247 Colgarse
+1248 Salta al alféizar y te cuelgas solo
+1249 Salta al siguiente agarre y sigue trepando
+1250 Los perseguidores también trepan. Llega hasta arriba

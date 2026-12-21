@@ -89,7 +89,7 @@ const port=Number(process.env.SKY_TEST_PORT||18806),base=`http://127.0.0.1:${por
   await page.click('#homeGuide');assert.equal(await page.evaluate(()=>document.getElementById('onboarding').dataset.mode),'again');
   assert.equal(await page.textContent('#onbTitle'),'コツ');assert.equal(await page.locator('.onb-tips').isVisible(),true);
   assert.equal(await page.locator('.onb-steps').isVisible(),false);assert.equal(await page.locator('.onb-name').isVisible(),false);assert.equal(await page.locator('#onbSettings').isVisible(),false);
-  assert.equal(await page.locator('#onbTipList button').count(),await page.evaluate(()=>window.skyTips.ORDER.length+(window.skyTips.names.manual&&window.skyManualFire&&!window.skyManualFire.box.hidden?1:0)),'every tip is listed (+ manual fire for mouse look, 12/06)');assert.equal(await page.locator('#onbTipStage canvas').count(),1,'one demo at a time');
+  assert.equal(await page.locator('#onbTipList button').count(),await page.evaluate(()=>window.skyTips.ORDER.length),'every tip is listed');assert.equal(await page.locator('#onbTipStage canvas').count(),1,'one demo at a time');
   await page.click('#onbTipList li:nth-child(3) button');assert.equal(await page.locator('#onbTipStage canvas').count(),1);
   assert.equal(await page.textContent('#onbIntro'),'入門モードで練習する');
   await page.click('#onbMain');assert.equal(await dialog(page),false);

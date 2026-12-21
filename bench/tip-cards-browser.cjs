@@ -29,8 +29,10 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
   const first = await strip(page); assert.equal(first.visible, false, 'no tips after the 1st run'); assert.equal((await usage(page)).runs, 1);
   await retry(page); await finish(page);
   const second = await strip(page);
-  assert.equal(second.visible, true, 'tips after the 2nd run'); assert.deepEqual(second.cards, ['壁走り', 'アイテム'], 'two cards, priority order, no reason text');
-  assert.equal(second.canvases, 2); assert.equal(second.retryY, first.retryY, '"もう一度逃げる" does not move'); assert.equal(second.cardH, first.cardH);
+  assert.equal(second.visible, true, 'tips after the 2nd run'); assert.deepEqual(second.cards, ['かわし', 'フック'], 'two cards, priority order, no reason text');
+  assert.equal(second.canvases, 2); // 同じ結果画面で、カードがあってもなくてもボタンの位置は同じ（1回目とは、自己ベストの行の有無で高さが違う）。
+  const plain = await page.evaluate(() => { const c = document.getElementById('unityResultCard'), y = () => [document.getElementById('unityRetry').getBoundingClientRect().y, c.getBoundingClientRect().height].map(Math.round); const h = c.style.height; c.removeAttribute('data-tips'); c.style.height = ''; document.getElementById('unityTips').hidden = true; const r = y(); document.getElementById('unityTips').hidden = false; c.dataset.tips = 'true'; c.style.height = h; return r; });
+  assert.ok(Math.abs(second.retryY - plain[0]) <= 1 && Math.abs(second.cardH - plain[1]) <= 1, '"もう一度逃げる" does not move: ' + [second.retryY, second.cardH, ...plain]);
   assert.ok(second.content[0] <= second.content[1] + 1, 'the score lines are not cut off: ' + second.content);
   assert.equal((await usage(page)).shown, true);
   assert.equal(await page.locator('.ut-card').first().boundingBox().then(b => b.width > 250), true, 'cards are wide enough to read');
@@ -39,9 +41,9 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
   assert.deepEqual(page.errors, []); await ctx.close();
 
   // Moves already used are skipped; with only one unused move there is one card. Nothing unused: no strip.
-  ctx = await mk(JSON.stringify({ runs: 1, moves: { wallrun: 4, items: 1, rope: 1, zip: 1, blast: 1, jumpgun: 1, bar: 0 } })); page = await open(ctx, 'index.html'); await start(page); await finish(page);
-  assert.deepEqual((await strip(page)).cards, ['鉄棒つかみ直し']); await ctx.close();
-  ctx = await mk(JSON.stringify({ runs: 1, moves: { wallrun: 1, items: 1, rope: 1, zip: 1, blast: 1, jumpgun: 1, bar: 1 } })); page = await open(ctx, 'index.html'); await start(page); await finish(page);
+  ctx = await mk(JSON.stringify({ runs: 1, moves: { dodge: 1, hook: 1, hang: 1, wallrun: 4, items: 1, rope: 1, zip: 1, blast: 1, jumpgun: 1, bar: 0 } })); page = await open(ctx, 'index.html'); await start(page); await finish(page);
+  assert.deepEqual((await strip(page)).cards, ['鉄棒']); await ctx.close();
+  ctx = await mk(JSON.stringify({ runs: 1, moves: { dodge: 1, hook: 1, hang: 1, wallrun: 1, items: 1, rope: 1, zip: 1, blast: 1, jumpgun: 1, bar: 1 } })); page = await open(ctx, 'index.html'); await start(page); await finish(page);
   assert.equal((await strip(page)).visible, false, 'a player who used everything sees no tips'); await ctx.close();
 
   // (12/06: the 渓谷 page no longer opens a real run - it forwards to the old town - so its "not counted" case is gone.)
@@ -51,13 +53,21 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
   assert.equal((await strip(page)).visible, false); assert.equal((await usage(page)).shown, false, 'not marked as shown when it could not be shown'); await ctx.close();
 
   // コツ screen: unused moves carry an orange dot and the first unused move is selected; one demo at a time.
-  ctx = await mk(JSON.stringify({ runs: 5, moves: { wallrun: 3, rope: 1 } })); page = await open(ctx, 'index.html');
+  ctx = await mk(JSON.stringify({ runs: 5, moves: { dodge: 2, hook: 1, wallrun: 3, rope: 1 } })); page = await open(ctx, 'index.html');
   await page.click('#homeGuide'); await page.waitForSelector('#onbTipList button');
   const dots = await page.evaluate(() => [...document.querySelectorAll('#onbTipList button')].map(b => [b.dataset.id, b.querySelector('.onb-dot').classList.contains('on')]));
-  assert.deepEqual(dots, [['wallrun', false], ['items', true], ['rope', false], ['zip', true], ['blast', true], ['jumpgun', true], ['bar', true]]);
+  assert.deepEqual(dots, [['dodge', false], ['hook', false], ['items', true], ['wallrun', false], ['blast', true], ['jumpgun', true], ['zip', true], ['rope', false], ['bar', true], ['hang', true]]);
   assert.equal(await page.getAttribute('#onbTipList button[data-id=items]', 'aria-current'), 'true'); assert.equal(await page.locator('#onbTipStage canvas').count(), 1);
   await page.click('#onbTipList button[data-id=bar]'); await page.waitForTimeout(500);
-  assert.equal(await page.locator('#onbTipStage canvas').count(), 1); assert.equal((await page.textContent('#onbTipCap')).length > 0, true);
+  assert.equal(await page.locator('#onbTipStage canvas').count(), 1); 
+  // 手順は 3 つとも見え、いまの 1 つだけが光る。図は動いている（止まる瞬間があるので、離れた 2 コマで比べる）。
+  assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#onbTipCap li').length, document.querySelectorAll('#onbTipCap li.on').length]), [3, 1]);
+  const hash = () => page.evaluate(() => document.querySelector('#onbTipStage canvas').toDataURL().length);
+  const frames = new Set(); for (let i = 0; i < 4; i++) { frames.add(await hash()); await page.waitForTimeout(700); } assert.ok(frames.size > 1, 'the diagram moves');
+  // どの項目・どの言語でも、一覧・図・手順・ボタンがカードの中に収まる（スクロールなし）。
+  for (const id of await page.evaluate(() => skyTips.ORDER)) { await page.click(`#onbTipList button[data-id=${id}]`);
+    const over = await page.evaluate(() => { const c = document.querySelector('.onb-card'); return [c.scrollHeight - c.clientHeight, c.scrollWidth - c.clientWidth]; }); assert.ok(over[0] <= 1 && over[1] <= 1, id + ' fits: ' + over); }
+
   assert.equal(await page.textContent('#onbTitle'), 'コツ'); await page.click('#onbMain'); assert.equal(await page.locator('#onbTipStage canvas').count(), 0, 'the demo stops when the screen closes');
   assert.deepEqual(page.errors, []); await ctx.close();
   console.log('tip cards ok');

@@ -17,16 +17,16 @@ let s = mem(), t = createTipUsage(s);
 assert.deepEqual(t.unused(), ORDER); assert.deepEqual(t.due(), []);
 t.record({ wallruns: 3 });
 assert.equal(t.state().runs, 1); assert.deepEqual(t.due(), [], 'not after the 1st run');
-// 2) 2nd run: the two most important unused moves, in priority order (wall run was used, so items and rope).
-t.record({ ropeSwings: 0 });
-assert.equal(t.state().runs, 2); assert.deepEqual(t.due(), ['items', 'rope']);
+// 2) 2nd run: the two most important unused moves, in priority order (the dodge was used, so the hook and the items).
+t.record({ parries: 1 });
+assert.equal(t.state().runs, 2); assert.deepEqual(t.due(), ['hook', 'items']);
 // 3) Any item counts for the whole "items" tip; it is not taught per item.
 t.record({ decoys: 1 }); assert.ok(!t.unused().includes('items'));
 for (const stat of ['rescues', 'flashbangs']) { const u = createTipUsage(mem()); u.record({ [stat]: 1 }); assert.ok(!u.unused().includes('items'), stat); }
 // 4) Shown once only.
 t.markShown(); assert.deepEqual(t.due(), []); t.record({}); assert.deepEqual(t.due(), [], 'never again');
 // 5) A player who used everything is never shown tips.
-const all = createTipUsage(mem()); all.record({ wallruns: 1, decoys: 1, ropeSwings: 1, zips: 1, blastLaunches: 1, jumpGunLaunches: 1, barDropCatches: 1 }); all.record({});
+const all = createTipUsage(mem()); all.record({ parries: 1, hooks: 2, ledgeGrabs: 1, wallruns: 1, decoys: 1, ropeSwings: 1, zips: 1, blastLaunches: 1, jumpGunLaunches: 1, barGrabs: 1 }); all.record({});
 assert.deepEqual(all.unused(), []); assert.deepEqual(all.due(), []);
 // 6) A detonation without launching is not a blast jump; negative or junk numbers are ignored.
 const b = createTipUsage(mem()); b.record({ blasts: 5, wallruns: -2, ropeSwings: 'x' }); assert.ok(b.unused().includes('blast')); assert.ok(b.unused().includes('wallrun')); assert.ok(b.unused().includes('rope'));
@@ -35,20 +35,8 @@ const keep = mem(); createTipUsage(keep).record({ zips: 2 }); assert.equal(creat
 const bad = mem(); bad.m['gunrun-tip-usage-v1'] = '{oops'; assert.deepEqual(createTipUsage(bad).unused(), ORDER);
 const broken = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } }; const bt = createTipUsage(broken); bt.record({}); assert.deepEqual(bt.due(), []);
 
-// 7b) 手動射撃のコツ：5回目以降・選べる操作・まだ自動・このランで予備まで尽きた、のときに1回だけ。
-{
-  const { MANUAL_AFTER_RUNS } = require(path.join(root, 'tip-usage.js'));
-  const m = createTipUsage(mem()), dry = { offered: true, manual: false, ranDry: true };
-  for (let i = 1; i < MANUAL_AFTER_RUNS; i++) { m.record({}); assert.deepEqual(m.dueManual(dry), [], 'too early: run ' + i); }
-  m.record({});
-  assert.deepEqual(m.dueManual({ ...dry, offered: false }), [], 'easy controls: not offered');
-  assert.deepEqual(m.dueManual({ ...dry, manual: true }), [], 'already manual');
-  assert.deepEqual(m.dueManual({ ...dry, ranDry: false }), [], 'ammo lasted');
-  assert.deepEqual(m.dueManual(dry), ['manual']);
-  assert.deepEqual(m.dueManual(dry), [], 'only once');
-  assert.equal(m.state().manualShown, true);
-  m.record({}); assert.equal(m.state().manualShown, true, 'kept across runs');
-}
+// 7b) 手動射撃の設定は 12/10 に無くなった（全員が手動）：そのコツは出さない。
+assert.ok(!/manual: \{ name/.test(demos)); assert.ok(!('dueManual' in t));
 // 8) Every Japanese string the demos can show has a dictionary key (so all 8 languages have it).
 const keys = new Set(fs.readFileSync(path.join(root, 'tools/i18n/keys.tsv'), 'utf8').split('\n').map(l => l.split('\t')[1]));
 const strings = new Set(); for (const m of demos.matchAll(/'([^'\n]*[ぁ-んァ-ヶ一-龠][^'\n]*)'/g)) strings.add(m[1]);

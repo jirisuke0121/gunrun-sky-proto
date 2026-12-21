@@ -1,8 +1,8 @@
 /* Game-over tip strip (tip-cards.js). The result card keeps its height; the score lines get tighter while it is shown. */
 #unityTips{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:8px 0 2px;border-top:1px solid #3a4855;margin-top:4px}
 #unityTips[hidden]{display:none}
-.ut-card{display:grid;grid-template-columns:34% minmax(0,1fr);gap:10px;align-items:center;padding:4px 8px 4px 4px;border-left:3px solid #EF9F27;background:#15212d}
-.ut-canvas{display:block;width:100%;aspect-ratio:380/150;background:#0b1118}
+.ut-card{display:grid;grid-template-columns:40% minmax(0,1fr);gap:10px;align-items:center;padding:4px 8px 4px 4px;border-left:3px solid #EF9F27;background:#15212d}
+.ut-canvas{display:block;width:100%;aspect-ratio:380/180;background:#0b1118}
 .ut-text{min-width:0;display:grid;gap:2px}
 .ut-name{display:flex;align-items:baseline;gap:8px;min-width:0}
 .ut-text small{flex:none;font-size:10px;font-weight:700;letter-spacing:.08em;color:#EF9F27}
@@ -13,3 +13,13 @@
 #unityResultCard[data-tips=true] .uc-breakdown>div{padding-block:3px}
 #unityResultCard[data-tips=true] #unityResultContent{padding-top:6px;flex:1 1 auto}
 #unityResultCard[data-tips=true] .uc-total{margin-block:4px}
+/* 12/21: on phones the 12/20 SP block pushed the score lines out of the card while the tips are shown. This one screen keeps
+   the total, the three score lines and the SP earned; the next-skill bar is on the home screen and on every other result. */
+#unityResultCard[data-compact=true][data-tips=true] #unityResultSkill>:not(.sk-gain){display:none}
+#unityResultCard[data-compact=true][data-tips=true] #unityResultSkill{margin-top:0;padding-top:2px}
+#unityResultCard[data-compact=true][data-tips=true] .uc-points{padding-block:0}
+#unityResultCard[data-compact=true][data-tips=true] .uc-total{margin-block:2px}
+#unityResultCard[data-compact=true][data-tips=true] .uc-total>b{font-size:clamp(28px,17cqi,46px)}
+#unityResultCard[data-compact=true][data-tips=true] .uc-breakdown>div{padding-block:0}
+#unityResultCard[data-compact=true][data-tips=true] .uc-breakdown b{font-size:18px}
+#unityResultCard[data-compact=true][data-tips=true] #unityResultContent{padding-top:4px}

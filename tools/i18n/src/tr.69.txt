@@ -1,0 +1,23 @@
+1228 Isırılmadan hemen önce ışık turuncudan kırmızıya döner
+1229 Kırmızıda zıpla (art arda basmak işe yaramaz)
+1230 Kovalayanı tekmele ve yakındaki bir çıkıntıya kaç
+1231 Yüksekte baklava şeklinde bir işaret çıkınca
+1232 Ekrana dokun / Q tuşu
+1233 Halat seni bir anda yukarı çeker
+1234 Turkuaz şeritli bir duvara koş
+1235 Duvarın yanında zıpla. İlerledikçe duvarda koşarsın
+1236 JUMP tabelasında tekrar zıpla
+1237 Varile dokun / Q tuşu
+1238 Varile kendin çıkarsın, patlama seni yüksek çatıya fırlatır
+1239 Zıplama atışı düğmesi / 4 tuşu
+1240 Kenarda zıplayınca ipe otomatik tutunursun
+1241 Daha geniş sallanmak için ileri basılı tut
+1242 Tutamak yeşile dönünce zıpla
+1243 Barlar
+1244 Bara zıplayınca otomatik tutunursun
+1245 İleri sallan, tutamak yeşil olunca zıpla
+1246 Sonraki bara veya çıkıntıya bağla
+1247 Çıkıntıya asılma
+1248 Pencere pervazına zıplayınca otomatik asılırsın
+1249 Zıplayarak sonraki tutamağa geç, durmadan tırman
+1250 Kovalayanlar da tırmanır. En tepeye kadar çık

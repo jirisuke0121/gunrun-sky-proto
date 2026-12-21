@@ -56,7 +56,7 @@
       <li><b>銃は拾って撃つ</b><span class="onb-pc">武器箱で銃を拾い、<kbd>クリック</kbd> で撃つ（照準は自動）。<kbd>1</kbd> の衝撃玉で周りのゾンビを吹き飛ばし、<kbd>2</kbd> の分身でおびき寄せます</span><span class="onb-touch">武器箱で銃を拾い、弾丸のボタンで撃つ（照準は自動）。「衝撃玉」ボタンで周りのゾンビを吹き飛ばせます</span></li>
     </ol>
     <section class="onb-tips" aria-label="コツ"><ul id="onbTipList" class="onb-tip-list"></ul>
-      <div class="onb-tip-view"><div id="onbTipStage" class="onb-tip-stage"></div><p id="onbTipCap" class="onb-tip-cap" aria-live="off"></p></div></section>
+      <div class="onb-tip-view"><div id="onbTipStage" class="onb-tip-stage"></div><ol id="onbTipCap" class="onb-tip-steps"></ol></div></section>
     <section class="onb-name"><label for="onbName">ニックネーム（ランキングに表示されます）</label>
       <input id="onbName" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例：RUNNER">
       <p id="onbError" class="onb-error" role="alert"></p><small>2〜14文字の文字・数字・_・-。空欄のままでも遊べます。</small></section>
@@ -87,15 +87,15 @@
     tipPlayer?.destroy();
     const stage = $('onbTipStage'); stage.textContent = '';
     const canvas = make('canvas', { className: 'onb-tip-canvas' }); stage.append(canvas);
-    tipPlayer = tips.createPlayer(canvas, { onStep: text => { $('onbTipCap').textContent = text; } });
+    // 手順は 3 つとも出したまま、図がいま見せている所を光らせる（12/21。前は 1 行ずつ入れ替わり、読む前に消えた）
+    const cap = $('onbTipCap'); cap.replaceChildren(...tips.steps[id].map(text => make('li', { textContent: text })));
+    tipPlayer = tips.createPlayer(canvas, { onStep: (text, k) => [...cap.children].forEach((li, i) => li.classList.toggle('on', i === k)) });
     tipPlayer.show(id);
   }
   function buildTips() {
     const tips = window.skyTips, list = $('onbTipList'); if (!tips) return;
     const unused = unusedTips(); list.textContent = '';
-    // 手動射撃（設定）は、選べる操作（マウス視点・FPS操作）の人にだけ一覧の最後に出す。印（橙の点）は付けない
-    const manual = tips.names.manual && window.skyManualFire && !window.skyManualFire.box.hidden ? ['manual'] : [];
-    [...tips.ORDER, ...manual].forEach(id => {
+    tips.ORDER.forEach(id => {
       const li = make('li'), b = make('button', { type: 'button' }, `<span class="onb-dot${unused.includes(id) ? ' on' : ''}" aria-hidden="true"></span><span>${tips.names[id]}</span>`);
       b.dataset.id = id; b.addEventListener('click', () => pickTip(id)); li.append(b); list.append(li);
     });

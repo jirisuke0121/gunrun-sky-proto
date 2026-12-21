@@ -3,16 +3,15 @@
 // Counting rules: a run counts when its result screen is shown for a real 旧市街 run (not 入門, practice, replay, debug, 渓谷).
 (() => {
   const KEY = 'gunrun-tip-usage-v1';
-  const ORDER = ['wallrun', 'items', 'rope', 'zip', 'blast', 'jumpgun', 'bar'];
+  const ORDER = ['dodge', 'hook', 'items', 'wallrun', 'blast', 'jumpgun', 'zip', 'rope', 'bar', 'hang'];   // tips-demos.js と同じ順
   // Per-run stat counters (game stats) that mean "the player did this move".
-  const SOURCES = { wallrun: ['wallruns'], rope: ['ropeSwings'], zip: ['zips'], blast: ['blastLaunches'], jumpgun: ['jumpGunLaunches'], bar: ['barDropCatches'], items: ['decoys', 'rescues', 'flashbangs'] };
+  // parries・ledgeGrabs は afterRun が足す（かわし＝parry.js、ぶら下がり＝ledge-hang.js の数）。
+  const SOURCES = { dodge: ['parries'], hook: ['hooks'], wallrun: ['wallruns'], rope: ['ropeSwings'], zip: ['zips'], blast: ['blastLaunches'], jumpgun: ['jumpGunLaunches'], bar: ['barGrabs'], hang: ['ledgeGrabs'], items: ['decoys', 'rescues', 'flashbangs'] };
   const MAX_SHOWN = 2, SHOW_AFTER_RUNS = 2;
-  // 手動射撃のコツ（12/06）：自分で視点を回す操作の人が、5回目以降のランで予備まで弾切れしたとき、1回だけ出す。
-  const MANUAL_AFTER_RUNS = 5;
 
   function createTipUsage(storage, order = ORDER) {
     const read = () => { try { const v = JSON.parse(storage.getItem(KEY)); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
-    const clean = v => ({ runs: Math.max(0, v.runs | 0), moves: Object.fromEntries(order.map(id => [id, Math.max(0, +(v.moves || {})[id] || 0)])), shown: !!v.shown, manualShown: !!v.manualShown });
+    const clean = v => ({ runs: Math.max(0, v.runs | 0), moves: Object.fromEntries(order.map(id => [id, Math.max(0, +(v.moves || {})[id] || 0)])), shown: !!v.shown });
     const state = () => clean(read());
     const save = s => { try { storage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; } };
     // stats: the finished run's counters (flashbangs: throws since the last result).
@@ -25,16 +24,10 @@
     // Up to two unused tips in priority order, only once, from the 2nd finished run on.
     function due() { const s = state(); return s.runs >= SHOW_AFTER_RUNS && !s.shown ? unused().slice(0, MAX_SHOWN) : []; }
     function markShown() { const s = state(); s.shown = true; save(s); }
-    // ctx: { offered: 手動射撃を選べる操作か, manual: もう手動か, ranDry: このランで予備まで尽きたか }。出すと決めたら記録して ['manual']。
-    function dueManual(ctx = {}) {
-      const s = state();
-      if (s.manualShown || s.runs < MANUAL_AFTER_RUNS || !ctx.offered || ctx.manual || !ctx.ranDry) return [];
-      s.manualShown = true; save(s); return ['manual'];
-    }
-    return { record, unused, due, dueManual, markShown, state, KEY };
+    return { record, unused, due, markShown, state, KEY };
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { createTipUsage, ORDER, SOURCES, MANUAL_AFTER_RUNS }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { createTipUsage, ORDER, SOURCES }; return; }
 
   const store = createTipUsage({ getItem: k => { try { return localStorage.getItem(k); } catch { return null; } }, setItem: (k, v) => localStorage.setItem(k, v) });
   let thrownSeen = 0;
@@ -48,11 +41,9 @@
     afterRun(stats) {
       const thrown = window.skyFlashbang?.stats?.thrown || 0, flashbangs = Math.max(0, thrown - thrownSeen); thrownSeen = thrown;
       if (!realRun()) return [];
-      store.record({ ...stats, flashbangs });
-      const due = store.due();
-      if (due.length) return due;
-      const mf = window.skyManualFire, gun = window.skyAutoFireGate?.snapshot?.();
-      return store.dueManual({ offered: !!(mf && !mf.box.hidden), manual: !!mf?.active, ranDry: gun?.firstEmpty != null });
+      const parry = window.skyParry?.stats || {};
+      store.record({ ...stats, flashbangs, parries: (parry.parries || 0) + (parry.airKicks || 0), ledgeGrabs: window.skyLedgeHang?.stats?.grabs || 0 });
+      return store.due();
     }
   };
 })();

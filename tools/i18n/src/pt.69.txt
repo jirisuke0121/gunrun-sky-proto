@@ -1,0 +1,23 @@
+1228 Logo antes da mordida, o brilho vai do laranja ao vermelho
+1229 Pule no vermelho (apertar sem parar não funciona)
+1230 Chute o perseguidor e fuja para uma plataforma próxima
+1231 Quando surgir uma marca em losango no alto
+1232 Toque na tela / tecla Q
+1233 A corda puxa você direto para cima
+1234 Corra até uma parede com faixa turquesa
+1235 Pule junto à parede. Siga em frente para correr nela
+1236 Pule de novo na placa JUMP
+1237 Toque no barril / tecla Q
+1238 Você sobe sozinho, e a explosão o lança ao telhado alto
+1239 Botão Tiro de salto / tecla 4
+1240 Pule na borda e você agarra a corda sozinho
+1241 Continue empurrando para a frente para balançar mais
+1242 Pule quando a pegada ficar verde
+1243 Barras
+1244 Pule na barra e você a agarra sozinho
+1245 Balance para a frente e pule quando a pegada ficar verde
+1246 Emende na próxima barra ou plataforma
+1247 Pendurar-se
+1248 Pule no parapeito e você se pendura sozinho
+1249 Pule para o próximo apoio e continue subindo
+1250 Os perseguidores também sobem. Vá até o topo

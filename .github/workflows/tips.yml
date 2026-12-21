@@ -1,5 +1,6 @@
 name: Tips (コツ)
 on:
+  workflow_dispatch:
   pull_request:
     paths: ['tips-demos.js', 'tip-usage.js', 'tip-cards.*', 'onboarding.*', 'challenge-score.*', 'index.html', 'canyon.html', 'bench/tip-*', '.github/workflows/tips.yml']
 permissions:

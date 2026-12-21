@@ -1,0 +1,23 @@
+1228 Ngay trước khi bị cắn, ánh sáng chuyển từ cam sang đỏ
+1229 Nhảy lúc đỏ (bấm liên tục không có tác dụng)
+1230 Đạp kẻ truy đuổi rồi thoát sang chỗ đứng gần đó
+1231 Khi dấu hình thoi hiện ra trên cao
+1232 Chạm màn hình / phím Q
+1233 Dây kéo bạn lên thẳng trên cao
+1234 Chạy đến bức tường có dải xanh ngọc
+1235 Nhảy sát tường. Tiếp tục tiến để chạy trên tường
+1236 Nhảy lần nữa ở tấm biển JUMP
+1237 Chạm vào thùng phuy / phím Q
+1238 Tự nhảy lên thùng, vụ nổ hất bạn lên mái cao
+1239 Nút Phát bắn nhảy / phím 4
+1240 Nhảy ở mép là tự động bám dây
+1241 Giữ hướng tiến để đu mạnh hơn
+1242 Nhảy khi tay nắm chuyển sang xanh lá
+1243 Xà ngang
+1244 Nhảy về phía xà là tự động bám
+1245 Đu về phía trước, nhảy khi tay nắm xanh lá
+1246 Nối sang xà hoặc chỗ đứng tiếp theo
+1247 Bám gờ tường
+1248 Nhảy về phía bệ cửa sổ là tự động bám
+1249 Nhảy sang điểm bám tiếp theo, leo không dừng
+1250 Kẻ truy đuổi cũng leo theo. Leo hẳn lên đỉnh
