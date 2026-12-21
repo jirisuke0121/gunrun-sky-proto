@@ -29,8 +29,8 @@ test('unchanged profiles do not rewrite, later hints merge, duplicate events and
 test('overview batches all panels, with indexed dates and primary-key environment joins',async()=>{
  const {default:worker}=await import('../server/worker.js');const{sql,DB,calls,batches}=database();
  const response=await worker.fetch(new Request('https://fixture/admin/overview?from=2026-11-01&to=2026-11-02',{headers:{Authorization:'Bearer test'}}),{DB,ADMIN_TOKEN:'test'});
- assert.equal(response.status,200);assert.deepEqual(batches,[8]);assert.equal(calls.length,8);const data=await response.json();assert.equal(data.summary.sessions,0);assert.deepEqual(data.performance,[]);
- for(const call of calls){
+ assert.equal(response.status,200);assert.deepEqual(batches,[8]);const panels=calls.filter(c=>!/rank_cache/.test(c.query));assert.equal(panels.length,8);const data=await response.json();assert.equal(data.summary.sessions,0);assert.deepEqual(data.performance,[]);
+ for(const call of panels){
   const plan=sql.prepare('EXPLAIN QUERY PLAN '+call.query).all(...call.args).map(r=>r.detail);
   assert.ok(plan.some(x=>/SEARCH e USING (COVERING )?INDEX telemetry_received/.test(x)));
   assert.ok(!plan.some(x=>/^SCAN telemetry_events|^SCAN v/.test(x)));
@@ -44,9 +44,9 @@ test('ranking computes one indexed snapshot for top, total, self outside the top
  add.run('duplicate','2026-11-01T00:00:00Z','player0','caught',100,59,'release',JSON.stringify({mapKey:'old-town',challenge:{id:'normal',version:'corridor-time-score-v11'},rankingEligible:true}));
  const response=await worker.fetch(new Request('https://fixture/ranking?map=old-town&rules=corridor-time-score-v11&difficulty=all&me=player59'),{DB});
  assert.equal(response.status,200);const data=await response.json();assert.equal(data.total,60);assert.equal(data.top.length,50);assert.equal(data.me.pos,60);assert.equal(data.top[0].runId,'id0');assert.ok(!JSON.stringify(data).includes('player59'));
- // 12/20：板の計算は 1 回だけ（rank_cache を読む・世代を読む・計算する）。同じ板の 2 回めは計算しない。
+ // 12/20：板の計算は 1 回だけ（rank_cache と世代を 1 回で読む・計算する）。同じ板の 2 回めは計算しない。
  const snapshots=()=>calls.filter(c=>/^\s*WITH s AS/.test(c.query));
- assert.equal(snapshots().length,1);assert.equal(calls.length,3);
+ assert.equal(snapshots().length,1);assert.equal(calls.length,2);
  const again=await(await worker.fetch(new Request('https://fixture/ranking?map=old-town&rules=corridor-time-score-v11&difficulty=all&me=player59'),{DB})).json();
  assert.deepEqual(again,data);assert.equal(snapshots().length,1,'the second request reads the stored board');
  const snap=snapshots()[0];

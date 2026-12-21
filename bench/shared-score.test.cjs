@@ -117,7 +117,8 @@ function policyFixture(practice = false) {
   assert.deepEqual([withTrial.top[0].score,withTrial.top[0].difficulty],[2700,'extreme'],'the shared board lists the trial tier with its difficulty (12/20)');
   assert.equal((await get('/ranking?'+scope.replace('difficulty=all','difficulty=extreme'))).top[0].score,2700);
   // The rest of this test checks the normal-difficulty runs against the shared board.
-  db.prepare("DELETE FROM runs WHERE player='trial'").run();
+  // 12/22：届いた記録だけを足す作りなので、過去の記録を手で消したら、ためた結果も空にする（server/README.md）。
+  db.prepare("DELETE FROM runs WHERE player='trial'").run();db.prepare('DELETE FROM rank_cache').run();
   const forged=make('forged','normal',99999);forged.score.total++;
   assert.equal((await post(forged)).receipt.ranked,false,'inconsistent score arithmetic is saved outside ranking');
   const alteredDifficulty=make('bad-multiplier','normal',99999);alteredDifficulty.score.difficulty=99;

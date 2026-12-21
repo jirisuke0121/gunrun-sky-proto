@@ -37,11 +37,11 @@ export default {
       if (url.pathname === '/telemetry' && req.method === 'POST') return await receiveTelemetry(req, env, cors, origin, allowed);
       if (['/admin/players','/admin/player','/admin/replay','/admin/records'].includes(url.pathname) && req.method==='GET') {
         if (!canReadOverview(req,env)) return json({error:'unauthorized'},401,{...cors,'cache-control':'private, no-store'});
-        return url.pathname==='/admin/replay' ? await ownerReplay(env,cors,url) : url.pathname==='/admin/records' ? await ownerRecords(env,cors,url) : await ownerPlayers(env,cors,url,url.pathname==='/admin/player');
+        return url.pathname==='/admin/replay' ? await ownerReplay(env,cors,url) : url.pathname==='/admin/records' ? await ownerRecords(env,cors,url) : await cachedAdmin(env,cors,url,()=>ownerPlayers(env,cors,url,url.pathname==='/admin/player'));
       }
       if (url.pathname === '/admin/overview' && req.method === 'GET') {
         if (!canReadOverview(req, env)) return json({ error: 'unauthorized' }, 401, { ...cors, 'cache-control': 'private, no-store' });
-        return await telemetryOverview(env, cors, url);
+        return await cachedAdmin(env, cors, url, () => telemetryOverview(env, cors, url));
       }
       if (url.pathname === "/runs" && req.method === "POST") return await receive(req, env, cors, origin, allowed);
       if (url.pathname === "/runs" && req.method === "GET") return await list(req, env, cors, url);
@@ -52,7 +52,7 @@ export default {
       if (ghost && req.method === "GET") return await publicGhost(env, cors, url, ghost[1]);
       const m = url.pathname.match(/^\/runs\/([\w-]+)$/);
       if (m && req.method === "GET") return await one(req, env, cors, m[1]);
-      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-21-learn-funnel-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, rankCache: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
+      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-22-rank-delta-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, rankCache: 2, adminCache: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
       return json({ error: "not_found" }, 404, cors);
     } catch (e) {
       return json({ error: "server_error" }, 500, cors);
@@ -173,7 +173,7 @@ async function receive(req, env, cors, origin, allowed) {
     JSON.stringify(a)
   );
   await env.DB.batch([insertRun,ownerRunStatement(env.DB,id)]);
-  // ランキングのためた結果を古くする（rank_cache。失敗しても記録は保存済み＝6 時間で計算し直す）。
+  // ランキングのためた結果を古くする（rank_cache。失敗しても記録は保存済み＝次の記録が届いたときに一緒に入る）。
   if (['time', 'caught', 'fell'].includes(a.reason) && Number.isFinite(sc)) {
     try { await env.DB.prepare('INSERT INTO rank_gen (map, gen) VALUES (?, 1) ON CONFLICT(map) DO UPDATE SET gen = gen + 1').bind(a.mapKey).run(); } catch {}
   }
@@ -284,49 +284,106 @@ const validDifficulty = (rules, difficulty) => (sharedRules(rules) ? ['all', 'ea
 const publicCountry = v => (typeof v === 'string' && /^[A-Z]{2}$/.test(v) && v !== 'XX' ? v : null);
 
 // 12/20：ランキングの結果を D1 にためる（D1 の無料枠＝1 日 500 万行の読み取りの 83% に達したため）。
-// 1 回の計算で板の記録を全部読む（12/20 の旧市街で約 2,400 行）。ゲームは 1 ランごとにリザルト・待ち合わせ・送信の確認・
-// ホームで 5 回ほど /ranking を読むので、毎回計算すると記録の数 × 呼ぶ回数で増える。
-// ためた結果は、そのマップに記録が届く（rank_gen の世代が上がる）か 6 時間たつまで使う（中身は計算し直しと同じ）。
-// rank_cache・rank_gen が無い・壊れているときは、前と同じく毎回計算する（server/rank-cache-schema.sql）。
-const RANK_CACHE_TTL = 6 * 3600 * 1000;
-const rankKey = (mode, map, difficulty, rules) => [mode, map, mode === 'clear' ? 'all' : difficulty, rules].join('|');
-function snapshotStatement(DB, mode, map, difficulty, rules) {
+// 12/22：記録が届くたびに板の記録を全部読み直していた（旧市街で 1 回 約 3,500 行 × 1 日 約 300 件 × 同時の呼び出し）ので、
+// ためた結果に「前回より後に届いた記録」だけを足す形にした。記録の総数が増えても、1 件届いたときの読み取りは増えない。
+// - rank_cache の 1 行＝1 つの板：端末ごとの最高記録を順位の順に並べた物（rows）と、どこまで読んだか（seen）。
+// - そのマップの世代（rank_gen）が同じ間は、そのまま使う。進んでいたら seen の 5 分前から後だけを runs から読んで混ぜる
+//   （5 分は、受け取った時刻と書き込みの前後のため。同じ記録を 2 回混ぜても結果は同じ）。
+// - 24 時間に 1 回は全部から作り直す（過去の記録を手で直したときは rank_cache を空にする）。
+// - rank_cache・rank_gen が無い・壊れているときは、毎回全部から計算する（server/rank-cache-schema.sql）。
+const RANK_CACHE_TTL = 24 * 3600 * 1000, RANK_OVERLAP = 5 * 60 * 1000;
+const rankKey = (mode, map, difficulty, rules) => ['v2', mode, map, mode === 'clear' ? 'all' : difficulty, rules].join('|');
+// 1 人 1 行。`p`（端末 ID）は Worker の中だけで使い、応答には出さない。名前はその端末の最新のもの（最高記録の後で付けた名前も出る）。
+const R = { player: 0, id: 1, pos: 2, cleared: 3, score: 4, difficulty: 5, stars: 6, t: 7, playedAt: 8, receivedAt: 9, replay: 10, name: 11, country: 12, k: 13, rawT: 14 };
+async function bestRows(DB, mode, map, difficulty, rules, since = null) {
   const query = rankQuery(mode, map, difficulty, rules);
-  // Materialize the ranked metadata once for top/total/everyone's place. Keep full replay JSON out of the result and load
-  // names only for the <=RANKING_TOP displayed rows. A name is the device's latest one (set after a best run was sent).
-  // `p`（端末 ID）と all は Worker の中だけで使い、応答には出さない。
-  return DB.prepare(query.sql.replace('r AS (', 'r AS MATERIALIZED (') + `
-    , top AS (SELECT id AS runId,pos,substr(player,1,4) AS tag,player AS p,
-      COALESCE((SELECT json_extract(n.json,'$.name') FROM runs n WHERE n.player=r.player AND json_extract(n.json,'$.name') IS NOT NULL ORDER BY n.received_at DESC LIMIT 1),
-        (SELECT json_extract(runs.json,'$.name') FROM runs WHERE runs.id=r.id)) AS name,
-      cleared,score,difficulty,stars,t,CASE WHEN replay THEN id ELSE NULL END AS replayId,
-      (SELECT json_extract(c.json,'$.country') FROM runs c WHERE c.id=r.id) AS countryCode,
-      played_at AS playedAt,received_at AS receivedAt FROM r ORDER BY pos,score DESC,id LIMIT ${RANKING_TOP})
-    SELECT (SELECT COUNT(*) FROM r) AS total,
-      (SELECT json_group_array(json_object('runId',runId,'pos',pos,'tag',tag,'p',p,'name',name,'cleared',cleared,
-        'score',score,'difficulty',difficulty,'stars',stars,'t',t,'replayId',replayId,
-        'countryCode',countryCode,'playedAt',playedAt,'receivedAt',receivedAt)) FROM top) AS top,
-      (SELECT json_group_array(json_array(player,id,pos,cleared,score,difficulty,stars,t,played_at,received_at,replay)) FROM r) AS everyone`).bind(...query.args);
+  const cte = query.sql.slice(0, query.sql.lastIndexOf('), r AS (')) + ')';
+  const sql = since === null ? cte : cte.replace('FROM runs\n  WHERE ', 'FROM runs INDEXED BY runs_received\n  WHERE received_at >= ? AND ');
+  const { results } = await DB.prepare(sql + `
+    SELECT player, id, 0 AS pos, cleared, score, difficulty, stars, ROUND(t) AS t, played_at, received_at, replay,
+      COALESCE((SELECT json_extract(n.json,'$.name') FROM runs n WHERE n.player=b.player AND json_extract(n.json,'$.name') IS NOT NULL ORDER BY n.received_at DESC LIMIT 1),
+        (SELECT json_extract(o.json,'$.name') FROM runs o WHERE o.id=b.id)) AS name,
+      (SELECT json_extract(c.json,'$.country') FROM runs c WHERE c.id=b.id) AS country, k, t AS rawT
+    FROM b WHERE rn = 1`).bind(...(since === null ? [] : [since]), ...query.args).all();
+  return results.map(r => [r.player, r.id, 0, r.cleared, r.score, r.difficulty, r.stars, r.t, r.played_at, r.received_at, r.replay, r.name, r.country, r.k, r.rawT]);
 }
-const snapshotOf = row => ({ total: row.total, top: JSON.parse(row.top), all: JSON.parse(row.everyone) });
-async function rankSnapshot(env, mode, map, difficulty, rules) {
-  const key = rankKey(mode, map, difficulty, rules);
-  let cached = true;
-  try {
-    const hit = await env.DB.prepare('SELECT c.body, c.at, c.gen, COALESCE(g.gen, 0) AS cur FROM rank_cache c LEFT JOIN rank_gen g ON g.map = c.map WHERE c.key = ?').bind(key).first();
-    if (hit && hit.gen === hit.cur && Date.now() - hit.at < RANK_CACHE_TTL) return JSON.parse(hit.body);
-  } catch { cached = false; }
-  if (!cached) return snapshotOf(await snapshotStatement(env.DB, mode, map, difficulty, rules).first());
+const down = (a, b) => (a < b ? 1 : a > b ? -1 : 0);
+// SQL の b（端末ごとの 1 行の選び方）と同じ順。負なら a が上。
+const betterRow = (mode, a, b) => down(a[R.k], b[R.k]) || (mode === 'clear'
+  ? -down(a[R.receivedAt], b[R.receivedAt]) || -down(a[R.id], b[R.id])
+  : down(a[R.rawT], b[R.rawT]) || down(a[R.receivedAt], b[R.receivedAt]) || down(a[R.id], b[R.id]));
+// 並べて順位を付ける（SQL の r と同じ）：得点の板は同点なら同じ順位、クリアの板は先にクリアした人が上。
+function placeRows(mode, rows) {
+  rows.sort((a, b) => down(a[R.k], b[R.k]) || (mode === 'clear'
+    ? -down(a[R.receivedAt], b[R.receivedAt]) : down(a[R.score], b[R.score])) || -down(a[R.id], b[R.id]));
+  rows.forEach((row, i) => { row[R.pos] = mode !== 'clear' && i && rows[i - 1][R.k] === row[R.k] ? rows[i - 1][R.pos] : i + 1; });
+  return rows;
+}
+async function mergeRows(DB, rows, mode, map, difficulty, rules, since) {
+  const best = new Map(rows.map(row => [row[R.player], row]));
+  for (const row of await bestRows(DB, mode, map, difficulty, rules, since)) {
+    const old = best.get(row[R.player]);
+    if (!old || old[R.id] === row[R.id] || betterRow(mode, row, old) < 0) best.set(row[R.player], row);
+  }
+  // 順位に入らない記録（別のマップ・途中終了など）で付けた名前も、ここで追いつく。
+  const { results } = await DB.prepare(`SELECT player, json_extract(json,'$.name') AS name FROM runs INDEXED BY runs_received
+    WHERE received_at >= ? AND json_extract(json,'$.name') IS NOT NULL ORDER BY received_at`).bind(since).all();
+  for (const { player, name } of results) { const row = best.get(player); if (row) row[R.name] = name; }
+  return [...best.values()];
+}
+const cacheWrite = (DB, key, map, gen, at, body) => DB.prepare(`INSERT INTO rank_cache (key, map, gen, at, body) VALUES (?,?,?,?,?)
+  ON CONFLICT(key) DO UPDATE SET gen = excluded.gen, at = excluded.at, body = excluded.body WHERE excluded.gen >= rank_cache.gen`)
+  .bind(key, map, gen, at, JSON.stringify(body)).run();
+// 返り値は順位の順に並んだ行（R の並び）。
+async function rankRows(env, mode, map, difficulty, rules) {
+  const key = rankKey(mode, map, difficulty, rules), started = Date.now();
+  let state;
   // Read the generation before computing: a run that lands while this computes raises the generation past the stored one,
-  // so the next request computes again (never a cached board that misses a stored run).
-  const gen = (await env.DB.prepare('SELECT COALESCE((SELECT gen FROM rank_gen WHERE map = ?), 0) AS gen').bind(map).first()).gen;
-  const snap = snapshotOf(await snapshotStatement(env.DB, mode, map, difficulty, rules).first());
+  // so the next request looks again (never a cached board that misses a stored run).
   try {
-    await env.DB.prepare(`INSERT INTO rank_cache (key, map, gen, at, body) VALUES (?,?,?,?,?)
-      ON CONFLICT(key) DO UPDATE SET gen = excluded.gen, at = excluded.at, body = excluded.body WHERE excluded.gen >= rank_cache.gen`)
-      .bind(key, map, gen, Date.now(), JSON.stringify(snap)).run();
-  } catch {}
-  return snap;
+    state = await env.DB.prepare('SELECT g.gen AS cur, c.body, c.at, c.gen FROM (SELECT COALESCE((SELECT gen FROM rank_gen WHERE map = ?), 0) AS gen) g LEFT JOIN rank_cache c ON c.key = ?').bind(map, key).first();
+  } catch { return placeRows(mode, await bestRows(env.DB, mode, map, difficulty, rules)); }
+  let rows = null, at = started;
+  if (state.body && started - state.at < RANK_CACHE_TTL) {
+    try {
+      const body = JSON.parse(state.body);
+      if (state.gen === state.cur) return body.rows;
+      rows = await mergeRows(env.DB, body.rows, mode, map, difficulty, rules, new Date(body.seen - RANK_OVERLAP).toISOString());
+      at = state.at;
+    } catch { rows = null; at = started; }
+  }
+  rows = placeRows(mode, rows || await bestRows(env.DB, mode, map, difficulty, rules));
+  try { await cacheWrite(env.DB, key, map, state.cur, at, { seen: started, rows }); } catch {}
+  return rows;
+}
+
+// 時間でだけ古くなる結果（クリア率・管理画面の集計）も同じ表にためる。workers.dev では Cloudflare の Cache API が
+// 効かず（12/22 に本番で確認：6 秒後の 2 回めも数え直していた）、Worker のメモリは台ごとに別で消えやすいため。
+async function timedResult(env, key, map, ttl, compute, fresh = false) {
+  if (!fresh) {
+    try {
+      const hit = await env.DB.prepare('SELECT body, at FROM rank_cache WHERE key = ?').bind(key).first();
+      if (hit && Date.now() - hit.at < ttl) return JSON.parse(hit.body);
+    } catch {}
+  }
+  const value = await compute();
+  if (value !== null) { try { await cacheWrite(env.DB, key, map, 0, Date.now(), value); } catch {} }
+  return value;
+}
+// 管理画面の集計（一覧・個別・概要）：同じ条件は 5 分ためる。`fresh=1` で数え直す。1 回で計測の全行を何度も読むため。
+// 認証の後だけで使う。全プレイの一覧（/admin/records）と再生は軽いので、ためない（届いた記録がすぐ見える）。
+const ADMIN_CACHE_TTL = 5 * 60 * 1000;
+async function cachedAdmin(env, cors, url, compute) {
+  const params = new URLSearchParams(url.searchParams), fresh = params.get('fresh') === '1';
+  params.delete('fresh'); params.sort();
+  let failed = null;
+  const value = await timedResult(env, `admin|${url.pathname}?${params}`, 'admin', ADMIN_CACHE_TTL, async () => {
+    try { await env.DB.prepare("DELETE FROM rank_cache WHERE map = 'admin' AND at < ?").bind(Date.now() - ADMIN_CACHE_TTL).run(); } catch {}
+    const response = await compute();
+    if (response.status !== 200) { failed = response; return null; }
+    return response.json();
+  }, fresh);
+  return failed || json(value, 200, { ...cors, 'cache-control': 'private, no-store' });
 }
 
 async function ranking(env, cors, url) {
@@ -339,14 +396,13 @@ async function ranking(env, cors, url) {
   const map = url.searchParams.get("map") || "old-town";
   if (!["old-town", "rock-canyon", "temple"].includes(map)) return json({ error: "bad_map" }, 400, cors);
   const me = (url.searchParams.get("me") || "").slice(0, 40);
-  const snap = await rankSnapshot(env, mode, map, difficulty, rules);
-  const own = me ? snap.all.find(r => r[0] === me) : null;
-  const mine = own ? { runId: own[1], pos: own[2], cleared: own[3], score: own[4], difficulty: own[5], stars: own[6], t: own[7], playedAt: own[8], receivedAt: own[9] } : null;
-  return json({ map, mode, difficulty: mode === 'clear' ? 'all' : difficulty, rules, total: snap.total,
-    me: mine ? publicTime(mine) : null,
-    top: snap.top.map(({ p, ...row }) => publicTime({ runId: row.runId, pos: row.pos, tag: row.tag, name: playerName.normalize(row.name) || null,
-      cleared: row.cleared, score: row.score, difficulty: row.difficulty, stars: row.stars, t: row.t, me: me && p === me ? 1 : 0, replayId: row.replayId,
-      countryCode: publicCountry(row.countryCode), playedAt: row.playedAt, receivedAt: row.receivedAt })) },
+  const rows = await rankRows(env, mode, map, difficulty, rules);
+  const view = row => ({ runId: row[R.id], pos: row[R.pos], cleared: row[R.cleared], score: row[R.score], difficulty: row[R.difficulty], stars: row[R.stars], t: row[R.t], playedAt: row[R.playedAt], receivedAt: row[R.receivedAt] });
+  const own = me ? rows.find(row => row[R.player] === me) : null;
+  return json({ map, mode, difficulty: mode === 'clear' ? 'all' : difficulty, rules, total: rows.length,
+    me: own ? publicTime(view(own)) : null,
+    top: rows.slice(0, RANKING_TOP).map(row => publicTime({ ...view(row), tag: row[R.player].slice(0, 4), name: playerName.normalize(row[R.name]) || null,
+      me: me && row[R.player] === me ? 1 : 0, replayId: row[R.replay] ? row[R.id] : null, countryCode: publicCountry(row[R.country]) })) },
     200, { ...cors, "cache-control": "no-store" });
 }
 
@@ -375,19 +431,19 @@ async function recent(env, cors, url) {
 // 1 人ごと＝順位対象の記録がその難易度にある端末のうち、1 回でも逃げ切った端末の割合（1 回ごとだと、同じ上手い人の
 // 繰り返しで上の難易度の率が上がる。12/20 の旧市街で超ベリーハード 18%＞ハード 13%）。挑戦した端末が
 // CLEAR_STATS_MIN 未満の難易度は、画面に率を出さない（ページ側が minPlayers を見る）。版ごとに数え直しになる。
-// 記録を全件読むので、Cloudflare の Cache で 1 時間ためる（ホームを開くたびに数えない）。
+// 順位対象の記録を全件読むので、D1 の rank_cache に 1 時間ためる（ホームを開くたびに数えない）。
 const CLEAR_STATS_MIN = 10, CLEAR_STATS_TTL = 3600;
 async function clearStats(env, cors, url) {
   const map = url.searchParams.get('map') || 'old-town';
   if (!['old-town', 'temple'].includes(map)) return json({ error: 'bad_map' }, 400, cors);
   const rules = url.searchParams.get('rules') || '';
   if (![rankedRules.version, rankedRules.templeVersion].includes(rules)) return json({ error: 'bad_rules' }, 400, cors);
-  const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const key = new Request(`${url.origin}/stats/clear?map=${map}&rules=${encodeURIComponent(rules)}`);
-  const hit = cache && await cache.match(key).catch(() => null);
-  if (hit) { const body = await hit.text(); return new Response(body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${CLEAR_STATS_TTL}`, ...cors } }); }
+  const body = await timedResult(env, `stats|${map}|${rules}`, 'stats', CLEAR_STATS_TTL * 1000, () => countClears(env.DB, map, rules));
+  return json(body, 200, { 'cache-control': `public, max-age=${CLEAR_STATS_TTL}`, ...cors });
+}
+async function countClears(DB, map, rules) {
   const ids = ['easy', 'normal', 'hard', ...Object.keys(rankedRules.separate)];
-  const rows = (await env.DB.prepare(`SELECT json_extract(json, '$.challenge.id') AS d, COUNT(DISTINCT player) AS players,
+  const rows = (await DB.prepare(`SELECT json_extract(json, '$.challenge.id') AS d, COUNT(DISTINCT player) AS players,
       COUNT(DISTINCT CASE WHEN reason = 'time' THEN player END) AS cleared
     FROM runs
     WHERE reason IN ('time','caught','fell') AND score IS NOT NULL AND (build IS NULL OR build NOT LIKE '%-dev')
@@ -398,9 +454,7 @@ async function clearStats(env, cors, url) {
     GROUP BY d`).bind(map, rules).all()).results;
   const difficulties = Object.fromEntries(ids.map(id => [id, { players: 0, cleared: 0 }]));
   for (const r of rows) if (difficulties[r.d]) difficulties[r.d] = { players: Number(r.players) || 0, cleared: Number(r.cleared) || 0 };
-  const body = JSON.stringify({ map, rules, minPlayers: CLEAR_STATS_MIN, countedAt: new Date().toISOString(), difficulties });
-  if (cache) await cache.put(key, new Response(body, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${CLEAR_STATS_TTL}` } })).catch(() => {});
-  return new Response(body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${CLEAR_STATS_TTL}`, ...cors } });
+  return { map, rules, minPlayers: CLEAR_STATS_MIN, countedAt: new Date().toISOString(), difficulties };
 }
 
 async function publicGhost(env, cors, url, id) {
@@ -414,7 +468,7 @@ async function publicGhost(env, cors, url, id) {
   if (!["old-town", "rock-canyon", "temple"].includes(map)) return json({ error: "bad_map" }, 400, cors);
   // Publish only the ranking's selected run and its movement. Full diagnostic
   // records, device IDs and settings remain administrator-only. Recorded-at time is public.
-  const ranked = (await rankSnapshot(env, mode, map, difficulty, rules)).all.some(r => r[1] === id && r[10]);
+  const ranked = (await rankRows(env, mode, map, difficulty, rules)).some(row => row[R.id] === id && row[R.replay]);
   if (!ranked) return json({ error: "not_found" }, 404, cors);
   const row = await env.DB.prepare("SELECT player, score, json, played_at AS playedAt, received_at AS receivedAt FROM runs WHERE id = ?").bind(id).first();
   if (!row) return json({ error: "not_found" }, 404, cors);

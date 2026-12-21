@@ -78,7 +78,7 @@ test('telemetry API validates, deduplicates, filters, preserves missing FPS and 
   env.OWNER_OVERVIEW_TOKEN = 'short';
   assert.equal((await request('/admin/overview',{headers:{Authorization:'Bearer short'}})).status,401);
   delete env.OWNER_OVERVIEW_TOKEN;
-  assert.equal((await (await admin('')).json()).summary.sessions,0);
+  assert.equal((await (await admin('')).json()).summary.sessions,0);   // 12/22：同じ条件は 5 分ためる（fresh=1 で数え直す）
   const boot=event('boot');assert.equal((await post(boot)).status,200);await post(boot);
   for(const name of ['home','start','retry'])assert.equal((await post(event(name,{run}))).status,200);
   const performance={frameCount:600,durationMs:10000,averageFps:60,below30Count:5,maxFrameMs:40,quality:'high',ratio:1.5,nativeRatio:2,width:1200,height:600,viewportWidth:800,viewportHeight:400};
@@ -97,7 +97,8 @@ test('telemetry API validates, deduplicates, filters, preserves missing FPS and 
   assert.equal((await post(event('start',{run,difficulty:'intro'}))).status,400,'intro is never sent');
   assert.equal((await request('/telemetry',{method:'POST',headers:{Origin:'https://wrong.invalid'},body:JSON.stringify(boot)})).status,403);
   assert.equal((await request('/telemetry',{method:'POST',body:'x'.repeat(17000)})).status,413);
-  const overview = await (await admin('')).json();
+  assert.equal((await (await admin('')).json()).summary.sessions,0,'the same query is reused for five minutes');
+  const overview = await (await admin('?fresh=1')).json();
   assert.equal(overview.summary.boots,1);assert.equal(overview.summary.starts,1);assert.equal(overview.summary.finishes,1);
   assert.equal(overview.performance.length,2);assert.equal(overview.performance.reduce((n,r)=>n+r.samples,0),2,'missing FPS is not a zero-valued sample');
   assert.deepEqual(overview.learn.map(r=>[r.stage,r.sessions]).sort(),[['complete.go',1],['parry',1]]);
