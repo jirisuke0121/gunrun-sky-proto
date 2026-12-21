@@ -179,3 +179,32 @@ test('beginner course sends only how far it got; errors carry a short cleaned de
   assert.equal(e.posts.at(-1).detail, 'Bad token at x.test/b.js # @cdn.y8.com/y8.min.js:3');
   e.on.unhandledrejection({ reason: new TypeError('no') }); assert.equal(e.posts.at(-1).detail, 'TypeError: no');
 });
+
+test('integrated GPUs start lighter, a slow run steps down once per run, a manual choice is never touched', () => {
+  const make = ({ gpu = 'NVIDIA GeForce GTX 1660', saved = {}, touch = false, ua = 'Windows', webdriver = false, size = [1920, 1080], dpr = 1 } = {}) => {
+    const values = new Map(Object.entries(saved)), renderer = { ratio: 0, shadowMap: { enabled: true }, domElement: { width: 1, height: 1 }, getPixelRatio() { return this.ratio; }, setPixelRatio(v) { this.ratio = v; },
+      getContext: () => ({ RENDERER: 1, getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 2 }), getParameter: () => gpu }) };
+    const context = { document: { body: { dataset: {} }, head: { append() {} }, createElement: () => ({}), getElementById: () => null, dispatchEvent() {} }, devicePixelRatio: dpr, innerWidth: size[0], innerHeight: size[1],
+      navigator: { userAgent: ua, webdriver }, location: { search: '' }, URLSearchParams, CustomEvent: class {}, matchMedia: q => ({ matches: q === '(pointer: coarse)' ? touch : true }),
+      localStorage: { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, v), removeItem: k => values.delete(k) } };
+    context.window = context; vm.runInNewContext(fs.readFileSync('render-quality.js', 'utf8'), context);
+    context.skyRenderQuality.attach({ U: { renderScale: 1 }, ue: { traverse() {} }, fo: { traverse() {} } }, { debug: { renderer } });
+    return { q: context.skyRenderQuality, values, renderer };
+  };
+  for (const [gpu, want] of [['ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'performance'], ['Intel(R) HD Graphics 400, or similar', 'performance'], ['Intel(R) HD Graphics, or similar', 'light'],
+    ['ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11)', 'light'], ['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11)', 'light'], ['ANGLE (AMD, AMD Radeon(TM) Vega 8 Graphics (0x000015D8))', 'light'],
+    ['ANGLE (AMD, AMD Radeon(TM) R5 Graphics (0x00001315))', 'performance'], ['ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638))', 'high'], ['ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF))', 'high'],
+    ['ANGLE (NVIDIA, NVIDIA GeForce GTX 1650)', 'high'], ['Apple GPU', 'high'], ['ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics)', 'high'], ['Brave', 'high']]) assert.equal(make({ gpu }).q.mode, want, gpu);
+  const uhd = make({ gpu: 'Intel(R) UHD Graphics 630' });
+  assert.equal(uhd.renderer.shadowMap.enabled, false); assert.ok(Math.abs(uhd.q.pixelRatio() - 2 / 3) < 1e-9, 'full HD is drawn at 1280x720');
+  assert.equal(make({ gpu: 'Intel(R) UHD Graphics 630', size: [1205, 678] }).q.pixelRatio(), 1, 'a small window keeps its own pixels');
+  const amd = make({ gpu: 'AMD Radeon(TM) Graphics' }); amd.q.beginRound(); assert.equal(amd.q.lower(), true); assert.equal(amd.renderer.shadowMap.enabled, true, 'never inside a run');
+  amd.q.finishRound(); amd.q.beginRound(); assert.equal(amd.renderer.shadowMap.enabled, false); assert.equal(amd.values.get('gunrun-render-auto-v1'), 'light'); assert.equal(amd.values.has('gunrun-render-quality-v1'), false);
+  assert.equal(amd.q.lower(), true); assert.equal(amd.q.mode, 'performance'); assert.ok(Math.abs(make({ gpu: 'Intel(R) HD Graphics 520' }).q.pixelRatio() - .5) < 1e-9 && make({ saved: { 'gunrun-render-quality-v1': 'performance' } }).q.pixelRatio() === .75, 'each step draws fewer pixels; a chosen 0.75x stays 0.75x'); assert.equal(amd.q.lower(), false, 'the floor');
+  assert.equal(make({ saved: { 'gunrun-render-auto-v1': 'light' } }).q.mode, 'light', 'remembered');
+  const own = make({ gpu: 'Intel(R) HD Graphics 520', saved: { 'gunrun-render-quality-v1': 'high' } }); assert.equal(own.q.mode, 'high'); assert.equal(own.q.lower(), false); assert.equal(own.q.automatic, false);
+  const picked = make({ gpu: 'Intel(R) HD Graphics 520' }); picked.q.select('high'); assert.equal(picked.q.lower(), false);
+  const pen = make({ gpu: 'Adreno (TM) 740', touch: true, ua: 'Linux; Android 14; SM-S928B', dpr: 3, size: [682, 320] }); assert.equal(pen.q.mode, 'phone', 'a pen phone gets no shadows'); assert.equal(pen.q.lower(), true); assert.equal(pen.q.pixelRatio(), 1); assert.equal(pen.q.lower(), false);
+  const iphone = make({ touch: true, ua: 'iPhone', dpr: 3 }); assert.equal(iphone.q.mode, 'phone'); assert.equal(iphone.q.automatic, false); assert.equal(iphone.q.lower(), false);
+  assert.equal(make({ gpu: 'Intel(R) HD Graphics 520', webdriver: true }).q.mode, 'high', 'the benches keep the full picture');
+});

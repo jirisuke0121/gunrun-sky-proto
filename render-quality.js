@@ -6,21 +6,69 @@
     // スマホ・タブレットの既定（2026-11-21）。高精細と同じ倍率で、影だけ省く。
     // 実機の連続4周（docs/PERF_HANDOFF_2026-11-21.md）：解像度を下げても重さは変わらず、影を切ると各周2〜3.5ms速く、30fps未満が3〜7%→1〜2%。
     phone: { name: '高精細・影なし（スマホ推奨）', cap: Infinity, shadows: false, shadowSize: null, description: '高精細と同じ細かさで、影だけを省きます。スマホで続けて遊んでも重くなりにくくします。' },
+    // 12/21（docs/PC_QUALITY_2026-12-21.md）：内蔵 GPU の PC の初期設定。影を省き（描画命令 −37%）、PC は 1280×720 相当の画素まで、タッチの端末は 1.0 倍まで。
+    light: { name: '軽め（影なし）', cap: Infinity, pixels: 1280 * 720, shadows: false, shadowSize: 512, description: '影を省き、大きな画面では3D描画の細かさを少し抑えます。文字と操作はそのままです。' },
     balanced: { name: '標準（1.0倍）', cap: 1, shadows: true, shadowSize: 1024, description: '表示上の1ピクセルを3D描画の1ピクセルとして描き、影を表示します。' },
     performance: { name: '軽量（0.75倍）', cap: .75, shadows: false, shadowSize: 512, description: '3D描画を0.75倍にし、影を省きます。文字と操作はそのままです。' },
     minimum: { name: '最軽量（0.5倍）', cap: .5, shadows: false, shadowSize: 512, description: '3D描画を0.5倍にし、影を省きます。文字と操作はそのままです。' },
   };
   // タッチが主の端末（スマホ・タブレット）は影なしの高精細を既定にする。保存済みの選択はそのまま使う。
-  const touchFirst = (() => { try { return matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; } catch { return false; } })();
-  const deviceDefault = touchFirst ? 'phone' : 'high';
-  let selected = deviceDefault, revision = 0, active = null, internals, game;
+  // 12/21：ペンの使える Android（Galaxy の S・A・Tab など）は「細いポインターもある」と答えるので、影ありの高精細になっていた。主のポインターだけで決める。
+  const touchFirst = (() => { try { return matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/.test(navigator.userAgent); } catch { return false; } })();
+  let deviceDefault = touchFirst ? 'phone' : 'high';
+  let selected = deviceDefault, revision = 0, active = null, internals, game, chosen = false;
   const originalShadowSizes = new WeakMap();
-  try { const saved = localStorage.getItem(storage); if (Object.hasOwn(presets, saved)) selected = saved; } catch {}
+  try { const saved = localStorage.getItem(storage); if (Object.hasOwn(presets, saved)) { selected = saved; chosen = true; } } catch {}
+  // ---- 自動で選ぶ（本人が設定で選んだ端末には触らない）----
+  // 初期設定は GPU の名前で決め、遊んだ結果が重ければ次のプレイから 1 段下げる（プレイ中は変えない・上げない）。
+  // iPhone は対象外（実機の測定で解像度は効かなかった。docs/PERF_HANDOFF_2026-11-21.md）。
+  const AUTO = 'gunrun-render-auto-v1';
+  const flag = (() => { try { return new URLSearchParams(location.search).get('autoQuality'); } catch { return null; } })();
+  const autoOn = () => !chosen && flag !== '0' && (flag === '1' || navigator.webdriver !== true) && !/iPhone|iPod/.test(navigator.userAgent || '');
+  // Y8 の実プレイ（12/19〜21、最高設定の平均コマ/秒）：Intel HD 23・UHD 34・Iris 36・Vega 43（55 を超えた人 0）／AMD Radeon Graphics 47・NVIDIA GTX 66。
+  function gpuDefault(name) {
+    if (touchFirst) return 'phone';
+    const n = String(name || '').replace(/\(TM\)|\(R\)/gi, '');
+    if (/SwiftShader|llvmpipe|softpipe|Basic Render/i.test(n)) return 'minimum';
+    if (/Intel/i.test(n) && /HD Graphics, or similar/i.test(n)) return 'light';   // Firefox は新しい物もまとめてこう答える
+    if (/Intel/i.test(n) && /(^|[^U])HD Graphics/i.test(n)) return 'performance';
+    if (/Radeon\s+(HD|R[2-7])\b(?!.*\bRX\b)/i.test(n)) return 'performance';
+    if (/Intel/i.test(n) && /UHD Graphics|Iris/i.test(n)) return 'light';
+    if (/Vega \d+ Graphics|Radeon 6\d0M/i.test(n)) return 'light';
+    return 'high';
+  }
+  const LOWER = { high: 'light', light: 'performance' };
+  function lower() {
+    if (!autoOn()) return false;
+    const next = touchFirst ? (selected === 'phone' ? 'light' : null) : LOWER[selected];
+    if (!next) return false;
+    selected = next; revision++;
+    try { localStorage.setItem(AUTO, selected); } catch {}
+    sync(); document.dispatchEvent(new CustomEvent('sky-render-quality-change'));
+    // 影を消すとシェーダーを組み直すので、次のランの出だしではなく、結果画面の間に済ませる。
+    if (typeof setTimeout === 'function') setTimeout(() => { if (!active) apply(); }, 1500);
+    return true;
+  }
+  function chooseByDevice() {
+    if (!autoOn()) return;
+    let kept = null; try { kept = localStorage.getItem(AUTO); } catch {}
+    try {
+      const gl = game.debug.renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
+      deviceDefault = gpuDefault(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    } catch {}
+    selected = Object.hasOwn(presets, kept) ? kept : deviceDefault;
+  }
   const nativeRatio = () => Math.min(2, devicePixelRatio || 1);
   const nativeScaled = id => presets[id].cap === Infinity; // 高精細と同じ「端末の倍率×従来の描画設定」
+  const limit = id => {
+    // 自動で「軽量」にした PC は 960×540 相当まで（0.75 倍だけだと、フル HD では「軽め」より画素が多くなる）。本人が選んだ「軽量」は 0.75 倍のまま。
+    const pixels = presets[id].pixels || (id === 'performance' && autoOn() ? 960 * 540 : 0);
+    if (!pixels) return Infinity;
+    return touchFirst ? 1 : Math.max(.5, Math.sqrt(pixels / Math.max(1, innerWidth * innerHeight)));
+  };
   const nextRatio = (scale = 1, native = nativeRatio()) => nativeScaled(selected)
-    ? Math.max(.25, native * (Number.isFinite(scale) ? scale : 1)) : presets[selected].cap;
-  const roundRatio = () => nativeScaled(active.mode) ? Math.max(.25, nativeRatio() * active.scale) : presets[active.mode].cap;
+    ? Math.min(limit(selected), Math.max(.25, native * (Number.isFinite(scale) ? scale : 1))) : Math.min(limit(selected), presets[selected].cap);
+  const roundRatio = () => nativeScaled(active.mode) ? Math.min(limit(active.mode), Math.max(.25, nativeRatio() * active.scale)) : Math.min(limit(active.mode), presets[active.mode].cap);
   const pixelRatio = (scale = 1, native = nativeRatio()) => active ? roundRatio() : nextRatio(scale, native);
   function sync() {
     document.body.dataset.skyRenderQuality = selected;
@@ -61,7 +109,7 @@
   }
   function select(id) {
     if (!Object.hasOwn(presets, id)) return;
-    selected = id;
+    selected = id; chosen = true;
     revision++;
     try { localStorage.setItem(storage, selected); } catch {}
     if (!active) apply();
@@ -79,7 +127,8 @@
     box.append(label, selectElement, note); return box;
   }
   window.skyRenderQuality = {
-    presets, pixelRatio, apply, select, deviceDefault,
+    presets, pixelRatio, apply, select, lower, gpuDefault,
+    get deviceDefault() { return deviceDefault; }, get automatic() { return autoOn(); },
     get mode() { return selected; },
     get revision() { return revision; },
     beginRound() {
@@ -98,13 +147,13 @@
         buffer: renderer ? [renderer.domElement.width, renderer.domElement.height] : null, shadows: renderer?.shadowMap.enabled ?? presets[selected].shadows };
     },
     attach(s, g) {
-      if (game) return; internals = s; game = g;
+      if (game) return; internals = s; game = g; chooseByDevice();
       const style = document.createElement('style');
       style.textContent = '.sky-quality-control{padding:12px;margin:12px 0;border:1px solid #75684e55;border-radius:10px}.sky-quality-control label{font-weight:700;margin-right:12px}.sky-quality-control select{font:inherit;color:inherit;background:var(--paper,#efe6d0);padding:7px;border:1px solid #75684e77;border-radius:6px}.sky-quality-control .note{margin:8px 0 0;font-size:12px;line-height:1.5}';
       document.head.append(style);
       document.getElementById('challengeDifficulty')?.closest('.challenge-select')?.before(control('homeRenderQuality', '描画品質'));
       document.getElementById('setGrid')?.before(control('settingsRenderQuality', '描画品質（設定）'));
-      document.getElementById('bReset')?.addEventListener('click', () => { select(deviceDefault); window.skyFoundation?.resetQualityCheck(); });
+      document.getElementById('bReset')?.addEventListener('click', () => { select(deviceDefault); chosen = false; try { localStorage.removeItem(storage); localStorage.removeItem(AUTO); } catch {} window.skyFoundation?.resetQualityCheck(); });
       apply(); sync();
     },
   };

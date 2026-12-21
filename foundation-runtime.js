@@ -5,7 +5,7 @@ import { collectEnvironment } from './environment-profile.js?v=20261102-environm
 
 // Independent of result/ghost delivery. No requests or failures block gameplay.
 // 変更を公開したら日付を直す（12/21 まで 11/02 のままで、どの版の記録か分からなかった）。Y8 の zip は make_release_zip.py が「-y8-コミット」を付ける。
-const BUILD = '2026-12-21';
+const BUILD = '2026-12-22';
 const endpoint = 'https://gunrun-runs.jirisuke0121.workers.dev/telemetry';
 const session = randomUUID();
 let game, publicGame, round = null, finished = null, starts = 0, errors = 0;
@@ -49,23 +49,28 @@ function send(event, extra = {}) {
 function qualitySnapshot() {
   const snapshot = window.skyRenderQuality?.snapshot();
   // 'phone'（スマホ既定・影なし）は、Workerの受け付ける値を変えずに送るため 'high' として送る。影なしは shadows:false で分かる。
-  return snapshot ? { quality: snapshot.mode === 'phone' ? 'high' : snapshot.mode, ratio: snapshot.pixelRatio, nativeRatio: snapshot.nativePixelRatio,
+  // 'light'（影なし・画素の上限つき）は 'balanced' として送る（shadows:false の balanced はこれだけ）。
+  return snapshot ? { quality: snapshot.mode === 'phone' ? 'high' : snapshot.mode === 'light' ? 'balanced' : snapshot.mode, ratio: snapshot.pixelRatio, nativeRatio: snapshot.nativePixelRatio,
     width: snapshot.buffer?.[0] ?? null, height: snapshot.buffer?.[1] ?? null,
     viewportWidth: publicGame?.debug.renderer.domElement.clientWidth || innerWidth,
     viewportHeight: publicGame?.debug.renderer.domElement.clientHeight || innerHeight, shadows: snapshot.shadows } : null;
 }
 function finishRound(reason) {
   if (!round) return;
-  const value = round; round = null;
+  const value = round; round = null; let stepDown = false;
   finished = value.metrics.snapshot();
   if (finished) finished = { ...finished, ...qualitySnapshot() };
   send('finish', { run: value.id, difficulty: value.difficulty, reason, performance: finished });
   const quality = window.skyRenderQuality;
-  if (!qualityChecked && !value.excluded && (value.quality === 'high' || value.quality === 'phone') && quality?.revision === value.revision) {
+  // 12/21：自動で選んでいる端末は、重ければ聞かずに次のプレイから 1 段下げる（前はホームに戻った人にだけ聞いていて、ほとんど届かなかった）。
+  if (window.skyRenderQuality?.automatic) {
+    if (!value.excluded && value.monitor.shouldReduce && quality?.revision === value.revision) stepDown = true;
+  } else if (!qualityChecked && !value.excluded && (value.quality === 'high' || value.quality === 'phone') && quality?.revision === value.revision) {
     if (value.monitor.shouldReduce) suggestion = { revision: value.revision };
     else if (value.monitor.evaluated) markQualityChecked();
   }
   quality?.finishRound();
+  if (stepDown) quality.lower();
 }
 function markQualityChecked() {
   qualityChecked = true;

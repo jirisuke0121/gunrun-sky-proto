@@ -611,3 +611,5 @@ SPが貯まった。スキルを解放すると、次の夜が少し楽になる
 窓台へ跳ぶと、自動でぶら下がる	Jump at a windowsill to hang from it automatically
 ジャンプで次の取っ手へ、止まらず登る	Jump to the next hold and keep climbing
 追手も登ってくる。上まで登り切る	Chasers climb too. Get all the way to the top
+軽め（影なし）	Lighter (no shadows)
+影を省き、大きな画面では3D描画の細かさを少し抑えます。文字と操作はそのままです。	No shadows, and slightly less 3D detail on large screens. Text and controls stay the same.

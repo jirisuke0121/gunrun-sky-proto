@@ -1,0 +1,2 @@
+1251 Daha hafif (gölgesiz)
+1252 Gölge yok, büyük ekranlarda 3B ayrıntısı biraz azalır. Metin ve kontroller aynı kalır.

@@ -1,0 +1,2 @@
+1251 Mais leve (sem sombras)
+1252 Sem sombras e com um pouco menos de detalhe 3D em telas grandes. Texto e controles não mudam.

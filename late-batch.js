@@ -4,7 +4,7 @@
 // skyStaticBatch are merged per material and 32 m cell, like the rest of the town (world-batching.js).
 // Only the picture is touched: these markers have no collision and nothing moves or recolours them.
 // ?lateBatch=0 turns it off (also off with ?nomerge=1, like the first merge).
-import { mergeStaticMaterialGroups } from './world-batching.js?v=20261129-perf-v1';
+import { mergeStaticMaterialGroups } from './world-batching.js?v=20261221-coplanar-v1';
 (() => {
   const query = new URLSearchParams(location.search);
   if (query.get('lateBatch') === '0' || query.get('nomerge') === '1') { window.skyLateBatch = { enabled: false }; return; }

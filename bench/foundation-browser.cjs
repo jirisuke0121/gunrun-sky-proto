@@ -86,7 +86,7 @@ fs.mkdirSync(out,{recursive:true});
   await englishPage.goto(base+'/index.html');await englishPage.waitForFunction(()=>window.skyStartReadiness?.ready&&document.documentElement.lang==='en');
   assert.equal(await englishPage.locator('#homeMore').isVisible(),false);
   await englishPage.waitForFunction(()=>document.getElementById('homeRenderQuality').textContent.includes('Minimum (0.5×)'));
-  assert.deepEqual(await englishPage.locator('#homeRenderQuality option').allTextContents(),['Original detail','High detail, no shadows (phone)','Standard (1.0×)','Light (0.75×)','Minimum (0.5×)']);
+  assert.deepEqual(await englishPage.locator('#homeRenderQuality option').allTextContents(),['Original detail','High detail, no shadows (phone)','Lighter (no shadows)','Standard (1.0×)','Light (0.75×)','Minimum (0.5×)']);
   assert.doesNotMatch(await englishPage.locator('#homeRenderQualityDescription').innerText(),/[\u3040-\u30ff\u4e00-\u9fff]/);await english.close();
   const session=crypto.randomUUID(),run=crypto.randomUUID();
   const seed=async(event,extra={})=>{const r=await fetch(base+'/telemetry',{method:'POST',body:JSON.stringify({v:1,id:crypto.randomUUID(),session,event,build:'browser-fixture',map:'old-town',source:'github',device:'desktop',difficulty:'normal',run,...extra})});assert.equal(r.status,200)};
