@@ -63,16 +63,18 @@ for(const touch of [false,true]){
   }
   function runPursuit(seed){
    const traversal=run('north-corner',{seed,enemies:[[5,4,-16]]}),start=g.GAME.t,life=c.life;
-   let near=null,firstDamage=null,dropFrames=0,blockedDropFrames=0;
+   let near=null,firstDamage=null,dropFrames=0,blockedDropFrames=0,topY=null,lowY=Infinity,blockedFrames=0;
    for(let i=0;i<30*120&&!g.GAME.over;i++){
     g.advance(dt);const enemy=g.zombies[0];
+    // 2026-12-21（zombie-footing.js）：縁で足踏みしなくなり、飛び降りずに東の階段を駆け下りる回がある。どちらでもよいが、壁や床に体が入らないこと。
+    if(enemy){topY??=enemy.pos.y;lowY=Math.min(lowY,enemy.pos.y);if(!g.freeAt(enemy.pos.x,enemy.pos.y+.015,enemy.pos.z,enemy.r*.95,enemy.h))blockedFrames++;}
     // A pursuer can now choose a checked higher descent instead of the old
     // fixed drop link. Both must descend in real space without penetration.
     if(enemy?.act&&['drop','jumpdown'].includes(enemy.act.kind)&&enemy.act.ty<enemy.act.sy){dropFrames++;if(!g.freeAt(enemy.pos.x,enemy.pos.y+.015,enemy.pos.z,enemy.r,enemy.h))blockedDropFrames++;}
     if(near===null&&enemy&&Math.abs(enemy.pos.y-c.pos.y)<1.2&&Math.hypot(enemy.pos.x-c.pos.x,enemy.pos.z-c.pos.z)<1.5)near=g.GAME.t-start;
     if(firstDamage===null&&c.life<life)firstDamage=g.GAME.t-start;
    }
-   return{seed,landed:traversal.landed,near,firstDamage,dropFrames,blockedDropFrames};
+   return{seed,landed:traversal.landed,near,firstDamage,dropFrames,blockedDropFrames,descended:topY-lowY,blockedFrames};
   }
   g.cam(0);g.frameOnce(0);
   return{touch,rows,recovery,pursuit,gl:g.debug.renderer.getContext().getError()};
@@ -80,7 +82,7 @@ for(const touch of [false,true]){
  results.push(result);fs.writeFileSync(out+'/results.json',JSON.stringify({results},null,2));await page.screenshot({path:`${out}/${touch?'touch':'desktop'}.png`});
  assert.deepEqual(errors,[]);assert.equal(result.gl,0);for(const r of result.rows){assert.ok(r.landed,JSON.stringify({touch,id:r.id,opts:r.opts,end:r.end,bars:r.bars}));assert.equal(r.lifeAfter,r.lifeBefore);assert.ok(r.yawDrift<1e-7);}
  assert.ok(result.recovery.recovered&&result.recovery.recoveryWalk,JSON.stringify(result.recovery));assert.equal(result.recovery.walkLife,result.recovery.lifeBefore);
- for(const r of result.pursuit){assert.ok(r.landed&&r.near>=3&&r.firstDamage<20,JSON.stringify(r));assert.ok(r.dropFrames>0);assert.equal(r.blockedDropFrames,0,JSON.stringify(r));}
+ for(const r of result.pursuit){assert.ok(r.landed&&r.near>=3&&r.firstDamage<20,JSON.stringify(r));assert.ok(r.dropFrames>0||r.descended>3&&r.blockedFrames===0,JSON.stringify(r));assert.equal(r.blockedDropFrames,0,JSON.stringify(r));}
  console.log(`PASS parkour flow ${touch?'touch':'desktop'}: ${result.rows.length} cue/entry cases, drop → lower stairs → ground, three seeded pursuers return after a respite`);await ctx.close();
 }
 }finally{await browser?.close();server?.kill();}})().catch(e=>{console.error(e);process.exitCode=1;});
