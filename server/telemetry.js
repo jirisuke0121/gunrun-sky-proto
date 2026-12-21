@@ -1,7 +1,9 @@
 import playerName from '../player-name.js';
 import { telemetryRange } from './telemetry-range.js';
 import { originAllowed } from './origins.js';
-const EVENTS = new Set(['boot', 'home', 'start', 'finish', 'retry', 'error']);
+const EVENTS = new Set(['boot', 'home', 'start', 'finish', 'retry', 'error', 'learn']);
+// 入門コースで、いた段階（'parry'）と離れ方（'.go' 本番へ・'.skip' 練習を終えて本番へ・なし＝閉じた／ほかのアプリへ）。reason の列に入れる。
+const LEARN = /^[a-z0-9-]{1,24}(?:\.(?:go|skip))?$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const QUALITIES = new Set(['auto', 'performance', 'balanced', 'high', 'minimum']);
 const number = (value, min, max) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
@@ -37,6 +39,9 @@ export function validateTelemetry(a) {
   if (['start', 'finish', 'retry'].includes(a.event) && !UUID.test(a.run)) return null;
   if (a.event === 'finish' && !['time', 'caught', 'fell', 'quit'].includes(a.reason)) return null;
   if (a.event === 'error' && !['javascript', 'resource', 'promise'].includes(a.error)) return null;
+  if (a.event === 'learn' && (a.map !== 'rock-canyon' || typeof a.reason !== 'string' || !LEARN.test(a.reason))) return null;
+  // エラーの短い内容（任意。古い版は送らない）も reason の列へ。
+  if (a.detail != null && (typeof a.detail !== 'string' || a.detail.length > 120 || /[\u0000-\u001f\u007f]/.test(a.detail))) return null;
   const environment = validateEnvironment(a.environment);
   if (!environment) return null;
   let performance = null;
@@ -54,7 +59,7 @@ export function validateTelemetry(a) {
   }
   return { id: a.id, session: a.session, event: a.event, build: a.build, map: a.map, source: a.source,
     device: a.device, difficulty: a.difficulty, run: a.run ?? null,
-    reason: a.event === 'finish' ? a.reason : null, error: a.event === 'error' ? a.error : null, performance, environment, player:a.player || null, name:playerName.normalize(a.name) || null };
+    reason: a.event === 'finish' || a.event === 'learn' ? a.reason : a.event === 'error' ? a.detail || null : null, error: a.event === 'error' ? a.error : null, performance, environment, player:a.player || null, name:playerName.normalize(a.name) || null };
 }
 
 export async function receiveTelemetry(req, env, cors, origin, allowed) {
@@ -118,9 +123,9 @@ export async function telemetryOverview(env, cors, url) {
   const quality = url.searchParams.get('quality');
   if (quality) { if (!QUALITIES.has(quality)) return response({ error: 'bad_filter' }, 400, cors); filters.push("json_extract(performance,'$.quality') = ?"); args.push(quality); }
   const where = `${timeWhere}${filters.length ? ' AND ' + filters.join(' AND ') : ''}`;
-  // Seven different panels keep their indexed SQL; D1 executes them as one
-  // read-only batch/snapshot, without seven separate network round trips.
-  const [summaryRows, performance, errors, options, countries, environments, environmentOptions] = await env.DB.batch([
+  // Eight different panels keep their indexed SQL; D1 executes them as one
+  // read-only batch/snapshot, without eight separate network round trips.
+  const [summaryRows, performance, errors, options, countries, environments, environmentOptions, learn] = await env.DB.batch([
     env.DB.prepare(`SELECT COUNT(DISTINCT e.session) AS sessions,
       COUNT(DISTINCT CASE WHEN event = 'boot' THEN e.session END) AS boots,
       COUNT(DISTINCT CASE WHEN event = 'home' THEN e.session END) AS homes,
@@ -140,8 +145,8 @@ export async function telemetryOverview(env, cors, url) {
       SUM(CASE WHEN reason = 'quit' THEN 1 ELSE 0 END) AS interrupted
       ${from} WHERE ${where} AND event = 'finish' AND performance IS NOT NULL
       GROUP BY build,map,source,device,difficulty,quality,ratio,width,height,shadows ORDER BY samples DESC LIMIT 201`).bind(...args),
-    env.DB.prepare(`SELECT build,map,device,error,COUNT(*) AS count ${from}
-      WHERE ${where} AND event = 'error' GROUP BY build,map,device,error ORDER BY count DESC LIMIT 101`).bind(...args),
+    env.DB.prepare(`SELECT build,map,device,error,reason AS detail,COUNT(*) AS count ${from}
+      WHERE ${where} AND event = 'error' GROUP BY build,map,device,error,detail ORDER BY count DESC LIMIT 101`).bind(...args),
     env.DB.prepare(`SELECT DISTINCT e.build FROM telemetry_events e WHERE ${timeWhere} ORDER BY build LIMIT 101`).bind(...timeArgs),
     env.DB.prepare(`SELECT v.country,COUNT(DISTINCT e.session) AS sessions,
       COUNT(DISTINCT CASE WHEN event='start' THEN run END) AS starts,
@@ -165,10 +170,12 @@ export async function telemetryOverview(env, cors, url) {
       json_extract(v.environment,'$.os') AS os,json_extract(v.environment,'$.browser') AS browser,
       json_extract(v.environment,'$.cores') AS cores,json_extract(v.environment,'$.memoryGb') AS memoryGb,
       json_extract(v.environment,'$.model') AS model ${from} WHERE ${timeWhere} ORDER BY country LIMIT 301`).bind(...timeArgs),
+    env.DB.prepare(`SELECT e.reason AS stage,COUNT(DISTINCT e.session) AS sessions ${from}
+      WHERE ${where} AND event = 'learn' GROUP BY stage ORDER BY sessions DESC LIMIT 60`).bind(...args),
   ]);
   const summary = summaryRows.results[0];
   return response({ days:range.days ?? null, range, generatedAt: new Date().toISOString(), summary, performance: performance.results.slice(0, 200),
-    errors: errors.results.slice(0, 100), builds: options.results.slice(0, 100).map(r => r.build),
+    learn: learn.results, errors: errors.results.slice(0, 100), builds: options.results.slice(0, 100).map(r => r.build),
     countries:countries.results.slice(0,100), environments:environments.results.slice(0,200),
     environmentOptions:environmentOptions.results.slice(0,300),
     truncated: performance.results.length > 200 || errors.results.length > 100 || options.results.length > 100 || countries.results.length > 100 || environments.results.length > 200 || environmentOptions.results.length > 300,

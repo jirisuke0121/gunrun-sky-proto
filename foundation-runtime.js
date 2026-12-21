@@ -4,7 +4,8 @@ import { createFrameMetrics } from './foundation-metrics.js?v=20261101-foundatio
 import { collectEnvironment } from './environment-profile.js?v=20261102-environment-v1';
 
 // Independent of result/ghost delivery. No requests or failures block gameplay.
-const BUILD = '2026-11-02-players-v1';
+// 変更を公開したら日付を直す（12/21 まで 11/02 のままで、どの版の記録か分からなかった）。Y8 の zip は make_release_zip.py が「-y8-コミット」を付ける。
+const BUILD = '2026-12-21';
 const endpoint = 'https://gunrun-runs.jirisuke0121.workers.dev/telemetry';
 const session = randomUUID();
 let game, publicGame, round = null, finished = null, starts = 0, errors = 0;
@@ -21,10 +22,14 @@ const source = /(^|[ .])(?:y8\.com|y8games\.com)(?:$| )/.test(host) ? 'y8' : loc
 const ua = navigator.userAgent;
 const device = /iPhone|iPod/.test(ua) ? 'iphone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ipad' : /Android/.test(ua) ? 'android' : 'desktop';
 const environment = collectEnvironment(navigator, window.screen, window.devicePixelRatio);
+// 12/21：入門コースは「どこまで進んだか」だけを送る（docs/FUNNEL_2026-12-21.md）。プレイ記録・操作は今までどおり送らない。
+const learning = location.pathname.endsWith('canyon.html') && search.has('learn');
+const stored = () => { try { return JSON.parse(localStorage.getItem('gunrun-sky-proto-v1') || '{}').sendLog !== false; } catch { return true; } };
 function allowed() {
+  if (learning) return !dev && !window.skyDevMode && navigator.webdriver !== true && stored();
   if (window.skyOwnerReplay || dev || window.skyDevMode || window.skyPracticeMode || window.skyChallenge?.debug || window.skyHumanView?.firstPersonRun || game?.z.mission) return false;
   if (game) return game.U.sendLog === true;
-  try { return JSON.parse(localStorage.getItem('gunrun-sky-proto-v1') || '{}').sendLog !== false; } catch { return true; }
+  return stored();
 }
 let playerId;
 function player() {
@@ -111,15 +116,31 @@ window.skyFoundation = {
     if (mode === 'pause') { round?.metrics.sample(NaN, false); round?.monitor.sample(NaN, false, false); }
   },
   finishRound,
+  learn: exit => sendLearn(exit),
   resetQualityCheck() { qualityChecked = false; suggestion = null; try { localStorage.removeItem(CHECK_KEY); } catch {} },
   performance() { return finished ? { ...finished } : null; },
 };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { round?.metrics.sample(NaN, false); round?.monitor.sample(NaN, false, false); }
+  if (document.hidden) { round?.metrics.sample(NaN, false); round?.monitor.sample(NaN, false, false); sendLearn(); }
 });
 addEventListener('blur', () => { round?.metrics.sample(NaN, false); round?.monitor.sample(NaN, false, false); });
-addEventListener('pagehide', () => finishRound('quit'));
-function reportError(kind) { if (errors++ < 5) send('error', { error: kind, run: round?.id ?? null }); }
-addEventListener('error', event => reportError(event.target === window ? 'javascript' : 'resource'), true);
-addEventListener('unhandledrejection', () => reportError('promise'));
+addEventListener('pagehide', () => { finishRound('quit'); sendLearn(); });
+// 入門を離れる（閉じる・ほかのアプリへ・本番へ・スキップ）ときに、いた段階を 1 行だけ送る。戻って先へ進んだら、また 1 行。
+let learnSent = '';
+function sendLearn(exit) {
+  if (!learning || learnSent === 'left') return;
+  const stage = String(document.body?.dataset.learnStage || 'loading').toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 24);
+  if (!exit && stage === learnSent) return;
+  learnSent = exit ? 'left' : stage;
+  send('learn', { reason: exit ? stage + '.' + exit : stage });
+}
+// エラーは種類と、短い内容（URL の ? 以降と、長い数字・ID は落とす。120 字まで）。前は種類だけで、Y8 の javascript エラーの正体が分からなかった。
+const file = url => { try { const u = new URL(url, location.href); return (u.host === location.host ? '' : u.host) + '/' + u.pathname.split('/').pop(); } catch { return ''; } };
+const brief = text => String(text ?? '').replace(/https?:\/\/[^\s'")]+/g, file).replace(/[0-9a-f]{12,}|\d{6,}/gi, '#').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 120);
+function reportError(kind, detail) { if (errors++ < 5) send('error', { error: kind, run: round?.id ?? null, detail: brief(detail) || null }); }
+addEventListener('error', event => {
+  const own = event.target === window;
+  reportError(own ? 'javascript' : 'resource', own ? `${event.message || 'error'} @${file(event.filename || '')}:${event.lineno || 0}` : `${event.target?.tagName || ''} ${event.target?.src || event.target?.href || ''}`);
+}, true);
+addEventListener('unhandledrejection', event => { const r = event.reason; reportError('promise', r?.message ? `${r.name || 'Error'}: ${r.message}` : typeof r === 'string' ? r : typeof r); });
 send('boot');

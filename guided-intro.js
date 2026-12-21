@@ -94,10 +94,10 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
    document.dispatchEvent(new CustomEvent('sky-learn-stage',{detail:{id:current.id,index:i}}));
  }
  function finish() {
-   if (finished) return; finished=true;
+   if (finished) return; finished=true; window.skyFoundation?.learn?.(completing?'go':'skip');
    storage.set('gunrun-guided-intro-v1','complete'); storage.set('gunrun-onboarding-v1',JSON.stringify({phase:'complete',at:new Date().toISOString()}));
    const u = new URL('index.html',location.href); // 12/06: the canyon map is gone; the course always returns to the old town
-   u.search=new URLSearchParams({learned:'1',camera:window.skyFollowCamera.mode,controlpick:'0',lang:window.skyI18n?.pref||(en()?'en':'ja'),});
+   u.search=new URLSearchParams({learned:'1',camera:window.skyFollowCamera.mode,controlpick:'0',lang:window.skyI18n?.pref||(en()?'en':'ja'),go:'1'}); // 12/21: go = the run starts by itself behind the loading cover (home-focus.js), no home in between
    location.assign(carryTrial(u).href);
  }
  function complete() {

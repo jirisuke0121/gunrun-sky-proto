@@ -51,6 +51,8 @@ jobs:
         run: node bench/zombie-search-browser.cjs
       - name: Pursuit onto the reported five-meter wall
         run: node bench/zombie-wall-approach-browser.cjs
+      - name: A bite against a wall never throws a chaser onto the roof
+        run: node bench/bite-wall-browser.cjs
       - name: Shortcuts and moving-player pursuit in both maps
         run: node bench/zombie-routing-browser.cjs
       - name: Path search matches a plain search on both real maps

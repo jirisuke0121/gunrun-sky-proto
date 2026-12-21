@@ -66,7 +66,8 @@ get('ownerForm').addEventListener('submit', async event => {
     rows(get('performanceRows'), data.performance, r => [r.build, `${label(r.map)} / ${label(r.difficulty)}`,
       `${label(r.source)} / ${label(r.device)}`, `${label(r.quality)} ${r.ratio}倍 / ${r.width}×${r.height} / 影${r.shadows==null?'不明':r.shadows?'あり':'なし'}`,
       r.samples, Number(r.averageFps).toFixed(1), `${(r.below30Ratio * 100).toFixed(1)}%`, r.interrupted], 8);
-    rows(get('errorRows'), data.errors, r => [r.build, label(r.map), label(r.device), label(r.error), r.count], 5);
+    if (get('learnRows')) rows(get('learnRows'), data.learn || [], r => [r.stage, r.sessions], 2);
+    rows(get('errorRows'), data.errors, r => [r.build, label(r.map), label(r.device), label(r.error) + (r.detail ? '：' + r.detail : ''), r.count], 5);
     rows(get('countryRows'),data.countries||[],r=>[country(r.country),r.sessions,r.starts,r.finishes,r.samples,fps(r.averageFps)],6);
     rows(get('environmentRows'),data.environments||[],r=>[`${country(r.country)} / ${label(r.device)}`,
       `${label(r.os)} ${r.osVersion||''} / ${label(r.browser)} ${r.browserVersion||''}`,r.model||'不明',

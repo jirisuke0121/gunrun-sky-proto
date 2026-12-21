@@ -86,6 +86,13 @@ test('telemetry API validates, deduplicates, filters, preserves missing FPS and 
   await post(event('finish',{run:crypto.randomUUID(),reason:'quit',performance:null}));
   await post(event('finish',{session:crypto.randomUUID(),run:crypto.randomUUID(),map:'rock-canyon',device:'android',reason:'quit',performance:{...performance,averageFps:30,durationMs:20000}}));
   await post(event('error',{error:'javascript',stack:'private text must be dropped'}));
+  // 12/21：入門の到達段階とエラーの短い内容（reason の列。表の形は変えない）
+  const learner = crypto.randomUUID();
+  assert.equal((await post(event('learn',{session:learner,map:'rock-canyon',reason:'parry'}))).status,200);
+  assert.equal((await post(event('learn',{session:learner,map:'rock-canyon',reason:'complete.go'}))).status,200);
+  for (const bad of [{map:'old-town',reason:'parry'},{map:'rock-canyon'},{map:'rock-canyon',reason:'<b>'},{map:'rock-canyon',reason:'x'.repeat(40)}]) assert.equal((await post(event('learn',bad))).status,400);
+  assert.equal((await post(event('error',{map:'temple',error:'promise',detail:'TypeError: x @/a.js:1'}))).status,200);
+  assert.equal((await post(event('error',{error:'promise',detail:'x'.repeat(121)}))).status,400);
   assert.equal((await post(event('finish',{run,reason:'time',performance:{...performance,averageFps:999}}))).status,400);
   assert.equal((await post(event('start',{run,difficulty:'intro'}))).status,400,'intro is never sent');
   assert.equal((await request('/telemetry',{method:'POST',headers:{Origin:'https://wrong.invalid'},body:JSON.stringify(boot)})).status,403);
@@ -93,6 +100,9 @@ test('telemetry API validates, deduplicates, filters, preserves missing FPS and 
   const overview = await (await admin('')).json();
   assert.equal(overview.summary.boots,1);assert.equal(overview.summary.starts,1);assert.equal(overview.summary.finishes,1);
   assert.equal(overview.performance.length,2);assert.equal(overview.performance.reduce((n,r)=>n+r.samples,0),2,'missing FPS is not a zero-valued sample');
+  assert.deepEqual(overview.learn.map(r=>[r.stage,r.sessions]).sort(),[['complete.go',1],['parry',1]]);
+  assert.equal(overview.errors.find(r=>r.map==='temple').detail,'TypeError: x @/a.js:1');
+  assert.equal(overview.errors.find(r=>r.map==='old-town').detail,null);
   assert.equal(overview.errors[0].count,1);assert.ok(!JSON.stringify(overview).includes(session));assert.ok(!JSON.stringify(overview).includes('private text'));
   const filtered = await (await admin('?map=rock-canyon&device=android')).json();assert.equal(filtered.performance.length,1);assert.equal(filtered.performance[0].averageFps,30);
   assert.equal((await (await admin('?quality=high')).json()).summary.starts,0,'quality filter explicitly targets measured finish events');
@@ -146,4 +156,26 @@ test('home-only quality guidance respects consent, decline and manual changes', 
   const practice=runtime({practice:true});practice.feed(40);practice.api.finishRound('time');practice.api.modeChanged('menu');assert.equal(practice.dialogs.length,0);assert.equal(practice.posts.length,0);
   const developer=runtime({developer:true});developer.feed(40);developer.api.finishRound('time');developer.api.modeChanged('menu');assert.equal(developer.dialogs.length,0);assert.equal(developer.posts.length,0,'developer tuning never contaminates public metrics');
   assert.equal(accept.posts.filter(p=>p.event==='finish').length,1);
+});
+
+test('beginner course sends only how far it got; errors carry a short cleaned detail', () => {
+  const run = ({ search = '?learn=1', path = '/canyon.html', optOut = false, webdriver = false } = {}) => {
+    const posts = [], on = {}, docOn = {};
+    const context = { createFrameMetrics() {}, createAutoResolutionMonitor() {}, collectEnvironment: () => ({}), randomUUID: () => crypto.randomUUID(), crypto,
+      location: { hostname: 'jirisuke0121.github.io', host: 'jirisuke0121.github.io', href: 'https://jirisuke0121.github.io' + path + search, pathname: path, search },
+      navigator: { userAgent: 'fixture', maxTouchPoints: 0, webdriver }, URL, URLSearchParams,
+      localStorage: { getItem: k => k === 'gunrun-sky-proto-v1' && optOut ? '{"sendLog":false}' : null, setItem() {} },
+      document: { hidden: false, referrer: '', body: { dataset: {} }, addEventListener: (t, f) => { docOn[t] = f; } },
+      fetch: async (u, o) => { posts.push(JSON.parse(o.body)); return Response.json({}); }, skyPracticeMode: path === '/canyon.html', skyGuidedMode: path === '/canyon.html', addEventListener: (t, f) => { on[t] = f; } };
+    context.window = context; vm.runInNewContext(fs.readFileSync('foundation-runtime.js', 'utf8').replace(/^import .*\n/gm, ''), context);
+    return { posts, on, docOn, context, api: context.skyFoundation };
+  };
+  const a = run(); a.api.attach({ U: { sendLog: false }, z: {} }, {});
+  a.context.document.body.dataset.learnStage = 'parry'; a.context.document.hidden = true; a.docOn.visibilitychange(); a.docOn.visibilitychange();
+  a.context.document.body.dataset.learnStage = 'complete'; a.api.learn('go'); a.on.pagehide();
+  assert.deepEqual(a.posts.map(p => p.event + (p.reason ? ':' + p.reason : '')), ['boot', 'home', 'learn:parry', 'learn:complete.go']);
+  for (const o of [{ optOut: true }, { webdriver: true }, { search: '?practice=1' }]) { const b = run(o); b.on.pagehide(); assert.equal(b.posts.length, 0, JSON.stringify(o)); }
+  const e = run({ search: '', path: '/index.html' }); e.on.error({ target: vm.runInContext('window', e.context), message: 'Bad token at https://x.test/a/b.js?key=secret 1234567890', filename: 'https://cdn.y8.com/s/y8.min.js?u=1', lineno: 3 });
+  assert.equal(e.posts.at(-1).detail, 'Bad token at x.test/b.js # @cdn.y8.com/y8.min.js:3');
+  e.on.unhandledrejection({ reason: new TypeError('no') }); assert.equal(e.posts.at(-1).detail, 'TypeError: no');
 });

@@ -46,6 +46,23 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
       runtime.near(p.x + x, p.z + z, p.x + x, p.z + z).some(b => !b.off &&
         Math.abs(b.maxY - p.y) < .08 && p.x + x >= b.minX && p.x + x <= b.maxX && p.z + z >= b.minZ && p.z + z <= b.maxZ));
   }
+  // 2026-12-21：登り・跳びで着く点が、柱や手すりの角と数 cm 重なっていると、着いた体をエンジンが箱の上へ乗せ、屋根へ飛ぶ
+  // （寺の (23, 2.6, -18) は柱と 2 cm 重なり、5.9 m 上へ）。着く点だけを、体が入る所まで 0.2 m 以内でずらす。
+  function clearLandings() {
+    if (!window.skyZombieFooting) return 0;
+    const arrive = new Set(), skip = new Set(); let moved = 0;
+    for (const e of edges) { if (e.kind === 5 || e.door) { skip.add(e.from); skip.add(e.to); } else if (e.kind) arrive.add(e.to); }
+    const fits = (x, y, z) => climb.clearLine(standing, { x, y: y + .03, z }, { x, y: y + .03, z });
+    for (const id of arrive) {
+      const n = nodes[id]; if (skip.has(id) || fits(n.x, n.y, n.z)) continue;
+      search: for (const d of [.05, .1, .15, .2]) for (let k = 0; k < 8; k++) {
+        const x = n.x + Math.cos(k * Math.PI / 4) * d, z = n.z + Math.sin(k * Math.PI / 4) * d;
+        if (fits(x, n.y, z) && landing({ x, y: n.y, z })) { n.x = x; n.z = z; moved++; break search; }
+      }
+    }
+    return moved;
+  }
+  stats.landingsMoved = clearLandings();
   function action(from, to, kind, edge) {
     const length = Math.hypot(to.x - from.x, to.z - from.z), fall = from.y - to.y;
     return { kind: kind === 6 ? 'leap' : 'jumpdown', sx: from.x, sy: from.y, sz: from.z,

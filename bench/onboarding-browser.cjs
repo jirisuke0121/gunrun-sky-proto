@@ -54,12 +54,13 @@ const port=Number(process.env.SKY_TEST_PORT||18806),base=`http://127.0.0.1:${por
   assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('gunrun-onboarding-v1'))).phase,'started');
   assert.equal(await page.evaluate(()=>localStorage.getItem('gunrun-name')),null,'name is not asked before playing');
   assert.deepEqual(page.errors,[]);assert.equal(ctx.posts(),0,'nothing is uploaded by the first visit');
-  // Leaving the course goes back to the map with Easy selected; the first real run ends with the one-time nickname prompt.
+  // Leaving the course starts the real run on Easy (12/21: no home in between; a mouse-look PC clicks the loading cover once).
+  // The first real run ends with the one-time nickname prompt.
   await page.evaluate(()=>skyGuidedIntro.finish());await page.waitForURL(new RegExp(map.replace('.','\\.')+'\\?.*learned=1'),{timeout:60000});await ready(page);
   assert.equal(await splash(page),false);
   await page.waitForFunction(()=>document.getElementById('challengeDifficulty').value==='easy');
   assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('gunrun-onboarding-v1'))).phase,'complete');
-  await page.click('#bStart');await page.waitForFunction(()=>__game.mode==='play');
+  await page.click('#homeGoTap');await page.waitForFunction(()=>__game.mode==='play');
   assert.equal(await page.evaluate(()=>skyChallenge.id),'easy','the run after the course is a real Easy run');
   assert.equal(await dialog(page),false,'no nickname prompt while the post-course run is going');
   await endRun(page);

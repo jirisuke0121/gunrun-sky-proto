@@ -371,6 +371,16 @@
     // The other zombies around the player wait (stunned, scratching) while the biter holds on: no running into the body,
     // no running-on-the-spot, no pushing the biter. They are released (and thrown) by the shove.
     const crowdSet = new Set();
+    // 2026-12-21：人の体に重なった追手を外へ出す。前は「重なっていれば壁の中へでも」動かしていて、壁に入った体を
+    // エンジンが箱の上へ乗せ、1 コマで屋上（3〜13 m 上）へ飛んでいた。壁が先にあれば、壁に沿って横へ逃がす（だめなら動かさない）。
+    const SIDESTEP = [0, .5, -.5, 1, -1, 1.57, -1.57];
+    function stepOut(e, px, pz) {
+      for (const a of SIDESTEP) {
+        const ca = Math.cos(a), sa = Math.sin(a), x = e.pos.x + px * ca - pz * sa, zz = e.pos.z + px * sa + pz * ca;
+        if (game.oe(x, e.pos.y + .03, zz, e.r || .3, (e.h || 1.8) - .03)) { e.pos.x = x; e.pos.z = zz; return true; }
+      }
+      return false;
+    }
     function upright(e) { if (e?.m?.root && (e.m.root.rotation.x || e.m.root.rotation.z)) e.m.root.rotation.set(0, e.yaw, 0); }
     function releaseCrowd() { for (const e of crowdSet) e.biteCrowd = false; crowdSet.clear(); }
     function crowd(biter, dt) {
@@ -400,7 +410,7 @@
           const bx = e.pos.x - biter.pos.x, bz = e.pos.z - biter.pos.z, bd = Math.hypot(bx, bz);
           if (bd < MIN_BITER) { const nx = bd > 1e-3 ? bx / bd : 1, nz = bd > 1e-3 ? bz / bd : 0, k = Math.min(MIN_BITER - bd, 6 * dt); px += nx * k; pz += nz * k; }
         }
-        if (px || pz) { const x = e.pos.x + px, zz = e.pos.z + pz; if (d < .5 || game.oe(x, e.pos.y + .03, zz, e.r || .3, (e.h || 1.8) - .1)) { e.pos.x = x; e.pos.z = zz; } }   // inside the body: always get out
+        if (px || pz) stepOut(e, px, pz);
         dx = e.pos.x - c.pos.x; dz = e.pos.z - c.pos.z;
         if (dx || dz) e.yaw = Math.atan2(dx, dz);   // faces the player (the game's yaw = atan2(-toward.x, -toward.z))
       }

@@ -29,7 +29,7 @@ test('unchanged profiles do not rewrite, later hints merge, duplicate events and
 test('overview batches all panels, with indexed dates and primary-key environment joins',async()=>{
  const {default:worker}=await import('../server/worker.js');const{sql,DB,calls,batches}=database();
  const response=await worker.fetch(new Request('https://fixture/admin/overview?from=2026-11-01&to=2026-11-02',{headers:{Authorization:'Bearer test'}}),{DB,ADMIN_TOKEN:'test'});
- assert.equal(response.status,200);assert.deepEqual(batches,[7]);assert.equal(calls.length,7);const data=await response.json();assert.equal(data.summary.sessions,0);assert.deepEqual(data.performance,[]);
+ assert.equal(response.status,200);assert.deepEqual(batches,[8]);assert.equal(calls.length,8);const data=await response.json();assert.equal(data.summary.sessions,0);assert.deepEqual(data.performance,[]);
  for(const call of calls){
   const plan=sql.prepare('EXPLAIN QUERY PLAN '+call.query).all(...call.args).map(r=>r.detail);
   assert.ok(plan.some(x=>/SEARCH e USING (COVERING )?INDEX telemetry_received/.test(x)));

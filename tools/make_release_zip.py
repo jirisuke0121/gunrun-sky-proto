@@ -7,7 +7,7 @@ the repo's index.html (GitHub Pages) is never changed. --no-y8-sdk packs a build
 Ships the top-level game pages/scripts/styles and assets/. Leaves out the editors,
 owner/admin pages, benches, docs, server code and the pool/ folder.
 """
-import sys, zipfile
+import re, subprocess, sys, zipfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
@@ -24,6 +24,7 @@ EXCLUDE = {
     # owner / admin and review pages: never ship them to a portal
     "owner.html", "owner-token.html", "owner.js", "owner.css",
 }
+commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip() or "nogit"
 files = []
 for pattern in ("*.html", "*.js", "*.css", "*.svg"):
     files += [p for p in sorted(root.glob(pattern)) if p.name not in EXCLUDE]
@@ -38,6 +39,12 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
                 sys.exit("index.html must contain exactly one </head> to inject the Y8 SDK")
             snippet = (root / "tools" / "y8-sdk-snippet.html").read_text(encoding="utf-8")
             z.writestr(name, html.replace("</head>", snippet + "</head>", 1))
+        elif with_y8 and name == "foundation-runtime.js":
+            # The usage log says which upload it came from (2026-12-21-y8-432761b).
+            code = p.read_text(encoding="utf-8")
+            if len(re.findall(r"const BUILD = '[\w.-]+';", code)) != 1:
+                sys.exit("foundation-runtime.js must define BUILD exactly once")
+            z.writestr(name, re.sub(r"const BUILD = '([\w.-]+)';", lambda m: f"const BUILD = '{m[1]}-y8-{commit}';", code))
         else:
             z.write(p, name)
 raw = sum(p.stat().st_size for p in files)

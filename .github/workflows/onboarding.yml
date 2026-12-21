@@ -29,3 +29,5 @@ jobs:
         run: node bench/first-run-guide-browser.cjs
       - name: Name gate (second ranked run needs a nickname)
         run: node bench/name-gate-browser.cjs
+      - name: The course goes straight into the real run
+        run: node bench/learned-go-browser.cjs

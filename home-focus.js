@@ -200,6 +200,12 @@
   // 12/21 (本人「BGM等が鳴らないバグある」): a page opened from the list has no user activation, and iOS counts no touch made
   // while the stick is held, so such a run stayed silent. Where the page may not make sound yet (audio-recovery.js needsTap:
   // phones, volume above 0), the finished cover waits for one tap; a tap on the cover while it loads is enough too.
+  // 12/21: a computer that turns the view with the mouse needs one real click as well (a browser gives pointer lock only
+  // from a gesture; without it the whole run would be right-button drag). The automatic camera needs none.
+  const needsClick = () => !!window.matchMedia?.('(any-pointer: fine)').matches && !window.matchMedia('(any-pointer: coarse)').matches
+    && window.skyFollowCamera?.manualLook !== false && !document.pointerLockElement;
+  // The run after the 入門 course is Easy (guided-intro.js picks it once the page is ready): do not start before it has.
+  const learnedWait = new URLSearchParams(location.search).get('learned') === '1' ? 2500 : 0;
   function startWhenReady(warm) {
     const began = performance.now(); let readyAt = 0, waiting = false, begun = false;
     const sound = window.skyAudioRecovery;
@@ -216,11 +222,13 @@
         readyAt ||= now;
         const st = window.skyHomeWarm?.stats;
         if (st?.routing) progress(.9);
-        const warmed = !warm || !st || st.supplies || now - readyAt > 2500;
+        const warmed = (!warm || !st || st.supplies || now - readyAt > 2500)
+          && (!learnedWait || window.skyChallenge?.id === 'easy' || now - readyAt > learnedWait);
         if (warmed && asked) {
-          if (!warm || !cover || !sound?.needsTap?.()) { progress(.97); begin(); return; }
+          const click = needsClick();
+          if (!warm || !cover || !(click || sound?.needsTap?.())) { progress(.97); begin(); return; }
           waiting = true; progress(1); cover.dataset.tap = 'true'; cover.removeAttribute('role');
-          const tap = make('button', { id: 'homeGoTap', type: 'button' }, 'タップしてスタート');
+          const tap = make('button', { id: 'homeGoTap', type: 'button' }, click ? 'クリックしてスタート' : 'タップしてスタート');
           cover.append(tap); tap.focus({ preventScroll: true });
           return;
         }
