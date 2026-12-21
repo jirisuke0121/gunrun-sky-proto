@@ -126,7 +126,8 @@
     // map starts here; another map's page opens with ?go=1, loads behind a plain loading cover and starts by itself, so its
     // own home screen is never shown. `?mapGo=0` keeps the old behaviour (the list only switches the page).
     item.addEventListener('click', () => {
-      if (m === here) { closeMaps(); if (goOn) startWhenReady(false); return; }
+      // 12/21: open the sound inside this tap (the start itself can come later, when the page is ready)
+      if (m === here) { closeMaps(); if (goOn) { window.skyAudioRecovery?.unlock('map-list'); startWhenReady(false); } return; }
       const next = pageUrl(m.page);
       if (goOn) next.searchParams.set('go', '1');
       showCover(m.name); location.assign(next.href);
@@ -196,8 +197,16 @@
   // 2026-12-13: only the zombie routing and the weapon supplies are waited for (they otherwise land in the start tap);
   // the shader warm-up is not (it never finished behind the cover and cost the full wait). At most 2.5 s after the page
   // is ready; after 40 s the cover goes and the home shows instead.
+  // 12/21 (本人「BGM等が鳴らないバグある」): a page opened from the list has no user activation, and iOS counts no touch made
+  // while the stick is held, so such a run stayed silent. Where the page may not make sound yet (audio-recovery.js needsTap:
+  // phones, volume above 0), the finished cover waits for one tap; a tap on the cover while it loads is enough too.
   function startWhenReady(warm) {
-    const began = performance.now(); let readyAt = 0;
+    const began = performance.now(); let readyAt = 0, waiting = false, begun = false;
+    const sound = window.skyAudioRecovery;
+    let asked = !warm || !sound?.autoplay;
+    if (!asked) sound.autoplay().catch(() => {}).then(() => { asked = true; });
+    const begin = () => { if (begun) return; begun = true; startButton.click(); setTimeout(() => { progress(1); hideCover(); }, waiting ? 0 : 500); };
+    if (warm) cover?.addEventListener('click', event => { if (!event.isTrusted) return; sound?.unlock('cover'); if (waiting) begin(); });
     const tick = () => {
       if (window.__game?.mode && window.__game.mode !== 'menu') { progress(1); hideCover(); return; }
       const now = performance.now();
@@ -208,7 +217,13 @@
         const st = window.skyHomeWarm?.stats;
         if (st?.routing) progress(.9);
         const warmed = !warm || !st || st.supplies || now - readyAt > 2500;
-        if (warmed) { progress(.97); startButton.click(); setTimeout(() => { progress(1); hideCover(); }, 500); return; }
+        if (warmed && asked) {
+          if (!warm || !cover || !sound?.needsTap?.()) { progress(.97); begin(); return; }
+          waiting = true; progress(1); cover.dataset.tap = 'true'; cover.removeAttribute('role');
+          const tap = make('button', { id: 'homeGoTap', type: 'button' }, 'タップしてスタート');
+          cover.append(tap); tap.focus({ preventScroll: true });
+          return;
+        }
       }
       setTimeout(tick, 100);
     };

@@ -1,14 +1,14 @@
 name: Audio interruption recovery
 on:
   pull_request:
-    paths: ['audio-recovery.js', 'guided-intro.js', 'bench/guided-start-audio.test.cjs', 'enhancements.js', 'index.html', 'canyon.html', 'bench/audio-recovery*', 'bench/ambient-wind*', 'wind-fx.js', 'run-music.js', 'speed-sfx.js', 'tension-music.js', 'bench/run-music*', '.github/workflows/audio-recovery.yml']
+    paths: ['audio-recovery.js', 'home-focus.js', 'bench/map-go-sound*', 'guided-intro.js', 'bench/guided-start-audio.test.cjs', 'enhancements.js', 'index.html', 'canyon.html', 'bench/audio-recovery*', 'bench/ambient-wind*', 'wind-fx.js', 'run-music.js', 'speed-sfx.js', 'tension-music.js', 'bench/run-music*', '.github/workflows/audio-recovery.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   audio:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -30,6 +30,8 @@ jobs:
           fi
       - name: Restore real audio in both maps with desktop and touch input
         run: node bench/audio-recovery-browser.cjs
+      - name: Sound from the first second in a run opened from the map list
+        run: node bench/map-go-sound-browser.cjs
       - name: Run music layers, level, release and stinger grid in both maps
         run: node bench/run-music-browser.cjs
       - name: Bound rendered wind in manual starts and course-to-Easy transitions

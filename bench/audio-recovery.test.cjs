@@ -72,5 +72,19 @@ const assert = require('node:assert/strict');
   doc3.emit('touchend',true);assert.equal(made,0,'no activation: no graph');
   ua.isActive=true;doc3.emit('touchend',true);await flush();assert.equal(made,1);assert.equal(started,1,'primed inside the tap');assert.equal(ctx3.state,'running');
   doc3.emit('click',true);assert.equal(started,1,'primed once per context');assert.equal(r3.stats.created,'touchend');r3.dispose();
+  // 12/21: sound is opened before a page-started run. needsTap: only a phone, with volume, without a context or permission.
+  const doc4=new Events(),win4=new Events();let probes=0,probeState='suspended';
+  Object.assign(win4,{setTimeout:f=>{queueMicrotask(f);return 1;},clearTimeout(){},navigator:{vendor:'Apple Computer, Inc.'},matchMedia:()=>({matches:true}),
+    AudioContext:class{constructor(){probes++;this.state=probeState;}close(){return Promise.resolve();}}});
+  const g4={U:{volume:.7},Ut:{ctx:null},modeRef:()=>g4.mode,mode:'menu',initAudio(){this.Ut.ctx=ctx3;}};
+  const r4=installAudioRecovery(g4,win4,doc4);
+  assert.equal(await r4.autoplay(),false);assert.equal(probes,0,'WebKit is never probed: it does not carry the permission over');assert.equal(r4.needsTap(),true);
+  g4.U.volume=0;assert.equal(r4.needsTap(),false,'muted: no tap asked for');g4.U.volume=.7;
+  win4.matchMedia=()=>({matches:false});assert.equal(r4.needsTap(),false,'no touch screen: the first key opens it');win4.matchMedia=()=>({matches:true});
+  assert.equal(r4.unlock('cover'),true);assert.equal(r4.stats.created,'cover');assert.equal(r4.needsTap(),false);r4.dispose();
+  win4.navigator={vendor:'Google Inc.'};
+  for(const state of ['suspended','running']){probeState=state;g4.Ut.ctx=null;const r5=installAudioRecovery(g4,win4,doc4);
+    assert.equal(await r5.autoplay(),state==='running');assert.equal(r5.open,state==='running');assert.equal(r5.needsTap(),state!=='running');r5.dispose();}
+  g4.Ut.ctx=null;g4.mode='pause';const r6=installAudioRecovery(g4,win4,doc4);doc4.emit('click',true);assert.ok(g4.Ut.ctx,'a tap in the pause menu opens the sound');r6.dispose();
   console.log('PASS interrupted/suspended, foreground/input, hidden, rejection/hung promise, preserved graph/volume/mute, cleanup, activation-only creation + priming');
 })().catch(e => { console.error(e); process.exitCode = 1; });
