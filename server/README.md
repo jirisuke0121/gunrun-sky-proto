@@ -6,6 +6,10 @@ D1 の無料枠（1 日 500 万行の読み取り）の 83% に達したと Clou
 
 **表**：`rank-cache-schema.sql`（`schema.sql` にも同じ物）。12/20 に本番 D1 へ適用済み。表が無い・壊れているときは、前と同じく毎回計算する（記録の保存は止まらない）。`GET /` の `rankCache: 1`。検査 `node bench/rank-cache.test.cjs`（`db-efficiency.test.cjs` も 2 回めは計算しないことを見る）。
 
+## 2026-12-21：「最近のプレイ」に何回目のプレイと平均FPS（`GET /recent`）
+
+`/recent` の各行に `playNumber`（その端末の、記録が届いたプレイの通算何回目か。`owner_runs` を全マップ通しで数える。検証版は入らない）と `averageFps`（そのプレイの平均FPS、小数1桁。計測の無いプレイは `null`）を足した。ホーム画面ウィジェット「空中回廊 記録」がこの名前で読む（「12プレイ目 · 平均58FPS」）。DBスキーマ変更なし。本番の直近40件で読み取りは約 900 行／回（回数の数え上げ 688 行＋名前 210 行。12/21 計測）。`build` は `2026-12-21-recent-play-fps-v1`。検査 `node bench/recent-plays.test.cjs`。
+
 ## 2026-12-20：Worker の自動デプロイ（GitHub Actions）
 
 `main` に push すると、Worker が読むファイルが変わっていたときだけ、`.github/workflows/deploy-worker.yml` が Worker を更新する（本人「毎回ターミナルは面倒」。画面だけの直しでは動かない）。

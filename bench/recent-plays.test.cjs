@@ -23,7 +23,7 @@ const survival = require('../survival-score.js');
   await post(make('device-a', 'easy', 40));                              // 自己ベストより悪い新しいプレイ（順位表には出ない）
   await post(make('device-b', 'normal', 20, { name: 'other', mapKey: 'temple' }));
   await post(make('device-c', 'normal', 20, { name: 'devbuild', channel: 'dev', build: 'recent-fixture-dev' })); // 検証版は混ぜない
-  const newest = await post(make('device-a', 'normal', 30));
+  const newest = await post(make('device-a', 'normal', 30, { performance: { frameCount: 6876, durationMs: 120000, averageFps: 57.3 } }));
 
   const all = await recent();
   assert.equal(all.records.length, 4, 'dev-channel plays are left out');
@@ -35,11 +35,15 @@ const survival = require('../survival-score.js');
   const ranking = await (await fetcher(`https://fixture/ranking?map=old-town&rules=${rules.version}&mode=score&difficulty=all`)).json();
   assert.equal(ranking.top.filter(r => r.tag === 'devi').length, 1, 'the ranking still has one row per device');
   const keys = Object.keys(all.records[0]).sort().join();
-  assert.equal(keys, 'countryCode,difficulty,map,name,playedAt,reason,replay,score,t', 'only public fields');
+  assert.equal(keys, 'averageFps,countryCode,difficulty,map,name,playNumber,playedAt,reason,replay,score,t', 'only public fields');
+  // 何回目のプレイか：端末ごと・全マップ通しで数える（device-a は 3 回、device-b は 1 回）。検証版は数えない
+  assert.deepEqual(all.records.map(r => r.playNumber), [3, 1, 2, 1], 'play number per device, counting every map');
+  assert.equal(all.records[0].averageFps, 57.3, 'average FPS of that play, rounded to 0.1');
+  assert.equal(all.records[1].averageFps, null, 'a play without FPS measurement has null');
   assert.ok(!JSON.stringify(all).includes('device-a') && !JSON.stringify(all).includes(newest.id), 'no device id or run id');
   assert.equal((await recent('?map=temple')).records.length, 1);
   assert.equal((await recent('?limit=2')).records.length, 2);
   assert.equal((await fetcher('https://fixture/recent?map=nowhere')).status, 400);
   assert.equal((await (await fetcher('https://fixture/')).json()).recentPlays, 1);
-  console.log('PASS /recent lists every recent play, newest first, with public fields only');
+  console.log('PASS /recent lists every recent play, newest first, with public fields, play number and average FPS');
 })().catch(e => { console.error(e); process.exit(1); });

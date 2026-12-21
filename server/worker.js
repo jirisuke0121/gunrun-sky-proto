@@ -52,7 +52,7 @@ export default {
       if (ghost && req.method === "GET") return await publicGhost(env, cors, url, ghost[1]);
       const m = url.pathname.match(/^\/runs\/([\w-]+)$/);
       if (m && req.method === "GET") return await one(req, env, cors, m[1]);
-      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-20-rank-cache-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, rankCache: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
+      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-21-recent-play-fps-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, rankCache: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
       return json({ error: "not_found" }, 404, cors);
     } catch (e) {
       return json({ error: "server_error" }, 500, cors);
@@ -353,16 +353,21 @@ async function ranking(env, cors, url) {
 // 公開の「最近のプレイ」：順位に入らない・自己ベストでないプレイも含め、受信が新しい順に並べる。
 // owner_runs（本番ビルド・端末IDあり・マップの記録だけ）から読むので、記録本文（JSON）は開かない。
 // 端末ID・都道府県・記録ID・再生データは返さない（リプレイは順位入りだけ /ghosts で公開のまま）。
+// playNumber＝その端末の、記録が届いたプレイ（owner_runs・全マップ）の通算何回目か。averageFps＝そのプレイの平均FPS（計測の無いプレイは null）。
 // 名前は /ranking と同じく、その端末の最新のニックネーム。?limit=1〜50（既定30）、?map=old-town|rock-canyon|temple。
 async function recent(env, cors, url) {
   const limit = Math.min(50, Math.max(1, parseInt(url.searchParams.get('limit') || '30', 10) || 30));
   const map = url.searchParams.get('map');
   if (map && !['old-town', 'rock-canyon', 'temple'].includes(map)) return json({ error: 'bad_map' }, 400, cors);
   const rows = (await env.DB.prepare(`SELECT o.map, o.difficulty, o.reason, ROUND(o.t) AS t, o.score, o.replay, o.country AS countryCode, o.received_at AS receivedAt,
-      COALESCE((SELECT n.name FROM owner_runs n WHERE n.player = o.player AND n.name IS NOT NULL ORDER BY n.received_at DESC, n.id DESC LIMIT 1), o.name) AS name
+      COALESCE((SELECT n.name FROM owner_runs n WHERE n.player = o.player AND n.name IS NOT NULL ORDER BY n.received_at DESC, n.id DESC LIMIT 1), o.name) AS name,
+      (SELECT COUNT(*) FROM owner_runs c WHERE c.player = o.player AND (c.received_at < o.received_at OR (c.received_at = o.received_at AND c.id <= o.id))) AS playNumber,
+      json_extract(o.performance, '$.averageFps') AS averageFps
     FROM owner_runs o ${map ? 'WHERE o.map = ?' : ''} ORDER BY o.received_at DESC, o.id DESC LIMIT ?`).bind(...(map ? [map] : []), limit).all()).results;
   return json({ limit, records: rows.map(r => ({ map: r.map, difficulty: r.difficulty, reason: r.reason, t: r.t, score: r.score, replay: !!r.replay,
-    name: playerName.normalize(r.name) || null, countryCode: publicCountry(r.countryCode), playedAt: new Date(r.receivedAt).toISOString() })) },
+    name: playerName.normalize(r.name) || null, countryCode: publicCountry(r.countryCode), playedAt: new Date(r.receivedAt).toISOString(),
+    playNumber: Number.isInteger(r.playNumber) && r.playNumber > 0 ? r.playNumber : null,
+    averageFps: typeof r.averageFps === 'number' && r.averageFps > 0 && r.averageFps <= 1000 ? Math.round(r.averageFps * 10) / 10 : null })) },
     200, { ...cors, "cache-control": "no-store" });
 }
 
