@@ -234,6 +234,11 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
       shutAround(enemy, id); enemy.navT = 0;
     }) || usual;
   }
+  // 2026-12-22：経路の点が無いくぼみで進めない追手は、見える一番近い点へ戻る（zombie-footing.js の wayBack）。
+  function wayBack(enemy) {
+    if (!active() || enemy.node >= 0 || !enemy.onGround) return null;
+    return window.skyZombieFooting?.wayBack?.(enemy, nodes, game.ceRef(), (a, b) => climb.clearLine(enemy, a, b, true)) || null;
+  }
   function plannedWaypoint(enemy, edge) {
     if (edge.kind === 5 && window.skyZombieLadders?.enabled()) return window.skyZombieLadders.waypoint(enemy, edge);
     const plan = plans.get(enemy);
@@ -349,5 +354,5 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     }
     return true;
   }
-  return { config, stats, owns, edgeCost, usableFor, warmBody, validateFresh: validate, warm, afterPick, waypoint, directChase, startTraversal, beforeStep, sweep, queueDelay };
+  return { config, stats, owns, edgeCost, usableFor, warmBody, validateFresh: validate, warm, afterPick, waypoint, wayBack, directChase, startTraversal, beforeStep, sweep, queueDelay };
 }

@@ -35,8 +35,18 @@ const stair = (x, z, y) => { let t = null; for (let k = 0; k <= 9; k++) if (x + 
 assert.ok(F.climbable({ x: 0, y: 0, z: 0 }, { x: 1, y: 1.2, z: 0 }, () => true, stair), '段は歩いて上がれる'); assert.ok(!F.climbable({ x: 0, y: 0, z: 0 }, { x: 1, y: 1.2, z: 0 }, () => false, stair), '体が入らなければ上がれない');
 assert.ok(!F.climbable({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, () => true, () => null), '床が無ければ歩けない');
 assert.equal(F.waits, false, '待ち伏せの番は棒立ちしない');
+// 8) 点の無いくぼみ：0.5 秒進めなければ、見える一番近い点へ戻る。点の上にいる・動いている追手には働かない
+const spots = [{ x: 1, y: 0, z: 0 }, { x: -4, y: 0, z: 0 }, { x: -2, y: 2, z: 0 }], seen = (a, b) => b.x < 0;
+let w = { node: -1, pos: { x: 0, y: 0, z: 0 } };
+assert.equal(F.wayBack(w, spots, 50, seen), null); assert.equal(F.wayBack(w, spots, 50.3, seen), null, 'すぐには動かさない');
+assert.deepEqual(F.wayBack(w, spots, 50.6, seen), { x: -4, y: .003, z: 0 }, '壁の向こう・段違いの点は選ばない'); w.pos.x = -2; assert.ok(F.wayBack(w, spots, 51, seen), '着くまで同じ点');
+w.node = 3; assert.equal(F.wayBack(w, spots, 51.1, seen), null, '点に乗ったら、いつもの追い方');
+// 溝（z = 0 の細い道、西の端 x <= -5 で開ける）の外の点へは、曲がり角を先に通る
+w = { node: -1, pos: { x: 0, y: 0, z: 0 } }; const trench = (a, b) => a.z === b.z && a.z === 0 || Math.max(a.x, b.x) <= -5, out1 = [{ x: -5, y: 0, z: 1 }];
+F.wayBack(w, out1, 70, trench); assert.deepEqual(F.wayBack(w, out1, 70.6, trench), { x: -5, y: 0, z: 0 }); w.pos.x = -4.95; assert.deepEqual(F.wayBack(w, out1, 71.5, trench), { x: -5, y: .003, z: 1 });
+w = { node: -1, pos: { x: 0, y: 0, z: 0 } }; for (let t = 60; t < 63; t += .05) { w.pos.x += .06; assert.equal(F.wayBack(w, spots, t, seen), null, '進んでいる間は触らない'); }
 // 3 ページとも同じ差し込み
 const fs = require('node:fs'), path = require('node:path');
 for (const f of ['index.html', 'canyon.html', 'temple.html']) { const s = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  for (const k of ['zombie-footing.js?v=', 'F.depth(this,lt)', 'F.seam(f,this.pos,x,y)', 'skyZombieFooting?.giveUp(', 'skyZombieFooting?.jumpDown(', 'skyZombieFooting.reaching(', 'skyZombieFooting?.waits===!1']) assert.equal(s.split(k).length, 2, `${f}: ${k}`); }
+  for (const k of ['zombie-footing.js?v=', 'skyZombieRouting?.wayBack?.(this)', 'if(oe(p.x,p.y+.03,p.z,.3,1.77)&&window.skyChallenge.spawnAllowed(p)', 'F.depth(this,lt)', 'F.seam(f,this.pos,x,y)', 'skyZombieFooting?.giveUp(', 'skyZombieFooting?.jumpDown(', 'skyZombieFooting.reaching(', 'skyZombieFooting?.waits===!1']) assert.equal(s.split(k).length, 2, `${f}: ${k}`); }
 console.log('PASS zombie footing: seams are floor, real ledges are not; deep drops, impassable edges, reaching pose, corners, no waiting guards');
