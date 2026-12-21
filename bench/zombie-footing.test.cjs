@@ -24,8 +24,19 @@ globalThis.skyDecoy = { targetFor: () => ({ x: 1, y: 0, z: 0 }) }; assert.ok(F.r
 // 5) 深く降りる登りの動きは飛び降りに。上り・小さい段はそのまま
 z = { act: { sy: 11.9, ty: 6.4, dur: .8 } }; assert.ok(F.jumpDown(z, 20)); assert.equal(z.act.kind, 'jumpdown'); assert.ok(z.act.dur > 1 && z.act.dur < 1.1);
 z = { act: { sy: 0, ty: 3, dur: 1 } }; assert.ok(!F.jumpDown(z, 20)); assert.equal(z.act.kind, undefined); assert.ok(!F.jumpDown({ act: { sy: 1, ty: 0, dur: 1 } }, 20)); assert.ok(!F.jumpDown({ act: null }, 20));
+// 6) 角：壁の向こうが見える所へ回り込む・進めない道は 0.5 秒で閉じる・進んでいれば何もしない
+const wall = { x0: 1, x1: 1.1, z0: -9, z1: .5 }, clear = (a, b) => { for (let i = 0; i <= 60; i++) { const x = a.x + (b.x - a.x) * i / 60, y = a.z + (b.z - a.z) * i / 60; if (x > wall.x0 - .3 && x < wall.x1 + .3 && y > wall.z0 - .3 && y < wall.z1 + .3) return false; } return true; };
+const goal = { x: 3.5, y: 0, z: 0 }, way = F.around({ x: .6, y: 0, z: .3 }, goal, clear); assert.ok(way && clear({ x: .6, z: .3 }, way) && clear(way, goal), '角の先が見える点'); assert.equal(F.around({ x: 0, y: 0, z: -5 }, goal, () => false), null);
+let e = { pos: { x: .6, y: 0, z: .3 }, blocked: true, sideT: 1, stuckT: 1 }, closed = 0; const step = (t, g = goal, c = clear) => F.corner(e, g, t, c, () => closed++);
+assert.equal(step(10), null); assert.equal(step(10.05), null, '触れただけでは動かさない'); const p = step(10.2); assert.ok(p); assert.equal(e.sideT, 0); assert.equal(step(10.3), p, '着くまで同じ点'); e.pos.x = p.x; e.pos.z = p.z; e.blocked = false; assert.equal(step(10.4), null, '着いたらいつもの行き先'); assert.equal(closed, 0);
+e = { pos: { x: 0, y: 0, z: 0 }, blocked: true }; for (let t = 20; t < 20.7; t += .05) step(t, { x: 1, y: .36, z: 0 }, () => true); assert.equal(closed, 1, '進めない道は閉じる');
+closed = 0; e = { pos: { x: 0, y: 0, z: 0 }, blocked: true }; for (let t = 30; t < 33; t += .05) { e.pos.x += .06; step(t, { x: 9, y: 0, z: 0 }, () => true); } assert.equal(closed, 0, '壁をこすって進んでいるときは閉じない');
+const stair = (x, z, y) => { let t = null; for (let k = 0; k <= 9; k++) if (x + .3 > k * .3 && k * .3 <= y) t = k * .3; return x < 5 ? t : null; };
+assert.ok(F.climbable({ x: 0, y: 0, z: 0 }, { x: 1, y: 1.2, z: 0 }, () => true, stair), '段は歩いて上がれる'); assert.ok(!F.climbable({ x: 0, y: 0, z: 0 }, { x: 1, y: 1.2, z: 0 }, () => false, stair), '体が入らなければ上がれない');
+assert.ok(!F.climbable({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, () => true, () => null), '床が無ければ歩けない');
+assert.equal(F.waits, false, '待ち伏せの番は棒立ちしない');
 // 3 ページとも同じ差し込み
 const fs = require('node:fs'), path = require('node:path');
 for (const f of ['index.html', 'canyon.html', 'temple.html']) { const s = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  for (const k of ['zombie-footing.js?v=', 'F.depth(this,lt)', 'F.seam(f,this.pos,x,y)', 'skyZombieFooting?.giveUp(', 'skyZombieFooting?.jumpDown(', 'skyZombieFooting.reaching(']) assert.equal(s.split(k).length, 2, `${f}: ${k}`); }
-console.log('PASS zombie footing: seams are floor, real ledges are not; deep drops, impassable edges, reaching pose');
+  for (const k of ['zombie-footing.js?v=', 'F.depth(this,lt)', 'F.seam(f,this.pos,x,y)', 'skyZombieFooting?.giveUp(', 'skyZombieFooting?.jumpDown(', 'skyZombieFooting.reaching(', 'skyZombieFooting?.waits===!1']) assert.equal(s.split(k).length, 2, `${f}: ${k}`); }
+console.log('PASS zombie footing: seams are floor, real ledges are not; deep drops, impassable edges, reaching pose, corners, no waiting guards');

@@ -179,7 +179,45 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     }
     plans.set(enemy, { field, cost, point: null });
   }
+  function topUnder(enemy, x, z, limit) {
+    const r = enemy.r; let best = null;
+    for (const b of runtime.near(x - r, z - r, x + r, z + r)) if (!b.off && b.maxY <= limit && x + r > b.minX && x - r < b.maxX && z + r > b.minZ && z - r < b.maxZ && (best === null || b.maxY > best)) best = b.maxY;
+    return best;
+  }
+  // 段の横腹など、点と点は 1 歩の高さでも、線の上を体が通れない道（旧市街 5,557 本中 50 本・寺 16,242 本中 97 本）。
+  function stepBlocked(enemy, edge) {
+    const a = nodes[edge.from], b = nodes[edge.to], dy = Math.abs(a.y - b.y);
+    if (edge.kind !== 0 || edge.door || dy < .05 || dy > .9) return false;
+    const footing = window.skyZombieFooting, len = Math.hypot(b.x - a.x, b.z - a.z) || 1, px = -(b.z - a.z) / len, pz = (b.x - a.x) / len;
+    const free = (x, y, z) => climb.clearLine(enemy, { x, y, z }, { x, y, z }), top = (x, z, y) => topUnder(enemy, x, z, y);
+    for (const o of [0, .25, -.25, .5, -.5]) {
+      const p = { x: a.x + px * o, y: 0, z: a.z + pz * o }, q = { x: b.x + px * o, y: 0, z: b.z + pz * o };
+      p.y = top(p.x, p.z, a.y + .45); q.y = top(q.x, q.z, b.y + .45);
+      if (p.y !== null && q.y !== null && footing.climbable(p, q, free, top)) return false;
+    }
+    return true;
+  }
+  // 止まった道を 20 秒閉じる。隣の「体が通れない段の道」も一緒に閉じる（1 本ずつだと、同じ壁に何度も向かう）。
+  function shutAround(enemy, id) {
+    const until = game.ceRef() + 20, seen = new Set([edges[id].from, edges[id].to]);
+    runtime.jamNavigationEdge?.(id, until); stats.cornersShut = (stats.cornersShut || 0) + 1;
+    const spots = [...seen].map(n => nodes[n]);
+    for (let n = 0; n < nodes.length; n++) {
+      if (!spots.some(s => Math.abs(nodes[n].x - s.x) <= 3 && Math.abs(nodes[n].z - s.z) <= 3 && Math.abs(nodes[n].y - s.y) <= 1.5)) continue;
+      for (const e of out[n] || []) if (e !== id && stepBlocked(enemy, edges[e])) { runtime.jamNavigationEdge?.(e, until); stats.stepsShut = (stats.stepsShut || 0) + 1; }
+    }
+  }
+  // 2026-12-21：角に当たって進めない間は、角の先が見える所へ先に回り込む（zombie-footing.js の corner）。
   function waypoint(enemy, edge) {
+    const usual = plannedWaypoint(enemy, edge), footing = window.skyZombieFooting;
+    if (!footing?.corner || edge.kind !== 0 || edge.door && !edge.door.off || !active() || !plans.get(enemy)) return usual;
+    const id = enemy.edge;
+    return footing.corner(enemy, usual || nodes[edge.to], game.ceRef(), (a, b) => Math.abs(a.y - b.y) <= .12 ? climb.clearLine(enemy, a, b, true) : footing.climbable(a, b,
+      (x, y, z) => climb.clearLine(enemy, { x, y, z }, { x, y, z }), (x, z, y) => topUnder(enemy, x, z, y)), () => {
+      shutAround(enemy, id); enemy.navT = 0;
+    }) || usual;
+  }
+  function plannedWaypoint(enemy, edge) {
     if (edge.kind === 5 && window.skyZombieLadders?.enabled()) return window.skyZombieLadders.waypoint(enemy, edge);
     const plan = plans.get(enemy);
     if (!active() || edge.kind !== 0 || !plan) return null;

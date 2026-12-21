@@ -15,10 +15,18 @@ EDITS = (
   ('<script src="./spawn-reach.js?v=20261207-valve-v1"></script>',
    '<script src="./spawn-reach.js?v=20261207-valve-v1"></script><script src="./zombie-footing.js?v=20261221-v1"></script>'),
 )
+# 同日その 2：待ち伏せの番（guard）を棒立ちさせない・zombie-routing.js の版
+EDITS2 = (
+  ('if(!n.guard)return!1;let e=c.pos.x-n.pos.x',
+   'if(!n.guard)return!1;if(window.skyZombieFooting?.waits===!1)return n.guard=0,!1;let e=c.pos.x-n.pos.x'),
+  ('./zombie-footing.js?v=20261221-v1', './zombie-footing.js?v=20261221-v2'),
+  ('./enhancements.js?v=20261220-skills-v1', './enhancements.js?v=20261221-corner-v1'),
+)
 for name in ('index.html', 'canyon.html'):
     path = root / name; s = path.read_text(encoding='utf8')
-    if 'skyZombieFooting' in s: print(name, '当て済み'); continue
-    for old, new in EDITS:
+    if 'skyZombieFooting?.waits' in s: print(name, '当て済み'); continue
+    if 'skyZombieFooting' in s: EDITS = ()
+    for old, new in EDITS + EDITS2:
         if s.count(old) != 1: sys.exit(f'{name}: 「{old[:50]}」が {s.count(old)} 個（1 個のはず）')
         s = s.replace(old, new)
     path.write_text(s, encoding='utf8'); print(name, '当てた')

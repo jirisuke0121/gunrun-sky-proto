@@ -8,8 +8,12 @@
 //  4) reaching：腕を伸ばす動き（reach）は縁で止められたときにも立つので、45 m 離れていても攻撃の動きになっていた。
 //             相手（分身を含む）が 4 m 以内で、走っていないときだけにする。噛みつきの構え（atkT）は今までどおり。
 //  5) jumpDown：「降りてから少し登る」辺（kind 1）で 1.5 m より下へ行くときは、よじ登りの動き（0.3 秒で 5 m 落ちて見える）ではなく飛び降りの動きにする。
+//  6) around ：壁の角に当たって進めないとき、前は 0.7 秒押してから左右どちらかへ乱数でずれていた（外れるとくり返す）。角の先が見える所を
+//             まわりから探して回り込む（zombie-routing.js の waypoint から）。0.5 秒進めない道は 20 秒閉じる。
+//  7) 待ち伏せの番（guard）：目印のそばに出て、人が 12 m 以内に来るまで最長 35 秒棒立ちだった。「追手はずっと追ってくる」に揃えて、出たらすぐ追う。
 (function (root) {
-  const FOOTING = Object.freeze({ step: .05, side: .15, width: .2, plain: 6.2, route: 7, giveUp: .25, jam: 20, near: 4, up: 3, run: 3.2, jump: 1.5 });
+  const FOOTING = Object.freeze({ step: .05, side: .15, width: .2, plain: 6.2, route: 7, giveUp: .25, jam: 20, near: 4, up: 3, run: 3.2, jump: 1.5,
+    corner: .12, retry: .4, hold: .8, dead: .5, moved: .3, stairs: .9, tread: .45, radii: [.4, .7, 1, 1.4], turns: 16 });
   const routed = (enemy, nav) => { const kind = enemy.edge >= 0 ? nav.E[enemy.edge]?.kind : 0; return kind === 1 || kind === 2; };
   const depth = (enemy, nav) => routed(enemy, nav) ? FOOTING.route : FOOTING.plain;
   // floor(x, z)：その点の下に床があるか。(x, z) は床が無かった点、from は体の位置。
@@ -31,12 +35,58 @@
     a.kind = 'jumpdown'; a.dur = .3 + Math.sqrt(2 * fall / gravity);
     return true;
   }
+  // 段のある所を a から b へ歩いて上がれるか（0.1 m ずつ。体の下で一番高い面に立ち、1 歩 0.45 m まで上がる）。free(x, y, z)＝体が入るか、top(x, z, y)＝体の下で y 以下の一番高い面（無ければ null）。
+  function climbable(a, b, free, top) {
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / .1)); let y = a.y;
+    for (let i = 1; i <= n; i++) {
+      const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n, floor = top(x, z, y + FOOTING.tread);
+      if (floor === null || y - floor > FOOTING.tread || !free(x, floor + .012, z)) return false;
+      y = floor;
+    }
+    return Math.abs(y - b.y) < .3;
+  }
+  // 回り込む点：いちばん短く回れる所（体が通り、そこから goal が見える）。clear(a, b) は体の幅で a→b を歩けるか。
+  function around(pos, goal, clear) {
+    const list = [];
+    for (const d of FOOTING.radii) for (let k = 0; k < FOOTING.turns; k++) {
+      const t = k * 2 * Math.PI / FOOTING.turns, x = pos.x + Math.cos(t) * d, z = pos.z + Math.sin(t) * d;
+      list.push({ x, y: pos.y, z, len: d + Math.hypot(goal.x - x, goal.z - z) });
+    }
+    list.sort((a, b) => a.len - b.len);
+    for (const p of list) if (clear(pos, p) && clear(p, goal)) return { x: p.x, y: p.y, z: p.z };
+    return null;
+  }
+  // 当たって進めない間だけ働く。返す点へ先に行く（null＝いつもの行き先）。clear は around と同じ、shut() はその道を閉じる。
+  const corners = new WeakMap();
+  function corner(enemy, goal, now, clear, shut) {
+    let s = corners.get(enemy);
+    if (s?.point) {
+      if (now < s.until && now >= s.at && Math.hypot(s.point.x - enemy.pos.x, s.point.z - enemy.pos.z) > .15) return s.point;
+      s.point = null; s.since = null; enemy.navT = 0;
+    }
+    if (!enemy.blocked) { if (s) s.since = null; return null; }
+    if (!s) corners.set(enemy, s = { point: null, since: null, next: -Infinity });
+    // 壁をこすりながらでも進んでいれば数え直す
+    if (s.since === null || now < s.since || Math.hypot(enemy.pos.x - s.x, enemy.pos.z - s.z) > FOOTING.moved) {
+      s.since = now; s.next = -Infinity; s.x = enemy.pos.x; s.z = enemy.pos.z; return null;
+    }
+    // 見た目は通れるのに 0.5 秒進まない所（体の幅ちょうどの角の間・坂の段の横腹）は、その道を閉じる
+    if (now - s.since >= FOOTING.dead) { shut(); s.since = null; return null; }
+    if (now - s.since < FOOTING.corner || now < s.next || Math.abs(goal.y - enemy.pos.y) > FOOTING.stairs) return null;
+    s.next = now + FOOTING.retry;
+    const from = { x: enemy.pos.x, y: enemy.pos.y, z: enemy.pos.z }, to = { x: goal.x, y: goal.y, z: goal.z };
+    if (clear(from, to)) return null;
+    s.point = around(from, to, clear);
+    if (!s.point) return null;
+    s.at = now; s.until = now + FOOTING.hold; enemy.sideT = 0; enemy.stuckT = 0;
+    return s.point;
+  }
   function reaching(enemy, player, speed) {
     if (!enemy.reach || speed > FOOTING.run) return false;
     const p = root.skyDecoy?.targetFor?.(enemy) || player;
     return Math.hypot(p.x - enemy.pos.x, p.z - enemy.pos.z) <= FOOTING.near && Math.abs(p.y - enemy.pos.y) <= FOOTING.up;
   }
-  const api = { FOOTING, depth, seam, giveUp, jumpDown, reaching };
+  const api = { FOOTING, depth, seam, giveUp, jumpDown, around, climbable, corner, reaching, waits: false };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   if (new URLSearchParams(root.location?.search || '').get('zombieFooting') !== '0') root.skyZombieFooting = api;
 })(typeof window === 'undefined' ? globalThis : window);
