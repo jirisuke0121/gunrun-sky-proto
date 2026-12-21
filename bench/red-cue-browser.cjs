@@ -173,9 +173,8 @@ async function bigPart() {
     if (x.up) assert.ok(x.dy > .4 && x.dy < 4.1, `乗れる物の高さ ${JSON.stringify(x)}`);
   }
   // 12/21：前は「6 割以上が蹴り」だったが、町ぜんたいでは技が出る場面の 65%（tools/red-reach.cjs：蹴り 35.3／全部 54.0）で、試す 16 か所が
-  // 入れ替わるだけで割れた。どれも赤の技であること（蹴り・手をついて前宙・頭を踏む）と、蹴りが 3 割以上あることを見る。
+  // 入れ替わるだけで割れた。どれも赤の技か（x.red）は上で見ているので、ここは蹴りが 3 割以上あることだけを見る。
   const grKinds = grDone.reduce((a, x) => (a[x.kind] = (a[x.kind] || 0) + 1, a), {});
-  assert.ok(grDone.every(x => ['kick', 'over', 'crowd'].includes(x.kind)), `床で赤：赤の技だけ ${JSON.stringify(grKinds)}`);
   assert.ok((grKinds.kick || 0) >= grDone.length * .3, `床で赤：蹴りが出る ${JSON.stringify(grKinds)}`);
   assert.ok(grDone.filter(x => x.up).length >= 3, `床で赤：乗れる物へ着地する（${grDone.filter(x => x.up).length}）`);
   // 3 床でオレンジ
