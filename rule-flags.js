@@ -51,7 +51,7 @@
     'hang', 'hangChase', 'hangLatch', 'hangNext', 'kickCap', 'landAssist', 'airTrick', 'autoJump', 'zombieVault',
     'hookTapAny',   // 12/19 印が出ている間は、どこをタップしてもその支点へ掛ける（docs/PERF_CONTROLS_2026-12-19.md）
     // 追手・出現・出来事
-    'campRush', 'returnRush', 'loopRush', 'loopTry', 'bossFall', 'spawnValve', 'zombieGaps', 'squeezeAim', 'boss', 'dogModel', 'random_start', 'start', 'start_spot', 'paraglider',
+    'campRush', 'returnRush', 'loopRush', 'loopTry', 'bossFall', 'spawnValve', 'zombieGaps', 'zombieFooting', 'squeezeAim', 'boss', 'dogModel', 'random_start', 'start', 'start_spot', 'paraglider',
     // かわし
     'parry', 'parryCamp', 'parryCool', 'parryPre', 'parryRed', 'parryRedCool', 'parryRedCoolAir', 'parryWindup',
     'autoDodge', 'dodgeAuto', 'dodgeDemo', 'dodgePlan', 'dodgeSkim', 'dodgeSlow', 'dodgeBig', 'respiteKind',
