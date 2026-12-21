@@ -585,3 +585,6 @@ SPが足りない	Not enough SP
 ミッション達成	Mission complete
 全部達成	All done
 生き延びた10秒ごとに1 SP、デイリーミッション1つで3 SP（全部達成で+6）。やられても貯まる。	1 SP for every 10 seconds survived, 3 SP per daily mission (+6 for all three). You earn them even when you are caught.
+✓のない難易度で生き延びた10秒ごとに1 SP（やられても貯まる）。デイリーミッション1つで3 SP、全部達成で+6。	On difficulties without a ✓: 1 SP for every 10 seconds survived, even when you are caught. Daily missions: 3 SP each, +6 for all three.
+クリア済み：ミッションのみ	Cleared: missions only
+SPが貯まった。スキルを解放すると、次の夜が少し楽になる。	You have enough SP. Unlock a skill and the next night gets a little easier.

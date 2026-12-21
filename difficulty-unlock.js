@@ -17,7 +17,7 @@
   const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ } };
   if (params.get('unlock') === 'reset') { try { for (const key of [CLEARS, GRANT, SAVED]) localStorage.removeItem(key); } catch { /* storage unavailable */ } }
 
-  // clears[map][difficulty] = 1。いちど逃げ切った難易度より易しい難易度も、逃げ切った扱いにはしない（印は実際に逃げ切った物だけ）。
+  // clears[map][difficulty] = 1。残すのは実際に逃げ切った難易度だけ（易しい難易度も逃げ切った扱いにするのは、下の cleared）。
   let clears = read(CLEARS, null), grant = read(GRANT, {});
   if (!clears || typeof clears !== 'object') {
     // 初めてこの仕組みを読む端末：これまでの記録から印と解放を作る（公開中なので、遊べていた難易度を急に閉じない）。
@@ -63,6 +63,7 @@
   function record(id) {
     const map = mapHere();
     if (!MAPS.includes(map) || !(id in RANK)) return null;
+    clears = read(CLEARS, clears);   // 別のタブ・別のマップのページで付いた印を消さない（12/21）
     const before = { hard: isOpen('hard'), extreme: isOpen('extreme') };
     (clears[map] ||= {})[id] = 1; write(CLEARS, clears);
     const opened = !before.extreme && isOpen('extreme') ? 'extreme' : !before.hard && isOpen('hard') ? 'hard' : null;
@@ -164,6 +165,9 @@
   window.skyUnlock = {
     isOpen, need, cleared, get clears() { return JSON.parse(JSON.stringify(clears)); }, get pending() { return pending(); }, paint: () => { paintButtons(); paintMaps(); },
   };
+  const refresh = () => { clears = read(CLEARS, clears); paintButtons(); paintMaps(); };
+  addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+  addEventListener('storage', event => { if (event.key === CLEARS) refresh(); });
   document.addEventListener('DOMContentLoaded', () => {
     hookResult();
     paintButtons(); paintMaps();

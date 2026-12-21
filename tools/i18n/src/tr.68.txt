@@ -1,0 +1,3 @@
+1225 ✓ olmayan zorluklarda: hayatta kaldığın her 10 saniye için 1 SP, yakalansan bile. Günlük görevler: her biri 3 SP, üçü için +6.
+1226 Geçildi: yalnızca görevler
+1227 Yeterli SP'n var. Bir yetenek aç, sonraki gece biraz daha kolay olsun.

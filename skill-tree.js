@@ -224,7 +224,7 @@
     const column = line => `<section class="sk-line" data-line="${line.id}"><h3>${ICON[line.id]}<span>${esc(line.name)}</span></h3>${core.NODES.filter(n => n.line === line.id).map(n =>
       `<button type="button" class="sk-node" data-id="${n.id}">${art?.icon(n.id) || ''}<span>${esc(n.name)}</span><em><b>${n.cost}</b><small>SP</small></em></button>`).join('')}</section>`;
     dialog.innerHTML = `<div class="sk-card"><header><h2 id="skillTitle">スキル</h2><p class="sk-sp"><b>0</b><small>SP</small></p><button type="button" class="sk-close">閉じる</button></header>
-      <p class="sk-how">生き延びた10秒ごとに1 SP、デイリーミッション1つで3 SP（全部達成で+6）。やられても貯まる。</p>
+      <p class="sk-how">✓のない難易度で生き延びた10秒ごとに1 SP（やられても貯まる）。デイリーミッション1つで3 SP、全部達成で+6。</p>
       <div class="sk-lines">${core.LINES.map(column).join('')}</div>
       <footer class="sk-detail" hidden><div><h3></h3><p></p></div><figure class="sk-art" aria-hidden="true" hidden></figure><p class="sk-cmp" hidden><s></s><i aria-hidden="true">→</i><b></b><small></small></p><p class="sk-why" hidden></p><button type="button" class="sk-buy"><span>解放する</span><em><b></b><small>SP</small></em></button></footer></div>`;
     hero.append(dialog);
@@ -269,7 +269,7 @@
     if (window.skyFirstRunGuide?.visible || window.skyUnlock?.pending || !window.skyFirstRunGuide?.light) return false;
     if (document.getElementById('homeGoCover')) return false;   // 別のマップのページへ移る途中（home-focus.js の覆い）
     if (!button || !(button.getBoundingClientRect().width > 0) || (dialog && !dialog.hidden) || (taskDialog && !taskDialog.hidden)) return false;
-    if (!window.skyFirstRunGuide.light({ kind: 'skill', blocking: true, place: 'below', title: 'スキルを解放できる', body: '遊ぶたびにSPが貯まる。スキルを解放すると、次の夜が少し楽になる。', targets: () => [button] })) return false;
+    if (!window.skyFirstRunGuide.light({ kind: 'skill', blocking: true, place: 'below', title: 'スキルを解放できる', body: 'SPが貯まった。スキルを解放すると、次の夜が少し楽になる。', targets: () => [button] })) return false;
     tree.tell('firstBuy'); return true;
   }
   let spotPoll = 0;
@@ -289,13 +289,21 @@
     // 始まりの 6 秒に今日の課題。今日の分が全部済んでいれば出さない。
     shownUntil = introduced() && tree.left() > 0 ? performance.now() + 6000 : 0; noteUntil = 0;
   }
+  // 結果の画面を通らずに終わったラン（一時停止から「ホームへ」「やり直す」・ページを閉じる）：達成と出した課題の分は払う（12/21。前は消えていた）。
+  let unsettled = null;
+  function bankRun() {
+    const run = unsettled; unsettled = null;
+    if (run && tree.bank(run)) { paintHome(); watchSpot(); }
+  }
   function tick() {
     const g = window.__game; if (!g || !hud) return;
     const mode = g.mode, live = (mode === 'play' || mode === 'pause') && real();
+    if (mode === 'menu') bankRun();
     if (!live) { if (mode !== 'pause') lastT = 1e9; if (!hud.hidden) hud.hidden = true; return; }
     const t = +g.GAME?.t || 0;
-    if (mode === 'play') { if (t < lastT - .5) { stopAll(); startRun(); } lastT = t; }
-    const rows = tree.progress({ seconds: t, cleared: false, c: counters() }), now = performance.now();
+    if (mode === 'play') { if (t < lastT - .5) { stopAll(); bankRun(); startRun(); } lastT = t; }
+    const run = { seconds: t, cleared: false, c: counters() }, rows = tree.progress(run), now = performance.now();
+    if (introduced()) unsettled = run;
     if (mode === 'play' && introduced()) for (const row of rows) {
       if (!row.done || row.earlier || announced.has(row.id)) continue;
       announced.add(row.id); noteUntil = now + 2600;
@@ -331,7 +339,9 @@
     stopAll();
     el.hidden = !summary; if (!summary) { el.innerHTML = ''; return; }
     const g = summary.gain, before = summary.sp - g.total, goal = nextGoal();
-    el.innerHTML = `<p class="sk-gain"><b>+0</b><small>SP</small><span class="sk-split">(<span>生存</span> <i>0</i> + <span>ミッション</span> <i>0</i>)</span></p>
+    el.innerHTML = `<p class="sk-gain"><b>+0</b><small>SP</small>${summary.paid
+        ? '<span class="sk-split">(<span>生存</span> <i>0</i> + <span>ミッション</span> <i>0</i>)</span>'
+        : '<span class="sk-split">(<span>クリア済み：ミッションのみ</span>)</span>'}</p>
       <ul class="sk-tasks">${summary.results.map(row => row.earlier
         ? `<li data-done="true" class="sk-earlier sk-shown"><i aria-hidden="true"></i><span>${esc(row.text)}</span><b>+${core.EARN.task}</b></li>`
         : `<li data-done="false" data-will="${row.done}"><i aria-hidden="true"></i><span>${esc(row.text)}</span><b>+${core.EARN.task}</b></li>`).join('')}${g.bonus
@@ -340,7 +350,7 @@
         : '<p class="sk-all"><span>全スキル解放済み</span></p>'}`;
     if (goal) el.querySelector('.sk-next-head b').textContent = goal.name;
     // 前のランで済ませた課題は、最初から ✓（数えない・鳴らさない）。
-    const gainEl = el.querySelector('.sk-gain b'), split = el.querySelectorAll('.sk-split i'), rows = [...el.querySelectorAll('.sk-tasks li:not(.sk-earlier)')];
+    const gainEl = el.querySelector('.sk-gain b'), split = [...el.querySelectorAll('.sk-split i')], put = (i, value) => { if (split[i]) split[i].textContent = String(value); }, rows = [...el.querySelectorAll('.sk-tasks li:not(.sk-earlier)')];
     let got = 0, surv = 0;
     // 表示は「生存の分（数え上げ中）＋課題の分」。順番がずれても数字が戻らない。
     const show = () => {
@@ -358,7 +368,7 @@
       if (loud) { restart(box, 'sk-pop'); SFX.ready(); }
     };
     if (calm()) {
-      surv = g.survival; got = g.tasks; show(); split[0].textContent = String(g.survival); split[1].textContent = String(g.tasks);
+      surv = g.survival; got = g.tasks; show(); put(0, g.survival); put(1, g.tasks);
       rows.forEach(li => { li.dataset.done = li.dataset.will; li.classList.add('sk-shown'); });
       ready(false); if (g.tasks) SFX.task(0); return;
     }
@@ -369,31 +379,34 @@
         li.classList.add('sk-shown');
         if (li.dataset.will !== 'true') return;
         li.dataset.done = 'true'; restart(li, 'sk-pop');
-        got += +li.dataset.gain || core.EARN.task; show(); split[1].textContent = String(got);
+        got += +li.dataset.gain || core.EARN.task; show(); put(1, got);
         restart(gainEl, 'sk-bump'); SFX.task(i);
       }));
       later(180 + rows.length * 380 + 120, () => ready(before < (goal?.cost ?? Infinity)));
     };
-    later(750, () => roll(0, g.survival, Math.min(700, 120 + g.survival * 55), (value, step) => {
-      surv = value; show(); split[0].textContent = String(value); if (step) SFX.tick(step);
+    if (!g.survival) later(750, tasks);
+    else later(750, () => roll(0, g.survival, Math.min(700, 120 + g.survival * 55), (value, step) => {
+      surv = value; show(); put(0, value); if (step) SFX.tick(step);
     }, tasks));
   }
-  function settle(b, reason) {
-    if (settled === b) return; settled = b;
+  function settle(b, reason, paid) {
+    if (settled === b) return; settled = b; unsettled = null;
     if (!real() || !b) { resultBlock(null); return; }
     // 始まりを見逃したラン（タブを隠していた等）でも、課題の枠は埋めてから数える。
     if (!tree.tasks().length) tree.ensure(ctx());
-    const run = { seconds: +b.elapsed || 0, cleared: reason === 'time', c: counters() };
+    const run = { seconds: +b.elapsed || 0, cleared: reason === 'time', paid, c: counters() };
     const summary = tree.finish(run);
-    lastRun = { gain: summary.gain, done: summary.results.filter(row => row.done).map(row => row.id), tasks: summary.results.map(row => row.id) };
+    lastRun = { gain: summary.gain, paid: summary.paid, done: summary.results.filter(row => row.done).map(row => row.id), tasks: summary.results.map(row => row.id) };
     resultBlock(summary); paintHome(); watchSpot();
   }
   function hookResult() {
     const score = window.skyChallengeScore; if (!score || score.__skillHooked) return;
     const show = score.showResult;
     score.showResult = function (b, reason, ...rest) {
+      // 逃げ切った印（difficulty-unlock.js）は show の中でも付くので、呼ぶ前に見る：初めて逃げ切ったランには SP が入る。
+      const paid = !window.skyUnlock?.cleared?.(mapHere(), window.skyChallenge?.id);
       const out = show.call(this, b, reason, ...rest);
-      try { settle(b, reason); } catch (error) { console.warn('skill tree', error); }
+      try { settle(b, reason, paid); } catch (error) { console.warn('skill tree', error); }
       return out;
     };
     score.__skillHooked = true;
@@ -418,5 +431,9 @@
     if (!onMap() || quiet() || params.has('practice') || params.has('learn') || params.has('ownerReplay') || params.has('replay')) return;
     hookResult(); attachLog(); buildHome(); buildHud();
     setInterval(tick, 400); watchSpot();
+    // 別のタブ・「戻る」で開き直した前のページは、古い SP を持ったまま上書きしていた（12/21）。端末の保存を読み直す。
+    addEventListener('pagehide', bankRun);
+    addEventListener('pageshow', event => { if (event.persisted) { tree.reload(); paintHome(); } });
+    addEventListener('storage', event => { if (event.key === core.SAVE || event.key === null) { tree.reload(); paintHome(); } });
   });
 })();

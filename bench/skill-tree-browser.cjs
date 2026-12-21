@@ -6,7 +6,7 @@
 //   4) スキルの画面で解放 → SP が減り、次のランから効く（緊急退避 3 回）。プレイ中は始まりに課題・達成で 1 行
 //   5) ?skills=all：9 個の効果（かわしの待ちは SKILL_PARRY=1 node bench/parry-browser.cjs）
 //   6) ?skills=0 は効果なし。入門コースでは効果なし
-//   7) 寺：12/20 の毎ランの保存は今日の課題に入れ替わる（旧市街だけの課題は出ない）   8) 前から遊んでいる端末は履歴から SP（上限 30）   9) 英語で日本語が残らない
+//   7) 寺：12/20 の毎ランの保存は今日の課題に入れ替わる（旧市街だけの課題は出ない）   7b) 逃げ切った難易度は生存の SP が 0（マップごと）・途中でやめても達成した課題は残る   8) 前から遊んでいる端末は履歴から SP（上限 30）   9) 英語で日本語が残らない
 const assert = require('node:assert/strict'), path = require('node:path'), { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..'), PORT = 8898, base = `http://127.0.0.1:${PORT}/`;
@@ -200,6 +200,37 @@ const land = page => page.evaluate(() => { const g = __game, r = g.debug.rendere
       assert.deepEqual(await end(page, 0, 'time'), { mode: 'over', reason: 'time' });
       s = await state(page);
       assert.equal(s.last.gain.survival, 12, '逃げ切りは 12 SP ' + JSON.stringify(s.last)); assert.ok(s.last.done.includes('s30'));
+      // 7b) 12/21：同じ難易度をもう一度逃げ切っても、生存の SP は 0。リザルトに理由が出て、最後まで進む
+      // （寺の「ホームへ」は旧市街へ移るので、寺のページを開き直す）
+      const again = async (id, t, reason) => { await open(page, 'temple.html?lang=ja&unlock=all'); await start(page, id); await end(page, t, reason); return state(page); };
+      let sp = s.sp; s = await again('easy', 0, 'time');
+      assert.deepEqual([s.last.paid, s.last.gain.survival, s.sp - sp], [false, 0, s.last.gain.tasks], '寺のイージー 2 回め ' + JSON.stringify(s.last));
+      await page.waitForTimeout(3500);
+      assert.deepEqual(await page.evaluate(() => [document.querySelector('#unityResultSkill .sk-split').textContent, document.querySelector('#unityResultSkill .sk-gain b').textContent]), ['(クリア済み：ミッションのみ)', '+' + s.last.gain.total]);
+      if (process.env.SHOTS) { await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(500); await page.screenshot({ path: '/tmp/skill-cleared.png' }); await page.setViewportSize({ width: 1280, height: 720 }); }
+      s = await again('normal', 40, 'caught');
+      assert.deepEqual([s.last.paid, s.last.gain.survival], [true, 4], '寺のノーマルはまだ：やられても入る ' + JSON.stringify(s.last));
+      s = await again('hard', 0, 'time'); assert.equal(s.last.gain.survival, 12, 'ハードの初めての逃げ切り ' + JSON.stringify(s.last));
+      s = await again('normal', 40, 'caught'); assert.equal(s.last.gain.survival, 0, 'ハードを逃げ切ったら、ノーマルも逃げ切った扱い ' + JSON.stringify(s.last));
+      // 旧市街は別：イージーでも入る。途中でやめても、達成と出た課題の SP は残る
+      await page.evaluate(key => { const v = JSON.parse(localStorage.getItem(key)); v.tasks = ['clear', 'slide3', 'weapon1'].map(id => ({ id, done: false })); v.bonus = false; localStorage.setItem(key, JSON.stringify(v)); }, SAVE);
+      await open(page, 'index.html?lang=ja&unlock=all');
+      for (const leave of ['bMenu', 'bRestart']) {
+        const task = leave === 'bMenu' ? { slides: 5 } : { weaponPickups: 2 };
+        await start(page, 'easy'); sp = (await state(page)).sp;
+        await page.evaluate(task => { __game.GAME.t = 12; Object.assign(__game.stats, task); }, task);
+        await page.waitForFunction(() => !document.querySelector('#skillTaskHud .sk-note').hidden || document.querySelector('#skillTaskHud li[data-done=true]'), null, { timeout: 15000 });
+        await page.evaluate(id => document.getElementById(id).click(), leave);
+        await page.waitForFunction(sp => skySkills.sp === sp + 3, sp, { timeout: 30000 }).catch(async error => { throw new Error(leave + ' ' + JSON.stringify([sp, await state(page), await page.evaluate(() => [__game.mode, __game.GAME.t])]) + error.message); });
+        if (leave === 'bRestart') await page.waitForFunction(() => __game.mode === 'play', null, { timeout: 60000 });
+        else await page.waitForFunction(() => __game.mode === 'menu', null, { timeout: 60000 });
+      }
+      await end(page, 25, 'caught'); s = await state(page);
+      assert.deepEqual(s.last.gain, { survival: 2, tasks: 0, bonus: 0, total: 2 }, '旧市街のイージーはまだ。やめたランの課題は 2 回払わない ' + JSON.stringify(s.last));
+      // 別のタブで増えた SP を、古い数で上書きしない
+      const other = await context.newPage(); await other.goto(base + 'README.md');
+      await other.evaluate(key => { const v = JSON.parse(localStorage.getItem(key)); v.sp += 100; localStorage.setItem(key, JSON.stringify(v)); }, SAVE);
+      await page.waitForFunction(sp => skySkills.sp === sp + 100, s.sp, { timeout: 5000 });
       await context.close();
     }
     { // 8) 前から遊んでいる端末

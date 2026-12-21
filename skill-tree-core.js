@@ -1,6 +1,8 @@
 // スキルポイント・課題・スキルツリーの決まり（2026-12-20、docs/SKILL_TREE_2026-12-20.md）。画面は skill-tree.js。
 //   狙い：下手な人でも、やられても、遊ぶたびに何かが貯まって次のランが少し楽になる（本人「下手な初心者でも下手なりに継続して楽しめる仕組み」）。
 //   ・スキルポイント（SP）：生き延びた 10 秒ごとに 1（逃げ切りで 12）。課題 1 つで 3。やられても入る。
+//     生存の SP は、まだ逃げ切っていない難易度だけ（12/21、本人「イージークリアするたびに貰えたら、おかしい」）。初めて逃げ切ったランまで入り、
+//     次からは 0（`paid: false`）。マップごと。課題の SP は、逃げ切った難易度でも入る。
 //   ・課題：日替わり 3 つ（①生き延びる秒数 ②移動の技 ③追手・道具。12/21、本人「デイリーミッションみたいに」）。端末の時計の 0 時に入れ替わる。
 //     1 つずつ、どれか 1 ランで条件を満たせば ✓ が付いてその日は残る（何ランかけて埋めてよい）。3 つ埋めたら全部達成ボーナス。
 //     どのマップ・難易度でもできる物だけを選ぶ（マップを変えても入れ替わらない）。
@@ -126,20 +128,29 @@
     const progress = run => { const r = norm(run); return state.tasks.map(row => ({ id: row.id, text: task(row.id).text, earlier: row.done, done: row.done || !!task(row.id).test(r) })); };
     function norm(run = {}) { return { seconds: Math.max(0, Math.min(120, +run.seconds || 0)), cleared: !!run.cleared, c: run.c || {} }; }
 
-    // 1 ランの終わり。SP を払い、今日の課題に ✓ を付ける（入れ替えは日付が変わったときの ensure だけ）。
-    function finish(run) {
-      const r = norm(run), rows = progress(r);
-      const fresh = rows.filter(x => x.done && !x.earlier);
+    // 済んだ課題に ✓ を付けて払う（finish・bank 共通）。
+    function settleTasks(r) {
+      const rows = progress(r), fresh = rows.filter(x => x.done && !x.earlier);
       const all = rows.length === 3 && rows.every(x => x.done), bonus = all && !state.bonus ? EARN.bonus : 0;
-      const survival = Math.floor(r.seconds / EARN.seconds + 1e-9);
-      const gain = { survival, tasks: fresh.length * EARN.task + bonus, bonus, total: survival + fresh.length * EARN.task + bonus };
-      const before = affordable();
-      state.sp += gain.total; state.earned += gain.total; state.runs++; state.best = Math.max(state.best, r.seconds);
       for (const row of state.tasks) if (fresh.some(x => x.id === row.id)) { row.done = true; state.done[row.id] = (state.done[row.id] || 0) + 1; }
       if (bonus) state.bonus = true;
+      return { rows, all, bonus, sp: fresh.length * EARN.task + bonus };
+    }
+    // 途中でやめたラン：プレイ中に「ミッション達成 +3 SP」と出した課題の分だけ払う（生存の SP・ランの数は数えない）。何度呼んでも 2 回は払わない。
+    function bank(run) {
+      const { sp } = settleTasks(norm(run)); if (!sp) return 0;
+      state.sp += sp; state.earned += sp; save(); return sp;
+    }
+    // 1 ランの終わり。run.paid が false なら生存の SP は 0（もう逃げ切った難易度）。SP を払い、今日の課題に ✓ を付ける（入れ替えは日付が変わったときの ensure だけ）。
+    function finish(run) {
+      const r = norm(run), paid = run?.paid !== false, before = affordable();
+      const { rows, all, bonus, sp } = settleTasks(r);
+      const survival = paid ? Math.floor(r.seconds / EARN.seconds + 1e-9) : 0;
+      const gain = { survival, tasks: sp, bonus, total: survival + sp };
+      state.sp += gain.total; state.earned += gain.total; state.runs++; state.best = Math.max(state.best, r.seconds);
       save();
       const after = affordable();
-      return { gain, sp: state.sp, results: rows, allDone: all, next: tasks(), affordable: after, newlyAffordable: after.filter(id => !before.includes(id)) };
+      return { gain, paid, sp: state.sp, results: rows, allDone: all, next: tasks(), affordable: after, newlyAffordable: after.filter(id => !before.includes(id)) };
     }
     // 前から遊んでいる端末：端末の履歴（生き延びた秒数）から、最初の分を 1 回だけ入れる。
     function seed(history = []) {
@@ -157,7 +168,7 @@
     return {
       get sp() { return state.sp; }, get runs() { return state.runs; }, get best() { return state.best; }, get earned() { return state.earned; },
       owned, ownedIds: () => NODES.filter(n => owned(n.id)).map(n => n.id), why, canBuy, buy, affordable,
-      ensure, tasks, progress, finish, seed, tell, told: key => !!state.told[key],
+      ensure, tasks, progress, finish, bank, seed, tell, told: key => !!state.told[key],
       get day() { return state.day; }, get bonusDone() { return state.bonus; }, left: () => state.tasks.filter(row => !row.done).length,
       set(change) { Object.assign(state, change); save(); }, reload() { state = read(); }, snapshot: () => JSON.parse(JSON.stringify(state)),
     };

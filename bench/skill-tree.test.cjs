@@ -59,6 +59,25 @@ const clock = (d = '2026-12-21T09:00:00') => { const c = { at: new Date(d) }; c.
   const out = tree.finish({ seconds: 120, cleared: true, c: {} });
   assert.deepEqual(out.gain, { survival: 12, tasks: 3, bonus: 0, total: 15 });
 }
+// 12/21：もう逃げ切った難易度（paid: false）は生存の SP が 0。課題の SP は入る
+{
+  const tree = core.createSkillTree(store(), () => 0, clock().now); tree.set({ best: 120 }); tree.ensure(ctx());
+  let out = tree.finish({ seconds: 120, cleared: true, paid: false, c: {} });
+  assert.deepEqual([out.gain, out.paid], [{ survival: 0, tasks: 3, bonus: 0, total: 3 }, false], '逃げ切る課題の 3 SP だけ');
+  for (let i = 0; i < 15; i++) out = tree.finish({ seconds: 120, cleared: true, paid: false, c: {} });
+  assert.equal(tree.sp, 3, '同じ難易度を何度逃げ切っても増えない'); assert.equal(tree.runs, 16);
+  assert.equal(tree.finish({ seconds: 47, paid: true, c: {} }).gain.total, 4, 'まだの難易度なら、やられても入る');
+}
+// 12/21：途中でやめたラン（bank）は、達成した課題の分だけ・1 回だけ。生存の SP・ランの数・自己ベストは変えない
+{
+  const s = store(), tree = core.createSkillTree(s, () => 0, clock().now); tree.ensure(ctx());
+  const run = { seconds: 45, c: { slides: 3 } };
+  assert.equal(tree.bank(run), 6); assert.equal(tree.bank(run), 0, '2 回は払わない');
+  assert.deepEqual([tree.sp, tree.runs, tree.best, tree.left()], [6, 0, 0, 1]);
+  assert.equal(core.createSkillTree(s).sp, 6, '端末に残る');
+  assert.equal(tree.bank({ seconds: 5, c: { parries: 1 } }), 9, '3 つめは +3 と全部達成 +6');
+  assert.equal(tree.finish({ seconds: 45, c: { slides: 3, parries: 1 } }).gain.total, 4, 'やめた分は次のランで払い直さない');
+}
 // 0 秒でやられても壊れない
 { const tree = core.createSkillTree(store(), () => 0, clock().now); tree.ensure(ctx()); assert.equal(tree.finish({ seconds: 0, c: {} }).gain.total, 0); assert.equal(tree.tasks().length, 3); }
 // 日替わりには、どのマップ・難易度でもできる物だけ（旧市街だけの壁走り・窓・ロープ、ノーマルからの分身は出さない）
@@ -107,7 +126,7 @@ const clock = (d = '2026-12-21T09:00:00') => { const c = { at: new Date(d) }; c.
 }
 // 壊れた保存は初めからに戻す
 { const s = store(); s.setItem(core.SAVE, '{"sp":"x","day":"2026-12-21","owned":{"nope":1,"life":1},"tasks":[{"id":"nope"},{"id":"s30"},{"id":"s30"}]}'); const tree = core.createSkillTree(s, () => 0, clock().now); assert.equal(tree.sp, 0); assert.deepEqual(tree.ownedIds(), ['life']); assert.deepEqual(tree.tasks().map(t => t.id), ['s30']); assert.equal(tree.ensure(ctx()), true, '同じ日でも 3 つ揃っていなければ選び直す'); assert.equal(tree.tasks().length, 3); }
-// 全部を解放するまで（12/21 日替わり）：1 日 5 ラン・40 秒・課題 2 つの人（20 + 6 = 26 SP／日）で 7 日、
-// 1 日 5 ラン・逃げ切り・課題 3 つの人（60 + 9 + 6 = 75 SP／日）で 3 日
-assert.equal(Math.ceil(core.total / (5 * 4 + 2 * core.EARN.task)), 7); assert.equal(Math.ceil(core.total / (5 * 12 + 3 * core.EARN.task + core.EARN.bonus)), 3);
+// 全部を解放するまで：まだ逃げ切れない人は 1 日 5 ラン・40 秒・課題 2 つ（20 + 6 = 26 SP／日）で 7 日。
+// 全部の難易度を逃げ切った人は課題だけ（9 + 6 = 15 SP／日）で 12 日
+assert.equal(Math.ceil(core.total / (5 * 4 + 2 * core.EARN.task)), 7); assert.equal(Math.ceil(core.total / (3 * core.EARN.task + core.EARN.bonus)), 12);
 console.log('skill-tree ok', { nodes: core.NODES.length, tasks: core.TASKS.length, total: core.total });
