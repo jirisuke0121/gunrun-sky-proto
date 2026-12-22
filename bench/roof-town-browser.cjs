@@ -12,9 +12,10 @@ const LINES = { // 走る点の列。技＝滑り（s）・跳び（j）
 const QUIET = () => { const I = __skyInternals; for (const z of I.Jt) { z.dead = true; z.remove = true; } };
 (async () => {
   const a = await open({ page: 'index.html', query: '&roofs=0' }), base = await a.page.evaluate(() => [__game.solids.length, __game.NAV.nodes.length, SKY_ROOF_TOWN.built]); await a.close();
-  const b = await open({ page: 'index.html', query: '' });
+  const b = await open({ page: 'index.html', query: '&roofs=1' });
   try {
     const now = await b.page.evaluate(() => [__game.solids.length, __game.NAV.nodes.length, SKY_ROOF_TOWN.built]); console.log('箱・点・屋根', JSON.stringify(base), '→', JSON.stringify(now)); assert.equal(base[2], 0); assert.equal(now[2], 7);
+    const d = await open({ page: 'index.html' }); assert.equal(await d.page.evaluate(() => SKY_ROOF_TOWN.built), 4, '既定は町の家 4 軒だけ'); await d.close();
     const roofs = await b.page.evaluate(q => { const quiet = eval('(' + q + ')'), g = __game, I = __skyInternals, c = I.c, r = g.debug.renderer; r.render = () => {}; r.clear = () => {}; g.GAME.spawnT = g.GAME.surgeT = 1e9; const out = [];
       const stop = () => { for (const k of Object.keys(I.keys)) I.keys[k] = false; }, put = (x, y, z, yaw) => { stop(); c.pos.set(x, y, z); c.vel.set(0, 0, 0); c.state = 'normal'; c.ledge = c.hook = null; c.h = 1.75; c.slideBuf = c.jumpBuf = 0; c.yaw = yaw; c.onGround = true; c.invuln = 1e9; c.lastGround.set(x, y, z); };
       for (const f of SKY_ROOF_TOWN.ROOFS) { const x = f.ridge === 'x', mid = x ? (f.z0 + f.z1) / 2 : (f.x0 + f.x1) / 2, along = x ? (f.x0 + f.x1) / 2 : (f.z0 + f.z1) / 2, a0 = x ? f.z0 : f.x0, P = (a, y) => x ? [along, y, a] : [a, y, along], yaw = x ? Math.PI : -Math.PI / 2;

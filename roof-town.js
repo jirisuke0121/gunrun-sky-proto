@@ -30,13 +30,16 @@
   ]);
   // 西の端の塔だけ、本物の尖塔にする（遠くからの目印）。頭（12.6 m）は 450 プレイで 0 回しか使われていない。まわりの床（11.7 m）から 3.25 m を越えて高くするので、上は足場にならない。
   const SPIRE = Object.freeze({ id: 'spire', x0: -66.5, x1: -64.5, z0: -8, z1: -6, y: 12.6, top: 16.6, tip: 23.4 });
+  // 中央屋上の屋根裏 3 つは ?roofs=1 のときだけ（12/22 夜。既定にした直後の自動検査で、西へ戻るロープがつかめない・溝を跳べない所が出た）
+  const ATTICS = ON && new URLSearchParams(location.search).get('roofs') === '1';
+  const BUILT = ON ? ROOFS.filter(r => ATTICS || !r.id.startsWith('attic-')) : [];
   const info = { on: ON, ROOFS, HIPS, SPIRE, built: 0, hips: 0 };
   // 当たりだけを置く（段 0.2 m の見えない箱。斜面として登録されるので、しゃがむと滑る。0.6 の急さでは、stair-walk.js に屋根として登録しないと走りがよじ登りに化けて止まる）。絵は enhancements.js の「Sloped roofs」と同じ材料で dress() が描く。
   const frame = r => { const x = r.ridge === 'x'; return { x, axis: x ? 'z' : 'x', a0: x ? r.z0 : r.x0, a1: x ? r.z1 : r.x1, b0: x ? r.x0 : r.z0, b1: x ? r.x1 : r.z1, mid: x ? (r.z0 + r.z1) / 2 : (r.x0 + r.x1) / 2 }; };
   const STEP = .2;
   function build({ ne }) {
     if (!ON) return info;
-    for (const r of ROOFS) {
+    for (const r of BUILT) {
       const f = frame(r), half = f.mid - f.a0, n = Math.round(r.h / STEP), grade = r.h / half;
       for (const s of [-1, 1]) { const steps = []; for (let k = 0; k < n; k++) {
         const outer = f.mid + s * half * (1 - k / n), inner = f.mid + s * half * (1 - (k + 1) / n), top = r.y + (k + .5) * r.h / n, lo = Math.min(outer, inner), hi = Math.max(outer, inner);
@@ -54,7 +57,7 @@
   // 絵：漆喰の妻壁・スレートの斜面・棟と軒と破風の木。addTris／addBox は enhancements.js の物（同じ材料の 1 メッシュにまとまる＝描画命令は増えない）。
   function dress({ addTris, addBox, plaster, tile, wood }) {
     if (!info.built) return;
-    for (const r of ROOFS) {
+    for (const r of BUILT) {
       const f = frame(r), P = (a, y, b) => f.x ? [b, y, a] : [a, y, b], y = r.y, top = r.y + r.h, wall = .22, over = .16, run = Math.hypot(1, r.h / ((f.a1 - f.a0) / 2)),
         uvOf = q => f.x ? [q[0] * .35, (f.mid - Math.abs(q[2] - f.mid) * run) * .35] : [q[2] * .35, (f.mid - Math.abs(q[0] - f.mid) * run) * .35], // 瓦の目は、軒から棟へ同じ大きさで並べる
         quad = (m, p, q, u, v) => { addTris(m, [p, q, u, p, u, v], m === tile ? uvOf : null); };
