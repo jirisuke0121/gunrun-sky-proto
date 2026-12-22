@@ -1,5 +1,7 @@
 // 下手な走者（weak）と普通の走者（mid）を、実ゲーム・実際のライフで走らせ、生存時間と逃げ切り率を出す（docs/ENTRY_STEP_2026-12-23.md）。
-//   tools/entry/quiet.sh node tools/entry/step-bot.cjs --level=normal --bots=weak,mid --seeds=48 [--query=&step=slow] [--set=stand:.3,parry:.5] [--port=23112] [--out=x.json] [--from=0]
+//   node tools/entry/step-bot.cjs --level=normal --bots=weak,mid --seeds=48 [--query=&step=slow] [--set=stand:.3,parry:.5] [--port=23112] [--from=0]
+//   node tools/entry/step-bot.cjs --plan=plan.txt --out=runs.jsonl   （何案も続けて。下の plan の形）
+// 1 ランごとに、ほかの計測が動いていない時だけ走らせ、途中で混んだランは捨てる（gate.cjs）。
 // 人と同じ画面（navigator.webdriver を false に見せる）：素手で始まり、銃は自動で撃たない。走者は撃たない・道具を使わない（ナイフは自動）。
 // 時間は仮想時計（tools/loop-bot/virtual-clock.js）で進め、絵の乱数を分けるので、機械が混んでいても 1 ランの中身は同じになる。
 // 走者（人に似せた所）：走る／立ち止まるを交互に繰り返す（追手が近くても止まる。Y8 の足あと：ノーマルの人は 4 割の時間が 1 m/s 未満）・
@@ -10,7 +12,7 @@ const fs = require('node:fs'), path = require('node:path'), { root, serve, launc
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=') || d;
 const BOTS = {
   weak: { stand: .58, move: 1.6, think: 1.5, noise: 7, parry: .05 },
-  mid: { stand: .24, move: 2.6, think: .9, noise: 4, parry: .12 },
+  mid: { stand: .15, move: 3, think: .6, noise: 2.5, parry: .15 },
 };
 const set = Object.fromEntries(arg('set', '').split(',').filter(Boolean).map(s => { const [k, v] = s.split(':'); return [k, +v]; }));
 const level = arg('level', 'normal'), bots = arg('bots', 'weak,mid').split(','), seeds = +arg('seeds', 48), from = +arg('from', 0), port = +arg('port', 23112), query = arg('query', ''), out = arg('out', '');
@@ -61,7 +63,7 @@ const run = ({ bot, seed }) => {
     }
     const P = window.skyParry; if (P?.on && P.cueSeq !== lastSeq) { lastSeq = P.cueSeq; if (P.cue && reactAt < 0 && rnd() < B.parry) reactAt = t + Math.max(.18, .3 + .06 * gauss()); }
     if (reactAt >= 0 && t >= reactAt) { reactAt = -1; press(); }
-    g.frameOnce(dt); K.step(1000 / 60);
+    if (i % 3) g.advance(dt); else g.frameOnce(dt); K.step(1000 / 60);   // 体の絵とカメラは 3 回に 1 回（見た目だけ。1 秒 20 コマの端末と同じ）
     frames++; const still = Math.hypot(c.vel.x, c.vel.z) < 1; if (still) stillN++; if (near < 6) { nearN++; if (still) nearStill++; }
     if ((g.stats.falls || 0) > fell) { falls.push(+g.GAME.t.toFixed(1)); fell = g.stats.falls; } else if (c.life < life) hits.push(+g.GAME.t.toFixed(1)); life = c.life;
   }
@@ -79,29 +81,43 @@ function summary(rows) {
 }
 module.exports = { summary };
 if (require.main === module) (async () => {
-  const server = await serve(port), browser = await launch(), wall = Date.now();
-  try {
+  // --plan=ファイル：1 行に「名前|難易度|走者|始め|終わり|URL|上書き」。結果は --out の .jsonl に 1 ランずつ足す（途中から続けられる）。行は後から足せる。
+  const { gated } = require('./gate.cjs'), plan = arg('plan', ''), done = new Map(), rowsOf = k => done.get(k) || done.set(k, []).get(k);
+  if (plan && out && fs.existsSync(out)) for (const l of fs.readFileSync(out, 'utf8').split('\n').filter(Boolean)) { const r = JSON.parse(l); rowsOf(r.key).push(r); }
+  const jobs = () => plan ? fs.readFileSync(plan, 'utf8').split('\n').filter(l => l.trim() && !l.startsWith('#')).map(l => { const [tag, lv, b, a, z, q, st] = l.split('|'); return { tag, level: lv, bots: b.split(','), from: +a, to: +z, query: q || '', set: Object.fromEntries((st || '').split(',').filter(Boolean).map(x => { const [k, v] = x.split(':'); return [k, +v]; })) }; })
+    : [{ tag: 'x', level, bots, from, to: from + seeds, query, set }];
+  const server = await serve(port), browser = await launch(), wall = Date.now(), state = { waited: 0, redo: 0 };
+  const open = async job => {
     const context = await browser.newContext({ locale: 'ja-JP', viewport: { width: 640, height: 360 } });
     await context.addInitScript(() => { window.__hold = true; Object.defineProperty(navigator, 'webdriver', { get: () => false }); let v = 12345; window.__vrand = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296);
       try { localStorage.setItem('gunrun-onboarding-v1', '{"phase":"complete","namePrompted":true}'); localStorage.setItem('gunrun-name', 'BOT'); localStorage.setItem('gunrun-render-quality-v1', 'minimum'); localStorage.setItem('gunrun-first-run-guide-v1', '{"mission":1,"bonus":1}'); } catch {} });
     await context.addInitScript({ path: root + '/tools/loop-bot/virtual-clock.js' });
     await quiet(context);
     await context.route(u => LOOKS.test(u.pathname), r => { const name = new URL(r.request().url()).pathname; r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: fs.readFileSync(path.join(root, name), 'utf8').replace(/\bMath\.random\b/g, 'window.__vrand') }); });
-    const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(240000);
-    await page.goto(server.url + `index.html?challengeDebug=1&paraglider=0&random_start=1&skills=0${query}`);
+    const page = await context.newPage(); page.errors = []; page.on('pageerror', e => page.errors.push(e.message)); page.setDefaultTimeout(240000);
+    await page.goto(server.url + `index.html?challengeDebug=1&paraglider=0&random_start=1&skills=0${job.query}`);
     await page.waitForFunction(() => window.__game && window.skySwing && window.skyZombieClimb && window.skyParry && window.skyStartReadiness?.ready);
     await page.waitForLoadState('networkidle'); await page.waitForTimeout(500);
-    const id = await page.evaluate(d => { const s = document.getElementById('challengeDifficulty'); s.value = d; s.dispatchEvent(new Event('change', { bubbles: true })); return skyChallenge.id; }, level);
-    if (id !== level) throw Error('level is ' + id);
+    const id = await page.evaluate(d => { const s = document.getElementById('challengeDifficulty'); s.value = d; s.dispatchEvent(new Event('change', { bubbles: true })); return skyChallenge.id; }, job.level);
+    if (id !== job.level) throw Error('level is ' + id);
     await page.evaluate(() => { document.getElementById('bStart').click(); });
     await page.waitForFunction(() => __game.mode === 'play');
     await page.evaluate(() => { const r = __game.debug.renderer; r.render = () => {}; r.clear = () => {}; __vclock.on(); });
-    const res = { level, query, set, runs: {} };
-    for (const name of bots) { const bot = { ...BOTS[name], ...set }, rows = [];
-      for (let s = from; s < from + seeds; s++) rows.push(await page.evaluate(run, { bot, seed: s }));
-      res.runs[name] = rows; console.log([level, name, query || '（今）', JSON.stringify(summary(rows))].join('\t')); }
-    if (errors.length) console.log('errors', [...new Set(errors)].slice(0, 4));
-    if (out) fs.writeFileSync(out, JSON.stringify(res));
-    console.log('wall', ((Date.now() - wall) / 1000).toFixed(0) + 's');
+    return page;
+  };
+  try {
+    for (;;) {
+      const job = jobs().find(j => j.bots.some(b => { const have = new Set(rowsOf([j.tag, j.level, b].join('\t')).map(r => r.seed)); for (let s = j.from; s < j.to; s++) if (!have.has(s)) return true; }));
+      if (!job) break;
+      const page = await open(job);
+      for (const name of job.bots) {
+        const key = [job.tag, job.level, name].join('\t'), rows = rowsOf(key), have = new Set(rows.map(r => r.seed)), bot = { ...BOTS[name], ...job.set };
+        for (let s = job.from; s < job.to; s++) { if (have.has(s)) continue; const r = { key, query: job.query, set: job.set, ...await gated(() => page.evaluate(run, { bot, seed: s }), state) }; rows.push(r); if (out) fs.appendFileSync(out, JSON.stringify(r) + '\n'); }
+        console.log(key + '\t' + JSON.stringify(summary(rows)));
+      }
+      if (page.errors.length) console.log('errors', [...new Set(page.errors)].slice(0, 4));
+      await page.context().close();
+    }
+    console.log(`wall ${((Date.now() - wall) / 1000).toFixed(0)}s・静かになるのを待った ${state.waited}s 以上・混んで捨てたラン ${state.redo}`);
   } finally { await browser.close(); server.stop(); }
 })().catch(e => { console.error(e); process.exit(1); });

@@ -1,7 +1,7 @@
 #!/bin/bash
 # ほかの計測が動いていない時まで待ってから、渡したコマンドを 1 本だけ流す（同じ Mac で何本も並行しているとき）。
 #   tools/entry/quiet.sh node tools/entry/step-bot.cjs …
-# 静か＝自分以外の headless ブラウザが合計 CPU 25% 未満 ＆ 今の CPU の空きが IDLE_MIN（既定 45%）以上、が続けて 3 回。
+# 静か＝自分以外の headless ブラウザが合計 CPU 25% 未満 ＆ 今の CPU の空きが IDLE_MIN（既定 45%）以上、が続けて 2 回（約 7 秒）。
 #   （load average は 1 分の平均で、静かになった後もしばらく高いままなので使わない）
 # 流している間も 5 秒おきに、ほかの headless ブラウザの CPU を見る。平均が BUSY_MAX（既定 60%）を超えたら「混んだ」と書いて 76 で終わる
 #   ＝その数字は採らない（RETRY 回まで、また静かになるのを待ってやり直す）。
@@ -15,8 +15,8 @@ others() { ps -Ao pid,ppid,%cpu,command | awk -v me=$$ '{p[$1]=$2; if ($0 ~ /chr
 idle() { if [ "$(uname)" = Darwin ]; then top -l 2 -n 0 -s 2 | awk '/CPU usage/{v=$7} END{printf "%d", v}'; else echo 100; fi; }
 for try in $(seq 1 $RETRY); do
   ok=0
-  while [ $ok -lt 3 ]; do
-    o=$(others); i=$(idle); if [ "$o" -lt 25 ] && [ "$i" -ge $IDLE_MIN ]; then ok=$((ok+1)); else ok=0; sleep 4; fi
+  while [ $ok -lt 2 ]; do
+    o=$(others); i=$(idle); if [ "$o" -lt 25 ] && [ "$i" -ge $IDLE_MIN ]; then ok=$((ok+1)); else ok=0; sleep 1; fi
     [ $((SECONDS-t0)) -gt $WAIT_MAX ] && { echo "quiet: still busy after ${WAIT_MAX}s (others $o%, idle $i%)"; exit 75; }
   done
   echo "quiet: start after $((SECONDS-t0))s, others $o%, idle $i%"; : > "$LOG"

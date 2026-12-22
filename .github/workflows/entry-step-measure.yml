@@ -1,0 +1,46 @@
+name: Entry step measure
+# イージー → ノーマルの段差の案を、下手・普通の自動走者で比べる（docs/ENTRY_STEP_2026-12-23.md）。
+# 1 案 × 1 難易度 × 1 走者ごとに専用の機械で 1 本ずつ走らせるので、ほかの計測と混ざらない。結果は記録・ランキングに送らない。
+# tools/entry/plan.txt を変えて push したときだけ動く。
+on:
+  push:
+    branches: ['entry-*']
+    paths: ['tools/entry/plan.txt']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: entry-step-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {lines: '${{ steps.p.outputs.lines }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "lines=$(grep -v '^#' tools/entry/plan.txt | grep . | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix: {line: '${{ fromJson(needs.plan.outputs.lines) }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          npx playwright install --with-deps chromium-headless-shell
+      - name: Run
+        env: {LINE: '${{ matrix.line }}'}
+        run: |
+          printf '%s\n' "$LINE" > one.txt
+          node tools/entry/step-bot.cjs --plan=one.txt --out=runs.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'runs-${{ strategy.job-index }}', path: runs.jsonl}
