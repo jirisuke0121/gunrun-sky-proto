@@ -4,7 +4,7 @@ import survivalScore from '../survival-score.js';
 import playerName from '../player-name.js';
 const sharedRules = rules => ['corridor-shared-score-v9', 'corridor-threat-score-v10', 'corridor-time-score-v11', 'corridor-balanced-score-v12', 'corridor-balanced-score-v13', 'corridor-balanced-score-v14', 'corridor-balanced-score-v15', rankedRules.version, rankedRules.templeVersion].includes(rules);
 import {ownerRunStatement} from './player-facts.js';
-import {ownerPlayers,ownerReplay,ownerRecords} from './players.js';
+import {consoleData,ownerPlayers,ownerReplay,ownerRecords} from './players.js';
 import {validateEnvironment} from './telemetry.js';
 import { originAllowed, corsOrigin } from './origins.js';
 import { receiveTelemetry, telemetryOverview } from './telemetry.js';
@@ -39,6 +39,10 @@ export default {
         if (!canReadOverview(req,env)) return json({error:'unauthorized'},401,{...cors,'cache-control':'private, no-store'});
         return url.pathname==='/admin/replay' ? await ownerReplay(env,cors,url) : url.pathname==='/admin/records' ? await ownerRecords(env,cors,url) : await cachedAdmin(env,cors,url,()=>ownerPlayers(env,cors,url,url.pathname==='/admin/player'));
       }
+      if (url.pathname === '/admin/console' && req.method === 'GET') {
+        if (!canReadOverview(req, env)) return json({error:'unauthorized'},401,{...cors,'cache-control':'private, no-store'});
+        return await cachedAdmin(env,cors,url,()=>consoleData(env,cors,url));
+      }
       if (url.pathname === '/admin/overview' && req.method === 'GET') {
         if (!canReadOverview(req, env)) return json({ error: 'unauthorized' }, 401, { ...cors, 'cache-control': 'private, no-store' });
         return await cachedAdmin(env, cors, url, () => telemetryOverview(env, cors, url));
@@ -53,7 +57,7 @@ export default {
       if (ghost && req.method === "GET") return await publicGhost(env, cors, url, ghost[1]);
       const m = url.pathname.match(/^\/runs\/([\w-]+)$/);
       if (m && req.method === "GET") return await one(req, env, cors, m[1]);
-      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-22-play-stats-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, playStats: 1, rankCache: 2, adminCache: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
+      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-22-console-v2", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, playStats: 1, rankCache: 2, adminCache: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
       return json({ error: "not_found" }, 404, cors);
     } catch (e) {
       return json({ error: "server_error" }, 500, cors);
@@ -434,7 +438,7 @@ async function recent(env, cors, url) {
 // owner_runs を全行読むので、rank_cache に 30 分ためる。端末ID・名前は返さない。
 const PLAY_STATS_TTL = 30 * 60 * 1000, DAY_MS = 86400000, JST_MS = 9 * 3600000;
 async function playStats(env, cors) {
-  const body = await timedResult(env, 'stats|plays', 'stats', PLAY_STATS_TTL, () => countPlays(env.DB));
+  const body = await timedResult(env, 'stats|plays-v2|'+(Math.floor((Date.now()+JST_MS)/DAY_MS)%2), 'stats', PLAY_STATS_TTL, () => countPlays(env.DB));
   return json(body, 200, { ...cors, 'cache-control': 'no-store' });
 }
 async function countPlays(DB, now = Date.now()) {
@@ -448,7 +452,15 @@ async function countPlays(DB, now = Date.now()) {
     everyone.add(r.player); maps[r.map].people.add(r.player); maps[r.map].plays += n; plays += n;
     if (i >= 0 && i < 14) daily[i] += n;
   }
+  function period(days) {
+    const people=new Set(), totals={'old-town':0,temple:0};
+    for (const r of rows) if (r.day>today-days && r.day<=today) {
+      people.add(r.player); totals[r.map]+=Number(r.n);
+    }
+    return {players:people.size,plays:totals['old-town']+totals.temple,maps:totals};
+  }
   return { countedAt: new Date(now).toISOString(), players: everyone.size, plays,
+    periods:{today:period(1),last7Days:period(7),last30Days:period(30)},
     maps: Object.fromEntries(Object.entries(maps).map(([k, m]) => [k, { players: m.people.size, plays: m.plays }])),
     days: daily.map((n, i) => ({ day: new Date((today - 13 + i) * DAY_MS).toISOString().slice(0, 10), plays: n })) };
 }

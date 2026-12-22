@@ -86,3 +86,22 @@ test('/admin/records lists every player\'s saved plays with region, ranked flag 
  assert.equal((await(await get('/admin/records?'+q+'&exclude='+a)).json()).records.length,2);
  assert.equal((await get('/admin/records?'+q+'&map=bogus')).status,400);
 });
+test('shared console: permission, bounds, projected columns, performance, and cache',async()=>{
+ const{default:worker}=await import('../server/worker.js'),{sql,env,calls}=fixture();
+ sql.exec(fs.readFileSync('server/rank-cache-schema.sql','utf8'));
+ const at=Date.parse('2026-12-21T15:00:00Z');
+ const add=sql.prepare("INSERT INTO owner_runs(id,player,name,received_at,map,source,device,difficulty,reason,t,score,replay,environment) VALUES(?,'p','one',?,'old-town','github','desktop','easy','time',120,10,1,'{}')");
+ add.run('old',at-1);add.run('a',at);add.run('b',at+86400000);
+ sql.prepare("INSERT INTO telemetry_events(id,received_at,session,event,build,map,device,source,difficulty,run,reason,performance) VALUES('e',?,'s','finish','v','old-town','desktop','github','easy','a','time',?)").run(at,JSON.stringify(perf));
+ const get=(panel,token=env.OWNER_OVERVIEW_TOKEN)=>worker.fetch(new Request('https://fixture/admin/console?from=2026-12-22&to=2026-12-22&panel='+panel,{headers:{Authorization:'Bearer '+token}}),env);
+ assert.equal((await get('runs','wrong')).status,401);
+ assert.equal((await get('other')).status,400);
+ const data=await(await get('runs')).json();
+ assert.equal(data.rows.length,1);assert.equal(data.rows[0].firstAt,at-1);assert.equal(data.rows[0].replay,'a');assert.ok(!('environment' in data.rows[0]));
+ const before=calls.length;
+ assert.deepEqual(await(await get('runs')).json(),data);assert.equal(calls.length,before+1);
+ assert.equal((await(await get('health')).json()).rows[0].fps,60);
+ assert.equal((await(await get('flow')).json()).rows[0].finishes,1);
+ assert.deepEqual((await(await get('reports')).json()).rows,[]);
+ sql.close();
+});

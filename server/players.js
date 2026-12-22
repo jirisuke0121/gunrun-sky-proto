@@ -107,3 +107,39 @@ export async function ownerRecords(env,cors,url){
  const more=rows.length>50,list=rows.slice(0,50).map(r=>({...r,ranked:r.ranked===1||r.ranked==='true'}));
  return reply({range,records:list,nextCursor:more?encode({at:list.at(-1).receivedAt,id:list.at(-1).id}):null},200,cors);
 }
+
+// Same tab contract as NIGHTLINE. No ghost paths, hardware profiles or raw JSON.
+export async function consoleData(env,cors,url){
+ const params=url.searchParams, range=telemetryRange(params), page=Number(params.get('page')||0);
+ const panel=params.get('panel'), limit=500;
+ if(!range || range.kind!=='custom'||!Number.isSafeInteger(page)||page<0||page>2000)
+   return reply({error:'bad_range'},400,cors);
+ const {fromMs,toExclusiveMs}=range;
+ const queries={
+   runs:`SELECT r.id, r.player, r.name, r.received_at AS at, r.map AS course, r.difficulty AS mode,
+      r.score, r.t AS seconds, r.device, r.source, r.country, r.build AS version,
+      r.reason AS result, CASE WHEN r.replay THEN r.id END AS replay,
+      json_extract(r.performance,'$.averageFps') AS fps,
+      (SELECT MIN(x.received_at) FROM owner_runs x WHERE x.player=r.player) AS firstAt
+      FROM owner_runs r WHERE r.received_at>=? AND r.received_at<? ORDER BY r.received_at DESC,r.id DESC`,
+   health:`SELECT device,build AS version,map AS course,source,COUNT(*) AS samples,
+      SUM(CASE WHEN reason='quit' THEN 1 ELSE 0 END) AS interrupted,
+      SUM(json_extract(performance,'$.averageFps')<30) AS slow,
+      AVG(json_extract(performance,'$.averageFps')) AS fps
+      FROM telemetry_events WHERE received_at>=? AND received_at<? AND event='finish' AND performance IS NOT NULL
+      GROUP BY device,build,map,source ORDER BY device,build,map,source`,
+   flow:`SELECT build AS version,COUNT(DISTINCT CASE WHEN event='boot' THEN session END) AS boots,
+      COUNT(DISTINCT CASE WHEN event='home' THEN session END) AS homes,
+      COUNT(DISTINCT CASE WHEN event='start' THEN run END) AS starts,
+      COUNT(DISTINCT CASE WHEN event='finish' AND reason<>'quit' THEN run END) AS finishes,
+      COUNT(DISTINCT CASE WHEN event='finish' AND reason='quit' THEN run END) AS quits
+      FROM telemetry_events WHERE received_at>=? AND received_at<? GROUP BY build ORDER BY build`,
+   reports:`SELECT id, received_at AS at,build AS version,device,map AS course,'bug' AS kind,
+      error || COALESCE(' · ' || reason,'') AS description, 'auto' AS status
+      FROM telemetry_events WHERE received_at>=? AND received_at<? AND event='error'
+      ORDER BY received_at DESC,id DESC`
+ };
+ if(!Object.hasOwn(queries,panel))return reply({error:'bad_panel'},400,cors);
+ const result=await env.DB.prepare(queries[panel]+' LIMIT ? OFFSET ?').bind(fromMs,toExclusiveMs,limit+1,page*limit).all();
+ return reply({rows:result.results.slice(0,limit),more:result.results.length>limit},200,cors);
+}
