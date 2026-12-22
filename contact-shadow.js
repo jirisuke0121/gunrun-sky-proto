@@ -92,6 +92,12 @@
       shader.vertexShader = shader.vertexShader.replace('void main() {', 'attribute float aShade; varying float vShade;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShade = aShade;');
       shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying float vShade;\nvoid main() {').replace('#include <color_fragment>', `#include <color_fragment>\n ${KERB ? `if (vShade < 0.) { diffuseColor = vec4(vec3(${KERB.slice(0, 3).map(v => v.toFixed(3)).join(', ')}) * (.72 - .4 * vShade), ${KERB[3].toFixed(2)}); } else ` : ''}diffuseColor.a *= ${STRENGTH.toFixed(2)} * pow(vShade, 1.5);`);
     };
+    const NEXT = window.skyWorld?.next; // ?eras=1（town-worlds.js）：波の向こう側は、次の時代の陰と縁石の色
+    if (NEXT) { const before = material.onBeforeCompile, c = new Basic({ color: NEXT.shade }).color, v = a => `vec3(${a.map(x => x.toFixed(4)).join(', ')})`;
+      material.onBeforeCompile = shader => { before(shader); Object.assign(shader.uniforms, window.skyWorld.uniforms);
+        shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec2 vEra;\nvoid main() {').replace('vShade = aShade;', 'vShade = aShade; vEra = (modelMatrix * vec4(transformed, 1.0)).xz;');
+        shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec2 vEra; uniform float eraFront; uniform vec2 eraDir;\nvoid main() {')
+          .replace('if (vShade < 0.) {', `bool eraNext = dot(vEra, eraDir) > eraFront; if (eraNext) diffuseColor.rgb = ${v([c.r, c.g, c.b])};\n if (eraNext && vShade < 0.) { diffuseColor = vec4(${v(NEXT.kerb.slice(0, 3))} * (.72 - .4 * vShade), ${NEXT.kerb[3].toFixed(2)}); } else if (vShade < 0.) {`); }; }
     material.customProgramCacheKey = () => 'sky-contact-shadow-v1' + (KERB ? '-' + window.skyWorld.id : '');
     const mesh = new Mesh(geometry, material);
     mesh.name = 'Contact shadow'; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; mesh.renderOrder = 1;

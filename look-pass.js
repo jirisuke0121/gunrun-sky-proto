@@ -79,26 +79,28 @@
   // roof was a grey slab. Colour only: the night colour of the faces, stone stairs, one plaster tone, a haze on what lies far below
   // the eye and a sundial laid into the central roof. No mesh, light, texture or draw call.
   const TOWN19 = params.get('town19') !== '0' && params.get('townLook') !== '0' && params.get('walls') !== 'plain';
-  const WALL_HEX = WORLD ? WORLD.walls : params.get('walls') === 'plain'
+  let WALL_HEX = WORLD ? WORLD.walls : params.get('walls') === 'plain'
     ? { rose: 0xc0635c, terracotta: 0xd58f50, ochre: 0xd9b765, sage: 0x93a672, teal: 0x74a3a4, stone: 0xd2c6a8 }
     : { rose: TOWN19 ? 0xcb9d80 : 0xd2988c, terracotta: 0xd8aa7c, ochre: 0xdcc48c, sage: 0xc4c39a, teal: 0xe6dac4, stone: 0xcbbba6 }; // 'teal' is now a pale cream (the names are kept for the district table)
-  const WOOD_TINT = 0x8ea4bd, WOOD_HEX = WORLD?.wood ?? 0x8f6a49; // the blue-grey decks and pads of the map data become timber
+  const WOOD_TINT = 0x8ea4bd; let WOOD_HEX = WORLD?.wood ?? 0x8f6a49; // the blue-grey decks and pads of the map data become timber
   // Plaster choices per district (first listed colour is the district's signature), centre mixes all.
   const DISTRICT_WALLS = {
     west: ['rose', 'terracotta', 'ochre', 'stone'], east: ['teal', 'stone', 'sage', 'ochre'],
     north: ['sage', 'ochre', 'stone', 'teal'], south: ['rose', 'terracotta', 'stone', 'ochre'],
     centre: ['stone', 'ochre', 'terracotta', 'rose', 'sage', 'teal'],
   };
-  const SLATE_TOP = WORLD?.roofTop ?? 0x5a6975, SLATE_SIDE = WORLD?.roofSide ?? 0x424f5a;
+  let SLATE_TOP = WORLD?.roofTop ?? 0x5a6975, SLATE_SIDE = WORLD?.roofSide ?? 0x424f5a;
   const ROOF_TINT = 0xe39a4a; // tint of the stepped roof boxes in the map data
   // The last unrelated colours of the map data (11/22, second pass): the red-brown warehouse walls of the west become
   // plaster like every other house, and the green / red / navy cargo stacked beside them (steps of 2.7 / 4.0 / 4.4 m),
   // the thin red board walls and their canopy become WOOD - three tones, so the three step heights still read apart.
   // The yellow crates (the first step of each stack) stay yellow: that is the cue colour. ?walls=plain keeps the old colours.
   const HOUSE_TINTS = params.get('walls') === 'plain' ? new Set() : new Set([0xb5604a, 0x8f4a3a]);
-  const CRATE_WOOD = params.get('walls') === 'plain' ? {} : WORLD ? WORLD.crates : { 0x5f9c6c: 0xa5805a, 0xc2624e: 0x8f6a49, 0x5b88c2: 0x74573f };
-  const STEP_STONE = WORLD?.step ?? 0xb4a999; // 12/19: the risers of stone stairs (they took the plaster of the house they lean on: pink stairs)
-  const BOARD_WOOD = WORLD?.board ?? 0x8f6a49, HOUSE_TOP = WORLD?.houseTop ?? 0xc9bda4; // thin tinted panels (under 0.35 m); the flat top of a recoloured wall (pale stone)
+  let CRATE_WOOD = params.get('walls') === 'plain' ? {} : WORLD ? WORLD.crates : { 0x5f9c6c: 0xa5805a, 0xc2624e: 0x8f6a49, 0x5b88c2: 0x74573f };
+  let STEP_STONE = WORLD?.step ?? 0xb4a999; // 12/19: the risers of stone stairs (they took the plaster of the house they lean on: pink stairs)
+  let BOARD_WOOD = WORLD?.board ?? 0x8f6a49, HOUSE_TOP = WORLD?.houseTop ?? 0xc9bda4; // thin tinted panels (under 0.35 m); the flat top of a recoloured wall (pale stone)
+  // ?eras=1（town-worlds.js）：次の時代の色で、もう 1 組の頂点色を作る間だけ差し替える
+  const wear = w => { WALL_HEX = w.walls; WOOD_HEX = w.wood; SLATE_TOP = w.roofTop; SLATE_SIDE = w.roofSide; CRATE_WOOD = w.crates; STEP_STONE = w.step; BOARD_WOOD = w.board; HOUSE_TOP = w.houseTop; };
   const hash = (n) => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
   const sizeOf = (b) => [b.maxX - b.minX, b.maxY - b.minY, b.maxZ - b.minZ];
 
@@ -427,14 +429,15 @@
     clone.onBeforeCompile = function (shader, renderer) {
       previous?.call(this, shader, renderer);
       shader.uniforms.townLumaRef = { value: reference };
-      if (WORLD) shader.uniforms.townVivid = { value: vivid ? 1 : 0 };
+      if (WORLD) { shader.uniforms.townVivid = { value: vivid ? 1 : 0 }; Object.assign(shader.uniforms, WORLD.uniforms); }
       // The morning on the town (dawn-clock.js moves these; without the clock they stay off): see SUNLIT_GLSL.
       const sun = window.skySunlit ||= { height: { value: 999 }, strength: { value: 0 }, sweep: { value: 0 }, sweepK: { value: 0 }, dir: { value: window.skySunDir } };
       shader.uniforms.townSunH = sun.height; shader.uniforms.townSunK = sun.strength; shader.uniforms.townSweep = sun.sweep; shader.uniforms.townSweepK = sun.sweepK;
       shader.uniforms.townSunDir = { get value() { return window.skySunDir; } };
       shader.uniforms.townNight = window.skyTownNight ||= { value: 0 };
       shader.vertexShader = 'attribute vec4 aTownPalette;\nattribute vec2 aTownBand;\nvarying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\n' +
-        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTownPalette = aTownPalette; vTownBand = aTownBand; vTownPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vTownY = vTownPos.y;');
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTownPalette = aTownPalette; vTownBand = aTownBand; vTownPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vTownY = vTownPos.y;' + (WORLD?.next ? ' vTownPaletteB = aTownPaletteB;' : ''));
+      if (WORLD?.next) shader.vertexShader = 'attribute vec3 aTownPaletteB;\nvarying vec3 vTownPaletteB;\n' + shader.vertexShader;
       shader.fragmentShader = (MASONRY ? '#define TOWN_MASONRY\n' : '') + 'varying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\nuniform float townLumaRef;\nuniform float townSunH, townSunK, townSweep, townSweepK;\nuniform vec3 townSunDir;\nuniform float townNight;\n' + (WORLD ? 'uniform float townVivid;\n' : '') + PLASTER_GLSL + (WORLD?.glslHead || '') + shader.fragmentShader.replace('#include <color_fragment>', WORLD ? '#include <color_fragment>\n' + WORLD.glsl + SUNLIT_GLSL : `#include <color_fragment>
         #ifdef TOWN_MASONRY
         if (vTownPalette.a > 1.5) {
@@ -633,7 +636,8 @@
     }
     const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
     const hx = Math.max(10, (maxX - minX) / 2), hz = Math.max(10, (maxZ - minZ) / 2);
-    const town = townMode ? buildTown(game, scene.fog.color.constructor) : null;
+    const town = townMode ? buildTown(game, scene.fog.color.constructor) : null, NEXT = town && WORLD?.next;
+    let townB = null; if (NEXT) { wear(NEXT); townB = buildTown(game, scene.fog.color.constructor); wear(WORLD); }
     // The tallest shafts and widest slabs are single boxes that were never merged (one material each), so the
     // list above misses them - and they are the largest blank faces on screen. They only get the wall shader
     // (cut-stone coursing); their colour is left as it is.
@@ -650,7 +654,7 @@
     if (town && MASONRY) for (const b of game.jn) {
       const m = b.mesh;
       if (!m?.isMesh || m.parent !== scene || b.hidden || b.shape || NAMES.has(m.name) || Array.isArray(m.material) || boxRole(b) !== 'board' || m.material.color?.getHex() !== b.tint) continue;
-      m.material = m.material.clone(); m.material.color.set(BOARD_WOOD); looseBoards++;
+      m.material = m.material.clone(); m.material.color.set(BOARD_WOOD); looseBoards++; if (NEXT) window.skyEra.blend(m.material, NEXT.board);
     }
     // A cargo box that was never merged (the plaza piles of the west: green / red / navy steps beside the houses) kept its
     // map-data colour: the palette above only reaches merged meshes. Same treatment as the loose boards: one material
@@ -661,7 +665,7 @@
       const m = b.mesh;
       if (!m?.isMesh || m.parent !== scene || b.hidden || b.shape || NAMES.has(m.name) || Array.isArray(m.material) || boxRole(b) !== 'crate' || m.material.color?.getHex() !== b.tint) continue;
       let clone = crateClones.get(m.material.uuid);
-      if (!clone) { clone = m.material.clone(); clone.color.set(CRATE_WOOD[b.tint]); crateClones.set(m.material.uuid, clone); }
+      if (!clone) { clone = m.material.clone(); clone.color.set(CRATE_WOOD[b.tint]); crateClones.set(m.material.uuid, clone); if (NEXT) window.skyEra.blend(clone, NEXT.crates[b.tint]); }
       m.material = clone; looseCrates++;
     }
     let tinted = 0, recoloured = 0, tiles = 0, woodMeshes = 0;
@@ -674,6 +678,7 @@
       const isWood = !!town && MASONRY && !loose.has(mesh) && material.color.getHex() === WOOD_TINT;
       if (isWood) { woodMeshes++; }
       const palette = !town || loose.has(mesh) ? null : isWood ? woodPalette(mesh.geometry, material.color.constructor) : tile ? tilePalette(town, mesh.geometry) : paletteFor(town, mesh.geometry, townMode === 'debug', material.color.getHex());
+      let paletteB = null; if (NEXT && palette) { wear(NEXT); paletteB = isWood ? woodPalette(mesh.geometry, material.color.constructor) : tile ? tilePalette(townB, mesh.geometry) : paletteFor(townB, mesh.geometry, false, material.color.getHex()); wear(WORLD); }
       if (!district && !palette && !loose.has(mesh) && !(town && MASONRY)) continue;
       const original = mesh.geometry, position = original.attributes.position, Attribute = position.constructor;
       // Neutral meshes with no building in them (tower shafts, tall dividing walls) still get the wall shader, with an
@@ -692,6 +697,7 @@
         geometry.setAttribute('color', new Attribute(colors, 3));
       }
       if (shaded) { geometry.setAttribute('aTownPalette', new Attribute(shaded.colours, 4)); geometry.setAttribute('aTownBand', new Attribute(shaded.band, 2)); }
+      if (NEXT && shaded) { const n = position.count, rgb = new Float32Array(n * 3); if (paletteB) for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) rgb[i * 3 + k] = paletteB.colours[i * 4 + k]; geometry.setAttribute('aTownPaletteB', new Attribute(rgb, 3)); }
       const cacheKey = material.uuid + (district ? 'd' : '') + (shaded ? 'p' : '');
       let clone = clones.get(cacheKey);
       if (!clone) {

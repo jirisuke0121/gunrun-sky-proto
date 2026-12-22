@@ -77,7 +77,7 @@
       quad(p[0], p[1], p[2], p[3], cc[0], cc[1], cc[2], cc[3]); skirt++;
     }
     // the lower town: houses on the ground under the clouds, ridge along the contour, never above FALL_Y - 8
-    const F = window.skyWorld?.foundation; // town-worlds.js（?world=）
+    const F = look?.foundation; // town-worlds.js（?world=）
     const WALLS = (F?.walls || [0xd2c7b2, 0xc6baa0, 0xc2b3a2]).map(lin), ROOFS = (F?.roofs || [0x8e5c4c, 0x7c5446, 0x6c6259, 0x94685a]).map(lin);
     const HAZE = mix(DEEP, lin(F?.mist ?? 0xcfc8e4), .45);                                   // what the air between the roofs and the eye adds
     const lit = (n, base, k = 1) => { const l = Math.max(0, (n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]) * 0.75 + 0.25); return mix([0, 1, 2].map(c => base[c] * (COOL[c] * 0.6 + WARM[c] * l * 1.05) * k), HAZE, .22); };
@@ -121,17 +121,18 @@
     return { skirt, houses, towers, top, chimneys };
   }
 
-  function build(game, mood) {
+  let look = window.skyWorld, floorSeen = null;            // look: town-worlds.js; ?eras=1 builds the mesh once per era over the same floor
+  function build(game, mood, side = 0) {
     const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom;
     const NX = Math.round((X1 - X0) / CELL), NZ = Math.round((Z1 - Z0) / CELL);
     const id = (i, j) => j * NX + i, inside = (i, j) => i >= 0 && j >= 0 && i < NX && j < NZ;
     // 1) the floor seen from above: the height of the first surface under each cell centre (null = open sky)
-    const floor = new Array(NX * NZ).fill(null);
-    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const floor = floorSeen || new Array(NX * NZ).fill(null);
+    if (!floorSeen) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
       const x = X0 + (i + .5) * CELL, z = Z0 + (j + .5) * CELL, hit = game.raycast(x, 40, z, 0, -1, 0, 50);
       if (hit && 40 - hit.t > -8) floor[id(i, j)] = 40 - hit.t;
     }
-    const solid = floor.map(v => v !== null);
+    floorSeen = floor; const solid = floor.map(v => v !== null);
     // 2) opening (erode then dilate): drops thin decks and beams over the void; then erode once more = the inset
     const erode = (src, full) => src.map((on, k) => {
       if (!on) return false; const i = k % NX, j = (k / NX) | 0;
@@ -158,7 +159,7 @@
     const lin = hex => { const c = new Basic({ color: hex }).color; return [c.r, c.g, c.b]; };
     const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
     const sunLen = Math.hypot(...mood.sun.dir), SUN = mood.sun.dir.map(v => v / sunLen);
-    const F = window.skyWorld?.foundation; // town-worlds.js（?world=）：土台・岩・下町の色
+    const F = look?.foundation; // town-worlds.js（?world=）：土台・岩・下町の色
     const WARM = lin(mood.glow), COOL = lin(F?.cool ?? 0x9fa6e6), LOW = lin(mood.skyLow);
     const DEEP = F?.deep ? lin(F.deep) : mix(lin(mood.skyTop), LOW, 0.4);
     const STONE = (F?.stone || [0xa89e90, 0x9a9184, 0xb0a596]).map(lin);          // weathered footing stone, three tones
@@ -243,7 +244,8 @@
     geometry.computeBoundingSphere();
     game.ue.add(mesh);
     const count = a => a.filter(Boolean).length;
-    window.skyTownFoundation = { mesh, triangles: pos.length / 9, faces, piers, cells: count(body), floorCells: count(solid), lower: lower && { skirt: lower.skirt, houses: lower.houses, towers: lower.towers, top: lower.top, chimneys: lower.chimneys } };
+    if (side) window.skyEra.clip(mesh, side);
+    window[side > 0 ? 'skyTownFoundationNext' : 'skyTownFoundation'] = { mesh, triangles: pos.length / 9, faces, piers, cells: count(body), floorCells: count(solid), lower: lower && { skirt: lower.skirt, houses: lower.houses, towers: lower.towers, top: lower.top, chimneys: lower.chimneys } };
     document.body.dataset.skyTownFoundation = 'on';
   }
 
@@ -253,6 +255,6 @@
     if (window.skyMood === null || window.SKY_CANYON_MAP || ++tries > 400) return clearInterval(timer);
     if (!game?.ue || !game.Geom || !game.raycast || !mood || !document.body.dataset.skyMood || !document.body.dataset.skyFarScenery) return;
     clearInterval(timer);
-    try { build(game, mood); } catch (error) { console.warn('town foundation skipped', error); }
+    try { if (look?.next) { const now = look; look = now.next; build(game, { ...mood, ...look.mood }, 1); look = now; build(game, mood, -1); } else build(game, mood); } catch (error) { console.warn('town foundation skipped', error); }
   }, 100);
 })();

@@ -6,7 +6,8 @@
 // 守ること：黄・橙（目印）と青緑（壁走りの帯）を飾りに使わない／歩ける上の面は 1 色の系統にそろえ、壁と明るさを離す／窓・扉に見える物を町の壁に描かない／
 //           遠景は中心から 150 m より外か、落下判定（−22 m）より下。壁の飾りは eave-lights.js と同じ「付けてよい所」だけ・壁から 0.3 m 以内。
 (() => {
-  const id = new URLSearchParams(location.search).get('world');
+  // ?eras=1：2 分の中で時代が変わる試作（docs/TOWN_ERAS_2026-12-23.md）。ネオンで始まり、1 回めの鐘（30 秒）で密林へ。この版では 1 回だけ。
+  const query = new URLSearchParams(location.search), ERAS = query.get('eras') === '1', id = ERAS ? 'neon' : query.get('world');
   if (!['sea', 'ruins', 'neon'].includes(id) || /canyon|temple/.test(location.pathname)) return;
 
   // ---- 町の塗り（look-pass.js の色の段を丸ごと置き換える。変数：vTownPalette・vTownBand・vTownPos・townLumaRef） ----
@@ -254,10 +255,64 @@
           for (const [u0, v0, u1, v1, nx, nz] of [[-w, -d, w, -d, -px, -pz], [w, -d, w, d, ax, az], [w, d, -w, d, px, pz], [-w, d, -w, -d, -ax, -az]]) { const c = lit([nx, 0, nz], wall), b = sink(c, y0); quad(P(u0, v0, y1), P(u1, v1, y1), P(u1, v1, y0), P(u0, v0, y0), c, c, b, b); quad(P(u0 * 1.02, v0 * 1.02, y1 - .3), P(u1 * 1.02, v1 * 1.02, y1 - .3), P(u1 * 1.02, v1 * 1.02, y1 - .75), P(u0 * 1.02, v0 * 1.02, y1 - .75), glow, glow, glow, glow); }
           const t = lit([0, 1, 0], lin(0x55508c)); quad(P(-w, -d, y1), P(w, -d, y1), P(w, d, y1), P(-w, d, y1), t, t, t, t); return y1; } } },
   };
-  const W = window.skyWorld = WORLDS[id];
-  { const e = 13 * Math.PI / 180, a = Math.atan2(.35, -.45) + 150 * Math.PI / 180; W.mood.sun.dir = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]; } // mood.js の朝と同じ向き（影・日の当たる線は変えない）
+  const W = window.skyWorld = ERAS ? twoEras(WORLDS.neon, WORLDS.ruins) : WORLDS[id];
+  for (const W of ERAS ? [WORLDS.neon, WORLDS.ruins] : [WORLDS[id]]) { const e = 13 * Math.PI / 180, a = Math.atan2(.35, -.45) + 150 * Math.PI / 180; W.mood.sun.dir = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]; } // mood.js の朝と同じ向き（影・日の当たる線は変えない）
 
-  function dress(game) {
+  // ---- 時代の切り替え（?eras=1） ------------------------------------------------------------------------------------------
+  // 切り替えの瞬間に、組み立てる物・GPU へ送る物を作らない：町の塗りは 2 つの時代を 1 つのシェーダーに入れ、「波の位置」front（日の出の
+  // 向きに沿った座標 m）より日の出の側が次の時代。遠景・土台・壁の飾りは時代ごとに 1 メッシュずつ先に作り、ホームで 1 回描いて送っておく。
+  // 動くのは数字だけで、位置はランの時計 z.t だけで決まる（一時停止で止まり、やり直しで戻る）。
+  function twoEras(A, B) {
+    const era = window.skyEra = { from: A, next: B, at: 30, span: 3.8, front: { value: 1e4 }, dir: { value: [1, 0] }, k: 0, held: null, pairs: [], colours: [], hold(t) { era.held = t; } };
+    const HEAD_ERA = `
+    varying vec3 vTownPaletteB;
+    uniform float eraFront; uniform vec2 eraDir;
+    float eraSide(vec2 p) { return dot(p, eraDir) - eraFront; }
+`;
+    // 波の縁は、かたまりごとに変わる（ノイズで前後にずらす）。縁に細い白緑の光（黄・橙は目印の色なので使わない）
+    const glsl = PRE + `
+      float eD = eraSide(vTownPos.xz); bool eNear = abs(eD) < 12.;
+      if (eNear) eD += 5. * (plasterNoise(vTownPos.xz * .5 + vTownPos.y * .37) - .5) + 1.6 * (plasterNoise(vTownPos.xz * 2.1 - vTownPos.y * 1.3) - .5);
+      if (eD > 0.) { pal = vTownPaletteB; ${GLSL.ruins} } else { ${GLSL.neon} }
+      if (eNear) worldGlow += vec3(.50, 1., .74) * (1.3 * exp(-abs(eD) * 7.) + .07 * exp(-abs(eD) * .8));` + POST;
+    return { ...A, id: 'neon-ruins', next: B, glsl, glslHead: HEAD + HEAD_ERA, uniforms: { eraFront: era.front, eraDir: era.dir }, sink: `(eraSide(vTownPos.xz) > 0. ? ${B.sink} : ${A.sink})` };
+  }
+  if (ERAS) {
+    const era = window.skyEra, H = Math.hypot(W.mood.sun.dir[0], W.mood.sun.dir[2]); era.dir.value = [W.mood.sun.dir[0] / H, W.mood.sun.dir[2] / H];
+    // 時代ごとのメッシュ：波の向こう側だけ描く。side = −1 今の時代／+1 次の時代。次の時代は、最初に 1 回描かれたら（＝送り終えたら）波まで隠す
+    era.clip = (mesh, side, own = false) => { // own：見せる・隠すを自分で決めるメッシュ（遠くの灯り。dawn-clock.js）
+      const m = mesh.material, key = m.customProgramCacheKey.bind(m);
+      m.onBeforeCompile = shader => { Object.assign(shader.uniforms, W.uniforms, { eraKeep: { value: side } });
+        shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec2 vEra;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEra = (modelMatrix * vec4(transformed, 1.0)).xz;');
+        shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec2 vEra; uniform float eraFront, eraKeep; uniform vec2 eraDir;\nvoid main() {\nif ((dot(vEra, eraDir) - eraFront) * eraKeep < 0.) discard;'); };
+      m.customProgramCacheKey = () => key() + '|era-clip';
+      const pair = { mesh, side, sent: side < 0, on: true }; if (own) mesh.userData.era = pair; else era.pairs.push(pair);
+      if (side > 0) mesh.onAfterRender = () => { pair.sent = true; };
+      return mesh;
+    };
+    era.blend = (material, to) => { const from = material.color.clone(); era.colours.push({ material, from, to: from.clone().set(to) }); };   // 1 色だけの材質（板・積み荷・軒の木・輪郭線）は波の間に混ぜる
+    const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+    const FAR_EDGE = 640, NEAR = 55; let centre = null, sky = -1;
+    // 波の位置：遠景を 0.7 秒で駆け抜け、見ている人のまわり ±55 m を 2.4 秒（そばほどゆっくり）、また速く去る
+    const frontAt = t => t < .7 ? centre + NEAR + (FAR_EDGE - centre - NEAR) * (1 - t / .7) ** 2 : t < 3.1 ? (x => centre - NEAR * (.3 * x + .7 * x * x * x))((t - 1.9) / 1.2) : centre - NEAR - (FAR_EDGE + centre - NEAR) * ((t - 3.1) / .7) ** 2;
+    era.update = () => {
+      const game = window.__skyInternals; if (!game?.ue) return;
+      const t = (era.held ?? (game.modeRef?.() === 'menu' ? 0 : game.z?.t || 0)) - era.at, on = t >= 0 && t < era.span;
+      if (t < 0) centre = null; else centre ??= Math.max(-95, Math.min(95, game.Se.position.x * era.dir.value[0] + game.Se.position.z * era.dir.value[1]));
+      era.front.value = t < 0 ? 1e4 : on ? frontAt(t) : -1e4; era.k = t < 0 ? 0 : on ? smooth((t - .3) / 2.9) : 1; era.running = on;
+      for (const p of era.pairs) { const show = on || (p.side < 0 ? t < 0 : t >= era.span || !p.sent); if (p.on !== show) { p.on = show; p.mesh.visible = show; } }
+      if (era.k !== sky && (era.k === 0 || era.k === 1 || Math.abs(era.k - sky) > .025) && window.skyDawnClock?.era) {
+        sky = era.k; window.skyDawnClock.era(sky); for (const c of era.colours) c.material.color.copy(c.from).lerp(c.to, sky); }
+    };
+    const loop = () => { era.update(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+    // 板・積み荷のように町の塗りを通らない 1 色の材質（look-pass.js が渡す）と、軒の木・輪郭線・漂う粒
+    let looked = 0; const seen = new WeakSet(), wait = setInterval(() => { const game = window.__skyInternals; if (++looked > 240) return clearInterval(wait); if (!game?.ue || !window.skyLookInfo) return;
+      game.ue.traverse(o => { for (const m of [o.material].flat()) { if (!m?.color || seen.has(m) || /town-palette/.test(m.customProgramCacheKey?.() || '')) continue; const hex = m.color.getHex();
+        const to = o.name === 'Dust motes' ? W.next.mood.motes : hex === W.trim ? W.next.trim : hex === W.ink && m.side === 1 ? W.next.ink : null; if (to != null) { seen.add(m); era.blend(m, to); } } });
+    }, 500);
+  }
+
+  function dress(game, W, side) {
     const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom, lin = hex => { const c = new Basic({ color: hex }).color; return [c.r, c.g, c.b]; }, pos = [], col = [];
     const sites = window.skyWallSites(game, W.dress.max, W.dress.apart), roofs = game.jn.filter(b => !b.hidden && !b.shape).map(b => b.maxY);
     for (const s of sites) { s.low = !roofs.some(y => Math.abs(y - s.y - .66) < .02);
@@ -266,10 +321,11 @@
     const geometry = new BufferGeometry(); geometry.setAttribute('position', new Float32Attribute(new Float32Array(pos), 3)); geometry.setAttribute('color', new Float32Attribute(new Float32Array(col), 3));
     const material = new Basic({ vertexColors: true }); material.side = 2; if (W.dress.glow) material.toneMapped = false;
     const mesh = new Mesh(geometry, material); mesh.name = 'World dress'; mesh.castShadow = mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; game.ue.add(mesh);
-    const [n, d] = W.tint; window.skyWorldTint = p => material.color.setRGB(...n.map((v, i) => v + (d[i] - v) * p));
-    window.skyWorldInfo = { id, sites: sites.length, triangles: pos.length / 9, mesh }; window.skyDawnClock?.refresh?.();
+    if (side) window.skyEra.clip(mesh, side);
+    const [n, d] = W.tint; const tint = p => material.color.setRGB(...n.map((v, i) => v + (d[i] - v) * p));
+    return { id: W.id, sites: sites.length, triangles: pos.length / 9, mesh, tint };
   }
   let tries = 0; const timer = setInterval(() => { const game = window.__skyInternals; if (++tries > 600) return clearInterval(timer);
     if (!game?.ue || !game.Geom || !window.skyWallSites || !window.skyFarScenery || !window.skyStartReadiness?.ready) return;
-    clearInterval(timer); try { dress(game); } catch (error) { console.warn('world dress skipped', error); } }, 100);
+    clearInterval(timer); try { const made = ERAS ? [dress(game, W, -1), dress(game, W.next, 1)] : [dress(game, W, 0)]; window.skyWorldInfo = made[0]; window.skyWorldTint = p => { for (const m of made) m.tint(p); }; window.skyDawnClock?.refresh?.(); } catch (error) { console.warn('world dress skipped', error); } }, 100);
 })();

@@ -319,19 +319,25 @@
   }
 
   function buildWorld(game, mood) {
-    const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom, made = window.skyWorld.far(game, mood, { CX, CZ, CLOUD_Y, FAR, noise, hash, step });
+    const W = window.skyWorld, one = drawWorld(game, mood, W, W.next ? -1 : 0);
+    if (W.next) window.skyFarSceneryNext = drawWorld(game, { ...mood, ...W.next.mood }, W.next, 1);   // ?eras=1：次の時代の遠景も先に作って送っておく
+    window.skyFarScenery = one; document.body.dataset.skyFarScenery = 'on'; window.skyDawnClock?.refresh?.();
+  }
+
+  function drawWorld(game, mood, world, side) {
+    const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom, made = world.far(game, mood, { CX, CZ, CLOUD_Y, FAR, noise, hash, step });
     const put = (name, positions, colours, size, options) => {
       const geometry = new BufferGeometry(); geometry.setAttribute('position', new Float32Attribute(new Float32Array(positions), 3)); geometry.setAttribute('color', new Float32Attribute(new Float32Array(colours), size));
       const material = new Basic({ vertexColors: true, fog: false, ...options }); material.side = 2;
       const mesh = new Mesh(geometry, material); mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; game.ue.add(mesh); return mesh;
     };
-    const mesh = put('Far scenery', made.pos, made.col, 3, {});
-    let lights = null; if (made.lpos.length && params.get('farLights') !== '0') { lights = put('Far lights', made.lpos, made.lcol, 4, { transparent: true, depthWrite: false }); lights.material.forceSinglePass = true; lights.material.opacity = 0; lights.renderOrder = 1; lights.visible = false; }
+    const mesh = put(side > 0 ? 'Far scenery next' : 'Far scenery', made.pos, made.col, 3, {});
+    let lights = null; if (made.lpos.length && params.get('farLights') !== '0') { lights = put(side > 0 ? 'Far lights next' : 'Far lights', made.lpos, made.lcol, 4, { transparent: true, depthWrite: false }); lights.material.forceSinglePass = true; lights.material.opacity = 0; lights.renderOrder = 1; lights.visible = false; }
+    if (side) { window.skyEra.clip(mesh, side); if (lights) window.skyEra.clip(lights, side, true); }
     let hidden = 0; // 宙に浮いた古い丸屋根（enhancements.js）は、どの案でも隠す
-    game.ue.traverse(o => { if (!o.isMesh || o === mesh || !o.geometry) return; const hex = o.material?.color?.getHex?.(); if (hex !== 0xd9bf94 && hex !== 0xc9a46a) return;
+    game.ue.traverse(o => { if (!o.isMesh || o === mesh || !o.geometry || o.name.startsWith('Far ')) return; const hex = o.material?.color?.getHex?.(); if (hex !== 0xd9bf94 && hex !== 0xc9a46a) return;
       o.geometry.computeBoundingSphere(); const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld); if (Math.hypot(c.x - CX, c.z - CZ) > 110 && o.geometry.boundingSphere.radius < 60) { o.visible = false; hidden++; } });
-    window.skyFarScenery = { mesh, lights, lightCount: made.lpos.length / 9, triangles: made.pos.length / 9, hidden, gap: GAP, cloudY: CLOUD_Y, far: FAR, world: window.skyWorld.id };
-    document.body.dataset.skyFarScenery = 'on'; window.skyDawnClock?.refresh?.();
+    return { mesh, lights, lightCount: made.lpos.length / 9, triangles: made.pos.length / 9, hidden, gap: GAP, cloudY: CLOUD_Y, far: FAR, world: world.id };
   }
 
   let tries = 0;
