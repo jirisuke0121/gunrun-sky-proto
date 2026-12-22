@@ -29,7 +29,7 @@
     'cam', 'camera', 'cameraTrial', 'hangCam', 'fixedDistance', 'fixedPitch', 'fixedYaw',
     // 案内・初回・計測
     'controlsGuide', 'onboarding', 'firstGuide', 'firstLevel', 'skillSpot', 'namegate', 'guidedEntry', 'learned', 'redWhy',
-    'perf', 'renderIdle', 'lateBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
+    'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
     // 旧市街の地形の足し引き
