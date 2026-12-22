@@ -33,6 +33,7 @@
       shake: .03,      // m: camera shake amplitude while grabbed
       kick: .12,       // m: camera kick back on the shove
     });
+    const after = () => window.skyStepTrial?.recovery() || SHOVE; // 12/23 段差の試作（step-trial.js、?step=breath のときだけ）
     // Pose timeline (s since the bite landed). The morph frames are parkourBite_000/001/002.
     const ANIM = Object.freeze({ total: SHOVE.delay + .37, in: .07, out: .27, weight: .92 });
     const BLINK_HZ = 7, BLINK_VISIBLE = .65, MAX_SHOWN = 10;
@@ -312,7 +313,7 @@
       const grounded = !!c.onGround && (c.state === 'normal' || c.state === 'slide');
       bite = { t: 0, zombie, shoved: false, pose: grounded };
       // The hit's 1.3 s of invulnerability must outlast the hold and cover most of the thrown zombies' stun.
-      c.invuln = Math.max(c.invuln, game.ceRef() + SHOVE.delay + SHOVE.after);
+      c.invuln = Math.max(c.invuln, game.ceRef() + SHOVE.delay + after().after);
       // Held: no walking, jumping, sliding, hooking, barrel jumps or shooting until the shove (look and skills still work).
       anim = { n: sideDirection(zombie), t: 0, chew: 0, zombie, grounded, lock: grounded && c.state === 'normal', dx: zombie.pos.x - c.pos.x, dz: zombie.pos.z - c.pos.z };
       // Replay the bite clip on the zombie that landed it; the invulnerability window stops a second hit.
@@ -331,15 +332,15 @@
         const dx = e.pos.x - c.pos.x, dz = e.pos.z - c.pos.z;
         const skip = e.dead ? 'dead' : e.remove ? 'remove' : e.fall ? 'fall' : e.rise ? 'rise' : e.act ? 'act:' + e.act.kind : e.onBeam ? 'beam' : null;
         if (Math.hypot(dx, dz) < SHOVE.radius + 1) lastShove.push({ d: +Math.hypot(dx, dz).toFixed(2), dy: +(e.pos.y - c.pos.y).toFixed(2), skip, biter: e === bite.zombie });
-        const near = Math.abs(e.pos.y - c.pos.y) <= 1.8 && dx * dx + dz * dz <= SHOVE.radius * SHOVE.radius;
+        const near = Math.abs(e.pos.y - c.pos.y) <= 1.8 && dx * dx + dz * dz <= after().radius * after().radius;
         // A zombie mid-drop, jump or climb is not interrupted, but it lands stunned instead of biting again.
-        if (skip && skip.startsWith('act') && near && !e.boss) { e.stun = Math.max(e.stun || 0, SHOVE.stun); e.atkT = 0; continue; }
+        if (skip && skip.startsWith('act') && near && !e.boss) { e.stun = Math.max(e.stun || 0, after().stun); e.atkT = 0; continue; }
         if (skip || !near) continue;
         const d = Math.hypot(dx, dz);
         const nx = d > 1e-3 ? dx / d : -Math.sin(c.yaw), nz = d > 1e-3 ? dz / d : -Math.cos(c.yaw);
         const boss = !!e.boss;
         const push = boss ? SHOVE.bossPush : SHOVE.push;
-        e.stun = Math.max(e.stun || 0, boss ? SHOVE.bossStun : SHOVE.stun);
+        e.stun = Math.max(e.stun || 0, boss ? SHOVE.bossStun : after().stun);
         e.atkT = 0; e.lastHitT = t;   // lastHitT retriggers the knock-back clip
         e.vel.x = nx * push; e.vel.z = nz * push; e.vel.y = Math.max(e.vel.y, 1.2);
         thrown++; pushed.push(e);
