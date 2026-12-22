@@ -74,7 +74,7 @@
     const raw = input.value.trim();
     if (!raw) { error.textContent = ''; return true; }
     const name = names.normalize(raw);
-    if (!name) { error.textContent = names.MESSAGE; input.setAttribute('aria-invalid', 'true'); input.focus(); return false; }
+    if (!name) { error.textContent = names.blocked(raw) ? names.BLOCKED : names.MESSAGE; input.setAttribute('aria-invalid', 'true'); input.focus(); return false; }
     input.removeAttribute('aria-invalid'); error.textContent = ''; input.value = name; write(NAME, name); document.dispatchEvent(new Event('sky-name-change')); return true;
   }
   // ---- コツ: tip list (left) + one looping demo (right). Orange dot = a move this player has not used yet. ----

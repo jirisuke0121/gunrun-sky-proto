@@ -6,6 +6,8 @@ assert.equal(names.normalize('  ｒｕｎｎｅｒ_1 '),'RUNNER_1','full-width l
 assert.equal(names.normalize('ゆうすけ'),'ゆうすけ','Japanese letters are allowed');
 for(const bad of ['a','x'.repeat(15),'a b','<b>x</b>','名前!','',' ',null,undefined,42])assert.equal(names.normalize(bad),'',`rejects ${JSON.stringify(bad)}`);
 assert.equal(names.normalize('ab'),'AB');assert.equal(names.normalize('x'.repeat(14)),'X'.repeat(14));
+for(const bad of ['nigger','N1GGER','n_i_g_g_e_r','ｎｉｇｇａ','xxNIGGERxx','ni66er','f4ggot','Jap','KKK','heil_hitler']){assert.equal(names.normalize(bad),'',`blocks ${bad}`);assert.ok(names.blocked(bad),bad);}
+for(const ok of ['NIGEL','NIGHT','NIGAR','NIGERIA','JAPAN','FAGAN','RAVAGER','KEITH','じり','111','KING_JOHAN'])assert.ok(names.normalize(ok),`allows ${ok}`);
 (async()=>{
  const {createRunRecords}=await import('../run-records.js');
  const store=new Map(),sent=[];
