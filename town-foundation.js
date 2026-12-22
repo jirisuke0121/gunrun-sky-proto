@@ -77,8 +77,9 @@
       quad(p[0], p[1], p[2], p[3], cc[0], cc[1], cc[2], cc[3]); skirt++;
     }
     // the lower town: houses on the ground under the clouds, ridge along the contour, never above FALL_Y - 8
-    const WALLS = [lin(0xd2c7b2), lin(0xc6baa0), lin(0xc2b3a2)], ROOFS = [lin(0x8e5c4c), lin(0x7c5446), lin(0x6c6259), lin(0x94685a)];
-    const HAZE = mix(DEEP, lin(0xcfc8e4), .45);                                   // what the air between the roofs and the eye adds
+    const F = window.skyWorld?.foundation; // town-worlds.js（?world=）
+    const WALLS = (F?.walls || [0xd2c7b2, 0xc6baa0, 0xc2b3a2]).map(lin), ROOFS = (F?.roofs || [0x8e5c4c, 0x7c5446, 0x6c6259, 0x94685a]).map(lin);
+    const HAZE = mix(DEEP, lin(F?.mist ?? 0xcfc8e4), .45);                                   // what the air between the roofs and the eye adds
     const lit = (n, base, k = 1) => { const l = Math.max(0, (n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]) * 0.75 + 0.25); return mix([0, 1, 2].map(c => base[c] * (COOL[c] * 0.6 + WARM[c] * l * 1.05) * k), HAZE, .22); };
     const sink = (c, y) => mix(c, DEEP, .5 * step(CLOUD_Y + 5, CLOUD_Y - 2, y));       // the foot of a house fades into the cloud it stands in
     const tri = (a, b, c, ca, cb, cc) => { vert(a, ca); vert(b, cb); vert(c, cc); };
@@ -107,6 +108,7 @@
       const tower = hash(i * 3 + 1, j * 3 + 2) < .04 && d > 24;                    // far enough out that nobody falls past one
       const y0 = GROUND - 1, wallH = tower ? 8.2 + 2 * hash(i, j + 1) : 4.4 + 1.6 * hash(i + 2, j), roof = tower ? 3.2 : 1.5 + .9 * hash(i, j + 9);
       const y1 = Math.min(y0 + 1 + wallH, FALL_Y - (tower ? 4 : 6.5) - roof);       // a ridge stays 6.5 m and more under the fall line, a tower top 4 m
+      if (F?.unit) { top = Math.max(top, F.unit({ x, z, ax, az, hw, hd, y0, y1, roof, tower, max: FALL_Y - 5, k: hash(i + 5, j + 11), quad, tri, lit, sink, lin, mix })); placed.push([x, z, tower ? 2.2 : reach - .8]); if (tower) towers++; else houses++; continue; }
       const tw = tower ? 1.5 : hw, td = tower ? 1.5 : hd;
       box(x, z, ax, az, tw, td, y0, y1, roof, WALLS[(hash(i + 1, j + 8) * 3) | 0], ROOFS[(hash(i + 4, j + 2) * 4) | 0]);
       placed.push([x, z, tower ? 2.2 : reach - .8]); if (tower) towers++; else houses++;
@@ -158,7 +160,8 @@
     const sunLen = Math.hypot(...mood.sun.dir), SUN = mood.sun.dir.map(v => v / sunLen);
     const WARM = lin(mood.glow), COOL = lin(0x9fa6e6), LOW = lin(mood.skyLow);
     const DEEP = mix(lin(mood.skyTop), LOW, 0.4);
-    const STONE = [lin(0xa89e90), lin(0x9a9184), lin(0xb0a596)];          // weathered footing stone, three tones
+    const F = window.skyWorld?.foundation; // town-worlds.js（?world=）：土台・岩・下町の色
+    const STONE = (F?.stone || [0xa89e90, 0x9a9184, 0xb0a596]).map(lin);          // weathered footing stone, three tones
     const stoneLit = (n, k) => {
       const base = STONE[k], lit = Math.max(0, (n[0] * SUN[0] + n[2] * SUN[2]) * 0.8 + 0.2);
       return [0, 1, 2].map(c => base[c] * (COOL[c] * 0.62 + WARM[c] * lit * 1.05));
@@ -167,11 +170,11 @@
     const shade = (c, y, top) => mix(c.map(v => v * (0.62 + 0.38 * step(top, top - 4, y))), DEEP, step(-9, CLOUD_Y - 2, y) * 0.88);
 
     // 12/19 rock (the natural stone the town was built on): darker and browner than the dressed footing, in soft strata
-    const ROCK = [lin(0x8c8274), lin(0x7c7468), lin(0x9a8e7c)];
+    const ROCK = (F?.rock || [0x8c8274, 0x7c7468, 0x9a8e7c]).map(lin);
     const rockAt = (x, z, level) => { const t = noise(x / 7 + level * 3.1, z / 7 - level * 1.7); return mix(mix(ROCK[0], ROCK[1], smooth(t)), ROCK[2], .35 * noise(x / 2.3 + 5, z / 2.3 + level)); };
     // The rock does not sink into the DEEP colour (a 22 m face of it was near-black at the start of a Hard night, bench/mood-browser.cjs 4b):
     // it pales into the mist of the cloud layer it stands in, like the foot of a mountain.
-    const MIST = mix(DEEP, lin(0xcfc8e4), .6), misted = (c, y) => mix(c, MIST, .2 + .62 * step(-11, CLOUD_Y, y));
+    const MIST = mix(DEEP, lin(F?.mist ?? 0xcfc8e4), .6), misted = (c, y) => mix(c, MIST, .2 + .62 * step(-11, CLOUD_Y, y));
     const rockLit = (n, base) => { const lit = Math.max(0, (n[0] * SUN[0] + n[1] * SUN[1] * .6 + n[2] * SUN[2]) * 0.8 + 0.2); return [0, 1, 2].map(c => base[c] * (COOL[c] * 0.62 + WARM[c] * lit * 1.05)); };
     const pos = [], col = [];
     const vert = (p, c) => { pos.push(p[0], p[1], p[2]); col.push(c[0], c[1], c[2]); };

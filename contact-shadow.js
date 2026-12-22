@@ -8,7 +8,7 @@
   const params = new URLSearchParams(location.search);
   if (params.get('contact') === '0') return;
   const UPPER = params.get('townLook') !== '0';
-  const WIDTH = 1.0, LIFT = .014, STEP = .5, INK = 0x2a1a28, STRENGTH = .62;
+  const WIDTH = 1.0, LIFT = .014, STEP = .5, INK = window.skyWorld?.shade ?? 0x2a1a28, STRENGTH = .62, KERB = window.skyWorld?.kerb; // KERB（town-worlds.js）：縁石の色 [r, g, b, 濃さ]。陰と同じメッシュのまま、縁石だけ明るい色にする
 
   function build(game) {
     const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom;
@@ -76,7 +76,7 @@
             const [ox, oz] = P(.3), [ix, iz] = P(-DEPTH * .5);
             if (covers(ox, oz, top - .5, top + 1.9, f) || covers(ix, iz, top + .06, top + 1.9, f)) continue; // a floor or a wall beyond the edge / something standing on the stone
             const a = t - len / 2 + .025, b = t + len / 2 - .025, at = (u, d) => fixedIsX ? [fixed - sign * d, y, u] : [u, y, fixed - sign * d];
-            const sh = .56 + .18 * kh(Math.round(t * 7) + fixed, top);
+            const sh = (KERB ? -1 : 1) * (.56 + .18 * kh(Math.round(t * 7) + fixed, top));
             for (const [q, v] of [[at(a, .03), sh], [at(b, .03), sh], [at(b, DEPTH), sh], [at(a, .03), sh], [at(b, DEPTH), sh], [at(a, DEPTH), sh]]) { pos.push(q[0], q[1], q[2]); shade.push(v); }
             kerbs++;
           }
@@ -90,9 +90,9 @@
     const material = new Basic({ color: INK, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     material.onBeforeCompile = shader => {
       shader.vertexShader = shader.vertexShader.replace('void main() {', 'attribute float aShade; varying float vShade;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShade = aShade;');
-      shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying float vShade;\nvoid main() {').replace('#include <color_fragment>', `#include <color_fragment>\n diffuseColor.a *= ${STRENGTH.toFixed(2)} * pow(vShade, 1.5);`);
+      shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying float vShade;\nvoid main() {').replace('#include <color_fragment>', `#include <color_fragment>\n ${KERB ? `if (vShade < 0.) { diffuseColor = vec4(vec3(${KERB.slice(0, 3).map(v => v.toFixed(3)).join(', ')}) * (.72 - .4 * vShade), ${KERB[3].toFixed(2)}); } else ` : ''}diffuseColor.a *= ${STRENGTH.toFixed(2)} * pow(vShade, 1.5);`);
     };
-    material.customProgramCacheKey = () => 'sky-contact-shadow-v1';
+    material.customProgramCacheKey = () => 'sky-contact-shadow-v1' + (KERB ? '-' + window.skyWorld.id : '');
     const mesh = new Mesh(geometry, material);
     mesh.name = 'Contact shadow'; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; mesh.renderOrder = 1;
     const apply = () => { mesh.visible = params.get('contact') === '1' || document.body.dataset.skyRenderQuality !== 'minimum'; };
