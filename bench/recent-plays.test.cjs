@@ -45,5 +45,14 @@ const survival = require('../survival-score.js');
   assert.equal((await recent('?limit=2')).records.length, 2);
   assert.equal((await fetcher('https://fixture/recent?map=nowhere')).status, 400);
   assert.equal((await (await fetcher('https://fixture/')).json()).recentPlays, 1);
+  // 遊んだ人とプレイ回数：検証版は数えない。両マップで遊んだ端末は、全体では 1 人
+  await post(make('device-a', 'normal', 20, { mapKey: 'temple' }));
+  const stats = await (await fetcher('https://fixture/stats/plays')).json();
+  assert.deepEqual([stats.players, stats.plays], [2, 5]);
+  assert.deepEqual(stats.maps, { 'old-town': { players: 1, plays: 3 }, temple: { players: 2, plays: 2 } });
+  assert.equal(stats.days.length, 14);
+  assert.equal(stats.days[13].plays + stats.days[12].plays, 5, 'today (or just before midnight JST) holds the plays');
+  assert.ok(!JSON.stringify(stats).includes('device-'), 'no device id');
+  assert.equal((await (await fetcher('https://fixture/')).json()).playStats, 1);
   console.log('PASS /recent lists every recent play, newest first, with public fields, play number and average FPS');
 })().catch(e => { console.error(e); process.exit(1); });

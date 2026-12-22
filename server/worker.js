@@ -48,11 +48,12 @@ export default {
       if (url.pathname === "/ranking" && req.method === "GET") return await ranking(env, cors, url);
       if (url.pathname === "/stats/clear" && req.method === "GET") return await clearStats(env, cors, url);
       if (url.pathname === "/recent" && req.method === "GET") return await recent(env, cors, url);
+      if (url.pathname === "/stats/plays" && req.method === "GET") return await playStats(env, cors);
       const ghost = url.pathname.match(/^\/ghosts\/([\w-]+)$/);
       if (ghost && req.method === "GET") return await publicGhost(env, cors, url, ghost[1]);
       const m = url.pathname.match(/^\/runs\/([\w-]+)$/);
       if (m && req.method === "GET") return await one(req, env, cors, m[1]);
-      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-22-rank-delta-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, rankCache: 2, adminCache: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
+      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-22-play-stats-v1", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, playStats: 1, rankCache: 2, adminCache: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
       return json({ error: "not_found" }, 404, cors);
     } catch (e) {
       return json({ error: "server_error" }, 500, cors);
@@ -425,6 +426,31 @@ async function recent(env, cors, url) {
     playNumber: Number.isInteger(r.playNumber) && r.playNumber > 0 ? r.playNumber : null,
     averageFps: typeof r.averageFps === 'number' && r.averageFps > 0 && r.averageFps <= 1000 ? Math.round(r.averageFps * 10) / 10 : null })) },
     200, { ...cors, "cache-control": "no-store" });
+}
+
+// 公開の「遊んだ人とプレイ回数」（ホーム画面ウィジェット「空中回廊 記録」が読む）。旧市街と寺の、順位に関係なく
+// 届いた全プレイ（owner_runs＝本番ビルドだけ。途中でやめた回も 1 回）。人＝端末の数。両マップで遊んだ人は、
+// 全体では 1 人・マップごとではそれぞれ 1 人。days は日本時間の直近 14 日の回数（古い順、最後が今日）。
+// owner_runs を全行読むので、rank_cache に 30 分ためる。端末ID・名前は返さない。
+const PLAY_STATS_TTL = 30 * 60 * 1000, DAY_MS = 86400000, JST_MS = 9 * 3600000;
+async function playStats(env, cors) {
+  const body = await timedResult(env, 'stats|plays', 'stats', PLAY_STATS_TTL, () => countPlays(env.DB));
+  return json(body, 200, { ...cors, 'cache-control': 'no-store' });
+}
+async function countPlays(DB, now = Date.now()) {
+  const rows = (await DB.prepare(`SELECT player, map, CAST((received_at + ${JST_MS}) / ${DAY_MS} AS INTEGER) AS day, COUNT(*) AS n
+    FROM owner_runs WHERE map IN ('old-town','temple') GROUP BY player, map, day`).all()).results;
+  const today = Math.floor((now + JST_MS) / DAY_MS), everyone = new Set(), daily = Array(14).fill(0);
+  const maps = { 'old-town': { people: new Set(), plays: 0 }, temple: { people: new Set(), plays: 0 } };
+  let plays = 0;
+  for (const r of rows) {
+    const n = Number(r.n) || 0, i = 13 - (today - r.day);
+    everyone.add(r.player); maps[r.map].people.add(r.player); maps[r.map].plays += n; plays += n;
+    if (i >= 0 && i < 14) daily[i] += n;
+  }
+  return { countedAt: new Date(now).toISOString(), players: everyone.size, plays,
+    maps: Object.fromEntries(Object.entries(maps).map(([k, m]) => [k, { players: m.people.size, plays: m.plays }])),
+    days: daily.map((n, i) => ({ day: new Date((today - 13 + i) * DAY_MS).toISOString().slice(0, 10), plays: n })) };
 }
 
 // 難易度を選ぶときのクリア率（12/20、本人「クリア率〜%とかで、難易度モード選んだ時に示す」）。
