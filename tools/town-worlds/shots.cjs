@@ -25,6 +25,7 @@ const server = http.createServer((q, r) => { const f = path.resolve(root, '.' + 
     await p.locator('#bStart').click(); await p.waitForTimeout(1500);
     await p.evaluate(() => { const g = __game, s = __skyInternals; for (const z of g.zombies) s.ue.remove(z.m.root); g.zombies.length = 0; g.GAME.spawnT = g.GAME.surgeT = 1e9; g.P.invuln = 1e9; });
     const info = await p.evaluate(() => ({ look: skyLookInfo, far: skyFarScenery && { t: skyFarScenery.triangles }, found: { t: skyTownFoundation.triangles }, world: window.skyWorldInfo ? { sites: skyWorldInfo.sites, triangles: skyWorldInfo.triangles } : null, boxes: __skyInternals.jn.length, gl: (() => { const g = __game.debug.renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return g.getParameter(e.UNMASKED_RENDERER_WEBGL); })() }));
+    if (process.env.ERA_T) await p.evaluate(t => { skyEra.hold(t); skyEra.update(); }, +process.env.ERA_T); // ?eras=1：波の時刻を止める（29＝前・32＝波の途中・40＝後）
     const res = {};
     for (const [time, at] of TIMES) {
       await p.evaluate(at => { const c = window.skyDawnClock; c.setFrozen?.(at); }, at); await p.waitForTimeout(350);
