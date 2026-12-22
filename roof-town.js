@@ -13,7 +13,7 @@
     { id: 'attic-nw', x0: -10.4, x1: -4.8, z0: -5.8, z1: .7, y: 8, h: 1.9, ridge: 'x' },
     { id: 'attic-sw', x0: -10.4, x1: -2.6, z0: 4.8, z1: 11, y: 8, h: 1.9, ridge: 'x' },
     { id: 'attic-se', x0: 3.2, x1: 10.8, z0: 4.8, z1: 11, y: 8, h: 1.9, ridge: 'z' },
-    { id: 'house-24', x0: -34, x1: -29, z0: -1, z1: 5, y: 5.5, h: 1.6, ridge: 'z' },
+    { id: 'house-24', x0: -34, x1: -29.6, z0: -1, z1: 5, y: 5.5, h: 1.6, ridge: 'z' },
     { id: 'house-67', x0: -20, x1: -16, z0: 3, z1: 8, y: 7, h: 1.3, ridge: 'z' },
     { id: 'house-81', x0: -38, x1: -34.5, z0: 12, z1: 18, y: 4, h: 1.2, ridge: 'z' },
     { id: 'house-240', x0: 40.5, x1: 46, z0: 5, z1: 14, y: 4.4, h: 1.7, ridge: 'z' },
@@ -32,7 +32,7 @@
   const SPIRE = Object.freeze({ id: 'spire', x0: -66.5, x1: -64.5, z0: -8, z1: -6, y: 12.6, top: 16.6, tip: 23.4 });
   // 中央屋上の屋根裏 3 つは ?roofs=1 のときだけ（12/22 夜。既定にした直後の自動検査で、西へ戻るロープがつかめない・溝を跳べない所が出た）
   const ATTICS = ON && new URLSearchParams(location.search).get('roofs') === '1';
-  const BUILT = ON ? ROOFS.filter(r => ATTICS || !r.id.startsWith('attic-')) : [];
+  const BUILT = ON ? ROOFS.filter(r => ATTICS || !(r.id.startsWith('attic-') || r.id === 'house-240')) : []; // house-240 は、はしごの上がり口と 3 m の台からの跳び移りをふさいだ
   const info = { on: ON, ROOFS, HIPS, SPIRE, built: 0, hips: 0 };
   // 当たりだけを置く（段 0.2 m の見えない箱。斜面として登録されるので、しゃがむと滑る。0.6 の急さでは、stair-walk.js に屋根として登録しないと走りがよじ登りに化けて止まる）。絵は enhancements.js の「Sloped roofs」と同じ材料で dress() が描く。
   const frame = r => { const x = r.ridge === 'x'; return { x, axis: x ? 'z' : 'x', a0: x ? r.z0 : r.x0, a1: x ? r.z1 : r.x1, b0: x ? r.x0 : r.z0, b1: x ? r.x1 : r.z1, mid: x ? (r.z0 + r.z1) / 2 : (r.x0 + r.x1) / 2 }; };

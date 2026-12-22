@@ -48,7 +48,7 @@ const {revealHomeControl}=require('./home-controls.cjs');
    }
    if(map==='index'){
     walk('gallery-down',[-52.2,6.4,3.6],[[-52.2,4.6,8]],{maxSeconds:2});
-    walk('high-east-return',[-35.65,15,-.3],[[-37.6,14.2,-.3],[-37.6,13.4,-2.2]],{maxSeconds:3});
+    walk('high-east-return',[-35.65,15,-.3],[[-37.6,14.2,-.3],[-37.6,13.7,-2.2]],{maxSeconds:3});
     walk('north-original-inbound',[0,0,-17],[[0,0,-12]],{maxSeconds:4});
     walk('north-original-outbound',[0,0,-12],[[0,0,-19]],{maxSeconds:4});
     walk('north-new-inbound',[12,0,-15.5],[[12,0,-10]],{maxSeconds:4});
