@@ -16,7 +16,7 @@ const DROPS = () => { const g = __game, I = __skyInternals, c = I.c, r = g.debug
   return out; };
 (async () => {
   const res = {};
-  for (const [name, query] of [['前', '&jumpAim=0&jumpDrops=0&fallSave=0'], ['今', '&fallSave=0']]) { const g = await open({ page: PAGE, query });
+  for (const [name, query] of [['前', '&jumpAim=0&jumpDrops=0&fallSave=0'], ['今', '&jumpAim=1&jumpDrops=1&fallSave=0']]) { const g = await open({ page: PAGE, query });
     try { res[name] = { forward: await g.page.evaluate(RUN, { N, hold: 'KeyW' }), still: await g.page.evaluate(RUN, { N: N >> 1, hold: '' }), side: await g.page.evaluate(RUN, { N: N >> 1, hold: 'KeyA' }) }; if (PAGE === 'index.html') res[name].drops = await g.page.evaluate(DROPS); console.log(name, JSON.stringify(res[name])); assert.deepEqual(g.errors, []); } finally { await g.close(); } }
   const a = res['前'], b = res['今'], rate = o => o.fell / o.n;
   assert.ok(rate(b.forward) < .06 && rate(b.still) < .06, '落ちすぎ'); assert.ok(rate(b.forward) < rate(a.forward) * .4, '前より減っていない'); assert.ok(b.forward.aimed >= b.forward.n * .85, '着地点が選べない'); assert.ok(b.forward.miss < .6, '印の所へ着いていない');

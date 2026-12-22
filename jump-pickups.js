@@ -4,7 +4,7 @@ export const JUMP_DROP_FIRST = 8;
 export const JUMP_DROP_RESPAWN = 24;
 const DROP_SECONDS = .65;
 // 12/22：1 プレイで拾う人が 16%（Y8、611 本中 98 本）。置き場が開始位置のまわりの 2 か所から動かず、走って離れると二度と出会わなかった。
-// 落ちるたびに、いまの人の進む先（歩いて 9〜24 m）へ置き直す。拾われないまま人が 26 m より離れて 5 s たったら、また先へ置き直す。`?jumpDrops=0` で前。
+// 落ちるたびに、いまの人の進む先（歩いて 9〜24 m）へ置き直す。拾われないまま人が 26 m より離れて 5 s たったら、また先へ置き直す。12/23 から既定は切（`?jumpDrops=1` で入れる）。
 export const JUMP_FOLLOW = Object.freeze({ near: 9, far: 24, best: 15, leave: 26, wait: 5 });
 
 // Two reusable drops on connected floors; all timing follows the simulation.
@@ -31,7 +31,7 @@ export function createJumpPickups(sky, game) {
     rule.appendChild(li);
   }
   let time = 0, previous = null;
-  const follow = !/[?&]jumpDrops=0(?:&|$)/.test(location.search);
+  const follow = /[?&]jumpDrops=1(?:&|$)/.test(location.search); // 12/23 本人「不要」。試すときだけ ?jumpDrops=1
   const roomy = n => [[0, 0], [.48, 0], [-.48, 0], [0, .48], [0, -.48]].every(([x, dz]) => sky.oe(n.x + x, n.y + .05, n.z + dz, .28, 3.6)); // 上に 3.6 m 空いた所だけ（跳べる）
   // 歩いて行ける所のうち、進む先の 1 点。経路の点を人のまわりだけたどる（遠くは見ない）。
   function placeAhead(item) {

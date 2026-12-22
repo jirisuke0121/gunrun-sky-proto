@@ -19,7 +19,7 @@ export function migrateJumpGunSettings(settings, storage) {
 
 // 12/22 着地点を選んで飛ぶ（docs/ROOF_SLIDE_2026-12-22.md の 3 章）。Y8 の記録では、撃った約 22 回のうち 8〜9 回が町の外へ落ちていた：
 // 上へ 20・前へ 10 m/s 足すので約 28 m 先まで飛ぶのに、どこへ着くか分からなかった。拾った時点で、向いている方の着ける床に金の印を出し、撃つとそこへ飛ぶ。
-// 上への速さ（順位の固定設定）は同じ。前への速さだけを、その床に着く値（今までの上限 14 m/s 以下）にする。`?jumpAim=0` で前。
+// 上への速さ（順位の固定設定）は同じ。前への速さだけを、その床に着く値（今までの上限 14 m/s 以下）にする。12/23 から既定は切（`?jumpAim=1` で入れる）。
 export const JUMP_AIM = Object.freeze({ min: 7, max: 27, cone: .9, wide: 1.6, natural: 20, speed: 14, tries: 40, keep: .5 });
 export function launchTo(from, to, up, gravity) {
   const root = up * up - 2 * gravity * (to.y - from.y); if (!(root > 0)) return null;
@@ -34,7 +34,7 @@ export function createJumpGun(game) {
   try { if (migrateJumpGunSettings(U, localStorage)) { game.Ua(); game.nl(); } } catch {}
   const { Vector3, Mesh, Torus, Basic } = Geom;
   const material = new Basic({ color:0x7ceaff, transparent:true, opacity:0, depthWrite:false });
-  const aimOn = !/[?&]jumpAim=0(?:&|$)/.test(location.search);
+  const aimOn = /[?&]jumpAim=1(?:&|$)/.test(location.search); // 12/23 本人「不要」。試すときだけ ?jumpAim=1
   let aim = null, aimAt = -1, flight = null;
   // 緊急退避の印（free-hook.js）と同じ見せ方：物の向こうでも見える・金色（JUMP の色）。
   const mark = new Geom.Group(), markMat = new Basic({ color:0xffc568, transparent:true, opacity:.95, depthTest:false, depthWrite:false, fog:false, toneMapped:false });

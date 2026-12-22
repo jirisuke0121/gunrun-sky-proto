@@ -13,9 +13,9 @@
   6.4,
   3
  ],
- "zombieReachedAt": 10.01,
- "zombieExtraSeconds": 8.83,
- "minDist": 1.8,
+ "zombieReachedAt": 9.21,
+ "zombieExtraSeconds": 8.03,
+ "minDist": 1.76,
  "life": 5,
  "over": false
 }
