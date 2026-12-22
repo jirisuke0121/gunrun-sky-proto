@@ -35,7 +35,7 @@ jobs:
       - name: Install browser
         run: |
           npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
-          npx playwright install --with-deps chromium-headless-shell
+          echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
       - name: Run
         env: {LINE: '${{ matrix.line }}'}
         run: |

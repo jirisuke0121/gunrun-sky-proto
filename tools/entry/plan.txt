@@ -7,3 +7,4 @@ calB|normal|mid|0|32||stand:.08,think:.45,noise:1.5,parry:.2
 calB|easy|mid|0|24||stand:.08,think:.45,noise:1.5,parry:.2
 calC|normal|mid|0|32||stand:.15,think:.35,noise:1,parry:.3
 calC|easy|mid|0|24||stand:.15,think:.35,noise:1,parry:.3
+# 2 回め：ブラウザを直した
