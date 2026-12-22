@@ -66,7 +66,7 @@ const root = path.resolve(__dirname, '..'), PORT = 8797;
       res.eastBack = { ...eastBack, ok: eastBack.x > 51.5 && Math.abs(eastBack.y - 3.6) < .06 && eastBack.minY > 2.95 };
       // 3 mの台 → 南の4.4 mの屋根（隙間2 m・1.4 m上）。
       const south = run([43, 3, -2], [0, 1], [4.4], 2.4);
-      res.south = { ...south, ok: south.z > 5 && Math.abs(south.y - 4.4) < .06 };
+      res.south = { ...south, ok: south.z > 5 && south.y > 4.34 && south.y < 6.2 }; // 南の家の屋根は切妻（12/22。棟 6.1 m）
       // 張り出しは、下の通路（-1 m）から届かない高さ。
       const R = window.SKY_RETURN_LINKS;
       res.heights = { lipAboveWalkway: R.LIP.y + 1, deckAboveStreet: R.DECK.y, ok: R.LIP.y + 1 > 3.6 && R.DECK.y > 3.6 };
