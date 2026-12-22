@@ -12,7 +12,7 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sp
 const file = arg('page', 'index.html'), port = +arg('port', 8876), tries = +arg('tries', 16), part = arg('part', 'all');
 
 async function run(query, body, opts) {
-  const { page, errors, close } = await open({ page: file, port, query: '&campRush=0&dodgeSlow=1' + query, difficulty: 'normal' });
+  const { page, errors, close } = await open({ page: file, port, query: '&campRush=0&dodgeSlow=1' + (file.startsWith('index') ? '&roofs=0' : '') + query, difficulty: 'normal' });
   try {
     await page.waitForFunction(() => window.skyAutoDodge && window.skyParry && window.skyDodgeShow && __skyInternals.Jt.some(z => !z.dead));
     // 絵は描かない（合図は HUD の要素とカメラの向きだけで決まる。CI のソフトウェア描画では 1 本に 30 分以上かかった）。
