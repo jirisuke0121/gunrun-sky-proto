@@ -57,7 +57,7 @@
 497 Atış yok
 498 Atış kaydı yok
 499 Silah sesleri kapalı
-500 Oyna
+500 Oynat
 501 Bu kaydın hayaleti yüklenemedi. Sıralamaya dönüp yeniden seç.
 502 Başta yalnızca bıçak
 503 HG ile başla. SG, SMG ve MG sahnedeki malzeme sandıklarından gelir

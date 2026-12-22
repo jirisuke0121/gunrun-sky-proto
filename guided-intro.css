@@ -82,3 +82,11 @@ body[data-learn-stage=complete] #learnHeader,body[data-learn-stage=complete] #le
 html:not(.touch) .learn-preview .mini-stick,html:not(.touch) .learn-preview .mini-jump{display:none}
 /* 12/05: no single orphaned word ("D]") on the second line of the coach card and the hint */
 #learnCoachCopy,#learnCoachCopy *,#learnHint{text-wrap:balance}
+
+/* 12/22: leave the course from the wall-run stage on. Above the coach's dimming (z 60) so it can always be read. */
+#learnLeave{position:absolute;z-index:61;left:max(16px,env(safe-area-inset-left));top:66px;min-height:36px;padding:6px 12px;display:flex;align-items:center;gap:8px;border:1px solid #9b8c6e;border-radius:8px;background:#28271feb;color:#f1e4c6;font:600 12px var(--font);cursor:pointer;touch-action:manipulation}
+#learnLeave[hidden]{display:none}
+#learnLeave:hover{background:#3a3729}#learnLeave:focus-visible{outline:3px solid #fff1c4;outline-offset:2px}
+#learnLeave kbd{padding:0 5px;border:1px solid currentColor;border-radius:4px;background:#0d151d;font:700 10px/1.6 var(--font)}
+html:not(.touch) #learnLeave{top:74px}
+html.touch #learnLeave kbd{display:none}

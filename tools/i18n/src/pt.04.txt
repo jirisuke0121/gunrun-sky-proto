@@ -57,7 +57,7 @@
 497 Sem tiros
 498 Sem registro de tiros
 499 Tiros desligados
-500 Jogar
+500 Reproduzir
 501 Não foi possível carregar o fantasma deste registro. Volte ao ranking e escolha de novo.
 502 Só faca no início
 503 Comece com a HG. SG, SMG e MG vêm de caixas de suprimentos no cenário

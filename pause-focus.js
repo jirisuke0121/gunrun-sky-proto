@@ -11,7 +11,7 @@
   const $ = id => document.getElementById(id);
   const make = (tag, props = {}, html = '') => Object.assign(document.createElement(tag), props, html ? { innerHTML: html } : {});
 
-  const keys = make('p', { className: 'note pauseKeys pauseKeysDesktop' }, '<b>目的</b> 2分間ゾンビから逃げ切る');
+  const keys = make('p', { className: 'note pauseKeys pauseKeysDesktop' }, '<b>目的</b> 夜明け（2分）まで生き延びる');
   // 12/05: every PC key in one place, in the 操作 tab where people look for it (it used to sit under ルール・記録 and
   // listed only 1・2). Same set and names as the controls picture shown after the 入門 choice (controls-guide.js).
   const kb = list => list.map(k => `<kbd>${k}</kbd>`).join('');
@@ -33,7 +33,7 @@
       keyRow(kb(['Esc']), '一時停止・つづける'),
     ].join('') + '</ul><p class="pk-auto">照準とナイフは自動です</p>');
   const keysTouch = make('p', { className: 'note pauseKeys pauseKeysTouch' },
-    '<b>目的</b> 2分間ゾンビから逃げ切る　<span class="keysAfter">左スティックで移動（視点は自動）、</span><span class="keysBefore">左ドラッグで移動、右ドラッグで視点、</span>「ジャンプ」で跳ぶ');
+    '<b>目的</b> 夜明け（2分）まで生き延びる　<span class="keysAfter">左スティックで移動（視点は自動）、</span><span class="keysBefore">左ドラッグで移動、右ドラッグで視点、</span>「ジャンプ」で跳ぶ');
 
   const note = $('challengeSettingsNote');
   const resetButton = $('bReset');

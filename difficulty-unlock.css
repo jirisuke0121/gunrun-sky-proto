@@ -28,3 +28,11 @@
 #unityResultUnlock[data-kind=next]{color:#d9c79e;font-size:12px;text-wrap:balance;text-align:left}
 @keyframes du-pop{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.12)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.home-difficulty-choices button.du-unlocking,.home-difficulty-choices button.du-unlocking::before,#unityResultUnlock[data-kind=open],.home-difficulty-choices button.du-shake{animation:none}}
+
+/* 12/22 リザルト：逃げ切った後の「次は◯◯に挑戦」。先頭の橙のボタンになり、「もう一度逃げる」は枠だけのボタンになる */
+#unityNext[hidden]{display:none}
+#unityResultActions[data-next=true]{grid-template-columns:1.5fr 1.1fr .9fr auto}
+#unityResultActions #unityNext{background:#e98258;color:#15191d;border-color:#ffb18b;font-weight:800}
+#unityResultActions #unityNext:hover{background:#f39b74}
+#unityResultActions[data-next=true] #unityRetry{background:transparent;color:#e6edf1;border-color:#657380;font-weight:400}
+#unityResultActions[data-next=true] #unityRetry:hover{background-color:#263542}

@@ -1,5 +1,5 @@
 import { installGuidedChoice } from './guided-choice.js?v=20261205-pc-ux-v1';
-import { installGuidedCoach } from './guided-coach.js?v=20261117-no-rotation-v1';
+import { installGuidedCoach } from './guided-coach.js?v=20261222-quality-v1';
 import { describeLesson } from './guided-prompts.js?v=20261211-parry-v1';
 import { createLessons } from './guided-lessons.js?v=20261211-parry-v1';
 import { createPursuit, approachingPursuer } from './guided-defense.js?v=20261220-skills-v1';
@@ -143,6 +143,7 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
  function render(schedule=true) {
    if(!started&&g.mode==='play'){started=true;trialJumps=g.stats.jumps||0;targets(false);document.body.dataset.learnStage='controls';choice.start();requestAnimationFrame(()=>document.documentElement.classList.remove('sky-learn-booting'));}
    ui.hidden=!started||g.mode!=='play';
+   if(choice)syncLeave();
    if(completing){if(ui.hidden)ui.hidden=false;if(schedule)requestAnimationFrame(()=>render());return;}
    if(ui.hidden){if(schedule)requestAnimationFrame(()=>render());return;}
    const touch=window.skyFollowCamera.touchDevice, english=en(), key=String(english)+touch;
@@ -185,7 +186,13 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
  addEventListener('keydown',e=>{if(trial&&['KeyQ','KeyE','KeyB','Digit3','Digit4','KeyC','Digit1','Digit2'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();}},true);
  $('bMenu').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();location.assign(new URL('index.html',location.href).href);},true);
  const skip=document.createElement('button');skip.id='learnSkip';skip.textContent=text('練習を終えて本番へ','Leave practice and play');skip.onclick=finish;$('bResume').after(skip);
- for(const node of [$('learnTrialBar'),$('learnDone')])for(const type of ['pointerdown','pointerup','touchstart','touchend','touchmove'])node.addEventListener(type,e=>e.stopPropagation());
+ // 12/22: the way out is on the screen once the five basics are done (it was only inside the pause menu, and Y8 players who had
+ // enough simply closed the tab). Click / tap, or Enter for a PC whose pointer is locked.
+ const LEAVE_FROM=lessons.findIndex(s=>s.id==='wallrun'),leave=document.createElement('button');leave.id='learnLeave';leave.type='button';leave.hidden=true;
+ leave.innerHTML='<span></span><kbd aria-hidden="true">Enter</kbd>';leave.firstChild.textContent=text('練習を終えて本番へ','Leave practice and play');leave.onclick=finish;$('app').append(leave);
+ const syncLeave=()=>{const hidden=trial||finished||completing||index<LEAVE_FROM||g.mode!=='play'||lesson()?.id==='dawn';if(leave.hidden!==hidden)leave.hidden=hidden;};
+ addEventListener('keydown',e=>{if(e.code!=='Enter'||e.repeat||leave.hidden||g.mode!=='play')return;e.preventDefault();e.stopImmediatePropagation();finish();},true);
+ for(const node of [$('learnTrialBar'),$('learnDone'),leave])for(const type of ['pointerdown','pointerup','touchstart','touchend','touchmove'])node.addEventListener(type,e=>e.stopPropagation());
  window.skyGuidedIntro={beforeFrame(){if(completing)return true;if(!started&&g.mode==='play')render(false);if(trial)return choice.blocked;advanceLessons();render(false);holdParry();return coach.blocked;},get parryHold(){return parryHold()},get blocked(){return completing||(trial?choice.blocked:coach.blocked)},get completing(){return completing},get choice(){return choice.phase},get pausedTarget(){return coach.target},get pauseSequence(){return coach.sequence},get total(){return lessons.length},get finished(){return finished},get trial(){return trial},get stage(){return trial?'controls':lesson()?.id},get defense(){return defense()||(dawnStage()&&night.running)},get parryDrill(){return parryStage()},parryDrive(e,dt){return parry.drive(e,dt)},get cue(){return coaching},get completed(){return lessons.slice(0,Math.max(0,index)).map(s=>s.id)},
    retrying(){coach.reset();reset(lesson());retryUntil=g.GAME.t+2;progress.path=0;if(lesson()?.id==='flash')window.skyFlashbang.reset();},
    restored(){progress.stats={...g.stats};targets(combat()); },finish,complete,

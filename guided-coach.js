@@ -45,7 +45,7 @@ export function installGuidedCoach({game,sky,english,active,lesson,cue}) {
   function inside(e){const p=point(e),r=document.getElementById(paused.target)?.getBoundingClientRect();return r&&p.clientX>=r.left&&p.clientX<=r.right&&p.clientY>=r.top&&p.clientY<=r.bottom;}
   function intercept(e){
     if(!paused||game.mode!=='play'||!active())return;
-    if(e.target.closest?.('#bSettings,#ovPause'))return;
+    if(e.target.closest?.('#bSettings,#ovPause,#learnLeave'))return;
     // Preparing the left thumb must not release the pause or synthesize a jump.
     if(prepareSwingMove(e))return;
     if(paused.kind==='move'){

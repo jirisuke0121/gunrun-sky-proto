@@ -59,7 +59,8 @@ export function installPlayerClarity(sky,game) {
     const supplying=on&&supply&&clock<supply.until;
     role.hidden=!on||clock>=8||!!window.skyPracticeMode||!!sky.z.mission||explaining||supplying;
     write(role,roleCue());
-    const home=document.querySelector('.home-scene-copy p');if(home)write(home,responsibility());
+    /* 12/22: the dawn home keeps its own line (home-focus.js, the same two lines as the first-visit card); this one said "no gun equipped". */
+    const home=window.skyDawn?.themed?null:document.querySelector('.home-scene-copy p');if(home)write(home,responsibility());
     if(gun.parentElement!==$('tAutoFire'))$('tAutoFire').append(gun);
     gun.hidden=!on||!sky.U.gunOn||!!sky.wpc().jumpGun;
     if(!gun.hidden){write(gun,gunText());gun.dataset.empty=String(sky.Et.ammo<=0&&sky.U.reserveAmmo<99&&sky.Et.reserve<=0);}

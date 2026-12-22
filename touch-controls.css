@@ -51,7 +51,9 @@ html.touch .hud-tl,html.touch .unity-challenge-score .hud-tl{
   left:var(--touch-left);top:var(--touch-top);max-width:none;width:114px;
   padding:4px 8px;font-size:12px;line-height:18px;
 }
-html.touch .hud-tl .life b{font-size:14px}
+/* 12/22: wide phones have room up to the clock; at 114px the level, the bonus and the lives took five lines. */
+@media(min-width:780px){html.touch body.unity-challenge-score:not(.guided-intro) .hud-tl{width:158px}}
+html.touch .hud-tl .life b{font-size:14px;letter-spacing:0}
 html.touch .hud-tl kbd{display:none}
 html.touch #tFlash{
   left:var(--touch-left);right:auto;top:calc(var(--touch-top) + 60px);bottom:auto;

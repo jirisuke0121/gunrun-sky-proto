@@ -94,7 +94,7 @@
 234 Tạm dừng
 235 Nửa trái: kéo để di chuyển. Nửa phải: kéo để nhìn. Chạm Nhảy để nhảy. Chạy vào lối đi thấp sẽ tự động trượt qua bên dưới.
 236 Bắt đầu (2 phút)
-237 Nạp đạn
+237 Tải lại
 238 Lần đầu chơi? Chế độ người mới
 239 Mạng không giới hạn. Thử di chuyển, nhảy và parkour trong 2 phút mà không lo bị tấn công hay rơi. Không tính xếp hạng.
 240 Thử chế độ người mới (mạng không giới hạn)

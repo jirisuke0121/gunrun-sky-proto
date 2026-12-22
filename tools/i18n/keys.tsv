@@ -1251,6 +1251,10 @@
 1250	追手も登ってくる。上まで登り切る	Chasers climb too. Get all the way to the top
 1251	軽め（影なし）	Lighter (no shadows)
 1252	影を省き、大きな画面では3D描画の細かさを少し抑えます。文字と操作はそのままです。	No shadows, and slightly less 3D detail on large screens. Text and controls stay the same.
+1253	夜明け（2分）まで生き延びる	Stay alive until sunrise (2 minutes)
+1254	次はノーマルに挑戦	Try Normal next
+1255	次はハードに挑戦	Try Hard next
+1256	次は超ベリーハードに挑戦	Try Extreme next
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

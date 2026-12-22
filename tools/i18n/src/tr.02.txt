@@ -94,7 +94,7 @@
 234 Duraklat
 235 Sol yarı: hareket için sürükle. Sağ yarı: bakmak için sürükle. Zıplamak için Zıpla'ya dokun. Alçak bir geçide girersen otomatik altından kayarsın.
 236 Başla (2 dk)
-237 Şarjör doldur
+237 Yeniden yükle
 238 İlk kez mi? Acemi modu
 239 Sınırsız can. Saldırılar ve düşmeler için endişelenmeden 2 dakika boyunca hareket etmeyi, zıplamayı ve parkuru dene. Sıralamaya girmez.
 240 Acemi modunu dene (sınırsız can)

@@ -57,7 +57,7 @@
 497 Không có tiếng súng
 498 Không có bản ghi tiếng súng
 499 Tắt tiếng súng
-500 Chơi
+500 Phát
 501 Không thể tải bóng ma của bản ghi này. Hãy quay lại bảng xếp hạng và chọn lại.
 502 Ban đầu chỉ có dao
 503 Bắt đầu với HG. SG, SMG và MG lấy từ các hộp tiếp tế trong màn chơi

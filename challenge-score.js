@@ -144,6 +144,7 @@
     const app = $('app'), card = $('unityResultCard');
     card.dataset.compact = String(app.clientHeight < 500);
     card.dataset.tiny = String(app.clientHeight < 350);
+    card.dataset.low = String(app.clientHeight < 385); // 12/22: 667x375 phones (Thai lines are taller: the last row and the skill bar were cut)
     card.style.setProperty('--result-height', Math.max(220, app.clientHeight - (app.clientHeight < 350 ? 8 : 24)) + 'px');
   }
   function showResult(b, reason, best, bestScore) {
@@ -186,8 +187,9 @@
     }
     // The first run after the 入門 course (index.html?learned=1) is a real run; onboarding asks for the nickname after it.
     if (new URLSearchParams(location.search).get('learned') === '1') document.dispatchEvent(new CustomEvent('sky-learned-result'));
-    const buttons = [$('unityRetry'), $('unityMenu'), $('unityMore')];
-    buttons.forEach(e => e.disabled = true);
+    // #unityNext (difficulty-unlock.js, after a clear) is added after this call, so the list is read each time.
+    const setDisabled = value => { for (const e of $('unityResultActions').children) if (e.disabled !== value) e.disabled = value; };
+    setDisabled(true);
     const started = performance.now(), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     readyAt = started + (reduced ? 0 : 700);
     function tick(now) {
@@ -197,13 +199,14 @@
       $('unityResultCard').style.opacity = Math.min(1, t / .18);
       $('unityResultContent').style.opacity = Math.min(1, Math.max(0, (t - .14) / .25));
       $('unityResultActions').style.opacity = Math.min(1, Math.max(0, (t - .45) / .25));
-      buttons.forEach(e => e.disabled = now < readyAt);
+      setDisabled(now < readyAt);
       if (t < .9) { animation = requestAnimationFrame(tick); return; }
       set('unityResultTotal', b.total.toLocaleString('ja-JP'));
       $('unityResultCard').dataset.complete = 'true';
       $('unityResultCard').style.transform = '';
-      buttons.forEach(e => e.disabled = false);
-      $('unityRetry').focus({ preventScroll: true });
+      setDisabled(false);
+      const next = $('unityNext');
+      (next && !next.hidden ? next : $('unityRetry')).focus({ preventScroll: true });
     }
     animation = requestAnimationFrame(tick);
   }

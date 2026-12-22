@@ -25,7 +25,7 @@ try{for(const map of maps)for(const lang of ['ja','en'])for(const layout of [{id
  await p.goto(base+map+`?lang=${lang}&controlpick=0&hookGuide=0&guides=0`);
  await p.waitForFunction(()=>skyStartReadiness?.ready&&window.skyPlayerClarity,null,{timeout:120000});
  const hasRescue=await p.evaluate(()=>!!window.skyRescue);assert.equal(hasRescue,map==='index.html','rescue remains available only on its existing map');
- const home=await p.locator('.home-scene-copy p').innerText();assert.match(home,lang==='ja'?/移動.*自動/:/You move.*automatically/);
+ const home=await p.locator('.home-scene-copy p').innerText();assert.match(home,lang==='ja'?/朝日が昇れば/:/Once the sun is up/,'the home keeps the first-visit card\'s line (12/22)');
  await p.evaluate(()=>{const d=document.getElementById('challengeDifficulty');d.value='normal';d.dispatchEvent(new Event('change'));document.getElementById('bStart').click()});
  await p.evaluate(()=>{const g=__game,s=__skyInternals,c=g.P;g.S.sendLog=false;c.invuln=Infinity;g.SCR.off=g.PACE.off=g.MARK.off=true;g.GAME.spawnT=Infinity;
   for(const z of g.zombies){z.dead=true;z.remove=true;z.m.root.visible=false}

@@ -57,7 +57,7 @@
 497 Sin disparos
 498 Sin registro de disparos
 499 Disparos desactivados
-500 Jugar
+500 Reproducir
 501 No se pudo cargar el fantasma de este registro. Vuelve a la clasificación y elige otra vez.
 502 Solo cuchillo al principio
 503 Empiezas con la HG. La SG, SMG y MG salen de cajas de suministros del escenario

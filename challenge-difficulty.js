@@ -31,7 +31,9 @@
     dropperShare: p.drop, dropShare: p.drop, killLull: p.lull, paceGap: p.quiet,
     stalkerOn: false, stalker2: false, stalkerAt: 120, stalkerSpeed: 0, loseSight: 0,
   };
-  let selected = 'normal';
+  // 12/22: someone who has never played a real run starts on Easy (difficulty-unlock.js firstLevel). Everyone else: Normal.
+  const firstLevel = window.skyUnlock?.firstLevel;
+  let selected = firstLevel || 'normal';
   try {
     const saved = localStorage.getItem(storage);
     if (levels.some(p => p.id === saved) && (saved !== 'legacy' || window.skyDevMode)) selected = saved;
@@ -225,8 +227,16 @@
     badge.textContent = game?.z.mission ? '技の練習' : level(active).name;
     document.getElementById('bestLine').hidden = false;
   }
+  // 12/22: the level of the next start, chosen on the result card (the next one up after a clear; difficulty-unlock.js).
+  function queue(id) {
+    if (id === 'legacy' || !levels.some(p => p.id === id) || game.modeRef() !== 'over') return false;
+    selected = lastPreset = id;
+    try { localStorage.setItem(storage, selected); } catch {}
+    return true;
+  }
   function begin() {
     active = selected;
+    if (firstLevel && selected === firstLevel) { try { localStorage.setItem(storage, selected); } catch {} }
     lastObservation = -1;
     window.skyBossZombie?.begin();
     window.skyHumanView?.resetRun?.();
@@ -249,7 +259,7 @@
   const extraLife = () => window.skySkills?.has?.('life') ? 1 : 0;
   window.skyChallenge = {
     version, debug, get maxAlive() { return hardLike(profile()) ? 8 : maxAlive; },
-    get maxRendered() { return hardLike(profile()) ? 8 : maxAlive; }, get hardLike() { return hardLike(profile()); }, corpseMinimum, levels, key, profile, limit, value, room, reserve, events, begin, rankingDifficulty,
+    get maxRendered() { return hardLike(profile()) ? 8 : maxAlive; }, get hardLike() { return hardLike(profile()); }, corpseMinimum, levels, key, profile, limit, value, room, reserve, events, begin, queue, rankingDifficulty,
     settingsForStorage() { return game ? (fixedApplied ? { ...game.U, ...customSettings } : game.U) : undefined; },
     get id() { return active; }, get selected() { return selected; },
     get name() { return level(active).name; },

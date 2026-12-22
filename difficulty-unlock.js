@@ -57,6 +57,16 @@
     if (saved && !isOpen(saved === 'extreme' ? 'extreme' : ['hard', 'expert', 'master', 'ultra'].includes(saved) ? 'hard' : saved)) localStorage.setItem(SAVED, 'normal');
   } catch { /* storage unavailable */ }
 
+  // 12/22: 本番を一度も始めていない人は、選ばれている難易度をイージーに（challenge-difficulty.js が読む）。入門を途中でやめて
+  // ホームに戻った人の最初の本番は「マップを覚えた人向け」のノーマルになっていた（Y8 の 3 日：最初の本番がノーマルで逃げ切ったのは
+  // 112 人中 4 人、イージーは 82 人中 44 人）。自分で選んだ人・記録のある人・自動操作のブラウザは今までどおり。
+  const automated = navigator.webdriver === true && params.get('onboarding') !== 'auto' && params.get('firstLevel') !== '1';
+  const firstLevel = (() => {
+    if (automated || params.get('firstLevel') === '0') return null;
+    try { if (localStorage.getItem(SAVED)) return null; } catch { return null; }
+    return read(HISTORY, []).length || Object.keys(clears).length ? null : 'easy';
+  })();
+
   const mapHere = () => window.SKY_TEMPLE_MAP ? 'temple' : window.SKY_CANYON_MAP ? 'rock-canyon' : 'old-town';
   const pending = () => read(GRANT, {}).pending || null;
   // 逃げ切った 1 回を記録し、新しく開いた難易度を返す（無ければ null）。
@@ -145,6 +155,27 @@
     if (kind) el.querySelector('span').textContent = text;
     el.dataset.kind = kind; el.hidden = !kind;
   }
+  // 12/22 リザルト：逃げ切ったら、まだ逃げ切っていない 1 つ上の難易度へそのまま進めるボタンを先頭に出す（前は「もう一度逃げる」
+  // ＝同じ難易度だけで、上へ行くにはホームに戻って選び直す必要があった）。「もう一度逃げる」は隣に残す。
+  const NEXT = { easy: 'normal', normal: 'hard', hard: 'extreme' };
+  const NEXT_LABEL = { normal: '次はノーマルに挑戦', hard: '次はハードに挑戦', extreme: '次は超ベリーハードに挑戦' };
+  function nextLevel(id) {
+    const next = id && NEXT[id];
+    return next && isOpen(next) && !cleared(mapHere(), next) ? next : null;
+  }
+  function offerNext(id) {
+    const retry = $('unityRetry'), actions = $('unityResultActions'); if (!retry || !actions) return;
+    const next = nextLevel(id);
+    let button = $('unityNext');
+    if (!button && !next) return;
+    if (!button) {
+      button = document.createElement('button'); button.id = 'unityNext'; button.type = 'button';
+      button.addEventListener('click', () => { if (window.skyChallenge?.queue?.(button.dataset.next)) retry.click(); });
+      actions.prepend(button);
+    }
+    button.hidden = !next; actions.dataset.next = String(!!next);
+    if (next) { button.dataset.next = next; button.textContent = NEXT_LABEL[next]; }
+  }
   function hookResult() {
     const score = window.skyChallengeScore; if (!score || score.__unlockHooked) return;
     const show = score.showResult;
@@ -155,6 +186,7 @@
         const real = reason === 'time' && !window.skyGuidedMode && !window.skyPracticeMode && !c?.debug && !window.skyHumanView?.firstPersonRun && !window.__game?.z?.mission;
         const opened = real ? record(id) : null;
         banner(dev() ? null : opened, real ? id : null);
+        offerNext(real && MAPS.includes(mapHere()) ? id : null);
         if (opened) watch();
       } catch (error) { console.warn('difficulty unlock', error); }
       return out;
@@ -163,7 +195,7 @@
   }
 
   window.skyUnlock = {
-    isOpen, need, cleared, get clears() { return JSON.parse(JSON.stringify(clears)); }, get pending() { return pending(); }, paint: () => { paintButtons(); paintMaps(); },
+    isOpen, need, cleared, firstLevel, get clears() { return JSON.parse(JSON.stringify(clears)); }, get pending() { return pending(); }, paint: () => { paintButtons(); paintMaps(); },
   };
   const refresh = () => { clears = read(CLEARS, clears); paintButtons(); paintMaps(); };
   addEventListener('pageshow', event => { if (event.persisted) refresh(); });

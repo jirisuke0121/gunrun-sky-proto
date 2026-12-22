@@ -18,6 +18,8 @@
 .cs-screen::before{content:"";position:absolute;inset:0;background:linear-gradient(#0a121acc,#0a121a99)}
 .cs-zone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:3px;border-radius:10px;font-size:11px;line-height:1.25;text-align:center}
 .cs-zone b{font-weight:800;white-space:nowrap}
+/* 12/22: on a phone the settings column is narrow; a long label (Thai) ran over both sides of its box. */
+#app[data-fit=tight] .cs-chooser.is-compact .cs-zone b{white-space:normal;min-width:0}
 .cs-zone svg{width:34px;height:34px;flex:none}
 .cs-move-gesture .cs-thumb{animation:cs-hold-forward 3.6s ease-in-out infinite}
 @keyframes cs-hold-forward{0%,15%{transform:translateY(0);opacity:.55}35%,78%{transform:translateY(-24px);opacity:1}88%,100%{transform:translateY(-24px);opacity:0}}
