@@ -14,11 +14,12 @@
         list.push({ from: [a.x, a.y, a.z], to: [b.x, b.y, b.z], d, dy, ux, uz, lip, gap: gapEnd == null ? null : +(gapEnd - lip).toFixed(2) }); } }
     return list; };
   // press: distance before the lip at which jump is pressed. thumb: pushes straight "up" on the stick (screen forward).
-  window.runGapJump = (L, press, runup = 3) => { place([L.from[0] - L.ux * runup, L.from[1] + .001, L.from[2] - L.uz * runup], Math.atan2(-L.ux, -L.uz)); const j0 = g.stats.jumps || 0, v0 = g.stats.vaults || 0, m0 = g.stats.mantles || 0, k0 = g.stats.catches || 0; let pressed = false, take = null, landed = false, fell = false, minSpeed = 9, maxAlong = -9, at = null;
+  window.runGapJump = (L, press, runup = 3) => { place([L.from[0] - L.ux * runup, L.from[1] + .001, L.from[2] - L.uz * runup], Math.atan2(-L.ux, -L.uz)); const j0 = g.stats.jumps || 0, v0 = g.stats.vaults || 0, m0 = g.stats.mantles || 0, k0 = g.stats.catches || 0; let pressed = false, take = null, landed = false, fell = false, minSpeed = 9, maxAlong = -9, at = null; const a0 = g.stats.autoJumps || 0;
     for (let i = 0; i < 200; i++) { Object.assign(s.inputState, { on: true, id: 1, x: 0, y: -1 });
       if (!pressed && c.onGround) { let lip = null; for (let q = 0; q <= 2.6; q += .02) if (!supported(c.pos.x + L.ux * q, c.pos.y + .05, c.pos.z + L.uz * q)) { lip = q; break; } const sp = Math.hypot(c.vel.x, c.vel.z); if (i > 5) minSpeed = Math.min(minSpeed, sp);
         if (lip != null && lip <= press) { pressed = true; c.jumpBuf = U.jumpBuffer; take = { lip: +lip.toFixed(2), speed: +sp.toFixed(2) }; } }
       g.advance(1 / 60); g.cam(1 / 60); skyHumanView.update(1 / 60);
+      if (!pressed && (g.stats.autoJumps || 0) > a0) { pressed = true; take = { lip: 0, speed: +Math.hypot(c.vel.x, c.vel.z).toFixed(2), auto: true }; } // 12/22 かんたん操作の自動ジャンプが先に跳んだ：それが踏み切り（次の縁で押すのを待たない）
       if (pressed && take.after == null && !c.onGround) take.after = +Math.hypot(c.vel.x, c.vel.z).toFixed(2);
       const along = (c.pos.x - L.from[0]) * L.ux + (c.pos.z - L.from[2]) * L.uz;
       if (pressed && !c.onGround) maxAlong = Math.max(maxAlong, along);

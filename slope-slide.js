@@ -8,6 +8,9 @@ export function slopeAt(player, solids) {
       player.pos.z - player.r >= b.maxZ || b.maxY > player.pos.y + .03 ||
       b.maxY < player.pos.y - .45) continue;
     if (!support || b.maxY > support.maxY) support = b;
+    // 12/22 棟の上（同じ高さの面が両側にある）では、進んでいる方の斜面を選ぶ。
+    else if (b.maxY === support.maxY && b.slideSlope && support.slideSlope && player.vel &&
+      player.vel.x * b.slideSlope.dx + player.vel.z * b.slideSlope.dz > player.vel.x * support.slideSlope.dx + player.vel.z * support.slideSlope.dz) support = b;
   }
   const slope = support?.slideSlope;
   return slope && slope.grade >= .12 ? slope : null;
@@ -34,6 +37,7 @@ export function createSlopeSlide(game, button = document.getElementById('tSlide'
   const canStart = () => game.modeRef() === 'play' && !game.z.over &&
     c.state === 'normal' && c.slideCD <= 0 && !!current();
   function prepare() {
+    window.skyRoofBowl?.step(active); // 12/22 屋根から滑って追手をなぎ倒す（roof-bowl.js、?roofs=1）
     if (game.modeRef() !== 'play' || game.z.over) { active = false; return; }
     if (c.state !== 'slide') active = false;
     if (!c.crouchPressed || !canStart() || c.jumpBuf > 0 || c.hookPressed) return;

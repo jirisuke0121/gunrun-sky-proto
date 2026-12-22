@@ -109,3 +109,7 @@ html #skillDock#skillDock #tRescue[data-urge=now][data-ready=true]{scale:1.2;bor
 html #skillDock#skillDock #tRescue[data-urge=now][data-ready=true]::after{animation:rescue-urge .55s ease-in-out infinite}
 @keyframes rescue-urge{0%,100%{opacity:.45;scale:1}50%{opacity:1;scale:1.32}}
 @media(prefers-reduced-motion:reduce){html #skillDock#skillDock #tRescue[data-urge=now][data-ready=true]::after{animation:none;opacity:1}}
+/* ジャンプ弾の使いどき (12/22, jump-gun.js data-urge)：追手が 6 m 以内・着ける床があるときだけ金色に脈を打つ */
+html #skillDock#skillDock #tJumpGun[data-urge=now][data-ready=true]{scale:1.14;border-color:#ffe2a2;box-shadow:0 0 0 3px #ffc56855,0 0 22px #ffc568}
+html #skillDock#skillDock #tJumpGun[data-urge=now][data-ready=true]::after{animation:rescue-urge .65s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){html #skillDock#skillDock #tJumpGun[data-urge=now][data-ready=true]::after{animation:none;opacity:1}}

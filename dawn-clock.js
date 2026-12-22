@@ -216,6 +216,7 @@
       for (const mesh of [window.skyFarScenery?.mesh, window.skyTownFoundation?.mesh]) mesh?.material?.color?.setRGB(...tint);
       const lights = window.skyFarScenery?.lights;
       if (lights) { const k = 1 - smooth(PRE.lights[0], PRE.lights[1], p); lights.material.opacity = k; lights.visible = k > .01; }
+      window.skyEaveLights?.set(1 - smooth(PRE.lights[0], PRE.lights[1], p)); // eave-lights.js (12/22): the lanterns go out with the castle's windows
       // the visible sun: under the ridge until the crest (rise.crest deg at rise.p), then up with the light
       const ge = p < R.p ? lerp(PRE.glowElevation * rad, R.crest * rad, p / R.p) : lerp(R.crest * rad, endElevation, smooth(R.p, 1, p));
       glowDir.set(heading[0] * Math.cos(ge), Math.sin(ge), heading[1] * Math.cos(ge)).normalize();
