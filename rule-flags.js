@@ -36,6 +36,7 @@
     'awnings', 'boxCut', 'c1Bridge', 'deadEnds', 'facade', 'gantryBase', 'hangWalls', 'ladderCut', 'links', 'prune', 'ropes', 'street',
     'oldtown_swing', 'swing_route', 'swingCourse',
     'combo',  // 12/18 連続技の試作（北の通りの下屋。combo-links.js、docs/COMBO_PLAN_2026-12-17.md 8 章）
+    'roofs',  // 12/22 屋根の町の試作（中央屋上の屋根裏 3 つ・町の切妻 4 軒。roof-town.js、docs/ROOF_TOWN_2026-12-22.md）
     'flow',   // 12/17 連続性の直し（東の橋の溝。flow-links.js、docs/FLOW_BRIDGE_2026-12-17.md）
     // 寺の地形・経路（tv= の値の名前も含む。URL の名前としては来ないが、来ても決まりの側）
     'tv', 'templeRoutes', 'templeVents', 'pagodaClimb', 'pagodaLook', 'pagodaBand', 'pagodaHall', 'pagodaVent', 'pondSkim',

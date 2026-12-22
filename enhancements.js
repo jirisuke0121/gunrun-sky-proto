@@ -993,7 +993,7 @@ window.__skyGhost = window.skyReplay;
       }
     }
   };
-  const addTris = (m, tris) => { // tris: array of [x,y,z] * 3 per triangle, flat normals
+  const addTris = (m, tris, uvOf = null) => { // tris: array of [x,y,z] * 3 per triangle, flat normals
     if (!batches.has(m)) batches.set(m, { p: [], n: [], u: [] });
     const B = batches.get(m);
     for (let i = 0; i < tris.length; i += 3) {
@@ -1003,7 +1003,7 @@ window.__skyGhost = window.skyReplay;
       const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       for (const q of [a, b, c2]) {
         B.p.push(...q); B.n.push(nx, ny, nz);
-        B.u.push(Math.abs(nx) > 0.5 ? q[2] / 2 : q[0] / 2, Math.abs(ny) > 0.5 ? q[2] / 2 : q[1] / 2);
+        if (uvOf) B.u.push(...uvOf(q)); else B.u.push(Math.abs(nx) > 0.5 ? q[2] / 2 : q[0] / 2, Math.abs(ny) > 0.5 ? q[2] / 2 : q[1] / 2);
       }
     }
   };
@@ -1084,6 +1084,8 @@ window.__skyGhost = window.skyReplay;
     const lift = 0.04, T = (x, z, y) => [x, y + lift, z];
     addTris(mat.tile, [T(x0, z1, y0), T(x1, z1, y1), T(x1, z0, y1), T(x0, z1, y0), T(x1, z0, y1), T(x0, z0, y0)]);
   }
+
+  window.SKY_ROOF_TOWN?.dress?.({ addTris, addBox, plaster: mat.plaster[1], tile: mat.tile, wood: mat.wood }); // roof-town.js (?roofs=1): gables on the flat roofs
 
   // Awnings — cloth trampolines. [x0, x1, wallZ, outZ, yTop, yLow, colour]
   // 2026-12-06: all 8 removed. Measured with the game's physics (every floor within 8 m, run / run+jump,
