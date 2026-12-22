@@ -50,6 +50,13 @@
           float dado = 1. - smoothstep(1.02, 1.02 + fw.y, h), cap = 1. - smoothstep(.17, .17 + fw.y, t);
           c = mix(c, vec3(.028, .115, .40) * (1. + .5 * soft), max(dado, cap * .95));
           c = mix(c, vec3(.86, .88, .90), wLine(h - 1.09, .05, fw.y));
+          float fz = (h - 2.35) / .62;                                                             // 青い絵付けタイルの帯（1 枚 0.62 m。壁の高さが足りる所だけ）
+          if (fz > 0. && fz < 1. && t > .9) {
+            vec2 k = vec2(fract(w.x / .62), fz) - .5; float r = length(k), a = atan(k.y, k.x), kind = step(.5, plasterHash(vec2(floor(w.x / 5.58), 2.)));
+            float star = smoothstep(.02, -.02, r - mix(.25 + .13 * cos(4. * a), .30 - .10 * cos(8. * a), kind)) - smoothstep(.02, -.02, r - .12), corner = smoothstep(.02, -.02, .17 - abs(length(abs(k) - .5) - .17) - .13);
+            float edge = step(.455, max(abs(k.x), abs(k.y))), rim_ = step(.40, abs(k.y));
+            c = mix(vec3(.80, .84, .88), vec3(.035, .16, .52), clamp(max(max(star, 1. - corner), rim_ * .9), 0., 1.) * mix(.5, 1., lodW)); c *= 1. - .25 * edge * lodW * (1. - rim_);
+          }
         } else if (!painted) {
           c *= 1. - .10 * townJoint(w, vec2(1.5, .7), .03) * lodW;
         }
@@ -67,7 +74,7 @@
         c = mix(c, vec3(.12, .22, .05), j * mix(.35, .88, lodG));
       } else {                                                                                      // 大きな切石の壁：彫りの帯・上から垂れる苔
         vec2 s = vec2(1.36, .68); float tone = townBlock(w, s), j = townJoint(w, s, .045), n1 = plasterNoise(w * .45);
-        c = (painted ? pal : vec3(.215, .225, .185)) * (.78 + .36 * tone) * (.84 + .32 * n1);
+        c = (painted ? pal : vec3(.150, .168, .152)) * (.78 + .36 * tone) * (.84 + .32 * n1);
         c *= 1. - .55 * j * lodW;
         float tier = band ? h - 2.04 : mod(vTownPos.y, 5.44) - 2.04, inside = step(0., tier) * step(tier, .92) * (band ? step(1.2, t) : 1.);
         if (inside > .5) {                                                                          // 彫りの帯：四角い渦の文様（明るさだけ）
@@ -90,20 +97,20 @@
       } else if (up) {                                                                              // 床：明るい灰色のパネル＋細い光の目地
         vec2 s = painted ? vec2(1.2, 1.2) : vec2(2.6, 2.6); vec2 k = g / s, e = (.5 - abs(fract(k) - .5)) * s; float tone = plasterHash(floor(k));
         float seam = max(wLine(e.x, .018, fg.x), wLine(e.y, .018, fg.y));
-        c = (painted ? pal : vec3(.33, .365, .47)) * (.88 + .22 * tone) * (.95 + .1 * plasterNoise(g * .7));
+        c = (painted ? pal : vec3(.245, .27, .36)) * (.84 + .3 * tone) * (.95 + .1 * plasterNoise(g * .7));
         c *= 1. - .45 * seam * lodG;
         float spot = step(.94, plasterHash(floor(k) + 5.)) * wLine(max(e.x, e.y) - s.x * .5, .10, .02);
-        worldGlow += (painted ? vec3(.34, .10, .62) : vec3(.16, .20, .62)) * (seam * .5 * lodG + spot) * gGain;
+        worldGlow += (painted ? vec3(.62, .14, .95) : vec3(.24, .34, 1.)) * (seam * .8 * (.35 + .65 * lodG) + spot) * gGain;
       } else {                                                                                      // 濃紺のパネルの壁：建物ごとの光の縦線と、軒の光
         vec2 s = vec2(2.9, 1.45), k = w / s; float tone = plasterHash(floor(k)), j = townJoint(w, s, .03);
         vec3 accent = painted ? pal : vec3(.30, .24, .95);
-        c = mix(vec3(.060, .064, .125), vec3(.092, .094, .175), tone) * (1. + .5 * smoothstep(9., 0., h) * step(h, 8.9));
+        c = mix(vec3(.050, .054, .108), vec3(.076, .078, .148), tone) * (1. + .5 * smoothstep(9., 0., h) * step(h, 8.9));
         c *= 1. - .5 * j * lodW; c += accent * .018;
         float col = floor(w.x / 5.8), x = (fract(w.x / 5.8) - .5) * 5.8, on = step(.38, plasterHash(vec2(col, 3.)));
         float strip = on * (wLine(x, .045, fw.x) + .16 * exp(-abs(x) * 3.2)) * (band ? smoothstep(.9, 1.4, h) * step(.5, t) : .8);
         float eave = band ? wLine(t - .30, .05, fw.y) + .30 * exp(-abs(t - .30) * 3.4) : 0.;
         float base_ = band ? wLine(h - .16, .03, fw.y) * .7 : 0.;
-        vec2 cell = floor(vec2(w.x / .16, w.y / .5)); float code = step(.965, plasterHash(cell)) * step(plasterHash(vec2(floor(w.x / 1.92), 11.)), .22) * step(.3, fract(w.x / .16)) * lodW; // 点々の信号（窓には見えない大きさ）
+        vec2 cu = vec2(w.x / .11, w.y / .11); float run = plasterHash(vec2(floor(w.x / 2.9), floor(w.y / 1.45))), code = step(.80, run) * step(.52, plasterHash(floor(cu))) * step(max(abs(fract(cu.x) - .5), abs(fract(cu.y) - .5)), .3) * step(abs(fract(w.x / 2.9) - .5), .16) * step(abs(fract(w.y / 1.45) - .5), .20) * lodW * step(1.2, min(h, t)); // 点々の信号（窓には見えない大きさ）
         worldGlow += accent * (strip * 1.15 + eave * 1.25 + base_ + code * .8) * gGain;
       }`,
   };
@@ -113,7 +120,7 @@
     const { Basic } = game.Geom, { CX, CZ, CLOUD_Y, hash, step } = env;
     const lin = hex => { const c = new Basic({ color: hex }).color; return [c.r, c.g, c.b]; };
     const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], scale = (a, k) => a.map(v => v * k);
-    const L = Math.hypot(...mood.sun.dir), SUN = mood.sun.dir.map(v => v / L), sunAz = Math.atan2(SUN[2], SUN[0]), HAZE = lin(mood.haze), WARM = lin(mood.glow), COOL = lin(tone.cool);
+    const L = Math.hypot(...mood.sun.dir), SUN = mood.sun.dir.map(v => v / L), sunAz = Math.atan2(SUN[2], SUN[0]), HAZE = lin(tone.hazeHex), WARM = lin(mood.glow), COOL = lin(tone.cool);
     const pos = [], col = [], lpos = [], lcol = [];
     let seed = 20261223; const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     const far = r => step(170, 470, r) * tone.haze, radius = (x, z) => Math.hypot(x - CX, z - CZ);
@@ -144,7 +151,7 @@
 
   // 白い港町：ターコイズの海・白い村と青い丸屋根の島・帆
   function farSea(game, mood, env) {
-    const K = kit(game, mood, env, { cool: 0xc2d6f0, haze: .55, sun: .75 }), { CLOUD_Y: Y, noise, step } = env, { lin, mix, scale, sunAz, rand } = K;
+    const K = kit(game, mood, env, { cool: 0xc2d6f0, haze: .5, sun: .75, hazeHex: 0xb4d8ee }), { CLOUD_Y: Y, noise, step } = env, { lin, mix, scale, sunAz, rand } = K;
     const shoal = lin(0x55dccb), water = lin(0x16a3b4), deep = lin(0x115f9e), foam = lin(0xeafcff), white = lin(0xfbfbf6), blue = lin(0x1d56b8), sand = lin(0xe7d6b0), olive = lin(0x7f9660), rock = lin(0xb49f86), pink = lin(0xd64f8e);
     K.disc([0, 40, 70, 95, 120, 150, 185, 230, 290, 370, 470, 580], 64, (x, z, r) => r > 500 ? Y - 6 : Y, (x, z, r) => {
       const n = noise(x / 26 + 5, z / 26 - 3), f = noise(x / 7, z / 7); let c = mix(shoal, water, step(48, 105, r + 26 * (n - .5))); c = mix(c, deep, step(95, 250, r + 40 * (n - .5)));
@@ -166,13 +173,13 @@
 
   // 密林の石の都：樹海・段のピラミッド・滝の落ちる台地
   function farRuins(game, mood, env) {
-    const K = kit(game, mood, env, { cool: 0xaed0b6, haze: .66, sun: .8 }), { CLOUD_Y: Y, noise, step } = env, { lin, mix, scale, sunAz, rand } = K;
-    const leaf = [lin(0x2f6b2c), lin(0x4b8a35), lin(0x1f5230), lin(0x74a545)], stone = lin(0xb3ab8c), stoneD = lin(0x857f68), moss = lin(0x6f8f3e), cliff = lin(0x857a63), water = lin(0xf0fbff), pool = lin(0x3f9b92);
+    const K = kit(game, mood, env, { cool: 0xaed0b6, haze: .46, sun: .8, hazeHex: 0xb6d6bc }), { CLOUD_Y: Y, noise, step } = env, { lin, mix, scale, sunAz, rand } = K;
+    const leaf = [lin(0x2f6b2c), lin(0x4b8a35), lin(0x1f5230), lin(0x74a545)], stone = lin(0xb3ab8c), stoneD = lin(0x857f68), moss = lin(0x6f8f3e), cliff = lin(0x8a7452), strata = lin(0x5f5a48), water = lin(0xf0fbff), pool = lin(0x3f9b92);
     const canopy = (x, z) => Y - 3 + 5.5 * noise(x / 13, z / 13) + 3.4 * noise(x / 5.1 + 9, z / 5.1);
     const rings = [0, 34, 48, 58, 68, 78, 88, 99, 111, 124, 138, 153, 170, 190, 214, 244, 282, 330, 390, 470, 570];
     K.disc(rings, 84, (x, z, r) => r > 480 ? Y - 4 : canopy(x, z) + step(150, 420, r) * 14 * noise(x / 60, z / 60), (x, z, r, y) => { const n = noise(x / 19 + 2, z / 19), m = noise(x / 5.1 + 9, z / 5.1); let c = mix(mix(leaf[2], leaf[0], n), leaf[1], step(.35, .8, m)); c = mix(c, leaf[3], step(.72, .95, m) * .7); c = scale(c, .55 + .75 * step(Y - 2, Y + 5, y)); return mix(c, K.HAZE, .10 + .72 * step(130, 480, r)); });
-    const crown = (x, z, y, s, c) => K.lathe(x, z, [[s * .55, y - s * .5], [s, y + s * .05], [s * .8, y + s * .5], [s * .35, y + s * .78], [0, y + s * .86]], 7, c);
-    for (let i = 0; i < 150; i++) { const a = rand() * 6.2832, r = 70 + rand() * 170, [x, z] = K.around(a, r), s = 4 + rand() * 5.5; crown(x, z, Math.min(canopy(x, z) + 1.5, -27.5 - s * .86 + (r > 150 ? 12 * rand() : 0)), s, leaf[(rand() * 4) | 0]); }
+    const crown = (x, z, y, s, c) => K.lathe(x, z, [[s * .8, y - s * .45], [s, y + s * .12], [s * .66, y + s * .58], [0, y + s * .82]], 6, c);
+    for (let i = 0; i < 330; i++) { const a = rand() * 6.2832, r = 62 + 150 * rand(), [x, z] = K.around(a, r); if (noise(x / 24 + 7, z / 24) < .4) continue; const s = 3 + rand() * 4; crown(x, z, Math.min(canopy(x, z) + 1.5, -27.5 - s * .86 + (r > 150 ? 12 * rand() : 0)), s, leaf[(rand() * 4) | 0]); }
     const pyramid = (x, z, w, tiers, th, rot) => { let y = Y - 4; for (let i = 0; i < tiers; i++) { const s = w * (1 - i / (tiers + 1.6)); K.box(x, z, y, y + th, s, s, rot, i % 2 ? stoneD : stone, i % 3 === 1 ? moss : stone, .93); y += th; }
       const { P, N } = K.frame(x, z, rot), top = w * (1 - (tiers - 1) / (tiers + 1.6)) * .5, sw = w * .085; for (const s of [-1, 1]) for (const [u, v] of [[0, s], [s, 0]]) { const e = [v ? 1 : 0, u ? 1 : 0], q = (k, d, yy) => P(u * d + e[0] * k, yy, v * d + e[1] * k); K.face([q(-sw, w * .54, Y - 4), q(sw, w * .54, Y - 4), q(sw, top * .98, y), q(-sw, top * .98, y)], [N(u, v)[0] * .6, .8, N(u, v)[2] * .6], lin(0xd8d0ae)); } // 大階段
       K.box(x, z, y, y + th * 1.5, top * 1.35, top * 1.1, rot, stone, stoneD); K.box(x, z, y + th * 1.5, y + th * 2.6, top * .9, top * .5, rot, stoneD, moss, .8);
@@ -180,14 +187,14 @@
     { const [x, z] = K.around(sunAz, 258); pyramid(x, z, 104, 9, 11, sunAz); }
     for (const [off, r, w, n, th] of [[.75, 236, 50, 6, 7], [1.7, 300, 74, 7, 9], [2.7, 222, 38, 5, 6], [-.8, 290, 62, 7, 7.5], [-1.75, 230, 44, 5, 7.5], [-2.65, 310, 78, 8, 8.5]]) { const [x, z] = K.around(sunAz + off, r); pyramid(x, z, w, n, th, sunAz + off + rand()); }
     for (let i = 0; i < 13; i++) { const a = sunAz + .42 + i / 13 * 5.45 + rand() * .2, r = 372 + rand() * 46, [x, z] = K.around(a, r), s = 46 + rand() * 34, top = 44 + rand() * 74; // 台地と滝
-      K.hill(x, z, s, [[1.25, Y - 2, leaf[2]], [1.0, Y + 14, leaf[0]], [.9, Y + 22, cliff], [.84, top - 6, cliff], [.8, top, leaf[1]], [0, top + 8, leaf[0]]], 14, .26);
-      if (i % 2 === 0) { const [fx, fz] = K.toTown(x, z), d = s * 1.02, hw = 3.4 + rand() * 4, at = (u, y, k) => [x + fx * d * k - fz * u, y, z + fz * d * k + fx * u], h = K.far(r) * .5, cw = mix(water, K.HAZE, h), cf = mix(cw, K.HAZE, .35); K.softQuad(at(-hw, top + 1, .86), cw, at(hw, top + 1, .86), cw, at(hw * 1.5, Y + 8, 1.02), cf, at(-hw * 1.5, Y + 8, 1.02), cf); } }
+      K.hill(x, z, s, [[1.25, Y - 2, leaf[2]], [1.0, Y + 14, leaf[0]], [.92, Y + 20, strata], [.88, Y + 20 + (top - Y - 20) * .35, cliff], [.87, Y + 20 + (top - Y - 20) * .4, strata], [.83, top - 9, cliff], [.86, top - 1, leaf[2]], [.66, top + 7, leaf[1]], [0, top + 12, leaf[3]]], 13, .3);
+      if (i % 2 === 0) { const [fx, fz] = K.toTown(x, z), d = s * 1.02, hw = 3.4 + rand() * 4, at = (u, y, k) => [x + fx * d * k - fz * u, y, z + fz * d * k + fx * u], cw = scale(water, 1.5), cf = mix(cw, K.HAZE, .3); K.softQuad(at(-hw, top + 2, .92), cw, at(hw, top + 2, .92), cw, at(hw * 1.7, Y + 8, 1.12), cf, at(-hw * 1.7, Y + 8, 1.12), cf); } }
     void pool; return K.out;
   }
 
   // 雲の上の未来都市：下から光る雲と、光の帯の入った摩天楼
   function farNeon(game, mood, env) {
-    const K = kit(game, mood, env, { cool: 0xb8b4ea, haze: .5, sun: .5 }), { CLOUD_Y: Y, noise, step } = env, { lin, mix, scale, sunAz, rand } = K;
+    const K = kit(game, mood, env, { cool: 0xb0acea, haze: .34, sun: .5, hazeHex: 0x9a70c8 }), { CLOUD_Y: Y, noise, step } = env, { lin, mix, scale, sunAz, rand } = K;
     const base = lin(0x2a2360), hot = lin(0xe04aa8), ice = lin(0x5a6cf0), body = [lin(0x2b2d5c), lin(0x363266), lin(0x242a52), lin(0x40386e)], roof = lin(0x5a5590);
     const LAMP = [[1, .30, .66], [.62, .36, 1], [.42, .55, 1], [.92, .86, 1]];
     K.disc([0, 36, 60, 84, 110, 140, 175, 215, 265, 330, 410, 500, 590], 64, (x, z, r) => r > 520 ? Y - 6 : Y - 1 + 4 * noise(x / 17, z / 17) * step(20, 60, r), (x, z, r) => { const p = noise(x / 34 + 3, z / 34 - 6), q = noise(x / 41 - 9, z / 41 + 2), f = noise(x / 12, z / 12); let c = scale(base, .8 + .7 * f); c = mix(c, hot, step(.52, .86, p) * .62); c = mix(c, ice, step(.55, .88, q) * .6); return mix(c, K.HAZE, step(170, 520, r) * .8); });
@@ -216,33 +223,33 @@
       for (let i = 0; i < n; i++) { const u = ((i + hash1(i, s.x)) / n - .5) * 2 * wide, len = .5 + reach * hash1(i + s.z, s.x), w = .012 + .012 * hash1(i, 3); quad(P(u - w, .58, .05), P(u + w, .58, .05), P(u + w * .6 + .04, .58 - len, .09), P(u - w * .6 + .04, .58 - len, .09), i % 5 ? leaf[2] : root);
         const m = Math.round(len * 5.5); for (let k = 0; k < m; k++) { const v = .56 - len * k / m, r = .085 + .07 * hash1(k, i + s.x), q = u + (k % 2 ? 1 : -1) * .07, d = .06 + .16 * hash1(k + i, s.z); quad(P(q, v + r, d), P(q + r * .7, v, d + .05), P(q, v - r * 1.3, d + .02), P(q - r * .7, v, d), leaf[(k + i) % 4]); } } } },
     // 光の看板：壁に平らな縦長の板と、文字ではない記号
-    neon: { max: 40, apart: 5.2, glow: true, paint(s, P, quad, lin) { const set = [[1, .22, .58], [.60, .28, 1], [.36, .46, 1]], c = set[(hash1(s.x, s.z) * 3) | 0], c2 = set[(hash1(s.z, s.x) * 3) | 0], w = .34 + .2 * hash1(s.x, 2), top = .42, bottom = s.low ? -.75 : -1.45, panel = lin(0x17162e), R = (u0, u1, v0, v1, d, k) => quad(P(u0, v0, d), P(u1, v0, d), P(u1, v1, d), P(u0, v1, d), k);
+    neon: { max: 60, apart: 3.4, glow: true, paint(s, P, quad, lin) { const set = [[1, .22, .58], [.60, .28, 1], [.36, .46, 1]], c = set[(hash1(s.x, s.z) * 3) | 0], c2 = set[(hash1(s.z, s.x) * 3) | 0], w = .34 + .2 * hash1(s.x, 2), top = .42, bottom = s.low ? -.75 : -1.45, panel = lin(0x17162e), R = (u0, u1, v0, v1, d, k) => quad(P(u0, v0, d), P(u1, v0, d), P(u1, v1, d), P(u0, v1, d), k);
       R(-w, w, bottom, top, .16, panel); for (const e of [-1, 1]) quad(P(e * w, bottom, 0), P(e * w, bottom, .16), P(e * w, top, .16), P(e * w, top, 0), panel); quad(P(-w, bottom, 0), P(w, bottom, 0), P(w, bottom, .16), P(-w, bottom, .16), panel);
       const e = .035; R(-w, w, top - e, top, .17, c); R(-w, w, bottom, bottom + e, .17, c); R(-w, -w + e, bottom, top, .17, c); R(w - e, w, bottom, top, .17, c);
       const rows = s.low ? 3 : 5, rh = (top - bottom - .16) / rows; for (let r = 0; r < rows; r++) { const y = bottom + .08 + r * rh; for (let q = 0; q < 3; q++) { const h = hash1(q + r * 3 + s.x, s.z); if (h < .3) continue; const u = -w * .62 + q * w * .44; R(u, u + w * (h > .65 ? .34 : .14), y + rh * .12, y + rh * (h > .5 ? .82 : .4), .175, r % 2 ? c2 : c); } } } },
   };
 
   const WORLDS = {
-    sea: { id: 'sea', glsl: PRE + GLSL.sea + POST, glslHead: HEAD, far: farSea, dress: DRESS.sea, tint: [[.40, .50, .82], [1, 1, 1]],
+    sea: { id: 'sea', glsl: PRE + GLSL.sea + POST, glslHead: HEAD, far: farSea, dress: DRESS.sea, tint: [[.34, .42, .74], [1, 1, 1]],
       walls: { rose: 0xf3efe6, terracotta: 0xf6f4ef, ochre: 0xeef2f5, sage: 0xf5f1e6, teal: 0xd3e6f3, stone: 0xf4f4f2 }, roofTop: 0x2a5cae, roofSide: 0xe9eef2, wood: 0xb59b7c, board: 0xa88f73, step: 0xf0f0ec, houseTop: 0x2a5cae, crates: { 0x5f9c6c: 0xb59b7c, 0xc2624e: 0x9d8468, 0x5b88c2: 0x7f6b56 },
       ink: 0x1f3a63, shade: 0x1c3558, kerb: [.88, .92, .95, .94],
       mood: { haze: 0xffe4cf, skyMid: 0xa3def0, skyTop: 0x2c86d6, skyLow: 0x66bccb, sun: { dir: null, color: 0xffdcae, intensity: 2.7 }, hemi: { sky: 0xd2e4ff, ground: 0x9cc0cc, ambient: 1.9 }, exposure: 1.12, glow: 0xffe9c8, motes: 0xeaf6ff },
-      night: { haze: 0x3f78a8, skyMid: 0x1f4f8c, skyTop: 0x1a2f72, skyLow: 0x1c5a78, sky: 0xa9c6f2, ground: 0x6f92a8, sunColor: 0xa8c8f0, far: [.20, .34, .56], exposure: 1.38, band: { rose: 0xe87a90, gold: 0xffdcae, width: [26, 100], height: [5, 24], gain: [.34, .78], out: [.8, 1] } },
-      foundation: { stone: [0xe9e2d2, 0xdcd4c2, 0xf0ebdf], rock: [0xd9c9ab, 0xc2b090, 0xe6dcc4], mist: 0x7fdcd8, walls: [0xffffff, 0xf4f4ee, 0xe6f0f4], roofs: [0x2a5cae, 0x3a6fc0, 0xf4f4ee, 0x24509c] } },
+      night: { haze: 0x3f78a8, skyMid: 0x1f4f8c, skyTop: 0x1a2f72, skyLow: 0x1c5a78, sky: 0x86aaf0, ground: 0x54789c, sunColor: 0xa8c8f0, far: [.13, .24, .46], ambient: 2.7, exposure: 1.2, band: { rose: 0xe87a90, gold: 0xffdcae, width: [26, 100], height: [5, 24], gain: [.34, .78], out: [.8, 1] } },
+      foundation: { stone: [0xe9e2d2, 0xdcd4c2, 0xf0ebdf], rock: [0xd9c9ab, 0xc2b090, 0xe6dcc4], mist: 0x7fdcd8, deep: 0x2fa9b4, cool: 0xc2d6f0, walls: [0xffffff, 0xf4f4ee, 0xe6f0f4], roofs: [0x2a5cae, 0x3a6fc0, 0xf4f4ee, 0x24509c] } },
     ruins: { id: 'ruins', glsl: PRE + GLSL.ruins + POST, glslHead: HEAD, eaveLights: false, far: farRuins, dress: DRESS.ruins, tint: [[.42, .58, .56], [1, 1, 1]],
-      walls: { rose: 0x858772, terracotta: 0x8a856c, ochre: 0x7a806a, sage: 0x737d66, teal: 0x7f877a, stone: 0x8b8b78 }, roofTop: 0xa3a878, roofSide: 0x7d8064, wood: 0xa08d6c, board: 0x7f6f52, step: 0xa8a386, houseTop: 0xbfb892, crates: { 0x5f9c6c: 0xa08d6c, 0xc2624e: 0x86745a, 0x5b88c2: 0x6c5e48 },
+      walls: { rose: 0x6e746c, terracotta: 0x75766a, ochre: 0x697168, sage: 0x626e64, teal: 0x6b7672, stone: 0x767a70 }, roofTop: 0xa3a878, roofSide: 0x7d8064, wood: 0xa08d6c, board: 0x7f6f52, step: 0xa8a386, houseTop: 0xbfb892, crates: { 0x5f9c6c: 0xa08d6c, 0xc2624e: 0x86745a, 0x5b88c2: 0x6c5e48 },
       ink: 0x18241a, shade: 0x101d12, kerb: [.80, .76, .60, .82],
-      mood: { haze: 0xf1ebbc, skyMid: 0xb4dcc0, skyTop: 0x3f98a2, skyLow: 0x86ab84, sun: { dir: null, color: 0xffe2a0, intensity: 2.9 }, hemi: { sky: 0xd0eedc, ground: 0x8d9c6c, ambient: 1.95 }, exposure: 1.26, glow: 0xfff2c0, motes: 0xd8ffb8 },
-      night: { haze: 0x3f7f78, skyMid: 0x1f5558, skyTop: 0x1a3e58, skyLow: 0x275248, sky: 0xa6d2c6, ground: 0x64785c, sunColor: 0xa8e0d0, far: [.19, .36, .33], exposure: 1.56, band: { rose: 0xb8b070, gold: 0xfff0b8, width: [26, 100], height: [5, 24], gain: [.30, .74], out: [.8, 1] } },
-      foundation: { stone: [0x8b8970, 0x7a7a62, 0x9b9880], rock: [0x6f6a50, 0x5e5e46, 0x868060], mist: 0x7fae7a,
+      mood: { haze: 0xf1ebbc, skyMid: 0xb4dcc0, skyTop: 0x3f98a2, skyLow: 0x86ab84, sun: { dir: null, color: 0xffecc8, intensity: 2.6 }, hemi: { sky: 0xd0eedc, ground: 0x8d9c6c, ambient: 1.95 }, exposure: 1.26, glow: 0xfff2c0, motes: 0xd8ffb8 },
+      night: { haze: 0x3f7f78, skyMid: 0x1f5558, skyTop: 0x1a3e58, skyLow: 0x275248, sky: 0xa6d2c6, ground: 0x64785c, sunColor: 0xa8e0d0, far: [.11, .25, .26], exposure: 1.42, band: { rose: 0xb8b070, gold: 0xfff0b8, width: [26, 100], height: [5, 24], gain: [.30, .74], out: [.8, 1] } },
+      foundation: { stone: [0x8b8970, 0x7a7a62, 0x9b9880], rock: [0x6f6a50, 0x5e5e46, 0x868060], mist: 0x86b27c, deep: 0x3c7a4a, cool: 0xb4d0b4,
         unit({ x, z, hw, y0, max, k, tri, lit, lin }) { const leaf = lin([0x3b7a2c, 0x55903a, 0x2a5e2c, 0x7aa548][(k * 4) | 0]), s = hw * (1.2 + .5 * k), y = Math.min(y0 + 5 + 4 * k, max - s), N = 7, R = [[s * .6, y - s * .6], [s, y], [s * .74, y + s * .5], [0, y + s * .8]]; // 樹冠
           for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { const a = i / N * 6.2832, b = (i + 1) / N * 6.2832, m = (a + b) / 2, p = (t, [r, yy]) => [x + Math.cos(t) * r, yy, z + Math.sin(t) * r], c = lit([Math.cos(m) * .6, .1 + .35 * j, Math.sin(m) * .6], leaf, .55 + .25 * j); tri(p(a, R[j]), p(b, R[j]), p(b, R[j + 1]), c, c, c); if (j < 2) tri(p(a, R[j]), p(b, R[j + 1]), p(a, R[j + 1]), c, c, c); } return y + s * .8; } } },
     neon: { id: 'neon', glsl: PRE + GLSL.neon + POST, glslHead: HEAD, eaveLights: false, far: farNeon, dress: DRESS.neon, tint: [[1, 1, 1], [.8, .8, .8]],
       walls: { rose: 0xff3d9a, terracotta: 0xc04dff, ochre: 0x8f5bff, sage: 0x5a7bff, teal: 0xff62b8, stone: 0x7f8cff }, roofTop: 0x8b86bd, roofSide: 0x4a4478, wood: 0x9aa0b8, board: 0x5f6484, step: 0x6a70a0, houseTop: 0x9fa6c6, crates: { 0x5f9c6c: 0x9aa0b8, 0xc2624e: 0x7f84a4, 0x5b88c2: 0x666b8e },
       ink: 0x0c0a20, shade: 0x0c0a24, kerb: [.80, .84, 1.0, .96],
       mood: { haze: 0xff9ebc, skyMid: 0xa27cee, skyTop: 0x2f52c4, skyLow: 0x8a5cae, sun: { dir: null, color: 0xffb0b0, intensity: 2.6 }, hemi: { sky: 0xc6c8ff, ground: 0xa886b8, ambient: 2.1 }, exposure: 1.3, glow: 0xffc4d8, motes: 0xe0c8ff },
-      night: { haze: 0x7a3a92, skyMid: 0x3a2580, skyTop: 0x221f62, skyLow: 0x5a2a80, sky: 0xa8a8f4, ground: 0x9a6cae, sunColor: 0xb89cf4, far: [.42, .40, .66], lights: [.55, 1.15], exposure: 1.6, band: { rose: 0xf050a0, gold: 0xffb8d0, width: [26, 100], height: [5, 24], gain: [.34, .74], out: [.8, 1] } },
-      foundation: { stone: [0x55588a, 0x474a78, 0x64669a], rock: [0x3e3f6c, 0x34345e, 0x4c4c80], mist: 0xb05ac0, walls: [0x3c3c70, 0x48407c, 0x32386a], roofs: [0x7a74b8, 0x8f6cc0, 0x6a78c4, 0x9a6ab0],
+      night: { haze: 0x7a3a92, skyMid: 0x3a2580, skyTop: 0x221f62, skyLow: 0x5a2a80, sky: 0xa8a8f4, ground: 0x9a6cae, sunColor: 0xb89cf4, far: [.30, .28, .52], lights: [.55, 1.15], exposure: 1.6, band: { rose: 0xf050a0, gold: 0xffb8d0, width: [26, 100], height: [5, 24], gain: [.34, .74], out: [.8, 1] } },
+      foundation: { stone: [0x55588a, 0x474a78, 0x64669a], rock: [0x3e3f6c, 0x34345e, 0x4c4c80], mist: 0xb05ac0, deep: 0x3a2a78, cool: 0xb0acea, walls: [0x3c3c70, 0x48407c, 0x32386a], roofs: [0x7a74b8, 0x8f6cc0, 0x6a78c4, 0x9a6ab0],
         unit({ x, z, ax, az, hw, hd, y0, max, k, quad, lit, sink, lin }) { const wall = lin([0x34366a, 0x443a78, 0x2c3060][(k * 3) | 0]), glow = [[1.0, .16, .5], [.45, .2, 1], [.25, .36, 1]][(k * 7 | 0) % 3], px = -az, pz = ax, w = hw * .8, d = hd * .9, y1 = Math.min(y0 + 7 + 5 * k, max), P = (u, v, y) => [x + ax * u + px * v, y, z + az * u + pz * v]; // 低い塔：上の縁が光る
           for (const [u0, v0, u1, v1, nx, nz] of [[-w, -d, w, -d, -px, -pz], [w, -d, w, d, ax, az], [w, d, -w, d, px, pz], [-w, d, -w, -d, -ax, -az]]) { const c = lit([nx, 0, nz], wall), b = sink(c, y0); quad(P(u0, v0, y1), P(u1, v1, y1), P(u1, v1, y0), P(u0, v0, y0), c, c, b, b); quad(P(u0 * 1.02, v0 * 1.02, y1 - .3), P(u1 * 1.02, v1 * 1.02, y1 - .3), P(u1 * 1.02, v1 * 1.02, y1 - .75), P(u0 * 1.02, v0 * 1.02, y1 - .75), glow, glow, glow, glow); }
           const t = lit([0, 1, 0], lin(0x55508c)); quad(P(-w, -d, y1), P(w, -d, y1), P(w, d, y1), P(-w, d, y1), t, t, t, t); return y1; } } },

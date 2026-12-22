@@ -158,9 +158,9 @@
     const lin = hex => { const c = new Basic({ color: hex }).color; return [c.r, c.g, c.b]; };
     const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
     const sunLen = Math.hypot(...mood.sun.dir), SUN = mood.sun.dir.map(v => v / sunLen);
-    const WARM = lin(mood.glow), COOL = lin(0x9fa6e6), LOW = lin(mood.skyLow);
-    const DEEP = mix(lin(mood.skyTop), LOW, 0.4);
     const F = window.skyWorld?.foundation; // town-worlds.js（?world=）：土台・岩・下町の色
+    const WARM = lin(mood.glow), COOL = lin(F?.cool ?? 0x9fa6e6), LOW = lin(mood.skyLow);
+    const DEEP = F?.deep ? lin(F.deep) : mix(lin(mood.skyTop), LOW, 0.4);
     const STONE = (F?.stone || [0xa89e90, 0x9a9184, 0xb0a596]).map(lin);          // weathered footing stone, three tones
     const stoneLit = (n, k) => {
       const base = STONE[k], lit = Math.max(0, (n[0] * SUN[0] + n[2] * SUN[2]) * 0.8 + 0.2);
