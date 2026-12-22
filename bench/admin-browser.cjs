@@ -26,6 +26,7 @@ const player=(n,name)=>({player:'p'.repeat(8)+n,name,lastAt:Date.parse('2026-11-
    calls.push(url.pathname+url.search);
    if(url.pathname==='/')return json({ok:true,service:'gunrun-runs',build:'test-build',recordProtocol:2,rankedRules:'v14'});
    if(auth!=='Bearer '+TOKEN)return json({error:'unauthorized'},401);
+   if(url.pathname==='/admin/console')return json({rows:[{name:'花子',player:'p1',at:Date.now(),firstAt:Date.now(),device:'pc',course:'temple',result:'caught',fps:50},{name:'<img src=x>',player:'p2',at:Date.now(),firstAt:Date.now(),device:'pc',course:'temple',result:'quit',fps:31}],more:false});
    if(url.pathname==='/runs')return json({count:RUNS.length,runs:RUNS});
    if(url.pathname==='/admin/players')return json(url.searchParams.has('cursor')
      ?{players:[player(3,'三人目')],nextCursor:null,note:'メモ'}
@@ -117,7 +118,7 @@ const player=(n,name)=>({player:'p'.repeat(8)+n,name,lastAt:Date.parse('2026-11-
  await dash.route('https://neon-drift-game.jirisuke.chatgpt.site/api/**',route=>{
    assert.equal(route.request().headers().authorization,undefined);
    return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{
-     last7Days:{players:2,finishes:6,namedFinishes:4,unnamedFinishes:2,courses:[{courseId:'skyline',finishes:6}]}
+     today:{finishes:3},allTime:{finishes:18},last7Days:{players:2,finishes:6,namedFinishes:4,unnamedFinishes:2,courses:[{courseId:'skyline',finishes:6}]}
    }});
  });
  await dash.goto(base+'tools/admin/');
@@ -129,6 +130,10 @@ const player=(n,name)=>({player:'p'.repeat(8)+n,name,lastAt:Date.parse('2026-11-
  await dash.click('#auth .primary');
  await dash.getByText('花子').waitFor();
  assert.equal(await dash.locator('#data img').count(),0);
+ await dash.getByText('花子',{exact:true}).click();await dash.waitForSelector('#detail tbody tr');
+ await dash.click('#detail .actions button');await dash.click('[data-tab="plays"]');
+ await dash.selectOption('#data select[aria-label="終了状況"]','quit');
+ assert.equal(await dash.locator('#data tbody tr').count(),1);await dash.click('[data-tab="players"]');
  await dash.click('[data-game="night"]');
  assert.equal(await dash.locator('#data td').count(),0);
  assert.equal(await dash.evaluate(()=>sessionStorage.getItem('admin-token')),null);

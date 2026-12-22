@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src https://neon-drift-game.jirisuke.chatgpt.site https://gunrun-runs.jirisuke0121.workers.dev; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src https://neon-drift-game.jirisuke.chatgpt.site https://gunrun-runs.jirisuke0121.workers.dev; style-src 'self'; frame-src 'self' https://neon-drift-game.jirisuke.chatgpt.site; base-uri 'none'; form-action 'none'">
 <title>ゲーム管理</title>
-<link rel="stylesheet" href="console.css">
-<script type="module" src="console.js"></script>
+<link rel="stylesheet" href="console.css?v=2">
+<script type="module" src="console.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -19,9 +19,11 @@
 <main class="wrap">
 <nav id="tabs" aria-label="表示内容"></nav>
 <div class="tools"><h2 id="title"></h2><span id="stamp" role="status"></span><button id="refresh">更新</button></div>
-<div id="period" class="group" aria-label="集計期間" role="group"><button data-days="1">今日</button><button data-days="7">7日間</button><button data-days="all">累計</button></div>
-<div id="data" aria-live="polite"></div>
+<div id="period" class="group" aria-label="集計期間" role="group"><button data-days="1">今日</button><button data-days="7">7日間</button><button data-days="30">30日間</button><button data-days="all">累計</button><button id="custom" hidden>指定</button></div>
+<div id="range" hidden></div>
 <aside id="auth"></aside>
+<div id="data" aria-live="polite"></div>
+<dialog id="detail"></dialog><dialog id="viewer"></dialog>
 <section id="links"></section>
 <footer>時刻は日本時間です。管理データはこのタブでのみ表示します。</footer>
 </main>

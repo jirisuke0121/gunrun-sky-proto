@@ -1,3 +1,7 @@
+## 2026-12-22 共通管理画面でプレイヤー履歴と再生、離脱・動作の比較に対応
+
+[ゲーム管理](https://jirisuke0121.github.io/gunrun-sky-proto/tools/admin/) の操作を NIGHTLINE と統一。プレイヤー行から履歴とリプレイを開く。期間、検索、並べ替え、詳細表示、要望・不具合の確認も共通。計測範囲と認証は [利用方法](tools/admin/README.md) を参照。Worker は 2026-12-22-console-v2、DB 変更なし。
+
 ## 2026-12-22 ゲーム管理を NIGHTLINE と共通化
 
 [ゲーム管理](https://jirisuke0121.github.io/gunrun-sky-proto/tools/admin/) でゲームを切り替え、概要・最近のプレイ・プレイヤー・動作診断を確認できる。地図・詰まり・全プレイと再生は [空中回廊の詳細](tools/admin/sky.html) へ。使い方と認証は [管理画面の説明](tools/admin/README.md) を参照。ゲーム本体と Worker の変更なし。
