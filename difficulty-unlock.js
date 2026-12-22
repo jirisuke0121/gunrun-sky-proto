@@ -164,9 +164,10 @@
     const next = id && NEXT[id];
     return next && isOpen(next) && !cleared(mapHere(), next) ? next : null;
   }
-  function offerNext(id) {
+  // 12/23 down：負けた直後に 1 つ下の難易度を出す（next-hint.js。「次の一手を 1 つだけ」のうちの 1 つ）。
+  function offerNext(id, down = null) {
     const retry = $('unityRetry'), actions = $('unityResultActions'); if (!retry || !actions) return;
-    const next = nextLevel(id);
+    const next = down || nextLevel(id);
     let button = $('unityNext');
     if (!button && !next) return;
     if (!button) {
@@ -175,7 +176,7 @@
       actions.prepend(button);
     }
     button.hidden = !next; actions.dataset.next = String(!!next);
-    if (next) { button.dataset.next = next; button.textContent = NEXT_LABEL[next]; }
+    if (next) { button.dataset.next = next; button.textContent = down ? 'イージーで逃げ切る' : NEXT_LABEL[next]; }
   }
   function hookResult() {
     const score = window.skyChallengeScore; if (!score || score.__unlockHooked) return;
@@ -187,7 +188,9 @@
         const real = reason === 'time' && !window.skyGuidedMode && !window.skyPracticeMode && !c?.debug && !window.skyHumanView?.firstPersonRun && !window.__game?.z?.mission;
         const opened = real ? record(id) : null;
         banner(dev() ? null : opened, real ? id : null);
-        offerNext(real && MAPS.includes(mapHere()) ? id : null);
+        const played = !window.skyGuidedMode && !window.skyPracticeMode && !c?.debug && !window.skyHumanView?.firstPersonRun && !window.__game?.z?.mission && MAPS.includes(mapHere());
+        const hint = window.skyNextHint?.result(played && id !== 'legacy', reason, b.elapsed);
+        offerNext(real && MAPS.includes(mapHere()) ? id : null, hint === 'down' ? 'easy' : null);
         if (opened) watch();
       } catch (error) { console.warn('difficulty unlock', error); }
       return out;

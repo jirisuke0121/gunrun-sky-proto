@@ -51,5 +51,6 @@ export function installGuidedChoice({game,sky,english,clearInput,adopt,reset,exi
   };
   root.querySelector('#learnChoiceExit').onclick=exit;
   for(const type of ['pointerdown','pointerup','touchstart','touchend'])root.addEventListener(type,e=>e.stopPropagation());
-  return {get phase(){return phase},get blocked(){return ready&&phase==='choose'},start(){ready=true;capture();sync();},sync,show,confirm(){phase='done';sync();proceed(window.skyFollowCamera.mode);}};
+  // 12/23 entry-flow.js（short・exit）：選ばせず、既定の操作の図だけ見せて始める（操作は設定でいつでも変えられる）。
+  return {quick(){clearInput();phase='done';sync();proceed(window.skyFollowCamera.mode);},get phase(){return phase},get blocked(){return ready&&phase==='choose'},start(){ready=true;capture();sync();},sync,show,confirm(){phase='done';sync();proceed(window.skyFollowCamera.mode);}};
 }

@@ -1,0 +1,7 @@
+/* 初回の本番の 1 行（entry-flow.js）と、負けた直後の次の一手（next-hint.js）。2026-12-23 */
+#entryCoach{position:absolute;left:50%;top:19%;transform:translateX(-50%);z-index:24;pointer-events:none;max-width:min(86%,560px);padding:9px 18px;border-radius:8px;background:#07131cd9;color:#f3f8fb;font-size:17px;font-weight:700;line-height:1.4;text-align:center;text-wrap:balance}
+#entryCoach[hidden]{display:none}
+#unityNextHint{margin:0 0 8px;padding:7px 12px;border-left:3px solid #35c4e8;background:#0f2431;color:#f3f8fb;font-size:14px;font-weight:700;line-height:1.5;text-align:left;text-wrap:pretty}
+#unityNextHint[hidden]{display:none}
+#unityResultCard[data-compact=true] #unityNextHint{font-size:13px;padding:5px 10px;margin-bottom:5px}
+#unityResultCard[data-tiny=true] #unityNextHint{font-size:12px;padding:3px 8px;margin-bottom:3px}

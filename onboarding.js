@@ -180,7 +180,7 @@
       <p class="onb-splash-intro">${dawn ? '夜明けまで、生き延びろ。' : 'ゾンビから2分間逃げろ。'}</p>
       <p class="onb-splash-sub">${dawn ? '朝日が昇れば、ゾンビは動けない。それまで屋根を跳んで逃げ回れ。' : '銃・アイテム・地形を駆使して、とにかく逃げ切れ。'}</p>
       <button id="onbStart" type="button" class="onb-start"><span id="onbStartLabel">${startLabel()}</span><span aria-hidden="true">❯❯</span></button>
-      <p class="onb-splash-note">入門は記録・ランキングに反映されません。</p>
+      ${window.skyEntry?.mode === 'direct' ? '' : '<p class="onb-splash-note">入門は記録・ランキングに反映されません。</p>'}
     </div><div class="onb-lang"></div><a class="onb-privacy" href="./privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>`;
     splash.querySelector('.onb-splash-scene').style.backgroundImage = `url('./assets/lobby/old-town-chase.webp')`;
     ($('app') || document.body).append(splash); document.body.classList.add('onb-open');
@@ -199,9 +199,10 @@
     start.addEventListener('click', () => {
       if (start.disabled) return;
       const lt = $('langToggle'); if (lt && langHome) langHome.append(lt);
-      saveState({ phase: 'started' });
+      const direct = window.skyEntry?.mode === 'direct';   // 12/23 entry-flow.js：ページを移らずに本番イージー
+      saveState({ phase: direct ? 'complete' : 'started' });
       splash.remove(); document.body.classList.remove('onb-open');
-      openCourse();
+      if (!(direct && window.skyEntry.start())) openCourse();
     });
     start.focus({ preventScroll: true });
   }
