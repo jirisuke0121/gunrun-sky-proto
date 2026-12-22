@@ -5,7 +5,7 @@ import { collectEnvironment } from './environment-profile.js?v=20261102-environm
 
 // Independent of result/ghost delivery. No requests or failures block gameplay.
 // 変更を公開したら日付を直す（12/21 まで 11/02 のままで、どの版の記録か分からなかった）。Y8 の zip は make_release_zip.py が「-y8-コミット」を付ける。
-const BUILD = '2026-12-23-jump';
+const BUILD = '2026-12-23-webgl';
 const endpoint = 'https://gunrun-runs.jirisuke0121.workers.dev/telemetry';
 const session = randomUUID();
 let game, publicGame, round = null, finished = null, starts = 0, errors = 0;
@@ -142,7 +142,9 @@ function sendLearn(exit) {
 // エラーは種類と、短い内容（URL の ? 以降と、長い数字・ID は落とす。120 字まで）。前は種類だけで、Y8 の javascript エラーの正体が分からなかった。
 const file = url => { try { const u = new URL(url, location.href); return (u.host === location.host ? '' : u.host) + '/' + u.pathname.split('/').pop(); } catch { return ''; } };
 const brief = text => String(text ?? '').replace(/https?:\/\/[^\s'")]+/g, file).replace(/[0-9a-f]{12,}|\d{6,}/gi, '#').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 120);
-function reportError(kind, detail) { if (errors++ < 5) send('error', { error: kind, run: round?.id ?? null, detail: brief(detail) || null }); }
+// 12/23：WebGL が作れないと、後のファイルが次々に落ちる。最初の 1 件だけを送る（webgl-notice.js が先に印を付ける）。
+let muted = false;
+function reportError(kind, detail) { if (muted) return; muted = !!window.skyNoWebGL; if (errors++ < 5) send('error', { error: kind, run: round?.id ?? null, detail: brief(detail) || null }); }
 addEventListener('error', event => {
   const own = event.target === window;
   reportError(own ? 'javascript' : 'resource', own ? `${event.message || 'error'} @${file(event.filename || '')}:${event.lineno || 0}` : `${event.target?.tagName || ''} ${event.target?.src || event.target?.href || ''}`);

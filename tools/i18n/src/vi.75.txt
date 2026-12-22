@@ -1,0 +1,3 @@
+1260 Trình duyệt này không hiển thị được đồ họa 3D
+1261 Hãy bật tính năng tăng tốc phần cứng trong cài đặt trình duyệt rồi khởi động lại trình duyệt.
+1262 Nếu vẫn không được, hãy thử trình duyệt hoặc thiết bị khác.
