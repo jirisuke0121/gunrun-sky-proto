@@ -1,0 +1,1 @@
+module.exports = { plans: [ { id: 'tower', name: 'A 鐘楼', tag: 'x', labels: [{ t: '鐘楼', at: [0, 13, 2] }], flows: ['A1', 'A2', 'A3'] }, { id: 'runway', name: 'B 大滑走路', tag: 'x', flows: ['B3'] }, { id: 'pipe', name: 'C ハーフパイプ', tag: 'x', flows: ['C2', 'C1'] } ], head: '<h1>中央屋上の作り直し 3案</h1><p>下書き {tower/A1.sec}</p>', main: () => '' };
