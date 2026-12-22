@@ -65,7 +65,7 @@ async function open(browser, url, wait) {
   await ctx.addInitScript(() => window.__hold = true);
   await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
   const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
-  await p.goto(base + url, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.goto(base + url + (url.includes('temple') ? '' : (url.includes('?') ? '&' : '?') + 'roofs=0'), { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => window.skyAutoDodge && window.skyParry && window.skyDodgeShow && document.body.dataset.skyHumanLoaded === 'true', null, { timeout: 180000 });
   if (wait) await p.waitForFunction(wait, null, { timeout: 180000 });
   await p.locator('#bStart').click();

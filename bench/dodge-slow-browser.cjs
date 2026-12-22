@@ -23,7 +23,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18937), base = `http://127.0.0.
       if (hold) await ctx.addInitScript(() => window.__hold = true);
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
       const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(240000);
-      await p.goto(base + url);
+      await p.goto(base + url + (url.includes('temple') ? '' : (url.includes('?') ? '&' : '?') + 'roofs=0'));
       await p.waitForFunction(() => window.skyAutoDodge && window.skyDodgeShow && window.skyTimeScale && window.skyStartReadiness?.ready && document.body.dataset.skyHumanLoaded === 'true');
       return { ctx, p, errors };
     };
