@@ -12,7 +12,7 @@ const PAGE=process.env.PAGE||'index.html',CZ=PAGE==='temple.html'?0:4;
   await ctx.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0}'}));
   const page=await ctx.newPage();page.setDefaultTimeout(120000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   // Japanese UI: the jump button text is checked as written in the code (other languages are i18n.js's job).
-  await page.goto(`http://127.0.0.1:${port}/${url}${url.includes('?')?'&':'?'}lang=ja`);
+  await page.goto(`http://127.0.0.1:${port}/${url}${url.includes('?')?'&':'?'}lang=ja&unlock=all`);
   await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);
   await page.locator(`#homeDifficulty [data-difficulty="${difficulty}"]`).first().click();await page.locator('#bStart').click();
   await page.waitForFunction(()=>__game.mode==='play');return{ctx,page,errors}};
