@@ -1,6 +1,7 @@
 // 3 案の見分けやすさと「当たりは同じ」を数える（1 回の起動で 1 案・約 20 秒）。
 //   WORLD=sea|ruins|neon|（空＝今） [MARK=溶けた縁の画像を書き出すフォルダ] [ROOT=前の版のフォルダ] node tools/town-worlds/audit.cjs
 //   same … 当たりの箱・はしご・フックの指紋（全部の案で同じ文字列になること）。shaders・meshes … 既定の画面の塗りと遠景・土台の指紋（前の版と比べる）。
+//   ONLY=same … 指紋だけ／ONLY=rules … 遠景の決まりと暗さ（bench/mood-browser.cjs と同じ計算）
 //   視点ごと：edge … 歩ける面の縁をまたいだ 2 点（縁から 5 px ずつ。輪郭線は含めない）の色の差 ΔE の中央値／weak … ΔE が 10 未満＝縁が溶けている割合／
 //             side・back … 相手が壁・背景のときの中央値／dark … 近黒（輝度 12/255 未満）の割合／cue … 目印に似た黄・橙の割合（%）
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
@@ -28,6 +29,12 @@ const server = http.createServer((q, r) => { const f = path.resolve(root, '.' + 
       return { boxes: s.jn.length, same: H(box + JSON.stringify((g.LADDERS || []).map(l => [l.x, l.z, l.y0, l.y1])) + JSON.stringify(g.HOOKS || [])), shaders: src.length + ':' + H(src.join('')), meshes: [window.skyFarScenery?.mesh, window.skyFarScenery?.lights, window.skyTownFoundation?.mesh, window.skyContactShadow?.mesh, window.skyEaveLights?.mesh].map(mesh).join() };
     });
     if (process.env.ONLY === 'same') return console.log(JSON.stringify({ world: world || 'now', ...base, errors }));
+    if (process.env.ONLY === 'rules') { // 案にも効く決まり：遠景が足場に見えない（bench/mood-browser.cjs の 2b と同じ計算）・暗さ（同じ 7 視点、近黒の割合の上限 20%）
+      const far = await p.evaluate(() => { const F = skyFarScenery, S = __skyInternals, q = F.mesh.geometry.attributes.position; let nearTop = -1e9, midTop = -1e9, landNear = 1e9, far = 0; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), r = Math.hypot(x + 4, z + 6); if (r < 150) nearTop = Math.max(nearTop, y); if (r < 180) midTop = Math.max(midTop, y); if (y > F.cloudY + 12) landNear = Math.min(landNear, r); if (y > F.cloudY + 1) far = Math.max(far, r); } return { triangles: F.triangles, nearTop, midTop, landNear, far, fallY: S.fallY, collision: S.jn.some(b => b.mesh && (b.mesh === F.mesh || b.mesh === window.skyWorldInfo?.mesh)), dress: window.skyWorldInfo ? skyWorldInfo.triangles : 0 }; });
+      const V = [[-20, 60, 70, -20, 0, 0, 55], [-60, 14, 40, -40, 3, 0, 60], [-31.4, 5.5, 2.9, -32.7, 4.9, -7, 70], [24, 11, -12, -20, 3, 8, 62], [-34, 11, 12, 10, 2, -10, 62], [0, 13, -20, -10, 2, 10, 70], [2.3, 2, 5, -6.5, 1.4, .3, 70]], dark = {};
+      for (const at of [0, .18, .4, .55, .7, 1]) { await p.evaluate(at => skyDawnClock.setFrozen(at), at); await p.waitForTimeout(300); dark[at] = await p.evaluate(V => { const S = __skyInternals, R = __game.debug.renderer, gl = R.getContext(), c = S.Se, W = R.domElement.width, H = R.domElement.height, px = new Uint8Array(W * H * 4); return V.map(v => { c.position.set(v[0], v[1], v[2]); c.lookAt(v[3], v[4], v[5]); c.fov = v[6]; c.updateProjectionMatrix(); c.updateMatrixWorld(true); R.render(S.ue, c); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); let n = 0; for (let k = 0; k < px.length; k += 4) if (.2126 * px[k] + .7152 * px[k + 1] + .0722 * px[k + 2] < 40) n++; return +(400 * n / px.length).toFixed(1); }); }, V); }
+      return console.log(JSON.stringify({ world: world || 'now', far, dark, errors }));
+    }
     const views = {};
     for (const [time, at] of TIMES) { await p.evaluate(at => skyDawnClock.setFrozen(at), at); await p.waitForTimeout(300);
       for (const [name, [from, to]] of Object.entries(VIEWS)) views[`${time}_${name}`] = await p.evaluate(({ from, to, mark }) => {
