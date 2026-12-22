@@ -7,8 +7,9 @@
 //           遠景は中心から 150 m より外か、落下判定（−22 m）より下。壁の飾りは eave-lights.js と同じ「付けてよい所」だけ・壁から 0.3 m 以内。
 (() => {
   // ?eras=1：2 分の中で時代が変わる試作（docs/TOWN_ERAS_2026-12-23.md）。ネオンで始まり、1 回めの鐘（30 秒）で密林へ。この版では 1 回だけ。
-  const query = new URLSearchParams(location.search), ERAS = query.get('eras') === '1', id = ERAS ? 'neon' : query.get('world');
-  if (!['sea', 'ruins', 'neon'].includes(id) || /canyon|temple/.test(location.pathname)) return;
+  // ?eras=night：本編の案「町が死んだ夜を、さかのぼる」。死んだ町（何年も後）→ 1 回めの鐘 → 燃える夜。どちらも同じ城塞の町（?world=dead|burn で 1 つずつ見られる）
+  const query = new URLSearchParams(location.search), PAIR = { 1: ['neon', 'ruins'], night: ['dead', 'burn'] }[query.get('eras')], ERAS = !!PAIR, id = ERAS ? PAIR[0] : query.get('world');
+  if (!['sea', 'ruins', 'neon', 'dead', 'burn'].includes(id) || /canyon|temple/.test(location.pathname)) return;
 
   // ---- 町の塗り（look-pass.js の色の段を丸ごと置き換える。変数：vTownPalette・vTownBand・vTownPos・townLumaRef） ----
   const PRE = `
@@ -29,6 +30,31 @@
     }`;
   const HEAD = `
     float wLine(float d, float half_, float f) { return 1.0 - smoothstep(half_, half_ + f, abs(d)); }
+`;
+  // 城塞の町の 2 段（dead・burn）で同じ物：木組みの位置と、壁の手の跡・引っかいた跡の位置（燃える夜に付いた跡が、死んだ町では古い染みで残る）
+  const HEAD_NIGHT = `
+    uniform float eraFlick;
+    float nFrame(vec2 w, float h, float t, vec2 fw) {
+      float post = 1.0 - smoothstep(.10, .10 + fw.x, (.5 - abs(fract(w.x / 2.9) - .5)) * 2.9), rail = 1.0 - smoothstep(.09, .09 + fw.y, (.5 - abs(fract((h - .9) / 2.9) - .5)) * 2.9);
+      vec2 b = fract(vec2(w.x, h - .9) / 2.9); float br = step(.68, plasterHash(floor(vec2(w.x, h - .9) / 2.9) + 4.)) * wLine((b.x - b.y) * 2.05, .075, fw.x + fw.y);
+      return max(max(post, max(rail, br)) * step(.9, h), wLine(min(t, 1.) - .12, .13, fw.y));
+    }
+    float nSeg(vec2 p, vec2 a, vec2 b) { vec2 q = b - a; return length(p - a - q * clamp(dot(p - a, q) / dot(q, q), 0., 1.)); }
+    float nMarks(vec2 w, float f) {
+      vec2 cell = vec2(.72, .80), i = floor(w / cell), p = (fract(w / cell) - .5) * cell; float k = plasterHash(i + 31.), m = 0.;
+      float crowd = smoothstep(.50, .62, plasterNoise(i * .23 + 3.));                                   // 跡は、人が追い詰められた所にかたまる
+      if (k * crowd > .60) {
+        float a = (plasterHash(i + 5.) - .5) * 1.1, s = k > .8 ? -1. : 1.; p -= (vec2(plasterHash(i + 9.), plasterHash(i + 13.)) - .5) * vec2(.2, .22);
+        vec2 q = vec2(p.x * cos(a) + p.y * sin(a), p.y * cos(a) - p.x * sin(a)) / 1.55; q.x *= s;
+        float d = length(q * vec2(1., .85)) - .044;
+        d = min(d, nSeg(q, vec2(-.034, .03), vec2(-.056, .112)) - .0115); d = min(d, nSeg(q, vec2(-.012, .04), vec2(-.018, .132)) - .012); d = min(d, nSeg(q, vec2(.012, .04), vec2(.018, .128)) - .012); d = min(d, nSeg(q, vec2(.034, .03), vec2(.052, .104)) - .0105); d = min(d, nSeg(q, vec2(.035, -.015), vec2(.088, .028)) - .0125);
+        m = 1. - smoothstep(-.004, .008 + f, d);
+        m = max(m, .62 * step(q.y, 0.) * (1. - smoothstep(.0, .24 * k, -q.y)) * smoothstep(.45, .7, plasterNoise(vec2(q.x * 60. + k * 90., 1.))) * step(abs(q.x), .05));   // ずり落ちた跡
+      }
+      vec2 big = vec2(3.7, 2.3), j = floor(w / big); vec2 g = (fract(w / big) - .5) * big; float n = plasterHash(j + 71.);                        // 4 本爪の引っかき傷
+      if (n > .74) { vec2 e = vec2(g.x * .82 + g.y * .57, g.y * .82 - g.x * .57); float bend = e.x * e.x * .16; for (int c = 0; c < 4; c++) m = max(m, wLine(e.y + bend - (float(c) - 1.5) * .105, .017 * (1. - abs(e.x) * 1.35), f + .004) * step(abs(e.x), .7)); }
+      return m;
+    }
 `;
 
   const GLSL = {
@@ -113,6 +139,50 @@
         float base_ = band ? wLine(h - .16, .03, fw.y) * .7 : 0.;
         vec2 cu = vec2(w.x / .11, w.y / .11); float run = plasterHash(vec2(floor(w.x / 2.9), floor(w.y / 1.45))), code = step(.80, run) * step(.52, plasterHash(floor(cu))) * step(max(abs(fract(cu.x) - .5), abs(fract(cu.y) - .5)), .3) * step(abs(fract(w.x / 2.9) - .5), .16) * step(abs(fract(w.y / 1.45) - .5), .20) * lodW * step(1.2, min(h, t)); // 点々の信号（窓には見えない大きさ）
         worldGlow += accent * (strip * 1.15 + eave * 1.25 + base_ + code * .8) * gGain;
+      }`,
+    dead: `
+      if (wood) {                                                                                   // 色の抜けた板
+        vec2 q = up ? g : w; vec2 s = vec2(2.1, .2); c = pal * (.78 + .42 * townBlock(q, s)) * (1. - .5 * townJoint(q, s, .025) * lodG) * (up ? 1. : .74);
+      } else if (up) {                                                                              // 灰をかぶった石の床：壁より明るく、割れ目だけ暗い
+        vec2 s = painted ? vec2(.7, .42) : vec2(1.5, 1.05); float tone = townBlock(g, s), j = townJoint(g, s, .06), n = plasterNoise(g * .9) + .45 * plasterNoise(g * 2.7 + 5.);
+        c = (painted ? pal : vec3(.50, .505, .495)) * (.88 + .2 * tone) * (.92 + .14 * plasterNoise(g * .5));
+        c *= 1. - .52 * j * mix(.4, 1., lodG); c *= 1. - .30 * wLine(n - .74, .005, .010 + fg.x * .5) * smoothstep(.52, .66, plasterNoise(g * .22 + 17.)) * lodG;
+      } else {
+        float tall = band ? step(1.3, h + t) : painted ? 0. : 1., n1 = plasterNoise(w * .5 + 2.), n2 = plasterNoise(w * 2.6), foot = band ? 1. - smoothstep(.0, 3., h) : .25;
+        if (painted) {                                                                              // 剥がれた漆喰：下のれんがが出る
+          float loss = smoothstep(.50, .55, n1 * .85 + .34 * (n2 - .5) + .16 * foot);
+          c = mix(vec3(dot(pal, vec3(.3, .55, .15))), pal, .30) * vec3(.50, .53, .55) * (.9 + .2 * n2);
+          vec2 s = vec2(.46, .17); vec3 brick = vec3(.150, .122, .118) * (.66 + .68 * townBlock(w, s)) * (1. - .5 * townJoint(w, s, .02) * lodW);
+          c = mix(c, brick, loss * mix(.6, 1., lodW)); c *= 1. - .4 * wLine(n1 * .85 + .34 * (n2 - .5) + .16 * foot - .50, .012, .02);
+          if (band) c = mix(c, vec3(.062, .055, .056) * (.8 + .5 * n2), nFrame(w, h, t, fw) * smoothstep(.22, .34, plasterNoise(w * .37 + 11.)) * mix(.4, .92, lodW)); // 所々折れて無い木組み
+        } else { vec2 s = vec2(1.36, .68); c = vec3(.185, .192, .200) * (.72 + .5 * townBlock(w, s)) * (1. - .45 * townJoint(w, s, .05) * lodW) * (.8 + .4 * n1); }
+        c = mix(c, vec3(.045, .036, .036), .5 * nMarks(w, fw.x) * tall * lodW);                            // 古い手の跡
+        float bend = w.x + .55 * (plasterNoise(vec2(w.y * .55, 3.)) - .5) + .16 * sin(w.y * 2.1);   // 下から這い上がる黒い根
+        float reach = 1. - smoothstep(1.5, 9., h + 7. * (1. - plasterNoise(vec2(w.x * .28, 9.))) - 2.);
+        float r1 = abs(plasterNoise(vec2(bend * .62, w.y * .10)) - .5), r2 = abs(plasterNoise(vec2(bend * 1.9 + w.y * .5, w.y * .34 + 4.)) - .5);
+        float root = max(1. - smoothstep(.022, .040, r1), (1. - smoothstep(.016, .034, r2)) * .85 * smoothstep(.3, .6, reach)) * (band ? smoothstep(.05, .35, reach) : .8);
+        c = mix(c, vec3(.030, .024, .030) + .035 * smoothstep(.02, .0, r1), root * mix(.6, .96, lodW));
+      }`,
+    burn: `
+      if (wood) {
+        vec2 q = up ? g : w; vec2 s = vec2(2.1, .2); c = pal * (.80 + .36 * townBlock(q, s)) * (1. - .45 * townJoint(q, s, .025) * lodG) * (up ? 1. : .74);
+      } else if (up) {                                                                              // 町の敷石：灰と煤がうっすら
+        vec2 s = painted ? vec2(.7, .42) : vec2(1.5, 1.05); float tone = townBlock(g, s), j = townJoint(g, s, .05);
+        c = (painted ? pal : vec3(.50, .465, .435)) * (.88 + .2 * tone) * (1. - .16 * smoothstep(.5, .8, plasterNoise(g * .42 + 8.)));
+        c *= 1. - .46 * j * mix(.4, 1., lodG);
+      } else {
+        float tall = band ? step(1.3, h + t) : painted ? 0. : 1., n1 = plasterNoise(w * .5 + 2.), n2 = plasterNoise(w * 2.6);
+        if (painted) {
+          c = pal * .66 * (.9 + .2 * n2);
+          if (band) {
+            c = mix(c, vec3(.105, .068, .050) * (.85 + .4 * n2), nFrame(w, h, t, fw) * mix(.4, .94, lodW));
+            vec2 s = vec2(.95, .45); float base_ = 1. - smoothstep(.88, .90, h); c = mix(c, vec3(.22, .205, .20) * (.8 + .4 * townBlock(vec2(w.x, h), s)) * (1. - .4 * townJoint(vec2(w.x, h), s, .03) * lodW), base_);
+          }
+        } else { vec2 s = vec2(1.36, .68); c = vec3(.235, .215, .215) * (.76 + .44 * townBlock(w, s)) * (1. - .42 * townJoint(w, s, .05) * lodW) * (.86 + .28 * n1); }
+        float soot = smoothstep(.48, .78, plasterNoise(vec2(w.x * .75, w.y * .13 + 1.)) + .22 * (n2 - .5));                                   // 下から上へ流れた煤
+        c = mix(c, vec3(.050, .042, .042), soot * .72);
+        c = mix(c, vec3(.150, .010, .010), .90 * nMarks(w, fw.x) * tall * lodW);                            // 手の跡・爪の跡
+        float low = clamp(1. - (vTownPos.y + 3.) / 13., 0., 1.); worldGlow += c * vec3(.72, .05, .02) * low * low * eraFlick * (.6 + .8 * n1) * (.25 + .75 * townNight);     // 下町の火の照り返し（壁だけ。床は染めない）
       }`,
   };
 
@@ -213,9 +283,56 @@
     return K.out;
   }
 
+  // 城塞の町の夜：いつもの城と村と雲海。burn … 城と村が燃え、煙が流れる／dead … 何年も後。城は折れ、黒い根が雲の下から伸びている
+  const farNight = burn => (game, mood, env) => {
+    const K = kit(game, mood, env, burn ? { cool: 0x9a86a4, haze: .42, sun: .30, hazeHex: 0x84443a } : { cool: 0xa8b0ba, haze: .50, sun: .22, hazeHex: 0x8a929c }), { CLOUD_Y: Y, noise, step } = env, { lin, mix, scale, sunAz, rand } = K;
+    const FIRE = [1, .30, .07], EMBER = [1, .13, .03], hot = lin(0xc23a1c), root = lin(0x2c262e), stone = burn ? lin(0x8c7c7c) : lin(0x858a90), roof = burn ? lin(0x4a4650) : lin(0x565b62), rock = burn ? lin(0x6e5a5c) : lin(0x5f656d), grass = burn ? lin(0x746a6c) : lin(0x646764);
+    const isles = [1.25, 2.75, -1.55].map(o => K.around(sunAz + o, 236)), [cx, cz] = K.around(sunAz, 250), fires = [[cx, cz, 95], ...isles.map(([x, z]) => [x, z, 62])];
+    const dark = burn ? lin(0x573a3e) : lin(0x3a4048), pale = burn ? lin(0x80504a) : lin(0x858c96);
+    K.disc([0, 36, 60, 84, 110, 140, 175, 215, 265, 330, 410, 500, 590], 60, (x, z, r) => r > 420 ? Y - 6 : Y - 1 + 4.5 * noise(x / 17, z / 17) * step(20, 60, r), (x, z, r) => { const f = noise(x / 14, z / 14), n = noise(x / 38 + 3, z / 38 - 6); let c = mix(dark, pale, .15 + .6 * n * f + .25 * step(120, 420, r)); if (burn) for (const [a, b, s] of fires) c = mix(c, hot, .8 * Math.exp(-((x - a) ** 2 + (z - b) ** 2) / (s * s))); return mix(c, K.HAZE, step(180, 520, r) * .75); });
+    for (const [R, w, base, amp, k0, tone] of [[312, 58, 10, 62, 2.7, burn ? lin(0x5c3e42) : lin(0x545c66)], [386, 56, 34, 104, 1.9, burn ? lin(0x744a4c) : lin(0x727a84)]]) { // 尾根の連なり 2 重（足元は雲ともやに溶ける）
+      const S = 84, rows = Array.from({ length: S }, (_, i) => { const a = i / S * 6.2832, c = Math.cos(a), q = Math.sin(a), off = Math.abs(Math.atan2(Math.sin(a - sunAz), Math.cos(a - sunAz))), n1 = noise(c * k0 + 40 + R, q * k0 + 40), n2 = noise(c * k0 * 4.2 + 80, q * k0 * 4.2 + 80), h = (base + amp * (.70 * (1 - Math.abs(2 * n1 - 1)) ** 1.5 + .42 * n2)) * (1 - .72 * Math.exp(-off * off / .10)), rr = R + (n2 - .5) * 22, at = (r, y) => [env.CX + c * r, y, env.CZ + q * r];
+        const lit = Math.exp(-off * off / .9), foot = mix(burn ? hot : pale, dark, burn ? .72 : .4); return [[at(rr - w, Y - 4), foot], [at(rr - w * .42, Y + h * (.42 + .2 * n2)), mix(scale(tone, .8), foot, .35)], [at(rr, Y + h), mix(tone, burn ? hot : K.HAZE, (burn ? .02 : .12) + .3 * lit)]]; });
+      for (let i = 0; i < S; i++) { const a = rows[i], b = rows[(i + 1) % S]; for (let k = 0; k < 2; k++) K.softQuad(a[k][0], a[k][1], b[k][0], b[k][1], b[k + 1][0], b[k + 1][1], a[k + 1][0], a[k + 1][1]); } }
+    // 炎：先の細い舌を何枚か＋にじみ（遠くの灯りのメッシュ。町の中には置かない）
+    const flame = (x, y, z, s) => { const [fx, fz] = K.toTown(x, z), tx = -fz, tz = fx, L = K.out; for (let k = 0; k < 4; k++) { const u = (k - 1.5) * s * .34 + (rand() - .5) * s * .2, h = s * (.8 + rand() * 1.1), w = s * .30, P = (a, b) => [x + tx * a + fx * .6, y + b, z + tz * a + fz * .6], lean = s * (.1 + rand() * .3);
+        for (const t of [[P(u - w, 0), P(u + w, 0), P(u + w * .7, h * .5)], [P(u - w, 0), P(u + w * .7, h * .5), P(u - w * .5 + lean * .3, h * .5)], [P(u - w * .5 + lean * .3, h * .5), P(u + w * .7, h * .5), P(u + lean, h)]]) L.lpos.push(...t[0], ...t[1], ...t[2]);
+        L.lcol.push(...FIRE, .95, ...FIRE, .95, ...FIRE, .9, ...FIRE, .95, ...FIRE, .9, ...FIRE, .9, ...FIRE, .9, ...FIRE, .9, ...EMBER, .25); }
+      K.glow([x + fx * .4, y + s * .5, z + fz * .4], tx, tz, .1, .1, EMBER, .9, s * 3.4); };
+    // 煙：重なって太りながら風下へ流れる柱。根元は火の色、上は空へ溶ける
+    const smoke = (x, z, y, h, w) => { const N = 17, S = 7, wind = Math.atan2(z - env.CZ, x - env.CX) + .95, R = [[.55, -.75], [1, 0], [.62, .72], [0, .95]]; for (let i = 0; i < N; i++) { const t = (i / (N - 1)) ** 1.35, r = w * (.42 + 1.9 * t) * (.9 + rand() * .25), side = (rand() - .5) * r * .55, px = x + Math.cos(wind) * h * .8 * t * t + side, pz = z + Math.sin(wind) * h * .8 * t * t - side * .6, py = y + h * t, body = mix(mix(lin(0xa8401f), lin(0x544048), step(0, .22, t)), K.HAZE, .06 + .62 * t * t), at = (a, [k, v]) => { const g = 1 + .16 * Math.sin(a * 3 + i * 1.7); return [px + Math.cos(a) * r * k * g, py + v * r, pz + Math.sin(a) * r * k * g]; };
+        for (let q = 0; q < S; q++) { const a = q / S * 6.2832 + i, b = (q + 1) / S * 6.2832 + i, c = [.86, .94, 1.04, 1.10].map(v => scale(body, v)); for (let j = 0; j < 2; j++) K.softQuad(at(a, R[j]), c[j], at(b, R[j]), c[j], at(b, R[j + 1]), c[j + 1], at(a, R[j + 1]), c[j + 1]); K.soft(at(a, R[2]), c[2], at(b, R[2]), c[2], at(a, R[3]), c[3]); } } };
+    // 根：雲の下から伸びて曲がる黒い筒
+    const tendril = (x, z, a, len, h, w) => { const N = 9, S = 5, px = i => { const t = i / N; return [x + Math.cos(a) * len * t, Y - 6 + (h - Y + 6) * Math.sin(Math.min(1, t * 1.15) * 1.75) + 3 * Math.sin(t * 9 + x), z + Math.sin(a) * len * t + Math.sin(t * 5 + z) * w]; }, rr = i => w * Math.pow(1 - i / N, .8) + .15; for (let i = 0; i < N; i++) { const p = px(i), q = px(i + 1); for (let k = 0; k < S; k++) { const f = u => u / S * 6.2832, at = (c, r, u) => [c[0] - Math.sin(a) * Math.cos(u) * r, c[1] + Math.sin(u) * r, c[2] + Math.cos(a) * Math.cos(u) * r]; K.face([at(p, rr(i), f(k)), at(p, rr(i), f(k + 1)), at(q, rr(i + 1), f(k + 1)), at(q, rr(i + 1), f(k))], [0, Math.sin(f(k + .5)), 0], root); } } };
+    const hut = (x, z, y, w, d, h, rot) => { const { P, N } = K.frame(x, z, rot); if (!burn) { const k = rand(); K.box(x, z, y - 3, y + h * (.35 + .5 * k), w, d * .5, rot, stone, null, .92); if (k > .5) K.box(x + 1, z + 1, y - 3, y + h * 1.1, w * .22, d * .22, rot, stone, stone, .8); return; } // 死んだ町：壁だけ残る
+      K.box(x, z, y - 3, y + h, w, d, rot, stone, null); for (const s of [-1, 1]) K.face([P(-w / 2, y + h, s * d / 2), P(w / 2, y + h, s * d / 2), P(w / 2, y + h * 1.6, 0), P(-w / 2, y + h * 1.6, 0)], [N(0, s)[0] * .7, .7, N(0, s)[2] * .7], roof); };
+    const tower = (x, z, y, w, h, spire, cut, sides = 6) => { if (cut && !burn) { const top = y + h * cut; K.lathe(x, z, [[w * .72, y - 3], [w * .66, top - 4], [w * .5, top], [0, top - 5]], sides, stone); return; } K.lathe(x, z, [[w * .72, y - 3], [w * .70, y + h], [w * .92, y + h + .3], [0, y + h + spire]], sides, stone); K.lathe(x, z, [[w * .94, y + h + .2], [0, y + h + spire + .5]], sides, roof); };
+    { const y = 16, ax = Math.cos(sunAz), az = Math.sin(sunAz), at = (f, s) => [cx + ax * f - az * s, cz + az * f + ax * s]; // 城：今の町から見える城と同じ形・同じ場所
+      K.hill(cx, cz, 50, [[1.16, Y - 2, rock], [.86, Y + 24, rock], [.58, y - 2, rock], [.5, y, grass], [0, y + .5, grass]], 14, .28);
+      for (let k = 0; k < 8; k++) { const a = (k + .5) / 8 * 6.2832, b = (k + 1.5) / 8 * 6.2832, p = [cx + Math.cos(a) * 24, cz + Math.sin(a) * 24], q = [cx + Math.cos(b) * 24, cz + Math.sin(b) * 24], hh = burn ? 7 : 2 + 5 * rand(); K.face([[p[0], y - 3, p[1]], [q[0], y - 3, q[1]], [q[0], y + hh, q[1]], [p[0], y + (burn ? 7 : 7 * rand()), p[1]]], [Math.cos((a + b) / 2), 0, Math.sin((a + b) / 2)], stone); tower(p[0], p[1], y, 4.4, 13, 9, k % 3 ? .4 + .5 * rand() : 0); }
+      const rot = Math.atan2(ax, -az); let p = at(5, 0); if (burn) hut(p[0], p[1], y, 30, 16, 20, rot); else K.box(p[0], p[1], y - 3, y + 11, 30, 16, rot, stone, null, .96);
+      for (const [f, s, w, h, sp, cut] of [[-3, -12, 9, 44, 22, .62], [7, 12, 6.4, 62, 34, .55], [-11, 7, 4.2, 28, 15, .9]]) { p = at(f, s); tower(p[0], p[1], y, w, h, sp, cut); if (burn) for (let k = 0; k < 3; k++) { const [fx, fz] = K.toTown(p[0], p[1]); K.glow([p[0] + fx * (w * .72 + .4), y + h * (.45 + .2 * k), p[1] + fz * (w * .72 + .4)], -fz, fx, w * .3, 4.4, FIRE, .95, 6); } }
+      if (burn) { for (const [f, s, h, z] of [[-6, -2, 26, 11], [-3, -12, 60, 7], [-14, 10, 8, 9], [-16, -14, 6, 8], [8, 12, 84, 5]]) { p = at(f, s); flame(p[0], y + h, p[1], z); } p = at(2, -6); smoke(p[0], p[1], y + 44, 170, 13); p = at(4, 14); smoke(p[0], p[1], y + 88, 120, 8); }
+      else for (const [s, l, h, w] of [[-30, 60, 58, 6.5], [26, 54, 84, 7.5], [4, 30, 34, 5]]) { p = at(-34, s); tendril(p[0], p[1], sunAz + (s > 0 ? -.35 : .4), l, h, w); } }
+    for (const [x, z] of isles) { const y = -7; K.hill(x, z, 44, [[1.2, Y - 2, rock], [.9, Y + 14, rock], [.68, y, grass], [0, y + .5, grass]], 13, .3); tower(x + 5, z - 3, y, 3, 12, 8, .7, 5);
+      for (let k = 0; k < 12; k++) { const a = rand() * 6.2832, r = 6 + Math.sqrt(rand()) * 17, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; hut(px, pz, y, 6 + rand() * 4, 5 + rand() * 2, 3.6 + rand() * 2.2, rand() * 3); if (burn && k % 3 === 0) flame(px, y + 4, pz, 4.5 + rand() * 3); }
+      if (burn) smoke(x, z, y + 14, 120, 8); }
+    if (!burn) for (let i = 0; i < 17; i++) { const a = sunAz + .5 + i / 17 * 5.3 + rand() * .2, [x, z] = K.around(a, 206 + rand() * 90); tendril(x, z, a + 1.2 + rand() * 1.8, 40 + rand() * 50, 4 + rand() * 62, 3.6 + rand() * 4.4); }
+    return K.out;
+  };
+
   // ---- 壁の飾り（1 メッシュ。壁から 0.3 m 以内・頭より上） ----------------------------------------------------------------
   const hash1 = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+  // 町の旗（昇る朝日の紋）：どの段でも同じ壁に下がる。燃える夜は裾が焦げ、死んだ町では色が抜けて裂けている
+  const flag = (s, P, quad, lin, burn) => { const cloth = burn ? lin(0x34507e) : lin(0x565c66), pale = burn ? lin(0xc9c2b4) : lin(0x7e8288), char = lin(0x171216), W = .46, top = .5, long = s.low ? 1.15 : 2.0, N = 8, d = .10;
+    quad(P(-W - .08, top + .05, .13), P(W + .08, top + .05, .13), P(W + .08, top - .02, .13), P(-W - .08, top - .02, .13), char);
+    for (let i = 0; i < N; i++) { const u0 = -W + 2 * W * i / N, u1 = u0 + 2 * W / N, k = hash1(i + s.x, s.z), len = long * (burn ? .72 + .28 * k : .30 + .70 * k * k), y = top - len, z = d + .03 * Math.sin(i * 1.3 + s.x); if (!burn && k < .16) continue;
+      quad(P(u0, top, d), P(u1, top, d), P(u1 - (burn ? 0 : .03), y, z), P(u0 + (burn ? 0 : .03), y, z), cloth); if (burn) quad(P(u0, y + .16 * k + .05, z + .004), P(u1, y + .22 * (1 - k) + .05, z + .004), P(u1, y - .02, z + .004), P(u0, y - .02, z + .004), char); }
+    const cy = top - .62, R = .23, ok = burn ? 1 : hash1(s.z, 4) > .45; if (ok) for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI, b = (i + 1) / 7 * Math.PI, e = d + .035; quad(P(0, cy, e), P(Math.cos(a) * R, cy + Math.sin(a) * R, e), P(Math.cos(b) * R, cy + Math.sin(b) * R, e), P(0, cy, e), pale); if (i % 2) { const m = (a + b) / 2, q = R * 1.25, w = R * 1.65, h = .10; quad(P(Math.cos(m - h) * q, cy + Math.sin(m - h) * q, e), P(Math.cos(m + h) * q, cy + Math.sin(m + h) * q, e), P(Math.cos(m) * w, cy + Math.sin(m) * w, e), P(Math.cos(m) * w, cy + Math.sin(m) * w, e), pale); } } };
   const DRESS = {
+    burn: { max: 40, apart: 5.2, paint(s, P, quad, lin) { flag(s, P, quad, lin, true); } },
+    dead: { max: 40, apart: 5.2, paint(s, P, quad, lin) { flag(s, P, quad, lin, false); const dark = [lin(0x2a242c), lin(0x3a333b)]; // 軒から垂れる枯れた根
+      for (let i = 0; i < 9; i++) { const u = (i < 5 ? -1 : 1) * (.62 + .5 * hash1(i, s.x)), len = .5 + (s.low ? .7 : 1.6) * hash1(i + s.z, s.x), w = .018 + .03 * hash1(i, 3), v = (hash1(s.x, i) - .5) * .3; quad(P(u - w, .6, .06), P(u + w, .6, .06), P(u + v + w * .3, .6 - len, .12), P(u + v - w * .3, .6 - len, .12), dark[i & 1]); } } },
     // ブーゲンビリア：軒から垂れる花のかたまり
     sea: { max: 58, apart: 3.6, paint(s, P, quad, lin) { const n = 74, pink = [lin(0xe0388c), lin(0xf06ab0), lin(0xb8246f), lin(0xf59ac6)], green = [lin(0x3f7d43), lin(0x2f6238)], wide = .9 + 1.0 * hash1(s.x, s.z), long = 1.1 + 1.0 * hash1(s.z, s.x);
       for (let i = 0; i < n; i++) { const a = hash1(i + s.x, s.z), b = hash1(i * 1.7 + s.z, s.x), v = .55 - long * b * b * 1.15, u = (a - .5) * 2 * wide * (1 - .55 * b), d = .05 + .2 * hash1(i, s.x + 3), r = .10 + .10 * hash1(i, 5 + s.z), t = a * 6.28, c = i % 4 === 0 ? green[i % 2] : pink[(b * 91 | 0) % 4]; quad(P(u + Math.cos(t) * r, v + Math.sin(t) * r, d), P(u - Math.sin(t) * r, v + Math.cos(t) * r, d + .03), P(u - Math.cos(t) * r, v - Math.sin(t) * r, d + .05), P(u + Math.sin(t) * r, v - Math.cos(t) * r, d + .02), c); } } },
@@ -230,7 +347,26 @@
       const rows = s.low ? 3 : 5, rh = (top - bottom - .16) / rows; for (let r = 0; r < rows; r++) { const y = bottom + .08 + r * rh; for (let q = 0; q < 3; q++) { const h = hash1(q + r * 3 + s.x, s.z); if (h < .3) continue; const u = -w * .62 + q * w * .44; R(u, u + w * (h > .65 ? .34 : .14), y + rh * .12, y + rh * (h > .5 ? .82 : .4), .175, r % 2 ? c2 : c); } } } },
   };
 
+  // 下町（雲の中の家並み）：燃える夜は屋根と火、死んだ町は壁だけ
+  const nightUnit = burn => ({ x, z, ax, az, hw, hd, y0, y1, roof, max, k, quad, tri, lit, sink, lin }) => { const px = -az, pz = ax, P = (u, v, y) => [x + ax * u + px * v, y, z + az * u + pz * v], wall = lin(burn ? 0x7a6a66 : 0x6f757c), rf = lit([0, .8, .3], lin(burn ? 0x443c44 : 0x565b62)), T = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]], N = [[-px, -pz], [ax, az], [px, pz], [-ax, -az]], h4 = T.map((_, i) => burn ? y1 : y0 + (y1 - y0) * (.45 + .75 * (k * (7 + i * 3) % 1)));
+    for (let i = 0; i < 4; i++) { const [a, b] = [T[i], T[(i + 1) % 4]], c = lit([N[i][0], 0, N[i][1]], wall), d = sink(c, y0); quad(P(...a, h4[i]), P(...b, h4[(i + 1) % 4]), P(...b, y0), P(...a, y0), c, c, d, d); }
+    if (!burn) return Math.max(...h4);
+    for (const s of [-1, 1]) quad(P(-hw - .3, s * (hd + .3), y1 - .15), P(hw + .3, s * (hd + .3), y1 - .15), P(hw + .3, 0, y1 + roof), P(-hw - .3, 0, y1 + roof), rf, rf, rf, rf);
+    if (k < .5) { const F = [1.3, .34, .07], E = [.9, .10, .02], fy = Math.min(max + 1.5, y1 + roof + 1.2 + 3 * k); for (const [u, w, h] of [[-.5, .5, .7], [.05, .6, 1], [.55, .42, .6]]) for (const [dx, dz] of [[ax, az], [px, pz]]) { const c = P(u * hw, 0, 0), y = y1 + roof * .3, m = y + (fy - y) * h; tri([c[0] - dx * w * 1.6, y, c[2] - dz * w * 1.6], [c[0] + dx * w * 1.6, y, c[2] + dz * w * 1.6], [c[0] + dx * .3, m, c[2] + dz * .3], F, F, E); } return fy; }
+    return y1 + roof; };
   const WORLDS = {
+    dead: { id: 'dead', glsl: PRE + GLSL.dead + POST, glslHead: HEAD + HEAD_NIGHT, eaveLights: false, far: farNight(false), dress: DRESS.dead, tint: [[.62, .66, .70], [1, 1, 1]],
+      walls: { rose: 0xb9a094, terracotta: 0xbfab98, ochre: 0xc4b79c, sage: 0xb4b5a2, teal: 0xcac5ba, stone: 0xbab2a6 }, roofTop: 0xa4a8ab, roofSide: 0x6c7176, wood: 0x9a948a, board: 0x7a746b, step: 0xb0b0aa, houseTop: 0xbcbcb6, crates: { 0x5f9c6c: 0x9a948a, 0xc2624e: 0x857f76, 0x5b88c2: 0x6c675f },
+      sink: '.46', trim: 0x55504a, ink: 0x15161a, shade: 0x101216, kerb: [.74, .76, .77, .90],
+      mood: { haze: 0xc9c8c4, skyMid: 0xa4adb8, skyTop: 0x667686, skyLow: 0x8d9498, sun: { dir: null, color: 0xf0e4d4, intensity: 2.2 }, hemi: { sky: 0xd4dce4, ground: 0x94928c, ambient: 2.0 }, exposure: 1.28, glow: 0xf4e8d4, motes: 0xd8dade },
+      night: { haze: 0x5e6773, skyMid: 0x3a424e, skyTop: 0x262d39, skyLow: 0x3e454e, sky: 0xb4c0cc, ground: 0x7e8082, sunColor: 0xb2c2d2, far: [.40, .43, .48], lights: [-2, -1], exposure: 1.42, band: { rose: 0x8d949e, gold: 0xe8dcc8, width: [26, 100], height: [5, 24], gain: [.16, .66], out: [.8, 1] } },
+      foundation: { stone: [0x83868a, 0x74777b, 0x909398], rock: [0x62656a, 0x54575c, 0x74777c], mist: 0x7d8792, deep: 0x3c434d, cool: 0xb0b8c2, unit: nightUnit(false) } },
+    burn: { id: 'burn', glsl: PRE + GLSL.burn + POST, glslHead: HEAD + HEAD_NIGHT, eaveLights: false, far: farNight(true), dress: DRESS.burn, tint: [[.72, .60, .60], [1, 1, 1]],
+      walls: { rose: 0xb89c90, terracotta: 0xbca490, ochre: 0xc8ba9e, sage: 0xb2b6a4, teal: 0xd0cabe, stone: 0xbab2a6 }, roofTop: 0x8f8a90, roofSide: 0x524d56, wood: 0xa08262, board: 0x7a5c44, step: 0xb4a69a, houseTop: 0xbfb0a2, crates: { 0x5f9c6c: 0xa08262, 0xc2624e: 0x86684e, 0x5b88c2: 0x6a5140 },
+      sink: '.34', trim: 0x4c382c, ink: 0x1c1216, shade: 0x1a0e12, kerb: [.80, .75, .70, .90],
+      mood: { haze: 0xe2a48c, skyMid: 0xb48490, skyTop: 0x5e6c98, skyLow: 0x9c6e68, sun: { dir: null, color: 0xffbd86, intensity: 2.4 }, hemi: { sky: 0xc8c4e4, ground: 0xa87e74, ambient: 1.95 }, exposure: 1.36, glow: 0xffc09a, motes: 0xff9a78 },
+      night: { haze: 0x823a30, skyMid: 0x4e2a32, skyTop: 0x2e2638, skyLow: 0x702e26, sky: 0xb6a8cc, ground: 0xb0685c, sunColor: 0xc4a4b0, far: [.78, .56, .54], lights: [.8, 1.3], exposure: 1.46, band: { rose: 0xc83a1c, gold: 0xffb890, width: [40, 100], height: [9, 24], gain: [.62, .80], out: [.8, 1] } },
+      foundation: { stone: [0x8c8078, 0x7c7069, 0x988c84], rock: [0x6a5a58, 0x5a4c4b, 0x7a6866], mist: 0xa04c3a, deep: 0x583838, cool: 0xb4a0ae, unit: nightUnit(true) } },
     sea: { id: 'sea', glsl: PRE + GLSL.sea + POST, glslHead: HEAD, far: farSea, dress: DRESS.sea, tint: [[.34, .42, .74], [1, 1, 1]],
       walls: { rose: 0xf3efe6, terracotta: 0xf6f4ef, ochre: 0xeef2f5, sage: 0xf5f1e6, teal: 0xd3e6f3, stone: 0xf4f4f2 }, roofTop: 0x5c96de, roofSide: 0xe9eef2, wood: 0xb59b7c, board: 0xa88f73, step: 0xf0f0ec, houseTop: 0x5c96de, crates: { 0x5f9c6c: 0xb59b7c, 0xc2624e: 0x9d8468, 0x5b88c2: 0x7f6b56 },
       ink: 0x1f3a63, shade: 0x1c3558, sink: '.20', trim: 0x9c8a74, kerb: [.075, .235, .60, .96],
@@ -255,9 +391,13 @@
           for (const [u0, v0, u1, v1, nx, nz] of [[-w, -d, w, -d, -px, -pz], [w, -d, w, d, ax, az], [w, d, -w, d, px, pz], [-w, d, -w, -d, -ax, -az]]) { const c = lit([nx, 0, nz], wall), b = sink(c, y0); quad(P(u0, v0, y1), P(u1, v1, y1), P(u1, v1, y0), P(u0, v0, y0), c, c, b, b); quad(P(u0 * 1.02, v0 * 1.02, y1 - .3), P(u1 * 1.02, v1 * 1.02, y1 - .3), P(u1 * 1.02, v1 * 1.02, y1 - .75), P(u0 * 1.02, v0 * 1.02, y1 - .75), glow, glow, glow, glow); }
           const t = lit([0, 1, 0], lin(0x55508c)); quad(P(-w, -d, y1), P(w, -d, y1), P(w, d, y1), P(-w, d, y1), t, t, t, t); return y1; } } },
   };
-  const W = window.skyWorld = ERAS ? twoEras(WORLDS.neon, WORLDS.ruins) : WORLDS[id];
-  for (const W of ERAS ? [WORLDS.neon, WORLDS.ruins] : [WORLDS[id]]) { const e = 13 * Math.PI / 180, a = Math.atan2(.35, -.45) + 150 * Math.PI / 180; W.mood.sun.dir = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]; } // mood.js の朝と同じ向き（影・日の当たる線は変えない）
+  const NIGHT = PAIR?.[0] === 'dead' || id === 'dead' || id === 'burn' ? { eraFlick: { value: .8 } } : {};
+  const W = window.skyWorld = ERAS ? twoEras(WORLDS[PAIR[0]], WORLDS[PAIR[1]]) : WORLDS[id];
+  for (const W of ERAS ? PAIR.map(k => WORLDS[k]) : [WORLDS[id]]) { const e = 13 * Math.PI / 180, a = Math.atan2(.35, -.45) + 150 * Math.PI / 180; W.mood.sun.dir = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]; } // mood.js の朝と同じ向き（影・日の当たる線は変えない）
 
+  // 火の揺れ（燃える夜だけ）：壁の照り返しと遠くの炎の明るさ。数字 1 つを毎コマ動かすだけ。動きを減らす設定では揺らさない
+  if (NIGHT.eraFlick) { if (!ERAS) W.uniforms = NIGHT;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, flick = now => { const t = now / 1000, v = still ? .8 : .78 + .12 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1) + .10 * Math.sin(t * 13.7 + 2) * Math.sin(t * 5.3); NIGHT.eraFlick.value = v; const m = (ERAS ? window.skyFarSceneryNext : id === 'burn' ? window.skyFarScenery : null)?.lights?.material; m?.color.setScalar(.72 + .35 * v); requestAnimationFrame(flick); }; requestAnimationFrame(flick); }
   // ---- 時代の切り替え（?eras=1） ------------------------------------------------------------------------------------------
   // 切り替えの瞬間に、組み立てる物・GPU へ送る物を作らない：町の塗りは 2 つの時代を 1 つのシェーダーに入れ、「波の位置」front（日の出の
   // 向きに沿った座標 m）より日の出の側が次の時代。遠景・土台・壁の飾りは時代ごとに 1 メッシュずつ先に作り、ホームで 1 回描いて送っておく。
@@ -273,9 +413,9 @@
     const glsl = PRE + `
       float eD = eraSide(vTownPos.xz); bool eNear = abs(eD) < 12.;
       if (eNear) eD += 5. * (plasterNoise(vTownPos.xz * .5 + vTownPos.y * .37) - .5) + 1.6 * (plasterNoise(vTownPos.xz * 2.1 - vTownPos.y * 1.3) - .5);
-      if (eD > 0.) { pal = vTownPaletteB; ${GLSL.ruins} } else { ${GLSL.neon} }
-      if (eNear) worldGlow += vec3(.50, 1., .74) * (1.3 * exp(-abs(eD) * 7.) + .07 * exp(-abs(eD) * .8));` + POST;
-    return { ...A, id: 'neon-ruins', next: B, glsl, glslHead: HEAD + HEAD_ERA, uniforms: { eraFront: era.front, eraDir: era.dir }, sink: `(eraSide(vTownPos.xz) > 0. ? ${B.sink} : ${A.sink})` };
+      if (eD > 0.) { pal = vTownPaletteB; ${GLSL[B.id]} } else { ${GLSL[A.id]} }
+      if (eNear) worldGlow += ${A.id === 'dead' ? 'vec3(.80, .92, 1.)' : 'vec3(.50, 1., .74)'} * (1.3 * exp(-abs(eD) * 7.) + .07 * exp(-abs(eD) * .8));` + POST;
+    return { ...A, id: A.id + '-' + B.id, next: B, glsl, glslHead: A.glslHead + HEAD_ERA, uniforms: { eraFront: era.front, eraDir: era.dir, ...NIGHT }, sink: `(eraSide(vTownPos.xz) > 0. ? ${B.sink} : ${A.sink})` };
   }
   if (ERAS) {
     const era = window.skyEra, H = Math.hypot(W.mood.sun.dir[0], W.mood.sun.dir[2]); era.dir.value = [W.mood.sun.dir[0] / H, W.mood.sun.dir[2] / H];
