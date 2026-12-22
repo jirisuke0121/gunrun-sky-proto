@@ -11,8 +11,8 @@ const LINES = { // 走る点の列。技＝滑り（s）・跳び（j）
 };
 const QUIET = () => { const I = __skyInternals; for (const z of I.Jt) { z.dead = true; z.remove = true; } };
 (async () => {
-  const a = await open({ page: 'index.html' }), base = await a.page.evaluate(() => [__game.solids.length, __game.NAV.nodes.length, SKY_ROOF_TOWN.built]); await a.close();
-  const b = await open({ page: 'index.html', query: '&roofs=1' });
+  const a = await open({ page: 'index.html', query: '&roofs=0' }), base = await a.page.evaluate(() => [__game.solids.length, __game.NAV.nodes.length, SKY_ROOF_TOWN.built]); await a.close();
+  const b = await open({ page: 'index.html', query: '' });
   try {
     const now = await b.page.evaluate(() => [__game.solids.length, __game.NAV.nodes.length, SKY_ROOF_TOWN.built]); console.log('箱・点・屋根', JSON.stringify(base), '→', JSON.stringify(now)); assert.equal(base[2], 0); assert.equal(now[2], 7);
     const roofs = await b.page.evaluate(q => { const quiet = eval('(' + q + ')'), g = __game, I = __skyInternals, c = I.c, r = g.debug.renderer; r.render = () => {}; r.clear = () => {}; g.GAME.spawnT = g.GAME.surgeT = 1e9; const out = [];

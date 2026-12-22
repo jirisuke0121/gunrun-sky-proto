@@ -12,13 +12,13 @@ const boxes = page => page.evaluate(() => __skyInternals.jn.map(b => [b.minX, b.
 const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? 'ok   ' : 'FAIL ') + label + (detail ? '  ' + detail : '')); if (!ok) fail.push(label); };
 (async () => {
   // 1) 当たり箱
-  let a = await open({ page: 'index.html', port: 8881, query: '&street=0' }); const off = await boxes(a.page); const offInfo = await a.page.evaluate(() => window.SKY_STREET_LINE); await a.close();
-  a = await open({ page: 'index.html', port: 8882, query: '' }); const def = await boxes(a.page); const defInfo = await a.page.evaluate(() => ({ ...window.SKY_STREET_LINE, look: window.skyLookInfo, eastBox: __game.solids.filter(b => b.minX === 43 && b.minY === 4.4 && b.maxY === 6.6 && b.minZ === 9).length, ladders: __game.LADDERS.length, wallLadder: __game.LADDERS.some(l => l.x === -14 && l.z === -5.5) })); await a.close();
+  let a = await open({ page: 'index.html', port: 8881, query: '&street=0&roofs=0' }); const off = await boxes(a.page); const offInfo = await a.page.evaluate(() => window.SKY_STREET_LINE); await a.close();
+  a = await open({ page: 'index.html', port: 8882, query: '&roofs=0' }); const def = await boxes(a.page); const defInfo = await a.page.evaluate(() => ({ ...window.SKY_STREET_LINE, look: window.skyLookInfo, eastBox: __game.solids.filter(b => b.minX === 43 && b.minY === 4.4 && b.maxY === 6.6 && b.minZ === 9).length, ladders: __game.LADDERS.length, wallLadder: __game.LADDERS.some(l => l.x === -14 && l.z === -5.5) })); await a.close();
   check(off === def, '既定と ?street=0 で当たり箱が同じ', `箱 ${def.split('|').length}`);
   check(offInfo.mode === 'off' && defInfo.mode === 'dress' && !defInfo.built && defInfo.dressed === 8, '既定は着せ替えだけ（広場の 8 個）', `着せ替えた箱 ${defInfo.dressed}`);
   check(!defInfo.wallLadder && defInfo.ladders === 6 && defInfo.eastBox === 0, '既定（12/07 から）：地面から高い屋根へ直行するはしご 4 本と、東の台の上の箱を外してある', `はしご ${defInfo.ladders} 本・箱 ${defInfo.eastBox}`);
 
-  const { page, errors, close } = await open({ page: 'index.html', port: 8883, query: '&street=1' });
+  const { page, errors, close } = await open({ page: 'index.html', port: 8883, query: '&street=1&roofs=0' });
   const setup = await page.evaluate(() => {
     const g = __game, s = __skyInternals, L = window.SKY_STREET_LINE, N = g.NAV.nodes, E = g.NAV.E;
     const on = (b, y) => N.map((n, i) => ({ n, i })).filter(({ n }) => Math.abs(n.y - y) < .2 && n.x >= b.minX - .01 && n.x <= b.maxX + .01 && n.z >= b.minZ - .01 && n.z <= b.maxZ + .01).map(o => o.i);
@@ -176,7 +176,7 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
 
   // 6) 止まって撃つ
   if (SKIP_CAMP) { console.log(fail.length ? `\n${fail.length} 件失敗` : '\n全部通過（止まって撃つは省略）'); process.exit(fail.length ? 1 : 0); }
-  const camp = await open({ page: 'index.html', port: 8884, query: '&street=1', difficulty: 'normal' });
+  const camp = await open({ page: 'index.html', port: 8884, query: '&street=1&roofs=0', difficulty: 'normal' });
   const spots = { '梁の上': [-22, 4.2, 6], '物置の屋根の西の角': [-25.9, 4.2, 6.2], '赤い積み荷の上（既存）': [-30, 4.2, 5.8], '家の屋根（既存）': [-18, 7, 5.5] };
   const res = await camp.page.evaluate(async ({ spots, SEEDS }) => {
     const g = __game, c = g.P, out = {};

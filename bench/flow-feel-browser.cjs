@@ -19,7 +19,7 @@ try{
   await ctx.addInitScript(()=>{window.__hold=true});const errors=[];
   await ctx.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0,"ok":true}'}));
   const p=await ctx.newPage();p.setDefaultTimeout(90000);p.on('pageerror',e=>errors.push(e.message));
-  await p.goto(base+`${map}?camera=after&lang=ja&controlpick=0&hookGuide=0&dev=1${query}`);
+  await p.goto(base+`${map}?camera=after&lang=ja&controlpick=0&hookGuide=0&dev=1&roofs=0${query}`);
   await p.waitForFunction(()=>window.skyStartReadiness?.ready&&document.body.dataset.skyHumanLoaded==='true'&&document.body.dataset.skyFlowReady==='true');await p.locator('#bStart').tap();
   await p.evaluate(()=>{
    const g=__game,c=g.P,s=__skyInternals;g.S.sendLog=g.S.autoFire=false;c.invuln=Infinity;g.GAME.spawnT=g.GAME.surgeT=Infinity;g.SCR.off=g.PACE.off=g.MARK.off=true;

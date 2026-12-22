@@ -1,10 +1,10 @@
-// 屋根から滑って追手をなぎ倒す（試作、12/22、docs/ROOF_SLIDE_2026-12-22.md の 1 章）。?roofs=1 のときだけ（RULE）。
+// 屋根から滑って追手をなぎ倒す（12/22、docs/ROOF_SLIDE_2026-12-22.md の 1 章）。既定。?roofs=0・?roofBowl=0 で前（RULE）。
 // 屋根の町（roof-town.js）の斜面を自分でスライディングして、勢いが乗っている間だけ：前の追手に触れると、ボウリングのピンのように足をすくって飛ばし、
 // 飛んだ先の追手も巻き込んで倒す。平地のスライディング・走り・立っているだけでは出ない（平地は今までどおり「すり抜け」）。
 // ・ダメージは無い（点にならない）。倒れている間（2.6 s）だけ追って来ない。大物は 0.6 s のけぞるだけで飛ばない。
 // ・1 回の滑りで同じ追手は 1 回だけ。勢いは減らない（滑りの速さ・距離は変えない）。
 (() => {
-  const q = new URLSearchParams(location.search); if (q.get('roofs') !== '1' || q.get('roofBowl') === '0') return;
+  const q = new URLSearchParams(location.search); if (q.get('roofs') === '0' || q.get('roofBowl') === '0' || !window.SKY_ROOF_TOWN?.on) return;
   const CFG = Object.freeze({ speed: 4.9, after: .7, reach: 1.45, up: 1.5, cone: .1, push: 8.5, lift: 3.4, stun: 2.6, chain: 1.7, chainPush: 5, chainStun: 2.1, bossStun: .6 });
   let I = null, ride = null, last = null; const total = { rides: 0, hits: 0, chained: 0, best: 0 };
   const big = z => z.boss || z.stalker;
