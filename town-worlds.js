@@ -57,8 +57,8 @@
             float edge = step(.455, max(abs(k.x), abs(k.y))), rim_ = step(.40, abs(k.y));
             c = mix(vec3(.80, .84, .88), vec3(.035, .16, .52), clamp(max(max(star, 1. - corner), rim_ * .9), 0., 1.) * mix(.5, 1., lodW)); c *= 1. - .25 * edge * lodW * (1. - rim_);
           }
-        } else if (!painted) {
-          c *= 1. - .10 * townJoint(w, vec2(1.5, .7), .03) * lodW;
+        } else {                                                                                   // 塔・高い壁：漆喰の下に石積みが透ける
+          vec2 s = vec2(1.5, .7); c *= (1. - .17 * townJoint(w, s, .035) * lodW) * mix(1., .93 + .12 * townBlock(w, s), lodW);
         }
       }`,
     ruins: `

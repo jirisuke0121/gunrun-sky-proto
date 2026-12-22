@@ -32,7 +32,9 @@ const server = http.createServer((q, r) => { const f = path.resolve(root, '.' + 
         const r = await p.evaluate(({ from, to, COST }) => {
           const S = __skyInternals, R = __game.debug.renderer, gl = R.getContext(), cam = S.Se.clone(false), px = new Uint8Array(4);
           const main = S.Se; main.position.set(...from); main.lookAt(...to); main.fov = 70; main.updateProjectionMatrix(); main.updateMatrixWorld(true);
-          const hide = []; const h = window.__game.P?.m?.root; if (h) hide.push(h);
+          const hide = [], G = window.__game; for (const z of G.zombies) S.ue.remove(z.m.root); G.zombies.length = 0; G.GAME.spawnT = G.GAME.surgeT = 1e9; // 途中で湧いた追手も消す
+          const h = window.__game.P?.m?.root; if (h) hide.push(h);
+          S.ue.traverse(o => { const q = o.geometry?.parameters; if (q?.height > 20 && q.radiusTop < 1.5 && o.material?.transparent) { let r = o; while (r.parent && r.parent !== S.ue) r = r.parent; hide.push(r); } }); for (const o of hide) o.visible = false; // 毎回ちがう所に落ちる箱の光の柱と走者は、4 枚とも隠す
           const draw = () => { R.info.autoReset = false; R.info.reset(); R.render(S.ue, main); };
           draw(); const calls = R.info.render.calls, tris = R.info.render.triangles; let ms = null;
           if (COST) { const ts = []; for (let i = 0; i < 40; i++) { const t0 = performance.now(); for (let k = 0; k < 4; k++) R.render(S.ue, main); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ts.push((performance.now() - t0) / 4); } ts.splice(0, 8); ts.sort((a, b) => a - b); ms = [+ts[0].toFixed(2), +ts[16].toFixed(2)]; }
