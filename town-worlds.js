@@ -39,9 +39,9 @@
         vec2 s = vec2(.62, .36); c = pal * mix(1., .8 + .4 * townBlock(g, s), lodG) * (1. - .38 * townJoint(g, s, .035) * lodG);
       } else if (up) {                                                                              // 灰色の敷石に白い目地
         vec2 q = g + .3 * (vec2(plasterNoise(g * .8), plasterNoise(g * .8 + 9.3)) - .5), s = vec2(1.45, .98);
-        float tone = townBlock(q, s), j = townJoint(q, s, .11);
-        c = mix(vec3(.235, .275, .325), vec3(.33, .345, .36), tone) * (.9 + .2 * plasterNoise(g * 1.6));
-        c = mix(c, vec3(.80, .83, .86), j * mix(.42, .92, lodG));
+        float tone = townBlock(q, s), j = townJoint(q, s, .075);
+        c = mix(vec3(.128, .162, .215), vec3(.190, .212, .245), tone) * (.9 + .2 * plasterNoise(g * 1.6)); // 白い壁の影の側（朝は明るい灰）と分かれる濃さ
+        c = mix(c, vec3(.47, .51, .56), j * mix(.25, .9, lodG));
       } else {                                                                                      // 白い漆喰（塔・高い壁も同じ）
         float soft = plasterNoise(w * .5) - .5, run = plasterNoise(vec2(w.x * 1.7, w.y * .14)) - .5;
         c = (painted ? pal : vec3(.80, .81, .80)) * (1. + .07 * soft - .10 * run);
@@ -179,7 +179,7 @@
     const rings = [0, 34, 48, 58, 68, 78, 88, 99, 111, 124, 138, 153, 170, 190, 214, 244, 282, 330, 390, 470, 570];
     K.disc(rings, 84, (x, z, r) => r > 480 ? Y - 4 : canopy(x, z) + step(150, 420, r) * 14 * noise(x / 60, z / 60), (x, z, r, y) => { const n = noise(x / 19 + 2, z / 19), m = noise(x / 5.1 + 9, z / 5.1); let c = mix(mix(leaf[2], leaf[0], n), leaf[1], step(.35, .8, m)); c = mix(c, leaf[3], step(.72, .95, m) * .7); c = scale(c, .55 + .75 * step(Y - 2, Y + 5, y)); return mix(c, K.HAZE, .10 + .72 * step(130, 480, r)); });
     const crown = (x, z, y, s, c) => K.lathe(x, z, [[s * .8, y - s * .45], [s, y + s * .12], [s * .66, y + s * .58], [0, y + s * .82]], 6, c);
-    for (let i = 0; i < 330; i++) { const a = rand() * 6.2832, r = 62 + 150 * rand(), [x, z] = K.around(a, r); if (noise(x / 24 + 7, z / 24) < .4) continue; const s = 3 + rand() * 4; crown(x, z, Math.min(canopy(x, z) + 1.5, -27.5 - s * .86 + (r > 150 ? 12 * rand() : 0)), s, leaf[(rand() * 4) | 0]); }
+    for (let i = 0; i < 235; i++) { const a = rand() * 6.2832, r = 62 + 150 * rand(), [x, z] = K.around(a, r); if (noise(x / 24 + 7, z / 24) < .4) continue; const s = 3 + rand() * 4; crown(x, z, Math.min(canopy(x, z) + 1.5, -27.5 - s * .86 + (r > 150 ? 12 * rand() : 0)), s, leaf[(rand() * 4) | 0]); }
     const pyramid = (x, z, w, tiers, th, rot) => { let y = Y - 4; for (let i = 0; i < tiers; i++) { const s = w * (1 - i / (tiers + 1.6)); K.box(x, z, y, y + th, s, s, rot, i % 2 ? stoneD : stone, i % 3 === 1 ? moss : stone, .93); y += th; }
       const { P, N } = K.frame(x, z, rot), top = w * (1 - (tiers - 1) / (tiers + 1.6)) * .5, sw = w * .085; for (const s of [-1, 1]) for (const [u, v] of [[0, s], [s, 0]]) { const e = [v ? 1 : 0, u ? 1 : 0], q = (k, d, yy) => P(u * d + e[0] * k, yy, v * d + e[1] * k); K.face([q(-sw, w * .54, Y - 4), q(sw, w * .54, Y - 4), q(sw, top * .98, y), q(-sw, top * .98, y)], [N(u, v)[0] * .6, .8, N(u, v)[2] * .6], lin(0xd8d0ae)); } // 大階段
       K.box(x, z, y, y + th * 1.5, top * 1.35, top * 1.1, rot, stone, stoneD); K.box(x, z, y + th * 1.5, y + th * 2.6, top * .9, top * .5, rot, stoneD, moss, .8);
@@ -232,13 +232,13 @@
   const WORLDS = {
     sea: { id: 'sea', glsl: PRE + GLSL.sea + POST, glslHead: HEAD, far: farSea, dress: DRESS.sea, tint: [[.34, .42, .74], [1, 1, 1]],
       walls: { rose: 0xf3efe6, terracotta: 0xf6f4ef, ochre: 0xeef2f5, sage: 0xf5f1e6, teal: 0xd3e6f3, stone: 0xf4f4f2 }, roofTop: 0x2a5cae, roofSide: 0xe9eef2, wood: 0xb59b7c, board: 0xa88f73, step: 0xf0f0ec, houseTop: 0x2a5cae, crates: { 0x5f9c6c: 0xb59b7c, 0xc2624e: 0x9d8468, 0x5b88c2: 0x7f6b56 },
-      ink: 0x1f3a63, shade: 0x1c3558, kerb: [.88, .92, .95, .94],
+      ink: 0x1f3a63, shade: 0x1c3558, sink: '.20', kerb: [.075, .235, .60, .96],
       mood: { haze: 0xffe4cf, skyMid: 0xa3def0, skyTop: 0x2c86d6, skyLow: 0x66bccb, sun: { dir: null, color: 0xffdcae, intensity: 2.7 }, hemi: { sky: 0xd2e4ff, ground: 0x9cc0cc, ambient: 1.9 }, exposure: 1.12, glow: 0xffe9c8, motes: 0xeaf6ff },
       night: { haze: 0x3f78a8, skyMid: 0x1f4f8c, skyTop: 0x1a2f72, skyLow: 0x1c5a78, sky: 0x86aaf0, ground: 0x54789c, sunColor: 0xa8c8f0, far: [.13, .24, .46], ambient: 2.7, exposure: 1.2, band: { rose: 0xe87a90, gold: 0xffdcae, width: [26, 100], height: [5, 24], gain: [.34, .78], out: [.8, 1] } },
       foundation: { stone: [0xe9e2d2, 0xdcd4c2, 0xf0ebdf], rock: [0xd9c9ab, 0xc2b090, 0xe6dcc4], mist: 0x7fdcd8, deep: 0x2fa9b4, cool: 0xc2d6f0, walls: [0xffffff, 0xf4f4ee, 0xe6f0f4], roofs: [0x2a5cae, 0x3a6fc0, 0xf4f4ee, 0x24509c] } },
     ruins: { id: 'ruins', glsl: PRE + GLSL.ruins + POST, glslHead: HEAD, eaveLights: false, far: farRuins, dress: DRESS.ruins, tint: [[.42, .58, .56], [1, 1, 1]],
       walls: { rose: 0x6e746c, terracotta: 0x75766a, ochre: 0x697168, sage: 0x626e64, teal: 0x6b7672, stone: 0x767a70 }, roofTop: 0xa3a878, roofSide: 0x7d8064, wood: 0xa08d6c, board: 0x7f6f52, step: 0xa8a386, houseTop: 0xbfb892, crates: { 0x5f9c6c: 0xa08d6c, 0xc2624e: 0x86745a, 0x5b88c2: 0x6c5e48 },
-      ink: 0x18241a, shade: 0x101d12, kerb: [.80, .76, .60, .82],
+      sink: '.34', ink: 0x18241a, shade: 0x101d12, kerb: [.80, .76, .60, .82],
       mood: { haze: 0xf1ebbc, skyMid: 0xb4dcc0, skyTop: 0x3f98a2, skyLow: 0x86ab84, sun: { dir: null, color: 0xffecc8, intensity: 2.6 }, hemi: { sky: 0xd0eedc, ground: 0x8d9c6c, ambient: 1.95 }, exposure: 1.26, glow: 0xfff2c0, motes: 0xd8ffb8 },
       night: { haze: 0x3f7f78, skyMid: 0x1f5558, skyTop: 0x1a3e58, skyLow: 0x275248, sky: 0xa6d2c6, ground: 0x64785c, sunColor: 0xa8e0d0, far: [.11, .25, .26], exposure: 1.42, band: { rose: 0xb8b070, gold: 0xfff0b8, width: [26, 100], height: [5, 24], gain: [.30, .74], out: [.8, 1] } },
       foundation: { stone: [0x8b8970, 0x7a7a62, 0x9b9880], rock: [0x6f6a50, 0x5e5e46, 0x868060], mist: 0x86b27c, deep: 0x3c7a4a, cool: 0xb4d0b4,
@@ -246,7 +246,7 @@
           for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { const a = i / N * 6.2832, b = (i + 1) / N * 6.2832, m = (a + b) / 2, p = (t, [r, yy]) => [x + Math.cos(t) * r, yy, z + Math.sin(t) * r], c = lit([Math.cos(m) * .6, .1 + .35 * j, Math.sin(m) * .6], leaf, .55 + .25 * j); tri(p(a, R[j]), p(b, R[j]), p(b, R[j + 1]), c, c, c); if (j < 2) tri(p(a, R[j]), p(b, R[j + 1]), p(a, R[j + 1]), c, c, c); } return y + s * .8; } } },
     neon: { id: 'neon', glsl: PRE + GLSL.neon + POST, glslHead: HEAD, eaveLights: false, far: farNeon, dress: DRESS.neon, tint: [[1, 1, 1], [.8, .8, .8]],
       walls: { rose: 0xff3d9a, terracotta: 0xc04dff, ochre: 0x8f5bff, sage: 0x5a7bff, teal: 0xff62b8, stone: 0x7f8cff }, roofTop: 0x8b86bd, roofSide: 0x4a4478, wood: 0x9aa0b8, board: 0x5f6484, step: 0x6a70a0, houseTop: 0x9fa6c6, crates: { 0x5f9c6c: 0x9aa0b8, 0xc2624e: 0x7f84a4, 0x5b88c2: 0x666b8e },
-      ink: 0x0c0a20, shade: 0x0c0a24, kerb: [.80, .84, 1.0, .96],
+      sink: '.40', ink: 0x0c0a20, shade: 0x0c0a24, kerb: [.80, .84, 1.0, .96],
       mood: { haze: 0xff9ebc, skyMid: 0xa27cee, skyTop: 0x2f52c4, skyLow: 0x8a5cae, sun: { dir: null, color: 0xffb0b0, intensity: 2.6 }, hemi: { sky: 0xc6c8ff, ground: 0xa886b8, ambient: 2.1 }, exposure: 1.3, glow: 0xffc4d8, motes: 0xe0c8ff },
       night: { haze: 0x7a3a92, skyMid: 0x3a2580, skyTop: 0x221f62, skyLow: 0x5a2a80, sky: 0xa8a8f4, ground: 0x9a6cae, sunColor: 0xb89cf4, far: [.30, .28, .52], lights: [.55, 1.15], exposure: 1.6, band: { rose: 0xf050a0, gold: 0xffb8d0, width: [26, 100], height: [5, 24], gain: [.34, .74], out: [.8, 1] } },
       foundation: { stone: [0x55588a, 0x474a78, 0x64669a], rock: [0x3e3f6c, 0x34345e, 0x4c4c80], mist: 0xb05ac0, deep: 0x3a2a78, cool: 0xb0acea, walls: [0x3c3c70, 0x48407c, 0x32386a], roofs: [0x7a74b8, 0x8f6cc0, 0x6a78c4, 0x9a6ab0],

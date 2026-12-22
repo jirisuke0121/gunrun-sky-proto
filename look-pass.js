@@ -601,7 +601,7 @@
       if (WORLD) shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += worldGlow;');
       if (TOWN19) shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', `#include <fog_fragment>
         #ifdef USE_FOG
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * vec3(.80, .82, .92), .52 * smoothstep(3.5, 13.0, cameraPosition.y - vTownPos.y) * (1.0 - smoothstep(1.0, 9.0, vTownPos.y)));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * vec3(.80, .82, .92), ${WORLD?.sink ?? '.52'} * smoothstep(3.5, 13.0, cameraPosition.y - vTownPos.y) * (1.0 - smoothstep(1.0, 9.0, vTownPos.y)));
         #endif`);
     };
     const keyBefore = material.customProgramCacheKey.bind(material);

@@ -5,9 +5,8 @@
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..', '..'), world = process.env.WORLD || '', out = process.env.OUT || '/tmp', COST = process.env.COST === '1', extra = process.env.Q || '';
-// 走者の目の高さ 4 つ（start-spots.js の立ち位置の 4 m 後ろ）＋全景 1 つ
-const spot = ([x, y, z], to = [0, -4]) => { const dx0 = to[0] - x, dz0 = to[1] - z, l = Math.hypot(dx0, dz0), dx = dx0 / l, dz = dz0 / l; return [[x - dx * 4, y + 2.8, z - dz * 4], [x + dx * 8, y + .8, z + dz * 8]]; };
-const VIEWS = process.env.VIEWS ? JSON.parse(process.env.VIEWS) : { roof: spot([-13, 8, -13]), west: spot([-37, 4.63, 0]), street: spot([-42, 0, 8]), east: spot([52, 9.48, -14]), wide: [[-70, 34, 58], [-2, 0, -4]] };
+// 走者の目の高さ 4 つ＋全景 1 つ：中央屋上／西の屋根の道／東の渡り板／南のバルコニー／全景
+const VIEWS = process.env.VIEWS ? JSON.parse(process.env.VIEWS) : require('./views.json');
 const TIMES = (process.env.TIMES || 'night:0.2,dawn:0.92').split(',').map(t => { const [n, v] = t.split(':'); return [n, +v]; });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 const server = http.createServer((q, r) => { const f = path.resolve(root, '.' + decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r); });
