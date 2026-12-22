@@ -1,6 +1,6 @@
-// tools/admin/index.html の「画面を使わない処理」だけを取り出して検査する。
+// tools/admin/sky.html の「画面を使わない処理」だけを取り出して検査する。
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const html=fs.readFileSync('tools/admin/index.html','utf8');
+const html=fs.readFileSync('tools/admin/sky.html','utf8');
 const a=html.indexOf('/*extract:start*/'),b=html.indexOf('/*extract:end*/');
 assert.ok(a>0&&b>a,'extract markers exist');
 const ctx={};vm.createContext(ctx);

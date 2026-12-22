@@ -34,7 +34,7 @@ const player=(n,name)=>({player:'p'.repeat(8)+n,name,lastAt:Date.parse('2026-11-
      timeline:[{at:Date.parse('2026-11-03T11:00:00Z'),event:'start',reason:null,map:'old-town',difficulty:'hard'}],recordsCursor:null});
    return json({error:'not_found'},404);
   });
-  await page.goto(base+'tools/admin/index.html');await page.waitForFunction(()=>window.__adminReady);
+  await page.goto(base+'tools/admin/sky.html');await page.waitForFunction(()=>window.__adminReady);
   return {page,errors};
  };
 
@@ -48,7 +48,7 @@ const player=(n,name)=>({player:'p'.repeat(8)+n,name,lastAt:Date.parse('2026-11-
  await page.waitForFunction(()=>/2プレイ/.test(document.getElementById('msg').textContent));
  const sum=await page.textContent('#sum');
  assert.match(sum,/対象\s*2\s*プレイ/);assert.match(sum,/被弾\s*2/);assert.match(sum,/死亡\s*1/);assert.match(sum,/落下\s*0/);assert.match(sum,/詰まり\s*2/);
- assert.equal(await page.evaluate(()=>sessionStorage.getItem('admin-token')),TOKEN);
+ assert.equal(await page.evaluate(()=>sessionStorage.getItem('admin-token')),null);
  // 地図の点をクリック：詰まりの詳細に原因・ゾンビ・目標が出る
  const stuckAt=await page.evaluate(()=>{const p=shown.find(q=>q.type==='stuck'&&q.cause==='player-no-node'),k=cv.width/view.span,r=cv.getBoundingClientRect(),f=r.width/cv.width;
    return {x:r.left+(p.x-view.minX)*k*f,y:r.top+(p.z-view.minZ)*k*f}});
@@ -112,5 +112,28 @@ const player=(n,name)=>({player:'p'.repeat(8)+n,name,lastAt:Date.parse('2026-11-
  const overflow=await m.page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
  assert.ok(overflow<=1,'no horizontal overflow on a phone: '+overflow);
  await m.page.screenshot({path:'browser-evidence/admin-phone.png'});assert.deepEqual(m.errors,[]);
- console.log('PASS admin: token, map (hit/death/fall/stuck), stuck tab, players tab, more tab, JSON file, phone width');
+ // 共通画面の初期表示、空中回廊への切替と接続解除。すべて模擬データ。
+ const dash=m.page;
+ await dash.route('https://neon-drift-game.jirisuke.chatgpt.site/api/**',route=>{
+   assert.equal(route.request().headers().authorization,undefined);
+   return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{
+     last7Days:{players:2,finishes:6,namedFinishes:4,unnamedFinishes:2,courses:[{courseId:'skyline',finishes:6}]}
+   }});
+ });
+ await dash.goto(base+'tools/admin/');
+ await dash.getByText('雨夜峠').waitFor();
+ assert.ok(await dash.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await dash.click('[data-tab="players"]');
+ await dash.click('[data-game="sky"]');
+ await dash.fill('#auth input',TOKEN);
+ await dash.click('#auth .primary');
+ await dash.getByText('花子').waitFor();
+ assert.equal(await dash.locator('#data img').count(),0);
+ await dash.click('[data-game="night"]');
+ assert.equal(await dash.locator('#data td').count(),0);
+ assert.equal(await dash.evaluate(()=>sessionStorage.getItem('admin-token')),null);
+ await dash.click('[data-game="sky"]');
+ assert.equal(await dash.inputValue('#auth input'),'');
+ assert.deepEqual(m.errors,[]);
+ console.log('PASS admin: shared console, token, map (hit/death/fall/stuck), stuck tab, players tab, more tab, JSON file, phone width');
 }finally{await browser?.close();server?.kill();}})().catch(e=>{console.error(e);process.exitCode=1;});

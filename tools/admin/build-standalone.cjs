@@ -4,7 +4,7 @@ const fs = require('node:fs'), path = require('node:path');
 const [input, output] = process.argv.slice(2);
 if (!input || !output) { console.error('使い方: node build-standalone.cjs 記録.json 出力.html'); process.exit(1); }
 const esc = s => s.replace(/</g, '\\u003c');
-let html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+let html = fs.readFileSync(path.join(__dirname, 'sky.html'), 'utf8');
 const maps = fs.readFileSync(path.join(__dirname, 'maps.json'), 'utf8');
 const data = fs.readFileSync(input, 'utf8');
 JSON.parse(data);

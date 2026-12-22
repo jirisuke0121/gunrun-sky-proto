@@ -1,6 +1,16 @@
-# 管理画面（地図・詰まり・プレイヤー・全プレイ）
+# ゲーム管理
 
-プレイ記録を見る場所を1枚に集めた画面です。GitHub Pages：`https://jirisuke0121.github.io/gunrun-sky-proto/tools/admin/`（旧 `tools/heatmap/heatmap.html` はここへ転送）。**ゲーム本体・Worker・DBの変更はありません**（既存のAPIを `ADMIN_TOKEN` で読むだけ）。
+[共通画面](https://jirisuke0121.github.io/gunrun-sky-proto/tools/admin/) は NIGHTLINE と空中回廊で共用する。空中回廊を直接開く場合は `?game=sky`。共通タブは `?tab=summary|recent|players|health`、日付は日本時間、更新は手動。
+
+- 概要と最近のプレイは既存の公開APIを使う。NIGHTLINE は承認済み完走、空中回廊は途中終了を含む保存記録。最新50件の検索結果は全数集計に使わない。未取得は「—」。
+- プレイヤーと動作診断は管理者専用。ゲーム切替、解除、再読み込み、30分の経過で接続終了。認証情報や記録ファイルをリポジトリに置かない。
+- NIGHTLINE は「接続」から Sites で管理者としてログインし「閲覧を許可」。接続画面は開いたままにする。ログインで画面間の通信が切れた場合、元のタブから再接続。許可後に限定した読み取り結果だけを MessageChannel でやり取りする。要望対応やCPU変更は従来どおり Sites を開く。
+- 空中回廊は閲覧用または管理用トークンで Worker を読む。概要は最長30分、管理集計は最長5分遅れる。地図・詰まり・再生は [詳細画面](sky.html) で再度入力。地図の読み出しには管理用トークンが必要。
+- Pages の信頼単位はパスではなくオリジン。同じホストに信頼できないコードを公開しない。配信元変更時は Worker と Sites の許可元を見直す。
+
+## 空中回廊の詳細画面
+
+プレイ記録を見る場所を1枚に集めた画面です。GitHub Pages：`https://jirisuke0121.github.io/gunrun-sky-proto/tools/admin/sky.html`（旧 `tools/heatmap/heatmap.html` はここへ転送）。**ゲーム本体・Worker・DBの変更はありません**（既存のAPIを `ADMIN_TOKEN` で読むだけ）。
 
 | タブ | 中身 | 読むAPI |
 |---|---|---|
@@ -12,7 +22,7 @@
 
 ## 使い方
 
-1. 上の `ADMIN_TOKEN` を入れる（そのタブの間だけ保存）。
+1. 上の `ADMIN_TOKEN` を入れる（この画面を離れるか更新すると消去）。
 2. 「サーバーから読み込む」で地図と詰まりのデータを取る（最新N件、既定200件。1プレイ約100KBあるので件数を増やすと重い）。プレイヤータブは自分の「読み込む」ボタン。
 3. ネットに出さずに見るときは、記録の配列を保存して「JSONを開く」。データ入りの単独HTML：`node tools/admin/build-standalone.cjs 記録.json 出力.html`（記録は公開リポジトリに入れない）。
 

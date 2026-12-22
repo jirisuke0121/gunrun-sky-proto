@@ -1,0 +1,74 @@
+:root{color-scheme:dark;--bg:#0b111c;--surface:#121d2d;--line:#29384d;--muted:#a6b7cc;--accent:#5de3cf;--tint:#163837;font:16px/1.55 system-ui,"Hiragino Sans",sans-serif}
+body.sky{--accent:#9ac3ff;--tint:#1e3353}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:#f3f6fb;font-variant-numeric:tabular-nums}
+.wrap{width:min(1120px,94%);margin:auto}
+header{border-bottom:1px solid var(--line);background:#101a28}
+header .wrap,.tools,h1,.group,nav,.actions,.filters,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .wrap{padding:18px 0;gap:24px}
+header a,.tools span,.end{margin-left:auto}
+h1,h2,h3,p{margin:0}
+h1{font-size:1.1rem;letter-spacing:.03em}
+h2{font-size:1.5rem}
+h3{font-size:1rem;margin-bottom:12px}
+svg,a{color:var(--accent)}
+a{text-decoration:none;font-size:.92rem}
+a:hover{text-decoration:underline}
+button,input,select,.actions a{background:var(--surface);border:1px solid #384a62;color:inherit;border-radius:8px;font:inherit;font-size:.92rem;padding:8px 14px;min-height:42px;max-width:100%}
+button,.actions a{cursor:pointer;font-weight:600}
+button:hover,.actions a:hover{border-color:var(--accent);text-decoration:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.55;cursor:wait}
+.group{gap:2px;border-radius:10px;border:1px solid var(--line);background:#09101b;padding:3px;width:fit-content}
+.group button,nav button{border:0;background:none;color:var(--muted)}
+.group button[aria-pressed=true],.primary{background:var(--accent);color:#071828}
+nav{gap:20px;border-bottom:1px solid var(--line);padding-top:12px}
+nav button{border-radius:0;padding:12px 3px;border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.tools{margin:26px 0 16px}
+.tools span,small,p,footer,.label,th{color:var(--muted);font-size:.9rem}
+.cards,.split{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0}
+.split{grid-template-columns:1.4fr 1fr}
+section,aside,article{background:var(--surface);border:1px solid var(--line);padding:20px;border-radius:14px;min-width:0}
+article strong{font-size:2rem;display:block;letter-spacing:-.03em;margin-top:5px}
+article:first-child{background:var(--tint);border-color:transparent}
+article:first-child strong,.mark{color:var(--accent)}
+.row{display:grid;grid-template-columns:minmax(70px,1fr) 2fr minmax(58px,auto);margin:12px 0;font-size:.94rem}
+.row b{text-align:right}
+progress{width:100%;height:9px;appearance:none;border:0;border-radius:8px;overflow:hidden;background:#28384c;color:var(--accent)}
+progress::-webkit-progress-bar{background:#28384c}
+progress::-webkit-progress-value{background:var(--accent);border-radius:8px}
+progress::-moz-progress-bar{background:var(--accent)}
+aside,#links,.panel{margin-top:18px}
+.actions,.filters{gap:8px;margin-top:12px}
+.actions a{color:var(--accent)}
+input,select{background:var(--bg);font-size:1rem;min-width:0}
+.scroll{overflow:auto;max-height:65vh;margin:12px -20px -10px}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:.94rem;white-space:nowrap}
+th,td{padding:11px 15px;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:#1c293c}
+tbody tr:hover{background:#1a2b41}
+td:first-child,th:first-child{padding-left:20px}
+td:first-child{font-weight:600}
+.warn{color:#ffbf8a}
+p+p,p+button,.scroll+p,.filters+p{margin-top:10px}
+footer{padding:22px 0 40px}
+@media(max-width:720px){
+.wrap{width:92%}header .wrap{gap:12px;padding:12px 0}
+#games{order:3;width:100%}#games button{flex:1}
+nav{gap:4px;justify-content:space-between}nav button{font-size:.87rem}
+.tools{margin:16px 0 12px;gap:8px}h2{font-size:1.25rem}
+.tools span{font-size:.8rem}
+.cards{gap:6px}.split{grid-template-columns:1fr;gap:12px}
+section,aside{padding:14px}.scroll{margin:12px -14px -6px}
+article{padding:12px 8px;border-radius:10px}article strong{font-size:clamp(1.15rem,5vw,1.7rem)}
+.label,small{font-size:.8rem}input[type=search]{width:100%}
+.filters select{flex:1}.actions a{padding:8px 10px}
+}
+
+@media(max-width:720px){
+.row{grid-template-columns:6em minmax(30px,1fr) auto;gap:9px}
+.actions a,.actions button{flex-grow:1;text-align:center}
+}
+.panel>button{margin-top:20px}

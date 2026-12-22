@@ -21,7 +21,7 @@ const recorded=[];for(let i=0;i<=200;i++){const t=i*.05,fall=t>7&&t<8;recorded.p
   if(url.pathname==='/admin/replay')return json({ghost:url.searchParams.get('id')==='aa'?{v:1,map:'temple',mapVersion:null,source:'legacy-trail',samples}:{v:1,map:'old-town',mapVersion:'old-town-beams-20261025',samples:recorded},name:'Nテスト',tag:'プレイヤー',score:3000,playedAt:'2026-12-12T12:00:00Z'});
   return json({ok:true});
  });
- await page.goto(base+'tools/admin/index.html');await page.evaluate(()=>localStorage.setItem('sky.lang','en'));// ふだん英語で遊ぶ人
+ await page.goto(base+'tools/admin/sky.html');await page.evaluate(()=>localStorage.setItem('sky.lang','en'));// ふだん英語で遊ぶ人
  await page.reload();await page.waitForFunction(()=>window.__adminReady);
  await page.fill('#token',TOKEN);await page.click('[data-tab="plays"]');await page.click('#rLoad');
  await page.waitForSelector('#rRows tr td');
