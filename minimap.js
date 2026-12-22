@@ -7,7 +7,7 @@ export function installMinimap(game, publicGame) {
   const tr = (ja,en) => english ? en : ja;
   const model = createMapModel(game.jn), cache = new Map();
   const doors = game.jn.filter(b=>b.type==='door');
-  const KEY = 'sky.minimap';
+  const KEY = 'sky.minimap', OPENING_HUD = /[?&]openingHud=1(&|$)/.test(String(window.location?.search || ''));
   let enabled = true;
   try { enabled = localStorage.getItem(KEY) !== 'off'; } catch {}
   const layerName = n => `${n}–${n+LEVEL_HEIGHT}m`;
@@ -118,7 +118,8 @@ export function installMinimap(game, publicGame) {
   function activeRun(){return !['menu','over'].includes(game.modeRef()) && !window.skySettings?.beforeRun;}
   function frame(now=performance.now(),force=false) {
     const mode=game.modeRef();
-    const show=enabled && mode==='play' && !game.z.over;
+    // 12/22：開幕の飛行機・滑空の間は、まわりに床が無く真っ黒な丸になるだけなので出さない（?openingHud=1 で前）。
+    const show=enabled && mode==='play' && !game.z.over && (OPENING_HUD || !window.skyParaglider?.holding?.());
     if(small.hidden===show)small.hidden=!show;
     if(doc.hidden || (!show && !dialog.open))return;
     if(!force && mode===lastMode && (now-lastUpdate<50 || mode==='pause'))return;

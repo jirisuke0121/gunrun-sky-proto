@@ -1,11 +1,11 @@
-import { installMinimap } from './minimap.js?v=20261114-big-enemies-v1';
+import { installMinimap } from './minimap.js?v=20261222-opening-v1';
 import { installRunRecords } from './run-records.js?v=20261216-pounce-v4';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
 import { createSwing } from './parkour-swing.js?v=20261210-dodge-nocatch-v1';
 import { installRanking } from './ranking.js?v=20261220-clear-board-v2';
 import { createFlashbang } from './flashbang.js?v=20261220-skills-v1';
 import { installSkillDock } from './player-skills.js?v=20261113-viewport-v1';
-import { installPlayerClarity } from './player-clarity.js?v=20261222-quality-v1';
+import { installPlayerClarity } from './player-clarity.js?v=20261222-feel-v1';
 import { installSkillReady } from './skill-ready.js?v=20261206-ready-v1';
 import { createDecoy } from './skill-decoy.js?v=20261220-skills-v1';
 import { createZombieClimb } from './zombie-climb.js?v=20261210-rail-v1';
@@ -21,7 +21,7 @@ import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapo
 import { createUnityExplosionFx } from './unity-explosion-fx.js?v=20261124-blast-v12';
 import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261211-sniper-v1';
 import { createJumpPickups } from './jump-pickups.js?v=20261101-jump-stash-v1';
-import { createWeaponDrops } from './weapon-drops.js?v=20261220-skills-v1';
+import { createWeaponDrops } from './weapon-drops.js?v=20261222-opening-v1';
 import { createDash } from './dash-boost.js?v=20261210-climb-cam-v1';
 import { mergeStaticMaterialGroups } from './world-batching.js?v=20261221-coplanar-v1';
 import { installWallReadability } from './wall-readability.js?v=20261106-south-v1';

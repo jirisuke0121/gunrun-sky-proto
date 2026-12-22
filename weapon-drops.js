@@ -8,6 +8,7 @@ const FALL_SECONDS = 1.4, ITEM_SECONDS = 50;
 // A tall thin pillar of light over every landed crate, so the supply is findable from far away over the rooftops. It is
 // deliberately unlike the route marker (orange, 70 m high, 1 m wide): thin, in the weapon's own colour, pulsing, and it
 // never uses orange/yellow (those are marker colours). Walls hide it (depth test on), so only the tip shows from behind a roof.
+const OPENING_HUD = /[?&]openingHud=1(&|$)/.test(String(globalThis.location?.search || ''));
 const PILLAR_HEIGHT = 60, PILLAR_RADIUS = .22, PILLAR_GLOW_RADIUS = .6, PILLAR_OPACITY = .8, PILLAR_GLOW_OPACITY = .22, PILLAR_NEAR = 6, PILLAR_FAR = 16, PILLAR_NEAR_FADE = .25;
 // color: crate band / label / ring. pillar: a more saturated variant, because the pale dawn sky washes out light colours.
 const TYPES = [
@@ -372,8 +373,10 @@ export function createWeaponDrops(sky, game) {
       // Only an SR crate (or a pillar that was SR and is now another weapon) touches its material: the others stay exactly as before.
       if (look.stripes && stripeTexture()) { if (!item.striped) { item.striped = true; item.pillarMaterial.map = stripes; item.pillarMaterial.needsUpdate = true; } item.pillarMaterial.color.setHex(0xffffff); }
       else if (item.striped) { item.striped = false; item.pillarMaterial.map = null; item.pillarMaterial.needsUpdate = true; }
-      const strength = near * (1 - depth + depth * Math.sin(elapsed * speed + item.type)) * Math.min(1, item.age / FALL_SECONDS);
-      item.pillarMaterial.opacity = (look.coreOpacity ?? PILLAR_OPACITY) * strength; item.glowMaterial.opacity = (look.glowOpacity ?? PILLAR_GLOW_OPACITY) * strength;
+      // 12/22: from the plane and the glider only the handgun's pillar is full (everyone starts unarmed); the others are thin lines without a glow until the landing.
+      const calm = !OPENING_HUD && item.type !== HG_TYPE && window.skyParaglider?.holding?.() ? .35 : 1;
+      const strength = calm * near * (1 - depth + depth * Math.sin(elapsed * speed + item.type)) * Math.min(1, item.age / FALL_SECONDS);
+      item.pillarMaterial.opacity = (look.coreOpacity ?? PILLAR_OPACITY) * strength; item.glowMaterial.opacity = calm < 1 ? 0 : (look.glowOpacity ?? PILLAR_GLOW_OPACITY) * strength;
     }
     // The crates (beam, ring) stay; the text guidance ("○の箱 ○m · 触れて武器・弾を補充") is no longer shown.
     // Written only when it changes (12/04): it used to flip false -> true every frame, which re-styled the HUD each frame.

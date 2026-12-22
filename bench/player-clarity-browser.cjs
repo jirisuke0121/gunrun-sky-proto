@@ -34,7 +34,7 @@ try{for(const map of maps)for(const lang of ['ja','en'])for(const layout of [{id
   window.clarityPlace=()=>{skySwing.reset();c.pos.fromArray(clarityFoot);c.lastGround.copy(c.pos);c.safe.copy(c.pos);c.vel.set(0,0,0);c.state='normal';c.onGround=true;c.h=1.75;c.ledge=c.ladder=c.zip=c.hook=c.doorAction=null;c.jumpBuf=c.slideBuf=0;skyFollowCamera.reset()};
   window.clarityTick=n=>{for(let i=0;i<n;i++)g.advance(1/60);g.frameOnce(0);skyPlayerClarity.render()};clarityPlace();g.frameOnce(0);skyPlayerClarity.render();
  });
- assert.equal(await p.locator('#runResponsibility').isVisible(),true);await clearView();await p.screenshot({path:`${out}/${id}-roles.png`});
+ assert.equal(await p.locator('#runResponsibility').isVisible(),false,'the "you: move / gun: none" box is off since 12/22 (?openingHud=1)');await clearView();await p.screenshot({path:`${out}/${id}-roles.png`});
  const shotReasons=await p.evaluate(map=>{const s=__skyInternals,g=__game,c=g.P,rows=[];
   for(const state of ['reload','ledge','ladder','swing',...(map==='index.html'?['door']:[])]){
    clarityPlace();s.Et.reloadT=state==='reload'?.8:0;c.state=['ledge','ladder','swing'].includes(state)?state:'normal';c.doorAction=state==='door'?{}:null;

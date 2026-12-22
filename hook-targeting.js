@@ -55,7 +55,23 @@ globalThis.SkyHookAssist = {
       }
       return best || { reason: 'no_anchor_near_tap', anchor: null, distance: null, pixel: null };
     }
-    return { target, pick, valid, diagnostic, tapRadius, inspect };
+    // 12/22：キーで押したのに正面（35°）に印が無いときは、まわりの届くフックのうち、見ている向きに一番近い物へ掛ける。
+    // Y8 の空振り 742 回から 90 か所を実ゲームで開くと、59 か所（66%）は 22 m 以内に見通せるフックがあり、向きだけが外れていた（docs/FEEL_PASS_2026-12-22.md）。
+    // スマホは印が出ているときだけのまま（視点を動かす短いタップで後ろへ飛ばない）。寺の 45 m も、横・後ろは AROUND_MAX まで。
+    const AROUND = !/[?&]hookAround=0(&|$)/.test(String(globalThis.location?.search || '')), AROUND_MAX = 30;
+    function around() {
+      if (!AROUND || touch() || globalThis.skyGuidedMode || globalThis.skyPracticeMode || player.state === 'hook' || player.state === 'ledge') return null;
+      const range = Math.min(AROUND_MAX, globalThis.skyHookRange || settings.hookRange), view = globalThis.skyFollowCamera?.active ? globalThis.skyFollowCamera.view : player;
+      let best = null, least = Infinity;
+      for (const anchor of anchors) {
+        const dx = anchor[0] - player.pos.x, dy = anchor[1] - player.pos.y - player.eye, dz = anchor[2] - player.pos.z, distance = Math.hypot(dx, dy, dz);
+        if (distance > range || distance < 4 || occluded(dx / distance, dy / distance, dz / distance, distance - 0.6)) continue;
+        const flat = Math.hypot(dx, dz) || 1, angle = Math.acos(Math.max(-1, Math.min(1, (-Math.sin(view.yaw) * dx - Math.cos(view.yaw) * dz) / flat)));
+        const score = angle + distance * .01; if (score < least) { least = score; best = anchor; }
+      }
+      return best;
+    }
+    return { target, pick, valid, diagnostic, tapRadius, inspect, around };
   },
 };
 

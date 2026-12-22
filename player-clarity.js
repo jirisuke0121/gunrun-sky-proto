@@ -12,6 +12,7 @@ export function installPlayerClarity(sky,game) {
   const supplies=make('supplyFeedback',rail);
   supplies.setAttribute('role','status');
   const mark=make('markAction',$('markMark'));
+  const OPENING_HUD=/[?&]openingHud=1(&|$)/.test(String(globalThis.location?.search||''));
   let explanation=null,supply=null,lastFrame=-Infinity,lastClock=0,lastReached=game.MARK?.reached||0;
   const playing=()=>sky.modeRef()==='play'&&!sky.z.over&&!sky.demoActive();
   const manual=()=>!!window.skyManualFire?.active;
@@ -57,7 +58,8 @@ export function installPlayerClarity(sky,game) {
     lastClock=clock;
     const explaining=on&&explanation&&clock<explanation.until;
     const supplying=on&&supply&&clock<supply.until;
-    role.hidden=!on||clock>=8||!!window.skyPracticeMode||!!sky.z.mission||explaining||supplying;
+    /* 12/22: "you: move / gun: none" says nothing the player can act on (everyone starts unarmed and fires by hand), so it is off. ?openingHud=1 brings it back. */
+    role.hidden=!OPENING_HUD||!on||clock>=8||!!window.skyPracticeMode||!!sky.z.mission||explaining||supplying;
     write(role,roleCue());
     /* 12/22: the dawn home keeps its own line (home-focus.js, the same two lines as the first-visit card); this one said "no gun equipped". */
     const home=window.skyDawn?.themed?null:document.querySelector('.home-scene-copy p');if(home)write(home,responsibility());

@@ -2,6 +2,15 @@
 
 [ゲーム管理](https://jirisuke0121.github.io/gunrun-sky-proto/tools/admin/) でゲームを切り替え、概要・最近のプレイ・プレイヤー・動作診断を確認できる。地図・詰まり・全プレイと再生は [空中回廊の詳細](tools/admin/sky.html) へ。使い方と認証は [管理画面の説明](tools/admin/README.md) を参照。ゲーム本体と Worker の変更なし。
 
+## 2026-12-22 その 4 落下の命綱・まわりのフック・開幕の画面
+
+`docs/FEEL_PASS_2026-12-22.md`。本人「3の再提出 → 1 → 9 → 4 → 2と7をまとめて進めて」。
+
+- **命綱**（`fall-save.js`、新）：町の外へ落ちたら 1 ランに 1 回だけ、フックで町へ引き戻す（イージー・ノーマル。ライフは減らない）。`?fallSave=0` で前。検査 `bench/fall-save-browser.cjs`。
+- **まわりのフック**（`hook-targeting.js` の `around`）：Q を押して正面に印が無ければ、まわりの届くフックへ掛ける（PC だけ）。`?hookAround=0` で前。検査 `bench/hook-around-browser.cjs`。
+- **開幕**：滑空中のミニマップと左上の役割の箱を出さない・光の柱はハンドガン以外を薄く。`?openingHud=1` で前。
+- ページへの当て方は `tools/feel-pass-patch.py`。ランキングの版は上げていない。
+
 ## 2026-12-22 その 3 品質の見直し：最初の本番はイージー・逃げ切ったら次の難易度へ・入門の出口・画面の崩れ（`docs/QUALITY_PASS_2026-12-22.md`）
 
 - **本人**：「空中回廊全般について、品質見直しして」。
