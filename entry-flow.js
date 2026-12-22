@@ -30,7 +30,7 @@
       { id: 'dodge', text: touch ? '追手が赤く光ったら「ジャンプ」でかわす' : '追手が赤く光ったら Space でかわす', max: 9 },
     ];
     let step = 0, shown = 0, moved = 0, last = null, base = null, done = [];
-    const say = text => { const hide = !text; if (el.hidden !== hide) el.hidden = hide; if (text && el.textContent !== text) el.textContent = text; };
+    let said = ''; const say = text => { const hide = !text; if (el.hidden !== hide) el.hidden = hide; if (text && said !== text) el.textContent = said = text; };   // 訳で書き換わった文を毎回戻さない
     const stop = () => { clearInterval(timer); el.remove(); entry.coach = null; };
     const next = ok => { done.push(STEPS[step].id + (ok ? '' : '-')); step++; shown = 0; say(''); if (step >= STEPS.length) stop(); };
     function tick() {

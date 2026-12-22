@@ -1,0 +1,13 @@
+1260 Hareket için sol tarafı sürükle
+1261 W A S D ile ilerle, fareyle dön
+1262 W ile koş, A D ile dön
+1263 Basamak ve boşluklarda Zıpla'ya dokun
+1264 Basamak ve boşluklarda Space ile zıpla
+1265 Zombi kırmızı parlayınca Zıpla'ya dokunup kaç
+1266 Zombi kırmızı parlayınca Space ile kaç
+1267 Normal'de zombiler senin kadar hızlı koşar. Önce Kolay'da şafağı gör.
+1268 Düşmek can götürür. Koşmaya devam et, kenarda zıpla.
+1269 Isırıldıktan sonra 2 saniye tekrar ısırılmazsın. O sırada koşup uzaklaş.
+1270 Durursan etrafını sararlar. Onları görünce uzağa koşmaya devam et.
+1271 Zombi kırmızı parladığı an zıplarsan ısırıktan kaçarsın.
+1272 Kolay'da hayatta kal

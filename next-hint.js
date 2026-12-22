@@ -1,6 +1,6 @@
 // 負けた直後に、次の一手を 1 つだけ（2026-12-23、docs/ENTRY_STEP_2026-12-23.md）。?nextHint=0 で前。
 // Y8 の 12/19〜23：ノーマルで捕まった回の半分は、噛まれて 4 秒以内にまた噛まれている・被弾の 47% は立ち止まっているとき・
-// 噛まれた理由の 8 割は「かわしを押していない」。だから、その負けに一番効いた 1 つだけを、リザルトの題のすぐ下に出す。
+// 噛まれた理由の 8 割は「かわしを押していない」。だから、その負けに一番効いた 1 つだけを、リザルトの題の横に出す。
 // ノーマルを 45 秒もたずに終え、イージーをまだ逃げ切っていない人には、言葉ではなくイージーで始めるボタンを出す（2 回まで）。
 // 遊びの決まり・点には触らない。難易度を勝手に変えない（押したときだけ）。
 (root => {
@@ -45,9 +45,9 @@
       still: samples.length > 10 ? samples.filter(s => s.still).length / samples.length : 0, bites: last, falls, parries: Math.max(0, parries() - parry0) };
   }
   function show(id) {
-    const card = $('unityResultCard'), content = $('unityResultContent'); if (!card || !content) return;
+    const goal = $('unityResultGoal'); if (!goal) return;
     let el = $('unityNextHint');
-    if (!el) { el = document.createElement('p'); el.id = 'unityNextHint'; content.before(el); }
+    if (!el) { el = document.createElement('p'); el.id = 'unityNextHint'; goal.before(el); }   // 題の横（高さを取らない）
     el.hidden = !id; el.dataset.kind = id || ''; if (id) el.textContent = TEXT[id];
   }
   root.skyNextHint = { on, RULE, TEXT, choose, snapshot, get state() { return { samples: samples.length, bites: [...bites], falls }; },

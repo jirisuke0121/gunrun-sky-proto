@@ -1,4 +1,4 @@
-import { installGuidedChoice } from './guided-choice.js?v=20261205-pc-ux-v1';
+import { installGuidedChoice } from './guided-choice.js?v=20261223-entry-v1';
 import { installGuidedCoach } from './guided-coach.js?v=20261222-quality-v1';
 import { describeLesson } from './guided-prompts.js?v=20261211-parry-v1';
 import { createLessons } from './guided-lessons.js?v=20261211-parry-v1';
