@@ -159,6 +159,7 @@
     return { top: roof.top, x: x0 + ux * target, z: z0 + uz * target };
   }
   function airborne(inputX, inputZ, magnitude) {
+    if (window.skyJumpGun?.steerFlight?.(inputX, inputZ, magnitude)) { air = null; return; } // 12/22 ジャンプ弾：選んだ床へ着く速さを保つ（jump-gun.js）
     if (!landingAssist) return;
     if (c.onGround || c.state !== 'normal' || !c.edgeJump) { air = null; return; }
     if (!air) air = { y: c.lastGround.y, gap: false, plan: null, trimmed: false };

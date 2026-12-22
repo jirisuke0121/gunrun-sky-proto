@@ -21,7 +21,12 @@
   // meant nothing and sat where the red pursuit edge lives, and a view that widens by itself throws off jump distances.
   // The view still widens a little in the air so the landing is visible. `?flowEdge=1` brings both back.
   const edgeOn = params.get('flowEdge') === '1';
+  // 12/22（docs/ROOF_SLIDE_2026-12-22.md の 4 章）：「かんたん操作」（カメラおまかせ）の人だけ既定で有効。縁で急に止まるのを、届く床があるときだけ跳びに替える。
+  // `?autoJump=1` は全員、`?autoJump=0` は前（誰にも出ない）。入門・練習場では出さない（ジャンプの押し方を教える所）。
   let autoJump = params.get('autoJump') === '1';
+  const autoEasy = params.get('autoJump') === null;
+  const autoOn = () => autoJump || (autoEasy && !window.skyGuidedMode && !window.skyPracticeMode && window.skyFollowCamera?.mode === 'after');
+  let autoAt = -9;
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   const ease = (from, to, dt, rate) => from + (to - from) * (1 - Math.exp(-dt * rate));
@@ -194,14 +199,16 @@
     }
     return top;
   }
-  function gapAhead(speed) {
+  // 12/22：踏み切りが少し早い・遅いとき（速さ 0.88 倍）でも同じ高さに着く隙間だけ跳ぶ。0.6 m より高い所へも跳ばない（跳びは 1.3 m なので、角に体が当たって落ちた）。
+  function gapAhead(speed) { const gap = gapAt(speed, 1); if (!gap) return null; const short = gapAt(speed, .88); return short && Math.abs(short.top - gap.top) < .6 ? gap : null; }
+  function gapAt(speed, scale) {
     const dx = c.vel.x / speed, dz = c.vel.z / speed, y = c.pos.y;
     let lip = 0;
     for (let d = .1; d <= 1.25; d += .1) if (!Number.isFinite(floorAt(c.pos.x + dx * d, c.pos.z + dz * d, y))) { lip = d; break; }
     if (!lip) return null;
     // A real gap, not a crack or a step down: nothing to stand on for the next metre.
     for (let d = lip + .2; d <= lip + 1; d += .2) if (Number.isFinite(floorAt(c.pos.x + dx * d, c.pos.z + dz * d, y, .42, 1.1))) return null;
-    const ex = c.pos.x + dx * lip, ez = c.pos.z + dz * lip, v = Math.max(speed, U.sprintSpeed);
+    const ex = c.pos.x + dx * lip, ez = c.pos.z + dz * lip, v = Math.max(speed, U.sprintSpeed) * scale;
     let previous = y;
     for (let t = .08; t <= 1.7; t += .04) {
       const px = ex + dx * v * t, pz = ez + dz * v * t, py = y + U.jumpVel * t - .5 * U.gravity * t * t;
@@ -209,7 +216,7 @@
       if (py < previous) {
         const top = floorAt(px, pz, previous, .02, previous - py + .02);
         // Land on something no more than 3 m below, with room to keep running.
-        if (Number.isFinite(top)) return top >= y - 3 && Number.isFinite(floorAt(px + dx * .45, pz + dz * .45, top, .3, .3)) ? { lip, top, distance: v * t } : null;
+        if (Number.isFinite(top)) return top >= y - 3 && top <= y + .6 && Number.isFinite(floorAt(px + dx * .45, pz + dz * .45, top, .3, .3)) ? { lip, top, distance: v * t } : null;
       }
       if (py < y - 3) return null;
       previous = py;
@@ -218,7 +225,9 @@
   }
   function gapStep(dt) {
     armed = false; cooldown = Math.max(0, cooldown - dt);
-    if (!autoJump || cooldown > 0 || !c.onGround || c.state !== 'normal' || c.h < 1.5 || c.jumpBuf > 0) return;
+    // 自動で跳んだ直後（0.3 s）の押しは、同じ縁で人が押した分：空中の押し（空中キック・技）として数えない。
+    if (c.jumpBuf > 0 && !c.onGround && z.t - autoAt < .3 && z.t >= autoAt) c.jumpBuf = 0;
+    if (!autoOn() || cooldown > 0 || !c.onGround || c.state !== 'normal' || c.h < 1.5 || c.jumpBuf > 0) return;
     const speed = Math.hypot(c.vel.x, c.vel.z);
     // Only for a committed run: near sprint pace and travelling the way the runner faces.
     if (speed < U.sprintSpeed * .8 || (-Math.sin(c.yaw) * c.vel.x - Math.cos(c.yaw) * c.vel.z) / speed < .9) return;
@@ -226,7 +235,7 @@
     if (!gap) return;
     armed = true;                                   // edge-assist.js does not brake while a jump is lined up
     if (gap.lip <= Math.max(.2, speed * dt * 2.5)) {
-      c.jumpBuf = U.jumpBuffer; cooldown = .6; autoJumps++;
+      c.jumpBuf = U.jumpBuffer; cooldown = .6; autoAt = z.t; autoJumps++; stats.autoJumps = (stats.autoJumps || 0) + 1;
       document.body.dataset.skyAutoJump = JSON.stringify({ count: autoJumps, distance: +gap.distance.toFixed(2), drop: +(c.pos.y - gap.top).toFixed(2) });
     }
   }
@@ -294,6 +303,6 @@
     addLink: kind => { if (sky.modeRef?.() === 'play') link(kind); },
     get armed() { return armed; },
     get state() { return { chain, best, timer, level, airView, autoJump, autoJumps }; },
-    set autoJump(value) { autoJump = !!value; }, get autoJump() { return autoJump; } };
+    set autoJump(value) { autoJump = !!value; }, get autoJump() { return autoJump; }, get autoOn() { return autoOn(); }, get autoFresh() { return !c.onGround && z.t >= autoAt && z.t - autoAt < .3; } };
   document.body.dataset.skyFlowReady = 'true';
 })();

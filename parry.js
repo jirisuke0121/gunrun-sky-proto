@@ -499,6 +499,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     const now = ce();
     if (now - press > PARRY.fresh + 1e-6) return false;   // プログラムが入れたジャンプ
     const note = r => { setRes(r); return false; };
+    if (window.skyFlow?.autoFresh) { c.jumpBuf = 0; return note('autoJump'); }   // 12/22 かんたん操作の自動ジャンプの直後 0.3 s：同じ縁で人も押した分。空中の押しに数えない（flow-feel.js）
     if (press - prev2 < PARRY.lock || press - prev < PARRY.airGap - 1e-6) { stats.airMash = (stats.airMash || 0) + 1; return note('airMash'); }
     if (press < airWhiffUntil - 1e-6) { stats.airWhiff = (stats.airWhiff || 0) + 1; return note('airWhiff'); }
     if (gauge() < 1) { stats.airCool = (stats.airCool || 0) + 1; return note('airCool'); }

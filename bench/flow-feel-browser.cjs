@@ -40,7 +40,7 @@ try{
  }
  // ---- A ----
  for(const mode of['off','on']){
-  const {ctx,p,errors}=await open('index.html',mode==='on'?'&autoJump=1':'');
+  const {ctx,p,errors}=await open('index.html',mode==='on'?'&autoJump=1':'&autoJump=0');
   const all=await p.evaluate(()=>gapLinks()),every=Math.max(1,Math.ceil(all.length/Number(process.env.FLOW_FEEL_LINKS||70)));
   const links=all.sort((a,b)=>a.d-b.d||a.from[0]-b.from[0]||a.from[2]-b.from[2]).filter((_,i)=>i%every===0);const rows=[];summary.mapLinks=all.length;
   for(const L of links)rows.push(await p.evaluate(L=>runGap(L),L));
@@ -73,7 +73,7 @@ try{
  assert.ok(summary.on.landed>summary.off.landed&&summary.on.jumped>0,'trial crosses gaps that plain running does not: '+JSON.stringify(summary));
  assert.equal(summary.on.fell,0,'trial never jumps into a gap it cannot clear');
  // ---- D ----
- {const {ctx,p,errors}=await open('index.html','');
+ {const {ctx,p,errors}=await open('index.html','&autoJump=0');
   const all=await p.evaluate(()=>gapLinks());const L=all.filter(l=>l.d>=3.2&&l.d<=4.2).sort((a,b)=>a.from[0]-b.from[0]||a.from[2]-b.from[2])[0];assert.ok(L,'a 3.2-4.2 m jump link exists');
   const r=await p.evaluate(L=>{const g=__game,c=g.P,s=__skyInternals,out={};const chain=()=>skyFlow.state.chain,best=()=>skyFlow.state.best;
    const start=()=>place([L.from[0]-L.ux*3,L.from[1]+.001,L.from[2]-L.uz*3],Math.atan2(-L.ux,-L.uz));

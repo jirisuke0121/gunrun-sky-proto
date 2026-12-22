@@ -17,6 +17,16 @@ export function migrateJumpGunSettings(settings, storage) {
   return changed;
 }
 
+// 12/22 着地点を選んで飛ぶ（docs/ROOF_SLIDE_2026-12-22.md の 3 章）。Y8 の記録では、撃った約 22 回のうち 8〜9 回が町の外へ落ちていた：
+// 上へ 20・前へ 10 m/s 足すので約 28 m 先まで飛ぶのに、どこへ着くか分からなかった。拾った時点で、向いている方の着ける床に金の印を出し、撃つとそこへ飛ぶ。
+// 上への速さ（順位の固定設定）は同じ。前への速さだけを、その床に着く値（今までの上限 14 m/s 以下）にする。`?jumpAim=0` で前。
+export const JUMP_AIM = Object.freeze({ min: 7, max: 27, cone: .9, wide: 1.6, natural: 20, speed: 14, tries: 40, keep: .5 });
+export function launchTo(from, to, up, gravity) {
+  const root = up * up - 2 * gravity * (to.y - from.y); if (!(root > 0)) return null;
+  const T = (up + Math.sqrt(root)) / gravity, d = Math.hypot(to.x - from.x, to.z - from.z);
+  return { T, speed: d / T, d };
+}
+
 // Store the pickup separately; draw its movement weapon only for the launch.
 // The directly selected legacy weapon still rearms on landing.
 export function createJumpGun(game) {
@@ -24,6 +34,12 @@ export function createJumpGun(game) {
   try { if (migrateJumpGunSettings(U, localStorage)) { game.Ua(); game.nl(); } } catch {}
   const { Vector3, Mesh, Torus, Basic } = Geom;
   const material = new Basic({ color:0x7ceaff, transparent:true, opacity:0, depthWrite:false });
+  const aimOn = !/[?&]jumpAim=0(?:&|$)/.test(location.search);
+  let aim = null, aimAt = -1, flight = null;
+  // 緊急退避の印（free-hook.js）と同じ見せ方：物の向こうでも見える・金色（JUMP の色）。
+  const mark = new Geom.Group(), markMat = new Basic({ color:0xffc568, transparent:true, opacity:.95, depthTest:false, depthWrite:false, fog:false, toneMapped:false });
+  const markRing = new Mesh(new Torus(.95,.07,4,32),markMat), beam = new Mesh(new Geom.Box(.09,3.4,.09),markMat);
+  mark.name='Jump charge landing';markRing.rotation.x=Math.PI/2;beam.position.y=1.8;markRing.renderOrder=beam.renderOrder=20;mark.add(markRing,beam);mark.visible=false;ue.add(mark);
   const ring = new Mesh(new Torus(.20,.025,6,24),material);
   ring.rotation.x=-Math.PI/2;ring.visible=false;ue.add(ring);
   const pulsePoint=new Vector3();
@@ -35,6 +51,47 @@ export function createJumpGun(game) {
   button.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m8 15 8-9 8 9M16 6v19M7 25h18"/></svg><span class="skill-value">1</span><span class="skill-name">ジャンプ弾 <kbd>4</kbd></span>';
   const quantity=button.querySelector('.skill-value');let controlState='';
   const fireLabel=document.getElementById('tFire').textContent;
+  const upSpeed=()=>Number.isFinite(U.jumpGunUp)?Math.max(4,Math.min(JUMP_GUN.maxUp,U.jumpGunUp)):JUMP_GUN.up;
+  // 弧の途中で体がどこにも当たらないか（1/30 s おき。着く直前だけ足元の床を避ける）。
+  function arcClear(to,shot,up) {
+    const g=U.gravity,p=c.pos;
+    for(let t=1/30;t<shot.T;t+=1/30){const k=t/shot.T,y=p.y+up*t-.5*g*t*t;
+      if(!game.oe(p.x+(to.x-p.x)*k,(t>shot.T-.12?Math.max(y,to.y):y)+.05,p.z+(to.z-p.z)*k,c.r||.3,1.7))return false;}
+    return true;
+  }
+  // 着く床を選ぶ：向いている方（狭い扇 → 広い扇 → 町の縁で外を向いているときだけ後ろ）で、足場の中ほど（縁でない）・追手から離れた・遠いか高い所。前に選んだ所がまだ良ければ変えない（印がちらつかない）。
+  function chooseLanding() {
+    const nodes=window.__game?.NAV?.nodes,interior=window.skyRescue?.interior;if(!nodes||!aimOn)return null;
+    const p=c.pos,up=upSpeed(),moving=Math.hypot(c.vel.x,c.vel.z)>2,look=window.skyFollowCamera?.view?.yaw,yaw=moving?Math.atan2(-c.vel.x,-c.vel.z):Number.isFinite(look)?look:c.yaw;
+    const enemies=(game.Jt||[]).filter(n=>!n.dead&&!n.remove),list=[];
+    for(let id=0;id<nodes.length;id++){const n=nodes[id],dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,dz);
+      if(d<JUMP_AIM.min||d>JUMP_AIM.max||n.y<p.y-7||n.y>p.y+8.4||(interior&&!interior[id]))continue;
+      const off=Math.abs(Math.atan2(Math.sin(Math.atan2(-dx,-dz)-yaw),Math.cos(Math.atan2(-dx,-dz)-yaw)));
+      const shot=launchTo(p,n,up,U.gravity);if(!shot||shot.speed>JUMP_AIM.speed)continue;
+      let gap=14;for(const e of enemies)if(Math.abs(e.pos.y-n.y)<3)gap=Math.min(gap,Math.hypot(e.pos.x-n.x,e.pos.z-n.z));
+      const same=aim&&Math.hypot(aim.x-n.x,aim.y-n.y,aim.z-n.z)<.1;
+      list.push({n,shot,score:(off>JUMP_AIM.cone?-14:0)-(off>JUMP_AIM.wide?30:0)-off*7-Math.abs(d-JUMP_AIM.natural)*.35+(n.y-p.y)*.6+Math.min(gap,10)*.7+(gap<4?-9:0)+(same?3:0)});}
+    list.sort((a,b)=>b.score-a.score);
+    let last=null,tries=0,best=null;for(const q of list){if(best&&q.score<best.score)break;if(last&&Math.hypot(q.n.x-last.x,q.n.z-last.z)<1.2)continue;last=q.n;
+      if(arcClear(q.n,q.shot,up)){const hit={x:q.n.x,y:q.n.y,z:q.n.z,T:q.shot.T,speed:q.shot.speed};
+        // 今の目の高さから見えている床を先に（見えない所しか無ければ、一番良い所へ）
+        const ex=p.x,ey=p.y+1.9,ez=p.z,vx=hit.x-ex,vy=hit.y+.5-ey,vz=hit.z-ez,L=Math.hypot(vx,vy,vz);if(!game.raycast(ex,ey,ez,vx/L,vy/L,vz/L,L-.4))return hit;
+        if(!best){best={hit,score:q.score-7};tries=Math.max(tries,JUMP_AIM.tries-7);}}if(++tries>=JUMP_AIM.tries)break;}
+    return best?.hit||null;
+  }
+  // 飛んでいる間：何も入れないか、撃ったときのまま・だいたい着く方へ入れている間は、その床に着く速さを保つ。入れる向きを変えたら手を離す（自分で進路を変える）。
+  // edge-assist.js の空中の処理から毎歩呼ばれる。
+  function steerFlight(inputX,inputZ,magnitude) {
+    if(!flight)return false;
+    if(c.onGround||c.state!=='normal'||z.t<flight.t0-.01||z.t>flight.t0+4){flight=null;return false;}
+    const dx=flight.to.x-c.pos.x,dz=flight.to.z-c.pos.z,d=Math.hypot(dx,dz);
+    if(magnitude>.2&&!flight.input)flight.input=z.t-flight.t0<.2?[inputX,inputZ]:[dx/(d||1),dz/(d||1)];
+    if(magnitude>.2&&d>.6&&(inputX*dx+inputZ*dz)/d<JUMP_AIM.keep&&inputX*flight.input[0]+inputZ*flight.input[1]<JUMP_AIM.keep){flight=null;return false;}
+    const root=c.vel.y*c.vel.y+2*U.gravity*(c.pos.y-flight.to.y);if(root<=0){flight=null;return false;}
+    const left=(c.vel.y+Math.sqrt(root))/U.gravity;if(left<.03)return true;
+    const speed=Math.min(JUMP_AIM.speed,d/left);if(d>1e-3){c.vel.x=dx/d*speed;c.vel.z=dz/d*speed;}
+    return true;
+  }
   function stow() {
     const wasDrawn=!!savedWeapon;
     if(savedWeapon && (U.weapon|0)===12) {
@@ -91,7 +148,7 @@ export function createJumpGun(game) {
     return Math.abs(point.y-hit.b.maxY)<.045?point:null;
   }
   function reset() {
-    cancelPickup();spent=false;launchTime=-1;lastClock=0;ringLife=0;ring.visible=false;
+    cancelPickup();spent=false;launchTime=-1;lastClock=0;aim=flight=null;aimAt=-1;mark.visible=false;ringLife=0;ring.visible=false;
     if(window.__game?.stats)window.__game.stats.jumpGunLaunches=0;
     report('reset');
   }
@@ -123,6 +180,9 @@ export function createJumpGun(game) {
     c.vel.x+=forwardX*push;c.vel.z+=forwardZ*push;
     const speed=Math.hypot(c.vel.x,c.vel.z);
     if(speed>14){c.vel.x*=14/speed;c.vel.z*=14/speed;}
+    const to=window.skyGuidedMode||window.skyPracticeMode?null:(aim=chooseLanding());flight=null;
+    if(to){const d=Math.hypot(to.x-c.pos.x,to.z-c.pos.z)||1;c.vel.x=(to.x-c.pos.x)/d*to.speed;c.vel.z=(to.z-c.pos.z)/d*to.speed;c.vel.y=up;flight={to,t0:z.t};stats.jumpGunAimed=(stats.jumpGunAimed||0)+1;}
+    else if(aimOn&&!window.skyGuidedMode&&!window.skyPracticeMode){const v=Math.hypot(c.vel.x,c.vel.z);if(v>4){c.vel.x*=4/v;c.vel.z*=4/v;}} // 着ける床が 1 つも無い所では、ほぼ真上へ（自分で降りる所を選ぶ）
     c.shake=Math.max(c.shake||0,.22);
     pulsePoint.copy(point);pulsePoint.y+=.035;
     ring.position.copy(pulsePoint);ring.scale.setScalar(1);ring.visible=true;ringLife=.42;
@@ -130,7 +190,7 @@ export function createJumpGun(game) {
     stats.jumpGunLaunches=(stats.jumpGunLaunches||0)+1;
     if(savedWeapon)carried=false;
     game.rn('反動ジャンプ！ 空中で進路を調整');
-    report('launched',{point:point.toArray(),velocity:c.vel.toArray(),life:c.life,up,push});
+    report('launched',{to:to&&[to.x,to.y,to.z],point:point.toArray(),velocity:c.vel.toArray(),life:c.life,up,push});
     return {handled:true,suppressTracer:true};
   }
   function tick(dt) {
@@ -156,7 +216,15 @@ export function createJumpGun(game) {
         document.getElementById('tFire').hidden=false;
       }
     }
+    // 着地点の印（拾っている間だけ。0.15 s ごとに選び直す）
+    if(aimOn&&carried&&mode==='play'&&!z.over&&!window.skyGuidedMode&&!window.skyPracticeMode){
+      if(aimAt<0||z.t-aimAt>.15||z.t<aimAt){aimAt=z.t;aim=c.onGround&&canUse()?chooseLanding():null;
+        // 使いどき：着ける床があり、6 m 以内に追手がいる間だけ、ボタンが金色に脈を打つ（言葉は足さない）
+        const near=!!aim&&(game.Jt||[]).some(n=>!n.dead&&!n.remove&&Math.abs(n.pos.y-c.pos.y)<2&&Math.hypot(n.pos.x-c.pos.x,n.pos.z-c.pos.z)<6),urge=near?'now':'calm';if(button.dataset.urge!==urge)button.dataset.urge=urge;}
+    } else if(!flight){aim=null;aimAt=-1;}
+    const spot=flight?.to||(carried?aim:null);if(mark.visible!==!!spot)mark.visible=!!spot;
+    if(spot){mark.position.set(spot.x,spot.y+.07,spot.z);const k=1+.14*Math.sin(z.t*6);markRing.scale.set(k,k,1);}
     syncControl();
   }
-  return {fire,tick,blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
+  return {fire,tick,steerFlight,chooseLanding,get aim(){return aim;},get flight(){return flight;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
 }
