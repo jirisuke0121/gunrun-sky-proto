@@ -5,7 +5,7 @@
 // 袋小路の出口（12/08。A2 の東西の端・B3 の東の端の階段、A1 の南の階段、C1 の渡り板と段）：歩いて上の床へ上がれる・下りられる／段の上の人に追手が届く／?deadEnds=0 で無い。
 const path = require('node:path'), { spawn } = require('node:child_process');
 const { revealHomeControl } = require('./home-controls.cjs');
-const root = path.resolve(__dirname, '..'), PORT = 8811;
+const root = path.resolve(__dirname, '..'), PORT = +process.env.PORT || 8811;
 (async () => {
   const { chromium } = require('playwright');
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: root, stdio: 'ignore' });
@@ -59,10 +59,12 @@ const root = path.resolve(__dirname, '..'), PORT = 8811;
       const on = (p, y) => Math.abs(p.y - y) < .05 && p.ground;
       const links = [], east = (name, a, b, z, before) => links.push([`${name} z=${z} 手前${before}`, run([a.minX + .3, a.top, z], [1, 0], a.maxX - a.minX - .3, before, 1.6), p => on(p, b.top) && p.x > b.minX]);
       const west = (name, a, b, z, before) => links.push([`${name} z=${z} 手前${before}`, run([a.maxX - .3, a.top, z], [-1, 0], a.maxX - .3 - a.minX, before, 1.6), p => on(p, b.top) && p.x < b.maxX]);
+      // 12/23 中央屋上の鐘楼（roof-crown.js）：石段1 の南の端 0.35 m は張り出し（z −2 から）の下なので、北へは縁から 0.8 m 手前を出発点にする。南へは、石段1 に着いて（低い所へ落ちずに）そのまま鐘楼の床 11.4 m へよじ登ってもよい
+      const crownTop = window.SKY_ROOF_CROWN?.on ? 11.4 : null, onStep1 = p => p.minY > S1.top - .05 && p.z > S1.minZ && (on(p, S1.top) || crownTop !== null && on(p, crownTop));
       for (const before of [.05, .3, .8]) {
         for (const x of [S1.minX + .4, (S1.minX + S1.maxX) / 2, S1.maxX - .4]) {
-          links.push([`北の箱→石段1 x=${x} 手前${before}`, run([x, B.top, B.maxZ - 4.5], [0, 1], 4.5, before, 2), p => on(p, S1.top) && p.z > S1.minZ]);
-          links.push([`石段1→北の箱 x=${x} 手前${before}`, run([x, S1.top, S1.maxZ - .3], [0, -1], S1.maxZ - .3 - S1.minZ, before, 1.8), p => on(p, B.top) && p.z < B.maxZ]);
+          links.push([`北の箱→石段1 x=${x} 手前${before}`, run([x, B.top, B.maxZ - 4.5], [0, 1], 4.5, before, 2), onStep1]);
+          links.push([`石段1→北の箱 x=${x} 手前${before}`, run([x, S1.top, S1.maxZ - .8], [0, -1], S1.maxZ - .8 - S1.minZ, before, 1.8), p => on(p, B.top) && p.z < B.maxZ]);
         }
         for (const z of [S1.minZ + .4, (S1.minZ + S1.maxZ) / 2, S1.maxZ - .4]) {
           east('石段1→石段2', S1, S2, z, before); east('石段2→石段3', S2, S3, z, before); west('石段3→石段2', S3, S2, z, before); west('石段2→石段1', S2, S1, z, before);
