@@ -1,8 +1,11 @@
-1276 Khung cảnh (phụ)
-1277 Thị trấn thường ngày
-1278 Phố cảng
-1279 Rừng rậm
-1280 Neon
-1281 Chuyển sang khung cảnh này
-1282 Chỉ vẻ ngoài của Phố Cổ thay đổi. Chỗ đặt chân, zombie và bảng xếp hạng vẫn như cũ.
-1283 Trang sẽ tải lại. Nếu đang chơi, lượt chơi đó sẽ kết thúc.
+1276 Chọn 1 kỹ năng mang vào lượt sau
+1277 Chơi lại với kỹ năng này
+1278 Mục tiêu
+1279 Đạt 60 giây!
+1280 Đạt 90 giây!
+1281 Mục tiêu tiếp theo: 90 giây
+1282 Tiếp theo: thử 90 giây
+1283 Tiếp theo: trụ tới bình minh
+1284 Thử 60 giây ở mức Thường
+1285 Thử 90 giây ở mức Thường
+p115 Còn thiếu $2 giây để đạt $1 giây

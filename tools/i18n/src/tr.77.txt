@@ -1,8 +1,11 @@
-1276 Manzara (ek)
-1277 Her zamanki şehir
-1278 Liman kenti
-1279 Orman
-1280 Neon
-1281 Bu manzaraya geç
-1282 Yalnızca Eski Şehir'in görünümü değişir. Basamaklar, zombiler ve sıralama aynı kalır.
-1283 Sayfa yeniden yüklenir. Oynuyorsan o tur sona erer.
+1276 Sonraki tura götürmek için 1 yetenek seç
+1277 Bununla tekrar oyna
+1278 Hedef
+1279 60 sn tamam!
+1280 90 sn tamam!
+1281 Sonraki hedef: 90 sn
+1282 Şimdi 90 sn dene
+1283 Şimdi şafağa kadar dayan
+1284 Normal'de 60 sn dene
+1285 Normal'de 90 sn dene
+p115 $1 sn hedefine $2 sn kaldı

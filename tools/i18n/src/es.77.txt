@@ -1,8 +1,11 @@
-1276 Escenario (extra)
-1277 Ciudad de siempre
-1278 Ciudad portuaria
-1279 Selva
-1280 Neón
-1281 Cambiar a este escenario
-1282 Solo cambia el aspecto del Casco Antiguo. Los apoyos, los zombis y la clasificación siguen igual.
-1283 La página se recargará. Si estás jugando, esa partida termina.
+1276 Elige 1 habilidad para la próxima partida
+1277 Otra vez con esta
+1278 Objetivo
+1279 ¡60 s logrados!
+1280 ¡90 s logrados!
+1281 Próximo objetivo: 90 s
+1282 Ahora prueba 90 s
+1283 Ahora aguanta hasta el amanecer
+1284 Prueba 60 s en Normal
+1285 Prueba 90 s en Normal
+p115 Faltaron $2 s para llegar a $1 s

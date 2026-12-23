@@ -1,0 +1,8 @@
+1286 Cenário (extra)
+1287 Cidade de sempre
+1288 Cidade portuária
+1289 Selva
+1290 Neon
+1291 Mudar para este cenário
+1292 Só o visual da Cidade Velha muda. Apoios, zumbis e ranking continuam iguais.
+1293 A página será recarregada. Se você estiver jogando, a partida termina.

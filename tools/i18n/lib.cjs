@@ -31,6 +31,8 @@ const EXTRA_PATTERNS = [
   ["^衝撃！ (\\d+)体を吹き飛ばした$", "Shockwave! $1 zombies blasted away"],
   ["^衝撃玉は残り0個 · あと技(\\d+)回で1個補充$", "No Shockwaves · Complete $1 more parkour moves to refill one"],
   ["^ライフ (.+) 衝撃玉 (.+) 撃破 (.+)（落下 (.+)） ゾンビ (.+)$", "Life $1 · Shockwave $2 · Kills $3 (drops $4) · Zombies $5"],
+  // 2026-12-23 (night-steps.js): how far the run ended short of the 60 / 90 s goal on Normal. docs/FIRST_THREE_2026-12-23.md
+  ['^目標(\\d+)秒まで あと([\\d.]+)秒$', '$2 s short of $1 s'],
 ];
 
 function loadBase() {

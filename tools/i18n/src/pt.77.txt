@@ -1,8 +1,11 @@
-1276 Cenário (extra)
-1277 Cidade de sempre
-1278 Cidade portuária
-1279 Selva
-1280 Neon
-1281 Mudar para este cenário
-1282 Só o visual da Cidade Velha muda. Apoios, zumbis e ranking continuam iguais.
-1283 A página será recarregada. Se você estiver jogando, a partida termina.
+1276 Escolha 1 habilidade para levar à próxima
+1277 Jogar de novo com esta
+1278 Meta
+1279 60 s alcançados!
+1280 90 s alcançados!
+1281 Próxima meta: 90 s
+1282 Agora tente 90 s
+1283 Agora vá até o amanhecer
+1284 Tente 60 s no Normal
+1285 Tente 90 s no Normal
+p115 Faltaram $2 s para $1 s

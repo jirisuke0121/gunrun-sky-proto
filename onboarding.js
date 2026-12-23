@@ -210,10 +210,14 @@
   // 2026-11-14: the first visit starts with the 入門 course (canyon.html?learn=1), which ends in a real run
   // (index.html?learned=1). Ask for the nickname after that run's result instead (once; "あとで" skips it).
   document.addEventListener('sky-learned-result', () => {
-    const current = state();
-    if (current.phase !== 'complete' || current.namePrompted || savedName()) return;
-    saveState({ namePrompted: true });
-    setTimeout(() => { if (root.hidden) openDialog('name'); }, 1600);
+    const due = () => { const current = state(); return current.phase === 'complete' && !current.namePrompted && !savedName(); };
+    if (!due()) return;
+    // 12/23: not over the skill picker (1st result, first-gift.js) or the コツ cards (2nd): the next result asks instead.
+    // Whoever goes home first is asked by the name gate of the start button as before.
+    setTimeout(() => {
+      if (!due() || !root.hidden || window.__game?.mode !== 'over' || window.skyFirstGift?.visible || $('unityResultCard')?.dataset.tips === 'true') return;
+      saveState({ namePrompted: true }); openDialog('name');
+    }, 1600);
   });
 
   window.skyOnboarding = { first, open: openDialog, name: savedName, commitName,
