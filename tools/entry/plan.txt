@@ -1,13 +1,10 @@
-# 名前|難易度|走者|始め|終わり|URL|上書き（step-bot.cjs の --plan）。基準（案なし）
-base|normal|weak|0|16||
-base|normal|weak|16|32||
-base|normal|weak|32|48||
-base|normal|mid|0|16||
-base|normal|mid|16|32||
-base|normal|mid|32|48||
-base|easy|weak|0|16||
-base|easy|weak|16|32||
-base|easy|weak|32|48||
-base|easy|mid|0|16||
-base|easy|mid|16|32||
-base|easy|mid|32|48||
+# 名前|難易度|走者|始め|終わり|URL|上書き（step-bot.cjs の --plan）。下手な走者の合わせ込み 2 回め
+wA|easy|weak|0|12||stand:.42,move:2.2,think:1,noise:4,parry:.06
+wA|easy|weak|12|24||stand:.42,move:2.2,think:1,noise:4,parry:.06
+wA|normal|weak|0|16||stand:.42,move:2.2,think:1,noise:4,parry:.06
+wB|easy|weak|0|12||stand:.35,move:2.4,think:.9,noise:4,parry:.08
+wB|easy|weak|12|24||stand:.35,move:2.4,think:.9,noise:4,parry:.08
+wB|normal|weak|0|16||stand:.35,move:2.4,think:.9,noise:4,parry:.08
+wC|easy|weak|0|12||stand:.42,move:2.2,think:.6,noise:2.5,parry:.12
+wC|easy|weak|12|24||stand:.42,move:2.2,think:.6,noise:2.5,parry:.12
+wC|normal|weak|0|16||stand:.42,move:2.2,think:.6,noise:2.5,parry:.12
