@@ -74,8 +74,11 @@
     const N = G().NAV; if (net?.nav === N && net.count === N.E.length) return net;
     const n = N.nodes.length; return net = { nav: N, count: N.E.length, human: new Float64Array(n), zombie: new Float64Array(n), from: new Int32Array(n) };
   }
-  const push = (h, k, v) => { let i = h.length; h.push([k, v]); while (i) { const p = i - 1 >> 1; if (h[p][0] <= k) break; h[i] = h[p]; i = p; } h[i] = [k, v]; };
-  const pop = h => { const top = h[0], last = h.pop(); if (h.length) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= h.length) break; if (c + 1 < h.length && h[c + 1][0] < h[c][0]) c++; if (h[c][0] >= last[0]) break; h[i] = h[c]; i = c; } h[i] = last; } return top; };
+  // 二分木（配列は使い回す）。
+  let HK = new Float64Array(4096), HV = new Int32Array(4096), HN = 0;
+  function push(k, v) { if (HN === HK.length) { const a = new Float64Array(HN * 2), b = new Int32Array(HN * 2); a.set(HK); b.set(HV); HK = a; HV = b; }
+    let i = HN++; while (i) { const p = i - 1 >> 1; if (HK[p] <= k) break; HK[i] = HK[p]; HV[i] = HV[p]; i = p; } HK[i] = k; HV[i] = v; }
+  function drop() { const k = HK[--HN], v = HV[HN]; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= HN) break; if (c + 1 < HN && HK[c + 1] < HK[c]) c++; if (HK[c] >= k) break; HK[i] = HK[c]; HV[i] = HV[c]; i = c; } HK[i] = k; HV[i] = v; }
   // 初心者が、技なしで行ける辺だけ（歩く・よじ登る・またぐ・飛び降りる・すき間）。
   function humanCost(e) {
     if (e.kind === 0) return e.len / CFG.walk;
@@ -86,10 +89,10 @@
     return Infinity;
   }
   function flood(field, starts, limit, cost, ok) {
-    const N = G().NAV, now = G().time, h = []; field.fill(Infinity);
-    for (const [id, t] of starts) if (t < field[id]) { field[id] = t; push(h, t, id); }
-    while (h.length) { const [t, a] = pop(h); if (t > field[a] || t > limit) continue;
-      for (const id of N.out[a] || []) { const e = N.E[id]; if (e.jamT > now) continue; const u = t + cost(e); if (u < field[e.to] && (!ok || ok(e, u, a))) { field[e.to] = u; if (net.from && field === net.human) net.from[e.to] = id; push(h, u, e.to); } } }
+    const N = G().NAV, now = G().time, from = field === net.human ? net.from : null; field.fill(Infinity); HN = 0;
+    for (const [id, t] of starts) if (t < field[id]) { field[id] = t; push(t, id); }
+    while (HN) { const t = HK[0], a = HV[0]; drop(); if (t > field[a] || t > limit) continue; const out = N.out[a]; if (!out) continue;
+      for (let i = 0; i < out.length; i++) { const e = N.E[out[i]], u = t + cost(e); if (u >= field[e.to] || e.jamT > now || ok && !ok(e, u)) continue; field[e.to] = u; if (from) from[e.to] = out[i]; push(u, e.to); } }
   }
   function floorNear(x, z, y, up = .6, down = 1) {
     let top = null; for (const s of I().near(x - .05, z - .05, x + .05, z + .05)) if (!s.off && s.solid !== false && x > s.minX && x < s.maxX && z > s.minZ && z < s.maxZ && s.maxY <= y + up && s.maxY >= y - down && (top === null || s.maxY > top)) top = s.maxY;
@@ -100,6 +103,22 @@
     for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n, f = floorNear(x, z, y, .42, .45); if (f === null || !I().oe(x, f + .05, z, .42, 1.6)) return false; y = f; }
     return Math.abs(y - b.y) < .5;
   }
+  // 行き先の点 to までの道を、点の列にする。
+  function trace(S, N, at, to, c) {
+    const edges = []; for (let k = to; k !== at;) { const e = N.E[S.from[k]]; edges.unshift(e); k = e.from; }
+    // 点の列：歩く所はまっすぐに引き直し、跳ぶ・登る・降りる所は手前と先を残す。
+    const start = { x: c.pos.x, y: c.pos.y, z: c.pos.z }, raw = [start]; for (const e of edges) { const n = N.nodes[e.to]; raw.push({ x: n.x, y: n.y, z: n.z, kind: e.kind }); }
+    const pts = [start]; let i = 0;
+    while (i < raw.length - 1) { let j = i + 1; if (!raw[j].kind) while (j + 1 < raw.length && !raw[j + 1].kind && straight(pts[pts.length - 1], raw[j + 1])) j++; pts.push(raw[j]); i = j; }
+    return { pts, goal: raw[raw.length - 1] };
+  }
+  // カメラから見えるか（画面の中で、間に壁や床が無い）。
+  function seen3(f) {
+    const cam = I().Se, v = new (I().Geom.Vector3)(f.x, f.y + .5, f.z).project(cam); if (v.z >= 1 || Math.abs(v.x) > .92 || Math.abs(v.y) > .92) return false;
+    const a = cam.position, d = Math.hypot(f.x - a.x, f.y + .5 - a.y, f.z - a.z), n = Math.ceil(d / .4);
+    for (let i = 1; i < n; i++) { const t = i / n, x = a.x + (f.x - a.x) * t, y = a.y + (f.y + .5 - a.y) * t, z = a.z + (f.z - a.z) * t; for (const s of I().near(x, z, x, z)) if (!s.off && s.solid !== false && x > s.minX && x < s.maxX && y > s.minY && y < s.maxY && z > s.minZ && z < s.maxZ) return false; }
+    return true;
+  }
   function findRoute() {
     const g = G(), c = g.P, S = graph(), N = g.NAV, at = g.nodeAt(c.pos.x, c.pos.y + .1, c.pos.z); if (!(at >= 0)) return null;
     const speed = Math.max(3, root.skyChallenge.speed(1, 5)), zs = g.zombies.filter(e => alive(e) && !(e.fall));
@@ -107,21 +126,18 @@
     const cam = I().Se.getWorldDirection(new (I().Geom.Vector3)()), fl = Math.hypot(cam.x, cam.z) || 1;
     for (const margin of [CFG.margin, -.6]) {   // 囲まれているときは、すれ違いぎりぎりの道まで見る
       flood(S.human, [[at, 0]], CFG.horizon, humanCost, (e, t) => S.zombie[e.to] > t + margin && root.skyIndoorAccess?.allows?.(N.nodes[e.to]) !== false);
-      let best = -1, bestS = -1e9; const list = [];
-      for (let i = 0; i < N.nodes.length; i++) if (S.human[i] > 1.4 && S.human[i] <= CFG.horizon) list.push(i);
-      for (const i of list) {
-        const n = N.nodes[i], t = S.human[i], dx = n.x - c.pos.x, dz = n.z - c.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 4) continue;
+      const cand = [];
+      for (let i = 0; i < N.nodes.length; i++) { const t = S.human[i]; if (!(t > 1.4 && t <= CFG.horizon)) continue;
+        const n = N.nodes[i], dx = n.x - c.pos.x, dz = n.z - c.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 4) continue;
         const front = (dx * cam.x + dz * cam.z) / d / fl; let kinks = 0, k = i; for (let q = 0; q < 60 && k !== at; q++) { const e = N.E[S.from[k]]; if (e.kind) kinks++; k = e.from; }
         let s = Math.min(S.zombie[i] - t, 6) + t * .55 + front * 2.6 - Math.max(0, kinks - 2) * .5 + Math.min(kinks, 1) * .5; if (route && Math.hypot(n.x - route.goal.x, n.z - route.goal.z) < 3) s += 1.2;
-        if (s > bestS) { bestS = s; best = i; }
-      }
-      if (best < 0) continue;
-      const edges = []; for (let k = best; k !== at;) { const e = N.E[S.from[k]]; edges.unshift(e); k = e.from; }
-      // 点の列：歩く所はまっすぐに引き直し、跳ぶ・登る・降りる所は手前と先を残す。
-      const start = { x: c.pos.x, y: c.pos.y, z: c.pos.z }, raw = [start]; for (const e of edges) { const n = N.nodes[e.to]; raw.push({ x: n.x, y: n.y, z: n.z, kind: e.kind }); }
-      const pts = [start]; let i = 0;
-      while (i < raw.length - 1) { let j = i + 1; if (!raw[j].kind) while (j + 1 < raw.length && !raw[j + 1].kind && straight(pts[pts.length - 1], raw[j + 1])) j++; pts.push(raw[j]); i = j; }
-      return { pts, goal: raw[raw.length - 1], margin: S.zombie[best] - S.human[best] };
+        cand.push([s, i]); }
+      if (!cand.length) continue; cand.sort((a, b) => b[0] - a[0]);
+      // 点のよい順に、離れた行き先を 6 つまで。その中で、光る足場が画面に見えている道を好む（角や縁の向こうの道は、光らせても見えない）。
+      let best = null; const picked = [];
+      for (const [s, i] of cand) { if (picked.length >= 6) break; const n = N.nodes[i]; if (picked.some(q => Math.hypot(q.x - n.x, q.z - n.z) < 3)) continue; picked.push(n);
+        const r = trace(S, N, at, i, c), line = sample(r.pts); const clear = line.feet.slice(0, 2).filter(seen3).length; r.line = line; r.hidden = !clear; r.score = s + 2.2 * clear; r.margin = S.zombie[i] - S.human[i]; if (!best || r.score > best.score) best = r; }
+      return best;
     }
     return null;
   }
@@ -164,12 +180,14 @@
       quad([a.x, a.y, a.z, p], [a.x + sx, a.y, a.z + sz, 0], [b.x + sx, b.y, b.z + sz, 0], [b.x, b.y, b.z, q]);
     }
     feet.forEach((f, i) => {
-      const beat = .72 + .28 * Math.cos((time * 1.2 - i * .33) * Math.PI * 2), k = fade * beat * [1, .8, .6][i], R = .85, N = 20, H = 1.5;
+      const beat = .72 + .28 * Math.cos((time * 1.2 - i * .33) * Math.PI * 2), k = fade * beat * [1, .8, .6][i], R = .85, N = 20, up = G().P.pos.y - f.y, tall = up > 1.2 ? up + .6 : 0;
       for (let j = 0; j < N; j++) { const t0 = j / N * Math.PI * 2, t1 = (j + 1) / N * Math.PI * 2, c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1), r = R * .72;
         const P = (c, s, q, y, a) => [f.x + c * q, f.y + y, f.z + s * q, a];
         tri([f.x, f.y, f.z, .5 * k], P(c0, s0, r, 0, .5 * k), P(c1, s1, r, 0, .5 * k));
         quad(P(c0, s0, r, 0, .5 * k), P(c0, s0, R, 0, k), P(c1, s1, R, 0, k), P(c1, s1, r, 0, .5 * k));
-        quad(P(c0, s0, R, 0, .5 * k), P(c1, s1, R, 0, .5 * k), P(c1, s1, R, H, 0), P(c0, s0, R, H, 0)); }   // 低い光の壁：横から見ても、段の上にあっても見える
+        quad(P(c0, s0, R, 0, .5 * k), P(c1, s1, R, 0, .5 * k), P(c1, s1, R, 1.5, 0), P(c0, s0, R, 1.5, 0));   // 低い光の壁：横から見ても、段の上にあっても見える
+        if (tall > 0 && j % 2 === 0) { const c2 = Math.cos(t0 + Math.PI / 5), s2 = Math.sin(t0 + Math.PI / 5);   // 下の足場：細い光の柱を、立っている所の目の高さまで（縁や屋根に隠れて見えないため）
+          quad(P(c0, s0, .3, 0, .4 * k), P(c2, s2, .3, 0, .4 * k), P(c2, s2, .3, tall, .4 * k), P(c0, s0, .3, tall, .4 * k)); quad(P(c0, s0, .3, tall, .4 * k), P(c2, s2, .3, tall, .4 * k), P(c2, s2, .3, tall + 1.4, 0), P(c0, s0, .3, tall + 1.4, 0)); } }
     });
     mesh.geometry.attributes.position.needsUpdate = mesh.geometry.attributes.color.needsUpdate = true; mesh.geometry.setDrawRange(0, count);
   }
@@ -184,7 +202,7 @@
     if (!want && free && !root.skyBite?.locked && (still > CFG.still || threat < CFG.near && speed < CFG.nearSpeed)) { want = true; moved = 0; nextAt = 0; stats.shown++; }
     if (want && running > CFG.leave && moved > CFG.minRun && threat > CFG.clear) want = false;
     if (!want) return; stats.glowSeconds += dt;
-    if (free && t >= nextAt) { nextAt = t + CFG.refresh; const r = findRoute(); if (r) { route = r; line = sample(r.pts); } else if (!route) line = null; }
+    if (free && t >= nextAt) { nextAt = t + (threat < 12 || !route ? CFG.refresh : CFG.refresh * 2); const r = findRoute(); if (r) { route = r; line = r.line; } else if (!route) line = null; }
   }
   // 本編の 1 歩ごと（camp-rush.js の step の先頭から）。
   function step() {
@@ -198,12 +216,12 @@
     const live = g.mode === 'play' && !g.GAME.over; if (!live && g.mode !== 'pause') { fade = 0; want = false; }
     marker(); paint(live ? dt : 0, now / 1000);
   }
-  // 道の始まりが画面の外（後ろ・真横）のとき、その側の縁に金の矢印を 1 つ。
+  // 道の始まりが画面の外（後ろ・真横）か、光る足場が角や縁に隠れて見えないとき、その側の縁に金の矢印を 1 つ。
   let arrow = null, side = '';
   function pointer(on) {
     let next = '';
     if (on) { const cam = I().Se, f = cam.getWorldDirection(new (I().Geom.Vector3)()), p = line.out.find(q => q.s >= 3.5) || line.out[line.out.length - 1], dx = p.x - cam.position.x, dz = p.z - cam.position.z;
-      const ahead = dx * f.x + dz * f.z, right = dz * f.x - dx * f.z, v = new (I().Geom.Vector3)(p.x, p.y, p.z).project(cam); if (ahead < .5 || Math.abs(v.x) > .95) next = right > 0 ? 'right' : 'left'; }
+      const ahead = dx * f.x + dz * f.z, right = dz * f.x - dx * f.z, v = new (I().Geom.Vector3)(p.x, p.y, p.z).project(cam); if (ahead < .5 || Math.abs(v.x) > .95 || route?.hidden && Math.abs(right) > ahead * .2) next = right > 0 ? 'right' : 'left'; }
     if (next === side) return; side = next;
     if (!arrow) { arrow = document.createElement('div'); arrow.id = 'easyHelpArrow'; arrow.setAttribute('aria-hidden', 'true'); arrow.innerHTML = '<svg viewBox="0 0 24 32"><path d="M6 3 19 16 6 29"/></svg><svg viewBox="0 0 24 32"><path d="M6 3 19 16 6 29"/></svg>';
       const css = document.createElement('style'); css.textContent = '#easyHelpArrow{position:absolute;z-index:7;top:46%;display:flex;gap:0;pointer-events:none}#easyHelpArrow[hidden]{display:none}#easyHelpArrow svg{width:26px;height:36px;fill:none;stroke:#ffc23d;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #1a1030);animation:easyHelpArrow .9s infinite}#easyHelpArrow svg+svg{margin-left:-8px;animation-delay:.18s}#easyHelpArrow[data-side=right]{right:calc(64px + env(safe-area-inset-right))}#easyHelpArrow[data-side=left]{left:calc(64px + env(safe-area-inset-left));transform:scaleX(-1)}@keyframes easyHelpArrow{0%,100%{opacity:.35}40%{opacity:1}}@media(prefers-reduced-motion:reduce){#easyHelpArrow svg{animation:none}}';

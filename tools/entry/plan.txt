@@ -29,3 +29,4 @@ glow50|normal|weak|32|48|&help=glow|follow:.5
 glow100|normal|weak|0|16|&help=glow|follow:1
 glow100|normal|weak|16|32|&help=glow|follow:1
 glow100|normal|weak|32|48|&help=glow|follow:1
+# 2 回め：光る道を見えやすい向きに選び直した版
