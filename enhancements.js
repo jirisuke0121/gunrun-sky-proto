@@ -21,7 +21,7 @@ import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapo
 import { createUnityExplosionFx } from './unity-explosion-fx.js?v=20261124-blast-v12';
 import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261211-sniper-v1';
 import { createJumpPickups } from './jump-pickups.js?v=20261223-jump';
-import { createWeaponDrops } from './weapon-drops.js?v=20261222-opening-v1';
+import { createWeaponDrops } from './weapon-drops.js?v=20261223-extra-v1';
 import { createDash } from './dash-boost.js?v=20261210-climb-cam-v1';
 import { mergeStaticMaterialGroups } from './world-batching.js?v=20261221-coplanar-v1';
 import { installWallReadability } from './wall-readability.js?v=20261106-south-v1';
@@ -964,7 +964,7 @@ window.__skyGhost = window.skyReplay;
     plaster: [0x90998f,0x96998d,0x8d9791,0x9b9c8e].map(color=>new Standard({color,roughness:1})),
     tile: new Standard({ color: 0xffffff, map: tileTex, roughness: 0.85 }),
     window: new Standard({ color: 0x1f1a16, roughness: 0.6 }),
-    wood: new Standard({ color: 0x5a4130, roughness: 0.9 }),
+    wood: new Standard({ color: window.skyWorld?.trim ?? 0x5a4130, roughness: 0.9 }),
     shutter: [0x2f5d6b, 0x6b3a2a, 0x4e5f34].map((color) => new Standard({ color, roughness: 0.85 })),
     red: new Standard({ color: 0x9a3328, roughness: 0.95, side: 2 }),     // ?awnings=old only
     ochre: new Standard({ color: 0xc28f45, roughness: 0.95, side: 2 }),   // ?awnings=old only

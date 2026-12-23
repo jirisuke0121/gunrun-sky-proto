@@ -39,7 +39,7 @@
       glow: 0xffc890, skyline: [0xb48e9f, 0xd2a8ac],
     },
   };
-  const mood = MOODS[name] || null;
+  const mood = name === 'dawn' && window.skyWorld?.mood ? { ...MOODS.dawn, ...window.skyWorld.mood } : MOODS[name] || null; // town-worlds.js（?world=）は朝の色だけ差し替える
   window.skyMoodName = mood ? name : 'noon';
   window.skyMood = mood;
   if (!mood) return;

@@ -1274,6 +1274,14 @@
 1273	このブラウザでは3D画面を表示できません	This browser can't show 3D graphics
 1274	ブラウザの設定で「ハードウェアアクセラレーション」をオンにして、ブラウザを開き直してください。	Turn on hardware acceleration in your browser settings, then restart the browser.
 1275	直らないときは、別のブラウザか別の端末で開いてください。	If that doesn't help, try another browser or device.
+1276	景色（おまけ）	Scenery (bonus)
+1277	いつもの町	Usual town
+1278	港町	Port town
+1279	密林	Jungle
+1280	ネオン	Neon
+1281	この景色に切り替える	Switch to this scenery
+1282	旧市街の見た目だけが変わります。足場・ゾンビ・ランキングは同じです。	Only the look of the Old Town changes. Footholds, zombies and rankings stay the same.
+1283	画面を読み込み直します。プレイ中なら、そのプレイは終わります。	The page will reload. If you are playing, that run ends.
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

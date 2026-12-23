@@ -636,3 +636,11 @@ W で進む・A D で曲がる	W to run, A D to turn
 このブラウザでは3D画面を表示できません	This browser can't show 3D graphics
 ブラウザの設定で「ハードウェアアクセラレーション」をオンにして、ブラウザを開き直してください。	Turn on hardware acceleration in your browser settings, then restart the browser.
 直らないときは、別のブラウザか別の端末で開いてください。	If that doesn't help, try another browser or device.
+景色（おまけ）	Scenery (bonus)
+いつもの町	Usual town
+港町	Port town
+密林	Jungle
+ネオン	Neon
+この景色に切り替える	Switch to this scenery
+旧市街の見た目だけが変わります。足場・ゾンビ・ランキングは同じです。	Only the look of the Old Town changes. Footholds, zombies and rankings stay the same.
+画面を読み込み直します。プレイ中なら、そのプレイは終わります。	The page will reload. If you are playing, that run ends.

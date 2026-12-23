@@ -16,7 +16,7 @@
   const query = new URLSearchParams(location.search).get('outline');
   if (query === '0') { window.skyInkOutline = { enabled: false, reason: 'query' }; return; }
   const NAMES = new Set(['Merged static world', 'Merged static material groups']);
-  const INK = 0x2b2220, BACK_SIDE = 1, WIDTH = 1.7, CLEARANCE = .4;
+  const INK = window.skyWorld?.ink ?? 0x2b2220, BACK_SIDE = 1, WIDTH = 1.7, CLEARANCE = .4;
 
   function build(game) {
     const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom, scene = game.ue;

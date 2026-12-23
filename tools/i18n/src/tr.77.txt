@@ -1,0 +1,8 @@
+1276 Manzara (ek)
+1277 Her zamanki şehir
+1278 Liman kenti
+1279 Orman
+1280 Neon
+1281 Bu manzaraya geç
+1282 Yalnızca Eski Şehir'in görünümü değişir. Basamaklar, zombiler ve sıralama aynı kalır.
+1283 Sayfa yeniden yüklenir. Oynuyorsan o tur sona erer.
