@@ -7,10 +7,11 @@
 // ?eaveLights=0 で外す。一番軽い描画品質では出さない。
 (() => {
   const params = new URLSearchParams(location.search);
-  if (params.get('eaveLights') === '0' || params.get('dawn') === '0' || params.get('clock') === '0') return;
   const MAX = 44, APART = 4.6, FLAME = [1, .8, .5], GLOW = [1, .47, .2], IRON = [.075, .07, .085];
   const hash = (x, z) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(z | 0, 668265263)) ^ 0x51ab3f27; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  function sites(game) {
+  window.skyWallSites = sites; // 壁に飾りを付けてよい所（town-worlds.js も使う）
+  if (params.get('eaveLights') === '0' || params.get('dawn') === '0' || params.get('clock') === '0' || window.skyWorld?.eaveLights === false) return;
+  function sites(game, max = MAX, apart = APART) {
     const out = [], G = window.__game, ray = (x, y, z, dx, dy, dz, l) => game.raycast(x, y, z, dx, dy, dz, l), bars = window.skySwing?.course?.bars || [], pads = window.skyJumpPads?.pads || [], barrels = window.skyBlastBarrels?.barrels || [], runs = window.__skyWallRunRoutes || [];
     const quiet = (x, y, z) => !(G.HOOKS || []).some(h => Math.hypot(h[0] - x, h[1] - y, h[2] - z) < 3) && !(G.LADDERS || []).some(l => Math.hypot(l.x - x, l.z - z) < 2)
       && !bars.some(b => Math.hypot(b.at[0] - x, b.at[2] - z) < 3.2) && !pads.some(p => Math.hypot(p.at[0] - x, p.at[2] - z) < 2.4) && !barrels.some(b => Math.hypot(b.x - x, b.z - z) < 2.4)
@@ -34,7 +35,7 @@
       }
     }
     out.sort((a, b) => a.score - b.score); const picked = [];
-    for (const p of out) { if (picked.length >= MAX) break; if (!picked.some(q => Math.hypot(q.x - p.x, q.z - p.z, (q.y - p.y) * .6) < APART)) picked.push(p); }
+    for (const p of out) { if (picked.length >= max) break; if (!picked.some(q => Math.hypot(q.x - p.x, q.z - p.z, (q.y - p.y) * .6) < apart)) picked.push(p); }
     return picked;
   }
   function build(game) {

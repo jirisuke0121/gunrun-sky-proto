@@ -37,6 +37,7 @@
 
   function build(game, mood) {
     const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom;
+    if (window.skyWorld?.far) return buildWorld(game, mood); // town-worlds.js（?world=）：雲海と城の代わりに、その案の遠景を 1 メッシュで描く
     const lin = hex => { const c = new Basic({ color: hex }).color; return [c.r, c.g, c.b]; }; // hex -> working colour space
     const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
     const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
@@ -315,6 +316,22 @@
     window.skyFarScenery = { mesh, lights, lightCount: lpos.length / 9 / 10, triangles: pos.length / 9, villages: villageAt.length, houses, trees, ridges: ridges.length, hidden, gap: GAP, cloudY: CLOUD_Y, far: FAR, peak: [peakX, PEAK_Y, peakZ] };
     document.body.dataset.skyFarScenery = 'on';
     window.skyDawnClock?.refresh?.(); // if the clock started first, let it tint the land and set the lights now
+  }
+
+  function buildWorld(game, mood) {
+    const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom, made = window.skyWorld.far(game, mood, { CX, CZ, CLOUD_Y, FAR, noise, hash, step });
+    const put = (name, positions, colours, size, options) => {
+      const geometry = new BufferGeometry(); geometry.setAttribute('position', new Float32Attribute(new Float32Array(positions), 3)); geometry.setAttribute('color', new Float32Attribute(new Float32Array(colours), size));
+      const material = new Basic({ vertexColors: true, fog: false, ...options }); material.side = 2;
+      const mesh = new Mesh(geometry, material); mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; game.ue.add(mesh); return mesh;
+    };
+    const mesh = put('Far scenery', made.pos, made.col, 3, {});
+    let lights = null; if (made.lpos.length && params.get('farLights') !== '0') { lights = put('Far lights', made.lpos, made.lcol, 4, { transparent: true, depthWrite: false }); lights.material.forceSinglePass = true; lights.material.opacity = 0; lights.renderOrder = 1; lights.visible = false; }
+    let hidden = 0; // 宙に浮いた古い丸屋根（enhancements.js）は、どの案でも隠す
+    game.ue.traverse(o => { if (!o.isMesh || o === mesh || !o.geometry) return; const hex = o.material?.color?.getHex?.(); if (hex !== 0xd9bf94 && hex !== 0xc9a46a) return;
+      o.geometry.computeBoundingSphere(); const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld); if (Math.hypot(c.x - CX, c.z - CZ) > 110 && o.geometry.boundingSphere.radius < 60) { o.visible = false; hidden++; } });
+    window.skyFarScenery = { mesh, lights, lightCount: made.lpos.length / 9, triangles: made.pos.length / 9, hidden, gap: GAP, cloudY: CLOUD_Y, far: FAR, world: window.skyWorld.id };
+    document.body.dataset.skyFarScenery = 'on'; window.skyDawnClock?.refresh?.();
   }
 
   let tries = 0;

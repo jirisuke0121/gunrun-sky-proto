@@ -1,0 +1,8 @@
+1286 Khung cảnh (phụ)
+1287 Thị trấn thường ngày
+1288 Phố cảng
+1289 Rừng rậm
+1290 Neon
+1291 Chuyển sang khung cảnh này
+1292 Chỉ vẻ ngoài của Phố Cổ thay đổi. Chỗ đặt chân, zombie và bảng xếp hạng vẫn như cũ.
+1293 Trang sẽ tải lại. Nếu đang chơi, lượt chơi đó sẽ kết thúc.

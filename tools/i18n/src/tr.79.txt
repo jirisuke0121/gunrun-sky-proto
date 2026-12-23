@@ -1,0 +1,8 @@
+1294 Şafak Çanı Tapınağı dene (Kolay)
+1295 Şafak Çanı Tapınağı dene (Normal)
+1296 Şafak Çanı Tapınağı dene (Zor)
+1297 Şafak Çanı Tapınağı dene (Aşırı)
+1298 Eski Şehir dene (Kolay)
+1299 Eski Şehir dene (Normal)
+1300 Eski Şehir dene (Zor)
+1301 Eski Şehir dene (Aşırı)

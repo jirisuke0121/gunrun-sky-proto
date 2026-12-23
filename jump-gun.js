@@ -27,6 +27,11 @@ export function launchTo(from, to, up, gravity) {
   return { T, speed: d / T, d };
 }
 
+// 12/23 町の外へ落ちない（docs/JUMP_KEEP_2026-12-23.md）。着く所は選ばない・印も出さない：向けた方へ飛ぶのは同じで、そのままだと町の外へ落ちるときだけ、
+// 前への速さを「町の床に着く一番速い値」まで縮める。空中で入れた向きが町の外へ出る分は効かない（町へ戻る向き・町の中で曲がるのは自由）。
+// 先読みは本編の空中の動き（重力・入力の加速・壁に当たった後の滑り落ち）と同じ式。上への速さは変えない。入門・練習場では働かない。`?jumpKeep=0` で前（RULE）。
+export const JUMP_KEEP = Object.freeze({ step: 1 / 30, seconds: 4.5, scan: .5, plain: .02, lip: .1, steady: .25, inset: .45, below: .6, again: .1, turns: 8 });
+
 // Store the pickup separately; draw its movement weapon only for the launch.
 // The directly selected legacy weapon still rearms on landing.
 export function createJumpGun(game) {
@@ -81,8 +86,8 @@ export function createJumpGun(game) {
   }
   // 飛んでいる間：何も入れないか、撃ったときのまま・だいたい着く方へ入れている間は、その床に着く速さを保つ。入れる向きを変えたら手を離す（自分で進路を変える）。
   // edge-assist.js の空中の処理から毎歩呼ばれる。
-  function steerFlight(inputX,inputZ,magnitude) {
-    if(!flight)return false;
+  function steerFlight(inputX,inputZ,magnitude,cap,dt) {
+    if(!flight)return keepInTown(inputX,inputZ,magnitude,cap,dt);
     if(c.onGround||c.state!=='normal'||z.t<flight.t0-.01||z.t>flight.t0+4){flight=null;return false;}
     const dx=flight.to.x-c.pos.x,dz=flight.to.z-c.pos.z,d=Math.hypot(dx,dz);
     if(magnitude>.2&&!flight.input)flight.input=z.t-flight.t0<.2?[inputX,inputZ]:[dx/(d||1),dz/(d||1)];
@@ -91,6 +96,74 @@ export function createJumpGun(game) {
     const left=(c.vel.y+Math.sqrt(root))/U.gravity;if(left<.03)return true;
     const speed=Math.min(JUMP_AIM.speed,d/left);if(d>1e-3){c.vel.x=dx/d*speed;c.vel.z=dz/d*speed;}
     return true;
+  }
+  const keepOn = !/[?&]jumpKeep=0(?:&|$)/.test(location.search);
+  let keep = null, lowest = null;
+  const townFloor = () => {
+    if (lowest === null) { lowest = Infinity; for (const n of window.__game?.NAV?.nodes || []) if (n.y < lowest) lowest = n.y; if (!Number.isFinite(lowest)) { lowest = null; return 0; } }
+    return lowest;
+  };
+  // いまの体の位置から、速さ (vx, vz) で入力 (ix, iz) を入れ続けたとき、町の床に着くか。
+  // lip＝足場の角から体がどれだけ内側に入れば「着く」と数えるか（角にかすっただけの着地は、わずかなずれで外れるので数えない）。
+  function lands(vx, vz, lip, ix = 0, iz = 0, cap = 0) {
+    const r = c.r || .3, h = c.h || 1.75, dt = JUMP_KEEP.step, bottom = townFloor() - JUMP_KEEP.below;
+    let x = c.pos.x, y = c.pos.y, z0 = c.pos.z, vy = c.vel.y;
+    const hit = (px, py, pz, rr) => { for (const b of game.near(px - r, pz - r, px + r, pz + r)) if (!b.off && px - rr < b.maxX && px + rr > b.minX && py < b.maxY && py + h > b.minY && pz - rr < b.maxZ && pz + rr > b.minZ) return b; return null; };
+    for (let t = 0; t < JUMP_KEEP.seconds; t += dt) {
+      if (ix || iz) {
+        const p = Math.hypot(vx, vz), v = Math.max(cap, p), w = Math.min(U.airAccel * dt, Math.max(0, v - (vx * ix + vz * iz)));
+        vx += ix * w; vz += iz * w; const now = Math.hypot(vx, vz); if (now > v) { vx *= v / now; vz *= v / now; }
+      }
+      const ny = y + Math.max(vy - U.gravity * dt * .625, -40) * dt, // 本編は 1/120 秒ずつ進むので、その 4 歩ぶん
+        next = Math.max(vy - U.gravity * dt, -40),
+        block = hit(x, ny, z0, r);
+      if (block) {
+        if (next < 0) return block.maxY > bottom && !!hit(x, ny, z0, r - lip);
+        vy = 0;
+      } else { y = ny; vy = next; }
+      if (y < bottom) return false;
+      if (hit(x + vx * dt, y, z0, r)) vx = 0; else x += vx * dt;
+      if (hit(x, y, z0 + vz * dt, r)) vz = 0; else z0 += vz * dt;
+    }
+    return false;
+  }
+  // 同じ向きのまま、町の床に着く一番速い値（無ければ null）。
+  function shorten(vx, vz) {
+    const v = Math.hypot(vx, vz); if (v < 1e-3) return null;
+    for (const lip of [JUMP_KEEP.inset, JUMP_KEEP.lip]) {
+      for (let s = v - JUMP_KEEP.scan; s > 0; s -= JUMP_KEEP.scan) if (lands(vx / v * s, vz / v * s, lip)) return [vx / v * s, vz / v * s];
+      if (lands(0, 0, lip)) return [0, 0];
+    }
+    return null;
+  }
+  function startKeep() {
+    keep = null; if (!keepOn || aimOn || window.skyGuidedMode || window.skyPracticeMode || !game.near) return;
+    keep = { t0: z.t, vx: c.vel.x, vz: c.vel.z, ix: 0, iz: 0, next: 0, ok: true, trimmed: false };
+    if (lands(c.vel.x, c.vel.z, JUMP_KEEP.plain)) return;
+    const to = shorten(c.vel.x, c.vel.z); if (!to) return;
+    c.vel.x = keep.vx = to[0]; c.vel.z = keep.vz = to[1]; keep.trimmed = true;
+  }
+  // 飛んでいる間、edge-assist.js の空中の処理から毎歩（入力の加速の後・移動の前）呼ばれる。直したランでは true（着地の補助は重ねない）。
+  function keepInTown(inputX, inputZ, magnitude, cap, dt) {
+    if (!keep) return false;
+    if (c.onGround || c.state !== 'normal' || z.t < keep.t0 - .01 || z.t > keep.t0 + 6) { keep = null; return false; }
+    const held = magnitude > 0, ix = held ? inputX : 0, iz = held ? inputZ : 0, limit = cap > 0 ? cap : U.sprintSpeed, change = U.airAccel * dt;
+    const jolt = Math.hypot(c.vel.x - keep.vx, c.vel.z - keep.vz) > change * 1.3 + .05; // 壁に当たった・別の仕掛けで速さが変わった
+    if (keep.ok && !jolt && z.t < keep.next && ix * keep.ix + iz * keep.iz > .999 * (held ? 1 : 0) && held === !!(keep.ix || keep.iz)) { keep.vx = c.vel.x; keep.vz = c.vel.z; return keep.trimmed; }
+    keep.next = z.t + JUMP_KEEP.again; keep.ix = ix; keep.iz = iz; keep.ok = lands(c.vel.x, c.vel.z, held ? JUMP_KEEP.steady : JUMP_KEEP.plain, ix, iz, limit);
+    if (!keep.ok) {
+      const bx = jolt ? c.vel.x : keep.vx, bz = jolt ? c.vel.z : keep.vz;
+      if (held && lands(bx, bz, JUMP_KEEP.plain)) { c.vel.x = bx; c.vel.z = bz; keep.trimmed = true; } // 町の外へ出る分の入力だけ効かせない
+      else {
+        // 惰性でも外へ出る（壁に当たった後など）：人の空中の操作と同じ強さで、町へ戻れる向きへ寄せる。無ければ同じ向きのまま縮める。
+        let best = null;
+        for (let k = 0; k < JUMP_KEEP.turns && !best; k++) { const a = Math.atan2(-bz, -bx) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2 * Math.PI / JUMP_KEEP.turns, dx = Math.cos(a), dz = Math.sin(a); if (lands(bx, bz, JUMP_KEEP.steady, dx, dz, limit)) best = [bx + dx * change, bz + dz * change]; }
+        best ||= shorten(bx, bz);
+        if (best) { c.vel.x = best[0]; c.vel.z = best[1]; keep.trimmed = true; }
+      }
+    }
+    keep.vx = c.vel.x; keep.vz = c.vel.z;
+    return keep.trimmed;
   }
   function stow() {
     const wasDrawn=!!savedWeapon;
@@ -148,7 +221,7 @@ export function createJumpGun(game) {
     return Math.abs(point.y-hit.b.maxY)<.045?point:null;
   }
   function reset() {
-    cancelPickup();spent=false;launchTime=-1;lastClock=0;aim=flight=null;aimAt=-1;mark.visible=false;ringLife=0;ring.visible=false;
+    cancelPickup();spent=false;launchTime=-1;lastClock=0;aim=flight=keep=null;aimAt=-1;mark.visible=false;ringLife=0;ring.visible=false;
     if(window.__game?.stats)window.__game.stats.jumpGunLaunches=0;
     report('reset');
   }
@@ -183,6 +256,7 @@ export function createJumpGun(game) {
     const to=window.skyGuidedMode||window.skyPracticeMode?null:(aim=chooseLanding());flight=null;
     if(to){const d=Math.hypot(to.x-c.pos.x,to.z-c.pos.z)||1;c.vel.x=(to.x-c.pos.x)/d*to.speed;c.vel.z=(to.z-c.pos.z)/d*to.speed;c.vel.y=up;flight={to,t0:z.t};stats.jumpGunAimed=(stats.jumpGunAimed||0)+1;}
     else if(aimOn&&!window.skyGuidedMode&&!window.skyPracticeMode){const v=Math.hypot(c.vel.x,c.vel.z);if(v>4){c.vel.x*=4/v;c.vel.z*=4/v;}} // 着ける床が 1 つも無い所では、ほぼ真上へ（自分で降りる所を選ぶ）
+    startKeep();
     c.shake=Math.max(c.shake||0,.22);
     pulsePoint.copy(point);pulsePoint.y+=.035;
     ring.position.copy(pulsePoint);ring.scale.setScalar(1);ring.visible=true;ringLife=.42;
@@ -226,5 +300,5 @@ export function createJumpGun(game) {
     if(spot){mark.position.set(spot.x,spot.y+.07,spot.z);const k=1+.14*Math.sin(z.t*6);markRing.scale.set(k,k,1);}
     syncControl();
   }
-  return {fire,tick,steerFlight,chooseLanding,get aim(){return aim;},get flight(){return flight;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
+  return {fire,tick,steerFlight,chooseLanding,get aim(){return aim;},get flight(){return flight;},get keep(){return keep;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
 }

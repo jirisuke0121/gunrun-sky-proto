@@ -48,7 +48,7 @@ const SNIPER_MODE = (() => { try { return sniperMode(location.search, navigator.
 // crate close by. The order of the weapons, the 10 s clock and the cap are unchanged. ?drops=old for before.
 export const DROP_ROUTE = Object.freeze({
   on: DROP_QUERY.get('drops') !== 'old',
-  scale: Object.freeze({ easy: .6, normal: .8 }),   // hard and above: 1
+  scale: Object.freeze({ easy: .6, mid: .7, normal: .8 }),   // hard and above: 1
   need: 10,       // m of walking: empty hands, or magazine and reserve both empty
   min: 6, max: 60, // m: straight-line minimum (not on the runner's head), walk maximum
   climb: 3.25,    // m: a step higher than this is the pursuers' only (the runner cannot mantle it)
@@ -376,7 +376,8 @@ export function createWeaponDrops(sky, game) {
       // 12/22: from the plane and the glider only the handgun's pillar is full (everyone starts unarmed); the others are thin lines without a glow until the landing.
       const calm = !OPENING_HUD && item.type !== HG_TYPE && window.skyParaglider?.holding?.() ? .35 : 1;
       const strength = calm * near * (1 - depth + depth * Math.sin(elapsed * speed + item.type)) * Math.min(1, item.age / FALL_SECONDS);
-      item.pillarMaterial.opacity = (look.coreOpacity ?? PILLAR_OPACITY) * strength; item.glowMaterial.opacity = calm < 1 ? 0 : (look.glowOpacity ?? PILLAR_GLOW_OPACITY) * strength;
+      const lift = window.skyWorld?.pillar; // town-worlds.js：白い港町では光の柱が薄く見えるので濃くする
+      item.pillarMaterial.opacity = Math.min(1, (look.coreOpacity ?? PILLAR_OPACITY) * (lift?.[0] ?? 1)) * strength; item.glowMaterial.opacity = calm < 1 ? 0 : (look.glowOpacity ?? PILLAR_GLOW_OPACITY) * (lift?.[1] ?? 1) * strength;
     }
     // The crates (beam, ring) stay; the text guidance ("○の箱 ○m · 触れて武器・弾を補充") is no longer shown.
     // Written only when it changes (12/04): it used to flip false -> true every frame, which re-styled the HUD each frame.

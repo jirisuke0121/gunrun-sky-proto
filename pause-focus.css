@@ -97,6 +97,16 @@ html.touch #ovPause .pauseKeyList{display:none}
 #app:not([data-fit=roomy]) #ovPause #practicePanel{padding:4px 8px}
 
 /* 一人称視点のおまけ（first-person-option.js）：操作タブの末尾に小さく。タブへ並べられるまでは隠す */
-#app>.first-person-option,.first-person-option[hidden]{display:none}
+#app>.first-person-option,.first-person-option[hidden],#app>.scenery-option{display:none}
 #ovPause .first-person-option{margin-top:10px;padding-top:8px;border-top:1px solid #ffffff22}
 #ovPause .first-person-option .note{margin:2px 0 0 30px;font-size:11px;line-height:1.4;color:#9fb0bd}
+
+/* 旧市街の景色のおまけ（scenery-option.js）：一人称視点の 1 つ上 */
+#ovPause .scenery-option{margin-top:10px;padding-top:8px;border-top:1px solid #ffffff22}
+#ovPause .scenery-title{font-size:12px;line-height:1.4}
+#ovPause .scenery-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 4px}
+#ovPause .plate .scenery-row button{min-height:40px;min-width:0;padding:4px 6px;font-size:12px;line-height:1.2;overflow-wrap:anywhere;background:#15212d;color:#c4d0d9;border:1px solid #3a4756;border-radius:8px}
+#ovPause .plate .scenery-row button[aria-checked=true]{background:#e8eef2;color:#15212d;border-color:#e8eef2;font-weight:700}
+#ovPause .scenery-option .note{margin:2px 0 0;font-size:11px;line-height:1.4;color:#9fb0bd}
+#ovPause .scenery-option [hidden]{display:none}
+#ovPause .plate .scenery-apply{min-height:44px;margin-top:8px;padding:6px 16px}

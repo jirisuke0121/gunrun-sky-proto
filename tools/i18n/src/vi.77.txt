@@ -1,0 +1,11 @@
+1276 Chọn 1 kỹ năng mang vào lượt sau
+1277 Chơi lại với kỹ năng này
+1278 Mục tiêu
+1279 Đạt 60 giây!
+1280 Đạt 90 giây!
+1281 Mục tiêu tiếp theo: 90 giây
+1282 Tiếp theo: thử 90 giây
+1283 Tiếp theo: trụ tới bình minh
+1284 Thử 60 giây ở mức Thường
+1285 Thử 90 giây ở mức Thường
+p115 Còn thiếu $2 giây để đạt $1 giây

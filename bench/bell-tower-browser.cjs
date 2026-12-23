@@ -2,7 +2,7 @@
 // 流れの通し（赤・鉄棒・一周）は tools/roof-crown/run.cjs、今ある仕掛けは with-crown.cjs。
 const assert = require('node:assert/strict'), { open } = require('../tools/temple/harness.cjs'), port = +process.env.PORT || 9748;
 (async () => {
-  const off = await open({ page: 'index.html', query: '', port }); const base = await off.page.evaluate(() => ({ nodes: __game.NAV.nodes.length, boxes: SKY_ROOF_CROWN.boxes, on: SKY_ROOF_CROWN.on, crown: __game.solids.filter(s => s.roofCrown).length })); await off.close();
+  const off = await open({ page: 'index.html', query: '', port }); const base = await off.page.evaluate(() => ({ nodes: __game.NAV.nodes.length, boxes: window.SKY_ROOF_CROWN?.boxes ?? 0, on: !!window.SKY_ROOF_CROWN?.on, crown: __game.solids.filter(s => s.roofCrown).length })); await off.close();
   assert.deepEqual([base.on, base.boxes, base.crown], [false, 0, 0], '付けなければ地図は同じ');
   const h = await open({ page: 'index.html', query: '&crown=tower&campRush=0', port: port + 1 });
   try { const r = await h.page.evaluate(() => { const g = __game, c = g.P, N = g.NAV.nodes, on = N.filter(n => { const p = n.p || n.pos || n; return Math.abs(p.y - 11.4) < .1 && p.x > -4.8 && p.x < 6.4 && p.z > -1.6 && p.z < 6; }).length, top = N.filter(n => { const p = n.p || n.pos || n; return p.y > 15 && p.x > 7.8 && p.x < 8.5 && p.z > -1.2 && p.z < -.4; }).length;

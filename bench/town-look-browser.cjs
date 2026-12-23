@@ -9,7 +9,11 @@ const root=path.resolve(__dirname,'..');
 const server=http.createServer(async(req,res)=>{try{const name=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!name.startsWith(root+path.sep))throw Error('path');const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'}[path.extname(name)]||'application/octet-stream';res.writeHead(200,{'content-type':type});res.end(await fs.promises.readFile(name));}catch{res.writeHead(404);res.end();}});
 // [camera x,y,z, look-at x,y,z, fov]; null = the game's own camera
 const VIEWS=[null,[-20,60,70,-20,0,0,55],[-60,14,40,-40,3,0,60],[-31.4,5.5,2.9,-32.7,4.9,-7,70],[-33.6,5.5,1,-37.7,4.9,-8.2,70],[-38.3,9,-3.4,-33.5,8.4,-12.1,70],[2.3,2,5,-6.5,1.4,.3,70]];
+// 動かすページは 1 枚だけにする（2026-12-23、mood-browser.cjs と同じ）。開いたままのページが裏で描き続けると、混んだ端末では次のページの準備が時間内に終わらない。
+const opened=[];
+async function only(p){for(const q of opened)if(!q.isClosed())await q.evaluate(hold=>{window.__hold=hold},q!==p);}
 async function open(browser,base,query){
+ await only(null);
  const ctx=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,locale:'ja-JP'});
  // スマホの既定は影なし（2026-11-21）。描画回数と暗さは従来どおり影ありの高精細で測る。
  await ctx.addInitScript(()=>{try{localStorage.setItem('gunrun-render-quality-v1','high')}catch{}});
@@ -17,11 +21,12 @@ async function open(browser,base,query){
  const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(120000);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(/Shader Error|WebGLProgram/.test(m.text()))errors.push(m.text().slice(0,300))});
  await p.goto(base+`index.html?camera=after&lang=ja&controlpick=0&hookGuide=0&dev=1${query}`);
  await p.waitForFunction(()=>window.skyStartReadiness?.ready&&document.body.dataset.skyHumanLoaded==='true'&&window.skyLookInfo&&(window.skyInkOutline||false));
- await p.locator('#bStart').tap();await p.waitForTimeout(2500);
+ await p.locator('#bStart').tap();await p.waitForTimeout(2500);opened.push(p);
  return{ctx,p,errors};
 }
 // fraction of near-black pixels in the next frame, optionally from a fixed camera
 async function dark(p,view){
+ await only(p);
  return p.evaluate(v=>new Promise(resolve=>{
   const g=window.__skyInternals,r=window.__game.debug.renderer;
   if(!window.__townPatched){const orig=r.render.bind(r);window.__townPatched=true;
@@ -61,6 +66,7 @@ async function dark(p,view){
   assert.equal(old.look,'district');assert.equal(old.info.recoloured,0,'?look=district keeps the previous tint-only look');
   // draw calls: switching the one outline mesh on and off in the same page changes the count by about one
   // (rendered by hand, back to back, so moving zombies between two live frames cannot change the count - the live reading was flaky)
+  await only(on.p);
   const calls=await on.p.evaluate(()=>{const S=window.__skyInternals,g=window.__game,R=g.debug.renderer,hull=S.ue.children.find(c=>c.name==='Ink outline');
    const read=visible=>{hull.visible=visible;let c=0;for(let i=0;i<4;i++){R.info.reset();R.render(S.ue,g.debug.camera);c+=R.info.render.calls}return c/4};
    const a=read(false),b=read(true),c=read(false),d=read(true);return{without:[a,c],with:[b,d]}});

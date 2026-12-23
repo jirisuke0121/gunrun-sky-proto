@@ -1,4 +1,4 @@
-// The first-visit card, コツ and the developer tab's button all start the practice-map course (canyon.html?learn=1), on PC and phone alike.
+// The first-visit card (with ?entry=0; since 2026-12-23 the card goes straight into the real run, see entry-flow-browser.cjs), コツ and the developer tab's button all start the practice-map course (canyon.html?learn=1), on PC and phone alike.
 // navigator.webdriver is hidden so the page behaves like a real player's browser (automated browsers skip the first-visit card).
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
       const page = await context.newPage(), errors = [];
       page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(120000);
       if (how !== 'splash') await page.addInitScript(() => { try { localStorage.setItem('gunrun-onboarding-v1', JSON.stringify({ phase: 'complete' })); } catch {} });
-      await page.goto(base + map + '?lang=ja', { waitUntil: 'domcontentloaded' });
+      await page.goto(base + map + '?lang=ja' + (how === 'splash' ? '&entry=0' : ''), { waitUntil: 'domcontentloaded' });
       if (how === 'splash') {
         await page.waitForFunction(() => document.getElementById('onbStart') && !document.getElementById('onbStart').disabled);
         await page.locator('#onbStart').click();

@@ -1,0 +1,3 @@
+1273 Bu tarayıcı 3D grafikleri gösteremiyor
+1274 Tarayıcı ayarlarından donanım hızlandırmayı açın ve tarayıcıyı yeniden başlatın.
+1275 Düzelmezse başka bir tarayıcı veya cihaz deneyin.

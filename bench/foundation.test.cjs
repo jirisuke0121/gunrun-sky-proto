@@ -179,14 +179,18 @@ test('beginner course sends only how far it got; errors carry a short cleaned de
   const e = run({ search: '', path: '/index.html' }); e.on.error({ target: vm.runInContext('window', e.context), message: 'Bad token at https://x.test/a/b.js?key=secret 1234567890', filename: 'https://cdn.y8.com/s/y8.min.js?u=1', lineno: 3 });
   assert.equal(e.posts.at(-1).detail, 'Bad token at x.test/b.js # @cdn.y8.com/y8.min.js:3');
   e.on.unhandledrejection({ reason: new TypeError('no') }); assert.equal(e.posts.at(-1).detail, 'TypeError: no');
+  // 12/23: once WebGL could not be created, only that first error is sent, not the ones it drags along.
+  const g = run({ search: '', path: '/index.html' }), win = vm.runInContext('window', g.context); g.context.skyNoWebGL = true;
+  for (const message of ['Uncaught Error: Error creating WebGL context.', 'Uncaught TypeError: x', 'Uncaught TypeError: y']) g.on.error({ target: win, message, filename: '', lineno: 1 });
+  const sent = g.posts.filter(p => p.event === 'error'); assert.equal(sent.length, 1); assert.match(sent[0].detail, /creating WebGL context/);
 });
 
 test('integrated GPUs start lighter, a slow run steps down once per run, a manual choice is never touched', () => {
-  const make = ({ gpu = 'NVIDIA GeForce GTX 1660', saved = {}, touch = false, ua = 'Windows', webdriver = false, size = [1920, 1080], dpr = 1 } = {}) => {
+  const make = ({ gpu = 'NVIDIA GeForce GTX 1660', saved = {}, touch = false, ua = 'Windows', webdriver = false, size = [1920, 1080], dpr = 1, points = 0 } = {}) => {
     const values = new Map(Object.entries(saved)), renderer = { ratio: 0, shadowMap: { enabled: true }, domElement: { width: 1, height: 1 }, getPixelRatio() { return this.ratio; }, setPixelRatio(v) { this.ratio = v; },
       getContext: () => ({ RENDERER: 1, getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 2 }), getParameter: () => gpu }) };
     const context = { document: { body: { dataset: {} }, head: { append() {} }, createElement: () => ({}), getElementById: () => null, dispatchEvent() {} }, devicePixelRatio: dpr, innerWidth: size[0], innerHeight: size[1],
-      navigator: { userAgent: ua, webdriver }, location: { search: '' }, URLSearchParams, CustomEvent: class {}, matchMedia: q => ({ matches: q === '(pointer: coarse)' ? touch : true }),
+      navigator: { userAgent: ua, webdriver, maxTouchPoints: points }, location: { search: '' }, URLSearchParams, CustomEvent: class {}, matchMedia: q => ({ matches: q === '(pointer: coarse)' ? touch : true }),
       localStorage: { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, v), removeItem: k => values.delete(k) } };
     context.window = context; vm.runInNewContext(fs.readFileSync('render-quality.js', 'utf8'), context);
     context.skyRenderQuality.attach({ U: { renderScale: 1 }, ue: { traverse() {} }, fo: { traverse() {} } }, { debug: { renderer } });
@@ -208,4 +212,12 @@ test('integrated GPUs start lighter, a slow run steps down once per run, a manua
   const pen = make({ gpu: 'Adreno (TM) 740', touch: true, ua: 'Linux; Android 14; SM-S928B', dpr: 3, size: [682, 320] }); assert.equal(pen.q.mode, 'phone', 'a pen phone gets no shadows'); assert.equal(pen.q.lower(), true); assert.equal(pen.q.pixelRatio(), 1); assert.equal(pen.q.lower(), false);
   const iphone = make({ touch: true, ua: 'iPhone', dpr: 3 }); assert.equal(iphone.q.mode, 'phone'); assert.equal(iphone.q.automatic, false); assert.equal(iphone.q.lower(), false);
   assert.equal(make({ gpu: 'Intel(R) HD Graphics 520', webdriver: true }).q.mode, 'high', 'the benches keep the full picture');
+  // 12/23: an iPad starts at 1.0x without shadows, also when iPadOS says Macintosh and a trackpad makes the pointer fine.
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15';
+  for (const o of [{ ua: 'iPad', touch: true }, { ua: mac, touch: true, points: 5 }, { ua: mac, touch: false, points: 5 }]) {
+    const pad = make({ gpu: 'Apple GPU', dpr: 2, size: [1180, 820], ...o }); assert.equal(pad.q.mode, 'light', JSON.stringify(o)); assert.equal(pad.q.deviceDefault, 'light');
+    assert.equal(pad.q.pixelRatio(), 1); assert.equal(pad.renderer.shadowMap.enabled, false); assert.equal(pad.q.lower(), false, 'no further step');
+  }
+  assert.equal(make({ gpu: 'Apple GPU', ua: 'iPad', touch: true, dpr: 2, saved: { 'gunrun-render-quality-v1': 'high' } }).q.mode, 'high', 'a chosen quality stays on an iPad');
+  assert.equal(make({ gpu: 'Apple M1', ua: mac }).q.mode, 'high', 'a Mac is not an iPad');
 });

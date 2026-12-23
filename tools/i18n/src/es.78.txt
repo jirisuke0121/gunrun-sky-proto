@@ -1,0 +1,8 @@
+1286 Escenario (extra)
+1287 Ciudad de siempre
+1288 Ciudad portuaria
+1289 Selva
+1290 Neón
+1291 Cambiar a este escenario
+1292 Solo cambia el aspecto del Casco Antiguo. Los apoyos, los zombis y la clasificación siguen igual.
+1293 La página se recargará. Si estás jugando, esa partida termina.

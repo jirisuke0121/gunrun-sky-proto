@@ -1,0 +1,40 @@
+/* 初回の本番の 1 行（entry-flow.js）と、負けた直後の次の一手（next-hint.js）。2026-12-23 */
+#entryCoach{position:absolute;left:50%;top:19%;transform:translateX(-50%);z-index:24;pointer-events:none;max-width:min(86%,560px);padding:9px 18px;border-radius:8px;background:#07131cd9;color:#f3f8fb;font-size:17px;font-weight:700;line-height:1.4;text-align:center;text-wrap:balance}
+#entryCoach[hidden]{display:none}
+#unityNextHint{flex:1;margin:0;padding:6px 12px;border-left:3px solid #35c4e8;background:#0f2431;color:#f3f8fb;font-size:14px;font-weight:700;line-height:1.45;text-align:left;text-wrap:pretty}
+#unityNextHint[hidden]{display:none}
+.uc-result-heading:has(>#unityNextHint:not([hidden])){gap:14px}
+.uc-result-heading:has(>#unityNextHint:not([hidden])) #unityResultGoal{white-space:nowrap}
+.uc-result-heading>div:first-child{flex:none}
+#unityResultCard[data-compact=true] #unityNextHint{font-size:13px;padding:4px 10px}
+#unityResultCard[data-tiny=true] #unityNextHint{font-size:12px;padding:3px 8px}
+/* 12/23 最初の 1 回の結果でスキルを 1 つ選ぶ（first-gift.js）。得点の内訳の場所に出す＝札の大きさとボタンの位置は同じ */
+#unityGift{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px}
+#unityGift[hidden],#unityResultCard[data-gift=true] .uc-ledger,#unityResultCard[data-gift=true] #unityResultSkill .sk-next,#unityResultCard[data-gift=true] #unityResultSkill .sk-tasks,#unityResultCard[data-gift=true] #runRecordStatus{display:none}
+#unityGift h3{margin:0;font-size:17px;line-height:1.35;color:#ffd9b8;text-wrap:balance}
+.ug-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#unityGift .ug-card{display:flex;flex-direction:column;gap:6px;min-width:0;margin:0;padding:6px 6px 8px;border:2px solid #44535f;border-radius:8px;background:#14202b;color:#dce3e8;font:inherit;text-align:center;text-shadow:none;cursor:pointer}
+#unityGift .ug-card:hover{border-color:#8796a3}
+#unityGift .ug-card[aria-checked=true]{border-color:#ffa25c;background:#2a2119;color:#fff}
+#unityGift .ug-card:focus-visible{outline:3px solid #fff1c4;outline-offset:2px}
+.ug-art{display:block;position:relative;overflow:hidden;border-radius:4px;background:#0a121d}
+.ug-art svg{display:block;width:100%;height:auto}
+.ug-card[aria-checked=true] .ug-art::after{content:"✓";position:absolute;right:5px;top:5px;width:20px;height:20px;border-radius:50%;background:#ffa25c;color:#15191d;font-size:13px;font-style:normal;font-weight:800;line-height:20px}
+.ug-card b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.ug-note{margin:0;min-height:2.8em;font-size:13px;line-height:1.4;color:#c5d1da}
+#unityResultCard[data-compact=true] #unityGift{gap:5px}
+#unityResultCard[data-compact=true] #unityGift h3{font-size:15px}
+#unityResultCard[data-compact=true] .ug-card b{font-size:12.5px}
+#unityResultCard[data-compact=true] .ug-note{font-size:12px;line-height:1.35;min-height:2.7em}
+#unityResultCard[data-low=true] #unityGift h3{font-size:13.5px}
+#unityResultCard[data-low=true] .ug-art{max-height:62px}
+#unityResultCard[data-tiny=true] .ug-art,#unityResultCard[data-tiny=true] .ug-note{display:none}
+/* 12/23 ノーマルの段階の目標（night-steps.js）：始まりと、越えた瞬間だけ */
+#nightGoal{margin:6px 0 0;padding:6px 10px;border-radius:7px;pointer-events:none;background:#07131cd9;color:#f3f8fb;font-size:14px;font-weight:800;line-height:1.35}
+#nightGoal[hidden]{display:none}
+#nightGoal small{font-size:11px;font-weight:700;color:#b9d3df}
+#nightGoal[data-kind=done]{color:#ffd27a}
+#nightGoal[data-kind=done] small{display:block}
+/* 「60秒 達成！」の回は、自己ベストまでの差を出さない（小さい画面で次のスキルの棒が切れる。目標の方を見せる） */
+#unityResultCard[data-compact=true]:has(#unityResultUnlock[data-kind=open]:not([hidden])) #unityResultBest[data-best=false]{display:none}
+#unityResultCard[data-compact=true] #unityResultUnlock[data-kind=open]{margin:0 0 2px;font-size:15px}

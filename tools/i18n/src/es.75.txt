@@ -1,0 +1,13 @@
+1260 Arrastra a la izquierda para moverte
+1261 W A S D para moverte, ratón para girar
+1262 W para correr, A D para girar
+1263 Toca Saltar en bordes y huecos
+1264 Pulsa Space para saltar bordes y huecos
+1265 Cuando un zombi brille en rojo, toca Saltar para esquivar
+1266 Cuando un zombi brille en rojo, pulsa Space para esquivar
+1267 En Normal, los zombis corren tan rápido como tú. Primero ve el amanecer en Fácil.
+1268 Caer cuesta una vida. Sigue corriendo y salta en el borde.
+1269 Durante 2 segundos tras una mordida no pueden morderte. Aprovecha para alejarte.
+1270 Si te paras, te rodean. Al verlos, sigue corriendo lejos.
+1271 Salta justo cuando un zombi brille en rojo para esquivar la mordida.
+1272 Sobrevivir en Fácil

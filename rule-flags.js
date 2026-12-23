@@ -15,6 +15,7 @@
     // 音
     'bgm', 'snd', 'snd_debug', 'speedSfx', 'slowSfx', 'srSfx', 'heliSfx', 'planeHum', 'waterSfx',
     // 空・光・遠景・塗り（当たりは同じ）
+    'world',   // 12/23 旧市街の景色のおまけ（scenery-option.js・town-worlds.js、docs/TOWN_WORLDS_2026-12-23.md。色・塗り・遠景・壁の飾りだけ）
     'mood', 'motes', 'scenery', 'sea', 'townLook', 'town19', 'lowerTown', 'townLife', 'townGrain', 'farLights', 'foundation', 'look', 'walls', 'texture', 'ambient', 'sunlit', 'nosunlit',
     'nowater', 'stars', 'smoke', 'dawn', 'clock', 'seal', 'clearScene', 'hoist', 'pickup', 'supplyPlane', 'guidedLook',
     'markerFade', 'bgDecor', 'wallReadability', 'deckFrame', 'districts', 'districtFade', 'districtMore',
@@ -28,8 +29,10 @@
     // カメラ（固定カメラは公開の遊び方）
     'cam', 'camera', 'cameraTrial', 'hangCam', 'fixedDistance', 'fixedPitch', 'fixedYaw',
     // 案内・初回・計測
+    'nightSteps', // 12/23 ノーマルの段階の目標（言葉だけ。night-steps.js、docs/FIRST_THREE_2026-12-23.md）
+    'entry', 'nextHint', // 12/23 初回カードの後の行き先・負けた直後の一手（entry-flow.js・next-hint.js、docs/ENTRY_STEP_2026-12-23.md）
     'controlsGuide', 'onboarding', 'firstGuide', 'firstLevel', 'skillSpot', 'namegate', 'guidedEntry', 'learned', 'redWhy',
-    'perf', 'renderIdle', 'lateBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
+    'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
     // 旧市街の地形の足し引き
@@ -38,7 +41,7 @@
     'combo',  // 12/18 連続技の試作（北の通りの下屋。combo-links.js、docs/COMBO_PLAN_2026-12-17.md 8 章）
     'roofs',  // 12/22 屋根の町の試作（中央屋上の屋根裏 3 つ・町の切妻 4 軒。roof-town.js、docs/ROOF_TOWN_2026-12-22.md）
     'crown',  // 12/23 中央屋上の作り直しの試作（roof-crown.js、docs/ROOF_CROWN_2026-12-23.md）
-    'roofBowl', 'jumpAim', 'jumpDrops',  // 12/22 屋根から滑ってなぎ倒す・ジャンプ弾の着地点・置き場（docs/ROOF_SLIDE_2026-12-22.md）
+    'roofBowl', 'jumpAim', 'jumpDrops', 'jumpKeep',  // 12/22 屋根から滑ってなぎ倒す・ジャンプ弾の着地点・置き場（docs/ROOF_SLIDE_2026-12-22.md）
     'flow',   // 12/17 連続性の直し（東の橋の溝。flow-links.js、docs/FLOW_BRIDGE_2026-12-17.md）
     // 寺の地形・経路（tv= の値の名前も含む。URL の名前としては来ないが、来ても決まりの側）
     'tv', 'templeRoutes', 'templeVents', 'pagodaClimb', 'pagodaLook', 'pagodaBand', 'pagodaHall', 'pagodaVent', 'pondSkim',
@@ -55,6 +58,8 @@
     'hookAround', 'fallSave',   // 12/22 正面に無ければまわりのフックへ・町の外へ落ちたら 1 回だけ引き戻す（docs/FEEL_PASS_2026-12-22.md）
     'hookTapAny',   // 12/19 印が出ている間は、どこをタップしてもその支点へ掛ける（docs/PERF_CONTROLS_2026-12-19.md）
     // 追手・出現・出来事
+    'firstGift',   // 12/23 最初の 1 回でスキルを 1 つ渡す（first-gift.js、docs/FIRST_THREE_2026-12-23.md）
+    'step',   // 12/23 イージー → ノーマルの段差の試作（step-trial.js、docs/ENTRY_STEP_2026-12-23.md）
     'campRush', 'returnRush', 'loopRush', 'loopTry', 'bossFall', 'spawnValve', 'zombieGaps', 'zombieFooting', 'squeezeAim', 'boss', 'dogModel', 'random_start', 'start', 'start_spot', 'paraglider',
     // かわし
     'parry', 'parryCamp', 'parryCool', 'parryPre', 'parryRed', 'parryRedCool', 'parryRedCoolAir', 'parryWindup',

@@ -397,6 +397,7 @@
     const run = { seconds: +b.elapsed || 0, cleared: reason === 'time', paid, c: counters() };
     const summary = tree.finish(run);
     lastRun = { gain: summary.gain, paid: summary.paid, done: summary.results.filter(row => row.done).map(row => row.id), tasks: summary.results.map(row => row.id) };
+    window.skyFirstGift?.result(tree);   // 12/23 最初の 1 回：スキルを 1 つ渡す（「次のスキル」の棒より先に）
     resultBlock(summary); paintHome(); watchSpot();
   }
   function hookResult() {
@@ -405,6 +406,7 @@
     score.showResult = function (b, reason, ...rest) {
       // 逃げ切った印（difficulty-unlock.js）は show の中でも付くので、呼ぶ前に見る：初めて逃げ切ったランには SP が入る。
       const paid = !window.skyUnlock?.cleared?.(mapHere(), window.skyChallenge?.id);
+      window.skyFirstGift?.hide();   // 前の結果の並びを戻してから：コツの図（tip-cards.js）が札の高さを測る
       const out = show.call(this, b, reason, ...rest);
       try { settle(b, reason, paid); } catch (error) { console.warn('skill tree', error); }
       return out;
@@ -426,6 +428,7 @@
     has, core, get sp() { return tree.sp; }, get runs() { return tree.runs; }, get tasks() { return tree.tasks(); }, get owned() { return tree.ownedIds(); },
     get affordable() { return tree.affordable(); }, get last() { return lastRun; }, why: tree.why, counters,
     buy(id) { const out = tree.buy(id); paintHome(); return out; }, paint: paintHome, open: openDialog, close: closeDialog, openTasks, closeTasks,
+    sound(name) { SFX[name]?.(); },
   };
   document.addEventListener('DOMContentLoaded', () => {
     if (!onMap() || quiet() || params.has('practice') || params.has('learn') || params.has('ownerReplay') || params.has('replay')) return;

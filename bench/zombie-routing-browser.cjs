@@ -12,7 +12,7 @@ fs.mkdirSync(out,{recursive:true});
  try{
  if(!process.env.RUNNING_QA_URL){server=spawn('python3',['-m','http.server','8793','--bind','127.0.0.1'],{stdio:'ignore'});for(let i=0;i<60;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;await new Promise(r=>setTimeout(r,100));}}
  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-  args:process.platform==='darwin'?['--no-sandbox']:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  for(const map of (process.env.ROUTING_MAPS||'index').split(','))for(const touch of [false,true])for(const version of compare?['before','after']:['after']){
   const context=await browser.newContext({viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch});
   await context.addInitScript(()=>{window.__hold=true;localStorage.setItem('gunrun-sky-proto-v1',JSON.stringify({sendLog:false}));});

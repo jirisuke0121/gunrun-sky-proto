@@ -97,6 +97,7 @@
       $('manualFireOption'), // 手動射撃（manual-fire-option.js）。視点を自分で回す操作のときだけ見える
       document.querySelector('.follow-camera-settings'), // the plain <select>; hidden by CSS, kept in sync by follow-camera.js
       pcKeys,
+      $('sceneryOption'), // 旧市街の景色のおまけ（scenery-option.js）。旧市街のページだけ
       $('firstPersonOption'), // 一人称視点のおまけ（first-person-option.js）。操作タブの末尾に置く決まり（AGENTS.md）
     ]);
     place(panes.display, [

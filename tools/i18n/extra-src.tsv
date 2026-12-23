@@ -620,3 +620,45 @@ SPが貯まった。スキルを解放すると、次の夜が少し楽になる
 命綱で助かった · 1プレイに1回だけ	Saved by the safety line · once per run
 金の印の床へ、大ジャンプ	Big jump to the gold marker
 この名前は使えません	This name is not allowed
+左側をなぞって進む	Drag on the left to move
+W A S D で進む・マウスで向きを変える	W A S D to move, mouse to turn
+W で進む・A D で曲がる	W to run, A D to turn
+段差・すき間は「ジャンプ」	Tap Jump at ledges and gaps
+段差・すき間は Space でジャンプ	Press Space to jump ledges and gaps
+追手が赤く光ったら「ジャンプ」でかわす	When a zombie flashes red, tap Jump to dodge
+追手が赤く光ったら Space でかわす	When a zombie flashes red, press Space to dodge
+ノーマルの追手は、走る速さが人と同じ。先にイージーで夜明けを見よう。	Normal zombies run as fast as you. See the dawn on Easy first.
+落ちるとライフが減る。すき間は、走ったまま端でジャンプ。	Falling costs a life. Keep running and jump at the edge.
+噛まれた直後の 2 秒は、次の噛みつきが効かない。その間に走って離れよう。	For 2 seconds after a bite you cannot be bitten again. Run clear in that time.
+止まると囲まれる。追手が見えたら、離れる方へ走り続けよう。	Stop and they surround you. When you see them, keep running away.
+追手が赤く光った瞬間にジャンプすると、噛まれずにかわせる。	Jump the moment a zombie flashes red to dodge the bite.
+イージーで逃げ切る	Survive on Easy
+このブラウザでは3D画面を表示できません	This browser can't show 3D graphics
+ブラウザの設定で「ハードウェアアクセラレーション」をオンにして、ブラウザを開き直してください。	Turn on hardware acceleration in your browser settings, then restart the browser.
+直らないときは、別のブラウザか別の端末で開いてください。	If that doesn't help, try another browser or device.
+スキルを1つ選んで、次へ持っていこう	Pick one skill to take into your next run
+これを持ってもう1回	Go again with this
+目標	Goal
+60秒 達成！	60 s reached!
+90秒 達成！	90 s reached!
+次の目標は90秒	Next goal: 90 s
+次は90秒に挑戦	Go for 90 s next
+次は夜明けまで	Now make it to dawn
+ノーマルで60秒に挑戦	Try for 60 s on Normal
+ノーマルで90秒に挑戦	Try for 90 s on Normal
+景色（おまけ）	Scenery (bonus)
+いつもの町	Usual town
+港町	Port town
+密林	Jungle
+ネオン	Neon
+この景色に切り替える	Switch to this scenery
+旧市街の見た目だけが変わります。足場・ゾンビ・ランキングは同じです。	Only the look of the Old Town changes. Footholds, zombies and rankings stay the same.
+画面を読み込み直します。プレイ中なら、そのプレイは終わります。	The page will reload. If you are playing, that run ends.
+暁鐘の寺でイージーに挑戦	Try Easy on Dawn Bell Temple
+暁鐘の寺でノーマルに挑戦	Try Normal on Dawn Bell Temple
+暁鐘の寺でハードに挑戦	Try Hard on Dawn Bell Temple
+暁鐘の寺で超ベリーハードに挑戦	Try Extreme on Dawn Bell Temple
+旧市街でイージーに挑戦	Try Easy on Old Town
+旧市街でノーマルに挑戦	Try Normal on Old Town
+旧市街でハードに挑戦	Try Hard on Old Town
+旧市街で超ベリーハードに挑戦	Try Extreme on Old Town

@@ -61,12 +61,13 @@
   const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const daily = t => !t.maps && !t.from;
   function createSkillTree(storage, random = Math.random, now = () => new Date()) {
-    const blank = () => ({ sp: 0, earned: 0, runs: 0, best: 0, owned: {}, day: '', tasks: [], bonus: false, done: {}, seeded: false, told: {} });
+    const blank = () => ({ sp: 0, earned: 0, runs: 0, best: 0, owned: {}, day: '', tasks: [], bonus: false, done: {}, seeded: false, told: {}, gift: '' });
     function read() {
       let v = null; try { v = JSON.parse(storage.getItem(SAVE)); } catch { v = null; }
       const s = blank(); if (!v || typeof v !== 'object') return s;
       s.sp = Math.max(0, Math.floor(+v.sp || 0)); s.earned = Math.max(0, Math.floor(+v.earned || 0));
       s.runs = Math.max(0, Math.floor(+v.runs || 0)); s.best = Math.max(0, Math.min(120, +v.best || 0)); s.seeded = !!v.seeded;
+      s.gift = typeof v.gift === 'string' && node(v.gift) ? v.gift : '';   // 12/23 最初の 1 回でもらったスキル（first-gift.js）
       for (const n of NODES) if (v.owned && v.owned[n.id]) s.owned[n.id] = 1;
       for (const t of TASKS) if (v.done && v.done[t.id] > 0) s.done[t.id] = Math.floor(v.done[t.id]);
       // 12/20 の毎ランの保存（day が無い）は、次に開いたときに今日の課題へ入れ替わる。
@@ -94,6 +95,16 @@
       const reason = why(id); if (reason) return { ok: false, why: reason };
       state.sp -= node(id).cost; state.owned[id] = 1; save();
       return { ok: true, sp: state.sp };
+    }
+    // 12/23 最初の 1 回の贈り物（first-gift.js）：1 段めのスキルを 1 つ、SP なしで。まだ何も持っていない人に 1 回だけ。
+    // 選び直すと前の物を返す（次の段を解放した後は変えられない）。
+    const giftDue = () => !state.gift && !NODES.some(n => owned(n.id));
+    function giveGift(id) {
+      const n = node(id); if (!n || n.tier !== 1) return false;
+      if (state.gift === id) return true;
+      if (state.gift ? NODES.some(x => owned(x.id) && x.id !== state.gift) : !giftDue()) return false;
+      if (state.gift) delete state.owned[state.gift];
+      state.gift = id; state.owned[id] = 1; save(); return true;
     }
     const affordable = () => NODES.filter(n => canBuy(n.id)).map(n => n.id);
 
@@ -170,6 +181,7 @@
       owned, ownedIds: () => NODES.filter(n => owned(n.id)).map(n => n.id), why, canBuy, buy, affordable,
       ensure, tasks, progress, finish, bank, seed, tell, told: key => !!state.told[key],
       get day() { return state.day; }, get bonusDone() { return state.bonus; }, left: () => state.tasks.filter(row => !row.done).length,
+      giftDue, giveGift, get gift() { return state.gift; },
       set(change) { Object.assign(state, change); save(); }, reload() { state = read(); }, snapshot: () => JSON.parse(JSON.stringify(state)),
     };
   }

@@ -36,3 +36,7 @@
 #unityResultActions #unityNext:hover{background:#f39b74}
 #unityResultActions[data-next=true] #unityRetry{background:transparent;color:#e6edf1;border-color:#657380;font-weight:400}
 #unityResultActions[data-next=true] #unityRetry:hover{background-color:#263542}
+/* 12/23 逃げ切った後は、再戦を「ランキング・記録」と同じ文字だけのボタンに下げる（次・ホーム・もう一度・ランキングの順） */
+#unityResultActions[data-clear=true]{grid-template-columns:1.9fr 1fr auto auto}
+#unityResultActions[data-clear=true] #unityRetry{order:1;font-size:12px;border-color:transparent;color:#b7c7d2;padding-inline:8px}
+#unityResultActions[data-clear=true] #unityMore{order:2}
