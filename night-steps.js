@@ -1,0 +1,68 @@
+// ノーマルの段階の目標：60 秒 → 90 秒 → 夜明け（2026-12-23、docs/FIRST_THREE_2026-12-23.md）。?nightSteps=0 で前。
+// Y8 の 12/19〜23：ノーマルを逃げ切るのは 7% だが、60 秒は 31% が越えている。イージーを初めて逃げ切った 45 人のうち 28 人はそこでやめ、
+// ノーマルへ進んだ人はほとんどいない。だから、次の目標を「夜明けまで（120 秒）」ではなく、手の届く 60 秒にする。
+//   ・そのマップのノーマルをまだ逃げ切っていない人だけ。ランは 60 秒で終わらない（越えたら、そのまま夜明けまで続く）。
+//   ・難易度・時間割・得点・ランキングの版には触らない（目標の言葉とボタンの文字だけ）。30 秒ごとの鐘と同じ時刻。
+(root => {
+  const STEPS = Object.freeze([60, 90]), KEY = 'gunrun-night-steps-v1', HISTORY = 'gunrun-run-history-v1', MAPS = ['old-town', 'temple'];
+  const goalFor = best => STEPS.find(s => best < s) ?? null;
+  // before：これまでのノーマルの最長（秒）。reached＝このランで初めて越えた一番上の目標、next＝次の目標（null は夜明け）。
+  function outcome(before, elapsed) {
+    const goal = goalFor(before), reached = STEPS.filter(s => before < s && elapsed >= s).pop() ?? null;
+    return { goal, reached, next: goalFor(Math.max(before, elapsed)), left: goal !== null && reached === null ? goal - elapsed : 0 };
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { STEPS, goalFor, outcome }; return; }
+
+  const on = new URLSearchParams(location.search).get('nightSteps') !== '0';
+  const $ = id => document.getElementById(id);
+  const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+  const mapHere = () => root.SKY_TEMPLE_MAP ? 'temple' : root.SKY_CANYON_MAP ? 'rock-canyon' : 'old-town';
+  // 保存が無い端末は、端末の履歴（ノーマルで生き延びた秒数）から始める。
+  function best(map = mapHere()) {
+    const saved = +(read(KEY, {}) || {})[map]; if (saved >= 0) return saved;
+    const rows = read(HISTORY, []); return (Array.isArray(rows) ? rows : []).reduce((m, r) => r?.map === map && r.difficulty === 'normal' ? Math.max(m, +r.t || 0) : m, 0);
+  }
+  const active = () => on && MAPS.includes(mapHere()) && !root.skyUnlock?.cleared?.(mapHere(), 'normal');
+  // 今の目標（秒）。null＝夜明け、undefined＝段階の目標を出さない人。
+  const goal = () => active() ? goalFor(best()) : undefined;
+
+  // 結果（difficulty-unlock.js が呼ぶ。本番のノーマルの失敗だけ）。
+  function result(elapsed) {
+    if (!active()) return null;
+    const map = mapHere(), before = best(map), out = outcome(before, elapsed);
+    if (elapsed > before) { try { localStorage.setItem(KEY, JSON.stringify({ ...(read(KEY, {}) || {}), [map]: Math.round(elapsed * 10) / 10 })); } catch { /* storage unavailable */ } }
+    const line = $('unityResultGoal');
+    if (line && out.reached === null && out.goal !== null) line.textContent = `目標${out.goal}秒まで あと${Math.max(.1, out.left).toFixed(1)}秒`;
+    else if (line && out.reached !== null && out.next !== null) line.textContent = `次の目標は${out.next}秒`;
+    return out;
+  }
+  // ボタンの文字。
+  const label = () => { const g = goal(); return g === undefined ? '' : g === null ? '' : `ノーマルで${g}秒に挑戦`; };
+  const nextLabel = next => next === null ? '次は夜明けまで' : `次は${next}秒に挑戦`;
+
+  // プレイ中：降り立って 3.5 秒だけ目標、越えた瞬間に 2.6 秒だけ「達成」。常には出さない。
+  let el, target = null, lastT = 1e9, until = 0, kind = '';
+  const live = () => { const g = root.__game, c = root.skyChallenge;
+    return !!g && g.mode === 'play' && !g.GAME?.over && c?.id === 'normal' && !c.debug && !root.skyGuidedMode && !root.skyPracticeMode && !root.skyOwnerReplay && !root.skyHumanView?.firstPersonRun && !g.GAME?.mission; };
+  function say(next, ms, html) { kind = next; until = performance.now() + ms; el.dataset.kind = next; el.innerHTML = html; }
+  function tick() {
+    if (!live()) { if (el && !el.hidden) el.hidden = true; if (root.__game?.mode !== 'pause') { lastT = 1e9; target = null; } return; }
+    const t = +root.__game.GAME.t || 0;
+    if (t < lastT - .5) { target = goal() ?? null; kind = ''; until = 0; }
+    lastT = t;
+    if (!el) { const host = document.querySelector('#hud .hud-tl') || $('hud'); if (!host) return;   // 左上の列：画面の中央は襲来の予告・得点の加算と重なる（60 秒に同時に出る）
+      el = document.createElement('p'); el.id = 'nightGoal'; el.setAttribute('role', 'status'); el.hidden = true; host.append(el); }
+    if (target !== null) {
+      if (kind === '' && t > .3 && t < 5) say('goal', 3500, `<small>目標</small> <span>${target}秒生き延びる</span>`);
+      else if (t >= target) { const reached = target; target = goalFor(t + 1e-6); say('done', 2600, `<span>${reached}秒 達成！</span> <small>${nextLabel(target)}</small>`); }
+    }
+    const hide = performance.now() > until; if (el.hidden !== hide) el.hidden = hide;
+  }
+  root.skyNightSteps = { on, STEPS, goalFor, outcome, best, goal, active, result, label, nextLabel };
+  if (on) document.addEventListener('DOMContentLoaded', () => {
+    const map = mapHere(); if (!MAPS.includes(map)) return;
+    // 履歴から始める値は、開いたときに決めて残す（結果の画面より先に今のランが履歴に入るので、後から読むと「もう越えていた」になる）。
+    try { const all = read(KEY, {}) || {}; if (!(+all[map] >= 0)) localStorage.setItem(KEY, JSON.stringify({ ...all, [map]: best(map) })); } catch { /* storage unavailable */ }
+    setInterval(tick, 200);
+  });
+})(typeof window === 'undefined' ? globalThis : window);

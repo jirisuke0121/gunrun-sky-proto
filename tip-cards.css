@@ -15,7 +15,7 @@
 #unityResultCard[data-tips=true] .uc-total{margin-block:4px}
 /* 12/21: on phones the 12/20 SP block pushed the score lines out of the card while the tips are shown. This one screen keeps
    the total, the three score lines and the SP earned; the next-skill bar is on the home screen and on every other result. */
-#unityResultCard[data-compact=true][data-tips=true] #unityResultSkill>:not(.sk-gain){display:none}
+#unityResultCard[data-tips=true] #unityResultSkill>:not(.sk-gain){display:none} /* 12/23: PC too (the task list was cut) */
 #unityResultCard[data-compact=true][data-tips=true] #unityResultSkill{margin-top:0;padding-top:2px}
 #unityResultCard[data-compact=true][data-tips=true] .uc-points{padding-block:0}
 #unityResultCard[data-compact=true][data-tips=true] .uc-total{margin-block:2px}
@@ -23,3 +23,7 @@
 #unityResultCard[data-compact=true][data-tips=true] .uc-breakdown>div{padding-block:0}
 #unityResultCard[data-compact=true][data-tips=true] .uc-breakdown b{font-size:18px}
 #unityResultCard[data-compact=true][data-tips=true] #unityResultContent{padding-top:4px}
+/* 12/23: 667x375 phones after a clear (four score lines): a narrower drawing leaves the text on fewer lines and the last score line in view. */
+#unityResultCard[data-low=true][data-tips=true] .ut-card{grid-template-columns:29% minmax(0,1fr);padding-block:2px}
+#unityResultCard[data-low=true][data-tips=true] #unityTips{padding-top:5px}
+#unityResultCard[data-low=true][data-tips=true] .ut-cap{font-size:11px;line-height:1.25;min-height:2.5em}
