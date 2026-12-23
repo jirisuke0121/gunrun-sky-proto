@@ -46,7 +46,7 @@
     // 寺の地形・経路（tv= の値の名前も含む。URL の名前としては来ないが、来ても決まりの側）
     'tv', 'templeRoutes', 'templeVents', 'pagodaClimb', 'pagodaLook', 'pagodaBand', 'pagodaHall', 'pagodaVent', 'pondSkim',
     'climbEntry', 'templeHook', 'kodoRoom', 'kodoVent', 'railGuard', 'ventFloor', 'ventMark', 'cornerLo',
-    'attic9', 'bell25', 'bell7', 'bellclimb0', 'bellhook61', 'bellpyramid', 'boxroof', 'bush9', 'capclimb0', 'cappyramid', 'cornerlo0',
+    'attic9', 'bell25', 'bell7', 'bellclimb0', 'bellhook61', 'bellpyramid', 'boxroof', 'bush9', 'capclimb0', 'cappyramid', 'ceil13', 'cornerlo0',
     'eave44', 'finial9', 'flatall', 'flatkondo', 'flatring', 'gableroof', 'gatebox', 'gatepost24', 'gatestrip', 'grabfree', 'hall44',
     'holeup', 'in8', 'kodostaire', 'kondohook265', 'lantern2', 'lowcliff', 'lowroof', 'narrowbell', 'noambush', 'nobell', 'nochozu',
     'nodawn', 'nogatepost', 'noglow', 'noinside', 'nokodostairw', 'nolongzip', 'nolows', 'nomist', 'nopeak', 'nopool', 'noroofwalk',
