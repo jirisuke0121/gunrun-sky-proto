@@ -37,6 +37,7 @@ const play = async () => {
   try {
     const context = await browser.newContext({ locale: lang === 'ja' ? 'ja-JP' : 'en-US', viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
     await context.addInitScript(() => { window.__hold = true; }); await quiet(context);
+    await context.route(/\/index\.html/, r => r.fulfill({ status: 204 }));   // 終わると自動で本番へ移る案（short）でも、結果を読み終えるまでこのページに残る
     const p = await context.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(120000);
     await p.goto(server.url + `canyon.html?learn=1&camera=after&lang=${lang}&return=town&guides=0&hookGuide=0&controlpick=0${query}`);
     await p.waitForFunction(() => window.skyGuidedIntro && __game.mode === 'play');
