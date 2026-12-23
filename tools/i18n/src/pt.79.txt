@@ -1,0 +1,8 @@
+1294 Tentar Templo do Sino da Aurora (Fácil)
+1295 Tentar Templo do Sino da Aurora (Normal)
+1296 Tentar Templo do Sino da Aurora (Difícil)
+1297 Tentar Templo do Sino da Aurora (Extremo)
+1298 Tentar Cidade Velha (Fácil)
+1299 Tentar Cidade Velha (Normal)
+1300 Tentar Cidade Velha (Difícil)
+1301 Tentar Cidade Velha (Extremo)

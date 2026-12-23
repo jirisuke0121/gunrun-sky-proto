@@ -62,7 +62,9 @@ const port = Number(process.env.SKY_TEST_PORT || 18931), base = `http://127.0.0.
       assert.equal(await page.textContent('#unityNext'), '次はハードに挑戦', 'Hard opened by this very clear is offered at once');
       await page.click('#unityNext'); await page.waitForFunction(() => __game.mode === 'play' && __game.GAME.t < 5); assert.equal(await page.evaluate(() => skyChallenge.id), 'hard');
       await finish(page, 'time');
-      assert.deepEqual(await actions(page), ['unityRetry', 'unityMenu', 'unityMore'], 'Extreme is still locked (one map only)');
+      // 12/23: Extreme is still locked (one map only), so the other map's Hard is offered (difficulty-unlock.js `suggest`).
+      assert.deepEqual(await actions(page), ['unityNext', 'unityRetry', 'unityMenu', 'unityMore']);
+      assert.equal(await page.textContent('#unityNext'), map === 'index.html' ? '暁鐘の寺でハードに挑戦' : '旧市街でハードに挑戦');
       assert.deepEqual(page.errors, []); await ctx.close();
     }
 

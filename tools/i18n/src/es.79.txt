@@ -1,0 +1,8 @@
+1294 Probar Templo de la Campana del Alba (Fácil)
+1295 Probar Templo de la Campana del Alba (Normal)
+1296 Probar Templo de la Campana del Alba (Difícil)
+1297 Probar Templo de la Campana del Alba (Extremo)
+1298 Probar Casco Antiguo (Fácil)
+1299 Probar Casco Antiguo (Normal)
+1300 Probar Casco Antiguo (Difícil)
+1301 Probar Casco Antiguo (Extremo)

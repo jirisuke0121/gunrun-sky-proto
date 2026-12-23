@@ -100,6 +100,16 @@
     { id: 'temple', page: 'temple.html', name: '暁鐘の寺', line: '回廊と五重塔の寺。鐘を撞いて追手を落とす。', trial: true },
   ];
   const here = MAPS.find(m => m.id === hero.dataset.map);
+  // 12/23 結果の画面から、もう一方のマップで始める（difficulty-unlock.js の #unityNext）。一覧のタップと同じ道（?go=1）。
+  // 記録の送信が始まってから移る（寺の「ホームへ」と同じ 0.4 秒）。難易度は呼ぶ側が先に保存しておく。
+  window.skyMapGo = {
+    on: goOn && !!here, name: id => MAPS.find(m => m.id === id)?.name || '', prefetch: () => prefetchMaps(),
+    start(id) {
+      const m = MAPS.find(x => x.id === id); if (!goOn || !here || !m || m === here) return false;
+      const next = pageUrl(m.page); next.searchParams.set('go', '1');
+      showCover(m.name); setTimeout(() => location.assign(next.href), 400); return true;
+    },
+  };
   const mapButton = make('button', { id: 'homeMapButton', type: 'button' }, `<small>マップ</small><b>${here ? here.name : '岩壁渓谷'}</b><span>変更</span>`);
   mapButton.setAttribute('aria-haspopup', 'dialog'); mapButton.setAttribute('aria-expanded', 'false');
   const mapDialog = make('div', { id: 'homeMapDialog', hidden: true });
