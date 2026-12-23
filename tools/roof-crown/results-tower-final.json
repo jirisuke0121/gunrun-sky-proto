@@ -1,0 +1,62 @@
+{
+ "tower/A1": {
+  "ok": 24,
+  "runs": 24,
+  "sec": 9.7,
+  "dist": 52,
+  "tech": 5,
+  "slow": 0.5,
+  "maxV": 6,
+  "maxY": 12.9,
+  "air": 4.2,
+  "fell": 0,
+  "fails": {},
+  "done": true
+ },
+ "tower/A2": {
+  "ok": 23,
+  "runs": 24,
+  "sec": 7.3,
+  "dist": 44,
+  "tech": 4,
+  "slow": 0.1,
+  "maxV": 6,
+  "maxY": 13.3,
+  "air": 3.3,
+  "fell": 0,
+  "fails": {
+   "4:jump 止まった": 1
+  },
+  "done": true
+ },
+ "tower/A3": {
+  "ok": 24,
+  "runs": 24,
+  "sec": 7.4,
+  "dist": 48,
+  "tech": 3,
+  "slow": 0.5,
+  "maxV": 11.2,
+  "maxY": 13.8,
+  "air": 3.9,
+  "fell": 0,
+  "fails": {},
+  "done": true
+ },
+ "tower/A4": {
+  "ok": 23,
+  "runs": 24,
+  "sec": 12.1,
+  "dist": 76,
+  "tech": 6,
+  "slow": 0.5,
+  "maxV": 11.1,
+  "maxY": 13.8,
+  "air": 6.2,
+  "fell": 0,
+  "fails": {
+   "4:jump 止まった": 1
+  },
+  "done": true
+ }
+}
