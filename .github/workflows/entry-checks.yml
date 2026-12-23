@@ -26,7 +26,7 @@ jobs:
       fail-fast: false
       matrix:
         t: [entry-flow, onboarding, first-run-guide, first-visit-course, name-gate, learned-go, learn-boot-cover, quality-pass, difficulty-unlock, skill-tree, survival-score,
-            guided-intro, guided-intro-cues, guided-intro-parity, guided-night, guided-parry, guided-dawn, bite-wall, fall-save, i18n, i18n-screens, map-go, home-first-paint, start-unarmed, tip-cards, first-three, next-after-clear]
+            guided-intro, guided-intro-cues, guided-intro-parity, guided-night, guided-parry, guided-dawn, bite-wall, fall-save, easy-help, easy-keep, i18n, i18n-screens, map-go, home-first-paint, start-unarmed, tip-cards, first-three, next-after-clear]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

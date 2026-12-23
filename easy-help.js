@@ -43,7 +43,7 @@
       if (d > .001 && d < .85 && s.maxY >= y - .2 && s.maxY <= y + 1.1 && I().oe(ax + (ax - x) / d * .3, s.maxY + .02, az + (az - z) / d * .3, .3, 1.75)) edge = true; }
     return edge;
   }
-  const grabbed = why => { if (root.__kept !== undefined) root.__kept += '·' + why; return true; };
+  const grabbed = why => !!why;
   function grabs(x, y, z, vx, vz, vy = 0) {
     if (vy < -1 && ledge(x, y, z)) return grabbed('ledge');
     const speed = Math.hypot(vx, vz) || 1;
@@ -240,7 +240,7 @@
     pointer(want);
     if (!mesh) build(); mesh.visible = true; draw(line, fade, time);
   }
-  root.skyEasyHelp = { CFG, names, stats, step, paint, grabs, TURNS: [10, -10, 20, -20, 30, -30], keepOn: () => easy('keep'), kept(kind) { if (root.__kept !== undefined) root.__kept += kind; stats[kind === 'turn' ? 'turned' : 'shortened']++; },
+  root.skyEasyHelp = { CFG, names, stats, step, paint, grabs, TURNS: [10, -10, 20, -20, 30, -30], keepOn: () => easy('keep'), kept(kind) { stats[kind === 'turn' ? 'turned' : 'shortened']++; },
     glowOn, get holding() { return holding; }, get showing() { return want; }, get route() { return route; }, get line() { return line; }, findRoute };
   if (root.requestAnimationFrame) root.requestAnimationFrame(frame);
 })(globalThis);

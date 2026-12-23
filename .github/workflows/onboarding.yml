@@ -1,7 +1,7 @@
 name: Intro tutorial
 on:
   pull_request:
-    paths: ['onboarding.*', 'first-run-guide.*', 'entry-flow.*', 'next-hint.js', 'step-trial.js', 'index.html', 'canyon.html', 'bench/onboarding*', 'bench/first-run-guide*', 'bench/name-gate*', 'bench/entry-flow*', 'bench/next-hint*', 'tools/entry/**', '.github/workflows/onboarding.yml']
+    paths: ['onboarding.*', 'first-run-guide.*', 'entry-flow.*', 'easy-help.js', 'bench/easy-*', 'next-hint.js', 'step-trial.js', 'index.html', 'canyon.html', 'bench/onboarding*', 'bench/first-run-guide*', 'bench/name-gate*', 'bench/entry-flow*', 'bench/next-hint*', 'tools/entry/**', '.github/workflows/onboarding.yml']
 permissions:
   contents: read
 jobs:
@@ -34,3 +34,5 @@ jobs:
         run: node bench/learned-go-browser.cjs
       - name: Where the first-visit card leads, and the one hint after a loss
         run: node bench/entry-flow-browser.cjs
+      - name: Easy help (lit escape route, jumps stay in town, first pursuers wait)
+        run: node bench/easy-help-browser.cjs && node bench/easy-keep-browser.cjs

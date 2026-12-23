@@ -160,7 +160,7 @@ export function createJumpGun(game) {
     if (v > 2) for (const deg of help.TURNS) { const a = deg * Math.PI / 180, x = c.vel.x * Math.cos(a) - c.vel.z * Math.sin(a), y = c.vel.x * Math.sin(a) + c.vel.z * Math.cos(a); if (lands(x, y, JUMP_KEEP.steady)) { to = [x, y]; break; } }
     const kind = to ? 'turn' : 'short'; to ||= shorten(c.vel.x, c.vel.z);
     if (!to) { const bx = c.lastGround.x - c.pos.x, bz = c.lastGround.z - c.pos.z, b = Math.hypot(bx, bz) || 1; for (const s of [1, 2, 3]) if (lands(bx / b * s, bz / b * s, JUMP_KEEP.lip)) { to = [bx / b * s, bz / b * s]; break; } }   // もう縁の外で押したとき：踏み切った床へ戻る
-    if (!to) { window.__kept !== undefined && (window.__kept += 'none'); return; }
+    if (!to) return;
     c.vel.x = keep.vx = to[0]; c.vel.z = keep.vz = to[1]; keep.trimmed = true; help.kept?.(kind);
   }
   // 飛んでいる間、edge-assist.js の空中の処理から毎歩（入力の加速の後・移動の前）呼ばれる。直したランでは true（着地の補助は重ねない）。
