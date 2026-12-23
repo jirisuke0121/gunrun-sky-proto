@@ -186,7 +186,7 @@
       if (due.length && $('unityResultCard').dataset.tiny !== 'true' && window.skyTipCards?.show(due)) window.skyTipUsage.markShown();
     }
     // The first run after the 入門 course (index.html?learned=1) is a real run; onboarding asks for the nickname after it.
-    if (new URLSearchParams(location.search).get('learned') === '1' || window.skyEntry?.mode === 'direct') document.dispatchEvent(new CustomEvent('sky-learned-result'));
+    if (new URLSearchParams(location.search).get('learned') === '1' || window.skyEntry?.started) document.dispatchEvent(new CustomEvent('sky-learned-result'));
     // #unityNext (difficulty-unlock.js, after a clear) is added after this call, so the list is read each time.
     const setDisabled = value => { for (const e of $('unityResultActions').children) if (e.disabled !== value) e.disabled = value; };
     setDisabled(true);

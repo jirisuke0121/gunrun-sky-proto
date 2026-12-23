@@ -16,7 +16,7 @@ const shots = arg('shots', ''), only = arg('only', 'direct,short,exit,hint').spl
   const splash = async p => { await p.waitForFunction(() => { const b = document.getElementById('onbStart'); return b && !b.disabled; }); };
   try {
     for (const touch of only.includes('direct') ? [true, false] : []) {   // ① 直行
-      const p = await open('&entry=direct', { touch }), tag = touch ? 'touch' : 'pc'; await splash(p); await p.shot('direct-0-' + tag);
+      const p = await open(touch ? '&entry=direct' : '', { touch }), tag = touch ? 'touch' : 'pc'; await splash(p); await p.shot('direct-0-' + tag);
       assert.equal(await p.locator('.onb-splash-note').count(), 0);
       const url = p.url(); await press(p, '#onbStart', touch);
       await p.waitForFunction(() => __game.mode === 'play');

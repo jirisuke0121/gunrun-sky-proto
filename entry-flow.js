@@ -1,22 +1,23 @@
 // 初見の人が本番に着くまでの道（2026-12-23、docs/ENTRY_STEP_2026-12-23.md）。初回カードを押した後の行き先だけを決める。
-//   ?entry=0      前のまま：操作を選ぶ → 操作の図 → 入門 20 段 → 完了カード → 本番イージー
+//   既定は direct（12/23 本人「直行に切り替える」）。
+//   ?entry=0      前の形：操作を選ぶ → 操作の図 → 入門 20 段 → 完了カード → 本番イージー
 //   ?entry=direct ページを移らずにそのまま本番イージー。操作は、機上・滑空の間（時計は止まっている）と最初の数秒に 1 行ずつ
 //   ?entry=short  短い入門：操作の図 → 進む・越える・跳ぶ・よじ登る・赤でかわす の 1 本道 → 自動で本番イージー
 //   ?entry=exit   入門は 20 段のまま。操作を選ぶ画面を省き、「練習を終えて本番へ」を最初の段から出す
 // 案内だけで、本番の決まり・点・ランキングの版には触らない（rule-flags.js の LOOK）。
 (root => {
-  const DEFAULT = '0', MODES = ['0', 'direct', 'short', 'exit'];
+  const DEFAULT = 'direct', MODES = ['0', 'direct', 'short', 'exit'];
   const asked = new URLSearchParams(location.search).get('entry');
   const mode = MODES.includes(asked) ? asked : DEFAULT;
   const $ = id => document.getElementById(id);
-  const entry = root.skyEntry = { mode, coach: null,
+  const entry = root.skyEntry = { mode, coach: null, started: false,   // started：このページで初回カードから本番を始めた
     // 初回カードのボタン（人のクリックの中で呼ばれる＝音とマウスの固定の許可が取れる）。true＝ここで本番を始めた。
     start() {
       if (mode !== 'direct') return false;
       const select = $('challengeDifficulty'), button = $('bStart');
       if (!select || !button || button.disabled) return false;
       if (select.value !== 'easy') { select.value = 'easy'; select.dispatchEvent(new Event('change', { bubbles: true })); }
-      button.click(); entry.coach = createCoach(); return true;
+      entry.started = true; button.click(); entry.coach = createCoach(); return true;
     },
   };
 
