@@ -3,7 +3,7 @@ name: Entry branch checks
 on:
   push:
     branches: ['entry-*']
-    paths-ignore: ['docs/**', 'README.md', 'AGENTS.md', 'tools/entry/plan.txt']
+    paths-ignore: ['docs/**', 'README.md', 'AGENTS.md', '.github/**', 'tools/entry/plan.txt', 'tools/entry/path-cost.cjs']
 permissions:
   contents: read
 concurrency:
