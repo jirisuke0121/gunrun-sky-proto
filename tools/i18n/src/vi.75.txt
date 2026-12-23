@@ -1,3 +1,13 @@
-1260 Trình duyệt này không hiển thị được đồ họa 3D
-1261 Hãy bật tính năng tăng tốc phần cứng trong cài đặt trình duyệt rồi khởi động lại trình duyệt.
-1262 Nếu vẫn không được, hãy thử trình duyệt hoặc thiết bị khác.
+1260 Vuốt bên trái để di chuyển
+1261 W A S D để di chuyển, chuột để xoay
+1262 W để chạy, A D để rẽ
+1263 Chạm Nhảy ở bậc cao và khoảng trống
+1264 Nhấn Space để nhảy bậc cao và khoảng trống
+1265 Khi zombie lóe đỏ, chạm Nhảy để né
+1266 Khi zombie lóe đỏ, nhấn Space để né
+1267 Zombie ở mức Thường chạy nhanh bằng bạn. Hãy thấy bình minh ở mức Dễ trước.
+1268 Rơi sẽ mất mạng. Cứ chạy và nhảy ngay ở mép.
+1269 Trong 2 giây sau khi bị cắn, bạn không bị cắn tiếp. Hãy chạy thoát lúc đó.
+1270 Dừng lại là bị vây. Thấy chúng thì cứ chạy ra xa.
+1271 Nhảy đúng lúc zombie lóe đỏ để né cú cắn.
+1272 Sống sót ở mức Dễ

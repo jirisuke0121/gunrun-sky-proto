@@ -48,7 +48,7 @@ const SNIPER_MODE = (() => { try { return sniperMode(location.search, navigator.
 // crate close by. The order of the weapons, the 10 s clock and the cap are unchanged. ?drops=old for before.
 export const DROP_ROUTE = Object.freeze({
   on: DROP_QUERY.get('drops') !== 'old',
-  scale: Object.freeze({ easy: .6, normal: .8 }),   // hard and above: 1
+  scale: Object.freeze({ easy: .6, mid: .7, normal: .8 }),   // hard and above: 1
   need: 10,       // m of walking: empty hands, or magazine and reserve both empty
   min: 6, max: 60, // m: straight-line minimum (not on the runner's head), walk maximum
   climb: 3.25,    // m: a step higher than this is the pursuers' only (the runner cannot mantle it)

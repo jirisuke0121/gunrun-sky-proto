@@ -1,4 +1,4 @@
-// First visit (NIGHTLINE-style first drive): start card -> 入門 course (canyon.html?learn=1) -> first real run -> one-time nickname prompt.
+// First visit: start card -> real Easy run on the same page (12/23) -> one-time nickname prompt. Also ?entry=0: card -> 入門 course (canyon.html?learn=1) -> real run.
 // Controlled browser checks, not a human first-time-player test.
 const assert=require('node:assert/strict'),{spawn}=require('node:child_process');
 const {chromium}=require('playwright');
@@ -48,6 +48,22 @@ const port=Number(process.env.SKY_TEST_PORT||18806),base=`http://127.0.0.1:${por
   assert.equal(await page.textContent('#onbStartLabel'),'クリックしてスタート','a mouse user is told to click');
   if(map==='index.html'){assert.equal(await page.textContent('.onb-splash-intro'),'夜明けまで、生き延びろ。','the old town leads with what wins (12/06)');assert.match(await page.textContent('.onb-splash-sub'),/朝日が昇れば/);assert.doesNotMatch(await page.textContent('#onbSplash'),/2分|脱出|出口/,'no time limit and no exit on the first card');}else{assert.equal(await page.textContent('.onb-splash-intro'),'ゾンビから2分間逃げろ。');assert.match(await page.textContent('.onb-splash-sub'),/銃・アイテム・地形/);}assert.equal(await page.locator('#onbSplash kbd').count(),0,'controls are not explained on the start card (they are chosen on the next screen)');
   assert.equal(await page.evaluate(()=>localStorage.getItem('gunrun-onboarding-v1')),null,'not recorded until the player starts');
+  // 12/23: the card starts the real Easy run on this same page (entry-flow.js). The nickname is asked once, after its result.
+  const at=page.url();await page.click('#onbStart');await page.waitForFunction(()=>__game.mode==='play');
+  assert.equal(page.url(),at,'no page load between the card and the run');
+  assert.deepEqual(await page.evaluate(()=>[skyChallenge.id,skyEntry.mode,skyEntry.started]),['easy','direct',true]);
+  assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('gunrun-onboarding-v1'))).phase,'complete');
+  assert.equal(await dialog(page),false,'no nickname prompt during the run');
+  await endRun(page);await page.waitForFunction(()=>!document.getElementById('onboarding').hidden,null,{timeout:8000});
+  assert.equal(await page.evaluate(()=>document.getElementById('onboarding').dataset.mode),'name');await page.click('#onbMain');
+  assert.deepEqual(page.errors,[]);await ctx.close();
+  // A player who did not come through the card in this page view is not asked after a run (the name gate covers them).
+  ctx=await mk('ja',false,()=>{if(!localStorage.getItem('gunrun-onboarding-v1'))localStorage.setItem('gunrun-onboarding-v1','{"phase":"complete"}')});page=await open(ctx,map+'?onboarding=auto');
+  await page.click('#bStart');await page.waitForFunction(()=>__game.mode==='play');await endRun(page);await page.waitForTimeout(2600);
+  assert.equal(await dialog(page),false,'only a run started from the card (or the course) asks for the name');await ctx.close();
+
+  // The former route stays behind ?entry=0: card -> course -> real run.
+  ctx=await mk('ja',false);page=await open(ctx,map+'?onboarding=auto&entry=0');
   await page.click('#onbStart');
   await inCourse(page);
   assert.equal(await page.evaluate(()=>new URLSearchParams(location.search).get('return')),map==='index.html'?'town':'canyon','the course returns to the map it was opened from');
@@ -107,7 +123,7 @@ const port=Number(process.env.SKY_TEST_PORT||18806),base=`http://127.0.0.1:${por
   ctx=await mk('ja',false);page=await open(ctx,map+'?onboarding=auto&oldtown_swing=1');assert.equal(await splash(page),false);await ctx.close();
 
   // Phone landscape, English: the card fits, touch wording is used, and it leads into the course.
-  ctx=await mk('en',true);page=await open(ctx,map+'?onboarding=auto');
+  ctx=await mk('en',true);page=await open(ctx,map+'?onboarding=auto&entry=0');
   const box=await page.evaluate(()=>{const c=document.querySelector('.onb-splash-card').getBoundingClientRect();return{top:c.top,bottom:c.bottom,h:innerHeight}});
   assert.ok(box.top>=0&&box.bottom<=box.h,'start card fits a 390px-high phone');
   const b=await page.locator('#onbStart').boundingBox();assert.ok(b&&b.y>=0&&b.y+b.height<=box.h,'start button inside the screen');
@@ -116,6 +132,6 @@ const port=Number(process.env.SKY_TEST_PORT||18806),base=`http://127.0.0.1:${por
   await page.tap('#onbStart');await inCourse(page);
   await page.waitForTimeout(500);
   assert.deepEqual(page.errors,[]);await ctx.close();
-  console.log('PASS',map,'start card (no controls text), straight into the course, Easy after the course, one-time nickname prompt, returning player, phone/English');
+  console.log('PASS',map,'start card (no controls text), straight into the run, ?entry=0 into the course, Easy after the course, one-time nickname prompt, returning player, phone/English');
  }
 }finally{await browser?.close();server?.kill()}})().catch(e=>{console.error(e);process.exitCode=1});

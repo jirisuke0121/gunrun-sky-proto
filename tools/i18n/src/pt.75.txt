@@ -1,3 +1,13 @@
-1260 Este navegador não consegue exibir gráficos 3D
-1261 Ative a aceleração de hardware nas configurações do navegador e reinicie-o.
-1262 Se não resolver, tente outro navegador ou dispositivo.
+1260 Arraste à esquerda para andar
+1261 W A S D para andar, mouse para virar
+1262 W para correr, A D para virar
+1263 Toque em Pular em degraus e vãos
+1264 Aperte Space para pular degraus e vãos
+1265 Quando o zumbi piscar em vermelho, toque em Pular para desviar
+1266 Quando o zumbi piscar em vermelho, aperte Space para desviar
+1267 No Normal, os zumbis correm tão rápido quanto você. Veja o amanhecer no Fácil primeiro.
+1268 Cair custa uma vida. Continue correndo e pule na beirada.
+1269 Por 2 segundos após uma mordida, você não pode ser mordido. Use esse tempo para correr.
+1270 Se parar, eles cercam você. Ao vê-los, continue correndo para longe.
+1271 Pule no instante em que o zumbi piscar em vermelho para escapar da mordida.
+1272 Sobreviver no Fácil

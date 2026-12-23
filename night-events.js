@@ -39,6 +39,8 @@
       { at: 108, do: 'surge', n: 2, name: '夜明け前の総攻め' },
     ],
   };
+  // 12/23 段差の試作「ミドル」（step-trial.js、?step=mid のときだけ使われる）
+  PLAN.mid = [{ at: 45, do: 'surge', n: 1, name: '群れが来る' }, { at: 90, do: 'squeeze', front: 1, back: 1, name: '夜明け前の総攻め' }];
   PLAN.extreme = PLAN.hard;   // the trial tier keeps Hard's night and adds its own zombie kinds
   for (const list of Object.values(PLAN)) for (const e of list) Object.freeze(e);
 

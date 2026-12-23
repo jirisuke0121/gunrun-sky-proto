@@ -1258,9 +1258,22 @@
 1257	命綱で助かった · 1プレイに1回だけ	Saved by the safety line · once per run
 1258	金の印の床へ、大ジャンプ	Big jump to the gold marker
 1259	この名前は使えません	This name is not allowed
-1260	このブラウザでは3D画面を表示できません	This browser can't show 3D graphics
-1261	ブラウザの設定で「ハードウェアアクセラレーション」をオンにして、ブラウザを開き直してください。	Turn on hardware acceleration in your browser settings, then restart the browser.
-1262	直らないときは、別のブラウザか別の端末で開いてください。	If that doesn't help, try another browser or device.
+1260	左側をなぞって進む	Drag on the left to move
+1261	W A S D で進む・マウスで向きを変える	W A S D to move, mouse to turn
+1262	W で進む・A D で曲がる	W to run, A D to turn
+1263	段差・すき間は「ジャンプ」	Tap Jump at ledges and gaps
+1264	段差・すき間は Space でジャンプ	Press Space to jump ledges and gaps
+1265	追手が赤く光ったら「ジャンプ」でかわす	When a zombie flashes red, tap Jump to dodge
+1266	追手が赤く光ったら Space でかわす	When a zombie flashes red, press Space to dodge
+1267	ノーマルの追手は、走る速さが人と同じ。先にイージーで夜明けを見よう。	Normal zombies run as fast as you. See the dawn on Easy first.
+1268	落ちるとライフが減る。すき間は、走ったまま端でジャンプ。	Falling costs a life. Keep running and jump at the edge.
+1269	噛まれた直後の 2 秒は、次の噛みつきが効かない。その間に走って離れよう。	For 2 seconds after a bite you cannot be bitten again. Run clear in that time.
+1270	止まると囲まれる。追手が見えたら、離れる方へ走り続けよう。	Stop and they surround you. When you see them, keep running away.
+1271	追手が赤く光った瞬間にジャンプすると、噛まれずにかわせる。	Jump the moment a zombie flashes red to dodge the bite.
+1272	イージーで逃げ切る	Survive on Easy
+1273	このブラウザでは3D画面を表示できません	This browser can't show 3D graphics
+1274	ブラウザの設定で「ハードウェアアクセラレーション」をオンにして、ブラウザを開き直してください。	Turn on hardware acceleration in your browser settings, then restart the browser.
+1275	直らないときは、別のブラウザか別の端末で開いてください。	If that doesn't help, try another browser or device.
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left
