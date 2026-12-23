@@ -95,6 +95,7 @@ async function dark(p,view){
    prev=s;
   }
   assert.ok(prev.lights.visible===false&&prev.lights.opacity===0,'the far lights are out at dawn');
+  assert.equal(await clock.p.evaluate(()=>window.skyFarScenery.moon.visible),false,'the moon has set at dawn (far-lands.js)');
   // the band spreads sideways through the night and is gone when the whole sky is the plain dawn
   assert.ok(Math.max(...bandSeen.map(b=>b[2]))>bandSeen[0][2]*2,'the dawn band grows wider during the run: '+JSON.stringify(bandSeen));
   assert.ok(prev.band.visible===false&&prev.band.gain===0,'the dawn band is gone at full dawn');summary.band=bandSeen;
