@@ -4,23 +4,25 @@
 // ばらつき：始めの横ずれ ±0.3 m・向き ±10°・踏み切り 縁の 0.4〜1.6 m 手前・赤を押すのは噛みつきの 0.04〜0.13 秒前。技の状態に入らずに先へ着いた回は「飛ばした」として分ける。
 const fs = require('fs'), { open } = require('../temple/harness.cjs'), PLANS = require('./plans.js');
 const [plan, only, runs, port] = [process.argv[2], (process.argv[3] || '').split(',').filter(Boolean), +process.argv[4] || 24, +process.argv[5] || 9400];
+// LIVE=<難易度> … 案の loop（押し引きなしで同じ輪を回る道）を、ふつうの夜で 2 分回り続ける。輪を回るだけで生き残れるか（撃たない・かわさない）
+const live = process.env.LIVE;
 (async () => {
-  const h = await open({ page: 'index.html', query: `&crown=${plan}&campRush=0&fallSave=0${process.env.QUERY || ''}`, port, viewport: { width: 320, height: 180 } });
+  const h = await open({ page: 'index.html', query: `&crown=${plan}${live ? '&fallSave=0' : '&campRush=0&fallSave=0'}${process.env.QUERY || ''}`, port, ...(live ? { difficulty: live } : {}), viewport: { width: 320, height: 180 } });
   try {
     await h.page.addScriptTag({ path: __dirname + '/../flow/lib.js' }); await h.page.waitForFunction(() => window.skyAutoDodge && window.skyParry);
     const n = await h.page.evaluate(() => [__game.NAV.nodes.length, SKY_ROOF_CROWN.boxes]); console.log(plan, PLANS[plan].name, '経路の点', n[0], '足した箱', n[1], h.errors.slice(0, 2).join(' | '));
-    for (const [id, R] of Object.entries(PLANS[plan].routes)) { if (only.length && !only.includes(id)) continue;
-      const res = await h.page.evaluate(({ R, runs }) => {
+    for (const [id, R] of Object.entries(live ? { loop: { name: '輪を回るだけ（' + live + '）', pts: Array.from({ length: 60 }, () => PLANS[plan].loop).flat() } } : PLANS[plan].routes)) { if (only.length && !only.includes(id)) continue;
+      const res = await h.page.evaluate(({ R, runs, live }) => {
         const { g, c, K, yawTo, reset, floorAt, jump } = F, I = __skyInternals; let seed = 1223; const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296), sym = () => rnd() * 2 - 1;
         const key = t => dispatchEvent(new KeyboardEvent(t, { code: 'Space' })), out = [], pts = R.pts.map(q => ({ x: q[0], y: q[1], z: q[2], k: q[3], name: q[4] || '' }));
         g.S.gunOn = g.S.autoFire = false; let Z = I.Jt.find(z => !z.dead && !z.dog); g.SCR.off = g.PACE.off = g.MARK.off = true; const park = () => { if (!I.Jt.includes(Z) || Z.dead || Z.remove) { Z = I.Jt.find(z => !z.dead && !z.remove && !z.dog && !z.boss); if (!Z) { g.spawnZombie?.(); Z = I.Jt.find(z => !z.dead && !z.remove); } } };
-        const quiet = keep => { park(); g.GAME.spawnT = g.GAME.surgeT = 1e9; c.life = 3; g.GAME.over = false; g.GAME.t = 5; for (const z of I.Jt) if (z !== Z) { z.dead = true; z.remove = true; } if (!keep) { c.invuln = Math.max(c.invuln, g.time + 9); if (Z) { Z.pos.set(-60, .02, -1); Z.vel.set(0, 0, 0); Z.stun = 9; Z.atkT = 0; Z.hp = 1e6; Z.fall = Z.rise = null; } } };
-        for (let r = 0; r < runs; r++) {
+        const quiet = keep => { if (live) return; park(); g.GAME.spawnT = g.GAME.surgeT = 1e9; c.life = 3; g.GAME.over = false; g.GAME.t = 5; for (const z of I.Jt) if (z !== Z) { z.dead = true; z.remove = true; } if (!keep) { c.invuln = Math.max(c.invuln, g.time + 9); if (Z) { Z.pos.set(-60, .02, -1); Z.vel.set(0, 0, 0); Z.stun = 9; Z.atkT = 0; Z.hp = 1e6; Z.fall = Z.rise = null; } } };
+        for (let r = 0; r < runs; r++) { if (live) { let v = (1000 + r * 7919) >>> 0; Math.random = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296); g.SCR.off = g.PACE.off = g.MARK.off = false; g.startGame(); g.S.gunOn = g.S.autoFire = false; g.S.sendLog = false; for (let i = 0; i < 720 && !(c.onGround && g.GAME.t > .5); i++) g.advance(1 / 60); }
           const a = pts[0], b = pts[1] || a, L = Math.hypot(b.x - a.x, b.z - a.z) || 1, off = sym() * .3; F.quiet = () => quiet(); quiet();
           c.pos.set(0, 50, 0); g.placeAt({ x: a.x - (b.z - a.z) / L * off, y: a.y + .02, z: a.z + (b.x - a.x) / L * off, yaw: yawTo(b.x - a.x, b.z - a.z) + sym() * .17 }); for (const k of Object.keys(K)) K[k] = false; skySwing.reset?.(); skyAutoDodge.reset(); skyParry.reset(); c.vel.set(0, 0, 0); Object.assign(c, { state: 'normal', jumpBuf: 0, slideCD: 0, invuln: 0 });
           const ahead = .4 + rnd() * 1.2, sAhead = 1.6 + rnd() * 1.4, redAt = .04 + rnd() * .09, falls = g.stats.falls || 0; let k = a.k === 'red' ? 0 : 1, i = 0, last = 0, yaw = c.yaw, tapK = null, used = false, turn = false, redT = 0, dist = 0, slow = 0, fail = '', skipped = [], maxV = 0, maxY = 0, air = 0, tech = 0; const tr = [], at = [], px = { x: c.pos.x, z: c.pos.z };
           const tap = () => { if (tapK == null) { key('keydown'); tapK = 3; } }, next = () => { at.push(+(i / 60).toFixed(1)); k++; last = i; used = turn = false; redT = 0; };
-          for (; i < 60 * 30 && k < pts.length; i++) {
+          for (; i < 60 * (live ? 125 : 30) && k < pts.length; i++) { if (live && g.GAME.over) { fail = '捕まった'; break; }
             const t = pts[k], st = c.state, dx = t.x - c.pos.x, dz = t.z - c.pos.z, d = Math.hypot(dx, dz), dy = t.y - c.pos.y, flying = skyAutoDodge.flying;
             if (t.k === 'red' && !used) { // 点へ走り、着いたら追手を次の点と反対側 1.6 m に置いて構えさせる → 赤で押す
               if (!redT && d > .7) { quiet(); yaw = yawTo(dx, dz); c.yaw = yaw; K.KeyW = true; }
@@ -58,7 +60,8 @@ const [plan, only, runs, port] = [process.argv[2], (process.argv[3] || '').split
           out.push({ ok: k >= pts.length, k, fail: fail && `${k}:${pts[k]?.k} ${fail} @${[c.pos.x, c.pos.y, c.pos.z].map(v => v.toFixed(1))}`, sec: +(i / 60).toFixed(1), dist: +dist.toFixed(0), slow: +(slow / 60).toFixed(1), maxV: +maxV.toFixed(1), maxY: +maxY.toFixed(1), air: +(air / 60).toFixed(1), tech, at, tr });
         }
         return out;
-      }, { R, runs });
+      }, { R, runs, live });
+      if (live) { const t = res.map(r => r.sec).sort((a, b) => a - b); console.log(` ${R.name}\n   もった秒 ${t.join(' ')}・真ん中 ${t[t.length >> 1]}・2分 ${t.filter(v => v >= 115).length}/${runs}・終わり方 ${res.map(r => r.fail.split(' @')[0].replace(/^\d+:/, '')).join(' / ')}・技 ${res.map(r => r.tech).join(' ')}・場所 ${res.map(r => (r.k % PLANS[plan].loop.length) + '@' + r.fail.split('@')[1]).join(' ')}`); continue; }
       const ok = res.filter(r => r.ok), med = f => { const v = ok.map(f).sort((a, b) => a - b); return v[v.length >> 1]; }, by = {}; for (const r of res) if (!r.ok) { const q = r.fail.split(' @')[0]; (by[q] = by[q] || []).push(r.fail.split(' @')[1]); }
       console.log(` ${id} ${R.name}\n   完走 ${ok.length}/${runs}・${med(r => r.sec) ?? '-'} 秒・${med(r => r.dist) ?? '-'} m・技 ${med(r => r.tech) ?? '-'}・遅い ${med(r => r.slow) ?? '-'} 秒・最高 ${med(r => r.maxV) ?? '-'} m/s・頂 ${med(r => r.maxY) ?? '-'} m・宙 ${med(r => r.air) ?? '-'} 秒`);
       for (const [q, v] of Object.entries(by)) console.log(`   切れ ${q} ×${v.length} ${v.slice(0, 4).join(' | ')}`); 
