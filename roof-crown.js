@@ -1,13 +1,25 @@
-// 中央屋上の作り直しの試作（旧市街、2026-12-23、docs/ROOF_CROWN_2026-12-23.md）。?crown=<案> のときだけ置く（RULE。付けなければ地図は同じで、このファイルも形のファイルも読まない＝index.html の document.write）。
-// 案の形は tools/roof-crown/plans.js（ゲーム・走者・立体図が同じ 1 つを読む）。このファイルは、その部品を当たりの箱・鉄棒・取っ手に組むだけ。
+// 中央屋上の鐘楼（旧市街、2026-12-23、docs/ROOF_CROWN_2026-12-23.md）。**既定**。?crown=0 で前の屋上（RULE。?roofs=0 は屋根の町より前の地図なので、鐘楼も置かない）。
+// 比べた時の別の案は ?crown=runway|pipe|…（形は tools/roof-crown/plans.js。その時だけ index.html が読む）。このファイルは、部品を当たりの箱・鉄棒・取っ手・絵に組む。
 //   box   [x0,y0,z0,x1,y1,z1]                         そのままの箱（mat：stone・wood・plaster）
 //   slope { x0,x1,z0,z1, axis:'x'|'z', y0, y1, thick }  片流れ。軸の小さい側が y0・大きい側が y1。走って上がれて、しゃがむと滑る（立っているだけでは滑らない）
 //   bar   { at, dir, w }                               鉄棒（parkour-swing.js）
 //   beam  { from, to, w } ／ bell { at:[x,口の高さ,z], r, h }  絵だけ（当たり無し。人の体が通る所には置かない）
 //   hold  { a, b, y, n }                               取っ手（ledge-hang.js）。route は追手が伝う道（zombie-hang.js）
 (() => {
+  const box = (id, b, mat = 'stone') => ({ id, box: b, mat }), bar = (id, at, dir, w = 2.4) => ({ id, bar: { at, dir, w } });
+  // 溝の十字の四隅に立つ脚（溝・溝を跳ぶ線・石段に触れない）と、頭上の床（下は 11.1 m＝溝を跳ぶ人の頭 11.05 m より上）
+  const TOWER = { name: '四つ脚の鐘楼', parts: [box('leg-nw', [-4.8, 8, -.4, -2.3, 11.1, .8]), box('leg-ne', [2.3, 8, -.4, 4.8, 11.1, .8]), box('leg-sw', [-4.8, 8, 4.3, -2.3, 11.1, 6]), box('leg-se', [2.3, 8, 4.3, 4.8, 11.1, 6]), box('deck', [-4.8, 11.1, -1.6, 4.8, 11.4, 6]),
+      box('lip', [4.8, 11.1, -2, 6.4, 11.4, .8]), // 石段②からの張り出し。北の縁は z −2（−1.6 だと、着地した足が縁の外に掛かって止まる回があった。−2 より北は石段①の上の空きをふさぐ）
+      { id: 'knee-lip', beam: { from: [4.86, 10, .2], to: [6.1, 11.04, .2], w: .16 } },
+      bar('bell-e', [8.6, 13.8, .5], [.944, -.33]),
+      box('yard', [8, 8, -.95, 8.3, 15.3, -.65], 'wood'), // 鉄棒の柱。てっぺんは床 11.4 m から 3.25 m を越えて高い＝つかんで立てない（追手の来られない足場にしない）
+      { id: 'yard-brace', beam: { from: [8.15, 12.6, -.8], to: [8.44, 13.72, .04], w: .13 } }, { id: 'yard-stay', beam: { from: [8.15, 15.05, -.8], to: [9.04, 13.84, 1.74], w: .07 } },
+      // 溝の十字の真上に吊る鐘（絵だけ。口 9.7 m＝溝の底から跳んだ頭 9.3 m より上）と、脚から床を支える方杖
+      { id: 'bell-beam', beam: { from: [-2.3, 10.96, 2.5], to: [2.3, 10.96, 2.5], w: .24 } }, { id: 'bell', bell: { at: [0, 9.7, 2.5], r: .74, h: 1.15 } },
+      ...[-1, 1].flatMap(x => [[.5, 'n'], [4.6, 's']].map(([z, k]) => ({ id: 'knee-' + k + x, beam: { from: [x * 2.34, 10, z], to: [x * 1.35, 11.04, z], w: .16 } })))] };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { TOWER };
   if (typeof window === 'undefined') return;
-  const id = new URLSearchParams(location.search).get('crown'), all = window.SKY_CROWN_PLANS || {}, plan = id && all[id];
+  const q = new URLSearchParams(location.search), id = q.get('crown') ?? (q.get('roofs') === '0' ? '0' : 'tower'), plan = id === 'tower' ? TOWER : window.SKY_CROWN_PLANS?.[id];
   const info = window.SKY_ROOF_CROWN = { id, on: !!plan, plan: plan || null, boxes: 0 };
   if (!plan) return;
   const WOOD = 0x8ea4bd, STEP = .2, parts = plan.parts;

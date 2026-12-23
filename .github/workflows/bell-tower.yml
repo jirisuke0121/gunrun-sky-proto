@@ -1,4 +1,4 @@
-name: Bell tower on the central roof (?crown=tower)
+name: Bell tower on the central roof (default, ?crown=0 = before)
 on:
   pull_request:
     paths: ['index.html', 'roof-crown.js', 'roof-town.js', 'roof-trenches.js', 'map-links.js', 'look-pass.js', 'tools/roof-crown/**', 'bench/bell-tower*', '.github/workflows/bell-tower.yml']

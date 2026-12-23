@@ -1,4 +1,4 @@
-// 中央屋上の鐘楼（?crown=tower、docs/ROOF_CROWN_2026-12-23.md）の決まり：今ある仕掛けの通り道に入らない・溝を跳ぶ人の頭に当たらない・つかんで立てる「追手の来られない頭」を作らない。
+// 中央屋上の鐘楼（12/23 から既定、?crown=0 で前、docs/ROOF_CROWN_2026-12-23.md）の決まり：今ある仕掛けの通り道に入らない・溝を跳ぶ人の頭に当たらない・つかんで立てる「追手の来られない頭」を作らない。
 const assert = require('node:assert/strict'), P = require('../tools/roof-crown/plans.js').tower, { clash } = require('../tools/roof-crown/clear.cjs');
 assert.deepEqual(clash('tower'), [], '今ある仕掛け（溝・筒・ジップ・石段・樽・はしご）の通り道に入っている');
 const box = Object.fromEntries(P.parts.filter(p => p.box).map(p => [p.id, p.box])), floor = box.deck[4];

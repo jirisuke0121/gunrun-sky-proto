@@ -1,10 +1,10 @@
-// 中央屋上の鐘楼（?crown=tower）を実ゲームで見る：付けなければ何も置かない・床の上まで追手の経路が続く・柱の頭に立てない・石段②から跳んで鐘楼に乗れて、止まらずに走り続けられる・塗りは中央の建物の一部・ページのエラーなし。
+// 中央屋上の鐘楼（12/23 から既定）を実ゲームで見る：?crown=0 で前の屋上に戻る・床の上まで追手の経路が続く・柱の頭に立てない・石段②から跳んで鐘楼に乗れて、止まらずに走り続けられる・塗りは中央の建物の一部・ページのエラーなし。
 // 流れの通し（赤・鉄棒・一周）は tools/roof-crown/run.cjs、今ある仕掛けは with-crown.cjs。
 const assert = require('node:assert/strict'), { open } = require('../tools/temple/harness.cjs'), port = +process.env.PORT || 9748;
 (async () => {
-  const off = await open({ page: 'index.html', query: '', port }); const base = await off.page.evaluate(() => ({ nodes: __game.NAV.nodes.length, boxes: window.SKY_ROOF_CROWN?.boxes ?? 0, on: !!window.SKY_ROOF_CROWN?.on, crown: __game.solids.filter(s => s.roofCrown).length })); await off.close();
-  assert.deepEqual([base.on, base.boxes, base.crown], [false, 0, 0], '付けなければ地図は同じ');
-  const h = await open({ page: 'index.html', query: '&crown=tower&campRush=0', port: port + 1 });
+  const off = await open({ page: 'index.html', query: '&crown=0', port }); const base = await off.page.evaluate(() => ({ nodes: __game.NAV.nodes.length, boxes: window.SKY_ROOF_CROWN?.boxes ?? 0, on: !!window.SKY_ROOF_CROWN?.on, crown: __game.solids.filter(s => s.roofCrown).length })); await off.close();
+  assert.deepEqual([base.on, base.boxes, base.crown], [false, 0, 0], '?crown=0 は前の地図');
+  const h = await open({ page: 'index.html', query: '&campRush=0', port: port + 1 });
   try { const r = await h.page.evaluate(() => { const g = __game, c = g.P, N = g.NAV.nodes, on = N.filter(n => { const p = n.p || n.pos || n; return Math.abs(p.y - 11.4) < .1 && p.x > -4.8 && p.x < 6.4 && p.z > -1.6 && p.z < 6; }).length, top = N.filter(n => { const p = n.p || n.pos || n; return p.y > 15 && p.x > 7.8 && p.x < 8.5 && p.z > -1.2 && p.z < -.4; }).length;
       g.GAME.spawnT = g.GAME.surgeT = 1e9; for (const z of g.zombies) { z.dead = true; z.remove = true; }
       const runs = [], went = []; for (const dz of [-.6, -.3, 0, .3, .6]) { const a = [9.4, 11, -3.1 + dz], t = [3.4, -.8 + dz * .5], yaw = Math.atan2(-(t[0] - a[0]), -(t[1] - a[2])); g.placeAt({ x: a[0], y: a[1] + .02, z: a[2], yaw }); c.vel.set(0, 0, 0); c.state = 'normal'; c.invuln = g.time + 99; const K = g.keys; let jumped = false, y = 0;
