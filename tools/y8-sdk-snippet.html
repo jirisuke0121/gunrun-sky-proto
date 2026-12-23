@@ -15,7 +15,7 @@
       gameId: '292935',
       preloadAdBreaks: 'on',
       sound: 'on',
-      onReady: () => {}
+      onReady: () => { window.skyY8Ads?.ready(); }
     };
 
     y8Sdk.init(appConfig, adConfig);
