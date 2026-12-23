@@ -26,7 +26,7 @@ const RUN = ({ N, hold, level }) => { const g = __game, I = __skyInternals, c = 
   keys(); out.help = { ...skyEasyHelp.stats }; return out; };
 (async () => {
   const run = async (query, port, level, holds) => { const g = await open({ page: PAGE, port, query: '&fallSave=0' + query, difficulty: level }); try { const res = {}; for (const hold of holds) res[hold || 'none'] = await g.page.evaluate(RUN, { N, hold, level }); return res; } finally { await g.close(); } };
-  const holds = ['KeyW', '', 'KeyA'], a = await run('&help=0', PORT, 'easy', holds), b = await run('&help=keep', PORT + 1, 'easy', holds); let moved = 0, same = 0, fa = 0, fb = 0, ga = 0, gb = 0;
+  const holds = ['KeyW', '', 'KeyA'], a = await run('&help=0', PORT, 'easy', holds), b = await run('', PORT + 1, 'easy', holds); let moved = 0, same = 0, fa = 0, fb = 0, ga = 0, gb = 0;
   for (const k of Object.keys(a)) { const A = a[k], B = b[k], rows = new Map(B.rows.map(r => [r.key, r])); fa += A.fell; fb += B.fell; ga += A.grabbed; gb += B.grabbed;
     for (const r of A.rows) { const q = rows.get(r.key); if (!r.at || !q?.at || k === 'KeyA') continue; if (Math.hypot(r.at[0] - q.at[0], r.at[2] - q.at[2]) > .3) { moved++; if (process.env.SHOW) console.log('   動いた', k, r.key, r.how, r.at.map(v => +v.toFixed(1)).join(' '), '→', q.how, q.at.map(v => +v.toFixed(1)).join(' ')); } else same++; }
     console.log(k.padEnd(5), A.n + ' 回', '落下', A.fell, '→', B.fell, 'つかまる・よじ登る', A.grabbed, '→', B.grabbed, JSON.stringify(B.help)); for (const r of B.rows) if (r.fell) console.log('   落下', r.key); }

@@ -10,7 +10,7 @@
     still: .7, slow: 1.2, near: 7, nearSpeed: 3.2, run: 4.2, leave: 1.1, clear: 4.5, minRun: 6,   // 出す・消す
     refresh: .5, horizon: 6.5, zombie: 11, margin: .5, walk: 5.2, gap: 3.2, rise: 1.9, fall: 3.4, show: 13,   // 道
     hold: 12, holdRun: 10, holdStep: .5 });
-  const ALL = ['glow', 'keep', 'hold'], DEFAULT = ['glow'];
+  const ALL = ['glow', 'keep', 'hold'], DEFAULT = ['glow', 'keep'];   // keep は 12/23 に本人の判断で既定（版は上げない）。hold は ?help=all の試作のまま
   const asked = new URLSearchParams(location.search).get('help');
   const names = asked === null ? DEFAULT : asked === 'all' ? ALL : asked.split(',').filter(n => ALL.includes(n));
   const has = name => names.includes(name);
