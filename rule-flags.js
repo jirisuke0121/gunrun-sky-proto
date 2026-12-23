@@ -28,6 +28,7 @@
     // カメラ（固定カメラは公開の遊び方）
     'cam', 'camera', 'cameraTrial', 'hangCam', 'fixedDistance', 'fixedPitch', 'fixedYaw',
     // 案内・初回・計測
+    'entry', 'nextHint', // 12/23 初回カードの後の行き先・負けた直後の一手（entry-flow.js・next-hint.js、docs/ENTRY_STEP_2026-12-23.md）
     'controlsGuide', 'onboarding', 'firstGuide', 'firstLevel', 'skillSpot', 'namegate', 'guidedEntry', 'learned', 'redWhy',
     'perf', 'renderIdle', 'lateBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
@@ -54,6 +55,7 @@
     'hookAround', 'fallSave',   // 12/22 正面に無ければまわりのフックへ・町の外へ落ちたら 1 回だけ引き戻す（docs/FEEL_PASS_2026-12-22.md）
     'hookTapAny',   // 12/19 印が出ている間は、どこをタップしてもその支点へ掛ける（docs/PERF_CONTROLS_2026-12-19.md）
     // 追手・出現・出来事
+    'step',   // 12/23 イージー → ノーマルの段差の試作（step-trial.js、docs/ENTRY_STEP_2026-12-23.md）
     'campRush', 'returnRush', 'loopRush', 'loopTry', 'bossFall', 'spawnValve', 'zombieGaps', 'zombieFooting', 'squeezeAim', 'boss', 'dogModel', 'random_start', 'start', 'start_spot', 'paraglider',
     // かわし
     'parry', 'parryCamp', 'parryCool', 'parryPre', 'parryRed', 'parryRedCool', 'parryRedCoolAir', 'parryWindup',

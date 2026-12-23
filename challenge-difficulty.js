@@ -21,6 +21,7 @@
   // number jumping at once. Hard opens with 6 bodies (7 at 20 s, 8 from 40 s) and refills every 0.6 s, so the run
   // gets harder bell by bell; its escape margin is 3.2 s with the tight site choice (spawn-profile.js), so a memorised
   // exit is not always the one left open. `dogs`: share of ordinary respawns that come as dogs (zombie-types.js).
+  window.skyStepTrial?.apply(levels); // 12/23 段差の試作（step-trial.js、?step= のときだけ）
   const presets = levels.filter(p => p.id !== 'legacy');
   // Hard and the trial tier above it share the eight-body budget and the scripted events.
   const hardLike = p => p?.id === 'hard' || p?.id === 'extreme';
@@ -114,7 +115,7 @@
     if (!ladderExits.has(edge.ladder)) ladderExits.set(edge.ladder, game.canExitLadder(edge.ladder));
     return ladderExits.get(edge.ladder);
   }
-  const currentSpeed = p => { const r = range(p); return r.start + (r.end - r.start) * Math.min(1, Math.max(0, game?.z.t || 0) / (p.ramp || 80)); };
+  const currentSpeed = p => { if (p.pace) return p.pace(Math.max(0, game?.z.t || 0)) * speedScale(); const r = range(p); return r.start + (r.end - r.start) * Math.min(1, Math.max(0, game?.z.t || 0) / (p.ramp || 80)); };
   // The server's board for a difficulty. The trial tier has its own board ('extreme').
   const rankingDifficulty = id => ['easy', 'normal', 'hard'].includes(id) ? 'all' : id;
   // Local best and ghost: the trial tier keeps its own, so it never overwrites the shared-board best.
@@ -122,7 +123,7 @@
   const key = base => (active === 'legacy' ? base : `${base}-${version}-${localScope(active)}`) + (oldTownSwingPreview ? '-oldtown-swing-preview' : debug ? '-debug' : '');
   function limit(time, fallback) {
     const p = profile();
-    return p ? Math.min(hardLike(p) ? 8 : maxAlive, p.counts[Math.min(p.counts.length - 1, Math.floor(Math.max(0, time) / (p.counts.length === 3 ? 40 : 20)))]) : fallback;
+    return p ? Math.min(p.early && time < p.early.until ? p.early.max : 8, hardLike(p) ? 8 : maxAlive, p.counts[Math.min(p.counts.length - 1, Math.floor(Math.max(0, time) / (p.counts.length === 3 ? 40 : 20)))]) : fallback;
   }
   function value(name, fallback) {
     const p = profile();
@@ -198,7 +199,7 @@
     const scoreBonus = document.getElementById('challengeScoreBonus');
     scoreBonus.hidden = !preset;
     // 12/20: the top tier scores like Hard (×1.2) and is on the shared board (docs/RANKING_BOARD_2026-12-20.md).
-    scoreBonus.textContent = `スコアボーナス ×${(level(selected).trial ? 1.2 : 1 + .1 * levels.indexOf(level(selected))).toFixed(1)} ｜ 生存・撃破の両方に適用`;
+    scoreBonus.textContent = `スコアボーナス ×${(level(selected).factor ?? (level(selected).trial ? 1.2 : 1 + .1 * levels.indexOf(level(selected)))).toFixed(1)} ｜ 生存・撃破の両方に適用`;
     const custom = document.getElementById('challengeCustom');
     custom.checked = selected === 'legacy';
     custom.disabled = game.modeRef() !== 'menu';

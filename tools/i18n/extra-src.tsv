@@ -620,3 +620,16 @@ SPが貯まった。スキルを解放すると、次の夜が少し楽になる
 命綱で助かった · 1プレイに1回だけ	Saved by the safety line · once per run
 金の印の床へ、大ジャンプ	Big jump to the gold marker
 この名前は使えません	This name is not allowed
+左側をなぞって進む	Drag on the left to move
+W A S D で進む・マウスで向きを変える	W A S D to move, mouse to turn
+W で進む・A D で曲がる	W to run, A D to turn
+段差・すき間は「ジャンプ」	Tap Jump at ledges and gaps
+段差・すき間は Space でジャンプ	Press Space to jump ledges and gaps
+追手が赤く光ったら「ジャンプ」でかわす	When a zombie flashes red, tap Jump to dodge
+追手が赤く光ったら Space でかわす	When a zombie flashes red, press Space to dodge
+ノーマルの追手は、走る速さが人と同じ。先にイージーで夜明けを見よう。	Normal zombies run as fast as you. See the dawn on Easy first.
+落ちるとライフが減る。すき間は、走ったまま端でジャンプ。	Falling costs a life. Keep running and jump at the edge.
+噛まれた直後の 2 秒は、次の噛みつきが効かない。その間に走って離れよう。	For 2 seconds after a bite you cannot be bitten again. Run clear in that time.
+止まると囲まれる。追手が見えたら、離れる方へ走り続けよう。	Stop and they surround you. When you see them, keep running away.
+追手が赤く光った瞬間にジャンプすると、噛まれずにかわせる。	Jump the moment a zombie flashes red to dodge the bite.
+イージーで逃げ切る	Survive on Easy

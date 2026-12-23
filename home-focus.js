@@ -167,7 +167,7 @@
   const choices = make('div', { className: 'home-difficulty-choices', role: 'group', ariaLabel: '難易度' });
   const details = make('p', { className: 'home-difficulty-detail' });
   const levels = window.skyChallenge.levels.filter(p => p.id !== 'legacy');
-  const LEVEL_FOR = { easy: '初見の人向け', normal: 'マップを覚えた人向け', hard: '追手を見て逃げ道を選べる人向け', extreme: 'ベテラン向け' };
+  const LEVEL_FOR = { easy: '初見の人向け', normal: 'マップを覚えた人向け', hard: '追手を見て逃げ道を選べる人向け', extreme: 'ベテラン向け', mid: 'イージーを逃げ切った人向け' };
   for (const [index, p] of levels.entries()) {
     // 12/20 (difficulty-unlock.js): the top tier is the reward for clearing Hard on both maps, so it is a tab like the
     // others (no 試作 label; it scores like Hard, ×1.2, on the shared board).
@@ -182,7 +182,7 @@
     // 12/20 (本人「どのくらい難しいか一言で」): who the level is for, lives, score factor. The night names and the zombie
     // count are gone (flavour / a number nobody feels). The top tier scores like Hard (×1.2). The score stays the last span
     // (first-run-guide.js lights it).
-    const line = make('span', {}, `<span class="home-level-for">${LEVEL_FOR[p.id] || ''}</span><span data-lives="${p.lives}">ライフ${p.lives}</span><span><em>スコア</em><b>×${(p.trial ? 1.2 : 1 + .1 * index).toFixed(1)}</b></span>`);
+    const line = make('span', {}, `<span class="home-level-for">${LEVEL_FOR[p.id] || ''}</span><span data-lives="${p.lives}">ライフ${p.lives}</span><span><em>スコア</em><b>×${(p.factor ?? (p.trial ? 1.2 : 1 + .1 * index)).toFixed(1)}</b></span>`);
     line.dataset.difficulty = p.id; line.hidden = true; details.append(line);
   }
   const bonus = $('challengeScoreBonus'); bonus.classList.add('home-sr-only');

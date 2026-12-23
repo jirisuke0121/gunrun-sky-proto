@@ -1,0 +1,23 @@
+name: Entry path cost
+# 入口の案ごとに、初回カードを押してから本番が始まるまでの押す回数・待ち時間・転送量を測る（docs/ENTRY_STEP_2026-12-23.md）。main では動かない。
+on:
+  push:
+    branches: ['entry-*']
+    paths: ['tools/entry/path-cost.cjs', '.github/workflows/entry-path.yml']
+permissions:
+  contents: read
+jobs:
+  path:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: {mode: ['0', exit, short, direct], n: [1, 2, 3]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)
+          node tools/entry/path-cost.cjs --modes=${{ matrix.mode }} --cpu=1

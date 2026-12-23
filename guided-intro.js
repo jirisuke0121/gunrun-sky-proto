@@ -1,4 +1,4 @@
-import { installGuidedChoice } from './guided-choice.js?v=20261205-pc-ux-v1';
+import { installGuidedChoice } from './guided-choice.js?v=20261223-entry-v1';
 import { installGuidedCoach } from './guided-coach.js?v=20261222-quality-v1';
 import { describeLesson } from './guided-prompts.js?v=20261211-parry-v1';
 import { createLessons } from './guided-lessons.js?v=20261211-parry-v1';
@@ -17,7 +17,7 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
   if(window.skyPracticeMode||window.skyOwnerReplay||params.has('replay'))return;
   // The first-visit card and コツ (onboarding.js) and the developer tab's button (#bGuidedIntro) all start the practice-map course
   // (canyon.html?learn=1), on PC and phone alike. The old in-map intro run (the `intro` difficulty) was removed on 2026-11-22.
-  window.skyGuidedCourse={open(){location.assign(courseURL());}};
+  window.skyGuidedCourse={open(){const u=new URL(courseURL());if(['short','exit'].includes(window.skyEntry?.mode))u.searchParams.set('entry',window.skyEntry.mode);location.assign(u.href);}};
   document.addEventListener('click',event=>{const b=event.target.closest?.('#bGuidedIntro');if(!b||b.disabled)return;event.preventDefault();event.stopImmediatePropagation();location.assign(courseURL());},true);
   if(params.get('learned')==='1'){
    const start=()=>{if(!window.skyStartReadiness?.ready){requestAnimationFrame(start);return;}const custom=$('challengeCustom');if(custom?.checked)custom.click();const choice=$('challengeDifficulty');choice.value='easy';choice.dispatchEvent(new Event('change'));$('bStart').focus?.();};start();
@@ -32,6 +32,9 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
  // 12/11: the dodge stage (guided-parry.js) - one chaser, two crates, the red cue
  const parry = window.skyGuidedParry = createGuidedParry({ game: g, sky, practice, course });
  const { lessons, goal, near, reached, observe, baseline, reset } = createLessons(sky, g, practice, progress, night, parry);
+ // 12/23 entry-flow.js：short＝基本の 4 つと「赤でかわす」だけ（終わったらそのまま本番）／exit＝20 段のまま。どちらも操作を選ぶ画面を省く。
+ const entry=params.get('entry'),short=entry==='short',brief=short||entry==='exit';
+ if(short){const keep=['move','vault','jump','mantle','parry'];for(let i=lessons.length-1;i>=0;i--)if(!keep.includes(lessons[i].id))lessons.splice(i,1);}
  const chapters = [['はじめの一歩','First steps'],['屋上を渡る','Across the rooftops'],['追手をかわす','Shake off pursuers'],['本番へ','Ready to run']];
  let index = -1, trial = true, started = false, finished = false, completing = false, trialReached = false, trialJumps = 0;
  let copyKey = '', lastStage = '', retryUntil = 0;
@@ -84,6 +87,7 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
    if (lesson()?.id === 'parry' && lessons[i]?.id !== 'parry') parry.leave(lesson().done());
    index = i; progress.stats = baseline(lesson()); progress.path = 0; progress.lured = false;
    const current = lesson(); practice.checkpoint(current.checkpoint);
+   if (short && current.id === 'parry') { practice.place(current.checkpoint); progress.stats = {...g.stats}; }
    targets(combat());
    if (defense()) {window.skyFlashbang.reset();window.skyDecoy.reset();progress.flash=window.skyFlashbang.stats.affected;}
    if (current.id === 'rescue') window.skyRescue?.reset();
@@ -93,13 +97,16 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
    document.body.dataset.learnStage=current.id;
    document.dispatchEvent(new CustomEvent('sky-learn-stage',{detail:{id:current.id,index:i}}));
  }
- function finish() {
-   if (finished) return; finished=true; window.skyFoundation?.learn?.(completing?'go':'skip');
+ function finish(how) {
+   if (finished) return; finished=true; window.skyFoundation?.learn?.(completing||how==='go'?'go':'skip');
    storage.set('gunrun-guided-intro-v1','complete'); storage.set('gunrun-onboarding-v1',JSON.stringify({phase:'complete',at:new Date().toISOString()}));
    const u = new URL('index.html',location.href); // 12/06: the canyon map is gone; the course always returns to the old town
    u.search=new URLSearchParams({learned:'1',camera:window.skyFollowCamera.mode,controlpick:'0',lang:window.skyI18n?.pref||(en()?'en':'ja'),go:'1'}); // 12/21: go = the run starts by itself behind the loading cover (home-focus.js), no home in between
    location.assign(carryTrial(u).href);
  }
+ // 短い入門の終わり：木箱に着地した所を少し見せてから、カードを挟まずに本番へ。
+ let leaving=0;
+ function leaveSoon(){if(!leaving)leaving=g.GAME.t;if(g.GAME.t-leaving>.9)finish('go');}
  function complete() {
    if (completing || finished) return; completing = true;
    storage.set('gunrun-guided-intro-v1','complete'); storage.set('gunrun-onboarding-v1',JSON.stringify({phase:'complete',at:new Date().toISOString()}));
@@ -134,14 +141,14 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
      while(current.path?.[progress.path]&&(near(current.path[progress.path],1)||reached(current.path[progress.path])))progress.path++;
      // A native grab commits the next obstacle even if the small approach pad
      // was reached without the previous skill. Do not rewind a completed bar route.
-     if(current.done()||current.handoff?.()) {if(index===lessons.length-1){complete();return;}enter(index+1);continue;}
+     if(current.done()||current.handoff?.()) {if(index===lessons.length-1){if(short)leaveSoon();else complete();return;}enter(index+1);continue;}
      if(current.retryIf?.())practice.retry();
      return;
    }
  }
  function setText(node,value){if(node.textContent!==value)node.textContent=value;}
  function render(schedule=true) {
-   if(!started&&g.mode==='play'){started=true;trialJumps=g.stats.jumps||0;targets(false);document.body.dataset.learnStage='controls';choice.start();requestAnimationFrame(()=>document.documentElement.classList.remove('sky-learn-booting'));}
+   if(!started&&g.mode==='play'){started=true;trialJumps=g.stats.jumps||0;targets(false);document.body.dataset.learnStage='controls';if(brief)choice.quick();else choice.start();requestAnimationFrame(()=>document.documentElement.classList.remove('sky-learn-booting'));}
    ui.hidden=!started||g.mode!=='play';
    if(choice)syncLeave();
    if(completing){if(ui.hidden)ui.hidden=false;if(schedule)requestAnimationFrame(()=>render());return;}
@@ -182,14 +189,14 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
  function startCourse(){if(!trial)return;clearInput();window.skyFollowCamera.setMode(window.skyFollowCamera.mode);trial=false;course.gates.forEach(b=>{b.off=true;b.mesh.visible=false;});enter(0);render(false);$('c').focus();}
  choice=installGuidedChoice({game:g,sky,english:en,clearInput,adopt:startCourse,reset:()=>{practice.place(course.start);trialReached=false;},exit:()=>location.assign(new URL('index.html',location.href).href)});
  coach=installGuidedCoach({game:g,sky,english:en,active:()=>!trial&&!finished&&!completing,lesson:()=>lesson()?.id,cue:()=>coaching});
- go.onclick=()=>choice.confirm();$('learnDoneGo').onclick=finish;$('learnBack').onclick=()=>{clearInput();practice.place(course.start);trialReached=false;choice.show();};
+ go.onclick=()=>choice.confirm();$('learnDoneGo').onclick=()=>finish();$('learnBack').onclick=()=>{clearInput();practice.place(course.start);trialReached=false;choice.show();};
  addEventListener('keydown',e=>{if(trial&&['KeyQ','KeyE','KeyB','Digit3','Digit4','KeyC','Digit1','Digit2'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();}},true);
  $('bMenu').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();location.assign(new URL('index.html',location.href).href);},true);
- const skip=document.createElement('button');skip.id='learnSkip';skip.textContent=text('練習を終えて本番へ','Leave practice and play');skip.onclick=finish;$('bResume').after(skip);
+ const skip=document.createElement('button');skip.id='learnSkip';skip.textContent=text('練習を終えて本番へ','Leave practice and play');skip.onclick=()=>finish();$('bResume').after(skip);
  // 12/22: the way out is on the screen once the five basics are done (it was only inside the pause menu, and Y8 players who had
  // enough simply closed the tab). Click / tap, or Enter for a PC whose pointer is locked.
- const LEAVE_FROM=lessons.findIndex(s=>s.id==='wallrun'),leave=document.createElement('button');leave.id='learnLeave';leave.type='button';leave.hidden=true;
- leave.innerHTML='<span></span><kbd aria-hidden="true">Enter</kbd>';leave.firstChild.textContent=text('練習を終えて本番へ','Leave practice and play');leave.onclick=finish;$('app').append(leave);
+ const LEAVE_FROM=brief?0:lessons.findIndex(s=>s.id==='wallrun'),leave=document.createElement('button');leave.id='learnLeave';leave.type='button';leave.hidden=true;
+ leave.innerHTML='<span></span><kbd aria-hidden="true">Enter</kbd>';leave.firstChild.textContent=text('練習を終えて本番へ','Leave practice and play');leave.onclick=()=>finish();$('app').append(leave);
  const syncLeave=()=>{const hidden=trial||finished||completing||index<LEAVE_FROM||g.mode!=='play'||lesson()?.id==='dawn';if(leave.hidden!==hidden)leave.hidden=hidden;};
  addEventListener('keydown',e=>{if(e.code!=='Enter'||e.repeat||leave.hidden||g.mode!=='play')return;e.preventDefault();e.stopImmediatePropagation();finish();},true);
  for(const node of [$('learnTrialBar'),$('learnDone'),leave])for(const type of ['pointerdown','pointerup','touchstart','touchend','touchmove'])node.addEventListener(type,e=>e.stopPropagation());

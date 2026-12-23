@@ -1,0 +1,57 @@
+name: Entry branch checks
+# 入口・段差のブランチ（entry-*）で、触った所に関係する検査をまとめて回す。main では動かない。
+on:
+  push:
+    branches: ['entry-*']
+    paths-ignore: ['docs/**', 'README.md', 'AGENTS.md', '.github/**', 'tools/entry/plan.txt', 'tools/entry/path-cost.cjs', 'tools/entry/intro-play.cjs', 'tools/entry/gate.cjs', 'tools/entry/step-bot.cjs']
+permissions:
+  contents: read
+concurrency:
+  group: entry-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          fail=0; for t in bench/*.test.cjs; do node "$t" > out.txt 2>&1 || { echo "FAIL $t"; tail -20 out.txt; fail=1; }; done; exit $fail
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        t: [entry-flow, onboarding, first-run-guide, first-visit-course, name-gate, learned-go, learn-boot-cover, quality-pass, difficulty-unlock, skill-tree, survival-score,
+            guided-intro, guided-intro-cues, guided-intro-parity, guided-night, guided-parry, guided-dawn, bite-wall, fall-save, i18n, i18n-screens, map-go, home-first-paint, start-unarmed, tip-cards]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - run: |
+          python3 -m http.server 8882 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 1; RUNNING_QA_URL=http://127.0.0.1:8882/ node bench/${{ matrix.t }}-browser.cjs
+  intro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: {entry: ['0', short, exit]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)
+          node tools/entry/intro-play.cjs --query="&entry=${{ matrix.entry }}" --shots=shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'intro-${{ matrix.entry }}', path: shots}

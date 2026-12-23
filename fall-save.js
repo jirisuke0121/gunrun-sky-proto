@@ -8,7 +8,7 @@
 // ?fallSave=0 で前（RULE）。?fallSave=all は全難易度（確かめる用）。
 (() => {
   const mode = new URLSearchParams(location.search).get('fallSave');
-  const CFG = Object.freeze({ perRun: 1, levels: ['easy', 'normal'], below: 1.4, hang: .12, pull: 19, pullMin: .55, pullMax: 1.15, lift: .7, reach: 9, near: 2, gap: 4.5, drop: 5, guard: 1.2, step: .06, trail: 160 });
+  const CFG = Object.freeze({ perRun: 1, levels: ['easy', 'mid', 'normal'], below: 1.4, hang: .12, pull: 19, pullMin: .55, pullMax: 1.15, lift: .7, reach: 9, near: 2, gap: 4.5, drop: 5, guard: 1.2, step: .06, trail: 160 });
   const G = () => window.__game;
   let I = window.__skyInternals; // 本編より先に読まれるので、最初の歩で取り直す
   let used = 0, lastT = 0, fly = null, trail = [], lowest = null, last = null;
