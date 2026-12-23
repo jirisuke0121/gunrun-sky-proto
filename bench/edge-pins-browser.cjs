@@ -17,16 +17,18 @@ const base = 'http://127.0.0.1:8812/';
       await context.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"top":[],"total":0,"me":null}' }));
       const page = await context.newPage(), errors = [];
       page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(120000);
+      // ピンは描画のコマごとに置き直される。混んだ端末では 0.3 秒に 1 コマも来ないことがあるので、秒数に加えてコマ数でも待つ。
+      const settle = async ms => { await page.waitForTimeout(ms); await page.evaluate(() => new Promise(done => { let n = 4; const tick = () => --n > 0 ? requestAnimationFrame(tick) : done(); requestAnimationFrame(tick); })); };
       await page.goto(base + map, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.skyStartReadiness?.ready);
       await page.locator('#bStart').click();
       await page.waitForFunction(() => __game.mode === 'play');
       await page.evaluate(() => { const s = __skyInternals; s.z.spawnT = Infinity; for (let i = 0; i < 20; i++) { s.c.invuln = Infinity; __game.frameOnce(1 / 60); } });
-      await page.waitForTimeout(300);
+      await settle(300);
       const visible = sel => page.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => !e.hidden && e.offsetParent !== null).length, sel);
       // Full ammo, nobody behind: the ammo pin and the note stay hidden.
       await page.evaluate(() => { const s = __skyInternals; s.U.reserveAmmo = 24; s.Et.ammo = s.Et.mag; s.Et.reserve = 24; for (const z of s.Jt) { z.pos.set(500, -500, 500); } });
-      await page.waitForTimeout(300);
+      await settle(300);
       assert.equal(await visible('.edge-pin.crate'), 0, map + ': no ammo pin with a full gun');
       assert.equal(await visible('#ammoEmptyNote'), 0, map + ': no note with a full gun');
       // A pursuer directly behind the camera: one red pin.
@@ -34,10 +36,10 @@ const base = 'http://127.0.0.1:8812/';
         const s = __skyInternals, f = s.Se.getWorldDirection(new s.Geom.Vector3()), z = s.Jt[0];
         z.dead = false; z.remove = false; z.spawnT = 0; z.pos.set(s.c.pos.x - f.x * 8, s.c.pos.y, s.c.pos.z - f.z * 8);
       });
-      await page.waitForTimeout(300);
+      await settle(300);
       assert.equal(await visible('.edge-pin.pursuer'), 1, map + ': one pin for the pursuer behind');
       // 2026-12-10: the arrow follows the distance - small, faint and pink far away; bigger up close; red and pulsing within ~8 m.
-      const behindAt = async m => { await page.evaluate(m => { const s = __skyInternals, f = s.Se.getWorldDirection(new s.Geom.Vector3()), z = s.Jt[0]; z.pos.set(s.c.pos.x - f.x * m, s.c.pos.y, s.c.pos.z - f.z * m); }, m); await page.waitForTimeout(250);
+      const behindAt = async m => { await page.evaluate(m => { const s = __skyInternals, f = s.Se.getWorldDirection(new s.Geom.Vector3()), z = s.Jt[0]; z.pos.set(s.c.pos.x - f.x * m, s.c.pos.y, s.c.pos.z - f.z * m); }, m); await settle(250);
         return page.evaluate(() => { const el = document.querySelector('.edge-pin.pursuer:not([hidden])'); return el ? { s: +el.style.getPropertyValue('--s'), o: +el.style.getPropertyValue('--o'), near: el.dataset.near, fill: getComputedStyle(el.querySelector('svg')).fill } : null; }); };
       const far = await behindAt(28), mid = await behindAt(16), close = await behindAt(5);
       assert.ok(far && mid && close, map + ': pin at 28 / 16 / 5 m');
@@ -101,7 +103,7 @@ const base = 'http://127.0.0.1:8812/';
       await dryOut(); await frames();
       // Infinite reserve never shows it.
       await page.evaluate(() => { const s = __skyInternals; s.U.reserveAmmo = 99; });
-      await page.waitForTimeout(300);
+      await settle(300);
       assert.equal(await visible('#ammoEmptyNote'), 0, map + ': no note with unlimited ammo');
       assert.deepEqual(errors, []);
       console.log('PASS', map, 'edge pins: pursuer pin, out-of-ammo note + click, dry-only crate pin (first time / Easy)');

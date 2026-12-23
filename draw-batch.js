@@ -56,7 +56,14 @@
   }
 
   const menu = () => window.__skyInternals.modeRef?.() === 'menu';
+  // three.js は物を 1 つ作るたびに Math.random を 4 回使う。ゲームの乱数の並びをずらさないよう、作る間だけ自前の乱数にする。
+  let seed = 0x5eed;
+  const roll = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   function build(last) {
+    const random = Math.random; Math.random = roll;
+    try { gather(last); } finally { Math.random = random; }
+  }
+  function gather(last) {
     const began = performance.now(); measure();
     scene.updateMatrixWorld(true); bodies = new Set((window.__game?.zombies || []).map(z => z.m?.root));   // ホームに立つ追手は、始めると消える
     const groups = new Map(), found = [];

@@ -12,7 +12,11 @@ const server=http.createServer(async(req,res)=>{try{const name=path.resolve(root
 // [camera x,y,z, look-at x,y,z, fov]; null = the game's own camera
 const VIEWS=[null,[-20,60,70,-20,0,0,55],[-60,14,40,-40,3,0,60],[-31.4,5.5,2.9,-32.7,4.9,-7,70],[24,11,-12,-20,3,8,62],[-34,11,12,10,2,-10,62],[0,13,-20,-10,2,10,70],[2.3,2,5,-6.5,1.4,.3,70]];
 const MOOD_MESHES=['Sun glow','Far scenery','Dust motes'];
+// 動かすページは 1 枚だけにする（2026-12-23）。開いたままのページが裏で描き続けると、混んだ端末では次のページの準備が時間内に終わらない。
+const opened=[];
+async function only(p){for(const q of opened)if(!q.isClosed())await q.evaluate(hold=>{window.__hold=hold},q!==p);}
 async function open(browser,base,query,difficulty){
+ await only(null);
  const ctx=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,locale:'ja-JP'});
  // スマホの既定は影なし（2026-11-21）。暗さは影ありの高精細（いちばん暗くなる条件）で比べるので、画質を固定する。
  await ctx.addInitScript(d=>{try{localStorage.setItem('gunrun-render-quality-v1','high');if(d)localStorage.setItem('gunrun-challenge-difficulty-v1',d)}catch{}},difficulty||null);
@@ -20,11 +24,12 @@ async function open(browser,base,query,difficulty){
  const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(120000);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/GL Driver|Ignored attempt/.test(m.text()))errors.push(m.text())});
  await p.goto(base+`index.html?camera=after&lang=ja&controlpick=0&hookGuide=0&dev=1${query}`);
  await p.waitForFunction(()=>window.skyStartReadiness?.ready&&document.body.dataset.skyHumanLoaded==='true'&&window.skyLookInfo);
- await p.locator('#bStart').tap();await p.waitForTimeout(2500);
+ await p.locator('#bStart').tap();await p.waitForTimeout(2500);opened.push(p);
  return{ctx,p,errors};
 }
 // share of near-black pixels from a fixed camera
 async function dark(p,view){
+ await only(p);
  return p.evaluate(v=>new Promise(resolve=>{
   const g=window.__skyInternals,r=window.__game.debug.renderer;
   if(!window.__moodPatched){const orig=r.render.bind(r);window.__moodPatched=true;
@@ -47,12 +52,13 @@ async function dark(p,view){
   assert.ok(noonSun.y>.8&&noonSun.exposure===1.25&&noonSun.mood===null,'noon keeps the original sun and exposure: '+JSON.stringify(noonSun));
   // 2. dusk and dawn
   for(const [name,o,maxY] of [['dusk',dusk,.4],['dawn',dawn,.3]]){
-   await o.p.waitForFunction(()=>window.skyFarScenery);assert.deepEqual(await has(o.p),[true,true,true],name+' adds sun glow, far scenery and motes');
+   await only(o.p);await o.p.waitForFunction(()=>window.skyFarScenery);assert.deepEqual(await has(o.p),[true,true,true],name+' adds sun glow, far scenery and motes');
    const s=await o.p.evaluate(()=>({y:window.skySunDir.y,mood:document.body.dataset.skyMood,skyline:window.skyFarScenery.triangles,ambient:window.skyAmbient}));
    assert.equal(s.mood,name);assert.ok(s.y>.15&&s.y<maxY,name+' sun is low: '+s.y);assert.ok(s.skyline>2000&&s.skyline<=12000,name+' far scenery triangles: '+s.skyline);
    summary[name]=s;
   }
   // draw-call cost of each mesh, averaged over 4 frames (the shadow map refreshes every other frame)
+  await only(dusk.p);
   const cost=await dusk.p.evaluate(names=>{const g=window.__game,R=g.debug.renderer,S=window.__skyInternals;
    const meas=()=>{let c=0,t=0;for(let i=0;i<4;i++){R.info.reset();R.render(S.ue,g.debug.camera);c+=R.info.render.calls;t+=R.info.render.triangles}return[c/4,t/4]};
    const all=meas(),out={};let sum=[0,0];
@@ -80,9 +86,11 @@ async function dark(p,view){
   assert.ok(rules.hidden>0&&rules.floating===0,'the floating domes are hidden: '+JSON.stringify([rules.hidden,rules.floating]));
   assert.ok(rules.villages===3&&rules.houses>=30&&rules.ridges===3,'three village islands, three ridge layers: '+JSON.stringify([rules.villages,rules.houses,rules.ridges]));
   // 3. the lowest quality hides the motes
+  await only(dusk.p);
   const quality=await dusk.p.evaluate(()=>new Promise(resolve=>{const m=window.__skyInternals.ue.children.find(c=>c.name==='Dust motes'),a=m.visible;window.skyRenderQuality.select('minimum');setTimeout(()=>{const b=m.visible;window.skyRenderQuality.select('high');setTimeout(()=>resolve([a,b,m.visible]),50)},50)}));
   assert.deepEqual(quality,[true,false,true],'motes are hidden in the lowest render quality: '+JSON.stringify(quality));
   // 3b. contact shadow (contact-shadow.js): one cheap transparent mesh at the foot of walls
+  await only(dawn.p);
   const contact=await dawn.p.evaluate(()=>new Promise(resolve=>{const g=window.__game,R=g.debug.renderer,S=window.__skyInternals,m=S.ue.children.find(c=>c.name==='Contact shadow');
    if(!m)return resolve(null);const meas=()=>{let c=0;for(let i=0;i<4;i++){R.info.reset();R.render(S.ue,g.debug.camera);c+=R.info.render.calls}return c/4};
    const a=meas();m.visible=false;const b=meas();m.visible=true;

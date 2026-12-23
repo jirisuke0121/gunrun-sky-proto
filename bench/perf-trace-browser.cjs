@@ -21,10 +21,13 @@ const port = process.env.PERF_TRACE_PORT || '8874', base = `http://127.0.0.1:${p
     const badge = await page.evaluate(() => [...document.querySelectorAll('div')].some(d => d.textContent === '計測中 (dev)'));
     const on = await page.evaluate(() => window.skyPerfTrace.on);
     await page.evaluate(() => { const g = __game; Object.assign(g.S, g.DEF, { sendLog: true, autoFire: false, aimAuto: false }); g.startGame(); g.P.invuln = 1e9; });
-    await page.waitForTimeout(seconds * 500);
+    // 秒数だけで待つと、混んだ端末では数えられるコマ（1 秒以内）がほとんど残らない。測れたコマの数でも待つ。
+    const counted = () => page.evaluate(() => (window.skyPerfTrace.snapshot?.()?.buckets || []).reduce((n, b) => n + b.n, 0));
+    const measured = async more => { const from = await counted(), until = Date.now() + 60000; await page.waitForTimeout(seconds * 500); if (on) while (await counted() < from + more && Date.now() < until) await page.waitForTimeout(250); };
+    await measured(6);
     await page.evaluate(() => { const g = __game, c = g.P, n = g.NAV.nodes.filter(m => Math.abs(m.y - c.pos.y) < .5 && Math.hypot(m.x - c.pos.x, m.z - c.pos.z) > 6 && Math.hypot(m.x - c.pos.x, m.z - c.pos.z) < 14).slice(0, 3);
       for (const m of n) { const z = new g.Zombie(m.x, m.y + .01, m.z); z.spawnT = 0; g.zombies.push(z); } });
-    await page.waitForTimeout(seconds * 500);
+    await measured(12);
     if (fake) await page.evaluate(() => window.skyPerfTrace.frame(990, __game.GAME.t, true, 950));
     await page.evaluate(async () => { __game.endGame('quit'); await new Promise(r => setTimeout(r, 1500)); });
     // The previous run's unconfirmed record can be re-sent on load; the one just ended is the last.

@@ -10,7 +10,8 @@ const out = 'outputs/indoor-entry'; fs.mkdirSync(out, { recursive: true });
     for (let i = 0; i < 50; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 100)); }
   }
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-    args: process.platform === 'darwin' ? ['--no-sandbox'] : ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    // Mac でも同じ設定にする：ヘッドレスのブラウザは、これが無いと WebGL を作れず、開始の準備が終わらない
+    args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const results = [];
   try {
     for (const touch of [false, true]) for (const map of ['index.html']) {

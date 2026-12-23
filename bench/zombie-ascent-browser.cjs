@@ -7,7 +7,7 @@ const baselineFiles=new Map();
 const archetype=process.env.ASCENT_ARCHETYPE||'normal';
 const out=process.env.ASCENT_OUT||'browser-evidence/ascent';fs.mkdirSync(out,{recursive:true});
 (async()=>{let browser;const failures=[];try{
- browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:process.platform==='darwin'?['--no-sandbox']:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  for(const map of (process.env.ASCENT_MAPS||'index,temple').split(','))for(const difficulty of (process.env.ASCENT_LEVELS||(archetype==='stalker'?'legacy':'hard')).split(',')){
   const touch=difficulty==='normal',stem=out+'/'+(difficulty==='hard'?'':difficulty+'-')+map;
   const context=await browser.newContext({viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch});
