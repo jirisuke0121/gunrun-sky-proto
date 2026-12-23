@@ -10,10 +10,10 @@ async function serve(port) {
   for (let i = 0; i < 100; i++) { if (await fetch(url + 'favicon.svg').then(r => r.ok, () => false)) return { url, stop: () => server.kill() }; await new Promise(r => setTimeout(r, 100)); }
   server.kill(); throw Error('server did not start on ' + port);
 }
-async function launch() {
+async function launch(more = []) {
   const { chromium } = require('playwright');
   const gl = process.platform === 'darwin' ? ['--use-gl=angle', '--use-angle=metal'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-  return chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, args: ['--no-sandbox', ...gl, '--autoplay-policy=no-user-gesture-required'] });
+  return chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, args: ['--no-sandbox', ...gl, ...more, '--autoplay-policy=no-user-gesture-required'] });
 }
 const quiet = context => context.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
 module.exports = { root, serve, launch, quiet };
