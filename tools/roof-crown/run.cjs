@@ -1,5 +1,5 @@
-// 案の流れ（plans.js の routes）を、実ゲームの入力だけで通す。node tools/roof-crown/run.cjs <案> [流れ,…] [回数 24] [port]   TR=1 で 1 回めの足あと、OUT=<json> で結果と真ん中の 1 回の足あとを書き足す
-// 種類：run＝走る（1.4 m までの段は跳ぶ）／jump＝縁・段で跳ぶ／slide＝しゃがんで滑り出す／sjump＝滑ったまま、縁の 1.6〜3.0 m 手前で跳ぶ／bar＝跳んで鉄棒をつかみ、前へ振れたら離す／
+// 案の流れ（plans.js の routes）を、実ゲームの入力だけで通す。node tools/roof-crown/run.cjs <案> [流れ,…] [回数 24] [port]   TR=1 で最初に切れた回の足あと、OUT=<json> で結果と真ん中の 1 回の足あとを書き足す
+// 種類：run＝走る（1.4 m までの段は跳ぶ）／jump＝縁・段で跳ぶ／slide＝しゃがんで滑り出す／sjump＝滑ったまま、点（＝縁）の 1.6〜3.0 m 手前で跳ぶ／bar＝跳んで鉄棒をつかみ、前へ振れたら離す／
 //   land＝着地を待つ／hang＝取っ手（次の取っ手へはジャンプ）／up＝登り切る／red＝追手を次の点と反対側に置いて構えさせ、赤の間に実際にジャンプを押す（着いた高さが違えば失敗）。
 // ばらつき：始めの横ずれ ±0.3 m・向き ±10°・踏み切り 縁の 0.4〜1.6 m 手前・赤を押すのは噛みつきの 0.04〜0.13 秒前。技の状態に入らずに先へ着いた回は「飛ばした」として分ける。
 const fs = require('fs'), { open } = require('../temple/harness.cjs'), PLANS = require('./plans.js');
@@ -36,7 +36,7 @@ const [plan, only, runs, port] = [process.argv[2], (process.argv[3] || '').split
                 const want = yawTo(dx, dz), e = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)); yaw += Math.max(c.onGround ? -.2 : -.06, Math.min(c.onGround ? .2 : .06, e));
                 if (c.onGround) { const edge = q => floorAt(c.pos.x - Math.sin(yaw) * q, c.pos.z - Math.cos(yaw) * q, c.pos.y, .9) == null, up = dy > .55 && d < 2.6;
                   if (t.k === 'slide') { if (st !== 'slide' && (d < 1.2 || pts[k - 1].k === 'slide' && !used)) { const q = pts[k + 1] || t; yaw = yawTo(q.x - t.x, q.z - t.z); c.crouchPressed = true; } }
-                  else if (t.k === 'sjump') { if (edge(sAhead) && c.jumpBuf <= 0) jump(); }
+                  else if (t.k === 'sjump') { if (d < sAhead && c.jumpBuf <= 0) jump(); }
                   else if (['jump', 'bar', 'hang'].includes(t.k) && (edge(ahead) || up && t.k === 'jump' || t.k === 'hang' && d < 1.6)) jump();
                   else if (t.k === 'run' && up && dy < 1.4 && floorAt(c.pos.x - Math.sin(yaw) * .7, c.pos.z - Math.cos(yaw) * .7, c.pos.y, .5) == null) jump(); }
               }
@@ -65,7 +65,7 @@ const [plan, only, runs, port] = [process.argv[2], (process.argv[3] || '').split
       if (process.env.OUT) { const best = ok.slice().sort((a, b) => a.sec - b.sec)[ok.length >> 1] || res.slice().sort((a, b) => b.k - a.k)[0], f = process.env.OUT, all = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : {};
         all[plan + '/' + id] = { ok: ok.length, runs, sec: med(r => r.sec), dist: med(r => r.dist), tech: med(r => r.tech), slow: med(r => r.slow), maxV: med(r => r.maxV), maxY: med(r => r.maxY), air: med(r => r.air), fell: res.filter(r => r.fail.includes('落下')).length, fails: Object.fromEntries(Object.entries(by).map(([q, v]) => [q, v.length])), at: best.at, done: best.ok, path: best.tr.map(t => [t[0], t[2], t[3], t[4], t[5]]) };
         fs.writeFileSync(f, JSON.stringify(all)); }
-      if (process.env.TR) console.log(res[0].tr.map(t => t.join(',')).join('  '));
+      if (process.env.TR) console.log((res.find(r => !r.ok) || res[0]).tr.map(t => t.join(',')).join('  '));
     }
   } finally { await h.close(); }
 })().catch(e => { console.error(e.message); process.exitCode = 1; setTimeout(() => process.exit(1), 500); });
