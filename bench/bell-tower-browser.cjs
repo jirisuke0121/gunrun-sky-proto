@@ -1,0 +1,15 @@
+// 中央屋上の鐘楼（?crown=tower）を実ゲームで見る：付けなければ何も置かない・床の上まで追手の経路が続く・柱の頭に立てない・石段②から跳んで鐘楼に乗れる・ページのエラーなし。
+// 流れの通し（赤・鉄棒・一周）は tools/roof-crown/run.cjs、今ある仕掛けは with-crown.cjs。
+const assert = require('node:assert/strict'), { open } = require('../tools/temple/harness.cjs'), port = +process.env.PORT || 9748;
+(async () => {
+  const off = await open({ page: 'index.html', query: '', port }); const base = await off.page.evaluate(() => ({ nodes: __game.NAV.nodes.length, boxes: SKY_ROOF_CROWN.boxes, on: SKY_ROOF_CROWN.on, crown: __game.solids.filter(s => s.roofCrown).length })); await off.close();
+  assert.deepEqual([base.on, base.boxes, base.crown], [false, 0, 0], '付けなければ地図は同じ');
+  const h = await open({ page: 'index.html', query: '&crown=tower&campRush=0', port: port + 1 });
+  try { const r = await h.page.evaluate(() => { const g = __game, c = g.P, N = g.NAV.nodes, on = N.filter(n => { const p = n.p || n.pos || n; return Math.abs(p.y - 11.4) < .1 && p.x > -4.8 && p.x < 6.4 && p.z > -1.6 && p.z < 6; }).length, top = N.filter(n => { const p = n.p || n.pos || n; return p.y > 15 && p.x > 7.8 && p.x < 8.5 && p.z > -1.2 && p.z < -.4; }).length;
+      g.GAME.spawnT = g.GAME.surgeT = 1e9; for (const z of g.zombies) { z.dead = true; z.remove = true; }
+      const runs = []; for (const dz of [-.6, -.3, 0, .3, .6]) { const a = [9.4, 11, -3.1 + dz], t = [3.4, -.8 + dz * .5], yaw = Math.atan2(-(t[0] - a[0]), -(t[1] - a[2])); g.placeAt({ x: a[0], y: a[1] + .02, z: a[2], yaw }); c.vel.set(0, 0, 0); c.state = 'normal'; c.invuln = g.time + 99; const K = g.keys; let jumped = false, y = 0;
+        for (let i = 0; i < 100; i++) { c.yaw = yaw; K.KeyW = true; if (!jumped && c.onGround && c.pos.x < 8.5) { c.jumpBuf = .15; jumped = true; } g.advance(1 / 60); if (jumped && c.onGround && i > 30) { y = c.pos.y; break; } } K.KeyW = false; runs.push(+y.toFixed(2)); }
+      return { on, top, runs, boxes: SKY_ROOF_CROWN.boxes }; });
+    console.log(JSON.stringify({ base, r })); assert.equal(r.boxes, 7); assert.ok(r.on >= 40, '鐘楼の上に追手の経路の点がある'); assert.equal(r.top, 0, '柱の頭は足場ではない'); assert.deepEqual(r.runs, r.runs.map(() => 11.4), '石段②から跳ぶと鐘楼に乗る'); assert.deepEqual(h.errors, []);
+    console.log('PASS 鐘楼'); } finally { await h.close(); }
+})().catch(e => { console.error(e); process.exit(1); });

@@ -3,6 +3,7 @@
 //   box   [x0,y0,z0,x1,y1,z1]                         そのままの箱（mat：stone・wood・plaster）
 //   slope { x0,x1,z0,z1, axis:'x'|'z', y0, y1, thick }  片流れ。軸の小さい側が y0・大きい側が y1。走って上がれて、しゃがむと滑る（立っているだけでは滑らない）
 //   bar   { at, dir, w }                               鉄棒（parkour-swing.js）
+//   beam  { from, to, w } ／ bell { at:[x,口の高さ,z], r, h }  絵だけ（当たり無し。人の体が通る所には置かない）
 //   hold  { a, b, y, n }                               取っ手（ledge-hang.js）。route は追手が伝う道（zombie-hang.js）
 (() => {
   if (typeof window === 'undefined') return;
@@ -32,6 +33,12 @@
   // 絵：斜面はスレート＋軒の木、側面は漆喰（enhancements.js の「Sloped roofs」と同じ材料の 1 メッシュにまとまる）
   const town = window.SKY_ROOF_TOWN, dress = town?.dress;
   if (town) town.dress = kit => { dress?.(kit); const { addTris, plaster, tile, wood } = kit;
+    for (const p of parts) if (p.beam) { const { from: a, to: b, w } = p.beam, d = b.map((v, i) => v - a[i]), l = Math.hypot(...d), z = d.map(v => v / l), h = Math.hypot(z[0], z[2]) || 1, u = [z[2] / h * w / 2, 0, -z[0] / h * w / 2], v = [z[1] * u[2], z[2] * u[0] - z[0] * u[2], -z[1] * u[0]];
+      const at = (o, s, t) => o.map((q, i) => q + u[i] * s + v[i] * t), C = [[-1, -1], [1, -1], [1, 1], [-1, 1]], A = C.map(c => at(a, ...c)), B = C.map(c => at(b, ...c)), face = (p, q, r, s) => addTris(wood, [p, q, r, p, r, s]);
+      for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; face(A[i], A[j], B[j], B[i]); } face(A[3], A[2], A[1], A[0]); face(B[0], B[1], B[2], B[3]); }
+    for (const p of parts) if (p.bell) { const { at: [x, y, z], r, h } = p.bell, ring = [[0, 1], [.1, .9], [.42, .62], [.8, .56], [1, .22], [1.08, 0]].map(([k, q]) => [y + h * (1 - k), r * (1 - q)]), N = 12, uv = () => [.31, .27];
+      for (let i = 0; i < N; i++) { const c = [i, i + 1].map(k => [Math.cos(k / N * 2 * Math.PI), Math.sin(k / N * 2 * Math.PI)]), P = (k, s) => [x + c[s][0] * k[1], k[0], z + c[s][1] * k[1]];
+        for (let k = 1; k < ring.length; k++) { const a = P(ring[k - 1], 0), b = P(ring[k - 1], 1), d = P(ring[k], 0), e = P(ring[k], 1); addTris(tile, [a, b, e, a, e, d], uv); addTris(tile, [a, e, b, a, d, e], uv); } } }
     for (const r of slopes) { const x = r.axis === 'x', P = (a, y, b) => x ? [a, y, b] : [b, y, a], a0 = x ? r.x0 : r.z0, a1 = x ? r.x1 : r.z1, b0 = x ? r.z0 : r.x0, b1 = x ? r.z1 : r.x1, o = .12, L = Math.hypot(1, (r.y1 - r.y0) / (a1 - a0));
       const A = [P(a0, r.y0 + .05, b0 - o), P(a0, r.y0 + .05, b1 + o), P(a1, r.y1 + .05, b1 + o), P(a1, r.y1 + .05, b0 - o)], low = (q, d) => [q[0], q[1] - d, q[2]], quad = (m, p, q, u, v, uv) => addTris(m, x ? [p, q, u, p, u, v] : [p, u, q, p, v, u], uv), uv = q => x ? [q[2] * .35, q[0] * L * .35] : [q[0] * .35, q[2] * L * .35];
       quad(r.look === 'wood' ? wood : r.look === 'stone' ? plaster : tile, A[0], A[1], A[2], A[3], uv); const d = Math.max(.18, r.thick - .1), B = A.map(q => low(q, d));
