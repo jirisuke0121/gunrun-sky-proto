@@ -12,8 +12,10 @@
   if (!plan) return;
   const WOOD = 0x8ea4bd, STEP = .2, parts = plan.parts;
   const slopes = parts.filter(p => p.slope).map(p => ({ thick: .4, ...p.slope, id: p.id }));
-  function build({ ne }) {
-    const put = (b, a, type) => { const s = ne(...a, type); s.roofCrown = b; info.boxes++; return s; };
+  function build({ ne, jn = [] }) {
+    // 足した壁・床は、中央の建物の一部として塗る（look-pass.js の lookPart）。付けないと、建物のまとまりが変わって、中央の建物の漆喰の色まで変わる
+    const house = jn.filter(h => !h.off && !h.hidden && !h.shape && h.tint == null && h.type !== 'beam' && Math.abs(h.maxY - 8) < .06 && h.minX >= -14.1 && h.maxX <= 14.1 && h.minZ >= -14.1 && h.maxZ <= 14.1).sort((a, b) => (b.maxX - b.minX) * (b.maxZ - b.minZ) - (a.maxX - a.minX) * (a.maxZ - a.minZ))[0];
+    const put = (b, a, type) => { const s = ne(...a, type); s.roofCrown = b; if (house && type === 'slab') s.lookPart = house; info.boxes++; return s; };
     for (const p of parts) if (p.box) { const s = put(p.id, p.box, p.mat === 'wood' ? 'beam' : 'slab'); if (p.mat === 'wood') s.tint = WOOD; }
     for (const r of slopes) {
       const x = r.axis === 'x', a0 = x ? r.x0 : r.z0, a1 = x ? r.x1 : r.z1, rise = r.y1 - r.y0, n = Math.max(2, Math.round(Math.abs(rise) / STEP)), grade = Math.abs(rise) / (a1 - a0), down = rise > 0 ? -1 : 1, steps = [];

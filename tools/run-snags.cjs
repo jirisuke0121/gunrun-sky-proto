@@ -5,7 +5,7 @@
 //   python3 tools/run-snags.py 出力.json                             壁・縁（意図どおり）と、小さい物に止められた所を仕分ける。
 // ほかのブラウザ検査と同時に回さない（固まる）。
 const fs=require('fs'),path=require('path'),{spawn}=require('child_process');
-const root=path.resolve(__dirname,'..'),out=process.argv[2]||'run-snags.json',STRIDE=+(process.argv[3]||1),query=process.argv[4]||'',PORT=8871;
+const root=path.resolve(__dirname,'..'),out=process.argv[2]||'run-snags.json',STRIDE=+(process.argv[3]||1),query=process.argv[4]||'',PORT=+process.env.SNAG_PORT||8871;
 const {revealHomeControl}=require(path.join(root,'bench/home-controls.cjs'));
 (async()=>{const {chromium}=require('playwright');
 const server=spawn('python3',['-m','http.server',String(PORT),'--bind','127.0.0.1'],{cwd:root,stdio:'ignore'});
