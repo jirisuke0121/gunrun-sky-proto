@@ -1,0 +1,27 @@
+name: Entry extra checks
+# 公開の直後に、main では手で回せない検査を同じ中身で回す（12/23）。entry-* のブランチだけ。
+on:
+  push:
+    branches: ['entry-*']
+    paths: ['.github/workflows/entry-extra.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        t: [auto-dodge, auto-dodge-controls, auto-dodge-moves, dodge-slow, dodge-respite, parry, air-kick, red-cue, camp-rush, paraglider-opening, player-skills, leap-validity-cache, escape-lead, path-memo-jams, home-warm, touch-rescue, zombie-types, spawn-profile, start-upload]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - run: |
+          python3 -m http.server 8882 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 1; NO_FILM=1 RUNNING_QA_URL=http://127.0.0.1:8882/ node bench/${{ matrix.t }}-browser.cjs
