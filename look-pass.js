@@ -19,7 +19,7 @@
   const params = new URLSearchParams(location.search), mode = params.get('look');
   window.skyLook = mode === 'sky' ? 'sky' : mode === 'district' ? 'district' : mode === 'townDebug' ? 'townDebug' : 'town';
 
-  const CURE = window.skyCure || null;   // cure.js（?eras=cure）：町の塗りの上に、ウイルスの根と染みを重ねる
+  const CURE = window.skyCure || null;   // cure.js（?eras=cure）：踏んだ建物だけ色が戻る
   const WORLD = window.skyWorld || null; // town-worlds.js（?world=sea|ruins|neon）：塗りと色の差し替え。無ければ今までどおり
   const MOOD = window.skyMood; // set by mood.js (?mood=dusk|dawn); null = the noon look
   const HAZE = MOOD?.haze ?? 0xbcd2e4, SKY_TOP = MOOD?.skyTop ?? 0x6f9fd6, SKY_LOW = MOOD?.skyLow ?? 0xa9bccb;
@@ -437,8 +437,8 @@
       shader.uniforms.townSunH = sun.height; shader.uniforms.townSunK = sun.strength; shader.uniforms.townSweep = sun.sweep; shader.uniforms.townSweepK = sun.sweepK;
       shader.uniforms.townSunDir = { get value() { return window.skySunDir; } };
       shader.uniforms.townNight = window.skyTownNight ||= { value: 0 };
-      shader.vertexShader = 'attribute vec4 aTownPalette;\nattribute vec2 aTownBand;\nvarying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\n' +
-        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTownPalette = aTownPalette; vTownBand = aTownBand; vTownPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vTownY = vTownPos.y;' + (WORLD?.next ? ' vTownPaletteB = aTownPaletteB;' : ''));
+      shader.vertexShader = (CURE?.vertexHead || '') + 'attribute vec4 aTownPalette;\nattribute vec2 aTownBand;\nvarying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTownPalette = aTownPalette; vTownBand = aTownBand; vTownPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vTownY = vTownPos.y;' + (WORLD?.next ? ' vTownPaletteB = aTownPaletteB;' : '') + (CURE?.vertex || ''));
       if (WORLD?.next) shader.vertexShader = 'attribute vec3 aTownPaletteB;\nvarying vec3 vTownPaletteB;\n' + shader.vertexShader;
       shader.fragmentShader = (MASONRY ? '#define TOWN_MASONRY\n' : '') + 'varying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\nuniform float townLumaRef;\nuniform float townSunH, townSunK, townSweep, townSweepK;\nuniform vec3 townSunDir;\nuniform float townNight;\n' + (WORLD ? 'uniform float townVivid;\n' : '') + PLASTER_GLSL + (WORLD?.glslHead || '') + (CURE?.head || '') + shader.fragmentShader.replace('#include <color_fragment>', WORLD ? '#include <color_fragment>\n' + WORLD.glsl + SUNLIT_GLSL : `#include <color_fragment>
         #ifdef TOWN_MASONRY
@@ -597,8 +597,8 @@
           }
           #endif
         }
-        ${CURE?.town || ''}${TOWN_NIGHT_GLSL}
-        ${SUNLIT_GLSL}`);
+        ${CURE ? CURE.before + TOWN_NIGHT_GLSL.replaceAll('townNight', 'cureNight') : TOWN_NIGHT_GLSL}
+        ${SUNLIT_GLSL}${CURE?.after || ''}`);
       if (CURE) shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += cureGlow;');
       // 12/19 height in the picture: what lies far BELOW the eye and low in the town sinks into the haze (the fog colour:
       // indigo at night, lilac at dawn). From a roof the streets fall away; standing in the street nothing changes (the haze
@@ -611,7 +611,7 @@
         #endif`);
     };
     const keyBefore = material.customProgramCacheKey.bind(material);
-    clone.customProgramCacheKey = () => keyBefore() + '|town-palette-v15' + (TOWN_NIGHT_GLSL ? '-night' : '') + (TOWN19 ? '-t19' : '') + (GRAIN ? '-g' : '') + (MASONRY ? '-masonry' : '') + (WORLD ? '-world-' + WORLD.id : '') + (CURE ? '-cure' : '');
+    clone.customProgramCacheKey = () => keyBefore() + '|town-palette-v15' + (TOWN_NIGHT_GLSL ? '-night' : '') + (TOWN19 ? '-t19' : '') + (GRAIN ? '-g' : '') + (MASONRY ? '-masonry' : '') + (WORLD ? '-world-' + WORLD.id : '') + (CURE ? '-cure5' : '');
   }
 
   // Every vertex of a deck mesh gets the wood colour; alpha 2 tells the shader "wood" (0 = untouched, 0..1 = plaster).
@@ -657,7 +657,7 @@
     if (town && MASONRY) for (const b of game.jn) {
       const m = b.mesh;
       if (!m?.isMesh || m.parent !== scene || b.hidden || b.shape || NAMES.has(m.name) || Array.isArray(m.material) || boxRole(b) !== 'board' || m.material.color?.getHex() !== b.tint) continue;
-      m.material = m.material.clone(); m.material.color.set(BOARD_WOOD); CURE?.coat(m.material); looseBoards++; if (NEXT) window.skyEra.blend(m.material, NEXT.board);
+      m.material = m.material.clone(); m.material.color.set(BOARD_WOOD); CURE?.coat(m); looseBoards++; if (NEXT) window.skyEra.blend(m.material, NEXT.board);
     }
     // A cargo box that was never merged (the plaza piles of the west: green / red / navy steps beside the houses) kept its
     // map-data colour: the palette above only reaches merged meshes. Same treatment as the loose boards: one material
@@ -668,8 +668,8 @@
       const m = b.mesh;
       if (!m?.isMesh || m.parent !== scene || b.hidden || b.shape || NAMES.has(m.name) || Array.isArray(m.material) || boxRole(b) !== 'crate' || m.material.color?.getHex() !== b.tint) continue;
       let clone = crateClones.get(m.material.uuid);
-      if (!clone) { clone = m.material.clone(); clone.color.set(CRATE_WOOD[b.tint]); CURE?.coat(clone); crateClones.set(m.material.uuid, clone); if (NEXT) window.skyEra.blend(clone, NEXT.crates[b.tint]); }
-      m.material = clone; looseCrates++;
+      if (!clone) { clone = m.material.clone(); clone.color.set(CRATE_WOOD[b.tint]); crateClones.set(m.material.uuid, clone); if (NEXT) window.skyEra.blend(clone, NEXT.crates[b.tint]); }
+      m.material = clone; CURE?.coat(m); looseCrates++;
     }
     let tinted = 0, recoloured = 0, tiles = 0, woodMeshes = 0;
     for (const mesh of meshes) {
@@ -689,7 +689,7 @@
       // So does every other opaque static mesh: the coloured accent walls (navy, etc.) get the coursing too; the
       // cue colours (yellow / orange / red, and anything vivid) are skipped in the shader.
       const shaded = palette || (town && MASONRY ? { colours: new Float32Array(position.count * 4), band: new Float32Array(position.count * 2) } : null);
-      const geometry = original.clone(); // a new object the renderer has never seen (see the note at the top)
+      let geometry = original.clone(); // a new object the renderer has never seen (see the note at the top)
       if (district) {
         const colors = new Float32Array(position.count * 3);
         for (let i = 0; i < position.count; i++) {
@@ -700,6 +700,7 @@
         geometry.setAttribute('color', new Attribute(colors, 3));
       }
       if (shaded) { geometry.setAttribute('aTownPalette', new Attribute(shaded.colours, 4)); geometry.setAttribute('aTownBand', new Attribute(shaded.band, 2)); }
+      if (CURE && shaded) geometry = CURE.mark(mesh, geometry);
       if (NEXT && shaded) { const n = position.count, rgb = new Float32Array(n * 3); if (paletteB) for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) rgb[i * 3 + k] = paletteB.colours[i * 4 + k]; geometry.setAttribute('aTownPaletteB', new Attribute(rgb, 3)); }
       const cacheKey = material.uuid + (district ? 'd' : '') + (shaded ? 'p' : '');
       let clone = clones.get(cacheKey);

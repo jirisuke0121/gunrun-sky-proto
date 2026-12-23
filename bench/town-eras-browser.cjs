@@ -1,4 +1,4 @@
-// 時代の切り替えの試作（?eras=1 ネオン → 密林／?eras=night 死んだ町 → 燃える夜／?eras=cure 走った所から浄化。docs/TOWN_ERAS_2026-12-23.md）。ERAS=1,night,cure で選ぶ（既定は全部）
+// 時代の切り替えの試作（?eras=1 ネオン → 密林／?eras=night 死んだ町 → 燃える夜／?eras=cure 踏んだ建物だけ色が戻る。docs/TOWN_ERAS_2026-12-23.md）。ERAS=1,night,cure で選ぶ（既定は全部）
 //  1 鐘（30 秒）の前は前の町だけ・波の間は両方・後は次の町だけ。やり直し（時計が 0）で戻る。時計が止まれば波も止まる
 //  2 波の間に、新しいシェーダーも 64 KB 以上の頂点も GPU へ送らない（送る物はホームで済んでいる）
 //  3 ?eras=1 が無いページには何も足さない。当たりの箱は同じ
@@ -25,19 +25,21 @@ const boxes = p => p.evaluate(() => __skyInternals.jn.map(b => [b.minX, b.maxX, 
   try {
     const plain = await open(browser, ''); assert.equal(await plain.p.evaluate(() => typeof window.skyEra), 'undefined'); const before = await boxes(plain.p); await plain.ctx.close();
     for (const eras of (process.env.ERAS || '1,night,cure').split(',')) {
-    if (eras === 'cure') { // 薬で町を浄化する試作（cure.js）
+    if (eras === 'cure') { // 踏んだ建物だけ色が戻る試作（cure.js）
       const { ctx, p, errors } = await open(browser, '&eras=cure'); assert.equal(await boxes(p), before, '当たりの箱が同じ'); assert.equal(await p.evaluate(() => typeof window.skyEra), 'undefined');
       await p.waitForFunction(() => window.skyCure?.ready, null, { polling: 200 }); await p.locator('#bStart').tap(); await p.waitForTimeout(2500);
-      const frames = n => p.evaluate(async n => { for (let i = 0; i < n; i++) await new Promise(q => requestAnimationFrame(q)); }, n);
-      const at = async t => { await p.evaluate(t => { __game.P.invuln = 1e9; __skyInternals.z.t = t; }, t); await frames(3); return p.evaluate(() => ({ reach: skyCure.reach, far: skyCure.uniforms.cureFar.value, dark: skyCure.uniforms.cureDark.value, level: skyCure.level, visited: skyCure.visited, rate: skyCure.rate(), haze: __skyInternals.ue.fog.color.getHex() })); };
-      await watch(p);
-      const a = await at(20); assert.equal(a.level, 0); assert.ok(a.visited >= 1 && a.reach > 4 && a.reach < 5, '走った所だけ ' + JSON.stringify(a));
-      const all = []; for (const [bell, level] of [[30, 1], [60, 2], [90, 3]]) { await at(bell + .1); all.push(await at(bell + 1.4), await at(bell + 5)); assert.equal(all.at(-1).level, level); }
-      const sent = await sentNow(p); assert.deepEqual(sent, { made: [], big: [] }, '鐘で新しく送らない');
-      const ends = [a, all[1], all[3], all[5]]; for (let i = 1; i < 4; i++) assert.ok(ends[i].reach > ends[i - 1].reach && ends[i].far < ends[i - 1].far && ends[i].dark > ends[i - 1].dark, '鐘ごとに 薬は遠く・霧は薄く・追手は濃く'); assert.notEqual(ends[3].haze, a.haze);
-      const pts = await p.evaluate(() => { const q = skyCure, before = q.visited; q.visit(-20, -6); q.visit(-20, -6); const once = q.visited; q.visit(-20.5, -6); return [before, once, q.visited]; }); assert.equal(pts[1], pts[2], '同じ区画は 1 回だけ');
-      const back = await at(1); assert.ok(back.level === 0 && back.visited <= 1 && back.far === 1, 'やり直しで戻る ' + JSON.stringify(back));
-      assert.deepEqual(errors, []); console.log('PASS town-eras cure', JSON.stringify({ a, end: ends[3], back, sent })); await ctx.close(); continue; }
+      const town = await p.evaluate(() => { const T = skyCure.town, on = new Map(); for (const n of __game.NAV.nodes) { const b = T.under(n.x, n.y, n.z, .05); if (b && T.group.get(b)) on.set(T.group.get(b), [n.x, n.y, n.z]); }
+        const flush = []; const L = [...T.group].filter(([b, id]) => id && (b.maxX - b.minX) * (b.maxZ - b.minZ) >= 14); for (const [a, i] of L) for (const [b, j] of L) if (i < j && Math.abs(a.maxY - b.maxY) < .05) { const x = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX), z = Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ); if (Math.min(x, z) > -.05 && Math.max(x, z) > 1) flush.push([i, j]); }
+        return { count: T.count, reach: on.size, flush, spots: [...on.values()].slice(0, 3), street: __game.NAV.nodes.filter(n => Math.abs(n.y) < .05 && n.x < -30 && T.under(n.x, n.y, n.z, .05)?.type === 'slab').slice(0, 1).map(n => [n.x, n.y, n.z])[0] }; });
+      assert.ok(town.count >= 30 && town.count <= 60, '建物の数 ' + town.count); assert.equal(town.reach, town.count, 'どの建物にも立てる所がある'); assert.deepEqual(town.flush, [], '段差なしの床の途中で色が切れない');
+      await p.evaluate(() => { __game.P.invuln = 1e9; skyCure.reset(); }); await watch(p);
+      const stand = ([x, y, z]) => p.evaluate(async ([x, y, z]) => { const c = __skyInternals.c; for (let i = 0; i < 6; i++) { c.pos.set(x, y + .02, z); c.vel.set(0, 0, 0); await new Promise(q => requestAnimationFrame(q)); } return skyCure.visited; }, [x, y, z]);
+      const steps = []; await p.evaluate(() => skyCure.reset()); steps.push(await stand(town.street)); for (const q of town.spots) steps.push(await stand(q)); steps.push(await stand(town.spots[2])); assert.deepEqual(steps, [0, 1, 2, 3, 3], '地面は数えない・踏んだ建物だけ・同じ建物は 1 回だけ');
+      const bells = await p.evaluate(async () => { const n = skyCure.visited, wait = async k => { for (let i = 0; i < k; i++) await new Promise(q => requestAnimationFrame(q)); }; for (const t of [30.1, 31.5, 60.1, 90.1, 95]) { __game.P.invuln = 1e9; __skyInternals.z.t = t; await wait(3); } return skyCure.visited - n; }); assert.ok(bells <= 1, '鐘では変わらない');
+      await p.locator('#cureHud button').tap(); assert.equal(await p.evaluate(() => skyCure.uniforms.cureOn.value), 0, '見比べ：夜明け'); await p.locator('#cureHud button').tap(); assert.equal(await p.evaluate(() => skyCure.uniforms.cureOn.value), 1);
+      const sent = await sentNow(p); assert.deepEqual(sent, { made: [], big: [] }, '踏んでも・切り替えても、新しく送らない');
+      const back = await p.evaluate(async () => { __skyInternals.z.t = 1; await new Promise(q => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(q)))); return skyCure.visited; }); assert.ok(back <= 1, 'やり直しで戻る');
+      assert.deepEqual(errors, []); console.log('PASS town-eras cure', JSON.stringify({ count: town.count, steps, back, sent })); await ctx.close(); continue; }
     const { ctx, p, errors } = await open(browser, '&eras=' + eras); assert.equal(await boxes(p), before, '当たりの箱が同じ');
     await p.waitForFunction(() => skyEra.pairs.length === 6 && skyEra.pairs.every(q => q.sent), null, { polling: 200 });
     await p.locator('#bStart').tap(); await p.waitForTimeout(2500);
