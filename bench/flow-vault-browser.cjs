@@ -1,6 +1,6 @@
 // 乗り越えの技（flow-vault.js・vault-switch.js、docs/FLOW_VAULT_2026-12-24.md）。
 //   node bench/flow-vault-browser.cjs            旧市街と寺
-// 切（既定の間）：技は出ない・姿勢の層は 271 のまま・コツは 10 項目。入：3 つの技が出る・出る速さは入った速さ・壁に入らない・落ちない・
+// 切（既定の間）：技は出ない・姿勢の層は 271 のまま・コツは 10 項目。入：3 つの技が出る・出る速さは 7.5 m/s で頭打ち・すぐ走りの速さへ戻る・壁に入らない・落ちない・
 // 早い押し／押さない／歩きは今までどおり・かわしの合図と目の前の追手が先・コツとミッションに出る・URL に付けたランは順位から外れる。
 const assert = require('node:assert/strict'), path = require('node:path');
 const { open } = require('../tools/temple/harness.cjs');
@@ -8,15 +8,15 @@ const spots = require('../tools/vault/spots.json'), runner = path.join(__dirname
 const noise = e => !/ERR_|Failed to load|403/.test(e);
 const go = (page, spot, opt = {}) => page.evaluate(([s, o]) => {
   const g = __game, I = __skyInternals, c = g.P, F = window.skyFlowVault; I.Ut.ctx = null; VAULT.start(s, { press: o.press ?? .2, fast: !o.draw });
-  const before = F ? { ...F.counts } : {}, falls = g.stats.falls || 0; let states = '', bad = 0, exit = null, lowest = 9, clips = new Set(), took = 0;
+  const before = F ? { ...F.counts } : {}, falls = g.stats.falls || 0; let states = '', bad = 0, exit = null, after = 0, exitAt = -1, clips = new Set(), took = 0;
   for (let i = 0; i < (s.sec || 1.8) * 60 - 2; i++) {
     const was = c.state; if (o.walk) I.keys.ShiftLeft = true; VAULT.one(false); if (o.each) (0, eval)(o.each);
-    if (c.state === 'ledge') { took++; states = 'ledge'; } if (was === 'ledge' && c.state === 'normal' && exit === null) exit = Math.hypot(c.vel.x, c.vel.z);
+    if (c.state === 'ledge') { took++; states = 'ledge'; } if (was === 'ledge' && c.state === 'normal' && exit === null) { exit = Math.hypot(c.vel.x, c.vel.z); exitAt = i; } if (exitAt >= 0 && i === exitAt + 42) after = Math.hypot(c.vel.x, c.vel.z);
     if (c.state === 'normal' && !I.oe(c.pos.x, c.pos.y + .05, c.pos.z, .26, 1.5)) bad++;
     if (o.draw) clips.add(document.body.dataset.skyHumanAction);
   }
   I.keys.ShiftLeft = false; const n = k => F ? F.counts[k] - before[k] : 0;
-  return { over: n('over'), dive: n('dive'), flip: n('flip'), exit, took, bad, falls: (g.stats.falls || 0) - falls, end: [c.pos.x, c.pos.y, c.pos.z].map(v => +v.toFixed(2)), why: F?.lastWhy ?? null, last: F?.last || null, clips: [...clips] };
+  return { over: n('over'), dive: n('dive'), flip: n('flip'), exit, after, took, bad, falls: (g.stats.falls || 0) - falls, end: [c.pos.x, c.pos.y, c.pos.z].map(v => +v.toFixed(2)), why: F?.lastWhy ?? null, last: F?.last || null, clips: [...clips] };
 }, [spot, opt]);
 (async () => {
   { // 切
@@ -30,7 +30,7 @@ const go = (page, spot, opt = {}) => page.evaluate(([s, o]) => {
     const { page, errors, close } = await open({ page: 'index.html', port: 8897, difficulty: 'normal', query: '&paraglider=0&vault=1' }); await page.addScriptTag({ path: runner });
     for (const [name, kind] of [['parapet', 'over'], ['over', 'over'], ['dive', 'dive'], ['trench', 'dive'], ['flip', 'flip']]) {
       const r = await go(page, spots[name], { draw: true }); assert.equal(r[kind], 1, `${name}：${kind} が出る ${JSON.stringify(r)}`);
-      assert.ok(Math.abs(r.exit - 6) < .15, `${name}：出る速さ ${r.exit}`); assert.equal(r.bad, 0, name + '：壁に入らない'); assert.equal(r.falls, 0);
+      assert.ok(Math.abs(r.exit - 7.5) < .15, `${name}：出る速さ ${r.exit}`); assert.ok(r.after < 6.1, `${name}：0.7 秒後には走りの速さへ戻る ${r.after}`); assert.equal(r.bad, 0, name + '：壁に入らない'); assert.equal(r.falls, 0);
       assert.ok(r.clips.includes('dodgeMove_leap' + kind[0].toUpperCase() + kind.slice(1)), name + ' の姿勢 ' + r.clips); assert.ok(r.took / 60 < .75, name + ' の秒数 ' + r.took / 60);
       console.log(name, kind, 'T', r.last.T, '出る速さ', r.exit.toFixed(2), '着いた所', r.end.join(','));
     }

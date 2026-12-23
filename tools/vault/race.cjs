@@ -5,7 +5,7 @@ const [src, out, file = 'index.html'] = process.argv.slice(2), PAST = +process.e
 (async () => {
   const all = JSON.parse(fs.readFileSync(src)).out, seen = new Map();
   for (const o of all) { const k = [o.kind, Math.round(o.rise * 10), Math.round(o.to[0] / 3), Math.round(o.to[2] / 3), Math.round(o.to[1] * 5), o.q].join(); const h = seen.get(k); if (!h || o.edge > h.edge) seen.set(k, o); }
-  const list = [...seen.values()].filter(o => o.edge > .9), rows = [];
+  const list = [...seen.values()].filter(o => o.edge > .9 && (o.kind === 'over' || o.depth >= Math.min(PAST, 4.1))), rows = [];   // 奥行きが足りる所だけ
   for (let from = 0; from < list.length; from += 80) {
     const { page, close } = await open({ page: file, port: (+process.env.PORT || 8900) + from / 80, difficulty: 'normal', query: '&paraglider=0&vault=1' });
     await page.addScriptTag({ path: path.join(__dirname, 'runner.js') }); await page.evaluate(() => { __skyInternals.Ut.ctx = null; });

@@ -5,7 +5,7 @@
 //   dive … 台（0.6〜2.2 m）：頭から飛び込み、台の上で前転して走り抜ける。
 //   flip … 高い台（2.2〜3.2 m）：壁を 1 歩蹴って縁に手をつき、前宙で上がる。
 // 決まり：
-//   ・出るときの速さは、入ったときの速さ（加速しない）。押さない・早すぎる押しは、今までどおり（自動の乗り越え・よじ登り・ジャンプ）。
+//   ・出るときの速さは、入った速さ＋1.5 m/s（7.5 m/s まで。続けても重ならない）で、約 0.6 秒で走りの速さへ戻る。押さない・早すぎる押しは、今までどおり（自動の乗り越え・よじ登り・ジャンプ）。
 //   ・新しく行ける所を作らない：上がる高さは今の上限（最後に立った床から 3.25 m）の内。着く所の先に床が無ければ出さない。
 //   ・かわしの合図が出ている・追手が目の前なら出さない（同じボタンなので、かわしが先）。鉄棒・綱・ジップ・はしご・取っ手の前でも出さない。
 //   ・噛まれないのは宙にいる間だけ（今の乗り越え・よじ登りと同じ）。台の上の前転はふつうの走り＝操作できる・噛まれる。
@@ -16,10 +16,13 @@ const mix = (a, b, t) => a + (b - a) * t;
 export const LEAP = Object.freeze({
   minSpeed: 4.5, lead: .30, body: .32, reach: 2.7,          // 走っている速さ（m/s）・縁に触れるまでの秒数・人の半径・縁を探す距離（m）
   minRise: .6, overRise: 1.35, overDepth: 1.7, diveRise: 2.2, maxRise: 3.2, drop: 1.6,
-  runout: 1.5, flipRunout: .9,                              // 着いた先に要る床（m）
-  over: Object.freeze({ min: .38, max: .72, pF: .88, tail: .10 }),
-  dive: Object.freeze({ min: .30, rise: .035, pF: .46, tail: .44 }),
-  flip: Object.freeze({ min: .24, rise: .075, pF: .78, tail: .16 }),   // ふつうに跳んで登る（中央値 0.49 秒）より遅くしない
+  runout: 1.3, flipRunout: .9,                              // 着いた先に要る床（m）
+  // 12/24 その 2（本人「もう少し速めてほしい」）：宙の速さと出る速さを、入った速さ＋boost にする（cap まで。重ならない＝続けても cap を超えない。もともと速ければそのまま）。
+  //   出た後はエンジンの momentumDecay（2.5 m/s²）で、約 0.6 秒かけて走りの速さへ戻る。
+  boost: 1.5, cap: 7.5,
+  over: Object.freeze({ min: .32, max: .66, pF: .88, tail: .10 }),
+  dive: Object.freeze({ min: .26, rise: .03, pF: .46, tail: .40 }),
+  flip: Object.freeze({ min: .20, rise: .065, pF: .78, tail: .16 }),   // ふつうに跳んで登るより遅くしない（tools/vault/race.cjs）
   front: 1.9, landClear: .9,                                // 追手：前のこの距離・着く所のこの距離にいたら出さない
 });
 // 折れ線（なめらか）。keys：[[進み, 値], …]
@@ -53,28 +56,28 @@ export function readStep(world, from, d, v, L = LEAP) {
 export function planLeap(world, from, d, v, L = LEAP) {
   if (!(v >= L.minSpeed)) return { why: 'slow' };
   const s = readStep(world, from, d, v, L); if (s.why) return s;
-  const y0 = from.y, at = k => [from.x + d.x * k, from.z + d.z * k];
+  const y0 = from.y, at = k => [from.x + d.x * k, from.z + d.z * k], out = Math.max(v, Math.min(v + L.boost, L.cap));   // out：宙の速さ・出る速さ
   const clear = (a, b, y, h) => { for (let k = a; k <= b + .001; k += .14) { const [x, z] = at(k); if (!world.free(x, y, z, .28, h)) return false; } return true; };
   const stand = (k, y) => { const [x, z] = at(k); return world.free(x, y + .02, z, L.body, 1.75); };
   const rising = () => { const [x, z] = at(Math.max(0, s.edge - .3)); return world.free(x, y0 + .5, z, .12, s.rise + .9); };
-  const done = (kind, land, y1, T) => { const [x, z] = at(land); return { kind, ...s, land, x, y: y1, z, y0, T, v, d, from: { ...from } }; };
+  const done = (kind, land, y1, T) => { const [x, z] = at(land); return { kind, ...s, land, x, y: y1, z, y0, T, v, out, d, from: { ...from } }; };
   if (!rising()) return { why: 'ceiling' };
   if (s.rise <= L.overRise && s.depth <= L.overDepth && s.end === 'drop') {
     const far = s.edge + s.depth; let best = null;
     for (let k = far + .5; k <= far + 1.7; k += .15) {
       const [x, z] = at(k), y1 = world.top(x, z, y0 - L.drop, y0 + .42); if (y1 === null || !stand(k, y1)) { if (best) break; continue; }
       const [rx, rz] = at(k + .8), ry = world.top(rx, rz, y1 - .5, y1 + .45); if (ry === null || !stand(k + .5, y1)) { if (best) break; continue; }
-      best = { k, y1 }; if (k >= v * L.over.min) break;
+      best = { k, y1 }; if (k >= out * L.over.min) break;
     }
-    if (best && clear(s.edge, best.k, s.top + .05, 1.1)) return done('over', best.k, best.y1, clamp(best.k / v, L.over.min, L.over.max));
+    if (best && clear(s.edge, best.k, s.top + .05, 1.1)) return done('over', best.k, best.y1, clamp(best.k / out, L.over.min, L.over.max));
   }
   for (const kind of s.rise <= L.diveRise ? ['dive', 'flip'] : ['flip']) {
     if (kind === 'flip' && s.rise < 1.5) break;
     const room = s.depth - (kind === 'dive' ? L.runout : L.flipRunout); if (room < .45) continue;
-    const P = L[kind], T0 = P.min + P.rise * s.rise, k = s.edge + clamp(v * T0 - s.edge, .5, Math.min(room, kind === 'dive' ? 1.2 : .9));
+    const P = L[kind], T0 = P.min + P.rise * s.rise, k = s.edge + clamp(out * T0 - s.edge, .5, Math.min(room, kind === 'dive' ? 1.2 : .9));
     const [x, z] = at(k), y1 = world.top(x, z, s.top - .4, s.top + .44); if (y1 === null || !stand(k, y1)) continue;
     if (!clear(s.edge, k, s.top + .06, kind === 'dive' ? 1.15 : 1.7) || !clear(k, k + .6, y1 + .46, 1.25)) continue;
-    return done(kind, k, y1, Math.max(T0, k / v));
+    return done(kind, k, y1, Math.max(T0, k / out));
   }
   return { why: s.end === 'wall' ? 'wall' : 'short' };
 }
@@ -144,13 +147,13 @@ if (typeof window !== 'undefined') (() => {
     try { window.skyTelemetryProbe?.jumpAccepted(I.z.t, 'leap_' + p.kind); } catch {}
     c.jumpBuf = 0; c.coyote = 0; c.edgeJump = false; c.edgeOff = null; c.wallKey = null; c.slideBuf = 0; c.airT = 0;
     if (c.state === 'slide') c.slideCD = .35; c.h = 1.75;
-    c.state = 'ledge'; c.ledge = { sx: p.from.x, sy: p.y0, sz: p.from.z, tx: p.x, ty: p.y, tz: p.z, t: 0, dur: p.T, kind: p.kind === 'over' ? 'vault' : 'mantle', low: false, dx: p.d.x, dz: p.d.z, speed: p.v, leap: p.kind };
+    c.state = 'ledge'; c.ledge = { sx: p.from.x, sy: p.y0, sz: p.from.z, tx: p.x, ty: p.y, tz: p.z, t: 0, dur: p.T, kind: p.kind === 'over' ? 'vault' : 'mantle', low: false, dx: p.d.x, dz: p.d.z, speed: p.out, leap: p.kind };
     if (G?.stats) { G.stats[p.kind === 'over' ? 'vaults' : 'mantles']++; G.stats.leaps = (G.stats.leaps || 0) + 1; }
     I.Tt?.jump?.(); I.Mn?.(.3, 2100, .8, p.T * .7, 'bandpass');   // 踏み切り＋風を切る音（合成）
     last = { t: I.z.t, kind: p.kind, rise: +p.rise.toFixed(2), depth: +p.depth.toFixed(2), edge: +p.edge.toFixed(2), T: +p.T.toFixed(3), v: +p.v.toFixed(2), from: p.from, to: { x: p.x, y: p.y, z: p.z } };
   }
   function land() {
-    const c = I.c, p = fly.p; c.pos.set(p.x, p.y + 1e-3, p.z); c.vel.set(p.d.x * p.v, 0, p.d.z * p.v); c.state = 'normal'; c.ledge = null; c.onGround = true; c.airT = 0; c.lastGround.copy(c.pos);
+    const c = I.c, p = fly.p; c.pos.set(p.x, p.y + 1e-3, p.z); c.vel.set(p.d.x * p.out, 0, p.d.z * p.out); c.state = 'normal'; c.ledge = null; c.onGround = true; c.airT = 0; c.lastGround.copy(c.pos);
     tail = { p, t: 0, mirror: fly.mirror }; fly = null;
     if (p.kind === 'dive') I.Mn?.(.16, 850, .6, .30); else I.Tt?.land?.(.12);
   }
