@@ -5,7 +5,7 @@ import { collectEnvironment } from './environment-profile.js?v=20261102-environm
 
 // Independent of result/ghost delivery. No requests or failures block gameplay.
 // 変更を公開したら日付を直す（12/21 まで 11/02 のままで、どの版の記録か分からなかった）。Y8 の zip は make_release_zip.py が「-y8-コミット」を付ける。
-const BUILD = '2026-12-23-rush-feel';
+const BUILD = '2026-12-24-entry-coach';
 const endpoint = 'https://gunrun-runs.jirisuke0121.workers.dev/telemetry';
 const session = randomUUID();
 let game, publicGame, round = null, finished = null, starts = 0, errors = 0;
@@ -122,14 +122,15 @@ window.skyFoundation = {
   },
   finishRound,
   learn: exit => sendLearn(exit),
+  entry: stage => sendEntry(stage),
   resetQualityCheck() { qualityChecked = false; suggestion = null; try { localStorage.removeItem(CHECK_KEY); } catch {} },
   performance() { return finished ? { ...finished } : null; },
 };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { round?.metrics.sample(NaN, false); round?.monitor.sample(NaN, false, false); sendLearn(); }
+  if (document.hidden) { round?.metrics.sample(NaN, false); round?.monitor.sample(NaN, false, false); sendLearn(); sendEntry(); }
 });
 addEventListener('blur', () => { round?.metrics.sample(NaN, false); round?.monitor.sample(NaN, false, false); });
-addEventListener('pagehide', () => { finishRound('quit'); sendLearn(); });
+addEventListener('pagehide', () => { finishRound('quit'); sendLearn(); sendEntry(); });
 // 入門を離れる（閉じる・ほかのアプリへ・本番へ・スキップ）ときに、いた段階を 1 行だけ送る。戻って先へ進んだら、また 1 行。
 let learnSent = '';
 function sendLearn(exit) {
@@ -138,6 +139,19 @@ function sendLearn(exit) {
   if (!exit && stage === learnSent) return;
   learnSent = exit ? 'left' : stage;
   send('learn', { reason: exit ? stage + '.' + exit : stage });
+}
+// 12/24：入門を挟まない直行（entry-flow.js）でも、初回の人がどこで離れたかを残す（docs/ENTRY_STEP_2026-12-23.md の 7 章）。
+//   card-loading／card-ready … 初回カードのまま離れた（読み込み中／押せる状態）・run-m1-jx-dx … 最初の本番で、動く・跳ぶ・かわすのどこまでできたか
+// サーバーを更新しなくても受け付ける形にするため、入門と同じ learn（map は rock-canyon）で送る。reason の頭（card-・run-）で入門の段と分かれる。
+let entrySent = '';
+function sendEntry(stage) {
+  if (learning || !allowed() || navigator.webdriver === true) return;
+  if (!stage) {
+    const start = document.getElementById?.('onbStart'), coach = window.skyEntry?.coach;
+    stage = start ? (start.disabled ? 'card-loading' : 'card-ready') : coach ? 'run-' + coach.stage : '';
+  }
+  if (!stage || stage === entrySent) return;
+  entrySent = stage; send('learn', { map: 'rock-canyon', reason: stage });
 }
 // エラーは種類と、短い内容（URL の ? 以降と、長い数字・ID は落とす。120 字まで）。前は種類だけで、Y8 の javascript エラーの正体が分からなかった。
 const file = url => { try { const u = new URL(url, location.href); return (u.host === location.host ? '' : u.host) + '/' + u.pathname.split('/').pop(); } catch { return ''; } };

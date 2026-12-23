@@ -26,30 +26,35 @@
     const touch = !!root.skyFollowCamera?.touchDevice, manual = root.skyFollowCamera?.manualLook !== false;
     const el = document.createElement('div'); el.id = 'entryCoach'; el.setAttribute('role', 'status'); el.hidden = true; ($('app') || document.body).append(el);
     const STEPS = [
-      { id: 'move', text: touch ? '左側をなぞって進む' : manual ? 'W A S D で進む・マウスで向きを変える' : 'W で進む・A D で曲がる', max: 14 },
+      // 12/24：動くまで出し続ける（max なし）。前は飛行機・滑空の間に出て、滑空で 8 m 進んだだけで「できた」になり、降りた後は一度も出なかった。
+      { id: 'move', text: touch ? '左側をなぞって進む' : manual ? 'W A S D で進む・マウスで向きを変える' : 'W で進む・A D で曲がる', max: Infinity },
       { id: 'jump', text: touch ? '段差・すき間は「ジャンプ」' : '段差・すき間は Space でジャンプ', max: 12 },
       { id: 'dodge', text: touch ? '追手が赤く光ったら「ジャンプ」でかわす' : '追手が赤く光ったら Space でかわす', max: 9 },
     ];
-    let step = 0, shown = 0, moved = 0, last = null, base = null, done = [];
+    let step = 0, shown = 0, moved = 0, last = null, base = null, landed = false, done = [];
     let said = ''; const say = text => { const hide = !text; if (el.hidden !== hide) el.hidden = hide; if (text && said !== text) el.textContent = said = text; };   // 訳で書き換わった文を毎回戻さない
-    const stop = () => { clearInterval(timer); el.remove(); entry.coach = null; };
+    const stop = () => { clearInterval(timer); el.remove(); root.skyFoundation?.entry?.('run-' + api.stage); entry.coach = null; };
     const next = ok => { done.push(STEPS[step].id + (ok ? '' : '-')); step++; shown = 0; say(''); if (step >= STEPS.length) stop(); };
     function tick() {
       const g = root.__game; if (!g) return;
       if (g.mode === 'over' || g.mode === 'menu' && shown) { stop(); return; }
       if (g.mode !== 'play' || root.skyFirstRunGuide?.visible) { say(''); return; }
-      const c = g.P, s = g.stats, t = g.GAME.t; base ||= { jumps: s.jumps || 0, mantles: s.mantles || 0, vaults: s.vaults || 0, parries: root.skyParry?.stats?.parries || 0 };
+      const c = g.P, s = g.stats, t = g.GAME.t;
+      if (t < .5) { say(''); return; }                             // 降り立つまで待つ（機上・滑空の操作は paraglider-opening.js が 1 行出す）
+      landed = true; base ||= { jumps: s.jumps || 0, mantles: s.mantles || 0, vaults: s.vaults || 0, parries: root.skyParry?.stats?.parries || 0 };
       if (last) moved += Math.min(1.5, Math.hypot(c.pos.x - last.x, c.pos.z - last.z)); last = { x: c.pos.x, z: c.pos.z };
       const S = STEPS[step], near = g.zombies.some(z => !z.dead && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 7 && Math.abs(z.pos.y - c.pos.y) < 2.5);
-      if (S.id === 'jump' && t < .5) { say(''); return; }          // 降り立つまで待つ（滑空中のジャンプは別の動き）
       if (S.id === 'dodge' && !near) { say(''); return; }            // 追手が来たときだけ
       say(S.text); shown += .1;
-      if (S.id === 'move' && moved > 8 && shown > 2.5) next(true);
+      if (S.id === 'move' && moved > 4 && shown > 1.5) next(true);
       else if (S.id === 'jump' && ((s.jumps || 0) > base.jumps || (s.mantles || 0) > base.mantles) && shown > 1.5) next(true);
       else if (S.id === 'dodge' && (root.skyParry?.stats?.parries || 0) > base.parries) next(true);
       else if (shown > S.max) next(false);
     }
     const timer = setInterval(tick, 100);
-    return { get step() { return STEPS[step]?.id || null; }, get text() { return el.hidden ? '' : el.textContent; }, get done() { return [...done]; }, stop };
+    const api = { get step() { return STEPS[step]?.id || null; }, get text() { return el.hidden ? '' : el.textContent; }, get done() { return [...done]; },
+      // 記録用（foundation-runtime.js）：どの操作までできたか。1＝できた・0＝出したができなかった・x＝まだ。'air'＝降り立つ前
+      get stage() { return landed ? STEPS.map((S, i) => S.id[0] + (i >= done.length ? 'x' : done[i].endsWith('-') ? '0' : '1')).join('-') : 'air'; }, stop };
+    return api;
   }
 })(window);

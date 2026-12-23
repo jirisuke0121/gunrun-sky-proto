@@ -90,6 +90,7 @@ test('telemetry API validates, deduplicates, filters, preserves missing FPS and 
   const learner = crypto.randomUUID();
   assert.equal((await post(event('learn',{session:learner,map:'rock-canyon',reason:'parry'}))).status,200);
   assert.equal((await post(event('learn',{session:learner,map:'rock-canyon',reason:'complete.go'}))).status,200);
+  assert.equal((await post(event('learn',{session:crypto.randomUUID(),map:'rock-canyon',reason:'run-m1-j0-dx'}))).status,200);
   for (const bad of [{map:'old-town',reason:'parry'},{map:'rock-canyon'},{map:'rock-canyon',reason:'<b>'},{map:'rock-canyon',reason:'x'.repeat(40)}]) assert.equal((await post(event('learn',bad))).status,400);
   assert.equal((await post(event('error',{map:'temple',error:'promise',detail:'TypeError: x @/a.js:1'}))).status,200);
   assert.equal((await post(event('error',{error:'promise',detail:'x'.repeat(121)}))).status,400);
@@ -101,7 +102,7 @@ test('telemetry API validates, deduplicates, filters, preserves missing FPS and 
   const overview = await (await admin('?fresh=1')).json();
   assert.equal(overview.summary.boots,1);assert.equal(overview.summary.starts,1);assert.equal(overview.summary.finishes,1);
   assert.equal(overview.performance.length,2);assert.equal(overview.performance.reduce((n,r)=>n+r.samples,0),2,'missing FPS is not a zero-valued sample');
-  assert.deepEqual(overview.learn.map(r=>[r.stage,r.sessions]).sort(),[['complete.go',1],['parry',1]]);
+  assert.deepEqual(overview.learn.map(r=>[r.stage,r.sessions]).sort(),[['complete.go',1],['parry',1],['run-m1-j0-dx',1]]);
   assert.equal(overview.errors.find(r=>r.map==='temple').detail,'TypeError: x @/a.js:1');
   assert.equal(overview.errors.find(r=>r.map==='old-town').detail,null);
   assert.equal(overview.errors[0].count,1);assert.ok(!JSON.stringify(overview).includes(session));assert.ok(!JSON.stringify(overview).includes('private text'));
@@ -176,6 +177,12 @@ test('beginner course sends only how far it got; errors carry a short cleaned de
   a.context.document.body.dataset.learnStage = 'complete'; a.api.learn('go'); a.on.pagehide();
   assert.deepEqual(a.posts.map(p => p.event + (p.reason ? ':' + p.reason : '')), ['boot', 'home', 'learn:parry', 'learn:complete.go']);
   for (const o of [{ optOut: true }, { webdriver: true }, { search: '?practice=1' }]) { const b = run(o); b.on.pagehide(); assert.equal(b.posts.length, 0, JSON.stringify(o)); }
+  // 12/24：入門を挟まない直行でも、初回カード・最初の本番のどこで離れたかを learn で送る（同じ段は 1 回だけ）
+  const c = run({ search: '', path: '/index.html' }), button = { disabled: true }; c.context.document.getElementById = id => id === 'onbStart' ? button : null;
+  c.context.document.hidden = true; c.docOn.visibilitychange(); button.disabled = false; c.on.pagehide(); c.docOn.visibilitychange();
+  c.context.document.getElementById = () => null; c.context.skyEntry = { coach: { stage: 'm1-jx-dx' } }; c.on.pagehide(); c.api.entry('run-m1-j1-d0');
+  assert.deepEqual(c.posts.filter(p => p.event === 'learn').map(p => p.map + ':' + p.reason), ['card-loading', 'card-ready', 'run-m1-jx-dx', 'run-m1-j1-d0'].map(s => 'rock-canyon:' + s));
+  const h = run({ search: '', path: '/index.html' }); h.on.pagehide(); assert.equal(h.posts.filter(p => p.event === 'learn').length, 0, '2 回め以降の人は送らない');
   const e = run({ search: '', path: '/index.html' }); e.on.error({ target: vm.runInContext('window', e.context), message: 'Bad token at https://x.test/a/b.js?key=secret 1234567890', filename: 'https://cdn.y8.com/s/y8.min.js?u=1', lineno: 3 });
   assert.equal(e.posts.at(-1).detail, 'Bad token at x.test/b.js # @cdn.y8.com/y8.min.js:3');
   e.on.unhandledrejection({ reason: new TypeError('no') }); assert.equal(e.posts.at(-1).detail, 'TypeError: no');
