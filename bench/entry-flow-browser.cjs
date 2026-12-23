@@ -49,7 +49,8 @@ const shots = arg('shots', ''), only = arg('only', 'direct,short,exit,hint').spl
       await p.waitForFunction(() => window.skyStartReadiness?.ready && !document.getElementById('bStart').disabled);
       await p.evaluate(() => { const s = document.getElementById('challengeDifficulty'); s.value = 'normal'; s.dispatchEvent(new Event('change', { bubbles: true })); document.getElementById('bStart').click(); });
       const lose = async () => { await p.waitForFunction(() => __game.mode === 'play'); await p.waitForTimeout(600); await p.evaluate(() => { __game.P.life = 1; __skyInternals.c.invuln = 0; });
-        await p.evaluate(() => { const g = __game; for (let i = 0; i < 60 * 60 && !g.GAME.over; i++) { g.P.life = Math.min(1, g.P.life); g.frameOnce(1 / 60); } });
+        await p.evaluate(() => { const g = __game, r = g.debug.renderer, old = r.render; r.render = () => {};   // 捕まるまでは描かない（ソフトで描く CI で 1 回 3 分掛かっていた）
+          for (let i = 0; i < 60 * 60 && !g.GAME.over; i++) { g.P.life = Math.min(1, g.P.life); g.frameOnce(1 / 60); } r.render = old; });
         await p.waitForFunction(() => document.getElementById('unityResultCard') && !document.getElementById('unityResultCard').hidden && document.getElementById('unityResultCard').dataset.complete === 'true');
         return p.evaluate(() => ({ kind: document.getElementById('unityNextHint')?.dataset.kind, text: document.getElementById('unityNextHint')?.textContent, next: document.getElementById('unityNext') && !document.getElementById('unityNext').hidden ? document.getElementById('unityNext').textContent : null })); };
       const a = await lose(); await p.shot('hint-1'); assert.equal(a.kind, 'down'); assert.equal(a.next, 'イージーで逃げ切る');
