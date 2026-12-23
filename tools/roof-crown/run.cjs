@@ -18,8 +18,8 @@ const [plan, only, runs, port] = [process.argv[2], (process.argv[3] || '').split
         for (let r = 0; r < runs; r++) {
           const a = pts[0], b = pts[1] || a, L = Math.hypot(b.x - a.x, b.z - a.z) || 1, off = sym() * .3; F.quiet = () => quiet(); quiet();
           c.pos.set(0, 50, 0); g.placeAt({ x: a.x - (b.z - a.z) / L * off, y: a.y + .02, z: a.z + (b.x - a.x) / L * off, yaw: yawTo(b.x - a.x, b.z - a.z) + sym() * .17 }); for (const k of Object.keys(K)) K[k] = false; skySwing.reset?.(); skyAutoDodge.reset(); skyParry.reset(); c.vel.set(0, 0, 0); Object.assign(c, { state: 'normal', jumpBuf: 0, slideCD: 0, invuln: 0 });
-          const ahead = .4 + rnd() * 1.2, sAhead = 1.6 + rnd() * 1.4, redAt = .04 + rnd() * .09, falls = g.stats.falls || 0; let k = a.k === 'red' ? 0 : 1, i = 0, last = 0, yaw = c.yaw, tapK = null, used = false, redT = 0, dist = 0, slow = 0, fail = '', skipped = [], maxV = 0, maxY = 0, air = 0, tech = 0; const tr = [], at = [], px = { x: c.pos.x, z: c.pos.z };
-          const tap = () => { if (tapK == null) { key('keydown'); tapK = 3; } }, next = () => { at.push(+(i / 60).toFixed(1)); k++; last = i; used = false; redT = 0; };
+          const ahead = .4 + rnd() * 1.2, sAhead = 1.6 + rnd() * 1.4, redAt = .04 + rnd() * .09, falls = g.stats.falls || 0; let k = a.k === 'red' ? 0 : 1, i = 0, last = 0, yaw = c.yaw, tapK = null, used = false, turn = false, redT = 0, dist = 0, slow = 0, fail = '', skipped = [], maxV = 0, maxY = 0, air = 0, tech = 0; const tr = [], at = [], px = { x: c.pos.x, z: c.pos.z };
+          const tap = () => { if (tapK == null) { key('keydown'); tapK = 3; } }, next = () => { at.push(+(i / 60).toFixed(1)); k++; last = i; used = turn = false; redT = 0; };
           for (; i < 60 * 30 && k < pts.length; i++) {
             const t = pts[k], st = c.state, dx = t.x - c.pos.x, dz = t.z - c.pos.z, d = Math.hypot(dx, dz), dy = t.y - c.pos.y, flying = skyAutoDodge.flying;
             if (t.k === 'red' && !used) { // 点へ走り、着いたら追手を次の点と反対側 1.6 m に置いて構えさせる → 赤で押す
@@ -33,9 +33,9 @@ const [plan, only, runs, port] = [process.argv[2], (process.argv[3] || '').split
               else if (skyLedgeHang.active()) { if (t.k === 'hang' && !used && Math.hypot(dx, dz) < 1.8 && Math.abs(dy - 2) < .8) { used = true; tech++; } if (i % 24 === 9) { c.jumpBuf = .15; tap(); } }
               else if (st === 'ledge') { if (i % 16 === 5) jump(); }
               else {
-                const want = yawTo(dx, dz), e = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)); yaw += Math.max(c.onGround ? -.2 : -.06, Math.min(c.onGround ? .2 : .06, e));
+                const nx = t.k === 'sjump' && d < 5 && pts[k + 1], want = nx ? yawTo(nx.x - c.pos.x, nx.z - c.pos.z) : yawTo(dx, dz), e = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)); yaw += Math.max(c.onGround ? -.2 : -.06, Math.min(c.onGround ? .2 : .06, e));
                 if (c.onGround) { const edge = q => floorAt(c.pos.x - Math.sin(yaw) * q, c.pos.z - Math.cos(yaw) * q, c.pos.y, .9) == null, up = dy > .55 && d < 2.6;
-                  if (t.k === 'slide') { if (st !== 'slide' && (d < 1.2 || pts[k - 1].k === 'slide' && !used)) { const q = pts[k + 1] || t; yaw = yawTo(q.x - t.x, q.z - t.z); c.crouchPressed = true; } }
+                  if (t.k === 'slide') { const q = pts[k + 1] || t, qx = q.x - t.x, qz = q.z - t.z; if (st !== 'slide' && (d < 1.2 || turn || pts[k - 1].k === 'slide' && !used)) { turn = true; yaw = yawTo(qx, qz); if (c.vel.x * qx + c.vel.z * qz > 3 * Math.hypot(qx, qz)) c.crouchPressed = true; } }
                   else if (t.k === 'sjump') { if (d < sAhead && c.jumpBuf <= 0) jump(); }
                   else if (['jump', 'bar', 'hang'].includes(t.k) && (edge(ahead) || up && t.k === 'jump' || t.k === 'hang' && d < 1.6)) jump();
                   else if (t.k === 'run' && up && dy < 1.4 && floorAt(c.pos.x - Math.sin(yaw) * .7, c.pos.z - Math.cos(yaw) * .7, c.pos.y, .5) == null) jump(); }
