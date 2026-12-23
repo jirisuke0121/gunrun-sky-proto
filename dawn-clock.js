@@ -56,8 +56,10 @@
   // And the town's faces lean to moonlight until sunrise (look-pass.js, townNight: bluer, a little less colour, the SAME brightness).
   const TOWN_NIGHT = !window.SKY_CANYON_MAP && params.get('townLook') !== '0';
   if (TOWN_NIGHT) Object.assign(PRE, { haze: 0x4b5794, skyMid: 0x2c366e, skyTop: 0x202b6e, skyLow: 0x2c3260, skyEase: 3, far: [.17, .21, .46] }); // the top stays above the darkness limit of bench/dawn-clock-browser.cjs (the temple's top, 0x0a1030, counts as black there)
-  const PRE_NEXT = window.skyWorld?.next ? { ...PRE, ...window.skyWorld.next.night } : null; // ?eras=1：次の時代の夜の色
+  const CURE = window.skyCure || null;   // cure.js（?eras=cure）：黒い霧の空から、今の夜明けの空へ戻る
+  const PRE_NEXT = window.skyWorld?.next ? { ...PRE, ...window.skyWorld.next.night } : CURE ? { ...PRE, lights: [.8, 1.1] } : null; // ?eras=1：次の時代の夜の色
   if (window.skyWorld?.night) Object.assign(PRE, window.skyWorld.night); // town-worlds.js（?world=）の夜の色
+  if (CURE) Object.assign(PRE, CURE.night);
   const townNightOf = p => { const t = Math.min(1, Math.max(0, (p - .40) / .22)); return 1 - t * t * (3 - 2 * t); };
   const townNight = window.skyTownNight ||= { value: 0 };
   if (params.get('sunlit') === '0') { PRE.sunlit = 0; PRE.sweep.k = 0; } // ?sunlit=0: no morning on the town (the sky only)
@@ -217,15 +219,15 @@
       const tint = PRE.far.map(v => lerp(v, 1, skyP(p)));
       for (const mesh of [window.skyFarScenery?.mesh, window.skyTownFoundation?.mesh]) mesh?.material?.color?.setRGB(...tint);
       const lights = window.skyFarScenery?.lights;
-      if (lights) { const k = 1 - smooth(PRE.lights[0], PRE.lights[1], p); lights.material.opacity = k; lights.visible = k > .01; }
-      if (PRE_NEXT) { // the next era's far land, foundation and lights take their own night (they are hidden or clipped by the wave)
+      if (lights) { const k = (1 - smooth(PRE.lights[0], PRE.lights[1], p)) * (CURE ? CURE.lamp() : 1); lights.material.opacity = k; lights.visible = k > .01; }
+      if (PRE_NEXT && window.skyEra) { // the next era's far land, foundation and lights take their own night (they are hidden or clipped by the wave)
         const near = PRE_NEXT.far.map(v => lerp(v, 1, skyP(p))); for (const mesh of [window.skyFarSceneryNext?.mesh, window.skyTownFoundationNext?.mesh]) mesh?.material?.color?.setRGB(...near);
         const e = window.skyEra, l = window.skyFarSceneryNext?.lights; // the wave clips the lamps with the towers they hang on
         if (lights && e.k === 1) lights.visible = false;
         if (l) { l.material.opacity = 1 - smooth(PRE_NEXT.lights[0], PRE_NEXT.lights[1], p); l.visible = !l.userData.era.sent || ((e.running || e.k > 0) && l.material.opacity > .01); }
       }
       window.skyWorldTint?.(skyP(p)); // town-worlds.js の飾りの明るさ
-      window.skyEaveLights?.set(1 - smooth(PRE.lights[0], PRE.lights[1], p)); // eave-lights.js (12/22): the lanterns go out with the castle's windows
+      window.skyEaveLights?.set((1 - smooth(PRE.lights[0], PRE.lights[1], p)) * (CURE ? CURE.lamp() : 1)); // eave-lights.js (12/22): the lanterns go out with the castle's windows
       // the visible sun: under the ridge until the crest (rise.crest deg at rise.p), then up with the light
       const ge = p < R.p ? lerp(PRE.glowElevation * rad, R.crest * rad, p / R.p) : lerp(R.crest * rad, endElevation, smooth(R.p, 1, p));
       glowDir.set(heading[0] * Math.cos(ge), Math.sin(ge), heading[1] * Math.cos(ge)).normalize();
@@ -292,7 +294,8 @@
     const HEX = new Set(['haze', 'skyMid', 'skyTop', 'skyLow', 'sunColor', 'sky', 'ground', 'rose', 'gold', 'color']);
     const mixed = (x, y, k, key) => typeof y === 'number' ? (HEX.has(key) ? blend(x, y, k).getHex() : lerp(x, y, k)) : Array.isArray(y) ? y.map((v, i) => mixed(x[i], v, k)) : y && typeof y === 'object' ? Object.fromEntries(Object.keys(y).map(n => [n, mixed(x[n], y[n], k, n)])) : y;
     let ERA = null;
-    if (PRE_NEXT) { const m = window.skyWorld.next.mood; ERA = { pre: [{ ...PRE }, PRE_NEXT], end: [{ ...END }, { haze: m.haze, skyMid: m.skyMid, skyTop: m.skyTop, skyLow: m.skyLow, sunColor: m.sun.color, sunIntensity: m.sun.intensity, sky: m.hemi.sky, ground: m.hemi.ground, ambient: m.hemi.ambient, exposure: m.exposure }] }; }
+    if (CURE) ERA = { pre: [{ ...PRE }, PRE_NEXT], end: [{ ...END, ...CURE.end }, { ...END }] };
+    else if (PRE_NEXT) { const m = window.skyWorld.next.mood; ERA = { pre: [{ ...PRE }, PRE_NEXT], end: [{ ...END }, { haze: m.haze, skyMid: m.skyMid, skyTop: m.skyTop, skyLow: m.skyLow, sunColor: m.sun.color, sunIntensity: m.sun.intensity, sky: m.hemi.sky, ground: m.hemi.ground, ambient: m.hemi.ambient, exposure: m.exposure }] }; }
     const era = k => { if (!ERA) return; for (const [out, [x, y]] of [[PRE, ERA.pre], [END, ERA.end]]) for (const key of Object.keys(y)) out[key] = k === 0 ? x[key] : k === 1 ? y[key] : mixed(x[key], y[key], k, key); shown = -1; domeAt = -1; };
     window.skyDawnClock = { era: ERA && era, progress: () => shown, pre: PRE, end: END, rise: PRE.rise.p, sunUp: p => smooth(PRE.rise.p - PRE.rise.width[0], PRE.rise.p + PRE.rise.width[1], p), pulse, pulsing: () => pulseAt >= 0, glowDir, band, bandGain: () => bandGain,
       setFrozen(p) { FROZEN = p; shown = -1; domeAt = -1; }, // 撮影・検査用：夜の進み具合を止める（null で戻す）

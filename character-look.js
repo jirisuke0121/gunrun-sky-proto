@@ -141,9 +141,10 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
         uLookBody: { value: look.body ? 1 : 0 }, uLookTone: { value: look.tone ?? (look.body ? 1 : 0) }, uLookShirt: { value: look.shirt || [0, 0, 0, 0] }, uLookSleeve: { value: [look.sleeve ?? .2, look.torn ?? 0] }, uLookHair: { value: look.hair || [0, 0, 0, 0] }, uLookBlood: { value: look.blood ?? 0 },
         uLookRot: { value: [look.rot ?? 0, look.rotSeed ?? 0] }, uLookWoundA: { value: look.woundA || [0, 0, 0, 0] }, uLookWoundB: { value: look.woundB || [0, 0, 0, 0] }, uLookShoe: { value: look.shoe || [0, 0, 0, 0] } });
       shader.vertexShader = 'varying vec3 vLookBind;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLookBind = position;');
-      shader.fragmentShader = HEAD + shader.fragmentShader.replace('#include <map_fragment>', MAP).replace('#include <emissivemap_fragment>', EMISSIVE).replace('#include <tonemapping_fragment>', RIM);
+      const cure = !look.human && window.skyCure; if (cure) shader.uniforms.cureDark = cure.uniforms.cureDark;   // cure.js（?eras=cure）：追い出されたウイルスが集まった追手
+      shader.fragmentShader = HEAD + (cure ? cure.chaserHead : '') + shader.fragmentShader.replace('#include <map_fragment>', MAP + (cure ? cure.chaser : '')).replace('#include <emissivemap_fragment>', EMISSIVE + (cure ? cure.chaserGlow : '')).replace('#include <tonemapping_fragment>', RIM);
     };
-    material.customProgramCacheKey = () => (key ? key.call(material) : '') + '|sky-character-look-5';
+    material.customProgramCacheKey = () => (key ? key.call(material) : '') + '|sky-character-look-5' + (window.skyCure && !look.human ? '-cure' : '');
     material.needsUpdate = true; stats.styled++;
     return material;
   }
@@ -179,7 +180,7 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
   const townFull = query.get('townFull') !== '0';
   // The runner (2026-11-24): was lit at .6 of its own texture with no light-and-shadow side, so it read as a pale flat
   // figure next to the zombies. Same two tones as the zombies (a little softer), self-light .38, more of the texture's detail.
-  const HUMAN_LOOK = { flat: .3, bias: 3, sat: .95, skin: [1, 1, 1], cloth: [0, 0, 0], clothAmt: 0, rim: [.13, .1, .11], rimPow: 3, tone: wearOn ? .7 : 0 };
+  const HUMAN_LOOK = { flat: .3, bias: 3, sat: .95, skin: [1, 1, 1], cloth: [0, 0, 0], clothAmt: 0, human: true, rim: [.13, .1, .11], rimPow: 3, tone: wearOn ? .7 : 0 };
   // Skin tone (multiplied) and cloth colour (replaces the dark trousers) per variant. Variant 0 keeps the original.
   // skin = tone (multiplied), cloth = trousers (replaces the dark cloth of the texture), shirt = [r, g, b, 1] or none,
   // sleeve = how far out along the arm it reaches (.2 none, .38 elbow, .6 wrist), torn 0..1, hair = [r, g, b, 1] or none.

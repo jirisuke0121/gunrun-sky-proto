@@ -15,7 +15,7 @@
     // 音
     'bgm', 'snd', 'snd_debug', 'speedSfx', 'slowSfx', 'srSfx', 'heliSfx', 'planeHum', 'waterSfx',
     // 空・光・遠景・塗り（当たりは同じ）
-    'eras',    // 12/23 2 分の中で時代が変わる試作（1＝ネオン → 密林、night＝死んだ町 → 燃える夜。docs/TOWN_ERAS_2026-12-23.md。見た目だけ）
+    'eras',    // 12/23 2 分の中で時代が変わる試作（1＝ネオン → 密林、night＝死んだ町 → 燃える夜、cure＝走った所から薬で浄化される町と浄化率の表示。docs/TOWN_ERAS_2026-12-23.md。見た目だけ）
     'world',   // 12/23 旧市街の景観の 3 案の試作（town-worlds.js、docs/TOWN_WORLDS_2026-12-23.md。色・塗り・遠景・壁の飾りだけ）
     'mood', 'motes', 'scenery', 'sea', 'townLook', 'town19', 'lowerTown', 'townLife', 'townGrain', 'farLights', 'foundation', 'look', 'walls', 'texture', 'ambient', 'sunlit', 'nosunlit',
     'nowater', 'stars', 'smoke', 'dawn', 'clock', 'seal', 'clearScene', 'hoist', 'pickup', 'supplyPlane', 'guidedLook',

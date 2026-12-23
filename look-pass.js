@@ -19,6 +19,7 @@
   const params = new URLSearchParams(location.search), mode = params.get('look');
   window.skyLook = mode === 'sky' ? 'sky' : mode === 'district' ? 'district' : mode === 'townDebug' ? 'townDebug' : 'town';
 
+  const CURE = window.skyCure || null;   // cure.js（?eras=cure）：町の塗りの上に、ウイルスの根と染みを重ねる
   const WORLD = window.skyWorld || null; // town-worlds.js（?world=sea|ruins|neon）：塗りと色の差し替え。無ければ今までどおり
   const MOOD = window.skyMood; // set by mood.js (?mood=dusk|dawn); null = the noon look
   const HAZE = MOOD?.haze ?? 0xbcd2e4, SKY_TOP = MOOD?.skyTop ?? 0x6f9fd6, SKY_LOW = MOOD?.skyLow ?? 0xa9bccb;
@@ -430,6 +431,7 @@
       previous?.call(this, shader, renderer);
       shader.uniforms.townLumaRef = { value: reference };
       if (WORLD) { shader.uniforms.townVivid = { value: vivid ? 1 : 0 }; Object.assign(shader.uniforms, WORLD.uniforms); }
+      if (CURE) Object.assign(shader.uniforms, CURE.uniforms);
       // The morning on the town (dawn-clock.js moves these; without the clock they stay off): see SUNLIT_GLSL.
       const sun = window.skySunlit ||= { height: { value: 999 }, strength: { value: 0 }, sweep: { value: 0 }, sweepK: { value: 0 }, dir: { value: window.skySunDir } };
       shader.uniforms.townSunH = sun.height; shader.uniforms.townSunK = sun.strength; shader.uniforms.townSweep = sun.sweep; shader.uniforms.townSweepK = sun.sweepK;
@@ -438,7 +440,7 @@
       shader.vertexShader = 'attribute vec4 aTownPalette;\nattribute vec2 aTownBand;\nvarying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\n' +
         shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTownPalette = aTownPalette; vTownBand = aTownBand; vTownPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vTownY = vTownPos.y;' + (WORLD?.next ? ' vTownPaletteB = aTownPaletteB;' : ''));
       if (WORLD?.next) shader.vertexShader = 'attribute vec3 aTownPaletteB;\nvarying vec3 vTownPaletteB;\n' + shader.vertexShader;
-      shader.fragmentShader = (MASONRY ? '#define TOWN_MASONRY\n' : '') + 'varying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\nuniform float townLumaRef;\nuniform float townSunH, townSunK, townSweep, townSweepK;\nuniform vec3 townSunDir;\nuniform float townNight;\n' + (WORLD ? 'uniform float townVivid;\n' : '') + PLASTER_GLSL + (WORLD?.glslHead || '') + shader.fragmentShader.replace('#include <color_fragment>', WORLD ? '#include <color_fragment>\n' + WORLD.glsl + SUNLIT_GLSL : `#include <color_fragment>
+      shader.fragmentShader = (MASONRY ? '#define TOWN_MASONRY\n' : '') + 'varying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\nuniform float townLumaRef;\nuniform float townSunH, townSunK, townSweep, townSweepK;\nuniform vec3 townSunDir;\nuniform float townNight;\n' + (WORLD ? 'uniform float townVivid;\n' : '') + PLASTER_GLSL + (WORLD?.glslHead || '') + (CURE?.head || '') + shader.fragmentShader.replace('#include <color_fragment>', WORLD ? '#include <color_fragment>\n' + WORLD.glsl + SUNLIT_GLSL : `#include <color_fragment>
         #ifdef TOWN_MASONRY
         if (vTownPalette.a > 1.5) {
           // WOOD: the decks and walkways people added. Boards run along x on the deck (0.26 m wide), and lie flat on the
@@ -595,8 +597,9 @@
           }
           #endif
         }
-        ${TOWN_NIGHT_GLSL}
+        ${CURE?.town || ''}${TOWN_NIGHT_GLSL}
         ${SUNLIT_GLSL}`);
+      if (CURE) shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += cureGlow;');
       // 12/19 height in the picture: what lies far BELOW the eye and low in the town sinks into the haze (the fog colour:
       // indigo at night, lilac at dawn). From a roof the streets fall away; standing in the street nothing changes (the haze
       // needs 3.5 m of drop to start), and the roofs never take it (it ends at 9 m), so a wide shot from the sky keeps the
@@ -608,7 +611,7 @@
         #endif`);
     };
     const keyBefore = material.customProgramCacheKey.bind(material);
-    clone.customProgramCacheKey = () => keyBefore() + '|town-palette-v15' + (TOWN_NIGHT_GLSL ? '-night' : '') + (TOWN19 ? '-t19' : '') + (GRAIN ? '-g' : '') + (MASONRY ? '-masonry' : '') + (WORLD ? '-world-' + WORLD.id : '');
+    clone.customProgramCacheKey = () => keyBefore() + '|town-palette-v15' + (TOWN_NIGHT_GLSL ? '-night' : '') + (TOWN19 ? '-t19' : '') + (GRAIN ? '-g' : '') + (MASONRY ? '-masonry' : '') + (WORLD ? '-world-' + WORLD.id : '') + (CURE ? '-cure' : '');
   }
 
   // Every vertex of a deck mesh gets the wood colour; alpha 2 tells the shader "wood" (0 = untouched, 0..1 = plaster).
@@ -654,7 +657,7 @@
     if (town && MASONRY) for (const b of game.jn) {
       const m = b.mesh;
       if (!m?.isMesh || m.parent !== scene || b.hidden || b.shape || NAMES.has(m.name) || Array.isArray(m.material) || boxRole(b) !== 'board' || m.material.color?.getHex() !== b.tint) continue;
-      m.material = m.material.clone(); m.material.color.set(BOARD_WOOD); looseBoards++; if (NEXT) window.skyEra.blend(m.material, NEXT.board);
+      m.material = m.material.clone(); m.material.color.set(BOARD_WOOD); CURE?.coat(m.material); looseBoards++; if (NEXT) window.skyEra.blend(m.material, NEXT.board);
     }
     // A cargo box that was never merged (the plaza piles of the west: green / red / navy steps beside the houses) kept its
     // map-data colour: the palette above only reaches merged meshes. Same treatment as the loose boards: one material
@@ -665,7 +668,7 @@
       const m = b.mesh;
       if (!m?.isMesh || m.parent !== scene || b.hidden || b.shape || NAMES.has(m.name) || Array.isArray(m.material) || boxRole(b) !== 'crate' || m.material.color?.getHex() !== b.tint) continue;
       let clone = crateClones.get(m.material.uuid);
-      if (!clone) { clone = m.material.clone(); clone.color.set(CRATE_WOOD[b.tint]); crateClones.set(m.material.uuid, clone); if (NEXT) window.skyEra.blend(clone, NEXT.crates[b.tint]); }
+      if (!clone) { clone = m.material.clone(); clone.color.set(CRATE_WOOD[b.tint]); CURE?.coat(clone); crateClones.set(m.material.uuid, clone); if (NEXT) window.skyEra.blend(clone, NEXT.crates[b.tint]); }
       m.material = clone; looseCrates++;
     }
     let tinted = 0, recoloured = 0, tiles = 0, woodMeshes = 0;

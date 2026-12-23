@@ -38,10 +38,11 @@ const server = http.createServer((q, r) => { const f = path.resolve(root, '.' + 
     }
     const views = {};
     for (const [time, at] of TIMES) { await p.evaluate(at => skyDawnClock.setFrozen(at), at); await p.waitForTimeout(300);
-      for (const [name, [from, to]] of Object.entries(VIEWS)) views[`${time}_${name}`] = await p.evaluate(async ({ from, to, mark, eraAt }) => {
+      for (const [name, [from, to]] of Object.entries(VIEWS)) views[`${time}_${name}`] = await p.evaluate(async ({ from, to, mark, eraAt, trail }) => {
         const S = __skyInternals, R = __game.debug.renderer, gl = R.getContext(), cam = S.Se, scene = S.ue, Basic = S.Geom.Basic, NAMES = new Set(['Merged static world', 'Merged static material groups', 'Merged static markers']);
         cam.position.set(...from); cam.lookAt(...to); cam.fov = 70; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
         const W = R.domElement.width, H = R.domElement.height, read = () => { R.render(scene, cam); const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+        if (eraAt && window.skyCure && skyCure.hold !== eraAt) { skyCure.reset(); for (const q of trail) if (q[0] <= eraAt) skyCure.visit(q[1], q[3]); skyCure.hold = eraAt; skyCure.flush(); await new Promise(q => setTimeout(q, 250)); }   // ?eras=cure：実プレイの足あとどおりに浄化した町で数える
         if (eraAt && window.skyEra) { skyEra.hold(0); skyEra.update(); skyEra.hold(eraAt); skyEra.update(); await new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q))); skyEra.update(); cam.position.set(...from); cam.lookAt(...to); cam.fov = 70; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); } // ?eras=1：波の時刻（ERA_T、秒）
         const pic = read();
         const role = window.__roleMat ||= (() => { const m = new Basic({ color: 0xffffff, fog: false }); m.toneMapped = false; m.onBeforeCompile = s => { s.vertexShader = 'varying vec3 vRP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRP = (modelMatrix * vec4(transformed, 1.)).xyz;'); const i = s.fragmentShader.lastIndexOf('}'); s.fragmentShader = 'varying vec3 vRP;\n' + s.fragmentShader.slice(0, i) + 'vec3 rn = normalize(cross(dFdx(vRP), dFdy(vRP))); gl_FragColor = rn.y > .7 ? vec4(1., 0., 0., 1.) : vec4(0., 1., 0., 1.);\n}'; }; m.customProgramCacheKey = () => 'audit-role'; return m; })();
@@ -56,7 +57,7 @@ const server = http.createServer((q, r) => { const f = path.resolve(root, '.' + 
         const med = v => v.length ? +v.sort((a, b) => a - b)[v.length >> 1].toFixed(1) : null; let dark = 0, cue = 0, n = W * H;
         for (let k = 0; k < n * 4; k += 4) { const r = pic[k], g = pic[k + 1], b = pic[k + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (.2126 * r + .7152 * g + .0722 * b < 12) dark++; if (mx === r && mx > 140 && (mx - mn) / mx > .55) { const h = 60 * (g - b) / (mx - mn); if (h > 25 && h < 58) cue++; } }
         return { ...(mark ? { mark: { W, H, weakAt, pic: btoa(Array.from(pic, c => String.fromCharCode(c)).join('')) } } : {}), n: all.length, edge: med(all), weak: +(100 * all.filter(d => d < 10).length / Math.max(1, all.length)).toFixed(1), side: med(side), back: med(back), dark: +(100 * dark / n).toFixed(1), cue: +(100 * cue / n).toFixed(1) };
-      }, { from, to, mark: !!process.env.MARK, eraAt: +(process.env.ERA_T || 0) });
+      }, { from, to, mark: !!process.env.MARK, eraAt: +(process.env.ERA_T || 0), trail: process.env.ERA_T ? require('../../bench/data/night-trails.json').trails['536b67cf'] : [] });
       if (process.env.MARK) for (const [k, v] of Object.entries(views)) if (v.mark) { // 溶けた縁を赤い点で書き出す（PPM）
         const { W, H, weakAt, pic } = v.mark, src = Buffer.from(pic, 'base64'), out = Buffer.alloc(W * H * 3); delete v.mark;
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) out[((H - 1 - y) * W + x) * 3 + c] = src[(y * W + x) * 4 + c];
