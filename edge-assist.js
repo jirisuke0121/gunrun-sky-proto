@@ -158,8 +158,8 @@
     const depth = roof.leave - roof.enter, target = depth > INSET * 2 ? roof.leave - INSET : (roof.enter + roof.leave) / 2;
     return { top: roof.top, x: x0 + ux * target, z: z0 + uz * target };
   }
-  function airborne(inputX, inputZ, magnitude) {
-    if (window.skyJumpGun?.steerFlight?.(inputX, inputZ, magnitude)) { air = null; return; } // 12/22 ジャンプ弾：選んだ床へ着く速さを保つ（jump-gun.js）
+  function airborne(inputX, inputZ, magnitude, speedLimit, dt) {
+    if (window.skyJumpGun?.steerFlight?.(inputX, inputZ, magnitude, speedLimit, dt)) { air = null; return; } // ジャンプ弾：町の外へ落ちない（12/23、jump-gun.js の keepInTown）
     if (!landingAssist) return;
     if (c.onGround || c.state !== 'normal' || !c.edgeJump) { air = null; return; }
     if (!air) air = { y: c.lastGround.y, gap: false, plan: null, trimmed: false };
@@ -185,7 +185,7 @@
   const groundSteer = steer;
   function steerAll(dt, inputX, inputZ, magnitude, speedLimit, incomingSpeed) {
     groundSteer(dt, inputX, inputZ, magnitude, speedLimit, incomingSpeed);
-    if (dt > 0) airborne(inputX, inputZ, magnitude);
+    if (dt > 0) airborne(inputX, inputZ, magnitude, speedLimit, dt);
   }
 
   window.skyEdgeAssist = { steer: steerAll, guardMove, get last() { return last; }, get landingTrims() { return trims; }, landingAssist };
