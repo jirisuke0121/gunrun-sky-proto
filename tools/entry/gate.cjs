@@ -13,6 +13,7 @@ const times = () => os.cpus().reduce((a, c) => { const t = Object.values(c.times
 async function calm(state) { for (let ok = 0; ok < 2;) { const a = times(); await sleep(1000); const b = times(), idle = 100 * (b[0] - a[0]) / (b[1] - a[1]), o = await others(); if (o < LIMIT.others && idle >= LIMIT.idle) ok++; else ok = 0; state.waited++; } }
 // fn を静かな時に 1 回。混んだらやり直し。state：{waited 秒, redo 回}
 async function gated(fn, state) {
+  if (process.env.ENTRY_DEDICATED === '1') return fn();   // 専用の機械（CI）では、ほかの計測が無いので待たない
   for (;;) {
     await calm(state); const seen = []; let on = true; const watch = (async () => { while (on) { seen.push(await others()); await sleep(700); } })();
     const r = await fn(); on = false; await watch; seen.push(await others());

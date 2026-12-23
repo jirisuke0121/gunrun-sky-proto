@@ -1,10 +1,13 @@
-# 名前|難易度|走者|始め|終わり|URL|上書き（step-bot.cjs の --plan）。走者の合わせ込み（12/23 1 回め）
-cal|normal|weak|0|48||
-cal|easy|weak|0|32||
-calA|normal|mid|0|32||
-calA|easy|mid|0|24||
-calB|normal|mid|0|32||stand:.08,think:.45,noise:1.5,parry:.2
-calB|easy|mid|0|24||stand:.08,think:.45,noise:1.5,parry:.2
-calC|normal|mid|0|32||stand:.15,think:.35,noise:1,parry:.3
-calC|easy|mid|0|24||stand:.15,think:.35,noise:1,parry:.3
-# 2 回め：ブラウザを直した
+# 名前|難易度|走者|始め|終わり|URL|上書き（step-bot.cjs の --plan）。基準（案なし）
+base|normal|weak|0|16||
+base|normal|weak|16|32||
+base|normal|weak|32|48||
+base|normal|mid|0|16||
+base|normal|mid|16|32||
+base|normal|mid|32|48||
+base|easy|weak|0|16||
+base|easy|weak|16|32||
+base|easy|weak|32|48||
+base|easy|mid|0|16||
+base|easy|mid|16|32||
+base|easy|mid|32|48||

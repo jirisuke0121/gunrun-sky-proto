@@ -12,7 +12,7 @@ const fs = require('node:fs'), path = require('node:path'), { root, serve, launc
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=') || d;
 const BOTS = {
   weak: { stand: .58, move: 1.6, think: 1.5, noise: 7, parry: .05 },
-  mid: { stand: .15, move: 3, think: .6, noise: 2.5, parry: .15 },
+  mid: { stand: .15, move: 3, think: .35, noise: 1, parry: .3 },
 };
 const set = Object.fromEntries(arg('set', '').split(',').filter(Boolean).map(s => { const [k, v] = s.split(':'); return [k, +v]; }));
 const level = arg('level', 'normal'), bots = arg('bots', 'weak,mid').split(','), seeds = +arg('seeds', 48), from = +arg('from', 0), port = +arg('port', 23112), query = arg('query', ''), out = arg('out', '');
