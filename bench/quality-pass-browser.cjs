@@ -52,7 +52,11 @@ const port = Number(process.env.SKY_TEST_PORT || 18931), base = `http://127.0.0.
       await page.click('#unityNext'); await page.waitForFunction(() => __game.mode === 'play' && __game.GAME.t < 5);
       assert.equal(await page.evaluate(() => skyChallenge.id), 'normal', 'the next run is Normal'); assert.equal(await page.evaluate(() => __game.P.life), 5);
       await finish(page, 'caught');
-      assert.deepEqual(await actions(page), ['unityRetry', 'unityMenu', 'unityMore'], 'nothing to offer after being caught');
+      // 12/23 (night-steps.js): caught at 119.9 s = past the 90 s goal for the first time, so the next goal is offered once.
+      assert.deepEqual(await actions(page), ['unityNext', 'unityRetry', 'unityMenu', 'unityMore']); assert.equal(await page.textContent('#unityNext'), '次は夜明けまで');
+      await page.click('#unityNext'); await page.waitForFunction(() => __game.mode === 'play' && __game.GAME.t < 5); assert.equal(await page.evaluate(() => skyChallenge.id), 'normal');
+      await finish(page, 'caught');
+      assert.deepEqual(await actions(page), ['unityRetry', 'unityMenu', 'unityMore'], 'nothing to offer after being caught again');
       await page.click('#unityRetry'); await page.waitForFunction(() => __game.mode === 'play' && __game.GAME.t < 5); assert.equal(await page.evaluate(() => skyChallenge.id), 'normal');
       await finish(page, 'time');
       assert.equal(await page.textContent('#unityNext'), '次はハードに挑戦', 'Hard opened by this very clear is offered at once');
