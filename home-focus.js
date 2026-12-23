@@ -42,7 +42,7 @@
   const goOn = new URLSearchParams(location.search).get('mapGo') !== '0';
   const pageUrl = page => {
     const next = new URL(page, location.href), q = new URLSearchParams(location.search);
-    for (const key of ['lang', 'dev', 'cameraTrial', 'districts', 'mapGo']) if (q.has(key)) next.searchParams.set(key, q.get(key));
+    for (const key of ['lang', 'dev', 'cameraTrial', 'districts', 'mapGo', 'vault']) if (q.has(key)) next.searchParams.set(key, q.get(key));
     return next;
   };
   // A plain cover with the map's name while a page loads (or while leaving for another page).

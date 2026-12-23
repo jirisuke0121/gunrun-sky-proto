@@ -4,7 +4,7 @@
 // Skipped for automated browsers unless ?controlsGuide=1, and with ?controlsGuide=0 and owner replays (the guided intro itself runs in practice mode, so practice is not a reason to skip).
 (() => {
   if (window.skyControlsGuide) return;
-  const params = new URLSearchParams(location.search);
+  const params = new URLSearchParams(location.search), LEAP = !!window.SKY_VAULT?.on;   // 12/24 乗り越えの技（vault-switch.js）
   const skipped = () => params.get('controlsGuide') === '0' || window.skyOwnerReplay || params.has('ownerReplay') ||
     (navigator.webdriver === true && params.get('controlsGuide') !== '1');
   const k = (label, cls = '') => `<kbd class="cg-key ${cls}">${label}</kbd>`;
@@ -21,7 +21,7 @@
     if (touch) return [
       block(CIRCLE, '移動', '左の円に指を置いて移動'),
       auto ? block(CAMERA, 'カメラ自動', 'カメラは自動で追いかけます') : block(LOOK, '視点', '右側をなぞって見回す'),
-      block(`<span class="cg-btn">ジャンプ</span>`, 'ジャンプ', '画面下のボタン'),
+      block(`<span class="cg-btn">ジャンプ</span>`, 'ジャンプ', LEAP ? '段差の手前で押すと、止まらず越える' : '画面下のボタン'),
       block(`<span class="cg-btn cg-fire" aria-hidden="true"><svg viewBox="0 0 32 32" width="22" height="22" fill="#06121b"><g transform="rotate(40 16 16)"><path d="M16 2.5C19.2 4.6 21.2 8.6 21.2 13.2H10.8C10.8 8.6 12.8 4.6 16 2.5Z"/><rect x="10.8" y="14.6" width="10.4" height="11.4" rx="1"/></g></svg></span>`, '射撃', '銃を拾ったら弾丸のボタン。照準は自動'),
       block(`<span class="cg-ring"></span>`, '技（フック・爆破）', '光る印をタップ。低い通路は自動でスライド'),
     ];
@@ -29,7 +29,7 @@
       block(auto ? `<div class="cg-keys">${k('W', 'a')}<br>${k('A', 'b')}${k('S', 'a')}${k('D', 'b')}</div>` : `<div class="cg-keys">${k('W')}<br>${k('A')}${k('S')}${k('D')}</div>`,
         auto ? '<span class="cg-a">前後</span> / <span class="cg-b">曲がる</span>' : '移動'),
       auto ? block(CAMERA, 'カメラ自動', 'カメラは自動で追いかけます') : block(MOUSE(false), '視点', 'マウスを動かして視点を回す'),
-      block(`<div class="cg-keys">${k('Space', 'wide')}</div>`, 'ジャンプ'),
+      block(`<div class="cg-keys">${k('Space', 'wide')}</div>`, 'ジャンプ', LEAP ? '段差の手前で押すと、止まらず越える' : ''),
       block(MOUSE(false, true), '射撃', '銃を拾ったら左クリック。照準は自動'),
       block(`<div class="cg-keys">${k('Q', 'hot')}</div><span class="cg-or">/</span>${MOUSE(true)}`, '技（フック・爆破）', 'マークが出たら押す'),
       block(`<div class="cg-keys">${k('E', 'hot')}</div>`, 'スライド', '走りながら押す。押している間滑る'),

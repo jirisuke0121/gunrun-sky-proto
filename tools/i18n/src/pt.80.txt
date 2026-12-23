@@ -1,0 +1,17 @@
+1302 Transpor sem parar
+1303 Continue correndo até a borda
+1304 Pule logo antes dela. Cedo demais, você só escala
+1305 Passe sem parar e siga correndo
+1306 Toque em Pular logo antes da borda para passar sem parar
+1307 Aperte Space logo antes da borda para passar sem parar
+1308 Aperte logo antes da borda para passar sem parar
+1309 Correndo, pule logo antes da borda para passar sem parar
+1310 Corra para a frente → Pule logo antes do muro baixo → Pule o vão
+1311 Correndo, pule logo antes da borda → Suba com um mortal sem parar. Cedo demais, você agarra a borda e escala
+1312 Pule logo antes do muro baixo
+1313 Você passa sem parar
+1314 Suba com um mortal sem parar
+1315 Pule logo antes do muro
+1316 Siga em frente
+1317 Depois de passar, continue correndo
+1318 Passe por 2 bordas sem parar

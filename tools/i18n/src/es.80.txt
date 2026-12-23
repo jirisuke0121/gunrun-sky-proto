@@ -1,0 +1,17 @@
+1302 Saltar sin parar
+1303 Sigue corriendo hacia el saliente
+1304 Salta justo antes. Si es muy pronto, solo trepas
+1305 Pásalo sin parar y sigue corriendo
+1306 Toca Saltar justo antes del saliente para pasarlo sin parar
+1307 Pulsa Space justo antes del saliente para pasarlo sin parar
+1308 Pulsa justo antes del saliente para pasarlo sin parar
+1309 Corriendo, salta justo antes del saliente para pasarlo sin parar
+1310 Corre hacia delante → Salta justo antes del muro bajo → Salta el hueco
+1311 Corriendo, salta justo antes del saliente → Sube con una voltereta sin parar. Si es muy pronto, te agarras al borde y trepas
+1312 Salta justo antes del muro bajo
+1313 Lo pasas sin parar
+1314 Sube con una voltereta sin parar
+1315 Salta justo antes del muro
+1316 Sigue adelante
+1317 Después de pasarlo, sigue corriendo
+1318 Supera 2 salientes sin parar
