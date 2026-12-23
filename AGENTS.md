@@ -135,6 +135,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - ブラウザの検査を書くとき（12/23）：Mac でも `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` を付ける・秒数だけで待たず描画のコマ数でも待つ・ページを何枚も開くなら、見ていないページは `window.__hold = true` で止める（混んだ端末で時間切れになる）。
 - CI は `.github/workflows/`。変更したファイルに対応するワークフローのコマンドをそのまま実行する。
 - `main` へ直接入れると、ほとんどのワークフロー（`on: pull_request` だけ）は走らない（12/08：51 本中 8 本）。反映した後は、変更したファイルに対応するワークフローを `gh api -X POST repos/jirisuke0121/gunrun-sky-proto/actions/workflows/<ファイル>/dispatches -f ref=main` で回して結果を見る。
+- 検査で人を別の所へ瞬間移動させたら、追手をその場に留めて 0.75 秒ほど進めてから放す（経路が前の所のままで、逆へ走る・来ない回が出る。12/23、`bench/side-roll-browser.cjs`）。くり返す検査は `__skyInternals.z.t` を戻す（2 分でランが終わる）。
 - 例（スコア系）：`survival-score.test.cjs` / `shared-score.test.cjs` / `record-integrity.test.cjs` / `survival-score-browser.cjs`
 
 ## 8. 主なファイルと詳細

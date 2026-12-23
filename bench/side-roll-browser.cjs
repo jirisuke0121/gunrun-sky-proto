@@ -21,17 +21,22 @@ const setup = () => {
     if (!r.solid || r.off || r.type === 'mono' || x <= r.minX || x >= r.maxX || z <= r.minZ || z >= r.maxZ) continue;
     if (r.maxY > y + up + .05 || r.maxY < y - down - .05) continue; if (b === null || r.maxY > b) b = r.maxY; } return b; };
   const clearLine = (n, ux, uz, from, to) => { for (let d = from; d <= to; d += .25) { const x = n.x + ux * d, z = n.z + uz * d; if (floorAt(x, z, n.y) == null || !s.oe(x, n.y + .1, z, .35, 2.2)) return false; } return true; };
+  // 12/23：横でんぐり返しの行き先が、合わせる瞬間の犬の角度（左右 25° まで。スティックを倒した分も入る）のどれでも空いているか。auto-dodge.js の safeSideRoll と同じ物を見る
+  // （床の段 0.25 m・体 0.35 m・着地に立てて追手の経路の点がある）。前は線 1 本・段 0.35 m だけで選んでいて、転がれない所が「開けた床」に入っていた。
+  const rollRoom = (n, px, pz) => { for (let deg = -25; deg <= 25; deg += 5) { const a = deg * Math.PI / 180, x = px * Math.cos(a) - pz * Math.sin(a), z = px * Math.sin(a) + pz * Math.cos(a);
+    for (let d = .15; d <= 2.7; d += .15) { const f = floorAt(n.x + x * d, n.z + z * d, n.y, .15, .15); if (f == null || !s.oe(n.x + x * d, f + .05, n.z + z * d, .45, d > 2.1 ? 2.2 : 1)) return false; }
+    if (!(g.nodeAt(n.x + x * 2.4, n.y + .1, n.z + z * 2.4) >= 0)) return false; } return true; };
   const release = () => { for (const k of Object.keys(g.keys)) g.keys[k] = false; for (const k of ['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD']) key(k, 'keyup'); };
-  // 開けた床：犬の来る線（後ろ 4.2 m）と左右 3 m が全部床。縁のそば：犬の線と片側は床、もう片側は 1.2〜2.2 m で床が切れる。
+  // 開けた床：犬の来る線（後ろ 4.2 m）・人の先 2.6 m（越えた犬が滑る所）・左右 3 m が全部床で、転がる先が空いている（rollRoom）。縁のそば：犬の線と片側は床、もう片側は 1.2〜2.2 m で床が切れる。
   const spots = { open: [], edge: [] };
   const nodes = g.NAV.nodes;
-  for (let i = 0; i < nodes.length && (spots.open.length < 8 || spots.edge.length < 8); i += 5) {
-    const n = nodes[i]; if (floorAt(n.x, n.z, n.y) == null) continue;
+  for (let j = 0; j < nodes.length && (spots.open.length < 8 || spots.edge.length < 8); j++) {   // 5 つおきに 1 巡、足りなければずらしてもう 1 巡
+    const per = Math.ceil(nodes.length / 5), i = (j % per) * 5 + (j / per | 0), n = nodes[i]; if (!n) continue; if (floorAt(n.x, n.z, n.y) == null) continue;
     for (let k = 0; k < 4; k++) {
       const a = k * Math.PI / 2 + (i % 7) * .2, ux = Math.sin(a), uz = Math.cos(a), px = -uz, pz = ux;
       if (!clearLine(n, ux, uz, .3, 4.2)) continue;
       const L = clearLine(n, px, pz, .3, 3), R = clearLine(n, -px, -pz, .3, 3);
-      if (L && R && spots.open.length < 8 && !spots.open.some(o => Math.hypot(o.x - n.x, o.z - n.z) < 8)) { spots.open.push({ x: n.x, y: n.y, z: n.z, ux, uz }); break; }
+      if (L && R && spots.open.length < 8 && clearLine(n, -ux, -uz, .3, 2.6) && rollRoom(n, px, pz) && rollRoom(n, -px, -pz) && !spots.open.some(o => Math.hypot(o.x - n.x, o.z - n.z) < 8)) { spots.open.push({ x: n.x, y: n.y, z: n.z, ux, uz }); break; }
       const cut = (sx, sz) => { for (let d = .3; d <= 2.2; d += .1) if (floorAt(n.x + sx * d, n.z + sz * d, n.y) == null) return d; return null; };
       const cl = cut(px, pz), cr = cut(-px, -pz);
       const edge = R && cl && cl >= 1.2 ? 1 : L && cr && cr >= 1.2 ? -1 : 0;   // edge：縁の側（+1＝左）
@@ -64,12 +69,19 @@ const setup = () => {
       const sp = spots[kind][idx]; if (!sp) return null;
       if (stick === 2) stick = sp.edge;   // 2：縁の側へ倒す
       release(); for (const z of s.Jt) if (z !== Z) z.dead = true;
+      if (s.z) s.z.t = 5;   // ランの時計を戻す（場面を足しても、2 分の終わり・時間ごとの出来事に当たらない）
       g.GAME.over = false; c.pos.set(sp.x, sp.y + .001, sp.z); c.vel.set(0, 0, 0); c.state = 'normal'; c.onGround = true; c.invuln = 0; c.life = 99; c.jumpBuf = 0;
       c.yaw = Math.atan2(sp.ux, sp.uz);   // 犬と反対（-u）を向く：yaw の前は (-sin, -cos)
       P.reset(); A.reset?.(); window.skyZombieVault?.cancel(); window.skyDodgeShow?.reset?.(); window.skyBite?.reset?.();
       Z.pos.set(sp.x + sp.ux * 3.8, sp.y + .001, sp.z + sp.uz * 3.8); Z.vel.set(0, 0, 0); Z.skyPounce = null;
       Object.assign(Z, { stun: 0, atkT: 0, atkCD: 0, act: null, dead: false, biteHold: false, biteCrowd: false, fall: null, rise: null, spawnT: 0, hp: 1e6, onGround: true, lost: false });
       for (let i = 0; i < 2; i++) g.playerStep(0);
+      // 12/23：人を別の所へ置いた直後は、追手の経路が前の所のまま（犬が平らな床で跳び移りを始める・逆へ走る・来ない）。遊んでいる人は瞬間移動しないので、
+      // 犬をその場に留めて経路が追いつくまで 0.75 s 進めてから放す。
+      const hold = { x: Z.pos.x, y: Z.pos.y, z: Z.pos.z };
+      for (let i = 0; i < 45; i++) { g.frameOnce(dt); Z.pos.set(hold.x, hold.y, hold.z); Z.vel.set(0, 0, 0); Object.assign(Z, { act: null, fall: null, rise: null, stun: 0, atkT: 0, atkCD: 0, skyPounce: null, onGround: true, lost: false, edge: -1, navT: 0, stuckT: 0, sideT: 0, node: g.nodeAt(hold.x, hold.y + .1, hold.z) });
+        c.pos.set(sp.x, sp.y + .001, sp.z); c.vel.set(0, 0, 0); c.yaw = Math.atan2(sp.ux, sp.uz); }
+      P.reset(); A.reset?.(); c.life = 99; c.invuln = 0;
       // 犬の線に直角：左＝(-uz, ux)。人の体から見た左右のキー（人は -u を向く：体の左は (uz,-ux) の向き）
       const lx = -sp.uz, lz = sp.ux, bodyLeftX = -Math.cos(c.yaw), bodyLeftZ = Math.sin(c.yaw);
       const leftKey = (lx * bodyLeftX + lz * bodyLeftZ) > 0 ? 'KeyA' : 'KeyD', rightKey = leftKey === 'KeyA' ? 'KeyD' : 'KeyA';
@@ -82,7 +94,7 @@ const setup = () => {
           view = { from: new V(start.x - sp.ux * 5.5, start.y + 3.2, start.z - sp.uz * 5.5), to: new V(start.x + sp.ux * .6, start.y + .4, start.z + sp.uz * .6) };
         }
         if (stick && t0 >= 0 && pressed < 0) { const k = stick > 0 ? leftKey : rightKey; g.keys[k] = true; key(k, 'keydown'); }
-        if (t0 >= 0 && pressed < 0 && (press === 'red' ? P.tier === 'red' : press === 'orange' && Z.atkT > 0 && Z.atkT <= .27 && Z.atkT > .17)) { key('Space', 'keydown'); pressed = i; }
+        if (t0 >= 0 && pressed < 0 && (press === 'red' ? P.tier === 'red' : press === 'orange' && Z.atkT > 0 && Z.atkT <= .27 && Z.atkT > .15 && P.tier === 'orange' && s.ceRef() - P.cue.start >= P.config.see)) { key('Space', 'keydown'); pressed = i; }
         if (pressed >= 0 && i === pressed + 2) key('Space', 'keyup');
         g.frameOnce(dt);
         if (pressed >= 0 && i === pressed + 3) release();
@@ -140,7 +152,8 @@ if (require.main === module) (async () => {
   for (const r of rows) console.log(JSON.stringify(r));
   console.log(map, '開けた床：横でんぐり返し', rolled.length, '/', openRows.length, '・横へ', rolled.map(r => r.lateral).join(' '), '・犬との間', rolled.map(r => r.gap).join(' '), '・犬が越えた', rolled.map(r => r.past).join(' '), '・犬が頭上を越える間の腹と人の上端の差（m）', rolled.map(r => r.under ? r.under.gap + '/' + r.under.d : '-').join(' '));
   assert.ok(openRows.length >= 12, '開けた床が足りない');
-  assert.ok(rolled.length >= openRows.length * .8, `開けた床で横でんぐり返しが ${rolled.length}/${openRows.length}`);
+  // 12/23：場面を揃えたので外れは 1 回まで（前は 8 割。いつもの結果が 24 回中 17〜21 回で、合格の線の 20 回をまたいで落ちたり通ったりしていた）
+  assert.ok(rolled.length >= openRows.length - 1, `開けた床で横でんぐり返しが ${rolled.length}/${openRows.length}`);
   for (const r of rolled) {
     assert.ok(Math.abs(r.lateral) >= 1.7 && Math.abs(r.lateral) <= 3.0, `横へ ${r.lateral} m`);   // 低い段・柵に当たって短くなる回がある（12/15 寺で 1.79 m）
     assert.ok(r.drop < .15 && r.endDrop < .15, `床から落ちた ${JSON.stringify(r)}`);
