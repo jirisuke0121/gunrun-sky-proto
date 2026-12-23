@@ -144,7 +144,7 @@
     if (t < clock - .5 || (mode === 'menu' && prevMode !== 'menu')) { reset(); launched = 0; } clock = t; prevMode = mode;
     if (mode === 'play' && api.hold == null) { const p = game.c.pos; if (p.y > -8 && (game.c.onGround || last) && (!last || Math.hypot(p.x - last.x, p.z - last.z) > 1.2)) { if (startT < 0) startT = t; visit(p.x, p.z); } }
     let i = 0; while (i < 3 && t >= BELLS[i]) i++; level = i; const since = i ? t - BELLS[i - 1] : 1e9, k = smooth(since / SPREAD), a = Math.max(0, i - 1), mix = L => L[a] + (L[i] - L[a]) * k;
-    const over = mode === 'over', won = over && t >= 119.5; if (over && !won) lost = Math.min(1, lost + dt / 1); if (won) wonAt = Math.min(1, wonAt + dt / 2.5);
+    const over = api.hold == null && mode !== 'menu' && (mode === 'over' || !!game.z?.over), won = over && t >= 119.5; if (over && !won) lost = Math.min(1, lost + dt / 1); if (won) wonAt = Math.min(1, wonAt + dt / 2.5);
     U.cureReach.value = (mix(REACH) * (startT < 0 && api.hold == null ? 0 : 1) + 60 * smooth(wonAt)) * (1 - smooth(lost)) - 5 * lost;   // 捕まると、薬が止まって町がまた黒くなる
     U.cureFar.value = Math.min(1, mix(SKY) * (1 - smooth(wonAt)) + smooth(lost)); U.cureDark.value = i ? DARK[a] + (DARK[i] - DARK[a]) * smooth((since - .9) / 1.2) : DARK[0];
     U.curePulse.value = i && since < SPREAD ? Math.sin(Math.PI * Math.min(1, since / SPREAD)) ** .7 : wonAt > 0 && wonAt < 1 ? .6 : 0;
@@ -164,6 +164,7 @@
     if (mode !== 'over') { drawn = false; return; }
     if (drawn) return; const ledger = document.querySelector('#unityResultCard .uc-breakdown'); if (!ledger) return; drawn = true; document.getElementById('cureTown')?.remove();
     const box = document.createElement('div'); box.id = 'cureTown'; box.innerHTML = '<canvas width="480" height="240"></canvas><p>町を浄化した<br><b></b></p>'; box.querySelector('b').textContent = api.rate() + '%'; draw(box.querySelector('canvas')); ledger.before(box);
+    if (clock < 119.5) { const canvas = box.querySelector('canvas'), g = canvas.getContext('2d'); let n = 0; const sink = () => { if (!canvas.isConnected || n++ >= 14) return; g.fillStyle = 'rgba(16,12,20,.07)'; g.fillRect(0, 0, canvas.width, canvas.height); setTimeout(sink, 80); }; setTimeout(sink, 700); }   // 捕まった：薬が止まり、浄化した所が黒く沈む（結果画面はすぐ出るので、町ではなくこの絵で見せる）
   }
   function draw(canvas) { // 屋根を低い順に塗る。浄化した所だけ色が戻る
     const g = canvas.getContext('2d'), sx = canvas.width / W, sz = canvas.height / D, list = window.__skyInternals.jn.filter(b => !b.hidden && b.mesh && b.maxX - b.minX < 40 && b.maxX - b.minX > .8 && b.maxZ - b.minZ > .8 && b.maxY > -6 && b.maxY < 40).sort((a, b) => a.maxY - b.maxY);
