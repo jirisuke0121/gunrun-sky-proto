@@ -1,4 +1,4 @@
-// 時代の切り替えの試作（?eras=1 ネオン → 密林／?eras=night 死んだ町 → 燃える夜／?eras=cure 踏んだ建物だけ色が戻る。docs/TOWN_ERAS_2026-12-23.md）。ERAS=1,night,cure で選ぶ（既定は全部）
+// 時代の切り替えの試作（?eras=1 ネオン → 密林／?eras=night 死んだ町 → 燃える夜／?eras=lights 助けた家に灯りがともる。docs/TOWN_ERAS_2026-12-23.md）。ERAS=1,night,lights で選ぶ（既定は全部）
 //  1 鐘（30 秒）の前は前の町だけ・波の間は両方・後は次の町だけ。やり直し（時計が 0）で戻る。時計が止まれば波も止まる
 //  2 波の間に、新しいシェーダーも 64 KB 以上の頂点も GPU へ送らない（送る物はホームで済んでいる）
 //  3 ?eras=1 が無いページには何も足さない。当たりの箱は同じ
@@ -24,22 +24,23 @@ const boxes = p => p.evaluate(() => __skyInternals.jn.map(b => [b.minX, b.maxX, 
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, args });
   try {
     const plain = await open(browser, ''); assert.equal(await plain.p.evaluate(() => typeof window.skyEra), 'undefined'); const before = await boxes(plain.p); await plain.ctx.close();
-    for (const eras of (process.env.ERAS || '1,night,cure').split(',')) {
-    if (eras === 'cure') { // 踏んだ建物だけ色が戻る試作（cure.js）
-      const { ctx, p, errors } = await open(browser, '&eras=cure'); assert.equal(await boxes(p), before, '当たりの箱が同じ'); assert.equal(await p.evaluate(() => typeof window.skyEra), 'undefined');
-      await p.waitForFunction(() => window.skyCure?.ready, null, { polling: 200 }); await p.locator('#bStart').tap(); await p.waitForTimeout(2500);
-      const town = await p.evaluate(() => { const T = skyCure.town, on = new Map(); for (const n of __game.NAV.nodes) { const b = T.under(n.x, n.y, n.z, .05); if (b && T.group.get(b)) on.set(T.group.get(b), [n.x, n.y, n.z]); }
-        const flush = []; const L = [...T.group].filter(([b, id]) => id && (b.maxX - b.minX) * (b.maxZ - b.minZ) >= 14); for (const [a, i] of L) for (const [b, j] of L) if (i < j && Math.abs(a.maxY - b.maxY) < .05) { const x = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX), z = Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ); if (Math.min(x, z) > -.05 && Math.max(x, z) > 1) flush.push([i, j]); }
-        return { count: T.count, reach: on.size, flush, spots: [...on.values()].slice(0, 3), street: __game.NAV.nodes.filter(n => Math.abs(n.y) < .05 && n.x < -30 && T.under(n.x, n.y, n.z, .05)?.type === 'slab').slice(0, 1).map(n => [n.x, n.y, n.z])[0] }; });
-      assert.ok(town.count >= 30 && town.count <= 60, '建物の数 ' + town.count); assert.equal(town.reach, town.count, 'どの建物にも立てる所がある'); assert.deepEqual(town.flush, [], '段差なしの床の途中で色が切れない');
-      await p.evaluate(() => { __game.P.invuln = 1e9; skyCure.reset(); }); await watch(p);
-      const stand = ([x, y, z]) => p.evaluate(async ([x, y, z]) => { const c = __skyInternals.c; for (let i = 0; i < 6; i++) { c.pos.set(x, y + .02, z); c.vel.set(0, 0, 0); await new Promise(q => requestAnimationFrame(q)); } return skyCure.visited; }, [x, y, z]);
-      const steps = []; await p.evaluate(() => skyCure.reset()); steps.push(await stand(town.street)); for (const q of town.spots) steps.push(await stand(q)); steps.push(await stand(town.spots[2])); assert.deepEqual(steps, [0, 1, 2, 3, 3], '地面は数えない・踏んだ建物だけ・同じ建物は 1 回だけ');
-      const bells = await p.evaluate(async () => { const n = skyCure.visited, wait = async k => { for (let i = 0; i < k; i++) await new Promise(q => requestAnimationFrame(q)); }; for (const t of [30.1, 31.5, 60.1, 90.1, 95]) { __game.P.invuln = 1e9; __skyInternals.z.t = t; await wait(3); } return skyCure.visited - n; }); assert.ok(bells <= 1, '鐘では変わらない');
-      await p.locator('#cureHud button').tap(); assert.equal(await p.evaluate(() => skyCure.uniforms.cureOn.value), 0, '見比べ：夜明け'); await p.locator('#cureHud button').tap(); assert.equal(await p.evaluate(() => skyCure.uniforms.cureOn.value), 1);
-      const sent = await sentNow(p); assert.deepEqual(sent, { made: [], big: [] }, '踏んでも・切り替えても、新しく送らない');
-      const back = await p.evaluate(async () => { __skyInternals.z.t = 1; await new Promise(q => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(q)))); return skyCure.visited; }); assert.ok(back <= 1, 'やり直しで戻る');
-      assert.deepEqual(errors, []); console.log('PASS town-eras cure', JSON.stringify({ count: town.count, steps, back, sent })); await ctx.close(); continue; }
+    for (const eras of (process.env.ERAS || '1,night,lights').split(',')) {
+    if (eras === 'lights') { // 助けた家に灯りがともる試作（house-lights.js）
+      const { ctx, p, errors } = await open(browser, '&eras=lights'); assert.equal(await boxes(p), before, '当たりの箱が同じ'); assert.equal(await p.evaluate(() => typeof window.skyEra), 'undefined');
+      await p.waitForFunction(() => window.skyHomes?.ready, null, { polling: 200 }); await p.locator('#bStart').tap(); await p.waitForTimeout(2500);
+      const town = await p.evaluate(() => { const C = skyHomes, on = new Map(); for (const n of __game.NAV.nodes) { const id = C.under(n.x, n.y, n.z); if (id && !on.has(id)) on.set(id, [n.x, n.y, n.z]); }
+        const hall = [[-7, -7], [7, 7], [-7, 7], [7, -7]].map(([x, z]) => C.under(x, 8, z));
+        const street = __game.NAV.nodes.filter(n => Math.abs(n.y) < .05 && n.x < -30 && !C.under(n.x, n.y, n.z)).slice(0, 1).map(n => [n.x, n.y, n.z])[0]; return { count: C.count, reach: on.size, hall: [...new Set(hall)], beads: C.beads, spots: [...on].filter(([id]) => id !== hall[0]).slice(0, 3).map(q => q[1]), street }; });
+      assert.equal(town.count, 29, '家の数'); assert.equal(town.reach, town.count, 'どの家にも、数えられる所に経路の点がある'); assert.ok(town.hall.length === 1 && town.hall[0], '中央の館は 1 軒'); assert.ok(town.beads > 200 && town.beads < 900, '軒の灯り ' + town.beads);
+      await p.evaluate(() => { __game.P.invuln = 1e9; skyHomes.reset(); }); await watch(p);
+      const stand = ([x, y, z]) => p.evaluate(async ([x, y, z]) => { const c = __skyInternals.c; for (let i = 0; i < 6; i++) { c.pos.set(x, y + .02, z); c.vel.set(0, 0, 0); await new Promise(q => requestAnimationFrame(q)); } return skyHomes.visited; }, [x, y, z]);
+      const steps = []; await stand(town.street); await p.evaluate(() => skyHomes.reset()); steps.push(await stand(town.street)); for (const q of town.spots) steps.push(await stand(q)); steps.push(await stand(town.spots[2])); assert.deepEqual(steps, [0, 1, 2, 3, 3], '地面は数えない・通った家だけ・同じ家は 1 回だけ');
+      const bells = await p.evaluate(async () => { const n = skyHomes.visited, wait = async k => { for (let i = 0; i < k; i++) await new Promise(q => requestAnimationFrame(q)); }, night = []; for (const t of [30.1, 60.1, 90.1, 95]) { __game.P.invuln = 1e9; __skyInternals.z.t = t; await wait(3); } for (const at of [.2, .6, 1]) { skyDawnClock.setFrozen(at); await wait(4); night.push(+skyHomes.uniforms.homeNight.value.toFixed(2)); } skyDawnClock.setFrozen(null); return { more: skyHomes.visited - n, night }; });
+      assert.ok(bells.more <= 1, '鐘では増えない'); assert.deepEqual(bells.night, [1, 1, 0], '日の出まではともり、朝になると消える');
+      await p.locator('#homesHud button').tap(); assert.equal(await p.evaluate(() => skyHomes.uniforms.homeOn.value), 0, '見比べ：夜明け'); await p.locator('#homesHud button').tap(); assert.equal(await p.evaluate(() => skyHomes.uniforms.homeOn.value), 1);
+      const sent = await sentNow(p); assert.deepEqual(sent, { made: [], big: [] }, '灯りがともっても・切り替えても、新しく送らない');
+      const back = await p.evaluate(async () => { __skyInternals.z.t = 1; await new Promise(q => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(q)))); return skyHomes.visited; }); assert.ok(back <= 1, 'やり直しで消える');
+      assert.deepEqual(errors, []); console.log('PASS town-eras lights', JSON.stringify({ count: town.count, beads: town.beads, steps, bells, back, sent })); await ctx.close(); continue; }
     const { ctx, p, errors } = await open(browser, '&eras=' + eras); assert.equal(await boxes(p), before, '当たりの箱が同じ');
     await p.waitForFunction(() => skyEra.pairs.length === 6 && skyEra.pairs.every(q => q.sent), null, { polling: 200 });
     await p.locator('#bStart').tap(); await p.waitForTimeout(2500);
