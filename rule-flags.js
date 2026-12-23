@@ -25,6 +25,7 @@
     'gripPose', 'bodyFeel', 'mantleStyle', 'unarmedPose', 'ventPose', 'stumblePose', 'parryCue', 'parryPose', 'biteAim',
     'kickUp', 'dodgeMirror', 'dodgeStyle', 'dodgePoses', 'layerCap', 'dodgeShow', 'dodgeCount',
     // 画面の演出
+    'rush', 'scarf', // 12/23 疾走感のカメラと足の運び・走者の首巻き（rush-feel.js・runner-scarf.js、docs/RUSH_FEEL_2026-12-23.md）
     'openingHud', 'eaveLights', 'shakeMoment', 'flowFeel', 'flowTag', 'flowEdge', 'flowTrail', 'threatHud', 'windFx', 'windLook', 'vignette',
     // カメラ（固定カメラは公開の遊び方）
     'cam', 'camera', 'cameraTrial', 'hangCam', 'fixedDistance', 'fixedPitch', 'fixedYaw',

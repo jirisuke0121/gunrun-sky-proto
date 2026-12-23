@@ -1,0 +1,29 @@
+name: Rush feel (camera lag, bank, stride, scarf)
+# 疾走感のカメラと首巻き（docs/RUSH_FEEL_2026-12-23.md）：走った跡が変わらない・傾きの上限・足音の間隔・布。
+on:
+  pull_request:
+    paths: ['rush-feel.js', 'runner-scarf.js', 'human-view.js', 'human-running.js', 'dash-boost.js', 'bench/rush-feel*', 'tools/temple/harness.cjs', '.github/workflows/rush-feel.yml']
+  push:
+    branches: [main]
+    paths: ['rush-feel.js', 'runner-scarf.js', 'human-view.js', 'human-running.js', 'dash-boost.js', 'bench/rush-feel*', 'tools/temple/harness.cjs', '.github/workflows/rush-feel.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rush-feel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - run: node bench/rush-feel-browser.cjs

@@ -273,7 +273,7 @@ function updateMotion(dt, speed) {
     ? unarmedLook ? (speed > .2 ? 1 : 0) : front > speed * .6 ? runningBlend(speed, sky.U.walkSpeed, sky.U.sprintSpeed) : 0 : 0;
   runPose += (runTarget - runPose) * (1 - Math.exp(-dt * (firing ? 30 : 16)));
   const dashStrength = runTarget > 0 && motion.clips.parkourDash ? Math.max(0, Math.min(1, window.skyDash?.boost || 0)) : 0;
-  if (normalGround && !teleported && speed > .2) gaitPhase = strideAdvance(gaitPhase, distance, speed < sky.U.walkSpeed + .15 ? 1.8 : RUN_STRIDE + (DASH_STRIDE - RUN_STRIDE) * dashStrength);
+  if (normalGround && !teleported && speed > .2) gaitPhase = strideAdvance(gaitPhase, distance, speed < sky.U.walkSpeed + .15 ? 1.8 : (window.skyRush?.stride || RUN_STRIDE) * (1 + (DASH_STRIDE / RUN_STRIDE - 1) * dashStrength));
   if (normalGround && speed > .5) {
     const yaw = Math.atan2(c.vel.x, c.vel.z);
     const angle = yaw - (c.yaw + Math.PI);
@@ -283,7 +283,8 @@ function updateMotion(dt, speed) {
     bodyYawOffset += Math.atan2(Math.sin(gap), Math.cos(gap)) * (1 - Math.exp(-dt * 14));
     bodyYawOffset = Math.atan2(Math.sin(bodyYawOffset), Math.cos(bodyYawOffset));
     const change = lastTravelYaw === null ? 0 : Math.atan2(Math.sin(yaw - lastTravelYaw), Math.cos(yaw - lastTravelYaw));
-    const bank = Math.max(-.20, Math.min(.20, -change / Math.max(.001, dt) * .075)) * runPose;
+    const most = window.skyRush?.bank || .20;   // 12/23 曲がりの内側へ体を倒す量（rush-feel.js。?rush=0 で前の 0.20）
+    const bank = Math.max(-most, Math.min(most, -change / Math.max(.001, dt) * (window.skyRush?.bankGain || .075))) * runPose;
     turnBank += (bank - turnBank) * (1 - Math.exp(-dt * 12));
     lastTravelYaw = yaw;
   } else {
@@ -772,7 +773,7 @@ function updateBodyFeel(dt, third) {
     feel.ground = ground; feel.vy = c.vel.y; feel.kickAge += dt; feel.time += dt;
     const speed = Math.hypot(c.vel.x, c.vel.z);
     if (plain) tall += feel.kick * Math.exp(-feel.kickAge * 9) * Math.cos(feel.kickAge * 15);
-    const want = plain && !ground ? Math.min(1, speed / 7) * (c.vel.y > 0 ? .13 : -.05) : 0;
+    const want = plain && !ground ? Math.min(1, speed / 7) * (c.vel.y > 0 ? .13 : -.05) : plain ? (window.skyRush?.lean || 0) * runPose : 0;   // 走りの前傾の足し分（12/23、rush-feel.js）
     feel.lean += (want - feel.lean) * (1 - Math.exp(-dt * 9)); lean = feel.lean;
     const still = plain && ground && speed < .25 ? 1 : 0;
     feel.idle += (still - feel.idle) * (1 - Math.exp(-dt * (still ? 2.5 : 12)));
@@ -1045,7 +1046,10 @@ function update(dt, preparingShot = false) {
   if (show) pivot.add(show.shift);
   // 大きいスローの間の回り込み（12/07 夜、dodge-show.js）：人を中心に、このコマの描画だけカメラを回す（技の間だけ。着地までに 0 に戻る）。
   if (show?.orbit) { camera.rotateOnWorldAxis(ORBIT_AXIS, show.orbit); forward.set(0, 0, -1).applyQuaternion(camera.quaternion); right.set(1, 0, 0).applyQuaternion(camera.quaternion); }
+  // 疾走感（12/23、rush-feel.js）：カメラが人に遅れて付いていく分のずれと傾き。人の頭から実際に置く所までの空きを今までどおり調べるので、壁には入らない。
+  const rush = window.skyFixedCamera?.active ? null : window.skyRush?.frame(dt, c.state === 'ledge' && holder ? holder.position.y : c.pos.y, forward, right, !!show || window.skyLedgeHang?.camHold?.()?.view === 'keep', chase.distance, camera.fov);
   wanted.copy(pivot).addScaledVector(forward, -(chase.distance + (show?.distance || 0))).addScaledVector(right, chase.shoulder);
+  if (rush) wanted.add(rush);
   wanted.y += chase.height;
   // The maps expose the same solid-field query used by player movement.
   delta.copy(wanted).sub(pivot);
@@ -1071,6 +1075,7 @@ function update(dt, preparingShot = false) {
   const tiltedView = (cam, tilt, chase, show) => {
     tiltF.copy(forward).applyAxisAngle(right, -tilt);
     wanted.copy(pivot).addScaledVector(tiltF, -(chase.distance + (show?.distance || 0))).addScaledVector(right, chase.shoulder);
+    if (rush) wanted.add(rush);
     wanted.y += chase.height;
     delta.copy(wanted).sub(pivot); safe = clearance(); return delta.length();
   };
@@ -1138,6 +1143,7 @@ function update(dt, preparingShot = false) {
     delta.copy(wanted).sub(pivot);camera.rotation.set(window.skyFixedCamera.pitch,window.skyFixedCamera.view.yaw,0);
   }
   camera.position.copy(pivot).addScaledVector(delta, safe);
+  if (rush?.roll) camera.rotateZ(rush.roll * Math.max(0, Math.min(1, (safe - .3) / .4)));   // 壁で寄っているときは傾けない
   camera.updateMatrixWorld();
   const follow = window.skyFollowCamera?.active;
   // Hide the avatar before it fills the view, with a wider return threshold
@@ -1156,6 +1162,7 @@ function update(dt, preparingShot = false) {
   if (holder) holder.visible = !close && !blinkOff;
   occludedHuman?.update(!!window.skyFixedCamera?.active&&window.skyFixedCamera.opaque&&!close&&!blinkOff&&window.skyFixedCamera.bodyOccluded(camera.position));
   window.skyBite?.body(holder, !close && !blinkOff);
+  if (window.skyScarf) window.skyScarf.frame(dt, !close && !blinkOff && !!holder, neckWorld(), (holder?.rotation.y || 0) - 1.25 * slidePose);   // 滑りの間は体の向きを回してあるので、胸の向きへ戻す
   if (worldWeapon && (close || blinkOff || holster)) worldWeapon.visible = false;
   if (ls) ls.root.visible = close && !follow && !!sky.U.showBody;
   for (const arm of mr) arm.root.visible = close && !follow && !!sky.U.showBody;
@@ -1164,6 +1171,22 @@ function update(dt, preparingShot = false) {
   window.skyCameraClearance = safe;
   // A squeezed follow view prioritizes the landing area over body/weapon overlays.
   window.skyFirstPersonView?.update(dt, !close || !!follow);
+}
+// 首の後ろの点（いまの姿勢。12/23、runner-scarf.js が布の付け根に使う）：体の頂点 1 つを、効いているモーフの分だけ動かして世界へ。
+let neckAt = null; const neckPoint = new Vector3();
+function neckWorld() {
+  if (!holder || !model) return null;
+  if (!neckAt || neckAt.model !== model) {
+    const mesh = morphMeshes.find(node => node.name.startsWith('Body_mesh')); if (!mesh) return null;
+    const p = mesh.geometry.attributes.position, morph = mesh.geometry.morphAttributes.position; let top = -Infinity, best = Infinity, index = 0;
+    const unarmed = morph?.[mesh.morphTargetDictionary?.[motion?.clips.jump?.frames?.[0]]], y = i => p.getY(i) + (unarmed ? unarmed.getY(i) : 0), x = i => p.getX(i) + (unarmed ? unarmed.getX(i) : 0), z = i => p.getZ(i) + (unarmed ? unarmed.getZ(i) : 0);
+    for (let i = 0; i < p.count; i++) top = Math.max(top, y(i));
+    for (let i = 0; i < p.count; i++) { const d = Math.hypot(x(i), (y(i) - top * .82) * 1.5, z(i) + .16); if (d < best) { best = d; index = i; } }
+    neckAt = { model, mesh, index, morph };
+  }
+  const { mesh, index, morph } = neckAt, p = mesh.geometry.attributes.position; neckPoint.set(p.getX(index), p.getY(index), p.getZ(index));
+  const w = mesh.morphTargetInfluences; if (morph && w) for (let j = 0; j < w.length; j++) if (w[j]) { const m = morph[j]; if (m) { neckPoint.x += m.getX(index) * w[j]; neckPoint.y += m.getY(index) * w[j]; neckPoint.z += m.getZ(index) * w[j]; } }
+  holder.updateMatrixWorld(true); return mesh.localToWorld(neckPoint);
 }
 function getMuzzleWorld() {
   if(choice!=='unity'||view!=='third'||!worldWeapon?.visible||!holder?.visible)return null;
