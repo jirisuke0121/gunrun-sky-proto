@@ -48,7 +48,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18931), base = `http://127.0.0.
       ({ ctx, page } = await open(map + '?clearScene=0'));
       await clear(page, 'easy');
       assert.deepEqual(await actions(page), ['unityNext', 'unityRetry', 'unityMenu', 'unityMore'], map);
-      assert.equal(await page.textContent('#unityNext'), '次はノーマルに挑戦'); assert.equal(await page.evaluate(() => document.activeElement.id), 'unityNext');
+      assert.equal(await page.textContent('#unityNext'), 'ノーマルで60秒に挑戦', 'the next goal is 60 s on Normal (night-steps.js)'); assert.equal(await page.evaluate(() => document.activeElement.id), 'unityNext');
       await page.click('#unityNext'); await page.waitForFunction(() => __game.mode === 'play' && __game.GAME.t < 5);
       assert.equal(await page.evaluate(() => skyChallenge.id), 'normal', 'the next run is Normal'); assert.equal(await page.evaluate(() => __game.P.life), 5);
       await finish(page, 'caught');

@@ -145,12 +145,13 @@
   const watch = () => { if (!poll && pending()) poll = setInterval(() => { if (unveil()) { clearInterval(poll); poll = 0; } }, 300); };
 
   // リザルト：逃げ切って難易度が開いたら大きく、超ベリーハードまで残り 1 つなら小さく出す。
-  function banner(opened, id) {
+  function banner(opened, id, step = null) {
     const best = $('unityResultBest'); if (!best) return;
     let el = $('unityResultUnlock');
     if (!el) { el = document.createElement('span'); el.id = 'unityResultUnlock'; best.after(el); }
     let text = '', kind = '';
-    if (opened) { text = opened === 'extreme' ? '超ベリーハード解放！' : 'ハード解放！'; kind = 'open'; }
+    if (step?.reached) { text = `${step.reached}秒 達成！`; kind = 'open'; }   // 12/23 night-steps.js
+    else if (opened) { text = opened === 'extreme' ? '超ベリーハード解放！' : 'ハード解放！'; kind = 'open'; }
     else if (RANK[id] >= RANK.hard && !isOpen('extreme') && missingHard().length === 1) { text = need('extreme'); kind = 'next'; }
     el.innerHTML = kind ? '<span></span>' : '';
     if (kind) el.querySelector('span').textContent = text;
@@ -165,9 +166,10 @@
     return next && isOpen(next) && !cleared(mapHere(), next) ? next : null;
   }
   // 12/23 down：負けた直後に 1 つ下の難易度を出す（next-hint.js。「次の一手を 1 つだけ」のうちの 1 つ）。
-  function offerNext(id, down = null) {
+  // 12/23 step：ノーマルで目標（60・90 秒）を越えて終わったとき。同じノーマルを、次の目標の名前で始める（night-steps.js）。
+  function offerNext(id, down = null, step = null) {
     const retry = $('unityRetry'), actions = $('unityResultActions'); if (!retry || !actions) return;
-    const next = down || nextLevel(id);
+    const next = down || (step?.reached ? 'normal' : nextLevel(id));
     let button = $('unityNext');
     if (!button && !next) return;
     if (!button) {
@@ -176,7 +178,7 @@
       actions.prepend(button);
     }
     button.hidden = !next; actions.dataset.next = String(!!next);
-    if (next) { button.dataset.next = next; button.textContent = down ? 'イージーで逃げ切る' : NEXT_LABEL[next]; }
+    if (next) { button.dataset.next = next; button.textContent = down ? 'イージーで逃げ切る' : step?.reached ? window.skyNightSteps.nextLabel(step.next) : next === 'normal' && window.skyNightSteps?.label() || NEXT_LABEL[next]; }
   }
   function hookResult() {
     const score = window.skyChallengeScore; if (!score || score.__unlockHooked) return;
@@ -187,10 +189,11 @@
         const c = window.skyChallenge, id = c?.id;
         const real = reason === 'time' && !window.skyGuidedMode && !window.skyPracticeMode && !c?.debug && !window.skyHumanView?.firstPersonRun && !window.__game?.z?.mission;
         const opened = real ? record(id) : null;
-        banner(dev() ? null : opened, real ? id : null);
         const played = !window.skyGuidedMode && !window.skyPracticeMode && !c?.debug && !window.skyHumanView?.firstPersonRun && !window.__game?.z?.mission && MAPS.includes(mapHere());
         const hint = window.skyNextHint?.result(played && id !== 'legacy', reason, b.elapsed);
-        offerNext(real && MAPS.includes(mapHere()) ? id : null, hint === 'down' ? 'easy' : null);
+        const step = played && id === 'normal' && reason !== 'time' ? window.skyNightSteps?.result(b.elapsed) : null;
+        banner(dev() ? null : opened, real ? id : null, step);
+        offerNext(real && MAPS.includes(mapHere()) ? id : null, hint === 'down' ? 'easy' : null, step);
         if (opened) watch();
       } catch (error) { console.warn('difficulty unlock', error); }
       return out;
