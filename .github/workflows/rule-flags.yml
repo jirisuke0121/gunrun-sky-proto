@@ -1,0 +1,31 @@
+name: Rule flags and repeated falls
+# 決まりを変える URL の切り替え（channel:dev）と、続けて落ちたときのライフの検査。12/22 に命綱（fall-save.js）が入ったとき、
+# この検査が CI に無く、12/23 まで落ちていたのに気づけなかった。関係するファイルが変わったら回す。
+on:
+  pull_request:
+    paths: ['rule-flags.js', 'fall-save.js', 'challenge-difficulty.js', 'enhancements.js', 'bench/rule-flags*', 'tools/temple/harness.cjs', '.github/workflows/rule-flags.yml']
+  push:
+    branches: [main]
+    paths: ['rule-flags.js', 'fall-save.js', 'challenge-difficulty.js', 'enhancements.js', 'bench/rule-flags*', 'tools/temple/harness.cjs', '.github/workflows/rule-flags.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rule-flags:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - run: node bench/rule-flags.test.cjs
+      - run: node bench/rule-flags-browser.cjs
