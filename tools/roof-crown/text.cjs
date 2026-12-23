@@ -1,5 +1,5 @@
 // 3 案のページの文。数字は {案/流れ.項目} で run.cjs の結果から入れる。確かめの結果は FACTS（docs/ROOF_CROWN_2026-12-23.md と同じ値）
-const F = require('./facts.json');
+const F = require('./facts.cjs');
 exports.plans = [
   { id: 'tower', name: 'A 鐘楼（おすすめ）', tag: 'ゾンビを踏み台に上がり、鉄棒で橋まで飛ぶ', flows: ['A4', 'A3', 'A1', 'A2'], labels: [{ t: '鐘楼 11.4 m', at: [0, 11.8, 4.5] }, { t: '東の橋', at: [26, 12.4, -5.5] }] },
   { id: 'runway', name: 'B 大滑走路', tag: '17 m から滑り、縁で跳んで橋へ飛び込む', flows: ['B4', 'B3'], labels: [{ t: '折り返し 17 m', at: [-5.6, 17.4, 3] }, { t: '東の橋', at: [26, 12.4, -5.5] }] },
