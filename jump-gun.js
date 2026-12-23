@@ -87,7 +87,7 @@ export function createJumpGun(game) {
   // 飛んでいる間：何も入れないか、撃ったときのまま・だいたい着く方へ入れている間は、その床に着く速さを保つ。入れる向きを変えたら手を離す（自分で進路を変える）。
   // edge-assist.js の空中の処理から毎歩呼ばれる。
   function steerFlight(inputX,inputZ,magnitude,cap,dt) {
-    if(!flight)return keepInTown(inputX,inputZ,magnitude,cap,dt);
+    if(!flight)watchJump();if(!flight)return keepInTown(inputX,inputZ,magnitude,cap,dt);
     if(c.onGround||c.state!=='normal'||z.t<flight.t0-.01||z.t>flight.t0+4){flight=null;return false;}
     const dx=flight.to.x-c.pos.x,dz=flight.to.z-c.pos.z,d=Math.hypot(dx,dz);
     if(magnitude>.2&&!flight.input)flight.input=z.t-flight.t0<.2?[inputX,inputZ]:[dx/(d||1),dz/(d||1)];
@@ -103,9 +103,11 @@ export function createJumpGun(game) {
     if (lowest === null) { lowest = Infinity; for (const n of window.__game?.NAV?.nodes || []) if (n.y < lowest) lowest = n.y; if (!Number.isFinite(lowest)) { lowest = null; return 0; } }
     return lowest;
   };
+  const climbs = (block, y) => block.maxY > y && block.maxY <= y + U.mantleReach && block.maxY > townFloor() - JUMP_KEEP.below;
   // いまの体の位置から、速さ (vx, vz) で入力 (ix, iz) を入れ続けたとき、町の床に着くか。
   // lip＝足場の角から体がどれだけ内側に入れば「着く」と数えるか（角にかすっただけの着地は、わずかなずれで外れるので数えない）。
   function lands(vx, vz, lip, ix = 0, iz = 0, cap = 0) {
+    const pass = keep?.pass; // ふつうのジャンプ（イージーの補助）：鉄棒・綱・壁走りの壁・よじ登れる縁に届くなら、落ちるとは数えない
     const r = c.r || .3, h = c.h || 1.75, dt = JUMP_KEEP.step, bottom = townFloor() - JUMP_KEEP.below;
     let x = c.pos.x, y = c.pos.y, z0 = c.pos.z, vy = c.vel.y;
     const hit = (px, py, pz, rr) => { for (const b of game.near(px - r, pz - r, px + r, pz + r)) if (!b.off && px - rr < b.maxX && px + rr > b.minX && py < b.maxY && py + h > b.minY && pz - rr < b.maxZ && pz + rr > b.minZ) return b; return null; };
@@ -121,9 +123,10 @@ export function createJumpGun(game) {
         if (next < 0) return block.maxY > bottom && !!hit(x, ny, z0, r - lip);
         vy = 0;
       } else { y = ny; vy = next; }
+      if (pass?.(x, y, z0, vx, vz, vy)) return true;
       if (y < bottom) return false;
-      if (hit(x + vx * dt, y, z0, r)) vx = 0; else x += vx * dt;
-      if (hit(x, y, z0 + vz * dt, r)) vz = 0; else z0 += vz * dt;
+      const wx = hit(x + vx * dt, y, z0, r); if (wx) { if (pass && climbs(wx, y)) return true; vx = 0; } else x += vx * dt;
+      const wz = hit(x, y, z0 + vz * dt, r); if (wz) { if (pass && climbs(wz, y)) return true; vz = 0; } else z0 += vz * dt;
     }
     return false;
   }
@@ -143,6 +146,23 @@ export function createJumpGun(game) {
     const to = shorten(c.vel.x, c.vel.z); if (!to) return;
     c.vel.x = keep.vx = to[0]; c.vel.z = keep.vz = to[1]; keep.trimmed = true;
   }
+  // ふつうのジャンプでも町の外へ落ちない（12/23、イージーの補助。easy-help.js の keep、docs/EASY_HELP_2026-12-23.md）。跳んだ瞬間に 1 回だけ：
+  // そのままだと町の外へ落ちるなら、まず同じ速さで少しだけ向きを寄せて着ける床を探し、無ければ縮める（どこにも無ければその場に降りる）。
+  let jumpsSeen = 0;
+  function watchJump() {
+    const n = window.__game?.stats?.jumps || 0, fresh = n > jumpsSeen; jumpsSeen = n;
+    if (keep?.pass && (window.skyAutoDodge?.flying || window.skyBite?.locked)) keep = null;
+    const help = window.skyEasyHelp; if (!fresh || !help?.keepOn?.() || c.onGround || c.state !== 'normal' || !(c.vel.y > U.jumpVel * .5) || window.skyAutoDodge?.flying || !game.near) return;
+    keep = { t0: z.t, vx: c.vel.x, vz: c.vel.z, ix: 0, iz: 0, next: 0, ok: true, trimmed: false, pass: help.grabs };
+    const v = Math.hypot(c.vel.x, c.vel.z);
+    if (lands(c.vel.x, c.vel.z, JUMP_KEEP.plain)) return;
+    let to = null;
+    if (v > 2) for (const deg of help.TURNS) { const a = deg * Math.PI / 180, x = c.vel.x * Math.cos(a) - c.vel.z * Math.sin(a), y = c.vel.x * Math.sin(a) + c.vel.z * Math.cos(a); if (lands(x, y, JUMP_KEEP.steady)) { to = [x, y]; break; } }
+    const kind = to ? 'turn' : 'short'; to ||= shorten(c.vel.x, c.vel.z);
+    if (!to) { const bx = c.lastGround.x - c.pos.x, bz = c.lastGround.z - c.pos.z, b = Math.hypot(bx, bz) || 1; for (const s of [1, 2, 3]) if (lands(bx / b * s, bz / b * s, JUMP_KEEP.lip)) { to = [bx / b * s, bz / b * s]; break; } }   // もう縁の外で押したとき：踏み切った床へ戻る
+    if (!to) { window.__kept !== undefined && (window.__kept += 'none'); return; }
+    c.vel.x = keep.vx = to[0]; c.vel.z = keep.vz = to[1]; keep.trimmed = true; help.kept?.(kind);
+  }
   // 飛んでいる間、edge-assist.js の空中の処理から毎歩（入力の加速の後・移動の前）呼ばれる。直したランでは true（着地の補助は重ねない）。
   function keepInTown(inputX, inputZ, magnitude, cap, dt) {
     if (!keep) return false;
@@ -150,7 +170,7 @@ export function createJumpGun(game) {
     const held = magnitude > 0, ix = held ? inputX : 0, iz = held ? inputZ : 0, limit = cap > 0 ? cap : U.sprintSpeed, change = U.airAccel * dt;
     const jolt = Math.hypot(c.vel.x - keep.vx, c.vel.z - keep.vz) > change * 1.3 + .05; // 壁に当たった・別の仕掛けで速さが変わった
     if (keep.ok && !jolt && z.t < keep.next && ix * keep.ix + iz * keep.iz > .999 * (held ? 1 : 0) && held === !!(keep.ix || keep.iz)) { keep.vx = c.vel.x; keep.vz = c.vel.z; return keep.trimmed; }
-    keep.next = z.t + JUMP_KEEP.again; keep.ix = ix; keep.iz = iz; keep.ok = lands(c.vel.x, c.vel.z, held ? JUMP_KEEP.steady : JUMP_KEEP.plain, ix, iz, limit);
+    keep.next = z.t + JUMP_KEEP.again; keep.ix = ix; keep.iz = iz; keep.ok = lands(c.vel.x, c.vel.z, held && !keep.pass ? JUMP_KEEP.steady : JUMP_KEEP.plain, ix, iz, limit);
     if (!keep.ok) {
       const bx = jolt ? c.vel.x : keep.vx, bz = jolt ? c.vel.z : keep.vz;
       if (held && lands(bx, bz, JUMP_KEEP.plain)) { c.vel.x = bx; c.vel.z = bz; keep.trimmed = true; } // 町の外へ出る分の入力だけ効かせない

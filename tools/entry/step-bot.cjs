@@ -44,6 +44,7 @@ const run = ({ bot, seed }) => {
     for (let k = best; k >= 0 && par.has(k); k = par.get(k).from) path.unshift(par.get(k));
   };
   const lives = c.life, hits = [], falls = []; let life = c.life, fell = g.stats.falls || 0, t = 0, presses = 0;
+  let lit = false, obey = false, seenAt = 0;   // follow：光る道（easy-help.js）が出たとき、その割合で従う（立ち止まりをやめ、道の点を順に追う）
   const press = () => { key('Space', 'keydown'); upAt = t + .06; lastJump = t; presses++; };
   g.keys.KeyW = true; key('KeyW', 'keydown'); let over = '';
   for (let i = 0; i < 60 * 128; i++, t += dt) {
@@ -52,8 +53,15 @@ const run = ({ bot, seed }) => {
     if (t >= phaseT) { moving = !moving; phaseT = t + (moving ? .3 + exp(B.move) : .2 + exp(standMean)); }
     if (upAt >= 0 && t >= upAt) { key('Space', 'keyup'); upAt = -1; }
     const air = !c.onGround && c.state === 'normal', busy = c.state !== 'normal' && c.state !== 'slide';
+    const H = window.skyEasyHelp, shown = !!(B.follow && H?.showing && H.route); if (shown && !lit) { obey = rnd() < B.follow; seenAt = t + .5 + rnd() * .5; } lit = shown; if (!shown) obey = false;
+    const led = obey && t >= seenAt; if (led) moving = true;
     const go = moving || air || busy; g.keys.KeyW = go;
-    if (go && !busy && !air) {
+    if (led && !busy && !air) {
+      const pts = H.route.pts; let i = 1; while (i < pts.length - 1 && Math.hypot(pts[i].x - c.pos.x, pts[i].z - c.pos.z) < .7) i++;
+      const q = pts[i]; c.yaw = Math.atan2(-(q.x - c.pos.x), -(q.z - c.pos.z)); path = []; pickT = 0;
+      if (q.kind && t - lastJump > .5 && Math.hypot(pts[i - 1].x - c.pos.x, pts[i - 1].z - c.pos.z) < .7) press();
+      stuck = Math.hypot(c.vel.x, c.vel.z) < 1 ? stuck + dt : 0; if (stuck > .5 && t - lastJump > .5) { press(); stuck = 0; }
+    } else if (go && !busy && !air) {
       if (t >= pickT || !path.length) { pick(zs); pickT = t + B.think; }
       while (path.length && Math.hypot(n[path[0].to].x - c.pos.x, n[path[0].to].z - c.pos.z) < .6 && Math.abs(n[path[0].to].y - c.pos.y) < .8) path.shift();
       const e = path[0];

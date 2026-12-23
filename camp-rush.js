@@ -386,6 +386,7 @@
     }
   }
   function step() {
+    root.skyEasyHelp?.step(); // イージーの補助（easy-help.js、12/23）
     const g = root.__game;
     if ((off && returnOff && loopOff) || !g || root.skyGuidedMode || root.skyPracticeMode) return;
     const z = g.GAME, c = g.P;
