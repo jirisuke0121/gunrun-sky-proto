@@ -14,8 +14,11 @@
   };
   // タッチが主の端末（スマホ・タブレット）は影なしの高精細を既定にする。保存済みの選択はそのまま使う。
   // 12/21：ペンの使える Android（Galaxy の S・A・Tab など）は「細いポインターもある」と答えるので、影ありの高精細になっていた。主のポインターだけで決める。
-  const touchFirst = (() => { try { return matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/.test(navigator.userAgent); } catch { return false; } })();
-  let deviceDefault = touchFirst ? 'phone' : 'high';
+  const touchFirst = (() => { try { return matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); } catch { return false; } })();
+  // 12/23：iPad は最初から「軽め」（1.0 倍）。Y8 の実プレイでは 1 コマの約 7 割が描画待ちで、遅い 4 台はどれも 148〜176 万画素だった。
+  // 「重ければ次のプレイから下げる」は、1 回で帰る人に届かない。iPadOS は Mac と名乗るので、タッチの数で見分ける（トラックパッドつきでも同じ）。
+  const ipad = (() => { try { const ua = navigator.userAgent; return /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); } catch { return false; } })();
+  let deviceDefault = ipad ? 'light' : touchFirst ? 'phone' : 'high';
   let selected = deviceDefault, revision = 0, active = null, internals, game, chosen = false;
   const originalShadowSizes = new WeakMap();
   try { const saved = localStorage.getItem(storage); if (Object.hasOwn(presets, saved)) { selected = saved; chosen = true; } } catch {}
@@ -27,6 +30,7 @@
   const autoOn = () => !chosen && flag !== '0' && (flag === '1' || navigator.webdriver !== true) && !/iPhone|iPod/.test(navigator.userAgent || '');
   // Y8 の実プレイ（12/19〜21、最高設定の平均コマ/秒）：Intel HD 23・UHD 34・Iris 36・Vega 43（55 を超えた人 0）／AMD Radeon Graphics 47・NVIDIA GTX 66。
   function gpuDefault(name) {
+    if (ipad) return 'light';
     if (touchFirst) return 'phone';
     const n = String(name || '').replace(/\(TM\)|\(R\)/gi, '');
     if (/SwiftShader|llvmpipe|softpipe|Basic Render/i.test(n)) return 'minimum';

@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const out=process.env.DESCENT_QA_OUT||'browser-evidence/descent';fs.mkdirSync(out,{recursive:true});
 const scenarios=fs.readFileSync('bench/zombie-descent-scenarios.js','utf8');
 (async()=>{let browser;const results=[];try{
- browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:process.platform==='darwin'?['--no-sandbox']:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  for(const map of (process.env.DESCENT_MAPS||'index,canyon').split(','))for(const difficulty of (process.env.DESCENT_LEVELS||'easy,normal,hard').split(',')){
   const touch=difficulty==='normal',context=await browser.newContext({viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch});
   await context.addInitScript(id=>{window.__hold=true;localStorage.setItem('gunrun-challenge-difficulty-v1',id);localStorage.setItem('gunrun-follow-camera-v1','before');localStorage.setItem('gunrun-pc-camera-v1','before');},difficulty);

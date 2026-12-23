@@ -14,8 +14,7 @@ fs.mkdirSync(out, { recursive: true });
   try {
     browser = await chromium.launch({ headless: true,
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-      args: process.platform === 'darwin' ? ['--no-sandbox'] :
-        ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+      args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
     for (const map of (process.env.AUDIT_MAPS || 'index,canyon').split(',')) {
       const context = await browser.newContext({ viewport: { width: 960, height: 540 } });

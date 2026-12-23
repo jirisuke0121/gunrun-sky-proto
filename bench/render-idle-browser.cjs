@@ -53,13 +53,16 @@ const port = process.env.RENDER_IDLE_PORT || '8876', base = `http://127.0.0.1:${
       assert.ok(blood.far > .02 && blood.far < 1.5, url + ': the drops are written around the hit point: ' + blood.far);
       assert.ok(!blood.after.visible && blood.after.count === 0, url + ': hidden again once the drops expire: ' + JSON.stringify(blood.after));
       if (url === 'index.html') {
-        await page.waitForFunction(() => window.skyLateBatch?.passes >= 2, null, { timeout: 20000 });
-        const late = await page.evaluate(() => { const scene = __game.debug.scene; let merged = 0, stripes = 0, ropes = 0;
-          scene.traverse(o => { if (o.name === 'Merged static markers') merged++; });
+        await page.waitForFunction(() => window.skyLateBatch?.passes >= 2 && window.skyDrawBatch?.passes >= 2, null, { timeout: 40000 });
+        const late = await page.evaluate(() => { const scene = __game.debug.scene; let merged = 0, drawn = 0, stripes = 0, ropes = 0;
+          scene.traverse(o => { if (o.name === 'Merged static markers') { merged++; if (o.layers.mask) drawn++; } });
           for (const name of ['Rope stations', 'Rope swing', 'Tower tunnel marks']) scene.traverse(o => { if (o.name === name) o.traverse(m => { if (m.isMesh) { m.geometry.type === 'BoxGeometry' && m.geometry.parameters.height === .03 ? stripes++ : ropes++; } }); });
-          return { ...window.skyLateBatch, merged, stripes, ropes, stations: window.SKY_ROPE_STATIONS.STATIONS.length }; });
+          return { ...window.skyLateBatch, merged, drawn, batches: window.skyDrawBatch.meshes, stripes, ropes, stations: window.SKY_ROPE_STATIONS.STATIONS.length }; });
+        // 12/06〜12/08 に足した木の骨組み・倉・石壁の取っ手で、32 m 区画ごとのまとめは 28 個に増えた。12/23 の draw-batch.js がそれをさらに
+        // まとめるので、数えるのは、まだ単独で描いている印の数（上限 20 は 11/29 のまま）と、小物のまとめの数。
         // 復帰ロープ1本あたり、柱・腕・床の印9枚の11個（2026-11-29 に7本→2本、大スイングも撤去。前は約111個）。
-        assert.ok(late.stations >= 1 && late.objects >= late.stations * 11 && late.merged >= 1 && late.merged <= 20, 'markers merged into a few meshes: ' + JSON.stringify(late));
+        assert.ok(late.stations >= 1 && late.objects >= late.stations * 11 && late.merged >= 1 && late.drawn <= 20, 'markers merged into a few meshes: ' + JSON.stringify(late));
+        assert.ok(late.batches >= 1 && late.batches <= 45, 'and the small props into a few more: ' + JSON.stringify(late));
         assert.equal(late.stripes, 0, 'no loose floor stripes are left');
         assert.ok(late.ropes >= late.stations * 2, 'the ropes and handles (which move) stay separate: ' + JSON.stringify(late));
         console.log('PASS late batch: ' + late.objects + ' markers -> ' + late.merged + ' meshes, ' + late.ropes + ' moving parts kept');

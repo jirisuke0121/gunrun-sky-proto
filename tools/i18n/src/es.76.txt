@@ -1,0 +1,3 @@
+1273 Este navegador no puede mostrar gráficos 3D
+1274 Activa la aceleración por hardware en los ajustes del navegador y reinícialo.
+1275 Si no funciona, prueba con otro navegador o dispositivo.

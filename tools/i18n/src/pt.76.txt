@@ -1,0 +1,3 @@
+1273 Este navegador não consegue exibir gráficos 3D
+1274 Ative a aceleração de hardware nas configurações do navegador e reinicie-o.
+1275 Se não resolver, tente outro navegador ou dispositivo.
