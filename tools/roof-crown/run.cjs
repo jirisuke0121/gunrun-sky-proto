@@ -31,11 +31,11 @@ const [plan, only, runs, port] = [process.argv[2], (process.argv[3] || '').split
               quiet(); K.KeyW = st !== 'slide' && t.k !== 'up' || t.k === 'up'; K.KeyC = st === 'slide';
               if (st === 'swing') { const A = skySwing.active; if (A && A.angle >= .7 && A.omega > 1.1) tap(); if (t.k === 'bar' && !used) { used = true; tech++; } }
               else if (skyLedgeHang.active()) { if (t.k === 'hang' && !used && Math.hypot(dx, dz) < 1.8 && Math.abs(dy - 2) < .8) { used = true; tech++; } if (i % 24 === 9) { c.jumpBuf = .15; tap(); } }
-              else if (st === 'ledge') { if (i % 16 === 5) jump(); }
+              else if (st === 'ledge') { if (i % 16 === 5 && t.k !== 'land') jump(); }
               else {
                 const nx = t.k === 'sjump' && d < 5 && pts[k + 1], want = nx ? yawTo(nx.x - c.pos.x, nx.z - c.pos.z) : yawTo(dx, dz), e = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)); yaw += Math.max(c.onGround ? -.2 : -.06, Math.min(c.onGround ? .2 : .06, e));
                 if (c.onGround) { const edge = q => floorAt(c.pos.x - Math.sin(yaw) * q, c.pos.z - Math.cos(yaw) * q, c.pos.y, .9) == null, up = dy > .55 && d < 2.6;
-                  if (t.k === 'slide') { const q = pts[k + 1] || t, qx = q.x - t.x, qz = q.z - t.z; if (st !== 'slide' && (d < 1.2 || turn || pts[k - 1].k === 'slide' && !used)) { turn = true; yaw = yawTo(qx, qz); if (c.vel.x * qx + c.vel.z * qz > 3 * Math.hypot(qx, qz)) c.crouchPressed = true; } }
+                  if (t.k === 'slide') { const q = pts[k + 1] || t, qx = q.x - t.x, qz = q.z - t.z; if (st !== 'slide' && (d < 1.2 || turn || pts[k - 1].k === 'slide' && !used)) { turn = true; yaw = yawTo(qx, qz); const vv = Math.hypot(c.vel.x, c.vel.z); if (vv > 3 && c.vel.x * qx + c.vel.z * qz > .985 * vv * Math.hypot(qx, qz)) c.crouchPressed = true; } }
                   else if (t.k === 'sjump') { if (d < sAhead && c.jumpBuf <= 0) jump(); }
                   else if (['jump', 'bar', 'hang'].includes(t.k) && (edge(ahead) || up && t.k === 'jump' || t.k === 'hang' && d < 1.6)) jump();
                   else if (t.k === 'run' && up && dy < 1.4 && floorAt(c.pos.x - Math.sin(yaw) * .7, c.pos.z - Math.cos(yaw) * .7, c.pos.y, .5) == null) jump(); }
