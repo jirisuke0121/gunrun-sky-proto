@@ -1,0 +1,40 @@
+# 1 行＝1 台：名前|コマンド（.github/workflows/gap-leap-measure.yml）。/tmp/before に main の版がある
+検査 flow-feel-browser|node bench/flow-feel-browser.cjs
+検査 landing-assist-browser|node bench/landing-assist-browser.cjs
+検査 easy-keep-browser|node bench/easy-keep-browser.cjs
+検査 jump-keep-browser|node bench/jump-keep-browser.cjs
+検査 fall-save-browser|node bench/fall-save-browser.cjs
+検査 parry-press-browser|node bench/parry-press-browser.cjs
+検査 gap-trick-browser|node bench/gap-trick-browser.cjs
+検査 flow-vault-browser|node bench/flow-vault-browser.cjs
+検査 gap-auto-browser|node bench/gap-auto-browser.cjs
+検査 roof-trenches-browser|node bench/roof-trenches-browser.cjs
+検査 parry-browser|node bench/parry-browser.cjs
+検査 air-kick-browser|node bench/air-kick-browser.cjs
+検査 rope-stations-browser|node bench/rope-stations-browser.cjs
+検査 first-three-browser|node bench/first-three-browser.cjs
+検査 flow-feel 前の版|cd /tmp/before && node bench/flow-feel-browser.cjs
+既定が前と同じ|node tools/device-fps/same-build.cjs /tmp/before 24
+auto-jump-walk|node tools/auto-jump-walk.cjs
+溝の輪 normal 今：押して走る|RUN=1 node tools/loop-bot/trench-measure.cjs live 16 normal
+溝の輪 normal 今：押さない|RUN=1 NOJUMP=1 node tools/loop-bot/trench-measure.cjs live 16 normal
+溝の輪 normal 自動：押さない|RUN=1 NOJUMP=1 QUERY="&gapAuto=1" node tools/loop-bot/trench-measure.cjs live 16 normal
+溝の輪 normal 自動＋決め技：押す|RUN=1 QUERY="&gapAuto=1&gapTrick=1" node tools/loop-bot/trench-measure.cjs live 16 normal
+溝の輪 normal 決め技：押す|RUN=1 QUERY="&gapTrick=1" node tools/loop-bot/trench-measure.cjs live 16 normal
+溝の輪 hard 今：押して走る|RUN=1 node tools/loop-bot/trench-measure.cjs live 16 hard
+溝の輪 hard 今：押さない|RUN=1 NOJUMP=1 node tools/loop-bot/trench-measure.cjs live 16 hard
+溝の輪 hard 自動：押さない|RUN=1 NOJUMP=1 QUERY="&gapAuto=1" node tools/loop-bot/trench-measure.cjs live 16 hard
+溝の輪 hard 自動＋決め技：押す|RUN=1 QUERY="&gapAuto=1&gapTrick=1" node tools/loop-bot/trench-measure.cjs live 16 hard
+溝の輪 hard 決め技：押す|RUN=1 QUERY="&gapTrick=1" node tools/loop-bot/trench-measure.cjs live 16 hard
+走者 easy weak 今|node tools/entry/step-bot.cjs --level=easy --bots=weak --seeds=32 "--query=" --out=r.jsonl; node tools/gap/bot-sum.cjs r.jsonl
+走者 easy weak 自動|node tools/entry/step-bot.cjs --level=easy --bots=weak --seeds=32 "--query=&gapAuto=1" --out=r.jsonl; node tools/gap/bot-sum.cjs r.jsonl
+走者 easy mid 今|node tools/entry/step-bot.cjs --level=easy --bots=mid --seeds=32 "--query=" --out=r.jsonl; node tools/gap/bot-sum.cjs r.jsonl
+走者 easy mid 自動|node tools/entry/step-bot.cjs --level=easy --bots=mid --seeds=32 "--query=&gapAuto=1" --out=r.jsonl; node tools/gap/bot-sum.cjs r.jsonl
+走者 normal weak 今|node tools/entry/step-bot.cjs --level=normal --bots=weak --seeds=32 "--query=" --out=r.jsonl; node tools/gap/bot-sum.cjs r.jsonl
+走者 normal weak 自動|node tools/entry/step-bot.cjs --level=normal --bots=weak --seeds=32 "--query=&gapAuto=1" --out=r.jsonl; node tools/gap/bot-sum.cjs r.jsonl
+走者 normal mid 今|node tools/entry/step-bot.cjs --level=normal --bots=mid --seeds=32 "--query=" --out=r.jsonl; node tools/gap/bot-sum.cjs r.jsonl
+走者 normal mid 自動|node tools/entry/step-bot.cjs --level=normal --bots=mid --seeds=32 "--query=&gapAuto=1" --out=r.jsonl; node tools/gap/bot-sum.cjs r.jsonl
+走者 hard weak 今|node tools/entry/step-bot.cjs --level=hard --bots=weak --seeds=32 "--query=" --out=r.jsonl; node tools/gap/bot-sum.cjs r.jsonl
+走者 hard weak 自動|node tools/entry/step-bot.cjs --level=hard --bots=weak --seeds=32 "--query=&gapAuto=1" --out=r.jsonl; node tools/gap/bot-sum.cjs r.jsonl
+走者 hard mid 今|node tools/entry/step-bot.cjs --level=hard --bots=mid --seeds=32 "--query=" --out=r.jsonl; node tools/gap/bot-sum.cjs r.jsonl
+走者 hard mid 自動|node tools/entry/step-bot.cjs --level=hard --bots=mid --seeds=32 "--query=&gapAuto=1" --out=r.jsonl; node tools/gap/bot-sum.cjs r.jsonl
