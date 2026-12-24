@@ -18,10 +18,14 @@ async function open(browser, url, { map = 'index.html', query = '', difficulty =
   await context.route(u => LOOKS.test(u.pathname), r => { const f = new URL(r.request().url()).pathname; r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: fs.readFileSync(path.join(root, f), 'utf8').replace(/\bMath\.random\b/g, 'window.__vrand') }); });
   const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(240000);
   await page.goto(url + `${map}?challengeDebug=1&unlock=all&paraglider=0&skills=0&${gun ? 'manualFire=0&startGun=1' : 'manualFire=1'}${query}`);
-  await page.waitForFunction(() => window.__game && window.skySwing && window.skyParry && window.skyStartReadiness?.ready); await page.waitForLoadState('networkidle'); await page.waitForTimeout(2500);
+  await page.waitForFunction(() => window.__game && window.skySwing && window.skyParry && window.skyStartReadiness?.ready); await page.waitForLoadState('networkidle');
+  // 追手の模型（ふつう 1 ＋ 町の人 4）と犬がそろう前に始めると、体の作り方＝乱数の回数が変わり、別のランになる（12/24、混んだ機械で 1 回起きた）
+  await page.waitForFunction(() => (__skyInternals.zombieModels?.() || []).length >= 5 && (!window.skyDogModel || skyDogModel.ready()), null, { timeout: 90000 }); await page.waitForTimeout(2500);
   const start = async () => {
     await page.evaluate(d => { const s = document.getElementById('challengeDifficulty'); s.value = d; s.dispatchEvent(new Event('change', { bubbles: true })); document.getElementById('bStart').click(); }, difficulty);
     await page.waitForFunction(() => __game.mode === 'play');
+    // 大きいゾンビの模型は、難易度を選んでから読み込まれ、種類の割り当て（乱数の回数）がそれで変わる：そろうまで待つ
+    await page.waitForFunction(() => !window.skyZombieTypes?.enabled?.() || (__skyInternals.zombieModels?.() || []).some(m => m.kind === 'unity-evolved'), null, { timeout: 60000 }); await page.waitForLoadState('networkidle');
     await page.evaluate(realRender => {
       const S = __skyInternals, r = __game.debug.renderer, aside = (stream, f) => function (...a) {   // 中で頼んだ「あとで鳴らす」（弾込めの音の setTimeout）も、別の列で
         const keep = Math.random, later = window.setTimeout; Math.random = stream; window.setTimeout = (fn, ms, ...more) => later(typeof fn === 'function' ? aside(stream, fn) : fn, ms, ...more); try { return f.apply(this, a); } finally { Math.random = keep; window.setTimeout = later; } };
@@ -36,7 +40,8 @@ async function open(browser, url, { map = 'index.html', query = '', difficulty =
       window.__sameRun = seed => {
         const g = __game, c = g.P; let calls = 0; const game = window.__rng(1000 + seed * 7919), rnd = window.__rng(77 + seed * 104729); Math.random = () => { calls++; return game(); };
         const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code, bubbles: true })), all = window.skyStartSpots?.SPOTS, spot = all ? all[(seed * 3) % all.length] : window.SKY_PARAGLIDER.spots.choose();
-        for (const k of Object.keys(g.keys)) g.keys[k] = false; g.startGame({ x: spot.x, y: spot.y, z: spot.z, yaw: spot.yaw }); g.S.sendLog = false; window.skyParry?.reset?.(); g.keys.KeyW = true; key('KeyW', 'keydown');
+        for (const k of Object.keys(g.keys)) g.keys[k] = false; g.startGame({ x: spot.x, y: spot.y, z: spot.z, yaw: spot.yaw }); g.S.sendLog = false; window.skyParry?.reset?.(); window.skyPlayerClarity?.render?.();   // 最後の 1 つは、仮想の時計で止まる HUD の輪（描画の 80 ms おき）を、始まりの姿にそろえる
+        g.keys.KeyW = true; key('KeyW', 'keydown');
         let turn = 0, up = -1;
         return { get calls() { return calls; }, press(t) { if (t >= turn) { c.yaw += (rnd() - .5) * 2.4; turn = t + .4 + rnd() * .8; if (rnd() < .5) { key('Space', 'keydown'); up = t + .08; } } if (up >= 0 && t >= up) { key('Space', 'keyup'); up = -1; } if (c.life < 3) c.life = 3; },
           stop() { key('Space', 'keyup'); key('KeyW', 'keyup'); g.keys.KeyW = false; } };

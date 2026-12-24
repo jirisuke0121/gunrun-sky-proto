@@ -75,7 +75,7 @@ const root = path.resolve(__dirname, '..'), PORT = Number(process.env.SKY_TEST_P
     const hook = await page.evaluate(async () => {
       const g = __game, c = g.P, sky = __skyInternals, H = skyImpact.hook, raf = () => new Promise(r => requestAnimationFrame(r)), out = {};
       const start = () => { quiet(); c.state = 'hook'; c.hook = [c.pos.x + 12, c.pos.y + 6, c.pos.z]; c.hookT = 0; sky.Tt.wall(); };
-      g.placeAt({ x: 0, y: 12, z: 0, yaw: 0 }); const f0 = H.fires; start(); out.fire = H.fires - f0; for (let i = 0; i < 5; i++) await raf(); out.fireOnce = H.fires - f0; out.reel = !!H.reel;
+      g.placeAt({ x: 0, y: 12, z: 0, yaw: 0 }); const f0 = H.fires; start(); out.fire = H.fires - f0; for (const T = performance.now(); performance.now() - T < 450;); /* a slow device: the next frame comes 0.45 s later, and the launch still sounds once */ for (let i = 0; i < 5; i++) await raf(); out.fireOnce = H.fires - f0; out.reel = !!H.reel;
       g.setMode('pause'); for (let i = 0; i < 4; i++) await raf(); out.pausedReel = !!H.reel; out.pausedEnds = H.ends;
       g.setMode('play'); quiet(); for (let i = 0; i < 4; i++) await raf(); out.resumedReel = !!H.reel;
       c.state = 'normal'; const e0 = H.ends; for (let i = 0; i < 4; i++) await raf(); out.end = H.ends - e0; out.reelAfter = !!H.reel; out.wallStill = (() => { const n = H.fires; sky.Tt.wall(); return H.fires === n; })(); return out;

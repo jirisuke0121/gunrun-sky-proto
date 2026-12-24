@@ -11,7 +11,7 @@ const run = async ({ seconds }) => {
   const g = __game, dt = 1 / 30, player = window.__sameRun(2), shots = []; let text = 0, hidden = 0;
   const watch = new MutationObserver(list => { for (const m of list) if (m.type === 'attributes') hidden++; else text++; }); watch.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
   const look = () => { const out = []; for (const e of document.querySelectorAll('#app *, #hud *')) { if (e.closest('svg') || e.closest('[hidden]') && !e.hidden) continue; const own = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data.trim()).join('|'); if (own || e.hidden) out.push(`${e.id || e.className || e.tagName}:${e.hidden ? '隠' : own}`); } return out; };
-  const N = Math.round(seconds / dt); for (let i = 0; i < N && !g.GAME.over; i++) { player.press(i * dt); g.frameOnce(dt); window.__vclock.step(1000 * dt); for (let k = 0; k < 6; k++) await 0; if (i % 10 === 9) shots.push(look()); }   // await：訳（MutationObserver）を入れさせる
+  const N = Math.round(seconds / dt); for (let i = 0; i < N && !g.GAME.over; i++) { player.press(i * dt); g.frameOnce(dt); window.__vclock.step(1000 * dt); if (i % 3 === 2) window.skyPlayerClarity?.render?.(); for (let k = 0; k < 6; k++) await 0; if (i % 10 === 9) shots.push(look()); }   // await：訳（MutationObserver）を入れさせる
   player.stop(); watch.disconnect(); return { shots, text, hidden, frames: N, pos: [g.P.pos.x, g.P.pos.y, g.P.pos.z], stats: window.skyDomQuiet };
 };
 (async () => {

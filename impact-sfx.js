@@ -99,7 +99,7 @@
     }
 
     // ---------- hook ----------
-    const hook = { on: false, reel: null, firedAt: -9, fires: 0, ends: 0 };
+    const hook = { on: false, reel: null, firedAt: -9, fires: 0, ends: 0, launched: false };   // launched: the engine's call below already played it
     function fire() { const ctx = Ut.ctx; if (!ctx || ctx.currentTime - hook.firedAt < .25) return true; const ok = !!play('hook-fire', { rate: vary() }); if (ok) { hook.firedAt = ctx.currentTime; hook.fires++; } return ok; }
     function stopReel() {
       if (!hook.reel) return; const t = Ut.ctx.currentTime, { src, gain } = hook.reel; hook.reel = null;
@@ -108,17 +108,18 @@
     // Called every frame by the audio loop (enhancements.js). True = we own the hook's sounds, so the old ones stay quiet.
     function hookState(on, playing) {
       if (off || !(bank['hook-fire'] && bank['hook-reel'] && bank['hook-end']) || bankCtx !== Ut?.ctx) return false;
-      if (on && !hook.on) { fire(); hook.reel = play('hook-reel', { delay: REEL_DELAY, loop: true, rate: vary() }); }
+      if (on && !hook.on) { if (!hook.launched) fire(); hook.reel = play('hook-reel', { delay: REEL_DELAY, loop: true, rate: vary() }); }
       if (!on && hook.on) { stopReel(); if (playing) { play('hook-end', { rate: vary() }); hook.ends++; } }
-      hook.on = on;
+      hook.on = on; hook.launched = false;
       // The ratchet speeds up with the pull (8 m/s at the start, 18 m/s at full speed).
       if (hook.reel) hook.reel.src.playbackRate.value = .8 + .35 * clamp((Math.hypot(c.vel.x, c.vel.y, c.vel.z) - 8) / 10, 0, 1);
       return true;
     }
     // The engine plays the wall scrape at the instant the hook starts (state 'hook', hookT 0): the launch takes its place there,
-    // without waiting for the next frame of the audio loop.
+    // without waiting for the next frame of the audio loop. That frame can come late on a slow device (over .25 s, the guard in
+    // fire()), so the loop goes by the flag: one hook, one launch sound.
     const wall = Tt.wall;
-    if (!off && typeof wall === 'function') Tt.wall = function (...a) { if (c.state === 'hook' && !(c.hookT > 0) && fire()) return; return wall.apply(this, a); };
+    if (!off && typeof wall === 'function') Tt.wall = function (...a) { if (c.state === 'hook' && !(c.hookT > 0) && fire()) { hook.launched = true; return; } return wall.apply(this, a); };
 
     window.skyImpact = { load, play, glass, blast, shock, hookState, stats, hook, LEVEL, VERSION, off,
       ready: name => !off && !!bank[name] && bankCtx === Ut?.ctx, get bankReady() { return !off && Object.keys(LEVEL).every(name => bank[name]); },
