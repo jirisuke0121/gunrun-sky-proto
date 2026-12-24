@@ -33,21 +33,26 @@
 .home-map-head{display:flex;align-items:center;gap:12px;margin:0 0 10px}
 .home-map-card h2{margin:0;font-size:17px;flex:1}
 .home-map-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
-.home-map-item{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:4px 8px;width:100%;min-height:56px;padding:0 0 10px;border:1px solid #3a4855;border-radius:8px;background:#16212d;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.home-map-item{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:4px 8px;width:100%;min-height:56px;padding:0 14px 10px;border:1px solid #3a4855;border-radius:8px;background:#16212d;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden}
 .home-map-item:hover{border-color:#8796a3}
 .home-map-item[aria-current=true]{border-color:#e8b08e;background:#22201f}
-.home-map-item b{font-size:16px;margin-left:14px}
+.home-map-item b{font-size:16px}
 .home-map-item small{font-size:11px;padding:1px 6px;border:1px solid #8796a3;border-radius:4px;color:#c9d3db}
 .home-map-item em{font-style:normal;font-size:11px;color:#e8b08e}
-.home-map-item span{flex-basis:100%;font-size:12px;color:#aebbc6;padding:0 14px}
+.home-map-item span{flex-basis:100%;font-size:12px;color:#aebbc6}
 /* The flight over each map (2026-12-07): a still (the video's first frame) with the video over it once it plays.
-   The height is capped by the list's own frame (cqh), not the window: held upright, the landscape frame is letterboxed. */
-.home-map-post{position:relative;display:block;flex-basis:100%;aspect-ratio:16/9;max-height:38vh;max-height:42cqh;margin-bottom:6px;overflow:hidden;background:#0c1320}
+   The height is capped by the list's own frame (cqh), not the window: held upright, the landscape frame is letterboxed.
+   2026-12-24: and by the height the words leave (--post-room, measured when the list opens: home-focus.js). How many lines the words
+   take depends on the device's font, so a fixed height cut the bottom of the cards off on some phones. */
+.home-map-post{position:relative;display:block;flex:0 0 calc(100% + 28px);aspect-ratio:16/9;max-height:min(38vh,var(--post-room,38vh));margin:0 -14px 6px;overflow:hidden;background:#0c1320}
+@supports (height:1cqh){.home-map-post{max-height:min(42cqh,var(--post-room,42cqh))}}
 .home-map-post[hidden]{display:none}
 .home-map-post img,.home-map-post video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;user-select:none;pointer-events:none}
 .home-map-post video{opacity:0;transition:opacity .3s}
 .home-map-post[data-playing=true] video{opacity:1}
 .home-map-close{flex:none;min-height:40px;padding:6px 16px;border:1px solid #657380;border-radius:8px;background:transparent;color:#dbe3e9;font:inherit;cursor:pointer}
+/* A small phone held sideways: the frame around the list gives way before the picture does. */
+@container (max-height:310px){.home-map-card{padding:8px 14px}.home-map-head{margin-bottom:6px}.home-map-close{min-height:36px;padding:4px 14px}}
 .home-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #homeRankingButton,#homeSettings,#homeHero .home-top #homeGuide{min-height:44px;padding:8px 18px;border:1px solid #ffffff40;border-radius:6px;background:#0a0f1670;color:#f6f1e7;font-size:15px;font-weight:700;letter-spacing:.02em;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #homeRankingButton:hover,#homeSettings:hover,#homeHero .home-top #homeGuide:hover{background:#0a0f16b0;border-color:#ffffff80}
@@ -194,7 +199,7 @@ body.sky-lobby #onboarding{z-index:72}
   #homeHero:not([data-compact=true]) .home-scene-copy p{font-size:14px}
 }
 /* 2026-12-13: a map in the list starts a run on it (home-focus.js). The label says so; the cover hides the page while it loads. */
-.home-map-item .home-map-go{margin:0 12px 0 auto;padding:3px 10px;border-radius:6px;background:#e8805a;color:#1b1310;font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap}
+.home-map-item .home-map-go{margin:0 -2px 0 auto;padding:3px 10px;border-radius:6px;background:#e8805a;color:#1b1310;font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap}
 .home-map-item:hover .home-map-go,.home-map-item:focus-visible .home-map-go{background:#f19a76}
 #homeGoCover{position:fixed;inset:0;z-index:300;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;background:#0d151c;color:#eef2f5;font-family:var(--font);visibility:visible}
 #homeGoCover[hidden]{display:none}
