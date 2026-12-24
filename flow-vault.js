@@ -11,7 +11,7 @@
 //   ・踏み切りは縁の 2.6 m 手前まで（前宙は 2.1 m）・着く所は越えてから 2.6 m（台は 2.3 m）先まで。床が足りなければ縮める。宙の間は曲がれない。
 //   ・噛まれないのは宙にいる間だけ（今の乗り越え・よじ登りと同じ）。台の上の前転はふつうの走り＝操作できる・噛まれる。
 // 人の動きを持つのは宙の間だけ（エンジンの step の先頭から。fall-save.js と同じ口）。体の形は human-dodge.js、描くのは human-view.js。
-import { GAP, GAP_PITCH, GAP_LOOK, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261225-leap2-v2';
+import { GAP, GAP_PITCH, GAP_LOOK, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261225-leap2-v4';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;

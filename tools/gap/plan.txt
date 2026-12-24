@@ -24,13 +24,13 @@
 走者 hard mid 今 1|cd /tmp/before && node tools/entry/step-bot.cjs --level=hard --bots=mid --seeds=30 --from=230 "--query=" --out=r.jsonl; echo ROWS; node -e 'for(const l of require("fs").readFileSync("r.jsonl","utf8").split("\n").filter(Boolean)){const r=JSON.parse(l);console.log("R",r.seed,r.t,r.clear?1:0,Array.isArray(r.falls)?r.falls.length:r.falls)}'
 走者 hard mid 1 1|node tools/entry/step-bot.cjs --level=hard --bots=mid --seeds=30 --from=230 "--query=&gapRush=0" --out=r.jsonl; echo ROWS; node -e 'for(const l of require("fs").readFileSync("r.jsonl","utf8").split("\n").filter(Boolean)){const r=JSON.parse(l);console.log("R",r.seed,r.t,r.clear?1:0,Array.isArray(r.falls)?r.falls.length:r.falls)}'
 走者 hard mid 12 1|node tools/entry/step-bot.cjs --level=hard --bots=mid --seeds=30 --from=230 "--query=" --out=r.jsonl; echo ROWS; node -e 'for(const l of require("fs").readFileSync("r.jsonl","utf8").split("\n").filter(Boolean)){const r=JSON.parse(l);console.log("R",r.seed,r.t,r.clear?1:0,Array.isArray(r.falls)?r.falls.length:r.falls)}'
-溝の輪 normal 今|cd /tmp/before && RUN=1 QUERY='' node tools/loop-bot/trench-measure.cjs live 16 normal
-溝の輪 normal 1|RUN=1 QUERY='&gapRush=0' node tools/loop-bot/trench-measure.cjs live 16 normal
-溝の輪 normal 12|RUN=1 QUERY='' node tools/loop-bot/trench-measure.cjs live 16 normal
-溝の輪 hard 今|cd /tmp/before && RUN=1 QUERY='' node tools/loop-bot/trench-measure.cjs live 16 hard
-溝の輪 hard 1|RUN=1 QUERY='&gapRush=0' node tools/loop-bot/trench-measure.cjs live 16 hard
-溝の輪 hard 12|RUN=1 QUERY='' node tools/loop-bot/trench-measure.cjs live 16 hard
-溝の輪 押さない normal 今|cd /tmp/before && RUN=1 NOJUMP=1 node tools/loop-bot/trench-measure.cjs live 16 normal
-溝の輪 押さない normal 12|RUN=1 NOJUMP=1 node tools/loop-bot/trench-measure.cjs live 16 normal
-溝の輪 押さない hard 今|cd /tmp/before && RUN=1 NOJUMP=1 node tools/loop-bot/trench-measure.cjs live 16 hard
-溝の輪 押さない hard 12|RUN=1 NOJUMP=1 node tools/loop-bot/trench-measure.cjs live 16 hard
+溝の輪 normal 今|cd /tmp/before && R=7 RUN=1 QUERY='' node tools/loop-bot/trench-measure.cjs live 16 normal
+溝の輪 normal 1|R=7 RUN=1 QUERY='&gapRush=0' node tools/loop-bot/trench-measure.cjs live 16 normal
+溝の輪 normal 12|R=7 RUN=1 QUERY='' node tools/loop-bot/trench-measure.cjs live 16 normal
+溝の輪 hard 今|cd /tmp/before && R=7 RUN=1 QUERY='' node tools/loop-bot/trench-measure.cjs live 16 hard
+溝の輪 hard 1|R=7 RUN=1 QUERY='&gapRush=0' node tools/loop-bot/trench-measure.cjs live 16 hard
+溝の輪 hard 12|R=7 RUN=1 QUERY='' node tools/loop-bot/trench-measure.cjs live 16 hard
+溝の輪 押さない normal 今|cd /tmp/before && R=7 RUN=1 NOJUMP=1 node tools/loop-bot/trench-measure.cjs live 16 normal
+溝の輪 押さない normal 12|R=7 RUN=1 NOJUMP=1 node tools/loop-bot/trench-measure.cjs live 16 normal
+溝の輪 押さない hard 今|cd /tmp/before && R=7 RUN=1 NOJUMP=1 node tools/loop-bot/trench-measure.cjs live 16 hard
+溝の輪 押さない hard 12|R=7 RUN=1 NOJUMP=1 node tools/loop-bot/trench-measure.cjs live 16 hard
