@@ -1,3 +1,1 @@
-1330 Chạm Nhảy ở bậc cao; khoảng trống thì cứ chạy qua
-1331 Nhấn Space ở bậc cao; khoảng trống thì cứ chạy qua
-1332 Rơi sẽ mất mạng. Khoảng trống vừa tầm thì chỉ cần chạy là nhảy qua.
+1330 Nhảy khi có vòng xanh ngọc dưới chân

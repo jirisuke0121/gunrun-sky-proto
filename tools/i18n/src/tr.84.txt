@@ -1,0 +1,3 @@
+1331 Basamaklarda Zıpla'ya dokun, boşluklarda sadece koş
+1332 Basamaklarda Space ile zıpla, boşluklarda sadece koş
+1333 Düşmek can götürür. Yetişebileceğin boşlukları koşarak atlarsın.

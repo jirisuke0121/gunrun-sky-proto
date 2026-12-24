@@ -690,6 +690,7 @@ W で進む・A D で曲がる	W to run, A D to turn
 すき間の手前で Space、速く渡る	Press Space just before a gap to cross faster
 自動で跳び移る	Auto-leap across gaps
 走って縁に来ると、届く足場へ自動で跳びます。切ると、縁で止まります。	Run to an edge and you leap to a landing within reach. Off: you stop at the edge.
+足元に水色の輪が出たらジャンプ	Jump when a cyan ring appears at your feet
 段差は「ジャンプ」、すき間は走るだけ	Tap Jump at ledges; just run across gaps
 段差は Space でジャンプ、すき間は走るだけ	Press Space at ledges; just run across gaps
 落ちるとライフが減る。届くすき間は、走るだけで跳べる。	Falling costs a life. Just run, and you leap any gap within reach.
