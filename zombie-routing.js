@@ -41,10 +41,17 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     // Preserve the west district's authored long leaps and descents.
     return !window.skyLeapOK?.(edge);
   }
+  // 切妻・寄棟（roof-town.js の段）の上に着くときは、体の幅の中で一番高い段の上に立つ
+  function roofTop(p, r = .3) {
+    let top = p.y;
+    for (const b of runtime.near(p.x - r, p.z - r, p.x + r, p.z + r)) if (b.roofTown && !b.off && b.maxY > top && b.maxY - p.y < .6 &&
+      p.x + r > b.minX && p.x - r < b.maxX && p.z + r > b.minZ && p.z - r < b.maxZ) top = b.maxY;
+    return top;
+  }
   function landing(p, r = .3) {
     return [[0, 0], [r * .5, 0], [-r * .5, 0], [0, r * .5], [0, -r * .5]].every(([x, z]) =>
       runtime.near(p.x + x, p.z + z, p.x + x, p.z + z).some(b => !b.off &&
-        Math.abs(b.maxY - p.y) < .08 && p.x + x >= b.minX && p.x + x <= b.maxX && p.z + z >= b.minZ && p.z + z <= b.maxZ));
+        (Math.abs(b.maxY - p.y) < .08 || b.roofTown && p.y >= b.maxY && p.y - b.maxY < .6) && p.x + x >= b.minX && p.x + x <= b.maxX && p.z + z >= b.minZ && p.z + z <= b.maxZ));
   }
   // 2026-12-21：登り・跳びで着く点が、柱や手すりの角と数 cm 重なっていると、着いた体をエンジンが箱の上へ乗せ、屋根へ飛ぶ
   // （寺の (23, 2.6, -18) は柱と 2 cm 重なり、5.9 m 上へ）。着く点だけを、体が入る所まで 0.2 m 以内でずらす。
@@ -64,9 +71,9 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
   }
   stats.landingsMoved = clearLandings();
   function action(from, to, kind, edge) {
-    const length = Math.hypot(to.x - from.x, to.z - from.z), fall = from.y - to.y;
+    const length = Math.hypot(to.x - from.x, to.z - from.z), floor = roofTop(to), fall = from.y - floor;
     return { kind: kind === 6 ? 'leap' : 'jumpdown', sx: from.x, sy: from.y, sz: from.z,
-      tx: to.x, ty: to.y + .002, tz: to.z, t: 0, wait: .18,
+      tx: to.x, ty: floor + .002, tz: to.z, t: 0, wait: .18,
       dur: kind === 6 ? .3 + length / 12 : .3 + Math.sqrt(2 * Math.max(0, fall) / game.U.gravity),
       arc: 1.3 + Math.max(0, -fall) * .5, fall: !!edge?.gap && kind === 6 && fall > .45, pursuitTraversal: true };
   }
