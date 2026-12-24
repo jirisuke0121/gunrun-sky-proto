@@ -44,11 +44,11 @@ export const DODGE_MOVES = Object.freeze({
   wallTuck: [[0, 'dodgeWallPlant'], [.18, 'dodgeWallStep'], [.3, 'dodgeKickOff'], [.44, 'parkourRoll_tuck'], [.76, 'parkourRoll_tuck'], [.9, 'dodgeLand3'], [1, 'dodgeLand3']],
   stompTuck: [[0, 'dodgeStomp'], [.1, 'dodgeStomp'], [.26, 'parkourRoll_tuck'], [.66, 'parkourRoll_tuck'], [.84, 'dodgeLand3'], [1, 'dodgeLand3']],
   relayPop: [[0, 'dodgeStomp'], [.12, 'dodgeStomp'], [.38, 'dodgeChamber'], [.72, 'dodgeChamber'], [.88, 'dodgeStomp'], [1, 'dodgeStomp']],
-  // 12/24 乗り越えの技（flow-vault.js、?vault=1）。進みは PITCH と合わせてある（over 0.88・dive 0.46・flip 0.78 で着く）。
+  // 12/24 乗り越えの技（flow-vault.js、?vault=1）。進みは PITCH と合わせてある（見た目が着くのは over 0.76・dive 0.46・flip 0.80）。
   ...(LEAP_TRIAL ? {
-    leapOver: [[0, 'dodgeReach'], [.22, 'leapStraddle'], [.6, 'leapStraddle'], [.84, 'dodgeRise'], [1, 'dodgeRise']],
-    leapDive: [[0, 'dodgeReach'], [.12, 'dodgeDive'], [.42, 'dodgeDive'], [.58, 'parkourRoll_tuck'], [.8, 'parkourRoll_tuck'], [.93, 'dodgeRise'], [1, 'dodgeRise']],
-    leapFlip: [[0, 'dodgeWallPlant'], [.15, 'dodgeWallStep'], [.32, 'dodgeReach'], [.48, 'parkourRoll_tuck'], [.7, 'parkourRoll_tuck'], [.86, 'dodgeRise'], [1, 'dodgeRise']],
+    leapOver: [[0, 'dodgeReach'], [.18, 'leapStraddle'], [.52, 'leapStraddle'], [.72, 'dodgeRise'], [.82, 'parkourLand_compress'], [1, 'dodgeRise']],
+    leapDive: [[0, 'dodgeReach'], [.10, 'dodgeDive'], [.42, 'dodgeDive'], [.54, 'parkourRoll_tuck'], [.74, 'parkourRoll_tuck'], [.88, 'parkourLand_compress'], [1, 'dodgeRise']],
+    leapFlip: [[0, 'dodgeWallPlant'], [.11, 'dodgeWallStep'], [.23, 'dodgeReach'], [.36, 'parkourRoll_tuck'], [.60, 'parkourRoll_tuck'], [.76, 'dodgeRise'], [.86, 'parkourLand_compress'], [1, 'dodgeRise']],
   } : {}),
 });
 

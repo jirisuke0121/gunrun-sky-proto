@@ -30,9 +30,16 @@ const go = (page, spot, opt = {}) => page.evaluate(([s, o]) => {
     const { page, errors, close } = await open({ page: 'index.html', port: 8897, difficulty: 'normal', query: '&paraglider=0&vault=1' }); await page.addScriptTag({ path: runner });
     for (const [name, kind] of [['parapet', 'over'], ['over', 'over'], ['dive', 'dive'], ['trench', 'dive'], ['flip', 'flip']]) {
       const r = await go(page, spots[name], { draw: true }); assert.equal(r[kind], 1, `${name}：${kind} が出る ${JSON.stringify(r)}`);
-      assert.ok(Math.abs(r.exit - 7.5) < .15, `${name}：出る速さ ${r.exit}`); assert.ok(r.after < 6.1, `${name}：0.7 秒後には走りの速さへ戻る ${r.after}`); assert.equal(r.bad, 0, name + '：壁に入らない'); assert.equal(r.falls, 0);
+      assert.ok(Math.abs(r.exit - 7.5) < .15, `${name}：出る速さ ${r.exit}`); if (name !== 'over') /* この先に DASH の輪がある */ assert.ok(r.after < 6.1, `${name}：0.7 秒後には走りの速さへ戻る ${r.after}`); assert.equal(r.bad, 0, name + '：壁に入らない'); assert.equal(r.falls, 0);
       assert.ok(r.clips.includes('dodgeMove_leap' + kind[0].toUpperCase() + kind.slice(1)), name + ' の姿勢 ' + r.clips); assert.ok(r.took / 60 < .75, name + ' の秒数 ' + r.took / 60);
       console.log(name, kind, 'T', r.last.T, '出る速さ', r.exit.toFixed(2), '着いた所', r.end.join(','));
+    }
+    // 余韻（12/24 その 3）：見た目は当たりの体より長く続く・回りが 1 コマで飛ばない・途中で跳べばすぐ次へ
+    for (const [name, least] of [['parapet', .6], ['dive', .9], ['flip', .75]]) {
+      const r = await page.evaluate(s => { VAULT.start(s, { press: .2, fast: true }); const a = []; for (let i = 0; i < 150; i++) { VAULT.one(false); const p = skyFlowVault.pose(); if (p) a.push(p.pitch); } const w = a.slice(1).map((x, i) => x - a[i]); return { sec: a.length / 60, jerk: Math.max(...w.slice(1).map((x, i) => Math.abs(x - w[i]))) * 60 }; }, spots[name]);
+      assert.ok(r.sec >= least, `${name}：見えている秒 ${r.sec}`); assert.ok(r.jerk < 5, `${name}：回りの速さの飛び ${r.jerk}`);
+      const cut = await page.evaluate(s => { const c = __game.P; VAULT.start(s, { press: .2, fast: true }); let land = -1, up = -1; for (let i = 0; i < 120; i++) { VAULT.one(false); const p = skyFlowVault.pose(); if (land < 0 && p && !p.air) land = i; if (land >= 0 && i === land + 10) c.jumpBuf = .15; if (land >= 0 && up < 0 && i > land + 10 && !c.onGround) up = i - land - 10; } return up; }, spots[name]);
+      assert.ok(cut > 0 && cut <= 2, `${name}：余韻の途中のジャンプはすぐ効く ${cut}`);
     }
     const early = await go(page, spots.dive, { press: .55 }); assert.equal(early.dive + early.flip, 0, '早すぎる押しでは出ない ' + JSON.stringify(early)); assert.ok(early.end[1] > 9.9, '早い押しは今までどおり登れる');
     const none = await go(page, spots.parapet, { press: -1 }); assert.equal(none.over, 0, '押さなければ出ない'); assert.ok(none.end[2] < -2.8, '押さなくても今までどおり越える ' + none.end);

@@ -2,7 +2,7 @@
 (() => {
   const g = __game, I = __skyInternals, c = g.P, K = g.keys, rr = g.debug.renderer, U = I.U, cam = g.debug.camera;
   const real = rr.render.bind(rr), clr = rr.clear.bind(rr); let draw = false, side = null, sideCam = null;
-  rr.render = (scene, camera, ...a) => { if (!draw) return; if (side && camera === cam) { sideCam ||= cam.clone(); sideCam.fov = 42; sideCam.aspect = cam.aspect; sideCam.near = side.near; sideCam.far = cam.far; sideCam.position.set(...side.at); sideCam.up.set(0, 1, 0); sideCam.lookAt(...side.to); sideCam.updateProjectionMatrix(); sideCam.updateMatrixWorld(true); camera = sideCam; } real(scene, camera, ...a); };
+  rr.render = (scene, camera, ...a) => { if (!draw) return; if (side && camera === cam) { sideCam ||= cam.clone(); sideCam.fov = 42; sideCam.aspect = cam.aspect; sideCam.near = side.near; sideCam.far = cam.far; { const w = side.follow ? Math.max(0, (c.pos.x - side.to[0]) * R.d[0] + (c.pos.z - side.to[2]) * R.d[1]) : 0, x = R.d[0] * w, y = side.follow ? side.rise * Math.min(1, Math.max(0, 1 + ((c.pos.x - side.to[0]) * R.d[0] + (c.pos.z - side.to[2]) * R.d[1]) / 1.5)) : 0, z = R.d[1] * w; sideCam.position.set(side.at[0] + x, side.at[1] + y, side.at[2] + z); sideCam.up.set(0, 1, 0); sideCam.lookAt(side.to[0] + x, side.to[1] + y, side.to[2] + z); } sideCam.updateProjectionMatrix(); sideCam.updateMatrixWorld(true); camera = sideCam; } real(scene, camera, ...a); };
   rr.clear = (...a) => { if (draw) clr(...a); };
   const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
   const quiet = () => { g.GAME.spawnT = g.GAME.surgeT = 1e9; c.invuln = 0; c.life = 3; g.GAME.over = false; for (const z of g.zombies) { z.dead = true; z.remove = true; } U.gunOn = false; };
@@ -15,8 +15,8 @@
     Object.assign(c, { jumpBuf: 0, coyote: 0, slideBuf: 0, slideCD: 0, catchCD: 0, hookPressed: false, crouchPressed: false, edgeJump: false, edgeOff: null });
     for (let i = 0; i < (o.fast ? 10 : 40); i++) { quiet(); o.fast ? g.advance(1 / 60) : g.frameOnce(1 / 60); }
     R = { s, d, i: 0, fast: !!o.fast, press: o.press ?? .2, pressed: false, after: 0, done: false };
-    if (o.side) { const m = s.edge + .3, h = s.look ?? 1.1, w = s.dist ?? 6.2, q = s.flip ? -1 : 1; const a = (o.angle ?? 0) * Math.PI / 180, ux = d[0] * Math.sin(a) - d[1] * Math.cos(a) * q, uz = d[1] * Math.sin(a) + d[0] * Math.cos(a) * q;   // angle：0＝真横、正＝前から
-      side = { near: s.near ?? Math.max(.1, w - 1.9), at: [s.from[0] + d[0] * m + ux * w, s.from[1] + h + .5, s.from[2] + d[1] * m + uz * w], to: [s.from[0] + d[0] * m, s.from[1] + h, s.from[2] + d[1] * m] }; }
+    if (o.side) { const m = s.edge + .3, h = s.look ?? 1.1, w = s.dist ?? 6.2, q = s.flip ? -1 : 1; const a = (o.angle ?? 0) * Math.PI / 180, ux = d[0] * Math.sin(a) - d[1] * Math.cos(a) * q, uz = d[1] * Math.sin(a) + d[0] * Math.cos(a) * q;   // angle：0＝真横、正＝前から。follow：人が縁を越えたら横を並んで走る
+      side = { follow: !!o.follow, rise: 0, near: s.near ?? Math.max(.1, w - 1.9), at: [s.from[0] + d[0] * m + ux * w, s.from[1] + h + .5, s.from[2] + d[1] * m + uz * w], to: [s.from[0] + d[0] * m, s.from[1] + h, s.from[2] + d[1] * m] }; }
   }
   function one(shoot) {
     quiet(); const { s, d } = R, gone = (c.pos.x - s.from[0]) * d[0] + (c.pos.z - s.from[2]) * d[1], v = Math.hypot(c.vel.x, c.vel.z);

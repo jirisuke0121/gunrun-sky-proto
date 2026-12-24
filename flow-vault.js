@@ -20,9 +20,12 @@ export const LEAP = Object.freeze({
   // 12/24 その 2（本人「もう少し速めてほしい」）：宙の速さと出る速さを、入った速さ＋boost にする（cap まで。重ならない＝続けても cap を超えない。もともと速ければそのまま）。
   //   出た後はエンジンの momentumDecay（2.5 m/s²）で、約 0.6 秒かけて走りの速さへ戻る。
   boost: 1.5, cap: 7.5,
-  over: Object.freeze({ min: .32, max: .66, pF: .88, tail: .10 }),
-  dive: Object.freeze({ min: .26, rise: .03, pF: .46, tail: .40 }),
-  flip: Object.freeze({ min: .20, rise: .065, pF: .78, tail: .16 }),   // ふつうに跳んで登るより遅くしない（tools/vault/race.cjs）
+  // 12/24 その 3（本人「短すぎない？滑らかじゃない。余韻に浸りたい」）：当たりの体の速さ・着く時刻は同じまま、見た目の体だけ長く見せる。
+  //   当たりの体が着いた後も、見た目は lift m 浮いたまま float 秒かけて降り、そこから settle 秒で沈んで（dive は前転して）走りへ渡す。しゃがんだ形で長く止めない＝足が床を滑って見える。前傾とカメラは human-view.js と camera がゆっくり戻す。
+  //  pF・pL：当たりの着地・見た目の着地での技の進み。
+  over: Object.freeze({ min: .32, max: .66, pF: .56, pL: .76, lift: .42, float: .22, settle: .15 }),
+  dive: Object.freeze({ min: .26, rise: .03, pF: .30, pL: .46, lift: .50, float: .24, settle: .56 }),
+  flip: Object.freeze({ min: .20, rise: .065, pF: .54, pL: .80, lift: .55, float: .32, settle: .16 }),   // ふつうに跳んで登るより遅くしない（tools/vault/race.cjs）
   front: 1.9, landClear: .9,                                // 追手：前のこの距離・着く所のこの距離にいたら出さない
 });
 // 折れ線（なめらか）。keys：[[進み, 値], …]
@@ -31,11 +34,26 @@ export function along(keys, p) {
   for (let i = 1; i < keys.length; i++) if (p <= keys[i][0]) { const [a, va] = keys[i - 1], [b, vb] = keys[i]; return mix(va, vb, smooth(a, b, p)); }
   return keys[keys.length - 1][1];
 }
+// 折れ線を、つなぎ目で止まらない曲線で結ぶ（単調な 3 次）。along は点ごとに速さが 0 になるので、回りに使うとカクカクする。
+export function flow(keys, p) {
+  const n = keys.length; if (p <= keys[0][0]) return keys[0][1]; if (p >= keys[n - 1][0]) return keys[n - 1][1];
+  const slope = i => (keys[i + 1][1] - keys[i][1]) / (keys[i + 1][0] - keys[i][0]);
+  const at = i => { if (i === 0) return slope(0); if (i === n - 1) return 0; const a = slope(i - 1), b = slope(i); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
+  let i = 0; while (p > keys[i + 1][0]) i++;
+  const h = keys[i + 1][0] - keys[i][0], t = (p - keys[i][0]) / h, u = 1 - t;
+  return keys[i][1] * (1 + 2 * t) * u * u + at(i) * h * t * u * u + keys[i + 1][1] * t * t * (3 - 2 * t) - at(i + 1) * h * t * t * u;
+}
+// 見た目の時間割。着いた先の床が短いときは、浮きと余韻を縮める（縁の外で回っている絵にしない）。
+export function showing(plan, L = LEAP) {
+  const P = L[plan.kind], ahead = plan.kind === 'over' ? 9 : plan.depth - (plan.land - plan.edge), room = clamp((ahead - .9) / 2.6);
+  const float = P.float * mix(.35, 1, room), settle = P.settle * mix(.6, 1, room), lift = P.lift * mix(.3, 1, room);
+  return { float, settle, lift, total: float + settle, time: [[-plan.T, 0], [0, P.pF], [float, P.pL], [float + settle, 1]] };
+}
 // 体の前への回り（rad、腰が軸）。p：技ぜんたいの進み。
 export const PITCH = Object.freeze({
-  over: [[0, 0], [.26, .5], [.6, .34], [.9, 0], [1, 0]],
-  dive: [[0, .1], [.24, 1.5], [.46, 2.05], [.9, Math.PI * 2], [1, Math.PI * 2]],
-  flip: [[0, -.1], [.17, -.1], [.33, .4], [.88, Math.PI * 2], [1, Math.PI * 2]],
+  over: [[0, 0], [.2, .46], [.42, .4], [.66, .14], [.8, .22], [1, .26]],
+  dive: [[0, .1], [.16, 1.25], [.30, 1.6], [.46, 2.2], [.86, Math.PI * 2 + .1], [1, Math.PI * 2 + .24]],
+  flip: [[0, -.1], [.12, -.08], [.24, .5], [.54, 3.3], [.80, Math.PI * 2 + .1], [1, Math.PI * 2 + .26]],
 });
 // 段を読む。world：{ top(x,z,lo,hi) その点のいちばん高い面（無ければ null）, step(x,z,lo,hi) 立てる面のうちいちばん低い物, free(x,y,z,r,h) }、
 //   from：{x,y,z}、d：進む向き、v：速さ。
@@ -84,9 +102,10 @@ export function planLeap(world, from, d, v, L = LEAP) {
 // 宙の間の足元の線（見た目の体の、いちばん低い所の高さ）。k：宙の進み 0..1。段の角・台の上に体が入らないように、縁を越える前に上がりきる。
 export function lowLine(plan, k) {
   const e = clamp((plan.edge - .12) / plan.land, .08, .8), { y0, top, y: y1 } = plan;
-  if (plan.kind === 'over') { const f = clamp((plan.edge + plan.depth + .1) / plan.land, e + .1, .95); return along([[0, y0], [e, top + .02], [(e + f) / 2, top + .06], [f, top - .1], [1, y1]], k); }
-  if (plan.kind === 'dive') return along([[0, y0], [e, top + .1], [Math.min(.9, e + .28), top + .16], [1, y1]], k);
-  return along([[0, y0], [.2, y0 + .62], [.36, y0 + .62 + (plan.rise - .62) * .42], [.6, top + .1], [.78, top + .24], [1, y1]], k);
+  const end = y1 + (plan.show?.lift || 0);   // 当たりの体が着く時、見た目はまだこの高さに浮いている
+  if (plan.kind === 'over') { const f = clamp((plan.edge + plan.depth + .1) / plan.land, e + .1, .95); return flow([[0, y0], [e, top + .04], [(e + f) / 2, top + .16], [f, Math.max(top + .02, end)], [1, end]], k); }
+  if (plan.kind === 'dive') return flow([[0, y0], [e, top + .12], [Math.min(.9, e + .28), Math.max(top + .3, end - .06)], [1, end]], k);
+  return flow([[0, y0], [.2, y0 + .62], [.36, y0 + .62 + (plan.rise - .62) * .42], [.6, top + .14], [.8, top + .4], [1, end]], k);
 }
 // 当たりの体（カメラはこれに付いていく）の、進んだ割合と高さ。
 export function bodyLine(plan, k) {
@@ -141,7 +160,7 @@ if (typeof window !== 'undefined') (() => {
     const why = gimmick(p) || chaser(p); return why ? { why } : p;
   }
   function begin(p) {
-    const c = I.c, G = window.__game;
+    const c = I.c, G = window.__game; p.show = showing(p);
     counts[p.kind]++; fly = { p, t: 0, mirror: counts.over + counts.dive + counts.flip & 1 ? 1 : -1, landed: false }; tail = null;
     window.skyHookLanding?.cancel?.(); window.skyLandingRoll?.cancel?.();
     try { window.skyTelemetryProbe?.jumpAccepted(I.z.t, 'leap_' + p.kind); } catch {}
@@ -154,14 +173,19 @@ if (typeof window !== 'undefined') (() => {
   }
   function land() {
     const c = I.c, p = fly.p; c.pos.set(p.x, p.y + 1e-3, p.z); c.vel.set(p.d.x * p.out, 0, p.d.z * p.out); c.state = 'normal'; c.ledge = null; c.onGround = true; c.airT = 0; c.lastGround.copy(c.pos);
-    tail = { p, t: 0, mirror: fly.mirror }; fly = null;
-    if (p.kind === 'dive') I.Mn?.(.16, 850, .6, .30); else I.Tt?.land?.(.12);
+    tail = { p, t: 0, mirror: fly.mirror, yaw: Math.atan2(p.d.x, p.d.z), down: false }; fly = null;
   }
   // エンジンの人の動きの先頭から毎歩。true を返した歩は、エンジンの動きをしない。
   function step(dt) {
     if (!(I ||= window.__skyInternals)) return false;
     const c = I.c, t = I.z.t; if (t < lastT - .5) { fly = null; tail = null; Object.assign(counts, { over: 0, dive: 0, flip: 0, pressed: 0, why: {} }); } lastT = t;   // ランのやり直しで 0 から
-    if (tail) { tail.t += dt; if (tail.t >= LEAP[tail.p.kind].tail || !c.onGround || c.state !== 'normal' || c.jumpBuf > 0) tail = null; }
+    if (tail) {
+      tail.t += dt; const S = tail.p.show, v = Math.hypot(c.vel.x, c.vel.z);
+      if (!tail.down && tail.t >= S.float) { tail.down = true; if (tail.p.kind === 'dive') I.Mn?.(.17, 850, .6, .42); else { I.Tt?.land?.(.14); I.Mn?.(.08, 620, .6, .35); } }   // 着く音は、見た目が着く時に
+      if (v > 1) { const to = Math.atan2(c.vel.x, c.vel.z), turn = Math.atan2(Math.sin(to - tail.yaw), Math.cos(to - tail.yaw)); tail.yaw += turn * (1 - Math.exp(-dt * 9)); }   // 余韻の間に曲がったら、体も進む方へ
+      // 次の動き（跳ぶ・滑る・かわす・つかまれる・止まる・縁から出る）が始まったら、そこで終わる。残りの回りは human-view.js がなめらかに戻す
+      if (tail.t >= S.total || !c.onGround || c.state !== 'normal' || c.jumpBuf > 0 || window.skyAutoDodge?.active || window.skyBite?.locked || v < 2.5 && tail.down) tail = null;
+    }
     if (fly) {
       if (I.z.over || I.modeRef() !== 'play' || c.state !== 'ledge') { fly = null; return false; }
       const p = fly.p, was = fly.hand; fly.t += dt; c.jumpBuf = Math.max(0, c.jumpBuf - dt); c.slideBuf = c.crouchPressed ? .35 : Math.max(0, c.slideBuf - dt); c.crouchPressed = false; c.hookCD > 0 && (c.hookCD = Math.max(0, c.hookCD - dt));
@@ -180,12 +204,22 @@ if (typeof window !== 'undefined') (() => {
   // human-view.js が毎コマ読む：回り・姿勢の並び・いちばん低い所の高さ・体の向き。
   function pose() {
     const f = fly || tail; if (!f) return null;
-    const p = f.p, P = LEAP[p.kind], k = fly ? Math.min(1, f.t / p.T) : 1, phase = fly ? P.pF * k : P.pF + (1 - P.pF) * clamp(f.t / P.tail);
+    const p = f.p, S = p.show, k = fly ? Math.min(1, f.t / p.T) : 1, phase = flow(S.time, fly ? f.t - p.T : f.t), up = fly ? 0 : S.lift * (1 - clamp(f.t / S.float) ** 2);
     const name = { over: 'leapOver', dive: 'leapDive', flip: 'leapFlip' }[p.kind];
-    return { leap: true, just: name, kind: name, phase, pitch: along(PITCH[p.kind], phase), twist: 0, roll: 0, clip: smooth(0, .5, phase), moveClip: 'dodgeMove_' + name, movePhase: phase, style: null,
-      mirror: f.mirror, yaw: Math.atan2(p.d.x, p.d.z), low: fly ? lowLine(p, k) : I.c.pos.y, air: !!fly };
+    return { leap: true, just: name, kind: name, phase, pitch: flow(PITCH[p.kind], phase), twist: 0, roll: 0, clip: smooth(0, .3, phase), hold: fly ? 1 : 1 - smooth(S.total - Math.min(.2, S.settle * .7), S.total, f.t), moveClip: 'dodgeMove_' + name, movePhase: phase, style: null,
+      mirror: f.mirror, yaw: fly ? Math.atan2(p.d.x, p.d.z) : f.yaw, low: fly ? lowLine(p, k) : I.c.pos.y + up, air: !!fly, up: fly || up > .02 };
   }
-  window.skyFlowVault = { LEAP, step, pose, look, plan: planLeap, world, counts, get active() { return !!fly; }, get last() { return last; }, get lastWhy() { return lastWhy; },
+  // カメラの余韻（human-view.js が毎コマ読む）：技の間は人に置いていかれず（on：疾走感の遅れを止める）、少し寄って横へずれ、体の回りが見えるようにする。見た目が着いた時に少し沈み、ゆっくり元へ。向きは変えない。
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1, cam = { distance: 0, y: 0, side: 0, on: false, dv: 0, yv: 0, sv: 0 };
+  function camera(dt) {
+    if (!(dt > 0)) return cam; const f = fly || tail, h = Math.min(dt, .066) / 4;
+    const spring = (k, v, to, w) => { for (let i = 0; i < 4; i++) { cam[v] += ((to - cam[k]) * w * w - 2 * w * cam[v]) * h; cam[k] += cam[v] * h; } };
+    if (tail?.down && !tail.dip) { tail.dip = true; cam.yv -= 1.5 * calm; }
+    cam.on = !!f; spring('distance', 'dv', (f ? -1.1 : 0) * calm, f ? 8 : 3.2); spring('side', 'sv', (f ? .8 : 0) * calm, f ? 8 : 3.2); spring('y', 'yv', 0, 9);
+    return cam;
+  }
+  window.skyFlowVault = { LEAP, step, pose, camera, look, plan: planLeap, world, counts, get active() { return !!fly; }, get up() { return !!fly || !!tail && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
+    get last() { return last; }, get lastWhy() { return lastWhy; },
     get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!v) { fly = null; tail = null; } },   // 検査用（同じページで技あり・なしを比べる）
     reset() { fly = null; tail = null; } };
   document.body.dataset.skyFlowVault = 'on';

@@ -1,5 +1,5 @@
 import { installMinimap } from './minimap.js?v=20261222-opening-v1';
-import { installRunRecords } from './run-records.js?v=20261224-vault-v1';
+import { installRunRecords } from './run-records.js?v=20261224-vault-v2';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
 import { createSwing } from './parkour-swing.js?v=20261210-dodge-nocatch-v1';
 import { installRanking } from './ranking.js?v=20261222-name-v1';
@@ -1257,7 +1257,7 @@ window.__skyGhost = window.skyReplay;
       if (!wasGround && airMinVy < -7) { puff(8, 2.4, 0.8); c.landDip = Math.min(0.5, (c.landDip || 0) + 0.12); }
       kickUsed = false; airMinVy = 0;
       sprintDustT -= dt;
-      if (sp > U.sprintSpeed - 0.5 && sprintDustT <= 0) { sprintDustT = 0.12; puff(1, 0.6, 0.25, true); }
+      if (sp > U.sprintSpeed - 0.5 && sprintDustT <= 0 && !window.skyFlowVault?.up) { sprintDustT = 0.12; puff(1, 0.6, 0.25, true); }
     } else airMinVy = Math.min(airMinVy, c.vel.y);
     wasGround = c.onGround;
 
