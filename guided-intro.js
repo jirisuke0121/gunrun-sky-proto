@@ -1,7 +1,7 @@
 import { installGuidedChoice } from './guided-choice.js?v=20261223-entry-v1';
 import { installGuidedCoach } from './guided-coach.js?v=20261222-quality-v1';
-import { describeLesson } from './guided-prompts.js?v=20261211-parry-v1';
-import { createLessons } from './guided-lessons.js?v=20261211-parry-v1';
+import { describeLesson } from './guided-prompts.js?v=20261224-vault-v3';
+import { createLessons } from './guided-lessons.js?v=20261224-vault-v3';
 import { createPursuit, approachingPursuer } from './guided-defense.js?v=20261224-fps-v1';
 import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
 import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
@@ -11,7 +11,7 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
  const en=()=>window.skyI18n?.lang==='en'||params.get('lang')==='en';
  const text=(ja,english)=>en()?english:ja;
  const storage={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
- const carryTrial=u=>{const trial=params.get('cameraTrial');if(['fixed','follow','follow-legacy','follow-turn'].includes(trial))u.searchParams.set('cameraTrial',trial);return u;};
+ const carryTrial=u=>{const trial=params.get('cameraTrial');if(['fixed','follow','follow-legacy','follow-turn'].includes(trial))u.searchParams.set('cameraTrial',trial);if(params.has('vault'))u.searchParams.set('vault',params.get('vault'));return u;};
  const courseURL=()=>{const u=new URL('canyon.html',location.href);u.search=new URLSearchParams({learn:'1',camera:window.skyFollowCamera?.mode||'after',controlpick:'0',hookGuide:'0',guides:'0',lang:window.skyI18n?.pref||(en()?'en':'ja'),return:'town'});return carryTrial(u).href;};
  if(!window.skyGuidedMode){
   if(window.skyPracticeMode||window.skyOwnerReplay||params.has('replay'))return;
@@ -187,11 +187,11 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
    if(schedule)requestAnimationFrame(()=>render());
  }
  function startCourse(){if(!trial)return;clearInput();window.skyFollowCamera.setMode(window.skyFollowCamera.mode);trial=false;course.gates.forEach(b=>{b.off=true;b.mesh.visible=false;});enter(0);render(false);$('c').focus();}
- choice=installGuidedChoice({game:g,sky,english:en,clearInput,adopt:startCourse,reset:()=>{practice.place(course.start);trialReached=false;},exit:()=>location.assign(new URL('index.html',location.href).href)});
+ choice=installGuidedChoice({game:g,sky,english:en,clearInput,adopt:startCourse,reset:()=>{practice.place(course.start);trialReached=false;},exit:()=>location.assign(carryTrial(new URL('index.html',location.href)).href)});
  coach=installGuidedCoach({game:g,sky,english:en,active:()=>!trial&&!finished&&!completing,lesson:()=>lesson()?.id,cue:()=>coaching});
  go.onclick=()=>choice.confirm();$('learnDoneGo').onclick=()=>finish();$('learnBack').onclick=()=>{clearInput();practice.place(course.start);trialReached=false;choice.show();};
  addEventListener('keydown',e=>{if(trial&&['KeyQ','KeyE','KeyB','Digit3','Digit4','KeyC','Digit1','Digit2'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();}},true);
- $('bMenu').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();location.assign(new URL('index.html',location.href).href);},true);
+ $('bMenu').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();location.assign(carryTrial(new URL('index.html',location.href)).href);},true);
  const skip=document.createElement('button');skip.id='learnSkip';skip.textContent=text('練習を終えて本番へ','Leave practice and play');skip.onclick=()=>finish();$('bResume').after(skip);
  // 12/22: the way out is on the screen once the five basics are done (it was only inside the pause menu, and Y8 players who had
  // enough simply closed the tab). Click / tap, or Enter for a PC whose pointer is locked.

@@ -1,0 +1,261 @@
+// 乗り越えの技（試作 2026-12-24、docs/FLOW_VAULT_2026-12-24.md）。本人「タイミング良い位置でジャンプ押すと、潜水するような姿勢で前宙して
+//   勢い保ったまま乗り越えられる」「台がただ突起物だった場合は、そのまま跳び箱のように駆け抜ける」。スイッチは vault-switch.js（今は `?vault=1` のときだけ。RULE）。旧市街・寺・入門・練習場。
+// 走りながら、段の手前（着くまで lead 秒以内）でジャンプを押すと、ふつうのジャンプの代わりに出る：
+//   over … 突起物（高さ 1.35 m・奥行き 1.7 m まで、向こうに床）：両手をついて脚を開いて越える。
+//   dive … 台（0.6〜2.2 m）：頭から飛び込み、台の上で前転して走り抜ける。
+//   flip … 高い台（2.2〜3.2 m）：壁を 1 歩蹴って縁に手をつき、前宙で上がる。
+// 決まり：
+//   ・出るときの速さは、入った速さ＋1.5 m/s（7.5 m/s まで。続けても重ならない）で、約 0.6 秒で走りの速さへ戻る。押さない・早すぎる押しは、今までどおり（自動の乗り越え・よじ登り・ジャンプ）。
+//   ・新しく行ける所を作らない：上がる高さは今の上限（最後に立った床から 3.25 m）の内。着く所の先に床が無ければ出さない。
+//   ・かわしの合図が出ている・追手が目の前なら出さない（同じボタンなので、かわしが先）。鉄棒・綱・ジップ・はしご・取っ手の前でも出さない。
+//   ・踏み切りは縁の 2.6 m 手前まで（前宙は 2.1 m）・着く所は越えてから 2.6 m（台は 2.3 m）先まで。床が足りなければ縮める。宙の間は曲がれない。
+//   ・噛まれないのは宙にいる間だけ（今の乗り越え・よじ登りと同じ）。台の上の前転はふつうの走り＝操作できる・噛まれる。
+// 人の動きを持つのは宙の間だけ（エンジンの step の先頭から。fall-save.js と同じ口）。体の形は human-dodge.js、描くのは human-view.js。
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => a + (b - a) * t;
+export const LEAP = Object.freeze({
+  // 踏み切り：縁に触れるまで lead 秒より手前では出ない（12/24 その 4 に跳び箱と飛び込みを遠くから。前宙は足が壁に届く所だけ）
+  minSpeed: 4.5, lead: Object.freeze({ over: .38, dive: .38, flip: .30 }), body: .32, reach: 2.75,          // 走っている速さ（m/s）・縁に触れるまでの秒数・人の半径・縁を探す距離（m）
+  minRise: .6, overRise: 1.35, overDepth: 1.7, diveRise: 2.2, maxRise: 3.2, drop: 1.6,
+  runout: 1.3, flipRunout: .9,                              // 着いた先に要る床（m）
+  // 12/24 その 2（本人「もう少し速めてほしい」）：宙の速さと出る速さを、入った速さ＋boost にする（cap まで。重ならない＝続けても cap を超えない。もともと速ければそのまま）。
+  //   出た後はエンジンの momentumDecay（2.5 m/s²）で、約 0.6 秒かけて走りの速さへ戻る。
+  boost: 1.5, cap: 7.5,
+  // 12/24 その 4（本人「一瞬飛ぶみたいな感じ。飛ぶ前と後でリーチを伸ばせば」）：当たりの体ごと、遠くから踏み切って遠くへ着く。after＝越えた後に飛ぶ距離（m）の上限で、床が足りなければ縮める（跳び箱は、宙にいるのが max 秒を越えないようにも）。
+  //   hop＝段の上をさらに何 m 越えるか（頂点）。sweep で、飛ぶ線のどこでも体が当たらないことを確かめてから出す。
+  // 12/24 その 3（本人「短すぎない？滑らかじゃない。余韻に浸りたい」）：着いた後、settle 秒で沈んで（dive は前転して）走りへ渡す。しゃがんだ形で長く止めない＝足が床を滑って見える。前傾とカメラは human-view.js と camera がゆっくり戻す。
+  //   after が短い台だけ、見た目を lift m 浮かせて float 秒で降ろす。pE・pL：縁を越える時・見た目の着地での、技の進み。
+  over: Object.freeze({ min: .34, max: .78, after: 2.6, hop: .5, pE: .24, pL: .80, lift: 0, float: .02, settle: .18 }),
+  dive: Object.freeze({ min: .26, rise: .03, after: 2.3, hop: .55, pE: .13, pL: .47, lift: .42, float: .22, settle: .56 }),
+  flip: Object.freeze({ min: .20, rise: .065, after: 2.1, hop: .55, pE: .27, pL: .82, lift: .5, float: .28, settle: .18 }),   // ふつうに跳んで登るより遅くしない（tools/vault/race.cjs）
+  front: 1.9, landClear: .9,                                // 追手：前のこの距離・着く所のこの距離にいたら出さない
+});
+// 折れ線（なめらか）。keys：[[進み, 値], …]
+export function along(keys, p) {
+  if (p <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (p <= keys[i][0]) { const [a, va] = keys[i - 1], [b, vb] = keys[i]; return mix(va, vb, smooth(a, b, p)); }
+  return keys[keys.length - 1][1];
+}
+// 折れ線を、つなぎ目で止まらない曲線で結ぶ（単調な 3 次）。along は点ごとに速さが 0 になるので、回りに使うとカクカクする。
+export function flow(keys, p) {
+  const n = keys.length; if (p <= keys[0][0]) return keys[0][1]; if (p >= keys[n - 1][0]) return keys[n - 1][1];
+  const slope = i => (keys[i + 1][1] - keys[i][1]) / (keys[i + 1][0] - keys[i][0]);
+  const at = i => { if (i === 0) return slope(0); if (i === n - 1) return 0; const a = slope(i - 1), b = slope(i); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
+  let i = 0; while (p > keys[i + 1][0]) i++;
+  const h = keys[i + 1][0] - keys[i][0], t = (p - keys[i][0]) / h, u = 1 - t;
+  return keys[i][1] * (1 + 2 * t) * u * u + at(i) * h * t * u * u + keys[i + 1][1] * t * t * (3 - 2 * t) - at(i + 1) * h * t * t * u;
+}
+// 見た目の時間割。縁を越える時に手が台へ届く形になるように、縁の時刻で合わせる。着いた先の床が短いときは余韻を縮める（縁の外で回っている絵にしない）。
+export function showing(plan, L = LEAP) {
+  const P = L[plan.kind], ahead = plan.kind === 'over' ? 9 : plan.depth - (plan.land - plan.edge), room = clamp((ahead - .5) / 2.4);
+  const near = 1 - clamp((plan.land - plan.edge - (plan.kind === 'over' ? plan.depth : 0) - .5) / 1.1), float = Math.max(.02, P.float * near * mix(.5, 1, room)), lift = P.lift * near * mix(.4, 1, room), settle = P.settle * mix(.6, 1, room);
+  const e = clamp(crossing(plan), .12, .7), left = plan.T * (1 - e), pF = mix(P.pE, P.pL, left / (left + float));   // 縁を越えてから見た目が着くまで、同じ調子で回る
+  return { float, settle, lift, total: float + settle, time: [[-plan.T, 0], [-plan.T * (1 - e), P.pE], [0, pF], [float, P.pL], [float + settle, 1]] };
+}
+// 体の前への回り（rad、腰が軸）。p：技ぜんたいの進み。
+export const PITCH = Object.freeze({
+  over: [[0, 0], [.2, .46], [.42, .4], [.66, .14], [.8, .22], [1, .26]],
+  dive: [[0, .1], [.16, 1.25], [.30, 1.6], [.46, 2.2], [.86, Math.PI * 2 + .1], [1, Math.PI * 2 + .24]],
+  flip: [[0, -.1], [.14, -.05], [.27, .8], [.48, 3.2], [.70, 5.5], [.85, Math.PI * 2 + .12], [1, Math.PI * 2 + .26]],
+});
+// 段を読む。world：{ top(x,z,lo,hi) その点のいちばん高い面（無ければ null）, step(x,z,lo,hi) 立てる面のうちいちばん低い物, free(x,y,z,r,h) }、
+//   from：{x,y,z}、d：進む向き、v：速さ。
+export function readStep(world, from, d, v, L = LEAP) {
+  const at = (s, side = 0) => [from.x + d.x * s - d.z * side, from.z + d.z * s + d.x * side], y0 = from.y;
+  const edgeOf = side => { for (let s = .08; s <= Math.min(L.reach, L.body + L.lead.dive * v) + .6; s += .04) { const [x, z] = at(s, side); if (!world.free(x, y0 + .46, z, .06, 1.2)) return s; } return null; };
+  const edge = edgeOf(0); if (edge === null || edge > L.body + Math.max(L.lead.dive, L.lead.over) * v || edge > L.reach) return { why: 'far' };
+  const topOf = (s, side) => { const [x, z] = at(s + .06, side); return (world.step || world.top)(x, z, y0 + .46, y0 + L.maxRise + .05); };   // 上に屋根がある台は、屋根ではなく台の面
+  const top = topOf(edge, 0); if (top === null) return { why: 'high' };
+  const rise = top - y0; if (rise < L.minRise) return { why: 'low' }; if (rise > L.maxRise) return { why: 'high' };
+  const [bx, bz] = at(edge - .1), before = world.top(bx, bz, y0 - .6, top + .05); if (before !== null && before > top - .5) return { why: 'stairs' };
+  for (const side of [-.26, .26]) { const e = edgeOf(side); if (e === null || Math.abs(e - edge) > .5) return { why: 'narrow' }; const t = topOf(e, side); if (t === null || Math.abs(t - top) > .12) return { why: 'uneven' }; }
+  let depth = 0, end = 'open';
+  for (let s = edge + .06; s <= edge + 5.4; s += .08) { const [x, z] = at(s), t = world.top(x, z, top - .4, top + .44); if (t === null) { end = 'drop'; break; } if (!world.free(x, t + .46, z, .08, 1.1)) { end = 'wall'; break; } depth = s - edge; }
+  return { edge, top, rise, depth, end };
+}
+// 出す技と着く所を決める。出さないときは { why }。
+export function planLeap(world, from, d, v, L = LEAP) {
+  if (!(v >= L.minSpeed)) return { why: 'slow' };
+  const s = readStep(world, from, d, v, L); if (s.why) return s;
+  const y0 = from.y, at = k => [from.x + d.x * k, from.z + d.z * k], out = Math.max(v, Math.min(v + L.boost, L.cap));   // out：宙の速さ・出る速さ
+  // 飛ぶ線の上で、体がどこにも当たらないか。前宙は壁に足をついてから上がるので、壁を越える所から。
+  const sweep = p => { p.show = showing(p, L); const n = Math.ceil(p.T * 36); for (let i = 1; i < n; i++) { const k = i / n, b = bodyLine(p, k, L); if (p.kind === 'flip' && b.s < p.edge + .02) continue; const [x, z] = at(b.s); if (!world.free(x, b.y + .04, z, .26, p.kind === 'flip' ? 1.45 : 1.2)) return false; } return true; };
+  const stand = (k, y) => { const [x, z] = at(k); return world.free(x, y + .02, z, L.body, 1.75); };
+  const rising = () => { const [x, z] = at(Math.max(0, s.edge - .3)); return world.free(x, y0 + .5, z, .12, s.rise + .9); };
+  const done = (kind, land, y1, T) => { const [x, z] = at(land); return { kind, ...s, land, x, y: y1, z, y0, T, v, out, d, from: { ...from } }; };
+  // 遠い所から順に試し、頂点は低い天井なら下げる
+  const fly = (kind, land, y1, T) => { for (const hop of [L[kind].hop, .2]) { const p = done(kind, land, y1, T); p.hop = hop; if (sweep(p)) return p; } return null; };
+  if (!rising()) return { why: 'ceiling' };
+  if (s.rise <= L.overRise && s.depth <= L.overDepth && s.end === 'drop') {
+    const far = s.edge + s.depth, spots = [];
+    for (let k = far + .5; k <= far + L.over.after + .01; k += .15) {   // 越えた所から床が続いている間だけ（途中に切れ目があれば、その手前まで）
+      const [x, z] = at(k), y1 = world.top(x, z, y0 - L.drop, y0 + .42); if (y1 === null || !stand(k, y1)) { if (spots.length) break; continue; }
+      const [rx, rz] = at(k + .8), ry = world.top(rx, rz, y1 - .5, y1 + .45); if (ry === null || !stand(k + .5, y1)) { if (spots.length) break; continue; }
+      spots.push([k, y1]);
+    }
+    for (let i = spots.length - 1; i >= 0; i -= 2) { const [k, y1] = spots[i]; if (k > out * L.over.max && i > 1) continue; const p = fly('over', k, y1, Math.max(L.over.min, k / out)); if (p) return p; }
+  }
+  for (const kind of s.rise <= L.diveRise ? ['dive', 'flip'] : ['flip']) {
+    if (kind === 'flip' && s.rise < 1.5) break;
+    if (s.edge > L.body + L.lead[kind] * v) continue;
+    const room = s.depth - (kind === 'dive' ? L.runout : L.flipRunout); if (room < .45) continue;
+    const P = L[kind], T0 = P.min + P.rise * s.rise;
+    for (let after = Math.min(P.after, room, Math.max(.6, s.depth * .5)); after >= .45; after -= .4) {   // 台の半分まで（残りは前転と走りに要る）
+      const k = s.edge + after, [x, z] = at(k), y1 = world.top(x, z, s.top - .4, s.top + .44); if (y1 === null || !stand(k, y1) || !stand(k + .5, y1)) continue;
+      const p = fly(kind, k, y1, kind === 'flip' ? T0 + Math.max(0, after - .9) / out : Math.max(T0, k / out)); if (p) return p;
+    }
+  }
+  return { why: s.end === 'wall' ? 'wall' : 'short' };
+}
+// 縁を越える時の、宙の進み 0..1
+export function crossing(plan) { if (plan.kind !== 'flip') return plan.edge / plan.land; const w = wallBeat(plan); return w.off + (1 - w.off) * .2; }
+// 前宙：壁に着く（in）・壁を離れる（off）時の、宙の進み。飛ぶ時間が延びても、壁を蹴る速さは同じ。
+function wallBeat(plan) { const T0 = LEAP.flip.min + LEAP.flip.rise * plan.rise; return { in: .28 * T0 / plan.T, off: .52 * T0 / plan.T, foot: .2 * T0 / plan.T }; }
+// 宙の間の足元の高さ（当たりの体も、見た目の体のいちばん低い所も、この線）：上がる放物線 → 頂点 → 落ちる放物線。縁に入る時・出る時に台の上にいるように、頂点の位置を決める。
+export function arc(plan, k) {
+  const y = parabola(plan, k); if (plan.kind !== 'over') return y;
+  const c = (plan.edge + plan.depth / 2) / plan.land, a = plan.arc, w = Math.abs(k - c) < .26 ? Math.cos((k - c) / .26 * Math.PI / 2) ** 2 : 0;   // 跳び箱：壁の真上では手がつく高さまで近づき、押してもう一度伸びる
+  const low = y - Math.max(0, parabola(plan, c) - plan.top - .06) * w * smooth(0, a.inn, k); return k >= a.inn && k <= a.out ? Math.max(plan.top + .04, low) : low;
+}
+function parabola(plan, k) {
+  const { y0, top } = plan, end = plan.y + (plan.show?.lift || 0), over = plan.kind === 'over', flip = plan.kind === 'flip';
+  let a = plan.arc; if (!a || a.end !== end || a.hop !== plan.hop) {
+    const w = flip ? wallBeat(plan) : null, k0 = flip ? w.foot : 0, s0 = flip ? y0 + .55 : y0, inn = flip ? mix(w.in, w.off, .8) : clamp((plan.edge - .3) / plan.land, .04, .8), out = over ? clamp((plan.edge + plan.depth + .3) / plan.land, inn + .02, .95) : inn;
+    let peak = Math.max(top, end) + (plan.hop ?? .4), m = .5;
+    for (let i = 0; i < 12; i++, peak += .06) {
+      const hi = k0 + (inn - k0) / Math.max(.05, 1 - Math.sqrt(clamp(1 - (top + .06 - s0) / (peak - s0)))), r = Math.sqrt(clamp((peak - top - .06) / Math.max(.05, peak - end))), lo = over ? (out - r) / Math.max(.05, 1 - r) : 0;
+      m = clamp(over ? Math.max(out + .03, .46) : inn + (1 - inn) * .34, Math.max(lo, k0 + .06), Math.min(.92, Math.max(hi, k0 + .06))); if (lo <= hi) break;
+    }
+    a = plan.arc = { end, hop: plan.hop, k0, s0, peak, m, inn, out };
+  }
+  if (k < a.k0) return mix(y0, a.s0, 1 - (1 - k / a.k0) ** 2);
+  if (k <= a.m) return a.peak - (a.peak - a.s0) * (1 - (k - a.k0) / (a.m - a.k0)) ** 2;
+  return a.peak - (a.peak - end) * ((Math.min(1, k) - a.m) / (1 - a.m)) ** 2;
+}
+export const lowLine = arc;
+// 当たりの体（カメラはこれに付いていく）の、進んだ距離と高さ。
+export function bodyLine(plan, k) {
+  if (plan.kind !== 'flip') return { s: k * plan.land, y: arc(plan, k) };
+  const w = wallBeat(plan), wall = Math.max(.02, plan.edge - LEAP.body - .02), rest = plan.land - wall;   // 壁まで走る → 蹴って上がる（ほぼ真上）→ 縁を越えて、着く時は出る速さ
+  const kick = .1 * rest, p = clamp(plan.out * plan.T * (1 - w.off) / (rest - kick), 1, 2);
+  return { s: k < w.in ? wall * k / w.in : k < w.off ? wall + kick * ((k - w.in) / (w.off - w.in)) ** 2 : wall + kick + (rest - kick) * ((k - w.off) / (1 - w.off)) ** p, y: arc(plan, k) };
+}
+if (typeof window !== 'undefined') (() => {
+  if (!window.SKY_VAULT?.on || window.skyFlowVault) return;
+  let enabled = true, lastWhy = null, I = window.__skyInternals || null, fly = null, tail = null, lastT = 0, last = null;
+  const counts = { over: 0, dive: 0, flip: 0, pressed: 0, why: {} };
+  const world = {
+    top(x, z, lo, hi) { let y = null; for (const b of I.near(x, z, x, z)) if (b.solid && !b.off && b.type !== 'rail' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY > lo && b.maxY <= hi && (y === null || b.maxY > y)) y = b.maxY; return y; },
+    step(x, z, lo, hi) { let y = null; for (const b of I.near(x, z, x, z)) if (b.solid && !b.off && b.type !== 'rail' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY > lo && b.maxY <= hi && (y === null || b.maxY < y) && I.oe(x, b.maxY + .02, z, .06, .95)) y = b.maxY; return y; },
+    free: (x, y, z, r, h) => I.oe(x, y, z, r, h),
+  };
+  // 近くの仕掛け（同じボタンで先につかむ物）が、道の上にあるか
+  function gimmick(p) {
+    const { c } = I, d = p.d;
+    if (p.kind !== 'over' && window.skyNoGrab?.(p.x, p.y, p.z, p.y0, p.y0)) return 'nograb';   // 寺：人だけつかめない縁（temple-world.js の NO_GRAB・MAX_UP）
+    const hit = (x, y, z, r) => { const s = (x - c.pos.x) * d.x + (z - c.pos.z) * d.z, side = Math.abs((x - c.pos.x) * -d.z + (z - c.pos.z) * d.x); return s > -.6 && s < p.land + 1.4 && side < r && y > p.y0 + .3 && y < p.top + 3; };
+    for (const b of window.skySwing?.course?.bars || []) if (hit(b.at[0], b.at[1], b.at[2], 1.4)) return 'bar';
+    for (const n of I.$a) if (Math.hypot(c.pos.x - n.a[0], c.pos.z - n.a[2]) <= 2.4 && c.pos.y <= n.a[1] - .8 && c.pos.y >= n.a[1] - 3.4) return 'zip';
+    for (const l of I.mo) if (hit(l.x, Math.min(l.y1, Math.max(l.y0, p.y0 + 1)), l.z, .9) && d.x * -l.nx + d.z * -l.nz > .3) return 'ladder';
+    for (const h of window.skyLedgeHang?.holds || []) { const a = h.a || h.p0, b = h.b || h.p1; const x = a && b ? (a.x ?? a[0]) / 2 + (b.x ?? b[0]) / 2 : h.x, z = a && b ? (a.z ?? a[2] ?? a[1]) / 2 + (b.z ?? b[2] ?? b[1]) / 2 : h.z; if (Number.isFinite(x) && hit(x, h.y, z, 1.6)) return 'hold'; }
+    for (const b of window.skyBlastBarrels?.barrels || []) { const q = b.at || b.pos || b; const x = q.x ?? q[0], y = q.y ?? q[1], z = q.z ?? q[2]; if (Number.isFinite(x) && hit(x, y + .5, z, 1)) return 'barrel'; }
+    return null;
+  }
+  function chaser(p) {
+    const { c } = I, P = window.skyParry;
+    if (P?.on && P.cue && P.shown !== 'gray') return 'cue';
+    for (const q of I.Jt) {
+      if (q.dead || q.remove) continue; const x = q.pos.x - c.pos.x, z = q.pos.z - c.pos.z, r = Math.hypot(x, z);
+      if (Math.abs(q.pos.y - c.pos.y) < 1.2 && r < LEAP.front && (x * p.d.x + z * p.d.z) > r * .7) return 'front';
+      if (Math.abs(q.pos.y - p.y) < 1.5 && Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < LEAP.landClear) return 'landing';
+    }
+    return null;
+  }
+  // 今ここで押したら出る技（出さないときは { why }）
+  function look() {
+    if (!(I ||= window.__skyInternals)) return { why: 'boot' };
+    const c = I.c, slide = c.state === 'slide';
+    if (!c.onGround || !(slide || c.state === 'normal' && c.h >= 1.5)) return { why: 'state' };
+    if (slide && !I.oe(c.pos.x, c.pos.y + .05, c.pos.z, LEAP.body, 1.7)) return { why: 'state' };   // スライディングからも出る（頭上がふさがっている間は出ない）
+    if (window.skyBite?.locked || window.skyAutoDodge?.active || window.skySwing?.active || window.skyRopeSwing?.active?.() || window.skyLedgeHang?.active?.()) return { why: 'busy' };
+    const v = Math.hypot(c.vel.x, c.vel.z); if (!(v >= LEAP.minSpeed)) return { why: 'slow' };
+    const p = planLeap(world, { x: c.pos.x, y: c.pos.y, z: c.pos.z }, { x: c.vel.x / v, z: c.vel.z / v }, v);
+    if (p.why) return p;
+    const why = gimmick(p) || chaser(p); return why ? { why } : p;
+  }
+  function begin(p) {
+    const c = I.c, G = window.__game; p.show ||= showing(p);
+    counts[p.kind]++; fly = { p, t: 0, mirror: counts.over + counts.dive + counts.flip & 1 ? 1 : -1, landed: false }; tail = null;
+    window.skyHookLanding?.cancel?.(); window.skyLandingRoll?.cancel?.();
+    try { window.skyTelemetryProbe?.jumpAccepted(I.z.t, 'leap_' + p.kind); } catch {}
+    c.jumpBuf = 0; c.coyote = 0; c.edgeJump = false; c.edgeOff = null; c.wallKey = null; c.slideBuf = 0; c.airT = 0;
+    if (c.state === 'slide') c.slideCD = .35; c.h = 1.75;
+    c.state = 'ledge'; c.ledge = { sx: p.from.x, sy: p.y0, sz: p.from.z, tx: p.x, ty: p.y, tz: p.z, t: 0, dur: p.T, kind: p.kind === 'over' ? 'vault' : 'mantle', low: false, dx: p.d.x, dz: p.d.z, speed: p.out, leap: p.kind };
+    if (G?.stats) { G.stats[p.kind === 'over' ? 'vaults' : 'mantles']++; G.stats.leaps = (G.stats.leaps || 0) + 1; }
+    I.Tt?.jump?.(); I.Mn?.(.3, 2100, .8, p.T * .7, 'bandpass');   // 踏み切り＋風を切る音（合成）
+    last = { t: I.z.t, kind: p.kind, rise: +p.rise.toFixed(2), depth: +p.depth.toFixed(2), edge: +p.edge.toFixed(2), T: +p.T.toFixed(3), v: +p.v.toFixed(2), from: p.from, to: { x: p.x, y: p.y, z: p.z } };
+  }
+  function land() {
+    const c = I.c, p = fly.p; c.pos.set(p.x, p.y + 1e-3, p.z); c.vel.set(p.d.x * p.out, 0, p.d.z * p.out); c.state = 'normal'; c.ledge = null; c.onGround = true; c.airT = 0; c.lastGround.copy(c.pos);
+    tail = { p, t: 0, mirror: fly.mirror, yaw: Math.atan2(p.d.x, p.d.z), down: false }; fly = null;
+  }
+  // エンジンの人の動きの先頭から毎歩。true を返した歩は、エンジンの動きをしない。
+  function step(dt) {
+    if (!(I ||= window.__skyInternals)) return false;
+    const c = I.c, t = I.z.t; if (t < lastT - .5) { fly = null; tail = null; Object.assign(counts, { over: 0, dive: 0, flip: 0, pressed: 0, why: {} }); } lastT = t;   // ランのやり直しで 0 から
+    if (tail) {
+      tail.t += dt; const S = tail.p.show, v = Math.hypot(c.vel.x, c.vel.z);
+      if (!tail.down && tail.t >= S.float) { tail.down = true; if (tail.p.kind === 'dive') I.Mn?.(.17, 850, .6, .42); else { I.Tt?.land?.(.14); I.Mn?.(.08, 620, .6, .35); } }   // 着く音は、見た目が着く時に
+      if (v > 1) { const to = Math.atan2(c.vel.x, c.vel.z), turn = Math.atan2(Math.sin(to - tail.yaw), Math.cos(to - tail.yaw)); tail.yaw += turn * (1 - Math.exp(-dt * 9)); }   // 余韻の間に曲がったら、体も進む方へ
+      // 次の動き（跳ぶ・滑る・かわす・つかまれる・止まる・縁から出る）が始まったら、そこで終わる。残りの回りは human-view.js がなめらかに戻す
+      if (tail.t >= S.total || !c.onGround || c.state !== 'normal' || c.jumpBuf > 0 || window.skyAutoDodge?.active || window.skyBite?.locked || v < 2.5 && tail.down) tail = null;
+    }
+    if (fly) {
+      if (I.z.over || I.modeRef() !== 'play' || c.state !== 'ledge') { fly = null; return false; }
+      const p = fly.p, was = fly.hand; fly.t += dt; c.jumpBuf = Math.max(0, c.jumpBuf - dt); c.slideBuf = c.crouchPressed ? .35 : Math.max(0, c.slideBuf - dt); c.crouchPressed = false; c.hookCD > 0 && (c.hookCD = Math.max(0, c.hookCD - dt));
+      const k = Math.min(1, fly.t / p.T), b = bodyLine(p, k); c.ledge.t = k; c.vel.set(0, 0, 0); c.onGround = false;
+      c.pos.set(p.from.x + p.d.x * b.s, b.y, p.from.z + p.d.z * b.s);
+      fly.hand = k > (p.kind === 'dive' ? 2 : crossing(p)); if (fly.hand && !was) I.Tt?.vault?.();
+      if (p.kind === 'flip' && !fly.foot && k > wallBeat(p).foot) { fly.foot = true; I.Tt?.step?.(1); }
+      if (k >= 1) land();
+      return true;
+    }
+    if (!enabled || !(c.jumpBuf > 0) || !c.onGround || c.state !== 'normal' && c.state !== 'slide') return false;
+    const p = look(); counts.pressed++; lastWhy = p.why || null;
+    if (p.why) { counts.why[p.why] = (counts.why[p.why] || 0) + 1; return false; }
+    begin(p); return step(dt);
+  }
+  // human-view.js が毎コマ読む：回り・姿勢の並び・いちばん低い所の高さ・体の向き。
+  function pose() {
+    const f = fly || tail; if (!f) return null;
+    const p = f.p, S = p.show, k = fly ? Math.min(1, f.t / p.T) : 1, phase = flow(S.time, fly ? f.t - p.T : f.t), up = fly ? 0 : S.lift * (1 - clamp(f.t / S.float) ** 2);
+    const name = { over: 'leapOver', dive: 'leapDive', flip: 'leapFlip' }[p.kind];
+    return { leap: true, just: name, kind: name, phase, pitch: flow(PITCH[p.kind], phase), twist: 0, roll: 0, clip: smooth(0, .3, phase), hold: fly ? 1 : 1 - smooth(S.total - Math.min(.2, S.settle * .7), S.total, f.t), moveClip: 'dodgeMove_' + name, movePhase: phase, style: null,
+      mirror: f.mirror, yaw: fly ? Math.atan2(p.d.x, p.d.z) : f.yaw, low: fly ? arc(p, k) : I.c.pos.y + up, air: !!fly, up: fly || up > .02 };
+  }
+  // カメラの余韻（human-view.js が毎コマ読む）：技の間は人に置いていかれず（on：疾走感の遅れを止める）、少し寄って横へずれ、体の回りが見えるようにする。見た目が着いた時に少し沈み、ゆっくり元へ。向きは変えない。
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1, cam = { distance: 0, y: 0, side: 0, on: false, dv: 0, yv: 0, sv: 0 };
+  function camera(dt) {
+    if (!(dt > 0)) return cam; const f = fly || tail, h = Math.min(dt, .066) / 4;
+    const spring = (k, v, to, w) => { for (let i = 0; i < 4; i++) { cam[v] += ((to - cam[k]) * w * w - 2 * w * cam[v]) * h; cam[k] += cam[v] * h; } };
+    if (tail?.down && !tail.dip) { tail.dip = true; cam.yv -= 1.5 * calm; }
+    cam.on = !!f; spring('distance', 'dv', (f ? -1.1 : 0) * calm, f ? 8 : 3.2); spring('side', 'sv', (f ? .8 : 0) * calm, f ? 8 : 3.2); spring('y', 'yv', 0, 9);
+    return cam;
+  }
+  window.skyFlowVault = { LEAP, step, pose, camera, look, plan: planLeap, world, counts, get active() { return !!fly; }, get up() { return !!fly || !!tail && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
+    get last() { return last; }, get lastWhy() { return lastWhy; },
+    get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!v) { fly = null; tail = null; } },   // 検査用（同じページで技あり・なしを比べる）
+    reset() { fly = null; tail = null; } };
+  document.body.dataset.skyFlowVault = 'on';
+  for (const a of document.querySelectorAll('a[href*="canyon.html?"]')) if (location.search.includes('vault=')) a.href += '&vault=1';   // 練習場へもスイッチを持っていく
+  // プレイ記録へ：diagnostics.perf.leap（出た回数と、押したのに出なかった理由。camp-rush.js と同じ道）
+  let tries = 0; const attach = setInterval(() => {
+    const perf = window.skyPerfTrace;
+    if (perf && !perf.leapAttached && typeof perf.snapshot === 'function') {
+      const original = perf.snapshot.bind(perf); perf.leapAttached = true;
+      perf.snapshot = () => { const v = original(); return v && typeof v === 'object' && counts.pressed ? { ...v, leap: { over: counts.over, dive: counts.dive, flip: counts.flip, pressed: counts.pressed, why: { ...counts.why } } } : v; };
+    }
+    if (perf?.leapAttached || ++tries > 120) clearInterval(attach);
+  }, 500);
+})();

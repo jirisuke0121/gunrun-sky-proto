@@ -18,12 +18,13 @@ export function createLessons(sky, game, practice, progress, night, parry) {
   const make = (id, chapter, title, hint, goal, done, extra = {}) => ({
     id, chapter, title, hint, goal, done, checkpoint: course.sections.find(s => s.id === id), ...extra,
   });
+  const LEAP = !!window.SKY_VAULT?.on;   // 12/24 乗り越えの技（flow-vault.js）が有効なら、越える段と登る段で教える
   const lessons = [
     make('move', 0, ['道に沿って進もう', 'Follow the path'], ['離すと、その場で止まります', 'Release to stop'], [9, 2, 0], () => reached([9, 2, 0])),
-    make('vault', 0, ['低い壁は、そのまま越える', 'Keep moving over low walls'], ['前へ進むだけで乗り越えます', 'Move forward to vault automatically'], [16.5, 2, 0], () => c.pos.x > 13.1 && (changed('vaults') || changed('jumps') || changed('mantles'))),
+    make('vault', 0, ...(LEAP ? [['低い壁の手前で、ジャンプ', 'Jump just before the low wall'], ['走ったまま、止まらず跳び越えます', 'You clear it without stopping']] : [['低い壁は、そのまま越える', 'Keep moving over low walls'], ['前へ進むだけで乗り越えます', 'Move forward to vault automatically']]), [16.5, 2, 0], () => c.pos.x > 13.1 && (changed('vaults') || changed('jumps') || changed('mantles'))),
     make('jump', 0, ['ジャンプで渡ろう', 'Jump across'], ['端でジャンプ', 'Jump at the edge'], [22, 2, 0], () => changed('jumps') && landed() && c.pos.x > 20.5 && c.pos.y > 1.9, { action: 'tJump' }),
     make('crouch', 0, ['低い所も、そのまま進む', 'Keep moving under the gate'], ['自動でかがみます', 'You crouch automatically'], [28, 2, 0], () => c.pos.x > 26.4 && c.pos.y > 1.9),
-    make('mantle', 0, ['段差へ、ジャンプ', 'Jump up to the ledge'], ['縁をつかんで登れます', 'Catch the edge and climb up'], [34, 4.4, 0], () => changed('mantles') && c.pos.y > 4.3 && landed(), { action: 'tJump' }),
+    make('mantle', 0, ['段差へ、ジャンプ', 'Jump up to the ledge'], LEAP ? ['止まらず、前宙で上がります', 'Flip up without stopping'] : ['縁をつかんで登れます', 'Catch the edge and climb up'], [34, 4.4, 0], () => changed('mantles') && c.pos.y > 4.3 && landed(), { action: 'tJump' }),
     make('wallrun', 1, ['壁を走って渡ろう', 'Run along the wall'], ['壁ぎわで前へ進みながらジャンプ', 'Move along the wall and jump'], [50, 4.4, -1.3], () => changed('wallruns') && c.pos.x > 46.2 && c.pos.y > 4.2 && landed(), { path: [[37, 4.4, -1.3]], action: 'tJump' }),
     make('hook', 1, ['ひし形のマークへ、フック', 'Hook to the diamond marker'], ['マークをタップ ／ Q', 'Tap the marker / Q'], [64, 6.6, 0], () => changed('hooks') && c.pos.x > 61 && c.pos.y > 5.1 && landed(), { action: 'hook' }),
     make('downhill', 1, ['斜面を滑ろう', 'Slide down'], ['斜面で「斜面滑り」 ／ E', 'Use Slide on the slope / E'], [83, 0, 0], () => changed('slides') && c.pos.x > 81.5 && c.pos.y < .5 && c.onGround, { action: 'tSlide', retryIf: () => c.pos.x > 82 && landed() && !changed('slides') }),

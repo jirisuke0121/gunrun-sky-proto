@@ -1,5 +1,5 @@
 import { installMinimap } from './minimap.js?v=20261222-opening-v1';
-import { installRunRecords } from './run-records.js?v=20261224-fps-v1';
+import { installRunRecords } from './run-records.js?v=20261224-fps-v3';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
 import { createSwing } from './parkour-swing.js?v=20261210-dodge-nocatch-v1';
 import { installRanking } from './ranking.js?v=20261222-name-v1';
@@ -50,6 +50,7 @@ if (knifeRule) {
     '<li>連射すると弾がブレる。HG・SMG・MGの自動射撃は近距離で連射、中距離で短い連射、遠距離で単発に切り替わる。少し休むと精度が戻る。</li>' +
     '<li>技（スライド・壁走り・縁つかみ・はしご・ジップライン・フック）を3回決めると衝撃玉+1（最大2個）</li>' +
     (AWNINGS_OLD ? '<li>少し高い壁に走って跳ぶと、壁を蹴って駆け上がる。日よけ布に落ちると大きく跳ねる</li>' : '<li>少し高い壁に走って跳ぶと、壁を蹴って駆け上がる</li>') +
+    (window.SKY_VAULT?.on ? '<li>走ったまま段差の手前でジャンプすると、止まらず飛び越える</li>' : '') +
     '<li><kbd>H</kbd> 自己ベストのときの走りを青い人影（ゴースト）で表示・非表示</li>');
 }
 
@@ -1256,7 +1257,7 @@ window.__skyGhost = window.skyReplay;
       if (!wasGround && airMinVy < -7) { puff(8, 2.4, 0.8); c.landDip = Math.min(0.5, (c.landDip || 0) + 0.12); }
       kickUsed = false; airMinVy = 0;
       sprintDustT -= dt;
-      if (sp > U.sprintSpeed - 0.5 && sprintDustT <= 0) { sprintDustT = 0.12; puff(1, 0.6, 0.25, true); }
+      if (sp > U.sprintSpeed - 0.5 && sprintDustT <= 0 && !window.skyFlowVault?.up) { sprintDustT = 0.12; puff(1, 0.6, 0.25, true); }
     } else airMinVy = Math.min(airMinVy, c.vel.y);
     wasGround = c.onGround;
 

@@ -1,0 +1,17 @@
+1302 Durmadan aş
+1303 Basamağa doğru koşmaya devam et
+1304 Hemen önünde zıpla. Çok erken olursa sadece tırmanırsın
+1305 Durmadan aş ve koşmaya devam et
+1306 Basamağın hemen önünde Zıpla'ya dokun, durmadan aş
+1307 Basamağın hemen önünde Space'e bas, durmadan aş
+1308 Basamağın hemen önünde bas, durmadan aş
+1309 Koşarken basamağın hemen önünde zıpla, durmadan aş
+1310 İleri koş → Alçak duvarın hemen önünde zıpla → Boşluğu atla
+1311 Koşarken basamağın hemen önünde zıpla → Durmadan taklayla çık. Çok erken olursa kenarı tutup tırmanırsın
+1312 Alçak duvarın hemen önünde zıpla
+1313 Durmadan üzerinden aşarsın
+1314 Durmadan taklayla çık
+1315 Duvarın hemen önünde zıpla
+1316 İlerlemeye devam et
+1317 Aştıktan sonra koşmaya devam et
+1318 2 basamağı durmadan aş

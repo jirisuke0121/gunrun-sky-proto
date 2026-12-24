@@ -44,6 +44,7 @@
     { id: 'rope1', slot: 1, text: 'ロープにつかまって振る', maps: ['old-town'], test: count('ropeSwings', 1) },
     { id: 'blast1', slot: 1, text: '爆破ジャンプを1回決める', need: 'barrels', test: count('blastLaunches', 1) },
     { id: 'window1', slot: 1, text: '窓を破って飛び込む', maps: ['old-town'], test: count('windowDives', 1) },
+    { id: 'leap2', slot: 1, text: '段差を止まらず2回越える', leap: true, test: count('leaps', 2) },   // 12/24 乗り越えの技（vault-switch.js が切なら選ばない）
     { id: 'parry1', slot: 2, text: 'かわしを1回決める', test: count('parries', 1) },
     { id: 'shock1', slot: 2, text: '衝撃玉を使う', test: count('shocks', 1) },
     { id: 'rescue1', slot: 2, text: '緊急退避を使う', test: count('rescues', 1) },
@@ -59,7 +60,7 @@
 
   // storage：getItem・setItem だけ使う。random：課題の選び方（検査では決め打ち）。now：日付（検査では決め打ち）。
   const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const daily = t => !t.maps && !t.from;
+  const daily = t => !t.maps && !t.from && (!t.leap || !!root.SKY_VAULT?.on);
   function createSkillTree(storage, random = Math.random, now = () => new Date()) {
     const blank = () => ({ sp: 0, earned: 0, runs: 0, best: 0, owned: {}, day: '', tasks: [], bonus: false, done: {}, seeded: false, told: {}, gift: '' });
     function read() {

@@ -2,7 +2,7 @@
 """端末ごとのコマ数への対処（docs/DEVICE_FPS_2026-12-24.md）をページに入れる。index.html と canyon.html に当て、temple.html は make-page.cjs で作り直す。何度当てても同じ。"""
 import pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent
-V = '20261224-fps-v2'
+V = '20261224-fps-v3'
 FILES = {'index.html': ['three-core.js', 'render-quality.js', 'perf-trace.js', 'foundation-runtime.js', 'wind-fx.js', 'slope-slide.js', 'zombie-hang.js', 'human-view.js', 'enhancements.js', 'guided-intro.js'], 'canyon.html': ['three-core.js', 'render-quality.js', 'perf-trace.js', 'foundation-runtime.js', 'wind-fx.js', 'slope-slide.js', 'human-view.js', 'enhancements.js', 'guided-intro.js']}
 def once(text, old, new, name):
     if new in text: return text
