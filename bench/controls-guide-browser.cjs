@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const base = process.env.RUNNING_QA_URL || 'http://127.0.0.1:8882/', out = 'browser-evidence/controls-guide';
+  const base = await require('../tools/qa-server.cjs')(), out = 'browser-evidence/controls-guide';
   fs.mkdirSync(out, { recursive: true });
   try {
     for (const [map, lang, touch, mode] of [['index.html', 'ja', false, 'before'], ['index.html', 'ja', false, 'after'], ['index.html', 'en', false, 'after'], ['index.html', 'ja', true, 'after'], ['index.html', 'en', true, 'before']]) {
