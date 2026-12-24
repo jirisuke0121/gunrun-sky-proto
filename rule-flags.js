@@ -35,7 +35,7 @@
     'nightSteps', // 12/23 ノーマルの段階の目標（言葉だけ。night-steps.js、docs/FIRST_THREE_2026-12-23.md）
     'entry', 'nextHint', // 12/23 初回カードの後の行き先・負けた直後の一手（entry-flow.js・next-hint.js、docs/ENTRY_STEP_2026-12-23.md）
     'controlsGuide', 'onboarding', 'firstGuide', 'firstLevel', 'skillSpot', 'namegate', 'guidedEntry', 'learned', 'redWhy',
-    'zombiePose', 'domQuiet', 'leapMemo', 'hiddenMatrix', 'probe', 'opaque', // 12/24 端末ごとのコマ数（同じ結果を少ない計算で。docs/DEVICE_FPS_2026-12-24.md）
+    'zombiePose', 'domQuiet', 'leapMemo', 'hiddenMatrix', 'probe', // 12/24 端末ごとのコマ数（同じ結果を少ない計算で。docs/DEVICE_FPS_2026-12-24.md）
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([

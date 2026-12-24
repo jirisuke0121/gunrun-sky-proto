@@ -169,7 +169,7 @@ html.touch .hookmark{width:48px;height:48px;margin:-24px;border-width:3px;backgr
 <script src="./skill-tree-core.js?v=20261224-vault-v5"></script><script src="./skill-art.js?v=20261220-art-v1"></script><script src="./first-gift.js?v=20261223-three-v1"></script><script src="./skill-tree.js?v=20261224-vault-v5"></script>
 <script src="./challenge-difficulty.js?v=20261223-entry-v1"></script>
 <script src="./render-quality.js?v=20261224-fps-v6"></script><script src="./quality-probe.js?v=20261224-fps-v6"></script>
-<script type="module" src="./foundation-runtime.js?v=20261225-turn-v2"></script>
+<script type="module" src="./foundation-runtime.js?v=20261225-hud-paint-v1"></script>
 <link rel="stylesheet" href="./challenge-score.css?v=20261222-quality-v1">
 <link rel="stylesheet" href="./tip-cards.css?v=20261223-three-v1">
 <link rel="stylesheet" href="./hud-unify.css?v=20261204-has-v1">
@@ -177,13 +177,13 @@ html.touch .hookmark{width:48px;height:48px;margin:-24px;border-width:3px;backgr
 <link rel="stylesheet" href="./touch-controls.css?v=20261224-gap-v5">
 <link rel="stylesheet" href="./player-skills.css?v=20261222-slide-v1">
 <link rel="stylesheet" href="./weapon-hud.css?v=20261113-hud-v2">
-<link rel="stylesheet" href="./threat-edge.css?v=20261222-quality-v1">
-<link rel="stylesheet" href="./edge-pins.css?v=20261210-dist-pin-v1">
-<link rel="stylesheet" href="./hud-declutter.css?v=20261204-has-v1">
+<link rel="stylesheet" href="./threat-edge.css?v=20261225-hud-paint-v1">
+<link rel="stylesheet" href="./edge-pins.css?v=20261225-hud-paint-v1">
+<link rel="stylesheet" href="./hud-declutter.css?v=20261225-hud-paint-v1">
 <link rel="stylesheet" href="./home-focus.css?v=20261224-old-v3"><link rel="stylesheet" href="./difficulty-unlock.css?v=20261223-next-v2"><link rel="stylesheet" href="./skill-tree.css?v=20261222-quality-v1">
 <link rel="stylesheet" href="./pause-focus.css?v=20261223-extra-v1">
 <script src="./survival-score.js?v=20261129-shakeoff-v2"></script>
-<link rel="stylesheet" href="./dawn.css?v=20261206-first-goal-v1">
+<link rel="stylesheet" href="./dawn.css?v=20261225-hud-paint-v1">
 <script src="./dawn.js?v=20261206-first-goal-v1"></script><script src="./clear-scene.js?v=20261206-first-goal-v1"></script>
 <script src="./spawn-reach.js?v=20261207-valve-v1"></script><script src="./zombie-footing.js?v=20261222-v3"></script>
 <script src="./camp-rush.js?v=20261223-help-v1"></script>
@@ -511,24 +511,24 @@ window.skyFoundation?.attach(window.__skyInternals,window.__game);
 <link rel="stylesheet" href="./control-style.css?v=20261222-quality-v1">
 <link rel="stylesheet" href="./controls-guide.css?v=20261114-controls-guide-v1">
 <link rel="stylesheet" href="./minimap.css?v=20261204-has-v1">
-<script type="module" src="./follow-camera.js?v=20261225-turn-v2"></script>
+<script type="module" src="./follow-camera.js?v=20261225-hud-paint-v1"></script>
 <script type="module" src="./fixed-camera-trial.js?v=20261122-no-fade-v1"></script>
 <script type="module" src="./control-style.js?v=20261122-no-intro-v1"></script>
 <script type="module" src="./controls-guide.js?v=20261224-gap-on2"></script>
 <script src="./desktop-look-fallback.js?v=20261205-pc-ux-v1"></script>
 <script type="module" src="./zombie-near.js?v=20261210-gz-v1"></script>
 <script src="./blast-barrels.js?v=20261224-old-v3"></script><script src="./jump-pads.js?v=20261103-pad-v1"></script><script src="./free-hook.js?v=20261220-skills-v1"></script><script src="./fall-save.js?v=20261224-old-v3"></script><script src="./bite-shove.js?v=20261224-gap-v4"></script><script src="./voice-sfx.js?v=20261105-voice-v4"></script><script src="./tension-music.js?v=20261128-run-music-v1"></script><script src="./run-music.js?v=20261225-gap-ease2"></script><script src="./impact-sfx.js?v=20261224-fps-v6"></script><script src="./speed-sfx.js?v=20261129-speed-sfx-v1"></script>
-<script type="module" src="./enhancements.js?v=20261225-turn-v2"></script>
-<script type="module" src="./flow-feel.js?v=20261224-auto-v5"></script><script type="module" src="./zombie-vault.js?v=20261216-pounce-v4"></script><script type="module" src="./auto-dodge.js?v=20261225-turn-v2"></script><script type="module" src="./wind-fx.js?v=20261224-fps-v6"></script>
+<script type="module" src="./enhancements.js?v=20261225-hud-paint-v1"></script>
+<script type="module" src="./flow-feel.js?v=20261224-auto-v5"></script><script type="module" src="./zombie-vault.js?v=20261216-pounce-v4"></script><script type="module" src="./auto-dodge.js?v=20261225-hud-paint-v1"></script><script type="module" src="./wind-fx.js?v=20261224-fps-v6"></script>
 <script type="module" src="./rush-feel.js?v=20261224-vault-v5"></script><script type="module" src="./runner-scarf.js?v=20261223-rush-v1"></script>
-<script type="module" src="./flow-vault.js?v=20261225-turn-v2"></script><script type="module" src="./gap-auto.js?v=20261224-auto-v5"></script><script type="module" src="./gap-show.js?v=20261225-gap-ring2"></script><script type="module" src="./human-view.js?v=20261224-gap-on2"></script>
+<script type="module" src="./flow-vault.js?v=20261225-hud-paint-v1"></script><script type="module" src="./gap-auto.js?v=20261224-auto-v5"></script><script type="module" src="./gap-show.js?v=20261225-gap-ring2"></script><script type="module" src="./human-view.js?v=20261224-gap-on2"></script>
 <script type="module" src="./auto-fire-controls.js?v=20261114-no-toggle-v2"></script>
 <script type="module" src="./auto-fire-gate.js?v=20261216-bossfall-v1"></script>
 <script type="module" src="./weapon-hud.js?v=20261211-sniper-v1"></script>
 <script src="./sniper.js?v=20261213-sniper-pierce-v1"></script>
 <script type="module" src="./threat-trace.js?v=20261113-threat-v5"></script>
 <script type="module" src="./threat-edge.js?v=20261113-threat-v5"></script>
-<script type="module" src="./edge-pins.js?v=20261210-dist-pin-v1"></script>
+<script type="module" src="./edge-pins.js?v=20261225-hud-paint-v1"></script>
 <script src="./hud-declutter.js?v=20261115-declutter-v1" defer></script>
 <script type="module" src="./context-click.js?v=20261114-click-v2"></script>
 <script type="module" src="./game-menu.js?v=20261207-shock-v1"></script>
@@ -549,7 +549,7 @@ window.skyFoundation?.attach(window.__skyInternals,window.__game);
 <script type="module" src="./pause-focus.js?v=20261224-auto-v5"></script>
 <script src="./scenery-option.js?v=20261223-extra-v1"></script>
 <script type="module" src="./mood.js?v=20261223-extra-v1"></script>
-<script src="./dawn-clock.js?v=20261223-extra-v1"></script>
+<script src="./dawn-clock.js?v=20261225-hud-paint-v1"></script>
 <script src="./far-lands.js?v=20261224-lands-v1"></script>
 <script type="module" src="./far-scenery.js?v=20261224-lands-v1"></script>
 <script type="module" src="./town-foundation.js?v=20261223-extra-v1"></script>
