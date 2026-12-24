@@ -117,3 +117,5 @@
 - 11/22 に外した低い物（30 個）のうち、走る道の上の物だけを跳び箱の台として戻す。「物を置く基準」（次の行動が広がるか）の見直しになるので、技の手応えを見てから本人が決める。
 
 道具：`tools/vault/race.cjs`（ふつうに登るより速いか）・`tools/vault/survey.cjs`（出る所を数える）・`scan.cjs`（実ゲームで試す）・`shots.cjs`（連続写真。`side`＝横から）。検査：`bench/flow-vault-browser.cjs`。入門の通し：`LEARN_QUERY='&vault=1' node bench/guided-intro-cues-browser.cjs`。
+
+12/24 既定にしたときの検査の注意：`bench/parkour-flow-browser.cjs` の追手（乱数 20261102、`descended` 2.45）は、技の無い別ブランチでも同じ形で落ちる回がある（技とは無関係）。`learn` の `run-…` は、操作の行に「段差」が増えて 4 つ組になる（`run-mx-jx-dx-lx`）。
