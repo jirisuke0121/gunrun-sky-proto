@@ -2,7 +2,7 @@ name: Device fps
 # 端末ごとのコマ数のばらつき（docs/DEVICE_FPS_2026-12-24.md）：減らした仕事が「あり・なしで同じ結果」のままか、最初のプレイの前の測定が守ることを守っているか。
 on:
   pull_request:
-    paths: ['zombie-pose.js', 'dom-quiet.js', 'quality-probe.js', 'render-quality.js', 'three-core.js', 'zombie-routing.js', 'zombie-hang.js', 'human-aim.js', 'home-warm.js', 'draw-batch.js', 'perf-trace.js', 'tools/device-fps/same-run.cjs', 'tools/device-fps-patch.py', 'tools/loop-bot/virtual-clock.js', 'tools/entry/browser.cjs', 'index.html', 'temple.html', 'bench/zombie-pose-browser.cjs', 'bench/dom-quiet-browser.cjs', 'bench/leap-memo-browser.cjs', 'bench/hidden-matrix-browser.cjs', 'bench/quality-probe*', 'bench/human-aim-math.test.cjs', '.github/workflows/device-fps.yml']
+    paths: ['zombie-pose.js', 'dom-quiet.js', 'quality-probe.js', 'render-quality.js', 'three-core.js', 'zombie-routing.js', 'zombie-hang.js', 'human-aim.js', 'home-warm.js', 'draw-batch.js', 'perf-trace.js', 'tools/device-fps/same-run.cjs', 'tools/device-fps-patch.py', 'tools/loop-bot/virtual-clock.js', 'tools/entry/browser.cjs', 'index.html', 'temple.html', 'bench/zombie-pose-browser.cjs', 'bench/dom-quiet-browser.cjs', 'bench/leap-memo-browser.cjs', 'bench/hidden-matrix-browser.cjs', 'bench/quality-probe*', 'bench/human-aim-math.test.cjs', 'challenge-difficulty.js', 'first-gift.js', 'bench/first-three-browser.cjs', '.github/workflows/device-fps.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bench: [zombie-pose, dom-quiet, leap-memo, hidden-matrix, quality-probe]
+        bench: [zombie-pose, dom-quiet, leap-memo, hidden-matrix, quality-probe, first-three]   # first-three：もらったスキルが次のランで効くか（dom-quiet.js の 1 回めの失敗）
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
