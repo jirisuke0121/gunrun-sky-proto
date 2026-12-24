@@ -22,6 +22,7 @@ const POST = /\/assets\/lobby\/post\/([a-z-]+\.(?:webp|mp4))/;
       const inside = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.top >= frame.top - .5 && r.bottom <= frame.bottom + .5 && r.left >= frame.left - .5 && r.right <= frame.right + .5; };
       return { title: document.getElementById('homeMapTitle').textContent, lead: !!document.querySelector('.home-map-lead'),
         scroll: card.scrollHeight > card.clientHeight + 1, inFrame: [...document.querySelectorAll('.home-map-item')].every(inside),
+        flush: [...document.querySelectorAll('.home-map-item')].flatMap(item => [...item.querySelectorAll('b, small, em, .home-map-go, :scope > span')].filter(el => el.getBoundingClientRect().left < item.getBoundingClientRect().left + 12).map(el => el.textContent)),
         items: [...document.querySelectorAll('.home-map-item')].map(item => { const post = item.querySelector('.home-map-post'), still = post.querySelector('img'), film = post.querySelector('video');
           return { map: item.dataset.map, current: item.getAttribute('aria-current') === 'true', hidden: post.hidden, still: !!still && still.naturalWidth > 0, film: !!film,
             playing: !!film && !film.paused && film.currentTime > 0, shown: post.dataset.playing === 'true', time: film ? film.currentTime : 0, muted: !film || film.muted, loop: !film || film.loop,
@@ -70,7 +71,7 @@ const POST = /\/assets\/lobby\/post\/([a-z-]+\.(?:webp|mp4))/;
     // 1b. every language fits a short phone too (640x320: a small phone held sideways, the browser's bar taken off) on the page people choose from.
     // The picture gives way (12/24; before, the bottom of the cards was cut off by 14-29 px)
     for (const lang of ['ja', 'en', 'th', 'vi', 'pt', 'tr', 'es']) { const s = await open({ query: '&lang=' + lang, width: 640, height: 320 });
-      assert.ok(!s.seen.scroll && s.seen.inFrame, lang + ': fits 640x320 without scrolling'); assert.ok(s.seen.items.every(i => i.height >= 56), lang + ': the picture stays ' + JSON.stringify(s.seen.items.map(i => i.height))); assert.deepEqual(s.errors, []); await s.ctx.close(); }
+      assert.ok(!s.seen.scroll && s.seen.inFrame, lang + ': fits 640x320 without scrolling'); assert.ok(s.seen.items.every(i => i.height >= 56), lang + ': the picture stays ' + JSON.stringify(s.seen.items.map(i => i.height))); assert.deepEqual(s.seen.flush, [], lang + ': a tag that drops to the next line keeps the text\'s left edge'); assert.deepEqual(s.errors, []); await s.ctx.close(); }
 
     // 2. every language fits a 667x375 phone on the temple page (the longer map name is the selected one there)
     for (const lang of ['en', 'th', 'vi', 'pt', 'tr', 'es']) {
