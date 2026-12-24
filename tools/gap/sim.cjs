@@ -9,6 +9,7 @@
 //      plan      手で縁から押す＋着く所を決める（ふつうの高さの弧）
 //      q0 q±15 q±30    案 A：走るだけ・ふつうの高さの弧（仕掛け・梁の決まりなし）
 //      r0 r±15 r±30    案 B：走るだけ・走りの速さの弧＋仕掛けの道・途中の梁を避ける（設計書の本体）
+//      g0 g±15 g±30    本物の走るだけの跳び（gap-auto.js）。QUERY='&gapAuto=1' の時だけ。例：SAVE=auto QUERY='&gapAuto=1' ONLY=g0,g15,g-15,g30,g-30
 //      j12 j03   ジャスト：縁の 1.2 m／0.3 m 手前で押す（簡易版。場所の代表の着地点へ跳ぶ）
 const fs=require('fs'),path=require('path');const {open}=require('./lib.cjs');
 const name=process.argv[2]||'town',file=name==='temple'?'temple.html':'index.html';
@@ -16,9 +17,11 @@ const B={arc:'run',gadgets:true,ledges:true,margin:.5},t15=.262,t30=.524;
 const NOW=[['auto','auto',{}],['a15','auto',{turn:t15}],['a-15','auto',{turn:-t15}],['a30','auto',{turn:t30}],['a-30','auto',{turn:-t30}]];
 const A=[['q0','p2',{}],['q15','p2',{turn:t15}],['q-15','p2',{turn:-t15}],['q30','p2',{turn:t30}],['q-30','p2',{turn:-t30}]];
 const R=[['r0','p2',{...B}],['r15','p2',{...B,turn:t15}],['r-15','p2',{...B,turn:-t15}],['r30','p2',{...B,turn:t30}],['r-30','p2',{...B,turn:-t30}]];
+const REAL=[['g0','real',{}],['g15','real',{turn:t15}],['g-15','real',{turn:-t15}],['g30','real',{turn:t30}],['g-30','real',{turn:-t30}]];
 const HAND=[['lip','press',{p:.25}],['e1','press',{p:1}],['plan','plan',{p:.25}],['j12','just',{p:1.2}],['j03','just',{p:.3}]];
 const FULL=[['none','none',{}],...NOW,...HAND,['fast','fast',{}],...A,...R];
 const MODES={level:FULL,up:FULL,crack:FULL,down:FULL,drop:FULL,far:[['none','none',{}],NOW[0],HAND[0],['fast','fast',{}],A[0],R[0]],void:[NOW[0],['press','press',{p:.25}],A[0],R[0]]};
+if(/gapAuto=1/.test(process.env.QUERY||''))for(const k of Object.keys(MODES))MODES[k]=[...MODES[k],...(k==='far'||k==='void'?REAL.slice(0,1):REAL)];   // 本物の走るだけの跳び（gap-auto.js）
 const only=process.env.ONLY?new Set(process.env.ONLY.split(',')):null,save=process.env.SAVE||'sim';   // SAVE=trick：結果を trick-<名前>.json に書く（sim-<名前>.json に足さない）
 if(only)for(const k of Object.keys(MODES))MODES[k]=MODES[k].filter(m=>only.has(m[0]));
 (async()=>{

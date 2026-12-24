@@ -229,6 +229,8 @@
     // 自動で跳んだ直後（0.3 s）の押しは、同じ縁で人が押した分：空中の押し（空中キック・技）として数えない。
     //   12/24：跳び移りの決め技が入のときは、跳んで 0.2 秒以内の押しで、その跳びを決め技に切り替える（flow-vault.js の late。切り替わらなければ今までどおり捨てる）。
     if (c.jumpBuf > 0 && !c.onGround && z.t - autoAt < .3 && z.t >= autoAt && !window.skyFlowVault?.late?.()) c.jumpBuf = 0;
+    const G = window.skyGapAuto;                    // 12/24 走るだけの跳び（gap-auto.js、`?gapAuto=1`）：前の自動ジャンプの代わり
+    if (G) { armed = G.step(dt); if (G.launched) { autoAt = z.t; autoJumps++; stats.autoJumps = (stats.autoJumps || 0) + 1; } if (G.on) return; }
     if (!autoOn() || cooldown > 0 || !c.onGround || c.state !== 'normal' || c.h < 1.5 || c.jumpBuf > 0) return;
     const speed = Math.hypot(c.vel.x, c.vel.z);
     // Only for a committed run: near sprint pace and travelling the way the runner faces.
@@ -257,9 +259,9 @@
     // Crossing open air on purpose: a jump was made, the landing is 3 m or more away, nothing underfoot
     // halfway, and it is not a long drop. Running or falling off an edge does not count.
     const flying = !c.onGround && c.state === 'normal';
-    if (flying && !takeoff) takeoff = { x: c.pos.x, y: c.pos.y, z: c.pos.z, jumps: prevJumps };
+    if (flying && !takeoff) takeoff = { x: c.pos.x, y: c.pos.y, z: c.pos.z, jumps: prevJumps, auto: !!window.skyGapAuto?.flying };   // auto：走るだけの跳びは「意図した技」ではないので、連続に数えない
     else if (!flying && takeoff) {
-      if (c.onGround && (stats.jumps || 0) > takeoff.jumps && takeoff.y - c.pos.y <= GAP_MAX_DROP &&
+      if (c.onGround && !takeoff.auto && (stats.jumps || 0) > takeoff.jumps && takeoff.y - c.pos.y <= GAP_MAX_DROP &&
         Math.hypot(c.pos.x - takeoff.x, c.pos.z - takeoff.z) >= GAP_MIN &&
         !Number.isFinite(floorAt((c.pos.x + takeoff.x) / 2, (c.pos.z + takeoff.z) / 2, Math.max(takeoff.y, c.pos.y), .3, 1.2))) link('gap');
       takeoff = null;

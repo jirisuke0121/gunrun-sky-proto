@@ -5,7 +5,8 @@
 (root => {
   const DEFAULT = true;   // 12/24 本人「公開」
   const GAP = false;      // 跳び移りの決め技の既定
+  const AUTO = false;     // 走るだけの跳びの既定（gap-auto.js、docs/GAP_LEAP_2026-12-24.md。`?gapAuto=1`。乗り越えの技とは別に入／切）
   const q = new URLSearchParams(root.location?.search || ''), asked = q.get('vault');
   const on = asked === '1' || (DEFAULT && asked !== '0'), gap = on && (q.get('gapTrick') === '1' || (GAP && q.get('gapTrick') !== '0'));
-  root.SKY_VAULT = Object.freeze({ DEFAULT, on, gap, poses: on || q.has('ownerReplay') || q.has('replay') });
+  root.SKY_VAULT = Object.freeze({ DEFAULT, on, gap, auto: q.get('gapAuto') === '1' || (AUTO && q.get('gapAuto') !== '0'), poses: on || q.has('ownerReplay') || q.has('replay') });
 })(typeof window !== 'undefined' ? window : globalThis);
