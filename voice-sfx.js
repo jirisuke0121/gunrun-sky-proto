@@ -57,7 +57,7 @@
 
     // Plays one random take of a kind. Returns the running voice ({ src, gain }) or null if the kind is not loaded
     // (the caller then falls back to the synthesized sound).
-    function play(kind, { gain = 1, pan = 0, delay = 0, rate = 1, lp = 0 } = {}) {
+    function play(kind, { gain = 1, pan = 0, delay = 0, rate = 1, lp = 0, take = -1 } = {}) {
       const ctx = Ut?.ctx;
       if (!ctx || !Ut.master) return null;
       if (!bankLoading) loadBank();
@@ -66,16 +66,16 @@
       try {
         const t = ctx.currentTime + delay;
         const src = ctx.createBufferSource(), g = ctx.createGain();
-        src.buffer = list[(Math.random() * list.length) | 0];
+        src.buffer = list[take] || list[(Math.random() * list.length) | 0];
         src.playbackRate.value = rate;
         g.gain.value = gain;
-        let node = src.connect(g);
+        let node = src.connect(g), panner = null;
         if (lp > 0) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; node = node.connect(f); }
-        if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); node = node.connect(p); }
+        if (ctx.createStereoPanner) { const p = panner = ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); node = node.connect(p); }
         node.connect(Ut.master);
         src.start(t);
         stats.played[kind] = (stats.played[kind] || 0) + 1;
-        return { src, gain: g };
+        return { src, gain: g, pan: panner };
       } catch { return null; }
     }
     const stats = { played: {}, occluded: 0, hitStops: 0 };
@@ -85,6 +85,11 @@
       const dx = x - c.pos.x, dz = zz - c.pos.z, d = Math.hypot(dx, dz) || 1;
       return clamp((dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw)) / d, -1, 1);
     };
+    // Is there a building between the player's head and this point?
+    function blockedTo(x, y, zz) {
+      const dx = x - c.pos.x, dy = y - (c.pos.y + 1.5), dz = zz - c.pos.z, d = Math.hypot(dx, dy, dz) || 1;
+      try { return !!game.raycast?.(c.pos.x, c.pos.y + 1.5, c.pos.z, dx / d, dy / d, dz / d, d - .3); } catch { return false; }
+    }
     // gain falls as 1 / (1 + d / 8) (0.57 at 8 m, 0.29 at 24 m); brightness falls with distance; a wall in between
     // halves the level and muffles it to 700 Hz.
     function spatial(x, y, zz) {
@@ -259,7 +264,8 @@
         if ((-Math.sin(c.yaw) * dx - Math.cos(c.yaw) * dz) / d > .1) continue;   // in front: the player can see it
         best = e; bd = d;
       }
-      if (!best) { rear.next = t + .4; return; }
+      // ?nearVoice=1 (near-voice-sfx.js): the nearest zombie already has its own voice, wherever it is.
+      if (!best || (window.skyNearVoice?.on && window.skyNearVoice.lead === best)) { rear.next = t + .4; return; }
       rear.next = t + 1.4 + bd * .18;
       const sp = spatial(best.pos.x, best.pos.y + 1.1, best.pos.z);
       rear.n++; stats.rear = rear.n; rear.flip = !rear.flip;
@@ -293,7 +299,7 @@
     setInterval(tick, 120);
 
     window.skyVoice = {
-      loadBank, play, impact, spatial, death: deathVoice, hitVoice,
+      loadBank, play, impact, spatial, panOf, blocked: blockedTo, has: ready, death: deathVoice, hitVoice,
       stats, BANK, BANK_VERSION,
       get bankReady() { return Object.keys(BANK).every(ready); },
       get bankInfo() { return Object.fromEntries(Object.entries(bank).map(([k, list]) => [k, list.map(b => +b.duration.toFixed(2))])); },
