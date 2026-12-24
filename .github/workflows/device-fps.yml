@@ -1,0 +1,35 @@
+name: Device fps
+# 端末ごとのコマ数のばらつき（docs/DEVICE_FPS_2026-12-24.md）：減らした仕事が「あり・なしで同じ結果」のままか、最初のプレイの前の測定が守ることを守っているか。
+on:
+  pull_request:
+    paths: ['zombie-pose.js', 'dom-quiet.js', 'quality-probe.js', 'render-quality.js', 'three-core.js', 'zombie-routing.js', 'zombie-hang.js', 'human-aim.js', 'home-warm.js', 'draw-batch.js', 'perf-trace.js', 'tools/device-fps/same-run.cjs', 'tools/device-fps-patch.py', 'tools/loop-bot/virtual-clock.js', 'tools/entry/browser.cjs', 'index.html', 'temple.html', 'bench/zombie-pose-browser.cjs', 'bench/dom-quiet-browser.cjs', 'bench/leap-memo-browser.cjs', 'bench/hidden-matrix-browser.cjs', 'bench/quality-probe*', 'bench/human-aim-math.test.cjs', '.github/workflows/device-fps.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        bench: [zombie-pose, dom-quiet, leap-memo, hidden-matrix, quality-probe]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - if: matrix.bench == 'quality-probe'
+        run: |
+          node bench/quality-probe.test.cjs
+          node bench/foundation.test.cjs
+          node bench/human-aim-math.test.cjs
+      - run: node bench/${{ matrix.bench }}-browser.cjs

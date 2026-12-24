@@ -3,30 +3,44 @@
 //   (2) 次に開いたときは測らずに同じ設定で始まる・本人が画質を選んだ端末では測らない・?probe=0 と自動操作のブラウザ（?autoQuality=1 なし）でも測らない
 //   (3) 測っている途中で始めたら、何も変えずにやめる。ランは止まらない
 //   (4) 選んだ後のランは、その細かさで描かれる・記録（diagnostics.perf.quality）に測った値が載る
-//   この環境の GPU はソフトウェア描画なので「画素で詰まる遅い端末」になる。決め方の場合分けは bench/quality-probe.test.cjs。
+//   (5) 決まった速さの端末のまね（描画は数えるだけ・測る間の時計は命令と画素の数だけで進む）：影で詰まる PC＝影を消す・CPU で詰まるスマホと PC・速い PC＝何も変えない・
+//       1 回だけ割り込みで遅く出た端末＝もう 1 回測って、変えない
+//   この環境の GPU はソフトウェア描画なので、(1) のスマホは「画素で詰まる遅い端末」になる。決め方の場合分けは bench/quality-probe.test.cjs。
 //   node bench/quality-probe-browser.cjs
 const assert = require('node:assert/strict'); const { serve, launch, quiet } = require('../tools/entry/browser.cjs');
 const phone = { viewport: { width: 780, height: 360 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'en-US', userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36' };
 const desktop = { viewport: { width: 960, height: 540 }, locale: 'en-US' };
 // GPU の名前が隠れる端末のふり（この環境の名前 SwiftShader は表にあり、最初から最軽量になる）
 const hideGpu = () => { const P = WebGL2RenderingContext.prototype, f = P.getParameter; P.getParameter = function (k) { return k === 37446 ? 'Hidden' : f.call(this, k); }; };
+// 決まった速さの端末のまね。cpu：命令 1 つの送り出し（ms）・draw：命令 1 つの GPU 側（ms）・mp：100 万画素（ms）・shade：影を調べる分（画素の時間に掛ける）・spike：1 回めの条件だけ遅い（ms）
+const emulate = s => {
+  const P = WebGL2RenderingContext.prototype, f = P.getParameter; P.getParameter = function (k) { return k === 37446 ? 'Hidden' : f.call(this, k); };
+  const real = performance.now.bind(performance), busy = () => window.skyQualityProbe?.state === 'busy'; let frozen = 0, add = 0, last = 0, draws = 0, spike = s.spike || 0;
+  performance.now = () => { let v; if (busy()) { frozen ||= real(); v = frozen + add; } else { frozen = add = 0; v = real(); } return last = Math.max(last, v); };
+  for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) P[k] = function () { if (busy()) { draws++; add += s.cpu; } };
+  P.readPixels = function () {
+    if (!busy()) return; const { scene, renderer } = __game.debug; let lit = false; if (renderer.shadowMap.enabled) scene.traverse(n => { lit ||= n.receiveShadow; });
+    const gpu = 1 + draws * s.draw + this.drawingBufferWidth * this.drawingBufferHeight / 1e6 * s.mp * (lit ? 1 + s.shade : 1), sent = draws * s.cpu; add += .5 + Math.max(0, gpu - sent);
+    window.__shots = (window.__shots || 0) + 1; if (window.__shots <= 6) add += spike; draws = 0;
+  };
+};
 (async () => {
   const server = await serve(+process.env.PORT || 23145), browser = await launch();
-  const open = async (device, { query = '&autoQuality=1', storage = {}, context: old = null, page: name = 'index.html', init = null } = {}) => {
+  const open = async (device, { query = '&autoQuality=1', storage = {}, context: old = null, page: name = 'index.html', init = null, arg } = {}) => {
     const context = old || await browser.newContext(device);
     if (!old) { await quiet(context); await context.addInitScript(storage => { try { if (!localStorage.getItem('gunrun-name')) { localStorage.setItem('gunrun-onboarding-v1', '{"phase":"complete","namePrompted":true}'); localStorage.setItem('gunrun-name', 'BOT'); for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v); } } catch {} }, storage); }
-    const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(240000); if (init) await page.addInitScript(init);
+    const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(240000); if (init) await page.addInitScript(init, arg);
     await page.goto(`${server.url}${name}?lang=en&entry=0&unlock=all&hookGuide=0${query}`); await page.waitForFunction(() => window.skyStartReadiness?.ready && document.body.dataset.skyGameExtensionsReady === 'true'); return { page, context, errors };
   };
   const state = page => page.evaluate(() => { const r = __game.debug.renderer, c = __game.debug.camera; return { probe: skyQualityProbe.state, log: skyQualityProbe.log, mode: skyRenderQuality.mode, budget: skyRenderQuality.budget, ratio: r.getPixelRatio(), shadows: r.shadowMap.enabled, buffer: [r.domElement.width, r.domElement.height], camera: c.position.toArray().map(v => Math.round(v * 100) / 100), saved: localStorage.getItem('gunrun-render-probe-v1') }; });
   const settle = page => page.waitForFunction(() => !['wait', 'busy'].includes(skyQualityProbe.state), null, { timeout: 200000 });
   try {
-    for (const [name, device, map] of [['スマホ・旧市街', phone, 'index.html'], ['スマホ・寺', phone, 'temple.html'], ['PC・旧市街', desktop, 'index.html']]) {
+    for (const [name, device, map] of [['スマホ・旧市街', phone, 'index.html'], ['スマホ・寺', phone, 'temple.html']]) {
       const a = await open(device, { page: map, init: hideGpu }); await settle(a.page); const s = await state(a.page); console.log(name, JSON.stringify(s));
       assert.equal(s.probe, 'done'); const area = device.viewport.width * device.viewport.height, saved = JSON.parse(s.saved); assert.equal(saved.mode, s.mode); assert.equal(saved.pixels, s.budget);
-      // ソフトウェア描画は塗りで詰まる：画素を減らす（スマホは 0.75〜1.5 倍の間・PC は影も消す）
-      assert.ok(s.budget > 0 && s.buffer[0] * s.buffer[1] <= s.budget * 1.02, '選んだ画素に収まっていない'); assert.ok(s.ratio >= (device === phone ? .75 : .5) - 1e-6 && s.ratio < (device === phone ? 1.5 : 1.0001)); if (device === desktop) { assert.equal(s.mode, 'light'); assert.equal(s.shadows, false); }
-      assert.ok(s.log.took > 0 && s.log.base[1] > s.log.small[1]); assert.ok(area > 0);
+      // ソフトウェア描画は塗りで詰まる：画素を減らす（0.75〜1.5 倍の間）。下げると決めたので、2 回測っている
+      assert.ok(s.budget > 0 && s.buffer[0] * s.buffer[1] <= s.budget * 1.02, '選んだ画素に収まっていない'); assert.ok(s.ratio >= .75 - 1e-6 && s.ratio < 1.5);
+      assert.ok(s.log.took > 0 && s.log.base[1] > s.log.small[1]); assert.ok(area > 0); assert.equal(s.log.n, 2);
       if (map === 'index.html') {
         // (4) そのまま始める：同じ細かさ・記録に載る
         await a.page.evaluate(() => { document.getElementById('bStart').click(); }); await a.page.waitForFunction(() => __game.mode === 'play'); await a.page.waitForTimeout(600);
@@ -35,6 +49,21 @@ const hideGpu = () => { const P = WebGL2RenderingContext.prototype, f = P.getPar
         const b = await open(device, { context: a.context, page: map, init: hideGpu }); await settle(b.page); const t = await state(b.page); assert.equal(t.probe, 'kept'); assert.deepEqual([t.mode, t.budget, t.ratio], [s.mode, s.budget, s.ratio]); assert.equal(await b.page.evaluate(() => skyQualityProbe.ms), 0); assert.deepEqual(b.errors, []); await b.page.close();
       }
       await a.context.close();
+    }
+    // (5) 決まった速さの端末
+    for (const [name, device, arg, mode, pixels, n] of [
+      ['影で詰まる PC', desktop, { cpu: .012, draw: .06, mp: 14, shade: .5 }, 'light', null, 2],
+      ['CPU で詰まる PC（影の命令も重い）', desktop, { cpu: .04, draw: .02, mp: 4, shade: .1 }, 'light', 0, 2],
+      ['速い PC', desktop, { cpu: .004, draw: .004, mp: 1, shade: .2 }, 'high', 0, 1],
+      ['CPU で詰まるスマホ', phone, { cpu: .06, draw: .03, mp: 6, shade: 0 }, 'phone', 0, 1],
+      ['塗りで詰まるスマホ', phone, { cpu: .01, draw: .02, mp: 40, shade: 0 }, 'phone', null, 2],
+      ['1 回だけ割り込まれたスマホ', phone, { cpu: .02, draw: .02, mp: 4, shade: 0, spike: 25 }, 'phone', 0, 2],
+    ]) {
+      const c = await open(device, { init: emulate, arg }); await settle(c.page); const s = await state(c.page); console.log(name, s.probe, s.mode, s.ratio, JSON.stringify(s.log)); assert.equal(s.probe, 'done'); assert.equal(s.mode, mode, name); assert.equal(s.log.n, n, name);
+      assert.equal(s.shadows, mode === 'high'); if (pixels === 0) { assert.equal(s.budget, 0, name); assert.equal(s.ratio, device === phone ? 1.5 : 1, name); }
+      if (name === '塗りで詰まるスマホ') assert.ok(s.ratio >= 1 && s.ratio < 1.5, s.ratio);
+      // 借りた物は戻っている：影を受ける印・影の設定・カメラ
+      const back = await c.page.evaluate(() => { let lit = 0; __game.debug.scene.traverse(n => { if (n.receiveShadow) lit++; }); return { lit, auto: __game.debug.renderer.shadowMap.autoUpdate }; }); assert.ok(back.lit > 100, back.lit); assert.deepEqual(c.errors, []); await c.context.close();
     }
     for (const [name, options] of [['本人が選んだ', { storage: { 'gunrun-render-quality-v1': 'high' } }], ['遊んで下げてある', { storage: { 'gunrun-render-auto-v1': 'light' } }], ['?probe=0', { query: '&autoQuality=1&probe=0' }], ['自動操作のブラウザ', { query: '' }]]) {
       const c = await open(phone, options); await c.page.waitForTimeout(6000); const s = await state(c.page); console.log(name, s.probe, s.mode, s.ratio); assert.ok(['kept', 'off', 'wait'].includes(s.probe)); assert.equal(s.saved, null); assert.equal(await c.page.evaluate(() => skyQualityProbe.ms), 0); await c.context.close();

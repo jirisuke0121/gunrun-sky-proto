@@ -227,4 +227,22 @@ test('integrated GPUs start lighter, a slow run steps down once per run, a manua
   }
   assert.equal(make({ gpu: 'Apple GPU', ua: 'iPad', touch: true, dpr: 2, saved: { 'gunrun-render-quality-v1': 'high' } }).q.mode, 'high', 'a chosen quality stays on an iPad');
   assert.equal(make({ gpu: 'Apple M1', ua: mac }).q.mode, 'high', 'a Mac is not an iPad');
+  // 12/24 (docs/DEVICE_FPS_2026-12-24.md): the step that only takes pixels away is for runs that waited for the GPU, not for ones busy with their own work.
+  const waits = { iv: 40, cpu: 18 }, busy = { iv: 40, cpu: 34 };
+  const cpuPc = make({ gpu: 'Intel(R) UHD Graphics 630' }); assert.equal(cpuPc.q.lower(busy), false); assert.equal(cpuPc.q.mode, 'light'); assert.equal(cpuPc.q.lower(waits), true); assert.equal(cpuPc.q.mode, 'performance');
+  assert.equal(make({ gpu: 'AMD Radeon(TM) Graphics' }).q.lower(busy), true, 'dropping shadows helps a busy CPU too');
+  const droid = make({ gpu: 'Mali-G52', touch: true, ua: 'Linux; Android 13', dpr: 2.6, size: [852, 393] }); assert.equal(droid.q.lower(busy), true); assert.equal(droid.q.pixelRatio(), 1); assert.equal(droid.q.lower(busy), false); assert.equal(droid.q.lower(waits), true); assert.equal(droid.q.pixelRatio(), .75);
+  // 12/24: what was measured on the home screen before the first run (quality-probe.js): lowers only, a pixel budget that holds at any window size, remembered for two weeks, never over a chosen quality.
+  const area = 852 * 393, phone = make({ gpu: 'Adreno', touch: true, ua: 'Linux; Android 13', dpr: 2, size: [852, 393] }); assert.equal(phone.q.probeWanted, true); assert.equal(phone.q.pixelRatio(), 2);
+  assert.equal(phone.q.tune({ mode: 'phone', pixels: area * 1.44 }), true); assert.ok(Math.abs(phone.q.pixelRatio() - 1.2) < 1e-3); assert.ok(Math.abs(phone.renderer.ratio - 1.2) < 1e-3, 'applied at once on the home screen'); assert.equal(phone.q.probeWanted, false);
+  const again = make({ gpu: 'Adreno', touch: true, ua: 'Linux; Android 13', dpr: 2, size: [852, 393], saved: Object.fromEntries(phone.values) }); assert.ok(Math.abs(again.q.pixelRatio() - 1.2) < 1e-3, 'remembered'); assert.equal(again.q.probeWanted, false); assert.equal(again.q.lower(waits), true); assert.equal(again.q.pixelRatio(), 1);
+  const old = { 'gunrun-render-probe-v1': JSON.stringify({ v: 1, at: Date.now() - 15 * 864e5, mode: 'light', pixels: 9e5 }) }; assert.equal(make({ saved: old }).q.probeWanted, true, 'measured again after two weeks'); assert.equal(make({ saved: old }).q.mode, 'high');
+  for (const bad of ['x', '{}', '{"v":1,"at":' + Date.now() + ',"mode":"nope","pixels":1}', '{"v":1,"at":' + Date.now() + ',"mode":"light"}']) assert.equal(make({ saved: { 'gunrun-render-probe-v1': bad } }).q.mode, 'high', bad);
+  const pc = make({ gpu: 'Hidden', size: [631, 355] }); pc.q.tune({ mode: 'light', pixels: 1280 * 600 }); assert.equal(pc.q.mode, 'light'); assert.equal(pc.renderer.shadowMap.enabled, false); assert.equal(pc.q.pixelRatio(), 1, 'a small window keeps its pixels');
+  assert.ok(make({ gpu: 'Hidden', size: [1920, 1080], saved: Object.fromEntries(pc.values) }).q.pixelRatio() < .62, 'the same budget in full screen');
+  const down = make({ gpu: 'Intel(R) HD Graphics 520' }); down.q.tune({ mode: 'high', pixels: 0 }); assert.equal(down.q.mode, 'performance', 'never raised above the name table');
+  const mid = make({ gpu: 'Hidden' }); mid.q.beginRound(); assert.equal(mid.q.tune({ mode: 'light', pixels: 1 }), false, 'never inside a run'); assert.equal(mid.q.probeWanted, false);
+  const chose = make({ gpu: 'Hidden', touch: true, ua: 'Linux; Android 13', dpr: 2, size: [852, 393] }); chose.q.tune({ mode: 'phone', pixels: area }); assert.equal(chose.q.pixelRatio(), 1); chose.q.select('phone'); assert.equal(chose.q.pixelRatio(), 2, 'a chosen quality is not capped'); assert.equal(chose.q.tune({ mode: 'light', pixels: 1 }), false);
+  const apple = make({ gpu: 'Apple GPU', touch: true, ua: 'iPhone', dpr: 3, size: [844, 390] }); assert.equal(apple.q.probeWanted, true, 'an iPhone is measured too'); apple.q.tune({ mode: 'phone', pixels: 844 * 390 * 1.96 }); assert.ok(Math.abs(apple.q.pixelRatio() - 1.4) < 1e-3); assert.equal(apple.q.lower(waits), false, 'but not stepped down after a run');
+  assert.equal(make({ gpu: 'Hidden', webdriver: true }).q.probeWanted, false);
 });

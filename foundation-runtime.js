@@ -66,7 +66,8 @@ function finishRound(reason) {
   if (window.skyRenderQuality?.automatic) {
     if (!value.excluded && value.monitor.shouldReduce && quality?.revision === value.revision) stepDown = true;
   } else if (!qualityChecked && !value.excluded && (value.quality === 'high' || value.quality === 'phone') && quality?.revision === value.revision) {
-    if (value.monitor.shouldReduce) suggestion = { revision: value.revision };
+    // 12/24：画素を減らしても速くならないと測れた端末（quality-probe.js。iPhone に多い）には勧めない
+    if (value.monitor.shouldReduce && !(quality.probed && !quality.budget)) suggestion = { revision: value.revision };
     else if (value.monitor.evaluated) markQualityChecked();
   }
   quality?.finishRound();

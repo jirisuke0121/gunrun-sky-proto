@@ -10,7 +10,7 @@ const point = (a,i) => [a.getX(i),a.getY(i),a.getZ(i)];
 // 12/24 (docs/DEVICE_FPS_2026-12-24.md): the three loops below ran once per vertex through Vector3 objects and accessor
 // calls. On slow CPUs they were about a tenth of the whole frame. They now work on the number arrays directly, in the
 // same order as three.js r160 (computeVertexNormals, applyMatrix4, applyQuaternion), so every result is bit-identical
-// (bench/human-aim-math.test.cjs, bench/human-aim-exact-browser.cjs).
+// (bench/human-aim-math.test.cjs compares them with three.js itself).
 export function vertexNormalsInto(index,position,normal){
   normal.fill(0);
   for(let d=0,n=index.length;d<n;d+=3){
