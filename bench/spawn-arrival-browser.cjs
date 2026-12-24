@@ -8,11 +8,13 @@ const {chromium}=require('playwright'),{spawn}=require('node:child_process');
 // old town's fixed start of automated browsers the gate hardly matters any more, so do not drop the temple.
 // ?campRush=0 (and the two rules like it): the camping counter (12/07) lifts far chasers off the map and drops them next to a runner who stands
 // for 15 s: a respawn born at 40.2 s was gone at 41.7 s and read as "never arrived". This check is about where respawns are placed.
+// 12/24: red about one time in four with "opening high-ground zombies arrive within 30 s" is a real fault, not noise: an opening zombie that comes
+// out on the gable of house #67 (about -19, 7.8, 6) cannot get off it (docs/RED_CHECKS_2026-12-24.md). Do not raise the 30 s or leave the roof out.
 // Usage: node bench/spawn-arrival-browser.cjs [dir] [port] [tag] [seeds]; ARRIVAL_ASSERT=0 only measures.
 const path=require('node:path');
 const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'18830',tag=process.argv[4]||'run',seeds=(process.argv[5]||'11,22,33,44,55,66,77,88').split(',').map(Number);
 (async()=>{
- const server=spawn('python3',['-m','http.server',port,'--bind','127.0.0.1'],{stdio:'ignore',cwd:dir});await new Promise(r=>setTimeout(r,1200));
+ const server=spawn('python3',['-m','http.server',port,'--bind','127.0.0.1'],{stdio:'ignore',cwd:dir});process.on('exit',()=>server.kill());await new Promise(r=>setTimeout(r,1200));
  const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const out=[];
  for(const map of (process.env.SPAWN_MAPS||'index.html,temple.html').split(','))for(const seedBase of seeds){
@@ -49,6 +51,7 @@ const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'1
   const mean=ts.reduce((a,b)=>a+b,0)/ts.length,p90=ts[Math.floor(ts.length*.9)],slow=ts.filter(x=>x>20).length;
   console.log(`${tag} ${map}: judged ${ts.length} | arrival mean ${mean.toFixed(1)}s p90 ${p90?.toFixed(1)}s max ${ts.at(-1)?.toFixed(1)}s | over 20 s: ${slow}`);
   const opening=rows.filter(r=>r.style==='opening').map(time).sort((a,b)=>a-b);
+  for(const r of rows)if(r.style==='opening'&&time(r)>30)console.log(`${tag} ${map}: late opening zombie, seed ${r.seed}, came out at ${r.from}: ${r.reached===null?'never arrived':r.reached+' s'}`);
   if(opening.length)console.log(`${tag} ${map}: opening high-ground zombies ${opening.length} | arrival median ${opening[Math.floor(opening.length/2)].toFixed(1)}s max ${opening.at(-1).toFixed(1)}s`);
   return{map,ts,mean,p90,slow,opening};
  });
