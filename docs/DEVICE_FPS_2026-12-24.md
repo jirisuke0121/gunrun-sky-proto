@@ -140,6 +140,7 @@ FROM runs WHERE received_at>:公開した時刻 AND json_extract(json,'$.diagnos
 ## 7. 回した検査（12/24）
 
 - `parkour-flow`（Running browser checks）は 3 回に 1 回ほど落ちる：変更前の `main` でも同じ乱数・同じ条件で落ちる（追手が降りた高さ 2.77 m、合格線 2.8 m）。
-- 単体 117 本：合格。足したブラウザ検査 5 本と `first-three`：合格。
+- 単体 118 本：合格（12/24 の「衝撃の音」を取り込んだ後）。足したブラウザ検査 5 本と `first-three`：合格。
 - ふだんの自動検査（58 本のワークフロー）：変更前から落ちている 2 本（`Home first paint`＝スペイン語のホームが縦に収まらない・`Player skills`）のほかは合格。`Night events`・`Rope swing`・`Real-device performance trace` は 1 回ずつ落ちて、回し直しで合格（告知どおりの割合が合格線の 1 本下・1.5 秒に 1 コマも描けなかった・検査用のサーバーが接続を切った。同じ落ち方は `main` にもある）。
 - どのワークフローにも入っていない 63 本：変更あり・なしの両方で回し、落ちた物は同じ（17 本。理由も同じ）：`auto-fire-ammo`・`controls-guide`・`fixed-camera`・`jump-keep`・`night-events-view`・`guided-intro-flow`・`first-visit-course`・`hang-next`・`gunfx-warm`・`guided-paused`・`hang-walls`・`run-feel`・`spawn-arrival`・`sniper`・`zombie-gaps`・`blast-feedback`・`fixed-input`。**検査が古いのか、ゲームが壊れているのかは、まだ分けていない**（`jump-keep` は「町の外へ落ちた」、`hang-walls` は取っ手の辺が 8 本のうち 6 本）。
+- `zombie-footing` は GitHub の機械で半分ほど落ちる：変更なし 6 回中 4 回・変更あり 6 回中 3 回、理由はどれも同じ 1 行（模型の画像 1 枚が読めなかった、というエラーを数えている）。追手の動きの判定は全部合格・手元では前後とも 3 回中 0 回。`boss-zombie` も回によって落ちる（12/16 より前から）。
