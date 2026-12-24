@@ -5,7 +5,7 @@ import { collectEnvironment } from './environment-profile.js?v=20261102-environm
 
 // Independent of result/ghost delivery. No requests or failures block gameplay.
 // 変更を公開したら日付を直す（12/21 まで 11/02 のままで、どの版の記録か分からなかった）。Y8 の zip は make_release_zip.py が「-y8-コミット」を付ける。
-const BUILD = '2026-12-24-old-checks';
+const BUILD = '2026-12-25-roof-exit';
 const endpoint = 'https://gunrun-runs.jirisuke0121.workers.dev/telemetry';
 const session = randomUUID();
 let game, publicGame, round = null, finished = null, starts = 0, errors = 0;

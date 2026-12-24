@@ -1,4 +1,4 @@
-import { traversalPoint } from './zombie-routing.js?v=20261224-fps-v6';
+import { traversalPoint } from './zombie-routing.js?v=20261225-roof-v1';
 
 // Recovery when the authored graph cannot reach a nearby standing target.
 // Every approach needs continuous floor; every flight uses a swept body and a
