@@ -25,7 +25,7 @@ Made by jirisuke0121. The in-game list (home screen → クレジット / Credit
 | `assets/sfx/voice/*` | See `assets/sfx/voice/CREDITS.md` (adds Breathing Tired by mikeask, Fantozzi's Footsteps, 100 CC0 metal and wood SFX by rubberduck, 50 RPG sound effects by Kenney, and other CC0 uploads) | CC0 |
 | `assets/music/determined-pursuit.m4a` (run music) | "Determined Pursuit (epic orchestra loop)" by Emma_MA, OpenGameArt.org (https://opengameart.org/content/determined-pursuit-epic-orchestra-loop), encoded from the WAV to AAC 96 kbps, otherwise unprocessed | CC0 |
 | `assets/temple/temple-night.m4a`, `temple-dawn.m4a`, `temple-water.m4a` (temple map ambience) | "Crickets Ambient Noise - loopable" by Wolfgang_ (https://opengameart.org/content/crickets-ambient-noise-loopable), "Forest Ambience" by TinyWorlds (https://opengameart.org/content/forest-ambience), "Sea and river wave sounds" (VistulaShort) by RandomMind (https://opengameart.org/content/sea-and-river-wave-sounds), OpenGameArt.org. Cut, crossfaded into loops, mono, level-matched, encoded to AAC 40 kbps (water: low-passed at 5 kHz) | CC0 |
-| `assets/sfx/easy-weapons/explosion_4.m4a` | Easy Weapons, Unity Asset Store | Unity Asset Store license — see "Open checks" |
+| `assets/sfx/impact/*` (window glass, barrel blast, shock item, hook; lossless masters in `pool/assets/sfx/impact/`) | See `assets/sfx/impact/CREDITS.md` (OpenGameArt.org packs by rubberduck, TinyWorlds, IgnasD, Spring Spring, EZduzziteh, BMacZero, bart and Joth), mixed by `tools/build_impact_sfx.py` | CC0 |
 | `assets/sfx/gunrun-headshot.mp3`, `assets/combat-feedback/*.m4a` | From the author's Unity project GunRun (`Resources/GunRunAudio`) | Origin to be confirmed — see "Open checks" |
 
 ## Images and font

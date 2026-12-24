@@ -3,7 +3,7 @@ import { installRunRecords } from './run-records.js?v=20261224-vault-v3';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
 import { createSwing } from './parkour-swing.js?v=20261210-dodge-nocatch-v1';
 import { installRanking } from './ranking.js?v=20261222-name-v1';
-import { createFlashbang } from './flashbang.js?v=20261220-skills-v1';
+import { createFlashbang } from './flashbang.js?v=20261224-impact-v1';
 import { installSkillDock } from './player-skills.js?v=20261113-viewport-v1';
 import { installPlayerClarity } from './player-clarity.js?v=20261222-feel-v1';
 import { installSkillReady } from './skill-ready.js?v=20261206-ready-v1';
@@ -870,7 +870,8 @@ if (window.T2?.GLTFLoader) {
     loops.zip.filter.frequency.setTargetAtTime(1100 + speed * 80, t, 0.1);
     loops.zip.osc.frequency.setTargetAtTime(55 + speed * 5, t, 0.1);
     const reel = c.hookT || 0;
-    loops.reel.amp.gain.setTargetAtTime(audible && state === 'hook' ? 0.12 : 0, t, 0.04);
+    const recordedHook = window.skyImpact?.hookState(audible && state === 'hook', audible); // launch, ratchet, release (impact-sfx.js)
+    loops.reel.amp.gain.setTargetAtTime(audible && state === 'hook' && !recordedHook ? 0.12 : 0, t, 0.04);
     loops.reel.filter.frequency.setTargetAtTime(700 + reel * 900, t, 0.08);
     loops.reel.osc.frequency.setTargetAtTime(100 + reel * 160, t, 0.08);
     // Background music: a low detuned drone with a slow heartbeat pulse. It is
@@ -893,8 +894,8 @@ if (window.T2?.GLTFLoader) {
     if (state !== prevState) {
       if (state === 'zip') { tone('square', 900, 0.1, 0.05); tone('triangle', 420, 0.16, 0.12, 260); audioStats.zip++; }
       if (prevState === 'zip') tone('triangle', 520, 0.12, 0.1, 300);
-      if (state === 'hook') { Mn(0.45, 1500, 1.4, 0.2, 'bandpass'); tone('triangle', 1400, 0.14, 0.07, 900); audioStats.hook++; }
-      if (prevState === 'hook') tone('square', 1600, 0.07, 0.04);
+      if (state === 'hook' && !recordedHook) { Mn(0.45, 1500, 1.4, 0.2, 'bandpass'); tone('triangle', 1400, 0.14, 0.07, 900); audioStats.hook++; }
+      if (prevState === 'hook' && !recordedHook) tone('square', 1600, 0.07, 0.04);
       if (state === 'ladder') rung = Math.floor((c.bob || 0) / 0.75);
       prevState = state;
     }
@@ -1578,31 +1579,9 @@ window.__skyGhost = window.skyReplay;
     document.body.dataset.skyGunSound = file;
     return true;
   };
-  // The explosion recording is downloaded only when an explosive weapon is
-  // selected. The shared synthesized bang remains the fallback while it loads.
-  let explosionBytes = null, explosionBuffer = null, explosionCtx = null;
-  const warmExplosionSound = () => {
-    if (!explosionBytes) explosionBytes = fetch('./assets/sfx/easy-weapons/explosion_4.m4a?v=20261221-aac96-v1')
-      .then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))
-      .catch(() => null);
-    if (!Ut.ctx || explosionCtx === Ut.ctx) return;
-    const ctx = Ut.ctx;
-    explosionCtx = ctx;
-    explosionBuffer = null;
-    explosionBytes.then((bytes) => bytes ? new Promise((ok, no) => ctx.decodeAudioData(bytes.slice(0), ok, no)) : null)
-      .then((buffer) => { if (explosionCtx === ctx) explosionBuffer = buffer; })
-      .catch(() => {});
-  };
-  const playExplosionSound = () => {
-    warmExplosionSound();
-    if (!Ut.ctx || !Ut.master || !explosionBuffer) return false;
-    const source = Ut.ctx.createBufferSource(), gain = Ut.ctx.createGain();
-    source.buffer = explosionBuffer;
-    gain.gain.value = 0.62;
-    source.connect(gain); gain.connect(Ut.master); source.start();
-    document.body.dataset.skyExplosionSound = 'explosion_4.m4a';
-    return true;
-  };
+  // Explosive weapons (not in the drops today) share the barrel's CC0 recording (impact-sfx.js, 2026-12-24; before that a Unity
+  // Asset Store clip). false = not loaded yet: the caller plays the synthesized bang.
+  const playExplosionSound = (point) => !!window.skyImpact?.blast(Math.hypot(point[0] - c.pos.x, point[1] - c.pos.y, point[2] - c.pos.z), true, point[0], point[2]);
   let beamSource = null, beamGain = null;
   const playBeamSound = () => {
     if (beamSource) return true;
@@ -1866,7 +1845,7 @@ window.__skyGhost = window.skyReplay;
   const unityExplosionFx = createUnityExplosionFx(Geom, ue, c);
   window.__skyBlastFx = (point, radius, direction = [0, 0, -1], weapon = '') => {
     unityExplosionFx.burst(point, radius, direction, weapon);
-    return playExplosionSound();
+    return playExplosionSound(point);
   };
   // The same soft fire, smoke and debris for the blast barrels, which play their own sound (blast-barrels.js).
   window.__skyBlastLook = (point, radius, size) => unityExplosionFx.burst(point, radius, [0, -1, 0], 'barrel', { size });
@@ -2123,7 +2102,6 @@ window.__skyGhost = window.skyReplay;
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (Ut.ctx) loadSamples(); // start fetching the recordings as soon as audio is unlocked
-    if ((U.weapon | 0) >= 9) warmExplosionSound();
     if (window.__hold) return; // paused with the game
     fxStep(dt);
   };

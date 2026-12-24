@@ -52,13 +52,31 @@
     mark(PAD.maxX - PAD.minX, .08, (PAD.minX + PAD.maxX) / 2, PAD.minZ + .1); mark(PAD.maxX - PAD.minX, .08, (PAD.minX + PAD.maxX) / 2, PAD.maxZ - .1);
     mark(.14, PAD.maxZ - PAD.minZ, PAD.maxX - .1, zc);
     for (const x of [-20, -19.1, -18.2]) for (const side of [-1, 1]) { const s = mark(.6, .09, x, zc + side * .2); s.rotation.y = side * .62; }
-    // 破片（使い回し）。
-    // 2026-11-24: 18 thick blocks -> 40 thin pointed shards in two tones (some catch the light), and jagged glass left in the frame.
+    // 破片。12/24：1 つのメッシュ（前は 1 枚ずつ 40 個で、割れると描画命令が 80 増えていた）。床で 1 回跳ねて寝て、数秒残ってから縮んで消える
+    //   （前は床に触れた瞬間に消えていた）。先のとがった薄い三角形を 2 色（3 枚に 1 枚は光る）。
     const { BufferGeometry, Float32Attribute } = game.Geom;
-    const shardMat = new Basic({ color: 0xcfeaff, transparent: true, opacity: .72, depthWrite: false, side: 2 }), glintMat = new Basic({ color: 0xffffff, transparent: true, opacity: .95, depthWrite: false, side: 2 });
-    const triangle = (a, b, c2) => { const g = new BufferGeometry(); g.setAttribute('position', new Float32Attribute(new Float32Array([0, -a, -b, 0, a, -b * .3, 0, -a * .2, c2]), 3)); return g; };
-    const shapes = [triangle(.07, .05, .16), triangle(.11, .07, .24), triangle(.05, .09, .12), triangle(.14, .05, .30)];
-    const shards = Array.from({ length: 40 }, (_, i) => { const m = new Mesh(shapes[i % 4], i % 3 === 0 ? glintMat : shardMat); m.visible = false; m.frustumCulled = false; group.add(m); return { m, v: [0, 0, 0], spin: 0 }; });
+    const shardMat = new Basic({ color: 0xcfeaff, transparent: true, opacity: .72, depthWrite: false, side: 2 }); shardMat.forceSinglePass = true;
+    const SHARDS = 40, REST = 5, FADE = .6;                // 枚数・床に残る秒・消える秒
+    const SHAPES = [[.07, .05, .16], [.11, .07, .24], [.05, .09, .12], [.14, .05, .30]].map(([a, b, d]) => [[-a, -b], [a, -b * .3], [-a * .2, d]]);
+    const flyMat = new Basic({ color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false, side: 2 }); flyMat.forceSinglePass = true;
+    const shardPos = new Float32Array(SHARDS * 9), shardCol = new Float32Array(SHARDS * 12), shardGeo = new BufferGeometry();
+    for (let k = 0; k < SHARDS * 3; k++) shardCol.set((k / 3 | 0) % 3 === 0 ? [.94, .98, 1, .7] : [.55, .78, .95, .46], k * 4);
+    shardGeo.setAttribute('position', new Float32Attribute(shardPos, 3)); shardGeo.setAttribute('color', new Float32Attribute(shardCol, 4));
+    const shardMesh = new Mesh(shardGeo, flyMat); shardMesh.name = 'Window shards'; shardMesh.visible = false; shardMesh.frustumCulled = false; group.add(shardMesh);
+    const shards = Array.from({ length: SHARDS }, () => ({ p: [0, 0, 0], v: [0, 0, 0], r: [0, 0, 0], spin: 0, size: 1, flat: 0, yaw: 0, floor: null, bounced: false, gone: true }));
+    // 三角形の 3 点（立っている向き＝飛んでいる間は回る／寝た向き＝床の上）を、寝かせる割合 flat で混ぜる。
+    function drawShard(i) {
+      const s = shards[i], shape = SHAPES[i % 4], at = i * 9;
+      if (s.gone) { shardPos.fill(0, at, at + 9); return; }
+      const [cx, sx, cy, sy, cz, sz] = [Math.cos(s.r[0]), Math.sin(s.r[0]), Math.cos(s.r[1]), Math.sin(s.r[1]), Math.cos(s.r[2]), Math.sin(s.r[2])], ca = Math.cos(s.yaw), sa = Math.sin(s.yaw), f = s.flat;
+      for (let k = 0; k < 3; k++) {
+        const a = shape[k][0] * s.size, b = shape[k][1] * s.size;
+        let y = a * cx - b * sx, q = a * sx + b * cx, x = q * sy; q *= cy; const x2 = x * cz - y * sz; y = x * sz + y * cz; x = x2;
+        shardPos[at + k * 3] = s.p[0] + x * (1 - f) + (a * ca - b * sa) * f;
+        shardPos[at + k * 3 + 1] = s.p[1] + y * (1 - f) + .012 * f;
+        shardPos[at + k * 3 + 2] = s.p[2] + q * (1 - f) + (a * sa + b * ca) * f;
+      }
+    }
     // What stays in the frame after the break: teeth of glass along the four edges (one mesh).
     const teeth = (() => { const at = [];
       const across = (y, z, dy, dz, wide) => at.push(0, y, z - wide, 0, y, z + wide, 0, y + dy, z + dz);     // on the top and bottom edges
@@ -70,28 +88,54 @@
 
     let broken = false, flying = 0, prevX = null, lastT = 0, diveT = 0;
     const playing = () => game.modeRef() === 'play' && !game.z.over;
-    function restore() { broken = false; flying = 0; diveT = 0; pane.visible = true; teeth.visible = false; for (const s of streaks) s.visible = true; for (const s of shards) s.m.visible = false; }
+    function restore() { broken = false; flying = 0; diveT = 0; pane.visible = true; teeth.visible = false; shardMesh.visible = false; for (const s of streaks) s.visible = true; for (const s of shards) s.gone = true; }
+    // 下に床があるか（屋内の通路 4 m・路地 0 m）と、通路の両側の壁。破片が壁の中・床の下へ行かないように、当たりのデータで見る。
+    const ray = (x, y, z, dx, dy, dz, far) => { try { return game.raycast?.(x, y, z, dx, dy, dz, far)?.t ?? null; } catch { return null; } };
+    let side = [PANE.minZ, PANE.maxZ];
     function smash(dir, y, z, speed, dive) {
-      broken = true; flying = 1.3; pane.visible = false; teeth.visible = true; for (const s of streaks) s.visible = false;
+      broken = true; flying = REST + FADE + 2; pane.visible = false; teeth.visible = true; shardMesh.visible = true; for (const s of streaks) s.visible = false;
+      const wall = dz => Math.min(...[1.6, 3.6, 6].map(d => ray(PANE.x + dir * d, yc, zc, 0, 0, dz, 6) ?? 6)) - .12;   // 通路は奥（x −11 から）で細くなる：一番細い所に合わせる
+      side = [zc - wall(-1), zc + wall(1)];
       shards.forEach((s, i) => {
         // From around the body outward: the nearest pieces go with the runner, the outer ones burst sideways.
         const a = i * 2.399, r = .12 + .85 * ((i * 5) % 9) / 8;
-        s.m.position.set(PANE.x, Math.min(PANE.maxY - .05, Math.max(PANE.minY + .05, y + .9 + Math.sin(a) * r)), Math.min(PANE.maxZ - .05, Math.max(PANE.minZ + .05, z + Math.cos(a) * r * .8)));
+        s.p = [PANE.x + dir * .02, Math.min(PANE.maxY - .05, Math.max(PANE.minY + .05, y + .9 + Math.sin(a) * r)), Math.min(PANE.maxZ - .05, Math.max(PANE.minZ + .05, z + Math.cos(a) * r * .8))];
         s.v = [dir * (1.2 + speed * (.3 + .75 * ((i * 3) % 7) / 6)), .6 + 3.2 * ((i * 7) % 8) / 7 + Math.sin(a) * 1.2, Math.cos(a) * (1.2 + 2.6 * ((i * 11) % 5) / 4)];
-        s.spin = 5 + i % 7 * 3; s.m.rotation.set(a, a * 1.7, a * .6); s.m.scale.setScalar(.8 + ((i * 13) % 6) / 5 * 1.1); s.m.visible = true;
+        s.spin = 5 + i % 7 * 3; s.r = [a, a * 1.7, a * .6]; s.size = .6 + ((i * 13) % 6) / 5 * .9; s.yaw = a * 2.3; s.flat = 0; s.floor = null; s.bounced = false; s.rest = 0; s.gone = false;
       });
-      game.Mn?.(.22, 5200, 1.1, .3, 'highpass'); game.Mn?.(.12, 2300, 3, .12, 'bandpass'); // 合成の割れる音
+      window.skyImpact?.glass() || (game.Mn?.(.22, 5200, 1.1, .3, 'highpass'), game.Mn?.(.12, 2300, 3, .12, 'bandpass')); // 録音（impact-sfx.js）。読み込み前は合成の割れる音
       c.shake = Math.max(c.shake || 0, dive ? .3 : .12);
       stats.windowBreaks = (stats.windowBreaks || 0) + 1;
       if (dive) stats.windowDives = (stats.windowDives || 0) + 1;
     }
+    function stepShards(dt) {
+      flying -= dt; let left = 0;
+      for (let i = 0; i < SHARDS; i++) {
+        const s = shards[i]; if (s.gone) continue;
+        if (s.rest > 0) {                                  // 床の上：寝て、滑りが止まり、REST 秒で縮んで消える
+          s.rest += dt; s.flat = Math.min(1, s.flat + dt * 9); const drag = Math.exp(-dt * 7); s.v[0] *= drag; s.v[2] *= drag;
+          s.p[0] += s.v[0] * dt; s.p[2] = Math.min(side[1], Math.max(side[0], s.p[2] + s.v[2] * dt));
+          const life = REST - (i * 7 % 10) * .12;
+          if (s.rest > life) { s.size *= Math.exp(-dt * 6 / FADE); if (s.rest > life + FADE) s.gone = true; }
+        } else {
+          s.v[1] -= U.gravity * dt; for (let k = 0; k < 3; k++) s.p[k] += s.v[k] * dt; s.r[0] += s.spin * dt; s.r[2] += s.spin * .7 * dt;
+          const inWall = s.p[0] > WINDOW.minX - .06 && s.p[0] < WINDOW.maxX + .02, lo = inWall ? PANE.minZ + .03 : side[0], hi = inWall ? PANE.maxZ - .03 : side[1]; // 壁の厚みの中では窓の幅まで
+          if (s.p[2] < lo || s.p[2] > hi) { s.p[2] = Math.min(hi, Math.max(lo, s.p[2])); s.v[2] *= -.3; }
+          if (s.floor === null && s.v[1] < 0) { const t = ray(s.p[0], s.p[1], s.p[2], 0, -1, 0, 12); s.floor = t === null ? -99 : s.p[1] - t; }
+          if (s.v[1] < 0 && s.p[1] <= s.floor) {
+            s.p[1] = s.floor;
+            if (!s.bounced && s.v[1] < -2) { s.bounced = true; s.v[1] *= -.26; s.v[0] *= .5; s.v[2] *= .5; s.floor = null; } else { s.rest = dt; s.v[1] = 0; }
+          } else if (s.p[1] < -8) s.gone = true;
+        }
+        drawShard(i); if (!s.gone) left++;
+      }
+      shardGeo.attributes.position.needsUpdate = true;
+      if (!left || flying <= 0) { flying = 0; shardMesh.visible = false; }
+    }
     function step(dt) {
       if (game.z.t < lastT - .5 || (broken && !playing() && game.modeRef() !== 'pause')) restore(); // 試合のやり直し
       lastT = game.z.t;
-      if (flying > 0) {
-        flying -= dt;
-        for (const s of shards) { if (!s.m.visible) continue; s.v[1] -= U.gravity * dt; s.m.position.x += s.v[0] * dt; s.m.position.y += s.v[1] * dt; s.m.position.z += s.v[2] * dt; s.m.rotation.x += s.spin * dt; s.m.rotation.z += s.spin * .7 * dt; if (flying <= 0 || s.m.position.y < 3.9) s.m.visible = false; }
-      }
+      if (flying > 0) stepShards(dt);
       const p = c.pos;
       // The dive pose (human-view.js, drawn only): from the jump at the pane until just after going through it.
       const toward = playing() && !broken && !c.onGround && c.vel.x > 3 && p.x > PANE.x - 3.4 && p.x < PANE.x + .2 && p.z > PANE.minZ - .2 && p.z < PANE.maxZ + .2 && p.y > PANE.minY - 1.3 && p.y < PANE.maxY;
@@ -120,6 +164,6 @@
       if (tuck < .04) return null;
       return { clip: 'tuck', tuck: .55 + .4 * tuck, pitch: .2 + .45 * tuck, drop: .15 * tuck, yaw: Math.atan2(c.vel.x, c.vel.z) };
     }
-    Object.assign(window.skyWindowDive, { step, restore, pose, broken: () => broken, diving: () => POSE ? !!pose() : diveT > 0, group });
+    Object.assign(window.skyWindowDive, { step, restore, pose, broken: () => broken, diving: () => POSE ? !!pose() : diveT > 0, group, shards });
   });
 })();

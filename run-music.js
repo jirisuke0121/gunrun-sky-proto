@@ -183,7 +183,7 @@
     // Level: the track's own RMS is about 0.18 (-15 dBFS); x0.2 puts it near the synthesized music's 0.035 (measured,
     // bench/run-music-browser.cjs) before the master volume, under a handgun shot.
     const TRACK_LEVEL = .27;   // the opening bars are quieter than the average: .27 measured 0.026 rms while running (synth: 0.03)
-    const track = { buffer: null, loading: false, failed: false, node: null, src: null, startAt: 0, offset: 0, breathUntil: 0, plays: 0 };
+    const track = { buffer: null, loading: false, failed: false, node: null, src: null, startAt: 0, offset: 0, breathUntil: 0, dip: 0, dipUntil: 0, plays: 0 };
     function loadTrack(ctx) {
       if (track.loading || track.buffer || track.failed) return;
       if (typeof fetch !== 'function' || !ctx.decodeAudioData) { track.failed = true; trackMode = false; return; }
@@ -224,7 +224,8 @@
         trackStart(ctx, t);
       }
       const breath = t < track.breathUntil;
-      track.node.gain.gain.setTargetAtTime(TRACK_LEVEL * (1 - .35 * threat) * (breath ? .55 : 1), t, breath ? .12 : .35);
+      const dip = t < track.dipUntil;   // a blast or the shock item (impact-sfx.js)
+      track.node.gain.gain.setTargetAtTime(TRACK_LEVEL * (1 - .35 * threat) * (breath ? .55 : 1) * (dip ? 1 - track.dip : 1), t, dip ? .03 : breath ? .12 : .35);
       // standing still: a little muffled; running: open. A shaken-off chase: a short muffled breath.
       track.node.lp.frequency.setTargetAtTime(breath ? 650 : 2600 + 17400 * Math.max(run, rush), t, breath ? .08 : .5);
     }
@@ -269,6 +270,14 @@
         if (!running) return;
         stats.releases++;
         if (trackMode) { if (Ut?.ctx) track.breathUntil = Ut.ctx.currentTime + 1.6; } else wantBreak = true;
+      },
+      // Steps back for a moment under a loud impact: depth 0-1 (.75 = down to a quarter), hold in seconds. A bigger dip wins.
+      duck(depth, hold) {
+        if (!trackMode || !running || !track.node || !Ut?.ctx) return false;
+        const t = Ut.ctx.currentTime;
+        track.dip = t < track.dipUntil ? Math.max(track.dip, depth) : depth; track.dipUntil = Math.max(track.dipUntil, t + hold);
+        track.node.gain.gain.setTargetAtTime(track.node.gain.gain.value * (1 - depth), t, .015);
+        return true;
       },
       get mode() { return trackMode ? 'track' : 'synth'; },
       get track() { return { loaded: !!track.buffer, failed: track.failed, playing: !!track.src, plays: track.plays, duration: track.buffer?.duration || 0,
