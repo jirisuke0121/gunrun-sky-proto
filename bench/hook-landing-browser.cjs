@@ -31,6 +31,7 @@ const out = 'browser-evidence/hook-landing';
       await page.locator('#bStart').click();
       const result=await page.evaluate(({touch})=>{
         const g=__game,s=__skyInternals,c=g.P,dt=1/120,rows=[],fixtures=[];
+        if(window.skyGapAuto)skyGapAuto.enabled=false;   // 着いた後の 0.5 秒に、走るだけの跳びで次の床へ跳ぶと、「着いた所に残る」を測れない（12/25）
         g.S.sendLog=false;g.GAME.spawnT=g.GAME.surgeT=1e9;
         g.SCR.off=g.PACE.off=g.MARK.off=true;
         for(const z of [...g.zombies]){s.ue.remove(z.m.root);if(z.pool)s.ue.remove(z.pool);}

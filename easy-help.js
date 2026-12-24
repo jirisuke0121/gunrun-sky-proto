@@ -11,7 +11,7 @@
     refresh: .5, horizon: 6.5, zombie: 11, margin: .5, walk: 5.2, gap: 3.2, rise: 1.9, fall: 3.4, show: 13,   // 道
     hold: 12, holdRun: 10, holdStep: .5 });
   const ALL = ['glow', 'keep', 'hold', 'keep60'], DEFAULT = ['glow', 'keep'];   // keep は 12/23 に本人の判断で既定（版は上げない）。hold は ?help=all の試作のまま
-  //   keep60（12/24、docs/GAP_LEAP_2026-12-24.md の 8 章 STEP 4。本人の決め）：keep をノーマルにも、60 秒を越えるまで（光る道と同じ人）。既定は切。?help=glow,keep,keep60 か ?gapAuto=1 で入る
+  //   keep60（12/24、docs/GAP_LEAP_2026-12-24.md の 8 章 STEP 4。本人の決め）：keep をノーマルにも、60 秒を越えるまで（光る道と同じ人）。12/25 から、走るだけの跳びと一緒に既定（?gapAuto=0 で前。?help= を書いたときは、書いた名前だけ）
   const asked = new URLSearchParams(location.search).get('help');
   const names = asked === null ? [...DEFAULT] : asked === 'all' ? ALL.filter(n => n !== 'keep60') : asked.split(',').filter(n => ALL.includes(n));
   if (root.SKY_VAULT?.auto && asked === null) names.push('keep60');
@@ -33,7 +33,8 @@
     for (const b of root.skySwing?.course?.bars || []) { const w = b.width / 2, sx = -b.direction[1], sz = b.direction[0]; lines.push({ a: [b.at[0] - sx * w, b.at[1], b.at[2] - sz * w], b: [b.at[0] + sx * w, b.at[1], b.at[2] + sz * w], r: .9, lo: .6, hi: 2.4, dir: b.direction, mid: b.at, half: w + .4 }); }   // 本編（parkour-swing.js）と同じ：手が届くのは、棒の前後 0.9 m・棒の端から横へ 0.45 m まで（12/24 までは 1.1 m 外でも「つかまれる」と数えて、そのまま落ちていた）
     for (const z of G()?.ZIPS || []) lines.push({ a: z.a, b: z.a, r: 2.3, lo: .8, hi: 3.4, soon: .6 });   // 本編と同じ：乗れるのは始点のそばだけ・ジャンプを押してから 0.6 秒の間だけ（12/24 までは綱の途中でも「つかまれる」と数えて、そのまま落ちていた）
     for (const n of Object.values(root.skyRopeStations?.nodes || {})) { const s = n.s; lines.push({ a: [s.px, s.py, s.pz], b: [s.px, s.py, s.pz], r: 1.8, lo: 1.5, hi: 9 }); }
-    for (const route of [].concat(root.SKY_HANG_ROUTES || [])) for (const h of route.holds || []) if (h.a && h.b) lines.push({ a: [h.a[0], h.y, h.a[h.a.length - 1]], b: [h.b[0], h.y, h.b[h.b.length - 1]], r: 1.3, lo: .8, hi: 2.6 });
+    // 壁の取っ手（窓台・軒）は grabs の中で、本編（ledge-hang.js の findGrab）にそのまま聞く。12/25 までは SKY_HANG_ROUTES の holds を見ていたが、その欄は無い＝
+    // 取っ手を 1 本も数えておらず、荷揚げ台から窓台へ跳ぶと「町の外へ落ちる」と読んで手前に降ろしていた。
     return lines;
   }
   const FACES = [{ x: 1, z: 0 }, { x: -1, z: 0 }, { x: 0, z: 1 }, { x: 0, z: -1 }];
@@ -51,6 +52,7 @@
   // air＝跳んでからの秒数・pressing＝移動の入力を入れている（壁走りは、入れていないと始まらない。12/24 までは入力なしでも「助かる」と数えて、そのまま落ちていた）
   function grabs(x, y, z, vx, vz, vy = 0, pressing = true, air = 0) {
     if (vy < -1 && ledge(x, y, z)) return grabbed('ledge');
+    const hang = root.skyLedgeHang; if (hang?.holds?.length && hang.findGrab) { const yaw = I().c.yaw; if (hang.findGrab(hang.holds, { x, y, z }, { x: vx, z: vz }, { x: -Math.sin(yaw), z: -Math.cos(yaw) })) return grabbed('hold'); }
     const speed = Math.hypot(vx, vz) || 1;
     for (const l of grabLines()) { if (l.soon && air > l.soon || l.dir && (Math.abs(vx * l.dir[0] + vz * l.dir[1]) < speed * .6 || Math.abs((z - l.mid[2]) * l.dir[0] - (x - l.mid[0]) * l.dir[1]) > l.half)) continue; const [d, h] = near2(x, z, l.a, l.b); if (d < l.r && h - y > l.lo && h - y < l.hi) return grabbed('line'); }
     const can = root.__skyCanWallRunOnFace, v = Math.hypot(vx, vz); if (!can || v < 3.5 || !pressing || vy < -7) return false;

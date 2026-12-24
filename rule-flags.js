@@ -14,7 +14,8 @@
     // 行き先・言語・開発用タブ
     'lang', 'go', 'mapGo', 'dev', 'unlock', // unlock: difficulty-unlock.js（all＝全部開く・reset＝消す。選べる難易度だけ）
     // 音
-    'bgm', 'snd', 'snd_debug', 'speedSfx', 'impactSfx', 'slowSfx', 'srSfx', 'heliSfx', 'planeHum', 'waterSfx',
+    'bgm', 'snd', 'snd_debug', 'speedSfx', 'impactSfx', 'nearVoice', // nearVoice: 12/25 近づく声の試作（near-voice-sfx.js）
+    'slowSfx', 'srSfx', 'heliSfx', 'planeHum', 'waterSfx',
     // 空・光・遠景・塗り（当たりは同じ）
     'world',   // 12/23 旧市街の景色のおまけ（scenery-option.js・town-worlds.js、docs/TOWN_WORLDS_2026-12-23.md。色・塗り・遠景・壁の飾りだけ）
     'farLands', 'farClouds', 'moon', // 12/24 旧市街の外の景色の作り直し（far-lands.js、docs/FAR_LANDS_2026-12-24.md）
@@ -65,7 +66,7 @@
     'firstGift',   // 12/23 最初の 1 回でスキルを 1 つ渡す（first-gift.js、docs/FIRST_THREE_2026-12-23.md）
     'gapTurn', 'gapEarly',  // 12/24 決め技の向きの許し・早めの押しの持ち越し（flow-vault.js、設計書 21 章）
     'gapWish',  // 12/25 決め技は、曲がる前の向きへ飛ばず、倒している方へ（flow-vault.js、設計書 23 章）
-    'gapAuto',   // 12/24 走るだけの跳び（gap-auto.js、docs/GAP_LEAP_2026-12-24.md）
+    'gapAuto',   // 12/24 走るだけの跳び（12/25 から既定。gap-auto.js、docs/GAP_LEAP_2026-12-24.md）
     'gapTrick',  // 12/24 跳び移りの決め技（gap-trick.js、docs/GAP_TRICK_2026-12-24.md）
     'vault',  // 12/24 乗り越えの技の試作（タイミングよく押すと跳び箱・飛び込み前転・前宙。flow-vault.js、docs/FLOW_VAULT_2026-12-24.md）
     'help',   // 12/23 イージーの補助（easy-help.js、docs/EASY_HELP_2026-12-23.md）

@@ -11,7 +11,7 @@ const server=http.createServer(async(req,res)=>{try{const name=path.resolve(root
 async function open(browser,base,query=''){const ctx=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,locale:'ja-JP'});await ctx.addInitScript(()=>{window.__hold=true});const errors=[];
  await ctx.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0,"ok":true}'}));
  const p=await ctx.newPage();p.setDefaultTimeout(120000);p.on('pageerror',e=>errors.push(e.message));
- await p.goto(base+`index.html?camera=after&lang=ja&controlpick=0&hookGuide=0&dev=1${query}`);
+ await p.goto(base+`index.html?camera=after&lang=ja&controlpick=0&hookGuide=0&dev=1&gapAuto=0${query}`);
  await p.waitForFunction(()=>window.skyStartReadiness?.ready&&document.body.dataset.skyHumanLoaded==='true');await p.locator('#bStart').tap();return{ctx,p,errors};}
 const launch=()=>chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--enable-unsafe-swiftshader']});
 const PRESS=[.5,.25,.05],EVERY=Number(process.env.LANDING_EVERY||2);

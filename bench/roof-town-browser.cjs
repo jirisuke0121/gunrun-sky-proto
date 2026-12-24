@@ -14,7 +14,7 @@ const QUIET = () => { const I = __skyInternals; for (const z of I.Jt) { z.dead =
   const a = await open({ page: 'index.html', query: '&roofs=0' }), base = await a.page.evaluate(() => [__game.solids.length, __game.NAV.nodes.length, SKY_ROOF_TOWN.built]); await a.close();
   // gapTrick=0：見るのは「ふつうのジャンプで屋根をつなげるか」。この走者は決めた点を順に踏むので、決め技が点を 1 つ飛び越えると、後ろの点へ引き返して石段から外れる
   // （人は引き返さない。通り過ぎた点へ戻らない走者では、決め技あり・なしで同じ数だけ通る。docs/GAP_TRICK_2026-12-24.md の 23 章）
-  const b = await open({ page: 'index.html', query: '&roofs=1&gapTrick=0' });
+  const b = await open({ page: 'index.html', query: '&roofs=1&gapTrick=0&gapAuto=0' });   // 屋根の形を測る：縁で自分で押す走者なので、走るだけの跳びと、一緒に入る落下の守り（keep60）は切る（12/25）
   try {
     const now = await b.page.evaluate(() => [__game.solids.length, __game.NAV.nodes.length, SKY_ROOF_TOWN.built]); console.log('箱・点・屋根', JSON.stringify(base), '→', JSON.stringify(now)); assert.equal(base[2], 0); assert.equal(now[2], 7);
     const d = await open({ page: 'index.html' }); assert.equal(await d.page.evaluate(() => SKY_ROOF_TOWN.built), 2, '既定は町の家 2 軒だけ'); await d.close();

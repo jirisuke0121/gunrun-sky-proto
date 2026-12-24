@@ -1,0 +1,3 @@
+1331 Chạm Nhảy ở bậc cao; khoảng trống thì cứ chạy qua
+1332 Nhấn Space ở bậc cao; khoảng trống thì cứ chạy qua
+1333 Rơi sẽ mất mạng. Khoảng trống vừa tầm thì chỉ cần chạy là nhảy qua.

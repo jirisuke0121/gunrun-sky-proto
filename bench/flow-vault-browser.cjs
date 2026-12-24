@@ -20,14 +20,15 @@ const go = (page, spot, opt = {}) => page.evaluate(([s, o]) => {
 }, [spot, opt]);
 (async () => {
   { // 切
-    const { page, errors, close } = await open({ page: 'index.html', port: 8896, difficulty: 'normal', query: '&paraglider=0&vault=0' }); await page.addScriptTag({ path: runner });
+    const { page, errors, close } = await open({ page: 'index.html', port: 8896, difficulty: 'normal', query: '&paraglider=0&vault=0&gapAuto=0' }); await page.addScriptTag({ path: runner });
     const off = await page.evaluate(() => ({ on: SKY_VAULT.on, mod: !!window.skyFlowVault, tips: skyTips.ORDER.length, ruled: skyRuleFlags.inSearch('?vault=1'), task: skySkillCore.TASKS.some(t => t.id === 'leap2') }));
     assert.equal(off.on, false); assert.equal(off.mod, false, '切では読み込んでも動かない'); assert.equal(off.tips, 10); assert.deepEqual(off.ruled, ['vault'], '?vault= は遊びの決まり（順位から外れる）');
     const r = await go(page, spots.dive, { draw: true }); assert.ok(!r.clips.some(k => /leap/i.test(k)), '切では技の姿勢が出ない ' + r.clips); assert.ok(r.end[1] > 9.9, '今までどおり登れる ' + r.end);
     assert.deepEqual(errors.filter(noise), []); await close();
   }
   { // 入：旧市街
-    const { page, errors, close } = await open({ page: 'index.html', port: 8897, difficulty: 'normal', query: '&paraglider=0&vault=1' }); await page.addScriptTag({ path: runner });
+    // gapAuto=0：台に上がった後、その先の縁で走るだけの跳び（gap-auto.js）が出ると、「登った高さ」「余韻の長さ」を測れない（12/25）
+    const { page, errors, close } = await open({ page: 'index.html', port: 8897, difficulty: 'normal', query: '&paraglider=0&vault=1&gapAuto=0' }); await page.addScriptTag({ path: runner });
     for (const [name, kind] of [['parapet', 'over'], ['over', 'over'], ['dive', 'dive'], ['trench', 'dive'], ['flip', 'flip']]) {
       const r = await go(page, spots[name], { draw: true }); assert.equal(r[kind], 1, `${name}：${kind} が出る ${JSON.stringify(r)}`);
       assert.ok(Math.abs(r.exit - 7.5) < .15, `${name}：出る速さ ${r.exit}`); if (name !== 'over') /* この先に DASH の輪がある */ assert.ok(r.after < 6.1, `${name}：0.7 秒後には走りの速さへ戻る ${r.after}`); assert.equal(r.bad, 0, name + '：壁に入らない'); assert.equal(r.falls, 0);
@@ -67,7 +68,7 @@ const go = (page, spot, opt = {}) => page.evaluate(([s, o]) => {
     assert.deepEqual(errors.filter(noise), []); await close();
   }
   { // 入：寺（人だけつかめない縁では出ない）
-    const { page, errors, close } = await open({ page: 'temple.html', port: 8898, difficulty: 'normal', query: '&paraglider=0&vault=1' });
+    const { page, errors, close } = await open({ page: 'temple.html', port: 8898, difficulty: 'normal', query: '&paraglider=0&vault=1&gapAuto=0' });
     const r = await page.evaluate(() => { const F = skyFlowVault, N = __game.NAV.nodes; let plans = 0, over = 0, max = 0; for (let id = 0; id < N.length; id += 3) for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2, n = N[id], p = F.plan(F.world, { x: n.x, y: n.y, z: n.z }, { x: Math.sin(a), z: Math.cos(a) }, 6); if (p.why) continue; plans++; max = Math.max(max, p.y - n.y); } return { plans, max, grab: typeof window.skyNoGrab }; });
     assert.ok(r.plans > 40, '寺でも出る所がある ' + JSON.stringify(r)); assert.ok(r.max <= 3.25, '3.25 m より上へは上がらない ' + r.max); assert.equal(r.grab, 'function');
     assert.deepEqual(errors.filter(noise), []); await close();

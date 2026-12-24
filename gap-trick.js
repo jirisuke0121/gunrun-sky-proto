@@ -113,8 +113,16 @@ export function runArc(D, dy, v, jumpVel = 7.2, vyMin = GAP_RUN.vyMin) {
 }
 const runTurn = (h, deg) => { const a = deg * Math.PI / 180, k = Math.cos(a), s = Math.sin(a); return { x: h.x * k - h.z * s, z: h.x * s + h.z * k }; };
 // 縁までの距離（m）。look の内に床の切れ目が無ければ null。world.ground：体が乗れる面（建物の壁の上も）が lo〜hi にあるか。
+// 床の高さをたどる（12/25）：前は足元の高さだけを見ていたので、階段・坂の 2〜3 段先を「縁」と読んで、走って下りる・上がる途中で跳んでいた。1 段（0.45 m）以内で続く床は、縁ではない。
 export function runLip(world, from, d, R = GAP_RUN) {
-  for (let i = 1; i * .1 <= R.look + 1e-9; i++) if (!world.ground(from.x + d.x * i * .1, from.z + d.z * i * .1, from.y - .45, from.y + .42)) return (i - 1) * .1;
+  // 体は半径 0.32 m の中の一番高い段に乗るので、階段を下りる間の足元は、体の真下の段より 1〜2 段高い。真下の床（0.65 m 下まで）から始める。
+  let y = from.y; const under = world.tops(from.x, from.z, y - .65, y + .05); if (under.length) { const n = Math.max(...under); if (Math.abs(n - y) > .01) y = n; }   // 足は床の 0.1 mm 上：同じ高さなら足元の値のまま（段差 0.6 m ちょうどの床が「高すぎる」に変わらないように）
+  for (let i = 1; i * .1 <= R.look + 1e-9; i++) {
+    const x = from.x + d.x * i * .1, z = from.z + d.z * i * .1, t = world.tops(x, z, y - .45, y + .42);
+    if (t.length) { const n = Math.max(...t); if (Math.abs(n - y) > .01) y = n; continue; }
+    // 体の幅（中心から横へ 0.25 m）に床が掛かっているなら、まだ縁ではない：細い通路の端を斜めに走ると、中心だけが外れて 0.7 m の切れ目に見えていた
+    if (![0, .25, -.25].some(w => world.ground(x - d.z * w, z + d.x * w, y - .45, y + .42))) return { s: (i - 1) * .1, y };
+  }
   return null;
 }
 // 縁 L から向き d へ、立てる床を近い順に並べる：{ r0 手前の縁までの距離, r1 向こうの縁, t 高さ }。体の高さの壁で止まる。
@@ -132,9 +140,10 @@ export function runClear(world, from, d, a, body, R = GAP_RUN) { for (let t = .0
 export function planRun(world, from, h, v, L, R = GAP_RUN, block = null) {
   if (!(v >= L.run * R.minRate)) return { why: 'slow' };
   const g = GAP.gravity, tn = dy => (L.jumpVel + Math.sqrt(Math.max(0, L.jumpVel ** 2 - 2 * g * dy))) / g, run = Math.max(v, L.run); let best = null, why = 'far';
+  const ahead = runLip(world, from, h, R); if (!ahead) return { why };   // まっすぐ先に床が続いている間は跳ばない（縁に沿って走っていて、斜め横の縁へ跳び出さない。12/25）
   for (const deg of R.fan) {
-    const d = runTurn(h, deg), s = runLip(world, from, d, R); if (s === null) continue;
-    const lip = { x: from.x + d.x * s, y: from.y, z: from.z + d.z * s }, no = w => { if (why === 'far' || why === 'void') why = w; };
+    const d = runTurn(h, deg), q0 = deg ? runLip(world, from, d, R) : ahead; if (!q0) continue;
+    const s = q0.s, lip = { x: from.x + d.x * s, y: q0.y, z: from.z + d.z * s }, no = w => { if (why === 'far' || why === 'void') why = w; };
     // 行き先の床：届く床のうち、同じ高さ（±level）を先に。無ければ一番高い床
     const can = runFloors(world, lip, d, R).filter(q => { const dy = q.t - lip.y; return q.r0 >= .15 && q.r1 - q.r0 >= .295 && dy <= 1.25 && L.jumpVel ** 2 - 2 * g * dy >= 0 && q.r0 + .15 <= L.run * tn(dy) && (dy <= .45 || q.r0 >= .45); }).sort((a, b) => b.t - a.t || a.r0 - b.r0);
     const f = can.find(q => Math.abs(q.t - lip.y) <= R.level) || can[0]; if (!f) { no('void'); continue; }
@@ -144,7 +153,7 @@ export function planRun(world, from, h, v, L, R = GAP_RUN, block = null) {
     const D = Math.min(f.r0 + Math.max(R.inset[0], Math.min(R.inset[1], depth / 2)), run * tn(dy)); if (D < f.r0 + .3) { no('wide'); continue; }
     const pass = a => runClear(world, lip, d, a, L.body, R);
     const low = runArc(D, dy, run, L.jumpVel, R.vyMin), high = { T: tn(dy), vy: L.jumpVel, vh: D / tn(dy) }, arc = low && pass(low) ? low : pass(high) ? high : null; if (!arc) { no('wall'); continue; }
-    const p = { auto: true, deg, d, s, lip, D, gap: f.r0, depth, dy, level, x: lip.x + d.x * D, y: f.t, z: lip.z + d.z * D, y0: from.y, arc, low: arc === low, v: run };
+    const p = { auto: true, deg, d, s, s0: ahead.s, lip, D, gap: f.r0, depth, dy, level, x: lip.x + d.x * D, y: f.t, z: lip.z + d.z * D, y0: lip.y, arc, low: arc === low, v: run };
     const b = block?.(p); if (b) { no(b); continue; }
     if (level) return p;                               // 向きの近い順に見ているので、同じ高さの床が見つかればそれで決まり
     best ||= p;

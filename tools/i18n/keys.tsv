@@ -1329,6 +1329,9 @@
 1328	自動で跳び移る	Auto-leap across gaps
 1329	走って縁に来ると、届く足場へ自動で跳びます。切ると、縁で止まります。	Run to an edge and you leap to a landing within reach. Off: you stop at the edge.
 1330	足元に水色の輪が出たらジャンプ	Jump when a cyan ring appears at your feet
+1331	段差は「ジャンプ」、すき間は走るだけ	Tap Jump at ledges; just run across gaps
+1332	段差は Space でジャンプ、すき間は走るだけ	Press Space at ledges; just run across gaps
+1333	落ちるとライフが減る。届くすき間は、走るだけで跳べる。	Falling costs a life. Just run, and you leap any gap within reach.
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left
