@@ -4,7 +4,7 @@
 //   銃の反動（gun-recoil.js）は弾の向きを変える＝ゲームの列のまま。
 const fs = require('node:fs'), path = require('node:path'); const { root, quiet } = require('../entry/browser.cjs');
 const LOOKS = /\/(wind-fx|three-core|three-loader|voice-sfx|unity-explosion-fx|flow-feel|character-look|paraglider-opening|dog-model|dodge-show|zombie-vault|bite-shove|enhancements|[\w-]*(?:sfx|audio|music))\.js$/;
-async function open(browser, url, { map = 'index.html', query = '', difficulty = 'hard', gun = false, locale = 'ja-JP', viewport = { width: 640, height: 360 }, storage = {}, realRender = false, steady = false } = {}) {
+async function open(browser, url, { map = 'index.html', query = '', difficulty = 'hard', gun = false, locale = 'ja-JP', viewport = { width: 640, height: 360 }, storage = {}, realRender = false, steady = false, from = root } = {}) {   // from：見た目のファイルを読むフォルダ（別の版を開くとき。same-build.cjs）
   const context = await browser.newContext({ locale, viewport }); await quiet(context);
   // steady：見た目・追手の動き・音の乱数を 1 つの値にする（絵を見比べるとき。乱数を引く回数が版で違うと、飾りの位置がずれる）
   await context.addInitScript(({ storage, steady }) => {
@@ -15,14 +15,15 @@ async function open(browser, url, { map = 'index.html', query = '', difficulty =
   // realRender：three.js の描画を本当に通す（GPU への命令だけ空）。既定は行列の計算だけ
   if (realRender) await context.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = function () { window.__draws = (window.__draws || 0) + 1; }; });
   await context.addInitScript({ path: root + '/tools/loop-bot/virtual-clock.js' });
-  await context.route(u => LOOKS.test(u.pathname), r => { const f = new URL(r.request().url()).pathname; r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: fs.readFileSync(path.join(root, f), 'utf8').replace(/\bMath\.random\b/g, 'window.__vrand') }); });
+  await context.route(u => LOOKS.test(u.pathname), r => { const f = new URL(r.request().url()).pathname; r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: fs.readFileSync(path.join(from, f), 'utf8').replace(/\bMath\.random\b/g, 'window.__vrand') }); });
   const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(240000);
   await page.goto(url + `${map}?challengeDebug=1&unlock=all&paraglider=0&skills=0&${gun ? 'manualFire=0&startGun=1' : 'manualFire=1'}${query}`);
   await page.waitForFunction(() => window.__game && window.skySwing && window.skyParry && window.skyStartReadiness?.ready); await page.waitForLoadState('networkidle');
-  // 追手の模型（ふつう 1 ＋ 町の人 4）と犬がそろう前に始めると、体の作り方＝乱数の回数が変わり、別のランになる（12/24、混んだ機械で 1 回起きた）
+  // 追手の模型（ふつう 1 ＋ 町の人 4）と犬がそろう前に始めると、体の作り方＝乱数の回数が変わり、別のランになる
   await page.waitForFunction(() => (__skyInternals.zombieModels?.() || []).length >= 5 && (!window.skyDogModel || skyDogModel.ready()), null, { timeout: 90000 }); await page.waitForTimeout(2500);
   const start = async () => {
-    await page.evaluate(d => { const s = document.getElementById('challengeDifficulty'); s.value = d; s.dispatchEvent(new Event('change', { bubbles: true })); document.getElementById('bStart').click(); }, difficulty);
+    await page.evaluate(d => { const s = document.getElementById('challengeDifficulty'); s.value = d; s.dispatchEvent(new Event('change', { bubbles: true }));
+      Math.random = window.__rng(4649); document.getElementById('bStart').click(); }, difficulty);   // 1 回めの開始も決まった乱数で：その追手の数（寺で 4 体か 6 体）が、次の __sameRun のランに残る（12/24）
     await page.waitForFunction(() => __game.mode === 'play');
     // 大きいゾンビの模型は、難易度を選んでから読み込まれ、種類の割り当て（乱数の回数）がそれで変わる：そろうまで待つ
     await page.waitForFunction(() => !window.skyZombieTypes?.enabled?.() || (__skyInternals.zombieModels?.() || []).some(m => m.kind === 'unity-evolved'), null, { timeout: 60000 }); await page.waitForLoadState('networkidle');
@@ -51,4 +52,19 @@ async function open(browser, url, { map = 'index.html', query = '', difficulty =
   };
   return { page, context, errors, start };
 }
-module.exports = { open };
+// 同じ番号のランを走らせ、人と追手の数字（位置・速さ・向き・噛みつき・体力・道・点・ライフ・乱数の回数）を全コマ書き出す（ページの中で動く）
+const record = ({ fps, seconds, seed }) => {
+  const g = __game, c = g.P, dt = 1 / fps, player = window.__sameRun(seed), rows = [], pose0 = { ...window.skyZombiePose?.stats }; let seen = 0, shown = 0;
+  for (let i = 0; i < Math.round(fps * seconds) && !g.GAME.over; i++) {
+    player.press(i * dt); g.frameOnce(dt); window.__vclock.step(1000 / fps);
+    const f = [i, player.calls, c.pos.x, c.pos.y, c.pos.z, c.vel.x, c.vel.y, c.vel.z, c.state, c.life, g.GAME.t, g.stats.kills || 0];
+    for (const z of g.zombies) {
+      f.push(z.pos.x, z.pos.y, z.pos.z, z.vel.x, z.vel.y, z.vel.z, z.yaw, z.atkT, z.hp, z.stun, z.edge, z.node, z.dead ? 1 : 0, z.act?.kind || '');
+      const m = z.m?.root; if (!m || z.dead) continue; seen++; if (m.visible) shown++;
+    }
+    rows.push(f.map(v => typeof v === 'number' ? (Object.is(v, -0) ? 0 : v) : String(v)).join(','));
+  }
+  player.stop(); const s = window.skyZombiePose?.stats || {};
+  return { rows, seen, shown, poses: { drawn: s.drawn - pose0.drawn, merged: s.merged - pose0.merged, unseen: s.unseen - pose0.unseen }, zombies: g.zombies.length, kills: g.stats.kills || 0 };
+};
+module.exports = { open, record };
