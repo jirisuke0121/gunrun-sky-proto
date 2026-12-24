@@ -7,6 +7,7 @@
 //   (6) 少し遅い押し：自動ジャンプが跳んで 0.2 秒以内に押すと、その跳びが決め技に切り替わる（0.2 秒より後は切り替わらない）
 //   (7) ジャンプボタンは、今押せば出る間だけ光る（12/24 夜 2 から、縁の 0.6 秒前から）
 //   (9) 光っている間の早めの押し：走り続けて、出る所で決め技になる・途中で止まったら押しは消えず、ふつうのジャンプになる
+//   (11) 決め技の勢い：着いて 1.2 秒は 7.5 m/s のまま・上限は越えない・重ならない・止まれば終わる（12/25）
 //   (10) まっすぐ先に着く床が無いときは 20° まで曲げて出す（実プレイの押しで数える）・?gapTurn=0&gapEarly=0 で前
 const { open } = require('../tools/temple/harness.cjs'), path = require('node:path'), assert = require('node:assert/strict');
 const spots = require('../tools/gap/spots.json'), runner = path.join(__dirname, '../tools/vault/runner.js');
@@ -38,7 +39,14 @@ const run = (page, s, opt) => page.evaluate(([s, o]) => {
     let r = await run(page, s, { press: .2 });   // (1)
     assert.equal(r.tricks, 1, '(1) 縁の手前で押すと出る ' + JSON.stringify(r.why)); assert.equal(r.falls, 0); assert.equal(r.land.plan.kind, 'tuck', '(1) 幅 2.25 m の溝は低い前宙');
     assert.ok(Math.hypot(r.land.x - r.land.plan.to.x, r.land.z - r.land.plan.to.z) < .05 && Math.abs(r.land.y - r.land.plan.to.y) < .02, '(1) 決めた床に着く'); assert.ok(r.land.v > 6.2 && r.land.v <= 7.51, '(1) 出る速さ ' + r.land.v);
-    assert.ok(r.land.inv > .1 && r.land.inv <= .21 && r.land.guarding, '(1) 着いた後も噛まれない・点滅しない ' + JSON.stringify(r.land)); assert.ok(r.after.inv <= 0 && r.after.v < r.land.v - .2 && r.after.v > 5.9, '(1) 技が終わったら噛まれる・速さは走りへ戻っていく ' + JSON.stringify(r.after));
+    assert.ok(r.land.inv > .1 && r.land.inv <= .21 && r.land.guarding, '(1) 着いた後も噛まれない・点滅しない ' + JSON.stringify(r.land)); assert.ok(r.after.inv <= 0 && r.rows[10][2] > 7.3 && r.rows[10][2] <= 7.51, '(1) 技が終わったら噛まれる・着いた後も 7.5 m/s が続く（(11) で戻る所まで見る） ' + JSON.stringify(r.after));
+    // (11) 決め技の勢い：着いて 1.2 秒は 7.5 m/s のまま（自分の広い床の上で測る）→ 走りの速さへ戻る。止まれば終わる。続けても 7.5 m/s を越えない・走らない人（歩き）は速くならない
+    const rush = o => page.evaluate(o => { const g = __game, I = __skyInternals, c = g.P, F = skyFlowVault; VAULT.start({ from: [9.5, 8, 7.5], dir: [1, 0], edge: 99, sec: 9 }, { press: -1, fast: true }); const v = []; let yaw = c.yaw;   // 中央屋上の広い所を、半径 2 m ほどの輪で走る
+      const go = on => { yaw -= .055; c.yaw = yaw; if (skyFollowCamera.view) skyFollowCamera.view.yaw = yaw; I.keys.KeyW = on; I.keys.ShiftLeft = !!o.walk; c.invuln = I.ceRef() + 9; for (const z of I.Jt) { z.dead = true; z.remove = true; } g.advance(1 / 60); };
+      for (let i = 0; i < 20; i++) go(true); F.rush = F.RUSH; for (let i = 0; i < 150; i++) { if (o.again && i === 30) F.rush = F.RUSH; go(!(o.stop && i >= 20 && i < 45)); v.push(+Math.hypot(c.vel.x, c.vel.z).toFixed(2)); }
+      I.keys.KeyW = I.keys.ShiftLeft = false; return { v, at: [c.pos.x, c.pos.y, c.pos.z], RUSH: F.RUSH }; }, o);
+    let q = await rush({}); assert.ok(q.RUSH === 1.2 && Math.max(...q.v) <= 7.51 && q.v.slice(8, 68).every(v => v > 7.3), '(11) 1.2 秒は 7.5 m/s ' + JSON.stringify(q)); assert.ok(q.v[118] <= 6.05, '(11) その後は走りの速さ ' + q.v[118]);
+    q = await rush({ again: true }); assert.ok(Math.max(...q.v) <= 7.51 && q.v[98] > 7.3 && q.v[148] <= 6.05, '(11) 続けても重ならない（秒数が戻るだけ）'); q = await rush({ stop: true }); assert.ok(q.v[60] <= 6.05, '(11) 止まったら終わる ' + q.v.slice(40, 64)); q = await rush({ walk: true }); assert.ok(q.v[20] < 5, '(11) 歩きは速くならない ' + q.v[20]);
     r = await run(page, s, { press: .7 }); assert.equal(r.tricks, 0, '(2) 早すぎる押しは、ふつうのジャンプ');
     r = await run(page, s, { stopAt: .9 }); assert.ok(r.pressed && r.tricks === 0, '(2) 縁で止まってから押しても出ない ' + JSON.stringify([r.stopped, r.why]));
     r = await run(page, s, { auto: 1 }); assert.ok(r.autos >= 1 && r.tricks === 0, '(3) 自動ジャンプの押しでは出ない ' + JSON.stringify([r.autos, r.tricks]));

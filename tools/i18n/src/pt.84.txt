@@ -1,3 +1,4 @@
 1331 Toque em Pular nos degraus; nos vãos, é só correr
 1332 Aperte Space nos degraus; nos vãos, é só correr
 1333 Cair custa uma vida. Nos vãos ao alcance, basta correr para pular.
+1334 Você cruza sem ser mordido e depois corre mais rápido por um instante

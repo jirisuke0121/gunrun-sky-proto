@@ -1332,6 +1332,7 @@
 1331	段差は「ジャンプ」、すき間は走るだけ	Tap Jump at ledges; just run across gaps
 1332	段差は Space でジャンプ、すき間は走るだけ	Press Space at ledges; just run across gaps
 1333	落ちるとライフが減る。届くすき間は、走るだけで跳べる。	Falling costs a life. Just run, and you leap any gap within reach.
+1334	噛まれずに跳び移り、その後しばらく速く走れる	Cross without being bitten, then run faster for a moment
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

@@ -89,7 +89,7 @@ export function createDash(sky, game) {
   if (life) life.after(status); else (document.getElementById('hud') || document.body).appendChild(status);
   const rule = document.querySelector('#ovStart .rules .keys');
   if (rule) { const li = document.createElement('li'); li.textContent = '青いDASHリングを取ると5秒間、速度が1.3倍。再出現は36秒後'; rule.appendChild(li); }
-  let remaining = 0, age = 0, time = 0, pulse = 0, run = 0, boost = 0, aimTime = 0, shots = game.stats.shots || 0;
+  let remaining = 0, age = 0, time = 0, pulse = 0, run = 0, boost = 0, rushView = 0, aimTime = 0, shots = game.stats.shots || 0;
   let previous = null, previousFactor = 1, swingView = 0;
   // 12/09 取っ手にぶら下がる間のカメラ：取っ手が cam: 'low' のときだけ、下げて少し引く（ledge-hang.js。付けているのは寺の塔の桁＝temple-routes.js）。
   // ふつうの高さ（足 + 1.5 m）は、つかんだ桁のすぐ下＝上の階の軒の瓦の帯の中で、壁に斜めの向きだと、カメラが隅の軒の瓦の裏へ入って人が全部隠れた
@@ -104,7 +104,7 @@ export function createDash(sky, game) {
   const camera = { distance: CAM.d, shoulder: .62, height: CAM.h };
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
   function reset(round = false) {
-    remaining = age = pulse = boost = aimTime = 0; previousFactor = 1; previous = null; trail.length = 0;
+    remaining = age = pulse = boost = aimTime = 0; previousFactor = 1; previous = null; trail.length = 0; rushView = 0;
     streak.visible = burst.visible = false; echoes.forEach(m => { m.visible = false; });
     lines.style.opacity = flash.style.opacity = '0'; status.hidden = true;
     if (round) { items.forEach(i => { i.cooldown = 0; }); game.stats.dashPickups = 0; }
@@ -174,7 +174,9 @@ export function createDash(sky, game) {
     // 12/05: ふつうの走りでは、画面の水色の放射の縞と体の横の水色の帯を出さない（「風がチープ」の主因。走りの風は wind-fx.js の世界側の筋が受け持つ）。
     //   DASH リングの効果中だけ従来どおり出す（アイテムの合図）。?windFx=0 か ?windLook=old なら前のまま。
     const worldWind = window.skyWind?.cssScale === 0;
-    const trailOn = Math.max(boost, reduced || worldWind ? 0 : (window.skyWind ? .25 : .55) * run) * moving; // 走るだけのときの帯は、世界側の風（wind-fx.js）があるので控えめ
+    // 決め技の勢い（flow-vault.js の rush。12/25）の間は、足元の帯だけを出す＝「水色の輪で押す → 水色の尾が付いている間は速い」。画面の縞は出さない（ふつうの走りで「風がチープ」と外した物）
+    rushView = ease(rushView, window.skyFlowVault?.rush > 0 && !reduced ? 1 : 0, dt, 9);
+    const trailOn = Math.max(boost, .75 * rushView, reduced || worldWind ? 0 : (window.skyWind ? .25 : .55) * run) * moving; // 走るだけのときの帯は、世界側の風（wind-fx.js）があるので控えめ
     // 12/04: every DOM write below happens only when the value changes; the same value written each frame still made the
     // browser re-check the HUD's styles each frame (docs/TEMPLE_PERF_2026-12-04.md). What is shown is the same.
     const linesOpacity = String((reduced ? .16 : .38) * run * (worldWind ? boost : .62 + .38 * boost));
@@ -203,13 +205,19 @@ export function createDash(sky, game) {
     while (trail.length > 17 || trail.length && time - trail.at(-1).t > .42) trail.pop();
     let at = 0;
     const put = p => { streakPositions[at++] = p.x; streakPositions[at++] = p.y; streakPositions[at++] = p.z; };
+    const feet = rushView > boost;
     if (trailOn > .04) for (let i = 1; i < trail.length; i++) for (const side of [-1, 1]) {
-      const a = trail[i - 1], b = trail[i], width = .09 * (1 - i / 18), offset = .21;
+      const a = trail[i - 1], b = trail[i];
+      if (feet) {   // 決め技の勢い：足元に、床と平らな帯（縦の帯は、真後ろのカメラからは線にしか見えない）
+        const wa = .17 * (1 - (i - 1) / 18), wb = .17 * (1 - i / 18), q = (t, k) => { const v = t.p.clone().addScaledVector(t.side, k); v.y -= .79; return v; };
+        const a0 = q(a, side * .16 - wa / 2), a1 = q(a, side * .16 + wa / 2), b0 = q(b, side * .16 - wb / 2), b1 = q(b, side * .16 + wb / 2); [a0, b0, a1, a1, b0, b1].forEach(put); continue;
+      }
+      const width = .09 * (1 - i / 18), offset = .21;
       const a0 = a.p.clone().addScaledVector(a.side, side * offset), a1 = a0.clone(); a1.y += width;
       const b0 = b.p.clone().addScaledVector(b.side, side * offset), b1 = b0.clone(); b1.y += width;
       [a0, b0, a1, a1, b0, b1].forEach(put);
     }
-    streakGeometry.attributes.position.needsUpdate = true; streakGeometry.setDrawRange(0, at / 3); streak.visible = at > 0; streak.material.opacity = .5 * trailOn;
+    streakGeometry.attributes.position.needsUpdate = true; streakGeometry.setDrawRange(0, at / 3); streak.visible = at > 0; streak.material.opacity = (feet ? .85 : .5) * trailOn;
     echoes.forEach((m, i) => {
       m.visible = ringsOn > .1 && !reduced && free;
       const phase = (time * 2 + i / 3) % 1;
