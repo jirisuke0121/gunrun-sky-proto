@@ -135,13 +135,14 @@
     }
   }
   function landing(dt) {
-    if (!feelOn) { wasGround = c.onGround; return; }
-    if (!c.onGround) { airT += dt; minVy = Math.min(minVy, c.vel.y); }
+    const ground = c.onGround && !window.skyFlowVault?.up;   // 乗り越えの技は、見た目の体が着いた時を着地にする
+    if (!feelOn) { wasGround = ground; return; }
+    if (!ground) { airT += dt; minVy = Math.min(minVy, c.vel.y); }
     else {
       if (!wasGround && c.state === 'normal' && (airT >= .3 || minVy < -4)) landFx(clamp((-minVy - 3) / 7, .15, 1));
       airT = 0; minVy = 0;
     }
-    wasGround = c.onGround;
+    wasGround = ground;
   }
   function streak(speed) {
     if (!oldTrail) { // 体の横・少し後ろの世界の位置に置く。長さは速さで、尾は進行方向の後ろへ

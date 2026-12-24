@@ -71,7 +71,7 @@
   window.skyRush = { config: RUSH, frame, reset,
     get stride() { return RUSH.stride; }, get bank() { return RUSH.bank; }, get bankGain() { return RUSH.bankGain; }, get lean() { return RUSH.lean * scale; },
     // 本体の足音の刻み（1 m あたり。π で 1 歩）。走りの間は脚の絵と同じ間隔に、歩きは前のまま。
-    pace: v => v > U.walkSpeed + .15 ? 2 * Math.PI / RUSH.stride : 1.55,
+    pace: v => window.skyFlowVault?.up ? 0 : v > U.walkSpeed + .15 ? 2 * Math.PI / RUSH.stride : 1.55,
     get state() { return { back: +(L.f - L.slow).toFixed(3), side: +L.s.toFixed(3), up: +L.y.toFixed(3), roll: +roll.toFixed(4), fov: +fov.toFixed(2), slide: +slide.toFixed(2), amount: +amount.toFixed(2), speed: +speed.toFixed(2) }; } };
   document.body.dataset.skyRush = 'on';
 })();

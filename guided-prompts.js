@@ -7,13 +7,17 @@ export function describeLesson(lesson, {game, sky, practice, progress, goal, nea
   const changed=key=>(game.stats[key]||0)>(progress.stats[key]||0);
   const prompt={title:lesson.title[english?1:0],hint:lesson.hint[english?1:0],action:'',cue:'move',at:goal(lesson),press:'',motion:'toward'};
   const tell=(title,hint,action='',cue='move',press='')=>Object.assign(prompt,{title:text(...title),hint:text(...hint),action,cue,press:press?text(...press):''});
+  if(id==='vault'&&window.SKY_VAULT?.on) {   // 低い壁（x 12）の 1.6 m 手前で止めて押させる（flow-vault.js の over）
+    if(ground&&c.pos.x<11.6){prompt.at=[10.6,2,0];if(c.pos.x>=10.4)tell(['壁の手前で、ジャンプ','Jump just before the wall'],['前へ進みながらジャンプを押す','Keep moving forward and press Jump'],'tJump','jump',['今ジャンプ','Jump now']);}
+    else tell(['そのまま、前へ','Keep moving forward'],['越えたら、走り続ける','Keep running after you clear it']);
+  }
   if(id==='jump') {
     if(ground&&c.pos.x<20) {prompt.at=[17,2,0];if(c.pos.x<16.5)tell(['踏切の線まで進む','Move to the take-off line'],['前入力を続ける','Keep moving forward']);else tell(['ここで、ジャンプ','Jump here'],['前へ進みながらジャンプを押す','Keep moving forward and press Jump'],'tJump','jump',['今ジャンプ','Jump now']);}
     else tell(['そのまま、向こうへ','Keep going across'],['前入力を続けて着地する','Keep moving forward to land']);
   }
   if(id==='mantle') {
     if(c.state==='ledge')tell(['そのまま、登り切る','Keep climbing'],['縁をつかむと自動で登ります','Catching the edge starts the climb']);
-    else if(ground&&c.pos.x<30){prompt.at=[29.1,2,0];if(c.pos.x>=28.7)tell(['段差へ、ジャンプ','Jump at the ledge'],['前へ進みながらジャンプを押す','Move forward and press Jump'],'tJump','jump',['今ジャンプ','Jump now']);}
+    else if((ground||window.SKY_VAULT?.on&&c.onGround&&c.state==='slide')&&c.pos.x<30){const leap=window.SKY_VAULT?.on;prompt.at=[leap?28.7:29.1,2,0];if(c.pos.x>=(leap?28.2:28.7))tell(['段差へ、ジャンプ','Jump at the ledge'],leap?['止まらず、前宙で上がります','Flip up without stopping']:['前へ進みながらジャンプを押す','Move forward and press Jump'],'tJump','jump',['今ジャンプ','Jump now']);}
   }
   if(id==='wallrun') {
     if(c.state==='wallrun')tell(['壁沿いに、そのまま前へ','Keep moving along the wall'],['前入力を続けて向こうの足場へ','Keep moving forward to the landing']);

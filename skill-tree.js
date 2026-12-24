@@ -43,7 +43,7 @@
   const outside = () => ({ parries: window.skyParry?.stats?.parries || 0, reds: window.skyParry?.stats?.red || 0, shocks: window.skyFlashbang?.stats?.thrown || 0 });
   function counters() {
     const st = window.__game?.stats || {}, now = outside(), c = {};
-    for (const key of ['slides', 'zips', 'hooks', 'wallruns', 'ropeSwings', 'blastLaunches', 'windowDives', 'rescues', 'weaponPickups', 'kills', 'decoys']) c[key] = Math.max(0, +st[key] || 0);
+    for (const key of ['slides', 'zips', 'hooks', 'wallruns', 'ropeSwings', 'blastLaunches', 'windowDives', 'leaps', 'rescues', 'weaponPickups', 'kills', 'decoys']) c[key] = Math.max(0, +st[key] || 0);
     for (const key of Object.keys(base)) { if (now[key] < base[key]) base[key] = 0; c[key] = now[key] - base[key]; }
     return c;
   }

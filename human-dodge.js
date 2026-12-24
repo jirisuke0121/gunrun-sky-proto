@@ -11,11 +11,14 @@ const sub = (a, b) => a.map((x, i) => x - b[i]);
 const length = a => Math.hypot(...a);
 const lerp = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
 
+const LEAP_TRIAL = !!globalThis.SKY_VAULT?.poses;   // vault-switch.js
 // 足す順（この順で層に積む）。STEP 3 で各技の再生に使う。
 export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeLayout', 'dodgeReach', 'dodgeHandstand',
   'dodgeKick', 'dodgeSplit', 'dodgeDive', 'dodgeLand3',
   // 12/06 STEP 3：1つの技に 3〜5 姿勢（予備動作 → 決め → 抜け）にするための間の姿勢。
-  'dodgeWallPlant', 'dodgeKickOff', 'dodgeCrouch', 'dodgePike', 'dodgeChamber', 'dodgeRise']);
+  'dodgeWallPlant', 'dodgeKickOff', 'dodgeCrouch', 'dodgePike', 'dodgeChamber', 'dodgeRise',
+  // 12/24 乗り越えの技の試作（flow-vault.js）：跳び箱の開脚。技が有効なときだけ層を 1 つ足す（切の端末の層の数は変えない）。
+  ...(LEAP_TRIAL ? ['leapStraddle'] : [])]);
 
 // 技ごとの姿勢の並び（[進み 0..1, 姿勢]）。既存の丸まり（parkourRoll_tuck）と着地の沈み（parkourLand_compress）も使い回す。
 // 進みは zombie-vault.js の vaultPose の回転と合わせてある（宙返りの逆さの所で逆さの姿勢になる）。
@@ -41,6 +44,12 @@ export const DODGE_MOVES = Object.freeze({
   wallTuck: [[0, 'dodgeWallPlant'], [.18, 'dodgeWallStep'], [.3, 'dodgeKickOff'], [.44, 'parkourRoll_tuck'], [.76, 'parkourRoll_tuck'], [.9, 'dodgeLand3'], [1, 'dodgeLand3']],
   stompTuck: [[0, 'dodgeStomp'], [.1, 'dodgeStomp'], [.26, 'parkourRoll_tuck'], [.66, 'parkourRoll_tuck'], [.84, 'dodgeLand3'], [1, 'dodgeLand3']],
   relayPop: [[0, 'dodgeStomp'], [.12, 'dodgeStomp'], [.38, 'dodgeChamber'], [.72, 'dodgeChamber'], [.88, 'dodgeStomp'], [1, 'dodgeStomp']],
+  // 12/24 乗り越えの技（flow-vault.js、?vault=1）。進みは PITCH と合わせてある（見た目が着くのは over 0.76・dive 0.46・flip 0.80）。
+  ...(LEAP_TRIAL ? {
+    leapOver: [[0, 'dodgeReach'], [.18, 'leapStraddle'], [.52, 'leapStraddle'], [.72, 'dodgeRise'], [.82, 'parkourLand_compress'], [1, 'dodgeRise']],
+    leapDive: [[0, 'dodgeReach'], [.10, 'dodgeDive'], [.42, 'dodgeDive'], [.54, 'parkourRoll_tuck'], [.74, 'parkourRoll_tuck'], [.88, 'parkourLand_compress'], [1, 'dodgeRise']],
+    leapFlip: [[0, 'dodgeWallPlant'], [.11, 'dodgeWallStep'], [.23, 'dodgeReach'], [.36, 'parkourRoll_tuck'], [.60, 'parkourRoll_tuck'], [.76, 'dodgeRise'], [.86, 'parkourLand_compress'], [1, 'dodgeRise']],
+  } : {}),
 });
 
 // side: -1 = 右（右手・右足）、+1 = 左。[右, 左] の順に書く。
@@ -75,6 +84,8 @@ const SPEC = {
   dodgeChamber: { lean: -.25, drop: .02, hand: L([-.4, 1.7, .35], [.42, 1.75, .25]), foot: L([-.18, .95, .35], [.2, .14, -.08]), elbow: L([-1, -.4, .2], [1, -.4, .2]) },
   // 前転からの立ち上がり：右足を前へ踏み出し、左膝を後ろでつき気味。腕は走りへ。
   dodgeRise: { lean: .55, drop: .38, hand: L([-.4, 1.35, .45], [.45, 1.3, -.35]), foot: L([-.22, .12, .4], [.22, .2, -.48]), elbow: L([-1, -.2, .2], [1, -.2, .2]) },
+  // 跳び箱（12/24）：両手を前の下へつき、上体を前へ倒して、脚を左右へ大きく開く。
+  leapStraddle: { lean: .85, drop: 0, hand: L([-.2, .72, .66], [.2, .72, .66]), foot: L([-.95, 1.0, .4], [.95, 1.0, .4]), elbow: L([-1, .1, -.2], [1, .1, -.2]) },
   // 三点着地：腰を落とし、右膝を後ろで地面近くに、左足は前で踏む。右手は地面、左腕は後ろへ。
   dodgeLand3: { lean: .7, drop: .72, hand: L([-.36, .2, .5], [.58, .9, -.5]), foot: L([-.22, .12, -.5], [.26, .12, .36]), elbow: L([-1, .4, -.2], [1, 0, .4]) },
 };

@@ -1,0 +1,17 @@
+1302 Vượt không dừng
+1303 Cứ chạy về phía bậc cao
+1304 Nhảy ngay trước bậc. Quá sớm thì chỉ leo như thường
+1305 Vượt qua không dừng rồi chạy tiếp
+1306 Chạm 「Nhảy」 ngay trước bậc để vượt không dừng
+1307 Nhấn Space ngay trước bậc để vượt không dừng
+1308 Nhấn ngay trước bậc để vượt không dừng
+1309 Đang chạy, nhảy ngay trước bậc để vượt không dừng
+1310 Chạy tới → Nhảy ngay trước tường thấp → Nhảy qua khoảng trống
+1311 Đang chạy, nhảy ngay trước bậc → Lộn lên không dừng. Quá sớm thì bám mép rồi leo
+1312 Nhảy ngay trước tường thấp
+1313 Vượt qua mà không cần dừng
+1314 Lộn lên mà không dừng
+1315 Nhảy ngay trước tường
+1316 Cứ tiến về phía trước
+1317 Vượt xong thì chạy tiếp
+1318 Vượt 2 bậc không dừng
