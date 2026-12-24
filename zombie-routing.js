@@ -41,13 +41,21 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     // Preserve the west district's authored long leaps and descents.
     return !window.skyLeapOK?.(edge);
   }
-  function landing(p, r = .3) {
+  // 切妻・寄棟（roof-town.js の段）の上に着くときは、体の幅の中で一番高い段の上に立つ
+  function roofTop(p, r = .3) {
+    let top = p.y;
+    for (const b of runtime.near(p.x - r, p.z - r, p.x + r, p.z + r)) if (b.roofTown && !b.off && b.maxY > top && b.maxY - p.y < .6 &&
+      p.x + r > b.minX && p.x - r < b.maxX && p.z + r > b.minZ && p.z - r < b.maxZ) top = b.maxY;
+    return top;
+  }
+  function landing(p, r = .3, slope = .6) {   // slope＝屋根の段を、何 m 下まで足元と認めるか
     return [[0, 0], [r * .5, 0], [-r * .5, 0], [0, r * .5], [0, -r * .5]].every(([x, z]) =>
       runtime.near(p.x + x, p.z + z, p.x + x, p.z + z).some(b => !b.off &&
-        Math.abs(b.maxY - p.y) < .08 && p.x + x >= b.minX && p.x + x <= b.maxX && p.z + z >= b.minZ && p.z + z <= b.maxZ));
+        (Math.abs(b.maxY - p.y) < .08 || b.roofTown && p.y >= b.maxY && p.y - b.maxY < slope) && p.x + x >= b.minX && p.x + x <= b.maxX && p.z + z >= b.minZ && p.z + z <= b.maxZ));
   }
   // 2026-12-21：登り・跳びで着く点が、柱や手すりの角と数 cm 重なっていると、着いた体をエンジンが箱の上へ乗せ、屋根へ飛ぶ
   // （寺の (23, 2.6, -18) は柱と 2 cm 重なり、5.9 m 上へ）。着く点だけを、体が入る所まで 0.2 m 以内でずらす。
+  // 屋根の点は動かさない（slope 0）：斜面を足元と認めると、点が下の段の上に浮く。屋根では roofTop が一番高い段に立たせる。
   function clearLandings() {
     if (!window.skyZombieFooting) return 0;
     const arrive = new Set(), skip = new Set(); let moved = 0;
@@ -57,16 +65,16 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
       const n = nodes[id]; if (skip.has(id) || fits(n.x, n.y, n.z)) continue;
       search: for (const d of [.05, .1, .15, .2]) for (let k = 0; k < 8; k++) {
         const x = n.x + Math.cos(k * Math.PI / 4) * d, z = n.z + Math.sin(k * Math.PI / 4) * d;
-        if (fits(x, n.y, z) && landing({ x, y: n.y, z })) { n.x = x; n.z = z; moved++; break search; }
+        if (fits(x, n.y, z) && landing({ x, y: n.y, z }, .3, 0)) { n.x = x; n.z = z; moved++; break search; }
       }
     }
     return moved;
   }
   stats.landingsMoved = clearLandings();
   function action(from, to, kind, edge) {
-    const length = Math.hypot(to.x - from.x, to.z - from.z), fall = from.y - to.y;
+    const length = Math.hypot(to.x - from.x, to.z - from.z), floor = roofTop(to), fall = from.y - floor;
     return { kind: kind === 6 ? 'leap' : 'jumpdown', sx: from.x, sy: from.y, sz: from.z,
-      tx: to.x, ty: to.y + .002, tz: to.z, t: 0, wait: .18,
+      tx: to.x, ty: floor + .002, tz: to.z, t: 0, wait: .18,
       dur: kind === 6 ? .3 + length / 12 : .3 + Math.sqrt(2 * Math.max(0, fall) / game.U.gravity),
       arc: 1.3 + Math.max(0, -fall) * .5, fall: !!edge?.gap && kind === 6 && fall > .45, pursuitTraversal: true };
   }

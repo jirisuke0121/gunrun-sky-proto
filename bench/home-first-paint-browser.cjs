@@ -78,8 +78,13 @@ async function capturePending(page, path) {
     {
       const b = await open('index.html', '');
       assert.equal(await b.page.evaluate(() => getComputedStyle(document.getElementById('ovStart')).visibility), 'hidden', '待機中は非表示');
-      await sleep(7000);
-      assert.equal(await b.page.evaluate(() => getComputedStyle(document.getElementById('ovStart')).visibility), 'visible', '6秒を過ぎたら必ず表示される');
+      // 6 秒は CSS の動き（sky-home-pending-fallback）の時計で数える。混んだ端末では最初の描画が遅れて動きの始まりも遅れるので、検査の側の秒では数えない（12/24）
+      const clock = () => { const a = document.body.getAnimations().find(x => x.animationName === 'sky-home-pending-fallback'); return a?.startTime == null ? null : { now: document.timeline.currentTime - a.startTime, visibility: getComputedStyle(document.getElementById('ovStart')).visibility }; };
+      const started = await b.page.waitForFunction(clock).then(h => h.jsonValue());
+      if (started.now < 6000) assert.equal(started.visibility, 'hidden', '6秒までは非表示');
+      const at = await b.page.waitForFunction(`(() => { const c = (${clock})(); return c && c.now >= 6500 && c; })()`).then(h => h.jsonValue());
+      assert.equal(at.visibility, 'visible', '6秒を過ぎたら必ず表示される ' + JSON.stringify(at));
+      assert.equal(await b.page.evaluate(() => !!document.getElementById('homeHero') || !document.documentElement.classList.contains('sky-home-pending')), false, 'ホームの組み立ては止まったまま（時間で出ただけ）');
       b.gate.release(); await b.ctx.close(); results.push('fallback');
     }
 
