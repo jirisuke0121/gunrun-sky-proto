@@ -87,7 +87,7 @@ export function createJumpGun(game) {
   // 飛んでいる間：何も入れないか、撃ったときのまま・だいたい着く方へ入れている間は、その床に着く速さを保つ。入れる向きを変えたら手を離す（自分で進路を変える）。
   // edge-assist.js の空中の処理から毎歩呼ばれる。
   function steerFlight(inputX,inputZ,magnitude,cap,dt) {
-    if(!flight)watchJump();if(!flight)return keepInTown(inputX,inputZ,magnitude,cap,dt);
+    pressing=magnitude>0;forward=pressing&&-inputX*Math.sin(c.yaw)-inputZ*Math.cos(c.yaw)>.1;if(!flight)watchJump();if(!flight)return keepInTown(inputX,inputZ,magnitude,cap,dt);
     if(c.onGround||c.state!=='normal'||z.t<flight.t0-.01||z.t>flight.t0+4){flight=null;return false;}
     const dx=flight.to.x-c.pos.x,dz=flight.to.z-c.pos.z,d=Math.hypot(dx,dz);
     if(magnitude>.2&&!flight.input)flight.input=z.t-flight.t0<.2?[inputX,inputZ]:[dx/(d||1),dz/(d||1)];
@@ -103,7 +103,16 @@ export function createJumpGun(game) {
     if (lowest === null) { lowest = Infinity; for (const n of window.__game?.NAV?.nodes || []) if (n.y < lowest) lowest = n.y; if (!Number.isFinite(lowest)) { lowest = null; return 0; } }
     return lowest;
   };
-  const climbs = (block, y) => block.maxY > y && block.maxY <= y + U.mantleReach && block.maxY > townFloor() - JUMP_KEEP.below;
+  // よじ登れるか（本編の jc と同じ見方）：前へ倒していて、体の向きの 0.52・0.82 m 先に、手の届く高さの、上の空いた段がある。
+  // 12/24 までは「当たった壁が低ければ登れる」と数えていて、横向きに壁をこすりながら落ちる跳びを「助かる」と見ていた（イージーの補助だけが使う）。
+  let forward = false, pressing = false;
+  function mantles(x, y, q) {
+    if (!forward) return false; const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), low = townFloor() - JUMP_KEEP.below;
+    for (const a of [.52, .82]) { const px = x + fx * a, pz = q + fz * a; let top = -Infinity;
+      for (const b of boxes) if (b.type !== 'rail' && px > b.minX && px < b.maxX && pz > b.minZ && pz < b.maxZ && b.maxY > y + .3 && b.maxY <= y + U.mantleReach && b.maxY > top) top = b.maxY;
+      if (top > low && game.oe(px, top + .02, pz, .05, .9)) return true; }
+    return false;
+  }
   // 空中の入力の加速（本編と同じ式。1 歩ぶん）。
   function push(vx, vz, ix, iz, cap, dt) {
     const p = Math.hypot(vx, vz), v = Math.max(cap, p), w = Math.min(U.airAccel * dt, Math.max(0, v - (vx * ix + vz * iz))); vx += ix * w; vz += iz * w;
@@ -124,9 +133,10 @@ export function createJumpGun(game) {
     for (let n = 0, end = Math.round(JUMP_KEEP.seconds / dt); n < end; n++) {
       if (n % JUMP_KEEP.group === 0) {
         if (y < bottom) return false;
-        if (pass?.(x, y, q, vx, vz, vy)) return true;
+        if (pass?.(x, y, q, vx, vz, vy, pressing, (c.airT || 0) + n * dt)) return true;
         const mx = r + Math.abs(vx) * span + .5, mz = r + Math.abs(vz) * span + .5, low = y - Math.max(0, -vy) * span - .3, high = y + h + Math.max(0, vy) * span + .1; boxes.length = 0;   // この 4 歩で触れるかもしれない箱だけ
         for (const b of game.near(x - mx, q - mz, x + mx, q + mz)) if (!b.off && b.minX < x + mx && b.maxX > x - mx && b.minZ < q + mz && b.maxZ > q - mz && b.minY < high && b.maxY > low) boxes.push(b);
+        if (pass && mantles(x, y, q)) return true;
       }
       if (n || !moving) { if (ix || iz) [vx, vz] = push(vx, vz, ix, iz, cap, dt); vy = Math.max(vy - U.gravity * dt, -40); }
       y += vy * dt;
@@ -135,7 +145,6 @@ export function createJumpGun(game) {
       if (tx) { x += tx; for (const b of boxes) if (over(b, r)) { x = tx > 0 ? b.minX - r - e : b.maxX + r + e; hx = b; } }
       if (tz) { q += tz; for (const b of boxes) if (over(b, r)) { q = tz > 0 ? b.minZ - r - e : b.maxZ + r + e; hz = b; } }
       if (!hx && !hz) continue;
-      if (pass && (hx && climbs(hx, y) || hz && climbs(hz, y))) return true;
       const side = hz && !hx && Math.abs(tz) > Math.abs(tx) * 1.5, front = hx && !hz && Math.abs(tx) > Math.abs(tz) * 1.5, sx = front ? Math.sign(tx) * .08 : 0, sz = side ? Math.sign(tz) * .08 : 0;
       if (side || front) for (const o of [.05, -.05, .1, -.1, .16, -.16]) { const nx = x + (side ? o : 0), nz = q + (front ? o : 0); if (free(nx, nz) && free(nx + sx, nz + sz)) { x = nx; q = nz; hx = hz = null; break; } }
       if (hx) vx = 0; if (hz) vz = 0;
