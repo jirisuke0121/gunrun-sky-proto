@@ -62,6 +62,7 @@
 - 出られない追手：屋根の点 157 か所 × 3 で 0（前も 0）、町ぜんたいの 260 点で 5（前も同じ 5）。同じ点・走者・乱数で並べた 628 組では、来るまでの中央値 16.6 秒で同じ、45 秒で来ない 5 で同じ。
 - `?roofs=0`・寺・渓谷（練習場）の経路は、直す前と 1 つも違わない（途中の版で数えた。その後の直しは屋根の点だけ）。
 - 直した版で回した検査（どれも合格）：3 回ずつ `zombie-gaps`・`roof-exit`・`spawn-arrival`・`hang-walls`・`hang-next`／1 回ずつ `zombie-routing`・`zombie-descent`・`zombie-ascent`・`zombie-footing`・`nav-watch`・`path-search-memo`・`climb-line-memo`・`roof-town`・`facade-line`・`street-line`・`bell-tower`・`camp-rush`・`temple-routes`・`night-events`・`ladder-top`・`bite-wall`・`pursuit-audit`（recovery）。単体 120 本。
+- その後、`main` の `0e504337`（決め技の合図）を取り込んで回し直した：3 回 `zombie-gaps`／1 回ずつ `roof-exit`・`hang-walls`・`hang-next`・`spawn-arrival`・`home-first-paint`・`home-map-post`・`run-feel`・`gap-show`／単体 120 本。どれも合格。
 - 前からある、直していないこと：同じ所から 2 体が同時に跳ぶと、2 体めは断られて隣の坂の上で待つ（`?roofs=0` でも同じ）。
 - 未確認：手動射撃・実機・GitHub の機械・犬・動き回る人での難しさ。
 
