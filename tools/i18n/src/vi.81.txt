@@ -1,0 +1,7 @@
+1319 Nhảy qua khoảng trống bằng tuyệt kỹ
+1320 Tiếp tục chạy về phía mép mái
+1321 Chạm 「Nhảy」 khi nút sáng lên
+1322 Nhảy ngay trước mép. Dừng lại ở mép thì tuyệt kỹ không ra
+1323 Nhảy qua bằng tuyệt kỹ. Trong lúc đó không bị cắn
+1324 Nhấn ngay trước bậc hoặc mép để vượt bằng tuyệt kỹ
+1325 Đang chạy, nhảy ngay trước mép để vượt bằng tuyệt kỹ. Trong lúc đó không bị cắn

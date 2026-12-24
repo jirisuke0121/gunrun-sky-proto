@@ -1,0 +1,7 @@
+1319 Cruza huecos con una pirueta
+1320 Sigue corriendo hacia el borde del tejado
+1321 Toca Saltar cuando el botón se ilumine
+1322 Salta justo antes del borde. Si te paras ahí, no sale
+1323 Cruza con la pirueta. Mientras dura no pueden morderte
+1324 Pulsa justo antes de un saliente o borde para pasarlo con una pirueta
+1325 Corriendo, salta justo antes de un borde para cruzar con una pirueta. Mientras dura no pueden morderte

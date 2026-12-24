@@ -11,7 +11,7 @@
 //   ・踏み切りは縁の 2.6 m 手前まで（前宙は 2.1 m）・着く所は越えてから 2.6 m（台は 2.3 m）先まで。床が足りなければ縮める。宙の間は曲がれない。
 //   ・噛まれないのは宙にいる間だけ（今の乗り越え・よじ登りと同じ）。台の上の前転はふつうの走り＝操作できる・噛まれる。
 // 人の動きを持つのは宙の間だけ（エンジンの step の先頭から。fall-save.js と同じ口）。体の形は human-dodge.js、描くのは human-view.js。
-import { GAP, GAP_PITCH, GAP_LOOK, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261224-gap-v5';
+import { GAP, GAP_PITCH, GAP_LOOK, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261224-gap-on1';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -211,7 +211,7 @@ if (typeof window !== 'undefined') (() => {
     if (p.why) return p;
     const why = gimmick(p) || chaser(p); return why ? { why } : p;
   }
-  // 跳び移りの決め技（gap-trick.js、`?gapTrick=1`）：今ここで押したら出る技。縁のブレーキ（edge-assist.js。縁の 1.1 m 手前から減速）で落ちる前の速さと向きで決める
+  // 跳び移りの決め技（gap-trick.js、`?gapTrick=0` で前）：今ここで押したら出る技。縁のブレーキ（edge-assist.js。縁の 1.1 m 手前から減速）で落ちる前の速さと向きで決める
   //   ＝直近 keep 秒のいちばん速かった時。縁で止まってから押しても出ない。
   const hist = [], KEEP = .25;
   function track(dt) {
