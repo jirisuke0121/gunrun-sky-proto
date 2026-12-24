@@ -20,7 +20,7 @@
   }
   function one(shoot) {
     quiet(); const { s, d } = R, gone = (c.pos.x - s.from[0]) * d[0] + (c.pos.z - s.from[2]) * d[1], v = Math.hypot(c.vel.x, c.vel.z);
-    c.yaw = yawTo(...d); K.KeyW = true;
+    c.yaw = yawTo(...d); K.KeyW = !R.release; if (R.walk !== undefined) K.ShiftLeft = !!R.walk;   // release・walk：tools/gap/scan.cjs（前を離す・歩く）
     if (!R.pressed && c.onGround && v > 4 && s.edge - gone - .32 <= R.press * v) { R.pressed = R.press >= 0; if (R.pressed) c.jumpBuf = U.jumpBuffer || .15; }
     draw = shoot; R.fast ? g.advance(1 / 60) : g.frameOnce(1 / 60); draw = false; R.i++; if (R.i >= (s.sec || 1.9) * 60) R.done = true;
   }

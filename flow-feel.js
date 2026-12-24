@@ -304,6 +304,8 @@
     addLink: kind => { if (sky.modeRef?.() === 'play') link(kind); },
     get armed() { return armed; },
     get state() { return { chain, best, timer, level, airView, autoJump, autoJumps }; },
-    set autoJump(value) { autoJump = !!value; }, get autoJump() { return autoJump; }, get autoOn() { return autoOn(); }, get autoFresh() { return !c.onGround && z.t >= autoAt && z.t - autoAt < .3; } };
+    set autoJump(value) { autoJump = !!value; }, get autoJump() { return autoJump; }, get autoOn() { return autoOn(); }, get autoFresh() { return !c.onGround && z.t >= autoAt && z.t - autoAt < .3; },
+    // 自動ジャンプが今入れた押し（flow-vault.js：自動の押しでは跳び移りの決め技を出さない）
+    get autoPress() { return c.jumpBuf > 0 && z.t >= autoAt && z.t - autoAt <= (U.jumpBuffer || .15) + .03; } };
   document.body.dataset.skyFlowReady = 'true';
 })();

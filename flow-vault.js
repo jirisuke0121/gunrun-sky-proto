@@ -11,7 +11,7 @@
 //   ・踏み切りは縁の 2.6 m 手前まで（前宙は 2.1 m）・着く所は越えてから 2.6 m（台は 2.3 m）先まで。床が足りなければ縮める。宙の間は曲がれない。
 //   ・噛まれないのは宙にいる間だけ（今の乗り越え・よじ登りと同じ）。台の上の前転はふつうの走り＝操作できる・噛まれる。
 // 人の動きを持つのは宙の間だけ（エンジンの step の先頭から。fall-save.js と同じ口）。体の形は human-dodge.js、描くのは human-view.js。
-import { GAP, GAP_PITCH, gapPlan, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261224-gap-v3';
+import { GAP, GAP_PITCH, GAP_LOOK, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261224-gap-v4';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -146,7 +146,7 @@ export function bodyLine(plan, k) {
 if (typeof window !== 'undefined') (() => {
   if (!window.SKY_VAULT?.on || window.skyFlowVault) return;
   let enabled = true, lastWhy = null, I = window.__skyInternals || null, fly = null, tail = null, lastT = 0, last = null;
-  const counts = { over: 0, dive: 0, flip: 0, pressed: 0, why: {} }; let gaps = 0;   // gaps：跳び移りの決め技（gap-trick.js）の出た回数
+  const counts = { over: 0, dive: 0, flip: 0, pressed: 0, why: {}, gap: {}, gapWhy: {} }; let gaps = 0, gapWhy = null;   // gaps：跳び移りの決め技（gap-trick.js）の出た回数
   const world = {
     top(x, z, lo, hi) { let y = null; for (const b of I.near(x, z, x, z)) if (b.solid && !b.off && b.type !== 'rail' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY > lo && b.maxY <= hi && (y === null || b.maxY > y)) y = b.maxY; return y; },
     step(x, z, lo, hi) { let y = null; for (const b of I.near(x, z, x, z)) if (b.solid && !b.off && b.type !== 'rail' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY > lo && b.maxY <= hi && (y === null || b.maxY < y) && I.oe(x, b.maxY + .02, z, .06, .95)) y = b.maxY; return y; },
@@ -155,8 +155,17 @@ if (typeof window !== 'undefined') (() => {
   // 近くの仕掛け（同じボタンで先につかむ物）が、道の上にあるか
   function gimmick(p) {
     const { c } = I, d = p.d;
-    if (p.kind !== 'over' && window.skyNoGrab?.(p.x, p.y, p.z, p.y0, p.y0)) return 'nograb';   // 寺：人だけつかめない縁（temple-world.js の NO_GRAB・MAX_UP）
-    const hit = (x, y, z, r) => { const s = (x - c.pos.x) * d.x + (z - c.pos.z) * d.z, side = Math.abs((x - c.pos.x) * -d.z + (z - c.pos.z) * d.x); return s > -.6 && s < p.land + 1.4 && side < r && y > p.y0 + .3 && y < p.top + 3; };
+    if (p.kind !== 'over' && !(p.gap && p.rise <= .05) && window.skyNoGrab?.(p.x, p.y, p.z, p.y0, p.y0)) return 'nograb';   // 寺：人だけつかめない縁（temple-world.js の NO_GRAB・MAX_UP）
+    // 跳び移りの決め技は、ふつうのジャンプ（4.3 m 飛ぶ・頂点 1.3 m）が宙でつかむ物まで見る：先へ 2.2 m・横へ 1 m 広く
+    const more = p.gap ? 1 : 0, ahead = p.gap ? Math.max(p.land, 4.4) + 2.2 : p.land + 1.4;
+    const hit = (x, y, z, r) => { const s = (x - c.pos.x) * d.x + (z - c.pos.z) * d.z, side = Math.abs((x - c.pos.x) * -d.z + (z - c.pos.z) * d.x); return s > -.6 && s < ahead && side < r + more && y > Math.min(p.y0, p.y) + .3 && y < p.top + (p.gap ? 4.4 : 3); };   // 鉄棒は高い所に掛かっている（跳びの頂点 1.3 m ＋手の届く高さ）
+    if (p.gap) {
+      const w = wallRun(p); if (w) return w; if (!navNear(p)) return 'nonav';
+      // 道の線（先へ ahead m）から横へ r 以内・跳びの高さの幅に掛かるか
+      const near = (x, z, r, lo, hi) => { const s = clamp((x - c.pos.x) * d.x + (z - c.pos.z) * d.z, 0, ahead); return Math.hypot(c.pos.x + d.x * s - x, c.pos.z + d.z * s - z) <= r && Math.min(p.y0, p.y) <= hi && p.y0 + 1.35 >= lo; };
+      for (const n of I.$a) if (near(n.a[0], n.a[2], 2.4, n.a[1] - 3.4, n.a[1] - .8)) return 'zip';
+      const R = window.SKY_ROPE_STATIONS; for (const r of R?.STATIONS || []) if (near(r.px, r.pz, (R.GRAB?.r ?? 3.4) + .2, r.parkY - (R.GRAB?.dyLow ?? 1.2), r.parkY + (R.GRAB?.dyHigh ?? 2))) return 'rope';
+    }
     for (const b of window.skySwing?.course?.bars || []) if (hit(b.at[0], b.at[1], b.at[2], 1.4)) return 'bar';
     for (const n of I.$a) if (Math.hypot(c.pos.x - n.a[0], c.pos.z - n.a[2]) <= 2.4 && c.pos.y <= n.a[1] - .8 && c.pos.y >= n.a[1] - 3.4) return 'zip';
     for (const l of I.mo) if (hit(l.x, Math.min(l.y1, Math.max(l.y0, p.y0 + 1)), l.z, .9) && d.x * -l.nx + d.z * -l.nz > .3) return 'ladder';
@@ -164,6 +173,22 @@ if (typeof window !== 'undefined') (() => {
     for (const b of window.skyBlastBarrels?.barrels || []) { const q = b.at || b.pos || b; const x = q.x ?? q[0], y = q.y ?? q[1], z = q.z ?? q[2]; if (Number.isFinite(x) && hit(x, y + .5, z, 1)) return 'barrel'; }
     return null;
   }
+  // 跳び移りの決め技：ふつうに跳ぶと壁走りに入る所では出さない（エンジンの壁走りの入口と同じ見方：横 1.47 m 以内の、走ってよい壁）
+  function wallRun(p) {
+    const { c } = I, d = p.d, mono = (x, y, z) => { for (const b of I.near(x, z, x, z)) if (b.type === 'mono' && b.wr !== false && x > b.minX && x < b.maxX && y > b.minY && y < b.maxY && z > b.minZ && z < b.maxZ) return b; return null; };
+    for (let s = 0; s <= p.land; s += .4) {
+      const x = p.from.x + d.x * s, z = p.from.z + d.z * s, y = gapBody(p, s / p.land).y;
+      for (const a of [1, -1]) for (const o of [LEAP.body + .45, LEAP.body + 1.15, LEAP.body + 1.3]) {
+        const b = mono(x - d.z * a * o, y + 1, z + d.x * a * o) || mono(x + (-d.z * a * .7 + d.x * .7) * o, y + 1, z + (d.x * a * .7 + d.z * .7) * o); if (!b || b.maxY - y <= 1.6) continue;
+        const n = x <= b.minX ? { x: -1, z: 0 } : x >= b.maxX ? { x: 1, z: 0 } : z <= b.minZ ? { x: 0, z: -1 } : { x: 0, z: 1 };
+        if (window.__skyCanWallRunOnFace && !window.__skyCanWallRunOnFace(b, n) || b.wf && !b.wf[n.x + ',' + n.z]) continue;
+        if (!(Math.abs(d.x * n.x + d.z * n.z) > .8 || -d.z * a * n.x + d.x * a * n.z > -.3)) return 'wallrun';
+      }
+    }
+    return null;
+  }
+  // 着く所に追手の経路の点があるか（追手の来られない足場へは、技で楽に乗せない）
+  function navNear(p) { const N = window.__game?.NAV?.nodes; if (!N) return true; for (const n of N) if (Math.abs(n.y - p.y) < .6 && Math.abs(n.x - p.x) < 1.5 && Math.abs(n.z - p.z) < 1.5) return true; return false; }
   function chaser(p) {
     const { c } = I, P = window.skyParry;
     if (P?.on && P.cue && P.shown !== 'gray') return 'cue';
@@ -186,6 +211,27 @@ if (typeof window !== 'undefined') (() => {
     if (p.why) return p;
     const why = gimmick(p) || chaser(p); return why ? { why } : p;
   }
+  // 跳び移りの決め技（gap-trick.js、`?gapTrick=1`）：今ここで押したら出る技。縁のブレーキ（edge-assist.js。縁の 1.1 m 手前から減速）で落ちる前の速さと向きで決める
+  //   ＝直近 keep 秒のいちばん速かった時。縁で止まってから押しても出ない。
+  const hist = [], KEEP = .25;
+  function track(dt) {
+    const c = I.c, v = Math.hypot(c.vel.x, c.vel.z), t = I.z.t; while (hist.length && (t - hist[0].t > KEEP || hist[0].t > t)) hist.shift();
+    if (c.onGround && c.state === 'normal' && v > .5) hist.push({ t, v, x: c.vel.x / v, z: c.vel.z / v }); else if (!c.onGround || c.state !== 'normal') hist.length = 0;
+  }
+  function lookGap() {
+    if (!window.SKY_VAULT?.gap) return { why: 'off' };
+    if (!(I ||= window.__skyInternals)) return { why: 'boot' };
+    const c = I.c; if (!c.onGround || c.state !== 'normal' || c.h < 1.5) return { why: 'state' };
+    if (window.skyFlow?.autoPress) return { why: 'auto' };   // 自動ジャンプの押しは、ふつうのジャンプ（本人「自動ジャンプだとただのジャンプ」）
+    if (window.skyBite?.locked || window.skyAutoDodge?.active || window.skySwing?.active || window.skyRopeSwing?.active?.() || window.skyLedgeHang?.active?.()) return { why: 'busy' };
+    const now = Math.hypot(c.vel.x, c.vel.z); let best = now > .5 ? { v: now, x: c.vel.x / now, z: c.vel.z / now } : null;
+    for (const h of hist) if (!best || h.v > best.v + .05) best = h;
+    if (!best || !(best.v >= LEAP.minSpeed) || now < 1) return { why: 'slow' };
+    const p = planGap(world, { x: c.pos.x, y: c.pos.y, z: c.pos.z }, { x: best.x, z: best.z }, best.v, { minSpeed: LEAP.minSpeed, lead: LEAP.lead.dive, body: LEAP.body, boost: LEAP.boost, cap: LEAP.cap, run: I.U.sprintSpeed || 6, jumpVel: I.U.jumpVel || 7.2 });
+    if (p.why) return p;
+    const why = gimmick(p) || chaser(p); return why ? { why } : p;
+  }
+  let guardUntil = 0;   // 着いた後の噛まれない時間の終わり（体を点滅させない。bite-shove.js）
   function begin(p) {
     const c = I.c, G = window.__game; if (!p.gap) p.show ||= showing(p);
     if (p.gap) gaps++; else counts[p.kind]++;
@@ -202,11 +248,22 @@ if (typeof window !== 'undefined') (() => {
   function land() {
     const c = I.c, p = fly.p; c.pos.set(p.x, p.y + 1e-3, p.z); c.vel.set(p.d.x * p.out, 0, p.d.z * p.out); c.state = 'normal'; c.ledge = null; c.onGround = true; c.airT = 0; c.lastGround.copy(c.pos);
     tail = { p, t: 0, mirror: fly.mirror, yaw: Math.atan2(p.d.x, p.d.z), down: false }; fly = null;
+    if (p.gap) {   // 着いた瞬間に待ち構えた追手に噛まれると、決めた意味が無い：技の動きが終わるまで噛まれない（今の値より長いときだけ）
+      const now = I.ceRef(), until = now + (GAP_LOOK.tail[p.kind] || 0); if (until > c.invuln) { c.invuln = until; guardUntil = until; }
+      if (GAP[p.kind].stop) tail.hold = GAP_LOOK.hold;   // ③：着いた所で止まる
+    }
   }
   // エンジンの人の動きの先頭から毎歩。true を返した歩は、エンジンの動きをしない。
   function step(dt) {
     if (!(I ||= window.__skyInternals)) return false;
-    const c = I.c, t = I.z.t; if (t < lastT - .5) { fly = null; tail = null; Object.assign(counts, { over: 0, dive: 0, flip: 0, pressed: 0, why: {} }); } lastT = t;   // ランのやり直しで 0 から
+    const c = I.c, t = I.z.t; if (t < lastT - .5) { fly = null; tail = null; Object.assign(counts, { over: 0, dive: 0, flip: 0, pressed: 0, why: {}, gap: {}, gapWhy: {} }); hist.length = 0; } lastT = t;   // ランのやり直しで 0 から
+    track(dt);
+    if (tail?.hold > 0) {   // ③ プレシジョン：細い足場の上で hold 秒止まる（倒したままでも滑り出さない）。押しは持ち越して、止まり終わってから受ける
+      tail.t += dt; tail.hold -= dt; c.vel.set(0, 0, 0); c.onGround = true; c.airT = 0; c.crouchPressed = false;
+      if (!tail.down) { tail.down = true; I.Tt?.land?.(.14); I.Mn?.(.08, 620, .6, .35); }
+      if (I.z.over || I.modeRef() !== 'play' || c.state !== 'normal' || window.skyBite?.locked) { tail = null; return false; }
+      return true;
+    }
     if (tail) {
       tail.t += dt; const S = tail.p.gap ? { float: 0, total: GAP[tail.p.kind].tail } : tail.p.show, v = Math.hypot(c.vel.x, c.vel.z);
       if (!tail.down && tail.t >= S.float) { tail.down = true; if (tail.p.kind === 'dive') I.Mn?.(.17, 850, .6, .42); else { I.Tt?.land?.(.14); I.Mn?.(.08, 620, .6, .35); } }   // 着く音は、見た目が着く時に
@@ -225,8 +282,10 @@ if (typeof window !== 'undefined') (() => {
       return true;
     }
     if (!enabled || !(c.jumpBuf > 0) || !c.onGround || c.state !== 'normal' && c.state !== 'slide') return false;
-    const p = look(); counts.pressed++; lastWhy = p.why || null;
+    let p = look(); counts.pressed++; lastWhy = p.why || null;
+    if (p.why && window.SKY_VAULT?.gap && c.state === 'normal') { const q = lookGap(); gapWhy = q.why || null; if (!q.why) p = q; else if (q.why !== 'far' && q.why !== 'slow' && q.why !== 'state') counts.gapWhy[q.why] = (counts.gapWhy[q.why] || 0) + 1; }
     if (p.why) { counts.why[p.why] = (counts.why[p.why] || 0) + 1; return false; }
+    if (p.gap) counts.gap[p.kind] = (counts.gap[p.kind] || 0) + 1;
     begin(p); return step(dt);
   }
   // human-view.js が毎コマ読む：回り・姿勢の並び・いちばん低い所の高さ・体の向き。
@@ -252,7 +311,7 @@ if (typeof window !== 'undefined') (() => {
     return cam;
   }
   window.skyFlowVault = { LEAP, GAP, gapPlan, launch: p => { if (window.SKY_VAULT?.gap && !fly) begin(p); return !!fly; },   // launch：決めた線で跳び移りの決め技を出す（撮影・検査。STEP 2 で押しからも出す）
-    step, pose, camera, look, plan: planLeap, world, counts, get active() { return !!fly; }, get up() { return !!fly || !!tail && !tail.p.gap && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
+    step, pose, camera, look, lookGap, planGap, GAP_LOOK, plan: planLeap, world, counts, get gapWhy() { return gapWhy; }, get guarding() { return !!I && I.ceRef() < guardUntil && I.c.invuln <= guardUntil + 1e-6; }, get active() { return !!fly; }, get up() { return !!fly || !!tail && !tail.p.gap && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
     get last() { return last; }, get lastWhy() { return lastWhy; },
     get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!v) { fly = null; tail = null; } },   // 検査用（同じページで技あり・なしを比べる）
     reset() { fly = null; tail = null; } };
@@ -263,7 +322,7 @@ if (typeof window !== 'undefined') (() => {
     const perf = window.skyPerfTrace;
     if (perf && !perf.leapAttached && typeof perf.snapshot === 'function') {
       const original = perf.snapshot.bind(perf); perf.leapAttached = true;
-      perf.snapshot = () => { const v = original(); return v && typeof v === 'object' && counts.pressed ? { ...v, leap: { over: counts.over, dive: counts.dive, flip: counts.flip, pressed: counts.pressed, why: { ...counts.why } } } : v; };
+      perf.snapshot = () => { const v = original(); return v && typeof v === 'object' && counts.pressed ? { ...v, leap: { over: counts.over, dive: counts.dive, flip: counts.flip, pressed: counts.pressed, why: { ...counts.why }, ...(window.SKY_VAULT?.gap ? { gap: { ...counts.gap }, gapWhy: { ...counts.gapWhy } } : {}) } } : v; };
     }
     if (perf?.leapAttached || ++tries > 120) clearInterval(attach);
   }, 500);
