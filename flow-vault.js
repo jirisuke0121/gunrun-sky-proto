@@ -11,7 +11,7 @@
 //   ・踏み切りは縁の 2.6 m 手前まで（前宙は 2.1 m）・着く所は越えてから 2.6 m（台は 2.3 m）先まで。床が足りなければ縮める。宙の間は曲がれない。
 //   ・噛まれないのは宙にいる間だけ（今の乗り越え・よじ登りと同じ）。台の上の前転はふつうの走り＝操作できる・噛まれる。
 // 人の動きを持つのは宙の間だけ（エンジンの step の先頭から。fall-save.js と同じ口）。体の形は human-dodge.js、描くのは human-view.js。
-import { GAP, GAP_PITCH, GAP_LOOK, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261225-auto-on10';
+import { GAP, GAP_PITCH, GAP_LOOK, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261225-leap2-v2';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -306,6 +306,16 @@ if (typeof window !== 'undefined') (() => {
     }
     if (on !== ready) { ready = on; button ??= document.getElementById('tJump'); button?.classList.toggle('gap-ready', on); }
   }
+  // 決め技の勢い（12/25、本人「2 番見直し進めて」＝自動の跳びより 0.1 秒速いだけで、押す得が体感できない）：着いた後、上限の速さ（LEAP.cap＝7.5 m/s）が RUSH 秒続く。前は着いた瞬間から戻り始めていた。
+  //   速さの上限は同じ・続けても重ならない（秒数が最初に戻るだけ）。止まる・噛まれると終わる。乗り越えの技には付けない（よじ登りより 0.27〜0.35 秒速く、差はもう付いている）。`?gapRush=0` で前・`?gapRush=秒` で試す。
+  const RUSH = Q.has('gapRush') ? Math.max(0, +Q.get('gapRush') || 0) : 1.2; let rush = 0, stall = 0;
+  function rushStep(dt) {
+    if (!(rush > 0)) return; const c = I.c; rush -= dt;
+    stall = c.onGround && c.state === 'normal' && Math.hypot(c.vel.x, c.vel.z) < 2 ? stall + dt : 0;
+    if (stall > .12 || window.skyBite?.locked || I.z.over || I.modeRef() !== 'play') rush = 0;
+  }
+  // 走りの速さを決める口（dash-boost.js の speed）が毎歩聞く。DASH の輪（上乗せ 30%）とは重ねず、速い方
+  const pace = base => rush > 0 && I && base >= I.U.sprintSpeed * .9 ? LEAP.cap : base;
   let guardUntil = 0;   // 着いた後の噛まれない時間の終わり（体を点滅させない。bite-shove.js）
   function begin(p) {
     const c = I.c, G = window.__game; if (!p.gap) p.show ||= showing(p);
@@ -326,14 +336,15 @@ if (typeof window !== 'undefined') (() => {
     tail = { p, t: 0, mirror: fly.mirror, yaw: Math.atan2(p.d.x, p.d.z), down: false }; fly = null;
     if (p.gap) {   // 着いた瞬間に待ち構えた追手に噛まれると、決めた意味が無い：技の動きが終わるまで噛まれない（今の値より長いときだけ）
       const now = I.ceRef(), until = now + (GAP_LOOK.tail[p.kind] || 0); if (until > c.invuln) { c.invuln = until; guardUntil = until; }
+      rush = RUSH + (GAP[p.kind].stop ? GAP_LOOK.hold : 0); stall = -.3;
       if (GAP[p.kind].stop) tail.hold = GAP_LOOK.hold;   // ③：着いた所で止まる
     }
   }
   // エンジンの人の動きの先頭から毎歩。true を返した歩は、エンジンの動きをしない。
   function step(dt) {
     if (!(I ||= window.__skyInternals)) return false;
-    const c = I.c, t = I.z.t; if (t < lastT - .5) { fly = null; tail = null; Object.assign(counts, { over: 0, dive: 0, flip: 0, pressed: 0, why: {}, gap: {}, gapWhy: {}, late: 0, early: 0, turned: 0 }); hist.length = 0; pending = null; held = null; noHold = 0; } lastT = t;   // ランのやり直しで 0 から
-    track(dt); if (window.SKY_VAULT?.gap) hint(dt);
+    const c = I.c, t = I.z.t; if (t < lastT - .5) { fly = null; tail = null; rush = 0; Object.assign(counts, { over: 0, dive: 0, flip: 0, pressed: 0, why: {}, gap: {}, gapWhy: {}, late: 0, early: 0, turned: 0 }); hist.length = 0; pending = null; held = null; noHold = 0; } lastT = t;   // ランのやり直しで 0 から
+    track(dt); rushStep(dt); if (window.SKY_VAULT?.gap) hint(dt);
     if (tail?.hold > 0) {   // ③ プレシジョン：細い足場の上で hold 秒止まる（倒したままでも滑り出さない）。押しは持ち越して、止まり終わってから受ける
       tail.t += dt; tail.hold -= dt; c.vel.set(0, 0, 0); c.onGround = true; c.airT = 0; c.crouchPressed = false;
       if (!tail.down) { tail.down = true; I.Tt?.land?.(.14); I.Mn?.(.08, 620, .6, .35); }
@@ -399,7 +410,7 @@ if (typeof window !== 'undefined') (() => {
   }
   window.skyFlowVault = { get readyAt() { return ready ? at : null; },   // 今押せば跳び移りの決め技が出る（ジャンプボタンと縁の光）
     LEAP, GAP, gapPlan, launch: p => { if (window.SKY_VAULT?.gap && !fly) begin(p); return !!fly; },   // launch：決めた線で跳び移りの決め技を出す（撮影・検査。STEP 2 で押しからも出す）
-    step, pose, camera, look, lookGap, early, get held() { return !!held; }, late, hold, wallRun: p => (I ||= window.__skyInternals) ? wallRun(p) : null, get ready() { return ready; }, planGap, GAP_LOOK, plan: planLeap, world, counts, get gapWhy() { return gapWhy; }, get guarding() { return !!I && I.ceRef() < guardUntil && I.c.invuln <= guardUntil + 1e-6; }, get active() { return !!fly; }, get up() { return !!fly || !!tail && !tail.p.gap && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
+    step, pose, camera, look, lookGap, early, pace, RUSH, get rush() { return Math.max(0, rush); }, set rush(v) { rush = v; stall = -.3; }, get held() { return !!held; }, late, hold, wallRun: p => (I ||= window.__skyInternals) ? wallRun(p) : null, get ready() { return ready; }, planGap, GAP_LOOK, plan: planLeap, world, counts, get gapWhy() { return gapWhy; }, get guarding() { return !!I && I.ceRef() < guardUntil && I.c.invuln <= guardUntil + 1e-6; }, get active() { return !!fly; }, get up() { return !!fly || !!tail && !tail.p.gap && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
     get last() { return last; }, get lastWhy() { return lastWhy; },
     get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!v) { fly = null; tail = null; } },   // 検査用（同じページで技あり・なしを比べる）
     reset() { fly = null; tail = null; held = null; } };

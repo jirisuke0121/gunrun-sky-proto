@@ -10,6 +10,7 @@
 //      q0 q±15 q±30    案 A：走るだけ・ふつうの高さの弧（仕掛け・梁の決まりなし）
 //      r0 r±15 r±30    案 B：走るだけ・走りの速さの弧＋仕掛けの道・途中の梁を避ける（設計書の本体）
 //      g0 g±15 g±30    本物の走るだけの跳び（gap-auto.js）。QUERY='&gapAuto=1' の時だけ。例：SAVE=auto QUERY='&gapAuto=1' ONLY=g0,g15,g-15,g30,g-30
+//      （どれも QUERY に &rushAll=1 を足すと、決め技の勢いが続いている 7.5 m/s の人で走る。縁で止まれるか・走るだけの跳びが着くか）
 //      j12 j03   ジャスト：縁の 1.2 m／0.3 m 手前で押す（簡易版。場所の代表の着地点へ跳ぶ）
 const fs=require('fs'),path=require('path');const {open}=require('./lib.cjs');
 const name=process.argv[2]||'town',file=name==='temple'?'temple.html':'index.html';

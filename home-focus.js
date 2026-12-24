@@ -42,7 +42,7 @@
   const goOn = new URLSearchParams(location.search).get('mapGo') !== '0';
   const pageUrl = page => {
     const next = new URL(page, location.href), q = new URLSearchParams(location.search);
-    for (const key of ['lang', 'dev', 'cameraTrial', 'districts', 'mapGo', 'vault', 'gapTrick', 'gapAuto', 'nearVoice']) if (q.has(key)) next.searchParams.set(key, q.get(key));   // gapTrick：12/24 マップを選ぶ・ホームへ戻ると試作のスイッチが落ちて、本人の実機の確認が切のまま遊ばれていた
+    for (const key of ['lang', 'dev', 'cameraTrial', 'districts', 'mapGo', 'vault', 'gapTrick', 'gapAuto', 'gapRush', 'nearVoice']) if (q.has(key)) next.searchParams.set(key, q.get(key));   // gapTrick：12/24 マップを選ぶ・ホームへ戻ると試作のスイッチが落ちて、本人の実機の確認が切のまま遊ばれていた
     return next;
   };
   // A plain cover with the map's name while a page loads (or while leaving for another page).

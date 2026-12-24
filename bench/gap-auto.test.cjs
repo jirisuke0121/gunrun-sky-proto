@@ -15,7 +15,11 @@ const assert = require('node:assert/strict'), near = (a, b, e, m) => assert.ok(M
   let p = go([box(2, 12, 5)]); assert.ok(!p.why && p.deg === 0 && p.level); near(p.x, 3, .11, '奥行きがあれば縁から 1 m 中'); near(p.y, 5, 1e-9); assert.ok(p.low);
   p = go([box(2, 3, 5)]); near(p.x, 2.5, .12, '狭い床は真ん中'); assert.equal(go([box(2, 2.7, 5)]).why, 'ledge', '奥行き 0.9 m 未満は押した人だけ');
   assert.equal(go([]).why, 'void'); assert.equal(go([box(2, 12, 5)], { back: 2 }).why, 'far', '縁から遠い'); assert.equal(go([box(2, 12, 5)], { v: 4.6 }).why, 'slow', '歩き');
-  assert.ok(!go([box(3.7, 12, 5)]).why, '3.8 m までは跳ぶ'); assert.equal(go([box(4, 12, 5)]).why, 'wide', '追手の跳べない幅は、押した人だけ');
+  assert.ok(!go([box(3.7, 12, 5)]).why, '3.8 m までは跳ぶ'); assert.ok(!go([box(3.7, 12, 5)]).wide);
+  p = go([box(4, 12, 5)]); assert.ok(!p.why && p.wide && p.x >= 4, '幅 4 m の溝・通りも跳ぶ（12/25 その 2）'); assert.ok(go([box(4.3, 12, 5)]).why, '人の届かない幅');
+  p = go([box(1.2, 1.9, 5), [1.9, 3, -3, 3, 5, 6]]); assert.ok(!p.why && p.y === 5 && p.x > 1.4 && p.x < 1.7, '浅くても奥が壁なら乗る'); assert.equal(go([box(1.2, 1.9, 5)]).why, 'ledge', '奥が切れていれば、浅い所へは乗らない');
+  p = go([box(1.2, 1.8, 5), box(2.4, 12, 5)]); assert.ok(!p.why && p.x > 2.7, '浅い床の向こうに広い床があれば、そこへ ' + JSON.stringify(p.why || p.x));
+  p = go([box(1, 12, 5), [-.2, .3, -3, 3, 7.35, 7.7]]); assert.ok(!p.why, '低い梁の下をくぐる');
   assert.equal(go([box(.35, 12, 5)]).why, 'crack', '割れ目は歩いて越える'); assert.equal(go([box(1.5, 12, 6)]).why, 'up', '上の床へは出さない'); assert.ok(!go([box(1.5, 12, 5.5)]).why);
   p = go([box(0, 12, 3, -3, 3, 2)]); assert.ok(!p.why && !p.level && p.y === 3, '下の床へ降りる'); assert.ok(!go([box(0, 12, 2, -3, 3, 1)]).why, '3 m 下'); assert.equal(go([box(0, 12, 1.8, -3, 3, 1)]).why, 'void', '3.2 m 下へは降りない');
   p = go([box(2, 12, 5), box(0, 12, 3, -3, 3, 2)]); assert.equal(p.y, 5, '下に床があっても、同じ高さの向こう岸が先');

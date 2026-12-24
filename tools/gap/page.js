@@ -111,6 +111,7 @@ window.AJ = (() => {
     let planned = null, pressed = false, pressAt = null, takeSpeed = null, stopped = 0, maxAlong = -9, done = null, finish = null, start = null, grab = null, airTicks = 0, landY = null, landAlong = null, minY = 1e9;
     const out = () => c.pos.y < ly - 9 || (g.stats.falls || 0) > (st0.falls || 0);
     for (let i = 0; i < ticks; i++) {
+      if (/[?&]rushAll=1/.test(location.search) && window.skyFlowVault) skyFlowVault.rush = 9;   // 決め技の勢い（7.5 m/s）が続いている人で測る
       I.keys.KeyW = true; if (skyFollowCamera.view) skyFollowCamera.view.yaw = c.yaw;
       const sp = Math.hypot(c.vel.x, c.vel.z), along = (c.pos.x - lx) * ux + (c.pos.z - lz) * uz;
       if (start === null && along >= -Math.min(back - .3, 2.2)) start = i;

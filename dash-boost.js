@@ -221,7 +221,7 @@ export function createDash(sky, game) {
     document.body.dataset.skyDash = JSON.stringify({ remaining: +remaining.toFixed(3), factor: +factor().toFixed(3), run: +run.toFixed(3), boost: +boost.toFixed(3), distance: +camera.distance.toFixed(3), pickups: items.filter(i => i.node && i.cooldown <= 0).length });
   }
   return { step, frame, reset, placePickups, camera,
-    speed: (base, sprinting = true) => base * factor(sprinting),
+    speed: (base, sprinting = true) => Math.max(base * factor(sprinting), sprinting && window.skyFlowVault?.pace?.(base) || 0),   // 決め技の勢い（flow-vault.js の RUSH）とは重ねず、速い方
     fov: original => {
       const normal=Math.min(122,Math.max(original,U.fov+U.fovKick*.8*run+7*boost*run));
       return normal+(Math.min(normal,94)-normal)*swingView;

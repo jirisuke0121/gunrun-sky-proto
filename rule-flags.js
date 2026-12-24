@@ -64,6 +64,7 @@
     'hookTapAny',   // 12/19 印が出ている間は、どこをタップしてもその支点へ掛ける（docs/PERF_CONTROLS_2026-12-19.md）
     // 追手・出現・出来事
     'firstGift',   // 12/23 最初の 1 回でスキルを 1 つ渡す（first-gift.js、docs/FIRST_THREE_2026-12-23.md）
+    'gapRush',   // 12/25 決め技の後、上限の速さが続く秒数（flow-vault.js、docs/GAP_TRICK_2026-12-24.md の 23 章）
     'gapTurn', 'gapEarly',  // 12/24 決め技の向きの許し・早めの押しの持ち越し（flow-vault.js、設計書 21 章）
     'gapAuto',   // 12/24 走るだけの跳び（12/25 から既定。gap-auto.js、docs/GAP_LEAP_2026-12-24.md）
     'gapTrick',  // 12/24 跳び移りの決め技（gap-trick.js、docs/GAP_TRICK_2026-12-24.md）
