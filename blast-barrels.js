@@ -201,7 +201,7 @@
     }
 
     let launchedAt = -1;
-    function flash(barrel, feedback) {
+    function flash(barrel, feedback, muffle) {
       const root = new Group();
       root.position.set(barrel.x, barrel.y + 0.65, barrel.z);
       game.ue.add(root);
@@ -239,7 +239,7 @@
         tongue.renderOrder = 3 - layer; root.add(tongue);
         flames.push({ mesh: tongue, x: Math.cos(a), z: Math.sin(a), lift: i % 4, layer });
       }
-      window.__skyBlastLook?.([barrel.x, barrel.y + 0.2, barrel.z], BLAST_RADIUS, 1.0);
+      window.__skyBlastLook?.([barrel.x, barrel.y + 0.2, barrel.z], BLAST_RADIUS, 1.0, muffle);
       for (let i = 0; i < 0; i++) {       // the old ball smoke is replaced by the sprite smoke above
         const a = i * 2.39996;
         const puff = new Mesh(smokeGeo, materials[3]);
@@ -406,11 +406,13 @@
       const dz = player.pos.z - barrel.z;
       const distance = Math.hypot(dx, player.pos.y + 0.8 - barrel.y - 0.56, dz);
       const playerVisible = topShot || blastVisible(barrel, player.pos.x, player.pos.y + 1.0, player.pos.z);
-      const feedback = Math.max(0, 1 - distance / 11) * (playerVisible ? 1 : 0.18);
+      // Behind a wall the view shakes at 18%: both shakes, this one and the one of the explosion's picture (unity-explosion-fx.js).
+      const muffle = playerVisible ? 1 : 0.18;
+      const feedback = Math.max(0, 1 - distance / 11) * muffle;
       player.shake = Math.max(player.shake || 0, feedback * (topShot ? 0.39 : 0.32));
       playBlastSound(distance, playerVisible, barrel);
       stats.blasts = (stats.blasts || 0) + 1;
-      flash(barrel, feedback);
+      flash(barrel, feedback, muffle);
 
       // Local clearing only: enemies elsewhere continue the chase.
       let hitEnemy = false;
