@@ -3,6 +3,10 @@
 // ローカル（127.0.0.1 / localhost）の試走は従来どおり送信しない。
 const assert = require('node:assert/strict'), { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
+const fs = require('node:fs'), path = require('node:path'), root = path.resolve(__dirname, '..');
+// The published-looking host is served straight from the disk. Through python's server, a page's few hundred requests at once made it reset a
+// connection now and then, and the page then waited for that file until the time limit (about one run in three on GitHub; 12/24).
+const own = (route, u) => { const file = path.join(root, decodeURIComponent(u.pathname)); return fs.existsSync(file) && fs.statSync(file).isFile() ? route.fulfill({ path: file }) : route.fulfill({ status: 404, body: '' }); };
 const port = process.env.SEND_DEFAULT_PORT || '8875';
 
 (async () => {
@@ -17,7 +21,7 @@ const port = process.env.SEND_DEFAULT_PORT || '8875';
       const context = await browser.newContext({ viewport: { width: 480, height: 270 } });
       await context.addInitScript(() => { window.__hold = true; if (!localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1'); localStorage.setItem('gunrun-sky-proto-v1', JSON.stringify({ sendLog: false })); } });
       await context.route('**/*', async route => { const u = new URL(route.request().url());
-        if (u.hostname === 'gunrun.test') { const r = await fetch(`http://127.0.0.1:${port}${u.pathname}${u.search}`); return route.fulfill({ status: r.status, headers: { 'content-type': r.headers.get('content-type') || 'text/plain' }, body: Buffer.from(await r.arrayBuffer()) }); }
+        if (u.hostname === 'gunrun.test') { return own(route, u); }
         if (u.hostname === '127.0.0.1') return route.continue();
         return route.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }); });
       const page = await context.newPage(); page.setDefaultTimeout(120000); const errors = []; page.on('pageerror', e => errors.push(e.message));
@@ -38,7 +42,7 @@ const port = process.env.SEND_DEFAULT_PORT || '8875';
       const fresh = await browser.newContext({ viewport: { width: 480, height: 270 } });
       await fresh.addInitScript(() => { window.__hold = true; });
       await fresh.route('**/*', async route => { const u = new URL(route.request().url());
-        if (u.hostname === 'gunrun.test') { const r = await fetch(`http://127.0.0.1:${port}${u.pathname}${u.search}`); return route.fulfill({ status: r.status, headers: { 'content-type': r.headers.get('content-type') || 'text/plain' }, body: Buffer.from(await r.arrayBuffer()) }); }
+        if (u.hostname === 'gunrun.test') { return own(route, u); }
         return route.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }); });
       const fp = await fresh.newPage(); fp.setDefaultTimeout(120000); await fp.goto(`http://gunrun.test/${map}`, { waitUntil: 'domcontentloaded' }); await fp.waitForFunction(() => window.__game); 
       assert.equal((await fp.evaluate(() => __game.S.sendLog)), true, `${map}: new device sends by default`);
@@ -47,7 +51,7 @@ const port = process.env.SEND_DEFAULT_PORT || '8875';
       const saved = await browser.newContext({ viewport: { width: 480, height: 270 } }); const hits = [];
       await saved.addInitScript(() => { window.__hold = true; localStorage.setItem('gunrun-fixed-controls-v1', '1'); });
       await saved.route('**/*', async route => { const u = new URL(route.request().url());
-        if (u.hostname === 'gunrun.test') { const r = await fetch(`http://127.0.0.1:${port}${u.pathname}${u.search}`); return route.fulfill({ status: r.status, headers: { 'content-type': r.headers.get('content-type') || 'text/plain' }, body: Buffer.from(await r.arrayBuffer()) }); }
+        if (u.hostname === 'gunrun.test') { return own(route, u); }
         hits.push(u.hostname + u.pathname); return route.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }); });
       const sp = await saved.newPage(); sp.setDefaultTimeout(120000); await sp.goto(`http://gunrun.test/${map}`, { waitUntil: 'domcontentloaded' }); await sp.waitForFunction(() => window.__game && window.skyPerfTrace);
       await sp.waitForTimeout(1500);
@@ -66,7 +70,7 @@ const port = process.env.SEND_DEFAULT_PORT || '8875';
       const hy = await browser.newContext({ viewport: { width: 480, height: 270 } }); const hyHits = [];
       await hy.addInitScript(() => { window.__hold = true; });
       await hy.route('**/*', async route => { const u = new URL(route.request().url());
-        if (u.hostname === 'gunrun.test') { const r = await fetch(`http://127.0.0.1:${port}${u.pathname}${u.search}`); return route.fulfill({ status: r.status, headers: { 'content-type': r.headers.get('content-type') || 'text/plain' }, body: Buffer.from(await r.arrayBuffer()) }); }
+        if (u.hostname === 'gunrun.test') { return own(route, u); }
         hyHits.push(u.hostname + u.pathname); return route.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }); });
       const hp = await hy.newPage(); hp.setDefaultTimeout(120000); await hp.goto(`http://gunrun.test/${map}?cameraTrial=${reviewTrial}`, { waitUntil: 'domcontentloaded' }); await hp.waitForFunction(() => window.__game && window.skyPerfTrace);
       await hp.waitForTimeout(1500);

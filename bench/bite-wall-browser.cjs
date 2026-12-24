@@ -6,7 +6,7 @@ const { steady } = require(path.join(__dirname, '../tools/loop-bot/steady.cjs'))
 const pages = process.argv[2] ? [process.argv[2]] : ['index.html', 'temple.html'];
 (async () => {
   for (const page of pages) {
-    const s = await steady({ difficulty: 'hard', query: '&campRush=0&autoDodge=0', port: 8936, page });
+    const s = await steady({ difficulty: 'hard', query: '&campRush=0&returnRush=0&loopRush=0&autoDodge=0', port: 8936, page });
     try {
       await s.fresh();
       const r = await s.page.evaluate(() => {

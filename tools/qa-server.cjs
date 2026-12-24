@@ -1,24 +1,14 @@
-// ブラウザ検査の共通部品：遊びのページを配るサーバーの場所を返す。
-//   const base = await require('../tools/qa-server.cjs')();   // 'http://127.0.0.1:<番号>/'
-// RUNNING_QA_URL があれば、それを使う（ワークフローや、別の版・公開中のページを見るとき）。
-// 無ければ、この検査の中で、このファイルのあるフォルダを配る。番号は空いている物を OS が選ぶので、ほかのフォルダのサーバーが
-// 残っていても、そこへつながらない（決め打ちの番号だと、別の版を黙って検査する）。別のプロセスを作らないので、途中で落ちても残らない。
-const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
-const root = path.resolve(__dirname, '..');
-const types = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', svg: 'image/svg+xml',
-  png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', ico: 'image/x-icon', mp4: 'video/mp4', m4a: 'audio/mp4', wav: 'audio/wav', mp3: 'audio/mpeg', woff2: 'font/woff2', glb: 'model/gltf-binary', gz: 'application/gzip' };
-function answer(req, res) {
-  let file; try { file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x/').pathname)); } catch { file = root + '-'; }
-  if (file.endsWith(path.sep)) file += 'index.html';
-  if (!file.startsWith(root + path.sep) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'Content-Type': types[path.extname(file).slice(1).toLowerCase()] || 'application/octet-stream', 'Content-Length': fs.statSync(file).size });
-  if (req.method === 'HEAD') return res.end();
-  fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
+// ブラウザ検査の土台のサーバー（12/24、docs/OLD_CHECKS_2026-12-24.md）：RUNNING_QA_URL があればそれ、無ければ自分で立てる。
+// 前は「別の窓で http.server を立ててから」が前提の検査があり、そのまま回すと中身を見る前に落ちていた。
+//   const base = await require('../tools/qa-server.cjs')(8882);   // 'http://127.0.0.1:8882/'（使われていれば次の番号）
+const { spawn } = require('node:child_process'), net = require('node:net'), path = require('node:path'); const root = path.resolve(__dirname, '..');
+const free = port => new Promise(done => { const s = net.createServer().once('error', () => done(false)).once('listening', () => s.close(() => done(true))).listen(port, '127.0.0.1'); });
+async function start(port) {
+  if (process.env.RUNNING_QA_URL) return process.env.RUNNING_QA_URL;
+  while (!await free(port)) port++;
+  const child = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], { cwd: root, stdio: 'ignore' }), url = `http://127.0.0.1:${port}/`;
+  child.unref(); process.on('exit', () => child.kill()); for (const s of ['SIGINT', 'SIGTERM']) process.once(s, () => process.exit(1));
+  for (let i = 0; i < 80 && !await fetch(url).then(r => r.ok, () => false); i++) await new Promise(r => setTimeout(r, 100));
+  return url;
 }
-module.exports = async () => {
-  const given = process.env.RUNNING_QA_URL; if (given) return given.endsWith('/') ? given : given + '/';
-  const server = http.createServer(answer);
-  await new Promise((ok, no) => server.once('error', no).listen(0, '127.0.0.1', ok));
-  server.unref();   // 検査が終われば、このサーバーも一緒に終わる
-  return `http://127.0.0.1:${server.address().port}/`;
-};
+let made; module.exports = port => made ||= start(port);   // 1 回の検査で何度呼んでも、立てるのは 1 つ

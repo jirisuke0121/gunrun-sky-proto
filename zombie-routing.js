@@ -284,7 +284,10 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     const from = nodes[edge.from], to = nodes[edge.to];
     if (!enemy.onGround || enemy.h < 1 || Math.hypot(enemy.pos.x - from.x, enemy.pos.z - from.z) > 1.1 || Math.abs(enemy.pos.y - from.y) > .35) return false;
     const across = Math.hypot(to.x - enemy.pos.x, to.z - enemy.pos.z);
-    if (!(edge.gap || landing(enemy.pos, enemy.r)) || (edge.kind === 6 ? (edge.gap ? !leapOK(edge, across, to.y - enemy.pos.y, .4) : across > config.jump + .4 || Math.abs(to.y - enemy.pos.y) > config.rise + .1)
+    // 2026-12-25：切妻の棟は平らな幅が狭い（家 #67 は ±0.29 m）。追手は点の 0.3 m ほど手前で行き先を替えるので、足元が「平らでない」と断られ、
+    // 斜面を歩いて下り、斜面の点から見た最短（棟へ戻る）で引き返す、を 12/22 からくり返していた。点そのものから跳べる辺は、点のすぐそばなら始める（飛ぶ道は下の sweep が確かめる）。
+    const footing = edge.gap || landing(enemy.pos, enemy.r) || Math.hypot(enemy.pos.x - from.x, enemy.pos.z - from.z) < .5 && landing(from, enemy.r);
+    if (!footing || (edge.kind === 6 ? (edge.gap ? !leapOK(edge, across, to.y - enemy.pos.y, .4) : across > config.jump + .4 || Math.abs(to.y - enemy.pos.y) > config.rise + .1)
       : across > config.dropAcross + .4 || enemy.pos.y - to.y > config.drop + .35)) return false;
     const a = action(enemy.pos, to, edge.kind, edge);
     if (!sweep(enemy, a)) {

@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const base = await require('../tools/qa-server.cjs')();
+  const base = await require('../tools/qa-server.cjs')(8882);
   try {
     for (const [map, touch, how] of [['index.html', false, 'splash'], ['index.html', true, 'splash'], ['index.html', false, 'guide'], ['index.html', true, 'development']]) {
       const [width, height] = touch ? [844, 390] : [1280, 720], id = [map, touch ? 'touch' : 'pc', how].join(' ');

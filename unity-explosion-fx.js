@@ -122,7 +122,7 @@ export function createUnityExplosionFx(THREE, scene, player) {
       index < 9 ? 0 : index < 12 ? 0.08 : 0.16));
     origin.copy(effect.origin);
     const distance = origin.distanceTo(player.pos);
-    if (distance < 13) player.shake = Math.max(player.shake || 0, 0.48 * (1 - distance / 16) * (options.shake ?? 1));
+    if (distance < 13) player.shake = Math.max(player.shake || 0, 0.48 * (1 - distance / 16) * (options.shake ?? 1));   // shake: under 1 behind a wall (blast-barrels.js)
     document.body.dataset.skyBlastEffect = JSON.stringify({
       point, radius, weapon, style: 'Unity Explosion Player',
       layers: ['Flame Burst', 'Dust', 'Smoking Debris', 'Smoking Ball', 'Explosion Light'],

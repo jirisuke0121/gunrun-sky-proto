@@ -29,12 +29,16 @@ const root = path.resolve(__dirname, '..'), PORT = 8799;
       settle(0, 0, 0, 1); res.still = { shown: W.state.shown, visible: W.mesh.visible, ok: !W.mesh.visible && W.state.shown === 0 };
       // 2) 走る（向いている方向へ 12 m/s）。筋が出て、画面の中央を避け、尾が速度の向きにある。
       const yaw = c.yaw; settle(-Math.sin(yaw) * 12, 0, -Math.cos(yaw) * 12, 2.5);
-      const P = W.positions, n = Math.round(W.state.shown), F = W.state.verts * 3; let inCentre = 0, wrongWay = 0; // 1本の頂点数（12/05 から帯＝6頂点、?windLook=old は3）
-      for (let i = 0; i < n; i++) {
-        const o = i * F, hx = (P[o] + P[o + 3]) / 2, hy = (P[o + 1] + P[o + 4]) / 2, hz = (P[o + 2] + P[o + 5]) / 2, d = -hz, h = d * tan, w = h * cam.aspect;
-        if (Math.hypot(hx / w, hy / h) < .4) inCentre++;
+      // 筋は乱数で置くので、1 コマだけだと揺れる（12/24：400 コマ数えると中央に入るのは平均 7%。1 コマで 1 割を越えるのは 11 回に 1 回）。0.5 秒おきに 40 コマ数えた平均で見る。
+      const P = W.positions, n = Math.round(W.state.shown), F = W.state.verts * 3; let inCentre = 0, drawn = 0; // 1本の頂点数（12/05 から帯＝6頂点、?windLook=old は3）
+      for (let k = 0; k < 40; k++) {
+        if (k) settle(-Math.sin(yaw) * 12, 0, -Math.cos(yaw) * 12, .5); const now = Math.round(W.state.shown); drawn += now;
+        for (let i = 0; i < now; i++) {
+          const o = i * F, hx = (P[o] + P[o + 3]) / 2, hy = (P[o + 1] + P[o + 4]) / 2, hz = (P[o + 2] + P[o + 5]) / 2, d = -hz, h = d * tan, w = h * cam.aspect;
+          if (Math.hypot(hx / w, hy / h) < .4) inCentre++;
+        }
       }
-      res.run = { shown: n, level: +W.state.level.toFixed(2), inCentre, visible: W.mesh.visible, ok: n >= 20 && W.mesh.visible && inCentre <= Math.ceil(n * .1) };
+      res.run = { shown: n, level: +W.state.level.toFixed(2), inCentre: +(inCentre / drawn).toFixed(3), visible: W.mesh.visible, ok: n >= 20 && W.mesh.visible && inCentre <= drawn * .1 };
       // 3) 落下（真下へ 18 m/s）。筋が出て、尾が「下側」（動く向きの後ろ側。世界は上へ流れ、筋の先頭が上）にある。
       const pitch = cam.rotation.x; settle(0, -18, 0, 2.2);
       let up = 0, total = 0; const m = Math.round(W.state.shown);

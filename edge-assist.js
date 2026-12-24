@@ -160,6 +160,7 @@
   }
   function airborne(inputX, inputZ, magnitude, speedLimit, dt) {
     if (window.skyJumpGun?.steerFlight?.(inputX, inputZ, magnitude, speedLimit, dt)) { air = null; return; } // ジャンプ弾：町の外へ落ちない（12/23、jump-gun.js の keepInTown）
+    if (window.skyGapAuto?.air(inputX, inputZ, magnitude)) { air = null; return; }   // 走るだけの跳び（gap-auto.js）：決めた所へ着くまで
     if (!landingAssist) return;
     if (c.onGround || c.state !== 'normal' || !c.edgeJump) { air = null; return; }
     if (!air) air = { y: c.lastGround.y, gap: false, plan: null, trimmed: false };

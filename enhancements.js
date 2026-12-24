@@ -1,5 +1,5 @@
 import { installMinimap } from './minimap.js?v=20261222-opening-v1';
-import { installRunRecords } from './run-records.js?v=20261224-gap-v2';
+import { installRunRecords } from './run-records.js?v=20261225-gap-ease2';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
 import { createSwing } from './parkour-swing.js?v=20261210-dodge-nocatch-v1';
 import { installRanking } from './ranking.js?v=20261222-name-v1';
@@ -9,16 +9,16 @@ import { installPlayerClarity } from './player-clarity.js?v=20261222-feel-v1';
 import { installSkillReady } from './skill-ready.js?v=20261206-ready-v1';
 import { createDecoy } from './skill-decoy.js?v=20261224-fps-v6';
 import { createZombieClimb } from './zombie-climb.js?v=20261210-rail-v1';
-import { createZombieRouting } from './zombie-routing.js?v=20261224-fps-v6';
+import { createZombieRouting } from './zombie-routing.js?v=20261225-roof-v2';
 import { createZombieTypes } from './zombie-types.js?v=20261206-dog-v1';
 import { createZombieLadders } from './zombie-ladders.js?v=20261209-stalker-v4';
-import { createZombieDescent } from './zombie-descent.js?v=20261224-fps-v6';
+import { createZombieDescent } from './zombie-descent.js?v=20261225-roof-v2';
 import { createZombieFall } from './zombie-fall.js?v=20261216-bossfall-v1';
 import { createNavWatch } from './nav-watch.js?v=20261103-nav-watch-v1';
 import { createZombiePursuit } from './zombie-pursuit.js?v=20261106-ascent-v1';
-import { createGhostReplay } from './ghost-replay.js?v=20261224-gap-v3';
-import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapon-port.js?v=20261223-keep-v1';
-import { createUnityExplosionFx } from './unity-explosion-fx.js?v=20261224-shake-v1';
+import { createGhostReplay } from './ghost-replay.js?v=20261224-gap-on2';
+import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapon-port.js?v=20261224-old-v3';
+import { createUnityExplosionFx } from './unity-explosion-fx.js?v=20261224-old-v3';
 import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261211-sniper-v1';
 import { createJumpPickups } from './jump-pickups.js?v=20261223-jump';
 import { createWeaponDrops } from './weapon-drops.js?v=20261223-extra-v1';
@@ -51,6 +51,7 @@ if (knifeRule) {
     '<li>技（スライド・壁走り・縁つかみ・はしご・ジップライン・フック）を3回決めると衝撃玉+1（最大2個）</li>' +
     (AWNINGS_OLD ? '<li>少し高い壁に走って跳ぶと、壁を蹴って駆け上がる。日よけ布に落ちると大きく跳ねる</li>' : '<li>少し高い壁に走って跳ぶと、壁を蹴って駆け上がる</li>') +
     (window.SKY_VAULT?.on ? '<li>走ったまま段差の手前でジャンプすると、止まらず飛び越える</li>' : '') +
+    (window.SKY_VAULT?.gap ? '<li>走ったまま縁の手前でジャンプすると、決め技で跳び移る。その間は噛まれない</li>' : '') +
     '<li><kbd>H</kbd> 自己ベストのときの走りを青い人影（ゴースト）で表示・非表示</li>');
 }
 

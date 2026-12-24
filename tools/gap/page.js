@@ -104,7 +104,7 @@ window.AJ = (() => {
     if (back < .6) return { why: 'no-runup', back };
     if (mode === 'press' && p > .3 && back < p + .4) return { why: 'no-runup', back };
     const sx = lx - dx * back, sz = lz - dz * back; place([sx, ly + .001, sz], Math.atan2(-dx, -dz));
-    window.skyFlow && (skyFlow.autoJump = mode === 'auto'); PROP.on = mode === 'prop'; PROP.cool = 0; PROP.armed = false; P2.on = mode === 'p2'; P2.cool = 0; P2.armed = false; P2.plan = null;   // armed（縁のブレーキを切る印）を前の走りから持ち越さない（12/24 に直した。持ち越すと、次の走りが縁で止まらずに落ちる）
+    window.skyFlow && (skyFlow.autoJump = mode === 'auto'); { const G = window.skyGapAuto; if (G) { G.enabled = mode === 'real'; G.reset(); } } PROP.on = mode === 'prop'; PROP.cool = 0; PROP.armed = false; P2.on = mode === 'p2'; P2.cool = 0; P2.armed = false; P2.plan = null;   // armed（縁のブレーキを切る印）を前の走りから持ち越さない（12/24 に直した。持ち越すと、次の走りが縁で止まらずに落ちる）
      P2.arc = arc; P2.gadgets = gadgets; P2.ledges = ledges; P2.margin = margin; P2.last = null; if (mode === 'p2') { const tl = (P2.tallies ||= {})[arc === 'run' ? 'B' : 'A'] ||= { skipped: {}, arcs: {} }; P2.skipped = tl.skipped; P2.arcs = tl.arcs; }   // 見送った向き・弧の数は、案 A・案 B を分けて数える
     const pc0 = PROP.count + P2.count, pt0 = PROP.turned + P2.turned;
     const st0 = { ...g.stats }, trims0 = window.skyEdgeAssist?.landingTrims || 0, t = R.t ?? ly + (R.dy || 0), far = (R.across || 0) + (R.depth || 0);
@@ -142,7 +142,7 @@ window.AJ = (() => {
       if (window.skyTowerTunnel?.active?.()) { done = 'gadget:tunnel'; break; }
       if (c.onGround && c.state === 'normal' && airTicks > 3 && landY === null && al > .25) { landY = +c.pos.y.toFixed(2); landAlong = +al.toFixed(2); }
       if (landY !== null && (finish !== null || i - (start || 0) > 150)) break;
-      if (mode !== 'stand' && !pressed && mode !== 'auto' && mode !== 'prop' && mode !== 'p2' && i > 40 && sp < .15 && c.onGround && (g.stats.jumps || 0) === (st0.jumps || 0)) { stopped++; if (stopped > 20) break; } }
+      if (mode !== 'stand' && !pressed && mode !== 'auto' && mode !== 'prop' && mode !== 'p2' && mode !== 'real' && i > 40 && sp < .15 && c.onGround && (g.stats.jumps || 0) === (st0.jumps || 0)) { stopped++; if (stopped > 20) break; } }
     I.keys.KeyW = false;
     const al = (c.pos.x - lx) * ux + (c.pos.z - lz) * uz, y = c.pos.y, d = k => (g.stats[k] || 0) - (st0[k] || 0);
     let why = done; const airborne = airTicks > 3, climbed = d('mantles') + d('vaults') > 0;
@@ -155,7 +155,7 @@ window.AJ = (() => {
         else if (Math.abs(Y - ly) <= .6) why = 'level';
         else if (ly - Y <= 3.2) why = 'lower';
         else why = 'deep'; } }
-    return { why, back: +back.toFixed(1), pressAt, takeSpeed, landY, landAlong, endY: +y.toFixed(2), endAlong: +al.toFixed(2), maxAlong: +maxAlong.toFixed(2), time: finish !== null && start !== null ? +((finish - start) / 60).toFixed(3) : null, grab, auto: d('autoJumps') + (PROP.count + P2.count - pc0), turned: PROP.turned + P2.turned - pt0, jumps: d('jumps'), mantles: d('mantles'), vaults: d('vaults'), catches: d('catches'), plan: mode === 'p2' ? P2.last : undefined, trims: (window.skyEdgeAssist?.landingTrims || 0) - trims0, drop: +(ly - (landY ?? y)).toFixed(2) };
+    return { why, back: +back.toFixed(1), pressAt, takeSpeed, landY, landAlong, endY: +y.toFixed(2), endAlong: +al.toFixed(2), maxAlong: +maxAlong.toFixed(2), time: finish !== null && start !== null ? +((finish - start) / 60).toFixed(3) : null, grab, auto: d('autoJumps') + (PROP.count + P2.count - pc0), turned: PROP.turned + P2.turned - pt0, jumps: d('jumps'), mantles: d('mantles'), vaults: d('vaults'), catches: d('catches'), plan: mode === 'p2' ? P2.last : mode === 'real' ? window.skyGapAuto?.count ? window.skyGapAuto.last : null : undefined, trims: (window.skyEdgeAssist?.landingTrims || 0) - trims0, drop: +(ly - (landY ?? y)).toFixed(2) };
   }
   // ---- 案の試作（測るためだけの写し。flow-feel.js の gapAt を、向きと決まりを変えられる形にした物） ----
   function floorAtF(x, z, y, up = .42, down = .45) { let top = -Infinity; for (const b of I.near(x - .05, z - .05, x + .05, z + .05)) { if (b.off || b.solid === false || b.type === 'mono') continue; if (x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY <= y + up && b.maxY >= y - down && b.maxY > top) top = b.maxY; } return top; }
@@ -229,6 +229,14 @@ window.AJ = (() => {
     return false;
   }
   function arcFree(L, dx, dz, a) { for (let t = .06; t < a.T - .04; t += .05) { const px = L.x + dx * a.vh * t, pz = L.z + dz * a.vh * t, py = L.y + a.vy * t - .5 * U.gravity * t * t; if (!I.oe(px, py + .15, pz, c.r * .9, 1.3)) return false; } return true; }
+  // 本物の部品（gap-trick.js の planRun）が、同じ瞬間に同じ所を選ぶか（STEP 1。P2.check に数える）
+  function check(best, hx, hz, speed) {
+    const A = window.skyGapAuto, k = P2.check; if (!A || !P2.planRun) return; const p = P2.planRun(A.world, c.pos, { x: hx, z: hz }, speed, { run: U.sprintSpeed, jumpVel: U.jumpVel, body: c.r }, A.GAP_RUN, A.block);
+    k.n++; const has = !p.why; if (!best && !has) { k.none++; return; }
+    if (best && has && best.deg === p.deg && Math.abs(best.D - p.D) < .02 && Math.abs(best.T.t - p.y) < .02 && best.low === p.low) { k.same++; return; }
+    k.diff++; const key = !best ? 'extra' : !has ? 'miss:' + p.why : best.deg !== p.deg ? 'deg' : Math.abs(best.T.t - p.y) >= .02 ? 'floor' : best.low !== p.low ? 'arc' : 'D'; k.why[key] = (k.why[key] || 0) + 1;
+    if (k.list.length < 60) k.list.push([key, c.pos.x, c.pos.y, c.pos.z, hx, hz, best && [best.deg, best.D, best.T.t, best.low, best.T.r0, best.T.depth], has && [p.deg, p.D, p.y, p.low, p.gap, p.depth]]);
+  }
   function propose2(dt) {
     P2.armed = false; P2.cool = Math.max(0, P2.cool - dt);
     if (!P2.on || P2.cool > 0 || P2.plan || !c.onGround || c.state !== 'normal' || c.h < 1.5 || c.jumpBuf > 0) return null;
@@ -246,6 +254,7 @@ window.AJ = (() => {
       if (P2.gadgets) { const gd = gadgetOnPath(L, dx, dz, D, ar); if (gd) { P2.skipped[gd] = (P2.skipped[gd] || 0) + 1; continue; } }
       if (P2.ledges && ledgeOnPath(L, dx, dz, ar, T.t, D)) { P2.skipped.ledge = (P2.skipped.ledge || 0) + 1; continue; }
       const score = (level ? 0 : 100) + Math.abs(deg); if (!best || score < best.score) best = { L, dx, dz, deg, T, D, score, level, dy, ar, low: ar === low, vRun }; }
+    if (P2.check) check(best, hx, hz, speed);
     if (!best) return null;
     P2.armed = true;
     if (best.L.s <= Math.max(.2, speed * dt * 2.5)) { c.vel.x = best.dx * speed; c.vel.z = best.dz * speed; if (best.deg) { c.yaw = Math.atan2(-best.dx, -best.dz); P2.turned++; }

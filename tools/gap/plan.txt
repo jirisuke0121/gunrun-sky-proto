@@ -1,0 +1,8 @@
+# 1 行＝1 台：名前|コマンド（.github/workflows/gap-leap-measure.yml）。/tmp/before に main の版がある
+手押し town 0|python3 tools/gap/base.py unpack /tmp/gap-base >/dev/null; mkdir -p o; cp /tmp/gap-base/sites-*.json o/; export OUT=$PWD/o SAVE=trick QUERY='&gapAuto=1&gapTrick=1'; FROM=0 LIMIT=574 ONLY=lip,e1 node tools/gap/sim.cjs town && node tools/gap/recheck.cjs town; python3 tools/gap/trick-sum.py $OUT town
+手押し town 1|python3 tools/gap/base.py unpack /tmp/gap-base >/dev/null; mkdir -p o; cp /tmp/gap-base/sites-*.json o/; export OUT=$PWD/o SAVE=trick QUERY='&gapAuto=1&gapTrick=1'; FROM=574 LIMIT=574 ONLY=lip,e1 node tools/gap/sim.cjs town && node tools/gap/recheck.cjs town; python3 tools/gap/trick-sum.py $OUT town
+手押し temple 0|python3 tools/gap/base.py unpack /tmp/gap-base >/dev/null; mkdir -p o; cp /tmp/gap-base/sites-*.json o/; export OUT=$PWD/o SAVE=trick QUERY='&gapAuto=1&gapTrick=1'; FROM=0 LIMIT=470 ONLY=lip,e1 node tools/gap/sim.cjs temple && node tools/gap/recheck.cjs temple; python3 tools/gap/trick-sum.py $OUT temple
+手押し temple 1|python3 tools/gap/base.py unpack /tmp/gap-base >/dev/null; mkdir -p o; cp /tmp/gap-base/sites-*.json o/; export OUT=$PWD/o SAVE=trick QUERY='&gapAuto=1&gapTrick=1'; FROM=470 LIMIT=470 ONLY=lip,e1 node tools/gap/sim.cjs temple && node tools/gap/recheck.cjs temple; python3 tools/gap/trick-sum.py $OUT temple
+遅い押し index.html|LATE=1 MAX=300 node tools/gap/scan.cjs late.json index.html '&gapAuto=1'
+遅い押し temple.html|LATE=1 MAX=300 node tools/gap/scan.cjs late.json temple.html '&gapAuto=1'
+既定が前と同じ|node tools/device-fps/same-build.cjs /tmp/before 24

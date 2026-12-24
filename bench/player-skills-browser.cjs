@@ -117,9 +117,8 @@ fs.mkdirSync('browser-evidence', { recursive: true });
         }
         await page.screenshot({ path: `browser-evidence/${id}-active.png` });
         if (map === 'index.html' && ['desktop', 'touch'].includes(layout.name)) console.log('SKILL_IMAGE_' + layout.name + ':' + (await page.screenshot({type:'jpeg',quality:60})).toString('base64'));
-        const paused = await page.evaluate(async () => {
-          window.__game.setMode('pause'); const before = [window.skyDecoy.remaining, window.skyDecoy.cooldown]; window.__skillsFrames(60);
-          await null; // the pause class is set by has-state.js's MutationObserver (12/04): at the end of this task, before anything is drawn. Not a timer: a later class would be drawn.
+        const paused = await page.evaluate(async () => {   // the pause class is set by a MutationObserver (has-state.js, 12/04), just before the next frame
+          window.__game.setMode('pause'); const before = [window.skyDecoy.remaining, window.skyDecoy.cooldown]; window.__skillsFrames(60); await new Promise(r => setTimeout(r));
           return { before, after: [window.skyDecoy.remaining, window.skyDecoy.cooldown], audioStopped:!window.skyDecoy.audio.active, hidden: getComputedStyle(document.getElementById('tDecoy')).visibility === 'hidden' };
         });
         assert.deepEqual(paused.after, paused.before); assert.equal(paused.hidden, true); assert.equal(paused.audioStopped,true);

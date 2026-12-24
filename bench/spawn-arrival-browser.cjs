@@ -8,8 +8,10 @@ const {chromium}=require('playwright'),{spawn}=require('node:child_process');
 // old town's fixed start of automated browsers the gate hardly matters any more, so do not drop the temple.
 // ?campRush=0 (and the two rules like it): the camping counter (12/07) lifts far chasers off the map and drops them next to a runner who stands
 // for 15 s: a respawn born at 40.2 s was gone at 41.7 s and read as "never arrived". This check is about where respawns are placed.
-// 12/24: red about one time in four with "opening high-ground zombies arrive within 30 s" is a real fault, not noise: an opening zombie that comes
-// out on the gable of house #67 (about -19, 7.8, 6) cannot get off it (docs/RED_CHECKS_2026-12-24.md). Do not raise the 30 s or leave the roof out.
+// 12/24: the same seed now gives the same run, frame by frame. Before, the models of the zombies and the dog were still loading when the run began, and
+// three.js draws every uuid from Math.random: between the seed and the first frame two runs of seed 88 drew the same 1,826 numbers, then parted.
+// So: wait for the models, run on the virtual clock (tools/loop-bot/virtual-clock.js), and seed, press start and run in one go, with nothing in between.
+// A red run is therefore a real change of the game (or of the draw order), never the weather: do not run it again, look at the printed late zombie.
 // Usage: node bench/spawn-arrival-browser.cjs [dir] [port] [tag] [seeds]; ARRIVAL_ASSERT=0 only measures.
 const path=require('node:path');
 const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'18830',tag=process.argv[4]||'run',seeds=(process.argv[5]||'11,22,33,44,55,66,77,88').split(',').map(Number);
@@ -18,18 +20,19 @@ const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'1
  const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const out=[];
  for(const map of (process.env.SPAWN_MAPS||'index.html,temple.html').split(','))for(const seedBase of seeds){
-  const ctx=await browser.newContext({viewport:{width:1280,height:720}});await ctx.addInitScript(()=>window.__hold=true);
+  const ctx=await browser.newContext({viewport:{width:1280,height:720}});await ctx.addInitScript(()=>window.__hold=true);await ctx.addInitScript({path:path.resolve(__dirname,'../tools/loop-bot/virtual-clock.js')});
   await ctx.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0}'}));
   const page=await ctx.newPage();page.setDefaultTimeout(150000);
   await page.goto(`http://127.0.0.1:${port}/${map}?campRush=0&returnRush=0&loopRush=0`);await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);
-  // Seed before the start button: the start position is drawn at click time, so the whole run is reproducible.
-  await page.evaluate(([seedBase,gateOff])=>{let seed=seedBase;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);if(gateOff)window.skySpawnReach={...window.skySpawnReach,allows:()=>true};},[seedBase,!!process.env.SPAWN_GATE_OFF]);
-  await page.locator('#homeDifficulty button[data-difficulty="normal"]').click();await page.locator('#bStart').click();await page.waitForFunction(()=>__game.mode==='play');
-  const rows=await page.evaluate(seedBase=>{
+  // Every zombie model (1 + 4 townspeople) and the dog: how a zombie is made, so how many numbers it draws, depends on what has arrived.
+  await page.waitForFunction(()=>(__skyInternals.zombieModels?.()||[]).length>=5&&(!window.skyDogModel||skyDogModel.ready()));await page.waitForLoadState('networkidle');
+  const rows=await page.evaluate(([seedBase,gateOff])=>{
+   __vclock.on();let seed=seedBase;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);if(gateOff)window.skySpawnReach={...window.skySpawnReach,allows:()=>true};
+   document.querySelector('#homeDifficulty button[data-difficulty="normal"]').click();document.querySelector('#bStart').click();if(__game.mode!=='play')throw Error('the start button did not start the run');
    const g=__game,c=g.P;Object.assign(g.S,{autoFire:false,aimAuto:false,sendLog:false});c.life=9999;c.invuln=1e9;
    const track=new Map();let t=0;const TOTAL=120;
    for(let i=0;i<TOTAL*60&&!g.GAME.over;i++){
-    g.advance(1/60);t+=1/60;
+    g.advance(1/60);__vclock.step(1000/60);t+=1/60;
     for(const e of g.zombies){ if(e.dead||e.remove)continue;
      let r=track.get(e);
      if(!r){r={born:t,style:e.born||'normal',from:e.pos.toArray().map(v=>+v.toFixed(1)),straight:Math.hypot(e.pos.x-c.pos.x,e.pos.z-c.pos.z),dy:e.pos.y-c.pos.y,flank:!!e.flank,dropper:!!e.dropper,cost0:null,len:0,last:e.pos.clone(),reached:null};track.set(e,r);}
@@ -40,7 +43,7 @@ const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'1
     }
    }
    return [...track.values()].map(r=>({style:r.style,from:r.from,straight0:r.straight0??null,dy0:r.dy0??null,cost0:r.cost0,flank:r.flank,dropper:r.dropper,len:+r.len.toFixed(1),reached:r.reached===null?null:+r.reached.toFixed(2),age:+(TOTAL-r.born).toFixed(0)}));
-  },seedBase);
+  },[seedBase,!!process.env.SPAWN_GATE_OFF]);
   for(const r of rows)out.push({map:map.replace('.html',''),seed:seedBase,...r});
   await ctx.close();
  }
@@ -51,7 +54,7 @@ const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'1
   const mean=ts.reduce((a,b)=>a+b,0)/ts.length,p90=ts[Math.floor(ts.length*.9)],slow=ts.filter(x=>x>20).length;
   console.log(`${tag} ${map}: judged ${ts.length} | arrival mean ${mean.toFixed(1)}s p90 ${p90?.toFixed(1)}s max ${ts.at(-1)?.toFixed(1)}s | over 20 s: ${slow}`);
   const opening=rows.filter(r=>r.style==='opening').map(time).sort((a,b)=>a-b);
-  for(const r of rows)if(r.style==='opening'&&time(r)>30)console.log(`${tag} ${map}: late opening zombie, seed ${r.seed}, came out at ${r.from}: ${r.reached===null?'never arrived':r.reached+' s'}`);
+  for(const r of rows)if(r.style==='opening'?time(r)>30:r.cost0!==null&&r.age>=25&&r.style!=='guard'&&time(r)>20)console.log(`${tag} ${map}: late ${r.style==='opening'?'opening zombie':'respawn ('+r.style+')'}, seed ${r.seed}, came out at ${r.from}: ${r.reached===null?'never arrived':r.reached+' s'}`);
   if(opening.length)console.log(`${tag} ${map}: opening high-ground zombies ${opening.length} | arrival median ${opening[Math.floor(opening.length/2)].toFixed(1)}s max ${opening.at(-1).toFixed(1)}s`);
   return{map,ts,mean,p90,slow,opening};
  });

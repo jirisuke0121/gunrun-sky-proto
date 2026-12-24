@@ -123,15 +123,19 @@ async function dark(p,view){
   // 4. the start of the run is dark but readable
   await clock.p.evaluate(()=>{window.skyPracticeMode=false;delete window.skyPracticeCourse;window.__skyInternals.z.t=0});await settle(clock.p,400);
   summary.dark=[];
+  // ok: at most 20% near-black, and never much darker than the plain dawn. A view the plain dawn itself paints darker than that is
+  // judged against the plain dawn only (12/24: the glide can end right beside the timber crates; their shaded side then fills 40% of
+  // the player's view with or without the clock, 0.418 -> 0.387, and the absolute limit alone failed the run).
+  const readable=(a,b)=>(b<=.2||b<=a)&&b-a<.12;
   const label=view=>view?JSON.stringify(view):'player view '+JSON.stringify(playerView.map(v=>+v.toFixed(1)));
   for(const view of VIEWS){const a=await dark(plain.p,view||playerView),b=await dark(clock.p,view||playerView);summary.dark.push([+a.toFixed(3),+b.toFixed(3)]);
-   assert.ok(b<=.2&&b-a<.12,`the start is too dark in a fixed view (${label(view)}): dawn ${a} -> start ${b}`);}
+   assert.ok(readable(a,b),`the start is too dark in a fixed view (${label(view)}): dawn ${a} -> start ${b}`);}
   // 4b. and stays readable through the sunrise: just before it (the sky light must hold until the sun is up: it once
   //     dropped early and a view went to 14% near-black) and just after it (a low sun, long shadows)
   summary.darkRise=[];
   for(const t of [45,70]){await clock.p.evaluate(t=>{window.__skyInternals.z.t=t},t);await settle(clock.p,400);await clock.p.waitForFunction(()=>!window.skyDawnClock.pulsing?.(),null,{timeout:15000});
    for(const view of VIEWS){const a=await dark(plain.p,view||playerView),b=await dark(clock.p,view||playerView);summary.darkRise.push([t,+a.toFixed(3),+b.toFixed(3)]);
-    assert.ok(b<=.2&&b-a<.12,`too dark around the sunrise (t=${t}, ${label(view)}): dawn ${a} -> ${b}`);}}
+    assert.ok(readable(a,b),`too dark around the sunrise (t=${t}, ${label(view)}): dawn ${a} -> ${b}`);}}
   await clock.p.evaluate(()=>{window.__skyInternals.z.t=0});
   for(const o of [plain,clock,frozen])assert.deepEqual(o.errors,[],'no page errors');
   // 5. the visible sun climbs from under the ridge while the light keeps its angle; a pulse only adds light and ends

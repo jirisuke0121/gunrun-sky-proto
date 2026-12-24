@@ -1,6 +1,6 @@
 // 跳び移りの決め技（2026-12-24、docs/GAP_TRICK_2026-12-24.md）。本人「自動ジャンプだとただのジャンプだけど、決め技だとその間無敵＋ちょっと早いとかがいい」。
 // 縁の手前で押すと、隙間の形に合わせて出る 4 つの技。ここは決まり（動き・時間割・飛ぶ線）だけで、人を動かすのは flow-vault.js（乗り越えの技と同じ口）、体の形は human-dodge.js、描くのは human-view.js。
-// スイッチは vault-switch.js の gap（`?gapTrick=1`。今は既定で切）。**STEP 1：動きと絵だけ。まだ押しても出ない**（出る条件は STEP 2）。
+// スイッチは vault-switch.js の gap（12/24 夜から既定。`?gapTrick=0` で前）。押すと出る所は flow-vault.js の lookGap。
 //   tuck … ① 低い前宙：抱え込んで 1 回転して、足から着いてそのまま走る（12/24 本人「C がいい」。前の①＝大股 stride は、宙の時間が minT より短くて回り切れない隙間にだけ残す）／dive … ② 飛び込み前転：頭から飛んで転がる／precision … ③ プレシジョン：両足でピタッと着く（細い足場）／flip … ④ 前宙で降りる（段差）
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2, HIP = .92;   // HIP：立っているときの腰の高さ（human-view.js の回りの軸と同じ）
@@ -96,4 +96,58 @@ export function planGap(world, from, d, v, L, R = GAP_LOOK) {
   } else if (gapW >= R.diveGap && depth >= R.diveRoom && Math.abs(drop) <= R.diveStep) p = from2(Math.min(Math.max(normal, far + R.past), far + depth - 2), far + R.past, 'dive');
   if (!p && !narrow) p = from2(Math.min(Math.max(normal, far + R.past), far + depth - .6), far + .4, 'first');
   return p || { why: 'blocked' };
+}
+
+// ---- 走るだけの跳び（`?gapAuto=1`、docs/GAP_LEAP_2026-12-24.md の 5 章）。押さなくても、走って縁に来たら着く所を先に決めて跳ぶ。人を動かすのは gap-auto.js ----
+// 決め技（planGap）との違い（設計書 5.4）：向きは左右 30° まで探す・着く所は手前寄り（狭い屋根を跳び越えない）・幅は追手も跳ぶ所まで・速さは走りのまま低く跳ぶ。
+// fan：探す向き（度）。look：縁を探す距離。level：同じ高さと数える幅（±m）。down：降りる限り。lowFan：下の床へ寄せる向きの限り。depth・lowDepth：着く床の奥行き。crack：これより狭い切れ目は歩いて越える。
+// margin：人の届く距離から引く余り（追手に跳ばせている幅＝tools/zombie-gaps.cjs）。inset：着く点は床の縁から何 m 中か（奥行きの半分）。minRate：走りの何割の速さから。far：先を見る距離。vyMin：いちばん低い弧の上向きの速さ。tall：弧の上で空いていないといけない体の高さ（足の 0.15 m 上から。頭が天井に当たると、上向きの速さが消えて手前に落ちる）。
+export const GAP_RUN = Object.freeze({ fan: Object.freeze([0, 10, -10, 20, -20, 30, -30]), look: 1.25, level: .6, down: 3.05, lowFan: 15, depth: .9, lowDepth: .6, crack: .6, margin: .5, inset: Object.freeze([.35, 1]), minRate: .8, far: 5.4, vyMin: 3, take: .2, tall: 1.62 });
+// 弧：着く点までの水平 D・高さの差 dy（着く床 − 踏み切り）を、水平の速さ v で飛ぶ。ふつうのジャンプ（jumpVel）より高くは跳ばない。届かない高さなら null。
+export function runArc(D, dy, v, jumpVel = 7.2, vyMin = GAP_RUN.vyMin) {
+  const g = GAP.gravity, disc = jumpVel * jumpVel - 2 * g * dy; if (disc < 0) return null;
+  const Tn = (jumpVel + Math.sqrt(disc)) / g, lo = Math.max(vyMin, Math.sqrt(2 * g * (Math.max(0, dy) + .2)));
+  if (lo >= jumpVel) return { T: Tn, vy: jumpVel, vh: D / Tn };
+  const T = Math.min(Tn, Math.max(D / Math.max(.1, v), (lo + Math.sqrt(lo * lo - 2 * g * dy)) / g));
+  return { T, vy: (dy + g * T * T / 2) / T, vh: D / T };
+}
+const runTurn = (h, deg) => { const a = deg * Math.PI / 180, k = Math.cos(a), s = Math.sin(a); return { x: h.x * k - h.z * s, z: h.x * s + h.z * k }; };
+// 縁までの距離（m）。look の内に床の切れ目が無ければ null。world.ground：体が乗れる面（建物の壁の上も）が lo〜hi にあるか。
+export function runLip(world, from, d, R = GAP_RUN) {
+  for (let i = 1; i * .1 <= R.look + 1e-9; i++) if (!world.ground(from.x + d.x * i * .1, from.z + d.z * i * .1, from.y - .45, from.y + .42)) return (i - 1) * .1;
+  return null;
+}
+// 縁 L から向き d へ、立てる床を近い順に並べる：{ r0 手前の縁までの距離, r1 向こうの縁, t 高さ }。体の高さの壁で止まる。
+export function runFloors(world, L, d, R = GAP_RUN) {
+  const list = [];
+  for (let i = 1; i * .1 <= R.far + 1e-9; i++) {
+    const r = i * .1, x = L.x + d.x * r, z = L.z + d.z * r; if (!world.free(x, L.y + 1.35, z, .3, 1) && !world.free(x, L.y + .4, z, .3, 1)) break;
+    for (const t of world.tops(x, z, L.y - R.down, L.y + 1.3)) { if (!world.free(x, t + .05, z, .3, 1.7)) continue; const f = list.find(q => i - q.i1 <= 1 && Math.abs(q.t1 - t) <= .45); if (f) { f.r1 = r; f.i1 = i; f.t1 = t; } else list.push({ r0: r, r1: r, i1: i, t, t1: t }); }
+  }
+  return list;
+}
+// 弧の上のどこでも、体（頭まで）が当たらないか。
+export function runClear(world, from, d, a, body, R = GAP_RUN) { for (let t = .06; t < a.T - .04; t += .05) { const q = a.vh * t; if (!world.free(from.x + d.x * q, from.y + a.vy * t - GAP.gravity * t * t / 2 + .15, from.z + d.z * q, body * .9, R.tall)) return false; } return true; }
+// 走っている向き h・速さ v から、跳ぶ計画を決める。無ければ { why }。L：{ run, jumpVel, body }。block(plan)：道の上の仕掛け・途中の縁など、跳ばない理由（無ければ null）。
+export function planRun(world, from, h, v, L, R = GAP_RUN, block = null) {
+  if (!(v >= L.run * R.minRate)) return { why: 'slow' };
+  const g = GAP.gravity, tn = dy => (L.jumpVel + Math.sqrt(Math.max(0, L.jumpVel ** 2 - 2 * g * dy))) / g, run = Math.max(v, L.run); let best = null, why = 'far';
+  for (const deg of R.fan) {
+    const d = runTurn(h, deg), s = runLip(world, from, d, R); if (s === null) continue;
+    const lip = { x: from.x + d.x * s, y: from.y, z: from.z + d.z * s }, no = w => { if (why === 'far' || why === 'void') why = w; };
+    // 行き先の床：届く床のうち、同じ高さ（±level）を先に。無ければ一番高い床
+    const can = runFloors(world, lip, d, R).filter(q => { const dy = q.t - lip.y; return q.r0 >= .15 && q.r1 - q.r0 >= .295 && dy <= 1.25 && L.jumpVel ** 2 - 2 * g * dy >= 0 && q.r0 + .15 <= L.run * tn(dy) && (dy <= .45 || q.r0 >= .45); }).sort((a, b) => b.t - a.t || a.r0 - b.r0);
+    const f = can.find(q => Math.abs(q.t - lip.y) <= R.level) || can[0]; if (!f) { no('void'); continue; }
+    const dy = f.t - lip.y, depth = f.r1 - f.r0, level = dy >= -R.level; if (dy > R.level) { no('up'); continue; }
+    if (!level && Math.abs(deg) > R.lowFan) { no('turn'); continue; } if (depth < (level ? R.depth : R.lowDepth) - .005) { no('ledge'); continue; } if (f.r0 < R.crack - .005 && dy > -.45) { no('crack'); continue; }
+    if (f.r0 > L.run * tn(dy) - R.margin) { no('wide'); continue; }
+    const D = Math.min(f.r0 + Math.max(R.inset[0], Math.min(R.inset[1], depth / 2)), run * tn(dy)); if (D < f.r0 + .3) { no('wide'); continue; }
+    const pass = a => runClear(world, lip, d, a, L.body, R);
+    const low = runArc(D, dy, run, L.jumpVel, R.vyMin), high = { T: tn(dy), vy: L.jumpVel, vh: D / tn(dy) }, arc = low && pass(low) ? low : pass(high) ? high : null; if (!arc) { no('wall'); continue; }
+    const p = { auto: true, deg, d, s, lip, D, gap: f.r0, depth, dy, level, x: lip.x + d.x * D, y: f.t, z: lip.z + d.z * D, y0: from.y, arc, low: arc === low, v: run };
+    const b = block?.(p); if (b) { no(b); continue; }
+    if (level) return p;                               // 向きの近い順に見ているので、同じ高さの床が見つかればそれで決まり
+    best ||= p;
+  }
+  return best || { why };
 }

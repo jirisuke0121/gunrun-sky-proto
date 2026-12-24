@@ -1,9 +1,8 @@
 const assert=require('node:assert/strict'),fs=require('fs'),{chromium}=require('playwright');
 (async()=>{let b;const camera=process.env.LEARN_CAMERA||'after',lang=process.env.LEARN_LANG||'ja',ret=process.env.LEARN_RETURN||'town';try{
- const base=await require('../tools/qa-server.cjs')();
  b=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const p=await b.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true}),errors=[];await p.addInitScript(()=>window.__hold=true);p.on('pageerror',e=>errors.push(e.message));await p.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[]}'}));
- await p.goto(base+`canyon.html?learn=1&cameraTrial=${process.env.LEARN_TRIAL||'fixed'}&camera=${camera}&lang=${lang}&return=${ret}&guides=0&hookGuide=0&controlpick=0${process.env.LEARN_QUERY||''}`);await p.waitForFunction(()=>window.skyGuidedIntro&&__game.mode==='play',null,{timeout:90000});await p.locator('[data-learn-adopt="'+camera+'"]').click();
+ await p.goto(await require('../tools/qa-server.cjs')(8882)+`canyon.html?learn=1&cameraTrial=${process.env.LEARN_TRIAL||'fixed'}&camera=${camera}&lang=${lang}&return=${ret}&guides=0&hookGuide=0&controlpick=0${process.env.LEARN_QUERY||''}`);await p.waitForFunction(()=>window.skyGuidedIntro&&__game.mode==='play',null,{timeout:90000});await p.locator('[data-learn-adopt="'+camera+'"]').click();
  await p.exposeFunction('cueTapButton',id=>p.locator('#'+id).tap());await p.exposeFunction('cueTapWorld',id=>p.locator('#'+id).boundingBox().then(r=>{if(!r)throw Error('Missing world marker '+id);return p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)}));
  await p.exposeFunction('reportCueStage',stage=>console.log('stage',JSON.stringify(stage)));
  const dir='browser-evidence/guided-cues/'+camera+'-'+lang+'-'+ret;fs.mkdirSync(dir,{recursive:true});if(process.env.LEARN_CAPTURE)await p.exposeFunction('captureCue',id=>p.screenshot({path:dir+'/'+id+'.png'}));

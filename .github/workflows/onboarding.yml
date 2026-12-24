@@ -7,7 +7,7 @@ permissions:
 jobs:
   onboarding:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30   # 12/24: 15 min was the very edge (14.0 and 15.2 min on a slow runner)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

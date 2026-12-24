@@ -14,8 +14,9 @@ const VIEWS = [['court', [27, 20.5, 1.7], [36, 30, 3.5]], ['garden', [52, 13, 1.
 const PASSAGE = [[36, 14.3, 1.7], [36, 40, 4]];
 const CALLS_EXTRA = 1; // 足してよい描画命令（連子窓の格子の材質 1 つ）
 const TRI_LIMIT = 5000; // 足した三角形の上限（12/14 の実測 +1,740、連子窓を足して測り直し）
+// 描画の回数は、小物のまとめ描き（draw-batch.js）を切って数える：束の数が読み込みの間合いで 1 つ増えることがあり、同じ版でも 50 と 51 に割れた（12/24）
 async function measure(query) {
-  const { page, errors, close } = await open({ difficulty: 'normal', query: '&paraglider=0' + query, viewport: { width: 640, height: 360 } });
+  const { page, errors, close } = await open({ difficulty: 'normal', query: '&paraglider=0&drawBatch=0' + query, viewport: { width: 640, height: 360 } });
   try {
     await page.waitForFunction(() => !window.skyTempleDress?.textures || window.skyTempleDress.textures.loaded >= 3, null, { timeout: 30000 }).catch(() => {});
     // 遅れて読み込まれる物（モデルなど）が出そろうまで待つ：そろう前に測ると、同じページでも描画命令が 5 つ少なく出る（12/14、CI で 163 と 168 に割れた）

@@ -8,6 +8,7 @@
 // 切り替えを足したら `node tools/rule-flags-scan.cjs --new` で漏れを見て、どちらかに入れる（`bench/rule-flags.test.cjs` が落ちる）。
 (function (root) {
   const LOOK = Object.freeze([
+    'gapShow',   // 12/24 跳び移りの縁の光（gap-show.js、docs/GAP_LEAP_2026-12-24.md）
     // 12/15 夜 2 横でんぐり返しの体を床へ下ろす（見た目だけ）
     'sideRollLow',
     // 行き先・言語・開発用タブ
@@ -62,6 +63,8 @@
     'hookTapAny',   // 12/19 印が出ている間は、どこをタップしてもその支点へ掛ける（docs/PERF_CONTROLS_2026-12-19.md）
     // 追手・出現・出来事
     'firstGift',   // 12/23 最初の 1 回でスキルを 1 つ渡す（first-gift.js、docs/FIRST_THREE_2026-12-23.md）
+    'gapTurn', 'gapEarly',  // 12/24 決め技の向きの許し・早めの押しの持ち越し（flow-vault.js、設計書 21 章）
+    'gapAuto',   // 12/24 走るだけの跳び（gap-auto.js、docs/GAP_LEAP_2026-12-24.md）
     'gapTrick',  // 12/24 跳び移りの決め技（gap-trick.js、docs/GAP_TRICK_2026-12-24.md）
     'vault',  // 12/24 乗り越えの技の試作（タイミングよく押すと跳び箱・飛び込み前転・前宙。flow-vault.js、docs/FLOW_VAULT_2026-12-24.md）
     'help',   // 12/23 イージーの補助（easy-help.js、docs/EASY_HELP_2026-12-23.md）

@@ -1,5 +1,6 @@
 # 設計書（docs/GAP_LEAP_2026-12-24.md）を作る。数字は stats.json から。 python3 stats.py && python3 doc.py
 import json, collections, os
+HERE = os.path.dirname(os.path.abspath(__file__))
 from classify import load, table, W
 
 ST = json.load(open('stats.json'))
@@ -247,14 +248,14 @@ REMEASURE = f"""**数字は 12/24 夕に測り直した物（main の版 `{VER}`
 
 DOC = f"""# 跳び移り：着く所を決めて跳ぶ（走るだけで渡る・縁の手前で押すと決め技）（2026-12-24、設計と測定）
 
-**この文書は設計と測定まで。ゲーム本体のコードは 1 行も変えていない。** 本人の決めは 9 章（12/24「上記で良い」＝5 つとも、おすすめのとおり）。実装は 8 章の段階（STEP）で。測定の道具は `tools/gap/`（10 章）、図と一覧のページは `python3 tools/gap/report.py` で作れる。
+**12/24 夜に STEP 1〜5 を作った（13 章）。`?gapAuto=1` のときだけ動く。既定は切**（既定にするかは、本人の実機の後＝STEP 6）。1〜12 章は、作る前の設計と測定（その時の言い方のまま）。本人の決めは 9 章（12/24「上記で良い」＝5 つとも、おすすめのとおり）。測定の道具は `tools/gap/`（10 章）、図と一覧のページは `python3 tools/gap/report.py` で作れる。
 
 **決め技の設計書（`docs/GAP_TRICK_2026-12-24.md`）との分担**
 
 | | 決め技の設計書 | この文書 |
 |---|---|---|
 | 扱う物 | 縁の手前で**押した**時の技（4 つの動き・技の間は噛まれない・7.5 m/s まで） | **押さなくても**跳ぶ「走るだけの跳び」（着く所の決め方・弧）／両マップの全部の場所の測定 |
-| コード | `gap-trick.js`・`flow-vault.js`・`vault-switch.js` の `gap`（`?gapTrick=1`）。あちらの STEP 4 まで main に入っている（12/24 18:45、`0ad2df2`。`?gapTrick=1` なら、縁の手前で押すと出る。既定は切）。19:36 に、少し遅い押し（自動ジャンプが跳んで 0.2 秒以内の押しで、その跳びを決め技に切り替える）とスマホのジャンプボタンの光が入った（`fc6e17d`、あちらの 18 章） | まだ無い |
+| コード | `gap-trick.js`・`flow-vault.js`・`vault-switch.js` の `gap`（`?gapTrick=1`）。あちらの STEP 4 まで main に入っている（12/24 18:45、`0ad2df2`。`?gapTrick=1` なら、縁の手前で押すと出る。既定は切）。19:36 に、少し遅い押し（自動ジャンプが跳んで 0.2 秒以内の押しで、その跳びを決め技に切り替える）とスマホのジャンプボタンの光が入った（`fc6e17d`、あちらの 18 章）。**22:22 に既定になった**（本人の判断。`?gapTrick=0` で前。あちらの 20 章） | `gap-trick.js` の `planRun`・`gap-auto.js`・`gap-show.js`・`vault-switch.js` の `auto`（`?gapAuto=1`。既定は切） |
 | つなぎ目 | 隙間の読み方と着く所は `gap-trick.js` の `planGap`（あちらの 17 章） | 走るだけの跳びは `planGap` を元に作る（5.1）。決め技との違いは 5.4 の表 |
 
 この文書の「**ジャスト**」は、決め技が main に入る前に測った試作（縁の手前で押して、速さだけ足した跳び。噛まれない時間と技の絵は入っていない）のこと。本物の決め技を同じ場所で走らせた結果は 4.12。
@@ -626,11 +627,11 @@ function 弧(D, dy, v) {{   // D：着く点までの水平距離、dy：着く�
 |---|---|---|---|---|
 | 1 | 道具と設計書を入れる | この文書 STEP 0 | — | 済み（12/24） |
 | 2 | 決め技の動きと絵 | 決め技 STEP 1 | `?gapTrick=1` | 済み（12/24。① は低い前宙に替わった） |
-| 3 | 着く所を決める部品 | この文書 STEP 1 | 何も動かさない | |
-| 4 | 走るだけの跳び | この文書 STEP 2 | `?gapAuto=1` | |
-| 5 | 決め技の出る条件・噛まれない・速さ・③ | 決め技 STEP 2〜4 | `?gapTrick=1` | 済み（12/24 18:45。既定は切）。この文書 STEP 3 の確かめは、走るだけの跳びができてから |
-| 6 | `keep` をノーマルにも | この文書 STEP 4 | `?help=` | |
-| 7 | 演出と教え方 | この文書 STEP 5 | LOOK | |
+| 3 | 着く所を決める部品 | この文書 STEP 1 | 何も動かさない | 済み（12/24 夜。13 章） |
+| 4 | 走るだけの跳び | この文書 STEP 2 | `?gapAuto=1` | 済み（12/24 夜。13 章。既定は切） |
+| 5 | 決め技の出る条件・噛まれない・速さ・③ | 決め技 STEP 2〜4 | `?gapTrick=1` | 済み（12/24 18:45。22:22 から既定）。この文書 STEP 3 の確かめも済み（13 章） |
+| 6 | `keep` をノーマルにも | この文書 STEP 4 | `?help=glow,keep,keep60`・`?gapAuto=1` | 済み（12/24 夜。13 章。既定は切） |
+| 7 | 演出と教え方 | この文書 STEP 5 | `?gapAuto=1` の中（光だけ外すのは `?gapShow=0`） | 6 章の 1・2・3・5・6・7 と本番中の 1 行・操作設定の入／切。入門と練習場の文・8（うなり声）はまだ（13 章） |
 | 8 | ② の届かない隙間 | 決め技 STEP 5 | `?gapFar=1` | |
 | 9 | 本人の実機 → 既定にする | 決め技 STEP 6・この文書 STEP 6 | | |
 
@@ -741,6 +742,9 @@ python3 tools/gap/stats.py && python3 tools/gap/report.py && python3 tools/gap/d
 3 章の「例外は、段差の手前で押す乗り越えの技だけ」に、「と、隙間の手前で押す決め技」を足す（決め技の設計書 2 章と同じ）。
 """
 import sys
-open(sys.argv[1] if len(sys.argv) > 1 else 'GAP_LEAP_2026-12-24.md', 'w').write(DOC)   # 例：python3 tools/gap/doc.py ../../../docs/GAP_LEAP_2026-12-24.md（out/ から見た道）
+_out = sys.argv[1] if len(sys.argv) > 1 else 'GAP_LEAP_2026-12-24.md'   # 13 章（作った物の記録）は手で書いた物：今あるファイルから引き継ぐ
+_have = open(os.path.join(HERE, '..', '..', 'docs', 'GAP_LEAP_2026-12-24.md'), encoding='utf8').read() if os.path.exists(os.path.join(HERE, '..', '..', 'docs', 'GAP_LEAP_2026-12-24.md')) else ''
+_k = _have.find('\n## 13. '); DOC += _have[_k:] if _k >= 0 else ''
+open(_out, 'w').write(DOC)   # 例：python3 tools/gap/doc.py ../../../docs/GAP_LEAP_2026-12-24.md（out/ から見た道）
 print('GAP_LEAP_2026-12-24.md', len(DOC), '字', DOC.count('\n'), '行')
 json.dump({'ver': VER, 'new': NEW, 'old': OLD, 'first': FK, 'trick': TK, 'trickCmp': TC, 'brake': {'town': [_bt[0], dict(_bt[1])], 'temple': [_bp[0], dict(_bp[1])]}}, open('doc-facts.json', 'w'), ensure_ascii=False)   # README・AGENTS.md に写す数字（手で写し間違えないため）

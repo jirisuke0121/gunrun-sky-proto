@@ -679,3 +679,14 @@ W で進む・A D で曲がる	W to run, A D to turn
 そのまま、前へ	Keep moving forward
 越えたら、走り続ける	Keep running after you clear it
 段差を止まらず2回越える	Clear 2 ledges without stopping
+決め技で跳び移る	Trick jump across gaps
+走ったまま、屋根の縁へ向かう	Keep running toward the roof edge
+ジャンプのボタンが光ったら押す	Tap Jump when the button lights up
+縁の手前でジャンプ。縁で止まると出ない	Jump just before the edge. It won't work if you stop there
+技で跳び移る。その間は噛まれない	Trick across the gap. You can't be bitten during it
+段差や縁の手前で押すと、技で越える	Press just before a ledge or edge to clear it with a trick
+走ったまま縁の手前でジャンプすると、決め技で跳び移る。その間は噛まれない	Jump just before an edge while running to cross with a trick. You can't be bitten during it
+すき間の手前で「ジャンプ」、速く渡る	Tap Jump just before a gap to cross faster
+すき間の手前で Space、速く渡る	Press Space just before a gap to cross faster
+自動で跳び移る	Auto-leap across gaps
+走って縁に来ると、届く足場へ自動で跳びます。切ると、縁で止まります。	Run to an edge and you leap to a landing within reach. Off: you stop at the edge.

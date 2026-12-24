@@ -42,7 +42,7 @@
   const goOn = new URLSearchParams(location.search).get('mapGo') !== '0';
   const pageUrl = page => {
     const next = new URL(page, location.href), q = new URLSearchParams(location.search);
-    for (const key of ['lang', 'dev', 'cameraTrial', 'districts', 'mapGo', 'vault', 'gapTrick']) if (q.has(key)) next.searchParams.set(key, q.get(key));   // gapTrick：12/24 マップを選ぶ・ホームへ戻ると試作のスイッチが落ちて、本人の実機の確認が切のまま遊ばれていた
+    for (const key of ['lang', 'dev', 'cameraTrial', 'districts', 'mapGo', 'vault', 'gapTrick', 'gapAuto']) if (q.has(key)) next.searchParams.set(key, q.get(key));   // gapTrick：12/24 マップを選ぶ・ホームへ戻ると試作のスイッチが落ちて、本人の実機の確認が切のまま遊ばれていた
     return next;
   };
   // A plain cover with the map's name while a page loads (or while leaving for another page).
@@ -156,18 +156,6 @@
   const stopPosts = () => { for (const film of mapList.querySelectorAll('.home-map-post video')) film.pause(); };
   const openMaps = () => { if (window.__game && window.__game.mode !== 'menu') return; playPosts(); setTimeout(prefetchMaps, 600); mapDialog.hidden = false; mapButton.setAttribute('aria-expanded', 'true'); (mapList.querySelector('[aria-current]') || mapClose).focus({ preventScroll: true }); };
   function closeMaps() { if (mapDialog.hidden) return; stopPosts(); mapDialog.hidden = true; mapButton.setAttribute('aria-expanded', 'false'); mapButton.focus({ preventScroll: true }); }
-  // 12/24: the words of the list take one to three lines a row (language, the device's own font), so the pictures get the height that is left:
-  // measure the list with the pictures at their smallest, then share out the rest. Runs when the list appears and when the frame changes.
-  const POST_MIN = 56;
-  function fitPosts() {
-    if (mapDialog.hidden) return;
-    const posts = [...mapList.querySelectorAll('.home-map-post:not([hidden])')]; if (!posts.length) return;
-    mapList.style.setProperty('--post-room', POST_MIN + 'px');
-    const pad = getComputedStyle(mapDialog), room = mapDialog.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
-    const used = mapCard.scrollHeight + mapCard.offsetHeight - mapCard.clientHeight, rows = new Set(posts.map(el => Math.round(el.getBoundingClientRect().top))).size;
-    mapList.style.setProperty('--post-room', Math.max(POST_MIN, Math.floor(POST_MIN + (room - used) / rows)) + 'px');
-  }
-  if (window.ResizeObserver) new ResizeObserver(fitPosts).observe(mapDialog);
   mapButton.addEventListener('click', openMaps); mapClose.addEventListener('click', closeMaps);
   mapDialog.addEventListener('click', event => { if (event.target === mapDialog) closeMaps(); });
   mapDialog.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); closeMaps(); } });

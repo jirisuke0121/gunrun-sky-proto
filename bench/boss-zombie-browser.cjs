@@ -74,7 +74,9 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
       // From 104 s: the jump catches up the 90 s squeeze and lands the 105 s surge (night-events.js), which holds new bodies back from
       // its warning until it lands, so the count and the refill below measure the ordinary spawning (kill lull 0 on Hard).
       await page.evaluate(() => { __skyInternals.z.t = 104; stepFor(4.5); });
-      const population = await page.evaluate(() => ({ cap: skyChallenge.cap(0), count: __game.zombies.filter(z => !z.dead && !z.boss).length, interval: skyChallenge.interval(9), lull: skyChallenge.value('killLull', 9) }));
+      // Up to 8 s more: a spawn that finds no fair place waits for the next 0.6 s turn, so the last of the eight can come later (12/24; a fixed 4.5 s failed about one run in four).
+      const population = await page.evaluate(() => { const count = () => __game.zombies.filter(z => !z.dead && !z.boss).length; let waited = 0; while (count() < 8 && waited < 8) { stepFor(.5); waited += .5; }
+        return { cap: skyChallenge.cap(0), count: count(), waited, interval: skyChallenge.interval(9), lull: skyChallenge.value('killLull', 9) }; });
       assert.equal(population.cap, 8); assert.equal(population.interval, .6); assert.equal(population.lull, 0);
       assert.equal(population.count, 8, 'ordinary population reaches eight: ' + JSON.stringify(population));
       const replenished = await page.evaluate(() => {

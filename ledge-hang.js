@@ -309,7 +309,14 @@
       const over = h.over ?? CFG.mantleOver, p = pointAt(h, s), x = p.x - h.n.x * over, z = p.z - h.n.z * over, lo = h.y - (h.drop ?? .15);
       let top = -Infinity;
       for (const b of I.near(x, z, x, z)) if (!b.off && b.type !== 'rail' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY > lo && b.maxY < h.y + .6 && b.maxY > top) top = b.maxY;
-      if (top === -Infinity || !I.oe(x, top + .02, z, c.r * .9, 1.75)) return null;
+      if (top === -Infinity) return null;
+      const r = c.r * .9, fits = y => I.oe(x, y + .02, z, r, 1.75);
+      if (!fits(top)) {
+        // 上が屋根の斜面（roof-town.js。見えない 0.2 m の段）なら、体の幅の中のいちばん高い段に立つ。12/22 に西の塔の頭へ低い寄棟を載せてから、
+        // 1 点の真下の段だけを見ていて次の段に体が当たり、軒から上がれず行き止まりだった（12/24）
+        let step = top; for (const b of I.near(x - r, z - r, x + r, z + r)) if (!b.off && b.roofTown && x + r > b.minX && x - r < b.maxX && z + r > b.minZ && z - r < b.maxZ && b.maxY > step && b.maxY < h.y + .6) step = b.maxY;
+        if (step === top || !fits(step)) return null; top = step;
+      }
       return { x, y: top + .002, z };
     }
     function begin(g, how) {

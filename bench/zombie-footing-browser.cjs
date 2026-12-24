@@ -9,7 +9,7 @@ const CASES = [ // 名前・追手を置く所・人のいる所・抜けた印
 ];
 (async () => { const sec = {}, warp = {}, guard = {}, errs = [];
   for (const [tag, query, port] of [['前', '&zombieFooting=0', 8991], ['既定', '', 8992]]) {
-    const s = await steady({ difficulty: 'normal', query: '&campRush=0' + query, port }); await s.fresh();
+    const s = await steady({ difficulty: 'normal', query: '&campRush=0&returnRush=0&loopRush=0' + query, port }); await s.fresh();
     sec[tag] = []; warp[tag] = [];
     for (const [name, at, pp, done] of CASES) {
       const r = await s.page.evaluate(({ at, pp, done }) => {

@@ -36,6 +36,8 @@
       const steps = route.path.map(st => ({ hold: byId(st.hold), a: st.a, b: st.b ?? st.a }));
       if (steps.some(st => !st.hold)) return null;
       const from = P(route.from[0], route.from[1] + .003, route.from[2]), to = P(route.to[0], route.to[1] + .003, route.to[2]), out = [];
+      // 着く床の高さは今の箱から読む（12/24：西の塔の頭に寄棟の屋根を載せたら、平らな 13 m のままの道が屋根にぶつかり、追手の道が切れていた）
+      const floor = I.raycast?.(to.x, to.y + 1.2, to.z, 0, -1, 0, 1.6), rise0 = floor ? 1.2 - floor.t : 0; if (Math.abs(rise0) > .05) to.y += rise0;
       const first = steps[0], grab = H.place(first.hold, first.a);
       out.push({ type: 'jump', from, to: grab, dur: H.hopSeconds(from, grab) + .12, hold: first.hold, s0: first.a, s1: first.a });
       steps.forEach((st, i) => {
