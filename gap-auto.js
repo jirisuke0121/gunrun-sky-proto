@@ -4,7 +4,7 @@
 //   ・踏み切りはここで直に行う（c.jumpBuf を立てない）＝乗り越えの技・決め技・かわしの「押した」に数えない。
 //   ・宙の間は、決めた点へ向かう速さに毎コマ直す（edge-assist.js の着地補助の口から air を呼ぶ）。スティックを大きく外せば（60° より）やめて、ふつうの物理に戻る。
 //   ・出さない所（上の床・3 m より深い所・狭い所・広い隙間・仕掛けの前・着く所に追手）では、今までどおり縁で止まる。
-import { GAP, GAP_RUN, planRun, runArc, runClear } from './gap-trick.js?v=20261225-auto-on8';
+import { GAP, GAP_RUN, planRun, runArc, runClear } from './gap-trick.js?v=20261225-auto-on9';
 (() => {
   if (!window.SKY_VAULT?.auto || window.skyGapAuto) return;
   const I = window.__skyInternals, { c, U } = I, G = GAP.gravity;
@@ -20,12 +20,13 @@ import { GAP, GAP_RUN, planRun, runArc, runClear } from './gap-trick.js?v=202612
     const { lip: L, d, D, arc: a } = p, y0 = L.y;
     const hit = (x, y, z, r) => { const q = (x - L.x) * d.x + (z - L.z) * d.z, side = Math.abs((x - L.x) * -d.z + (z - L.z) * d.x); return q > -.6 && q < D + 1.4 && side < r && y > y0 + .3 && y < y0 + 3.6; };
     for (const l of I.mo || []) if (hit(l.x, Math.min(l.y1, Math.max(l.y0, y0 + 1)), l.z, .9) && d.x * -l.nx + d.z * -l.nz > .3) return 'ladder';
-    for (const h of window.skyLedgeHang?.holds || []) { const u = h.a || h.p0, v = h.b || h.p1, x = u && v ? ((u.x ?? u[0]) + (v.x ?? v[0])) / 2 : h.x, z = u && v ? ((u.z ?? u[2] ?? u[1]) + (v.z ?? v[2] ?? v[1])) / 2 : h.z; if (Number.isFinite(x) && hit(x, h.y, z, 1.6)) return 'hold'; }
+    const H = window.skyLedgeHang, holds = H?.holds?.length && H.findGrab ? H.holds : null;   // 取っ手：弧の上で、本編と同じ条件でつかむか
     const R = window.SKY_ROPE_STATIONS, bars = window.skySwing?.course?.bars || [], zips = I.$a || [];
     for (let t = 0; t <= a.T + .001; t += .05) {
       const x = L.x + d.x * a.vh * t, z = L.z + d.z * a.vh * t, y = y0 + a.vy * t - G * t * t / 2;
       for (const n of zips) if (Math.hypot(x - n.a[0], z - n.a[2]) <= 2.4 && y <= n.a[1] - .8 && y >= n.a[1] - 3.4) return 'zip';
       for (const b of bars) { const e = b.direction || [d.x, d.z], across = (x - b.at[0]) * -e[1] + (z - b.at[2]) * e[0], along = (x - b.at[0]) * e[0] + (z - b.at[2]) * e[1]; if (b.at[1] - y > .5 && Math.abs(across) < (b.width || 1.6) / 2 + .6 && Math.hypot(along, b.at[1] - y) < 3.25) return 'bar'; }
+      if (holds && H.findGrab(holds, { x, y, z }, { x: d.x * a.vh, z: d.z * a.vh }, d)) return 'hold';
       if (R) for (const r of R.STATIONS) if (Math.hypot(x - r.px, z - r.pz) <= R.GRAB.r + .2 && y >= r.parkY - R.GRAB.dyLow - .2 && y <= r.parkY + R.GRAB.dyHigh + .2) return 'rope';
     }
     // 窓破りダイブ：線がガラスの面を横切る跳びは、押した人だけ（見せ場。走るだけで割れない。flow-vault.js の gimmick と同じ見方）
