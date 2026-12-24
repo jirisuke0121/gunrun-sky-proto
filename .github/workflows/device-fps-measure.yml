@@ -1,10 +1,13 @@
 name: Device fps measure
-# 最初のプレイの前の測定（quality-probe.js）の見込みを、本物の GPU（Mac の Metal）で実際に走った 1 コマの時間と比べる（docs/DEVICE_FPS_2026-12-24.md）。
-# device-fps-* のブランチへ push したとき・手で動かしたときだけ。結果は記録・ランキングに送らない。
+# 本物の GPU（Mac の Metal）で測る（docs/DEVICE_FPS_2026-12-24.md）：前の版と 1 コマの時間を比べる（compare）・ホームでの測定の見込みと実際（probe）。
+# device-fps-* のブランチへ push したとき・手で動かしたときだけ。Mac は同時に 2 台しか借りられず、15 分待つと打ち切られる（そのときは失敗した分だけ回し直す）。
 on:
   push:
     branches: ['device-fps-*']
   workflow_dispatch:
+    inputs:
+      before: {description: '比べる前の版（コミット）', default: '0180de51'}
+      what: {description: 'compare か probe', default: 'compare'}
 permissions:
   contents: read
 concurrency:
@@ -13,23 +16,21 @@ concurrency:
 jobs:
   measure:
     runs-on: macos-15
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {map: index.html, cases: 'pc-small:1,pc-mid:1,pc-full:1,pc-4k:1'}
-          - {map: index.html, cases: 'pc-full:4,pc-full:6,pc-4k:4'}
-          - {map: index.html, cases: 'android:1,android:4,android:6'}
-          - {map: temple.html, cases: 'pc-full:1,pc-full:4,android:4'}
+          - {map: index.html, cases: 'android:1,android:4', probe: 'pc-small:1,pc-mid:1,pc-full:1,pc-4k:1'}
+          - {map: index.html, cases: 'pc-full:1,pc-mid:4', probe: 'pc-full:4,android:1,android:4'}
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
       - name: Measure
-        env: {CASES: '${{ matrix.cases }}', MAP: '${{ matrix.map }}', PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}
+        env: {CASES: '${{ matrix.cases }}', PROBE: '${{ matrix.probe }}', MAP: '${{ matrix.map }}', BEFORE_REF: '${{ inputs.before || ''0180de51'' }}', WHAT: '${{ inputs.what || ''compare'' }}', PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}
         run: |
           sysctl -n machdep.cpu.brand_string hw.ncpu
-          node tools/device-fps/real-gpu.cjs
+          if [ "$WHAT" = probe ]; then CASES="$PROBE" node tools/device-fps/real-gpu.cjs; else git worktree add ../before "$BEFORE_REF"; BEFORE=../before node tools/device-fps/compare-builds.cjs; fi

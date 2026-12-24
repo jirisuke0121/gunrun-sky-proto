@@ -18,7 +18,8 @@ const play = async seconds => {
   key('KeyW', 'keyup'); g.keys.KeyW = false; const r = g.debug.renderer, s = skyPerfTrace.snapshot(), b = s.buckets.filter(x => x.n > 20), mean = k => b.reduce((a, x) => a + x[k] * x.n, 0) / b.reduce((a, x) => a + x.n, 0), part = k => b.reduce((a, x) => a + x.s[k][0] * x.n, 0) / b.reduce((a, x) => a + x.n, 0);
   return { iv: mean('iv'), cpu: mean('cpu'), render: part('render'), adv: part('adv'), hv: part('hv'), ratio: r.getPixelRatio(), shadows: r.shadowMap.enabled, over: g.GAME.over };
 };
-(async () => {
+module.exports = { DEVICES, play };
+if (require.main === module) (async () => {
   const server = await serve(+process.env.PORT || 23161), browser = await launch(['--disable-frame-rate-limit', '--disable-gpu-vsync', '--ignore-gpu-blocklist']); const rows = [];
   try {
     for (const [name, rate] of CASES) {
