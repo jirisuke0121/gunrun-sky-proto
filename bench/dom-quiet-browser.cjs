@@ -2,6 +2,8 @@
 //   (1) あり（既定）と なし（?domQuiet=0）で、プレイ中に出ている文字・出る/隠れるが、どのコマでも同じ（日本語と英語。英語は訳が後から入る）
 //   (2) 文字の入れ直しと hidden の書き直しが減っている
 //   (3) 訳が出ている部品へ、違う文字を書けば替わる・同じ文字を書いても訳のまま・空にもできる・言葉を替えても正しい
+//   (4) 直に見張られている部品（MutationObserver）には、同じ値の書き直しも今までどおり届く。ランの始まりで #ovStart・#ovPause・#hud・#ovOver の見張りが鳴る回数が、あり・なしで同じ
+//       （12/24 の 1 回めの作りはこれを止めてしまい、結果画面でもらったスキル「銃を持って始まる」が次のランで効かなかった。通しの検査は bench/first-three-browser.cjs）
 //   node bench/dom-quiet-browser.cjs [秒=16]
 const assert = require('node:assert/strict'); const { serve, launch } = require('../tools/entry/browser.cjs'), { open } = require('../tools/device-fps/same-run.cjs');
 const SECONDS = +process.argv[2] || 16;
@@ -24,10 +26,17 @@ const run = async ({ seconds }) => {
           e.innerHTML = '<i>x</i>y'; e.textContent = 'xy'; seen.push(e.innerHTML); e.hidden = true; e.hidden = true; seen.push(e.hidden); e.hidden = false; seen.push(e.hidden, e.hasAttribute('hidden')); e.remove(); return { seen, tr: [skyI18n.tr('設定'), skyI18n.tr('ホーム')], lang: skyI18n.lang }; });
         console.log('部品 1 つ', JSON.stringify(r)); assert.notEqual(r.tr[0], '設定', '訳が無い'); assert.deepEqual(r.seen, [r.tr[0], r.tr[0], true, r.tr[1], r.tr[0], '', 0, r.tr[0], 'xy', true, false, false]);
       }
+      if (lang === 'ja') await page.evaluate(async () => {   // (4)
+        const e = document.createElement('b'), hits = [0, 0]; document.body.append(e); e.hidden = true; e.textContent = 'x'; new MutationObserver(l => { hits[0] += l.length; }).observe(e, { attributes: true, attributeFilter: ['hidden'] }); new MutationObserver(l => { hits[1] += l.length; }).observe(e, { childList: true });
+        e.hidden = true; e.textContent = 'x'; for (let i = 0; i < 6; i++) await 0; e.remove(); window.__seen = { direct: hits, start: {} };
+        for (const id of ['ovStart', 'ovPause', 'ovOver', 'hud']) { const at = document.getElementById(id); if (at) { __seen.start[id] = 0; new MutationObserver(l => { __seen.start[id] += l.length; }).observe(at, { attributes: true, attributeFilter: ['hidden'] }); } }
+      });
       await start();
+      if (lang === 'ja') { out['seen' + name] = await page.evaluate(async () => { for (let i = 0; i < 6; i++) await 0; const first = { ...__seen.start }; __game.startGame(); for (let i = 0; i < 6; i++) await 0; return { direct: __seen.direct, first, again: { ...__seen.start } }; }); }
       out[lang + name] = await page.evaluate(run, { seconds: SECONDS }); assert.deepEqual(errors, []); await context.close();
     }
   } finally { await browser.close(); server.stop(); }
+  console.log('見張りが鳴った回数', JSON.stringify(out.seenon), 'なし', JSON.stringify(out.seenoff)); assert.deepEqual(out.seenon, out.seenoff); assert.ok(out.seenon.direct[0] >= 1 && out.seenon.direct[1] >= 1); assert.ok(out.seenon.first.ovStart >= 1);
   for (const lang of ['ja', 'en']) {
     const a = out[lang + 'on'], b = out[lang + 'off'], per = v => (v / a.frames).toFixed(2);
     console.log(`${lang}：1 コマあたり 文字の入れ直し ${per(b.text)} → ${per(a.text)}・hidden の書き直し ${per(b.hidden)} → ${per(a.hidden)}・見比べた画面 ${a.shots.length}・部品 ${a.shots.at(-1).length}`, JSON.stringify(a.stats.stats));

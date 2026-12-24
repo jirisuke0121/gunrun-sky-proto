@@ -2,13 +2,13 @@
 
 **本人**：「ユーザ端末ごとに FPS ばらつきが多いので、適切に対処できるようにしたい」
 
-## 1. 分かったこと（Y8 の実プレイ、12/19〜24。D1 の `telemetry_events`・`runs.diagnostics.perf`）
+## 1. 分かったこと（Y8 の実プレイ、12/19〜24。D1 の `telemetry_events`・`runs.diagnostics.perf`。集計は 6 章）
 
 Y8 で公開中なのは 12/11 ごろの版。12/21〜23 の対策（GPU の名前で初期設定・影なし・小物のまとめ描き）はまだ入っていない。
 
 | 端末 | 本数 | 平均コマ/秒 | 30 未満 |
 |---|---|---|---|
-| PC | 694 | 41.9 | 182 |
+| PC | 695 | 41.9 | 183 |
 | Android | 39 | 24.2 | 29 |
 | iPad | 15 | 26.4 | 9 |
 | iPhone | 40 | 43.7 | 11 |
@@ -30,46 +30,78 @@ Y8 で公開中なのは 12/11 ごろの版。12/21〜23 の対策（GPU の名�
 | **追手の骨**（`zombie-pose.js`）。1 コマに 1〜3 回の刻みのたびに全員の骨を動かし、描くのは最後の 1 回だけ・カメラの後ろの追手も動かしていた（遅い端末ほど 1 コマの仕事が増える） | 20 コマ/秒で約 1/6、60 コマ/秒で 1/2〜1/5 | 追手と人の全部の数字が、あり・なしで 1 ビットも違わない（`bench/zombie-pose-browser.cjs`、旧市街・寺、素手・射撃、60・20 コマ/秒） | `?zombiePose=0` |
 | **見えない部品の行列**（`three-core.js`）。描く前に、隠れている部品の位置まで毎コマ計算していた | 旧市街 1,826 → 640 個、寺 2,477 → 359 個 | 描かれる部品の行列が全部同じ（`bench/hidden-matrix-browser.cjs`） | `?hiddenMatrix=1` |
 | **道の計算**（`zombie-routing.js` の `leapCosts`・`index.html` の `so`）。1 回に 5,500〜7,700 本の跳びの値段を毎回たずねていた。遅い PC では 1 回で 13〜80 ms 止まる | 2.1 → 1.4 ms・寺 3.4 → 2.3 ms（−33%） | 距離の表が 480 場面で 1 ビットも違わない（`bench/leap-memo-browser.cjs`） | `?leapMemo=0` |
-| **HUD の書き直し**（`dom-quiet.js`）。同じ値の書き込みを入口で止める。日本語以外では、訳に替わった文字を毎コマ書き直していた（Y8 の人はほぼ全員） | 文字の入れ直し 英語 8.3 → 0.9 回/コマ・`hidden` 7.0 → 0 | 出ている文字と、出る／隠れるが同じ（`bench/dom-quiet-browser.cjs`、日本語・英語） | `?domQuiet=0` |
+| **HUD の書き直し**（`dom-quiet.js`）。同じ値の書き込みを入口で止める（見張られている部品は除く。下の「1 回めの失敗」）。日本語以外では、訳に替わった文字を毎コマ書き直していた（Y8 の人はほぼ全員） | 文字の入れ直し 英語 8.3 → 1.0 回/コマ・`hidden` 7.0 → 0 | 出ている文字と、出る／隠れるが同じ（`bench/dom-quiet-browser.cjs`、日本語・英語） | `?domQuiet=0` |
 | **人の上半身の向き**（`human-aim.js`）。1 頂点ごとに部品を作っていた計算を、数の並びのまま行う | 1.97 → 0.88 ms/回 | three.js の計算と 1 ビットも違わない（`bench/human-aim-math.test.cjs`） | — |
 | **両面＋半透明の物が 2 回ずつ描かれていた**（`three-core.js` の `forceSinglePass` の既定を 1 回に）。描くたびにシェーダーの照合もしていた | 旧市街で常時 3〜4 個・寺で 6 個 | 同じ画面を両方で描いて画素を比べた（差 0）。寺の霧（`temple-mist`）だけ絵が変わるので 2 回のまま | — |
 | 見えない縞（`#speedlines`）が回り続けていた（`wind-fx.js`）・滑るボタンの文字を 2 つの部品が書き合っていた（`slope-slide.js`）・取っ手を下りる追手が毎回 4 万本の辺をなめていた（`zombie-hang.js`） | 0 | — | — |
+
+**1 回めの失敗**：`dom-quiet.js` が同じ値の書き直しを全部止めたら、結果画面でもらったスキル「銃を持って始まる」が次のランで効かなくなった。`challenge-difficulty.js` が「ホームの覆いに同じ値がもう一度書かれた」ことを合図（`MutationObserver`）に、銃と難易度を設定し直していたため。直に見張られている部品では今までどおり書く形に直し、見張りが鳴る回数があり・なしで同じことを検査に足した（`bench/dom-quiet-browser.cjs` の (4)。通しは `bench/first-three-browser.cjs`）。
 
 合計（手元、JS だけ、旧市街のハード 120 秒の道筋、30 コマ/秒の刻み、3 回ずつ交互の中央値）：1 コマ **Y8 の版 8.7 ms・直す前 8.6 ms → 6.6 ms**。
 
 ## 3. 最初の 1 プレイの前に測って決める（`quality-probe.js`）
 
-ホームの裏で、本物の町を実プレイと同じくらいの描画命令になる 2 つの向きから数コマ描き、GPU が描き終わるまで待って測る。
+ホームの裏で、本物の町を実プレイと同じくらいの描画命令になる 2 つの向きから数コマ描き、GPU が描き終わるまで待って測る（命令の数：ホームの測定 影あり 265・なし 162、実プレイ 234・136）。
 
 1. いまの設定（影ありなら、影を描き直すコマ。ゲームは 1 コマおきに描き直すので、60 コマ/秒に届くかは重い方で決まる）
 2. 画素を 0.36 倍にした物 → 画素で速くなる端末かが分かる
-3. 影の設定なら、影の描き直しなし
+3. 影の設定なら、影なし（描き直しと、画素ごとに影を調べる計算の両方を止める。影を受ける印を外すだけなので、シェーダーの組み直しは起きない。手元で本物の影なし設定と比べて同じ重さ）
+4. **下げる方に決まったら、もう 1 回測って確かめる**（条件ごとに短い方を採る）。影を消す端末は、影なしでの画素の重さもここで測る
 
 決め方（`decide`、`bench/quality-probe.test.cjs`）：1 コマの目標は 15 ms。
 
 - 影を消して 7% 以上速くなるなら、影を消す（`light`）。
-- **画素のぶんが 1 割より多い端末だけ**、間に合う画素の数を上限にする。自前の計算（画素では減らない）より速くはしない＝効かない所まではぼかさない。下限は PC 960×540・スマホ 1.0 倍（33 ms より遅いときだけ 0.75 倍）。
+- **画素のぶんが 1 割より多い端末だけ**、間に合う画素の数を上限にする。自前の仕事（画素では減らない）より速くはしない＝効かない所まではぼかさない。下限は PC 960×540・スマホ 1.0 倍（33 ms より遅いときだけ 0.75 倍）。
+- 画素のぶんは、全体の時間と「送り出した後の待ち」の両方で減っていた分だけ数える（自前の計算の揺れを、画素の効き目と取り違えない）。
 - 上限は画素の数で覚える：小さい窓で始めて途中で全画面にしても、同じ画素に収まる。
 
-守ること：準備ができた直後の 1 回だけ（合計 0.1〜0.6 秒ほど）・ホームにいる間だけ・途中で始めたら何も変えずにやめる・**プレイ中は変えない・上げない**・本人が画質を選んだ端末には触らない。結果は 2 週間覚える（`gunrun-render-probe-v1`）。iPhone も測る（11/21 の実機では画素を減らしても速くならなかった＝そう測れたら下げない）。
+守ること：準備ができた直後の 1 回だけ・ホームにいる間だけ・途中で始めたら何も変えずにやめる・**プレイ中は変えない・上げない**・本人が画質を選んだ端末には触らない。結果は 2 週間覚える（`gunrun-render-probe-v1`）。iPhone も測る（11/21 の実機では画素を減らしても速くならなかった＝そう測れたら下げない。「描画を軽くしますか？」とも聞かない）。
 
 遊んだ後に 1 段下げる処理（`lower`）も直した：「軽め → 軽量」は画素を減らすだけなので、1 コマの待ち（間隔 − 自前の計算）が 35% より多かったランの後だけ。スマホ・iPad にも、同じ条件でこの段を足した。
 
-記録：プレイ記録の `diagnostics.perf.quality`（`log.base`＝[送り出し, 描き終わりまで] ms・`small`・`plain`・`from` → `to`・`pixels`・`was` → `ms`＝見込み）。**Y8 に出した後、`ms` と実際の `buckets[].iv` を比べて、`RULE` の数字（目標 15 ms・ゲーム側の計算の比 1.1）を直す。** 集める情報の種類は増えない（画質設定・フレームレートの統計。`privacy.html` のまま）。
+記録：プレイ記録の `diagnostics.perf.quality`（`log.base`＝[送り出し, 描き終わりまで] ms・`small`・`plain`・`plainSmall`・`n`＝測った回数・`from` → `to`・`pixels`・`was` → `ms`＝見込み）。集める情報の種類は増えない（画質設定・フレームレートの統計。`privacy.html` のまま）。
 
 `?probe=0` で測らない・`?autoQuality=1` で自動操作のブラウザでも測る。
 
-### 本物の GPU での確かめ
+### 本物の GPU での確かめ（`tools/device-fps/real-gpu.cjs`、GitHub の Mac＝M1、CPU を 1/4・1/6 に絞って遅い端末のまね）
 
-（`tools/device-fps/real-gpu.cjs`、GitHub の Mac。結果待ち）
+**1 回めの作りの誤り**：ゲーム側の仕事を「描画の送り出しの 1.1 倍」と見ていたが、実際は 3.3〜6.6 倍だった（見込み 23.6 ms → 実際 48.6 ms）。自前の計算で詰まっている端末を「画素のせい」と読み、速くならないのに半分の細かさまで下げていた。比を 4.5 に直し、画素の数え方と 2 回めの確かめを足した（1 回めの実際の数字は検査に残してある）。
 
-## 4. コマ数が違っても、遊びは同じか
+直した後（旧市街。実際＝12 秒走った 1 コマの平均、前後を交互に 2 回ずつ。同じ設定でも 1〜4 割揺れる機械）：
 
+@@MAC@@
+
+## 4. コマ数が違っても、遊びは同じか → 同じ（直す物は無し）
+
+- 噛まれる回数（`tools/device-fps/bites-by-fps.cjs`、ハード・走り続けて乱数で曲がり跳ぶ人・40 秒 × 40 本）：60 コマ/秒 **10.35 回/分**（±0.56）・20 コマ/秒 **10.31**（±0.55）。落ちる回数 4.65・5.06、追手が 3 m 以内の時間 37%・34%、速さ 4.45・4.36 m/s。
 - 壁の蹴り上がり：60・30・20・12 コマ/秒で 51・50・51・50%（`tools/device-fps/kick-rate.cjs`、40 回ずつ）。12/06 より前の「20 コマ/秒では上がれない」は、今の地図では起きない。
 - まっすぐ走る・跳ぶ：60〜12 コマ/秒で同じ距離・同じ高さ。
-- 噛まれる回数（`tools/device-fps/bites-by-fps.cjs`）：（結果待ち）
+- 20 コマ/秒より遅い端末は、今までどおりゲームの時計ごとゆっくりになる（難しくはならない）。
 
 ## 5. 確かめていないこと
 
-- **本物の Android・内蔵 GPU の PC での速さ。** この環境には GPU が無い。Y8 に次の zip を出した後、1 章の表を作り直して比べる。
+- **本物の Android・内蔵 GPU の PC での速さ。** Mac の GPU は速く、絞れるのは CPU だけなので、GPU の弱い端末のまねはできていない。Y8 に次の zip を出した後、下の表で見る。
 - 影なし・画素の上限を選んだ端末での、本人から見た絵の差。
+
+## 6. Y8 に次の zip を出した後に見る物
+
+1 章の表（端末の種類 × 版。`build` が新旧の区切り。1 回の読み取りは約 1 万行）：
+
+```sql
+SELECT device, build, COUNT(*) AS n, COUNT(DISTINCT session) AS people, ROUND(AVG(json_extract(performance,'$.averageFps')),1) AS fps,
+  SUM(json_extract(performance,'$.averageFps')<30) AS under30, SUM(json_extract(performance,'$.averageFps')>=55) AS over55
+FROM telemetry_events WHERE source='y8' AND event='finish' AND performance IS NOT NULL AND received_at>:公開した時刻（ミリ秒） GROUP BY device, build;
+```
+
+測定の見込みと実際（記録を送った人だけ。`ms` と `iv` が 2 割より離れていたら `RULE` の `game`・`overlap` を直す）：
+
+```sql
+SELECT substr(json_extract(json,'$.diagnostics.perf.gpu'),1,120) AS gpu, json_extract(json,'$.diagnostics.perf.quality') AS probe, json_extract(json,'$.diagnostics.perf.buckets[2].iv') AS iv,
+  json_extract(json,'$.diagnostics.perf.buckets[2].cpu') AS cpu
+FROM runs WHERE received_at>:公開した時刻 AND json_extract(json,'$.diagnostics.perf.quality') IS NOT NULL ORDER BY received_at DESC LIMIT 60;
+```
+
+- 合格の目安：PC の 30 未満が 26%（183/695）から減る・Android の平均が 24 から上がる。
+- 下がっていない種類があれば、その端末の `cpu`（自前の計算）と `iv`（1 コマ）の差を見る：差が小さければ計算、大きければ GPU・ブラウザ側。
+
+検査：`bench/zombie-pose-browser.cjs`・`bench/dom-quiet-browser.cjs`・`bench/leap-memo-browser.cjs`・`bench/hidden-matrix-browser.cjs`・`bench/quality-probe.test.cjs`・`bench/quality-probe-browser.cjs`（決まった速さの端末をまねる 6 通り）・`bench/human-aim-math.test.cjs`・`bench/foundation.test.cjs`。ワークフローは `.github/workflows/device-fps.yml`。
