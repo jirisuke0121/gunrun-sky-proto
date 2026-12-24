@@ -1,0 +1,31 @@
+name: FPS extra checks (temporary)
+on:
+  push:
+    branches: ['fps-hook-*']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: {side: ['073a3faf15dc6a129cda084fc54bc4a56c9f98ce', 'fddf778b20af2ba3a70f5d1053fbd1df41970b6c'], k: [1, 2, 3]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: '${{ matrix.side }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - run: |
+          python3 - <<'P'
+          s=open('bench/impact-sfx-browser.cjs',encoding='utf-8').read()
+          a="out.fire = H.fires - f0; for (let i = 0; i < 5; i++) await raf();"
+          assert s.count(a)==1
+          s=s.replace(a,"out.fire = H.fires - f0; const T0 = performance.now(); out.gap = []; for (let i = 0; i < 5; i++) { await raf(); out.gap.push([Math.round(performance.now() - T0), H.fires - f0, H.on]); }")
+          open('bench/zz-hookgap.cjs','w',encoding='utf-8').write(s)
+          P
+          for k in 1 2 3 4; do node bench/zz-hookgap.cjs 2>&1 | grep ' hook '; done
