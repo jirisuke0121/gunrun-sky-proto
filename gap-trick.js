@@ -119,7 +119,9 @@ export function runLip(world, from, d, R = GAP_RUN) {
   let y = from.y; const under = world.tops(from.x, from.z, y - .65, y + .05); if (under.length) y = Math.max(...under);
   for (let i = 1; i * .1 <= R.look + 1e-9; i++) {
     const x = from.x + d.x * i * .1, z = from.z + d.z * i * .1, t = world.tops(x, z, y - .45, y + .42);
-    if (t.length) y = Math.max(...t); else if (!world.ground(x, z, y - .45, y + .42)) return { s: (i - 1) * .1, y };
+    if (t.length) { y = Math.max(...t); continue; }
+    // 体の幅（中心から横へ 0.25 m）に床が掛かっているなら、まだ縁ではない：細い通路の端を斜めに走ると、中心だけが外れて 0.7 m の切れ目に見えていた
+    if (![0, .25, -.25].some(w => world.ground(x - d.z * w, z + d.x * w, y - .45, y + .42))) return { s: (i - 1) * .1, y };
   }
   return null;
 }

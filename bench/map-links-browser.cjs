@@ -18,7 +18,7 @@ const root = path.resolve(__dirname, '..'), PORT = +process.env.PORT || 8811;
     await context.addInitScript(() => { window.__hold = true; });
     await context.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
     const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(240000);
-    await page.goto(`http://127.0.0.1:${PORT}/index.html?challengeDebug=1${query}`);
+    await page.goto(`http://127.0.0.1:${PORT}/index.html?challengeDebug=1&gapAuto=0&autoJump=0${query}`);
     await page.waitForFunction(() => window.__game && window.skySwing && window.skyZombieClimb && window.skyStartReadiness?.ready && window.SKY_MAP_LINKS);
     const level = page.locator('[data-difficulty=normal]').first(); await revealHomeControl(page, level); await level.click(); await page.locator('#bStart').click();
     await page.waitForFunction(() => __game.mode === 'play');
