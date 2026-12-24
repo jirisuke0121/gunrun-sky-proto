@@ -346,6 +346,8 @@
     get active() { return enabled(); },
     get mode() { return mode; },
     get touchDevice() { return coarse(); },
+    // 12/25：スティックで倒している向き（世界の向き、長さ 1）。体の向き c.yaw は 45 ms 遅れて付いてくるので、倒した瞬間の向きが要る所（flow-vault.js）が読む。スティックでなければ null
+    get wish() { if (!playing() || !direct || window.skyFixedCamera?.active) return null; const s = directReverse ? 1 : -1; return { x: Math.sin(desiredYaw) * s, z: Math.cos(desiredYaw) * s }; },
     get manualLook() { return !enabled() || allowManualLook && !window.skyFixedCamera?.active; },
     get view() { return window.skyFixedCamera?.active ? window.skyFixedCamera.view : enabled() ? view : c; },
     get state() { return { mode, yaw: view.yaw, pitch: view.pitch, heading: c.yaw, manual, moving: lastInput, gesture, lookPolicy: document.body.dataset.skyCameraLook }; },

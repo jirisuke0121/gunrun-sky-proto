@@ -1628,5 +1628,5 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
     get cooldown() { return cd(); },
     remaining: () => Math.max(0, cd() - (ce() - lastUse)),
 reset() { lastUse = -Infinity; flight = null; holdUntil = -Infinity; wishAt = -Infinity; },
-    _wish: () => wish };
+    _wish: () => wish, get wishNow() { return ce() - wishAt < .1 ? wish : null; } };   // wishNow：今倒している向き（世界の向き、長さ 1。放していれば null。flow-vault.js が読む）
 }
