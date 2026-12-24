@@ -71,8 +71,9 @@ export function createSlopeSlide(game, button = document.getElementById('tSlide'
     if (button.disabled !== !ready) button.disabled = !ready;
     button.classList.toggle('slope-ready', ready);
     button.classList.toggle('slope-active', active && c.state === 'slide');
-    const text = active && c.state === 'slide' ? '滑走中' : '斜面滑り', label = ready ? '斜面を滑り降りる' : '下り斜面で使用できます';
-    if (button.textContent !== text) button.textContent = text;
+    // 12/24: the button's text belongs to the page's HUD (setHudText "tSlide", later in the same frame, so it is what was shown).
+    // This file wrote its own words here too: the two swapped the text on every frame, a new layout each time.
+    const label = ready ? '斜面を滑り降りる' : '下り斜面で使用できます';
     if (button.skyAriaLabel !== label) { button.skyAriaLabel = label; button.setAttribute('aria-label', label); }
   }
   return { prepare, move, frame, canStart, get active() { return active && c.state === 'slide'; } };

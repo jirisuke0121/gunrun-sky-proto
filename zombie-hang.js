@@ -247,12 +247,13 @@
     // 3) 上の床に着いた追手は、人がまだ下の取っ手にぶら下がっていれば、同じ道を下りて来る（上で待つだけにしない）。
     //    下りる途中で人の手・体をつかむ。下に着いたら、また上を目指して上がる。
     const routeOf = new Map(); for (const r of root.SKY_HANG_ROUTES || []) { if (r.aside) continue; for (const st of r.path || []) if (!routeOf.has(st.hold)) routeOf.set(st.hold, r); }
+    const backEdge = new Map();   // 12/24：道ごとの下りの辺。前は、上に着いた追手 1 体につき毎回 4 万本の辺をなめていた（辺は読み込みのときに決まる）
     comeDown = enemy => {
       if (!CHASE || enemy.act || !enemy.onGround || enemy.stalker) return false;
       const h = H.holdNow?.(), r = h && routeOf.get(h.id); if (!r) return false;
       if (Math.hypot(enemy.pos.x - r.to[0], enemy.pos.z - r.to[2]) > 1.3 || Math.abs(enemy.pos.y - r.to[1]) > .65) return false;
-      const edge = NAV.E.find(e => e.hang && e.hangRoute === r && e.hangDir === 'back'); if (!edge) return false;
-      return Z.start(enemy, edge);
+      const edge = backEdge.get(r) || NAV.E.find(e => e.hang && e.hangRoute === r && e.hangDir === 'back'); if (!edge) return false;
+      backEdge.set(r, edge); return Z.start(enemy, edge);
     };
     const touchBase = ri.prototype.touching;
     ri.prototype.touching = function touchingHanging(t) {

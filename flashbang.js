@@ -63,6 +63,11 @@ export function createFlashbang(game) {
   const glow = document.createElement('div'); glow.id = 'flashGlow'; glow.setAttribute('aria-hidden', 'true');
   glow.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;z-index:7;mix-blend-mode:screen';
   document.getElementById('app').appendChild(glow);
+  // 12/24 (docs/DEVICE_FPS_2026-12-24.md): in the page only while it shows. A mix-blend-mode layer makes the browser draw the whole screen twice
+  // on every frame, even at opacity 0.
+  let glowNow = -1;
+  const showGlow = v => { if (v === glowNow) return; glowNow = v; glow.style.opacity = String(v); glow.style.display = v > 0 ? '' : 'none'; };
+  showGlow(0);
   const can = new Cylinder(0.08, 0.08, 0.23, 8);
   let charges = 1, skills = 0, cooldown = 0, hudStamp = '', previousSkill = 'none', grenadeTemplate = null;
   const button = document.getElementById('tFlash'), count = document.getElementById('hFlash');
@@ -107,7 +112,7 @@ export function createFlashbang(game) {
     affected.clear();
     for (const effect of [...grenades, ...bursts]) removeEffect(effect);
     grenades.length = bursts.length = 0;
-    notice.style.display = 'none'; noticeTime = 0; glow.style.opacity = '0'; light.intensity = 0;
+    notice.style.display = 'none'; noticeTime = 0; showGlow(0); light.intensity = 0;
   }
   function reset() { clear(); charges = window.skySkills?.has?.('shock2') ? 2 : 1; /* 12/20 スキル「衝撃玉 2個で開始」 */ skills = 0; cooldown = 0; previousSkill = 'none'; hud(); }
   function marker(enemy) {
@@ -239,8 +244,8 @@ export function createFlashbang(game) {
       const point = newest.model.position.clone().project(game.Se), x = Math.max(5, Math.min(95, (point.x + 1) * 50)), y = Math.max(5, Math.min(95, (1 - point.y) * 50));
       // Opaque color at every stop also lights the corners; only the center is white.
       glow.style.background = `radial-gradient(ellipse farthest-corner at ${x}% ${y}%,#ffffff 0%,#f3fcfff0 38%,#d6eeffc9 72%,#bddfffad 100%)`;
-      glow.style.opacity = String(flashScreenOpacity(newest.age, reducedMotion));
-    } else glow.style.opacity = '0';
+      showGlow(flashScreenOpacity(newest.age, reducedMotion));
+    } else showGlow(0);
   }
 
   // All zombie types use the same movement and attack gate. Never freeze vertical physics.

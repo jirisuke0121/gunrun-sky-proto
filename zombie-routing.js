@@ -164,6 +164,10 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
   function edgeCost(edge) {
     if (edge?.kind === 5) return window.skyZombieLadders?.edgeCost(edge) ?? null;
     if (!owns(edge)) return null;
+    return leapCost(edge) + (edge.jamT > game.ceRef() ? 80 : 0);
+  }
+  // The cost of a leap/drop edge of ours, without the "jammed" surcharge (the only part that changes with time alone).
+  function leapCost(edge) {
     if (runtime.INDOOR_ACCESS?.edgeAllowed && !runtime.INDOOR_ACCESS.edgeAllowed(edge, runtime.NAV)) return Infinity;
     const entry = entryFor(edge);
     if (!entry.valid) return Infinity;
@@ -176,7 +180,20 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
       entry.cost = (a.wait + a.dur * (load?.slow || 1) + (edge.kind === 7 ? .55 : 0)) * 6 + (load ? load.fail * 60 : 0);
       entry.costLoad = load; entry.costGravity = gravity;
     }
-    return entry.cost + (edge.jamT > game.ceRef() ? 80 : 0);
+    return entry.cost;
+  }
+  // 12/24 (docs/DEVICE_FPS_2026-12-24.md): one path search asks the cost of about 7,700 leap/drop edges (temple 5,500), which was half of
+  // its time; on slow PCs a search stops the game for 13-80 ms, several times a second. The answers only change with the boxes and rooms
+  // (worldStamp, cacheEpoch, revision), the difficulty (load) and gravity, so the page's search (index.html `so`) keeps them until one of
+  // those does. NaN = not asked yet. null = not in use (missions, ?leapMemo=0). The fields are bit-identical (bench/leap-memo-browser.cjs).
+  const leapMemo = new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('leapMemo') === '0' ? null : new Float64Array(edges.length).fill(NaN);
+  const memoKey = [NaN, NaN, NaN, undefined, NaN];
+  function leapCosts() {
+    if (!leapMemo || !active()) return null;
+    worldSync(game.ceRef());
+    const now = [worldStamp, cacheEpoch, runtime.INDOOR_ACCESS?.revision | 0, leapLoad(), game.U.gravity];
+    for (let i = 0; i < now.length; i++) if (now[i] !== memoKey[i]) { for (let j = 0; j < now.length; j++) memoKey[j] = now[j]; leapMemo.fill(NaN); break; }
+    return leapMemo;
   }
   function bestEdge(source, field, cost) {
     let best = field[source] + .05, result = -1;
@@ -354,5 +371,5 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     }
     return true;
   }
-  return { config, stats, owns, edgeCost, usableFor, warmBody, validateFresh: validate, warm, afterPick, waypoint, wayBack, directChase, startTraversal, beforeStep, sweep, queueDelay };
+  return { config, stats, owns, edgeCost, leapCost, leapCosts, usableFor, warmBody, validateFresh: validate, warm, afterPick, waypoint, wayBack, directChase, startTraversal, beforeStep, sweep, queueDelay };
 }

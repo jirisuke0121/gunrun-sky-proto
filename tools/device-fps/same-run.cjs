@@ -1,0 +1,44 @@
+// 「あり・なし」を同じランで比べるための共通部品（12/24、docs/DEVICE_FPS_2026-12-24.md）。同じ番号なら、ページを開き直しても 1 コマも違わないランになる。
+//   仮想の時計（tools/loop-bot/virtual-clock.js）に加えて、次の乱数をゲームの列から外す：見た目と音だけのファイル・追手の動き（anim）の中・効果音の中
+//   （効果音を鳴らすかは実時間で決まるので、同じ設定どうしでも回数が変わる）。弾は視点から出す（銃口は人の腕の揺れで数 mm 動く）。開始地点は呼ぶ側が決める。
+//   銃の反動（gun-recoil.js）は弾の向きを変える＝ゲームの列のまま。
+const fs = require('node:fs'), path = require('node:path'); const { root, quiet } = require('../entry/browser.cjs');
+const LOOKS = /\/(wind-fx|three-core|three-loader|voice-sfx|unity-explosion-fx|flow-feel|character-look|paraglider-opening|dog-model|dodge-show|zombie-vault|bite-shove|enhancements|[\w-]*(?:sfx|audio|music))\.js$/;
+async function open(browser, url, { map = 'index.html', query = '', difficulty = 'hard', gun = false, locale = 'ja-JP', viewport = { width: 640, height: 360 }, storage = {}, realRender = false } = {}) {
+  const context = await browser.newContext({ locale, viewport }); await quiet(context);
+  await context.addInitScript(storage => {
+    window.__hold = true; window.__realNow = performance.now.bind(performance); Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    const list = s => { let v = s; return () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296); }; window.__vrand = list(12345); window.__arand = list(777); window.__rng = s => list(s >>> 0);
+    try { for (const [k, v] of Object.entries({ 'gunrun-onboarding-v1': '{"phase":"complete","namePrompted":true}', 'gunrun-name': 'BOT', 'gunrun-render-quality-v1': 'minimum', 'gunrun-first-run-guide-v1': '{"mission":1,"bonus":1}', ...storage })) localStorage.setItem(k, v); } catch {}
+  }, storage);
+  // realRender：three.js の描画を本当に通す（GPU への命令だけ空）。既定は行列の計算だけ
+  if (realRender) await context.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = function () { window.__draws = (window.__draws || 0) + 1; }; });
+  await context.addInitScript({ path: root + '/tools/loop-bot/virtual-clock.js' });
+  await context.route(u => LOOKS.test(u.pathname), r => { const f = new URL(r.request().url()).pathname; r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: fs.readFileSync(path.join(root, f), 'utf8').replace(/\bMath\.random\b/g, 'window.__vrand') }); });
+  const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(240000);
+  await page.goto(url + `${map}?challengeDebug=1&unlock=all&paraglider=0&skills=0&${gun ? 'manualFire=0&startGun=1' : 'manualFire=1'}${query}`);
+  await page.waitForFunction(() => window.__game && window.skySwing && window.skyParry && window.skyStartReadiness?.ready); await page.waitForLoadState('networkidle'); await page.waitForTimeout(2500);
+  const start = async () => {
+    await page.evaluate(d => { const s = document.getElementById('challengeDifficulty'); s.value = d; s.dispatchEvent(new Event('change', { bubbles: true })); document.getElementById('bStart').click(); }, difficulty);
+    await page.waitForFunction(() => __game.mode === 'play');
+    await page.evaluate(realRender => {
+      const S = __skyInternals, r = __game.debug.renderer, aside = (stream, f) => function (...a) { const keep = Math.random; Math.random = stream; try { return f.apply(this, a); } finally { Math.random = keep; } };
+      if (!realRender) r.clear = () => {};   // 描画の代わりに、three.js が描く前にする行列の計算だけをする
+      if (!realRender) r.render = (scene, camera) => { if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld(); if (!camera.parent && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld(); };
+      S.ri.prototype.anim = aside(window.__arand, S.ri.prototype.anim); for (const k of Object.keys(S.Tt)) if (typeof S.Tt[k] === 'function') S.Tt[k] = aside(window.__vrand, S.Tt[k]);
+      if (window.skyHumanView) window.skyHumanView.prepareShot = () => null;
+      // 同じ番号・同じ開始地点で始める。返り値の press(t)：走り続け、乱数で曲がり・跳ぶ人。
+      window.__sameRun = seed => {
+        const g = __game, c = g.P; let calls = 0; const game = window.__rng(1000 + seed * 7919), rnd = window.__rng(77 + seed * 104729); Math.random = () => { calls++; return game(); };
+        const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code, bubbles: true })), all = window.skyStartSpots?.SPOTS, spot = all ? all[(seed * 3) % all.length] : window.SKY_PARAGLIDER.spots.choose();
+        for (const k of Object.keys(g.keys)) g.keys[k] = false; g.startGame({ x: spot.x, y: spot.y, z: spot.z, yaw: spot.yaw }); g.S.sendLog = false; window.skyParry?.reset?.(); g.keys.KeyW = true; key('KeyW', 'keydown');
+        let turn = 0, up = -1;
+        return { get calls() { return calls; }, press(t) { if (t >= turn) { c.yaw += (rnd() - .5) * 2.4; turn = t + .4 + rnd() * .8; if (rnd() < .5) { key('Space', 'keydown'); up = t + .08; } } if (up >= 0 && t >= up) { key('Space', 'keyup'); up = -1; } if (c.life < 3) c.life = 3; },
+          stop() { key('Space', 'keyup'); key('KeyW', 'keyup'); g.keys.KeyW = false; } };
+      };
+      __vclock.on();
+    }, realRender);
+  };
+  return { page, context, errors, start };
+}
+module.exports = { open };

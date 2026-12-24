@@ -164,5 +164,7 @@
     get state() { return { level, gust, shown, enabled, particles: N, speed: speedNow, layers: !!layers, look: oldLook ? 'old' : 'soft', verts: VERTS }; },
     get nodes() { return layers; }, get mesh() { return mesh; }, get positions() { return positions; }, get colors() { return colors; },
     set randomGusts(v) { auto = !!v; }, set forceGust(v) { forced = v; gust = v ?? gust; }, set level(v) { level = v; } };
+  // 12/24：消してある縞（#speedlines。画面の 1.44 倍の面にマスクを掛けた層）は、透明のまま回り続けて毎コマのスタイル計算を起こしていたので、置かない。
+  if (enabled && !oldLook) { const lines = document.getElementById('speedlines'); if (lines) lines.style.display = 'none'; }
   document.body.dataset.skyWindReady = 'true';
 })();

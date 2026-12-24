@@ -7,6 +7,37 @@ const mix = (a,b,t) => a.map((v,k)=>v+(b[k]-v)*t);
 const distance = (a,b) => Math.hypot(...a.map((v,k)=>v-b[k]));
 const point = (a,i) => [a.getX(i),a.getY(i),a.getZ(i)];
 
+// 12/24 (docs/DEVICE_FPS_2026-12-24.md): the three loops below ran once per vertex through Vector3 objects and accessor
+// calls. On slow CPUs they were about a tenth of the whole frame. They now work on the number arrays directly, in the
+// same order as three.js r160 (computeVertexNormals, applyMatrix4, applyQuaternion), so every result is bit-identical
+// (bench/human-aim-math.test.cjs, bench/human-aim-exact-browser.cjs).
+export function vertexNormalsInto(index,position,normal){
+  normal.fill(0);
+  for(let d=0,n=index.length;d<n;d+=3){
+    const a=index[d]*3,b=index[d+1]*3,c=index[d+2]*3,bx=position[b],by=position[b+1],bz=position[b+2];
+    const ux=position[c]-bx,uy=position[c+1]-by,uz=position[c+2]-bz,vx=position[a]-bx,vy=position[a+1]-by,vz=position[a+2]-bz;
+    const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;
+    normal[a]+=x;normal[a+1]+=y;normal[a+2]+=z;normal[b]+=x;normal[b+1]+=y;normal[b+2]+=z;normal[c]+=x;normal[c+1]+=y;normal[c+2]+=z;
+  }
+  for(let i=0,n=normal.length;i<n;i+=3){
+    const x=normal[i],y=normal[i+1],z=normal[i+2],k=1/(Math.sqrt(x*x+y*y+z*z)||1);
+    normal[i]=x*k;normal[i+1]=y*k;normal[i+2]=z*k;
+  }
+}
+// v -> toMesh * (rotation about pivot) * toModel * v, for the listed vertices (m, k: matrix elements).
+export function turnVerticesInto(list,from,to,m,k,pivot,rotation){
+  const ox=pivot.x,oy=pivot.y,oz=pivot.z,qx=rotation.x,qy=rotation.y,qz=rotation.z,qw=rotation.w;
+  for(let n=0;n<list.length;n++){
+    const at=list[n]*3;let x=from[at],y=from[at+1],z=from[at+2],w=1/(m[3]*x+m[7]*y+m[11]*z+m[15]);
+    const ax=(m[0]*x+m[4]*y+m[8]*z+m[12])*w-ox,ay=(m[1]*x+m[5]*y+m[9]*z+m[13])*w-oy,az=(m[2]*x+m[6]*y+m[10]*z+m[14])*w-oz;
+    const tx=2*(qy*az-qz*ay),ty=2*(qz*ax-qx*az),tz=2*(qx*ay-qy*ax);
+    x=ax+qw*tx+qy*tz-qz*ty+ox;y=ay+qw*ty+qz*tx-qx*tz+oy;z=az+qw*tz+qx*ty-qy*tx+oz;
+    w=1/(k[3]*x+k[7]*y+k[11]*z+k[15]);
+    to[at]=(k[0]*x+k[4]*y+k[8]*z+k[12])*w;to[at+1]=(k[1]*x+k[5]*y+k[9]*z+k[13])*w;to[at+2]=(k[2]*x+k[6]*y+k[10]*z+k[14])*w;
+  }
+}
+const plain=a=>a&&a.array instanceof Float32Array&&a.itemSize===3&&!a.normalized&&!a.isInterleavedBufferAttribute;
+
 export function buildHeldWeapon(source,index,T) {
   const { Group,Vector3 }=T, root=new Group(), axis=new Group(), fit=new Group();
   const clone=source.clone(true);
@@ -88,15 +119,19 @@ export function createHumanAim(model,motion,T) {
       if(!entry)torsoRotations.set(weight,entry={weight,rotation:q.clone()});
       r.torsoVertices.push(i);r.rotations[i]=entry.rotation;
     }
+    const groups=new Map();for(const i of r.torsoVertices){const rotation=r.rotations[i];if(!groups.has(rotation))groups.set(rotation,[]);groups.get(rotation).push(i);}
+    r.turns=[...groups].map(([rotation,list])=>({rotation,list:Uint32Array.from(list)}));
+    r.fastNormals=plain(r.base)&&plain(r.normal)&&!!r.g.index&&!r.g.index.isInterleavedBufferAttribute;
   }
   function compose(r) {
-    r.composed.set(r.original);
-    r.node.morphTargetInfluences?.forEach((w,j)=>{
-      if(Math.abs(w)<.000001)return;
+    const composed=r.composed,weights=r.node.morphTargetInfluences;
+    composed.set(r.original);
+    if(weights)for(let j=0;j<weights.length;j++){
+      const w=weights[j];if(Math.abs(w)<.000001)continue;
       const a=r.g.morphAttributes.position[j].array;
-      for(let k=0;k<a.length;k++)r.composed[k]+=a[k]*w;
-    });
-    r.final.set(r.composed);
+      for(let k=0,n=a.length;k<n;k++)composed[k]+=a[k]*w;
+    }
+    r.final.set(composed);
   }
   function bodyPoint(i){return p.fromArray(body.composed,i*3).applyMatrix4(body.toModel).toArray();}
   function rotate(v,weight){return v.sub(pivot).applyQuaternion(partial.slerpQuaternions(identity,q,weight)).add(pivot);}
@@ -113,10 +148,7 @@ export function createHumanAim(model,motion,T) {
     const desired=q.clone().setFromEuler(new model.rotation.constructor(-pitch+lean,yaw,0,'YXZ')).multiply(neutralBasis);
     q.copy(desired).multiply(basis(current).invert());
     for(const entry of torsoRotations.values())entry.rotation.slerpQuaternions(identity,q,entry.weight*blend);
-    for(const r of records)for(const i of r.torsoVertices){
-      p.fromArray(r.composed,i*3).applyMatrix4(r.toModel).sub(pivot)
-        .applyQuaternion(r.rotations[i]).add(pivot).applyMatrix4(r.toMesh).toArray(r.final,i*3);
-    }
+    for(const r of records)for(const turn of r.turns)turnVerticesInto(turn.list,r.composed,r.final,r.toModel.elements,r.toMesh.elements,pivot,turn.rotation);
     prepared=true;
     return {yaw,pitch};
   }
@@ -153,15 +185,17 @@ export function createHumanAim(model,motion,T) {
       final[at]+=(p.x-final[at])*weight*blend;final[at+1]+=(p.y-final[at+1])*weight*blend;final[at+2]+=(p.z-final[at+2])*weight*blend;
     }
     for(const r of records){
-      for(let k=0;k<r.final.length;k++)r.base.array[k]=r.original[k]+r.final[k]-r.composed[k];
+      const out=r.base.array,original=r.original,turned=r.final,composed=r.composed,normals=r.normal.array,weights=r.node.morphTargetInfluences;
+      for(let k=0,n=turned.length;k<n;k++)out[k]=original[k]+turned[k]-composed[k];
       // GPU morph deltas stay unchanged. Offset the base normals so lighting
       // and shadows use the final, chest-rotated pose on every attached mesh.
-      const saved=r.base.array;r.base.array=r.final;r.g.computeVertexNormals();r.base.array=saved;
-      r.node.morphTargetInfluences?.forEach((w,j)=>{
-        if(Math.abs(w)<.000001)return;
-        const a=r.g.morphAttributes.normal?.[j]?.array;if(!a)return;
-        for(let k=0;k<a.length;k++)r.normal.array[k]-=a[k]*w;
-      });
+      if(r.fastNormals)vertexNormalsInto(r.g.index.array,turned,normals);
+      else{const saved=r.base.array;r.base.array=r.final;r.g.computeVertexNormals();r.base.array=saved;}
+      if(weights)for(let j=0;j<weights.length;j++){
+        const w=weights[j];if(Math.abs(w)<.000001)continue;
+        const a=r.g.morphAttributes.normal?.[j]?.array;if(!a)continue;
+        for(let k=0,n=a.length;k<n;k++)normals[k]-=a[k]*w;
+      }
       r.base.needsUpdate=true;r.normal.needsUpdate=true;
     }
     active=true;prepared=false;

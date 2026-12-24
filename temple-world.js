@@ -1907,6 +1907,7 @@
       mat.onBeforeCompile = sh => { sh.uniforms.uMistT = U.uMistT; sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aMist; varying float vMist; uniform float uMistT;\nvoid main() {').replace('#include <uv_vertex>', '#include <uv_vertex>\n vMist = aMist;\n#ifdef USE_ALPHAMAP\n vAlphaMapUv += vec2(uMistT * ' + (L15 ? '0.012, uMistT * 0.007' : '0.006, uMistT * 0.002') + ');\n#endif');
         sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vMist;\nvoid main() {').replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n diffuseColor.a *= vMist * 2.3;'); };
       mat.customProgramCacheKey = () => 'temple-mist-v' + (L15 ? 2 : 1);
+      mat.forceSinglePass = false;   // 12/24：両面＋半透明を 2 回に分けて描く、前からの見え方のまま（three-core.js の既定は 1 回にした。霧だけは絵が変わる）
       const mist = new Mesh(geo, mat); mist.name = 'temple-mist'; mist.renderOrder = 1; mist.frustumCulled = false; mist.castShadow = mist.receiveShadow = false;
       mist.onBeforeRender = () => { U.uMistT.value = performance.now() / 1000 % 10000; }; game.ue.add(mist); MAP.mist = P.length / 9; }
   }

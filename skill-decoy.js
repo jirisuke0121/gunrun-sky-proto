@@ -41,6 +41,11 @@ export function createDecoy(game, runtime) {
   const button = document.getElementById('tDecoy');
   const banner = document.createElement('div'); banner.id = 'decoyBanner'; banner.setAttribute('role', 'status');
   const pulse = document.createElement('div'); pulse.id = 'decoyPulse'; pulse.setAttribute('aria-hidden', 'true');
+  // 12/24 (docs/DEVICE_FPS_2026-12-24.md): the pulse mixes with the picture (mix-blend-mode). While such a layer is in the page, even at
+  // opacity 0, the browser draws the whole screen into a second buffer on every frame and copies it back. So it is only there while it shows.
+  let pulseNow = -1;
+  const showPulse = v => { if (v === pulseNow) return; pulseNow = v; pulse.style.opacity = String(v); pulse.style.display = v > 0 ? '' : 'none'; };
+  showPulse(0);
   document.getElementById('hud').append(banner); document.getElementById('app').append(pulse);
   root.visible = false;
   const audio = createDecoyAudio(game.Ut);
@@ -90,7 +95,7 @@ export function createDecoy(game, runtime) {
     cancelPress(); audio.stop();
     for (const enemy of [...new Set([...lured, ...Jt])]) { release(enemy); enemy.navT = 0; enemy.edge = -1; enemy.atkT = 0; }
     if (active) for (const body of [active.body, ...active.echoes]) body.dispose();
-    active = null; root.visible = false; pulse.style.opacity = '0'; banner.classList.remove('on');
+    active = null; root.visible = false; showPulse(0); banner.classList.remove('on');
     lineGeometry.setDrawRange(0, 0); lastNode = -1; hudStamp = ''; hud();
   }
   function reset() { clear(); cooldown = 0; scanTime = fieldTime = 0; runtime.stats.decoys = runtime.stats.decoyLures = 0; hud(); }
@@ -188,7 +193,7 @@ export function createDecoy(game, runtime) {
     cyan.opacity = fade * .7; pink.opacity = fade * .65;
     a.history.forEach((p, i) => { trailAttribute.array.set([p.x, p.y + .12, p.z], i * 3); });
     trailAttribute.needsUpdate = true; lineGeometry.setDrawRange(0, a.history.length);
-    pulse.style.opacity = String(reduced ? 0 : Math.max(0, 1 - t / .5) * .7);
+    showPulse(reduced ? 0 : Math.max(0, 1 - t / .5) * .7);
     banner.textContent = `DECOY / 分身  ${Math.ceil(DECOY.duration - t)}s · 誘導 ${lured.size}体`;
     banner.classList.toggle('on', t < 1.4 || t > DECOY.duration - 1.5);
   }

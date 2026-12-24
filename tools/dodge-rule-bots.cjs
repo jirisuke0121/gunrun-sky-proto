@@ -21,15 +21,16 @@
 // ライフは減らさずに 2 分走らせ、噛まれた時刻を全部記録する（「その難易度のライフが尽きる時刻」＝生存時間もここから出す）。
 // --dogs=1：補充の追手を全部犬にする（12/15、犬の飛びつき dog-pounce.js を測る。docs/DOG_POUNCE_2026-12-15.md）。0.1666 なら今の混ざり方（ノーマル以上の 6 体に 1 体）。
 //   犬が縁から落ちた回数（犬の z.fall が始まった回数）dogFalls と、飛びつき pounces も数える。
+// --fps=30：1 秒に描くコマの数（12/24。遅い端末で難しさが変わらないかを見る。既定 60。docs/DEVICE_FPS_2026-12-24.md）。
 // 1 フレームは g.frameOnce（進行＋カメラ。自動射撃が実機と同じに撃つ）。ブラウザは同時 2 本まで。
 const fs = require('node:fs');
 const { open } = require('./temple/harness.cjs');
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=') || d;
 const level = arg('level', 'normal'), seeds = +arg('seeds', 16), port = +arg('port', 8871), query = arg('query', ''), out = arg('out', ''), file = arg('page', 'index.html');
-const models = arg('models', 'none,mash,mashAll,time10,time20').split(','), seconds = +arg('seconds', 120), reactMean = +arg('react', .3), jitter = +arg('jitter', .05), dogs = arg('dogs', '');
+const models = arg('models', 'none,mash,mashAll,time10,time20').split(','), seconds = +arg('seconds', 120), reactMean = +arg('react', .3), jitter = +arg('jitter', .05), dogs = arg('dogs', ''), fps = +arg('fps', 60);
 
-const run = ({ model, seed, seconds, reactMean, jitter, dogs }) => {
-  const g = __game, c = g.P, N = g.NAV, n = N.nodes, A = window.skyAutoDodge, dt = 1 / 60;
+const run = ({ model, seed, seconds, reactMean, jitter, dogs, fps = 60 }) => {
+  const g = __game, c = g.P, N = g.NAV, n = N.nodes, A = window.skyAutoDodge, dt = 1 / fps;
   const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code }));
   if (!window.__walk) { // 歩いてつながる点（同じ高さ）のつながり
     const adj = n.map(() => []); for (const e of N.E) if (e.kind === 0 && Math.abs(n[e.from].y - n[e.to].y) < .3) adj[e.from].push(e.to);
@@ -72,7 +73,7 @@ const run = ({ model, seed, seconds, reactMean, jitter, dogs }) => {
   const gauss = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, rnd()))) * Math.cos(2 * Math.PI * rnd());
   if (!still) { g.keys.KeyW = true; key('KeyW', 'keydown'); }
   let t = 0;
-  for (let i = 0; i < 60 * seconds && !g.GAME.over; i++, t += dt) {
+  for (let i = 0; i < fps * seconds && !g.GAME.over; i++, t += dt) {
     const zs = live(); let near = 99; for (const z of zs) near = Math.min(near, Math.abs(z.pos.y - c.pos.y) < 1.5 ? Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) : 99);
     // 走る（stand・standNone は止まったまま＝居座り）
     if (!still && !A?.flying && c.state !== 'ledge' && c.state !== 'ladder') {
@@ -140,7 +141,7 @@ const run = ({ model, seed, seconds, reactMean, jitter, dogs }) => {
   const rows = [], med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0; }, sum = (a, k) => a.reduce((s, r) => s + r[k], 0);
   for (const model of models) {
     const mine = [];
-    for (let seed = 0; seed < seeds; seed++) { const r = await page.evaluate(run, { model, seed, seconds, reactMean, jitter, dogs }); mine.push(r); rows.push(r); }
+    for (let seed = 0; seed < seeds; seed++) { const r = await page.evaluate(run, { model, seed, seconds, reactMean, jitter, dogs, fps }); mine.push(r); rows.push(r); }
     const b = mine.map(r => r.bites.length), w = sum(mine, 'windups') || 1;
     console.log([level, model, `噛まれた 中央 ${med(b)}・平均 ${(sum(mine.map(r => ({ n: r.bites.length })), 'n') / mine.length).toFixed(1)}`, `生存 中央 ${med(mine.map(r => r.survive)).toFixed(0)} 秒（2 分持った ${mine.filter(r => r.survive >= seconds).length}/${mine.length}）`,
       `構え ${sum(mine, 'windups')}：噛まれた ${sum(mine.map(r => ({ n: r.bites.length })), 'n')}（うち空中 ${sum(mine, 'air')}・かわしが出せたのに空中 ${sum(mine, 'airReady')}）／自動のかわし ${sum(mine, 'dodged')}／踏み台で取り消し ${sum(mine, 'stompCancel')}／高く浮いて外れ ${sum(mine, 'missHigh')}／離れて外れ ${sum(mine, 'missAway')}／ほか ${sum(mine, 'missOther') + sum(mine, 'cancelled')}`,
