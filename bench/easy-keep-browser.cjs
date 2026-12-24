@@ -33,5 +33,8 @@ const RUN = ({ N, hold, level }) => { const g = __game, I = __skyInternals, c = 
   console.log('合計 落下', fa, '→', fb, '・つかまる', ga, '→', gb, '・着く所が同じ', same, '変わった', moved);
   assert.ok(fa > N * .15, '前の落下が再現していない（検査の前提）'); assert.ok(fb <= fa * .13, '補助ありでも落ちている'); assert.ok(gb >= ga * .97, '鉄棒・綱・縁に届く回数が減った'); assert.ok(moved <= (same + moved) * .06, 'もともと落ちない跳びまで変えている');
   const n = await run('&help=all', PORT + 2, 'normal', ['KeyW']); assert.equal(n.KeyW.help.turned + n.KeyW.help.shortened, 0, 'ノーマルでも働いている');
+  // (5) 12/24 keep60：ノーマルでも、60 秒を越えるまでは落ちない（?help=glow,keep,keep60 か ?gapAuto=1。既定は切）
+  const p = await run('&help=0', PORT + 3, 'normal', ['KeyW']), q = await run('&help=glow,keep,keep60', PORT + 4, 'normal', ['KeyW']); console.log('ノーマル keep60：落下', p.KeyW.fell, '→', q.KeyW.fell, 'つかまる', p.KeyW.grabbed, '→', q.KeyW.grabbed);
+  assert.ok(p.KeyW.fell > N * .1 && q.KeyW.fell <= p.KeyW.fell * .13, 'ノーマルの keep60 が効いていない'); assert.ok(q.KeyW.grabbed >= p.KeyW.grabbed * .97, '鉄棒・綱・縁に届く回数が減った');
   console.log('PASS easy-keep');
 })().catch(e => { console.error(e); process.exit(1); });

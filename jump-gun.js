@@ -152,7 +152,7 @@ export function createJumpGun(game) {
   function watchJump() {
     const n = window.__game?.stats?.jumps || 0, fresh = n > jumpsSeen; jumpsSeen = n;
     if (keep?.pass && (window.skyAutoDodge?.flying || window.skyBite?.locked)) keep = null;
-    const help = window.skyEasyHelp; if (!fresh || !help?.keepOn?.() || c.onGround || c.state !== 'normal' || !(c.vel.y > U.jumpVel * .5) || window.skyAutoDodge?.flying || !game.near) return;
+    const help = window.skyEasyHelp; if (!fresh || !help?.keepOn?.() || c.onGround || c.state !== 'normal' || !(c.vel.y > U.jumpVel * .5) || window.skyAutoDodge?.flying || window.skyGapAuto?.flying /* 走るだけの跳びは、着く所を決めてから跳んでいる */ || !game.near) return;
     keep = { t0: z.t, vx: c.vel.x, vz: c.vel.z, ix: 0, iz: 0, next: 0, ok: true, trimmed: false, pass: help.grabs };
     const v = Math.hypot(c.vel.x, c.vel.z);
     if (lands(c.vel.x, c.vel.z, JUMP_KEEP.plain)) return;
