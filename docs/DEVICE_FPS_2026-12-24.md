@@ -168,6 +168,7 @@ Y8 の実プレイ（12/11 ごろの版）で、遅い Android は 1 コマ 44 m
 | 追手の方向の矢印（`edge-pins.js`・`edge-pins.css`） | 回す・大きさを変えるたびに影ごと描く | 1 回だけ描いて動かす |
 | 夜明けの光（`dawn-clock.js`・`dawn.css`） | 見えない間も向きを書く・混ぜ方の指定で画面を 2 段で描く | 見えない間は書かない・3% 刻み・混ぜ方なし |
 | フックの印・照準の印・目印（`hud-declutter.css`） | HUD と同じ層で毎コマ動く | 自分の層 |
+| ダッシュの表示中だけ弾の欄をずらす様式（`dash-boost.js`） | `#hud:has(…)`：HUD の文字が 1 つ変わるたびに、HUD じゅうの絵と小さい文字の様式を計算し直す | `has-state.js` のクラス `has-hud-dash` |
 
 ### 8.3 結果
 
@@ -182,6 +183,8 @@ Y8 の実プレイ（12/11 ごろの版）で、遅い Android は 1 コマ 44 m
 
 本物の GPU（Mac）での前後は、測り終えてから足す。
 
+様式の計算し直し（旧市街・スマホ、計測つき）：1 コマ 22.1 個・1.04 ms → 10.3 個・0.50 ms（`:has()` の分）。
+
 - 絵の違い：縁の赤は最大 5/255、夜明けの光は最大 4/255、矢印は縁の画素だけ（位置・向き・大きさは同じ。並べて見て区別できない）。
 - 遊びの中身：同じ番号の 15 ランで、違うコマなし（`same-build.cjs`）。
 
@@ -189,6 +192,7 @@ Y8 の実プレイ（12/11 ごろの版）で、遅い Android は 1 コマ 44 m
 
 - **3D の画面を「透けない」にする指定（`alpha: false`）**：重ね合わせは減るが、一部の端末では透けない画面を「まね」して描くので、かえって遅い（MDN が避けるように書いていて、three.js も r137 から「透ける」に固定）。単独の効き目も測れていない。
 - 不透明の物をシェーダーの順に描く：切り替えは 1 コマ 47.9 → 27.8 回に減るが、見込みは 1〜2%。手前から描く順が崩れて、画素で詰まる端末には損。
+- フックの印・照準の印を `left`・`top` ではなく `translate` で動かす：配置の計算は 1 コマ 0.9 → 0.6 回に減るが、0.06 ms だけ。
 - 層の組み直しを毎コマしない（約 0.5 ms）：スキル欄の光・目印の位置・矢印が別々に起こしていて、全部止めても 1.00 → 0.57 回。
 
 ### 8.5 HUD を足すときの決まり
@@ -196,9 +200,10 @@ Y8 の実プレイ（12/11 ごろの版）で、遅い Android は 1 コマ 44 m
 1. 毎コマ動く・濃さが変わる部品は、`will-change` で自分の層に載せる（載せないと、同じ層の部品が全部塗り直しになる）。
 2. 大きさは `width`・`height` ではなく `transform` で変える。影・ぼかしの付いた小物は 1 回だけ描いて動かす。
 3. 画面いっぱいの部品は、見えない間は値を書かない。
-4. 足したら `repaint.cjs` を前の版と並べて回し、「枚／コマ」が増えていないかを見る。
+4. `body`・`#app`・`#hud` を起点にした `:has()` を書かない（12/04 の決まり。1 つ残っていた。`bench/hud-paint.test.cjs` が見張る）。
+5. 足したら `repaint.cjs` を前の版と並べて回し、「枚／コマ」が増えていないかを見る。
 
-検査：`bench/edge-pins-browser.cjs`・`bench/first-person-option-browser.cjs`・`bench/dawn-clock-browser.cjs`・`bench/hook-tap-any-browser.cjs`・`bench/dom-quiet-browser.cjs`。
+検査：`bench/hud-paint.test.cjs`（書き方だけを見る）・`bench/edge-pins-browser.cjs`・`bench/first-person-option-browser.cjs`・`bench/dawn-clock-browser.cjs`・`bench/hook-tap-any-browser.cjs`・`bench/dom-quiet-browser.cjs`。
 
 ### 8.6 公開後の記録（12/25 4 時に読んだ物）
 

@@ -19,6 +19,7 @@
     'has-hud-threat': () => shown('threatFeedback', $('hud')),                // #hud:has(#threatFeedback:not([hidden]))
     'has-hud-wallrun': () => shown('wallrunGuide', $('hud')),                 // #hud:has(#wallrunGuide:not([hidden]))
     'has-hud-minimap': () => shown('skyMinimap', $('hud')),                   // #hud:has(#skyMinimap:not([hidden]))
+    'has-hud-dash': () => shown('dashStatus', $('hud')),                      // #hud:has(#dashStatus:not([hidden]))  (12/25: the last one left at #hud)
     'has-hud-action': () => { const el = $('actionFeedback'), hud = $('hud'); return !!el && !!hud && hud.contains(el); }, // #hud:has(#actionFeedback)
   };
   const names = Object.keys(states), now = {};
