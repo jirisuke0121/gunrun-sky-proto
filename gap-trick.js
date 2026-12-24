@@ -116,10 +116,10 @@ const runTurn = (h, deg) => { const a = deg * Math.PI / 180, k = Math.cos(a), s 
 // 床の高さをたどる（12/25）：前は足元の高さだけを見ていたので、階段・坂の 2〜3 段先を「縁」と読んで、走って下りる・上がる途中で跳んでいた。1 段（0.45 m）以内で続く床は、縁ではない。
 export function runLip(world, from, d, R = GAP_RUN) {
   // 体は半径 0.32 m の中の一番高い段に乗るので、階段を下りる間の足元は、体の真下の段より 1〜2 段高い。真下の床（0.65 m 下まで）から始める。
-  let y = from.y; const under = world.tops(from.x, from.z, y - .65, y + .05); if (under.length) y = Math.max(...under);
+  let y = from.y; const under = world.tops(from.x, from.z, y - .65, y + .05); if (under.length) { const n = Math.max(...under); if (Math.abs(n - y) > .01) y = n; }   // 足は床の 0.1 mm 上：同じ高さなら足元の値のまま（段差 0.6 m ちょうどの床が「高すぎる」に変わらないように）
   for (let i = 1; i * .1 <= R.look + 1e-9; i++) {
     const x = from.x + d.x * i * .1, z = from.z + d.z * i * .1, t = world.tops(x, z, y - .45, y + .42);
-    if (t.length) { y = Math.max(...t); continue; }
+    if (t.length) { const n = Math.max(...t); if (Math.abs(n - y) > .01) y = n; continue; }
     // 体の幅（中心から横へ 0.25 m）に床が掛かっているなら、まだ縁ではない：細い通路の端を斜めに走ると、中心だけが外れて 0.7 m の切れ目に見えていた
     if (![0, .25, -.25].some(w => world.ground(x - d.z * w, z + d.x * w, y - .45, y + .42))) return { s: (i - 1) * .1, y };
   }
