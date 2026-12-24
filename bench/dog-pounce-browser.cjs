@@ -82,7 +82,7 @@ const setup = () => {
 
 (async () => {
   const runOne = async (query) => {
-    const { page, errors, close } = await open({ page: map + '.html', query: '&parry=1&campRush=0&shakeMoment=0' + (map === 'index' ? '&roofs=0' : '') + query, port, difficulty: 'normal' });
+    const { page, errors, close } = await open({ page: map + '.html', query: '&parry=1&campRush=0&returnRush=0&loopRush=0&shakeMoment=0' + (map === 'index' ? '&roofs=0' : '') + query, port, difficulty: 'normal' });
     try {
       await page.waitForFunction(() => window.skyDogModel?.ready?.() && window.skyDogPounce, null, { timeout: 120000 });
       await page.evaluate(setup);

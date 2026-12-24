@@ -201,7 +201,7 @@
     }
 
     let launchedAt = -1;
-    function flash(barrel, feedback) {
+    function flash(barrel, feedback, shake = 1) {
       const root = new Group();
       root.position.set(barrel.x, barrel.y + 0.65, barrel.z);
       game.ue.add(root);
@@ -239,7 +239,7 @@
         tongue.renderOrder = 3 - layer; root.add(tongue);
         flames.push({ mesh: tongue, x: Math.cos(a), z: Math.sin(a), lift: i % 4, layer });
       }
-      window.__skyBlastLook?.([barrel.x, barrel.y + 0.2, barrel.z], BLAST_RADIUS, 1.0);
+      window.__skyBlastLook?.([barrel.x, barrel.y + 0.2, barrel.z], BLAST_RADIUS, 1.0, shake);
       for (let i = 0; i < 0; i++) {       // the old ball smoke is replaced by the sprite smoke above
         const a = i * 2.39996;
         const puff = new Mesh(smokeGeo, materials[3]);
@@ -410,7 +410,7 @@
       player.shake = Math.max(player.shake || 0, feedback * (topShot ? 0.39 : 0.32));
       playBlastSound(distance, playerVisible, barrel);
       stats.blasts = (stats.blasts || 0) + 1;
-      flash(barrel, feedback);
+      flash(barrel, feedback, playerVisible ? 1 : 0.18);   // the look shakes the view too: behind a wall it is as weak as the blast itself
 
       // Local clearing only: enemies elsewhere continue the chase.
       let hitEnemy = false;

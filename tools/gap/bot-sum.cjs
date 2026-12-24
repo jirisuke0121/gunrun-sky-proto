@@ -1,0 +1,3 @@
+// step-bot.cjs の結果（jsonl）を 1 行にまとめる：node tools/gap/bot-sum.cjs r.jsonl
+const r=require('node:fs').readFileSync(process.argv[2],'utf8').split('\n').filter(Boolean).map(JSON.parse),q=(a,p)=>a.sort((x,y)=>x-y)[Math.floor(p*(a.length-1))],avg=a=>a.reduce((x,y)=>x+y,0)/Math.max(1,a.length),len=v=>Array.isArray(v)?v.length:+v||0;
+console.log('まとめ',JSON.stringify({n:r.length,clear:r.filter(x=>x.clear).length,t:[.25,.5,.75].map(p=>+q(r.map(x=>x.t),p).toFixed(1)),mean:+avg(r.map(x=>x.t)).toFixed(1),hits:+avg(r.map(x=>len(x.hits))).toFixed(2),falls:+avg(r.map(x=>len(x.falls))).toFixed(2),keys:Object.keys(r[0]||{})}));

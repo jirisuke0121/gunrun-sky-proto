@@ -43,7 +43,7 @@ const TEMPLE = [['塔 初層（正面）', 'pg1-rim', 7.6], ['塔 初層（西�
 (async () => {
   const report = {};
   for (const [page, list, port] of [['index.html', TOWN, 8991], ['temple.html', TEMPLE, 8993]]) {
-    const a = await open({ page, port, query: '&autoDodge=0&campRush=0' }), b = await open({ page, port: port + 1, query: '&autoDodge=0&campRush=0&hangNext=0' });
+    const a = await open({ page, port, query: '&autoDodge=0&campRush=0&returnRush=0&loopRush=0' }), b = await open({ page, port: port + 1, query: '&autoDodge=0&campRush=0&returnRush=0&loopRush=0&hangNext=0' });
     await a.page.evaluate(setup); await b.page.evaluate(setup);
     for (const [name, hold, top] of list) {
       const rows = [];

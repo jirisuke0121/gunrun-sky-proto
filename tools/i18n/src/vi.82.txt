@@ -1,0 +1,4 @@
+1326 Chạm “Nhảy” ngay trước khoảng trống để qua nhanh hơn
+1327 Nhấn Space ngay trước khoảng trống để qua nhanh hơn
+1328 Tự động nhảy qua khoảng trống
+1329 Khi chạy tới mép, bạn tự động nhảy sang chỗ đáp vừa tầm. Tắt thì dừng lại ở mép.

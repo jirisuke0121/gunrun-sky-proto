@@ -220,7 +220,8 @@ const land = page => page.evaluate(() => { const g = __game, r = g.debug.rendere
         await start(page, 'easy'); sp = (await state(page)).sp;
         await page.evaluate(task => { __game.GAME.t = 12; Object.assign(__game.stats, task); }, task);
         // このランで達成したミッションの行に ✓ が付くまで待つ（12/21。前は「どれかが ✓」で、1 周目の ✓ が残る 2 周目は待たずに押していた）
-        await page.waitForFunction(row => document.querySelectorAll('#skillTaskHud li')[row]?.dataset.done === 'true', leave === 'bMenu' ? 1 : 2, { timeout: 15000 });
+        // 行の一覧が出ているのは始まりの 6 秒だけ。混んだ機械ではその前に数を足せず、✓ が付かないまま時間切れになっていた（12/24、20 回中 5 回）ので、一覧が消えた後の「ミッション達成」の名前でもよい。
+        await page.waitForFunction(row => { const box = document.getElementById('skillTaskHud'), task = skySkills.core.TASKS.find(t => t.id === skySkills.tasks[row].id); return box.querySelectorAll('li')[row]?.dataset.done === 'true' || box.querySelector('.sk-note b').textContent === task.text; }, leave === 'bMenu' ? 1 : 2, { timeout: 60000 });
         await page.evaluate(id => document.getElementById(id).click(), leave);
         await page.waitForFunction(sp => skySkills.sp === sp + 3, sp, { timeout: 30000 }).catch(async error => { throw new Error(leave + ' ' + JSON.stringify([sp, await state(page), await page.evaluate(() => [__game.mode, __game.GAME.t])]) + error.message); });
         if (leave === 'bRestart') await page.waitForFunction(() => __game.mode === 'play', null, { timeout: 60000 });

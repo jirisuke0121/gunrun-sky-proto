@@ -94,6 +94,7 @@
       $('t_invertY')?.closest('label.tg'),
       $('t_aimAuto')?.closest('label.tg'),
       $('t_autoFire')?.closest('label.tg'),
+      $('autoLeapOption'), // 自動で跳び移る：入／切（gap-show.js。?gapAuto=1 のときだけある）
       $('manualFireOption'), // 手動射撃（manual-fire-option.js）。視点を自分で回す操作のときだけ見える
       document.querySelector('.follow-camera-settings'), // the plain <select>; hidden by CSS, kept in sync by follow-camera.js
       pcKeys,

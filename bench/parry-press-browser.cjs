@@ -11,7 +11,7 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sp
 const file = arg('page', 'index.html'), port = +arg('port', 8879);
 
 (async () => {
-  const { page, errors, close } = await open({ page: file, port, query: '&campRush=0', difficulty: 'normal' });
+  const { page, errors, close } = await open({ page: file, port, query: '&campRush=0&returnRush=0&loopRush=0', difficulty: 'normal' });
   try {
     await page.waitForFunction(() => window.skyAutoDodge && window.skyParry && __skyInternals.Jt.some(z => !z.dead));
     await page.evaluate(() => { const r = __game.debug.renderer; r.render = () => {}; r.clear = () => {}; });

@@ -1,0 +1,4 @@
+1326 Boşluğun hemen önünde "Zıpla"ya dokun, daha hızlı geç
+1327 Boşluğun hemen önünde Space'e bas, daha hızlı geç
+1328 Boşlukları otomatik atla
+1329 Kenara koşunca yetişebileceğin zemine otomatik atlarsın. Kapalıysa kenarda durursun.

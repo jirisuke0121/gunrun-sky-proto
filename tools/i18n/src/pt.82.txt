@@ -1,0 +1,4 @@
+1326 Toque em "Pular" logo antes do vão para cruzar mais rápido
+1327 Aperte Space logo antes do vão para cruzar mais rápido
+1328 Pular vãos automaticamente
+1329 Ao correr até a beira, você pula sozinho para um apoio ao alcance. Desligado, você para na beira.

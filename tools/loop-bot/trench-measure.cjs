@@ -7,6 +7,8 @@ const [mode, seeds, diff, port] = [process.argv[2] || 'quiet', +process.argv[3] 
 (async () => {
   const { page, close } = await open({ page: 'index.html', port, difficulty: diff, query: '&manualFire=1' + (process.env.QUERY || '') });
   await page.evaluate(r => { window.__R = r; }, +process.env.R || 4.5);
+  // RUN=1：走って回る（6.0 m/s。人と同じ）。NOJUMP=1：溝で押さない（走るだけの跳び ?gapAuto=1 だけで渡れるか・持つか）
+  await page.evaluate(([run, no]) => { window.__RUN = run; window.__noJump = no; }, [process.env.RUN === '1', process.env.NOJUMP === '1']);
   await page.addScriptTag({ path: __dirname + '/old-town-trench.js' });
   const SEED0 = +process.env.SEED0 || 0;
   for (let k = SEED0; k < SEED0 + seeds; k++) {
@@ -26,7 +28,7 @@ const [mode, seeds, diff, port] = [process.argv[2] || 'quiet', +process.argv[3] 
       const reactDelay = () => Math.max(.18, Math.min(.55, reactMean + .06 * gauss()));
       let upAt = -1, lastPress = -9, lastSeq = P?.cueSeq ?? 0, reactAt = -1, redSeq = -1, aimLeft = null, presses = 0;
       const press = t => { key('Space', 'keydown'); upAt = t + .05; lastPress = t; presses++; };
-      window.__keyJump = model === 'none' ? null : () => { if (g.GAME.t - lastPress > .15) press(g.GAME.t); };
+      window.__keyJump = window.__noJump ? () => { if (c.pos.y < 7.3) c.jumpBuf = .15; } : model === 'none' ? null : () => { if (g.GAME.t - lastPress > .15) press(g.GAME.t); };
       const pressStep = () => {
         const t = g.GAME.t;
         if (upAt >= 0 && t >= upAt) { key('Space', 'keyup'); upAt = -1; }

@@ -2,17 +2,18 @@
 //   node bench/zombie-gaps-browser.cjs
 // 1) ?zombieGaps=0 は前の網（隙間の辺 0）／既定：洗い出した組がほぼ全部、網の辺になる
 // 2) 代表の隙間ごとに、向かいの床に人を立たせ、踏み切りの床に追手を 1 体置く → 跳んで渡って来るか（前は大回りか来られない）
+//    あとから渡れる床ができた所（walk）は、跳ばずに 2.5 秒以内に歩いて来ればよい：北の倉の路地＝渡り板（12/08 夜、?c1Bridge=0 で前）・隠し板の坂＝板の継ぎ目で足が止まらなくなった（12/21、zombie-footing.js）
 // 3) ページのエラーなし
 const { open } = require('../tools/temple/harness.cjs');
 const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? 'ok   ' : 'FAIL ') + label + (detail ? '  ' + detail : '')); if (!ok) fail.push(label); };
 // [名前, 追手, 人]
 const SPOTS = [
-  ['北の倉の屋根 → 隣の家（路地を跳ぶ）', [21, 8.6, -20], [27, 7.4, -20]],
+  ['北の倉の屋根 → 隣の家（路地の渡り板）', [21, 8.6, -20], [27, 7.4, -20], 'walk'],
   ['城壁の上 → 西の塔の上（2 m 下）', [-43, 15, 3], [-45.5, 13, 4]],
   ['東の橋の坂 → 北の通路（5 m・4 m 下）', [27, 11.3, -8], [27, 7.4, -14.5]],
   ['北の通り → 下の通り（4.4 m の溝を越えて 3.5 m 下）', [-25, 0, -23], [-25, -3.5, -17]],
   ['西の高い通路 → 地面（4.2 m 下）', [-15, 4.2, 12], [-15, 0, 9.5]],
-  ['隠し板の坂 → 屋根（3.3 m）', [-24, 6.5, 1.4], [-18.5, 7, 4]],
+  ['隠し板の坂 → 屋根（3.3 m）', [-24, 6.5, 1.4], [-18.5, 7, 4], 'walk'],
 ];
 const setup = () => {
   const g = __game, I = __skyInternals, c = I.c;
@@ -35,7 +36,7 @@ const chase = ([zp, me]) => {
 (async () => {
   const res = {};
   for (const [tag, query, port] of [['前', '&zombieGaps=0', 8981], ['既定', '', 8982]]) {
-    const a = await open({ page: 'index.html', port, query: '&autoDodge=0&campRush=0' + query });
+    const a = await open({ page: 'index.html', port, query: '&autoDodge=0&campRush=0&returnRush=0&loopRush=0' + query });
     const info = await a.page.evaluate(() => ({ ...SKY_ZOMBIE_GAPS, gapEdges: __game.NAV.E.filter(e => e.gap).length }));
     res[tag] = { info, spots: [] };
     for (const s of SPOTS) { await a.page.evaluate(setup); res[tag].spots.push(await a.page.evaluate(chase, [s[1], s[2]])); }
@@ -46,7 +47,7 @@ const chase = ([zp, me]) => {
   check(d.on && d.added >= d.pairs * .9 && d.gapEdges === d.added, '既定：洗い出した組の 9 割以上が網の辺になる', JSON.stringify(d));
   SPOTS.forEach((s, i) => {
     const o = res['前'].spots[i], n = res['既定'].spots[i];
-    check(n.arrive !== null && n.leaped && (o.arrive === null || n.arrive < o.arrive - 2), s[0] + '：追手が跳んで来る', `前 ${o.arrive ?? '来ない'} 秒 → ${n.arrive ?? '来ない'} 秒（跳んだ ${n.leaped}）`);
+    check(s[3] ? n.arrive !== null && n.arrive <= 2.5 : n.arrive !== null && n.leaped && (o.arrive === null || n.arrive < o.arrive - 2), s[0] + (s[3] ? '：追手が歩いて渡って来る（2.5 秒以内）' : '：追手が跳んで来る'), `前 ${o.arrive ?? '来ない'} 秒 → ${n.arrive ?? '来ない'} 秒（跳んだ ${n.leaped}）`);
   });
   check(!res['前'].errors.length && !res['既定'].errors.length, 'ページのエラーなし', [...res['前'].errors, ...res['既定'].errors].slice(0, 3).join(' / '));
   console.log(fail.length ? `\n${fail.length} 件 FAIL` : '\nzombie-gaps-browser: ok');

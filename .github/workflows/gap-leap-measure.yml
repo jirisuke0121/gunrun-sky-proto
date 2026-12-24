@@ -1,0 +1,44 @@
+name: Gap leap measure
+# 走るだけの跳び（docs/GAP_LEAP_2026-12-24.md）を、GitHub の専用機で並べて測る。tools/gap/plan.txt の 1 行＝1 台。
+# plan.txt を変えて gap-* のブランチへ push したときだけ動く。結果は記録・ランキングに送らない。
+on:
+  push:
+    branches: ['gap-*']
+    paths: ['tools/gap/plan.txt']
+permissions:
+  contents: read
+concurrency:
+  group: gap-leap-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {lines: '${{ steps.p.outputs.lines }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "lines=$(grep -v '^#' tools/gap/plan.txt | grep . | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+  run:
+    needs: plan
+    name: ${{ matrix.line }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix: {line: '${{ fromJson(needs.plan.outputs.lines) }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - name: Before (main)
+        run: git fetch -q --depth=1 origin main && git worktree add -f /tmp/before FETCH_HEAD && ln -s "$PWD/node_modules" /tmp/before/node_modules
+      - name: Run
+        env: {LINE: '${{ matrix.line }}'}
+        run: |
+          set -o pipefail
+          bash -c "${LINE#*|}" 2>&1 | tee measure.log | tail -n 400 | cut -c1-1500

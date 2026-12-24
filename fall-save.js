@@ -20,6 +20,7 @@
   }
   const smooth = k => k * k * (3 - 2 * k);
   const free = (x, y, z) => I.oe(x, y + .03, z, I.c.r || .3, 1.75);
+  const clear = (a, b) => [.25, .5, .75].every(k => I.oe(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k + .03, a.z + (b.z - a.z) * k, .3, 1.7));
   // 振り上がった点から床の点への弧（少し上がってから降りる）。体がどこにも当たらなければ秒数を返す。
   function arc(from, to) {
     const g = I.U.gravity, up = Math.sqrt(2 * g * CFG.lift), T = (up + Math.sqrt(Math.max(0, up * up + 2 * g * (from.y - to.y)))) / g;
@@ -47,7 +48,9 @@
     let hi = 0; for (let i = 1; i < trail.length; i++) if (trail[i].y > trail[hi].y) hi = i;
     const home = trail[0]; let to = landing(trail[hi], home), from = hi;
     if (!to) from = 0; // 降りられる床が無い：踏み切った所まで線をそのまま戻る
-    const line = [here, ...trail.slice(from).reverse()], len = [0];
+    // 1 歩の動きは「上下 → 横」の順なので、板の角をまたいだ所をまっすぐ結ぶと、体が角に重なる（12/24）。そこだけ、動いた順に戻す（横 → 上下）。
+    const back = trail.slice(from).reverse(), line = [here], len = [0];
+    for (const p of back) { const a = line[line.length - 1]; if (!clear(a, p)) line.push({ x: p.x, y: a.y, z: p.z }); line.push(p); }
     for (let i = 1; i < line.length; i++) len.push(len[i - 1] + Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y, line[i].z - line[i - 1].z));
     const total = len[len.length - 1] || 1, top = line[line.length - 1];
     const T = Math.max(CFG.pullMin, Math.min(CFG.pullMax, total / CFG.pull));
