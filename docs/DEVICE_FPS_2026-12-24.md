@@ -129,3 +129,9 @@ FROM runs WHERE received_at>:公開した時刻 AND json_extract(json,'$.diagnos
 - 下がっていない種類があれば、その端末の `cpu`（自前の計算）と `iv`（1 コマ）の差を見る：差が小さければ計算、大きければ GPU・ブラウザ側。
 
 検査：`bench/zombie-pose-browser.cjs`・`bench/dom-quiet-browser.cjs`・`bench/leap-memo-browser.cjs`・`bench/hidden-matrix-browser.cjs`・`bench/quality-probe.test.cjs`・`bench/quality-probe-browser.cjs`（決まった速さの端末をまねる 6 通り）・`bench/human-aim-math.test.cjs`・`bench/foundation.test.cjs`。ワークフローは `.github/workflows/device-fps.yml`。
+
+## 7. 回した検査（12/24）
+
+- 単体 117 本：合格。足したブラウザ検査 5 本と `first-three`：合格。
+- ふだんの自動検査（58 本のワークフロー）：変更前から落ちている 2 本（`Home first paint`＝スペイン語のホームが縦に収まらない・`Player skills`）のほかは合格。`Night events`・`Rope swing`・`Real-device performance trace` は 1 回ずつ落ちて、回し直しで合格（告知どおりの割合が合格線の 1 本下・1.5 秒に 1 コマも描けなかった・検査用のサーバーが接続を切った。同じ落ち方は `main` にもある）。
+- どのワークフローにも入っていない 63 本：変更あり・なしの両方で回し、落ちた物は同じ（17 本。理由も同じ）：`auto-fire-ammo`・`controls-guide`・`fixed-camera`・`jump-keep`・`night-events-view`・`guided-intro-flow`・`first-visit-course`・`hang-next`・`gunfx-warm`・`guided-paused`・`hang-walls`・`run-feel`・`spawn-arrival`・`sniper`・`zombie-gaps`・`blast-feedback`・`fixed-input`。**検査が古いのか、ゲームが壊れているのかは、まだ分けていない**（`jump-keep` は「町の外へ落ちた」、`hang-walls` は取っ手の辺が 8 本のうち 6 本）。

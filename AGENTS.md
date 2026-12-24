@@ -148,6 +148,8 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - ブラウザ：`node bench/<名前>-browser.cjs`（Playwright が必要）
 - ブラウザの検査を書くとき（12/23）：Mac でも `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` を付ける・秒数だけで待たず描画のコマ数でも待つ・ページを何枚も開くなら、見ていないページは `window.__hold = true` で止める（混んだ端末で時間切れになる）。
 - CI は `.github/workflows/`。変更したファイルに対応するワークフローのコマンドをそのまま実行する。
+- `main` に入れる前に `python3 tools/version-check.py`（12/24）：中身を変えた `*.js`・`*.css` の読み込みの番号（`?v=`）が公開中と違うか・全部の読み込み元でそろっているか。古い番号のままだと、前の中身を覚えた端末で新旧が混ざる。
+- どのワークフローにも入っていない検査がある（12/24：ブラウザ検査 209 本のうち 63 本。`first-three` もその 1 つで、壊れても気づけなかった）。広い所に効く直しは、それも変更あり・なしの両方で回す（前から落ちている物が 17 本ある：`docs/DEVICE_FPS_2026-12-24.md` の 7 章）。
 - `main` へ直接入れると、ほとんどのワークフロー（`on: pull_request` だけ）は走らない（12/08：51 本中 8 本）。反映した後は、変更したファイルに対応するワークフローを `gh api -X POST repos/jirisuke0121/gunrun-sky-proto/actions/workflows/<ファイル>/dispatches -f ref=main` で回して結果を見る。
 - 検査で人を別の所へ瞬間移動させたら、追手をその場に留めて 0.75 秒ほど進めてから放す（経路が前の所のままで、逆へ走る・来ない回が出る。12/23、`bench/side-roll-browser.cjs`）。くり返す検査は `__skyInternals.z.t` を戻す（2 分でランが終わる）。
 - **`stalker`（追跡者）を調べる検査は、難易度を自由調整（`legacy`。`?dev=1`＋「自由調整」のチェック）にして回す**（12/23）：ほかの難易度では追跡者の道探しが動かず、どこへも登れないように見える。検査が落ちたら、着けなかったのか（`arrived` に null）、場面が作れなかったのか（`skipped`）を先に見る。
