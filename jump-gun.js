@@ -179,13 +179,14 @@ export function createJumpGun(game) {
       else {
         // 惰性でも外へ出る（壁に当たった後など）：人の空中の操作と同じ強さで、町へ戻れる向きへ寄せる。無ければ同じ向きのまま縮める。
         // 前の歩で選んだ向きは続ける（12/24：毎歩選び直すと「寄せる」と「縮める」を行き来して、どちらの床にも届かなかった）。
-        let best = null; const go = (dx, dz, lip) => { if (lands(bx, bz, lip, dx, dz, limit)) { best = [bx + dx * change, bz + dz * change]; keep.turn = [dx, dz]; } };
+        // 12/24 の直しはジャンプ弾だけ。イージーの補助（keep.pass）は 12/23 に測ったまま：先読みが知らない縁につかまって助かる跳びがあり、入力を消すと減る。
+        let best = null; const go = (dx, dz, lip) => { if (lands(bx, bz, lip, dx, dz, limit)) { best = [bx + dx * change, bz + dz * change]; if (!keep.pass) keep.turn = [dx, dz]; } };
         if (keep.turn) go(...keep.turn, JUMP_KEEP.lip);
         const seek = lip => { for (let k = 0; k < JUMP_KEEP.turns && !best; k++) { const a = Math.atan2(-bz, -bx) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2 * Math.PI / JUMP_KEEP.turns; go(Math.cos(a), Math.sin(a), lip); } return best; };
         seek(JUMP_KEEP.steady);
         if (!best && still(JUMP_KEEP.plain)) mute();   // 寄せる先が無いときだけ、角をかすめる線のまま（12/24：先にこれを選んで、寄せれば着けた所を外していた）
-        else if (best ||= shorten(bx, bz) || seek(JUMP_KEEP.lip)) { c.vel.x = best[0]; c.vel.z = best[1]; keep.trimmed = true; }   // 縮めても着けないときだけ、余裕の小さい床へも寄せる
-        else if (held && !lands(c.vel.x, c.vel.z, JUMP_KEEP.plain, ix, iz, limit)) mute();   // 着ける所がもう無い：せめて、外へ向かう入力で町から離れない（ぎりぎりでも町へ戻れる入力は効かせる）
+        else if (best ||= shorten(bx, bz) || (keep.pass ? null : seek(JUMP_KEEP.lip))) { c.vel.x = best[0]; c.vel.z = best[1]; keep.trimmed = true; }   // 縮めても着けないときだけ、余裕の小さい床へも寄せる
+        else if (!keep.pass && held && !lands(c.vel.x, c.vel.z, JUMP_KEEP.plain, ix, iz, limit)) mute();   // 着ける所がもう無い：せめて、外へ向かう入力で町から離れない（ぎりぎりでも町へ戻れる入力は効かせる）
       }
     }
     keep.vx = c.vel.x; keep.vz = c.vel.z;

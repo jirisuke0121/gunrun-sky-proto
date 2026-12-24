@@ -10,7 +10,7 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sp
 const file = arg('page', 'index.html'), port = +arg('port', 8874), tries = +arg('tries', 24), out = arg('out', '');
 
 (async () => {
-  const { page, errors, close } = await open({ page: file, port, query: '&parry=1&campRush=0&dodgeSlow=1' + (file.startsWith('index') ? '&roofs=0' : ''), difficulty: 'normal' });
+  const { page, errors, close } = await open({ page: file, port, query: '&parry=1&campRush=0&returnRush=0&loopRush=0&dodgeSlow=1' + (file.startsWith('index') ? '&roofs=0' : ''), difficulty: 'normal' });
   try {
     await page.waitForFunction(() => window.skyAutoDodge && window.skyParry && window.skyDodgeShow && __skyInternals.Jt.some(z => !z.dead));
     const r = await page.evaluate(({ tries }) => {

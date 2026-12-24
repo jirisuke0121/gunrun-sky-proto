@@ -36,7 +36,7 @@ const chase = ([zp, me]) => {
 (async () => {
   const res = {};
   for (const [tag, query, port] of [['前', '&zombieGaps=0', 8981], ['既定', '', 8982]]) {
-    const a = await open({ page: 'index.html', port, query: '&autoDodge=0&campRush=0' + query });
+    const a = await open({ page: 'index.html', port, query: '&autoDodge=0&campRush=0&returnRush=0&loopRush=0' + query });
     const info = await a.page.evaluate(() => ({ ...SKY_ZOMBIE_GAPS, gapEdges: __game.NAV.E.filter(e => e.gap).length }));
     res[tag] = { info, spots: [] };
     for (const s of SPOTS) { await a.page.evaluate(setup); res[tag].spots.push(await a.page.evaluate(chase, [s[1], s[2]])); }

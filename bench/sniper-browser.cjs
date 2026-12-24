@@ -78,7 +78,9 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     window.__srZ = {};
     return list.map((p, i) => { const e = live[i]; if (e) window.__srZ[Jt.indexOf(e)] = e; if (!e) return -1; e.pos.set(p[0], p[1], p[2]); e.vel.set(0, 0, 0); e.stun = 99; e.spawnT = 0; /* a zombie that has just spawned cannot be a target (sniper.js alive()) */ e.act = p[3] === 'ladder' ? { kind: 'ladder', e: .31, sx: p[0], sy: p[1], sz: p[2], fx: p[0], fz: p[2], tx: p[0], ty: p[1] + 6, tz: p[2], L: { y0: p[1], y1: p[1] + 6, nx: 0, nz: 1 } } : null; e.boss = !!p[4]; if (p[4]) { e.hp = e.maxHp = 60; } return Jt.indexOf(e); });
   }, list);
-  const frames = (page, n = 1) => (process.env.TRACE && console.log('frames', n, new Error().stack.split('\n')[2].trim()), page.evaluate(n => { for (let i = 0; i < n; i++) __game.frameOnce(1 / 60); return JSON.parse(document.body.dataset.skySniper || '{}'); }, n));
+  const frames = (page, n = 1) => (process.env.TRACE && console.log('frames', n, new Error().stack.split('\n')[2].trim()), page.evaluate(n => { for (let i = 0; i < n; i++) __game.frameOnce(1 / 60);
+    // the page reports the target's place in the crowd's list, which shifts when a body leaves it: name the one that was placed (12/24)
+    const o = JSON.parse(document.body.dataset.skySniper || '{}'), t = skySniper.target, k = t && Object.keys(window.__srZ || {}).find(k => window.__srZ[k] === t); if (k) o.target = +k; return o; }, n));
   const press = page => (process.env.TRACE && console.log('press'), page.evaluate(() => { __easyWeaponPort.trigger(true); __easyWeaponPort.trigger(false); }));
   const zinfo = (page, i) => page.evaluate(i => { const e = window.__srZ[i]; return { dead: e.dead, hp: e.hp, vel: [e.vel.x, e.vel.y, e.vel.z], stun: e.stun, pos: [e.pos.x, e.pos.y, e.pos.z] }; }, i);
   const results = [];
@@ -187,7 +189,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     await frames(page, 2);
     await press(page); st = await frames(page, 8);
     assert.equal(st.state, 'on', 'scoped after 0.12 s (8 frames)');
-    if (st.target !== ids[1]) console.log('DBG', JSON.stringify(await page.evaluate(ids => ids.map(i => { const e = __skyInternals.Jt[i], c = __skyInternals.c; return { i, dog: e.dog, boss: e.boss, kind: e.kind, pos: [e.pos.x, e.pos.y, e.pos.z], d: Math.hypot(e.pos.x - c.pos.x, e.pos.z - c.pos.z), head: skySniper.headOf(e), box: skySniper.headPoint(e) }; }), ids)));
+    if (st.target !== ids[1]) console.log('DBG', JSON.stringify(await page.evaluate(ids => ids.map(i => { const e = window.__srZ[i], c = __skyInternals.c; return { i, dog: e.dog, boss: e.boss, kind: e.kind, pos: [e.pos.x, e.pos.y, e.pos.z], d: Math.hypot(e.pos.x - c.pos.x, e.pos.z - c.pos.z), head: skySniper.headOf(e), box: skySniper.headPoint(e) }; }), ids)));
     assert.equal(st.target, ids[1], 'near-first: the one within 6 m, not the one in the middle');
     let ks = await page.evaluate(() => [0, 1, 2, 3, 4, 5, 6, 7].map(() => window.skyTimeScale(1 / 60)));
     // bullet-time sound: the world goes through the shared muffle (only when the page's audio runs here)

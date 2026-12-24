@@ -4,6 +4,8 @@ const {chromium}=require('playwright'),{spawn}=require('node:child_process');
 // checked separately (they come from the central high ground on purpose).
 // Guard spawns are excluded: they hold position until the player comes near. Without the spawn gate (SPAWN_GATE_OFF=1) the
 // same seeds give mean 15.4 s, p90 40.7 s, 11 of 48 over 20 s.
+// The camping counter (camp-rush.js, 12/07) is off: it pulls far chasers up and drops them next to a runner who stands still, so their
+// walk was cut short and counted as "never arrived". Nobody is killed here, so a run has six chasers: two openers and four to judge.
 // Usage: node bench/spawn-arrival-browser.cjs [dir] [port] [tag] [seeds]; ARRIVAL_ASSERT=1 checks the thresholds.
 const path=require('node:path');
 const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'18830',tag=process.argv[4]||'run',seeds=(process.argv[5]||'11,22,33,44').split(',').map(Number);
@@ -15,7 +17,7 @@ const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'1
   const ctx=await browser.newContext({viewport:{width:1280,height:720}});await ctx.addInitScript(()=>window.__hold=true);
   await ctx.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0}'}));
   const page=await ctx.newPage();page.setDefaultTimeout(150000);
-  await page.goto(`http://127.0.0.1:${port}/${map}`);await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);
+  await page.goto(`http://127.0.0.1:${port}/${map}?campRush=0&returnRush=0&loopRush=0`);await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);
   // Seed before the start button: the start position is drawn at click time, so the whole run is reproducible.
   await page.evaluate(([seedBase,gateOff])=>{let seed=seedBase;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);if(gateOff)window.skySpawnReach={allows:()=>true};},[seedBase,!!process.env.SPAWN_GATE_OFF]);
   await page.locator('#homeDifficulty button[data-difficulty="normal"]').click();await page.locator('#bStart').click();await page.waitForFunction(()=>__game.mode==='play');
@@ -44,6 +46,6 @@ const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'1
  require('fs').writeFileSync(path.join(require('os').tmpdir(),`spawn-arrival-${tag}.json`),JSON.stringify(out));
  const opening=out.filter(r=>r.style==='opening').map(time).sort((a,b)=>a-b);
  if(opening.length)console.log(`${tag}: opening high-ground zombies ${opening.length} | arrival median ${opening[Math.floor(opening.length/2)].toFixed(1)}s max ${opening.at(-1).toFixed(1)}s`);
- if(process.env.ARRIVAL_ASSERT){const assert=require('node:assert/strict');assert.ok(ts.length>=28,'enough respawns judged');assert.ok(mean<=12,'mean arrival <= 12 s (15.4 s without the spawn gate)');assert.ok(p90<=22,'p90 <= 22 s (40.7 s without the gate)');assert.ok(!opening.length||opening.at(-1)<=30,'opening high-ground zombies arrive within 30 s (35.6 s median, up to 68 s, before)');assert.ok(slow<=4,'at most 4 respawns over 20 s (11 without the gate)');}
+ if(process.env.ARRIVAL_ASSERT){const assert=require('node:assert/strict');assert.ok(ts.length>=seeds.length*3,'enough spawns judged (four a run since 12/06)');assert.ok(mean<=12,'mean arrival <= 12 s (15.4 s without the spawn gate)');assert.ok(p90<=22,'p90 <= 22 s (40.7 s without the gate)');assert.ok(!opening.length||opening.at(-1)<=30,'opening high-ground zombies arrive within 30 s (35.6 s median, up to 68 s, before)');assert.ok(slow<=ts.length/10,'at most one spawn in ten over 20 s (11 of 48 without the gate)');}
  await browser.close();server.kill();
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -80,14 +80,14 @@ const climbChain = () => {
 };
 (async () => {
   {
-    const { page, errors, close } = await open({ query: '&templeRoutes=0&autoDodge=0&campRush=0', port: 8851 });
+    const { page, errors, close } = await open({ query: '&templeRoutes=0&autoDodge=0&campRush=0&returnRush=0&loopRush=0', port: 8851 });
     await page.evaluate(setup); const f = await page.evaluate(facts);
     check(f.stairs > 0 && f.holds === 0 && !f.hang.edges && f.built.length === 0, '?templeRoutes=0 は前の形（階段あり・取っ手なし）', JSON.stringify(f));
     const top0 = await page.evaluate(noHoldTop);
     check(top0 === 0, '取っ手なしでは四層の縁から頂に着かない', `${top0}/6`);
     check(!errors.length, 'エラーなし（前の形）', errors.slice(0, 3).join(' | ')); await close();
   }
-  const { page, errors, close } = await open({ query: '&pagodaClimb=0&autoDodge=0&campRush=0', port: 8852 });
+  const { page, errors, close } = await open({ query: '&pagodaClimb=0&autoDodge=0&campRush=0&returnRush=0&loopRush=0', port: 8852 });
   await page.evaluate(setup); const f = await page.evaluate(facts);
   check(f.stairs === 0 && f.holds === 4 && f.built.length === 4, '?pagodaClimb=0：階段なし・取っ手 4 本', JSON.stringify(f));
   check(f.hang.edges >= 8 && f.hang.rejected === 0, '追手の取っ手の辺が網を作る途中で確保される（行き・帰り、外れ 0）', JSON.stringify(f.hang));
@@ -100,7 +100,7 @@ const climbChain = () => {
   check(!errors.length, 'エラーなし（?pagodaClimb=0）', errors.slice(0, 3).join(' | '));
   await close();
   {
-    const { page, errors, close } = await open({ query: '&autoDodge=0&campRush=0', port: 8853 });
+    const { page, errors, close } = await open({ query: '&autoDodge=0&campRush=0&returnRush=0&loopRush=0', port: 8853 });
     await page.evaluate(() => { const r = __game.debug.renderer; r.render = () => {}; r.clear = () => {}; });
     await page.evaluate(setup); const f = await page.evaluate(facts);
     const climbIds = (await page.evaluate(() => (window.SKY_HANG_HOLDS || []).map(h => h.id)));
