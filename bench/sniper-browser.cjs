@@ -78,7 +78,12 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     window.__srZ = {};
     return list.map((p, i) => { const e = live[i]; if (e) window.__srZ[Jt.indexOf(e)] = e; if (!e) return -1; e.pos.set(p[0], p[1], p[2]); e.vel.set(0, 0, 0); e.stun = 99; e.spawnT = 0; /* a zombie that has just spawned cannot be a target (sniper.js alive()) */ e.act = p[3] === 'ladder' ? { kind: 'ladder', e: .31, sx: p[0], sy: p[1], sz: p[2], fx: p[0], fz: p[2], tx: p[0], ty: p[1] + 6, tz: p[2], L: { y0: p[1], y1: p[1] + 6, nx: 0, nz: 1 } } : null; e.boss = !!p[4]; if (p[4]) { e.hp = e.maxHp = 60; } return Jt.indexOf(e); });
   }, list);
-  const frames = (page, n = 1) => (process.env.TRACE && console.log('frames', n, new Error().stack.split('\n')[2].trim()), page.evaluate(n => { for (let i = 0; i < n; i++) __game.frameOnce(1 / 60); return JSON.parse(document.body.dataset.skySniper || '{}'); }, n));
+  // The page reports its target as a place in the crowd's list. That place moves when a body leaves the list: the ones place() puts
+  // out of the way (y -60) are taken out on the next step (below -24), so the same zombie was 1 at first and 0 later. Compare the zombie
+  // itself (12/24): `target` is the number place() gave it, -1 with no target, 'other' for one that was not placed.
+  const frames = (page, n = 1) => (process.env.TRACE && console.log('frames', n, new Error().stack.split('\n')[2].trim()), page.evaluate(n => { for (let i = 0; i < n; i++) __game.frameOnce(1 / 60);
+    const st = JSON.parse(document.body.dataset.skySniper || '{}'), e = skySniper.target, id = e && Object.keys(window.__srZ || {}).find(k => window.__srZ[k] === e);
+    st.target = !e ? -1 : id === undefined ? 'other' : +id; return st; }, n));
   const press = page => (process.env.TRACE && console.log('press'), page.evaluate(() => { __easyWeaponPort.trigger(true); __easyWeaponPort.trigger(false); }));
   const zinfo = (page, i) => page.evaluate(i => { const e = window.__srZ[i]; return { dead: e.dead, hp: e.hp, vel: [e.vel.x, e.vel.y, e.vel.z], stun: e.stun, pos: [e.pos.x, e.pos.y, e.pos.z] }; }, i);
   const results = [];
@@ -102,7 +107,8 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     assert.equal(st.state, 'on', 'scoped after 0.22 s');
     assert.equal(st.target, ids[0], 'picked the one in the middle of the view (past 25 m), not the nearer side one');
     const aim = await page.evaluate(() => { const g = __skyInternals, e = skySniper.target, cam = g.Se, f = new g.Geom.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
-      const off = y => { const dx = e.pos.x - cam.position.x, dy = e.pos.y + y - cam.position.y, dz = e.pos.z - cam.position.z, l = Math.hypot(dx, dy, dz); return Math.acos((dx * f.x + dy * f.y + dz * f.z) / l) * 180 / Math.PI; };
+      const off = y => { const dx = e.pos.x - cam.position.x, dy = e.pos.y + y - cam.position.y, dz = e.pos.z - cam.position.z;
+        return Math.atan2(Math.hypot(dy * f.z - dz * f.y, dz * f.x - dx * f.z, dx * f.y - dy * f.x), dx * f.x + dy * f.y + dz * f.z) * 180 / Math.PI; };   // not acos: the cross is locked to the head (12/13), the cosine comes out a hair over 1 and acos gives NaN
       return { head: off(1.69), chest: off(1.1) }; });
     assert.ok(aim.head < .6 && aim.head < aim.chest, 'the scope sits on the head ' + JSON.stringify(aim));
     const fov = await page.evaluate(() => __skyInternals.Se.fov);
@@ -187,7 +193,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     await frames(page, 2);
     await press(page); st = await frames(page, 8);
     assert.equal(st.state, 'on', 'scoped after 0.12 s (8 frames)');
-    if (st.target !== ids[1]) console.log('DBG', JSON.stringify(await page.evaluate(ids => ids.map(i => { const e = __skyInternals.Jt[i], c = __skyInternals.c; return { i, dog: e.dog, boss: e.boss, kind: e.kind, pos: [e.pos.x, e.pos.y, e.pos.z], d: Math.hypot(e.pos.x - c.pos.x, e.pos.z - c.pos.z), head: skySniper.headOf(e), box: skySniper.headPoint(e) }; }), ids)));
+    if (st.target !== ids[1]) console.log('DBG', JSON.stringify(await page.evaluate(ids => ids.map(i => { const e = window.__srZ[i], c = __skyInternals.c; return { i, dog: e.dog, boss: e.boss, kind: e.kind, pos: [e.pos.x, e.pos.y, e.pos.z], d: Math.hypot(e.pos.x - c.pos.x, e.pos.z - c.pos.z), head: skySniper.headOf(e), box: skySniper.headPoint(e) }; }), ids)));
     assert.equal(st.target, ids[1], 'near-first: the one within 6 m, not the one in the middle');
     let ks = await page.evaluate(() => [0, 1, 2, 3, 4, 5, 6, 7].map(() => window.skyTimeScale(1 / 60)));
     // bullet-time sound: the world goes through the shared muffle (only when the page's audio runs here)
