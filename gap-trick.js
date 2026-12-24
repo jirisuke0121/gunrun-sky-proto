@@ -79,9 +79,9 @@ export function planGap(world, from, d, v, L, R = GAP_LOOK) {
   const wl = span(-1), wr = span(1), width = wl + wr, drop = y0 - y1, gapW = far - edge, narrow = depth < R.narrow || width < R.narrow;
   const out = Math.max(v, Math.min(v + L.boost, L.cap)), normal = L.run * tn(y1);   // normal：今ここで押したふつうのジャンプが着く距離
   const make = (kind, land, dir, speed, vIn) => {
-    const [x, z] = at(land, 0, dir); if (!world.free(x, y1 + .02, z, L.body, 1.75)) return null;
-    if (kind !== 'precision') { const [ax, az] = at(land + .5, 0, dir); if (world.top(ax, az, y1 - .3, y1 + .3) === null || !world.free(ax, y1 + .02, az, L.body, 1.75)) return null; }
-    const p = gapPlan({ kind, from, d: dir, land, y1, out: speed, v: vIn, edge, far });
+    const [x, z] = at(land, 0, dir), ty = world.top(x, z, y1 - .3, y1 + .3); if (ty === null || !world.free(x, ty + .02, z, L.body, 1.75)) return null;   // ty：着く点そのものの床の高さ（縁で読んだ高さと 0.3 m まで違う足場がある）
+    if (kind !== 'precision') { const [ax, az] = at(land + .5, 0, dir); if (world.top(ax, az, ty - .3, ty + .3) === null || !world.free(ax, ty + .02, az, L.body, 1.75)) return null; }
+    const p = gapPlan({ kind, from, d: dir, land, y1: ty, out: speed, v: vIn, edge, far });
     if (p.vy > L.jumpVel + .01) return null;                                 // 頂点は、ふつうのジャンプより高くしない
     for (let i = 1, n = Math.ceil(p.T * 36); i < n; i++) { const b = gapBody(p, i / n), [bx, bz] = at(b.s, 0, dir); if (!world.free(bx, b.y + .04, bz, .26, 1.5)) return null; }   // 飛ぶ線のどこでも体が当たらない
     return Object.assign(p, { gapW, depthL: depth, width, drop });
