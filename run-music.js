@@ -207,7 +207,7 @@
     }
     function trackStop(ctx, t, fade = .4) {
       if (!track.src) return;
-      track.offset = (ctx.currentTime - track.startAt) % track.buffer.duration;
+      track.offset = Math.max(0, ctx.currentTime - track.startAt) % track.buffer.duration;   // 鳴り始めは 0.02 秒先に予約する。その前に止めると負になり、次の start が例外で曲が戻らなかった（12/24）
       const g = track.node.gain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + fade);
       try { track.src.stop(t + fade + .02); } catch {}
       track.src = null;
