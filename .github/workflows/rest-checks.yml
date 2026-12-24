@@ -1,0 +1,32 @@
+name: Rest checks
+# ほかのワークフローに入っていないブラウザ検査を、全部まとめて回す（tools/rest-checks.cjs、docs/OLD_CHECKS_2026-12-24.md）。
+# main へ直接入れたときは走らないので、広い所に効く直しの後は手で回す：
+#   gh api -X POST repos/jirisuke0121/gunrun-sky-proto/actions/workflows/rest-checks.yml/dispatches -f ref=main
+on:
+  pull_request:
+    paths: ['*.js', '*.css', 'index.html', 'temple.html', 'canyon.html', 'bench/**', 'tools/rest-checks.cjs', 'tools/qa-server.cjs', '.github/workflows/rest-checks.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - run: node tools/rest-checks.cjs --shard=${{ matrix.shard }}/8

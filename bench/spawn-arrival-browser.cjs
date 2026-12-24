@@ -9,7 +9,7 @@ const path=require('node:path');
 const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'18830',tag=process.argv[4]||'run',seeds=(process.argv[5]||'11,22,33,44').split(',').map(Number);
 (async()=>{
  const server=spawn('python3',['-m','http.server',port,'--bind','127.0.0.1'],{stdio:'ignore',cwd:dir});await new Promise(r=>setTimeout(r,1200));
- const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const out=[];
  for(const map of (process.env.SPAWN_MAPS||'index.html').split(','))for(const seedBase of seeds){
   const ctx=await browser.newContext({viewport:{width:1280,height:720}});await ctx.addInitScript(()=>window.__hold=true);
@@ -18,7 +18,7 @@ const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'1
   await page.goto(`http://127.0.0.1:${port}/${map}`);await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);
   // Seed before the start button: the start position is drawn at click time, so the whole run is reproducible.
   await page.evaluate(([seedBase,gateOff])=>{let seed=seedBase;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);if(gateOff)window.skySpawnReach={allows:()=>true};},[seedBase,!!process.env.SPAWN_GATE_OFF]);
-  await page.locator('#homeDifficulty [data-difficulty="normal"]').click();await page.locator('#bStart').click();await page.waitForFunction(()=>__game.mode==='play');
+  await page.locator('#homeDifficulty button[data-difficulty="normal"]').click();await page.locator('#bStart').click();await page.waitForFunction(()=>__game.mode==='play');
   const rows=await page.evaluate(seedBase=>{
    const g=__game,c=g.P;Object.assign(g.S,{autoFire:false,aimAuto:false,sendLog:false});c.life=9999;c.invuln=1e9;
    const track=new Map();let t=0;const TOTAL=120;

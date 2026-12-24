@@ -170,16 +170,22 @@ export function createJumpGun(game) {
     const held = magnitude > 0, ix = held ? inputX : 0, iz = held ? inputZ : 0, limit = cap > 0 ? cap : U.sprintSpeed, change = U.airAccel * dt;
     const jolt = Math.hypot(c.vel.x - keep.vx, c.vel.z - keep.vz) > change * 1.3 + .05; // 壁に当たった・別の仕掛けで速さが変わった
     if (keep.ok && !jolt && z.t < keep.next && ix * keep.ix + iz * keep.iz > .999 * (held ? 1 : 0) && held === !!(keep.ix || keep.iz)) { keep.vx = c.vel.x; keep.vz = c.vel.z; return keep.trimmed; }
-    keep.next = z.t + JUMP_KEEP.again; keep.ix = ix; keep.iz = iz; keep.ok = lands(c.vel.x, c.vel.z, held && !keep.pass ? JUMP_KEEP.steady : JUMP_KEEP.plain, ix, iz, limit);
-    if (!keep.ok) {
+    keep.next = z.t + JUMP_KEEP.again; keep.ix = ix; keep.iz = iz; keep.ok = lands(c.vel.x, c.vel.z, held && !keep.pass ? JUMP_KEEP.steady : keep.trimmed && !keep.pass ? JUMP_KEEP.lip : JUMP_KEEP.plain, ix, iz, limit);   // 一度直した飛びは、角に 2 cm だけ掛かる着地を「着く」と数えない（12/24）
+    if (keep.ok) keep.turn = null;
+    else {
       const bx = jolt ? c.vel.x : keep.vx, bz = jolt ? c.vel.z : keep.vz;
-      if (held && lands(bx, bz, JUMP_KEEP.plain)) { c.vel.x = bx; c.vel.z = bz; keep.trimmed = true; } // 町の外へ出る分の入力だけ効かせない
+      const still = lip => held && lands(bx, bz, lip), mute = () => { c.vel.x = bx; c.vel.z = bz; keep.trimmed = true; }; // 町の外へ出る分の入力だけ効かせない
+      if (still(keep.pass ? JUMP_KEEP.plain : JUMP_KEEP.lip)) mute();
       else {
         // 惰性でも外へ出る（壁に当たった後など）：人の空中の操作と同じ強さで、町へ戻れる向きへ寄せる。無ければ同じ向きのまま縮める。
-        let best = null;
-        for (let k = 0; k < JUMP_KEEP.turns && !best; k++) { const a = Math.atan2(-bz, -bx) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2 * Math.PI / JUMP_KEEP.turns, dx = Math.cos(a), dz = Math.sin(a); if (lands(bx, bz, JUMP_KEEP.steady, dx, dz, limit)) best = [bx + dx * change, bz + dz * change]; }
-        best ||= shorten(bx, bz);
-        if (best) { c.vel.x = best[0]; c.vel.z = best[1]; keep.trimmed = true; }
+        // 前の歩で選んだ向きは続ける（12/24：毎歩選び直すと「寄せる」と「縮める」を行き来して、どちらの床にも届かなかった）。
+        let best = null; const go = (dx, dz, lip) => { if (lands(bx, bz, lip, dx, dz, limit)) { best = [bx + dx * change, bz + dz * change]; keep.turn = [dx, dz]; } };
+        if (keep.turn) go(...keep.turn, JUMP_KEEP.lip);
+        const seek = lip => { for (let k = 0; k < JUMP_KEEP.turns && !best; k++) { const a = Math.atan2(-bz, -bx) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2 * Math.PI / JUMP_KEEP.turns; go(Math.cos(a), Math.sin(a), lip); } return best; };
+        seek(JUMP_KEEP.steady);
+        if (!best && still(JUMP_KEEP.plain)) mute();   // 寄せる先が無いときだけ、角をかすめる線のまま（12/24：先にこれを選んで、寄せれば着けた所を外していた）
+        else if (best ||= shorten(bx, bz) || seek(JUMP_KEEP.lip)) { c.vel.x = best[0]; c.vel.z = best[1]; keep.trimmed = true; }   // 縮めても着けないときだけ、余裕の小さい床へも寄せる
+        else if (held && !lands(c.vel.x, c.vel.z, JUMP_KEEP.plain, ix, iz, limit)) mute();   // 着ける所がもう無い：せめて、外へ向かう入力で町から離れない（ぎりぎりでも町へ戻れる入力は効かせる）
       }
     }
     keep.vx = c.vel.x; keep.vz = c.vel.z;

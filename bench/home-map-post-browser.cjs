@@ -67,6 +67,11 @@ const POST = /\/assets\/lobby\/post\/([a-z-]+\.(?:webp|mp4))/;
     await Promise.all([a.p.waitForURL(/temple\.html/), a.p.locator('.home-map-item[data-map=temple]').tap()]);
     assert.deepEqual(a.errors, []); await a.ctx.close();
 
+    // 1b. every language fits a short phone too (640x320: a small phone held sideways, the browser's bar taken off) on the page people choose from.
+    // The picture gives way (12/24; before, the bottom of the cards was cut off by 14-29 px)
+    for (const lang of ['ja', 'en', 'th', 'vi', 'pt', 'tr', 'es']) { const s = await open({ query: '&lang=' + lang, width: 640, height: 320 });
+      assert.ok(!s.seen.scroll && s.seen.inFrame, lang + ': fits 640x320 without scrolling'); assert.ok(s.seen.items.every(i => i.height >= 56), lang + ': the picture stays ' + JSON.stringify(s.seen.items.map(i => i.height))); assert.deepEqual(s.errors, []); await s.ctx.close(); }
+
     // 2. every language fits a 667x375 phone on the temple page (the longer map name is the selected one there)
     for (const lang of ['en', 'th', 'vi', 'pt', 'tr', 'es']) {
       const b = await open({ page: 'temple.html', query: '&lang=' + lang });

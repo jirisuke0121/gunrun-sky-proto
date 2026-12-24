@@ -40,9 +40,12 @@
 .home-map-item small{font-size:11px;padding:1px 6px;border:1px solid #8796a3;border-radius:4px;color:#c9d3db}
 .home-map-item em{font-style:normal;font-size:11px;color:#e8b08e}
 .home-map-item span{flex-basis:100%;font-size:12px;color:#aebbc6;padding:0 14px}
+.home-map-item>span:not(.du-clears){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 /* The flight over each map (2026-12-07): a still (the video's first frame) with the video over it once it plays.
-   The height is capped by the list's own frame (cqh), not the window: held upright, the landscape frame is letterboxed. */
-.home-map-post{position:relative;display:block;flex-basis:100%;aspect-ratio:16/9;max-height:38vh;max-height:42cqh;margin-bottom:6px;overflow:hidden;background:#0c1320}
+   The height is capped by the list's own frame (cqh), not the window: held upright, the landscape frame is letterboxed.
+   206px = everything but the picture (title, two rows of name and button, two lines of text): on a phone under 375px high the
+   picture gives way, so the list still fits without scrolling (2026-12-24; it was cut off by 14-29px at 640x320). */
+.home-map-post{position:relative;display:block;flex-basis:100%;aspect-ratio:16/9;max-height:38vh;max-height:clamp(56px,calc(100cqh - 206px),42cqh);margin-bottom:6px;overflow:hidden;background:#0c1320}
 .home-map-post[hidden]{display:none}
 .home-map-post img,.home-map-post video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;user-select:none;pointer-events:none}
 .home-map-post video{opacity:0;transition:opacity .3s}

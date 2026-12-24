@@ -102,7 +102,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     assert.equal(st.state, 'on', 'scoped after 0.22 s');
     assert.equal(st.target, ids[0], 'picked the one in the middle of the view (past 25 m), not the nearer side one');
     const aim = await page.evaluate(() => { const g = __skyInternals, e = skySniper.target, cam = g.Se, f = new g.Geom.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
-      const off = y => { const dx = e.pos.x - cam.position.x, dy = e.pos.y + y - cam.position.y, dz = e.pos.z - cam.position.z, l = Math.hypot(dx, dy, dz); return Math.acos((dx * f.x + dy * f.y + dz * f.z) / l) * 180 / Math.PI; };
+      const off = y => { const dx = e.pos.x - cam.position.x, dy = e.pos.y + y - cam.position.y, dz = e.pos.z - cam.position.z, l = Math.hypot(dx, dy, dz); return Math.acos(Math.min(1, (dx * f.x + dy * f.y + dz * f.z) / l)) * 180 / Math.PI; };   // dead on the head, the cosine can come out a hair over 1
       return { head: off(1.69), chest: off(1.1) }; });
     assert.ok(aim.head < .6 && aim.head < aim.chest, 'the scope sits on the head ' + JSON.stringify(aim));
     const fov = await page.evaluate(() => __skyInternals.Se.fov);

@@ -2,7 +2,7 @@
 //   node bench/hang-walls-browser.cjs
 // 1) ?hangWalls=0 は前の地図（西の塔・東の橋の取っ手と追手の辺が無い。北の倉の 2 本だけ）
 // 2) 既定：取っ手 11 本（塔 3・橋 3・北東の家 5）・追手の辺 6 本（網を作る途中で確保・外れ 0）・見た目・北東の家の当たりの箱
-// 3) 人がキー入力だけで：西の塔＝屋根（6.2 m）→ 窓台 → 上の窓台 → 軒 → 塔の上（13 m）／東の橋＝踊り場（5.5 m）から走って跳ぶ → 持ち送り 2 段 → 軒の石 → 橋の上（12 m）
+// 3) 人がキー入力だけで：西の塔＝屋根（6.2 m）→ 窓台 → 上の窓台 → 軒 → 塔の屋根（12/22 から低い寄棟。軒 13 m の 0.5 m 上の斜面に立つ）／東の橋＝踊り場（5.5 m）から走って跳ぶ → 持ち送り 2 段 → 軒の石 → 橋の上（12 m）
 //    北東の家＝東の倉の台（3.4 m）→ 東の窓台（上へ跳んでも何も無い）→ 左へ跳び移る → 中の窓台 → 上の小窓 → 左へ → 西の窓台 → 軒 → 屋根（11.4 m）
 // 4) 地面から取っ手に手が届かない（橋の下の地面で跳ぶ）・踊り場から東の鉄棒 ④ へ跳ぶと、石の持ち送りではなく鉄棒をつかむ
 //    北東の家の屋根へ、取っ手を使わずに着かない（隣の家・高い通路・台・北の通りから走って跳ぶ）
@@ -98,7 +98,7 @@ const hangBite = (C) => {
   check(info.house === 1 && info.houses === 1, '北東の家の当たりの箱が 1 つ（町の箱の一覧に入る）', JSON.stringify({ house: info.house, houses: info.houses }));
   check(info.edges === 8 && info.reserved === 8 && !info.rejects.length, '追手の取っ手の辺：北の倉 2・西の塔 2・東の橋 2・北東の家 2（網を作る途中で確保・外れなし）', JSON.stringify({ edges: info.edges, reserved: info.reserved, rejects: info.rejects }));
   await a.page.evaluate(setup); const h = await a.page.evaluate(human);
-  check(h.tower.map(s => s.hang).slice(0, 3).join() === 'tw-sill,tw-loft,tw-eave' && h.tower[3].ground && Math.abs(h.tower[3].y - 13) < .05, '西の塔：屋根 → 窓台 → 上の窓台 → 軒 → 塔の上（13 m）', JSON.stringify(h.tower));
+  check(h.tower.map(s => s.hang).slice(0, 3).join() === 'tw-sill,tw-loft,tw-eave' && h.tower[3].ground && h.tower[3].y > 12.95 && h.tower[3].y < 13.85, '西の塔：屋根 → 窓台 → 上の窓台 → 軒 → 塔の屋根（13〜13.8 m）', JSON.stringify(h.tower));
   check(h.bridge.map(s => s.hang).slice(0, 3).join() === 'br-ledge,br-ledge2,br-cap' && h.bridge[3].ground && Math.abs(h.bridge[3].y - 12) < .05, '東の橋：踊り場から跳んで持ち送り → 上の持ち送り → 軒の石 → 橋の上（12 m）', JSON.stringify(h.bridge));
   check(h.ground === null, '橋の下の地面から跳んでも取っ手に手が届かない', String(h.ground));
   check(!h.toBar.hold, '踊り場から東の鉄棒 ④ へ跳んでも、石の持ち送りにはつかまらない', JSON.stringify(h.toBar));

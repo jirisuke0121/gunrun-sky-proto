@@ -1848,7 +1848,7 @@ window.__skyGhost = window.skyReplay;
     return playExplosionSound(point);
   };
   // The same soft fire, smoke and debris for the blast barrels, which play their own sound (blast-barrels.js).
-  window.__skyBlastLook = (point, radius, size) => unityExplosionFx.burst(point, radius, [0, -1, 0], 'barrel', { size });
+  window.__skyBlastLook = (point, radius, size, shake) => unityExplosionFx.burst(point, radius, [0, -1, 0], 'barrel', { size, shake });
 
   // The muzzle flash material is additive too; make it a solid warm yellow.
   try {

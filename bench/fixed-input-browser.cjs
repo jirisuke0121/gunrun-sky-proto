@@ -1,7 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright');
-const base=process.env.RUNNING_QA_URL||'http://127.0.0.1:8878/';
 const out=process.env.FIXED_QA_OUT||'browser-evidence/fixed-camera';fs.mkdirSync(out,{recursive:true});
-(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox']});const rows=[];try{
+(async()=>{const base=await require('../tools/qa-server.cjs')(8878),b=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox']});const rows=[];try{
 for(const map of ['index.html'])for(const startsPortrait of [false,true]){
  const ctx=await b.newContext({viewport:startsPortrait?{width:390,height:844}:{width:844,height:390},isMobile:true,hasTouch:true,locale:'ja-JP'});
  await ctx.addInitScript(()=>{window.__hold=true});

@@ -1,4 +1,4 @@
-// Run feel: FOV must hold through vault/mantle, sprint shows wind streaks in the world (12/05: not the cyan screen stripes), wind is audible at sprint speed.
+// Run feel: FOV must hold through vault/mantle, sprint shows wind streaks in the world (12/05: not the cyan screen stripes), wind is audible at sprint speed (since 11/07 it is kept low on purpose, docs/AMBIENT_WIND_2026-11-07.md: 0.044 at 6 m/s, never over 0.12).
 const assert=require('node:assert/strict'),{spawn}=require('node:child_process');
 const {chromium}=require('playwright');
 const port=8795,base=`http://127.0.0.1:${port}`;
@@ -29,6 +29,6 @@ const port=8795,base=`http://127.0.0.1:${port}`;
  const avg=k=>sprint.reduce((s,x)=>s+x[k],0)/sprint.length;
  assert.ok(avg('lines')<.01,`cyan screen stripes should stay off outside DASH: ${avg('lines').toFixed(3)}`);
  const late=sprint.slice(Math.floor(sprint.length/2));assert.ok(late.reduce((s,x)=>s+x.streaks,0)/late.length>=4,`sprint wind streaks too few: ${(late.reduce((s,x)=>s+x.streaks,0)/late.length).toFixed(1)}`);
- assert.ok(avg('wind')>.2,`sprint wind too quiet: ${avg('wind').toFixed(3)}`);
+ assert.ok(avg('wind')>.03&&avg('wind')<.12,`sprint wind out of its range (0.03-0.12): ${avg('wind').toFixed(3)}`);
  console.log(`PASS: vault FOV dip ${(before-during).toFixed(2)} deg, sprint screen stripes ${avg('lines').toFixed(3)}, sprint streaks ${avg('streaks').toFixed(1)}, sprint wind ${avg('wind').toFixed(3)}`);
 }finally{await b?.close();server?.kill();}})().catch(e=>{console.error(e);process.exitCode=1;});
