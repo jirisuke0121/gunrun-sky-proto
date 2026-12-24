@@ -342,7 +342,7 @@ function updateMotion(dt, speed) {
   // so presses that a wall jump, zip line or hook already used never reach it.
   // Zombie vault (zombie-vault.js): the stomp's launch, shown as a vault over the zombie (a cartwheel when timed to its attack).
   const airJump = next === 'jump' && c.state === 'normal' && !c.swingFlight && !c.swingFall;
-  // 乗り越えの技（flow-vault.js、?vault=1 の試作）は、宙（state 'ledge'）と、着いた後の前転の間。
+  // 乗り越えの技（flow-vault.js）は、宙（state 'ledge'）と、着いた後の前転の間。
   const leap = window.skyFlowVault?.pose?.() || null;
   const vault = leap || (window.skyZombieVault?.step(dt, airJump) ? window.skyZombieVault.pose() : null);
   airTrick.step(dt, airJump && !vault);

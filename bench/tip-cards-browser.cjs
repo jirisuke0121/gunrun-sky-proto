@@ -29,7 +29,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
   const first = await strip(page); assert.equal(first.visible, false, 'no tips after the 1st run'); assert.equal((await usage(page)).runs, 1);
   await retry(page); await finish(page);
   const second = await strip(page);
-  assert.equal(second.visible, true, 'tips after the 2nd run'); assert.deepEqual(second.cards, ['かわし', 'フック'], 'two cards, priority order, no reason text');
+  assert.equal(second.visible, true, 'tips after the 2nd run'); assert.deepEqual(second.cards, ['かわし', '止まらず越える'], 'two cards, priority order, no reason text');
   assert.equal(second.canvases, 2); // 同じ結果画面で、カードがあってもなくてもボタンの位置は同じ（1回目とは、自己ベストの行の有無で高さが違う）。
   const plain = await page.evaluate(() => { const c = document.getElementById('unityResultCard'), y = () => [document.getElementById('unityRetry').getBoundingClientRect().y, c.getBoundingClientRect().height].map(Math.round); const h = c.style.height; c.removeAttribute('data-tips'); c.style.height = ''; document.getElementById('unityTips').hidden = true; const r = y(); document.getElementById('unityTips').hidden = false; c.dataset.tips = 'true'; c.style.height = h; return r; });
   assert.ok(Math.abs(second.retryY - plain[0]) <= 1 && Math.abs(second.cardH - plain[1]) <= 1, '"もう一度逃げる" does not move: ' + [second.retryY, second.cardH, ...plain]);
