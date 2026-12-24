@@ -1,4 +1,4 @@
-import { FLASHBANG, flashCanReach } from './flashbang.js?v=20261225-hud-paint-v4';
+import { FLASHBANG, flashCanReach } from './flashbang.js?v=20261225-hud-paint-v5';
 
 // Teach Flash only after a real pursuer has moved toward the player, close
 // enough for the native forward throw to stop it even when it is behind us.

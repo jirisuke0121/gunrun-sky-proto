@@ -14,7 +14,7 @@
     // 行き先・言語・開発用タブ
     'lang', 'go', 'mapGo', 'dev', 'unlock', // unlock: difficulty-unlock.js（all＝全部開く・reset＝消す。選べる難易度だけ）
     // 音
-    'bgm', 'snd', 'snd_debug', 'speedSfx', 'impactSfx', 'nearVoice', // nearVoice: 12/25 近づく声の試作（near-voice-sfx.js）
+    'bgm', 'snd', 'snd_debug', 'speedSfx', 'impactSfx', 'nearVoice', // nearVoice: 12/25 近づく声（near-voice-sfx.js。既定、=0 で前）
     'slowSfx', 'srSfx', 'heliSfx', 'planeHum', 'waterSfx',
     // 空・光・遠景・塗り（当たりは同じ）
     'world',   // 12/23 旧市街の景色のおまけ（scenery-option.js・town-worlds.js、docs/TOWN_WORLDS_2026-12-23.md。色・塗り・遠景・壁の飾りだけ）

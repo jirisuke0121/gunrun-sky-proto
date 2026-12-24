@@ -1,6 +1,6 @@
 // 近づく声：一番近い追手 1 体の声だけが、近づくほど大きく・間隔が詰まる（12/25、docs/NEAR_VOICE_2026-12-25.md）。
 // 本人「近づいた時にゾンビの声が大きく聞こえるようにする。こうすれば緊迫感とか近づいたかわかるのでは？」
-// 試作：?nearVoice=1 のときだけ。プレイ中に 左の札／V キーで、今までの声と切り替えて聞き比べられる。
+// 12/25 から既定（本人「規定にして」）。?nearVoice=0 で前の声。
 //
 // 今までの声（voice-sfx.js の Tt.groan）は、20 m 先と 3 m 先で 2 倍弱しか大きさが変わらず、4.5 m 以内でも約 2 秒に 1 回、
 // 壁や床の向こうでも同じ大きさだった。ここでは：
@@ -12,8 +12,7 @@
 ((root, make) => {
   const api = make();
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
-  const m = /[?&]nearVoice=([^&]*)/.exec(root.location.search || '');
-  if (!m || m[1] === '0') return;
+  if (/[?&]nearVoice=0(&|$)/.test(root.location.search || '')) return;
   root.addEventListener('load', () => api.start(root));
 })(typeof window !== 'undefined' ? window : globalThis, () => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * clamp(k, 0, 1);
@@ -39,23 +38,25 @@
 
   function start(window) {
     const game = window.__skyInternals, V = window.skyVoice; if (!game || !V) return;
-    const { c, z, Tt, Ut } = game, document = window.document;
-    const now = () => window.performance.now() / 1000, rand = (a, b) => a + Math.random() * (b - a);
+    const { c, z, Tt, Ut } = game;
+    const now = () => window.performance.now() / 1000, seed = { v: 20261225 };
+    // 自前の乱数：本編の乱数の列（追手の出る所など）を 1 つも使わない。
+    const random = () => ((seed.v = (Math.imul(seed.v, 1664525) + 1013904223) >>> 0) / 4294967296), rand = (a, b) => a + random() * (b - a);
     const stats = { lead: 0, other: 0, dropped: 0, swaps: 0, dist: null, gain: 0 };
-    let on = true, lead = null, leadAt = -9, otherAt = -9, voice = null, last = {}, turn = 0, seen = [], sightAt = 0;
-    const live = () => on && game.modeRef() === 'play' && !z.over;
+    let lead = null, leadAt = -9, otherAt = -9, voice = null, last = {}, turn = 0, seen = [], sightAt = 0;
+    const live = () => game.modeRef() === 'play' && !z.over;
 
     // エンジンの声のうち、置き換えるのは 1 体ごとのうめき（n が .9 未満の半端な値）と至近距離の声（close）だけ。
     // 増援・待ち伏せ・挟み撃ちの予告の声（.85・.9・.95 の決まった値）は、方向の予告なのでそのまま鳴らす。
     const groan = Tt.groan, CUE = [.85, .9, .95];
     Tt.groan = (n, pan, close, ...rest) => {
-      if (on && V.has?.('zgroan') && (close || !CUE.includes(n))) { stats.dropped++; return; }
+      if (V.has?.('zgroan') && (close || !CUE.includes(n))) { stats.dropped++; return; }
       return groan(n, pan, close, ...rest);
     };
 
     // 同じ録音を続けて鳴らさない（短い間隔だと、くり返しが耳につく）。
     function say(kind, opts) {
-      const n = V.BANK[kind].length; let take = (Math.random() * n) | 0;
+      const n = V.BANK[kind].length; let take = (random() * n) | 0;
       if (take === last[kind]) take = (take + 1) % n;
       last[kind] = take; return V.play(kind, { ...opts, take });
     }
@@ -75,8 +76,16 @@
       for (const e of list) if (seen.includes(e.id)) { e.blocked = true; e.heard = e.d * NEAR.wall; }
       return list;
     }
-    function tick(t = now()) {
+    // 世界が止まっている間（入門の「今、ジャンプ！」で止めた画面など）は、唸り続けない。
+    let worldT = null, movedAt = 0;
+    function still(t) {
+      const g = window.__game?.time; if (g !== worldT) { worldT = g; movedAt = t; }
+      return t - movedAt > .3;
+    }
+    function tick(forced) {
+      const t = forced ?? now();
       if (!live()) { lead = null; stats.dist = null; hush(.12); return; }
+      if (forced === undefined && still(t)) { hush(.12); return; }   // 主役は覚えたまま（背後の専用の声 rearCue も、その追手では鳴らない）
       const list = look(t), top = pick(list, lead);
       if (top?.id !== lead) { if (lead && top) stats.swaps++; lead = top?.id || null; }
       stats.dist = top ? +top.d.toFixed(1) : null; stats.blocked = !!top?.blocked;
@@ -97,7 +106,7 @@
       const rest = list.filter(e => e.id !== lead && e.d < 24);
       if (rest.length && t - otherAt >= Math.max(1.1, 4.5 / rest.length)) {
         otherAt = t + rand(0, .5); stats.other++;
-        const e = rest[(Math.random() * rest.length) | 0], sp = V.spatial(e.id.pos.x, e.id.pos.y + 1.1, e.id.pos.z);
+        const e = rest[(random() * rest.length) | 0], sp = V.spatial(e.id.pos.x, e.id.pos.y + 1.1, e.id.pos.z);
         say('zgroan', { gain: Math.min(NEAR.others, level(e.d) * .4) * (sp.blocked ? .5 : 1), pan: sp.pan, lp: Math.min(sp.lp, 2600), rate: rand(1.02, 1.18) * (e.id.dog ? 1.25 : 1) });
       }
     }
@@ -116,24 +125,10 @@
       voice = null;
     }
     const LEAD = 1.05;
-    window.setInterval(tick, 100);
+    window.setInterval(() => tick(), 100);
+    const reset = () => { hush(.05); lead = null; leadAt = otherAt = -9; };
 
-    // ---------- 聞き比べの札（この URL を開いた人にだけ出る） ----------
-    const chip = document.createElement('button');
-    chip.id = 'nearVoiceChip'; chip.type = 'button'; chip.lang = 'ja';
-    chip.style.cssText = 'position:fixed;z-index:60;left:max(10px,env(safe-area-inset-left));top:30%;padding:9px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.45);' +
-      'background:rgba(12,18,30,.72);color:#fff;font:700 13px/1.2 system-ui,sans-serif;touch-action:manipulation;pointer-events:auto';
-    const key = window.matchMedia?.('(pointer: coarse)').matches ? '' : '（V）';
-    const paint = () => { chip.textContent = (on ? '声：新しい' : '声：今まで') + key; chip.style.opacity = on ? '1' : '.72'; };
-    const set = v => { on = !!v; if (!on) hush(.05); lead = null; leadAt = otherAt = -9; paint(); };
-    const stop = e => e.stopPropagation();
-    for (const type of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup']) chip.addEventListener(type, stop, { passive: true });
-    chip.addEventListener('click', e => { e.stopPropagation(); set(!on); chip.blur(); });
-    window.addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !/^(INPUT|TEXTAREA)$/.test(e.target?.tagName || '')) set(!on); });
-    paint(); document.body.append(chip);
-    window.setInterval(() => { const show = game.modeRef() === 'play' && !z.over; if (chip.hidden === show) chip.hidden = !show; }, 250);
-
-    window.skyNearVoice = { tick, set, stats, get on() { return on; }, get lead() { return lead; }, level, gap };
+    window.skyNearVoice = { tick, reset, stats, on: true, get lead() { return lead; }, level, gap };
   }
   return { NEAR, level, gap, bright, pick, start };
 });

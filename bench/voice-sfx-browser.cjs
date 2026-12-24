@@ -26,7 +26,7 @@ fs.mkdirSync('browser-evidence', { recursive: true });
       const page = await context.newPage(), errors = [];
       page.setDefaultTimeout(60000); page.on('pageerror', e => errors.push(e.message));
       try {
-        await page.goto(new URL(map, base).href);
+        await page.goto(new URL(map + '?nearVoice=0', base).href);   // 12/25 近づく声（near-voice-sfx.js）が既定になったので、ここは録音と元の声だけを見る（新しい声は near-voice-browser.cjs）
         await page.waitForFunction(() => window.__game && window.skyVoice && window.skyBite && document.body.dataset.skyHumanLoaded === 'true');
         await page.locator('#bStart').click();
         await page.waitForFunction(() => window.skyVoice.bankReady, null, { timeout: 30000 });
