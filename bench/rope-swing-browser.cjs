@@ -42,12 +42,12 @@ const root = path.resolve(__dirname, '..'), PORT = 8798;
       res.gone = { enabled: R.enabled, mast, group, ok: R.enabled === false && !mast && !group };
       const jump = run(-28.4, 6.4, R.Z, 1, 3.9, 3); res.noGrab = { ...jump, ok: !jump.rode };
       const ab = run(-25.5, 6.4, 1.4, 1, null, 3); res.plankAB = { ...ab, ok: ab.ground && Math.abs(ab.end[1] - 8) < .05 && ab.end[0] > -14 };
-      const ba = run(-12.5, 8, 1.4, -1, null, 3); res.plankBA = { ...ba, ok: ba.ground && Math.abs(ba.end[1] - 6.4) < .05 && ba.end[0] < -24 };
+      const ba = run(-12.5, 8, 1.4, -1, null, 2.5) /* 12/25：3 秒だと西の台も走り抜けて、走るだけの跳びで次の足場へ跳んでいる途中になる */; res.plankBA = { ...ba, ok: ba.ground && Math.abs(ba.end[1] - 6.4) < .05 && ba.end[0] < -24 };
       return res;
     });
     await page0.close();
     const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(240000);
-    await page.goto(`http://127.0.0.1:${PORT}/index.html?challengeDebug=1&ropes=old`);
+    await page.goto(`http://127.0.0.1:${PORT}/index.html?challengeDebug=1&ropes=old&autoJump=0`);
     await page.waitForFunction(() => window.__game && window.skySwing && window.skyRopeSwing?.step);
     const level = page.locator('[data-difficulty=normal]').first(); await revealHomeControl(page, level); await level.click(); await page.locator('#bStart').click();
     const out = await page.evaluate(async () => {

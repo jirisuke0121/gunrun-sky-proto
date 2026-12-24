@@ -26,7 +26,7 @@ const out = 'browser-evidence/hook-landing';
         contentType:'application/json',body:'{"top":[],"total":0,"ok":true}'}));
       const page=await context.newPage(),errors=[];
       page.setDefaultTimeout(180000);page.on('pageerror',e=>errors.push(e.message));
-      await page.goto(base+map+'.html');
+      await page.goto(base+map+'.html?gapAuto=0');   // 着いた後の 0.5 秒に、走るだけの跳び（gap-auto.js）で次の床へ跳ぶと、「着いた所に残る」を測れない
       await page.waitForFunction(()=>window.skyStartReadiness?.ready&&window.skyHookLanding);
       await page.locator('#bStart').click();
       const result=await page.evaluate(({touch})=>{

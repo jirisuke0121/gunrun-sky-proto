@@ -20,7 +20,7 @@ const go = (page, spot, opt = {}) => page.evaluate(([s, o]) => {
 }, [spot, opt]);
 (async () => {
   { // 切
-    const { page, errors, close } = await open({ page: 'index.html', port: 8896, difficulty: 'normal', query: '&paraglider=0&vault=0' }); await page.addScriptTag({ path: runner });
+    const { page, errors, close } = await open({ page: 'index.html', port: 8896, difficulty: 'normal', query: '&paraglider=0&vault=0&gapAuto=0' }); await page.addScriptTag({ path: runner });
     const off = await page.evaluate(() => ({ on: SKY_VAULT.on, mod: !!window.skyFlowVault, tips: skyTips.ORDER.length, ruled: skyRuleFlags.inSearch('?vault=1'), task: skySkillCore.TASKS.some(t => t.id === 'leap2') }));
     assert.equal(off.on, false); assert.equal(off.mod, false, '切では読み込んでも動かない'); assert.equal(off.tips, 10); assert.deepEqual(off.ruled, ['vault'], '?vault= は遊びの決まり（順位から外れる）');
     const r = await go(page, spots.dive, { draw: true }); assert.ok(!r.clips.some(k => /leap/i.test(k)), '切では技の姿勢が出ない ' + r.clips); assert.ok(r.end[1] > 9.9, '今までどおり登れる ' + r.end);

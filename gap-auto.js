@@ -4,11 +4,11 @@
 //   ・踏み切りはここで直に行う（c.jumpBuf を立てない）＝乗り越えの技・決め技・かわしの「押した」に数えない。
 //   ・宙の間は、決めた点へ向かう速さに毎コマ直す（edge-assist.js の着地補助の口から air を呼ぶ）。スティックを大きく外せば（60° より）やめて、ふつうの物理に戻る。
 //   ・出さない所（上の床・3 m より深い所・狭い所・広い隙間・仕掛けの前・着く所に追手）では、今までどおり縁で止まる。
-import { GAP, GAP_RUN, planRun, runArc, runClear } from './gap-trick.js?v=20261224-auto-v5';
+import { GAP, GAP_RUN, planRun, runArc, runClear } from './gap-trick.js?v=20261225-auto-on4';
 (() => {
   if (!window.SKY_VAULT?.auto || window.skyGapAuto) return;
   const I = window.__skyInternals, { c, U } = I, G = GAP.gravity;
-  let enabled = true, plan = null, armed = false, launched = false, age = 0, last = null, lastWhy = null, wait = 0, lastT = 0, count = 0, hush = 0, held = null; const SKIP = new Set(['state', 'busy', 'slow', 'side', 'landing']);
+  let enabled = true, plan = null, armed = false, launched = false, age = 0, last = null, lastWhy = null, wait = 0, lastT = 0, count = 0, hush = 0, held = null; const SKIP = new Set(['state', 'idle', 'busy', 'slow', 'side', 'landing']);
   const solid = b => !b.off && b.solid !== false && b.type !== 'rail' && b.maxY - b.minY > .04, inside = (b, x, z) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ;
   const world = {
     ground(x, z, lo, hi) { for (const b of I.near(x, z, x, z)) if (b.maxY >= lo && b.maxY <= hi && solid(b) && inside(b, x, z)) return true; return false; },
@@ -28,6 +28,8 @@ import { GAP, GAP_RUN, planRun, runArc, runClear } from './gap-trick.js?v=202612
       for (const b of bars) { const e = b.direction || [d.x, d.z], across = (x - b.at[0]) * -e[1] + (z - b.at[2]) * e[0], along = (x - b.at[0]) * e[0] + (z - b.at[2]) * e[1]; if (b.at[1] - y > .5 && Math.abs(across) < (b.width || 1.6) / 2 + .6 && Math.hypot(along, b.at[1] - y) < 3.25) return 'bar'; }
       if (R) for (const r of R.STATIONS) if (Math.hypot(x - r.px, z - r.pz) <= R.GRAB.r + .2 && y >= r.parkY - R.GRAB.dyLow - .2 && y <= r.parkY + R.GRAB.dyHigh + .2) return 'rope';
     }
+    // 窓破りダイブ：線がガラスの面を横切る跳びは、押した人だけ（見せ場。走るだけで割れない。flow-vault.js の gimmick と同じ見方）
+    const W = window.SKY_WINDOW_DIVE?.PANE; if (W && Math.abs(d.x) > .1) { const s = (W.x - L.x) / d.x, z = L.z + d.z * s; if (s > 0 && s < D + 2.2 && z > W.minZ - .4 && z < W.maxZ + .4 && Math.max(y0, p.y) < W.maxY && y0 + 1.35 > W.minY) return 'window'; }
     return window.skyFlowVault?.wallRun?.({ from: L, d, land: D, T: a.T, y0, vy: a.vy, y: p.y }) || null;   // ふつうに跳ぶと壁走りに入る壁の横（決め技と同じ見方）
   }
   // 弧の途中（着く点の手前）に、体の前の「よじ登りが届く高さ」の別の縁があるか：エンジンは空中でも前の縁をつかむので、着く床より上の梁に吸われる（設計書 4.4）
@@ -47,9 +49,12 @@ import { GAP, GAP_RUN, planRun, runArc, runClear } from './gap-trick.js?v=202612
   function chaser(p) { for (const q of I.Jt) if (!q.dead && !q.remove && Math.abs(q.pos.y - p.y) < 1.5 && Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < .9) return true; return false; }
   const block = p => (far(p) ? 'far2' : null) || gadget(p) || (ledge(p) ? 'ledge2' : null) || (chaser(p) ? 'landing' : null);
   const limits = () => ({ run: U.sprintSpeed || 6, jumpVel: U.jumpVel || 7.2, body: c.r });
+  // 進む操作をしているか（エンジンの読み方と同じ）：フック・緊急退避で着いた勢いのまま、触っていないのに次の床へ跳び降りていた（12/25）。
+  const pushing = () => { const k = I.keys || {}, q = I.inputState || {}; return !!(k.KeyW || k.KeyS || k.KeyA || k.KeyD || k.ArrowUp || k.ArrowDown) || !!q.on && Math.hypot(q.x || 0, q.y || 0) > .18; };
   // 今の走りから跳べる所（出さないときは { why }）
   function look() {
     if (!c.onGround || c.state !== 'normal' || c.h < 1.5) return { why: 'state' };
+    if (!pushing()) return { why: 'idle' };
     if (window.skyBite?.locked || window.skyAutoDodge?.active || window.skySwing?.active || window.skyRopeSwing?.active?.() || window.skyLedgeHang?.active?.() || window.skyFlowVault?.active) return { why: 'busy' };
     const v = Math.hypot(c.vel.x, c.vel.z), L = limits(); if (!(v >= L.run * GAP_RUN.minRate)) return { why: 'slow' };
     if ((-Math.sin(c.yaw) * c.vel.x - Math.cos(c.yaw) * c.vel.z) / v < .9) return { why: 'side' };   // 体の向きと進む向きがそろっているときだけ
@@ -65,12 +70,12 @@ import { GAP, GAP_RUN, planRun, runArc, runClear } from './gap-trick.js?v=202612
     let p = look(); lastWhy = p.why || null;
     if (p.why) {
       const h = held; held = null;
-      if (h && h.s <= .35 && !SKIP.has(p.why)) return armed = launch(h, dt);   // 踏み切る直前（2〜3 cm 手前）まであった行き先が、境目の上で消えた：その行き先へ跳ぶ
+      if (h && Math.max(h.s, h.s0) <= .35 && !SKIP.has(p.why)) return armed = launch(h, dt);   // 踏み切る直前（2〜3 cm 手前）まであった行き先が、境目の上で消えた：その行き先へ跳ぶ
       if (p.why !== 'far' && !SKIP.has(p.why)) hush = .03; return false;
     }
     held = p;
     const v = Math.hypot(c.vel.x, c.vel.z);
-    armed = p.s > Math.max(GAP_RUN.take, v * dt * 2.5) || launch(p, dt);
+    armed = Math.max(p.s, p.s0) > Math.max(GAP_RUN.take, v * dt * 2.5) || launch(p, dt);   // s0：まっすぐ先の縁。斜めに寄せる跳びでも、本当に縁へ来てから
     return armed;
   }
   function launch(p, dt) {
