@@ -11,7 +11,10 @@ async function steady({ difficulty = 'extreme', query = '', port, page: file = '
     r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body }); });
   // 試行ごとに開き直す：前のランの覚え（経路の確かめ・時計）を持ち越さない
   async function fresh() {
-    await page.reload(); await page.waitForFunction(() => window.__game && window.skySwing && window.skyZombieClimb && window.skyStartReadiness?.ready);
+    // 開き直した瞬間に、前のページの読み込み途中の画像が切れて「Couldn't load texture blob:」が 1 行出る（12/24、GitHub の機械で要求の 10〜20 ms 後）。前のページの分だけ数えない
+    const n = errors.length, gone = page.waitForEvent('framenavigated', f => f === page.mainFrame()), again = page.reload(); await gone;
+    errors.push(...errors.splice(n).filter(e => !/Couldn't load texture blob:/.test(e))); await again;
+    await page.waitForFunction(() => window.__game && window.skySwing && window.skyZombieClimb && window.skyStartReadiness?.ready);
     await page.evaluate(d => { for (const el of document.querySelectorAll('details')) el.open = true; document.querySelector(`[data-difficulty=${d}]`)?.click(); document.querySelector('#bStart')?.click(); }, difficulty);
     await page.waitForFunction(() => __game.mode === 'play');
     // 追手のモデルは後から読み込まれ、種類の割り当て（zombie-types.js）がそれで変わる：全部そろうまで待つ
