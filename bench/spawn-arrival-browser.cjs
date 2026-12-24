@@ -1,24 +1,28 @@
 const {chromium}=require('playwright'),{spawn}=require('node:child_process');
-// Natural respawn -> stationary invulnerable player, both maps, fixed seeds (manual bench, ~5 min).
+// Natural respawn -> stationary invulnerable player, both maps, fixed seeds (~5-10 min).
 // Guard spawns are excluded (they hold position until the player comes near), and so are the opening high-ground zombies, which are
 // checked separately (they come from the central high ground on purpose).
-// Guard spawns are excluded: they hold position until the player comes near. Without the spawn gate (SPAWN_GATE_OFF=1) the
-// same seeds give mean 15.4 s, p90 40.7 s, 11 of 48 over 20 s.
-// Usage: node bench/spawn-arrival-browser.cjs [dir] [port] [tag] [seeds]; ARRIVAL_ASSERT=1 checks the thresholds.
+// The pass lines are those of 2026-11-02 (docs/SPAWN_REACH_2026-11-02.md): for 32 respawns, 8 runs of 4 (nobody is killed). 12/06 (f723fee)
+// retired the second map (canyon) and left 4 runs = 16. 12/24: the temple is the second map, and each map has 8 runs and meets the lines by itself.
+// Without the spawn gate (SPAWN_GATE_OFF=1), 12/24, 8 seeds a map: temple mean 10.7 -> 15.2 s (fails), old town 8.0 -> 8.2 s. From the
+// old town's fixed start of automated browsers the gate hardly matters any more, so do not drop the temple.
+// ?campRush=0 (and the two rules like it): the camping counter (12/07) lifts far chasers off the map and drops them next to a runner who stands
+// for 15 s: a respawn born at 40.2 s was gone at 41.7 s and read as "never arrived". This check is about where respawns are placed.
+// Usage: node bench/spawn-arrival-browser.cjs [dir] [port] [tag] [seeds]; ARRIVAL_ASSERT=0 only measures.
 const path=require('node:path');
-const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'18830',tag=process.argv[4]||'run',seeds=(process.argv[5]||'11,22,33,44').split(',').map(Number);
+const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'18830',tag=process.argv[4]||'run',seeds=(process.argv[5]||'11,22,33,44,55,66,77,88').split(',').map(Number);
 (async()=>{
  const server=spawn('python3',['-m','http.server',port,'--bind','127.0.0.1'],{stdio:'ignore',cwd:dir});await new Promise(r=>setTimeout(r,1200));
- const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const out=[];
- for(const map of (process.env.SPAWN_MAPS||'index.html').split(','))for(const seedBase of seeds){
+ for(const map of (process.env.SPAWN_MAPS||'index.html,temple.html').split(','))for(const seedBase of seeds){
   const ctx=await browser.newContext({viewport:{width:1280,height:720}});await ctx.addInitScript(()=>window.__hold=true);
   await ctx.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0}'}));
   const page=await ctx.newPage();page.setDefaultTimeout(150000);
-  await page.goto(`http://127.0.0.1:${port}/${map}`);await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);
+  await page.goto(`http://127.0.0.1:${port}/${map}?campRush=0&returnRush=0&loopRush=0`);await page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);
   // Seed before the start button: the start position is drawn at click time, so the whole run is reproducible.
-  await page.evaluate(([seedBase,gateOff])=>{let seed=seedBase;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);if(gateOff)window.skySpawnReach={allows:()=>true};},[seedBase,!!process.env.SPAWN_GATE_OFF]);
-  await page.locator('#homeDifficulty [data-difficulty="normal"]').click();await page.locator('#bStart').click();await page.waitForFunction(()=>__game.mode==='play');
+  await page.evaluate(([seedBase,gateOff])=>{let seed=seedBase;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);if(gateOff)window.skySpawnReach={...window.skySpawnReach,allows:()=>true};},[seedBase,!!process.env.SPAWN_GATE_OFF]);
+  await page.locator('#homeDifficulty button[data-difficulty="normal"]').click();await page.locator('#bStart').click();await page.waitForFunction(()=>__game.mode==='play');
   const rows=await page.evaluate(seedBase=>{
    const g=__game,c=g.P;Object.assign(g.S,{autoFire:false,aimAuto:false,sendLog:false});c.life=9999;c.invuln=1e9;
    const track=new Map();let t=0;const TOTAL=120;
@@ -38,12 +42,18 @@ const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'1
   for(const r of rows)out.push({map:map.replace('.html',''),seed:seedBase,...r});
   await ctx.close();
  }
- const ok=out.filter(r=>r.cost0!==null&&r.age>=25&&r.style!=='guard'&&r.style!=='opening'),time=r=>r.reached===null?60:r.reached,ts=ok.map(time).sort((a,b)=>a-b);
- const mean=ts.reduce((a,b)=>a+b,0)/ts.length,p90=ts[Math.floor(ts.length*.9)],slow=ts.filter(x=>x>20).length;
- console.log(`${tag}: judged ${ts.length} | arrival mean ${mean.toFixed(1)}s p90 ${p90.toFixed(1)}s max ${ts.at(-1).toFixed(1)}s | over 20 s: ${slow}`);
- require('fs').writeFileSync(path.join(require('os').tmpdir(),`spawn-arrival-${tag}.json`),JSON.stringify(out));
- const opening=out.filter(r=>r.style==='opening').map(time).sort((a,b)=>a-b);
- if(opening.length)console.log(`${tag}: opening high-ground zombies ${opening.length} | arrival median ${opening[Math.floor(opening.length/2)].toFixed(1)}s max ${opening.at(-1).toFixed(1)}s`);
- if(process.env.ARRIVAL_ASSERT){const assert=require('node:assert/strict');assert.ok(ts.length>=28,'enough respawns judged');assert.ok(mean<=12,'mean arrival <= 12 s (15.4 s without the spawn gate)');assert.ok(p90<=22,'p90 <= 22 s (40.7 s without the gate)');assert.ok(!opening.length||opening.at(-1)<=30,'opening high-ground zombies arrive within 30 s (35.6 s median, up to 68 s, before)');assert.ok(slow<=4,'at most 4 respawns over 20 s (11 without the gate)');}
  await browser.close();server.kill();
+ require('fs').writeFileSync(path.join(require('os').tmpdir(),`spawn-arrival-${tag}.json`),JSON.stringify(out));
+ const assert=require('node:assert/strict'),time=r=>r.reached===null?60:r.reached,results=[...new Set(out.map(r=>r.map))].map(map=>{
+  const rows=out.filter(r=>r.map===map),ts=rows.filter(r=>r.cost0!==null&&r.age>=25&&r.style!=='guard'&&r.style!=='opening').map(time).sort((a,b)=>a-b);
+  const mean=ts.reduce((a,b)=>a+b,0)/ts.length,p90=ts[Math.floor(ts.length*.9)],slow=ts.filter(x=>x>20).length;
+  console.log(`${tag} ${map}: judged ${ts.length} | arrival mean ${mean.toFixed(1)}s p90 ${p90?.toFixed(1)}s max ${ts.at(-1)?.toFixed(1)}s | over 20 s: ${slow}`);
+  const opening=rows.filter(r=>r.style==='opening').map(time).sort((a,b)=>a-b);
+  if(opening.length)console.log(`${tag} ${map}: opening high-ground zombies ${opening.length} | arrival median ${opening[Math.floor(opening.length/2)].toFixed(1)}s max ${opening.at(-1).toFixed(1)}s`);
+  return{map,ts,mean,p90,slow,opening};
+ });
+ if(process.env.ARRIVAL_ASSERT!=='0')for(const {map,ts,mean,p90,slow,opening} of results){
+  assert.ok(ts.length>=28,`${map}: enough respawns judged`);assert.ok(mean<=12,`${map}: mean arrival <= 12 s (15.4 s without the spawn gate)`);assert.ok(p90<=22,`${map}: p90 <= 22 s (40.7 s without the gate)`);
+  assert.ok(!opening.length||opening.at(-1)<=30,`${map}: opening high-ground zombies arrive within 30 s (35.6 s median, up to 68 s, before)`);assert.ok(slow<=4,`${map}: at most 4 respawns over 20 s (11 without the gate)`);
+ }
 })().catch(e=>{console.error(e);process.exit(1)});
