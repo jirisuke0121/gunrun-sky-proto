@@ -1,0 +1,24 @@
+name: FPS extra checks (temporary)
+on:
+  push:
+    branches: ['fps-extra-*']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix: {bench: ["auto-fire-ammo", "bite-shove", "boss-zombie", "controls-guide", "difficulty-unlock", "eave-lights", "edge-pins", "facade-line", "fall-save", "first-three", "first-visit-course", "fixed-camera", "foundation-shadow", "free-hook", "guided-intro-flow", "guided-night", "guided-paused", "gunfx-warm", "hang-next", "hang-walls", "jump-keep", "map-go", "next-after-clear", "night-events-view", "quality-pass", "roof-bowl", "roof-town", "run-feel", "skill-ready", "sniper", "spawn-arrival", "squeeze-pick", "start-upload", "street-line", "temple-ditch", "temple-routes", "temple-water-sfx", "turn-speed", "voice-sfx", "y8-ads", "zombie-footing", "zombie-gaps", "draw-batch", "render-idle", "bar-drop-catch", "blast-assist", "blast-feedback", "character-look", "combo-links", "context-click", "first-person-option", "fixed-input", "flow-links", "grip-pose", "hook-around", "hook-tap-any", "jump-aim", "jump-pad", "landing-mantle", "ledge-hang", "parkour", "rope-assist-flight", "survival-tick"]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - run: node bench/${{ matrix.bench }}-browser.cjs
