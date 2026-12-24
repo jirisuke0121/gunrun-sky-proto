@@ -40,17 +40,19 @@
 .home-map-item small{font-size:11px;padding:1px 6px;border:1px solid #8796a3;border-radius:4px;color:#c9d3db}
 .home-map-item em{font-style:normal;font-size:11px;color:#e8b08e}
 .home-map-item span{flex-basis:100%;padding-right:14px;font-size:12px;color:#aebbc6}
-.home-map-item>span:not(.du-clears){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 /* The flight over each map (2026-12-07): a still (the video's first frame) with the video over it once it plays.
    The height is capped by the list's own frame (cqh), not the window: held upright, the landscape frame is letterboxed.
    206px = everything but the picture (title, two rows of name and button, two lines of text): on a phone under 375px high the
-   picture gives way, so the list still fits without scrolling (2026-12-24; it was cut off by 14-29px at 640x320). */
-.home-map-post{position:relative;display:block;flex:0 0 calc(100% + 14px);aspect-ratio:16/9;max-height:38vh;max-height:clamp(56px,calc(100cqh - 206px),42cqh);margin:0 0 6px -14px;overflow:hidden;background:#0c1320}
+   picture gives way, so the list still fits without scrolling (2026-12-24; it was cut off by 14-29px at 640x320).
+   --post-room: the height the words really leave, measured when the list opens (home-focus.js): the 206px are too few where the font is wider. */
+.home-map-post{position:relative;display:block;flex:0 0 calc(100% + 14px);aspect-ratio:16/9;max-height:38vh;max-height:clamp(56px,var(--post-room,calc(100cqh - 206px)),42cqh);margin:0 0 6px -14px;overflow:hidden;background:#0c1320}
 .home-map-post[hidden]{display:none}
 .home-map-post img,.home-map-post video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;user-select:none;pointer-events:none}
 .home-map-post video{opacity:0;transition:opacity .3s}
 .home-map-post[data-playing=true] video{opacity:1}
 .home-map-close{flex:none;min-height:40px;padding:6px 16px;border:1px solid #657380;border-radius:8px;background:transparent;color:#dbe3e9;font:inherit;cursor:pointer}
+/* A small phone held sideways: the frame around the list gives way before the picture does. */
+@container (max-height:310px){.home-map-card{padding:8px 14px}.home-map-head{margin-bottom:6px}.home-map-close{min-height:36px;padding:4px 14px}}
 .home-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #homeRankingButton,#homeSettings,#homeHero .home-top #homeGuide{min-height:44px;padding:8px 18px;border:1px solid #ffffff40;border-radius:6px;background:#0a0f1670;color:#f6f1e7;font-size:15px;font-weight:700;letter-spacing:.02em;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #homeRankingButton:hover,#homeSettings:hover,#homeHero .home-top #homeGuide:hover{background:#0a0f16b0;border-color:#ffffff80}
