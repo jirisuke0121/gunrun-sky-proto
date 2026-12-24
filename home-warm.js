@@ -18,6 +18,9 @@
 //      the SG/SMG/MG models (fetched 2-7 s into the run), the four town zombies (4 MB of texture each, on their first
 //      spawn), the zombie shaders, the far/near/low bodies, the dog, and the boss's re-tinted copy (a new shader at 1:15).
 //      The gun models are requested here; every zombie model is drawn once, one per tick, into the same covered pixel.
+//   (2026-12-24, docs/DEVICE_FPS_2026-12-24.md) Steps 3-5 build shaders for the lights as they are, and dropping the
+//      shadows rebuilds every one of them. So they wait for the measurement that may drop them (quality-probe.js), and
+//      if the shadows are switched later (that measurement, the settings), they are done again.
 (() => {
   if (new URLSearchParams(location.search).get('homeWarm') === '0') return;
   const TICK = 40, BUDGET = 8;
@@ -28,7 +31,7 @@
   const PRIME = new URLSearchParams(location.search).get('homePrime') === '0' ? [] : ['Unity challenge human', 'Occluded player silhouette'];
   const PRIME_REST = new URLSearchParams(location.search).get('homePrime') !== '0';
   let restQueue = null, gunsAsked = false;
-  const primedModels = new WeakSet();
+  let primedModels = new WeakSet(), builtWith = null, heldSince = 0;
   // A model that arrives after the first pass (a slow phone: the page loads them one after another) is drawn on a later
   // home tick: once a second, look for models not drawn yet.
   let restLookedAt = 0;
@@ -44,9 +47,13 @@
     const game = window.__game, internals = window.__skyInternals;
     return [[game?.debug?.scene, game?.debug?.camera], [internals?.fo, internals?.za]].filter(([s, c]) => s && c);
   }
+  // 2026-12-24: the knife of the first-person hands hangs on no scene until a run starts (index.html nM), so the walks
+  // over the scenes missed it: its shader was built and its picture uploaded in the run, the first time the view came
+  // close to a wall.
+  const handKnife = () => { const knife = window.__skyInternals?.uh; return knife && !knife.parent ? knife : null; };
   function scan(renderer) {
     const found = new Set();
-    for (const [scene] of scenes()) scene.traverse(o => {
+    for (const scene of [...scenes().map(([scene]) => scene), handKnife()].filter(Boolean)) scene.traverse(o => {
       for (const m of materialsOf(o)) for (const key in m) if (pending(renderer, m[key])) found.add(m[key]);
     });
     queue = [...found];
@@ -150,6 +157,13 @@
       // 120〜180 ms かかっていた。docs/DEAD_ENDS_2026-12-08.md 12-5）。
       if (stats.supplies && !stats.stalker && window.skyChallenge?.value?.('stalkerOn', true))
         stats.stalker = window.skyZombieRouting?.warmBody?.({ r: .42, h: 2.4 }, budget) !== false;
+      const shadows = renderer.shadowMap.enabled;
+      if (builtWith !== null && builtWith !== shadows) {
+        builtWith = null; compiledFor = -1; restQueue = null; primedModels = new WeakSet(); stats.primed = stats.rest = false; stats.again = (stats.again || 0) + 1;
+        if (restSteps.since) restSteps.since = begin - 8000;   // the models have arrived: no second wait
+      }
+      const probe = window.skyQualityProbe?.state;
+      if (stats.supplies && builtWith === null && (probe === 'wait' || probe === 'busy') && window.skyRenderQuality?.probeWanted && begin - (heldSince ||= begin) < 6000) return;
       if (performance.now() - begin < budget / 2) {
         if (!queue.length && begin - scannedAt > 2000) { scannedAt = begin; scan(renderer); }
         // One texture per tick: an upload decodes the image, which can take tens of milliseconds on a phone.
@@ -157,7 +171,9 @@
         if (texture && pending(renderer, texture)) { renderer.initTexture(texture); stats.textures++; uploadedSinceCompile++; }
         else if (!queue.length && (uploadedSinceCompile || compiledFor < 0)) {
           // Shaders for every material in the scene, hidden ones included (three r160 compile), with the scene's lights.
+          builtWith = shadows;
           for (const [scene, camera] of scenes()) renderer.compile(scene, camera);
+          if (handKnife()) renderer.compile(handKnife(), window.__skyInternals.za, window.__skyInternals.fo);
           compiledFor = stats.textures; uploadedSinceCompile = 0; stats.compiles++;
         } else if (!queue.length && !stats.primed) stats.primed = prime(renderer);
         else if (!queue.length && PRIME_REST && stats.rest && begin - restLookedAt > 1000) {
@@ -166,7 +182,8 @@
         }
         else if (!queue.length && PRIME_REST && !stats.rest) {
           // The guns first: their textures arrive into the scene and the scan above uploads them on later ticks.
-          if (!gunsAsked) { gunsAsked = true; for (const key of ['sg', 'smg', 'mg']) window.__skyEnsureWeaponDetail?.(key); }
+          // 2026-12-24: and the knife of the third-person view (human-view.js), which was fetched, uploaded and compiled at its first stab.
+          if (!gunsAsked) { gunsAsked = true; for (const key of ['sg', 'smg', 'mg']) window.__skyEnsureWeaponDetail?.(key); window.skyHumanView?.loadKnife?.(); }
           if (!restQueue) restQueue = restSteps();
           if (restQueue) {
             const step = restQueue.shift(), began = performance.now();

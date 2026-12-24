@@ -70,6 +70,13 @@ Y8 で公開中なのは 12/11 ごろの版。12/21〜23 の対策（GPU の名�
 
 遊んだ後に 1 段下げる処理（`lower`）も直した：「軽め → 軽量」は画素を減らすだけなので、1 コマの待ち（間隔 − 自前の計算）が 35% より多かったランの後だけ。スマホ・iPad にも、同じ条件でこの段を足した。
 
+**影を消すと決めた後の引っかかり**：影の有無が変わると、シェーダー（描画の部品）が全部組み直しになる。
+
+- ホームの下準備（`home-warm.js`。追手・銃・大物を先に 1 回描いて、組み立てを済ませる）は、測定が終わるまでシェーダーの段を待つ。後から影の設定が変わったら（設定の画面も）、最初からやり直す。
+- **前からあった穴**：影を消したとき、場面にまだ出ていない追手の元の模型には「組み直し」の印が届かず、12/22 の「重ければ次のプレイから下げる」の後も、追手だけ影を調べる計算が残っていた。材質が自分で気づく形にした（`three-core.js` の `skyShadows`）。太陽の `castShadow` は外さない：夜明けの仕組みが、影を落とす光を太陽として探している。
+- ついでに、手のナイフ 2 つ（三人称の爆破ジャンプ・壁ぎわの一人称）も先に用意する。前は、走り出して 10 秒前後の最初の一振りで読み込み・組み立てをしていた。
+- 確かめ：影を消すと決めた PC・後から画質を替えた PC で、走り出して 1 秒より後に作られたシェーダーは 0（`bench/quality-probe-browser.cjs` の (6)）。
+
 記録：プレイ記録の `diagnostics.perf.quality`（`log.base`＝[送り出し, 描き終わりまで] ms・`small`・`plain`・`plainSmall`・`n`＝測った回数・`from` → `to`・`pixels`・`was` → `ms`＝見込み）。集める情報の種類は増えない（画質設定・フレームレートの統計。`privacy.html` のまま）。
 
 `?probe=0` で測らない・`?autoQuality=1` で自動操作のブラウザでも測る。
@@ -132,6 +139,7 @@ FROM runs WHERE received_at>:公開した時刻 AND json_extract(json,'$.diagnos
 
 ## 7. 回した検査（12/24）
 
+- `parkour-flow`（Running browser checks）は 3 回に 1 回ほど落ちる：変更前の `main` でも同じ乱数・同じ条件で落ちる（追手が降りた高さ 2.77 m、合格線 2.8 m）。
 - 単体 117 本：合格。足したブラウザ検査 5 本と `first-three`：合格。
 - ふだんの自動検査（58 本のワークフロー）：変更前から落ちている 2 本（`Home first paint`＝スペイン語のホームが縦に収まらない・`Player skills`）のほかは合格。`Night events`・`Rope swing`・`Real-device performance trace` は 1 回ずつ落ちて、回し直しで合格（告知どおりの割合が合格線の 1 本下・1.5 秒に 1 コマも描けなかった・検査用のサーバーが接続を切った。同じ落ち方は `main` にもある）。
 - どのワークフローにも入っていない 63 本：変更あり・なしの両方で回し、落ちた物は同じ（17 本。理由も同じ）：`auto-fire-ammo`・`controls-guide`・`fixed-camera`・`jump-keep`・`night-events-view`・`guided-intro-flow`・`first-visit-course`・`hang-next`・`gunfx-warm`・`guided-paused`・`hang-walls`・`run-feel`・`spawn-arrival`・`sniper`・`zombie-gaps`・`blast-feedback`・`fixed-input`。**検査が古いのか、ゲームが壊れているのかは、まだ分けていない**（`jump-keep` は「町の外へ落ちた」、`hang-walls` は取っ手の辺が 8 本のうち 6 本）。

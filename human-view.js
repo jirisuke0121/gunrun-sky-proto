@@ -1292,7 +1292,7 @@ function createDecoyAvatar(color = 0xff68e2) {
     dispose() { root.removeFromParent(); material?.dispose(); }
   };
 }
-window.skyHumanView = { update, select, getMuzzleWorld, prepareShot, createDecoyAvatar,
+window.skyHumanView = { loadKnife: blastKnifeModel, update, select, getMuzzleWorld, prepareShot, createDecoyAvatar,
   // A scripted shot (blast jump): same shoot pose and muzzle flash as a real round.
   noteShot() { shotTime = 0; },
   createReplayAvatar: () => createDecoyAvatar(null),

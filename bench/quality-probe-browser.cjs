@@ -5,6 +5,7 @@
 //   (4) 選んだ後のランは、その細かさで描かれる・記録（diagnostics.perf.quality）に測った値が載る
 //   (5) 決まった速さの端末のまね（描画は数えるだけ・測る間の時計は命令と画素の数だけで進む）：影で詰まる PC＝影を消す・CPU で詰まるスマホと PC・速い PC＝何も変えない・
 //       1 回だけ割り込みで遅く出た端末＝もう 1 回測って、変えない
+//   (6) 影を消すと決めた後の下準備（home-warm.js）は影なしのシェーダーで済む：走り出して 1 秒より後に、新しいシェーダーを作らない（ハード 25 秒）。ホームで後から画質を替えても、下準備をやり直す
 //   この環境の GPU はソフトウェア描画なので、(1) のスマホは「画素で詰まる遅い端末」になる。決め方の場合分けは bench/quality-probe.test.cjs。
 //   node bench/quality-probe-browser.cjs
 const assert = require('node:assert/strict'); const { serve, launch, quiet } = require('../tools/entry/browser.cjs');
@@ -18,6 +19,7 @@ const emulate = s => {
   const real = performance.now.bind(performance), busy = () => window.skyQualityProbe?.state === 'busy'; let frozen = 0, add = 0, last = 0, draws = 0, spike = s.spike || 0;
   performance.now = () => { let v; if (busy()) { frozen ||= real(); v = frozen + add; } else { frozen = add = 0; v = real(); } return last = Math.max(last, v); };
   for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) P[k] = function () { if (busy()) { draws++; add += s.cpu; } };
+  const link = P.linkProgram; window.__links = 0; P.linkProgram = function (p) { window.__links++; return link.call(this, p); };
   P.readPixels = function () {
     if (!busy()) return; const { scene, renderer } = __game.debug; let lit = false; if (renderer.shadowMap.enabled) scene.traverse(n => { lit ||= n.receiveShadow; });
     const gpu = 1 + draws * s.draw + this.drawingBufferWidth * this.drawingBufferHeight / 1e6 * s.mp * (lit ? 1 + s.shade : 1), sent = draws * s.cpu; add += .5 + Math.max(0, gpu - sent);
@@ -64,6 +66,14 @@ const emulate = s => {
       if (name === '塗りで詰まるスマホ') assert.ok(s.ratio >= 1 && s.ratio < 1.5, s.ratio);
       // 借りた物は戻っている：影を受ける印・影の設定・カメラ
       const back = await c.page.evaluate(() => { let lit = 0; __game.debug.scene.traverse(n => { if (n.receiveShadow) lit++; }); return { lit, auto: __game.debug.renderer.shadowMap.autoUpdate }; }); assert.ok(back.lit > 100, back.lit); assert.deepEqual(c.errors, []); await c.context.close();
+    }
+    // (6)
+    const warmed = (page, again) => page.waitForFunction(again => { const s = skyHomeWarm.stats; return s.rest && s.primed && (s.again || 0) >= again && skyQualityProbe.state === 'done'; }, again, { timeout: 120000 });
+    const built = page => page.evaluate(() => { const g = __game, late = []; window.__hold = true; const sel = document.getElementById('challengeDifficulty'); sel.value = 'hard'; sel.dispatchEvent(new Event('change', { bubbles: true })); g.startGame(); let last = window.__links; const start = last;
+      for (let i = 0; i < 60 * 25; i++) { g.P.invuln = 1e9; if (i % 3 === 0) g.frameOnce(1 / 60); else g.advance(1 / 60); if (window.__links > last && g.GAME.t > 1) late.push([+g.GAME.t.toFixed(1), window.__links - last, g.debug.renderer.info.programs.at(-1)?.name]); last = window.__links; } return { late, start: last - start, shadows: g.debug.renderer.shadowMap.enabled, errors: skyHomeWarm.stats.errors }; });
+    for (const [name, arg, change, shadows] of [['影を消すと決めた PC', { cpu: .012, draw: .06, mp: 14, shade: .5 }, null, false], ['下準備の後で画質を替えた PC', { cpu: .004, draw: .004, mp: 1, shade: .2 }, 'light', false]]) {
+      const c = await open(desktop, { init: emulate, arg }); await warmed(c.page, 0); if (change) { await c.page.evaluate(id => skyRenderQuality.select(id), change); await warmed(c.page, 1); } await c.page.waitForTimeout(2500);
+      const r = await built(c.page); console.log(name, JSON.stringify(r), await c.page.evaluate(() => JSON.stringify(skyHomeWarm.stats))); assert.equal(r.shadows, shadows); assert.deepEqual(r.late, [], name + '：ランの途中で新しいシェーダーを作った [秒, 数, 名前]'); assert.equal(r.errors, 0); assert.deepEqual(c.errors, []); await c.context.close();
     }
     for (const [name, options] of [['本人が選んだ', { storage: { 'gunrun-render-quality-v1': 'high' } }], ['遊んで下げてある', { storage: { 'gunrun-render-auto-v1': 'light' } }], ['?probe=0', { query: '&autoQuality=1&probe=0' }], ['自動操作のブラウザ', { query: '' }]]) {
       const c = await open(phone, options); await c.page.waitForTimeout(6000); const s = await state(c.page); console.log(name, s.probe, s.mode, s.ratio); assert.ok(['kept', 'off', 'wait'].includes(s.probe)); assert.equal(s.saved, null); assert.equal(await c.page.evaluate(() => skyQualityProbe.ms), 0); await c.context.close();
