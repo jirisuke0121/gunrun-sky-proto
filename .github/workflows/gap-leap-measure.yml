@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 12
+      max-parallel: 18
       matrix: {line: '${{ fromJson(needs.plan.outputs.lines) }}'}
     steps:
       - uses: actions/checkout@v4
