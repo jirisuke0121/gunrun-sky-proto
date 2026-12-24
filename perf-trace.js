@@ -175,5 +175,11 @@
     return { schema: run.schema, timerMs: timerResolution(), buckets, worst, truncated: run.truncated };
   }
 
-  window.skyPerfTrace = { on: true, t, add, frame, reset, snapshot, context: null, zombie };
+  // 12/24: this run's mean interval and callback time (ms), for the step-down after a run (render-quality.js lower).
+  function averages() {
+    let n = 0, iv = 0, cpu = 0; for (const b of run?.buckets || []) { n += b.n; iv += b.iv; cpu += b.cpu; }
+    return n ? { n, iv: iv / n, cpu: cpu / n } : null;
+  }
+
+  window.skyPerfTrace = { on: true, t, add, frame, reset, snapshot, averages, context: null, zombie };
 })();

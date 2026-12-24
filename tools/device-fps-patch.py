@@ -3,7 +3,7 @@
 import pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 V = '20261224-fps-v1'
-FILES = {'index.html': ['three-core.js', 'wind-fx.js', 'slope-slide.js', 'zombie-hang.js', 'human-view.js', 'enhancements.js', 'guided-intro.js'], 'canyon.html': ['three-core.js', 'wind-fx.js', 'slope-slide.js', 'human-view.js', 'enhancements.js', 'guided-intro.js']}
+FILES = {'index.html': ['three-core.js', 'render-quality.js', 'perf-trace.js', 'foundation-runtime.js', 'wind-fx.js', 'slope-slide.js', 'zombie-hang.js', 'human-view.js', 'enhancements.js', 'guided-intro.js'], 'canyon.html': ['three-core.js', 'render-quality.js', 'perf-trace.js', 'foundation-runtime.js', 'wind-fx.js', 'slope-slide.js', 'human-view.js', 'enhancements.js', 'guided-intro.js']}
 def once(text, old, new, name):
     if new in text: return text
     assert text.count(old) == 1, (name, old[:60], text.count(old)); return text.replace(old, new)
@@ -33,6 +33,10 @@ for name in ('index.html', 'canyon.html'):
     if 'zombie-pose.js' in text: text = re.sub(r'<script src="\./zombie-pose\.js\?v=[^"]+"></script>', tag, text)
     else:
         at = re.search(r'<script src="\./perf-trace\.js\?v=[^"]+"></script>', text); assert at, name; text = text[:at.end()] + tag + text[at.end():]
+    tag = f'<script src="./quality-probe.js?v={V}"></script>'   # 画質の部品のすぐ後
+    if 'quality-probe.js' in text: text = re.sub(r'<script src="\./quality-probe\.js\?v=[^"]+"></script>', tag, text)
+    else:
+        at = re.search(r'<script src="\./render-quality\.js\?v=[^"]+"></script>', text); assert at, name; text = text[:at.end()] + tag + text[at.end():]
     # 3) 直したファイルの読み直し
     for file in FILES[name]: text = version(text, file, name)
     path.write_text(text); print(name, 'ok')

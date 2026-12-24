@@ -1,0 +1,34 @@
+name: Device fps measure
+# 最初のプレイの前の測定（quality-probe.js）の見込みを、本物の GPU（Mac の Metal）で実際に走った 1 コマの時間と比べる（docs/DEVICE_FPS_2026-12-24.md）。
+# device-fps-* のブランチへ push したとき・手で動かしたときだけ。結果は記録・ランキングに送らない。
+on:
+  push:
+    branches: ['device-fps-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: device-fps-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  measure:
+    runs-on: macos-15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {map: index.html, cases: 'pc-small:1,pc-small:4,pc-mid:1,pc-full:1,pc-4k:1'}
+          - {map: index.html, cases: 'pc-full:4,pc-full:6,android:1,android:4,android:6'}
+          - {map: temple.html, cases: 'pc-mid:1,pc-full:4,android:1,android:4'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+      - name: Measure
+        env: {CASES: '${{ matrix.cases }}', MAP: '${{ matrix.map }}', PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}
+        run: |
+          sysctl -n machdep.cpu.brand_string hw.ncpu
+          node tools/device-fps/real-gpu.cjs

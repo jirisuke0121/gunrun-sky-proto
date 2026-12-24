@@ -70,7 +70,7 @@ function finishRound(reason) {
     else if (value.monitor.evaluated) markQualityChecked();
   }
   quality?.finishRound();
-  if (stepDown) quality.lower();
+  if (stepDown) quality.lower(window.skyPerfTrace?.averages?.());
 }
 function markQualityChecked() {
   qualityChecked = true;

@@ -27,7 +27,13 @@
   // iPhone は対象外（実機の測定で解像度は効かなかった。docs/PERF_HANDOFF_2026-11-21.md）。
   const AUTO = 'gunrun-render-auto-v1';
   const flag = (() => { try { return new URLSearchParams(location.search).get('autoQuality'); } catch { return null; } })();
-  const autoOn = () => !chosen && flag !== '0' && (flag === '1' || navigator.webdriver !== true) && !/iPhone|iPod/.test(navigator.userAgent || '');
+  const free = () => !chosen && flag !== '0' && (flag === '1' || navigator.webdriver !== true);
+  const autoOn = () => free() && !/iPhone|iPod/.test(navigator.userAgent || '');
+  // 12/24（docs/DEVICE_FPS_2026-12-24.md）：最初のプレイの前に、ホームの裏で実際の町を数コマ描いて測った結果（quality-probe.js）。影を使うか（mode）と、
+  // 使ってよい画素の数（pixels。0＝上限なし）。窓の大きさが変わっても同じ画素数に収まる。GPU の名前で決めた初期設定より下げるだけ・上げない。
+  // 名前が隠れるブラウザ・表に無い GPU・Android・iPhone でも効く。解像度を下げても速くならない端末では、下げない（測って分かる）。
+  const PROBE = 'gunrun-render-probe-v1', PROBE_DAYS = 14, RANK = { high: 0, phone: 0, light: 1, balanced: 1, performance: 2, minimum: 3 };
+  let budget = 0, probed = null;
   // Y8 の実プレイ（12/19〜21、最高設定の平均コマ/秒）：Intel HD 23・UHD 34・Iris 36・Vega 43（55 を超えた人 0）／AMD Radeon Graphics 47・NVIDIA GTX 66。
   function gpuDefault(name) {
     if (ipad) return 'light';
@@ -42,9 +48,14 @@
     return 'high';
   }
   const LOWER = { high: 'light', light: 'performance' };
-  function lower() {
+  // run：そのランの 1 コマの平均（iv＝間隔・cpu＝そのうち自前の計算。ms）。「軽め → 軽量」は画素を減らすだけなので、自前の計算が大半だった端末では
+  // ぼやけるだけで速くならない（Y8 の PC では、画素が 3 倍の全画面でも遅くなっていない人がほとんど）＝下げない。描画待ちが 3 割 5 分より多いときだけ下げる。
+  // スマホ・iPad の「軽め → 軽量」も、待ちが多いと分かったときだけ。
+  const pixelBound = run => run?.iv > 0 && (run.iv - run.cpu) / run.iv > .35;
+  function lower(run = null) {
     if (!autoOn()) return false;
-    const next = touchFirst ? (selected === 'phone' ? 'light' : null) : LOWER[selected];
+    let next = touchFirst && selected === 'phone' ? 'light' : LOWER[selected];
+    if (selected === 'light' && (run?.iv > 0 || touchFirst) && !pixelBound(run)) next = null;
     if (!next) return false;
     selected = next; revision++;
     try { localStorage.setItem(AUTO, selected); } catch {}
@@ -53,7 +64,19 @@
     if (typeof setTimeout === 'function') setTimeout(() => { if (!active) apply(); }, 1500);
     return true;
   }
+  const stored = () => { try { const r = JSON.parse(localStorage.getItem(PROBE)); return r?.v === 1 && Object.hasOwn(presets, r.mode) && Number.isFinite(r.pixels) && Date.now() - r.at < PROBE_DAYS * 864e5 ? r : null; } catch { return null; } };
+  // 測った結果を受け取る（quality-probe.js）。プレイ中は変えない。
+  function tune(result) {
+    if (!free() || active || !Object.hasOwn(presets, result?.mode)) return false;
+    const mode = RANK[result.mode] > RANK[selected] ? result.mode : selected, changed = mode !== selected;
+    budget = Math.max(0, Math.round(result.pixels) || 0); selected = mode; probed = { v: 1, at: Date.now(), mode, pixels: budget };
+    try { localStorage.setItem(PROBE, JSON.stringify(probed)); } catch {}
+    if (changed) revision++;
+    apply(); document.dispatchEvent(new CustomEvent('sky-render-quality-change'));
+    return true;
+  }
   function chooseByDevice() {
+    if (free()) { probed = stored(); budget = probed?.pixels || 0; }
     if (!autoOn()) return;
     let kept = null; try { kept = localStorage.getItem(AUTO); } catch {}
     try {
@@ -61,14 +84,16 @@
       deviceDefault = gpuDefault(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
     } catch {}
     selected = Object.hasOwn(presets, kept) ? kept : deviceDefault;
+    if (probed && RANK[probed.mode] > RANK[selected]) selected = probed.mode;
   }
   const nativeRatio = () => Math.min(2, devicePixelRatio || 1);
   const nativeScaled = id => presets[id].cap === Infinity; // 高精細と同じ「端末の倍率×従来の描画設定」
   const limit = id => {
     // 自動で「軽量」にした PC は 960×540 相当まで（0.75 倍だけだと、フル HD では「軽め」より画素が多くなる）。本人が選んだ「軽量」は 0.75 倍のまま。
     const pixels = presets[id].pixels || (id === 'performance' && autoOn() ? 960 * 540 : 0);
-    if (!pixels) return Infinity;
-    return touchFirst ? 1 : Math.max(.5, Math.sqrt(pixels / Math.max(1, innerWidth * innerHeight)));
+    const within = n => Math.sqrt(n / Math.max(1, innerWidth * innerHeight)), measured = budget && !chosen ? Math.max(touchFirst ? .75 : .5, within(budget)) : Infinity;
+    if (!pixels) return measured;
+    return Math.min(measured, touchFirst ? 1 : Math.max(.5, within(pixels)));
   };
   const nextRatio = (scale = 1, native = nativeRatio()) => nativeScaled(selected)
     ? Math.min(limit(selected), Math.max(.25, native * (Number.isFinite(scale) ? scale : 1))) : Math.min(limit(selected), presets[selected].cap);
@@ -131,7 +156,10 @@
     box.append(label, selectElement, note); return box;
   }
   window.skyRenderQuality = {
-    presets, pixelRatio, apply, select, lower, gpuDefault,
+    presets, pixelRatio, apply, select, lower, tune, gpuDefault,
+    // quality-probe.js が見る：測ってよいか・もう測ってあるか（前の訪問の結果か、遊んで下げた結果がある）
+    get probeWanted() { let kept = null; try { kept = localStorage.getItem(AUTO); } catch {} return free() && !active && !probed && !Object.hasOwn(presets, kept); },
+    get probed() { return probed; }, get budget() { return budget; }, get touch() { return touchFirst; },
     get deviceDefault() { return deviceDefault; }, get automatic() { return autoOn(); },
     get mode() { return selected; },
     get revision() { return revision; },
@@ -157,7 +185,7 @@
       document.head.append(style);
       document.getElementById('challengeDifficulty')?.closest('.challenge-select')?.before(control('homeRenderQuality', '描画品質'));
       document.getElementById('setGrid')?.before(control('settingsRenderQuality', '描画品質（設定）'));
-      document.getElementById('bReset')?.addEventListener('click', () => { select(deviceDefault); chosen = false; try { localStorage.removeItem(storage); localStorage.removeItem(AUTO); } catch {} window.skyFoundation?.resetQualityCheck(); });
+      document.getElementById('bReset')?.addEventListener('click', () => { select(deviceDefault); chosen = false; budget = 0; probed = null; try { localStorage.removeItem(storage); localStorage.removeItem(AUTO); localStorage.removeItem(PROBE); } catch {} window.skyFoundation?.resetQualityCheck(); });
       apply(); sync();
     },
   };
