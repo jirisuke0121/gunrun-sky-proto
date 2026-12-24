@@ -15,7 +15,7 @@ node tools/gap/gadgets.cjs town    #    仕掛けと場所の名前（図に使�
 node tools/gap/sim.cjs town        # 2) 場所ごとに、入力を変えて走らせる（いちばん長い）          out/sim-town.json
 node tools/gap/recheck.cjs town    # 3) 「深く落ちた」走りを、踏み切った所からの落差で見直す       out/recheck-town.json
 node tools/gap/chains.cjs town     # 4) 前を押すだけで続く区間                                 out/chains-town.json
-node tools/gap/walk.cjs town 60    # 5) 押さない人の模型（20 秒 × 60 回 × 7 設定）               out/walk-town.json
+node tools/gap/walk.cjs town 60    # 5) 押さない人の模型（20 秒 × 60 回 × 7 設定。戻り・輪の先回りも切って開く）  out/walk-town.json
 node tools/gap/zcheck.cjs town     # 6) 追手も渡れるか（道のり）                               out/zcheck-town.json
 node tools/gap/brake.cjs town      # 7) 行き先が直前で消えても、縁で止まれるか                   out/brake-town.json
 SAVE=trick QUERY='&gapTrick=1' ONLY=lip,e1 node tools/gap/sim.cjs town   # 8) 本物の決め技で、手で押す 2 通り（設計書 4.12）  out/trick-town.json
@@ -50,7 +50,7 @@ python3 tools/gap/doc.py           # 設計書（数字を入れ直す）       
 ```
 python3 tools/gap/base.py unpack /tmp/gap-base        # 12/24 の結果（data/base-2026-12-24/）を広げる
 python3 tools/gap/compare.py /tmp/gap-base             # それと out/ を、場所ごと・入力ごとに比べる（違った走り・仕分けが変わった場所）。違いがあれば終了コード 1
-python3 tools/gap/compare.py /tmp/a /tmp/b             # 2 つのフォルダを比べる。RAW=1 で recheck の見直しを入れない・LIST=100 で書き出す件数
+python3 tools/gap/compare.py /tmp/a /tmp/b             # 2 つのフォルダを比べる。RAW=1 で recheck の見直しを入れない（recheck が片方に無い時は自動）・LIST=100 で書き出す件数
 ```
 
 足場・仕掛け・跳び方を変えた後は、`sites.cjs` → `sim.cjs` → `recheck.cjs` を回して `compare.py`：**違った走りは、全部が変更のせい**（測るたびの揺れは無い）。1 件ずつ理由を言えること。
@@ -83,6 +83,7 @@ G＝走るだけで渡る／B＝走るだけで降りる（どちらも `r0` で
 
 ## 12/24 の結果（`data/`）
 
+- 版：`sim` などは main `06f9f39`（`0ad2df2`・`fc6e17d` でも、10 か所に 1 つの抜き取りで同じ）。`trick` は `fc6e17d`（`?gapTrick=1`）。
 - `base-2026-12-24/*.json.gz`：測ったままの結果（`sites`・`gadgets`・`sim`・`recheck`・`chains`・`walk`・`zcheck`・`brake`・`trick`・`falls`・`jumps`）。`base.py unpack <フォルダ>` で広げると、`OUT=<フォルダ> python3 tools/gap/stats.py` から先（集計・ページ・設計書）を、ブラウザなしで作り直せる。
 - `stats-2026-12-24.json`：集計（設計書の数字の元）。
 - `sites-<マップ>-2026-12-24.csv`：場所の一覧。縁の位置・向き・幅・高さの差・仕分け・入力ごとの結果。`r0_*` は、案 B がまっすぐ入った時に決めた向き（寄せた角度）と着く点。`zombie_path` は追手の道のり。
