@@ -4,7 +4,7 @@
 //   3. 操作設定の「自動で跳び移る」（既定は入。端末に覚える）。
 // どちらも白〜水色：黄・橙は目印、赤はかわしの合図。スイッチが切（既定）のページでは何もしない。
 (() => {
-  const V = window.SKY_VAULT; if (!V?.auto && !V?.gap || window.skyGapShow) return;
+  const V = window.SKY_VAULT; if (!V?.auto || window.skyGapShow) return;
   const I = window.__skyInternals, { c } = I, on = new URLSearchParams(location.search).get('gapShow') !== '0';
   const SHOW = Object.freeze({ half: .85, cells: 10, thick: .16, wall: .55, up: .045, near: 2.8, rise: .07, fade: .22, land: .95, take: .8 });
   const MAX = SHOW.cells * 12 * 2, stats = { landed: 0, ready: 0 };

@@ -1,6 +1,6 @@
 # 乗り越えの技（2026-12-24、docs/FLOW_VAULT_2026-12-24.md）を index.html と canyon.html に当てる。何度当てても同じ。temple.html は make-page.cjs で作り直す。
 import re
-V = '20261224-gap-v6'
+V = '20261224-gap-on2'
 CHANGED = ['foundation-runtime', 'i18n-en-extra', 'i18n', 'tip-usage', 'tips-demos', 'entry-flow', 'controls-guide', 'enhancements', 'practice-world', 'guided-intro', 'home-focus', 'skill-tree-core', 'skill-tree', 'human-view']
 for path in ['index.html', 'canyon.html']:
     s = open(path, encoding='utf8').read(); before = s

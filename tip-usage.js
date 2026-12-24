@@ -6,8 +6,9 @@
   const ORDER = ['dodge', 'hook', 'items', 'wallrun', 'blast', 'jumpgun', 'zip', 'rope', 'bar', 'hang'];   // tips-demos.js と同じ順
   // Per-run stat counters (game stats) that mean "the player did this move".
   // parries・ledgeGrabs は afterRun が足す（かわし＝parry.js、ぶら下がり＝ledge-hang.js の数）。
-  const SOURCES = { dodge: ['parries'], leap: ['leaps'], hook: ['hooks'], wallrun: ['wallruns'], rope: ['ropeSwings'], zip: ['zips'], blast: ['blastLaunches'], jumpgun: ['jumpGunLaunches'], bar: ['barGrabs'], hang: ['ledgeGrabs'], items: ['decoys', 'rescues', 'flashbangs'] };
+  const SOURCES = { dodge: ['parries'], leap: ['leaps'], gap: ['gapTricks'], hook: ['hooks'], wallrun: ['wallruns'], rope: ['ropeSwings'], zip: ['zips'], blast: ['blastLaunches'], jumpgun: ['jumpGunLaunches'], bar: ['barGrabs'], hang: ['ledgeGrabs'], items: ['decoys', 'rescues', 'flashbangs'] };
   if (globalThis.SKY_VAULT?.on) ORDER.splice(1, 0, 'leap');   // 12/24 止まらず越える（flow-vault.js。スイッチは vault-switch.js）
+  if (globalThis.SKY_VAULT?.gap) ORDER.splice(2, 0, 'gap');    // 12/24 決め技で跳び移る（gap-trick.js）
   const MAX_SHOWN = 2, SHOW_AFTER_RUNS = 2;
 
   function createTipUsage(storage, order = ORDER) {

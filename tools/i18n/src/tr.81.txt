@@ -1,0 +1,7 @@
+1319 Boşluğu akrobatik atlayışla geç
+1320 Çatının kenarına doğru koşmaya devam et
+1321 Düğme yanınca Zıpla'ya dokun
+1322 Kenarın hemen önünde zıpla. Kenarda durursan çıkmaz
+1323 Akrobatik atlayışla geç. O sırada ısırılmazsın
+1324 Basamağın ya da kenarın hemen önünde bas, akrobatik hareketle geç
+1325 Koşarken kenarın hemen önünde zıpla, akrobatik atlayışla geç. O sırada ısırılmazsın

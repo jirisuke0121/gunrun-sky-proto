@@ -1,6 +1,6 @@
 // 跳び移りの決め技（2026-12-24、docs/GAP_TRICK_2026-12-24.md）。本人「自動ジャンプだとただのジャンプだけど、決め技だとその間無敵＋ちょっと早いとかがいい」。
 // 縁の手前で押すと、隙間の形に合わせて出る 4 つの技。ここは決まり（動き・時間割・飛ぶ線）だけで、人を動かすのは flow-vault.js（乗り越えの技と同じ口）、体の形は human-dodge.js、描くのは human-view.js。
-// スイッチは vault-switch.js の gap（`?gapTrick=1`。今は既定で切）。**STEP 1：動きと絵だけ。まだ押しても出ない**（出る条件は STEP 2）。
+// スイッチは vault-switch.js の gap（12/24 夜から既定。`?gapTrick=0` で前）。押すと出る所は flow-vault.js の lookGap。
 //   tuck … ① 低い前宙：抱え込んで 1 回転して、足から着いてそのまま走る（12/24 本人「C がいい」。前の①＝大股 stride は、宙の時間が minT より短くて回り切れない隙間にだけ残す）／dive … ② 飛び込み前転：頭から飛んで転がる／precision … ③ プレシジョン：両足でピタッと着く（細い足場）／flip … ④ 前宙で降りる（段差）
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2, HIP = .92;   // HIP：立っているときの腰の高さ（human-view.js の回りの軸と同じ）

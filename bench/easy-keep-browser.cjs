@@ -25,7 +25,8 @@ const RUN = ({ N, hold, level }) => { const g = __game, I = __skyInternals, c = 
     if (fell) out.fell++; else if (how !== 'floor') out.grabbed++; out.rows.push({ key: [n.x, n.y, n.z, +yaw.toFixed(2)].join(' '), fell, how, at }); }
   keys(); out.help = { ...skyEasyHelp.stats }; return out; };
 (async () => {
-  const run = async (query, port, level, holds) => { const g = await open({ page: PAGE, port, query: '&fallSave=0' + query, difficulty: level }); try { const res = {}; for (const hold of holds) res[hold || 'none'] = await g.page.evaluate(RUN, { N, hold, level }); return res; } finally { await g.close(); } };
+  // gapTrick=0：見るのは「ふつうのジャンプ」。決め技（12/24 夜から既定）が出た回は数えられず、残りの場所が入れ替わって割合がずれる（変わった跳びは、どれも決め技の出ない跳びだった）
+  const run = async (query, port, level, holds) => { const g = await open({ page: PAGE, port, query: '&fallSave=0&gapTrick=0' + query, difficulty: level }); try { const res = {}; for (const hold of holds) res[hold || 'none'] = await g.page.evaluate(RUN, { N, hold, level }); return res; } finally { await g.close(); } };
   const holds = ['KeyW', '', 'KeyA'], a = await run('&help=0', PORT, 'easy', holds), b = await run('', PORT + 1, 'easy', holds); let moved = 0, same = 0, fa = 0, fb = 0, ga = 0, gb = 0;
   for (const k of Object.keys(a)) { const A = a[k], B = b[k], rows = new Map(B.rows.map(r => [r.key, r])); fa += A.fell; fb += B.fell; ga += A.grabbed; gb += B.grabbed;
     for (const r of A.rows) { const q = rows.get(r.key); if (!r.at || !q?.at || k === 'KeyA') continue; if (Math.hypot(r.at[0] - q.at[0], r.at[2] - q.at[2]) > .3) { moved++; if (process.env.SHOW) console.log('   動いた', k, r.key, r.how, r.at.map(v => +v.toFixed(1)).join(' '), '→', q.how, q.at.map(v => +v.toFixed(1)).join(' ')); } else same++; }

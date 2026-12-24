@@ -1,10 +1,10 @@
 // 乗り越えの技（flow-vault.js、docs/FLOW_VAULT_2026-12-24.md）のスイッチ。技・コツ・操作説明・入門・練習場・ミッションの文が、全部ここを見る。
 //   12/24 から既定。?vault=0 で前（よじ登り・ふつうのジャンプだけ）。
-//   gap：跳び移りの決め技（gap-trick.js、docs/GAP_TRICK_2026-12-24.md）。今は `?gapTrick=1` のときだけ。乗り越えの技が切なら、これも切。
+//   gap：跳び移りの決め技（gap-trick.js、docs/GAP_TRICK_2026-12-24.md）。12/24 夜から既定（本人の判断）。`?gapTrick=0` で前。乗り越えの技が切なら、これも切。
 //   poses：跳び箱の姿勢の層を載せるか。技が切でも、技の入った記録の再生（?ownerReplay・?replay）では要る。
 (root => {
   const DEFAULT = true;   // 12/24 本人「公開」
-  const GAP = false;      // 跳び移りの決め技の既定
+  const GAP = true;       // 12/24 夜 本人「そうして」
   const AUTO = false;     // 走るだけの跳びの既定（gap-auto.js、docs/GAP_LEAP_2026-12-24.md。`?gapAuto=1`。乗り越えの技とは別に入／切）
   const q = new URLSearchParams(root.location?.search || ''), asked = q.get('vault');
   const on = asked === '1' || (DEFAULT && asked !== '0'), gap = on && (q.get('gapTrick') === '1' || (GAP && q.get('gapTrick') !== '0'));

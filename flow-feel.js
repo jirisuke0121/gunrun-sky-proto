@@ -35,7 +35,7 @@
   // docs/FLOW_FEEL_2026-11-10.md): crawling under something low and the edge-catch both happen just by
   // running or jumping at a wall. A jump only counts when it crosses 3 m or more of open air (below).
   const MOVES = ['vaults', 'mantles', 'slides', 'wallruns', 'walljumps', 'hooks', 'zips', 'zipjumps',
-    'stomps', 'slips', 'padJumps', 'blastLaunches', 'jumpGunLaunches', 'towerTunnel', 'ropeSwings', 'windowDives', ...(window.SKY_VAULT?.gap ? ['gapTricks'] : [])];   // gapTricks：跳び移りの決め技（12/24。続けて決めると音が上がる）
+    'stomps', 'slips', 'padJumps', 'blastLaunches', 'jumpGunLaunches', 'towerTunnel', 'ropeSwings', 'windowDives', ...(window.SKY_VAULT?.gap && window.SKY_VAULT.auto ? ['gapTricks'] : [])];   // gapTricks：跳び移りの決め技（12/24。続けて決めると音が上がる）
   const GAP_MIN = 3, GAP_MAX_DROP = 3.5;
   // A vault or mantle counts only when the player was moving (a climb from a standstill is not flow);
   // measured: standing mantles start at speed 0, running ones at 4.3 or more.

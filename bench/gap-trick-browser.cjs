@@ -1,5 +1,5 @@
 // 跳び移りの決め技（gap-trick.js・flow-vault.js、docs/GAP_TRICK_2026-12-24.md の 17 章）を実ゲームで：node bench/gap-trick-browser.cjs
-//   (1) ?gapTrick=1：縁の手前で押すと出る・決めた床に着く・出る速さは 7.5 m/s まで・着いた後も技が終わるまで噛まれない（体は点滅しない）
+//   (1) 既定（12/24 夜から）：縁の手前で押すと出る・決めた床に着く・出る速さは 7.5 m/s まで・着いた後も技が終わるまで噛まれない（体は点滅しない）
 //   (2) 早すぎる押し・縁で止まってからの押しは、ふつうのジャンプ（速さの下限 4.5 m/s は乗り越えの技と同じ＝歩き 4.6 m/s でも出る）
 //   (3) 自動ジャンプの押しでは出ない
 //   (4) 細い足場（③）：着いた所で止まる・倒したままでも 0.12 秒は動かない・その間の押しは持ち越す
@@ -31,7 +31,7 @@ const run = (page, s, opt) => page.evaluate(([s, o]) => {
 }, [s, opt]);
 (async () => {
   const bad = [];
-  { const { page, errors, close } = await open({ page: 'index.html', port: 8961, difficulty: 'normal', query: '&paraglider=0&gapTrick=1&campRush=0&autoJump=0', touch: true, viewport: { width: 844, height: 390 } });
+  { const { page, errors, close } = await open({ page: 'index.html', port: 8961, difficulty: 'normal', query: '&paraglider=0&campRush=0&autoJump=0', touch: true, viewport: { width: 844, height: 390 } });
     await page.addScriptTag({ path: runner }); const s = spots.tuck;
     let r = await run(page, s, { press: .2 });   // (1)
     assert.equal(r.tricks, 1, '(1) 縁の手前で押すと出る ' + JSON.stringify(r.why)); assert.equal(r.falls, 0); assert.equal(r.land.plan.kind, 'tuck', '(1) 幅 2.25 m の溝は低い前宙');
@@ -51,7 +51,7 @@ const run = (page, s, opt) => page.evaluate(([s, o]) => {
     r = await run(page, s, { auto: 1, lateAfter: 99 }); { const off = r.glow.find(x => x[0] === 'off'); assert.ok(off && off[2] === 'air' && off[1] < -.6 && off[1] > -2, '(7) 自動ジャンプが跳んだ後も、切り替えられる 0.2 秒の間は光ったまま ' + JSON.stringify(r.glow)); assert.ok(!r.glowOn && r.tricks === 0); }
     await run(page, s, { auto: 0, press: 9 });
     bad.push(...errors.filter(e => !/ERR_|Failed to load|403/.test(e))); await close(); }
-  { const { page, errors, close } = await open({ page: 'temple.html', port: 8962, difficulty: 'normal', query: '&paraglider=0&gapTrick=1&campRush=0&autoJump=0', touch: true, viewport: { width: 844, height: 390 } });
+  { const { page, errors, close } = await open({ page: 'temple.html', port: 8962, difficulty: 'normal', query: '&paraglider=0&campRush=0&autoJump=0', touch: true, viewport: { width: 844, height: 390 } });
     await page.addScriptTag({ path: runner }); await page.evaluate(() => { __game.GAME.t = 100; }); const s = spots.precision;
     let r = await run(page, s, { press: .2 });   // (4)
     assert.equal(r.tricks, 1, '(4) 細い足場でも出る ' + JSON.stringify(r.why)); assert.equal(r.land.plan.kind, 'precision'); assert.equal(r.falls, 0); assert.ok(r.land.v < .01, '(4) 着いた所で止まる');
@@ -59,17 +59,17 @@ const run = (page, s, opt) => page.evaluate(([s, o]) => {
     r = await run(page, s, { press: .2, again: true }); assert.equal(r.tricks, 1); assert.ok(r.rows.some(x => x[0] > 7 && x[3] !== 'ledge' && x[1] > .05) || r.after.jumps > 0, '(4) 止まっている間の押しは、止まり終わってから跳ぶ ' + JSON.stringify(r.rows));
     r = await run(page, spots.dive, { press: .2 }); assert.equal(r.tricks, 1, '寺の屋根から屋根：出る ' + JSON.stringify(r.why)); assert.equal(r.falls, 0); { const want = { stride: .10, tuck: .20, dive: .40, precision: .12, flip: .20 }[r.land.plan.kind]; assert.ok(Math.abs(r.land.inv - want) < .012, '噛まれない尾は技ごと（' + r.land.plan.kind + ' ' + r.land.inv.toFixed(3) + '）'); console.log('寺の屋根から屋根', r.land.plan.kind); }
     bad.push(...errors.filter(e => !/ERR_|Failed to load|403/.test(e))); await close(); }
-  { const { page, errors, close } = await open({ page: 'index.html', port: 8963, difficulty: 'normal', query: '&paraglider=0&campRush=0&autoJump=0', touch: true, viewport: { width: 844, height: 390 } });
+  { const { page, errors, close } = await open({ page: 'index.html', port: 8963, difficulty: 'normal', query: '&paraglider=0&gapTrick=0&campRush=0&autoJump=0', touch: true, viewport: { width: 844, height: 390 } });
     await page.addScriptTag({ path: runner });
-    const r = await run(page, spots.tuck, { press: .2 }); assert.ok(!r.on && r.tricks === 0, '(5) スイッチなしでは出ない'); assert.equal(r.falls, 0); assert.deepEqual(r.glow, [], '(5) スイッチなしではボタンも光らない');
+    const r = await run(page, spots.tuck, { press: .2 }); assert.ok(!r.on && r.tricks === 0, '(5) ?gapTrick=0 では出ない'); assert.equal(r.falls, 0); assert.deepEqual(r.glow, [], '(5) スイッチなしではボタンも光らない');
     const layers = await page.evaluate(() => document.body.dataset.skyHumanDodgePoses); assert.ok(layers !== undefined);
     bad.push(...errors.filter(e => !/ERR_|Failed to load|403/.test(e))); await close(); }
   // (8) 12/24 マップを移る・練習場を開くと ?gapTrick=1 が落ちて、切のまま遊ばれていた（本人「ヒントでてる？」）
-  { const { page, close } = await open({ page: 'index.html', port: 8964, difficulty: 'normal', query: '&gapTrick=1', touch: true, viewport: { width: 844, height: 390 } });
+  { const { page, close } = await open({ page: 'index.html', port: 8964, difficulty: 'normal', query: '&gapTrick=0', touch: true, viewport: { width: 844, height: 390 } });
     const links = await page.evaluate(() => [...document.querySelectorAll('a[href*="canyon.html?"]')].map(a => a.getAttribute('href')));
-    assert.ok(links.length > 0 && links.every(h => /gapTrick=1/.test(h)), '(8) 練習場のリンクにスイッチが付く');
+    assert.ok(links.length > 0 && links.every(h => /gapTrick=0/.test(h)), '(8) 練習場のリンクにスイッチが付く');
     assert.ok(await page.evaluate(() => window.skyMapGo.start('temple')), '(8) マップを移れる');
-    await page.waitForURL(/temple\.html/, { timeout: 30000 }); assert.ok(/gapTrick=1/.test(page.url()), '(8) 寺へ移ってもスイッチが付いている：' + page.url());
+    await page.waitForURL(/temple\.html/, { timeout: 30000 }); assert.ok(/gapTrick=0/.test(page.url()), '(8) 寺へ移ってもスイッチが付いている：' + page.url());
     await close(); }
   assert.deepEqual(bad, [], 'ページのエラー'); console.log('PASS gap trick');
 })().catch(e => { console.error(e); process.exit(1); });
