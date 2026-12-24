@@ -227,7 +227,8 @@
   function gapStep(dt) {
     armed = false; cooldown = Math.max(0, cooldown - dt);
     // 自動で跳んだ直後（0.3 s）の押しは、同じ縁で人が押した分：空中の押し（空中キック・技）として数えない。
-    if (c.jumpBuf > 0 && !c.onGround && z.t - autoAt < .3 && z.t >= autoAt) c.jumpBuf = 0;
+    //   12/24：跳び移りの決め技が入のときは、跳んで 0.2 秒以内の押しで、その跳びを決め技に切り替える（flow-vault.js の late。切り替わらなければ今までどおり捨てる）。
+    if (c.jumpBuf > 0 && !c.onGround && z.t - autoAt < .3 && z.t >= autoAt && !window.skyFlowVault?.late?.()) c.jumpBuf = 0;
     if (!autoOn() || cooldown > 0 || !c.onGround || c.state !== 'normal' || c.h < 1.5 || c.jumpBuf > 0) return;
     const speed = Math.hypot(c.vel.x, c.vel.z);
     // Only for a committed run: near sprint pace and travelling the way the runner faces.
@@ -304,6 +305,8 @@
     addLink: kind => { if (sky.modeRef?.() === 'play') link(kind); },
     get armed() { return armed; },
     get state() { return { chain, best, timer, level, airView, autoJump, autoJumps }; },
-    set autoJump(value) { autoJump = !!value; }, get autoJump() { return autoJump; }, get autoOn() { return autoOn(); }, get autoFresh() { return !c.onGround && z.t >= autoAt && z.t - autoAt < .3; } };
+    set autoJump(value) { autoJump = !!value; }, get autoJump() { return autoJump; }, get autoOn() { return autoOn(); }, get autoFresh() { return !c.onGround && z.t >= autoAt && z.t - autoAt < .3; },
+    // 自動ジャンプが今入れた押し（flow-vault.js：自動の押しでは跳び移りの決め技を出さない）
+    get autoPress() { return c.jumpBuf > 0 && z.t >= autoAt && z.t - autoAt <= (U.jumpBuffer || .15) + .03; } };
   document.body.dataset.skyFlowReady = 'true';
 })();

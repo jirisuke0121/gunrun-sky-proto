@@ -15,6 +15,8 @@ html.touch .desktop-slide-help{display:none!important}
 #tSlide:disabled{opacity:.32;box-shadow:none}
 #tSlide.slope-ready{opacity:1;border-color:#8bf1f0;background:#19666be6;box-shadow:0 0 0 3px #7ee8ef44}
 #tSlide.slope-active{opacity:.8;border-color:#b3ffff;background:#21575bd9}
+/* 跳び移りの決め技（flow-vault.js、?gapTrick=1）：今押せば出る間だけ。滑れる斜面の光と同じ色 */
+#tJump.gap-ready{border-color:#8bf1f0;background:#19666be6;box-shadow:0 0 0 3px #7ee8ef44}
 html.touch #tJump{
   left:auto;top:auto;right:var(--touch-right);
   width:var(--touch-main);height:var(--touch-main);

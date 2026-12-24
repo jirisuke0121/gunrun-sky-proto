@@ -1,11 +1,12 @@
 name: Flow vault (timed vault, dive roll, wall flip)
 # 乗り越えの技（docs/FLOW_VAULT_2026-12-24.md）：切では出ない・3 つの技・速さ・めり込み・かわしが先・コツとミッション・寺。
+# 跳び移りの決め技（docs/GAP_TRICK_2026-12-24.md、?gapTrick=1）：出る条件・着地・噛まれない尾・細い足場で止まる・自動ジャンプでは出ない。
 on:
   pull_request:
-    paths: ['flow-vault.js', 'gap-trick.js', 'bench/gap-trick*', 'vault-switch.js', 'human-view.js', 'human-dodge.js', 'human-running.js', 'parry.js', 'bench/flow-vault*', 'tools/vault/**', 'tools/temple/harness.cjs', '.github/workflows/flow-vault.yml']
+    paths: ['flow-vault.js', 'gap-trick.js', 'bench/gap-trick*', 'vault-switch.js', 'human-view.js', 'human-dodge.js', 'human-running.js', 'parry.js', 'bench/flow-vault*', 'tools/vault/**', 'tools/gap/**', 'flow-feel.js', 'bite-shove.js', 'tools/temple/harness.cjs', '.github/workflows/flow-vault.yml']
   push:
     branches: [main]
-    paths: ['flow-vault.js', 'gap-trick.js', 'bench/gap-trick*', 'vault-switch.js', 'human-view.js', 'human-dodge.js', 'human-running.js', 'parry.js', 'bench/flow-vault*', 'tools/vault/**', 'tools/temple/harness.cjs', '.github/workflows/flow-vault.yml']
+    paths: ['flow-vault.js', 'gap-trick.js', 'bench/gap-trick*', 'vault-switch.js', 'human-view.js', 'human-dodge.js', 'human-running.js', 'parry.js', 'bench/flow-vault*', 'tools/vault/**', 'tools/gap/**', 'flow-feel.js', 'bite-shove.js', 'tools/temple/harness.cjs', '.github/workflows/flow-vault.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,3 +29,4 @@ jobs:
           fi
       - run: node bench/gap-trick.test.cjs
       - run: node bench/flow-vault-browser.cjs
+      - run: node bench/gap-trick-browser.cjs

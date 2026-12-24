@@ -36,3 +36,64 @@ export function gapHip(p, k) { return gapBody(p, k).y + mix(HIP, GAP[p.kind].hip
 export function gapFloor(p, k) { const s = p.land * clamp(k); return s <= p.edge ? p.y0 : s >= p.far ? p.y : -Infinity; }
 // 技ぜんたいの進み。t：着地からの秒数（宙では負）。
 export function gapPhase(p, t) { const G = GAP[p.kind]; return t < 0 ? G.pL * clamp(1 + t / p.T) : clamp(mix(G.pL, 1, t / G.tail)); }
+
+// ---- 出る条件と出し分け（STEP 2〜4、設計書 3・4・6 章）----
+// minGap：これより狭い切れ目は隙間と数えない。level：同じ高さとして渡る床の下限（m 下）。up：上の限り。drop：降りる段差の下限・上限。
+// narrow：着く床の奥行き・横幅がこれ未満なら ③（奥行き minDepth 未満の足場には出さない）。past：向こうの縁から着く所までの最短。margin：ふつうのジャンプの届く距離から引く余り。
+// tuckRoom：① の低い前宙が、着いた先に要る床（足りなければ大股）。snap：③ で、足場の真ん中へ横に寄せる上限。tail：着いた後に噛まれない秒数。hold：③ が着いて止まっている秒数（この後から次のジャンプを受ける）。
+export const GAP_LOOK = Object.freeze({ minGap: .4, level: 1.5, up: .5, dropMin: 1.5, drop: 3.3, narrow: 1.3, minDepth: .5, diveGap: 2.5, diveRoom: 2.5, diveStep: .6, flipRoom: 2.0, tuckRoom: 1.2, past: .5, margin: .2, snap: .35, hold: .12,
+  tail: Object.freeze({ stride: .10, tuck: .20, dive: .40, precision: .12, flip: .20 }) });
+// world：{ top(x,z,lo,hi) その点のいちばん高い面（無ければ null）, free(x,y,z,r,h) }。from {x,y,z}・d {x,z}（長さ 1）・v＝入った速さ。
+// L：{ minSpeed, lead, body, boost, cap, run, jumpVel }（flow-vault.js の LEAP とエンジンの値。ここに別の数字を持たない）。出さないときは { why }。
+export function planGap(world, from, d, v, L, R = GAP_LOOK) {
+  if (!(v >= L.minSpeed)) return { why: 'slow' };
+  const y0 = from.y, g = GAP.gravity;
+  const at = (s, side = 0, dir = d) => [from.x + dir.x * s - dir.z * side, from.z + dir.z * s + dir.x * side];
+  const floor = (s, side, lo, hi) => { const [x, z] = at(s, side); return world.top(x, z, lo, hi); };
+  const here = (s, side = 0) => floor(s, side, y0 - .35, y0 + .3);
+  const reach = L.lead * v + .05;
+  const edgeOf = side => { for (let s = .04; s <= reach + .62; s += .04) if (here(s, side) === null) return s; return null; };
+  const edge = edgeOf(0); if (edge === null || edge > reach) return { why: 'far' };
+  for (let s = .1; s < edge; s += .12) { const [x, z] = at(s); if (!world.free(x, y0 + .46, z, .06, 1.2)) return { why: 'wall' }; }
+  for (const side of [-.26, .26]) { if (here(.04, side) === null) continue; const e = edgeOf(side); if (e === null || Math.abs(e - edge) > .5) return { why: 'skew' }; }   // 縁に斜め・角：出さない（細い足場の上は、横に床が無くてよい）
+  // ふつうのジャンプ（縁で押した）の宙の時間と、届く距離
+  const tn = y => (L.jumpVel + Math.sqrt(Math.max(0, L.jumpVel ** 2 + 2 * g * (y0 - y)))) / g, far0 = y => L.run * tn(y) - R.margin;
+  const standable = (s, t) => { const [x, z] = at(s); return world.free(x, t + .02, z, .2, 1.6); };
+  // 縁の先：同じ高さ（0.35 m 下まで）の床が届く所にあれば、間が溝でも段でも渡る。無ければ、少し下の床（level まで）→ 降りる段差（dropMin〜drop）の順。
+  let far = null, y1 = null, half = null, low = null;
+  for (let s = edge + .04; s <= edge + L.run * 1.12; s += .05) {
+    const t = floor(s, 0, y0 - R.drop - .05, y0 + R.up + .02); if (t === null || !standable(s, t)) continue;
+    const gap = s - edge;
+    if (t >= y0 - .35) { if (gap < R.minGap) return { why: 'step' }; if (gap <= far0(t)) { far = s; y1 = t; } break; }
+    if (t >= y0 - R.level) half ||= { s, t }; else if (t <= y0 - R.dropMin) low ||= { s, t };
+  }
+  if (far === null) {
+    if (half && half.s - edge < R.minGap) return { why: 'step' };
+    const to = half && half.s - edge <= far0(half.t) ? half : low && low.s - edge <= far0(low.t) ? low : null; if (!to) return { why: 'void' };
+    far = to.s; y1 = to.t;
+  }
+  // 着く床の奥行きと横幅
+  let depth = 0; for (let s = far + .05; s <= far + 6; s += .1) { const t = floor(s, 0, y1 - .3, y1 + .3); if (t === null || !standable(s, t)) break; depth = s - far; }
+  if (depth < R.minDepth) return { why: 'ledge' };
+  const mid = far + Math.min(.6, Math.max(.2, depth / 2)), span = q => { let w = 0; for (let k = .05; k <= 1.5; k += .05) { if (floor(mid, q * k, y1 - .3, y1 + .3) === null) break; w = k; } return w; };
+  const wl = span(-1), wr = span(1), width = wl + wr, drop = y0 - y1, gapW = far - edge, narrow = depth < R.narrow || width < R.narrow;
+  const out = Math.max(v, Math.min(v + L.boost, L.cap)), normal = L.run * tn(y1);   // normal：今ここで押したふつうのジャンプが着く距離
+  const make = (kind, land, dir, speed, vIn) => {
+    const [x, z] = at(land, 0, dir), ty = world.top(x, z, y1 - .3, y1 + .3); if (ty === null || !world.free(x, ty + .02, z, L.body, 1.75)) return null;   // ty：着く点そのものの床の高さ（縁で読んだ高さと 0.3 m まで違う足場がある）
+    if (kind !== 'precision') { const [ax, az] = at(land + .5, 0, dir); if (world.top(ax, az, ty - .3, ty + .3) === null || !world.free(ax, ty + .02, az, L.body, 1.75)) return null; }
+    const p = gapPlan({ kind, from, d: dir, land, y1: ty, out: speed, v: vIn, edge, far });
+    if (p.vy > L.jumpVel + .01) return null;                                 // 頂点は、ふつうのジャンプより高くしない
+    for (let i = 1, n = Math.ceil(p.T * 36); i < n; i++) { const b = gapBody(p, i / n), [bx, bz] = at(b.s, 0, dir); if (!world.free(bx, b.y + .04, bz, .26, 1.5)) return null; }   // 飛ぶ線のどこでも体が当たらない
+    return Object.assign(p, { gapW, depthL: depth, width, drop });
+  };
+  const from2 = (hi, lo, kind, min = 0) => { for (let land = Math.max(lo, hi); land >= lo - .001; land -= .3) { const k = kind !== 'first' ? kind : far + depth - land >= R.tuckRoom ? gapFirst(land / out) : 'stride', p = land / out >= min ? make(k, land, d, out, v) : null; if (p) return p; if (hi <= lo) break; } return null; };
+  let p = null;
+  if (drop >= R.dropMin && depth >= R.flipRoom) p = from2(Math.min(Math.max(normal, far + R.past), far + depth - .9), far + R.past, 'flip');
+  else if (narrow) {
+    const off = width < R.narrow ? (wr - wl) / 2 : 0; if (Math.abs(off) > R.snap) return { why: 'offline' };
+    const land = far + Math.min(.6, Math.max(.25, depth / 2)), tx = from.x + d.x * land - d.z * off, tz = from.z + d.z * land + d.x * off, len = Math.hypot(tx - from.x, tz - from.z), speed = Math.min(L.cap, Math.max(Math.min(L.run, v), len / (tn(y1) - .01)));   // 宙は、ふつうのジャンプの頂点で届く速さ（上限まで）。着いたら止まるので、出る速さの上乗せは無い
+    p = make('precision', len, { x: (tx - from.x) / len, z: (tz - from.z) / len }, speed, v);
+  } else if (gapW >= R.diveGap && depth >= R.diveRoom && Math.abs(drop) <= R.diveStep) p = from2(Math.min(Math.max(normal, far + R.past), far + depth - 2), far + R.past, 'dive');
+  if (!p && !narrow) p = from2(Math.min(Math.max(normal, far + R.past), far + depth - .6), far + .4, 'first');
+  return p || { why: 'blocked' };
+}
