@@ -4,13 +4,14 @@
 //   銃の反動（gun-recoil.js）は弾の向きを変える＝ゲームの列のまま。
 const fs = require('node:fs'), path = require('node:path'); const { root, quiet } = require('../entry/browser.cjs');
 const LOOKS = /\/(wind-fx|three-core|three-loader|voice-sfx|unity-explosion-fx|flow-feel|character-look|paraglider-opening|dog-model|dodge-show|zombie-vault|bite-shove|enhancements|[\w-]*(?:sfx|audio|music))\.js$/;
-async function open(browser, url, { map = 'index.html', query = '', difficulty = 'hard', gun = false, locale = 'ja-JP', viewport = { width: 640, height: 360 }, storage = {}, realRender = false } = {}) {
+async function open(browser, url, { map = 'index.html', query = '', difficulty = 'hard', gun = false, locale = 'ja-JP', viewport = { width: 640, height: 360 }, storage = {}, realRender = false, steady = false } = {}) {
   const context = await browser.newContext({ locale, viewport }); await quiet(context);
-  await context.addInitScript(storage => {
+  // steady：見た目・追手の動き・音の乱数を 1 つの値にする（絵を見比べるとき。乱数を引く回数が版で違うと、飾りの位置がずれる）
+  await context.addInitScript(({ storage, steady }) => {
     window.__hold = true; window.__realNow = performance.now.bind(performance); Object.defineProperty(navigator, 'webdriver', { get: () => false });
-    const list = s => { let v = s; return () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296); }; window.__vrand = list(12345); window.__arand = list(777); window.__rng = s => list(s >>> 0);
+    const list = s => { let v = s; return () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296); }; window.__vrand = steady ? () => .37 : list(12345); window.__arand = steady ? () => .37 : list(777); window.__rng = s => list(s >>> 0);
     try { for (const [k, v] of Object.entries({ 'gunrun-onboarding-v1': '{"phase":"complete","namePrompted":true}', 'gunrun-name': 'BOT', 'gunrun-render-quality-v1': 'minimum', 'gunrun-first-run-guide-v1': '{"mission":1,"bonus":1}', ...storage })) localStorage.setItem(k, v); } catch {}
-  }, storage);
+  }, { storage, steady });
   // realRender：three.js の描画を本当に通す（GPU への命令だけ空）。既定は行列の計算だけ
   if (realRender) await context.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = function () { window.__draws = (window.__draws || 0) + 1; }; });
   await context.addInitScript({ path: root + '/tools/loop-bot/virtual-clock.js' });
@@ -22,10 +23,14 @@ async function open(browser, url, { map = 'index.html', query = '', difficulty =
     await page.evaluate(d => { const s = document.getElementById('challengeDifficulty'); s.value = d; s.dispatchEvent(new Event('change', { bubbles: true })); document.getElementById('bStart').click(); }, difficulty);
     await page.waitForFunction(() => __game.mode === 'play');
     await page.evaluate(realRender => {
-      const S = __skyInternals, r = __game.debug.renderer, aside = (stream, f) => function (...a) { const keep = Math.random; Math.random = stream; try { return f.apply(this, a); } finally { Math.random = keep; } };
+      const S = __skyInternals, r = __game.debug.renderer, aside = (stream, f) => function (...a) {   // 中で頼んだ「あとで鳴らす」（弾込めの音の setTimeout）も、別の列で
+        const keep = Math.random, later = window.setTimeout; Math.random = stream; window.setTimeout = (fn, ms, ...more) => later(typeof fn === 'function' ? aside(stream, fn) : fn, ms, ...more); try { return f.apply(this, a); } finally { Math.random = keep; window.setTimeout = later; } };
+      window.__draw = { render: r.render, clear: r.clear };   // 絵も見比べるとき（tools/device-fps/same-picture.cjs）
       if (!realRender) r.clear = () => {};   // 描画の代わりに、three.js が描く前にする行列の計算だけをする
       if (!realRender) r.render = (scene, camera) => { if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld(); if (!camera.parent && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld(); };
-      S.ri.prototype.anim = aside(window.__arand, S.ri.prototype.anim); for (const k of Object.keys(S.Tt)) if (typeof S.Tt[k] === 'function') S.Tt[k] = aside(window.__vrand, S.Tt[k]);
+      S.ri.prototype.anim = aside(window.__arand, S.ri.prototype.anim);
+      // 音の素材が後から届いて差し替わっても（遅い機械）、差し替わった物も別の列にする
+      for (const k of Object.keys(S.Tt)) if (typeof S.Tt[k] === 'function') { let now = aside(window.__vrand, S.Tt[k]); Object.defineProperty(S.Tt, k, { configurable: true, enumerable: true, get: () => now, set: v => { now = typeof v === 'function' ? aside(window.__vrand, v) : v; } }); }
       if (window.skyHumanView) window.skyHumanView.prepareShot = () => null;
       // 同じ番号・同じ開始地点で始める。返り値の press(t)：走り続け、乱数で曲がり・跳ぶ人。
       window.__sameRun = seed => {
