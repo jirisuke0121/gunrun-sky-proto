@@ -17,8 +17,8 @@ import { createZombieFall } from './zombie-fall.js?v=20261216-bossfall-v1';
 import { createNavWatch } from './nav-watch.js?v=20261103-nav-watch-v1';
 import { createZombiePursuit } from './zombie-pursuit.js?v=20261106-ascent-v1';
 import { createGhostReplay } from './ghost-replay.js?v=20261224-gap-on2';
-import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapon-port.js?v=20261224-auto-v5';
-import { createUnityExplosionFx } from './unity-explosion-fx.js?v=20261124-blast-v12';
+import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapon-port.js?v=20261224-old-v3';
+import { createUnityExplosionFx } from './unity-explosion-fx.js?v=20261224-old-v3';
 import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261211-sniper-v1';
 import { createJumpPickups } from './jump-pickups.js?v=20261223-jump';
 import { createWeaponDrops } from './weapon-drops.js?v=20261223-extra-v1';
@@ -1849,7 +1849,7 @@ window.__skyGhost = window.skyReplay;
     return playExplosionSound(point);
   };
   // The same soft fire, smoke and debris for the blast barrels, which play their own sound (blast-barrels.js).
-  window.__skyBlastLook = (point, radius, size) => unityExplosionFx.burst(point, radius, [0, -1, 0], 'barrel', { size });
+  window.__skyBlastLook = (point, radius, size, shake) => unityExplosionFx.burst(point, radius, [0, -1, 0], 'barrel', { size, shake });
 
   // The muzzle flash material is additive too; make it a solid warm yellow.
   try {

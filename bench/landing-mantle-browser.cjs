@@ -1,4 +1,5 @@
 // Landing weight and mantle pace on the practice flow: jump landing dips the camera, mantle takes <= .40 s.
+// The ordinary mantle only (?vault=0): since 2026-12-24 the same press is a vault trick, 0.55 s and 2.1-2.6 m past the box (flow-vault-browser.cjs).
 const assert=require('node:assert/strict'),{spawn}=require('node:child_process');
 const {chromium}=require('playwright');
 const port=8796,base=`http://127.0.0.1:${port}`;
@@ -9,7 +10,7 @@ const port=8796,base=`http://127.0.0.1:${port}`;
  const p=await b.newPage({viewport:{width:844,height:390}}),errors=[];
  await p.addInitScript(()=>window.__hold=true);p.on('pageerror',e=>errors.push(e.message));
  await p.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[]}'}));
- await p.goto(base+'/canyon.html?practice=1');await p.waitForFunction(()=>window.skyPractice&&__game.mode==='play',null,{timeout:90000});
+ await p.goto(base+'/canyon.html?practice=1&vault=0');await p.waitForFunction(()=>window.skyPractice&&__game.mode==='play',null,{timeout:90000});
  const r=await p.evaluate(()=>{
   const g=__game,c=g.P,dt=1/120,trace=[];
   const key=code=>{dispatchEvent(new KeyboardEvent('keydown',{code}));dispatchEvent(new KeyboardEvent('keyup',{code}));};

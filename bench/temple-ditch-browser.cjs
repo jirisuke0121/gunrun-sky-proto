@@ -17,7 +17,7 @@ const RUN = ({ old, SEE }) => { const g = __game, rr = g.debug.renderer, F = win
     const left = mine.map(() => null); for (let i = 0; i < 60 * SEE && left.includes(null); i++) { clear(); put(i / 60); step(); mine.forEach((z, k) => { if (left[k] === null && !inside(z)) left[k] = i / 60; }); }
     out.push({ who, name, left }); }
   F.wayBack = window.__way; return out; };
-(async () => { const s = await steady({ page: 'temple.html', difficulty: 'normal', port: PORT, query: '&campRush=0' }); let a, b;
+(async () => { const s = await steady({ page: 'temple.html', difficulty: 'normal', port: PORT, query: '&campRush=0&returnRush=0&loopRush=0' }); let a, b;
   try { await s.fresh(); a = await s.page.evaluate(RUN, { old: true, SEE }); b = await s.page.evaluate(RUN, { old: false, SEE }); } finally { await s.close(); }
   let ok = true; const check = (v, text) => { console.log(v ? 'ok  ' : 'NG  ', text); ok &&= v; }, show = l => l.map(v => v === null ? '出ない' : v.toFixed(1)).join('/'), stuck = o => o.flatMap(r => r.left).filter(v => v === null).length, worst = o => Math.max(...o.flatMap(r => r.left).map(v => v ?? SEE)), all = o => o.flatMap(r => r.left).length;
   a.forEach((r, i) => console.log(`${r.who}・${r.name}：前 ${show(r.left)} → 今 ${show(b[i].left)} 秒`));

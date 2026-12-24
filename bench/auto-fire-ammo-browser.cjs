@@ -16,7 +16,7 @@ const trails = process.env.AF_TRAILS ? Object.fromEntries(Object.entries(allTrai
 (async () => {
   const server = spawn('python3', ['-m', 'http.server', port, '--bind', '127.0.0.1'], {stdio: 'ignore', cwd: dir});
   await new Promise(r => setTimeout(r, 1200));
-  const browser = await chromium.launch({headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-compositing', '--in-process-gpu']});
+  const browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-compositing', '--in-process-gpu']});
   const runs = [];
   try {
     for (const map of maps) for (const tier of tiers) for (const [trailId, trail] of Object.entries(trails)) for (const seed of seeds) for (const variant of variants) for (let attempt = 1; attempt <= 3; attempt++) {

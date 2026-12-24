@@ -37,6 +37,9 @@
     let said = ''; const say = text => { const hide = !text; if (el.hidden !== hide) el.hidden = hide; if (text && said !== text) el.textContent = said = text; };   // 訳で書き換わった文を毎回戻さない
     const stop = () => { clearInterval(timer); el.remove(); root.skyFoundation?.entry?.('run-' + api.stage); entry.coach = null; };
     const next = ok => { done.push(STEPS[step].id + (ok ? '' : '-')); step++; shown = 0; say(''); if (step >= STEPS.length) stop(); };
+    // 進む操作をしているか（エンジンの読み方と同じ：キーか、18% より倒したスティック）。12/24：噛まれるたびに 1 m ほど押されるので、動いた距離だけで見ると、
+    // 進み方が分からず立ったままの人が 4 回噛まれた所で「できた」になり、いちばん要る 1 行が消えていた。
+    const steering = () => { const I = root.__skyInternals, k = I?.keys || {}, t = I?.inputState || {}; return Math.hypot(t.x || 0, t.y || 0) > .18 || ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'].some(q => k[q]); };
     function tick() {
       const g = root.__game; if (!g) return;
       if (g.mode === 'over' || g.mode === 'menu' && shown) { stop(); return; }
@@ -44,7 +47,7 @@
       const c = g.P, s = g.stats, t = g.GAME.t;
       if (t < .5) { say(''); return; }                             // 降り立つまで待つ（機上・滑空の操作は paraglider-opening.js が 1 行出す）
       landed = true; base ||= { jumps: s.jumps || 0, mantles: s.mantles || 0, vaults: s.vaults || 0, parries: root.skyParry?.stats?.parries || 0, leaps: s.leaps || 0, tricks: s.gapTricks || 0 };
-      if (last) moved += Math.min(1.5, Math.hypot(c.pos.x - last.x, c.pos.z - last.z)); last = { x: c.pos.x, z: c.pos.z };
+      if (last && steering()) moved += Math.min(1.5, Math.hypot(c.pos.x - last.x, c.pos.z - last.z)); last = { x: c.pos.x, z: c.pos.z };   // 自分で動かしている間だけ
       const S = STEPS[step], near = g.zombies.some(z => !z.dead && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 7 && Math.abs(z.pos.y - c.pos.y) < 2.5);
       if (S.id === 'dodge' && !near) { say(''); return; }            // 追手が来たときだけ
       if (S.id === 'leap' && (s.leaps || 0) > base.leaps) { next(true); return; }   // もうできている人には出さない

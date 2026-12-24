@@ -87,7 +87,7 @@ async function open(browser, url, wait) {
       args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
     for (const map of (process.env.MAPS || 'index.html,temple.html').split(',')) {
-      const { p, ctx, errors } = await open(browser, map + '?parry=1&campRush=0&dodgeSlow=1' + (process.env.CAMP === '1' ? '&parryCamp=1' : '') + (SKILL_PARRY ? '&skills=parry' : ''));   // CAMP=1：同じ所で続けると待ちが延びる前の作り（12/11 から既定は延ばさない）
+      const { p, ctx, errors } = await open(browser, map + '?parry=1&campRush=0&returnRush=0&loopRush=0&dodgeSlow=1' + (process.env.CAMP === '1' ? '&parryCamp=1' : '') + (SKILL_PARRY ? '&skills=parry' : ''));   // CAMP=1：同じ所で続けると待ちが延びる前の作り（12/11 から既定は延ばさない）
       await p.evaluate(tools);
       const r = await p.evaluate(() => {
         const t = __t, P = skyParry, out = {};
@@ -253,7 +253,7 @@ async function open(browser, url, wait) {
 
     // 7. 12/08 から既定で有効（記録はふつうにランキングへ）。?parry=0 で 12/07 までの作り（記録は channel:dev）。確認用の入口：欄とキー 7。
     {
-      const { p, ctx, errors } = await open(browser, 'index.html?campRush=0');
+      const { p, ctx, errors } = await open(browser, 'index.html?campRush=0&returnRush=0&loopRush=0');
       await p.waitForTimeout(600);
       const d = await p.evaluate(() => ({ on: skyParry.on, cls: document.documentElement.classList.contains('sky-parry'), auto: skyAutoDodge.autoKeep, label: document.querySelector('#autoDodgeGauge .adg-label')?.textContent || null }));
       assert.deepEqual(d, { on: true, cls: true, auto: false, label: 'かわし' }, `既定は「合わせて押す」・手動のゲージ ${JSON.stringify(d)}`);
@@ -264,7 +264,7 @@ async function open(browser, url, wait) {
       await ctx.close(); assert.deepEqual(errors, []);
     }
     for (const [q, want] of [['parry=0', { on: false, dev: 'dev' }], ['parryWindup=0.45', { on: true, dev: 'dev' }]]) {
-      const { p, ctx, errors } = await open(browser, `index.html?campRush=0&${q}`);
+      const { p, ctx, errors } = await open(browser, `index.html?campRush=0&returnRush=0&loopRush=0&${q}`);
       await p.waitForTimeout(600);
       const d = await p.evaluate(() => ({ on: skyParry.on, dev: document.documentElement.dataset.skyParryRecords || null }));
       assert.deepEqual(d, want, `?${q}`);

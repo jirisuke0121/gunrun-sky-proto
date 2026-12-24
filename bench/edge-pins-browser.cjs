@@ -67,6 +67,9 @@ const base = 'http://127.0.0.1:8812/';
       const setDiff = id => page.evaluate(id => Object.defineProperty(window.skyChallenge, 'id', { get: () => id, configurable: true }), id);
       const refill = () => page.evaluate(() => { const s = __skyInternals; s.Et.ammo = s.Et.mag; s.Et.reserve = 24; });
       const dryOut = () => page.evaluate(() => { const s = __skyInternals; s.Et.ammo = 0; s.Et.reserve = 0; s.Et.reloadT = 0; s.Et.autoReload = 0; });
+      // The gun is still dry from the step above: end that spell first. A crate landing while it lasts shows the pin at once (as it should), and
+      // refilling then counts as "the first dry spell was used": with one frame between the two calls the check below failed (12/24).
+      await refill(); await frames();
       await page.evaluate(() => {
         const s = __skyInternals, f = s.Se.getWorldDirection(new s.Geom.Vector3());
         // a landed crate straight behind the camera (so the pin sits at the screen edge)
