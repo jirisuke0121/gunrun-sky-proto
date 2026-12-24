@@ -8,6 +8,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:   # 続けて送ったときは、新しい方だけを回す（1 回で 8 台を 25 分ほど使う）
+  group: rest-checks-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
