@@ -363,7 +363,8 @@
     if (window.requestIdleCallback) window.requestIdleCallback(prepareBlastSound, { timeout: 1000 });
     else setTimeout(prepareBlastSound, 0);
 
-    function playBlastSound(distance, visible) {
+    function playBlastSound(distance, visible, barrel) {
+      if (window.skyImpact?.blast(distance, visible, barrel.x, barrel.z)) return;   // the recording (impact-sfx.js); below: the synthesized fallback
       const volume = Math.max(0, 1 - distance / 32) ** 2;
       if (volume === 0) return;
       const { ctx, master } = game.Ut;
@@ -407,7 +408,7 @@
       const playerVisible = topShot || blastVisible(barrel, player.pos.x, player.pos.y + 1.0, player.pos.z);
       const feedback = Math.max(0, 1 - distance / 11) * (playerVisible ? 1 : 0.18);
       player.shake = Math.max(player.shake || 0, feedback * (topShot ? 0.39 : 0.32));
-      playBlastSound(distance, playerVisible);
+      playBlastSound(distance, playerVisible, barrel);
       stats.blasts = (stats.blasts || 0) + 1;
       flash(barrel, feedback);
 

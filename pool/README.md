@@ -15,7 +15,7 @@ git mv pool/assets/zombie-hoodie.glb assets/zombie-hoodie.glb
 | 区分 | ファイル | 約サイズ |
 |---|---|---|
 | Easy Weapons の武器モデル（Pistol・Shotgun・M4・Rail・Beam・Cluster・Rocket・M79） | `assets/easy-weapons-*.glb`（9個） | 6.5 MB |
-| Easy Weapons の銃声・爆発音・装填音（`explosion_4.wav` は爆発樽で使うため `assets/` に残してあります） | `assets/sfx/easy-weapons/*` | 3.8 MB |
+| Easy Weapons の銃声・爆発音・装填音（`explosion_4` も 12/24 に外した。爆発は CC0 の `assets/sfx/impact/blast.m4a`） | `assets/sfx/easy-weapons/*` | 3.8 MB |
 
 | 結果画面の使っていない絵（2026-12-01。どのコードからも読まれていなかった） | `assets/challenge-score/panel.webp`・`silver-medal.webp`・`skull-medal.webp`・`star.webp` | 0.28 MB |
 

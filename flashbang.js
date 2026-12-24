@@ -174,7 +174,8 @@ export function createFlashbang(game) {
     }
     stats.affected += hits;
     message(hits ? `衝撃！ ${hits}体を吹き飛ばした` : '衝撃！ 命中なし');
-    playGearSound(game, 'flash');
+    window.skyImpact?.shock() || playGearSound(game, 'flash');
+    c.shake = Math.max(c.shake || 0, 0.42); // the pressure wave: about a quarter of a second (off with reduced motion, like every camera shake)
     if (window.__skyAudio) window.__skyAudio.flashbang++;
   }
   function throwFlashbang() {
@@ -191,7 +192,7 @@ export function createFlashbang(game) {
     const trailMaterial = new Basic({ color: 0x8feaff, transparent: true, opacity: 0.75, depthWrite: false, fog: false, toneMapped: false });
     const trail = new Line(trailGeometry, trailMaterial); trail.frustumCulled = false; root.add(trail);
     root.add(model); grenades.push({ model, start, end, trail, age: 0, ownedMaterials: [trailMaterial] });
-    charges--; cooldown = FLASHBANG.cooldown; stats.thrown++; Tt.swish(); hud(); return true;
+    charges--; cooldown = FLASHBANG.cooldown; stats.thrown++; window.skyImpact?.ready('shock') || Tt.swish(); hud(); return true;
   }
   const skillStates = ['wallrun', 'slide', 'ledge', 'ladder', 'zip', 'hook'];
   function tick(dt) {
