@@ -63,18 +63,19 @@ for(const touch of [false,true]){
   }
   function runPursuit(seed){
    const traversal=run('north-corner',{seed,enemies:[[5,4,-16]]}),start=g.GAME.t,life=c.life;
-   let near=null,firstDamage=null,dropFrames=0,blockedDropFrames=0,topY=null,lowY=Infinity,blockedFrames=0;
+   let near=null,firstDamage=null,dropFrames=0,blockedDropFrames=0,lowY=Infinity,blockedFrames=0;
    for(let i=0;i<30*120&&!g.GAME.over;i++){
     g.advance(dt);const enemy=g.zombies[0];
     // 2026-12-21（zombie-footing.js）：縁で足踏みしなくなり、飛び降りずに東の階段を駆け下りる回がある。どちらでもよいが、壁や床に体が入らないこと。降りた高さは、床 4 m − 人のそばと数える高さ 1.2 m = 2.8 m から。
-    if(enemy){topY??=enemy.pos.y;lowY=Math.min(lowY,enemy.pos.y);if(!g.freeAt(enemy.pos.x,enemy.pos.y+.015,enemy.pos.z,enemy.r*.95,enemy.h))blockedFrames++;}
+    // 12/24：高さは追手を出した床（4 m）から測る。走者が渡っている間に追手はもう降り始めていて、渡り終わった時の高さから測ると、下（−3.5 m）まで降りた回でも 2.4〜2.7 m になって落ちていた。
+    if(enemy){lowY=Math.min(lowY,enemy.pos.y);if(!g.freeAt(enemy.pos.x,enemy.pos.y+.015,enemy.pos.z,enemy.r*.95,enemy.h))blockedFrames++;}
     // A pursuer can now choose a checked higher descent instead of the old
     // fixed drop link. Both must descend in real space without penetration.
     if(enemy?.act&&['drop','jumpdown'].includes(enemy.act.kind)&&enemy.act.ty<enemy.act.sy){dropFrames++;if(!g.freeAt(enemy.pos.x,enemy.pos.y+.015,enemy.pos.z,enemy.r,enemy.h))blockedDropFrames++;}
     if(near===null&&enemy&&Math.abs(enemy.pos.y-c.pos.y)<1.2&&Math.hypot(enemy.pos.x-c.pos.x,enemy.pos.z-c.pos.z)<1.5)near=g.GAME.t-start;
     if(firstDamage===null&&c.life<life)firstDamage=g.GAME.t-start;
    }
-   return{seed,landed:traversal.landed,near,firstDamage,dropFrames,blockedDropFrames,descended:topY-lowY,blockedFrames};
+   return{seed,landed:traversal.landed,near,firstDamage,dropFrames,blockedDropFrames,descended:4-lowY,blockedFrames};
   }
   g.cam(0);g.frameOnce(0);
   return{touch,rows,recovery,pursuit,gl:g.debug.renderer.getContext().getError()};
