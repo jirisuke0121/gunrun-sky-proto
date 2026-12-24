@@ -8,7 +8,7 @@ const path = require('node:path'), ROOT = path.resolve(process.env.ROOT || path.
 const [mode = 'gun', list = '1', only] = process.argv.slice(2), easy = mode === 'easy', { RUN } = require(easy ? '../bench/easy-keep-browser.cjs' : '../bench/jump-keep-browser.cjs');
 const holds = (only ? only.split(',') : easy ? ['KeyW', 'none', 'KeyA', 'KeyS'] : ['KeyW', 'none', 'KeyA', 'KeyS', 'mix']).map(h => h === 'none' ? '' : h), TRACE = process.env.TRACE ? +process.env.TRACE : -1, N = +process.env.N || (easy ? 220 : 200);
 (async () => {
-  const g = await open({ page: process.env.PAGE || 'index.html', port: +process.env.PORT || 8941, query: '&fallSave=0' + (process.env.Q || ''), ...(easy && { difficulty: 'easy' }) }); let shots = 0, fell = 0, late = 0, grabbed = 0;
+  const g = await open({ page: process.env.PAGE || 'index.html', port: +process.env.PORT || 8941, query: '&fallSave=0' + (easy ? '&gapTrick=0' : '') /* ふつうのジャンプだけを見る（決め技が出た回は数えられない） */ + (process.env.Q || ''), ...(easy && { difficulty: 'easy' }) }); let shots = 0, fell = 0, late = 0, grabbed = 0;
   const total = () => `${shots} 回：落下 ${fell}${easy ? `・つかまる ${grabbed}` : `・着いた後の落下 ${late}`}`;
   for (const SEED of list.split(',').map(Number)) { for (const hold of holds) {
     const o = await g.page.evaluate(RUN, { N, hold, SEED, level: 'easy', trace: TRACE }); shots += o.n; fell += o.fell; late += o.late || 0; grabbed += o.grabbed || 0;

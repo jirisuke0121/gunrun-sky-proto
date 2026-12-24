@@ -8,7 +8,9 @@ const fs=require('fs'),path=require('path');
 const out=process.env.OUT?path.resolve(process.env.OUT):path.join(__dirname,'out');fs.mkdirSync(out,{recursive:true});process.chdir(out);
 const {steady}=require(path.join(__dirname,'..','loop-bot','steady.cjs'));
 async function open({page:file='index.html',query='',port,difficulty='normal'}={}){
-  const s=await steady({page:file,query:query+(process.env.QUERY||''),port,difficulty});
+  // 決め技は 12/24 夜から既定で入。前の結果（tools/gap/data/）は「技なし」なので、gapTrick を書かなければ切で走る
+  const extra=process.env.QUERY||'',trick=/gapTrick=/.test(query+extra)?'':'&gapTrick=0';
+  const s=await steady({page:file,query:query+trick+extra,port,difficulty});
   await s.fresh();
   return {page:s.page,close:s.close,errors:s.errors};
 }

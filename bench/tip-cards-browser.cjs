@@ -41,9 +41,9 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
   assert.deepEqual(page.errors, []); await ctx.close();
 
   // Moves already used are skipped; with only one unused move there is one card. Nothing unused: no strip.
-  ctx = await mk(JSON.stringify({ runs: 1, moves: { dodge: 1, hook: 1, hang: 1, wallrun: 4, items: 1, rope: 1, zip: 1, blast: 1, jumpgun: 1, bar: 0, leap: 1 } })); page = await open(ctx, 'index.html'); await start(page); await finish(page);
+  ctx = await mk(JSON.stringify({ runs: 1, moves: { dodge: 1, hook: 1, hang: 1, wallrun: 4, items: 1, rope: 1, zip: 1, blast: 1, jumpgun: 1, bar: 0, leap: 1, gap: 1 } })); page = await open(ctx, 'index.html'); await start(page); await finish(page);
   assert.deepEqual((await strip(page)).cards, ['鉄棒']); await ctx.close();
-  ctx = await mk(JSON.stringify({ runs: 1, moves: { dodge: 1, hook: 1, hang: 1, wallrun: 1, items: 1, rope: 1, zip: 1, blast: 1, jumpgun: 1, bar: 1, leap: 1 } })); page = await open(ctx, 'index.html'); await start(page); await finish(page);
+  ctx = await mk(JSON.stringify({ runs: 1, moves: { dodge: 1, hook: 1, hang: 1, wallrun: 1, items: 1, rope: 1, zip: 1, blast: 1, jumpgun: 1, bar: 1, leap: 1, gap: 1 } })); page = await open(ctx, 'index.html'); await start(page); await finish(page);
   assert.equal((await strip(page)).visible, false, 'a player who used everything sees no tips'); await ctx.close();
 
   // (12/06: the 渓谷 page no longer opens a real run - it forwards to the old town - so its "not counted" case is gone.)
@@ -56,7 +56,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
   ctx = await mk(JSON.stringify({ runs: 5, moves: { dodge: 2, hook: 1, wallrun: 3, rope: 1 } })); page = await open(ctx, 'index.html');
   await page.click('#homeGuide'); await page.waitForSelector('#onbTipList button');
   const dots = await page.evaluate(() => [...document.querySelectorAll('#onbTipList button')].map(b => [b.dataset.id, b.querySelector('.onb-dot').classList.contains('on')]));
-  assert.deepEqual(dots, [['dodge', false], ['leap', true], ['hook', false], ['items', true], ['wallrun', false], ['blast', true], ['jumpgun', true], ['zip', true], ['rope', false], ['bar', true], ['hang', true]]);
+  assert.deepEqual(dots, [['dodge', false], ['leap', true], ['gap', true], ['hook', false], ['items', true], ['wallrun', false], ['blast', true], ['jumpgun', true], ['zip', true], ['rope', false], ['bar', true], ['hang', true]]);
   assert.equal(await page.getAttribute('#onbTipList button[data-id=leap]', 'aria-current'), 'true'); assert.equal(await page.locator('#onbTipStage canvas').count(), 1);
   await page.click('#onbTipList button[data-id=bar]'); await page.waitForTimeout(500);
   assert.equal(await page.locator('#onbTipStage canvas').count(), 1); 

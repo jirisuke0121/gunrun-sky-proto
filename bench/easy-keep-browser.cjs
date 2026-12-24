@@ -26,7 +26,8 @@ const RUN = ({ N, hold, level, SEED }) => { const g = __game, I = __skyInternals
   keys(); out.help = { ...skyEasyHelp.stats }; return out; };
 module.exports = { RUN };
 if (require.main === module) (async () => {
-  const run = async (query, port, level, holds) => { const g = await open({ page: PAGE, port, query: '&fallSave=0' + query, difficulty: level }); try { const res = {}; for (const hold of holds) res[hold || 'none'] = await g.page.evaluate(RUN, { N, hold, level, SEED }); return res; } finally { await g.close(); } };
+  // gapTrick=0：見るのは「ふつうのジャンプ」。決め技（12/24 夜から既定）が出た回は数えられず、残りの場所が入れ替わって割合がずれる（変わった跳びは、どれも決め技の出ない跳びだった）
+  const run = async (query, port, level, holds) => { const g = await open({ page: PAGE, port, query: '&fallSave=0&gapTrick=0' + query, difficulty: level }); try { const res = {}; for (const hold of holds) res[hold || 'none'] = await g.page.evaluate(RUN, { N, hold, level, SEED }); return res; } finally { await g.close(); } };
   const holds = ['KeyW', '', 'KeyA'], a = await run('&help=0', PORT, 'easy', holds), b = await run('', PORT + 1, 'easy', holds); let moved = 0, same = 0, fa = 0, fb = 0, ga = 0, gb = 0;
   for (const k of Object.keys(a)) { const A = a[k], B = b[k], rows = new Map(B.rows.map(r => [r.key, r])); fa += A.fell; fb += B.fell; ga += A.grabbed; gb += B.grabbed;
     for (const r of A.rows) { const q = rows.get(r.key); if (!r.at || !q?.at || k === 'KeyA') continue; if (Math.hypot(r.at[0] - q.at[0], r.at[2] - q.at[2]) > .3) { moved++; if (process.env.SHOW) console.log('   動いた', k, r.key, r.how, r.at.map(v => +v.toFixed(1)).join(' '), '→', q.how, q.at.map(v => +v.toFixed(1)).join(' ')); } else same++; }
@@ -34,5 +35,8 @@ if (require.main === module) (async () => {
   console.log('合計 落下', fa, '→', fb, '・つかまる', ga, '→', gb, '・着く所が同じ', same, '変わった', moved);
   assert.ok(fa > N * .15, '前の落下が再現していない（検査の前提）'); assert.ok(fb <= fa * .04, '補助ありでも落ちている'); assert.ok(gb >= ga * .97, '鉄棒・綱・縁に届く回数が減った'); assert.ok(moved <= (same + moved) * .06, 'もともと落ちない跳びまで変えている');
   const n = await run('&help=all', PORT + 2, 'normal', ['KeyW']); assert.equal(n.KeyW.help.turned + n.KeyW.help.shortened, 0, 'ノーマルでも働いている');
+  // (5) 12/24 keep60：ノーマルでも、60 秒を越えるまでは落ちない（?help=glow,keep,keep60 か ?gapAuto=1。既定は切）
+  const p = await run('&help=0', PORT + 3, 'normal', ['KeyW']), q = await run('&help=glow,keep,keep60', PORT + 4, 'normal', ['KeyW']); console.log('ノーマル keep60：落下', p.KeyW.fell, '→', q.KeyW.fell, 'つかまる', p.KeyW.grabbed, '→', q.KeyW.grabbed);
+  assert.ok(p.KeyW.fell > N * .1 && q.KeyW.fell <= p.KeyW.fell * .13, 'ノーマルの keep60 が効いていない'); assert.ok(q.KeyW.grabbed >= p.KeyW.grabbed * .97, '鉄棒・綱・縁に届く回数が減った');
   console.log('PASS easy-keep');
 })().catch(e => { console.error(e); process.exit(1); });

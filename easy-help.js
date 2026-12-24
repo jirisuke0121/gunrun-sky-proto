@@ -10,14 +10,17 @@
     still: .7, slow: 1.2, near: 7, nearSpeed: 3.2, run: 4.2, leave: 1.1, clear: 4.5, minRun: 6,   // 出す・消す
     refresh: .5, horizon: 6.5, zombie: 11, margin: .5, walk: 5.2, gap: 3.2, rise: 1.9, fall: 3.4, show: 13,   // 道
     hold: 12, holdRun: 10, holdStep: .5 });
-  const ALL = ['glow', 'keep', 'hold'], DEFAULT = ['glow', 'keep'];   // keep は 12/23 に本人の判断で既定（版は上げない）。hold は ?help=all の試作のまま
+  const ALL = ['glow', 'keep', 'hold', 'keep60'], DEFAULT = ['glow', 'keep'];   // keep は 12/23 に本人の判断で既定（版は上げない）。hold は ?help=all の試作のまま
+  //   keep60（12/24、docs/GAP_LEAP_2026-12-24.md の 8 章 STEP 4。本人の決め）：keep をノーマルにも、60 秒を越えるまで（光る道と同じ人）。既定は切。?help=glow,keep,keep60 か ?gapAuto=1 で入る
   const asked = new URLSearchParams(location.search).get('help');
-  const names = asked === null ? DEFAULT : asked === 'all' ? ALL : asked.split(',').filter(n => ALL.includes(n));
+  const names = asked === null ? [...DEFAULT] : asked === 'all' ? ALL.filter(n => n !== 'keep60') : asked.split(',').filter(n => ALL.includes(n));
+  if (root.SKY_VAULT?.auto && asked === null) names.push('keep60');
   const has = name => names.includes(name);
   const G = () => root.__game, I = () => root.__skyInternals;
   const plain = () => !root.skyGuidedMode && !root.skyPracticeMode && !root.skyOwnerReplay && !G()?.GAME?.mission && !I()?.demoActive?.();
   const level = () => root.skyChallenge?.id;
   const glowOn = () => has('glow') && plain() && (level() === 'easy' || level() === 'normal' && root.skyNightSteps?.goal?.() === 60);
+  const early = () => plain() && level() === 'normal' && root.skyNightSteps?.goal?.() === 60;   // ノーマルで、まだ 60 秒を越えていない人
   const easy = name => has(name) && plain() && level() === 'easy';
   const stats = { shown: 0, glowSeconds: 0, turned: 0, shortened: 0, held: 0 };
   const alive = e => !e.dead && !e.remove && !e.rise;
@@ -242,7 +245,7 @@
     pointer(want);
     if (!mesh) build(); mesh.visible = true; draw(line, fade, time);
   }
-  root.skyEasyHelp = { CFG, names, stats, step, paint, grabs, TURNS: [10, -10, 20, -20, 30, -30], keepOn: () => easy('keep'), kept(kind) { stats[kind === 'turn' ? 'turned' : 'shortened']++; },
+  root.skyEasyHelp = { CFG, names, stats, step, paint, grabs, TURNS: [10, -10, 20, -20, 30, -30], keepOn: () => easy('keep') || has('keep60') && early(), kept(kind) { stats[kind === 'turn' ? 'turned' : 'shortened']++; },
     glowOn, get holding() { return holding; }, get showing() { return want; }, get route() { return route; }, get line() { return line; }, findRoute };
   if (root.requestAnimationFrame) root.requestAnimationFrame(frame);
 })(globalThis);

@@ -32,6 +32,7 @@
       { id: 'dodge', text: touch ? '追手が赤く光ったら「ジャンプ」でかわす' : '追手が赤く光ったら Space でかわす', max: 9 },
     ];
     if (root.SKY_VAULT?.on) STEPS.push({ id: 'leap', text: touch ? '段差の手前で「ジャンプ」、止まらず越える' : '段差の手前で Space、止まらず越える', max: 9 });
+    if (root.SKY_VAULT?.gap && root.SKY_VAULT?.auto) STEPS.push({ id: 'gap', text: touch ? 'すき間の手前で「ジャンプ」、速く渡る' : 'すき間の手前で Space、速く渡る', max: 9 });   // 12/24 走るだけの跳びが 3 回出た後に（gap-auto.js）
     let step = 0, shown = 0, moved = 0, last = null, base = null, landed = false, done = [];
     let said = ''; const say = text => { const hide = !text; if (el.hidden !== hide) el.hidden = hide; if (text && said !== text) el.textContent = said = text; };   // 訳で書き換わった文を毎回戻さない
     const stop = () => { clearInterval(timer); el.remove(); root.skyFoundation?.entry?.('run-' + api.stage); entry.coach = null; };
@@ -45,11 +46,13 @@
       if (g.mode !== 'play' || root.skyFirstRunGuide?.visible) { say(''); return; }
       const c = g.P, s = g.stats, t = g.GAME.t;
       if (t < .5) { say(''); return; }                             // 降り立つまで待つ（機上・滑空の操作は paraglider-opening.js が 1 行出す）
-      landed = true; base ||= { jumps: s.jumps || 0, mantles: s.mantles || 0, vaults: s.vaults || 0, parries: root.skyParry?.stats?.parries || 0, leaps: s.leaps || 0 };
+      landed = true; base ||= { jumps: s.jumps || 0, mantles: s.mantles || 0, vaults: s.vaults || 0, parries: root.skyParry?.stats?.parries || 0, leaps: s.leaps || 0, tricks: s.gapTricks || 0 };
       if (last && steering()) moved += Math.min(1.5, Math.hypot(c.pos.x - last.x, c.pos.z - last.z)); last = { x: c.pos.x, z: c.pos.z };   // 自分で動かしている間だけ
       const S = STEPS[step], near = g.zombies.some(z => !z.dead && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 7 && Math.abs(z.pos.y - c.pos.y) < 2.5);
       if (S.id === 'dodge' && !near) { say(''); return; }            // 追手が来たときだけ
       if (S.id === 'leap' && (s.leaps || 0) > base.leaps) { next(true); return; }   // もうできている人には出さない
+      if (S.id === 'gap' && (s.gapTricks || 0) > base.tricks) { next(true); return; }
+      if (S.id === 'gap' && (near || (s.gapAuto || 0) < 3)) { say(''); return; }
       if (S.id === 'leap' && near) { say(''); return; }             // 追手がそばにいる間は、かわしが先
       say(S.text); shown += .1;
       if (S.id === 'move' && moved > 4 && shown > 1.5) next(true);
