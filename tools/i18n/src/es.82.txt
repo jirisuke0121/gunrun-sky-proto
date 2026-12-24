@@ -1,0 +1,4 @@
+1326 Toca "Saltar" justo antes del hueco para cruzar más rápido
+1327 Pulsa Space justo antes del hueco para cruzar más rápido
+1328 Saltar huecos automáticamente
+1329 Al correr hasta el borde, saltas solo a un apoyo a tu alcance. Si lo desactivas, te detienes en el borde.
