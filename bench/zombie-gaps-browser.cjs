@@ -3,7 +3,8 @@
 // 1) ?zombieGaps=0 は前の網（隙間の辺 0）／既定：洗い出した組がほぼ全部、網の辺になる
 // 2) 代表の隙間ごとに、向かいの床に人を立たせ、踏み切りの床に追手を 1 体置く → 跳んで渡って来るか（前は大回りか来られない）
 //    着いたかは、人が実際に立っている高さで見る（12/22 の切妻の屋根では、人は書いた床より 1.2 m 高い所に立つ。書いた高さで見ると、
-//    届かない所で立ち止まった追手まで「着いた」と数えていた）
+//    届かない所で立ち止まった追手まで「着いた」と数えていた）。横は 2 m 以内（12/24：2.5 m だと、坂の上 (-19, 7.3, 1.5) に立っただけの追手を
+//    「跳ばずに着いた」と数える回が 30 回に 1 回あった）
 //    あとから地形が変わって隙間でなくなった所は、変える前の地図（?c1Bridge=0・?roofs=0）でも同じ隙間を跳ばせる＝跳びの確かめを減らさない
 // 3) ページのエラーなし
 const { open } = require('../tools/temple/harness.cjs');
@@ -36,7 +37,7 @@ const chase = ([zp, me]) => {
   const falls = skyZombieRouting.stats.fellShort; let arrive = null, leaped = false;
   for (let i = 0; i < 60 * 25 && arrive === null; i++) { c.invuln = 1e9; c.vel.x = c.vel.z = 0; g.advance(1 / 60);
     if (z.act?.kind === 'leap') leaped = true;
-    if (z.onGround && Math.abs(z.pos.y - c.pos.y) < .4 && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 2.5) arrive = +(i / 60).toFixed(1); }
+    if (z.onGround && Math.abs(z.pos.y - c.pos.y) < .4 && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 2) arrive = +(i / 60).toFixed(1); }
   return { arrive, leaped, slip: skyZombieRouting.stats.fellShort > falls, at: [z.pos.x, z.pos.y, z.pos.z].map(v => +v.toFixed(1)) };
 };
 (async () => {
