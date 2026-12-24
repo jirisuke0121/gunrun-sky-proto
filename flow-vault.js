@@ -1,5 +1,5 @@
-// 乗り越えの技（試作 2026-12-24、docs/FLOW_VAULT_2026-12-24.md）。本人「タイミング良い位置でジャンプ押すと、潜水するような姿勢で前宙して
-//   勢い保ったまま乗り越えられる」「台がただ突起物だった場合は、そのまま跳び箱のように駆け抜ける」。スイッチは vault-switch.js（今は `?vault=1` のときだけ。RULE）。旧市街・寺・入門・練習場。
+// 乗り越えの技（2026-12-24、docs/FLOW_VAULT_2026-12-24.md）。本人「タイミング良い位置でジャンプ押すと、潜水するような姿勢で前宙して
+//   勢い保ったまま乗り越えられる」「台がただ突起物だった場合は、そのまま跳び箱のように駆け抜ける」。スイッチは vault-switch.js（12/24 から既定、`?vault=0` で前。RULE）。旧市街・寺・入門・練習場。
 // 走りながら、段の手前（着くまで lead 秒以内）でジャンプを押すと、ふつうのジャンプの代わりに出る：
 //   over … 突起物（高さ 1.35 m・奥行き 1.7 m まで、向こうに床）：両手をついて脚を開いて越える。
 //   dive … 台（0.6〜2.2 m）：頭から飛び込み、台の上で前転して走り抜ける。
@@ -99,6 +99,7 @@ export function planLeap(world, from, d, v, L = LEAP) {
   for (const kind of s.rise <= L.diveRise ? ['dive', 'flip'] : ['flip']) {
     if (kind === 'flip' && s.rise < 1.5) break;
     if (s.edge > L.body + L.lead[kind] * v) continue;
+    if (s.end === 'drop' && s.depth < 2) return { why: 'short' };   // 向こうがすぐ縁の細い台：着いた後に縁のブレーキがかかり、ふつうに登るより遅い（tools/vault/race.cjs）
     const room = s.depth - (kind === 'dive' ? L.runout : L.flipRunout); if (room < .45) continue;
     const P = L[kind], T0 = P.min + P.rise * s.rise;
     for (let after = Math.min(P.after, room, Math.max(.6, s.depth * .5)); after >= .45; after -= .4) {   // 台の半分まで（残りは前転と走りに要る）
@@ -248,7 +249,7 @@ if (typeof window !== 'undefined') (() => {
     get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!v) { fly = null; tail = null; } },   // 検査用（同じページで技あり・なしを比べる）
     reset() { fly = null; tail = null; } };
   document.body.dataset.skyFlowVault = 'on';
-  for (const a of document.querySelectorAll('a[href*="canyon.html?"]')) if (location.search.includes('vault=')) a.href += '&vault=1';   // 練習場へもスイッチを持っていく
+  for (const a of document.querySelectorAll('a[href*="canyon.html?"]')) { const v = new URLSearchParams(location.search).get('vault'); if (v !== null) a.href += '&vault=' + encodeURIComponent(v); }   // 練習場へもスイッチを持っていく
   // プレイ記録へ：diagnostics.perf.leap（出た回数と、押したのに出なかった理由。camp-rush.js と同じ道）
   let tries = 0; const attach = setInterval(() => {
     const perf = window.skyPerfTrace;

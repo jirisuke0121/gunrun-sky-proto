@@ -25,7 +25,7 @@ const shots = arg('shots', ''), only = arg('only', 'direct,short,exit,hint').spl
       assert.deepEqual(await p.evaluate(() => [skyEntry.coach.text, skyEntry.coach.stage]), ['', 'air'], '機上・滑空の間は「進む」を出さない（12/24）');
       await p.waitForFunction(() => skyEntry.coach?.text && __game.GAME.t >= .5); const text = await p.evaluate(() => skyEntry.coach.text);
       assert.match(text, touch ? /左側をなぞって/ : /W A S D/); await p.waitForTimeout(300); await p.shot('direct-1-' + tag);
-      await p.waitForTimeout(6000); assert.deepEqual(await p.evaluate(() => [skyEntry.coach.step, skyEntry.coach.stage]), ['move', 'mx-jx-dx'], '自分で動くまで「進む」のまま（滑空で進んだ分を数えない）');
+      await p.waitForTimeout(6000); assert.deepEqual(await p.evaluate(() => [skyEntry.coach.step, skyEntry.coach.stage]), ['move', 'mx-jx-dx-lx'], '自分で動くまで「進む」のまま（滑空で進んだ分を数えない）');
       if (touch) {   // 1 行ずつ、できたら次へ
         await p.evaluate(() => { __game.frameOnce(0); });
         await p.evaluate(() => { __game.keys.KeyW = true; });

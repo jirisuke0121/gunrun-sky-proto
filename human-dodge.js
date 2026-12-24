@@ -17,7 +17,7 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   'dodgeKick', 'dodgeSplit', 'dodgeDive', 'dodgeLand3',
   // 12/06 STEP 3：1つの技に 3〜5 姿勢（予備動作 → 決め → 抜け）にするための間の姿勢。
   'dodgeWallPlant', 'dodgeKickOff', 'dodgeCrouch', 'dodgePike', 'dodgeChamber', 'dodgeRise',
-  // 12/24 乗り越えの技の試作（flow-vault.js）：跳び箱の開脚。技が有効なときだけ層を 1 つ足す（切の端末の層の数は変えない）。
+  // 12/24 乗り越えの技（flow-vault.js）：跳び箱の開脚。技が有効なときだけ層を 1 つ足す（切の端末の層の数は変えない）。
   ...(LEAP_TRIAL ? ['leapStraddle'] : [])]);
 
 // 技ごとの姿勢の並び（[進み 0..1, 姿勢]）。既存の丸まり（parkourRoll_tuck）と着地の沈み（parkourLand_compress）も使い回す。
@@ -44,7 +44,7 @@ export const DODGE_MOVES = Object.freeze({
   wallTuck: [[0, 'dodgeWallPlant'], [.18, 'dodgeWallStep'], [.3, 'dodgeKickOff'], [.44, 'parkourRoll_tuck'], [.76, 'parkourRoll_tuck'], [.9, 'dodgeLand3'], [1, 'dodgeLand3']],
   stompTuck: [[0, 'dodgeStomp'], [.1, 'dodgeStomp'], [.26, 'parkourRoll_tuck'], [.66, 'parkourRoll_tuck'], [.84, 'dodgeLand3'], [1, 'dodgeLand3']],
   relayPop: [[0, 'dodgeStomp'], [.12, 'dodgeStomp'], [.38, 'dodgeChamber'], [.72, 'dodgeChamber'], [.88, 'dodgeStomp'], [1, 'dodgeStomp']],
-  // 12/24 乗り越えの技（flow-vault.js、?vault=1）。進みは PITCH と合わせてある（見た目が着くのは over 0.76・dive 0.46・flip 0.80）。
+  // 12/24 乗り越えの技（flow-vault.js）。進みは PITCH と合わせてある（見た目が着くのは over 0.76・dive 0.46・flip 0.80）。
   ...(LEAP_TRIAL ? {
     leapOver: [[0, 'dodgeReach'], [.18, 'leapStraddle'], [.52, 'leapStraddle'], [.72, 'dodgeRise'], [.82, 'parkourLand_compress'], [1, 'dodgeRise']],
     leapDive: [[0, 'dodgeReach'], [.10, 'dodgeDive'], [.42, 'dodgeDive'], [.54, 'parkourRoll_tuck'], [.74, 'parkourRoll_tuck'], [.88, 'parkourLand_compress'], [1, 'dodgeRise']],
