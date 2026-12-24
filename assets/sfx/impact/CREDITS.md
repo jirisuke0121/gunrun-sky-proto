@@ -2,7 +2,7 @@
 
 All parts were cut from the CC0 (public domain dedication) uploads below on OpenGameArt.org. The licence shown on each page was read on
 2026-12-24. CC0 needs no credit; this list is kept for traceability. Rebuild with `python3 tools/build_impact_sfx.py SRC_ROOT OUTDIR`,
-then `python3 tools/pick_impact_sfx.py OUTDIR glass=a blast=c shock=a hook=a` (44.1 kHz mono, AAC 96 kbit/s; masters in `pool/assets/sfx/impact/`).
+then `python3 tools/pick_impact_sfx.py OUTDIR glass=a blast=b shock=a hook=b` (44.1 kHz mono, AAC 96 kbit/s; masters in `pool/assets/sfx/impact/`).
 Low sweeps, pushed air and the street tail are synthesized in the build script.
 
 | pack (author) | page | used in |

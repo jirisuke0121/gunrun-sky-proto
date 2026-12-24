@@ -6,14 +6,14 @@
 //   blast   blast-barrels.js (and the explosive weapons): the music drops for half a second; right next to the barrel the
 //           whole world is muffled for a moment (our own sound goes round the muffle)
 //   shock   flashbang.js (衝撃玉): a pressure thump, plus a short camera shake there
-//   hook    three stages: launch + the claw biting (at once), the ratchet while the rope pulls, a clunk when it lets go
+//   hook    three stages: launch + the hook catching (at once), the ratchet while the rope pulls, a clunk when it lets go
 // Until a take has loaded, or if it fails, every caller falls back to its old synthesized sound. Sound only: nothing here
 // touches movement, score or spawns. ?impactSfx=0 = the old sounds.
 (() => {
   // Playback gains put each sound at a set loudness (A-weighted, loudest 100 ms, before the volume setting):
   // music -31, handgun -27, hook launch -23, glass -21, shock -18.5, blast next to the barrel -15.5 dB. The old glass was -42.
   // tools/pick_impact_sfx.py prints them.
-  const LEVEL = { glass: .274, blast: .88, shock: .44, 'hook-fire': .209, 'hook-reel': .115, 'hook-end': .17 };
+  const LEVEL = { glass: .274, blast: .899, shock: .44, 'hook-fire': .239, 'hook-reel': .158, 'hook-end': .159 };
   const VERSION = '20261224-impact-v1';
   const REEL_DELAY = .18, NEAR = 7;      // s after the launch; m: the world is muffled only this close to a blast
   const off = /[?&]impactSfx=0(&|$)/.test(location.search);

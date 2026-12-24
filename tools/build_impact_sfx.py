@@ -143,6 +143,9 @@ def hook_b():    # light: a rope gun, chain and a small clink
 
 ALL = dict(glass_a=glass_a, glass_b=glass_b, glass_c=glass_c, blast_a=blast_a, blast_b=blast_b, blast_c=blast_c, shock_a=shock_a, shock_b=shock_b, hook_a=hook_a, hook_b=hook_b)
 
+# How far into the noise each sound starts: the grain the owner heard on the listening page (12/24), whichever sounds are built.
+SKIP = dict(glass_a=0, glass_b=30869, glass_c=57329, blast_a=99225, blast_b=154349, blast_c=194039, shock_a=0, shock_b=63945, hook_a=339569, hook_b=349271)
+
 
 def save(name, x):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', os.path.join(OUT, name + '.flac')], input=x.astype(np.float32).tobytes(), check=True)
@@ -152,5 +155,6 @@ def save(name, x):
 if __name__ == '__main__':
     SRC, OUT = sys.argv[1], sys.argv[2]; os.makedirs(OUT, exist_ok=True)
     for name in sys.argv[3:] or ALL:
+        rng = np.random.default_rng(1224); rng.standard_normal(SKIP[name])
         got = ALL[name]()
         for key, x in (got.items() if isinstance(got, dict) else [('', got)]): save(name + ('_' + key if key else ''), x)

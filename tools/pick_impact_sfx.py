@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ships the chosen impact sounds. Usage: python3 tools/pick_impact_sfx.py CANDIDATE_DIR glass=a blast=c shock=a hook=a
+"""Ships the chosen impact sounds. Usage: python3 tools/pick_impact_sfx.py CANDIDATE_DIR glass=a blast=b shock=a hook=b
 CANDIDATE_DIR is the output of tools/build_impact_sfx.py. Copies the picks to assets/sfx/impact/ under their game names, encodes them
 with tools/sfx_to_aac.py (masters go to pool/) and prints the playback gain each one needs for the loudness in impact-sfx.js."""
 import shutil, subprocess, sys
