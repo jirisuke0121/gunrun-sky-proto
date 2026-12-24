@@ -351,7 +351,7 @@ if (typeof window !== 'undefined') (() => {
     get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!v) { fly = null; tail = null; } },   // 検査用（同じページで技あり・なしを比べる）
     reset() { fly = null; tail = null; } };
   document.body.dataset.skyFlowVault = 'on';
-  for (const a of document.querySelectorAll('a[href*="canyon.html?"]')) { const v = new URLSearchParams(location.search).get('vault'); if (v !== null) a.href += '&vault=' + encodeURIComponent(v); }   // 練習場へもスイッチを持っていく
+  for (const a of document.querySelectorAll('a[href*="canyon.html?"]')) for (const key of ['vault', 'gapTrick']) { const v = new URLSearchParams(location.search).get(key); if (v !== null) a.href += '&' + key + '=' + encodeURIComponent(v); }   // 練習場へもスイッチを持っていく
   // プレイ記録へ：diagnostics.perf.leap（出た回数と、押したのに出なかった理由。camp-rush.js と同じ道）
   let tries = 0; const attach = setInterval(() => {
     const perf = window.skyPerfTrace;
