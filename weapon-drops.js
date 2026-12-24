@@ -1,4 +1,4 @@
-import { segmentDistance } from './dash-boost.js?v=20261225-hud-paint-v2';
+import { segmentDistance } from './dash-boost.js?v=20261225-hud-paint-v3';
 
 // Unity WeaponItem.prefab / WeaponGenerator: one box every 10 seconds, cap 5.
 // The 30-second clock belongs to Unity's six-participant infection mode.

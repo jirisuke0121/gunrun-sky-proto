@@ -312,7 +312,7 @@
           part.mesh.rotation.x += 0.13;
           part.mesh.rotation.y += 0.09;
         }
-        if (screen) screen.style.opacity = String(0.15 * feedback * Math.max(0, 1 - seconds / 0.16));
+        if (screen) { const v = 0.15 * feedback * Math.max(0, 1 - seconds / 0.16); if (window.skyVeil) window.skyVeil(screen, v, 0.01); else screen.style.opacity = String(v); }   // screen-veil.js
         if (seconds < 1.45) requestAnimationFrame(tick);
         else {
           game.ue.remove(root);

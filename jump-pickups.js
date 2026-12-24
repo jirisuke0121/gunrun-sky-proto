@@ -1,4 +1,4 @@
-import { pickupNodes, segmentDistance } from './dash-boost.js?v=20261225-hud-paint-v2';
+import { pickupNodes, segmentDistance } from './dash-boost.js?v=20261225-hud-paint-v3';
 
 export const JUMP_DROP_FIRST = 8;
 export const JUMP_DROP_RESPAWN = 24;

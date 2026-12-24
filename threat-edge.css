@@ -3,9 +3,6 @@
 /* 12/22: each edge is half an ellipse that fades out at both ends too. The straight gradients stopped dead at 12 / 18 % of the
    side, which read as a red rectangle pasted on the screen. */
 #threatEdge{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
-/* 12/25: the engine's own full-screen red (#threat) changes its opacity all the time. Without a layer of its own the browser re-drew the whole
-   screen of HUD and vignette for it, every frame (docs/DEVICE_FPS_2026-12-24.md 8). */
-#threat{will-change:opacity}
 /* 12/25: each edge is drawn once, 72 px deep, and squeezed to its depth (--w; --k = --w / 72). Changing the width itself laid the page out and drew the
    edge again on every frame of the 0.15 s change. */
 #threatEdge i{--c:#b3243a;--w:22px;--k:.306;position:absolute;opacity:0;will-change:opacity;transition:transform .15s}
