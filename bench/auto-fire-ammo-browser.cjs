@@ -5,9 +5,11 @@
 // 向きは進む方向（三人称で走っている向き）。同じ軌跡・乱数で ?autoFireGate=0（前）と既定（後）を走らせて比べる。
 //   測る物：撃った数・距離の内訳、弾切れの秒数と最初の弾切れの時刻、倒した数・落とした数、
 //           追手が 1.2 m 以内にいた秒数（無敵でなければ噛まれていた時間＝危なさ）、3 m 以内の秒数
-// node bench/auto-fire-ammo-browser.cjs [dir] [port]
+// 人の自動射撃は 12/10 に廃止（docs/START_UNARMED_2026-12-10.md）。自動操作のブラウザは今も自動射撃で、開幕が無いので銃を持って始まる。
+//   止まって撃つの測定（camp-scan など）がこの自動射撃に頼っているので、撃つ場面の絞り込みが効いているかを最後に確かめる（12/24。前は表を出すだけで、何も見ていなかった）。
+// node bench/auto-fire-ammo-browser.cjs [dir] [port]   既定は 36 本（すいた機械で約 15 分）。設計書の表と同じ量（6 本、2〜7 分）は AF_TIERS=normal AF_SEEDS=1
 //   AF_TIERS=easy,normal,hard  AF_SEEDS=1,2  AF_MAPS=index.html  AF_OUT=file.json  AF_VARIANTS=off,on
-const {chromium} = require('playwright'), {spawn} = require('node:child_process'), fs = require('node:fs'), path = require('node:path');
+const {chromium} = require('playwright'), {spawn} = require('node:child_process'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const dir = process.argv[2] || path.resolve(__dirname, '..'), port = process.argv[3] || '18851';
 const tiers = (process.env.AF_TIERS || 'easy,normal,hard').split(','), seeds = (process.env.AF_SEEDS || '1,2').split(',').map(Number);
 const maps = (process.env.AF_MAPS || 'index.html').split(','), variants = (process.env.AF_VARIANTS || 'off,on').split(',');
@@ -38,7 +40,12 @@ const trails = process.env.AF_TRAILS ? Object.fromEntries(Object.entries(allTrai
         await page.waitForFunction(() => __game.mode === 'play');
         await page.evaluate(trail => {
           const g = __game, c = g.P;
-          window.__af = {trail, near12: 0, near3: 0, yaw: c.yaw};
+          const A = window.__af = {trail, near12: 0, near3: 0, yaw: c.yaw, far: 0, seen: new WeakMap()};
+          // 15 m より遠くへ撃ってよいと答えた回数。判断は 0.1 秒使い回す（GATE.cache）ので、その間（＋1 刻み）に 15 m 以内だった相手は数えない
+          A.flat = e => Math.hypot(e.pos.x - c.pos.x, e.pos.z - c.pos.z);
+          A.mark = e => { if (A.flat(e) <= 15) A.seen.set(e, g.GAME.t); };
+          const recoil = window.skyGunRecoil, ask = recoil.canAutoFire;
+          recoil.canAutoFire = e => { if (e?.pos) A.mark(e); const ok = ask(e); if (ok !== false && e?.pos && g.GAME.t - (A.seen.get(e) ?? -9) > .151) A.far++; return ok; };
           Object.assign(g.S, {sendLog: false});
           window.requestAnimationFrame = () => 0;   // 描画を止める（ソフトウェアの WebGL で描くと遅く、メモリが増えて落ちる）。進行は下で手で進める
           c.life = 99; c.invuln = 1e9;
@@ -63,7 +70,7 @@ const trails = process.env.AF_TRAILS ? Object.fromEntries(Object.entries(allTrai
               g.advance(dt); g.cam?.(dt);
               gate.tick();   // 描画ループを止めているので、弾切れの秒数などはここで進める
               let nearest = Infinity;
-              for (const e of g.zombies) if (!e.dead && !e.remove && !(e.spawnT > 0)) nearest = Math.min(nearest, Math.hypot(e.pos.x - c.pos.x, e.pos.y - c.pos.y, e.pos.z - c.pos.z));
+              for (const e of g.zombies) if (!e.dead && !e.remove && !(e.spawnT > 0)) { A.mark(e); nearest = Math.min(nearest, Math.hypot(e.pos.x - c.pos.x, e.pos.y - c.pos.y, e.pos.z - c.pos.z)); }
               if (nearest < 1.2) A.near12 += dt;
               if (nearest < 3) A.near3 += dt;
             }
@@ -76,7 +83,7 @@ const trails = process.env.AF_TRAILS ? Object.fromEntries(Object.entries(allTrai
           const g = __game, s = g.stats, A = window.__af, gate = window.skyAutoFireGate.snapshot();
           return {t: +g.GAME.t.toFixed(1), shots: s.shots, kills: s.kills, drops: s.drops, gunKills: s.gunKills || 0,
             fall: window.skyZombieFall ? {...window.skyZombieFall.stats} : null, gate,
-            near12: +A.near12.toFixed(1), near3: +A.near3.toFixed(1)};
+            near12: +A.near12.toFixed(1), near3: +A.near3.toFixed(1), far: A.far};
         });
         runs.push({map, tier, trail: trailId, seed, variant, errors, ...result});
         if (process.env.AF_LOG) fs.appendFileSync(process.env.AF_LOG, JSON.stringify(runs.at(-1)) + '\n');
@@ -107,11 +114,25 @@ const trails = process.env.AF_TRAILS ? Object.fromEntries(Object.entries(allTrai
       ammo: [0, 1, 2, 3].map(i => +(sum(rows, r => r.gate.ammo[i] ?? 0) / n).toFixed(1)),
       kills: +(sum(rows, r => r.kills) / n).toFixed(1), drops: +(sum(rows, r => r.drops) / n).toFixed(1),
       fallDamaged: +(sum(rows, r => r.fall?.damaged || 0) / n).toFixed(1),
-      near12: +(sum(rows, r => r.near12) / n).toFixed(1), near3: +(sum(rows, r => r.near3) / n).toFixed(1),
+      far: sum(rows, r => r.far), near12: +(sum(rows, r => r.near12) / n).toFixed(1), near3: +(sum(rows, r => r.near3) / n).toFixed(1),
     };
   }
   console.log(JSON.stringify(table, null, 1));
-  const errors = runs.flatMap(r => r.errors);
-  if (errors.length) console.log('page errors:', errors.slice(0, 5));
   if (process.env.AF_OUT) fs.writeFileSync(process.env.AF_OUT, JSON.stringify({runs, table}, null, 1));
+  // 合否：弾切れの秒数などは軌跡と箱の拾い方で揺れるので線を引かない。決まりから必ずそうなることだけ（auto-fire-gate.js の GATE・docs/AUTO_FIRE_GATE_2026-12-06.md）
+  const errors = runs.flatMap(r => r.errors);
+  assert.deepEqual(errors, [], 'page errors');
+  for (const r of runs) assert.ok(r.t >= 119.9, `${r.tier} ${r.trail} s${r.seed} ${r.variant}: 120 秒走り切る（${r.t} 秒で止まった）`);
+  for (const [name, row] of Object.entries(table)) {
+    const {near, ledge, climb, none, manual} = row.why, auto = near + ledge + climb;
+    assert.equal(manual, 0, `${name}: 自動射撃の判断を通らない弾は無い`);
+    if (name.endsWith(' off')) {
+      assert.ok(none > 0 && auto === 0, `${name}: 自動射撃が撃ち、絞り込みは外れている`);
+      assert.ok(row.far > 0, `${name}: 絞らなければ 15 m より遠くも撃つ`);
+    } else {
+      assert.ok(near > 0 && none === 0, `${name}: 自動射撃が撃ち、全部に撃つ理由がある`);
+      assert.equal(row.far, 0, `${name}: 15 m より遠くは撃たない`);
+    }
+  }
+  console.log('auto-fire-ammo: ok');
 })().catch(e => { console.error(e); process.exit(1); });
