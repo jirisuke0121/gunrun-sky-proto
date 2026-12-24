@@ -24,18 +24,18 @@ const measure = async ({ css = process.env.CSS || '', query = process.env.QUERY 
     await p.waitForFunction(() => window.__frames >= 240, null, { timeout: 200000 });
     const cdp = await ctx.newCDPSession(p), layers = new Map(), chunks = []; await cdp.send('DOM.enable'); await cdp.send('DOM.getDocument', { depth: 0 }); cdp.on('LayerTree.layerTreeDidChange', e => { for (const l of e.layers || []) layers.set(+l.layerId, l); }); await cdp.send('LayerTree.enable');
     cdp.on('Tracing.dataCollected', e => chunks.push(...e.value)); const done = new Promise(r => cdp.once('Tracing.tracingComplete', r)), f0 = await p.evaluate(() => window.__frames);
-    await cdp.send('Tracing.start', { traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'cc'] }, transferMode: 'ReportEvents' }); await p.waitForFunction(n => window.__frames >= n, f0 + SEC * 30, { timeout: 280000 });
+    await cdp.send('Tracing.start', { traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'cc', 'blink'] }, transferMode: 'ReportEvents' }); await p.waitForFunction(n => window.__frames >= n, f0 + SEC * 30, { timeout: 280000 });
     const n = await p.evaluate(() => { window.__run = false; return window.__frames; }) - f0; await cdp.send('Tracing.end'); await done;
     const name = async l => { if (!l?.backendNodeId) return l ? '(root)' : '（もう無い層）'; try { const { node } = await cdp.send('DOM.describeNode', { backendNodeId: l.backendNodeId }), at = node.attributes || [], g = k => { const i = at.indexOf(k); return i >= 0 ? at[i + 1] : ''; }; return node.nodeName.toLowerCase() + (g('id') ? '#' + g('id') : g('class') ? '.' + g('class').split(' ')[0] : ''); } catch { return '（消えた部品）'; } };
-    const by = {}, sum = { tiles: 0, ms: 0 }, spent = {}; for (const e of chunks) { if (e.ph !== 'X') continue; spent[e.name] = (spent[e.name] || 0) + e.dur / 1000; if (e.name !== 'RasterTask') continue; const id = e.args?.tileData?.layerId, l = layers.get(id), who = await name(l), key = who + (l ? ` ${Math.round(l.width / 10) * 10}×${Math.round(l.height / 10) * 10}` : ''); const q = by[key] ??= { tiles: 0, ms: 0 }; q.tiles++; q.ms += (e.dur || 0) / 1000; sum.tiles++; sum.ms += (e.dur || 0) / 1000; }
+    const by = {}, sum = { tiles: 0, ms: 0 }, spent = {}, times = {}; for (const e of chunks) { if (e.ph !== 'X') continue; spent[e.name] = (spent[e.name] || 0) + e.dur / 1000; times[e.name] = (times[e.name] || 0) + 1; if (e.name !== 'RasterTask') continue; const id = e.args?.tileData?.layerId, l = layers.get(id), who = await name(l), key = who + (l ? ` ${Math.round(l.width / 10) * 10}×${Math.round(l.height / 10) * 10}` : ''); const q = by[key] ??= { tiles: 0, ms: 0 }; q.tiles++; q.ms += (e.dur || 0) / 1000; sum.tiles++; sum.ms += (e.dur || 0) / 1000; }
     const list = []; for (const l of layers.values()) if (l.drawsContent) list.push(`${await name(l)} ${Math.round(l.width)}×${Math.round(l.height)}`);
-    return { n, sum, by, spent, layers: list };
+    return { n, sum, by, spent, times, layers: list };
   } finally { await browser.close(); }
 };
 module.exports = { measure };
 if (require.main === module) (async () => {
   const o = await measure(), ms = k => ((o.spent[k] || 0) / o.n).toFixed(2);
-  console.log(`${page0} ${mobile ? 'スマホ 844×390（2 倍）' : 'PC 1280×720'} ${o.n} コマ：塗り直し ${(o.sum.tiles / o.n).toFixed(2)} 枚・${(o.sum.ms / o.n).toFixed(2)} ms／コマ｜様式 ${ms('UpdateLayoutTree')}・配置 ${ms('Layout')}・塗りの準備 ${ms('Paint')}・層分け ${ms('Layerize')} ms／コマ`);
+  console.log(`${page0} ${mobile ? 'スマホ 844×390（2 倍）' : 'PC 1280×720'} ${o.n} コマ：塗り直し ${(o.sum.tiles / o.n).toFixed(2)} 枚・${(o.sum.ms / o.n).toFixed(2)} ms／コマ｜様式 ${ms('UpdateLayoutTree')}・配置 ${ms('Layout')}・塗りの準備 ${ms('Paint')}・層分け ${ms('Layerize')} ms（組み直し ${((o.times['PaintArtifactCompositor::Update'] || 0) / o.n).toFixed(2)} 回）／コマ`);
   for (const [k, v] of Object.entries(o.by).sort((a, b) => b[1].ms - a[1].ms).slice(0, +process.env.TOP || 12)) console.log(`   ${(v.tiles / o.n).toFixed(2).padStart(6)} 枚 ${(v.ms / o.n).toFixed(2).padStart(6)} ms  ${k}`);
   if (process.env.LAYERS) console.log('描く層', o.layers.length, '\n   ' + o.layers.join('\n   '));
 })().catch(e => { console.error(e); process.exit(1); });
