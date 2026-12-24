@@ -8,6 +8,7 @@
 // 切り替えを足したら `node tools/rule-flags-scan.cjs --new` で漏れを見て、どちらかに入れる（`bench/rule-flags.test.cjs` が落ちる）。
 (function (root) {
   const LOOK = Object.freeze([
+    'gapShow',   // 12/24 跳び移りの縁の光（gap-show.js、docs/GAP_LEAP_2026-12-24.md）
     // 12/15 夜 2 横でんぐり返しの体を床へ下ろす（見た目だけ）
     'sideRollLow',
     // 行き先・言語・開発用タブ

@@ -35,7 +35,7 @@
   // docs/FLOW_FEEL_2026-11-10.md): crawling under something low and the edge-catch both happen just by
   // running or jumping at a wall. A jump only counts when it crosses 3 m or more of open air (below).
   const MOVES = ['vaults', 'mantles', 'slides', 'wallruns', 'walljumps', 'hooks', 'zips', 'zipjumps',
-    'stomps', 'slips', 'padJumps', 'blastLaunches', 'jumpGunLaunches', 'towerTunnel', 'ropeSwings', 'windowDives'];
+    'stomps', 'slips', 'padJumps', 'blastLaunches', 'jumpGunLaunches', 'towerTunnel', 'ropeSwings', 'windowDives', ...(window.SKY_VAULT?.gap ? ['gapTricks'] : [])];   // gapTricks：跳び移りの決め技（12/24。続けて決めると音が上がる）
   const GAP_MIN = 3, GAP_MAX_DROP = 3.5;
   // A vault or mantle counts only when the player was moving (a climb from a standstill is not flow);
   // measured: standing mantles start at speed 0, running ones at 4.3 or more.
@@ -230,7 +230,7 @@
     //   12/24：跳び移りの決め技が入のときは、跳んで 0.2 秒以内の押しで、その跳びを決め技に切り替える（flow-vault.js の late。切り替わらなければ今までどおり捨てる）。
     if (c.jumpBuf > 0 && !c.onGround && z.t - autoAt < .3 && z.t >= autoAt && !window.skyFlowVault?.late?.()) c.jumpBuf = 0;
     const G = window.skyGapAuto;                    // 12/24 走るだけの跳び（gap-auto.js、`?gapAuto=1`）：前の自動ジャンプの代わり
-    if (G) { armed = G.step(dt); if (G.launched) { autoAt = z.t; autoJumps++; stats.autoJumps = (stats.autoJumps || 0) + 1; } if (G.on) return; }
+    if (G) { armed = G.step(dt); if (G.launched) { autoAt = z.t; autoJumps++; stats.autoJumps = (stats.autoJumps || 0) + 1; } if (G.on || !G.enabled) return; }
     if (!autoOn() || cooldown > 0 || !c.onGround || c.state !== 'normal' || c.h < 1.5 || c.jumpBuf > 0) return;
     const speed = Math.hypot(c.vel.x, c.vel.z);
     // Only for a committed run: near sprint pace and travelling the way the runner faces.
@@ -279,6 +279,7 @@
 
   function frame(dt) {
     const playing = sky.modeRef() === 'play' && !z.over;
+    window.skyGapShow?.frame(dt);                   // 着く床・踏み切る縁の光（gap-show.js）
     fx(dt, playing);
     const dash = window.skyDash;
     if (dash && !patched) { patched = true; const original = dash.fov; dash.fov = base => original(base) + (feelOn ? (reduced ? .4 : 1) * ((edgeOn ? 3.5 * level : 0) + 4.5 * airView) : 0); }

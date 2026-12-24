@@ -11,7 +11,7 @@
 //   ・踏み切りは縁の 2.6 m 手前まで（前宙は 2.1 m）・着く所は越えてから 2.6 m（台は 2.3 m）先まで。床が足りなければ縮める。宙の間は曲がれない。
 //   ・噛まれないのは宙にいる間だけ（今の乗り越え・よじ登りと同じ）。台の上の前転はふつうの走り＝操作できる・噛まれる。
 // 人の動きを持つのは宙の間だけ（エンジンの step の先頭から。fall-save.js と同じ口）。体の形は human-dodge.js、描くのは human-view.js。
-import { GAP, GAP_PITCH, GAP_LOOK, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261224-auto-v2';
+import { GAP, GAP_PITCH, GAP_LOOK, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261224-auto-v3';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -352,7 +352,8 @@ if (typeof window !== 'undefined') (() => {
     cam.on = !!f; spring('distance', 'dv', (f ? -1.1 : 0) * calm, f ? 8 : 3.2); spring('side', 'sv', (f ? .8 : 0) * calm, f ? 8 : 3.2); spring('y', 'yv', 0, 9);
     return cam;
   }
-  window.skyFlowVault = { LEAP, GAP, gapPlan, launch: p => { if (window.SKY_VAULT?.gap && !fly) begin(p); return !!fly; },   // launch：決めた線で跳び移りの決め技を出す（撮影・検査。STEP 2 で押しからも出す）
+  window.skyFlowVault = { get ready() { return ready; },   // 今押せば跳び移りの決め技が出る（ジャンプボタンと縁の光）
+    LEAP, GAP, gapPlan, launch: p => { if (window.SKY_VAULT?.gap && !fly) begin(p); return !!fly; },   // launch：決めた線で跳び移りの決め技を出す（撮影・検査。STEP 2 で押しからも出す）
     step, pose, camera, look, lookGap, late, hold, wallRun: p => (I ||= window.__skyInternals) ? wallRun(p) : null, get ready() { return ready; }, planGap, GAP_LOOK, plan: planLeap, world, counts, get gapWhy() { return gapWhy; }, get guarding() { return !!I && I.ceRef() < guardUntil && I.c.invuln <= guardUntil + 1e-6; }, get active() { return !!fly; }, get up() { return !!fly || !!tail && !tail.p.gap && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
     get last() { return last; }, get lastWhy() { return lastWhy; },
     get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!v) { fly = null; tail = null; } },   // 検査用（同じページで技あり・なしを比べる）
