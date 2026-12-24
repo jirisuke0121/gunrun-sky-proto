@@ -15,7 +15,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18871), base = `http://127.0.0.
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     const results = {};
-    for (const [name, query] of [['on', '?dodgePoses=1'], ['capped', '?dodgePoses=1&layerCap=256'], ['default', ''], ['off', '?dodgePoses=0']]) {
+    for (const [name, query] of [['on', '?dodgePoses=1'], ['capped', '?dodgePoses=1&layerCap=256'], ['default', ''], ['off', '?dodgePoses=0'], ['gap', '?gapTrick=1']]) {
       const ctx = await browser.newContext({ locale: 'ja-JP', viewport: { width: 960, height: 540 } });
       // No __hold: the opening flight must finish so the runner is on screen.
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
@@ -67,7 +67,8 @@ const port = Number(process.env.SKY_TEST_PORT || 18871), base = `http://127.0.0.
     assert.equal(results.capped.flag, 'off:layers'); assert.equal(results.capped.morphs, 256);
     assert.equal(results.default.flag, 'on'); assert.equal(results.default.morphs, 256 + 16);
     assert.equal(results.off.flag, 'off:off'); assert.equal(results.off.morphs, 256);
-    for (const k of ['on', 'capped', 'default', 'off']) { assert.equal(results[k].glError, 0, k); assert.deepEqual(results[k].errors, [], k); }
+    assert.equal(results.gap.flag, 'on'); assert.equal(results.gap.morphs, 256 + 22);   // 跳び移りの決め技 6（12/24、gap-trick.js。切の端末には足さない＝default は 272 のまま）
+    for (const k of ['on', 'capped', 'default', 'off', 'gap']) { assert.equal(results[k].glError, 0, k); assert.deepEqual(results[k].errors, [], k); }
     console.log('PASS dodge poses: 272 layers when allowed (the default), 256 when capped or ?dodgePoses=0, no errors');
   } finally { await browser?.close(); server?.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

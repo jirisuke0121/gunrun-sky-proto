@@ -11,6 +11,7 @@
 //   ・踏み切りは縁の 2.6 m 手前まで（前宙は 2.1 m）・着く所は越えてから 2.6 m（台は 2.3 m）先まで。床が足りなければ縮める。宙の間は曲がれない。
 //   ・噛まれないのは宙にいる間だけ（今の乗り越え・よじ登りと同じ）。台の上の前転はふつうの走り＝操作できる・噛まれる。
 // 人の動きを持つのは宙の間だけ（エンジンの step の先頭から。fall-save.js と同じ口）。体の形は human-dodge.js、描くのは human-view.js。
+import { GAP, GAP_PITCH, gapPlan, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261224-gap-v2';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -145,7 +146,7 @@ export function bodyLine(plan, k) {
 if (typeof window !== 'undefined') (() => {
   if (!window.SKY_VAULT?.on || window.skyFlowVault) return;
   let enabled = true, lastWhy = null, I = window.__skyInternals || null, fly = null, tail = null, lastT = 0, last = null;
-  const counts = { over: 0, dive: 0, flip: 0, pressed: 0, why: {} };
+  const counts = { over: 0, dive: 0, flip: 0, pressed: 0, why: {} }; let gaps = 0;   // gaps：跳び移りの決め技（gap-trick.js）の出た回数
   const world = {
     top(x, z, lo, hi) { let y = null; for (const b of I.near(x, z, x, z)) if (b.solid && !b.off && b.type !== 'rail' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY > lo && b.maxY <= hi && (y === null || b.maxY > y)) y = b.maxY; return y; },
     step(x, z, lo, hi) { let y = null; for (const b of I.near(x, z, x, z)) if (b.solid && !b.off && b.type !== 'rail' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY > lo && b.maxY <= hi && (y === null || b.maxY < y) && I.oe(x, b.maxY + .02, z, .06, .95)) y = b.maxY; return y; },
@@ -186,16 +187,17 @@ if (typeof window !== 'undefined') (() => {
     const why = gimmick(p) || chaser(p); return why ? { why } : p;
   }
   function begin(p) {
-    const c = I.c, G = window.__game; p.show ||= showing(p);
-    counts[p.kind]++; fly = { p, t: 0, mirror: counts.over + counts.dive + counts.flip & 1 ? 1 : -1, landed: false }; tail = null;
+    const c = I.c, G = window.__game; if (!p.gap) p.show ||= showing(p);
+    if (p.gap) gaps++; else counts[p.kind]++;
+    fly = { p, t: 0, mirror: (p.gap ? gaps : counts.over + counts.dive + counts.flip) & 1 ? 1 : -1, landed: false }; tail = null;
     window.skyHookLanding?.cancel?.(); window.skyLandingRoll?.cancel?.();
-    try { window.skyTelemetryProbe?.jumpAccepted(I.z.t, 'leap_' + p.kind); } catch {}
+    try { window.skyTelemetryProbe?.jumpAccepted(I.z.t, (p.gap ? 'gap_' : 'leap_') + p.kind); } catch {}
     c.jumpBuf = 0; c.coyote = 0; c.edgeJump = false; c.edgeOff = null; c.wallKey = null; c.slideBuf = 0; c.airT = 0;
     if (c.state === 'slide') c.slideCD = .35; c.h = 1.75;
-    c.state = 'ledge'; c.ledge = { sx: p.from.x, sy: p.y0, sz: p.from.z, tx: p.x, ty: p.y, tz: p.z, t: 0, dur: p.T, kind: p.kind === 'over' ? 'vault' : 'mantle', low: false, dx: p.d.x, dz: p.d.z, speed: p.out, leap: p.kind };
-    if (G?.stats) { G.stats[p.kind === 'over' ? 'vaults' : 'mantles']++; G.stats.leaps = (G.stats.leaps || 0) + 1; }
+    c.state = 'ledge'; c.ledge = { sx: p.from.x, sy: p.y0, sz: p.from.z, tx: p.x, ty: p.y, tz: p.z, t: 0, dur: p.T, kind: p.kind === 'over' ? 'vault' : 'mantle', low: false, dx: p.d.x, dz: p.d.z, speed: p.out, leap: p.gap ? 'gap' : p.kind };
+    if (p.gap) { if (G?.stats) G.stats.gapTricks = (G.stats.gapTricks || 0) + 1; } else if (G?.stats) { G.stats[p.kind === 'over' ? 'vaults' : 'mantles']++; G.stats.leaps = (G.stats.leaps || 0) + 1; }
     I.Tt?.jump?.(); I.Mn?.(.3, 2100, .8, p.T * .7, 'bandpass');   // 踏み切り＋風を切る音（合成）
-    last = { t: I.z.t, kind: p.kind, rise: +p.rise.toFixed(2), depth: +p.depth.toFixed(2), edge: +p.edge.toFixed(2), T: +p.T.toFixed(3), v: +p.v.toFixed(2), from: p.from, to: { x: p.x, y: p.y, z: p.z } };
+    last = { t: I.z.t, gap: !!p.gap, kind: p.kind, rise: +p.rise.toFixed(2), depth: +p.depth.toFixed(2), edge: +p.edge.toFixed(2), T: +p.T.toFixed(3), v: +p.v.toFixed(2), from: p.from, to: { x: p.x, y: p.y, z: p.z } };
   }
   function land() {
     const c = I.c, p = fly.p; c.pos.set(p.x, p.y + 1e-3, p.z); c.vel.set(p.d.x * p.out, 0, p.d.z * p.out); c.state = 'normal'; c.ledge = null; c.onGround = true; c.airT = 0; c.lastGround.copy(c.pos);
@@ -206,19 +208,19 @@ if (typeof window !== 'undefined') (() => {
     if (!(I ||= window.__skyInternals)) return false;
     const c = I.c, t = I.z.t; if (t < lastT - .5) { fly = null; tail = null; Object.assign(counts, { over: 0, dive: 0, flip: 0, pressed: 0, why: {} }); } lastT = t;   // ランのやり直しで 0 から
     if (tail) {
-      tail.t += dt; const S = tail.p.show, v = Math.hypot(c.vel.x, c.vel.z);
+      tail.t += dt; const S = tail.p.gap ? { float: 0, total: GAP[tail.p.kind].tail } : tail.p.show, v = Math.hypot(c.vel.x, c.vel.z);
       if (!tail.down && tail.t >= S.float) { tail.down = true; if (tail.p.kind === 'dive') I.Mn?.(.17, 850, .6, .42); else { I.Tt?.land?.(.14); I.Mn?.(.08, 620, .6, .35); } }   // 着く音は、見た目が着く時に
       if (v > 1) { const to = Math.atan2(c.vel.x, c.vel.z), turn = Math.atan2(Math.sin(to - tail.yaw), Math.cos(to - tail.yaw)); tail.yaw += turn * (1 - Math.exp(-dt * 9)); }   // 余韻の間に曲がったら、体も進む方へ
       // 次の動き（跳ぶ・滑る・かわす・つかまれる・止まる・縁から出る）が始まったら、そこで終わる。残りの回りは human-view.js がなめらかに戻す
-      if (tail.t >= S.total || !c.onGround || c.state !== 'normal' || c.jumpBuf > 0 || window.skyAutoDodge?.active || window.skyBite?.locked || v < 2.5 && tail.down) tail = null;
+      if (tail.t >= S.total || !c.onGround || c.state !== 'normal' || c.jumpBuf > 0 || window.skyAutoDodge?.active || window.skyBite?.locked || v < 2.5 && tail.down && !(tail.p.gap && GAP[tail.p.kind].stop)) tail = null;
     }
     if (fly) {
       if (I.z.over || I.modeRef() !== 'play' || c.state !== 'ledge') { fly = null; return false; }
       const p = fly.p, was = fly.hand; fly.t += dt; c.jumpBuf = Math.max(0, c.jumpBuf - dt); c.slideBuf = c.crouchPressed ? .35 : Math.max(0, c.slideBuf - dt); c.crouchPressed = false; c.hookCD > 0 && (c.hookCD = Math.max(0, c.hookCD - dt));
-      const k = Math.min(1, fly.t / p.T), b = bodyLine(p, k); c.ledge.t = k; c.vel.set(0, 0, 0); c.onGround = false;
+      const k = Math.min(1, fly.t / p.T), b = p.gap ? gapBody(p, k) : bodyLine(p, k); c.ledge.t = k; c.vel.set(0, 0, 0); c.onGround = false;
       c.pos.set(p.from.x + p.d.x * b.s, b.y, p.from.z + p.d.z * b.s);
-      fly.hand = k > (p.kind === 'dive' ? 2 : crossing(p)); if (fly.hand && !was) I.Tt?.vault?.();
-      if (p.kind === 'flip' && !fly.foot && k > wallBeat(p).foot) { fly.foot = true; I.Tt?.step?.(1); }
+      if (!p.gap) { fly.hand = k > (p.kind === 'dive' ? 2 : crossing(p)); if (fly.hand && !was) I.Tt?.vault?.();
+      if (p.kind === 'flip' && !fly.foot && k > wallBeat(p).foot) { fly.foot = true; I.Tt?.step?.(1); } }
       if (k >= 1) land();
       return true;
     }
@@ -230,6 +232,11 @@ if (typeof window !== 'undefined') (() => {
   // human-view.js が毎コマ読む：回り・姿勢の並び・いちばん低い所の高さ・体の向き。
   function pose() {
     const f = fly || tail; if (!f) return null;
+    if (f.p.gap) {   // 跳び移りの決め技：宙では腰が放物線を通る（hip）・体のいちばん低い所は床より下げない（floor）。着いた後は床に置く（low）
+      const p = f.p, D = GAP[p.kind], k = fly ? Math.min(1, f.t / p.T) : 1, phase = gapPhase(p, fly ? f.t - p.T : f.t);
+      return { leap: true, just: D.clip, kind: D.clip, phase, pitch: flow(GAP_PITCH[p.kind], phase), twist: 0, roll: 0, clip: smooth(0, .3, phase), hold: fly ? 1 : 1 - smooth(D.tail - Math.min(.16, D.tail * .7), D.tail, f.t), moveClip: 'dodgeMove_' + D.clip, movePhase: phase, style: null,
+        mirror: f.mirror, yaw: fly ? Math.atan2(p.d.x, p.d.z) : f.yaw, low: I.c.pos.y, hip: fly ? gapHip(p, k) : null, floor: fly ? gapFloor(p, k) : null, air: !!fly, up: !!fly };
+    }
     const p = f.p, S = p.show, k = fly ? Math.min(1, f.t / p.T) : 1, phase = flow(S.time, fly ? f.t - p.T : f.t), up = fly ? 0 : S.lift * (1 - clamp(f.t / S.float) ** 2);
     const name = { over: 'leapOver', dive: 'leapDive', flip: 'leapFlip' }[p.kind];
     return { leap: true, just: name, kind: name, phase, pitch: flow(PITCH[p.kind], phase), twist: 0, roll: 0, clip: smooth(0, .3, phase), hold: fly ? 1 : 1 - smooth(S.total - Math.min(.2, S.settle * .7), S.total, f.t), moveClip: 'dodgeMove_' + name, movePhase: phase, style: null,
@@ -244,7 +251,8 @@ if (typeof window !== 'undefined') (() => {
     cam.on = !!f; spring('distance', 'dv', (f ? -1.1 : 0) * calm, f ? 8 : 3.2); spring('side', 'sv', (f ? .8 : 0) * calm, f ? 8 : 3.2); spring('y', 'yv', 0, 9);
     return cam;
   }
-  window.skyFlowVault = { LEAP, step, pose, camera, look, plan: planLeap, world, counts, get active() { return !!fly; }, get up() { return !!fly || !!tail && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
+  window.skyFlowVault = { LEAP, GAP, gapPlan, launch: p => { if (window.SKY_VAULT?.gap && !fly) begin(p); return !!fly; },   // launch：決めた線で跳び移りの決め技を出す（撮影・検査。STEP 2 で押しからも出す）
+    step, pose, camera, look, plan: planLeap, world, counts, get active() { return !!fly; }, get up() { return !!fly || !!tail && !tail.p.gap && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
     get last() { return last; }, get lastWhy() { return lastWhy; },
     get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!v) { fly = null; tail = null; } },   // 検査用（同じページで技あり・なしを比べる）
     reset() { fly = null; tail = null; } };

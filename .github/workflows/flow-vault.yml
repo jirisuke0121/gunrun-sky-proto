@@ -2,10 +2,10 @@ name: Flow vault (timed vault, dive roll, wall flip)
 # 乗り越えの技（docs/FLOW_VAULT_2026-12-24.md）：切では出ない・3 つの技・速さ・めり込み・かわしが先・コツとミッション・寺。
 on:
   pull_request:
-    paths: ['flow-vault.js', 'vault-switch.js', 'human-view.js', 'human-dodge.js', 'human-running.js', 'parry.js', 'bench/flow-vault*', 'tools/vault/**', 'tools/temple/harness.cjs', '.github/workflows/flow-vault.yml']
+    paths: ['flow-vault.js', 'gap-trick.js', 'bench/gap-trick*', 'vault-switch.js', 'human-view.js', 'human-dodge.js', 'human-running.js', 'parry.js', 'bench/flow-vault*', 'tools/vault/**', 'tools/temple/harness.cjs', '.github/workflows/flow-vault.yml']
   push:
     branches: [main]
-    paths: ['flow-vault.js', 'vault-switch.js', 'human-view.js', 'human-dodge.js', 'human-running.js', 'parry.js', 'bench/flow-vault*', 'tools/vault/**', 'tools/temple/harness.cjs', '.github/workflows/flow-vault.yml']
+    paths: ['flow-vault.js', 'gap-trick.js', 'bench/gap-trick*', 'vault-switch.js', 'human-view.js', 'human-dodge.js', 'human-running.js', 'parry.js', 'bench/flow-vault*', 'tools/vault/**', 'tools/temple/harness.cjs', '.github/workflows/flow-vault.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,4 +26,5 @@ jobs:
           else
             npx playwright install --with-deps chromium
           fi
+      - run: node bench/gap-trick.test.cjs
       - run: node bench/flow-vault-browser.cjs

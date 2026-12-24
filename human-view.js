@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261224-vault-v5';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261224-vault-v5';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261224-gap-v2';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261224-gap-v2';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261213-vent-roll-v1';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261224-fps-v6';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261224-gap-v2';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -968,7 +968,7 @@ function update(dt, preparingShot = false) {
       holder.rotation.set(x * (1 - h), y + turn * h, z * (1 - h), 'YXZ'); leapOut = 1; leapPitch = leap.pitch > Math.PI ? leap.pitch - Math.PI * 2 : leap.pitch;
     } else if (leapOut > .02 && third && sky.modeRef() !== 'menu') {   // 途中で次の動きへ移ったら、残りの回りをすばやく、前傾はゆっくり戻す（いきなり立ち姿に飛ばさない）
       leapOut *= Math.exp(-dt * 6); if (Math.abs(leapPitch) > .01) { leapPitch *= Math.exp(-dt * (Math.abs(leapPitch) > .35 ? 14 : 4.5)); accent.pitch += leapPitch; } leapLift *= Math.exp(-dt * 14); holder.position.y += leapLift;
-    } else leapOut = leapPitch = leapLift = 0;
+    } else leapOut = leapPitch = leapLift = gapOff = 0;
     if(swinging&&c.swing.fatigue){const shake=(Math.sin(c.swing.age*34)*.012+Math.sin(c.swing.age*19)*.006)*c.swing.fatigue*(reducedMotion?.15:1);holder.rotation.z+=shake;}
     updateGripFrame(dt, third);
     if (hold.blend > .001 && hold.last !== 'ladder') {
@@ -997,7 +997,11 @@ function update(dt, preparingShot = false) {
       holder.rotation.x += accent.pitch; holder.rotation.y += accent.twist; holder.rotation.z += accent.roll || 0;
       hipOffset.sub(forward.set(0, hip, 0).applyEuler(holder.rotation)); holder.position.add(hipOffset);
     }
-    if (leap) { holder.position.y += (leap.low - lowestPoint()) * leap.hold; leapLift = leap.air ? 0 : leap.low - c.pos.y; }   // 体のいちばん低い所を、段の角・台の面の上に置く
+    if (leap?.hip != null) {   // 跳び移りの決め技（gap-trick.js）の宙：腰を放物線の上に置き、床の上では体が床へ入らないようにする
+      holder.position.y += leap.hip - (holder.position.y + forward.set(0, .92, 0).applyEuler(holder.rotation).y);
+      const low = lowestPoint(); if (low < leap.floor) holder.position.y += leap.floor - low;
+      gapOff = Math.max(0, low - leap.floor); leapLift = 0; if (!Number.isFinite(gapOff)) gapOff = 0;
+    } else if (leap) { if (gapOff) { gapOff *= Math.exp(-dt * 26); if (gapOff < .004) gapOff = 0; } holder.position.y += (leap.low + gapOff - lowestPoint()) * leap.hold; leapLift = leap.air ? 0 : leap.low - c.pos.y; }   // 体のいちばん低い所を、段の角・台の面の上に置く
     document.body.dataset.skyHumanReleaseAccent = accent.pitch.toFixed(3);
     document.body.dataset.skyHumanFlipPhase = flip ? flip.phase.toFixed(3) : '';
     document.body.dataset.skyHumanZombieVault = vaultPose ? `${vaultPose.just ? 'just' : 'vault'}:${vaultPose.phase.toFixed(3)}` : '';
@@ -1184,7 +1188,7 @@ function update(dt, preparingShot = false) {
   window.skyFirstPersonView?.update(dt, !close || !!follow);
 }
 // 体のいちばん低い所の高さ（いまの姿勢・回り。乗り越えの技の間だけ）。頂点は 3 つに 1 つ見る（数 mm の差）。
-const lowPoint = new Vector3(); var leapOut = 0, leapPitch = 0, leapLift = 0;   // 乗り越えの技の終わりの残り（1 → 0）
+const lowPoint = new Vector3(); var leapOut = 0, leapPitch = 0, leapLift = 0, gapOff = 0;   // 乗り越えの技の終わりの残り（1 → 0）
 function lowestPoint() {
   const mesh = morphMeshes.find(node => node.name.startsWith('Body_mesh')); if (!mesh || !holder) return holder?.position.y ?? 0;
   holder.updateMatrixWorld(true);

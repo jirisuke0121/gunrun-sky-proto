@@ -12,13 +12,16 @@ const length = a => Math.hypot(...a);
 const lerp = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
 
 const LEAP_TRIAL = !!globalThis.SKY_VAULT?.poses;   // vault-switch.js
+const GAP_ON = !!globalThis.SKY_VAULT?.gap;           // 跳び移りの決め技（gap-trick.js）
 // 足す順（この順で層に積む）。STEP 3 で各技の再生に使う。
 export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeLayout', 'dodgeReach', 'dodgeHandstand',
   'dodgeKick', 'dodgeSplit', 'dodgeDive', 'dodgeLand3',
   // 12/06 STEP 3：1つの技に 3〜5 姿勢（予備動作 → 決め → 抜け）にするための間の姿勢。
   'dodgeWallPlant', 'dodgeKickOff', 'dodgeCrouch', 'dodgePike', 'dodgeChamber', 'dodgeRise',
   // 12/24 乗り越えの技（flow-vault.js）：跳び箱の開脚。技が有効なときだけ層を 1 つ足す（切の端末の層の数は変えない）。
-  ...(LEAP_TRIAL ? ['leapStraddle'] : [])]);
+  ...(LEAP_TRIAL ? ['leapStraddle'] : []),
+  // 12/24 跳び移りの決め技（gap-trick.js、`?gapTrick=1`）。
+  ...(GAP_ON ? ['leapStride', 'leapStep', 'leapKnees', 'leapPrecision', 'leapStick', 'leapSpot'] : [])]);
 
 // 技ごとの姿勢の並び（[進み 0..1, 姿勢]）。既存の丸まり（parkourRoll_tuck）と着地の沈み（parkourLand_compress）も使い回す。
 // 進みは zombie-vault.js の vaultPose の回転と合わせてある（宙返りの逆さの所で逆さの姿勢になる）。
@@ -49,6 +52,13 @@ export const DODGE_MOVES = Object.freeze({
     leapOver: [[0, 'dodgeReach'], [.18, 'leapStraddle'], [.52, 'leapStraddle'], [.72, 'dodgeRise'], [.82, 'parkourLand_compress'], [1, 'dodgeRise']],
     leapDive: [[0, 'dodgeReach'], [.10, 'dodgeDive'], [.42, 'dodgeDive'], [.54, 'parkourRoll_tuck'], [.74, 'parkourRoll_tuck'], [.88, 'parkourLand_compress'], [1, 'dodgeRise']],
     leapFlip: [[0, 'dodgeWallPlant'], [.11, 'dodgeWallStep'], [.23, 'dodgeReach'], [.36, 'parkourRoll_tuck'], [.60, 'parkourRoll_tuck'], [.76, 'dodgeRise'], [.86, 'parkourLand_compress'], [1, 'dodgeRise']],
+  } : {}),
+  // 12/24 跳び移りの決め技。進みは gap-trick.js の pL・GAP_PITCH と合わせてある（着くのは stride 0.80・dive 0.52・precision 0.66・flip 0.72）。
+  ...(GAP_ON ? {
+    gapStride: [[0, 'leapStride'], [.5, 'leapStride'], [.78, 'leapStep'], [1, 'leapStep']],
+    gapDive: [[0, 'dodgeReach'], [.12, 'dodgeDive'], [.44, 'dodgeDive'], [.58, 'parkourRoll_tuck'], [.78, 'parkourRoll_tuck'], [.90, 'dodgeRise'], [1, 'dodgeRise']],
+    gapPrecision: [[0, 'leapKnees'], [.34, 'leapKnees'], [.56, 'leapPrecision'], [.66, 'leapPrecision'], [.78, 'leapStick'], [1, 'leapStick']],
+    gapFlip: [[0, 'dodgeReach'], [.14, 'parkourRoll_tuck'], [.46, 'parkourRoll_tuck'], [.62, 'leapSpot'], [.70, 'leapSpot'], [.80, 'parkourLand_compress'], [1, 'dodgeRise']],
   } : {}),
 });
 
@@ -86,6 +96,19 @@ const SPEC = {
   dodgeRise: { lean: .55, drop: .38, hand: L([-.4, 1.35, .45], [.45, 1.3, -.35]), foot: L([-.22, .12, .4], [.22, .2, -.48]), elbow: L([-1, -.2, .2], [1, -.2, .2]) },
   // 跳び箱（12/24）：両手を前の下へつき、上体を前へ倒して、脚を左右へ大きく開く。
   leapStraddle: { lean: .85, drop: 0, hand: L([-.2, .72, .66], [.2, .72, .66]), foot: L([-.95, 1.0, .4], [.95, 1.0, .4]), elbow: L([-1, .1, -.2], [1, .1, -.2]) },
+  // 跳び移りの決め技（12/24、gap-trick.js）
+  // ① 大股：右脚を前へ伸ばし、左脚は後ろ。腕は左を前の上・右を後ろへ、横に大きく広げる（プレイ中のカメラは真後ろなので、脚の開きだけだとふつうのジャンプに見える）。
+  leapStride: { lean: .22, drop: 0, hand: L([-.95, 1.72, -.42], [.88, 2.2, .46]), foot: L([-.26, .84, .98], [.3, .8, -.94]), elbow: L([-.4, -1, -.3], [.3, -1, .2]) },
+  // ① 着く一歩：右足を前の下へ下ろし、左脚は後ろでたたむ（そのまま走り出せる形）。
+  leapStep: { lean: .3, drop: .06, hand: L([-.5, 1.4, -.3], [.4, 1.6, .5]), foot: L([-.2, .14, .42], [.22, .62, -.62]), elbow: L([-1, -.3, -.2], [1, -.3, .1]) },
+  // ③ 抱え上げ：両膝を胸へ、両腕を前上へ振り上げる。
+  leapKnees: { lean: .15, drop: 0, hand: L([-.3, 2.5, .4], [.3, 2.5, .4]), foot: L([-.16, .82, .3], [.16, .82, .3]), elbow: L([-1, 0, -.3], [1, 0, -.3]) },
+  // ③ 着地へ伸ばす：両足をそろえて前下へ、腕は前へ。
+  leapPrecision: { lean: .55, drop: .05, hand: L([-.3, 1.5, .95], [.3, 1.5, .95]), foot: L([-.12, .46, .74], [.12, .46, .74]), elbow: L([-1, -.3, 0], [1, -.3, 0]) },
+  // ③ 着いた形：つま先で深く沈み、腕は前で釣り合い。
+  leapStick: { lean: .6, drop: .5, hand: L([-.3, 1.1, .7], [.3, 1.1, .7]), foot: L([-.16, .12, .14], [.16, .12, .14]), elbow: L([-1, -.2, 0], [1, -.2, 0]) },
+  // ④ 開き：足を下へ伸ばし、腕は上へ広げる（着く所を見る形）。
+  leapSpot: { lean: -.12, drop: 0, hand: L([-.8, 2.25, .05], [.8, 2.25, .05]), foot: L([-.14, .2, .3], [.14, .3, .12]), elbow: L([-.3, 1, -.3], [.3, 1, -.3]) },
   // 三点着地：腰を落とし、右膝を後ろで地面近くに、左足は前で踏む。右手は地面、左腕は後ろへ。
   dodgeLand3: { lean: .7, drop: .72, hand: L([-.36, .2, .5], [.58, .9, -.5]), foot: L([-.22, .12, -.5], [.26, .12, .36]), elbow: L([-1, .4, -.2], [1, 0, .4]) },
 };

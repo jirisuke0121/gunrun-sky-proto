@@ -1,0 +1,7 @@
+{
+ "stride": { "page": "index.html", "kind": "stride", "from": [-10.5, 8, -8.35], "dir": [1, 0], "take": 5.65, "edge": 1.2, "far": 3.45, "land": 4.3, "y1": 8, "mid": 8.0, "look": 1.0, "dist": 6.0, "note": "旧市街・中央屋上の溝（2.25 m）" },
+ "torii": { "page": "temple.html", "kind": "stride", "from": [18.5, 4.2, -15], "dir": [1, 0], "take": 6.1, "edge": 1.1, "far": 3.65, "land": 4.4, "y1": 4.4, "mid": 8.4, "look": 1.1, "dist": 6.0, "note": "寺・鳥居の列（2.55 m）" },
+ "dive": { "page": "temple.html", "kind": "dive", "from": [-2.5, 4.6, -14], "dir": [1, 0], "take": 6.6, "edge": 1.25, "far": 4.65, "land": 5.5, "y1": 4.6, "mid": 10.4, "look": 0.9, "dist": 7.6, "note": "寺・屋根から屋根（3.4 m）" },
+ "precision": { "page": "temple.html", "kind": "precision", "from": [-38.5, 5.9, -24.4], "dir": [0, 1], "take": 3.9, "edge": 0.75, "far": 3.75, "land": 4.2, "y1": 5.9, "mid": 6.0, "look": 1.1, "dist": 6.0, "note": "寺・塀の上（3.0 m）" },
+ "flip": { "page": "index.html", "kind": "flip", "from": [2.5, 11.1, 0], "dir": [-1, 0], "take": 6.4, "edge": 0.85, "far": 1.2, "land": 5.0, "y1": 8, "mid": 9.4, "look": -0.5, "dist": 8.6, "note": "旧市街・中央屋上の箱（落差 3.1 m）" }
+}
