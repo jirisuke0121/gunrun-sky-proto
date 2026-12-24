@@ -264,7 +264,7 @@
         if ((-Math.sin(c.yaw) * dx - Math.cos(c.yaw) * dz) / d > .1) continue;   // in front: the player can see it
         best = e; bd = d;
       }
-      // ?nearVoice=1 (near-voice-sfx.js): the nearest zombie already has its own voice, wherever it is.
+      // near-voice-sfx.js: the nearest zombie already has its own voice, wherever it is (?nearVoice=0 turns that off).
       if (!best || (window.skyNearVoice?.on && window.skyNearVoice.lead === best)) { rear.next = t + .4; return; }
       rear.next = t + 1.4 + bd * .18;
       const sp = spatial(best.pos.x, best.pos.y + 1.1, best.pos.z);
