@@ -230,7 +230,7 @@ if (typeof window !== 'undefined') (() => {
     if (window.skyBite?.locked || window.skyAutoDodge?.active || window.skySwing?.active || window.skyRopeSwing?.active?.() || window.skyLedgeHang?.active?.()) return { why: 'busy' };
     const b = heading(); return b ? aim({ x: c.pos.x, y: c.pos.y, z: c.pos.z }, dir ? { v: b.v, x: dir.x, z: dir.z } : b, 0, !!dir) : { why: bent ? 'turn' : 'slow' };
   }
-  // 決め技の向きと速さ：直近 keep 秒のいちばん速かった時。ただし、今倒している向き（キー・スティック）から 35° より外れた時は使わない（12/25、設計書 22 章）
+  // 決め技の向きと速さ：直近 keep 秒のいちばん速かった時。ただし、今倒している向き（キー・スティック）から 35° より外れた時は使わない（12/25、設計書 23 章）
   //   ＝曲がりながら押したとき、曲がる前の向きへ飛ばさない。曲がった後の向きでまだ速さが足りなければ出さない（ふつうのジャンプ。宙で曲がれる）。
   let bent = false;   // 直前の heading() で、向きが合わずに捨てた「速かった時」があったか
   function heading() {
@@ -240,7 +240,7 @@ if (typeof window !== 'undefined') (() => {
   }
   // from から b の向きで出る技。まっすぐ先に着く床が無いときは、いちばん小さい曲げ（10° → 20°）で着く床を探す（12/24 夜 2、設計書 21 章。実プレイの押し 168 回で、出る押しは 34 → 50 回）。
   //   曲げても、まっすぐの先に仕掛け（鉄棒・綱・壁走り・窓…）があれば出さない＝狙った物を横取りしない。lag：from が今の体より何 m 先か（early）
-  //   倒している向きが走っている向きと違うとき（曲がっている途中）は、倒している方へ 20° まで寄せた向きを「まっすぐ」として先に見る（12/25、設計書 22 章）。fixed：b の向きのまま（走るだけの跳び）
+  //   倒している向きが走っている向きと違うとき（曲がっている途中）は、倒している方へ 20° まで寄せた向きを「まっすぐ」として先に見る（12/25、設計書 23 章）。fixed：b の向きのまま（走るだけの跳び）
   const BENDS = [0, 10, -10, 20, -20], BEND = 20, TURN_WHY = new Set(['void', 'skew', 'ledge', 'blocked', 'offline']);
   function aim(from, b, lag = 0, fixed = false) {
     const L = { minSpeed: LEAP.minSpeed, lead: LEAP.lead.dive, body: LEAP.body, boost: LEAP.boost, cap: LEAP.cap, run: I.U.sprintSpeed || 6, jumpVel: I.U.jumpVel || 7.2 }, R = Math.PI / 180;
@@ -299,6 +299,7 @@ if (typeof window !== 'undefined') (() => {
   }
   // ジャンプボタンの光（スマホ）：今押せば跳び移りの決め技が出る間だけ。0.07 秒おきに見る。先に 0.4 m おきの床の有無だけ見て、縁が近くに無ければ計画は立てない（毎コマの仕事を増やさない）。
   let hintT = 0, ready = false, button;
+  let at = null;   // 踏み切る縁の点と向き（縁の光が読む。gap-show.js）
   function hint(dt) {
     hintT -= dt; if (hintT > 0) return; hintT = .07;
     const c = I.c; let on = false;
@@ -309,7 +310,7 @@ if (typeof window !== 'undefined') (() => {
       if (held) on = true;
       else if (best) {
         let gap = false; for (let k = .2, far = Math.max(EARLY, LEAP.lead.dive) * best.v + .3; k <= far && !gap; k += .38) gap = world.top(c.pos.x + best.x * k, c.pos.z + best.z * k, c.pos.y - .35, c.pos.y + .3) === null;
-        on = gap && (!lookGap(true).why || !!early());
+        if (gap) { let q = lookGap(true); if (q.why) q = early(); if (q) { on = true; const f = q.from; at = { x: f.x + q.d.x * q.edge, y: q.y0, z: f.z + q.d.z * q.edge, d: q.d }; } }
       }
     }
     if (on !== ready) { ready = on; button ??= document.getElementById('tJump'); button?.classList.toggle('gap-ready', on); }
@@ -405,7 +406,7 @@ if (typeof window !== 'undefined') (() => {
     cam.on = !!f; spring('distance', 'dv', (f ? -1.1 : 0) * calm, f ? 8 : 3.2); spring('side', 'sv', (f ? .8 : 0) * calm, f ? 8 : 3.2); spring('y', 'yv', 0, 9);
     return cam;
   }
-  window.skyFlowVault = { get ready() { return ready; },   // 今押せば跳び移りの決め技が出る（ジャンプボタンと縁の光）
+  window.skyFlowVault = { get readyAt() { return ready ? at : null; },   // 今押せば跳び移りの決め技が出る（ジャンプボタンと縁の光）
     LEAP, GAP, gapPlan, launch: p => { if (window.SKY_VAULT?.gap && !fly) begin(p); return !!fly; },   // launch：決めた線で跳び移りの決め技を出す（撮影・検査。STEP 2 で押しからも出す）
     step, pose, camera, look, lookGap, early, get held() { return !!held; }, late, hold, wallRun: p => (I ||= window.__skyInternals) ? wallRun(p) : null, get ready() { return ready; }, planGap, GAP_LOOK, plan: planLeap, world, counts, get gapWhy() { return gapWhy; }, get guarding() { return !!I && I.ceRef() < guardUntil && I.c.invuln <= guardUntil + 1e-6; }, get active() { return !!fly; }, get up() { return !!fly || !!tail && !tail.p.gap && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
     get last() { return last; }, get lastWhy() { return lastWhy; },
