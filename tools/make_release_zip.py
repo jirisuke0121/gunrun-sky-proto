@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Pack the playable build (index.html at the zip root) for a portal upload such as Y8.
 
-Usage: python3 tools/make_release_zip.py [output.zip] [--no-y8-sdk]
+Usage: python3 tools/make_release_zip.py [output.zip] [--no-y8-sdk] [--no-ads]
 The Y8 SDK (tools/y8-sdk-snippet.html: App ID + ad Game ID) is injected into the zip's index.html only;
 the repo's index.html (GitHub Pages) is never changed. --no-y8-sdk packs a build without it.
+The ads between runs (tools/y8-ads.js, docs/Y8_ADS_2026-12-24.md) and the matching sentences of privacy.html go into the
+Y8 zip only as well; --no-ads keeps the SDK and leaves the ads out.
 Ships the top-level game pages/scripts/styles and assets/. Leaves out the editors,
 owner/admin pages, benches, docs, server code and the pool/ folder.
 """
@@ -13,6 +15,16 @@ from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 with_y8 = "--no-y8-sdk" not in sys.argv[1:]
+with_ads = with_y8 and "--no-ads" not in sys.argv[1:]
+# privacy.html says the game shows no ads; that is true for GitHub Pages only.
+PRIVACY = [
+    ("shows no ads of its own and does not sell data.", "and does not sell data. The Y8 version shows ads between runs."),
+    ("The game itself shows no advertising and uses no third-party analytics or tracking cookies.",
+     "The Y8 version shows ads between runs through Y8's own ad system. Y8 and its ad partners (for example Google) may use cookies or similar technologies for this under their own privacy policies; the game does not send them your nickname or play records. The game itself uses no third-party analytics."),
+    ("ゲーム独自の広告は出さず、データを販売しません。", "データを販売しません。Y8版は、プレイの合間に広告を表示します。"),
+    ("ゲーム自体は広告を表示せず、外部の分析ツールや追跡用Cookieも使いません。",
+     "Y8版は、プレイの合間にY8の仕組みで広告を表示します。そのためにY8と広告の提供元（Googleなど）が、それぞれのプライバシーポリシーに基づいてCookieなどを使うことがあります。ニックネームやプレイ記録をゲームから広告の提供元へ送ることはありません。ゲーム自体は外部の分析ツールを使いません。"),
+]
 out = Path(args[0]) if args else root / "sky-corridor-web.zip"
 
 EXCLUDE = {
@@ -38,7 +50,20 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             if html.count("</head>") != 1:
                 sys.exit("index.html must contain exactly one </head> to inject the Y8 SDK")
             snippet = (root / "tools" / "y8-sdk-snippet.html").read_text(encoding="utf-8")
+            if with_ads:
+                snippet = '<script src="./y8-ads.js"></script>\n' + snippet
+                z.write(root / "tools" / "y8-ads.js", "y8-ads.js")
             z.writestr(name, html.replace("</head>", snippet + "</head>", 1))
+        elif with_ads and name == "privacy.html":
+            html = p.read_text(encoding="utf-8")
+            for old, new in PRIVACY:
+                if html.count(old) != 1:
+                    sys.exit(f"privacy.html must contain exactly once: {old}")
+                html = html.replace(old, new)
+            # The Y8 text changed on 2026-12-24: show that date, or the page's own if it is later (edit both when these sentences change).
+            for pattern, new in ((r"Updated: December (\d+), 2026", "Updated: December %d, 2026"), (r"改定日：2026年12月(\d+)日", "改定日：2026年12月%d日")):
+                html = re.sub(pattern, lambda m: new % max(24, int(m[1])), html)
+            z.writestr(name, html)
         elif with_y8 and name == "foundation-runtime.js":
             # The usage log says which upload it came from (2026-12-21-y8-432761b).
             code = p.read_text(encoding="utf-8")
