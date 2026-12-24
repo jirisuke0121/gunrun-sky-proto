@@ -1,0 +1,1148 @@
+id,kind,cls,why,lip_x,lip_y,lip_z,dir_deg,across,depth,dy,width,area,none,auto,a15,a-15,a30,a-30,lip,plan,q0,r0,r15,r-15,r30,r-30,j12,j03,fast,r0_turn_deg,r0_gap,r0_to_x,r0_to_y,r0_to_z,zombie_path,direct
+1,drop,Y,3 m より深い（押して降りる）,-69.38,4.4,0.08,247.5,0.5,1.1,-4.4,2.4,その他,stay,stay,stay,stay,lower,stay,void,cross,stay,stay,lower,stay,lower,stay,level,cross,void,,,,,,2.4,2
+2,far,X,押さなくても進む（歩ける・登り・仕掛け）,-68.51,11.7,-7.49,315.0,4.3,2,0,0,その他,walked,cross,,,,,cross,,cross,cross,,,,,,,cross,-10,3.7,-66.06,11.7,-11.05,,
+3,far,X,押さなくても進む（歩ける・登り・仕掛け）,-68.51,11.7,-6.51,45.0,4.3,2,0,0,その他,walked,cross,,,,,cross,,cross,cross,,,,,,,cross,10,3.7,-66.06,11.7,-2.95,,
+4,far,G,走るだけで渡る,-68.5,11.7,-9,0.0,6,1.5,0,1.8,その他,stay,stay,,,,,cross,,level,level,,,,,,,cross,20,1.5,-60.82,11.7,-11.96,,
+5,far,G,走るだけで渡る,-68.5,11.7,-5,0.0,6,1.5,0,1.8,その他,stay,stay,,,,,cross,,level,level,,,,,,,cross,-20,1,-61.62,11.7,-2.06,,
+6,level,X,押さなくても進む（歩ける・登り・仕掛け）,-68.19,11.7,-10.54,112.5,0.9,3.8,0,2.9,その他,walked,walked,walked,cross,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,level,0,0.9,-68.92,11.7,-8.79,2.4,2.2
+7,level,X,押さなくても進む（歩ける・登り・仕掛け）,-68.19,11.7,-3.46,247.5,0.9,3.8,0,2.9,その他,walked,walked,cross,walked,cross,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,level,0,0.9,-68.92,11.7,-5.21,2.4,2.2
+8,far,G,走るだけで渡る,-68,11.7,-10.5,90.0,7,1.5,0,1,その他,stay,stay,,,,,void,,level,level,,,,,,,cross,10,2.7,-68.68,11.7,-6.86,,
+9,far,G,走るだけで渡る,-68,11.7,-3.5,270.0,7,1.5,0,1,その他,stay,stay,,,,,deep,,level,level,,,,,,,cross,-10,2.7,-68.68,11.7,-7.14,,
+10,drop,Y,3 m より深い（押して降りる）,-68,4.4,5,90.0,0.3,2.4,-4.4,3.4,その他,stay,stay,stay,stay,stay,stay,up,cross,stay,stay,stay,stay,stay,stay,stay,cross,up,,,,,,2.4,2
+11,down,B,走るだけで降りる,-68,6.5,8,270.0,3,5,-2.1,2.4,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,3.1,-68,4.4,3.9,30.1,5
+12,drop,B,走るだけで降りる,-67,5.2,-9,0.0,0.3,2.7,-2.2,4,その他,stay,stay,stay,stay,stay,stay,deep,cross,cross,cross,cross,cross,cross,cross,level,cross,deep,0,0.4,-65.6,3,-9,2.4,2
+13,down,B,走るだけで降りる,-67,4.4,0,270.0,3,4.7,-1.4,3.4,その他,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,3.1,-67,3,-4.1,19.7,5
+14,far,X,押さなくても進む（歩ける・登り・仕掛け）,-66.19,11.7,-10.54,112.5,6.1,3.1,0,0,その他,walked,walked,,,,,level,,level,level,,,,,,,level,-20,1.5,-69.96,11.7,-3.61,,
+15,far,X,押さなくても進む（歩ける・登り・仕掛け）,-66.19,11.7,-3.46,247.5,6.1,3.1,0,0,その他,walked,walked,,,,,level,,level,level,,,,,,,level,20,1.5,-69.96,11.7,-10.39,,
+16,down,B,走るだけで降りる,-66.08,6.5,11.62,337.5,1.8,2.9,-1.9,2.4,その他,stay,stay,stay,level,lower,stay,level,cross,level,level,level,level,lower,level,cross,cross,level,30,3.1,-55.93,6.2,7.68,16.2,3.2
+17,down,Y,仕掛けを使う（押す）,-66.01,6.5,8.01,315.0,2.6,1.6,-5.2,1,その他,stay,stay,stay,stay,level,stay,gadget:swing,cross,stay,stay,level,level,level,lower,cross,cross,gadget:swing,,,,,,14.9,4.2
+18,drop,B,走るだけで降りる,-66,3,-3,90.0,0.3,2.3,-3,5.8,その他,stay,stay,stay,walked,stay,lower,up,cross,cross,cross,cross,cross,cross,cross,stay,cross,up,0,0.4,-66,0,-1.6,2.4,2
+19,level,G,走るだけで渡る,-66,6.5,9,0.0,2.5,3.5,-0.5,3,その他,stay,cross,stay,cross,cross,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,2.6,-62.4,6,9,11.8,4
+20,down,B,走るだけで降りる,-66,6.5,10,0.0,1.5,8.1,-1.9,1.4,その他,stay,stay,lower,level,lower,stay,cross,cross,level,level,level,level,lower,level,cross,cross,cross,0,0.4,-51.96,4.6,7.49,15.2,3
+21,down,B,走るだけで降りる,-66,6.5,14,0.0,3,3,-1,7.6,その他,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,3.1,-61.9,5.5,14,14,5
+22,level,G,走るだけで渡る,-65.62,4.4,4.92,67.5,3,1.7,0.2,1.4,その他,stay,stay,stay,stay,stay,stay,up,cross,cross,cross,stay,cross,cross,cross,cross,cross,cross,0,3,-64.15,4.6,8.47,17.4,4.5
+23,far,X,押さなくても進む（歩ける・登り・仕掛け）,-65.51,11.7,-10.51,45.0,4.3,2,0,0,その他,walked,cross,,,,,cross,,cross,cross,,,,,,,cross,-10,3.7,-61.95,11.7,-8.06,,
+24,far,X,押さなくても進む（歩ける・登り・仕掛け）,-65.51,11.7,-3.49,315.0,4.3,2,0,0,その他,walked,cross,,,,,cross,,cross,cross,,,,,,,cross,10,3.7,-61.95,11.7,-5.94,,
+25,far,X,押さなくても進む（歩ける・登り・仕掛け）,-65.49,11.7,-10.51,135.0,4.3,2,0,0,その他,walked,cross,,,,,cross,,cross,cross,,,,,,,cross,10,3.7,-69.05,11.7,-8.06,,
+26,far,X,押さなくても進む（歩ける・登り・仕掛け）,-65.49,11.7,-3.49,225.0,4.3,2,0,0,その他,walked,cross,,,,,cross,,cross,cross,,,,,,,cross,-10,3.7,-69.05,11.7,-5.94,,
+27,down,Y,3 m より深い（押して降りる）,-65.08,4.4,0.62,337.5,1.2,0.3,-3.2,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,lower,level,cross,deep,,,,,,4.9,3.2
+28,down,B,走るだけで降りる,-65.01,4.4,3.99,45.0,3.7,0.8,-1.7,1,その他,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,level,level,level,cross,level,stay,cross,cross,gadget:swing,10,3.5,-64.1,4.6,8.15,19.4,5
+29,down,B,走るだけで降りる,-65.01,4.4,4.99,45.0,1.2,1.9,-3.1,1.1,その他,stay,stay,stay,stay,stay,stay,up,cross,level,level,level,lower,level,lower,cross,cross,up,30,2.7,-64.22,4.6,8.54,9.6,4.2
+30,down,Y,3 m より深い（押して降りる）,-65,4.4,1,0.0,1,1.2,-3.8,0.6,その他,stay,stay,stay,stay,stay,stay,lower,cross,stay,stay,stay,stay,stay,stay,stay,cross,lower,,,,,,4.1,3
+31,drop,Y,仕掛けを使う（押す）,-65,4.4,2,0.0,0.3,4.4,-4.4,4,その他,stay,stay,stay,stay,stay,stay,gadget:swing,cross,stay,stay,stay,stay,stay,stay,stay,cross,gadget:swing,,,,,,2.4,2
+32,far,X,押さなくても進む（歩ける・登り・仕掛け）,-64.81,11.7,-10.54,67.5,6.1,3.1,0,0,その他,walked,walked,,,,,level,,level,level,,,,,,,level,20,1.5,-61.04,11.7,-3.61,,
+33,far,X,押さなくても進む（歩ける・登り・仕掛け）,-64.81,11.7,-3.46,292.5,6.1,3.1,0,0,その他,walked,walked,,,,,level,,level,level,,,,,,,level,-20,1.5,-61.04,11.7,-10.39,,
+34,drop,Y,3 m より深い（押して降りる）,-64.5,4.6,11,180.0,0.3,0.9,-4.6,5.2,その他,stay,stay,stay,stay,stay,stay,up,cross,stay,stay,stay,stay,stay,stay,stay,level,up,,,,,,1.4,1
+35,drop,B,走るだけで降りる,-64.2,1.3,6,180.0,0.3,5.5,-1.3,2.5,その他,stay,stay,stay,cross,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,0.4,-65.6,0,6,2.4,2
+36,level,G,走るだけで渡る,-64.19,4.6,7.54,247.5,2.8,5.3,-0.2,0.3,その他,stay,cross,stay,cross,stay,no-runup,cross,cross,cross,cross,cross,cross,cross,no-runup,cross,cross,cross,0,2.8,-65.64,4.4,4.03,17.4,4.5
+37,crack,X,押さなくても進む（歩ける・登り・仕掛け）,-64.01,3,-3.01,45.0,0.2,0.5,0,0,その他,walked,walked,lower,level,walked,walked,level,cross,level,lower,lower,level,lower,lower,cross,cross,level,0,0.5,-61.75,0,-0.75,,
+38,far,G,走るだけで渡る,-64,11.7,-10.5,90.0,7,1.5,0,1,その他,stay,stay,,,,,void,,level,level,,,,,,,cross,20,1.5,-61.04,11.7,-2.92,,
+39,drop,B,走るだけで降りる,-64,3,-10,0.0,0.3,2.4,-3,2.8,その他,stay,stay,walked,stay,level,stay,cross,cross,cross,cross,cross,cross,cross,cross,stay,cross,cross,0,0.4,-62.6,0,-10,2.4,2
+40,far,G,走るだけで渡る,-64,11.7,-3.5,270.0,7,1.5,0,1,その他,stay,stay,,,,,deep,,level,level,,,,,,,cross,-20,1.5,-61.04,11.7,-11.08,,
+41,drop,B,走るだけで降りる,-64,4.6,7.5,270.0,0.3,2.2,-3.3,0,その他,stay,stay,stay,level,stay,no-runup,deep,cross,level,level,stay,level,stay,no-runup,stay,cross,lower,0,3.3,-68.24,3,-3.95,2.4,2
+42,up,Y,上の床（押して渡る）,-63.62,4.6,12.92,67.5,1.7,3.7,0.9,0,その他,stay,stay,stay,cross,stay,cross,cross,cross,stay,stay,stay,cross,stay,cross,cross,cross,cross,,,,,,7.8,3.6
+43,level,G,走るだけで渡る,-63.5,6,9,180.0,2.5,4,0.5,1.5,その他,stay,cross,stay,cross,stay,cross,cross,cross,cross,cross,stay,cross,cross,cross,cross,cross,cross,0,2.6,-67.1,6.5,9,11.8,4
+44,down,B,走るだけで降りる,-63.49,6,7.51,225.0,3.6,5.5,-1.6,2,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,level,cross,cross,cross,0,3.6,-66.67,4.4,4.33,17.8,5.7
+45,down,Y,押して渡る・降りる,-63.19,6,7.54,247.5,4.8,3.3,-1.6,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,stay,stay,lower,stay,lower,cross,cross,cross,,,,,,19.7,6.7
+46,drop,Y,仕掛けを使う（押す）,-63,6,7.5,270.0,0.3,2.2,-4.7,0.8,その他,stay,stay,stay,stay,stay,stay,gadget:swing,cross,stay,stay,stay,stay,stay,stay,stay,cross,gadget:swing,,,,,,2.4,2
+47,up,Y,上の床（押して渡る）,-63,5.5,14,180.0,3,4,1,5,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,14,5
+48,drop,Y,3 m より深い（押して降りる）,-62.92,5.5,15.38,157.5,0.5,2.5,-5.5,4.4,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,level,level,cross,up,,,,,,2.6,2.2
+49,down,X,助走が取れない,-62.86,1.2,0.14,45.0,0.6,3,-1.2,0,その他,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,,,,,,1.4,1.4
+50,level,X,押さなくても進む（歩ける・登り・仕掛け）,-62.81,11.7,-10.54,67.5,0.9,3.8,0,2.9,その他,walked,walked,cross,walked,cross,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,level,0,0.9,-62.08,11.7,-8.79,2.4,2.2
+51,drop,B,走るだけで降りる,-62.8,0.6,1,0.0,0.3,2.2,-0.6,1.2,その他,stay,stay,no-runup,stay,no-runup,no-runup,up,cross,cross,cross,no-runup,cross,no-runup,no-runup,cross,cross,up,0,0.4,-61.4,0,1,1,1
+52,drop,B,走るだけで降りる,-62.61,6,9.48,112.5,0.4,0.9,-1.4,3.7,その他,stay,stay,stay,stay,level,level,deep,cross,level,level,level,level,cross,level,level,cross,deep,-20,1.6,-62.65,5.5,12.09,4.4,1.4
+53,far,G,走るだけで渡る,-62.5,11.7,-9,180.0,6,1.5,0,1.8,その他,stay,stay,,,,,cross,,level,level,,,,,,,cross,-20,1,-69.38,11.7,-11.94,,
+54,far,G,走るだけで渡る,-62.5,11.7,-5,180.0,6,1.5,0,1.8,その他,stay,stay,,,,,cross,,level,level,,,,,,,cross,20,1,-69.38,11.7,-2.06,,
+55,far,X,押さなくても進む（歩ける・登り・仕掛け）,-62.49,11.7,-7.49,225.0,4.3,2,0,0,その他,walked,cross,,,,,cross,,cross,cross,,,,,,,cross,10,3.7,-64.94,11.7,-11.05,,
+56,far,X,押さなくても進む（歩ける・登り・仕掛け）,-62.49,11.7,-6.51,135.0,4.3,2,0,0,その他,walked,cross,,,,,cross,,cross,cross,,,,,,,cross,-10,3.7,-64.94,11.7,-2.95,,
+57,level,X,押さなくても進む（歩ける・登り・仕掛け）,-62.46,11.7,-3.81,157.5,0.9,3.8,0,2.9,その他,walked,walked,cross,walked,cross,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,level,0,0.9,-64.21,11.7,-3.08,2.4,2.2
+58,drop,B,走るだけで降りる,-62.4,2.7,7,180.0,0.3,1.5,-1.4,1.1,その他,stay,lower,stay,stay,no-runup,stay,lower,cross,cross,cross,cross,cross,no-runup,stay,level,cross,lower,0,0.4,-63.5,1.3,7,1.4,1
+59,drop,Y,仕掛けを使う（押す）,-62,6,7.5,270.0,0.3,1.2,-3.3,1.8,その他,stay,stay,stay,stay,stay,stay,gadget:swing,cross,stay,stay,stay,stay,lower,lower,stay,cross,gadget:swing,,,,,,1.4,1
+60,level,G,走るだけで渡る,-62,6,9.5,90.0,1.5,7,-0.5,2.2,その他,stay,cross,stay,cross,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.6,-62,5.5,12.1,9.6,3
+61,level,G,走るだけで渡る,-62,5.5,11,270.0,1.5,2,0.5,1.4,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,gadget:swing,0,1.6,-62,6,8.45,10.6,4
+62,down,Y,広い（追手が跳べない幅。押して渡る）,-61.62,11.7,-2.08,67.5,4.8,2.3,-1.05,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,30,0.8,-62.7,11.7,-2.72,113.9,6.7
+63,drop,B,走るだけで降りる,-61.62,2.7,6.08,292.5,0.5,2.9,-2.7,1,その他,stay,stay,stay,lower,stay,lower,lower,cross,cross,cross,cross,cross,stay,cross,level,cross,up,0,0.5,-61.05,0,4.7,2.6,2.2
+64,down,Y,押して渡る・降りる,-61.39,6,7.52,292.5,3.7,1.3,-2.6,1.1,その他,stay,stay,stay,stay,stay,stay,level,cross,stay,stay,lower,stay,lower,stay,cross,cross,up,,,,,,5.9,5
+65,down,X,押さなくても進む（歩ける・登り・仕掛け）,-61.08,11.7,-4.38,337.5,4.5,1.5,-5.1,1,その他,walked,walked,walked,walked,stay,walked,void,cross,walked,walked,walked,walked,stay,level,cross,cross,void,,,,,,13.4,6.3
+66,far,Y,遠い（押せば届く）,-61.01,11.7,-2.01,45.0,6.9,1.6,-5.3,4.1,その他,stay,stay,,,,,lower,,stay,stay,,,,,,,lower,,,,,,,
+67,up,Y,上の床（押して渡る）,-61.01,2.7,6.01,315.0,1.5,5.1,0.7,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,lower,cross,cross,cross,,,,,,8.5,3.6
+68,down,Y,3 m より深い（押して降りる）,-61,11.7,-10,0.0,1.8,0.4,-5.3,2.6,その他,stay,stay,stay,stay,stay,stay,up,lower,stay,stay,stay,stay,stay,stay,level,lower,up,,,,,,3.8,3
+69,down,Y,3 m より深い（押して降りる）,-61,11.7,-7,0.0,4,1.5,-5.1,1.6,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,cross,cross,deep,,,,,,11.6,6.1
+70,drop,B,走るだけで降りる,-60.7,4,7,180.0,0.3,1.3,-1.3,0.3,その他,stay,stay,stay,stay,no-runup,up,deep,cross,cross,cross,cross,cross,no-runup,up,level,cross,deep,0,0.4,-61.75,2.7,7,2.4,2
+71,drop,B,走るだけで降りる,-60.51,6,7.51,315.0,0.5,1.6,-2,1,その他,stay,stay,stay,stay,stay,stay,level,cross,cross,cross,cross,cross,level,cross,level,cross,level,0,0.5,-59.59,4,6.59,1.8,1.4
+72,level,B,走るだけで降りる,-60.39,6,7.52,292.5,3.8,1.2,0.4,0.4,その他,stay,stay,stay,stay,stay,stay,cross,cross,lower,lower,lower,lower,lower,lower,cross,cross,up,0,0.5,-58.6,3.4,4.78,17.9,5.4
+73,drop,B,走るだけで降りる,-60.38,4,6.08,247.5,0.5,5,-4,0.4,その他,stay,stay,stay,stay,stay,stay,gadget:swing,cross,stay,lower,stay,lower,lower,stay,level,cross,gadget:swing,0,1.3,-57.1,3.4,-3.6,2.6,2.2
+74,down,B,走るだけで降りる,-60.08,6,7.62,337.5,5.1,3.6,-2.6,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,level,level,level,lower,level,lower,cross,cross,cross,0,3.1,-51.98,4.6,7.34,8.6,7.6
+75,down,B,走るだけで降りる,-60.01,6,8.01,315.0,2.9,3,-2.6,0,その他,stay,stay,stay,stay,stay,stay,level,cross,cross,cross,level,lower,level,level,cross,cross,level,0,2.9,-57.26,3.4,5.26,5.6,5
+76,down,B,走るだけで降りる,-60,3.4,1,180.0,2.8,1.2,-2.8,0,その他,stay,stay,stay,stay,stay,stay,up,cross,cross,cross,stay,stay,stay,lower,cross,cross,up,0,2.9,-63.45,0.6,1,12.7,4
+77,down,B,走るだけで降りる,-60,3.4,5,180.0,2.4,1.8,-2.1,3,その他,stay,stay,stay,stay,stay,stay,deep,cross,cross,cross,stay,cross,stay,lower,cross,cross,deep,0,2.5,-63.35,1.3,5,8.9,4.1
+78,level,G,走るだけで渡る,-60,6,8,0.0,3,4,0.2,1,その他,stay,stay,stay,stay,lower,stay,cross,cross,cross,cross,stay,cross,cross,cross,cross,cross,cross,0,3.1,-55.9,6.2,8,17.2,5
+79,drop,B,走るだけで降りる,-60,5.5,12,0.0,0.3,1.9,-0.9,4.2,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,0.4,-58.7,4.6,12,2,2
+80,drop,Y,3 m より深い（押して降りる）,-60,5.5,15,0.0,0.3,1.4,-5.5,3,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,level,stay,level,stay,stay,cross,cross,,,,,,2.4,2
+81,drop,B,走るだけで降りる,-60,5.5,16,0.0,0.3,1.4,-0.55,2.4,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,up,cross,cross,cross,cross,cross,cross,0,0.4,-58.95,4.95,16,2.2,2.2
+82,down,Y,押して渡る・降りる,-59.92,3.4,0.62,202.5,3.5,0.3,-1.6,0,その他,stay,stay,stay,stay,stay,stay,level,cross,stay,stay,stay,cross,stay,stay,cross,cross,cross,,,,,,14.7,4.5
+83,down,Y,押して渡る・降りる,-59.92,3.4,1.62,202.5,3.8,0.3,-2.2,0,その他,stay,stay,stay,stay,stay,stay,lower,cross,stay,stay,stay,stay,level,stay,cross,cross,deep,,,,,,14.7,4.5
+84,down,Y,押して渡る・降りる,-59.92,3.4,2.62,202.5,4.1,0.3,-2.8,0,その他,stay,stay,stay,stay,stay,stay,lower,cross,stay,stay,stay,stay,level,stay,cross,cross,up,,,,,,14.7,4.5
+85,down,B,走るだけで降りる,-59.92,3.4,5.38,157.5,1.7,0.9,-0.7,1.4,その他,stay,stay,stay,up,stay,up,deep,cross,cross,cross,cross,cross,lower,cross,cross,cross,deep,0,1.7,-61.9,2.7,6.2,7.2,3.6
+86,down,Y,仕掛けを使う（押す）,-59.8,6.4,3,180.0,5.2,4.4,-2,1,その他,stay,stay,stay,no-runup,stay,no-runup,gadget:swing,gadget:swing,stay,stay,stay,no-runup,stay,no-runup,gadget:swing,gadget:swing,gadget:swing,,,,,,35.7,7
+87,far,Y,仕掛けを使う（押す）,-59.78,6.4,3.22,225.0,8.8,0.8,-3.4,0,その他,stay,stay,,,,,gadget:swing,,stay,stay,,,,,,,gadget:swing,,,,,,,
+88,down,Y,仕掛けを使う（押す）,-59.78,6.4,3.78,135.0,3.2,0.5,-3.7,0,その他,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,gadget:swing,,,,,,18.3,5
+89,down,Y,3 m より深い（押して降りる）,-59.78,10.65,3.78,135.0,5.7,0.9,-6.05,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,deep,deep,deep,,,,,,24,7.1
+90,down,Y,仕掛けを使う（押す）,-59.76,6.4,3.73,157.5,3.4,1.4,-5.1,0.4,その他,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,gadget:swing,,,,,,15.8,5.4
+91,far,Y,仕掛けを使う（押す）,-59.74,6.4,3.69,202.5,5.7,3.9,-2,0.4,その他,stay,stay,,,,,gadget:swing,,stay,stay,,,,,,,gadget:swing,,,,,,,
+92,level,G,走るだけで渡る,-59.38,4.95,16.08,247.5,1.7,3.7,0.55,0,その他,stay,cross,stay,cross,stay,cross,cross,cross,cross,cross,level,cross,level,cross,cross,cross,cross,0,1.7,-60.41,5.5,13.59,7.1,3.6
+93,down,Y,3 m より深い（押して降りる）,-59.19,10.65,4.46,112.5,3.3,2.1,-4.65,4.1,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,cross,cross,deep,,,,,,22.3,4.5
+94,drop,B,走るだけで降りる,-59.01,4,6.01,315.0,0.5,3.3,-0.6,1.1,その他,stay,stay,stay,stay,stay,stay,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,up,0,0.5,-57.95,3.4,4.95,2.8,2.8
+95,drop,B,走るだけで降りる,-59,6.4,-9.5,90.0,0.3,3.7,-2.2,0,その他,stay,stay,stay,stay,no-runup,no-runup,deep,cross,cross,cross,stay,stay,no-runup,no-runup,stay,cross,lower,0,0.4,-59,4.2,-8.1,2.4,2
+96,level,Y,着く所が狭い（押して渡る）,-59,4,7,0.0,3.2,0.6,-0.35,0,その他,stay,stay,stay,stay,level,no-runup,deep,cross,stay,stay,level,cross,level,no-runup,cross,cross,deep,,,,,,,
+97,drop,B,走るだけで降りる,-59,4.6,7.5,270.0,0.3,1.2,-0.6,0.7,その他,stay,stay,stay,stay,stay,stay,up,cross,cross,cross,lower,cross,lower,cross,cross,cross,up,0,0.4,-59,4,6.55,1.4,1.4
+98,level,G,走るだけで渡る,-59,4.6,13,90.0,3,2,0.35,1,その他,stay,cross,stay,stay,up,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,3.1,-59,4.95,17,10.6,5
+99,level,G,走るだけで渡る,-59,4.95,16,270.0,3,5.5,-0.35,0,その他,stay,stay,stay,stay,stay,level,cross,cross,cross,cross,cross,cross,cross,level,cross,cross,cross,0,3.1,-59,4.6,11.9,10,5
+100,level,X,押さなくても進む（歩ける・登り・仕掛け）,-58.62,3.4,-0.92,292.5,3.5,1.1,0,0,その他,walked,cross,walked,walked,walked,stay,level,deep,cross,cross,level,cross,level,cross,cross,deep,deep,0,3.5,-57.07,3.4,-4.66,6.4,5.4
+101,drop,B,走るだけで降りる,-58.62,4.95,16.08,292.5,0.5,0.3,-4.95,0,その他,stay,stay,stay,stay,stay,stay,level,cross,level,level,level,level,stay,level,level,level,level,0,1.6,-58.21,3.4,4.98,2.4,2
+102,drop,Y,3 m より深い（押して降りる）,-58.61,4.2,-5.52,112.5,0.4,9.2,-4.2,1,その他,stay,stay,stay,stay,stay,stay,cross,cross,lower,stay,stay,stay,stay,lower,level,cross,cross,,,,,,2.6,2.2
+103,down,B,走るだけで降りる,-58,4.2,-5.5,90.0,4.5,5.1,-0.8,1.2,その他,stay,stay,stay,stay,no-runup,stay,cross,cross,cross,cross,stay,lower,no-runup,lower,cross,cross,cross,-10,3.9,-57.16,3.4,-0.93,6.8,6
+104,down,Y,3 m より深い（押して降りる）,-58,10.65,4.5,90.0,3,5.5,-6.05,2.8,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,16.6,4
+105,up,Y,上の床（押して渡る）,-58,3.4,6,90.0,1.5,5.5,1.2,1.6,その他,stay,stay,stay,stay,cross,stay,cross,cross,stay,stay,stay,stay,lower,stay,cross,cross,cross,,,,,,11.8,3
+106,down,B,走るだけで降りる,-58,4.6,7.5,270.0,1.5,7,-1.2,1,その他,stay,stay,stay,stay,stay,stay,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,up,0,1.6,-58,3.4,4.9,5.1,3
+107,drop,X,助走が取れない,-58,4.4,13,135.0,0.5,1.9,-4.4,0.6,その他,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,,,,,,1.8,1.4
+108,up,X,助走が取れない,-58,4.6,13,135.0,2.9,4.1,0.9,1.4,その他,no-runup,no-runup,no-runup,no-runup,no-runup,stay,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,stay,no-runup,no-runup,no-runup,,,,,,10.2,4.2
+109,down,Y,3 m より深い（押して降りる）,-58,9.2,15,180.0,2,3,-3.7,0.8,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,cross,cross,lower,,,,,,9.4,4
+110,down,B,走るだけで降りる,-58,6.8,17,180.0,2,3,-1.3,0.4,その他,stay,stay,stay,stay,cross,stay,cross,cross,cross,cross,cross,cross,cross,lower,cross,cross,deep,0,2.1,-61.1,5.5,17,7.7,4
+111,drop,Y,3 m より深い（押して降りる）,-57.99,9.2,15.99,135.0,0.5,1.9,-4.25,0,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,level,cross,void,,,,,,3.2,2.8
+112,drop,B,走るだけで降りる,-57.92,6.8,17.38,157.5,0.5,1.1,-1.85,0,その他,stay,stay,stay,stay,stay,stay,void,cross,cross,cross,lower,cross,lower,stay,level,cross,void,0,0.5,-58.89,4.95,17.78,2.4,2
+113,far,O,届かない,-57.3,3.4,-5,180.0,6.7,2.9,-0.4,1,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+114,far,O,届かない,-57.3,3.4,-2,180.0,7,2.6,-3.4,0,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,lower,,,,,,,
+115,far,X,押さなくても進む（歩ける・登り・仕掛け）,-57.28,3.4,-4.89,157.5,6,0.3,-0.4,0,その他,walked,walked,,,,,deep,,level,level,,,,,,,deep,20,0.8,-59.19,3.4,-0.82,,
+116,far,X,押さなくても進む（歩ける・登り・仕掛け）,-57.28,3.4,-4.72,135.0,9.3,0.3,-3.4,0,その他,up,level,,,,,level,,level,level,,,,,,,deep,-10,3.8,-58.19,3.4,-0.4,,
+117,up,X,押さなくても進む（歩ける・登り・仕掛け）,-57.28,3.4,-4.28,225.0,1.8,0.9,0.8,0,その他,cross,cross,cross,up,stay,stay,up,cross,cross,cross,cross,up,stay,stay,cross,cross,up,,,,,,7,2.8
+118,far,G,走るだけで渡る,-57.28,3.4,-3.89,157.5,7.7,1.6,-3.4,0,その他,stay,stay,,,,,deep,,level,level,,,,,,,lower,-20,1.5,-59.96,3.4,2.53,,
+119,down,X,押さなくても進む（歩ける・登り・仕掛け）,-57.28,3.4,-3.72,135.0,4.3,3,-3.4,0,その他,up,level,walked,level,walked,level,level,level,level,level,level,level,level,level,cross,deep,level,10,1.8,-60.35,4,6.6,6.5,5.7
+120,far,G,走るだけで渡る,-57.28,3.4,-2.89,157.5,6.5,0.3,-1.9,0,その他,stay,stay,,,,,level,,level,level,,,,,,,cross,-20,2.7,-59.59,3.4,-0.65,,
+121,far,O,届かない,-57.28,3.4,-2.11,202.5,7.3,2,-0.4,0,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+122,down,X,押さなくても進む（歩ける・登り・仕掛け）,-57.28,3.4,-1.28,225.0,5.7,3.3,-3.4,0,その他,up,up,up,up,stay,stay,up,cross,up,up,level,up,level,stay,cross,cross,cross,,,,,,7.5,7.1
+123,down,B,走るだけで降りる,-57,6.6,-6,180.0,0.8,1.4,-2.4,0.4,その他,stay,stay,stay,stay,stay,stay,deep,cross,cross,cross,cross,cross,cross,cross,level,cross,deep,0,0.9,-58.55,4.2,-6,3.4,3
+124,far,O,届かない,-57,10.65,2.4,270.0,7.9,1.5,-4.05,0,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+125,drop,Y,3 m より深い（押して降りる）,-57,3.4,6,90.0,0.3,0.9,-3.4,0.6,その他,stay,stay,stay,stay,up,stay,cross,cross,stay,stay,stay,stay,up,stay,stay,level,cross,,,,,,10.6,2
+126,level,G,走るだけで渡る,-57,6.2,8,180.0,3,3.5,-0.2,0,その他,stay,cross,stay,cross,stay,stay,cross,cross,cross,cross,cross,stay,cross,cross,cross,cross,cross,0,3.1,-61.1,6,8,14.2,5
+127,drop,B,走るだけで降りる,-57,9.2,16,90.0,0.3,1.7,-2.4,0.8,その他,stay,stay,stay,stay,stay,stay,void,cross,cross,cross,cross,cross,cross,cross,stay,cross,void,0,0.4,-57,6.8,17.2,2.4,2
+128,down,B,走るだけで降りる,-56.99,6.2,8.99,135.0,4.3,4.1,-0.7,0,その他,stay,stay,stay,stay,level,stay,cross,cross,cross,cross,level,lower,level,lower,cross,cross,cross,0,4.3,-60.41,5.5,12.41,12.4,7.1
+129,far,Y,遠い（押せば届く）,-56.92,6.6,-5.62,157.5,7.2,0.4,-3.6,0,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+130,down,B,走るだけで降りる,-56.92,6.2,7.62,202.5,2.3,1.7,-2.2,0,その他,stay,stay,stay,stay,stay,level,gadget:swing,cross,level,level,cross,level,up,level,cross,cross,gadget:swing,-10,1.1,-64.16,4.6,7.62,4.6,4.1
+131,far,X,押さなくても進む（歩ける・登り・仕掛け）,-56.72,3.4,-4.72,45.0,7.1,1.2,-3.4,0,その他,walked,gadget:rope,,,,,gadget:launch,,level,level,,,,,,,gadget:launch,20,3.5,-56.7,3.4,-0.08,,
+132,down,Y,3 m より深い（押して降りる）,-56.72,3.4,-3.28,315.0,2.9,3.3,-3.4,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,level,cross,cross,deep,,,,,,4.6,4.2
+133,down,B,走るだけで降りる,-56.72,3.4,-2.89,22.5,5.5,2.5,-3.4,0,その他,stay,stay,gadget:rope,stay,level,stay,gadget:launch,gadget:launch,level,level,level,level,level,stay,gadget:launch,gadget:launch,gadget:launch,-10,1.3,-56.73,3.4,5.9,8.1,6.7
+134,down,Y,広い（追手が跳べない幅。押して渡る）,-56.72,3.4,-2.11,337.5,5.2,1.3,-2,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,level,level,no-runup,deep,up,,,,,,12,6.3
+135,down,Y,押して渡る・降りる,-56.7,3.4,-5,0.0,4.7,1.3,-2,1,その他,stay,stay,stay,stay,no-runup,stay,cross,cross,stay,stay,level,stay,no-runup,stay,stay,cross,lower,,,,,,11.3,6
+136,drop,X,押さなくても進む（歩ける・登り・仕掛け）,-56.62,3.4,-0.92,292.5,0.4,4.2,-3.4,10.2,その他,walked,walked,stay,walked,stay,up,cross,cross,level,level,stay,level,stay,level,level,cross,deep,-20,1.4,-56.75,3.4,-3.32,1.8,1.4
+137,down,B,走るだけで降りる,-56.49,6.2,7.51,225.0,2.2,2.7,-2.8,1,その他,stay,stay,stay,stay,stay,stay,deep,cross,up,cross,up,cross,up,level,cross,cross,up,0,2.2,-58.75,3.4,5.25,6.9,4.2
+138,level,X,押さなくても進む（歩ける・登り・仕掛け）,-56.38,3.4,-0.92,247.5,0.9,1.4,0,4,その他,up,up,walked,up,stay,up,up,cross,cross,cross,level,cross,cross,cross,cross,cross,up,0,0.9,-57.01,3.4,-2.44,2.4,2.2
+139,down,Y,3 m より深い（押して降りる）,-56.19,6.6,-5.54,112.5,1.4,1.4,-3.2,0.3,その他,stay,stay,stay,stay,stay,stay,lower,cross,stay,stay,stay,stay,stay,stay,cross,cross,lower,,,,,,4.8,2.2
+140,down,Y,3 m より深い（押して降りる）,-56.08,9.2,15.38,22.5,5.5,1.3,-4.2,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,cross,cross,deep,,,,,,15.9,7.3
+141,drop,B,走るだけで降りる,-56.08,6.8,17.38,22.5,0.5,1.1,-2.4,0.8,その他,stay,stay,stay,stay,stay,stay,void,cross,cross,cross,cross,cross,stay,cross,level,cross,void,0,0.5,-55.11,4.4,17.78,2.4,2
+142,down,Y,3 m より深い（押して降りる）,-56,6.6,-5.5,90.0,4.5,2.1,-3.2,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,9.2,6
+143,drop,Y,3 m より深い（押して降りる）,-56,9.2,15,0.0,0.3,2.2,-4.8,1.4,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,stay,cross,up,,,,,,2.4,2
+144,down,Y,広い（追手が跳べない幅。押して渡る）,-56,6.8,17,0.0,5,3,-1.8,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,lower,lower,lower,lower,cross,cross,cross,,,,,,15.2,7
+145,down,Y,3 m より深い（押して降りる）,-55.81,6.6,-5.54,67.5,5,3.2,-3.2,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,11.2,6.3
+146,down,Y,3 m より深い（押して降りる）,-55.54,6.6,-5.81,22.5,3.9,1,-5.2,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,cross,cross,deep,,,,,,15.3,5.4
+147,far,O,届かない,-55.51,6.6,-5.51,45.0,9.2,0.4,-3,0,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+148,down,Y,3 m より深い（押して降りる）,-55.51,10.65,4.49,45.0,4,3.7,-6.05,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,level,stay,level,cross,cross,deep,,,,,,7.6,5.7
+149,level,B,走るだけで降りる,-55.51,6.2,7.51,315.0,3.5,0.3,-0.16,1,その他,stay,stay,stay,stay,stay,stay,level,level,up,lower,lower,up,lower,up,level,level,level,-10,2,-53.89,3.4,5.1,5.8,4.2
+150,far,Y,遠い（押せば届く）,-55.5,6.6,-6,0.0,4,1.5,0.2,0,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+151,drop,X,助走が取れない,-55,5.4,1.5,270.0,0.3,2.2,-2,1.8,その他,no-runup,no-runup,no-runup,no-runup,stay,stay,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,stay,stay,no-runup,no-runup,no-runup,,,,,,2.4,2
+152,drop,Y,3 m より深い（押して降りる）,-55,10.65,2.4,270.0,0.4,0.5,-5.25,2.7,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,stay,level,deep,,,,,,1.4,1
+153,down,Y,3 m より深い（押して降りる）,-55,10.65,4.5,90.0,3,1.5,-4.45,6.3,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,cross,cross,deep,,,,,,16,4
+154,level,G,走るだけで渡る,-55,6.2,7.5,270.0,3.5,1.1,0.2,2.4,その他,stay,stay,stay,stay,stay,stay,up,up,up,up,up,up,up,up,cross,cross,cross,0,3.5,-55,6.4,3.45,8.9,5
+155,drop,B,走るだけで降りる,-55,6.2,9,90.0,0.3,2.4,-1.6,3.9,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,level,cross,level,cross,cross,cross,0,0.4,-55,4.6,10.4,2.4,2
+156,down,Y,3 m より深い（押して降りる）,-54.51,10.65,4.49,45.0,2.2,0.3,-5.33,0,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,level,stay,level,level,cross,deep,,,,,,5.1,2.8
+157,down,Y,3 m より深い（押して降りる）,-54.49,10.65,4.49,135.0,4.3,3,-6.05,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,level,stay,level,stay,cross,cross,deep,,,,,,14.5,5.7
+158,down,B,走るだけで降りる,-54.49,6.2,7.51,225.0,1.2,0.6,-2.72,0,その他,stay,stay,stay,walked,stay,deep,gadget:swing,cross,up,cross,up,lower,up,lower,level,cross,up,0,1.2,-55.58,3.48,6.42,,
+159,far,O,届かない,-54.35,10.65,2.43,292.5,8.6,1,-3.85,0.6,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+160,down,Y,仕掛けを使う（押す）,-54.2,5.4,2,0.0,5.2,4,-1.8,0,その他,stay,stay,stay,no-runup,stay,no-runup,gadget:launch,gadget:launch,gadget:rope,stay,stay,no-runup,stay,no-runup,gadget:launch,gadget:launch,gadget:launch,,,,,,31.7,7
+161,drop,Y,3 m より深い（押して降りる）,-54,3.4,6,90.0,0.3,0.9,-3.4,0.6,その他,stay,stay,stay,stay,stay,up,up,cross,stay,stay,stay,level,stay,up,stay,level,up,,,,,,16.6,2
+162,down,B,走るだけで降りる,-53.52,4.4,17.61,22.5,5.9,0.3,-3.5,0,その他,stay,stay,stay,deep,stay,level,cross,cross,level,level,level,level,stay,level,deep,cross,deep,0,3.1,-44.01,4.4,17.96,,
+163,level,G,走るだけで渡る,-53.51,6.2,7.51,315.0,2.6,0.3,-0.52,0,その他,stay,stay,stay,stay,stay,stay,level,cross,level,level,level,level,lower,level,cross,cross,level,-20,3.4,-51.89,6.4,3.79,4.1,3.6
+164,drop,B,走るだけで降りる,-53.5,4.4,15,0.0,0.3,1.4,-4.4,3.6,その他,stay,stay,level,up,level,up,cross,cross,level,level,level,level,level,up,stay,cross,cross,-10,3.2,-43.95,4.4,17.74,1.4,1
+165,level,G,走るだけで渡る,-53.5,4.4,16,0.0,2.5,3,0.6,1.8,その他,stay,cross,cross,up,stay,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,2.6,-49.9,5,16,11.8,4
+166,down,Y,3 m より深い（押して降りる）,-53.39,10.65,4.48,67.5,1,0.3,-4.97,1,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,level,level,cross,deep,,,,,,4.1,2.2
+167,crack,X,押さなくても進む（歩ける・登り・仕掛け）,-53.38,4.6,12.92,112.5,0.5,0.3,-0.2,0,その他,walked,walked,walked,walked,walked,walked,level,cross,level,level,level,level,walked,level,cross,cross,level,-10,0.8,-53.73,4.4,14.68,,
+168,down,Y,3 m より深い（押して降りる）,-53.2,6.04,5,180.0,7.1,1.8,-6.04,0,その他,stay,stay,stay,walk,no-runup,no-runup,lower,lower,stay,stay,stay,level,no-runup,no-runup,lower,lower,cross,,,,,,14.3,8
+169,down,X,助走が取れない,-53.2,5.32,6,180.0,2,0.5,-1.84,0,その他,no-runup,no-runup,walk,no-runup,up,no-runup,no-runup,no-runup,no-runup,no-runup,lower,no-runup,lower,no-runup,no-runup,no-runup,no-runup,,,,,,3.6,3.2
+170,down,X,助走が取れない,-53.2,4.6,7.2,180.0,2,0.5,-0.95,0,その他,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,,,,,,,
+171,level,Y,押して渡る・降りる,-53.18,6.04,4.92,202.5,2.3,3.1,0.36,0.1,その他,stay,stay,no-runup,stay,no-runup,walk,up,up,stay,stay,no-runup,stay,no-runup,walk,lower,lower,up,,,,,,5.4,3.2
+172,down,X,押さなくても進む（歩ける・登り・仕掛け）,-53.18,6.04,5.08,157.5,2.5,0.3,-2.56,0,その他,walk,walk,walk,no-runup,stay,no-runup,level,cross,level,level,walk,no-runup,stay,no-runup,cross,cross,lower,0,1.5,-63.69,4.6,9.99,3.4,3
+173,down,X,助走が取れない,-53.18,5.32,6.08,157.5,4.5,2.5,-0.72,0,その他,no-runup,no-runup,no-runup,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,lower,no-runup,no-runup,no-runup,no-runup,,,,,,11.1,5.4
+174,up,X,助走が取れない,-53.14,5.32,6.14,135.0,2,2,0.88,0,その他,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,,,,,,12.9,2.8
+175,level,Y,仕掛けを使う（押す）,-53.01,3.4,-0.99,315.0,4.3,0.8,-0.6,0,その他,stay,gadget:rope,stay,stay,stay,stay,gadget:launch,gadget:launch,gadget:rope,stay,stay,stay,stay,stay,gadget:launch,gadget:launch,gadget:launch,,,,,,21,5.8
+176,level,G,走るだけで渡る,-53.01,6.2,8.99,45.0,2.9,0.6,-0.4,2,その他,stay,stay,stay,stay,stay,stay,lower,cross,cross,cross,cross,cross,cross,cross,cross,cross,lower,10,2.6,-51.13,5.8,11.76,10,5
+177,down,Y,3 m より深い（押して降りる）,-52.81,10.65,4.46,67.5,3,3.7,-6.05,2.4,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,cross,cross,deep,,,,,,4.9,4.5
+178,far,O,届かない,-52.65,10.65,2.43,247.5,8.6,1,-4.05,1,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+179,down,B,走るだけで降りる,-52.62,3.4,-0.92,292.5,3.3,1.3,-2,2.4,その他,stay,stay,stay,stay,stay,up,gadget:launch,gadget:launch,lower,level,stay,stay,stay,level,gadget:launch,gadget:launch,gadget:launch,-10,1.5,-56.88,3.4,-3.87,17,5.4
+180,level,G,走るだけで渡る,-52.38,5.8,11.08,247.5,2.3,1.5,0.4,0.7,その他,stay,cross,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,lower,cross,cross,cross,lower,0,2.3,-53.55,6.2,8.27,14.8,4.5
+181,down,B,走るだけで降りる,-52.38,5.8,12.92,112.5,3,2.4,-1.4,0,その他,stay,stay,cross,cross,stay,stay,cross,cross,cross,cross,cross,cross,lower,stay,cross,cross,cross,0,3,-53.91,4.4,16.61,13.8,5.4
+182,down,X,押さなくても進む（歩ける・登り・仕掛け）,-52.01,3.4,0.99,45.0,0.9,0.5,-1.6,0,その他,walked,walked,walked,walked,walked,walked,gadget:launch,gadget:launch,gadget:rope,walked,walked,level,level,level,gadget:launch,gadget:launch,gadget:launch,,,,,,,
+183,down,Y,仕掛けを使う（押す）,-52.01,3.4,3.01,315.0,0.9,0.5,-1.6,0,その他,stay,stay,stay,stay,stay,walked,gadget:launch,gadget:launch,lower,stay,stay,stay,stay,walked,gadget:launch,gadget:launch,gadget:launch,,,,,,,
+184,far,O,届かない,-52,10.65,2.4,270.0,7.9,1.7,-5.05,0,その他,stay,stay,,,,,void,,stay,stay,,,,,,,cross,,,,,,,
+185,level,Y,仕掛けを使う（押す）,-52,3.4,3,0.0,3,1.7,0.2,4.2,その他,stay,stay,stay,stay,stay,stay,gadget:launch,gadget:launch,level,stay,stay,stay,stay,stay,gadget:launch,gadget:launch,gadget:launch,,,,,,34.9,5
+186,drop,Y,3 m より深い（押して降りる）,-52,10.65,4.5,90.0,0.3,0.3,-4.61,1.5,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,stay,stay,deep,,,,,,1.4,1
+187,drop,B,走るだけで降りる,-52,5.8,11,270.0,0.3,3.5,-1.2,2.4,その他,stay,stay,stay,stay,stay,stay,level,cross,level,level,cross,level,cross,level,cross,cross,up,20,3.6,-53.48,6.4,3.43,2.4,2
+188,level,Y,広い（追手が跳べない幅。押して渡る）,-51.5,6.8,-6,180.0,4,1.5,-0.2,0,その他,stay,cross,stay,stay,stay,stay,cross,cross,cross,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,14,5
+189,far,Y,遠い（押せば届く）,-51.49,6.8,-5.51,135.0,6.4,3.2,-3.4,0,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+190,down,Y,3 m より深い（押して降りる）,-51.46,6.8,-5.81,157.5,5.7,0.6,-3.4,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,level,stay,stay,stay,stay,stay,cross,cross,deep,,,,,,19.8,6.7
+191,down,Y,3 m より深い（押して降りる）,-51.2,10.65,3,0.0,2.2,1.7,-4.45,1.6,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,16.2,4
+192,level,G,走るだけで渡る,-51.2,6.4,4,0.0,2.2,1.7,-0.2,1.3,その他,stay,stay,walk,stay,lower,cross,cross,cross,cross,cross,lower,cross,lower,cross,cross,cross,gadget:hold,-20,2.4,-48.02,6.2,2.77,11.8,4
+193,level,Y,押して渡る・降りる,-51.2,6.04,5,0.0,2.2,1.7,0.16,0,その他,stay,stay,walk,stay,no-runup,no-runup,cross,cross,cross,stay,lower,cross,no-runup,no-runup,cross,cross,gadget:hold,,,,,,11.8,4
+194,far,X,助走が取れない,-51.2,4.6,7.2,0.0,7.3,2.3,-4.6,0,その他,no-runup,no-runup,,,,,no-runup,,no-runup,no-runup,,,,,,,no-runup,,,,,,,
+195,down,Y,3 m より深い（押して降りる）,-51.19,6.8,-5.54,112.5,5,2.2,-3.4,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,air,,,,,,26.2,6.3
+196,drop,Y,3 m より深い（押して降りる）,-51,6.8,-5.5,90.0,0.3,1.3,-5.4,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,stay,cross,deep,,,,,,1.4,1
+197,drop,B,走るだけで降りる,-51,1.4,-3.9,90.0,0.3,4.8,-1.4,1.5,その他,stay,stay,stay,cross,no-runup,stay,cross,cross,cross,cross,cross,cross,no-runup,cross,cross,cross,level,0,0.4,-51,0,-2.5,1.4,1
+198,level,G,走るだけで渡る,-51,5,16,180.0,2.5,2.2,-0.6,1,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,2.6,-54.6,4.4,16,12.8,5
+199,down,Y,3 m より深い（押して降りる）,-50.81,6.8,-5.54,67.5,1.1,0.5,-4,0.3,その他,stay,stay,stay,stay,stay,stay,lower,cross,stay,stay,stay,stay,stay,lower,level,cross,level,,,,,,1.8,1.4
+200,down,B,走るだけで降りる,-50.51,5.8,11.51,315.0,1.2,1.2,-5.8,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,lower,lower,lower,level,lower,level,level,lower,deep,-20,0.6,-50.06,4.6,8.02,3.2,2.8
+201,drop,B,走るだけで降りる,-50.5,5.8,12,0.0,0.3,2.2,-0.8,0.8,その他,stay,stay,stay,stay,stay,stay,lower,cross,cross,cross,cross,cross,cross,cross,cross,cross,deep,0,0.4,-49.1,5,12,2,2
+202,drop,X,助走が取れない,-50.4,2.8,-5,180.0,0.3,1.3,-1.4,0.4,その他,no-runup,no-runup,stay,stay,stay,no-runup,no-runup,no-runup,no-runup,no-runup,stay,cross,stay,no-runup,no-runup,no-runup,no-runup,,,,,,1.4,1
+203,drop,Y,3 m より深い（押して降りる）,-50.39,4.6,7.52,292.5,0.4,2.4,-4.6,1.8,その他,stay,stay,stay,walk,stay,up,up,cross,stay,stay,stay,up,stay,up,level,cross,lower,,,,,,2.6,2.2
+204,down,B,走るだけで降りる,-50.08,6.8,-5.62,22.5,2.6,0.5,-2.8,0,その他,stay,stay,stay,walked,stay,up,deep,cross,cross,cross,lower,cross,cross,cross,cross,cross,deep,10,1.8,-48.19,4,-4.4,3.6,3.2
+205,level,X,押さなくても進む（歩ける・登り・仕掛け）,-50.01,4.6,9.99,45.0,1.5,1.3,0.4,0,その他,cross,cross,cross,cross,cross,walked,level,cross,cross,cross,cross,cross,cross,cross,cross,cross,level,0,1.5,-48.49,5,11.51,2.8,2.8
+206,down,B,走るだけで降りる,-50,6.8,-6,0.0,2.3,0.7,-2.4,0.4,その他,stay,stay,stay,up,stay,up,deep,cross,cross,cross,cross,lower,stay,lower,lower,lower,deep,0,2.4,-47.25,4.4,-6,3.6,3.2
+207,drop,B,走るだけで降りる,-50,2.8,-4,90.0,0.3,9.3,-2.8,0.8,その他,stay,lower,lower,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,stay,cross,gadget:launch,0,0.4,-50,0,-2.6,2.4,2
+208,level,Y,広い（追手が跳べない幅。押して渡る）,-50,4.6,8,0.0,4.2,5.4,-0.2,0,その他,stay,stay,stay,stay,level,stay,cross,cross,cross,stay,level,stay,level,stay,cross,cross,cross,,,,,,16.2,6
+209,drop,O,届かない,-50,5,18,90.0,0.3,1.2,-5,3.1,その他,stay,stay,stay,stay,stay,stay,void,deep,stay,stay,stay,stay,stay,stay,stay,level,void,,,,,,2.4,2
+210,level,X,押さなくても進む（歩ける・登り・仕掛け）,-49.38,5,11.08,247.5,1.7,2.1,-0.4,0,その他,walked,walked,walked,up,stay,gadget:swing,level,cross,cross,cross,cross,cross,cross,cross,cross,cross,level,0,1.7,-50.41,4.6,8.59,3.8,3.6
+211,down,X,助走が取れない,-49,4.2,-4.9,90.0,1.2,3.9,-4.2,0,その他,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,,,,,,3.6,2
+212,level,Y,押して渡る・降りる,-49,3.6,2,180.0,3,1.9,-0.2,2.8,その他,stay,cross,cross,stay,cross,stay,cross,cross,cross,stay,stay,stay,stay,stay,cross,gadget:launch,gadget:launch,,,,,,32.2,5
+213,down,B,走るだけで降りる,-49,6.2,2,180.0,3,1.9,-2.8,3.4,その他,stay,stay,lower,stay,stay,stay,air,cross,level,level,stay,level,stay,level,cross,cross,lower,0,0.5,-57.33,4.6,10.1,19.3,5
+214,level,G,走るだけで渡る,-49,6.2,3,180.0,2.2,7.4,0.2,2.6,その他,stay,stay,stay,stay,lower,stay,cross,cross,cross,cross,cross,cross,stay,cross,cross,cross,cross,-10,2.3,-52.24,6.4,3.61,11.8,4
+215,level,G,走るだけで渡る,-49,6.2,5,180.0,2.2,2,-0.16,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,2.3,-52.25,6.04,5,11.8,4
+216,drop,B,走るだけで降りる,-49,5,11,270.0,0.3,4.9,-5,1.6,その他,stay,stay,stay,up,stay,up,cross,cross,level,level,stay,level,stay,level,stay,cross,lower,-20,2.8,-50.18,4.6,7.96,2.4,2
+217,drop,B,走るだけで降りる,-48.92,6.2,3.62,202.5,0.5,1.6,-6.2,0,その他,stay,stay,stay,stay,stay,stay,lower,cross,level,level,stay,level,level,level,level,cross,lower,-20,2.3,-52.23,6.4,3.55,8.4,2.2
+218,level,G,走るだけで渡る,-48.92,6.2,4.38,157.5,2.7,0.7,-0.52,1.4,その他,stay,stay,stay,stay,stay,stay,level,cross,cross,cross,cross,lower,level,lower,cross,cross,lower,10,2.4,-51.76,6.04,4.97,13.8,4.5
+219,down,B,走るだけで降りる,-48.92,6.2,5.38,157.5,3.2,0.7,-1.24,1.4,その他,stay,stay,stay,stay,stay,stay,level,cross,level,level,level,cross,level,cross,cross,cross,level,0,2.5,-63.33,1.3,5.68,13.8,4.6
+220,down,Y,広い（追手が跳べない幅。押して渡る）,-48.61,3.6,0.52,247.5,5.5,0.6,-2.2,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,deep,stay,stay,stay,stay,stay,deep,deep,cross,,,,,,12.2,6.7
+221,down,Y,3 m より深い（押して降りる）,-48.61,6.2,0.52,247.5,5.5,0.6,-4.8,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,deep,deep,deep,,,,,,16.2,6.7
+222,down,B,走るだけで降りる,-48.61,6.2,5.48,112.5,3.7,1.9,-1.6,0.9,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,stay,cross,cross,level,0,3.7,-50.35,4.6,9.68,17,5.8
+223,level,X,押さなくても進む（歩ける・登り・仕掛け）,-48.15,3.6,3.37,112.5,1.2,0.3,0,0,その他,walked,walked,walked,walked,walked,stay,cross,level,walked,walked,walked,walked,cross,stay,cross,cross,cross,,,,,,,
+224,down,Y,押して渡る・降りる,-48,6.2,0.5,270.0,4.7,0.4,-2.2,1.8,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,lower,,,,,,25.9,6
+225,drop,Y,3 m より深い（押して降りる）,-48,6.2,5.5,90.0,0.3,2.3,-6.2,0.6,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,lower,stay,lower,stay,stay,cross,cross,,,,,,7.4,2
+226,level,Y,着く所が狭い（押して渡る）,-48,5,12,0.0,2.7,0.6,-0.6,0,西の広場,stay,stay,stay,stay,level,stay,cross,cross,stay,stay,cross,cross,cross,stay,cross,cross,deep,,,,,,11.8,4
+227,level,G,走るだけで渡る,-48,5,16,0.0,3,4,-0.6,1,西の広場,stay,cross,cross,cross,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,3.1,-43.9,4.4,16,14,5
+228,down,Y,3 m より深い（押して降りる）,-47.61,6.2,0.52,247.5,4.9,0.6,-3.4,1,その他,stay,stay,stay,stay,stay,deep,deep,cross,stay,stay,lower,stay,stay,stay,cross,deep,level,,,,,,22.1,6.7
+229,down,B,走るだけで降りる,-47.51,6.2,5.49,45.0,2.5,2.1,-1.8,0,その他,stay,cross,stay,lower,stay,stay,cross,cross,cross,cross,stay,stay,stay,stay,cross,cross,cross,10,3.2,-45.26,4.4,8.8,31.2,4.2
+230,drop,Y,3 m より深い（押して降りる）,-47,3.6,0.5,270.0,0.3,4.1,-3.6,4.4,西の広場,stay,stay,stay,stay,stay,stay,cross,level,stay,stay,stay,stay,stay,stay,stay,cross,level,,,,,,2.4,2
+231,drop,Y,3 m より深い（押して降りる）,-47,6.2,0.5,270.0,0.3,4.1,-6.2,3.9,その他,stay,stay,stay,stay,stay,stay,lower,cross,stay,stay,stay,stay,stay,stay,stay,cross,lower,,,,,,6.2,2
+232,far,O,届かない,-46.99,11.9,1.99,135.0,8.5,1.1,-5.7,0,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+233,down,Y,広い（追手が跳べない幅。押して渡る）,-46.92,11.9,1.38,157.5,4.7,3.4,-1.25,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,stay,cross,stay,stay,stay,cross,cross,cross,,,,,,44.9,6.7
+234,down,Y,3 m より深い（押して降りる）,-46.49,6.2,0.51,225.0,6.3,1.4,-4.8,0,その他,stay,stay,stay,deep,stay,lower,cross,cross,stay,stay,stay,level,stay,level,cross,cross,deep,,,,,,16.7,7.1
+235,down,Y,3 m より深い（押して降りる）,-46.28,11.9,-9.72,135.0,5.3,0.6,-5.1,0,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,cross,cross,void,,,,,,13.6,6.4
+236,far,Y,遠い（押せば届く）,-46.28,14.4,-7.11,202.5,6.6,0.4,-0.2,0.6,その他,stay,stay,,,,,up,,stay,stay,,,,,,,up,,,,,,,
+237,down,Y,3 m より深い（押して降りる）,-46.28,11.9,0.11,157.5,1.1,1.8,-5.7,0,その他,stay,stay,stay,stay,stay,stay,lower,cross,stay,stay,stay,stay,stay,stay,level,level,lower,,,,,,3.4,2.2
+238,far,B,走るだけで降りる,-46.27,13.5,-1.73,135.0,7,1.8,-2.85,1.6,その他,stay,stay,,,,,deep,,lower,lower,,,,,,,cross,-10,2.1,-46.88,11.9,1.03,,
+239,down,Y,3 m より深い（押して降りる）,-45.99,11.9,1.99,135.0,1.9,2.3,-5.7,0,その他,stay,stay,stay,stay,stay,stay,deep,up,stay,stay,lower,stay,lower,stay,cross,cross,deep,,,,,,4.2,3.6
+240,drop,B,走るだけで降りる,-45.37,1.8,-10.15,202.5,0.5,0.9,-1.8,1,西の広場,stay,stay,stay,stay,stay,stay,void,cross,cross,cross,cross,cross,cross,cross,level,cross,void,0,0.5,-46.24,0,-10.51,17.6,1.4
+241,level,Y,押して渡る・降りる,-45.3,4.4,12,180.0,2.7,2.2,0.6,1.8,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,cross,cross,cross,cross,cross,cross,up,,,,,,11.8,4
+242,down,B,走るだけで降りる,-45.09,1,-9.04,202.5,0.8,0.9,-1,0,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,level,cross,cross,0,0.8,-46.24,0,-9.52,2,1.4
+243,up,X,押さなくても進む（歩ける・登り・仕掛け）,-45.08,1,-9.18,247.5,0.5,0.3,0.8,0,西の広場,walked,walked,walked,stay,walked,stay,void,cross,lower,lower,cross,lower,lower,lower,cross,cross,void,0,0.9,-45.97,0,-11.37,27,1
+244,down,Y,押して渡る・降りる,-45.08,3.6,0.62,337.5,1.2,0.3,-1.1,0.4,西の広場,stay,stay,stay,stay,stay,stay,lower,cross,stay,stay,stay,stay,stay,stay,cross,cross,deep,,,,,,18.4,3.1
+245,down,Y,3 m より深い（押して降りる）,-45.08,6.2,0.62,337.5,1.2,0.3,-3.7,0.4,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,level,cross,deep,,,,,,20.7,3.1
+246,down,Y,3 m より深い（押して降りる）,-45.08,6.2,1.38,22.5,3.2,0.3,-3.12,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,lower,stay,lower,stay,cross,cross,lower,,,,,,23.9,4.5
+247,down,Y,押して渡る・降りる,-45.08,6.2,1.62,337.5,3.9,0.3,-2.93,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,cross,cross,lower,,,,,,23.7,5.2
+248,level,Y,着く所が狭い（押して渡る）,-45.08,3.6,2.38,22.5,3.5,0.3,0.1,0,西の広場,stay,stay,stay,stay,stay,stay,lower,cross,stay,stay,stay,stay,stay,stay,cross,cross,level,,,,,,22.1,4.5
+249,down,Y,押して渡る・降りる,-45.08,6.2,2.38,22.5,3.5,0.3,-2.5,0,その他,stay,stay,stay,stay,stay,stay,lower,cross,stay,stay,stay,stay,stay,stay,cross,cross,lower,,,,,,25.9,4.5
+250,down,Y,押して渡る・降りる,-45.01,3.6,1.99,45.0,2.4,0.3,-0.91,0,西の広場,stay,stay,stay,stay,stay,stay,level,lower,stay,stay,stay,stay,stay,stay,up,up,level,,,,,,22.8,3.6
+251,down,B,走るだけで降りる,-45.01,6.2,1.99,45.0,3.9,0.7,-1.8,0,その他,stay,stay,stay,stay,stay,stay,lower,cross,cross,cross,stay,stay,stay,stay,cross,cross,lower,0,3.9,-42.01,4.4,4.99,26.9,5
+252,down,Y,仕掛けを使う（押す）,-45,14.4,-5.6,90.0,2.1,2.3,-0.9,2.4,その他,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,gadget:swing,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,gadget:swing,,,,,,10.6,4
+253,up,Y,上の床（押して渡る）,-45,13.5,-3.5,270.0,2.1,2.4,0.9,2,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,10.6,4
+254,drop,B,走るだけで降りる,-45,13.5,-1.1,90.0,0.3,2.8,-1.6,2,その他,stay,stay,stay,stay,stay,stay,level,cross,cross,cross,cross,cross,cross,cross,cross,cross,level,0,0.4,-45,11.9,0.3,2.4,2
+255,level,Y,着く所が狭い（押して渡る）,-45,3.6,1,0.0,3.5,0.3,-0.33,1,西の広場,stay,stay,stay,stay,stay,stay,lower,lower,stay,stay,stay,stay,stay,stay,lower,cross,level,,,,,,20.4,4.8
+256,down,Y,広い（追手が跳べない幅。押して渡る）,-45,6.2,1,0.0,5.4,0.3,-2.35,1,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,lower,,,,,,24.9,7
+257,drop,Y,3 m より深い（押して降りる）,-45,4.4,7.2,270.0,0.3,1.1,-4.4,3.8,西の広場,stay,stay,stay,stay,stay,stay,lower,cross,stay,stay,lower,stay,lower,stay,stay,level,lower,,,,,,2.4,2
+258,level,G,走るだけで渡る,-45,4.4,16,180.0,3,3,0.6,1.6,西の広場,stay,cross,stay,cross,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,3.1,-48.74,5,16,14,5
+259,drop,B,走るだけで降りる,-44.85,1.8,-9.63,67.5,0.4,1,-0.8,0.2,西の広場,stay,stay,stay,stay,stay,stay,level,cross,cross,cross,cross,cross,cross,level,level,cross,lower,0,0.4,-44.51,1,-8.8,21,1
+260,level,X,押さなくても進む（歩ける・登り・仕掛け）,-44.72,4.4,9.89,337.5,2.9,0.9,0,1,西の広場,walked,walked,level,level,stay,level,cross,cross,cross,cross,cross,cross,level,cross,cross,cross,level,0,2.9,-41.64,4.4,8.59,4.4,3.6
+261,down,X,押さなくても進む（歩ける・登り・仕掛け）,-44.72,4.4,11.72,315.0,4.7,0.5,-3.1,0,西の広場,walk,level,walked,level,lower,lower,level,level,level,level,level,level,level,level,level,level,level,-10,3.4,-40.09,3.66,3.85,8.1,5
+262,down,B,走るだけで降りる,-44.7,4.4,9,0.0,4.7,0.7,-1.8,0,西の広場,stay,level,stay,level,stay,stay,cross,cross,level,level,level,level,level,level,level,level,cross,0,3.8,-31.24,4.4,8.37,,
+263,level,G,走るだけで渡る,-44.65,1.8,-9.65,45.0,2.3,0.5,-0.36,0,西の広場,stay,stay,stay,stay,stay,stay,up,cross,up,level,lower,level,lower,level,cross,cross,up,-30,1.8,-33.88,2.6,-8.98,14.6,2.8
+264,level,G,走るだけで渡る,-44.6,1.8,-10,0.0,1.2,1.1,0.51,0.3,西の広場,stay,stay,stay,stay,stay,stay,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,up,0,1.3,-42.81,2.31,-10,13.8,2
+265,level,X,押さなくても進む（歩ける・登り・仕掛け）,-44.26,4.4,7.69,337.5,2.2,0.5,0,0.7,西の広場,walked,walked,cross,level,walked,stay,cross,cross,cross,cross,cross,cross,cross,lower,cross,cross,deep,10,1.5,-42.26,4.4,7.26,3.4,3.2
+266,drop,B,走るだけで降りる,-44.2,15,3,180.0,0.4,1.4,-1.9,0,その他,stay,stay,stay,stay,stay,no-runup,deep,cross,cross,cross,stay,stay,stay,no-runup,stay,cross,deep,0,1.4,-46.3,13.1,3,6.1,1.4
+267,down,Y,押して渡る・降りる,-44.2,15,4,180.0,1.3,0.6,-1.3,2.4,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,7.5,2
+268,level,X,押さなくても進む（歩ける・登り・仕掛け）,-44.19,4.4,13.54,247.5,1.4,1.4,0,3.2,西の広場,walked,walked,level,walked,level,walked,deep,cross,cross,cross,cross,cross,cross,cross,cross,cross,level,0,1.4,-45.01,4.4,11.56,2.4,2.2
+269,far,Y,遠い（押せば届く）,-44.18,15,6.92,202.5,7.6,2,-4.35,2,その他,stay,stay,,,,,lower,,stay,stay,,,,,,,cross,,,,,,,
+270,down,Y,押して渡る・降りる,-44.18,15,8.08,157.5,3.2,0.4,-1.8,0.4,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,cross,cross,void,,,,,,11.9,3.2
+271,level,X,押さなくても進む（歩ける・登り・仕掛け）,-44.17,1,-8.66,22.5,1.6,0.4,0.44,0,西の広場,up,up,cross,cross,stay,up,up,up,up,up,cross,cross,stay,up,cross,cross,up,,,,,,11.2,2.2
+272,down,B,走るだけで降りる,-44.15,13.5,-1.15,45.0,2.4,2,-1.6,1.8,その他,stay,stay,stay,stay,stay,stay,void,cross,cross,cross,cross,cross,lower,cross,cross,cross,up,0,2.4,-41.75,11.9,1.25,5.4,3.6
+273,down,B,走るだけで降りる,-44.14,15,6.14,135.0,4.5,0.3,-1.8,0,その他,stay,stay,stay,stay,stay,stay,lower,cross,cross,cross,stay,level,stay,level,cross,cross,lower,10,4.3,-47.41,13.2,9.58,13.3,5.7
+274,drop,B,走るだけで降りる,-44,14.4,-8,270.0,0.3,3.7,-2.5,3.5,その他,stay,stay,stay,stay,stay,stay,void,cross,cross,cross,cross,cross,cross,stay,stay,cross,void,0,0.4,-44,11.9,-9.4,2.4,2
+275,down,B,走るだけで降りる,-44,4.4,7.7,270.0,3.2,5,-1.9,0.8,西の広場,stay,stay,walk,stay,level,stay,cross,cross,cross,cross,level,stay,level,stay,cross,cross,cross,0,3.3,-44,2.5,3.4,7.4,5.1
+276,far,Y,遠い（押せば届く）,-43.99,15,8.99,135.0,6.7,0.8,-2.3,0.9,その他,stay,stay,,,,,lower,,stay,stay,,,,,,,cross,,,,,,,
+277,down,B,走るだけで降りる,-43.94,13.5,-3.06,315.0,3.9,1.3,-2,0.7,その他,stay,stay,stay,stay,stay,stay,cross,gadget:swing,gadget:swing,cross,cross,cross,lower,cross,cross,cross,lower,0,3.9,-40.73,11.5,-6.27,22.2,4.2
+278,level,G,走るだけで渡る,-43.93,11.9,-8.93,45.0,1.6,0.5,0.1,0,その他,stay,stay,stay,stay,stay,stay,up,up,level,cross,cross,level,level,level,cross,cross,up,10,1.4,-42.8,12,-7.28,22.4,2.2
+279,far,B,走るだけで降りる,-43.91,13.5,-3.04,337.5,7.3,1.2,-2.1,0.4,その他,stay,stay,,,,,gadget:swing,,gadget:swing,lower,,,,,,,void,-20,3.1,-40.63,11.5,-6.46,,
+280,level,X,押さなくても進む（歩ける・登り・仕掛け）,-43.91,11.9,0.04,22.5,1.3,3.8,0,0.6,その他,walked,cross,walked,cross,walked,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.3,-41.79,11.9,0.92,3,2.2
+281,drop,B,走るだけで降りる,-43.9,13.5,-2,0.0,0.3,1.2,-2.3,0.9,その他,stay,stay,stay,stay,stay,stay,level,cross,cross,cross,lower,cross,lower,cross,stay,cross,level,0,0.4,-42.95,11.2,-2,1.4,1
+282,level,G,走るだけで渡る,-43.9,11.9,0,0.0,4,2.4,0,0,その他,stay,stay,cross,stay,walked,stay,cross,cross,cross,level,level,level,level,lower,cross,cross,cross,10,2.7,-40.26,11.9,0.68,6.4,5
+283,down,X,押さなくても進む（歩ける・登り・仕掛け）,-43.89,4.4,7.72,292.5,2.3,0.8,-3.4,1.4,西の広場,walk,walk,level,level,level,stay,lower,level,level,level,level,level,level,lower,level,cross,lower,30,1.2,-33.43,5.5,-0.72,7.2,3.2
+284,far,X,押さなくても進む（歩ける・登り・仕掛け）,-43.8,11.9,-10.5,22.5,4.3,1.4,0,0,その他,walked,cross,,,,,cross,,cross,cross,,,,,,,cross,20,4.1,-40.56,11.5,-7.44,,
+285,far,Y,仕掛けを使う（押す）,-43.43,14.4,-5.61,67.5,6.7,1.5,-2.5,0,その他,stay,stay,,,,,gadget:swing,,stay,stay,,,,,,,gadget:swing,,,,,,,
+286,level,Y,着く所が狭い（押して渡る）,-43.4,2.31,-10,180.0,1.2,0.8,-0.51,0.9,西の広場,stay,stay,walk,walk,no-runup,walk,up,cross,stay,stay,walk,walk,no-runup,lower,cross,cross,up,,,,,,13.8,2
+287,down,B,走るだけで降りる,-43.4,1.73,-8.8,180.0,0.7,1,-0.73,0,西の広場,stay,stay,walk,no-runup,walk,no-runup,up,cross,cross,cross,cross,no-runup,cross,no-runup,cross,cross,up,0,0.8,-44.64,1,-8.8,7.4,2
+288,drop,X,押さなくても進む（歩ける・登り・仕掛け）,-43.37,2.6,-11.15,202.5,0.4,1.8,-2.6,1.9,西の広場,walk,walk,walk,walk,stay,walk,void,cross,cross,cross,cross,cross,cross,cross,level,cross,void,0,0.4,-44.57,0,-11.65,2.4,2
+289,down,X,押さなくても進む（歩ける・登り・仕掛け）,-43.35,2.6,-10.65,135.0,2,0.4,-1.6,0,西の広場,walked,walked,walked,walked,walked,lower,up,cross,cross,cross,lower,cross,lower,cross,lower,cross,up,-10,1.6,-44.62,1,-8.8,9.4,2.8
+290,drop,X,助走が取れない,-43.35,0.58,-5.45,135.0,0.5,1.8,-0.58,0,西の広場,no-runup,no-runup,walked,no-runup,stay,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,cross,no-runup,no-runup,no-runup,no-runup,,,,,,2.2,2.1
+291,drop,X,助走が取れない,-43.24,2.69,-0.46,247.5,0.3,0.6,-2.69,0,西の広場,no-runup,no-runup,walk,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,cross,no-runup,no-runup,no-runup,no-runup,,,,,,1.4,1
+292,down,X,押さなくても進む（歩ける・登り・仕掛け）,-43.11,4.4,8.28,112.5,5.8,3.8,-4.4,0,西の広場,walked,walked,stay,walked,stay,stay,level,level,level,level,level,level,level,stay,level,level,level,30,0.6,-43.56,4.4,7.99,8.5,7.6
+293,down,B,走るだけで降りる,-43.08,15,2.82,247.5,4.3,2.5,-1.5,2,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,level,stay,cross,cross,cross,0,4.3,-44.93,13.5,-1.66,23.3,5.4
+294,down,X,助走が取れない,-43.05,2.69,-0.5,270.0,4.9,0.4,-2.11,0,西の広場,no-runup,no-runup,walk,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,lower,no-runup,lower,no-runup,no-runup,no-runup,no-runup,,,,,,6.4,5.8
+295,drop,X,助走が取れない,-43.05,2.69,4.5,90.0,0.3,0.8,-1.69,0,西の広場,no-runup,no-runup,no-runup,stay,no-runup,stay,no-runup,no-runup,no-runup,no-runup,no-runup,level,no-runup,level,no-runup,no-runup,no-runup,,,,,,4.8,1
+296,level,G,走るだけで渡る,-43,11.9,-10.5,90.0,2.7,2,0.1,4.6,その他,stay,stay,stay,stay,stay,stay,up,up,level,level,level,cross,level,cross,up,up,up,30,1.6,-44.13,11.9,-8.76,19.4,4
+297,down,B,走るだけで降りる,-43,12,-5.8,90.0,2.5,1.9,-0.8,0.5,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,cross,cross,cross,stay,cross,cross,cross,cross,0,2.6,-43,11.2,-2.25,11.8,4
+298,down,Y,仕掛けを使う（押す）,-43,14.4,-5.6,90.0,2.3,1.9,-3.2,2.8,その他,stay,stay,stay,stay,no-runup,stay,gadget:swing,gadget:swing,stay,stay,stay,stay,no-runup,stay,cross,cross,gadget:swing,,,,,,12.4,4
+299,up,G,走るだけで渡る,-43,11.2,-3.3,270.0,2.5,2,0.8,0,その他,stay,stay,stay,stay,cross,stay,up,up,cross,cross,cross,stay,cross,stay,up,cross,up,30,3,-40.9,11.5,-6.73,13.8,4
+300,up,Y,上の床（押して渡る）,-43,11.2,-1.3,90.0,1.8,1.5,0.7,2.5,その他,stay,stay,stay,stay,cross,stay,cross,cross,stay,stay,stay,stay,cross,stay,cross,cross,deep,,,,,,9.6,3
+301,down,B,走るだけで降りる,-43,11.9,0.5,270.0,1.8,2,-0.7,4.2,その他,stay,stay,up,up,up,up,cross,cross,cross,cross,cross,cross,cross,level,cross,cross,level,0,1.9,-43,11.2,-2.35,9.6,3
+302,drop,B,走るだけで降りる,-43,1,5.6,90.0,0.3,7.3,-1,1.1,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,level,level,cross,level,cross,level,cross,cross,cross,-30,3,-41,1.3,8.84,3.2,2
+303,far,G,走るだけで渡る,-43,4.4,8.3,90.0,5.2,4.4,0,0.8,西の広場,stay,stay,,,,,cross,,level,level,,,,,,,cross,-20,3,-44.85,4.4,16.43,,
+304,drop,B,走るだけで降りる,-43,4.4,13.5,270.0,0.3,7.3,-4.4,5.9,西の広場,stay,stay,stay,walked,stay,walked,lower,cross,level,level,stay,level,stay,level,stay,cross,level,20,0.9,-45.57,4.4,7.99,2.4,2
+305,far,B,走るだけで降りる,-42.89,14.4,-6.54,22.5,8.6,1,-4,0,その他,stay,stay,,,,,gadget:swing,,lower,lower,,,,,,,deep,-10,1.6,-40.78,11.5,-6.11,,
+306,far,Y,仕掛けを使う（押す）,-42.86,14.4,-5.86,45.0,7.2,0.3,-2.5,0,その他,stay,stay,,,,,gadget:swing,,stay,stay,,,,,,,gadget:swing,,,,,,,
+307,down,B,走るだけで降りる,-42.82,14.4,-6.08,337.5,1.6,1.2,-2.9,0.9,その他,stay,stay,stay,stay,stay,stay,lower,cross,cross,cross,cross,level,cross,lower,cross,cross,level,0,1.6,-40.79,11.5,-6.92,14.4,2.2
+308,far,Y,仕掛けを使う（押す）,-42.82,14.4,-5.92,22.5,6.9,0.4,-3.5,0.4,その他,stay,stay,,,,,gadget:swing,,stay,stay,,,,,,,gadget:swing,,,,,,,
+309,level,B,走るだけで降りる,-42.8,14.4,-7,0.0,3.8,0.6,0.2,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,lower,lower,lower,lower,lower,lower,cross,cross,cross,10,1.5,-40.79,11.5,-6.61,11.8,4
+310,level,G,走るだけで渡る,-42.77,1,5.55,67.5,3.6,0.7,0.3,0,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,no-runup,cross,cross,-10,3,-40.71,1.3,8.68,10,4.5
+311,level,X,押さなくても進む（歩ける・登り・仕掛け）,-42.74,4.4,8.31,157.5,2.2,0.5,0,0.7,西の広場,walked,walked,walked,walked,walked,stay,deep,cross,cross,cross,cross,level,cross,cross,cross,cross,deep,10,1.5,-44.74,4.4,8.74,3.4,3.2
+312,far,G,走るだけで渡る,-42.73,4.4,8.76,112.5,6.8,2.8,-4.4,0,西の広場,stay,stay,,,,,level,,level,level,,,,,,,level,-30,1.6,-44.73,4.4,15.49,,
+313,level,G,走るだけで渡る,-42.46,11.2,-3.29,292.5,2.8,2,0.3,1.9,その他,stay,cross,stay,cross,stay,stay,cross,cross,cross,cross,cross,cross,cross,stay,cross,cross,cross,0,2.8,-41.01,11.5,-6.8,32,4.5
+314,far,G,走るだけで渡る,-42.43,11.2,-2.43,45.0,9.3,0.3,-6.18,0,その他,stay,stay,,,,,up,,level,level,,,,,,,up,-20,1.5,-30.62,11.9,1.96,,
+315,level,G,走るだけで渡る,-42.4,12,-7,0.0,1,1.2,-0.5,1,その他,stay,stay,stay,stay,stay,stay,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,up,0,1.1,-40.75,11.5,-7,29.2,2
+316,down,X,押さなくても進む（歩ける・登り・仕掛け）,-42.31,4.4,7.26,247.5,3.6,0.8,-1.9,1.5,西の広場,walk,deep,lower,walked,walk,stay,deep,cross,cross,cross,cross,cross,cross,level,cross,cross,deep,0,3.6,-43.84,2.5,3.57,7,4.1
+317,drop,X,押さなくても進む（歩ける・登り・仕掛け）,-42.28,4.4,5.11,157.5,0.3,0.9,-3.4,0.9,西の広場,walked,walked,walked,walked,walk,level,level,cross,level,level,level,level,walk,level,level,level,deep,-20,3,-45.1,4.4,7.82,2.8,1
+318,level,X,押さなくても進む（歩ける・登り・仕掛け）,-42.28,4.4,6.11,157.5,2.9,0.9,0,1,西の広場,walked,walked,walked,walked,walk,walked,cross,cross,cross,cross,cross,cross,walk,cross,cross,cross,deep,0,2.9,-45.36,4.4,7.41,4.4,3.6
+319,down,B,走るだけで降りる,-42,2.6,-9,180.0,2.1,1,-1.6,0,西の広場,stay,stay,walk,walk,walk,stay,lower,cross,level,level,cross,level,level,level,cross,cross,up,20,0.4,-42.88,2.02,-9.39,9,4
+320,drop,B,走るだけで降りる,-42,2.6,-8,180.0,0.3,1.1,-1.16,3.6,西の広場,stay,stay,walked,walked,walked,stay,cross,cross,cross,cross,lower,cross,lower,cross,stay,cross,cross,0,0.4,-42.9,1.44,-8,2.4,2
+321,level,Y,広い（追手が跳べない幅。押して渡る）,-42,3.08,-0.5,270.0,4.5,5.1,-0.48,0.8,西の広場,stay,stay,walk,stay,no-runup,no-runup,cross,cross,stay,stay,walk,stay,no-runup,no-runup,lower,cross,cross,,,,,,16.3,6.1
+322,down,X,押さなくても進む（歩ける・登り・仕掛け）,-41.92,2.6,-9.38,202.5,2,0.4,-2.6,0,西の広場,walk,walk,walk,walk,stay,walk,lower,level,level,level,level,level,cross,level,level,level,void,-20,0.4,-42.83,2.02,-9.35,3.6,3.2
+323,down,X,押さなくても進む（歩ける・登り・仕掛け）,-41.92,2.6,-8.38,202.5,3.2,0.5,-0.8,1.4,西の広場,walk,walk,walk,walk,stay,walk,lower,cross,lower,lower,cross,lower,level,lower,cross,cross,lower,-10,0.4,-42.85,1.73,-8.55,13.8,4.5
+324,far,X,押さなくても進む（歩ける・登り・仕掛け）,-41.86,15,7.86,315.0,4.7,2.4,0,0,その他,walked,cross,,,,,cross,,level,level,,,,,,,cross,30,3.6,-35.88,15,0.37,,
+325,level,X,押さなくても進む（歩ける・登り・仕掛け）,-41.82,15,4.92,337.5,0.9,4.6,0,3.2,その他,walked,walked,cross,level,stay,deep,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,0.9,-40.07,15,4.19,2.4,2.2
+326,far,X,押さなくても進む（歩ける・登り・仕掛け）,-41.82,15,6.92,337.5,6.1,1.4,0,0,その他,walked,walked,,,,,level,,level,level,,,,,,,level,0,1.4,-35.73,15,1.25,,
+327,drop,X,押さなくても進む（歩ける・登り・仕掛け）,-41.81,3.08,-0.46,292.5,0.3,4.2,-3.08,0,西の広場,walk,walk,walk,walk,no-runup,no-runup,level,cross,walk,walk,walk,walk,no-runup,no-runup,level,cross,level,,,,,,2.6,2.2
+328,far,Y,遠い（押せば届く）,-41.78,4.4,8.78,135.0,4.2,0.7,0,0,西の広場,stay,stay,,,,,cross,,stay,stay,,,,,,,deep,,,,,,,
+329,down,X,押さなくても進む（歩ける・登り・仕掛け）,-41.72,4.4,5.11,22.5,3.7,1.4,-1.8,0,西の広場,walked,walked,level,walked,walked,stay,level,cross,level,level,level,level,level,stay,level,cross,level,20,3.8,-38.59,4.4,8.1,7.1,4.5
+330,far,Y,遠い（押せば届く）,-41.72,4.4,5.89,337.5,5,0.3,0.23,0,西の広場,stay,stay,,,,,level,,stay,stay,,,,,,,cross,,,,,,,
+331,level,X,押さなくても進む（歩ける・登り・仕掛け）,-41.72,4.4,6.11,22.5,3.4,2.3,0,1,西の広場,walked,cross,walked,cross,walked,stay,level,cross,cross,cross,cross,level,level,stay,cross,cross,cross,0,3.4,-37.74,4.4,7.78,5.4,4.5
+332,down,X,押さなくても進む（歩ける・登り・仕掛け）,-41.72,4.4,6.89,337.5,1.8,3.9,-4.4,0,西の広場,walk,walk,up,stay,level,level,level,cross,lower,level,up,level,level,lower,level,cross,level,0,3.1,-40.1,3.66,1.87,3.6,3.2
+333,far,O,届かない,-41.7,4.4,6,0.0,7.7,1.3,-3,0,西の広場,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+334,level,G,走るだけで渡る,-41.4,11.5,-7,180.0,1,1.2,0.5,1.2,その他,stay,stay,stay,stay,stay,stay,up,up,stay,cross,cross,cross,cross,cross,cross,cross,up,0,1.1,-43.05,12,-7,29.2,2
+335,level,G,走るだけで渡る,-41.4,11,-2,180.0,1,1.2,0.2,1.4,その他,stay,stay,stay,stay,stay,stay,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,up,0,1.1,-43.05,11.2,-2,21.2,2
+336,drop,B,走るだけで降りる,-41.4,1.3,9,180.0,0.3,2.2,-1.3,1.3,西の広場,stay,stay,stay,stay,stay,lower,lower,cross,cross,cross,cross,cross,cross,cross,cross,cross,lower,0,0.4,-42.79,0,9,2.4,2
+337,down,X,助走が取れない,-41.39,3.27,-0.46,247.5,4.5,0.4,-2.98,0,西の広場,no-runup,no-runup,walk,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,walk,no-runup,walk,no-runup,no-runup,no-runup,no-runup,,,,,,6.1,5.3
+338,level,B,走るだけで降りる,-41.38,1.3,8.08,247.5,3,0.5,-0.3,0,西の広場,stay,stay,stay,stay,stay,stay,up,level,stay,lower,lower,lower,lower,up,up,up,up,10,0.4,-41.65,0,6.71,9.8,4.5
+339,level,G,走るだけで渡る,-41.08,11.5,-5.82,112.5,3.5,1.3,-0.3,0.5,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,level,cross,cross,level,0,3.5,-42.67,11.2,-1.99,30,4.5
+340,down,Y,仕掛けを使う（押す）,-41.01,4.4,15.01,315.0,5.4,1.1,-3.1,0,西の広場,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,gadget:swing,,,,,,12,6.4
+341,level,G,走るだけで渡る,-41,11.9,-10.5,90.0,2.7,2,-0.4,3.5,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,up,cross,level,level,cross,cross,lower,0,2.8,-41,11.5,-6.75,11.8,4
+342,drop,B,走るだけで降りる,-41,2.6,-5,90.0,0.3,4,-2.6,2,西の広場,stay,stay,stay,stay,stay,stay,up,cross,cross,cross,cross,cross,cross,cross,stay,cross,up,0,0.4,-41,0,-3.6,2.4,2
+343,far,G,走るだけで渡る,-41,4.4,7.7,270.0,8.4,1.2,-4.4,0,西の広場,stay,lower,,,,,lower,,level,level,,,,,,,lower,-10,0.4,-44.6,0,-0.63,,
+344,down,X,押さなくても進む（歩ける・登り・仕掛け）,-40.86,15,2.86,315.0,4.1,0.9,-0.8,0,その他,walked,walked,level,walked,level,walked,cross,void,cross,cross,cross,level,level,level,cross,cross,level,0,4.1,-37.65,14.2,-0.35,8.4,5
+345,level,G,走るだけで渡る,-40.69,11.5,-7.74,292.5,2.1,2.5,0.4,0.8,その他,stay,stay,cross,stay,cross,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,2.1,-39.51,11.9,-10.6,12.8,4.1
+346,far,X,押さなくても進む（歩ける・登り・仕掛け）,-40.23,15,4.55,112.5,4.2,0.6,0,0,その他,walked,walked,,,,,cross,,cross,level,,,,,,,cross,10,2.9,-42.35,15,7.82,,
+347,far,G,走るだけで渡る,-40.19,11.9,-10.54,112.5,7.9,1,-0.7,0,その他,stay,stay,,,,,up,,level,level,,,,,,,level,10,3.1,-42.76,11.2,-2.16,,
+348,drop,X,押さなくても進む（歩ける・登り・仕掛け）,-40.19,3.66,-0.46,247.5,0.3,3.8,-3.66,0,西の広場,walk,walk,stay,no-runup,walk,no-runup,lower,cross,walk,walk,stay,no-runup,walk,no-runup,level,cross,lower,,,,,,2.6,2.2
+349,drop,X,押さなくても進む（歩ける・登り・仕掛け）,-40.11,4.4,7.72,247.5,0.5,2.7,-4.4,0,西の広場,walk,walk,walk,walk,stay,walk,level,cross,level,level,level,level,stay,level,level,cross,level,30,3.3,-39.46,3.85,3.46,2.6,2.2
+350,drop,Y,3 m より深い（押して降りる）,-40.11,4.4,8.28,112.5,0.5,0.9,-3.1,0,西の広場,stay,stay,walked,walked,walked,stay,deep,cross,stay,stay,walked,walked,level,stay,level,cross,deep,,,,,,1.8,1.4
+351,far,B,走るだけで降りる,-40.01,2.6,-11.99,315.0,6.9,0.4,-2.6,0,西の広場,stay,stay,,,,,lower,,lower,lower,,,,,,,cross,10,4.8,-34.81,0,-13.34,,
+352,down,Y,3 m より深い（押して降りる）,-40,15,2.8,270.0,0.8,1.5,-3.1,7.8,その他,stay,stay,walked,stay,walked,stay,lower,cross,stay,stay,level,stay,lower,stay,level,cross,lower,,,,,,9.6,2
+353,up,Y,上の床（押して渡る）,-40,3.66,4.5,90.0,3.2,0.6,0.74,0.2,西の広場,stay,stay,no-runup,walk,no-runup,walk,cross,cross,stay,stay,no-runup,walk,no-runup,lower,cross,cross,lower,,,,,,8.1,4
+354,down,B,走るだけで降りる,-39.92,2.6,6.62,202.5,2.8,1,-1.6,0,西の広場,stay,stay,stay,stay,stay,stay,level,up,lower,lower,lower,lower,lower,level,up,up,level,0,0.5,-40.89,0,6.22,9.8,4.5
+355,level,G,走るだけで渡る,-39.9,11.9,0,180.0,4,2.4,0,0,その他,stay,stay,stay,cross,stay,walked,cross,cross,cross,level,level,level,lower,level,cross,cross,cross,-10,2.7,-43.54,11.9,0.68,6.8,6
+356,far,G,走るだけで渡る,-39.85,11.9,-10.23,157.5,4.4,0.6,0,0,その他,stay,stay,,,,,up,,level,level,,,,,,,cross,30,1.8,-42.62,11.9,-10.63,,
+357,crack,X,押さなくても進む（歩ける・登り・仕掛け）,-39.83,11.9,0.34,157.5,0.5,3.8,0,0.7,その他,walked,walked,cross,walked,cross,walked,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,up,10,1,-41.79,11.9,0.74,2.4,2.2
+358,level,X,押さなくても進む（歩ける・登り・仕掛け）,-39.28,4.4,7.72,225.0,3.5,0.7,0,1.4,西の広場,walked,walked,walked,walked,walked,stay,cross,cross,lower,lower,lower,level,level,level,cross,cross,lower,10,0.4,-39.74,2.6,7,5.4,4.2
+359,up,X,助走が取れない,-39.19,2.6,6.54,247.5,2.3,0.4,1.06,0.7,西の広場,no-runup,no-runup,no-runup,stay,no-runup,stay,no-runup,no-runup,no-runup,no-runup,no-runup,lower,no-runup,lower,no-runup,no-runup,no-runup,,,,,,18.9,3.2
+360,down,Y,広い（追手が跳べない幅。押して渡る）,-39,15,2.8,270.0,4.8,0.6,-0.9,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,level,stay,level,stay,lower,cross,lower,,,,,,9.2,5
+361,level,G,走るだけで渡る,-39,4.05,4.5,90.0,2.9,1.6,0.35,1,西の広場,stay,stay,stay,no-runup,stay,no-runup,cross,cross,cross,cross,cross,no-runup,cross,no-runup,cross,cross,cross,0,3,-39,4.4,8.25,9.9,4
+362,level,G,走るだけで渡る,-39,4.4,7.4,270.0,2.9,5,-0.35,5.2,西の広場,stay,stay,stay,stay,no-runup,stay,cross,cross,cross,cross,cross,cross,no-runup,cross,cross,cross,cross,0,3,-39,4.05,3.4,9.9,4
+363,down,X,押さなくても進む（歩ける・登り・仕掛け）,-38.92,4.4,8.38,157.5,0.6,0.5,-1.8,5.6,西の広場,walked,walked,walked,stay,walked,stay,level,cross,level,level,level,level,level,level,level,level,deep,0,1.5,-44.98,4.4,8.57,,
+364,far,X,押さなくても進む（歩ける・登り・仕掛け）,-38.57,15,4.57,135.0,4.6,1.6,0,0,その他,walked,cross,,,,,cross,,cross,level,,,,,,,cross,20,3.5,-42.59,15,6.41,,
+365,down,Y,3 m より深い（押して降りる）,-38.38,4.4,8.92,112.5,1.1,2.3,-4.4,0,西の広場,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,lower,stay,level,stay,level,cross,deep,,,,,,3.6,3.2
+366,far,O,届かない,-38,2.6,-12,270.0,9,0.6,-2.6,0,西の広場,stay,stay,,,,,void,,stay,stay,,,,,,,void,,,,,,,
+367,down,B,走るだけで降りる,-38,15,2.8,270.0,2.3,1.6,-0.8,3.2,その他,stay,stay,walked,stay,walked,stay,lower,cross,level,level,level,stay,level,stay,cross,cross,lower,10,3.3,-30.35,11.9,-4.97,5.4,3.2
+368,drop,X,助走が取れない,-38,2.6,6.5,270.0,0.3,1.4,-2.6,3.4,西の広場,no-runup,no-runup,stay,stay,stay,stay,no-runup,no-runup,no-runup,no-runup,cross,cross,cross,cross,no-runup,no-runup,no-runup,,,,,,2.4,2
+369,drop,B,走るだけで降りる,-37.92,1.3,10.62,202.5,0.5,1.3,-1.3,1,西の広場,stay,stay,up,stay,up,stay,cross,cross,cross,cross,cross,cross,up,cross,level,cross,cross,0,0.5,-38.98,0,10.18,2.6,2.2
+370,up,Y,上の床（押して渡る）,-37.62,4.4,8.92,67.5,3.4,0.9,0.7,0,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,level,cross,cross,cross,,,,,,16,5.4
+371,far,X,押さなくても進む（歩ける・登り・仕掛け）,-37.52,11.9,-10.39,22.5,4.4,1,0,0,その他,walked,cross,,,,,cross,,level,level,,,,,,,cross,-20,1.6,-34.92,11.9,-10.54,,
+372,down,B,走るだけで降りる,-37.51,11.9,0.51,315.0,3.6,1.6,-1.5,2.9,その他,stay,stay,deep,stay,level,stay,lower,cross,stay,cross,level,lower,level,up,up,up,up,10,3,-34.38,10.4,-1.72,13.2,5.7
+373,level,G,走るだけで渡る,-37.5,11.9,-10,0.0,4,3.9,0,1.8,その他,stay,stay,stay,cross,stay,walked,cross,cross,cross,level,level,level,lower,level,cross,cross,cross,-10,2.7,-33.86,11.9,-10.68,5.8,5
+374,level,G,走るだけで渡る,-37.5,11.9,0,0.0,4,3.9,0,0,その他,stay,stay,walked,stay,walked,stay,deep,deep,stay,level,level,level,level,lower,deep,deep,cross,-20,1.5,-31.55,11.9,1.96,5.8,5
+375,level,X,押さなくても進む（歩ける・登り・仕掛け）,-37.19,11.9,0.54,247.5,0.9,0.5,0,1.1,その他,walked,walked,walked,walked,up,walked,cross,level,level,cross,cross,cross,up,cross,up,cross,cross,-10,0.6,-37.81,11.9,-0.37,1.4,1.4
+376,down,X,押さなくても進む（歩ける・登り・仕掛け）,-37.08,4.4,7.62,337.5,5.1,0.9,-1.6,0,西の広場,walked,level,level,walked,walked,stay,cross,cross,lower,lower,level,lower,level,lower,cross,cross,cross,-10,3.5,-33.59,1.4,5.57,8.2,5.4
+377,level,G,走るだけで渡る,-37,11.4,-7.8,270.0,2.7,1.5,0.5,0.7,その他,stay,stay,stay,stay,no-runup,level,cross,cross,cross,cross,cross,cross,no-runup,cross,cross,cross,void,0,2.8,-37,11.9,-11.3,11.8,4
+378,level,Y,押して渡る・降りる,-37,11.4,-5.8,90.0,2.5,1.9,-0.5,0,その他,stay,stay,stay,stay,stay,no-runup,cross,up,stay,stay,stay,stay,stay,no-runup,up,up,cross,,,,,,10.6,4
+379,level,G,走るだけで渡る,-37,10.9,-3.3,270.0,2.5,2,0.5,0,その他,stay,cross,stay,stay,no-runup,stay,cross,cross,cross,cross,cross,cross,no-runup,cross,stay,cross,cross,0,2.6,-37,11.4,-6.85,10.6,4
+380,down,Y,押して渡る・降りる,-37,14.6,-1.1,270.0,0.9,0.6,-1.5,0.1,その他,stay,stay,no-runup,stay,no-runup,no-runup,lower,cross,stay,stay,no-runup,stay,no-runup,no-runup,cross,cross,void,,,,,,3.2,1.4
+381,down,B,走るだけで降りる,-37,4.63,-0.5,270.0,4.5,5.1,-2.03,0,西の広場,stay,stay,walk,walk,no-runup,no-runup,cross,cross,cross,cross,walk,walk,no-runup,no-runup,cross,cross,cross,0,4.6,-37,2.6,-5.5,19.3,6
+382,level,G,走るだけで渡る,-37,14.6,0.5,90.0,2.3,1.8,0.4,0.2,その他,stay,stay,stay,no-runup,no-runup,no-runup,cross,cross,cross,cross,cross,no-runup,no-runup,no-runup,cross,cross,void,0,2.4,-37,15,3.75,4.8,4
+383,level,G,走るだけで渡る,-37,15,2.8,270.0,2.3,1.6,-0.4,0,その他,stay,stay,walked,stay,walked,stay,lower,cross,cross,cross,cross,cross,level,cross,cross,cross,deep,0,2.4,-37,14.6,-0.35,4.4,3
+384,level,G,走るだけで渡る,-37,4.63,4.5,90.0,2.9,1.6,-0.23,0.8,西の広場,stay,stay,walk,walk,no-runup,no-runup,cross,cross,cross,cross,cross,cross,no-runup,no-runup,cross,cross,level,0,3,-37,4.4,8.25,13.8,4
+385,level,G,走るだけで渡る,-37,4.4,7.4,270.0,2.9,5,0.23,1.7,西の広場,stay,stay,stay,stay,stay,no-runup,cross,cross,cross,cross,cross,cross,level,no-runup,cross,cross,cross,0,3,-37,4.63,3.4,11.8,4
+386,down,Y,3 m より深い（押して降りる）,-36.92,11.4,-5.82,67.5,6.1,0.7,-6,0,その他,stay,stay,stay,no-runup,stay,no-runup,up,up,stay,stay,stay,no-runup,stay,no-runup,level,cross,deep,,,,,,15.7,6.7
+387,drop,X,押さなくても進む（歩ける・登り・仕掛け）,-36.81,4.63,-0.46,292.5,0.3,7.5,-4.63,0,西の広場,walk,walk,walk,walk,no-runup,no-runup,cross,cross,walk,walk,walk,lower,no-runup,no-runup,level,cross,cross,,,,,,2.8,2.2
+388,far,X,押さなくても進む（歩ける・登り・仕掛け）,-36.81,11.9,0.54,292.5,6.9,0.9,-1,0,その他,up,up,,,,,lower,,up,up,,,,,,,up,0,2,-30.88,11.9,-9.33,,
+389,down,X,押さなくても進む（歩ける・登り・仕掛け）,-36.72,4.4,7.72,315.0,0.6,1.1,-3.1,0,西の広場,up,up,walked,up,level,up,up,cross,lower,lower,lower,level,lower,level,level,cross,up,10,3.3,-33.63,1.4,5.6,1.8,1.4
+390,down,B,走るだけで降りる,-36.63,2.6,6.85,337.5,2.9,1.1,-1.2,0,西の広場,stay,stay,stay,no-runup,stay,no-runup,cross,cross,cross,cross,cross,no-runup,lower,no-runup,cross,cross,level,0,2.9,-33.51,1.4,5.52,9.5,4.1
+391,drop,B,走るだけで降りる,-36.6,2.6,7,0.0,0.3,1.5,-1.3,0,西の広場,stay,stay,stay,no-runup,stay,no-runup,up,cross,cross,cross,stay,no-runup,cross,no-runup,level,cross,up,0,0.4,-35.5,1.3,7,1.4,1
+392,level,X,押さなくても進む（歩ける・登り・仕掛け）,-36.54,2.6,-9.81,22.5,1.4,1.4,0,2.7,西の広場,walked,walked,walked,level,walked,walked,lower,cross,cross,cross,cross,cross,cross,cross,cross,cross,lower,0,1.4,-34.56,2.6,-8.99,2.4,2.2
+393,level,X,押さなくても進む（歩ける・登り・仕掛け）,-36.54,2.6,-8.19,337.5,1.4,1.4,0,3.2,西の広場,walked,up,level,gadget:swing,walked,gadget:swing,level,level,cross,cross,level,cross,cross,cross,cross,level,up,0,1.3,-34.67,2.6,-9,2.4,2.2
+394,down,Y,押して渡る・降りる,-36.54,11.4,-5.89,67.5,4.1,0.8,-1,0.3,その他,stay,stay,stay,stay,stay,stay,up,up,stay,stay,stay,stay,stay,stay,level,up,level,,,,,,13.3,5
+395,drop,B,走るだけで降りる,-36.51,2.6,-8.51,45.0,0.5,3.3,-2.6,7.3,西の広場,stay,stay,stay,walked,stay,walked,lower,cross,cross,cross,cross,cross,level,level,level,cross,lower,0,0.5,-35.45,0,-7.45,3.2,2.8
+396,level,G,走るだけで渡る,-36.49,15,0.49,135.0,3.3,2.5,0,3.4,その他,stay,cross,cross,walked,lower,walked,cross,cross,cross,cross,cross,cross,cross,level,cross,cross,cross,0,3.3,-39.53,15,3.53,7.4,5.7
+397,far,X,押さなくても進む（歩ける・登り・仕掛け）,-36.48,15,1.39,202.5,7.1,0.6,-3.8,0,その他,walk,walk,,,,,lower,,lower,lower,,,,,,,lower,0,1.3,-37.66,14.2,-0.22,,
+398,level,G,走るだけで渡る,-36.46,10.9,-3.29,292.5,3.9,0.9,0,0.3,その他,stay,cross,stay,stay,stay,level,cross,cross,cross,cross,cross,level,cross,level,level,cross,cross,10,3,-34.34,10.9,-6.56,13.3,5
+399,far,X,押さなくても進む（歩ける・登り・仕掛け）,-36.46,15,1.19,157.5,4.3,4,0,0.6,その他,walked,walked,,,,,cross,,cross,level,,,,,,,cross,-10,3,-39.81,15,3.37,,
+400,far,X,押さなくても進む（歩ける・登り・仕掛け）,-36.46,15,1.81,202.5,8.1,1.5,-1.5,0,その他,walk,walk,,,,,lower,,lower,lower,,,,,,,cross,0,0.4,-40.76,11,-2.53,,
+401,level,G,走るだけで渡る,-36.4,1.3,10,0.0,2.4,1.6,0,0,西の広場,stay,stay,no-runup,stay,no-runup,stay,cross,cross,cross,cross,no-runup,cross,no-runup,cross,cross,cross,lower,0,2.5,-33.15,1.3,10,9.1,4
+402,drop,B,走るだけで降りる,-36.4,1.3,11,0.0,0.3,5.2,-1.3,1,西の広場,stay,cross,cross,stay,stay,no-runup,cross,cross,level,level,level,level,cross,no-runup,cross,cross,level,30,2.2,-30,1,11.25,2.4,2
+403,up,Y,上の床（押して渡る）,-36.31,10.9,-1.34,67.5,2,1.6,1,1,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,level,stay,stay,level,cross,cross,,,,,,19.6,3.6
+404,far,G,走るだけで渡る,-36.22,11.4,-7.78,315.0,3.9,2,0.5,0,その他,stay,cross,,,,,cross,,cross,cross,,,,,,,cross,10,3.3,-33.04,11.9,-9.96,,
+405,drop,X,押さなくても進む（歩ける・登り・仕掛け）,-36.14,15,-1.14,225.0,0.3,1.1,-4.1,0,その他,walk,walk,stay,stay,stay,stay,lower,lower,deep,lower,lower,lower,lower,lower,level,level,void,10,3.7,-41.04,11.5,-6.11,2.4,1.4
+406,level,Y,押して渡る・降りる,-36.11,1.3,8.28,112.5,1.8,1.3,0,0.6,西の広場,stay,stay,up,stay,up,stay,lower,cross,stay,stay,up,lower,up,lower,cross,cross,lower,,,,,,8.4,3.2
+407,down,Y,3 m より深い（押して降りる）,-36.11,4.4,8.28,112.5,1.8,1.3,-3.1,1.8,西の広場,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,level,stay,level,stay,level,level,level,,,,,,4.4,3.2
+408,level,G,走るだけで渡る,-36.08,11.4,-7.38,337.5,2.8,4.2,0.5,0.4,その他,stay,cross,stay,cross,stay,cross,cross,cross,cross,cross,level,cross,level,cross,cross,cross,cross,0,2.8,-32.57,11.9,-8.83,17.2,4.5
+409,down,X,押さなくても進む（歩ける・登り・仕掛け）,-36.01,0,-27.99,315.0,5.7,3.9,-3.5,0,北西の角,walked,cross,cross,walked,walked,walked,cross,level,cross,cross,level,cross,level,lower,lower,level,level,0,4.3,-31.34,-3.5,-32.39,8.3,7.8
+410,down,B,走るだけで降りる,-36.01,10.9,-2.01,45.0,2.9,6.5,-5.4,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,level,stay,level,stay,level,level,level,up,-30,1.2,-34.42,10.4,-1.5,11.6,5
+411,down,Y,3 m より深い（押して降りる）,-36,0,-28,270.0,4,4,-3.5,1.4,北の梁,stay,stay,walked,walk,walked,stay,cross,cross,stay,stay,cross,stay,cross,stay,cross,cross,cross,,,,,,6.8,6
+412,level,G,走るだけで渡る,-36,11.9,-10.5,90.0,2.7,2,-0.5,1.8,その他,stay,stay,stay,up,stay,up,cross,cross,cross,cross,cross,cross,level,cross,cross,cross,void,0,2.8,-36,11.4,-6.75,12.8,4.1
+413,level,G,走るだけで渡る,-36,11.4,-7,0.0,1,1.2,-0.5,1,その他,stay,stay,stay,stay,stay,level,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,up,0,1.1,-34.35,10.9,-7,9.6,3
+414,level,G,走るだけで渡る,-36,10.9,-2,0.0,1,1.2,-0.5,1,その他,stay,stay,stay,stay,stay,stay,cross,level,stay,cross,cross,cross,cross,cross,stay,cross,cross,0,1.1,-34.35,10.4,-2,11.6,3
+415,down,Y,押して渡る・降りる,-36,15,-1.2,270.0,0.8,0.6,-1.9,1.6,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,cross,cross,cross,level,cross,void,,,,,,,
+416,up,O,届かない,-36,11.9,0.5,270.0,2.5,0.6,1.2,4,その他,stay,stay,cross,walked,up,walked,void,void,stay,stay,cross,level,cross,cross,void,void,cross,,,,,,,
+417,down,Y,3 m より深い（押して降りる）,-36,4.4,7.7,270.0,1.5,1.5,-4.4,3.6,西の広場,stay,stay,up,stay,up,stay,up,cross,stay,stay,level,level,level,lower,stay,cross,up,,,,,,3.4,3
+418,drop,Y,3 m より深い（押して降りる）,-36,4.4,8.3,90.0,0.3,3,-4.4,2.2,西の広場,stay,stay,stay,stay,stay,stay,up,cross,stay,stay,stay,stay,stay,stay,stay,cross,up,,,,,,2.4,2
+419,down,Y,押して渡る・降りる,-36,5.1,12,270.0,3.7,0.6,-0.7,0.4,西の広場,stay,stay,stay,no-runup,walk,no-runup,cross,cross,stay,stay,stay,no-runup,cross,no-runup,cross,cross,level,,,,,,14,5
+420,down,X,押さなくても進む（歩ける・登り・仕掛け）,-35.72,2.6,-9.28,315.0,4.6,0.5,-2.95,0,西の広場,up,gadget:swing,gadget:swing,up,up,stay,deep,cross,level,level,up,up,level,stay,level,cross,deep,20,1.7,-26,4.2,-11.98,6.1,5.8
+421,level,X,押さなくても進む（歩ける・登り・仕掛け）,-35.62,0,-21.08,67.5,1.1,0.8,0,1.2,北西の角,walked,walked,walked,walked,walked,walked,gadget:launch,gadget:launch,gadget:rope,walked,walked,walked,walked,walked,gadget:launch,gadget:launch,gadget:launch,,,,,,2.4,2.2
+422,level,X,押さなくても進む（歩ける・登り・仕掛け）,-35.62,0,-11.92,292.5,1.1,4.6,0,0,西の広場,walked,walked,walked,cross,walked,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.2,-34.78,0,-13.95,3.4,3.2
+423,down,B,走るだけで降りる,-35,11.9,-10.5,90.0,2.7,2,-1,3.9,その他,stay,stay,stay,up,stay,up,cross,cross,cross,cross,cross,cross,cross,level,cross,cross,void,20,2.9,-36.4,11.4,-6.85,12.8,4.1
+424,level,G,走るだけで渡る,-35,10.9,-7,180.0,1,1.2,0.5,1,その他,stay,stay,stay,stay,stay,stay,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,up,0,1.1,-36.65,11.4,-7,9.6,3
+425,level,G,走るだけで渡る,-35,10.4,-2,180.0,1,1.2,0.5,1,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,cross,cross,cross,cross,cross,cross,cross,cross,0,1.1,-36.65,10.9,-2,11.6,3
+426,drop,Y,3 m より深い（押して降りる）,-35,5.21,-0.5,270.0,0.3,9.3,-5.21,1.3,西の広場,stay,stay,stay,no-runup,stay,no-runup,cross,cross,stay,stay,stay,no-runup,stay,no-runup,stay,cross,deep,,,,,,2.4,2
+427,down,B,走るだけで降りる,-34.99,10.4,-2.01,135.0,2.6,0.4,-5.77,0,その他,stay,stay,stay,stay,stay,stay,up,cross,stay,level,level,stay,level,stay,cross,cross,up,30,1.1,-36.61,10.9,-1.73,5.4,3.6
+428,up,G,走るだけで渡る,-34.92,10.9,-7.38,202.5,2.8,2.5,1,0,その他,stay,stay,stay,level,stay,stay,cross,cross,level,level,level,level,stay,level,no-runup,cross,cross,-10,1.1,-36.49,11.4,-7.69,17.2,4.5
+429,down,Y,3 m より深い（押して降りる）,-34.89,15,2.54,337.5,1.5,4.2,-3.1,1.4,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,level,stay,stay,lower,cross,cross,void,,,,,,3.6,2.8
+430,down,B,走るだけで降りる,-34.86,15,1.86,315.0,5.8,1.6,-3.1,0,その他,stay,stay,stay,stay,stay,stay,lower,cross,lower,lower,level,lower,stay,lower,lower,lower,cross,0,0.5,-30.23,11.9,-4.24,8.5,7.1
+431,level,G,走るだけで渡る,-34.86,1.3,8.14,45.0,1.3,2.1,0,2.1,西の広場,stay,stay,stay,stay,lower,cross,lower,cross,cross,cross,cross,cross,cross,cross,cross,cross,lower,0,1.3,-33.24,1.3,9.76,8.4,2.8
+432,down,Y,押して渡る・降りる,-34.82,15,-1.08,337.5,2.5,0.5,-1.5,0,その他,stay,stay,stay,stay,stay,stay,lower,cross,stay,stay,lower,cross,stay,lower,cross,cross,void,,,,,,11,3.2
+433,level,G,走るだけで渡る,-34.82,1.3,6.92,337.5,0.9,1.3,0.1,1.3,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,up,0,0.9,-33.39,1.4,6.33,7.1,2.2
+434,down,Y,3 m より深い（押して降りる）,-34.8,15,-1,0.0,4,1.1,-3.1,0.9,その他,stay,stay,stay,stay,no-runup,stay,deep,cross,stay,stay,stay,lower,no-runup,lower,lower,lower,deep,,,,,,8.2,5
+435,down,Y,3 m より深い（押して降りる）,-34.8,15,0,0.0,1.3,3.8,-3.1,1.5,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,cross,cross,deep,,,,,,3.8,2
+436,drop,B,走るだけで降りる,-34.8,1.3,7,0.0,0.3,2.3,-1.3,3.4,西の広場,stay,stay,stay,stay,stay,stay,up,cross,level,level,level,level,level,level,cross,cross,up,-20,1,-33.31,1.4,6.38,1.4,1
+437,level,G,走るだけで渡る,-34.46,10.9,-5.89,112.5,4.1,0.8,0,0.3,その他,stay,stay,stay,stay,stay,stay,cross,deep,up,up,up,up,up,up,up,cross,cross,0,1.8,-38.99,11.9,-0.07,13.3,5
+438,far,G,走るだけで渡る,-34.19,11.9,-10.54,112.5,4.8,0.3,-0.5,0,その他,stay,stay,,,,,cross,,level,level,,,,,,,void,10,3.4,-36.58,11.4,-6.85,,
+439,far,X,押さなくても進む（歩ける・登り・仕掛け）,-34.19,11.9,0.54,247.5,6.9,0.9,-0.5,0,その他,up,up,,,,,void,,level,level,,,,,,,up,0,3,-40.8,11.5,-6.81,,
+440,down,B,走るだけで降りる,-34.08,10.9,-5.82,112.5,5.8,0.5,-6.08,0,その他,stay,stay,no-runup,stay,no-runup,stay,level,up,up,up,no-runup,up,no-runup,stay,level,level,level,0,3.7,-42.35,15,6.83,15,6.3
+441,up,Y,上の床（押して渡る）,-34,10.9,-7.8,270.0,2.7,1.5,1,0.7,その他,stay,stay,stay,stay,up,no-runup,cross,cross,stay,stay,stay,stay,up,no-runup,cross,cross,cross,,,,,,11.8,4
+442,level,G,走るだけで渡る,-34,10.9,-5.8,90.0,2.5,1.9,-0.5,0,その他,stay,stay,stay,stay,no-runup,stay,up,up,deep,up,cross,up,no-runup,stay,up,cross,up,10,2.6,-34.65,10.4,-2.31,10.6,4
+443,level,G,走るだけで渡る,-34,10.4,-3.3,270.0,2.5,2,0.5,0,その他,stay,cross,stay,stay,stay,no-runup,cross,cross,cross,cross,cross,cross,cross,no-runup,cross,cross,cross,0,2.6,-34,10.9,-6.85,10.6,4
+444,drop,Y,3 m より深い（押して降りる）,-34,10.4,-1.3,90.0,0.3,1.2,-4.9,0.7,その他,stay,stay,stay,stay,no-runup,up,up,cross,stay,stay,stay,stay,no-runup,up,stay,cross,up,,,,,,2.4,2
+445,down,Y,3 m より深い（押して降りる）,-34,4.4,8.3,90.0,0.7,1.5,-3.1,5.7,西の広場,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,cross,cross,lower,,,,,,7,2.2
+446,level,G,走るだけで渡る,-34,1.3,10,180.0,2.4,1.6,0,0,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,level,cross,cross,cross,lower,0,2.5,-37.25,1.3,10,9.1,4
+447,drop,B,走るだけで降りる,-34,2,15.6,270.0,0.3,4.3,-2,1.6,西の広場,stay,stay,stay,stay,no-runup,stay,cross,cross,cross,cross,cross,cross,no-runup,stay,level,cross,lower,0,0.4,-34,0,14.2,2.4,2
+448,down,Y,広い（追手が跳べない幅。押して渡る）,-33.99,5.5,-0.99,225.0,5.7,0.3,-2.9,0,西の広場,stay,stay,stay,no-runup,stay,no-runup,cross,cross,stay,stay,stay,no-runup,stay,no-runup,deep,cross,lower,,,,,,,
+449,down,Y,押して渡る・降りる,-33.89,2.6,-9.28,292.5,3.7,0.9,-2.95,0,西の広場,stay,stay,gadget:swing,stay,gadget:swing,stay,void,cross,stay,stay,up,stay,up,level,level,cross,deep,,,,,,4.9,4.6
+450,level,X,押さなくても進む（歩ける・登り・仕掛け）,-33.81,11.9,0.54,292.5,0.9,0.5,0,1.1,その他,up,up,up,up,walked,up,up,up,up,cross,cross,up,cross,up,up,up,up,10,0.6,-33.19,11.9,-0.37,1.4,1.4
+451,level,G,走るだけで渡る,-33.5,11.9,-10,180.0,4,2.4,0,1.8,その他,stay,stay,cross,stay,walked,stay,cross,cross,cross,level,level,level,level,level,cross,cross,cross,10,2.7,-37.14,11.9,-10.68,6.8,6
+452,level,G,走るだけで渡る,-33.5,11.9,0,180.0,4,2.4,0,0,その他,stay,stay,stay,level,stay,walked,cross,cross,up,level,level,level,up,level,up,cross,cross,-10,2.7,-37.14,11.9,0.68,6.8,6
+453,level,G,走るだけで渡る,-33.49,11.9,-10.51,135.0,3.9,1.3,-0.5,1.7,その他,stay,cross,cross,stay,cross,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,up,0,3.9,-36.7,11.4,-7.3,15.4,5.7
+454,down,B,走るだけで降りる,-33.49,11.9,0.51,225.0,3.6,1.6,-1,2.9,その他,stay,stay,stay,up,stay,walked,up,up,up,up,up,up,up,level,up,up,up,10,4.6,-42.73,12,-7.02,18.4,5.7
+455,far,X,押さなくても進む（歩ける・登り・仕掛け）,-33.48,11.9,-10.39,157.5,4.4,1,0,0,その他,walked,cross,,,,,cross,,level,cross,,,,,,,cross,-20,3.8,-36.72,11.4,-7.33,,
+456,down,X,押さなくても進む（歩ける・登り・仕掛け）,-33.28,4.4,8.28,135.0,1.5,2.4,-4.4,0,西の広場,walked,walked,deep,walked,lower,walked,deep,cross,level,level,level,walked,level,walked,level,cross,deep,0,1.5,-45.04,4.4,8.51,3.2,2.8
+457,level,G,走るだけで渡る,-33,1.4,6.6,90.0,2.4,1.6,-0.1,0,西の広場,stay,stay,stay,stay,no-runup,stay,up,up,stay,cross,cross,cross,no-runup,cross,cross,cross,cross,0,2.5,-33,1.3,9.85,9.1,4
+458,level,G,走るだけで渡る,-33,1.3,9,270.0,2.4,1.3,0.1,0,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,stay,cross,cross,cross,cross,cross,cross,cross,cross,0,2.5,-33,1.4,5.9,9.3,4
+459,drop,B,走るだけで降りる,-33,1.3,10.6,90.0,0.3,4.3,-1.3,1.8,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,0.4,-33,0,12,2.4,2
+460,down,X,助走が取れない,-32.86,0,-16.86,45.0,5.2,0.4,-2.1,0,その他,no-runup,no-runup,no-runup,walked,no-runup,walked,no-runup,no-runup,no-runup,no-runup,no-runup,walked,no-runup,walked,no-runup,no-runup,no-runup,,,,,,7.4,5.7
+461,down,X,押さなくても進む（歩ける・登り・仕掛け）,-32.86,0,-15.86,45.0,3.4,0.4,-1.4,0,その他,walked,walked,lower,walked,level,walked,lower,cross,level,level,cross,walked,lower,walked,cross,cross,lower,10,3.8,-31.91,0,-11.51,5.4,4.4
+462,down,X,押さなくても進む（歩ける・登り・仕掛け）,-32.86,0,-14.86,45.0,2.5,0.4,-1.05,0,その他,walked,walked,walked,walked,walked,walked,lower,cross,level,level,level,walked,level,walked,cross,cross,lower,30,2.8,-31.95,0,-11.43,3.4,2.8
+463,level,X,押さなくても進む（歩ける・登り・仕掛け）,-32.86,0,-13.86,45.0,0.6,0.4,-0.35,0,その他,walked,walked,walked,walked,walked,walked,lower,cross,level,level,level,walked,level,walked,cross,cross,lower,30,1.8,-32.09,0,-10.97,1.4,1.6
+464,level,X,押さなくても進む（歩ける・登り・仕掛け）,-32.86,0,-12.14,315.0,0.6,0.4,-0.35,0,西の広場,walked,lower,lower,walked,walked,walked,cross,cross,lower,lower,lower,walked,lower,level,cross,cross,lower,0,3.5,-28.3,-3.5,-16.7,1.4,1.6
+465,far,X,押さなくても進む（歩ける・登り・仕掛け）,-32.82,0,-20.92,22.5,6.6,3,-3.5,0,その他,walked,walked,,,,,gadget:launch,,gadget:rope,level,,,,,,,gadget:launch,-10,1.5,-28.14,0,-22.98,,
+466,far,X,押さなくても進む（歩ける・登り・仕掛け）,-32.82,0,-20.08,337.5,7.2,2.4,0,0,その他,walked,gadget:rope,,,,,gadget:launch,,level,level,,,,,,,gadget:launch,0,0.6,-29.18,0,-23.2,,
+467,far,X,押さなくても進む（歩ける・登り・仕掛け）,-32.82,0,-14.92,22.5,6.1,0.3,-3.15,0,その他,walked,walked,,,,,lower,,level,level,,,,,,,cross,-10,3.8,-22.46,-3.5,-13.15,,
+468,down,X,押さなくても進む（歩ける・登り・仕掛け）,-32.82,0,-13.92,22.5,1.1,0.3,-0.7,0,その他,walked,walked,walked,lower,walked,walked,lower,cross,lower,lower,walked,lower,cross,level,cross,cross,deep,-10,3.8,-22.46,-3.5,-13.15,1.4,1.6
+469,down,Y,3 m より深い（押して降りる）,-32.8,0,-15,0.0,3.8,5.8,-3.5,3.9,その他,stay,stay,walked,walked,walked,walked,cross,cross,stay,stay,walked,level,walked,level,cross,cross,cross,,,,,,8.1,5
+470,level,X,押さなくても進む（歩ける・登り・仕掛け）,-32.72,4.4,7.72,315.0,2.8,0.6,-0.2,0,西の広場,walked,up,walked,up,walked,up,up,up,level,level,level,level,level,lower,up,up,up,10,1.1,-31.43,4.4,6.86,3.8,3.6
+471,down,B,走るだけで降りる,-32.72,4.4,8.28,45.0,3.6,0.9,-3.4,0,西の広場,stay,stay,stay,stay,stay,stay,level,cross,level,level,stay,level,stay,level,level,cross,level,-20,0.7,-31.1,4.4,8.37,9,4.2
+472,level,G,走るだけで渡る,-32.45,1.3,10.23,22.5,2.2,0.9,-0.3,0,西の広場,stay,stay,stay,lower,stay,lower,lower,cross,cross,cross,cross,cross,cross,cross,cross,cross,lower,0,2.2,-30.01,1,11.24,7.8,3.2
+473,drop,B,走るだけで降りる,-32.4,2.8,6,180.0,0.3,1.3,-1.4,0.3,西の広場,stay,lower,stay,stay,no-runup,stay,lower,cross,level,cross,cross,cross,no-runup,cross,stay,cross,lower,0,0.4,-33.4,1.4,6,1.4,1
+474,down,X,押さなくても進む（歩ける・登り・仕掛け）,-32.38,0,-27.92,247.5,4.7,4,-3.5,0,北の梁,walked,walked,lower,walked,cross,walked,lower,lower,lower,lower,lower,cross,cross,cross,lower,lower,lower,0,2.4,-34.58,-3.5,-33.15,6.9,6.7
+475,level,X,押さなくても進む（歩ける・登り・仕掛け）,-32.38,0,-21.08,112.5,1.1,0.8,0,1.1,その他,walked,walked,walked,walked,walked,walked,air,gadget:launch,gadget:rope,walked,walked,walked,walked,walked,gadget:launch,air,air,,,,,,2.4,2.2
+476,drop,Y,押して渡る・降りる,-32.23,2.8,6.55,112.5,0.4,0.5,-2.8,0.2,西の広場,stay,stay,no-runup,stay,no-runup,up,lower,up,stay,stay,no-runup,cross,no-runup,up,level,level,lower,,,,,,2.8,1.4
+477,down,X,押さなくても進む（歩ける・登り・仕掛け）,-32.11,4.4,7.72,247.5,1.6,1,-3,4,西の広場,walked,walked,walked,walked,up,walked,up,cross,cross,cross,walked,cross,level,cross,level,cross,up,0,1.6,-32.92,1.4,5.79,4.1,2.2
+478,drop,X,押さなくても進む（歩ける・登り・仕掛け）,-32.01,5.5,4.99,45.0,0.5,0.7,-2.7,0,西の広場,walked,walked,walked,walked,walked,walked,lower,lower,lower,level,lower,lower,lower,level,level,level,lower,0,0.5,-31.41,2.8,5.59,2.4,2
+479,down,Y,3 m より深い（押して降りる）,-32,0,-28,270.0,4,4,-3.5,1,北の梁,stay,stay,cross,walked,stay,walked,cross,cross,stay,stay,cross,cross,stay,cross,cross,cross,cross,,,,,,6.8,6
+480,level,G,走るだけで渡る,-32,4.4,8.3,90.0,3.7,5.9,0,1.9,西の広場,stay,cross,stay,stay,stay,stay,cross,cross,cross,cross,stay,cross,cross,stay,cross,cross,cross,0,3.8,-32,4.4,12.62,15,5.1
+481,drop,Y,3 m より深い（押して降りる）,-32,4.4,15,180.0,0.4,1.8,-4.4,4.4,西の広場,stay,stay,stay,stay,stay,stay,level,cross,stay,stay,stay,level,stay,lower,stay,cross,gadget:swing,,,,,,2.4,2
+482,down,B,走るだけで降りる,-32,4.4,16,180.0,1.1,1.1,-2.4,3,西の広場,stay,stay,stay,stay,stay,stay,level,level,gadget:swing,level,level,level,stay,cross,level,level,gadget:swing,0,1.2,-33.7,2,16,14.6,3
+483,down,Y,3 m より深い（押して降りる）,-31.99,4.4,12.01,225.0,2,0.8,-3.1,0.9,西の広場,stay,stay,stay,stay,stay,stay,level,cross,stay,stay,level,stay,level,stay,cross,cross,level,,,,,,8.8,3.6
+484,down,Y,3 m より深い（押して降りる）,-31.92,4.4,12.62,202.5,4.9,1.6,-3.1,0.4,西の広場,stay,stay,stay,stay,stay,stay,level,cross,stay,stay,stay,stay,stay,stay,cross,cross,lower,,,,,,12,6.7
+485,down,B,走るだけで降りる,-31.8,4.4,7,180.0,4.8,3.4,-1.8,0,西の広場,stay,cross,cross,level,stay,deep,cross,cross,level,level,level,level,lower,level,cross,cross,cross,-10,1.5,-44.96,4.4,8.31,8.1,7
+486,level,X,押さなくても進む（歩ける・登り・仕掛け）,-31.74,4.4,7.31,157.5,1.1,1.4,0,0,西の広場,walked,walked,level,walked,lower,walked,cross,cross,cross,cross,level,cross,cross,cross,cross,cross,cross,0,1.1,-33.4,4.4,8,2.4,2.2
+487,up,X,押さなくても進む（歩ける・登り・仕掛け）,-31.57,4.4,6.61,247.5,1.8,4.5,1.1,4.1,西の広場,cross,cross,cross,stay,cross,stay,cross,cross,cross,cross,cross,lower,cross,lower,cross,cross,cross,,,,,,10,3.6
+488,drop,B,走るだけで降りる,-31.5,4.2,-9,180.0,0.3,9.3,-1.6,2.4,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,0.4,-32.9,2.6,-9,8.9,2
+489,drop,Y,3 m より深い（押して降りる）,-31.46,4.2,-11.19,202.5,0.4,3.6,-4.2,4,西の広場,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,level,cross,void,,,,,,4.1,2.2
+490,far,Y,遠い（押せば届く）,-31.09,11.9,-4.96,157.5,5.4,1.2,-1,0,その他,stay,stay,,,,,up,,stay,stay,,,,,,,cross,,,,,,,
+491,far,Y,遠い（押せば届く）,-31.09,11.9,-4.04,202.5,5.4,1.2,-0.5,0,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+492,level,X,押さなくても進む（歩ける・登り・仕掛け）,-31.08,0,-26.62,22.5,3.8,5.8,0,0,北の梁,walked,cross,cross,cross,walked,walked,cross,cross,cross,cross,level,cross,level,cross,cross,cross,cross,0,3.8,-27.09,0,-24.97,6.4,5.4
+493,level,X,押さなくても進む（歩ける・登り・仕掛け）,-31.08,0,-25.62,22.5,1.1,6.2,0,2.1,北の梁,walked,walked,walked,cross,walked,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.2,-29.05,0,-24.78,3.4,3.2
+494,level,X,押さなくても進む（歩ける・登り・仕掛け）,-31.08,0,-22.38,337.5,1.1,6.2,0,1.1,北の梁,walked,walked,level,walked,walked,walked,gadget:launch,air,gadget:rope,cross,cross,cross,cross,walked,gadget:launch,cross,gadget:launch,10,1.2,-28.58,0,-23.04,3.4,3.2
+495,down,Y,押して渡る・降りる,-31.02,11.9,-4.58,157.5,3.4,0.9,-1.5,0,その他,stay,stay,stay,up,stay,up,up,up,stay,stay,stay,up,stay,level,cross,cross,lower,,,,,,10,3.6
+496,down,Y,3 m より深い（押して降りる）,-31.01,0,-27.99,315.0,4.6,5,-3.5,1,北の梁,stay,stay,stay,stay,stay,cross,cross,cross,stay,stay,stay,stay,stay,lower,cross,cross,cross,,,,,,12.2,7.1
+497,down,Y,仕掛けを使う（押す）,-31.01,0,-21.01,45.0,3.7,5.9,-3.5,3.5,その他,stay,stay,stay,stay,walked,walked,gadget:launch,gadget:launch,stay,stay,stay,stay,walked,level,gadget:launch,cross,cross,,,,,,14.1,5.7
+498,drop,Y,3 m より深い（押して降りる）,-31,4.2,-12,270.0,0.3,1.3,-5.25,0.6,西の広場,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,stay,cross,void,,,,,,2.4,2
+499,level,G,走るだけで渡る,-31,4.4,12,270.0,3.6,1.8,0,0.9,西の広場,stay,cross,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,3.7,-31,4.4,7.68,15,6
+500,far,X,押さなくても進む（歩ける・登り・仕掛け）,-30.92,0,-25.18,292.5,7.4,2.2,-3.5,0,北の梁,walked,cross,,,,,deep,,level,level,,,,,,,cross,-20,1.4,-31.04,0,-27.28,,
+501,down,B,走るだけで降りる,-30.85,4.4,8.37,67.5,2.7,0.8,-3.4,0,西の広場,stay,stay,level,stay,level,stay,level,cross,level,level,level,level,level,stay,cross,cross,level,20,3.7,-30.73,4.4,12.7,7.8,3.2
+502,drop,B,走るだけで降りる,-30.8,4.2,6,180.0,0.3,1.3,-1.4,3.6,西の広場,stay,stay,stay,walked,no-runup,deep,deep,cross,level,level,cross,level,no-runup,level,stay,cross,deep,-10,1.5,-45.02,4.4,8.32,2.4,2
+503,drop,X,押さなくても進む（歩ける・登り・仕掛け）,-30.62,4.2,-11.92,292.5,0.5,0.7,-5.6,0,西の広場,walked,walked,gadget:swing,walked,gadget:swing,stay,gadget:swing,cross,walked,walked,walked,walked,level,stay,level,level,gadget:swing,,,,,,2.6,2.3
+504,level,G,走るだけで渡る,-30.46,1,10.81,202.5,2.1,1.7,0.3,0,西の広場,stay,stay,stay,stay,stay,stay,level,cross,cross,cross,cross,cross,cross,cross,cross,cross,lower,0,2.2,-33.23,1.3,9.66,8,3.2
+505,crack,X,押さなくても進む（歩ける・登り・仕掛け）,-30.26,4.4,6.69,337.5,0.4,0.7,-0.2,0.5,西の広場,walked,walked,walked,walked,walked,walked,deep,cross,walked,walked,walked,cross,cross,walked,cross,cross,deep,,,,,,1.4,1.4
+506,drop,Y,3 m より深い（押して降りる）,-30.2,4.4,7,0.0,0.3,9.3,-4.4,3.6,西の広場,stay,stay,walked,stay,stay,stay,cross,cross,stay,stay,level,level,stay,level,stay,cross,cross,,,,,,2.4,2
+507,drop,X,助走が取れない,-30.1,4.4,12,270.0,0.3,0.9,-3.4,0.5,西の広場,no-runup,no-runup,stay,no-runup,stay,no-runup,no-runup,no-runup,no-runup,no-runup,level,no-runup,level,no-runup,no-runup,no-runup,no-runup,,,,,,2.4,2
+508,down,Y,3 m より深い（押して降りる）,-30.01,4.4,12.01,315.0,1.2,8.4,-4.4,0,西の広場,stay,stay,walked,stay,walked,no-runup,cross,cross,stay,stay,level,stay,level,no-runup,level,cross,cross,,,,,,4.1,3.7
+509,far,G,走るだけで渡る,-30,0,-25.2,270.0,6.8,2.8,-3.5,1,北の梁,stay,stay,,,,,cross,,level,level,,,,,,,cross,0,3.8,-35.25,-3.5,-32.94,,
+510,drop,Y,3 m より深い（押して降りる）,-30,5.5,-1,270.0,0.3,4.9,-5.5,1,西の広場,stay,stay,stay,stay,stay,stay,lower,cross,stay,stay,stay,stay,stay,stay,stay,cross,lower,,,,,,2.4,2
+511,drop,B,走るだけで降りる,-30,5.5,5,90.0,0.3,1,-1.3,5.6,西の広場,stay,stay,stay,stay,stay,stay,deep,cross,cross,cross,lower,cross,lower,cross,stay,cross,lower,0,0.4,-30,4.2,5.85,2.4,2
+512,drop,B,走るだけで降りる,-30,1,10.8,270.0,0.3,1.8,-1,1,西の広場,stay,stay,stay,stay,stay,stay,lower,cross,cross,cross,cross,cross,cross,cross,cross,cross,lower,0,0.4,-30,0,9.56,1,1
+513,down,Y,3 m より深い（押して降りる）,-29.66,11.9,-6.34,315.0,6.6,1.3,-5.5,1,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,level,stay,level,cross,cross,deep,,,,,,28,7.8
+514,far,Y,遠い（押せば届く）,-29.65,11.9,-4.35,315.0,7.3,2.3,-5.5,1,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+515,down,Y,3 m より深い（押して降りる）,-29.63,11.9,-2.85,22.5,4.9,1.1,-5.5,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,level,stay,cross,cross,void,,,,,,11.2,5.8
+516,down,Y,3 m より深い（押して降りる）,-29.63,11.9,-0.85,22.5,6.1,0.8,-5.4,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,level,stay,cross,cross,void,,,,,,10.6,6.3
+517,down,Y,3 m より深い（押して降りる）,-29.6,11.9,-10,0.0,4.6,3,-5.5,3.9,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,void,,,,,,25,6
+518,down,Y,3 m より深い（押して降りる）,-29.6,11.9,-3,0.0,2.3,0.6,-6.2,1.4,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,level,cross,void,,,,,,11.6,3
+519,down,Y,3 m より深い（押して降りる）,-29.6,11.9,-1,0.0,0.6,5,-5.5,7.8,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,stay,cross,void,,,,,,6.2,2.2
+520,down,Y,3 m より深い（押して降りる）,-29.6,11.9,1,0.0,5.6,0.9,-5.4,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,deep,,,,,,10,6
+521,down,X,押さなくても進む（歩ける・登り・仕掛け）,-29.57,-1.75,-13.55,292.5,1.5,3.7,-1.75,0,その他,walked,walked,no-runup,walked,no-runup,walked,cross,cross,cross,cross,no-runup,cross,no-runup,up,cross,cross,cross,0,1.5,-28.59,-3.5,-15.84,4.6,3.5
+522,down,Y,3 m より深い（押して降りる）,-29.4,4.4,-27,180.0,1.6,7,-4.4,5.1,北の梁,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,6.8,3
+523,down,Y,3 m より深い（押して降りる）,-29.39,4.4,-23.43,157.5,1.8,4.5,-4.4,0.2,北の梁,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,level,stay,cross,cross,deep,,,,,,4.1,3.6
+524,drop,Y,3 m より深い（押して降りる）,-29.38,4.2,-11.92,247.5,0.5,0.7,-5.95,0,西の広場,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,level,level,deep,,,,,,2.6,2.2
+525,level,X,押さなくても進む（歩ける・登り・仕掛け）,-29.01,-3.5,-32.01,45.0,1.8,0.3,0,0,下の通路,walked,walked,walked,walked,walked,walked,void,cross,cross,cross,cross,cross,walked,cross,cross,cross,void,-10,1.5,-27.31,-3.5,-30.86,3.4,2.8
+526,drop,B,走るだけで降りる,-29,-2.1,-13.6,270.0,0.3,4.5,-1.4,0,その他,stay,stay,walk,walk,no-runup,no-runup,cross,cross,cross,cross,cross,up,no-runup,no-runup,cross,cross,void,0,0.4,-29,-3.5,-15,2.6,2.2
+527,drop,Y,3 m より深い（押して降りる）,-29,4.2,-6.5,90.0,0.3,4.8,-4.2,2.4,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,stay,cross,cross,,,,,,2.4,2
+528,drop,B,走るだけで降りる,-29,6.4,2,180.0,0.3,4.7,-0.9,5.4,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,lower,0,0.4,-30.4,5.5,2,2,2
+529,down,B,走るだけで降りる,-28.99,6.4,4.99,135.0,2.3,2.3,-2,1,その他,stay,stay,stay,stay,stay,stay,deep,cross,cross,cross,lower,cross,lower,lower,cross,cross,deep,0,2.3,-31.32,4.4,7.32,5.8,4.2
+530,far,B,走るだけで降りる,-28.38,6.4,4.92,112.5,7.7,1.7,-2,0,その他,stay,stay,,,,,deep,,lower,lower,,,,,,,cross,-20,3.8,-31.41,4.4,12.53,,
+531,far,X,押さなくても進む（歩ける・登り・仕掛け）,-28.08,0,-25.18,247.5,7.4,2.2,-3.5,2,北の梁,walked,walked,,,,,void,,level,level,,,,,,,cross,-20,3.2,-36.26,0,-27.99,,
+532,down,Y,広い（追手が跳べない幅。押して渡る）,-28,6.4,-1,270.0,5.5,4.1,-2.2,0,その他,stay,stay,cross,stay,cross,stay,cross,cross,stay,stay,cross,stay,cross,stay,cross,cross,cross,,,,,,8.7,8
+533,far,Y,遠い（押せば届く）,-27.99,4.2,-11.99,225.0,6.9,0.4,-4.2,0,西の広場,stay,stay,,,,,cross,,stay,stay,,,,,,,deep,,,,,,,
+534,drop,X,助走が取れない,-27.9,-2.8,-13.6,270.0,0.3,4.5,-0.7,0.2,その他,no-runup,no-runup,no-runup,walk,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,cross,no-runup,no-runup,no-runup,,,,,,2,2
+535,down,Y,3 m より深い（押して降りる）,-27.8,4.3,-21,180.0,3.2,6.4,-4.3,1.1,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,19.9,6
+536,down,Y,3 m より深い（押して降りる）,-27.8,4.3,-20,180.0,5,2.4,-4.3,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,21.9,7
+537,level,X,押さなくても進む（歩ける・登り・仕掛け）,-27.74,-3.5,-31.31,202.5,1.9,7.7,0,0,下の通路,walked,cross,walked,cross,walked,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.9,-30.42,-3.5,-32.42,4.4,3.6
+538,far,O,届かない,-27.62,6.4,4.92,67.5,8.4,1.2,-1.8,1,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+539,down,Y,仕掛けを使う（押す）,-27.54,4.3,-19.71,112.5,6.9,0.8,-5.7,0,その他,stay,stay,stay,stay,stay,stay,cross,gadget:swing,gadget:swing,stay,stay,stay,stay,stay,deep,cross,cross,,,,,,18.3,7.5
+540,far,X,押さなくても進む（歩ける・登り・仕掛け）,-27.38,6.4,-0.92,247.5,6.1,3.5,-2.2,2,その他,walked,cross,,,,,cross,,cross,cross,,,,,,,cross,-10,4.8,-28.34,4.2,-6.88,,
+541,down,Y,3 m より深い（押して降りる）,-27.38,6.4,4.92,112.5,6.4,0.9,-5.4,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,lower,stay,lower,stay,cross,cross,lower,,,,,,15.4,7.6
+542,far,O,届かない,-27.28,4.3,-19.72,135.0,7.9,1.7,-4.3,0,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+543,level,X,助走が取れない,-27.28,6.1,-1.89,157.5,2.4,4.8,-0.6,0,その他,no-runup,no-runup,cross,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,level,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,,,,,,4.4,3.6
+544,down,Y,仕掛けを使う（押す）,-27.2,4.2,-15,180.0,5.6,2.4,-4.2,3.1,その他,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,gadget:swing,,,,,,16.7,7
+545,down,B,走るだけで降りる,-27.15,4.2,-17.37,247.5,5.9,2.5,-4.2,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,level,level,level,level,level,level,cross,cross,cross,0,2,-27.38,4.4,-24.25,28.8,7.6
+546,down,Y,3 m より深い（押して降りる）,-27.14,4.2,-17.14,225.0,5.5,4.1,-4.2,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,level,stay,level,stay,cross,cross,cross,,,,,,31.5,7.1
+547,down,Y,仕掛けを使う（押す）,-27.13,4.2,-15.87,135.0,4.3,0.4,-5.6,0,その他,stay,gadget:swing,stay,gadget:swing,stay,gadget:swing,gadget:swing,gadget:swing,gadget:swing,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,gadget:swing,,,,,,13.9,5
+548,down,Y,仕掛けを使う（押す）,-27.11,4.3,-19.72,112.5,6.7,0.4,-6.05,0,その他,stay,stay,stay,stay,stay,stay,deep,gadget:swing,gadget:swing,stay,stay,stay,stay,level,cross,cross,gadget:swing,,,,,,18.3,7.5
+549,level,G,走るだけで渡る,-27,4.4,-23.2,90.0,1.9,1.6,-0.1,3.4,北の梁,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,level,0,2,-27,4.3,-20.45,12.4,3
+550,level,G,走るだけで渡る,-27,4.3,-21.3,270.0,1.9,6.9,0.1,1.1,その他,stay,cross,cross,cross,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,2,-27,4.4,-24.3,12.4,3
+551,level,G,走るだけで渡る,-27,4.2,-17.4,270.0,2.3,1.6,0.1,2.7,その他,stay,stay,stay,stay,no-runup,stay,cross,cross,cross,cross,cross,cross,no-runup,cross,cross,cross,level,0,2.4,-27,4.3,-20.55,13,4
+552,level,Y,仕掛けを使う（押す）,-27,4.2,-12,270.0,1,4.4,0,5.1,西の広場,stay,stay,stay,stay,gadget:swing,stay,gadget:swing,gadget:swing,gadget:swing,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,gadget:swing,,,,,,12.4,3
+553,far,Y,遠い（押せば届く）,-27,6.4,5,90.0,7.6,2,-1.8,3,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,lower,,,,,,,
+554,down,B,走るだけで降りる,-26.72,4.3,-21.28,315.0,2.2,3.3,-4.3,0.7,その他,stay,stay,stay,stay,stay,level,cross,level,level,level,level,level,level,level,level,cross,level,-20,1.6,-24.64,4.4,-27.23,15.8,4.2
+555,far,X,助走が取れない,-26.72,4.5,-5.89,22.5,8.2,1.4,-3.38,0,西の広場,no-runup,no-runup,,,,,no-runup,,no-runup,no-runup,,,,,,,no-runup,,,,,,,
+556,far,X,助走が取れない,-26.72,4.9,-4.89,22.5,8.9,0.7,-4.9,0,西の広場,no-runup,no-runup,,,,,no-runup,,no-runup,no-runup,,,,,,,no-runup,,,,,,,
+557,level,X,助走が取れない,-26.72,6.1,-1.89,22.5,2.4,0.5,0.3,0,その他,no-runup,no-runup,no-runup,up,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,level,no-runup,no-runup,no-runup,no-runup,no-runup,,,,,,3.2,2.8
+558,far,Y,遠い（押せば届く）,-26.7,5.7,-3,0.0,7.5,1.3,-4.58,0,西の広場,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+559,far,G,走るだけで渡る,-26.7,6.1,-2,0.0,7.5,1.3,-4.98,0,その他,stay,stay,,,,,cross,,level,level,,,,,,,cross,0,1.6,-12.97,8,0.55,,
+560,far,X,押さなくても進む（歩ける・登り・仕掛け）,-26.62,6.4,-0.92,292.5,6.1,2.8,-2.2,3,その他,walked,cross,,,,,cross,,cross,cross,,,,,,,cross,10,4.8,-25.66,4.2,-6.88,,
+561,level,G,走るだけで渡る,-26.46,4.3,-19.71,67.5,2.5,4.7,-0.1,0.9,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,-10,2.8,-24.39,4.2,-16.53,14.6,4.5
+562,far,O,届かない,-26.38,6.4,4.92,112.5,8.4,0.5,-1.8,1,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+563,far,G,走るだけで渡る,-26.35,4.2,-17.35,225.0,6.6,3,-4.2,2.2,その他,stay,stay,,,,,cross,,level,level,,,,,,,cross,20,1.8,-29.36,4.4,-27.1,,
+564,level,X,押さなくても進む（歩ける・登り・仕掛け）,-26.26,-3.5,-31.31,337.5,1.9,7.7,0,0,下の通路,walked,cross,cross,walked,stay,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.9,-23.58,-3.5,-32.42,4.4,3.6
+565,far,Y,遠い（押せば届く）,-26.26,4.3,-20.31,337.5,6.6,3,-4.3,0,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+566,far,G,走るだけで渡る,-26,4.4,-23.2,90.0,5.8,3.8,-0.2,2,北の梁,stay,stay,,,,,cross,,level,level,,,,,,,cross,10,2,-26.51,4.3,-20.5,,
+567,drop,B,走るだけで降りる,-25.08,4.6,17.38,22.5,0.5,1.1,-4.6,0,西の広場,stay,stay,stay,walked,stay,stay,void,level,level,level,level,level,stay,level,level,level,void,-20,3,-21,4.2,17.59,6.1,1
+568,down,Y,広い（追手が跳べない幅。押して渡る）,-25,6.4,-1,270.0,5.5,2.7,-2.2,1,その他,stay,stay,stay,cross,stay,cross,cross,cross,stay,stay,stay,cross,stay,cross,cross,cross,cross,,,,,,10.1,8
+569,level,X,押さなくても進む（歩ける・登り・仕掛け）,-24.99,-3.5,-32.01,135.0,1.8,0.3,0,0,下の通路,walked,walked,walked,walked,walked,walked,void,cross,cross,cross,cross,cross,cross,walked,cross,cross,void,10,1.5,-26.69,-3.5,-30.86,3.4,2.8
+570,drop,Y,3 m より深い（押して降りる）,-24.85,4.6,12.63,292.5,0.4,9.2,-4.6,0.7,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,level,stay,level,cross,cross,,,,,,2.6,2.2
+571,far,O,届かない,-24.63,4.4,-27.85,22.5,7,2.6,-4.4,0,北の梁,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+572,down,Y,3 m より深い（押して降りる）,-24.63,4.4,-25.85,22.5,1.7,6.2,-4.4,3,北の梁,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,level,stay,cross,cross,void,,,,,,4.4,3.2
+573,far,O,届かない,-24.62,6.4,4.92,67.5,8.4,1.2,-2.2,0,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,lower,,,,,,,
+574,down,Y,3 m より深い（押して降りる）,-24.08,6.4,-0.38,337.5,5.3,1.4,-5.28,1,その他,stay,stay,up,stay,up,stay,deep,cross,stay,stay,level,stay,level,stay,cross,cross,deep,,,,,,16.3,6.7
+575,level,X,押さなくても進む（歩ける・登り・仕掛け）,-24.08,6.4,0.38,22.5,2.8,0.9,0.5,0,その他,walked,up,walked,up,walked,up,up,cross,cross,cross,level,cross,level,cross,cross,cross,deep,0,2.8,-21.08,6.9,1.62,,
+576,level,X,押さなくても進む（歩ける・登り・仕掛け）,-24.08,6.4,2.62,337.5,2.8,1,0.5,0.4,その他,walked,up,cross,walked,up,up,level,cross,cross,cross,cross,level,level,level,cross,level,cross,0,2.8,-21.04,6.9,1.36,,
+577,down,Y,3 m より深い（押して降りる）,-24,4.2,-17.4,270.0,5.5,2.3,-4.2,4.9,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,level,stay,level,cross,cross,cross,,,,,,29.6,7
+578,drop,B,走るだけで降りる,-24,6.4,-9.5,90.0,0.3,2.7,-2.2,3.8,その他,stay,stay,stay,stay,stay,stay,deep,cross,cross,cross,cross,cross,cross,cross,level,cross,deep,0,0.4,-24,4.2,-8.1,2.4,2
+579,drop,Y,3 m より深い（押して降りる）,-24,4.2,-6.5,90.0,0.3,4.8,-4.2,4.6,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,stay,cross,cross,,,,,,2.4,2
+580,down,Y,3 m より深い（押して降りる）,-23.85,4.6,12.63,292.5,6,3.2,-4.6,1,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,level,stay,cross,cross,cross,,,,,,8.5,7.6
+581,far,G,走るだけで渡る,-23.34,4.2,-17.34,225.0,4.1,1.4,0.1,0,その他,stay,stay,,,,,cross,,cross,cross,,,,,,,cross,10,3.7,-26.68,4.3,-20.09,,
+582,down,B,走るだけで降りる,-23.08,4.6,12.62,337.5,6.6,2.8,-4.6,0,西の広場,stay,stay,stay,stay,stay,stay,lower,lower,level,level,level,level,level,level,cross,lower,lower,-20,3.7,-15.35,4.2,12.08,25.5,7.6
+583,far,G,走るだけで渡る,-22.82,4.6,12.92,337.5,7.2,2,-4.6,0,西の広場,stay,stay,,,,,lower,,level,level,,,,,,,lower,10,1,-18.23,4.2,13.14,,
+584,level,G,走るだけで渡る,-22.8,4.6,15,0.0,0.8,2.5,-0.4,4.1,西の広場,stay,stay,stay,stay,stay,stay,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,up,0,0.9,-20.9,4.2,15,13.4,2
+585,down,Y,3 m より深い（押して降りる）,-22.51,4.2,-6.51,45.0,4.7,1.9,-3.08,0.7,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,deep,,,,,,10.7,5.7
+586,far,Y,遠い（押せば届く）,-22.35,4.2,-17.35,225.0,7.8,1.8,-4.2,0,その他,stay,stay,,,,,level,,stay,stay,,,,,,,level,,,,,,,
+587,down,B,走るだけで降りる,-22.08,4.2,-8.38,337.5,3.6,0.8,-5.25,0,西の広場,stay,stay,stay,level,stay,level,level,cross,level,level,stay,level,stay,level,cross,cross,gadget:wallrun,-30,3.3,-19.44,4.2,-11.91,6.6,5.4
+588,down,Y,3 m より深い（押して降りる）,-22.08,4.2,-7.38,337.5,2.8,0.9,-4.55,0,西の広場,stay,stay,stay,level,stay,level,void,cross,stay,stay,stay,stay,stay,level,cross,cross,gadget:wallrun,,,,,,5.6,4.4
+589,far,X,助走が取れない,-22.08,0,13.38,22.5,4.8,4.8,0,0,西の広場,no-runup,no-runup,,,,,no-runup,,no-runup,no-runup,,,,,,,no-runup,,,,,,,
+590,level,X,押さなくても進む（歩ける・登り・仕掛け）,-22.08,0,14.38,22.5,2.2,4.1,0,0.4,西の広場,walked,cross,walked,cross,walked,stay,cross,cross,cross,cross,cross,cross,level,cross,cross,cross,cross,0,2.2,-19.13,0,15.6,5.4,4.5
+591,down,B,走るだけで降りる,-22.01,4.2,-7.99,315.0,3.6,0.3,-5.6,0,西の広場,stay,level,stay,level,stay,stay,level,cross,level,level,level,level,stay,level,cross,cross,level,-10,3.8,-19.56,4.2,-11.55,7.4,5
+592,drop,B,走るだけで降りる,-22,6.4,-11,0.0,0.3,0.7,-3.4,0,その他,stay,stay,stay,stay,stay,stay,void,cross,lower,lower,stay,lower,stay,lower,stay,level,gadget:wallrun,10,3.7,-13.18,4,-11.77,,
+593,drop,B,走るだけで降りる,-22,4.2,-9,0.0,0.3,1.1,-2.7,0,西の広場,stay,stay,stay,stay,no-runup,stay,void,cross,cross,cross,stay,stay,no-runup,stay,stay,cross,gadget:wallrun,0,0.4,-21.1,1.5,-9,,
+594,level,X,押さなくても進む（歩ける・登り・仕掛け）,-22,4.2,15,180.0,0.8,7,0.4,4,西の広場,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,0.9,-23.9,4.6,15,12.4,3
+595,drop,X,押さなくても進む（歩ける・登り・仕掛け）,-21.92,4.2,12.62,202.5,0.5,9.1,-4.2,0.4,西の広場,walked,walked,walked,walked,walked,level,cross,cross,level,level,walked,level,cross,level,level,cross,cross,-20,0.7,-29.4,4.4,12.14,2.6,2.2
+596,drop,X,押さなくても進む（歩ける・登り・仕掛け）,-21.85,4.2,17.77,157.5,0.2,0.4,-4.2,0,西の広場,walked,level,level,walked,level,stay,void,cross,level,level,level,level,level,stay,level,level,void,10,0.6,-31.05,4.4,17.87,2.4,2
+597,far,Y,遠い（押せば届く）,-21.65,4.2,-17.35,315.0,7.8,1.8,-4.2,4.2,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+598,level,X,押さなくても進む（歩ける・登り・仕掛け）,-21.52,4.2,-13.39,22.5,1.3,2.9,0,3.8,西の広場,walked,walked,walked,level,walked,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,gadget:wallrun,0,1.3,-19.4,4.2,-12.51,7.6,3.6
+599,far,X,押さなくても進む（歩ける・登り・仕掛け）,-21.51,4.2,-16.51,45.0,5.1,0.4,0,0,その他,walked,level,,,,,level,,level,level,,,,,,,cross,30,3.8,-20.39,4.2,-12.34,,
+600,level,X,押さなくても進む（歩ける・登り・仕掛け）,-20.78,0,15.22,225.0,1.8,7.8,0,0,西の広場,walked,cross,walked,cross,walked,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.8,-22.76,0,13.24,5.4,4.2
+601,far,X,押さなくても進む（歩ける・登り・仕掛け）,-20.14,0,-25.14,225.0,8.6,1,-3.5,0,北の梁,walked,walked,,,,,void,,level,level,,,,,,,cross,30,0.7,-31.39,0,-27.03,,
+602,down,Y,3 m より深い（押して降りる）,-20,0,-8,270.0,5,4.6,-3.5,0,西の広場,stay,stay,walked,stay,no-runup,up,cross,cross,stay,stay,walked,stay,no-runup,up,cross,cross,cross,,,,,,7.5,7
+603,down,X,押さなくても進む（歩ける・登り・仕掛け）,-19.99,4.2,13.01,225.0,3.3,6.3,-4.2,2.4,西の広場,walked,walked,cross,walked,walked,walked,level,level,cross,cross,cross,level,cross,level,level,level,level,0,0.7,-22.77,0,9.43,5.6,5
+604,far,Y,遠い（押せば届く）,-19.86,0,-22.86,45.0,6.4,3.2,-3.5,14,北の梁,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+605,level,X,押さなくても進む（歩ける・登り・仕掛け）,-19.62,0,-7.92,292.5,0.6,0.3,-0.35,0,西の広場,walked,lower,walked,walked,gadget:wallrun,lower,cross,cross,lower,lower,lower,walked,lower,lower,cross,cross,cross,0,0.9,-16.98,-3.5,-14.29,2.2,2.3
+606,drop,X,助走が取れない,-19.5,-2.8,-13,180.0,0.3,6.7,-0.7,0.2,その他,no-runup,no-runup,no-runup,up,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,up,no-runup,walk,no-runup,no-runup,no-runup,,,,,,2.2,2.2
+607,down,B,走るだけで降りる,-19.13,1.12,-1.87,135.0,0.6,5.8,-1.12,1.8,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,0.5,-20.26,0,-0.74,1.8,1.4
+608,down,B,走るだけで降りる,-19.11,5.32,15.46,157.5,4,1,-0.72,1.1,西の広場,stay,stay,stay,stay,stay,stay,void,cross,cross,cross,cross,lower,cross,lower,cross,cross,lower,0,3.9,-23.26,4.6,17.18,15,4.5
+609,down,Y,3 m より深い（押して降りる）,-19,4.2,-11.1,90.0,3,4.6,-4.2,2.7,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,lower,,,,,,5.4,5
+610,far,O,届かない,-18.92,0,-25.18,292.5,7.4,2.2,-3.5,16.4,北の梁,stay,stay,,,,,void,,stay,stay,,,,,,,cross,,,,,,,
+611,down,X,押さなくても進む（歩ける・登り・仕掛け）,-18.85,4.2,-11.15,135.0,0.6,0.3,-5.6,0,西の広場,walked,walked,stay,stay,walked,stay,level,cross,level,level,level,stay,level,stay,level,level,level,20,2.2,-28.63,4.2,-6.56,2.4,2
+612,down,Y,3 m より深い（押して降りる）,-18,0,-22.8,90.0,4.4,4.1,-3.5,15.4,北の梁,stay,stay,walked,stay,walked,stay,cross,cross,stay,stay,walked,stay,walked,stay,cross,cross,cross,,,,,,14.7,6
+613,down,Y,3 m より深い（押して降りる）,-18,8.21,8,90.0,5,1.5,-4.01,0,その他,stay,stay,stay,stay,walk,walk,lower,cross,stay,stay,stay,walk,walk,walk,cross,cross,lower,,,,,,21,7
+614,drop,B,走るだけで降りる,-17.82,5.32,16.08,22.5,0.4,3.6,-1.12,1.8,西の広場,stay,stay,stay,stay,stay,stay,void,cross,cross,cross,cross,cross,cross,cross,cross,cross,void,0,0.4,-16.53,4.2,16.61,4.4,1.4
+615,down,X,助走が取れない,-17.72,-1.75,-11.33,315.0,2.4,7.2,-1.75,0,西の広場,no-runup,no-runup,no-runup,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,walk,no-runup,no-runup,no-runup,no-runup,,,,,,5.2,4.2
+616,drop,X,助走が取れない,-17.7,-2.8,-13,0.0,0.3,3,-0.7,0.3,その他,no-runup,no-runup,walk,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,up,no-runup,up,no-runup,no-runup,no-runup,no-runup,,,,,,2.2,2.2
+617,level,G,走るだけで渡る,-17.6,4.2,-12,0.0,3.7,5.9,-0.2,0,西の広場,stay,cross,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,3.7,-13.12,4,-12,13.7,5
+618,down,X,押さなくても進む（歩ける・登り・仕掛け）,-17.38,0,-7.92,247.5,1.3,0.3,-0.7,0.4,西の広場,walked,walked,walked,lower,stay,walked,lower,cross,lower,lower,lower,cross,stay,level,cross,cross,cross,0,0.9,-20.21,-3.5,-14.75,2.4,2.4
+619,far,Y,遠い（押せば届く）,-17,0,-25.2,270.0,6.8,2.8,-3.5,14,北の梁,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+620,down,Y,3 m より深い（押して降りる）,-17,4.2,13,270.0,2.8,1.9,-4.2,3.7,西の広場,stay,stay,stay,walked,stay,lower,cross,cross,stay,stay,level,lower,level,cross,cross,cross,cross,,,,,,16,5.1
+621,far,Y,遠い（押せば届く）,-17,0,15.2,270.0,5,1.8,0,7.7,西の広場,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+622,level,X,押さなくても進む（歩ける・登り・仕掛け）,-16.62,4.2,13.08,292.5,1.7,0.5,0,0.4,西の広場,walked,walked,walked,walked,walked,walk,deep,cross,cross,cross,cross,cross,cross,lower,cross,cross,gadget:wallrun,10,1.1,-15.64,4.2,11.57,2.8,2.8
+623,down,X,押さなくても進む（歩ける・登り・仕掛け）,-16.38,0,-7.92,247.5,4.1,0.3,-2.1,0,西の広場,walked,walked,walked,lower,stay,walked,lower,cross,level,level,lower,level,stay,level,cross,cross,lower,-30,0.9,-18.77,-0.35,-8.63,6.4,5.4
+624,far,X,押さなくても進む（歩ける・登り・仕掛け）,-16.14,0,-22.86,135.0,6.4,3.2,-3.5,11,北の梁,walked,walked,,,,,cross,,gadget:rope,walked,,,,,,,cross,,,,,,,
+625,down,Y,3 m より深い（押して降りる）,-16,0,-8,270.0,5,4.6,-3.5,2.6,西の広場,stay,stay,stay,walked,stay,cross,cross,cross,stay,stay,stay,walked,stay,cross,cross,cross,cross,,,,,,9.7,7
+626,far,Y,遠い（押せば届く）,-16,0,10.2,90.0,5,1.6,0,2,西の広場,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+627,down,B,走るだけで降りる,-16,4.2,12,180.0,6.3,2.4,-4.2,0,西の広場,stay,stay,lower,level,stay,level,lower,level,level,level,level,level,stay,level,level,lower,level,0,0.9,-23.78,4.6,14.91,9.9,8
+628,far,O,届かない,-16,4.2,13,225.0,8.4,1.2,-4.2,3.4,西の広場,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+629,down,X,押さなくても進む（歩ける・登り・仕掛け）,-15.99,0,-7.99,225.0,2.5,0.4,-1.05,0,西の広場,walked,walked,lower,walked,walked,walked,lower,cross,level,level,level,cross,walked,level,cross,cross,deep,-30,1.9,-18.41,-0.35,-8.63,4.4,3.6
+630,level,X,押さなくても進む（歩ける・登り・仕掛け）,-15.92,4.2,12.38,157.5,1.7,4.8,0,0,西の広場,level,cross,cross,level,cross,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.7,-18.41,4.2,13.41,3.8,3.6
+631,far,G,走るだけで渡る,-15.92,4.2,12.62,202.5,7,2.6,-4.2,1.4,西の広場,stay,stay,,,,,lower,,level,level,,,,,,,cross,0,0.9,-23.86,4.6,13.76,,
+632,far,X,押さなくても進む（歩ける・登り・仕掛け）,-15.38,0,-7.92,247.5,6.2,0.3,-3.15,0,西の広場,walked,walked,,,,,lower,,lower,lower,,,,,,,deep,0,0.9,-20.21,-3.5,-14.88,,
+633,down,Y,仕掛けを使う（押す）,-15,4.2,11,270.0,0.8,8.8,-4.2,1,西の広場,stay,stay,stay,stay,stay,stay,gadget:wallrun,cross,stay,stay,stay,stay,stay,stay,stay,cross,gadget:wallrun,,,,,,12.8,3
+634,drop,Y,3 m より深い（押して降りる）,-14.08,4.2,16.92,45.0,0.2,1.3,-4.2,0.9,西の広場,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,level,level,void,,,,,,2.4,2
+635,far,Y,遠い（押せば届く）,-14,8,-13,180.0,6.6,1.4,-3.8,0,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+636,level,Y,押して渡る・降りる,-14,4,-12,180.0,3.6,3,0.2,0,西の広場,stay,stay,stay,stay,stay,stay,cross,cross,cross,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,14.7,6
+637,down,Y,3 m より深い（押して降りる）,-14,8,-12,180.0,3.6,3,-3.8,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,deep,,,,,,30.4,6
+638,far,O,届かない,-14,8,-11,180.0,8,1.6,-1.6,1,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+639,far,O,届かない,-14,8,-8,180.0,8,1.6,-3.8,2,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+640,level,Y,広い（追手が跳べない幅。押して渡る）,-14,8,5,180.0,3.8,0.4,0.21,5,その他,stay,stay,lower,stay,walk,stay,cross,cross,stay,stay,level,stay,level,stay,level,cross,level,,,,,,,5
+641,drop,Y,仕掛けを使う（押す）,-14,8,11,180.0,0.5,1.5,-3.8,1,その他,stay,stay,lower,stay,walk,stay,gadget:zip,gadget:zip,stay,stay,level,stay,level,stay,gadget:zip,gadget:zip,gadget:zip,,,,,,2.6,2.2
+642,far,O,届かない,-13.99,8,-5.99,225.0,7.3,2.3,-3.8,1,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+643,far,Y,遠い（押せば届く）,-13.99,8,-4.01,135.0,7.6,0.6,-0.9,0,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,deep,,,,,,,
+644,far,X,押さなくても進む（歩ける・登り・仕掛け）,-13.99,8,-0.01,135.0,5.3,0.7,0.21,0,その他,walk,cross,,,,,level,,level,level,,,,,,,cross,-30,1.6,-17.99,8.21,3.43,,
+645,far,O,届かない,-13.99,8,7.99,135.0,7.1,2.5,-3.8,1,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+646,down,Y,3 m より深い（押して降りる）,-13.99,8,8.99,135.0,5.7,3.9,-3.8,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,9.1,7.8
+647,drop,Y,3 m より深い（押して降りる）,-13.99,8,13.99,135.0,0.5,4.8,-3.8,3.2,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,lower,lower,lower,stay,gadget:zip,cross,void,,,,,,3.2,2.8
+648,far,O,届かない,-13.92,8,-12.38,202.5,8.3,1.3,-3.8,2,その他,stay,stay,,,,,void,,stay,stay,,,,,,,cross,,,,,,,
+649,far,O,届かない,-13.92,8,-11.62,157.5,8.8,0.8,-3.8,2,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,deep,,,,,,,
+650,down,Y,3 m より深い（押して降りる）,-13.92,4,-11.62,157.5,5.7,0.3,-4.7,0,西の広場,stay,stay,stay,stay,stay,stay,level,cross,level,stay,stay,stay,stay,stay,cross,cross,lower,,,,,,17.3,6.8
+651,down,Y,3 m より深い（押して降りる）,-13.92,8,-10.38,202.5,4,2.5,-3.8,3.4,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,level,stay,cross,cross,deep,,,,,,28.4,6.3
+652,far,O,届かない,-13.92,8,-4.38,202.5,8.8,0.8,-3.8,1.9,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,deep,,,,,,,
+653,far,X,押さなくても進む（歩ける・登り・仕掛け）,-13.92,8,-1.57,157.5,7.2,1,-1.1,0,その他,walked,lower,,,,,level,,level,level,,,,,,,lower,-20,3.9,-17.17,7.5,1.48,,
+654,down,X,押さなくても進む（歩ける・登り・仕掛け）,-13.92,8,-0.62,157.5,4.5,0.9,-0.7,0,その他,walked,lower,lower,walked,stay,walked,deep,cross,level,level,level,level,stay,level,level,deep,cross,20,1.2,-19.81,7.1,1.59,,
+655,level,X,押さなくても進む（歩ける・登り・仕掛け）,-13.92,8,0.38,157.5,1.8,0.9,-0.3,1.3,その他,walked,lower,lower,walked,stay,walked,level,cross,cross,cross,cross,cross,stay,level,cross,cross,level,0,1.8,-15.99,7.7,1.24,,
+656,level,X,押さなくても進む（歩ける・登り・仕掛け）,-13.92,8,2.62,202.5,2.2,0.5,-0.3,1.4,その他,walked,lower,walked,lower,lower,stay,cross,cross,cross,cross,cross,level,level,stay,cross,cross,cross,10,1.9,-15.97,7.7,1.29,,
+657,far,Y,遠い（押せば届く）,-13.92,8,3.38,157.5,4.2,0.5,0.21,3.4,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+658,far,X,押さなくても進む（歩ける・登り・仕掛け）,-13.92,8,3.62,202.5,4.8,0.6,-0.7,2.4,その他,walked,lower,,,,,level,,level,level,,,,,,,lower,10,3.4,-17.28,7.5,1.46,,
+659,far,X,押さなくても進む（歩ける・登り・仕掛け）,-13.92,8,4.62,202.5,7.4,0.8,-1.1,0,その他,walked,lower,,,,,level,,level,level,,,,,,,lower,20,4.1,-17.36,7.5,1.42,,
+660,far,X,押さなくても進む（歩ける・登り・仕掛け）,-13.92,8,8.62,202.5,4.2,0.5,0.21,6.4,その他,walked,lower,,,,,cross,,cross,cross,,,,,,,cross,-20,1.3,-16.03,7.7,1.63,,
+661,down,Y,仕掛けを使う（押す）,-13.92,8,11.38,157.5,4.3,4.4,-3.8,0,その他,stay,stay,stay,stay,lower,stay,gadget:zip,gadget:zip,stay,stay,stay,stay,lower,stay,gadget:zip,gadget:zip,gadget:zip,,,,,,7.5,6.7
+662,down,Y,仕掛けを使う（押す）,-13.92,8,12.38,157.5,6.1,2.6,-3.8,0,その他,stay,stay,stay,stay,level,stay,gadget:zip,gadget:zip,gadget:zip,stay,stay,stay,lower,stay,gadget:zip,gadget:zip,gadget:zip,,,,,,8.5,7.6
+663,down,G,走るだけで仕掛けへ届く,-13.92,8,13.38,157.5,4.2,1.5,-2.68,2.4,その他,stay,stay,stay,stay,level,stay,deep,cross,gadget:zip,gadget:zip,stay,stay,lower,stay,gadget:zip,cross,deep,0,4.2,-18.43,5.32,15.28,10.3,5.4
+664,far,Y,遠い（押せば届く）,-11.86,0,-22.86,45.0,6.8,0.4,-3.15,0,北の梁,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+665,drop,B,走るだけで降りる,-11,8,2,0.0,0.3,9.3,-1.8,6.2,屋上,stay,cross,cross,level,level,level,cross,cross,level,level,level,level,level,level,cross,cross,cross,0,0.4,-0.7,6.2,-2.38,2.4,2
+666,far,Y,遠い（押せば届く）,-10.86,0,-22.86,45.0,6.4,0.3,-2.8,0,北の梁,stay,stay,,,,,lower,,stay,stay,,,,,,,lower,,,,,,,
+667,far,Y,遠い（押せば届く）,-10.01,0,-23.01,45.0,6.9,0.4,-2.1,0,北の梁,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+668,level,Y,広い（追手が跳べない幅。押して渡る）,-10,0,-24,0.0,4,5.6,0,2,北の梁,stay,stay,stay,stay,stay,stay,cross,cross,cross,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,31.1,6
+669,down,X,押さなくても進む（歩ける・登り・仕掛け）,-9.62,8,13.92,67.5,3.2,0.5,-6,1.4,その他,walked,walked,walked,walked,stay,walked,gadget:swing,gadget:swing,walked,walked,walked,level,stay,level,gadget:swing,gadget:swing,void,10,0.6,12.41,8,15.8,16.6,4.5
+670,level,G,走るだけで渡る,-9,8,1,90.0,3,6.6,0,5.8,屋上,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,3.1,-9,8,5.1,8.7,5
+671,down,X,押さなくても進む（歩ける・登り・仕掛け）,-8.62,8,13.92,67.5,3.3,0.4,-5.43,0,その他,walked,walked,walked,walked,stay,walked,void,gadget:swing,level,level,level,level,stay,level,gadget:swing,gadget:swing,void,10,0.6,12.41,8,15.8,14.6,4.5
+672,down,X,押さなくても進む（歩ける・登り・仕掛け）,-7.62,8,13.92,67.5,3.3,0.5,-4.86,0,その他,walked,walked,walked,walked,stay,walked,void,gadget:swing,level,level,level,level,stay,level,gadget:swing,gadget:swing,void,10,0.6,12.41,8,15.8,12.6,4.5
+673,down,Y,3 m より深い（押して降りる）,-6.38,8,13.92,112.5,3.5,0.4,-5.71,0,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,level,stay,gadget:swing,gadget:swing,void,,,,,,12.6,4.5
+674,drop,X,助走が取れない,-6.1,-2.8,-16.8,90.0,0.4,2.1,-0.7,0.2,その他,no-runup,no-runup,no-runup,walk,no-runup,up,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,cross,no-runup,no-runup,no-runup,,,,,,2,2
+675,level,Y,広い（追手が跳べない幅。押して渡る）,-6,0,-24,180.0,4,5.6,0,2,北の梁,stay,stay,stay,stay,stay,stay,cross,cross,cross,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,81,6
+676,far,Y,遠い（押せば届く）,-5.99,0,-23.01,135.0,6.6,3,-3.5,3.1,北の梁,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+677,down,Y,3 m より深い（押して降りる）,-5.46,0,-22.89,112.5,5.1,4.1,-3.5,0,北の梁,stay,stay,stay,walk,stay,level,cross,cross,stay,stay,stay,level,stay,lower,cross,cross,cross,,,,,,16.2,6.7
+678,down,Y,仕掛けを使う（押す）,-5.38,8,13.92,112.5,3.4,0.4,-5.14,1.4,その他,stay,stay,stay,stay,stay,stay,void,gadget:swing,stay,stay,stay,stay,level,stay,gadget:swing,gadget:swing,void,,,,,,10.6,4.5
+679,down,B,走るだけで降りる,-5.08,0,-22.82,112.5,4.9,0.3,-3.15,0.6,北の梁,stay,stay,stay,stay,stay,lower,deep,cross,level,level,stay,cross,stay,lower,cross,cross,deep,-10,1.5,-1.02,0,-19.98,15,5.4
+680,far,Y,遠い（押せば届く）,-5,0,-25.2,270.0,6.8,2.8,-3.5,2,北の梁,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+681,down,B,走るだけで降りる,-5,0,-22.8,90.0,4.5,1.5,-2.1,0,北の梁,stay,stay,stay,lower,stay,level,cross,cross,cross,cross,cross,lower,stay,level,cross,cross,deep,0,4.5,-5,-2.1,-17.85,13,5
+682,drop,B,走るだけで降りる,-5,-2.1,-16.8,90.0,0.4,2.1,-1.4,0.2,その他,stay,stay,walked,walk,no-runup,no-runup,cross,cross,cross,cross,cross,cross,no-runup,no-runup,cross,cross,cross,0,0.4,-5,-3.5,-15.4,2.4,2
+683,far,Y,遠い（押せば届く）,-4.92,0,-25.18,292.5,7.4,2.2,-3.5,0.4,北の梁,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+684,down,X,押さなくても進む（歩ける・登り・仕掛け）,-4.92,0,-22.82,67.5,4.9,0.5,-1.05,0,北の梁,level,level,cross,level,walked,level,level,cross,level,level,cross,level,lower,level,cross,level,lower,10,0.6,-0.79,0,-21,11,5.4
+685,far,X,押さなくても進む（歩ける・登り・仕掛け）,-4.86,0,-22.86,45.0,6.4,1.8,-3.5,0,北の梁,level,level,,,,,level,,level,level,,,,,,,level,-30,3.6,-0.5,0,-21.69,,
+686,drop,Y,3 m より深い（押して降りる）,-4.8,11.4,1,180.0,0.3,0.6,-3.4,4.9,屋上,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,stay,level,deep,,,,,,2.6,2.2
+687,far,Y,遠い（押せば届く）,-4.8,11.4,2,180.0,6.2,3,-3.4,1,屋上,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+688,far,O,届かない,-4.74,11.4,1.31,157.5,6.8,2.8,-3.4,0,屋上,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+689,far,O,届かない,-4.74,11.4,3.69,202.5,6.8,2.8,-3.4,0,屋上,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+690,far,X,押さなくても進む（歩ける・登り・仕掛け）,-4.54,0,-22.89,67.5,5.3,0.8,-0.7,0,北の梁,level,level,,,,,cross,,level,level,,,,,,,cross,10,0.6,-0.79,0,-21,,
+691,down,Y,仕掛けを使う（押す）,-4.38,8,13.92,112.5,3.3,0.5,-4.57,0,その他,stay,stay,stay,stay,stay,stay,void,gadget:swing,stay,stay,stay,stay,level,stay,gadget:swing,gadget:swing,void,,,,,,8.6,4.5
+692,drop,X,助走が取れない,-4.15,-1.75,-16.8,90.0,0.4,2.1,-1.75,0.1,その他,no-runup,no-runup,no-runup,walk,no-runup,up,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,cross,no-runup,no-runup,no-runup,,,,,,2.4,2
+693,down,X,押さなくても進む（歩ける・登り・仕掛け）,-4.08,0,-22.82,112.5,5.3,0.9,-2.8,0,北の梁,walk,walk,stay,walked,stay,level,deep,cross,stay,stay,stay,cross,stay,lower,cross,cross,deep,,,,,,13,5.4
+694,far,B,走るだけで降りる,-4,0,-22.8,90.0,6.4,2.1,-3.5,0,北の梁,stay,stay,,,,,lower,,lower,lower,,,,,,,lower,0,0.4,-5.34,-3.5,-15.42,,
+695,far,X,押さなくても進む（歩ける・登り・仕掛け）,-3.92,0,-22.82,67.5,6.9,2.3,-3.5,0,北の梁,level,level,,,,,level,,level,level,,,,,,,level,10,3.3,4.08,0,-15.76,,
+696,down,X,押さなくても進む（歩ける・登り・仕掛け）,-3.77,4,16.45,292.5,1,1.3,-4,1,南の踊り場,up,up,up,up,level,up,up,level,up,up,level,up,level,up,level,level,up,,,,,,4.2,2.2
+697,far,X,押さなくても進む（歩ける・登り・仕掛け）,-3.54,0,-22.89,67.5,5,0.3,-0.35,0,北の梁,level,level,,,,,level,,level,level,,,,,,,cross,-20,3.4,-0.53,0,-19.65,,
+698,down,B,走るだけで降りる,-3.46,0,-22.89,112.5,5.3,0.8,-2.45,0,北の梁,stay,stay,stay,walked,stay,level,cross,cross,level,level,stay,level,level,level,cross,cross,deep,-10,1.5,-1.02,0,-19.98,12,5.9
+699,level,X,押さなくても進む（歩ける・登り・仕掛け）,-3.43,4,16.43,315.0,1.1,1.9,0,0,南の踊り場,walked,walked,walked,up,walked,up,cross,cross,cross,cross,cross,up,cross,up,cross,cross,level,30,0.7,-1.69,4,15.97,3.4,2.8
+700,down,Y,仕掛けを使う（押す）,-3.39,4,-16.57,202.5,0.9,0.3,-5.75,0.2,北の通路,stay,stay,stay,stay,stay,stay,void,gadget:swing,stay,stay,stay,stay,stay,level,level,cross,gadget:swing,,,,,,2.4,1.5
+701,down,Y,仕掛けを使う（押す）,-3.37,4,-16.15,202.5,1.6,0.3,-6.1,0,北の通路,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,stay,stay,stay,stay,stay,stay,level,cross,gadget:swing,-20,0.6,-2.38,4,-15.15,3.4,2.2
+702,down,Y,3 m より深い（押して降りる）,-3.27,4,-16.65,247.5,0.7,0.8,-5.4,0,北の通路,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,level,cross,deep,,,,,,2.6,2.3
+703,down,B,走るだけで降りる,-3.08,0,-22.82,112.5,4.9,0.5,-2.1,0,北の梁,stay,stay,stay,lower,stay,level,cross,cross,level,level,stay,lower,level,level,cross,cross,deep,-10,1.5,-1.02,0,-19.93,11,5.4
+704,down,B,走るだけで降りる,-3,0,-22.8,90.0,4.5,1.5,-1.05,0,北の梁,stay,stay,walked,walk,stay,level,cross,cross,level,level,cross,level,stay,level,cross,cross,cross,-30,3.4,-0.74,0,-19.09,9,5
+705,drop,B,走るだけで降りる,-3,-1.05,-16.8,90.0,0.4,2.1,-2.45,0.2,その他,stay,stay,no-runup,walk,no-runup,no-runup,cross,cross,cross,cross,no-runup,cross,no-runup,no-runup,level,cross,cross,0,0.4,-3,-3.5,-15.4,3.2,2
+706,far,O,届かない,-3,11.4,-1.6,270.0,8,1.6,-3.4,1,屋上,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+707,drop,Y,3 m より深い（押して降りる）,-3,8,14,90.0,0.3,1.2,-4,7,その他,stay,stay,stay,walked,stay,walked,void,cross,stay,stay,stay,level,stay,level,stay,cross,void,,,,,,2.6,2.2
+708,down,X,押さなくても進む（歩ける・登り・仕掛け）,-2.92,0,-22.82,67.5,5.2,4,-3.5,0,北の梁,walked,level,level,level,lower,level,level,level,level,level,level,level,lower,level,level,level,level,-10,3.2,-0.63,0,-19.3,14.3,6.3
+709,up,Y,仕掛けを使う（押す）,-2.92,4,15.38,157.5,1.3,0.3,1.2,1.2,南の踊り場,stay,stay,cross,walked,stay,walked,gadget:swing,gadget:swing,stay,stay,cross,walked,stay,level,gadget:swing,gadget:swing,gadget:swing,,,,,,,
+710,down,Y,3 m より深い（押して降りる）,-2.73,4,-16.65,292.5,4.1,4.8,-4,0,北の通路,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,level,stay,cross,cross,cross,,,,,,6.6,5.4
+711,drop,Y,3 m より深い（押して降りる）,-2.64,4,-16.64,225.0,0.4,0.3,-5.05,0,北の通路,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,level,level,void,,,,,,1.8,1.4
+712,down,Y,広い（追手が跳べない幅。押して渡る）,-2.46,0,-22.89,112.5,5,0.3,-1.75,0,北の梁,stay,stay,stay,walked,stay,walked,lower,cross,stay,stay,stay,level,level,level,cross,lower,lower,,,,,,9,5.4
+713,down,X,押さなくても進む（歩ける・登り・仕掛け）,-2.43,11.4,-1.57,315.0,1.1,4.7,-5.2,1,屋上,walked,walked,walked,walked,lower,walked,deep,cross,level,level,level,level,level,walked,level,cross,lower,0,2.6,11.38,9.12,-6.59,3.2,2.8
+714,drop,Y,3 m より深い（押して降りる）,-2.27,4,-16.65,247.5,0.2,0.5,-4.7,0.6,北の通路,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,level,level,deep,,,,,,1.4,1
+715,drop,X,助走が取れない,-2.2,-0.7,-16.8,90.0,0.4,2.1,-2.8,0.2,北の通路,no-runup,no-runup,no-runup,stay,no-runup,up,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,cross,no-runup,no-runup,no-runup,,,,,,3.6,2
+716,far,Y,遠い（押せば届く）,-2.13,0,-22.87,135.0,6.6,0.4,-3.15,0,北の梁,stay,stay,,,,,cross,,stay,stay,,,,,,,deep,,,,,,,
+717,far,G,走るだけで渡る,-2.08,0,-22.82,112.5,5.5,0.8,-1.75,0,北の梁,stay,stay,,,,,lower,,lower,level,,,,,,,lower,-10,1.5,-1.02,0,-19.92,,
+718,level,X,押さなくても進む（歩ける・登り・仕掛け）,-2.08,8,10.38,22.5,1.7,7.7,0,2.9,屋上,walked,cross,walked,cross,walked,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.7,0.41,8,11.41,3.8,3.6
+719,far,G,走るだけで渡る,-2,0,-22.8,90.0,6.4,2.1,-3.5,0,北の梁,stay,stay,,,,,level,,level,level,,,,,,,level,-20,2.2,-0.84,0,-19.81,,
+720,down,Y,3 m より深い（押して降りる）,-2,4,-16.7,270.0,6.2,2,-4,1,北の通路,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,9.1,8
+721,level,B,走るだけで降りる,-2,8,-3,0.0,4,1.3,0,4,屋上,stay,stay,level,walked,stay,up,cross,cross,cross,lower,lower,lower,lower,level,cross,cross,up,10,0.4,-0.66,6.2,-2.72,11.7,6
+722,level,B,走るだけで降りる,-2,8,8,0.0,4,5.6,0,3,屋上,stay,stay,walked,level,walked,stay,cross,cross,cross,lower,lower,lower,level,lower,cross,cross,cross,10,0.4,-0.66,6.2,8.28,11.7,6
+723,level,X,押さなくても進む（歩ける・登り・仕掛け）,-1.54,0,-22.89,67.5,0.9,5.1,0,3.8,北の梁,level,level,cross,up,stay,level,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,0.8,-0.81,0,-21.14,3,2.2
+724,far,Y,遠い（押せば届く）,-1.46,0,-22.89,112.5,5.4,0.8,-1.4,0,北の梁,stay,stay,,,,,lower,,stay,stay,,,,,,,lower,,,,,,,
+725,level,G,走るだけで渡る,-1.4,8,-8,180.0,2.2,7.4,0,3.4,屋上,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,2.3,-4.7,8,-8,4.8,4
+726,level,X,押さなくても進む（歩ける・登り・仕掛け）,-1.38,8,-6.08,112.5,1.7,4.1,0,2.9,屋上,walked,cross,level,cross,walked,lower,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.7,-2.41,8,-3.59,3.8,3.6
+727,down,Y,3 m より深い（押して降りる）,-1.27,4,-16.65,247.5,0.8,0.8,-4.35,0.6,北の通路,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,level,cross,deep,,,,,,2.6,2.3
+728,down,X,押さなくても進む（歩ける・登り・仕掛け）,-1.19,0,-22.54,112.5,4.6,0.6,-1.05,0,北の梁,walked,walked,walked,walked,lower,walked,cross,cross,cross,cross,level,level,lower,walked,cross,cross,lower,0,4.5,-3.03,-1.05,-17.84,7,5.4
+729,far,X,押さなくても進む（歩ける・登り・仕掛け）,-1.19,0,-18.46,247.5,4.7,2.5,0,0,北の通路,walked,cross,,,,,cross,,level,level,,,,,,,cross,-30,0.6,-1.95,0,-23.74,,
+730,far,X,押さなくても進む（歩ける・登り・仕掛け）,-1.18,0,-21.92,157.5,9.3,0.3,-3.5,0,北の通路,walk,walk,,,,,lower,,lower,lower,,,,,,,deep,0,0.9,-7.48,-3.5,-16.05,,
+731,far,X,押さなくても進む（歩ける・登り・仕掛け）,-1.18,0,-21.08,202.5,4.6,0.6,0,0,北の通路,walked,walked,,,,,level,,level,level,,,,,,,cross,10,3.2,-4.7,0,-23.37,,
+732,far,X,押さなくても進む（歩ける・登り・仕掛け）,-1.18,0,-20.92,157.5,6.8,2.8,-3.5,0,北の通路,walk,walk,,,,,lower,,cross,cross,,,,,,,cross,0,0.9,-7.48,-3.5,-16.05,,
+733,far,X,押さなくても進む（歩ける・登り・仕掛け）,-1.18,0,-19.92,157.5,6.1,0.3,-3.15,0,北の通路,lower,lower,,,,,lower,,lower,lower,,,,,,,deep,0,0.9,-7.46,-3.5,-16.03,,
+734,far,X,押さなくても進む（歩ける・登り・仕掛け）,-1.18,0,-18.92,157.5,6.5,3.1,-3.5,0,北の通路,walk,walk,,,,,lower,,cross,cross,,,,,,,lower,0,0.9,-7.62,-3.5,-16.04,,
+735,drop,X,押さなくても進む（歩ける・登り・仕掛け）,-1.15,4,-15.15,45.0,0.2,1,-4,0,北の通路,walked,walked,walked,walked,walked,walked,level,cross,level,level,walked,level,walked,level,level,level,level,-30,1.5,1.27,4,-14.52,1.4,1
+736,down,X,押さなくても進む（歩ける・登り・仕掛け）,-1.14,0,-21.86,135.0,5.2,0.4,-2.1,0,北の通路,walked,walked,lower,walked,walked,walked,cross,cross,lower,lower,lower,lower,level,lower,lower,cross,lower,0,0.6,-4.31,-3.5,-15.68,8,5.7
+737,down,X,押さなくても進む（歩ける・登り・仕掛け）,-1.14,0,-20.86,135.0,4.3,0.4,-1.75,0,北の通路,walked,walked,lower,walked,walked,walked,cross,cross,lower,lower,lower,level,walked,lower,cross,cross,lower,0,0.5,-4.55,-3.5,-15.72,6,4.4
+738,down,X,押さなくても進む（歩ける・登り・仕掛け）,-1.14,0,-19.86,135.0,2.5,0.4,-1.05,0,北の通路,lower,lower,lower,walked,walked,walked,cross,cross,cross,cross,lower,cross,lower,level,cross,cross,lower,0,1.9,-2.4,-0.7,-17.87,4,2.8
+739,down,X,押さなくても進む（歩ける・登り・仕掛け）,-1.14,0,-18.86,135.0,1.5,0.4,-0.7,0,北の通路,walked,walked,lower,walked,walked,walked,cross,cross,cross,cross,lower,lower,walked,cross,cross,cross,deep,-20,0.8,-1.71,-0.35,-17.64,2,1.6
+740,down,X,押さなくても進む（歩ける・登り・仕掛け）,-1.14,0,-17.86,135.0,2,3,-3.5,0,北の通路,walk,lower,walk,walk,lower,up,level,up,cross,cross,cross,walk,lower,up,level,lower,level,0,0.5,-3.49,-3.5,-15.73,5.1,2.8
+741,far,Y,遠い（押せば届く）,-1.13,0,-22.87,135.0,7.1,0.4,-2.8,0,北の梁,stay,stay,,,,,lower,,stay,stay,,,,,,,cross,,,,,,,
+742,far,X,押さなくても進む（歩ける・登り・仕掛け）,-1.13,0,-19.13,225.0,5.2,1.6,0,0,北の通路,walked,level,,,,,level,,level,level,,,,,,,cross,30,3.7,-2.3,0,-23.49,,
+743,down,Y,3 m より深い（押して降りる）,-1,4,-16.7,270.0,0.6,7.6,-4,1.6,北の通路,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,stay,cross,cross,,,,,,2.4,2
+744,far,O,届かない,-0.36,4,-16.64,315.0,8.8,0.8,-4,0,北の通路,stay,stay,,,,,deep,,stay,stay,,,,,,,deep,,,,,,,
+745,far,Y,遠い（押せば届く）,-0.27,4,-16.65,247.5,6.7,2.5,-4,0,北の通路,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+746,drop,B,走るだけで降りる,0,8,-6,90.0,0.3,9.3,-1.8,6.4,屋上,stay,cross,cross,cross,level,up,cross,cross,level,level,level,level,level,level,cross,cross,cross,0,3.6,8.27,8,4.68,2.4,2
+747,down,Y,3 m より深い（押して降りる）,0,11.4,-1.6,270.0,4.4,5.2,-3.4,8.4,屋上,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,level,stay,cross,cross,cross,,,,,,10.5,6
+748,drop,B,走るだけで降りる,0,8,11,270.0,0.3,9.3,-1.8,6,屋上,stay,cross,cross,cross,level,level,cross,cross,level,level,level,level,level,level,cross,cross,cross,0,3.6,-8.62,8,0.32,2.4,2
+749,level,X,押さなくても進む（歩ける・登り・仕掛け）,1,4,13,90.0,1,4,0,1.2,南の踊り場,gadget:ladder,gadget:ladder,cross,gadget:ladder,cross,gadget:ladder,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.1,1,4,15.1,,3
+750,level,G,走るだけで渡る,1.11,0,-17.54,22.5,2.6,5.8,0,1.3,北の通路,stay,stay,cross,stay,cross,level,up,up,up,up,cross,stay,cross,level,void,void,up,0,2.5,4.43,0,-16.16,5.8,3.6
+751,far,X,押さなくても進む（歩ける・登り・仕掛け）,1.13,0,-19.13,315.0,5.2,2.9,0,1,北の通路,walked,level,,,,,level,,level,level,,,,,,,cross,-30,3.7,2.3,0,-23.49,,
+752,far,X,押さなくても進む（歩ける・登り・仕掛け）,1.14,0,-19.86,45.0,4.7,3.1,0,1,北の通路,cross,up,,,,,up,,up,up,,,,,,,up,20,3.6,3.01,0,-15.86,,
+753,far,X,押さなくても進む（歩ける・登り・仕掛け）,1.18,0,-21.08,337.5,4.6,5,0,0,北の通路,walked,walked,,,,,level,,level,level,,,,,,,cross,-10,3.2,4.7,0,-23.37,,
+754,far,X,押さなくても進む（歩ける・登り・仕掛け）,1.18,0,-20.08,337.5,7.2,2.4,0,0,北の通路,walked,walked,,,,,level,,level,level,,,,,,,level,0,0.8,5.54,-3.5,-33.06,,
+755,far,G,走るだけで渡る,1.18,0,-18.92,22.5,6.3,3.3,0,0,北の通路,stay,stay,,,,,up,,up,up,,,,,,,up,20,3.5,4.32,0,-15.94,,
+756,level,X,押さなくても進む（歩ける・登り・仕掛け）,1.38,8,-6.08,67.5,1.7,4.1,0,2.9,屋上,walked,cross,cross,walked,lower,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.7,2.41,8,-3.59,3.8,3.6
+757,level,X,押さなくても進む（歩ける・登り・仕掛け）,1.38,8,11.08,292.5,1.7,3.4,0,2.9,屋上,walked,cross,level,cross,walked,lower,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.7,2.41,8,8.59,3.8,3.6
+758,level,X,押さなくても進む（歩ける・登り・仕掛け）,1.54,0,-22.89,112.5,0.9,5.1,0,3.9,北の梁,up,up,walked,cross,lower,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,0.8,0.81,0,-21.14,3,2.2
+759,far,Y,遠い（押せば届く）,2,0,-25.2,270.0,6.8,2.8,-3.5,0,北の梁,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+760,drop,X,押さなくても進む（歩ける・登り・仕掛け）,2,4,-12,0.0,0.5,0.3,-3.71,0,建物の中,gadget:ladder,gadget:ladder,stay,stay,up,stay,lower,cross,gadget:ladder,gadget:ladder,stay,stay,up,stay,gadget:ladder,cross,lower,,,,,,,2
+761,drop,B,走るだけで降りる,2,10,-10,180.0,0.3,9.3,-2,7,屋上,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,level,cross,cross,0,0.4,0.6,8,-10,2.4,2
+762,level,B,走るだけで降りる,2,8,-3,180.0,4,5.6,0,4,屋上,stay,stay,walked,level,cross,stay,cross,cross,cross,lower,lower,lower,level,lower,no-runup,cross,cross,10,0.4,0.66,6.2,-3.28,11.7,6
+763,level,B,走るだけで降りる,2,8,8,180.0,4,5.6,0,3,屋上,stay,stay,level,walked,stay,walked,cross,cross,cross,lower,lower,lower,lower,level,cross,cross,cross,10,0.4,0.66,6.2,7.72,11.7,6
+764,far,G,走るだけで渡る,2,8,11,270.0,7.3,2.3,-1.8,0,屋上,stay,stay,,,,,level,,lower,level,,,,,,,level,-10,1.6,1.51,6.2,8.45,,
+765,drop,Y,3 m より深い（押して降りる）,2,8,14,90.0,0.3,3.7,-4,7,その他,stay,stay,stay,walked,stay,walked,void,cross,stay,stay,stay,level,stay,level,stay,cross,void,,,,,,2.4,2
+766,far,X,押さなくても進む（歩ける・登り・仕掛け）,2.08,0,-25.18,292.5,7.8,1.8,-3.5,1,北の梁,walked,lower,,,,,level,,cross,cross,,,,,,,level,0,4.4,5.66,-3.5,-32.49,,
+767,level,X,押さなくても進む（歩ける・登り・仕掛け）,2.13,0,-25.13,315.0,2.2,0.3,-0.58,0,北の梁,walked,walked,walked,lower,walked,walked,cross,cross,level,level,level,level,level,lower,cross,cross,cross,30,0.7,3.73,0,-25.56,3.2,3
+768,down,X,押さなくても進む（歩ける・登り・仕掛け）,2.43,11.4,-1.57,225.0,1.1,4.7,-5.2,1,屋上,walked,walked,walked,walked,stay,stay,deep,cross,walked,walked,walked,level,stay,level,level,cross,deep,,,,,,3.2,2.8
+769,far,X,押さなくても進む（歩ける・登り・仕掛け）,2.92,0,-25.18,247.5,7.4,2.2,-3.5,0,北の梁,walked,cross,,,,,cross,,cross,lower,,,,,,,cross,-10,4.7,1.97,-3.5,-32.35,,
+770,down,X,押さなくても進む（歩ける・登り・仕掛け）,2.92,0,-22.82,112.5,5.1,4.1,-3.5,0,北の梁,walked,up,level,level,level,stay,level,level,level,level,level,level,level,stay,cross,cross,level,10,3.2,0.63,0,-19.3,15.5,6.7
+771,up,X,押さなくても進む（歩ける・登り・仕掛け）,2.92,4,15.38,22.5,2.2,0.3,1.14,0,南の踊り場,walked,walked,walked,walked,walked,stay,cross,cross,up,up,walked,walked,level,stay,cross,cross,cross,-10,1.7,12.41,8,17.68,3.8,3.6
+772,down,B,走るだけで降りる,3,10,-12,270.0,2.3,2.2,-6,1,屋上,stay,stay,stay,stay,stay,stay,void,cross,lower,lower,lower,lower,lower,lower,lower,lower,void,10,1.3,3.32,9,-13.62,4.8,4
+773,far,Y,遠い（押せば届く）,3,11.4,-1.6,270.0,5.4,4.2,-1.4,0,屋上,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+774,drop,Y,3 m より深い（押して降りる）,3,11.4,6,90.0,0.3,7.7,-3.4,12.4,屋上,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,stay,cross,cross,,,,,,2.4,2
+775,drop,B,走るだけで降りる,3.62,10,-11.92,247.5,0.5,0.4,-1,1.6,屋上,stay,stay,stay,stay,stay,stay,void,cross,cross,cross,cross,lower,lower,lower,level,cross,void,10,0.4,3.42,9,-13,,
+776,down,B,走るだけで降りる,3.87,10,-4.13,225.0,0.6,6.8,-2,2.6,屋上,stay,stay,stay,stay,level,stay,cross,cross,level,level,level,cross,level,cross,level,cross,cross,0,0.8,1.27,8,-9.88,1.8,1.4
+777,far,X,押さなくても進む（歩ける・登り・仕掛け）,3.92,0,-22.82,112.5,7.7,1.5,-3.5,0,北の梁,up,up,,,,,level,,level,level,,,,,,,level,-30,0.7,-1.71,-0.35,-17.68,,
+778,level,G,走るだけで渡る,4,10,-7,90.0,2.8,2.2,0,2.2,屋上,stay,cross,stay,cross,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,up,0,2.9,4,10,-3.1,16.3,5
+779,drop,X,助走が取れない,4.05,8,-14,270.0,0.3,2.2,-4,16,その他,no-runup,no-runup,no-runup,stay,no-runup,stay,no-runup,no-runup,no-runup,no-runup,no-runup,stay,no-runup,stay,no-runup,no-runup,no-runup,,,,,,2.4,2
+780,drop,X,押さなくても進む（歩ける・登り・仕掛け）,4.35,11.4,-1.57,247.5,0.5,1.4,-1.4,4.1,屋上,walked,walked,stay,walked,stay,walked,deep,cross,cross,cross,cross,level,cross,level,level,cross,cross,0,0.5,3.89,10,-2.67,2.6,2.2
+781,far,O,届かない,4.74,11.4,1.31,22.5,6.8,2.8,-3.4,0,屋上,stay,stay,,,,,deep,,stay,stay,,,,,,,gadget:swing,,,,,,,
+782,far,Y,仕掛けを使う（押す）,4.74,11.4,3.69,337.5,6.8,2.8,-3.4,0,屋上,stay,stay,,,,,gadget:swing,,gadget:swing,stay,,,,,,,gadget:swing,,,,,,,
+783,drop,X,押さなくても進む（歩ける・登り・仕掛け）,4.8,11.4,1,0.0,0.3,8.9,-3.4,3.2,屋上,walked,walked,stay,walked,stay,walked,gadget:swing,level,gadget:swing,level,stay,walked,stay,level,level,level,gadget:swing,-20,0.6,5.88,11.4,0.61,4.2,2.2
+784,far,Y,仕掛けを使う（押す）,4.8,11.4,2,0.0,6.2,3,-3.4,1,屋上,stay,stay,,,,,gadget:swing,,stay,stay,,,,,,,gadget:swing,,,,,,,
+785,far,X,押さなくても進む（歩ける・登り・仕掛け）,4.87,0,-22.87,135.0,6.4,1.8,-3.5,2,北の梁,walk,level,,,,,level,,level,level,,,,,,,level,30,3.7,0.51,0,-21.7,,
+786,level,G,走るだけで渡る,5,10,-4.2,270.0,2.8,5,0,1.8,屋上,stay,cross,cross,cross,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,2.9,5,10,-8.1,15.3,4
+787,down,B,走るだけで降りる,5,11.4,0.8,90.0,5.5,4.1,-3.4,0,屋上,stay,stay,stay,stay,stay,stay,level,level,level,level,level,level,level,stay,level,level,level,10,1,4.62,11.4,2.76,8.1,7
+788,level,X,押さなくても進む（歩ける・登り・仕掛け）,5.27,11.4,0.76,112.5,1.3,4.3,0,1,屋上,walked,cross,walked,cross,walked,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.3,4.39,11.4,2.88,3.4,3.2
+789,far,X,押さなくても進む（歩ける・登り・仕掛け）,5.54,0,-25.11,247.5,7.5,2.1,-3.5,0,北の梁,walked,walked,,,,,level,,cross,cross,,,,,,,level,0,4.4,2.33,-3.5,-32.52,,
+790,up,Y,上の床（押して渡る）,5.8,10,-3,0.0,2,2.2,1,1,屋上,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,lower,stay,lower,lower,cross,cross,cross,,,,,,18.7,4
+791,down,B,走るだけで降りる,6,11.4,-2,270.0,5,4.6,-1.4,0,屋上,stay,stay,stay,stay,stay,stay,cross,cross,lower,lower,stay,lower,level,lower,cross,cross,cross,-10,1,5.69,10,-3.57,18.8,7
+792,down,Y,仕掛けを使う（押す）,6.35,11.4,-0.65,45.0,2.8,3.3,-5.2,0,屋上,stay,stay,stay,stay,walked,stay,gadget:swing,gadget:swing,stay,stay,stay,stay,level,stay,gadget:swing,gadget:swing,gadget:swing,,,,,,5,4.2
+793,down,Y,仕掛けを使う（押す）,6.37,11.4,0.15,22.5,5.1,3.1,-3.4,1.4,屋上,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,gadget:swing,,,,,,7.2,6.3
+794,far,G,走るだけで渡る,6.38,11.4,-1.92,292.5,6.9,0.4,-5.21,0,屋上,stay,stay,,,,,cross,,level,level,,,,,,,deep,-20,1.2,13.96,8,-13.35,,
+795,level,G,走るだけで渡る,6.39,11.4,-1.57,337.5,1.6,2.3,-0.4,1.7,屋上,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,void,0,1.6,8.79,11,-2.56,15.6,3.6
+796,down,B,走るだけで降りる,6.92,10,-8.38,337.5,3.2,4.4,-2,0,屋上,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,lower,lower,cross,cross,cross,0,3.2,10.8,8,-9.99,6.6,5.4
+797,down,B,走るだけで降りる,6.92,10,-7.62,22.5,4.2,0.5,-0.88,1,屋上,stay,stay,stay,stay,stay,stay,lower,cross,lower,lower,lower,cross,lower,stay,cross,cross,lower,10,0.9,8.59,8,-6.53,10.6,5.4
+798,down,B,走るだけで降りる,7,10,-9,0.0,4.3,1.4,-6,1.6,屋上,stay,stay,stay,stay,lower,stay,lower,lower,lower,lower,lower,lower,lower,lower,deep,lower,lower,-10,3.3,11.23,8,-9.78,,6
+799,down,B,走るだけで降りる,7.8,11,-3,180.0,2,2.1,-1,1,屋上,stay,stay,stay,stay,stay,level,cross,cross,level,level,cross,level,lower,level,cross,cross,cross,-30,1.8,5.41,11.4,-1.5,14.3,3
+800,drop,X,押さなくても進む（歩ける・登り・仕掛け）,7.85,8,-9.63,112.5,0.4,0.4,-2.38,0,屋上,walked,level,up,level,up,level,up,up,level,level,level,level,level,level,level,cross,level,0,3.1,7.06,8,5.06,,1
+801,level,G,走るだけで渡る,7.89,11,-2.54,157.5,1.7,7.9,0.4,0.9,屋上,stay,cross,stay,cross,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.6,5.4,11.4,-1.51,14.2,3.6
+802,down,B,走るだけで降りる,7.92,11,-4.18,247.5,3.1,5.3,-1,1,屋上,stay,cross,cross,cross,stay,cross,cross,cross,cross,cross,lower,cross,lower,cross,cross,cross,cross,0,3.1,6.35,10,-7.96,15.8,4.5
+803,down,X,押さなくても進む（歩ける・登り・仕掛け）,7.96,8,-7.09,247.5,0.7,0.4,-2.38,0,屋上,walked,level,level,up,level,up,level,cross,level,level,level,level,level,level,level,up,level,20,2.6,7.91,8,-10.61,,1
+804,far,Y,遠い（押せば届く）,8,0,-22.8,90.0,6.3,2.2,0,12.3,北の梁,stay,stay,,,,,cross,,stay,stay,,,,,,,up,,,,,,,
+805,level,G,走るだけで渡る,9,8,-7.1,270.0,2.5,4.4,0,3,屋上,stay,cross,cross,cross,cross,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,2.6,9,8,-10.7,13.7,4
+806,drop,B,走るだけで降りる,9,11,-4.2,270.0,0.3,2.6,-3,3,屋上,stay,stay,stay,stay,stay,lower,lower,cross,cross,cross,cross,cross,cross,lower,stay,cross,lower,0,0.4,9,8,-5.6,2.4,2
+807,level,G,走るだけで渡る,9,8,1,90.0,3,6.6,0,5.8,屋上,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,3.1,9,8,5.1,8.7,5
+808,down,B,走るだけで降りる,9,8,14,90.0,2,2,-1.14,8.3,その他,stay,stay,stay,walked,stay,walked,cross,cross,cross,cross,cross,level,cross,cross,cross,cross,cross,-20,3,10.25,7.43,17.23,9.5,4
+809,up,Y,上の床（押して渡る）,9,6.86,16,270.0,2,7.6,1.14,0,非常階段,stay,stay,walked,no-runup,walked,no-runup,cross,cross,stay,stay,cross,no-runup,cross,no-runup,cross,cross,cross,,,,,,9.5,4
+810,down,X,押さなくても進む（歩ける・登り・仕掛け）,9.34,8,-9.66,45.0,2.8,1.9,-4,1,屋上,gadget:launch,level,walked,up,level,up,level,up,level,level,level,level,level,level,lower,lower,up,30,2.7,10.13,8,-6.11,,4.2
+811,down,B,走るだけで降りる,9.99,11,-3.99,315.0,2.6,0.5,-1.88,0.9,屋上,stay,stay,stay,stay,stay,stay,lower,cross,lower,lower,level,cross,level,lower,cross,cross,void,-20,0.7,14.35,8.1,-7.86,9,3.6
+812,down,Y,広い（追手が跳べない幅。押して渡る）,10,0,-29,180.0,5,2,-1.75,0,北の梁,stay,stay,stay,walk,stay,walked,cross,cross,stay,stay,stay,level,stay,level,cross,cross,cross,,,,,,13.1,7
+813,far,Y,遠い（押せば届く）,10,0,-28,180.0,5,2,-1.17,0,北の梁,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+814,level,G,走るだけで渡る,10,8,-9.6,90.0,2.5,2.6,0,4.7,屋上,stay,cross,cross,walked,cross,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,2.6,10,8,-6,10.8,4
+815,level,G,走るだけで渡る,10,11,-3,0.0,2,2,0.4,1,屋上,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,void,0,2.1,13.05,11.4,-3,13,4
+816,down,Y,3 m より深い（押して降りる）,10.08,0,-31.38,202.5,1.7,7.9,-3.5,3.4,下の通路,stay,stay,stay,stay,gadget:ladder,walked,cross,cross,stay,stay,stay,stay,gadget:ladder,walked,cross,cross,cross,,,,,,4.2,3.6
+817,far,X,押さなくても進む（歩ける・登り・仕掛け）,10.08,0,-30.62,157.5,5.5,0.4,-1.46,0,下の通路,walk,level,,,,,level,,level,level,,,,,,,cross,20,3.8,0.6,0,-22.61,,
+818,far,X,押さなくても進む（歩ける・登り・仕掛け）,10.08,0,-29.62,157.5,5.7,0.6,-0.88,0,下の通路,walked,level,,,,,cross,,level,level,,,,,,,cross,20,3.8,0.6,0,-22.61,,
+819,far,Y,遠い（押せば届く）,10.08,0,-29.38,202.5,6.2,0.6,-3.21,0,下の通路,stay,stay,,,,,cross,,stay,stay,,,,,,,deep,,,,,,,
+820,far,Y,遠い（押せば届く）,10.08,0,-28.38,202.5,5.8,0.6,-2.63,0,北の梁,stay,stay,,,,,cross,,stay,stay,,,,,,,lower,,,,,,,
+821,up,X,押さなくても進む（歩ける・登り・仕掛け）,10.15,8,-9.63,67.5,2.7,1.4,1.12,0,屋上,walked,walked,walked,walked,level,up,cross,cross,level,level,level,level,level,level,cross,cross,cross,0,3.1,10.77,8,5.02,14.8,4.1
+822,down,B,走るだけで降りる,10.92,9.12,-7.18,247.5,2.7,4.6,-1.12,1.2,屋上,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,2.7,9.51,8,-10.59,7.6,4.1
+823,drop,B,走るだけで降りる,10.92,9.12,-5.82,112.5,0.4,1.2,-1.12,1.8,屋上,stay,stay,stay,stay,stay,stay,up,cross,cross,cross,up,cross,cross,cross,level,cross,up,0,0.4,10.54,8,-4.9,1.4,1
+824,drop,B,走るだけで降りる,11,8,2,180.0,0.3,9.3,-1.8,6.2,屋上,stay,cross,level,cross,level,level,cross,cross,level,level,level,level,level,level,cross,cross,cross,0,0.4,0.7,6.2,-2.38,2.4,2
+825,far,Y,遠い（押せば届く）,11.08,0,-22.82,67.5,9.1,0.5,-3.5,0,北の梁,stay,stay,,,,,level,,stay,stay,,,,,,,level,,,,,,,
+826,down,B,走るだけで降りる,11.92,0,-31.38,337.5,1.7,7.9,-3.5,3.4,下の通路,stay,stay,stay,stay,stay,gadget:ladder,cross,cross,level,level,stay,stay,stay,gadget:ladder,cross,cross,cross,20,0.8,13.54,0,-25.03,4.2,3.6
+827,far,O,届かない,11.92,0,-29.38,337.5,6.9,2.7,-3.5,1,下の通路,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+828,far,O,届かない,11.92,0,-27.62,22.5,6.6,3,0,1,北の梁,stay,stay,,,,,void,,cross,stay,,,,,,,cross,,,,,,,
+829,far,O,届かない,11.92,0,-27.38,337.5,8.5,0.6,-2.63,0,北の梁,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+830,far,O,届かない,11.92,0,-26.38,337.5,8.3,0.4,-2.04,0,北の梁,stay,stay,,,,,void,,stay,stay,,,,,,,void,,,,,,,
+831,level,X,押さなくても進む（歩ける・登り・仕掛け）,11.92,0,-25.62,22.5,1.1,1.1,0,1.2,北の梁,walked,walked,walked,walked,walked,stay,cross,cross,cross,cross,cross,cross,cross,stay,cross,cross,level,0,1.2,13.49,0,-24.97,2.4,2.2
+832,far,O,届かない,11.99,0,-26.99,315.0,7.1,2.5,-3.5,1,北の梁,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+833,far,O,届かない,12,0,-29,0.0,7.5,2,-1.75,0,北の梁,stay,stay,,,,,void,,stay,stay,,,,,,,cross,,,,,,,
+834,far,O,届かない,12,0,-28,0.0,7.5,2,-1.17,0,北の梁,stay,stay,,,,,void,,stay,stay,,,,,,,cross,,,,,,,
+835,level,G,走るだけで渡る,12,11.4,-3,180.0,2,2.2,-0.4,1,屋上,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,lower,0,2.1,8.9,11,-3,18.7,4
+836,far,X,押さなくても進む（歩ける・登り・仕掛け）,12,8,14,157.5,5.9,0.3,-2.29,0,その他,walked,walked,,,,,cross,,level,level,,,,,,,lower,20,1.5,9.32,8,13.95,,
+837,far,G,走るだけで渡る,12,8,15,180.0,9,0.6,-4,0,その他,stay,stay,,,,,deep,,level,level,,,,,,,deep,0,3.6,-2.76,8,9.56,,
+838,far,X,押さなくても進む（歩ける・登り・仕掛け）,12.08,8,15.62,202.5,4.3,5.3,0,0.4,非常階段,walked,walked,,,,,cross,,cross,level,,,,,,,cross,10,2.9,8.72,8,13.46,,
+839,down,B,走るだけで降りる,12.11,9.12,-6.46,337.5,3.9,0.4,-0.62,0.6,屋上,stay,stay,stay,stay,stay,stay,lower,lower,lower,lower,lower,lower,lower,lower,cross,lower,level,10,0.4,13.24,8,-6.67,5.2,4.5
+840,up,X,押さなくても進む（歩ける・登り・仕掛け）,12.43,8,-9.61,112.5,2.7,1.4,1.12,0,屋上,walked,level,up,level,up,walked,level,cross,level,level,cross,level,level,level,cross,level,cross,20,3.5,9.45,8,-6.47,11.8,4.5
+841,drop,X,押さなくても進む（歩ける・登り・仕掛け）,12.82,8,-7.08,202.5,0.2,1.4,-4,0,屋上,up,up,up,up,up,up,up,up,level,level,level,level,level,up,up,up,up,-20,2.3,1.91,8,-13.88,,1
+842,drop,X,押さなくても進む（歩ける・登り・仕掛け）,12.85,8,-9.63,112.5,0.4,0.5,-0.48,0,屋上,walked,level,walked,level,walked,walked,up,cross,level,level,level,level,level,level,cross,cross,up,-20,2.6,12.76,8,-6.02,1,1
+843,down,B,走るだけで降りる,12.92,11.4,-4.18,247.5,1.9,1.3,-2.28,0.4,屋上,stay,stay,stay,stay,stay,stay,deep,cross,cross,cross,cross,cross,stay,cross,cross,cross,deep,0,1.9,11.95,9.12,-6.53,10.2,3.2
+844,level,X,押さなくても進む（歩ける・登り・仕掛け）,12.93,8,-7.07,225.0,3.6,6,0,0.4,屋上,up,up,cross,up,cross,up,up,up,cross,cross,cross,cross,level,cross,cross,up,up,0,3.6,9.88,8,-10.12,6,4.2
+845,far,G,走るだけで仕掛けへ届く,13,0,-25.2,270.0,6.8,2.8,-3.5,0,北の梁,stay,stay,,,,,cross,,gadget:ladder,gadget:ladder,,,,,,,cross,-20,2.8,11.63,0,-28.75,,
+846,drop,Y,3 m より深い（押して降りる）,13,8,-14,270.0,0.3,2.2,-4,0.4,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,stay,cross,deep,,,,,,2.4,2
+847,drop,Y,3 m より深い（押して降りる）,13,11.4,-2,90.0,0.3,9.3,-3.4,2.4,屋上,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,stay,cross,cross,,,,,,2.4,2
+848,far,X,押さなくても進む（歩ける・登り・仕掛け）,13,4,0,0.0,8.5,1.1,-5.1,0,東の梁,gadget:ladder,gadget:ladder,,,,,deep,,gadget:ladder,gadget:ladder,,,,,,,deep,,,,,,,
+849,far,O,届かない,13.08,0,-25.18,292.5,7.4,2.2,-3.5,1.4,北の梁,stay,stay,,,,,void,,stay,stay,,,,,,,cross,,,,,,,
+850,down,B,走るだけで降りる,13.08,11.4,-4.18,292.5,3.4,0.3,-3.3,0.4,その他,stay,stay,stay,stay,stay,stay,lower,cross,lower,lower,lower,stay,stay,stay,cross,cross,void,10,4.7,15.82,8.5,-8.42,8.3,4.5
+851,far,Y,遠い（押せば届く）,13.92,0,-24.38,337.5,6.1,0.4,-0.58,1,北の梁,stay,stay,,,,,lower,,level,stay,,,,,,,cross,,,,,,,
+852,far,Y,遠い（押せば届く）,13.92,8,-12.38,337.5,6.1,3.5,0.6,0,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+853,up,X,押さなくても進む（歩ける・登り・仕掛け）,13.92,8,-9.62,22.5,2.8,0.4,0.7,0.4,空中の梁,up,up,up,up,up,walked,cross,cross,gadget:zip,up,level,up,level,walked,cross,cross,up,,,,,,5.2,4.4
+854,up,X,押さなくても進む（歩ける・登り・仕掛け）,13.92,8,-6.38,337.5,2.8,0.4,0.7,1,空中の梁,walked,walked,walked,walked,stay,walked,level,level,walked,walked,walked,level,stay,level,cross,level,up,,,,,,5.2,4.4
+855,far,X,押さなくても進む（歩ける・登り・仕掛け）,13.92,8,-0.62,22.5,7,1,-2.5,1,その他,walked,walked,,,,,lower,,cross,cross,,,,,,,cross,-10,1.9,21.03,5.5,3.67,,
+856,far,X,押さなくても進む（歩ける・登り・仕掛け）,13.92,8,5.62,337.5,7,1,-2.5,2,その他,walked,walked,,,,,lower,,cross,cross,,,,,,,cross,0,2.2,20.73,5.5,1.2,,
+857,far,O,届かない,13.99,0,-24.99,315.0,8,0.3,-2.63,0,北の梁,stay,stay,,,,,void,,stay,stay,,,,,,,deep,,,,,,,
+858,far,O,届かない,13.99,0,-23.99,315.0,7.8,0.3,-2.04,0,北の梁,stay,stay,,,,,void,,stay,stay,,,,,,,deep,,,,,,,
+859,drop,Y,3 m より深い（押して降りる）,13.99,4,-15.01,45.0,0.5,0.9,-4,1,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,level,stay,level,level,level,void,,,,,,2.4,2
+860,down,Y,仕掛けを使う（押す）,13.99,8,-13.99,315.0,2.3,0.9,-3.4,3,その他,stay,stay,stay,stay,stay,stay,gadget:hold,cross,stay,stay,stay,stay,stay,stay,cross,cross,level,,,,,,15.8,4.2
+861,down,B,走るだけで降りる,13.99,11.4,-3.99,315.0,4.7,0.6,-2.5,0.9,その他,stay,stay,stay,stay,level,stay,cross,cross,level,level,level,level,level,lower,cross,cross,lower,20,0.7,23.99,12,-5.91,11.3,6.4
+862,far,G,走るだけで渡る,13.99,11.4,-3.01,45.0,9,0.4,-5.9,0,その他,stay,stay,,,,,deep,,level,level,,,,,,,cross,-20,0.8,22.25,12,-1.59,,
+863,far,X,押さなくても進む（歩ける・登り・仕掛け）,13.99,8,8.01,315.0,8.5,1.1,-2.5,3,その他,walked,walked,,,,,lower,,level,level,,,,,,,lower,-20,0.6,14.34,7.9,2.81,,
+864,level,Y,広い（追手が跳べない幅。押して渡る）,14,0,-24,0.0,4,5.6,0,2,北の梁,stay,stay,stay,stay,stay,stay,cross,cross,cross,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,26.5,6
+865,level,G,走るだけで渡る,14,4,-16,0.0,1.6,2.9,0.6,1,その他,stay,cross,cross,stay,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.7,16.7,4.6,-16,13,4
+866,level,G,走るだけで渡る,14,11.4,-3,0.0,3,6.6,0.6,1,その他,stay,cross,cross,cross,stay,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,3.1,17.74,12,-3,28.7,5
+867,far,Y,遠い（押せば届く）,14,8,1,0.0,6,1.4,-2.5,1,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+868,far,X,押さなくても進む（歩ける・登り・仕掛け）,14,0,17,0.0,7.2,1.6,0,0,南の通り,walked,cross,,,,,level,,level,level,,,,,,,level,-10,1,15.96,0,16.62,,
+869,level,G,走るだけで渡る,14.08,0,-17.62,157.5,2.8,5.8,0,0,その他,stay,up,stay,cross,stay,cross,up,up,cross,cross,stay,cross,stay,cross,up,void,up,0,2.9,10.48,0,-16.13,5.4,4.5
+870,far,X,押さなくても進む（歩ける・登り・仕掛け）,14.27,8.1,-8.65,292.5,6.6,1.6,-3.5,1,空中の梁,walk,walk,,,,,cross,,level,level,,,,,,,cross,-30,1.4,13.86,8,-11.04,,
+871,far,Y,遠い（押せば届く）,14.35,0,-18.57,247.5,4.6,5,0,3.5,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+872,down,Y,仕掛けを使う（押す）,15.38,0,-14.08,67.5,2.7,4.6,-3.5,0,その他,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,stay,stay,stay,stay,stay,level,cross,cross,gadget:swing,,,,,,5.1,4.5
+873,level,G,走るだけで渡る,15.6,4.6,-15,180.0,1.6,8,-0.6,1,その他,stay,cross,cross,cross,stay,stay,cross,cross,cross,cross,cross,cross,cross,stay,cross,cross,cross,0,1.7,12.9,4,-15,12.4,3
+874,level,Y,着く所が狭い（押して渡る）,15.63,4.6,-16.15,202.5,1.8,0.4,0.35,0.6,その他,stay,level,stay,stay,stay,level,cross,cross,stay,stay,stay,level,stay,level,cross,cross,cross,,,,,,,
+875,far,O,届かない,15.73,4.6,-16.27,225.0,9.3,0.3,-4.6,0,その他,stay,stay,,,,,void,,stay,stay,,,,,,,cross,,,,,,,
+876,down,X,押さなくても進む（歩ける・登り・仕掛け）,15.73,8.5,-8.65,247.5,6.2,2.3,-4.5,0,空中の梁,walked,walked,level,level,walk,no-runup,level,level,level,level,level,level,walk,no-runup,level,level,level,-10,3.2,13.44,8,-12.17,9.6,7.6
+877,far,Y,遠い（押せば届く）,15.89,4.6,-16.28,247.5,7.1,2.5,-4.6,0.6,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+878,down,B,走るだけで降りる,15.99,0,-14.01,45.0,0.6,0.4,-2.45,0,その他,stay,stay,stay,stay,stay,stay,void,cross,cross,level,stay,level,stay,lower,level,cross,void,0,0.8,17.1,-2.45,-13.42,2.6,2.3
+879,far,Y,遠い（押せば届く）,16,4.6,-14.7,90.0,9.1,0.5,-4.6,0,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,deep,,,,,,,
+880,drop,X,助走が取れない,16,-1.4,-7,0.0,0.4,1.8,-2.1,0,その他,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,,,,,,1.4,1
+881,drop,Y,仕掛けを使う（押す）,16.23,0,-5.55,292.5,0.4,4.7,-3.5,0,その他,stay,stay,stay,walk,stay,walked,gadget:swing,cross,stay,stay,stay,cross,stay,lower,level,cross,gadget:swing,,,,,,2.6,2.2
+882,down,Y,3 m より深い（押して降りる）,16.38,0,-14.08,67.5,2,0.3,-3.15,0,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,lower,cross,cross,gadget:swing,,,,,,3.6,3.2
+883,drop,Y,押して渡る・降りる,16.4,-2.1,-14,180.0,0.3,1.7,-1.4,0.2,その他,stay,stay,up,walked,no-runup,no-runup,level,level,stay,stay,up,walked,no-runup,no-runup,stay,level,cross,,,,,,3.2,2
+884,drop,X,助走が取れない,16.4,-2.8,-12.95,180.0,0.3,1.7,-0.7,0.2,その他,no-runup,no-runup,up,no-runup,up,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,cross,no-runup,no-runup,no-runup,no-runup,,,,,,2,2
+885,drop,X,押さなくても進む（歩ける・登り・仕掛け）,16.46,0,-16.81,22.5,0.4,0.4,-0.7,1.3,その他,walked,walked,stay,stay,stay,walked,void,cross,lower,lower,stay,cross,cross,cross,cross,cross,void,10,1.1,17.66,-1.05,-16,1,1
+886,down,X,押さなくても進む（歩ける・登り・仕掛け）,16.46,0,-15.81,22.5,0.7,0.8,-1.4,1.6,その他,walked,walked,stay,walked,stay,walked,void,cross,cross,cross,cross,cross,stay,cross,level,cross,void,0,0.7,17.47,-1.4,-15.39,3.4,1.5
+887,level,X,押さなくても進む（歩ける・登り・仕掛け）,16.48,0,-16.61,337.5,1.5,0.3,-0.35,0,その他,walked,walked,walked,walked,walk,walked,void,cross,cross,cross,lower,cross,lower,cross,cross,cross,void,-30,1.5,17.63,0,-18.2,2.4,2.2
+888,down,B,走るだけで降りる,16.48,0,-15.39,22.5,1.3,0.5,-1.75,0.1,その他,stay,stay,stay,walk,stay,walked,void,cross,cross,cross,cross,cross,stay,lower,deep,cross,void,10,0.9,17.51,-1.75,-14.69,3.7,2.3
+889,drop,B,走るだけで降りる,16.48,0,-14.39,22.5,0.4,0.8,-2.1,0.4,その他,stay,stay,stay,walked,stay,walked,void,cross,cross,cross,cross,cross,lower,cross,level,cross,void,0,0.4,17.22,-2.1,-14.09,1.8,1.4
+890,level,X,押さなくても進む（歩ける・登り・仕掛け）,16.49,0,-16.49,315.0,1.9,0.5,0,0,その他,walked,walked,walked,walked,walked,walked,void,cross,cross,cross,cross,cross,lower,cross,cross,cross,void,-10,1.6,17.64,0,-18.19,2.8,2.8
+891,drop,B,走るだけで降りる,16.5,0,-16,0.0,0.3,1.4,-1.05,0.9,その他,stay,stay,stay,walked,stay,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,0.4,17.55,-1.05,-16,2.4,1
+892,far,X,押さなくても進む（歩ける・登り・仕掛け）,16.68,8.7,-8.65,247.5,7.1,1.4,-4.7,0,空中の梁,walk,walk,,,,,lower,,lower,lower,,,,,,,lower,0,0.7,13.27,8,-10.46,,
+893,far,X,押さなくても進む（歩ける・登り・仕掛け）,16.68,8.7,-7.35,112.5,7.1,2.5,-0.7,0,空中の梁,walked,lower,,,,,deep,,lower,lower,,,,,,,gadget:wallrun,-20,0.9,13.82,8,-5.32,,
+894,drop,Y,仕掛けを使う（押す）,16.73,4.6,-14.73,135.0,0.4,0.6,-4.6,0,その他,stay,stay,stay,stay,gadget:swing,stay,gadget:swing,cross,stay,stay,level,stay,level,stay,level,level,deep,,,,,,3.4,1
+895,down,X,助走が取れない,16.95,8.7,-8.7,270.0,6,1.6,-4.1,0.9,空中の梁,no-runup,no-runup,walk,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,walk,no-runup,walk,no-runup,no-runup,no-runup,no-runup,,,,,,24.5,8
+896,down,Y,3 m より深い（押して降りる）,17,4.6,-16.3,270.0,1.5,0.8,-4.6,1.9,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,level,cross,void,,,,,,2.4,2
+897,level,G,走るだけで渡る,17,12,-4,180.0,3,2,-0.6,2.2,その他,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,stay,cross,stay,cross,cross,cross,lower,0,3.1,12.95,11.4,-4,13.7,5
+898,down,B,走るだけで降りる,17,12,-2,180.0,5.3,1.4,-4,0,その他,stay,stay,stay,stay,stay,stay,level,level,level,level,stay,stay,level,stay,level,level,lower,0,1.6,2.65,8,-4.57,18.1,7
+899,down,Y,3 m より深い（押して降りる）,17.01,12,-5.99,225.0,2.4,0.7,-3.7,1,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,cross,cross,deep,,,,,,21.2,4.2
+900,far,O,届かない,17.01,12,-3.99,225.0,8,1.6,-4,0,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+901,down,Y,押して渡る・降りる,17.08,12,-4.38,202.5,5.3,1.4,-2.88,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,level,stay,level,cross,cross,deep,,,,,,23.8,6.7
+902,down,B,走るだけで降りる,17.08,12,-3.38,202.5,3.4,2.1,-4,0.4,その他,stay,stay,stay,stay,stay,stay,lower,cross,level,level,stay,level,level,level,cross,cross,deep,-30,2.5,5.08,11.4,-1.38,17.3,5.4
+903,down,Y,3 m より深い（押して降りる）,17.08,12,-2.62,157.5,3.4,6,-4,2.5,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,level,stay,level,stay,cross,cross,cross,,,,,,16.1,5.4
+904,drop,Y,3 m より深い（押して降りる）,17.27,4.6,-16.27,315.0,0.4,0.4,-5.3,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,level,level,deep,,,,,,1.8,1.3
+905,down,Y,仕掛けを使う（押す）,17.54,4.6,-16.29,292.5,1,0.3,-4.95,0,その他,stay,stay,stay,stay,stay,stay,deep,gadget:hold,stay,stay,stay,stay,stay,stay,level,cross,deep,,,,,,2.6,2.2
+906,down,Y,3 m より深い（押して降りる）,17.81,12,-1.54,112.5,4.8,0.4,-4.7,0.4,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,cross,cross,gadget:wallrun,,,,,,19.3,5.4
+907,level,Y,広い（追手が跳べない幅。押して渡る）,18,0,-24,180.0,4,5.6,0,2,北の梁,stay,stay,stay,stay,stay,stay,cross,cross,cross,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,40,6
+908,far,Y,遠い（押せば届く）,18,0,-18.6,270.0,4.2,2.3,0,2.4,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+909,down,Y,3 m より深い（押して降りる）,18,12,-1.5,90.0,3.8,1.4,-5.5,0,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,cross,cross,void,,,,,,17.3,5
+910,far,O,届かない,18.08,0,-24.38,202.5,6.6,2.1,0,1,北の梁,stay,stay,,,,,void,,level,stay,,,,,,,cross,,,,,,,
+911,far,Y,遠い（押せば届く）,18.51,12,-1.51,135.0,6.4,3.2,-4,2,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+912,down,Y,3 m より深い（押して降りる）,18.8,8.6,-17,180.0,4.8,4.8,-3.65,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,,
+913,drop,Y,3 m より深い（押して降りる）,18.8,8.6,-16,180.0,0.3,2.9,-4,3.9,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,stay,cross,deep,,,,,,2.4,2
+914,down,Y,3 m より深い（押して降りる）,18.81,12,-1.54,112.5,4.8,0.4,-5.1,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,cross,cross,void,,,,,,17.3,5.4
+915,down,Y,3 m より深い（押して降りる）,18.82,8.6,-17.92,157.5,5.3,4.1,-4.6,1,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,level,cross,cross,cross,,,,,,17.4,6.3
+916,far,Y,遠い（押せば届く）,18.82,8.6,-14.92,157.5,6.7,2.4,-4.6,0,その他,stay,stay,,,,,level,,stay,stay,,,,,,,level,,,,,,,
+917,far,O,届かない,18.86,8.6,-19.86,135.0,6.9,0.3,-4.6,0,その他,stay,stay,,,,,void,,stay,stay,,,,,,,deep,,,,,,,
+918,far,Y,仕掛けを使う（押す）,18.86,8.6,-14.86,135.0,8.8,0.8,-4.6,0,その他,stay,stay,,,,,gadget:swing,,stay,stay,,,,,,,lower,,,,,,,
+919,far,O,届かない,18.89,8.6,-19.54,157.5,6.7,0.3,-3.65,0.4,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,deep,,,,,,,
+920,far,O,届かない,18.89,8.6,-14.72,112.5,7.2,0.8,-0.1,0,その他,stay,stay,,,,,void,,stay,stay,,,,,,,deep,,,,,,,
+921,far,X,押さなくても進む（歩ける・登り・仕掛け）,18.92,0,-25.18,247.5,7.4,2.2,-3.5,0.4,北の梁,walked,cross,,,,,void,,lower,lower,,,,,,,cross,-10,4.8,18.36,-3.5,-32.41,,
+922,far,Y,遠い（押せば届く）,18.92,0,-22.82,112.5,4.6,0.8,0,1.3,北の梁,stay,stay,,,,,level,,stay,stay,,,,,,,cross,,,,,,,
+923,far,Y,遠い（押せば届く）,19,0,-25.2,270.0,6.8,2.8,-3.5,0,北の梁,stay,stay,,,,,lower,,stay,stay,,,,,,,cross,,,,,,,
+924,down,Y,3 m より深い（押して降りる）,19,12,-1.5,90.0,3.8,1.4,-5.9,0,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,cross,cross,void,,,,,,15.3,5
+925,down,Y,仕掛けを使う（押す）,19,6.1,2.3,270.0,0.8,2.6,-6.1,0,スロープ,stay,stay,walked,no-runup,no-runup,no-runup,gadget:wallrun,cross,stay,stay,level,no-runup,no-runup,no-runup,stay,cross,gadget:wallrun,,,,,,5.5,3
+926,far,X,押さなくても進む（歩ける・登り・仕掛け）,19.08,0,-25.18,292.5,7.4,2.2,-3.5,0,北の梁,walked,walked,,,,,level,,cross,cross,,,,,,,level,0,3.8,22.29,-3.5,-32.82,,
+927,far,X,押さなくても進む（歩ける・登り・仕掛け）,19.31,0,16.74,67.5,5,4.1,0,2.5,南の通り,walked,walked,,,,,level,,level,level,,,,,,,cross,-10,3.5,21.66,0,20.36,,
+928,crack,X,押さなくても進む（歩ける・登り・仕掛け）,19.46,0,-25.11,292.5,0.2,0.5,0,0,北の梁,walked,walked,walked,walked,walked,lower,lower,cross,lower,lower,lower,lower,level,lower,cross,cross,deep,0,4.4,22.52,-3.5,-32.5,2,1.4
+929,far,X,押さなくても進む（歩ける・登り・仕掛け）,19.51,0,-25.49,225.0,9.2,0.4,-3.5,0,北の梁,walked,walked,,,,,void,,level,level,,,,,,,cross,0,0.4,18.66,-3.5,-32.98,,
+930,level,X,助走が取れない,19.54,-2.92,-31.39,202.5,1.6,8,-0.58,0,下の通路,no-runup,no-runup,no-runup,cross,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,cross,no-runup,no-runup,no-runup,,,,,,4.2,3.5
+931,down,X,助走が取れない,19.54,-2.33,-30.19,202.5,4.8,4.8,-1.17,0,下の通路,no-runup,no-runup,no-runup,stay,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,lower,no-runup,walk,no-runup,no-runup,no-runup,,,,,,8.2,6.7
+932,down,X,押さなくても進む（歩ける・登り・仕掛け）,19.73,9.5,-8.65,247.5,6.6,1.6,-4.9,1,空中の梁,walk,walk,lower,walk,walk,no-runup,cross,cross,lower,lower,lower,lower,walk,no-runup,no-runup,cross,cross,0,0.7,13.28,8,-10.46,26.7,7.6
+933,down,Y,3 m より深い（押して降りる）,19.81,12,-1.54,112.5,4.8,0.4,-5.5,0,その他,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,level,stay,cross,cross,void,,,,,,15.3,5.4
+934,far,Y,遠い（押せば届く）,20,9.5,-8.7,270.0,6,3.6,-0.9,2,空中の梁,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+935,down,G,走るだけで仕掛けへ届く,20,0,0,0.0,1.5,8.1,-1.1,2.4,東の梁,stay,stay,stay,stay,stay,stay,gadget:wallrun,cross,cross,gadget:wallrun,cross,gadget:wallrun,cross,gadget:wallrun,cross,gadget:wallrun,cross,0,1.6,22.6,-1.1,0,12.4,3
+936,drop,Y,仕掛けを使う（押す）,20.17,5.5,0.66,202.5,0.2,6.1,-5.5,1.1,東の梁,stay,stay,stay,up,stay,up,gadget:wallrun,cross,stay,stay,stay,up,stay,up,level,cross,gadget:wallrun,,,,,,3.4,2.2
+937,down,Y,3 m より深い（押して降りる）,20.81,12,-1.54,112.5,4.8,0.4,-5.9,0,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,level,stay,cross,cross,void,,,,,,14.3,5.4
+938,far,O,届かない,20.89,8.6,-14.72,112.5,6.6,0.7,0.5,0,その他,stay,stay,,,,,void,,stay,stay,,,,,,,deep,,,,,,,
+939,far,G,走るだけで渡る,20.92,0,22.82,247.5,6.6,1.6,0,0,南の橋,stay,stay,,,,,void,,level,level,,,,,,,cross,10,2.2,21.33,0,19.71,,
+940,far,X,押さなくても進む（歩ける・登り・仕掛け）,21,0,16.8,90.0,6,2.3,0,0,南の橋,walked,cross,,,,,level,,level,level,,,,,,,level,-10,1,21.38,0,18.76,,
+941,far,G,走るだけで渡る,21.2,0,18,180.0,7.2,2.4,0,1,南の橋,stay,stay,,,,,void,,level,level,,,,,,,cross,20,3.4,17.16,0,16.45,,
+942,level,X,押さなくても進む（歩ける・登り・仕掛け）,21.26,0,17.69,202.5,2.4,4.1,0,3.5,南の橋,walked,cross,walked,cross,walked,stay,cross,cross,cross,cross,cross,cross,level,cross,cross,cross,cross,0,2.4,18.12,0,16.39,5.4,4.5
+943,far,X,押さなくても進む（歩ける・登り・仕掛け）,21.26,0,18.69,202.5,5,4.6,0,2.5,南の橋,walked,level,,,,,level,,level,level,,,,,,,cross,10,3.5,17.64,0,16.34,,
+944,level,X,助走が取れない,21.46,-2.92,-31.39,337.5,1.6,8,-0.58,0,下の通路,no-runup,no-runup,cross,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,cross,no-runup,no-runup,no-runup,no-runup,,,,,,4.2,3.5
+945,down,X,助走が取れない,21.46,-2.33,-30.19,337.5,4.8,4.8,-1.17,0,下の通路,no-runup,no-runup,stay,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,lower,no-runup,walk,no-runup,no-runup,no-runup,no-runup,,,,,,8.2,6.7
+946,up,Y,仕掛けを使う（押す）,21.5,-1.1,0,180.0,1.5,8.1,1.1,2.8,東の梁,stay,stay,stay,stay,stay,stay,gadget:wallrun,gadget:wallrun,stay,stay,stay,stay,stay,stay,cross,gadget:wallrun,cross,,,,,,12.4,3
+947,crack,X,押さなくても進む（歩ける・登り・仕掛け）,21.54,0,-25.11,247.5,0.2,0.5,0,0,北の梁,walked,walked,walked,walked,lower,walked,lower,cross,lower,lower,lower,lower,lower,level,cross,cross,deep,0,4.4,18.48,-3.5,-32.5,2,1.5
+948,level,X,押さなくても進む（歩ける・登り・仕掛け）,21.87,0,-25.13,225.0,2.2,0.3,-0.58,0,北の梁,walked,walked,lower,walked,walked,walked,level,level,lower,lower,lower,level,lower,level,level,level,level,10,4.5,18.22,-3.5,-32.45,3.2,3
+949,far,X,押さなくても進む（歩ける・登り・仕掛け）,21.92,0,-25.18,247.5,7.4,2.2,-3.5,0.6,北の梁,walked,walked,,,,,level,,cross,cross,,,,,,,level,0,3.8,18.71,-3.5,-32.82,,
+950,far,Y,遠い（押せば届く）,22,0,-25.2,270.0,6.8,2.8,-3.5,0,北の梁,stay,stay,,,,,lower,,stay,stay,,,,,,,cross,,,,,,,
+951,far,B,走るだけで降りる,22,12,-6,270.0,8.7,0.9,-3.4,0,空中の梁,stay,stay,,,,,void,,lower,lower,,,,,,,cross,10,1.4,22.39,10.1,-8.01,,
+952,far,X,押さなくても進む（歩ける・登り・仕掛け）,22.74,0,21.31,22.5,5,3.6,0,2.5,南の橋,walked,walked,,,,,level,,level,level,,,,,,,cross,10,3.5,26.36,0,23.66,,
+953,level,X,押さなくても進む（歩ける・登り・仕掛け）,22.74,0,22.31,22.5,2.4,4.1,0,1.5,南の橋,walked,cross,walked,cross,walked,stay,cross,cross,cross,cross,cross,cross,level,cross,cross,cross,cross,0,2.4,25.88,0,23.61,4.8,4.5
+954,down,B,走るだけで降りる,23,8.6,-17,0.0,3,4.3,-1.2,3.6,その他,stay,stay,stay,walked,stay,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,3.1,27.1,7.4,-17,7.7,5
+955,far,O,届かない,23,10.3,-8.7,270.0,6,3.6,-1.7,0,空中の梁,stay,stay,,,,,void,,stay,stay,,,,,,,cross,,,,,,,
+956,down,B,走るだけで降りる,23,12,-6,270.0,1.3,1.4,-1.7,8.9,空中の梁,stay,stay,walk,stay,walk,stay,void,cross,cross,cross,cross,cross,walk,cross,cross,cross,void,0,1.4,23,10.3,-8.05,9.7,3
+957,far,X,押さなくても進む（歩ける・登り・仕掛け）,23.27,10.3,-8.65,292.5,7.2,2.4,-2.9,0,空中の梁,walk,walk,,,,,lower,,walk,walk,,,,,,,cross,,,,,,,
+958,level,X,押さなくても進む（歩ける・登り・仕掛け）,23.69,0,23.26,247.5,2.4,4.1,0,1.5,南の橋,walked,cross,cross,level,stay,walked,cross,cross,cross,cross,cross,cross,cross,level,cross,cross,cross,0,2.4,22.39,0,20.12,4.8,4.5
+959,up,X,押さなくても進む（歩ける・登り・仕掛け）,24.66,7.4,-18.66,135.0,2.4,3.1,1.2,0,その他,walked,walked,cross,walked,cross,walked,cross,cross,cross,cross,cross,cross,cross,cross,up,cross,void,-20,0.7,22.41,8.6,-16.93,5.2,4.2
+960,far,X,押さなくても進む（歩ける・登り・仕掛け）,24.69,0,23.26,247.5,5,3.7,0,2.5,南の橋,walked,walked,,,,,level,,level,level,,,,,,,cross,-10,3.5,22.34,0,19.64,,
+961,far,X,押さなくても進む（歩ける・登り・仕掛け）,24.73,10.7,-8.65,247.5,6.6,3,-2.1,0,空中の梁,walked,walked,,,,,gadget:zip,,lower,lower,,,,,,,gadget:zip,0,0.7,13.28,8,-10.46,,
+962,far,X,押さなくても進む（歩ける・登り・仕掛け）,24.73,10.7,-7.35,112.5,8.8,0.8,-5.2,0,空中の梁,walk,level,,,,,gadget:zip,,lower,lower,,,,,,,gadget:zip,-10,0.6,13.59,8,-5.5,,
+963,far,Y,仕掛けを使う（押す）,26,0,-24,0.0,7,2.6,0,0,北の梁,stay,stay,,,,,gadget:wallrun,,stay,stay,,,,,,,gadget:wallrun,,,,,,,
+964,far,Y,遠い（押せば届く）,26,7.4,-16,180.0,7.5,2.1,-2.8,1,その他,stay,stay,,,,,up,,stay,stay,,,,,,,up,,,,,,,
+965,far,Y,仕掛けを使う（押す）,26,12,-6,270.0,7.5,2.1,-4.6,0,空中の梁,stay,stay,,,,,gadget:zip,,gadget:zip,stay,,,,,,,gadget:zip,,,,,,,
+966,far,X,押さなくても進む（歩ける・登り・仕掛け）,26.08,7.4,-18.62,157.5,8.3,1.3,-2.8,0,その他,up,up,,,,,up,,up,up,,,,,,,up,0,1.1,21.93,8.6,-18.45,,
+967,level,X,押さなくても進む（歩ける・登り・仕掛け）,26.08,7.4,-18.38,202.5,0.6,1.1,0,1.1,その他,up,up,walked,walked,walked,stay,up,up,up,cross,cross,up,cross,stay,cross,cross,up,0,0.6,25.02,7.4,-18.82,2.4,2.2
+968,down,Y,仕掛けを使う（押す）,28,11.5,-8.7,270.0,4.8,4.8,-4.1,2.9,空中の梁,stay,stay,walk,walked,no-runup,walked,gadget:zip,gadget:zip,stay,stay,level,level,no-runup,level,gadget:zip,gadget:zip,gadget:zip,,,,,,15.3,7
+969,far,X,押さなくても進む（歩ける・登り・仕掛け）,29.78,0,23.22,315.0,6.7,2.9,-3.5,1,南の橋,walked,walked,,,,,void,,walked,walked,,,,,,,cross,,,,,,,
+970,far,G,走るだけで渡る,30,12,-6,270.0,7.5,2.1,-4.6,0,空中の梁,stay,stay,,,,,level,,level,level,,,,,,,level,10,1.4,30.39,12.1,-8.01,,
+971,drop,B,走るだけで降りる,30,1.7,2.3,270.0,0.3,3.1,-2.8,0,スロープ,stay,stay,walk,no-runup,no-runup,no-runup,gadget:wallrun,cross,cross,cross,cross,no-runup,no-runup,no-runup,stay,cross,gadget:wallrun,0,0.4,30,-1.1,0.9,2.4,2
+972,down,B,走るだけで降りる,30.3,7.4,-17,0.0,4.1,3.6,-4,3.6,その他,stay,stay,walked,stay,level,stay,cross,cross,level,level,level,stay,level,stay,cross,cross,cross,0,1.6,38.42,7.4,-12.19,17.8,5
+973,crack,X,押さなくても進む（歩ける・登り・仕掛け）,30.52,7.4,-14.61,202.5,0.3,4.5,0,4.3,その他,walked,walked,walked,walked,walked,walked,up,cross,walked,walked,cross,walked,cross,cross,cross,cross,up,,,,,,13.8,2.2
+974,down,B,走るだけで降りる,31,12,-6,270.0,5.8,3.2,-4.6,0,空中の梁,stay,stay,stay,walk,stay,walk,cross,cross,level,level,level,level,level,level,level,level,level,10,1.4,31.39,12.3,-8.01,31.9,9
+975,down,Y,仕掛けを使う（押す）,31,7,0.2,90.0,2.1,1.4,-5.7,3.4,その他,stay,stay,stay,walk,stay,walk,level,gadget:swing,stay,stay,stay,lower,stay,lower,gadget:swing,gadget:swing,gadget:swing,,,,,,11.3,3
+976,drop,B,走るだけで降りる,31,1.3,2.3,270.0,0.3,3.1,-2.4,0,スロープ,stay,stay,walk,no-runup,no-runup,no-runup,gadget:wallrun,cross,cross,cross,cross,no-runup,no-runup,no-runup,stay,cross,gadget:wallrun,0,0.4,31,-1.1,0.9,2.4,2
+977,far,O,届かない,31,3.5,23,180.0,7.8,1.8,-3.5,0,南の橋,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+978,drop,Y,3 m より深い（押して降りる）,31,3.5,24,180.0,0.3,9.3,-3.5,1.2,南の橋,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,stay,cross,cross,,,,,,2.4,2
+979,far,O,届かない,31,3.5,25,180.0,7.8,1.8,-3.5,0,南の橋,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+980,far,X,押さなくても進む（歩ける・登り・仕掛け）,31.2,7,0.2,45.0,5.8,1.9,-1.2,1,その他,walked,gadget:swing,,,,,gadget:swing,,gadget:swing,lower,,,,,,,gadget:swing,0,1.2,41.13,4.4,8.5,,
+981,down,Y,3 m より深い（押して降りる）,31.5,11.4,-20,180.0,1.2,5.8,-4,7.3,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,12.8,3
+982,far,X,押さなくても進む（歩ける・登り・仕掛け）,31.57,7.4,-13.43,45.0,6.7,0.5,-3.6,2,その他,walked,walked,,,,,deep,,level,level,,,,,,,deep,20,0.6,30.75,7.4,-13.64,,
+983,level,X,押さなくても進む（歩ける・登り・仕掛け）,31.77,7.4,-13.45,112.5,0.8,0.4,-0.4,0,その他,walked,walked,walked,walked,walked,walked,void,cross,walked,walked,walked,cross,walked,cross,cross,cross,void,,,,,,,
+984,drop,B,走るだけで降りる,32,7.4,-13.4,90.0,0.3,1.3,-0.8,0,その他,stay,stay,walked,walked,walked,walked,void,cross,cross,cross,walked,level,walked,level,cross,cross,void,0,0.4,32,6.6,-12.4,,
+985,level,G,走るだけで渡る,32,12,-6,270.0,1.3,1.4,0.5,5.5,空中の梁,stay,stay,stay,walk,stay,walk,deep,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.4,32,12.5,-8.05,9.7,3
+986,drop,B,走るだけで降りる,32,0,1,180.0,0.3,9.3,-1.1,3,東の梁,stay,stay,stay,stay,stay,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,0.4,30.6,-1.1,1,2.4,2
+987,drop,B,走るだけで降りる,32,0.9,2.3,270.0,0.3,3.1,-0.9,0,スロープ,stay,stay,walked,no-runup,no-runup,no-runup,gadget:wallrun,cross,cross,cross,cross,no-runup,no-runup,no-runup,cross,cross,gadget:wallrun,0,0.4,32,0,0.9,2.2,2.2
+988,drop,X,押さなくても進む（歩ける・登り・仕掛け）,32.23,7.4,-13.45,67.5,0.4,0.3,-1.2,0.5,その他,walked,walked,walked,walked,walked,walked,deep,cross,cross,cross,cross,level,cross,level,level,cross,deep,10,0.5,32.4,6.2,-12.52,,
+989,far,O,届かない,32.42,3.5,22.98,292.5,7.6,2,-3.5,0.4,南の橋,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+990,down,Y,3 m より深い（押して降りる）,32.49,3.5,23.51,315.0,3.2,1.7,-3.5,0.7,南の橋,stay,stay,stay,stay,stay,stay,deep,cross,stay,stay,stay,stay,stay,stay,cross,cross,deep,,,,,,7.2,4.2
+991,down,Y,3 m より深い（押して降りる）,32.5,3.5,23,0.0,2.7,1.6,-3.5,0,南の橋,stay,stay,stay,stay,no-runup,stay,void,cross,stay,stay,stay,stay,no-runup,stay,cross,cross,void,,,,,,5.1,4
+992,drop,Y,3 m より深い（押して降りる）,32.5,3.5,24,0.0,0.3,4,-3.5,1,南の橋,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,stay,cross,void,,,,,,2.4,2
+993,far,Y,仕掛けを使う（押す）,33,0,-24,180.0,7,2.6,0,0,北の梁,stay,stay,,,,,gadget:wallrun,,stay,stay,,,,,,,gadget:wallrun,,,,,,,
+994,drop,B,走るだけで降りる,33,7.4,-13.4,90.0,0.3,1.3,-1.6,0,その他,stay,stay,walked,walked,walked,walked,void,cross,cross,cross,walked,level,walked,level,stay,cross,void,0,0.4,33,5.8,-12.4,,
+995,down,Y,3 m より深い（押して降りる）,33,12.7,-8.7,270.0,4.8,1.5,-5.3,2,空中の梁,stay,stay,walked,walk,walk,no-runup,void,cross,stay,stay,up,level,up,no-runup,cross,cross,void,,,,,,23.4,6
+996,down,B,走るだけで降りる,33,12.7,-7.3,90.0,1.3,4.5,-0.7,2,空中の梁,stay,stay,walked,walk,no-runup,walk,cross,cross,cross,cross,cross,cross,no-runup,cross,cross,cross,cross,0,1.4,33,12,-4.9,11.7,3
+997,drop,Y,3 m より深い（押して降りる）,33,12,-1.5,90.0,0.3,1.4,-5,7,その他,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,stay,cross,void,,,,,,1.4,1
+998,drop,B,走るだけで降りる,33,0.5,2.3,270.0,0.3,3.1,-0.5,0,スロープ,stay,stay,stay,no-runup,no-runup,no-runup,gadget:wallrun,cross,cross,cross,cross,no-runup,no-runup,no-runup,cross,cross,gadget:wallrun,0,0.4,33,0,0.9,2,2
+999,drop,X,押さなくても進む（歩ける・登り・仕掛け）,33.23,7.4,-13.45,67.5,0.4,0.3,-2,0.5,その他,walked,walked,walked,walked,walked,walked,deep,cross,cross,cross,cross,level,cross,level,level,cross,deep,10,0.5,33.4,5.4,-12.52,,
+1000,down,X,押さなくても進む（歩ける・登り・仕掛け）,33.31,0,23.26,292.5,3.6,6,-3.5,0,南の橋,walked,walked,walked,stay,level,level,level,level,level,level,level,level,level,level,cross,cross,level,10,2.6,35.06,0,20.58,8.1,5.4
+1001,down,X,押さなくても進む（歩ける・登り・仕掛け）,33.99,7.4,-14.99,315.0,0.6,2.5,-4,1,その他,walked,walked,walked,stay,walked,stay,deep,cross,walked,walked,level,stay,level,stay,level,cross,deep,,,,,,2.6,2.2
+1002,far,O,届かない,34,7,0.2,90.0,6.8,2.8,-4.4,2.9,その他,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+1003,far,X,押さなくても進む（歩ける・登り・仕掛け）,34.01,7.4,-14.99,225.0,5.3,2.4,0,0,その他,walked,level,,,,,level,,level,level,,,,,,,cross,-10,3.7,29.68,7.4,-15.84,,
+1004,down,X,押さなくても進む（歩ける・登り・仕掛け）,34.01,0,5.01,225.0,4.3,4.4,-1.1,0,東の足場,up,up,level,lower,level,up,up,up,level,level,level,up,level,up,up,up,up,20,1.3,33.91,0.1,2.95,7.3,6.4
+1005,far,Y,遠い（押せば届く）,34.01,2.6,7.01,225.0,6.9,2.7,-3.7,2,東の足場,stay,stay,,,,,lower,,stay,stay,,,,,,,lower,,,,,,,
+1006,drop,X,押さなくても進む（歩ける・登り・仕掛け）,34.23,7.4,-13.45,67.5,0.2,0.5,-2.8,0.5,その他,walked,walked,walked,level,walked,level,deep,cross,level,cross,cross,level,walked,level,level,level,deep,10,0.5,34.4,4.6,-12.52,,
+1007,down,X,押さなくても進む（歩ける・登り・仕掛け）,34.57,7.4,-13.43,45.0,1.8,0.6,-4,0,その他,walked,level,walked,level,walked,level,level,cross,level,level,level,level,level,level,level,cross,level,-10,3.7,38.12,7.4,-10.97,3.2,2.8
+1008,down,Y,押して渡る・降りる,34.62,2.6,7.08,247.5,4.3,0.4,-2.1,0,東の足場,stay,stay,stay,stay,up,stay,cross,cross,stay,stay,lower,stay,lower,stay,cross,cross,deep,,,,,,12.9,5.4
+1009,down,B,走るだけで降りる,35,7,0.2,90.0,1.3,3,-5.61,0,その他,stay,stay,stay,walk,stay,walk,lower,lower,lower,lower,stay,lower,stay,lower,level,lower,lower,0,0.7,40.76,4.4,8.72,4.2,2.2
+1010,down,B,走るだけで降りる,35,2.6,7,270.0,2.5,3,-1.21,0,東の足場,stay,stay,up,stay,level,stay,cross,cross,cross,cross,cross,lower,lower,lower,cross,cross,cross,0,2.6,35,1.39,3.4,16.8,5.1
+1011,drop,X,押さなくても進む（歩ける・登り・仕掛け）,35,0,14,90.0,0.3,5.7,-3.5,0,南の橋,walked,walked,stay,walked,stay,walked,level,level,level,level,stay,level,stay,level,level,level,level,-10,1,35.3,0,15.47,2.4,2
+1012,far,Y,遠い（押せば届く）,35,0,20,270.0,6,2.2,0,0,南の橋,stay,stay,,,,,level,,level,stay,,,,,,,level,,,,,,,
+1013,level,G,走るだけで渡る,35.01,0,21.99,135.0,1.8,1.3,0,1.7,南の橋,stay,stay,stay,stay,stay,walked,level,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.8,33.28,0,23.72,5.8,3.6
+1014,down,X,押さなくても進む（歩ける・登り・仕掛け）,35.08,7,0.18,67.5,1.3,2.9,-1.2,2.9,その他,walked,walked,lower,lower,walked,lower,lower,cross,cross,cross,cross,cross,cross,level,cross,cross,lower,0,1.3,35.96,5.8,2.3,2.4,2.2
+1015,drop,X,押さなくても進む（歩ける・登り・仕掛け）,35.23,7.4,-13.45,67.5,0.2,0.5,-3.6,0.5,その他,walked,walked,walked,level,walked,level,level,cross,level,level,level,level,walked,level,level,level,deep,-20,3.5,38.18,7.4,-10.29,1.8,1.4
+1016,down,Y,仕掛けを使う（押す）,35.3,5.8,3,180.0,0.6,0.4,-5.8,3.6,東の足場,stay,stay,walk,stay,walk,stay,gadget:swing,cross,stay,stay,walk,stay,walk,stay,stay,level,gadget:swing,,,,,,2.4,2
+1017,up,X,押さなくても進む（歩ける・登り・仕掛け）,35.36,5.8,1.36,225.0,1.6,2,1.2,0,東の足場,gadget:swing,gadget:swing,gadget:swing,walked,cross,walked,gadget:swing,gadget:swing,gadget:swing,cross,cross,walked,cross,walked,gadget:swing,gadget:swing,gadget:swing,10,0.8,34.96,7,-0.48,3.4,2.8
+1018,far,Y,遠い（押せば届く）,35.38,0,20.08,292.5,6.6,3,0,1,南の橋,stay,stay,,,,,lower,,level,stay,,,,,,,cross,,,,,,,
+1019,down,B,走るだけで降りる,35.62,2.6,7.08,247.5,4.3,0.4,-2.5,0,東の足場,stay,stay,stay,stay,up,stay,lower,cross,lower,lower,lower,lower,lower,lower,cross,cross,lower,0,0.3,34.48,0,1.91,12.9,5.4
+1020,down,B,走るだけで降りる,36,7.4,-13.4,90.0,4.7,0.4,-3.6,1,その他,stay,stay,walk,stay,walk,stay,deep,cross,level,level,walk,level,walk,level,cross,cross,deep,-30,3,37.98,7.4,-10.18,,
+1021,down,Y,3 m より深い（押して降りる）,36,13.5,-8.7,270.0,4.8,1.5,-6.1,0,空中の梁,stay,stay,walked,walk,no-runup,walk,void,cross,stay,stay,up,level,no-runup,level,cross,cross,void,,,,,,17.4,6
+1022,down,Y,仕掛けを使う（押す）,36,7,-2.5,270.0,5.8,0.4,-3.2,0,その他,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,stay,stay,stay,stay,stay,stay,gadget:swing,gadget:swing,gadget:swing,,,,,,,
+1023,drop,B,走るだけで降りる,36,1.77,1.5,270.0,0.3,9.2,-1.77,0.2,東の足場,stay,cross,no-runup,stay,no-runup,no-runup,cross,cross,cross,cross,no-runup,cross,no-runup,no-runup,cross,cross,cross,0,0.4,36,0,0.1,3.6,2
+1024,up,Y,上の床（押して渡る）,36,1.77,4.5,90.0,2.5,4.5,0.83,0.2,東の足場,stay,stay,stay,no-runup,no-runup,no-runup,cross,cross,stay,stay,stay,no-runup,no-runup,no-runup,cross,cross,cross,,,,,,19.9,4
+1025,drop,Y,3 m より深い（押して降りる）,36,5.8,6.7,90.0,0.3,4.5,-3.2,1.4,東の足場,stay,stay,stay,walk,walk,walk,deep,cross,stay,stay,stay,lower,walk,lower,stay,cross,deep,,,,,,2.4,2
+1026,down,B,走るだけで降りる,36,2.6,7,270.0,2.5,3,-0.83,0,東の足場,stay,stay,level,stay,level,stay,cross,cross,cross,cross,stay,cross,lower,stay,cross,cross,cross,0,2.6,36,1.77,3.4,15.8,5
+1027,level,Y,広い（追手が跳べない幅。押して渡る）,36,0,16,90.0,4,4.8,0,0,南の橋,stay,stay,stay,stay,stay,stay,cross,cross,cross,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,22.9,6
+1028,level,Y,広い（追手が跳べない幅。押して渡る）,36,0,20,270.0,4,4.2,0,0,南の橋,stay,stay,stay,stay,stay,stay,cross,cross,cross,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,11.5,6
+1029,far,B,走るだけで降りる,36.01,2.6,7.01,225.0,7.1,2.5,-3.7,0,東の足場,stay,stay,,,,,lower,,lower,lower,,,,,,,lower,30,2,33.35,0,0.97,,
+1030,far,Y,仕掛けを使う（押す）,36.19,7,-2.46,292.5,6.4,0.3,-3.2,0.4,その他,stay,stay,,,,,gadget:swing,,stay,stay,,,,,,,gadget:swing,,,,,,,
+1031,down,X,押さなくても進む（歩ける・登り・仕掛け）,36.27,13.5,-8.65,292.5,3.5,3.3,-6.1,0,空中の梁,walked,walked,walked,walk,no-runup,level,cross,cross,up,up,up,up,no-runup,level,cross,cross,void,0,0.6,42.77,14.4,-13.24,15,5.4
+1032,down,B,走るだけで降りる,36.62,2.6,7.08,247.5,3.8,0.4,-1.21,0,東の足場,stay,stay,stay,stay,up,stay,lower,cross,lower,level,lower,lower,level,lower,cross,cross,lower,0,0.3,37.6,0,0.26,14.8,5.1
+1033,down,X,押さなくても進む（歩ける・登り・仕掛け）,36.65,5.8,4.27,22.5,2.7,6.9,-1.4,2.4,東の足場,walked,cross,cross,cross,cross,walk,cross,cross,cross,cross,cross,cross,cross,lower,cross,cross,cross,0,2.7,40.06,4.4,5.68,5.2,4.5
+1034,down,Y,仕掛けを使う（押す）,36.7,5.8,3,0.0,3.8,5.8,-2.8,4,東の足場,stay,gadget:swing,walk,gadget:swing,lower,gadget:swing,gadget:swing,gadget:swing,gadget:swing,stay,lower,walk,lower,walk,cross,cross,gadget:swing,,,,,,19.5,5.1
+1035,down,Y,押して渡る・降りる,36.7,5.8,4,0.0,2.3,0.5,-2.89,0,東の足場,stay,stay,lower,gadget:swing,lower,gadget:swing,deep,cross,stay,stay,lower,lower,lower,walk,cross,cross,deep,,,,,,3.4,3
+1036,level,X,押さなくても進む（歩ける・登り・仕掛け）,36.74,0,14.69,337.5,1.9,1.8,0,0,南の橋,gadget:ladder,gadget:ladder,gadget:ladder,gadget:ladder,walk,walked,gadget:ladder,cross,cross,cross,cross,cross,cross,cross,cross,cross,gadget:ladder,0,1.9,39.32,0,13.62,4.4,3.6
+1037,down,Y,3 m より深い（押して降りる）,36.77,0,15.85,67.5,2.3,2.1,-3.5,0,南の橋,stay,stay,stay,stay,stay,stay,void,cross,level,stay,stay,stay,stay,stay,cross,cross,void,,,,,,5.1,4.5
+1038,down,Y,3 m より深い（押して降りる）,36.8,7,-1,0.0,3.7,5.5,-4,2.3,その他,stay,stay,lower,stay,walk,stay,cross,cross,stay,stay,lower,stay,lower,stay,cross,cross,cross,,,,,,18.4,5
+1039,crack,X,押さなくても進む（歩ける・登り・仕掛け）,36.92,3.4,-12.38,337.5,0.4,0.7,0,0,東の足場,walked,walked,walked,walked,walked,walked,deep,cross,walked,walked,walked,walked,walked,level,cross,cross,deep,,,,,,1.4,1.4
+1040,drop,B,走るだけで降りる,37,2.15,1.5,270.0,0.3,9.2,-2.15,0.2,東の足場,stay,stay,no-runup,stay,no-runup,no-runup,cross,cross,cross,cross,no-runup,cross,no-runup,no-runup,level,cross,cross,0,0.4,37,0,0.1,2.4,2
+1041,level,G,走るだけで渡る,37,2.15,4.5,90.0,2.5,4.5,0.45,0,東の足場,stay,stay,stay,no-runup,no-runup,no-runup,cross,cross,cross,cross,cross,no-runup,no-runup,no-runup,cross,cross,cross,10,2.6,36.34,2.6,8.04,18,4
+1042,down,X,助走が取れない,37,5.4,5.3,270.0,0.8,3,-3.25,0,東の足場,no-runup,no-runup,no-runup,level,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,level,no-runup,no-runup,no-runup,no-runup,no-runup,,,,,,4.1,3
+1043,drop,X,助走が取れない,37,5.4,6.7,90.0,0.3,4.5,-2.8,0,東の足場,no-runup,no-runup,stay,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,,,,,,2.4,2
+1044,level,Y,押して渡る・降りる,37,2.6,7,270.0,2.5,3,-0.45,1.6,東の足場,stay,stay,up,stay,level,stay,lower,lower,stay,stay,level,cross,level,lower,cross,cross,cross,,,,,,15.8,5
+1045,down,Y,3 m より深い（押して降りる）,37,2.6,11.5,90.0,2.8,5.7,-6.1,0.4,南の橋,stay,stay,stay,stay,stay,stay,cross,lower,stay,stay,lower,stay,lower,stay,lower,lower,lower,,,,,,4.8,4
+1046,drop,X,押さなくても進む（歩ける・登り・仕掛け）,37,0,14,90.0,0.3,5.7,-3.5,0,南の橋,walked,walked,walked,walked,walked,walked,level,level,level,level,level,lower,level,cross,level,level,level,10,1,36.7,0,15.47,2.4,2
+1047,far,Y,遠い（押せば届く）,37,0,20,270.0,6,3.6,0,0,南の橋,stay,stay,,,,,level,,level,stay,,,,,,,level,,,,,,,
+1048,down,X,押さなくても進む（歩ける・登り・仕掛け）,37.13,0,-25.13,315.0,3,0.3,-0.88,0,北の梁,walked,walked,walked,walked,walked,walked,lower,cross,lower,lower,level,lower,level,lower,cross,cross,cross,-10,4,42.77,-3.5,-32.63,4,3
+1049,drop,X,押さなくても進む（歩ける・登り・仕掛け）,37.19,2.15,4.46,67.5,0.3,2.1,-2.15,0,東の足場,up,up,up,no-runup,no-runup,no-runup,up,up,up,level,level,no-runup,no-runup,no-runup,level,cross,up,0,0.4,36,0,12.82,2.6,2.2
+1050,level,X,押さなくても進む（歩ける・登り・仕掛け）,37.23,7.4,-13.45,67.5,1,3.2,0,3,その他,walked,walked,walked,walked,walk,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,deep,0,1,37.99,7.4,-11.61,2.4,2.2
+1051,down,Y,3 m より深い（押して降りる）,37.29,0,20.46,337.5,1.3,0.9,-3.5,0.3,南の橋,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,level,cross,void,,,,,,4.4,2.8
+1052,down,X,押さなくても進む（歩ける・登り・仕掛け）,37.38,0,13.92,67.5,4.4,0.8,-3.5,0,南の橋,walked,walked,walked,walked,walk,walked,level,level,cross,cross,cross,walked,level,walked,level,level,level,0,3.1,39.22,-3.5,18.35,5.5,5.4
+1053,far,G,走るだけで渡る,37.6,7.4,-13,180.0,6.6,0.5,0,0,その他,stay,stay,,,,,cross,,level,level,,,,,,,cross,10,2.2,34.46,7.4,-13.59,,
+1054,down,B,走るだけで降りる,37.6,7.4,-12,180.0,0.6,1.2,-4,2.3,その他,stay,stay,up,stay,level,stay,level,lower,level,level,level,stay,level,stay,stay,lower,level,0,2.8,29.4,7.4,-16.85,3.2,2
+1055,down,Y,押して渡る・降りる,37.62,2.6,7.08,247.5,3.8,0.4,-0.83,0,東の足場,stay,stay,stay,stay,up,stay,cross,cross,stay,stay,stay,stay,level,stay,lower,lower,lower,,,,,,13.8,5.4
+1056,far,X,押さなくても進む（歩ける・登り・仕掛け）,37.63,7.4,-10.15,202.5,7.2,0.5,0,0.4,その他,up,level,,,,,lower,,level,level,,,,,,,cross,0,2.9,29.37,7.4,-16.49,,
+1057,far,Y,遠い（押せば届く）,38,0,-25.2,270.0,6.8,2.8,-3.5,2.4,北の梁,stay,stay,,,,,lower,,stay,stay,,,,,,,cross,,,,,,,
+1058,drop,Y,3 m より深い（押して降りる）,38,3.4,-13,0.0,0.3,5.4,-3.4,5.1,東の足場,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,stay,cross,cross,,,,,,2.4,2
+1059,drop,B,走るだけで降りる,38,2.53,1.5,270.0,0.2,9.3,-2.53,0.2,東の足場,stay,stay,no-runup,walk,no-runup,no-runup,cross,cross,cross,cross,no-runup,cross,no-runup,no-runup,stay,cross,cross,0,0.3,38,0,0.2,2.4,2
+1060,level,Y,押して渡る・降りる,38,2.53,4.5,90.0,2.5,4.5,0.07,0,東の足場,stay,stay,walk,no-runup,no-runup,no-runup,lower,lower,stay,stay,walk,no-runup,no-runup,no-runup,cross,cross,lower,,,,,,16.4,4
+1061,down,X,助走が取れない,38,4.6,5.3,270.0,0.8,3,-2.07,0.7,東の足場,no-runup,no-runup,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,no-runup,no-runup,no-runup,no-runup,,,,,,5.5,3
+1062,drop,X,助走が取れない,38,4.6,6.7,90.0,0.3,4.5,-2,6.6,東の足場,no-runup,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,,,,,,2.4,2
+1063,level,O,届かない,38,2.6,7,270.0,2.5,3,-0.07,0.6,東の足場,stay,stay,up,stay,level,stay,stay,stay,stay,stay,cross,up,cross,stay,stay,stay,stay,,,,,,15.8,5
+1064,level,X,押さなくても進む（歩ける・登り・仕掛け）,38.13,0,-25.13,315.0,2.2,0.3,-0.58,0,北の梁,walked,walked,walked,walked,walked,walked,level,level,level,level,level,lower,walked,lower,cross,level,level,30,0.6,39.61,0,-25.57,3.2,3
+1065,drop,X,押さなくても進む（歩ける・登り・仕掛け）,38.19,2.53,4.46,67.5,0.3,4.9,-2.53,0,東の足場,up,up,up,no-runup,no-runup,no-runup,up,up,up,up,up,no-runup,no-runup,no-runup,up,up,up,0,2.4,40.9,4.4,9.83,2.6,2.2
+1066,drop,B,走るだけで降りる,38.5,2.6,10,0.0,0.3,1.4,-2.6,5.9,東の足場,stay,stay,stay,stay,stay,level,up,cross,up,up,up,up,cross,cross,stay,cross,up,0,0.4,39.55,0,10,1.4,1
+1067,down,Y,3 m より深い（押して降りる）,38.57,11.4,-18.61,67.5,5.7,1.1,-4,0,その他,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,level,stay,cross,cross,void,,,,,,17.1,6.7
+1068,down,X,押さなくても進む（歩ける・登り・仕掛け）,38.62,7.4,-14.92,247.5,1.7,0.7,-4,0,その他,walk,walk,level,walk,walked,walk,gadget:hold,cross,level,level,level,level,level,level,level,cross,gadget:hold,10,0.6,29.89,7.4,-16.8,4.2,3.6
+1069,level,X,助走が取れない,38.82,-2.92,-31.28,202.5,1.9,7.7,-0.58,0.1,下の通路,no-runup,no-runup,no-runup,cross,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,cross,no-runup,no-runup,no-runup,,,,,,5,3.5
+1070,far,X,助走が取れない,38.82,-2.33,-30.08,202.5,5.1,4.5,-1.17,0,下の通路,no-runup,no-runup,,,,,no-runup,,no-runup,no-runup,,,,,,,no-runup,,,,,,,
+1071,far,X,助走が取れない,38.82,-1.75,-29.08,202.5,7.7,1.9,-1.75,0,下の通路,no-runup,no-runup,,,,,no-runup,,no-runup,no-runup,,,,,,,no-runup,,,,,,,
+1072,level,X,押さなくても進む（歩ける・登り・仕掛け）,38.82,0,-14.92,157.5,2.5,0.4,0,0,東の足場,walked,walked,walked,walked,stay,walked,level,cross,level,level,level,level,stay,level,cross,cross,level,20,3.2,34.74,0,-13.94,,
+1073,down,X,助走が取れない,38.86,-2.33,-30.14,225.0,2.7,5.5,-1.17,0,下の通路,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,,,,,,6,4.2
+1074,down,X,助走が取れない,38.86,-1.75,-29.14,225.0,4.1,5.5,-1.75,0,下の通路,no-runup,no-runup,no-runup,no-runup,no-runup,walked,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,no-runup,lower,no-runup,no-runup,no-runup,,,,,,8,5.7
+1075,far,X,助走が取れない,38.86,-0.88,-27.34,225.0,6.6,3,-2.63,0,北の梁,no-runup,no-runup,,,,,no-runup,,no-runup,no-runup,,,,,,,no-runup,,,,,,,
+1076,far,X,助走が取れない,38.86,-0.29,-26.14,225.0,8.3,1.3,-3.21,0,北の梁,no-runup,no-runup,,,,,no-runup,,no-runup,no-runup,,,,,,,no-runup,,,,,,,
+1077,crack,X,押さなくても進む（歩ける・登り・仕掛け）,38.92,7.4,-10.62,22.5,0.4,0.4,0,1.2,その他,walked,walked,walked,walked,walked,walked,gadget:swing,cross,walked,walked,walked,walked,walked,walked,cross,cross,gadget:swing,,,,,,1.4,1.4
+1078,down,Y,仕掛けを使う（押す）,39,7.4,-9.5,90.0,0.8,0.4,-3.6,1.5,その他,stay,stay,stay,stay,stay,stay,gadget:swing,cross,stay,stay,stay,stay,stay,stay,stay,cross,gadget:swing,-10,1.3,39.34,7.4,-9.98,,
+1079,down,B,走るだけで降りる,39,4.4,5.3,270.0,0.8,3,-1.49,6.4,東の足場,stay,stay,stay,walk,lower,gadget:swing,lower,cross,cross,cross,cross,cross,cross,gadget:swing,cross,cross,deep,0,0.9,39,2.91,3.4,7.3,3
+1080,level,G,走るだけで渡る,39.19,2.91,1.54,292.5,3.5,2.4,0.09,0,東の足場,stay,cross,no-runup,stay,no-runup,stay,cross,cross,cross,cross,no-runup,cross,no-runup,level,cross,cross,cross,0,3.4,40.83,3,-2.36,16.4,5.4
+1081,level,X,押さなくても進む（歩ける・登り・仕掛け）,39.27,4.4,6.65,67.5,3.3,4.6,0,0,東の足場,walked,cross,cross,cross,walked,cross,cross,cross,cross,cross,cross,cross,cross,level,cross,cross,cross,0,3.3,40.91,4.4,10.62,6.4,5.4
+1082,level,X,助走が取れない,39.5,2.91,2,0.0,1,7.5,0.09,3.5,東の足場,no-runup,no-runup,stay,stay,stay,cross,no-runup,no-runup,no-runup,no-runup,cross,cross,cross,cross,no-runup,no-runup,no-runup,,,,,,16.3,2
+1083,down,X,押さなくても進む（歩ける・登り・仕掛け）,39.62,0,13.92,112.5,4.4,2.1,-3.5,0,東の足場,walked,walked,walked,walked,walked,stay,lower,lower,cross,cross,level,lower,level,stay,lower,lower,level,0,3.1,37.56,-3.5,18.91,6.8,6.3
+1084,level,X,押さなくても進む（歩ける・登り・仕掛け）,39.74,7.4,-13.69,22.5,0.8,0.9,0,1,その他,walked,walked,walked,walked,walked,walked,deep,cross,cross,cross,cross,cross,cross,level,cross,cross,deep,0,0.8,40.94,7.4,-13.19,2.4,2.2
+1085,down,B,走るだけで降りる,40,4.4,5.3,270.0,4.9,0.7,-2.6,0,東の足場,stay,stay,lower,walk,lower,gadget:swing,cross,cross,lower,lower,lower,up,lower,lower,cross,cross,deep,0,0.4,41.85,0,-4.98,,
+1086,far,O,届かない,40.01,14.4,-7.01,135.0,7.1,0.6,-2.4,0,塔,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+1087,far,X,押さなくても進む（歩ける・登り・仕掛け）,40.08,14.4,-10.62,157.5,5.7,0.5,-1.3,0,塔,walked,walked,,,,,lower,,lower,lower,,,,,,,cross,0,3.5,31.63,12,-5.6,,
+1088,level,X,押さなくても進む（歩ける・登り・仕掛け）,40.08,14.4,-9.62,157.5,2.4,0.3,-0.5,1,塔,walked,lower,walked,walked,stay,walked,lower,cross,level,level,walked,level,stay,level,cross,cross,void,-30,0.8,39.54,14.3,-7.86,4.2,3.6
+1089,down,X,押さなくても進む（歩ける・登り・仕掛け）,40.08,14.4,-6.62,157.5,5.5,4.1,-2.4,0,塔,walked,walked,gadget:zip,stay,walked,stay,cross,cross,lower,lower,lower,stay,level,stay,cross,cross,cross,-10,4.3,27.94,12,-6.2,20.3,7.6
+1090,drop,X,押さなくても進む（歩ける・登り・仕掛け）,40.34,4.4,5.31,202.5,0.2,1.3,-4.4,0,東の足場,up,up,gadget:swing,gadget:swing,gadget:swing,walk,up,level,gadget:swing,up,lower,up,lower,walk,level,level,up,0,0.9,35.96,5.8,5.15,1.8,1.4
+1091,drop,B,走るだけで降りる,40.5,3,0,180.0,0.5,0.8,-1.2,1.6,東の足場,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,level,level,stay,cross,cross,0,0.6,39.55,1.8,0,,
+1092,drop,B,走るだけで降りる,40.5,3,1,180.0,0.3,8.2,-3,10.6,東の足場,stay,stay,stay,stay,stay,stay,cross,cross,cross,cross,lower,cross,lower,level,stay,cross,cross,0,0.4,39.1,0,1,2.4,2
+1093,drop,B,走るだけで降りる,40.5,4.4,12,180.0,0.3,6.2,-4.4,5.8,東の足場,stay,stay,lower,stay,lower,gadget:ladder,cross,cross,lower,lower,lower,stay,lower,gadget:ladder,stay,cross,void,10,2.7,36.86,2.6,11.32,2.4,2
+1094,crack,X,押さなくても進む（歩ける・登り・仕掛け）,40.54,4.4,6.81,202.5,0.3,1.9,0,1.2,東の足場,walked,walked,up,gadget:swing,up,lower,up,cross,cross,cross,cross,cross,cross,lower,cross,cross,up,-10,0.7,39.22,4.4,6.55,2.4,2.2
+1095,far,X,押さなくても進む（歩ける・登り・仕掛け）,41.18,0,-18.92,22.5,5.1,0.5,0,4,東の足場,walked,walked,,,,,level,,level,level,,,,,,,cross,-20,0.9,43.38,0,-13.77,,
+1096,level,X,押さなくても進む（歩ける・登り・仕掛け）,41.38,14.4,-11.92,292.5,1.7,0.7,0,0,塔,void,level,level,level,level,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,10,1.1,42.44,14.4,-13.55,3.8,3.6
+1097,far,O,届かない,41.62,14.4,-11.92,247.5,7.4,2.2,-3,1.4,塔,stay,stay,,,,,void,,stay,stay,,,,,,,cross,,,,,,,
+1098,far,Y,遠い（押せば届く）,42.01,14.4,-13.99,225.0,6.6,3,-3,2.2,その他,stay,stay,,,,,cross,,stay,stay,,,,,,,cross,,,,,,,
+1099,far,O,届かない,42.01,4.4,13.99,135.0,8.5,1.1,-4.4,2,東の足場,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+1100,level,X,押さなくても進む（歩ける・登り・仕掛け）,42.08,14.4,-12.62,157.5,1.7,0.5,0,0.4,塔,walked,walked,walked,walked,walked,walked,void,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,-10,1.1,40.57,14.4,-11.64,2.8,2.8
+1101,far,X,押さなくても進む（歩ける・登り・仕掛け）,43.62,0,-13.92,247.5,6.4,3.2,0,0,東の足場,walked,walked,,,,,level,,level,level,,,,,,,level,-20,3.5,40.61,0,-17.16,,
+1102,level,G,走るだけで渡る,44.4,0,-15,180.0,3.2,2.4,0,5.5,東の足場,stay,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,level,cross,cross,cross,0,3.3,40.1,0,-15,7.2,5
+1103,far,G,走るだけで渡る,44.43,0,-15.57,225.0,4.6,2.9,0,2.5,東の足場,stay,stay,,,,,cross,,level,level,,,,,,,cross,-20,3.7,40.55,0,-17.27,,
+1104,far,O,届かない,45.92,3,-1.62,22.5,7.4,2.2,-4,0,東の足場,stay,stay,,,,,deep,,stay,stay,,,,,,,lower,,,,,,,
+1105,down,B,走るだけで降りる,45.92,3,-0.62,22.5,4.8,4.8,-4,1.4,東の足場,stay,stay,stay,stay,stay,stay,level,deep,level,level,level,level,level,stay,cross,deep,lower,30,1.8,47.5,3,1.52,8.1,6.7
+1106,down,Y,3 m より深い（押して降りる）,45.92,4.4,6.62,337.5,6.4,3.2,-5.4,0,東の足場,stay,stay,stay,stay,stay,stay,lower,level,stay,stay,stay,lower,stay,lower,cross,cross,lower,,,,,,11.4,8.5
+1107,far,Y,遠い（押せば届く）,45.92,4.4,7.62,337.5,9,0.6,-5.4,0,東の足場,stay,stay,,,,,lower,,stay,stay,,,,,,,cross,,,,,,,
+1108,down,B,走るだけで降りる,45.99,4.4,5.01,315.0,1.9,3.4,-5.4,4,東の足場,stay,stay,stay,stay,stay,lower,void,cross,lower,lower,lower,lower,lower,lower,cross,cross,void,-10,2.6,47.67,3,2.52,5.6,4.2
+1109,far,O,届かない,45.99,4.4,10.01,315.0,8.3,1.3,-5.4,0,東の足場,stay,stay,,,,,deep,,stay,stay,,,,,,,cross,,,,,,,
+1110,level,X,押さなくても進む（歩ける・登り・仕掛け）,46.58,3,0.98,247.5,1.6,3.7,0,1.3,東の足場,walked,cross,cross,walked,walked,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.6,45.59,3,-1.42,3.4,2.8
+1111,drop,B,走るだけで降りる,46.62,3,2.92,112.5,0.4,0.4,-3.33,0,東の足場,stay,stay,walked,stay,stay,walked,up,cross,lower,lower,lower,stay,lower,walked,level,level,up,10,1.1,45.72,0,4.3,,
+1112,drop,Y,3 m より深い（押して降りる）,46.99,3,2.99,45.0,0.5,1.2,-4,0,東の足場,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,stay,stay,level,cross,void,,,,,,2.6,2.2
+1113,drop,Y,3 m より深い（押して降りる）,47,3,3,90.0,0.2,1,-3.67,0,東の足場,stay,stay,stay,stay,stay,stay,void,cross,stay,stay,stay,stay,cross,stay,stay,level,void,,,,,,2.4,2
+1114,level,Y,広い（追手が跳べない幅。押して渡る）,48,3,2,0.0,3.5,6.1,0.6,1,東の足場,stay,stay,stay,stay,stay,stay,cross,cross,stay,stay,stay,stay,stay,stay,cross,cross,cross,,,,,,35.3,5
+1115,level,G,走るだけで渡る,51.5,3.6,2,180.0,3.5,6.1,-0.6,1.8,その他,stay,cross,stay,stay,stay,stay,cross,cross,cross,cross,cross,cross,stay,stay,cross,cross,cross,0,3.6,47,3,2,25.2,5
+1116,far,O,届かない,51.51,3.6,2.51,225.0,7.8,1.3,-0.6,0,その他,stay,stay,,,,,void,,stay,stay,,,,,,,cross,,,,,,,
+1117,down,B,走るだけで降りる,51.52,3.6,1.61,157.5,6,2,-3.6,0.6,その他,stay,stay,lower,stay,lower,stay,void,cross,lower,lower,lower,stay,lower,stay,lower,void,cross,0,1.5,42.73,0,3.52,8.5,7.6
+1118,far,B,走るだけで降りる,51.54,3.6,1.81,202.5,6,3.6,-0.6,1.6,その他,stay,stay,,,,,void,,lower,lower,,,,,,,cross,0,1.4,44.99,3,0.39,,
+1119,far,O,届かない,51.72,3.6,0.72,225.0,8.1,0.9,-3.6,0.8,その他,stay,stay,,,,,void,,stay,stay,,,,,,,cross,,,,,,,
+1120,far,X,押さなくても進む（歩ける・登り・仕掛け）,52.28,3.6,0.72,315.0,7.6,0.4,-1.1,0,その他,up,up,,,,,cross,,level,level,,,,,,,cross,-30,0.6,59.78,3.6,-1.16,,
+1121,far,X,押さなくても進む（歩ける・登り・仕掛け）,53.28,3.6,0.72,315.0,5.9,0.3,-1.8,0,その他,up,up,,,,,cross,,level,level,,,,,,,cross,-30,0.6,59.78,3.6,-1.16,,
+1122,down,X,押さなくても進む（歩ける・登り・仕掛け）,54.28,3.6,0.72,315.0,4.9,0.4,-2.15,1,その他,up,up,walked,up,level,walk,cross,cross,cross,lower,lower,level,level,level,cross,cross,level,0,4.1,58.2,0.75,-1.6,7.8,5.7
+1123,far,X,押さなくても進む（歩ける・登り・仕掛け）,55.11,3.6,0.72,292.5,7.3,0.3,-0.4,1,その他,walked,walked,,,,,lower,,level,level,,,,,,,cross,-10,0.8,59.75,3.6,-1.42,,
+1124,down,X,押さなくても進む（歩ける・登り・仕掛け）,56.28,3.6,0.72,315.0,4,0.4,-2.5,0,その他,up,level,level,up,level,walk,level,level,level,level,level,level,level,level,level,level,level,20,3.5,60.3,3.6,-1.12,5.1,4.2
+1125,up,X,押さなくても進む（歩ける・登り・仕掛け）,56.78,-1,1.22,315.0,1.9,0.4,1.05,0,その他,walked,walked,walked,walked,walked,walked,cross,cross,walked,walked,level,walked,level,up,up,cross,cross,,,,,,3.2,2.7
+1126,down,X,押さなくても進む（歩ける・登り・仕掛け）,57.11,3.6,0.72,292.5,2.3,0.3,-2.85,0,その他,walk,walk,level,level,level,stay,level,cross,level,level,level,level,level,stay,lower,lower,level,20,3.5,60.09,3.6,-2.42,3.8,3.2
+1127,far,X,押さなくても進む（歩ける・登り・仕掛け）,57.45,0.4,-0.77,157.5,5.2,4.4,-1.4,0,その他,walked,walked,,,,,cross,,up,lower,,,,,,,cross,-10,3.7,53.63,-1,1.71,,
+1128,down,X,助走が取れない,57.45,-0.3,0.43,157.5,2.1,7.5,-0.7,0,その他,no-runup,no-runup,cross,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,walk,no-runup,no-runup,no-runup,no-runup,,,,,,4.2,3.5
+1129,down,B,走るだけで降りる,58,3.6,0.7,270.0,4.7,0.3,-1.45,1,その他,stay,stay,walk,stay,level,stay,level,lower,level,level,level,stay,level,stay,lower,cross,level,30,2.8,60,3.6,-2.56,6.4,6
+1130,down,X,押さなくても進む（歩ける・登り・仕掛け）,58.89,3.6,0.72,247.5,2.3,0.3,-2.85,0,その他,walked,walked,stay,stay,level,stay,void,cross,level,stay,level,stay,level,level,lower,lower,void,,,,,,3.6,3.2
+1131,level,X,押さなくても進む（歩ける・登り・仕掛け）,59.08,3.55,-7.18,292.5,1.2,1.6,0.05,1.8,その他,walked,walked,walked,walked,walked,walked,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,up,0,1.1,59.83,3.6,-8.97,3,2.2
+1132,drop,X,押さなくても進む（歩ける・登り・仕掛け）,59.35,3.6,0.73,202.5,0.5,0.8,-3.9,0,その他,walked,walked,walked,lower,walked,lower,void,level,level,level,level,level,walked,lower,level,level,void,0,3.6,47.09,3,1.31,1.8,1.3
+1133,down,X,助走が取れない,59.37,-0.3,0.35,22.5,2.3,0.5,-0.7,0,その他,no-runup,no-runup,no-runup,walked,no-runup,walk,no-runup,no-runup,no-runup,no-runup,no-runup,cross,no-runup,walk,no-runup,no-runup,no-runup,,,,,,3.2,2.7
+1134,crack,X,押さなくても進む（歩ける・登り・仕掛け）,59.37,-0.65,1.15,22.5,0.5,2.3,-0.35,0,その他,walked,walked,no-runup,walked,no-runup,walked,cross,cross,cross,cross,no-runup,walked,no-runup,cross,cross,cross,cross,-20,1.2,61.26,-1,1.23,2.2,2.2
+1135,drop,B,走るだけで降りる,59.5,3.6,-5,180.0,0.3,1.8,-1.1,1.6,その他,stay,stay,walked,walked,walked,up,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,0.4,58.25,2.5,-5,2.4,2
+1136,drop,B,走るだけで降りる,59.5,3.6,-4,180.0,0.3,1.5,-1.45,2.3,その他,stay,stay,walked,walked,walked,up,void,cross,cross,cross,cross,cross,cross,cross,level,cross,void,0,0.4,58.65,2.15,-4,2.6,2.2
+1137,level,X,押さなくても進む（歩ける・登り・仕掛け）,59.51,3.6,-5.49,225.0,1.6,0.8,-0.05,0,その他,walked,walked,walked,walked,walked,walked,cross,cross,cross,cross,cross,cross,cross,lower,void,cross,level,-30,1,57.9,3.2,-6.07,2.8,2.8
+1138,level,X,押さなくても進む（歩ける・登り・仕掛け）,59.52,3.6,-5.61,202.5,0.9,0.8,-0.4,1.1,その他,walked,walked,walked,walked,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,0.9,58.28,3.2,-6.13,2.2,2.2
+1139,drop,X,押さなくても進む（歩ける・登り・仕掛け）,59.52,3.6,-2.61,202.5,0.3,0.8,-2.15,2,その他,walked,walked,walked,walked,walked,level,lower,cross,cross,level,level,cross,level,lower,level,level,void,0,0.3,58.88,1.45,-2.88,1.8,1.4
+1140,down,X,押さなくても進む（歩ける・登り・仕掛け）,59.52,3.6,-1.61,202.5,1.2,0.8,-2.5,2.3,その他,walked,walked,walk,walked,walked,level,lower,cross,cross,cross,cross,cross,level,level,level,cross,void,0,1.2,58.05,1.1,-2.22,2.6,2.2
+1141,drop,X,押さなくても進む（歩ける・登り・仕掛け）,59.52,3.6,-0.61,202.5,0.4,0.8,-3.2,1.9,その他,walk,walk,walk,walked,walked,level,void,cross,walk,walk,level,level,level,level,level,level,void,,,,,,1.8,1.4
+1142,down,X,押さなくても進む（歩ける・登り・仕掛け）,59.52,3.6,0.39,202.5,1.3,0.8,-3.55,1.7,その他,walk,walk,walk,walked,walked,level,void,cross,level,level,level,level,level,level,level,cross,void,-20,0.9,57.86,3.2,-6.06,2.6,2.2
+1143,drop,X,押さなくても進む（歩ける・登り・仕掛け）,59.54,3.6,-5.81,157.5,0.5,0.8,-0.75,2.3,その他,walked,walked,level,up,walked,up,cross,cross,cross,cross,cross,cross,cross,level,level,cross,cross,0,0.5,58.71,2.85,-5.47,1.8,1.4
+1144,drop,X,押さなくても進む（歩ける・登り・仕掛け）,59.54,3.6,-3.81,157.5,0.4,0.7,-1.8,1.3,その他,walked,walked,level,up,walked,up,deep,cross,cross,cross,cross,cross,cross,level,level,cross,void,0,0.4,58.8,1.8,-3.51,1.8,1.4
+1145,drop,X,押さなくても進む（歩ける・登り・仕掛け）,59.54,3.6,-1.81,157.5,0.2,0.8,-2.85,1.2,その他,walked,walked,level,level,walked,level,level,cross,level,level,cross,level,cross,level,level,level,level,-20,3.7,56.38,3.6,1.14,1.4,1
+1146,level,X,押さなくても進む（歩ける・登り・仕掛け）,59.54,3.6,0.19,157.5,1.4,7.3,0,3.2,その他,walked,cross,cross,walked,walk,walked,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,cross,0,1.4,57.33,3.6,1.11,4,3.2
+1147,up,X,押さなくても進む（歩ける・登り・仕掛け）,60.22,-1,1.22,225.0,1.9,0.4,1.05,0,その他,walked,walked,cross,walked,walked,walked,cross,cross,level,level,cross,level,walked,level,up,cross,cross,-30,0.6,58.51,-0.65,0.99,3.2,2.7
