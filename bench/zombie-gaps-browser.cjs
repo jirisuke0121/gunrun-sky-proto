@@ -6,7 +6,8 @@
 //    届かない所で立ち止まった追手まで「着いた」と数えていた）。横は 2 m 以内（12/24：2.5 m だと、坂の上 (-19, 7.3, 1.5) に立っただけの追手を
 //    「跳ばずに着いた」と数える回が 30 回に 1 回あった）
 //    あとから地形が変わって隙間でなくなった所は、変える前の地図（?c1Bridge=0・?roofs=0）でも同じ隙間を跳ばせる＝跳びの確かめを減らさない
-// 3) ページのエラーなし
+// 3) 屋根（切妻・寄棟の段）の経路の点が、床の無い高さに浮いていない（12/25：着地の決まりを緩めたら、点 47 個が横へ 0.2 m ずれて浮いた。追手は来るので 2 では気づけない）
+// 4) ページのエラーなし
 const { open } = require('../tools/temple/harness.cjs');
 const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? 'ok   ' : 'FAIL ') + label + (detail ? '  ' + detail : '')); if (!ok) fail.push(label); };
 // [名前, 追手, 人, 地図（URL）, 歩いて渡れる]
@@ -46,7 +47,10 @@ const chase = ([zp, me]) => {
   for (const map of [...new Set(SPOTS.map(s => s[3] || ''))].sort()) for (const [tag, query] of [['前', '&zombieGaps=0'], ['既定', '']]) {
     // 追手 1 体で測る：居座り・戻り・小さい輪の先回り（camp-rush.js）が追手を足さないように、3 つとも止める
     const a = await open({ page: 'index.html', port: port++, query: '&autoDodge=0&campRush=0&returnRush=0&loopRush=0' + map + query });
-    if (!map) res[tag].info = await a.page.evaluate(() => ({ ...SKY_ZOMBIE_GAPS, gapEdges: __game.NAV.E.filter(e => e.gap).length }));
+    if (!map) res[tag].info = await a.page.evaluate(() => ({ ...SKY_ZOMBIE_GAPS, gapEdges: __game.NAV.E.filter(e => e.gap).length,
+      // 屋根の段の上にある点で、点の高さに床が無い物（＝宙に浮いた点）
+      floating: __game.NAV.nodes.filter(n => { const b = __skyInternals.near(n.x, n.z, n.x, n.z).filter(b => !b.off && n.x >= b.minX && n.x <= b.maxX && n.z >= b.minZ && n.z <= b.maxZ);
+        return b.some(b => b.roofTown && Math.abs(b.maxY - n.y) < .6) && !b.some(b => Math.abs(b.maxY - n.y) < .12); }).length }));
     for (const [i, s] of SPOTS.entries()) if ((s[3] || '') === map) {
       // イージー・ノーマルの追手は、下に地面のある隙間でときどき（ノーマル 12%）わざと届かず落ちる（zombie-routing.js の LEAP_LOAD）。
       // 道があるかを見る検査なので、その回だけはやり直す
@@ -57,6 +61,7 @@ const chase = ([zp, me]) => {
   const b = res['前'].info, d = res['既定'].info;
   check(!b.on && b.gapEdges === 0, '?zombieGaps=0 は前の網（隙間の辺 0）', JSON.stringify(b));
   check(d.on && d.added >= d.pairs * .9 && d.gapEdges === d.added, '既定：洗い出した組の 9 割以上が網の辺になる', JSON.stringify(d));
+  check(d.floating === 0, '屋根の点が、段の上に浮いていない', `${d.floating} 点`);
   // 渡り板の合格の線は、同じ路地を跳んで渡ったときの秒数 ＋ 1 秒（回り道は 17〜22 秒）
   const walkLimit = (res['既定'].spots[0].arrive ?? -1) + 1;
   SPOTS.forEach((s, i) => {
