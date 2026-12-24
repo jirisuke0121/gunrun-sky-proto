@@ -18,7 +18,7 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
   check(offInfo.mode === 'off' && defInfo.mode === 'dress' && !defInfo.built && defInfo.dressed === 8, '既定は着せ替えだけ（広場の 8 個）', `着せ替えた箱 ${defInfo.dressed}`);
   check(!defInfo.wallLadder && defInfo.ladders === 6 && defInfo.eastBox === 0, '既定（12/07 から）：地面から高い屋根へ直行するはしご 4 本と、東の台の上の箱を外してある', `はしご ${defInfo.ladders} 本・箱 ${defInfo.eastBox}`);
 
-  // 決め技は既定のまま（入）で通す。12/24 夜は、着地してすぐ横へ向き直って押すと前の向きのまま先の台まで跳び、張り出し ③ → 家 #67 の屋根が通れなかった（12/25 に直した。docs/GAP_TRICK_2026-12-24.md の 22 章）
+  // 決め技は既定のまま（入）で通す。12/24 夜は、着地してすぐ横へ向き直って押すと前の向きのまま先の台まで跳び、張り出し ③ → 家 #67 の屋根が通れなかった（12/25 に直した。docs/GAP_TRICK_2026-12-24.md の 23 章）
   const { page, errors, close } = await open({ page: 'index.html', port: 8883, query: '&street=1&roofs=0' });
   const setup = await page.evaluate(() => {
     const g = __game, s = __skyInternals, L = window.SKY_STREET_LINE, N = g.NAV.nodes, E = g.NAV.E;

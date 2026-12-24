@@ -64,7 +64,7 @@
     // 追手・出現・出来事
     'firstGift',   // 12/23 最初の 1 回でスキルを 1 つ渡す（first-gift.js、docs/FIRST_THREE_2026-12-23.md）
     'gapTurn', 'gapEarly',  // 12/24 決め技の向きの許し・早めの押しの持ち越し（flow-vault.js、設計書 21 章）
-    'gapWish',  // 12/25 決め技は、曲がる前の向きへ飛ばず、倒している方へ（flow-vault.js、設計書 22 章）
+    'gapWish',  // 12/25 決め技は、曲がる前の向きへ飛ばず、倒している方へ（flow-vault.js、設計書 23 章）
     'gapAuto',   // 12/24 走るだけの跳び（gap-auto.js、docs/GAP_LEAP_2026-12-24.md）
     'gapTrick',  // 12/24 跳び移りの決め技（gap-trick.js、docs/GAP_TRICK_2026-12-24.md）
     'vault',  // 12/24 乗り越えの技の試作（タイミングよく押すと跳び箱・飛び込み前転・前宙。flow-vault.js、docs/FLOW_VAULT_2026-12-24.md）
