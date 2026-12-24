@@ -19,7 +19,7 @@
   const scene = make('div', { className: 'home-scene' });
   scene.setAttribute('aria-hidden', 'true');
   // 12/20：寺のホームは 12/13 から通らない（寺のページを直接開いたときだけ）ので、専用の絵（160 KB、pool/assets/lobby/）をやめ、マップ一覧の寺の止め絵を使う。
-  scene.style.backgroundImage = temple ? `url('./assets/lobby/post/temple.webp?v=20261219b')` : canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp')`;
+  scene.style.backgroundImage = temple ? `url('./assets/lobby/post/temple.webp?v=20261219b')` : canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp?v=20261224')`;
 
   // Top right: Ranking and Settings only.
   const top = make('header', { className: 'home-top' });
