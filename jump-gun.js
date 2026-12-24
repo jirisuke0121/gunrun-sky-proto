@@ -140,14 +140,20 @@ export function createJumpGun(game) {
       }
       if (n || !moving) { if (ix || iz) [vx, vz] = push(vx, vz, ix, iz, cap, dt); vy = Math.max(vy - U.gravity * dt, -40); }
       y += vy * dt;
-      for (const b of boxes) if (over(b, r)) { if (vy < 0) return boxes.some(o => o.maxY > bottom && over(o, r - lip)); y = b.minY - h - e; vy = 0; }
+      const down = vy < 0; let floor = false; for (const b of boxes) if (over(b, r)) { if (down) { y = b.maxY + e; floor = true; } else { y = b.minY - h - e; vy = 0; } }
       const tx = vx * dt, tz = vz * dt; let hx = null, hz = null;
       if (tx) { x += tx; for (const b of boxes) if (over(b, r)) { x = tx > 0 ? b.minX - r - e : b.maxX + r + e; hx = b; } }
       if (tz) { q += tz; for (const b of boxes) if (over(b, r)) { q = tz > 0 ? b.minZ - r - e : b.maxZ + r + e; hz = b; } }
-      if (!hx && !hz) continue;
-      const side = hz && !hx && Math.abs(tz) > Math.abs(tx) * 1.5, front = hx && !hz && Math.abs(tx) > Math.abs(tz) * 1.5, sx = front ? Math.sign(tx) * .08 : 0, sz = side ? Math.sign(tz) * .08 : 0;
-      if (side || front) for (const o of [.05, -.05, .1, -.1, .16, -.16]) { const nx = x + (side ? o : 0), nz = q + (front ? o : 0); if (free(nx, nz) && free(nx + sx, nz + sz)) { x = nx; q = nz; hx = hz = null; break; } }
-      if (hx) vx = 0; if (hz) vz = 0;
+      if (hx || hz) {
+        const side = hz && !hx && Math.abs(tz) > Math.abs(tx) * 1.5, front = hx && !hz && Math.abs(tx) > Math.abs(tz) * 1.5, sx = front ? Math.sign(tx) * .08 : 0, sz = side ? Math.sign(tz) * .08 : 0;
+        if (side || front) for (const o of [.05, -.05, .1, -.1, .16, -.16]) { const nx = x + (side ? o : 0), nz = q + (front ? o : 0); if (free(nx, nz) && free(nx + sx, nz + sz)) { x = nx; q = nz; hx = hz = null; break; } }
+        if (hx) vx = 0; if (hz) vz = 0;
+      }
+      if (!floor) continue;
+      // 着いた。ただし、着いた歩で隣の高い段に当たると、角よけで床から外れることがある（階段の横の端など）：そのときは、そこからまた落ちる。
+      let on = false, firm = false; const under = (b, rr) => x - rr < b.maxX && x + rr > b.minX && q - rr < b.maxZ && q + rr > b.minZ;
+      for (const b of boxes) if (b.maxY <= y && b.maxY > y - .05 && under(b, r)) { on = true; if (b.maxY > bottom && under(b, r - lip)) firm = true; }
+      if (on) return firm; vy = 0;
     }
     return false;
   }

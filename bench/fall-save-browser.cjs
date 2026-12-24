@@ -1,6 +1,7 @@
 // 命綱（fall-save.js、12/22、docs/FEEL_PASS_2026-12-22.md）：旧市街で（寺は崖に囲まれていて、走って跳んでも奈落へ落ちる縁が無い＝700 か所で 0）、縁から走って跳び、奈落へ落ちる所を集めて
 //   (1) イージー・ノーマル：1 回めは町の床に戻る（ライフは減らない・体が箱に入っていない・追手から離れる）、2 回めは今までどおり落ちてライフが減る
 //   (2) ハード：1 回めから落ちる  (3) ?fallSave=0：イージーでも落ちる
+//   イージーは ?help=0（町の外へ落ちない補助 easy-help.js を外す）で回す：補助があると、跳んで落ちる縁がほとんど無く、探すだけで 4 分かかる（12/24）
 //   node bench/fall-save-browser.cjs [確かめる所の数]
 const assert = require('node:assert/strict'), { open } = require('../tools/temple/harness.cjs');
 const N = +process.argv[2] || 24;
@@ -33,7 +34,7 @@ const PROBE = async ({ N, second }) => {
   stop(); return { tried, out };
 };
 (async () => {
-  for (const [page, difficulty, query, want] of [['index.html', 'easy', '', 'saved'], ['index.html', 'normal', '', 'saved'], ['index.html', 'hard', '&unlock=all', 'fell'], ['index.html', 'easy', '&fallSave=0', 'fell']]) {
+  for (const [page, difficulty, query, want] of [['index.html', 'easy', '&help=0', 'saved'], ['index.html', 'normal', '', 'saved'], ['index.html', 'hard', '&unlock=all', 'fell'], ['index.html', 'easy', '&help=0&fallSave=0', 'fell']]) {
     const { page: p, close, errors } = await open({ page, difficulty, query });
     try {
       const { tried, out } = await p.evaluate(PROBE, { N: want === 'saved' ? N : 5, second: want === 'saved' });

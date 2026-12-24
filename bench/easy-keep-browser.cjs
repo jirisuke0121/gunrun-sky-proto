@@ -1,13 +1,13 @@
 // イージーの補助 keep：ふつうのジャンプで町の外へ落ちない（jump-gun.js の watchJump・easy-help.js、docs/EASY_HELP_2026-12-23.md）。
 //   node bench/easy-keep-browser.cjs [1 通りの回数]
 //   町のいろいろな床から、いろいろな向きへ走り、縁の手前（0〜0.5 m）で跳ぶ。同じ所・同じ向きを、補助なし・ありで比べる（命綱は切）。
-//   (1) 補助ありの落下は、なしの 13% 以下（12/23：162 → 16 回）  (2) 鉄棒・綱・ジップ・縁つかまり・壁走りに届いた回数は減らない  (3) もともと落ちない跳びは、着く所がほぼ変わらない（空中で横へ入れる回は、外へ出る分の入力が効かないので数えない）
+//   (1) 補助ありの落下は、なしの 4% 以下（12/23：162 → 16 回、12/24：→ 1 回）  (2) 鉄棒・綱・ジップ・縁つかまり・壁走りに届いた回数は減らない  (3) もともと落ちない跳びは、着く所がほぼ変わらない（空中で横へ入れる回は、外へ出る分の入力が効かないので数えない）
 //   (4) ノーマルでは働かない
 const assert = require('node:assert/strict'), { open } = require('../tools/temple/harness.cjs');
-const N = +process.argv[2] || 220, PORT = +process.env.PORT || 8931, PAGE = process.env.PAGE || 'index.html';
-const RUN = ({ N, hold, level }) => { const g = __game, I = __skyInternals, c = I.c, r = g.debug.renderer; r.render = () => {}; r.clear = () => {}; g.GAME.spawnT = g.GAME.surgeT = 1e9; g.SCR.off = g.PACE.off = g.MARK.off = true;
+const N = +process.argv[2] || 220, PORT = +process.env.PORT || 8931, PAGE = process.env.PAGE || 'index.html', SEED = +process.env.SEED || 20261224;
+const RUN = ({ N, hold, level, SEED }) => { const g = __game, I = __skyInternals, c = I.c, r = g.debug.renderer; r.render = () => {}; r.clear = () => {}; g.GAME.spawnT = g.GAME.surgeT = 1e9; g.SCR.off = g.PACE.off = g.MARK.off = true;
   if (skyChallenge.id !== level) throw Error('level is ' + skyChallenge.id);
-  let seed = 20261224; const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296), quiet = () => { for (const z of I.Jt) { z.dead = true; z.remove = true; } };
+  let seed = SEED; const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296), quiet = () => { for (const z of I.Jt) { z.dead = true; z.remove = true; } };
   const keys = k => { for (const q of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) g.keys[q] = q === k; };
   const floor = (x, z, y) => { for (const s of I.near(x - .05, z - .05, x + .05, z + .05)) if (!s.off && s.solid !== false && x > s.minX && x < s.maxX && z > s.minZ && z < s.maxZ && s.maxY <= y + .5 && s.maxY >= y - .6) return true; return false; };
   const nodes = g.NAV.nodes.filter(n => n.y > 1 && I.oe(n.x, n.y + .05, n.z, .3, 3)), out = { n: 0, fell: 0, grabbed: 0, rows: [] };
@@ -24,14 +24,15 @@ const RUN = ({ N, hold, level }) => { const g = __game, I = __skyInternals, c = 
     for (let k = 0; k < 60 * 5; k++) { quiet(); g.advance(1 / 60); if (g.stats.falls > falls || c.pos.y < -8) { fell = true; break; } if (k > 3 && (c.onGround || c.state !== 'normal' || skySwing.active || skyRopeSwing.active?.() || document.body.dataset.skyHang === 'true')) { at = [c.pos.x, c.pos.y, c.pos.z]; how = c.onGround ? 'floor' : c.state; break; } }
     if (fell) out.fell++; else if (how !== 'floor') out.grabbed++; out.rows.push({ key: [n.x, n.y, n.z, +yaw.toFixed(2)].join(' '), fell, how, at }); }
   keys(); out.help = { ...skyEasyHelp.stats }; return out; };
-(async () => {
-  const run = async (query, port, level, holds) => { const g = await open({ page: PAGE, port, query: '&fallSave=0' + query, difficulty: level }); try { const res = {}; for (const hold of holds) res[hold || 'none'] = await g.page.evaluate(RUN, { N, hold, level }); return res; } finally { await g.close(); } };
+module.exports = { RUN };
+if (require.main === module) (async () => {
+  const run = async (query, port, level, holds) => { const g = await open({ page: PAGE, port, query: '&fallSave=0' + query, difficulty: level }); try { const res = {}; for (const hold of holds) res[hold || 'none'] = await g.page.evaluate(RUN, { N, hold, level, SEED }); return res; } finally { await g.close(); } };
   const holds = ['KeyW', '', 'KeyA'], a = await run('&help=0', PORT, 'easy', holds), b = await run('', PORT + 1, 'easy', holds); let moved = 0, same = 0, fa = 0, fb = 0, ga = 0, gb = 0;
   for (const k of Object.keys(a)) { const A = a[k], B = b[k], rows = new Map(B.rows.map(r => [r.key, r])); fa += A.fell; fb += B.fell; ga += A.grabbed; gb += B.grabbed;
     for (const r of A.rows) { const q = rows.get(r.key); if (!r.at || !q?.at || k === 'KeyA') continue; if (Math.hypot(r.at[0] - q.at[0], r.at[2] - q.at[2]) > .3) { moved++; if (process.env.SHOW) console.log('   動いた', k, r.key, r.how, r.at.map(v => +v.toFixed(1)).join(' '), '→', q.how, q.at.map(v => +v.toFixed(1)).join(' ')); } else same++; }
     console.log(k.padEnd(5), A.n + ' 回', '落下', A.fell, '→', B.fell, 'つかまる・よじ登る', A.grabbed, '→', B.grabbed, JSON.stringify(B.help)); for (const r of B.rows) if (r.fell) console.log('   落下', r.key); }
   console.log('合計 落下', fa, '→', fb, '・つかまる', ga, '→', gb, '・着く所が同じ', same, '変わった', moved);
-  assert.ok(fa > N * .15, '前の落下が再現していない（検査の前提）'); assert.ok(fb <= fa * .13, '補助ありでも落ちている'); assert.ok(gb >= ga * .97, '鉄棒・綱・縁に届く回数が減った'); assert.ok(moved <= (same + moved) * .06, 'もともと落ちない跳びまで変えている');
+  assert.ok(fa > N * .15, '前の落下が再現していない（検査の前提）'); assert.ok(fb <= fa * .04, '補助ありでも落ちている'); assert.ok(gb >= ga * .97, '鉄棒・綱・縁に届く回数が減った'); assert.ok(moved <= (same + moved) * .06, 'もともと落ちない跳びまで変えている');
   const n = await run('&help=all', PORT + 2, 'normal', ['KeyW']); assert.equal(n.KeyW.help.turned + n.KeyW.help.shortened, 0, 'ノーマルでも働いている');
   console.log('PASS easy-keep');
 })().catch(e => { console.error(e); process.exit(1); });

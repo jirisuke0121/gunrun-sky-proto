@@ -34,13 +34,14 @@
     return lines;
   }
   const FACES = [{ x: 1, z: 0 }, { x: -1, z: 0 }, { x: 0, z: 1 }, { x: 0, z: -1 }];
-  // 本編の縁つかまり（落ちながら縁の 1 m 以内を通り、まわり 6 m に受ける床が無いとき）と同じ条件。
+  // 本編の縁つかまり（index.html の z_・fb：落ちながら縁の 1 m 以内を通り、まわり 6 m に受ける床が無いとき）と同じ条件。
+  // 立つ場所の空きは、本編と同じ体の大きさ（半径 0.32 m・しゃがんだ高さ 0.9 m）・同じ 2 点で見る（12/24 までは 0.3 m の 1 点で、壁の角の脇を通るときに「つかまれる」と数えて、そのまま落ちていた）。
   function ledge(x, y, z) {
-    const U = I().U, R = U.edgeSafeR; if (!(U.edgeCatch > 0) || I().c.catchCD > 0) return false; let edge = false;
+    const U = I().U, R = U.edgeSafeR; if (!(U.edgeCatch > 0) || I().c.catchCD > 0) return false; let edge = false; const mid = (v, a, b) => Math.min(b, Math.max(a, v));
     for (const s of I().near(x - R, z - R, x + R, z + R)) { if (s.solid === false || s.off || s.type === 'mono') continue;
       const ax = Math.min(s.maxX, Math.max(s.minX, x)), az = Math.min(s.maxZ, Math.max(s.minZ, z)), d = Math.hypot(ax - x, az - z);
       if (R > 0 && s.maxY <= y - .5 && d <= R) return false;
-      if (d > .001 && d < .85 && s.maxY >= y - .2 && s.maxY <= y + 1.1 && I().oe(ax + (ax - x) / d * .3, s.maxY + .02, az + (az - z) / d * .3, .3, 1.75)) edge = true; }
+      if (!edge && d > .001 && d < .85 && s.maxY >= y - .2 && s.maxY <= y + 1.1) edge = [.75, .3].some(k => I().oe(mid(ax + (ax - x) / d * k, s.minX + .05, s.maxX - .05), s.maxY + .02, mid(az + (az - z) / d * k, s.minZ + .05, s.maxZ - .05), .32, .9)); }
     return edge;
   }
   const grabbed = why => !!why;
