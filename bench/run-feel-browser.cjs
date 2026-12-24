@@ -1,6 +1,9 @@
-// Run feel: FOV must hold through vault/mantle, sprint shows wind streaks in the world (12/05: not the cyan screen stripes), wind is audible at sprint speed.
+// Run feel: FOV must hold through vault/mantle, sprint shows wind streaks in the world (12/05: not the cyan screen stripes), wind follows the sprint speed (since 11/07 quietly: see WIND below).
 const assert=require('node:assert/strict'),{spawn}=require('node:child_process');
 const {chromium}=require('playwright');
+// WIND (docs/AMBIENT_WIND_2026-11-07.md, 8a49e6a): the running wind was three times as loud as the music and was lowered by 14 dB on purpose:
+// the gain asked for at 6 m/s went from .222 (= .5e^2) to .044 (= .1e^2, e = (speed-2)/6), never above .12; a gust (wind-fx.js) adds 12% at most.
+const WIND={low:v=>.1*((v-2)/6)**2,gust:1.12,cap:.12};
 const port=8795,base=`http://127.0.0.1:${port}`;
 (async()=>{let b,server;try{
  server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1'],{stdio:'ignore'});
@@ -29,6 +32,8 @@ const port=8795,base=`http://127.0.0.1:${port}`;
  const avg=k=>sprint.reduce((s,x)=>s+x[k],0)/sprint.length;
  assert.ok(avg('lines')<.01,`cyan screen stripes should stay off outside DASH: ${avg('lines').toFixed(3)}`);
  const late=sprint.slice(Math.floor(sprint.length/2));assert.ok(late.reduce((s,x)=>s+x.streaks,0)/late.length>=4,`sprint wind streaks too few: ${(late.reduce((s,x)=>s+x.streaks,0)/late.length).toFixed(1)}`);
- assert.ok(avg('wind')>.2,`sprint wind too quiet: ${avg('wind').toFixed(3)}`);
+ // Every sprinting frame, not the average: the wind must be there (not silent, not lagging behind the speed) and must not creep back up.
+ // .02 m/s: the wind is asked for with the speed at the end of the step, the trace reads it after the camera.
+ for(const x of sprint){const lo=WIND.low(x.sp-.02),hi=Math.min(WIND.cap,WIND.low(x.sp+.02)*WIND.gust);assert.ok(x.wind>=lo&&x.wind<=hi,`sprint wind off its curve at ${x.sp.toFixed(2)} m/s: ${x.wind.toFixed(4)}, expected ${lo.toFixed(4)}-${hi.toFixed(4)}`);}
  console.log(`PASS: vault FOV dip ${(before-during).toFixed(2)} deg, sprint screen stripes ${avg('lines').toFixed(3)}, sprint streaks ${avg('streaks').toFixed(1)}, sprint wind ${avg('wind').toFixed(3)}`);
 }finally{await b?.close();server?.kill();}})().catch(e=>{console.error(e);process.exitCode=1;});
