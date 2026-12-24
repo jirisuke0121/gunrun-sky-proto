@@ -30,7 +30,7 @@ export function launchTo(from, to, up, gravity) {
 // 12/23 町の外へ落ちない（docs/JUMP_KEEP_2026-12-23.md）。着く所は選ばない・印も出さない：向けた方へ飛ぶのは同じで、そのままだと町の外へ落ちるときだけ、
 // 前への速さを「町の床に着く一番速い値」まで縮める。空中で入れた向きが町の外へ出る分は効かない（町へ戻る向き・町の中で曲がるのは自由）。
 // 先読みは本編の空中の動き（重力・入力の加速・壁に当たった後の滑り落ち）と同じ式。上への速さは変えない。入門・練習場では働かない。`?jumpKeep=0` で前（RULE）。
-export const JUMP_KEEP = Object.freeze({ step: 1 / 120, group: 4, seconds: 4.5, scan: .5, plain: .02, lip: .1, firm: .21, steady: .25, inset: .45, below: .6, again: .1, touch: .25, turns: 8 });
+export const JUMP_KEEP = Object.freeze({ step: 1 / 120, group: 4, seconds: 4.5, scan: .5, plain: .02, lip: .1, firm: .21, steady: .25, inset: .45, below: .6, again: .1, touch: .25, snap: .45, turns: 8 });
 
 // Store the pickup separately; draw its movement weapon only for the launch.
 // The directly selected legacy weapon still rearms on landing.
@@ -151,8 +151,9 @@ export function createJumpGun(game) {
       }
       if (!floor) continue;
       // 着いた。ただし、着いた歩で隣の高い段に当たると、角よけで床から外れることがある（階段の横の端など）：そのときは、そこからまた落ちる。
+      // 45 cm 下までに次の床があれば、本編は次の歩でそこへ吸い付く（坂・階段を降りる処理）ので、着いたと数える。
       let on = false, firm = false; const under = (b, rr) => x - rr < b.maxX && x + rr > b.minX && q - rr < b.maxZ && q + rr > b.minZ;
-      for (const b of boxes) if (b.maxY <= y && b.maxY > y - .05 && under(b, r)) { on = true; if (b.maxY > bottom && under(b, r - lip)) firm = true; }
+      for (const b of boxes) if (b.maxY <= y && b.maxY > y - JUMP_KEEP.snap && under(b, r)) { on = true; if (b.maxY > bottom && under(b, r - lip)) firm = true; }
       if (on) return firm; vy = 0;
     }
     return false;

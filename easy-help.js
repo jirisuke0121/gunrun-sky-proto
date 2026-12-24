@@ -27,7 +27,7 @@
   let lines = null;
   function grabLines() {
     if (lines) return lines; lines = [];
-    for (const b of root.skySwing?.course?.bars || []) { const w = b.width / 2, sx = -b.direction[1], sz = b.direction[0]; lines.push({ a: [b.at[0] - sx * w, b.at[1], b.at[2] - sz * w], b: [b.at[0] + sx * w, b.at[1], b.at[2] + sz * w], r: 1.1, lo: .6, hi: 2.4, dir: b.direction }); }
+    for (const b of root.skySwing?.course?.bars || []) { const w = b.width / 2, sx = -b.direction[1], sz = b.direction[0]; lines.push({ a: [b.at[0] - sx * w, b.at[1], b.at[2] - sz * w], b: [b.at[0] + sx * w, b.at[1], b.at[2] + sz * w], r: .9, lo: .6, hi: 2.4, dir: b.direction, mid: b.at, half: w + .4 }); }   // 本編（parkour-swing.js）と同じ：手が届くのは、棒の前後 0.9 m・棒の端から横へ 0.45 m まで（12/24 までは 1.1 m 外でも「つかまれる」と数えて、そのまま落ちていた）
     for (const z of G()?.ZIPS || []) lines.push({ a: z.a, b: z.a, r: 2.3, lo: .8, hi: 3.4, soon: .6 });   // 本編と同じ：乗れるのは始点のそばだけ・ジャンプを押してから 0.6 秒の間だけ（12/24 までは綱の途中でも「つかまれる」と数えて、そのまま落ちていた）
     for (const n of Object.values(root.skyRopeStations?.nodes || {})) { const s = n.s; lines.push({ a: [s.px, s.py, s.pz], b: [s.px, s.py, s.pz], r: 1.8, lo: 1.5, hi: 9 }); }
     for (const route of [].concat(root.SKY_HANG_ROUTES || [])) for (const h of route.holds || []) if (h.a && h.b) lines.push({ a: [h.a[0], h.y, h.a[h.a.length - 1]], b: [h.b[0], h.y, h.b[h.b.length - 1]], r: 1.3, lo: .8, hi: 2.6 });
@@ -49,7 +49,7 @@
   function grabs(x, y, z, vx, vz, vy = 0, pressing = true, air = 0) {
     if (vy < -1 && ledge(x, y, z)) return grabbed('ledge');
     const speed = Math.hypot(vx, vz) || 1;
-    for (const l of grabLines()) { if (l.soon && air > l.soon || l.dir && Math.abs(vx * l.dir[0] + vz * l.dir[1]) < speed * .6) continue; const [d, h] = near2(x, z, l.a, l.b); if (d < l.r && h - y > l.lo && h - y < l.hi) return grabbed('line'); }
+    for (const l of grabLines()) { if (l.soon && air > l.soon || l.dir && (Math.abs(vx * l.dir[0] + vz * l.dir[1]) < speed * .6 || Math.abs((z - l.mid[2]) * l.dir[0] - (x - l.mid[0]) * l.dir[1]) > l.half)) continue; const [d, h] = near2(x, z, l.a, l.b); if (d < l.r && h - y > l.lo && h - y < l.hi) return grabbed('line'); }
     const can = root.__skyCanWallRunOnFace, v = Math.hypot(vx, vz); if (!can || v < 3.5 || !pressing || vy < -7) return false;
     for (const w of I().near(x - 1.4, z - 1.4, x + 1.4, z + 1.4)) {
       if (w.off || y + 1 < w.minY || y + 1 > w.maxY || x < w.minX - 1.4 || x > w.maxX + 1.4 || z < w.minZ - 1.4 || z > w.maxZ + 1.4) continue;

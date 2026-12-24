@@ -1,6 +1,6 @@
 # 2 つの結果のフォルダ（sites・sim・recheck）を、場所ごと・入力ごとに比べる。版を変えた・切り替えを足した・本番の部品に替えた、の前後に使う。
 #   python3 tools/gap/compare.py <前のフォルダ> [<後のフォルダ>]      後を省くと tools/gap/out
-#   RAW=1 … recheck.cjs の見直しを入れずに、走らせたままの結果で比べる（片方に recheck が無い時）
+#   RAW=1 … recheck.cjs の見直しを入れずに、走らせたままの結果で比べる（片方に recheck が無い時は、自動でこうなる）
 #   LIST=40 … 違った走りを何件まで書き出すか
 import sys, os, json, collections
 import classify
@@ -8,6 +8,12 @@ from classify import load, table
 
 RAW = os.environ.get('RAW') == '1'; LIST = int(os.environ.get('LIST') or 30)
 A = os.path.abspath(sys.argv[1]); B = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else classify.OUT
+# recheck が片方にしか無いと、見直した結果と走らせたままの結果を比べてしまい、同じ走りが「違う」と出る（12/24 夜、抜き取りの確かめで 28 本）。その時は走らせたままで比べる。
+if not RAW:
+    for n in ('town', 'temple'):
+        has = [os.path.exists(os.path.join(d, f'recheck-{n}.json')) for d in (A, B)]
+        if all(os.path.exists(os.path.join(d, f'sim-{n}.json')) for d in (A, B)) and has[0] != has[1]:
+            RAW = True; print(f'※ {n}：recheck-{n}.json が{"前" if not has[0] else "後"}のフォルダに無いので、走らせたままの結果で比べる（RAW=1 と同じ）')
 
 def read(d, n):
     os.chdir(d)

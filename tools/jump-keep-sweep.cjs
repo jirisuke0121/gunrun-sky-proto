@@ -9,9 +9,10 @@ const [mode = 'gun', list = '1', only] = process.argv.slice(2), easy = mode === 
 const holds = (only ? only.split(',') : easy ? ['KeyW', 'none', 'KeyA', 'KeyS'] : ['KeyW', 'none', 'KeyA', 'KeyS', 'mix']).map(h => h === 'none' ? '' : h), TRACE = process.env.TRACE ? +process.env.TRACE : -1, N = +process.env.N || (easy ? 220 : 200);
 (async () => {
   const g = await open({ page: process.env.PAGE || 'index.html', port: +process.env.PORT || 8941, query: '&fallSave=0' + (process.env.Q || ''), ...(easy && { difficulty: 'easy' }) }); let shots = 0, fell = 0, late = 0, grabbed = 0;
-  for (const SEED of list.split(',').map(Number)) for (const hold of holds) {
+  const total = () => `${shots} 回：落下 ${fell}${easy ? `・つかまる ${grabbed}` : `・着いた後の落下 ${late}`}`;
+  for (const SEED of list.split(',').map(Number)) { for (const hold of holds) {
     const o = await g.page.evaluate(RUN, { N, hold, SEED, level: 'easy', trace: TRACE }); shots += o.n; fell += o.fell; late += o.late || 0; grabbed += o.grabbed || 0;
     o.rows.forEach((r, i) => { if (r?.fell) console.log(`落下 ${i}  乱数 ${SEED}・${hold || 'none'}  ${r.key || r.from.join(' ')}`); }); if (o.late) console.log(`着いた後の落下 ${o.late} 回  乱数 ${SEED}・${hold || 'none'}`); for (const l of o.log || []) console.log('  ' + l);
-  }
-  console.log(`${easy ? 'イージーのジャンプ' : 'ジャンプ弾'} ${shots} 回：落下 ${fell}${easy ? `・つかまる ${grabbed}` : `・着いた後の落下 ${late}`}${g.errors?.length ? '・ページのエラー ' + g.errors[0] : ''}`); await g.close();
+  } console.log(`  乱数 ${SEED} まで ${total()}`); }
+  console.log(`${easy ? 'イージーのジャンプ' : 'ジャンプ弾'} ${total()}${g.errors?.length ? '・ページのエラー ' + g.errors[0] : ''}`); await g.close();
 })().catch(e => { console.error(e); process.exit(1); });

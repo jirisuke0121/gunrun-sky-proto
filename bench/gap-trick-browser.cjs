@@ -64,5 +64,12 @@ const run = (page, s, opt) => page.evaluate(([s, o]) => {
     const r = await run(page, spots.tuck, { press: .2 }); assert.ok(!r.on && r.tricks === 0, '(5) スイッチなしでは出ない'); assert.equal(r.falls, 0); assert.deepEqual(r.glow, [], '(5) スイッチなしではボタンも光らない');
     const layers = await page.evaluate(() => document.body.dataset.skyHumanDodgePoses); assert.ok(layers !== undefined);
     bad.push(...errors.filter(e => !/ERR_|Failed to load|403/.test(e))); await close(); }
+  // (8) 12/24 マップを移る・練習場を開くと ?gapTrick=1 が落ちて、切のまま遊ばれていた（本人「ヒントでてる？」）
+  { const { page, close } = await open({ page: 'index.html', port: 8964, difficulty: 'normal', query: '&gapTrick=1', touch: true, viewport: { width: 844, height: 390 } });
+    const links = await page.evaluate(() => [...document.querySelectorAll('a[href*="canyon.html?"]')].map(a => a.getAttribute('href')));
+    assert.ok(links.length > 0 && links.every(h => /gapTrick=1/.test(h)), '(8) 練習場のリンクにスイッチが付く');
+    assert.ok(await page.evaluate(() => window.skyMapGo.start('temple')), '(8) マップを移れる');
+    await page.waitForURL(/temple\.html/, { timeout: 30000 }); assert.ok(/gapTrick=1/.test(page.url()), '(8) 寺へ移ってもスイッチが付いている：' + page.url());
+    await close(); }
   assert.deepEqual(bad, [], 'ページのエラー'); console.log('PASS gap trick');
 })().catch(e => { console.error(e); process.exit(1); });

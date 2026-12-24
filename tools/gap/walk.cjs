@@ -1,4 +1,5 @@
 // 5) 「押さない人」の親指の模型で、今の自動の跳びと案を比べる（tools/auto-jump-walk.cjs と同じ歩き方・同じ乱数）。 node tools/gap/walk.cjs town|temple [回数]  → out/walk-<名前>.json
+//   20 秒の歩きは、同じ所を回ると「小さい輪の先回り」（camp-rush.js）が追手を 1 体落とす。追手なしで測るので、戻り・輪の先回りも切って開く（12/24 夜。直す前の道具では、落ちた追手が後の歩きにも残り、寺の止まる時間を小さく見せていた）。
 const fs=require('fs'),path=require('path');const {open}=require('./lib.cjs');
 const name=process.argv[2]||'town',file=name==='temple'?'temple.html':'index.html',N=+process.argv[3]||60;
 const WALK=({N,cfg})=>{const g=__game,I=__skyInternals,c=I.c;g.GAME.spawnT=g.GAME.surgeT=1e9;let seed=1222;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -15,7 +16,7 @@ const WALK=({N,cfg})=>{const g=__game,I=__skyInternals,c=I.c;g.GAME.spawnT=g.GAM
 const F30=[0,10,-10,20,-20,30,-30];
 const CFGS=[['切',{mode:'off'}],['今（12/22 の決まりを全員に）',{mode:'now'}],['案：まっすぐだけ',{mode:'p2',fan:[0]}],['案：15°まで寄せる',{mode:'p2',fan:[0,8,-8,15,-15]}],['案：30°まで寄せる',{mode:'p2',fan:F30}],['案：30°・降りるのは 1.1 m まで',{mode:'p2',fan:F30,down:1.1}],['参考：ふつうの高さの弧（30°）',{mode:'p2',fan:F30,arc:'high'}]];
 (async()=>{
-  const {page,close,errors}=await open({page:file,query:'&autoDodge=0&campRush=0&dev=1&autoJump=0&fallSave=0&help=0&camera=after',port:+process.env.PORT||8981,difficulty:'normal'});
+  const {page,close,errors}=await open({page:file,query:'&autoDodge=0&campRush=0&returnRush=0&loopRush=0&dev=1&autoJump=0&fallSave=0&help=0&camera=after',port:+process.env.PORT||8981,difficulty:'normal'});
   await page.addScriptTag({path:path.join(__dirname,'page.js')});await page.evaluate(()=>AJ.setup());const res={};
   for(const [label,cfg] of CFGS){const r=await page.evaluate(WALK,{N,cfg});res[label]=r;console.log(name,label,JSON.stringify(r))}
   fs.writeFileSync(`walk-${name}.json`,JSON.stringify(res,null,1));if(errors.length)console.log(errors.slice(0,3));await close();
