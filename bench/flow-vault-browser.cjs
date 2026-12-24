@@ -31,13 +31,21 @@ const go = (page, spot, opt = {}) => page.evaluate(([s, o]) => {
     for (const [name, kind] of [['parapet', 'over'], ['over', 'over'], ['dive', 'dive'], ['trench', 'dive'], ['flip', 'flip']]) {
       const r = await go(page, spots[name], { draw: true }); assert.equal(r[kind], 1, `${name}：${kind} が出る ${JSON.stringify(r)}`);
       assert.ok(Math.abs(r.exit - 7.5) < .15, `${name}：出る速さ ${r.exit}`); if (name !== 'over') /* この先に DASH の輪がある */ assert.ok(r.after < 6.1, `${name}：0.7 秒後には走りの速さへ戻る ${r.after}`); assert.equal(r.bad, 0, name + '：壁に入らない'); assert.equal(r.falls, 0);
-      assert.ok(r.clips.includes('dodgeMove_leap' + kind[0].toUpperCase() + kind.slice(1)), name + ' の姿勢 ' + r.clips); assert.ok(r.took / 60 < .75, name + ' の秒数 ' + r.took / 60);
+      assert.ok(r.clips.includes('dodgeMove_leap' + kind[0].toUpperCase() + kind.slice(1)), name + ' の姿勢 ' + r.clips); assert.ok(r.took / 60 < .95, name + ' の秒数 ' + r.took / 60);
       console.log(name, kind, 'T', r.last.T, '出る速さ', r.exit.toFixed(2), '着いた所', r.end.join(','));
+    }
+    // 飛ぶ距離（12/24 その 4）：遠くから踏み切り、越えた先へ伸びる・跳び箱は壁の上で手がつく高さまで近づいてから、もう一度上がる・飛ぶ線は 1 コマで飛ばない
+    for (const [name, front, past] of [['parapet', 2, 2.2], ['dive', 2, 2], ['flip', 1.6, 1.8]]) {
+      const r = await page.evaluate(([s, press]) => { VAULT.start(s, { press, fast: true }); const ys = []; let plan = null, from = null; for (let i = 0; i < 150; i++) { VAULT.one(false); const p = skyFlowVault.pose(); if (p?.air) ys.push(p.low); if (!plan && skyFlowVault.active) plan = skyFlowVault.last; } const l = plan, d = Math.hypot(l.to.x - l.from.x, l.to.z - l.from.z); return { front: l.edge, past: d - l.edge - (l.kind === 'over' ? l.depth : 0), T: l.T, ys, top: l.from.y + l.rise }; }, [spots[name], name === 'flip' ? .27 : .34]);
+      assert.ok(r.front >= front, `${name}：踏み切り ${r.front} m 手前`); assert.ok(r.past >= past, `${name}：越えて ${r.past} m 先`); const peak = Math.max(...r.ys); assert.ok(peak > r.top + .3, `${name}：頂点 ${peak - r.top}`);
+      assert.ok(Math.max(...r.ys.slice(1).map((y, i) => Math.abs(y - r.ys[i]))) < .75, name + '：高さが飛ばない');
+      if (name === 'parapet') { const n = r.ys.length, at = Math.round((r.front + .2) / (r.front + r.past + .4) * n); assert.ok(r.ys[at] < r.top + .2 && peak > r.ys[at] + .2, `手をついてから伸びる ${r.ys[at]} → ${peak}`); }
+      console.log(name, '手前', r.front.toFixed(2), 'm 先', r.past.toFixed(2), 'm 宙', r.T, '秒 頂点 段の上', (peak - r.top).toFixed(2), 'm');
     }
     // 余韻（12/24 その 3）：見た目は当たりの体より長く続く・回りが 1 コマで飛ばない・途中で跳べばすぐ次へ
     for (const [name, least] of [['parapet', .6], ['dive', .9], ['flip', .75]]) {
       const r = await page.evaluate(s => { VAULT.start(s, { press: .2, fast: true }); const a = []; for (let i = 0; i < 150; i++) { VAULT.one(false); const p = skyFlowVault.pose(); if (p) a.push(p.pitch); } const w = a.slice(1).map((x, i) => x - a[i]); return { sec: a.length / 60, jerk: Math.max(...w.slice(1).map((x, i) => Math.abs(x - w[i]))) * 60 }; }, spots[name]);
-      assert.ok(r.sec >= least, `${name}：見えている秒 ${r.sec}`); assert.ok(r.jerk < 5, `${name}：回りの速さの飛び ${r.jerk}`);
+      assert.ok(r.sec >= least, `${name}：見えている秒 ${r.sec}`); assert.ok(r.jerk < 6, `${name}：回りの速さの飛び ${r.jerk}`);
       const cut = await page.evaluate(s => { const c = __game.P; VAULT.start(s, { press: .2, fast: true }); let land = -1, up = -1; for (let i = 0; i < 120; i++) { VAULT.one(false); const p = skyFlowVault.pose(); if (land < 0 && p && !p.air) land = i; if (land >= 0 && i === land + 10) c.jumpBuf = .15; if (land >= 0 && up < 0 && i > land + 10 && !c.onGround) up = i - land - 10; } return up; }, spots[name]);
       assert.ok(cut > 0 && cut <= 2, `${name}：余韻の途中のジャンプはすぐ効く ${cut}`);
     }

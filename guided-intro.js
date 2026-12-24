@@ -1,7 +1,7 @@
 import { installGuidedChoice } from './guided-choice.js?v=20261223-entry-v1';
 import { installGuidedCoach } from './guided-coach.js?v=20261222-quality-v1';
-import { describeLesson } from './guided-prompts.js?v=20261224-vault-v2';
-import { createLessons } from './guided-lessons.js?v=20261224-vault-v2';
+import { describeLesson } from './guided-prompts.js?v=20261224-vault-v3';
+import { createLessons } from './guided-lessons.js?v=20261224-vault-v3';
 import { createPursuit, approachingPursuer } from './guided-defense.js?v=20261220-skills-v1';
 import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
 import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';

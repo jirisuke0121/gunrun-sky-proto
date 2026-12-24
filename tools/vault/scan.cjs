@@ -20,7 +20,7 @@ const [src, out, file = 'index.html'] = process.argv.slice(2);
         let back = 0; const y = o.from[1]; while (back < 1.6 && g.st(o.from[0] - d[0] * (back + .4), o.from[2] - d[1] * (back + .4)).some(v => Math.abs(v - y) < .1) && I.oe(o.from[0] - d[0] * (back + .4), y + .05, o.from[2] - d[1] * (back + .4), .33, 1.7)) back += .4;
         VAULT.start({ from: [o.from[0] - d[0] * back, y, o.from[2] - d[1] * back], dir: d, edge: o.edge + back, sec: 9 }, { press, fast: true });
         F.enabled = mode === 'on'; const n0 = F.counts[o.kind], falls = g.stats.falls || 0; let got = null, bad = 0, t0 = -1, minV = 9;
-        for (let k = 0; k < 110; k++) { const pr = VAULT.R.pressed; VAULT.one(false); if (!pr && VAULT.R.pressed) t0 = k; const along = (c.pos.x - o.from[0]) * d[0] + (c.pos.z - o.from[2]) * d[1];
+        for (let k = 0; k < 130; k++) { const pr = VAULT.R.pressed; VAULT.one(false); if (!pr && VAULT.R.pressed) t0 = k; const along = (c.pos.x - o.from[0]) * d[0] + (c.pos.z - o.from[2]) * d[1];
           if (c.state === 'normal' && !I.oe(c.pos.x, c.pos.y + .05, c.pos.z, .26, 1.5)) bad++;
           if (!got && c.onGround && c.state === 'normal' && along > (o.kind === 'over' ? o.edge + o.depth + .3 : o.edge + .3) && Math.abs(c.pos.y - o.to[1]) < .5) { got = { t: +((k - t0) / 60).toFixed(2), v: +Math.hypot(c.vel.x, c.vel.z).toFixed(1), d: +along.toFixed(2) }; } }
         const r = { got, trick: F.counts[o.kind] > n0, any: F.last && F.last.kind, bad, falls: (g.stats.falls || 0) - falls, end: [c.pos.x, c.pos.y, c.pos.z].map(v => +v.toFixed(1)), why: F.lastWhy };
