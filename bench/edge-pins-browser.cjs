@@ -40,7 +40,7 @@ const base = 'http://127.0.0.1:8812/';
       assert.equal(await visible('.edge-pin.pursuer'), 1, map + ': one pin for the pursuer behind');
       // 2026-12-10: the arrow follows the distance - small, faint and pink far away; bigger up close; red and pulsing within ~8 m.
       const behindAt = async m => { await page.evaluate(m => { const s = __skyInternals, f = s.Se.getWorldDirection(new s.Geom.Vector3()), z = s.Jt[0]; z.pos.set(s.c.pos.x - f.x * m, s.c.pos.y, s.c.pos.z - f.z * m); }, m); await settle(250);
-        return page.evaluate(() => { const el = document.querySelector('.edge-pin.pursuer:not([hidden])'); return el ? { s: +el.style.getPropertyValue('--s'), o: +el.style.getPropertyValue('--o'), near: el.dataset.near, fill: getComputedStyle(el.querySelector('svg')).fill } : null; }); };
+        return page.evaluate(() => { const el = document.querySelector('.edge-pin.pursuer:not([hidden])'); return el ? { s: el.getBoundingClientRect().width && +(el.style.transform.match(/scale\(([\d.]+)\)/)?.[1]) * 1.8, o: +el.style.opacity, near: el.dataset.near, fill: getComputedStyle(el.querySelector('svg')).fill } : null; }); };
       const far = await behindAt(28), mid = await behindAt(16), close = await behindAt(5);
       assert.ok(far && mid && close, map + ': pin at 28 / 16 / 5 m');
       assert.ok(far.s < mid.s && mid.s < close.s, map + ': arrow grows as the pursuer gets closer ' + [far.s, mid.s, close.s]);
