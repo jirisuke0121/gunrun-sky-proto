@@ -28,7 +28,7 @@
     const STEPS = [
       // 12/24：動くまで出し続ける（max なし）。前は飛行機・滑空の間に出て、滑空で 8 m 進んだだけで「できた」になり、降りた後は一度も出なかった。
       { id: 'move', text: touch ? '左側をなぞって進む' : manual ? 'W A S D で進む・マウスで向きを変える' : 'W で進む・A D で曲がる', max: Infinity },
-      { id: 'jump', text: touch ? '段差・すき間は「ジャンプ」' : '段差・すき間は Space でジャンプ', max: 12 },
+      { id: 'jump', get text() { return root.skyGapAuto?.on ? touch ? '段差は「ジャンプ」、すき間は走るだけ' : '段差は Space でジャンプ、すき間は走るだけ' : touch ? '段差・すき間は「ジャンプ」' : '段差・すき間は Space でジャンプ'; }, max: 12 },   // 12/25 走るだけの跳び（gap-auto.js）が既定
       { id: 'dodge', text: touch ? '追手が赤く光ったら「ジャンプ」でかわす' : '追手が赤く光ったら Space でかわす', max: 9 },
     ];
     if (root.SKY_VAULT?.on) STEPS.push({ id: 'leap', text: touch ? '段差の手前で「ジャンプ」、止まらず越える' : '段差の手前で Space、止まらず越える', max: 9 });
@@ -46,7 +46,7 @@
       if (g.mode !== 'play' || root.skyFirstRunGuide?.visible) { say(''); return; }
       const c = g.P, s = g.stats, t = g.GAME.t;
       if (t < .5) { say(''); return; }                             // 降り立つまで待つ（機上・滑空の操作は paraglider-opening.js が 1 行出す）
-      landed = true; base ||= { jumps: s.jumps || 0, mantles: s.mantles || 0, vaults: s.vaults || 0, parries: root.skyParry?.stats?.parries || 0, leaps: s.leaps || 0, tricks: s.gapTricks || 0 };
+      landed = true; base ||= { jumps: (s.jumps || 0) - (s.gapAuto || 0), mantles: s.mantles || 0, vaults: s.vaults || 0, parries: root.skyParry?.stats?.parries || 0, leaps: s.leaps || 0, tricks: s.gapTricks || 0 };
       if (last && steering()) moved += Math.min(1.5, Math.hypot(c.pos.x - last.x, c.pos.z - last.z)); last = { x: c.pos.x, z: c.pos.z };   // 自分で動かしている間だけ
       const S = STEPS[step], near = g.zombies.some(z => !z.dead && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 7 && Math.abs(z.pos.y - c.pos.y) < 2.5);
       if (S.id === 'dodge' && !near) { say(''); return; }            // 追手が来たときだけ
@@ -56,7 +56,7 @@
       if (S.id === 'leap' && near) { say(''); return; }             // 追手がそばにいる間は、かわしが先
       say(S.text); shown += .1;
       if (S.id === 'move' && moved > 4 && shown > 1.5) next(true);
-      else if (S.id === 'jump' && ((s.jumps || 0) > base.jumps || (s.mantles || 0) > base.mantles) && shown > 1.5) next(true);
+      else if (S.id === 'jump' && ((s.jumps || 0) - (s.gapAuto || 0) > base.jumps /* 自分で押した分だけ */ || (s.mantles || 0) > base.mantles) && shown > 1.5) next(true);
       else if (S.id === 'dodge' && (root.skyParry?.stats?.parries || 0) > base.parries) next(true);
       else if (shown > S.max) next(false);
     }

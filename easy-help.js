@@ -11,7 +11,7 @@
     refresh: .5, horizon: 6.5, zombie: 11, margin: .5, walk: 5.2, gap: 3.2, rise: 1.9, fall: 3.4, show: 13,   // 道
     hold: 12, holdRun: 10, holdStep: .5 });
   const ALL = ['glow', 'keep', 'hold', 'keep60'], DEFAULT = ['glow', 'keep'];   // keep は 12/23 に本人の判断で既定（版は上げない）。hold は ?help=all の試作のまま
-  //   keep60（12/24、docs/GAP_LEAP_2026-12-24.md の 8 章 STEP 4。本人の決め）：keep をノーマルにも、60 秒を越えるまで（光る道と同じ人）。既定は切。?help=glow,keep,keep60 か ?gapAuto=1 で入る
+  //   keep60（12/24、docs/GAP_LEAP_2026-12-24.md の 8 章 STEP 4。本人の決め）：keep をノーマルにも、60 秒を越えるまで（光る道と同じ人）。12/25 から、走るだけの跳びと一緒に既定（?gapAuto=0 で前。?help= を書いたときは、書いた名前だけ）
   const asked = new URLSearchParams(location.search).get('help');
   const names = asked === null ? [...DEFAULT] : asked === 'all' ? ALL.filter(n => n !== 'keep60') : asked.split(',').filter(n => ALL.includes(n));
   if (root.SKY_VAULT?.auto && asked === null) names.push('keep60');

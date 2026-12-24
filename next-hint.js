@@ -8,6 +8,7 @@
   const TEXT = {
     down: 'ノーマルの追手は、走る速さが人と同じ。先にイージーで夜明けを見よう。',
     fell: '落ちるとライフが減る。すき間は、走ったまま端でジャンプ。',
+    fellAuto: '落ちるとライフが減る。届くすき間は、走るだけで跳べる。',   // 12/25 走るだけの跳び（gap-auto.js）が入の人には、こちら
     chain: '噛まれた直後の 2 秒は、次の噛みつきが効かない。その間に走って離れよう。',
     still: '止まると囲まれる。追手が見えたら、離れる方へ走り続けよう。',
     dodge: '追手が赤く光った瞬間にジャンプすると、噛まれずにかわせる。',
@@ -48,7 +49,7 @@
     const goal = $('unityResultGoal'); if (!goal) return;
     let el = $('unityNextHint');
     if (!el) { el = document.createElement('p'); el.id = 'unityNextHint'; goal.before(el); }   // 題の横（高さを取らない）
-    el.hidden = !id; el.dataset.kind = id || ''; if (id) el.textContent = TEXT[id];
+    el.hidden = !id; el.dataset.kind = id || ''; if (id) el.textContent = TEXT[id === 'fell' && root.skyGapAuto?.on ? 'fellAuto' : id];
   }
   root.skyNextHint = { on, RULE, TEXT, choose, snapshot, get state() { return { samples: samples.length, bites: [...bites], falls }; },
     // difficulty-unlock.js がリザルトを出した直後に呼ぶ。返り値＝選んだ 1 つ。

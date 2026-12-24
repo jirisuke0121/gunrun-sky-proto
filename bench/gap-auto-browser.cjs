@@ -45,8 +45,8 @@ const close2 = (p, to) => Math.hypot(p[0] - to[0], p[2] - to[2]);
     await page.addScriptTag({ path: runner }); await page.evaluate(() => { __game.GAME.t = 100; });
     for (const k of ['torii', 'dive']) { const r = await run(page, spots[k]); assert.equal(r.autos, 1, '寺：' + k + ' ' + JSON.stringify(r)); assert.ok(r.falls === 0 && r.land && close2(r.land, r.plan.to) < .2, '寺：決めた床に着く ' + JSON.stringify([r.land, r.plan])); }
     keep(errors); await close(); }
-  { const { page, errors, close } = await open({ page: 'index.html', port: 8954, difficulty: 'normal', query: '&paraglider=0&campRush=0&autoJump=0', touch: true, viewport: { width: 844, height: 390 } });
-    await page.addScriptTag({ path: runner }); const r = await run(page, spots.tuck); assert.ok(!r.on && r.autos === 0 && r.jumps === 0 && r.gone < .3, '(6) スイッチなし：溝で止まる ' + JSON.stringify(r)); keep(errors); await close(); }
+  { const { page, errors, close } = await open({ page: 'index.html', port: 8954, difficulty: 'normal', query: '&paraglider=0&campRush=0&gapAuto=0&autoJump=0', touch: true, viewport: { width: 844, height: 390 } });
+    await page.addScriptTag({ path: runner }); const r = await run(page, spots.tuck); assert.ok(!r.on && r.autos === 0 && r.jumps === 0 && r.gone < .3, '(6) どちらの自動ジャンプも切：溝で止まる ' + JSON.stringify(r)); keep(errors); await close(); }
   { const { page, close } = await open({ page: 'canyon.html', port: 8955, difficulty: null, query: '&practice=1&gapAuto=1' });
     await page.waitForFunction(() => window.skyGapAuto); assert.deepEqual(await page.evaluate(() => [!!window.skyPracticeMode, skyGapAuto.on]), [true, false], '(7) 練習場では出ない'); await close(); }
   assert.deepEqual(bad, []); console.log('gap-auto-browser ok');

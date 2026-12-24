@@ -23,8 +23,8 @@ const assert = require('node:assert/strict'), near = (a, b, e, m) => assert.ok(M
   assert.ok(go([box(.8, 3, 3, .9, 3, 2)]).why, '下の床へは 15° まで');
   assert.ok(go([box(2, 12, 5), [.8, 1.6, -3, 3, 5.4, 9]]).why, '道の途中に壁'); assert.equal(go([box(2, 12, 5)], { block: () => 'rope' }).why, 'rope', '仕掛けが道の上');
   p = go([box(2, 12, 5)], { block: q => q.deg === 0 ? 'bar' : null }); assert.ok(p.deg !== 0, '仕掛けを避けて隣の向き');
-  // スイッチ：既定は切・vault とは別
+  // スイッチ：12/25 から既定・?gapAuto=0 で前・vault とは別・前の自動ジャンプの切り替え（?autoJump=）を書いた URL は前の作り
   const load = async (search, tag) => { const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../vault-switch.js'), 'utf8'), w = { location: { search } }; new Function('window', 'URLSearchParams', src)(w, URLSearchParams); return w.SKY_VAULT; };
-  assert.equal((await load('')).auto, false); assert.equal((await load('?gapAuto=1')).auto, true); assert.equal((await load('?gapAuto=1&vault=0')).auto, true); assert.equal((await load('?gapTrick=1')).auto, false);
+  assert.equal((await load('')).auto, true); assert.equal((await load('?gapAuto=0')).auto, false); assert.equal((await load('?autoJump=0')).auto, false); assert.equal((await load('?autoJump=1')).auto, false); assert.equal((await load('?autoJump=0&gapAuto=1')).auto, true); assert.equal((await load('?gapAuto=1')).auto, true); assert.equal((await load('?gapAuto=1&vault=0')).auto, true); assert.equal((await load('?vault=0')).auto, true);
   console.log('gap-auto ok');
 })().catch(e => { console.error(e); process.exit(1); });

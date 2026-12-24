@@ -1,7 +1,7 @@
 // 跳び移りの見せ方・設定・本番中の 1 行（gap-show.js・entry-flow.js、docs/GAP_LEAP_2026-12-24.md の STEP 5）：node bench/gap-show-browser.cjs
 //   (1) 跳ぶ前に、着く床の縁が光る・着いたら消える・今押せば決め技の間だけ、踏み切る縁が光る   (2) ?gapShow=0 では光らない・同じ所へ同じ跳び方で着く（見た目だけ）
 //   (3) 操作設定の「自動で跳び移る」を切ると、縁で止まる・覚える・入れると跳ぶ   (4) 決め技を続けると、技の連続に数える（音が上がる）・走るだけの跳びは数えない
-//   (5) スイッチなし（既定）では、部品も設定の項目も無い
+//   (5) 既定（12/25 から）では、何も付けなくても有る・?gapAuto=0 では、部品も設定の項目も無い
 const { open } = require('../tools/temple/harness.cjs'), path = require('node:path'), assert = require('node:assert/strict'), spots = require('../tools/gap/spots.json'), runner = path.join(__dirname, '../tools/vault/runner.js');
 const run = (page, s, late) => page.evaluate(([s, late]) => { const g = __game, c = g.P, A = window.skyGapAuto, W = window.skyGapShow, d = s.dir, edge = s.take + s.edge, st = { ...g.stats };
   VAULT.start({ from: s.from, dir: d, edge, sec: 9 }, { press: -1, fast: true }); A?.reset(); window.skyFlow.reset(); const out = { before: 0, take: 0, after: null, path: [] }; let took = -1, land = -1;
@@ -20,7 +20,7 @@ const phone = { touch: true, viewport: { width: 844, height: 390 } };
     r = await set(true); assert.deepEqual(r.slice(0, 3), [true, true, '1']); r = await run(page, s); assert.equal(r.autos, 1, '(3) 入れると跳ぶ'); keep(errors); await close(); }
   { const { page, errors, close } = await open({ page: 'index.html', port: 8962, difficulty: 'normal', query: '&paraglider=0&gapAuto=1&gapTrick=1&gapShow=0&campRush=0', ...phone }); await page.addScriptTag({ path: runner });
     b = await run(page, spots.tuck); assert.ok(b.before === 0 && b.take === 0 && b.autos === 1, '(2) 光らない'); assert.deepEqual(b.path, a.path, '(2) 跳び方は同じ'); keep(errors); await close(); }
-  { const { page, errors, close } = await open({ page: 'index.html', port: 8963, difficulty: 'normal', query: '&paraglider=0', ...phone });
-    assert.deepEqual(await page.evaluate(() => [!!window.skyGapShow, !!document.getElementById('autoLeapOption'), !!window.skyGapAuto]), [false, false, false], '(5) 既定では何も無い'); keep(errors); await close(); }
+  for (const [q, want] of [['&gapAuto=0', false], ['', true]]) { const { page, errors, close } = await open({ page: 'index.html', port: want ? 8964 : 8963, difficulty: 'normal', query: '&paraglider=0' + q, ...phone });
+    assert.deepEqual(await page.evaluate(() => [!!window.skyGapShow, !!document.getElementById('autoLeapOption'), !!window.skyGapAuto, skyEasyHelp.names.includes('keep60')]), [want, want, want, want], '(5) 既定では有る・?gapAuto=0 では無い'); keep(errors); await close(); }
   assert.deepEqual(bad, []); console.log('gap-show-browser ok');
 })().catch(e => { console.error(e); process.exit(1); });
