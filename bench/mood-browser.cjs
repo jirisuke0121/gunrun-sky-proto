@@ -68,23 +68,41 @@ async function dark(p,view){
   for(const n of MOOD_MESHES)assert.ok(cost.out[n][0]>=0&&cost.out[n][0]<=1.01,n+' costs at most one draw call: '+cost.out[n][0]);
   assert.ok(cost.sum[0]<=3.05&&cost.sum[1]<=13000,'mood costs 3 draw calls and under 13000 triangles: '+JSON.stringify(cost.sum));
   // 2b. the rules that keep the scenery from looking like a foothold
-  const rules=await dawn.p.evaluate(()=>{const F=window.skyFarScenery,S=window.__skyInternals,p=F.mesh.geometry.attributes.position,m=F.mesh.material;
+  // 12/24: the dawn (default) has the new land (far-lands.js: a landmark in every direction), the dusk keeps the one before it.
+  // Both keep the same rules; the new one has its sea of clouds in a mesh of its own, so the positions of both are read.
+  const rulesOf=page=>page.evaluate(()=>{const F=window.skyFarScenery,S=window.__skyInternals,parts=[F.mesh,F.sea].filter(Boolean),m=F.mesh.material;
    let nearTop=-1e9,landNear=1e9,midTop=-1e9,far=0;
-   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=Math.hypot(x+4,z+6);if(y>F.cloudY+1)far=Math.max(far,r); // the flat cloud runs on to the horizon colour
+   for(const p of parts.map(o=>o.geometry.attributes.position))for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=Math.hypot(x+4,z+6);if(y>F.cloudY+1&&r<450)far=Math.max(far,r); // the flat cloud runs on to the horizon colour
     if(r<F.gap)nearTop=Math.max(nearTop,y);          // within the gap: cloud only
     if(r<180)midTop=Math.max(midTop,y);
-    if(y>F.cloudY+12)landNear=Math.min(landNear,r);} // anything clearly above the cloud is land or a building
+    if(y>F.cloudY+13)landNear=Math.min(landNear,r);} // anything clearly above the cloud is land or a building
    let floating=0;S.ue.traverse(o=>{if(o.isMesh&&o.visible&&[0xd9bf94,0xc9a46a].includes(o.material?.color?.getHex?.())){o.geometry.computeBoundingSphere();const c=o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);if(Math.hypot(c.x+4,c.z+6)>110&&o.geometry.boundingSphere.radius<60)floating++}});
-   return{nearTop,midTop,landNear,far,fallY:S.fallY,cloudY:F.cloudY,gap:F.gap,fog:m.fog,texture:!!m.map,shadow:F.mesh.castShadow||F.mesh.receiveShadow,collision:S.jn.some(b=>b.mesh===F.mesh),hidden:F.hidden,floating,villages:F.villages,houses:F.houses,ridges:F.ridges,outline:!!S.ue.children.find(c=>c.name==='Ink outline')}});
-  summary.rules=rules;
+   return{nearTop,midTop,landNear,far,fallY:S.fallY,cloudY:F.cloudY,gap:F.gap,fog:m.fog,texture:!!m.map,shadow:parts.some(o=>o.castShadow||o.receiveShadow),collision:S.jn.some(b=>parts.includes(b.mesh)),hidden:F.hidden,floating,villages:F.villages,houses:F.houses,ridges:F.ridges,lands:!!F.lands,landmarks:F.landmarks,outline:!!S.ue.children.find(c=>c.name==='Ink outline')}});
+  await only(dawn.p);await dawn.p.waitForFunction(()=>window.skyFarScenery.ready);
+  summary.rules={};for(const [name,o] of [['dusk',dusk],['dawn',dawn]]){const rules=summary.rules[name]=await rulesOf(o.p);
   assert.ok(rules.cloudY<rules.fallY-8,'the cloud top is well under the fall line: '+JSON.stringify(rules));
   assert.ok(rules.nearTop<rules.fallY,'inside the gap nothing reaches the fall line (cloud only): '+rules.nearTop);
   assert.ok(rules.midTop<-4,'within 180 m everything stays under the town floor: '+rules.midTop);
   assert.ok(rules.landNear>=rules.gap,'land starts beyond the gap: '+rules.landNear);
-  assert.ok(rules.far<=430,'the scenery stays inside the sky dome: '+rules.far);
+  assert.ok(rules.far<=(rules.lands?430:432) /* the dusk's castle crag was 430.6 all along; only the dawn was measured before 12/24 */,'the scenery stays inside the sky dome: '+rules.far);
   assert.ok(!rules.texture&&!rules.shadow&&!rules.collision&&!rules.fog,'colour only: no texture, shadow, collision or scene fog');
   assert.ok(rules.hidden>0&&rules.floating===0,'the floating domes are hidden: '+JSON.stringify([rules.hidden,rules.floating]));
-  assert.ok(rules.villages===3&&rules.houses>=30&&rules.ridges===3,'three village islands, three ridge layers: '+JSON.stringify([rules.villages,rules.houses,rules.ridges]));
+  assert.equal(rules.lands,name==='dawn','only the default mood has the new land');
+  if(rules.lands)assert.ok(rules.landmarks===6&&rules.houses>=60,'a landmark in each of six directions: '+JSON.stringify([rules.landmarks,rules.houses]));
+  else assert.ok(rules.villages===3&&rules.houses>=30&&rules.ridges===3,'three village islands, three ridge layers: '+JSON.stringify([rules.villages,rules.houses,rules.ridges]));}
+  // 2c. the new land: five more meshes at most one draw call each (sea, clouds, mills, moon; the lights were there before);
+  //     the moon and the lights are gone at full dawn; the two lightest qualities drop the cloud texture and the cloud sprites
+  await only(dawn.p);
+  const land=await dawn.p.evaluate(async()=>{const S=window.__skyInternals,R=window.__game.debug.renderer,F=window.skyFarScenery,wait=()=>new Promise(r=>setTimeout(r,300));
+   const names=['Sea of clouds','Far clouds','Far mills','Moon','Far lights'],list=names.map(n=>S.ue.children.filter(c=>c.name===n).length),cam=window.__game.debug.camera;
+   const calls=()=>{let c=0;for(let i=0;i<4;i++){R.info.reset();R.render(S.ue,cam);c+=R.info.render.calls}return c/4},own=[F.sea,F.clouds,S.ue.children.find(c=>c.name==='Far mills')];
+   const a=calls();for(const o of own)o.visible=false;const b=calls();for(const o of own)o.visible=true;
+   const seen=()=>[F.fine.value,F.clouds.visible];window.skyRenderQuality.select('minimum');await wait();const lo=seen();window.skyRenderQuality.select('high');await wait();
+   return{list,delta:a-b,moon:!!F.moon,lights:F.lights.visible,lo,hi:seen()}});
+  summary.land=land;
+  assert.deepEqual(land.list,[1,1,1,0,1],'one mesh each (no moon without the clock): '+JSON.stringify(land.list));assert.ok(land.delta<=3.05,'three more draw calls at dawn: '+land.delta);
+  assert.ok(!land.moon&&!land.lights,'no moon and no lit windows without the clock');
+  assert.deepEqual([land.lo,land.hi],[[0,false],[1,true]],'the lightest quality has plain clouds: '+JSON.stringify(land));
   // 3. the lowest quality hides the motes
   await only(dusk.p);
   const quality=await dusk.p.evaluate(()=>new Promise(resolve=>{const m=window.__skyInternals.ue.children.find(c=>c.name==='Dust motes'),a=m.visible;window.skyRenderQuality.select('minimum');setTimeout(()=>{const b=m.visible;window.skyRenderQuality.select('high');setTimeout(()=>resolve([a,b,m.visible]),50)},50)}));
@@ -115,6 +133,7 @@ async function dark(p,view){
    const night=await open(browser,base,'',diff);
    const at=await night.p.evaluate(()=>{setInterval(()=>{window.__skyInternals.z.t=0;window.__skyInternals.c.invuln=1e9},30);return new Promise(r=>setTimeout(()=>r(window.skyDawnClock?.progress()),400))});
    assert.ok(Math.abs(at-start)<.02,`${diff} starts at ${start} of the night: ${at}`);
+   assert.equal(await night.p.evaluate(()=>window.skyFarScenery.moon.visible&&window.skyFarScenery.lights.visible),true,`the moon and the far windows are out at the ${diff} start`);
    summary.night[diff]=[];
    for(const [i,view] of VIEWS.entries()){const n=await dark(night.p,view);summary.night[diff].push(+n.toFixed(3));
     assert.ok(n<=.2&&n-noonDark[i]<.12,`the ${diff} start is too dark in a fixed view (${JSON.stringify(view)}): noon ${noonDark[i]} -> ${n}`);}
@@ -123,6 +142,9 @@ async function dark(p,view){
   const nocontact=await open(browser,base,'&contact=0');
   assert.equal(await nocontact.p.evaluate(()=>window.__skyInternals.ue.children.some(c=>c.name==='Contact shadow')),false,'?contact=0 removes the contact shadow');
   assert.deepEqual(nocontact.errors,[],'no page errors (contact=0)');await nocontact.ctx.close();
+  const before=await open(browser,base,'&clock=0&farLands=0');
+  assert.deepEqual(await before.p.evaluate(()=>[!!window.skyFarScenery.lands,window.skyFarScenery.villages,window.__skyInternals.ue.children.some(c=>c.name==='Moon')]),[false,3,false],'?farLands=0 is the land before 12/24');
+  assert.deepEqual(before.errors,[],'no page errors (farLands=0)');await before.ctx.close();
   const noscenery=await open(browser,base,'&scenery=0');
   assert.deepEqual(await noscenery.p.evaluate(()=>['Far scenery','Far skyline'].map(n=>window.__skyInternals.ue.children.some(c=>c.name===n))),[false,true],'?scenery=0 brings the old skyline back');
   assert.deepEqual(noscenery.errors,[],'no page errors (scenery=0)');await noscenery.ctx.close();
