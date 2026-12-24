@@ -11,7 +11,7 @@
 //   ・踏み切りは縁の 2.6 m 手前まで（前宙は 2.1 m）・着く所は越えてから 2.6 m（台は 2.3 m）先まで。床が足りなければ縮める。宙の間は曲がれない。
 //   ・噛まれないのは宙にいる間だけ（今の乗り越え・よじ登りと同じ）。台の上の前転はふつうの走り＝操作できる・噛まれる。
 // 人の動きを持つのは宙の間だけ（エンジンの step の先頭から。fall-save.js と同じ口）。体の形は human-dodge.js、描くのは human-view.js。
-import { GAP, GAP_PITCH, GAP_LOOK, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261224-gap-on1';
+import { GAP, GAP_PITCH, GAP_LOOK, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261224-gap-on2';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -163,6 +163,8 @@ if (typeof window !== 'undefined') (() => {
       const w = wallRun(p); if (w) return w; if (!navNear(p)) return 'nonav';
       // 道の線（先へ ahead m）から横へ r 以内・跳びの高さの幅に掛かるか
       const near = (x, z, r, lo, hi) => { const s = clamp((x - c.pos.x) * d.x + (z - c.pos.z) * d.z, 0, ahead); return Math.hypot(c.pos.x + d.x * s - x, c.pos.z + d.z * s - z) <= r && Math.min(p.y0, p.y) <= hi && p.y0 + 1.35 >= lo; };
+      // 窓破りダイブ（window-dive.js）：線がガラスの面を横切るなら、ふつうのジャンプで突き破らせる（12/24 夜：既定にしたら、窓が割れずに技で通り抜けていた）
+      const G = window.SKY_WINDOW_DIVE?.PANE; if (G && Math.abs(d.x) > .1) { const s = (G.x - c.pos.x) / d.x, z = c.pos.z + d.z * s; if (s > 0 && s < ahead && z > G.minZ - .4 && z < G.maxZ + .4 && Math.max(p.y0, p.y) < G.maxY && p.y0 + 1.35 > G.minY) return 'window'; }
       for (const n of I.$a) if (near(n.a[0], n.a[2], 2.4, n.a[1] - 3.4, n.a[1] - .8)) return 'zip';
       const R = window.SKY_ROPE_STATIONS; for (const r of R?.STATIONS || []) if (near(r.px, r.pz, (R.GRAB?.r ?? 3.4) + .2, r.parkY - (R.GRAB?.dyLow ?? 1.2), r.parkY + (R.GRAB?.dyHigh ?? 2))) return 'rope';
     }
@@ -276,7 +278,8 @@ if (typeof window !== 'undefined') (() => {
     c.jumpBuf = 0; c.coyote = 0; c.edgeJump = false; c.edgeOff = null; c.wallKey = null; c.slideBuf = 0; c.airT = 0;
     if (c.state === 'slide') c.slideCD = .35; c.h = 1.75;
     c.state = 'ledge'; c.ledge = { sx: p.from.x, sy: p.y0, sz: p.from.z, tx: p.x, ty: p.y, tz: p.z, t: 0, dur: p.T, kind: p.kind === 'over' ? 'vault' : 'mantle', low: false, dx: p.d.x, dz: p.d.z, speed: p.out, leap: p.gap ? 'gap' : p.kind };
-    if (p.gap) { if (G?.stats) G.stats.gapTricks = (G.stats.gapTricks || 0) + 1; } else if (G?.stats) { G.stats[p.kind === 'over' ? 'vaults' : 'mantles']++; G.stats.leaps = (G.stats.leaps || 0) + 1; }
+    if (p.gap) { if (G?.stats) { G.stats.gapTricks = (G.stats.gapTricks || 0) + 1; if (!p.late) G.stats.jumps = (G.stats.jumps || 0) + 1; } }   // 決め技もジャンプ 1 回（入門の「ジャンプで渡ろう」・本番の最初の案内が見ている数）。late は、もう跳んだ分が数えてある
+    else if (G?.stats) { G.stats[p.kind === 'over' ? 'vaults' : 'mantles']++; G.stats.leaps = (G.stats.leaps || 0) + 1; }
     I.Tt?.jump?.(); I.Mn?.(.3, 2100, .8, p.T * .7, 'bandpass');   // 踏み切り＋風を切る音（合成）
     last = { t: I.z.t, gap: !!p.gap, kind: p.kind, rise: +p.rise.toFixed(2), depth: +p.depth.toFixed(2), edge: +p.edge.toFixed(2), T: +p.T.toFixed(3), v: +p.v.toFixed(2), from: p.from, to: { x: p.x, y: p.y, z: p.z } };
   }
