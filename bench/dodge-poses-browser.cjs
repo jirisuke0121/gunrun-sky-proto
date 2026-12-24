@@ -61,13 +61,13 @@ const port = Number(process.env.SKY_TEST_PORT || 18871), base = `http://127.0.0.
       await ctx.close();
     }
     console.log(JSON.stringify(results, (k, v) => k === 'gpu' ? undefined : v));
-    assert.equal(results.on.flag, 'on'); assert.equal(results.on.morphs, 256 + 15);
+    assert.equal(results.on.flag, 'on'); assert.equal(results.on.morphs, 256 + 16);   // かわし 15＋跳び箱 1（12/24、vault-switch.js）
     assert.deepEqual(results.on.poses, ['dodgeWallStep', 'dodgeStomp', 'dodgeLayout', 'dodgeReach', 'dodgeHandstand', 'dodgeKick', 'dodgeSplit', 'dodgeDive', 'dodgeLand3',
       'dodgeWallPlant', 'dodgeKickOff', 'dodgeCrouch', 'dodgePike', 'dodgeChamber', 'dodgeRise']);
     assert.equal(results.capped.flag, 'off:layers'); assert.equal(results.capped.morphs, 256);
-    assert.equal(results.default.flag, 'on'); assert.equal(results.default.morphs, 256 + 15);
+    assert.equal(results.default.flag, 'on'); assert.equal(results.default.morphs, 256 + 16);
     assert.equal(results.off.flag, 'off:off'); assert.equal(results.off.morphs, 256);
     for (const k of ['on', 'capped', 'default', 'off']) { assert.equal(results[k].glError, 0, k); assert.deepEqual(results[k].errors, [], k); }
-    console.log('PASS dodge poses: 271 layers when allowed (the default), 256 when capped or ?dodgePoses=0, no errors');
+    console.log('PASS dodge poses: 272 layers when allowed (the default), 256 when capped or ?dodgePoses=0, no errors');
   } finally { await browser?.close(); server?.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });
