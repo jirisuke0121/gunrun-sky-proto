@@ -42,6 +42,7 @@
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
+    'strike',  // 12/25 素手の一撃の試作（strike.js、docs/STRIKE_2026-12-25.md）
     'bigPunch', 'bigThrow', // 12/25 大物の殴り飛ばし・ゾンビ投げ（big-attack.js、docs/BIG_ZOMBIE_2026-12-25.md）
     // 旧市街の地形の足し引き
     'awnings', 'boxCut', 'c1Bridge', 'deadEnds', 'facade', 'gantryBase', 'hangWalls', 'ladderCut', 'links', 'prune', 'ropes', 'street',

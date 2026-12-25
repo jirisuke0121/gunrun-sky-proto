@@ -13,6 +13,7 @@ const lerp = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2
 
 const LEAP_TRIAL = !!globalThis.SKY_VAULT?.poses;   // vault-switch.js
 const GAP_ON = !!globalThis.SKY_VAULT?.gap;           // 跳び移りの決め技（gap-trick.js）
+const STRIKE_ON = !!globalThis.SKY_STRIKE?.on;        // 素手の一撃（strike.js、?strike=1）
 // 足す順（この順で層に積む）。STEP 3 で各技の再生に使う。
 export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeLayout', 'dodgeReach', 'dodgeHandstand',
   'dodgeKick', 'dodgeSplit', 'dodgeDive', 'dodgeLand3',
@@ -21,7 +22,9 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   // 12/24 乗り越えの技（flow-vault.js）：跳び箱の開脚。技が有効なときだけ層を 1 つ足す（切の端末の層の数は変えない）。
   ...(LEAP_TRIAL ? ['leapStraddle'] : []),
   // 12/24 跳び移りの決め技（gap-trick.js、`?gapTrick=0` で前）。
-  ...(GAP_ON ? ['leapStride', 'leapStep', 'leapKnees', 'leapPrecision', 'leapStick', 'leapSpot'] : [])]);
+  ...(GAP_ON ? ['leapStride', 'leapStep', 'leapKnees', 'leapPrecision', 'leapStick', 'leapSpot'] : []),
+  // 12/25 素手の一撃（strike.js、試作）：構え・回し蹴りの伸び・振り抜き。
+  ...(STRIKE_ON ? ['strikeWind', 'strikeRound', 'strikePass'] : [])]);
 
 // 技ごとの姿勢の並び（[進み 0..1, 姿勢]）。既存の丸まり（parkourRoll_tuck）と着地の沈み（parkourLand_compress）も使い回す。
 // 進みは zombie-vault.js の vaultPose の回転と合わせてある（宙返りの逆さの所で逆さの姿勢になる）。
@@ -63,6 +66,8 @@ export const DODGE_MOVES = Object.freeze({
     gapTuck: [[0, 'dodgeReach'], [.10, 'parkourRoll_tuck'], [.48, 'parkourRoll_tuck'], [.62, 'leapSpot'], [.72, 'leapSpot'], [.82, 'parkourLand_compress'], [1, 'dodgeRise']],   // ① 低い前宙（層は足さない）
     gapFlip: [[0, 'dodgeReach'], [.14, 'parkourRoll_tuck'], [.46, 'parkourRoll_tuck'], [.62, 'leapSpot'], [.70, 'leapSpot'], [.80, 'parkourLand_compress'], [1, 'dodgeRise']],
   } : {}),
+  // 12/25 素手の一撃：走りながらの回し蹴り。進みは strike.js の pose と合わせてある（構え 0〜0.16・当たる 0.32・振り抜き 0.62〜・走りへ 1）。
+  ...(STRIKE_ON ? { strike: [[0, 'strikeWind'], [.16, 'strikeWind'], [.30, 'strikeRound'], [.60, 'strikeRound'], [.80, 'strikePass'], [1, 'dodgeRise']] } : {}),
 });
 
 // side: -1 = 右（右手・右足）、+1 = 左。[右, 左] の順に書く。
@@ -112,6 +117,13 @@ const SPEC = {
   leapStick: { lean: .6, drop: .5, hand: L([-.3, 1.1, .7], [.3, 1.1, .7]), foot: L([-.16, .12, .14], [.16, .12, .14]), elbow: L([-1, -.2, 0], [1, -.2, 0]) },
   // ④ 開き：足を下へ伸ばし、腕は上へ広げる（着く所を見る形）。
   leapSpot: { lean: -.12, drop: 0, hand: L([-.5, 2.42, .3], [.5, 2.42, .3]), foot: L([-.14, .2, .3], [.14, .3, .12]), elbow: L([-.3, 1, -.3], [.3, 1, -.3]) },
+  // 素手の一撃（12/25、strike.js）。後ろからのカメラで脚が見えるように、前へ突くのではなく、体の横へ高く伸ばして体ごと回す。
+  // 構え：腰を落とし、右脚を後ろ横へ引いて膝をたたむ。左腕は前の上、右腕は後ろ。
+  strikeWind: { lean: .32, drop: .16, hand: L([-.62, 1.5, -.38], [.4, 1.98, .55]), foot: L([-.5, .62, -.42], [.18, .12, .16]), elbow: L([-1, .1, -.3], [1, -.3, .1]) },
+  // 伸び：右脚を真横へ、腰より高く伸ばし切る。軸の左脚は下でたたむ（宙に浮いている）。左腕は上へ、右腕は下の後ろへ振る。
+  strikeRound: { lean: -.12, drop: .02, hand: L([-.78, 1.28, -.5], [.72, 2.3, .34]), foot: L([-1.22, 1.62, .16], [.14, .4, -.34]), elbow: L([-1, -.2, -.4], [1, .3, -.2]) },
+  // 振り抜き：膝がたたまれて、足が前へ下りる。
+  strikePass: { lean: .2, drop: .1, hand: L([-.55, 1.55, .5], [.72, 1.6, -.34]), foot: L([-.62, .72, .46], [.18, .2, -.14]), elbow: L([-1, -.3, .1], [1, -.2, -.2]) },
   // 三点着地：腰を落とし、右膝を後ろで地面近くに、左足は前で踏む。右手は地面、左腕は後ろへ。
   dodgeLand3: { lean: .7, drop: .72, hand: L([-.36, .2, .5], [.58, .9, -.5]), foot: L([-.22, .12, -.5], [.26, .12, .36]), elbow: L([-1, .4, -.2], [1, 0, .4]) },
 };

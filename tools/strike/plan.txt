@@ -1,0 +1,19 @@
+# 名前|マップ|難易度|mode|始め|本数|URL の追加|模型の上書き
+a-town-easy-none|town|easy|none|0|24||
+a-town-easy-knife|town|easy|knife|0|24||
+a-town-easy-strike|town|easy|strike|0|24||
+a-town-normal-none|town|normal|none|0|24||
+a-town-normal-knife|town|normal|knife|0|24||
+a-town-normal-strike|town|normal|strike|0|24||
+a-town-hard-none|town|hard|none|0|24||
+a-town-hard-knife|town|hard|knife|0|24||
+a-town-hard-strike|town|hard|strike|0|24||
+a-temple-easy-none|temple|easy|none|0|24||
+a-temple-easy-knife|temple|easy|knife|0|24||
+a-temple-easy-strike|temple|easy|strike|0|24||
+a-temple-normal-none|temple|normal|none|0|24||
+a-temple-normal-knife|temple|normal|knife|0|24||
+a-temple-normal-strike|temple|normal|strike|0|24||
+a-temple-hard-none|temple|hard|none|0|24||
+a-temple-hard-knife|temple|hard|knife|0|24||
+a-temple-hard-strike|temple|hard|strike|0|24||

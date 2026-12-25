@@ -1,0 +1,47 @@
+name: Strike measure
+# 素手の一撃（strike.js、docs/STRIKE_2026-12-25.md 5 章）を、走る模型で両マップ・難易度ごとに測る。
+# 1 行ごとに専用の機械で 1 本ずつ走らせる。結果は記録・ランキングに送らない。tools/strike/plan.txt を変えて strike-* へ push したときだけ動く。
+on:
+  push:
+    branches: ['strike-*']
+    paths: ['tools/strike/plan.txt']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: strike-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {lines: '${{ steps.p.outputs.lines }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "lines=$(grep -v '^#' tools/strike/plan.txt | grep . | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: {line: '${{ fromJson(needs.plan.outputs.lines) }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - name: Run
+        env: {LINE: '${{ matrix.line }}'}
+        run: |
+          IFS='|' read -r TAG MAP LEVEL MODE FROM SEEDS QUERY SET <<< "$LINE"
+          node tools/strike/bots.cjs --map="$MAP" --level="$LEVEL" --mode="$MODE" --from="$FROM" --seeds="$SEEDS" --query="$QUERY" --set="$SET" --out=runs.jsonl | tee log.txt
+          # 成果物を落とせない環境からも読めるように、まとめを注記（check-runs の annotations）にも出す
+          TAG="$TAG" node -e 'const L=require("fs").readFileSync("log.txt","utf8").split("\n").filter(l=>/\t\{|errors/.test(l));for(const l of L)console.log("::notice title="+process.env.TAG+"::"+l.replace(/%/g,"%25"))'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'strike-${{ strategy.job-index }}', path: runs.jsonl}

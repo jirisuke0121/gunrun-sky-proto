@@ -422,6 +422,7 @@ if (typeof window !== 'undefined') (() => {
     step, pose, camera, look, lookGap, early, pace, RUSH, get rush() { return Math.max(0, rush); }, set rush(v) { rush = v; stall = -.3; }, get held() { return !!held; }, late, hold, wallRun: p => (I ||= window.__skyInternals) ? wallRun(p) : null, get ready() { return ready; }, planGap, GAP_LOOK, plan: planLeap, world, counts, get gapWhy() { return gapWhy; }, get guarding() { return !!I && I.ceRef() < guardUntil && I.c.invuln <= guardUntil + 1e-6; }, get active() { return !!fly; }, get up() { return !!fly || !!tail && !tail.p.gap && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
     get last() { return last; }, get lastWhy() { return lastWhy; },
     get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!v) { fly = null; tail = null; } },   // 検査用（同じページで技あり・なしを比べる）
+    cut(go) { if (fly || tail?.hold > 0) return false; if (go) tail = null; return true; },   // 12/25 着いた後の余韻を切る（strike.js。宙・ピタッと止まっている間は切らない）
     reset() { fly = null; tail = null; held = null; } };
   document.body.dataset.skyFlowVault = 'on';
   for (const a of document.querySelectorAll('a[href*="canyon.html?"]')) for (const key of ['vault', 'gapTrick']) { const v = new URLSearchParams(location.search).get(key); if (v !== null) a.href += '&' + key + '=' + encodeURIComponent(v); }   // 練習場へもスイッチを持っていく

@@ -346,11 +346,11 @@ function updateMotion(dt, speed) {
   // Zombie vault (zombie-vault.js): the stomp's launch, shown as a vault over the zombie (a cartwheel when timed to its attack).
   const airJump = next === 'jump' && c.state === 'normal' && !c.swingFlight && !c.swingFall;
   // 乗り越えの技（flow-vault.js）は、宙（state 'ledge'）と、着いた後の前転の間。
-  const leap = window.skyFlowVault?.pose?.() || null;
+  const leap = window.skyFlowVault?.pose?.() || window.skyStrike?.pose?.() || null;   // 12/25 素手の一撃（strike.js、?strike=1）も同じ口
   const vault = leap || (window.skyZombieVault?.step(dt, airJump) ? window.skyZombieVault.pose() : null);
   airTrick.step(dt, airJump && !vault);
   const trick = vault ? null : airTrick.pose();
-  if (vault) { next = vault.kind === 'spin' || vault.kind === 'hop' ? 'jump' : 'zvault'; runPose = 0; bodyYawOffset = 0; turnBank = 0; }
+  if (vault) { next = vault.kind === 'spin' || vault.kind === 'hop' ? 'jump' : 'zvault'; if (!vault.running) { runPose = 0; bodyYawOffset = 0; turnBank = 0; } }   // running：走りながらの一撃（走りの向き・傾きは続けておき、終わったらそのまま走りへ戻る）
   else if (trick) { next = 'trick'; runPose = 0; bodyYawOffset = 0; turnBank = 0; }
   if (next !== activeClip) {
     activeClip = next;
@@ -460,7 +460,7 @@ function updateMotion(dt, speed) {
     const a = motion.grips[landClip][sample.lo], b = motion.grips[landClip][sample.hi];
     recoveryGrip = a.map((v, k) => v + (b[k] - v) * sample.fraction);
   }
-  const runWeight = runPose * recovery;
+  const runWeight = vault?.running ? 0 : runPose * recovery;
   const runSamples = [];
   if (runWeight > .0001 && motion.clips.parkourRun) {
     for (const name of Object.keys(targets)) targets[name] *= 1 - runWeight;
@@ -957,7 +957,7 @@ function update(dt, preparingShot = false) {
     if (sky.modeRef() === 'play') swingLean = swinging ? -c.swing.angle : flight ? -flight.angle*Math.exp(-flight.age*5) : swingLean * Math.exp(-dt * 18);
     const rolling = third && landingRoll.active && !!motion?.rollGround;
     const flip = flight?.perfect && flight.flipDuration > 0 && !c.onGround && c.state === 'normal' ? flipPose(flight.age, flight.flipDuration) : null;
-    const leap = third && sky.modeRef() !== 'menu' ? window.skyFlowVault?.pose?.() || null : null;
+    const leap = third && sky.modeRef() !== 'menu' ? window.skyFlowVault?.pose?.() || window.skyStrike?.pose?.() || null : null;
     const vaultPose = leap || (third && !c.onGround && c.state === 'normal' ? window.skyZombieVault?.pose() : null);
     // 蹴り上げ（12/11、zombie-vault.js の kickUpShift）：見た目の体だけ、溜め → 当たる → 飛ぶ の位置へ（当たり・カメラは動かさない）。
     if (vaultPose?.shift) { holder.position.x += vaultPose.shift.x; holder.position.y += vaultPose.shift.y; holder.position.z += vaultPose.shift.z; }
@@ -1181,6 +1181,7 @@ function update(dt, preparingShot = false) {
   occludedHuman?.update(!!window.skyFixedCamera?.active&&window.skyFixedCamera.opaque&&!close&&!blinkOff&&window.skyFixedCamera.bodyOccluded(camera.position));
   window.skyBite?.body(holder, !close && !blinkOff);
   if (window.skyScarf) window.skyScarf.frame(dt, !close && !blinkOff && !!holder, neckWorld(), (holder?.rotation.y || 0) - 1.25 * slidePose);   // 滑りの間は体の向きを回してあるので、胸の向きへ戻す
+  window.skyStrike?.frame?.(dt, !close && !blinkOff && !!holder?.visible, limbWorld);   // 12/25 一撃の手の光・蹴りの筋
   if (worldWeapon && (close || blinkOff || holster)) worldWeapon.visible = false;
   if (ls) ls.root.visible = close && !follow && !!sky.U.showBody;
   for (const arm of mr) arm.root.visible = close && !follow && !!sky.U.showBody;
@@ -1219,6 +1220,24 @@ function neckWorld() {
   const { mesh, index, morph } = neckAt, p = mesh.geometry.attributes.position; neckPoint.set(p.getX(index), p.getY(index), p.getZ(index));
   const w = mesh.morphTargetInfluences; if (morph && w) for (let j = 0; j < w.length; j++) if (w[j]) { const m = morph[j]; if (m) { neckPoint.x += m.getX(index) * w[j]; neckPoint.y += m.getY(index) * w[j]; neckPoint.z += m.getZ(index) * w[j]; } }
   holder.updateMatrixWorld(true); return mesh.localToWorld(neckPoint);
+}
+// 手先・足先の点（いまの姿勢。12/25、strike-view.js の光が読む）：体の頂点 4 つを、neckWorld と同じやり方で世界へ。立ち姿（腕を下ろした形）の手首・つま先に一番近い頂点。
+let limbAt = null; const limbPoints = { rh: new Vector3(), lh: new Vector3(), rf: new Vector3(), lf: new Vector3() }, LIMB = { rh: [-.545, 1.08, -.03], lh: [.545, 1.08, -.03], rf: [-.25, .06, .14], lf: [.25, .06, .14] };
+function limbWorld() {
+  if (!holder || !model) return null;
+  if (!limbAt || limbAt.model !== model) {
+    const mesh = morphMeshes.find(node => node.name.startsWith('Body_mesh')); if (!mesh) return null;
+    holder.updateMatrixWorld(true); const p = mesh.geometry.attributes.position, morph = mesh.geometry.morphAttributes.position, unarmed = morph?.[mesh.morphTargetDictionary?.[motion?.clips.jump?.frames?.[0]]], toModel = model.matrixWorld.clone().invert().multiply(mesh.matrixWorld), v = new Vector3(), index = {}, best = {};
+    for (const k in LIMB) best[k] = Infinity;
+    for (let i = 0; i < p.count; i++) { v.set(p.getX(i) + (unarmed ? unarmed.getX(i) : 0), p.getY(i) + (unarmed ? unarmed.getY(i) : 0), p.getZ(i) + (unarmed ? unarmed.getZ(i) : 0)).applyMatrix4(toModel);
+      for (const k in LIMB) { const d = Math.hypot(v.x - LIMB[k][0], v.y - LIMB[k][1], v.z - LIMB[k][2]); if (d < best[k]) { best[k] = d; index[k] = i; } } }
+    limbAt = { model, mesh, index, morph, best };
+  }
+  const { mesh, index, morph } = limbAt, p = mesh.geometry.attributes.position, w = mesh.morphTargetInfluences || []; holder.updateMatrixWorld(true);
+  for (const k in LIMB) limbPoints[k].set(p.getX(index[k]), p.getY(index[k]), p.getZ(index[k]));
+  if (morph) for (let j = 0; j < w.length; j++) if (w[j]) { const m = morph[j]; if (m) for (const k in LIMB) { const i = index[k], q = limbPoints[k]; q.x += m.getX(i) * w[j]; q.y += m.getY(i) * w[j]; q.z += m.getZ(i) * w[j]; } }
+  for (const k in LIMB) mesh.localToWorld(limbPoints[k]);
+  limbPoints.best = limbAt.best; return limbPoints;
 }
 function getMuzzleWorld() {
   if(choice!=='unity'||view!=='third'||!worldWeapon?.visible||!holder?.visible)return null;
