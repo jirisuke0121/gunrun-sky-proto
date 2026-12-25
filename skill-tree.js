@@ -2,6 +2,7 @@
 //   ・ホーム：右上に「スキル」（文字だけ。解放できる物があるときだけ光る。SP の数はスキルの画面の中だけ）と、右下に「デイリーミッション」の札（12/21 その 3：3 つと ✓ と +3 SP。全部済んだら 1 行。押すと一覧）。
 //   ・プレイ中：始まって 6 秒だけ課題を出し、達成した瞬間に 1 行（常時は出さない）。一時停止の間は出す。
 //   ・リザルト：もらった SP が数え上がり、課題が 1 つずつ ✓、次のスキルまでの棒が伸びる（12/20 その 2：音と演出）。
+//   ・リザルトの数え上げの後、新しく解放できる物が増えた回は、各系統の次の 1 個を並べて選ばせる（12/26、本人「解放できる状態になった時点で選択画面」）。?skillPick=0 で出さない。
 //   ・音はすべて合成（ファイルを足さない）。ゲームの音量（設定の volume）に従う。動きを減らす設定では動かさず、最後の形だけ出す。
 //   ・効果：各ファイルが `skySkills.has(id)` を読む（入門・練習場・記録の再生では false）。
 //   ?skills=0＝効果なし／all＝全部持っている扱い／名前,名前＝その物だけ／reset＝端末の SP・解放・課題を消す。?sp=数＝SP をその数に（検査用）。どれも記録は channel:dev。
@@ -275,6 +276,85 @@
   let spotPoll = 0;
   const watchSpot = () => { if (!spotPoll && !tree.told('firstBuy')) spotPoll = setInterval(() => { if (spotlight()) { clearInterval(spotPoll); spotPoll = 0; } }, 400); };
 
+  // ---- リザルト：解放できるようになったら、その場で選ぶ（12/26） ----
+  //   候補は各系統の次の 1 個（最大 3）。新しく解放できる物が増えた回だけ。はじめは何も選ばない＝続けて押しても勝手に SP を使わない。
+  //   「あとで」なら SP は残る。結果の画面に出す物は 1 回に 1 つ：最初のスキルの贈り物・コツの図・名前の入力の回は、次の回にゆずる。
+  //   自動操作のブラウザでは出さない（もう一度のボタンを覆って検査が止まる。確かめるときは ?skillPick=1）。
+  const pickOff = params.get('skillPick') === '0' || (navigator.webdriver === true && params.get('skillPick') !== '1') || !!flag;
+  let pickBox = null, pickId = '', pickOpenedAt = 0, pickRun = 0;
+  const offers = () => core.NODES.filter(n => ['', 'cost'].includes(tree.why(n.id)));
+  const fresh = () => tree.affordable().filter(id => !tree.told('pick:' + id));
+  const pickShown = () => !!pickBox && !pickBox.hidden;
+  // 図の中の名前（色の定義）を分ける：スキルの画面にも同じ絵があり、隠れた方の定義を読むと色が抜ける。
+  const ownIds = (svg, tag) => svg.replace(/\bid="([^"]+)"/g, `id="${tag}-$1"`).replace(/url\(#([^)]+)\)/g, `url(#${tag}-$1)`).replace(/href="#([^"]+)"/g, `href="#${tag}-$1"`);
+  function buildPick() {
+    pickBox = make('div', { id: 'skillPick', hidden: true });
+    pickBox.setAttribute('role', 'dialog'); pickBox.setAttribute('aria-modal', 'true'); pickBox.setAttribute('aria-labelledby', 'skillPickTitle');
+    pickBox.innerHTML = `<div class="sk-card"><header><h2 id="skillPickTitle">スキルを解放できる</h2><p class="sk-sp"><b>0</b><small>SP</small></p></header>
+      <div class="sp-cards"></div><p class="sp-note"></p><footer><button type="button" class="sp-later">あとで</button><button type="button" class="sk-buy" disabled><span>解放する</span><em hidden><b></b><small>SP</small></em></button></footer></div>`;
+    document.body.append(pickBox);
+    pickBox.addEventListener('click', event => {
+      if (performance.now() - pickOpenedAt < 450) return;   // 出た瞬間の連打は数えない
+      if (event.target.closest?.('.sp-later')) { SFX.pick(); closePick(); return; }
+      const card = event.target.closest?.('.sp-card');
+      if (card) { choose(card.dataset.id); return; }
+      if (event.target.closest?.('.sk-buy') && pickId) buyPicked();
+    });
+  }
+  function choose(id) {
+    if (!pickBox || pickBox.dataset.got) return;
+    const n = core.node(id), short = tree.why(id) === 'cost';
+    for (const card of pickBox.querySelectorAll('.sp-card')) card.setAttribute('aria-pressed', String(card.dataset.id === id));
+    pickBox.querySelector('.sp-note').textContent = n.note;
+    pickId = short ? '' : id;
+    const buy = pickBox.querySelector('.sk-buy'); buy.disabled = short;
+    buy.querySelector('em').hidden = false; buy.querySelector('b').textContent = String(n.cost);
+    if (short) SFX.deny(); else SFX.pick();
+  }
+  function buyPicked() {
+    const id = pickId, out = tree.buy(id); if (!out.ok) return;
+    pickId = ''; pickBox.dataset.got = id; SFX.unlock(); paintHome();
+    pickBox.querySelector('.sk-sp b').textContent = String(out.sp);
+    pickBox.querySelector('.sk-buy').disabled = true; pickBox.querySelector('.sk-buy span').textContent = '解放済み'; pickBox.querySelector('.sk-buy em').hidden = true;
+    const card = pickBox.querySelector(`.sp-card[data-id="${id}"]`); card.dataset.state = 'owned'; burst(card);
+    const next = document.querySelector('#unityResultSkill .sk-next'); if (next) next.hidden = true;
+    const run = pickRun; setTimeout(() => { if (run === pickRun) closePick(); }, calm() ? 500 : 1100);
+  }
+  function openPick() {
+    const card = $('unityResultCard');
+    if (window.__game?.mode !== 'over' || !card || card.hidden || card.dataset.complete !== 'true') return false;
+    if (window.skyFirstGift?.visible || card.dataset.tips === 'true' || window.skyOnboarding?.dialogVisible) return false;
+    if (!fresh().length) return false;
+    if (!pickBox) buildPick();
+    const list = offers();
+    pickId = ''; pickRun++; delete pickBox.dataset.got;
+    pickBox.querySelector('.sk-sp b').textContent = String(tree.sp);
+    pickBox.querySelector('.sp-note').textContent = '';
+    const buy = pickBox.querySelector('.sk-buy'); buy.disabled = true; buy.querySelector('span').textContent = '解放する'; buy.querySelector('em').hidden = true;
+    pickBox.querySelector('.sp-cards').innerHTML = list.map(n => { const short = tree.why(n.id) === 'cost';
+      return `<button type="button" class="sp-card" data-id="${n.id}" data-state="${short ? 'short' : 'open'}" aria-pressed="false"><small>${esc(core.LINES.find(l => l.id === n.line).name)}</small><i class="sp-art">${ownIds(art?.art(n.id) || '', 'sp-' + n.id)}</i><b>${esc(n.name)}</b>${short
+        ? `<em class="sp-short"><span>SPが足りない</span> <strong>${n.cost - tree.sp}</strong></em>` : `<em><strong>${n.cost}</strong> <small>SP</small></em>`}</button>`; }).join('');
+    pickBox.hidden = false; pickOpenedAt = performance.now();
+    for (const id of tree.affordable()) tree.tell('pick:' + id);
+    tree.tell('firstBuy');   // ここで見たら、ホームで「スキル」を照らす案内はいらない
+    pickBox.querySelector('.sp-later').focus({ preventScroll: true });
+    SFX.ready();
+    return true;
+  }
+  function closePick() {
+    if (!pickShown()) return;
+    pickBox.hidden = true; pickRun++; paintHome();
+    const next = $('unityNext'), retry = next && !next.hidden ? next : $('unityRetry');
+    if (window.__game?.mode === 'over') retry?.focus({ preventScroll: true });
+  }
+  // 開いている間は、結果の「もう一度」のキー（R・Enter・Space）を通さない。押しているボタンの決定はそのまま効く。
+  addEventListener('keydown', event => {
+    if (!pickShown()) return;
+    if (event.code === 'Escape') closePick();
+    if (['KeyR', 'Enter', 'Space', 'Escape'].includes(event.code)) event.stopImmediatePropagation();
+    if (event.code === 'KeyR') event.preventDefault();
+  }, true);
+
   // ---- プレイ中 ----
   let hud, lastT = 1e9, shownUntil = 0, noteUntil = 0, announced = new Set(), hudKey = '', popNote = false;
   function buildHud() {
@@ -297,6 +377,7 @@
   }
   function tick() {
     const g = window.__game; if (!g || !hud) return;
+    if (pickShown() && g.mode !== 'over') closePick();
     const mode = g.mode, live = (mode === 'play' || mode === 'pause') && real();
     if (mode === 'menu') bankRun();
     if (!live) { if (mode !== 'pause') lastT = 1e9; if (!hud.hidden) hud.hidden = true; return; }
@@ -399,6 +480,8 @@
     lastRun = { gain: summary.gain, paid: summary.paid, done: summary.results.filter(row => row.done).map(row => row.id), tasks: summary.results.map(row => row.id) };
     window.skyFirstGift?.result(tree);   // 12/23 最初の 1 回：スキルを 1 つ渡す（「次のスキル」の棒より先に）
     resultBlock(summary); paintHome(); watchSpot();
+    // 数え上げと課題が終わってから出す。先にもう一度を押した人には、次の回に。
+    if (!pickOff) later(calm() ? 1200 : 750 + Math.min(700, 120 + summary.gain.survival * 55) + summary.results.length * 380 + 1100, openPick);
   }
   function hookResult() {
     const score = window.skyChallengeScore; if (!score || score.__skillHooked) return;

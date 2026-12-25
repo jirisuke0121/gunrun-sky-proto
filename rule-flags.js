@@ -27,6 +27,7 @@
     'oldsurface', 'plainlook', 'look10', 'look14', 'look15', 'look16', 'look17', 'norenji', 'polish11', 'roofFeet',
     // 人・追手の見た目と動きの絵（位置・秒数・当たりは同じ）
     'chars', 'charOutline', 'zombieLife', 'zombieWear', 'footShadow', 'townFull', 'headKeep', 'outline', 'contact', 'dress',
+    'hookShow', // 12/26 フックの見せ方：投げる・振られる・綱・離れ際・カメラの横ずれ（hook-show.js、docs/HOOK_SHOW_2026-12-26.md）
     'gripPose', 'bodyFeel', 'mantleStyle', 'unarmedPose', 'ventPose', 'stumblePose', 'parryCue', 'parryPose', 'biteAim',
     'bigLook', // 12/25 大物の体・塗り・腕の太さ（character-look.js の dressBig、docs/BIG_ZOMBIE_2026-12-25.md）
     'kickUp', 'dodgeMirror', 'dodgeStyle', 'dodgePoses', 'layerCap', 'dodgeShow', 'dodgeCount',
@@ -39,7 +40,7 @@
     // 案内・初回・計測
     'nightSteps', // 12/23 ノーマルの段階の目標（言葉だけ。night-steps.js、docs/FIRST_THREE_2026-12-23.md）
     'entry', 'nextHint', // 12/23 初回カードの後の行き先・負けた直後の一手（entry-flow.js・next-hint.js、docs/ENTRY_STEP_2026-12-23.md）
-    'controlsGuide', 'onboarding', 'firstGuide', 'firstLevel', 'skillSpot', 'namegate', 'guidedEntry', 'learned', 'redWhy',
+    'controlsGuide', 'onboarding', 'firstGuide', 'firstLevel', 'skillSpot', 'skillPick', 'namegate', 'guidedEntry', 'learned', 'redWhy',
     'zombiePose', 'domQuiet', 'leapMemo', 'hiddenMatrix', 'probe', // 12/24 端末ごとのコマ数（同じ結果を少ない計算で。docs/DEVICE_FPS_2026-12-24.md）
     'shaderLoad', // 12/25 読み込み中は描かず、シェーダーを裏でまとめて組む（shader-load.js、docs/ENTRY_SMOOTH_2026-12-25.md）
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',

@@ -198,7 +198,7 @@
       hold: [[1.4, t => press([.4, .2, 2.5], 'tap', touch() ? 'タップ' : 'Q', t)]],
       steps: [[0, '高い所に、ひし形の印が出たら'], [1.1, '画面をタップ ／ Qキー'], [1.7, '綱で一気に引き上げられる']],
       draw: t => chase([[-9.4, 1.4, 0, .3], [-11.6, -1.1, 0, 2.4]], t, 1),
-      over: t => { const a = [7.05, .4, 5.3], q = P(a); if (t > 1.5 && t < 2.6) { const e = at(SC.hook, t); line([[e.p[0] + .35, e.p[1], e.p[2] + 1.75], a], PALE, 2); }
+      over: t => { const a = [7.05, .4, 5.3], q = P(a); if (t > 1.42 && t < 2.6) { const e = at(SC.hook, t), h = [e.p[0] + .35, e.p[1], e.p[2] + 1.75]; line([h, mix(h, a, cl((t - 1.42) / .16))], PALE, 2.4); }   // 12/26 綱は投げて伸びる（hook-show.js）
         if (t > .55 && t < 2.6) { const r = 9 + 1.6 * Math.sin(t * 7); g.save(); g.shadowColor = '#7ceaff'; g.shadowBlur = 9 * V.dpr; g.strokeStyle = '#a9f3ff'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(q[0], q[1] - r); g.lineTo(q[0] + r, q[1]); g.lineTo(q[0], q[1] + r); g.lineTo(q[0] - r, q[1]); g.closePath(); g.stroke(); g.restore(); } } },
     items: { name: 'アイテム', dur: 7.2, boxes: [[5.4, 1.2, 6, 4.4, 4.6], [-18, -3.4, 24.6, 6.8, 0]], pts: [[-6, -3.4, -.2], [10.2, 1.2, 2], [10.2, 4, 4.6], [8, 3, 6.6], [-6, 3, 0]], pad: [10, 10, 10, 34],
       steps: [[0, '衝撃玉：近くのゾンビを吹き飛ばす'], [2.4, '分身：追手をおびき寄せる'], [4.8, '緊急退避：安全な高台へ自動で逃げる']],

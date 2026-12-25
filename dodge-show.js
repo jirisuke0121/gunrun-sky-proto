@@ -23,7 +23,7 @@
 //      12/08 から空中キック（auto-dodge.js の airKick）はいつも大きいスロー（本人「それもマトリックスで」）。
 // 動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさず、スローもしない。
 // `?dodgeShow=0` で全部外す（12/06 夕方までの見え方）。
-import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261226-kick-look';
+import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261226-kick-look2';
 const query = new URLSearchParams(location.search);
 const off = query.get('dodgeShow') === '0';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

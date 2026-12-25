@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261226-kick-look';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261226-kick-look';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261226-kick-look2';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261226-kick-look2';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261225-smooth-v5';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261226-kick-look';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261226-kick-look2';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -86,8 +86,8 @@ const contactOffset = new Vector3(), contactWorld = new Vector3();
 const viewQuery = (() => { try { return new URLSearchParams(location.search); } catch { return { get: () => null }; } })();
 const gripPoseOn = viewQuery.get('gripPose') !== '0';
 const mantleStyleOn = viewQuery.get('mantleStyle') !== '0';
-const hold = { kind: null, last: null, blend: 0, yaw: 0, pitch: 0, drop: 0, age: 0, sign: 1, swing: 0, target: new Vector3(), hand: new Vector3(), handValid: false };
-const gripLocal = new Vector3(), gripRoot = new Vector3(), gripDir = new Vector3(), gripLeft = new Vector3(), gripRight = new Vector3();
+const hold = { kind: null, last: null, blend: 0, yaw: 0, pitch: 0, roll: 0, drop: 0, age: 0, sign: 1, swing: 0, target: new Vector3(), hand: new Vector3(), handValid: false };
+const gripLocal = new Vector3(), gripRoot = new Vector3(), gripDir = new Vector3(), gripLeft = new Vector3(), gripRight = new Vector3(), gripThrow = new Vector3(), gripTug = new Vector3(0, .3, 1);
 let hookRope = null, cameraRope = null;
 const holdsOn = () => !!hold.kind && hold.kind !== 'dive' && hold.kind !== 'blast';
 // 抜け穴を通る姿勢（12/13）：窓破り（window-dive.js の pose）と寺の風抜き（temple-world.js の skyKodoVent.pose）が
@@ -353,6 +353,7 @@ function updateMotion(dt, speed) {
   const trick = vault ? null : airTrick.pose();
   if (vault) { next = vault.kind === 'spin' || vault.kind === 'hop' ? 'jump' : 'zvault'; if (!vault.running) { runPose = 0; bodyYawOffset = 0; turnBank = 0; } }   // running：走りながらの一撃（走りの向き・傾きは続けておき、終わったらそのまま走りへ戻る）
   else if (trick) { next = 'trick'; runPose = 0; bodyYawOffset = 0; turnBank = 0; }
+  if (next === 'jump' && gripPoseOn && window.skyHookShow?.toss() && parkourRunEnabled && motion.clips.parkourJump) next = 'toss';   // 12/26 フックの離れ際（hook-show.js）
   if (next !== activeClip) {
     activeClip = next;
     // Changing speed or direction must not restart the same foot at phase zero.
@@ -371,7 +372,7 @@ function updateMotion(dt, speed) {
     }
   } else { mantleLedge = null; mantleKind = 'pull'; mantleStart = 0; }
   const special = next === 'mantle' && mantleKind === 'hop' ? 'parkourVault' : next === 'wallrun' ? (wallFrame.side < 0 ? 'parkourWallLeft' : 'parkourWallRight')
-    : { roll: 'parkourRoll', knifeCrouch: 'parkourRoll', landing: 'parkourLand', vault: 'parkourVault', mantle: 'parkourMantle', catch: 'parkourCatch', hang: 'parkourCatch', jump: 'parkourJump', hook: 'parkourJump', zip: 'parkourJump', glide: 'parkourJump', rope: 'parkourSwing', dive: 'parkourSwing', blast: 'parkourSwing', swing: 'parkourSwing', gripSlip:'parkourGripSlip',swingFall:'parkourGripSlip',swingFlight: 'parkourSwingFlight' }[next];
+    : { roll: 'parkourRoll', knifeCrouch: 'parkourRoll', landing: 'parkourLand', vault: 'parkourVault', mantle: 'parkourMantle', catch: 'parkourCatch', hang: 'parkourCatch', jump: 'parkourJump', hook: window.skyHookShow && motion.clips.parkourSwing ? 'parkourSwing' : 'parkourJump', toss: 'parkourJump', zip: 'parkourJump', glide: 'parkourJump', rope: 'parkourSwing', dive: 'parkourSwing', blast: 'parkourSwing', swing: 'parkourSwing', gripSlip:'parkourGripSlip',swingFall:'parkourGripSlip',swingFlight: 'parkourSwingFlight' }[next];
   const flipping = next === 'swingFlight' && c.swingFlight.perfect && c.swingFlight.flipDuration > 0;
   // 自動のかわしの技（決めポーズの層がある端末）は技ごとのクリップ（human-dodge.js の DODGE_MOVES）。無ければ今までの乗り越えの姿勢。
   const moveClip = next === 'zvault' && vault?.moveClip && motion.clips[vault.moveClip] ? vault.moveClip : null;
@@ -382,9 +383,9 @@ function updateMotion(dt, speed) {
     : (next === 'roll' || next === 'knifeCrouch' || next === 'swing' || next==='gripSlip'||next==='swingFall'||next === 'swingFlight' || parkourRunEnabled) && motion.clips[special] ? special : next);
   if (next === 'dive' && throughNow?.clip === 'tuck' && motion.clips.parkourRoll) selected = 'parkourRoll';
   if (selected === 'idle' && unarmedIdleOn) selected = 'unarmedIdle';
-  if ((next === 'hook' || next === 'zip' || next === 'glide' || next === 'rope' || next === 'dive' || next === 'blast' || next === 'hang') && !motion.clips[selected]) selected = 'jump';
+  if ((next === 'hook' || next === 'zip' || next === 'glide' || next === 'rope' || next === 'dive' || next === 'blast' || next === 'hang' || next === 'toss') && !motion.clips[selected]) selected = 'jump';
   const ledgeAction = next === 'swing' || next==='gripSlip'||next === 'vault' || next === 'mantle' || next === 'catch';
-  if (next === 'hook' || next === 'zip' || next === 'glide' || next === 'rope' || next === 'dive' || next === 'blast' || next === 'hang') { runPose = 0; bodyYawOffset = 0; turnBank = 0; }
+  if (next === 'hook' || next === 'zip' || next === 'glide' || next === 'rope' || next === 'dive' || next === 'blast' || next === 'hang' || next === 'toss') { runPose = 0; bodyYawOffset = 0; turnBank = 0; }
   if (rolling) { runPose = 0; bodyYawOffset = 0; turnBank = 0; landTime = 0; }
   // A supported grip has its own contact frame. Ground-turn banking would
   // rotate the two wrists away from a level bar even with a correct midpoint.
@@ -411,7 +412,8 @@ function updateMotion(dt, speed) {
     clipTime = info.duration * Math.max(0, Math.min(1, 1 - reload / total));
   } else if (next === 'shoot') clipTime = info.duration * (.40 + .48 * Math.min(1, shotTime / .24));
   // Pulled by the hook: legs trailing, one knee bent. Under the trolley: knees drawn up.
-  else if (next === 'hook') clipTime = info.duration * (selected === 'parkourJump' ? .66 : .5);
+  else if (next === 'hook') clipTime = info.duration * (selected === 'parkourSwing' ? window.skyHookShow.legs(window.skyHookShow.state.u) : selected === 'parkourJump' ? .66 : .5);
+  else if (next === 'toss') { const t = window.skyHookShow.toss().t; clipTime = info.duration * (.42 + (jumpPhase(c.vel.y, sky.U.jumpVel, 0) - .42) * t * t); }   // 膝をたたんだ所から、ふつうの跳びの形へ
   else if (next === 'zip') clipTime = info.duration * (selected === 'parkourJump' ? .43 : .45);
   // In the harness: seated, knees drawn up (the jump clip's tucked frame, as under the trolley).
   else if (next === 'glide') clipTime = info.duration * (selected === 'parkourJump' ? .43 : .45);
@@ -503,6 +505,9 @@ function updateMotion(dt, speed) {
   blendedGrip.set(a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction, a[2] + (b[2] - a[2]) * fraction);
   if(gripFatigue)blendedGrip.lerp(hipOffset.set(...motion.grips.parkourGripSlip[0]),gripFatigue);
   if (recoveryGrip) blendedGrip.lerp(hipOffset.set(...recoveryGrip), recovery);
+  if (next === 'hook' && selected === 'parkourSwing' && motion.clips.parkourJump) {   // 脚は鉄棒の層を借りるが、銃の手は頭の上ではなく体の前（前と同じ跳びの形の所）に置く
+    const s = sampleClip(motion.clips.parkourJump, .66), g = motion.grips.parkourJump; blendedGrip.set(...g[s.lo]).lerp(hipOffset.set(...g[s.hi]), s.fraction); blendedGrip.x += .15; blendedGrip.z -= .13;   // 胸が綱の方へ回る分、銃を体へ寄せる（寄せないと右手が最大 10 cm 届かない）
+  }
   let wantedPitch = next === 'wallrun' ? -.65 : 0;
   if (runSamples.length) {
     const carry = [0, 0, 0];
@@ -625,7 +630,7 @@ function ropeRide() {
 }
 // Where the rope / the trolley is this frame, and how the body should turn, lean and hang for it.
 function updateGripFrame(dt, third) {
-  let kind = null;
+  let kind = null; hold.roll = 0;
   if (gripPoseOn && third && sky.modeRef() === 'play') {
     const hp = c.state === 'normal' && window.skyLedgeHang?.active?.() ? window.skyLedgeHang.pose() : null;
     if (throughNow) {
@@ -641,6 +646,10 @@ function updateGripFrame(dt, third) {
       const dx = c.hook[0] - c.pos.x, dy = c.hook[1] - (c.pos.y + 1.3), dz = c.hook[2] - c.pos.z, flat = Math.hypot(dx, dz);
       if (flat > .3) hold.yaw = Math.atan2(dx, dz);
       hold.pitch = Math.max(0, Math.min(1.1, .72 * (Math.PI / 2 - Math.atan2(dy, flat)))); hold.drop = 0;
+      const swing = window.skyHookShow?.body(Math.PI / 2 - Math.atan2(dy, flat));   // 12/26 弧に合わせて体を振る（hook-show.js、?hookShow=0 で前の 1 つの形）
+      if (swing) { hold.pitch = swing.pitch; hold.roll = swing.roll; if (flat > .3) hold.yaw += swing.turn; }
+    } else if (activeClip === 'toss' && window.skyHookShow?.toss()) {
+      kind = 'toss'; hold.pitch = window.skyHookShow.toss().pitch; hold.drop = 0; if (Math.hypot(c.vel.x, c.vel.z) > 1) hold.yaw = Math.atan2(c.vel.x, c.vel.z);
     } else if (c.state === 'normal' && ropeRide()) {
       // Hanging from a swing rope: the hands are 1.9 m above the feet (HANDS in rope-swing.js); the body follows the rope's angle.
       kind = 'rope'; const ride = ropeRide();
@@ -715,8 +724,15 @@ function gripTargets(inverse) {
   gripLocal.copy(hold.target).applyMatrix4(inverse);
   if (hold.kind === 'hook') {
     gripRoot.set(...roots[1]); gripDir.copy(gripLocal).sub(gripRoot).normalize();
+    const whip = window.skyHookShow ? window.skyHookShow.whip() : 1;   // 12/26 投げる：左腕を後ろ上へ引いた所から、綱の向きへ振り出す
+    if (whip < 1) gripDir.lerp(gripThrow.set(.35, .62, -.70), 1 - whip).normalize();
     gripLeft.copy(gripRoot).addScaledVector(gripDir, .74);                   // left arm almost straight along the rope
     gripRight.copy(gripLeft).addScaledVector(gripDir, -.2);                   // right hand below it on the same rope
+    gripTug.copy(gripDir);
+    if (whip < 1) gripRight.lerp(gripThrow.set(roots[0][0] - .12, roots[0][1] - .38, roots[0][2] + .46), 1 - whip);   // 投げる間は、右手を前へ出して釣り合う
+  } else if (hold.kind === 'toss') {   // 12/26 離れ際：左手は支点の方から、腰の後ろまで綱を引き下ろす。右手は跳びの形のまま
+    const pull = window.skyHookShow.toss(); gripRoot.set(...roots[1]);
+    gripDir.copy(gripTug).lerp(gripThrow.set(.42, -.80, -.38), pull.pull).normalize(); gripLeft.copy(gripRoot).addScaledVector(gripDir, .74); gripRight.copy(gripPoint);
   } else if (hold.kind === 'ladder') {
     // Rails 0.17 m either side of the ladder's centre line (the model's own X is its left).
     gripLeft.copy(gripLocal); gripLeft.x += .2; gripRight.copy(gripLocal); gripRight.x -= .2;
@@ -733,13 +749,14 @@ function gripTargets(inverse) {
   }
   hold.hand.copy(gripLeft); model.localToWorld(hold.hand); hold.handValid = true;
 }
+const gripWeight = () => hold.kind === 'toss' ? window.skyHookShow.toss()?.arm ?? 0 : 1;   // 離れ際の腕は、終わりにふつうの跳びの腕へ溶ける
 // Gun put away (or no gun): both hands hold on.
 function updateGripHands() {
   if (!holdsOn() || !aimRig || !holder || !model) return false;
   holder.updateMatrixWorld(true); aimInverse.copy(model.matrixWorld).invert();
   aimRig.prepare(gripLocal.copy(hold.target).applyMatrix4(aimInverse).toArray(), hold.kind === 'hook' ? .5 * hold.blend : 0);
   gripTargets(aimInverse);
-  const error = aimRig.apply([gripRight.toArray(), gripLeft.toArray()], hold.kind === 'hook' ? gripDir.toArray() : [0, 1, 0], 1);
+  const error = aimRig.apply([gripRight.toArray(), gripLeft.toArray()], hold.kind === 'hook' ? gripDir.toArray() : [0, 1, 0], gripWeight());
   document.body.dataset.skyHumanGripError = ((error || 0) * holder.scale.x).toFixed(4);
   return true;
 }
@@ -749,6 +766,12 @@ function updateHookRope(third) {
   if (!cameraRope) cameraRope = world.children.find(o => o.isLine && o.geometry?.attributes?.position?.count === 2 && o.material?.color?.getHex?.() === 0x2a2724) || null;
   const show = gripPoseOn && third && c.state === 'hook' && !!c.hook && hold.handValid && sky.modeRef() === 'play';
   if (cameraRope?.material) cameraRope.material.visible = !show;
+  if (window.skyHookShow && gripPoseOn) {   // 12/26 綱は hook-show.js が描く（投げる → 張る → 引き戻す）
+    const loose = !show && third && sky.modeRef() === 'play' && window.skyHookShow.toss();
+    const length = window.skyHookShow.draw(show ? hold.hand : loose ? limbWorld()?.lh : null, show || !!loose);
+    if (show) document.body.dataset.skyHookRope = JSON.stringify({ from: hold.hand.toArray().map(v => +v.toFixed(2)), length: +(length || 0).toFixed(2) });
+    return;
+  }
   if (!show) { if (hookRope) hookRope.visible = false; return; }
   if (!hookRope && Geom.Cylinder && Geom.Basic && Geom.Mesh) {
     const shape = new Geom.Cylinder(1, 1, 1, 6, 1, true); shape.translate(0, .5, 0); shape.rotateX(Math.PI / 2);   // along +Z, from the hand
@@ -861,7 +884,7 @@ function aimWeaponAt(target) {
   aimPalm.set(0,-1,0).applyQuaternion(worldWeapon.quaternion).transformDirection(aimInverse);
   // The left hand leaves the gun for the rope / the trolley; the right hand keeps the gun (carried or aimed).
   if(holdsOn()){gripTargets(aimInverse);aimSupport.copy(gripLeft);}
-  const error=aimRig.apply([aimHand.toArray(),aimSupport.toArray()],aimPalm.toArray(),holdsOn()?1:aimBlend);
+  const error=aimRig.apply([aimHand.toArray(),aimSupport.toArray()],aimPalm.toArray(),holdsOn()?Math.max(aimBlend,gripWeight()):aimBlend);
   gunMuzzle.copy(heldWeapon.muzzle).applyMatrix4(worldWeapon.matrixWorld);
   actualDirection.set(0,0,-1).applyQuaternion(worldWeapon.quaternion);
   aimDirection.copy(target).sub(gunMuzzle).normalize();
@@ -930,6 +953,7 @@ function update(dt, preparingShot = false) {
   throughNow = third && gripPoseOn && sky.modeRef() === 'play' ? (window.skyKodoVent?.pose?.() || window.skyWindowDive?.pose?.() || null) : null;
   if (view !== desiredView()) { view = desiredView(); sync(); }
   if (choice === 'unity' && view === 'first' && sky.modeRef() === 'play') firstPersonRun = true;
+  if (!preparingShot) window.skyHookShow?.step(sky.modeRef() === 'play' ? dt : 0, third && (sky.modeRef() === 'play' || sky.modeRef() === 'pause'));
   updateCombatTurn(dt, third, preparingShot);
   if (holder) {
     holder.visible = third; if (!third) replayClip = '';
@@ -981,7 +1005,7 @@ function update(dt, preparingShot = false) {
       holder.rotation.y += turn * hold.blend;
       const x = holder.rotation.x, yaw = holder.rotation.y, hip = .92;
       hipOffset.set(hip * Math.sin(x) * Math.sin(yaw), hip * Math.cos(x), hip * Math.sin(x) * Math.cos(yaw));
-      holder.rotation.x += hold.pitch * hold.blend; holder.rotation.z *= 1 - hold.blend;
+      holder.rotation.x += hold.pitch * hold.blend; holder.rotation.z = holder.rotation.z * (1 - hold.blend) + hold.roll * hold.blend;
       hipOffset.sub(forward.set(0, hip, 0).applyEuler(holder.rotation)); holder.position.add(hipOffset);
       holder.position.y -= hold.drop * hold.blend;
       // ぶら下がり：当たりの体は壁から 0.34 m。見た目の体だけ壁へ 0.16 m 寄せ、腕が取っ手まで届くようにする（位置・当たりは同じ）

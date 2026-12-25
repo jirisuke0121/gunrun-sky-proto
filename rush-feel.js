@@ -63,8 +63,9 @@
     const k = amount * scale, gap = L.f - L.slow;
     // 視野を広げた分だけ近づく：人の大きさは変わらず、まわりだけが速く流れる
     const open = fov > .05 ? 1 - Math.tan((base - fov) * Math.PI / 360) / Math.tan(base * Math.PI / 360) : 0;
-    const f = distance * open * amount - (gap > 0 ? soft(gap, RUSH.back) : soft(gap, RUSH.front)) * k + RUSH.slideNear * slide * amount;
-    const s = -soft(L.s, RUSH.side) * k, y = -(L.y > 0 ? soft(L.y, RUSH.up) : soft(L.y, RUSH.down)) * k;
+    const hook = window.skyHookShow?.camera(dt, forward, right, distance, hold);   // 12/26 フックで引かれている間は、綱が体の陰から出るだけ横へ・少し近くへ（hook-show.js、?hookShow=0 で無し）
+    const f = distance * open * amount + (hook?.near || 0) * amount - (gap > 0 ? soft(gap, RUSH.back) : soft(gap, RUSH.front)) * k + RUSH.slideNear * slide * amount;
+    const s = hook?.side ? soft(-soft(L.s, RUSH.side) * k + hook.side * amount, 2.6) : -soft(L.s, RUSH.side) * k, y = -(L.y > 0 ? soft(L.y, RUSH.up) : soft(L.y, RUSH.down)) * k;
     out.x = forward.x * f + right.x * s; out.z = forward.z * f + right.z * s; out.y = forward.y * f + right.y * s + y;
     out.roll = roll * amount;
     return out;
