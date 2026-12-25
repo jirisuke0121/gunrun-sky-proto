@@ -7,9 +7,9 @@
 # 6 回め（12/25 夜）：どの向きにも当たる・なぎ倒す・当てた後 1 秒の守り（wide）と、その前（old＝strikeWide=0）。g-*＝走る（24 本・技を 8 回/分 足す）、camp4-*＝居座り（24 本）。結果は docs 10 章
 # 8 回め（12/26）：追手が遣水を跳ぶようにした後（docs/TEMPLE_STREAMS_2026-12-25.md 4 章）。前の行は 7 回めと同じ乱数
 # 9 回め（12/26）：物差し＝旧市街を同じ乱数・同じ走り方で
-u-easy-100|town|easy|strike|100|24||
-u-easy-124|town|easy|strike|124|24||
-u-normal-100|town|normal|strike|100|24||
-u-normal-124|town|normal|strike|124|24||
-u-hard-100|town|hard|strike|100|24||
-u-hard-124|town|hard|strike|124|24||
+u-hard-100|town|hard|strike|100|24|&climb=0|
+u-hard-124|town|hard|strike|124|24|&climb=0|
+c-parry|check|parry|||||
+c-red-cue|check|red-cue|--page=temple.html --tries=48 --part=main||||
+c-red-big|check|red-cue|--page=temple.html --part=big||||
+c-big|check|big-zombie|||||
