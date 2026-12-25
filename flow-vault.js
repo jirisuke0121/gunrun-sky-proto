@@ -242,15 +242,16 @@ if (typeof window !== 'undefined') (() => {
   //   曲げても、まっすぐの先に仕掛け（鉄棒・綱・壁走り・窓…）があれば出さない＝狙った物を横取りしない。lag：from が今の体より何 m 先か（early）
   //   倒している向きが走っている向きと違うとき（曲がっている途中）は、倒している方へ 20° まで寄せた向きを「まっすぐ」として先に見る（12/25、設計書 23 章）。fixed：b の向きのまま（走るだけの跳び）
   const BENDS = [0, 10, -10, 20, -20], BEND = 20, TURN_WHY = new Set(['void', 'skew', 'ledge', 'blocked', 'offline']);
+  const SPAN = window.skyGapDrop ? Object.freeze({ ...GAP_LOOK, drop: window.skyGapDrop }) : GAP_LOOK;   // 12/25：寺は、降りる段差の上限が違う（temple-world.js の skyGapDrop）
   function aim(from, b, lag = 0, fixed = false) {
     const L = { minSpeed: LEAP.minSpeed, lead: LEAP.lead.dive, body: LEAP.body, boost: LEAP.boost, cap: LEAP.cap, run: I.U.sprintSpeed || 6, jumpVel: I.U.jumpVel || 7.2 }, R = Math.PI / 180;
     const turn = a => { const co = Math.cos(a * R), si = Math.sin(a * R); return { x: b.x * co - b.z * si, z: b.z * co + b.x * si }; };
     const w = fixed ? null : wish(), off = w ? Math.atan2(b.x * w.z - b.z * w.x, b.x * w.x + b.z * w.z) / R : 0;   // off：走っている向きから、倒している向きまで（度）
     const first = !TURN || Math.abs(off) < 3 ? 0 : clamp(off, -BEND, BEND), d = first ? turn(first) : { x: b.x, z: b.z };
-    const p = planGap(world, from, d, b.v, L); if (!p.why) { p.lag = lag; if (first) p.turn = first; const why = gimmick(p) || chaser(p); return why ? { why } : p; }
+    const p = planGap(world, from, d, b.v, L, SPAN); if (!p.why) { p.lag = lag; if (first) p.turn = first; const why = gimmick(p) || chaser(p); return why ? { why } : p; }
     if (!TURN || !TURN_WHY.has(p.why)) return p;
     for (const a of first ? BENDS.filter(a => Math.abs(a - off) <= 35 && Math.abs(a - first) > 2).sort((m, n) => Math.abs(m - off) - Math.abs(n - off)) : BENDS.slice(1)) {
-      const q = planGap(world, from, turn(a), b.v, L); if (q.why) continue; q.lag = lag;
+      const q = planGap(world, from, turn(a), b.v, L, SPAN); if (q.why) continue; q.lag = lag;
       const why = gimmick({ ...q, d }) || gimmick(q) || chaser(q); if (why) return { why }; q.turn = a || 1; return q;
     }
     return p;
@@ -419,7 +420,7 @@ if (typeof window !== 'undefined') (() => {
   }
   window.skyFlowVault = { get readyAt() { return ready ? at : null; },   // 今押せば跳び移りの決め技が出る（ジャンプボタンと縁の光）
     LEAP, GAP, gapPlan, launch: p => { if (window.SKY_VAULT?.gap && !fly) begin(p); return !!fly; },   // launch：決めた線で跳び移りの決め技を出す（撮影・検査。STEP 2 で押しからも出す）
-    step, pose, camera, look, lookGap, early, pace, RUSH, get rush() { return Math.max(0, rush); }, set rush(v) { rush = v; stall = -.3; }, get held() { return !!held; }, late, hold, wallRun: p => (I ||= window.__skyInternals) ? wallRun(p) : null, get ready() { return ready; }, planGap, GAP_LOOK, plan: planLeap, world, counts, get gapWhy() { return gapWhy; }, get guarding() { return !!I && I.ceRef() < guardUntil && I.c.invuln <= guardUntil + 1e-6; }, get active() { return !!fly; }, get up() { return !!fly || !!tail && !tail.p.gap && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
+    step, pose, camera, look, lookGap, early, pace, RUSH, get rush() { return Math.max(0, rush); }, set rush(v) { rush = v; stall = -.3; }, get held() { return !!held; }, late, hold, wallRun: p => (I ||= window.__skyInternals) ? wallRun(p) : null, get ready() { return ready; }, planGap, GAP_LOOK: SPAN, plan: planLeap, world, counts, get gapWhy() { return gapWhy; }, get guarding() { return !!I && I.ceRef() < guardUntil && I.c.invuln <= guardUntil + 1e-6; }, get active() { return !!fly; }, get up() { return !!fly || !!tail && !tail.p.gap && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
     get last() { return last; }, get lastWhy() { return lastWhy; },
     get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!v) { fly = null; tail = null; } },   // 検査用（同じページで技あり・なしを比べる）
     cut(go) { if (fly || tail?.hold > 0) return false; if (go) tail = null; return true; },   // 12/25 着いた後の余韻を切る（strike.js。宙・ピタッと止まっている間は切らない）
