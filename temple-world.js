@@ -704,10 +704,10 @@
     if (GIM && !TV.has('notaki')) { stairs('namedaki', 'E', TAKI.e1, TAKI.e0, TAKI.n0, TAKI.n1, TAKI.h1, 0.15, DEEP, 'stone', { part: '滑滝', slide: { axis: 'x', grade: (TAKI.h1 - 0.15) / (TAKI.e1 - TAKI.e0), dx: -1, dz: 0 } }, 0.15); }
     // ① 山の鳥居：裏山の一段目に立つ鳥居の貫。東僧房（北）の屋根 → 裏山の三段目・奥の院。直線 7 m に、歩くと 38 m の回り道だった。
     if (GIM && !TV.has('noyama')) { const Y = YAMA; bars.push({ id: 'yama-torii', e: Y.e, n: Y.n, h: Y.h, dE: 0, dN: 1, width: Y.w });
-      for (const [k, d] of [['w', -1], ['e', 1]]) box('yama-post-' + k, Y.e + d * Y.half - 0.2, Y.e + d * Y.half + 0.2, Y.n - 0.2, Y.n + 0.2, 2.25, 4.3, 'wood', 'mono', { part: '山の鳥居の柱' }); }
+      for (const [k, d] of [['w', -1], ['e', 1]]) box('yama-post-' + k, Y.e + d * Y.half - 0.2, Y.e + d * Y.half + 0.2, Y.n - 0.2, Y.n + 0.2, 2.25, Y.h + 1.85, 'wood', 'mono', { part: '山の鳥居の柱' }); }
     // ② 朽ちた渡り廊下：屋根が落ちて柱と梁だけ残った廊下の梁 2 本。西僧房（一）の下屋 → 池の門の屋根を越えて → 経蔵の小堂。
     if (GIM && !TV.has('norouka')) { const L = ROUKA; L.bars.forEach((n, i) => bars.push({ id: 'rouka-' + (i + 1), e: L.e, n, h: L.h + L.up * i, dE: 0, dN: -1, width: L.w }));
-      for (const [i, n] of L.posts.entries()) for (const d of [-1, 1]) box(`rouka-post-${i}-${d < 0 ? 'w' : 'e'}`, L.e + d * L.half - 0.15, L.e + d * L.half + 0.15, n - 0.15, n + 0.15, -0.05, 2.0, 'wood', 'mono', { part: '朽ちた渡り廊下の柱' }); }
+      for (const [i, n] of L.posts.entries()) for (const d of [-1, 1]) box(`rouka-post-${i}-${d < 0 ? 'w' : 'e'}`, L.e + d * L.half - 0.15, L.e + d * L.half + 0.15, n - 0.15, n + 0.15, -0.05, i === 2 && d > 0 ? 2.6 : L.h + 0.34 + (i === 3 ? L.up : 0), 'wood', 'mono', { part: '朽ちた渡り廊下の柱' }); }   // 当たりは見た目の柱の頭まで（人の背丈で切ると、見えない頭に立てる）
 
     return { version: WIDE ? 'temple-v6-design' : 'temple-v7-footing', name: '暁鐘の寺', english: 'Dawn Bell Temple', whole, footprint,
       bounds: { e: [W_E - 2, E_E + 2], n: [0, 64], h: [POND, 17] }, origin: { e: 36, n: 32 },
