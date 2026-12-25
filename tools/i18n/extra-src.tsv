@@ -711,6 +711,8 @@ W で進む・A D で曲がる	W to run, A D to turn
 難易度で変わる	Changes with difficulty
 雲の城	Castle in the clouds
 次の夜：雲の城へ（ハード）	Next night: the cloud castle (Hard)
+次の夜：星空へ（超ベリーハード）	Next night: the starry sky (Extreme)
+星空	Starry sky
 生き残った時間に30秒ごとに450点（秒数に応じて計算。途中で終わった場合も端数は加算）、有効ダメージ1につき2点、撃破1体につき30点。各得点にイージー×1.0・ノーマル×1.1・ハード×1.2の難易度倍率がかかります。敵との距離や人数、移動・静止に関係なく生存点が加算されます。制限時間は2分。銃を撃たずに完走すると（素手で倒すのはよい）「パルクールクリア」として合計が1.3倍になります。同じ難易度で完走した場合は、ダメージ・撃破による得点で差がつきます。全難易度でスコアを競います。	Earn 450 points every 30 seconds survived (prorated by elapsed time; any partial interval is added when the run ends), 2 per unit of effective damage and 30 per kill. Each component receives the difficulty multiplier: Easy ×1.0, Normal ×1.1 or Hard ×1.2. Survival points grow regardless of enemy distance, count or whether you move. Rounds last two minutes. Finishing without firing the gun (bare-handed kills are fine) is a "Parkour clear" and multiplies the total by 1.3. Finishers on the same difficulty are separated by damage and kill points. All difficulties compete on score.
 回し蹴り：決め技と乗り越えでたまり、手足が光る。光っている間にかわしを合わせると、まわりの追手をまとめて蹴り飛ばす（赤ならそのまま屋根などへ跳ぶ）	Roundhouse kick: trick jumps and vaults charge it, and your hands and feet glow. Time a dodge while they glow to kick away every chaser around you (on red you then leap on to a roof or ledge).
 回し蹴り	Roundhouse kick
