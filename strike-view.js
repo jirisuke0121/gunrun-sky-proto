@@ -144,7 +144,8 @@
 .strike-face{--sk1:#ffffff2e;--sk2:#ffffff2e;--sk3:#ffffff2e;background-image:url("data:image/svg+xml,${ICON}")!important;background-repeat:no-repeat!important;background-position:50% 36%!important;background-size:56%!important;font-size:0!important;color:transparent!important}
 .strike-face::after{content:"";position:absolute;left:50%;bottom:15%;width:34px;height:10px;transform:translateX(-50%);background:${DOT('17%', 1)},${DOT('50%', 2)},${DOT('83%', 3)};pointer-events:none}
 .strike-face[data-n="1"]{--sk1:#9ffbff}.strike-face[data-n="2"]{--sk1:#9ffbff;--sk2:#9ffbff}.strike-face[data-n="3"]{--sk1:#9ffbff;--sk2:#9ffbff;--sk3:#9ffbff}
-.strike-face[data-half="1"]{--sk1:#4aa9b4}.strike-face[data-half="2"]{--sk2:#4aa9b4}.strike-face[data-half="3"]{--sk3:#4aa9b4}
+.strike-face[data-max="2"]::after{background:${DOT('31%', 1)},${DOT('69%', 2)}}
+#tFire.strike-face::before,#strikeBox .strike-ring{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#9ffbff calc(var(--sp,0)*1turn),#ffffff24 0);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3px));pointer-events:none;opacity:var(--so,0)}
 .strike-face.strike-on{border-color:#8bf1f0!important;background-color:#19666be6!important;box-shadow:0 0 0 3px #7ee8ef44}
 .strike-face.strike-near{border-color:#e6ffff!important;background-color:#1f9aa3f2!important;box-shadow:0 0 0 4px #9ffbff88,0 0 16px #7ee8efaa}
 .strike-face.strike-gain{animation:strike-gain .45s ease-out}
@@ -157,11 +158,11 @@
   document.head.append(style);
   let box = null, key = ''; const fire = () => document.getElementById('tFire');
   function button(on) {
-    const face = on && S.bare, touch = document.documentElement.classList.contains('touch'), n = S.charges, half = S.tricks && n < S.STRIKE.max ? n + 1 : 0, near = face && S.inRange && n > 0, dry = face && !!I.U.gunOn, k = `${face}|${touch}|${n}|${half}|${near}|${dry}`;
-    if (!touch && face && !box) { box = Object.assign(document.createElement('div'), { id: 'strikeBox', className: 'strike-face', hidden: true }); box.setAttribute('aria-hidden', 'true'); (document.getElementById('hud') || document.body).append(box); }
+    const face = on && S.bare, touch = document.documentElement.classList.contains('touch'), n = S.charges, max = S.rule.max, fill = n < max ? Math.min(1, S.tricks / S.rule.need) : 0, more = n < max, near = face && S.inRange && n > 0, dry = face && !!I.U.gunOn, k = `${face}|${touch}|${n}|${max}|${fill}|${more}|${near}|${dry}`;
+    if (!touch && face && !box) { box = Object.assign(document.createElement('div'), { id: 'strikeBox', className: 'strike-face', hidden: true }); box.setAttribute('aria-hidden', 'true'); box.append(Object.assign(document.createElement('i'), { className: 'strike-ring' })); (document.getElementById('hud') || document.body).append(box); }
     if (pop > .98) for (const b of [fire(), box]) if (b?.classList.contains('strike-face')) { b.classList.remove('strike-gain'); void b.offsetWidth; b.classList.add('strike-gain'); }
     if (k === key) return; key = k; if (box) { box.hidden = !(face && !touch); box.classList.toggle('strike-beside', dry); }   // 弾切れの間は、残弾の箱と「EMPTY」の左へ
    
-    for (const b of [touch ? fire() : null, touch ? null : box]) { if (!b) continue; b.classList.toggle('strike-face', face); b.classList.toggle('strike-on', face && n > 0); b.classList.toggle('strike-near', near); b.dataset.n = n; b.dataset.half = half; }
+    for (const b of [touch ? fire() : null, touch ? null : box]) { if (!b) continue; b.classList.toggle('strike-face', face); b.classList.toggle('strike-on', face && n > 0); b.classList.toggle('strike-near', near); b.dataset.n = n; b.dataset.max = max; b.style.setProperty('--sp', fill.toFixed(3)); b.style.setProperty('--so', face && more ? '1' : '0'); }
   }
 })();

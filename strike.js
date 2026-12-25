@@ -12,7 +12,8 @@
 (root => {
   const q = new URLSearchParams(root.location?.search || ''), ON = q.get('strike') === '1';
   const STRIKE = Object.freeze({
-    start: 2, max: 3, need: 2,                 // 始め・持てる数・技いくつで 1 つ
+    start: 2, max: 3, need: 2,                 // 始め・持てる数・技いくつで 1 つ（基準。遊ぶときは下の levels が難易度ごとに上書き）
+    levels: Object.freeze({ easy: Object.freeze([2, 3, 2]), normal: Object.freeze([2, 3, 4]), hard: Object.freeze([1, 2, 6]), extreme: Object.freeze([1, 2, 8]) }),   // [始め, 持てる数, 技いくつで 1 つ]
     reach: 3, up: 1.4, cone: Math.cos(60 * Math.PI / 180), hits: 2, spread: Math.cos(70 * Math.PI / 180),
     wind: .06, wait: .22, contact: .05,        // s：構え（最短）・届くのを待つ長さ・振り始めてから当たるまで
     swing: .42, rest: .10, hold: .40,          // s：振りの長さ・次を出せるまで・早めの押しを覚える長さ（決め技の宙で押した分は、着いてから数える＝宙のどこで押しても、着いてから出る）
@@ -24,6 +25,12 @@
   root.SKY_STRIKE = Object.freeze({ on: ON, STRIKE });
 
   // ---- 決まり（検査から直に読む） ----
+  // 難易度ごとの回数（12/25 本人「一撃を絞るだけど難易度によって変えた方がいい」）。自由調整はノーマルと同じ。
+  // set：測るための指定 'start-max-need'（?strikeSet=2-3-4）。持てる数はボタンの点に合わせて 3 まで
+  function ruleFor(id, set, C = STRIKE) {
+    const p = /^(\d+)-(\d+)-(\d+)$/.exec(set || ''), [start, max, need] = p ? p.slice(1).map(Number) : C.levels[id] || C.levels.normal, m = Math.max(1, Math.min(3, max));
+    return Object.freeze({ ...C, start: Math.min(start, m), max: m, need: Math.max(1, need) });
+  }
   // 技の数の増えた分から、残りを増やす。満タンの間は、次の 1 つの手前（need − 1）までしかためない。
   function earn(s, n, C = STRIKE) {
     let { charges, tricks } = s; let gained = 0;
@@ -90,17 +97,18 @@
     const sum = [1, -1].map(k => { let v = 0; for (const t of list) { const b = throwOf(t.z, t.u, k, probe, C); v += b.score; } const t = list[0], left = t.u.x * front.z - t.u.z * front.x; return { k, v: v + (left * k > .2 ? 1.5 : 0) + (k !== last ? .3 : 0) }; });
     return sum[0].v >= sum[1].v ? sum[0].k : sum[1].k;
   }
-  const rules = { STRIKE, SHOW, earn, choose, progress, keyed, turned, throwOf, pickSide, ahead, sweepTo, spinAt };
+  const rules = { STRIKE, SHOW, ruleFor, earn, choose, progress, keyed, turned, throwOf, pickSide, ahead, sweepTo, spinAt };
   if (typeof module === 'object' && module.exports) { module.exports = rules; return; }
   if (!ON) return;
 
   // ---- 動き ----
-  let I = null, move = null, held = -9, restUntil = -9, lastT = 0, seen = null, state = { charges: STRIKE.start, tricks: 0 }, inRange = false, litT = -9, side = 1, wasFront = new WeakMap(), struck = new WeakMap();   // 追手 → 前の届く所に最後にいた時刻・蹴った時刻
+  let I = null, move = null, held = -9, restUntil = -9, lastT = 0, seen = null, state = { charges: STRIKE.start, tricks: 0 }, R = ruleFor('normal'), level = null, inRange = false, litT = -9, side = 1, wasFront = new WeakMap(), struck = new WeakMap();   // 追手 → 前の届く所に最後にいた時刻・蹴った時刻
   const flying = [];                             // 当たった追手：少し止めてから飛ばす
   const fresh = () => ({ pressed: 0, used: 0, whiff: 0, late: 0, hits: 0, two: 0, big: 0, lips: 0, kills: 0, drops: 0, gained: 0, tricks: 0, wasted: 0, knife: 0, log: [] });
   let counts = fresh();
   const marks = [];                              // 飛ばした追手の、その後（落ちた・倒れた）を 6 秒見る
   const sky = () => I ||= root.__skyInternals;
+  const levelId = () => root.skyChallenge?.id || 'normal';
   const real = () => !root.skyGuidedMode && !root.skyPracticeMode && !root.skyOwnerReplay && !q.has('replay') && !q.has('ownerReplay');
   const playing = () => { const g = sky(); return !!g && real() && g.modeRef() === 'play' && !g.z.over && !g.demoActive?.(); };
   const jumpGun = () => (I.U.weapon | 0) === 12;
@@ -170,7 +178,7 @@
   // 人の 1 歩の先頭から毎歩（index.html の gd）
   function step(dt) {
     if (!sky()) return; const t = I.z.t;
-    if (t < lastT - .5 || !seen) reset(); lastT = t;
+    if (t < lastT - .5 || !seen || level !== levelId()) reset(); lastT = t;
     if (!playing()) { move = null; return; }
     count(); fly(); follow();
     const can = state.charges > 0 && bare() && free();
@@ -216,10 +224,10 @@
   const now = () => { const s = root.__game?.stats || {}, p = root.skyParry?.stats || {}; return { gap: s.gapTricks || 0, leap: s.leaps || 0, parry: (p.parries || 0) + (p.airKicks || 0) }; };
   function count() {
     const n = now(); let add = 0; for (const k of ['gap', 'leap', 'parry']) { if (n[k] > seen[k]) add += n[k] - seen[k]; seen[k] = n[k]; }
-    if (!add) return; const before = state.charges, r = earn(state, add); counts.tricks += add; counts.gained += r.gained; if (before >= STRIKE.max && !r.gained) counts.wasted += add;
+    if (!add) return; const before = state.charges, r = earn(state, add, R); counts.tricks += add; counts.gained += r.gained; if (before >= R.max && !r.gained) counts.wasted += add;
     state = { charges: r.charges, tricks: r.tricks }; if (r.gained) { sfx('gain'); view?.gained?.(state.charges); }
   }
-  function reset() { state = { charges: STRIKE.start, tricks: 0 }; move = null; held = restUntil = litT = -9; wasFront = new WeakMap(); struck = new WeakMap(); flying.length = marks.length = 0; seen = now(); counts = fresh(); view?.reset?.(); }
+  function reset() { level = levelId(); R = ruleFor(level, q.get('strikeSet')); state = { charges: R.start, tricks: 0 }; move = null; held = restUntil = litT = -9; wasFront = new WeakMap(); struck = new WeakMap(); flying.length = marks.length = 0; seen = now(); counts = fresh(); view?.reset?.(); }
 
   // human-view.js が毎コマ読む（乗り越えの技 flow-vault.js の pose と同じ形）。床でも宙でも、走りの向き・速さはそのまま
   function pose() {
@@ -241,7 +249,7 @@
   let view = null;                               // 見た目（strike-view.js）が入れる
   root.skyStrike = {
     STRIKE, SHOW, rules, press, step, reset, targets, pose, frame: (dt, visible, limbs) => view?.frame?.(dt, visible, limbs),
-    get charges() { return state.charges; }, set charges(v) { state = { ...state, charges: v }; }, get tricks() { return state.tricks; },
+    get charges() { return state.charges; }, set charges(v) { state = { ...state, charges: v }; }, get tricks() { return state.tricks; }, get rule() { return R; }, get level() { return level; },
     get move() { return move; }, get bare() { return bare(); }, get playing() { return playing(); }, get inRange() { return inRange; }, get counts() { return counts; },
     get view() { return view; }, set view(v) { view = v; }, now, front: () => fronts(),
   };
@@ -249,6 +257,6 @@
   const wait = setInterval(() => {
     const perf = root.skyPerfTrace; if (!perf || typeof perf.snapshot !== 'function') return; clearInterval(wait); if (perf.strikeAttached) return;
     const original = perf.snapshot.bind(perf); perf.strikeAttached = true;
-    perf.snapshot = () => { const v = original(); return v && typeof v === 'object' ? { ...v, strike: { ...counts, left: state.charges } } : v; };
+    perf.snapshot = () => { const v = original(); return v && typeof v === 'object' ? { ...v, strike: { ...counts, left: state.charges, level, rule: [R.start, R.max, R.need] } } : v; };
   }, 500);
 })(typeof window !== 'undefined' ? window : globalThis);

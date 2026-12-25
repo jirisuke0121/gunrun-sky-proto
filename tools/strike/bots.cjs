@@ -34,7 +34,7 @@ const run = ({ B, seed, mode, seconds }) => {
   // 空振りの理由（--why=1）：当たるはずの瞬間に、直前 0.6 秒に届いていた追手がどこにいたか（距離・前から何度・高さの差）
   const why = [], recent = new Map(); let whiffs = 0, emptyFrames = 0;
   const whyNow = () => { const w = window.skyFollowCamera?.wish, v = Math.hypot(c.vel.x, c.vel.z), f = w || (v > 1.5 ? { x: c.vel.x / v, z: c.vel.z / v } : { x: -Math.sin(c.yaw), z: -Math.cos(c.yaw) }); let best = null; for (const [z, at] of recent) { if (t - at > .6) continue; const dx = z.pos.x - c.pos.x, dz = z.pos.z - c.pos.z, d = Math.hypot(dx, dz), a = Math.acos(Math.max(-1, Math.min(1, (dx * f.x + dz * f.z) / (d || 1)))) * 180 / Math.PI; if (!best || d < best[0]) best = [+d.toFixed(2), Math.round(a), +(z.pos.y - c.pos.y).toFixed(1), z.dead ? 'dead' : z.act ? 'act' : '', +(t - at).toFixed(2)]; } return best || ['none']; };
-  const lives = c.life, hits = []; let life = c.life, fell = g.stats.falls || 0, falls = 0, t = 0, used = [];
+  const frnd = rng(9001 + seed * 31337); let fed = 0; const lives = c.life, hits = []; let life = c.life, fell = g.stats.falls || 0, falls = 0, t = 0, used = [];
   const press = () => { key('Space', 'keydown'); upAt = t + .06; lastJump = t; }; g.keys.KeyW = true; key('KeyW', 'keydown'); let px = c.pos.x, pz = c.pos.z;
   for (let i = 0; i < 60 * seconds; i++, t += dt) {
     if (g.GAME.over || g.mode !== 'play') break; g.S.gunOn = false;
@@ -58,19 +58,21 @@ const run = ({ B, seed, mode, seconds }) => {
     const inR = mode === 'strike' ? (S.charges > 0 ? S.inRange : knifeReach()) : mode === 'knife' ? knifeReach() : false;
     if (inR && !inside && fireAt < 0 && rnd() < B.hit) fireAt = t + Math.max(.1, B.see + .05 * gauss()); inside = inR;
     if (fireAt >= 0 && t >= fireAt) { fireAt = -1; fire(); }
+    if (B.feed && frnd() < B.feed * dt / 60) { g.stats.gapTricks = (g.stats.gapTricks || 0) + 1; fed++; }
     if (i % 3) g.advance(dt); else g.frameOnce(dt); K.step(1000 / 60); frames++; const step = Math.hypot(c.pos.x - px, c.pos.z - pz); if (step < 1) metres += step; px = c.pos.x; pz = c.pos.z;
     if (near < 3) nearFrames++; if (inR) frontFrames++;
     if (S) { if (!(S.charges > 0)) emptyFrames++; if (S.charges > 0 && S.inRange) for (const q of S.targets()) recent.set(q.z, t); if (S.counts.whiff > whiffs) { whiffs = S.counts.whiff; why.push(whyNow()); } }
     if ((g.stats.falls || 0) > fell) { falls++; fell = g.stats.falls; } else if (c.life < life) hits.push(+g.GAME.t.toFixed(1)); life = c.life;
   }
   key('Space', 'keyup'); key('KeyW', 'keyup'); g.keys.KeyW = false; const T = +g.GAME.t.toFixed(1), s = g.stats, q = window.skyParry?.stats || {};
-  return { seed, t: Math.min(120, T), clear: T >= 119.5 && c.life > 0, lives, bites: hits.length, falls, gap: s.gapTricks || 0, leap: s.leaps || 0, parry: (q.parries || 0) + (q.airKicks || 0), kills: s.kills || 0, drops: s.drops || 0, knife: s.knifeHits || 0, metres: Math.round(metres),
-    near3: +(nearFrames / frames).toFixed(3), front: +(frontFrames / frames).toFixed(3), ...(S ? { empty: +(emptyFrames / frames).toFixed(3), why, strike: { ...S.counts, log: S.counts.log.length } } : null) };
+  return { seed, t: Math.min(120, T), clear: T >= 119.5 && c.life > 0, lives, bites: hits.length, falls, fed, gap: (s.gapTricks || 0) - fed, leap: s.leaps || 0, parry: (q.parries || 0) + (q.airKicks || 0), kills: s.kills || 0, drops: s.drops || 0, knife: s.knifeHits || 0, metres: Math.round(metres),
+    near3: +(nearFrames / frames).toFixed(3), front: +(frontFrames / frames).toFixed(3), ...(S ? { rule: [S.rule.start, S.rule.max, S.rule.need], empty: +(emptyFrames / frames).toFixed(3), why, strike: { ...S.counts, log: S.counts.log.length } } : null) };
 };
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN, med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 function summary(rows) {
   const min = rows.reduce((s, r) => s + r.t, 0) / 60, per = f => +(rows.reduce((s, r) => s + f(r), 0) / min).toFixed(2), sum = f => rows.reduce((s, r) => s + f(r), 0), o = { n: rows.length, 分: +min.toFixed(1), 秒中央: med(rows.map(r => r.t)), 秒平均: +mean(rows.map(r => r.t)).toFixed(1), 逃切: rows.filter(r => r.clear).length, '噛/分': per(r => r.bites), '落/分': per(r => r.falls), '技/分': per(r => r.gap + r.leap + r.parry), 決め: per(r => r.gap), 乗越: per(r => r.leap), かわし: per(r => r.parry), '倒/分': per(r => r.kills) };
-  if (rows[0]?.strike) Object.assign(o, { '使/分': per(r => r.strike.used), '貯/分': per(r => r.strike.gained), 無駄技: sum(r => r.strike.wasted), 使: sum(r => r.strike.used), 当: sum(r => r.strike.hits), 二体: sum(r => r.strike.two), 縁: sum(r => r.strike.lips), 倒: sum(r => r.strike.kills), 落: sum(r => r.strike.drops), 空振: sum(r => r.strike.whiff), '残0の割合': +mean(rows.map(r => r.empty ?? NaN)).toFixed(2), '前に届く割合': +mean(rows.map(r => r.front)).toFixed(3) });
+  if (rows[0]?.strike) Object.assign(o, { '使/分': per(r => r.strike.used), '貯/分': per(r => r.strike.gained), 無駄技: sum(r => r.strike.wasted), 使: sum(r => r.strike.used), 当: sum(r => r.strike.hits), 二体: sum(r => r.strike.two), 縁: sum(r => r.strike.lips), 倒: sum(r => r.strike.kills), 落: sum(r => r.strike.drops), 空振: sum(r => r.strike.whiff), '残0の割合': +mean(rows.map(r => r.empty ?? NaN)).toFixed(2), '前に届く割合': +mean(rows.map(r => r.front)).toFixed(3), 蹴れる: +(rows.reduce((s, r) => s + (1 - (r.empty ?? 1)) * r.t, 0) / rows.reduce((s, r) => s + r.t, 0)).toFixed(2), 決まり: (rows[0].rule || []).join('-') });
+  const fedSum = sum(r => r.fed || 0); if (fedSum) o['足した技/分'] = +(fedSum / min).toFixed(2);
   return o;
 }
 module.exports = { summary };
