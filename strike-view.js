@@ -151,14 +151,17 @@
 @keyframes strike-gain{0%{scale:1}25%{scale:1.22}100%{scale:1}}
 #strikeBox{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;border:1px solid #ffffff50;background-color:#1b3138cc;pointer-events:none;z-index:6}
 #strikeBox::before{content:"";position:absolute;left:-13px;bottom:-5px;width:22px;height:24px;border-radius:6px;background:#f4f7f8 url("data:image/svg+xml,${MOUSE}") center/14px 18px no-repeat;box-shadow:0 1px 3px #0008}
-#strikeBox[hidden]{display:none}` });
+#strikeBox.strike-beside{right:calc(max(18px,env(safe-area-inset-right)) + 116px)}
+#strikeBox[hidden]{display:none}
+#tFire.manual-fire-button.manual-fire-dry.strike-face{opacity:1}` });
   document.head.append(style);
   let box = null, key = ''; const fire = () => document.getElementById('tFire');
   function button(on) {
-    const face = on && S.bare, touch = document.documentElement.classList.contains('touch'), n = S.charges, half = S.tricks && n < S.STRIKE.max ? n + 1 : 0, near = face && S.inRange && n > 0, k = `${face}|${touch}|${n}|${half}|${near}`;
+    const face = on && S.bare, touch = document.documentElement.classList.contains('touch'), n = S.charges, half = S.tricks && n < S.STRIKE.max ? n + 1 : 0, near = face && S.inRange && n > 0, dry = face && !!I.U.gunOn, k = `${face}|${touch}|${n}|${half}|${near}|${dry}`;
     if (!touch && face && !box) { box = Object.assign(document.createElement('div'), { id: 'strikeBox', className: 'strike-face', hidden: true }); box.setAttribute('aria-hidden', 'true'); (document.getElementById('hud') || document.body).append(box); }
     if (pop > .98) for (const b of [fire(), box]) if (b?.classList.contains('strike-face')) { b.classList.remove('strike-gain'); void b.offsetWidth; b.classList.add('strike-gain'); }
-    if (k === key) return; key = k; if (box) box.hidden = !(face && !touch);
+    if (k === key) return; key = k; if (box) { box.hidden = !(face && !touch); box.classList.toggle('strike-beside', dry); }   // 弾切れの間は、残弾の箱と「EMPTY」の左へ
+   
     for (const b of [touch ? fire() : null, touch ? null : box]) { if (!b) continue; b.classList.toggle('strike-face', face); b.classList.toggle('strike-on', face && n > 0); b.classList.toggle('strike-near', near); b.dataset.n = n; b.dataset.half = half; }
   }
 })();
