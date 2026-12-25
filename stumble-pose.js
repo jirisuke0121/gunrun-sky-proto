@@ -19,7 +19,7 @@ const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t
 // fx,fy 足首（左・右。床の上の位置。x は追手の位置から）／k 膝の向き（0 前・1.57 上・-1.57 下）／step 足踏みの大きさ／
 // hx,hy 手（肩から前・上）／plant 手を床につく割合／px,pl 床の手の位置（前・横）／eb 肘の向き（0 後ろ下・1 横）。
 const P = (o = {}) => Object.freeze(Object.assign({ phi: 0, b: 1, a: 0, roll: 0, head: 0, fLx: 0, fLy: .09, fRx: 0, fRy: .09, kL: .5, kR: .5, step: 0,
-  hLx: .12, hLy: -.5, hRx: .12, hRy: -.5, plant: 0, px: .5, pl: .2, eb: 0 }, o));
+  hLx: .12, hLy: -.5, hRx: .12, hRy: -.5, plant: 0, px: .5, pl: .2, eb: 0, twist: 0 }, o));
 export const POSES = Object.freeze({
   // 前へ
   grab: P({ phi: .42, b: .95, a: .1, step: 1, hLx: .62, hLy: .02, hRx: .58, hRy: -.06, head: .3 }),                 // つかみかかる（腕を前へ）
@@ -40,6 +40,9 @@ export const POSES = Object.freeze({
   kicked: P({ phi: -.55, b: 1.06, a: -.08, head: -1.1, fLx: .08, fLy: .1, fRx: .2, fRy: .16, kL: .9, kR: 1.0, hLx: .3, hLy: .3, hRx: .24, hRy: .42 }),
   aloft: P({ phi: -1.15, b: 1.24, a: -.42, head: -.7, fLx: .3, fLy: .42, fRx: .46, fRy: .56, kL: 1.3, kR: 1.2, hLx: .1, hLy: .42, hRx: 0, hRy: .52, eb: .6 }),
   aloftF: P({ phi: 1.15, b: 1.22, a: .4, head: -.3, fLx: -.34, fLy: .44, fRx: -.5, fRy: .58, kL: -1.2, kR: -1.1, hLx: .6, hLy: .1, hRx: .56, hRy: 0 }),   // 後ろから蹴られて前へ浮く
+  // 回し蹴りで飛ぶ形の違い（12/26、strike.js の vary）：1＝腹を蹴られて「く」の字に折れる・2＝横へ振られて手足が開く。
+  folded: P({ phi: .62, b: 1.12, a: -.5, head: .5, fLx: .52, fLy: .34, fRx: .62, fRy: .22, kL: .7, kR: .6, hLx: .66, hLy: -.12, hRx: .72, hRy: -.02 }),
+  whirl: P({ phi: -.5, b: 1.18, a: -.3, roll: .95, twist: .9, head: -.4, fLx: -.3, fLy: .5, fRx: .34, fRy: .3, kL: -.6, kR: .9, hLx: -.1, hLy: .34, hRx: .6, hRy: .1, eb: 1 }),
   flat: P({ phi: -1.42, b: .14, a: -.85, head: -.15, fLx: .12, fLy: .1, fRx: -.18, fRy: .1, kL: 1.2, kR: 1.45, plant: 1, px: -1.3, pl: .5, eb: 1 }),   // あお向け
   slam: P({ phi: .3, b: .97, a: .12, hLx: .34, hLy: .26, hRx: .3, hRy: .34, head: -.3, step: .3 }),                      // 壁に当たる
   // その場で
@@ -108,7 +111,7 @@ export function dogWindupAt(left, after, dist, leap = null) {
   return { pose, name: t2 > .5 ? 'strike' : t1 > .5 ? 'lunge' : 'coil' };
 }
 
-export function stumbleTrack(type, back, dur, variant = [0, 0, 0]) {
+export function stumbleTrack(type, back, dur, variant = [0, 0, 0], vary = 0) {
   const [v0, v1] = variant, pace = .88 + v1 * .34;   // 1 体ずつ、倒れる速さが違う
   const down = v0 < .4 ? 'fours' : v0 < .75 || dur < 2.1 ? 'knee' : 'sprawl';   // 腹ばいは起きるのに時間がかかる（2.1 s 以上のよろけだけ）
   let keys;
@@ -121,6 +124,8 @@ export function stumbleTrack(type, back, dur, variant = [0, 0, 0]) {
   else if (type === 'pressDown' && back) keys = [[0, 'duck'], [.16, 'duck'], [.36, 'reel2'], [.66, 'sit'], [-1.0, 'sit'], [-.72, 'sitUp'], [-.46, 'squat'], [-.16, 'rise']];
   else if (type === 'pressDown') keys = down === 'knee' ? [[0, 'duck'], [.16, 'duck'], [.4, 'tip'], [.7, 'knee'], [-.84, 'knee'], [-.44, 'crouch'], [-.16, 'rise']]
     : [[0, 'duck'], [.16, 'duck'], [.4, 'tip'], [.7, 'fours'], [-.94, 'fours'], [-.68, 'knee'], [-.42, 'crouch'], [-.16, 'rise']];
+  else if (type === 'kickUp' && back && vary) keys = vary === 1 ? [[0, 'folded'], [.10, 'folded'], [.30, 'folded'], [.60, 'flat'], [-1.1, 'flat'], [-.8, 'sit'], [-.6, 'sitUp'], [-.4, 'squat'], [-.16, 'rise']]
+    : [[0, 'kicked'], [.05, 'kicked'], [.22, 'whirl'], [.34, 'whirl'], [.60, 'flat'], [-1.1, 'flat'], [-.8, 'sit'], [-.6, 'sitUp'], [-.4, 'squat'], [-.16, 'rise']];
   else if (type === 'kickUp' && back) keys = [[0, 'kicked'], [.06, 'kicked'], [.24, 'aloft'], [.52, 'flat'], [-1.1, 'flat'], [-.8, 'sit'], [-.6, 'sitUp'], [-.4, 'squat'], [-.16, 'rise']];
   else if (type === 'kickUp') keys = dur >= 2.1 ? [[0, 'grab'], [.06, 'grab'], [.24, 'aloftF'], [.52, 'sprawl'], [-1.24, 'sprawl'], [-.96, 'push'], [-.7, 'knee'], [-.42, 'crouch'], [-.16, 'rise']]
     : [[0, 'grab'], [.06, 'grab'], [.24, 'aloftF'], [.52, 'fours'], [-.94, 'fours'], [-.68, 'knee'], [-.42, 'crouch'], [-.16, 'rise']];
@@ -258,10 +263,10 @@ export function createStumble(getSky) {
   // 反応 1 つ分の決め事（形の乱数・時間割）。
   function plan(z, r) {
     // 長さが後から延びた反応（dodge-show.js の pre）：同じ形のまま時間割だけ作り直す（起き上がりは終わりから数える）。
-    if (r.st) { if (r.st.track && r.st.dur !== r.dur) { r.st.track = stumbleTrack(r.type, r.st.back, r.dur, r.st.variant); r.st.dur = r.dur; } return r.st; }
+    if (r.st) { if (r.st.track && r.st.dur !== r.dur) { r.st.track = stumbleTrack(r.type, r.st.back, r.dur, r.st.variant, r.vary); r.st.dur = r.dur; } return r.st; }
     const yaw = Number.isFinite(z.yaw) ? z.yaw : z.m.root.rotation.y || 0, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     const back = r.dx * fx + r.dz * fz < -.2, variant = api.force ? api.force.slice() : [rnd(), rnd(), rnd()];
-    return r.st = { back, variant, dur: r.dur, mirror: variant[2] < .5, track: z.dog || r.fixed ? null : stumbleTrack(r.type, back, r.dur, variant), phase: rnd() * 6.28, H: 0, side: rnd() < .5 ? -1 : 1 };
+    return r.st = { back, variant, dur: r.dur, mirror: variant[2] < .5, track: z.dog || r.fixed ? null : stumbleTrack(r.type, back, r.dur, variant, r.vary), phase: rnd() * 6.28, H: 0, side: rnd() < .5 ? -1 : 1 };
   }
 
   // 追手 z の反応 r（dodge-show.js の reacts）を、その時刻の姿勢にする。骨が無い体は false（呼ぶ側が体ごとの傾きで見せる）。

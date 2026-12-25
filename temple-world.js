@@ -1915,8 +1915,9 @@
       const mat = new game.Geom.Basic({ map: tex, transparent: true, depthWrite: false, side: 2 }); mat.blending = 2; mat.fog = false; mat.opacity = 0;
       if (C.length) { geo.setAttribute('aCorner', new Float32Attribute(new Float32Array(C), 2));
         mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute vec2 aCorner;\nvoid main() {')
-          .replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0); mvPosition.xyz *= max(0.0, 1.0 - 0.3 / length(mvPosition.xyz)); mvPosition.xy += aCorner; gl_Position = projectionMatrix * mvPosition;'); };
-        mat.customProgramCacheKey = () => 'temple-glow-billboard'; mat.side = 0; }
+          .replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0); mvPosition.xyz *= max(0.0, 1.0 - 0.3 / length(mvPosition.xyz)); mvPosition.xy += aCorner * smoothstep(0.7, 2.8, length(mvPosition.xyz)); gl_Position = projectionMatrix * mvPosition;'); };
+        // 12/26：カメラのすぐ前の灯りは光を小さくする（かわしのカメラが吊り灯籠の横を通ると、画面が白く飛んだ）
+        mat.customProgramCacheKey = () => 'temple-glow-billboard-v2'; mat.side = 0; }
       const glow = new Mesh(geo, mat); glow.name = 'temple-lamp-glow'; glow.renderOrder = 2; glow.frustumCulled = false; glow.castShadow = glow.receiveShadow = false;
       const level = () => { const c = root.skyDawnClock, p = c && c.progress ? c.progress() : null; if (p == null) return 0; /* 空に見えている夜の進み（dawn-clock.js） */ const k = Math.min(1, Math.max(0, (p - 0.35) / 0.55)); return 0.95 * (1 - k * k * (3 - 2 * k)); };
       glow.onBeforeRender = () => { mat.opacity = level(); };

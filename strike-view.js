@@ -122,7 +122,7 @@
   }
   // まわりへ広がる輪（届く範囲まで）
   function wave(w) {
-    const p = clamp(w.age / w.life), r = mix(1.0, w.reach, out(p)), a = (1 - p) ** 1.4 * .85, half = Math.PI, n = 44, th = mix(.55, .16, p) * Math.min(1.9, K.wide), h = mix(.34, .20, p) * K.wide;
+    const p = clamp(w.age / w.life), r = mix(1.0, w.reach, out(p)), a = (1 - p) ** 1.4 * .5, half = Math.PI, n = 44, th = mix(.55, .16, p) * Math.min(1.9, K.wide), h = mix(.34, .20, p) * K.wide;
     for (let i = 0; i < n; i++) {
       const s = (i / n * 2 - 1) * half, t = ((i + 1) / n * 2 - 1) * half, fa = a, fb = a;
       const at = (ang, q, y) => [w.x + Math.sin(w.yaw + ang) * q, w.y + y + Math.sin(ang) * w.tilt, w.z + Math.cos(w.yaw + ang) * q];
@@ -134,8 +134,8 @@
   }
   function burst(h) {
     const t = h.age, p = h;
-    disc(p, mix(.30, .62, clamp(t / .05)) * K.disc, CORE, clamp(1 - (t - .02) / .08), 18); disc(p, mix(.5, 1.05, clamp(t / .08)) * K.disc, GLOW, .55 * clamp(1 - t / .15), 20);
-    for (let i = 0; i < K.rings; i++) { const u = t - i * .06, life = .20 + i * .06; if (u > 0 && u < life) hoop(p, mix(.25, 1.05 + i * .75, out(u / life)), mix(.20, .06, u / life) * (1 + i * .3), i ? EDGE : GLOW, .8 * (1 - u / life) ** 1.3); }
+    disc(p, mix(.16, .34, clamp(t / .05)) * K.disc, CORE, .9 * clamp(1 - (t - .02) / .08), 18); disc(p, mix(.3, .7, clamp(t / .08)) * K.disc, GLOW, .32 * clamp(1 - t / .15), 20);   // 12/26 その 2：足と相手を隠さない大きさ・濃さ
+    for (let i = 0; i < K.rings; i++) { const u = t - i * .06, life = .20 + i * .06; if (u > 0 && u < life) hoop(p, mix(.25, .85 + i * .7, out(u / life)), mix(.12, .04, u / life) * (1 + i * .3), i ? EDGE : GLOW, .55 * (1 - u / life) ** 1.3); }
     if (K.pillar && t < .36) { const a = 1 - t / .36, w = .75 * a + .08; streak(p.x, p.y - 1.25, p.z, p.x, p.y + 7, p.z, w, EDGE, a, 0); streak(p.x, p.y - 1.25, p.z, p.x, p.y + 6, p.z, w * .6, GLOW, a, 0); streak(p.x, p.y - 1.25, p.z, p.x, p.y + 5, p.z, w * .22, CORE, a, 0); }
     if (K.bolts > 1 && t < .22) for (let i = 0; i < 5; i++) { const g = i / 5 * Math.PI * 2 + rnd(), q = .8 + rnd() * .9; bolt(p, { x: p.x + (R.x * Math.cos(g) + U.x * Math.sin(g)) * q, y: p.y + (R.y * Math.cos(g) + U.y * Math.sin(g)) * q, z: p.z + (R.z * Math.cos(g) + U.z * Math.sin(g)) * q }, .2, .016, 1 - t / .22, 5); }
     for (const s of h.sparks) { if (t > s.life) continue; const q = out(t / s.life), a = 1 - t / s.life, d0 = .25 + s.v * q, d1 = d0 + s.len * (1 - q * .6), g = -2.2 * t * t; streak(p.x + s.x * d1, p.y + s.y * d1 + g, p.z + s.z * d1, p.x + s.x * d0, p.y + s.y * d0 + g, p.z + s.z * d0, s.w, CORE, a, 0); }
@@ -145,8 +145,8 @@
     impact(list) {   // 当たった瞬間（strike.js の land）
       for (const t of list) { const z = t.z, d = t.way?.dir || t.u, big = z.boss || z.stalker, y = z.pos.y + (z.dog ? .55 : big ? 1.5 : 1.25), sparks = [];
         for (let i = 0; i < (calm ? 7 : K.sparks); i++) { const a = (rnd() * 2 - 1) * 1.05, b = (rnd() * 1.5 - .45), cs = Math.cos(a), sn = Math.sin(a), l = Math.hypot(1, b) || 1; sparks.push({ x: (d.x * cs + d.z * sn) / l, y: b / l, z: (d.z * cs - d.x * sn) / l, v: 1.3 + rnd() * 2.6, len: .35 + rnd() * .7, w: .02 + rnd() * .028, life: .18 + rnd() * .16 }); }
-        hits.push({ x: z.pos.x - t.u.x * Math.min(.35, t.d * .3), y, z: z.pos.z - t.u.z * Math.min(.35, t.d * .3), age: 0, sparks });
-        for (let i = 0; i < K.ground; i++) grounds.push({ x: z.pos.x, y: z.pos.y + .05, z: z.pos.z, r: 1.5 + i * .9, age: -i * .07, life: .38 + i * .08 }); if (K.flash) flashAt = time; }
+        hits.push({ x: z.pos.x - t.u.x * Math.min(.35, t.d * .3), y, z: z.pos.z - t.u.z * Math.min(.35, t.d * .3), age: -(t.late || 0), sparks });
+        for (let i = 0; i < K.ground; i++) grounds.push({ x: z.pos.x, y: z.pos.y + .05, z: z.pos.z, r: 1.5 + i * .9, age: -(t.late || 0) - i * .07, life: .38 + i * .08 }); if (K.flash) flashAt = time; }
     },
     bowled(z, u) { hits.push({ x: z.pos.x, y: z.pos.y + (z.dog ? .5 : 1.1), z: z.pos.z, age: .06, sparks: [] }); streaks.push({ z, u, t0: time, pts: [[], [], []] }); },
     launched(z, u) { streaks.push({ z, u, t0: time, pts: [[], [], []] }); },
@@ -158,6 +158,7 @@
     frame(dt, visible, limbs) {
       I ||= window.__skyInternals; if (!I) return; if (!mesh) build();
       const on = S.playing, T = I.z.t; if (T < lastT - .5) api.reset(); lastT = T; time += Math.max(0, Math.min(.1, dt));
+      const fast = 1 / Math.max(.05, S.slow || 1);   // スローの間も、光は実時間で消える（12/26 その 2。前は止まっている間ずっと残って、足を隠した）
       count = 0; if (!on) { mesh.visible = false; flashAt = -9; flash(); return; }
       dress(S.look);
       const e = I.Se.matrixWorld.elements; R.x = e[0]; R.y = e[1]; R.z = e[2]; U.x = e[4]; U.y = e[5]; U.z = e[6]; eye.x = e[12]; eye.y = e[13]; eye.z = e[14];
@@ -173,7 +174,7 @@
         }
         if (m) {   // 蹴り足（左右反転した体でも、モデルの右足が蹴る）
           const sh = S.pose?.()?.shift, f = P.rf, b = sh ? { x: I.c.pos.x + sh.x, y: I.c.pos.y, z: I.c.pos.z + sh.z } : I.c.pos, a = clamp(p / .1) * (1 - clamp((p - .62) / .3));
-          disc(f, .42 * (.6 + .4 * a), GLOW, .75 * a); disc(f, .17, CORE, a);
+          disc(f, .30 * (.6 + .4 * a) * K.hand, GLOW, .45 * a); disc(f, .10 * K.hand, CORE, .8 * a);
           if (swing && p > .22 && p < .84) arcPoint(f, b);
           if (K.bolts && a > .2) { const hip = { x: b.x, y: b.y + .95, z: b.z }; for (let q = 0; q < K.bolts; q++) { bolt(hip, f, .16 + .05 * q, .014, a); bolt(f, { x: f.x + (rnd() - .5) * 1.4, y: f.y + (rnd() - .4) * 1.1, z: f.z + (rnd() - .5) * 1.4 }, .18, .011, a * .8, 4); } if (!calm) mote(f, dt * 2); }
           if (swing && !m.waved) { m.waved = true; const w = m.aim || m.dir; for (let q = 0; q < K.waves; q++) waves.push({ x: b.x, y: b.y + 1.15 + (q ? (q % 2 ? .5 : -.45) : 0), z: b.z, yaw: Math.atan2(w.x, w.z), age: -m.contact - q * .055, life: .30 + q * .05, reach: m.radius, tilt: .22 * m.side * (q % 2 ? -1 : 1) }); if (K.crack) crack(b.x, b.y, b.z, Math.atan2(w.x, w.z)); }
@@ -182,8 +183,8 @@
       const fl = .24 + K.life; while (trails.foot.length && time - trails.foot[0].t > fl) trails.foot.shift(); if (trails.foot.length > 1) { crescent(trails.foot, .95, fl); if (K.waves > 1) crescent(trails.foot, .6, fl, 1.55); }
       drawMotes(dt); for (let i = cracks.length - 1; i >= 0; i--) { const c = cracks[i]; c.age += dt; if (c.age >= c.life) cracks.splice(i, 1); else if (c.age >= 0) drawCrack(c); }
       flash(); for (let i = grounds.length - 1; i >= 0; i--) { const g = grounds[i]; g.age += dt; if (g.age >= g.life) grounds.splice(i, 1); else if (g.age >= 0) groundRing(g); }
-      for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; w.age += dt; if (w.age >= w.life) waves.splice(i, 1); else if (w.age >= 0) wave(w); }
-      for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; h.age += dt; if (h.age > .42) hits.splice(i, 1); else burst(h); }
+      for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; w.age += w.age < 0 ? dt : dt * fast; if (w.age >= w.life) waves.splice(i, 1); else if (w.age >= 0) wave(w); }
+      for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; h.age += h.age < 0 ? dt : dt * fast; if (h.age > .42) hits.splice(i, 1); else if (h.age >= 0) burst(h); }
       for (let i = streaks.length - 1; i >= 0; i--) { const s = streaks[i], age = time - s.t0, z = s.z; if (age > .62 || z.remove) { streaks.splice(i, 1); continue; }
         if (age < .40) [.5, 1.0, 1.5].forEach((h, j) => push(s.pts[j], { x: z.pos.x - s.u.x * .15 + (j - 1) * s.u.z * .16, y: z.pos.y + (z.dog ? h * .45 : h), z: z.pos.z - s.u.z * .15 - (j - 1) * s.u.x * .16 }, .24)); else for (const t of s.pts) while (t.length && time - t[0].t > .24) t.shift();
         for (const t of s.pts) ribbon(t, .055 * K.hand, GLOW, .8, .24); if (K.bolts > 1 && age < .4) for (let q = 0; q < 2; q++) bolt({ x: z.pos.x + (rnd() - .5) * 1.2, y: z.pos.y + rnd() * 1.9, z: z.pos.z + (rnd() - .5) * 1.2 }, { x: z.pos.x, y: z.pos.y + .9, z: z.pos.z }, .16, .012, 1 - age / .4, 4); }

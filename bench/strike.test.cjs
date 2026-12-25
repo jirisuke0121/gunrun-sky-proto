@@ -1,5 +1,5 @@
 // 回し蹴り（strike.js、docs/STRIKE_2026-12-25.md）の決まり：たまり方・届く追手・飛ばす向き・脚の左右・時間割・見せ方。ブラウザ不要。
-const assert = require('node:assert/strict'), { STRIKE: C, SHOW, earn, ring, progress, keyed, turned, throwOf, pickSide, sweepTo, spinAt, ruleFor, GROW, stageOf, filmScale, filmAngles } = require('../strike.js');
+const assert = require('node:assert/strict'), { STRIKE: C, SHOW, earn, ring, progress, keyed, turned, throwOf, pickSide, sweepTo, spinAt, ruleFor, GROW, stageOf, filmScale, filmAngles, legSeen, sweepOf } = require('../strike.js');
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
 ok('決まった数の技で 1 回たまる。たまっている間の技は数えない', () => {
   let s = earn({ charges: 0, tricks: 0 }, 2); assert.deepEqual([s.charges, s.tricks, s.gained], [0, 2, 0]); s = earn(s, 1); assert.deepEqual([s.charges, s.tricks, s.gained], [1, 0, 1]);
@@ -54,5 +54,9 @@ ok('難易度ごとの回数：上の難易度ほど技が多く要る・自由�
 ok('使い込みの段：当てた蹴り 5 回で 2 段め・25 回で 3 段め。決まり（届く距離・当たる数）には段が入らない', () => {
   const [a, b] = GROW.at; assert.deepEqual([0, a - 1, a, b - 1, b, 9999].map(stageOf), [1, 1, 2, 2, 3, 3]);
   assert.ok(!JSON.stringify(C).includes('look')); assert.equal(Object.isFrozen(C), true);
+});
+ok('カメラ：先に選ぶ角度は、当たった後の脚を横から見る側（体の裏に隠れない）', () => {
+  for (const k of [1, -1]) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, u = { x: Math.sin(a), z: Math.cos(a) }, L = filmAngles(F, u, C.film.angle, k), first = legSeen(F, u, k, L[0]); assert.ok(first > .8, [k, i, first].join()); }
+  assert.equal(sweepOf(0, F, 1), 0); assert.ok(Math.abs(sweepOf(0, { x: 1, z: 0 }, 1) - Math.PI / 2) < 1e-9); assert.ok(Math.abs(sweepOf(0, { x: 1, z: 0 }, -1) - Math.PI * 1.5) < 1e-9, '脚の回る順に飛ぶ');
 });
 console.log(`strike.test：${n} 項目`);

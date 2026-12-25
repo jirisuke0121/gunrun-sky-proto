@@ -23,7 +23,7 @@
 //      12/08 から空中キック（auto-dodge.js の airKick）はいつも大きいスロー（本人「それもマトリックスで」）。
 // 動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさず、スローもしない。
 // `?dodgeShow=0` で全部外す（12/06 夕方までの見え方）。
-import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261225-big-v7';
+import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261226-kick-look';
 const query = new URLSearchParams(location.search);
 const off = query.get('dodgeShow') === '0';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -290,7 +290,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     if (prev && FALLS.has(prev.type) && !FALLS.has(type) && now() - prev.t0 < prev.dur) return;
     // 飛びかかっていた追手（噛みつきの溜め）：姿勢の重みを 1 から始めて、飛びかかりから転びへそのまま続ける。
     const cont = wind && wind.z === z && !wind.after;
-    reacts.set(z, { type, born: now() - (cont ? .1 : 0), t0: now() + Math.max(0, delay || 0), dur: Math.max(.3, dur || .8), dx: (dir?.x || 0) / d, dz: (dir?.z || 1) / d, dy: 0, y: NaN, last: { ang: 0, drop: 0 }, pre: !!opts?.pre });
+    reacts.set(z, { type, born: now() - (cont ? .1 : 0), t0: now() + Math.max(0, delay || 0), dur: Math.max(.3, dur || .8), dx: (dir?.x || 0) / d, dz: (dir?.z || 1) / d, dy: 0, y: NaN, last: { ang: 0, drop: 0 }, pre: !!opts?.pre, vary: opts?.vary || 0 });
     stats.reacts++;
     hook();
   }
