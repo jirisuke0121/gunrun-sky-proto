@@ -21,9 +21,11 @@ const port = process.env.TOUCH_ALIGN_PORT || '8881', base = `http://127.0.0.1:${
       const g = __game; g.S.sendLog = false; g.startGame(); g.P.invuln = Infinity;
       for (const enemy of g.zombies) { enemy.dead = true; enemy.remove = true; } g.GAME.spawnT = Infinity;
       for (let i = 0; i < 60; i++) g.advance(1 / 60);
+      const jump = document.getElementById('tJump'); jump.addEventListener('pointerdown', () => { window.__down = jump.classList.contains('down'); });
     });
     const centre = id => page.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2, r: r.width / 2 }; }, id);
-    const tap = async (x, y, id = 5, held = []) => { await send('touchStart', [...held, { x, y, id }]); const down = await page.evaluate(() => document.getElementById('tJump').classList.contains('down')); await send('touchEnd', [{ x, y, id }]); return down; };
+    // 押しと離しは続けて送る：間に問い合わせをはさむと、遅い機械で 350 ms を超え、タップではなく長押しになる（12/25 に GitHub で落ちた）。
+    const tap = async (x, y, id = 5, held = []) => { await page.evaluate(() => { window.__down = false; }); await Promise.all([send('touchStart', [...held, { x, y, id }]), send('touchEnd', [{ x, y, id }])]); return page.evaluate(() => window.__down); };
     const jumps = () => page.evaluate(() => skyTelemetryProbe.inspect().jumps.length), hooks = () => page.evaluate(() => skyTelemetryProbe.inspect().hooks.length);
     const info = () => page.evaluate(() => window.skyTouchAlign ? skyTouchAlign.snapshot() : null), mode = () => page.evaluate(() => __game.mode);
     return { context, page, send, start, centre, tap, jumps, hooks, info, mode };
