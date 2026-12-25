@@ -7,6 +7,7 @@
 // (5) 決め技の宙で押しても、着いてから出る。つかまれている間・よじ登りの間は出ない
 //     押すのはスマホの射撃ボタン（#tFire）。作り物の E キーは使わない（窓に直に送ると、スライディングと射撃が同時に出る。本物の E はスライディングだけ）
 //     すれ違いざま（直前まで前にいた相手）は横や後ろでも当たる。後ろから追って来ただけの相手には当たらない・光らない
+// (7) PC：左クリックで出る・残弾の場所に絵
 // (6) ボタンの絵・残りの点・届く相手がいる時の光。初めての一撃で新しいシェーダーを組まない
 const assert = require('node:assert/strict'), path = require('node:path'), { open } = require('../tools/temple/harness.cjs');
 const file = process.argv[2] || 'index.html', port = +process.env.SKY_TEST_PORT || 18962, stage = path.join(__dirname, '../tools/strike/stage.js');
@@ -93,6 +94,13 @@ let n = 0; const ok = (name, more = '') => { n++; console.log('ok', name, more);
     assert.equal(r.air, 'ledge'); assert.equal(r.inAir, false); assert.ok(r.wait[0] >= 0 && r.wait[1] >= r.wait[0] && r.wait[1] - r.wait[0] <= 2, '着いてすぐ出る ' + r.wait); assert.equal(r.bitten, false); ok('決め技の宙で押すと、着いた直後に出る。つかまれている間は出ない', JSON.stringify(r.wait));
     assert.match(r.face[0], /strike-face/); assert.match(r.face[0], /strike-on/); assert.equal(r.face[1], '2'); assert.equal(r.near, true); assert.equal(r.used, 1); assert.ok(r.light > 300, '光 ' + r.light); assert.equal(r.programs, 0, '新しいシェーダー ' + r.programs); ok('ボタンの絵・残りの点・届く相手がいると明るい。一撃で新しいシェーダーを組まない');
     assert.deepEqual(real(errors), []); await close();
+  }
+  { // (7) PC：左クリックで一撃・残弾の場所に絵が出る（スマホの射撃ボタンは触らない）
+    const { page, errors, close } = await open({ page: file, port: port + 3, difficulty: 'normal', touch: false, viewport: { width: 1280, height: 720 }, query: Q + '&strike=1' });
+    await page.addScriptTag({ path: stage }); await page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
+    await page.evaluate(() => { const lanes = STAGE.lanes(9, 1.6); STAGE.start({ lane: lanes[lanes.length >> 1], zs: [[9, 0]], press: -1, charges: 2 }); for (const z of STAGE.cast) z.pos.y -= 40; for (let i = 0; i < 3; i++) STAGE.one(true); });
+    let r = null; for (let i = 0; i < 4 && !r?.pressed; i++) { await page.mouse.click(640, 300); await page.waitForTimeout(900); r = await page.evaluate(() => { for (let i = 0; i < 3; i++) STAGE.one(false); const b = document.getElementById('strikeBox'), q = b?.getBoundingClientRect(); return { pressed: skyStrike.counts.pressed, whiff: skyStrike.counts.whiff, mode: __skyInternals.modeRef(), box: b && !b.hidden && [Math.round(q.right), Math.round(q.bottom), b.className, b.dataset.n], fire: document.getElementById('tFire').className }; }); }   // 1 回めのクリックは、マウスをつかむだけ
+    assert.ok(r.pressed >= 1, '左クリックで一撃 ' + JSON.stringify(r)); assert.ok(r.box && r.box[0] <= 1280 && r.box[1] <= 720, 'PC の絵 ' + JSON.stringify(r.box)); assert.match(r.box[2], /strike-face.*strike-on/); assert.equal(r.box[3], '2'); assert.doesNotMatch(r.fire, /strike-face/); assert.deepEqual(real(errors), []); await close(); ok('PC：左クリックで一撃が出る・残弾の場所に絵と残りの点');
   }
   assert.deepEqual(real(errors), []); console.log(`strike-browser ${file}：${n} 項目`);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -1,6 +1,6 @@
 name: Strike measure
 # 素手の一撃（strike.js、docs/STRIKE_2026-12-25.md 5 章）を、走る模型で両マップ・難易度ごとに測る。
-# 1 行ごとに専用の機械で 1 本ずつ走らせる。結果は記録・ランキングに送らない。tools/strike/plan.txt を変えて strike-* へ push したときだけ動く。
+# 1 行ごとに専用の機械で 1 本ずつ走らせる。結果は記録・ランキングに送らない。ブラウザの検査も同じ仕組みで並べて回せる（check の行）。tools/strike/plan.txt を変えて strike-* へ push したときだけ動く。
 on:
   push:
     branches: ['strike-*']
@@ -39,6 +39,12 @@ jobs:
         env: {LINE: '${{ matrix.line }}'}
         run: |
           IFS='|' read -r TAG MAP LEVEL MODE FROM SEEDS QUERY SET <<< "$LINE"
+          # check|名前|引数 の行は、bench/名前-browser.cjs をそのまま回す（普段の版の検査を、枝のまま並べて回す）
+          if [ "$MAP" = check ]; then
+            set +e; node "bench/$LEVEL-browser.cjs" $MODE > log.txt 2>&1; C=$?; tail -40 log.txt
+            TAG="$TAG" CODE=$C node -e 'const t=require("fs").readFileSync("log.txt","utf8").trim().split("\n");const m=process.env.CODE==="0"?t.at(-1):t.slice(-8).join(" / ");console.log((process.env.CODE==="0"?"::notice":"::error")+" title="+process.env.TAG+"::"+("exit "+process.env.CODE+" "+m).slice(0,900).replace(/%/g,"%25"))'
+            exit $C
+          fi
           node tools/strike/bots.cjs --map="$MAP" --level="$LEVEL" --mode="$MODE" --from="$FROM" --seeds="$SEEDS" --query="$QUERY" --set="$SET" --out=runs.jsonl | tee log.txt
           # 成果物を落とせない環境からも読めるように、まとめを注記（check-runs の annotations）にも出す
           TAG="$TAG" node -e 'const L=require("fs").readFileSync("log.txt","utf8").split("\n").filter(l=>/\t\{|errors/.test(l));for(const l of L)console.log("::notice title="+process.env.TAG+"::"+l.replace(/%/g,"%25"))'
