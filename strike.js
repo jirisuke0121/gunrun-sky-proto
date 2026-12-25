@@ -13,7 +13,7 @@
   const q = new URLSearchParams(root.location?.search || ''), ON = q.get('strike') === '1';
   const STRIKE = Object.freeze({
     start: 2, max: 3, need: 2,                 // 始め・持てる数・技いくつで 1 つ（基準。遊ぶときは下の levels が難易度ごとに上書き）
-    levels: Object.freeze({ easy: Object.freeze([2, 3, 2]), normal: Object.freeze([2, 3, 4]), hard: Object.freeze([1, 2, 6]), extreme: Object.freeze([1, 2, 8]) }),   // [始め, 持てる数, 技いくつで 1 つ]
+    levels: Object.freeze({ easy: Object.freeze([2, 3, 3]), normal: Object.freeze([2, 3, 6]), hard: Object.freeze([1, 2, 8]), extreme: Object.freeze([1, 2, 10]) }),   // [始め, 持てる数, 技いくつで 1 つ]（測定は docs 5 章）
     reach: 3, up: 1.4, cone: Math.cos(60 * Math.PI / 180), hits: 2, spread: Math.cos(70 * Math.PI / 180),
     wind: .06, wait: .22, contact: .05,        // s：構え（最短）・届くのを待つ長さ・振り始めてから当たるまで
     swing: .42, rest: .10, hold: .40,          // s：振りの長さ・次を出せるまで・早めの押しを覚える長さ（決め技の宙で押した分は、着いてから数える＝宙のどこで押しても、着いてから出る）

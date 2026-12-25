@@ -53,14 +53,16 @@ let n = 0; const ok = (name, more = '') => { n++; console.log('ok', name, more);
     // 蹴ったばかりの相手には光らず、続けて押しても当たらない・減らない
     const twice = await page.evaluate(() => { T.seed(500); STAGE.start({ lane: T.lanes[T.lanes.length >> 1], zs: [[8, .1]], press: 2.7, charges: 3, hp: 50 }); let light = 0, again = -1; for (let i = 0; i < 90; i++) { STAGE.one(false); if (!skyStrike.counts.used) continue; if (skyStrike.inRange && i > STAGE.S.pressed + 14) light++; if (again < 0 && !skyStrike.move) again = i; if (again === i) T.tap(); } return { used: skyStrike.counts.used, whiff: skyStrike.counts.whiff, n: skyStrike.charges, light }; });
     assert.deepEqual(twice, { used: 1, whiff: 1, n: 2, light: 0 }); ok('蹴ったばかりの相手には光らない・続けて押しても減らない');
-    // (3) たまり方・ナイフ・銃
+    // (3) たまり方・ナイフ・銃（ノーマルの回数。難易度ごとの違いは (8)）
     const rule = await page.evaluate(() => {
       const S = skyStrike, I = __skyInternals, st = __game.stats, out = {}; STAGE.start({ lane: T.lanes[0], zs: [[9, 0]], press: -1 }); S.reset(); out.start = S.charges; const tick = () => { T.step(2, () => { I.z.spawnT = 1e9; }); return [S.charges, S.tricks]; };
-      st.gapTricks++; out.a = tick(); st.leaps++; out.b = tick(); skyParry.stats.parries += 2; out.c = tick(); st.gapTricks += 5; out.d = tick();
+      const R = S.rule; out.R = [R.start, R.max, R.need]; out.level = S.level;
+      st.gapTricks += R.need - 1; out.a = tick(); st.leaps++; out.b = tick(); skyParry.stats.parries += R.need + 1; out.c = tick(); st.gapTricks += 5; out.d = tick();
       S.charges = 0; I.nn.cd = I.nn.t = 0; T.tap(); out.knife = I.nn.t > 0; out.none = !S.move;
       S.charges = 2; I.U.gunOn = true; I.Et.ammo = 5; I.Et.reloadT = 0; T.tap(); out.gun = !S.move && !S.bare; T.step(2); I.Et.ammo = 0; I.Et.reserve = 0; I.Et.reloadT = 0; I.Et.autoReload = 0; I.U.reserveAmmo = 24; out.dryBare = S.bare; T.tap(); out.dry = !!S.move; I.U.gunOn = false; T.step(60); return out;
     });
-    assert.equal(rule.start, 2); assert.deepEqual([rule.a, rule.b, rule.c, rule.d], [[2, 1], [3, 0], [3, 1], [3, 1]]); assert.equal(rule.knife && rule.none, true); assert.equal(rule.gun, true); assert.equal(rule.dryBare && rule.dry, true); ok('技 2 つで 1 回分・3 まで／0 ならナイフ／銃があれば銃／弾切れなら一撃');
+    const [s0, m, need] = rule.R; assert.equal(rule.level, 'normal'); assert.equal(rule.start, s0);
+    assert.deepEqual([rule.a, rule.b, rule.c, rule.d], [[s0, need - 1], [s0 + 1, 0], [m, need - 1], [m, need - 1]], JSON.stringify(rule)); assert.equal(rule.knife && rule.none, true); assert.equal(rule.gun, true); assert.equal(rule.dryBare && rule.dry, true); ok(`ノーマルは技 ${need} つで 1 回分・${m} まで／0 ならナイフ／銃があれば銃／弾切れなら一撃`);
     // (4) 縁で落とす → 倒した数。1.3 倍
     const drop = await page.evaluate(() => {   // 飛ぶ線の下が 6.4 m 先までずっと 4.6 m 以上深い所だけを合否に使う（途中に別の足場があれば、そこへ着いて登り直して来る＝今の落下の決まりどおり）
       const I = __skyInternals, out = [], deepAt = (x0, y0, z0, dx, dz) => { let lip = false; for (let s = .4; s <= 6.4; s += .4) { const x = x0 + dx * s, z = z0 + dz * s; if (!I.oe(x, y0 + .35, z, .25, 1.2)) return false; if (!I.raycast(x, y0 + .4, z, 0, -1, 0, 5)) lip = true; else if (lip || s > 4.4) return false; } return lip; };
@@ -107,6 +109,17 @@ let n = 0; const ok = (name, more = '') => { n++; console.log('ok', name, more);
     // 弾切れの間：残弾の箱・「EMPTY」と重ならない（PC）。スマホは、弾切れで薄くなるボタンが、一撃の間は濃いまま
     const dry = await page.evaluate(() => { const I = __skyInternals, g = __game, q = e => e.getBoundingClientRect(); for (let i = 0; i < 12; i++) { I.U.gunOn = true; I.U.weapon = 0; I.U.reserveAmmo = 24; Object.assign(I.Et, { ammo: 0, reserve: 0, reloadT: 0, autoReload: 0 }); g.frameOnce(1 / 60); } const b = document.getElementById('strikeBox'), a = document.getElementById('ammoBox'), f = document.getElementById('tFire'), was = f.className; f.className = 'tb manual-fire-button manual-fire-dry strike-face strike-on'; const op = getComputedStyle(f).opacity; f.className = 'tb manual-fire-button manual-fire-dry'; const old = getComputedStyle(f).opacity; f.className = was; return { shown: !b.hidden, right: q(b).right, left: Math.min(q(a).left || 9999, q(document.getElementById('ammoEmptyNote') || a).left || 9999), op, old }; });
     assert.equal(dry.shown, true); assert.ok(dry.right + 4 < dry.left, '残弾の箱と重ならない ' + JSON.stringify(dry)); assert.equal(dry.op, '1'); assert.equal(dry.old, '0.4'); assert.deepEqual(real(errors), []); await close(); ok('弾切れの間：残弾の箱と重ならない・スマホのボタンは薄くしない');
+  }
+  { // (8) 難易度ごとの回数とボタン：ハードは始め 1・点は 2 つ・次の 1 つまでを輪で
+    const { page, errors, close } = await open({ page: file, port: port + 4, difficulty: 'hard', touch: true, viewport: { width: 844, height: 390 }, query: Q + '&strike=1' });
+    await page.addScriptTag({ path: stage }); await page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
+    const hard = await page.evaluate(() => {
+      const S = skyStrike, I = __skyInternals, g = __game, st = g.stats; const rr = g.debug.renderer; rr.render = () => {};
+      for (let i = 0; i < 20; i++) g.frameOnce(1 / 60); I.U.gunOn = false; st.gapTricks = (st.gapTricks || 0) + 1; for (let i = 0; i < 4; i++) g.frameOnce(1 / 60);
+      const b = document.getElementById('tFire'); return { level: S.level, R: [S.rule.start, S.rule.max, S.rule.need], charges: S.charges, data: [b.dataset.n, b.dataset.max], ring: [b.style.getPropertyValue('--sp'), b.style.getPropertyValue('--so')] };
+    });
+    const [s0, m, need] = hard.R; assert.equal(hard.level, 'hard'); assert.deepEqual(hard.R, await page.evaluate(() => [...SKY_STRIKE.STRIKE.levels.hard]));
+    assert.equal(hard.charges, s0); assert.deepEqual(hard.data, [String(s0), String(m)]); assert.equal(hard.ring[1], '1'); assert.ok(Math.abs(+hard.ring[0] - 1 / need) < .002, '輪 ' + hard.ring); assert.deepEqual(real(errors), []); await close(); ok(`ハードは始め ${s0}・${m} まで・技 ${need} つで 1 回分。ボタンの点と輪`);
   }
   assert.deepEqual(real(errors), []); console.log(`strike-browser ${file}：${n} 項目`);
 })().catch(e => { console.error(e); process.exit(1); });

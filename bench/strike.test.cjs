@@ -1,5 +1,5 @@
 // 素手の一撃（strike.js、docs/STRIKE_2026-12-25.md）の決まり：たまり方・当てる相手・飛ばす向き・脚の左右・時間割。ブラウザ不要。
-const assert = require('node:assert/strict'), { STRIKE: C, SHOW, earn, choose, progress, keyed, turned, throwOf, pickSide, ahead, sweepTo, spinAt } = require('../strike.js');
+const assert = require('node:assert/strict'), { STRIKE: C, SHOW, earn, choose, progress, keyed, turned, throwOf, pickSide, ahead, sweepTo, spinAt, ruleFor } = require('../strike.js');
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
 ok('始め 2・3 まで・技 2 つで 1 回', () => {
   assert.deepEqual([C.start, C.max, C.need], [2, 3, 2]);
@@ -60,5 +60,12 @@ ok('時間割：当たる瞬間に脚が正面を向き、1 回転して戻る',
   assert.ok(Math.abs(keyed(SHOW.spin, .32) - Math.PI / 2) < 1e-9); assert.ok(Math.abs(keyed(SHOW.spin, 1) - Math.PI * 2) < 1e-9); assert.equal(keyed(SHOW.hop, 1), 0); assert.equal(keyed(SHOW.roll, 1), 0);
   for (let i = 1; i <= 50; i++) if (i / 50 > .16) assert.ok(keyed(SHOW.spin, i / 50) >= keyed(SHOW.spin, Math.max(.16, (i - 1) / 50)) - 1e-9, '戻らない');
   assert.ok(C.wind + C.contact <= .12, '押してから当たるまで 0.12 秒以内');
+});
+ok('難易度ごとの回数：上の難易度ほど技が多く要る・持てる数は 3 まで・自由調整はノーマル', () => {
+  const r = (id, set) => { const x = ruleFor(id, set); return [x.start, x.max, x.need]; };
+  for (const [id, v] of Object.entries(C.levels)) assert.deepEqual(r(id), [...v]);
+  const need = ['easy', 'normal', 'hard', 'extreme'].map(id => ruleFor(id).need); assert.ok(need.every((v, i) => !i || v > need[i - 1]), '技の数 ' + need);
+  assert.deepEqual(r('legacy'), r('normal')); assert.deepEqual(r(undefined), r('normal')); assert.equal(ruleFor('hard').reach, C.reach, '当たりは同じ');
+  assert.deepEqual(r('hard', '3-9-4'), [3, 3, 4], '測る指定も 3 まで'); assert.deepEqual(r('hard', 'x'), r('hard'));
 });
 console.log(`strike.test：${n} 項目`);
