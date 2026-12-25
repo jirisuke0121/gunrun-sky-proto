@@ -1,0 +1,4 @@
+1341 Zombi grande
+1342 Aparece desde Difícil. Su puñetazo te lanza lejos
+1343 Cuando brille en rojo, salta para patearlo y esquivar
+1344 Si levanta a un zombi, dispara para impedir el lanzamiento

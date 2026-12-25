@@ -86,13 +86,21 @@ const install = () => {
       pick = found.seen[0];
       { const { z, pal } = set(); BZ.step(20); const up = pal.pos.y; pal.hurt(1, 1, 0, .6, 7.8); BZ.step(60); res.shot = { mode: z.skyBig.mode, dropped: A.stats.dropped, throws: A.stats.throws, fell: up - pal.pos.y, held: !!pal.skyHeld }; }
       { const { z, pal } = set(); BZ.step(20); z.hurt(1, 1, 0, 1.2, 9); BZ.step(60); res.heavy = { dropped: A.stats.dropped, throws: A.stats.throws }; }
+      // 本物の引き金：自動の照準が、（近い）大物ではなく持ち上げられたゾンビを選び、弾が当たって落とす。3 m 以内の追手がいればそちらが先
+      { const keep = { gunOn: g.S.gunOn, aimAuto: g.S.aimAuto, weapon: g.S.weapon }; Object.assign(g.S, { gunOn: true, aimAuto: true, weapon: 0 }); res.fire = [];
+        for (const pair of found.seen) { pick = pair; const { z, pal } = set(); Object.assign(s.Et, { ammo: 8, reserve: 24, fireCD: 0, reloadT: 0 }); const D = o => Math.hypot(o.pos.x - c.pos.x, o.pos.y + 1.1 - c.pos.y - 1.3, o.pos.z - c.pos.z);
+          pal.spawnT = 1; const lock = s.aimTarget() === z; pal.spawnT = 0;   // 先に大物を狙っていた（照準は、狙っていた相手に粘る）
+          T.run(z, 30, () => { look(z); s.aimTarget(); }); const o = { lock, mode: z.skyBig.mode, big: +D(z).toFixed(1), pal: +D(pal).toFixed(1), aim: s.aimTarget() === pal, hidden: s.aimTarget() === null };
+          const f = { x: -Math.sin(c.yaw), z: -Math.cos(c.yaw) }, near = BZ.add(c.pos.x + f.x * 1.6, c.pos.y, c.pos.z + f.z * 1.6, false); o.near = s.aimTarget() === near; near.dead = true; near.remove = true; s.Jt.splice(s.Jt.indexOf(near), 1);
+          s.Et.trigger = .25; T.run(z, 24, () => { look(z); }); o.foiled = A.stats.foiled; o.throws = A.stats.throws; res.fire.push(o); } Object.assign(g.S, keep); }
       if (found.drag.length) { pick = found.drag[0]; const { z, pal } = set(); BZ.step(24); const was = z.skyBig.mode; pal.hurt(1, 1, 0, .6, 7.8); BZ.step(30); res.dragShot = { was, mode: z.skyBig.mode, dropped: A.stats.dropped, held: !!pal.skyHeld }; } return res; }, process.env.TOSS || 4);
     assert.ok(toss.runs.length >= 3 && toss.runs.some(o => o.kind === 'drag'), 'toss ' + JSON.stringify(toss.found));
     for (const o of toss.runs) { const why = 'toss ' + JSON.stringify(o); assert.equal(o.first, o.kind === 'seen' ? 'lift' : 'drag', why); assert.ok(o.lifted && o.landed === 1 && o.same && o.life === 3 && o.node && o.pal === 0, why); assert.ok(o.cam > o.held * .8, '持ち上げている間、本物のカメラから腹より上が見える ' + why); assert.ok(o.top > 1.8 && o.d > 1.2 && o.d < 5 && Math.abs(o.dy) < 1, why); assert.ok(o.downed === 1 && o.face > .85 && o.face2 > .98 && o.tilt < 1e-6, why); }
     assert.ok(!toss.none || toss.none.mode === null && toss.none.throws === 0 && toss.none.hidden >= 1, 'none ' + JSON.stringify(toss.none));
     assert.ok(toss.shot.dropped === 1 && toss.shot.throws === 0 && toss.shot.fell > 1 && !toss.shot.held, 'shot ' + JSON.stringify(toss.shot)); assert.ok(toss.heavy.dropped === 1 && toss.heavy.throws === 0, 'heavy ' + JSON.stringify(toss.heavy));
+    { const l = toss.fire.filter(o => o.mode === 'lift' && !o.hidden), why = 'fire ' + JSON.stringify(toss.fire); assert.ok(l.length >= 2 && l.some(o => o.lock && o.big * .82 < o.pal), why); for (const o of l) assert.ok(o.aim && o.near && o.foiled === 1 && o.throws === 0, why); }
     assert.ok(!toss.dragShot || toss.dragShot.was === 'drag' && toss.dragShot.dropped === 1 && !toss.dragShot.held, 'dragShot ' + JSON.stringify(toss.dragShot));
-    assert.deepEqual(S.errors, [], 'page errors'); console.log('PASS', map, JSON.stringify({ moved: +stand.moved.toFixed(1), land: { tried: land.tried, flew: land.flew, d: land.d, drop: +land.drop.toFixed(1) }, view: { reach: +view.reach.toFixed(2), gap: view.gap, flew: view.flew }, toss: toss.runs.map(o => [o.kind, +o.d.toFixed(1), +o.face.toFixed(2), +(o.cam / o.held).toFixed(2)]), none: !!toss.none })); await S.close();
+    assert.deepEqual(S.errors, [], 'page errors'); console.log('PASS', map, JSON.stringify({ moved: +stand.moved.toFixed(1), land: { tried: land.tried, flew: land.flew, d: land.d, drop: +land.drop.toFixed(1) }, view: { reach: +view.reach.toFixed(2), gap: view.gap, flew: view.flew }, fire: toss.fire.map(o => [o.big, o.pal, o.foiled]), toss: toss.runs.map(o => [o.kind, +o.d.toFixed(1), +o.face.toFixed(2), +(o.cam / o.held).toFixed(2)]), none: !!toss.none })); await S.close();
   }
   // 10. 切ると前のまま：噛まれて組み付かれる・赤く塗った体
   const S = await stage({ query: 'bigPunch=0&bigThrow=0&bigLook=0', port: 18990 }); await S.page.evaluate(install);

@@ -19,6 +19,8 @@ EDITS = [
     ('if(window.skyFallSave?.step?.(n))return;', 'if(window.skyFallSave?.step?.(n))return;if(window.skyBigAttack?.player?.(n))return;'),
     ('window.skyZombieSearch?.afterStep()', 'window.skyZombieSearch?.afterStep(),window.skyBigAttack?.step?.()'),
     ('window.skyFallSave?.reset?.()', 'window.skyFallSave?.reset?.(),window.skyBigAttack?.reset?.()'),
+    # 自動の照準（lkT）：大物が持ち上げているゾンビを、近くの追手より先に狙う（撃つと落とす。docs/BIG_ZOMBIE_2026-12-25.md 8 章）
+    ('const priority=distance*(rear && enemy === autoAimLock ? .82 : 1);', 'const priority=(window.skyBigAttack?.aimNear?.(enemy,distance)??distance)*(rear && enemy === autoAimLock ? .82 : 1);'),
 ]
 for path in ['index.html', 'canyon.html']:
     s = open(path, encoding='utf8').read(); before = s

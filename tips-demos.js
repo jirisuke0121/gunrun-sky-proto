@@ -62,7 +62,8 @@
   // ---- 人と追手：関節のある太い線の体（向きは左右だけ） ----
   // 角度は真下から前へ（度）。[体の傾き, もも1, すね1, もも2, すね2, 上腕1, 前腕1, 上腕2, 前腕2]
   const POSE = {
-    stand: [3, 6, -2, -8, -10, 12, 30, -14, 8], runA: [16, 62, -2, -26, -84, -46, 34, 52, 120], runB: [16, -26, -84, 62, -2, 52, 120, -46, 34],
+    stand: [3, 6, -2, -8, -10, 12, 30, -14, 8],
+    bigDraw: [-16, 34, 2, -26, -34, -96, -168, 58, 128], bigSwing: [34, 54, 8, -38, -52, 104, 96, -50, -16], bigSway: [46, 34, -20, -14, -44, 40, 14, -34, -46], bigLift: [-4, 24, -2, -24, -14, 146, 176, 206, 186], aim: [4, 14, -4, -14, -18, 90, 92, 80, 96], runA: [16, 62, -2, -26, -84, -46, 34, 52, 120], runB: [16, -26, -84, 62, -2, 52, 120, -46, 34],
     air: [12, 74, 4, -8, -72, 96, 126, -52, -20], hang: [2, 10, -14, -10, -34, 176, 182, 168, 180], back: [-10, 38, 20, 22, -4, 176, 182, 168, 180], fwd: [14, 30, 6, 12, -26, 176, 182, 168, 180],
     wallA: [10, 64, 6, -20, -76, 70, 110, -40, 10], wallB: [10, -20, -76, 64, 6, -40, 10, 70, 110], kick: [-24, 100, 96, -6, -30, -40, -10, 60, 90], tuck: [30, 112, 6, 100, -8, 74, 40, 60, 30],
     land: [30, 78, -34, 34, -70, 60, 84, -50, -20], down: [22, 26, -10, -14, -40, 24, 4, 14, -4], climb: [16, 84, -10, 10, -30, 150, 176, 120, 160],
@@ -72,7 +73,7 @@
   const step = (a, b, t, hz) => { const k = Math.sin(t * hz) * .5 + .5; return tween(a, b, k); };
   const rad = d => d * Math.PI / 180, vec = (d, n) => [Math.sin(rad(d)) * n, Math.cos(rad(d)) * n];
   // at：anchor の点（feet＝足、hand＝手、mid＝体の中心）。tall：身長（m）
-  function body(at, a, { dir = 1, color = ORANGE, tall = 1.95, anchor = 'feet', spin = 0, lie = 0, alpha = 1, glow = false, head = 1 } = {}) {
+  function body(at, a, { dir = 1, color = ORANGE, tall = 1.95, anchor = 'feet', spin = 0, lie = 0, alpha = 1, glow = false, head = 1, bulk = 1, fist = null } = {}) {
     const S = Math.max(tall * V.s * 1.2, tall * 16), [bx, by] = P(at), T = [vec(180 - a[0], .3)[0], -vec(a[0], .3)[1]];
     const leg = (t, s) => { const k = vec(t, .24), f = vec(s, .25); return [k, [k[0] + f[0], k[1] + f[1]]]; }, l1 = leg(a[1], a[2]), l2 = leg(a[3], a[4]);
     const arm = (u, f) => { const e = vec(u, .16), h = vec(f, .17), o = [T[0] * .92, T[1] * .92]; return [o, [o[0] + e[0], o[1] + e[1]], [o[0] + e[0] + h[0], o[1] + e[1] + h[1]]]; }, r1 = arm(a[5], a[6]), r2 = arm(a[7], a[8]);
@@ -80,19 +81,23 @@
     g.save(); g.translate(bx, by); g.scale(dir * S, S); if (spin && anchor === 'hand') g.rotate(rad(spin)); g.translate(off[0], off[1] + lie * .4); if (spin && anchor !== 'hand') { g.translate(0, -.08); g.rotate(rad(spin)); g.translate(0, .08); }
     g.globalAlpha = alpha; g.lineCap = g.lineJoin = 'round'; if (glow) { g.shadowColor = '#ff9a4a'; g.shadowBlur = 9 * (V.dpr || 1); }
     const limb = (pts, w) => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.lineWidth = w; g.stroke(); };
-    g.strokeStyle = g.fillStyle = color; limb([r2[0], r2[1], r2[2]], .068); limb([[0, 0], l2[0], l2[1]], .086);
-    limb([[0, 0], T], .145); limb([[0, 0], l1[0], l1[1]], .09); limb([r1[0], r1[1], r1[2]], .07);
-    g.beginPath(); g.arc(T[0] * 1.32 + .02, T[1] * 1.3 - .055, .088 * head, 0, TAU); g.fill(); g.restore();
+    g.strokeStyle = g.fillStyle = color; limb([r2[0], r2[1], r2[2]], .068 * bulk); limb([[0, 0], l2[0], l2[1]], .086);
+    limb([[0, 0], T], .145 * (1 + (bulk - 1) * .6)); limb([[0, 0], l1[0], l1[1]], .09); limb([r1[0], r1[1], r1[2]], .07 * bulk);
+    g.beginPath(); g.arc(T[0] * 1.32 + .02, T[1] * 1.3 - .055, .088 * head, 0, TAU); g.fill();
+    if (fist) { g.fillStyle = fist; g.shadowColor = fist; g.shadowBlur = 7 * (V.dpr || 1); for (const r of [r2, r1]) { g.beginPath(); g.arc(r[2][0], r[2][1], .062, 0, TAU); g.fill(); } }
+    g.restore();
     return P(at);
   }
   const hero = (at, a, o = {}) => body(at, a, { glow: true, ...o });
   const zombie = (at, a, o = {}) => body(at, a, { color: GREEN, tall: 1.9, ...o });
+  // 大物（12/25、big-attack.js・character-look.js の BIG）：ふつうの追手の 1.4 倍・太い腕・緑に光る拳
+  const big = (at, a, o = {}) => body(at, a, { color: '#5f8a55', tall: 2.75, bulk: 1.55, head: .86, fist: '#9dff8c', ...o });
   const zrun = (at, t, o = {}) => zombie(at, step('zA', 'zB', t + at[0] * .3 + at[1], 9), o);
   const shade = (sc, p, r = .42) => { let z = null; for (const b of sc.boxes) if (p[0] > b[0] - .1 && p[0] < b[0] + b[2] + .1 && p[1] > b[1] - .1 && p[1] < b[1] + b[3] + .1 && b[4] <= p[2] + .15 && (z === null || b[4] > z)) z = b[4]; if (z !== null) ring([p[0], p[1], z], r * (1 - Math.min(.5, (p[2] - z) * .06)), null, 0, 'rgba(0,0,0,.42)'); };
 
   // ---- 目印・ボタン ----
   const ICON = {
-    jump: 'M4 19c5 0 6-13 11-13h5M17 3l3 3-3 3', shock: 'M12 3a9 9 0 1 0 .01 0M13 7l-4 6h4l-1 4 4-6h-4z', decoy: 'M9 6a3 3 0 1 0 .01 0M4 20v-5a5 5 0 0 1 10 0v5M17 4a3 3 0 0 1 0 6M18 12a5 5 0 0 1 3 4.5V20', rescue: 'M3 20h8v-7h10M5 14c1-6 6-9 12-8M14 3l3 3-3 3', launch: 'M5 13l7-8 7 8M12 5v14M6 21h12', tap: 'M9 11V5a2 2 0 0 1 4 0v6l5 1.5c1 .4 1.4 1.2 1.2 2.2L18 20H9l-4-6 1.6-1L9 14.6z',
+    jump: 'M4 19c5 0 6-13 11-13h5M17 3l3 3-3 3', shock: 'M12 3a9 9 0 1 0 .01 0M13 7l-4 6h4l-1 4 4-6h-4z', decoy: 'M9 6a3 3 0 1 0 .01 0M4 20v-5a5 5 0 0 1 10 0v5M17 4a3 3 0 0 1 0 6M18 12a5 5 0 0 1 3 4.5V20', rescue: 'M3 20h8v-7h10M5 14c1-6 6-9 12-8M14 3l3 3-3 3', launch: 'M5 13l7-8 7 8M12 5v14M6 21h12', shoot: 'M4 8h8c5 0 8 2 8 4s-3 4-8 4H4zM9 8v8', tap: 'M9 11V5a2 2 0 0 1 4 0v6l5 1.5c1 .4 1.4 1.2 1.2 2.2L18 20H9l-4-6 1.6-1L9 14.6z',
   };
   const icon = (id, x, y, size, color, w = 2.3) => { g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 24, size / 24); g.strokeStyle = color; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(new Path2D(ICON[id])); g.restore(); };
   // 押すボタン：体の点 p の横に出る丸い札。pulse で脈を打つ
@@ -106,6 +111,12 @@
   const grips = (p, ready) => { const c = ready ? GO : AMBER, q = P(p); g.save(); if (ready) { g.shadowColor = GO; g.shadowBlur = 12 * (V.dpr || 1); } g.fillStyle = c; g.beginPath(); g.arc(q[0], q[1], ready ? 5.5 : 4.5, 0, TAU); g.fill(); g.restore(); };
   const wave = (p, u, r, color = PALE) => { if (u <= 0 || u >= 1) return; g.globalAlpha = 1 - u; ring(p, r * ease(u), color, 3, 'rgba(255,210,166,.22)'); g.globalAlpha = 1; };
   const burst = (p, u, color = '#ffb072') => { if (u <= 0 || u >= 1) return; const q = P(p), r = V.s * (0.5 + 1.9 * Math.sqrt(u)); const f = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r); f.addColorStop(0, '#fff3d0'); f.addColorStop(.35, color); f.addColorStop(1, 'rgba(255,90,40,0)'); g.globalAlpha = 1 - u; g.fillStyle = f; g.beginPath(); g.arc(q[0], q[1], r, 0, TAU); g.fill(); g.globalAlpha = 1; };
+
+  // 頭のまわりの光（ゲームの合図と同じ色。かわし・大物の図が使う）
+  function sense(p, red) {
+    const c = red ? RED : AMBER, q = P(p); g.save(); g.strokeStyle = c; g.lineWidth = red ? 3.6 : 2.8; g.lineCap = 'round'; g.shadowColor = c; g.shadowBlur = 8 * V.dpr;
+    for (let i = -2; i <= 2; i++) { const a = -Math.PI / 2 + i * .52, r0 = 11, r1 = red ? 22 : 18; g.beginPath(); g.moveTo(q[0] + r0 * Math.cos(a), q[1] + r0 * Math.sin(a)); g.lineTo(q[0] + (r0 + r1) / 2 * Math.cos(a + .1), q[1] + (r0 + r1) / 2 * Math.sin(a + .1)); g.lineTo(q[0] + r1 * Math.cos(a), q[1] + r1 * Math.sin(a)); g.stroke(); } g.restore();
+  }
 
   // ---- 道のり ----
   const go = (a, b) => u => mix(a, b, u), hop = (a, b, h) => u => { const p = mix(a, b, u); p[2] += 4 * h * u * (1 - u); return p; };
@@ -146,9 +157,7 @@
         if (hit) zombie([x - 2.6 * ease(hit), .4, 1.5 * Math.sin(Math.PI * hit)], POSE.fall, { spin: -74 * hit, lie: hit }); else zombie([x, .4, 0], t > 1.5 ? tween('zA', 'bite', ease(cl((t - 1.5) / .6))) : step('zA', 'zB', t, 9));
       },
       over: t => {   // 頭のまわりの光（ゲームの合図と同じ色と順）
-        if (t < 1.15 || t > 2.32) return; const red = t >= 1.95, c = red ? RED : AMBER, q = P([-.2, .4, 2.05]);
-        g.save(); g.strokeStyle = c; g.lineWidth = red ? 3.6 : 2.8; g.lineCap = 'round'; g.shadowColor = c; g.shadowBlur = 8 * V.dpr;
-        for (let i = -2; i <= 2; i++) { const a = -Math.PI / 2 + i * .52, r0 = 11, r1 = red ? 22 : 18; g.beginPath(); g.moveTo(q[0] + r0 * Math.cos(a), q[1] + r0 * Math.sin(a)); g.lineTo(q[0] + (r0 + r1) / 2 * Math.cos(a + .1), q[1] + (r0 + r1) / 2 * Math.sin(a + .1)); g.lineTo(q[0] + r1 * Math.cos(a), q[1] + r1 * Math.sin(a)); g.stroke(); } g.restore();
+        if (t < 1.15 || t > 2.32) return; sense([-.2, .4, 2.05], t >= 1.95);
         // 左下：オレンジ → 赤 の順と、いまの位置
         const u = cl((t - 1.15) / 1.05), x = 12, y = H - 32; roundRect(x, y, 122, 22, 11); g.fillStyle = 'rgba(10,15,22,.85)'; g.fill(); roundRect(x + 10, y + 8, 68, 6, 3); g.fillStyle = AMBER; g.fill(); roundRect(x + 80, y + 8, 32, 6, 3); g.fillStyle = RED; g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 10 + 86 * u, y + 11, 5, 0, TAU); g.fill();
       } },
@@ -231,9 +240,30 @@
       steps: [[0, '窓台へ跳ぶと、自動でぶら下がる'], [1.45, 'ジャンプで次の取っ手へ、止まらず登る'], [3.3, '追手も登ってくる。上まで登り切る']],
       back: () => { const y = .98; for (const x of [1.3, 4.9, 9.1]) poly([[x - .12, y, 0], [x + .12, y, 0], [x + .12, y, 7.2], [x - .12, y, 7.2]], '#4b3826'); for (const [x, z] of holds) { poly([[x + .25, y, z + .12], [x + 1.25, y, z + .12], [x + 1.25, y, z + 1.25], [x + .25, y, z + 1.25]], '#5b4a38', '#2c2118', 1); line([[x + .75, y, z + .12], [x + .75, y, z + 1.25]], '#2c2118', 1); box([x - .25, .72, 2, .28, z + .08, z - .1, 'wood']); } },
       draw: t => { const c = t - 2.3; if (c < 0) chase([[-9, -1.4, 0, .3], [-11, .2, 0, 1.6]], t, 1.6, 4.4); else { zrun([1.3, -1.4, 0], t * .4); const u = cl(c / 1.4); zombie(mix([3, .8, .1], [3.4, .8, .75], ease(u)), tween('climbZ', 'climb', .5 + .5 * Math.sin(t * 5))); } } },
+    // 大物（12/25、big-attack.js・docs/BIG_ZOMBIE_2026-12-25.md）：拳を引く → 赤で横なぎ。高い所の人には、そばのゾンビを持ち上げて投げる（撃つと落とす）
+    big: { name: '大物', dur: 7.6, boxes: [[-16, -3, 20.6, 6.4, 0], [4.6, -2.4, 9, 5.4, 2.6, 0]], pts: [[-7, -2.6, 0], [12.4, -2.4, 1.6], [12.4, 3, 2.6], [-1.6, .4, 5.3], [-7, 3, 0]], pad: [8, 6, 8, 6],
+      path: [S(0, 1.95, () => [.7, .4, 0], (t, u) => tween('stand', 'land', .25 + .1 * Math.sin(t * 5)), { dir: -1 }), S(1.95, 2.2, u => [lerp(.7, .95, u), .4, 1.25 * ease(cl(u * 1.8))], 'kick', { dir: -1 }), S(2.2, 3.05, hop([.95, .4, 1.25], [6.6, .8, 2.6], 1.5), (t, u) => POSE[u > .12 && u < .82 ? 'tuck' : 'land'], { spin: u => -360 * ease(cl((u - .08) / .8)), dir: -1 }), S(3.05, 3.3, () => [6.6, .8, 2.6], 'land', { dir: -1 }), S(3.3, 4.1, go([6.6, .8, 2.6], [10.2, .8, 2.6]), RUN), S(4.1, 6.4, () => [10.2, .8, 2.6], 'aim', { dir: -1 }), S(6.4, 7.6, go([10.2, .8, 2.6], [15.6, .8, 2.6]), RUN)],
+      hold: [[1.9, t => press([.7, .4, 2.5], 'jump', 'ジャンプ', t, RED, 58)], [5.3, t => press([10.2, .8, 5], 'shoot', touch() ? '射撃' : '左クリック', t, GOLD)]],
+      steps: [[0, 'ハードから出る。殴られると遠くへ飛ばされる'], [1.55, '赤に光ったら、ジャンプで蹴ってかわす'], [3.6, 'ゾンビを持ち上げたら、撃って投げを止める']],
+      draw: t => {
+        const x = lerp(-7.2, -1.35, ease(cl(t / 1.15))), sh = (a, b, r) => ring([a, b, 0], r, null, 0, 'rgba(0,0,0,.42)');
+        const lift = ease(cl((t - 4.1) / .45)), shot = cl((t - 5.42) / .5), H = [x + .1, .4, 4.35];   // 頭上のゾンビ
+        const other = [-4.7, -1.5, 0], from = lerp(-9.4, other[0], ease(cl(t / 2.4)));
+        sh(x, .4, .72);
+        if (t < 4.1) { sh(from, other[1], .42); }
+        const pose = t < 1.15 ? step('zA', 'zB', t, 7) : t < 1.9 ? tween('zA', 'bigDraw', ease(cl((t - 1.15) / .4))) : t < 2.35 ? tween('bigDraw', 'bigSwing', cl((t - 2.02) / .16)) : t < 3.5 ? tween('bigSwing', 'bigSway', ease(cl((t - 2.35) / .35))) : t < 4.1 ? tween('bigSway', 'stand', ease(cl((t - 3.5) / .5))) : t < 5.42 ? tween('stand', 'bigLift', lift) : tween('bigLift', 'stand', ease(cl((t - 5.6) / .4)));
+        big([x, .4, 0], pose);
+        if (t < 4.1) zombie([from, other[1], 0], step('zA', 'zB', t < 2.4 ? t : t * .3, 9));
+        else if (!shot) zombie(mix([other[0], other[1], .95], H, lift), tween('zA', 'fall', .5 + .5 * Math.sin(t * 14)), { anchor: 'mid', spin: -88 * lift, color: '#93b57c' });
+        else { const d = [H[0] - 2.6 * ease(shot), .1, H[2] * (1 - shot * shot)]; sh(d[0], d[1], .5); zombie([d[0], d[1], d[2] + .3], POSE.fall, { anchor: 'mid', spin: -88, color: '#93b57c' }); }
+      },
+      over: t => {
+        if (t > 1.15 && t < 2.02) sense([.7, .4, 2.05], t >= 1.6);
+        const m = [9.5, .8, 4.05], h = [-1.25, .4, 4.35]; if (t > 5.3 && t < 5.5) { const u = cl((t - 5.3) / .12); line([mix(m, h, Math.max(0, u - .35)), mix(m, h, u)], GOLD, 3); } burst(m, (t - 5.3) / .16, GOLD); burst(h, (t - 5.42) / .4, '#ffd27a');
+      } },
   };
   // 大事な順（12/21。実プレイ448本：かわしは合図の1割しか合っていない／ジャンプ弾は拾った人の4人に1人しか使わない）
-  const ORDER = ['dodge', 'hook', 'items', 'wallrun', 'blast', 'jumpgun', 'zip', 'rope', 'bar', 'hang'];
+  const ORDER = ['dodge', 'hook', 'items', 'wallrun', 'blast', 'jumpgun', 'zip', 'rope', 'bar', 'hang', 'big'];
 
   if (window.SKY_VAULT?.on) ORDER.splice(1, 0, 'leap');
   if (window.SKY_VAULT?.gap) ORDER.splice(2, 0, 'gap');

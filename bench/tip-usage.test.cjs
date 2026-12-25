@@ -1,6 +1,6 @@
 // Tips: which moves a player has used (local only) and who is due for the one-time game-over cards.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
-const { createTipUsage, ORDER, SOURCES } = require('../tip-usage.js');
+const { createTipUsage, ORDER, SOURCES, LIST_ONLY } = require('../tip-usage.js');
 const root = path.join(__dirname, '..');
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; }, m }; };
 
@@ -26,8 +26,12 @@ for (const stat of ['rescues', 'flashbangs']) { const u = createTipUsage(mem());
 // 4) Shown once only.
 t.markShown(); assert.deepEqual(t.due(), []); t.record({}); assert.deepEqual(t.due(), [], 'never again');
 // 5) A player who used everything is never shown tips.
-const all = createTipUsage(mem()); all.record({ parries: 1, hooks: 2, ledgeGrabs: 1, wallruns: 1, decoys: 1, ropeSwings: 1, zips: 1, blastLaunches: 1, jumpGunLaunches: 1, barGrabs: 1 }); all.record({});
+const all = createTipUsage(mem()); all.record({ parries: 1, hooks: 2, ledgeGrabs: 1, wallruns: 1, decoys: 1, ropeSwings: 1, zips: 1, blastLaunches: 1, jumpGunLaunches: 1, barGrabs: 1, bigAnswers: 1 }); all.record({});
 assert.deepEqual(all.unused(), []); assert.deepEqual(all.due(), []);
+// 5b) 大物はハードから：コツの画面には「まだ」の印つきで出るが、2 回目のゲームオーバーのカードには、残りがこれだけでも出さない。
+assert.deepEqual(LIST_ONLY, ['big']); assert.ok(LIST_ONLY.every(id => ORDER.includes(id)));
+const late = createTipUsage(mem()); late.record({ parries: 1, hooks: 1, ledgeGrabs: 1, wallruns: 1, decoys: 1, ropeSwings: 1, zips: 1, blastLaunches: 1, jumpGunLaunches: 1, barGrabs: 1 }); late.record({});
+assert.deepEqual(late.unused(), ['big']); assert.deepEqual(late.due(), []); late.record({ bigAnswers: 1 }); assert.deepEqual(late.unused(), []);
 // 6) A detonation without launching is not a blast jump; negative or junk numbers are ignored.
 const b = createTipUsage(mem()); b.record({ blasts: 5, wallruns: -2, ropeSwings: 'x' }); assert.ok(b.unused().includes('blast')); assert.ok(b.unused().includes('wallrun')); assert.ok(b.unused().includes('rope'));
 // 7) Survives reloads, bad JSON and missing storage.

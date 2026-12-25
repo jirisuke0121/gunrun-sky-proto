@@ -56,7 +56,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
   ctx = await mk(JSON.stringify({ runs: 5, moves: { dodge: 2, hook: 1, wallrun: 3, rope: 1 } })); page = await open(ctx, 'index.html');
   await page.click('#homeGuide'); await page.waitForSelector('#onbTipList button');
   const dots = await page.evaluate(() => [...document.querySelectorAll('#onbTipList button')].map(b => [b.dataset.id, b.querySelector('.onb-dot').classList.contains('on')]));
-  assert.deepEqual(dots, [['dodge', false], ['leap', true], ['gap', true], ['hook', false], ['items', true], ['wallrun', false], ['blast', true], ['jumpgun', true], ['zip', true], ['rope', false], ['bar', true], ['hang', true]]);
+  assert.deepEqual(dots, [['dodge', false], ['leap', true], ['gap', true], ['hook', false], ['items', true], ['wallrun', false], ['blast', true], ['jumpgun', true], ['zip', true], ['rope', false], ['bar', true], ['hang', true], ['big', true]]);
   assert.equal(await page.getAttribute('#onbTipList button[data-id=leap]', 'aria-current'), 'true'); assert.equal(await page.locator('#onbTipStage canvas').count(), 1);
   await page.click('#onbTipList button[data-id=bar]'); await page.waitForTimeout(500);
   assert.equal(await page.locator('#onbTipStage canvas').count(), 1); 
