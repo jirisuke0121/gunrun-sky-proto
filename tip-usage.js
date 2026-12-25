@@ -3,10 +3,12 @@
 // Counting rules: a run counts when its result screen is shown for a real 旧市街 run (not 入門, practice, replay, debug, 渓谷).
 (() => {
   const KEY = 'gunrun-tip-usage-v1';
-  const ORDER = ['dodge', 'hook', 'items', 'wallrun', 'blast', 'jumpgun', 'zip', 'rope', 'bar', 'hang'];   // tips-demos.js と同じ順
+  const ORDER = ['dodge', 'hook', 'items', 'wallrun', 'blast', 'jumpgun', 'zip', 'rope', 'bar', 'hang', 'big'];   // tips-demos.js と同じ順
   // Per-run stat counters (game stats) that mean "the player did this move".
-  // parries・ledgeGrabs は afterRun が足す（かわし＝parry.js、ぶら下がり＝ledge-hang.js の数）。
-  const SOURCES = { dodge: ['parries'], leap: ['leaps'], gap: ['gapTricks'], hook: ['hooks'], wallrun: ['wallruns'], rope: ['ropeSwings'], zip: ['zips'], blast: ['blastLaunches'], jumpgun: ['jumpGunLaunches'], bar: ['barGrabs'], hang: ['ledgeGrabs'], items: ['decoys', 'rescues', 'flashbangs'] };
+  // parries・ledgeGrabs・bigAnswers は afterRun が足す（かわし＝parry.js、ぶら下がり＝ledge-hang.js、大物＝big-attack.js の数）。
+  const SOURCES = { dodge: ['parries'], leap: ['leaps'], gap: ['gapTricks'], hook: ['hooks'], wallrun: ['wallruns'], rope: ['ropeSwings'], zip: ['zips'], blast: ['blastLaunches'], jumpgun: ['jumpGunLaunches'], bar: ['barGrabs'], hang: ['ledgeGrabs'], items: ['decoys', 'rescues', 'flashbangs'], big: ['bigAnswers'] };
+  // 大物はハードから：2 回目のゲームオーバーのカード（初めての人が見る）には出さない。コツの画面にだけ置く
+  const LIST_ONLY = ['big'];
   if (globalThis.SKY_VAULT?.on) ORDER.splice(1, 0, 'leap');   // 12/24 止まらず越える（flow-vault.js。スイッチは vault-switch.js）
   if (globalThis.SKY_VAULT?.gap) ORDER.splice(2, 0, 'gap');    // 12/24 決め技で跳び移る（gap-trick.js）
   const MAX_SHOWN = 2, SHOW_AFTER_RUNS = 2;
@@ -24,12 +26,12 @@
     }
     const unused = () => { const s = state(); return order.filter(id => !s.moves[id]); };
     // Up to two unused tips in priority order, only once, from the 2nd finished run on.
-    function due() { const s = state(); return s.runs >= SHOW_AFTER_RUNS && !s.shown ? unused().slice(0, MAX_SHOWN) : []; }
+    function due() { const s = state(); return s.runs >= SHOW_AFTER_RUNS && !s.shown ? unused().filter(id => !LIST_ONLY.includes(id)).slice(0, MAX_SHOWN) : []; }
     function markShown() { const s = state(); s.shown = true; save(s); }
     return { record, unused, due, markShown, state, KEY };
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { createTipUsage, ORDER, SOURCES }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { createTipUsage, ORDER, SOURCES, LIST_ONLY }; return; }
 
   const store = createTipUsage({ getItem: k => { try { return localStorage.getItem(k); } catch { return null; } }, setItem: (k, v) => localStorage.setItem(k, v) });
   let thrownSeen = 0;
@@ -43,8 +45,8 @@
     afterRun(stats) {
       const thrown = window.skyFlashbang?.stats?.thrown || 0, flashbangs = Math.max(0, thrown - thrownSeen); thrownSeen = thrown;
       if (!realRun()) return [];
-      const parry = window.skyParry?.stats || {};
-      store.record({ ...stats, flashbangs, parries: (parry.parries || 0) + (parry.airKicks || 0), ledgeGrabs: window.skyLedgeHang?.stats?.grabs || 0 });
+      const parry = window.skyParry?.stats || {}, big = window.skyBigAttack?.stats || {};
+      store.record({ ...stats, flashbangs, parries: (parry.parries || 0) + (parry.airKicks || 0), ledgeGrabs: window.skyLedgeHang?.stats?.grabs || 0, bigAnswers: (big.dodged || 0) + (big.foiled || 0) });
       return store.due();
     }
   };

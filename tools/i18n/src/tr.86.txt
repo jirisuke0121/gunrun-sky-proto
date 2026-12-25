@@ -1,0 +1,4 @@
+1341 Büyük zombi
+1342 Zor'dan itibaren çıkar. Yumruğu seni uzağa savurur
+1343 Işık kırmızı olunca zıpla: tekmeleyip kaçarsın
+1344 Bir zombi kaldırırsa, fırlatmasını durdurmak için ateş et

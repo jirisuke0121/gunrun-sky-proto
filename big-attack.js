@@ -55,6 +55,7 @@
     giveUp: 3,         // m 引きずる間に人がここまで来たら放す
     cooldown: 9, gap: 5, first: 3, // s 同じ大物の次・ほかの大物の次・出てきてから
     carry: 1.9,        // m 持ち上げた追手の足の高さ（当たりの体）
+    aim: 3,            // m 自動の照準は、持ち上げられた追手をこの近さと見て選ぶ（これより近い追手がいれば、そちらが先）
   });
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -154,7 +155,7 @@
 
   // ---------------------------------------------------------------- ゲームの中 ----------------------------------------------------------------
   const query = new URLSearchParams(location.search), punchOn = query.get('bigPunch') !== '0', throwOn = query.get('bigThrow') !== '0';
-  const fresh = () => ({ swings: 0, hits: 0, missed: 0, dodged: 0, slid: 0, broken: 0, walls: 0, swept: 0, throws: 0, landed: 0, dropped: 0, noSpot: 0, dragged: 0, hidden: 0, last: null });
+  const fresh = () => ({ swings: 0, hits: 0, missed: 0, dodged: 0, slid: 0, broken: 0, walls: 0, swept: 0, throws: 0, landed: 0, dropped: 0, foiled: 0, noSpot: 0, dragged: 0, hidden: 0, last: null });
   let stats = fresh(), I = null, lastT = 0, seed = 0x51f15e, fly = null, tossed = [], downed = [], nextThrow = 0;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };   // 自前の乱数（本編の乱数の順を変えない）
   const sky = () => I ||= root.__skyInternals, G = () => root.__game, now = () => sky()?.z?.t ?? 0;
@@ -348,7 +349,7 @@
   // 体を傾けて描いた後の始末：エンジンは rotation.y しか書かないので、x・z の残り（向きによっては ±180°）を消す。残すと、描かれる向きだけが逆になる。
   const upright = o => { const r = o.m?.root; if (r && (r.rotation.x || r.rotation.z)) r.rotation.set(0, Number.isFinite(o.yaw) ? o.yaw : 0, 0); };
   function letGo(z, why) {
-    const b = z.skyBig, o = b.held; b.held = null; b.mode = null; stats.dropped++; stats.last = { t: +now().toFixed(2), how: 'dropped', why };
+    const b = z.skyBig, o = b.held; b.held = null; b.mode = null; stats.dropped++; if (why === 'shot' || why === 'hit' || why === 'dead') stats.foiled++; stats.last = { t: +now().toFixed(2), how: 'dropped', why };
     if (o) { o.skyHeld = null; upright(o); if (o.act === b.act) { o.act = null; o.vel.set(0, 0, 0); o.stun = Math.max(o.stun || 0, .6); o.navT = 0; } }
     if (!z.dead) z.stun = Math.max(z.stun || 0, .4);
   }
@@ -476,6 +477,8 @@
 
   root.skyBigAttack = { ...api, adopt, reach, begin, pace, strike, keepWindup, heavyHit, onHit, player, step, reset, paint,
     // 今、この体の姿勢をここで描いているか（dodge-show.js の軽い反応は、その間は出さない）。
+    // 自動の照準が比べる距離（ページの lkT）。前は大物の方が近いと大物に当たり、撃っても投げを止められるのは半分だった（12/25、設計書 8 章）。
+    aimNear: (o, d) => o?.skyHeld && !o.skyHeld.fly ? Math.min(d, THROW.aim) : d,
     owns: z => !!z?.skyBig?.mode && !z.dead, spot: z => spotFor(z), handy, wantsThrow, seen, backing,
     get on() { return punchOn; }, get throwOn() { return throwOn; }, get flying() { return !!fly; }, get flight() { return fly; }, get stats() { return stats; }, get tossed() { return tossed.length; }, get downed() { return downed.length; },
     force(z) { const b = z.skyBig; b.next = 0; nextThrow = 0; tryThrow(z, now()); return b.mode; } };

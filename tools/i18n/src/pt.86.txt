@@ -1,0 +1,4 @@
+1341 Zumbi grandão
+1342 Aparece a partir do Difícil. O soco arremessa você longe
+1343 Quando brilhar em vermelho, pule para chutar e esquivar
+1344 Se ele erguer um zumbi, atire para impedir o arremesso
