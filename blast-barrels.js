@@ -148,7 +148,8 @@
         mark.style.opacity = '1';
         hint.textContent = isTouch() ? 'ドラム缶をタップで爆破ジャンプ！' :
           'ドラム缶をクリック／Qキーで爆破ジャンプ！';
-        hint.style.display = 'block';
+        // 2026-12-25: one line at a time. The first run's coach (entry-flow.js) stands in the same place, and the guided course says it in its own words.
+        hint.style.display = window.skyEntry?.coach?.text || window.skyGuidedMode ? 'none' : 'block';
       } else {
         mark.style.opacity = '0';
         hint.style.display = 'none';

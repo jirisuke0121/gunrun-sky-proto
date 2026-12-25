@@ -100,7 +100,7 @@ html:not([lang=ja]) #onbSplash .onb-splash-card h1 span{display:block;margin:0;f
 #onbSplash .onb-splash-intro{margin:4px 0 0;font-size:clamp(18px,2.1vw,26px);text-shadow:0 2px 14px #000d}
 #onbSplash .onb-splash-sub{font-size:14px;color:#dfe6ea;text-shadow:0 1px 8px #000d}
 #onbSplash .onb-start{--cut:18px;align-self:flex-start;min-width:min(330px,100%);min-height:66px;margin-top:8px;padding:12px calc(32px + var(--cut));border:0;border-radius:0;background:linear-gradient(180deg,#ffb36b 0%,#f08a3c 100%);color:#1a0e08;font-size:22px;font-weight:900;font-style:italic;clip-path:polygon(var(--cut) 0,100% 0,calc(100% - var(--cut)) 100%,0 100%);filter:drop-shadow(0 8px 18px #000a)}
-#onbSplash .onb-start:disabled{background:#2a3743;color:#b7c3cc;opacity:1}
+#onbSplash .onb-start:disabled{background:linear-gradient(90deg,#47637a calc(var(--sky-load,0)*100%),#2a3743 0);color:#d3dce3;opacity:1}
 #onbSplash .onb-splash-note{font-size:12px;color:#c0cbd2;text-shadow:0 1px 6px #000d}
 #onbSplash .onb-privacy{position:absolute;right:max(32px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));margin:0;padding:8px 0;color:#c0cbd2;font-size:11.5px;text-shadow:0 1px 6px #000d}
 #app:not([data-fit=roomy]) #onbSplash .onb-splash-card{left:max(22px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:min(470px,calc(100% - 44px));gap:6px;padding:0}
@@ -117,4 +117,8 @@ html:not([lang=ja]) #app:not([data-fit=roomy]) #onbSplash .onb-splash-card h1{fo
 /* 12/05: language selector on the first-visit card (top right) */
 #onbSplash .onb-lang{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:2}
 #onbSplash .onb-lang #langToggle{position:static;z-index:auto;max-width:170px;min-height:34px;padding:4px 8px;border:1px solid #ffffff4d;border-radius:6px;background:#0a0f16b8;color:#e7ecef;font-size:12px}
-
+/* 12/25: the nickname dialog is one column (on a low screen the left half, where the old steps used to be, stayed empty) */
+#onboarding[data-mode=name] .onb-card{width:min(500px,100%)}
+#app:not([data-fit=roomy]) #onboarding[data-mode=name] .onb-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:14px 20px 16px}
+#app:not([data-fit=roomy]) #onboarding[data-mode=name] .onb-name small{display:block}
+#onboarding[data-mode=name]:not([data-required]) footer{grid-template-columns:1.5fr 1fr}

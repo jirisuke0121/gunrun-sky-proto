@@ -23,8 +23,13 @@
       }
       return { phase: 'ready', message: '' };
     }
+    // 2026-12-25 (shader-load.js): every part is here; the shaders are being built in the background and the first picture is drawn next.
+    function current() {
+      const found = inspect();
+      return found.phase === 'ready' && win.skyShaderLoad?.on && win.skyShaderLoad.phase !== 'done' ? { phase: 'loading', message: 'ゲームを準備中…', step: 'shaders' } : found;
+    }
     function sync() {
-      state = inspect();
+      state = current();
       const ready = state.phase === 'ready';
       start.disabled = !ready;
       start.setAttribute('aria-busy', String(state.phase === 'loading'));
@@ -45,10 +50,10 @@
     for (const button of retry) button.addEventListener('click', () => win.location.reload());
     new win.MutationObserver(sync).observe(doc.body, { attributes: true, attributeFilter: [
       'data-sky-human-loaded', 'data-sky-human-trial', 'data-sky-models',
-      'data-sky-game-extensions-ready', 'data-sky-zombie-ready', 'data-sky-feedback-assets',
+      'data-sky-game-extensions-ready', 'data-sky-zombie-ready', 'data-sky-feedback-assets', 'data-sky-shaders',
     ] });
     win.addEventListener('load', () => { pageLoaded = true; sync(); });
-    const api = { sync, get ready() { return inspect().phase === 'ready'; }, get state() { return inspect(); } };
+    const api = { sync, get ready() { return current().phase === 'ready'; }, get state() { return current(); }, get loaded() { return inspect().phase === 'ready'; } };
     win.skyStartReadiness = api;
     sync();
     return api;

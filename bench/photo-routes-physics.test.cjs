@@ -9,7 +9,7 @@ function extract(source,name){const at=source.indexOf('function '+name+'(',sourc
  global.document={body:{dataset:{},appendChild(){}},head:{appendChild(){}},getElementById(){return null},querySelector(){return null},createElement(){return{setAttribute(){},querySelector(){return{style:{}}},style:{setProperty(){}},dataset:{},getContext(){return{fillRect(){},strokeRect(){},fillText(){}}}}}};global.addEventListener=(type,fn)=>(listeners[type]??=[]).push(fn);
  let input=0;
  const ctx={window:{},jn,Ja:[],c,U,ft:{topSpeed:0,jumps:0},Tt:{slide(){},step(){},jump(){},wall(){},land(){},vault(){}},ke:.32,sn:1.75,Je:.9,ei:.0001,ie:'play',z:{over:false,t:0},Oe:{},Ot:{on:false},ge:(x,a,b)=>Math.max(a,Math.min(b,x)),Mt:(a,b,t)=>a+(b-a)*t,md:()=>({fwdIn:input,strIn:0,tmag:Math.abs(input)}),zn:()=>jn,jc:()=>null,H_:()=>false,Y_:()=>false,J_:()=>false,ah:()=>false,z_:()=>{},U_:()=>{},D_:()=>{},ja:()=>true};
- vm.createContext(ctx);for(const name of ['Vc','oe','Dn','F_','k_','gd','N_','O_','X_'])vm.runInContext(extract(source,name),ctx);
+ Object.assign(ctx,require('./engine-grid.cjs')(()=>jn));vm.createContext(ctx);for(const name of ['Vc','oe','Dn','F_','k_','gd','N_','O_','X_'])vm.runInContext(extract(source,name),ctx);
  ctx.window.__skyTryRegisteredWallJump=()=>false;ctx.window.skyTelemetryProbe={jumpAccepted(){}};
  ctx.window.__skyInternals={c,near:()=>jn,oe:ctx.oe,fallY:-22};vm.runInContext(fs.readFileSync('edge-assist.js','utf8'),ctx);
  global.window=ctx.window;

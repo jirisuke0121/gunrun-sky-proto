@@ -2,14 +2,17 @@
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const add = (a, b) => a.map((x, i) => x + b[i]);
-const sub = (a, b) => a.map((x, i) => x - b[i]);
-const mul = (a, s) => a.map(x => x * s);
-const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
-const length = a => Math.hypot(...a);
+// 2026-12-25 (docs/ENTRY_SMOOTH_2026-12-25.md): these run about 10 million times while the page loads (every vertex of
+// every pose), so they are written out for 3 numbers instead of map/reduce. Same operations in the same order: the
+// poses are bit for bit the same (bench/human-pose-print.test.cjs).
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => 0 + a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const length = a => Math.hypot(a[0], a[1], a[2]);
 const unit = a => mul(a, 1 / (length(a) || 1));
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const lerp = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
+const lerp = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 
 export const LANDING_SECONDS = .22;
 // Visual recovery only: no movement state, impulse, or input lock.
@@ -67,9 +70,12 @@ export function boneMap(a, b, targetA, targetB) {
   let axis = cross(u, v), sine = length(axis);
   if (sine < .000001 && cosine < 0) { axis = unit(cross(u, Math.abs(u[0]) < .8 ? [1, 0, 0] : [0, 1, 0])); }
   else axis = sine > .000001 ? mul(axis, 1 / sine) : [1, 0, 0];
+  const [a0, a1, a2] = a, [t0, t1, t2] = targetA, [x0, x1, x2] = axis, rest = 1 - cosine;
   const map = p => {
-    const q = sub(p, a);
-    return add(targetA, add(add(mul(q, cosine), mul(cross(axis, q), sine)), mul(axis, dot(axis, q) * (1 - cosine))));
+    const q0 = p[0] - a0, q1 = p[1] - a1, q2 = p[2] - a2, along = (0 + x0 * q0 + x1 * q1 + x2 * q2) * rest;
+    return [t0 + ((q0 * cosine + (x1 * q2 - x2 * q1) * sine) + x0 * along),
+      t1 + ((q1 * cosine + (x2 * q0 - x0 * q2) * sine) + x1 * along),
+      t2 + ((q2 * cosine + (x0 * q1 - x1 * q0) * sine) + x2 * along)];
   };
   // The same rotation as plain numbers, for callers that map hundreds of vertices per frame (human-aim.js) and
   // must not allocate an array per step.

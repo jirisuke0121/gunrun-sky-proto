@@ -2,14 +2,14 @@
 // 人のモデルの姿勢（モーフの層）を 9 つ足す。作り方は human-actions.js の actionPose と同じ：胴を倒して下げ、手先・足先の目標へ
 // 腕と脚を2本骨で解く。宙返り・倒立などの体全体の回転は、今までどおり実行時の回転（zombie-vault.js）で付ける＝ここは手足の形だけ。
 // 座標はモデルの空間：+Y 上、+Z 前、x<0 が右半身（右手＝銃の手）。値は既存の姿勢と同じ単位（肩 y 1.94、腰 1.23、足首 0.12）。
-import { boneMap, solveLimb } from './human-actions.js?v=20261129-perf-v1';
+import { boneMap, solveLimb } from './human-actions.js?v=20261225-smooth-v1';
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const sub = (a, b) => a.map((x, i) => x - b[i]);
-const length = a => Math.hypot(...a);
-const lerp = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];   // 12/25 map を使わない同じ式（human-actions.js）
+const length = a => Math.hypot(a[0], a[1], a[2]);
+const lerp = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 
 const LEAP_TRIAL = !!globalThis.SKY_VAULT?.poses;   // vault-switch.js
 const GAP_ON = !!globalThis.SKY_VAULT?.gap;           // 跳び移りの決め技（gap-trick.js）

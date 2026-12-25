@@ -288,7 +288,7 @@
       clearTimeout(lineTimer); lineTimer = setTimeout(() => { if (line) line.hidden = true; api.state.line = null; }, ms);
     }
     // The very first real run lights up the clock with its own card (first-run-guide.js): that card says the same thing.
-    const missionCardDue = () => { const g = root.skyFirstRunGuide; return !!g && (g.visible || !g.state.mission); };
+    const missionCardDue = () => { const g = root.skyFirstRunGuide; return !!g && (g.visible || !g.state.mission || g.missionRun); };
     function quiet() { clearTimeout(lineTimer); if (line) line.hidden = true; api.state.line = null; }
 
     // ---------- the loop ----------

@@ -267,7 +267,7 @@
     const g = window.__game;
     if (!g || g.mode !== 'menu' || $('ovStart')?.hidden || document.body.classList.contains('onb-open') || window.skyOnboarding?.dialogVisible) return false;
     if (window.skyFirstRunGuide?.visible || window.skyUnlock?.pending || !window.skyFirstRunGuide?.light) return false;
-    if (document.getElementById('homeGoCover')) return false;   // 別のマップのページへ移る途中（home-focus.js の覆い）
+    if (document.querySelector('#homeGoCover:not([hidden])')) return false;   // 別のマップのページへ移る途中（home-focus.js の覆い）
     if (!button || !(button.getBoundingClientRect().width > 0) || (dialog && !dialog.hidden) || (taskDialog && !taskDialog.hidden)) return false;
     if (!window.skyFirstRunGuide.light({ kind: 'skill', blocking: true, place: 'below', title: 'スキルを解放できる', body: 'SPが貯まった。スキルを解放すると、次の夜が少し楽になる。', targets: () => [button] })) return false;
     tree.tell('firstBuy'); return true;

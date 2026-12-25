@@ -1,12 +1,12 @@
 // Asset coordinates: +Y up, +Z forward. side is the wall's local X sign.
-import { solveLimb, boneMap } from './human-actions.js?v=20261129-perf-v1';
+import { solveLimb, boneMap } from './human-actions.js?v=20261225-smooth-v1';
 
 export const WALLRUN_STRIDE = 2.8;
 export const WALLRUN_SAMPLES = 10;
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const lerp = (a, b, t) => a.map((v, k) => mix(v, b[k], t));
-const distance = (a, b) => Math.hypot(...a.map((v, k) => v - b[k]));
+const lerp = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];   // 12/25 same numbers without map (human-actions.js)
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export function wallRunFrame(normal, velocity, fallbackYaw = 0) {
   if (!normal) return null;

@@ -59,7 +59,7 @@
       <div class="onb-tip-view"><div id="onbTipStage" class="onb-tip-stage"></div><ol id="onbTipCap" class="onb-tip-steps"></ol></div></section>
     <section class="onb-name"><label for="onbName">ニックネーム（ランキングに表示されます）</label>
       <input id="onbName" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例：RUNNER">
-      <p id="onbError" class="onb-error" role="alert"></p><small>2〜14文字の文字・数字・_・-。空欄のままでも遊べます。</small></section>
+      <p id="onbError" class="onb-error" role="alert"></p><small>2〜14文字の文字・数字・_・-。あとから変えられます。</small></section>
     <footer><button id="onbSave" type="button" class="onb-primary">保存する</button>
       <button id="onbIntro" type="button" class="onb-primary">入門モードで練習する</button>
       <button id="onbMain" type="button" class="onb-secondary">閉じる</button>
@@ -67,6 +67,8 @@
   </div>`;
   ($('app') || document.body).append(root);
   const input = $('onbName'), error = $('onbError');
+  // 12/05: a mouse user clicks. Same touch test as the rest of the game (follow-camera.js), with a fallback before it loads.
+  const touchUI = () => window.skyFollowCamera ? !!window.skyFollowCamera.touchDevice : matchMedia('(pointer: coarse)').matches;
   let mode = 'again';
 
   // Returns false (and shows why) when a typed name is not acceptable; an empty field is fine.
@@ -107,10 +109,13 @@
     $('onbIntro').disabled = !ready;
     $('onbIntro').textContent = ready ? '入門モードで練習する' : '読み込み中…';
   }
-  function openDialog(kind, required = false) {
+  // asked: the game opened it (the result of the third run, the start gate), not the player. Then a ready-made name is in the box, so
+  // one tap goes on, and a phone's keyboard does not come up over the screen by itself (2026-12-25).
+  function openDialog(kind, required = false, asked = required) {
     mode = root.dataset.mode = kind;
     if (required) root.dataset.required = '1'; else delete root.dataset.required;
-    input.value = savedName(); error.textContent = ''; input.removeAttribute('aria-invalid');
+    input.value = savedName() || (kind === 'name' && asked ? candidate() : ''); error.textContent = ''; input.removeAttribute('aria-invalid');
+    $('onbSave').textContent = required ? 'この名前で始める' : asked ? 'この名前にする' : '保存する';
     $('onbTitle').textContent = kind === 'name' ? 'ニックネームを決めよう' : 'コツ';
     $('onbMain').textContent = kind === 'name' ? 'あとで' : '閉じる';
     const fixed = params.get('cameraTrial') === 'fixed' && window.skyFollowCamera?.mode === 'after';
@@ -123,22 +128,26 @@
       : '画面の右側に指を置き、横へ動かして見回します。左側の移動と一緒に使えます';
     $('onbIntro').hidden = !window.skyGuidedCourse;
     root.hidden = false; document.body.classList.add('onb-open'); syncIntro();
-    if (kind === 'name') input.focus({ preventScroll: true }); else { buildTips(); $('onbMain').focus({ preventScroll: true }); }
+    if (kind === 'name') { if (asked && touchUI()) $('onbSave').focus({ preventScroll: true }); else { input.focus({ preventScroll: true }); input.select(); } } else { buildTips(); $('onbMain').focus({ preventScroll: true }); }
   }
   function closeDialog() { stopTips(); root.hidden = true; document.body.classList.remove('onb-open'); }
-  // ---- Name gate (2026-11-28) ----
-  // A ranked run (Easy/Normal/Hard) needs a nickname from the second recorded run on: the first real run after the 入門
-  // course stays name-free (the name is asked after its result, skippable), but anyone who has played and still has no
-  // name is asked before the next start, so a run never shows on the board as a bare device tag. Not in automated
+  // ---- Name gate (2026-11-28, later since 2026-12-25) ----
+  // A ranked run needs a nickname in the end, so the board does not fill with bare device tags. Until 12/25 the gate stood in
+  // front of the second recorded run: 「もう一度」 after the very first result opened a form with one button and no way past it
+  // (on Y8 222 players finished a first run, 90 a second). Now the result of the third run asks once (skippable, below), and
+  // only the fifth start waits for a name - with a ready-made one in the box, so one tap goes on. Not in automated
   // browsers (the bench scripts) unless ?onboarding=auto or ?namegate=1, not in dev/qa/replay/practice.
+  const GATE_RUNS = 4;   // recorded runs that need no name
+  const candidate = () => { let name = state().suggested; if (!names.normalize(name)) { name = 'RUNNER' + String(Math.floor(1000 + Math.random() * 9000)); saveState({ suggested: name }); } return name; };
   const gateOn = storageOk && !window.skyDevMode && !['practice', 'oldtown_swing', 'dev', 'replay', 'qa'].some(key => params.has(key))
     && (navigator.webdriver !== true || params.get('onboarding') === 'auto' || params.get('namegate') === '1') && params.get('namegate') !== '0';
-  const playedBefore = () => { try { return (JSON.parse(read('gunrun-run-history-v1') || '[]') || []).some(row => row && row.state !== 'excluded'); } catch { return false; } };
-  const needsName = () => gateOn && !savedName() && ['easy', 'normal', 'hard', 'extreme'].includes(window.skyChallenge?.id) && playedBefore();
+  const recorded = () => { try { return (JSON.parse(read('gunrun-run-history-v1') || '[]') || []).filter(row => row && row.state !== 'excluded').length; } catch { return 0; } };
+  const needsName = () => gateOn && !savedName() && ['easy', 'normal', 'hard', 'extreme'].includes(window.skyChallenge?.id) && recorded() >= GATE_RUNS;
   let gated = null;
   document.addEventListener('click', event => {
     const button = event.target.closest?.('#bStart, #bRetry, #unityRetry');
-    if (!button || !needsName()) return;
+    // A page that starts by itself behind its cover (?go=1: after the 入門 course, another map) is not held back: nobody has pressed anything here.
+    if (!button || document.documentElement.classList.contains('sky-go') || !needsName()) return;
     event.preventDefault(); event.stopImmediatePropagation();
     gated = button; openDialog('name', true);
   }, true);
@@ -163,13 +172,11 @@
 
   // Always reachable from the home screen: the tips (the nickname is edited from the name chip).
   const guide = make('button', { id: 'homeGuide', type: 'button' }, 'コツ');
-  guide.addEventListener('click', () => openDialog('again'));
+  guide.addEventListener('click', () => { openDialog('again'); window.skyPrefetchCourse?.(); });
   (hero.querySelector('.home-heading-actions') || hero.querySelector('.home-links'))?.prepend(guide);
 
   // ---- First visit: one start card, then straight into the 入門 course ----
   let splash;
-  // 12/05: a mouse user clicks. Same touch test as the rest of the game (follow-camera.js), with a fallback before it loads.
-  const touchUI = () => window.skyFollowCamera ? !!window.skyFollowCamera.touchDevice : matchMedia('(pointer: coarse)').matches;
   const startLabel = () => touchUI() ? 'タップしてスタート' : 'クリックしてスタート';
   function showSplash() {
     splash = make('div', { id: 'onbSplash' });
@@ -216,7 +223,7 @@
     // Whoever goes home first is asked by the name gate of the start button as before.
     setTimeout(() => {
       if (!due() || !root.hidden || window.__game?.mode !== 'over' || window.skyFirstGift?.visible || $('unityResultCard')?.dataset.tips === 'true') return;
-      saveState({ namePrompted: true }); openDialog('name');
+      saveState({ namePrompted: true }); openDialog('name', false, true);
     }, 1600);
   });
 

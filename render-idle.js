@@ -5,6 +5,7 @@
 //   canvas fully covered by an opaque overlay (home)            -> 4 draws a second
 //   covered by a nearly opaque veil (phone result, alpha >= .85) -> 20 draws a second
 //   anything else, and always during play                        -> every frame, as before
+//   while the page is still loading (2026-12-25, shader-load.js) -> not at all
 // Only drawing is skipped: the game step, sounds and timers run as before. ?renderIdle=0 turns this off.
 // Benches that step frames by hand (window.__hold) are never throttled.
 (() => {
@@ -40,6 +41,7 @@
     enabled: !off,
     // Called once per frame by the main loop; true = leave the last picture on the canvas.
     skip(playing) {
+      if (!playing && window.skyShaderLoad?.hold) { skipped++; return true; }   // 2026-12-25 shader-load.js: nothing is on screen while the page loads
       if (off || playing || window.__hold) { level = 0; checkedAt = -1e9; drawn++; return false; }
       const now = performance.now();
       if (now - checkedAt >= RECHECK) { checkedAt = now; try { level = measure(); } catch { level = 0; } }

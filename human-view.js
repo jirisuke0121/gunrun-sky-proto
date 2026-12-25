@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261224-gap-on2';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261224-gap-on2';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261225-smooth-v1';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261225-smooth-v1';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
-import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261213-vent-roll-v1';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261224-gap-on2';
+import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261225-smooth-v1';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261225-smooth-v1';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -132,13 +132,16 @@ function dodgeGl() {
   try { const gl = window.__game?.debug?.renderer?.getContext?.(); if (gl && gl.MAX_ARRAY_TEXTURE_LAYERS) return gl; } catch {}
   try { return document.createElement('canvas').getContext('webgl2'); } catch { return null; }
 }
+// 12/25：ページが先に頼んである（boot-cover.js の late）。取り直しのとき（init あり）は、もう一度取りに行く。
+const take = (url, init) => (!init && window.skyBoot?.take?.(url)) || fetch(url, init);
 async function readAnimatedHuman(init) {
   const [response, details] = await Promise.all([
-    fetch('./assets/human-gunrun-animated.glb.gz?v=20261114-morph-int16-v1', init),
-    fetch('./assets/human-gunrun-animated.json?v=20261025-slide-pose-v5', init).then(r => { if (!r.ok) throw new Error('motion metadata'); return r.json(); })
+    take('./assets/human-gunrun-animated.glb.gz?v=20261114-morph-int16-v1', init),
+    take('./assets/human-gunrun-animated.json?v=20261025-slide-pose-v5', init).then(r => { if (!r.ok) throw new Error('motion metadata'); return r.json(); })
   ]);
   if (!response.ok) throw new Error('animated human GLB');
   const bytes = await window.skyGunzip(response);   // gz-unpack.js：DecompressionStream が無い・配信側が展開済みでも読める
+  window.skyAssetGate?.open();   // 12/25 zombie-base.js：ここから、開始に要らない道具と音を取りに行く
   const gltf = await new Promise((resolve, reject) => loader.parse(bytes, './assets/', resolve, reject));
   return { gltf, details };
 }

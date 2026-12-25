@@ -46,6 +46,9 @@ html.sky-dawn #vignette::after{background:radial-gradient(ellipse 46% 42% at var
    the small "逃げ切った" toast. */
 html.sky-clear-scene #hud>:not(#vignette),html.sky-clear-scene #touch,html.sky-clear-scene #skillDock,
 html.sky-clear-scene #skyMinimap,html.sky-clear-scene #threatEdge,html.sky-clear-scene #unityScoreHud,html.sky-clear-scene .edge-pin{opacity:0!important;transition:opacity .5s;pointer-events:none}
+/* "a tap goes on" (clear-scene.js, 12/25): small, in the corner, not part of the picture */
+#clearSkip{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:39;margin:0;padding:5px 12px;border-radius:14px;pointer-events:none;background:#0a0f1699;color:#f6f1e7;font:700 13px/1.5 var(--font,system-ui,sans-serif);animation:clear-skip-in .4s ease-out both}
+@keyframes clear-skip-in{from{opacity:0}}
 /* The success mark (clear-scene.js, 11/30): the clock's rising sun leaves the HUD at the clear, grows and settles at the
    top middle as a full sun on the horizon, with one line under it, then fades before the helicopter arrives. The clock
    the player watched all run becomes the "you made it". */

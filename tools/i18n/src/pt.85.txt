@@ -1,0 +1,6 @@
+1334 Usar este nome
+1335 Começar com este nome
+1336 De 2 a 14 caracteres: letras, números, _ e -. Dá para mudar depois.
+1337 Toque para ver o resultado
+1338 Clique para ver o resultado
+1339 Pratique os controles passo a passo. Você pode ir para a partida de verdade quando quiser.

@@ -45,28 +45,19 @@
     for (const key of ['lang', 'dev', 'cameraTrial', 'districts', 'mapGo', 'vault', 'gapTrick', 'gapAuto', 'nearVoice']) if (q.has(key)) next.searchParams.set(key, q.get(key));   // gapTrick：12/24 マップを選ぶ・ホームへ戻ると試作のスイッチが落ちて、本人の実機の確認が切のまま遊ばれていた
     return next;
   };
-  // A plain cover with the map's name while a page loads (or while leaving for another page).
-  // 2026-12-13 (本人「時短できない？もしくはロードバー出すとか」): the bar follows the steps that have really finished
-  // (start-readiness.js: person, gun, game, zombies, effects; then home-warm.js), so it never runs ahead and a stall
-  // shows where it stalled. It only moves forward.
-  let cover = null, shown = 0;
-  function showCover(name) {
-    // The page's head script may already have put the cover up at DOMContentLoaded (html.sky-go): adopt it.
-    cover ||= document.getElementById('homeGoCover');
-    if (cover && !cover.querySelector('u')) { cover.remove(); cover = null; }
-    if (!cover) {
-      cover = make('div', { id: 'homeGoCover' }, '<b></b><span>読み込み中…</span><i aria-hidden="true"><u></u></i>');
-      cover.setAttribute('role', 'progressbar'); cover.setAttribute('aria-valuemin', '0'); cover.setAttribute('aria-valuemax', '100');
-      document.body.append(cover);
-    }
-    cover.querySelector('b').textContent = name || ''; cover.hidden = false; progress(.1);
-  }
+  // The cover while a page loads (or while leaving for another page): the picture, where you are going, a bar
+  // (boot-cover.js, 2026-12-25; it used to be a black page with the map's name). The bar follows the steps that have really
+  // finished (files, start-readiness.js, shader-load.js, then home-warm.js), so it never runs ahead; it only moves forward.
+  let cover = null;
+  const levelName = () => window.skyChallenge?.levels?.find(p => p.id === window.skyChallenge.id)?.name || '';
+  // Leaving: shown at once on this page, and again as the first thing on the next one (translated words travel with it).
+  const showCover = words => { cover = window.skyBoot.leave(words); };
+  const toMap = m => ({ kicker: levelName(), title: m.name, line: BOOT_LINE, map: m.id });
+  const BOOT_LINE = window.skyDawn?.themed || temple ? '夜明けまで、生き延びろ。' : '';
   function progress(value, label) {
     if (!cover) return;
-    shown = Math.max(shown, Math.min(1, value));
-    cover.querySelector('u').style.transform = `scaleX(${shown.toFixed(3)})`;
-    cover.setAttribute('aria-valuenow', String(Math.round(shown * 100)));
-    const line = cover.querySelector('span'); if (label && line.textContent !== label) line.textContent = label;
+    window.skyBoot.at(value);
+    const line = cover.querySelector('small'); if (label && line.textContent !== label) line.textContent = label;
   }
   const STEPS = [['人物を読み込み中…', .2], ['銃を読み込み中…', .35], ['ゲームを準備中…', .5], ['ゾンビを読み込み中…', .62], ['演出を読み込み中…', .72]];
   function readinessProgress() {
@@ -79,22 +70,24 @@
   const hideCover = () => { if (cover) cover.hidden = true; document.documentElement.classList.remove('sky-go'); };
   // While the list is open (its flights are playing), the other map's page and the files only it uses are fetched
   // into the browser cache, so a tap does not wait on the network for them. Not on a data-saving connection.
-  let prefetched = false;
-  function prefetchMaps() {
-    if (prefetched || !goOn || navigator.connection?.saveData) return;
-    prefetched = true;
+  const prefetched = new Set();
+  function prefetchPage(url) {
+    if (prefetched.has(url.pathname) || navigator.connection?.saveData) return;
+    prefetched.add(url.pathname);
     const have = new Set(performance.getEntriesByType('resource').map(e => e.name).concat([...document.scripts].map(x => x.src)));
-    for (const m of MAPS) {
-      if (m === here) continue;
-      const url = pageUrl(m.page); url.searchParams.set('go', '1');
-      fetch(url.href, { credentials: 'same-origin' }).then(r => r.ok ? r.text() : '').then(html => {
-        for (const [, ref] of html.matchAll(/(?:src|href)="(\.\/[^"#]+\.(?:js|css)(?:\?[^"]*)?)"/g)) {
-          const file = new URL(ref, url).href;
-          if (!have.has(file)) { have.add(file); fetch(file, { credentials: 'same-origin' }).catch(() => {}); }
-        }
-      }).catch(() => {});
-    }
+    fetch(url.href, { credentials: 'same-origin' }).then(r => r.ok ? r.text() : '').then(html => {
+      for (const [, ref] of html.matchAll(/(?:src|href)="(\.\/[^"#]+\.(?:js|css)(?:\?[^"]*)?)"/g)) {
+        const file = new URL(ref, url).href;
+        if (!have.has(file)) { have.add(file); fetch(file, { credentials: 'same-origin' }).catch(() => {}); }
+      }
+    }).catch(() => {});
   }
+  function prefetchMaps() {
+    if (!goOn) return;
+    for (const m of MAPS) if (m !== here) { const url = pageUrl(m.page); url.searchParams.set('go', '1'); prefetchPage(url); }
+  }
+  // 2026-12-25: コツ (onboarding.js) holds the button to the 入門 course, which is another page as well.
+  window.skyPrefetchCourse = () => { const url = pageUrl('canyon.html'); url.searchParams.set('learn', '1'); prefetchPage(url); };
   const MAPS = [
     { id: 'old-town', page: 'index.html', name: '旧市街', line: '雲海の上の城塞の町。屋根と路地を跳び移る。' },
     { id: 'temple', page: 'temple.html', name: '暁鐘の寺', line: '回廊と五重塔の寺。鐘を撞いて追手を落とす。', trial: true },
@@ -107,7 +100,7 @@
     start(id) {
       const m = MAPS.find(x => x.id === id); if (!goOn || !here || !m || m === here) return false;
       const next = pageUrl(m.page); next.searchParams.set('go', '1');
-      showCover(m.name); setTimeout(() => location.assign(next.href), 400); return true;
+      showCover(toMap(m)); setTimeout(() => location.assign(next.href), 400); return true;
     },
   };
   const mapButton = make('button', { id: 'homeMapButton', type: 'button' }, `<small>マップ</small><b>${here ? here.name : '岩壁渓谷'}</b><span>変更</span>`);
@@ -140,7 +133,7 @@
       if (m === here) { closeMaps(); if (goOn) { window.skyAudioRecovery?.unlock('map-list'); startWhenReady(false); } return; }
       const next = pageUrl(m.page);
       if (goOn) next.searchParams.set('go', '1');
-      showCover(m.name); location.assign(next.href);
+      showCover(toMap(m)); location.assign(next.href);
     });
     mapList.append(item);
   }
@@ -226,7 +219,7 @@
   // from a gesture; without it the whole run would be right-button drag). The automatic camera needs none.
   const needsClick = () => !!window.matchMedia?.('(any-pointer: fine)').matches && !window.matchMedia('(any-pointer: coarse)').matches
     && window.skyFollowCamera?.manualLook !== false && !document.pointerLockElement;
-  // The run after the 入門 course is Easy (guided-intro.js picks it once the page is ready): do not start before it has.
+  // The run after the 入門 course is Easy, or the level of someone who has cleared Easy (guided-intro.js picks it once the page is ready): do not start before it has.
   const learnedWait = new URLSearchParams(location.search).get('learned') === '1' ? 2500 : 0;
   function startWhenReady(warm) {
     const began = performance.now(); let readyAt = 0, waiting = false, begun = false;
@@ -234,24 +227,24 @@
     let asked = !warm || !sound?.autoplay;
     if (!asked) sound.autoplay().catch(() => {}).then(() => { asked = true; });
     const begin = () => { if (begun) return; begun = true; startButton.click(); setTimeout(() => { progress(1); hideCover(); }, waiting ? 0 : 500); };
-    if (warm) cover?.addEventListener('click', event => { if (!event.isTrusted) return; sound?.unlock('cover'); if (waiting) begin(); });
+    if (warm) cover?.addEventListener('click', event => { if (event.isTrusted && waiting) begin(); });   // the sound itself: boot-cover.js, on the same tap
     const tick = () => {
       if (window.__game?.mode && window.__game.mode !== 'menu') { progress(1); hideCover(); return; }
       const now = performance.now();
-      if (now - began > 40000) { hideCover(); return; }
+      if (now - began > 40000 || window.skyStartReadiness?.state?.phase === 'error') { hideCover(); return; }   // an error: the home has the words and the button to load again
       readinessProgress();
       if (!startButton.disabled && window.skyStartReadiness?.ready !== false) {
         readyAt ||= now;
         const st = window.skyHomeWarm?.stats;
         if (st?.routing) progress(.9);
         const warmed = (!warm || !st || st.supplies || now - readyAt > 2500)
-          && (!learnedWait || window.skyChallenge?.id === 'easy' || now - readyAt > learnedWait);
+          && (!learnedWait || window.skyLearnedLevel && window.skyChallenge?.id === window.skyLearnedLevel || now - readyAt > learnedWait);
         if (warmed && asked) {
           const click = needsClick();
           if (!warm || !cover || !(click || sound?.needsTap?.())) { progress(.97); begin(); return; }
           waiting = true; progress(1); cover.dataset.tap = 'true'; cover.removeAttribute('role');
           const tap = make('button', { id: 'homeGoTap', type: 'button' }, click ? 'クリックしてスタート' : 'タップしてスタート');
-          cover.append(tap); tap.focus({ preventScroll: true });
+          cover.querySelector('.sb-box').append(tap); tap.focus({ preventScroll: true });
           return;
         }
       }
@@ -264,14 +257,17 @@
     if (goOn && params.get('go') === '1' && here) {
       params.delete('go');
       try { history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash); } catch {}
-      showCover(here.name); startWhenReady(true);
+      cover = window.skyBoot.el || window.skyBoot.leave(toMap(here));
+      // Opened by its address (no page before this one gave the words): the map's own name
+      if (!cover.querySelector('p').textContent) window.skyBoot.say({ title: here.name, line: BOOT_LINE });
+      startWhenReady(true);
     }
     // There is no home screen of its own for a map other than 旧市街 any more: 「ホームへ」 on the result and 「タイトルへ」
     // in the pause menu go back to 旧市街's home. The page's own handler runs first (the run is closed and its record
     // sent), then the page changes. 「もう一度逃げる」 stays on this map.
     if (goOn && here && here.page !== 'index.html') {
       for (const id of ['bMenu2', 'bMenu']) $(id)?.addEventListener('click', () => {
-        showCover('旧市街'); setTimeout(() => location.assign(pageUrl('index.html').href), 400);
+        showCover({ map: 'old-town' }); setTimeout(() => location.assign(pageUrl('index.html').href), 400);
       });
     }
   }

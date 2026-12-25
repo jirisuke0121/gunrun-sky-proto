@@ -1,5 +1,5 @@
 import { createDetailRecorder } from './replay-detail.js?v=20261220-replay-x-v1';
-import { createReplayScene } from './replay-scene.js?v=20261224-gap-on2';
+import { createReplayScene } from './replay-scene.js?v=20261225-smooth-v1';
 import { createReplayAudio } from './replay-audio.js?v=20261211-sniper-v1';
 import { formatReplayTime } from './replay-time.js?v=20261026-gear-polish-v1';
 import { MAP_VERSIONS, REPLAY_LIMIT, REPLAY_STEP, REPLAY_STATES, sampleReplay, validateGhost } from './replay-data.js?v=20261220-replay-x-v1';
