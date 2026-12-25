@@ -1,5 +1,7 @@
 // 素手の一撃（strike.js、docs/STRIKE_2026-12-25.md）の決まり：たまり方・当てる相手・飛ばす向き・脚の左右・時間割。ブラウザ不要。
-const assert = require('node:assert/strict'), { STRIKE: C, SHOW, earn, choose, progress, keyed, turned, throwOf, pickSide, ahead, sweepTo, spinAt, ruleFor, GROW, stageOf } = require('../strike.js');
+const assert = require('node:assert/strict'), { STRIKE: C, NARROW, SHOW, earn, choose: pick, progress, keyed, turned, throwOf, pickSide, ahead, sweepTo, spinAt, ruleFor, GROW, stageOf } = require('../strike.js');
+// 前だけに当たる決まり（?strikeWide=0）の検査は NARROW で。何も渡さなければ NARROW
+const choose = (p, zs, f, clear, seen, K, ...rest) => pick(p, zs, f, clear, seen, K && K !== C ? K : NARROW, ...rest);
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
 ok('始め 2・3 まで・技 2 つで 1 回', () => {
   assert.deepEqual([C.start, C.max, C.need], [2, 3, 2]);
@@ -71,5 +73,13 @@ ok('難易度ごとの回数：上の難易度ほど技が多く要る・持て�
 ok('使い込みの段：当てた蹴り 5 回で 2 段め・25 回で 3 段め。決まり（届く距離・当たる数）には段が入らない', () => {
   const [a, b] = GROW.at; assert.deepEqual([0, a - 1, a, b - 1, b, 9999].map(stageOf), [1, 1, 2, 2, 3, 3]);
   assert.ok(!JSON.stringify(C).includes('look')); assert.equal(Object.isFrozen(C), true);
+});
+ok('どの向きの追手にも当たる（既定）：後ろだけでも当たる・同じ距離なら前が先・3 m と高さの決まりは同じ', () => {
+  const q = zs => pick(P, zs, [F]).map(t => t.z), back = Z(0, -2), front = Z(0, 2.2), far = Z(0, -3.1), high = Z(0, -2, { y: 1.6 });
+  assert.deepEqual(q([back]), [back]); assert.equal(q([back, front])[0], front); assert.deepEqual(q([far]), []); assert.deepEqual(q([high]), []); assert.equal(q([Z(0, -1), front])[0].pos.z, -1, 'ずっと近い後ろの相手が先');
+});
+ok('飛ばす向き：巻き込める追手が多い方。落ちる縁があれば、1 体を巻き込むより縁', () => {
+  assert.equal(throwOf(Z(0, -2), { x: 0, z: -1 }, 1, (z, d) => ({ room: 4.8, lip: null, crowd: d.z < -.8 ? 2 : 0 }), C, C.behind).deg, 35);
+  assert.equal(throwOf(Z(0, -2), { x: 0, z: -1 }, 1, (z, d) => d.z < -.8 ? { room: 4.8, lip: null, crowd: 1 } : { room: 2, lip: 2, crowd: 0 }, C, C.behind).lip, 2);
 });
 console.log(`strike.test：${n} 項目`);

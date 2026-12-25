@@ -30,7 +30,7 @@
   function one(shoot) {
     const { o, L } = S; calm(); for (const z of I.Jt) { if (!cast.includes(z)) { z.dead = z.remove = true; if (z.m?.root) z.m.root.visible = false; } else if (o.safe !== false) { z.atkCD = 5; z.atkT = 0; } } c.yaw = Math.atan2(-L.d[0], -L.d[1]); K.KeyW = !o.standing; if (o.still && S.pressed < 0) for (const z of cast) { z.stun = .1; z.vel.x = z.vel.z = 0; }   // still：押すまで追手をその場に立たせておく（横を走り抜ける場面）
     const near = Math.min(...cast.map(z => Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z)));
-    if (o.after !== undefined && S.pressed < 0) { if (sk.targets().length) S.front = S.i; }   // after：前から外れて（すれ違って）何コマ後に押すか
+    if (o.after !== undefined && S.pressed < 0) { if (sk.rules.choose(c.pos, I.Jt, sk.front(), undefined, undefined, sk.rules.NARROW).length) S.front = S.i; }   // after：前から外れて（すれ違って）何コマ後に押すか
     if (S.pressed < 0 && (o.after !== undefined ? S.front >= 0 && S.i - S.front >= o.after : o.press !== undefined ? near <= o.press : S.i >= (o.at ?? 0))) { S.pressed = S.i; S.took = sk.press(); }
     if (o.jump !== undefined && S.pressed >= 0 && S.i - S.pressed === o.jump) c.jumpBuf = .15;
     if (o.hopAt !== undefined && S.pressed < 0 && near <= o.hopAt && !S.hopped) { S.hopped = true; c.jumpBuf = .15; }

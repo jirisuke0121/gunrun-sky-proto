@@ -30,7 +30,9 @@
     const m = new Basic({ color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false, side: 2, fog: false, toneMapped: false }); m.forceSinglePass = true; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4;
     mesh = new Mesh(g, m); mesh.name = 'Strike light'; mesh.frustumCulled = false; mesh.renderOrder = 7; mesh.visible = false; I.ue.add(mesh);
   }
-  const v = (x, y, z, c, a) => { if (count >= MAX) return; const i = count++; pos.array[i * 3] = x; pos.array[i * 3 + 1] = y; pos.array[i * 3 + 2] = z; const j = i * 4; col.array[j] = c[0]; col.array[j + 1] = c[1]; col.array[j + 2] = c[2]; col.array[j + 3] = a; };
+  // カメラのすぐ前（2.6 m 以内）の光は薄くする：後ろの追手を蹴ると、筋がカメラの横を通って太い棒に見えた
+  const eye = { x: 0, y: 0, z: 0 };
+  const v = (x, y, z, c, a) => { if (count >= MAX) return; const ex = x - eye.x, ey = y - eye.y, ez = z - eye.z, near = ex * ex + ey * ey + ez * ez; if (near < 6.76) a *= clamp((Math.sqrt(near) - 1.4) / 1.2); const i = count++; pos.array[i * 3] = x; pos.array[i * 3 + 1] = y; pos.array[i * 3 + 2] = z; const j = i * 4; col.array[j] = c[0]; col.array[j + 1] = c[1]; col.array[j + 2] = c[2]; col.array[j + 3] = a; };
   // カメラを向いた丸い光（中心 a → 縁 0）
   function disc(p, r, c, a, n = 14) {
     if (!(a > .01) || !(r > .001)) return;
@@ -149,6 +151,7 @@
         hits.push({ x: z.pos.x - t.u.x * Math.min(.35, t.d * .3), y, z: z.pos.z - t.u.z * Math.min(.35, t.d * .3), age: 0, sparks });
         for (let i = 0; i < K.ground; i++) grounds.push({ x: z.pos.x, y: z.pos.y + .05, z: z.pos.z, r: 1.5 + i * .9, age: -i * .07, life: .38 + i * .08 }); if (K.flash) flashAt = time; }
     },
+    bowled(z, u) { hits.push({ x: z.pos.x, y: z.pos.y + (z.dog ? .5 : 1.1), z: z.pos.z, age: .06, sparks: [] }); streaks.push({ z, u, t0: time, pts: [[], [], []] }); },
     launched(z, u) { streaks.push({ z, u, t0: time, pts: [[], [], []] }); },
     gained() { pop = 1; },
     grown(n) { dress(n); pop = 1.6; if (!calm && I) for (let i = 0; i < 3; i++) grounds.push({ x: I.c.pos.x, y: I.c.pos.y + .05, z: I.c.pos.z, r: 1.2 + i * .7, age: -.05 - i * .09, life: .5 }); },   // 段が上がった 1 回だけ：足元に輪・手が大きく光る
@@ -160,7 +163,7 @@
       const on = S.playing, T = I.z.t; if (T < lastT - .5) api.reset(); lastT = T; time += Math.max(0, Math.min(.1, dt)); button(on);
       count = 0; if (!on) { mesh.visible = false; flashAt = -9; flash(); return; }
       dress(S.look);
-      const e = I.Se.matrixWorld.elements; R.x = e[0]; R.y = e[1]; R.z = e[2]; U.x = e[4]; U.y = e[5]; U.z = e[6];
+      const e = I.Se.matrixWorld.elements; R.x = e[0]; R.y = e[1]; R.z = e[2]; U.x = e[4]; U.y = e[5]; U.z = e[6]; eye.x = e[12]; eye.y = e[13]; eye.z = e[14];
       const m = S.move, want = S.bare ? S.charges : 0; pop = Math.max(0, pop - dt / .45); shown += (want - shown) * (1 - Math.exp(-14 * dt));
       const need = visible && (shown > .02 || m || trails.foot.length || motes.length), P = need ? limbs?.() : null;
       if (P) {

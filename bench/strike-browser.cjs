@@ -42,14 +42,14 @@ let n = 0; const ok = (name, more = '') => { n++; console.log('ok', name, more);
     for (const r of hit) { assert.equal(r.used, 1); assert.ok(r.hits >= 1 && r.hits <= 2); assert.equal(r.n, 1); if (r.one) assert.ok(r.slow > 5.9, '蹴っても走りの速さは落ちない ' + r.slow); assert.equal(r.w, 1); assert.ok(r.d < 1e-9, '人の位置・速さは空振りあり・なしで同じ: ' + r.d); assert.ok(r.hp.some(h => Math.abs(h - 48.6) < 1e-6), 'ダメージはナイフと同じ 1.4：' + r.hp); }
     const far = hit.flatMap(r => r.far.slice().sort((a, b) => b - a).slice(0, r.hits)); assert.ok(Math.min(...far) > 3.5 && Math.max(...far) < 9, '飛ぶ距離 ' + far.map(x => x.toFixed(1))); ok('前の追手だけが飛ぶ・残り 2 → 1・走りの速さは落ちない・人の位置は 1 コマも変わらない', '飛んだ m ' + far.map(x => x.toFixed(1)).join(' '));
     const whiff = await page.evaluate(() => { STAGE.start({ lane: T.lanes[0], zs: [[9, 0]], press: -1, charges: 2 }); for (const z of STAGE.cast) z.pos.y -= 40; T.tap(); T.step(60); return { n: skyStrike.charges, w: skyStrike.counts.whiff }; }); assert.deepEqual(whiff, { n: 2, w: 1 }); ok('空振りでは減らない');
-    // すれ違いざま：横を走り抜けて 0.13 秒後に押しても当たる（真横寄りへ飛ぶ）。後ろから追って来ただけの相手には当たらない・減らない
+    // すれ違いざまと、後ろから追って来た相手：どちらにも当たる（12/25 夜から。逃げる人の追手は後ろから来る）
     const pass = await page.evaluate(() => { const c = __skyInternals.c, out = {}, lane = T.lanes[T.lanes.length >> 1], [dx, dz] = lane.d;
       T.seed(400); STAGE.start({ lane, zs: [[5, 1]], still: 1, after: 8, charges: 2, hp: 50 }); let at = null, lit = false, dir = null; for (let i = 0; i < 90; i++) { STAGE.one(false); if (STAGE.S.pressed < 0) lit ||= skyStrike.inRange; const z = STAGE.cast[0]; if (skyStrike.counts.used && !at) at = [(z.pos.x - c.pos.x) * dx + (z.pos.z - c.pos.z) * dz, z.pos.x, z.pos.z]; if (at && !dir && Math.hypot(z.vel.x, z.vel.z) > 8) { const v = Math.hypot(z.vel.x, z.vel.z); dir = (z.vel.x * dx + z.vel.z * dz) / v; } }
       out.late = { used: skyStrike.counts.used, late: skyStrike.counts.late, behind: at?.[0], dir, lit, far: at ? Math.hypot(STAGE.cast[0].pos.x - at[1], STAGE.cast[0].pos.z - at[2]) : 0 };
       T.seed(401); STAGE.start({ lane, zs: [[9, 0]], press: -1, charges: 2, hp: 50 }); let light = 0; for (let i = 0; i < 60; i++) { const z = STAGE.cast[0]; z.pos.set(c.pos.x - dx * 1.6, c.pos.y, c.pos.z - dz * 1.6); z.vel.set(dx * 6.4, 0, dz * 6.4); if (i === 25) T.tap(); STAGE.one(false); if (skyStrike.inRange) light++; }
       out.chase = { used: skyStrike.counts.used, whiff: skyStrike.counts.whiff, n: skyStrike.charges, light }; return out; });
-    assert.equal(pass.late.used, 1); assert.equal(pass.late.late, 1); assert.ok(pass.late.behind < -.5, '当たった時、相手は後ろ ' + pass.late.behind); assert.ok(Math.abs(pass.late.dir) < .6, 'カメラの方（真後ろ）へは飛ばさない ' + pass.late.dir); assert.ok(pass.late.far > 3); assert.equal(pass.late.lit, true);
-    assert.deepEqual(pass.chase, { used: 0, whiff: 1, n: 2, light: 0 }); ok('すれ違いざまの相手には当たり、真横寄りへ飛ぶ。追って来ただけの相手には当たらない・光らない', `後ろ ${(-pass.late.behind).toFixed(1)} m`);
+    assert.equal(pass.late.used, 1, JSON.stringify(pass)); assert.ok(pass.late.behind < -.5, '当たった時、相手は後ろ ' + pass.late.behind); assert.ok(Math.abs(pass.late.dir) < .85, 'カメラの方（真後ろ）へは飛ばさない ' + pass.late.dir); assert.ok(pass.late.far > 3); assert.equal(pass.late.lit, true);
+    assert.equal(pass.chase.used, 1); assert.equal(pass.chase.whiff, 0); assert.equal(pass.chase.n, 1); assert.ok(pass.chase.light > 10, '後ろの相手でも光る ' + pass.chase.light); ok('すれ違いざまの相手にも、後ろから追って来た相手にも当たる・光る。真後ろへは飛ばさない', `後ろ ${(-pass.late.behind).toFixed(1)} m`);
     // 蹴ったばかりの相手には光らず、続けて押しても当たらない・減らない
     const twice = await page.evaluate(() => { T.seed(500); STAGE.start({ lane: T.lanes[T.lanes.length >> 1], zs: [[8, .1]], press: 2.7, charges: 3, hp: 50 }); let light = 0, again = -1; for (let i = 0; i < 90; i++) { STAGE.one(false); if (!skyStrike.counts.used) continue; if (skyStrike.inRange && i > STAGE.S.pressed + 14) light++; if (again < 0 && !skyStrike.move) again = i; if (again === i) T.tap(); } return { used: skyStrike.counts.used, whiff: skyStrike.counts.whiff, n: skyStrike.charges, light }; });
     assert.deepEqual(twice, { used: 1, whiff: 1, n: 2, light: 0 }); ok('蹴ったばかりの相手には光らない・続けて押しても減らない');
@@ -120,6 +120,22 @@ let n = 0; const ok = (name, more = '') => { n++; console.log('ok', name, more);
     });
     const [s0, m, need] = hard.R; assert.equal(hard.level, 'hard'); assert.deepEqual(hard.R, await page.evaluate(() => [...SKY_STRIKE.STRIKE.levels.hard]));
     assert.equal(hard.charges, s0); assert.deepEqual(hard.data, [String(s0), String(m)]); assert.equal(hard.ring[1], '1'); assert.ok(Math.abs(+hard.ring[0] - 1 / need) < .002, '輪 ' + hard.ring); assert.deepEqual(real(errors), []); await close(); ok(`ハードは始め ${s0}・${m} まで・技 ${need} つで 1 回分。ボタンの点と輪`);
+  }
+  { // (10) 当てた後：早く押しても届くまで待つ・後ろの列をなぎ倒す・1 秒は噛まれない・点滅しない
+    const { page, errors, close } = await open({ page: file, port: port + 6, difficulty: 'normal', touch: true, viewport: { width: 844, height: 390 }, query: Q + '&strike=1' });
+    await page.addScriptTag({ path: stage }); await page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
+    const r = await page.evaluate(() => {
+      const S = skyStrike, I = __skyInternals, c = I.c, g = __game, C = S.STRIKE, lanes = STAGE.lanes(12, 2), out = { rows: [] };
+      for (const k of [0, .3, .6, .9]) { const lane = lanes[Math.min(lanes.length - 1, lanes.length * k | 0)], [dx, dz] = lane.d;
+        STAGE.start({ lane, zs: [[9, 0], [10, 0], [11, 0]], press: -1, charges: 2, hp: 50 }); const put = back => STAGE.cast.forEach((z, i) => { z.pos.set(c.pos.x - dx * (back + i * 1.3), c.pos.y, c.pos.z - dz * (back + i * 1.3)); z.vel.set(dx * 6, 0, dz * 6); z.stun = 0; });
+        let used = -1, inv = 0, blink = false, life = c.life, bowled = 0;
+        for (let i = 0; i < 70; i++) { if (used < 0) put(i < 20 ? 3.8 : 2.4); if (i === 4) { const b = document.getElementById('tFire'); for (const e of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(e, { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'touch' })); }
+          g.keys.KeyW = true; g.frameOnce(1 / 60); if (S.counts.used && used < 0) used = i; if (used >= 0) { inv = Math.max(inv, c.invuln - I.ceRef()); blink ||= skyBite.invulnerable; } }
+        g.keys.KeyW = false; out.rows.push({ used, whiff: S.counts.whiff, inv: +inv.toFixed(2), blink, bowled: S.counts.bowled, stun: STAGE.cast.filter(z => z.stun > 0 || z.dead).length }); }
+      out.guard = C.guard; return out;
+    });
+    for (const q of r.rows) { assert.ok(q.used >= 20 && q.used < 40, '3.8 m 後ろのときに押し、2.4 m に来てから当たる ' + JSON.stringify(q)); assert.equal(q.whiff, 0); assert.ok(q.inv > r.guard - .05 && q.inv <= r.guard + .02, '噛まれない長さ ' + q.inv); assert.equal(q.blink, false); }
+    assert.ok(r.rows.filter(q => q.stun >= 2).length >= 3, '後ろの列も倒れる ' + JSON.stringify(r.rows)); assert.deepEqual(real(errors), []); await close(); ok('早く押しても届くまで待つ・列をなぎ倒す・当てて 1 秒は噛まれない（点滅しない）', JSON.stringify(r.rows.map(q => [q.used, q.bowled, q.stun])));
   }
   { // (9) 使い込み：当てた数が端末に残り、境目の 1 回で段が上がる。段が変わっても、減る体力・人の位置は同じ（くり返し置くと 1 mm 揺れるので 1 cm まで。1 コマも違わないことは tools/strike/bots.cjs で strikeLook=1 と 3 を比べて見る）
     const { page, errors, close } = await open({ page: file, port: port + 5, difficulty: 'normal', touch: true, viewport: { width: 844, height: 390 }, query: Q + '&strike=1' });
