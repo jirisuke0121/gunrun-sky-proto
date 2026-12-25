@@ -197,9 +197,6 @@
   };
   S.view = api;
 
-  // 得点のルールの文（試作の間だけ。1.3 倍の条件は challenge-score.js）
-  for (const p of document.querySelectorAll('.unity-score-rule')) if (p.textContent.includes('1体も倒さずに完走')) p.innerHTML = p.innerHTML.replace('銃を撃たず、1体も倒さずに完走すると', '銃を撃たずに完走すると（素手で倒すのはよい）');
-
   // ---- ボタン ----
   const ICON = "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9.4' cy='7.2' r='2.9' fill='white' stroke='none'/%3E%3Cpath stroke-width='3.4' d='M10.6 12.2 13.2 18.4'/%3E%3Cpath stroke-width='3' d='M13.2 18.4 25.6 11.2'/%3E%3Cpath stroke-width='3' d='M13.2 18.4 12.4 23.4 9.6 28'/%3E%3Cpath stroke-width='2.4' d='M10.8 12.8 5 15.6M11.4 13 16.4 11.4'/%3E%3Cpath stroke-width='1.9' d='M28.2 6.6 29.6 4.4M29.6 10.6 31 10.2M27.6 15 29 16.6'/%3E%3C/svg%3E";
   const MOUSE = "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 18'%3E%3Crect x='1' y='1' width='12' height='16' rx='6' fill='none' stroke='%23172630' stroke-width='1.6'/%3E%3Cpath d='M7 1.4V8H1.6V7A5.6 5.6 0 0 1 7 1.4Z' fill='%23172630'/%3E%3C/svg%3E";
@@ -229,4 +226,8 @@
    
     for (const b of [touch ? fire() : null, touch ? null : box]) { if (!b) continue; b.classList.toggle('strike-face', face); b.classList.toggle('strike-on', face && n > 0); b.classList.toggle('strike-near', near); b.dataset.n = n; b.dataset.max = max; b.style.setProperty('--sp', fill.toFixed(3)); b.style.setProperty('--so', face && more ? '1' : '0'); }
   }
+  // 操作の説明に 1 行（?strike=0 では読み込まれないので出ない）。訳は tools/i18n/extra-src.tsv
+  const knifeLine = [...document.querySelectorAll('.rules .keys li')].find(li => li.textContent.startsWith('ナイフ（'));
+  if (knifeLine) { const li = document.createElement('li'); li.textContent = '素手や弾切れのときの射撃は回し蹴り：前の追手を2体まで蹴り飛ばす。回数は決め技・乗り越え・かわしでたまり、0のときはナイフ'; knifeLine.before(li); }
+
 })();

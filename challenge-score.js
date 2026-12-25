@@ -13,14 +13,16 @@
   const enabled = () => !!window.skyChallenge?.profile();
   // The trial tier above Hard scores like Hard (the shared score formula has three steps).
   const level = () => window.skyChallenge.id === 'extreme' ? 2 : Math.max(0, ids.indexOf(window.skyChallenge.id));
-  // 素手の一撃の試作（`?strike=1`、12/25、docs/STRIKE_2026-12-25.md 4 章）：撃たずに逃げ切れば、素手で倒していても 1.3 倍。
-  // ふだんの版は「撃たず・倒さず」のまま（survival-score.js は Worker と共用なので触らない。試作のランは channel:dev で、点の照合も順位も無い）。
-  const bareRule = () => !!window.SKY_STRIKE?.on;
-  const evaluate = (...args) => {
-    const b = window.skySurvivalScore.evaluate(...args); if (!bareRule() || b.parkour || b.elapsed < 120 || b.gunShots !== 0) return b;
-    const subtotal = b.survival + b.damage + b.kill, bonus = Math.floor(subtotal * (window.skySurvivalScore.config.parkour - 1) + 1e-7);
-    return { ...b, parkour: true, parkourBonus: bonus, total: subtotal + bonus, live: b.ticked + b.damage + b.kill + bonus };
-  };
+  // 素手の一撃（strike.js、12/25 から既定、docs/STRIKE_2026-12-25.md 11 章）：撃たずに逃げ切れば、素手で倒していても 1.3 倍（`bare`）。
+  // 記録サーバーが bare を検算できる版（GET / の bareBonus）と分かるまでは「撃たず・倒さず」のまま。合わない点は順位に入らないので、ページだけ先に変えない。
+  let bareServer = false;
+  const bareRule = () => !!window.SKY_STRIKE?.on && bareServer;
+  const rulesText = document.querySelector?.('.unity-score-rule');   // i18n.js が訳す前に覚えておく
+  const BARE_RULES = rulesText?.textContent.replace('銃を撃たず、1体も倒さずに完走すると', '銃を撃たずに完走すると（素手で倒すのはよい）');
+  if (window.SKY_STRIKE?.on) fetch('https://gunrun-runs.jirisuke0121.workers.dev/', { cache: 'no-store', signal: AbortSignal.timeout?.(8000) })
+    .then(r => r.json()).then(v => { if (v?.bareBonus !== 1) return; bareServer = true; if (rulesText) rulesText.textContent = BARE_RULES; })
+    .catch(() => {});
+  const evaluate = (seconds, kills, difficulty, earned) => window.skySurvivalScore.evaluate(seconds, kills, difficulty, bareRule() ? { ...earned, bare: true } : earned);
   const playing = () => game && enabled() && !game.z.over && !game.z.mission &&
     !window.skyPracticeMode && !game.demoActive?.() && game.modeRef() === 'play';
   function current() {

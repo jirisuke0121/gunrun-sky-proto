@@ -1,9 +1,9 @@
-// 素手の一撃（strike.js・strike-view.js、`?strike=1`。docs/STRIKE_2026-12-25.md）を実ゲームで確かめる。
+// 素手の一撃（strike.js・strike-view.js、12/25 から既定・`?strike=0` で前。docs/STRIKE_2026-12-25.md）を実ゲームで確かめる。
 //   node bench/strike-browser.cjs [index.html|temple.html]
-// (1) 切り替えなしでは何も読み込まず、素手の押しは今までのナイフ・技の回数は次のランへ持ち越さない
+// (1) ?strike=0 では一撃が出ず、素手の押しは今までのナイフ・技の回数は次のランへ持ち越さない
 // (2) 押すと前の 1〜2 体が約 5 m 斜め横へ飛び、残りが 1 減る。人の位置と速さは変わらない。空振りは減らない
 // (3) 技 2 つで 1 回分・3 回まで／残り 0 はナイフ／銃を持てば銃・弾切れは一撃
-// (4) 縁の近くなら落ちて、倒した数になる。撃たずに逃げ切れば、倒していても 1.3 倍（試作の間だけ）
+// (4) 縁の近くなら落ちて、倒した数になる。撃たずに逃げ切れば、倒していても 1.3 倍（サーバーが対応している版のときだけ）
 // (5) 決め技の宙で押しても、着いてから出る。つかまれている間・よじ登りの間は出ない
 //     押すのはスマホの射撃ボタン（#tFire）。作り物の E キーは使わない（窓に直に送ると、スライディングと射撃が同時に出る。本物の E はスライディングだけ）
 //     すれ違いざま（直前まで前にいた相手）は横や後ろでも当たる。後ろから追って来ただけの相手には当たらない・光らない
@@ -11,20 +11,21 @@
 // (6) ボタンの絵・残りの点・届く相手がいる時の光。初めての一撃で新しいシェーダーを組まない
 const assert = require('node:assert/strict'), path = require('node:path'), { open } = require('../tools/temple/harness.cjs');
 const file = process.argv[2] || 'index.html', port = +process.env.SKY_TEST_PORT || 18962, stage = path.join(__dirname, '../tools/strike/stage.js');
+const BARE = '{"top":[],"total":0,"ok":true,"bareBonus":1}';   // 記録サーバーが bare を検算できる版
 const Q = '&paraglider=0&campRush=0&returnRush=0&loopRush=0&manualFire=1&probe=0&fallSave=0', real = e => e.filter(x => !/ERR_|Failed to load|403/.test(x));
 let n = 0; const ok = (name, more = '') => { n++; console.log('ok', name, more); };
 (async () => {
   { // (1)
-    const { page, errors, close } = await open({ page: file, port, difficulty: 'normal', touch: true, viewport: { width: 844, height: 390 }, query: Q });
+    const { page, errors, close } = await open({ page: file, port, difficulty: 'normal', touch: true, viewport: { width: 844, height: 390 }, query: Q + '&strike=0' });
     const r = await page.evaluate(() => {
       const g = __game, I = __skyInternals, rr = g.debug.renderer; rr.render = () => {}; for (let i = 0; i < 20; i++) g.frameOnce(1 / 60); I.U.gunOn = false; I.nn.cd = 0; I.nn.t = 0; const b = document.getElementById('tFire'), ev = t => b.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'touch' }));
       ev('pointerdown'); const knife = I.nn.t > 0; ev('pointerup'); g.frameOnce(1 / 60);
       Object.assign(g.stats, { gapTricks: 7, leaps: 5, gapAuto: 9 }); g.startGame(); const s = g.stats;
-      return { strike: !!window.skyStrike || !!window.SKY_STRIKE, tags: [...document.scripts].filter(x => /\/strike(-view)?\.js/.test(x.src)).length, knife, reset: [s.gapTricks, s.leaps, s.gapAuto], face: document.getElementById('tFire').className };
+      return { strike: !!window.skyStrike || !!window.SKY_STRIKE?.on, tags: [...document.scripts].filter(x => /\/strike(-view)?\.js/.test(x.src)).length, knife, reset: [s.gapTricks, s.leaps, s.gapAuto], face: document.getElementById('tFire').className };
     });
-    assert.equal(r.strike, false); assert.equal(r.tags, 0); assert.equal(r.knife, true); assert.deepEqual(r.reset, [0, 0, 0]); assert.doesNotMatch(r.face, /strike/); assert.deepEqual(real(errors), []); await close(); ok('切り替えなし：読み込まない・素手はナイフ・技の回数はランごとに 0 から');
+    assert.equal(r.strike, false); assert.equal(r.tags, 2); assert.equal(r.knife, true); assert.deepEqual(r.reset, [0, 0, 0]); assert.doesNotMatch(r.face, /strike/); assert.deepEqual(real(errors), []); await close(); ok('?strike=0 は前のまま：一撃は出ない・素手はナイフ・技の回数はランごとに 0 から');
   }
-  const { page, errors, close } = await open({ page: file, port: port + 1, difficulty: 'normal', touch: true, viewport: { width: 844, height: 390 }, query: Q + '&strike=1' });
+  const { page, errors, close } = await open({ page: file, port: port + 1, difficulty: 'normal', touch: true, viewport: { width: 844, height: 390 }, query: Q, api: BARE });
   try {
     await page.addScriptTag({ path: stage }); await page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
     await page.evaluate(() => { window.T = { seed: v => { let q = v >>> 0; Math.random = () => ((q = (Math.imul(q, 1664525) + 1013904223) >>> 0) / 4294967296); for (let i = 0; i < 8; i++) Math.random(); },
@@ -78,12 +79,19 @@ let n = 0; const ok = (name, more = '') => { n++; console.log('ok', name, more);
     const bonus = await page.evaluate(() => { const s = __game.stats; s.kills = 3; s.shots = 0; s.jumpGunLaunches = 0; __game.GAME.t = 119.95; __skyInternals.c.life = 5; for (let i = 0; i < 12 && !__game.GAME.over; i++) __game.advance(1 / 60); __game.advance(1.5); return true; });
     assert.ok(bonus); await page.waitForFunction(() => document.getElementById('unityResultCard')?.dataset.complete === 'true', null, { timeout: 60000 });
     const card = JSON.parse(await page.locator('#unityResultCard').getAttribute('data-score')), sub = card.survival + card.damage + card.kill; assert.equal(card.kills, 3); assert.equal(card.parkour, true); assert.equal(card.parkourBonus, Math.floor(sub * .3 + 1e-7)); assert.equal(card.total, sub + card.parkourBonus);
-    assert.match(await page.locator('#unityParkourFormula').innerText(), /銃撃なしで完走/); ok('撃たずに逃げ切れば、3 体倒していても 1.3 倍', `${sub} → ${card.total}`);
-    assert.equal(await page.evaluate(() => skyRuleFlags.inSearch(location.search).includes('strike')), true); ok('試作の URL のランは順位に入らない（rule-flags.js）');
+    assert.equal(card.bare, true); assert.match(await page.locator('#unityParkourFormula').innerText(), /銃撃なしで完走/); assert.match(await page.locator('.unity-score-rule').textContent(), /素手で倒すのはよい/); ok('撃たずに逃げ切れば、3 体倒していても 1.3 倍（サーバーが対応している版）', `${sub} → ${card.total}`);
+    assert.deepEqual(await page.evaluate(() => ['', '?strike=1', '?strike=0'].map(q => skyRuleFlags.inSearch(q).includes('strike'))), [false, false, true]); ok('URL なしと ?strike=1 は順位に入る・?strike=0 は入らない（rule-flags.js）');
     await close();
   } catch (e) { await close(); throw e; }
+  { // (4') 記録サーバーが前の版（bareBonus なし）：倒していたら 1.3 倍にしない＝順位に入らない点を作らない
+    const { page, errors, close } = await open({ page: file, port: port + 7, difficulty: 'normal', touch: true, viewport: { width: 844, height: 390 }, query: Q });
+    await page.evaluate(() => { const g = __game, s = g.stats; g.debug.renderer.render = () => {}; for (let i = 0; i < 20; i++) g.frameOnce(1 / 60); s.kills = 3; s.shots = 0; s.jumpGunLaunches = 0; g.GAME.t = 119.95; __skyInternals.c.life = 5; for (let i = 0; i < 12 && !g.GAME.over; i++) g.advance(1 / 60); g.advance(1.5); });
+    await page.waitForFunction(() => document.getElementById('unityResultCard')?.dataset.complete === 'true', null, { timeout: 60000 });
+    const card = JSON.parse(await page.locator('#unityResultCard').getAttribute('data-score'));
+    assert.equal(card.parkour, false); assert.equal(card.bare, undefined); assert.equal(card.total, card.survival + card.damage + card.kill); assert.match(await page.locator('.unity-score-rule').textContent(), /1体も倒さずに完走/); assert.deepEqual(real(errors), []); await close(); ok('記録サーバーが前の版の間は、前の条件のまま');
+  }
   { // (5)(6) 次のページで（結果の後なので開き直す）
-    const { page, errors, close } = await open({ page: file, port: port + 2, difficulty: 'normal', touch: true, viewport: { width: 844, height: 390 }, query: Q + '&strike=1' });
+    const { page, errors, close } = await open({ page: file, port: port + 2, difficulty: 'normal', touch: true, viewport: { width: 844, height: 390 }, query: Q, api: BARE });
     await page.addScriptTag({ path: stage }); await page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
     const r = await page.evaluate(() => {
       const S = skyStrike, I = __skyInternals, c = I.c, g = __game, F = skyFlowVault, out = {}, tap = () => { const b = document.getElementById('tFire'); for (const k of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'touch' })); }, lanes = STAGE.lanes(12, 1.2); const lane = lanes[lanes.length >> 1], [dx, dz] = lane.d;
@@ -101,7 +109,7 @@ let n = 0; const ok = (name, more = '') => { n++; console.log('ok', name, more);
     assert.deepEqual(real(errors), []); await close();
   }
   { // (7) PC：左クリックで一撃・残弾の場所に絵が出る（スマホの射撃ボタンは触らない）
-    const { page, errors, close } = await open({ page: file, port: port + 3, difficulty: 'normal', touch: false, viewport: { width: 1280, height: 720 }, query: Q + '&strike=1' });
+    const { page, errors, close } = await open({ page: file, port: port + 3, difficulty: 'normal', touch: false, viewport: { width: 1280, height: 720 }, query: Q, api: BARE });
     await page.addScriptTag({ path: stage }); await page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
     await page.evaluate(() => { const lanes = STAGE.lanes(9, 1.6); STAGE.start({ lane: lanes[lanes.length >> 1], zs: [[9, 0]], press: -1, charges: 2 }); for (const z of STAGE.cast) z.pos.y -= 40; for (let i = 0; i < 3; i++) STAGE.one(true); });
     let r = null; for (let i = 0; i < 4 && !r?.pressed; i++) { await page.mouse.click(640, 300); await page.waitForTimeout(900); r = await page.evaluate(() => { for (let i = 0; i < 3; i++) STAGE.one(false); const b = document.getElementById('strikeBox'), q = b?.getBoundingClientRect(); return { pressed: skyStrike.counts.pressed, whiff: skyStrike.counts.whiff, mode: __skyInternals.modeRef(), box: b && !b.hidden && [Math.round(q.right), Math.round(q.bottom), b.className, b.dataset.n], fire: document.getElementById('tFire').className }; }); }   // 1 回めのクリックは、マウスをつかむだけ
@@ -111,7 +119,7 @@ let n = 0; const ok = (name, more = '') => { n++; console.log('ok', name, more);
     assert.equal(dry.shown, true); assert.ok(dry.right + 4 < dry.left, '残弾の箱と重ならない ' + JSON.stringify(dry)); assert.equal(dry.op, '1'); assert.equal(dry.old, '0.4'); assert.deepEqual(real(errors), []); await close(); ok('弾切れの間：残弾の箱と重ならない・スマホのボタンは薄くしない');
   }
   { // (8) 難易度ごとの回数とボタン：ハードは始め 1・点は 2 つ・次の 1 つまでを輪で
-    const { page, errors, close } = await open({ page: file, port: port + 4, difficulty: 'hard', touch: true, viewport: { width: 844, height: 390 }, query: Q + '&strike=1' });
+    const { page, errors, close } = await open({ page: file, port: port + 4, difficulty: 'hard', touch: true, viewport: { width: 844, height: 390 }, query: Q, api: BARE });
     await page.addScriptTag({ path: stage }); await page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
     const hard = await page.evaluate(() => {
       const S = skyStrike, I = __skyInternals, g = __game, st = g.stats; const rr = g.debug.renderer; rr.render = () => {};
@@ -122,7 +130,7 @@ let n = 0; const ok = (name, more = '') => { n++; console.log('ok', name, more);
     assert.equal(hard.charges, s0); assert.deepEqual(hard.data, [String(s0), String(m)]); assert.equal(hard.ring[1], '1'); assert.ok(Math.abs(+hard.ring[0] - 1 / need) < .002, '輪 ' + hard.ring); assert.deepEqual(real(errors), []); await close(); ok(`ハードは始め ${s0}・${m} まで・技 ${need} つで 1 回分。ボタンの点と輪`);
   }
   { // (10) 当てた後：早く押しても届くまで待つ・後ろの列をなぎ倒す・1 秒は噛まれない・点滅しない
-    const { page, errors, close } = await open({ page: file, port: port + 6, difficulty: 'normal', touch: true, viewport: { width: 844, height: 390 }, query: Q + '&strike=1' });
+    const { page, errors, close } = await open({ page: file, port: port + 6, difficulty: 'normal', touch: true, viewport: { width: 844, height: 390 }, query: Q, api: BARE });
     await page.addScriptTag({ path: stage }); await page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
     const r = await page.evaluate(() => {
       const S = skyStrike, I = __skyInternals, c = I.c, g = __game, C = S.STRIKE, lanes = STAGE.lanes(12, 2), out = { rows: [] };
@@ -138,7 +146,7 @@ let n = 0; const ok = (name, more = '') => { n++; console.log('ok', name, more);
     assert.ok(r.rows.filter(q => q.stun >= 2).length >= 3, '後ろの列も倒れる ' + JSON.stringify(r.rows)); assert.deepEqual(real(errors), []); await close(); ok('早く押しても届くまで待つ・列をなぎ倒す・当てて 1 秒は噛まれない（点滅しない）', JSON.stringify(r.rows.map(q => [q.used, q.bowled, q.stun])));
   }
   { // (9) 使い込み：当てた数が端末に残り、境目の 1 回で段が上がる。段が変わっても、減る体力・人の位置は同じ（追手の走り出しで押す所が 0.1 m ほど揺れるので 0.3 m まで。1 コマも違わないことは tools/strike/bots.cjs で strikeLook=1 と 3 を比べて見る）
-    const { page, errors, close } = await open({ page: file, port: port + 5, difficulty: 'normal', touch: true, viewport: { width: 844, height: 390 }, query: Q + '&strike=1' });
+    const { page, errors, close } = await open({ page: file, port: port + 5, difficulty: 'normal', touch: true, viewport: { width: 844, height: 390 }, query: Q, api: BARE });
     await page.addScriptTag({ path: stage }); await page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
     const r = await page.evaluate(() => {
       const S = skyStrike, I = __skyInternals, lanes = STAGE.lanes(12, 1.4), lane = lanes[lanes.length >> 1], key = SKY_STRIKE.GROW.save, [a, b] = SKY_STRIKE.GROW.at, out = { first: [S.look, S.landed], rows: [] };

@@ -46,7 +46,7 @@
   ]);
   const RULE = Object.freeze([
     'climbDemo', // 12/25 昇る場面の確認用：降りて 5 秒で夜明けの直前まで時計を進める（climb-scene.js）
-    'strike',  // 12/25 素手の一撃の試作（strike.js、docs/STRIKE_2026-12-25.md）
+    'strike',  // 12/25 素手の一撃（既定。?strike=0 で前。strike.js、docs/STRIKE_2026-12-25.md）
     'strikeWide',  // 12/25 一撃：=0 で前だけに当たる版（比べる用）
     'strikeSet',  // 12/25 一撃の回数を測る指定（start-max-need）
     'bigPunch', 'bigThrow', // 12/25 大物の殴り飛ばし・ゾンビ投げ（big-attack.js、docs/BIG_ZOMBIE_2026-12-25.md）
@@ -101,7 +101,8 @@
     let params;
     try { params = new URLSearchParams(search || ''); } catch { return []; }
     const out = [];
-    for (const key of params.keys()) if (rule.has(key) && !out.includes(key)) out.push(key);
+    // strike=1 は 12/25 から既定と同じ（試作の間の URL を覚えている端末の記録を、順位から外さない）
+    for (const [key, value] of params) if (rule.has(key) && !(key === 'strike' && value === '1') && !out.includes(key)) out.push(key);
     return out;
   }
   const api = Object.freeze({ LOOK, RULE, inSearch });

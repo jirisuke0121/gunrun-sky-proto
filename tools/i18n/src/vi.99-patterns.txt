@@ -105,3 +105,4 @@ p111 Sóng xung kích, phím $1. Còn $2. Hất văng zombie trong $3 m. Thả �
 p112 Sóng xung kích! Hất văng $1 zombie
 p113 Hết Sóng xung kích · Làm thêm $1 kỹ năng để nạp 1
 p114 Mạng $1 · Sóng xung kích $2 · Hạ $3 (rơi $4) · Zombie $5
+p116 Hoàn thành mà không bắn: tạm tính × $1

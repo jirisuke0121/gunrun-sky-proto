@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict'), path = require('node:path'), { spawn } = require('node:child_process');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 // 12/25: once the last round is gone the gun leaves the hand (weapon-drops.js). Run: node bench/dry-bare-browser.cjs
-//  * after the last recoil: empty hands, the fire button stabs (knife; ?strike=1: kick), the 0 and crossed-out mark stay
+//  * after the last recoil: empty hands, the fire button stabs (kick; ?strike=0: knife), the 0 and crossed-out mark stay
 //  * pause / resume keeps the hands empty, the next crate gives the gun back, the next run is not left dry
 //  * ?dryBare=0 is the game as before. PAGE=temple.html for the temple; SHOTS=<folder> saves pictures.
 const PAGE = process.env.PAGE || 'index.html', SHOTS = process.env.SHOTS;
@@ -48,7 +48,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
 
   for (const strike of [false, true]) {
     const label = strike ? 'strike' : 'normal';
-    const { ctx, page, errors } = await open(`startGun=1${strike ? '&strike=1' : ''}`);
+    const { ctx, page, errors } = await open(`startGun=1${strike ? '' : '&strike=0'}`);
     await frames(page, 90);
     await arm(page, 3, 0); await frames(page, 60);
     let s = await info(page);

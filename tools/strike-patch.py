@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""12/25：素手の一撃（strike.js、試作 `?strike=1`）の差し込み口と、技の回数が次のランへ持ち越される直し。docs/STRIKE_2026-12-25.md。
+"""12/25：素手の一撃（strike.js、12/25 から既定）の差し込み口と、技の回数が次のランへ持ち越される直し。docs/STRIKE_2026-12-25.md。
 index.html と canyon.html に当て、temple.html は node tools/temple/make-page.cjs で作り直す。2 回当てても変わらない。"""
 import pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 V = '20261225-strike-v1'
-LOADER = ('<script>/[?&]strike=1(&|$)/.test(location.search)&&document.write(\'<script src="./strike.js?v=' + V + '"><\\/script>'
-          '<script src="./strike-view.js?v=' + V + '"><\\/script>\')</script>')
+LOADER = ('<script src="./strike.js?v=' + V + '"></script>'   # 12/25 から既定（?strike=0 は strike.js が中で見る）
+          '<script src="./strike-view.js?v=' + V + '"></script>')
 EDITS = (
   # 射撃の押し：素手・弾切れなら先に一撃へ。残りが無ければナイフ
   ('function yr(n){if(!U.gunOn){n&&yo();return}', 'function yr(n){const sk=n&&window.skyStrike?.press?.();if(sk===!0)return;if(sk==="knife"||!U.gunOn){n&&yo();return}'),

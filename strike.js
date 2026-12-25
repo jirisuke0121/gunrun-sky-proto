@@ -1,4 +1,4 @@
-// 素手の一撃（2026-12-25、docs/STRIKE_2026-12-25.md）。試作：`?strike=1` のときだけ（rule-flags.js の RULE＝記録は channel:dev）。
+// 素手の一撃（2026-12-25、docs/STRIKE_2026-12-25.md）。12/25 から既定。`?strike=0` で前（ナイフだけ。rule-flags.js の RULE＝記録は channel:dev）。
 // 本人「どちらの楽しさも残したい。倒した数も、技も」「武器を持っていない時の射撃ボタンが、素手の一撃にするとかは？
 //   パルクールで溜まると使えるみたいな。初期は数回あってパルクールで増やせるみたいな」→「上記で進めて」
 //   ・射撃ボタン（スマホ #tFire・PC 左クリック）が、素手か弾切れの間は一撃になる。残りが無ければ今までのナイフ。
@@ -11,7 +11,7 @@
 //     （12/25 の走る模型で、空振りの半分がこれだった）。後ろから追って来ただけの相手には当たらない。
 //   ・ボタンの光は「今押せば当たる」：正面から来る相手には、届く 0.22 秒前から点ける（向かい合うと 1 秒に 12 m 詰まるので、3 m で点けると押す間が無い）。
 (root => {
-  const q = new URLSearchParams(root.location?.search || ''), ON = q.get('strike') === '1';
+  const q = new URLSearchParams(root.location?.search || ''), ON = q.get('strike') !== '0';
   const STRIKE = Object.freeze({
     start: 2, max: 3, need: 2,                 // 始め・持てる数・技いくつで 1 つ（基準。遊ぶときは下の levels が難易度ごとに上書き）
     levels: Object.freeze({ easy: Object.freeze([2, 3, 3]), normal: Object.freeze([2, 3, 6]), hard: Object.freeze([1, 2, 8]), extreme: Object.freeze([1, 2, 10]) }),   // [始め, 持てる数, 技いくつで 1 つ]（測定は docs 5 章）

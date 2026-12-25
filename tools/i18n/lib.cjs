@@ -33,6 +33,8 @@ const EXTRA_PATTERNS = [
   ["^ライフ (.+) 衝撃玉 (.+) 撃破 (.+)（落下 (.+)） ゾンビ (.+)$", "Life $1 · Shockwave $2 · Kills $3 (drops $4) · Zombies $5"],
   // 2026-12-23 (night-steps.js): how far the run ended short of the 60 / 90 s goal on Normal. docs/FIRST_THREE_2026-12-23.md
   ['^目標(\\d+)秒まで あと([\\d.]+)秒$', '$2 s short of $1 s'],
+  // 2026-12-25 (challenge-score.js): the 1.3x line once kicks and knife kills no longer lose it. docs/STRIKE_2026-12-25.md
+  ['^銃撃なしで完走 小計 × ([\\d.]+)$', 'Finished with no shots: subtotal × $1'],
 ];
 
 function loadBase() {

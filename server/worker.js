@@ -57,7 +57,7 @@ export default {
       if (ghost && req.method === "GET") return await publicGhost(env, cors, url, ghost[1]);
       const m = url.pathname.match(/^\/runs\/([\w-]+)$/);
       if (m && req.method === "GET") return await one(req, env, cors, m[1]);
-      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-25-bare-bonus", recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, playStats: 1, rankCache: 2, adminCache: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
+      if (url.pathname === "/") return json({ ok: true, service: "gunrun-runs", build: "2026-12-25-bare-bonus-flag", bareBonus: 1, recordProtocol: 2, separateBoards: Object.keys(rankedRules.separate), mergedBoard: 1, clearBoard: 1, clearStats: 1, rankingTop: RANKING_TOP, replayDetail: 1, ownerLogin: 1, environmentTelemetry: 1, customDateRange: 1, dbEfficiency: 1, playerConsole:1, recentPlays: 1, playStats: 1, rankCache: 2, adminCache: 1, rankedRules: rankedRules.version, templeRankedRules: rankedRules.templeVersion }, 200, cors);
       return json({ error: "not_found" }, 404, cors);
     } catch (e) {
       return json({ error: "server_error" }, 500, cors);

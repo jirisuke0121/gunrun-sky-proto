@@ -105,3 +105,4 @@ p111 Onda de choque, tecla $1. Restam $2. Arremessa zumbis a até $3 m. Solte pa
 p112 Onda de choque! $1 zumbis arremessados
 p113 Sem Ondas de choque · Complete mais $1 movimentos para repor 1
 p114 Vida $1 · Onda de choque $2 · Abates $3 (quedas $4) · Zumbis $5
+p116 Terminou sem tiros: subtotal × $1

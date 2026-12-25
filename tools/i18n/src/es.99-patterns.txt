@@ -105,3 +105,4 @@ p111 Onda de choque, tecla $1. Quedan $2. Lanza lejos a los zombis en $3 m. Suel
 p112 ¡Onda de choque! $1 zombis lanzados
 p113 Sin Ondas de choque · Completa $1 movimientos más para recargar 1
 p114 Vida $1 · Onda de choque $2 · Bajas $3 (caídas $4) · Zombis $5
+p116 Terminado sin disparos: subtotal × $1
