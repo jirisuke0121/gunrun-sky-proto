@@ -5,23 +5,16 @@
 # 4 回め（12/25）：main へ入れる前の、普段の版の検査
 # 5 回め（12/25）：難易度ごとの回数。base＝2-3-2（前の決まり）・a・b の 3 通り。f＝技を 1 分に約 8 回足した走者（本人の実プレイは約 15 回／分）。x＝超ベリーハードのナイフ
 # 6 回め（12/25 夜）：どの向きにも当たる・なぎ倒す・当てた後 1 秒の守り（wide）と、その前（old＝strikeWide=0）。g-*＝走る（24 本・技を 8 回/分 足す）、camp4-*＝居座り（24 本）。結果は docs 10 章
-g-town-easy-old|town|easy|strike|100|24|&strikeWide=0|feed:8
-g-town-easy-wide|town|easy|strike|100|24|&strikeWide=1|feed:8
-g-town-normal-old|town|normal|strike|100|24|&strikeWide=0|feed:8
-g-town-normal-wide|town|normal|strike|100|24|&strikeWide=1|feed:8
-g-town-hard-old|town|hard|strike|100|24|&strikeWide=0|feed:8
-g-town-hard-wide|town|hard|strike|100|24|&strikeWide=1|feed:8
-g-town-extreme-old|town|extreme|strike|100|24|&strikeWide=0|feed:8
-g-town-extreme-wide|town|extreme|strike|100|24|&strikeWide=1|feed:8
-camp4-town-normal|town|normal|strike|100|24||stand:1,parry:.8
-camp4-town-hard|town|hard|strike|100|24||stand:1,parry:.8
-g-temple-easy-old|temple|easy|strike|100|24|&strikeWide=0|feed:8
-g-temple-easy-wide|temple|easy|strike|100|24|&strikeWide=1|feed:8
-g-temple-normal-old|temple|normal|strike|100|24|&strikeWide=0|feed:8
-g-temple-normal-wide|temple|normal|strike|100|24|&strikeWide=1|feed:8
-g-temple-hard-old|temple|hard|strike|100|24|&strikeWide=0|feed:8
-g-temple-hard-wide|temple|hard|strike|100|24|&strikeWide=1|feed:8
-g-temple-extreme-old|temple|extreme|strike|100|24|&strikeWide=0|feed:8
-g-temple-extreme-wide|temple|extreme|strike|100|24|&strikeWide=1|feed:8
-camp4-temple-normal|temple|normal|strike|100|24||stand:1,parry:.8
-camp4-temple-hard|temple|hard|strike|100|24||stand:1,parry:.8
+# 7 回め（12/25 夜）：寺の遣水（docs/TEMPLE_STREAMS_2026-12-25.md）あり new・なし old で、技が増えて簡単になりすぎないか
+s-easy-old-100|temple|easy|strike|100|24|&tv=nostreams,drop33|
+s-easy-new-100|temple|easy|strike|100|24||
+s-easy-old-124|temple|easy|strike|124|24|&tv=nostreams,drop33|
+s-easy-new-124|temple|easy|strike|124|24||
+s-normal-old-100|temple|normal|strike|100|24|&tv=nostreams,drop33|
+s-normal-new-100|temple|normal|strike|100|24||
+s-normal-old-124|temple|normal|strike|124|24|&tv=nostreams,drop33|
+s-normal-new-124|temple|normal|strike|124|24||
+s-hard-old-100|temple|hard|strike|100|24|&tv=nostreams,drop33|
+s-hard-new-100|temple|hard|strike|100|24||
+s-hard-old-124|temple|hard|strike|124|24|&tv=nostreams,drop33|
+s-hard-new-124|temple|hard|strike|124|24||
