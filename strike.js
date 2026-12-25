@@ -238,16 +238,29 @@
       yaw: base + k * spinAt(p, swing ? move.turn : 0, k), low: I.c.pos.y + keyed(SHOW.hop, p), air: false, up: true };
   }
 
+  // 使い込みの段（試作の下見 ?strikeLook=1|2|3）。光（strike-view.js）と音だけが変わる
+  const clampLook = v => Math.max(1, Math.min(3, Math.round(+v) || 1)); let look = clampLook(q.get('strikeLook'));
+
   // ---- 音 ----（録音は今ある物だけ。読み込み前は合成音）。大きさ（A 特性・いちばん大きい 100 ms）：振り −25.5・当たり 約 −20.5・たまった −26 dB。曲 −31・拳銃 −27・衝撃玉 −18.5 の間
   function sfx(kind) {
     const T = I.Tt, bite = (n, o) => { try { return !!root.skyBite?.play?.(n, o); } catch { return false; } };
-    if (kind === 'swing') { if (!bite('whoosh', { gain: .9, rate: .8 })) T?.swish?.(); }
-    if (kind === 'hit') { T?.kick?.(); bite('thump', { gain: .88, rate: .92 }); root.skyImpact?.play?.('shock', { gain: .58, rate: 1.45 }); }
+    const hit = (n, o) => root.skyImpact?.play?.(n, o);
+    if (kind === 'swing') {
+      if (!bite('whoosh', { gain: .9, rate: .8 })) T?.swish?.();
+      if (look > 1) bite('whoosh', { gain: .7, rate: 1.3, delay: .06 });
+      if (look > 2) { bite('whoosh', { gain: .9, rate: .55 }); hit('hook-fire', { gain: .8, rate: .62 }); }
+    }
+    if (kind === 'hit') {
+      T?.kick?.(); bite('thump', { gain: .88, rate: .92 }); hit('shock', { gain: .58, rate: 1.45 });
+      if (look > 1) { bite('thump', { gain: .9, rate: .6 }); hit('shock', { gain: .34, rate: 2.3, delay: .02 }); }
+      if (look > 2) { hit('blast', { gain: .24, rate: 1.75 }); hit('shock', { gain: .5, rate: .72, delay: .03 }); root.skyRunMusic?.duck?.(.45, .18); }
+    }
     if (kind === 'gain') { I.ni?.(.14, 990, .10); setTimeout(() => I.ni?.(.17, 1480, .16), 70); }
   }
 
   let view = null;                               // 見た目（strike-view.js）が入れる
   root.skyStrike = {
+    get look() { return look; }, set look(v) { look = clampLook(v); }, sound: sfx,
     STRIKE, SHOW, rules, press, step, reset, targets, pose, frame: (dt, visible, limbs) => view?.frame?.(dt, visible, limbs),
     get charges() { return state.charges; }, set charges(v) { state = { ...state, charges: v }; }, get tricks() { return state.tricks; }, get rule() { return R; }, get level() { return level; },
     get move() { return move; }, get bare() { return bare(); }, get playing() { return playing(); }, get inRange() { return inRange; }, get counts() { return counts; },

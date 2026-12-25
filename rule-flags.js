@@ -30,6 +30,7 @@
     'gripPose', 'bodyFeel', 'mantleStyle', 'unarmedPose', 'ventPose', 'stumblePose', 'parryCue', 'parryPose', 'biteAim',
     'bigLook', // 12/25 大物の体・塗り・腕の太さ（character-look.js の dressBig、docs/BIG_ZOMBIE_2026-12-25.md）
     'kickUp', 'dodgeMirror', 'dodgeStyle', 'dodgePoses', 'layerCap', 'dodgeShow', 'dodgeCount',
+    'strikeLook', // 12/25 一撃の使い込みの見た目と音の下見（strike-view.js、docs/STRIKE_2026-12-25.md 9 章。当たり・回数は同じ）
     // 画面の演出
     'rush', 'scarf', // 12/23 疾走感のカメラと足の運び・走者の首巻き（rush-feel.js・runner-scarf.js、docs/RUSH_FEEL_2026-12-23.md）
     'openingHud', 'eaveLights', 'shakeMoment', 'flowFeel', 'flowTag', 'flowEdge', 'flowTrail', 'threatHud', 'windFx', 'windLook', 'vignette',
