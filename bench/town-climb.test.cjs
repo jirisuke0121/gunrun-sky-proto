@@ -20,8 +20,10 @@ assert.ok(AT.name >= AT.swap && AT.name < AT.veilOut[1] && AT.nameOff - AT.veilO
 assert.ok(AT.skipTo < AT.swap && state(AT.skipTo).veil > .8, 'とばした先も、霧の中から入れ替える');
 // 逃げ切った後は、朝のまま終わる（町を昇らせない・夜へ戻さない）。ヘリの向きだけを渡す
 const scene = read('climb-scene.js'); assert.ok(/start0\(\{ toward: /.test(scene) && !/C\.hold = /.test(scene), 'ヘリの場面の長さと中身は、いつもと同じ');
+// 港町を離れる場面は、イージーを逃げ切った人だけ
+assert.ok(/!api\.flown\(\) && clearedEasy\(\)/.test(scene));
 // 試作は、普段の版に読ませない
 const option = read('scenery-option.js'), index = read('index.html');
-assert.ok(/if \(climb\) document\.write\(.*town-climb\.js.*climb-scene\.js/.test(option)); assert.ok(!/town-climb|climb-scene/.test(index + read('canyon.html') + read('temple.html')), 'ページは直に読まない');
+assert.ok(/if \(climb\) document\.write\(.*town-climb\.js.*climb-scene\.js/.test(option)); assert.ok(/if \(wantsClimb\) document\.write\(.*climb-route\.js/.test(option)); assert.ok(!/town-climb|climb-scene|climb-route/.test(index + read('canyon.html') + read('temple.html')), 'ページは直に読まない');
 const flags = read('rule-flags.js'), [look, rule] = flags.split('const RULE'); assert.ok(/'climb',/.test(look) && !/'climbDemo'/.test(look) && /'climbDemo',/.test(rule), 'climb は見た目・climbDemo は決まりを変える側'); assert.ok(/'climb'\]/.test(read('home-focus.js')), 'マップを移っても切り替えが落ちない');
 console.log('輸送機の場面：霧の中でだけ入れ替わる・戻らない・逃げ切った朝は変えない・普段の版は読まない ✓');
