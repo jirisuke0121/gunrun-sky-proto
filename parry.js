@@ -63,6 +63,8 @@ export const PARRY = Object.freeze({
   redStun: .8,    // 赤で押したとき、技で倒れる追手のよろけに足す秒数（技の時間＋1.7 s → ＋2.5 s）
 });
 
+// 構えの長さ（s）。大物の殴り（12/25、big-attack.js）は z.skyWindup、ほかはエンジンの構え。
+export const windupOf = (z, windup = PARRY.windup) => z?.skyWindup > windup ? z.skyWindup : windup;
 // 噛みつきまでの残り（s）から、合図の段。red が 0 なら 1 段（null）。
 export const tierOf = (left, red = PARRY.red) => !(red > 0) ? null : left <= red + 1e-6 ? 'red' : 'orange';
 
@@ -98,7 +100,8 @@ export function comingNear(zombies, player, pvel, pre = PARRY.pre) {
     if (Math.abs(z.pos.y - player.y) >= PARRY.height) continue;
     const dx = player.x - z.pos.x, dz = player.z - z.pos.z, d = Math.hypot(dx, dz);
     // 構えに入る距離：犬は飛びつき（12/15、dog-pounce.js が毎コマ z.skyPounceD に置く。跳べない所では 1.1 m）
-    const start = z.skyPounceD > PARRY.start ? z.skyPounceD : PARRY.start;
+    // 大物は殴る距離（12/25、big-attack.js が z.skyPunchD に置く）
+    const start = Math.max(PARRY.start, z.skyPounceD || 0, z.skyPunchD || 0);
     let tau;
     if (d <= start) tau = 0;
     else {
@@ -137,8 +140,8 @@ function judgeInner({ now, press, prev, onGround, state, zombies, player, pvel, 
   if (attacker?.stalker && tierOf(attacker.atkT, red) !== 'red') return { ok: false, why: 'big' };
   if (attacker) return seen(attacker) ? { ok: true, attacker, left: attacker.atkT, tier: tierOf(attacker.atkT, red) } : { ok: false, why: 'timing', blind: true };
   const soon = comingNear(zombies, player, pvel, pre);
-  if (soon?.z.stalker && tierOf(soon.tau + windup, red) !== 'red') return { ok: false, why: 'big' };
-  return soon ? (seen(soon.z) ? { ok: true, attacker: soon.z, early: true, left: soon.tau + windup, tier: tierOf(soon.tau + windup, red) } : { ok: false, why: 'timing', blind: true }) : { ok: false, why: 'timing' };
+  if (soon?.z.stalker && tierOf(soon.tau + windupOf(soon.z, windup), red) !== 'red') return { ok: false, why: 'big' };
+  return soon ? (seen(soon.z) ? { ok: true, attacker: soon.z, early: true, left: soon.tau + windupOf(soon.z, windup), tier: tierOf(soon.tau + windupOf(soon.z, windup), red) } : { ok: false, why: 'timing', blind: true }) : { ok: false, why: 'timing' };
 }
 
 // 合図の輪の大きさ 0..1（1＝構えの始まり、0＝噛みつきの瞬間）。
@@ -429,7 +432,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     wasGuard = guard;
     let first = window.skyAutoDodge?.flying ? null : windupNear(g.Jt, c.pos), tau = 0;
     if (!first && !window.skyAutoDodge?.flying) { const k = comingNear(g.Jt, c.pos, c.vel, pre); if (k) { first = k.z; tau = k.tau; } }
-    let biteAt = first ? (first.atkT > 0 ? now + first.atkT : now + tau + windup) : 0;
+    let biteAt = first ? (first.atkT > 0 ? now + first.atkT : now + tau + windupOf(first, windup)) : 0;
     if (first && guard && biteAt <= c.invuln + 1e-6) { first = null; biteAt = 0; }
     if (!first && cue && !cue.hit) { cue = null; const e = el(); if (e && e._red) { e._red = false; e.classList.remove('red'); } }   // 離れた・噛まれた後の組み付き（atkT が残る）・無敵の間に、合図を残さない
     if (first && (!cue || (!cue.hit && cue.z !== first))) {

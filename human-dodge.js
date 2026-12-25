@@ -37,6 +37,8 @@ export const DODGE_MOVES = Object.freeze({
   // 反動で膝が縮む → 後ろへ宙返り。層は足さない。
   kickUp: [[0, 'parkourLand_compress'], [.05, 'dodgeChamber'], [.13, 'dodgeKick'], [.24, 'dodgeKick'], [.34, 'dodgeChamber'], [.52, 'dodgeSplit'], [.72, 'parkourRoll_tuck'], [.9, 'parkourLand_compress'], [1, 'parkourLand_compress']],
   kickUpTuck: [[0, 'parkourLand_compress'], [.05, 'dodgeChamber'], [.13, 'dodgeKick'], [.24, 'dodgeKick'], [.34, 'dodgeChamber'], [.46, 'parkourRoll_tuck'], [.74, 'parkourRoll_tuck'], [.9, 'parkourLand_compress'], [1, 'parkourLand_compress']],
+  // 12/25 大物に殴り飛ばされる（big-attack.js）。層は足さない。
+  blown: [[0, 'dodgePike'], [.34, 'dodgePike'], [.52, 'parkourRoll_tuck'], [.72, 'parkourRoll_tuck'], [.9, 'dodgeLand3'], [1, 'dodgeLand3']],
   roll: [[0, 'dodgeDive'], [.2, 'dodgeDive'], [.48, 'parkourRoll_tuck'], [.78, 'dodgeRise'], [1, 'dodgeRise']],
   // 12/15 横でんぐり返し（犬にオレンジ。docs/DOG_POUNCE_2026-12-15.md 2 章）：しゃがむ → 丸まって横へ 1 回転 → 立ち上がる（走り出せる姿勢）。層は足さない。
   sideRoll: [[0, 'dodgeCrouch'], [.18, 'parkourRoll_tuck'], [.72, 'parkourRoll_tuck'], [.88, 'dodgeRise'], [1, 'dodgeRise']],

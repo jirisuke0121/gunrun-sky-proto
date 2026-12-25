@@ -1,4 +1,4 @@
-import { buildHeldWeapon } from './human-aim.js?v=20261224-gap-on2';
+import { buildHeldWeapon } from './human-aim.js?v=20261225-big-v5';
 import { DETAIL_ACTORS, EXTRA_ACTORS, ENEMY_CLIPS, MODEL_DOG, TOWN_MODELS, sampleEnemies } from './replay-detail.js?v=20261220-replay-x-v1';
 const LOOPING = /^(idle|unarmedIdle|ladder|walk|run|parkourRun|parkourDash)/;
 const wrap = n => Math.atan2(Math.sin(n), Math.cos(n));
@@ -51,7 +51,9 @@ export function createReplayScene(game, avatar) {
         // Match the live model's ambient fill without mutating its materials.
         if (material.emissive && material.map) { material.emissive.setHex(0xffffff); material.emissiveMap = material.map; material.emissiveIntensity = .3; }
         // 大物はゲームと同じ赤みの色（boss-zombie.js の tint）
-        if (boss && material.color) { material.color.r = Math.min(1, material.color.r * 1.25); material.color.g *= .62; material.color.b *= .55; }
+        // 12/25 からの大物は進化ゾンビの暗い体（character-look.js の dressBig。前の記録は code が別なので、前の赤のまま）
+        if (boss && code === 1 && material.color) material.color.setRGB(.42, .45, .5);
+        else if (boss && material.color) { material.color.r = Math.min(1, material.color.r * 1.25); material.color.g *= .62; material.color.b *= .55; }
         if (boss && material.emissive?.setRGB && !material.map) material.emissive.setRGB(.16, .015, .01);
         return material;
       };

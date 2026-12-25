@@ -138,6 +138,13 @@
         root.traverse(o => { if (o.isMesh && o.material && !o.userData.skyInkHull) { swapped.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); } });
         try { drawAlone(renderer, root); } finally { for (const [o, m] of swapped) o.material = m; }
       });
+      // 2026-12-25 (docs/BIG_ZOMBIE_2026-12-25.md): the boss now has its own paint (glowing fists, character-look.js), a shader of its own.
+      // Same swap, with that paint, on the bodies it can wear.
+      if (!town && look?.bigMaterial && window.skyBossZombie?.bigLook) steps.push(renderer => {
+        const swapped = [];
+        root.traverse(o => { if (o.isSkinnedMesh && o.material && !o.userData.skyInkHull && !Array.isArray(o.material)) { swapped.push([o, o.material]); o.material = look.bigMaterial(o.material); } });
+        try { drawAlone(renderer, root); } finally { for (const [o, m] of swapped) o.material = m; }
+      });
     }
     const dogRoot = dog?.template?.();
     if (dogRoot && !primedModels.has(dogRoot)) { primedModels.add(dogRoot); steps.push(renderer => drawAlone(renderer, dogRoot)); }

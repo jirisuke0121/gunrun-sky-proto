@@ -1,7 +1,7 @@
 import { randomUUID } from './random-uuid.js?v=20261106-lan-v1';
 import { recordMap } from './replay-data.js?v=20261204-temple-board-v1';
 import { formatReplayTime } from './replay-time.js?v=20261026-gear-polish-v1';
-import './rule-flags.js?v=20261225-leap2-v10';
+import './rule-flags.js?v=20261225-big-v5';
 
 export const RECORD_ENDPOINT = 'https://gunrun-runs.jirisuke0121.workers.dev';
 const OUTBOX = 'gunrun-run-outbox-v1', HISTORY = 'gunrun-run-history-v1';
