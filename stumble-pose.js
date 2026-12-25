@@ -319,6 +319,8 @@ export function createStumble(getSky) {
       const down = Math.max(0, Math.min(over, room)) * p.plant * w;
       if (down > 0) { root.position.y -= down; root.updateMatrixWorld(true); T.pel.y -= down; }
     }
+    // 腰から上のひねり（12/25、大物の殴り big-attack.js。ほかの姿勢には無い）。顔は相手を向いたまま。
+    if (p.twist) { const tw = p.twist * w * (m ? -1 : 1); T.hint.copy(T.up).multiplyScalar(Math.cos(p.phi * w)).addScaledVector(T.f, Math.sin(p.phi * w)).normalize(); turn(B.spine, T.hint, tw); turn(B.neck, T.hint, -tw * .45); turn(B.head, T.hint, -tw * .4); }
     turn(B.neck, T.axis, -p.head * w * .45); turn(B.head, T.axis, -p.head * w * .55);
     // 脚：足首を床の点へ。
     const hipW = Math.abs(B.lThigh.getWorldPosition(T.a).sub(B.rThigh.getWorldPosition(T.b)).dot(T.r)) / 2 || .1;
@@ -335,7 +337,7 @@ export function createStumble(getSky) {
     for (const [arm, fore, hand, left] of [[B.lArm, B.lFore, B.lHand, true], [B.rArm, B.rFore, B.rHand, false]]) {
       const own = left !== m, hx = own ? p.hLx : p.hRx, hy = own ? p.hLy : p.hRy, side = left ? lSide : -lSide;
       arm.getWorldPosition(T.sh);
-      T.free.copy(T.sh).addScaledVector(T.f, hx * H).addScaledVector(T.up, hy * H).addScaledVector(T.r, side * .04);
+      T.free.copy(T.sh).addScaledVector(T.f, hx * H).addScaledVector(T.up, hy * H).addScaledVector(T.r, side * (.04 + ((own ? p.hLs : p.hRs) || 0) * H));
       T.tgt.set(T.base.x, gy + .04, T.base.z).addScaledVector(T.f, p.px * H).addScaledVector(T.r, side * (p.pl * H + (own ? 0 : .05)));
       T.free.lerp(T.tgt, p.plant);
       if (r.fixed?.aim && r.fixed.aimW > 0) aimHand(T.free, r.fixed.aim, side, r.fixed.aimW);

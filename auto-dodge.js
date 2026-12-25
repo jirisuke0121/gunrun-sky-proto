@@ -36,7 +36,7 @@
 //     蹴りは 8 m/s で約 2 m 飛ばす。見せ方（カメラ・相手の反応・×2 の表示）は dodge-show.js、噛まれにいく入口は dodge-demo.js（?dodgeDemo=1）。
 // `?autoDodge=0` で外す（従来の噛まれ→押し返しだけ）。
 import { RESPITE, reach, pick as pickByRespite } from './dodge-respite.js?v=20261207-dodge-dive-v1';
-import { PARRY } from './parry.js?v=20261222-slide-v1';
+import { PARRY } from './parry.js?v=20261225-big-v5';
 const TAU = Math.PI * 2;
 
 export const AUTO_DODGE = Object.freeze({
@@ -103,7 +103,8 @@ export const AUTO_DODGE = Object.freeze({
   // 大物（ボス。今は出ない追跡者も）：技の踏み台にはなるが、倒れない（12/11 夜、設計書 27.10。本人「折衷案：踏めるが倒れない」）。
   // stun：蹴られた・手をつかれた・踏まれた瞬間から、この秒数だけ足が止まる（倒れない・飛ばされない）。top：踏む高さ（見た目の頭）m。
   // `?redBig=0` で前（ボスはほかの追手と同じに倒れる・追跡者はかわせない）。top は `?bigTop=0` で前（当たりの高さ）。
-  big: Object.freeze({ stun: .5, top: 2.4 }),
+  // punch：12/25 から大物は殴る（big-attack.js）。大きく空振りするので、足が止まるのは 1.2 秒（`?bigPunch=0` で前の .5 秒）。
+  big: Object.freeze({ stun: .5, punch: 1.2, top: 2.4 }),
   landClear: 1.3,      // m 着地点のまわりに追手がいない
   stepUp: .4, stepDown: .6, // m 着地点の床の高さの許容（同じ高さ）
   stun: 1, crowdStun: 1, afterInvuln: .4,
@@ -336,6 +337,7 @@ const kickUpOn = typeof location === 'undefined' || new URLSearchParams(location
 const SOLID_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('redBig') !== '0';
 const TOP_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('bigTop') !== '0';
 export const solid = z => !!z && !!(z.stalker || (SOLID_ON && z.boss));
+const bigStun = z => z?.skyBig && globalThis.skyBigAttack?.on ? AUTO_DODGE.big.punch : AUTO_DODGE.big.stun;
 const solidTop = z => TOP_ON && z.boss ? Math.max(z.h || 1.8, AUTO_DODGE.big.top) : (z.h || 1.8);
 // 12/15：宙の犬（dog-pounce.js）の背中の高さ・踏み方を使うか（?dogStep=0 で前＝背中 0.75 m・ほかの追手と同じ跳び方）。
 const DOG_STEP_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('dogStep') !== '0';
@@ -998,7 +1000,7 @@ if (typeof window !== 'undefined') {
     const K = AUTO_DODGE.kinds, total = move.total ?? cand.time, base = total + stunAfter();
     const stun = new Map(), shift = new Map();
     const bigAt = (move.phases || []).find(ph => ph.kick || ph.press || ph.stomp)?.at ?? 0;
-    const set = (z, v) => { if (!z) return; if (solid(z)) { if (z === attacker || (move.heads || []).includes(z)) stun.set(z, bigAt + AUTO_DODGE.big.stun); return; } stun.set(z, Math.max(stun.get(z) || 0, v)); };
+    const set = (z, v) => { if (!z) return; if (solid(z)) { if (z === attacker || (move.heads || []).includes(z)) stun.set(z, bigAt + bigStun(z)); return; } stun.set(z, Math.max(stun.get(z) || 0, v)); };
     set(attacker, cand.kind === 'wall' ? Math.max(K.wall.stun, base) : cand.kind === 'kick' ? Math.max(K.kick.stun, base) : base);
     for (const h of move.heads || []) set(h, base);
     const near = (z, o, r) => z && !z.dead && z.pos && Math.abs(z.pos.y - o.y) < 1.2 && Math.hypot(z.pos.x - o.x, z.pos.z - o.z) < r;
@@ -1291,7 +1293,7 @@ if (typeof window !== 'undefined') {
     // よろけは「技の時間＋1 s」（12/06 夜。前は 1 s で、着地ごろに切れた）。
     const stunFor = total + stunAfter();
     // 大物（設計書 27.10）：倒れない。蹴る・手をつく・踏む瞬間（その段の始め）から big.stun 秒だけ足が止まる。
-    const bigFor = (phases.find(ph => ph.kick || ph.press || ph.stomp)?.at ?? 0) + AUTO_DODGE.big.stun, stunOf = z => solid(z) ? bigFor : stunFor;
+    const bigFor = phases.find(ph => ph.kick || ph.press || ph.stomp)?.at ?? 0, stunOf = z => solid(z) ? bigFor + bigStun(z) : stunFor;
     if (solid(attacker)) { flight.big = true; counts.big = (counts.big || 0) + 1; }
     attacker.atkT = 0; attacker.act = null; attacker.lastHitT = t; attacker.stun = Math.max(attacker.stun || 0, stunOf(attacker));
     // 相手はその場でよろける（12/06：走ってきた勢いのまま滑ると、技の通り道へ入ってくる。bodiesClear はこの位置で確かめている）。
@@ -1600,7 +1602,7 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
   }
   if (enabled) window.addEventListener('load', () => requestAnimationFrame(loop));
   // 見せ方（カメラ・相手の反応・手応え）と、噛まれにいく入口（?dodgeDemo=1）。
-  if (enabled) import('./dodge-show.js?v=20261225-hud-paint-v5').catch(e => console.warn('dodge-show', e));
+  if (enabled) import('./dodge-show.js?v=20261225-big-v5').catch(e => console.warn('dodge-show', e));
   if (demo) import('./dodge-demo.js?v=20261210-redcue-v1').catch(e => console.warn('dodge-demo', e));
 
   // プレイ記録へ（O10）：diagnostics.perf.autoDodge（gpu-caps.js と同じ道。記録を送る人だけ・?perf=0 で止まる）。

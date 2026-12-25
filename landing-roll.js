@@ -1,4 +1,4 @@
-import { solveLimb, boneMap } from './human-actions.js?v=20261225-smooth-v3';
+import { solveLimb, boneMap } from './human-actions.js?v=20261225-smooth-v4';
 
 export const LANDING_ROLL = Object.freeze({ minDrop: 3.2, minImpact: 10, duration: .64, samples: 24 });
 const clamp = x => Math.max(0, Math.min(1, x));

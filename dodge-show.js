@@ -23,7 +23,7 @@
 //      12/08 から空中キック（auto-dodge.js の airKick）はいつも大きいスロー（本人「それもマトリックスで」）。
 // 動きを減らす設定（prefers-reduced-motion）ではカメラと光を動かさず、スローもしない。
 // `?dodgeShow=0` で全部外す（12/06 夕方までの見え方）。
-import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261216-pounce-v4';
+import { createStumble, windupAt, WINDUP_TIME } from './stumble-pose.js?v=20261225-big-v5';
 const query = new URLSearchParams(location.search);
 const off = query.get('dodgeShow') === '0';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -282,7 +282,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   // delay：始まるまでの秒数（壁へ飛びかかった追手は、ぶつかる瞬間から）。
   // opts.pre：先に出す反応（12/08：足が頭に着いた瞬間に沈み始める）。後から同じ種類の反応が来たら、やり直さずに長さだけ延ばす。
   function react(z, type, dur, dir, delay = 0, opts = null) {
-    if (!z || z.dead || !z.pos) return;
+    if (!z || z.dead || !z.pos || window.skyBigAttack?.owns?.(z)) return;   // 12/25 殴っている・空振りした大物の姿勢は big-attack.js
     const d = Math.hypot(dir?.x || 0, dir?.z || 0) || 1;
     const prev = reacts.get(z);
     if (prev && prev.pre && prev.type === type && !opts?.pre && now() - prev.t0 < prev.dur) { prev.dur = Math.max(prev.dur, now() - prev.t0 + Math.max(.3, dur || .8)); prev.pre = false; return; }
@@ -352,7 +352,8 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   let wind = null;
   const aimOn = new URLSearchParams(location.search).get('biteAim') !== '0';   // 手を人の位置へ向ける（24.1）。?biteAim=0 で前
   function paintWindup() {
-    const info = window.skyParry?.wind, z = info?.z, t = now();
+    let info = window.skyParry?.wind; if (info?.z?.skyBig && window.skyBigAttack?.on) info = null;   // 12/25 大物の構えは big-attack.js が描く
+    const z = info?.z, t = now();
     const drop = () => { if (wind.r.st) stumble?.release(wind.z, wind.r); wind = null; };
     // 噛んだ後の手の残しは 0.35 s で終わる（同じ追手がまた構えたら、次の溜めを描く）。転び・倒れたら、そちらへ。
     if (wind?.after && (t - wind.after >= WINDUP_TIME.after || t < wind.after || reacts.has(wind.z) || wind.z.dead)) drop();

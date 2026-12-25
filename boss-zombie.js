@@ -94,6 +94,14 @@
     bar.querySelectorAll('b').forEach((fill, i) => { fill.style.transform = `scaleX(${values[i] || 0})`; });
   }
 
+  // 2026-12-25（docs/BIG_ZOMBIE_2026-12-25.md 2 章）：大物の体は 1 種類。塗りと腕の太さは character-look.js の dressBig が最初に描くときに付ける。
+  // `?bigLook=0` で前（ふつうの追手のどれかを赤く塗る）。塗りの処理が無いページ（?chars=plain）も前のまま。
+  const lookAsked = typeof location === 'undefined' || new URLSearchParams(location.search).get('bigLook') !== '0';
+  const bigLook = () => lookAsked && !!root.skyCharacterLook?.enabled;
+  function build(game, x, y, z) {
+    api.building = bigLook();
+    try { return new game.Zombie(x, y, z); } finally { api.building = false; }
+  }
   // Tint a cloned material so the boss reads as "not a normal zombie" even from far away.
   function tint(boss) {
     boss.m.root.traverse(node => {
@@ -115,10 +123,15 @@
     zombie.m.root.scale.setScalar(CONFIG.scale);
     const hurt = zombie.hurt;
     zombie.hurt = function (amount, dx, dz, stun, push) {
-      const [s, p] = reaction(stun, push);
-      return hurt.call(this, amount, dx, dz, s, p);
+      const [s, p] = reaction(stun, push), heavy = stun >= CONFIG.lightStun || push >= CONFIG.lightPush, A = root.skyBigAttack;
+      // 軽い弾では構えが止まらない（エンジンの hurt は、当たるたびに構えを 0 に戻す）。重い攻撃は構えも持ち上げも止める。
+      const left = A?.keepWindup?.(this, heavy) ?? null, out = hurt.call(this, amount, dx, dz, s, p);
+      if (left !== null && !this.dead) this.atkT = left;
+      if (heavy) A?.heavyHit?.(this);
+      return out;
     };
-    tint(zombie);
+    root.skyBigAttack?.adopt?.(zombie);
+    if (!(bigLook() && zombie.m.meshy && zombie.m.src?.kind !== 'existing')) tint(zombie);
     return zombie;
   }
 
@@ -135,7 +148,7 @@
     const point = { x: node.x, y: node.y + .01, z: node.z };
     if (!challenge.spawnAllowed(point, 'boss') || !challenge.reserve({ boss: true })) return false;
     const base = challenge.value('zombieHealth', sky?.U?.zombieHealth ?? 6);
-    const zombie = dress(new game.Zombie(point.x, point.y, point.z), base);
+    const zombie = dress(build(game, point.x, point.y, point.z), base);
     zombie.bornDistance = Math.hypot(point.x - game.P.pos.x, point.z - game.P.pos.z);
     game.zombies.push(zombie);
     state.bosses.push(zombie); state.spawns++; if (state.spawns >= state.allow) state.want = false;
@@ -176,14 +189,14 @@
       const perf = root.skyPerfTrace;
       if (perf && !perf.bossAttached && typeof perf.snapshot === 'function') {
         const original = perf.snapshot.bind(perf);
-        perf.snapshot = () => { const v = original(); return v && typeof v === 'object' && state.spawns ? { ...v, boss: { spawns: state.spawns, drops: trace.drops.slice(), ends: trace.ends.slice() } } : v; };
+        perf.snapshot = () => { const v = original(); return v && typeof v === 'object' && state.spawns ? { ...v, boss: { spawns: state.spawns, drops: trace.drops.slice(), ends: trace.ends.slice(), attack: root.skyBigAttack ? { ...root.skyBigAttack.stats } : null } } : v; };
         perf.bossAttached = true;
       }
       if (perf?.bossAttached || ++tries > 120) clearInterval(attach);
     }, 500);
   }
 
-  const api = { CONFIG, health, pick, reaction, fraction, dress, spawn, upkeep, request, begin, reset, pending, active, start,
+  const api = { building: false, build, get bigLook() { return bigLook(); }, CONFIG, health, pick, reaction, fraction, dress, spawn, upkeep, request, begin, reset, pending, active, start,
     get boss() { return state.bosses[0] || null; }, get bosses() { return state.bosses.slice(); }, get spawns() { return state.spawns; }, get trace() { return trace; } };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.skyBossZombie = api; if (typeof document !== 'undefined') start(); }

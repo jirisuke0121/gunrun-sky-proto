@@ -91,6 +91,8 @@ export function vaultPose(just, phase, style = null, mirror = 1) {
   if (just === 'sideRoll') { const lean = style === 'shoulder' ? .55 : .2;
     // 12/16：沈む（0.1 s）→ 床を 1 回転がる → 立つ（丸まったまま滑らせない）。
     return { pitch: lean * Math.sin(Math.PI * smooth(0, .9, p)), twist: 0, roll: -m * TAU * smooth(.12, .84, p), clip: smooth(0, .16, p) * (1 - smooth(.8, 1, p)) }; }
+  // 12/25 殴り飛ばされる（big-attack.js）：腹を折って後ろへ飛び → 後ろへ 1 回転 → 足から着いて滑る。
+  if (just === 'blown') return { pitch: -.42 * smooth(0, .12, p) * (1 - smooth(.4, .6, p)) - TAU * smooth(.34, .9, p), twist: 0, roll: 0, clip: smooth(.3, .6, p) * (1 - smooth(.82, 1, p)) };
   if (just === 'hop') return { pitch: .12 * Math.sin(Math.PI * p), twist: 0, roll: 0, clip: 0 };
   if (just === 'spin') return { pitch: .18 * Math.sin(Math.PI * p), twist: TAU * smooth(.04, .8, p), roll: 0, clip: 0 };
   // roll：体を伸ばして飛び込み（0.2 で水平）、丸まって前転、立ち上がる。

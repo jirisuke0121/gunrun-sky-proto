@@ -30,6 +30,8 @@ export function createZombieTypes(game, runtime) {
 
   // Asked by the model builder for every new body: which look should it get? null keeps the page's own choice.
   function modelChoice() {
+    // 2026-12-25 大物を組む間だけ：体は進化ゾンビに決める（ふつうの追手には出ない体。docs/BIG_ZOMBIE_2026-12-25.md）。
+    if (window.skyBossZombie?.building) return evolvedLoaded() ? 'unity-evolved' : 'unity-standard';
     if (!enabled()) return null;
     return evolvedLoaded() && Math.random() < KINDS.brute.share ? 'unity-evolved' : null;   // null: the page's own mix (Unity and the townsfolk)
   }

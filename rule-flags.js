@@ -26,6 +26,7 @@
     // 人・追手の見た目と動きの絵（位置・秒数・当たりは同じ）
     'chars', 'charOutline', 'zombieLife', 'zombieWear', 'footShadow', 'townFull', 'headKeep', 'outline', 'contact', 'dress',
     'gripPose', 'bodyFeel', 'mantleStyle', 'unarmedPose', 'ventPose', 'stumblePose', 'parryCue', 'parryPose', 'biteAim',
+    'bigLook', // 12/25 大物の体・塗り・腕の太さ（character-look.js の dressBig、docs/BIG_ZOMBIE_2026-12-25.md）
     'kickUp', 'dodgeMirror', 'dodgeStyle', 'dodgePoses', 'layerCap', 'dodgeShow', 'dodgeCount',
     // 画面の演出
     'rush', 'scarf', // 12/23 疾走感のカメラと足の運び・走者の首巻き（rush-feel.js・runner-scarf.js、docs/RUSH_FEEL_2026-12-23.md）
@@ -41,6 +42,7 @@
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
+    'bigPunch', 'bigThrow', // 12/25 大物の殴り飛ばし・ゾンビ投げ（big-attack.js、docs/BIG_ZOMBIE_2026-12-25.md）
     // 旧市街の地形の足し引き
     'awnings', 'boxCut', 'c1Bridge', 'deadEnds', 'facade', 'gantryBase', 'hangWalls', 'ladderCut', 'links', 'prune', 'ropes', 'street',
     'oldtown_swing', 'swing_route', 'swingCourse',

@@ -107,6 +107,20 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
   }
   diffuseColor *= sampledDiffuseColor;
 #endif`;
+  // 大物（2026-12-25、docs/BIG_ZOMBIE_2026-12-25.md 2 章）：前腕のひび割れと拳だけが光る。構えの間は uLookFist.a を上げる（big-attack.js）。
+  // look.fist があるときだけ足す別のシェーダー（鍵 -big）なので、ふつうの追手の絵と計算は変わらない。
+  const FIST_HEAD = 'uniform vec4 uLookFist;\n';
+  const FIST_MAP = `float lookFist = 0.;
+#ifdef USE_MAP
+  { vec3 b = vLookBind; float ax = abs( b.x ), up = step( 1.02, b.y );
+    float n = lookNoise( b.xy * 17. + b.z * 23. ) * .7 + lookNoise( b.yz * 39. + b.x * 31. ) * .3;
+    float crack = 1. - smoothstep( .02, .085, abs( n - .5 ) );
+    float fore = up * smoothstep( .37, .47, ax ), fist = up * smoothstep( .565, .61, ax );
+    lookFist = clamp( fore * crack + fist * ( .16 + crack * .84 ), 0., 1. );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .035, .04, .045 ), fore * .82 ); }
+#endif`;
+  const FIST_GLOW = `
+  totalEmissiveRadiance += uLookFist.rgb * uLookFist.a * lookFist;`;
   const EMISSIVE = `#ifdef USE_EMISSIVEMAP
   #ifdef USE_MAP
     totalEmissiveRadiance *= sampledDiffuseColor.rgb;
@@ -141,9 +155,10 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
         uLookBody: { value: look.body ? 1 : 0 }, uLookTone: { value: look.tone ?? (look.body ? 1 : 0) }, uLookShirt: { value: look.shirt || [0, 0, 0, 0] }, uLookSleeve: { value: [look.sleeve ?? .2, look.torn ?? 0] }, uLookHair: { value: look.hair || [0, 0, 0, 0] }, uLookBlood: { value: look.blood ?? 0 },
         uLookRot: { value: [look.rot ?? 0, look.rotSeed ?? 0] }, uLookWoundA: { value: look.woundA || [0, 0, 0, 0] }, uLookWoundB: { value: look.woundB || [0, 0, 0, 0] }, uLookShoe: { value: look.shoe || [0, 0, 0, 0] } });
       shader.vertexShader = 'varying vec3 vLookBind;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLookBind = position;');
-      shader.fragmentShader = HEAD + shader.fragmentShader.replace('#include <map_fragment>', MAP).replace('#include <emissivemap_fragment>', EMISSIVE).replace('#include <tonemapping_fragment>', RIM);
+      if (look.fist) shader.uniforms.uLookFist = { value: look.fist };   // 同じ配列を big-attack.js が毎コマ書く
+      shader.fragmentShader = (look.fist ? FIST_HEAD : '') + HEAD + shader.fragmentShader.replace('#include <map_fragment>', look.fist ? MAP + '\n' + FIST_MAP : MAP).replace('#include <emissivemap_fragment>', look.fist ? EMISSIVE + FIST_GLOW : EMISSIVE).replace('#include <tonemapping_fragment>', RIM);
     };
-    material.customProgramCacheKey = () => (key ? key.call(material) : '') + '|sky-character-look-5';
+    material.customProgramCacheKey = () => (key ? key.call(material) : '') + '|sky-character-look-5' + (look.fist ? '-big' : '');
     material.needsUpdate = true; stats.styled++;
     return material;
   }
@@ -278,6 +293,28 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
     });
     if (outlineOn()) addHull(body.root);
   }
+  // ---- 大物（2026-12-25） ----------------------------------------------------------------------------------------
+  // 前は「ふつうのゾンビのどれか 1 体を 1.4 倍にして赤く塗った物」だった（赤は、かわしの合図の色とも同じ）。本人「スキンも違いがわかるように」。
+  // モデルは 1 つに決め（boss-zombie.js の build。ほかの追手には出ない進化ゾンビ）、骨の太さで腕と拳を大きくし、体は暗い灰、光るのは腕だけにする。
+  // arm・fore・hand：上腕・前腕・手の大きさ（前の骨に掛かる）。当たり判定（1.4 倍の体の箱）は変えない。
+  const BIG = Object.freeze({ wide: 1.2, deep: 1.24, tall: .97, arm: 1.2, fore: 1.2, hand: 1.24, chest: 1.26, waist: 1.06, head: .92, stoop: .3, glow: [.10, .62, .17], idle: .8 });
+  const bigLook = () => ({ ...ZOMBIE_LOOK, skin: [.86, .92, .98], sat: .22, cloth: [.07, .065, .075], clothAmt: 1, shirt: [.075, .06, .065, 1], sleeve: .215, torn: 1, blood: .25, rot: .5, rotSeed: 4, fist: [...BIG.glow, BIG.idle] });
+  function dressBig(zombie) {
+    const body = zombie.m; body.skyLook = true; body.skyBig = true; stats.dressed++; stats.big = (stats.big || 0) + 1;
+    body.inner.scale.x *= BIG.wide; body.inner.scale.y *= BIG.tall; body.inner.scale.z *= BIG.deep;
+    body.skyMeshes = []; body.skyBuild = null; const look = body.skyOwnLook = bigLook(); body.skyFist = look.fist;
+    body.root.traverse(node => {
+      if (!node.isSkinnedMesh) return;
+      if (node.userData.skyInkHull) { node.visible = outlineOn(); return; }
+      node.material = bigMaterial(node.material, look); body.skyMeshes.push(node);
+    });
+    if (outlineOn()) addHull(body.root);
+  }
+  function bigMaterial(source, look) {
+    const copy = source.clone(), own = hooks.get(source); copy.userData = { ...copy.userData, skyLook: 0, boss: true };
+    if (own) { copy.onBeforeCompile = own.before; copy.customProgramCacheKey = own.key; hooks.set(copy, own); }
+    return stylize(copy, look);
+  }
   const SPACE = .62;
   function separate(list) {
     for (const zombie of list) { const o = offsets.get(zombie) || { x: 0, z: 0, tx: 0, tz: 0, ax: 0, az: 0, px: NaN, pz: NaN }; o.tx = o.tz = 0; offsets.set(zombie, o); }
@@ -327,9 +364,19 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
   }
   // The build: uniform scales down the spine, each undone on the next bone so the arms and the head keep their own size.
   function shape(zombie) {
+    if (zombie.m.skyBig) return shapeBig(zombie.m);
     const body = zombie.m, k = body.skyBuild; if (!k) return; const bones = bonesOf(body); if (!bones.spine1 || !bones.spine2 || !bones.chest || !bones.neck) return;
     bones.spine1.scale.setScalar(k[0]); bones.spine2.scale.setScalar(k[1] / k[0]); bones.chest.scale.setScalar(k[2] / k[1]); bones.neck.scale.setScalar(k[3] / k[2]);
     bones.lCollar?.scale.setScalar(1 / k[2]); bones.rCollar?.scale.setScalar(1 / k[2]);
+  }
+  function shapeBig(body) {
+    const b = bonesOf(body); if (!b.spine1 || !b.spine2 || !b.chest || !b.lArm || !b.rArm || !b.lFore || !b.rFore) return;
+    b.spine1.scale.setScalar(BIG.waist); b.spine2.scale.setScalar(1); b.chest.scale.setScalar(BIG.chest / BIG.waist);
+    b.neck?.scale.setScalar(BIG.head / BIG.chest);
+    for (const [arm, fore] of [[b.lArm, b.lFore], [b.rArm, b.rFore]]) {
+      arm.scale.setScalar(BIG.arm); fore.scale.setScalar(BIG.fore);
+      const hand = fore.children.find(node => node.isBone); hand?.scale.setScalar(BIG.hand);
+    }
   }
   const lateral = new Vec(), armAt = new Vec();
   // Which way to turn a collarbone (about `axis`) to move its arm towards `toward`.
@@ -359,6 +406,20 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
     point(upper, lower, ikMid); point(lower, end, target);
   }
   const elbowOut = new Vec(), kneeIn = new Vec();
+  // 大物は腕を前へ出して歩かない：重い拳を腰の横に下げ、足に合わせて前後に振る（構え・殴り・投げは big-attack.js が別に描く）。
+  function carryBig(zombie, b, phase) {
+    if (!b.lArm || !b.rArm || !b.lFore || !b.rFore) return;
+    const speed = Math.min(1, Math.hypot(zombie.vel?.x || 0, zombie.vel?.z || 0) / 4);
+    zombie.m.root.updateMatrixWorld(true);
+    for (const [arm, fore, side] of [[b.lArm, b.lFore, -1], [b.rArm, b.rFore, 1]]) {
+      const hand = fore.children.find(node => node.isBone); if (!hand) continue;
+      arm.getWorldPosition(grip); const own = Math.sign((grip.x - zombie.pos.x) * rightAxis.x + (grip.z - zombie.pos.z) * rightAxis.z) || side;
+      const swing = own * Math.sin(phase) * (.06 + .34 * speed);
+      grip.addScaledVector(rightAxis, own * .24).addScaledVector(frontAxis, .24 + swing); grip.y = zombie.pos.y + .98 + Math.abs(swing) * .35;
+      elbowOut.copy(rightAxis).multiplyScalar(own * .9).addScaledVector(frontAxis, -.5); elbowOut.y = .1;
+      reach(arm, fore, hand, grip, elbowOut);
+    }
+  }
   function ladderPose(zombie, bones) {
     const action = zombie.act, L = action?.L; if (!L || action.kind !== 'ladder' || !bones.lFore || !bones.rFore) return;
     const handL = bones.lFore.children.find(node => node.isBone), handR = bones.rFore.children.find(node => node.isBone); if (!handL || !handR) return;
@@ -404,7 +465,7 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
     const body = zombie.m, bones = bonesOf(body); if (!bones.head) return;
     const life = body.skyLife || (body.skyLife = { yaw: 0, pitch: 0, twitch: 0, twitchNow: 0, twitchIn: roll() * 2, tilt: (roll() - .5) * .36, jaw: .12 + roll() * .3, jawRate: 5 + roll() * 6,
       armL: -.6 + roll() * .7, armR: -.6 + roll() * .7, reachL: .1 + roll() * .55, reachR: .1 + roll() * .55, foreL: roll() * .4, foreR: roll() * .4, sway: .05 + roll() * .07, swayRate: 6 + roll() * 3, phase: roll() * 6.28,
-      stoop: (body.skyBuild?.[4] || 0) * (.8 + roll() * .4), roll: .08 + roll() * .16, dropL: roll() * .16, dropR: roll() * .16 });
+      stoop: body.skyBig ? BIG.stoop : (body.skyBuild?.[4] || 0) * (.8 + roll() * .4), roll: .08 + roll() * .16, dropL: roll() * .16, dropR: roll() * .16 });
     for (const key in bones) fresh(bones[key]);
     const yaw = zombie.yaw || 0; frontAxis.set(-Math.sin(yaw), 0, -Math.cos(yaw)); rightAxis.set(Math.cos(yaw), 0, -Math.sin(yaw));
     bones.head.getWorldPosition(headAt);
@@ -414,7 +475,7 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
     life.twitchIn -= dt; if (life.twitchIn < 0) { life.twitch = (roll() - .5) * .7; life.twitchIn = .5 + roll() * 2.4; }
     life.twitchNow += (life.twitch - life.twitchNow) * (1 - Math.exp(-dt * 22)); life.twitch *= Math.exp(-dt * 5);
     // A stoop from the upper back, shoulders rolled forward, one hanging lower; the head comes back up to look ahead.
-    if (body.skyBuild && !zombie.crawl) {
+    if ((body.skyBuild || body.skyBig) && !zombie.crawl) {
       turn(bones.spine2, rightAxis, -life.stoop * .6); turn(bones.chest, rightAxis, -life.stoop * .4); turn(bones.neck, rightAxis, life.stoop * .5); turn(bones.head, rightAxis, life.stoop * .4);
       for (const [collar, arm, drop] of [[bones.lCollar, bones.lArm, life.dropL], [bones.rCollar, bones.rArm, life.dropR]]) {
         if (!collar || !arm) continue;
@@ -427,7 +488,9 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
     turn(bones.head, UP, life.yaw * .5 + life.twitchNow * .5); turn(bones.head, rightAxis, life.pitch * .6); turn(bones.head, frontAxis, life.tilt + life.twitchNow * .4);
     turn(bones.jaw, rightAxis, -(life.jaw + near * .3 + (.06 + near * .14) * Math.sin(time * life.jawRate + life.phase)));
     // Not while it climbs, jumps or crawls (those clips place the arms), and not on the townsfolk, whose walk swings them.
-    if (!zombie.act && !zombie.crawl && !townsfolk(body)) {
+    if (body.skyBig) {
+      if (!zombie.act && !zombie.crawl) carryBig(zombie, bones, time * 5.2 + life.phase);
+    } else if (!zombie.act && !zombie.crawl && !townsfolk(body)) {
       // The clip holds both arms out to the sides. Bring each one forward by its own amount (more when close), and
       // carry it lower or higher; close to the runner both come up to chest height.
       turn(bones.lArm, UP, -(life.reachL + near * .45)); turn(bones.rArm, UP, life.reachR + near * .45);
@@ -529,7 +592,7 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
     const live = [];
     for (const zombie of sky.Jt) {
       const body = zombie.m; if (!body?.meshy || !body.root) continue;
-      if (!body.skyLook) dress(zombie);
+      if (!body.skyLook) { if (zombie.boss && window.skyBossZombie?.bigLook && !townsfolk(body)) dressBig(zombie); else dress(zombie); }
       // A body is reused after its zombie dies, and the game puts the model's own material back: give it its look again.
       // On the first bullet hit the game gives the zombie its own copies of the materials (so only that body flashes);
       // a copy does not carry the shader patch, so the body would fall back to the raw texture. Give the copy its look.
@@ -576,6 +639,8 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
     });
   }
   window.skyCharacterLook = { enabled: true, stats, outline: outlineOn, variants: VARIANTS.length, styled: material => hooks.has(material), primeLook,
+    // 大物の塗りのシェーダーをホームで作っておく（home-warm.js）：その材質の写しを返す。
+    big: BIG, bigMaterial: source => bigMaterial(source, bigLook()),
     // For checks: the drawn offsets of one body — `apart` (parting overlapping bodies) and `head` (keeping the head over its box).
     offset: zombie => { const o = offsets.get(zombie); return o ? { apart: [o.x, o.z], head: [o.lx || 0, o.lz || 0] } : null; } };
 })();
