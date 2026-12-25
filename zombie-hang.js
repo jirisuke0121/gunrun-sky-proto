@@ -13,6 +13,7 @@
   // （その場合、追手は辺の入口に立ったときにしか選ばない）。中身（動きの部品・当たりの確かめ）は読み込みのあとで付け、
   // 付くまで・確かめで外れた辺は通れない（費用が無限）。
   if (!OFF) root.skyZombieHang.navHook = (nav, add, nodeAt) => {
+    root.skyFordJumps?.(nav, add, nodeAt);   // 寺の遣水を跳ぶ辺（temple-world.js、12/25）
     // downOnly（12/10 夜、寺の塔の「高欄を越えて降りる」）：帰り（to → from）の辺だけ。付いていなければ前と同じ
     for (const route of root.SKY_HANG_ROUTES || []) for (const [a, b, dir] of [route.downOnly ? null : [route.from, route.to, 'fwd'], route.oneWay ? null : [route.to, route.from, 'back']].filter(Boolean)) {
       const na = nodeAt(a[0], a[1] + .1, a[2]), nb = nodeAt(b[0], b[1] + .1, b[2]);

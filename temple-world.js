@@ -705,6 +705,23 @@
   MAP.districts = DISTRICTS;
   // 設計の点 → エンジンの点
   const at = (e, n, h) => [e - MAP.origin.e, h, MAP.origin.n - n];
+  // 12/25：遣水を追手も両側から跳べるように（人は全部跳べるのに、経路の網の跳びは 8 本が片側だけ・5 本は無しで、追手は底へ降りて登っていた）。
+  // zombie-hang.js が、ページが網を作る途中で呼ぶ。skyFord は、その辺が遣水を越える跳びか（zombie-routing.js が、跳び損ねの損を深さ 1.8 m の分だけに見る）。?tv=nofords で前。
+  const WATER = MAP.footprint && MAP.footprint.find(f => f.what === '遣水');
+  if (WATER && WATER.streams.length && typeof window !== 'undefined' && !new URLSearchParams(root.location ? root.location.search : '').getAll('tv').join().split(',').includes('nofords')) {
+    const wet = (x, z) => { const e = x + MAP.origin.e, n = MAP.origin.n - z; return WATER.streams.some(([, a, b, c, d]) => e > a && e < b && n > c && n < d); };
+    root.skyFord = (a, b) => Math.abs(a.y) < 0.3 && Math.abs(b.y) < 0.3 && [0.3, 0.5, 0.7].some(t => wet(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t));
+    root.skyFordJumps = (nav, add, nodeAt) => { let added = 0;
+      const dry = (x, z) => { const id = nodeAt(x, 0.1, z), n = id >= 0 ? nav.nodes[id] : null; return n && Math.abs(n.y) < 0.3 && Math.hypot(n.x - x, n.z - z) < 0.3 ? n : null; };
+      const link = (A, B) => { if (!A || !B || A === B) return; const len = Math.hypot(B.x - A.x, B.z - A.z); if (len > 4.3) return;
+        for (const [a, b] of [[A, B], [B, A]]) if (!nav.out[a.id].some(i => nav.E[i].to === b.id)) { add(a, b, 6, 0, len); added++; } };
+      for (const [id, e0, e1, n0, n1] of WATER.streams) { const alongE = Math.abs(e1 - e0 - 3) < 0.01;   // 渡る向き＝幅がちょうど 3 m の方（細い路地では、もう一方が 3 m より狭い）
+        const lo = alongE ? e0 : n0, hi = alongE ? e1 : n1, la = alongE ? n0 : e0, lb = alongE ? n1 : e1, P = (p, l) => { const [x, , z] = alongE ? at(p, l, 0) : at(l, p, 0); return dry(x, z); };
+        if (id !== 'garden') for (let l = Math.ceil(la); l <= lb; l++) link(P(Math.floor(lo), l) || P(Math.floor(lo) - 1, l), P(Math.ceil(hi), l) || P(Math.ceil(hi) + 1, l));
+        else for (const [i, [e, n]] of WATER.stones.entries()) { const S = P(e, n), next = WATER.stones[i + 1]; if (next) link(S, P(next[0], next[1])); for (let d = -1; d <= 1; d++) { link(S, P(Math.floor(e0), n + d)); link(S, P(Math.ceil(e1), n + d)); } }
+      }
+      root.skyFordCount = added; };
+  }
 
   // 白箱の色（世界観の素材の決まり：石／漆喰と弁柄の木組み／瓦／素木／黄・橙は目印だけ）
   const COLORS = { ground: 0xb9ad98, pond: 0x8fa3b3, stone: 0x9a9690, wall: 0xe6dccb, roof: TV.has('plainlook') ? 0x4d5560 : 0x5f5953, wood: 0xb08a5e, post: 0x8a3b2a, rock: 0x8a8174, gold: 0x9c7a3c };

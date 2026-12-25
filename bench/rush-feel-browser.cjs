@@ -10,7 +10,7 @@ const PAGES = (process.env.MAPS || 'index.html,temple.html').split(',');
 const run = async (page, name) => page.evaluate(async () => {
   const g = __game, I = __skyInternals, c = g.P, rr = g.debug.renderer, cam = g.debug.camera, real = rr.render.bind(rr); rr.render = () => {};
   const quiet = () => { g.GAME.spawnT = g.GAME.surgeT = 1e9; c.life = 3; c.invuln = 0; g.GAME.over = false; for (const z of g.zombies) { z.dead = true; z.remove = true; } I.U.gunOn = false; };
-  // 広い床：まわり 4 m が同じ高さで空いている経路の点
+  // 広い床：まわり 5 m が同じ高さで空いている経路の点（寺は 12/25 に地面を遣水で切ったので、この広さの床はもう無い。カメラと首巻きの検査なので、流れの無い地形で測る）
   const wide = g.NAV.nodes.filter(n => { for (let a = 0; a < 16; a++) for (const r of [2, 4, 5]) { const x = n.x + Math.cos(a / 16 * 6.283) * r, z = n.z + Math.sin(a / 16 * 6.283) * r; if (!g.st(x, z).some(v => Math.abs(v - n.y) < .06) || !I.oe(x, n.y + .1, z, .3, 1.8)) return false; } return true; })[0];
   const S = () => window.skyRush?.state, rollOf = () => { const e = cam.matrixWorld.elements; return Math.atan2(e[1], Math.hypot(e[0], e[2])); };
   const start = yaw => { for (const k of Object.keys(g.keys)) g.keys[k] = false; quiet(); g.setMode('play'); g.placeAt({ x: wide.x, y: wide.y, z: wide.z, yaw }); c.vel.set(0, 0, 0); Object.assign(c, { jumpBuf: 0, crouchPressed: false, slideBuf: 0 }); for (let i = 0; i < 60; i++) { quiet(); g.frameOnce(1 / 60); } };
@@ -39,7 +39,7 @@ const run = async (page, name) => page.evaluate(async () => {
 });
 (async () => {
   for (const file of PAGES) {
-    const q = '&paraglider=0&camera=before', size = { width: 640, height: 360 }, port = +process.env.SKY_TEST_PORT || 8885;
+    const q = '&paraglider=0&camera=before' + (file === 'temple.html' ? '&tv=nostreams' : ''), size = { width: 640, height: 360 }, port = +process.env.SKY_TEST_PORT || 8885;
     const A = await open({ page: file, port, query: q, viewport: size }), on = await run(A.page); assert.deepEqual(A.errors, [], file); await A.close();
     const B = await open({ page: file, port, query: q + '&rush=0&scarf=0', viewport: size }), off = await run(B.page); assert.deepEqual(B.errors, [], file); await B.close();
     console.log(file, JSON.stringify({ ...on, track: undefined }), JSON.stringify({ ...off, track: undefined }));

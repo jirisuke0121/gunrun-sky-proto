@@ -14,7 +14,8 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sp
   };
   const play = async (p, id, reason = 'time', t = 120) => {
     await p.evaluate(id => { if (__game.mode === 'menu') { const s = document.getElementById('challengeDifficulty'); s.value = id; s.dispatchEvent(new Event('change', { bubbles: true })); document.getElementById('bStart').click(); } else document.getElementById('unityRetry').click(); }, id);
-    await p.waitForFunction(() => __game.mode === 'play' && __game.GAME.t < 5); assert.equal(await p.evaluate(() => skyChallenge.id), id);
+    await p.waitForFunction(() => window.__game?.mode === 'play' && __game.GAME.t < 5, null, { timeout: 240000 });   // ハードは場所が変わるので、読み込み直してから始まる（climb-route.js）
+    assert.equal(await p.evaluate(() => skyChallenge.id), id);
     await p.evaluate(([t, reason]) => { __game.GAME.t = t; __game.endGame(reason); __game.debug.renderer.render = () => {}; for (let i = 0; i < 1500 && __game.mode !== 'over'; i++) __game.frameOnce(1 / 60); }, [t, reason]);
     await p.waitForFunction(() => document.getElementById('unityResultCard').dataset.complete === 'true'); await p.waitForTimeout(400);
     return p.evaluate(() => { const n = document.getElementById('unityNext'), box = id => document.getElementById(id).getBoundingClientRect(), row = document.getElementById('unityResultActions');
@@ -24,7 +25,7 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sp
   const shot = (p, name) => shots ? p.screenshot({ path: `${shots}/${name}.png` }) : null;
   try {
     // 初めてイージー → ノーマル。もう一度イージーを逃げ切る → 寺のイージー。負けた回は「もう一度逃げる」が主役のまま。
-    let p = await open('index.html', {}), s = await play(p, 'easy'); assert.deepEqual([s.next, s.map, s.weak, s.retryAfterMenu], ['ノーマルで60秒に挑戦', null, true, true]); assert.equal(s.border, 'rgba(0, 0, 0, 0)'); assert.ok(s.fits); await shot(p, 'a-first-easy');
+    let p = await open('index.html', {}), s = await play(p, 'easy'); assert.deepEqual([s.next, s.map, s.weak, s.retryAfterMenu], ['次の夜：密林へ（ノーマル）', null, true, true]); assert.equal(s.border, 'rgba(0, 0, 0, 0)'); assert.ok(s.fits); await shot(p, 'a-first-easy');
     s = await play(p, 'easy', 'caught', 80); assert.deepEqual([s.next, s.weak, s.retryAfterMenu], [null, false, false], '負けたとき');
     s = await play(p, 'easy'); assert.deepEqual([s.next, s.map], ['暁鐘の寺でイージーに挑戦', 'temple']); assert.ok(s.fits); await shot(p, 'b-again-easy');
     // 押すと、寺のホームを通らずに寺のイージーが始まる
@@ -32,7 +33,7 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sp
     assert.deepEqual(await p.evaluate(() => [skyChallenge.id, !!window.SKY_TEMPLE_MAP]), ['easy', true]); assert.deepEqual(p.errors, []); await p.context().close(); console.log('easy → temple ok');
     // ノーマルまで済んだ人のイージー → ハード（前は何も出ず、再戦が主役だった）。両マップともハードまで → 超ベリーハード。全部済み → 再戦が主役。
     for (const [clears, id, want, map] of [
-      [{ 'old-town': { easy: 1, normal: 1 } }, 'easy', '次はハードに挑戦', null],
+      [{ 'old-town': { easy: 1, normal: 1 } }, 'easy', '次の夜：雲の城へ（ハード）', null],
       [{ 'old-town': { normal: 1 } }, 'hard', '暁鐘の寺でハードに挑戦', 'temple'],
       [{ 'old-town': { normal: 1 }, temple: { hard: 1 } }, 'hard', '次は超ベリーハードに挑戦', null],
       [{ 'old-town': { extreme: 1 }, temple: { extreme: 1 } }, 'hard', null, null],

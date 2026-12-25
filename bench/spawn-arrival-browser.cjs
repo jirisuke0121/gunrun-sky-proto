@@ -10,6 +10,8 @@ const {chromium}=require('playwright'),{spawn}=require('node:child_process');
 // for 15 s: a respawn born at 40.2 s was gone at 41.7 s and read as "never arrived". This check is about where respawns are placed.
 // 12/24: the same seed now gives the same run, frame by frame. Before, the models of the zombies and the dog were still loading when the run began, and
 // three.js draws every uuid from Math.random: between the seed and the first frame two runs of seed 88 drew the same 1,826 numbers, then parted.
+// 12/26: a healthy zombie taken off the map by a scheduled event (night-events, 1:33) before it got here is not "never arrived" (it happens on
+// every map version; which respawn it hits is the draw). It is left out, but at most 2 a map, so that a rule that eats zombies cannot hide here.
 // So: wait for the models, run on the virtual clock (tools/loop-bot/virtual-clock.js), and seed, press start and run in one go, with nothing in between.
 // A red run is therefore a real change of the game (or of the draw order), never the weather: do not run it again, look at the printed late zombie.
 // Usage: node bench/spawn-arrival-browser.cjs [dir] [port] [tag] [seeds]; ARRIVAL_ASSERT=0 only measures.
@@ -33,7 +35,7 @@ const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'1
    const track=new Map();let t=0;const TOTAL=120;
    for(let i=0;i<TOTAL*60&&!g.GAME.over;i++){
     g.advance(1/60);__vclock.step(1000/60);t+=1/60;
-    for(const e of g.zombies){ if(e.dead||e.remove)continue;
+    for(const e of g.zombies){ if(e.dead||e.remove){const r=track.get(e);if(r&&r.reached===null&&!r.swapped&&e.dead&&e.remove&&e.hp>=8)r.swapped=+t.toFixed(1);continue;}
      let r=track.get(e);
      if(!r){r={born:t,style:e.born||'normal',from:e.pos.toArray().map(v=>+v.toFixed(1)),straight:Math.hypot(e.pos.x-c.pos.x,e.pos.z-c.pos.z),dy:e.pos.y-c.pos.y,flank:!!e.flank,dropper:!!e.dropper,cost0:null,len:0,last:e.pos.clone(),reached:null};track.set(e,r);}
      if(r.cost0===null&&e.node>=0&&e.spawnT<=0&&!e.rise&&!e.fall&&!e.act?.emerge){r.cost0=+g.FIELD[e.node].toFixed(1);r.dy0=+(e.pos.y-c.pos.y).toFixed(1);r.straight0=+Math.hypot(e.pos.x-c.pos.x,e.pos.z-c.pos.z).toFixed(1);r.t0=t;}
@@ -42,7 +44,7 @@ const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'1
      if(Math.hypot(e.pos.x-c.pos.x,e.pos.z-c.pos.z)<1.6&&Math.abs(e.pos.y-c.pos.y)<1.5)r.reached=t-(r.t0??r.born);
     }
    }
-   return [...track.values()].map(r=>({style:r.style,from:r.from,straight0:r.straight0??null,dy0:r.dy0??null,cost0:r.cost0,flank:r.flank,dropper:r.dropper,len:+r.len.toFixed(1),reached:r.reached===null?null:+r.reached.toFixed(2),age:+(TOTAL-r.born).toFixed(0)}));
+   return [...track.values()].map(r=>({swapped:r.swapped||null,style:r.style,from:r.from,straight0:r.straight0??null,dy0:r.dy0??null,cost0:r.cost0,flank:r.flank,dropper:r.dropper,len:+r.len.toFixed(1),reached:r.reached===null?null:+r.reached.toFixed(2),age:+(TOTAL-r.born).toFixed(0)}));
   },[seedBase,!!process.env.SPAWN_GATE_OFF]);
   for(const r of rows)out.push({map:map.replace('.html',''),seed:seedBase,...r});
   await ctx.close();
@@ -50,7 +52,7 @@ const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'1
  await browser.close();server.kill();
  require('fs').writeFileSync(path.join(require('os').tmpdir(),`spawn-arrival-${tag}.json`),JSON.stringify(out));
  const assert=require('node:assert/strict'),time=r=>r.reached===null?60:r.reached,results=[...new Set(out.map(r=>r.map))].map(map=>{
-  const rows=out.filter(r=>r.map===map),ts=rows.filter(r=>r.cost0!==null&&r.age>=25&&r.style!=='guard'&&r.style!=='opening').map(time).sort((a,b)=>a-b);
+  const rows=out.filter(r=>r.map===map),ts=rows.filter(r=>r.cost0!==null&&r.age>=25&&!r.swapped&&r.style!=='guard'&&r.style!=='opening').map(time).sort((a,b)=>a-b);
   const mean=ts.reduce((a,b)=>a+b,0)/ts.length,p90=ts[Math.floor(ts.length*.9)],slow=ts.filter(x=>x>20).length;
   console.log(`${tag} ${map}: judged ${ts.length} | arrival mean ${mean.toFixed(1)}s p90 ${p90?.toFixed(1)}s max ${ts.at(-1)?.toFixed(1)}s | over 20 s: ${slow}`);
   const opening=rows.filter(r=>r.style==='opening').map(time).sort((a,b)=>a-b);
@@ -59,7 +61,7 @@ const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'1
   return{map,ts,mean,p90,slow,opening};
  });
  if(process.env.ARRIVAL_ASSERT!=='0')for(const {map,ts,mean,p90,slow,opening} of results){
-  assert.ok(ts.length>=28,`${map}: enough respawns judged`);assert.ok(mean<=12,`${map}: mean arrival <= 12 s (15.4 s without the spawn gate)`);assert.ok(p90<=22,`${map}: p90 <= 22 s (40.7 s without the gate)`);
+  assert.ok(out.filter(r=>r.map===map&&r.swapped&&r.style!=='guard'&&r.style!=='opening').length<=2,`${map}: at most 2 respawns swapped out by an event`);assert.ok(ts.length>=28,`${map}: enough respawns judged`);assert.ok(mean<=12,`${map}: mean arrival <= 12 s (15.4 s without the spawn gate)`);assert.ok(p90<=22,`${map}: p90 <= 22 s (40.7 s without the gate)`);
   assert.ok(!opening.length||opening.at(-1)<=30,`${map}: opening high-ground zombies arrive within 30 s (35.6 s median, up to 68 s, before)`);assert.ok(slow<=4,`${map}: at most 4 respawns over 20 s (11 without the gate)`);
  }
 })().catch(e=>{console.error(e);process.exit(1)});

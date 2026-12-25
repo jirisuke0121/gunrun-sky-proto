@@ -185,7 +185,7 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     if (entry.costLoad !== load || entry.costGravity !== gravity) {
       const a = action(nodes[edge.from], nodes[edge.to], edge.kind, edge);
       // A failed leap costs about ten seconds of climbing back (60 in walking-field units).
-      entry.cost = (a.wait + a.dur * (load?.slow || 1) + (edge.kind === 7 ? .55 : 0)) * 6 + (load ? load.fail * 60 : 0);
+      entry.cost = (a.wait + a.dur * (load?.slow || 1) + (edge.kind === 7 ? .55 : 0)) * 6 + (load ? load.fail * (window.skyFord?.(nodes[edge.from], nodes[edge.to]) ? 12 : 60) : 0);   // 寺の遣水は深さ 1.8 m：落ちても約 2 秒で上がれる（12/25）
       entry.costLoad = load; entry.costGravity = gravity;
     }
     return entry.cost;

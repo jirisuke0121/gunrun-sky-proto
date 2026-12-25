@@ -27,8 +27,9 @@ const TEMPLE_PACK_SPOT = {"at":{"x":21,"y":0.001,"z":24},"yaw":4.71238898038469,
       // 飛びかかり 6.6 m/s・着地 4.14 → 2.31 m・余裕 2.1 s で、ダクトなしと同じ数字（かわしの動きは変わっていない）。
       if (url.startsWith('temple.html')) await ctx.addInitScript(spot => { window.__packOverride = spot; }, TEMPLE_PACK_SPOT);
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
+      // 12/26：寺の地面は遣水で切ったので、まわり 6 m が空いた場面はもう作れない。技の選び方の検査なので流れの無い地形で見る（流れのある寺のかわしは red-cue-browser の寺で見ている）。
       const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(240000);
-      await p.goto(base + url + (url.includes('temple') ? '' : (url.includes('?') ? '&' : '?') + 'roofs=0'));
+      await p.goto(base + url + (url.includes('temple') ? (url.includes('?') ? '&' : '?') + 'tv=nostreams' : (url.includes('?') ? '&' : '?') + 'roofs=0'));
       await p.waitForFunction(() => window.skyAutoDodge && window.skyStartReadiness?.ready && document.body.dataset.skyHumanLoaded === 'true');
       return { ctx, p, errors };
     };
