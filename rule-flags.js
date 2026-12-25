@@ -12,6 +12,7 @@
     // 12/15 夜 2 横でんぐり返しの体を床へ下ろす（見た目だけ）
     'sideRollLow',
     // 行き先・言語・開発用タブ
+    'touchAlign', // 12/25 iPhone のタップ位置のずれの補正（touch-align.js。押した場所を見えている場所に合わせるだけ）
     'lang', 'go', 'mapGo', 'dev', 'unlock', // unlock: difficulty-unlock.js（all＝全部開く・reset＝消す。選べる難易度だけ）
     // 音
     'bgm', 'snd', 'snd_debug', 'speedSfx', 'impactSfx', 'nearVoice', // nearVoice: 12/25 近づく声（near-voice-sfx.js。既定、=0 で前）

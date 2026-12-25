@@ -172,7 +172,8 @@
       s: Object.fromEntries(SECTIONS.map((name, i) => [name, [round(b.sum[i] / b.n), round(b.max[i])]])),
     }));
     const worst = run.worst.slice().sort((a, b) => b.key - a.key).map(({ key, ...rest }) => rest);
-    return { schema: run.schema, timerMs: timerResolution(), buckets, worst, truncated: run.truncated };
+    const touch = window.skyTouchAlign?.snapshot();   // 12/25: iPhone のタップ位置のずれ（touch-align.js）
+    return { schema: run.schema, timerMs: timerResolution(), buckets, worst, truncated: run.truncated, ...touch ? { touch } : {} };
   }
 
   // 12/24: this run's mean interval and callback time (ms), for the step-down after a run (render-quality.js lower).
