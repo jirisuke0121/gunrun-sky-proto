@@ -5,23 +5,17 @@
 # 4 回め（12/25）：main へ入れる前の、普段の版の検査
 # 5 回め（12/25）：難易度ごとの回数。base＝2-3-2（前の決まり）・a・b の 3 通り。f＝技を 1 分に約 8 回足した走者（本人の実プレイは約 15 回／分）。x＝超ベリーハードのナイフ
 # 6 回め（12/25 夜）：どの向きにも当たる・なぎ倒す・当てた後 1 秒の守り（wide）と、その前（old＝strikeWide=0）。g-*＝走る（24 本・技を 8 回/分 足す）、camp4-*＝居座り（24 本）。結果は docs 10 章
-g-town-easy-old|town|easy|strike|100|24|&strikeWide=0|feed:8
-g-town-easy-wide|town|easy|strike|100|24|&strikeWide=1|feed:8
-g-town-normal-old|town|normal|strike|100|24|&strikeWide=0|feed:8
-g-town-normal-wide|town|normal|strike|100|24|&strikeWide=1|feed:8
-g-town-hard-old|town|hard|strike|100|24|&strikeWide=0|feed:8
-g-town-hard-wide|town|hard|strike|100|24|&strikeWide=1|feed:8
-g-town-extreme-old|town|extreme|strike|100|24|&strikeWide=0|feed:8
-g-town-extreme-wide|town|extreme|strike|100|24|&strikeWide=1|feed:8
-camp4-town-normal|town|normal|strike|100|24||stand:1,parry:.8
-camp4-town-hard|town|hard|strike|100|24||stand:1,parry:.8
-g-temple-easy-old|temple|easy|strike|100|24|&strikeWide=0|feed:8
-g-temple-easy-wide|temple|easy|strike|100|24|&strikeWide=1|feed:8
-g-temple-normal-old|temple|normal|strike|100|24|&strikeWide=0|feed:8
-g-temple-normal-wide|temple|normal|strike|100|24|&strikeWide=1|feed:8
-g-temple-hard-old|temple|hard|strike|100|24|&strikeWide=0|feed:8
-g-temple-hard-wide|temple|hard|strike|100|24|&strikeWide=1|feed:8
-g-temple-extreme-old|temple|extreme|strike|100|24|&strikeWide=0|feed:8
-g-temple-extreme-wide|temple|extreme|strike|100|24|&strikeWide=1|feed:8
-camp4-temple-normal|temple|normal|strike|100|24||stand:1,parry:.8
-camp4-temple-hard|temple|hard|strike|100|24||stand:1,parry:.8
+# 8 回め（12/26）：追手が遣水を跳ぶようにした後（docs/TEMPLE_STREAMS_2026-12-25.md 4 章）。前の行は 7 回めと同じ乱数
+t-easy-100|temple|easy|strike|100|24||
+t-easy-124|temple|easy|strike|124|24||
+t-normal-100|temple|normal|strike|100|24||
+t-normal-124|temple|normal|strike|124|24||
+t-hard-100|temple|hard|strike|100|24||
+t-hard-124|temple|hard|strike|124|24||
+c-auto-dodge|check|auto-dodge|||||
+c-red-cue|check|red-cue|--page=temple.html --tries=48 --part=main||||
+c-dodge-respite|check|dodge-respite|||||
+c-parry|check|parry|||||
+c-camp-rush|check|camp-rush|||||
+c-temple-routes|check|temple-routes|||||
+c-temple-look14|check|temple-look14|||||
