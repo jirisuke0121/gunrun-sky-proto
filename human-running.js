@@ -1,13 +1,13 @@
 // Running style for the existing, baked Unity human. No new model download.
 // Asset-space metres: +Y up, +Z forward, the right hand is on -X.
-import { actionPose, boneMap, solveLimb, landingPose, LANDING_SECONDS } from './human-actions.js?v=20261225-smooth-v4';
-export { LANDING_SECONDS, releaseAccent } from './human-actions.js?v=20261225-smooth-v4';
-import { landingRollPose, rollTuck, rollTurn, LANDING_ROLL } from './landing-roll.js?v=20261225-smooth-v4';
-export { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261225-smooth-v4';
-import { wallRunPose, WALLRUN_SAMPLES } from './human-wallrun.js?v=20261225-smooth-v4';
-import { DODGE_POSES, DODGE_MOVES, dodgePose } from './human-dodge.js?v=20261225-smooth-v4';
-export { wallRunFrame, WALLRUN_STRIDE } from './human-wallrun.js?v=20261225-smooth-v4';
-export { jumpPhase, ledgeAnchor } from './human-actions.js?v=20261225-smooth-v4';
+import { actionPose, boneMap, solveLimb, landingPose, LANDING_SECONDS } from './human-actions.js?v=20261225-smooth-v5';
+export { LANDING_SECONDS, releaseAccent } from './human-actions.js?v=20261225-smooth-v5';
+import { landingRollPose, rollTuck, rollTurn, LANDING_ROLL } from './landing-roll.js?v=20261225-smooth-v5';
+export { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261225-smooth-v5';
+import { wallRunPose, WALLRUN_SAMPLES } from './human-wallrun.js?v=20261225-smooth-v5';
+import { DODGE_POSES, DODGE_MOVES, dodgePose } from './human-dodge.js?v=20261225-smooth-v5';
+export { wallRunFrame, WALLRUN_STRIDE } from './human-wallrun.js?v=20261225-smooth-v5';
+export { jumpPhase, ledgeAnchor } from './human-actions.js?v=20261225-smooth-v5';
 export const RUN_STRIDE = 3.36;
 export const DASH_STRIDE = 3.8;
 export const RUN_SAMPLES = 24;
