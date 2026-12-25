@@ -8,10 +8,12 @@ on:
     inputs:
       before: {description: '比べる前の版（コミット）', default: '0180de51'}
       what: {description: 'compare か probe', default: 'compare'}
+      after: {description: '後の版（コミット。空なら、この枝の中身）', default: ''}
+      scene: {description: 'compare の場面：空（走る）・bite・dash', default: ''}
 permissions:
   contents: read
 concurrency:
-  group: device-fps-${{ github.ref }}
+  group: device-fps-${{ github.ref }}-${{ inputs.scene }}
   cancel-in-progress: true
 jobs:
   measure:
@@ -30,7 +32,7 @@ jobs:
         with: {node-version: '24'}
       - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
       - name: Measure
-        env: {CASES: '${{ matrix.cases }}', PROBE: '${{ matrix.probe }}', MAP: '${{ matrix.map }}', BEFORE_REF: '${{ inputs.before || ''0180de51'' }}', WHAT: '${{ inputs.what || ''compare'' }}', PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}
+        env: {CASES: '${{ matrix.cases }}', PROBE: '${{ matrix.probe }}', MAP: '${{ matrix.map }}', BEFORE_REF: '${{ inputs.before || ''0180de51'' }}', WHAT: '${{ inputs.what || ''compare'' }}', AFTER_REF: '${{ inputs.after }}', SCENE: '${{ inputs.scene }}', PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}
         run: |
           sysctl -n machdep.cpu.brand_string hw.ncpu
-          if [ "$WHAT" = probe ]; then CASES="$PROBE" node tools/device-fps/real-gpu.cjs; else git worktree add ../before "$BEFORE_REF"; BEFORE=../before node tools/device-fps/compare-builds.cjs; fi
+          if [ "$WHAT" = probe ]; then CASES="$PROBE" node tools/device-fps/real-gpu.cjs; else git worktree add ../before "$BEFORE_REF"; if [ -n "$AFTER_REF" ]; then git worktree add ../after "$AFTER_REF"; export AFTER=../after; fi; BEFORE=../before node tools/device-fps/compare-builds.cjs; fi

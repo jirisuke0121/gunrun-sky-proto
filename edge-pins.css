@@ -1,10 +1,12 @@
 /* Direction pins (edge-pins.js). Pink -> red = off-screen pursuer (red only when close). No yellow/orange (marker colours). */
-.edge-pin{position:absolute;left:0;top:0;pointer-events:none;z-index:7;will-change:transform}
+.edge-pin{position:absolute;left:0;top:0;pointer-events:none;z-index:7;will-change:transform,opacity}
 .edge-pin[hidden]{display:none}
-.edge-pin.pursuer{width:30px;height:30px;opacity:var(--o,1)}
+.edge-pin.pursuer{width:54px;height:54px}
 /* Far/mid: a pale pink arrow, small and faint. It grows with the pursuer's distance (--s, --o set in edge-pins.js).
-   Within about 8 m (data-near='1') it turns red and pulses: red means "about to be bitten". */
-.edge-pin.pursuer svg{display:block;width:100%;height:100%;transform:rotate(var(--turn,0deg)) scale(var(--s,1));fill:#ffd0d4;stroke:#7a1624;stroke-width:2.5;stroke-linejoin:round;filter:drop-shadow(0 0 5px #000a)}
+   Within about 8 m (data-near='1') it turns red and pulses: red means "about to be bitten".
+   12/25: drawn once at its largest size (30 px x 1.8); place, turn, size and strength are all on the pin itself (edge-pins.js), so the browser
+   moves the finished picture instead of drawing the arrow and its shadow again every frame. The shadow has no direction, so turning it is the same. */
+.edge-pin.pursuer svg{display:block;width:100%;height:100%;fill:#ffd0d4;stroke:#7a1624;stroke-width:2.5;stroke-linejoin:round;filter:drop-shadow(0 0 9px #000a)}
 .edge-pin.pursuer[data-near='1'] svg{fill:#ff3347;stroke:#fff}
 @media (prefers-reduced-motion:no-preference){.edge-pin.pursuer[data-near='1'] svg{animation:edgePinPulse .5s ease-in-out infinite}}
 @keyframes edgePinPulse{0%,100%{opacity:1}50%{opacity:.55}}

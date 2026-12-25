@@ -66,7 +66,9 @@ if (game && hud) {
   try { new ResizeObserver(() => { sizeDirty = true; }).observe(hud); } catch {}
   addEventListener('resize', () => { sizeDirty = true; });
   const put = (el, key, value, write) => { if (el[key] !== value) { el[key] = value; write(value); } };
-  function place(el, x, y, z, margin, bottomMargin = margin, topMargin = margin) {
+  // Where the pin of a world point goes: { px, py, angle (deg), onScreen }. Computed for every candidate; written only for the pins that are shown.
+  const at = { px: 0, py: 0, angle: 0, onScreen: false };
+  function locate(x, y, z, margin, bottomMargin = margin, topMargin = margin) {
     const f = Se.getWorldDirection(dir), fl = Math.hypot(f.x, f.z) || 1, fx = f.x / fl, fz = f.z / fl;
     const dx = x - Se.position.x, dz = z - Se.position.z;
     const lx = dx * -fz + dz * fx, lz = dx * fx + dz * fz;      // right / ahead in the camera's horizontal frame
@@ -80,11 +82,9 @@ if (game && hud) {
       const hx = w / 2 - margin, hy = (vy > 0 ? h / 2 - bottomMargin : h / 2 - topMargin), t = Math.min(vx ? hx / Math.abs(vx) : Infinity, vy ? hy / Math.abs(vy) : Infinity);
       px = w / 2 + vx * t; py = h / 2 + vy * t; angle = Math.atan2(vy, vx) * 180 / Math.PI + 90;
     }
-    put(el, '_pinAt', `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-50%)`, v => { el.style.transform = v; });
-    put(el, '_pinTurn', angle.toFixed(1) + 'deg', v => el.style.setProperty('--turn', v));
-    el._ang = angle;
-    return onScreen;
+    at.px = px; at.py = py; at.angle = angle; at.onScreen = onScreen; return at;
   }
+  const spot = () => `translate(${at.px.toFixed(1)}px,${at.py.toFixed(1)}px) translate(-50%,-50%)`;
   function playing() { return game.modeRef() === 'play' && !game.z.over && !window.skyPracticeMode && !game.z.mission; }
   // Total rounds left, or Infinity with unlimited reserve.
   const finite = () => U.reserveAmmo < 99;
@@ -107,15 +107,15 @@ if (game && hud) {
     let used = 0;
     for (const { e, d } of near) {
       if (used >= pursuerPins.length) break;
-      const el = pursuerPins[used];
-      const visible = place(el, e.pos.x, e.pos.y + (e.dog ? .5 : 1.1), e.pos.z, 46, 130, 84);
-      if (visible) continue;                                   // on screen: the zombie itself is the marker
+      if (locate(e.pos.x, e.pos.y + (e.dog ? .5 : 1.1), e.pos.z, 46, 130, 84).onScreen) continue;   // on screen: the zombie itself is the marker
       let same = false;                                        // nearly the same direction as a nearer pin: that pin already says it
-      for (let i = 0; i < used; i++) if (angGap(el._ang, pursuerPins[i]._ang) < MERGE_DEG) { same = true; break; }
+      for (let i = 0; i < used; i++) if (angGap(at.angle, pursuerPins[i]._ang) < MERGE_DEG) { same = true; break; }
       if (same) continue;
-      const t = Math.min(1, Math.max(0, (FAR - d) / (FAR - NEAR_ON)));
-      put(el, '_pinS', step(S_MIN + (S_MAX - S_MIN) * t, .05), v => el.style.setProperty('--s', v));
-      put(el, '_pinO', step(O_MIN + (1 - O_MIN) * t, .05), v => el.style.setProperty('--o', v));
+      const el = pursuerPins[used], t = Math.min(1, Math.max(0, (FAR - d) / (FAR - NEAR_ON)));
+      el._ang = at.angle; el._pinS = step(S_MIN + (S_MAX - S_MIN) * t, .05);
+      // place, turn and size in one transform on the pin's own layer (12/25): the finished arrow is moved, not drawn again (edge-pins.css)
+      put(el, '_pinAt', `${spot()} rotate(${at.angle.toFixed(1)}deg) scale(${(el._pinS / S_MAX).toFixed(3)})`, v => { el.style.transform = v; });
+      put(el, '_pinO', step(O_MIN + (1 - O_MIN) * t, .05), v => { el.style.opacity = v; });
       const close = el._close ? d < NEAR_OFF : d < NEAR_ON;     // a little hysteresis so it does not flicker around 8 m
       if (el._close !== close) { el._close = close; el.dataset.near = close ? '1' : '0'; }
       if (el.hidden) el.hidden = false;
@@ -140,8 +140,9 @@ if (game && hud) {
     if (dry && pinMode) {
       const crate = nearestCrate();
       if (crate) {
-        const onScreen = place(ammoPin, crate.x, crate.y + 1.7, crate.z, 56, 140, 92);
-        const flag = onScreen ? '1' : '0';
+        const flag = locate(crate.x, crate.y + 1.7, crate.z, 56, 140, 92).onScreen ? '1' : '0';
+        put(ammoPin, '_pinAt', spot(), v => { ammoPin.style.transform = v; });
+        put(ammoPin, '_pinTurn', at.angle.toFixed(0) + 'deg', v => ammoPin.style.setProperty('--turn', v));   // only the arrow around the badge turns
         if (ammoPin.dataset.on !== flag) ammoPin.dataset.on = flag;
         if (ammoPin.hidden) ammoPin.hidden = false;
         pinShown = true;

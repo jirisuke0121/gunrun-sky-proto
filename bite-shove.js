@@ -269,6 +269,7 @@
     cueRing.rotation.x = Math.PI / 2; cueRing.visible = false;
     game.ue.add(cueRing);
 
+    const veil = window.skyVeil || ((el, v) => { el.style.opacity = String(v); });   // screen-veil.js
     const edge = document.createElement('div');
     edge.id = 'invulnEdge';
     edge.style.cssText = 'position:absolute;inset:0;z-index:6;pointer-events:none;opacity:0;' +
@@ -470,7 +471,7 @@
         cueMaterial.opacity = .35 + .35 * (.5 + .5 * Math.sin(now * 14));
       }
       const bodyHidden = document.body.dataset.skyHumanView !== 'third';
-      edge.style.opacity = cueOn && bodyHidden ? String(blinkVisible ? .9 : .25) : '0';
+      veil(edge, cueOn && bodyHidden ? (blinkVisible ? .9 : .25) : 0, .05);
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -507,7 +508,7 @@
       camera.updateMatrixWorld();
     }
 
-    function reset() { if (bite?.zombie) { bite.zombie.biteHold = false; upright(bite.zombie); } releaseCrowd(); clearBlood(); bite = null; anim = null; ringAge = 9; shoveRing.visible = false; cueRing.visible = false; edge.style.opacity = '0'; }
+    function reset() { if (bite?.zombie) { bite.zombie.biteHold = false; upright(bite.zombie); } releaseCrowd(); clearBlood(); bite = null; anim = null; ringAge = 9; shoveRing.visible = false; cueRing.visible = false; veil(edge, 0); }
 
     // True from the bite until the shove, on the ground only.
     const locked = () => !!anim && anim.lock && !!bite && !bite.shoved && playing();

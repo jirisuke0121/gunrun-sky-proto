@@ -159,10 +159,19 @@ const land = page => page.evaluate(() => { const g = __game, r = g.debug.rendere
         out.decoyCool = skyDecoy.cooldown;
         // 武器箱：近くに落ちる（道のりの倍率 0.8 × 0.7）、拾うと予備が 1 マガジン多い
         skyWeaponDrops.spawnNow(); out.drop = skyWeaponDrops.lastDrop();
-        for (let i = 0; i < 60 * 8 && !skyWeaponDrops.crates().length; i++) g.frameOnce(1 / 60);
-        const crate = skyWeaponDrops.crates().find(c => c.weapon !== 'SR'); out.crate = crate?.weapon || null;
-        if (crate) { const wp = s.WP; s.c.pos.set(crate.x, crate.y, crate.z); s.c.vel.set(0, 0, 0); for (let i = 0; i < 30; i++) g.frameOnce(1 / 60);
-          const p = wp[s.U.weapon | 0]; out.got = { weapon: s.U.weapon | 0, ammo: s.Et.ammo, reserve: s.Et.reserve, mag: p.mag, res: p.res }; }
+        // 拾えない箱がある（消える直前・はしごの上など）ので、拾えるまで次の箱へ。12/25：1 つだけ試していて、20 回に 2〜3 回落ちていた
+        const tried = new Set();
+        for (let round = 0; round < 4 && !out.got; round++) {
+          for (let i = 0; i < 60 * 8 && !skyWeaponDrops.crates().some(c => c.weapon !== 'SR' && !tried.has(c.x + ',' + c.z)); i++) g.frameOnce(1 / 60);
+          for (const crate of skyWeaponDrops.crates().filter(c => c.weapon !== 'SR' && !tried.has(c.x + ',' + c.z))) {
+            tried.add(crate.x + ',' + crate.z); out.crate = crate.weapon; const had = g.stats.weaponPickups || 0;
+            s.c.state = 'normal'; s.c.pos.set(crate.x, crate.y, crate.z); s.c.vel.set(0, 0, 0); for (let i = 0; i < 30; i++) g.frameOnce(1 / 60);
+            if ((g.stats.weaponPickups || 0) <= had) continue;
+            const p = s.WP[s.U.weapon | 0]; out.got = { weapon: s.U.weapon | 0, ammo: s.Et.ammo, reserve: s.Et.reserve, mag: p.mag, res: p.res }; break;
+          }
+          if (!out.got) skyWeaponDrops.spawnNow();
+        }
+        out.tried = tried.size;
         return out;
       });
       assert.deepEqual([more.life, more.dots], [6, '●●●●●●'], JSON.stringify(more));

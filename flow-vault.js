@@ -228,29 +228,37 @@ if (typeof window !== 'undefined') (() => {
     const c = I.c; if (!c.onGround || c.state !== 'normal' || c.h < 1.5) return { why: 'state' };
     if (!peek && window.skyFlow?.autoPress) { const q = lookGap(true); pending = q.why ? null : { p: q, t: I.z.t }; return { why: 'auto' }; }   // 自動ジャンプの押しは、ふつうのジャンプ（本人「自動ジャンプだとただのジャンプ」）
     if (window.skyBite?.locked || window.skyAutoDodge?.active || window.skySwing?.active || window.skyRopeSwing?.active?.() || window.skyLedgeHang?.active?.()) return { why: 'busy' };
-    const b = heading(); return b ? aim({ x: c.pos.x, y: c.pos.y, z: c.pos.z }, dir ? { v: b.v, x: dir.x, z: dir.z } : b) : { why: 'slow' };
+    const b = heading(); return b ? aim({ x: c.pos.x, y: c.pos.y, z: c.pos.z }, dir ? { v: b.v, x: dir.x, z: dir.z } : b, 0, !!dir) : { why: bent ? 'turn' : 'slow' };
   }
-  // 決め技の向きと速さ：直近 keep 秒のいちばん速かった時
+  // 決め技の向きと速さ：直近 keep 秒のいちばん速かった時。ただし、今倒している向き（キー・スティック）から 35° より外れた時は使わない（12/25、設計書 23 章）
+  //   ＝曲がりながら押したとき、曲がる前の向きへ飛ばさない。曲がった後の向きでまだ速さが足りなければ出さない（ふつうのジャンプ。宙で曲がれる）。
+  let bent = false;   // 直前の heading() で、向きが合わずに捨てた「速かった時」があったか
   function heading() {
-    const c = I.c, now = Math.hypot(c.vel.x, c.vel.z); let best = now > .5 ? { v: now, x: c.vel.x / now, z: c.vel.z / now } : null;
-    for (const h of hist) if (!best || h.v > best.v + .05) best = h;
+    const c = I.c, now = Math.hypot(c.vel.x, c.vel.z), w = wish(), toward = q => !w || q.x * w.x + q.z * w.z >= OFF, cur = now > .5 ? { v: now, x: c.vel.x / now, z: c.vel.z / now } : null; let best = cur && toward(cur) ? cur : null; bent = !!cur && !best;
+    for (const h of hist) if (!best || h.v > best.v + .05) { if (toward(h)) best = h; else bent = true; }
     return best && best.v >= LEAP.minSpeed && now >= 1 ? best : null;
   }
   // from から b の向きで出る技。まっすぐ先に着く床が無いときは、いちばん小さい曲げ（10° → 20°）で着く床を探す（12/24 夜 2、設計書 21 章。実プレイの押し 168 回で、出る押しは 34 → 50 回）。
   //   曲げても、まっすぐの先に仕掛け（鉄棒・綱・壁走り・窓…）があれば出さない＝狙った物を横取りしない。lag：from が今の体より何 m 先か（early）
-  const TURNS = [10, -10, 20, -20].map(a => [a, Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)]), TURN_WHY = new Set(['void', 'skew', 'ledge', 'blocked', 'offline']);
-  function aim(from, b, lag = 0) {
-    const L = { minSpeed: LEAP.minSpeed, lead: LEAP.lead.dive, body: LEAP.body, boost: LEAP.boost, cap: LEAP.cap, run: I.U.sprintSpeed || 6, jumpVel: I.U.jumpVel || 7.2 }, d = { x: b.x, z: b.z };
-    const p = planGap(world, from, d, b.v, L); if (!p.why) { p.lag = lag; const why = gimmick(p) || chaser(p); return why ? { why } : p; }
+  //   倒している向きが走っている向きと違うとき（曲がっている途中）は、倒している方へ 20° まで寄せた向きを「まっすぐ」として先に見る（12/25、設計書 23 章）。fixed：b の向きのまま（走るだけの跳び）
+  const BENDS = [0, 10, -10, 20, -20], BEND = 20, TURN_WHY = new Set(['void', 'skew', 'ledge', 'blocked', 'offline']);
+  function aim(from, b, lag = 0, fixed = false) {
+    const L = { minSpeed: LEAP.minSpeed, lead: LEAP.lead.dive, body: LEAP.body, boost: LEAP.boost, cap: LEAP.cap, run: I.U.sprintSpeed || 6, jumpVel: I.U.jumpVel || 7.2 }, R = Math.PI / 180;
+    const turn = a => { const co = Math.cos(a * R), si = Math.sin(a * R); return { x: b.x * co - b.z * si, z: b.z * co + b.x * si }; };
+    const w = fixed ? null : wish(), off = w ? Math.atan2(b.x * w.z - b.z * w.x, b.x * w.x + b.z * w.z) / R : 0;   // off：走っている向きから、倒している向きまで（度）
+    const first = !TURN || Math.abs(off) < 3 ? 0 : clamp(off, -BEND, BEND), d = first ? turn(first) : { x: b.x, z: b.z };
+    const p = planGap(world, from, d, b.v, L); if (!p.why) { p.lag = lag; if (first) p.turn = first; const why = gimmick(p) || chaser(p); return why ? { why } : p; }
     if (!TURN || !TURN_WHY.has(p.why)) return p;
-    for (const [a, co, si] of TURNS) {
-      const q = planGap(world, from, { x: d.x * co - d.z * si, z: d.z * co + d.x * si }, b.v, L); if (q.why) continue; q.lag = lag;
-      const why = gimmick({ ...q, d }) || gimmick(q) || chaser(q); if (why) return { why }; q.turn = a; return q;
+    for (const a of first ? BENDS.filter(a => Math.abs(a - off) <= 35 && Math.abs(a - first) > 2).sort((m, n) => Math.abs(m - off) - Math.abs(n - off)) : BENDS.slice(1)) {
+      const q = planGap(world, from, turn(a), b.v, L); if (q.why) continue; q.lag = lag;
+      const why = gimmick({ ...q, d }) || gimmick(q) || chaser(q); if (why) return { why }; q.turn = a || 1; return q;
     }
     return p;
   }
   // 少し早い押し（12/24 夜 2、設計書 21 章）：縁まで EARLY 秒以内で、もう少し先まで走れば技が出るなら、押しを覚えておき、出る所へ来たコマで出す。それまでは走り続ける（待つのは最長 HOLD 秒）。
   const Q = new URLSearchParams(location.search), TURN = Q.get('gapTurn') !== '0', EARLY = Q.get('gapEarly') === '0' ? 0 : .62, HOLD = .3; let held = null, noHold = 0;
+  // 今倒している向き（長さ 1。放していれば null）：スマホは親指の向き、キーは体の向きから。`?gapWish=0` で前（向きを見ない）
+  const WISH = Q.get('gapWish') !== '0', OFF = Math.cos(35 * Math.PI / 180), wish = () => WISH && (window.skyFollowCamera?.wish || window.skyAutoDodge?.wishNow) || null;
   function early() {
     if (!EARLY || !window.SKY_VAULT?.gap) return null; const c = I.c, b = heading(); if (!b || !c.onGround || c.state !== 'normal' || c.h < 1.5) return null;
     let edge = null; const y0 = c.pos.y, reach = EARLY * b.v;
@@ -280,6 +288,7 @@ if (typeof window !== 'undefined') (() => {
     }
     const sp = dist / T; if (dist < .6 || sp < 2.5) return false;
     if (d.x * P.d.x + d.z * P.d.z < .92) return false;
+    { const w = wish(); if (w && P.d.x * w.x + P.d.z * w.z < OFF) return false; }   // 跳んでから別の向きへ倒した：その向きへは決め技にしない
     const kind = P.kind === 'tuck' || P.kind === 'stride' ? (T >= GAP.tuck.minT && P.depthL - (dist - near + .4) >= GAP_LOOK.tuckRoom ? 'tuck' : 'stride') : P.kind;
     const p = gapPlan({ kind, from: { x: c.pos.x, y: c.pos.y, z: c.pos.z }, d, land: dist, y1, out: sp, v: P.v, edge: 0, far: Math.max(0, near - .4) });
     for (let i = 1, n = Math.ceil(p.T * 36); i < n; i++) { const b = gapBody(p, i / n); if (!world.free(c.pos.x + d.x * b.s, b.y + .04, c.pos.z + d.z * b.s, .26, 1.5)) return false; }
@@ -364,7 +373,7 @@ if (typeof window !== 'undefined') (() => {
         if (!q.why) { held = null; counts.gap[q.kind] = (counts.gap[q.kind] || 0) + 1; counts.early++; if (q.turn) counts.turned++; begin(q); return step(dt); }
         if (!c.onGround && late()) return step(dt);   // 走るだけの跳び・自動ジャンプが先に跳んでいたら、その跳びを決め技にする
         if (window.skyFlow?.autoPress) { held = null; noHold = t + .25; }   // 自動ジャンプが先に跳ぶ
-        else if (!c.onGround || q.why === 'cue' || q.why === 'front' || t - held.t >= HOLD + .02 || Math.hypot(c.vel.x, c.vel.z) < 3) { held = null; noHold = t + .25; c.jumpBuf = I.U.jumpBuffer || .15; }
+        else if (!c.onGround || q.why === 'cue' || q.why === 'front' || q.why === 'turn' || t - held.t >= HOLD + .02 || Math.hypot(c.vel.x, c.vel.z) < 3) { held = null; noHold = t + .25; c.jumpBuf = I.U.jumpBuffer || .15; }
         else c.jumpBuf = 0;
       }
     }

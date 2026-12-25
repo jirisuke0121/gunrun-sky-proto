@@ -3,26 +3,28 @@
 /* 12/22: each edge is half an ellipse that fades out at both ends too. The straight gradients stopped dead at 12 / 18 % of the
    side, which read as a red rectangle pasted on the screen. */
 #threatEdge{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
-#threatEdge i{--c:#b3243a;--w:22px;position:absolute;opacity:0;will-change:opacity;transition:width .15s,height .15s}
-#threatEdge i[data-tier='far']{--c:#8f1d30;--w:10px}
-#threatEdge i[data-tier='2']{--c:#d92a42;--w:34px}
-#threatEdge i[data-tier='3']{--c:#f0263c;--w:46px}
-#threatEdge i[data-side=l]{left:0;top:5%;bottom:5%;width:var(--w);transform-origin:left;background:radial-gradient(ellipse 100% 50% at 0 50%,var(--c),58%,transparent)}
-#threatEdge i[data-side=r]{right:0;top:5%;bottom:5%;width:var(--w);transform-origin:right;background:radial-gradient(ellipse 100% 50% at 100% 50%,var(--c),58%,transparent)}
-#threatEdge i[data-side=t]{left:9%;right:9%;top:0;height:var(--w);transform-origin:top;background:radial-gradient(ellipse 50% 100% at 50% 0,var(--c),58%,transparent)}
-#threatEdge i[data-side=b]{left:9%;right:9%;bottom:0;height:var(--w);transform-origin:bottom;background:radial-gradient(ellipse 50% 100% at 50% 100%,var(--c),58%,transparent)}
+/* 12/25: each edge is drawn once, 72 px deep, and squeezed to its depth (--w; --k = --w / 72). Changing the width itself laid the page out and drew the
+   edge again on every frame of the 0.15 s change. */
+#threatEdge i{--c:#b3243a;--w:22px;--k:.306;position:absolute;opacity:0;will-change:opacity;transition:transform .15s}
+#threatEdge i[data-tier='far']{--c:#8f1d30;--w:10px;--k:.139}
+#threatEdge i[data-tier='2']{--c:#d92a42;--w:34px;--k:.472}
+#threatEdge i[data-tier='3']{--c:#f0263c;--w:46px;--k:.639}
+#threatEdge i[data-side=l]{left:0;top:5%;bottom:5%;width:72px;transform:scaleX(var(--k));transform-origin:left;background:radial-gradient(ellipse 100% 50% at 0 50%,var(--c),58%,transparent)}
+#threatEdge i[data-side=r]{right:0;top:5%;bottom:5%;width:72px;transform:scaleX(var(--k));transform-origin:right;background:radial-gradient(ellipse 100% 50% at 100% 50%,var(--c),58%,transparent)}
+#threatEdge i[data-side=t]{left:9%;right:9%;top:0;height:72px;transform:scaleY(var(--k));transform-origin:top;background:radial-gradient(ellipse 50% 100% at 50% 0,var(--c),58%,transparent)}
+#threatEdge i[data-side=b]{left:9%;right:9%;bottom:0;height:72px;transform:scaleY(var(--k));transform-origin:bottom;background:radial-gradient(ellipse 50% 100% at 50% 100%,var(--c),58%,transparent)}
 .has-pause:not(#_) body #threatEdge,.has-over:not(#_) body #threatEdge{display:none}
 /* 12/22: the blood blotches of a bite (bite-shove.js, 3 s) lie above everything: not over the pause menu or the result card. */
 .has-pause:not(#_) body #bloodSplat,.has-over:not(#_) body #bloodSplat{visibility:hidden}
-@keyframes threatPulseX{0%,100%{transform:scaleX(1)}50%{transform:scaleX(1.35)}}
-@keyframes threatPulseY{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.35)}}
+@keyframes threatPulseX{0%,100%{transform:scaleX(var(--k))}50%{transform:scaleX(calc(var(--k)*1.35))}}
+@keyframes threatPulseY{0%,100%{transform:scaleY(var(--k))}50%{transform:scaleY(calc(var(--k)*1.35))}}
 @media (prefers-reduced-motion:no-preference){
 #threatEdge i[data-tier='3'][data-side=l],#threatEdge i[data-tier='3'][data-side=r]{animation:threatPulseX .6s ease-in-out infinite}
 #threatEdge i[data-tier='3'][data-side=b],#threatEdge i[data-tier='3'][data-side=t]{animation:threatPulseY .6s ease-in-out infinite}
 }
 /* 一人称視点（おまけ）：背後がまったく見えないので、背後と左右の光を太く、下の光を横に広くする（2026-11-22） */
-body[data-sky-human-view=first] #threatEdge i{--w:34px}
-body[data-sky-human-view=first] #threatEdge i[data-tier='far']{--w:16px}
-body[data-sky-human-view=first] #threatEdge i[data-tier='2']{--w:52px}
-body[data-sky-human-view=first] #threatEdge i[data-tier='3']{--w:72px}
+body[data-sky-human-view=first] #threatEdge i{--w:34px;--k:.472}
+body[data-sky-human-view=first] #threatEdge i[data-tier='far']{--w:16px;--k:.222}
+body[data-sky-human-view=first] #threatEdge i[data-tier='2']{--w:52px;--k:.722}
+body[data-sky-human-view=first] #threatEdge i[data-tier='3']{--w:72px;--k:1}
 body[data-sky-human-view=first] #threatEdge i[data-side=b]{left:3%;right:3%}

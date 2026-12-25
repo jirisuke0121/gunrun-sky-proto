@@ -43,8 +43,8 @@ export function createDecoy(game, runtime) {
   const pulse = document.createElement('div'); pulse.id = 'decoyPulse'; pulse.setAttribute('aria-hidden', 'true');
   // 12/24 (docs/DEVICE_FPS_2026-12-24.md): the pulse mixes with the picture (mix-blend-mode). While such a layer is in the page, even at
   // opacity 0, the browser draws the whole screen into a second buffer on every frame and copies it back. So it is only there while it shows.
-  let pulseNow = -1;
-  const showPulse = v => { if (v === pulseNow) return; pulseNow = v; pulse.style.opacity = String(v); pulse.style.display = v > 0 ? '' : 'none'; };
+  const veil = globalThis.skyVeil || ((el, v) => { el.style.opacity = String(v); el.style.display = v > 0 ? '' : 'none'; });   // screen-veil.js
+  const showPulse = v => veil(pulse, v);
   showPulse(0);
   document.getElementById('hud').append(banner); document.getElementById('app').append(pulse);
   root.visible = false;

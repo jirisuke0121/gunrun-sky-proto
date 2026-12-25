@@ -79,8 +79,9 @@ export function createDash(sky, game) {
   });
   const burst = new Mesh(ringGeometry, cyan.clone()); burst.visible = false; root.add(burst); burst.rotation.x = Math.PI / 2;
   const style = document.createElement('style');
-  style.textContent = '#dashSpeedFx{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;background:repeating-conic-gradient(from 3deg at 50% 48%,#b5fbff88 0deg .35deg,transparent .35deg 19deg);-webkit-mask:radial-gradient(ellipse at 50% 48%,transparent 37%,#000 93%);mask:radial-gradient(ellipse at 50% 48%,transparent 37%,#000 93%)}#dashPickupFlash{position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(ellipse at center,transparent 25%,#a2f9ff);opacity:0}#dashStatus{position:static;margin-top:2px;padding:0;border:0;background:none;color:#cfc6aa;font:700 12px/1.4 system-ui;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}#dashStatus[data-boosted=true]{color:#a8ffca}#dashStatus[hidden]{display:none}html.touch #hud:has(#dashStatus:not([hidden])) #weaponSupplyStatus{top:calc(var(--touch-top) + 78px)}';
+  style.textContent = '#dashSpeedFx{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;background:repeating-conic-gradient(from 3deg at 50% 48%,#b5fbff88 0deg .35deg,transparent .35deg 19deg);-webkit-mask:radial-gradient(ellipse at 50% 48%,transparent 37%,#000 93%);mask:radial-gradient(ellipse at 50% 48%,transparent 37%,#000 93%)}#dashPickupFlash{position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(ellipse at center,transparent 25%,#a2f9ff);opacity:0}#dashStatus{position:static;margin-top:2px;padding:0;border:0;background:none;color:#cfc6aa;font:700 12px/1.4 system-ui;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}#dashStatus[data-boosted=true]{color:#a8ffca}#dashStatus[hidden]{display:none}html.touch.has-hud-dash:not(#_) #hud #weaponSupplyStatus{top:calc(var(--touch-top) + 78px)}';
   document.head.appendChild(style);
+  const veil = globalThis.skyVeil || ((el, v) => { el.style.opacity = String(v); });   // screen-veil.js
   const lines = document.createElement('div'); lines.id = 'dashSpeedFx'; document.body.appendChild(lines);
   const flash = document.createElement('div'); flash.id = 'dashPickupFlash'; document.body.appendChild(flash);
   const status = document.createElement('div'); status.id = 'dashStatus'; status.hidden = true;
@@ -106,7 +107,7 @@ export function createDash(sky, game) {
   function reset(round = false) {
     remaining = age = pulse = boost = aimTime = 0; previousFactor = 1; previous = null; trail.length = 0;
     streak.visible = burst.visible = false; echoes.forEach(m => { m.visible = false; });
-    lines.style.opacity = flash.style.opacity = '0'; status.hidden = true;
+    veil(lines, 0); veil(flash, 0); status.hidden = true;
     if (round) { items.forEach(i => { i.cooldown = 0; }); game.stats.dashPickups = 0; }
   }
   function placePickups(position, yaw) {
@@ -150,7 +151,7 @@ export function createDash(sky, game) {
     const playing = sky.modeRef() === 'play' && !z.over;
     root.visible = sky.modeRef() === 'play' && !z.mission && !z.over;
     if (!playing) {
-      lines.style.opacity = flash.style.opacity = '0'; status.hidden = true;
+      veil(lines, 0); veil(flash, 0); status.hidden = true;
       if (sky.modeRef() !== 'pause') { reset(); run = 0; }
       return;
     }
@@ -177,10 +178,9 @@ export function createDash(sky, game) {
     const trailOn = Math.max(boost, reduced || worldWind ? 0 : (window.skyWind ? .25 : .55) * run) * moving; // 走るだけのときの帯は、世界側の風（wind-fx.js）があるので控えめ
     // 12/04: every DOM write below happens only when the value changes; the same value written each frame still made the
     // browser re-check the HUD's styles each frame (docs/TEMPLE_PERF_2026-12-04.md). What is shown is the same.
-    const linesOpacity = String((reduced ? .16 : .38) * run * (worldWind ? boost : .62 + .38 * boost));
-    if (lines.style.opacity !== linesOpacity) lines.style.opacity = linesOpacity; // 走りの縞は DASH 中だけ（12/05。run-feel の検査で確かめる）。空中の縞は wind-fx 側で消す
-    const flashOpacity = String(reduced ? 0 : .13 * pulse / .42);
-    if (flash.style.opacity !== flashOpacity) flash.style.opacity = flashOpacity;
+    // 12/25: the strength only ever approaches 0, so after a DASH an invisible value was still written every frame (the whole HUD drawn again for about 9 s).
+    veil(lines, (reduced ? .16 : .38) * run * (worldWind ? boost : .62 + .38 * boost), .01); // 走りの縞は DASH 中だけ（12/05。run-feel の検査で確かめる）。空中の縞は wind-fx 側で消す
+    veil(flash, reduced ? 0 : .13 * pulse / .42, .005);
     if (window.skyPracticeMode) {
       const practiceSpeed = document.getElementById('practiceSpeed');
       if (practiceSpeed && status.parentElement !== practiceSpeed.parentElement) practiceSpeed.after(status);
