@@ -86,7 +86,7 @@ if (require.main === module) (async () => {
       await context.addInitScript({ path: root + '/tools/loop-bot/virtual-clock.js' }); await quiet(context);
       await context.route(u => LOOKS.test(u.pathname), r => { const name = new URL(r.request().url()).pathname; r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: fs.readFileSync(path.join(root, name), 'utf8').replace(/\bMath\.random\b/g, 'window.__vrand') }); });
       const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(240000);
-      await page.goto(server.url + `${file}?challengeDebug=1&paraglider=0&random_start=1&skills=0&manualFire=1${mode === 'strike' ? '' : '&strike=0'}${extra}`);
+      await page.goto(server.url + `${file}?challengeDebug=1&paraglider=0&random_start=1&skills=0&climb=0&manualFire=1${mode === 'strike' ? '' : '&strike=0'}${extra}`);
       await page.waitForFunction(() => window.__game && window.skySwing && window.skyZombieClimb && window.skyParry && window.skyStartReadiness?.ready); await page.waitForLoadState('networkidle'); await page.waitForTimeout(500);
       await page.evaluate(d => { for (const el of document.querySelectorAll('details')) el.open = true; const s = document.getElementById('challengeDifficulty'); if (s) { s.value = d; s.dispatchEvent(new Event('change', { bubbles: true })); } if (skyChallenge.id !== d) document.querySelector(`[data-difficulty=${d}]`)?.click(); }, level);
       const id = await page.evaluate(() => { document.getElementById('bStart').click(); return skyChallenge.id; }); if (id !== level) throw Error('level is ' + id);

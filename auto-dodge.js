@@ -1376,7 +1376,7 @@ if (typeof window !== 'undefined') {
       c.coyote = 0; c.jumpBuf = 0; if (!flight.ground) { c.onGround = false; c.airT = 0; }
       enterPhase(g, 0);
     }
-    if (lead) { flight.phases[1].play = { duration: move.firstLeg, face: { x: move.x - player.x, z: move.z - player.z } }; flight.legStart = now + lead; flight.legLength = move.firstLeg; }
+    if (lead) { flight.phases[1].play = { duration: move.firstLeg, face: { x: move.x - player.x, z: move.z - player.z }, to: { x: move.x, y: move.y, z: move.z } }; flight.legStart = now + lead; flight.legLength = move.firstLeg; }
     else if (!move.slide) {
       // 体を技の向きへ（カメラ・進む向きは動かさない）：壁キックは壁、蹴りは相手、ほかは動く向き。
       // 動きを減らす設定では回転なしの横っ跳び（O12）。足がかりの連続は、頭を蹴るたびに次の動き（enterPhase の move）。
@@ -1465,7 +1465,10 @@ if (typeof window !== 'undefined') {
     if (ph.landY !== undefined) vy = (ph.landY - c.pos.y + AUTO_DODGE.gravity * ph.T * ph.T / 2) / ph.T;
     c.vel.set(ph.vx, vy, ph.vz);
     if (!(ph.spin && flight.ground)) c.onGround = false;
-    if (ph.play) window.skyZombieVault?.playMove?.(reduced ? 'hop' : 'stomp', ph.play.duration, facingOf(c, ph.play.face), 0);   // 回し蹴りの後の跳び：前宙で行き先へ
+    if (ph.play) {   // 回し蹴りの後の跳び：前宙で行き先へ。カメラはかわしの見せ方（後ろの壁に詰まったら上から）、スローは無し
+      window.skyZombieVault?.playMove?.(reduced ? 'hop' : 'stomp', ph.play.duration, facingOf(c, ph.play.face), 0);
+      show()?.start?.({ kind: 'kick', attacker: flight.attacker, total: ph.play.duration, heads: [], from: { x: c.pos.x, y: c.pos.y, z: c.pos.z }, to: ph.play.to, quiet: true });
+    }
     const t = g.z?.t ?? ce(), rest = Math.max(0, flight.total - (ce() - flight.start));
     flight.nextHead = ph.onto || null;
     if (ph.kick) {
@@ -1635,7 +1638,7 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
   }
   if (enabled) window.addEventListener('load', () => requestAnimationFrame(loop));
   // 見せ方（カメラ・相手の反応・手応え）と、噛まれにいく入口（?dodgeDemo=1）。
-  if (enabled) import('./dodge-show.js?v=20261225-big-v7').catch(e => console.warn('dodge-show', e));
+  if (enabled) import('./dodge-show.js?v=20261226-dodge-kick').catch(e => console.warn('dodge-show', e));
   if (demo) import('./dodge-demo.js?v=20261210-redcue-v1').catch(e => console.warn('dodge-demo', e));
 
   // プレイ記録へ（O10）：diagnostics.perf.autoDodge（gpu-caps.js と同じ道。記録を送る人だけ・?perf=0 で止まる）。

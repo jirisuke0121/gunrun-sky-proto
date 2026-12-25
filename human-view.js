@@ -1060,7 +1060,9 @@ function update(dt, preparingShot = false) {
   right.set(1, 0, 0).applyQuaternion(camera.quaternion);
   const chase = window.skyFixedCamera?.active ? window.skyFixedCamera.chase : window.skyDash?.camera || { distance: 3.6, shoulder: .62, height: .18 };
   // 自動のかわしの見せ方（12/06 夜、dodge-show.js）：かわしの間だけ、引いて上げ、注目点を相手との間へ。向き（yaw）は変えない。
-  const show = window.skyFixedCamera?.active ? null : window.skyDodgeShow?.camera?.(forward, dt) || window.skyStrike?.camera?.();   // 12/26 当たる蹴りの見せ方（strike.js）
+  // 12/26 回し蹴り（strike.js）の見せ方も同じ形。蹴りから跳びへ移る間は 2 つを足す（どちらも 0 から・0 へなめらかに動くので、跳ばない）。
+  const dodgeCam = window.skyFixedCamera?.active ? null : window.skyDodgeShow?.camera?.(forward, dt), kickCam = window.skyFixedCamera?.active ? null : window.skyStrike?.camera?.();
+  const show = dodgeCam && kickCam ? { k: Math.max(dodgeCam.k, kickCam.k), shift: { x: dodgeCam.shift.x + kickCam.shift.x, y: 0, z: dodgeCam.shift.z + kickCam.shift.z }, distance: dodgeCam.distance + kickCam.distance, height: dodgeCam.height + kickCam.height, closeMin: Math.min(dodgeCam.closeMin, kickCam.closeMin), orbit: (dodgeCam.orbit || 0) + kickCam.orbit } : dodgeCam || kickCam;
   if (show) pivot.add(show.shift); else if (glow) pivot.y += glow.y;   // 乗り越えの技：着いた時に少し沈み、ゆっくり戻る
   // 大きいスローの間の回り込み（12/07 夜、dodge-show.js）：人を中心に、このコマの描画だけカメラを回す（技の間だけ。着地までに 0 に戻る）。
   if (show?.orbit) { camera.rotateOnWorldAxis(ORBIT_AXIS, show.orbit); forward.set(0, 0, -1).applyQuaternion(camera.quaternion); right.set(1, 0, 0).applyQuaternion(camera.quaternion); }
