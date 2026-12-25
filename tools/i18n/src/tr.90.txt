@@ -1,0 +1,7 @@
+1353 Silahsız tekme
+1354 Silahın yokken ateş düğmesi tekme atar
+1355 Arkandaki takipçiye de ulaşır, sıradakileri de devirir
+1356 Hareketler ve kaçışlar yeni tekme kazandırır
+1357 Tekme
+1358 Silahsızken tekme. Silah alınca ateş
+1359 Sol tık. Silahsızken tekme

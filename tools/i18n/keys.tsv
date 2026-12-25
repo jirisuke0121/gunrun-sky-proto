@@ -1351,6 +1351,13 @@
 1350	次の夜：雲の城へ（ハード）	Next night: the cloud castle (Hard)
 1351	生き残った時間に30秒ごとに450点（秒数に応じて計算。途中で終わった場合も端数は加算）、有効ダメージ1につき2点、撃破1体につき30点。各得点にイージー×1.0・ノーマル×1.1・ハード×1.2の難易度倍率がかかります。敵との距離や人数、移動・静止に関係なく生存点が加算されます。制限時間は2分。銃を撃たずに完走すると（素手で倒すのはよい）「パルクールクリア」として合計が1.3倍になります。同じ難易度で完走した場合は、ダメージ・撃破による得点で差がつきます。全難易度でスコアを競います。	Earn 450 points every 30 seconds survived (prorated by elapsed time; any partial interval is added when the run ends), 2 per unit of effective damage and 30 per kill. Each component receives the difficulty multiplier: Easy ×1.0, Normal ×1.1 or Hard ×1.2. Survival points grow regardless of enemy distance, count or whether you move. Rounds last two minutes. Finishing without firing the gun (bare-handed kills are fine) is a "Parkour clear" and multiplies the total by 1.3. Finishers on the same difficulty are separated by damage and kill points. All difficulties compete on score.
 1352	素手や弾切れのときの射撃は回し蹴り：前の追手を2体まで蹴り飛ばす。回数は決め技・乗り越え・かわしでたまり、0のときはナイフ	When unarmed or out of ammo, Fire does a roundhouse kick: it launches up to 2 pursuers in front of you. Charges build from trick jumps, vaults and dodges; at 0 it is the knife.
+1353	素手の一撃	Bare-hand kick
+1354	銃が無いときは、射撃ボタンが蹴りになる	With no gun, the fire button kicks
+1355	後ろの追手にも当たり、後ろの列も倒れる	It reaches chasers behind you and topples those in line
+1356	決め技やかわしで、蹴れる回数がたまる	Tricks and dodges earn more kicks
+1357	蹴り	Kick
+1358	銃が無い間は蹴り。銃を拾ったら撃つ	Kicks with no gun. Shoots once you pick one up
+1359	左クリック。銃が無い間は蹴り	Left click. Kicks when you have no gun
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

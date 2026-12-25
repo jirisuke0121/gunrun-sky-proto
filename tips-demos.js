@@ -161,6 +161,25 @@
         // 左下：オレンジ → 赤 の順と、いまの位置
         const u = cl((t - 1.15) / 1.05), x = 12, y = H - 32; roundRect(x, y, 122, 22, 11); g.fillStyle = 'rgba(10,15,22,.85)'; g.fill(); roundRect(x + 10, y + 8, 68, 6, 3); g.fillStyle = AMBER; g.fill(); roundRect(x + 80, y + 8, 32, 6, 3); g.fillStyle = RED; g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 10 + 86 * u, y + 11, 5, 0, TAU); g.fill();
       } },
+    // 素手の一撃（12/25、strike.js）：銃が無い間は射撃のボタンが蹴り。後ろの追手にも当たり、飛んだ体が後ろの列も倒す。決め技とかわしで回数がたまる
+    strike: { name: '素手の一撃', dur: 5.6, boxes: [[-18, -2.4, 24.6, 4.8, 0], [9, -2.4, 9, 4.8, 0]], pts: [[-7, -2.4, 0], [13.6, -2.4, 0], [13.6, 2.4, 0], [4, 0, 3.6], [-7, 2.4, 0]],
+      path: [S(0, 1.2, go([-4.5, .2, 0], [1.2, .2, 0]), RUN), S(1.2, 1.45, () => [1.2, .2, 0], (t, u) => tween('land', 'kick', u), { dir: -1 }), S(1.45, 1.95, () => [1.2, .2, .15], 'kick', { dir: -1 }), S(1.95, 2.2, () => [1.2, .2, 0], (t, u) => tween('land', 'stand', u)), S(2.2, 3.2, go([1.2, .2, 0], [6.2, .2, 0]), RUN),
+        S(3.2, 4.1, hop([6.2, .2, 0], [10.2, .2, 0], 1.5), (t, u) => POSE[u > .14 && u < .84 ? 'tuck' : 'land'], { spin: u => 360 * ease(cl((u - .1) / .78)) }), S(4.1, 5.6, go([10.2, .2, 0], [15.4, .2, 0]), RUN)],
+      hold: [[1.43, t => press([1.2, .2, 2.1], 'shoot', touch() ? '蹴り' : '左クリック', t, '#7ee8ef')]],
+      steps: [[0, '銃が無いときは、射撃ボタンが蹴りになる'], [1.2, '後ろの追手にも当たり、後ろの列も倒れる'], [3.2, '決め技やかわしで、蹴れる回数がたまる']],
+      draw: t => {
+        const fly = (from, to, u, h) => { const p = mix(from, to, ease(u)); p[2] = h * Math.sin(Math.PI * u); return p; };
+        const a = cl((t - 1.55) / .6), b = cl((t - 1.9) / .6), x1 = lerp(-8.6, -.2, cl(t / 1.5)), x2 = lerp(-10.8, -3.4, cl(t / 1.9));
+        if (t < 1.55) zrun([x1, .2, 0], t); else zombie(fly([-.2, .2, 0], [-3.8, .2, 0], a, 1.6), POSE.fall, { spin: -74 * Math.min(1, a * 1.4), lie: a });
+        if (t < 1.9) zrun([x2, .5, 0], t); else zombie(fly([-3.4, .5, 0], [-5.8, .9, 0], b, .9), POSE.fall, { spin: -74 * Math.min(1, b * 1.4), lie: b });
+        if (t > 2.4) chase([[-10, -1.1, 0, 0]], t, 6, 4.4);
+      },
+      over: t => {
+        wave([1.2, .2, .9], (t - 1.45) / .5, 3.2, '#7ee8ef'); burst([-.1, .2, 1.1], (t - 1.55) / .35, '#7ee8ef');
+        // 左下：残りの回数（ボタンの点と同じ）。蹴ると 1 つ減り、決め技で 1 つ戻る
+        const n = t < 1.55 ? 2 : t < 4.1 ? 1 : 2; roundRect(10, H - 30, 70, 22, 11); g.fillStyle = 'rgba(10,15,22,.85)'; g.fill();
+        for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(27 + i * 18, H - 19, 5.5, 0, TAU); g.fillStyle = i < n ? '#9ffbff' : 'rgba(255,255,255,.18)'; g.fill(); }
+      } },
     // 乗り越えの技（12/24、flow-vault.js）。技が有効なときだけ一覧に出す（下の ORDER）
     leap: { name: '止まらず越える', dur: 5.2, boxes: [[-18, -2, 38, 4.6, 0], [5.6, -2, 14, 4.6, 1.9, 0, 'plain'], [-.5, -1.4, .9, 3.4, 1.1, 0, 'wood']], pts: [[-4.4, -2, -.3], [11.6, -2, .4], [11.6, 2.4, 1.9], [7, 1, 4.4], [-4.4, 2.4, 0]],
       path: [S(0, .95, go([-6.4, .2, 0], [-2.4, .2, 0]), RUN), S(.95, 1.65, hop([-2.4, .2, 0], [2.7, .2, 0], 1.45), (t, u) => tween('land', 'split', cl(Math.sin(Math.PI * u) * 1.6))), S(1.65, 2.05, go([2.7, .2, 0], [3.6, .2, 0]), RUN),
@@ -263,7 +282,7 @@
       } },
   };
   // 大事な順（12/21。実プレイ448本：かわしは合図の1割しか合っていない／ジャンプ弾は拾った人の4人に1人しか使わない）
-  const ORDER = ['dodge', 'hook', 'items', 'wallrun', 'blast', 'jumpgun', 'zip', 'rope', 'bar', 'hang', 'big'];
+  const ORDER = ['dodge', 'strike', 'hook', 'items', 'wallrun', 'blast', 'jumpgun', 'zip', 'rope', 'bar', 'hang', 'big'];
 
   if (window.SKY_VAULT?.on) ORDER.splice(1, 0, 'leap');
   if (window.SKY_VAULT?.gap) ORDER.splice(2, 0, 'gap');

@@ -61,14 +61,14 @@ const port = Number(process.env.SKY_TEST_PORT || 18871), base = `http://127.0.0.
       await ctx.close();
     }
     console.log(JSON.stringify(results, (k, v) => k === 'gpu' ? undefined : v));
-    assert.equal(results.on.flag, 'on'); assert.equal(results.on.morphs, 256 + 22);   // かわし 15＋跳び箱 1＋跳び移りの決め技 6（12/24、vault-switch.js）
+    assert.equal(results.on.flag, 'on'); assert.equal(results.on.morphs, 256 + 25);   // かわし 15＋跳び箱 1＋跳び移りの決め技 6（12/24、vault-switch.js）＋素手の一撃 3（12/25、strike.js）
     assert.deepEqual(results.on.poses, ['dodgeWallStep', 'dodgeStomp', 'dodgeLayout', 'dodgeReach', 'dodgeHandstand', 'dodgeKick', 'dodgeSplit', 'dodgeDive', 'dodgeLand3',
       'dodgeWallPlant', 'dodgeKickOff', 'dodgeCrouch', 'dodgePike', 'dodgeChamber', 'dodgeRise']);
     assert.equal(results.capped.flag, 'off:layers'); assert.equal(results.capped.morphs, 256);
-    assert.equal(results.default.flag, 'on'); assert.equal(results.default.morphs, 256 + 22);
+    assert.equal(results.default.flag, 'on'); assert.equal(results.default.morphs, 256 + 25);
     assert.equal(results.off.flag, 'off:off'); assert.equal(results.off.morphs, 256);
-    assert.equal(results.gapOff.flag, 'on'); assert.equal(results.gapOff.morphs, 256 + 16);   // 跳び移りの決め技 6 は 12/24 夜から既定（278）。?gapTrick=0 は前の 272
+    assert.equal(results.gapOff.flag, 'on'); assert.equal(results.gapOff.morphs, 256 + 19);   // 跳び移りの決め技 6 は 12/24 夜から既定。?gapTrick=0 は 6 少ない
     for (const k of ['on', 'capped', 'default', 'off', 'gapOff']) { assert.equal(results[k].glError, 0, k); assert.deepEqual(results[k].errors, [], k); }
-    console.log('PASS dodge poses: 278 layers when allowed (the default), 272 with ?gapTrick=0, 256 when capped or ?dodgePoses=0, no errors');
+    console.log('PASS dodge poses: 281 layers when allowed (the default), 275 with ?gapTrick=0, 256 when capped or ?dodgePoses=0, no errors');
   } finally { await browser?.close(); server?.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

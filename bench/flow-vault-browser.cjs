@@ -62,7 +62,7 @@ const go = (page, spot, opt = {}) => page.evaluate(([s, o]) => {
     const roll = await page.evaluate(s => { VAULT.start(s, { press: .2, fast: true }); let air = 0, ground = 0; for (let i = 0; i < 90; i++) { VAULT.one(false); const p = skyFlowVault.pose(); if (p) p.air ? air++ : (ground++, __game.P.state === 'normal' || (ground = -999)); } return { air, ground }; }, spots.dive);
     assert.ok(roll.air > 10 && roll.ground > 15, '宙と前転 ' + JSON.stringify(roll));
     const ui = await page.evaluate(() => ({ tips: skyTips.ORDER.slice(0, 4), names: skyTips.names.leap, usage: skyTipUsage.unused().includes('leap'), leaps: __game.stats.leaps, perf: skyPerfTrace.snapshot?.()?.leap || null }));
-    assert.deepEqual(ui.tips, ['dodge', 'leap', 'gap', 'hook']); assert.ok(ui.names && ui.usage); assert.ok(ui.leaps > 0);
+    assert.deepEqual(ui.tips, ['dodge', 'leap', 'gap', 'strike']); assert.ok(ui.names && ui.usage); assert.ok(ui.leaps > 0);
     const cost = await page.evaluate(s => { VAULT.start(s, { press: .2 }); let a = 0, n = 0, b = 0, m = 0; for (let i = 0; i < 90; i++) { const t = performance.now(); VAULT.one(false); const d = performance.now() - t; if (skyFlowVault.pose()) { a += d; n++; } else if (i > 10) { b += d; m++; } } return { leap: a / n, run: b / m }; }, spots.dive);
     console.log('1 コマの計算 技の間', cost.leap.toFixed(2), 'ms / 走り', cost.run.toFixed(2), 'ms');
     assert.deepEqual(errors.filter(noise), []); await close();

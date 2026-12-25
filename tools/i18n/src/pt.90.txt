@@ -1,0 +1,7 @@
+1353 Chute sem arma
+1354 Sem arma, o botão de tiro vira um chute
+1355 Acerta quem vem atrás e derruba a fila inteira
+1356 Manobras e esquivas rendem mais chutes
+1357 Chute
+1358 Sem arma, chuta. Com arma, atira
+1359 Clique esquerdo. Sem arma, chuta

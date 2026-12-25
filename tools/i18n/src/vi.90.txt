@@ -1,0 +1,7 @@
+1353 Cú đá tay không
+1354 Khi không có súng, nút bắn thành cú đá
+1355 Trúng cả zombie phía sau và làm ngã cả hàng
+1356 Kỹ thuật và né tránh cho thêm lượt đá
+1357 Đá
+1358 Không súng thì đá. Nhặt súng thì bắn
+1359 Nhấp trái. Không có súng thì đá

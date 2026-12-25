@@ -1,0 +1,7 @@
+1353 Patada sin armas
+1354 Sin arma, el botón de disparo da una patada
+1355 Alcanza a los de atrás y derriba a los que vienen en fila
+1356 Los trucos y esquivas te dan más patadas
+1357 Patada
+1358 Sin arma, patea. Con un arma, dispara
+1359 Clic izquierdo. Sin arma, patea
