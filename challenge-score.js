@@ -189,8 +189,8 @@
     $('unityResultCard').hidden = false;
     // 2nd finished real run: up to two unused moves as small looping demos (once; skipped on very short screens).
     {
-      const due = window.skyTipUsage?.afterRun(window.__game.stats) || [];
-      if (due.length && $('unityResultCard').dataset.tiny !== 'true' && window.skyTipCards?.show(due)) window.skyTipUsage.markShown();
+      const due = window.skyTipUsage?.afterRun(window.__game.stats, { lost: failed }) || [];
+      if (due.length && $('unityResultCard').dataset.tiny !== 'true' && window.skyTipCards?.show(due)) window.skyTipUsage.markShown(due);
     }
     // The first run after the 入門 course (index.html?learned=1) is a real run; onboarding asks for the nickname after it.
     if (new URLSearchParams(location.search).get('learned') === '1' || window.skyEntry?.started) document.dispatchEvent(new CustomEvent('sky-learned-result'));

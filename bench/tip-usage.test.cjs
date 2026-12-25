@@ -32,6 +32,10 @@ assert.deepEqual(all.unused(), []); assert.deepEqual(all.due(), []);
 assert.deepEqual(LIST_ONLY, ['big']); assert.ok(LIST_ONLY.every(id => ORDER.includes(id)));
 const late = createTipUsage(mem()); late.record({ parries: 1, hooks: 1, ledgeGrabs: 1, wallruns: 1, decoys: 1, ropeSwings: 1, zips: 1, blastLaunches: 1, jumpGunLaunches: 1, barGrabs: 1 }); late.record({});
 assert.deepEqual(late.unused(), ['big']); assert.deepEqual(late.due(), []); late.record({ bigAnswers: 1 }); assert.deepEqual(late.unused(), []);
+// 5c) 大物に殴られて負けたランだけ、「大物」を 1 つ・1 回だけ。いつもの 2 つと重ならず、その分は次の回に残る。
+const hit = createTipUsage(mem()); hit.record({}); assert.deepEqual(hit.due({ byBig: true }), ['big'], '1 回めのランでも'); hit.record({}); const both = hit.due({ byBig: true }); assert.deepEqual(both, ['big']);
+hit.markShown(both); assert.equal(hit.state().bigShown, true); assert.equal(hit.state().shown, false); assert.deepEqual(hit.due({ byBig: true }), ['dodge', 'hook'], '2 度めは、いつもの 2 つ');
+hit.markShown(['dodge', 'hook']); assert.deepEqual(hit.due({ byBig: true }), []); hit.record({}); assert.equal(hit.state().bigShown, true, '記録しても残る');
 // 6) A detonation without launching is not a blast jump; negative or junk numbers are ignored.
 const b = createTipUsage(mem()); b.record({ blasts: 5, wallruns: -2, ropeSwings: 'x' }); assert.ok(b.unused().includes('blast')); assert.ok(b.unused().includes('wallrun')); assert.ok(b.unused().includes('rope'));
 // 7) Survives reloads, bad JSON and missing storage.

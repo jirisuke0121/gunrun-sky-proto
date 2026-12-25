@@ -52,6 +52,27 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
   ctx = await mk(JSON.stringify({ runs: 1, moves: {} }), { width: 568, height: 320 }); page = await open(ctx, 'index.html'); await start(page); await finish(page);
   assert.equal((await strip(page)).visible, false); assert.equal((await usage(page)).shown, false, 'not marked as shown when it could not be shown'); await ctx.close();
 
+  // 12/25 大物：本物の大物に殴られて負けたランの結果に「大物」を 1 つ・1 回だけ（とどめが別の追手でも）。殴られていない・逃げ切ったランでは出ない。
+  ctx = await mk(JSON.stringify({ runs: 9, moves: {}, shown: true }), { width: 667, height: 375 }); await ctx.addInitScript(() => localStorage.setItem('gunrun-challenge-difficulty-v1', 'hard'));
+  page = await open(ctx, 'index.html?unlock=all&campRush=0&returnRush=0&loopRush=0');
+  const bigRun = (life, cleared) => page.evaluate(([life, cleared]) => { const g = __game, s = __skyInternals, c = g.P, B = window.skyBossZombie, N = g.NAV.nodes; g.GAME.spawnT = g.GAME.surgeT = 1e9; g.advance(1.5); s.z.t = 80; c.life = life < 0 ? 1 : life; c.invuln = 0; g.S.gunOn = false;
+    const clear = () => { for (const z of s.Jt) z.dead = z.remove = true; s.Jt.length = 0; }; clear(); let u, q;
+    for (const n of N) { if (Math.abs(n.x) > 40 || !s.oe(n.x, n.y + .1, n.z, .5, 3.6)) continue; q = N.find(m => { const d = Math.hypot(m.x - n.x, m.z - n.z); return d > 2.4 && d < 3.6 && Math.abs(m.y - n.y) < .01 && [0, .25, .5, .75, 1].every(k => s.oe(n.x + (m.x - n.x) * k, n.y + .1, n.z + (m.z - n.z) * k, .5, 3.6) && g.nodeAt(n.x + (m.x - n.x) * k, n.y + .1, n.z + (m.z - n.z) * k) >= 0); }); if (q) { u = n; break; } }
+    const home = () => { c.pos.set(u.x, u.y + .001, u.z); c.vel.set(0, 0, 0); c.state = 'normal'; c.onGround = true; };
+    const put = boss => { home(); const z = boss ? B.build(g, q.x, q.y + .001, q.z) : new g.Zombie(q.x, q.y + .001, q.z); if (boss) { B.dress(z, 12); B.bosses.push(z); } else z.kind = 'walker'; z.spawnT = 0; z.onGround = true; z.yaw = Math.atan2(-(u.x - q.x), -(u.z - q.z)); g.zombies.push(z); return z; };
+    const only = (z, n, end) => { for (let i = 0; i < n && !end(); i++) { for (const o of [...s.Jt]) if (o !== z) { o.dead = o.remove = true; s.Jt.splice(s.Jt.indexOf(o), 1); } s.z.t = Math.min(s.z.t, 90); g.advance(1 / 60); } };
+    if (life > 0) { const z = put(true); only(z, 600, () => s.z.over || c.life < life); } const punched = c.life < life || s.z.over, byLast = s.z.over;
+    if (!s.z.over && cleared) { clear(); g.endGame('time'); } else if (!s.z.over) { clear(); g.advance(1.2); c.life = 1; c.invuln = 0; const z = put(false); only(z, 900, () => s.z.over); } g.advance(1.5); return { punched, byLast, reason: s.z.reason }; }, [life, cleared]);
+  const bigCard = async (life, cleared) => { const r = await bigRun(life, cleared); await page.waitForFunction(() => document.getElementById('unityResultCard').dataset.complete === 'true', null, { timeout: 60000 }); await page.waitForTimeout(400); const s = await strip(page); return { ...r, visible: s.visible, cards: s.cards, content: s.content, steps: await page.evaluate(() => [document.querySelectorAll('#unityTips li').length, document.querySelectorAll('#unityTips li.on').length]) }; };
+  const forget = () => page.evaluate(k => localStorage.setItem(k, JSON.stringify({ runs: 9, moves: {}, shown: true })), KEY);
+  await start(page); let bz = await bigCard(-1); assert.ok(!bz.punched || bz.reason === 'caught'); assert.equal(bz.visible, false, 'ふつうの追手に負けたら出ない ' + JSON.stringify(bz));
+  await retry(page); bz = await bigCard(3); assert.deepEqual([bz.punched, bz.byLast, bz.reason, bz.cards, bz.steps], [true, false, 'caught', ['大物'], [3, 1]], 'とどめは別の追手 ' + JSON.stringify(bz)); assert.ok(bz.content[0] <= bz.content[1] + 1, '得点の行が切れない ' + bz.content);
+  assert.deepEqual(await usage(page).then(u => [u.bigShown, u.shown]), [true, true]);
+  await retry(page); bz = await bigCard(1); assert.ok(bz.byLast && !bz.visible, '1 回だけ ' + JSON.stringify(bz));
+  await forget(); await retry(page); bz = await bigCard(1); assert.deepEqual([bz.byLast, bz.cards], [true, ['大物']], 'とどめが大物 ' + JSON.stringify(bz));
+  await forget(); await retry(page); bz = await bigCard(3, true); assert.ok(bz.punched && bz.reason === 'time' && !bz.visible, '逃げ切ったら出ない ' + JSON.stringify(bz));
+  assert.deepEqual(page.errors, []); await ctx.close();
+
   // コツ screen: unused moves carry an orange dot and the first unused move is selected; one demo at a time.
   ctx = await mk(JSON.stringify({ runs: 5, moves: { dodge: 2, hook: 1, wallrun: 3, rope: 1 } })); page = await open(ctx, 'index.html');
   await page.click('#homeGuide'); await page.waitForSelector('#onbTipList button');
