@@ -33,6 +33,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - 初回プレイは onboarding.js の初回カード→本番イージー（12/23 から。前は入門）。連続入門コース（canyon.html?learn=1）は通常のホームには出さない（URLで直接開く。`?dev=1` を付けるとホーム左下に「開発用」タブが出る）。
 - ホームの「開発用」タブは `?dev=1`（記憶される。`?dev=0` で解除）のときだけ表示する。クレジットのリンクは、CC BY の帰属表示を兼ねるので、タブの外の常時表示フッター（`#homeFooter`）に置く。Poki・Y8などへ出すURLには `?dev=1` を付けない。
 - **Y8 版の途中の広告**（12/24、`tools/y8-ads.js`、`docs/Y8_ADS_2026-12-24.md`）：提出 zip にだけ入る（GitHub 版には入れない・`--no-ads` で外す）。結果画面の「もう一度逃げる」を押したときだけ、4 回目のランから・180 秒以上あけて。1〜3 回目とプレイ中には出さない。結果画面のボタン・開始の作り・`privacy.html` の広告の文を直したら `node bench/y8-ads-browser.cjs`。
+- **iPhone のホーム画面アプリは、タップの判定だけが時計の帯の高さ（47〜62 px）下へずれることがある**（12/25、iOS 27 の不具合、`touch-align.js`、`docs/TOUCH_ALIGN_2026-12-25.md`、`?touchAlign=0` で前）：位置を戻す＋ずれている間は見えている場所のボタンへ届け直す。**ボタンを足すときは、本物の `button` にする**（`div` だけだと届け直せない）・本編の丸いボタンは `ACTION` にも足す。「ボタンが効かない」と言われたら、先にそのランの `diagnostics.perf.touch` と、フックの空振り（`diagnostics.hooks`）の座標がボタンの真下に固まっていないかを見る。検査は `bench/touch-align-browser.cjs`（本物のタッチを 47 px 下へ送る）。
 - プレイ記録のテストデータを本番ランキングに混ぜない（`channel:dev` を付ける）。
 - **遊びの決まりを変える URL の切り替えを足したら、`rule-flags.js` の RULE（迷ったらこちら）か LOOK（見た目・音・カメラ・案内だけ）に入れる**（12/13、`docs/EXPLOITS_2026-12-13.md`）。RULE が URL にあるランは記録が自動で `channel:dev` になる。漏れは `node tools/rule-flags-scan.cjs --new`・`bench/rule-flags.test.cjs`。Worker は起こり得ない倒した数・ダメージ（`survival-score.js` の `plausible`）を順位に入れない。
 - `README.md` は日付つきの更新履歴で非常に長い。全文は読まず、`grep` か先頭の該当節だけ読む。
