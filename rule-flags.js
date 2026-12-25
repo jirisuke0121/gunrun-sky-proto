@@ -27,6 +27,7 @@
     'oldsurface', 'plainlook', 'look10', 'look14', 'look15', 'look16', 'look17', 'norenji', 'polish11', 'roofFeet',
     // 人・追手の見た目と動きの絵（位置・秒数・当たりは同じ）
     'chars', 'charOutline', 'zombieLife', 'zombieWear', 'footShadow', 'townFull', 'headKeep', 'outline', 'contact', 'dress',
+    'hookShow', // 12/26 フックの見せ方：投げる・振られる・綱・離れ際・カメラの横ずれ（hook-show.js、docs/HOOK_SHOW_2026-12-26.md）
     'gripPose', 'bodyFeel', 'mantleStyle', 'unarmedPose', 'ventPose', 'stumblePose', 'parryCue', 'parryPose', 'biteAim',
     'bigLook', // 12/25 大物の体・塗り・腕の太さ（character-look.js の dressBig、docs/BIG_ZOMBIE_2026-12-25.md）
     'kickUp', 'dodgeMirror', 'dodgeStyle', 'dodgePoses', 'layerCap', 'dodgeShow', 'dodgeCount',
