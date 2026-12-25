@@ -1,5 +1,6 @@
 // 試作：難易度ごとに場所が変わる。次の夜は、輸送機で次の場所へ運ばれる（town-climb.js・climb-scene.js、docs/TOWN_CLIMB_2026-12-25.md）
-//  1. ?climb=1 が無ければ何も読まない・町は前のまま
+//  0. 人の画面では、何も付けなくても場所が変わる（12/25 から既定）。?climb=0 と、設定で選んだ景色は前の町
+//  1. 自動操作のブラウザは、?climb=1 が無ければ何も読まない・町は前のまま（ほかの検査・測定はこの町）
 //  2. イージー＝港町・ノーマル＝密林。形・当たり・はしご・フックは普段の町と同じ
 //  3. イージーを逃げ切った後は、いつものヘリの場面（朝のまま・港町のまま）。結果の「次」は「次の夜：密林へ（ノーマル）」
 //  4. 押すと、読み込み直さずにノーマルが始まる
@@ -14,11 +15,12 @@ const Q = '?controlpick=0&hookGuide=0&guides=0&lang=ja&firstGift=0&nightSteps=0'
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, args: process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   // store：端末に残っている物（イージーの逃げ切りなど）
   const EASY = { 'gunrun-difficulty-clears-v1': JSON.stringify({ 'old-town': { easy: 1 } }) };
-  const open = async (query, reducedMotion = 'no-preference', store = {}) => {
+  const open = async (query, reducedMotion = 'no-preference', store = {}, human = false) => {
     const ctx = await browser.newContext({ locale: 'ja-JP', viewport: { width: 844, height: 390 }, reducedMotion }); await ctx.addInitScript(store => { try { localStorage.setItem('gunrun-render-quality-v1', 'phone'); for (const [k, v] of Object.entries(store)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch {} }, store);
+    if (human) await ctx.addInitScript(() => Object.defineProperty(Object.getPrototypeOf(navigator), 'webdriver', { get: () => false, configurable: true }));
     await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true,"recordProtocol":2}' }));
     const p = await ctx.newPage(); p.setDefaultTimeout(180000); p.errors = []; p.got = []; p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (/Shader Error|skipped/.test(m.text())) p.errors.push(m.text().slice(0, 300)); }); p.on('request', q => { if (/town-worlds|town-climb|climb-scene|climb-route/.test(q.url())) p.got.push(q.url()); });
-    await p.goto(base + Q + query); await ready(p, /climb/.test(query)); return p;
+    await p.goto(base + Q + query); await ready(p, human ? !/climb=0/.test(query) && !store['gunrun-scenery-v1'] && store['gunrun-challenge-difficulty-v1'] !== 'hard' : /climb/.test(query)); return p;
   };
   const ready = (p, climb) => p.waitForFunction(climb => window.skyStartReadiness?.ready && window.skyLookInfo && window.skyFarScenery && window.skyTownFoundation && (!climb || window.skyClimb?.ready), climb);
   const shape = p => p.evaluate(() => JSON.stringify([__skyInternals.jn.map(b => [b.minX, b.maxX, b.minY, b.maxY, b.minZ, b.maxZ, b.solid, b.off]), __game.LADDERS.map(l => [l.x, l.z, l.y0, l.y1]), __game.HOOKS]));
@@ -36,6 +38,13 @@ const Q = '?controlpick=0&hookGuide=0&guides=0&lang=ja&firstGift=0&nightSteps=0'
   const play = (p, seconds) => p.evaluate(s => { for (let t = 0; t < s - 1e-6 && __game.mode === 'play'; t += 1 / 15) __game.frameOnce(1 / 15); }, seconds);
   const flight = p => p.evaluate(() => ({ on: skyClimbScene.active(), t: +skyClimbScene.time().toFixed(2), phase: skyParaglider.phase, clock: __game.GAME.t, mist: __skyInternals.ue.children.filter(o => /^Climb (veil|puffs)/.test(o.name)).map(o => o.visible), stage: skyClimb.stage, seen: skyClimb.stages.map(s => s.groups.skyFarScenery.visible + '/' + s.groups.skyTownFoundation.visible), p: +skyDawnClock.progress().toFixed(2) }));
   try {
+    // ---- 既定（人の画面） ----
+    const facts = p => p.evaluate(() => [!!window.skyClimb, window.skySceneryOption?.choice, window.skyChallenge?.id]);
+    const d = await open('&paraglider=0', 'no-preference', {}, true); assert.deepEqual([await facts(d), await look(d)], [[true, 'auto', 'easy'], SEA], '初めての人は、イージー＝港町'); assert.deepEqual(d.errors, []); await d.context().close();
+    for (const [query, store, choice, note] of [['&paraglider=0&climb=0', {}, 'town', '?climb=0 は前の町'], ['&paraglider=0', { 'gunrun-scenery-v1': 'town' }, 'town', '「いつもの町」を選んだ端末'], ['&paraglider=0', { 'gunrun-scenery-v1': 'neon' }, 'neon', '景色を選んだ端末']]) {
+      const k = await open(query, 'no-preference', store, true); assert.deepEqual((await facts(k)).slice(0, 2), [false, choice], note); assert.deepEqual(k.errors, [], note); await k.context().close(); }
+    const h = await open('&paraglider=0', 'no-preference', { 'gunrun-challenge-difficulty-v1': 'hard', 'gunrun-difficulty-clears-v1': JSON.stringify({ 'old-town': { easy: 1, normal: 1 } }) }, true).catch(e => e); assert.ok(!(h instanceof Error), 'ハードを選んでいる人は、普段の町'); assert.deepEqual([await facts(h), await h.evaluate(() => !!window.skyWorld)], [[false, 'auto', 'hard'], false]); await h.context().close();
+
     const plain = await open('&paraglider=0'), town = await shape(plain); assert.deepEqual([plain.got.length, await plain.evaluate(() => [!!window.skyClimb, !!window.skyWorld])], [0, [false, false]], '試作のスイッチが無ければ、何も読まない'); assert.deepEqual(plain.errors, []); await plain.context().close();
 
     // ---- 港町で逃げ切る → いつものヘリ → 結果の「次」 → その場でノーマル ----
@@ -85,7 +94,8 @@ const Q = '?controlpick=0&hookGuide=0&guides=0&lang=ja&firstGift=0&nightSteps=0'
     await Promise.all([c.waitForURL(/[?&]go=1/), c.locator('#unityNext').click()]); await ready(c, false); await tapStart(c);
     assert.deepEqual(await c.evaluate(() => [skyChallenge.id, !!window.skyClimb, !!window.skyWorld, skySceneryChoice, skyDawn.nightName('hard'), skyFarScenery.world ?? null]), ['hard', false, false, 'town', '雲の城', null], 'ハードは、普段の町そのもの');
     assert.equal(flat(await shape(c)), flat(town));
-    await c.evaluate(() => __game.setMode('menu')); await pick(c, 'normal'); assert.equal(await c.evaluate(() => !!window.skyClimb), false, '難易度を選んだだけでは、読み込み直さない');
+    await c.evaluate(() => __game.setMode('menu')); await c.waitForFunction(() => !skyUnlock.pending);   // 解放の演出がハードを選び直すのを待ってから
+    await pick(c, 'normal'); assert.equal(await c.evaluate(() => !!window.skyClimb), false, '難易度を選んだだけでは、読み込み直さない');
     await Promise.all([c.waitForURL(/[?&]go=1/), c.evaluate(() => document.getElementById('bStart').click())]); await ready(c, true); await tapStart(c);
     assert.deepEqual([await c.evaluate(() => skyChallenge.id), await look(c)], ['normal', JUNGLE], '始めるときに、密林の町へ移る'); assert.deepEqual(c.errors, []); await c.context().close();
 

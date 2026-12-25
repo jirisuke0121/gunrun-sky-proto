@@ -27,7 +27,7 @@ const KEY = 'gunrun-scenery-v1', Q = '?controlpick=0&hookGuide=0&guides=0&paragl
       assert.equal(await p.locator('#sceneryOption').isVisible(), false, `${tag}: ホームには出ない`); await settings();
       const box = p.locator('#pausePane_controls #sceneryOption'); assert.equal(await box.isVisible(), true, `${tag}: 操作タブに出る`);
       assert.equal(await p.evaluate(() => document.getElementById('sceneryOption').nextElementSibling?.id), 'firstPersonOption', `${tag}: 一人称のすぐ上`);
-      assert.deepEqual(await box.locator('[role=radio]').allInnerTexts(), ['いつもの町', '港町', '密林', 'ネオン']); assert.equal(await box.locator('[aria-checked=true]').innerText(), 'いつもの町');
+      assert.deepEqual(await box.locator('[role=radio]').allInnerTexts(), ['難易度で変わる', 'いつもの町', '港町', '密林', 'ネオン']); assert.equal(await box.locator('[aria-checked=true]').innerText(), 'いつもの町');
       assert.equal(await p.locator('#sceneryApply').isVisible(), false, `${tag}: 変えるまでボタンは出ない`);
       await hit('#sceneryOption [data-look=sea]'); assert.equal(await p.locator('#sceneryApply').isVisible(), true); assert.ok(await p.evaluate(() => { const r = document.getElementById('sceneryApply').getBoundingClientRect(), q = document.getElementById('pausePane_controls').parentElement.getBoundingClientRect(); return r.top >= q.top - 1 && r.bottom <= q.bottom + 1; }), `${tag}: 切り替えるボタンが枠の中に見える`); assert.equal(await p.evaluate(k => localStorage.getItem(k), KEY), null, `${tag}: 選んだだけでは変わらない`);
       const size = await p.evaluate(() => [...document.querySelectorAll('#sceneryOption button')].map(b => { const r = b.getBoundingClientRect(); return [r.width, r.height, b.scrollWidth <= b.clientWidth + 1]; })); assert.ok(size.every(s => s[0] >= 60 && s[1] >= 39.5 && s[2]), `${tag}: 押せる大きさ ${JSON.stringify(size)}`);
@@ -37,7 +37,7 @@ const KEY = 'gunrun-scenery-v1', Q = '?controlpick=0&hookGuide=0&guides=0&paragl
       await hit('#bStart'); await p.waitForFunction(() => __game.mode === 'play'); await p.waitForFunction(() => window.skyWorldInfo);
       await p.evaluate(() => { __game.P.invuln = 1e9; document.getElementById('bSettings').click(); }); await p.waitForFunction(() => !document.getElementById('ovPause').hidden); await hit('#pauseTab_controls');
       await hit('#sceneryOption [data-look=town]'); await Promise.all([p.waitForNavigation(), hit('#sceneryApply')]); await ready(p); const back = await facts(p);
-      assert.deepEqual([back.world, await p.evaluate(k => localStorage.getItem(k), KEY), await p.evaluate(() => __game.mode === 'play')], [null, null, false], `${tag}: プレイ中に戻すと、ホームでいつもの町`); assert.equal(back.boxes, now.boxes);
+      assert.deepEqual([back.world, await p.evaluate(k => localStorage.getItem(k), KEY), await p.evaluate(() => __game.mode === 'play')], [null, 'town', false], `${tag}: プレイ中に戻すと、ホームでいつもの町`); assert.equal(back.boxes, now.boxes);
       assert.deepEqual(p.errors, [], tag); console.log(`ok ${tag}`);
     },
     async pages() {

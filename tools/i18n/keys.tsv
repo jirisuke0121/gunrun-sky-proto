@@ -1346,6 +1346,9 @@
 1345	次の夜：密林へ（ノーマル）	Next night: the jungle (Normal)
 1346	タップでとばす	Tap to skip
 1347	クリックでとばす	Click to skip
+1348	難易度で変わる	Changes with difficulty
+1349	雲の城	Castle in the clouds
+1350	次の夜：雲の城へ（ハード）	Next night: the cloud castle (Hard)
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left
