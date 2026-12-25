@@ -11,8 +11,8 @@
   let saved = null; try { saved = localStorage.getItem(STORE); } catch {}
   const active = climb ? 'climb' : known(asked) ? asked : known(saved) ? saved : 'town';
   window.skySceneryChoice = active;
-  if (active !== 'town') document.write('<script src="./town-worlds.js?v=20261225-climb-v1"><\/script>');
-  if (climb) document.write('<script src="./town-climb.js?v=20261225-climb-v1"><\/script><script src="./climb-scene.js?v=20261225-climb-v1"><\/script>');
+  if (active !== 'town') document.write('<script src="./town-worlds.js?v=20261225-climb-v2"><\/script>');
+  if (climb) document.write('<script src="./town-climb.js?v=20261225-climb-v2"><\/script><script src="./climb-scene.js?v=20261225-climb-v2"><\/script>');
 
   const choose = id => {
     let kept = false; try { if (id === 'town') localStorage.removeItem(STORE); else localStorage.setItem(STORE, id); kept = true; } catch {}

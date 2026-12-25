@@ -7,7 +7,7 @@
   // Per-run stat counters (game stats) that mean "the player did this move".
   // parries・ledgeGrabs・bigAnswers は afterRun が足す（かわし＝parry.js、ぶら下がり＝ledge-hang.js、大物＝big-attack.js の数）。
   const SOURCES = { dodge: ['parries'], leap: ['leaps'], gap: ['gapTricks'], hook: ['hooks'], wallrun: ['wallruns'], rope: ['ropeSwings'], zip: ['zips'], blast: ['blastLaunches'], jumpgun: ['jumpGunLaunches'], bar: ['barGrabs'], hang: ['ledgeGrabs'], items: ['decoys', 'rescues', 'flashbangs'], big: ['bigAnswers'] };
-  // 大物はハードから：2 回目のゲームオーバーのカード（初めての人が見る）には出さない。コツの画面にだけ置く
+  // 大物はハードから：2 回目のゲームオーバーのカード（初めての人が見る）には出さない。コツの画面と、大物に殴られて負けたランの結果に 1 回だけ（12/25）
   const LIST_ONLY = ['big'];
   if (globalThis.SKY_VAULT?.on) ORDER.splice(1, 0, 'leap');   // 12/24 止まらず越える（flow-vault.js。スイッチは vault-switch.js）
   if (globalThis.SKY_VAULT?.gap) ORDER.splice(2, 0, 'gap');    // 12/24 決め技で跳び移る（gap-trick.js）
@@ -15,7 +15,7 @@
 
   function createTipUsage(storage, order = ORDER) {
     const read = () => { try { const v = JSON.parse(storage.getItem(KEY)); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
-    const clean = v => ({ runs: Math.max(0, v.runs | 0), moves: Object.fromEntries(order.map(id => [id, Math.max(0, +(v.moves || {})[id] || 0)])), shown: !!v.shown });
+    const clean = v => ({ runs: Math.max(0, v.runs | 0), moves: Object.fromEntries(order.map(id => [id, Math.max(0, +(v.moves || {})[id] || 0)])), shown: !!v.shown, bigShown: !!v.bigShown });
     const state = () => clean(read());
     const save = s => { try { storage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; } };
     // stats: the finished run's counters (flashbangs: throws since the last result).
@@ -26,8 +26,9 @@
     }
     const unused = () => { const s = state(); return order.filter(id => !s.moves[id]); };
     // Up to two unused tips in priority order, only once, from the 2nd finished run on.
-    function due() { const s = state(); return s.runs >= SHOW_AFTER_RUNS && !s.shown ? unused().filter(id => !LIST_ONLY.includes(id)).slice(0, MAX_SHOWN) : []; }
-    function markShown() { const s = state(); s.shown = true; save(s); }
+    // byBig: a lost run in which the big zombie's punch landed (any time, not only the last hit) -> its own tip instead, once ever (the usual two wait for a later run).
+    function due({ byBig = false } = {}) { const s = state(); if (byBig && !s.bigShown) return ['big']; return s.runs >= SHOW_AFTER_RUNS && !s.shown ? unused().filter(id => !LIST_ONLY.includes(id)).slice(0, MAX_SHOWN) : []; }
+    function markShown(ids = []) { const s = state(); if (ids.includes('big')) s.bigShown = true; else s.shown = true; save(s); }
     return { record, unused, due, markShown, state, KEY };
   }
 
@@ -42,12 +43,12 @@
   window.skyTipUsage = {
     unused: store.unused, due: store.due, markShown: store.markShown, state: store.state,
     // Called once per finished run by challenge-score.js; returns the tips to show after this run (maybe none).
-    afterRun(stats) {
+    afterRun(stats, { lost = false } = {}) {
       const thrown = window.skyFlashbang?.stats?.thrown || 0, flashbangs = Math.max(0, thrown - thrownSeen); thrownSeen = thrown;
       if (!realRun()) return [];
       const parry = window.skyParry?.stats || {}, big = window.skyBigAttack?.stats || {};
       store.record({ ...stats, flashbangs, parries: (parry.parries || 0) + (parry.airKicks || 0), ledgeGrabs: window.skyLedgeHang?.stats?.grabs || 0, bigAnswers: (big.dodged || 0) + (big.foiled || 0) });
-      return store.due();
+      return store.due({ byBig: lost && (!!big.ended || big.hits > 0) });
     }
   };
 })();

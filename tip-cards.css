@@ -7,6 +7,13 @@
 .ut-name{display:flex;align-items:baseline;gap:8px;min-width:0}
 .ut-text small{flex:none;font-size:10px;font-weight:700;letter-spacing:.08em;color:#EF9F27}
 .ut-text b{font-size:15px;line-height:1.2;color:#f4f0e8}
+.ut-steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:1px;font-size:12px;line-height:1.3;color:#9fb0bd}
+.ut-steps li{counter-increment:s;overflow-wrap:anywhere}.ut-steps li::before{content:counter(s) "  "}.ut-steps li.on{color:#ffdfa0;font-weight:700}
+/* One tip: in the place of the score lines; the one-line advice beside the title steps back (one thing at a time). */
+#unityResultCard[data-tips-one=true] .uc-ledger,#unityResultCard[data-tips-one=true] #unityNextHint{display:none}
+#unityResultCard[data-tips-one=true] #unityTips{grid-template-columns:minmax(0,1fr);align-content:center;margin:0;padding:0;border:0}
+#unityResultCard[data-tips-one=true] .ut-card{grid-template-columns:minmax(0,47%) minmax(0,1fr);gap:12px;padding:6px 10px 6px 6px}
+#unityResultCard[data-tips-one=true] .ut-steps{gap:4px;text-wrap:balance;word-break:auto-phrase}
 .ut-cap{margin:0;font-size:12px;line-height:1.3;color:#ffdfa0;min-height:2.6em}
 /* Make room: drop the formula lines and the help paragraph (the totals stay). */
 #unityResultCard[data-tips=true] .uc-entry p,#unityResultCard[data-tips=true] #runRecordStatus{display:none}
@@ -27,3 +34,4 @@
 #unityResultCard[data-low=true][data-tips=true] .ut-card{grid-template-columns:29% minmax(0,1fr);padding-block:2px}
 #unityResultCard[data-low=true][data-tips=true] #unityTips{padding-top:5px}
 #unityResultCard[data-low=true][data-tips=true] .ut-cap{font-size:11px;line-height:1.25;min-height:2.5em}
+#unityResultCard[data-low=true][data-tips-one=true] .ut-card{grid-template-columns:minmax(0,45%) minmax(0,1fr)}
