@@ -60,6 +60,7 @@ async function boot(map){
     w.skyHumanView.select('unity');
     for(let i=0;i<400&&w.document.body.dataset.skyHumanLoaded!=='true';i++)await wait();
     check(w.document.body.dataset.skyHumanAnimated==='true','実モデルと全モーションを読み込み');
+    for(let i=0;i<400&&!w.skyStartReadiness?.ready;i++)await wait();   // 12/25：人物の後に、シェーダーがそろうとボタンが開く（shader-load.js）
     g=w.__game;c=g.P;sky=w.__skyInternals;g.S.sendLog=false;w.document.getElementById('bStart').click();
     check(g.mode==='play','開始ボタンでプレイ開始');
     demoWall=map!=='canyon.html';
