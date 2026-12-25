@@ -10,6 +10,7 @@ const assert = require('node:assert/strict'); const { open } = require('../tools
       if (ctx && ctx.state !== 'running') { try { await ctx.resume(); } catch {} }
       let made = 0; const orig = ctx.createBufferSource.bind(ctx); ctx.createBufferSource = () => { made++; return orig(); };
       g.GAME.spawnT = g.GAME.surgeT = 1e9; g.P.invuln = 1e9;
+      const R = g.debug.renderer; R.render = R.clear = () => {};   // 12/25：見るのは音だけなので描かない（描くと約 500 コマで 9〜12 分かかり、制限の 12 分をまたいで落ちた）
       const run = (from, to, sec) => { const [x, y, z] = T.at(...from), [tx, , tz] = T.at(to[0], to[1], 0); g.placeAt({ x, y, z, yaw: Math.atan2(-(tx - x), -(tz - z)) });
         dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); for (let i = 0; i < sec / dt; i++) { g.P.yaw = Math.atan2(-(tx - g.P.pos.x), -(tz - g.P.pos.z)); g.frameOnce(dt); } dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' })); for (let i = 0; i < 20; i++) g.frameOnce(dt); };
       const z0 = { ...W }; const keep = g.zombies.find(z => !z.dead); for (const z of g.zombies) if (z !== keep) z.remove = true; const [kx, ky, kz] = T.at(80, 56, 0); if (keep) keep.pos.set(kx, ky + 0.1, kz); for (let i = 0; i < 5; i++) g.frameOnce(dt);

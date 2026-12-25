@@ -2,7 +2,7 @@
 const sky=window.__skyInternals;
 // The reduced-triangle index data covers the four Meshy townsfolk (back since 2026-11-24). The Unity zombies ship with
 // their own LOD and have no record here, so they keep their geometry.
-const data=fetch('./assets/zombie-near-indices.json.gz?v=20261124-gz-v1').then(r=>{if(!r.ok)return null;return window.skyGunzip.json(r)}).catch(()=>null);   // shipped gzipped
+const data=(window.skyBoot?.take?.('./assets/zombie-near-indices.json.gz?v=20261124-gz-v1')||fetch('./assets/zombie-near-indices.json.gz?v=20261124-gz-v1')).then(r=>{if(!r.ok)return null;return window.skyGunzip.json(r)}).catch(()=>null);   // shipped gzipped
 const results={};
 async function attach(ent){
  if(ent.nearAttached)return;ent.nearAttached=true;

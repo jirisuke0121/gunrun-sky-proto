@@ -30,6 +30,8 @@ const port = Number(process.env.SKY_TEST_PORT || 18811), base = `http://127.0.0.
       await page.evaluate(() => { const s = __skyInternals; s.c.life = 99; s.z.t = Math.max(s.z.t, 72.3); __game.SCR.i = __game.SCRIPT.findIndex(e => e.do === 'boss'); });   // the jump would otherwise catch the earlier stages up first, one at a time
       await page.evaluate(() => stepFor(4));
       assert.equal(await page.evaluate(() => skyBossZombie.bosses.length), 2, 'two bosses spawned after the 75 s event');
+      // 12/25：専用の見た目は、最初に描くコマで付く（character-look.js の beforeDraw）。コマを進める stepFor は描かないので、1 コマ描かれるまで待ってから読む
+      await page.waitForFunction(() => !skyBossZombie.bigLook || !!skyBossZombie.boss?.m.skyLook, null, {timeout: 30000}).catch(() => {});
       const first = await page.evaluate(() => {
         const b = skyBossZombie.boss, g = __game, alive = g.zombies.filter(e => !e.dead);
         return {hp: b.hp, maxHp: b.maxHp, scale: b.m.root.scale.x, boss: b.boss, h: b.h, r: b.r, alive: alive.length, bodies: g.zombies.length, ordinary: g.zombies.filter(e => !e.boss).length,

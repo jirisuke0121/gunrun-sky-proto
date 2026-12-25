@@ -61,7 +61,7 @@
   let active = false, skipped = false, t = 0, length = LEN, startPos = null, startLook = null, toward = null;
   let hoist = false, base = null, sun = [1, 0], built = null, flown = 0, overlayWas = null;
   const doc = root.document;
-  function skip() { if (active) skipped = true; }
+  function skip() { if (active) { skipped = true; hint(false); } }
   for (const type of ['pointerdown', 'keydown']) root.addEventListener?.(type, skip, { capture: true });
 
   // The helicopter: a small utility helicopter in the plane's colours (slate greys, a slate-blue stripe; red / green
@@ -102,6 +102,13 @@
     return built;
   }
 
+  // 2026-12-25: a tap has always skipped to the result, but nothing said so, and the scene holds the screen for about 7 s after
+  // every clear. One small line in the corner, from 1.8 s on (after the success mark has been read).
+  let hintEl = null, hintTimer = 0;
+  function hint(on) {
+    clearTimeout(hintTimer); hintEl?.remove(); hintEl = null; if (!on || !doc?.body) return;
+    hintTimer = setTimeout(() => { if (!active || skipped) return; hintEl = doc.createElement('p'); hintEl.id = 'clearSkip'; hintEl.textContent = root.skyFollowCamera?.touchDevice ? 'タップで結果へ' : 'クリックで結果へ'; (doc.getElementById('app') || doc.body).append(hintEl); }, 1800);
+  }
   api.start = () => {
     const G = root.__game, g = root.__skyInternals, cam = G?.debug?.camera; if (!cam || !g) return false;
     active = true; skipped = false; t = 0; flown = 0;
@@ -120,7 +127,7 @@
     // first person: the gun overlay goes away for the scene (it would point at the helicopter)
     if (g.fo) { overlayWas = g.fo.visible; g.fo.visible = false; }
     doc?.documentElement.classList.add('sky-clear-scene');
-    seal();
+    seal(); hint(length > 3);
     return true;
   };
   // The success mark: the HUD clock's rising sun flies from the clock to the top middle, grows into a full sun on the
@@ -143,7 +150,7 @@
   api.hang = () => (active && hoist && t >= HOIST.grab ? { th: .06 * Math.sin(t * 2.1), w: 1, ex: sun[0], ez: sun[1] } : null);
   api.helicopter = () => built?.group || null;
   function end() {
-    active = false; doc?.documentElement.classList.remove('sky-clear-scene'); sealEl?.remove(); sealEl = null;
+    active = false; hint(false); doc?.documentElement.classList.remove('sky-clear-scene'); sealEl?.remove(); sealEl = null;
     const g = root.__skyInternals; if (g?.fo && overlayWas !== null) { g.fo.visible = overlayWas; overlayWas = null; }
   }
   // 2026-12-06: the helicopter's sound (synthesized, no file; ?heliSfx=0 off). The main rotor's low chop (filtered noise
