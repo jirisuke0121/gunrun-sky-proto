@@ -4,7 +4,7 @@
 //   mid … 1 か所ごとの平均 ΔE の中央値／low … 下から 1 割の所の値（いちばん溶ける場面）／weak … 平均 ΔE が 12 未満の場面の割合（%）
 //   band は武器箱の色の帯だけ（どの武器かの見分け）、pillar は光の柱。影・輪郭線の無いスマホの画質で測る（いちばん不利な条件）。
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http'), { chromium } = require('playwright');
-const root = path.resolve(__dirname, '..', '..'), world = process.env.WORLD || '', N = +(process.env.N || 36), TIMES = [['night', .2], ['mid', .6], ['dawn', .92]];
+const root = path.resolve(__dirname, '..', '..'), CLIMB = process.env.CLIMB || '', world = CLIMB ? 'climb' + CLIMB : process.env.WORLD || '', N = +(process.env.N || 36), TIMES = [['night', .2], ['mid', .6], ['dawn', .92]];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const server = http.createServer((q, r) => { const f = path.resolve(root, '.' + decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 (async () => {
@@ -15,9 +15,9 @@ const server = http.createServer((q, r) => { const f = path.resolve(root, '.' + 
     await ctx.addInitScript(() => { try { localStorage.setItem('gunrun-render-quality-v1', 'phone'); } catch {} });
     await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
     const p = await ctx.newPage(); p.setDefaultTimeout(120000); const errors = []; p.on('pageerror', e => errors.push(e.message.slice(0, 200)));
-    await p.goto(`http://127.0.0.1:${server.address().port}/index.html?camera=after&lang=ja&controlpick=0&hookGuide=0&dev=1&paraglider=0&drawBatch=0&clockAt=0.2${world ? '&world=' + world : ''}`);
+    await p.goto(`http://127.0.0.1:${server.address().port}/index.html?camera=after&lang=ja&controlpick=0&hookGuide=0&dev=1&paraglider=0&drawBatch=0&clockAt=0.2${CLIMB ? '&climb=1' : world ? '&world=' + world : ''}`);
     await p.waitForFunction(w => window.skyStartReadiness?.ready && document.body.dataset.skyHumanLoaded === 'true' && window.skyLookInfo && window.skyTownFoundation && window.skyContactShadow && (!w || window.skyWorldInfo), world);
-    await p.locator('#bStart').click(); await p.evaluate(() => window.skyDogModel?.load?.()); await p.waitForTimeout(2500);
+    await p.locator('#bStart').click(); await p.evaluate(() => window.skyDogModel?.load?.()); await p.waitForTimeout(2500); if (CLIMB) { await p.waitForFunction(() => window.skyClimb?.ready); await p.evaluate(n => skyClimb.set(n), +CLIMB); }
     const setup = await p.evaluate(N => {
       const g = __game, s = __skyInternals, T = s.Geom, V = T.Vector3; for (const z of s.Jt) s.ue.remove(z.m.root); s.Jt.length = 0; g.GAME.spawnT = g.GAME.surgeT = 1e9; g.P.invuln = 1e9;
       let seed = 1223; const rnd = () => ((seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 0x9e3779b9 | 0) >>> 0) / 4294967296;

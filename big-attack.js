@@ -155,7 +155,7 @@
 
   // ---------------------------------------------------------------- ゲームの中 ----------------------------------------------------------------
   const query = new URLSearchParams(location.search), punchOn = query.get('bigPunch') !== '0', throwOn = query.get('bigThrow') !== '0';
-  const fresh = () => ({ swings: 0, hits: 0, missed: 0, dodged: 0, slid: 0, broken: 0, walls: 0, swept: 0, throws: 0, landed: 0, dropped: 0, foiled: 0, noSpot: 0, dragged: 0, hidden: 0, last: null });
+  const fresh = () => ({ swings: 0, hits: 0, missed: 0, dodged: 0, slid: 0, broken: 0, walls: 0, swept: 0, throws: 0, landed: 0, dropped: 0, foiled: 0, ended: false, noSpot: 0, dragged: 0, hidden: 0, last: null });
   let stats = fresh(), I = null, lastT = 0, seed = 0x51f15e, fly = null, tossed = [], downed = [], nextThrow = 0;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };   // 自前の乱数（本編の乱数の順を変えない）
   const sky = () => I ||= root.__skyInternals, G = () => root.__game, now = () => sky()?.z?.t ?? 0;
@@ -254,7 +254,7 @@
   // エンジンの Dd（ライフが減った所）から。true なら、噛まれて組み付かれる処理（bite-shove.js）は使わない。
   function onHit(z) {
     if (!mine(z) || !z.skyBig.hitting) return false;
-    const s = sky(), c = s.c; if (c.life <= 0) return true;                       // 最後の 1 回：組み付かず、その場で終わり
+    const s = sky(), c = s.c; if (c.life <= 0) { stats.ended = true; return true; }   // 最後の 1 回：組み付かず、その場で終わり（ended：結果画面は hits を数える前に開くので、別に残す。tip-usage.js）
     if (c.state !== 'normal' && c.state !== 'ledge') return false;                 // 鉄棒・綱などの間は、今までの噛まれ方
     const f = facing(z.skyBig.lock ?? z.yaw), side = z.skyBig.side; let dx = c.pos.x - z.pos.x, dz = c.pos.z - z.pos.z; const d = Math.hypot(dx, dz);
     if (d < .3) { dx = f.x; dz = f.z; } else { dx /= d; dz /= d; }

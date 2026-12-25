@@ -121,7 +121,7 @@
     return { skirt, houses, towers, top, chimneys };
   }
 
-  function build(game, mood) {
+  function build(game, mood, parent = game.ue) {
     const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom;
     const NX = Math.round((X1 - X0) / CELL), NZ = Math.round((Z1 - Z0) / CELL);
     const id = (i, j) => j * NX + i, inside = (i, j) => i >= 0 && j >= 0 && i < NX && j < NZ;
@@ -241,7 +241,7 @@
     const mesh = new Mesh(geometry, material);
     mesh.name = 'Town foundation'; mesh.castShadow = mesh.receiveShadow = false; mesh.matrixAutoUpdate = false;
     geometry.computeBoundingSphere();
-    game.ue.add(mesh);
+    parent.add(mesh);
     const count = a => a.filter(Boolean).length;
     window.skyTownFoundation = { mesh, triangles: pos.length / 9, faces, piers, cells: count(body), floorCells: count(solid), lower: lower && { skirt: lower.skirt, houses: lower.houses, towers: lower.towers, top: lower.top, chimneys: lower.chimneys } };
     document.body.dataset.skyTownFoundation = 'on';
@@ -253,6 +253,6 @@
     if (window.skyMood === null || window.SKY_CANYON_MAP || ++tries > 400) return clearInterval(timer);
     if (!game?.ue || !game.Geom || !game.raycast || !mood || !document.body.dataset.skyMood || !document.body.dataset.skyFarScenery) return;
     clearInterval(timer);
-    try { build(game, mood); } catch (error) { console.warn('town foundation skipped', error); }
+    try { if (window.skyClimb) window.skyClimb.each('skyTownFoundation', (stage, parent) => build(game, stage.mood, parent)); else build(game, mood); } catch (error) { console.warn('town foundation skipped', error); }
   }, 100);
 })();

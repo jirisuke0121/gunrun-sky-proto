@@ -1,12 +1,12 @@
 // 3 案の見分けやすさと「当たりは同じ」を数える（1 回の起動で 1 案・約 20 秒）。
-//   WORLD=sea|ruins|neon|（空＝今） [MARK=溶けた縁の画像を書き出すフォルダ] [ROOT=前の版のフォルダ] node tools/town-worlds/audit.cjs
+//   CLIMB=0|1（?climb=1 の港町・密林。town-climb.js）か WORLD=sea|ruins|neon|（空＝今） [MARK=溶けた縁の画像を書き出すフォルダ] [ROOT=前の版のフォルダ] node tools/town-worlds/audit.cjs
 //   same … 当たりの箱・はしご・フックの指紋（全部の案で同じ文字列になること）。shaders・meshes … 既定の画面の塗りと遠景・土台の指紋（前の版と比べる）。
 //   ONLY=same … 指紋だけ／ONLY=rules … 遠景の決まりと暗さ（bench/mood-browser.cjs と同じ計算）
 //   視点ごと：edge … 歩ける面の縁をまたいだ 2 点（縁から 5 px ずつ。輪郭線は含めない）の色の差 ΔE の中央値／weak … ΔE が 10 未満＝縁が溶けている割合／
 //             side・back … 相手が壁・背景のときの中央値／dark … 近黒（輝度 12/255 未満）の割合／cue … 目印に似た黄・橙の割合（%）
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
 const { chromium } = require('playwright');
-const root = path.resolve(process.env.ROOT || path.resolve(__dirname, '..', '..')), world = process.env.WORLD || '', VIEWS = require('./views.json'), TIMES = [['night', .2], ['mid', .6], ['dawn', .92]].filter(t => !process.env.TIME || process.env.TIME === t[0]);
+const root = path.resolve(process.env.ROOT || path.resolve(__dirname, '..', '..')), CLIMB = process.env.CLIMB || '', world = CLIMB ? 'climb' + CLIMB : process.env.WORLD || '', VIEWS = require('./views.json'), TIMES = [['night', .2], ['mid', .6], ['dawn', .92]].filter(t => !process.env.TIME || process.env.TIME === t[0]);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const server = http.createServer((q, r) => { const f = path.resolve(root, '.' + decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r); });
 (async () => {
@@ -17,9 +17,9 @@ const server = http.createServer((q, r) => { const f = path.resolve(root, '.' + 
     await ctx.addInitScript(() => { try { localStorage.setItem('gunrun-render-quality-v1', 'phone'); } catch {} });
     await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
     const p = await ctx.newPage(); p.setDefaultTimeout(90000); const errors = []; p.on('pageerror', e => errors.push(e.message.slice(0, 200))); p.on('console', m => { if (/Shader Error|skipped/.test(m.text())) errors.push(m.text().slice(0, 200)); });
-    await p.goto(`http://127.0.0.1:${server.address().port}/index.html?camera=after&lang=ja&controlpick=0&hookGuide=0&dev=1&paraglider=0${world ? '&world=' + world : ''}&clockAt=0.2`);
+    await p.goto(`http://127.0.0.1:${server.address().port}/index.html?camera=after&lang=ja&controlpick=0&hookGuide=0&dev=1&paraglider=0${CLIMB ? '&climb=1' : world ? '&world=' + world : ''}&clockAt=0.2`);
     await p.waitForFunction(() => window.skyStartReadiness?.ready && document.body.dataset.skyHumanLoaded === 'true' && window.skyLookInfo && window.skyTownFoundation && window.skyInkOutline && window.skyContactShadow && (window.skyEaveLights || window.skyWorldInfo), null, { polling: 250 });
-    await p.locator('#bStart').click(); await p.waitForTimeout(1200);
+    await p.locator('#bStart').click(); await p.waitForTimeout(1200); if (CLIMB) { await p.waitForFunction(() => window.skyClimb?.ready); await p.evaluate(n => skyClimb.set(n), +CLIMB); }
     const base = await p.evaluate(() => {
       const g = __game, s = __skyInternals; for (const z of g.zombies) s.ue.remove(z.m.root); g.zombies.length = 0; g.GAME.spawnT = g.GAME.surgeT = 1e9; g.P.invuln = 1e9;
       const H = str => { let h = 0xcbf29ce484222325n; for (let i = 0; i < str.length; i++) { h ^= BigInt(str.charCodeAt(i)); h = (h * 0x100000001b3n) & 0xffffffffffffffffn; } return h.toString(16); };

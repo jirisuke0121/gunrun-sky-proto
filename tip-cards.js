@@ -9,7 +9,7 @@
     const strip = document.getElementById('unityTips');
     if (strip) { strip.textContent = ''; strip.hidden = true; }
     const card = document.getElementById('unityResultCard');
-    if (card) { delete card.dataset.tips; card.style.height = ''; }
+    if (card) { delete card.dataset.tips; delete card.dataset.tipsOne; card.style.height = ''; }
   }
   // Returns true when the strip is on screen. The card keeps its height so "もう一度逃げる" stays where it was.
   function show(ids) {
@@ -18,11 +18,15 @@
     if (!tips || !card || !strip || !ids?.length) return false;
     const height = card.offsetHeight;
     strip.hidden = false;
+    const one = ids.length === 1, ledger = card.querySelector('.uc-ledger'), content = document.getElementById('unityResultContent');
+    // One tip takes the place of the score lines (as first-gift.js does), with all of its steps at once; two sit in a row under the scores.
+    if (one && ledger) ledger.after(strip); else content?.after(strip);
+    if (one) card.dataset.tipsOne = 'true';
     for (const id of ids.slice(0, 2)) {
       const item = el('div', 'ut-card'), canvas = el('canvas', 'ut-canvas'), text = el('div', 'ut-text'), cap = el('p', 'ut-cap');
-      const name = el('div', 'ut-name'); name.append(el('small', '', 'コツ'), el('b', '', tips.names[id])); text.append(name, cap);
+      const steps = one ? tips.steps[id].map(s => el('li', '', s)) : [], list = el('ol', 'ut-steps'), name = el('div', 'ut-name'); list.append(...steps); name.append(el('small', '', 'コツ'), el('b', '', tips.names[id])); text.append(name, one ? list : cap);
       item.append(canvas, text); strip.append(item);
-      const player = tips.createPlayer(canvas, { onStep: step => { cap.textContent = step; } });
+      const player = tips.createPlayer(canvas, { onStep: (step, k) => { if (one) steps.forEach((li, i) => li.classList.toggle('on', i === k)); else cap.textContent = step; } });
       players.push(player); player.show(id);
     }
     card.dataset.tips = 'true'; card.style.height = height + 'px';
