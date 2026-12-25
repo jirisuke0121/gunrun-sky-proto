@@ -8,7 +8,7 @@
   const params = new URLSearchParams(location.search);
   if (params.get('contact') === '0') return;
   const UPPER = params.get('townLook') !== '0';
-  const WIDTH = 1.0, LIFT = .014, STEP = .5, INK = window.skyWorld?.shade ?? 0x2a1a28, STRENGTH = .62, KERB = window.skyWorld?.kerb; // KERB（town-worlds.js）：縁石の色 [r, g, b, 濃さ]。陰と同じメッシュのまま、縁石だけ明るい色にする
+  const WIDTH = 1.0, LIFT = .014, STEP = .5, INK = window.skyWorld?.shade ?? 0x2a1a28, STRENGTH = .62, KERB = window.skyWorld?.kerb, KERB_GLSL = window.skyWorld?.kerbGlsl || (KERB && [KERB.slice(0, 3).map(v => v.toFixed(3)).join(', '), KERB[3].toFixed(2)]); // KERB（town-worlds.js）：縁石の色 [r, g, b, 濃さ]。陰と同じメッシュのまま、縁石だけ明るい色にする
 
   function build(game) {
     const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom;
@@ -89,8 +89,9 @@
     geometry.setAttribute('aShade', new Float32Attribute(new Float32Array(shade), 1));
     const material = new Basic({ color: INK, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     material.onBeforeCompile = shader => {
+      if (window.skyClimb) { Object.assign(shader.uniforms, window.skyClimb.uniforms); shader.fragmentShader = 'uniform float uClimb;\n' + shader.fragmentShader; }
       shader.vertexShader = shader.vertexShader.replace('void main() {', 'attribute float aShade; varying float vShade;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShade = aShade;');
-      shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying float vShade;\nvoid main() {').replace('#include <color_fragment>', `#include <color_fragment>\n ${KERB ? `if (vShade < 0.) { diffuseColor = vec4(vec3(${KERB.slice(0, 3).map(v => v.toFixed(3)).join(', ')}) * (.72 - .4 * vShade), ${KERB[3].toFixed(2)}); } else ` : ''}diffuseColor.a *= ${STRENGTH.toFixed(2)} * pow(vShade, 1.5);`);
+      shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying float vShade;\nvoid main() {').replace('#include <color_fragment>', `#include <color_fragment>\n ${KERB ? `if (vShade < 0.) { diffuseColor = vec4(vec3(${KERB_GLSL[0]}) * (.72 - .4 * vShade), ${KERB_GLSL[1]}); } else ` : ''}diffuseColor.a *= ${STRENGTH.toFixed(2)} * pow(vShade, 1.5);`);
     };
     material.customProgramCacheKey = () => 'sky-contact-shadow-v1' + (KERB ? '-' + window.skyWorld.id : '');
     const mesh = new Mesh(geometry, material);

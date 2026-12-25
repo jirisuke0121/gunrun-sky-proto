@@ -37,6 +37,7 @@
 
   function build(game, mood) {
     const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom;
+    if (window.skyClimb) return window.skyClimb.each('skyFarScenery', (stage, parent) => buildLands(game, stage.mood, stage.lands, parent)); // town-climb.js（?climb=1）：港町と密林の遠景を両方作っておく
     if (window.skyWorld?.far) return buildWorld(game, mood); // town-worlds.js（?world=）：雲海と城の代わりに、その案の遠景を 1 メッシュで描く
     if (window.skyFarLands && !window.skyGuidedScene && !window.SKY_FAR_SCENERY) return buildLands(game, mood); // far-lands.js（12/24）：旧市街の「いつもの町」だけ。入門と寺は下の前の遠景のまま
     const lin = hex => { const c = new Basic({ color: hex }).color; return [c.r, c.g, c.b]; }; // hex -> working colour space
@@ -336,15 +337,15 @@
   }
 
   // far-lands.js（12/24）の遠景：色を頂点ごとに 2 つ（夜・朝）持ち、夜明けで混ぜる 1 メッシュ。月と風車の羽根は別の小さなメッシュ
-  function buildLands(game, mood) {
+  function buildLands(game, mood, lands = window.skyFarLands, parent = game.ue) {
     const began = performance.now();
-    const { BufferGeometry, Float32Attribute, Mesh, Basic, Sprite, SpriteMaterial, CanvasTexture } = game.Geom, made = window.skyFarLands(game, mood, { CX, CZ, CLOUD_Y, FAR, noise, hash, step });
+    const { BufferGeometry, Float32Attribute, Mesh, Basic, Sprite, SpriteMaterial, CanvasTexture } = game.Geom, made = lands(game, mood, { CX, CZ, CLOUD_Y, FAR, noise, hash, step });
     const attr = (list, n) => new Float32Attribute(new Float32Array(list), n), uDay = { value: 1 }, uTime = { value: 0 }, ease = (a, b, x) => step(a, b, x);
     const dawnOf = () => { const p = window.skyDawnClock ? Math.max(0, window.skyDawnClock.progress()) : 1; return { p, day: p >= 1 ? 1 : .45 * p * p * p + .55 * ease(.44, .86, p) }; };
     const shaded = (key, vertex = '') => { const material = new Basic({ vertexColors: true, fog: false }); material.side = 2; material.onBeforeCompile = shader => { shader.uniforms.uDay = uDay; shader.uniforms.uTime = uTime;
       shader.vertexShader = shader.vertexShader.replace('void main() {', 'attribute vec3 aNight; varying vec3 vNight; uniform float uTime;' + (vertex ? ' attribute vec4 aHub; attribute vec2 aTurn;' : '') + '\nvoid main() {\nvNight = aNight;').replace('#include <begin_vertex>', vertex || '#include <begin_vertex>');
       shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec3 vNight; uniform float uDay;\nvoid main() {').replace('#include <color_fragment>', 'diffuseColor.rgb = mix(vNight, vColor.rgb, uDay);'); }; material.customProgramCacheKey = () => key; return material; };
-    const put = (name, geometry, material) => { const mesh = new Mesh(geometry, material); mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; game.ue.add(mesh); return mesh; };
+    const put = (name, geometry, material) => { const mesh = new Mesh(geometry, material); mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; parent.add(mesh); return mesh; };
     const geometry = new BufferGeometry(); geometry.setAttribute('position', attr(made.pos, 3)); geometry.setAttribute('color', attr(made.col, 3)); geometry.setAttribute('aNight', attr(made.night, 3));
     const mesh = put('Far scenery', geometry, shaded('sky-far-lands-v1')); mesh.renderOrder = 1; // 町を描いた後に描く：町に隠れた画素は計算しない（雲海はさらに後）
     let moon = null;
@@ -362,24 +363,25 @@ const blades = put('Far mills', g, shaded('sky-far-mills-v1', 'float ma = uTime 
     document.addEventListener('sky-render-quality-change', quality);
     { // 雲海：絵ができるまでと、軽い画質（0.75 倍・0.5 倍）では、頂点の色だけで描く
       const g = new BufferGeometry(); g.setAttribute('position', attr(made.sea.pos, 3)); g.setAttribute('color', attr(made.sea.day, 3)); g.setAttribute('aNight', attr(made.sea.night, 3)); g.setIndex(made.sea.index);
+      const LEAF = !!made.sea.leaves; // town-climb.js の樹海：流れる雲の目ではなく、動かない樹冠の目
       const material = new Basic({ vertexColors: true, fog: false }), blank = new CanvasTexture(Object.assign(document.createElement('canvas'), { width: 1, height: 1 })); uMap.value = blank; material.side = 2;
       material.onBeforeCompile = shader => { Object.assign(shader.uniforms, { uDay, uTime, uPuff: uMap, uFine });
         shader.vertexShader = shader.vertexShader.replace('void main() {', 'attribute vec3 aNight; varying vec3 vNight; varying vec2 vSea; varying float vDown;\nvoid main() {\nvNight = aNight; vSea = position.xz; vDown = normalize(cameraPosition - position).y;');
         shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec3 vNight; varying vec2 vSea; varying float vDown; uniform float uDay, uTime, uFine; uniform sampler2D uPuff;\nvoid main() {').replace('#include <color_fragment>', `
           vec3 base = mix(vNight, vColor.rgb, uDay); diffuseColor.rgb = base;
           if (uFine > .5) {
-            vec2 s1 = vSea / 132. + uTime * vec2(.0042, .0016), s2 = vec2(vSea.x * .83 - vSea.y * .56, vSea.x * .56 + vSea.y * .83) / 61. + uTime * vec2(.0060, .0010);
+            vec2 s1 = vSea / ${LEAF ? '58.' : '132. + uTime * vec2(.0042, .0016)'}, s2 = vec2(vSea.x * .83 - vSea.y * .56, vSea.x * .56 + vSea.y * .83) / ${LEAF ? '27.' : '61. + uTime * vec2(.0060, .0010)'};
             vec3 a = texture2D(uPuff, s1).rgb, b = texture2D(uPuff, s2).rgb; float sun = a.r * .66 + b.r * .34, moon = a.g * .66 + b.g * .34, k = (mix(moon, sun, uDay) - .5) * mix(.30, 1., smoothstep(.05, .42, vDown)); // 浅い角度では目が筋に見えるので弱める
             float near = 1. - smoothstep(330., 520., length(vSea - vec2(${CX.toFixed(1)}, ${CZ.toFixed(1)})));
-            diffuseColor.rgb = base * (1. + k * near * mix(1.25, .80, uDay)) + mix(vec3(.030, .040, .085), vec3(.16, .085, .045), uDay) * max(k, 0.) * near;
+            diffuseColor.rgb = base * (1. + k * near * mix(${LEAF ? '2.1, 1.7' : '1.25, .80'}, uDay)) + mix(vec3(${LEAF ? '.004, .022, .010), vec3(.05, .060, .010' : '.030, .040, .085), vec3(.16, .085, .045'}), uDay) * max(k, 0.) * near;
           }`); };
-      material.customProgramCacheKey = () => 'sky-far-sea-v1'; const seaMesh = put('Sea of clouds', g, material); seaMesh.renderOrder = 2; made.seaMesh = seaMesh; }
+      material.customProgramCacheKey = () => 'sky-far-sea-v1' + (LEAF ? '-leaves' : ''); const seaMesh = put('Sea of clouds', g, material); seaMesh.renderOrder = 2; made.seaMesh = seaMesh; }
     // 月：夜の間だけ、朝日と反対の空に。夜明けに向けて沈みながら薄れる
     if (params.get('clock') !== '0' && params.get('moon') !== '0') { const S = 256, canvas = document.createElement('canvas'); canvas.width = canvas.height = S; const x = canvas.getContext('2d'), halo = x.createRadialGradient(S / 2, S / 2, S * .16, S / 2, S / 2, S / 2); halo.addColorStop(0, 'rgba(150,175,255,.42)'); halo.addColorStop(.35, 'rgba(120,145,235,.14)'); halo.addColorStop(1, 'rgba(100,125,220,0)'); x.fillStyle = halo; x.fillRect(0, 0, S, S);
       const R = S * .2, disc = x.createRadialGradient(S * .47, S * .46, R * .1, S / 2, S / 2, R); disc.addColorStop(0, '#f4f6ff'); disc.addColorStop(.8, '#dfe6ff'); disc.addColorStop(1, '#b9c6f4'); x.fillStyle = disc; x.beginPath(); x.arc(S / 2, S / 2, R, 0, 7); x.fill(); x.save(); x.clip(); x.fillStyle = 'rgba(112,130,196,.42)'; for (const [u, v, r] of [[-.35, -.3, .3], [.1, -.42, .2], [-.12, .08, .26], [.38, .2, .24], [-.45, .3, .16], [.2, .52, .18], [.5, -.25, .13]]) { x.beginPath(); x.arc(S / 2 + u * R, S / 2 + v * R, r * R, 0, 7); x.fill(); } x.restore();
       const sm = new SpriteMaterial({ map: new CanvasTexture(canvas), transparent: true, depthWrite: false, fog: false }); moon = new Sprite(sm); moon.name = 'Moon'; moon.scale.set(210, 210, 1); moon.frustumCulled = false; moon.renderOrder = 1; const az = made.moonAz + .03;
       moon.onBeforeRender = (r, s, cam) => { const { p } = dawnOf(), el = (17 - 13 * Math.min(1, p / .62)) * Math.PI / 180; moon.position.set(cam.position.x + Math.cos(az) * Math.cos(el) * 470, cam.position.y + Math.sin(el) * 470, cam.position.z + Math.sin(az) * Math.cos(el) * 470); moon.updateMatrixWorld(); sm.opacity = window.skyDawnClock ? 1 - ease(.46, .7, p) : 0; };
-      game.ue.add(moon); }
+      parent.add(moon); }
     // 絵は 2 回に分けて作る（続けて計算して読み込みの画面を止めない）
     if (params.get('farClouds') !== '0') setTimeout(() => {
     // 雲の目：丸い盛り上がりを重ねた、継ぎ目の無い高さの絵（256×256）。雲海の細かい凹凸と、入道雲の輪郭の両方に使う（画像ファイルなし）
@@ -406,11 +408,11 @@ const blades = put('Far mills', g, shaded('sky-far-mills-v1', 'float ma = uTime 
         shader.vertexShader = shader.vertexShader.replace('void main() {', 'attribute vec3 aNight; attribute vec4 aHub; varying vec3 vNight; uniform float uTime;\nvoid main() {\nvNight = aNight;').replace('#include <begin_vertex>', `float ca = aHub.x + uTime * aHub.y; vec3 transformed = vec3(${CX.toFixed(1)} + cos(ca) * position.z - sin(ca) * position.x, position.y, ${CZ.toFixed(1)} + sin(ca) * position.z + cos(ca) * position.x);`);
         shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec3 vNight; uniform float uDay; uniform vec3 uShadeDay, uShadeNight;\nvoid main() {').replace('#include <map_fragment>', 'vec4 cl = texture2D(map, vMapUv); diffuseColor.a *= cl.a;').replace('#include <color_fragment>', 'float k = smoothstep(.12, .95, cl.g); diffuseColor.rgb = mix(mix(uShadeNight, vNight, k), mix(uShadeDay, vColor.rgb, k), uDay);'); }; material.customProgramCacheKey = () => 'sky-far-clouds-v2';
       clouds = put('Far clouds', g, material); clouds.renderOrder = 1; quality(); }
-      window.skyFarScenery.clouds = clouds; window.skyFarScenery.ready = true; }, 0);
+      info.clouds = clouds; info.ready = true; }, 0);
     }, 0);
     let hidden = 0; // 宙に浮いた古い丸屋根（enhancements.js）は隠す
     game.ue.traverse(o => { if (!o.isMesh || o === mesh || !o.geometry) return; const hex = o.material?.color?.getHex?.(); if (hex !== 0xd9bf94 && hex !== 0xc9a46a) return; o.geometry.computeBoundingSphere(); const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld); if (Math.hypot(c.x - CX, c.z - CZ) > 110 && o.geometry.boundingSphere.radius < 60) { o.visible = false; hidden++; } });
-    window.skyFarScenery = { mesh, lights, moon, lightCount: made.lamps, houses: made.houses, landmarks: made.landmarks, triangles: made.pos.length / 9 + (made.seaMesh ? made.sea.index.length / 3 : 0), sea: made.seaMesh, parts: made.parts, hidden, gap: GAP, cloudY: CLOUD_Y, far: FAR, peak: made.peak, lands: true, fine: uFine, ms: Math.round(performance.now() - began) };
+    const info = window.skyFarScenery = { mesh, lights, moon, lightCount: made.lamps, houses: made.houses, landmarks: made.landmarks, triangles: made.pos.length / 9 + (made.seaMesh ? made.sea.index.length / 3 : 0), sea: made.seaMesh, parts: made.parts, hidden, gap: GAP, cloudY: CLOUD_Y, far: FAR, peak: made.peak, lands: true, fine: uFine, ms: Math.round(performance.now() - began) };
     document.body.dataset.skyFarScenery = 'on'; window.skyDawnClock?.refresh?.();
   }
 

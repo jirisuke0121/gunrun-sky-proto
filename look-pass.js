@@ -19,6 +19,7 @@
   const params = new URLSearchParams(location.search), mode = params.get('look');
   window.skyLook = mode === 'sky' ? 'sky' : mode === 'district' ? 'district' : mode === 'townDebug' ? 'townDebug' : 'town';
 
+  const NEXT = window.skyWorld?.next || null; // town-climb.js（?climb=1）：昇った先の景色。色を頂点ごとに 2 つ持ち、読み込み直さずに塗り替える
   const WORLD = window.skyWorld || null; // town-worlds.js（?world=sea|ruins|neon）：塗りと色の差し替え。無ければ今までどおり
   const MOOD = window.skyMood; // set by mood.js (?mood=dusk|dawn); null = the noon look
   const HAZE = MOOD?.haze ?? 0xbcd2e4, SKY_TOP = MOOD?.skyTop ?? 0x6f9fd6, SKY_LOW = MOOD?.skyLow ?? 0xa9bccb;
@@ -118,6 +119,7 @@
   }
 
   function buildTown(game, Color) {
+    const pairOf = (c, hex) => { if (NEXT) c.next = new Color().set(hex); return c; }; // 昇った先の色（NEXT が無ければ何もしない）
     // street-line.js (?street=1). A wall cut in two storeys is painted as the one wall it was: lookLike = the lower box (same tone), lookTop = the original top.
     // A lean-to against a house is painted as part of that house: lookPart = a box of the house (its plaster and tone; it does not join or split buildings).
     const boxes = game.jn.map((box, index) => ({ box, index: box.lookLike || box.lookPart ? game.jn.indexOf(box.lookLike || box.lookPart) : index, role: boxRole(box) })).filter(entry => entry.role !== 'skip');
@@ -172,7 +174,7 @@
     // 12/19 stone stairs: a run of narrow beams, each a step higher than the one beside it. They are stone, not the plaster
     // of the building they touch (and get no timber frame painted on their risers).
     if (TOWN19) {
-      const stepColour = new Color().set(STEP_STONE);
+      const stepColour = pairOf(new Color().set(STEP_STONE), NEXT?.step);
       const beams = boxes.filter(entry => entry.role === 'wall' && entry.box.type === 'beam' && Math.min(entry.box.maxX - entry.box.minX, entry.box.maxZ - entry.box.minZ) < .9);
       for (const entry of beams) {
         const b = entry.box;
@@ -210,7 +212,7 @@
       // every colour of the district is already next door: borrow one from the other districts rather than repeat
       if (!pick) pick = Object.keys(WALL_HEX).find(name => !taken.has(name));
       cluster.name = pick || choices[start];
-      cluster.colour = colour(WALL_HEX[cluster.name]);
+      cluster.colour = pairOf(colour(WALL_HEX[cluster.name]), NEXT?.walls[cluster.name]);
       cluster.debug = colour(0xffffff).setHSL(hash(cluster.id * 31 + 5), .8, .5);
     }
     // Recoloured boxes of the map data. They are not part of the building grouping above (so no building changes its
@@ -234,16 +236,16 @@
       const n = cluster.boxes.length, u = clamp((cluster.sumX / n - cx) / hx, -1, 1), v = clamp((cluster.sumZ / n - cz) / hz, -1, 1);
       const choices = DISTRICT_WALLS[districtOf(u, v)];
       cluster.name = choices.find(name => !cluster.taken.has(name)) || choices[0];
-      cluster.colour = cluster.debug = colour(WALL_HEX[cluster.name]);
+      cluster.colour = cluster.debug = pairOf(colour(WALL_HEX[cluster.name]), NEXT?.walls[cluster.name]);
     }
     for (const entry of boxes) {
-      if (entry.role === 'crate') entry.wood = colour(CRATE_WOOD[entry.box.tint]);
-      else if (entry.role === 'board') entry.wood = colour(BOARD_WOOD);
+      if (entry.role === 'crate') entry.wood = pairOf(colour(CRATE_WOOD[entry.box.tint]), NEXT?.crates[entry.box.tint]);
+      else if (entry.role === 'board') entry.wood = pairOf(colour(BOARD_WOOD), NEXT?.board);
     }
-    const houseTop = colour(HOUSE_TOP);
+    const houseTop = pairOf(colour(HOUSE_TOP), NEXT?.houseTop);
     let sameColour = 0;
     for (const cluster of clusters) for (const other of cluster.neighbours) if (other.id > cluster.id && other.name === cluster.name) sameColour++;
-    return { entries: boxes, grid, key, cell, clusters, sameColour, steps: boxes.filter(entry => entry.step).length, houseTop, extraWalls: houses.length, extraWood: boxes.filter(entry => entry.wood).length, slateTop: colour(SLATE_TOP), slateSide: colour(SLATE_SIDE), cx, cz, hx, hz };
+    return { entries: boxes, grid, key, cell, clusters, sameColour, steps: boxes.filter(entry => entry.step).length, houseTop, extraWalls: houses.length, extraWood: boxes.filter(entry => entry.wood).length, slateTop: pairOf(colour(SLATE_TOP), NEXT?.roofTop), slateSide: pairOf(colour(SLATE_SIDE), NEXT?.roofSide), cx, cz, hx, hz };
   }
 
   // The box whose face the vertex lies on (first match), or null when the vertex belongs to something else.
@@ -289,7 +291,8 @@
       const a = index ? index.getX(t) : t, b = index ? index.getX(t + 1) : t + 1, c = index ? index.getX(t + 2) : t + 2;
       if (groups[a] === null || groups[a] !== groups[b] || groups[a] !== groups[c]) bad[a] = bad[b] = bad[c] = 1;
     }
-    const out = new Float32Array(count * 4), band = new Float32Array(count * 2); let hits = 0;
+    const out = new Float32Array(count * 4), band = new Float32Array(count * 2), next = NEXT ? new Float32Array(count * 4) : null; let hits = 0;
+    const also = (i, c, k, a) => { if (next && c.next) { next[i * 4] = c.next.r * k; next[i * 4 + 1] = c.next.g * k; next[i * 4 + 2] = c.next.b * k; next[i * 4 + 3] = a; } };
     for (let i = 0; i < count; i++) {
       const entry = owners[i];
       if (!entry || bad[i]) continue;
@@ -297,7 +300,7 @@
       let c, shade;
       if (entry.role === 'roof') { c = up > .5 ? town.slateTop : town.slateSide; shade = .92 + .16 * hash(entry.index * 17 + 3); }
       else if (entry.wood) { // every face of a crate or a board wall; alpha 2 = the wood shader
-        out[i * 4] = entry.wood.r; out[i * 4 + 1] = entry.wood.g; out[i * 4 + 2] = entry.wood.b; out[i * 4 + 3] = 2; hits++; continue;
+        out[i * 4] = entry.wood.r; out[i * 4 + 1] = entry.wood.g; out[i * 4 + 2] = entry.wood.b; out[i * 4 + 3] = 2; also(i, entry.wood, 1, 2); hits++; continue;
       }
       else if (entry.role === 'house' && up > .5) { c = town.houseTop; shade = .96 + .08 * hash(entry.index * 29 + 7); } // the top of a recoloured wall would keep the red of its material
       else if (entry.step) { if (Math.abs(up) >= .5) continue; c = entry.step; shade = .93 + .12 * hash(entry.index * 29 + 7); } // risers and cheeks; the tread stays paving
@@ -307,9 +310,9 @@
         { const top = entry.box.lookTop ?? entry.box.maxY; if (top - entry.cluster.minY > 2.2) { band[i * 2] = entry.cluster.minY; band[i * 2 + 1] = top; } }
       }
       else continue; // flat tops stay as paving, undersides untouched
-      out[i * 4] = c.r * shade; out[i * 4 + 1] = c.g * shade; out[i * 4 + 2] = c.b * shade; out[i * 4 + 3] = 1; hits++;
+      out[i * 4] = c.r * shade; out[i * 4 + 1] = c.g * shade; out[i * 4 + 2] = c.b * shade; out[i * 4 + 3] = 1; also(i, c, shade, 1); hits++;
     }
-    return hits ? { colours: out, band } : null;
+    return hits ? { colours: out, band, next } : null;
   }
 
   // Terracotta roof tiles are decoration without a collision box, so they are found by their texture:
@@ -336,13 +339,14 @@
   function tilePalette(town, geometry) {
     const position = geometry.attributes.position, normal = geometry.attributes.normal;
     if (!position || !normal) return null;
-    const out = new Float32Array(position.count * 4);
+    const out = new Float32Array(position.count * 4), next = NEXT ? new Float32Array(position.count * 4) : null;
     for (let i = 0; i < position.count; i++) {
       const c = normal.getY(i) > .5 ? town.slateTop : town.slateSide;
       const shade = .94 + .12 * hash(Math.floor(position.getX(i) / 2.5) * 73 + Math.floor(position.getZ(i) / 2.5) * 19 + Math.floor(position.getY(i)));
       out[i * 4] = c.r * shade; out[i * 4 + 1] = c.g * shade; out[i * 4 + 2] = c.b * shade; out[i * 4 + 3] = 1;
+      if (next) { next[i * 4] = c.next.r * shade; next[i * 4 + 1] = c.next.g * shade; next[i * 4 + 2] = c.next.b * shade; next[i * 4 + 3] = 1; }
     }
-    return { colours: out, band: new Float32Array(position.count * 2) };
+    return { colours: out, band: new Float32Array(position.count * 2), next };
   }
 
   // Applies the palette inside the material's own shader, after any custom hooks it already has. The
@@ -428,13 +432,14 @@
       previous?.call(this, shader, renderer);
       shader.uniforms.townLumaRef = { value: reference };
       if (WORLD) shader.uniforms.townVivid = { value: vivid ? 1 : 0 };
+      if (NEXT) Object.assign(shader.uniforms, WORLD.uniforms);
       // The morning on the town (dawn-clock.js moves these; without the clock they stay off): see SUNLIT_GLSL.
       const sun = window.skySunlit ||= { height: { value: 999 }, strength: { value: 0 }, sweep: { value: 0 }, sweepK: { value: 0 }, dir: { value: window.skySunDir } };
       shader.uniforms.townSunH = sun.height; shader.uniforms.townSunK = sun.strength; shader.uniforms.townSweep = sun.sweep; shader.uniforms.townSweepK = sun.sweepK;
       shader.uniforms.townSunDir = { get value() { return window.skySunDir; } };
       shader.uniforms.townNight = window.skyTownNight ||= { value: 0 };
       shader.vertexShader = 'attribute vec4 aTownPalette;\nattribute vec2 aTownBand;\nvarying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\n' +
-        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTownPalette = aTownPalette; vTownBand = aTownBand; vTownPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vTownY = vTownPos.y;');
+        (NEXT ? 'attribute vec4 aTownNext;\nvarying vec4 vTownNext;\n' : '') + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (NEXT ? 'vTownNext = aTownNext; ' : '') + 'vTownPalette = aTownPalette; vTownBand = aTownBand; vTownPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vTownY = vTownPos.y;');
       shader.fragmentShader = (MASONRY ? '#define TOWN_MASONRY\n' : '') + 'varying vec4 vTownPalette;\nvarying vec2 vTownBand;\nvarying float vTownY;\nvarying vec3 vTownPos;\nuniform float townLumaRef;\nuniform float townSunH, townSunK, townSweep, townSweepK;\nuniform vec3 townSunDir;\nuniform float townNight;\n' + (WORLD ? 'uniform float townVivid;\n' : '') + PLASTER_GLSL + (WORLD?.glslHead || '') + shader.fragmentShader.replace('#include <color_fragment>', WORLD ? '#include <color_fragment>\n' + WORLD.glsl + SUNLIT_GLSL : `#include <color_fragment>
         #ifdef TOWN_MASONRY
         if (vTownPalette.a > 1.5) {
@@ -612,7 +617,8 @@
   function woodPalette(geometry, Color) {
     const count = geometry.attributes.position.count, c = new Color(WOOD_HEX), colours = new Float32Array(count * 4);
     for (let i = 0; i < count; i++) { colours[i * 4] = c.r; colours[i * 4 + 1] = c.g; colours[i * 4 + 2] = c.b; colours[i * 4 + 3] = 2; }
-    return { colours, band: new Float32Array(count * 2) };
+    let next = null; if (NEXT) { const n = new Color(NEXT.wood); next = new Float32Array(count * 4); for (let i = 0; i < count; i++) next.set([n.r, n.g, n.b, 2], i * 4); }
+    return { colours, band: new Float32Array(count * 2), next };
   }
 
   // Colour is stored per vertex (the world is merged into a few big meshes), so the draw call
@@ -691,7 +697,7 @@
         }
         geometry.setAttribute('color', new Attribute(colors, 3));
       }
-      if (shaded) { geometry.setAttribute('aTownPalette', new Attribute(shaded.colours, 4)); geometry.setAttribute('aTownBand', new Attribute(shaded.band, 2)); }
+      if (shaded) { geometry.setAttribute('aTownPalette', new Attribute(shaded.colours, 4)); geometry.setAttribute('aTownBand', new Attribute(shaded.band, 2)); if (NEXT) geometry.setAttribute('aTownNext', new Attribute(shaded.next || new Float32Array(position.count * 4), 4)); }
       const cacheKey = material.uuid + (district ? 'd' : '') + (shaded ? 'p' : '');
       let clone = clones.get(cacheKey);
       if (!clone) {

@@ -18,6 +18,7 @@
     'slowSfx', 'srSfx', 'heliSfx', 'planeHum', 'waterSfx',
     // 空・光・遠景・塗り（当たりは同じ）
     'world',   // 12/23 旧市街の景色のおまけ（scenery-option.js・town-worlds.js、docs/TOWN_WORLDS_2026-12-23.md。色・塗り・遠景・壁の飾りだけ）
+    'climb',   // 12/25 試作：逃げ切るたびに町が高い所へ昇る（town-climb.js・climb-scene.js、docs/TOWN_CLIMB_2026-12-25.md。絵と、ランが終わった後の場面だけ）
     'farLands', 'farClouds', 'moon', // 12/24 旧市街の外の景色の作り直し（far-lands.js、docs/FAR_LANDS_2026-12-24.md）
     'mood', 'motes', 'scenery', 'sea', 'townLook', 'town19', 'lowerTown', 'townLife', 'townGrain', 'farLights', 'foundation', 'look', 'walls', 'texture', 'ambient', 'sunlit', 'nosunlit',
     'nowater', 'stars', 'smoke', 'dawn', 'clock', 'seal', 'clearScene', 'hoist', 'pickup', 'supplyPlane', 'guidedLook',
@@ -42,6 +43,7 @@
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
+    'climbDemo', // 12/25 昇る場面の確認用：降りて 5 秒で夜明けの直前まで時計を進める（climb-scene.js）
     'strike',  // 12/25 素手の一撃の試作（strike.js、docs/STRIKE_2026-12-25.md）
     'bigPunch', 'bigThrow', // 12/25 大物の殴り飛ばし・ゾンビ投げ（big-attack.js、docs/BIG_ZOMBIE_2026-12-25.md）
     // 旧市街の地形の足し引き

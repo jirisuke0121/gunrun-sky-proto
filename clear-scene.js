@@ -109,7 +109,8 @@
     clearTimeout(hintTimer); hintEl?.remove(); hintEl = null; if (!on || !doc?.body) return;
     hintTimer = setTimeout(() => { if (!active || skipped) return; hintEl = doc.createElement('p'); hintEl.id = 'clearSkip'; hintEl.textContent = root.skyFollowCamera?.touchDevice ? 'タップで結果へ' : 'クリックで結果へ'; (doc.getElementById('app') || doc.body).append(hintEl); }, 1800);
   }
-  api.start = () => {
+  // still（climb-scene.js、?climb=1）：燃えて崩れる所と朝日の印だけ。ヘリも輸送機も来ない（町ごと昇る場面が続きを持つ）
+  api.start = ({ still = false } = {}) => {
     const G = root.__game, g = root.__skyInternals, cam = G?.debug?.camera; if (!cam || !g) return false;
     active = true; skipped = false; t = 0; flown = 0;
     startPos = cam.position.clone();
@@ -120,9 +121,9 @@
     base = { x: c.pos.x, y: c.pos.y, z: c.pos.z, yaw: c.yaw };
     // room for the rope: nothing within HOVER + 3 m straight up, nor along the way in (the helicopter comes from the sun)
     const up = g.raycast?.(c.pos.x, c.pos.y + 1.8, c.pos.z, 0, 1, 0, HOVER + 3);
-    hoist = !reduced() && params.get('hoist') !== '0' && !up && !!build();
+    hoist = !still && !reduced() && params.get('hoist') !== '0' && !up && !!build();
     length = reduced() ? SHORT : hoist ? LEN : BASIC;
-    if (!hoist) { try { root.skyParaglider?.pickup?.(); } catch { /* look only */ } }
+    if (!hoist) { if (!still) try { root.skyParaglider?.pickup?.(); } catch { /* look only */ } }
     else rotorSound();
     // first person: the gun overlay goes away for the scene (it would point at the helicopter)
     if (g.fo) { overlayWas = g.fo.visible; g.fo.visible = false; }

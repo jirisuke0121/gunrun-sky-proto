@@ -6,7 +6,8 @@
 // 守ること：黄・橙（目印）と青緑（壁走りの帯）を飾りに使わない／歩ける上の面は 1 色の系統にそろえ、壁と明るさを離す／窓・扉に見える物を町の壁に描かない／
 //           遠景は中心から 150 m より外か、落下判定（−22 m）より下。壁の飾りは eave-lights.js と同じ「付けてよい所」だけ・壁から 0.3 m 以内。
 (() => {
-  const id = window.skySceneryChoice ?? new URLSearchParams(location.search).get('world');
+  const choice = window.skySceneryChoice ?? new URLSearchParams(location.search).get('world');
+  const climb = choice === 'climb', id = climb ? 'sea' : choice; // climb（?climb=1）：town-climb.js が、このファイルの部品から港町と密林を 1 つの町に重ねる（docs/TOWN_CLIMB_2026-12-25.md）
   if (!['sea', 'ruins', 'neon'].includes(id) || /canyon|temple/.test(location.pathname)) return;
 
   // ---- 町の塗り（look-pass.js の色の段を丸ごと置き換える。変数：vTownPalette・vTownBand・vTownPos・townLumaRef） ----
@@ -121,10 +122,10 @@
     const lin = hex => { const c = new Basic({ color: hex }).color; return [c.r, c.g, c.b]; };
     const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], scale = (a, k) => a.map(v => v * k);
     const L = Math.hypot(...mood.sun.dir), SUN = mood.sun.dir.map(v => v / L), sunAz = Math.atan2(SUN[2], SUN[0]), HAZE = lin(tone.hazeHex), WARM = lin(mood.glow), COOL = lin(tone.cool);
-    const pos = [], col = [], lpos = [], lcol = [];
+    const pos = [], col = [], lpos = [], lcol = [], seaPos = [], seaCol = []; let toSea = false; // tone.split：海・樹海の面だけ別の配列へ（town-climb.js）
     let seed = 20261223; const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     const far = r => step(170, 470, r) * tone.haze, radius = (x, z) => Math.hypot(x - CX, z - CZ);
-    const soft = (a, ca, b, cb, c, cc) => { pos.push(...a, ...b, ...c); col.push(...ca, ...cb, ...cc); };
+    const soft = (a, ca, b, cb, c, cc) => { (toSea ? seaPos : pos).push(...a, ...b, ...c); (toSea ? seaCol : col).push(...ca, ...cb, ...cc); };
     const softQuad = (a, ca, b, cb, c, cc, d, cd) => { soft(a, ca, b, cb, c, cc); soft(a, ca, c, cc, d, cd); };
     const lit = (n, base, r) => { const l = Math.max(0, (n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2] + .25) / 1.25), up = .62 + .3 * n[1]; return mix([0, 1, 2].map(k => base[k] * (COOL[k] * up + WARM[k] * l * tone.sun)), HAZE, far(r)); };
     const face = (pts, n, base) => { const c = lit(n, base, radius(pts[0][0], pts[0][2])); for (let i = 1; i < pts.length - 1; i++) soft(pts[0], c, pts[i], c, pts[i + 1], c); };
@@ -137,8 +138,8 @@
       for (let j = 0; j < profile.length - 1; j++) { const [r0, y0] = profile[j], [r1, y1] = profile[j + 1], len = Math.hypot(r1 - r0, y1 - y0) || 1, nr = (y1 - y0) / len, ny = (r0 - r1) / len, p = (a, r, y) => [x + Math.cos(a) * r, y, z + Math.sin(a) * r];
         face(r1 > .01 ? [p(a0, r0, y0), p(a1, r0, y0), p(a1, r1, y1), p(a0, r1, y1)] : [p(a0, r0, y0), p(a1, r0, y0), p(a0, 0, y1)], [Math.cos(am) * nr, ny, Math.sin(am) * nr], base); } } };
     const dome = (x, z, y, r, base, sides = 10) => lathe(x, z, [[r, y], [r * .92, y + r * .42], [r * .66, y + r * .78], [r * .3, y + r * .96], [0, y + r]], sides, base);
-    const disc = (rings, seg, height, colour) => { const at = (i, j) => { const a = j / seg * 6.2832, x = CX + Math.cos(a) * rings[i], z = CZ + Math.sin(a) * rings[i]; return [x, height(x, z, rings[i]), z]; };
-      for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < seg; j++) { const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], c = q.map(p => colour(p[0], p[2], radius(p[0], p[2]), p[1])); if (i === 0) soft(q[0], c[0], q[1], c[1], q[2], c[2]); else softQuad(q[0], c[0], q[1], c[1], q[2], c[2], q[3], c[3]); } };
+    const disc = (rings, seg, height, colour) => { toSea = !!tone.split; const at = (i, j) => { const a = j / seg * 6.2832, x = CX + Math.cos(a) * rings[i], z = CZ + Math.sin(a) * rings[i]; return [x, height(x, z, rings[i]), z]; };
+      for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < seg; j++) { const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], c = q.map(p => colour(p[0], p[2], radius(p[0], p[2]), p[1])); if (i === 0) soft(q[0], c[0], q[1], c[1], q[2], c[2]); else softQuad(q[0], c[0], q[1], c[1], q[2], c[2], q[3], c[3]); } toSea = false; };
     // 丘・島：rings = [[半径の割合, 高さ, 色], …]（外から内へ）
     const hill = (x, z, r, rings, seg = 18, rough = .3) => { const wob = Array.from({ length: seg }, (_, j) => 1 - rough / 2 + rough * hash(j + Math.round(x), Math.round(z))), at = (i, j) => { const a = j / seg * 6.2832, k = rings[i][0] * r * (i ? 1 + (wob[j % seg] - 1) * (1 - i / rings.length * .4) : wob[j % seg]); return [x + Math.cos(a) * k, rings[i][1] * (i && i < rings.length - 1 ? .9 + .2 * hash(j % seg, i + Math.round(x)) : 1) , z + Math.sin(a) * k]; };
       for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < seg; j++) { const j1 = (j + 1) % seg, q = [at(i, j), at(i, j1), at(i + 1, j1), at(i + 1, j)], a = (j + .5) / seg * 6.2832, sl = (rings[i + 1][1] - rings[i][1]) / Math.max(1, (rings[i][0] - rings[i + 1][0]) * r), n = [Math.cos(a) * sl, 1, Math.sin(a) * sl], nl = Math.hypot(...n), nn = n.map(v => v / nl), c0 = lit(nn, rings[i][2], radius(x, z)), c1 = lit(nn, rings[i + 1][2], radius(x, z)); softQuad(q[0], c0, q[1], c0, q[2], c1, q[3], c1); } };
@@ -146,12 +147,12 @@
       if (halo) for (let k = 0; k < 8; k++) { const a = k / 8 * 6.2832, b = (k + 1) / 8 * 6.2832; lpos.push(...Q(0, 0), ...Q(Math.cos(a) * halo, Math.sin(a) * halo), ...Q(Math.cos(b) * halo, Math.sin(b) * halo)); lcol.push(...rgb, alpha * .4, ...rgb, 0, ...rgb, 0); } };
     const toTown = (x, z) => { const r = radius(x, z) || 1; return [(CX - x) / r, (CZ - z) / r]; };
     const around = (a, r) => [CX + Math.cos(a) * r, CZ + Math.sin(a) * r];
-    return { lin, mix, scale, SUN, sunAz, HAZE, WARM, rand, far, radius, soft, softQuad, face, box, lathe, dome, disc, hill, glow, toTown, around, frame, out: { pos, col, lpos, lcol } };
+    return { lin, mix, scale, SUN, sunAz, HAZE, WARM, rand, far, radius, soft, softQuad, face, box, lathe, dome, disc, hill, glow, toTown, around, frame, lit, out: { pos, col, lpos, lcol, seaPos, seaCol } };
   }
 
   // 白い港町：ターコイズの海・白い村と青い丸屋根の島・帆
-  function farSea(game, mood, env) {
-    const K = kit(game, mood, env, { cool: 0xc2d6f0, haze: .5, sun: .75, hazeHex: 0xb4d8ee }), { CLOUD_Y: Y, noise, step } = env, { lin, mix, scale, sunAz, rand } = K;
+  function farSea(game, mood, env, o = {}) {
+    const K = kit(game, mood, env, { cool: 0xc2d6f0, haze: .5, sun: .75, hazeHex: 0xb4d8ee, split: o.split }), { CLOUD_Y: Y, noise, step } = env, { lin, mix, scale, sunAz, rand } = K;
     const shoal = lin(0x55dccb), water = lin(0x16a3b4), deep = lin(0x115f9e), foam = lin(0xeafcff), white = lin(0xfbfbf6), blue = lin(0x1d56b8), sand = lin(0xe7d6b0), olive = lin(0x7f9660), rock = lin(0xb49f86), pink = lin(0xd64f8e);
     K.disc([0, 40, 70, 95, 120, 150, 185, 230, 290, 370, 470, 580], 64, (x, z, r) => r > 500 ? Y - 6 : Y, (x, z, r) => {
       const n = noise(x / 26 + 5, z / 26 - 3), f = noise(x / 7, z / 7); let c = mix(shoal, water, step(48, 105, r + 26 * (n - .5))); c = mix(c, deep, step(95, 250, r + 40 * (n - .5)));
@@ -168,16 +169,16 @@
     for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + rand() * .3, [x, z] = K.around(a, 338 + rand() * 14), s = 36 + rand() * 32, h = 14 + rand() * 62; K.hill(x, z, s, [[1, Y, lin(0x6f93b8)], [.6, Y + h * .6, lin(0x7c9dbd)], [.2, Y + h, lin(0x8facc6)], [0, Y + h + 2, lin(0x9ab4cb)]], 10, .4); }
     for (let i = 0; i < 26; i++) { const a = rand() * 6.2832, r = 155 + rand() * 130, [x, z] = K.around(a, r), t = rand() * 6.28, dx = Math.cos(t), dz = Math.sin(t), n = [-dz, .3, dx], hull = rand() < .5 ? blue : lin(0x8a3f3a); // 帆掛け船
       K.face([[x - dx * 3.4, Y + 1.5, z - dz * 3.4], [x + dx * 3.8, Y + 1.7, z + dz * 3.8], [x + dx * 2.6, Y + .1, z + dz * 2.6], [x - dx * 2.6, Y + .1, z - dz * 2.6]], n, hull); K.face([[x + dx * .3, Y + 11, z + dz * .3], [x + dx * 3.6, Y + 2.2, z + dz * 3.6], [x + dx * .3, Y + 2.2, z + dz * .3]], n, white); K.face([[x, Y + 10, z], [x, Y + 2.2, z], [x - dx * 3, Y + 2.4, z - dz * 3]], n, white); }
-    void pink; return K.out;
+    void pink; o.more?.(K); return K.out;
   }
 
   // 密林の石の都：樹海・段のピラミッド・滝の落ちる台地
-  function farRuins(game, mood, env) {
-    const K = kit(game, mood, env, { cool: 0xaed0b6, haze: .46, sun: .8, hazeHex: 0xb6d6bc }), { CLOUD_Y: Y, noise, step } = env, { lin, mix, scale, sunAz, rand } = K;
+  function farRuins(game, mood, env, o = {}) {
+    const K = kit(game, mood, env, { cool: 0xaed0b6, haze: .46, sun: .8, hazeHex: 0xb6d6bc, split: o.split }), M = o.mesas || { n: 13, from: .42, span: 5.45, wob: .2, r: 338 }, { CLOUD_Y: Y, noise, step } = env, { lin, mix, scale, sunAz, rand } = K;
     const leaf = [lin(0x2f6b2c), lin(0x4b8a35), lin(0x1f5230), lin(0x74a545)], stone = lin(0xb3ab8c), stoneD = lin(0x857f68), moss = lin(0x6f8f3e), cliff = lin(0x8a7452), strata = lin(0x5f5a48), water = lin(0xf0fbff), pool = lin(0x3f9b92);
     const canopy = (x, z) => Y - 3 + 5.5 * noise(x / 13, z / 13) + 3.4 * noise(x / 5.1 + 9, z / 5.1);
     const rings = [0, 34, 48, 58, 68, 78, 88, 99, 111, 124, 138, 153, 170, 190, 214, 244, 282, 330, 390, 470, 570];
-    K.disc(rings, 84, (x, z, r) => r > 400 ? Y - 4 : canopy(x, z) + step(150, 420, r) * 14 * noise(x / 60, z / 60), (x, z, r, y) => { const n = noise(x / 19 + 2, z / 19), m = noise(x / 5.1 + 9, z / 5.1); let c = mix(mix(leaf[2], leaf[0], n), leaf[1], step(.35, .8, m)); c = mix(c, leaf[3], step(.72, .95, m) * .7); c = scale(c, .55 + .75 * step(Y - 2, Y + 5, y)); return mix(c, K.HAZE, .10 + .72 * step(130, 480, r)); });
+    K.disc(rings, 84, (x, z, r) => r > 400 ? Y - 4 : canopy(x, z) + step(150, 420, r) * 14 * noise(x / 60, z / 60), (x, z, r, y) => { const n = noise(x / 19 + 2, z / 19), m = noise(x / 5.1 + 9, z / 5.1); let c = mix(mix(leaf[2], leaf[0], n), leaf[1], step(.35, .8, m)); c = mix(c, leaf[3], step(.72, .95, m) * .7); c = scale(c, .55 + .75 * step(Y - 2, Y + 5, y)); if (o.lake) c = mix(c, lin(o.lake), step(300, 372, r)); return mix(c, K.HAZE, .10 + (o.lake ? .60 : .72) * step(130, 480, r)); });
     const crown = (x, z, y, s, c) => K.lathe(x, z, [[s * .8, y - s * .45], [s, y + s * .12], [s * .66, y + s * .58], [0, y + s * .82]], 6, c);
     for (let i = 0; i < 235; i++) { const a = rand() * 6.2832, r = 62 + 150 * rand(), [x, z] = K.around(a, r); if (noise(x / 24 + 7, z / 24) < .4) continue; const s = 3 + rand() * 4; crown(x, z, Math.min(canopy(x, z) + 1.5, -27.5 - s * .86 + (r > 150 ? 12 * rand() : 0)), s, leaf[(rand() * 4) | 0]); }
     const pyramid = (x, z, w, tiers, th, rot) => { let y = Y - 4; for (let i = 0; i < tiers; i++) { const s = w * (1 - i / (tiers + 1.6)); K.box(x, z, y, y + th, s, s, rot, i % 2 ? stoneD : stone, i % 3 === 1 ? moss : stone, .93); y += th; }
@@ -186,10 +187,10 @@
       const [fx, fz] = K.toTown(x, z); K.glow([x + fx * top * 1.0, y + th * .6, z + fz * top * 1.0], -fz, fx, top * .34, th * .95, [1, .70, .40], .95, top * .9); return y; };
     { const [x, z] = K.around(sunAz, 258); pyramid(x, z, 104, 9, 11, sunAz); }
     for (const [off, r, w, n, th] of [[.75, 236, 50, 6, 7], [1.7, 300, 74, 7, 9], [2.7, 222, 38, 5, 6], [-.8, 290, 62, 7, 7.5], [-1.75, 230, 44, 5, 7.5], [-2.65, 310, 78, 8, 8.5]]) { const [x, z] = K.around(sunAz + off, r); pyramid(x, z, w, n, th, sunAz + off + rand()); }
-    for (let i = 0; i < 13; i++) { const a = sunAz + .42 + i / 13 * 5.45 + rand() * .2, r = 338 + rand() * 14, [x, z] = K.around(a, r), s = 40 + rand() * 24, top = 44 + rand() * 74; // 台地と滝
+    for (let i = 0; i < M.n; i++) { const a = sunAz + M.from + i / M.n * M.span + rand() * M.wob, r = M.r + rand() * 14, [x, z] = K.around(a, r), s = 40 + rand() * 24, top = 44 + rand() * 74; // 台地と滝
       K.hill(x, z, s, [[1.25, Y - 2, leaf[2]], [1.0, Y + 14, leaf[0]], [.92, Y + 20, strata], [.88, Y + 20 + (top - Y - 20) * .35, cliff], [.87, Y + 20 + (top - Y - 20) * .4, strata], [.83, top - 9, cliff], [.86, top - 1, leaf[2]], [.66, top + 7, leaf[1]], [0, top + 12, leaf[3]]], 13, .3);
       if (i % 2 === 0) { const [fx, fz] = K.toTown(x, z), d = s * 1.02, hw = 3.4 + rand() * 4, at = (u, y, k) => [x + fx * d * k - fz * u, y, z + fz * d * k + fx * u], cw = scale(water, 1.5), cf = mix(cw, K.HAZE, .3); K.softQuad(at(-hw, top + 2, .92), cw, at(hw, top + 2, .92), cw, at(hw * 1.7, Y + 8, 1.12), cf, at(-hw * 1.7, Y + 8, 1.12), cf); } }
-    void pool; return K.out;
+    void pool; o.more?.(K); return K.out;
   }
 
   // 雲の上の未来都市：下から光る雲と、光の帯の入った摩天楼
@@ -254,10 +255,10 @@
           for (const [u0, v0, u1, v1, nx, nz] of [[-w, -d, w, -d, -px, -pz], [w, -d, w, d, ax, az], [w, d, -w, d, px, pz], [-w, d, -w, -d, -ax, -az]]) { const c = lit([nx, 0, nz], wall), b = sink(c, y0); quad(P(u0, v0, y1), P(u1, v1, y1), P(u1, v1, y0), P(u0, v0, y0), c, c, b, b); quad(P(u0 * 1.02, v0 * 1.02, y1 - .3), P(u1 * 1.02, v1 * 1.02, y1 - .3), P(u1 * 1.02, v1 * 1.02, y1 - .75), P(u0 * 1.02, v0 * 1.02, y1 - .75), glow, glow, glow, glow); }
           const t = lit([0, 1, 0], lin(0x55508c)); quad(P(-w, -d, y1), P(w, -d, y1), P(w, d, y1), P(-w, d, y1), t, t, t, t); return y1; } } },
   };
-  const W = window.skyWorld = WORLDS[id];
-  { const e = 13 * Math.PI / 180, a = Math.atan2(.35, -.45) + 150 * Math.PI / 180; W.mood.sun.dir = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]; } // mood.js の朝と同じ向き（影・日の当たる線は変えない）
+  const W = WORLDS[id]; if (!climb) window.skyWorld = W;
+  for (const W of Object.values(WORLDS)) { const e = 13 * Math.PI / 180, a = Math.atan2(.35, -.45) + 150 * Math.PI / 180; W.mood.sun.dir = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]; } // mood.js の朝と同じ向き（影・日の当たる線は変えない）
 
-  function dress(game) {
+  function dress(game, W) {
     const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom, lin = hex => { const c = new Basic({ color: hex }).color; return [c.r, c.g, c.b]; }, pos = [], col = [];
     const sites = window.skyWallSites(game, W.dress.max, W.dress.apart), roofs = game.jn.filter(b => !b.hidden && !b.shape).map(b => b.maxY);
     for (const s of sites) { s.low = !roofs.some(y => Math.abs(y - s.y - .66) < .02);
@@ -265,11 +266,12 @@
       W.dress.paint(s, P, quad, lin); }
     const geometry = new BufferGeometry(); geometry.setAttribute('position', new Float32Attribute(new Float32Array(pos), 3)); geometry.setAttribute('color', new Float32Attribute(new Float32Array(col), 3));
     const material = new Basic({ vertexColors: true }); material.side = 2; if (W.dress.glow) material.toneMapped = false;
-    const mesh = new Mesh(geometry, material); mesh.name = 'World dress'; mesh.castShadow = mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; game.ue.add(mesh);
+    const mesh = new Mesh(geometry, material); mesh.name = 'World dress'; mesh.castShadow = mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; if (climb) return { mesh, material, sites: sites.length, triangles: pos.length / 9 }; game.ue.add(mesh);
     const [n, d] = W.tint; window.skyWorldTint = p => material.color.setRGB(...n.map((v, i) => v + (d[i] - v) * p));
     window.skyWorldInfo = { id, sites: sites.length, triangles: pos.length / 9, mesh }; window.skyDawnClock?.refresh?.();
   }
+  if (climb) { window.skyWorldParts = { WORLDS, dress }; return; }
   let tries = 0; const timer = setInterval(() => { const game = window.__skyInternals; if (++tries > 600) return clearInterval(timer);
     if (!game?.ue || !game.Geom || !window.skyWallSites || !window.skyFarScenery || !window.skyStartReadiness?.ready) return;
-    clearInterval(timer); try { dress(game); } catch (error) { console.warn('world dress skipped', error); } }, 100);
+    clearInterval(timer); try { dress(game, W); } catch (error) { console.warn('world dress skipped', error); } }, 100);
 })();
