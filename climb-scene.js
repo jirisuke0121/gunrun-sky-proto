@@ -11,7 +11,7 @@
   'use strict';
   const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
   // 輸送機の場面の時刻（秒）。swap＝霧の中で町の外を入れ替え、いつもの開幕を始める
-  const AT = { veilIn: [3.5, 4.25], swap: 4.45, veilOut: [4.65, 5.6], sky: [4.05, 4.85], name: 5.0, nameOff: 9.4, skipTo: 4.2 }, SPEED = 44, DUSK = [.8, .34], NIGHT = .18;
+  const AT = { veilIn: [3.5, 4.25], swap: 4.45, veilOut: [4.65, 5.6], sky: [4.05, 4.85], name: 5.0, nameOff: 8.2, skipTo: 4.2 }, SPEED = 44, DUSK = [.8, .34], NIGHT = .18;
   // 純粋な部分（bench/town-climb.test.cjs）：時刻 t での、景色の中身
   function state(t) {
     return { stage: t < AT.swap ? 0 : 1, slide: SPEED * Math.min(t, AT.swap), veil: Math.min(smooth(...AT.veilIn, t), 1 - smooth(...AT.veilOut, t)), sky: smooth(...AT.sky, t),
