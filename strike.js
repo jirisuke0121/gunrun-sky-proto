@@ -14,13 +14,15 @@
     levels: Object.freeze({ easy: Object.freeze([1, 1, 2]), normal: Object.freeze([1, 1, 3]), hard: Object.freeze([1, 1, 4]), extreme: Object.freeze([1, 1, 5]) }),   // [始め, 持てる数, 技いくつで 1 つ]（測定は docs 12 章）
     up: 1.8,                                   // m：上下はここまで
     damage: 1.4, knock: 20, lift: 5.6, stun: 2.3, freeze: .05,   // 20 で約 5.5 m 飛ぶ（1 あたり 0.28 m。ナイフは 2.1 m）。freeze：当たった追手だけが止まって見える時間（世界は止めない）
+    order: .03,                                // s/rad：脚の回る順に、飛ぶのを少しずつ遅らせる（全員が同時に同じ形で飛ばない）
+    kickTurns: Object.freeze([20, 0, 45, 70]),   // 踏み台（最後に蹴って跳ぶ相手）を飛ばす向き。蹴った向きに近い方から
     sweep: .07,                                // s：真後ろの相手に当たるまでに足す時間（脚が回る分）
     turns: Object.freeze([50, 30, 70]), fly: 4.8, drop: 2.2,      // back：すれ違った相手（真横寄りへ）。飛ばす向き（相手の方から、脚の流れる側へ何度）・落ちる縁を探す長さ・縁と数える段差（m）
     big: Object.freeze({ stun: .6 }),
     guard: 1.0,                                // 当ててから噛まれない長さ（s。決め技の間と同じ扱い）
     bowl: Object.freeze({ r: 1.25, up: 1.3, max: 4, time: .75, knock: 10, stun: 2.0 }),   // 飛ばした体に当たった追手も倒れる（m・m・体まで・飛んでいる s・押し・よろけ s。ダメージは無い）
     // 12/26：当たる蹴りの見せ方
-    film: Object.freeze({ wind: .30, windMin: .16, stop: .10, stopK: .05, hold: .42, holdK: .24, out: .32, angle: 1.05, rise: .22, back: .50, distance: -.8, height: .10, focus: .5, focusMax: 1.4, step: 2.2, leg: 1.15 }),   // 当たる蹴りの見せ方（どれも実時間の秒）：溜め → 当たりで止まる → 飛んでいくのを見せる → 戻る。angle：カメラの回り込み（rad）。step：見た目の体だけが相手へ踏み込む長さ（m まで）・leg：足が届く距離（当たりの体の位置は動かさない）
+    film: Object.freeze({ wind: .30, windMin: .16, stop: .10, stopK: .05, hold: .42, holdK: .24, out: .32, angle: 1.25, rise: .22, back: .50, distance: -.8, height: .10, focus: .5, focusMax: 1.4, step: 2.2, leg: 1.15 }),   // 当たる蹴りの見せ方（どれも実時間の秒）：溜め → 当たりで止まる → 飛んでいくのを見せる → 戻る。angle：カメラの回り込み（rad）。step：見た目の体だけが相手へ踏み込む長さ（m まで）・leg：足が届く距離（当たりの体の位置は動かさない）
   });
   // 使い込みの段の境目（当てた蹴りの数）。模型で 1 分に約 2 回当たる・実プレイは 7 割の人が 1〜2 ランで終わる（docs 9 章）ので、② は 3〜5 ランめ、③ は 10〜20 ランめが目安
   const GROW = Object.freeze({ at: Object.freeze([5, 25]), save: 'sky_strike_landed_v1' });
@@ -57,7 +59,7 @@
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   const keyed = (keys, p) => { if (p <= keys[0][0]) return keys[0][1]; for (let i = 1; i < keys.length; i++) if (p <= keys[i][0]) { const [a, u] = keys[i - 1], [b, v] = keys[i], t = (p - a) / (b - a); return u + (v - u) * t; } return keys[keys.length - 1][1]; };
   const SHOW = Object.freeze({
-    spin: [[0, 0], [.16, -.45], [.32, Math.PI / 2], [.62, Math.PI * 1.35], [.84, Math.PI * 1.92], [1, Math.PI * 2]],
+    spin: [[0, 0], [.16, -.45], [.32, Math.PI / 2], [.58, Math.PI / 2 + .62], [.74, Math.PI * 1.35], [.88, Math.PI * 1.9], [1, Math.PI * 2]],   // 当たった後（遅い間）は脚を相手の側に残し、それから一気に回り切る（12/26 その 2。前は遅い間に脚が体の裏へ回っていた）
     roll: [[0, 0], [.16, .10], [.32, -.46], [.60, -.34], [.84, 0], [1, 0]],
     pitch: [[0, 0], [.16, .12], [.32, -.06], [1, 0]],
     hop: [[0, 0], [.16, 0], [.32, .16], [.52, .26], [.80, .06], [.90, 0], [1, 0]],
@@ -77,10 +79,15 @@
     return hit < F.stop + F.hold ? F.holdK : F.holdK + (1 - F.holdK) * smooth(F.stop + F.hold, F.stop + F.hold + F.out, hit);
   }
   // カメラを人のまわりに何 rad 回すと、人と相手を横から見られるか（f：カメラの前・u：人 → 相手。どちらも水平）。小さい方の回り方から順に返す
-  function filmAngles(f, u, most) {
-    const a = Math.atan2(u.x, u.z) - Math.atan2(f.x, f.z), wrap = x => Math.atan2(Math.sin(x), Math.cos(x)), lim = x => clamp(x, -most, most);
-    const [p, r] = [wrap(a - Math.PI / 2), wrap(a + Math.PI / 2)].map(lim).sort((x, y) => Math.abs(x) - Math.abs(y)); return [p, r, p * .6, r * .6, p * .3, r * .3];
+  // k：脚の回る側。当たってから脚は k の側へ 0.6 rad ほど流れるので、その真ん中の向きを真横から見る側を先に（反対側だと、脚が自分の体の裏に隠れる）
+  const legAt = .31;
+  const legSeen = (f, u, k, phi) => Math.abs(Math.sin(Math.atan2(u.x, u.z) + k * legAt - Math.atan2(f.x, f.z) - phi));   // カメラを phi 回したとき、脚がどれだけ横から見えるか（1＝真横・0＝体の裏か手前）
+  function filmAngles(f, u, most, k = 0) {
+    const a = Math.atan2(u.x, u.z) + k * legAt - Math.atan2(f.x, f.z), wrap = x => Math.atan2(Math.sin(x), Math.cos(x)), lim = x => clamp(x, -most, most), seen = x => Math.abs(Math.sin(a - x)) - .08 * Math.abs(x);
+    const [p, r] = [wrap(a - Math.PI / 2), wrap(a + Math.PI / 2)].map(lim).sort((x, y) => seen(y) - seen(x)); return [p, p * .75, r, r * .75, p * .5, r * .5, p * .25, r * .25];
   }
+  // 脚が t の向きへ来るまでに回る角（0〜2π）。from：狙った相手の向き（rad）・k：回る側
+  const sweepOf = (from, u, k) => { const d = k * (Math.atan2(u.x, u.z) - from), a = ((d % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return a > Math.PI * 1.85 ? 0 : a; };
   // 体の回り（走る向きから、脚の側へ何 rad）：構え −0.45 → 当たる瞬間に脚が相手を向く → 回り切って 2π。turn が 0（真正面）なら SHOW.spin そのもの
   function spinAt(p, turn = 0, k = 1) {
     const s = keyed(SHOW.spin, p), at = k * turn + Math.PI / 2; if (p <= .16) return s;
@@ -97,7 +104,7 @@
     const sum = [1, -1].map(k => { let v = 0; for (const t of list) { const b = throwOf(t.z, t.u, k, probe, C); v += b.score; } const t = list[0], left = t.u.x * front.z - t.u.z * front.x; return { k, v: v + (left * k > .2 ? 1.5 : 0) + (k !== last ? .3 : 0) }; });
     return sum[0].v >= sum[1].v ? sum[0].k : sum[1].k;
   }
-  const rules = { STRIKE, filmScale, filmAngles, SHOW, GROW, stageOf, ruleFor, earn, ring, progress, keyed, turned, throwOf, pickSide, sweepTo, spinAt };
+  const rules = { STRIKE, filmScale, filmAngles, SHOW, GROW, stageOf, ruleFor, earn, ring, progress, keyed, turned, throwOf, pickSide, sweepTo, spinAt, sweepOf, legSeen };
   if (typeof module === 'object' && module.exports) { module.exports = rules; return; }
   if (!ON) return;
 
@@ -108,8 +115,9 @@
   const guard = s => { const until = I.ceRef() + s; if (s > 0 && until > I.c.invuln) { I.c.invuln = until; guardUntil = until; } };
   const flying = [];                             // 当たった追手：少し止めてから飛ばす
   const auto = !!root.navigator?.webdriver && !q.has('strikeSet');   // 自動操作のブラウザは、ためなしで始める（かわしの検査は今までの技を見る。蹴りの検査は charges を自分で入れる）
-  const fresh = () => ({ used: 0, red: 0, orange: 0, hits: 0, big: 0, lips: 0, kills: 0, drops: 0, gained: 0, tricks: 0, grew: 0, bowled: 0, log: [] });
+  const fresh = () => ({ used: 0, red: 0, orange: 0, hits: 0, big: 0, lips: 0, kills: 0, drops: 0, gained: 0, tricks: 0, grew: 0, bowled: 0, springs: 0, log: [] });
   let counts = fresh(), film = null;             // film：見せている蹴り
+  const held = [];                               // 踏み台：回し蹴りでは飛ばさず、人が蹴って（踏んで）跳ぶ瞬間に飛ばす追手
   const marks = [];                              // 飛ばした追手の、その後（落ちた・倒れた）を 6 秒見る
   const sky = () => I ||= root.__skyInternals;
   const levelId = () => root.skyChallenge?.id || 'normal';
@@ -128,13 +136,16 @@
   const ready = () => playing() && state.charges > 0 && !move;
 
   // かわしが決まった（auto-dodge.js）。red：届く半径・jump：この後に跳ぶ先（赤。{ x, z }＝向き。無ければ走ったまま）。返り値：跳び始めるまでの秒（ゲームの時間）
-  function dodge({ red = false, attacker = null, jump = null } = {}) {
+  // hold：踏み台に残す追手（その場でのけぞり、spring() で飛ぶ）・hop：跳び始めてから踏み台を蹴るまでの秒
+  function dodge({ red = false, attacker = null, jump = null, hold = null, hop = 0 } = {}) {
     if (!ready()) return 0;
     const w = wish() || cam(), list = ring(I.c.pos, I.Jt, red ? STRIKE.red : STRIKE.orange, clear, seenAt), first = list.find(t => t.z === attacker) || list[0]; if (!first) return 0;
     state = { ...state, charges: state.charges - 1 }; counts.used++; counts[red ? 'red' : 'orange']++;
-    move = { phase: 'swing', t: 0, dir: w, red, jump, radius: red ? STRIKE.red : STRIKE.orange, done: false, aim: first.u, target: first.z, end: jump ? STRIKE.lead : STRIKE.swing2 };
-    Object.assign(move, sweepTo(w, first.u, pickSide([first], w, side, probe))); side = move.side; if (jump) move.swing = Math.max(STRIKE.swing2, move.contact + .30);
-    if (jump) { const d = Math.atan2(jump.x, jump.z) - move.from; move.last = Math.atan2(Math.sin(d), Math.cos(d)); move.end = move.contact + .26; }
+    move = { phase: 'swing', t: 0, dir: w, red, jump, radius: red ? STRIKE.red : STRIKE.orange, done: false, aim: first.u, target: first.z, end: jump ? STRIKE.lead : STRIKE.swing2, hold: hold || [], hop };
+    let kick = pickSide([first], w, side, probe); const eye = filming() ? eyeDir() : null;
+    // 12/26 その 2：柱や壁でカメラが片側へしか回れない所では、その側から見える脚で蹴る（縁へ落とせる側があるときは、落とす方を優先）
+    if (eye) { const a = filmSpot(eye, first.u, kick), b = filmSpot(eye, first.u, -kick); if (a.seen < .75 && b.seen > a.seen + .15 && throwOf(first.z, first.u, kick, probe).lip === null) kick = -kick; }
+    Object.assign(move, sweepTo(w, first.u, kick)); side = move.side;     if (jump) { const d = Math.atan2(jump.x, jump.z) - move.from; move.last = Math.atan2(Math.sin(d), Math.cos(d)); move.end = move.swing = move.contact + .26; }   // 回り切った所で、そのまま踏み台を蹴る（棒立ちの間を作らない）
     for (const t of list) { t.z.atkT = 0; if (!(t.z.boss || t.z.stalker)) t.z.stun = Math.max(t.z.stun || 0, move.contact + .1); if (t.z === attacker) t.z.vel.x = t.z.vel.z = 0; }   // 当たるまで噛ませない
     guard(Math.max(STRIKE.guard, move.end + .1)); sfx('swing'); shoot(); return move.end;
   }
@@ -148,20 +159,32 @@
     return { room, lip: null, crowd };
   }
 
-  function strikeHit(t) {
-    const z = t.z, C = STRIKE, big = z.boss || z.stalker, way = throwOf(z, t.u, move.side, probe, C, C.turns), u = way.dir, at = I.z.t, late = C.freeze + Math.max(0, t.d - 1.2) / C.spread; t.way = way;
+  // 踏み台の追手：回し蹴りではのけぞるだけ。ダメージと飛ばすのは spring()
+  function keep(t) { const z = t.z; counts.hits++; struck.set(z, I.z.t); z.vel.x = z.vel.z = 0; z.stun = Math.max(z.stun || 0, 1.2); root.skyDodgeShow?.react?.(z, 'reel', .7, t.u); held.push({ z, due: I.z.t + Math.max(0, move.end - move.t) + move.hop + .4 }); t.late = 0; t.held = true; }
+  // 踏み台を蹴った（kick）・肩を押した／頭を踏んだ（step）瞬間。auto-dodge.js の enterPhase が呼ぶ。true＝こちらで飛ばした
+  function spring(z, how = 'kick') {
+    const i = held.findIndex(h => h.z === z); if (i < 0 || !sky()) return false; held.splice(i, 1); if (z.remove || z.dead) return false;
+    const C = STRIKE, c = I.c, at = I.z.t, dx = z.pos.x - c.pos.x, dz = z.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1, to = { x: dx / d, z: dz / d }, way = throwOf(z, to, side, probe, C, C.kickTurns), u = way.dir, kick = how === 'kick'; struck.set(z, at); z.atkT = 0; z.act = null;
+    z.hurt(C.damage, u.x, u.z, C.stun + 1, kick ? C.knock : 0); if (z.dead) counts.kills++;
+    marks.push({ z, at, x: z.pos.x, y: z.pos.y, zz: z.pos.z, best: 0, dead: z.dead }); counts.springs++;
+    if (!kick) return true;
+    if (way.lip !== null) counts.lips++; bodies.push({ z, u, from: at - C.freeze, until: at + C.bowl.time }); z.vel.y = Math.max(z.vel.y, C.lift); z.lastHitT = at;
+    root.skyDodgeShow?.react?.(z, 'kickUp', C.stun + 1, u); view?.impact?.([{ z, d, u: to, way, late: 0 }]); view?.launched?.(z, u); sfx('bowl'); return true;
+  }
+  function strikeHit(t, n) {
+    const z = t.z, C = STRIKE, big = z.boss || z.stalker, turn = sweepOf(Math.atan2(move.aim.x, move.aim.z), t.u, move.side), way = throwOf(z, t.u, move.side, probe, C, C.turns), u = way.dir, at = I.z.t, late = C.freeze + Math.max(0, t.d - 1.2) / C.spread + C.order * turn; t.way = way; t.late = late - C.freeze;
     counts.hits++; struck.set(z, at); const wasDead = z.dead; if (z.skyPounce) root.skyDogPounce?.kick?.(z, 4);
     z.vel.x = z.vel.z = 0;
     z.hurt(C.damage, u.x, u.z, big ? C.big.stun : C.stun + (move.jump ? 1 : 0), big ? 0 : C.knock);   // 種類ごとの押されやすさ・縁の近くの足し（zombie-fall.js の EDGE）はエンジンの決まりのまま
     if (big) { counts.big++; root.skyDodgeShow?.react?.(z, 'reel', .8, u); return; }
     flying.push({ z, u, at: at + late, vx: z.vel.x, vz: z.vel.z }); bodies.push({ z, u, from: at, until: at + late + C.bowl.time }); z.vel.x = z.vel.z = 0; z.vel.y = 0;
-    root.skyDodgeShow?.react?.(z, 'kickUp', C.stun, u, late);
+    root.skyDodgeShow?.react?.(z, 'kickUp', C.stun, u, late, { vary: n % 3 });   // 飛び方は 3 通り（stumble-pose.js）
     if (!wasDead) marks.push({ z, at, x: z.pos.x, y: z.pos.y, zz: z.pos.z, best: 0, dead: z.dead }); if (way.lip !== null) counts.lips++;
     if (z.dead) counts.kills++;
   }
   function land() {   // 当たった：届く追手の全部
     move.done = true; const c = I.c, list = ring(c.pos, I.Jt, move.radius, (z, d, u) => z === move.target || clear(z, d, u), seenAt); if (move.target && !move.target.dead && !move.target.remove && !list.some(t => t.z === move.target)) { const at = seenAt(move.target), dx = at.x - c.pos.x, dz = at.z - c.pos.z, d = Math.hypot(dx, dz) || 1; if (d < move.radius + 1.5) list.unshift({ z: move.target, d, u: { x: dx / d, z: dz / d } }); }
-    move.landed = Math.max(1, list.length); for (const t of list) strikeHit(t);
+    move.landed = Math.max(1, list.length); let n = 0; for (const t of list) if (move.hold.includes(t.z) && !(t.z.boss || t.z.stalker)) keep(t); else strikeHit(t, n++);
     c.shake = Math.max(c.shake || 0, .26 + .06 * Math.min(3, Math.max(0, list.length - 1)));
     if (counts.log.length < 30) counts.log.push([+I.z.t.toFixed(1), list.length, move.red ? 1 : 0, move.jump ? 1 : 0, +(list.at(-1)?.d || 0).toFixed(1)]);
     afters.push({ at: I.z.t, life: c.life, row: counts.log.length <= 30 ? counts.log.at(-1) : null, bowled: counts.bowled, close: null }); guard(STRIKE.guard);
@@ -172,7 +195,8 @@
     if (!sky()) return; const t = I.z.t;
     if (t < lastT - .5 || !seen || level !== levelId()) reset(); lastT = t;
     if (!playing()) { move = null; film = null; return; }
-    count(); fly(); bowl(); follow(); rest();
+    count(); for (let i = held.length - 1; i >= 0; i--) if (t > held[i].due) spring(held[i].z);   // 跳びが途中で止まった時は、そのまま飛ばす
+    fly(); bowl(); follow(); rest();
     if (!move) return; move.t += dt;
     // 走りながらの蹴り：跳んだ・ほかの技に入った・つかまれたら、そこで当てて終わり（たまった分を無駄にしない）
     const cut = !move.jump && (I.c.state !== 'normal' && I.c.state !== 'slide' || root.skyFlowVault?.active || root.skyAutoDodge?.flying || root.skyBite?.locked);
@@ -181,12 +205,17 @@
   }
   // ---- 見せ方（12/26）：当たる蹴りだけ。時間（人・追手・時計の全部）を遅くし、描画のカメラだけを横へ回す。操作の向き・速さ・当たりは変えない ----
   const calm = () => !!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const filming = () => { const show = root.skyDodgeShow; return !(calm() || !show || show.slowMode === 'off'); };
+  const eyeDir = () => { const e = I.Se?.matrixWorld?.elements, f = e ? { x: -e[8], z: -e[10] } : cam(), l = Math.hypot(f.x, f.z) || 1; return { x: f.x / l, z: f.z / l }; };
+  // 回り込む角度を選ぶ：壁に当たらない中で、脚がいちばん横から見える所
+  function filmSpot(f, u, k) {
+    const c = I.c, y = c.pos.y + (c.eye || 1.5) + .3, open = phi => { for (const a of [.35, .7, 1]) { const cs = Math.cos(phi * a), sn = Math.sin(phi * a), bx = -(f.x * cs + f.z * sn), bz = -(-f.x * sn + f.z * cs); for (const s of [1.2, 2.2, 3.2, 4]) if (!I.oe(c.pos.x + bx * s, y - .16, c.pos.z + bz * s, .16, .32)) return false; } return true; };
+    let best = { phi: 0, seen: legSeen(f, u, k, 0) }; for (const phi of filmAngles(f, u, STRIKE.film.angle, k)) if (open(phi)) { const seen = legSeen(f, u, k, phi); if (seen > best.seen + .02) best = { phi, seen }; } return best;
+  }
   function shoot() {
-    const F = STRIKE.film, show = root.skyDodgeShow; if (calm() || !show || show.slowMode === 'off') return;
-    const e = I.Se?.matrixWorld?.elements, c = I.c, f = e ? { x: -e[8], z: -e[10] } : cam(), l = Math.hypot(f.x, f.z) || 1; f.x /= l; f.z /= l;
-    const y = c.pos.y + (c.eye || 1.5) + .3, open = phi => { for (const a of [.35, .7, 1]) { const cs = Math.cos(phi * a), sn = Math.sin(phi * a), bx = -(f.x * cs + f.z * sn), bz = -(-f.x * sn + f.z * cs); for (const s of [1.2, 2.2, 3.2, 4]) if (!I.oe(c.pos.x + bx * s, y - .16, c.pos.z + bz * s, .16, .32)) return false; } return true; };
+    if (!filming()) return; const F = STRIKE.film, f = eyeDir();
     // 続けて蹴ったときは、今の回り込みから始める（跳ばない）
-    film = { move, contact: move.contact, age: 0, hit: null, over: null, from: film?.orbit || 0, orbit: film?.orbit || 0, k: film?.k || 0, want: filmAngles(f, move.aim, F.angle).find(open) || 0, focus: { x: move.aim.x, z: move.aim.z }, target: move.target };
+    film = { move, contact: move.contact, age: 0, hit: null, over: null, from: film?.orbit || 0, orbit: film?.orbit || 0, k: film?.k || 0, want: filmSpot(f, move.aim, move.side).phi, focus: { x: move.aim.x, z: move.aim.z }, target: move.target };
   }
   // dodge-show.js の timeScale が毎コマ呼ぶ。dt：実時間。かわしのスローと重なったら、そちらだけが効く
   function timeScale(dt) {
@@ -195,7 +224,7 @@
     const total = F.stop + F.hold, back = f.hit !== null ? smooth(total, total + F.back, f.hit) : f.over !== null ? smooth(0, .3, f.over) : 0;
     f.k = Math.max(smooth(0, F.rise, f.age), f.from ? 1 : 0) * (1 - back); f.orbit = (f.from + (f.want - f.from) * smooth(0, F.rise + .12, f.age)) * (1 - back);
     if ((f.hit !== null && f.hit > total + F.back) || (f.over !== null && f.over > .3)) { film = null; return 1; }
-    return f.over !== null ? 1 : filmScale(F, f.contact, f.hit);
+    return f.scale = f.over !== null ? 1 : filmScale(F, f.contact, f.hit);
   }
   // 踏み込み：見た目の体だけを相手へ寄せて、足を本当に当てる（当たる瞬間に最大、振り終わりまでに戻る）
   function stepIn(p) {
@@ -253,7 +282,7 @@
     if (!add) return; const r = earn(state, add, R); counts.tricks += add; counts.gained += r.gained;
     state = { charges: r.charges, tricks: r.tricks }; if (r.gained) { sfx('gain'); view?.gained?.(state.charges); }
   }
-  function reset() { level = levelId(); R = ruleFor(level, q.get('strikeSet')); state = { charges: auto ? 0 : R.start, tricks: 0 }; move = null; film = null; struck = new WeakMap(); flying.length = marks.length = bodies.length = afters.length = 0; guardUntil = 0; seen = now(); counts = fresh(); view?.reset?.(); }
+  function reset() { level = levelId(); R = ruleFor(level, q.get('strikeSet')); state = { charges: auto ? 0 : R.start, tricks: 0 }; move = null; film = null; struck = new WeakMap(); held.length = flying.length = marks.length = bodies.length = afters.length = 0; guardUntil = 0; seen = now(); counts = fresh(); view?.reset?.(); }
 
   // human-view.js が毎コマ読む（乗り越えの技 flow-vault.js の pose と同じ形）。床でも宙でも、走りの向き・速さはそのまま
   function pose() {
@@ -299,7 +328,7 @@
     press: () => playing() && I.U.gunOn && (I.U.weapon | 0) !== 12 && (I.Et?.ammo | 0) <= 0 && (I.Et?.reloadT || 0) <= 0 && (I.U.reserveAmmo | 0) < 99 && (I.Et?.reserve | 0) <= 0 ? 'knife' : false,
     get film() { return film; }, get ready() { return ready(); }, get radius() { return { red: STRIKE.red, orange: STRIKE.orange }; },
     get charges() { return state.charges; }, set charges(v) { state = { ...state, charges: v }; }, get tricks() { return state.tricks; }, get rule() { return R; }, get level() { return level; },
-    get move() { return move; }, get playing() { return playing(); }, get counts() { return counts; },
+    get move() { return move; }, get slow() { return film ? Math.max(.05, film.scale || 1) : 1; }, spring, get playing() { return playing(); }, get counts() { return counts; },
     get view() { return view; }, set view(v) { view = v; }, now,
   };
   // プレイ記録へ：diagnostics.perf.strike（使った数・当てた数・落とした数・たまった数。ほかの perf と同じ道）

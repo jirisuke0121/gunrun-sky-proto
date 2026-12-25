@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261226-gim-v3';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261226-gim-v3';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261226-kick-look2';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261226-kick-look2';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261225-smooth-v5';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261226-gim-v3';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261226-kick-look2';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -226,6 +226,7 @@ document.getElementById('bStart')?.addEventListener('click', event => {
 const pivot = new Vector3(), wanted = new Vector3(), delta = new Vector3(), probe = new Vector3(), forward = new Vector3(), right = new Vector3();
 const tiltF = new Vector3(), ORBIT_AXIS = new Vector3(0, 1, 0);
 const TILTS = [.35, .6, .85, 1.1, 1.3]; // かわしの間、後ろが詰まったときに下へ向ける角度の候補（rad）
+const aimAt = new Vector3(), SHOW_LOW = .45; let showAim = 0, showNear = 1;   // 12/26 その 2：人の体の真ん中を、画面の下から約 1/4 より下へ外さない・体が隠れるときに寄る割合
 let showLift = 0, showReach = -1; // かわしの間、詰まったカメラを下へ向けている角度（rad）と、カメラの引きの長さ（m）
 // 寺の塔の登り（view: 'keep' の取っ手だけ。12/10 夜 2）：斜めに入って後ろが詰まったとき、カメラを下へ向けて上から見る角度の候補（rad）と、今の角度・引きの長さ
 const KEEP_TILTS = [.2, .35, .5, .7, .9, 1.1];
@@ -1148,10 +1149,14 @@ function update(dt, preparingShot = false) {
     if (showLift > .01) { tiltedView(camera, showLift, chase, show); camera.rotateX(-showLift); }
     // 空きが急に広がっても（壁の上に抜けた等）カメラが跳ばないよう、離れるときだけゆっくり。近づくときはすぐ。
     // 見下ろしている間は 2.8 m まで（遠くの真上から見ると体が画面の 5% ほどになった。撮った路地の壁キック）。
-    const len = delta.length(), reach = Math.min(len * safe, len - (len - Math.min(len, 2.8)) * Math.min(1, Math.max(0, showLift - .25) / .6)); // 0.2 rad ほどの下向き（上）では縮めない
+    // 12/26 その 2：頭は見えても体が屋根・壁の縁に隠れるとき（屋根へ跳び乗る所）は、体が見える所まで寄る。
+    const seesBody = n => { probe.copy(pivot).addScaledVector(delta, safe * n); const dx = c.pos.x - probe.x, dy = c.pos.y + .6 - probe.y, dz = c.pos.z - probe.z, L = Math.hypot(dx, dy, dz); return L < 1.2 || !sky.raycast(probe.x, probe.y, probe.z, dx / L, dy / L, dz / L, L - .4); };
+    let near = 1; if (delta.length() * safe > 1.7 && !seesBody(1)) near = [.85, .7, .55, .42].find(n => delta.length() * safe * n > 1.5 && seesBody(n)) || 1;
+    showNear += (near - showNear) * (1 - Math.exp(-(near < showNear ? 16 : 4) * step));
+    const len = delta.length(), reach = showNear * Math.min(len * safe, len - (len - Math.min(len, 2.8)) * Math.min(1, Math.max(0, showLift - .25) / .6)); // 0.2 rad ほどの下向き（上）では縮めない
     showReach = showReach < 0 || reach < showReach ? reach : showReach + (reach - showReach) * (1 - Math.exp(-5 * step));
     if (len > 1e-4) safe = showReach / len;
-  } else { showLift = 0; showReach = -1; }
+  } else { showLift = 0; showReach = -1; showNear = 1; }
   if (keepHold) {
     // 後ろが 2.2 m より詰まったら、下へ向ける角度を探す（合わせて 1.1 rad まで）。上がるときは速く、戻すときはゆっくり。
     let want = 0, best = delta.length() * safe, now = best; const flat = best;
@@ -1187,6 +1192,17 @@ function update(dt, preparingShot = false) {
     delta.copy(wanted).sub(pivot);camera.rotation.set(window.skyFixedCamera.pitch,window.skyFixedCamera.view.yaw,0);
   }
   camera.position.copy(pivot).addScaledVector(delta, safe);
+  // 12/26 その 2：かわしの間は、人の体の真ん中が画面の下へ外れないように、見下ろす角度を足す（後ろの壁・屋根で寄ると、頭の上を通り越して前だけを見ていた）。描画だけ。
+  {
+    let need = 0;
+    if (show && !window.skyFixedCamera?.active) {
+      camera.updateMatrixWorld(); aimAt.set(c.pos.x, c.pos.y + .9 + Math.min(0, window.skyZombieVault?.pose?.()?.shift?.y || 0), c.pos.z).applyMatrix4(camera.matrixWorldInverse);
+      const low = Math.atan2(-aimAt.y, Math.max(.2, -aimAt.z)), most = Math.atan(SHOW_LOW * Math.tan(camera.fov * Math.PI / 360));
+      need = Math.max(0, Math.min(1.1, low - most));
+    }
+    showAim += (need - showAim) * (1 - Math.exp(-(need > showAim ? 22 : 6) * Math.min(.05, Math.max(0, dt))));
+    if (showAim > .002) camera.rotateX(-showAim); else showAim = 0;
+  }
   if (rush?.roll) camera.rotateZ(rush.roll * Math.max(0, Math.min(1, (safe - .3) / .4)));   // 壁で寄っているときは傾けない
   camera.updateMatrixWorld();
   const follow = window.skyFollowCamera?.active;

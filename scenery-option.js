@@ -9,16 +9,18 @@
   const STORE = 'gunrun-scenery-v1', LOOKS = [['auto', '難易度で変わる'], ['town', 'いつもの町'], ['sea', '港町'], ['ruins', '密林'], ['neon', 'ネオン']];
   const known = id => id !== 'auto' && LOOKS.some(l => l[0] === id), params = new URLSearchParams(location.search), asked = params.get('world');
   let saved = null; try { saved = localStorage.getItem(STORE); } catch {}
+  const stars = asked === 'stars'; // 12/26：星空の下見（star-world.js）。URL だけで、設定の一覧には出さない
   // 12/25：難易度ごとに場所が変わる（town-climb.js・climb-route.js）。ハードから上は雲の城＝普段の町なので、景色を読まない
   const asksClimb = ['climb', 'climbDemo'].some(k => params.has(k) && params.get(k) !== '0');
-  const wantsClimb = !known(asked) && params.get('climb') !== '0' && (asksClimb || (!known(saved) && !navigator.webdriver));
+  const wantsClimb = !stars && !known(asked) && params.get('climb') !== '0' && (asksClimb || (!known(saved) && !navigator.webdriver));
   let level = ''; try { level = localStorage.getItem('gunrun-challenge-difficulty-v1') || ''; } catch {}
   const castle = wantsClimb && ['hard', 'extreme', 'expert', 'master', 'ultra'].includes(level), climb = wantsClimb && !castle;
-  const choice = wantsClimb ? 'auto' : known(asked) ? asked : known(saved) ? saved : 'town';
+  const choice = wantsClimb ? 'auto' : stars || known(asked) ? asked : known(saved) ? saved : 'town';
   const active = climb ? 'climb' : castle ? 'town' : choice;
   window.skySceneryChoice = active;
   window.skyClimbCastle = castle;
-  if (active !== 'town') document.write('<script src="./town-worlds.js?v=20261226-gim-v3"><\/script>');
+  if (active !== 'town') document.write('<script src="./town-worlds.js?v=20261226-stars-v1"><\/script>');
+  if (stars) document.write('<script src="./star-world.js?v=20261226-stars-v1"><\/script>');
   if (climb) document.write('<script src="./town-climb.js?v=20261225-climb-v3"><\/script><script src="./climb-scene.js?v=20261225-climb-v4"><\/script>');
   if (wantsClimb) document.write('<script src="./climb-route.js?v=20261225-climb-v4"><\/script>');
 
@@ -37,7 +39,7 @@
     const warn = make('p', { className: 'note', textContent: '画面を読み込み直します。プレイ中なら、そのプレイは終わります。', hidden: true });
     let pick = choice;
     const buttons = LOOKS.map(([id, name]) => { const b = make('button', { type: 'button', textContent: name }); b.dataset.look = id; b.setAttribute('role', 'radio'); b.addEventListener('click', () => { pick = id; sync(); show(); }); return b; });
-    const sync = () => { for (const b of buttons) { const on = b.dataset.look === pick; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; } apply.hidden = warn.hidden = pick === choice; };
+    const sync = () => { for (const b of buttons) { const on = b.dataset.look === pick; b.setAttribute('aria-checked', String(on)); b.tabIndex = on || (b === buttons[0] && !LOOKS.some(l => l[0] === pick)) ? 0 : -1; } apply.hidden = warn.hidden = pick === choice; };
     const show = () => { if (!warn.hidden) warn.scrollIntoView({ block: 'nearest' }); }; // 「切り替える」が枠の下に隠れないように
     row.addEventListener('keydown', e => {
       const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!step) return;

@@ -7,7 +7,7 @@
 //           遠景は中心から 150 m より外か、落下判定（−22 m）より下。壁の飾りは eave-lights.js と同じ「付けてよい所」だけ・壁から 0.3 m 以内。
 (() => {
   const choice = window.skySceneryChoice ?? new URLSearchParams(location.search).get('world');
-  const climb = choice === 'climb', id = climb ? 'sea' : choice; // climb（?climb=1）：town-climb.js が、このファイルの部品から港町と密林を 1 つの町に重ねる（docs/TOWN_CLIMB_2026-12-25.md）
+  const climb = choice === 'climb', extra = choice === 'stars', id = climb || extra ? 'sea' : choice; // extra（?world=stars）：star-world.js が、部品を使って景色を足す // climb（?climb=1）：town-climb.js が、このファイルの部品から港町と密林を 1 つの町に重ねる（docs/TOWN_CLIMB_2026-12-25.md）
   if (!['sea', 'ruins', 'neon'].includes(id) || /canyon|temple/.test(location.pathname)) return;
 
   // ---- 町の塗り（look-pass.js の色の段を丸ごと置き換える。変数：vTownPalette・vTownBand・vTownPos・townLumaRef） ----
@@ -255,7 +255,7 @@
           for (const [u0, v0, u1, v1, nx, nz] of [[-w, -d, w, -d, -px, -pz], [w, -d, w, d, ax, az], [w, d, -w, d, px, pz], [-w, d, -w, -d, -ax, -az]]) { const c = lit([nx, 0, nz], wall), b = sink(c, y0); quad(P(u0, v0, y1), P(u1, v1, y1), P(u1, v1, y0), P(u0, v0, y0), c, c, b, b); quad(P(u0 * 1.02, v0 * 1.02, y1 - .3), P(u1 * 1.02, v1 * 1.02, y1 - .3), P(u1 * 1.02, v1 * 1.02, y1 - .75), P(u0 * 1.02, v0 * 1.02, y1 - .75), glow, glow, glow, glow); }
           const t = lit([0, 1, 0], lin(0x55508c)); quad(P(-w, -d, y1), P(w, -d, y1), P(w, d, y1), P(-w, d, y1), t, t, t, t); return y1; } } },
   };
-  const W = WORLDS[id]; if (!climb) window.skyWorld = W;
+  const W = WORLDS[id]; if (!climb && !extra) window.skyWorld = W;
   for (const W of Object.values(WORLDS)) { const e = 13 * Math.PI / 180, a = Math.atan2(.35, -.45) + 150 * Math.PI / 180; W.mood.sun.dir = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]; } // mood.js の朝と同じ向き（影・日の当たる線は変えない）
 
   function dress(game, W) {
@@ -268,10 +268,12 @@
     const material = new Basic({ vertexColors: true }); material.side = 2; if (W.dress.glow) material.toneMapped = false;
     const mesh = new Mesh(geometry, material); mesh.name = 'World dress'; mesh.castShadow = mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; if (climb) return { mesh, material, sites: sites.length, triangles: pos.length / 9 }; game.ue.add(mesh);
     const [n, d] = W.tint; window.skyWorldTint = p => material.color.setRGB(...n.map((v, i) => v + (d[i] - v) * p));
-    window.skyWorldInfo = { id, sites: sites.length, triangles: pos.length / 9, mesh }; window.skyDawnClock?.refresh?.();
+    window.skyWorldInfo = { id: W.id, sites: sites.length, triangles: pos.length / 9, mesh }; window.skyDawnClock?.refresh?.();
   }
   if (climb) { window.skyWorldParts = { WORLDS, dress }; return; }
-  let tries = 0; const timer = setInterval(() => { const game = window.__skyInternals; if (++tries > 600) return clearInterval(timer);
+  const later = W => { let tries = 0; const timer = setInterval(() => { const game = window.__skyInternals; if (++tries > 600) return clearInterval(timer);
     if (!game?.ue || !game.Geom || !window.skyWallSites || !window.skyFarScenery || !window.skyStartReadiness?.ready) return;
-    clearInterval(timer); try { dress(game, W); } catch (error) { console.warn('world dress skipped', error); } }, 100);
+    clearInterval(timer); try { dress(game, W); } catch (error) { console.warn('world dress skipped', error); } }, 100); };
+  if (extra) { window.skyWorldParts = { WORLDS, kit, PRE, POST, HEAD, hash1, use: W => { window.skyWorld = W; later(W); } }; return; }
+  later(W);
 })();
