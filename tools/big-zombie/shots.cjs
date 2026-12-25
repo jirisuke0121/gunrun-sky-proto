@@ -9,16 +9,15 @@ const out = process.env.OUT || 'browser-evidence/big-zombie', scenes = process.a
   for (const name of scenes) {
     const r = await S.page.evaluate(name => {
       const B = BZ, { g, c, s, dt, at } = B, A = window.skyBigAttack; B.clear(); B.home(); for (const k in g.keys) g.keys[k] = false; window.skyParry.reset(); window.skyZombieVault?.cancel(); window.skyBite?.reset?.(); window.skyDodgeShow?.reset?.(); A?.reset?.();
-      s.z.t = 20; const { yaw, f, r, p } = B; const shots = [], log = [];
+      s.z.t = 20; const { yaw, f, r, p } = B; let view = null; const shots = [], log = [];
       const side = (o = {}) => B.shot({ from: p(.2 + (o.front ?? 0), o.d ?? 6.4, o.h ?? 1.9), to: p(.2 + (o.front ?? 0), 0, 1), fov: o.fov ?? 58 });
       const snap = (label, o) => shots.push({ label, side: view ? B.shot(view) : side(o), own: B.shot({ own: true }) });
       const boss = B.add(...p(name === 'throw' ? 7 : 5.5), true); window.__bosses = [boss];
       Object.defineProperty(window.skyBossZombie, 'bosses', { configurable: true, get: () => window.__bosses });
       boss.skyBig && (boss.skyBig.next = name === 'throw' ? 0 : 1e9);
       const state = () => ({ t: +s.z.t.toFixed(2), mode: boss.skyBig?.mode, atkT: +boss.atkT.toFixed(2), d: +Math.hypot(boss.pos.x - c.pos.x, boss.pos.z - c.pos.z).toFixed(2), life: c.life, me: [(c.pos.x - at.x) * f.x + (c.pos.z - at.z) * f.z, (c.pos.x - at.x) * r.x + (c.pos.z - at.z) * r.z, c.pos.y - at.y].map(v => +v.toFixed(2)), stun: +boss.stun.toFixed(2), tier: window.skyParry.shown, clip: document.body.dataset.skyHumanDodgeClip });
-      if (name === 'look') { B.add(...p(4.2, -1.5), false); for (const z of s.Jt) { z.spawnT = 99; z.yaw = yaw + Math.PI; } boss.pos.set(...p(4.2, .4)); B.step(14); snap('look', { d: 3 }); return { shots, log: [state()] }; }
+      if (name === 'look') { B.add(...p(4.2, -1.5), false); for (const z of s.Jt) { z.spawnT = 99; z.yaw = yaw + Math.PI; } boss.pos.set(...p(4.2, .4)); c.pos.set(...p(-3)); B.step(14); view = { from: p(-.2, 1.4, 1.7), to: p(4.2, -.3, 1.25), fov: 44 }; snap('look'); return { shots, log: [state()] }; }
       if (name === 'sweep') { for (const [x, z] of [[-1.1, -2.2], [1.2, -2.4], [.2, -3.4]]) B.add(...p(-z, x), false).speedMul = .2; }
-      let view = null;
       if (name === 'throw') {   // 人が高い所にいる場面を探す：大物は 1.6 m 以上下・5.5〜11 m 先
         const N = g.NAV.nodes.filter(n => Math.abs(n.x) < 60 && Math.abs(n.z) < 40), pal = B.add(...p(8, 1), false); pal.speedMul = .01; let got = null;
         for (let i = 0; i < N.length && !got; i += 7) for (let k = 0; k < N.length; k += 5) { const u = N[i], q = N[k], d = Math.hypot(u.x - q.x, u.z - q.z); if (d < 6 || d > 10 || u.y - q.y < 2.2 || u.y - q.y > 5) continue;
