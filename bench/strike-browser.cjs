@@ -50,6 +50,9 @@ let n = 0; const ok = (name, more = '') => { n++; console.log('ok', name, more);
       out.chase = { used: skyStrike.counts.used, whiff: skyStrike.counts.whiff, n: skyStrike.charges, light }; return out; });
     assert.equal(pass.late.used, 1); assert.equal(pass.late.late, 1); assert.ok(pass.late.behind < -.5, '当たった時、相手は後ろ ' + pass.late.behind); assert.ok(Math.abs(pass.late.dir) < .6, 'カメラの方（真後ろ）へは飛ばさない ' + pass.late.dir); assert.ok(pass.late.far > 3); assert.equal(pass.late.lit, true);
     assert.deepEqual(pass.chase, { used: 0, whiff: 1, n: 2, light: 0 }); ok('すれ違いざまの相手には当たり、真横寄りへ飛ぶ。追って来ただけの相手には当たらない・光らない', `後ろ ${(-pass.late.behind).toFixed(1)} m`);
+    // 蹴ったばかりの相手には光らず、続けて押しても当たらない・減らない
+    const twice = await page.evaluate(() => { T.seed(500); STAGE.start({ lane: T.lanes[T.lanes.length >> 1], zs: [[8, .1]], press: 2.7, charges: 3, hp: 50 }); let light = 0, again = -1; for (let i = 0; i < 90; i++) { STAGE.one(false); if (!skyStrike.counts.used) continue; if (skyStrike.inRange && i > STAGE.S.pressed + 14) light++; if (again < 0 && !skyStrike.move) again = i; if (again === i) T.tap(); } return { used: skyStrike.counts.used, whiff: skyStrike.counts.whiff, n: skyStrike.charges, light }; });
+    assert.deepEqual(twice, { used: 1, whiff: 1, n: 2, light: 0 }); ok('蹴ったばかりの相手には光らない・続けて押しても減らない');
     // (3) たまり方・ナイフ・銃
     const rule = await page.evaluate(() => {
       const S = skyStrike, I = __skyInternals, st = __game.stats, out = {}; STAGE.start({ lane: T.lanes[0], zs: [[9, 0]], press: -1 }); S.reset(); out.start = S.charges; const tick = () => { T.step(2, () => { I.z.spawnT = 1e9; }); return [S.charges, S.tricks]; };

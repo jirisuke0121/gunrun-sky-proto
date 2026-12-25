@@ -12,7 +12,7 @@
   const free = (x, y, z) => g.freeAt(x, y + .1, z, .35, 1.7) && !!I.raycast(x, y + .4, z, 0, -1, 0, .6);
   function lanes(L, W = .8, minY = -9) { const out = []; for (const q of g.NAV.nodes) { if (q.y < minY) continue; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, dx = Math.cos(a), dz = Math.sin(a); let ok = true; for (let d = -1; ok && d <= L; d += .5) for (const s of [-W, 0, W]) if (!free(q.x + dx * d - dz * s, q.y, q.z + dz * d + dx * s)) { ok = false; break; } if (ok) out.push({ x: q.x, y: q.y, z: q.z, d: [dx, dz] }); } } return out; }
   for (const k of ['skyDash', 'skyJumpPickups', 'skyWeaponDrops']) if (window[k]) window[k].step = () => {};   // 拾い物・DASH の輪は使わない（拾った回だけ速くなる）
-  I.ue.traverse?.(o => { if (o.name === 'DASH pickups and effects') o.visible = false; });
+  I.ue.traverse?.(o => { if (o.name === 'DASH pickups and effects') Object.defineProperty(o, 'visible', { get: () => false, set() {} }); });
   let CLOCK = null; const calm = () => { c.invuln = 0; I.z.spawnT = I.z.surgeT = 1e9; if (CLOCK === null) I.z.t = Math.min(Math.max(I.z.t, 20), 40); c.life = 3; I.U.gunOn = false; };
   let cast = [], S = null, sk = window.skyStrike;
   // o：{ lane, zs:[[前 m, 横 m],…], press:いちばん近い追手との距離で押す, start:助走, view, dog, big, standing, seed }

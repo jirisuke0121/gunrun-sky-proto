@@ -17,7 +17,7 @@
     wind: .06, wait: .22, contact: .05,        // s：構え（最短）・届くのを待つ長さ・振り始めてから当たるまで
     swing: .42, rest: .10, hold: .40,          // s：振りの長さ・次を出せるまで・早めの押しを覚える長さ（決め技の宙で押した分は、着いてから数える＝宙のどこで押しても、着いてから出る）
     damage: 1.4, knock: 20, lift: 5.6, stun: 2.3, freeze: .05,   // 20 で約 5.5 m 飛ぶ（1 あたり 0.28 m。ナイフは 2.1 m）。freeze：当たった追手だけが止まって見える時間（世界は止めない）
-    late: .30, lead: .22, side: Math.cos(80 * Math.PI / 180), touch: .9, sweep: .07,          // s：前から外れた相手に当たる長さ・光を先に点ける長さ／side：前の側（80°）。体に触れるほど近い（touch m）相手はここまで前に数える／sweep：真後ろの相手に当たるまでに足す時間（脚が回る分）
+    late: .30, again: 1, lead: .22, side: Math.cos(80 * Math.PI / 180), touch: .9, sweep: .07,          // s：前から外れた相手に当たる長さ・蹴った相手に次に当たるまで（飛んでいる間に 2 回押しても、回数を無駄にしない）・光を先に点ける長さ／side：前の側（80°）。体に触れるほど近い（touch m）相手はここまで前に数える／sweep：真後ろの相手に当たるまでに足す時間（脚が回る分）
     turns: Object.freeze([50, 30, 70]), back: Object.freeze([70, 50]), fly: 4.8, drop: 2.2,      // back：すれ違った相手（真横寄りへ）。飛ばす向き（相手の方から、脚の流れる側へ何度）・落ちる縁を探す長さ・縁と数える段差（m）
     big: Object.freeze({ stun: .6 }),
   });
@@ -95,7 +95,7 @@
   if (!ON) return;
 
   // ---- 動き ----
-  let I = null, move = null, held = -9, restUntil = -9, lastT = 0, seen = null, state = { charges: STRIKE.start, tricks: 0 }, inRange = false, litT = -9, side = 1, wasFront = new WeakMap();   // wasFront：追手 → 前の届く所に最後にいた時刻
+  let I = null, move = null, held = -9, restUntil = -9, lastT = 0, seen = null, state = { charges: STRIKE.start, tricks: 0 }, inRange = false, litT = -9, side = 1, wasFront = new WeakMap(), struck = new WeakMap();   // 追手 → 前の届く所に最後にいた時刻・蹴った時刻
   const flying = [];                             // 当たった追手：少し止めてから飛ばす
   const fresh = () => ({ pressed: 0, used: 0, whiff: 0, late: 0, hits: 0, two: 0, big: 0, lips: 0, kills: 0, drops: 0, gained: 0, tricks: 0, wasted: 0, knife: 0, log: [] });
   let counts = fresh();
@@ -119,14 +119,15 @@
   const fronts = () => { const w = wish(), c = cam(); return w ? [w, c] : [c]; };
   const spot = { x: 0, y: 0, z: 0 };
   function seenAt(z) { const v = z.dog ? root.skyDogPounce?.vis?.(z) : null; if (!v || !(v.back > 0)) return z.pos; spot.x = z.pos.x + v.dx; spot.y = z.pos.y; spot.z = z.pos.z + v.dz; return spot; }
-  const clear = (z, d, u) => d < .8 || !I.raycast(I.c.pos.x, I.c.pos.y + 1.0, I.c.pos.z, u.x, 0, u.z, d - .3);
+  const untouched = z => { const at = struck.get(z); return at === undefined || I.z.t - at >= STRIKE.again || I.z.t < at; };
+  const clear = (z, d, u) => untouched(z) && (d < .8 || !I.raycast(I.c.pos.x, I.c.pos.y + 1.0, I.c.pos.z, u.x, 0, u.z, d - .3));
   const ALL = { ...STRIKE, hits: 9, spread: -2 };
   const targets = () => choose(I.c.pos, I.Jt, fronts(), clear, seenAt);                   // 前だけ
   // 前＋すれ違ったばかりの相手（ref：いつから見て「直前」か）。first：狙った 1 体は、当たるまで外さない
   const reachable = (ref, first = null) => choose(I.c.pos, I.Jt, fronts(), clear, seenAt, STRIKE, z => { const at = wasFront.get(z); return at !== undefined && at <= I.z.t + .01 && ref - at <= STRIKE.late; }, first);
   // 届く少し前か：0.11・0.22 秒先の位置で、前の 3 m に入る相手がいて、今も前の側（80° 以内）にいて見通せる。
   // 前の側に限るのは、後ろから体に触れている追手が「次の瞬間には前へ抜けている」と読めてしまうため（12/25 の模型で、先に点いた光の 6 割が外れていた）
-  const open = z => { const p = I.c.pos, at = seenAt(z), dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz) || 1; return fronts().some(f => (dx * f.x + dz * f.z) / d > STRIKE.side) && (d < .8 || !I.raycast(p.x, p.y + 1.0, p.z, dx / d, 0, dz / d, d - .3)); };
+  const open = z => { if (!untouched(z)) return false; const p = I.c.pos, at = seenAt(z), dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz) || 1; return fronts().some(f => (dx * f.x + dz * f.z) / d > STRIKE.side) && (d < .8 || !I.raycast(p.x, p.y + 1.0, p.z, dx / d, 0, dz / d, d - .3)); };
   const soon = () => [.5, 1].some(k => choose(I.c.pos, I.Jt, fronts(), open, z => ahead(seenAt(z), z.vel, I.c.vel, STRIKE.lead * k)).length > 0);
 
   // 射撃の押し（index.html の yr の先頭）。true＝一撃が受けた（撃たない・ナイフを出さない）／'knife'＝残りが無い（素手でも弾切れでも、今までのナイフ）
@@ -150,7 +151,7 @@
 
   function strikeHit(t) {
     const z = t.z, C = STRIKE, big = z.boss || z.stalker, way = throwOf(z, t.u, move.side, probe, C, t.front ? C.turns : C.back), u = way.dir, at = I.z.t; t.way = way;
-    counts.hits++; const wasDead = z.dead;
+    counts.hits++; struck.set(z, at); const wasDead = z.dead;
     z.vel.x = z.vel.z = 0;
     z.hurt(C.damage, u.x, u.z, big ? C.big.stun : C.stun, big ? 0 : C.knock);   // 種類ごとの押されやすさ・縁の近くの足し（zombie-fall.js の EDGE）はエンジンの決まりのまま
     if (big) { counts.big++; root.skyDodgeShow?.react?.(z, 'reel', .8, u); return; }
@@ -218,7 +219,7 @@
     if (!add) return; const before = state.charges, r = earn(state, add); counts.tricks += add; counts.gained += r.gained; if (before >= STRIKE.max && !r.gained) counts.wasted += add;
     state = { charges: r.charges, tricks: r.tricks }; if (r.gained) { sfx('gain'); view?.gained?.(state.charges); }
   }
-  function reset() { state = { charges: STRIKE.start, tricks: 0 }; move = null; held = restUntil = litT = -9; wasFront = new WeakMap(); flying.length = marks.length = 0; seen = now(); counts = fresh(); view?.reset?.(); }
+  function reset() { state = { charges: STRIKE.start, tricks: 0 }; move = null; held = restUntil = litT = -9; wasFront = new WeakMap(); struck = new WeakMap(); flying.length = marks.length = 0; seen = now(); counts = fresh(); view?.reset?.(); }
 
   // human-view.js が毎コマ読む（乗り越えの技 flow-vault.js の pose と同じ形）。床でも宙でも、走りの向き・速さはそのまま
   function pose() {
