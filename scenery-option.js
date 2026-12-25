@@ -18,7 +18,7 @@
   const active = climb ? 'climb' : castle ? 'town' : choice;
   window.skySceneryChoice = active;
   window.skyClimbCastle = castle;
-  if (active !== 'town') document.write('<script src="./town-worlds.js?v=20261225-climb-v2"><\/script>');
+  if (active !== 'town') document.write('<script src="./town-worlds.js?v=20261226-gim-v3"><\/script>');
   if (climb) document.write('<script src="./town-climb.js?v=20261225-climb-v3"><\/script><script src="./climb-scene.js?v=20261225-climb-v4"><\/script>');
   if (wantsClimb) document.write('<script src="./climb-route.js?v=20261225-climb-v4"><\/script>');
 

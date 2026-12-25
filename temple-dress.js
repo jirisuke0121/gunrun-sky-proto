@@ -346,7 +346,7 @@
   const ZONE_KIND = { post: 'red', wall: 'plaster', roof: 'roof', stone: 'stone', rock: 'stone', wood: 'wood', ground: 'ground' };
   const ZONE_DRESS = { post: 'red', vermil: 'red', wall: 'plaster', roof: 'roof', ridge: 'roof', stone: 'stone', rockface: 'stone', path: 'stone', wood: 'wood', deck: 'wood', wains: 'wood' };
   const PAT_KIND = { ground: 'gravel', rock: 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', wood: 'woodS', post: 'plain' };
-  const PAT_DRESS = { sand: 'sand', path: 'paving', rockface: LOOK14 ? 'cliff' : 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', deck: 'planks', moss: 'moss', vermil: 'lacquer', pine: 'needles', ridge: 'ridgeS', wood: 'woodS', rope: 'twist', post: 'plain', wains: 'plain', bark: 'plain', leaf: 'plain', maku: 'plain', renji: 'renji', inwall: 'plaster', ceil: 'plain', gilt: 'plain', urushi: 'plain', district: 'plain' };
+  const PAT_DRESS = { sand: 'sand', path: 'paving', rockface: LOOK14 ? 'cliff' : 'masonry', stone: 'ashlar', wall: 'plaster', roof: 'tile', deck: 'planks', moss: 'moss', vermil: 'lacquer', pine: 'needles', ridge: 'ridgeS', wood: 'woodS', rope: 'twist', post: 'plain', wains: 'plain', bark: 'plain', crag: 'plain', leaf: 'plain', maku: 'plain', renji: 'renji', inwall: 'plaster', ceil: 'plain', gilt: 'plain', urushi: 'plain', district: 'plain' };
   function patchPatterns() {
     const out = { patched: 0 }, seen = new Set(); if (DZ && !DZ_NOISE.value) DZ_NOISE.value = dzNoiseTex();
     const patch = (mat, name, zone, key) => { const ZN = (zone && ZONES[zone]) || '', SW = (SWAY_GLSL && key && SWAY_GLSL[SWAY_KEYS[key]]) || '', IND = (INDOOR_GLSL && RED_KEYS.has(key)) ? INDOOR_GLSL : '';

@@ -1,4 +1,4 @@
-import { buildHeldWeapon } from './human-aim.js?v=20261225-strike-v1';
+import { buildHeldWeapon } from './human-aim.js?v=20261226-gim-v3';
 import { DETAIL_ACTORS, EXTRA_ACTORS, ENEMY_CLIPS, MODEL_DOG, TOWN_MODELS, sampleEnemies } from './replay-detail.js?v=20261220-replay-x-v1';
 const LOOPING = /^(idle|unarmedIdle|ladder|walk|run|parkourRun|parkourDash)/;
 const wrap = n => Math.atan2(Math.sin(n), Math.cos(n));
