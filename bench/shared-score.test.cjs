@@ -227,6 +227,13 @@ function policyFixture(practice = false) {
   assert.equal((await post(inflated)).receipt.ranked,false,'bonus arithmetic is validated');
   const noBonus=structuredClone(parkour);noBonus.clientRunId=crypto.randomUUID();noBonus.score=evaluate(120,0,2,{damageUnits:0,gunShots:1});
   assert.equal((await post(noBonus)).receipt.ranked,false,'hiding the stats of a no-shot run does not fit the claimed score either');
+  // 12/25 素手の一撃：bare の記録は、倒していても撃たなければ 1.3 倍。bare の無い記録（前の版のページ）は今までどおり。
+  const bare=make('bare','hard',1);bare.stats={kills:4};bare.score=evaluate(120,4,2,{damageUnits:10,gunShots:0,bare:true});
+  assert.equal(bare.score.parkour,true);assert.equal((await post(bare)).receipt.ranked,true,'a no-shot clear with kicks is ranked with the bonus');
+  const oldKills=make('oldkills','hard',1);oldKills.stats={kills:4};oldKills.score=evaluate(120,4,2,{damageUnits:10,gunShots:0});
+  assert.equal(oldKills.score.parkour,false);assert.equal((await post(oldKills)).receipt.ranked,true,'a cached client without bare is still ranked');
+  const fake=structuredClone(oldKills);fake.clientRunId=crypto.randomUUID();fake.score={...bare.score};delete fake.score.bare;
+  assert.equal((await post(fake)).receipt.ranked,false,'the bonus with kills needs the bare mark');
   const compact=resultOnly(parkour);assert.deepEqual(compact.stats,{});
   // Both movement-only fallback and a real recorder receipt keep the ranking scope/contract.
   assert.deepEqual(resultOnly(winner).challenge,winner.challenge);
