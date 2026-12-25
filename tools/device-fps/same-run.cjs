@@ -17,7 +17,7 @@ async function open(browser, url, { map = 'index.html', query = '', difficulty =
   await context.addInitScript({ path: root + '/tools/loop-bot/virtual-clock.js' });
   await context.route(u => LOOKS.test(u.pathname), r => { const f = new URL(r.request().url()).pathname; r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: fs.readFileSync(path.join(from, f), 'utf8').replace(/\bMath\.random\b/g, 'window.__vrand') }); });
   const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(240000);
-  await page.goto(url + `${map}?challengeDebug=1&unlock=all&paraglider=0&skills=0&${gun ? 'manualFire=0&startGun=1' : 'manualFire=1'}${query}`);
+  await page.goto(url + `${map}?challengeDebug=1&unlock=all&paraglider=0&skills=0${/climb=/.test(query) ? '' : '&climb=0'}&${gun ? 'manualFire=0&startGun=1' : 'manualFire=1'}${query}`);
   await page.waitForFunction(() => window.__game && window.skySwing && window.skyParry && window.skyStartReadiness?.ready); await page.waitForLoadState('networkidle');
   // 追手の模型（ふつう 1 ＋ 町の人 4）と犬がそろう前に始めると、体の作り方＝乱数の回数が変わり、別のランになる
   await page.waitForFunction(() => (__skyInternals.zombieModels?.() || []).length >= 5 && (!window.skyDogModel || skyDogModel.ready()), null, { timeout: 90000 }); await page.waitForTimeout(2500);
