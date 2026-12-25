@@ -194,7 +194,7 @@ Y8 の実プレイ（12/11 ごろの版）で、遅い Android は 1 コマ 44 m
 | スマホ | 14.9 → 11.1 ms（−26%） |
 | スマホ・CPU 1/4 | 48.3 → 45.1 ms（−7%） |
 
-- 噛まれた直後（`SCENE=bite`）は、Mac が借りられず 1 コマの時間はまだ測れていない（塗り直しの枚数だけ）。回し方：`gh api -X POST repos/jirisuke0121/gunrun-sky-proto/actions/workflows/device-fps-measure.yml/dispatches -f ref=main -f "inputs[before]=277f6a8a" -f "inputs[after]=4c0215a4" -f "inputs[scene]=bite"`。
+- **噛まれた直後**（同じ Mac、`SCENE=bite`、前後は上と同じ）：スマホは 1 コマ 17.7 → 13.0 ms（−27%）、CPU 1/4 では 46.8 → 43.6 ms（−7%）。PC の 5 通りは、Mac が借りられず測れていない。回し方：`gh api -X POST repos/jirisuke0121/gunrun-sky-proto/actions/workflows/device-fps-measure.yml/dispatches -f ref=main -f "inputs[before]=277f6a8a" -f "inputs[after]=4c0215a4" -f "inputs[scene]=bite"`。
 - 絵の違い：縁の赤は最大 5/255、夜明けの光は最大 4/255、矢印は縁の画素だけ（位置・向き・大きさは同じ。並べて見て区別できない）。
 - 遊びの中身：同じ番号の 15 ランで、違うコマなし（`same-build.cjs`）。
 
