@@ -72,7 +72,7 @@ html:not(.sky-learn-booting) #skyBoot[data-kind=learn]{display:none}
     return .5 * Math.min(1, files.size / expected) + .24 * human + .05 * (window.__skyUpgrade?.loaded?.hg ? 1 : 0) + .06 * (d.skyZombieReady === 'true' ? 1 : 0)
       + .03 * (!sound || sound.phase === 'ready' ? (d.skyGameExtensionsReady === 'true' ? 1 : 0) : 0) + .12 * (load ? { wait: 0, build: .4, draw: .9, done: 1 }[load.phase] || 0 : human);
   }
-  const early = new Map(), key = url => new URL(url, location.href).href;
+  const early = new Map(), key = url => { try { return new URL(url, document.baseURI).href; } catch { return String(url); } };   // baseURI：確認用のページは srcdoc の枠で開く（location は about:srcdoc）
   // 中身まで読んでおく（読まずに置くと、ブラウザが途中で受け取りを止める）。受け取った量は棒に出す
   async function receive(url) {
     const response = await fetch(url), total = +response.headers?.get?.('content-length') || 0, human = /human-gunrun-animated\.glb/.test(url);

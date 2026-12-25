@@ -12,7 +12,8 @@ const fs=require('node:fs'),{spawn}=require('node:child_process'),{chromium}=req
   let z;
   window.__pose=(model,pose,mode,distance)=>{
    if(z)sky.ue.remove(z.m.root);
-   const sources=sky.zombieModels(),wanted=sources[model],random=Math.random;Math.random=()=>((model+.05)/sources.length);z=new sky.ri(0,0,0);Math.random=random;z.spawnT=0;
+   // 12/25：11/24 から、先頭は Unity のゾンビ（近い形が無い）で、町の人と半分ずつ混ぜて選ばれる。狙った町の人が出るまで作り直す
+   const wanted=sky.zombieModels().filter(m=>m.nearHi)[model];for(let k=0;k<600;k++){z=new sky.ri(0,0,0);if(z.m.src===wanted)break;}if(z.m.src!==wanted)throw Error('model '+model+' did not come up');z.spawnT=0;
    sky.ue.add(z.m.root);const m=z.m;const clip=m.src.clips[pose==='walk'?'Limping_Walk_1':pose==='attack'?'Attack':'Dead'];if(!clip)throw Error('clip unavailable '+pose);
    m.mx.stopAllAction();m.mx.clipAction(clip).play();m.mx.setTime(pose==='walk'?.45:pose==='attack'?.35:.6);m.root.position.set(0,0,0);m.root.rotation.y=Math.PI;
    m.root.traverse(o=>{if(o.isSkinnedMesh){o.geometry=mode==='near'?m.src.nearHi:m.src.originalHi;o.frustumCulled=false;}});
