@@ -46,9 +46,8 @@
   ]);
   const RULE = Object.freeze([
     'climbDemo', // 12/25 昇る場面の確認用：降りて 5 秒で夜明けの直前まで時計を進める（climb-scene.js）
-    'strike',  // 12/25 素手の一撃（既定。?strike=0 で前。strike.js、docs/STRIKE_2026-12-25.md）
-    'strikeWide', 'strikeFeel',  // 12/25 一撃：=0 で前だけに当たる版（比べる用）
-    'strikeSet',  // 12/25 一撃の回数を測る指定（start-max-need）
+    'strike',  // 12/25・12/26 回し蹴り（既定。?strike=0 で出ない。strike.js、docs/STRIKE_2026-12-25.md）
+    'strikeSet',  // 12/25 回し蹴りのたまり方を測る指定（start-max-need）
     'bigPunch', 'bigThrow', // 12/25 大物の殴り飛ばし・ゾンビ投げ（big-attack.js、docs/BIG_ZOMBIE_2026-12-25.md）
     // 旧市街の地形の足し引き
     'awnings', 'boxCut', 'c1Bridge', 'deadEnds', 'facade', 'gantryBase', 'hangWalls', 'ladderCut', 'links', 'prune', 'ropes', 'street',

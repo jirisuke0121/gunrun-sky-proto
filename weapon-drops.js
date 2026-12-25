@@ -93,7 +93,7 @@ export function dropScore(node, player, type, route, opts = {}, cfg = DROP_ROUTE
 const START_ARMED = (() => { try { return new URLSearchParams(location.search).get('startGun') === '1'; } catch { return false; } })();
 
 // 12/25（本人「素手だけど、銃が切れたら、素手にならないんだね」）：撃ち切ったら、最後の反動の後に銃を手放して素手にする
-// （走り方も素手、射撃ボタンはナイフ、?strike=1 では一撃）。武器箱を取れば銃に戻る。弾切れの表示と箱の印は残す（edge-pins.js）。
+// （走り方も素手、射撃ボタンはナイフ）。武器箱を取れば銃に戻る。弾切れの表示と箱の印は残す（edge-pins.js）。
 // ?dryBare=0 で前（空の銃を持ったまま）。入門コースは前のまま。
 export const DRY_DROP = Object.freeze({ on: DROP_QUERY.get('dryBare') !== '0', after: .35 }); // after: s, the last recoil
 // No round left anywhere (not while reloading; the jump gun, weapon 12, is not a gun to drop; 99 = unlimited reserve).

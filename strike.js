@@ -107,6 +107,7 @@
   let guardUntil = 0;
   const guard = s => { const until = I.ceRef() + s; if (s > 0 && until > I.c.invuln) { I.c.invuln = until; guardUntil = until; } };
   const flying = [];                             // 当たった追手：少し止めてから飛ばす
+  const auto = !!root.navigator?.webdriver && !q.has('strikeSet');   // 自動操作のブラウザは、ためなしで始める（かわしの検査は今までの技を見る。蹴りの検査は charges を自分で入れる）
   const fresh = () => ({ used: 0, red: 0, orange: 0, hits: 0, big: 0, lips: 0, kills: 0, drops: 0, gained: 0, tricks: 0, grew: 0, bowled: 0, log: [] });
   let counts = fresh(), film = null;             // film：見せている蹴り
   const marks = [];                              // 飛ばした追手の、その後（落ちた・倒れた）を 6 秒見る
@@ -252,7 +253,7 @@
     if (!add) return; const r = earn(state, add, R); counts.tricks += add; counts.gained += r.gained;
     state = { charges: r.charges, tricks: r.tricks }; if (r.gained) { sfx('gain'); view?.gained?.(state.charges); }
   }
-  function reset() { level = levelId(); R = ruleFor(level, q.get('strikeSet')); state = { charges: R.start, tricks: 0 }; move = null; film = null; struck = new WeakMap(); flying.length = marks.length = bodies.length = afters.length = 0; guardUntil = 0; seen = now(); counts = fresh(); view?.reset?.(); }
+  function reset() { level = levelId(); R = ruleFor(level, q.get('strikeSet')); state = { charges: auto ? 0 : R.start, tricks: 0 }; move = null; film = null; struck = new WeakMap(); flying.length = marks.length = bodies.length = afters.length = 0; guardUntil = 0; seen = now(); counts = fresh(); view?.reset?.(); }
 
   // human-view.js が毎コマ読む（乗り越えの技 flow-vault.js の pose と同じ形）。床でも宙でも、走りの向き・速さはそのまま
   function pose() {

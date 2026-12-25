@@ -22,7 +22,7 @@
       block(CIRCLE, '移動', '左の円に指を置いて移動'),
       auto ? block(CAMERA, 'カメラ自動', 'カメラは自動で追いかけます') : block(LOOK, '視点', '右側をなぞって見回す'),
       block(`<span class="cg-btn">ジャンプ</span>`, 'ジャンプ', GAP ? '段差や縁の手前で押すと、技で越える' : LEAP ? '段差の手前で押すと、止まらず越える' : '画面下のボタン'),
-      block(`<span class="cg-btn cg-fire" aria-hidden="true"><svg viewBox="0 0 32 32" width="22" height="22" fill="#06121b"><g transform="rotate(40 16 16)"><path d="M16 2.5C19.2 4.6 21.2 8.6 21.2 13.2H10.8C10.8 8.6 12.8 4.6 16 2.5Z"/><rect x="10.8" y="14.6" width="10.4" height="11.4" rx="1"/></g></svg></span>`, '射撃', window.SKY_STRIKE?.on ? '銃が無い間は蹴り。銃を拾ったら撃つ' : '銃を拾ったら弾丸のボタン。照準は自動'),
+      block(`<span class="cg-btn cg-fire" aria-hidden="true"><svg viewBox="0 0 32 32" width="22" height="22" fill="#06121b"><g transform="rotate(40 16 16)"><path d="M16 2.5C19.2 4.6 21.2 8.6 21.2 13.2H10.8C10.8 8.6 12.8 4.6 16 2.5Z"/><rect x="10.8" y="14.6" width="10.4" height="11.4" rx="1"/></g></svg></span>`, '射撃', '銃を拾ったら弾丸のボタン。照準は自動'),
       block(`<span class="cg-ring"></span>`, '技（フック・爆破）', '光る印をタップ。低い通路は自動でスライド'),
     ];
     return [
@@ -30,7 +30,7 @@
         auto ? '<span class="cg-a">前後</span> / <span class="cg-b">曲がる</span>' : '移動'),
       auto ? block(CAMERA, 'カメラ自動', 'カメラは自動で追いかけます') : block(MOUSE(false), '視点', 'マウスを動かして視点を回す'),
       block(`<div class="cg-keys">${k('Space', 'wide')}</div>`, 'ジャンプ', GAP ? '段差や縁の手前で押すと、技で越える' : LEAP ? '段差の手前で押すと、止まらず越える' : ''),
-      block(MOUSE(false, true), '射撃', window.SKY_STRIKE?.on ? '左クリック。銃が無い間は蹴り' : '銃を拾ったら左クリック。照準は自動'),
+      block(MOUSE(false, true), '射撃', '銃を拾ったら左クリック。照準は自動'),
       block(`<div class="cg-keys">${k('Q', 'hot')}</div><span class="cg-or">/</span>${MOUSE(true)}`, '技（フック・爆破）', 'マークが出たら押す'),
       block(`<div class="cg-keys">${k('E', 'hot')}</div>`, 'スライド', '走りながら押す。押している間滑る'),
       block(`<div class="cg-keys items">${k('1')}${k('2')}${k('3')}${k('4')}</div>`, 'アイテム', '衝撃玉 · 分身 · 緊急退避 · ジャンプ弾'),

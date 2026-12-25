@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict'), path = require('node:path'), { spawn } = require('node:child_process');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 // 12/25: once the last round is gone the gun leaves the hand (weapon-drops.js). Run: node bench/dry-bare-browser.cjs
-//  * after the last recoil: empty hands, the fire button stabs (kick; ?strike=0: knife), the 0 and crossed-out mark stay
+//  * after the last recoil: empty hands, the fire button stabs (12/26: the kick only comes from a dodge), the 0 and crossed-out mark stay
 //  * pause / resume keeps the hands empty, the next crate gives the gun back, the next run is not left dry
 //  * ?dryBare=0 is the game as before. PAGE=temple.html for the temple; SHOTS=<folder> saves pictures.
 const PAGE = process.env.PAGE || 'index.html', SHOTS = process.env.SHOTS;
@@ -37,7 +37,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
       return { gunOn: U.gunOn, unarmed: skyWeaponDrops.unarmed(), ranDry: skyWeaponDrops.ranDry(), ammo: g.Et.ammo, reserve: g.Et.reserve,
         box: shown(box), boxText: document.getElementById('hAmmo')?.textContent, note: shown(note), noteAt: note && [Math.round(parseFloat(note.style.left)), Math.round(parseFloat(note.style.top))],
         fire: shown(fire), fireText: fire?.textContent, fireClass: fire?.className || '', pin: !!window.skyEdgePins?.pinMode,
-        knife: g.nn.cd > 0, strikeBare: window.skyStrike?.bare ?? null, weapon: U.weapon | 0 };
+        knife: g.nn.cd > 0, kicks: window.skyStrike?.counts.used ?? 0, weapon: U.weapon | 0 };
     });
   };
   const shot = async (page, name) => { if (!SHOTS) return; await frames(page, 1); await page.screenshot({ path: path.join(SHOTS, `${PAGE.replace('.html', '')}-${name}.png`) }); };
@@ -69,13 +69,13 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     assert.ok(s.noteAt[0] > 0 && s.noteAt[1] > 0, `${label}: the mark sits over the count ${s.noteAt}`);
     assert.equal(s.fire, true, `${label}: the button stays on screen ${JSON.stringify(s)}`);
     assert.ok(!s.fireClass.includes('manual-fire-dry'), `${label}: and is not faded ${s.fireClass}`);
-    if (strike) assert.ok(s.fireClass.includes('strike-face'), 'strike: the kick button ' + s.fireClass);
-    else assert.equal(s.fireText, 'ナイフ', 'the knife button');
+    assert.ok(!s.fireClass.includes('strike'), 'no kick button ' + s.fireClass);
+    assert.equal(s.fireText, 'ナイフ', 'the knife button');
     await shot(page, `${label}-2-bare`);
     await page.evaluate(() => { for (let i = 0; i < 20; i++) __game.frameOnce(1 / 60); });
     await press(page);
     s = await info(page);
-    if (!strike) assert.equal(s.knife, true, 'the button stabs');
+    assert.equal(s.knife, true, 'the button stabs'); assert.equal(s.kicks, 0);
     assert.equal(s.gunOn, false);
     // pause / resume
     await page.evaluate(() => { document.getElementById('ovPause').hidden = false; }); await page.waitForTimeout(200);

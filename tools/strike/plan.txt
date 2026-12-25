@@ -6,21 +6,34 @@
 # 5 回め（12/25）：難易度ごとの回数。base＝2-3-2（前の決まり）・a・b の 3 通り。f＝技を 1 分に約 8 回足した走者（本人の実プレイは約 15 回／分）。x＝超ベリーハードのナイフ
 # 6 回め（12/25 夜）：どの向きにも当たる・なぎ倒す・当てた後 1 秒の守り（wide）と、その前（old＝strikeWide=0）。g-*＝走る（24 本・技を 8 回/分 足す）、camp4-*＝居座り（24 本）。結果は docs 10 章
 # 7 回め（12/26）：かわしで出る形（h-*-new）と、一撃なし（h-*-off＝?strike=0）。どちらも技を 8 回/分 足す走者。camp5-*＝居座り。結果は docs 12 章
-h-town-easy-new|town|easy|strike|100|24||feed:8
-h-town-easy-off|town|easy|knife|100|24||feed:8
-h-town-normal-new|town|normal|strike|100|24||feed:8
-h-town-normal-off|town|normal|knife|100|24||feed:8
-h-town-hard-new|town|hard|strike|100|24||feed:8
-h-town-hard-off|town|hard|knife|100|24||feed:8
-h-town-extreme-new|town|extreme|strike|100|24||feed:8
-h-town-extreme-off|town|extreme|knife|100|24||feed:8
-camp5-town-normal|town|normal|strike|100|24||stand:1,parry:.8
-h-temple-easy-new|temple|easy|strike|100|24||feed:8
-h-temple-easy-off|temple|easy|knife|100|24||feed:8
-h-temple-normal-new|temple|normal|strike|100|24||feed:8
-h-temple-normal-off|temple|normal|knife|100|24||feed:8
-h-temple-hard-new|temple|hard|strike|100|24||feed:8
-h-temple-hard-off|temple|hard|knife|100|24||feed:8
-h-temple-extreme-new|temple|extreme|strike|100|24||feed:8
-h-temple-extreme-off|temple|extreme|knife|100|24||feed:8
-camp5-temple-normal|temple|normal|strike|100|24||stand:1,parry:.8
+# 8 回め（12/26）：main へ入れる前の、普段の版の検査
+k-0-strike|check|strike|index.html
+k-1-strike|check|strike|temple.html
+k-2-parry|check|parry|
+k-3-parry-bite|check|parry-bite|
+k-4-parry-press|check|parry-press|
+k-5-air-kick|check|air-kick|
+k-6-red-cue|check|red-cue|--part=main
+k-7-red-cue|check|red-cue|--part=big
+k-8-red-cue|check|red-cue|--page=temple.html --part=big
+k-9-auto-dodge|check|auto-dodge|
+k-10-dodge-slow|check|dodge-slow|
+k-11-dodge-respite|check|dodge-respite|
+k-12-dodge-poses|check|dodge-poses|
+k-13-side-roll|check|side-roll|
+k-14-dog-step|check|dog-step|
+k-15-big-zombie|check|big-zombie|
+k-16-guided-parry|check|guided-parry|
+k-17-guided-intro-cues|check|guided-intro-cues|
+k-18-tip-cards|check|tip-cards|
+k-19-i18n|check|i18n|
+k-20-survival-score|check|survival-score|
+k-21-start-upload|check|start-upload|
+k-22-start-unarmed|check|start-unarmed|
+k-23-dry-bare|check|dry-bare|
+k-24-flow-vault|check|flow-vault|
+k-25-gap-trick|check|gap-trick|
+k-26-sniper|check|sniper|
+k-27-first-three|check|first-three|
+k-28-entry-flow|check|entry-flow|
+k-29-controls-guide|check|controls-guide|
