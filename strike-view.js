@@ -9,7 +9,7 @@
   const S = window.skyStrike; if (!S) return;
   const CORE = [.92, 1, 1], GLOW = [.30, .90, 1], EDGE = [.16, .62, 1], calm = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, out = t => 1 - (1 - t) ** 3;
-  // 使い込みの見た目（試作 ?strikeLook=1|2|3。下見だけで、まだ自動では上がらない）。変わるのは光と音だけ：届く距離・当たり・回数は同じ。
+  // 使い込みの見た目（当てた蹴りの数で上がる＝strike.js の GROW。?strikeLook=1|2|3 で固定）。変わるのは光と音だけ：届く距離・当たり・回数は同じ。
   //   aura＝手から立つ火の粉（1 秒の数）・bolts＝蹴り足の稲妻・waves＝前へ広がる弧の枚数・crack＝床を走る亀裂・pillar＝当たりの光の柱。
   //   thick＝稲妻・亀裂の太さ・flame＝火の粉の大きさ・ground＝床に広がる輪・flash＝画面の縁の光。濃い色の縁を付けるのは、朝の明るい床でも見えるように。
   const STAGES = [null,
@@ -17,7 +17,8 @@
     { glow: [.20, .62, 1], edge: [.04, .22, .95], hand: 1.5, trail: 1.9, life: .12, aura: 40, flame: 1.7, bolts: 1, thick: 2, waves: 2, wide: 1.7, crack: 4, sparks: 28, rings: 2, disc: 1.5, ground: 1, pillar: 0, flash: 0 },
     { glow: [.62, .30, 1], edge: [.30, .02, .80], hand: 2.1, trail: 3, life: .24, aura: 90, flame: 3.2, bolts: 3, thick: 3.2, waves: 3, wide: 2.8, crack: 8, sparks: 48, rings: 3, disc: 2.2, ground: 2, pillar: 1, flash: .55 }];
   let K = STAGES[1];
-  const motes = [], cracks = [], grounds = []; let flashAt = -9, flashEl = null;
+  const dress = n => { K = STAGES[n] || STAGES[1]; for (let i = 0; i < 3; i++) { GLOW[i] = K.glow[i]; EDGE[i] = K.edge[i]; } };
+  const motes = [], cracks = [], grounds = []; let flashAt = -9, flashEl = null, peak = 0;
   const MAX = 24000; let I = null, V = null, mesh = null, pos, col, count = 0, time = 0, pop = 0, shown = 0, lastT = 0;
   const R = { x: 1, y: 0, z: 0 }, U = { x: 0, y: 1, z: 0 };
   const trails = { rh: [], lh: [], foot: [] }, waves = [], hits = [], streaks = [];
@@ -150,6 +151,7 @@
     },
     launched(z, u) { streaks.push({ z, u, t0: time, pts: [[], [], []] }); },
     gained() { pop = 1; },
+    grown(n) { dress(n); pop = 1.6; if (!calm && I) for (let i = 0; i < 3; i++) grounds.push({ x: I.c.pos.x, y: I.c.pos.y + .05, z: I.c.pos.z, r: 1.2 + i * .7, age: -.05 - i * .09, life: .5 }); },   // 段が上がった 1 回だけ：足元に輪・手が大きく光る
     get stage() { return S.look; },
     reset() { for (const k in trails) trails[k].length = 0; waves.length = hits.length = streaks.length = motes.length = cracks.length = grounds.length = 0; flashAt = -9; shown = 0; pop = 0; },
     // human-view.js が、体の姿勢とカメラを決めた後に毎コマ呼ぶ。limbs()：手先・足先（世界）
@@ -157,7 +159,7 @@
       I ||= window.__skyInternals; if (!I) return; if (!mesh) build();
       const on = S.playing, T = I.z.t; if (T < lastT - .5) api.reset(); lastT = T; time += Math.max(0, Math.min(.1, dt)); button(on);
       count = 0; if (!on) { mesh.visible = false; flashAt = -9; flash(); return; }
-      K = STAGES[S.look] || STAGES[1]; for (let i = 0; i < 3; i++) { GLOW[i] = K.glow[i]; EDGE[i] = K.edge[i]; }
+      dress(S.look);
       const e = I.Se.matrixWorld.elements; R.x = e[0]; R.y = e[1]; R.z = e[2]; U.x = e[4]; U.y = e[5]; U.z = e[6];
       const m = S.move, want = S.bare ? S.charges : 0; pop = Math.max(0, pop - dt / .45); shown += (want - shown) * (1 - Math.exp(-14 * dt));
       const need = visible && (shown > .02 || m || trails.foot.length || motes.length), P = need ? limbs?.() : null;
@@ -185,9 +187,10 @@
       for (let i = streaks.length - 1; i >= 0; i--) { const s = streaks[i], age = time - s.t0, z = s.z; if (age > .62 || z.remove) { streaks.splice(i, 1); continue; }
         if (age < .40) [.5, 1.0, 1.5].forEach((h, j) => push(s.pts[j], { x: z.pos.x - s.u.x * .15 + (j - 1) * s.u.z * .16, y: z.pos.y + (z.dog ? h * .45 : h), z: z.pos.z - s.u.z * .15 - (j - 1) * s.u.x * .16 }, .24)); else for (const t of s.pts) while (t.length && time - t[0].t > .24) t.shift();
         for (const t of s.pts) ribbon(t, .055 * K.hand, GLOW, .8, .24); if (K.bolts > 1 && age < .4) for (let q = 0; q < 2; q++) bolt({ x: z.pos.x + (rnd() - .5) * 1.2, y: z.pos.y + rnd() * 1.9, z: z.pos.z + (rnd() - .5) * 1.2 }, { x: z.pos.x, y: z.pos.y + .9, z: z.pos.z }, .16, .012, 1 - age / .4, 4); }
-      mesh.visible = count > 0; pos.needsUpdate = col.needsUpdate = true; mesh.geometry.setDrawRange(0, count);
+      mesh.visible = count > 0; if (!count) return; mesh.geometry.setDrawRange(0, count); peak = Math.max(peak, count);
+      pos.clearUpdateRanges(); pos.addUpdateRange(0, count * 3); col.clearUpdateRanges(); col.addUpdateRange(0, count * 4); pos.needsUpdate = col.needsUpdate = true;   // 使った頂点だけ送る（全部だと毎コマ 670 KB）
     },
-    get count() { return count; }, get mesh() { return mesh; },
+    get count() { return count; }, get peak() { return peak; }, get mesh() { return mesh; },
   };
   S.view = api;
 

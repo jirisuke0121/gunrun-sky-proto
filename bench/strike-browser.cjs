@@ -121,5 +121,22 @@ let n = 0; const ok = (name, more = '') => { n++; console.log('ok', name, more);
     const [s0, m, need] = hard.R; assert.equal(hard.level, 'hard'); assert.deepEqual(hard.R, await page.evaluate(() => [...SKY_STRIKE.STRIKE.levels.hard]));
     assert.equal(hard.charges, s0); assert.deepEqual(hard.data, [String(s0), String(m)]); assert.equal(hard.ring[1], '1'); assert.ok(Math.abs(+hard.ring[0] - 1 / need) < .002, '輪 ' + hard.ring); assert.deepEqual(real(errors), []); await close(); ok(`ハードは始め ${s0}・${m} まで・技 ${need} つで 1 回分。ボタンの点と輪`);
   }
+  { // (9) 使い込み：当てた数が端末に残り、境目の 1 回で段が上がる。段が変わっても、減る体力・人の位置は同じ（くり返し置くと 1 mm 揺れるので 1 cm まで。1 コマも違わないことは tools/strike/bots.cjs で strikeLook=1 と 3 を比べて見る）
+    const { page, errors, close } = await open({ page: file, port: port + 5, difficulty: 'normal', touch: true, viewport: { width: 844, height: 390 }, query: Q + '&strike=1' });
+    await page.addScriptTag({ path: stage }); await page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
+    const r = await page.evaluate(() => {
+      const S = skyStrike, I = __skyInternals, lanes = STAGE.lanes(12, 1.4), lane = lanes[lanes.length >> 1], key = SKY_STRIKE.GROW.save, [a, b] = SKY_STRIKE.GROW.at, out = { first: [S.look, S.landed], rows: [] };
+      const kick = far => { STAGE.start({ lane, zs: [[far ? 30 : 9, .3]], press: far ? undefined : 2.6, at: far ? 2 : undefined, charges: 3 }); const hp = STAGE.cast[0].hp; let i = -1, g = 0; while (i < 34 && g++ < 300) i = STAGE.S.pressed < 0 ? (STAGE.one(false), -1) : STAGE.one(i >= 6 && i <= 14).i; const z = STAGE.cast[0]; return { used: S.counts.used, hurt: +(hp - z.hp).toFixed(3), z: [z.pos.x, z.pos.z].map(v => +v.toFixed(2)), me: [I.c.pos.x, I.c.pos.z].map(v => +v.toFixed(3)) }; };
+      kick(true); out.whiff = [S.look, S.landed, localStorage.getItem(key)];                       // 空振りは数えない
+      out.warm = kick(false).me; localStorage.removeItem(key);   // 1 回めは追手の湧き方が違い、蹴り出す所が 1 m ほどずれる（段 1 どうしでも）。慣らしてから比べる
+      for (const want of [1, 2, 3]) { localStorage.setItem(key, String(want === 1 ? 0 : [a, b][want - 2] - 1)); const k = kick(false); out.rows.push({ ...k, look: S.look, saved: +localStorage.getItem(key), grew: S.counts.grew, peak: S.view.peak }); }
+      return out;
+    });
+    const [a, b] = await page.evaluate(() => [...SKY_STRIKE.GROW.at]); assert.deepEqual(r.first, [1, 0]); assert.deepEqual(r.whiff, [1, 0, null]);
+    assert.deepEqual(r.rows.map(q => [q.used, q.look, q.saved, q.grew]), [[1, 1, 2, 0], [1, 2, a, 2], [1, 3, b, 3]], JSON.stringify(r.rows));
+    for (const q of r.rows) { assert.equal(q.hurt, r.rows[0].hurt, '減る体力'); assert.ok(q.me.every((v, i) => Math.abs(v - r.rows[0].me[i]) < .01), '人の位置 ' + JSON.stringify(r.rows)); } assert.ok(r.rows[2].peak < 24000, '頂点の上限 ' + r.rows[2].peak);
+    await page.reload(); await page.waitForFunction(() => window.skyStrike); assert.deepEqual(await page.evaluate(() => [skyStrike.look, skyStrike.landed]), [3, b], '開き直しても残る');
+    assert.deepEqual(real(errors), []); await close(); ok(`使い込み：当てた ${a} 回・${b} 回で段が上がり、開き直しても残る。空振りは数えない・強さは同じ`, JSON.stringify([r.warm, ...r.rows.map(q => q.me)]));
+  }
   assert.deepEqual(real(errors), []); console.log(`strike-browser ${file}：${n} 項目`);
 })().catch(e => { console.error(e); process.exit(1); });

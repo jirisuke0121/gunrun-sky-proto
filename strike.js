@@ -22,7 +22,10 @@
     turns: Object.freeze([50, 30, 70]), back: Object.freeze([70, 50]), fly: 4.8, drop: 2.2,      // back：すれ違った相手（真横寄りへ）。飛ばす向き（相手の方から、脚の流れる側へ何度）・落ちる縁を探す長さ・縁と数える段差（m）
     big: Object.freeze({ stun: .6 }),
   });
-  root.SKY_STRIKE = Object.freeze({ on: ON, STRIKE });
+  // 使い込みの段の境目（当てた蹴りの数）。模型で 1 分に約 2 回当たる・実プレイは 7 割の人が 1〜2 ランで終わる（docs 9 章）ので、② は 3〜5 ランめ、③ は 10〜20 ランめが目安
+  const GROW = Object.freeze({ at: Object.freeze([5, 25]), save: 'sky_strike_landed_v1' });
+  const stageOf = n => 1 + GROW.at.filter(k => n >= k).length;
+  root.SKY_STRIKE = Object.freeze({ on: ON, STRIKE, GROW });
 
   // ---- 決まり（検査から直に読む） ----
   // 難易度ごとの回数（12/25 本人「一撃を絞るだけど難易度によって変えた方がいい」）。自由調整はノーマルと同じ。
@@ -97,14 +100,14 @@
     const sum = [1, -1].map(k => { let v = 0; for (const t of list) { const b = throwOf(t.z, t.u, k, probe, C); v += b.score; } const t = list[0], left = t.u.x * front.z - t.u.z * front.x; return { k, v: v + (left * k > .2 ? 1.5 : 0) + (k !== last ? .3 : 0) }; });
     return sum[0].v >= sum[1].v ? sum[0].k : sum[1].k;
   }
-  const rules = { STRIKE, SHOW, ruleFor, earn, choose, progress, keyed, turned, throwOf, pickSide, ahead, sweepTo, spinAt };
+  const rules = { STRIKE, SHOW, GROW, stageOf, ruleFor, earn, choose, progress, keyed, turned, throwOf, pickSide, ahead, sweepTo, spinAt };
   if (typeof module === 'object' && module.exports) { module.exports = rules; return; }
   if (!ON) return;
 
   // ---- 動き ----
   let I = null, move = null, held = -9, restUntil = -9, lastT = 0, seen = null, state = { charges: STRIKE.start, tricks: 0 }, R = ruleFor('normal'), level = null, inRange = false, litT = -9, side = 1, wasFront = new WeakMap(), struck = new WeakMap();   // 追手 → 前の届く所に最後にいた時刻・蹴った時刻
   const flying = [];                             // 当たった追手：少し止めてから飛ばす
-  const fresh = () => ({ pressed: 0, used: 0, whiff: 0, late: 0, hits: 0, two: 0, big: 0, lips: 0, kills: 0, drops: 0, gained: 0, tricks: 0, wasted: 0, knife: 0, log: [] });
+  const fresh = () => ({ pressed: 0, used: 0, whiff: 0, late: 0, hits: 0, two: 0, big: 0, lips: 0, kills: 0, drops: 0, gained: 0, tricks: 0, wasted: 0, knife: 0, grew: 0, log: [] });
   let counts = fresh();
   const marks = [];                              // 飛ばした追手の、その後（落ちた・倒れた）を 6 秒見る
   const sky = () => I ||= root.__skyInternals;
@@ -173,7 +176,7 @@
     const c = I.c; for (const t of list) strikeHit(t);
     c.shake = Math.max(c.shake || 0, .26 + .08 * (list.length - 1));
     if (counts.log.length < 30) counts.log.push([+I.z.t.toFixed(1), list.length, +list[0].d.toFixed(1), state.charges, +Math.hypot(c.vel.x, c.vel.z).toFixed(1)]);
-    sfx('hit'); view?.impact?.(list);
+    grow(); sfx('hit'); view?.impact?.(list);
   }
   // 人の 1 歩の先頭から毎歩（index.html の gd）
   function step(dt) {
@@ -238,8 +241,14 @@
       yaw: base + k * spinAt(p, swing ? move.turn : 0, k), low: I.c.pos.y + keyed(SHOW.hop, p), air: false, up: true };
   }
 
-  // 使い込みの段（試作の下見 ?strikeLook=1|2|3）。光（strike-view.js）と音だけが変わる
-  const clampLook = v => Math.max(1, Math.min(3, Math.round(+v) || 1)); let look = clampLook(q.get('strikeLook'));
+  // 使い込みの段：当てた蹴りの数（端末に残す。ランをまたいで足す）で上がる。光（strike-view.js）と音だけが変わる。?strikeLook=1|2|3 で段を固定（下見）
+  const clampLook = v => Math.max(1, Math.min(3, Math.round(+v) || 1)), fixed = q.has('strikeLook');
+  const load = () => { try { return Math.max(0, Math.floor(+root.localStorage.getItem(GROW.save)) || 0); } catch { return 0; } };
+  let landed = load(), look = fixed ? clampLook(q.get('strikeLook')) : stageOf(landed);
+  function grow() {   // 当てた 1 回（2 体でも 1 回）。境目の 1 回は、もう次の段の見た目と音で当たる
+    landed = Math.max(landed, load()) + 1; try { root.localStorage.setItem(GROW.save, String(landed)); } catch { /* 保存できない端末では、そのページの間だけ */ }
+    const next = stageOf(landed); if (fixed || next <= look) return; look = next; counts.grew = next; view?.grown?.(next);
+  }
 
   // ---- 音 ----（録音は今ある物だけ。読み込み前は合成音）。大きさ（A 特性・いちばん大きい 100 ms）：振り −25.5・当たり 約 −20.5・たまった −26 dB。曲 −31・拳銃 −27・衝撃玉 −18.5 の間
   function sfx(kind) {
@@ -260,7 +269,7 @@
 
   let view = null;                               // 見た目（strike-view.js）が入れる
   root.skyStrike = {
-    get look() { return look; }, set look(v) { look = clampLook(v); }, sound: sfx,
+    get look() { return look; }, get landed() { return landed; }, set look(v) { look = clampLook(v); }, sound: sfx,
     STRIKE, SHOW, rules, press, step, reset, targets, pose, frame: (dt, visible, limbs) => view?.frame?.(dt, visible, limbs),
     get charges() { return state.charges; }, set charges(v) { state = { ...state, charges: v }; }, get tricks() { return state.tricks; }, get rule() { return R; }, get level() { return level; },
     get move() { return move; }, get bare() { return bare(); }, get playing() { return playing(); }, get inRange() { return inRange; }, get counts() { return counts; },
@@ -270,6 +279,6 @@
   const wait = setInterval(() => {
     const perf = root.skyPerfTrace; if (!perf || typeof perf.snapshot !== 'function') return; clearInterval(wait); if (perf.strikeAttached) return;
     const original = perf.snapshot.bind(perf); perf.strikeAttached = true;
-    perf.snapshot = () => { const v = original(); return v && typeof v === 'object' ? { ...v, strike: { ...counts, left: state.charges, level, rule: [R.start, R.max, R.need] } } : v; };
+    perf.snapshot = () => { const v = original(); return v && typeof v === 'object' ? { ...v, strike: { ...counts, left: state.charges, look, landed, level, rule: [R.start, R.max, R.need] } } : v; };
   }, 500);
 })(typeof window !== 'undefined' ? window : globalThis);
