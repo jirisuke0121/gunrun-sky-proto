@@ -12,6 +12,7 @@
   const free = (x, y, z) => g.freeAt(x, y + .1, z, .35, 1.7) && !!I.raycast(x, y + .4, z, 0, -1, 0, .6);
   function lanes(L, W = .8, minY = -9) { const out = []; for (const q of g.NAV.nodes) { if (q.y < minY) continue; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, dx = Math.cos(a), dz = Math.sin(a); let ok = true; for (let d = -1; ok && d <= L; d += .5) for (const s of [-W, 0, W]) if (!free(q.x + dx * d - dz * s, q.y, q.z + dz * d + dx * s)) { ok = false; break; } if (ok) out.push({ x: q.x, y: q.y, z: q.z, d: [dx, dz] }); } } return out; }
   for (const k of ['skyDash', 'skyJumpPickups', 'skyWeaponDrops']) if (window[k]) window[k].step = () => {};   // 拾い物・DASH の輪は使わない（拾った回だけ速くなる）
+  I.ue.traverse?.(o => { if (o.name === 'DASH pickups and effects') o.visible = false; });
   let CLOCK = null; const calm = () => { c.invuln = 0; I.z.spawnT = I.z.surgeT = 1e9; if (CLOCK === null) I.z.t = Math.min(Math.max(I.z.t, 20), 40); c.life = 3; I.U.gunOn = false; };
   let cast = [], S = null, sk = window.skyStrike;
   // o：{ lane, zs:[[前 m, 横 m],…], press:いちばん近い追手との距離で押す, start:助走, view, dog, big, standing, seed }
@@ -23,17 +24,19 @@
     g.placeAt({ x: L.x, y: L.y + .002, z: L.z, yaw: Math.atan2(-dx, -dz) }); c.vel.set(0, 0, 0); c.pitch = 0; c.state = 'normal'; window.skyRush?.reset?.(); sk.reset(); sk.charges = o.charges ?? 3;
     const put = () => cast.forEach((z, i) => { const [f, s] = o.zs[i]; z.pos.set(L.x + dx * f - dz * s, L.y + .002, L.z + dz * f + dx * s); z.vel.set(0, 0, 0); z.act = z.rise = z.fall = null; z.spawnT = 0; z.stun = .2; z.atkT = 0; z.atkCD = 1; z.onGround = true; z.hp = o.hp ?? 8; z.yaw = Math.atan2(dx, dz); });
     for (let i = 0; i < 40; i++) { put(); calm(); c.pos.set(L.x, L.y + .002, L.z); c.vel.set(0, 0, 0); g.frameOnce(dt); }
-    cast.forEach(z => { z.stun = 0; }); S = { o, i: 0, pressed: -1, L };
+    cast.forEach(z => { z.stun = 0; }); S = { o, i: 0, pressed: -1, front: -1, L };
     if (o.view === 'side') side = { at: [L.x, L.y, L.z], d: L.d, follow: o.follow !== false, ahead: o.ahead ?? 1.4, look: 1.05, up: .55, dist: o.dist ?? 4.6, angle: (o.angle ?? 0) * Math.PI / 180, fov: 48 };
   }
   function one(shoot) {
-    const { o, L } = S; calm(); for (const z of I.Jt) { if (!cast.includes(z)) { z.dead = z.remove = true; if (z.m?.root) z.m.root.visible = false; } else if (o.safe !== false) { z.atkCD = 5; z.atkT = 0; } } c.yaw = Math.atan2(-L.d[0], -L.d[1]); K.KeyW = !o.standing; const near = Math.min(...cast.map(z => Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z)));
-    if (S.pressed < 0 && (o.press !== undefined ? near <= o.press : S.i >= (o.at ?? 0))) { S.pressed = S.i; S.took = sk.press(); }
+    const { o, L } = S; calm(); for (const z of I.Jt) { if (!cast.includes(z)) { z.dead = z.remove = true; if (z.m?.root) z.m.root.visible = false; } else if (o.safe !== false) { z.atkCD = 5; z.atkT = 0; } } c.yaw = Math.atan2(-L.d[0], -L.d[1]); K.KeyW = !o.standing; if (o.still && S.pressed < 0) for (const z of cast) { z.stun = .1; z.vel.x = z.vel.z = 0; }   // still：押すまで追手をその場に立たせておく（横を走り抜ける場面）
+    const near = Math.min(...cast.map(z => Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z)));
+    if (o.after !== undefined && S.pressed < 0) { if (sk.targets().length) S.front = S.i; }   // after：前から外れて（すれ違って）何コマ後に押すか
+    if (S.pressed < 0 && (o.after !== undefined ? S.front >= 0 && S.i - S.front >= o.after : o.press !== undefined ? near <= o.press : S.i >= (o.at ?? 0))) { S.pressed = S.i; S.took = sk.press(); }
     if (o.jump !== undefined && S.pressed >= 0 && S.i - S.pressed === o.jump) c.jumpBuf = .15;
     if (o.hopAt !== undefined && S.pressed < 0 && near <= o.hopAt && !S.hopped) { S.hopped = true; c.jumpBuf = .15; }
     if (o.slideAt !== undefined && S.pressed < 0 && near <= o.slideAt && !S.slid) { S.slid = true; c.crouchPressed = true; }
     draw = shoot; g.frameOnce(dt); draw = false; S.i++;
-    const m = sk.move; return { i: S.i - 1 - S.pressed, near: +near.toFixed(2), phase: m?.phase || '', p: m ? +sk.rules.progress(m.phase, m.t).toFixed(2) : -1, v: +Math.hypot(c.vel.x, c.vel.z).toFixed(2), z: cast.map(z => [+Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z).toFixed(1), +(z.pos.y - L.y).toFixed(2), +(z.stun || 0).toFixed(1), z.dead ? 1 : 0]), n: sk.charges, tri: sk.view?.count };
+    const m = sk.move; return { i: S.i - 1 - S.pressed, near: +near.toFixed(2), phase: m?.phase || '', p: m ? +sk.rules.progress(m.phase, m.t, undefined, m.contact).toFixed(2) : -1, v: +Math.hypot(c.vel.x, c.vel.z).toFixed(2), z: cast.map(z => [+Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z).toFixed(1), +(z.pos.y - L.y).toFixed(2), +(z.stun || 0).toFixed(1), z.dead ? 1 : 0]), n: sk.charges, tri: sk.view?.count };
   }
   window.STAGE = { start, one, lanes, get cast() { return cast; }, get S() { return S; }, url: () => rr.domElement.toDataURL('image/jpeg', .9) };
 })();

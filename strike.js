@@ -6,6 +6,9 @@
 //   ・前 3 m・2 体まで。強く蹴り飛ばす（ダメージはナイフと同じ）。縁なら落ちて、倒した数になる。
 //   ・人の位置・速さは変えない（走りも、決め技の後の速さもそのまま）。当たらなければ減らない。
 // 前＝倒している向き（無ければ走っている向き）か、カメラの正面。どちらかに入っていれば当たる（PC は狙った方・スマホは倒した方）。
+//   ・すれ違いざまも当たる：直前（0.3 秒）まで前にいた相手なら、横や後ろへ回っていても、回し蹴りの脚が届く。走る人は、光を見て押すまでの間に相手を追い越す
+//     （12/25 の走る模型で、空振りの半分がこれだった）。後ろから追って来ただけの相手には当たらない。
+//   ・ボタンの光は「今押せば当たる」：正面から来る相手には、届く 0.22 秒前から点ける（向かい合うと 1 秒に 12 m 詰まるので、3 m で点けると押す間が無い）。
 (root => {
   const q = new URLSearchParams(root.location?.search || ''), ON = q.get('strike') === '1';
   const STRIKE = Object.freeze({
@@ -14,7 +17,8 @@
     wind: .06, wait: .22, contact: .05,        // s：構え（最短）・届くのを待つ長さ・振り始めてから当たるまで
     swing: .42, rest: .10, hold: .40,          // s：振りの長さ・次を出せるまで・早めの押しを覚える長さ（決め技の宙で押した分は、着いてから数える＝宙のどこで押しても、着いてから出る）
     damage: 1.4, knock: 20, lift: 5.6, stun: 2.3, freeze: .05,   // 20 で約 5.5 m 飛ぶ（1 あたり 0.28 m。ナイフは 2.1 m）。freeze：当たった追手だけが止まって見える時間（世界は止めない）
-    turns: Object.freeze([50, 30, 70]), fly: 4.8, drop: 2.2,      // 飛ばす向き（相手の方から、脚の流れる側へ何度）・落ちる縁を探す長さ・縁と数える段差（m）
+    late: .30, lead: .22, side: Math.cos(80 * Math.PI / 180), touch: .9, sweep: .07,          // s：前から外れた相手に当たる長さ・光を先に点ける長さ／side：前の側（80°）。体に触れるほど近い（touch m）相手はここまで前に数える／sweep：真後ろの相手に当たるまでに足す時間（脚が回る分）
+    turns: Object.freeze([50, 30, 70]), back: Object.freeze([70, 50]), fly: 4.8, drop: 2.2,      // back：すれ違った相手（真横寄りへ）。飛ばす向き（相手の方から、脚の流れる側へ何度）・落ちる縁を探す長さ・縁と数える段差（m）
     big: Object.freeze({ stun: .6 }),
   });
   root.SKY_STRIKE = Object.freeze({ on: ON, STRIKE });
@@ -27,17 +31,17 @@
     return { charges, tricks, gained };
   }
   // 当てる相手を選ぶ。fronts：前の向き（1 つか 2 つ）。clear(z)：間に壁が無いか。いちばん近い 1 体と、その隣の 1 体。
-  // seen(z)：見えている体の位置（犬は、エンジンの位置より後ろにいる。dog-pounce.js）
-  function choose(p, zombies, fronts, clear = () => true, seen = z => z.pos, C = STRIKE) {
+  // seen(z)：見えている体の位置（犬は、エンジンの位置より後ろにいる。dog-pounce.js）。late(z)：前から外れていても当ててよい相手（すれ違いざま）。first：先に選ぶ相手（狙った 1 体）
+  function choose(p, zombies, fronts, clear = () => true, seen = z => z.pos, C = STRIKE, late = () => false, first = null) {
     const list = [];
     for (const z of zombies) {
       if (!z || z.dead || z.remove || z.skyHeld || !z.pos) continue;
-      if (Math.abs(z.pos.x - p.x) > C.reach + 1.5 || Math.abs(z.pos.z - p.z) > C.reach + 1.5) continue;
+      if (Math.abs(z.pos.x - p.x) > C.reach + 5 || Math.abs(z.pos.z - p.z) > C.reach + 5) continue;
       const at = seen(z), dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz);
       if (d > C.reach || Math.abs(at.y - p.y) > C.up) continue;
       const u = d > .05 ? { x: dx / d, z: dz / d } : fronts[0], best = Math.max(...fronts.map(f => u.x * f.x + u.z * f.z));
-      if (d > .4 && best < C.cone) continue;
-      list.push({ z, d, u, score: d - best * .8 });
+      const front = d <= .4 || best >= (d <= C.touch ? C.side : C.cone); if (!front && z !== first && !late(z)) continue;
+      list.push({ z, d, u, front, score: d - best * .8 + (z === first ? -99 : front ? 0 : 9) });   // 前の相手が先。すれ違った相手はその後
     }
     list.sort((a, b) => a.score - b.score);
     const out = [];
@@ -60,26 +64,40 @@
     pitch: [[0, 0], [.16, .12], [.32, -.06], [1, 0]],
     hop: [[0, 0], [.16, 0], [.32, .16], [.52, .26], [.80, .06], [.90, 0], [1, 0]],
   });
-  const progress = (phase, t, C = STRIKE) => phase === 'wind' ? .16 * clamp(t / C.wind) : t < C.contact ? .16 + .16 * t / C.contact : .32 + .68 * clamp((t - C.contact) / (C.swing - C.contact));
+  const progress = (phase, t, C = STRIKE, contact = C.contact) => phase === 'wind' ? .16 * clamp(t / C.wind) : t < contact ? .16 + .16 * t / contact : .32 + .68 * clamp((t - contact) / (C.swing - contact));
+  // 人から見て、s 秒後に相手がいる所（まっすぐ動き続けるとして）
+  const ahead = (at, vz, vp, s) => ({ x: at.x + ((vz?.x || 0) - vp.x) * s, y: at.y, z: at.z + ((vz?.z || 0) - vp.z) * s });
+  // 振りの向き。from：走る向き・turn：そこから狙う相手まで（rad）。横より後ろの相手には、反対回りに大きく回ってから当てる：
+  // 脚の流れで追手が真横へ飛ぶ（近い回り方だと、カメラの方へ飛んで来て画面を覆った）。回る分だけ、当たるのが遅れる
+  function sweepTo(dir, aim, k, C = STRIKE) {
+    const from = Math.atan2(dir.x, dir.z), w = aim || dir, d = Math.atan2(w.x, w.z) - from; let turn = Math.atan2(Math.sin(d), Math.cos(d)), side = k;
+    if (Math.abs(turn) > 1.75) { side = -Math.sign(turn); turn += side * 2 * Math.PI; }
+    return { from, turn, side, contact: C.contact + C.sweep * Math.abs(turn) / Math.PI };
+  }
+  // 体の回り（走る向きから、脚の側へ何 rad）：構え −0.45 → 当たる瞬間に脚が相手を向く → 回り切って 2π。turn が 0（真正面）なら SHOW.spin そのもの
+  function spinAt(p, turn = 0, k = 1) {
+    const s = keyed(SHOW.spin, p), at = k * turn + Math.PI / 2; if (p <= .16) return s;
+    return p <= .32 ? -.45 + (at + .45) * (s + .45) / (Math.PI / 2 + .45) : at + (Math.PI * 2 - at) * (s - Math.PI / 2) / (Math.PI * 1.5);
+  }
   // 飛ばす向きを選ぶ。回し蹴りの脚は横へ流れるので、追手も斜め横へ飛ぶ（真正面へ飛ばすと、後ろからのカメラでは自分の体に隠れ、走っている自分がすぐ追いつく）。
   // u：人 → 相手。k：+1＝右脚で左へ・−1＝左脚で右へ。probe(z, dir)：{ room, lip }＝その向きに飛べる長さと、落ちる縁までの距離（無ければ null）
   const turned = (u, deg, k) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a) * k; return { x: u.x * c + u.z * s, z: u.z * c - u.x * s }; };
-  function throwOf(z, u, k, probe, C = STRIKE) {
-    let best = null; for (const deg of C.turns) { const dir = turned(u, deg, k), p = probe(z, dir), score = p.lip !== null ? 20 - p.lip : Math.min(p.room, C.fly); if (!best || score > best.score + .01) best = { dir, deg, score, lip: p.lip }; } return best;
+  function throwOf(z, u, k, probe, C = STRIKE, turns = C.turns) {
+    let best = null; for (const deg of turns) { const dir = turned(u, deg, k), p = probe(z, dir), score = p.lip !== null ? 20 - p.lip : Math.min(p.room, C.fly); if (!best || score > best.score + .01) best = { dir, deg, score, lip: p.lip }; } return best;
   }
   // 脚（左右）を選ぶ：落ちる縁のある側 → 相手がいる側 → 広い側 → 前と逆
   function pickSide(list, front, last, probe, C = STRIKE) {
     const sum = [1, -1].map(k => { let v = 0; for (const t of list) { const b = throwOf(t.z, t.u, k, probe, C); v += b.score; } const t = list[0], left = t.u.x * front.z - t.u.z * front.x; return { k, v: v + (left * k > .2 ? 1.5 : 0) + (k !== last ? .3 : 0) }; });
     return sum[0].v >= sum[1].v ? sum[0].k : sum[1].k;
   }
-  const rules = { STRIKE, SHOW, earn, choose, progress, keyed, turned, throwOf, pickSide };
+  const rules = { STRIKE, SHOW, earn, choose, progress, keyed, turned, throwOf, pickSide, ahead, sweepTo, spinAt };
   if (typeof module === 'object' && module.exports) { module.exports = rules; return; }
   if (!ON) return;
 
   // ---- 動き ----
-  let I = null, move = null, held = -9, restUntil = -9, lastT = 0, seen = null, state = { charges: STRIKE.start, tricks: 0 }, inRange = false, side = 1;
+  let I = null, move = null, held = -9, restUntil = -9, lastT = 0, seen = null, state = { charges: STRIKE.start, tricks: 0 }, inRange = false, litT = -9, side = 1, wasFront = new WeakMap();   // wasFront：追手 → 前の届く所に最後にいた時刻
   const flying = [];                             // 当たった追手：少し止めてから飛ばす
-  const fresh = () => ({ pressed: 0, used: 0, whiff: 0, hits: 0, two: 0, big: 0, lips: 0, kills: 0, drops: 0, gained: 0, tricks: 0, wasted: 0, knife: 0, log: [] });
+  const fresh = () => ({ pressed: 0, used: 0, whiff: 0, late: 0, hits: 0, two: 0, big: 0, lips: 0, kills: 0, drops: 0, gained: 0, tricks: 0, wasted: 0, knife: 0, log: [] });
   let counts = fresh();
   const marks = [];                              // 飛ばした追手の、その後（落ちた・倒れた）を 6 秒見る
   const sky = () => I ||= root.__skyInternals;
@@ -102,7 +120,14 @@
   const spot = { x: 0, y: 0, z: 0 };
   function seenAt(z) { const v = z.dog ? root.skyDogPounce?.vis?.(z) : null; if (!v || !(v.back > 0)) return z.pos; spot.x = z.pos.x + v.dx; spot.y = z.pos.y; spot.z = z.pos.z + v.dz; return spot; }
   const clear = (z, d, u) => d < .8 || !I.raycast(I.c.pos.x, I.c.pos.y + 1.0, I.c.pos.z, u.x, 0, u.z, d - .3);
-  const targets = () => choose(I.c.pos, I.Jt, fronts(), clear, seenAt);
+  const ALL = { ...STRIKE, hits: 9, spread: -2 };
+  const targets = () => choose(I.c.pos, I.Jt, fronts(), clear, seenAt);                   // 前だけ
+  // 前＋すれ違ったばかりの相手（ref：いつから見て「直前」か）。first：狙った 1 体は、当たるまで外さない
+  const reachable = (ref, first = null) => choose(I.c.pos, I.Jt, fronts(), clear, seenAt, STRIKE, z => { const at = wasFront.get(z); return at !== undefined && at <= I.z.t + .01 && ref - at <= STRIKE.late; }, first);
+  // 届く少し前か：0.11・0.22 秒先の位置で、前の 3 m に入る相手がいて、今も前の側（80° 以内）にいて見通せる。
+  // 前の側に限るのは、後ろから体に触れている追手が「次の瞬間には前へ抜けている」と読めてしまうため（12/25 の模型で、先に点いた光の 6 割が外れていた）
+  const open = z => { const p = I.c.pos, at = seenAt(z), dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz) || 1; return fronts().some(f => (dx * f.x + dz * f.z) / d > STRIKE.side) && (d < .8 || !I.raycast(p.x, p.y + 1.0, p.z, dx / d, 0, dz / d, d - .3)); };
+  const soon = () => [.5, 1].some(k => choose(I.c.pos, I.Jt, fronts(), open, z => ahead(seenAt(z), z.vel, I.c.vel, STRIKE.lead * k)).length > 0);
 
   // 射撃の押し（index.html の yr の先頭）。true＝一撃が受けた（撃たない・ナイフを出さない）／'knife'＝残りが無い（素手でも弾切れでも、今までのナイフ）
   function press() {
@@ -113,8 +138,8 @@
   }
   const ready = () => !move && I.z.t >= restUntil && free() && upright();
   function begin() {
-    held = -9; const w = wish() || cam(), list = targets(); side = list.length ? pickSide(list, w, side, probe) : -side;
-    move = { phase: 'wind', t: 0, dir: w, side, done: false, air: !I.c.onGround };
+    held = -9; const w = wish() || cam(), list = reachable(I.z.t); side = list.length ? pickSide(list, w, side, probe) : -side;
+    move = { phase: 'wind', t: 0, dir: w, side, done: false, air: !I.c.onGround, at: I.z.t };
   }
   // 追手をその向きへ飛ばすと、どこまで飛べて、どこで落ちるか（0.4 m おき）
   function probe(z, d) {
@@ -124,7 +149,7 @@
   }
 
   function strikeHit(t) {
-    const z = t.z, C = STRIKE, big = z.boss || z.stalker, way = throwOf(z, t.u, move.side, probe), u = way.dir, at = I.z.t; t.way = way;
+    const z = t.z, C = STRIKE, big = z.boss || z.stalker, way = throwOf(z, t.u, move.side, probe, C, t.front ? C.turns : C.back), u = way.dir, at = I.z.t; t.way = way;
     counts.hits++; const wasDead = z.dead;
     z.vel.x = z.vel.z = 0;
     z.hurt(C.damage, u.x, u.z, big ? C.big.stun : C.stun, big ? 0 : C.knock);   // 種類ごとの押されやすさ・縁の近くの足し（zombie-fall.js の EDGE）はエンジンの決まりのまま
@@ -147,7 +172,9 @@
     if (t < lastT - .5 || !seen) reset(); lastT = t;
     if (!playing()) { move = null; return; }
     count(); fly(); follow();
-    inRange = state.charges > 0 && bare() && free() && targets().length > 0;
+    const can = state.charges > 0 && bare() && free();
+    if (can) { for (const q of choose(I.c.pos, I.Jt, fronts(), clear, seenAt, ALL)) wasFront.set(q.z, t); if (reachable(t).length || soon()) litT = t; }
+    inRange = can && t - litT <= .10;            // 速さの細かい揺れで、光がちらつかないように
     if (held > -9 && !move) { if (root.skyFlowVault?.active) held = Math.max(held, t); if (t - held > STRIKE.hold) held = -9; else if (state.charges > 0 && bare() && ready()) begin(); }
     if (!move) return;
     if (!free() || root.skyFlowVault?.active) { move = null; restUntil = t + .05; return; }   // 跳んだ・技に入った・つかまれた：そこで終わり（当たる前なら減らない）
@@ -155,19 +182,19 @@
     if (move.phase === 'wind') {
       const w = wish(); if (w) move.dir = w;
       if (move.t < C.wind) return;
-      const list = targets();
-      if (list.length) { move.aim = list[0].u; const k = pickSide(list, move.dir, -move.side, probe); if (k !== move.side && move.t < C.wind + .03) move.side = side = k; go(); }
+      const list = reachable(move.at);
+      if (list.length) { move.aim = list[0].u; move.target = list[0].z; if (!list[0].front) counts.late++; const k = pickSide(list, move.dir, -move.side, probe); if (k !== move.side && move.t < C.wind + .03) move.side = side = k; go(); }
       else if (move.t >= C.wind + C.wait) go();
     } else {
-      if (!move.done && move.t >= C.contact) {
+      if (!move.done && move.t >= move.contact) {
         move.done = true;
         // 当たる瞬間に、まだ届く所にいる相手だけ（構えの間に離れた追手は外す）。いなければ、いま前にいる相手
-        const list = targets(); if (list.length) { move.landed = list.length; land(list); } else counts.whiff++;
+        const list = reachable(move.at, move.target); if (list.length) { move.landed = list.length; land(list); } else counts.whiff++;
       }
       if (move.t >= C.swing) { move = null; restUntil = t + C.rest; }
     }
   }
-  function go() { move.phase = 'swing'; move.t = 0; const w = move.aim || move.dir; move.yaw = Math.atan2(w.x, w.z); sfx('swing'); }
+  function go() { move.phase = 'swing'; move.t = 0; Object.assign(move, sweepTo(move.dir, move.aim, move.side)); side = move.side; sfx('swing'); }
   function fly() {   // 当たった追手を、少し止めてから飛ばす
     const t = I.z.t, C = STRIKE;
     for (let i = flying.length - 1; i >= 0; i--) {
@@ -191,15 +218,15 @@
     if (!add) return; const before = state.charges, r = earn(state, add); counts.tricks += add; counts.gained += r.gained; if (before >= STRIKE.max && !r.gained) counts.wasted += add;
     state = { charges: r.charges, tricks: r.tricks }; if (r.gained) { sfx('gain'); view?.gained?.(state.charges); }
   }
-  function reset() { state = { charges: STRIKE.start, tricks: 0 }; move = null; held = restUntil = -9; flying.length = marks.length = 0; seen = now(); counts = fresh(); view?.reset?.(); }
+  function reset() { state = { charges: STRIKE.start, tricks: 0 }; move = null; held = restUntil = litT = -9; wasFront = new WeakMap(); flying.length = marks.length = 0; seen = now(); counts = fresh(); view?.reset?.(); }
 
   // human-view.js が毎コマ読む（乗り越えの技 flow-vault.js の pose と同じ形）。床でも宙でも、走りの向き・速さはそのまま
   function pose() {
     if (!move || !I || I.c.state !== 'normal' || I.modeRef() !== 'play') return null;
-    const C = STRIKE, swing = move.phase === 'swing', p = progress(move.phase, move.t), base = move.yaw ?? Math.atan2(move.dir.x, move.dir.z), k = move.side;
+    const C = STRIKE, swing = move.phase === 'swing', p = progress(move.phase, move.t, C, move.contact), base = swing ? move.from : Math.atan2(move.dir.x, move.dir.z), k = move.side;
     return { leap: true, running: true, just: 'strike', kind: 'strike', phase: p, pitch: keyed(SHOW.pitch, p), twist: 0, roll: k * keyed(SHOW.roll, p), clip: 0,
       hold: swing ? 1 - smooth(C.swing - .10, C.swing, move.t) : smooth(0, .05, move.t), moveClip: 'dodgeMove_strike', movePhase: p, style: null, mirror: k,
-      yaw: base + k * keyed(SHOW.spin, p), low: I.c.pos.y + keyed(SHOW.hop, p), air: false, up: true };
+      yaw: base + k * spinAt(p, swing ? move.turn : 0, k), low: I.c.pos.y + keyed(SHOW.hop, p), air: false, up: true };
   }
 
   // ---- 音 ----（録音は今ある物だけ。読み込み前は合成音）。大きさ（A 特性・いちばん大きい 100 ms）：振り −25.5・当たり 約 −20.5・たまった −26 dB。曲 −31・拳銃 −27・衝撃玉 −18.5 の間

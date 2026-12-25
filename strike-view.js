@@ -107,7 +107,7 @@
       const m = S.move, want = S.bare ? S.charges : 0; pop = Math.max(0, pop - dt / .45); shown += (want - shown) * (1 - Math.exp(-14 * dt));
       const need = visible && (shown > .02 || m || trails.foot.length), P = need ? limbs?.() : null;
       if (P) {
-        const swing = m?.phase === 'swing', p = m ? S.rules.progress(m.phase, m.t) : 0, away = m ? clamp(p / .3) : 0;   // 蹴る間は、手の光が足へ移る
+        const swing = m?.phase === 'swing', p = m ? S.rules.progress(m.phase, m.t, undefined, m.contact) : 0, away = m ? clamp(p / .3) : 0;   // 蹴る間は、手の光が足へ移る
         const beat = .88 + .12 * Math.sin(time * 9);
         for (const [k, i] of [['rh', 0], ['lh', 1]]) {
           const a = clamp(shown - i) * (1 - .85 * away), more = clamp(shown - 2); if (a < .02) { trails[k].length = 0; continue; }
@@ -118,7 +118,7 @@
           const f = P.rf, b = I.c.pos, a = m.phase === 'wind' ? clamp(m.t / S.STRIKE.wind) : 1 - clamp((p - .62) / .3);
           disc(f, .42 * (.6 + .4 * a), GLOW, .75 * a); disc(f, .17, CORE, a);
           if (swing && p > .22 && p < .84) arcPoint(f, b);
-          if (swing && !m.waved) { m.waved = true; const w = m.aim || m.dir; waves.push({ x: b.x, y: b.y + 1.15, z: b.z, yaw: Math.atan2(w.x, w.z), age: -S.STRIKE.contact, life: .24, tilt: .16 * m.side, hit: false }); }
+          if (swing && !m.waved) { m.waved = true; const w = m.aim || m.dir; waves.push({ x: b.x, y: b.y + 1.15, z: b.z, yaw: Math.atan2(w.x, w.z), age: -m.contact, life: .24, tilt: .16 * m.side, hit: false }); }
         }
       } else { trails.rh.length = trails.lh.length = 0; }
       while (trails.foot.length && time - trails.foot[0].t > .24) trails.foot.shift(); if (trails.foot.length > 1) crescent(trails.foot, .95, .24);
