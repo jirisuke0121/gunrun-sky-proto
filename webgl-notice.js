@@ -7,6 +7,7 @@
     if (document.getElementById('webglNotice')) return;
     // 読み込みの覆いを外す（入門の覆いは一番上の層にいて、最大 20 秒は案内を隠す）。
     document.documentElement.classList.remove('sky-learn-booting', 'sky-go', 'sky-home-pending');
+    window.skyBoot?.hide();
     const box = document.createElement('div'); box.id = 'webglNotice';
     box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-labelledby', 'webglNoticeTitle'); box.setAttribute('aria-describedby', 'webglNoticeText');

@@ -7,7 +7,12 @@
 window.__ZGLB_P = fetch('./assets/zombie-base.glb.gz?v=20261220-size-v1')
   .then(r => { if (!r.ok) throw new Error('zombie base ' + r.status); return window.skyGunzip(r); })
   .catch(error => { console.warn('zombie base unavailable', error); return null; });
+// 12/25（docs/ENTRY_SMOOTH_2026-12-25.md の 4 章）：はしご・ナイフ・手袋・フックなど、無くても開始できる物（単純な形が代わりに出ている）と銃声は、
+// 人物（2 MB）を受け取り終わるまで取りに行かない。前は人物より先に 27 個・約 1.9 MB を頼んでいて、遅い回線では開始ボタンが開くのが遅れていた。
+window.skyAssetGate = (() => { let open; const ready = new Promise(resolve => { open = resolve; }); setTimeout(open, 15000); return { ready, open }; })();
 (() => {
+  const LATER = new Set(['ladder-meshy-low.glb', 'knife-meshy-low.glb', 'glove-meshy-fitted.glb', 'hook-launcher-meshy-low.glb', 'grapple-anchor-meshy-low.glb',
+    'zipline-trolley-meshy-low.glb', 'smoke-grenade-meshy-low.glb', 'human-first-person-hands.glb']);
   const GZ = new Set([
     'mg-meshy-low.glb',
     'smg-meshy-low.glb',
@@ -30,7 +35,8 @@ window.__ZGLB_P = fetch('./assets/zombie-base.glb.gz?v=20261220-size-v1')
   Loader.prototype.load = function (url, ok, progress, fail) {
     const m = /^(?:\.\/)?assets\/([^?#/]+\.glb)(\?[^#]*)?$/.exec(String(url));
     if (!m || !GZ.has(m[1])) return plain.call(this, url, ok, progress, fail);
-    fetch(String(url).replace(/\.glb(\?|$)/, '.glb.gz$1'))
+    const get = () => { const packed = String(url).replace(/\.glb(\?|$)/, '.glb.gz$1'); return window.skyBoot?.take?.(packed) || fetch(packed); };   // take：ページが先に頼んである物（boot-cover.js）
+    (LATER.has(m[1]) ? window.skyAssetGate.ready.then(get) : get())
       .then(r => { if (!r.ok) throw new Error('cannot load ' + url + ' (' + r.status + ')'); return window.skyGunzip(r); })
       .then(bytes => this.parse(bytes, this.resourcePath || './assets/', ok, fail))
       .catch(error => fail ? fail(error) : console.warn(error));

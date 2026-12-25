@@ -69,8 +69,10 @@ html:not([lang=ja]) .home-heading h1 span{display:block;margin:0;font-size:1em;l
 /* 2026-11-23: one short, heavy, slanted plate (the tallest thing in the block) so it reads as the button to press. */
 #homeHero #bStart{--cut:18px;width:auto;max-width:100%;margin:8px 0 2px;min-width:min(330px,100%);min-height:68px;padding:12px calc(36px + var(--cut));border:0;border-radius:0;background:linear-gradient(180deg,#ffb36b 0%,#f08a3c 100%);color:#1a0e08;font-size:24px;font-weight:900;font-style:italic;letter-spacing:.04em;clip-path:polygon(var(--cut) 0,100% 0,calc(100% - var(--cut)) 100%,0 100%);filter:drop-shadow(0 8px 18px #000a)}
 #homeHero #bStart:hover{background:linear-gradient(180deg,#ffc386 0%,#f79a52 100%)}#homeHero #bStart:active{transform:translateY(2px)}
-#homeHero #bStart:disabled{background:#2a3743;color:#b7c3cc;cursor:wait;transform:none}
+#homeHero #bStart:disabled{background:linear-gradient(90deg,#47637a calc(var(--sky-load,0)*100%),#2a3743 0);color:#d3dce3;cursor:wait;transform:none}
 #homeHero #startReadyStatus{margin:0;color:#f0c59b;font-size:12px;line-height:1.5}
+/* 12/25: while it loads, the start button itself says so (and fills up); the same words under it are for screen readers only. An error stays visible. */
+body[data-sky-start-readiness*='"loading"'] #homeHero #startReadyStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #homeHero [data-retry-start]{margin:0}
 
 /* Difficulty: three text tabs (+ the small trial tier) and one line for the selected one. */
@@ -201,16 +203,7 @@ body.sky-lobby #onboarding{z-index:72}
 /* 2026-12-13: a map in the list starts a run on it (home-focus.js). The label says so; the cover hides the page while it loads. */
 .home-map-item .home-map-go{margin:0 10px 0 auto;padding:3px 10px;border-radius:6px;background:#e8805a;color:#1b1310;font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap}
 .home-map-item:hover .home-map-go,.home-map-item:focus-visible .home-map-go{background:#f19a76}
-#homeGoCover{position:fixed;inset:0;z-index:300;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;background:#0d151c;color:#eef2f5;font-family:var(--font);visibility:visible}
-#homeGoCover[hidden]{display:none}
-#homeGoCover b{font-size:22px;letter-spacing:.06em}
-#homeGoCover span{font-size:13px;color:#aebbc6}
-#homeGoCover i{display:block;width:220px;height:4px;margin-top:6px;border-radius:2px;background:#ffffff22;overflow:hidden}
-#homeGoCover u{display:block;height:100%;background:#e8805a;transform-origin:left center;transform:scaleX(0);transition:transform .25s ease-out}
-/* 12/21: loaded, waiting for the one tap that lets a phone make sound */
-#homeGoCover[data-tap] span,#homeGoCover[data-tap] i{display:none}
-#homeGoCover[data-tap]{cursor:pointer}
-#homeGoTap{margin-top:10px;min-width:220px;min-height:52px;padding:0 28px;border:0;border-radius:8px;background:#e8805a;color:#160d08;font:700 17px var(--font);visibility:visible;cursor:pointer}
+/* #homeGoCover・#homeGoTap（別のページから始めるときの覆い）の見た目は boot-cover.js（12/25。最初の 1 コマから出すため） */
 
 /* 12/20: who each level is for, and the best score under the Ranking button (home-focus.js) */
 .home-level-for{color:#f1e7d6;font-weight:700}

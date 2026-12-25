@@ -21,12 +21,18 @@
 //   (2026-12-24, docs/DEVICE_FPS_2026-12-24.md) Steps 3-5 build shaders for the lights as they are, and dropping the
 //      shadows rebuilds every one of them. So they wait for the measurement that may drop them (quality-probe.js), and
 //      if the shadows are switched later (that measurement, the settings), they are done again.
+//   (2026-12-25, docs/ENTRY_SMOOTH_2026-12-25.md) Whoever presses the moment the button opens got all of this inside the tap
+//      (1.0 s on an M1 Mac, 0.2 s after a wait of 4.5 s). So steps 1 and 2 no longer wait for the button: they run from the
+//      moment the page's own code is done, while the runner is still on its way. And behind the first-visit card - a still
+//      picture, like the loading cover - the rest runs at the same full speed.
 (() => {
   if (new URLSearchParams(location.search).get('homeWarm') === '0') return;
   const TICK = 40, BUDGET = 8;
   // 2026-12-13: while a page opened from the map list is behind its loading cover (html.sky-go, home-focus.js), nothing
   // on screen can stutter, so the warm-up runs at full speed (it used to take about 6 s there at the home pace).
-  const covered = () => document.documentElement.classList.contains('sky-go');
+  const covered = () => document.documentElement.classList.contains('sky-go') || !!window.skyOnboarding?.splashVisible;
+  let parsed = document.readyState === 'complete';
+  document.addEventListener('DOMContentLoaded', () => { parsed = true; }, { once: true });
   const stats = { ticks: 0, routing: false, supplies: false, stalker: false, textures: 0, compiles: 0, primed: false, primeMs: 0, ms: 0, errors: 0 };
   const PRIME = new URLSearchParams(location.search).get('homePrime') === '0' ? [] : ['Unity challenge human', 'Occluded player silhouette'];
   const PRIME_REST = new URLSearchParams(location.search).get('homePrime') !== '0';
@@ -154,8 +160,8 @@
     const fast = covered(), budget = fast ? 45 : BUDGET;
     setTimeout(tick, fast ? 4 : TICK);
     if (!home()) return;
-    const renderer = window.__game?.debug?.renderer;
-    if (!renderer || !window.skyStartReadiness?.ready) return;
+    const renderer = window.__game?.debug?.renderer, ready = !!window.skyStartReadiness?.ready;
+    if (!renderer || !ready && !(parsed && document.body.dataset.skyGameExtensionsReady === 'true')) return;
     const begin = performance.now(); stats.ticks++;
     try {
       if (!stats.routing) stats.routing = window.skyZombieRouting?.warm?.(budget) !== false;
@@ -164,6 +170,7 @@
       // 120〜180 ms かかっていた。docs/DEAD_ENDS_2026-12-08.md 12-5）。
       if (stats.supplies && !stats.stalker && window.skyChallenge?.value?.('stalkerOn', true))
         stats.stalker = window.skyZombieRouting?.warmBody?.({ r: .42, h: 2.4 }, budget) !== false;
+      if (!ready) { stats.early = Math.round((stats.early || 0) + performance.now() - begin); return; }   // the rest needs the models
       const shadows = renderer.shadowMap.enabled;
       if (builtWith !== null && builtWith !== shadows) {
         builtWith = null; compiledFor = -1; restQueue = null; primedModels = new WeakSet(); stats.primed = stats.rest = false; stats.again = (stats.again || 0) + 1;
@@ -202,6 +209,9 @@
     } catch { stats.errors++; }
     stats.ms += performance.now() - begin;
   }
-  window.skyHomeWarm = { stats };
-  setTimeout(tick, covered() ? 50 : 1000);
+  // 2026-12-25 (shader-load.js): the runner alone, just before the start button opens. Its poses are the largest upload of the first
+  // frame, and most people press within a second. If the shadows are dropped later, step 4 comes round again as before.
+  const primeRunner = () => { const renderer = window.__game?.debug?.renderer; if (stats.primed || !renderer) return; try { stats.primed = prime(renderer); } catch { stats.errors++; } };
+  window.skyHomeWarm = { stats, primeRunner };
+  setTimeout(tick, 50);
 })();

@@ -17,7 +17,9 @@ const port=Number(process.env.SKY_TEST_PORT||18806),base=`http://127.0.0.1:${por
  const ready=page=>page.waitForFunction(()=>window.__game&&window.skyStartReadiness?.ready);
  const endRun=async(page,t=40)=>{await page.evaluate(t=>{__game.GAME.t=t;__game.endGame('caught');__game.advance(1.5)},t);await page.waitForFunction(()=>document.getElementById('unityResultCard').dataset.complete==='true')};
  // The course itself is covered by guided-intro-browser.cjs; here only its entrance (the control choice is on screen) is checked.
- const inCourse=async page=>{await page.waitForURL(/canyon\.html\?.*learn=1/,{timeout:60000});await page.waitForFunction(()=>window.skyGuidedIntro?.choice==='choose'&&__game.mode==='play',null,{timeout:90000})};
+ // Someone who has already played (12/25) is not asked to choose controls again (people get the picture of the controls first; it is not shown to automated browsers).
+ const inCourse=async(page,played=false)=>{await page.waitForURL(/canyon\.html\?.*learn=1/,{timeout:60000});await page.waitForFunction(played=>window.skyGuidedIntro?.choice===(played?'done':'choose')&&__game.mode==='play',played,{timeout:90000});
+  assert.equal(await page.evaluate(()=>document.getElementById('learnChoice').hidden),played)};
  for(const map of ['index.html']){
   // Automated browsers are not interrupted by default. The old in-map intro run (and its home block) is gone.
   let ctx=await mk('ja',false),page=await open(ctx,map);
@@ -111,7 +113,7 @@ const port=Number(process.env.SKY_TEST_PORT||18806),base=`http://127.0.0.1:${por
   assert.equal(await page.textContent('#onbIntro'),'入門モードで練習する');
   await page.click('#onbMain');assert.equal(await dialog(page),false);
   await page.click('#homeGuide');await page.click('#onbIntro');
-  await inCourse(page);
+  await inCourse(page,true);
   assert.deepEqual(page.errors,[]);await ctx.close();
 
   // Anyone with a trace of earlier play is not a first-time player.

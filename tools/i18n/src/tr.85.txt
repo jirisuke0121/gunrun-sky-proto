@@ -1,0 +1,6 @@
+1335 Bu adı kullan
+1336 Bu adla başla
+1337 2–14 karakter: harf, rakam, _ ve -. Sonra değiştirebilirsin.
+1338 Sonuç için dokun
+1339 Sonuç için tıkla
+1340 Kontrolleri adım adım çalış. İstediğin an asıl oyuna geçebilirsin.

@@ -25,7 +25,7 @@ const ctx={window:{skyStairWalk:map.stairWalk},jn,c,U:{...defaults},ft:{topSpeed
   zn:(x0,z0,x1,z1)=>jn.filter(b=>b.minX<=x1&&b.maxX>=x0&&b.minZ<=z1&&b.maxZ>=z0),
   H_:()=>false,Y_:()=>false,J_:()=>false,ah:()=>false,z_:()=>{},U_:()=>{},D_:()=>{},ja:()=>true,
   Qa:(ledge,kind)=>{c.state='ledge';throw new Error('unexpected '+kind+' '+JSON.stringify({pos:c.pos,ledge}))}};
-vm.createContext(ctx);
+Object.assign(ctx,require(__dirname+'/engine-grid.cjs')(()=>jn));vm.createContext(ctx);
 for(const name of ['Vc','oe','Dn','jc','F_','k_','gd','N_','O_'])vm.runInContext(extract(name),ctx);
 ctx.window.__skyInternals={c,near:ctx.zn,oe:ctx.oe,fallY:-22};
 vm.runInContext(fs.readFileSync(path.join(root,'edge-assist.js'),'utf8'),ctx);

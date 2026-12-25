@@ -59,9 +59,9 @@ const SDK = `(() => { const w = window; w.fake = { calls: [], shown: 0, refused:
     // 英語でも開始のボタンが訳される
     p = await open('ad', { ads: '{"runs":3,"last":0}', lang: 'en' }); await start(p); await over(p); await p.click('#unityRetry'); await p.waitForFunction(() => fake.shown === 1); await p.evaluate(() => fake.close()); await p.waitForSelector('#y8AdStart'); await p.waitForTimeout(300);
     const text = await p.textContent('#y8AdStart'); assert.doesNotMatch(text, /[ぁ-んァ-ヶ]/); if (shots) await p.screenshot({ path: shots + '/after-ad-en.png' }); await done(p, 'english: ' + text);
-    // 名前がまだの人は、名前が先・広告は後
-    p = await open('ad', { ads: '{"runs":3,"last":0}', name: '', more: '&namegate=1' }); await start(p); await over(p);
-    await p.evaluate(() => localStorage.setItem('gunrun-run-history-v1', JSON.stringify([{ clientRunId: 'r1', at: '2026-11-27T00:00:00Z', map: 'old-town', difficulty: 'easy', reason: 'caught', t: 30, score: 300, state: 'saved' }])));
+    // 名前がまだの人は、名前が先・広告は後（12/25 から、名前で開始を止めるのは 5 回目から＝記録が 4 本。onboarding.js の GATE_RUNS）
+    p = await open('ad', { ads: '{"runs":4,"last":0}', name: '', more: '&namegate=1' }); await start(p); await over(p);
+    await p.evaluate(() => localStorage.setItem('gunrun-run-history-v1', JSON.stringify([1, 2, 3, 4].map(n => ({ clientRunId: 'r' + n, at: '2026-11-27T00:00:00Z', map: 'old-town', difficulty: 'easy', reason: 'caught', t: 30, score: 300, state: 'saved' })))));
     await p.click('#unityRetry'); await p.waitForFunction(() => document.getElementById('onbSave')?.checkVisibility()); await p.waitForTimeout(500); assert.equal(await calls(p), 0, '名前の画面が先');
     await p.fill('#onbName', 'NEWCOMER'); await p.click('#onbSave'); await p.waitForFunction(() => fake.shown === 1); await p.evaluate(() => fake.close()); await p.click('#y8AdStart'); await playing(p); await done(p, 'name first, then ad');
     console.log('y8-ads: ok');

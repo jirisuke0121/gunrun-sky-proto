@@ -25,7 +25,7 @@ export function describeLesson(lesson, {game, sky, practice, progress, goal, nea
   }
   if(id==='hook') {
     if(c.state==='hook')tell(['フックで移動中','Travelling by hook'],['着いたら、そのまま前へ','Continue forward after landing']);
-    else if(touch)tell(['ひし形のマークをタップ','Tap the diamond marker'],['本編と同じフック。PCはQ','The same hook as the main game. Q on PC']);
+    else if(touch)tell(['ひし形のマークをタップ','Tap the diamond marker'],['本編と同じフック','The same hook as the main game']);
     else tell(['ひし形のマークへ向いて Q','Face the diamond marker and press Q'],['本編と同じフック','The same hook as the main game']);
   }
   if(id==='downhill') {
@@ -89,7 +89,9 @@ export function describeLesson(lesson, {game, sky, practice, progress, goal, nea
     else if(window.skyBlastBarrels.assistTarget()){prompt.motion='stop';prompt.title=touch?text('赤い爆破マークをタップ','Tap the red blast marker'):text('赤い爆破マークで Q','Press Q at the red blast marker');}
     else {prompt.motion='toward';prompt.title=text('赤い缶の近くへ','Move closer to the red barrel');prompt.hint=touch?text('赤い爆破マークが出たらタップ','Tap the red blast marker when it appears'):text('赤い爆破マークが出たら Q','Press Q when the red blast marker appears');}
   }
-  if(id==='jumpgun'){if(changed('jumpGunLaunches')){prompt.motion='forward';prompt.action='';prompt.press='';prompt.cue='move';prompt.title=text('前入力で、上の屋上へ','Keep moving toward the upper roof');}else if(!window.skyJumpGun.carrying){prompt.action='';prompt.press='';prompt.cue='move';prompt.title=text('金色のJUMPを拾う','Collect the gold JUMP');}else prompt.motion='forward';}
+  if(id==='jumpgun'){if(changed('jumpGunLaunches')){prompt.motion='forward';prompt.action='';prompt.press='';prompt.cue='move';prompt.title=text('前入力で、上の屋上へ','Keep moving toward the upper roof');}else if(!window.skyJumpGun.carrying){prompt.action='';prompt.press='';prompt.cue='move';prompt.title=text('金色のJUMPを拾う','Collect the gold JUMP');}else prompt.motion='forward';
+    if(touch)prompt.hint=window.skyJumpGun.carrying?text('ジャンプ弾を使う','Use jump shot'):'';}   // 12/25：前は「ジャンプ弾 ／ 4」（4 は PC のキー）
+  if(id==='rescue'&&touch)prompt.hint=text('緊急退避を使う','Use Rescue');
   if(id==='rescue'&&c.state==='hook'){prompt.action='';prompt.press='';prompt.cue='wait';prompt.title=text('退避中。着地を待つ','Escaping. Wait to land');}
   // 12/06: the night on the plaza. No marker and no button: run around until the sun is up (guided-night.js).
   if(id==='dawn'){

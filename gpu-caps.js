@@ -32,7 +32,7 @@
     const perf = window.skyPerfTrace;
     if (!perf || perf.gpuAttached || typeof perf.snapshot !== 'function') return !!perf?.gpuAttached;
     const original = perf.snapshot.bind(perf);
-    perf.snapshot = () => { const s = original(); return s && typeof s === 'object' ? { ...s, gpu: read() } : s; };
+    perf.snapshot = () => { const s = original(); return s && typeof s === 'object' ? { ...s, gpu: read(), load: window.skyBoot?.times || null } : s; };   // load：12/25 読み込みの ms（boot-cover.js の remember）
     perf.gpuAttached = true;
     return true;
   }

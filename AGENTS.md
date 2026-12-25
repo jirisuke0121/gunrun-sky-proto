@@ -22,6 +22,14 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - **コツ**（12/21、`tips-demos.js`・`docs/TIPS_3D_2026-12-21.md`。本人「スキルのやつみたいに立体図解がいい」「内容も見直して」）：斜め上から見た夜の屋上の図・10 項目。**技の操作・合図・名前・見た目を変えたら、コツの図と `steps` も同じ変更で直す**（根拠の表は設計書の 2 章）。項目を足したら `tip-usage.js` の `ORDER`・`SOURCES` と訳も足し、`bench/tip-usage.test.cjs`・`bench/tip-cards-browser.cjs`。
 - **入門のあとはホームを挟まず本番**（12/21、`docs/FUNNEL_2026-12-21.md`）：`?learned=1&go=1`（`home-focus.js`）。音の許可が要る端末と、マウスで見回す PC だけ覆いの上で 1 回押す。入門の到達段階は `learn`（`foundation-runtime.js`・`server/telemetry.js`、`reason` の列）、エラーは短い内容つき。**変更を公開したら `foundation-runtime.js` の `BUILD` の日付を直す**（Y8 の zip にはコミットが付く）。送る物を増やしたら `privacy.html`（日英）も直す。
 - **最初の本番と、その次**（12/22、`docs/QUALITY_PASS_2026-12-22.md`）：本番を始めたことがない人はイージーが選ばれている（`difficulty-unlock.js` の `firstLevel`。自動操作のブラウザはノーマルのまま、`?firstLevel=1` で試す）・逃げ切ると結果画面の先頭に「次は◯◯に挑戦」（`#unityNext`）・入門は壁走りの段から「練習を終えて本番へ」（`#learnLeave`、PC は Enter も。**入門の停止画面で押させる物を足したら `guided-coach.js` の `intercept` の例外にも足す**＝足さないとスマホのタップだけ効かない）。画面を見直すときは `navigator.webdriver` を false にして人と同じ画面でも撮る。検査は `bench/quality-pass-browser.cjs`。
+- **読み込みと画面の移り**（12/25、`docs/ENTRY_SMOOTH_2026-12-25.md`）：
+  - 読み込み中の 1 枚（絵・行き先・棒）は `boot-cover.js`（`<head>` の最初。見た目の CSS もこの中だけ）。**別のページへ移る所を足したら、移る直前に `skyBoot.leave({ kicker, title, line })`**（次のページもその行き先から始まる）。
+  - **import を足した・`?v=` を変えた・モデルの名前を変えたら `python3 tools/preload-hints.py` → `node tools/temple/make-page.cjs`**（検査 `bench/preload-hints.test.cjs`）。開始に要る大きい素材だけ `skyBoot.late`／`take`、無くても始められる素材は `skyAssetGate`（`zombie-base.js`）の後に取る。
+  - 読み込み中は町を描かず、シェーダーは `shader-load.js` がまとめて組む。開始ボタンは、その後で開く（`start-readiness.js`）。
+  - 名前は 3 回目の結果で 1 回聞き、開始を止めるのは 5 回目から（`onboarding.js` の `GATE_RUNS`）。どちらも候補の名前を入れておく。
+  - **ホームで照らす案内は、1 回戻るごとに 1 つ**：足すときは `skyFirstRunGuide.light()` を通す（false が返ったら次に戻ったとき）。降り立った直後の文も 1 つずつ（初回は `skyEntry.coach` が先）。
+  - 本編の `zn`・`oe`・`cs`・`xs`（箱の一覧・体が入るか・床の高さ・まっすぐの当たり）を直したら `bench/engine-query-browser.cjs`、人物の姿勢の計算を直したら `bench/human-pose-print.test.cjs`（わざとなら `--write`）。
+  - 実機の待ち時間はプレイ記録の `diagnostics.perf.load`（最初に何か出た・押せるようになった ms）で見る。
 - 初回プレイは onboarding.js の初回カード→本番イージー（12/23 から。前は入門）。連続入門コース（canyon.html?learn=1）は通常のホームには出さない（URLで直接開く。`?dev=1` を付けるとホーム左下に「開発用」タブが出る）。
 - ホームの「開発用」タブは `?dev=1`（記憶される。`?dev=0` で解除）のときだけ表示する。クレジットのリンクは、CC BY の帰属表示を兼ねるので、タブの外の常時表示フッター（`#homeFooter`）に置く。Poki・Y8などへ出すURLには `?dev=1` を付けない。
 - **Y8 版の途中の広告**（12/24、`tools/y8-ads.js`、`docs/Y8_ADS_2026-12-24.md`）：提出 zip にだけ入る（GitHub 版には入れない・`--no-ads` で外す）。結果画面の「もう一度逃げる」を押したときだけ、4 回目のランから・180 秒以上あけて。1〜3 回目とプレイ中には出さない。結果画面のボタン・開始の作り・`privacy.html` の広告の文を直したら `node bench/y8-ads-browser.cjs`。

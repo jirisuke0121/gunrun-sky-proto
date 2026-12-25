@@ -47,6 +47,8 @@ const POST = /\/assets\/lobby\/post\/([a-z-]+\.(?:webp|mp4))/;
     // language is also looked at in a shorter phone (640x320) and with letters set about 12% wider than this machine's font.
     const tight = async (p, name) => { for (const wide of [false, true]) { if (wide) await p.addStyleTag({ content: '.home-map-card *{letter-spacing:.06em}' });
       for (const [width, height] of [[640, 320], [667, 375]]) { await p.setViewportSize({ width, height }); await p.waitForTimeout(250);
+        // the pictures are resized on the next free frame; behind the home the warm-up (home-warm.js) can hold a slow machine for a moment (12/25)
+        await p.waitForFunction(() => { const c = document.querySelector('.home-map-card'); return c.scrollHeight <= c.clientHeight + 1; }, null, { timeout: 5000 }).catch(() => {});
         const r = await read(p), at = `${name} ${width}x${height}${wide ? ' wide letters' : ''}: `;
         assert.ok(!r.scroll && r.inFrame, at + 'fits without scrolling');
         assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.home-map-item > span:not(.home-map-post)')].filter(e => e.offsetParent && e.scrollHeight > e.clientHeight + 1).map(e => e.textContent)), [], at + 'no line of the words is cut off');

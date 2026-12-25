@@ -1,6 +1,6 @@
 import { installGuidedChoice } from './guided-choice.js?v=20261223-entry-v1';
 import { installGuidedCoach } from './guided-coach.js?v=20261222-quality-v1';
-import { describeLesson } from './guided-prompts.js?v=20261224-vault-v3';
+import { describeLesson } from './guided-prompts.js?v=20261225-smooth-v5';
 import { createLessons } from './guided-lessons.js?v=20261224-vault-v3';
 import { createPursuit, approachingPursuer } from './guided-defense.js?v=20261225-hud-paint-v5';
 import { createNight } from './guided-night.js?v=20261206-first-goal-v1';
@@ -11,16 +11,23 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
  const en=()=>window.skyI18n?.lang==='en'||params.get('lang')==='en';
  const text=(ja,english)=>en()?english:ja;
  const storage={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+ const levelAfter=(unlock,saved)=>unlock?.cleared?.('old-town','easy')&&['normal','hard','extreme'].includes(saved)&&unlock.isOpen(saved)?saved:'easy';
+ // もう遊んだことがある人（12/25）：操作はもう使っているので、選ぶ画面を挟まず、操作の図から始める（変えるのは設定から）
+ const played=()=>{try{return(JSON.parse(storage.get('gunrun-run-history-v1')||'[]')||[]).length>0;}catch{return false;}};
+ // 入門をやめてホームへ
+ const goHome=()=>{window.skyBoot?.leave({});location.assign(carryTrial(new URL('index.html',location.href)).href);};
  const carryTrial=u=>{const trial=params.get('cameraTrial');if(['fixed','follow','follow-legacy','follow-turn'].includes(trial))u.searchParams.set('cameraTrial',trial);if(params.has('vault'))u.searchParams.set('vault',params.get('vault'));return u;};
  const courseURL=()=>{const u=new URL('canyon.html',location.href);u.search=new URLSearchParams({learn:'1',camera:window.skyFollowCamera?.mode||'after',controlpick:'0',hookGuide:'0',guides:'0',lang:window.skyI18n?.pref||(en()?'en':'ja'),return:'town'});return carryTrial(u).href;};
  if(!window.skyGuidedMode){
   if(window.skyPracticeMode||window.skyOwnerReplay||params.has('replay'))return;
   // The first-visit card and コツ (onboarding.js) and the developer tab's button (#bGuidedIntro) all start the practice-map course
   // (canyon.html?learn=1), on PC and phone alike. The old in-map intro run (the `intro` difficulty) was removed on 2026-11-22.
-  window.skyGuidedCourse={open(){const u=new URL(courseURL());if(['short','exit'].includes(window.skyEntry?.mode))u.searchParams.set('entry',window.skyEntry.mode);location.assign(u.href);}};
-  document.addEventListener('click',event=>{const b=event.target.closest?.('#bGuidedIntro');if(!b||b.disabled)return;event.preventDefault();event.stopImmediatePropagation();location.assign(courseURL());},true);
+  // 12/25 boot-cover.js: the destination is on the screen from the tap on (it was a black page with a small ring)
+  const toCourse=href=>{window.skyBoot?.leave({title:'入門モード',line:'操作を順番に練習します。途中で本番へ移れます。'});location.assign(href);};
+  window.skyGuidedCourse={open(){const u=new URL(courseURL());if(['short','exit'].includes(window.skyEntry?.mode))u.searchParams.set('entry',window.skyEntry.mode);toCourse(u.href);}};
+  document.addEventListener('click',event=>{const b=event.target.closest?.('#bGuidedIntro');if(!b||b.disabled)return;event.preventDefault();event.stopImmediatePropagation();toCourse(courseURL());},true);
   if(params.get('learned')==='1'){
-   const start=()=>{if(!window.skyStartReadiness?.ready){requestAnimationFrame(start);return;}const custom=$('challengeCustom');if(custom?.checked)custom.click();const choice=$('challengeDifficulty');choice.value='easy';choice.dispatchEvent(new Event('change'));$('bStart').focus?.();};start();
+   const start=()=>{if(!window.skyStartReadiness?.ready){requestAnimationFrame(start);return;}const custom=$('challengeCustom');if(custom?.checked)custom.click();const choice=$('challengeDifficulty');choice.value=levelAfter(window.skyUnlock,choice.value);choice.dispatchEvent(new Event('change'));window.skyLearnedLevel=choice.value;$('bStart').focus?.();};start();
   }
   return;
  }
@@ -97,11 +104,16 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
    document.body.dataset.learnStage=current.id;
    document.dispatchEvent(new CustomEvent('sky-learn-stage',{detail:{id:current.id,index:i}}));
  }
+ // 12/25：前は丸ごと書き直していて、「名前をもう聞いた」の印まで消えていた（コツから入門をやると、次の結果でまた聞かれる）
+ function markDone(){let kept={};try{kept=JSON.parse(storage.get('gunrun-onboarding-v1')||'{}')||{};}catch{}storage.set('gunrun-guided-intro-v1','complete');storage.set('gunrun-onboarding-v1',JSON.stringify({...kept,phase:'complete',at:new Date().toISOString()}));}
+ // 12/25：入門の後はイージー。ただし、もうイージーを逃げ切っている人は、自分が選んでいた難易度のまま（同じ決まりを index.html の側＝上の learned でも使う）。
+ const nextLevel=()=>levelAfter(window.skyUnlock,storage.get('gunrun-challenge-difficulty-v1'));
  function finish(how) {
    if (finished) return; finished=true; window.skyFoundation?.learn?.(completing||how==='go'?'go':'skip');
-   storage.set('gunrun-guided-intro-v1','complete'); storage.set('gunrun-onboarding-v1',JSON.stringify({phase:'complete',at:new Date().toISOString()}));
+   markDone();
    const u = new URL('index.html',location.href); // 12/06: the canyon map is gone; the course always returns to the old town
    u.search=new URLSearchParams({learned:'1',camera:window.skyFollowCamera.mode,controlpick:'0',lang:window.skyI18n?.pref||(en()?'en':'ja'),go:'1'}); // 12/21: go = the run starts by itself behind the loading cover (home-focus.js), no home in between
+   window.skyBoot?.leave({kicker:'旧市街',title:window.skyChallenge?.levels?.find(p=>p.id===nextLevel())?.name||'イージー',line:'夜明けまで、生き延びろ。'});
    location.assign(carryTrial(u).href);
  }
  // 短い入門の終わり：木箱に着地した所を少し見せてから、カードを挟まずに本番へ。
@@ -109,7 +121,7 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
  function leaveSoon(){if(!leaving)leaving=g.GAME.t;if(g.GAME.t-leaving>.9)finish('go');}
  function complete() {
    if (completing || finished) return; completing = true;
-   storage.set('gunrun-guided-intro-v1','complete'); storage.set('gunrun-onboarding-v1',JSON.stringify({phase:'complete',at:new Date().toISOString()}));
+   markDone();
    clearInput(); coach.reset(); document.body.dataset.learnStage = 'complete';
    // 12/06: the course ends at sunrise, so the card says what the real run is (the old town's run is the same night).
    setText($('learnDoneTitle'),text('夜を越えた','You made it through the night'));
@@ -148,7 +160,7 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
  }
  function setText(node,value){if(node.textContent!==value)node.textContent=value;}
  function render(schedule=true) {
-   if(!started&&g.mode==='play'){started=true;trialJumps=g.stats.jumps||0;targets(false);document.body.dataset.learnStage='controls';if(brief)choice.quick();else choice.start();requestAnimationFrame(()=>document.documentElement.classList.remove('sky-learn-booting'));}
+   if(!started&&g.mode==='play'){started=true;trialJumps=g.stats.jumps||0;targets(false);document.body.dataset.learnStage='controls';if(brief||played())choice.quick();else choice.start();requestAnimationFrame(()=>document.documentElement.classList.remove('sky-learn-booting'));}
    ui.hidden=!started||g.mode!=='play';
    if(choice)syncLeave();
    if(completing){if(ui.hidden)ui.hidden=false;if(schedule)requestAnimationFrame(()=>render());return;}
@@ -187,15 +199,15 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
    if(schedule)requestAnimationFrame(()=>render());
  }
  function startCourse(){if(!trial)return;clearInput();window.skyFollowCamera.setMode(window.skyFollowCamera.mode);trial=false;course.gates.forEach(b=>{b.off=true;b.mesh.visible=false;});enter(0);render(false);$('c').focus();}
- choice=installGuidedChoice({game:g,sky,english:en,clearInput,adopt:startCourse,reset:()=>{practice.place(course.start);trialReached=false;},exit:()=>location.assign(carryTrial(new URL('index.html',location.href)).href)});
+ choice=installGuidedChoice({game:g,sky,english:en,clearInput,adopt:startCourse,reset:()=>{practice.place(course.start);trialReached=false;},exit:goHome});
  coach=installGuidedCoach({game:g,sky,english:en,active:()=>!trial&&!finished&&!completing,lesson:()=>lesson()?.id,cue:()=>coaching});
  go.onclick=()=>choice.confirm();$('learnDoneGo').onclick=()=>finish();$('learnBack').onclick=()=>{clearInput();practice.place(course.start);trialReached=false;choice.show();};
  addEventListener('keydown',e=>{if(trial&&['KeyQ','KeyE','KeyB','Digit3','Digit4','KeyC','Digit1','Digit2'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();}},true);
- $('bMenu').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();location.assign(carryTrial(new URL('index.html',location.href)).href);},true);
+ $('bMenu').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();goHome();},true);
  const skip=document.createElement('button');skip.id='learnSkip';skip.textContent=text('練習を終えて本番へ','Leave practice and play');skip.onclick=()=>finish();$('bResume').after(skip);
  // 12/22: the way out is on the screen once the five basics are done (it was only inside the pause menu, and Y8 players who had
  // enough simply closed the tab). Click / tap, or Enter for a PC whose pointer is locked.
- const LEAVE_FROM=brief?0:lessons.findIndex(s=>s.id==='wallrun'),leave=document.createElement('button');leave.id='learnLeave';leave.type='button';leave.hidden=true;
+ const LEAVE_FROM=brief||played()?0:lessons.findIndex(s=>s.id==='wallrun'),leave=document.createElement('button');leave.id='learnLeave';leave.type='button';leave.hidden=true;
  leave.innerHTML='<span></span><kbd aria-hidden="true">Enter</kbd>';leave.firstChild.textContent=text('練習を終えて本番へ','Leave practice and play');leave.onclick=()=>finish();$('app').append(leave);
  const syncLeave=()=>{const hidden=trial||finished||completing||index<LEAVE_FROM||g.mode!=='play'||lesson()?.id==='dawn';if(leave.hidden!==hidden)leave.hidden=hidden;};
  addEventListener('keydown',e=>{if(e.code!=='Enter'||e.repeat||leave.hidden||g.mode!=='play')return;e.preventDefault();e.stopImmediatePropagation();finish();},true);

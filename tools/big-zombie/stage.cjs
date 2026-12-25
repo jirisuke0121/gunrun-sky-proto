@@ -15,6 +15,7 @@ module.exports = async ({ query = '', map = 'index.html', width = 960, height = 
   await page.waitForFunction(() => window.skyAutoDodge && window.skyParry && window.skyDodgeShow && window.skyBossZombie && document.body.dataset.skyHumanLoaded === 'true', null, { timeout: 240000 });
   await page.evaluate(() => { window.__skyWantEvolved = true; window.__skyLoadEvolved?.(); });   // 本編は 30 コマ描いてから読む。ここは止めたまま進めるので、先に頼む
   await page.waitForFunction(() => (window.__skyInternals?.zombieModels?.() || []).some(m => m.kind === 'unity-evolved'), null, { timeout: 240000 });
+  await page.waitForFunction(() => window.skyStartReadiness?.ready, null, { timeout: 240000 });   // 12/25：シェーダーがそろうとボタンが開く（shader-load.js）
   await page.evaluate(() => document.getElementById('bStart').click());
   await page.waitForFunction(() => __game.mode === 'play' && __skyInternals.Jt.length >= 1, null, { timeout: 240000 });
   if (js) await page.evaluate(() => {

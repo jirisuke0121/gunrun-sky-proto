@@ -1,5 +1,5 @@
 import { installMinimap } from './minimap.js?v=20261222-opening-v1';
-import { installRunRecords } from './run-records.js?v=20261225-big-v5';
+import { installRunRecords } from './run-records.js?v=20261225-smooth-v5';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
 import { createSwing } from './parkour-swing.js?v=20261210-dodge-nocatch-v1';
 import { installRanking } from './ranking.js?v=20261222-name-v1';
@@ -16,7 +16,7 @@ import { createZombieDescent } from './zombie-descent.js?v=20261225-roof-v3';
 import { createZombieFall } from './zombie-fall.js?v=20261216-bossfall-v1';
 import { createNavWatch } from './nav-watch.js?v=20261103-nav-watch-v1';
 import { createZombiePursuit } from './zombie-pursuit.js?v=20261106-ascent-v1';
-import { createGhostReplay } from './ghost-replay.js?v=20261225-big-v5';
+import { createGhostReplay } from './ghost-replay.js?v=20261225-smooth-v5';
 import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapon-port.js?v=20261224-old-v3';
 import { createUnityExplosionFx } from './unity-explosion-fx.js?v=20261224-old-v3';
 import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261211-sniper-v1';
@@ -1609,7 +1609,7 @@ window.__skyGhost = window.skyReplay;
   requestAnimationFrame(syncBeamSound);
   for (const ids of Object.values(SAMPLES)) {
     for (const id of ids) {
-      sfxBytes[id] = fetch(`./assets/sfx/${id}.m4a?v=${SFX_VER}`)
+      sfxBytes[id] = (window.skyAssetGate?.ready || Promise.resolve()).then(() => fetch(`./assets/sfx/${id}.m4a?v=${SFX_VER}`))   // 12/25 zombie-base.js: after the runner
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         .catch(() => null);
     }

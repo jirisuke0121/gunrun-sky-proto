@@ -25,6 +25,12 @@
   const make = (tag, props = {}, html = '') => Object.assign(document.createElement(tag), props, html ? { innerHTML: html } : {});
 
   let layer = null, current = null, raf = 0, timer = 0;
+  // 2026-12-25 (docs/ENTRY_SMOOTH_2026-12-25.md): after the first runs two of these lights came up on the home one after the other
+  // (a new skill, then the score bonus), each covering the start button and eating the tap meant for it. Now at most one per
+  // visit to the home, and a tap on what lies under the dim reaches it.
+  let lit = false, homeAt = 0;
+  const home = $('ovStart');
+  if (home) new MutationObserver(() => { if (home.hidden) lit = false; else homeAt = performance.now(); }).observe(home, { attributes: true, attributeFilter: ['hidden'] });
   const NS = 'http://www.w3.org/2000/svg';
   // Dim everything except the lit rectangles (even-odd cut-outs), plus a glowing ring around each one.
   function paint() {
@@ -66,8 +72,9 @@
     done?.after?.();
   }
   function show(spec) {
-    if (current) return false;
-    current = spec;
+    if (current || spec.blocking && lit) return false;
+    if (spec.blocking) lit = true;
+    current = spec; if (spec.kind === 'mission') missionRun = true;
     layer = make('div', { id: 'firstRunGuide' });
     layer.dataset.kind = spec.kind;
     layer.setAttribute('role', spec.blocking ? 'dialog' : 'status');
@@ -79,7 +86,11 @@
     ($('app') || document.body).append(layer);
     document.body.classList.add('first-guide-open');
     if (spec.blocking) {
-      layer.addEventListener('click', hide);
+      layer.addEventListener('click', event => {
+        const button = event.target.closest?.('.fg-card'); hide();
+        if (button || !(event.clientX || event.clientY)) return;
+        document.elementFromPoint(event.clientX, event.clientY)?.closest?.('button, a, select, label')?.click();
+      });
       layer.querySelector('.fg-ok').focus({ preventScroll: true });
       layer.addEventListener('keydown', event => { if (['Escape', 'Enter', ' '].includes(event.key)) { event.preventDefault(); hide(); } });
     }
@@ -90,6 +101,7 @@
 
   // ---- 1. The first real run: light up the clock ----
   const clock = () => document.querySelector('#unityScoreHud .unity-counter');
+  let missionRun = false;   // this run opened with the card: dawn.js does not say the same thing again on landing
   const missionSpec = () => ({
     kind: 'mission', blocking: false, ms: 5500, place: 'below',
     // 2026-11-29 (dawn.js): with the dawn sky the two minutes are the end of the night.
@@ -116,10 +128,13 @@
     after: () => save({ bonus: 1 }),
   });
 
+  // Whoever has already started Normal (from the result's 「次は…」 button) knows what this light would say.
+  const triedNormal = () => { try { return (JSON.parse(read('gunrun-run-history-v1') || '[]') || []).some(r => ['normal', 'hard', 'extreme'].includes(r?.difficulty)); } catch { return false; } };
   function tick() {
     const g = window.__game, c = window.skyChallenge;
     if (!g || !c) return;
     const mode = g.mode, real = !g.z?.mission && !window.skyGuidedMode;
+    if (mode === 'menu' || mode === 'over') missionRun = false;
     if (current?.kind === 'mission' && mode !== 'play') hide();
     if (mode === 'play' && real && !current) {
       // The first real run of any difficulty (a first-timer normally gets here through 本番イージー).
@@ -127,13 +142,15 @@
       else if (!state.ran) save({ ran: 1 });
     }
     if (mode === 'menu' && !current && !$('ovStart')?.hidden && !window.skyOnboarding?.dialogVisible) {
-      if (state.ran && state.mission && !state.bonus && multipliers().length && !document.body.classList.contains('onb-open')) show(bonusSpec());
+      // A second after the home came up: an unlocked level or an affordable skill (difficulty-unlock.js, skill-tree.js) goes first.
+      if (state.ran && state.mission && !state.bonus && triedNormal()) save({ bonus: 1 });
+      if (state.ran && state.mission && !state.bonus && !lit && !window.skyUnlock?.pending && performance.now() - homeAt > 1000 && multipliers().length && !document.body.classList.contains('onb-open')) show(bonusSpec());
     }
     if (finished() && !current) { clearInterval(poll); poll = 0; }
   }
   let poll = finished() ? 0 : setInterval(tick, 250);
   window.skyFirstRunGuide = {
-    get state() { return { ...state }; }, get visible() { return !!layer?.isConnected; }, get kind() { return current?.kind || null; },
+    get state() { return { ...state }; }, get visible() { return !!layer?.isConnected; }, get kind() { return current?.kind || null; }, get missionRun() { return missionRun; }, get lit() { return lit; },
     dismiss: hide, tick,
     // 12/20: difficulty-unlock.js lights the newly opened difficulty button with the same dim-and-ring card.
     light: spec => show(spec),
