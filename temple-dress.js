@@ -507,10 +507,10 @@
     const FLOOR = base.h1, HW = FLOOR + 0.45, grounds = S.filter(r => r.kind === 'ground' && r.h0 <= FLOOR + 0.01 && r.h1 > HW);
     const occ = S.filter(r => r !== base && r.kind !== 'void' && r.h0 < HW && r.h1 > HW);
     const inR = (r, e, n) => e > r.e0 && e < r.e1 && n > r.n0 && n < r.n1;
-    const water = (e, n) => inR(base, e, n) && !occ.some(r => inR(r, e, n));
+    let col = occ; const water = (e, n) => inR(base, e, n) && !col.some(r => inR(r, e, n)), column = (a, b) => { col = occ.filter(r => r.e1 > a && r.e0 < b); }; // 12/25：遣水で水面が境内じゅうに広がったので、東西の列ごとに、掛かる箱だけを見る（開始前の計算）
     // 池の外枠：地面の箱に覆われていない所
     let E0 = 1e9, E1 = -1e9, N0 = 1e9, N1 = -1e9; const C = 0.5;
-    for (let e = base.e0 + C / 2; e < base.e1; e += C) for (let n = base.n0 + C / 2; n < base.n1; n += C) if (water(e, n)) { E0 = Math.min(E0, e - C / 2); E1 = Math.max(E1, e + C / 2); N0 = Math.min(N0, n - C / 2); N1 = Math.max(N1, n + C / 2); }
+    for (let e = base.e0 + C / 2; e < base.e1; e += C) { column(e - 0.01, e + 0.01); for (let n = base.n0 + C / 2; n < base.n1; n += C) if (water(e, n)) { E0 = Math.min(E0, e - C / 2); E1 = Math.max(E1, e + C / 2); N0 = Math.min(N0, n - C / 2); N1 = Math.max(N1, n + C / 2); } }
     if (!(E1 > E0)) return null;
     const near = occ.filter(r => r.e1 > E0 - 3 && r.e0 < E1 + 3 && r.n1 > N0 - 3 && r.n0 < N1 + 3);
     const shore = (e, n) => { let d = 9; for (const r of near) { const dx = Math.max(r.e0 - e, 0, e - r.e1), dn = Math.max(r.n0 - n, 0, n - r.n1); d = Math.min(d, Math.hypot(dx, dn)); } return d; };
@@ -519,9 +519,9 @@
     const blds = S.filter(r => r.kind === 'wall' && !r.hidden && r.h1 > HW + 2 && r.e1 > E0 - 3 && r.e0 < E1 + 3 && r.n1 > N0 - 3 && r.n0 < N1 + 3), bldDist = (e, n) => { let d = 9; for (const r of blds) d = Math.min(d, Math.hypot(Math.max(r.e0 - e, 0, e - r.e1), Math.max(r.n0 - n, 0, n - r.n1))); return d; };
     const v = (i, j) => { const key = i * 10007 + j; if (vid.has(key)) return vid.get(key); const e = E0 + i * C, n = N0 + j * C, [x, y, z] = T.at(e, n, HW); pos.push(x, y, z); sh.push(shore(e, n)); bl.push(bldDist(e, n)); vid.set(key, pos.length / 3 - 1); return pos.length / 3 - 1; };
     let cells = 0;
-    for (let i = 0; i < ke; i++) for (let j = 0; j < kn; j++) { const a = E0 + i * C, b = a + C, c = N0 + j * C, d = c + C;
+    for (let i = 0; i < ke; i++) { column(E0 + i * C, E0 + (i + 1) * C); for (let j = 0; j < kn; j++) { const a = E0 + i * C, b = a + C, c = N0 + j * C, d = c + C;
       if (![[(a + b) / 2, (c + d) / 2], [a + 0.02, c + 0.02], [b - 0.02, c + 0.02], [a + 0.02, d - 0.02], [b - 0.02, d - 0.02]].some(([e, n]) => water(e, n))) continue;
-      const p00 = v(i, j), p10 = v(i + 1, j), p11 = v(i + 1, j + 1), p01 = v(i, j + 1); idx.push(p00, p10, p11, p00, p11, p01); cells++; }
+      const p00 = v(i, j), p10 = v(i + 1, j), p11 = v(i + 1, j + 1), p01 = v(i, j + 1); idx.push(p00, p10, p11, p00, p11, p01); cells++; } } col = occ;
     const geo = new G.BufferGeometry(); geo.setAttribute('position', new G.Float32Attribute(new Float32Array(pos), 3));
     const nor = new Float32Array(pos.length); for (let i = 1; i < nor.length; i += 3) nor[i] = 1; geo.setAttribute('normal', new G.Float32Attribute(nor, 3));
     geo.setAttribute('aShore', new G.Float32Attribute(new Float32Array(sh), 1)); geo.setAttribute('aBld', new G.Float32Attribute(new Float32Array(bl), 1)); geo.setIndex(idx); geo.computeBoundingSphere?.();
