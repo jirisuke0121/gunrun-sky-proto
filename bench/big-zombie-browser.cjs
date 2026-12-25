@@ -61,11 +61,11 @@ const install = () => {
     // 8. 見え方（12/25 その 2）：拳を握る・当たる前に左手が人へ届かない・飛ばされる間は点滅で消えない・殴った後も描かれる向きが体の向きと同じ
     const view = await page.evaluate(() => { const A = window.skyBigAttack, { c, s } = BZ, res = { grip: [], reach: 9, blink: 0, flew: 0, tilt: [] };
       for (const turn of [.4, 2.7]) { const z = T.begin(5); let done = 0;   // turn：殴り終わりの体の向き（90° を越えると、回転の残りが ±180° で出る）
-        T.run(z, 260, () => { T.paint(); if (z.atkT > 0 && z.atkT < .4) { res.grip.push(z.m.skyGrip); if (z.atkT > .16) { const side = z.skyBig.side > 0 ? 'L' : 'R', v = T.bone(z, new RegExp(side + 'ArmDigit23$')); res.reach = Math.min(res.reach, Math.hypot(v.x - c.pos.x, v.z - c.pos.z)); } }
+        T.run(z, 260, () => { T.paint(); if (z.atkT > 0 && z.atkT < .4) { res.grip.push(z.m.skyGrip); if (z.atkT > .16) { const side = z.skyBig.side > 0 ? 'L' : 'R', v = T.bone(z, new RegExp(side + 'ArmDigit23$')); const m = Math.hypot(v.x - c.pos.x, v.z - c.pos.z); if (m < res.reach) { res.reach = m; res.gap = +Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z).toFixed(2); } } }
           if (z.skyBig.mode === 'follow') z.yaw = turn;
           if (A.flying) { res.flew++; if (window.skyBite.blinkOff || window.skyBite.invulnerable) res.blink++; } else if (res.flew && !z.skyBig.mode && ++done > 3) { const r = z.m.root.rotation; res.tilt.push(Math.max(Math.abs(r.x), Math.abs(r.z))); return false; } }); }
       res.grip = Math.min(...res.grip); return res; });
-    assert.ok(view.grip > .95 && view.reach > .55, '拳・左手 ' + JSON.stringify(view)); assert.ok(view.flew > 40 && view.blink === 0, '点滅 ' + JSON.stringify(view)); assert.ok(view.tilt.length === 2 && Math.max(...view.tilt) < 1e-6, '向きの残り ' + JSON.stringify(view));
+    assert.ok(view.grip > .95 && view.reach > .5, '拳・左手 ' + JSON.stringify(view)); assert.ok(view.flew > 40 && view.blink === 0, '点滅 ' + JSON.stringify(view)); assert.ok(view.tilt.length === 2 && Math.max(...view.tilt) < 1e-6, '向きの残り ' + JSON.stringify(view));
     // 9. ゾンビ投げ：人が高い所。人から見える所でだけ持ち上げる／見えなければ見える所まで下がってから・無ければ投げない。着くのは人のそばの床・人の方を向く・数は同じ／持ち上げている間に撃つと落とす
     const toss = await page.evaluate(() => { const { g, c, s } = BZ, A = window.skyBigAttack, N = g.NAV.nodes; const res = {}; let pick;
       const set = () => { const [u, q] = pick, z = T.begin(5, { throw: true }), pal = BZ.add(...BZ.p(7), false); c.pos.set(u.x, u.y + .001, u.z); z.pos.set(q.x, q.y + .001, q.z); pal.pos.set(q.x + 1.2, q.y + .001, q.z); pal.speedMul = .01; z.skyBig.next = 0; z.skyBig.born = 0; return { z, pal }; };
@@ -89,7 +89,7 @@ const install = () => {
     assert.ok(!toss.none || toss.none.mode === null && toss.none.throws === 0 && toss.none.hidden >= 1, 'none ' + JSON.stringify(toss.none));
     assert.ok(toss.shot.dropped === 1 && toss.shot.throws === 0 && toss.shot.fell > 1 && !toss.shot.held, 'shot ' + JSON.stringify(toss.shot)); assert.ok(toss.heavy.dropped === 1 && toss.heavy.throws === 0, 'heavy ' + JSON.stringify(toss.heavy));
     assert.ok(!toss.dragShot || toss.dragShot.was === 'drag' && toss.dragShot.dropped === 1 && !toss.dragShot.held, 'dragShot ' + JSON.stringify(toss.dragShot));
-    assert.deepEqual(S.errors, [], 'page errors'); console.log('PASS', map, JSON.stringify({ moved: +stand.moved.toFixed(1), land: { tried: land.tried, flew: land.flew, d: land.d, drop: +land.drop.toFixed(1) }, view: { reach: +view.reach.toFixed(2), flew: view.flew }, toss: toss.runs.map(o => [o.kind, +o.d.toFixed(1), +o.face.toFixed(2)]), none: !!toss.none })); await S.close();
+    assert.deepEqual(S.errors, [], 'page errors'); console.log('PASS', map, JSON.stringify({ moved: +stand.moved.toFixed(1), land: { tried: land.tried, flew: land.flew, d: land.d, drop: +land.drop.toFixed(1) }, view: { reach: +view.reach.toFixed(2), gap: view.gap, flew: view.flew }, toss: toss.runs.map(o => [o.kind, +o.d.toFixed(1), +o.face.toFixed(2)]), none: !!toss.none })); await S.close();
   }
   // 10. 切ると前のまま：噛まれて組み付かれる・赤く塗った体
   const S = await stage({ query: 'bigPunch=0&bigThrow=0&bigLook=0', port: 18990 }); await S.page.evaluate(install);

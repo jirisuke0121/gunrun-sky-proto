@@ -107,7 +107,7 @@
   const Q = o => Object.freeze({ ...P0, ...o });
   // 右腕で打つ形（左は鏡）。
   const POSE = Object.freeze({
-    draw: Q({ phi: .16, b: .84, a: -.14, twist: -1.05, fLx: .34, fRx: -.36, kL: .9, kR: .7, hRx: -.46, hRy: .1, hRs: .46, hLx: .26, hLy: -.2, hLs: -.16, head: .1, eb: .8 }),   // 左の拳は胸の前（12/25 その 2：前へ伸ばすと、当たる前に人の顔へ届いて見えた）
+    draw: Q({ phi: .16, b: .84, a: -.14, twist: -1.05, fLx: .34, fRx: -.36, kL: .9, kR: .7, hRx: -.46, hRy: .1, hRs: .46, hLx: .18, hLy: -.18, hLs: -.14, head: .1, eb: .8 }),   // 左の拳は胸の前（12/25 その 2：前へ伸ばすと、当たる前に人の顔へ届いて見えた）
     hit: Q({ phi: .42, b: .84, a: .2, twist: .55, fLx: .46, fRx: -.4, kL: .9, kR: .5, hRx: .86, hRy: -.16, hRs: .02, hLx: -.3, hLy: -.24, hLs: .42, head: .2, eb: .8 }),
     past: Q({ phi: .62, b: .78, a: .24, twist: 1.3, fLx: .46, fRx: -.4, kL: 1, kR: .5, hRx: .4, hRy: -.3, hRs: -.8, hLx: -.42, hLy: -.12, hLs: .5, head: .3, eb: .8 }),
     swept: Q({ phi: .3, b: .88, a: .1, twist: 1.2, fLx: .4, fRx: -.36, kL: .9, kR: .5, hRx: .42, hRy: -.26, hRs: -.8, hLx: -.42, hLy: -.1, hLs: .5, head: .1, eb: .8 }),   // 振り切って、触れられるまで
