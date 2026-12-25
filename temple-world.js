@@ -375,6 +375,8 @@
     }
     box('bell-base', 59, 66, 23, 30, DEEP, R, 'stone', 'slab', { part: '鐘楼' });
     for (const [i, e, n] of [[1, 59, 23], [2, 59, 29.5], [3, 65.5, 23], [4, 65.5, 29.5]]) box(`bell-post-${i}`, e, e + 0.5, n, n + 0.5, R, 8.0, 'post', 'mono');
+    // 12/25：鐘楼の東の縁と回廊の屋根の間の溝（幅 0.7 m・深さ 0.3 m）を同じ高さで埋める。人はまたげるのに、追手の経路の点が置けずに途切れ、すぐ隣へ来るのに 30 秒の遠回りをしていた。?tv=bellgroove で前。
+    if (!TV.has('bellgroove')) box('bell-sill', 66, 66.7, 23, 28.4, 4.2, R, 'stone', 'slab', { part: '鐘楼' });
     box('bell-roof', 58.4, 66.6, 22.4, 30.6, 8.0, 8.4, 'roof', 'mono', { part: '鐘楼の屋根' });
     // 12/05：鐘楼の屋根も寄棟の段に（高さ 2.0 m・前の四角錐と同じ頂点）。?tv=bellpyramid で前（平らな当たり＋四角錐の見た目）。
     if (HIP && !TV.has('bellpyramid')) hip('bell-hip', 'bell-roof', 58.4, 66.6, 22.4, 30.6, 8.4, 2.0, '鐘楼の屋根', { rw: 0.35 });

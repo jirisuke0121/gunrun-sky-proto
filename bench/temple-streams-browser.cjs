@@ -27,8 +27,15 @@ const RUN = ([list, stones]) => { const g = __game, I = __skyInternals, c = g.P,
       quiet(); for (const q of g.NAV.E) if (q.jamT) q.jamT = 0; put(...A, 0, [1, 0], 0); let sd = 7; Math.random = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; }; const [bx, , bz] = at(...B, 0), z = new g.Zombie(bx, .01, bz); z.spawnT = 0; z.flank = z.dropper = false; z.kind = 'walker'; z.hp = 1e6; g.zombies.push(z); let t = null, low = 9; const P0 = c.pos.clone();
       for (let k = 0; k < 60 * 12; k++) { quiet(z); c.pos.copy(P0); c.vel.set(0, 0, 0); c.invuln = 1e9; step(); low = Math.min(low, z.pos.y); if (Math.hypot(z.pos.x - P0.x, z.pos.z - P0.z) < 1.6 && Math.abs(z.pos.y - P0.y) < 1) { t = k / 60; break; } } chase.push({ id, sign, t: t && +t.toFixed(1), low: +low.toFixed(1) }); } }
   return { out, stone, climb, drops, chase }; };
+// 分身：地面の経路の点のうち「足場がない」と断られる割合（流れで床の箱が細かく分かれ、継ぎ目の上で断られて 5 → 15% になっていた）。鐘楼：回廊の屋根の追手が、すぐ隣の鐘楼へ歩いて来るまでの秒（溝で経路が切れ、30 秒の遠回りをしていた）。
+const MORE = () => { const g = __game, c = g.P, nodes = g.NAV.nodes.filter(n => n.y < .5), keep = c.pos.clone(); let no = 0;
+  skyDecoy.reset(); for (const n of nodes) { c.state = 'normal'; c.onGround = true; c.pos.set(n.x, n.y + .01, n.z); if (!skyDecoy.canActivate()) no++; } c.pos.copy(keep);
+  const z = g.zombies.find(q => !q.dead); for (const q of g.zombies) if (q !== z) q.pos.set(900, 0, 900); __skyInternals.U.gunOn = false;
+  const bell = [[-19.8, 7.2], [-21.8, 2.8], [-18, 6]].map(([x, y]) => { g.placeAt({ x: -23, y: 4.62, z: 6, yaw: 0 }); z.pos.set(x, 4.95, y); z.vel.set(0, 0, 0); z.spawnT = z.stun = z.navT = 0; z.edge = -1; z.act = z.rise = z.fall = null;
+    for (let i = 0; i < 60 * 40; i++) { c.invuln = 9; z.hp = 9; c.pos.set(-23, 4.61, 6); g.advance(1 / 60); if (z.pos.distanceTo(c.pos) < 1.4) return +(i / 60).toFixed(1); } return 99; });
+  return { no: +(no / nodes.length).toFixed(3), bell }; };
 (async () => { const s = await steady({ page: 'temple.html', difficulty: 'normal', port: +process.env.PORT || 18937, query: '&campRush=0&returnRush=0&loopRush=0&autoDodge=0&fallSave=0' + (process.env.Q || '') }); let r;
-  try { await s.fresh(); const D = await s.page.evaluate(() => { const f = SKY_TEMPLE.MAP.footprint.find(q => q.what === '遣水'); return [f.streams, f.stones]; }); r = await s.page.evaluate(RUN, D); } finally { await s.close(); }
+  try { await s.fresh(); const D = await s.page.evaluate(() => { const f = SKY_TEMPLE.MAP.footprint.find(q => q.what === '遣水'); return [f.streams, f.stones]; }); r = await s.page.evaluate(RUN, D); await s.fresh(); r.more = await s.page.evaluate(MORE); } finally { await s.close(); }
   let ok = true; const check = (v, text) => { console.log(v ? 'ok  ' : 'NG  ', text); ok &&= !!v; };
   const done = r.out.filter(o => !o.skip), dry = q => q.low > -.5 && q.y > -.1; if (process.env.SHOW) { for (const o of r.out) console.log(JSON.stringify(o)); console.log(JSON.stringify(r.stone)); }
   const bad = done.filter(o => !dry(o.run)), badT = done.filter(o => !dry(o.trick)), no = done.filter(o => !o.trick.kinds.length);
@@ -38,4 +45,5 @@ const RUN = ([list, stones]) => { const g = __game, I = __skyInternals, c = g.P,
   check(r.climb.every(q => q.sec < 4), '底から岸へ上がる ' + r.climb.map(q => q.id + ' ' + q.sec).join(' / '));
   check(r.drops.every(q => q.r.kinds[0] === 'flip' && Math.abs(q.r.y) < .1), '高い所から前宙で降りる ' + r.drops.map(q => `${q.name}：${q.r.kinds.join('+') || 'なし'} 着地 ${q.r.y}`).join(' / '));
   const slow = r.chase.filter(q => q.t === null || q.t > 8); check(!slow.length, `追手が渡って来る ${r.chase.length - slow.length}/${r.chase.length}・中央 ${r.chase.map(q => q.t ?? 99).sort((a, b) => a - b)[r.chase.length >> 1]} 秒・底へ降りた ${r.chase.filter(q => q.low < -1).length}` + (slow.length ? ' ' + JSON.stringify(slow) : ''));
+  check(r.more.no < .07, `地面で分身が断られる割合 ${r.more.no}`); check(r.more.bell.every(t => t < 10), `回廊の屋根から鐘楼へ追手が来るまで ${r.more.bell.join(' / ')} 秒`);
   check(!s.errors.length, 'エラーなし ' + s.errors.slice(0, 3)); console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1); })().catch(e => { console.error(e); process.exit(1); });

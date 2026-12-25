@@ -72,10 +72,12 @@ export function createDecoy(game, runtime) {
   }
   const avatar = color => window.skyHumanView?.createDecoyAvatar(color) || fallbackAvatar(color);
 
+  // 12/25：床は何枚もの箱でできている。1 枚の箱に四隅が収まることを求めていたので、箱の継ぎ目の上では「足場がありません」と断り、分身の歩きも継ぎ目で止まっていた。四隅それぞれが、どれかの床に載っていればよい。
+  const CORNERS = [[-.25, -.25], [.25, -.25], [-.25, .25], [.25, .25]];
   function supported(p) {
-    return game.oe(p.x, p.y + .025, p.z, .3, 1.8) && runtime.near(p.x - .3, p.z - .3, p.x + .3, p.z + .3).some(b =>
-      b.solid && !b.off && b.type !== 'mono' && Math.abs(b.maxY - p.y) < .18 &&
-      p.x - .25 >= b.minX && p.x + .25 <= b.maxX && p.z - .25 >= b.minZ && p.z + .25 <= b.maxZ);
+    if (!game.oe(p.x, p.y + .025, p.z, .3, 1.8)) return false;
+    const floors = runtime.near(p.x - .3, p.z - .3, p.x + .3, p.z + .3).filter(b => b.solid && !b.off && b.type !== 'mono' && Math.abs(b.maxY - p.y) < .18);
+    return CORNERS.every(([dx, dz]) => floors.some(b => p.x + dx >= b.minX && p.x + dx <= b.maxX && p.z + dz >= b.minZ && p.z + dz <= b.maxZ));
   }
   function landing() {
     let p = c.pos.clone();
