@@ -161,24 +161,23 @@
         // 左下：オレンジ → 赤 の順と、いまの位置
         const u = cl((t - 1.15) / 1.05), x = 12, y = H - 32; roundRect(x, y, 122, 22, 11); g.fillStyle = 'rgba(10,15,22,.85)'; g.fill(); roundRect(x + 10, y + 8, 68, 6, 3); g.fillStyle = AMBER; g.fill(); roundRect(x + 80, y + 8, 32, 6, 3); g.fillStyle = RED; g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 10 + 86 * u, y + 11, 5, 0, TAU); g.fill();
       } },
-    // 素手の一撃（12/25、strike.js）：銃が無い間は射撃のボタンが蹴り。後ろの追手にも当たり、飛んだ体が後ろの列も倒す。決め技とかわしで回数がたまる
-    strike: { name: '素手の一撃', dur: 5.6, boxes: [[-18, -2.4, 24.6, 4.8, 0], [9, -2.4, 9, 4.8, 0]], pts: [[-7, -2.4, 0], [13.6, -2.4, 0], [13.6, 2.4, 0], [4, 0, 3.6], [-7, 2.4, 0]],
-      path: [S(0, 1.2, go([-4.5, .2, 0], [1.2, .2, 0]), RUN), S(1.2, 1.45, () => [1.2, .2, 0], (t, u) => tween('land', 'kick', u), { dir: -1 }), S(1.45, 1.95, () => [1.2, .2, .15], 'kick', { dir: -1 }), S(1.95, 2.2, () => [1.2, .2, 0], (t, u) => tween('land', 'stand', u)), S(2.2, 3.2, go([1.2, .2, 0], [6.2, .2, 0]), RUN),
-        S(3.2, 4.1, hop([6.2, .2, 0], [10.2, .2, 0], 1.5), (t, u) => POSE[u > .14 && u < .84 ? 'tuck' : 'land'], { spin: u => 360 * ease(cl((u - .1) / .78)) }), S(4.1, 5.6, go([10.2, .2, 0], [15.4, .2, 0]), RUN)],
-      hold: [[1.43, t => press([1.2, .2, 2.1], 'shoot', touch() ? '蹴り' : '左クリック', t, '#7ee8ef')]],
-      steps: [[0, '銃が無いときは、射撃ボタンが蹴りになる'], [1.2, '後ろの追手にも当たり、後ろの列も倒れる'], [3.2, '決め技やかわしで、蹴れる回数がたまる']],
+    // 回し蹴り（12/26、strike.js）：決め技・乗り越えでたまると手足が光り、光っている間にかわしを合わせると、まわりの追手をまとめて蹴り飛ばす
+    strike: { name: '回し蹴り', dur: 5.8, boxes: [[-14, -2.6, 15.4, 5.2, 0], [4.2, -2.6, 18, 5.2, 0]], pts: [[-3, -2.6, 0], [14, -2.6, 0], [14, 2.6, 0], [6, 0, 3.8], [-3, 2.6, 0]],
+      path: [S(0, .8, go([-3.4, .2, 0], [.9, .2, 0]), RUN), S(.8, 1.7, hop([.9, .2, 0], [5, .2, 0], 1.6), (t, u) => POSE[u > .14 && u < .84 ? 'tuck' : 'land'], { spin: u => 360 * ease(cl((u - .1) / .78)) }), S(1.7, 2.2, go([5, .2, 0], [8, .2, 0]), RUN),
+        S(2.2, 3.05, () => [8, .2, 0], (t, u) => tween('stand', 'land', .25 + .1 * Math.sin(t * 5))), S(3.05, 3.25, () => [8, .2, .15], (t, u) => tween('land', 'kick', u)), S(3.25, 3.9, () => [8, .2, .25], 'kick'), S(3.9, 4.1, () => [8, .2, 0], (t, u) => tween('land', 'stand', u)), S(4.1, 5.8, go([8, .2, 0], [16.4, .2, 0]), RUN)],
+      hold: [[3.03, t => press([8, .2, 2.5], 'jump', 'ジャンプ', t, AMBER)]],
+      steps: [[0, '決め技や乗り越えでたまると、手足が光る'], [2.2, '光っている間に、かわしを合わせる'], [3.2, 'まわりの追手をまとめて蹴り飛ばす']],
       draw: t => {
-        const fly = (from, to, u, h) => { const p = mix(from, to, ease(u)); p[2] = h * Math.sin(Math.PI * u); return p; };
-        const a = cl((t - 1.55) / .6), b = cl((t - 1.9) / .6), x1 = lerp(-8.6, -.2, cl(t / 1.5)), x2 = lerp(-10.8, -3.4, cl(t / 1.9));
-        if (t < 1.55) zrun([x1, .2, 0], t); else zombie(fly([-.2, .2, 0], [-3.8, .2, 0], a, 1.6), POSE.fall, { spin: -74 * Math.min(1, a * 1.4), lie: a });
-        if (t < 1.9) zrun([x2, .5, 0], t); else zombie(fly([-3.4, .5, 0], [-5.8, .9, 0], b, .9), POSE.fall, { spin: -74 * Math.min(1, b * 1.4), lie: b });
-        if (t > 2.4) chase([[-10, -1.1, 0, 0]], t, 6, 4.4);
+        const u = ease(cl((t - .9) / 2.1)), k = cl((t - 3.28) / .8);
+        for (const [from, near, to] of [[[17, .4], [9.7, .3], [13.4, 1.2]], [[16, 2.1], [8.9, 1.7], [11.2, 4.4]], [[15, -2], [7.2, -1.5], [5.2, -4.4]]]) {
+          const x = lerp(from[0], near[0], u), y = lerp(from[1], near[1], u); if (!k) { zrun([x, y, 0], t < 3 ? t : 0); continue; }
+          zombie([lerp(near[0], to[0], ease(k)), lerp(near[1], to[1], ease(k)), 1.7 * Math.sin(Math.PI * k)], POSE.fall, { spin: -74 * Math.min(1, k * 1.4), lie: k });
+        }
       },
       over: t => {
-        wave([1.2, .2, .9], (t - 1.45) / .5, 3.2, '#7ee8ef'); burst([-.1, .2, 1.1], (t - 1.55) / .35, '#7ee8ef');
-        // 左下：残りの回数（ボタンの点と同じ）。蹴ると 1 つ減り、決め技で 1 つ戻る
-        const n = t < 1.55 ? 2 : t < 4.1 ? 1 : 2; roundRect(10, H - 30, 70, 22, 11); g.fillStyle = 'rgba(10,15,22,.85)'; g.fill();
-        for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(27 + i * 18, H - 19, 5.5, 0, TAU); g.fillStyle = i < n ? '#9ffbff' : 'rgba(255,255,255,.18)'; g.fill(); }
+        if (t > 1.6 && t < 3.3) { const p = at(SC.strike, t).p, pulse = .75 + .25 * Math.sin(t * 9); for (const [dx, dz, r] of [[-.5, 1.05, .5], [.5, 1.05, .5], [-.35, .12, .38], [.35, .12, .38]]) { const q = P([p[0] + dx, p[1], p[2] + dz]), R = V.s * r, f = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], R); f.addColorStop(0, 'rgba(230,255,255,.95)'); f.addColorStop(.35, 'rgba(126,232,239,.7)'); f.addColorStop(1, 'rgba(126,232,239,0)'); g.globalAlpha = pulse; g.fillStyle = f; g.beginPath(); g.arc(q[0], q[1], R, 0, TAU); g.fill(); } g.globalAlpha = 1; }
+        if (t > 2.45 && t < 3.15) sense([8, .2, 2.05], false);
+        wave([8, .2, .9], (t - 3.27) / .55, 4.2, '#7ee8ef'); wave([8, .2, .05], (t - 3.33) / .6, 4.2, '#7ee8ef'); burst([8.9, .3, 1.1], (t - 3.27) / .35, '#7ee8ef');
       } },
     // 乗り越えの技（12/24、flow-vault.js）。技が有効なときだけ一覧に出す（下の ORDER）
     leap: { name: '止まらず越える', dur: 5.2, boxes: [[-18, -2, 38, 4.6, 0], [5.6, -2, 14, 4.6, 1.9, 0, 'plain'], [-.5, -1.4, .9, 3.4, 1.1, 0, 'wood']], pts: [[-4.4, -2, -.3], [11.6, -2, .4], [11.6, 2.4, 1.9], [7, 1, 4.4], [-4.4, 2.4, 0]],

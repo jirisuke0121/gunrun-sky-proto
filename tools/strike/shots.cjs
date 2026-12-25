@@ -3,7 +3,7 @@
 const { open } = require('../temple/harness.cjs'), fs = require('node:fs'), path = require('node:path');
 const [out, view = 'side', json = '{}', file = 'index.html'] = process.argv.slice(2), STEP = +process.env.STEP || 2, FROM = +(process.env.FROM ?? -4), TO = +(process.env.TO ?? 40);
 (async () => {
-  const touch = process.env.TOUCH !== '0', { page, errors, close } = await open({ page: file, port: +process.env.PORT || 8872, difficulty: 'normal', touch, viewport: view === 'side' ? { width: 800, height: 450 } : { width: 844, height: 390 }, query: '&strike=1&paraglider=0&campRush=0&returnRush=0&loopRush=0&manualFire=1&probe=0' + (process.env.QUERY || '') });
+  const touch = process.env.TOUCH !== '0', { page, errors, close } = await open({ page: file, port: +process.env.PORT || 8872, difficulty: 'normal', touch, viewport: view === 'side' ? { width: 800, height: 450 } : { width: 844, height: 390 }, query: '&paraglider=0&campRush=0&returnRush=0&loopRush=0&manualFire=1&probe=0' + (process.env.QUERY || '') });
   await page.addScriptTag({ path: path.join(__dirname, 'stage.js') });
   await page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });

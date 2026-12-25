@@ -1,6 +1,6 @@
 // 素手の一撃を、走る模型で測る（docs/STRIKE_2026-12-25.md 5 章）。旧市街と寺を同じ走り方で走らせ、技の回数・たまった数・飛ばした数・落とした数・噛まれた数・生き残った秒を出す。
 //   node tools/strike/bots.cjs --map=town|temple --level=normal --mode=none|knife|strike --seeds=24 [--from=0] [--port=23131] [--out=runs.jsonl] [--set=trick:.6,parry:.4]
-// mode：none＝押さない／knife＝今の版（?strike なし。前に届いたらナイフを押す）／strike＝?strike=1（前 3 m に届いたら押す。残りが無ければナイフ）
+// mode：none＝射撃を押さない／knife＝一撃なし（?strike=0。前に届いたらナイフ）／strike＝今の版（たまっていれば、合わせたかわしが回し蹴り。ナイフも押す）
 // 時間は仮想時計（tools/loop-bot/virtual-clock.js）。同じ番号なら同じ結果。人と同じ画面（手動の射撃）。銃は拾っても使わない（素手のまま遊ぶ人）。
 // --set=stand:1,parry:.8 で「止まったまま」（居座り）。
 // 走者は人ではない：逃げ切り率の絶対値は実プレイと比べず、同じ番号どうしの差と、マップの差だけを見る。
@@ -31,9 +31,7 @@ const run = ({ B, seed, mode, seconds }) => {
     for (let k = best; k >= 0 && par.has(k); k = par.get(k).from) road.unshift(par.get(k));
   };
   const knifeReach = () => { const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw); return live().some(z => { const dx = z.pos.x - c.pos.x, dz = z.pos.z - c.pos.z, d = Math.hypot(dx, dz); return d < 2.4 && Math.abs(z.pos.y - c.pos.y) < 1.4 && (d < .4 || (dx * fx + dz * fz) / d > .64); }); };
-  // 空振りの理由（--why=1）：当たるはずの瞬間に、直前 0.6 秒に届いていた追手がどこにいたか（距離・前から何度・高さの差）
-  const why = [], recent = new Map(); let whiffs = 0, emptyFrames = 0;
-  const whyNow = () => { const w = window.skyFollowCamera?.wish, v = Math.hypot(c.vel.x, c.vel.z), f = w || (v > 1.5 ? { x: c.vel.x / v, z: c.vel.z / v } : { x: -Math.sin(c.yaw), z: -Math.cos(c.yaw) }); let best = null; for (const [z, at] of recent) { if (t - at > .6) continue; const dx = z.pos.x - c.pos.x, dz = z.pos.z - c.pos.z, d = Math.hypot(dx, dz), a = Math.acos(Math.max(-1, Math.min(1, (dx * f.x + dz * f.z) / (d || 1)))) * 180 / Math.PI; if (!best || d < best[0]) best = [+d.toFixed(2), Math.round(a), +(z.pos.y - c.pos.y).toFixed(1), z.dead ? 'dead' : z.act ? 'act' : '', +(t - at).toFixed(2)]; } return best || ['none']; };
+  let emptyFrames = 0;
   const frnd = rng(9001 + seed * 31337); let fed = 0; const lives = c.life, hits = []; let life = c.life, fell = g.stats.falls || 0, falls = 0, t = 0, used = [];
   const press = () => { key('Space', 'keydown'); upAt = t + .06; lastJump = t; }; g.keys.KeyW = true; key('KeyW', 'keydown'); let px = c.pos.x, pz = c.pos.z;
   for (let i = 0; i < 60 * seconds; i++, t += dt) {
@@ -55,23 +53,23 @@ const run = ({ B, seed, mode, seconds }) => {
     const P = window.skyParry; if (P?.on && P.cueSeq !== lastSeq) { lastSeq = P.cueSeq; if (P.cue && reactAt < 0 && rnd() < B.parry) reactAt = t + Math.max(.18, .3 + .06 * gauss()); }
     if (reactAt >= 0 && t >= reactAt) { reactAt = -1; press(); }
     // 前に届く相手がいる：見てから see 秒で、hit の割合で押す
-    const inR = mode === 'strike' ? (S.charges > 0 ? S.inRange : knifeReach()) : mode === 'knife' ? knifeReach() : false;
+    const inR = mode !== 'none' && knifeReach();
     if (inR && !inside && fireAt < 0 && rnd() < B.hit) fireAt = t + Math.max(.1, B.see + .05 * gauss()); inside = inR;
     if (fireAt >= 0 && t >= fireAt) { fireAt = -1; fire(); }
     if (B.feed && frnd() < B.feed * dt / 60) { g.stats.gapTricks = (g.stats.gapTricks || 0) + 1; fed++; }
     if (i % 3) g.advance(dt); else g.frameOnce(dt); K.step(1000 / 60); frames++; const step = Math.hypot(c.pos.x - px, c.pos.z - pz); if (step < 1) metres += step; px = c.pos.x; pz = c.pos.z;
     if (near < 3) nearFrames++; if (inR) frontFrames++;
-    if (S) { if (!(S.charges > 0)) emptyFrames++; if (S.charges > 0 && S.inRange) for (const q of S.targets()) recent.set(q.z, t); if (S.counts.whiff > whiffs) { whiffs = S.counts.whiff; why.push(whyNow()); } }
+    if (S) { if (!(S.charges > 0)) emptyFrames++; }
     if ((g.stats.falls || 0) > fell) { falls++; fell = g.stats.falls; } else if (c.life < life) hits.push(+g.GAME.t.toFixed(1)); life = c.life;
   }
   key('Space', 'keyup'); key('KeyW', 'keyup'); g.keys.KeyW = false; const T = +g.GAME.t.toFixed(1), s = g.stats, q = window.skyParry?.stats || {};
   return { seed, t: Math.min(120, T), clear: T >= 119.5 && c.life > 0, lives, bites: hits.length, falls, fed, gap: (s.gapTricks || 0) - fed, leap: s.leaps || 0, parry: (q.parries || 0) + (q.airKicks || 0), kills: s.kills || 0, drops: s.drops || 0, knife: s.knifeHits || 0, metres: Math.round(metres),
-    near3: +(nearFrames / frames).toFixed(3), front: +(frontFrames / frames).toFixed(3), ...(S ? { rule: [S.rule.start, S.rule.max, S.rule.need], empty: +(emptyFrames / frames).toFixed(3), why, after: S.counts.log.filter(r => r.length >= 8).map(r => r.slice(5, 8)), strike: { ...S.counts, log: S.counts.log.length } } : null) };
+    near3: +(nearFrames / frames).toFixed(3), front: +(frontFrames / frames).toFixed(3), ...(S ? { rule: [S.rule.start, S.rule.max, S.rule.need], empty: +(emptyFrames / frames).toFixed(3), after: S.counts.log.filter(r => r.length >= 8).map(r => r.slice(5, 8)), strike: { ...S.counts, log: S.counts.log.length } } : null) };
 };
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN, med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 function summary(rows) {
   const min = rows.reduce((s, r) => s + r.t, 0) / 60, per = f => +(rows.reduce((s, r) => s + f(r), 0) / min).toFixed(2), sum = f => rows.reduce((s, r) => s + f(r), 0), o = { n: rows.length, 分: +min.toFixed(1), 秒中央: med(rows.map(r => r.t)), 秒平均: +mean(rows.map(r => r.t)).toFixed(1), 逃切: rows.filter(r => r.clear).length, '噛/分': per(r => r.bites), '落/分': per(r => r.falls), '技/分': per(r => r.gap + r.leap + r.parry), 決め: per(r => r.gap), 乗越: per(r => r.leap), かわし: per(r => r.parry), '倒/分': per(r => r.kills) };
-  if (rows[0]?.strike) Object.assign(o, { '使/分': per(r => r.strike.used), '貯/分': per(r => r.strike.gained), 無駄技: sum(r => r.strike.wasted), 使: sum(r => r.strike.used), 当: sum(r => r.strike.hits), 二体: sum(r => r.strike.two), 縁: sum(r => r.strike.lips), 倒: sum(r => r.strike.kills), 落: sum(r => r.strike.drops), 空振: sum(r => r.strike.whiff), '残0の割合': +mean(rows.map(r => r.empty ?? NaN)).toFixed(2), '前に届く割合': +mean(rows.map(r => r.front)).toFixed(3), 蹴れる: +(rows.reduce((s, r) => s + (1 - (r.empty ?? 1)) * r.t, 0) / rows.reduce((s, r) => s + r.t, 0)).toFixed(2), 決まり: (rows[0].rule || []).join('-') }), (A => A.length && Object.assign(o, { 押: sum(r => r.strike.pressed), 当率: +(sum(r => r.strike.used) / Math.max(1, sum(r => r.strike.used + r.strike.whiff))).toFixed(2), 巻込: sum(r => r.strike.bowled || 0), 余裕中央: med(A.map(a => a[0])), '1.5秒内に噛': +(A.filter(a => a[1] < 1.5).length / A.length).toFixed(2), '3秒内に噛': +(A.filter(a => a[1] < 3).length / A.length).toFixed(2) }))(rows.flatMap(r => r.after || []));
+  if (rows[0]?.strike) Object.assign(o, { '使/分': per(r => r.strike.used), '貯/分': per(r => r.strike.gained), 赤: sum(r => r.strike.red), 橙: sum(r => r.strike.orange), 使: sum(r => r.strike.used), 当: sum(r => r.strike.hits), 縁: sum(r => r.strike.lips), 倒: sum(r => r.strike.kills), 落: sum(r => r.strike.drops), '残0の割合': +mean(rows.map(r => r.empty ?? NaN)).toFixed(2), '前に届く割合': +mean(rows.map(r => r.front)).toFixed(3), 蹴れる: +(rows.reduce((s, r) => s + (1 - (r.empty ?? 1)) * r.t, 0) / rows.reduce((s, r) => s + r.t, 0)).toFixed(2), 決まり: (rows[0].rule || []).join('-') }), (A => A.length && Object.assign(o, { 巻込: sum(r => r.strike.bowled || 0), 余裕中央: med(A.map(a => a[0])), '1.5秒内に噛': +(A.filter(a => a[1] < 1.5).length / A.length).toFixed(2), '3秒内に噛': +(A.filter(a => a[1] < 3).length / A.length).toFixed(2) }))(rows.flatMap(r => r.after || []));
   const fedSum = sum(r => r.fed || 0); if (fedSum) o['足した技/分'] = +(fedSum / min).toFixed(2);
   return o;
 }
@@ -88,7 +86,7 @@ if (require.main === module) (async () => {
       await context.addInitScript({ path: root + '/tools/loop-bot/virtual-clock.js' }); await quiet(context);
       await context.route(u => LOOKS.test(u.pathname), r => { const name = new URL(r.request().url()).pathname; r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: fs.readFileSync(path.join(root, name), 'utf8').replace(/\bMath\.random\b/g, 'window.__vrand') }); });
       const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(240000);
-      await page.goto(server.url + `${file}?challengeDebug=1&paraglider=0&random_start=1&skills=0&manualFire=1${mode === 'strike' ? '&strike=1' : ''}${extra}`);
+      await page.goto(server.url + `${file}?challengeDebug=1&paraglider=0&random_start=1&skills=0&climb=0&manualFire=1${mode === 'strike' ? '' : '&strike=0'}${extra}`);
       await page.waitForFunction(() => window.__game && window.skySwing && window.skyZombieClimb && window.skyParry && window.skyStartReadiness?.ready); await page.waitForLoadState('networkidle'); await page.waitForTimeout(500);
       await page.evaluate(d => { for (const el of document.querySelectorAll('details')) el.open = true; const s = document.getElementById('challengeDifficulty'); if (s) { s.value = d; s.dispatchEvent(new Event('change', { bubbles: true })); } if (skyChallenge.id !== d) document.querySelector(`[data-difficulty=${d}]`)?.click(); }, level);
       const id = await page.evaluate(() => { document.getElementById('bStart').click(); return skyChallenge.id; }); if (id !== level) throw Error('level is ' + id);

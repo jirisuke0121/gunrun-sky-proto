@@ -1,9 +1,7 @@
-// 素手の一撃の見た目（2026-12-25、docs/STRIKE_2026-12-25.md 3 章）。当たり・点・動きには触らない（決まりは strike.js）。
-//   手の光   … 残り 1＝右手・2＝両手・3＝両手が強く光る。走ると手の跡が細く残る（数字を出さずに、後ろから見て残りがわかる）。
-//   蹴りの筋 … 蹴り足の通った跡を三日月で残し、前 3 m まで弧が広がる（届く範囲がそのまま見える）。
+// 回し蹴りの見た目（2026-12-25・12/26、docs/STRIKE_2026-12-25.md 3・12 章）。当たり・点・動きには触らない（決まりは strike.js）。
+//   手足の光 … たまっている間、両手と両足が光る（後ろから見て「次のかわしが蹴りになる」とわかる）。走ると跡が細く残る。
+//   蹴りの筋 … 蹴り足の通った跡を三日月で残し、まわりへ輪が広がる（届く範囲がそのまま見える）。
 //   当たり   … 閃光・輪・飛び散る筋。飛ばされた追手は、少しの間、筋を引く。
-//   ボタン   … スマホの射撃ボタン（素手・弾切れの間）を蹴りの絵にし、残りを 3 つの点で。残りがあれば水色に光り、前に届く相手がいる間はさらに明るい。
-//              PC はボタンが無いので、残弾の箱の場所（素手の間は空いている）に同じ絵を出す。
 // 色は水色〜白（技の色。黄・橙＝目印、赤・オレンジ＝かわしの合図、緑＝大物、桃＝分身）。1 つの動くメッシュだけ＝描画 1 回。材質は足元の輪（gap-show.js）と同じ設定なので、シェーダーを新しく組まない。
 (() => {
   const S = window.skyStrike; if (!S) return;
@@ -21,7 +19,7 @@
   const motes = [], cracks = [], grounds = []; let flashAt = -9, flashEl = null, peak = 0;
   const MAX = 24000; let I = null, V = null, mesh = null, pos, col, count = 0, time = 0, pop = 0, shown = 0, lastT = 0;
   const R = { x: 1, y: 0, z: 0 }, U = { x: 0, y: 1, z: 0 };
-  const trails = { rh: [], lh: [], foot: [] }, waves = [], hits = [], streaks = [];
+  const trails = { rh: [], lh: [], rf: [], lf: [], foot: [] }, waves = [], hits = [], streaks = [];
   const rnd = (() => { let v = 7919; return () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296); })();   // 見た目だけの乱数（ゲームの乱数を引かない）
 
   function build() {
@@ -80,7 +78,7 @@
   }
   // 床を前へ走る亀裂（届く範囲 3 m まで）
   function crack(x, y, z, yaw) {
-    for (let i = 0; i < K.crack; i++) { let a = yaw + (K.crack > 1 ? i / (K.crack - 1) * 2 - 1 : 0) * 1.0 + (rnd() - .5) * .2, px = x + Math.sin(a) * .5, pz = z + Math.cos(a) * .5; const pts = [[px, pz]], len = S.STRIKE.reach - .5;
+    for (let i = 0; i < K.crack; i++) { let a = yaw + (K.crack > 1 ? i / (K.crack - 1) * 2 - 1 : 0) * 1.0 + (rnd() - .5) * .2, px = x + Math.sin(a) * .5, pz = z + Math.cos(a) * .5; const pts = [[px, pz]], len = 2.6;
       for (let j = 1; j <= 5; j++) { const b = a + (rnd() - .5) * 1.1; px += Math.sin(b) * len / 5; pz += Math.cos(b) * len / 5; pts.push([px, pz]); }
       cracks.push({ pts, y: y + .045, age: -.04, life: .55 }); }
   }
@@ -122,12 +120,12 @@
     const turn = Math.atan2(Math.sin(at.ang - last.ang), Math.cos(at.ang - last.ang)), n = Math.max(1, Math.min(8, Math.ceil(Math.abs(turn) / .16)));
     for (let i = 1; i <= n; i++) { const k = i / n; add(last.ang + turn * k, mix(last.r, at.r, k), mix(last.h, at.y, k), mix(last.cx, b.x, k), b.y, mix(last.cz, b.z, k), mix(last.t, time, k), false); }
   }
-  // 前へ広がる弧（届く範囲 3 m まで）
+  // まわりへ広がる輪（届く範囲まで）
   function wave(w) {
-    const p = clamp(w.age / w.life), r = mix(1.0, S.STRIKE.reach, out(p)), a = (1 - p) ** 1.4 * (w.hit ? .85 : .38), half = 1.05, n = 18, th = mix(.55, .16, p) * Math.min(1.9, K.wide), h = mix(.34, .20, p) * K.wide;
+    const p = clamp(w.age / w.life), r = mix(1.0, w.reach, out(p)), a = (1 - p) ** 1.4 * .85, half = Math.PI, n = 44, th = mix(.55, .16, p) * Math.min(1.9, K.wide), h = mix(.34, .20, p) * K.wide;
     for (let i = 0; i < n; i++) {
-      const s = (i / n * 2 - 1) * half, t = ((i + 1) / n * 2 - 1) * half, fa = a * Math.cos(s / half * Math.PI / 2) ** .8, fb = a * Math.max(0, Math.cos(t / half * Math.PI / 2)) ** .8;
-      const at = (ang, q, y) => [w.x + Math.sin(w.yaw + ang) * q, w.y + y + ang * w.tilt, w.z + Math.cos(w.yaw + ang) * q];
+      const s = (i / n * 2 - 1) * half, t = ((i + 1) / n * 2 - 1) * half, fa = a, fb = a;
+      const at = (ang, q, y) => [w.x + Math.sin(w.yaw + ang) * q, w.y + y + Math.sin(ang) * w.tilt, w.z + Math.cos(w.yaw + ang) * q];
       const A = at(s, r, 0), B = at(t, r, 0), Ai = at(s, r - th, 0), Bi = at(t, r - th, 0), Au = at(s, r, h), Bu = at(t, r, h), Ad = at(s, r, -h), Bd = at(t, r, -h);
       v(...A, CORE, fa); v(...B, CORE, fb); v(...Bi, GLOW, 0); v(...A, CORE, fa); v(...Bi, GLOW, 0); v(...Ai, GLOW, 0);
       v(...A, GLOW, fa * .8); v(...B, GLOW, fb * .8); v(...Bu, EDGE, 0); v(...A, GLOW, fa * .8); v(...Bu, EDGE, 0); v(...Au, EDGE, 0);
@@ -145,7 +143,6 @@
 
   const api = {
     impact(list) {   // 当たった瞬間（strike.js の land）
-      for (const w of waves) w.hit = true;
       for (const t of list) { const z = t.z, d = t.way?.dir || t.u, big = z.boss || z.stalker, y = z.pos.y + (z.dog ? .55 : big ? 1.5 : 1.25), sparks = [];
         for (let i = 0; i < (calm ? 7 : K.sparks); i++) { const a = (rnd() * 2 - 1) * 1.05, b = (rnd() * 1.5 - .45), cs = Math.cos(a), sn = Math.sin(a), l = Math.hypot(1, b) || 1; sparks.push({ x: (d.x * cs + d.z * sn) / l, y: b / l, z: (d.z * cs - d.x * sn) / l, v: 1.3 + rnd() * 2.6, len: .35 + rnd() * .7, w: .02 + rnd() * .028, life: .18 + rnd() * .16 }); }
         hits.push({ x: z.pos.x - t.u.x * Math.min(.35, t.d * .3), y, z: z.pos.z - t.u.z * Math.min(.35, t.d * .3), age: 0, sparks });
@@ -160,28 +157,28 @@
     // human-view.js が、体の姿勢とカメラを決めた後に毎コマ呼ぶ。limbs()：手先・足先（世界）
     frame(dt, visible, limbs) {
       I ||= window.__skyInternals; if (!I) return; if (!mesh) build();
-      const on = S.playing, T = I.z.t; if (T < lastT - .5) api.reset(); lastT = T; time += Math.max(0, Math.min(.1, dt)); button(on);
+      const on = S.playing, T = I.z.t; if (T < lastT - .5) api.reset(); lastT = T; time += Math.max(0, Math.min(.1, dt));
       count = 0; if (!on) { mesh.visible = false; flashAt = -9; flash(); return; }
       dress(S.look);
       const e = I.Se.matrixWorld.elements; R.x = e[0]; R.y = e[1]; R.z = e[2]; U.x = e[4]; U.y = e[5]; U.z = e[6]; eye.x = e[12]; eye.y = e[13]; eye.z = e[14];
-      const m = S.move, want = S.bare ? S.charges : 0; pop = Math.max(0, pop - dt / .45); shown += (want - shown) * (1 - Math.exp(-14 * dt));
+      const m = S.move, want = S.charges > 0 ? 2.4 : 0; pop = Math.max(0, pop - dt / .45); shown += (want - shown) * (1 - Math.exp(-14 * dt));
       const need = visible && (shown > .02 || m || trails.foot.length || motes.length), P = need ? limbs?.() : null;
       if (P) {
-        const swing = m?.phase === 'swing', p = m ? S.rules.progress(m.phase, m.t, undefined, m.contact) : 0, away = m ? clamp(p / .3) : 0;   // 蹴る間は、手の光が足へ移る
+        const swing = !!m, p = m ? S.rules.progress(m.t, m.contact, m.swing) : 0, away = m ? clamp(p / .3) : 0;   // 蹴る間は、手の光が足へ移る
         const beat = .88 + .12 * Math.sin(time * 9);
-        for (const [k, i] of [['rh', 0], ['lh', 1]]) {
+        for (const [k, i] of [['rh', 0], ['lh', 1], ['rf', 0], ['lf', 1]]) {
           const a = clamp(shown - i) * (1 - .85 * away), more = clamp(shown - 2); if (a < .02) { trails[k].length = 0; continue; }
           const life = .26 + .10 * more + K.life; push(trails[k], P[k], life); ribbon(trails[k], (.075 + .035 * more) * K.trail, GLOW, (.8 + .15 * more) * a, life); ribbon(trails[k], (.025 + .012 * more) * K.trail, CORE, .9 * a, life * .6); if (a > .5 && !calm) mote(P[k], dt); if (K.pillar && a > .5 && !calm) { mote(P.rf, dt * .35); mote(P.lf, dt * .35); } if (a > .5 && K.bolts > 1) for (let q = 0; q < 2; q++) bolt(P[k], { x: P[k].x + (rnd() - .5) * .9, y: P[k].y + (rnd() - .3) * .7, z: P[k].z + (rnd() - .5) * .9 }, .13, .009, .9 * a, 4);
           const grow = (1 + .25 * more + .9 * pop) * K.hand; disc(P[k], (.36 + .04 * beat) * grow, GLOW, (.72 + .2 * more) * a * beat); disc(P[k], .13 * grow, CORE, a);
         }
         if (m) {   // 蹴り足（左右反転した体でも、モデルの右足が蹴る）
-          const f = P.rf, b = I.c.pos, a = m.phase === 'wind' ? clamp(m.t / S.STRIKE.wind) : 1 - clamp((p - .62) / .3);
+          const sh = S.pose?.()?.shift, f = P.rf, b = sh ? { x: I.c.pos.x + sh.x, y: I.c.pos.y, z: I.c.pos.z + sh.z } : I.c.pos, a = clamp(p / .1) * (1 - clamp((p - .62) / .3));
           disc(f, .42 * (.6 + .4 * a), GLOW, .75 * a); disc(f, .17, CORE, a);
           if (swing && p > .22 && p < .84) arcPoint(f, b);
           if (K.bolts && a > .2) { const hip = { x: b.x, y: b.y + .95, z: b.z }; for (let q = 0; q < K.bolts; q++) { bolt(hip, f, .16 + .05 * q, .014, a); bolt(f, { x: f.x + (rnd() - .5) * 1.4, y: f.y + (rnd() - .4) * 1.1, z: f.z + (rnd() - .5) * 1.4 }, .18, .011, a * .8, 4); } if (!calm) mote(f, dt * 2); }
-          if (swing && !m.waved) { m.waved = true; const w = m.aim || m.dir; for (let q = 0; q < K.waves; q++) waves.push({ x: b.x, y: b.y + 1.15 + (q ? (q % 2 ? .5 : -.45) : 0), z: b.z, yaw: Math.atan2(w.x, w.z), age: -m.contact - q * .055, life: .24 + q * .05, tilt: .16 * m.side * (q % 2 ? -1 : 1), hit: false }); if (K.crack) crack(b.x, b.y, b.z, Math.atan2(w.x, w.z)); }
+          if (swing && !m.waved) { m.waved = true; const w = m.aim || m.dir; for (let q = 0; q < K.waves; q++) waves.push({ x: b.x, y: b.y + 1.15 + (q ? (q % 2 ? .5 : -.45) : 0), z: b.z, yaw: Math.atan2(w.x, w.z), age: -m.contact - q * .055, life: .30 + q * .05, reach: m.radius, tilt: .22 * m.side * (q % 2 ? -1 : 1) }); if (K.crack) crack(b.x, b.y, b.z, Math.atan2(w.x, w.z)); }
         }
-      } else { trails.rh.length = trails.lh.length = 0; }
+      } else { trails.rh.length = trails.lh.length = trails.rf.length = trails.lf.length = 0; }
       const fl = .24 + K.life; while (trails.foot.length && time - trails.foot[0].t > fl) trails.foot.shift(); if (trails.foot.length > 1) { crescent(trails.foot, .95, fl); if (K.waves > 1) crescent(trails.foot, .6, fl, 1.55); }
       drawMotes(dt); for (let i = cracks.length - 1; i >= 0; i--) { const c = cracks[i]; c.age += dt; if (c.age >= c.life) cracks.splice(i, 1); else if (c.age >= 0) drawCrack(c); }
       flash(); for (let i = grounds.length - 1; i >= 0; i--) { const g = grounds[i]; g.age += dt; if (g.age >= g.life) grounds.splice(i, 1); else if (g.age >= 0) groundRing(g); }
@@ -197,37 +194,8 @@
   };
   S.view = api;
 
-  // ---- ボタン ----
-  const ICON = "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9.4' cy='7.2' r='2.9' fill='white' stroke='none'/%3E%3Cpath stroke-width='3.4' d='M10.6 12.2 13.2 18.4'/%3E%3Cpath stroke-width='3' d='M13.2 18.4 25.6 11.2'/%3E%3Cpath stroke-width='3' d='M13.2 18.4 12.4 23.4 9.6 28'/%3E%3Cpath stroke-width='2.4' d='M10.8 12.8 5 15.6M11.4 13 16.4 11.4'/%3E%3Cpath stroke-width='1.9' d='M28.2 6.6 29.6 4.4M29.6 10.6 31 10.2M27.6 15 29 16.6'/%3E%3C/svg%3E";
-  const MOUSE = "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 18'%3E%3Crect x='1' y='1' width='12' height='16' rx='6' fill='none' stroke='%23172630' stroke-width='1.6'/%3E%3Cpath d='M7 1.4V8H1.6V7A5.6 5.6 0 0 1 7 1.4Z' fill='%23172630'/%3E%3C/svg%3E";
-  const DOT = (x, i) => `radial-gradient(circle at ${x} 50%,var(--sk${i},#ffffff30) 0 3.1px,#0d2a30 3.3px 4.2px,transparent 4.5px)`;
-  const style = Object.assign(document.createElement('style'), { id: 'strikeStyle', textContent: `
-.strike-face{--sk1:#ffffff2e;--sk2:#ffffff2e;--sk3:#ffffff2e;background-image:url("data:image/svg+xml,${ICON}")!important;background-repeat:no-repeat!important;background-position:50% 36%!important;background-size:56%!important;font-size:0!important;color:transparent!important}
-.strike-face::after{content:"";position:absolute;left:50%;bottom:15%;width:34px;height:10px;transform:translateX(-50%);background:${DOT('17%', 1)},${DOT('50%', 2)},${DOT('83%', 3)};pointer-events:none}
-.strike-face[data-n="1"]{--sk1:#9ffbff}.strike-face[data-n="2"]{--sk1:#9ffbff;--sk2:#9ffbff}.strike-face[data-n="3"]{--sk1:#9ffbff;--sk2:#9ffbff;--sk3:#9ffbff}
-.strike-face[data-max="2"]::after{background:${DOT('31%', 1)},${DOT('69%', 2)}}
-#tFire.strike-face::before,#strikeBox .strike-ring{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#9ffbff calc(var(--sp,0)*1turn),#ffffff24 0);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3px));pointer-events:none;opacity:var(--so,0)}
-.strike-face.strike-on{border-color:#8bf1f0!important;background-color:#19666be6!important;box-shadow:0 0 0 3px #7ee8ef44}
-.strike-face.strike-near{border-color:#e6ffff!important;background-color:#1f9aa3f2!important;box-shadow:0 0 0 4px #9ffbff88,0 0 16px #7ee8efaa}
-.strike-face.strike-gain{animation:strike-gain .45s ease-out}
-@keyframes strike-gain{0%{scale:1}25%{scale:1.22}100%{scale:1}}
-#strikeBox{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;border:1px solid #ffffff50;background-color:#1b3138cc;pointer-events:none;z-index:6}
-#strikeBox::before{content:"";position:absolute;left:-13px;bottom:-5px;width:22px;height:24px;border-radius:6px;background:#f4f7f8 url("data:image/svg+xml,${MOUSE}") center/14px 18px no-repeat;box-shadow:0 1px 3px #0008}
-#strikeBox.strike-beside{right:calc(max(18px,env(safe-area-inset-right)) + 116px)}
-#strikeBox[hidden]{display:none}
-#tFire.manual-fire-button.manual-fire-dry.strike-face{opacity:1}` });
-  document.head.append(style);
-  let box = null, key = ''; const fire = () => document.getElementById('tFire');
-  function button(on) {
-    const face = on && S.bare, touch = document.documentElement.classList.contains('touch'), n = S.charges, max = S.rule.max, fill = n < max ? Math.min(1, S.tricks / S.rule.need) : 0, more = n < max, near = face && S.inRange && n > 0, dry = face && (!!I.U.gunOn || !!window.skyWeaponDrops?.ranDry?.()), k = `${face}|${touch}|${n}|${max}|${fill}|${more}|${near}|${dry}`;
-    if (!touch && face && !box) { box = Object.assign(document.createElement('div'), { id: 'strikeBox', className: 'strike-face', hidden: true }); box.setAttribute('aria-hidden', 'true'); box.append(Object.assign(document.createElement('i'), { className: 'strike-ring' })); (document.getElementById('hud') || document.body).append(box); }
-    if (pop > .98) for (const b of [fire(), box]) if (b?.classList.contains('strike-face')) { b.classList.remove('strike-gain'); void b.offsetWidth; b.classList.add('strike-gain'); }
-    if (k === key) return; key = k; if (box) { box.hidden = !(face && !touch); box.classList.toggle('strike-beside', dry); }   // 弾切れの間は、残弾の箱と「EMPTY」の左へ
-   
-    for (const b of [touch ? fire() : null, touch ? null : box]) { if (!b) continue; b.classList.toggle('strike-face', face); b.classList.toggle('strike-on', face && n > 0); b.classList.toggle('strike-near', near); b.dataset.n = n; b.dataset.max = max; b.style.setProperty('--sp', fill.toFixed(3)); b.style.setProperty('--so', face && more ? '1' : '0'); }
-  }
   // 操作の説明に 1 行（?strike=0 では読み込まれないので出ない）。訳は tools/i18n/extra-src.tsv
-  const knifeLine = [...document.querySelectorAll('.rules .keys li')].find(li => li.textContent.startsWith('ナイフ（'));
-  if (knifeLine) { const li = document.createElement('li'); li.textContent = '素手や弾切れのときの射撃は回し蹴り：前の追手を2体まで蹴り飛ばす。回数は決め技・乗り越え・かわしでたまり、0のときはナイフ'; knifeLine.before(li); }
+  const keys = document.querySelector('.rules .keys'), knifeLine = keys && [...keys.querySelectorAll('li')].find(li => li.textContent.startsWith('ナイフ（'));
+  if (knifeLine) { const li = document.createElement('li'); li.textContent = '回し蹴り：決め技と乗り越えでたまり、手足が光る。光っている間にかわしを合わせると、まわりの追手をまとめて蹴り飛ばす（赤ならそのまま屋根などへ跳ぶ）'; knifeLine.before(li); }
 
 })();
