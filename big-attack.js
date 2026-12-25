@@ -51,7 +51,7 @@
     speed: 15, minT: .55, arc: 1.3, // 飛ぶ速さ m/s・一番短い時間 s・弧の高さ m
     stun: .6,          // s 着いた追手が動き出すまで（手をついて → 起きる）
     back: 5, walk: 2.6, // m 見える所まで下がる長さの上限・m/s 下がる速さ
-    eye: Object.freeze([2.8, 1.9]), see: Object.freeze([1.7, 2.7]), // m 見る側のカメラ（人の後ろ・足からの高さ）／大物のここが見えること（胸・持ち上げた追手）
+    eye: Object.freeze([3.3, 1.68, .62]), see: Object.freeze([1.7, 2.7]), // m 見る側のカメラ（人の後ろ・足からの高さ・横。プレイ中のカメラを測った値）／大物のここが見えること（胸・持ち上げた追手）
     giveUp: 3,         // m 引きずる間に人がここまで来たら放す
     cooldown: 9, gap: 5, first: 3, // s 同じ大物の次・ほかの大物の次・出てきてから
     carry: 1.9,        // m 持ち上げた追手の足の高さ（当たりの体）
@@ -308,19 +308,20 @@
   const spotFor = z => pickSpot(G().NAV.nodes, z.pos, sky().c.pos, arcClear);
   // q に立つ大物の上半身と、持ち上げた追手が、人のカメラのあたりから見えるか（人が大物の方を向いたとして）。
   function seen(q) {
-    const s = sky(), p = s.c.pos, d = Math.hypot(p.x - q.x, p.z - q.z) || 1, ux = (p.x - q.x) / d, uz = (p.z - q.z) / d, wall = s.raycast(p.x, p.y + 1.6, p.z, ux, 0, uz, THROW.eye[0]);
-    const L = wall ? Math.max(0, wall.t - .3) : THROW.eye[0], e = { x: p.x + ux * L, y: p.y + THROW.eye[1], z: p.z + uz * L };
+    const s = sky(), p = s.c.pos, d = Math.hypot(p.x - q.x, p.z - q.z) || 1, ux = (p.x - q.x) / d, uz = (p.z - q.z) / d, [back, up, side] = THROW.eye;
+    const ex = ux * back + uz * side, ez = uz * back - ux * side, reach = Math.hypot(ex, ez), wall = s.raycast(p.x, p.y + up, p.z, ex / reach, 0, ez / reach, reach);
+    const k = wall ? Math.max(0, wall.t - .3) / reach : 1, e = { x: p.x + ex * k, y: p.y + up, z: p.z + ez * k };
     return THROW.see.every(h => { const dx = q.x - e.x, dy = q.y + h - e.y, dz = q.z - e.z, l = Math.hypot(dx, dy, dz) || 1; return !s.raycast(e.x, e.y, e.z, dx / l, dy / l, dz / l, l); });
   }
   const headroom = q => sky().oe(q.x, q.y + 2.25, q.z, .3, 1.3);
-  // 見える所まで、同じ床をまっすぐ下がれるか。いちばん近い所を返す。
+  // 見える所まで、同じ床をまっすぐ下がれるか。
   function backing(z) {
-    const s = sky(), c = s.c, p = z.pos, list = [];
+    const s = sky(), c = s.c, p = z.pos, list = [], here = Math.hypot(p.x - c.pos.x, p.z - c.pos.z);
     for (const n of G().NAV.nodes) {
       if (Math.abs(n.y - p.y) > .3) continue; const d = Math.hypot(n.x - p.x, n.z - p.z), far = Math.hypot(n.x - c.pos.x, n.z - c.pos.z);
-      if (d >= .6 && d <= THROW.back && far >= THROW.near && far <= THROW.far) list.push({ n, d });
+      if (d >= .6 && d <= THROW.back && far >= THROW.near && far <= THROW.far) list.push({ n, d, cost: d - (far - here) * .8 });   // 縁の下から出るには離れるのが早い：人から離れる向きを先に
     }
-    list.sort((a, b) => a.d - b.d); let tries = 0;
+    list.sort((a, b) => a.cost - b.cost); let tries = 0;
     for (const { n, d } of list) {
       if (tries >= 12) break; const q = { x: n.x, y: p.y, z: n.z }; if (!headroom(q)) continue; tries++; if (!seen(q)) continue;
       const ux = (n.x - p.x) / d, uz = (n.z - p.z) / d; let ok = true;
@@ -373,7 +374,9 @@
     const k = smooth(0, THROW.pull, age), at = Math.max(P.trail, s - .95), hx = P.x + P.ux * at, hz = P.z + P.uz * at;
     o.pos.set(b.grab.x + (hx - b.grab.x) * k, z.pos.y + .01, b.grab.z + (hz - b.grab.z) * k); o.act.wait = 9;
     z.yaw += wrap(Math.atan2(P.ux, P.uz) - z.yaw) * .18; o.yaw = z.yaw; z.stun = Math.max(z.stun || 0, .15);   // 追手の方を向いたまま、後ろへ
-    if (s >= P.d - .08 || (s > .5 && b.look <= t && headroom(z.pos) && seen(z.pos))) {
+    const there = s >= P.d - .08, ok = (there || (s > .5 && !(b.look > t))) && headroom(z.pos) && seen(z.pos);
+    if (there && !ok) return letGo(z, 'hidden');                                    // 着いたが見えない（下がる間に人が動いた）：投げずに放す
+    if (ok) {
       z.vel.x = z.vel.z = 0; z.stun = Math.max(z.stun, THROW.hold + .02); b.mode = 'lift'; b.t = t; b.grab = { x: o.pos.x, y: o.pos.y, z: o.pos.z }; o.skyHeld = { by: z, t, fly: false }; return;
     }
     if (!(b.look > t)) b.look = t + .1;
