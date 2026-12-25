@@ -13,7 +13,14 @@
   const enabled = () => !!window.skyChallenge?.profile();
   // The trial tier above Hard scores like Hard (the shared score formula has three steps).
   const level = () => window.skyChallenge.id === 'extreme' ? 2 : Math.max(0, ids.indexOf(window.skyChallenge.id));
-  const evaluate = (...args) => window.skySurvivalScore.evaluate(...args);
+  // 素手の一撃の試作（`?strike=1`、12/25、docs/STRIKE_2026-12-25.md 4 章）：撃たずに逃げ切れば、素手で倒していても 1.3 倍。
+  // ふだんの版は「撃たず・倒さず」のまま（survival-score.js は Worker と共用なので触らない。試作のランは channel:dev で、点の照合も順位も無い）。
+  const bareRule = () => !!window.SKY_STRIKE?.on;
+  const evaluate = (...args) => {
+    const b = window.skySurvivalScore.evaluate(...args); if (!bareRule() || b.parkour || b.elapsed < 120 || b.gunShots !== 0) return b;
+    const subtotal = b.survival + b.damage + b.kill, bonus = Math.floor(subtotal * (window.skySurvivalScore.config.parkour - 1) + 1e-7);
+    return { ...b, parkour: true, parkourBonus: bonus, total: subtotal + bonus, live: b.ticked + b.damage + b.kill + bonus };
+  };
   const playing = () => game && enabled() && !game.z.over && !game.z.mission &&
     !window.skyPracticeMode && !game.demoActive?.() && game.modeRef() === 'play';
   function current() {
@@ -110,7 +117,7 @@
       if (u >= 1) roll = null;
     }
     shown = value;
-    const parkourLive = b.kills === 0 && b.gunShots === 0;
+    const parkourLive = (bareRule() || b.kills === 0) && b.gunShots === 0;
     const key = `${window.skyChallenge.id}|${remaining}|${b.tickPoints}|${b.kills}|${value}|${parkourLive}`;
     if (key !== hudKey) {
       hudKey = key;
@@ -170,7 +177,7 @@
     set('unityKillFormula', `${b.kills}体 × ${window.skySurvivalScore.config.perKill}点 × ${b.difficulty.toFixed(1)}`);
     $('unityParkourRow').hidden = !b.parkour;
     set('unityResultParkour', '+' + (b.parkourBonus || 0).toLocaleString('ja-JP') + ' pt');
-    set('unityParkourFormula', `銃撃・撃破なしで完走　小計 × ${window.skySurvivalScore.config.parkour}`);
+    set('unityParkourFormula', `${bareRule() ? '銃撃なしで完走' : '銃撃・撃破なしで完走'}　小計 × ${window.skySurvivalScore.config.parkour}`);
     set('unityResultTotal', b.total.toLocaleString('ja-JP'));
     // 2026-12-01: short of the personal best, say how far (a near miss is a reason for one more run). Nothing on a first run.
     const gap = !best && Number.isFinite(bestScore) && bestScore > b.total ? bestScore - b.total : 0;

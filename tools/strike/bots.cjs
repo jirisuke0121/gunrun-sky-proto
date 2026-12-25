@@ -2,6 +2,7 @@
 //   node tools/strike/bots.cjs --map=town|temple --level=normal --mode=none|knife|strike --seeds=24 [--from=0] [--port=23131] [--out=runs.jsonl] [--set=trick:.6,parry:.4]
 // mode：none＝押さない／knife＝今の版（?strike なし。前に届いたらナイフを押す）／strike＝?strike=1（前 3 m に届いたら押す。残りが無ければナイフ）
 // 時間は仮想時計（tools/loop-bot/virtual-clock.js）。同じ番号なら同じ結果。人と同じ画面（手動の射撃）。銃は拾っても使わない（素手のまま遊ぶ人）。
+// --set=stand:1,parry:.8 で「止まったまま」（居座り）。
 // 走者は人ではない：逃げ切り率の絶対値は実プレイと比べず、同じ番号どうしの差と、マップの差だけを見る。
 const fs = require('node:fs'), path = require('node:path'), { root, serve, launch, quiet } = require('../entry/browser.cjs');
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=') || d;
@@ -34,7 +35,9 @@ const run = ({ B, seed, mode, seconds }) => {
     if (g.GAME.over || g.mode !== 'play') break; g.S.gunOn = false;
     const zs = live(); let near = 99; for (const z of zs) near = Math.min(near, dist(z, c.pos));
     if (t >= phaseT) { moving = !moving; phaseT = t + (moving ? .3 + exp(B.move) : .2 + exp(standMean)); } if (upAt >= 0 && t >= upAt) { key('Space', 'keyup'); upAt = -1; }
-    const air = !c.onGround && c.state === 'normal', busy = c.state !== 'normal' && c.state !== 'slide', go = moving || air || busy; g.keys.KeyW = go;
+    const air = !c.onGround && c.state === 'normal', busy = c.state !== 'normal' && c.state !== 'slide', camp = B.stand >= 1, go = !camp && (moving || air || busy); g.keys.KeyW = go;
+    // stand:1 ＝ 居座り：開始の所から動かず、いちばん近い追手の方へ向き直りながら、合図でかわし・届いたら押す
+    if (camp && zs.length) { let b = zs[0]; for (const z of zs) if (dist(z, c.pos) < dist(b, c.pos)) b = z; const to = Math.atan2(-(b.pos.x - c.pos.x), -(b.pos.z - c.pos.z)), d = Math.atan2(Math.sin(to - c.yaw), Math.cos(to - c.yaw)); c.yaw += Math.max(-7 * dt, Math.min(7 * dt, d)); }
     if (go && !busy && !air) {
       if (t >= pickT || !road.length) { pick(zs); pickT = t + B.think; }
       while (road.length && Math.hypot(n[road[0].to].x - c.pos.x, n[road[0].to].z - c.pos.z) < .6 && Math.abs(n[road[0].to].y - c.pos.y) < .8) road.shift();
