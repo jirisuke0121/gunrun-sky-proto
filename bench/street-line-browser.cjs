@@ -159,7 +159,8 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
       '壁A：地面の壁走り（棚の下を北へ）': [[-15, 0, -1.8], [{ to: [-15, -16], jump: p => p.z <= -3, arrive: p => p.z < -11.5 && p.y < 2.5, floor: -5 }]],
       '壁A：地面の壁走り（南の路地・棚 ③ の下を南へ）': [[-14.7, 0, 1.8], [{ to: [-14.7, 12], jump: p => p.z >= 2.6, arrive: p => p.z > 9, floor: -5 }]],
     };
-    return Object.entries(runs).map(([name, [start, legs]]) => { const r = __lineRun(start, legs, 9); return { name, ok: r.ok, leg: r.leg, t: r.log.map(l => l[3]), end: r.end, states: r.states }; });
+    // 「壁A（逆）」だけは決め技を切る：① の上を走り抜けて斜めの台へ跳ぶ最後の区間で、手前の決め技の速さ（7.5 m/s）が残っていると、決めた所で押すだけのこの走者は台の横を通り過ぎる（12/25。見るのは道の形）
+    const V = window.skyFlowVault; return Object.entries(runs).map(([name, [start, legs]]) => { V.enabled = !name.startsWith('壁A（逆'); const r = __lineRun(start, legs, 9); V.enabled = true; return { name, ok: r.ok, leg: r.leg, t: r.log.map(l => l[3]), end: r.end, states: r.states }; });
   });
   for (const r of trial) if (!r.name.includes('通れないのが正しい')) console.log((r.ok ? 'ok   ' : 'NG   ') + '試作 ' + r.name + '  ' + (r.ok ? JSON.stringify(r.t) + ' 秒' : `区間 ${r.leg} で止まる 終 ${r.end} ${r.states}`));
   const routes = trial.filter(r => !r.name.includes('通れないのが正しい'));
