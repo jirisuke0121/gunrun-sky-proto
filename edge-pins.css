@@ -29,3 +29,5 @@
 @keyframes ammoPinIn{from{opacity:0}to{opacity:1}}
 /* The soft red edge stays as the "how close" cue, but the pins now carry the direction. */
 #threatEdge{opacity:.6}
+/* 12/25: the spent gun left the hand (weapon-drops.js). Its 0 and crossed-out mark stay until the next gun. */
+html.ammo-ran-dry #hud #ammoBox{display:grid!important}

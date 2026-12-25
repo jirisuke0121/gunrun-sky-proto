@@ -89,7 +89,7 @@
     'redBig', 'redClimb', 'redFar', 'redFine', 'redOrder', 'redOver', 'bigTop',
     'dogPounce', 'sideRoll', 'dogStep',   // 12/15 犬の飛びつき・横でんぐり返し・宙の犬の背中を踏む（docs/DOG_POUNCE_2026-12-15.md）
     // 道具・武器
-    'decoyBite', 'rescue2', 'rescueAuto', 'rescueUrge', 'return', 'blastKnife', 'drops', 'srDrop', 'startGun', 'manualFire',
+    'decoyBite', 'rescue2', 'rescueAuto', 'rescueUrge', 'return', 'blastKnife', 'drops', 'srDrop', 'startGun', 'dryBare', 'manualFire',
     'skills', 'sp',   // 12/20 スキルツリー（skill-tree.js。skills=0 効果なし・all 全部・reset 消す、sp=数 SP を置く）
     'autoFireGate', 'sniper', 'srGuard', 'srNear', 'srQuick', 'srSlow', 'srSnap', 'srHead', 'srLock', 'srPierce',
     // 開発・検査・別の遊び方（もともとランキングに載らない物も、念のため）

@@ -92,6 +92,15 @@ export function dropScore(node, player, type, route, opts = {}, cfg = DROP_ROUTE
 // ?startGun=1 starts with the handgun in hand (the way it was until 12/09).
 const START_ARMED = (() => { try { return new URLSearchParams(location.search).get('startGun') === '1'; } catch { return false; } })();
 
+// 12/25（本人「素手だけど、銃が切れたら、素手にならないんだね」）：撃ち切ったら、最後の反動の後に銃を手放して素手にする
+// （走り方も素手、射撃ボタンはナイフ、?strike=1 では一撃）。武器箱を取れば銃に戻る。弾切れの表示と箱の印は残す（edge-pins.js）。
+// ?dryBare=0 で前（空の銃を持ったまま）。入門コースは前のまま。
+export const DRY_DROP = Object.freeze({ on: DROP_QUERY.get('dryBare') !== '0', after: .35 }); // after: s, the last recoil
+// No round left anywhere (not while reloading; the jump gun, weapon 12, is not a gun to drop; 99 = unlimited reserve).
+export function gunSpent(U, Et) {
+  return (U.weapon | 0) !== 12 && Et.ammo <= 0 && !(Et.reloadT > 0) && U.reserveAmmo < 99 && !(Et.reserve > 0);
+}
+
 // Use the actual directed traversal graph in both directions. A roof must be
 // reachable from the start and offer a way back, including climbs and ladders.
 function reachable(graph, start, reverse = false) {
@@ -151,8 +160,11 @@ export function createWeaponDrops(sky, game) {
   document.getElementById('hud').append(status);
   let candidates = [], previous = null, recent = [], elapsed = 0, next = WEAPON_DROP_INTERVAL, sequence = 0, rotation = 0;
   let spawned = 0, collected = 0, announced = false, unarmed = false, lastDrop = null;
+  let ranDry = false, spentFor = 0; // ranDry: empty hands because the gun ran out (not the unarmed opening)
 
   function reset() {
+    if (ranDry) U.gunOn = true; // the next run starts as a run always did
+    ranDry = false; spentFor = 0;
     sky.resetWeaponRun();
     elapsed = sequence = rotation = spawned = collected = 0; next = WEAPON_DROP_INTERVAL; announced = false; unarmed = false;
     previous = null; recent = []; candidates = [];
@@ -316,7 +328,7 @@ export function createWeaponDrops(sky, game) {
     const type = TYPES[item.type], profile = sky.WP[type.index];
     const stack = type.index === 13 && (U.weapon | 0) === 13 && U.gunOn && !unarmed;
     const rounds = type.index === 13 ? srAmmo(Et.ammo, stack, profile.mag, window.skySniper?.SNIPER?.cap ?? 8) : profile.mag;
-    unarmed = false; U.gunOn = true; sky.equipWeapon(type.index);
+    unarmed = false; ranDry = false; spentFor = 0; U.gunOn = true; sky.equipWeapon(type.index);
     Object.assign(Et, { mag: Math.max(profile.mag, rounds), reloadLen: profile.rl, ammo: rounds,
       reserve: U.reserveAmmo >= 99 ? 99 : profile.res + (type.index !== 13 && window.skySkills?.has?.('ammo') ? profile.mag : 0) /* 12/20 スキル「予備の弾 +1マガジン」（SR は予備なしのまま） */, reloadT: 0, autoReload: 0, fireCD: .18, held: false, trigger: 0 });
     item.node = null; item.group.visible = false; collected++;
@@ -327,9 +339,19 @@ export function createWeaponDrops(sky, game) {
     if(window.skyPlayerClarity)window.skyPlayerClarity.supplyNotice(message+' · 次の足場へ逃げよう');
     else sky.rn(message);
   }
+  // The spent gun leaves the hand once the last shot has played out; a scope view or a barrel blast finishes first.
+  function dropSpent(dt) {
+    if (!DRY_DROP.on || window.skyGuidedMode) return;
+    if (ranDry) { if (U.gunOn && (U.weapon | 0) !== 12 && !window.skyBlastBarrels?.sequence) U.gunOn = false; return; }
+    const busy = (window.skySniper?.state || 'off') !== 'off' || window.skyBlastBarrels?.sequence;
+    if (!U.gunOn || busy || !gunSpent(U, Et)) { spentFor = 0; return; }
+    if ((spentFor += dt) < DRY_DROP.after) return;
+    ranDry = true; unarmed = true; U.gunOn = false; Et.trigger = 0; Et.held = false;
+  }
   function step(dt) {
     if(window.skyPracticeMode)return;
     if (sky.modeRef() !== 'play' || z.over || z.mission) return;
+    dropSpent(dt);
     // While the paraglider opening holds the run (not landed yet), the drop clock and crate lifetimes wait too.
     const held = !!window.skyParaglider?.holding?.();
     if (!held) elapsed += dt;
@@ -389,5 +411,5 @@ export function createWeaponDrops(sky, game) {
   // Landed, collectable crates (for the ammo direction pin in edge-pins.js).
   const crates = () => items.filter(i => i.node && i.age >= FALL_SECONDS).map(i => ({ x: i.node.x, y: i.node.y + 1, z: i.node.z, weapon: TYPES[i.type].name }));
   // candidateIds: for bench/home-warm-browser.cjs (the landing memo must not change the choice of supply spots).
-  return { reset, placePickups, seedOpening, unarmed: () => unarmed, lastDrop: () => lastDrop, spawnNow: spawn, step, frame, crates, warm, candidateIds: () => candidates.map(n => n.id) };
+  return { reset, placePickups, seedOpening, unarmed: () => unarmed, ranDry: () => ranDry, lastDrop: () => lastDrop, spawnNow: spawn, step, frame, crates, warm, candidateIds: () => candidates.map(n => n.id) };
 }

@@ -49,6 +49,7 @@ if (game && hud) {
     spell = true; return rawEmpty?.apply(this, args);
   };
   const ammoBox = document.getElementById('ammoBox');
+  const html = document.documentElement;
   let wasDry = false, noteAt = -1e9;
   const RANGE = 35;
   // Pursuer arrow: size/opacity by distance (2026-12-10; before that: three fixed sizes, always red).
@@ -92,7 +93,7 @@ if (game && hud) {
     const on = playing();
     if (!on) {
       for (const el of pursuerPins) el.hidden = true;
-      note.hidden = true; ammoBox?.classList.remove('ammo-empty'); wasDry = false; endSpell();
+      note.hidden = true; ammoBox?.classList.remove('ammo-empty'); html.classList.remove('ammo-ran-dry'); wasDry = false; endSpell();
       requestAnimationFrame(frame); return;
     }
     // ---- pursuers: nearest three that are off screen ----
@@ -124,7 +125,10 @@ if (game && hud) {
     for (let i = used; i < pursuerPins.length; i++) if (!pursuerPins[i].hidden) pursuerPins[i].hidden = true;
     // ---- empty ----
     const left = Et.ammo + Math.max(0, Et.reserve || 0);
-    const dry = U.gunOn && finite() && Et.ammo <= 0 && (Et.reserve || 0) <= 0 && Et.reloadT <= 0;
+    // 12/25: a spent gun is dropped (weapon-drops.js ranDry) -- the mark, the 0 and the crate pin stay until the next gun.
+    const bare = !!window.skyWeaponDrops?.ranDry?.();
+    const dry = (U.gunOn || bare) && finite() && Et.ammo <= 0 && (Et.reserve || 0) <= 0 && Et.reloadT <= 0;
+    if (html.classList.contains('ammo-ran-dry') !== bare) html.classList.toggle('ammo-ran-dry', bare);
     // ---- empty: click + note, only while an enemy is close enough that auto-fire would have fired ----
     if (note.hidden === dry) note.hidden = !dry;
     if (dry && ammoBox && (!wasDry || now - noteAt > 500)) { noteAt = now;                                                  // sits right above the ammo counter, not in the middle of the view   (measured twice a second, not every frame)

@@ -222,7 +222,7 @@
   document.head.append(style);
   let box = null, key = ''; const fire = () => document.getElementById('tFire');
   function button(on) {
-    const face = on && S.bare, touch = document.documentElement.classList.contains('touch'), n = S.charges, max = S.rule.max, fill = n < max ? Math.min(1, S.tricks / S.rule.need) : 0, more = n < max, near = face && S.inRange && n > 0, dry = face && !!I.U.gunOn, k = `${face}|${touch}|${n}|${max}|${fill}|${more}|${near}|${dry}`;
+    const face = on && S.bare, touch = document.documentElement.classList.contains('touch'), n = S.charges, max = S.rule.max, fill = n < max ? Math.min(1, S.tricks / S.rule.need) : 0, more = n < max, near = face && S.inRange && n > 0, dry = face && (!!I.U.gunOn || !!window.skyWeaponDrops?.ranDry?.()), k = `${face}|${touch}|${n}|${max}|${fill}|${more}|${near}|${dry}`;
     if (!touch && face && !box) { box = Object.assign(document.createElement('div'), { id: 'strikeBox', className: 'strike-face', hidden: true }); box.setAttribute('aria-hidden', 'true'); box.append(Object.assign(document.createElement('i'), { className: 'strike-ring' })); (document.getElementById('hud') || document.body).append(box); }
     if (pop > .98) for (const b of [fire(), box]) if (b?.classList.contains('strike-face')) { b.classList.remove('strike-gain'); void b.offsetWidth; b.classList.add('strike-gain'); }
     if (k === key) return; key = k; if (box) { box.hidden = !(face && !touch); box.classList.toggle('strike-beside', dry); }   // 弾切れの間は、残弾の箱と「EMPTY」の左へ

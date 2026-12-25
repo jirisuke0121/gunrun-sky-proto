@@ -100,9 +100,10 @@ export function installAutoFireGate(game, opts = {}) {
     if (hold !== held) { held = hold; mark?.classList.toggle('hold', hold); }
     if (playing && dt > 0) {
       if (hold) stats.holdS += dt;
-      if (Et.ammo <= 0 && game.U.gunOn) stats.magS += dt;
+      const held = game.U.gunOn || !!window.skyWeaponDrops?.ranDry?.(); // 12/25: a spent gun is dropped, the dry time still counts
+      if (Et.ammo <= 0 && held) stats.magS += dt;
       for (const at of [30, 60, 90, 120]) if (last - dt < at && t >= at - .05 && stats.ammo.length < at / 30) stats.ammo.push(Math.max(0, Et.ammo) + Math.max(0, Et.reserve));
-      if (Et.ammo <= 0 && Et.reserve <= 0 && game.U.gunOn) {
+      if (Et.ammo <= 0 && Et.reserve <= 0 && held) {
         stats.emptyS += dt;
         if (stats.firstEmpty == null) stats.firstEmpty = Math.round(t * 10) / 10;
       }
