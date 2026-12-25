@@ -10,7 +10,9 @@
 //   ・合わせてかわされた・下をくぐられた大物は dodged 秒よろける。軽い弾では構えは止まらない（重い攻撃＝蹴り・踏み・SG・SR では止まる）。
 // ゾンビ投げ
 //   ・人が高い所・遠回りしないと来られない所にいるとき、そばのふつうの追手を 1 体つかみ、持ち上げてから人のそばの床へ投げ込む。体の数は増えない。
-//   ・着くのは人から 1.6 m 以上離れた、経路の点のある床。着いた追手は少しよろけてから追う。持ち上げている間に、その追手か大物を（重く）撃てば落とす。
+//   ・**人から上半身が見える所でだけ持ち上げる**（12/25 その 2。前は投げの 7 割が、屋根の下など手先しか見えない所からだった）。見えなければ、つかんだまま見える所まで
+//     下がってから（back m まで）。見える所が無ければ投げない。
+//   ・着くのは人から 1.6 m 以上離れた、経路の点のある床。着いた追手は人の方を向いて手をつき、起きてから追う。持ち上げている間に、その追手か大物を（重く）撃てば落とす。
 // ?bigPunch=0・?bigThrow=0 で前（RULE）。見た目は character-look.js の dressBig（?bigLook=0、LOOK）。
 // エンジンの差し込み口（index.html・canyon.html。tools/big-zombie/patch.py。temple.html は make-page.cjs で作る）：
 //   reach・begin・pace・strike（追手の 1 コマ）／onHit（噛まれた所 Dd）／player（人の 1 コマの先頭）／step（ゲームの 1 コマの終わり）。
@@ -47,7 +49,10 @@
     pull: .25, hold: .8, // s つかんで頭上へ・持ち上げている長さ（合わせて）
     land: Object.freeze([1.6, 4.5]), want: 2.6, dy: .8, // m 着く所（人からの距離・目安・高さの差）
     speed: 15, minT: .55, arc: 1.3, // 飛ぶ速さ m/s・一番短い時間 s・弧の高さ m
-    stun: .5,          // s 着いた追手が動き出すまで
+    stun: .6,          // s 着いた追手が動き出すまで（手をついて → 起きる）
+    back: 5, walk: 2.6, // m 見える所まで下がる長さの上限・m/s 下がる速さ
+    eye: Object.freeze([2.8, 1.9]), see: Object.freeze([1.7, 2.7]), // m 見る側のカメラ（人の後ろ・足からの高さ）／大物のここが見えること（胸・持ち上げた追手）
+    giveUp: 3,         // m 引きずる間に人がここまで来たら放す
     cooldown: 9, gap: 5, first: 3, // s 同じ大物の次・ほかの大物の次・出てきてから
     carry: 1.9,        // m 持ち上げた追手の足の高さ（当たりの体）
   });
@@ -98,17 +103,21 @@
   const throwArc = (from, to, T = THROW) => T.arc + Math.max(0, to.y - from.y) * .5;
 
   // ---- 姿勢（stumble-pose.js の P と同じ項目＋ twist 腰から上のひねり（正＝左へ）・hLs/hRs 手の外への位置。長さは腰の高さの倍） ----
-  const P0 = { phi: 0, b: 1, a: 0, roll: 0, head: 0, fLx: .12, fLy: .09, fRx: -.12, fRy: .09, kL: .5, kR: .5, step: 0, hLx: .12, hLy: -.5, hRx: .12, hRy: -.5, plant: 0, px: .5, pl: .2, eb: 0, twist: 0, hLs: .12, hRs: .12 };
+  const P0 = { phi: 0, b: 1, a: 0, roll: 0, head: 0, fLx: .12, fLy: .09, fRx: -.12, fRy: .09, kL: .5, kR: .5, step: 0, hLx: .12, hLy: -.5, hRx: .12, hRy: -.5, plant: 0, px: .5, pl: .2, eb: 0, twist: 0, hLs: .12, hRs: .12, rate: 21 };
   const Q = o => Object.freeze({ ...P0, ...o });
   // 右腕で打つ形（左は鏡）。
   const POSE = Object.freeze({
-    draw: Q({ phi: .16, b: .84, a: -.14, twist: -1.05, fLx: .34, fRx: -.36, kL: .9, kR: .7, hRx: -.42, hRy: .16, hRs: .5, hLx: .5, hLy: -.06, hLs: .05, head: .1, eb: .8 }),
+    draw: Q({ phi: .16, b: .84, a: -.14, twist: -1.05, fLx: .34, fRx: -.36, kL: .9, kR: .7, hRx: -.46, hRy: .1, hRs: .46, hLx: .26, hLy: -.2, hLs: -.16, head: .1, eb: .8 }),   // 左の拳は胸の前（12/25 その 2：前へ伸ばすと、当たる前に人の顔へ届いて見えた）
     hit: Q({ phi: .42, b: .84, a: .2, twist: .55, fLx: .46, fRx: -.4, kL: .9, kR: .5, hRx: .86, hRy: -.16, hRs: .02, hLx: -.3, hLy: -.24, hLs: .42, head: .2, eb: .8 }),
     past: Q({ phi: .62, b: .78, a: .24, twist: 1.3, fLx: .46, fRx: -.4, kL: 1, kR: .5, hRx: .4, hRy: -.3, hRs: -.8, hLx: -.42, hLy: -.12, hLs: .5, head: .3, eb: .8 }),
     swept: Q({ phi: .3, b: .88, a: .1, twist: 1.2, fLx: .4, fRx: -.36, kL: .9, kR: .5, hRx: .42, hRy: -.26, hRs: -.8, hLx: -.42, hLy: -.1, hLs: .5, head: .1, eb: .8 }),   // 振り切って、触れられるまで
     over: Q({ phi: 1.12, b: .62, a: .26, twist: 1.0, roll: -.16, fLx: .5, fRx: -.46, kL: 1.1, kR: .2, hRx: .52, hRy: -.66, hRs: -.45, hLx: -.36, hLy: .16, hLs: .5, head: .6, eb: .6 }),
     stoop: Q({ phi: .6, b: .74, a: .05, twist: .3, fLx: .3, fRx: -.24, kL: 1, kR: .7, hRx: .3, hRy: -.62, hLx: .34, hLy: -.5, head: .3 }),
     grab: Q({ phi: .7, b: .72, a: .1, fLx: .26, fRx: -.24, kL: 1, kR: .8, hRx: .66, hRy: -.4, hLx: .66, hLy: -.4, head: .4 }),
+    drag: Q({ phi: .34, b: .88, a: -.06, fLx: .1, fRx: -.1, kL: .8, kR: .8, hRx: .6, hRy: -.34, hRs: .02, hLx: .6, hLy: -.34, hLs: .02, head: .2, step: -.8, rate: 9 }),   // 肩をつかんで後ろへ下がる
+// 投げられた追手の着地：片膝と両手 → 片足を立てる（stumble-pose.js の knee・crouch と同じ形）
+    land: Q({ phi: 1.12, b: .55, a: .2, roll: .1, fLx: -.3, fLy: .1, fRx: .42, fRy: .09, kL: -.9, kR: .95, plant: 1, px: .84, pl: .2, head: .7, eb: .25, hLs: 0, hRs: 0 }),
+    getUp: Q({ phi: .72, b: .6, a: .06, fLx: -.26, fLy: .12, fRx: .3, fRy: .09, kL: -.4, kR: 1, hLx: .2, hLy: -.46, hRx: .3, hRy: -.36, hLs: 0, hRs: 0, head: .5 }),
     lift: Q({ phi: -.14, b: .95, a: -.04, fLx: .2, fRx: -.2, kL: .7, kR: .6, hRx: .1, hRy: .74, hRs: .16, hLx: .1, hLy: .74, hLs: .16, head: -.25, eb: .9 }),
     toss: Q({ phi: .62, b: .82, a: .22, fLx: .46, fRx: -.4, kL: .9, kR: .4, hRx: .84, hRy: .06, hRs: .04, hLx: .84, hLy: .06, hLs: .04, head: .2 }),
   });
@@ -128,6 +137,9 @@
       const lead = Math.max(.1, o.lead || 0), a = smooth(0, .14, o.t), b = smooth(lead, lead + .26, o.t), c = smooth(o.dur - .55, o.dur - .2, o.t);
       return { pose: mix(mix(mix(o.from || POSE.hit, POSE.swept, a), POSE.over, b), POSE.stoop, c), w: 1 - smooth(o.dur - .2, o.dur, o.t), name: b > .5 ? c > .5 ? 'stoop' : 'over' : 'swept', glow: .5 };
     }
+    if (mode === 'drag') return { pose: POSE.drag, w: smooth(0, .18, o.t), name: 'drag', glow: 1.2 };
+    // 投げられた追手：手をついて着く → 起きる（起きながら、ふつうの立ち姿へ戻す）。
+    if (mode === 'land') { const k = o.t / o.dur; return { pose: mix(POSE.land, POSE.getUp, smooth(.36, .66, k)), w: smooth(-.1, .1, k) * (1 - smooth(.6, 1, k)), name: 'land', glow: 0 }; }
     if (mode === 'lift') {
       const k = smooth(THROW.pull * .5, THROW.pull + .2, o.t);
       return { pose: mix(POSE.grab, POSE.lift, k), w: smooth(0, .14, o.t), name: k > .5 ? 'lift' : 'grab', glow: .8 + 1.4 * k };
@@ -142,8 +154,8 @@
 
   // ---------------------------------------------------------------- ゲームの中 ----------------------------------------------------------------
   const query = new URLSearchParams(location.search), punchOn = query.get('bigPunch') !== '0', throwOn = query.get('bigThrow') !== '0';
-  const fresh = () => ({ swings: 0, hits: 0, missed: 0, dodged: 0, slid: 0, broken: 0, walls: 0, swept: 0, throws: 0, landed: 0, dropped: 0, noSpot: 0, last: null });
-  let stats = fresh(), I = null, lastT = 0, seed = 0x51f15e, fly = null, tossed = [], nextThrow = 0;
+  const fresh = () => ({ swings: 0, hits: 0, missed: 0, dodged: 0, slid: 0, broken: 0, walls: 0, swept: 0, throws: 0, landed: 0, dropped: 0, noSpot: 0, dragged: 0, hidden: 0, last: null });
+  let stats = fresh(), I = null, lastT = 0, seed = 0x51f15e, fly = null, tossed = [], downed = [], nextThrow = 0;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };   // 自前の乱数（本編の乱数の順を変えない）
   const sky = () => I ||= root.__skyInternals, G = () => root.__game, now = () => sky()?.z?.t ?? 0;
   const mine = z => punchOn && !!z?.boss && !!z.skyBig && !z.dead;
@@ -184,7 +196,7 @@
   // 構えに入った。返り値は構えの長さ（秒）。大物でなければ null。
   function begin(z) {
     if (!mine(z)) return null;
-    const b = z.skyBig; if (b.mode === 'lift') return 0;
+    const b = z.skyBig; if (b.held) return 0;
     b.mode = 'wind'; b.t = now(); b.side = rnd() < .5 ? -1 : 1; b.lock = null; b.struck = false; stats.swings++;
     if (!sfx('snarl', { gain: .55, pan: pan(z), rate: .62 })) sky().Tt?.roar?.(pan(z), .35);
     return PUNCH.windup;
@@ -294,27 +306,56 @@
     return true;
   }
   const spotFor = z => pickSpot(G().NAV.nodes, z.pos, sky().c.pos, arcClear);
+  // q に立つ大物の上半身と、持ち上げた追手が、人のカメラのあたりから見えるか（人が大物の方を向いたとして）。
+  function seen(q) {
+    const s = sky(), p = s.c.pos, d = Math.hypot(p.x - q.x, p.z - q.z) || 1, ux = (p.x - q.x) / d, uz = (p.z - q.z) / d, wall = s.raycast(p.x, p.y + 1.6, p.z, ux, 0, uz, THROW.eye[0]);
+    const L = wall ? Math.max(0, wall.t - .3) : THROW.eye[0], e = { x: p.x + ux * L, y: p.y + THROW.eye[1], z: p.z + uz * L };
+    return THROW.see.every(h => { const dx = q.x - e.x, dy = q.y + h - e.y, dz = q.z - e.z, l = Math.hypot(dx, dy, dz) || 1; return !s.raycast(e.x, e.y, e.z, dx / l, dy / l, dz / l, l); });
+  }
+  const headroom = q => sky().oe(q.x, q.y + 2.25, q.z, .3, 1.3);
+  // 見える所まで、同じ床をまっすぐ下がれるか。いちばん近い所を返す。
+  function backing(z) {
+    const s = sky(), c = s.c, p = z.pos, list = [];
+    for (const n of G().NAV.nodes) {
+      if (Math.abs(n.y - p.y) > .3) continue; const d = Math.hypot(n.x - p.x, n.z - p.z), far = Math.hypot(n.x - c.pos.x, n.z - c.pos.z);
+      if (d >= .6 && d <= THROW.back && far >= THROW.near && far <= THROW.far) list.push({ n, d });
+    }
+    list.sort((a, b) => a.d - b.d); let tries = 0;
+    for (const { n, d } of list) {
+      if (tries >= 12) break; const q = { x: n.x, y: p.y, z: n.z }; if (!headroom(q)) continue; tries++; if (!seen(q)) continue;
+      const ux = (n.x - p.x) / d, uz = (n.z - p.z) / d; let ok = true;
+      for (let k = .25; k <= d + .3 && ok; k += .25) for (const w of [-.35, 0, .35]) {
+        const x = p.x + ux * k - uz * w, m = p.z + uz * k + ux * w, y = floor(x, m, p.y + .3, .6); if (y == null || (w === 0 && !s.oe(x, y + .06, m, .4, 2.4))) { ok = false; break; }
+      }
+      if (ok) return { x: p.x, z: p.z, ux, uz, d, trail: floor(p.x - ux * .95, p.z - uz * .95, p.y + .3, .6) != null && s.oe(p.x - ux * .95, p.y + .06, p.z - uz * .95, .32, 1.8) ? -.95 : 0 };
+    }
+    return null;
+  }
   function tryThrow(z, t) {
     const b = z.skyBig, s = sky(); if (t < b.next || t < nextThrow || b.mode || z.stun > 0 || z.atkT > 0 || z.act || z.fall || z.rise || z.spawnT > 0 || !z.onGround || fly) return;
     b.next = t + .3;                                                               // 条件を見るのは 0.3 秒ごと
     if (root.skyDecoy?.targetFor?.(z) || !wantsThrow(z)) return;
-    const o = handy(z); if (!o || !s.oe(z.pos.x, z.pos.y + 2.25, z.pos.z, .3, 1.3)) return;
+    const o = handy(z); if (!o) return;
     const n = spotFor(z); if (!n) { stats.noSpot++; b.next = t + 1; return; }
-    b.mode = 'lift'; b.t = t; b.dur = THROW.hold; b.held = o; b.spot = n; b.grab = { x: o.pos.x, y: o.pos.y, z: o.pos.z };
+    const here = headroom(z.pos) && seen(z.pos), path = here ? null : backing(z); if (!here && !path) { stats.hidden++; b.next = t + 1; return; }
+    b.mode = here ? 'lift' : 'drag'; b.t = t; b.dur = THROW.hold; b.held = o; b.spot = n; b.path = path; b.grab = { x: o.pos.x, y: o.pos.y, z: o.pos.z }; if (path) stats.dragged++;
     o.act = b.act = { kind: 'leap', big: true, wait: 9, sx: o.pos.x, sy: o.pos.y, sz: o.pos.z, tx: n.x, ty: n.y + .002, tz: n.z, t: 0, dur: 1, arc: 1, fall: false };
-    o.vel.set(0, 0, 0); o.atkT = 0; o.edge = -1; o.onGround = false; o.skyHeld = { by: z, t, fly: false };
+    o.vel.set(0, 0, 0); o.atkT = 0; o.edge = -1; o.onGround = false; o.skyHeld = { by: z, t, fly: false, drag: !here };
     z.stun = Math.max(z.stun || 0, THROW.hold + .02); z.vel.x = z.vel.z = 0; b.next = t + THROW.cooldown; nextThrow = t + THROW.gap;
     try { s.Tt?.roar?.(pan(z), .8); } catch {}
   }
+  // 体を傾けて描いた後の始末：エンジンは rotation.y しか書かないので、x・z の残り（向きによっては ±180°）を消す。残すと、描かれる向きだけが逆になる。
+  const upright = o => { const r = o.m?.root; if (r && (r.rotation.x || r.rotation.z)) r.rotation.set(0, Number.isFinite(o.yaw) ? o.yaw : 0, 0); };
   function letGo(z, why) {
     const b = z.skyBig, o = b.held; b.held = null; b.mode = null; stats.dropped++; stats.last = { t: +now().toFixed(2), how: 'dropped', why };
-    if (o) { o.skyHeld = null; if (o.act === b.act) { o.act = null; o.vel.set(0, 0, 0); o.stun = Math.max(o.stun || 0, .6); o.navT = 0; } }
+    if (o) { o.skyHeld = null; upright(o); if (o.act === b.act) { o.act = null; o.vel.set(0, 0, 0); o.stun = Math.max(o.stun || 0, .6); o.navT = 0; } }
     if (!z.dead) z.stun = Math.max(z.stun || 0, .4);
   }
   function stepThrow(z, t) {
     const b = z.skyBig, o = b.held, s = sky(), age = t - b.t;
     if (!o || o.dead || o.remove || o.act !== b.act) return letGo(z, 'shot');
     if (z.dead || z.remove || z.fall || b.heavy) return letGo(z, 'hit');
+    if (b.mode === 'drag') return stepDrag(z, o, t);
     const k = smooth(0, THROW.pull, age), hx = z.pos.x, hy = z.pos.y + THROW.carry, hz = z.pos.z;
     o.pos.set(b.grab.x + (hx - b.grab.x) * k, b.grab.y + (hy - b.grab.y) * k, b.grab.z + (hz - b.grab.z) * k); o.act.wait = 9;
     const c = s.c, want = Math.atan2(-(c.pos.x - z.pos.x), -(c.pos.z - z.pos.z)); z.yaw += wrap(want - z.yaw) * .18; o.yaw = z.yaw;   // 持ち上げながら人の方を向く
@@ -325,14 +366,37 @@
     b.mode = 'toss'; b.t = t; b.dur = .55; z.stun = Math.max(z.stun || 0, .55); z.atkCD = Math.max(z.atkCD || 0, .6);
     if (!sfx('whoosh', { gain: .7, pan: pan(z), rate: .8 })) s.Tt?.swish?.();
   }
+  // 見える所まで下がる。動かすのは速さだけ（壁・床の当たりはエンジン）。追手は、大物が今通った所を引きずられて付いて来る。
+  function stepDrag(z, o, t) {
+    const b = z.skyBig, P = b.path, c = sky().c, age = t - b.t, s = (z.pos.x - P.x) * P.ux + (z.pos.z - P.z) * P.uz;
+    if (Math.hypot(c.pos.x - z.pos.x, c.pos.z - z.pos.z) < THROW.giveUp || age > .6 + P.d / THROW.walk * 1.6 || !z.onGround) return letGo(z, 'near');
+    const k = smooth(0, THROW.pull, age), at = Math.max(P.trail, s - .95), hx = P.x + P.ux * at, hz = P.z + P.uz * at;
+    o.pos.set(b.grab.x + (hx - b.grab.x) * k, z.pos.y + .01, b.grab.z + (hz - b.grab.z) * k); o.act.wait = 9;
+    z.yaw += wrap(Math.atan2(P.ux, P.uz) - z.yaw) * .18; o.yaw = z.yaw; z.stun = Math.max(z.stun || 0, .15);   // 追手の方を向いたまま、後ろへ
+    if (s >= P.d - .08 || (s > .5 && b.look <= t && headroom(z.pos) && seen(z.pos))) {
+      z.vel.x = z.vel.z = 0; z.stun = Math.max(z.stun, THROW.hold + .02); b.mode = 'lift'; b.t = t; b.grab = { x: o.pos.x, y: o.pos.y, z: o.pos.z }; o.skyHeld = { by: z, t, fly: false }; return;
+    }
+    if (!(b.look > t)) b.look = t + .1;
+    const v = THROW.walk * smooth(.1, .35, age); z.vel.x = P.ux * v; z.vel.z = P.uz * v;
+  }
   function stepTossed() {
     for (let i = tossed.length - 1; i >= 0; i--) {
-      const { o, act } = tossed[i], s = sky();
+      const { o, act } = tossed[i], s = sky(), c = s.c;
+      o.yaw += wrap(Math.atan2(-(c.pos.x - o.pos.x), -(c.pos.z - o.pos.z)) - o.yaw) * .4;   // エンジンは飛ぶ方へ向ける（人を越えて着くと背中になる）。人の方へ
       if (o.act === act) continue;                                                 // まだ宙
-      tossed.splice(i, 1); o.skyHeld = null;
+      tossed.splice(i, 1); o.skyHeld = null; upright(o);
       if (o.dead || o.remove || act.t < 1) continue;                               // 宙で撃たれた
       stats.landed++; o.stun = Math.max(o.stun || 0, THROW.stun); o.edge = -1; o.navT = 0; o.vel.set(0, 0, 0);
+      downed.push({ o, t: now(), r: { fixed: null, dx: 0, dz: 0, t0: now(), dur: 9 } });
       s.ur?.(o.pos.x, o.pos.y + .05, o.pos.z, 14, 'dust', 2.2, .6); s.Tt?.thud?.(.9, pan(o));
+    }
+  }
+  // 着地の姿勢の終わり：起きた・ほかの処理（撃たれてよろけた・攻撃に入った）が体を持った。
+  function stepDowned(t) {
+    for (let i = downed.length - 1; i >= 0; i--) {
+      const { o, t: t0, r } = downed[i], age = t - t0, c = sky().c;
+      if (age >= 0 && age < THROW.stun && !o.dead && !o.remove && !o.act && !o.fall && !(o.atkT > 0) && (o.stun || 0) <= THROW.stun - age + .1) { o.yaw += wrap(Math.atan2(-(c.pos.x - o.pos.x), -(c.pos.z - o.pos.z)) - o.yaw) * .2; continue; }
+      downed.splice(i, 1); root.skyDodgeShow?.stumble?.release(o, r); upright(o);
     }
   }
 
@@ -341,6 +405,7 @@
     const s = sky(); if (!s || s.modeRef?.() !== 'play') return; const t = now();
     if (t < lastT - .5) reset(); lastT = t;
     if (tossed.length) stepTossed();
+    if (downed.length) stepDowned(t);
     const bosses = root.skyBossZombie?.bosses || [];
     for (const z of bosses) {
       const b = z.skyBig; if (!b) continue;
@@ -357,7 +422,7 @@
           }
           else { stats.broken++; b.mode = null; }
         }
-      } else if (b.mode === 'lift') stepThrow(z, t);
+      } else if (b.held) stepThrow(z, t);
       else if (b.mode && t - b.t >= b.dur) { b.mode = null; }
       b.heavy = false;
       if (!b.mode && thrower(z)) tryThrow(z, t);
@@ -365,10 +430,11 @@
   }
   function reset() {
     for (const z of root.skyBossZombie?.bosses || []) if (z.skyBig?.held) letGo(z, 'reset');
-    fly = null; tossed = []; nextThrow = 0; stats = fresh(); lastT = now();
+    for (const q of downed) { root.skyDodgeShow?.stumble?.release(q.o, q.r); upright(q.o); }
+    fly = null; tossed = []; downed = []; nextThrow = 0; stats = fresh(); lastT = now();
   }
   // 重い攻撃が当たった（boss-zombie.js の hurt）：持ち上げていれば落とす。
-  const heavyHit = z => { if (z?.skyBig?.mode === 'lift') z.skyBig.heavy = true; };
+  const heavyHit = z => { if (z?.skyBig?.held) z.skyBig.heavy = true; };
 
   // ---- 描く（位置・当たりは変えない） ----
   let hooked = false; const V = {};
@@ -379,23 +445,26 @@
     scene.onBeforeRender = function (renderer, sc, camera, target) { before?.call(this, renderer, sc, camera, target); if (camera === sky().Se) paint(); };
   }
   function paint() {
-    const bosses = root.skyBossZombie?.bosses; if (!bosses?.length && !tossed.length) return; const t = now(), stumble = root.skyDodgeShow?.stumble;
+    const bosses = root.skyBossZombie?.bosses; if (!bosses?.length && !tossed.length && !downed.length) return; const t = now(), stumble = root.skyDodgeShow?.stumble;
     for (const z of bosses) {
       const b = z.skyBig; if (!b || !z.m?.root) continue; const fist = z.m.skyFist;
       let p = null;
       if (b.mode && !z.dead) p = poseAt(b.mode, { left: Math.max(0, b.mode === 'wind' ? z.atkT : 0), t: t - b.t, dur: b.dur, from: b.from, lead: b.lead });
       const idle = root.skyCharacterLook?.big?.idle ?? .8, want = z.dead ? 0 : p ? p.glow : idle; if (fist) fist[3] += (want - fist[3]) * .35;
-      if (!p || !stumble || z.act) { if (b.r) { stumble?.release(z, b.r); b.r = null; } continue; }
+      if (!p || !stumble || z.act) { if (b.r) { stumble?.release(z, b.r); b.r = null; upright(z); } continue; }
       b.r ||= { fixed: null, dx: 0, dz: 0, t0: t, dur: 9 };
       stumble.plan(z, b.r).mirror = b.side < 0;
       b.r.fixed = { pose: { ...p.pose, name: p.name }, w: p.w }; stumble.apply(z, b.r, t - b.t, 1); b.pose = p.name;
     }
     for (const o of sky().Jt) if (o.skyHeld && !o.dead && o.m?.root) paintHeld(o, t);
+    for (const q of downed) if (stumble && !q.o.dead && q.o.m?.root) { const p = poseAt('land', { t: Math.max(0, t - q.t), dur: THROW.stun }); stumble.plan(q.o, q.r); q.r.fixed = { pose: { ...p.pose, name: 'land' }, w: p.w }; stumble.apply(q.o, q.r, t - q.t, 1); }
   }
+  const LEAN = .4;   // 引きずられる追手の、後ろへの傾き
   // 持ち上げられた追手は頭の上で横に寝かせ、投げられたら 1 回転して足から着く。体のまん中（足から 0.9 m）を軸に回す。
   function paintHeld(o, t) {
     const h = o.skyHeld, r = o.m.root, yaw = Number.isFinite(o.yaw) ? o.yaw : 0; let tilt, lift = 0; V.y.setFromAxisAngle(V.up, yaw);
-    if (!h.fly) { const k = smooth(0, THROW.pull, t - h.t); tilt = Math.PI / 2 * k; V.axis.set(-Math.sin(yaw), 0, -Math.cos(yaw)); lift = -.12 * k; }
+    if (h.drag) { tilt = LEAN * smooth(0, THROW.pull, t - h.t); V.axis.set(Math.cos(yaw), 0, -Math.sin(yaw)); }   // 肩を後ろからつかまれて、かかとを引きずる
+    else if (!h.fly) { const k = smooth(0, THROW.pull, t - h.t); tilt = Math.PI / 2 * k; V.axis.set(-Math.sin(yaw), 0, -Math.cos(yaw)); lift = -.12 * k; }
     else { const k = clamp(o.act?.t ?? 1); tilt = Math.PI / 2 * (1 - smooth(0, .3, k)) + Math.PI * 2 * smooth(.1, .92, k); V.axis.set(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(-1); }
     V.q.setFromAxisAngle(V.axis, tilt); V.off.set(0, .9, 0).applyQuaternion(V.q); r.quaternion.copy(V.q).multiply(V.y);
     r.position.set(o.pos.x - V.off.x, o.pos.y + .9 - V.off.y + lift, o.pos.z - V.off.z); r.updateMatrixWorld(true);
@@ -404,7 +473,7 @@
 
   root.skyBigAttack = { ...api, adopt, reach, begin, pace, strike, keepWindup, heavyHit, onHit, player, step, reset, paint,
     // 今、この体の姿勢をここで描いているか（dodge-show.js の軽い反応は、その間は出さない）。
-    owns: z => !!z?.skyBig?.mode && !z.dead, spot: z => spotFor(z), handy, wantsThrow,
-    get on() { return punchOn; }, get throwOn() { return throwOn; }, get flying() { return !!fly; }, get flight() { return fly; }, get stats() { return stats; }, get tossed() { return tossed.length; },
+    owns: z => !!z?.skyBig?.mode && !z.dead, spot: z => spotFor(z), handy, wantsThrow, seen, backing,
+    get on() { return punchOn; }, get throwOn() { return throwOn; }, get flying() { return !!fly; }, get flight() { return fly; }, get stats() { return stats; }, get tossed() { return tossed.length; }, get downed() { return downed.length; },
     force(z) { const b = z.skyBig; b.next = 0; nextThrow = 0; tryThrow(z, now()); return b.mode; } };
 })(globalThis);

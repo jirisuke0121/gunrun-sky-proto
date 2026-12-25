@@ -29,9 +29,10 @@ assert.deepEqual(A.pickSpot(nodes, from, at, () => true), nodes[1], '近すぎ�
 assert.equal(A.pickSpot(nodes, from, at, () => false), null); assert.ok(A.throwTime(from, nodes[3]) >= T.minT); assert.ok(A.throwArc(from, at) > T.arc);
 assert.ok(T.hold >= .8, '投げる前に見える長さ');
 // 姿勢：どの段も 0〜1 の重みで、終わりは 0 へ戻る。数は全部まとも。
-for (const [mode, dur] of [['wind', P.windup], ['follow', P.follow], ['dodged', P.dodged], ['lift', T.hold], ['toss', .55]]) for (let t = 0; t <= dur + 1e-9; t += dur / 20) {
+for (const [mode, dur] of [['wind', P.windup], ['follow', P.follow], ['dodged', P.dodged], ['lift', T.hold], ['toss', .55], ['drag', T.back / T.walk], ['land', T.stun]]) for (let t = 0; t <= dur + 1e-9; t += dur / 20) {
   const q = A.poseAt(mode, { t, dur, left: P.windup - t, lead: .3 }); assert.ok(q.w >= 0 && q.w <= 1, mode); for (const k in q.pose) assert.ok(Number.isFinite(q.pose[k]), mode + ' ' + k);
 }
-for (const [mode, dur] of [['follow', P.follow], ['dodged', P.dodged], ['toss', .55]]) assert.ok(A.poseAt(mode, { t: dur, dur }).w < .01, mode + ' は立ち姿へ戻る');
+for (const [mode, dur] of [['follow', P.follow], ['dodged', P.dodged], ['toss', .55], ['land', T.stun]]) assert.ok(A.poseAt(mode, { t: dur, dur }).w < .01, mode + ' は立ち姿へ戻る');
 assert.equal(A.poseAt(null, {}), null);
+assert.ok(A.POSE.draw.hLx < .35 && A.POSE.draw.hLs < 0, '構えの左の拳は胸の前（前へ伸ばすと、当たる前に人の顔へ届く）');
 console.log('PASS big zombie: 当たる範囲・逃げる人に届かない・飛ぶ先（床・壁・町の外・下の段）・投げ込む床・姿勢');

@@ -297,7 +297,7 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
   // 前は「ふつうのゾンビのどれか 1 体を 1.4 倍にして赤く塗った物」だった（赤は、かわしの合図の色とも同じ）。本人「スキンも違いがわかるように」。
   // モデルは 1 つに決め（boss-zombie.js の build。ほかの追手には出ない進化ゾンビ）、骨の太さで腕と拳を大きくし、体は暗い灰、光るのは腕だけにする。
   // arm・fore・hand：上腕・前腕・手の大きさ（前の骨に掛かる）。当たり判定（1.4 倍の体の箱）は変えない。
-  const BIG = Object.freeze({ wide: 1.2, deep: 1.24, tall: .97, arm: 1.2, fore: 1.2, hand: 1.24, chest: 1.26, waist: 1.06, head: .92, stoop: .3, glow: [.10, .62, .17], idle: .8 });
+  const BIG = Object.freeze({ wide: 1.2, deep: 1.24, tall: .97, arm: 1.2, fore: 1.2, hand: 1.5, chest: 1.26, waist: 1.06, head: .92, stoop: .3, glow: [.10, .62, .17], idle: .8 });
   const bigLook = () => ({ ...ZOMBIE_LOOK, skin: [.86, .92, .98], sat: .22, cloth: [.07, .065, .075], clothAmt: 1, shirt: [.075, .06, .065, 1], sleeve: .215, torn: 1, blood: .25, rot: .5, rotSeed: 4, fist: [...BIG.glow, BIG.idle] });
   function dressBig(zombie) {
     const body = zombie.m; body.skyLook = true; body.skyBig = true; stats.dressed++; stats.big = (stats.big || 0) + 1;
@@ -364,12 +364,53 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
   }
   // The build: uniform scales down the spine, each undone on the next bone so the arms and the head keep their own size.
   function shape(zombie) {
-    if (zombie.m.skyBig) return shapeBig(zombie.m);
+    if (zombie.m.skyBig) return shapeBig(zombie.m, zombie);
     const body = zombie.m, k = body.skyBuild; if (!k) return; const bones = bonesOf(body); if (!bones.spine1 || !bones.spine2 || !bones.chest || !bones.neck) return;
     bones.spine1.scale.setScalar(k[0]); bones.spine2.scale.setScalar(k[1] / k[0]); bones.chest.scale.setScalar(k[2] / k[1]); bones.neck.scale.setScalar(k[3] / k[2]);
     bones.lCollar?.scale.setScalar(1 / k[2]); bones.rCollar?.scale.setScalar(1 / k[2]);
   }
-  function shapeBig(body) {
+  // 拳（12/25 その 2）：前は指が開いたままで、殴りが張り手か手を振る動きに見えた。指の骨を、立ち姿（bind）から手のひらの側へ折りたたむ。
+  // 骨ごとの軸の向きに頼らず、手首・指の付け根の位置から「指の向き along・手のひらの側 inner・人差し指の側 across」を決める。
+  // このモデルの手は手のひらが長いへら形なので、手の骨を指の向きに縮め、厚みを足して拳の塊にする（KNOT）。grip：0 開く〜1 握る。
+  const CURL = [1.5, 2.85, 3.3], KNOT = Object.freeze({ along: .74, thick: 1.45, wide: 1.02, finger: 1.12 });   // ラジアン（付け根からの合計）／手の骨の大きさの倍
+  function fistOf(body) {
+    if (body.skyFistBones) return body.skyFistBones;
+    let skin = null; body.root.traverse(node => { if (!skin && node.isSkinnedMesh && !node.userData.skyInkHull) skin = node; }); if (!skin) return null;
+    const M = skin.matrixWorld.constructor, bind = new Map(); skin.skeleton.bones.forEach((bone, i) => bind.set(bone, new M().copy(skin.skeleton.boneInverses[i]).invert()));
+    const posOf = bone => new Vec().setFromMatrixPosition(bind.get(bone)), quatOf = bone => new Quat().setFromRotationMatrix(new M().extractRotation(bind.get(bone)));
+    const out = [], about = (axis, angle) => new Quat().setFromAxisAngle(axis, angle), between = (a, b) => new Quat().setFromUnitVectors(a, b);
+    for (const side of ['L', 'R']) {
+      const by = new Map(); let palm = null;
+      for (const bone of bind.keys()) { const d = bone.name.match(new RegExp(side + 'ArmDigit(\\d)(\\d)$')); if (d) by.set(d[1] + d[2], bone); else if (new RegExp(side + 'ArmPalm$').test(bone.name)) palm = bone; }
+      if (!palm || !['11', '12', '21', '51'].every(key => by.has(key))) continue;
+      const wrist = posOf(palm), first = posOf(by.get('21')), last = posOf(by.get('51')), along = first.clone().add(last).multiplyScalar(.5).sub(wrist).normalize(), across = first.clone().sub(last); across.addScaledVector(along, -across.dot(along)).normalize();
+      const inner = new Vec().crossVectors(along, across).normalize(); if (posOf(by.get('12')).sub(posOf(by.get('11'))).dot(inner) < 0) inner.multiplyScalar(-1);   // 手のひらの側＝親指の出ている側
+      const bend = new Vec().crossVectors(along, inner).normalize(), world = new Map([[palm, new Quat()]]);   // world：骨ごとの、bind からの回し方
+      for (const f of ['2', '3', '4', '5']) {
+        const a = by.get(f + '1'), b = by.get(f + '2'); if (!a || !b) continue; const straight = between(posOf(b).sub(posOf(a)).normalize(), along);   // 広がった指をそろえてから折る
+        CURL.forEach((angle, i) => { const bone = by.get(f + (i + 1)); if (bone) world.set(bone, about(bend, angle).multiply(straight)); });
+      }
+      const thumb = posOf(by.get('12')).sub(posOf(by.get('11'))).normalize(), mixDir = (l, n, w) => new Vec().addScaledVector(along, l).addScaledVector(inner, n).addScaledVector(across, w).normalize();
+      world.set(by.get('11'), between(thumb, mixDir(.95, .02, -.2))); world.set(by.get('12'), between(thumb, mixDir(.1, .12, -1)));   // 親指は、たたんだ指の前へ横切る
+      for (const [key, bone] of by) {
+        const turn = world.get(bone); if (!turn) continue; const above = quatOf(bone.parent), rest = above.clone().invert().multiply(quatOf(bone));
+        out.push({ bone, rest, root: key[1] === '1' && key[0] !== '1', shut: (world.get(bone.parent) || new Quat()).clone().multiply(above).invert().multiply(turn.clone().multiply(quatOf(bone))) });
+      }
+      const inHand = quatOf(palm).invert(), axis = v => { const q = v.clone().applyQuaternion(inHand), k = [Math.abs(q.x), Math.abs(q.y), Math.abs(q.z)]; return k.indexOf(Math.max(...k)); }, size = [KNOT.wide, KNOT.wide, KNOT.wide]; size[axis(inner)] = KNOT.thick; size[axis(along)] = KNOT.along;
+      out.push({ bone: palm, rest: quatOf(palm.parent).invert().multiply(quatOf(palm)), shut: null, size });
+    }
+    return body.skyFistBones = out;
+  }
+  function clench(body, zombie) {
+    const list = fistOf(body); if (!list) return; const mode = zombie?.skyBig?.mode, want = mode === 'drag' || mode === 'lift' || mode === 'toss' ? .3 : zombie?.act ? .4 : 1;
+    body.skyGrip ??= want; body.skyGrip += (want - body.skyGrip) * .3; const g = body.skyGrip;
+    for (const f of list) {
+      if (f.shut) { f.bone.quaternion.copy(f.rest).slerp(f.shut, g); if (f.root) f.bone.scale.setScalar(1 + (KNOT.finger - 1) * g); continue; }
+      f.bone.scale.set(BIG.hand * (1 + (f.size[0] - 1) * g), BIG.hand * (1 + (f.size[1] - 1) * g), BIG.hand * (1 + (f.size[2] - 1) * g));
+      if (!zombie?.act) f.bone.quaternion.copy(f.rest);   // 手首はまっすぐ
+    }
+  }
+  function shapeBig(body, zombie) {
     const b = bonesOf(body); if (!b.spine1 || !b.spine2 || !b.chest || !b.lArm || !b.rArm || !b.lFore || !b.rFore) return;
     b.spine1.scale.setScalar(BIG.waist); b.spine2.scale.setScalar(1); b.chest.scale.setScalar(BIG.chest / BIG.waist);
     b.neck?.scale.setScalar(BIG.head / BIG.chest);
@@ -377,6 +418,7 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
       arm.scale.setScalar(BIG.arm); fore.scale.setScalar(BIG.fore);
       const hand = fore.children.find(node => node.isBone); hand?.scale.setScalar(BIG.hand);
     }
+    clench(body, zombie);
   }
   const lateral = new Vec(), armAt = new Vec();
   // Which way to turn a collarbone (about `axis`) to move its arm towards `toward`.

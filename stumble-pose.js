@@ -325,7 +325,7 @@ export function createStumble(getSky) {
     // 脚：足首を床の点へ。
     const hipW = Math.abs(B.lThigh.getWorldPosition(T.a).sub(B.rThigh.getWorldPosition(T.b)).dot(T.r)) / 2 || .1;
     const lSide = Math.sign(B.lThigh.getWorldPosition(T.a).sub(T.pel).dot(T.r)) || -1;
-    const cyc = st.phase + age * 21;
+    const cyc = st.phase + age * (p.rate || 21);
     for (const [thigh, calf, foot, left] of [[B.lThigh, B.lCalf, B.lFoot, true], [B.rThigh, B.rCalf, B.rFoot, false]]) {
       const own = left !== m, x = own ? p.fLx : p.fRx, y = own ? p.fLy : p.fRy, k = own ? p.kL : p.kR, side = left ? lSide : -lSide;
       const ph = cyc + (left ? 0 : Math.PI), sx = .26 * p.step * Math.cos(ph), sy = .13 * Math.abs(p.step) * Math.max(0, -Math.sin(ph) * Math.sign(p.step || 1));

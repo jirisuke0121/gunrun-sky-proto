@@ -1,6 +1,6 @@
 // 大物（docs/BIG_ZOMBIE_2026-12-25.md）を実ページで撮る・測るための土台。shots.cjs・bench から使う。
 //   const { page, close } = await require('./stage.cjs')({ query: '...', map: 'index.html' });
-// ページの中：window.BZ = { place(f), boss, spot, shot({from,to,fov}), step(n), others(n) } を用意する。
+// ページの中：window.BZ = { place(f), boss, spot, shot({from,to,fov}), film({from,to,fov}|{own}), step(n) } を用意する。
 const { chromium } = require('playwright');
 module.exports = async ({ query = '', map = 'index.html', width = 960, height = 540, level = 'hard', port = 18960, js = true } = {}) => {
   const base = await require('../qa-server.cjs')(port);
@@ -42,8 +42,18 @@ module.exports = async ({ query = '', map = 'index.html', width = 960, height = 
       for (const z of s.Jt) if (!z.remove && z.m?.root) z.m.root.visible = true;
       g.debug.renderer.render(g.debug.scene, G); const url = g.debug.renderer.domElement.toDataURL('image/jpeg', .9);
       G.position.copy(keep.p); G.quaternion.copy(keep.q); G.fov = keep.fov; G.updateProjectionMatrix(); G.updateMatrixWorld(true); return url; };
+    // 1 コマ進めて、そのコマの描画のカメラだけを差し替えて撮る。shot は同じコマをもう 1 回描くので、反応・着地などの姿勢のずれが 2 重に掛かる（体が床に沈んで見える）。
+    let view = null; const R = g.debug.renderer, draw = R.render;
+    R.render = function (scene, camera) {
+      if (!view || view.own || camera !== G) return draw.call(this, scene, camera);
+      const keep = { p: G.position.clone(), q: G.quaternion.clone(), fov: G.fov }, v = typeof view.from === 'function' ? view.from() : view;
+      cam.position.set(...v.from); cam.lookAt(new V(...v.to)); G.position.copy(cam.position); G.quaternion.copy(cam.quaternion); G.fov = v.fov || 42; G.updateProjectionMatrix(); G.updateMatrixWorld(true);
+      for (const z of s.Jt) if (!z.remove && z.m?.root) z.m.root.visible = true;   // プレイ中のカメラの外の体は、エンジンが描かない
+      draw.call(this, scene, camera); G.position.copy(keep.p); G.quaternion.copy(keep.q); G.fov = keep.fov; G.updateProjectionMatrix(); G.updateMatrixWorld(true);
+    };
+    const film = v => { view = v; g.frameOnce(dt); const url = R.domElement.toDataURL('image/jpeg', .9); view = null; return url; };
     const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code }));
-    window.BZ = { g, c, s, dt, V, at, yaw, f, r, p, best, clear, add, home, shot, key, floorAt, step(n = 1) { for (let i = 0; i < n; i++) g.frameOnce(dt); } };
+    window.BZ = { g, c, s, dt, V, at, yaw, f, r, p, best, clear, add, home, shot, film, key, floorAt, step(n = 1) { for (let i = 0; i < n; i++) g.frameOnce(dt); } };
     clear(); home();
   });
   return { page, errors, base, close: () => browser.close() };

@@ -9,6 +9,11 @@ const install = () => {
     begin(front, o = {}) { B.clear(); s.Jt.length = 0; B.home(); for (const k in g.keys) g.keys[k] = false; window.skyParry.reset(); window.skyZombieVault?.cancel(); window.skyBite?.reset?.(); window.skyDodgeShow?.reset?.(); s.z.t = 20; A.reset();
       const z = B.add(...p(front), true); window.__bosses = [z]; z.yaw = yaw + Math.PI; if (z.skyBig) z.skyBig.next = o.throw ? 0 : 1e9; return z; },
     run(z, frames, each) { for (let i = 0; i < frames; i++) { if (each?.(i) === false) return i; B.step(1); } return frames; },
+    // 描く前の処理（姿勢・拳・着地）だけを呼ぶ。絵は描かない。
+    paint() { const d = __game.debug; d.camera.updateMatrixWorld(); d.scene.updateMatrixWorld(); d.scene.onBeforeRender(d.renderer, d.scene, d.camera); d.scene.updateMatrixWorld(); },
+    // 体の描かれた向きが、人の方か（1 ＝まっすぐ人の方）。
+    faces(o) { const q = o.m.root.quaternion, f = new BZ.V(0, 0, -1).applyQuaternion(q), dx = c.pos.x - o.pos.x, dz = c.pos.z - o.pos.z; return (f.x * dx + f.z * dz) / (Math.hypot(dx, dz) || 1) / (Math.hypot(f.x, f.z) || 1); },
+    bone(o, re) { let b = null; o.m.root.traverse(n => { if (n.isBone && re.test(n.name)) b = n; }); return b && b.getWorldPosition(new BZ.V()); },
     floored: () => g.nodeAt(c.pos.x, c.pos.y + .1, c.pos.z) >= 0,
   };
 };
@@ -53,18 +58,40 @@ const install = () => {
         if (g.stats.falls !== falls || c.pos.y < y0 - .6 || !T.floored() || !s.oe(c.pos.x, c.pos.y + .06, c.pos.z, .28, 1.6)) out.bad.push([q.x, q.y, q.z, +a.toFixed(2), F.d, F.drop, ...at.map(v => +v.toFixed(2)), +c.pos.y.toFixed(2)]); }
       out.d = +(out.d / out.flew).toFixed(2); return out; }, SPOTS);
     assert.ok(land.tried >= SPOTS * .8 && land.flew >= land.tried * .7, 'land ' + JSON.stringify(land)); assert.deepEqual(land.bad, [], 'land ' + JSON.stringify(land));
-    // 8. ゾンビ投げ：人が高い所。着くのは人のそばの床・数は同じ／持ち上げている間に撃つと落とす
-    const toss = await page.evaluate(() => { const { g, c, s } = BZ, A = window.skyBigAttack, N = g.NAV.nodes; const res = {}; let u, q;
-      const set = () => { const z = T.begin(5, { throw: true }), pal = BZ.add(...BZ.p(7), false); c.pos.set(u.x, u.y + .001, u.z); z.pos.set(q.x, q.y + .001, q.z); pal.pos.set(q.x + 1.2, q.y + .001, q.z); pal.speedMul = .01; z.skyBig.next = 0; z.skyBig.born = 0; return { z, pal }; };
-      find: for (let i = 0; i < N.length; i += 3) for (let k = 0; k < N.length; k += 7) { u = N[i]; q = N[k]; const d = Math.hypot(u.x - q.x, u.z - q.z); if (d < 6 || d > 11 || u.y - q.y < 1.9 || u.y - q.y > 6) continue; if (!s.oe(q.x, q.y + .1, q.z, .5, 4) || !s.oe(q.x + 1.2, q.y + .1, q.z, .35, 2) || !BZ.floorAt(q.x + 1.2, q.z, q.y)) continue; const { z } = set(); if (A.spot(z)) { res.found = true; break find; } }
-      if (!res.found) return res; { const { z, pal } = set(), count = s.Jt.length; BZ.step(1); res.mode = z.skyBig.mode; let top = 0; T.run(z, 200, () => { top = Math.max(top, pal.pos.y - q.y); if (A.stats.landed) return false; }); res.top = top; res.landed = A.stats.landed; res.same = s.Jt.length === count; res.life = c.life; res.d = Math.hypot(pal.pos.x - c.pos.x, pal.pos.z - c.pos.z); res.dy = pal.pos.y - c.pos.y; res.node = g.nodeAt(pal.pos.x, pal.pos.y + .1, pal.pos.z) >= 0; }
+    // 8. 見え方（12/25 その 2）：拳を握る・当たる前に左手が人へ届かない・飛ばされる間は点滅で消えない・殴った後も描かれる向きが体の向きと同じ
+    const view = await page.evaluate(() => { const A = window.skyBigAttack, { c, s } = BZ, res = { grip: [], reach: 9, blink: 0, flew: 0, tilt: [] };
+      for (const turn of [.4, 2.7]) { const z = T.begin(5); let done = 0;   // turn：殴り終わりの体の向き（90° を越えると、回転の残りが ±180° で出る）
+        T.run(z, 260, () => { T.paint(); if (z.atkT > 0 && z.atkT < .4) { res.grip.push(z.m.skyGrip); if (z.atkT > .16) { const side = z.skyBig.side > 0 ? 'L' : 'R', v = T.bone(z, new RegExp(side + 'ArmDigit23$')); res.reach = Math.min(res.reach, Math.hypot(v.x - c.pos.x, v.z - c.pos.z)); } }
+          if (z.skyBig.mode === 'follow') z.yaw = turn;
+          if (A.flying) { res.flew++; if (window.skyBite.blinkOff || window.skyBite.invulnerable) res.blink++; } else if (res.flew && !z.skyBig.mode && ++done > 3) { const r = z.m.root.rotation; res.tilt.push(Math.max(Math.abs(r.x), Math.abs(r.z))); return false; } }); }
+      res.grip = Math.min(...res.grip); return res; });
+    assert.ok(view.grip > .95 && view.reach > .55, '拳・左手 ' + JSON.stringify(view)); assert.ok(view.flew > 40 && view.blink === 0, '点滅 ' + JSON.stringify(view)); assert.ok(view.tilt.length === 2 && Math.max(...view.tilt) < 1e-6, '向きの残り ' + JSON.stringify(view));
+    // 9. ゾンビ投げ：人が高い所。人から見える所でだけ持ち上げる／見えなければ見える所まで下がってから・無ければ投げない。着くのは人のそばの床・人の方を向く・数は同じ／持ち上げている間に撃つと落とす
+    const toss = await page.evaluate(() => { const { g, c, s } = BZ, A = window.skyBigAttack, N = g.NAV.nodes; const res = {}; let pick;
+      const set = () => { const [u, q] = pick, z = T.begin(5, { throw: true }), pal = BZ.add(...BZ.p(7), false); c.pos.set(u.x, u.y + .001, u.z); z.pos.set(q.x, q.y + .001, q.z); pal.pos.set(q.x + 1.2, q.y + .001, q.z); pal.speedMul = .01; z.skyBig.next = 0; z.skyBig.born = 0; return { z, pal }; };
+      // seen：その場で見える・drag：1.5 m より遠くへ下がれば見える（2 つの向き＝ ±z の人）・none：どこからも見えない
+      const found = { seen: [], drag: [], none: [] }, want = { seen: 2, drag: 2, none: 1 }; let k = 11; const full = () => Object.keys(want).every(n => found[n].length >= want[n]), z0 = T.begin(5);
+      for (let i = 0; i < 90000 && !full(); i++) { k = (k * 48271) % 2147483647; const u = N[k % N.length]; k = (k * 48271) % 2147483647; const q = N[k % N.length], d = Math.hypot(u.x - q.x, u.z - q.z); if (d < 6 || d > 12 || Math.abs(u.z - q.z) < d * .8 || u.y - q.y < 1.7 || u.y - q.y > 6) continue;
+        if (!s.oe(u.x, u.y + .05, u.z, .3, 1.75) || !s.oe(q.x, q.y + .1, q.z, .5, 3.6) || !s.oe(q.x + 1.2, q.y + .1, q.z, .35, 2) || !BZ.floorAt(q.x + 1.2, q.z, q.y)) continue; c.pos.set(u.x, u.y + .001, u.z); z0.pos.set(q.x, q.y + .001, q.z); if (!A.spot(z0)) continue;
+        const kind = A.seen(z0.pos) ? 'seen' : (b => !b ? 'none' : b.d > 1.5 ? 'drag' : null)(A.backing(z0)); if (!kind || found[kind].length >= want[kind]) continue; if (kind !== 'none' && found[kind].some(o => Math.sign(o[0].z - o[1].z) === Math.sign(u.z - q.z))) continue; found[kind].push([u, q]); }
+      res.found = Object.fromEntries(Object.entries(found).map(([n, l]) => [n, l.length])); res.runs = [];
+      for (const kind of ['seen', 'drag']) for (const p of found[kind]) { pick = p; const { z, pal } = set(), count = s.Jt.length, o = { kind, first: null, lifted: null, top: 0, pal: 0 }; let after = -1;
+        T.run(z, 420, () => { const b = z.skyBig; T.paint(); o.first ??= b.mode; if (b.mode === 'lift' && o.lifted === null) o.lifted = A.seen(z.pos); if (b.held && !s.oe(pal.pos.x, pal.pos.y + .08, pal.pos.z, .2, 1.4)) o.pal++; o.top = Math.max(o.top, pal.pos.y - p[1].y);
+          if (A.stats.landed && after < 0) { after = 0; o.d = Math.hypot(pal.pos.x - c.pos.x, pal.pos.z - c.pos.z); o.dy = pal.pos.y - c.pos.y; o.node = g.nodeAt(pal.pos.x, pal.pos.y + .1, pal.pos.z) >= 0; o.downed = A.downed; o.face = T.faces(pal); } if (after >= 0 && ++after > 40) { const r = pal.m.root.rotation; o.tilt = Math.max(Math.abs(r.x), Math.abs(r.z)); o.face2 = T.faces(pal); return false; } });
+        res.runs.push({ ...o, landed: A.stats.landed, same: s.Jt.length === count, life: c.life, last: A.stats.last }); }
+      if (found.none.length) { pick = found.none[0]; const { z } = set(); BZ.step(3); res.none = { mode: z.skyBig.mode, throws: A.stats.throws, hidden: A.stats.hidden }; }
+      pick = found.seen[0];
       { const { z, pal } = set(); BZ.step(20); const up = pal.pos.y; pal.hurt(1, 1, 0, .6, 7.8); BZ.step(60); res.shot = { mode: z.skyBig.mode, dropped: A.stats.dropped, throws: A.stats.throws, fell: up - pal.pos.y, held: !!pal.skyHeld }; }
-      { const { z, pal } = set(); BZ.step(20); z.hurt(1, 1, 0, 1.2, 9); BZ.step(60); res.heavy = { dropped: A.stats.dropped, throws: A.stats.throws }; } return res; });
-    assert.ok(toss.found && toss.mode === 'lift' && toss.landed === 1 && toss.same && toss.life === 3 && toss.node, 'toss ' + JSON.stringify(toss)); assert.ok(toss.top > 1.8 && toss.d > 1.2 && toss.d < 5 && Math.abs(toss.dy) < 1, 'toss ' + JSON.stringify(toss));
+      { const { z, pal } = set(); BZ.step(20); z.hurt(1, 1, 0, 1.2, 9); BZ.step(60); res.heavy = { dropped: A.stats.dropped, throws: A.stats.throws }; }
+      if (found.drag.length) { pick = found.drag[0]; const { z, pal } = set(); BZ.step(24); const was = z.skyBig.mode; pal.hurt(1, 1, 0, .6, 7.8); BZ.step(30); res.dragShot = { was, mode: z.skyBig.mode, dropped: A.stats.dropped, held: !!pal.skyHeld }; } return res; });
+    assert.ok(toss.runs.length >= 3 && toss.runs.some(o => o.kind === 'drag'), 'toss ' + JSON.stringify(toss.found));
+    for (const o of toss.runs) { const why = 'toss ' + JSON.stringify(o); assert.equal(o.first, o.kind === 'seen' ? 'lift' : 'drag', why); assert.ok(o.lifted && o.landed === 1 && o.same && o.life === 3 && o.node && o.pal === 0, why); assert.ok(o.top > 1.8 && o.d > 1.2 && o.d < 5 && Math.abs(o.dy) < 1, why); assert.ok(o.downed === 1 && o.face > .85 && o.face2 > .85 && o.tilt < 1e-6, why); }
+    assert.ok(!toss.none || toss.none.mode === null && toss.none.throws === 0 && toss.none.hidden >= 1, 'none ' + JSON.stringify(toss.none));
     assert.ok(toss.shot.dropped === 1 && toss.shot.throws === 0 && toss.shot.fell > 1 && !toss.shot.held, 'shot ' + JSON.stringify(toss.shot)); assert.ok(toss.heavy.dropped === 1 && toss.heavy.throws === 0, 'heavy ' + JSON.stringify(toss.heavy));
-    assert.deepEqual(S.errors, [], 'page errors'); console.log('PASS', map, JSON.stringify({ moved: +stand.moved.toFixed(1), land: { tried: land.tried, flew: land.flew, d: land.d, drop: +land.drop.toFixed(1) }, toss: { d: +toss.d.toFixed(1), top: +toss.top.toFixed(1) } })); await S.close();
+    assert.ok(!toss.dragShot || toss.dragShot.was === 'drag' && toss.dragShot.dropped === 1 && !toss.dragShot.held, 'dragShot ' + JSON.stringify(toss.dragShot));
+    assert.deepEqual(S.errors, [], 'page errors'); console.log('PASS', map, JSON.stringify({ moved: +stand.moved.toFixed(1), land: { tried: land.tried, flew: land.flew, d: land.d, drop: +land.drop.toFixed(1) }, view: { reach: +view.reach.toFixed(2), flew: view.flew }, toss: toss.runs.map(o => [o.kind, +o.d.toFixed(1), +o.face.toFixed(2)]), none: !!toss.none })); await S.close();
   }
-  // 9. 切ると前のまま：噛まれて組み付かれる・赤く塗った体
+  // 10. 切ると前のまま：噛まれて組み付かれる・赤く塗った体
   const S = await stage({ query: 'bigPunch=0&bigThrow=0&bigLook=0', port: 18990 }); await S.page.evaluate(install);
   const off = await S.page.evaluate(() => { const z = T.begin(5), { c } = BZ; let wind = 0, held = false; T.run(z, 200, () => { if (c.life === 3) wind = Math.max(wind, z.atkT); held ||= !!window.skyBite.locked; if (c.life < 3 && held) return false; }); let red = 0; z.m.root.traverse(n => { if (n.isMesh && [].concat(n.material).some(m => m.userData?.boss)) red++; }); return { life: c.life, held, wind, red, big: !!z.m.skyBig, flying: window.skyBigAttack.flying }; });
   assert.ok(off.life === 2 && off.held && off.wind <= .31 && off.red > 0 && !off.big && !off.flying, 'off ' + JSON.stringify(off)); assert.deepEqual(S.errors, []); console.log('PASS 切り替え（?bigPunch=0&bigThrow=0&bigLook=0）', JSON.stringify(off)); await S.close(); process.exit(0);
