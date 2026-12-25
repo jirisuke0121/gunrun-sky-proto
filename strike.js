@@ -12,7 +12,7 @@
     start: 2, max: 3, need: 2,                 // 始め・持てる数・技いくつで 1 つ
     reach: 3, up: 1.4, cone: Math.cos(60 * Math.PI / 180), hits: 2, spread: Math.cos(70 * Math.PI / 180),
     wind: .06, wait: .22, contact: .05,        // s：構え（最短）・届くのを待つ長さ・振り始めてから当たるまで
-    swing: .42, rest: .10, hold: .40,          // s：振りの長さ・次を出せるまで・早めの押しを覚える長さ（決め技の着く前に押しても、着いてから出る）
+    swing: .42, rest: .10, hold: .40,          // s：振りの長さ・次を出せるまで・早めの押しを覚える長さ（決め技の宙で押した分は、着いてから数える＝宙のどこで押しても、着いてから出る）
     damage: 1.4, knock: 20, lift: 5.6, stun: 2.3, freeze: .05,   // 20 で約 5.5 m 飛ぶ（1 あたり 0.28 m。ナイフは 2.1 m）。freeze：当たった追手だけが止まって見える時間（世界は止めない）
     turns: Object.freeze([50, 30, 70]), fly: 4.8, drop: 2.2,      // 飛ばす向き（相手の方から、脚の流れる側へ何度）・落ちる縁を探す長さ・縁と数える段差（m）
     big: Object.freeze({ stun: .6 }),
@@ -148,7 +148,7 @@
     if (!playing()) { move = null; return; }
     count(); fly(); follow();
     inRange = state.charges > 0 && bare() && free() && targets().length > 0;
-    if (held > -9 && !move) { if (t - held > STRIKE.hold) held = -9; else if (state.charges > 0 && bare() && ready()) begin(); }
+    if (held > -9 && !move) { if (root.skyFlowVault?.active) held = Math.max(held, t); if (t - held > STRIKE.hold) held = -9; else if (state.charges > 0 && bare() && ready()) begin(); }
     if (!move) return;
     if (!free() || root.skyFlowVault?.active) { move = null; restUntil = t + .05; return; }   // 跳んだ・技に入った・つかまれた：そこで終わり（当たる前なら減らない）
     move.t += dt; const C = STRIKE;
@@ -202,12 +202,12 @@
       yaw: base + k * keyed(SHOW.spin, p), low: I.c.pos.y + keyed(SHOW.hop, p), air: false, up: true };
   }
 
-  // ---- 音 ----（録音は今ある物だけ。読み込み前は合成音）
+  // ---- 音 ----（録音は今ある物だけ。読み込み前は合成音）。大きさ（A 特性・いちばん大きい 100 ms）：振り −25.5・当たり 約 −20.5・たまった −26 dB。曲 −31・拳銃 −27・衝撃玉 −18.5 の間
   function sfx(kind) {
     const T = I.Tt, bite = (n, o) => { try { return !!root.skyBite?.play?.(n, o); } catch { return false; } };
     if (kind === 'swing') { if (!bite('whoosh', { gain: .9, rate: .8 })) T?.swish?.(); }
-    if (kind === 'hit') { T?.kick?.(); bite('thump', { gain: 1.1, rate: .92 }); root.skyImpact?.play?.('shock', { gain: .75, rate: 1.45 }); }
-    if (kind === 'gain') { I.ni?.(.10, 990, .10); setTimeout(() => I.ni?.(.12, 1480, .16), 70); }
+    if (kind === 'hit') { T?.kick?.(); bite('thump', { gain: .88, rate: .92 }); root.skyImpact?.play?.('shock', { gain: .58, rate: 1.45 }); }
+    if (kind === 'gain') { I.ni?.(.14, 990, .10); setTimeout(() => I.ni?.(.17, 1480, .16), 70); }
   }
 
   let view = null;                               // 見た目（strike-view.js）が入れる

@@ -12,6 +12,8 @@ const LOOKS = /\/(wind-fx|three-core|three-loader|voice-sfx|unity-explosion-fx|f
 const run = ({ B, seed, mode, seconds }) => {
   const g = __game, c = g.P, I = __skyInternals, N = g.NAV, n = N.nodes, dt = 1 / 60, K = window.__vclock, S = window.skyStrike;
   const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+  // 射撃はスマホのボタンで押す（作り物の E キーは、スライディングと射撃が同時に出る＝本物の E はスライディングだけ。12/25 の 1 回めの表はこれが混ざっていた）
+  const fire = () => { const b = document.getElementById('tFire'); for (const k of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'touch' })); };
   const rng = s => { let v = s >>> 0; return () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296); };
   Math.random = rng(1000 + seed * 7919); const rnd = rng(77 + seed * 104729); for (let i = 0; i < 8; i++) { rnd(); Math.random(); }
   const exp = m => Math.min(m * 3, -Math.log(Math.max(1e-6, rnd())) * m), gauss = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, rnd()))) * Math.cos(2 * Math.PI * rnd());
@@ -52,7 +54,7 @@ const run = ({ B, seed, mode, seconds }) => {
     // 前に届く相手がいる：見てから see 秒で、hit の割合で押す
     const inR = mode === 'strike' ? (S.charges > 0 ? S.inRange : knifeReach()) : mode === 'knife' ? knifeReach() : false;
     if (inR && !inside && fireAt < 0 && rnd() < B.hit) fireAt = t + Math.max(.1, B.see + .05 * gauss()); inside = inR;
-    if (fireAt >= 0 && t >= fireAt) { fireAt = -1; const b = S?.counts?.used || 0; key('KeyE', 'keydown'); key('KeyE', 'keyup'); void b; }
+    if (fireAt >= 0 && t >= fireAt) { fireAt = -1; fire(); }
     if (i % 3) g.advance(dt); else g.frameOnce(dt); K.step(1000 / 60); frames++; const step = Math.hypot(c.pos.x - px, c.pos.z - pz); if (step < 1) metres += step; px = c.pos.x; pz = c.pos.z;
     if (near < 3) nearFrames++; if (inR) frontFrames++;
     if ((g.stats.falls || 0) > fell) { falls++; fell = g.stats.falls; } else if (c.life < life) hits.push(+g.GAME.t.toFixed(1)); life = c.life;

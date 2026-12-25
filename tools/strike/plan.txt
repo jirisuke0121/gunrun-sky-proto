@@ -1,14 +1,35 @@
 # 名前|マップ|難易度|mode|始め|本数|URL の追加|模型の上書き
-# 1 回め（12/25）：a-* 18 本＝none・knife・strike × 2 マップ × 3 難易度・24 本ずつ。結果は docs/STRIKE_2026-12-25.md 5 章
-camp-town-normal-none|town|normal|none|0|24||stand:1,parry:.8,hit:.95
-camp-town-normal-knife|town|normal|knife|0|24||stand:1,parry:.8,hit:.95
-camp-town-normal-strike|town|normal|strike|0|24||stand:1,parry:.8,hit:.95
-camp-town-hard-none|town|hard|none|0|24||stand:1,parry:.8,hit:.95
-camp-town-hard-knife|town|hard|knife|0|24||stand:1,parry:.8,hit:.95
-camp-town-hard-strike|town|hard|strike|0|24||stand:1,parry:.8,hit:.95
-camp-temple-normal-none|temple|normal|none|0|24||stand:1,parry:.8,hit:.95
-camp-temple-normal-knife|temple|normal|knife|0|24||stand:1,parry:.8,hit:.95
-camp-temple-normal-strike|temple|normal|strike|0|24||stand:1,parry:.8,hit:.95
-camp-temple-hard-none|temple|hard|none|0|24||stand:1,parry:.8,hit:.95
-camp-temple-hard-knife|temple|hard|knife|0|24||stand:1,parry:.8,hit:.95
-camp-temple-hard-strike|temple|hard|strike|0|24||stand:1,parry:.8,hit:.95
+# 1 回め（12/25）：a-* 18 本＝none・knife・strike × 2 マップ × 3 難易度、camp-* 12 本＝居座り。押しを作り物の E キーで送っていて、押すたびにスライディングも出ていた（knife・strike の行だけ。none は有効）
+# 2 回め（12/25）：射撃のボタン（#tFire）で押す形に直して、knife・strike を測り直す。b-*＝走る（48 本）・camp2-*＝居座り（24 本）。結果は docs/STRIKE_2026-12-25.md 5 章
+b-town-easy-knife-0|town|easy|knife|0|24||
+b-town-easy-knife-24|town|easy|knife|24|24||
+b-town-easy-strike-0|town|easy|strike|0|24||
+b-town-easy-strike-24|town|easy|strike|24|24||
+b-town-normal-knife-0|town|normal|knife|0|24||
+b-town-normal-knife-24|town|normal|knife|24|24||
+b-town-normal-strike-0|town|normal|strike|0|24||
+b-town-normal-strike-24|town|normal|strike|24|24||
+b-town-hard-knife-0|town|hard|knife|0|24||
+b-town-hard-knife-24|town|hard|knife|24|24||
+b-town-hard-strike-0|town|hard|strike|0|24||
+b-town-hard-strike-24|town|hard|strike|24|24||
+b-temple-easy-knife-0|temple|easy|knife|0|24||
+b-temple-easy-knife-24|temple|easy|knife|24|24||
+b-temple-easy-strike-0|temple|easy|strike|0|24||
+b-temple-easy-strike-24|temple|easy|strike|24|24||
+b-temple-normal-knife-0|temple|normal|knife|0|24||
+b-temple-normal-knife-24|temple|normal|knife|24|24||
+b-temple-normal-strike-0|temple|normal|strike|0|24||
+b-temple-normal-strike-24|temple|normal|strike|24|24||
+b-temple-hard-knife-0|temple|hard|knife|0|24||
+b-temple-hard-knife-24|temple|hard|knife|24|24||
+b-temple-hard-strike-0|temple|hard|strike|0|24||
+b-temple-hard-strike-24|temple|hard|strike|24|24||
+camp2-town-normal-knife|town|normal|knife|0|24||stand:1,parry:.8,hit:.95
+camp2-town-normal-strike|town|normal|strike|0|24||stand:1,parry:.8,hit:.95
+camp2-town-hard-knife|town|hard|knife|0|24||stand:1,parry:.8,hit:.95
+camp2-town-hard-strike|town|hard|strike|0|24||stand:1,parry:.8,hit:.95
+camp2-temple-normal-knife|temple|normal|knife|0|24||stand:1,parry:.8,hit:.95
+camp2-temple-normal-strike|temple|normal|strike|0|24||stand:1,parry:.8,hit:.95
+camp2-temple-hard-knife|temple|hard|knife|0|24||stand:1,parry:.8,hit:.95
+camp2-temple-hard-strike|temple|hard|strike|0|24||stand:1,parry:.8,hit:.95

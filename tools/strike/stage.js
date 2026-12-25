@@ -11,12 +11,14 @@
     cam.position.copy(p); cam.quaternion.copy(q); cam.fov = f; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); };
   const free = (x, y, z) => g.freeAt(x, y + .1, z, .35, 1.7) && !!I.raycast(x, y + .4, z, 0, -1, 0, .6);
   function lanes(L, W = .8, minY = -9) { const out = []; for (const q of g.NAV.nodes) { if (q.y < minY) continue; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, dx = Math.cos(a), dz = Math.sin(a); let ok = true; for (let d = -1; ok && d <= L; d += .5) for (const s of [-W, 0, W]) if (!free(q.x + dx * d - dz * s, q.y, q.z + dz * d + dx * s)) { ok = false; break; } if (ok) out.push({ x: q.x, y: q.y, z: q.z, d: [dx, dz] }); } } return out; }
-  let CLOCK = null; const calm = () => { c.invuln = 0; if (window.skyDash) for (const k of ['rings', 'list']) for (const r of window.skyDash[k] || []) if (r?.mesh) r.mesh.visible = false; I.z.spawnT = I.z.surgeT = 1e9; I.z.t = CLOCK ?? Math.min(Math.max(I.z.t, 20), 40); c.life = 3; I.U.gunOn = false; };
+  for (const k of ['skyDash', 'skyJumpPickups', 'skyWeaponDrops']) if (window[k]) window[k].step = () => {};   // 拾い物・DASH の輪は使わない（拾った回だけ速くなる）
+  let CLOCK = null; const calm = () => { c.invuln = 0; I.z.spawnT = I.z.surgeT = 1e9; I.z.t = CLOCK ?? Math.min(Math.max(I.z.t, 20), 40); c.life = 3; I.U.gunOn = false; };
   let cast = [], S = null, sk = window.skyStrike;
   // o：{ lane, zs:[[前 m, 横 m],…], press:いちばん近い追手との距離で押す, start:助走, view, dog, big, standing, seed }
   function start(o) {
     side = null; draw = false; for (const k of Object.keys(K)) K[k] = false; window.skyDodgeShow?.reset?.(); window.skyAutoDodge?.reset?.(); window.skyParry?.reset?.(); window.skyFlowVault?.reset?.(); calm();
-    CLOCK = o.clock ?? null; const L = o.lane, [dx, dz] = L.d, need = o.zs.length; let guard = 0; I.z.spawnT = 0; while (I.Jt.filter(z => !z.dead && !z.remove && !z.dog).length < need && guard++ < 1200) g.advance(dt); calm();
+    CLOCK = o.clock ?? null; if (CLOCK === null) I.z.t = 20;   // 舞台の時計は 20 秒から（40 秒で止まるので、前の舞台の続きだと、当たった追手が放されない）
+    const L = o.lane, [dx, dz] = L.d, need = o.zs.length; let guard = 0; I.z.spawnT = 0; while (I.Jt.filter(z => !z.dead && !z.remove && !z.dog).length < need && guard++ < 1200) g.advance(dt); calm();
     const list = I.Jt.filter(z => !z.dead && !z.remove && !z.dog && !z.boss); cast = list.slice(0, need); if (o.dog) { cast[0].kind = null; cast[0].dog = false; window.skyZombieTypes.dressDog(cast[0]); } if (o.boss) { const b = window.skyBossZombie, q = b.build ? b.build(g, L.x, L.y, L.z) : new g.Zombie(L.x, L.y, L.z); b.dress(q, 12); if (!I.Jt.includes(q)) I.Jt.push(q); cast[0] = q; } for (const z of I.Jt) if (!cast.includes(z)) { z.dead = true; z.remove = true; if (z.m?.root) z.m.root.visible = false; } for (let i = 0; i < 3; i++) g.advance(dt);
     g.placeAt({ x: L.x, y: L.y + .002, z: L.z, yaw: Math.atan2(-dx, -dz) }); c.vel.set(0, 0, 0); c.pitch = 0; c.state = 'normal'; window.skyRush?.reset?.(); sk.reset(); sk.charges = o.charges ?? 3;
     const put = () => cast.forEach((z, i) => { const [f, s] = o.zs[i]; z.pos.set(L.x + dx * f - dz * s, L.y + .002, L.z + dz * f + dx * s); z.vel.set(0, 0, 0); z.act = z.rise = z.fall = null; z.spawnT = 0; z.stun = .2; z.atkT = 0; z.atkCD = 1; z.onGround = true; z.hp = o.hp ?? 8; z.yaw = Math.atan2(dx, dz); });
