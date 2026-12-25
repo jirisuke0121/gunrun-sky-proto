@@ -1,4 +1,4 @@
-import { pickupNodes, segmentDistance } from './dash-boost.js?v=20261225-leap2-v7';
+import { pickupNodes, segmentDistance } from './dash-boost.js?v=20261225-leap2-v9';
 
 export const JUMP_DROP_FIRST = 8;
 export const JUMP_DROP_RESPAWN = 24;

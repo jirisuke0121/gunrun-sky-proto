@@ -10,6 +10,7 @@
 // The same bench runs on the version before the change (the script log is read through an injected `window.__ve`) so the
 // two can be compared: node bench/night-events-browser.cjs [dir] [port]
 //   NIGHT_TIERS=hard,normal,easy  NIGHT_SEEDS=1,2  NIGHT_MAPS=index.html  NIGHT_OUT=file.json  NIGHT_ASSERT=1
+//   NIGHT_PRIOR=said,squeezes  counts of an earlier pass, added to this one (set by the bench itself)
 const {chromium} = require('playwright'), {spawn} = require('node:child_process'), fs = require('node:fs'), path = require('node:path');
 const dir = process.argv[2] || path.resolve(__dirname, '..'), port = process.argv[3] || '18841';
 const tiers = (process.env.NIGHT_TIERS || 'hard,normal,easy').split(','), seeds = (process.env.NIGHT_SEEDS || '1,2').split(',').map(Number);
@@ -177,7 +178,15 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
     if (dup) throw new Error(`${dup} events spawned more than once`);
     if (dogs.some(d => d.tier === 'easy' && d.born)) throw new Error('dogs on Easy: ' + JSON.stringify(dogs));
     // 12/13: what the banner says is what comes. Measured: 23/27 squeezes as said (before: 8/27), no announced-but-missing.
-    if (truth.squeezes && truth.asSaid / truth.squeezes < .75) throw new Error(`squeezes as announced ${truth.asSaid}/${truth.squeezes} (< 75%)`);
+    // 12/25: the same build gives anything from 19 to 26 of 27 (16 runs: 84.5% on average), so one pass falls under 75% by chance one time in nine. When it does,
+    // two more seeds are run and both passes are counted together (by chance 2 in 100; a build where it really is 60% is still caught 19 times in 20).
+    const [saidBefore, squeezesBefore] = (process.env.NIGHT_PRIOR || '0,0').split(',').map(Number), said = truth.asSaid + saidBefore, squeezes = truth.squeezes + squeezesBefore;
+    if (squeezes && said / squeezes < .75) {
+      if (process.env.NIGHT_PRIOR) throw new Error(`squeezes as announced ${said}/${squeezes} (< 75%)`);
+      console.log(`squeezes as announced ${said}/${squeezes} (< 75%): two more seeds`);
+      const more = require('node:child_process').spawnSync(process.execPath, [__filename, dir, port], {stdio: 'inherit', env: {...process.env, NIGHT_SEEDS: '3,4', NIGHT_PRIOR: `${said},${squeezes}`}});
+      if (more.status) throw new Error('squeezes as announced: see the second pass');
+    }
     if (truth.announcedMissing || truth.unannouncedSurges) throw new Error('announced but missing / unannounced: ' + JSON.stringify(truth));
     const mixed = dogs.filter(d => d.tier !== 'easy'), share = mixed.reduce((n, d) => n + d.born, 0) / Math.max(1, mixed.reduce((n, d) => n + d.bodies, 0));
     if (mixed.length && (share < .08 || share > .28)) throw new Error(`dog share ${share.toFixed(2)} (expected about 1/6)`);

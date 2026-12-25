@@ -143,7 +143,9 @@ export function runFloors(world, L, d, R = GAP_RUN) {
 // 弧の上のどこでも、体（頭まで）が当たらないか。
 //   頭のまわり（足の 1.2 m 上から）だけは体の幅いっぱいで見る：細く見ていて、始めから梁の端に 3 cm 掛かっている跳びで頭を打ち、手前へ落ちた（12/25 その 2、寺の (-4.7, 3.6, -21.5)）。
 export function runClear(world, from, d, a, body, R = GAP_RUN) {
-  for (let t = .06; t < a.T - .04; t += .05) { const q = a.vh * t, x = from.x + d.x * q, y = from.y + a.vy * t - GAP.gravity * t * t / 2, z = from.z + d.z * q; if (!world.free(x, y + .15, z, body * .9, R.tall) || !world.free(x, y + 1.2, z, body + .005, R.tall - 1.05)) return false; }
+  const at = t => [from.x + d.x * a.vh * t, from.y + a.vy * t - GAP.gravity * t * t / 2, from.z + d.z * a.vh * t];
+  for (let t = .06; t < a.T - .04; t += .05) { const [x, y, z] = at(t); if (!world.free(x, y + .15, z, body * .9, R.tall)) return false; }
+  for (let t = .03; t < a.T - .04 && a.vy > 0; t += .02) { const [x, y, z] = at(t); if (!world.free(x, y + 1.2, z, body + .03, R.tall - 1)) return false; }
   return true;
 }
 // 走っている向き h・速さ v から、跳ぶ計画を決める。無ければ { why }。L：{ run, jumpVel, body }。block(plan)：道の上の仕掛け・途中の縁など、跳ばない理由（無ければ null）。
@@ -159,7 +161,7 @@ export function planRun(world, from, h, v, L, R = GAP_RUN, block = null) {
     const same = can.filter(q => Math.abs(q.t - lip.y) <= R.level + .005); if (!can.length) { no('void'); continue; } if (!same.length && can[0].t - lip.y > R.level + .005) { no('up'); continue; }
     for (const f of same.length ? same : [can[0]]) {   // 同じ高さの床は、前は一番高い物だけを見ていた：それが浅ければ、次の床（12/25 その 2）。下の床は、一番高い物だけ（次々に下を探すと、斜面の先の壁走りの壁へ跳んだ）
       const dy = f.t - lip.y, depth = f.r1 - f.r0, level = dy >= -R.level - .005;
-      if (!level && Math.abs(deg) > R.lowFan) { no('turn'); break; } if (depth < (f.wall ? .295 : level ? R.depth : R.lowDepth) - .005) { no('ledge'); continue; } if (f.r0 < R.crack - .005 && dy > -.45) { no('crack'); break; }
+      if (!level && Math.abs(deg) > R.lowFan) { no('turn'); break; } if (depth < (!level ? R.lowDepth : f.wall ? .295 : R.depth) - .005) { no('ledge'); continue; } if (f.r0 < R.crack - .005 && dy > -.45) { no('crack'); break; }
       const most = L.run * tn(dy), wide = f.r0 > most - R.margin; if (f.r0 > most - R.reach || wide && (!level || Math.abs(deg) > R.wideFan)) { no('wide'); continue; }
       const D = Math.min(f.r0 + Math.max(R.inset[0], Math.min(R.inset[1], depth / 2)), run * tn(dy)); if (D < f.r0 + (wide ? 0 : .3)) { no('wide'); continue; }
       const fits = a => a && a.vh <= run + .01 && runClear(world, lip, d, a, L.body, R), near = Math.min(D, f.r0 + .4);

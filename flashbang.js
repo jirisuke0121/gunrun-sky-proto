@@ -65,8 +65,8 @@ export function createFlashbang(game) {
   document.getElementById('app').appendChild(glow);
   // 12/24 (docs/DEVICE_FPS_2026-12-24.md): in the page only while it shows. A mix-blend-mode layer makes the browser draw the whole screen twice
   // on every frame, even at opacity 0.
-  let glowNow = -1;
-  const showGlow = v => { if (v === glowNow) return; glowNow = v; glow.style.opacity = String(v); glow.style.display = v > 0 ? '' : 'none'; };
+  const veil = globalThis.skyVeil || ((el, v) => { el.style.opacity = String(v); el.style.display = v > 0 ? '' : 'none'; });   // screen-veil.js
+  const showGlow = v => veil(glow, v);
   showGlow(0);
   const can = new Cylinder(0.08, 0.08, 0.23, 8);
   let charges = 1, skills = 0, cooldown = 0, hudStamp = '', previousSkill = 'none', grenadeTemplate = null;

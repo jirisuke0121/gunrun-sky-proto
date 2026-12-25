@@ -1600,7 +1600,7 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
   }
   if (enabled) window.addEventListener('load', () => requestAnimationFrame(loop));
   // 見せ方（カメラ・相手の反応・手応え）と、噛まれにいく入口（?dodgeDemo=1）。
-  if (enabled) import('./dodge-show.js?v=20261216-pounce-v4').catch(e => console.warn('dodge-show', e));
+  if (enabled) import('./dodge-show.js?v=20261225-hud-paint-v5').catch(e => console.warn('dodge-show', e));
   if (demo) import('./dodge-demo.js?v=20261210-redcue-v1').catch(e => console.warn('dodge-demo', e));
 
   // プレイ記録へ（O10）：diagnostics.perf.autoDodge（gpu-caps.js と同じ道。記録を送る人だけ・?perf=0 で止まる）。
@@ -1628,5 +1628,5 @@ display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;bo
     get cooldown() { return cd(); },
     remaining: () => Math.max(0, cd() - (ce() - lastUse)),
 reset() { lastUse = -Infinity; flight = null; holdUntil = -Infinity; wishAt = -Infinity; },
-    _wish: () => wish };
+    _wish: () => wish, get wishNow() { return ce() - wishAt < .1 ? wish : null; } };   // wishNow：今倒している向き（世界の向き、長さ 1。放していれば null。flow-vault.js が読む）
 }

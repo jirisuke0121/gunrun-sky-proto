@@ -528,7 +528,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
         background: 'radial-gradient(ellipse at 50% 55%, rgba(10,14,30,0) 46%, rgba(10,14,30,.55) 100%)' });
       (document.getElementById('app') || document.body).appendChild(veilEl);
     }
-    veilShown = v; veilEl.style.opacity = String(v);
+    veilShown = v; if (window.skyVeil) window.skyVeil(veilEl, v, .05); else veilEl.style.opacity = String(v);   // screen-veil.js
   }
   // こもらせる道（主音量 → こもり → 出口）は 1 本だけ作って、スナイパーの覗きのスロー（sniper.js）と分け合う（2 本作ると主音量が 2 回つながる）。
   function sharedBus(ctx, master) { if (!muffle || muffle.ctx !== ctx) muffle = slowBus(ctx, master); return muffle; }

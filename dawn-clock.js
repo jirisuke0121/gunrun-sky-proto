@@ -193,12 +193,14 @@
     // every element of the page, several times a second as the camera turns (docs/TEMPLE_PERF_2026-12-04.md).
     const root = document.getElementById('vignette') || document.documentElement; let cssP = '', cssFlash = '', cssSide = '', sideAt = 0;
     const css = (name, value, last) => { if (value !== last) root.style.setProperty(name, value); return value; };
+    // 12/25: every change of the three values re-draws the whole-screen vignette. The glow's side follows the camera, so it was re-drawn up to five
+    // times a second; now in 3% steps, and not at all while the glow is too faint to see (docs/DEVICE_FPS_2026-12-24.md 8).
     function sunSide(now) {
       if (now - sideAt < 200) return; sideAt = now;
-      const cam = camera; if (!cam) return;
+      const cam = camera; if (!cam || cssP * .6 + cssFlash * .9 < .02) return;
       const v = glowDir.clone().transformDirection(cam.matrixWorldInverse); // camera space: x right, -z ahead
       const x = Math.atan2(v.x, -v.z) / (Math.PI / 2);                     // -1 left edge .. 1 right edge (beyond = behind)
-      cssSide = css('--dawn-sx', (50 + 50 * Math.max(-1.2, Math.min(1.2, x))).toFixed(0) + '%', cssSide);
+      cssSide = css('--dawn-sx', (50 + Math.round(50 * Math.max(-1.2, Math.min(1.2, x)) / 3) * 3).toFixed(0) + '%', cssSide);
     }
     function apply(p) {
       const haze = blend(PRE.haze, END.haze, skyP(p));

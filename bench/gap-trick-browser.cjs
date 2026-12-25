@@ -9,8 +9,9 @@
 //   (9) 光っている間の早めの押し：走り続けて、出る所で決め技になる・途中で止まったら押しは消えず、ふつうのジャンプになる
 //   (11) 決め技の勢い：着いて 1.2 秒は 7.5 m/s のまま・上限は越えない・重ならない・止まれば終わる（12/25）
 //   (10) まっすぐ先に着く床が無いときは 20° まで曲げて出す（実プレイの押しで数える）・?gapTurn=0&gapEarly=0 で前
+//   (11) 曲がりながらの押し（実プレイ）は、曲がる前の向きへ飛ばず、倒している方へ出る・?gapWish=0 で前
 const { open } = require('../tools/temple/harness.cjs'), path = require('node:path'), assert = require('node:assert/strict');
-const spots = require('../tools/gap/spots.json'), runner = path.join(__dirname, '../tools/vault/runner.js');
+const { RUN: turns } = require('../tools/gap/turns.cjs'), turned = require('../tools/gap/data/turns-touch.json'), spots = require('../tools/gap/spots.json'), runner = path.join(__dirname, '../tools/vault/runner.js');
 const run = (page, s, opt) => page.evaluate(([s, o]) => {
   const g = __game, I = __skyInternals, c = g.P, F = window.skyFlowVault, U = I.U, edge = s.take + s.edge, d = s.dir;
   VAULT.start({ from: s.from, dir: d, edge, sec: 9 }, { press: -1, fast: true }); if (o.walk) VAULT.R.walk = true;
@@ -67,8 +68,10 @@ const run = (page, s, opt) => page.evaluate(([s, o]) => {
       VAULT.R.release = false; return { held, tricks: (g.stats.gapTricks || 0) - n0, jumps: g.stats.jumps - j0, air: !c.onGround, k }; }, [s.from, s.dir, s.take + s.edge]);
     assert.ok(r.held === 1 && r.tricks === 0 && r.jumps === 1 && r.air, '(9) 待っている間に止まったら、ふつうのジャンプに返す ' + JSON.stringify(r));
     // (10)
-    r = await page.evaluate(P => { const I = __skyInternals, c = I.c, F = skyFlowVault; __game.setMode('play'); const t = []; let straight = 0; for (const [x, y, z, yaw] of P) { F.reset(); Object.assign(c, { state: 'normal', onGround: true, h: 1.75 }); c.pos.set(x, y, z); c.vel.set(-Math.sin(yaw) * 6, 0, -Math.cos(yaw) * 6); const q = F.lookGap(true); if (!q.why) q.turn ? t.push(q.turn) : straight++; } return { straight, t }; }, require('../tools/gap/data/presses-touch.json'));
+    r = await page.evaluate(P => { const I = __skyInternals, c = I.c, F = skyFlowVault; __game.setMode('play'); skyAutoDodge.reset(); const t = []; let straight = 0; for (const [x, y, z, yaw] of P) { F.reset(); Object.assign(c, { state: 'normal', onGround: true, h: 1.75 }); c.pos.set(x, y, z); c.vel.set(-Math.sin(yaw) * 6, 0, -Math.cos(yaw) * 6); const q = F.lookGap(true); if (!q.why) q.turn ? t.push(q.turn) : straight++; } return { straight, t }; }, require('../tools/gap/data/presses-touch.json'));
     assert.ok(r.straight >= 25 && r.t.length >= 8 && r.t.every(a => Math.abs(a) <= 20), '(10) 向きのずれを許す ' + JSON.stringify(r)); console.log('実プレイの押し 168 回：まっすぐ', r.straight, '曲げて', r.t.length);
+    // (11)
+    { const o = (await page.evaluate(turns, { real: turned, N: 0 })).real, t = o.filter(x => x.a.plan).map(x => x.a.plan.off); assert.ok(o.length >= 70, '(11) 置けた回 ' + o.length); assert.ok(t.length >= 9 && t.every(v => v <= 30), '(11) 曲がりながらの押しは、倒している方へ ' + JSON.stringify(t)); assert.ok(o.every(x => !x.a.fell || x.b.fell), '(11) 技のせいで落ちない'); console.log('曲がりながらの押し', o.length, '回：決め技', t.length, '倒した向きとのずれ 最大', Math.max(...t) + '°'); }
     await run(page, s, { auto: 0, press: 9 });
     bad.push(...errors.filter(e => !/ERR_|Failed to load|403/.test(e))); await close(); }
   { const { page, errors, close } = await open({ page: 'temple.html', port: 8962, difficulty: 'normal', query: '&paraglider=0&campRush=0&autoJump=0', touch: true, viewport: { width: 844, height: 390 } });
