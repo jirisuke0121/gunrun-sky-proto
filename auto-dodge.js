@@ -1131,6 +1131,12 @@ if (typeof window !== 'undefined') {
     if (manual) ready(); else if (!ready()) { counts.cooling++; return false; }
     weakNext = !manual && !!window.skyParry?.on; redNext = manual && !!opts?.red;
     const now = ce(), w = now - wishAt < .25 ? wish : null;
+    // 12/26 回し蹴り（strike.js、docs/STRIKE_2026-12-25.md 12 章）：たまっていれば、オレンジは走りながらまわりを蹴る（技は出さない。入力もそのまま）。
+    // 倒れない大物は、その場に残ると危ないので今までの技。赤は launch が「蹴ってから今までの行き先へ跳ぶ」。
+    const spin = red => { if (!manual || solid(attacker) || !(window.skyStrike?.dodge?.({ red, attacker }) > 0)) return false;
+      window.skyFlow?.addLink?.('justVault'); whoosh(g, true); counts.dodges++; counts.spin = (counts.spin || 0) + 1; counts.manual = (counts.manual || 0) + 1; if (red) counts.red = (counts.red || 0) + 1; guardUntil = Math.max(guardUntil, c0.invuln); firstNotice(true); paintGauge(true);
+      document.body.dataset.skyAutoDodge = JSON.stringify({ kind: 'spin', dodges: counts.dodges, red }); return true; }, c0 = g.c;
+    if (!redNext && spin(false)) return true;
     // 赤で押した（2 段の合図、設計書 27 章）：跳び上がって蹴り、近くに乗れる物があればその上へ（無ければ床）。出せなければ下の今までの技（赤のよろけ・大きいスローは同じ）。
     if (redNext) {
       const c = g.c, player = { x: c.pos.x, y: c.pos.y, z: c.pos.z }, can = c.state === 'normal' && window.skyHumanView?.view !== 'first', why = { rej: {} };
@@ -1146,6 +1152,7 @@ if (typeof window !== 'undefined') {
         if (k.cand.far) { if (k.cand.step) counts.redFarStep = (counts.redFarStep || 0) + 1; else counts.redFarKick = (counts.redFarKick || 0) + 1; }
         if (k.cand.dogStep) { counts.dogStep = counts.dogStep || {}; counts.dogStep[k.cand.dogStep] = (counts.dogStep[k.cand.dogStep] || 0) + 1; }
         return launch(g, attacker, k.cand, k.move, player, redOrderOn ? null : w, true, true); }
+      if (spin(true)) return true;
       counts.redFallback = (counts.redFallback || 0) + 1;
       // 大物には、蹴る・手をつく・踏む技だけ（前転・スライディングで「空振りさせて転ばせる」技は、倒れない相手には出さない）。
       if (attacker.stalker) { counts.blocked++; counts.bigBlocked = (counts.bigBlocked || 0) + 1; return false; }
@@ -1268,10 +1275,30 @@ if (typeof window !== 'undefined') {
     lastChoice = best ? { ...best.choice, red: true, up: best !== flat, tier: best === flat ? 'floor' : best.tier, upRespite: up?.t ?? null, flatRespite: flat?.t ?? null } : null;
     return best ? best.k : null;
   }
+  // 回し蹴りの後に、同じ行き先へ跳ぶ段（蹴り・手をつく・踏む の印は外す）。蹴りの技は今の道のまま。肩・頭を使う技は、床から直に届く弧を探す。null＝無い
+  function leapAfter(g, pick, move, player) {
+    const plain = ph => { const { kick, press, stomp, onto, slam, move: m, ...rest } = ph; return rest; }, K = AUTO_DODGE;
+    const src = move.phases || []; if (!src.length) return null;
+    if (pick.kind === 'kick' && !(move.heads || []).length) {   // 空中キックの「宙で止まる」段は、回し蹴りが代わる
+      const hang = src[0].hold && !src[0].vy ? src[1].at : 0; return { phases: src.slice(hang ? 1 : 0).map(ph => ({ ...plain(ph), at: ph.at - hang })), total: move.total - hang };
+    }
+    const dx = move.x - player.x, dz = move.z - player.z, d = Math.hypot(dx, dz), dy = (move.end?.y ?? move.y) - player.y, G = K.gravity, end = { x: move.x, y: player.y + dy, z: move.z };
+    for (let T = Math.max(.5, d / K.air.maxSpeed); T <= K.air.redMaxTime + .2; T += .06) {
+      const vy = dy / T + G * T / 2, peak = vy > 0 ? vy * vy / (2 * G) : 0; if (dy > .3 && peak < dy + .1) continue;
+      if (legClear(player, end, T, g.oe, null, player.y)) return { phases: [{ at: 0, vx: dx / T, vy, vz: dz / T, landY: end.y, T }], total: T };
+    }
+    return null;
+  }
   // 技を始める（地面の技・空中キックで同じ）。air：蹴り（空中キック・床から赤で押した蹴り）。大きいスローは、赤・そのランの最初・見せ場（そばに 2 体以上）。
   // 1 段の合図（?parryRed=0）の空中キックは前のまま、いつも大きいスロー。
   function launch(g, attacker, pick, move, player, w, manual, air) {
     const c = g.c, now = ce();
+    // 12/26 回し蹴りがたまっている：まず蹴ってまわりを飛ばし（lead 秒）、そのまま同じ行き先へ跳ぶ。追手の肩・頭を使う技は、相手がいなくなるので直に跳ぶ弧に替える（弧が通らなければ今までの技で、ためは残す）。
+    let lead = 0;
+    if (manual && air && !move.slide && window.skyStrike?.ready) {
+      const go = leapAfter(g, pick, move, player); if (go) { const to = { x: move.x - player.x, z: move.z - player.z }; lead = window.skyStrike.dodge({ red: redNext, attacker, jump: Math.hypot(to.x, to.z) > .3 ? to : { x: -Math.sin(c.yaw), z: -Math.cos(c.yaw) } }); }
+      if (lead > 0) { move = { ...move, phases: [{ at: 0, vx: 0, vy: 0, vz: 0, hold: true, spin: true }, ...go.phases.map(ph => ({ ...ph, at: ph.at + lead }))], total: go.total + lead, heads: [], firstLeg: go.total }; counts.spinJump = (counts.spinJump || 0) + 1; }
+    }
     { const d = pick.wishDir || pick.dir; if (w && Math.acos(Math.max(-1, Math.min(1, d.x * w.x + d.z * w.z))) <= AUTO_DODGE.wishCone + 1e-6) counts.wished++; }
     const startYaw = c.yaw, total = move.total ?? pick.time;
     const phases = move.phases || [{ at: 0, vx: move.vx, vy: move.vy, vz: move.vz }];
@@ -1279,7 +1306,7 @@ if (typeof window !== 'undefined') {
     flight = { phases, phase: -1, start: now, until: now + total + .15, air: false, slide: !!move.slide, yaw: startYaw, total,
       follow: !!window.skyFollowCamera?.active, attacker, kind: pick.kind, dir: pick.dir, wall: pick.wall || null, heads, steps: 0,
       face: pick.kind === 'wall' ? { x: player.x + pick.wall.x * pick.wallD, z: player.z + pick.wall.z * pick.wallD, u: pick.wall } : null,
-      lastHead: null, nextHead: null, legStart: now, legKind: pick.kind, weak: weakNext, red: redNext, up: !!(air && pick.terrain), manual, airKick: air, landY: move.end?.y ?? move.y };
+      lastHead: null, nextHead: null, legStart: now, legKind: pick.kind, weak: weakNext, red: redNext, up: !!(air && pick.terrain), manual, airKick: air, landY: move.end?.y ?? move.y, lead, ground: lead > 0 && c.onGround };
     if (redNext) counts.red = (counts.red || 0) + 1;
     // 12/15 宙の犬の背中を踏む：足が着くまで犬を宙の高さに止める（dog-pounce.js の hold。踏んだ瞬間に叩き落とす）。
     if (dogStepOn) for (const h of heads) if (h?.dog && h.skyPounce) {
@@ -1295,9 +1322,9 @@ if (typeof window !== 'undefined') {
     // 大物（設計書 27.10）：倒れない。蹴る・手をつく・踏む瞬間（その段の始め）から big.stun 秒だけ足が止まる。
     const bigFor = phases.find(ph => ph.kick || ph.press || ph.stomp)?.at ?? 0, stunOf = z => solid(z) ? bigFor + bigStun(z) : stunFor;
     if (solid(attacker)) { flight.big = true; counts.big = (counts.big || 0) + 1; }
-    attacker.atkT = 0; attacker.act = null; attacker.lastHitT = t; attacker.stun = Math.max(attacker.stun || 0, stunOf(attacker));
+    if (!lead) { attacker.atkT = 0; attacker.act = null; attacker.lastHitT = t; } if (!lead || solid(attacker)) attacker.stun = Math.max(attacker.stun || 0, stunOf(attacker));
     // 相手はその場でよろける（12/06：走ってきた勢いのまま滑ると、技の通り道へ入ってくる。bodiesClear はこの位置で確かめている）。
-    attacker.vel.x = attacker.vel.z = 0;
+    if (!lead) attacker.vel.x = attacker.vel.z = 0;
     // 壁キック：相手は壁際でよろける（前は壁の方へ押していたが、壁を登る体とぶつかるので、蹴り離した瞬間に壁へ突っ込ませる）。
     if (pick.kind === 'wall' && !solid(attacker)) attacker.stun = Math.max(attacker.stun, AUTO_DODGE.kinds.wall.stun, stunFor);
     // 踏む相手は技の始めにその場で止める（道は最初に決めたまま。設計書 4 章の「組み直し」の代わり）。
@@ -1330,13 +1357,14 @@ if (typeof window !== 'undefined') {
     if (planMode !== 'old') for (const z of g.Jt) {
       // 群れ越え（頭を踏んで越える）では、噛みに来た相手も踏まれなければ一緒に突っ込む（上の crowd でよろけは付いているので、動きだけ足す）。
       if (!z || (z === attacker && pick.kind !== 'crowd') || z.dead || solid(z) || !z.pos || heads.includes(z) || Math.abs(z.pos.y - c.pos.y) > 1.2) continue;
-      if (Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) >= AUTO_DODGE.edge.lunge) continue;
+      if (Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) >= AUTO_DODGE.edge.lunge || lead && Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < (redNext ? window.skyStrike.radius.red : window.skyStrike.radius.orange)) continue;   // 蹴りの届く追手は、蹴りが飛ばす
       z.atkT = 0; z.act = null; z.lastHitT = t; z.vel.x = z.vel.z = 0;
       dive(z, total, true, pick.kind === 'crowd');
       flight.lunged = (flight.lunged || 0) + 1; counts.lunged = (counts.lunged || 0) + 1;
     }
     // 空振り（前転・スライディング）：噛みに来た相手も、いた所へ飛びかかって転ぶ。
-    if (solid(attacker)) { if (!phases.some(ph => ph.kick || ph.press || ph.stomp)) show()?.react?.(attacker, 'whiff', .7, { x: c.pos.x - attacker.pos.x, z: c.pos.z - attacker.pos.z }); }   // 大物：触れない技（前転・スライディング・壁キック）では、空を噛んでつんのめるだけ
+    if (lead) { /* 回し蹴りが動かす */ }
+    else if (solid(attacker)) { if (!phases.some(ph => ph.kick || ph.press || ph.stomp)) show()?.react?.(attacker, 'whiff', .7, { x: c.pos.x - attacker.pos.x, z: c.pos.z - attacker.pos.z }); }   // 大物：触れない技（前転・スライディング・壁キック）では、空を噛んでつんのめるだけ
     else if (pick.kind === 'roll' || pick.kind === 'slide' || pick.kind === 'sideRoll') { if (planMode !== 'old') dive(attacker, total, false, true); else show()?.react?.(attacker, 'whiff', .8, { x: c.pos.x - attacker.pos.x, z: c.pos.z - attacker.pos.z }); }
     if (move.slide) {
       c.vel.set(move.vx, 0, move.vz);
@@ -1345,10 +1373,11 @@ if (typeof window !== 'undefined') {
       flight.phase = 0;
     } else {
       if (c.state === 'slide') c.state = 'normal';
-      c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.airT = 0;
+      c.coyote = 0; c.jumpBuf = 0; if (!flight.ground) { c.onGround = false; c.airT = 0; }
       enterPhase(g, 0);
     }
-    if (!move.slide) {
+    if (lead) { flight.phases[1].play = { duration: move.firstLeg, face: { x: move.x - player.x, z: move.z - player.z } }; flight.legStart = now + lead; flight.legLength = move.firstLeg; }
+    else if (!move.slide) {
       // 体を技の向きへ（カメラ・進む向きは動かさない）：壁キックは壁、蹴りは相手、ほかは動く向き。
       // 動きを減らす設定では回転なしの横っ跳び（O12）。足がかりの連続は、頭を蹴るたびに次の動き（enterPhase の move）。
       const face = pick.kind === 'wall' ? pick.wall : pick.kind === 'kick' ? { x: attacker.pos.x - c.pos.x, z: attacker.pos.z - c.pos.z } : pick.kind === 'sideRoll' ? pick.face : pick.dir;
@@ -1367,8 +1396,11 @@ if (typeof window !== 'undefined') {
       wished: !!w, heads: heads.length, total: +total.toFixed(2), air: !!air, red: redNext, onto: flight.up, up: air ? +(move.y - player.y).toFixed(2) : 0, from: [+player.x.toFixed(2), +player.z.toFixed(2)], to: [+move.x.toFixed(2), +move.z.toFixed(2)] });
     // 演出（dodge-show.js）：カメラを引いて上げ、相手も入れる。
     // 合わせて押した：見せ場なら大きいスロー（噛む前の先読みの代わり）。空中キックはいつも（本人「それもマトリックスで」）。
+    // 回し蹴りの間は、strike.js のスローとカメラだけ（かわしの物は重ねない）。
+    if (!lead) {
     if (manual) show()?.prime?.(attacker, redNext || (air && !(window.skyParry?.red > 0)) || (!demo && counts.dodges === 1));
     show()?.start?.({ kind: pick.kind, attacker, total, heads, from: player, to: { x: move.x, y: move.y, z: move.z }, face: flight.face, quiet: flight.weak });
+    }
     firstNotice(manual);
     paintGauge(true);
     return true;
@@ -1390,11 +1422,11 @@ if (typeof window !== 'undefined') {
       wish = { x: x / d, z: z / d }; wishAt = ce();
     }
     if (!flight) return;
-    const okState = c.state === 'normal' || (flight.slide && c.state === 'slide');
+    const okState = c.state === 'normal' || (flight.slide && c.state === 'slide'), spinning = !!flight.phases?.[Math.max(0, flight.phase)]?.spin;
     if (ce() > flight.until || !okState || (flight.air && c.onGround) || g.modeRef?.() !== 'play') {
       flight = null; holdUntil = ce() + AUTO_DODGE.viewHold; return;
     }
-    if (!c.onGround) flight.air = true;
+    if (!c.onGround && !(spinning && flight.ground)) flight.air = true;
     controls.fwdIn = controls.strIn = controls.tmag = 0;
     if ('steer' in controls) controls.steer = 0;
     controls.reversing = controls.reversePending = false;
@@ -1432,7 +1464,8 @@ if (typeof window !== 'undefined') {
     let vy = ph.vy;
     if (ph.landY !== undefined) vy = (ph.landY - c.pos.y + AUTO_DODGE.gravity * ph.T * ph.T / 2) / ph.T;
     c.vel.set(ph.vx, vy, ph.vz);
-    c.onGround = false;
+    if (!(ph.spin && flight.ground)) c.onGround = false;
+    if (ph.play) window.skyZombieVault?.playMove?.(reduced ? 'hop' : 'stomp', ph.play.duration, facingOf(c, ph.play.face), 0);   // 回し蹴りの後の跳び：前宙で行き先へ
     const t = g.z?.t ?? ce(), rest = Math.max(0, flight.total - (ce() - flight.start));
     flight.nextHead = ph.onto || null;
     if (ph.kick) {

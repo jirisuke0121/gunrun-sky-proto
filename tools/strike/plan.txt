@@ -5,23 +5,22 @@
 # 4 回め（12/25）：main へ入れる前の、普段の版の検査
 # 5 回め（12/25）：難易度ごとの回数。base＝2-3-2（前の決まり）・a・b の 3 通り。f＝技を 1 分に約 8 回足した走者（本人の実プレイは約 15 回／分）。x＝超ベリーハードのナイフ
 # 6 回め（12/25 夜）：どの向きにも当たる・なぎ倒す・当てた後 1 秒の守り（wide）と、その前（old＝strikeWide=0）。g-*＝走る（24 本・技を 8 回/分 足す）、camp4-*＝居座り（24 本）。結果は docs 10 章
-g-town-easy-old|town|easy|strike|100|24|&strikeWide=0|feed:8
-g-town-easy-wide|town|easy|strike|100|24|&strikeWide=1|feed:8
-g-town-normal-old|town|normal|strike|100|24|&strikeWide=0|feed:8
-g-town-normal-wide|town|normal|strike|100|24|&strikeWide=1|feed:8
-g-town-hard-old|town|hard|strike|100|24|&strikeWide=0|feed:8
-g-town-hard-wide|town|hard|strike|100|24|&strikeWide=1|feed:8
-g-town-extreme-old|town|extreme|strike|100|24|&strikeWide=0|feed:8
-g-town-extreme-wide|town|extreme|strike|100|24|&strikeWide=1|feed:8
-camp4-town-normal|town|normal|strike|100|24||stand:1,parry:.8
-camp4-town-hard|town|hard|strike|100|24||stand:1,parry:.8
-g-temple-easy-old|temple|easy|strike|100|24|&strikeWide=0|feed:8
-g-temple-easy-wide|temple|easy|strike|100|24|&strikeWide=1|feed:8
-g-temple-normal-old|temple|normal|strike|100|24|&strikeWide=0|feed:8
-g-temple-normal-wide|temple|normal|strike|100|24|&strikeWide=1|feed:8
-g-temple-hard-old|temple|hard|strike|100|24|&strikeWide=0|feed:8
-g-temple-hard-wide|temple|hard|strike|100|24|&strikeWide=1|feed:8
-g-temple-extreme-old|temple|extreme|strike|100|24|&strikeWide=0|feed:8
-g-temple-extreme-wide|temple|extreme|strike|100|24|&strikeWide=1|feed:8
-camp4-temple-normal|temple|normal|strike|100|24||stand:1,parry:.8
-camp4-temple-hard|temple|hard|strike|100|24||stand:1,parry:.8
+# 7 回め（12/26）：かわしで出る形（h-*-new）と、一撃なし（h-*-off＝?strike=0）。どちらも技を 8 回/分 足す走者。camp5-*＝居座り。結果は docs 12 章
+h-town-easy-new|town|easy|strike|100|24||feed:8
+h-town-easy-off|town|easy|knife|100|24||feed:8
+h-town-normal-new|town|normal|strike|100|24||feed:8
+h-town-normal-off|town|normal|knife|100|24||feed:8
+h-town-hard-new|town|hard|strike|100|24||feed:8
+h-town-hard-off|town|hard|knife|100|24||feed:8
+h-town-extreme-new|town|extreme|strike|100|24||feed:8
+h-town-extreme-off|town|extreme|knife|100|24||feed:8
+camp5-town-normal|town|normal|strike|100|24||stand:1,parry:.8
+h-temple-easy-new|temple|easy|strike|100|24||feed:8
+h-temple-easy-off|temple|easy|knife|100|24||feed:8
+h-temple-normal-new|temple|normal|strike|100|24||feed:8
+h-temple-normal-off|temple|normal|knife|100|24||feed:8
+h-temple-hard-new|temple|hard|strike|100|24||feed:8
+h-temple-hard-off|temple|hard|knife|100|24||feed:8
+h-temple-extreme-new|temple|extreme|strike|100|24||feed:8
+h-temple-extreme-off|temple|extreme|knife|100|24||feed:8
+camp5-temple-normal|temple|normal|strike|100|24||stand:1,parry:.8

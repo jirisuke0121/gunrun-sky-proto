@@ -1,4 +1,4 @@
-// ページの中の舞台（tools/strike/shots.cjs が読み込む）：まっすぐな通路を走る人の前に追手を置き、決めた距離で一撃を押す。動き・カメラはゲームのまま。
+// ページの中の舞台（tools/strike/shots.cjs が読み込む）：まっすぐな通路を走る人の前に追手を置き、決めた距離でかわし（red：赤）を合わせる。動き・カメラはゲームのまま。
 (() => {
   const g = __game, I = __skyInternals, c = I.c, K = g.keys, rr = g.debug.renderer, cam = g.debug.camera, dt = 1 / 60;
   const real = rr.render.bind(rr), clr = rr.clear.bind(rr); let draw = false, side = null;
@@ -21,7 +21,7 @@
     CLOCK = o.clock ?? null; I.z.t = CLOCK ?? 20;   // 舞台の時計は 20 秒（clock があればその秒）から進む。止めると、当たった追手が放されない
     const L = o.lane, [dx, dz] = L.d, need = o.zs.length; let guard = 0; I.z.spawnT = 0; while (I.Jt.filter(z => !z.dead && !z.remove && !z.dog).length < need && guard++ < 1200) g.advance(dt); calm();
     const list = I.Jt.filter(z => !z.dead && !z.remove && !z.dog && !z.boss); cast = list.slice(0, need); if (o.dog) { cast[0].kind = null; cast[0].dog = false; window.skyZombieTypes.dressDog(cast[0]); } if (o.boss) { const b = window.skyBossZombie, q = b.build ? b.build(g, L.x, L.y, L.z) : new g.Zombie(L.x, L.y, L.z); b.dress(q, 12); if (!I.Jt.includes(q)) I.Jt.push(q); cast[0] = q; } for (const z of I.Jt) if (!cast.includes(z)) { z.dead = true; z.remove = true; if (z.m?.root) z.m.root.visible = false; } for (let i = 0; i < 3; i++) g.advance(dt);
-    g.placeAt({ x: L.x, y: L.y + .002, z: L.z, yaw: Math.atan2(-dx, -dz) }); c.vel.set(0, 0, 0); c.pitch = 0; c.state = 'normal'; window.skyRush?.reset?.(); sk.reset(); sk.charges = o.charges ?? 3;
+    g.placeAt({ x: L.x, y: L.y + .002, z: L.z, yaw: Math.atan2(-dx, -dz) }); c.vel.set(0, 0, 0); c.pitch = 0; c.state = 'normal'; window.skyRush?.reset?.(); sk.reset(); sk.charges = o.charges ?? 1;
     const put = () => cast.forEach((z, i) => { const [f, s] = o.zs[i]; z.pos.set(L.x + dx * f - dz * s, L.y + .002, L.z + dz * f + dx * s); z.vel.set(0, 0, 0); z.act = z.rise = z.fall = null; z.spawnT = 0; z.stun = .2; z.atkT = 0; z.atkCD = 1; z.onGround = true; z.hp = o.hp ?? 8; z.yaw = Math.atan2(dx, dz); });
     for (let i = 0; i < 40; i++) { put(); calm(); c.pos.set(L.x, L.y + .002, L.z); c.vel.set(0, 0, 0); g.frameOnce(dt); }
     cast.forEach(z => { z.stun = 0; }); S = { o, i: 0, pressed: -1, front: -1, L };
@@ -30,13 +30,13 @@
   function one(shoot) {
     const { o, L } = S; calm(); for (const z of I.Jt) { if (!cast.includes(z)) { z.dead = z.remove = true; if (z.m?.root) z.m.root.visible = false; } else if (o.safe !== false) { z.atkCD = 5; z.atkT = 0; } } c.yaw = Math.atan2(-L.d[0], -L.d[1]); K.KeyW = !o.standing; if (o.still && S.pressed < 0) for (const z of cast) { z.stun = .1; z.vel.x = z.vel.z = 0; }   // still：押すまで追手をその場に立たせておく（横を走り抜ける場面）
     const near = Math.min(...cast.map(z => Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z)));
-    if (o.after !== undefined && S.pressed < 0) { if (sk.rules.choose(c.pos, I.Jt, sk.front(), undefined, undefined, sk.rules.NARROW).length) S.front = S.i; }   // after：前から外れて（すれ違って）何コマ後に押すか
-    if (S.pressed < 0 && (o.after !== undefined ? S.front >= 0 && S.i - S.front >= o.after : o.press !== undefined ? near <= o.press : S.i >= (o.at ?? 0))) { S.pressed = S.i; S.took = sk.press(); }
+    
+    if (S.pressed < 0 && (o.after !== undefined ? S.front >= 0 && S.i - S.front >= o.after : o.press !== undefined ? near <= o.press : S.i >= (o.at ?? 0))) { S.pressed = S.i; S.took = window.skyAutoDodge.tryDodge(cast[0], { manual: true, red: !!o.red, floorOnly: !o.red }); }
     if (o.jump !== undefined && S.pressed >= 0 && S.i - S.pressed === o.jump) c.jumpBuf = .15;
     if (o.hopAt !== undefined && S.pressed < 0 && near <= o.hopAt && !S.hopped) { S.hopped = true; c.jumpBuf = .15; }
     if (o.slideAt !== undefined && S.pressed < 0 && near <= o.slideAt && !S.slid) { S.slid = true; c.crouchPressed = true; }
-    draw = shoot; g.frameOnce(dt); draw = false; S.i++;
-    const m = sk.move; return { i: S.i - 1 - S.pressed, near: +near.toFixed(2), phase: m?.phase || '', p: m ? +sk.rules.progress(m.phase, m.t, undefined, m.contact).toFixed(2) : -1, v: +Math.hypot(c.vel.x, c.vel.z).toFixed(2), z: cast.map(z => [+Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z).toFixed(1), +(z.pos.y - L.y).toFixed(2), +(z.stun || 0).toFixed(1), z.dead ? 1 : 0]), n: sk.charges, tri: sk.view?.count };
+    draw = shoot; g.frameOnce(o.real ? dt * window.skyTimeScale(dt) : dt); draw = false; S.i++;   // real：実時間で進める（見せ場のスローをそのまま撮る）
+    const m = sk.move; return { i: S.i - 1 - S.pressed, near: +near.toFixed(2), phase: m?.phase || '', p: m ? +sk.rules.progress(m.t, m.contact, m.swing).toFixed(2) : -1, y: +(c.pos.y - L.y).toFixed(2), fly: window.skyAutoDodge.flying ? 1 : 0, v: +Math.hypot(c.vel.x, c.vel.z).toFixed(2), z: cast.map(z => [+Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z).toFixed(1), +(z.pos.y - L.y).toFixed(2), +(z.stun || 0).toFixed(1), z.dead ? 1 : 0]), n: sk.charges, tri: sk.view?.count };
   }
   window.STAGE = { start, one, lanes, get cast() { return cast; }, get S() { return S; }, url: () => rr.domElement.toDataURL('image/jpeg', .9) };
 })();

@@ -47,7 +47,7 @@
   const RULE = Object.freeze([
     'climbDemo', // 12/25 昇る場面の確認用：降りて 5 秒で夜明けの直前まで時計を進める（climb-scene.js）
     'strike',  // 12/25 素手の一撃（既定。?strike=0 で前。strike.js、docs/STRIKE_2026-12-25.md）
-    'strikeWide',  // 12/25 一撃：=0 で前だけに当たる版（比べる用）
+    'strikeWide', 'strikeFeel',  // 12/25 一撃：=0 で前だけに当たる版（比べる用）
     'strikeSet',  // 12/25 一撃の回数を測る指定（start-max-need）
     'bigPunch', 'bigThrow', // 12/25 大物の殴り飛ばし・ゾンビ投げ（big-attack.js、docs/BIG_ZOMBIE_2026-12-25.md）
     // 旧市街の地形の足し引き
