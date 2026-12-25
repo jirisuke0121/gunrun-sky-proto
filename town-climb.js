@@ -1,11 +1,11 @@
-// 試作：逃げ切るたびに、同じ町が高い所へ昇る（2026-12-25、docs/TOWN_CLIMB_2026-12-25.md）。?climb=1 のときだけ scenery-option.js が読む。
+// 試作：難易度ごとに場所が変わる（2026-12-25、docs/TOWN_CLIMB_2026-12-25.md）。?climb=1 のときだけ scenery-option.js が読む。
 // いまは 1 段だけ：イージー＝港町（海）→ ノーマル＝密林（樹海の上）。ハードより上はまだ作っていないので密林のまま。
 //   * 変えるのは絵だけ。形・当たり・経路・点は同じ。画像・音・モデルのファイルは足さない。
 //   * 読み込み直さずに変える：2 つの景色を最初に両方作っておき、町の塗りは 1 つのシェーダーに両方の式を入れて、
 //     uClimb（0＝港町・1＝密林）の境目を足元から上へ動かす。0 と 1 のときは片方の式しか計算しない。
 //   * 部品（塗りの式・色・遠景・壁の飾り）は town-worlds.js の港町と密林。ここでは、昇っていくとつながって見えるように描き足す：
 //     港町の奥に雲をかぶった高い山（次の行き先）、密林の外に湖と山なみ。
-//   * 昇る場面（カメラ・雲・名前）は climb-scene.js。
+//   * 場所が変わる理由は「次の夜は、次の場所へ運ばれる」。輸送機の場面（海 → 山の森 → 霧 → 樹海）は climb-scene.js。
 (() => {
   const parts = window.skyWorldParts; if (!parts) return;
   const { WORLDS, dress } = parts, AMBIENT = 3.5;   // dawn-clock.js の夜の環境光（密林は決めていないので、その値を明示する）
@@ -41,6 +41,8 @@
   // 港町：奥に、雲をかぶった高い山（中腹は森・頂は雪）。逃げ切ると、ここへ昇る
   const moreSea = env => E => { const { lin, sunAz: s } = E, Y = env.CLOUD_Y, low = lin(0x3f8a4e), rock = lin(0x6f86a0), snowC = lin(0xf2f7ff), P = (...a) => peak(E, env, ...a);
     P(s + .60, 372, 292, 205, { s: 41, low, rock, snowC, snow: .60, tree: .40, haze: .16, K: 5 }); P(s + 1.02, 384, 150, 130, { s: 12, low, rock, snowC, snow: 9, tree: .62, haze: .24 }); P(s + .20, 392, 128, 110, { s: 77, low, rock, snowC, snow: 9, tree: .62, haze: .28 });
+    // 山のふもとは森の丘（輸送機の場面で、海の次に機体の下へ来る。密林の樹海と同じ緑）
+    { const leaf = [0x2f6b2c, 0x4b8a35, 0x1f5230, 0x74a545].map(lin), sand = lin(0xe7d6b0); for (const [a, r, size, h, k] of [[.60, 318, 58, 34, 0], [.38, 300, 46, 22, 1], [.84, 304, 50, 26, 2], [.50, 262, 34, 13, 3], [.72, 268, 30, 11, 1], [.20, 322, 40, 18, 2], [1.02, 326, 42, 20, 0]]) { const x = env.CX + Math.cos(s + a) * r, z = env.CZ + Math.sin(s + a) * r; E.hill(x, z, size, [[1.1, Y + .3, sand], [.96, Y + 3, leaf[2]], [.7, Y + h * .6, leaf[k]], [.34, Y + h * .94, leaf[(k + 1) % 4]], [0, Y + h, leaf[3]]], 12, .34); } }
     E.out.cloudsAt = [[.50, 330, 78, 190, 72, 0, .00005], [.74, 326, 92, 210, 78, 1, .00005], [.62, 322, 70, 170, 44, 1, .00005], [1.75, 360, Y + 6, 230, 86, 0, .00005], [-1.15, 356, Y + 8, 210, 74, 1, .00005], [-2.3, 350, Y + 6, 230, 92, 0, .00005], [2.7, 354, Y + 8, 200, 70, 1, .00005], [.55, 300, Y + 30, 220, 26, 2, .0008], [1.1, 300, Y + 44, 200, 24, 2, .0008]].map(([a, ...rest]) => [s + a, ...rest]); };
   // 密林：石の都の外に湖と山なみ。樹海の上に霧の帯（下にあった海からは、もう遠い）
   const moreRuins = env => E => { const { lin, sunAz: s } = E, Y = env.CLOUD_Y, low = lin(0x3f7f3a), rock = lin(0x5c7f5a), snowC = lin(0xeaf4f0);
@@ -123,8 +125,9 @@
     for (const key of ['skyFarScenery', 'skyTownFoundation']) if (STAGES[index][key]) window[key] = STAGES[index][key];
     window.skyDawnClock?.refresh();
   }
-  function set(index) { paint(index); outside(index); mix(index); for (const s of STAGES) lift(s, 0); }
-  const lift = (stage, y) => { const g = stage.groups.skyFarScenery; if (g && g.position.y !== y) { g.position.y = y; g.updateMatrixWorld(true); } };
+  function set(index) { paint(index); outside(index); mix(index); for (const s of STAGES) shift(s, 0, 0); }
+  // 町の外を水平にずらす（輸送機の場面で、景色のほうを後ろへ流す）
+  const shift = (stage, x, z) => { const g = stage.groups.skyFarScenery; if (g && (g.position.x !== x || g.position.z !== z)) { g.position.set(x, 0, z); g.updateMatrixWorld(true); } };
   const stageOf = id => (id === 'easy' ? 0 : 1);
   for (const s of STAGES) { s.groups = {}; s.mood = s.world.mood; }
 
@@ -143,7 +146,7 @@
   // 遠景は progress() で夜と朝の色を混ぜる。塗り直しの合図（refresh・setFrozen）の直後は −1 が返り、夜の色で描かれるので、止めた値か直前の値を返す
   const steady = clock => { const own = clock.progress, hold = clock.setFrozen; let last = 1; clock.progress = () => { const p = own(); return p < 0 ? last : (last = p); }; clock.setFrozen = p => { if (p !== null) last = p; hold(p); }; };
 
-  const api = window.skyClimb = { stages: STAGES, uniforms, each, set, mix, paint, outside, lift, stageOf, get dresses() { return dresses.map(d => d.mesh); }, get stage() { return shown; }, get mixed() { return k0; }, ready: false };
+  const api = window.skyClimb = { stages: STAGES, uniforms, each, set, mix, paint, outside, shift, stageOf, get dresses() { return dresses.map(d => d.mesh); }, get stage() { return shown; }, get mixed() { return k0; }, ready: false };
 
   // 塗りのシェーダーを通らない物（1 つだけの木箱・板・手すり・輪郭線・接地影・光の粒）の色を、両方の色で覚える
   function adopt(game) {

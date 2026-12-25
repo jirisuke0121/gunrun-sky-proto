@@ -1,14 +1,14 @@
-// 試作：逃げ切るたびに町が高い所へ昇る（town-climb.js・climb-scene.js、docs/TOWN_CLIMB_2026-12-25.md）
+// 試作：難易度ごとに場所が変わる。次の夜は、輸送機で次の場所へ運ばれる（town-climb.js・climb-scene.js、docs/TOWN_CLIMB_2026-12-25.md）
 //  1. ?climb=1 が無ければ何も読まない・町は前のまま
 //  2. イージー＝港町・ノーマル＝密林。形・当たり・はしご・フックは普段の町と同じ
-//  3. イージーを初めて逃げ切ると町が昇る。場面の間に、新しいシェーダーも大きな送り物も無い。終わりは密林の夜
-//  4. 結果の「ノーマル」を押すと、読み込み直さずに密林で始まり、時計が動く
-//  5. イージーへ戻ると港町。2 回目に逃げ切ったときは、いつものヘリの場面
-//  6. タップでとばしても、同じ終わり方になる。動きを減らす設定では昇らず、景色だけ変わる
+//  3. イージーを逃げ切った後は、いつものヘリの場面（朝のまま・港町のまま）。結果の「次」は「次の夜：密林へ（ノーマル）」
+//  4. 押すと、読み込み直さずにノーマルが始まる
+//  5. 初めてノーマルを始めると輸送機の場面：港町の夕方 → 霧 → 密林の夜。霧の中で入れ替わり、世界は待つ。新しいシェーダーは無い。終わりは、いつもの機上
+//  6. 2 回目からは場面なしで密林。とばしても同じ終わり方。動きを減らす設定では場面なし
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http'), { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const server = http.createServer((q, r) => { const f = path.resolve(root, '.' + decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
-const Q = '?controlpick=0&hookGuide=0&guides=0&paraglider=0&lang=ja&firstGift=0&nightSteps=0';
+const Q = '?controlpick=0&hookGuide=0&guides=0&lang=ja&firstGift=0&nightSteps=0';
 (async () => {
   await new Promise(r => server.listen(+(process.env.SKY_TEST_PORT || 0), '127.0.0.1', r)); const base = `http://127.0.0.1:${server.address().port}/index.html`;
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, args: process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -23,32 +23,51 @@ const Q = '?controlpick=0&hookGuide=0&guides=0&paraglider=0&lang=ja&firstGift=0&
   const look = p => p.evaluate(() => ({ stage: skyClimb.stage, paint: skyClimb.uniforms.uClimb.value, sky: skyClimb.mixed, far: skyFarScenery === skyClimb.stages[skyClimb.stage].skyFarScenery, seen: skyClimb.stages.map(s => s.groups.skyFarScenery.visible + '/' + s.groups.skyTownFoundation.visible), fog: [__skyInternals.ue.fog.near, __skyInternals.ue.fog.far] }));
   const SEA = { stage: 0, paint: 0, sky: 0, far: true, seen: ['true/true', 'false/false'], fog: [14, 200] }, JUNGLE = { stage: 1, paint: 1, sky: 1, far: true, seen: ['false/false', 'true/true'], fog: [14, 200] };
   // ホームの下準備が済んでから始める（場面の途中で初めて GPU へ送る物が無いかを見るため）
-  const start = async p => { await p.waitForFunction(() => { const w = window.skyHomeWarm; return !w || w.stats?.rest || w.stats?.errors; }, null, { timeout: 60000 }).catch(() => {}); await p.evaluate(() => { __game.startGame(); window.__hold = true; for (let i = 0; i < 6; i++) __game.frameOnce(1 / 30); }); };
-  const win = async p => { await p.evaluate(() => { const g = __game; g.P.invuln = 1 / 0; g.GAME.t = g.RUN_LEN - .04; for (let i = 0; i < 4; i++) g.frameOnce(1 / 30); }); await p.waitForFunction(() => skyClearScene.active()); };
-  const play = (p, seconds) => p.evaluate(s => { for (let t = 0; t < s && __game.mode === 'play'; t += 1 / 15) __game.frameOnce(1 / 15); }, seconds);
+  const warm = p => p.waitForFunction(() => { const w = window.skyHomeWarm; return !w || w.stats?.rest || w.stats?.errors; }, null, { timeout: 60000 }).catch(() => {});
+  const start = async p => { await warm(p); await p.evaluate(() => { __game.startGame(); window.__hold = true; for (let i = 0; i < 6; i++) __game.frameOnce(1 / 30); }); };
+  const win = async p => { await p.evaluate(() => { const g = __game; g.P.pos.set(-3, 8.1, 11.5); g.P.vel.set(0, 0, 0); g.P.invuln = 1 / 0; for (let i = 0; i < 20; i++) g.frameOnce(1 / 30); g.GAME.t = g.RUN_LEN - .04; for (let i = 0; i < 4; i++) g.frameOnce(1 / 30); }); await p.waitForFunction(() => skyClearScene.active()); };
+  const play = (p, seconds) => p.evaluate(s => { for (let t = 0; t < s - 1e-6 && __game.mode === 'play'; t += 1 / 15) __game.frameOnce(1 / 15); }, seconds);
+  const flight = p => p.evaluate(() => ({ on: skyClimbScene.active(), t: +skyClimbScene.time().toFixed(2), phase: skyParaglider.phase, clock: __game.GAME.t, mist: __skyInternals.ue.children.filter(o => /^Climb (veil|puffs)/.test(o.name)).map(o => o.visible), stage: skyClimb.stage, seen: skyClimb.stages.map(s => s.groups.skyFarScenery.visible + '/' + s.groups.skyTownFoundation.visible), p: +skyDawnClock.progress().toFixed(2) }));
   try {
-    const plain = await open(''), town = await shape(plain); assert.deepEqual([plain.got.length, await plain.evaluate(() => [!!window.skyClimb, !!window.skyWorld])], [0, [false, false]], '試作のスイッチが無ければ、何も読まない'); assert.deepEqual(plain.errors, []); await plain.context().close();
+    const plain = await open('&paraglider=0'), town = await shape(plain); assert.deepEqual([plain.got.length, await plain.evaluate(() => [!!window.skyClimb, !!window.skyWorld])], [0, [false, false]], '試作のスイッチが無ければ、何も読まない'); assert.deepEqual(plain.errors, []); await plain.context().close();
 
-    const p = await open('&climb=1'); assert.equal(await shape(p), town, '形・当たり・はしご・フックは同じ'); assert.equal(await p.evaluate(() => skyRuleFlags.inSearch('?climb=1').length), 0, '見た目だけ＝記録の扱いは同じ'); assert.equal(await p.evaluate(() => skyRuleFlags.inSearch('?climb=1&climbDemo=1').length), 1, '確認用は開発の記録');
-    await pick(p, 'normal'); assert.deepEqual(await look(p), JUNGLE, 'ノーマル＝密林'); await pick(p, 'easy'); assert.deepEqual(await look(p), SEA, 'イージー＝港町');
+    // ---- 港町で逃げ切る → いつものヘリ → 結果の「次」 → その場でノーマル ----
+    const p = await open('&paraglider=0&climb=1'); assert.equal(await shape(p), town, '形・当たり・はしご・フックは同じ'); assert.equal(await p.evaluate(() => skyRuleFlags.inSearch('?climb=1').length), 0, '見た目だけ＝記録の扱いは同じ'); assert.equal(await p.evaluate(() => skyRuleFlags.inSearch('?climb=1&climbDemo=1').length), 1, '確認用の入口は記録を分ける');
+    assert.deepEqual(await look(p), await p.evaluate(() => skyChallenge.id) === 'easy' ? SEA : JUNGLE); await pick(p, 'normal'); assert.deepEqual(await look(p), JUNGLE, 'ノーマル＝密林'); await pick(p, 'easy'); assert.deepEqual(await look(p), SEA, 'イージー＝港町');
     assert.deepEqual(await p.evaluate(() => ['easy', 'normal', 'hard'].map(id => skyDawn.nightName(id))), ['港町', '密林', '月のない夜']);
     await p.evaluate(() => { window.__samePage = true; }); await start(p); assert.deepEqual(await look(p), SEA, '始めても港町');
-    await win(p);
-    assert.deepEqual(await p.evaluate(() => [skyClimbScene.active(), skyClearScene.hold(), skyClearScene.hoisting(), !!skyClearScene.helicopter()?.visible]), [true, await p.evaluate(() => skyClimbScene.LEN), false, false], '初めて逃げ切ると町が昇る。ヘリは来ない');
-    await play(p, 2); await p.evaluate(() => { window.__programs = new Set(__game.debug.renderer.info.programs.map(q => q.id)); });   // ここまでは今の場面と同じ（追手が焦げる塗りだけは、前からここで組む）
-    await play(p, 4.9); assert.deepEqual((({ stage, seen }) => ({ stage, seen }))(await look(p)), { stage: 1, seen: JUNGLE.seen }, '雲の中で町の外が入れ替わる'); assert.ok(await p.evaluate(() => skyClimb.uniforms.uClimb.value > .2 && skyClimb.uniforms.uClimb.value < .8), '壁の苔は途中');
-    await play(p, 3.4); assert.equal(await p.locator('#climbPlace').innerText(), 'ノーマル\n密林'); assert.deepEqual(await p.evaluate(() => __game.debug.renderer.info.programs.filter(q => !window.__programs.has(q.id) && !/character-look|zombie/i.test(q.name + q.cacheKey)).map(q => q.name + '|' + q.cacheKey.replace(/\s+/g, ' ').slice(-120))), [], '町が昇る間に、新しいシェーダーは組まない');
-    await play(p, 4); assert.equal(await p.evaluate(() => __game.mode), 'over', '結果の画面へ'); await p.evaluate(() => __game.frameOnce(1 / 30)); assert.deepEqual(await look(p), JUNGLE, '終わりは密林（霧も元どおり）');
-    assert.deepEqual(await p.evaluate(() => [skyClimbScene.active(), !!document.getElementById('climbPlace'), JSON.parse(localStorage['gunrun-climb-v1']).ruins, __skyInternals.ue.children.filter(o => /^Climb (clouds|puffs)/.test(o.name)).some(o => o.visible)]), [false, false, 1, false]);
-    await p.evaluate(() => { window.__hold = false; }); await p.waitForFunction(() => Math.abs(skyDawnClock.progress() - .18) < .01); await p.locator('#unityNext').click(); await p.waitForFunction(() => __game.mode === 'play');
-    assert.deepEqual([await p.evaluate(() => [window.__samePage, skyChallenge.id]), await look(p)], [[true, 'normal'], JUNGLE], '「ノーマル」を押すと、読み込み直さずに密林で始まる');
-    await p.evaluate(() => { window.__hold = true; __game.GAME.t = 100; }); await p.waitForFunction(() => skyDawnClock.progress() > .7, null, { timeout: 20000 });   // 止めた時計が、ランの時計に戻っている
-    await p.evaluate(() => { __game.setMode('menu'); }); await pick(p, 'easy'); assert.deepEqual(await look(p), SEA, 'イージーへ戻ると港町'); await start(p); await win(p); assert.deepEqual(await p.evaluate(() => [skyClimbScene.active(), skyClearScene.hold() < 7]), [false, true], '2 回目は、いつもの場面'); assert.deepEqual(p.errors, []); await p.context().close();
+    await win(p); const hold = await p.evaluate(() => skyClearScene.hold());
+    assert.deepEqual([await p.evaluate(() => skyClimbScene.active()), hold > 2.2 && hold < 7.5], [false, true], '逃げ切った後は、いつものヘリの場面（町は昇らない）');
+    await play(p, 1.6); const side = await p.evaluate(() => { const h = skyClearScene.helicopter().position, c = __game.P.pos, s = skyMood.sun.dir, a = Math.atan2(s[2], s[0]) + .6; return [(h.x - c.x) * Math.cos(a) + (h.z - c.z) * Math.sin(a), Math.abs(-(h.x - c.x) * Math.sin(a) + (h.z - c.z) * Math.cos(a))]; });
+    assert.ok(side[0] > 30 && side[1] < 6, `ヘリは、次の行き先の山の方から来る（${side.map(v => v.toFixed(1))}）`);
+    await play(p, 3); assert.deepEqual([await p.evaluate(() => [skyClearScene.hoisting(), !!skyClearScene.helicopter()?.visible]), await look(p)], [[true, true], SEA], 'ヘリが迎えに来る。景色は港町の朝のまま');
+    await play(p, 3); assert.equal(await p.evaluate(() => __game.mode), 'over', '結果の画面へ'); await p.evaluate(() => { window.__hold = false; });
+    await p.waitForFunction(() => document.getElementById('unityNext')?.textContent === '次の夜：密林へ（ノーマル）'); assert.deepEqual(await look(p), SEA, '結果の画面も港町の朝');
+    await p.locator('#unityNext').click(); await p.waitForFunction(() => __game.mode === 'play');
+    assert.deepEqual([await p.evaluate(() => [window.__samePage, skyChallenge.id, skyClimbScene.active()]), await look(p)], [[true, 'normal', false], JUNGLE], '押すと、読み込み直さずに密林で始まる（自動操作のブラウザは開幕を飛ばすので、場面なし）');
+    await p.evaluate(() => { window.__hold = true; __game.GAME.t = 100; }); await p.evaluate(() => { for (let i = 0; i < 4; i++) __game.frameOnce(1 / 30); }); assert.ok(await p.evaluate(() => skyDawnClock.progress() > .7), '空はランの時計で進む');
+    await p.evaluate(() => { __game.setMode('menu'); }); await pick(p, 'easy'); assert.deepEqual(await look(p), SEA, 'イージーへ戻ると港町'); assert.deepEqual(p.errors, []); await p.context().close();
 
-    const q = await open('&climb=again'); await pick(q, 'easy'); await start(q); await win(q); await play(q, 3); await q.evaluate(() => window.dispatchEvent(new PointerEvent('pointerdown'))); assert.equal(await q.evaluate(() => skyClearScene.hold()), 0, 'タップですぐ結果へ'); await play(q, .3); await q.evaluate(() => __game.frameOnce(1 / 30));
-    assert.deepEqual([await q.evaluate(() => [__game.mode, skyClimbScene.active()]), await look(q)], [['over', false], JUNGLE], 'とばしても、昇り切った後の景色'); assert.deepEqual(q.errors, []); await q.context().close();
+    // ---- 初めてのノーマル：輸送機の場面 ----
+    const f = await open('&paraglider=1&climb=1'); await pick(f, 'normal'); assert.deepEqual(await look(f), JUNGLE); await warm(f);
+    await f.evaluate(() => { window.__hold = true; __game.startGame(); __game.frameOnce(1 / 30); });
+    let s = await flight(f); assert.deepEqual([s.on, s.phase, s.stage, s.seen, s.mist], [true, 'plane', 0, SEA.seen, [true, true]], '始めると、港町の空を飛ぶ場面から'); assert.ok(s.p > .7, '夕方から');
+    await play(f, 1); await f.evaluate(() => { window.__programs = new Set(__game.debug.renderer.info.programs.map(q => q.id)); window.__zombies = __skyInternals.Jt.map(e => [e.pos.x, e.pos.z]).join(); window.__me = __game.P.pos.toArray().join(); });
+    await play(f, 3); s = await flight(f); assert.deepEqual([s.on, s.stage, s.seen, s.clock], [true, 0, SEA.seen, 0], '霧に入るまでは港町。ランの時計は 0 のまま'); assert.ok(s.p < .45 && s.p > .18, '空は暗くなっていく');
+    assert.deepEqual(await f.evaluate(() => [__skyInternals.Jt.map(e => [e.pos.x, e.pos.z]).join() === window.__zombies, __game.P.pos.toArray().join() === window.__me]), [true, true], '場面の間、追手も走者も待つ');
+    await play(f, .8); s = await flight(f); assert.deepEqual([s.on, s.stage, s.seen, s.phase], [true, 1, JUNGLE.seen, 'plane'], '霧の中で町の外が入れ替わる');
+    await play(f, .6); assert.equal(await f.locator('#climbPlace').innerText(), 'ノーマル\n密林');
+    await play(f, .8); s = await flight(f); assert.deepEqual([s.on, s.mist, s.phase, s.p], [false, [false, false], 'plane', .18], '霧が晴れたら、いつもの機上（密林の夜）'); assert.deepEqual(await look(f), JUNGLE);
+    assert.deepEqual(await f.evaluate(() => __game.debug.renderer.info.programs.filter(q => !window.__programs.has(q.id)).map(q => q.name + '|' + q.cacheKey.replace(/\s+/g, ' ').slice(0, 60))), [], '場面の間に、新しいシェーダーを組まない');
+    assert.equal(await f.evaluate(() => JSON.parse(localStorage['gunrun-climb-v1']).flown), 1);
+    await play(f, 5); assert.equal(await f.evaluate(() => !!document.getElementById('climbPlace')), false, '場所の名前は消える');
+    await f.evaluate(() => { __game.setMode('menu'); }); await f.evaluate(() => { __game.startGame(); __game.frameOnce(1 / 30); }); s = await flight(f); assert.deepEqual([s.on, s.phase, s.stage, s.seen], [false, 'plane', 1, JUNGLE.seen], '2 回目からは、場面なしで密林の機上'); assert.deepEqual(f.errors, []); await f.context().close();
 
-    const r = await open('&climb=1', 'reduce'); await pick(r, 'easy'); await start(r); await win(r); assert.deepEqual(await r.evaluate(() => [skyClimbScene.active(), skyClearScene.hold()]), [false, 2.2], '動きを減らす設定では昇らない'); await play(r, 3); await r.evaluate(() => { for (let i = 0; i < 3; i++) __game.frameOnce(1 / 30); }); assert.deepEqual(await look(r), JUNGLE, '景色だけ変わる'); assert.deepEqual(r.errors, []); await r.context().close();
-    console.log('町が昇る試作：普段は読まない・形は同じ・昇る・その場で密林へ・2 回目はヘリ・とばしても同じ ✓');
+    // ---- とばす・動きを減らす ----
+    const q = await open('&paraglider=1&climb=again'); await pick(q, 'normal'); await start(q); await play(q, .6); await q.evaluate(() => window.dispatchEvent(new PointerEvent('pointerdown'))); s = await flight(q); assert.deepEqual([s.on, s.t >= 4.2, s.stage], [true, true, 0], 'タップで霧の中へ');
+    await play(q, .4); s = await flight(q); assert.deepEqual([s.stage, s.seen], [1, JUNGLE.seen]); await play(q, 1.2); s = await flight(q); assert.deepEqual([s.on, s.phase, s.mist, s.clock], [false, 'plane', [false, false], 0], 'とばしても、同じ終わり方（機上から。飛び降りていない）'); assert.deepEqual(await look(q), JUNGLE); assert.deepEqual(q.errors, []); await q.context().close();
+
+    const r = await open('&paraglider=1&climb=1', 'reduce'); await pick(r, 'normal'); await start(r); assert.deepEqual([await r.evaluate(() => skyClimbScene.active()), await look(r)], [false, JUNGLE], '動きを減らす設定では場面なし・景色だけ密林'); assert.deepEqual(r.errors, []); await r.context().close();
+    console.log('場所が変わる試作：普段は読まない・形は同じ・逃げ切りはいつものヘリ・次の夜は輸送機で密林へ・2 回目は場面なし・とばしても同じ ✓');
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

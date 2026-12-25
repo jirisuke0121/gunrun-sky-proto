@@ -7,12 +7,12 @@
 (() => {
   const STORE = 'gunrun-scenery-v1', LOOKS = [['town', 'いつもの町'], ['sea', '港町'], ['ruins', '密林'], ['neon', 'ネオン']];
   const known = id => LOOKS.some(l => l[0] === id), params = new URLSearchParams(location.search), asked = params.get('world');
-  const climb = ['climb', 'climbDemo'].some(k => params.has(k) && params.get(k) !== '0') && !known(asked); // 12/25 試作：難易度ごとに町が高い所へ昇る（town-climb.js、docs/TOWN_CLIMB_2026-12-25.md）
+  const climb = ['climb', 'climbDemo'].some(k => params.has(k) && params.get(k) !== '0') && !known(asked); // 12/25 試作：難易度ごとに場所が変わる（town-climb.js、docs/TOWN_CLIMB_2026-12-25.md）
   let saved = null; try { saved = localStorage.getItem(STORE); } catch {}
   const active = climb ? 'climb' : known(asked) ? asked : known(saved) ? saved : 'town';
   window.skySceneryChoice = active;
   if (active !== 'town') document.write('<script src="./town-worlds.js?v=20261225-climb-v2"><\/script>');
-  if (climb) document.write('<script src="./town-climb.js?v=20261225-climb-v2"><\/script><script src="./climb-scene.js?v=20261225-climb-v2"><\/script>');
+  if (climb) document.write('<script src="./town-climb.js?v=20261225-climb-v3"><\/script><script src="./climb-scene.js?v=20261225-climb-v3"><\/script>');
 
   const choose = id => {
     let kept = false; try { if (id === 'town') localStorage.removeItem(STORE); else localStorage.setItem(STORE, id); kept = true; } catch {}
