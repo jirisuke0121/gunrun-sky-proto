@@ -19,17 +19,20 @@
     const tickPoints = Math.floor(config.interval * config.perSecond * factor + 1e-7);
     const ticked = Math.min(survival, ticks * tickPoints);
     // Parkour clear: finished the full run without firing the gun (the jump gun is a movement tool and
-    // not counted by the caller) and without a single kill. `gunShots` must be an explicit number;
-    // when it is unknown (undefined) no bonus is given. The bonus multiplies the whole subtotal.
+    // not counted by the caller). `gunShots` must be an explicit number; when it is unknown (undefined)
+    // no bonus is given. The bonus multiplies the whole subtotal.
+    // 12/25 素手の一撃（docs/STRIKE_2026-12-25.md 11 章）：`bare` の記録は「撃たなければ」1.3 倍（蹴り・ナイフで倒すのはよい）。
+    // `bare` の無い記録（前の版のページ）は、今までどおり「撃たず・倒さず」。Worker は記録の score を earned に渡すので、両方を検算できる。
     const gunShots = Number.isFinite(earned.gunShots) ? Math.max(0, Math.floor(earned.gunShots)) : null;
-    const parkour = elapsed >= 120 && (kills | 0) <= 0 && gunShots === 0;
+    const bare = earned.bare === true;
+    const parkour = elapsed >= 120 && (bare || (kills | 0) <= 0) && gunShots === 0;
     const subtotal = survival + damage + kill;
     const parkourBonus = parkour ? Math.floor(subtotal * (config.parkour - 1) + 1e-7) : 0;
     return { elapsed, kills: Math.max(0, kills | 0), difficulty: factor, damageUnits,
       survival, damage, kill, gunShots, parkour, parkourBonus, total: subtotal + parkourBonus,
       interval: config.interval, ticks, tickPoints, ticked, remainder: survival - ticked,
       live: ticked + damage + kill + parkourBonus,
-      scoring: 'time-survival-v4', bonus: 0, fellExtra: 0, shake: 0 };
+      scoring: 'time-survival-v4', bonus: 0, fellExtra: 0, shake: 0, ...(bare ? { bare: true } : {}) };
   }
   function createTracker(game, runtime, onEscape = () => {}) {
     let damageUnits = 0, count = 0, last = 0, accumulator = 0;

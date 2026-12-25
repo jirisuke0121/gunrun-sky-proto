@@ -4,6 +4,7 @@
 //   * 初めて密林で始めるとき、開幕の前に輸送機の場面（約 5 秒）：港を離れて海の上を山へ → 日が傾く → 山の霧に入る →
 //     霧が晴れると、夜の樹海の上。そのまま、いつもの輸送機の開幕（町の上を飛んで、降下）につながる。
 //     機体の下の景色（海 → 島 → 山の森 → 霧 → 樹海）と、空（夕方 → 夜）が続けて変わる＝切り替わりではなく移り変わり。
+//   * 出すのはイージーを逃げ切った人だけ（港町を知らない人には見せない）。
 //   * タップ・キーでとばせる。2 回目からは出ない（?climb=again で毎回）。動きを減らす設定では出さない。
 //   * ランの時計は、降下が始まるまで止まったまま（今の開幕と同じ）。点・記録・順位には触らない。
 //   * ?climbDemo=1：イージーで降りて 5 秒後に夜明けが来る（通して見るだけ。記録は channel:dev＝rule-flags.js）。
@@ -68,7 +69,9 @@
   }
 
   // ---- 輸送機の場面 --------------------------------------------------------------------------------------------------------
-  const due = () => climb.ready && !!P && root.skyChallenge?.id === 'normal' && (AGAIN || !api.flown()) && !reduced() && !!mist();
+  // 港町を知らない人には、港町を離れる場面を見せない：イージーを逃げ切った人にだけ（difficulty-unlock.js の記録）
+  const clearedEasy = () => { try { return !!JSON.parse(root.localStorage.getItem('gunrun-difficulty-clears-v1'))?.['old-town']?.easy; } catch { return false; } };
+  const due = () => climb.ready && !!P && root.skyChallenge?.id === 'normal' && (AGAIN || (!api.flown() && clearedEasy())) && !reduced() && !!mist();
   const freeze = (() => { let at = null; return p => { if (p === at) return; at = p; root.skyDawnClock?.setFrozen(p); }; })();
   function start() {
     // いつもの開幕を先に始めて（輸送機が組まれ、走者は機上に置かれる）、場面の間はその時計を止めておく。結果の画面から来ても、着いた最初の 1 回は機上から
@@ -162,14 +165,6 @@
       draw(n); if (state(t).done) { on = false; for (const m of kit.meshes) m.visible = false; hush(); }
     };
   }
-  // 結果のボタン：港町で逃げ切った後の「次」に、場所の名前を出す
-  const named = new WeakSet();
-  setInterval(() => {
-    const g = root.__skyInternals, button = doc.getElementById('unityNext'), run = g?.z?.final;
-    if (!button || button.hidden || !run || named.has(run) || g.modeRef() !== 'over' || !climb.ready || g.z.reason !== 'time' || root.skyChallenge?.id !== 'easy' || button.dataset.next !== 'normal' || button.dataset.map) return;
-    named.add(run); button.textContent = '次の夜：密林へ（ノーマル）';
-  }, 250);
-
   // ホームの絵の裏で 1 画素へ 1 回描いておく：もう一方の景色と霧を、場面の途中で初めて GPU へ送らない（home-warm.js の 4 と同じやり方）
   function prime() {
     const g = root.__skyInternals, renderer = root.__game?.debug?.renderer, scene = g?.ue; if (!renderer || g.modeRef() !== 'menu') return;
