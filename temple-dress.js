@@ -585,6 +585,28 @@
     return { cells, leaves, level: HW, inWater };
   }
 
+  // ── (5b) 12/26 滑滝の水（見た目だけ。docs/TEMPLE_GIMMICKS_2026-12-26.md）：奥の院の石垣から湧いて、三段目の床 → 岩の坂 → 北東の庭 → 遣水へ落ちる帯。1 メッシュ・不透明・時計で流れる。
+  function cascade() {
+    const G = game.Geom, T = window.SKY_TEMPLE, K = (MAP.footprint || []).find(f => f.what === '滑滝'); if (!K || !G || !G.BufferGeometry || TV.has('nowater')) return null;
+    const line = e => 0.15 + (K.h1 - 0.15) * (e - K.e0) / (K.e1 - K.e0), P = [[K.spring - 0.04, K.h1 + 1.25], [K.spring - 0.06, K.h1 + 0.03], [K.e1, K.h1 + 0.03], [K.e0, line(K.e0) + 0.035], [K.e0 - 0.25, 0.025], [K.out, 0.025], [K.out - 0.12, -0.1], [K.out - 0.2, -1.3]];
+    const pos = [], fl = [], idx = []; let s = 0; const m = 6, [n0, n1] = K.flow, cn = (n0 + n1) / 2, hw = (n1 - n0) / 2; const pts = [];
+    for (let i = 0; i < P.length; i++) { if (i) { const [a, b] = [P[i - 1], P[i]], L = Math.hypot(a[0] - b[0], a[1] - b[1]), k = Math.max(1, Math.round(L / 1.2)); for (let j = 1; j <= k; j++) pts.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k, s + L * j / k]); s += L; } else pts.push([...P[0], 0]); }
+    for (const [e, h, d] of pts) for (let j = 0; j <= m; j++) { const v = j / m * 2 - 1, wob = 1 + 0.1 * Math.sin(d * 1.3 + (v > 0 ? 1 : 4)), w = (d < 1.3 ? 0.45 : 1) * wob; const [x, y, z] = T.at(e, cn + v * hw * w, h); pos.push(x, y, z); fl.push(d, v); }
+    for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j, b = a + m + 1; idx.push(a, b, b + 1, a, b + 1, a + 1); }
+    const geo = new G.BufferGeometry(); geo.setAttribute('position', new G.Float32Attribute(new Float32Array(pos), 3)); geo.setAttribute('aFlow', new G.Float32Attribute(new Float32Array(fl), 2)); geo.setIndex(idx); geo.computeVertexNormals?.(); geo.computeBoundingSphere?.();
+    const U = { uTime: { value: 0 } }, mat = new G.Standard({ color: 0x46565a, roughness: 0.3, side: 2 });
+    mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute vec2 aFlow; varying vec2 vFlow;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlow = aFlow;');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uTime; varying vec2 vFlow;\nvoid main() {').replace('#include <color_fragment>', `#include <color_fragment>
+  { float d = vFlow.x - uTime * 5.0, v = vFlow.y, f = 0.0;   // 細長い筋が 3 種類の速さで流れ下る
+    f += smoothstep(0.55, 1.0, sin(v * 9.0 + sin(d * 0.9) * 0.9) * 0.5 + 0.5) * (0.55 + 0.45 * sin(d * 2.3 + v * 5.0));
+    f += smoothstep(0.7, 1.0, sin(v * 17.0 + 2.0 + sin(d * 0.6 + 1.7) * 1.4) * 0.5 + 0.5) * (0.5 + 0.5 * sin(d * 3.7 - v * 9.0)) * 0.7;
+    float edge = smoothstep(0.72, 1.0, abs(v)) * (0.6 + 0.4 * sin(d * 4.1 + v * 3.0));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.76, 0.76), clamp((f * 0.6 + edge * 0.45) * (0.6 + 0.4 * sin(d * 0.8 + sin(v * 4.0) * 1.6)), 0.0, 0.8)); }`); };
+    mat.customProgramCacheKey = () => 'temple-cascade-v1';
+    const mesh = new G.Mesh(geo, mat); mesh.name = 'temple-cascade'; mesh.receiveShadow = true; mesh.castShadow = false; mesh.onBeforeRender = () => { U.uTime.value = (performance.now() / 1000) % 1000; }; game.ue.add(mesh);
+    return { length: s };
+  }
+
   // ── (6) 12/06 池の中の足音（合成・音声ファイルなし）：足が水の中にある間は、足音を水をはねる音に替える。
   //   人：走る足音（Tt.step）→ ちゃぷっ。着地（Tt.land）→ ざぶん（体の声は残す）。追手：足音（Tt.zstep）→ ちゃぷっ（音量・左右・間隔はゲームが渡す値のまま。足音は追手の位置の手がかり）。
   //   ほかのファイル（voice-sfx.js）が後から足音を包んでも、いちばん外側に付け直す。?waterSfx=0 で無し。
@@ -678,7 +700,7 @@
   if (SURF && !TV.has('motes')) thinMotes();
   if (SURF) { try { api.stairs = agedStairs(); } catch (e) { console.warn('temple stairs skipped', e); } }
   if (Q.get('texture') !== '0') api.textures = patchTextures();
-  if (SURF) { try { api.patterns = patchPatterns(); } catch (e) { console.warn('temple patterns skipped', e); } try { api.contact = contactBand(); } catch (e) { console.warn('temple contact skipped', e); } try { api.zipPosts = zipPosts(); } catch (e) { console.warn('temple zip posts skipped', e); } if (!LOOK10) try { api.water = pondWater(); api.waterSteps = waterSteps(api.water); } catch (e) { console.warn('temple water skipped', e); } try { api.roofFeet = roofFeet(); } catch (e) { console.warn('temple roof feet skipped', e); } }
+  if (SURF) { try { api.patterns = patchPatterns(); } catch (e) { console.warn('temple patterns skipped', e); } try { api.contact = contactBand(); } catch (e) { console.warn('temple contact skipped', e); } try { api.zipPosts = zipPosts(); } catch (e) { console.warn('temple zip posts skipped', e); } try { api.cascade = cascade(); } catch (e) { console.warn('temple cascade skipped', e); } if (!LOOK10) try { api.water = pondWater(); api.waterSteps = waterSteps(api.water); } catch (e) { console.warn('temple water skipped', e); } try { api.roofFeet = roofFeet(); } catch (e) { console.warn('temple roof feet skipped', e); } }
   if (Q.get('ambient') !== '0') api.ambient = startAmbient();
   // 12/14：寺の夜の空を深い藍に（旧市街の夜の値は青紫で、ノーマルの開始（p 0.18）では朝焼けと混ざって薄紫に明るく見えた）。夜明けの値（END）は同じ＝着く絵は変わらない。
   //   dawn-clock.js の PRE（このページの中だけの値）を書き換えるだけ。空と霧の色で、光（太陽・環境光・露出）には触らない。?tv=look14 で前。
