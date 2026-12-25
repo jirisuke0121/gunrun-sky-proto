@@ -63,6 +63,7 @@
 
   function steer(dt, inputX, inputZ, magnitude, speedLimit, incomingSpeed) {
     last = null;
+    if (c.onGround && dt > 0) window.skyGapAuto?.wish(inputX, inputZ, magnitude, speedLimit, dt);
     if (!c.onGround || !eligible() || !(dt > 0)) return;
     // A gap jump is lined up (flow-feel.js, trial): keep the run-up speed to the edge.
     if (window.skyFlow?.armed) return;

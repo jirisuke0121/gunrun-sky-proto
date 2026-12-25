@@ -6,7 +6,8 @@ const { open } = require('../temple/harness.cjs');
 const [mode, seeds, diff, port] = [process.argv[2] || 'quiet', +process.argv[3] || 1, process.argv[4] || 'extreme', +process.argv[5] || 8900];
 (async () => {
   const { page, close } = await open({ page: 'index.html', port, difficulty: diff, query: '&manualFire=1' + (process.env.QUERY || '') });
-  await page.evaluate(r => { window.__R = r; }, +process.env.R || 4.5);
+  await page.evaluate(r => { window.__R = r; }, +process.env.R || 7);
+  // R：輪の大きさ（m）。12/23 の鐘楼（x 2.3〜4.8）を避けるには 7。12/25 まで既定は 4.5 で、鐘楼の柱に当たって止まる回が混ざっていた（それより前の秒数と比べない）
   // RUN=1：走って回る（6.0 m/s。人と同じ）。NOJUMP=1：溝で押さない（走るだけの跳び ?gapAuto=1 だけで渡れるか・持つか）
   await page.evaluate(([run, no]) => { window.__RUN = run; window.__noJump = no; }, [process.env.RUN === '1', process.env.NOJUMP === '1']);
   await page.addScriptTag({ path: __dirname + '/old-town-trench.js' });

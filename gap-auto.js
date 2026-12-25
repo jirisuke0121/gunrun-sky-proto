@@ -4,7 +4,7 @@
 //   ・踏み切りはここで直に行う（c.jumpBuf を立てない）＝乗り越えの技・決め技・かわしの「押した」に数えない。
 //   ・宙の間は、決めた点へ向かう速さに毎コマ直す（edge-assist.js の着地補助の口から air を呼ぶ）。スティックを大きく外せば（60° より）やめて、ふつうの物理に戻る。
 //   ・出さない所（上の床・3 m より深い所・狭い所・広い隙間・仕掛けの前・着く所に追手）では、今までどおり縁で止まる。
-import { GAP, GAP_RUN, planRun, runArc, runClear } from './gap-trick.js?v=20261225-auto-on10';
+import { GAP, GAP_RUN, planRun, runArc, arcAt, runClear } from './gap-trick.js?v=20261225-leap2-v10';
 (() => {
   if (!window.SKY_VAULT?.auto || window.skyGapAuto) return;
   const I = window.__skyInternals, { c, U } = I, G = GAP.gravity;
@@ -44,22 +44,34 @@ import { GAP, GAP_RUN, planRun, runArc, runClear } from './gap-trick.js?v=202612
   // 追手が 20 m より遠回りしないと来られない跳び（tools/gap/zcheck-auto.cjs で測った。踏み切り x,y,z → 着く所 x,y,z、どちらも 2.2 m 以内）：走るだけでは渡らない＝押した人だけ。
   //   走るだけで追手を置いていける所を作らないため。地図を変えたら測り直す。zombie-gaps.js に足して追手も跳べるようにしたら、ここから消す。
   const FAR = window.SKY_CANYON_MAP
-    ? [[-12.8, 4.6, 0.5, -8.5, 4.6, 0.8], [-4, 6.2, -25.8, -4, 3.5, -28.3], [-4, 6.2, -25.8, -1.7, 3.5, -28.3], [-4, 6.2, -25.8, -6.3, 3.5, -28.3], [-0.8, 3, -22.7, -1.8, 3.6, -21.1], [5.0, 6.2, -25.8, 6.5, 3.5, -28.8], [5.1, 6.2, -25.8, 2.8, 3.5, -28.5], [9, 6.2, -25.8, 9, 3.5, -28.3], [9, 6.2, -25.8, 11.3, 3.5, -28.3], [24.0, 7.6, -3.1, 20.3, 4.6, -2.9], [23.9, 7.6, -1.0, 20.3, 4.6, 0.5], [24.0, 7.6, 2.1, 20.2, 4.6, 2.6], [23.9, 7.6, 0.1, 20.3, 4.6, 2.6], [23.9, 7.6, -1.0, 20.3, 4.6, -1.9]]
-    : [[-46.7, 11.9, 1.4, -51.6, 10.7, 2.9], [-43.1, 11.2, -3.0, -40.7, 11.5, -6.5], [-42.6, 12, -7, -40.8, 11.5, -7], [-41.1, 11.5, -7, -43, 12, -7], [-41.0, 11.5, -5.9, -43.1, 11.2, -2.6], [0.3, 4, 14.3, 1.2, 4, 12.1], [1, 4, 12.8, 1, 4, 15.1], [1, 4, 12.9, -1.6, 4, 14.6]];
+    ? [[-12.8, 4.6, 0.5, -8.5, 4.6, 0.8], [-4, 6.2, -25.8, -4, 3.5, -28.3], [-4, 6.2, -25.8, -1.7, 3.5, -28.3], [-4, 6.2, -25.8, -6.3, 3.5, -28.3], [-0.8, 3, -22.7, -1.8, 3.6, -21.1], [5.0, 6.2, -25.8, 6.5, 3.5, -28.8], [5.1, 6.2, -25.8, 2.8, 3.5, -28.5], [9, 6.2, -25.8, 9, 3.5, -28.3], [9, 6.2, -25.8, 11.3, 3.5, -28.3], [24.0, 7.6, -3.1, 20.3, 4.6, -2.9], [23.9, 7.6, -1.0, 20.3, 4.6, 0.5], [24.0, 7.6, 2.1, 20.2, 4.6, 2.6], [23.9, 7.6, 0.1, 20.3, 4.6, 2.6], [23.9, 7.6, -1.0, 20.3, 4.6, -1.9],
+      [-12.6, 4.6, 0.5, -9.1, 4.6, 3.1], [-12.6, 4.6, 0, -9, 4.6, -1.8], [5.6, 3.4, -12.9, 5.8, 3.7, -8.9], [23.8, 7.6, -3.1, 19, 4.6, -5.3], [-57.5, 3.5, 9, -53.3, 3.5, 7.9]]   // 2 行め：12/25 その 2（幅 4 m まで跳ぶようにした分）
+    : [[-46.7, 11.9, 1.4, -51.6, 10.7, 2.9], [-43.1, 11.2, -3.0, -40.7, 11.5, -6.5], [-42.6, 12, -7, -40.8, 11.5, -7], [-41.1, 11.5, -7, -43, 12, -7], [-41.0, 11.5, -5.9, -43.1, 11.2, -2.6], [0.3, 4, 14.3, 1.2, 4, 12.1], [1, 4, 12.8, 1, 4, 15.1], [1, 4, 12.9, -1.6, 4, 14.6],
+      [-6, 0, -24, -10.3, 0, -24], [18, 0, -24.2, 13.7, 0, -24], [18, 0, -18.7, 18, 0, -23], [13.9, 0, -22.7, 14.4, 0, -18.4], [13.9, 0, -18.7, 13.8, 0, -23], [1.7, 4, -12, 4.7, 1.1, -12], [48, 3, 1.5, 51.8, 3.6, 1.5], [-49.2, 3.6, 3.3, -52.4, 3.4, 4.2]];
   const far = p => FAR.some(q => Math.hypot(p.lip.x - q[0], p.lip.y - q[1], p.lip.z - q[2]) < 2.2 && Math.hypot(p.x - q[3], p.y - q[4], p.z - q[5]) < 2.2);
   function chaser(p) { for (const q of I.Jt) if (!q.dead && !q.remove && Math.abs(q.pos.y - p.y) < 1.5 && Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < .9) return true; return false; }
   const block = p => (far(p) ? 'far2' : null) || gadget(p) || (ledge(p) ? 'ledge2' : null) || (chaser(p) ? 'landing' : null);
   const limits = () => ({ run: U.sprintSpeed || 6, jumpVel: U.jumpVel || 7.2, body: c.r });
   // 進む操作をしているか（エンジンの読み方と同じ）：フック・緊急退避で着いた勢いのまま、触っていないのに次の床へ跳び降りていた（12/25）。
   const pushing = () => { const k = I.keys || {}, q = I.inputState || {}; return !!(k.KeyW || k.KeyS || k.KeyA || k.KeyD || k.ArrowUp || k.ArrowDown) || !!q.on && Math.hypot(q.x || 0, q.y || 0) > .18; };
+  // 走り出したばかり（12/25 その 2）：縁まで 1 m 無い所から走り出すと、縁のブレーキ（edge-assist.js）が先に効いて走りの速さにならず、跳べる所の前で止まっていた。
+  //   倒し切って同じ向きへ押し続けていれば（動いていれば PUSH[0] 秒、縁で止まっていれば PUSH[1] 秒）、走っているのと同じに見る。そっと倒した歩きは、今までどおり縁で止まる。
+  const SLOW = Object.freeze({ ...GAP_RUN, fan: GAP_RUN.slowFan }), PUSH = [.1, .22]; let push = 0, wx = 0, wz = 0, wished = -1;
+  function wish(x, z, magnitude, limit, dt) {   // edge-assist.js の steer が、床の上の毎歩、入力の向きと出したい速さを渡す
+    const full = magnitude > 0 && limit >= (U.sprintSpeed || 6) * GAP_RUN.minRate; wished = I.z.t;
+    if (!full) { push = 0; return; } const n = Math.hypot(x, z) || 1; push = push > 0 && (x * wx + z * wz) / n > .94 ? push + dt : dt; wx = x / n; wz = z / n;
+  }
   // 今の走りから跳べる所（出さないときは { why }）
   function look() {
     if (!c.onGround || c.state !== 'normal' || c.h < 1.5) return { why: 'state' };
     if (!pushing()) return { why: 'idle' };
     if (window.skyBite?.locked || window.skyAutoDodge?.active || window.skySwing?.active || window.skyRopeSwing?.active?.() || window.skyLedgeHang?.active?.() || window.skyFlowVault?.active) return { why: 'busy' };
-    const v = Math.hypot(c.vel.x, c.vel.z), L = limits(); if (!(v >= L.run * GAP_RUN.minRate)) return { why: 'slow' };
-    if ((-Math.sin(c.yaw) * c.vel.x - Math.cos(c.yaw) * c.vel.z) / v < .9) return { why: 'side' };   // 体の向きと進む向きがそろっているときだけ
-    return planRun(world, c.pos, { x: c.vel.x / v, z: c.vel.z / v }, v, L, GAP_RUN, block);
+    const v = Math.hypot(c.vel.x, c.vel.z), L = limits(), go = v >= L.run * GAP_RUN.minRate;
+    if (!go && !(I.z.t - wished < .1 && push >= PUSH[v > 1.5 ? 0 : 1])) return { why: 'slow' };
+    const hx = go ? c.vel.x / v : wx, hz = go ? c.vel.z / v : wz;
+    if (-Math.sin(c.yaw) * hx - Math.cos(c.yaw) * hz < .9) return { why: 'side' };   // 体の向きと進む向きがそろっているときだけ
+    if (go) return planRun(world, c.pos, { x: hx, z: hz }, v, L, GAP_RUN, block);
+    const p = planRun(world, c.pos, { x: hx, z: hz }, L.run, L, SLOW, block); return p.why || p.level ? p : { why: 'slow' };   // 走り出したばかり：同じ高さの床へ、ほぼ正面だけ
   }
   const on = () => enabled && !window.skyGuidedMode && !window.skyPracticeMode;
   // flow-feel.js の gapStep が毎コマ（操作を読む前に）呼ぶ。行き先がある間は armed（縁のブレーキを掛けない）。
@@ -76,12 +88,12 @@ import { GAP, GAP_RUN, planRun, runArc, runClear } from './gap-trick.js?v=202612
     }
     held = p;
     const v = Math.hypot(c.vel.x, c.vel.z);
-    armed = Math.max(p.s, p.s0) > Math.max(GAP_RUN.take, v * dt * 2.5) || launch(p, dt);   // s0：まっすぐ先の縁。斜めに寄せる跳びでも、本当に縁へ来てから
+    armed = Math.max(p.s, p.s0) > (p.wide ? Math.max(GAP_RUN.wideTake, v * dt * 1.2) : Math.max(GAP_RUN.take, v * dt * 2.5)) || launch(p, dt);   // s0：まっすぐ先の縁。斜めに寄せる跳びでも、本当に縁へ来てから
     return armed;
   }
   function launch(p, dt) {
     const dx = p.x - c.pos.x, dz = p.z - c.pos.z, D = Math.hypot(dx, dz), L = limits();
-    const a = p.low ? runArc(D, p.y - c.pos.y, p.v, L.jumpVel) : null, disc = L.jumpVel ** 2 - 2 * G * (p.y - c.pos.y), T = (L.jumpVel + Math.sqrt(Math.max(0, disc))) / G;
+    const a = p.low ? runArc(D, p.y - c.pos.y, p.v, L.jumpVel) : p.mid ? arcAt(D, p.y - c.pos.y, Math.min(L.jumpVel, Math.max(p.arc.vy, p.arc.vy * D / p.D))) : null, disc = L.jumpVel ** 2 - 2 * G * (p.y - c.pos.y), T = (L.jumpVel + Math.sqrt(Math.max(0, disc))) / G;
     const arc = a || { T, vy: L.jumpVel, vh: Math.min(p.v, D / T) };
     if (!runClear(world, c.pos, { x: dx / D, z: dz / D }, arc, L.body)) return false;   // 計画は縁から見た弧。実際の踏み切り（縁の少し手前）からの弧でも、頭・体が当たらないこと（天井に当たって手前へ落ちた）
     if (window.SKY_VAULT.gap) window.skyFlowVault?.hold?.({ x: dx / D, z: dz / D });   // 直後 0.2 秒の押しで、決め技に切り替えられるように計画を控える
@@ -105,8 +117,8 @@ import { GAP, GAP_RUN, planRun, runArc, runClear } from './gap-trick.js?v=202612
     return true;
   }
   function drop() { plan = null; if (!c.onGround && c.state === 'normal') c.edgeJump = true; }
-  function reset() { plan = held = null; armed = launched = false; age = wait = hush = 0; count = 0; }
-  window.skyGapAuto = { step, air, look, reset, world, block, GAP_RUN, get on() { return on(); }, get armed() { return armed; }, get launched() { return launched; }, get flying() { return !!plan; }, get plan() { return plan; }, get next() { return held; }, get last() { return last; }, get lastWhy() { return lastWhy; }, get count() { return count; },
+  function reset() { plan = held = null; push = 0; wished = -1; armed = launched = false; age = wait = hush = 0; count = 0; }
+  window.skyGapAuto = { step, air, look, wish, reset, world, block, GAP_RUN, get on() { return on(); }, get armed() { return armed; }, get launched() { return launched; }, get flying() { return !!plan; }, get plan() { return plan; }, get next() { return held; }, get last() { return last; }, get lastWhy() { return lastWhy; }, get count() { return count; },
     get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!v) reset(); } };
   document.body.dataset.skyGapAuto = 'on';
 })();

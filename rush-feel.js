@@ -22,6 +22,7 @@
     roll: .22, rollMax: .17,                                // 横のずれ 1 m あたりの傾き（rad）と上限（約 10°）
     slideNear: 1.1,                                         // 滑りの間は低く寄る（m）
     fov: 13, fovFrom: 6.2, fovTo: 11.5,                       // 走り（6 m/s）より速い分だけ広げる視野角
+    trick: 4,                                                // 決め技の勢い（flow-vault.js の rush）が続く間に足す視野角（12/25。7.5 m/s だけでは 2° しか広がらず、速くなったのが見えなかった）
     stride: 2.85,                                           // 走りの 2 歩ぶんの長さ（m）。前は絵 3.36・音 4.05
     bank: .40, bankGain: .13, lean: .12,                    // 体を曲がりの内側へ倒す上限と効き・走りの前傾の足し分（rad）
   };
@@ -57,7 +58,7 @@
       const aiming = window.skyHumanView?.isFiring ? .35 : 1;
       const tilt = U.camRoll > 0 ? clamp(U.camRoll / .36, 0, 1.5) : 0;   // 設定の「カメラの傾き」を 0 にしている人には傾けない
       roll = ease(roll, reduced || c.state === 'wallrun' ? 0 : clamp(-soft(L.s, RUSH.side) * RUSH.roll, -RUSH.rollMax, RUSH.rollMax) * tilt * aiming, dt, 7);
-      fov = ease(fov, RUSH.fov * scale * smooth(RUSH.fovFrom, RUSH.fovTo, speed), dt, 9);
+      fov = ease(fov, RUSH.fov * scale * smooth(RUSH.fovFrom, RUSH.fovTo, speed) + (window.skyFlowVault?.rush > 0 && speed > RUSH.fovFrom ? RUSH.trick * scale : 0), dt, 9);
     }
     const k = amount * scale, gap = L.f - L.slow;
     // 視野を広げた分だけ近づく：人の大きさは変わらず、まわりだけが速く流れる

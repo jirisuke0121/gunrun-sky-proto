@@ -2,7 +2,7 @@
 // 人のモデルの姿勢（モーフの層）を 9 つ足す。作り方は human-actions.js の actionPose と同じ：胴を倒して下げ、手先・足先の目標へ
 // 腕と脚を2本骨で解く。宙返り・倒立などの体全体の回転は、今までどおり実行時の回転（zombie-vault.js）で付ける＝ここは手足の形だけ。
 // 座標はモデルの空間：+Y 上、+Z 前、x<0 が右半身（右手＝銃の手）。値は既存の姿勢と同じ単位（肩 y 1.94、腰 1.23、足首 0.12）。
-import { boneMap, solveLimb } from './human-actions.js?v=20261225-smooth-v2';
+import { boneMap, solveLimb } from './human-actions.js?v=20261225-smooth-v3';
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a, b, t) => a + (b - a) * t;

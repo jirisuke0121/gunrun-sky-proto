@@ -1,6 +1,6 @@
-1334 Dùng tên này
-1335 Bắt đầu với tên này
-1336 2–14 ký tự gồm chữ, số, _ và -. Có thể đổi sau.
-1337 Chạm để xem kết quả
-1338 Nhấp để xem kết quả
-1339 Luyện điều khiển theo từng bước. Có thể vào trận thật bất cứ lúc nào.
+1335 Dùng tên này
+1336 Bắt đầu với tên này
+1337 2–14 ký tự gồm chữ, số, _ và -. Có thể đổi sau.
+1338 Chạm để xem kết quả
+1339 Nhấp để xem kết quả
+1340 Luyện điều khiển theo từng bước. Có thể vào trận thật bất cứ lúc nào.

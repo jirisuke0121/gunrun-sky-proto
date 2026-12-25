@@ -2,6 +2,7 @@
 //   (1) ?gapAuto=1：押さずに走るだけで溝を渡る・決めた床に着く・走りより速くならない・ふつうのジャンプより低い
 //   (2) 乗り越えの技・決め技の「押した」に数えない   (3) 何も無い縁・3 m より深い段では、今までどおり止まる
 //   (4) 歩き・しゃがみ・止まりかけでは出ない   (5) 宙でスティックを大きく外すとやめる・ジャンプ直後の押しは捨てる
+//   (9) 幅 4 m の溝も走るだけで渡る   (10) 縁まで 0.6 m しか無い所から走り出しても跳ぶ・縁に立って倒し続けても跳ぶ・そっと倒した歩きでは跳ばない・動き出しでは下の床へは跳ばない
 //   (6) スイッチなし（既定）：部品は動かない・溝で止まる   (7) 入門・練習場では出ない   (8) かんたん操作でなくても出る（PC のマウス操作）
 const { open } = require('../tools/temple/harness.cjs'), path = require('node:path'), assert = require('node:assert/strict');
 const spots = require('../tools/gap/spots.json'), runner = path.join(__dirname, '../tools/vault/runner.js');
@@ -36,6 +37,8 @@ const close2 = (p, to) => Math.hypot(p[0] - to[0], p[2] - to[2]);
     r = await run(page, s, { back: true, on: true, ticks: 150 }); assert.ok(r.autos === 1 && r.flying === false, '(5) 後ろへ倒すとやめる');
     r = await run(page, s, { lateAfter: 13 }); assert.ok(r.autos === 1 && r.jumps === 1 && r.tricks === 0, '(5) 直後の押しで、もう 1 回跳ばない ' + JSON.stringify(r)); assert.equal(r.falls, 0);
     r = await run(page, s, { lateAfter: 5, on: true, ticks: 150 }); assert.ok(r.autos >= 1 && r.tricks === 1 && r.falls === 0, '(5) 跳んで 0.1 秒後の押しは、決め技に切り替わる ' + JSON.stringify(r));
+    const wide = { from: [-6.5, 8, -3], dir: [1, 0], take: 3.5, edge: 1 }; r = await run(page, wide); assert.ok(r.autos === 1 && r.falls === 0 && r.plan.gap > 3.9 && r.land && Math.abs(r.land[1] - 8) < .05 && r.land[0] > 1.9, '(9) 幅 4 m の溝 ' + JSON.stringify(r)); assert.ok(r.vmax <= 6.05);
+    for (const back of [.6, .02]) { const near = { ...wide, from: [-2 - back, 8, -3], take: back, edge: 0 }; r = await run(page, near); assert.ok(r.autos === 1 && r.falls === 0 && r.land && r.land[0] > 1.9, `(10) 縁の ${back} m 手前から ` + JSON.stringify(r)); r = await run(page, near, { walk: true }); assert.equal(r.autos, 0, '(10) 歩きでは跳ばない'); }
     // (3) 町の中から、何も無い縁へ（床の点から外へ 9 m に床が無い所を探す）
     const voids = await page.evaluate(() => { const g = __game, N = g.NAV.nodes, out = []; const floor = (x, z, y) => N.some(n => Math.abs(n.x - x) < 1 && Math.abs(n.z - z) < 1); for (const n of N) { if (out.length >= 6) break; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let ok = true; for (let k = 1; k <= 5 && ok; k++) ok = N.some(m => Math.abs(m.x - (n.x - dx * k)) < .3 && Math.abs(m.z - (n.z - dz * k)) < .3 && Math.abs(m.y - n.y) < .05); if (!ok) continue; for (let k = 2; k <= 9 && ok; k++) ok = !floor(n.x + dx * k, n.z + dz * k); if (ok && !out.some(o => Math.hypot(o.from[0] - n.x, o.from[2] - n.z) < 8)) { out.push({ from: [n.x - dx * 5, n.y + .01, n.z - dz * 5], dir: [dx, dz], take: 4.6, edge: .9 }); break; } } } return out; });
     assert.ok(voids.length >= 3); for (const v of voids) { r = await run(page, v, { ticks: 140, on: true }); assert.ok(r.falls === 0 && r.autos === 0, '(3) 何も無い縁では止まる ' + JSON.stringify([v, r])); }
@@ -43,6 +46,7 @@ const close2 = (p, to) => Math.hypot(p[0] - to[0], p[2] - to[2]);
   }
   { const { page, errors, close } = await open({ page: 'temple.html', port: 8953, difficulty: 'normal', query: '&paraglider=0&gapAuto=1&campRush=0', touch: true, viewport: { width: 844, height: 390 } });
     await page.addScriptTag({ path: runner }); await page.evaluate(() => { __game.GAME.t = 100; });
+    { const r = await run(page, { from: [-51.1, 3.5, -22], dir: [-1, 0], take: .6, edge: 0 }); assert.ok(r.autos === 1 && r.falls === 0 && r.land && Math.abs(r.land[1] - 3.5) < .1, '(10) 寺の軒：助走 0.6 m ' + JSON.stringify(r)); }
     for (const k of ['torii', 'dive']) { const r = await run(page, spots[k]); assert.equal(r.autos, 1, '寺：' + k + ' ' + JSON.stringify(r)); assert.ok(r.falls === 0 && r.land && close2(r.land, r.plan.to) < .2, '寺：決めた床に着く ' + JSON.stringify([r.land, r.plan])); }
     keep(errors); await close(); }
   { const { page, errors, close } = await open({ page: 'index.html', port: 8954, difficulty: 'normal', query: '&paraglider=0&campRush=0&gapAuto=0&autoJump=0', touch: true, viewport: { width: 844, height: 390 } });

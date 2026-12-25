@@ -1,3 +1,4 @@
 1331 Toca Saltar en los bordes; en los huecos, solo corre
 1332 Pulsa Space en los bordes; en los huecos, solo corre
 1333 Caer cuesta una vida. Si el hueco está a tu alcance, basta con correr para saltarlo.
+1334 Cruzas sin que te muerdan y luego corres más rápido un momento
