@@ -1,4 +1,5 @@
 // お寺マップで、追手が実際に届くか・止まって撃つだけで生き残れないか・開始位置の時間を、実ゲームの追跡AIで測る。
+//   FRAME=1：camp を g.frameOnce で進める（自動射撃が撃つ。無しはナイフだけの数字）
 //   node tools/temple/pursuit.cjs --test=arrival|camp|chase [--diff=normal] [--seeds=11,22,33] [--spots=a,b] [--out=file.json]
 // arrival: 止まった無敵の人に、通常の出現の追手が最初に触れるまでの秒（開始位置の基準 4.5〜12 秒、届かない＝安全な島）。
 // camp   : 止まって自動で撃つだけの人が、終了するまでの秒（上限 120 秒。2分生き残れる場所は安全地帯）。
@@ -51,17 +52,20 @@ const SPOTS = {
   'v10-pg-l1': ['五重塔の中：北西の踊り場', [64.4, 33.6, 4.6]], 'v10-pg-l2': ['五重塔の中：北東の台', [67.6, 33.6, 5.5]], 'v10-pg-l3': ['五重塔の中：南東の台', [67.6, 30.4, 6.3]],
   'v10-pg-top': ['五重塔の中：三層の床', [64.6, 31.0, 10.6]], 'v10-pg-dais': ['五重塔の中：須弥壇', [64.2, 31.3, 2.5]], 'v10-pg-in': ['五重塔の中：地面（南東）', [67.6, 31.9, 0.25]],
   'h-pondgate': ['池の門の屋根（12/06 フックの行き先）', [-12.5, 27, 3.5]], 'h-benten': ['弁天堂（12/06 フックの行き先）', [4, 11.8, 3.6]], 's-pillar': ['経蔵の院の石柱（12/06）', [-13, 20.8, 1.5]],
+  // 12/25 遣水（docs/TEMPLE_STREAMS_2026-12-25.md）。前の版ではどこも平らな地面
+  'st-south': ['参道（流れ 3 と 4 の間）', [16, 7, 0]], 'st-lip': ['参道（流れ 4 の西の縁）', [19, 10, 0]], 'st-garden': ['庭（流れの西）', [59, 12, 0]], 'st-stone': ['飛び石（2 列め）', [64, 12, 0]], 'st-stone-n': ['飛び石（北の端）', [65, 21, 0]], 'st-bottom': ['庭の流れの底', [66, 11, -1.8]],
+  'st-east': ['東の路地（流れ 1 と 2 の間）', [90, 23, 0]], 'st-east3': ['東の路地（流れ 2 と 3 の間）', [90, 33, 0]], 'st-lane': ['西僧房の路地（流れの間）', [3, 50, 0]], 'st-lane-b': ['西僧房の路地の流れの底', [3, 55, -1.8]], 'st-court-b': ['中庭の流れの底（西）', [22, 28, -1.8]], 'st-courtn': ['中庭（北の流れの西）', [37.7, 44, 0]],
   'court': ['中庭（比較）', [22, 40, 0]], 'front': ['山門の前（比較）', [50, 11, 0]], 'pond': ['池の底（比較）', [-2, 30, -1.8]],
 };
 const ORIGINS = { '中庭': [22, 22, 0], '山門の前': [60, 10, 0], '北東の庭': [64, 54, 0], '西の庭': [-14, 30, 0], '西僧房の路地': [-8.2, 50, 0], '東の路地': [77, 15, 0] };
 (async () => {
   const { page, errors, close } = await open({ difficulty: diff, page: arg('page', 'temple.html'), query: arg('tv', '') ? '&tv=' + arg('tv', '') : '' });
   const spots = Object.entries(SPOTS).filter(([id]) => !only || only.split(',').includes(id));
-  const FN = async ({ test, spots, seeds, ORIGINS }) => {
+  const FN = async ({ test, spots, seeds, ORIGINS, FRAME }) => {
     const g = __game, s = __skyInternals, c = g.P, T = window.SKY_TEMPLE, M = T.MAP, r1 = v => Math.round(v * 10) / 10;
     const seed = n => { let v = n >>> 0; Math.random = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296); };
     const clear = () => { for (const z of g.zombies) { s.ue.remove(z.m.root); if (z.pool) s.ue.remove(z.pool); } g.zombies.length = 0; };
-    const snap = T.snap || (p => p); const startAt = at => { T.startAt = at; g.startGame(); T.startAt = null; return T.at(...snap(at)); };
+    const snap = T.snap || (p => p), adv = FRAME ? (g.debug.renderer.render = () => {}, g.debug.renderer.clear = () => {}, dt => g.frameOnce(dt)) : dt => g.advance(dt); const startAt = at => { T.startAt = at; g.startGame(); T.startAt = null; return T.at(...snap(at)); };
     const rows = [];
     for (const [id, [name, at]] of spots) {
       if (test === 'arrival') {
@@ -82,7 +86,7 @@ const ORIGINS = { '中庭': [22, 22, 0], '山門の前': [60, 10, 0], '北東の
         for (const sd of seeds) {
           seed(sd); startAt(at); Object.assign(g.S, { autoFire: true, aimAuto: true, gunOn: true, sendLog: false });
           const life0 = c.life; let t = 0, firstHit = null; const p0 = c.pos.clone(); let drift = 0; const seen = new Map(), D = { near: 0, below: 0, far: 0, reach: 0 };
-          for (let i = 0; i < 120 * 60 + 30 && !g.GAME.over; i++) { g.advance(1 / 60); t += 1 / 60; if (firstHit === null && c.life < life0) firstHit = r1(t); drift = Math.max(drift, Math.hypot(c.pos.x - p0.x, c.pos.z - p0.z));
+          for (let i = 0; i < 120 * 60 + 30 && !g.GAME.over; i++) { adv(1 / 60); t += 1 / 60; if (firstHit === null && c.life < life0) firstHit = r1(t); drift = Math.max(drift, Math.hypot(c.pos.x - p0.x, c.pos.z - p0.z));
             if (i % 3 === 0) for (const e of g.zombies) { let q = seen.get(e); if (!q) seen.set(e, q = { dead: false, reach: false, minY: 99 }); if (q.dead) continue; const d = Math.hypot(e.pos.x - c.pos.x, e.pos.z - c.pos.z), dy = e.pos.y - c.pos.y;
               if (!q.reach && d < 2 && Math.abs(dy) < 1.2) { q.reach = true; D.reach++; }
               if (e.dead || e.remove) { q.dead = true; if (dy < -1.5) D.below++; else if (d < 5 && Math.abs(dy) <= 1.5) D.near++; else D.far++; } } }
@@ -109,7 +113,7 @@ const ORIGINS = { '中庭': [22, 22, 0], '山門の前': [60, 10, 0], '北東の
   };
   // 場所ごとに実行して、そのつど書き出す（途中で止まっても、そこまでの結果が残る）
   const result = [];
-  for (const sp of spots) { result.push(...await page.evaluate(FN, { test, spots: [sp], seeds, ORIGINS })); fs.writeFileSync(out, JSON.stringify({ test, diff, seeds, partial: result.length < spots.length, rows: result }, null, 1)); }
+  for (const sp of spots) { result.push(...await page.evaluate(FN, { test, spots: [sp], seeds, ORIGINS, FRAME: process.env.FRAME === '1' })); fs.writeFileSync(out, JSON.stringify({ test, diff, seeds, partial: result.length < spots.length, rows: result }, null, 1)); }
   for (const r of result) {
     if (test === 'arrival') console.log(`${r.name.padEnd(12, '　')} 最初の追手まで ${r.times.map(t => t === null ? '来ない' : t + '秒').join(' / ')}  ${r.kinds.join(',')}`);
     else if (test === 'camp') console.log(`${r.name.padEnd(12, '　')} ` + r.runs.map(x => `${x.over ? x.t + '秒で終了' : '2分生存'}(初被弾${x.firstHit ?? '-'} 残${x.life} 動${x.drift})`).join(' / '));

@@ -85,6 +85,24 @@
     [11.4, 11.6, 29, 35, 10.6, 'E-'], [9.7, 11.5, 34.9, 35.1, 10.6, 'N-'], [9.7, 11.5, 28.9, 29.1, 10.6, 'N+'],
     [13, 19, 27.4, 27.6, 13.6, 'N-'], [12.9, 13.1, 26, 27.5, 13.6, 'E+'], [18.9, 19.1, 26, 27.5, 13.6, 'E-'],
   ] : [];
+  // 12/25 遣水（やりみず）（本人「お寺マップとかってさ、全然決め技決める区間なくない？」「緩すぎる気はする」。docs/TEMPLE_STREAMS_2026-12-25.md。?tv=nostreams で前）：
+  //   地面の道（南の参道 約 110 m・東の路地 約 40 m・中庭）に縁が 1 つも無く、地面を走る間は跳ぶ所が無かった。物は足さず、地面を切って雲の池の水を境内に巡らせる。
+  //   [名前, e0, e1, n0, n1]。幅 3.0 m＝走るだけで跳べて、縁で押すと②の飛び込み前転。追手も跳ぶ（縁は整数から 0.3 m ずらす＝経路の点どうしが 4 m）。底は池と同じ -1.8 m（人も追手もよじ登って出られる）。
+  //   間隔は 9〜13 m：決め技の後の速さ（1.2 秒 ≒ 9 m）が切れるころに次の縁が来る。門口・石段・樽（3.5 m）・灯籠の前には置かない。
+  //   東の庭だけ幅 6.4 m：まんなかに飛び石（1.2 m 角。③のピタッと止まる技）。
+  const STREAMS = TV.has('nostreams') || TV.has('wide') ? [] : [
+    ['south-1', -15.7, -12.7, 4.4, 13], ['south-2', -4.7, -1.7, 4.4, 10], ['south-3', 9.3, 12.3, 4.4, 10], ['south-4', 20.3, 23.3, 4.4, 15],
+    ['south-5', 45.3, 48.3, 8.6, 15], ['south-5b', 45.3, 48.3, 4.4, 6.6], ['garden', 61.3, 67.7, 4.4, 23.6], ['south-7', 74.3, 77.3, 4.4, 19.4],
+    ['east-1', 88.4, 91.6, 17.3, 20.3], ['east-2', 88.4, 91.6, 26.3, 29.3], ['east-3', 88.4, 91.6, 37.3, 40.3],
+    ['west-1', -21.6, -19, 12.3, 15.3], ['west-2', -21.6, -8.6, 31.3, 34.3],
+    ['monk-1', 2, 4.6, 44.3, 47.3], ['monk-2', 2, 4.6, 53.3, 56.3], ['north-1', 17.3, 20.3, 49, 59.6], ['north-2', 52.3, 55.3, 49, 59.6],
+    ['court-w', 20, 25, 26.3, 29.3], ['court-e', 47, 52, 26.3, 29.3], ['court-n', 38.3, 41.3, 40, 45], ['court-s', 42.3, 45.3, 19, 24],
+  ];
+  const STREAM_STONES = STREAMS.length ? [[64, 6], [65, 9], [64, 12], [65, 15], [64, 18], [65, 21]] : [];   // 飛び石 [E, N]（1.2 m 角・地面と同じ高さ）
+  const inStream = (e, n, m = 0) => STREAMS.some(([, a, b, c, d]) => e > a - m && e < b + m && n > c - m && n < d + m);
+  if (STREAMS.length && DISTRICTS) DISTRICTS.islands[2] = [70.4, 18.6, 1.2, 1];   // 苔の島 1 つを流れの外へ
+  // 決め技④（前宙で降りる）の落差の上限：ふだん 3.3 m。寺は塀が 3.5 m・屋根が 4.6 m で、どこから飛び降りても出なかった（12/25）。寺だけ 4.7 m。行ける所は増えない（ふつうに跳んで降りられる所だけ）。?tv=drop33 で前。
+  if (typeof window !== 'undefined' && !TV.has('drop33')) window.skyGapDrop = 4.7;
   const R = TV.has('eave44') ? 4.4 : 4.6;      // 回廊屋根・塔の初層・鐘楼・鼓楼・弁天堂（撃ち落とし即死 4.5 m 以上／人が下から登れない 3.2 m 超）
   const NOTCH = 3.4;  // 回廊屋根の切り欠きの底（人は庭から登れない 3.3 m 以上／追手は登れる 3.6 m 以下）
   const HALL = 8.0;   // 拝殿・本殿の屋根
@@ -658,6 +676,16 @@
       link('corner', 86.3, 86.56, 31.75, 32.7, 3.23, 4.08, 'wood');
       carve(idIs('emonk-n2'), 86.56, 88.04, 32.7, 40, 3.23, 4.08);
     }
+
+    // ── 遣水：地面を切る。縁は石（幅 0.55 m。地面と同じ高さ＝当たりは続き）で、走っていて縁がどこかが見える ──
+    { const GROUND = s => s.kind === 'ground', CURB = 0.55;
+      for (const [id, e0, e1, n0, n1] of STREAMS) { const ew = !/^(east|west|monk|court-[we])/.test(id);   // ew：東西に走る道を切る（縁は東と西）
+        const [a0, a1, b0, b1] = ew ? [e0 - CURB, e1 + CURB, n0, n1] : [e0, e1, n0 - CURB, n1 + CURB];
+        carve(GROUND, a0, a1, b0, b1, POND, 1);
+        const curb = (k, ...q) => box(`stream-${id}-curb-${k}`, ...q, POND, 0, 'stone', 'slab', { part: '遣水の縁石', stream: id });
+        if (ew) { curb('a', a0, e0, n0, n1); curb('b', e1, a1, n0, n1); } else { curb('a', e0, e1, b0, n0); curb('b', e0, e1, n1, b1); } }
+      STREAM_STONES.forEach(([e, n], i) => box(`stream-stone-${i + 1}`, e - 0.6, e + 0.6, n - 0.6, n + 0.6, DEEP, 0, 'stone', 'slab', { part: '遣水の飛び石' }));
+      if (STREAMS.length) footprint.push({ step: 13, what: '遣水', streams: STREAMS, stones: STREAM_STONES }); }
 
     for (const [text, e, n, h] of [['山門', 36, 5.8, GU + GR], ['中門', 36, 17, 6.1], ['金堂', 36, 32, KONDO + KONDO_RISE], ['講堂', 36, 51.5, 7.7], ['五重塔', 66, 32, 17], ['鐘楼', 12.5, 26.5, 4.6],
       ['弁天堂', 4, 13.7, 4.5], ['経蔵', -15, 18, 6.1], ['奥の院', 86.5, 57.3, 9.2], ['雲の池', 5, 20, -1.8]]) labels.push({ text, e, n, h });
@@ -1623,19 +1651,27 @@
               if (tk === 2 && hsp(nn, e, 33) < 0.3) maple(long ? e2 : e2 + sg * (d2 + 2.6), long ? n2 + sg * (d2 + 2.6) : n2, r.h1 - 1.6, 1.0 + 0.4 * hsp(e2, n2, 34), 6);
               if (tk === 3) { const s4 = 1.9 + 0.7 * hsp(e, nn, 35), d4 = 8.2 + 2.2 * hsp(nn, e, 36); ctiers(DEEPC, long ? e2 : e2 + sg * d4, long ? n2 + sg * d4 : n2, r.h1 - 2.6, 1.55 * s4, 5.6 * s4); } } } } }
       }
+      // 地面の上の薄い絵（白砂・石畳・砂紋）を、遣水（と縁石）の所だけ抜く
+      const dry = (e0, e1, n0, n1, put) => { let list = [[e0, e1, n0, n1]]; for (const [id, a, b, c, d] of STREAMS) { const ew = !/^(east|west|monk|court-[we])/.test(id), A = ew ? a - 0.55 : a, B = ew ? b + 0.55 : b, C = ew ? c : c - 0.55, D = ew ? d : d + 0.55;
+          list = list.flatMap(([p, q, r, s]) => { if (q <= A || p >= B || s <= C || r >= D) return [[p, q, r, s]]; const x0 = Math.max(p, A), x1 = Math.min(q, B); return [[p, A, r, s], [B, q, r, s], [x0, x1, r, C], [x0, x1, D, s]].filter(([p, q, r, s]) => q - p > 0.01 && s - r > 0.01); }); }
+        for (const q of list) put(...q); };
+      // 遣水に面した建物の足もと（地面より下の壁）は石積みに（漆喰の壁が水の中まで続いて見えた）。見た目だけ・壁から 0.24 m（柱の足もとまで）。
+      for (const [, a0, a1, b0, b1] of STREAMS) for (const r of S) { if (r.kind !== 'wall' || r.hidden || r.h0 > -1 || r.h1 < 0.3) continue; const T = 0.24, x0 = Math.max(a0, r.e0), x1 = Math.min(a1, r.e1), y0 = Math.max(b0, r.n0), y1 = Math.min(b1, r.n1);
+        if (x1 - x0 > 0.05) { if (Math.abs(r.n0 - b1) < 0.03) prism('stone', x0, x1, b1 - T, b1, POND, 0.02); if (Math.abs(r.n1 - b0) < 0.03) prism('stone', x0, x1, b0, b0 + T, POND, 0.02); }
+        if (y1 - y0 > 0.05) { if (Math.abs(r.e0 - a1) < 0.03) prism('stone', a1 - T, a1, y0, y1, POND, 0.02); if (Math.abs(r.e1 - a0) < 0.03) prism('stone', a0, a0 + T, y0, y1, POND, 0.02); } }
       // (2f) v17 中庭の白砂と石畳（見た目だけ）。回廊の内側を白砂、山門 → 中門 → 金堂の軸と、回廊の潜り門へ石畳。
-      if (!TV.has('plainlook')) { const G = (k, e0, e1, n0, n1, h = 0.012) => quad(k, V(e0, n0, h), V(e0, n1, h), V(e1, n1, h), V(e1, n0, h));
+      if (!TV.has('plainlook')) { const G = (k, e0, e1, n0, n1, h = 0.012) => dry(e0, e1, n0, n1, (a, b, c, d) => quad(k, V(a, c, h), V(a, d, h), V(b, d, h), V(b, c, h)));
         G('sand', 20, 52, 19, 45); G('path', 34.6, 37.4, 9, 14, 0.02); G('path', 34.6, 37.4, 19, 25.5, 0.02); G('path', 20, 34.6, 31.3, 32.7, 0.02); G('path', 37.4, 52, 31.3, 32.7, 0.02);
         if (!SURF) { for (let n = 19.6; n < 25.5; n += 0.9) G('pathline', 34.6, 37.4, n, n + 0.05, 0.024); for (let n = 9.4; n < 14; n += 0.9) G('pathline', 34.6, 37.4, n, n + 0.05, 0.024); } } // 12/04：石畳の目地は temple-dress.js が塗る
       // v21 (2g) 中庭：白砂に砂紋（東西の線 0.7 m おき、灯籠・石幢のまわりは輪）と、四隅寄りに丸い刈り込み 6 つ（高さ 0.75 m・当たりなし）。
       //   計画では参道の両脇に灯籠 4 対だったが、当たりの無い灯籠は「乗れそうで乗れない」物になる（AGENTS.md：物を置く基準）ので、低い刈り込みと砂紋に替えた。?tv=plaincourt で v20。
-      if (!TV.has('plainlook') && !TV.has('plaincourt')) { const G = (k, e0, e1, n0, n1, h) => quad(k, V(e0, n0, h), V(e0, n1, h), V(e1, n1, h), V(e1, n0, h));
+      if (!TV.has('plainlook') && !TV.has('plaincourt')) { const G = (k, e0, e1, n0, n1, h) => dry(e0, e1, n0, n1, (a, b, c, d) => quad(k, V(a, c, h), V(a, d, h), V(b, d, h), V(b, c, h)));
         const paths = [[34.6, 37.4, 19, 25.5], [20, 34.6, 31.3, 32.7], [37.4, 52, 31.3, 32.7]], rings = S.filter(r => /^(sekido|lantern)/.test(r.id) && r.e0 > 20 && r.e1 < 52 && r.n0 > 19 && r.n1 < 45);
         const free = (e, n) => !paths.some(([a, b, c, d]) => e > a - 0.2 && e < b + 0.2 && n > c - 0.2 && n < d + 0.2) && !S.some(r => r.h1 > 0.05 && r.h0 < 0.5 && e > r.e0 - 0.3 && e < r.e1 + 0.3 && n > r.n0 - 0.3 && n < r.n1 + 0.3)
           && !rings.some(r => Math.hypot(e - (r.e0 + r.e1) / 2, n - (r.n0 + r.n1) / 2) < 3.6);
         for (let n = 19.5; n < 44.8; n += 0.7) { let a = null; for (let e = 20.2; e <= 51.85; e += 0.25) { const f = free(e, n) && e < 51.7; if (f && a === null) a = e; if ((!f || e + 0.25 > 51.85) && a !== null) { if (e - a > 0.6) G('pathline', a, e, n, n + 0.06, 0.017); a = null; } } }
         for (const r of rings) { const ce = (r.e0 + r.e1) / 2, cn = (r.n0 + r.n1) / 2; for (const R of [1.7, 2.3, 2.9, 3.5]) for (let i = 0; i < 28; i++) { const a0 = i / 28 * Math.PI * 2, a1 = (i + 1) / 28 * Math.PI * 2, p0 = [ce + Math.cos(a0) * R, cn + Math.sin(a0) * R], p1 = [ce + Math.cos(a1) * R, cn + Math.sin(a1) * R];
-          if (p0[0] < 20.2 || p0[0] > 51.8 || p0[1] < 19.3 || p0[1] > 44.8 || S.some(q => q.h1 > 0.05 && q.h0 < 0.5 && p0[0] > q.e0 - 0.1 && p0[0] < q.e1 + 0.1 && p0[1] > q.n0 - 0.1 && p0[1] < q.n1 + 0.1) || paths.some(([a, b, c, d]) => p0[0] > a - 0.1 && p0[0] < b + 0.1 && p0[1] > c - 0.1 && p0[1] < d + 0.1)) continue;
+          if (inStream(p0[0], p0[1], 0.6) || inStream(p1[0], p1[1], 0.6) || p0[0] < 20.2 || p0[0] > 51.8 || p0[1] < 19.3 || p0[1] > 44.8 || S.some(q => q.h1 > 0.05 && q.h0 < 0.5 && p0[0] > q.e0 - 0.1 && p0[0] < q.e1 + 0.1 && p0[1] > q.n0 - 0.1 && p0[1] < q.n1 + 0.1) || paths.some(([a, b, c, d]) => p0[0] > a - 0.1 && p0[0] < b + 0.1 && p0[1] > c - 0.1 && p0[1] < d + 0.1)) continue;
           quad('pathline', V(p0[0], p0[1], 0.017), V(p1[0], p1[1], 0.017), V(ce + Math.cos(a1) * (R + 0.06), cn + Math.sin(a1) * (R + 0.06), 0.017), V(ce + Math.cos(a0) * (R + 0.06), cn + Math.sin(a0) * (R + 0.06), 0.017)); } }
         const bush = (ce, cn, r) => { const ring = (rad, h) => Array.from({ length: 8 }, (_, i) => [ce + Math.cos(i * Math.PI / 4 + 0.2) * rad, cn + Math.sin(i * Math.PI / 4 + 0.2) * rad, h]);
           const L = [ring(r * 0.95, 0.0), ring(r * 1.05, 0.32), ring(r * 0.7, 0.62)], top = [ce, cn, 0.76];
@@ -1644,7 +1680,7 @@
         const moss = (ce, cn, r) => { const ring = (rad, h) => Array.from({ length: 10 }, (_, i) => [ce + Math.cos(i * Math.PI / 5 + 0.3) * rad * (1 + 0.12 * Math.sin(i * 2.1)), cn + Math.sin(i * Math.PI / 5 + 0.3) * rad, h]); const L = [ring(r, 0.0), ring(r * 0.75, TV.has('polish11') ? 0.07 : 0.03)], top = [ce, cn, TV.has('polish11') ? 0.1 : 0.04]; // 12/06：0.1 → 0.04 m（足が苔に埋まって見えた）
           for (let i = 0; i < 10; i++) { const j = (i + 1) % 10; quad('moss', V(...L[0][i]), V(...L[0][j]), V(...L[1][j]), V(...L[1][i])); tri('moss', V(...L[1][i]), V(...L[1][j]), V(...top)); } };
         // 12/06：刈り込み（高さ 0.76 m・当たり無し）は、走る人の体が抜けた → 苔の低い盛り（0.1 m）に。?tv=bush9 で前。
-        for (const [e, n, r] of [[22.2, 21.4, 1.0], [49.8, 21.4, 1.0], [21.9, 27.2, 0.8], [50.1, 27.2, 0.8], [21.9, 37.4, 0.9], [50.1, 36.4, 0.9]]) TV.has('bush9') ? bush(e, n, r) : moss(e, n, r); }
+        for (const [e, n, r] of [[22.2, 21.4, 1.0], [49.8, 21.4, 1.0], ...(STREAMS.length ? [[21.9, 24.6, 0.8], [50.1, 24.6, 0.8]] : [[21.9, 27.2, 0.8], [50.1, 27.2, 0.8]]), [21.9, 37.4, 0.9], [50.1, 36.4, 0.9]]) TV.has('bush9') ? bush(e, n, r) : moss(e, n, r); }
       // v21 (2h) 岩：山頂の岩 3 つと崖（内側を向く面だけ）に、でこぼこの殻をかぶせる。1.6 m の網の頂点を外へ 0.12〜0.5 m（上の縁は 0.06〜0.18 m）ずらす。
       //   上面と当たりは箱のまま。殻は面の外にしか出ないので、立てる所は変わらない。角は 0.45 m 延ばして重ね、すき間を隠す。?tv=plainrock で v20。
       if (!TV.has('plainrock')) { const hsh = (a, b, c) => { const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return x - Math.floor(x); }; let fid = 0;
