@@ -109,21 +109,21 @@
     clearTimeout(hintTimer); hintEl?.remove(); hintEl = null; if (!on || !doc?.body) return;
     hintTimer = setTimeout(() => { if (!active || skipped) return; hintEl = doc.createElement('p'); hintEl.id = 'clearSkip'; hintEl.textContent = root.skyFollowCamera?.touchDevice ? 'タップで結果へ' : 'クリックで結果へ'; (doc.getElementById('app') || doc.body).append(hintEl); }, 1800);
   }
-  // still（climb-scene.js、?climb=1）：燃えて崩れる所と朝日の印だけ。ヘリも輸送機も来ない（町ごと昇る場面が続きを持つ）
-  api.start = ({ still = false } = {}) => {
+  // toward（climb-scene.js、?climb=1）：ヘリが来て去る向き（水平の単位ベクトル）。無ければ今までどおり朝日の向き
+  api.start = ({ toward: aim = null } = {}) => {
     const G = root.__game, g = root.__skyInternals, cam = G?.debug?.camera; if (!cam || !g) return false;
     active = true; skipped = false; t = 0; flown = 0;
     startPos = cam.position.clone();
     startLook = cam.getWorldDirection(cam.position.clone()).multiplyScalar(10).add(cam.position);
     const c = G.P;
     toward = crowd(c.pos, (g.Jt || []).filter(e => !e.dead && !e.remove && e.pos.y > -40).map(e => e.pos));
-    const s = root.skySunDir || { x: 1, z: 0 }, l = Math.hypot(s.x, s.z) || 1; sun = [s.x / l, s.z / l];
+    const s = root.skySunDir || { x: 1, z: 0 }, l = Math.hypot(s.x, s.z) || 1; sun = aim || [s.x / l, s.z / l];
     base = { x: c.pos.x, y: c.pos.y, z: c.pos.z, yaw: c.yaw };
     // room for the rope: nothing within HOVER + 3 m straight up, nor along the way in (the helicopter comes from the sun)
     const up = g.raycast?.(c.pos.x, c.pos.y + 1.8, c.pos.z, 0, 1, 0, HOVER + 3);
-    hoist = !still && !reduced() && params.get('hoist') !== '0' && !up && !!build();
+    hoist = !reduced() && params.get('hoist') !== '0' && !up && !!build();
     length = reduced() ? SHORT : hoist ? LEN : BASIC;
-    if (!hoist) { if (!still) try { root.skyParaglider?.pickup?.(); } catch { /* look only */ } }
+    if (!hoist) { try { root.skyParaglider?.pickup?.(); } catch { /* look only */ } }
     else rotorSound();
     // first person: the gun overlay goes away for the scene (it would point at the helicopter)
     if (g.fo) { overlayWas = g.fo.visible; g.fo.visible = false; }

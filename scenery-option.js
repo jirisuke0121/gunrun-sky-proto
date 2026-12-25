@@ -7,7 +7,7 @@
 (() => {
   const STORE = 'gunrun-scenery-v1', LOOKS = [['town', 'いつもの町'], ['sea', '港町'], ['ruins', '密林'], ['neon', 'ネオン']];
   const known = id => LOOKS.some(l => l[0] === id), params = new URLSearchParams(location.search), asked = params.get('world');
-  const climb = ['climb', 'climbDemo'].some(k => params.has(k) && params.get(k) !== '0') && !known(asked); // 12/25 試作：難易度ごとに町が高い所へ昇る（town-climb.js、docs/TOWN_CLIMB_2026-12-25.md）
+  const climb = ['climb', 'climbDemo'].some(k => params.has(k) && params.get(k) !== '0') && !known(asked); // 12/25 試作：難易度ごとに場所が変わる（town-climb.js、docs/TOWN_CLIMB_2026-12-25.md）
   let saved = null; try { saved = localStorage.getItem(STORE); } catch {}
   const active = climb ? 'climb' : known(asked) ? asked : known(saved) ? saved : 'town';
   window.skySceneryChoice = active;
