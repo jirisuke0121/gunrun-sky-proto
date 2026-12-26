@@ -284,7 +284,7 @@
     const playing = () => I.modeRef() === 'play' && !I.z.over;
     const freeAt = (x, y, z, r = .22) => I.oe(x, y + .05, z, r, 1.7);
     const taken = () => c.state !== 'normal' || window.skyBite?.locked || window.skyRopeSwing?.active?.() || window.skyRopeStations?.active?.() ||
-      window.skyTowerTunnel?.active?.() || window.skyClearScene?.hang?.() || window.skyAutoDodge?.active?.() || c.swingFlight && c.swingFlight.age < .25;
+      window.skyTowerTunnel?.active?.() || window.skyClearScene?.hang?.() || window.skyAutoDodge?.flying || c.swingFlight && c.swingFlight.age < .25;
     const busy = () => c.onGround || taken();
     const now = () => I.z.t;
     const cool = id => (cooldown.get(id) ?? -1) > now();

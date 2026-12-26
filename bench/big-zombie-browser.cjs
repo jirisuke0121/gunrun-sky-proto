@@ -68,7 +68,10 @@ const install = () => {
     assert.ok(view.grip > .95 && view.reach > .5, '拳・左手 ' + JSON.stringify(view)); assert.ok(view.flew > 40 && view.blink === 0, '点滅 ' + JSON.stringify(view)); assert.ok(view.tilt.length === 2 && Math.max(...view.tilt) < 1e-6, '向きの残り ' + JSON.stringify(view));
     // 9. ゾンビ投げ：人が高い所。人から見える所でだけ持ち上げる／見えなければ見える所まで下がってから・無ければ投げない。着くのは人のそばの床・人の方を向く・数は同じ／持ち上げている間に撃つと落とす
     const toss = await page.evaluate(want0 => { const { g, c, s } = BZ, A = window.skyBigAttack, N = g.NAV.nodes; const res = {}; let pick;
-      const set = () => { const [u, q] = pick, z = T.begin(5, { throw: true }), pal = BZ.add(...BZ.p(7), false); c.pos.set(u.x, u.y + .001, u.z); z.pos.set(q.x, q.y + .001, q.z); pal.pos.set(q.x + 1.2, q.y + .001, q.z); pal.speedMul = .01; z.skyBig.next = 0; z.skyBig.born = 0; look(z); return { z, pal }; };
+      const set = () => { const [u, q] = pick, z = T.begin(5, { throw: true }), pal = BZ.add(...BZ.p(7), false); pal.speedMul = .01; z.skyBig.born = 0;
+        // 12/26：置いた追手が、大物につかまれる前の 1 コマに自分で跳ぶことがある（その回は投げが始まらない）。始まるまで置き直す
+        for (let i = 0; i < 6 && !z.skyBig.mode; i++) { c.pos.set(u.x, u.y + .001, u.z); z.pos.set(q.x, q.y + .001, q.z); pal.pos.set(q.x + 1.2, q.y + .001, q.z); pal.vel.set(0, 0, 0); pal.act = null; pal.edge = -1; pal.onGround = true; z.vel.set(0, 0, 0); z.skyBig.next = 0; look(z); BZ.step(1); }
+        return { z, pal }; };
       const look = z => { c.yaw = Math.atan2(-(z.pos.x - c.pos.x), -(z.pos.z - c.pos.z)); };   // 人は大物の方を向いている
       // 本物のカメラから、大物の腹より上（足から 1.4 m）が見えるか。
       const onCamera = z => { const e = g.debug.camera.position, dx = z.pos.x - e.x, dy = z.pos.y + 1.4 - e.y, dz = z.pos.z - e.z, l = Math.hypot(dx, dy, dz); return !s.raycast(e.x, e.y, e.z, dx / l, dy / l, dz / l, l); };
