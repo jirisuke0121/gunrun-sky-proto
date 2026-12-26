@@ -1,12 +1,12 @@
 // 試作：難易度と場所の対応（2026-12-25、docs/TOWN_CLIMB_2026-12-25.md の 8 章）。?climb=1 のときだけ scenery-option.js が読む。
-//   イージー＝港町・ノーマル＝密林は town-climb.js の景色。ハード・超ベリーハード＝雲の城は、普段の町そのもの（景色のファイルは読まない）。
-//   どちらの町かは読み込みのときに決まる。境目をまたいで始めるときは、行き先の 1 枚を出して読み込み直し、そのまま始める
-//   （?go=1。マップを移るときと同じ道）。超ベリーハードの星空はまだ作っていないので、雲の城を借りる。
+//   イージー＝港町・ノーマル＝密林は town-climb.js の景色。ハード＝雲の城は、普段の町そのもの（景色のファイルは読まない）。
+//   超ベリーハード＝星空は star-world.js（12/26）。どの町かは読み込みのときに決まる。境目をまたいで始めるときは、行き先の 1 枚を出して
+//   読み込み直し、そのまま始める（?go=1。マップを移るときと同じ道）。
 (() => {
   'use strict';
-  const CASTLE = !!window.skyClimbCastle, HIGH = new Set(['hard', 'extreme']), MARK = 'gunrun-climb-move';
-  const PLACES = { easy: ['イージー', '港町'], normal: ['ノーマル', '密林'], hard: ['ハード', '雲の城'], extreme: ['超ベリーハード', '雲の城'] };
-  const $ = id => document.getElementById(id), wrong = id => !!PLACES[id] && HIGH.has(id) !== CASTLE;
+  const HERE = window.skyClimbStars ? 'stars' : window.skyClimbCastle ? 'castle' : 'low', GROUP = { easy: 'low', normal: 'low', hard: 'castle', extreme: 'stars' }, MARK = 'gunrun-climb-move';
+  const PLACES = { easy: ['イージー', '港町'], normal: ['ノーマル', '密林'], hard: ['ハード', '雲の城'], extreme: ['超ベリーハード', '星空'] };
+  const $ = id => document.getElementById(id), wrong = id => !!PLACES[id] && GROUP[id] !== HERE;
   // 読み込み直して来た直後の 1 回めは、もう一度は移らない（難易度が保存できない端末で、くり返さないため）
   let arrived = false, leaving = false;
   try { arrived = sessionStorage.getItem(MARK) === '1'; sessionStorage.removeItem(MARK); } catch {}
@@ -33,15 +33,15 @@
   }, true);
   addEventListener('pageshow', event => { if (event.persisted) leaving = false; });
 
-  // 降り立ったときの 1 行：雲の城の町では、場所の名前を出す（港町・密林は town-climb.js）
-  if (CASTLE) {
+  // 降り立ったときの 1 行：雲の城と星空の町では、場所の名前を出す（港町・密林は town-climb.js）
+  if (HERE !== 'low') {
     let tries = 0;
     const timer = setInterval(() => {
       if (++tries > 600) return clearInterval(timer);
       const dawn = window.skyDawn; if (!dawn?.nightName) return;
       clearInterval(timer);
       if (dawn.themed === false) return;
-      const own = dawn.nightName; dawn.nightName = id => (HIGH.has(id) ? PLACES[id][1] : own(id));
+      const own = dawn.nightName; dawn.nightName = id => (GROUP[id] && GROUP[id] !== 'low' ? PLACES[id][1] : own(id));
     }, 100);
   }
 
@@ -51,7 +51,7 @@
     const game = window.__skyInternals, button = $('unityNext'), run = game?.z?.final;
     if (!button || button.hidden || button.dataset.map || !run || named.has(run) || game.modeRef() !== 'over' || game.z.reason !== 'time') return;
     const from = window.skyChallenge?.id, to = button.dataset.next;
-    const text = to === 'normal' && from === 'easy' ? '次の夜：密林へ（ノーマル）' : to === 'hard' && from !== 'hard' ? '次の夜：雲の城へ（ハード）' : '';
+    const text = to === 'normal' && from === 'easy' ? '次の夜：密林へ（ノーマル）' : to === 'hard' && from !== 'hard' ? '次の夜：雲の城へ（ハード）' : to === 'extreme' && from !== 'extreme' ? '次の夜：星空へ（超ベリーハード）' : '';
     if (!text) return;
     named.add(run); button.textContent = text;
   }, 250);

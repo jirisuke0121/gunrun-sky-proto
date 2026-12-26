@@ -90,6 +90,7 @@
     const lift = window.skyDogPounce?.height(z, dt) || 0; d.air = lift;
     d.back = z.skyPounce?.back || 0;   // 12/15 夜 2：見た目の犬は人へ等速で近づく（エンジンの位置より後ろ。包みの +Z＝犬の後ろ）
     d.wrapper.position.set(0, lift / (s.y || 1), d.back / (s.z || 1));
+    if (z.skyLeap?.spin) { const a = -z.skyLeap.spin, c = .5; d.wrapper.rotation.x = a; d.wrapper.position.y += (c - c * Math.cos(a)) / (s.y || 1); d.wrapper.position.z -= c * Math.sin(a) / (s.z || 1); d.spun = true; } else if (d.spun) { d.wrapper.rotation.x = 0; d.spun = false; }
     d.t += dt;
     const t = d.t, act = z.act, climbing = !!(act && act.segments), air = !z.onGround && !act && !z.dead;
     const run = clamp((spd - 1.5) / 3.5, 0, 1), move = clamp(spd / 1.5, 0, 1);
@@ -117,7 +118,8 @@
       P.t1X = -.1 - .3 * run; P.t1Y += Math.sin(ph) * .12 * move; P.t2X = .05 * run;
     }
     // the bite: lunge, head down, jaw snapping
-    const leap = window.skyDogPounce?.pose ? window.skyDogPounce.pose(z) : null;   // 合わせた後も宙を進む間は跳びの姿勢のまま（12/15 夜）
+    const big = z.dead ? null : z.skyLeap;   // 12/26 大跳び（big-leap.js）：沈む → 体を伸ばして跳ぶ → 蹴られて回る
+    const leap = big ? null : window.skyDogPounce?.pose ? window.skyDogPounce.pose(z) : null;   // 合わせた後も宙を進む間は跳びの姿勢のまま（12/15 夜）
     if (leap != null) {
       // 飛びつき：踏み切りで鼻先を上げ、前脚を前へ・後ろ脚を後ろへ伸ばして宙を渡り、落ちながら鼻先を下げて口を開ける
       P.bodyX = .25 * (1 - 2 * leap); P.neckX = -.1 - .2 * leap; P.headX = -.1 * leap; P.jawX = -.2 - .5 * leap;
@@ -136,6 +138,13 @@
       P.fuR = 1.2 + c * .45; P.fuL = 1.2 - c * .45; P.flR = -.6 - c * .3; P.flL = -.6 + c * .3;
       P.huR = -.25 + c * .3; P.huL = -.25 - c * .3; P.hlR = P.hlL = .5;
       P.t1X = .3; P.t1Y = 0;
+    } else if (big) {
+      if (big.phase === 'crouch' && big.run > 1) { const c = Math.min(1, big.p * 2.2); P.drop = .08 * c; P.neckX += .18 * c; P.jawX = -.55 * c; P.t1X = .2; }   // 走りながら低く構える
+      else { for (const k of KEYS) P[k] = 0; P.jawX = -.55; P.t1X = -.4; }
+      if (big.phase === 'crouch' && big.run > 1) { /* 上のまま */ } else if (big.phase === 'crouch') {   // 沈む：前を低く、後ろ脚をたたんで溜める。体が細かく震える
+        const c = Math.min(1, big.p * 2.2), sh = Math.sin(t * 46) * .02 * c; P.drop = .15 * c; P.bodyX = -.12 * c; P.neckX = .22 * c; P.headX = -.2 * c + sh; P.bodyZ = sh; P.fuR = P.fuL = .5 * c; P.flR = P.flL = -.85 * c; P.huR = P.huL = .45 * c; P.hlR = P.hlL = .75 * c; P.hpR = P.hpL = -.6 * c; P.jawX = -.25 - .3 * c; P.t1X = .25;
+      } else if (big.phase === 'flung') { P.fuR = 1.0; P.fuL = .3; P.flR = P.flL = -.5; P.huR = -1.0; P.huL = -.35; P.hlR = P.hlL = .6; P.neckX = .35; P.headX = .3; P.bodyX = 0; }
+      else { const s = big.p; P.bodyX = .30 * (1 - 1.8 * s); P.neckX = -.12 - .1 * s; P.headX = .05; P.jawX = -.35 - .35 * s; P.fuR = 1.15; P.fuL = 1.0; P.flR = P.flL = -.15; P.fpR = P.fpL = .1; P.huR = -1.05 + .4 * s; P.huL = -.9 + .4 * s; P.hlR = P.hlL = .2; P.hpR = P.hpL = -.3; P.t1X = -.5; }
     } else if (act) {
       // a leap between footholds: stretched out front and back
       const up = clamp((z.vel?.y || 0) / 6, -1, 1);
@@ -144,7 +153,7 @@
     } else if (air || z.fall || (d.air > .05 && leap == null)) {
       P.fuR = .55; P.fuL = .35; P.flR = P.flL = -.4; P.huR = -.45; P.huL = -.6; P.hlR = P.hlL = .5; P.t1X = -.5; P.jawX = -.35;
     }
-    if (z.stun > 0 && !z.dead && !z.biteCrowd && leap == null) {
+    if (z.stun > 0 && !z.dead && !z.biteCrowd && leap == null && !big) {
       P.bodyZ = Math.sin(t * 18) * .18; P.neckY = Math.sin(t * 13) * .4; P.jawX = -.4;
     }
     if (z.h < 1 && !z.dead) { P.drop = .16; P.fuR = P.fuL = P.huR = P.huL = 0; P.flR = P.flL = -.8; P.hlR = P.hlL = .8; }

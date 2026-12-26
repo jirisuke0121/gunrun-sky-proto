@@ -78,6 +78,7 @@
     'gapTurn', 'gapEarly',  // 12/24 決め技の向きの許し・早めの押しの持ち越し（flow-vault.js、設計書 21 章）
     'gapWish',  // 12/25 決め技は、曲がる前の向きへ飛ばず、倒している方へ（flow-vault.js、設計書 23 章）
     'gapAuto',   // 12/24 走るだけの跳び（12/25 から既定。gap-auto.js、docs/GAP_LEAP_2026-12-24.md）
+    'gapFar',  // 12/26 広い隙間・高台からの決め技の試作（gap-trick.js の planFar・planPlunge、docs/GAP_FAR_2026-12-26.md）
     'gapTrick',  // 12/24 跳び移りの決め技（gap-trick.js、docs/GAP_TRICK_2026-12-24.md）
     'vault',  // 12/24 乗り越えの技の試作（タイミングよく押すと跳び箱・飛び込み前転・前宙。flow-vault.js、docs/FLOW_VAULT_2026-12-24.md）
     'help',   // 12/23 イージーの補助（easy-help.js、docs/EASY_HELP_2026-12-23.md）
@@ -87,6 +88,7 @@
     'parry', 'parryCamp', 'parryCool', 'parryPre', 'parryRed', 'parryRedCool', 'parryRedCoolAir', 'parryWindup',
     'autoDodge', 'dodgeAuto', 'dodgeDemo', 'dodgePlan', 'dodgeSkim', 'dodgeSlow', 'dodgeBig', 'respiteKind',
     'redBig', 'redClimb', 'redFar', 'redFine', 'redOrder', 'redOver', 'bigTop',
+    'bigLeap',   // 12/26 犬の大跳びと、壁・箱を蹴って返り討ち（試作。big-leap.js、docs/BIG_LEAP_2026-12-26.md）
     'dogPounce', 'sideRoll', 'dogStep',   // 12/15 犬の飛びつき・横でんぐり返し・宙の犬の背中を踏む（docs/DOG_POUNCE_2026-12-15.md）
     // 道具・武器
     'decoyBite', 'rescue2', 'rescueAuto', 'rescueUrge', 'return', 'blastKnife', 'drops', 'srDrop', 'startGun', 'dryBare', 'manualFire',
