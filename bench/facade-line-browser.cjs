@@ -66,7 +66,7 @@ const chaser = () => {
     boxes: __skyInternals.jn.filter(b => b.facadeLine).length }));
   const e0 = d.errors.slice(); await d.close();
   check(!r0.on && !r0.built && r0.holds === 0 && r0.edges === 0 && r0.reserved === 0 && r0.boxes === 0, '?facade=0 は前の地図（家・取っ手・追手の取っ手の辺 0）', JSON.stringify(r0));
-  const a = await open({ page: 'index.html', port: 8976, query: '&autoDodge=0&campRush=0&returnRush=0&loopRush=0&hangWalls=0' });
+  const a = await open({ page: 'index.html', port: 8976, query: '&autoDodge=0&campRush=0&returnRush=0&loopRush=0&hangWalls=0&gapFar=0' });   // gapFar=0：12/26 から、中央の屋上の角からは広い隙間の決め技でも着ける（本人の希望。bench/gap-far-browser.cjs が見る）。ここは、技なしでは着かないこと
   const info = await a.page.evaluate(() => ({ built: SKY_FACADE_LINE.built, gate: SKY_FACADE_LINE.gate, boxes: __skyInternals.jn.filter(b => b.facadeLine).length, dress: SKY_FACADE_LINE.dress,
     holds: skyLedgeHang.holds.map(h => h.id), edges: skyZombieHang.stats.edges, reserved: skyZombieHang.reserved, rejects: skyZombieHang.rejects }));
   check(info.built && info.gate && info.boxes === 5 && info.dress > 0, '既定：家 2 軒・荷揚げ台・手すりの切れ目（当たりの箱 5）と窓・窓台・軒の見た目', JSON.stringify({ boxes: info.boxes, dress: info.dress }));
@@ -77,7 +77,7 @@ const chaser = () => {
   check(h.roof.ground && Math.abs(h.roof.y - 8.6) < .05, '軒からよじ登って北の倉の屋根（8.6 m）', JSON.stringify(h.roof));
   check(h.neighbour.ground && Math.abs(h.neighbour.y - 7.4) < .05 && h.walkway.ground && h.walkway.x > 31, '路地を跳んで隣の家（7.4 m）→ 高い通路へ', JSON.stringify([h.neighbour, h.walkway]));
   const leaks = h.bypass.filter(([, hit]) => hit === 'roof');
-  check(!leaks.length, '取っ手を使わずに北の倉の屋根へは着かない（中央の屋上の角 4 通り・南の坂 6 通り）', JSON.stringify(h.bypass));
+  check(!leaks.length, '取っ手・広い隙間の決め技を使わずに北の倉の屋根へは着かない（中央の屋上の角 4 通り・南の坂 6 通り）', JSON.stringify(h.bypass));
   check(h.deckToEave === 'fw-sill', '荷揚げ台から跳んでも軒には届かず、窓台につかまる', String(h.deckToEave));
   await a.page.evaluate(setup); const z = await a.page.evaluate(chaser);
   check(z.field.deck < z.field.roof + 12 && z.field.n110 < z.field.deck + 15, '追手の距離の場が #110 → 荷揚げ台 → 取っ手の辺 → 屋根を通る', JSON.stringify(z.field));

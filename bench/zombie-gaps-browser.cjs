@@ -47,7 +47,8 @@ const chase = ([zp, me]) => {
   for (const map of [...new Set(SPOTS.map(s => s[3] || ''))].sort()) for (const [tag, query] of [['前', '&zombieGaps=0'], ['既定', '']]) {
     // 追手 1 体で測る：居座り・戻り・小さい輪の先回り（camp-rush.js）が追手を足さないように、3 つとも止める
     const a = await open({ page: 'index.html', port: port++, query: '&autoDodge=0&campRush=0&returnRush=0&loopRush=0' + map + query });
-    if (!map) res[tag].info = await a.page.evaluate(() => ({ ...SKY_ZOMBIE_GAPS, gapEdges: __game.NAV.E.filter(e => e.gap).length,
+    if (!map) res[tag].info = await a.page.evaluate(() => ({ ...SKY_ZOMBIE_GAPS, gapEdges: __game.NAV.E.filter(e => e.gap).length - (window.skyGapFar?.added || 0),   // 広い隙間の決め技の辺（gap-far-pairs.js、12/26）は別に数える
+     
       // 屋根の段の上にある点で、点の高さに床が無い物（＝宙に浮いた点）
       floating: __game.NAV.nodes.filter(n => { const b = __skyInternals.near(n.x, n.z, n.x, n.z).filter(b => !b.off && n.x >= b.minX && n.x <= b.maxX && n.z >= b.minZ && n.z <= b.maxZ);
         return b.some(b => b.roofTown && Math.abs(b.maxY - n.y) < .6) && !b.some(b => Math.abs(b.maxY - n.y) < .12); }).length }));
