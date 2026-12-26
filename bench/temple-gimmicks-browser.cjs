@@ -38,6 +38,7 @@ const RUN = N => { const g = __game, s = __skyInternals, c = g.P, T = SKY_TEMPLE
         calm(); g.advance(dt); t += dt; if (bars.length === 2 && !skySwing.active && c.onGround) { end = D(); break; } }
       if (end && end[2] > 6.1) { good++; secs.push(f(t)); } else bad.push([ph, bars.join(), land1, ...D()]); } key('KeyW', 'keyup'); key('Space', 'keyup'); out.chain = { good, n: N, bad: bad.slice(0, 3), secs }; }
   // (5) 追手：人をその場に留めて、下から 1 体
+  Object.assign(g.S, { autoFire: false, aimAuto: false, gunOn: false });   // 撃つと、跳んで来る追手が落とされる
   const chase = (to, from) => { clear(); put(to, 0); const P0 = c.pos.clone(), [x, y, z0] = T.at(...from), z = new g.Zombie(x, y + .01, z0); z.spawnT = 0; z.flank = z.dropper = false; z.kind = 'walker'; z.hp = 1e6; g.zombies.push(z); let sd = 7; const r0 = Math.random; Math.random = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; }; let t = 99;
     for (let k = 0; k < 60 * 25; k++) { calm(); c.pos.copy(P0); c.vel.set(0, 0, 0); g.advance(1 / 60); if (z.pos.distanceTo(P0) < 1.7) { t = f(k / 60); break; } } Math.random = r0; clear(); return t; };
   out.chase = [['庭 → 滝の上', [78.5, 56, 6.9], [56.6, 56, 0]], ['滝の上 → 滝口', [65, 56, 4.2], [79, 56, 6.9]], ['庭 → 滝口', [65, 56, 4.2], [57, 53, 0]], ['庭 → 講堂の屋根（着く所）', [46, 56, 6.8], [57, 53, 0]], ['三層 → 滑り板の先', [73.4, 42.2, 8.8], [70, 32, 10.6]], ['東僧房の下 → 滑り板の先', [73.4, 42.2, 8.8], [76, 34, 0]], ['東僧房の下 → 裏山', [84.2, 48.5, 4.6], [70, 46, 0]]].map(([n, a, b]) => [n, chase(a, b)]);
