@@ -1,6 +1,6 @@
 // 寺の鉄棒と滑る坂（12/26、docs/TEMPLE_GIMMICKS_2026-12-26.md）を使って回り続ける走者。temple-summit.js と同じ助け（道のり・綱・フック）に、滑る・鉄棒の段を足した物。
 //   PAGE=temple.html START='[34.6,10.61,-4.8,"A"]' node tools/loop-bot/run.cjs tools/loop-bot/temple-gimmicks.js live 8 hard
-//   A＝三層から滑り板 → 鳥居 → 裏山 → 走って三層へ／S＝同じ → 奥の院のフック → 山頂の綱で四層へ／F＝A に続けて滑滝 → 講堂の屋根 → 走って三層へ／B＝西僧房 → 渡り廊下の鉄棒 2 本 → 経蔵 → 走って戻る／C＝滑滝 → 講堂の屋根 → 走って上がる
+//   A＝三層から滑り板 → 鳥居 → 裏山 → 走って三層へ／S＝同じ → 奥の院のフック → 山頂の綱で四層へ／F＝A に続けて滑滝 → 講堂の屋根 → 走って三層へ／L＝F に続けて西の道で池の門まで（12/27）→ 走って三層へ／B＝西僧房 → 渡り廊下の鉄棒 2 本 → 経蔵 → 走って戻る／C＝滑滝 → 講堂の屋根 → 走って上がる
 (() => {
   const g = window.__game, I = window.__skyInternals, c = g.P, K = g.keys, U = I.U;
   const yawTo = (dx, dz) => Math.atan2(-dx, -dz), EAST = yawTo(1, 0), WEST = yawTo(-1, 0);
@@ -52,7 +52,16 @@
   // 滝の上 → 滑滝 → 滝口 → 滝見の鳥居 → 講堂の大屋根
   const taki = ['滑滝で講堂の屋根へ', () => { st.ph = 0; st.grab = false; }, () => { const a = swing(); if (a) return false; keys({ KeyW: true }); if (st.grab) return c.onGround;
     if (st.ph === 0) { turn(E() > 76.5 ? Math.atan2(E() - 73.5, 55.95 - N()) : WEST, .12); if (E() < 75.7 && window.skySlopeSlide.canStart()) { c.crouchPressed = true; st.ph = 1; } } else c.yaw = WEST; return false; }, 9];
+  // 12/27 西の続き：講堂の大屋根 → 越屋根 → 滑り板 → 幡竿の大車輪 → 西僧房（二）→ 滑り板 → 小堂 → 渡り廊下の梁 2 本 → 池の門
+  const nishi = ['西の道で池の門へ', () => { st.b = ''; st.g = st.j1 = st.s3 = st.s4 = st.j2 = st.j3 = 0; st.t0 = 0; }, () => { const a = window.skySwing.active, e = E(), n = N(), to = (x, y) => Math.atan2(e - x, y - n), Z = window.skySlopeSlide;
+    if (a) { if (st.b !== a.bar.id) { st.b = a.bar.id; st.t0 = 0; } st.g = 0; st.t0++; keys({}); if (a.bar.giant ? st.t0 > 18 && !a.want : a.angle >= .76 && a.omega > 1.1) tap(); return false; }
+    keys({ KeyW: true }); if (c.onGround) st.g++;
+    if (!st.b) { if (st.s3) turn(WEST, .12); else if (e > 31.8) { turn(to(Math.min(e - 1.2, 43), 52.5), .1); if (e < 35.95 && !st.j1) { tap(); st.j1 = 1; } } else { turn(WEST, .12); if (e < 28.8 && Z.canStart()) { c.crouchPressed = true; st.s3 = 1; } } return false; }
+    if (st.b === 'hata-sao') { if (!st.g) return false; if (!st.s4) { turn(to(-3.2, 54.5), .12); if (e < -2.5 && Z.canStart()) { c.crouchPressed = true; st.s4 = 1; } return false; } if (e > -8) return false;
+      turn(to(-14.6, n > 44 ? 43 : 36.4), .15); if (c.onGround) { if (n < 48.2 && n > 46 && !st.j2) { tap(); st.j2 = 1; } if (n < 39.3 && !st.j3) { tap(); st.j3 = 1; } } return false; }
+    turn(Math.PI, .12); return st.b === 'rouka-2' && c.onGround; }, 16];
   const LOOPS = {
+    L: [run('三層へ', 70.4, 34, 10.6), slide4, taki, nishi],
     A: [run('三層へ', 70.4, 34, 10.6), slide4],
     S: [run('三層へ', 70.4, 34, 10.6), slide4, run('奥の院の下へ', 73, 59, 6.8), ['フックで山頂へ', () => { keys({}); st.a = anchor(52.6, 17.4, -27.2); st.i = 0; st.went = false; }, () => { st.i++; if (c.state === 'hook') st.went = true; if (!st.went) { keys({}); fire(st.a); return false; } steer([53, 15.9, -27]); return c.onGround && c.pos.y > 14 && c.state === 'normal'; }, 10], ['ジップの乗り口へ', () => { st.mv = null; st.path = route(46.8, 9.2, -22.8); }, () => drive(st.path || [], .7, true), 20], ['ジップで講堂へ', () => { st.i = 0; st.on = false; st.Z = null; }, () => { st.i++; const Z = st.Z || (st.Z = window.__game.ZIPS.reduce((b, z) => Math.hypot(z.a[0] - c.pos.x, z.a[2] - c.pos.z) < Math.hypot(b.a[0] - c.pos.x, b.a[2] - c.pos.z) ? z : b)); /* いちばん近い綱（1 周めは奥の院の綱、2 周めからは山頂の綱） */ if (!st.on) { const off = Math.hypot(Z.a[0] - c.pos.x, Z.a[2] - c.pos.z); if (c.state === 'zip') st.on = true; else if (off > 2.0 && c.onGround) { c.yaw = yawTo(Z.a[0] - c.pos.x, Z.a[2] - c.pos.z); keys({ KeyW: true }); } /* 噛まれて押し出されたら乗り口へ戻る */ else { c.yaw = yawTo(Z.b[0] - Z.a[0], Z.b[2] - Z.a[2]); keys({}); if (c.onGround && st.i % 15 === 1) jump(); } return false; } keys({}); return c.state !== 'zip' && c.onGround; }, 15]],
     B: [run('西僧房へ', -14.6, 42.6, 3.5), ['渡り廊下', () => { st.ph = 0; st.grab = false; }, () => { const a = swing(); if (a) return false; keys({ KeyW: true }); c.yaw = yawTo(at(-14.6, 0, 0)[0] - c.pos.x, 6); if (st.ph === 0 && N() < 39.4 && c.onGround) { tap(); st.ph = 1; } return st.grab && c.onGround; }, 8]],

@@ -106,12 +106,12 @@
   const YAMA = { e: 84.2, n: 44.4, h: 8.4, w: 3.6, half: 2.45, dE: 0, dN: 1, foot: [2.25, 2.25] };
   // 12/27（本人「より長く技がカッコよく繋がる感じに」。?tv=nolong で前）：講堂の屋根から西の端まで延ばす。
   //   講堂の屋根 → 棟の越屋根を飛び込んで越える → 瓦の滑り板 KAWARA → 幡竿 HATA で大車輪（bar.giant：棒を 1 回転してから放つ。parkour-swing.js）→ 西僧房（二）の屋根 → 滑り板 SOBO → 院の門・小堂 → ② 渡り廊下。
-  const LONG = FLING && !TV.has('nolong'), GY = (typeof window !== 'undefined' && window.__GY) || {};
-  const TAKITORII = { e: 55.6, n: 56, h: 6.5, w: 3.0, half: 2.15, dE: -1, dN: 0, foot: [0, 0], ...(LONG ? { dE: -0.9864, dN: -0.1644, bar: { fly: 'cork' }, ...GY.takitorii } : {}) };
-  const KAWARA = { e: 29.0, n: 52.5, h: 8.88, len: 5.0, grade: 0.5, w: 2.0, up: 6.5, dE: -1, dN: 0, look: 'surf', ...GY.kawara };
-  const HATA = { e: 16, n: 53, h: 8.0, w: 3.0, half: 1.9, dE: -0.9962, dN: 0.0872, foot: [0, 0], bar: { giant: { top: 4.2, out: 12, up: 9.05 } }, ...GY.hata };
-  const SOBO = { e: -2.4, n: 55.6, h: 5.98, len: 3.9, grade: 0.4, w: 2.0, up: 5.2, dE: -0.86, dN: -0.5103, look: 'low', to: 'land', ...GY.sobo };
-  const KOSHI = { e0: 33.2, e1: 34.4, n0: 51.5, n1: 53.5, h: 9.6, ...GY.koshi };
+  const LONG = FLING && !TV.has('nolong');
+  const TAKITORII = { e: 55.6, n: 56, h: 6.5, w: 3.0, half: 2.15, dE: -1, dN: 0, foot: [0, 0], ...(LONG ? { dE: -0.9864, dN: -0.1644, bar: { fly: 'cork' } } : {}) };
+  const KAWARA = { e: 29.0, n: 52.5, h: 8.88, len: 5.0, grade: 0.5, w: 2.0, up: 6.5, dE: -1, dN: 0, look: 'surf' };
+  const HATA = { e: 16, n: 53, h: 8.0, w: 3.0, half: 1.9, dE: -0.9962, dN: 0.0872, foot: [0, 0], bar: { giant: { top: 4.2, out: 12, up: 9.05 } } };
+  const SOBO = { e: -2.4, n: 55.6, h: 5.98, len: 3.9, grade: 0.4, w: 2.0, up: 5.2, dE: -0.86, dN: -0.5103, look: 'low', to: 'land' };
+  const KOSHI = { e0: 33.2, e1: 34.4, n0: 51.5, n1: 53.5, h: 9.6 };
   const ITA = { e: 71.3, n: 37.7, h: 10.6, len: 6, grade: 0.36, w: 2.3, up: 2.6, dE: 0.4229, dN: 0.9062 };
   const ITATORII = { e: 75.87, n: 47.48, h: 8.0, w: 3.4, half: 2.6, dE: ITA.dE, dN: ITA.dN, foot: [3.1, 2.25] };   // foot＝左右の柱の足元（左は裏山の石段の西の端、右は一段目）
   const ROUKA = { e: -14.6, h: 5.8, w: 2.6, half: 1.8, bars: [36.4, 30.2], up: 0.6, posts: [38.2, 36.4, 35.2, 30.2] };   // 2 本めは up だけ高い（同じ高さだと 8 回中 3 回は飛び越える）。 柱は遣水（N 31.3〜34.3）と池の門の屋根（N 29.4 まで）を避けて置く

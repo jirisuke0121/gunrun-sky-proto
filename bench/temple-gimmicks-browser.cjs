@@ -37,11 +37,26 @@ const RUN = N => { const g = __game, s = __skyInternals, c = g.P, T = SKY_TEMPLE
         if (up >= 0 && t - up > .06) { key('Space', 'keyup'); up = -1; } if (a && a.angle >= .78 + jr * .15 && a.omega > 1.1 && up < 0) { key('Space', 'keydown'); up = t; }
         calm(); g.advance(dt); t += dt; if (bars.length === 2 && !skySwing.active && c.onGround) { end = D(); break; } }
       if (end && end[2] > 6.1) { good++; secs.push(f(t)); } else bad.push([ph, bars.join(), land1, ...D()]); } key('KeyW', 'keyup'); key('Space', 'keyup'); out.chain = { good, n: N, bad: bad.slice(0, 3), secs }; }
+  // 西の続き（12/27）：講堂の大屋根 → 越屋根 → 滑り板 → 幡竿の大車輪 → 西僧房（二）→ 滑り板 → 小堂 → 渡り廊下の梁 2 本 → 池の門。press＝大車輪で押す角度（null＝押さない）
+  const nishi = (from, press) => { const j = [R(), R(), R(), R(), R()], W = Math.PI / 2, to = (e, n) => Math.atan2(D()[0] - e, n - D()[1]); put(from === 'roof' ? [47.2, 55.6 + j[0] * .7, 6.5] : [31.4, 52.5 + j[0] * .35, 8.82], W); key('KeyW', 'keydown'); const bars = [], q = {}; let ph = 0, up = -1, t = 0, since = 0, roof = null, low = 99, spun = 0;
+    const tap = () => { if (up < 0) { key('Space', 'keydown'); up = t; } }, turn = (a, r = 7) => { let d = a - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); c.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * r); };
+    for (let k = 0; k < 120 * 16; k++) { const p = D(), a = skySwing.active, e = p[0], n = p[1]; if (up >= 0 && t - up > .06) { key('Space', 'keyup'); up = -1; } if (a && a.bar.id !== bars.at(-1)) { bars.push(a.bar.id); since = t; }
+      if (a) { if (a.bar.giant) { spun = a.over ? 1 : spun; if (press != null && t - since > press && !a.want) tap(); if (press == null && t - since > 4) break; } else if (a.angle >= .74 + j[1] * .12 && a.omega > 1.1) tap(); }
+      else if (ph === 0) { if (c.onGround) { if (e > 31.8) { turn(to(Math.min(e - 1.2, 43), 52.5 + j[3] * .25)); if (e < 35.95 + j[2] * .15 && !q.a) { tap(); q.a = 1; } } else { turn(W); if (e < 28.7 + j[2] * .25 && skySlopeSlide.canStart()) { c.crouchPressed = true; ph = 1; } } } }
+      else if (ph === 1) { turn(W); if (bars.length && c.onGround) { ph = 2; roof = D(); if (from === 'hata') break; } }
+      else if (ph === 2) { turn(to(-3.2, 54.5)); if (e < -2.5 + j[4] * .25 && skySlopeSlide.canStart()) { c.crouchPressed = true; ph = 3; } }
+      else { if (e < -8 && c.onGround) ph = 4; if (ph === 4) { turn(bars.at(-1)?.startsWith('rouka') ? Math.PI : to(-14.6, n > 44 ? 43 : 36.4), 9); if (c.onGround) { if (n < 48.3 && n > 46 && !q.b) { tap(); q.b = 1; } if (n < 39.35 && !q.c) { tap(); q.c = 1; } if (bars.at(-1) === 'rouka-2') { low = p[2]; break; } } } }
+      calm(); g.advance(dt); t += dt; if (c.pos.y < 1) break; }
+    key('KeyW', 'keyup'); key('Space', 'keyup'); return { bars: bars.join(), ph, roof, spun, sec: f(t), low, end: D() }; };
+  const times = (n, mk, ok) => { let good = 0; const bad = [], secs = []; for (let i = 0; i < n; i++) { const o = mk(i); if (ok(o)) { good++; secs.push(o.sec); } else bad.push(o); } return { good, n, bad: bad.slice(0, 3), secs }; }, onB2 = o => o.roof && o.roof[2] >= 4.35 && o.roof[0] < 2 && o.roof[0] > -3;
+  out.hata = times(N, () => nishi('hata', .3 + (R() + 1) * .8), onB2);   // つかんでから 0.3〜1.9 秒のどこで押しても、回り切ってから飛ぶ
+  out.hataHold = times(2, () => nishi('hata', null), o => o.spun && o.bars === 'hata-sao' && o.end[2] > 5);   // 押さなければ、1 回転のあとは普通の振り
+  out.nishi = times(N, () => nishi('roof', .5), o => o.bars === 'hata-sao,rouka-1,rouka-2' && o.low >= 3.4);
   // (5) 追手：人をその場に留めて、下から 1 体
   Object.assign(g.S, { autoFire: false, aimAuto: false, gunOn: false });   // 撃つと、跳んで来る追手が落とされる
   const chase = (to, from) => { clear(); put(to, 0); const P0 = c.pos.clone(), [x, y, z0] = T.at(...from), z = new g.Zombie(x, y + .01, z0); z.spawnT = 0; z.flank = z.dropper = false; z.kind = 'walker'; z.hp = 1e6; g.zombies.push(z); let sd = 7; const r0 = Math.random; Math.random = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; }; let t = 99;
     for (let k = 0; k < 60 * 25; k++) { calm(); c.pos.copy(P0); c.vel.set(0, 0, 0); g.advance(1 / 60); if (z.pos.distanceTo(P0) < 1.7) { t = f(k / 60); break; } } Math.random = r0; clear(); return t; };
-  out.chase = [['庭 → 滝の上', [78.5, 56, 6.9], [56.6, 56, 0]], ['滝の上 → 滝口', [65, 56, 4.2], [79, 56, 6.9]], ['庭 → 滝口', [65, 56, 4.2], [57, 53, 0]], ['庭 → 講堂の屋根（着く所）', [46, 56, 6.8], [57, 53, 0]], ['三層 → 滑り板の先', [73.4, 42.2, 8.8], [70, 32, 10.6]], ['東僧房の下 → 滑り板の先', [73.4, 42.2, 8.8], [76, 34, 0]], ['東僧房の下 → 裏山', [84.2, 48.5, 4.6], [70, 46, 0]]].map(([n, a, b]) => [n, chase(a, b)]);
+  out.chase = [['庭 → 滝の上', [78.5, 56, 6.9], [56.6, 56, 0]], ['滝の上 → 滝口', [65, 56, 4.2], [79, 56, 6.9]], ['庭 → 滝口', [65, 56, 4.2], [57, 53, 0]], ['庭 → 講堂の屋根（着く所）', [46, 56, 6.8], [57, 53, 0]], ['三層 → 滑り板の先', [73.4, 42.2, 8.8], [70, 32, 10.6]], ['東僧房の下 → 滑り板の先', [73.4, 42.2, 8.8], [76, 34, 0]], ['庭 → 西僧房（二）の屋根', [0, 54, 4.5], [18, 53, 0]], ['講堂の屋根 → 西僧房（二）の屋根', [0, 54, 4.5], [40, 52.5, 8.8]], ['庭 → 越屋根', [33.8, 52.5, 9.62], [57, 53, 0]], ['東僧房の下 → 裏山', [84.2, 48.5, 4.6], [70, 46, 0]]].map(([n, a, b]) => [n, chase(a, b)]);
   return out; };
 (async () => { let ok = true; const check = (v, text) => { console.log(v ? 'ok  ' : 'NG  ', text); ok &&= !!v; };
   let { page, errors, close } = await open({ query: '&campRush=0&returnRush=0&loopRush=0', port }); let r;
@@ -49,8 +64,10 @@ const RUN = N => { const g = __game, s = __skyInternals, c = g.P, T = SKY_TEMPLE
   const say = (k, text, need) => check(r[k].good >= Math.ceil(r[k].n * need), `${text} ${r[k].good}/${r[k].n}` + (r[k].bad.length ? ' ' + JSON.stringify(r[k].bad) : ''));
   say('yama', '①東僧房 → 山の鳥居 → 裏山', .85); say('rouka', '②西僧房 → 渡り廊下 2 本 → 経蔵の側', .85); say('taki', '③滑滝 → 滝口 → 滝見の鳥居 → 講堂の大屋根', .85); say('takiEarly', '③滝口の手前で早く押しても飛べる', .85);
   say('ita', '④五重塔 → 滑り板 → 鳥居 → 裏山', .85); say('chain', '④ → ③ 五重塔から講堂の屋根まで通し', .75); console.log('     通しの秒数', r.chain.secs.join(' '));
+  say('hata', '⑤講堂の滑り板 → 幡竿の大車輪 → 西僧房（二）の屋根', .85); say('hataHold', '⑤押さなければ普通の振りに戻る', 1); say('nishi', '⑤講堂の大屋根から池の門まで通し', .75); console.log('     西の通しの秒数', r.nishi.secs.join(' '));
   say('walk', '③走る・走って跳ぶだけでは棒に届かない', 1); say('walkIta', '④走るだけでは飛び出さない', 1);
   check(r.chase.every(q => q[1] < 20), '追手が来るまで ' + r.chase.map(q => q.join(' ')).join(' / ') + ' 秒'); check(!errors.length, 'エラーなし ' + errors.slice(0, 2));
   ({ page, errors, close } = await open({ query: '&tv=nogim', port: port + 1 })); try { const o = await page.evaluate(() => ({ bars: SKY_TEMPLE.MAP.bars.map(b => b.id), slides: __game.solids.filter(b => b.slideSlope).length, toro: __game.solids.some(b => /^toro-2/.test(b.temple || '')) })); check(o.bars.length === 1 && !o.slides && o.toro, '?tv=nogim で前の地形 ' + JSON.stringify(o)); } finally { await close(); }
   ({ page, errors, close } = await open({ query: '&tv=nofling', port: port + 2 })); try { const o = await page.evaluate(() => ({ bars: SKY_TEMPLE.MAP.bars.length, lips: __game.solids.filter(b => b.slideSlope?.lip).length, slides: __game.solids.filter(b => b.slideSlope).length })); check(o.bars === 4 && !o.lips && o.slides > 50, '?tv=nofling で 1 つ前の地形 ' + JSON.stringify(o)); } finally { await close(); }
+  ({ page, errors, close } = await open({ query: '&tv=nolong', port: port + 3 })); try { const o = await page.evaluate(() => ({ bars: SKY_TEMPLE.MAP.bars.map(b => b.id), lips: __game.solids.filter(b => b.slideSlope?.lip).length, more: __game.solids.filter(b => /^(koshiyane|kawara|sobo|hata)/.test(b.temple || '')).length })); check(o.bars.length === 6 && !o.more && o.lips > 50, '?tv=nolong で西の続きを足す前の地形 ' + JSON.stringify(o)); } finally { await close(); }
   console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1); })().catch(e => { console.error(e); process.exit(1); });
