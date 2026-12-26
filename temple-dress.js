@@ -585,10 +585,10 @@
     return { cells, leaves, level: HW, inWater };
   }
 
-  // ── (5b) 12/26 滑滝の水（見た目だけ。docs/TEMPLE_GIMMICKS_2026-12-26.md）：奥の院の石垣から湧いて、三段目の床 → 岩の坂 → 北東の庭 → 遣水へ落ちる帯。1 メッシュ・不透明・時計で流れる。
+  // ── (5b) 12/26 滑滝の水（見た目だけ。docs/TEMPLE_GIMMICKS_2026-12-26.md）：奥の院の石垣から湧いて、三段目の床 → 岩の坂 → （fall：滝口から幕になって落ちる）→ 北東の庭 → 遣水へ落ちる帯。1 メッシュ・不透明・時計で流れる。
   function cascade() {
     const G = game.Geom, T = window.SKY_TEMPLE, K = (MAP.footprint || []).find(f => f.what === '滑滝'); if (!K || !G || !G.BufferGeometry || TV.has('nowater')) return null;
-    const line = e => 0.15 + (K.h1 - 0.15) * (e - K.e0) / (K.e1 - K.e0), P = [[K.spring - 0.04, K.h1 + 1.25], [K.spring - 0.06, K.h1 + 0.03], [K.e1, K.h1 + 0.03], [K.e0, line(K.e0) + 0.035], [K.e0 - 0.25, 0.025], [K.out, 0.025], [K.out - 0.12, -0.1], [K.out - 0.2, -1.3]];
+    const line = e => K.h0 + (K.h1 - K.h0) * (e - K.e0) / (K.e1 - K.e0), P = [[K.spring - 0.04, K.h1 + 1.25], [K.spring - 0.06, K.h1 + 0.03], [K.e1, K.h1 + 0.03], [K.e0, line(K.e0) + 0.035], ...(K.fall ? [[K.e0 - 0.2, K.h0 - 0.16], [K.e0 - 0.36, K.h0 - 0.9], [K.e0 - 0.5, 0.2]] : []), [K.e0 - (K.fall ? 0.7 : 0.25), 0.025], [K.out, 0.025], [K.out - 0.12, -0.1], [K.out - 0.2, -1.3]];
     const pos = [], fl = [], idx = []; let s = 0; const m = 6, [n0, n1] = K.flow, cn = (n0 + n1) / 2, hw = (n1 - n0) / 2; const pts = [];
     for (let i = 0; i < P.length; i++) { if (i) { const [a, b] = [P[i - 1], P[i]], L = Math.hypot(a[0] - b[0], a[1] - b[1]), k = Math.max(1, Math.round(L / 1.2)); for (let j = 1; j <= k; j++) pts.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k, s + L * j / k]); s += L; } else pts.push([...P[0], 0]); }
     for (const [e, h, d] of pts) for (let j = 0; j <= m; j++) { const v = j / m * 2 - 1, wob = 1 + 0.1 * Math.sin(d * 1.3 + (v > 0 ? 1 : 4)), w = (d < 1.3 ? 0.45 : 1) * wob; const [x, y, z] = T.at(e, cn + v * hw * w, h); pos.push(x, y, z); fl.push(d, v); }

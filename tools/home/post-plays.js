@@ -51,19 +51,22 @@
       // 口をくぐるまでは後ろから追い、中に入ったら口の内側で止まって、須弥壇の西を回る走者を目で追う
       cam() { st.in = st.in || 32 - c.pos.z > 28.4; return st.in ? [T(37.7, 29.3, 2.95), [F.x, F.y + 1.2, F.z], 76] : [[F.x, F.y + 1.35, F.z + 4.2], [F.x, F.y + 1.3, F.z - 4], 66]; } },   // 12/26：前は高さ 2.2 m で、参道の灯籠と門の床板の中を通っていた
     // 12/26 鉄棒と滑る坂（docs/TEMPLE_GIMMICKS_2026-12-26.md）。名前の後ろに -play＝プレイ中のカメラのまま
-    // 山の鳥居：五重塔の三層から登廊を滑り、北へ折れて、鳥居の貫にぶら下がって裏山へ跳ぶ
-    torii: { pre: 0, setup() { place(...T(70.2, 36.8, 10.62), EAST); },
-      tick() { const a = window.skySwing.active, e = c.pos.x + 36, n = 32 - c.pos.z; if (a) { if (a.angle >= .7 && a.omega > 1.1) tap(); return; } keys({ KeyW: true });
-        if (st.g || c.state === 'swing') return; if (!st.s) { c.yaw = EAST; if (e > 72.6) { c.crouchPressed = true; st.s = 1; } } else if (e < 81 && !st.t) c.yaw = EAST; else { st.t = 1; turn(Math.atan2(-(84.2 - e), (n < 39 ? Math.max(n + 3, 40) : 54) - n), .12); if (!st.j && n > 39.3 && c.onGround) { tap(); st.j = 1; } } },
-      cam() { const p = T(77.5, 47.5, 10.6); return [p, [F.x, F.y + .9, F.z], 64]; } },
+    // 滑った勢いの通し：五重塔の三層 → 滑り板 → 鳥居の棒 → 裏山 → 滑滝 → 滝口 → 滝見の鳥居 → 講堂の大屋根。fling1・fling2 は外からの前半・後半
+    fling: { pre: 0, setup() { place(...T(70.05, 35.02, 10.62), Math.atan2(-.4229, .9062)); },
+      tick() { const a = window.skySwing.active, e = c.pos.x + 36, n = 32 - c.pos.z; if (a) { st.b = a.bar.id; if (a.angle >= .76 && a.omega > 1.1) tap(); return; } keys({ KeyW: true });
+        if (!st.b) { c.yaw = Math.atan2(-.4229, .9062); if (!st.s && (e - 71.3) * .4229 + (n - 37.7) * .9062 > .55) { c.crouchPressed = true; st.s = 1; } return; }
+        if (st.b === 'ita-torii') { if (c.onGround) st.l = 1; if (!st.l) return; if (!st.s2) turn(e > 76.5 ? Math.atan2(e - 73.5, 55.95 - n) : WEST, .12); if (!st.s2 && e < 75.7 && window.skySlopeSlide.canStart()) { c.crouchPressed = true; st.s2 = 1; c.yaw = WEST; } return; }
+        if (c.onGround && 1) { st.z = (st.z || 0) + 1; if (st.z > 40) keys({}); } },
+// 外から：走者のすぐ横を並んで動く（前半は西、後半は南から）
+      cam() { const e = F.x + 36, n = 32 - F.z; st.m = (st.m || 0) + (st.l && e < 77.5 ? 1 : 0); const A = [e - 5.2, n + 2.6, F.y + 2.1], B = [Math.max(47.5, e - 2.2), 51.75, Math.max(7.2, F.y + 1.6)], t = Math.min(1, st.m / 24), k = t * t * (3 - 2 * t); return [T(...mix(A, B, k)), [F.x, F.y + .9, F.z], 68]; } },
+    // 山の鳥居：東僧房の屋根から跳んで、鳥居の貫にぶら下がって裏山へ
+    torii: { pre: 0, setup() { place(...T(84.2, 34.5, 6.12), NORTH); },
+      tick() { const a = window.skySwing.active; if (a) { if (a.angle >= .7 && a.omega > 1.1) tap(); return; } c.yaw = NORTH; keys({ KeyW: true }); if (!st.j && 32 - c.pos.z > 39.1 && c.onGround) { tap(); st.j = 1; } },
+      cam() { return [T(77.5, 47.5, 10.6), [F.x, F.y + .9, F.z], 64]; } },
     // 朽ちた渡り廊下：西僧房の屋根から、残った梁 2 本を渡って、池の門を越え、経蔵の屋根へ
     rouka: { pre: 0, setup() { place(...T(-14.6, 43.2, 3.52), Math.PI + NORTH); },
       tick() { const a = window.skySwing.active; if (a) { if (a.angle >= .72 && a.omega > 1.1) tap(); return; } c.yaw = Math.PI + NORTH; keys({ KeyW: true }); if (!st.j && 32 - c.pos.z < 39.4 && c.onGround) { tap(); st.j = 1; } },
       cam() { return [T(-6.4, 30.5 + (32 - F.z - 30.5) * .25, 6.4), [F.x, F.y + .8, F.z], 66]; } },
-    // 滑滝：奥の院の下から、岩の間の浅い滝を滑り下り、勢いのまま下の流れを跳び越える
-    taki: { pre: 0, setup() { place(...T(79.6, 56, 6.92), WEST); },
-      tick() { c.yaw = WEST; keys({ KeyW: true }); if (!st.s && c.pos.x + 36 < 75.4) { c.crouchPressed = true; st.s = 1; } },
-      cam() { return [T(54.5, 51.5, 3.2), [F.x, F.y + .8, F.z], 58]; } },
   };
 
   let play = null, k = 0, hidden = null;

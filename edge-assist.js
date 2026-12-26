@@ -67,6 +67,7 @@
     if (!c.onGround || !eligible() || !(dt > 0)) return;
     // A gap jump is lined up (flow-feel.js, trial): keep the run-up speed to the edge.
     if (window.skyFlow?.armed || window.skyFlowVault?.braceless) return;   // braceless：広い隙間の決め技を押した後、縁の手前まで走る間（flow-vault.js、12/26）
+    if (window.skySlopeSlide?.lip) return;   // 滝口・滑り板の先（slope-slide.js、12/26）：勢いのまま飛び出す坂では、縁の手前で落とさない
     const speed = Math.hypot(c.vel.x, c.vel.z);
     if (speed < .1) return;
     const look = Math.max(.65, Math.min(3.2, speed * .30 + c.r));
@@ -103,7 +104,7 @@
 
   function guardMove(dx, dz) {
     // The collision path also covers the first landing frame and long frames.
-    if (!eligible() || (!dx && !dz)) return null;
+    if (!eligible() || (!dx && !dz) || window.skySlopeSlide?.lip) return null;
     const floor = field(dx, dz), safe = floor.sweep(dx, dz);
     if (safe === 1) return null;
     const length = Math.hypot(dx, dz), normal = floor.normal(dx * safe, dz * safe);

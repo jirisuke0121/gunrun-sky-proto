@@ -1,6 +1,6 @@
 // 寺の鉄棒と滑る坂（12/26、docs/TEMPLE_GIMMICKS_2026-12-26.md）を使って回り続ける走者。temple-summit.js と同じ助け（道のり・綱・フック）に、滑る・鉄棒の段を足した物。
 //   PAGE=temple.html START='[34.6,10.61,-4.8,"A"]' node tools/loop-bot/run.cjs tools/loop-bot/temple-gimmicks.js live 8 hard
-//   A＝三層から滑る → 鳥居 → 裏山 → 走って三層へ／S＝同じ → 奥の院のフック → 山頂の綱で四層へ／B＝西僧房 → 渡り廊下の鉄棒 2 本 → 経蔵 → 走って戻る／C＝滑滝を滑る → 走って上がる
+//   A＝三層から滑り板 → 鳥居 → 裏山 → 走って三層へ／S＝同じ → 奥の院のフック → 山頂の綱で四層へ／F＝A に続けて滑滝 → 講堂の屋根 → 走って三層へ／B＝西僧房 → 渡り廊下の鉄棒 2 本 → 経蔵 → 走って戻る／C＝滑滝 → 講堂の屋根 → 走って上がる
 (() => {
   const g = window.__game, I = window.__skyInternals, c = g.P, K = g.keys, U = I.U;
   const yawTo = (dx, dz) => Math.atan2(-dx, -dz), EAST = yawTo(1, 0), WEST = yawTo(-1, 0);
@@ -44,14 +44,20 @@
   const T = window.SKY_TEMPLE, at = (e, n, h) => T.at(e, n, h), E = () => c.pos.x + T.MAP.origin.e, N = () => T.MAP.origin.n - c.pos.z;
   const run = (name, e, n, h, sec = 40) => [name, () => { st.mv = null; st.path = route(...at(e, n, h)); st.re = 0; }, () => { if (++st.re % 150 === 0) st.path = route(...at(e, n, h)); return drive(st.path || []) && Math.hypot(E() - e, N() - n) < 1.6 && Math.abs(c.pos.y - h) < 1.2; }, sec];
   const swing = () => { const a = window.skySwing.active; if (a) { st.grab = true; keys({}); if (a.angle >= .68 && a.omega > 1.1) tap(); } return a; };
-  const slide4 = ['滑って鳥居へ', () => { st.ph = 0; st.grab = false; }, () => { const a = swing(); if (a) return false; keys({ KeyW: true });
-    if (st.ph === 0) { c.yaw = yawTo(1, (T.MAP.origin.n - 36.8 - c.pos.z) * .4); if (E() > 72.6) { c.crouchPressed = true; st.ph = 1; } } else if (st.ph === 1) { c.yaw = EAST; if (E() > 81.8) st.ph = 2; }
-    else turn(Math.atan2(-(84.2 - E()), (N() < 39 ? Math.max(N() + 3, 40) : 54) - N()), .12); if (st.ph === 2 && N() > 39.3 && c.onGround) { tap(); st.ph = 3; } return st.grab && c.onGround; }, 9];
+  // 12/26 その 2（滑った勢いで飛び出す）：三層の角 → 滑り板 → 鳥居 → 裏山
+  const DIR = Math.atan2(-.4229, .9062), slide4 = ['滑り板で鳥居へ', () => { st.ph = 0; st.grab = false; }, () => { const a = swing(); if (a) return false; keys({ KeyW: true });
+    if (st.ph === 0) { const e = 70.05, n = 35.02; if (Math.hypot(E() - e, N() - n) < .6) st.ph = 1; else turn(Math.atan2(-(e - E()), n - N()), .25); }
+    else { const k = (E() - 71.3) * .4229 + (N() - 37.7) * .9062, o = -(E() - 71.3) * .9062 + (N() - 37.7) * .4229; if (!st.grab) c.yaw = DIR + Math.max(-.3, Math.min(.3, o * .5)) * -1; if (st.ph === 1 && k > .5 && window.skySlopeSlide.canStart()) { c.crouchPressed = true; st.ph = 2; } }
+    return st.grab && c.onGround; }, 9];
+  // 滝の上 → 滑滝 → 滝口 → 滝見の鳥居 → 講堂の大屋根
+  const taki = ['滑滝で講堂の屋根へ', () => { st.ph = 0; st.grab = false; }, () => { const a = swing(); if (a) return false; keys({ KeyW: true }); if (st.grab) return c.onGround;
+    if (st.ph === 0) { turn(E() > 76.5 ? Math.atan2(E() - 73.5, 55.95 - N()) : WEST, .12); if (E() < 75.7 && window.skySlopeSlide.canStart()) { c.crouchPressed = true; st.ph = 1; } } else c.yaw = WEST; return false; }, 9];
   const LOOPS = {
-    A: [run('三層へ', 70.6, 36.8, 10.6), slide4],
-    S: [run('三層へ', 70.6, 36.8, 10.6), slide4, run('奥の院の下へ', 73, 59, 6.8), ['フックで山頂へ', () => { keys({}); st.a = anchor(52.6, 17.4, -27.2); st.i = 0; st.went = false; }, () => { st.i++; if (c.state === 'hook') st.went = true; if (!st.went) { keys({}); fire(st.a); return false; } steer([53, 15.9, -27]); return c.onGround && c.pos.y > 14 && c.state === 'normal'; }, 10], ['ジップの乗り口へ', () => { st.mv = null; st.path = route(46.8, 9.2, -22.8); }, () => drive(st.path || [], .7, true), 20], ['ジップで講堂へ', () => { st.i = 0; st.on = false; st.Z = null; }, () => { st.i++; const Z = st.Z || (st.Z = window.__game.ZIPS.reduce((b, z) => Math.hypot(z.a[0] - c.pos.x, z.a[2] - c.pos.z) < Math.hypot(b.a[0] - c.pos.x, b.a[2] - c.pos.z) ? z : b)); /* いちばん近い綱（1 周めは奥の院の綱、2 周めからは山頂の綱） */ if (!st.on) { const off = Math.hypot(Z.a[0] - c.pos.x, Z.a[2] - c.pos.z); if (c.state === 'zip') st.on = true; else if (off > 2.0 && c.onGround) { c.yaw = yawTo(Z.a[0] - c.pos.x, Z.a[2] - c.pos.z); keys({ KeyW: true }); } /* 噛まれて押し出されたら乗り口へ戻る */ else { c.yaw = yawTo(Z.b[0] - Z.a[0], Z.b[2] - Z.a[2]); keys({}); if (c.onGround && st.i % 15 === 1) jump(); } return false; } keys({}); return c.state !== 'zip' && c.onGround; }, 15]],
+    A: [run('三層へ', 70.4, 34, 10.6), slide4],
+    S: [run('三層へ', 70.4, 34, 10.6), slide4, run('奥の院の下へ', 73, 59, 6.8), ['フックで山頂へ', () => { keys({}); st.a = anchor(52.6, 17.4, -27.2); st.i = 0; st.went = false; }, () => { st.i++; if (c.state === 'hook') st.went = true; if (!st.went) { keys({}); fire(st.a); return false; } steer([53, 15.9, -27]); return c.onGround && c.pos.y > 14 && c.state === 'normal'; }, 10], ['ジップの乗り口へ', () => { st.mv = null; st.path = route(46.8, 9.2, -22.8); }, () => drive(st.path || [], .7, true), 20], ['ジップで講堂へ', () => { st.i = 0; st.on = false; st.Z = null; }, () => { st.i++; const Z = st.Z || (st.Z = window.__game.ZIPS.reduce((b, z) => Math.hypot(z.a[0] - c.pos.x, z.a[2] - c.pos.z) < Math.hypot(b.a[0] - c.pos.x, b.a[2] - c.pos.z) ? z : b)); /* いちばん近い綱（1 周めは奥の院の綱、2 周めからは山頂の綱） */ if (!st.on) { const off = Math.hypot(Z.a[0] - c.pos.x, Z.a[2] - c.pos.z); if (c.state === 'zip') st.on = true; else if (off > 2.0 && c.onGround) { c.yaw = yawTo(Z.a[0] - c.pos.x, Z.a[2] - c.pos.z); keys({ KeyW: true }); } /* 噛まれて押し出されたら乗り口へ戻る */ else { c.yaw = yawTo(Z.b[0] - Z.a[0], Z.b[2] - Z.a[2]); keys({}); if (c.onGround && st.i % 15 === 1) jump(); } return false; } keys({}); return c.state !== 'zip' && c.onGround; }, 15]],
     B: [run('西僧房へ', -14.6, 42.6, 3.5), ['渡り廊下', () => { st.ph = 0; st.grab = false; }, () => { const a = swing(); if (a) return false; keys({ KeyW: true }); c.yaw = yawTo(at(-14.6, 0, 0)[0] - c.pos.x, 6); if (st.ph === 0 && N() < 39.4 && c.onGround) { tap(); st.ph = 1; } return st.grab && c.onGround; }, 8]],
-    C: [run('坂の上へ', 79.4, 56, 6.9), ['滑滝', () => { st.ph = 0; }, () => { keys({ KeyW: true }); c.yaw = yawTo(-6, at(0, 56, 0)[2] - c.pos.z); if (st.ph === 0 && E() < 75.4) { c.crouchPressed = true; st.ph = 1; } return E() < 52.4; }, 9]],
+    C: [run('滝の上へ', 79.4, 56, 6.9), taki],
+    F: [run('三層へ', 70.4, 34, 10.6), slide4, taki],
   };
   let LEGS = LOOPS.A;
   const R = { leg: 0, t: 0, laps: 0, log: [], fail: null };
