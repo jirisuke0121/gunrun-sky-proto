@@ -8,10 +8,9 @@
 # 7 回め（12/26）：かわしで出る形（h-*-new）と、一撃なし（h-*-off＝?strike=0）。どちらも技を 8 回/分 足す走者。camp5-*＝居座り。結果は docs 12 章
 # 8 回め（12/26）：main へ入れる前の、普段の版の検査
 # 9 回め（12/26 その 2）：見せ方の直し（足・踏み台・飛び方・カメラ）。m-*＝強さが変わっていないか・k-*＝検査
-m-town-normal|town|normal|strike|100|24||feed:8
-m-town-hard|town|hard|strike|100|24||feed:8
-m-temple-normal|temple|normal|strike|100|24||feed:8
-m-temple-hard|temple|hard|strike|100|24||feed:8
+l-0|check|big-leap|index.html
+l-1|check|big-leap|temple.html
+# 名前|マップ|難易度|mode|始め|本数|URL の追加|模型の上書き　　／　　名前|check|検査の名前|引数（ブラウザの検査を回す）
 k-0-strike|check|strike|index.html
 k-1-strike|check|strike|temple.html
 k-2-parry|check|parry|
@@ -47,3 +46,4 @@ k-31-districts|check|temple-districts|
 k-32-rush|check|rush-feel|
 k-33-red-temple|check|red-cue|--page=temple.html --part=main
 k-34-follow|check|dodge-respite|
+k-20-first-three|check|first-three|
