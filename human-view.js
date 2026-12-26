@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261226-kick-look2';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261226-kick-look2';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261226-gapfar-v4';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261226-gapfar-v4';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261225-smooth-v5';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261226-kick-look2';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261226-gapfar-v4';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -993,7 +993,7 @@ function update(dt, preparingShot = false) {
     if (third && sky.modeRef() === 'play') holder.rotation.y += window.skyZombieVault?.facing?.(dt) || 0;
     if (leap) {   // 体は飛ぶ向きへ。曲がりの倒れは入れない。終わり（hold 1 → 0）は、ふつうの走りの向き・傾きへ寄せる
       const h = leap.hold, x = holder.rotation.x, z = holder.rotation.z, y = holder.rotation.y, turn = Math.atan2(Math.sin(leap.yaw - y), Math.cos(leap.yaw - y));
-      holder.rotation.set(x * (1 - h), y + turn * h, z * (1 - h), 'YXZ'); leapOut = 1; leapPitch = leap.pitch > Math.PI ? leap.pitch - Math.PI * 2 : leap.pitch;
+      holder.rotation.set(x * (1 - h), y + turn * h, z * (1 - h), 'YXZ'); leapOut = 1; leapPitch = leap.pitch > Math.PI ? leap.pitch - Math.PI * 2 * Math.max(1, Math.round(leap.pitch / (Math.PI * 2))) : leap.pitch;
     } else if (leapOut > .02 && third && sky.modeRef() !== 'menu') {   // 途中で次の動きへ移ったら、残りの回りをすばやく、前傾はゆっくり戻す（いきなり立ち姿に飛ばさない）
       leapOut *= Math.exp(-dt * 6); if (Math.abs(leapPitch) > .01) { leapPitch *= Math.exp(-dt * (Math.abs(leapPitch) > .35 ? 14 : 4.5)); accent.pitch += leapPitch; } leapLift *= Math.exp(-dt * 14); holder.position.y += leapLift;
     } else leapOut = leapPitch = leapLift = gapOff = 0;

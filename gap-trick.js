@@ -11,6 +11,9 @@ export const GAP = Object.freeze({
   dive: Object.freeze({ clip: 'gapDive', pL: .52, tail: .50, hipEnd: .62 }),
   precision: Object.freeze({ clip: 'gapPrecision', pL: .66, tail: .30, hipEnd: .74, stop: true }),   // stop：着いたらその場で止まる（細い足場で滑らない）
   flip: Object.freeze({ clip: 'gapFlip', pL: .72, tail: .32, hipEnd: .82 }),
+  // 12/26 高く飛ぶ飛び込み（planFar・planPlunge）：両腕を大きく開いて体を伸ばす → 頭から → 前転。swanFlip は宙が長いときだけ、途中で 1 回転を足す。
+  swan: Object.freeze({ clip: 'gapSwan', pL: .60, tail: .50, hipEnd: .62 }),
+  swanFlip: Object.freeze({ clip: 'gapSwanFlip', pL: .68, tail: .50, hipEnd: .62 }),
   tuck: Object.freeze({ clip: 'gapTuck', pL: .74, tail: .26, hipEnd: .80, minT: .5 }),   // minT：宙の時間（秒）がこれ以上の隙間で出す（0.5 秒＝7.5 m/s で 3.75 m。幅 約 1.7 m より狭い隙間は大股）
 });
 // ①の出し分け：宙の時間 T（秒）で、低い前宙か大股か。
@@ -19,6 +22,8 @@ export const gapFirst = T => T >= GAP.tuck.minT ? 'tuck' : 'stride';
 export const GAP_PITCH = Object.freeze({
   stride: [[0, 0], [.25, .12], [.6, .08], [1, .04]],
   dive: [[0, .1], [.15, 1.2], [.30, 1.5], [.46, 1.85], [.56, 2.5], [.84, TAU + .06], [1, TAU + .2]],
+  swan: [[0, .05], [.10, .85], [.20, 1.3], [.42, 1.48], [.54, 1.75], [.60, 1.9], [.66, 2.6], [.88, TAU + .06], [1, TAU + .2]],
+  swanFlip: [[0, .05], [.08, .85], [.16, 1.3], [.34, 1.46], [.40, 2.1], [.55, TAU + 1.0], [.62, TAU + 1.6], [.68, TAU + 1.9], [.74, TAU + 2.6], [.91, TAU * 2 + .06], [1, TAU * 2 + .2]],
   precision: [[0, 0], [.26, -.16], [.56, .04], [.7, .1], [1, .06]],
   flip: [[0, .05], [.12, .7], [.34, 3.3], [.54, 5.7], [.66, TAU - .04], [.78, TAU + .1], [1, TAU + .2]],
   tuck: [[0, .05], [.10, .6], [.34, 3.2], [.56, 5.6], [.68, TAU - .06], [.80, TAU + .08], [1, TAU + .16]],
@@ -42,7 +47,7 @@ export function gapPhase(p, t) { const G = GAP[p.kind]; return t < 0 ? G.pL * cl
 // narrow：着く床の奥行き・横幅がこれ未満なら ③（奥行き minDepth 未満の足場には出さない）。past：向こうの縁から着く所までの最短。margin：ふつうのジャンプの届く距離から引く余り。
 // tuckRoom：① の低い前宙が、着いた先に要る床（足りなければ大股）。snap：③ で、足場の真ん中へ横に寄せる上限。tail：着いた後に噛まれない秒数。hold：③ が着いて止まっている秒数（この後から次のジャンプを受ける）。
 export const GAP_LOOK = Object.freeze({ minGap: .4, level: 1.5, up: .5, dropMin: 1.5, drop: 3.3, narrow: 1.3, minDepth: .5, diveGap: 2.5, diveRoom: 2.5, diveStep: .6, flipRoom: 2.0, tuckRoom: 1.2, past: .5, margin: .2, snap: .35, hold: .12,
-  tail: Object.freeze({ stride: .10, tuck: .20, dive: .40, precision: .12, flip: .20 }) });
+  tail: Object.freeze({ stride: .10, tuck: .20, dive: .40, precision: .12, flip: .20, swan: .40, swanFlip: .40 }) });
 // world：{ top(x,z,lo,hi) その点のいちばん高い面（無ければ null）, free(x,y,z,r,h) }。from {x,y,z}・d {x,z}（長さ 1）・v＝入った速さ。
 // L：{ minSpeed, lead, body, boost, cap, run, jumpVel }（flow-vault.js の LEAP とエンジンの値。ここに別の数字を持たない）。出さないときは { why }。
 export function planGap(world, from, d, v, L, R = GAP_LOOK) {
@@ -96,6 +101,56 @@ export function planGap(world, from, d, v, L, R = GAP_LOOK) {
   } else if (gapW >= R.diveGap && depth >= R.diveRoom && Math.abs(drop) <= R.diveStep) p = from2(Math.min(Math.max(normal, far + R.past), far + depth - 2), far + R.past, 'dive');
   if (!p && !narrow) p = from2(Math.min(Math.max(normal, far + R.past), far + depth - .6), far + .4, 'first');
   return p || { why: 'blocked' };
+}
+
+// ---- 広い隙間と、高台からの飛び込み（12/26 試作、`?gapFar=1`、docs/GAP_FAR_2026-12-26.md）----
+// 本人「決め技ジャンプでいける範囲広げてもいいのでは」「高台から飛び降りる時とかに決め技決められたらかっこいいのに」。planGap が出さない所だけで探す（今の技の出方は変えない）。
+// take：縁の何 m 手前から踏み切るか（遠くで押したら、ここまで走ってから）。gap・up・down：渡る隙間の幅と、着く床の高さ（minGap より狭い所・wide より狭くて level より上でもない所は、いつもの決め技の受け持ち）。tuckT：宙がこれより短ければ、低い前宙。room：着いた先に要る床（前転の分）。maxT：宙の上限の秒数。
+// drop：高台から降りる深さの上限。rise0：飛び込みの踏み切りの上向きの速さの下限（縁をかすめない）。flipT：これより長く宙にいるなら 1 回転を足す。clear：正面にこの距離までに乗れる・つかめる高さの物があれば、飛び込まない（ふつうに跳んで渡る・つかむ所）。
+export const GAP_FAR = Object.freeze({ take: .7, minGap: 1.6, wide: 3.5, level: .35, tuckT: .62, gap: 5.5, up: 1.05, down: 1.5, room: 2.3, inset: .5, maxT: .95, drop: 9.5, rise0: 3.6, flipT: 1.0, clear: 4.8, reachUp: 3.25 });
+// 縁までの距離（m）。look の内に無ければ null。
+function lipOf(world, from, d, look) { for (let s = .04; s <= look; s += .04) if (world.top(from.x + d.x * s, from.z + d.z * s, from.y - .35, from.y + .3) === null) return s; return null; }
+// 踏み切りの点：縁が take より遠ければ、そこまで走った点（go：あと何 m 走るか）。
+function takeOff(world, from, d, v, L, F) {
+  const reach = L.lead * Math.max(v, L.minSpeed) + .05, edge = lipOf(world, from, d, reach + .05); if (edge === null) return { why: 'far' };
+  for (let s = .1; s < edge; s += .12) if (!world.free(from.x + d.x * s, from.y + .46, from.z + d.z * s, .06, 1.2)) return { why: 'wall' };
+  const go = Math.max(0, edge - F.take + .05); return { go, edge: edge - go, at: { x: from.x + d.x * go, y: from.y, z: from.z + d.z * go } };
+}
+const flyClear = (world, p, h = 1.5) => { for (let i = 1, n = Math.ceil(p.T * 40); i < n; i++) { const b = gapBody(p, i / n); if (!world.free(p.from.x + p.d.x * b.s, b.y + .04, p.from.z + p.d.z * b.s, .26, h)) return false; } return true; };
+// 着く点の床の高さと、その先 room m の床（前転する分）。だめなら null。
+function landing(world, o, d, land, lo, hi, room, body) {
+  const at = s => [o.x + d.x * s, o.z + d.z * s], [x, z] = at(land), y = world.top(x, z, lo, hi); if (y === null || !world.free(x, y + .02, z, body, 1.75)) return null;
+  for (let s = .25; s <= room; s += .25) { const [ax, az] = at(land + s), t = world.top(ax, az, y - .3, y + .3); if (t === null || !world.free(ax, t + .06, az, .26, 1.4)) return null; }
+  return y;
+}
+// 広い隙間：同じ高さ（1.5 m 下〜約 1 m 上）の床へ、7.5 m/s で飛び込む。linked(踏み切り, 着く点)：追手も同じ隙間を跳んで来られるか（gap-far-pairs.js の表）。来られない所では出さない＝人だけの逃げ場を作らない。
+export function planFar(world, from, d, v, L, linked, F = GAP_FAR) {
+  const k = takeOff(world, from, d, v, L, F); if (k.why) return k; const o = k.at, y0 = o.y;
+  let far = null; for (let s = k.edge + .3; s <= k.edge + F.gap; s += .05) { const x = o.x + d.x * s, z = o.z + d.z * s, t = world.top(x, z, y0 - F.down, y0 + F.up); if (t !== null && world.free(x, t + .02, z, .2, 1.6)) { far = s; break; } if (!world.free(x, y0 + 1.2, z, .06, .4)) return { why: 'wall' }; }
+  if (far === null) return { why: 'void' }; const gapW = far - k.edge; if (gapW < F.minGap) return { why: 'short' };
+  for (const land of [far + F.inset, far + F.inset + .3, far + .35]) {
+    const y1 = landing(world, o, d, land, y0 - F.down, y0 + F.up, F.room, L.body); if (y1 === null) continue; if (gapW < F.wide && y1 - y0 < F.level) return { why: 'short' };
+    const p = gapPlan({ kind: 'swan', from: o, d, land, y1, out: L.cap, v, edge: k.edge, far }); if (p.T > F.maxT || !flyClear(world, p)) continue;
+    if (linked && !linked(o, p)) return { why: 'lonely' }; if (p.T < F.tuckT) p.kind = 'tuck';
+    return Object.assign(p, { gapW, depthL: F.room, width: 9, drop: y0 - y1, go: k.go, wide: true });
+  }
+  return { why: 'ledge' };
+}
+// 高台からの飛び込み：minDrop より深く、drop まで。着く所は、ふつうに走って跳んだときの着地点から手前へ探す（行ける所は増えない）。
+export function planPlunge(world, from, d, v, L, minDrop, F = GAP_FAR) {
+  const k = takeOff(world, from, d, v, L, F); if (k.why) return k; const o = k.at, y0 = o.y, g = GAP.gravity, at = s => [o.x + d.x * s, o.z + d.z * s];
+  for (let s = k.edge + .3; s <= k.edge + F.clear; s += .15) { const [x, z] = at(s); if (world.top(x, z, y0 - minDrop, y0 + F.reachUp) !== null) return { why: 'catch' }; }
+  const tn = drop => (L.jumpVel + Math.sqrt(L.jumpVel ** 2 + 2 * g * drop)) / g, near = k.edge + 1.2;
+  for (let land = L.run * tn(F.drop); land >= near; land -= .3) {
+    const y1 = landing(world, o, d, land, y0 - F.drop - .05, y0 - minDrop, F.room, L.body); if (y1 === null) continue;
+    const drop = y0 - y1; if (land > L.run * tn(drop) + .05) continue;
+    const slow = (F.rise0 + Math.sqrt(F.rise0 ** 2 + 2 * g * drop)) / g, air = land / Math.max(slow, land / L.cap), p = gapPlan({ kind: 'swan', from: o, d, land, y1, out: air, v, edge: k.edge, far: land - .8 });
+    if (p.vy > L.jumpVel + .01 || !flyClear(world, p)) continue;
+    if (p.T >= F.flipT) p.kind = 'swanFlip';
+    p.out = Math.max(v, Math.min(Math.max(v, L.run) + L.boost, L.cap));   // 着いた後の速さは、ほかの決め技と同じ
+    return Object.assign(p, { gapW: land - .8 - k.edge, depthL: F.room, width: 9, drop, go: k.go, plunge: true });
+  }
+  return { why: 'void' };
 }
 
 // ---- 走るだけの跳び（`?gapAuto=1`、docs/GAP_LEAP_2026-12-24.md の 5 章）。押さなくても、走って縁に来たら着く所を先に決めて跳ぶ。人を動かすのは gap-auto.js ----

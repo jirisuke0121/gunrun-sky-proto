@@ -43,7 +43,7 @@
   const far = (k, x, y, z) => !k || Math.hypot(k[0] - x, k[1] - y, k[2] - z) > .12;
   function frame(dt) {
     if (!on) return; const auto = window.skyGapAuto, vault = window.skyFlowVault, playing = I.modeRef() === 'play' && !I.z.over;
-    const p = playing && auto?.on ? auto.plan || auto.next : null, ready = playing && !!vault?.ready;
+    const p = playing && auto?.on && (auto.plan || auto.next) || playing && vault?.farNext || null, ready = playing && !!vault?.ready;
     if (p && far(land.key, p.x, p.y, p.z)) { land.key = [p.x, p.y, p.z]; land.L = edge(p.x, p.y, p.z, p.d, -1); stats.landed++; }
     land.want = !!p;
     // 縁の点は flow-vault.js が見つけた物（readyAt）。0.5 m 手前から探すので、3.6 m 先の縁でも・曲げて跳ぶ時でも、本当に踏み切る縁に出る
