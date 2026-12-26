@@ -78,6 +78,7 @@
   }
 
   // ---- motion --------------------------------------------------------------------------------------------------
+  const mix = (a, b, t) => a + (b - a) * t;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const KEYS = ['bodyX', 'bodyZ', 'bodyY', 'neckX', 'neckY', 'headX', 'headZ', 'jawX', 't1X', 't1Y', 't2X', 't3X',
     'fuR', 'flR', 'fpR', 'fuL', 'flL', 'fpL', 'huR', 'hlR', 'hpR', 'huL', 'hlL', 'hpL', 'drop'];
@@ -143,7 +144,9 @@
       else { for (const k of KEYS) P[k] = 0; P.jawX = -.55; P.t1X = -.4; }
       if (big.phase === 'crouch' && big.run > 1) { /* 上のまま */ } else if (big.phase === 'crouch') {   // 沈む：前を低く、後ろ脚をたたんで溜める。体が細かく震える
         const c = Math.min(1, big.p * 2.2), sh = Math.sin(t * 46) * .02 * c; P.drop = .15 * c; P.bodyX = -.12 * c; P.neckX = .22 * c; P.headX = -.2 * c + sh; P.bodyZ = sh; P.fuR = P.fuL = .5 * c; P.flR = P.flL = -.85 * c; P.huR = P.huL = .45 * c; P.hlR = P.hlL = .75 * c; P.hpR = P.hpL = -.6 * c; P.jawX = -.25 - .3 * c; P.t1X = .25;
-      } else if (big.phase === 'flung') { P.fuR = 1.0; P.fuL = .3; P.flR = P.flL = -.5; P.huR = -1.0; P.huL = -.35; P.hlR = P.hlL = .6; P.neckX = .35; P.headX = .3; P.bodyX = 0; }
+      } else if (big.phase === 'flung') {   // 蹴られた：首が先にのけぞり、体が折れ、脚は力なく振られる
+        const a = big.age || 0, w = Math.max(0, 1 - a / .22), f = Math.min(1, a / .10), sw = Math.sin(a * 17) * Math.max(.25, 1 - a), sd = big.side || 1; P.neckX = mix(-.12, .75, f) * (.45 + .55 * w); P.headX = .55 * f * (.4 + .6 * w); P.neckY = .5 * sd * f; P.jawX = -.5; P.bodyX = -.28 * f; P.bodyZ = .22 * sd * f;
+        P.fuR = mix(1.15, .15, f) + .5 * sw; P.fuL = mix(1.0, -.1, f) - .45 * sw; P.flR = P.flL = -.8 * f; P.fpR = P.fpL = -.4 * f; P.huR = mix(-.65, .1, f) - .5 * sw; P.huL = mix(-.5, .3, f) + .45 * sw; P.hlR = P.hlL = .75 * f; P.hpR = P.hpL = -.3; P.t1X = .5 * sw; }
       else { const s = big.p; P.bodyX = .30 * (1 - 1.8 * s); P.neckX = -.12 - .1 * s; P.headX = .05; P.jawX = -.35 - .35 * s; P.fuR = 1.15; P.fuL = 1.0; P.flR = P.flL = -.15; P.fpR = P.fpL = .1; P.huR = -1.05 + .4 * s; P.huL = -.9 + .4 * s; P.hlR = P.hlL = .2; P.hpR = P.hpL = -.3; P.t1X = -.5; }
     } else if (act) {
       // a leap between footholds: stretched out front and back

@@ -7,27 +7,29 @@
 (root => {
   const q = new URLSearchParams(root.location?.search || ''), flag = q.get('bigLeap'), ON = flag === '1' || flag === 'all', ALL = flag === 'all';
   const LEAP = Object.freeze({
-    near: 3.2, far: 11, dy: .6,                // m：踏み切る時の人との距離の下限・探す距離・高さの差
-    min: 2.4, max: 9.9,                        // m：跳ぶ長さ（人の行き先まで）
-    crouch: .45, follow: 7.2, base: .58, per: .036, tMin: .66, tMax: .92,   // s：構える長さ・構えながら追う速さの上限（m/s。逃げる人には走りながら低く構え、向かって来る人には止まって沈む）・宙の長さ＝base + per × 跳ぶ長さ
+    near: 4.4, far: 12, dy: .6,                // m：踏み切る時の人との距離の下限・探す距離・高さの差
+    min: 4, max: 13.8,                        // m：跳ぶ長さ（人の行き先まで）
+    crouch: .5, lock: .10, follow: 4.2, base: .76, per: .022, tMin: .84, tMax: 1.02,   // s：構える長さ・構えながら追う速さの上限（m/s。逃げる人には走りながら低く構え、向かって来る人には止まって沈む）・宙の長さ＝base + per × 跳ぶ長さ
     arc: 1.15, land: .35, lead: .96,           // m：弧の高さ・着く時の高さ（噛む高さ）・人の動きを先読みする割合（12/26：まっすぐ走り続けると噛まれる。前の .85 では 1.5 m 後ろに落ちて、押さなくても噛まれなかった）
     gap: ALL ? 4 : 15, first: ALL ? 3 : 10, retry: 1.2,   // s：次までの間隔・ランの始めから・条件が合わなかった時
-    red: .5, cueR: 1.7, bite: 1.3, biteY: 1.25, stun: .55,   // 着くまで red 秒から赤・着く所が cueR m 以内なら合図・噛む範囲・外した後の止まり
+    red: 1.04, cueR: 1.7, bite: 1.3, biteY: 1.25, stun: .55,   // 着くまで red 秒から赤・着く所が cueR m 以内なら合図・噛む範囲・外した後の止まり
     // 人の技（どれもゲームの秒・m）
-    wall: 2.6, wallNear: .40, wallUp: 1.0, box: 2.8, boxMin: .45, boxMax: 1.35, speed: 5.8, plant: .09, turn: .27, hang: .08, up: .95,
-    skim: .14, off: 1.05, foot: 1.02, dogR: .22, dogUp: .44, bow: 1.25, eye: 1.2, stand: 1.7,   // off：壁から離れて蹴る距離・foot：足が届く距離・dogR：犬の体の中心から鼻先側の厚み・dogUp：犬の足元から、足が当たる高さまで（絵で合わせた：足先が首に来る）・bow：横へふくらむ弧（カメラの真上を通って画面をふさがない）・eye：これより近い犬は描かない
+    wall: 3.4, wallNear: .40, wallUp: .72, box: 3.4, boxMin: .45, boxMax: 1.35, speed: 6, jump: .20, off0: .95, plant: .10, turn: .34, hang: .05, up: 1.1, upFloor: .72, dogMin: 4.6, dogV: 9.5,
+    skim: .14, off: 1.0, foot: 1.02, dogR: .22, dogUp: .38, bow: 1.25, eye: 1.2, stand: 1.7, tilt: -.30,   // off：壁から離れて蹴る距離・foot：足が届く距離・dogR：犬の体の中心から鼻先側の厚み・dogUp：犬の足元から、足が当たる高さまで（絵で合わせた：足先が首に来る）・bow：横へふくらむ弧（カメラの真上を通って画面をふさがない）・eye：これより近い犬は描かない
     fling: 11, flingUp: 4.6, g: 17, damage: 9, bowl: 1.0,
-    film: Object.freeze({ run: .85, slow: .36, stop: .10, stopK: .05, hold: .42, holdK: .24, out: .34, back: .55, angle: 2.9, cut: 1.9, distance: -.25, height: -.05, focusMax: 1.3 }),
+    film: Object.freeze({ run: .95, slow: .42, stop: .07, stopK: .05, hold: .16, holdK: .38, out: .26, back: .55, angle: 2.9, cut: 1.9, distance: -.25, height: -.05, focusMax: .95 }),
   });
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   // 宙の犬の位置。s：0 踏み切り → 1 着く。land：着く時の高さ
   function arcAt(a, s) { const b = Math.sin(Math.PI * clamp(s)); return { x: mix(a.sx, a.tx, s) + (a.bx || 0) * b, z: mix(a.sz, a.tz, s) + (a.bz || 0) * b, y: mix(a.sy, a.ty, s) + a.arc * 4 * s * (1 - s) }; }
   // 技の時間割。d：壁・箱までの横の距離（0＝床から）
-  function timing(d, kind, P = LEAP) { const run = kind === 'floor' ? .16 : Math.max(kind === 'box' ? .20 : .24, d / P.speed), leave = run + (kind === 'floor' ? 0 : P.plant), kick = leave + P.turn; return { run, leave, kick, end: kick + P.hang }; }
-  // 姿勢の進み（human-dodge.js の leapKick と合わせてある）：0 走り出し → .20 足が着く → .30 離れる → .60 当たる → .72 振り抜き → 1 着地
-  function poseAt(t, T, total) { const k = [[0, 0], [T.run, .20], [T.leave, .30], [T.kick, .60], [T.end, .72], [total, 1]]; for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const [a, u] = k[i - 1], [b, v] = k[i]; return b > a ? u + (v - u) * (t - a) / (b - a) : v; } return 1; }
+  //   run：床を走る → touch：足が壁・箱に着く → leave：蹴って離れる → kick：当たる → end。床からは run の間しゃがんで溜める
+  function timing(d, kind, P = LEAP) { if (kind === 'floor') { const l = .12; return { run: l, touch: l, leave: l, kick: l + .30, end: l + .30 + P.hang }; } const run = Math.max(0, d - P.off0) / P.speed, jump = P.jump * (d < P.off0 ? mix(.75, 1, clamp(d / P.off0)) : 1), touch = run + jump, leave = touch + P.plant, kick = leave + P.turn; return { run, touch, leave, kick, end: kick + P.hang }; }
+  // 姿勢の進み（human-dodge.js の leapKick と合わせてある）：0 踏み切り → .20 足が着く → .30 離れる → .60 当たる → .70 引く → 1 着地
+  function poseAt(t, T, total) { const k = [[T.touch > T.run ? T.run : 0, 0], ...(T.touch > T.run ? [[T.touch, .20]] : []), [T.leave, .30], [T.kick, .60], [T.end, .70], [total, 1]]; if (t <= k[0][0]) return 0; for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const [a, u] = k[i - 1], [b, v] = k[i]; return b > a ? u + (v - u) * (t - a) / (b - a) : v; } return 1; }
   // 時間の速さ。t：技のゲームの秒・hit：当たってからの実時間（null＝まだ）
-  function filmScale(t, T, hit, F = LEAP.film) { if (hit === null) return mix(F.run, F.slow, smooth(T.run * .7, T.leave + .04, t)); if (hit < F.stop) return F.stopK; return hit < F.stop + F.hold ? F.holdK : mix(F.holdK, 1, smooth(F.stop + F.hold, F.stop + F.hold + F.out, hit)); }
+  function filmScale(t, T, hit, F = LEAP.film) { if (hit === null) return mix(F.run, F.slow, smooth(T.leave - .04, T.leave + .12, t)); if (hit < F.stop) return F.stopK; return hit < F.stop + F.hold ? F.holdK : mix(F.holdK, 1, smooth(F.stop + F.hold, F.stop + F.hold + F.out, hit)); }
+  root.SKY_BIG_LEAP = Object.freeze({ on: ON });   // human-dodge.js が、専用の姿勢を足すかを見る
   const rules = { LEAP, arcAt, timing, poseAt, filmScale };
   if (typeof module === 'object' && module.exports) { module.exports = rules; return; }
   if (!ON) return;
@@ -43,8 +45,8 @@
   const node = (x, y, z) => (G().nodeAt?.(x, y + .1, z) ?? -1) >= 0;
 
   // ---- 犬 ----
-  function aimFor(z, from = z.pos, c0 = I.c.pos, why = null) {   // 跳ぶ先と弧。null＝跳べない。人の行き先（先読み）へ。床が無い・間がふさがっていれば、手前へ
-    const v = I.c.vel, d0 = Math.hypot(c0.x - from.x, c0.z - from.z); let T = clamp(LEAP.base + LEAP.per * d0, LEAP.tMin, LEAP.tMax);
+  function aimFor(z, from = z.pos, c0 = I.c.pos, why = null, v = I.c.vel) {   // 跳ぶ先と弧。null＝跳べない。人の行き先（先読み）へ。床が無い・間がふさがっていれば、手前へ
+    const d0 = Math.hypot(c0.x - from.x, c0.z - from.z); let T = clamp(LEAP.base + LEAP.per * d0, LEAP.tMin, LEAP.tMax);
     for (const k of [LEAP.lead, LEAP.lead * .7, LEAP.lead * .4]) {
       for (let i = 0; i < 3; i++) T = clamp(LEAP.base + LEAP.per * Math.hypot(c0.x + v.x * T * k - from.x, c0.z + v.z * T * k - from.z), LEAP.tMin, LEAP.tMax);   // 跳ぶ長さと宙の時間は互いに決まるので、合わせてから
       const tx = c0.x + v.x * T * k, tz = c0.z + v.z * T * k, y = floor(tx, tz, c0.y + .5, 1.1); if (y === null || !I.oe(tx, y + .1, tz, .3, .9)) { if (why) why.r = 'floor'; continue; }
@@ -77,19 +79,22 @@
   // カメラのすぐ前の犬は描かない（脚だけが画面をふさぐ）
   function near(z, on = true) { const w = z.dogBody?.wrapper, e = I.Se?.matrixWorld?.elements; if (w && e) w.visible = !on || Math.hypot(e[12] - z.pos.x, e[13] - z.pos.y - .5, e[14] - z.pos.z) > (z.skyLeap?.phase === 'flung' ? 2 : LEAP.eye); }
   function release(stun = 0) { const z = cur?.z; if (z) { near(z, false); if (z.act === act) z.act = null; z.skyLeap = null; z.atkT = 0; z.atkCD = Math.max(z.atkCD || 0, .5); z.navT = 0; z.edge = -1; if (stun) z.stun = Math.max(z.stun || 0, stun); } cur = null; act = null; next = I.z.t + LEAP.gap; }
+  const lockAt = t => { const k = cur.lock; return { x: k.x + k.v.x * (t - k.t), y: k.y, z: k.z + k.v.z * (t - k.t) }; };
   function stepDog(dt) {
     const z = cur.z, c = I.c, L = z.skyLeap; if (z.dead || z.remove || z.act !== act || !L) { near(z, false); if (z.skyLeap) z.skyLeap = null; stats.shot++; cur = null; act = null; next = I.z.t + LEAP.gap * .5; return; }
     act.wait = 9; cur.t += dt; near(z);
     if (cur.phase === 'crouch') {
       L.p = clamp(cur.t / cur.T); z.yaw += wrap(Math.atan2(-(c.pos.x - z.pos.x), -(c.pos.z - z.pos.z)) - z.yaw) * (1 - Math.exp(-14 * dt)); const run = clamp(away(z) + .2, 0, LEAP.follow) * (away(z) > 1 ? 1 : 0), d = Math.hypot(c.pos.x - z.pos.x, c.pos.z - z.pos.z) || 1, nx = z.pos.x + (c.pos.x - z.pos.x) / d * run * dt, nz = z.pos.z + (c.pos.z - z.pos.z) / d * run * dt;
-      if (run > 0) { const y = floor(nx, nz, z.pos.y + .3, .6); if (y !== null && I.oe(nx, y + .06, nz, .28, .7)) z.pos.set(nx, y + .002, nz); } z.vel.set((c.pos.x - z.pos.x) / d * run, 0, (c.pos.z - z.pos.z) / d * run); L.run = run; if (cur.t < cur.T) return;
-      const a = aimFor(z); if (!a) { stats.cancelled++; release(); next = I.z.t + LEAP.retry; return; }
+      if (run > 0) { const y = floor(nx, nz, z.pos.y + .3, .6); if (y !== null && I.oe(nx, y + .06, nz, .28, .7)) z.pos.set(nx, y + .002, nz); } z.vel.set((c.pos.x - z.pos.x) / d * run, 0, (c.pos.z - z.pos.z) / d * run); L.run = run; if (cur.t >= LEAP.lock) {   // 狙う先はここで決める（合図もここから）。この後に曲がれば、外れる
+        cur.lock ||= { x: c.pos.x, y: c.pos.y, z: c.pos.z, v: { x: c.vel.x, z: c.vel.z }, t: cur.t }; const left = cur.T - cur.t, a = aimFor(z, { x: z.pos.x + z.vel.x * left, y: z.pos.y, z: z.pos.z + z.vel.z * left }, lockAt(cur.T), null, cur.lock.v), all = a ? left + a.T : 0;
+        z.atkT = all; L.cue = !cur.fooled && !!a && Math.hypot(c.pos.x + c.vel.x * all * LEAP.lead - a.tx, c.pos.z + c.vel.z * all * LEAP.lead - a.tz) < LEAP.cueR; } if (cur.t < cur.T) return;
+      const a = aimFor(z, z.pos, lockAt(cur.T), null, cur.lock.v); if (!a) { stats.cancelled++; release(); next = I.z.t + LEAP.retry; return; }
       Object.assign(cur, { phase: 'fly', t: 0, T: a.T, a }); L.phase = 'fly'; stats.leaps++; bite('whoosh', { gain: .8, rate: .75, pan: pan(z) }); I.ur?.(z.pos.x, z.pos.y + .05, z.pos.z, 10, 'dust', 1.8, .5);
     }
-    const a = cur.a, s = clamp(cur.t / cur.T), p = arcAt(a, s); L.p = s; z.vel.set((a.tx - a.sx) / a.T, 0, (a.tz - a.sz) / a.T); z.vel.y = a.arc * 4 * (1 - 2 * s) / a.T; z.pos.set(p.x, p.y, p.z); z.onGround = false; z.yaw = Math.atan2(-(a.tx - a.sx), -(a.tz - a.sz));
+    const a = cur.a, u = cur.t - (cur.phase === 'meet' ? a.wait || 0 : 0); if (u < 0) { L.phase = 'crouch'; L.p = 1; L.run = 0; z.vel.set(0, 0, 0); z.yaw = Math.atan2(-(a.tx - a.sx), -(a.tz - a.sz)); return; } if (cur.phase === 'meet') L.phase = 'meet'; const s = clamp(u / a.T), p = arcAt(a, s); L.p = s; z.vel.set((a.tx - a.sx) / a.T, 0, (a.tz - a.sz) / a.T); z.vel.y = a.arc * 4 * (1 - 2 * s) / a.T; z.pos.set(p.x, p.y, p.z); z.onGround = false; z.yaw = Math.atan2(-(a.tx - a.sx), -(a.tz - a.sz));
     if (cur.phase === 'meet') return;   // 蹴られに行く間は、下の技が時間を持つ
     const left = cur.T - cur.t; z.atkT = Math.max(.001, left);
-    const px = c.pos.x + c.vel.x * left * LEAP.lead, pz = c.pos.z + c.vel.z * left * LEAP.lead; L.cue = cur.phase === 'fly' && Math.hypot(px - a.tx, pz - a.tz) < LEAP.cueR && Math.abs(c.pos.y - a.floor) < 1.3;
+    const px = c.pos.x + c.vel.x * left * LEAP.lead, pz = c.pos.z + c.vel.z * left * LEAP.lead; L.cue = cur.phase === 'fly' && !cur.fooled && Math.hypot(px - a.tx, pz - a.tz) < LEAP.cueR && Math.abs(c.pos.y - a.floor) < 1.3;
     if (cur.phase === 'over') L.cue = false; if (s < 1) return;
     const hit = cur.phase === 'fly' && Math.hypot(c.pos.x - z.pos.x, c.pos.z - z.pos.z) < LEAP.bite && Math.abs(c.pos.y - a.floor) < LEAP.biteY; z.pos.y = a.floor + .002; z.onGround = true; const over = cur.phase === 'over';
     I.ur?.(z.pos.x, a.floor + .05, z.pos.z, 12, 'dust', 2, .55); I.Tt.thud?.(.7, pan(z)); release(hit ? 0 : over ? 1.3 : LEAP.stun); z.vel.set((a.tx - a.sx) / a.T * .35, 0, (a.tz - a.sz) / a.T * .35);
@@ -97,7 +102,8 @@
   }
   // オレンジでかわされた：跳びを打ち切らず、人のいた所を越えて先へ着く
   function rolled(z, keep) {
-    if (!cur || cur.z !== z) return; z.act = act = keep; act.wait = 9; z.stun = 0; stats.rolled++; const p = z.pos, a = cur.a, dx = a.tx - a.sx, dz = a.tz - a.sz, d = Math.hypot(dx, dz) || 1, left = Math.max(.18, cur.T - cur.t); let far = 0, y = a.floor;
+    if (!cur || cur.z !== z) return; if (cur.phase === 'crouch') { z.act = act = keep; act.wait = 9; z.stun = 0; cur.fooled = true; z.skyLeap.cue = false; stats.rolled++; return; }   // 構えの間にかわされた：決めた所（人がいた所）へ、そのまま跳ぶ
+    z.act = act = keep; act.wait = 9; z.stun = 0; stats.rolled++; const p = z.pos, a = cur.a, dx = a.tx - a.sx, dz = a.tz - a.sz, d = Math.hypot(dx, dz) || 1, left = Math.max(.18, cur.T - cur.t); let far = 0, y = a.floor;
     for (let s = .3; s <= 2.4; s += .3) { const f = floor(a.tx + dx / d * s, a.tz + dz / d * s, a.floor + .4, .8); if (f === null || !I.oe(a.tx + dx / d * s, f + .15, a.tz + dz / d * s, .3, .7)) break; far = s; y = f; }
     cur.a = { sx: p.x, sy: p.y, sz: p.z, tx: a.tx + dx / d * far, ty: y, tz: a.tz + dz / d * far, arc: .25, T: left + far / 7, floor: y }; Object.assign(cur, { phase: 'over', t: 0, T: cur.a.T }); z.skyLeap.phase = 'over'; z.skyLeap.cue = false; z.atkT = 0;
   }
@@ -119,18 +125,20 @@
   }
   const clearPath = (A, B, up, n = 6, r = .24, h = 1.5) => { for (let i = 1; i <= n; i++) { const s = i / n; if (!I.oe(mix(A.x, B.x, s), mix(A.y, B.y, s) + up * 4 * s * (1 - s) + .08, mix(A.z, B.z, s), r, h)) return false; } return true; };
   function planFrom(z, p, ud, o, why) {
-    const T = timing(o.d, o.kind), W = o.kind === 'floor' ? { x: p.x, y: p.y, z: p.z } : { x: o.x, y: o.y, z: o.z }; if (o.kind !== 'floor' && !clearPath(p, { x: mix(p.x, W.x, .9), y: W.y, z: mix(p.z, W.z, .9) }, .1)) { why.way = 1 + (why.way || 0); return null; }
+    const T = timing(o.d, o.kind), run = o.kind === 'floor' ? 0 : T.run * LEAP.speed / Math.max(.01, o.d), S = { x: mix(p.x, o.x ?? p.x, run), y: p.y, z: mix(p.z, o.z ?? p.z, run) }; if (run > .05) { const f = floor(S.x, S.z, p.y + .3, .6); if (f === null || Math.abs(f - p.y) > .12) { why.step = 1 + (why.step || 0); return null; } }
+    const W = o.kind === 'floor' ? { x: p.x, y: p.y, z: p.z } : { x: o.x, y: o.y, z: o.z }; if (o.kind !== 'floor' && !clearPath(p, { x: mix(p.x, W.x, .9), y: W.y, z: mix(p.z, W.z, .9) }, .1)) { why.way = 1 + (why.way || 0); return null; }
     // 蹴る所：壁なら面から離れながら・箱ならその上へ・床なら少し下がりながら。少しだけ、犬の来た道から外れる側へ
-    const push = o.kind === 'wall' ? { x: -o.u.x * LEAP.off, z: -o.u.z * LEAP.off } : o.kind === 'box' ? { x: ud.x * .25, z: ud.z * .25 } : { x: ud.x * .45, z: ud.z * .45 }, up = o.kind === 'box' ? Math.max(p.y + LEAP.up, W.y + .55) : p.y + LEAP.up, K = { x: W.x + push.x, y: up, z: W.z + push.z };
+    const push = o.kind === 'wall' ? { x: -o.u.x * LEAP.off, z: -o.u.z * LEAP.off } : o.kind === 'box' ? { x: ud.x * .25, z: ud.z * .25 } : { x: ud.x * .45, z: ud.z * .45 }, up = o.kind === 'box' ? Math.max(p.y + LEAP.up, W.y + .5) : p.y + (o.kind === 'floor' ? LEAP.upFloor : LEAP.up), K = { x: W.x + push.x, y: up, z: W.z + push.z };
     if (!clearPath({ x: mix(W.x, K.x, .15), y: W.y, z: mix(W.z, K.z, .15) }, K, .12)) { why.air = 1 + (why.air || 0); return null; }
-    const dx = K.x - z.pos.x, dz = K.z - z.pos.z, d = Math.hypot(dx, dz); if (d < 1.2) { why.close = 1 + (why.close || 0); return null; } const v = { x: dx / d, z: dz / d }, M = { x: K.x - v.x * (LEAP.foot + LEAP.dogR), y: K.y + .98 - LEAP.dogUp, z: K.z - v.z * (LEAP.foot + LEAP.dogR) };
-    const arc = { sx: z.pos.x, sy: z.pos.y, sz: z.pos.z, tx: M.x, ty: M.y, tz: M.z, arc: .22, T: T.kick, floor: p.y }; for (let s = .12; s < 1; s += .12) { const a = arcAt(arc, s); if (!I.oe(a.x, a.y + .15, a.z, .2, .55)) { why.dog = 1 + (why.dog || 0); return null; } }
+    const dx = K.x - z.pos.x, dz = K.z - z.pos.z, d = Math.hypot(dx, dz); if (d < 1.2) { why.close = 1 + (why.close || 0); return null; } if (o.kind !== 'floor' && cur.phase === 'fly' && (d - LEAP.foot - LEAP.dogR) / T.kick < LEAP.dogMin) { why.slow = 1 + (why.slow || 0); return null; }   // 遅い犬は、宙で待つ形になる（前は 1 秒近く、人の横に浮いて見えた）
+    const v = { x: dx / d, z: dz / d }, M = { x: K.x - v.x * (LEAP.foot + LEAP.dogR), y: K.y + .98 - LEAP.dogUp, z: K.z - v.z * (LEAP.foot + LEAP.dogR) };
+    const arc = { sx: z.pos.x, sy: z.pos.y, sz: z.pos.z, tx: M.x, ty: M.y, tz: M.z, arc: .3, T: T.kick, wait: 0, floor: p.y }; if (cur.phase === 'crouch') { arc.T = Math.min(T.kick, clamp((d - LEAP.foot) / LEAP.dogV, .42, .95)); arc.wait = T.kick - arc.T; arc.arc = .45; } for (let s = .12; s < 1; s += .12) { const a = arcAt(arc, s); if (!I.oe(a.x, a.y + .15, a.z, .2, .55)) { why.dog = 1 + (why.dog || 0); return null; } }
     let best = null; for (const [f, s] of [[.75, 0], [.6, .5], [.6, -.5], [.35, .8], [.35, -.8], [.2, 0], [1.2, 0]]) {   // 着く所：蹴った反動で少し下がった床
       const x = K.x + v.x * f - v.z * s, zz = K.z + v.z * f + v.x * s, y = floor(x, zz, p.y + .5, 1.1); if (y === null || !I.oe(x, y + .05, zz, .34, LEAP.stand) || !node(x, y, zz) || !clearPath(K, { x, y, z: zz }, 0, 4, .24, 1.4)) continue;
       const crowd = I.Jt.filter(o2 => o2 !== z && !o2.dead && Math.hypot(o2.pos.x - x, o2.pos.z - zz) < 1.5).length; if (!best || crowd < best.crowd) best = { x, y, z: zz, crowd }; if (!crowd) break;
     }
-    if (!best) { why.land = 1 + (why.land || 0); return null; } const g = 20, down = Math.max(.34, Math.sqrt(2 * Math.max(.1, K.y - best.y) / g) + .04), total = T.end + down;
-    return { ...o, T, W, K, M, v, arc, land: best, down, total, g, score: (o.kind === 'floor' ? -3 : 0) + (o.side || 0) * 1.2 - o.d * .35 - best.crowd * 1.5 + (o.kind === 'wall' ? .3 : 0) };
+    if (!best) { why.land = 1 + (why.land || 0); return null; } const g = 20, tk = T.kick - T.leave, vk = (K.y - W.y) / tk - g * tk / 2, h = Math.max(.1, K.y - best.y), down = Math.max(.24, (vk + Math.sqrt(vk * vk + 2 * g * h)) / g), total = T.kick + down;   // down：当たった後も落ちる速さが続く（宙で止まらない）
+    return { ...o, T, S, W, K, M, v, arc, land: best, down, total, g, score: (o.kind === 'floor' ? -3 : 0) + (o.side || 0) * 1.2 - o.d * .35 - best.crowd * 1.5 + (o.kind === 'wall' ? .3 : 0) };
   }
   function plan(z) {
     const c = I.c, p = { x: c.pos.x, y: c.pos.y, z: c.pos.z }, dx = p.x - z.pos.x, dz = p.z - z.pos.z, d = Math.hypot(dx, dz) || 1, ud = { x: dx / d, z: dz / d }, why = {}; let best = null;
@@ -138,21 +146,21 @@
   }
   // 赤で合わせた（auto-dodge.js の tryDodge）。飛び方の段（auto-dodge.js の flight）を返す。null＝今までの技
   function counter(z) {
-    if (!cur || cur.z !== z || cur.phase !== 'fly') return null; const P = plan(z); if (!P) { stats.late++; return null; }
+    if (!cur || cur.z !== z || cur.phase !== 'fly' && cur.phase !== 'crouch') return null; const P = plan(z); if (!P) { stats.late++; return null; }
     const T = P.T, c = I.c, seg = (A, B, t) => ({ vx: (B.x - A.x) / t, vz: (B.z - A.z) / t, vy: 0, landY: B.y, T: t }), at0 = { x: c.pos.x, y: c.pos.y, z: c.pos.z }, phases = [];
     if (P.kind === 'floor') phases.push({ at: 0, vx: 0, vy: 0, vz: 0, hold: true, spin: true }, { at: T.leave, ...seg(at0, P.K, T.kick - T.leave) });
-    else phases.push({ at: 0, ...seg(at0, P.W, T.run) }, { at: T.run, vx: 0, vz: 0, vy: P.kind === 'wall' ? 1.2 : 0, hold: true }, { at: T.leave, ...seg({ ...P.W, y: P.W.y }, P.K, T.kick - T.leave) });
-    phases.push({ at: T.kick, vx: 0, vy: 0, vz: 0, hold: true, hit: () => kicked() }, { at: T.end, ...seg(P.K, P.land, P.down) });
+    else { const go = seg(at0, P.S, Math.max(.01, T.run)); if (T.run > .03) phases.push({ at: 0, vx: go.vx, vz: go.vz, vy: 0, spin: true }); phases.push({ at: T.run > .03 ? T.run : 0, ...seg(P.S, P.W, T.touch - T.run) }, { at: T.touch, vx: 0, vz: 0, vy: P.kind === 'wall' ? .5 : 0, hold: true }, { at: T.leave, ...seg(P.W, P.K, T.kick - T.leave) }); }
+    phases.push({ at: T.kick, ...seg(P.K, P.land, P.down), hit: () => kicked() });
     cur.phase = 'meet'; cur.a = P.arc; cur.t = 0; cur.T = T.kick; z.skyLeap.phase = 'meet'; z.skyLeap.cue = false; z.atkT = 0; stats.kicks++; stats[P.kind]++;
-    if (stats.log.length < 20) stats.log.push([+I.z.t.toFixed(1), P.kind, +P.d.toFixed(1), +P.total.toFixed(2)]); shoot(P, z); return { phases, total: P.total, land: P.land, dir: { x: -P.v.x, z: -P.v.z }, kind: P.kind, ground: P.kind === 'floor' };
+    if (stats.log.length < 20) stats.log.push([+I.z.t.toFixed(1), P.kind, +P.d.toFixed(1), +P.total.toFixed(2)]); shoot(P, z); return { phases, total: P.total, land: P.land, dir: { x: -P.v.x, z: -P.v.z }, kind: P.kind, ground: P.kind === 'floor' || T.run > .03 };
   }
   function kicked() {
     const z = cur?.z, c = I.c; if (!z || !film) return; film.hit = 0; const v = film.P.v;
-    // 飛ばす向き：来た道から 25〜65° ずらす。縁へ落ちる・壁に当たる向きを優先
-    let best = null; for (const deg of [35, -35, 55, -55, 20, -20, 75, -75]) { const a = deg * Math.PI / 180, u = { x: -v.x * Math.cos(a) - v.z * Math.sin(a), z: -v.z * Math.cos(a) + v.x * Math.sin(a) }, r = fly(z.pos, u), s = (r.how === 'void' ? 4 : r.how === 'wall' ? 3 - Math.abs(r.wallT - .3) : 1) - Math.abs(deg) * .008 + (deg * film.k < 0 ? .4 : 0); if (!best || s > best.s) best = { ...r, u, s }; }
-    flung = { z, act, path: best, t: 0, hitWall: false, bowled: new Set() }; z.skyLeap.phase = 'flung'; z.skyLeap.spin = 0; cur = null; next = I.z.t + LEAP.gap; stats[best.how === 'wall' ? 'walls' : best.how === 'void' ? 'falls' : 'hitFloor'] = (stats[best.how === 'wall' ? 'walls' : best.how === 'void' ? 'falls' : 'hitFloor'] || 0) + 1;
+    // 飛ばす向き：来た道から 12〜48° ずらす（もっと横だと、蹴った向きと違う方へ飛んで見えた）。縁へ落ちる・壁に当たる向きを優先
+    let best = null; for (const deg of [25, -25, 38, -38, 12, -12, 48, -48]) { const a = deg * Math.PI / 180, u = { x: -v.x * Math.cos(a) - v.z * Math.sin(a), z: -v.z * Math.cos(a) + v.x * Math.sin(a) }, r = fly(z.pos, u), s = (r.how === 'void' ? 4 : r.how === 'wall' ? (r.wallT < .16 ? -1 : 3 - Math.abs(r.wallT - .34)) : 1.5) - Math.abs(deg) * .008 + (deg * film.k < 0 ? .4 : 0); if (!best || s > best.s) best = { ...r, u, s }; }
+    flung = { z, act, path: best, t: 0, hitWall: false, bowled: new Set() }; z.skyLeap.phase = 'flung'; z.skyLeap.spin = 0; z.skyLeap.age = 0; z.skyLeap.side = film.k; cur = null; next = I.z.t + LEAP.gap; stats[best.how === 'wall' ? 'walls' : best.how === 'void' ? 'falls' : 'hitFloor'] = (stats[best.how === 'wall' ? 'walls' : best.how === 'void' ? 'falls' : 'hitFloor'] || 0) + 1;
     c.shake = Math.max(c.shake || 0, .34); I.Tt.kick?.(); bite('thump', { gain: .95, rate: .82 }); bite('thump', { gain: .8, rate: .55, delay: .03 }); boom('shock', { gain: .62, rate: 1.35 }); root.skyRunMusic?.duck?.(.45, .5);
-    root.skyStrike?.view?.impact?.([{ z, d: LEAP.foot, u: { x: -v.x, z: -v.z }, way: { dir: best.u }, late: 0 }]); root.skyFlow?.addLink?.('justVault');
+    root.skyStrike?.view?.impact?.([{ z, d: LEAP.foot, u: { x: -v.x, z: -v.z }, way: { dir: best.u }, late: 0, soft: true }]); root.skyFlow?.addLink?.('justVault');
   }
   // 飛ばされた犬の道筋（0.02 秒おき）。how：wall＝壁にぶつかって落ちる・floor＝床・void＝町の外
   function fly(p0, u) {
@@ -167,7 +175,7 @@
   }
   function stepFlung(dt) {
     const f = flung, z = f.z, P = f.path; if (z.dead || z.remove || z.act !== f.act) { near(z, false); z.skyLeap = null; flung = null; return; } f.act.wait = 9; f.t += dt; near(z); const s = clamp(f.t / P.end), i = Math.min(P.pts.length - 1, Math.floor(f.t / .02)), a = P.pts[i], b = P.pts[Math.min(P.pts.length - 1, i + 1)], k = clamp(f.t / .02 - i);
-    z.pos.set(mix(a.x, b.x, k), mix(a.y, b.y, k), mix(a.z, b.z, k)); const turnEnd = P.wallT ?? P.end; z.skyLeap.spin = Math.min(1, f.t / turnEnd) * Math.PI * 2 * (P.how === 'wall' ? .5 : 1) + (P.wallT !== null && f.t > P.wallT ? Math.PI * clamp((f.t - P.wallT) / Math.max(.1, P.end - P.wallT)) : 0); z.skyLeap.p = s; z.yaw = Math.atan2(P.u.x, P.u.z); z.stun = Math.max(z.stun || 0, .2);
+    z.pos.set(mix(a.x, b.x, k), mix(a.y, b.y, k), mix(a.z, b.z, k)); const turnEnd = P.wallT ?? P.end; z.skyLeap.spin = Math.min(1, f.t / turnEnd) * Math.PI * 2 * (P.how === 'wall' ? .5 : 1) + (P.wallT !== null && f.t > P.wallT ? Math.PI * clamp((f.t - P.wallT) / Math.max(.1, P.end - P.wallT)) : 0); z.skyLeap.p = s; z.skyLeap.age = f.t; z.skyLeap.hitWall = f.hitWall; z.yaw = Math.atan2(P.u.x, P.u.z); z.stun = Math.max(z.stun || 0, .2);
     if (P.wallT !== null && !f.hitWall && f.t >= P.wallT) { f.hitWall = true; I.ur?.(z.pos.x, z.pos.y + .4, z.pos.z, 22, 'dust', 3.2, .7); I.Tt.thud?.(1.1, pan(z)); boom('shock', { gain: .5, rate: .8 }); I.c.shake = Math.max(I.c.shake || 0, .2); }
     if (!f.hitWall) for (const o of I.Jt) { if (o === z || o.dead || o.remove || o.spawnT > 0 || o.skyHeld || o.boss || o.stalker || o.skyLeap || f.bowled.has(o) || Math.abs(o.pos.y - z.pos.y) > 1.7 || Math.hypot(o.pos.x - z.pos.x, o.pos.z - z.pos.z) > LEAP.bowl) continue; f.bowled.add(o); stats.bowled = (stats.bowled || 0) + 1; o.hurt(0, P.u.x, P.u.z, 1.8, 9); root.skyDodgeShow?.react?.(o, 'down', 1.8, P.u); bite('thump', { gain: .6, rate: 1.05 }); }
     if (f.t < P.end) return; near(z, false); z.act = null; z.skyLeap = null; flung = null; z.onGround = P.how !== 'void'; z.vel.set(P.u.x * (P.how === 'floor' ? 3 : 0), 0, P.u.z * (P.how === 'floor' ? 3 : 0)); I.ur?.(z.pos.x, z.pos.y + .05, z.pos.z, 14, 'dust', 2.2, .6); I.Tt.thud?.(.9, pan(z));
@@ -199,10 +207,10 @@
     let best = { phi: 0, s: -99, tight: false, side: 0 }; const turns = [wrap(aim - y0), wrap(y0 + Math.PI - y0)]; for (let i = -24; i <= 24; i++) turns.push(F.angle * i / 24);
     for (const tight of [false, true]) for (const phi of turns) {
       const yaw = y0 + phi, across = Math.abs(Math.sin(aim - yaw)), toward = Math.cos(aim - yaw), side = tight ? 0 : cam.shoulder; let room = 9, sum = 0; for (const [A, D, w] of spots) { const v = Math.min(3.4, reach(A, D, yaw, side, tight)); sum += v * w; if (w >= 1) room = Math.min(room, v); }
-      const s = Math.max(across * 2, toward * 1.55) - (toward < -.4 ? 1 : 0) - Math.abs(phi) * .12 + sum * .15 - (room < 2.2 ? (2.2 - room) * 2 : 0) - (tight ? .7 : 0) - (Math.abs(phi) > F.cut ? .6 : 0); if (s > best.s) best = { phi, s, room, tight, side: tight ? -cam.shoulder : 0 }; }
+      const s = Math.max(across * 2, toward * 1.55) - (toward < -.4 ? 1 : 0) - Math.abs(phi) * .12 + sum * .15 - (room < 2.2 ? (2.2 - room) * 2 : 0) - (tight ? .7 : 0) - (Math.abs(phi) > F.cut ? .6 : 0); if (s > best.s) best = { phi, s, room, across, tight, side: tight ? -cam.shoulder : 0 }; }
     // 蹴る脚：壁を向いた体から、少ない回りで脚が犬を向く側（90° より小さければ反対回りで大きく）
     const wallYaw = Math.atan2(P.u.x, P.u.z), turn = k => { let t = wrap(aim + k * Math.PI / 2 - wallYaw) * k; if (t < .9) t += Math.PI * 2; return t; }, a = turn(1), b = turn(-1), k = P.kind === 'floor' ? 1 : a <= b ? 1 : -1;
-    film = { P, z, t: 0, hit: null, k, tight: best.tight, side: best.side, room: best.room, cut: !calm() && Math.abs(best.phi) > F.cut, wallYaw: P.kind === 'floor' ? aim : wallYaw, kickYaw: (P.kind === 'floor' ? aim : wallYaw) + (P.kind === 'floor' ? k * Math.PI / 2 : k * turn(k)), want: calm() ? 0 : best.phi, orbit: 0, w: 0, over: null, slow: !calm() && root.skyDodgeShow?.slowMode !== 'off' };
+    film = { P, z, t: 0, hit: null, k, tight: best.tight, high: best.across < .7 ? 1.25 : 0, side: best.side, room: best.room, cut: !calm() && Math.abs(best.phi) > F.cut, wallYaw: P.kind === 'floor' ? aim : wallYaw, kickYaw: (P.kind === 'floor' ? aim : wallYaw) + (P.kind === 'floor' ? k * Math.PI / 2 : k * turn(k)), want: calm() ? 0 : best.phi, orbit: 0, w: 0, over: null, slow: !calm() && root.skyDodgeShow?.slowMode !== 'off' };
   }
   function timeScale(dt) {   // dodge-show.js の timeScale が毎コマ呼ぶ（dt：実時間）
     if (!film) return 1; const f = film, F = LEAP.film; dt = Math.min(.05, Math.max(0, dt)); if (f.hit !== null) f.hit += dt; const total = F.stop + F.hold, live = root.skyAutoDodge?.flying; if (!live && f.over === null && f.t > .05 && (f.hit === null || f.hit > total)) f.over = 0; if (f.over !== null) f.over += dt;
@@ -212,12 +220,13 @@
   function camera() {
     const f = film; if (!f || f.w < .01 && !f.jump) return null; const F = LEAP.film, p = I.c.pos, z = f.z, d = f.hit !== null && f.hit > F.stop + F.hold ? 0 : 1; const s = focus(p, z.pos.x - p.x, z.pos.z - p.z, f.tight), near = Math.hypot(s.x, s.z) < Math.hypot(f.sx || 0, f.sz || 0), q = f.cut && f.jump ? 1 : near ? .45 : .2; f.sx = mix(f.sx ?? 0, s.x * d, q); f.sz = mix(f.sz ?? 0, s.z * d, q);
     const low = under(p.x + f.sx, p.y + 1.62, p.z + f.sz); f.sy = f.cut && f.jump ? low : mix(f.sy || 0, low, low > (f.sy || 0) ? .5 : .12);
-    return { k: f.w, shift: { x: f.sx * f.w, y: -f.sy * f.w, z: f.sz * f.w }, distance: F.distance * f.w, height: F.height * f.w, side: f.side * f.w, closeMin: .9, orbit: f.orbit, cut: !!f.jump };
+    return { k: f.w, shift: { x: f.sx * f.w, y: -f.sy * f.w, z: f.sz * f.w }, distance: F.distance * f.w, height: (F.height + f.high) * f.w, side: f.side * f.w, closeMin: .9, orbit: f.orbit, cut: !!f.jump };
   }
-  function pose() {   // human-view.js が毎コマ読む（乗り越えの技と同じ形）
-    const f = film; if (!f || !root.skyAutoDodge?.flying || I.modeRef() !== 'play') return null; const T = f.P.T, t = f.t, total = f.P.total, p = poseAt(t, T, total), k = f.k, spin = smooth(T.leave - .02, T.kick, t), out = smooth(T.end + .02, total, t);
-    return { leap: true, just: 'leapKick', kind: 'leapKick', phase: p, pitch: 0, twist: 0, roll: k * (-.14 * smooth(T.leave, T.kick, t) + .14 * smooth(T.end, total, t)), clip: 0, hold: smooth(0, .06, t) * (1 - smooth(total - .06, total + .04, t)), moveClip: 'dodgeMove_' + (f.P.kind === 'wall' ? 'leapKick' : f.P.kind === 'box' ? 'leapKickBox' : 'leapKickFloor'), movePhase: p, style: null, mirror: k,
-      yaw: mix(f.wallYaw, f.kickYaw, spin) - k * Math.PI / 2 * out, low: I.c.pos.y - (f.P.kind === 'box' ? LEAP.skim * (1 - smooth(T.leave, T.kick, t)) * smooth(0, T.run, t) : 0), air: f.P.kind !== 'floor' || t > T.leave, up: true };
+  function pose() {   // human-view.js が毎コマ読む（乗り越えの技と同じ形）。壁・箱まで床を走る間は、ふつうの走り
+    const f = film; if (!f || !root.skyAutoDodge?.flying || I.modeRef() !== 'play') return null; const T = f.P.T, t = f.t, total = f.P.total; if (f.P.kind !== 'floor' && t < T.run) return null;
+    const p = poseAt(t, T, total), k = f.k, t0 = f.P.kind === 'floor' ? 0 : T.run, spin = smooth(T.leave - .03, T.kick - .07, t), out = smooth(T.end + .04, total, t), tilt = smooth(T.leave + .1, T.kick, t) * (1 - smooth(T.end, total, t));
+    return { leap: true, just: 'leapKick', kind: 'leapKick', phase: p, pitch: 0, twist: 0, roll: k * LEAP.tilt * tilt, clip: 0, hold: smooth(t0, t0 + .07, t) * (1 - smooth(total - .04, total + .05, t)), moveClip: 'dodgeMove_' + (f.P.kind === 'wall' ? 'leapKick' : f.P.kind === 'box' ? 'leapKickBox' : 'leapKickFloor'), movePhase: p, style: null, mirror: k,
+      yaw: mix(f.wallYaw, f.kickYaw, spin) - k * Math.PI / 2 * out, hip: I.c.pos.y + .92 - (f.P.kind === 'box' ? LEAP.skim * (1 - smooth(T.leave, T.kick, t)) : 0) - (f.P.kind === 'floor' ? .30 * smooth(0, .09, t) * (1 - smooth(T.leave - .02, T.leave + .08, t)) : 0), floor: Math.min(I.c.pos.y, f.P.land.y) - .02, air: true, up: true };
   }
 
   function reset() { if (cur?.z) { cur.z.skyLeap = null; if (cur.z.act === act) cur.z.act = null; } if (flung?.z) { flung.z.skyLeap = null; if (flung.z.act === flung.act) flung.z.act = null; } cur = act = film = flung = null; next = LEAP.first; stats = fresh(); }

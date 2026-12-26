@@ -135,18 +135,18 @@
   function burst(h) {
     const t = h.age, p = h;
     disc(p, mix(.16, .34, clamp(t / .05)) * K.disc, CORE, .9 * clamp(1 - (t - .02) / .08), 18); disc(p, mix(.3, .7, clamp(t / .08)) * K.disc, GLOW, .32 * clamp(1 - t / .15), 20);   // 12/26 その 2：足と相手を隠さない大きさ・濃さ
-    for (let i = 0; i < K.rings; i++) { const u = t - i * .06, life = .20 + i * .06; if (u > 0 && u < life) hoop(p, mix(.25, .85 + i * .7, out(u / life)), mix(.12, .04, u / life) * (1 + i * .3), i ? EDGE : GLOW, .55 * (1 - u / life) ** 1.3); }
-    if (K.pillar && t < .36) { const a = 1 - t / .36, w = .75 * a + .08; streak(p.x, p.y - 1.25, p.z, p.x, p.y + 7, p.z, w, EDGE, a, 0); streak(p.x, p.y - 1.25, p.z, p.x, p.y + 6, p.z, w * .6, GLOW, a, 0); streak(p.x, p.y - 1.25, p.z, p.x, p.y + 5, p.z, w * .22, CORE, a, 0); }
-    if (K.bolts > 1 && t < .22) for (let i = 0; i < 5; i++) { const g = i / 5 * Math.PI * 2 + rnd(), q = .8 + rnd() * .9; bolt(p, { x: p.x + (R.x * Math.cos(g) + U.x * Math.sin(g)) * q, y: p.y + (R.y * Math.cos(g) + U.y * Math.sin(g)) * q, z: p.z + (R.z * Math.cos(g) + U.z * Math.sin(g)) * q }, .2, .016, 1 - t / .22, 5); }
+    if (!h.soft) for (let i = 0; i < K.rings; i++) { const u = t - i * .06, life = .20 + i * .06; if (u > 0 && u < life) hoop(p, mix(.25, .85 + i * .7, out(u / life)), mix(.12, .04, u / life) * (1 + i * .3), i ? EDGE : GLOW, .55 * (1 - u / life) ** 1.3); }
+    if (!h.soft && K.pillar && t < .36) { const a = 1 - t / .36, w = .75 * a + .08; streak(p.x, p.y - 1.25, p.z, p.x, p.y + 7, p.z, w, EDGE, a, 0); streak(p.x, p.y - 1.25, p.z, p.x, p.y + 6, p.z, w * .6, GLOW, a, 0); streak(p.x, p.y - 1.25, p.z, p.x, p.y + 5, p.z, w * .22, CORE, a, 0); }
+    if (!h.soft && K.bolts > 1 && t < .22) for (let i = 0; i < 5; i++) { const g = i / 5 * Math.PI * 2 + rnd(), q = .8 + rnd() * .9; bolt(p, { x: p.x + (R.x * Math.cos(g) + U.x * Math.sin(g)) * q, y: p.y + (R.y * Math.cos(g) + U.y * Math.sin(g)) * q, z: p.z + (R.z * Math.cos(g) + U.z * Math.sin(g)) * q }, .2, .016, 1 - t / .22, 5); }
     for (const s of h.sparks) { if (t > s.life) continue; const q = out(t / s.life), a = 1 - t / s.life, d0 = .25 + s.v * q, d1 = d0 + s.len * (1 - q * .6), g = -2.2 * t * t; streak(p.x + s.x * d1, p.y + s.y * d1 + g, p.z + s.z * d1, p.x + s.x * d0, p.y + s.y * d0 + g, p.z + s.z * d0, s.w, CORE, a, 0); }
   }
 
   const api = {
     impact(list) {   // 当たった瞬間（strike.js の land）
       for (const t of list) { const z = t.z, d = t.way?.dir || t.u, big = z.boss || z.stalker, y = z.pos.y + (z.dog ? .55 : big ? 1.5 : 1.25), sparks = [];
-        for (let i = 0; i < (calm ? 7 : K.sparks); i++) { const a = (rnd() * 2 - 1) * 1.05, b = (rnd() * 1.5 - .45), cs = Math.cos(a), sn = Math.sin(a), l = Math.hypot(1, b) || 1; sparks.push({ x: (d.x * cs + d.z * sn) / l, y: b / l, z: (d.z * cs - d.x * sn) / l, v: 1.3 + rnd() * 2.6, len: .35 + rnd() * .7, w: .02 + rnd() * .028, life: .18 + rnd() * .16 }); }
-        hits.push({ x: z.pos.x - t.u.x * Math.min(.35, t.d * .3), y, z: z.pos.z - t.u.z * Math.min(.35, t.d * .3), age: -(t.late || 0), sparks });
-        for (let i = 0; i < K.ground; i++) grounds.push({ x: z.pos.x, y: z.pos.y + .05, z: z.pos.z, r: 1.5 + i * .9, age: -(t.late || 0) - i * .07, life: .38 + i * .08 }); if (K.flash) flashAt = time; }
+        for (let i = 0; i < (t.soft ? 6 : calm ? 7 : K.sparks); i++) { const a = (rnd() * 2 - 1) * 1.05, b = (rnd() * 1.5 - .45), cs = Math.cos(a), sn = Math.sin(a), l = Math.hypot(1, b) || 1; sparks.push({ x: (d.x * cs + d.z * sn) / l, y: b / l, z: (d.z * cs - d.x * sn) / l, v: 1.3 + rnd() * 2.6, len: .35 + rnd() * .7, w: .02 + rnd() * .028, life: .18 + rnd() * .16 }); }
+        hits.push({ x: z.pos.x - t.u.x * Math.min(.35, t.d * .3), y, z: z.pos.z - t.u.z * Math.min(.35, t.d * .3), age: -(t.late || 0), sparks, soft: !!t.soft });
+        if (!t.soft) for (let i = 0; i < K.ground; i++) grounds.push({ x: z.pos.x, y: z.pos.y + .05, z: z.pos.z, r: 1.5 + i * .9, age: -(t.late || 0) - i * .07, life: .38 + i * .08 }); if (K.flash && !t.soft) flashAt = time; }
     },
     bowled(z, u) { hits.push({ x: z.pos.x, y: z.pos.y + (z.dog ? .5 : 1.1), z: z.pos.z, age: .06, sparks: [] }); streaks.push({ z, u, t0: time, pts: [[], [], []] }); },
     launched(z, u) { streaks.push({ z, u, t0: time, pts: [[], [], []] }); },

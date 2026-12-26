@@ -13,6 +13,7 @@ const lerp = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2
 
 const LEAP_TRIAL = !!globalThis.SKY_VAULT?.poses;   // vault-switch.js
 const GAP_ON = !!globalThis.SKY_VAULT?.gap;           // 跳び移りの決め技（gap-trick.js）
+const LEAP_KICK = !!globalThis.SKY_BIG_LEAP?.on;      // 犬の大跳びへの返り討ち（big-leap.js、?bigLeap=1 のときだけ層を足す）
 const STRIKE_ON = !!globalThis.SKY_STRIKE?.on;        // 素手の一撃（strike.js、?strike=1）
 // 足す順（この順で層に積む）。STEP 3 で各技の再生に使う。
 export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeLayout', 'dodgeReach', 'dodgeHandstand',
@@ -24,7 +25,8 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   // 12/24 跳び移りの決め技（gap-trick.js、`?gapTrick=0` で前）。
   ...(GAP_ON ? ['leapStride', 'leapStep', 'leapKnees', 'leapPrecision', 'leapStick', 'leapSpot'] : []),
   // 12/25 素手の一撃（strike.js、試作）：構え・回し蹴りの伸び・振り抜き。
-  ...(STRIKE_ON ? ['strikeWind', 'strikeRound', 'strikePass'] : [])]);
+  ...(STRIKE_ON ? ['strikeWind', 'strikeRound', 'strikePass'] : []),
+  ...(LEAP_KICK ? ['lkJump', 'lkPlant', 'lkPush', 'lkStep', 'lkTurn', 'lkChamber', 'lkKick', 'lkRecoil', 'lkFall'] : [])]);
 
 // 技ごとの姿勢の並び（[進み 0..1, 姿勢]）。既存の丸まり（parkourRoll_tuck）と着地の沈み（parkourLand_compress）も使い回す。
 // 進みは zombie-vault.js の vaultPose の回転と合わせてある（宙返りの逆さの所で逆さの姿勢になる）。
@@ -70,11 +72,11 @@ export const DODGE_MOVES = Object.freeze({
     gapFlip: [[0, 'dodgeReach'], [.14, 'parkourRoll_tuck'], [.46, 'parkourRoll_tuck'], [.62, 'leapSpot'], [.70, 'leapSpot'], [.80, 'parkourLand_compress'], [1, 'dodgeRise']],
   } : {}),
   // 12/25 素手の一撃：走りながらの回し蹴り。進みは strike.js の pose と合わせてある（構え 0〜0.16・当たる 0.32・振り抜き 0.62〜・走りへ 1）。
-  // 12/26 大跳びの犬を、壁・箱・床から跳んで横蹴り（big-leap.js の poseAt と合わせてある：.20 足が着く・.30 離れる・.60 当たる・.72 振り抜き）。層は足さない。
-  ...(STRIKE_ON ? {
-    leapKick: [[0, 'dodgeReach'], [.10, 'dodgeReach'], [.20, 'dodgeWallPlant'], [.29, 'dodgeWallStep'], [.36, 'dodgeKickOff'], [.47, 'dodgeChamber'], [.59, 'strikeRound'], [.74, 'strikeRound'], [.86, 'strikePass'], [.95, 'dodgeLand3'], [1, 'dodgeLand3']],
-    leapKickBox: [[0, 'dodgeReach'], [.10, 'dodgeChamber'], [.20, 'dodgeStomp'], [.30, 'dodgeStomp'], [.46, 'dodgeChamber'], [.59, 'strikeRound'], [.74, 'strikeRound'], [.86, 'strikePass'], [.95, 'dodgeLand3'], [1, 'dodgeLand3']],
-    leapKickFloor: [[0, 'dodgeCrouch'], [.26, 'dodgeCrouch'], [.44, 'dodgeChamber'], [.59, 'strikeRound'], [.74, 'strikeRound'], [.86, 'strikePass'], [.95, 'dodgeLand3'], [1, 'dodgeLand3']] } : {}),
+  // 12/26 大跳びの犬を、壁・箱・床から跳んで横蹴り（big-leap.js の poseAt と合わせてある：0 踏み切り・.20 足が着く・.30 離れる・.60 当たる・.70 引く・1 着地）。
+  ...(LEAP_KICK ? {
+    leapKick: [[0, 'lkJump'], [.15, 'lkPlant'], [.22, 'lkPlant'], [.30, 'lkPush'], [.41, 'lkTurn'], [.51, 'lkChamber'], [.59, 'lkKick'], [.66, 'lkKick'], [.76, 'lkRecoil'], [.90, 'lkFall'], [1, 'parkourLand_compress']],
+    leapKickBox: [[0, 'lkJump'], [.17, 'lkStep'], [.24, 'lkStep'], [.31, 'lkPush'], [.41, 'lkTurn'], [.51, 'lkChamber'], [.59, 'lkKick'], [.66, 'lkKick'], [.76, 'lkRecoil'], [.90, 'lkFall'], [1, 'parkourLand_compress']],
+    leapKickFloor: [[0, 'parkourLand_compress'], [.18, 'parkourLand_compress'], [.32, 'lkJump'], [.48, 'lkChamber'], [.59, 'lkKick'], [.66, 'lkKick'], [.76, 'lkRecoil'], [.90, 'lkFall'], [1, 'parkourLand_compress']] } : {}),
   ...(STRIKE_ON ? { strike: [[0, 'strikeWind'], [.16, 'strikeWind'], [.30, 'strikeRound'], [.60, 'strikeRound'], [.80, 'strikePass'], [1, 'dodgeRise']] } : {}),
 });
 
@@ -132,6 +134,20 @@ const SPEC = {
   strikeRound: { lean: -.12, drop: .02, hand: L([-.34, 1.36, .30], [.16, 1.98, .46]), foot: L([-1.22, 1.62, .16], [.14, .4, -.34]), elbow: L([-.7, -.8, -.3], [.5, -1, -.1]) },
   // 振り抜き：膝がたたまれて、足が前へ下りる。
   strikePass: { lean: .2, drop: .1, hand: L([-.36, 1.55, .44], [.34, 1.6, .30]), foot: L([-.62, .72, .46], [.18, .2, -.14]), elbow: L([-1, -.3, .1], [1, -.2, -.2]) },
+  // 大跳びへの返り討ち（12/26 その 2、big-leap.js）。壁を前（+Z）にして踏み切り → 壁に足 → 押して離れる → 宙で振り返る → 膝を引く → 横へ蹴る → 引く → 落ちる
+  lkJump: { lean: .16, drop: 0, hand: L([-.46, 1.36, -.42], [.38, 2.02, .52]), foot: L([-.17, .74, .46], [.17, .14, -.40]), elbow: L([-1, -.3, .1], [1, -.3, -.1]) },
+  lkPlant: { lean: .06, drop: .06, hand: L([-.55, 1.5, -.42], [.36, 2.2, .46]), foot: L([-.16, .72, .66], [.18, .16, -.34]), elbow: L([-1, -.3, .1], [1, -.3, -.1]) },
+  lkPush: { lean: -.16, drop: 0, hand: L([-.62, 2.2, .18], [.60, 2.36, .10]), foot: L([-.16, .38, .80], [.19, .76, .36]), elbow: L([-1, .1, -.3], [1, .1, -.3]) },
+  // 箱の上：右足で踏み、左膝を上げる
+  lkStep: { lean: .2, drop: .1, hand: L([-.5, 1.5, -.45], [.4, 1.98, .5]), foot: L([-.15, .12, .08], [.19, .62, .22]), elbow: L([-1, -.3, .1], [1, -.3, -.1]) },
+  // 振り返り：両腕を大きく開き、両膝を軽くたたむ
+  lkTurn: { lean: .04, drop: 0, hand: L([-1.0, 1.84, .10], [.98, 1.98, -.06]), foot: L([-.24, .56, .06], [.19, .32, -.22]), elbow: L([-.3, -1, -.3], [.3, -1, -.3]) },
+  // 溜め：右膝を横の上へ引き付ける。左脚はたたんで後ろ
+  lkChamber: { lean: .02, drop: .02, hand: L([-.52, 1.72, .30], [.50, 1.86, .30]), foot: L([-.50, 1.06, .04], [.19, .40, -.26]), elbow: L([-1, -.5, .1], [1, -.5, .1]) },
+  // 蹴り：右脚を真横へまっすぐ。左脚はたたんだまま、右腕は脚に沿わせ、左腕は後ろへ開く
+  lkKick: { lean: -.02, drop: .02, hand: L([-.66, 1.52, .16], [.86, 1.96, -.16]), foot: L([-1.18, 1.20, .02], [.20, .40, -.30]), elbow: L([-.6, -.9, .2], [.4, -1, -.1]) },
+  lkRecoil: { lean: .08, drop: .02, hand: L([-.70, 1.60, .28], [.80, 1.82, .02]), foot: L([-.58, .74, .12], [.19, .30, -.20]), elbow: L([-.8, -.7, .1], [.6, -.9, 0]) },
+  lkFall: { lean: .14, drop: .02, hand: L([-.80, 1.70, .20], [.80, 1.74, .16]), foot: L([-.22, .18, .24], [.20, .22, -.12]), elbow: L([-.5, -1, -.1], [.5, -1, -.1]) },
   // 三点着地：腰を落とし、右膝を後ろで地面近くに、左足は前で踏む。右手は地面、左腕は後ろへ。
   dodgeLand3: { lean: .7, drop: .72, hand: L([-.36, .2, .5], [.58, .9, -.5]), foot: L([-.22, .12, -.5], [.26, .12, .36]), elbow: L([-1, .4, -.2], [1, 0, .4]) },
 };
