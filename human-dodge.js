@@ -62,6 +62,9 @@ export const DODGE_MOVES = Object.freeze({
   ...(GAP_ON ? {
     gapStride: [[0, 'leapStride'], [.5, 'leapStride'], [.78, 'leapStep'], [1, 'leapStep']],
     gapDive: [[0, 'dodgeReach'], [.12, 'dodgeDive'], [.44, 'dodgeDive'], [.58, 'parkourRoll_tuck'], [.78, 'parkourRoll_tuck'], [.90, 'dodgeRise'], [1, 'dodgeRise']],
+    // 12/26 高く飛ぶ飛び込み（`?gapFar=1`）：両腕を大きく開いて体を伸ばし（dodgeLayout を前へ倒す）、最後に頭の先へ伸ばして前転。層は足さない。
+    gapSwan: [[0, 'dodgeReach'], [.12, 'dodgeLayout'], [.42, 'dodgeLayout'], [.52, 'dodgeDive'], [.59, 'dodgeDive'], [.68, 'parkourRoll_tuck'], [.82, 'parkourRoll_tuck'], [.92, 'dodgeRise'], [1, 'dodgeRise']],
+    gapSwanFlip: [[0, 'dodgeReach'], [.10, 'dodgeLayout'], [.33, 'dodgeLayout'], [.41, 'parkourRoll_tuck'], [.52, 'parkourRoll_tuck'], [.61, 'dodgeDive'], [.67, 'dodgeDive'], [.76, 'parkourRoll_tuck'], [.86, 'parkourRoll_tuck'], [.94, 'dodgeRise'], [1, 'dodgeRise']],
     gapPrecision: [[0, 'leapKnees'], [.34, 'leapKnees'], [.56, 'leapPrecision'], [.66, 'leapPrecision'], [.78, 'leapStick'], [1, 'leapStick']],
     gapTuck: [[0, 'dodgeReach'], [.10, 'parkourRoll_tuck'], [.48, 'parkourRoll_tuck'], [.62, 'leapSpot'], [.72, 'leapSpot'], [.82, 'parkourLand_compress'], [1, 'dodgeRise']],   // ① 低い前宙（層は足さない）
     gapFlip: [[0, 'dodgeReach'], [.14, 'parkourRoll_tuck'], [.46, 'parkourRoll_tuck'], [.62, 'leapSpot'], [.70, 'leapSpot'], [.80, 'parkourLand_compress'], [1, 'dodgeRise']],
