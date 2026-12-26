@@ -35,7 +35,7 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sp
     for (const [clears, id, want, map] of [
       [{ 'old-town': { easy: 1, normal: 1 } }, 'easy', '次の夜：雲の城へ（ハード）', null],
       [{ 'old-town': { normal: 1 } }, 'hard', '暁鐘の寺でハードに挑戦', 'temple'],
-      [{ 'old-town': { normal: 1 }, temple: { hard: 1 } }, 'hard', '次は超ベリーハードに挑戦', null],
+      [{ 'old-town': { normal: 1 }, temple: { hard: 1 } }, 'hard', '次の夜：星空へ（超ベリーハード）', null],
       [{ 'old-town': { extreme: 1 }, temple: { extreme: 1 } }, 'hard', null, null],
     ]) { p = await open('index.html', clears); s = await play(p, id); assert.deepEqual([s.next, s.map], [want, map], JSON.stringify(clears) + id); if (!want) assert.equal(s.weak, false); assert.deepEqual(p.errors, []); await p.context().close(); }
     p = await open('temple.html', { 'old-town': {}, temple: { easy: 1 } }); s = await play(p, 'easy'); assert.deepEqual([s.next, s.map], ['旧市街でイージーに挑戦', 'old-town'], '寺からは旧市街'); await p.context().close(); console.log('choices ok');
