@@ -11,7 +11,7 @@
 //   ・踏み切りは縁の 2.6 m 手前まで（前宙は 2.1 m）・着く所は越えてから 2.6 m（台は 2.3 m）先まで。床が足りなければ縮める。宙の間は曲がれない。
 //   ・噛まれないのは宙にいる間だけ（今の乗り越え・よじ登りと同じ）。台の上の前転はふつうの走り＝操作できる・噛まれる。
 // 人の動きを持つのは宙の間だけ（エンジンの step の先頭から。fall-save.js と同じ口）。体の形は human-dodge.js、描くのは human-view.js。
-import { GAP, GAP_PITCH, GAP_LOOK, GAP_FAR, planFar, planPlunge, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261226-gapfar-v4';
+import { GAP, GAP_PITCH, GAP_LOOK, GAP_FAR, planFar, planPlunge, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261226-gapfar-on';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -232,9 +232,9 @@ if (typeof window !== 'undefined') (() => {
     const b = heading(), q = b ? aim({ x: c.pos.x, y: c.pos.y, z: c.pos.z }, dir ? { v: b.v, x: dir.x, z: dir.z } : b, 0, !!dir) : { why: bent ? 'turn' : 'slow' };
     return FAR_ON && !dir && q.why && FAR_WHY.has(q.why) ? bigLeap(b, q) : q;
   }
-  // 広い隙間・高台からの飛び込み（12/26 試作、`?gapFar=1`、docs/GAP_FAR_2026-12-26.md）：いつもの決め技が出ない所だけで探す。向きは、走っている向きから 20° まで。縁で止まっている・縁に沿って滑っている（斜めに押し付けた角。'turn'）なら、倒し切っている向きから。
+  // 広い隙間・高台からの飛び込み（12/26 から既定、`?gapFar=0` で前、docs/GAP_FAR_2026-12-26.md）：いつもの決め技が出ない所だけで探す。向きは、走っている向きから 20° まで。縁で止まっている・縁に沿って滑っている（斜めに押し付けた角。'turn'）なら、倒し切っている向きから。
   //   go：縁の手前まであと何 m 走ってから踏み切るか。0 より大きければ { why: 'wait' }＝押しを覚えて、そこへ来たコマで出す（その間は縁のブレーキを掛けない）。
-  const FAR_ON = !!window.SKY_VAULT?.far, FAR_WHY = new Set(['void', 'skew', 'ledge', 'blocked', 'offline', 'slow', 'turn']); let farNext = null;
+  const FAR_ON = !!window.SKY_VAULT?.far && !!window.skyGapFar, FAR_WHY = new Set(['void', 'skew', 'ledge', 'blocked', 'offline', 'slow', 'turn']); let farNext = null;
   function bigLeap(b, q) {
     const c = I.c, w = b ? wish() || b : window.skyGapAuto?.pressing?.(), n = w && Math.hypot(w.x, w.z); if (!w || !(n > .5)) return q;
     const v = b ? b.v : I.U.sprintSpeed || 6, from = { x: c.pos.x, y: c.pos.y, z: c.pos.z }, R = Math.PI / 180, x = w.x / n, z = w.z / n;
