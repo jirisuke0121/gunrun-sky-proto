@@ -929,7 +929,7 @@ if (typeof window !== 'undefined') {
   const SEEN_MANUAL_KEY = 'sky.parryDodgeSeen';
   let lastUse = -Infinity, lastCe = 0, flight = null, holdUntil = -Infinity, wishAt = -Infinity, wish = null;
   let gauge = null, gaugeFill = -1, note = null, noteTimer = 0;
-  const fresh = () => ({ dodges: 0, blocked: 0, low: 0, cooling: 0, skipped: 0, wished: 0, chains: 0, heads: 0, byKind: { crowd: 0, over: 0, spin: 0, roll: 0, slide: 0, wall: 0, kick: 0, sideRoll: 0 }, redWhy: {}, redLog: [] });
+  const fresh = () => ({ dodges: 0, blocked: 0, low: 0, cooling: 0, skipped: 0, wished: 0, chains: 0, heads: 0, byKind: { crowd: 0, over: 0, spin: 0, roll: 0, slide: 0, wall: 0, kick: 0, sideRoll: 0, leapKick: 0 }, redWhy: {}, redLog: [] });
   // 体の向き（c.yaw）から見た、face の向きのずれ（rad）。動きを減らす設定では 0。
   const facingOf = (c, face) => reduced ? 0 : Math.atan2(Math.sin(Math.atan2(-face.x, -face.z) - c.yaw), Math.cos(Math.atan2(-face.x, -face.z) - c.yaw));
   let counts = fresh(), lastRunT = 0;
@@ -1136,6 +1136,12 @@ if (typeof window !== 'undefined') {
     const spin = red => { if (!manual || solid(attacker) || !(window.skyStrike?.dodge?.({ red, attacker }) > 0)) return false;
       window.skyFlow?.addLink?.('justVault'); whoosh(g, true); counts.dodges++; counts.spin = (counts.spin || 0) + 1; counts.manual = (counts.manual || 0) + 1; if (red) counts.red = (counts.red || 0) + 1; guardUntil = Math.max(guardUntil, c0.invuln); firstNotice(true); paintGauge(true);
       document.body.dataset.skyAutoDodge = JSON.stringify({ kind: 'spin', dodges: counts.dodges, red }); return true; }, c0 = g.c;
+    // 12/26 犬の大跳び（big-leap.js、?bigLeap=1）：赤は壁・箱・床を蹴って横蹴り、オレンジは今の技でかわす（犬は上を越えて行く）。回し蹴りのためは使わない。
+    if (manual && attacker.skyLeap && window.skyBigLeap) {
+      if (redNext && (g.c.state === 'normal' || g.c.state === 'slide') && window.skyHumanView?.view !== 'first') { const plan = window.skyBigLeap.counter(attacker); if (plan) return launchCounter(g, attacker, plan); }
+      const keep = attacker.act, m = selectMove(g, attacker, w, true); if (!m.chosen) { counts.blocked++; return false; }
+      redNext = false; const done = launch(g, attacker, m.chosen.cand, m.chosen.move, m.player, w, manual, false); if (done) window.skyBigLeap.rolled(attacker, keep); return done;
+    }
     if (!redNext && spin(false)) return true;
     // 赤で押した（2 段の合図、設計書 27 章）：跳び上がって蹴り、近くに乗れる物があればその上へ（無ければ床）。出せなければ下の今までの技（赤のよろけ・大きいスローは同じ）。
     if (redNext) {
@@ -1303,6 +1309,15 @@ if (typeof window !== 'undefined') {
     }
     return null;
   }
+  // 大跳びの犬への返り討ち（big-leap.js の counter が作った段を、今の技と同じ flight で動かす。速さ・無敵・入力の固定・途中で切れる条件は同じ）。
+  function launchCounter(g, attacker, plan) {
+    const c = g.c, now = ce(), total = plan.total;
+    flight = { phases: plan.phases, phase: -1, start: now, until: now + total + .15, air: false, slide: false, yaw: c.yaw, total, follow: !!window.skyFollowCamera?.active, attacker, kind: 'leapKick', dir: plan.dir, wall: null, heads: [], steps: 0, face: null,
+      lastHead: null, nextHead: null, legStart: now, legKind: 'leapKick', legLength: total, weak: false, red: true, up: false, manual: true, airKick: false, landY: plan.land.y, lead: 0, spring: null, ground: !!plan.ground && c.onGround };
+    c.invuln = Math.max(c.invuln, now + total + AUTO_DODGE.afterInvuln); guardUntil = c.invuln; holdUntil = Infinity;
+    if (c.state === 'slide') c.state = 'normal'; c.coyote = 0; c.jumpBuf = 0; if (!flight.ground) { c.onGround = false; c.airT = 0; } enterPhase(g, 0);
+    whoosh(g, false); counts.dodges++; counts.red = (counts.red || 0) + 1; counts.byKind.leapKick++; counts.manual = (counts.manual || 0) + 1; document.body.dataset.skyAutoDodge = JSON.stringify({ kind: 'leapKick', how: plan.kind, total: +total.toFixed(2), red: true }); firstNotice(true); paintGauge(true); return true;
+  }
   // 技を始める（地面の技・空中キックで同じ）。air：蹴り（空中キック・床から赤で押した蹴り）。大きいスローは、赤・そのランの最初・見せ場（そばに 2 体以上）。
   // 1 段の合図（?parryRed=0）の空中キックは前のまま、いつも大きいスロー。
   function launch(g, attacker, pick, move, player, w, manual, air) {
@@ -1355,6 +1370,7 @@ if (typeof window !== 'undefined') {
     // 空振りの巻き込み（12/06 夜 4）：飛びかかれる距離にいた追手は、人が元いた所へ飛びかかって空振りする。
     // 12/07：その場で固まらず、飛びかかった勢いで前へ転ぶ（壁・物があればぶつかる）。もうよろけている追手は動かさない。
     const dive = (z, total, count, force) => {
+      if (z.skyLeap) return;   // 大跳びの犬は big-leap.js が動かす
       const E = AUTO_DODGE.edge, L = lungeOf(z, player, move, pick.kind, g.oe, floorAt, z === attacker ? E.lungeClearBiter : E.lungeClear);
       const need = total + E.lungeStun - cut() + (L.hit === 'wall' ? E.lungeWall : 0);
       if (!force && (z.stun || 0) >= need) return;
@@ -1427,6 +1443,7 @@ if (typeof window !== 'undefined') {
   function lockInput(controls) {
     const g = sky(), c = g?.c;
     if (!c) return;
+    window.skyBigLeap?.step();
     // ランの時計（z.t）が戻った＝新しいラン：記録の回数を 0 に戻す（12/11。ゲームの時計 ce はページを開いている間ずっと進むので、
     // ready() の「ce が巻き戻った」は起きず、リトライしても前のランの redWhy・redLog が足されたまま記録に乗っていた）。
     { const rt = g.z?.t ?? 0; if (rt < lastRunT - .5) counts = fresh(); lastRunT = rt; }
@@ -1480,6 +1497,7 @@ if (typeof window !== 'undefined') {
     if (ph.landY !== undefined) vy = (ph.landY - c.pos.y + AUTO_DODGE.gravity * ph.T * ph.T / 2) / ph.T;
     c.vel.set(ph.vx, vy, ph.vz);
     if (!(ph.spin && flight.ground)) c.onGround = false;
+    if (ph.hit) ph.hit();
     if (ph.play) {   // 回し蹴りの後の跳び：踏み台を蹴った反動・肩・頭で行き先へ。カメラはかわしの見せ方（後ろの壁に詰まったら上から）、スローは無し
       window.skyZombieVault?.playMove?.(reduced ? 'hop' : ph.play.kind, ph.play.duration, facingOf(c, ph.play.face), 0, ph.play.hit ? { hit: ph.play.hit } : null);
       show()?.start?.({ kind: 'kick', attacker: flight.attacker, total: ph.play.duration, heads: [], from: { x: c.pos.x, y: c.pos.y, z: c.pos.z }, to: ph.play.to, quiet: true });

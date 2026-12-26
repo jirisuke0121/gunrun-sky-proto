@@ -459,7 +459,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
     if (!g || !c || !g.Jt || !A?.enabled || g.modeRef?.() !== 'play') return;
     const t = now();
     for (const z of g.Jt) {
-      if (!z || z.dead || z.stalker || !z.pos || !(z.atkT > 0) || z.atkT > B.lead) continue;
+      if (!z || z.dead || z.stalker || z.skyLeap || !z.pos || !(z.atkT > 0) || z.atkT > B.lead) continue;
       // 1 回の噛みつきにつき 1 度だけ調べる（次の噛みつきまで 1.2 s ある）。
       if (t - (biteSeen.get(z) ?? -9) < .5) continue;
       biteSeen.set(z, t);
@@ -490,7 +490,7 @@ if (!off && typeof window !== 'undefined' && !window.skyDodgeShow) {
   // 各ページのループが毎コマ呼ぶ。dt：実時間（s）。返り値をゲームの dt に掛ける。
   // 素手の一撃（strike.js）も、当たる蹴りの間だけ遅くする。かわしのスローと重なったら、かわしの方だけ（掛け合わせない）。
   function timeScale(dt) {
-    const k = dodgeScale(dt), s = window.skyStrike?.timeScale?.(dt) ?? 1;
+    const k = dodgeScale(dt), s = Math.min(window.skyStrike?.timeScale?.(dt) ?? 1, window.skyBigLeap?.timeScale?.(dt) ?? 1);
     return k < 1 ? k : s;
   }
   function dodgeScale(dt) {

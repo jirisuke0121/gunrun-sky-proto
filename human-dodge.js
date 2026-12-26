@@ -67,6 +67,11 @@ export const DODGE_MOVES = Object.freeze({
     gapFlip: [[0, 'dodgeReach'], [.14, 'parkourRoll_tuck'], [.46, 'parkourRoll_tuck'], [.62, 'leapSpot'], [.70, 'leapSpot'], [.80, 'parkourLand_compress'], [1, 'dodgeRise']],
   } : {}),
   // 12/25 素手の一撃：走りながらの回し蹴り。進みは strike.js の pose と合わせてある（構え 0〜0.16・当たる 0.32・振り抜き 0.62〜・走りへ 1）。
+  // 12/26 大跳びの犬を、壁・箱・床から跳んで横蹴り（big-leap.js の poseAt と合わせてある：.20 足が着く・.30 離れる・.60 当たる・.72 振り抜き）。層は足さない。
+  ...(STRIKE_ON ? {
+    leapKick: [[0, 'dodgeReach'], [.10, 'dodgeReach'], [.20, 'dodgeWallPlant'], [.29, 'dodgeWallStep'], [.36, 'dodgeKickOff'], [.47, 'dodgeChamber'], [.59, 'strikeRound'], [.74, 'strikeRound'], [.86, 'strikePass'], [.95, 'dodgeLand3'], [1, 'dodgeLand3']],
+    leapKickBox: [[0, 'dodgeReach'], [.10, 'dodgeChamber'], [.20, 'dodgeStomp'], [.30, 'dodgeStomp'], [.46, 'dodgeChamber'], [.59, 'strikeRound'], [.74, 'strikeRound'], [.86, 'strikePass'], [.95, 'dodgeLand3'], [1, 'dodgeLand3']],
+    leapKickFloor: [[0, 'dodgeCrouch'], [.26, 'dodgeCrouch'], [.44, 'dodgeChamber'], [.59, 'strikeRound'], [.74, 'strikeRound'], [.86, 'strikePass'], [.95, 'dodgeLand3'], [1, 'dodgeLand3']] } : {}),
   ...(STRIKE_ON ? { strike: [[0, 'strikeWind'], [.16, 'strikeWind'], [.30, 'strikeRound'], [.60, 'strikeRound'], [.80, 'strikePass'], [1, 'dodgeRise']] } : {}),
 });
 
