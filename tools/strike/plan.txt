@@ -1,49 +1,16 @@
-# 名前|マップ|難易度|mode|始め|本数|URL の追加|模型の上書き　　／　　名前|check|検査の名前|引数（ブラウザの検査を回す）
-# 1 回め（12/25）：a-* 18 本＝none・knife・strike × 2 マップ × 3 難易度、camp-* 12 本＝居座り。押しを作り物の E キーで送っていて、押すたびにスライディングも出ていた（knife・strike の行だけ。none は有効）
-# 2 回め（12/25）：射撃のボタン（#tFire）で押す形に直して、knife・strike を測り直した。b-*＝走る（48 本）・camp2-*＝居座り（24 本）。knife の行は有効
-# 3 回め（12/25）：すれ違いざまの当たり・光の先出しを入れた strike だけ。c-*＝走る（48 本）・camp3-*＝居座り（24 本）。結果は docs/STRIKE_2026-12-25.md 5 章
-# 4 回め（12/25）：main へ入れる前の、普段の版の検査
-# 5 回め（12/25）：難易度ごとの回数。base＝2-3-2（前の決まり）・a・b の 3 通り。f＝技を 1 分に約 8 回足した走者（本人の実プレイは約 15 回／分）。x＝超ベリーハードのナイフ
-# 6 回め（12/25 夜）：どの向きにも当たる・なぎ倒す・当てた後 1 秒の守り（wide）と、その前（old＝strikeWide=0）。g-*＝走る（24 本・技を 8 回/分 足す）、camp4-*＝居座り（24 本）。結果は docs 10 章
-# 7 回め（12/26）：かわしで出る形（h-*-new）と、一撃なし（h-*-off＝?strike=0）。どちらも技を 8 回/分 足す走者。camp5-*＝居座り。結果は docs 12 章
-# 8 回め（12/26）：main へ入れる前の、普段の版の検査
-# 9 回め（12/26 その 2）：見せ方の直し（足・踏み台・飛び方・カメラ）。m-*＝強さが変わっていないか・k-*＝検査
-m-town-normal|town|normal|strike|100|24||feed:8
-m-town-hard|town|hard|strike|100|24||feed:8
-m-temple-normal|temple|normal|strike|100|24||feed:8
-m-temple-hard|temple|hard|strike|100|24||feed:8
+b-1|check|big-leap|index.html
+b-2|check|big-leap|temple.html
 k-0-strike|check|strike|index.html
 k-1-strike|check|strike|temple.html
 k-2-parry|check|parry|
-k-3-parry-bite|check|parry-bite|
-k-4-parry-press|check|parry-press|
-k-5-air-kick|check|air-kick|
-k-6-red-cue|check|red-cue|--part=main
-k-7-red-cue|check|red-cue|--part=big
-k-8-red-cue|check|red-cue|--page=temple.html --part=big
-k-9-auto-dodge|check|auto-dodge|
-k-10-dodge-slow|check|dodge-slow|
-k-11-dodge-respite|check|dodge-respite|
-k-12-dodge-poses|check|dodge-poses|
-k-13-side-roll|check|side-roll|
-k-14-dog-step|check|dog-step|
-k-15-big-zombie|check|big-zombie|
-k-16-guided-parry|check|guided-parry|
-k-17-guided-intro-cues|check|guided-intro-cues|
-k-18-tip-cards|check|tip-cards|
-k-19-i18n|check|i18n|
-k-20-survival-score|check|survival-score|
-k-21-start-upload|check|start-upload|
-k-22-start-unarmed|check|start-unarmed|
-k-23-dry-bare|check|dry-bare|
-k-24-flow-vault|check|flow-vault|
-k-25-gap-trick|check|gap-trick|
-k-26-sniper|check|sniper|
-k-27-first-three|check|first-three|
-k-28-entry-flow|check|entry-flow|
-k-29-controls-guide|check|controls-guide|
-k-30-temple-look|check|temple-look14|
-k-31-districts|check|temple-districts|
-k-32-rush|check|rush-feel|
-k-33-red-temple|check|red-cue|--page=temple.html --part=main
-k-34-follow|check|dodge-respite|
+k-3-air-kick|check|air-kick|
+k-4-red-cue|check|red-cue|--part=main
+k-5-red-cue|check|red-cue|--part=big
+k-6-auto-dodge|check|auto-dodge|
+k-7-dodge-slow|check|dodge-slow|
+k-8-dodge-poses|check|dodge-poses|
+k-9-side-roll|check|side-roll|
+k-10-dog-step|check|dog-step|
+k-11-big-zombie|check|big-zombie|
+k-12-flow-vault|check|flow-vault|
+k-13-gap-trick|check|gap-trick|
