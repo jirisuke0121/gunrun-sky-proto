@@ -108,9 +108,9 @@
   //   講堂の屋根 → 棟の越屋根を飛び込んで越える → 瓦の滑り板 KAWARA → 幡竿 HATA で大車輪（bar.giant：棒を 1 回転してから放つ。parkour-swing.js）→ 西僧房（二）の屋根 → 滑り板 SOBO → 院の門・小堂 → ② 渡り廊下。
   const LONG = FLING && !TV.has('nolong'), GY = (typeof window !== 'undefined' && window.__GY) || {};
   const TAKITORII = { e: 55.6, n: 56, h: 6.5, w: 3.0, half: 2.15, dE: -1, dN: 0, foot: [0, 0], ...(LONG ? { dE: -0.9864, dN: -0.1644, bar: { fly: 'cork' }, ...GY.takitorii } : {}) };
-  const KAWARA = { e: 30.2, n: 52.5, h: 8.86, len: 6.1, grade: 0.41, w: 2.0, up: 6.5, dE: -1, dN: 0, look: 'surf', ...GY.kawara };
+  const KAWARA = { e: 29.0, n: 52.5, h: 8.88, len: 5.0, grade: 0.5, w: 2.0, up: 6.5, dE: -1, dN: 0, look: 'surf', ...GY.kawara };
   const HATA = { e: 16, n: 53, h: 8.0, w: 3.0, half: 1.9, dE: -0.9962, dN: 0.0872, foot: [0, 0], bar: { giant: { top: 4.2, out: 12, up: 9.05 } }, ...GY.hata };
-  const SOBO = { e: -2.4, n: 55.0, h: 5.98, len: 3.9, grade: 0.4, w: 2.0, up: 7.0, dE: -0.9272, dN: -0.3746, look: 'low', to: 'land', ...GY.sobo };
+  const SOBO = { e: -2.4, n: 55.6, h: 5.98, len: 3.9, grade: 0.4, w: 2.0, up: 5.2, dE: -0.86, dN: -0.5103, look: 'low', to: 'land', ...GY.sobo };
   const KOSHI = { e0: 33.2, e1: 34.4, n0: 51.5, n1: 53.5, h: 9.6, ...GY.koshi };
   const ITA = { e: 71.3, n: 37.7, h: 10.6, len: 6, grade: 0.36, w: 2.3, up: 2.6, dE: 0.4229, dN: 0.9062 };
   const ITATORII = { e: 75.87, n: 47.48, h: 8.0, w: 3.4, half: 2.6, dE: ITA.dE, dN: ITA.dN, foot: [3.1, 2.25] };   // foot＝左右の柱の足元（左は裏山の石段の西の端、右は一段目）
@@ -1622,11 +1622,22 @@
             beam('ridge', at2(-0.24, Y.h + 0.6), at2(0.24, Y.h + 0.6), 0.14, top - 0.96 - Y.h); beam('gold', at2(-0.17, Y.h + 0.7), at2(0.17, Y.h + 0.7), 0.17, top - 1.16 - Y.h); };               // 額束
           bigTorii('yama-torii', YAMA); bigTorii('taki-torii', TAKITORII); bigTorii('ita-torii', ITATORII);
           // ④ 滑り板：磨いた板 1 枚と縁の桟、塔から伸びる方杖
-          if (has('ita-10-2')) { hide(/^ita-\d/); const L = ITA, F = p => L.h - L.grade * p + 0.012, P = (p, o, h) => V(L.e + L.dE * p - L.dN * o, L.n + L.dN * p + L.dE * o, h), Q = (p, o, h) => [L.e + L.dE * p - L.dN * o, L.n + L.dN * p + L.dE * o, h], p0 = 0.35, w = L.w / 2, k = 5, bw = L.w / k;
+          // 12/27 からは 3 枚（塔・講堂の大屋根・西僧房の屋根）が同じ作り。脚は feet(p) の高さの屋根へ下ろす（塔だけは方杖）
+          const slab = (id, L, o) => { if (!has(id + '-10-2')) return; hide(new RegExp('^' + id + '-\\d')); const F = p => L.h - L.grade * p + 0.012, P = (p, o, h) => V(L.e + L.dE * p - L.dN * o, L.n + L.dN * p + L.dE * o, h), Q = (p, o, h) => [L.e + L.dE * p - L.dN * o, L.n + L.dN * p + L.dE * o, h], p0 = o.p0, w = L.w / 2, k = 5, bw = L.w / k;
             for (let i = 0; i < k; i++) { const a = -w + i * bw + 0.012, b = a + bw - 0.024; quad('deck', P(p0, a, F(p0)), P(L.len, a, F(L.len)), P(L.len, b, F(L.len)), P(p0, b, F(p0))); }
             quad('bark', P(p0, -w, F(p0) - 0.12), P(L.len, -w, F(L.len) - 0.12), P(L.len, w, F(L.len) - 0.12), P(p0, w, F(p0) - 0.12)); quad('bark', P(L.len, -w, F(L.len)), P(L.len, w, F(L.len)), P(L.len, w, F(L.len) - 0.12), P(L.len, -w, F(L.len) - 0.12));
-            for (const d of [-1, 1]) { beam('vermil', Q(p0, d * (w + 0.05), F(p0) - 0.3), Q(L.len + 0.12, d * (w + 0.05), F(L.len + 0.12) - 0.3), 0.12, 0.34); beam('bark', [71.9 - (d > 0 ? 1.1 : 0), 37.95, 7.5], Q(3.6, d * (w - 0.2), F(3.6) - 0.5), 0.16, 0.18); }
-            for (const p of [1.6, 3.6, 5.6]) beam('bark', Q(p, -w - 0.1, F(p) - 0.36), Q(p, w + 0.1, F(p) - 0.36), 0.16, 0.18); }
+            for (const d of [-1, 1]) { beam(o.rail, Q(p0, d * (w + 0.05), F(p0) - 0.3), Q(L.len + 0.12, d * (w + 0.05), F(L.len + 0.12) - 0.3), 0.12, 0.34); if (o.brace) o.brace(d, Q, F, w); }
+            for (const p of o.cross) { beam('bark', Q(p, -w - 0.1, F(p) - 0.36), Q(p, w + 0.1, F(p) - 0.36), 0.16, 0.18); if (o.feet) for (const d of [-1, 1]) { const [e, n] = Q(p, d * (w - 0.12), 0), f = o.feet(e); if (F(p) - 0.36 - f > 0.05) prism('bark', e - 0.08, e + 0.08, n - 0.08, n + 0.08, f, F(p) - 0.3); } } };
+          slab('ita', ITA, { p0: 0.35, rail: 'vermil', cross: [1.6, 3.6, 5.6], brace: (d, Q, F, w) => beam('bark', [71.9 - (d > 0 ? 1.1 : 0), 37.95, 7.5], Q(3.6, d * (w - 0.2), F(3.6) - 0.5), 0.16, 0.18) });
+          slab('kawara', KAWARA, { p0: 0.05, rail: 'vermil', cross: [2.4, 3.6, 4.7], feet: e => 8.8 - (28.9 - e) * 0.531 });
+          slab('sobo', SOBO, { p0: 0.05, rail: 'bark', cross: [2.0, 3.6], feet: e => e > -5.4 ? 5.9 + (e + 2.8) * 0.52 : 4.4 });
+          // 越屋根：大屋根の棟にのる小さな煙出し。連子の腰に、東西の棟の瓦屋根（まんなかの高さが当たりの上の面）
+          if (has('koshiyane')) { hide(/^koshiyane$/); const K = KOSHI, m = (K.n0 + K.n1) / 2, a = K.n0 + 0.22, b = K.n1 - 0.22, h = K.h - 0.42; prism('wall', K.e0 + 0.1, K.e1 - 0.1, a, b, 8.4, h);
+            for (const e of [K.e0 + 0.1, K.e1 - 0.1]) { const d = e < 33.8 ? -1 : 1; for (let i = 0; i <= 5; i++) { const n = a + (b - a) * i / 5; prism('vermil', e - 0.03 + d * 0.02, e + 0.03 + d * 0.02, n - 0.045, n + 0.045, 8.5, h); } tri('wall', V(e, a, h), V(e, b, h), V(e, m, K.h - 0.02)); }
+            for (const d of [-1, 1]) { const n = d < 0 ? K.n0 - 0.12 : K.n1 + 0.12, y = K.h - 0.36; quad('roof', V(K.e0 - 0.1, m, K.h), V(K.e1 + 0.1, m, K.h), V(K.e1 + 0.1, n, y), V(K.e0 - 0.1, n, y)); quad('ridge', V(K.e0 - 0.1, n, y), V(K.e1 + 0.1, n, y), V(K.e1 + 0.1, n, y - 0.1), V(K.e0 - 0.1, n, y - 0.1)); for (const e of [K.e0 - 0.1, K.e1 + 0.1]) quad('ridge', V(e, m, K.h), V(e, n, y), V(e, n, y - 0.1), V(e, m, K.h - 0.1)); }
+            beam('ridge', [K.e0 - 0.14, m, K.h - 0.04], [K.e1 + 0.14, m, K.h - 0.04], 0.2, 0.08); }
+          // 幡竿：幡を外した 2 本の柱だけ（大車輪は棒の上を回るので、棒より上に横木を渡さない）
+          if (MAP.bars.some(b => b.id === 'hata-sao')) { hide(/^hata-post-/); const Y = HATA; for (const d of [-1, 1]) { const e = Y.e - d * Y.dN * Y.half, n = Y.n + d * Y.dE * Y.half; prism('wood', e - 0.17, e + 0.17, n - 0.17, n + 0.17, 0.4, 9.72); prism('ridge', e - 0.21, e + 0.21, n - 0.21, n + 0.21, 9.72, 9.86); for (const h of [2.6, 7.62]) prism('ridge', e - 0.19, e + 0.19, n - 0.19, n + 0.19, h, h + 0.12); prism('stone', e - 0.32, e + 0.32, n - 0.32, n + 0.32, -0.02, 0.45); } }
           if (MAP.bars.some(b => b.id === 'rouka-1')) { hide(/^rouka-post-/); const L = ROUKA, H0 = L.h + 0.08, kt = H0 + 0.26, pl = 'bark';
             for (const [i, n] of L.posts.entries()) for (const d of [-1, 1]) { const e = L.e + d * L.half, broken = i === 2 && d > 0, h = broken ? 2.6 : i === 3 ? kt + L.up : kt; prism(pl, e - 0.14, e + 0.14, n - 0.14, n + 0.14, 0.18, h); prism('stone', e - 0.24, e + 0.24, n - 0.24, n + 0.24, -0.02, 0.2);
               if (broken) { tri(pl, V(e - 0.14, n - 0.14, h), V(e + 0.14, n - 0.14, h), V(e - 0.05, n + 0.05, h + 0.5)); tri(pl, V(e + 0.14, n - 0.14, h), V(e + 0.14, n + 0.14, h), V(e - 0.05, n + 0.05, h + 0.5)); tri(pl, V(e + 0.14, n + 0.14, h), V(e - 0.14, n + 0.14, h), V(e - 0.05, n + 0.05, h + 0.5)); tri(pl, V(e - 0.14, n + 0.14, h), V(e - 0.14, n - 0.14, h), V(e - 0.05, n + 0.05, h + 0.5)); } }

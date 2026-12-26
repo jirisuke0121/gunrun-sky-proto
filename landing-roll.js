@@ -45,7 +45,7 @@ export function landingRollPose(phase) {
 export function createLandingRoll(game) {
   const { c, z, U } = game;
   let peak = c.pos.y, airTime = 0, elapsed = -1, yaw = 0, snapOut = false, lastPosition = null;
-  let drop = 0, impact = 0, armed = 0;
+  let drop = 0, impact = 0, armed = 0, look = false, looks = false;
   const active = () => elapsed >= 0 && elapsed < LANDING_ROLL.duration;
   function cancel() { if (active()) snapOut = true; elapsed = -1; }
   function reset() { cancel(); peak = c.pos.y; airTime = 0; lastPosition = null; }
@@ -68,7 +68,7 @@ export function createLandingRoll(game) {
     drop = peak - c.pos.y; impact = -velocityY;
     // 抜け穴（窓破り・寺の風抜き）を頭から抜けた後は、高さが足りなくても前転で受ける（12/13。arm で予約）。
     const forced = armed > 0 && c.state === 'normal' && c.h >= 1 && Math.hypot(c.vel.x, c.vel.z) > 2;
-    armed = 0;
+    armed = 0; looks = forced && look && !canLand(velocityY); look = false;
     if (!forced && !canLand(velocityY)) return false;
     elapsed = 0;
     yaw = Math.hypot(c.vel.x, c.vel.z) > .3 ? Math.atan2(c.vel.x, c.vel.z) : c.yaw + Math.PI;
@@ -77,7 +77,7 @@ export function createLandingRoll(game) {
     return true;
   }
   function move(dt, x, zz, magnitude) {
-    if (!active() || !c.onGround || c.state !== 'normal') return false;
+    if (!active() || looks || !c.onGround || c.state !== 'normal') return false;
     const speed = Math.hypot(c.vel.x, c.vel.z);
     if (speed < .3) return false;
     const dot = (c.vel.x * x + c.vel.z * zz) / speed;
@@ -96,7 +96,8 @@ export function createLandingRoll(game) {
     return { dip: .24 * weight * scale, pitch: -.085 * weight * scale, bank: .035 * Math.sin(phase * Math.PI * 2) * scale, fov: 3 * weight * scale };
   }
   // 次の着地を（高さ・速さの条件なしで）前転にする。seconds の間だけ有効。見た目と、着地の勢いを保つ move だけ。
-  const arm = (seconds = 1) => { armed = Math.max(armed, seconds); };
+  // onlyLook（12/27、fling-show.js）：前転に見せるだけで、着地の後の速さは今までどおり落とす。
+  const arm = (seconds = 1, onlyLook = false) => { look = onlyLook && (armed <= 0 || look); armed = Math.max(armed, seconds); };
   return { step, land, move, reset, cancel, camera, arm, get active() { return active(); },
     get phase() { return active() ? elapsed / LANDING_ROLL.duration : 1; }, get yaw() { return yaw; },
     takeSnap() { const value = snapOut; snapOut = false; return value; } };

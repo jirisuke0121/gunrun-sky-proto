@@ -59,6 +59,16 @@
         if (c.onGround && 1) { st.z = (st.z || 0) + 1; if (st.z > 40) keys({}); } },
 // 外から：走者のすぐ横を並んで動く（前半は西、後半は南から）
       cam() { const e = F.x + 36, n = 32 - F.z; st.m = (st.m || 0) + (st.l && e < 77.5 ? 1 : 0); const A = [e - 5.2, n + 2.6, F.y + 2.1], B = [Math.max(47.5, e - 2.2), 51.75, Math.max(7.2, F.y + 1.6)], t = Math.min(1, st.m / 24), k = t * t * (3 - 2 * t); return [T(...mix(A, B, k)), [F.x, F.y + .9, F.z], 68]; } },
+    // 12/27 滑って飛ぶ通し：上の fling の続き。講堂の大屋根 → 越屋根を飛び込んで越える → 瓦の滑り板 → 幡竿の大車輪 → 西僧房の屋根 → 滑り板 → 小堂 → 渡り廊下の梁 2 本 → 池の門
+    long: { pre: 0, setup() { PLAYS.fling.setup(); },
+      tick(i) { const a = window.skySwing.active, e = c.pos.x + 36, n = 32 - c.pos.z, to = (x, y) => Math.atan2(e - x, y - n), Z = window.skySlopeSlide; st.t = (st.t || 0) + 1;
+        if (a) { st.b = a.bar.id; st.g = 0; st.sw = st.sw === a ? a : (st.t0 = st.t, a); if (a.bar.giant ? st.t - st.t0 > 18 && !a.want : a.angle >= .76 && a.omega > 1.1) tap(); return; }
+        if (!st.b || st.b === 'ita-torii') return PLAYS.fling.tick(i); keys({ KeyW: true }); if (c.onGround) st.g = (st.g || 0) + 1;
+        if (st.b === 'taki-torii') { if (!st.g) return; if (st.s3) return turn(WEST, .12); if (e > 31.8) { turn(to(Math.min(e - 1.2, 43), 52.5), .1); if (e < 35.95 && !st.j1) { tap(); st.j1 = 1; } } else { turn(WEST, .12); if (e < 28.8 && Z.canStart()) { c.crouchPressed = true; st.s3 = 1; } } return; }
+        if (st.b === 'hata-sao') { if (!st.g) return; if (!st.s4) { turn(to(-3.2, 54.5), .12); if (e < -2.5 && Z.canStart()) { c.crouchPressed = true; st.s4 = 1; } return; } if (e > -8) return;
+          turn(to(-14.6, n > 44 ? 43 : 36.4), .15); if (c.onGround) { if (n < 48.2 && n > 46 && !st.j2) { tap(); st.j2 = 1; } if (n < 39.3 && !st.j3) { tap(); st.j3 = 1; } } return; }
+        turn(NORTH + Math.PI, .12); if (st.b === 'rouka-2' && c.onGround && n < 17) keys({}); },
+      cam() { const e = F.x + 36, n = 32 - F.z; if (!st.b || e > 47.6 && st.b !== 'hata-sao') return PLAYS.fling.cam(); const q = [e + 1.6, n - 7.4, Math.max(5.4, F.y + 1.8)]; st.c = st.c ? mix(st.c, q, .09) : [47.5, 51.75, 7.2]; return [T(...st.c), [F.x, F.y + .8, F.z], 68]; } },
     // 山の鳥居：東僧房の屋根から跳んで、鳥居の貫にぶら下がって裏山へ
     torii: { pre: 0, setup() { place(...T(84.2, 34.5, 6.12), NORTH); },
       tick() { const a = window.skySwing.active; if (a) { if (a.angle >= .7 && a.omega > 1.1) tap(); return; } c.yaw = NORTH; keys({ KeyW: true }); if (!st.j && 32 - c.pos.z > 39.1 && c.onGround) { tap(); st.j = 1; } },

@@ -22,10 +22,11 @@
       const v = Math.max(1, Math.hypot(c.vel.x, c.vel.z));
       if (s?.kind !== 'slide') { side = -side; s = { kind: 'slide', t: 0, look: SHOW.look[Z.slope?.look] || SHOW.look.low, grade: Math.atan(Z.slope?.grade || 0), side }; }
       s.t += dt; s.left = Math.hypot(lip.at[0] - c.pos.x, lip.at[1] - c.pos.z) / v; s.yaw = Math.atan2(c.vel.x, c.vel.z);
-    } else if (s?.kind === 'slide' && c.state === 'normal' && !c.onGround) { s = { kind: 'fly', t: 0, T: contact(I), yaw: s.yaw, side: s.side, land: Z?.lastLip?.to === 'land' }; root.skyLandingRoll?.arm?.(s.T + .3); }
-    else if (F?.style && c.state === 'normal' && !c.onGround) { if (s?.of !== F) { s = { kind: F.style, of: F, t: 0, T: contact(I), yaw: Math.atan2(F.direction[0], F.direction[1]), side }; root.skyLandingRoll?.arm?.(s.T + .3); } }
-    else if (s) { if (F && !F.style && c.state === 'normal' && !c.onGround) root.skyLandingRoll?.arm?.(.3); s = null; }
-    else if (F && c.state === 'normal' && !c.onGround) root.skyLandingRoll?.arm?.(.3);
+    } else if (s?.kind === 'slide' && c.state === 'normal' && !c.onGround) { s = { kind: 'fly', t: 0, T: contact(I), yaw: s.yaw, side: s.side, land: Z?.lastLip?.to === 'land' }; root.skyLandingRoll?.arm?.(s.T + .3, true); }
+    else if (F?.style && c.state === 'normal' && !c.onGround) { if (s?.of !== F) { s = { kind: F.style, of: F, t: 0, T: contact(I), yaw: Math.atan2(F.direction[0], F.direction[1]), side }; root.skyLandingRoll?.arm?.(s.T + .3, true); } }
+    else if (s?.kind === 'fly' && !F && c.state === 'normal' && !c.onGround) { /* 着くか、棒をつかむまで */ }
+    else if (s) { if (F && !F.style && c.state === 'normal' && !c.onGround) root.skyLandingRoll?.arm?.(.3, true); s = null; }
+    else if (F && c.state === 'normal' && !c.onGround) root.skyLandingRoll?.arm?.(.3, true);
     if (s && s.kind !== 'slide') s.t += dt;
   }
   function pose() {
@@ -33,7 +34,7 @@
     if (s.kind === 'slide') { const k = s.look, p = s.left < SHOW.coil ? .6 + .4 * (1 - s.left / SHOW.coil) : Math.min(.55, s.t / SHOW.enter * .4), out = 1 - smooth(.6, 1, p), dir = smooth(0, .4, p) * out;
       return { ...base, phase: p, pitch: s.grade * k.pitch * dir, moveClip: 'dodgeMove_' + k.clip, movePhase: p, yaw: s.yaw + k.turn * s.side * dir, low: c.pos.y, air: false, up: false }; }
     const air = { hip: c.pos.y + .92, floor: c.pos.y - 9, low: c.pos.y, air: true, up: true, yaw: s.yaw };
-    if (s.kind === 'fly') { const T = s.land ? s.T : .62, p = clamp(s.t / T); return { ...base, ...air, phase: p, pitch: (s.land ? .34 * smooth(.08, .3, p) * (1 - smooth(.5, .85, p)) : .42 * smooth(.1, .5, p)) * calm, moveClip: 'dodgeMove_' + (s.land ? 'flingDrop' : 'flingFly'), movePhase: p }; }
+    if (s.kind === 'fly') { const T = s.land ? s.T : .62, p = clamp(s.t / T); return { ...base, ...air, phase: p, pitch: (s.land ? .34 * smooth(.08, .3, p) * (1 - smooth(.5, .85, p)) : .62 * smooth(.08, .36, p) * (1 - .55 * smooth(.62, .9, p))) * calm, moveClip: 'dodgeMove_' + (s.land ? 'flingDrop' : 'flingFly'), movePhase: p }; }
     const T = Math.max(.35, s.T - .07), p = clamp(s.t / T);
     if (s.kind === 'giant') return { ...base, ...air, phase: p, pitch: TURN * 2 * smooth(.08, .86, p) - .7 * (1 - smooth(0, .2, p)), moveClip: 'dodgeMove_flingGiant', movePhase: p };
     if (s.kind === 'cork') return { ...base, ...air, phase: p, pitch: TURN * smooth(.05, .82, p) - .7 * (1 - smooth(0, .2, p)), twist: TURN * smooth(.18, .8, p) * s.side, moveClip: 'dodgeMove_flingCork', movePhase: p };
@@ -42,7 +43,7 @@
   // カメラ：大きく飛ぶ間だけ引く。大車輪の間は、回る体ではなく棒の下を見続ける（体と一緒に上下に振られない）。
   function camera(dt) {
     const I = root.__skyInternals, c = I?.c; if (!c || !(dt > 0)) return cam; dt = Math.min(dt, .066);
-    const G = c.state === 'swing' && c.swing?.bar?.giant && !c.swing.spun ? c.swing : null, far = (G ? 2.1 : s?.kind === 'giant' ? 2.4 : s?.kind === 'cork' ? 1.5 : s?.kind === 'fly' ? 1.7 : 0) * calm, w = far > cam.distance ? 7 : 3.6;
+    const G = c.state === 'swing' && c.swing?.bar?.giant && !c.swing.spun ? c.swing : null, far = (G ? .9 : s?.kind === "giant" ? .8 : s?.kind === "cork" ? .5 : s?.kind === "fly" ? .9 : 0) * calm, w = far > cam.distance ? 7 : 3.6;
     for (let i = 0; i < 4; i++) { const h = dt / 4; cam.dv += ((far - cam.distance) * w * w - 2 * w * cam.dv) * h; cam.distance += cam.dv * h; }
     if (G) { const k = 1 - Math.exp(-dt * 14), x = G.pivot[0] - c.pos.x, y = G.pivot[1] - 2.15 + .55 - c.pos.y, z = G.pivot[2] - c.pos.z;
       if (last !== G) { last = G; G.camK = 0; } G.camK += (1 - G.camK) * k; cam.x = x * G.camK; cam.y = y * G.camK; cam.z = z * G.camK; cam.on = true; }
