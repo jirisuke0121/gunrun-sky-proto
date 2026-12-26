@@ -49,4 +49,6 @@ w = { node: -1, pos: { x: 0, y: 0, z: 0 } }; for (let t = 60; t < 63; t += .05) 
 const fs = require('node:fs'), path = require('node:path');
 for (const f of ['index.html', 'canyon.html', 'temple.html']) { const s = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   for (const k of ['zombie-footing.js?v=', 'skyZombieRouting?.wayBack?.(this)', 'if(oe(p.x,p.y+.03,p.z,.3,1.77)&&window.skyChallenge.spawnAllowed(p)', 'F.depth(this,lt)', 'F.seam(f,this.pos,x,y)', 'skyZombieFooting?.giveUp(', 'skyZombieFooting?.jumpDown(', 'skyZombieFooting.reaching(', 'skyZombieFooting?.waits===!1']) assert.equal(s.split(k).length, 2, `${f}: ${k}`); }
+// 12/26：道を閉じる印の入れ物は、ページごとに名前が違う（旧市街 pathJamEdges・寺と入門 flankJamEdges）。無い名前を呼ぶと、追手が止まるたびにゲームのコマが途中で止まる
+for (const f of ['index.html', 'canyon.html', 'temple.html']) { const s = fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), used = new Set([...s.matchAll(/(\w+JamEdges)\.add/g)].map(m => m[1])); assert.ok(used.size, f); for (const n of used) assert.ok(new RegExp('\\b' + n + '=new Set').test(s), f + ' に ' + n + ' が無い'); }
 console.log('PASS zombie footing: seams are floor, real ledges are not; deep drops, impassable edges, reaching pose, corners, no waiting guards');

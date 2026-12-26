@@ -41,17 +41,22 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     // Preserve the west district's authored long leaps and descents.
     return !window.skyLeapOK?.(edge);
   }
-  // 切妻・寄棟（roof-town.js の段）の上に着くときは、体の幅の中で一番高い段の上に立つ
+  // 切妻・寄棟（roof-town.js の段）と、寺の滝口のある坂（slideSlope.lip、12/26）の上に着くときは、体の幅の中で一番高い段の上に立つ
   function roofTop(p, r = .3) {
     let top = p.y;
-    for (const b of runtime.near(p.x - r, p.z - r, p.x + r, p.z + r)) if (b.roofTown && !b.off && b.maxY > top && b.maxY - p.y < .6 &&
+    for (const b of runtime.near(p.x - r, p.z - r, p.x + r, p.z + r)) if ((b.roofTown || b.slideSlope?.lip) && !b.off && b.maxY > top && b.maxY - p.y < .6 &&
       p.x + r > b.minX && p.x - r < b.maxX && p.z + r > b.minZ && p.z - r < b.maxZ) top = b.maxY;
     return top;
   }
+  // 坂・階段の点から跳ぶときの足元（edge.lift か、滝口のある坂の点）：体は、幅の中で一番高い段の上に立っている
+  const standAt = (p, edge, r = .3) => { let top = p.y; const lip = b => b.slideSlope?.lip;
+    if (!edge.lift && !runtime.near(p.x, p.z, p.x, p.z).some(b => lip(b) && !b.off && Math.abs(b.maxY - p.y) < .08)) return top;
+    for (const b of runtime.near(p.x - r, p.z - r, p.x + r, p.z + r)) if (!b.off && b.maxY > top && b.maxY - p.y < .42 && p.x + r > b.minX && p.x - r < b.maxX && p.z + r > b.minZ && p.z - r < b.maxZ) top = b.maxY;
+    return top; };
   function landing(p, r = .3, slope = .6) {   // slope＝屋根の段を、何 m 下まで足元と認めるか
     return [[0, 0], [r * .5, 0], [-r * .5, 0], [0, r * .5], [0, -r * .5]].every(([x, z]) =>
       runtime.near(p.x + x, p.z + z, p.x + x, p.z + z).some(b => !b.off &&
-        (Math.abs(b.maxY - p.y) < .08 || b.roofTown && p.y >= b.maxY && p.y - b.maxY < slope) && p.x + x >= b.minX && p.x + x <= b.maxX && p.z + z >= b.minZ && p.z + z <= b.maxZ));
+        (Math.abs(b.maxY - p.y) < .08 || (b.roofTown || b.slideSlope?.lip) && p.y >= b.maxY && p.y - b.maxY < slope) && p.x + x >= b.minX && p.x + x <= b.maxX && p.z + z >= b.minZ && p.z + z <= b.maxZ));
   }
   // 2026-12-21：登り・跳びで着く点が、柱や手すりの角と数 cm 重なっていると、着いた体をエンジンが箱の上へ乗せ、屋根へ飛ぶ
   // （寺の (23, 2.6, -18) は柱と 2 cm 重なり、5.9 m 上へ）。着く点だけを、体が入る所まで 0.2 m 以内でずらす。
@@ -137,7 +142,7 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     let valid = !!from && !!to && (edge.kind === 6 ? leapOK(edge, edge.len, to.y - from.y)
       : edge.len <= config.dropAcross && from.y - to.y > .1 && from.y - to.y <= config.drop);
     // 隙間の辺（edge.gap）は、細い板の縁の点からも跳ぶ（点は網が床の上に置いた物）
-    if (valid) valid = (edge.gap || landing(from)) && sweep(standing, action({ ...from, y: from.y + .003 }, to, edge.kind, edge));
+    if (valid) valid = (edge.gap || landing(from)) && sweep(standing, action({ ...from, y: standAt(from, edge) + .003 }, to, edge.kind, edge));
     stats.checked++; stats.maxValidationMs = Math.max(stats.maxValidationMs, performance.now() - begin);
     return valid;
   }
@@ -164,7 +169,7 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     if (!memo || memo.sig !== entry.sig || memo.r !== body.r || memo.h !== body.h) {
       const from = nodes[edge.from], to = nodes[edge.to];
       memo = { sig: entry.sig, r: body.r, h: body.h,
-        valid: (edge.gap || landing(from, body.r)) && sweep(body, action({ ...from, y: from.y + .003 }, to, edge.kind, edge)) };
+        valid: (edge.gap || landing(from, body.r)) && sweep(body, action({ ...from, y: standAt(from, edge) + .003 }, to, edge.kind, edge)) };
       bodyCache.set(edge, memo);
     }
     return memo.valid;
