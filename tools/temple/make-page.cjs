@@ -91,7 +91,7 @@ if (!process.env.NOSLOPEFIX) {
 }
 // 12/08：取っ手（ledge-hang.js）と追手の伝い（zombie-hang.js）を寺にも。取っ手の場所は temple-routes.js（docs/TEMPLE_ROUTES_2026-12-08.md）。
 //   エンジンの差し込み口（網の navHook・体の処理の先頭・追手の行き先・撃てない理由・下への跳びの弧）は canyon.html にある（取っ手が無ければ何もしない）。
-swap('<script src="./rope-stations.js?v=20261211-dodge-v1"></script>', '<script src="./rope-stations.js?v=' + hashOf('rope-stations.js') + '"></script>\n<script src="./temple-routes.js?v=' + hashOf('temple-routes.js') + '"></script>\n<script src="./ledge-hang.js?v=' + hashOf('ledge-hang.js') + '"></script>\n<script src="./zombie-hang.js?v=' + hashOf('zombie-hang.js') + '"></script><script src="./gap-far-pairs.js?v=' + hashOf('gap-far-pairs.js') + '"></script>');   // gap-far-pairs.js：12/26 広い隙間を追手も跳ぶ辺（`?gapFar=1` のときだけ）
+swap('<script src="./rope-stations.js?v=20261211-dodge-v1"></script>', '<script src="./rope-stations.js?v=' + hashOf('rope-stations.js') + '"></script>\n<script src="./temple-routes.js?v=' + hashOf('temple-routes.js') + '"></script>\n<script src="./ledge-hang.js?v=' + hashOf('ledge-hang.js') + '"></script>\n<script src="./zombie-hang.js?v=' + hashOf('zombie-hang.js') + '"></script>');
 // 12/09 塔の登り（12/11 から既定。?pagodaClimb=0 で前）：両手でぶら下がる間はナイフも振らない（取っ手に noKnife が付いているときだけ。ほかの取っ手には付いていない＝前と同じ）。
 swap('ie!=="play"||["ledge","ladder","zip","hook"].includes(c.state))return;nn.cd=.45', 'ie!=="play"||["ledge","ladder","zip","hook"].includes(c.state)||window.skyLedgeHang?.holdNow?.()?.noKnife)return;nn.cd=.45');
 // 12/10 夜 塔の登り：高欄（type 'rail'。temple-world.js が塔の登りのときだけ置く）の上には着地しない・歩いて段のように上がらない。
@@ -101,5 +101,7 @@ swap('if(e!==0){n.pos.y+=e;for(let o of a)Vc(o,n)&&(e<0?(n.pos.y=o.maxY+ei,r.gro
   'if(e!==0){n.pos.y+=e;for(let o of a)Vc(o,n)&&(e<0&&o.type==="rail"?(o.maxX-o.minX<o.maxZ-o.minZ?(n.pos.x=n.pos.x<(o.minX+o.maxX)/2?o.minX-n.r-ei:o.maxX+n.r+ei):(n.pos.z=n.pos.z<(o.minZ+o.maxZ)/2?o.minZ-n.r-ei:o.maxZ+n.r+ei)):e<0?(n.pos.y=o.maxY+ei,r.ground=!0):(n.pos.y=o.minY-n.h-ei,r.ceil=!0))}');
 swap('let l=o.maxY-n.pos.y;if(s>0&&l>0&&l<=s&&oe(n.pos.x,o.maxY+ei,n.pos.z,n.r,n.h)){n.pos.y=o.maxY+ei;continue}', 'let l=o.maxY-n.pos.y;if(o.type!=="rail"&&s>0&&l>0&&l<=s&&oe(n.pos.x,o.maxY+ei,n.pos.z,n.r,n.h)){n.pos.y=o.maxY+ei;continue}', 2);
 if (!process.env.NOSLOPEFIX) swap('for(let o of a)Vc(o,n)&&o.maxY-n.pos.y<=s&&o.maxY>q&&(q=o.maxY)', 'for(let o of a)Vc(o,n)&&o.type!=="rail"&&o.maxY-n.pos.y<=s&&o.maxY>q&&(q=o.maxY)', 2);
+// 12/26 広い隙間を追手も跳ぶ辺（gap-far-pairs.js）：スイッチ（vault-switch.js）のすぐ後・経路の網を作る前。入門・練習場（canyon.html）には入れない
+{ const tag = s.match(/<script src="\.\/vault-switch\.js\?v=[\w-]+"><\/script>/); if (!tag) throw new Error('vault-switch.js の読み込みが無い'); s = s.replace(tag[0], () => tag[0] + '<script src="./gap-far-pairs.js?v=' + hashOf('gap-far-pairs.js') + '"></script>'); }
 fs.writeFileSync(path.join(root, 'temple.html'), s);
 console.log('temple.html', s.length, 'bytes');

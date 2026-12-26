@@ -20,6 +20,6 @@ const fs = require('node:fs'), path = require('node:path'), os = require('node:o
   // 回りと進み：始めと終わりがつながる
   for (const k of ['swan', 'swanFlip']) { const P = M.GAP_PITCH[k]; for (let i = 1; i < P.length; i++) assert(P[i][0] > P[i - 1][0] && P[i][1] > P[i - 1][1]); assert(Math.abs(P.at(-1)[1] % (Math.PI * 2) - .2) < 1e-6); assert(M.GAP_LOOK.tail[k] > 0); }
   const flags = fs.readFileSync(path.join(__dirname, '../vault-switch.js'), 'utf8'), sw = q => { const root = { location: { search: q } }; new Function('window', flags)(root); return root.SKY_VAULT; };
-  assert.equal(sw('').far, false); assert.equal(sw('?gapFar=1').far, true); assert.equal(sw('?gapFar=1&gapTrick=0').far, false); assert.equal(sw('?gapFar=1&vault=0').far, false);
+  assert.equal(sw('').far, true); assert.equal(sw('?gapFar=0').far, false); assert.equal(sw('?gapTrick=0').far, false); assert.equal(sw('?vault=0').far, false);
   console.log('gap-far.test OK');
 })().catch(e => { console.error(e); process.exit(1); });
