@@ -20,7 +20,7 @@ const Q = '?controlpick=0&hookGuide=0&guides=0&lang=ja&firstGift=0&nightSteps=0'
     if (human) await ctx.addInitScript(() => Object.defineProperty(Object.getPrototypeOf(navigator), 'webdriver', { get: () => false, configurable: true }));
     await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true,"recordProtocol":2}' }));
     const p = await ctx.newPage(); p.setDefaultTimeout(180000); p.errors = []; p.got = []; p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (/Shader Error|skipped/.test(m.text())) p.errors.push(m.text().slice(0, 300)); }); p.on('request', q => { if (/town-worlds|town-climb|climb-scene|climb-route/.test(q.url())) p.got.push(q.url()); });
-    await p.goto(base + Q + query); await ready(p, human ? !/climb=0/.test(query) && !store['gunrun-scenery-v1'] && store['gunrun-challenge-difficulty-v1'] !== 'hard' : /climb/.test(query)); return p;
+    await p.goto(base + Q + query); await ready(p, human ? !/climb=0/.test(query) && !store['gunrun-scenery-v1'] && !['hard', 'extreme'].includes(store['gunrun-challenge-difficulty-v1']) : /climb/.test(query)); return p;
   };
   const ready = (p, climb) => p.waitForFunction(climb => window.skyStartReadiness?.ready && window.skyLookInfo && window.skyFarScenery && window.skyTownFoundation && (!climb || window.skyClimb?.ready), climb);
   const shape = p => p.evaluate(() => JSON.stringify([__skyInternals.jn.map(b => [b.minX, b.maxX, b.minY, b.maxY, b.minZ, b.maxZ, b.solid, b.off]), __game.LADDERS.map(l => [l.x, l.z, l.y0, l.y1]), __game.HOOKS]));
@@ -44,6 +44,9 @@ const Q = '?controlpick=0&hookGuide=0&guides=0&lang=ja&firstGift=0&nightSteps=0'
     for (const [query, store, choice, note] of [['&paraglider=0&climb=0', {}, 'town', '?climb=0 は前の町'], ['&paraglider=0', { 'gunrun-scenery-v1': 'town' }, 'town', '「いつもの町」を選んだ端末'], ['&paraglider=0', { 'gunrun-scenery-v1': 'neon' }, 'neon', '景色を選んだ端末']]) {
       const k = await open(query, 'no-preference', store, true); assert.deepEqual((await facts(k)).slice(0, 2), [false, choice], note); assert.deepEqual(k.errors, [], note); await k.context().close(); }
     const h = await open('&paraglider=0', 'no-preference', { 'gunrun-challenge-difficulty-v1': 'hard', 'gunrun-difficulty-clears-v1': JSON.stringify({ 'old-town': { easy: 1, normal: 1 } }) }, true).catch(e => e); assert.ok(!(h instanceof Error), 'ハードを選んでいる人は、普段の町'); assert.deepEqual([await facts(h), await h.evaluate(() => !!window.skyWorld)], [[false, 'auto', 'hard'], false]); await h.context().close();
+
+    const star = await open('&paraglider=0', 'no-preference', { 'gunrun-challenge-difficulty-v1': 'extreme', 'gunrun-difficulty-clears-v1': JSON.stringify({ 'old-town': { easy: 1, normal: 1, hard: 1 }, temple: { hard: 1 } }) }, true); await star.waitForFunction(() => window.skyWorldInfo);
+    assert.deepEqual([await facts(star), await star.evaluate(() => [window.skyWorld?.id, window.skyWorldInfo.id])], [[false, 'auto', 'extreme'], ['stars', 'stars']], '超ベリーハードを選んでいる人は、星空の町'); assert.deepEqual(star.errors, []); await star.context().close();
 
     const plain = await open('&paraglider=0'), town = await shape(plain); assert.deepEqual([plain.got.length, await plain.evaluate(() => [!!window.skyClimb, !!window.skyWorld])], [0, [false, false]], '試作のスイッチが無ければ、何も読まない'); assert.deepEqual(plain.errors, []); await plain.context().close();
 
@@ -99,6 +102,12 @@ const Q = '?controlpick=0&hookGuide=0&guides=0&lang=ja&firstGift=0&nightSteps=0'
     await Promise.all([c.waitForURL(/[?&]go=1/), c.evaluate(() => document.getElementById('bStart').click())]); await ready(c, true); await tapStart(c);
     assert.deepEqual([await c.evaluate(() => skyChallenge.id), await look(c)], ['normal', JUNGLE], '始めるときに、密林の町へ移る'); assert.deepEqual(c.errors, []); await c.context().close();
 
-    console.log('場所が変わる試作：普段は読まない・形は同じ・逃げ切りはいつものヘリ・次の夜は輸送機で密林へ・2 回目は場面なし・とばしても同じ・イージー未クリアは場面なし・ハードは雲の城 ✓');
+    // ---- 超ベリーハード＝星空：始めるときに読み込み直して移る ----
+    const x = await open('&paraglider=0&climb=1&unlock=all&firstLevel=0'); await pick(x, 'extreme'); assert.equal(await x.evaluate(() => !!window.skyClimb), true, '難易度を選んだだけでは、読み込み直さない');
+    await Promise.all([x.waitForURL(/[?&]go=1/), x.evaluate(() => document.getElementById('bStart').click())]); await ready(x, false); await tapStart(x); await x.waitForFunction(() => window.skyWorldInfo);
+    assert.deepEqual(await x.evaluate(() => [skyChallenge.id, !!window.skyClimb, window.skyWorld?.id, skyDawn.nightName('extreme')]), ['extreme', false, 'stars', '星空'], '超ベリーハードは、星空の町');
+    assert.equal(flat(await shape(x)), flat(town), '形・当たり・はしご・フックは普段の町と同じ'); await play(x, 2); assert.deepEqual(x.errors, []); await x.context().close();
+
+    console.log('場所が変わる試作：普段は読まない・形は同じ・逃げ切りはいつものヘリ・次の夜は輸送機で密林へ・2 回目は場面なし・とばしても同じ・イージー未クリアは場面なし・ハードは雲の城・超ベリーハードは星空 ✓');
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

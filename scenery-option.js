@@ -9,20 +9,21 @@
   const STORE = 'gunrun-scenery-v1', LOOKS = [['auto', '難易度で変わる'], ['town', 'いつもの町'], ['sea', '港町'], ['ruins', '密林'], ['neon', 'ネオン']];
   const known = id => id !== 'auto' && LOOKS.some(l => l[0] === id), params = new URLSearchParams(location.search), asked = params.get('world');
   let saved = null; try { saved = localStorage.getItem(STORE); } catch {}
-  const stars = asked === 'stars'; // 12/26：星空の下見（star-world.js）。URL だけで、設定の一覧には出さない
-  // 12/25：難易度ごとに場所が変わる（town-climb.js・climb-route.js）。ハードから上は雲の城＝普段の町なので、景色を読まない
+  const stars = asked === 'stars'; // ?world=stars：難易度に関係なく星空（star-world.js）。設定の一覧には出さない
+  // 12/25：難易度ごとに場所が変わる（town-climb.js・climb-route.js）。ハードは雲の城＝普段の町なので、景色を読まない。超ベリーハードは星空（star-world.js、12/26）
   const asksClimb = ['climb', 'climbDemo'].some(k => params.has(k) && params.get(k) !== '0');
   const wantsClimb = !stars && !known(asked) && params.get('climb') !== '0' && (asksClimb || (!known(saved) && !navigator.webdriver));
   let level = ''; try { level = localStorage.getItem('gunrun-challenge-difficulty-v1') || ''; } catch {}
-  const castle = wantsClimb && ['hard', 'extreme', 'expert', 'master', 'ultra'].includes(level), climb = wantsClimb && !castle;
+  const castle = wantsClimb && ['hard', 'expert', 'master', 'ultra'].includes(level), night = wantsClimb && level === 'extreme', climb = wantsClimb && !castle && !night;
   const choice = wantsClimb ? 'auto' : stars || known(asked) ? asked : known(saved) ? saved : 'town';
-  const active = climb ? 'climb' : castle ? 'town' : choice;
+  const active = climb ? 'climb' : night ? 'stars' : castle ? 'town' : choice;
   window.skySceneryChoice = active;
   window.skyClimbCastle = castle;
+  window.skyClimbStars = night;
   if (active !== 'town') document.write('<script src="./town-worlds.js?v=20261226-stars-v1"><\/script>');
-  if (stars) document.write('<script src="./star-world.js?v=20261226-stars-v1"><\/script>');
+  if (stars || night) document.write('<script src="./star-world.js?v=20261226-stars-v2"><\/script>');
   if (climb) document.write('<script src="./town-climb.js?v=20261225-climb-v3"><\/script><script src="./climb-scene.js?v=20261225-climb-v4"><\/script>');
-  if (wantsClimb) document.write('<script src="./climb-route.js?v=20261225-climb-v4"><\/script>');
+  if (wantsClimb) document.write('<script src="./climb-route.js?v=20261226-stars-v2"><\/script>');
 
   const choose = id => {
     let kept = false; try { if (id === 'auto') localStorage.removeItem(STORE); else localStorage.setItem(STORE, id); kept = true; } catch {}
