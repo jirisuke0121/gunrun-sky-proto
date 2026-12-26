@@ -75,7 +75,7 @@
     I.Tt.growl?.(pan(z)); try { I.Tt.roar(pan(z), .55); } catch {} try { root.skyVoice?.attack?.(z); } catch {}
   }
   // カメラのすぐ前の犬は描かない（脚だけが画面をふさぐ）
-  function near(z, on = true) { const w = z.dogBody?.wrapper, e = I.Se?.matrixWorld?.elements; if (w && e) w.visible = !on || Math.hypot(e[12] - z.pos.x, e[13] - z.pos.y - .5, e[14] - z.pos.z) > LEAP.eye; }
+  function near(z, on = true) { const w = z.dogBody?.wrapper, e = I.Se?.matrixWorld?.elements; if (w && e) w.visible = !on || Math.hypot(e[12] - z.pos.x, e[13] - z.pos.y - .5, e[14] - z.pos.z) > (z.skyLeap?.phase === 'flung' ? 2 : LEAP.eye); }
   function release(stun = 0) { const z = cur?.z; if (z) { near(z, false); if (z.act === act) z.act = null; z.skyLeap = null; z.atkT = 0; z.atkCD = Math.max(z.atkCD || 0, .5); z.navT = 0; z.edge = -1; if (stun) z.stun = Math.max(z.stun || 0, stun); } cur = null; act = null; next = I.z.t + LEAP.gap; }
   function stepDog(dt) {
     const z = cur.z, c = I.c, L = z.skyLeap; if (z.dead || z.remove || z.act !== act || !L) { near(z, false); if (z.skyLeap) z.skyLeap = null; stats.shot++; cur = null; act = null; next = I.z.t + LEAP.gap * .5; return; }
@@ -199,7 +199,7 @@
     let best = { phi: 0, s: -99, tight: false, side: 0 }; const turns = [wrap(aim - y0), wrap(y0 + Math.PI - y0)]; for (let i = -24; i <= 24; i++) turns.push(F.angle * i / 24);
     for (const tight of [false, true]) for (const phi of turns) {
       const yaw = y0 + phi, across = Math.abs(Math.sin(aim - yaw)), toward = Math.cos(aim - yaw), side = tight ? 0 : cam.shoulder; let room = 9, sum = 0; for (const [A, D, w] of spots) { const v = Math.min(3.4, reach(A, D, yaw, side, tight)); sum += v * w; if (w >= 1) room = Math.min(room, v); }
-      const s = Math.max(across * 2, toward * 1.55) - (toward < -.4 ? 1 : 0) - Math.abs(phi) * .12 + sum * .15 - (room < 2.2 ? (2.2 - room) * 2 : 0) - (tight ? .7 : 0); if (s > best.s) best = { phi, s, room, tight, side: tight ? -cam.shoulder : 0 }; }
+      const s = Math.max(across * 2, toward * 1.55) - (toward < -.4 ? 1 : 0) - Math.abs(phi) * .12 + sum * .15 - (room < 2.2 ? (2.2 - room) * 2 : 0) - (tight ? .7 : 0) - (Math.abs(phi) > F.cut ? .6 : 0); if (s > best.s) best = { phi, s, room, tight, side: tight ? -cam.shoulder : 0 }; }
     // 蹴る脚：壁を向いた体から、少ない回りで脚が犬を向く側（90° より小さければ反対回りで大きく）
     const wallYaw = Math.atan2(P.u.x, P.u.z), turn = k => { let t = wrap(aim + k * Math.PI / 2 - wallYaw) * k; if (t < .9) t += Math.PI * 2; return t; }, a = turn(1), b = turn(-1), k = P.kind === 'floor' ? 1 : a <= b ? 1 : -1;
     film = { P, z, t: 0, hit: null, k, tight: best.tight, side: best.side, room: best.room, cut: !calm() && Math.abs(best.phi) > F.cut, wallYaw: P.kind === 'floor' ? aim : wallYaw, kickYaw: (P.kind === 'floor' ? aim : wallYaw) + (P.kind === 'floor' ? k * Math.PI / 2 : k * turn(k)), want: calm() ? 0 : best.phi, orbit: 0, w: 0, over: null, slow: !calm() && root.skyDodgeShow?.slowMode !== 'off' };
