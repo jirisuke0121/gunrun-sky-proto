@@ -91,7 +91,7 @@
     const lift = window.skyDogPounce?.height(z, dt) || 0; d.air = lift;
     d.back = z.skyPounce?.back || 0;   // 12/15 夜 2：見た目の犬は人へ等速で近づく（エンジンの位置より後ろ。包みの +Z＝犬の後ろ）
     d.wrapper.position.set(0, lift / (s.y || 1), d.back / (s.z || 1));
-    if (z.skyLeap?.spin) { const a = -z.skyLeap.spin, c = .5; d.wrapper.rotation.x = a; d.wrapper.position.y += (c - c * Math.cos(a)) / (s.y || 1); d.wrapper.position.z -= c * Math.sin(a) / (s.z || 1); d.spun = true; } else if (d.spun) { d.wrapper.rotation.x = 0; d.spun = false; }
+    if (z.skyLeap?.spin) { const a = z.skyLeap.spin, c = .5; d.wrapper.rotation.x = a; d.wrapper.position.y += (c - c * Math.cos(a)) / (s.y || 1); d.wrapper.position.z -= c * Math.sin(a) / (s.z || 1); d.spun = true; } else if (d.spun) { d.wrapper.rotation.x = 0; d.spun = false; }   // 胸を前から蹴られるので、鼻先が上がる向きへ回る
     d.t += dt;
     const t = d.t, act = z.act, climbing = !!(act && act.segments), air = !z.onGround && !act && !z.dead;
     const run = clamp((spd - 1.5) / 3.5, 0, 1), move = clamp(spd / 1.5, 0, 1);
@@ -146,8 +146,13 @@
         const c = Math.min(1, big.p * 2.2), sh = Math.sin(t * 46) * .02 * c; P.drop = .15 * c; P.bodyX = -.12 * c; P.neckX = .22 * c; P.headX = -.2 * c + sh; P.bodyZ = sh; P.fuR = P.fuL = .5 * c; P.flR = P.flL = -.85 * c; P.huR = P.huL = .45 * c; P.hlR = P.hlL = .75 * c; P.hpR = P.hpL = -.6 * c; P.jawX = -.25 - .3 * c; P.t1X = .25;
       } else if (big.phase === 'flung') {   // 蹴られた：首が先にのけぞり、体が折れ、脚は力なく振られる
         const a = big.age || 0, w = Math.max(0, 1 - a / .22), f = Math.min(1, a / .10), sw = Math.sin(a * 17) * Math.max(.25, 1 - a), sd = big.side || 1; P.neckX = mix(-.12, .75, f) * (.45 + .55 * w); P.headX = .55 * f * (.4 + .6 * w); P.neckY = .5 * sd * f; P.jawX = -.5; P.bodyX = -.28 * f; P.bodyZ = .22 * sd * f;
-        P.fuR = mix(1.15, .15, f) + .5 * sw; P.fuL = mix(1.0, -.1, f) - .45 * sw; P.flR = P.flL = -.8 * f; P.fpR = P.fpL = -.4 * f; P.huR = mix(-.65, .1, f) - .5 * sw; P.huL = mix(-.5, .3, f) + .45 * sw; P.hlR = P.hlL = .75 * f; P.hpR = P.hpL = -.3; P.t1X = .5 * sw; }
-      else { const s = big.p; P.bodyX = .30 * (1 - 1.8 * s); P.neckX = -.12 - .1 * s; P.headX = .05; P.jawX = -.35 - .35 * s; P.fuR = 1.15; P.fuL = 1.0; P.flR = P.flL = -.15; P.fpR = P.fpL = .1; P.huR = -1.05 + .4 * s; P.huL = -.9 + .4 * s; P.hlR = P.hlL = .2; P.hpR = P.hpL = -.3; P.t1X = -.5; }
+        P.fuR = mix(1.15, .15, f) + .5 * sw; P.fuL = mix(1.0, -.1, f) - .45 * sw; P.flR = P.flL = -.8 * f; P.fpR = P.fpL = -.4 * f; P.huR = mix(-.65, .1, f) - .5 * sw; P.huL = mix(-.5, .3, f) + .45 * sw; P.hlR = P.hlL = .75 * f; P.hpR = P.hpL = -.3; P.t1X = .5 * sw;
+        if (big.slam > 0) { const q = Math.max(0, 1 - big.slam / .22); P.fuR = mix(P.fuR, 1.5, q); P.fuL = mix(P.fuL, 1.2, q); P.huR = mix(P.huR, -1.0, q); P.huL = mix(P.huL, -.7, q); P.neckX = mix(P.neckX, -.5, q); P.bodyX -= .2 * q; }   // 壁に背中から当たって、脚が投げ出される
+        const l = big.roll || 0; if (l) { const D = { bodyX: 0, bodyZ: 1.45, drop: .33, fuR: .35, fuL: .2, huR: -.3, huL: -.15, flR: -.1, flL: -.1, hlR: 0, hlL: 0, hpR: 0, hpL: 0, fpR: 0, fpL: 0, neckX: -.25, neckY: 0, headX: 0, jawX: -.45, t1X: .25 }; for (const k in D) P[k] = mix(P[k] || 0, D[k], l); } }   // 横倒しで落ちる（倒れた形と同じ）
+      else {   // 宙：後ろ脚で蹴り出して伸びる → 前脚を前へ伸ばし、後ろ脚を腹の下へ引き付ける → 口を開けて噛みにいく
+        const s = big.p, g = (a, b) => { const t = Math.max(0, Math.min(1, (s - a) / (b - a))); return t * t * (3 - 2 * t); }, reach = g(.05, .45), tuck = g(.35, .85), bite = g(.6, 1), j = Math.sin(t * 23) * .05;
+        P.bodyX = mix(.34, -.20, g(0, 1)); P.neckX = mix(.10, -.26, bite) + j * .4; P.headX = mix(-.10, .16, bite); P.jawX = mix(-.20, -.80, bite); P.fuR = mix(-.10, 1.25, reach) + j; P.fuL = mix(.10, 1.05, reach) - j; P.flR = P.flL = mix(-1.0, -.12, reach); P.fpR = P.fpL = mix(-.4, .15, reach);
+        P.huR = mix(-1.25, .30, tuck); P.huL = mix(-1.05, .45, tuck); P.hlR = P.hlL = mix(.10, .85, tuck); P.hpR = P.hpL = mix(.1, -.55, tuck); P.t1X = -.45 + j * 2; }
     } else if (act) {
       // a leap between footholds: stretched out front and back
       const up = clamp((z.vel?.y || 0) / 6, -1, 1);
@@ -162,6 +167,7 @@
     if (z.h < 1 && !z.dead) { P.drop = .16; P.fuR = P.fuL = P.huR = P.huL = 0; P.flR = P.flL = -.8; P.hlR = P.hlL = .8; }
     // death: over onto its side, legs stiff, jaw slack
     if (z.dead) {
+      if (z.dogDown) d.deadL = 1;   // もう横倒しになっている（立ち直してから倒れない）
       d.deadL = Math.min(1, d.deadL + dt * 4);
       const l = d.deadL;
       for (const k of KEYS) P[k] = 0;

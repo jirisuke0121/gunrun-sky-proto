@@ -15,6 +15,37 @@ const LEAP_TRIAL = !!globalThis.SKY_VAULT?.poses;   // vault-switch.js
 const GAP_ON = !!globalThis.SKY_VAULT?.gap;           // 跳び移りの決め技（gap-trick.js）
 const LEAP_KICK = !!globalThis.SKY_BIG_LEAP?.on;      // 犬の大跳びへの返り討ち（big-leap.js、?bigLeap=1 のときだけ層を足す）
 const STRIKE_ON = !!globalThis.SKY_STRIKE?.on;        // 素手の一撃（strike.js、?strike=1）
+// 12/26 その 3 大跳びへの返り討ち（big-leap.js）：決めの姿勢を並べるのではなく、動き全体を細かいコマに焼く（前は 9 姿勢の間を
+// 頂点のまま混ぜていて、手足が縮んで硬く見えた）。キー → なめらかな曲線 → 24 コマ。体は犬の方を向き、膝を上げてから足を伸ばす。
+//   進み：0 踏み切り・.18〜.25 壁に足・.31 押し切る・.60 当たる・1 着地（big-leap.js の poseAt と合わせてある）
+// 値：[進み, 胴の前傾, 沈み, 胸のひねり, 右手 xyz, 左手 xyz, 右足 xyz, 左足 xyz]。右足で壁を踏み、右足で蹴る。
+const LK_AIR = [
+  [.42, .04, 0, .40, -.52, 2.46, .22, .84, 2.06, .02, -.19, .52, -.10, .20, .52, -.10],
+  [.50, -.02, 0, .24, -.50, 2.58, -.04, .82, 1.80, .30, -.16, .80, .26, .20, .36, -.42],
+  [.555, -.14, 0, .04, -.58, 2.52, -.26, .78, 1.64, .40, -.15, 1.04, .58, .20, .32, -.56],
+  [.60, -.32, .01, -.16, -.68, 2.36, -.46, .78, 1.58, .34, -.14, 1.30, 1.08, .20, .32, -.62],
+  [.66, -.34, .02, -.18, -.76, 2.22, -.46, .84, 1.60, .24, -.14, 1.26, 1.08, .20, .30, -.58],
+  [.76, -.10, .02, -.06, -.90, 1.86, -.20, .92, 1.76, .10, -.15, .74, .74, .19, .22, -.36],
+  [.90, .18, .04, .04, -.82, 1.56, .16, .82, 1.56, .18, -.18, .18, .30, .20, .20, -.22],
+  [1, .50, .42, 0, -.60, 1.14, .30, .60, 1.10, .34, -.20, .12, .28, .22, .12, -.20]];
+const LK_KEYS = {
+  wall: [[0, .24, .05, -.10, -.48, 1.34, -.46, .36, 1.80, .50, -.17, .56, .40, .18, .12, -.42], [.09, .16, 0, -.12, -.52, 1.42, -.44, .36, 2.04, .52, -.17, .86, .58, .18, .20, -.50], [.18, .02, .02, -.04, -.55, 1.56, -.32, .38, 2.14, .42, -.16, .68, .74, .18, .38, -.32],
+    [.25, .20, .16, .16, -.52, 1.52, -.14, .44, 1.78, .44, -.16, .66, .56, .19, .74, .16], [.31, -.10, 0, .44, -.60, 2.10, .20, .60, 2.28, .10, -.17, .30, .72, .20, .92, .38], ...LK_AIR],
+  box: [[0, .24, .05, -.10, -.48, 1.34, -.46, .36, 1.80, .50, -.17, .56, .40, .18, .12, -.42], [.12, .22, .04, -.10, -.52, 1.40, -.44, .36, 1.98, .50, -.16, .40, .34, .18, .24, -.44], [.20, .26, .14, 0, -.52, 1.42, -.36, .40, 1.80, .46, -.15, .12, .14, .19, .46, -.06],
+    [.26, .16, .06, .20, -.54, 1.70, -.10, .48, 2.00, .36, -.15, .12, .00, .20, .82, .32], [.31, .02, 0, .42, -.60, 2.10, .16, .60, 2.24, .12, -.16, .14, -.18, .20, .94, .40], ...LK_AIR],
+  floor: [[0, .30, .16, 0, -.44, 1.40, -.20, .42, 1.50, .30, -.20, .12, .26, .22, .12, -.24], [.14, .46, .40, 0, -.46, 1.10, -.36, .46, 1.10, -.10, -.20, .12, .20, .22, .12, -.22], [.24, .24, .16, .04, -.50, 1.60, .06, .50, 1.66, .20, -.18, .36, .14, .20, .12, -.22],
+    [.32, .02, 0, .10, -.56, 2.10, .22, .54, 2.12, .26, -.17, .78, .34, .19, .12, -.34], [.42, -.02, 0, .10, -.54, 2.06, .14, .54, 2.04, .24, -.16, .84, .32, .19, .30, -.36], ...LK_AIR.slice(1)],
+};
+const LK_AT = { wall: [0, .05, .09, .13, .165, .20, .235, .27, .31, .35, .39, .43, .465, .50, .53, .555, .58, .60, .66, .71, .76, .83, .90, 1], box: [0, .06, .12, .17, .21, .25, .28, .31, .35, .39], floor: [0, .07, .14, .20, .25, .30, .36, .42, .47] };
+function LK_NAMES() { return Object.entries(LK_AT).flatMap(([k, at]) => at.map((_, i) => 'lk_' + k + i)); }
+// キーの間は、行き過ぎない 3 次の曲線（単調）でつなぐ
+function lkAt(keys, p) {
+  let i = 0; while (i < keys.length - 2 && p > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], h = b[0] - a[0], t = Math.max(0, Math.min(1, (p - a[0]) / h)), t2 = t * t, t3 = t2 * t;
+  const slope = (j, c) => { if (j <= 0 || j >= keys.length - 1) return 0; const l = (keys[j][c] - keys[j - 1][c]) / (keys[j][0] - keys[j - 1][0]), q = (keys[j + 1][c] - keys[j][c]) / (keys[j + 1][0] - keys[j][0]); return l * q <= 0 ? 0 : 2 * l * q / (l + q); };
+  return a.map((v, c) => c ? v * (2 * t3 - 3 * t2 + 1) + slope(i, c) * h * (t3 - 2 * t2 + t) + b[c] * (3 * t2 - 2 * t3) + slope(i + 1, c) * h * (t3 - t2) : p);
+}
+function lkSpec(name) { const m = /^lk_([a-z]+)(\d+)$/.exec(name); if (!m) return null; const v = lkAt(LK_KEYS[m[1]], LK_AT[m[1]][+m[2]]), at = i => [v[i], v[i + 1], v[i + 2]]; return { lean: v[1], drop: v[2], twist: v[3], hand: q => at(q < 0 ? 4 : 7), foot: q => at(q < 0 ? 10 : 13), elbow: q => [q, -.45, q < 0 ? -.2 : -.1] }; }
+const lkClip = (kind, from) => { const own = LK_AT[kind].map((t, i) => [t, 'lk_' + kind + i]); return kind === 'wall' ? own : [...own, ...LK_AT.wall.map((t, i) => [t, 'lk_wall' + i]).filter(q => q[0] > from)]; };
 // 足す順（この順で層に積む）。STEP 3 で各技の再生に使う。
 export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeLayout', 'dodgeReach', 'dodgeHandstand',
   'dodgeKick', 'dodgeSplit', 'dodgeDive', 'dodgeLand3',
@@ -26,7 +57,7 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   ...(GAP_ON ? ['leapStride', 'leapStep', 'leapKnees', 'leapPrecision', 'leapStick', 'leapSpot'] : []),
   // 12/25 素手の一撃（strike.js、試作）：構え・回し蹴りの伸び・振り抜き。
   ...(STRIKE_ON ? ['strikeWind', 'strikeRound', 'strikePass'] : []),
-  ...(LEAP_KICK ? ['lkJump', 'lkPlant', 'lkPush', 'lkStep', 'lkTurn', 'lkChamber', 'lkKick', 'lkRecoil', 'lkFall'] : [])]);
+  ...(LEAP_KICK ? LK_NAMES() : [])]);
 
 // 技ごとの姿勢の並び（[進み 0..1, 姿勢]）。既存の丸まり（parkourRoll_tuck）と着地の沈み（parkourLand_compress）も使い回す。
 // 進みは zombie-vault.js の vaultPose の回転と合わせてある（宙返りの逆さの所で逆さの姿勢になる）。
@@ -74,9 +105,7 @@ export const DODGE_MOVES = Object.freeze({
   // 12/25 素手の一撃：走りながらの回し蹴り。進みは strike.js の pose と合わせてある（構え 0〜0.16・当たる 0.32・振り抜き 0.62〜・走りへ 1）。
   // 12/26 大跳びの犬を、壁・箱・床から跳んで横蹴り（big-leap.js の poseAt と合わせてある：0 踏み切り・.20 足が着く・.30 離れる・.60 当たる・.70 引く・1 着地）。
   ...(LEAP_KICK ? {
-    leapKick: [[0, 'lkJump'], [.15, 'lkPlant'], [.22, 'lkPlant'], [.30, 'lkPush'], [.41, 'lkTurn'], [.51, 'lkChamber'], [.59, 'lkKick'], [.66, 'lkKick'], [.76, 'lkRecoil'], [.90, 'lkFall'], [1, 'parkourLand_compress']],
-    leapKickBox: [[0, 'lkJump'], [.17, 'lkStep'], [.24, 'lkStep'], [.31, 'lkPush'], [.41, 'lkTurn'], [.51, 'lkChamber'], [.59, 'lkKick'], [.66, 'lkKick'], [.76, 'lkRecoil'], [.90, 'lkFall'], [1, 'parkourLand_compress']],
-    leapKickFloor: [[0, 'parkourLand_compress'], [.18, 'parkourLand_compress'], [.32, 'lkJump'], [.48, 'lkChamber'], [.59, 'lkKick'], [.66, 'lkKick'], [.76, 'lkRecoil'], [.90, 'lkFall'], [1, 'parkourLand_compress']] } : {}),
+    leapKick: lkClip('wall'), leapKickBox: lkClip('box', .39), leapKickFloor: lkClip('floor', .47) } : {}),
   ...(STRIKE_ON ? { strike: [[0, 'strikeWind'], [.16, 'strikeWind'], [.30, 'strikeRound'], [.60, 'strikeRound'], [.80, 'strikePass'], [1, 'dodgeRise']] } : {}),
 });
 
@@ -134,29 +163,16 @@ const SPEC = {
   strikeRound: { lean: -.12, drop: .02, hand: L([-.34, 1.36, .30], [.16, 1.98, .46]), foot: L([-1.22, 1.62, .16], [.14, .4, -.34]), elbow: L([-.7, -.8, -.3], [.5, -1, -.1]) },
   // 振り抜き：膝がたたまれて、足が前へ下りる。
   strikePass: { lean: .2, drop: .1, hand: L([-.36, 1.55, .44], [.34, 1.6, .30]), foot: L([-.62, .72, .46], [.18, .2, -.14]), elbow: L([-1, -.3, .1], [1, -.2, -.2]) },
-  // 大跳びへの返り討ち（12/26 その 2、big-leap.js）。壁を前（+Z）にして踏み切り → 壁に足 → 押して離れる → 宙で振り返る → 膝を引く → 横へ蹴る → 引く → 落ちる
-  lkJump: { lean: .16, drop: 0, hand: L([-.46, 1.36, -.42], [.38, 2.02, .52]), foot: L([-.17, .74, .46], [.17, .14, -.40]), elbow: L([-1, -.3, .1], [1, -.3, -.1]) },
-  lkPlant: { lean: .06, drop: .06, hand: L([-.55, 1.5, -.42], [.36, 2.2, .46]), foot: L([-.16, .72, .66], [.18, .16, -.34]), elbow: L([-1, -.3, .1], [1, -.3, -.1]) },
-  lkPush: { lean: -.16, drop: 0, hand: L([-.62, 2.2, .18], [.60, 2.36, .10]), foot: L([-.16, .38, .80], [.19, .76, .36]), elbow: L([-1, .1, -.3], [1, .1, -.3]) },
-  // 箱の上：右足で踏み、左膝を上げる
-  lkStep: { lean: .2, drop: .1, hand: L([-.5, 1.5, -.45], [.4, 1.98, .5]), foot: L([-.15, .12, .08], [.19, .62, .22]), elbow: L([-1, -.3, .1], [1, -.3, -.1]) },
-  // 振り返り：両腕を大きく開き、両膝を軽くたたむ
-  lkTurn: { lean: .04, drop: 0, hand: L([-1.0, 1.84, .10], [.98, 1.98, -.06]), foot: L([-.24, .56, .06], [.19, .32, -.22]), elbow: L([-.3, -1, -.3], [.3, -1, -.3]) },
-  // 溜め：右膝を横の上へ引き付ける。左脚はたたんで後ろ
-  lkChamber: { lean: .02, drop: .02, hand: L([-.52, 1.72, .30], [.50, 1.86, .30]), foot: L([-.50, 1.06, .04], [.19, .40, -.26]), elbow: L([-1, -.5, .1], [1, -.5, .1]) },
-  // 蹴り：右脚を真横へまっすぐ。左脚はたたんだまま、右腕は脚に沿わせ、左腕は後ろへ開く
-  lkKick: { lean: -.02, drop: .02, hand: L([-.66, 1.52, .16], [.86, 1.96, -.16]), foot: L([-1.18, 1.20, .02], [.20, .40, -.30]), elbow: L([-.6, -.9, .2], [.4, -1, -.1]) },
-  lkRecoil: { lean: .08, drop: .02, hand: L([-.70, 1.60, .28], [.80, 1.82, .02]), foot: L([-.58, .74, .12], [.19, .30, -.20]), elbow: L([-.8, -.7, .1], [.6, -.9, 0]) },
-  lkFall: { lean: .14, drop: .02, hand: L([-.80, 1.70, .20], [.80, 1.74, .16]), foot: L([-.22, .18, .24], [.20, .22, -.12]), elbow: L([-.5, -1, -.1], [.5, -1, -.1]) },
   // 三点着地：腰を落とし、右膝を後ろで地面近くに、左足は前で踏む。右手は地面、左腕は後ろへ。
   dodgeLand3: { lean: .7, drop: .72, hand: L([-.36, .2, .5], [.58, .9, -.5]), foot: L([-.22, .12, -.5], [.26, .12, .36]), elbow: L([-1, .4, -.2], [1, 0, .4]) },
 };
 
 export function dodgePose(name) {
-  const s = SPEC[name];
+  const s = SPEC[name] || lkSpec(name);
   if (!s) throw new Error('unknown dodge pose ' + name);
-  const { lean, drop } = s;
-  const torso = p => {
+  const { lean, drop, twist = 0 } = s;
+  const torso = p0 => {
+    let p = p0; if (twist) { const a = twist * smooth(1.08, 1.75, p[1]), c = Math.cos(a), q = Math.sin(a), x = p[0], z = p[2] + .045; p = [x * c + z * q, p[1], -x * q + z * c - .045]; }   // 胸のひねり（腰は残る）
     const weight = smooth(1.05, 1.7, p[1]);
     const y = p[1] - 1.26, z = p[2] + .045;
     return [p[0], mix(p[1], 1.26 + y * Math.cos(lean) - z * Math.sin(lean), weight) - drop,

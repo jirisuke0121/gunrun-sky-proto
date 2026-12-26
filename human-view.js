@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261226-big-leap4';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261226-big-leap4';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261226-big-leap5';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261226-big-leap5';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261225-smooth-v5';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261226-big-leap4';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261226-big-leap5';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -486,7 +486,7 @@ function updateMotion(dt, speed) {
   // The clip is already interpolated. Filtering a planted foot again delays
   // it behind the player's travel and makes the sole slide across the floor.
   const plantedRun = dashStrength > .001 && runWeight > .99 && !(leapOut > .02);
-  const smooth = ledgeAction || rolling || snap || plantedRun ? 1 : 1 - Math.exp(-dt * (bitePose ? 40 : leap ? 30 : leapOut > .02 ? 18 - 9 * leapOut : 18));
+  const smooth = ledgeAction || rolling || snap || plantedRun ? 1 : 1 - Math.exp(-dt * (bitePose ? 40 : leap ? leap.quick ?? 30 : leapOut > .02 ? 18 - 9 * leapOut : 18));
   for (const mesh of morphMeshes) {
     const weights = mesh.morphTargetInfluences, names = mesh.morphTargetDictionary;
     // Morph names are fixed for a loaded geometry. Avoid rebuilding hundreds

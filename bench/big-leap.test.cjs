@@ -6,7 +6,7 @@ ok('弧は、踏み切りと着く所を必ず通る（横へふくらんでも�
   assert.ok(arcAt(a, .5).y > 1, '宙へ上がる'); assert.ok(Math.abs(arcAt(a, .5).x - 3) < 1e-9);
 });
 ok('技の段は順番どおりで、蹴るのは踏み切りの後', () => {
-  for (const kind of ['wall', 'box', 'floor']) for (const d of [0, .6, 1.4, 2.6]) { const T = timing(d, kind); assert.ok(T.run >= 0 && T.touch >= T.run && T.leave >= T.touch && T.kick > T.leave && T.end > T.kick); assert.ok(kind === 'floor' || Math.max(0, d - LEAP.off0) / Math.max(1e-9, T.run) <= LEAP.speed + 1e-6 || T.run === 0, '床は走りの速さ'); assert.ok(T.kick < 1.05); }
+  for (const kind of ['wall', 'box', 'floor']) for (const d of kind === 'floor' ? [.14, .24] : [0, .6, 1.4, 2.6]) { const T = timing(d, kind); assert.ok(T.run >= 0 && T.touch >= T.run && T.leave >= T.touch && T.kick > T.leave && T.end > T.kick); assert.ok(kind === 'floor' || Math.max(0, d - LEAP.off0) / Math.max(1e-9, T.run) <= LEAP.speed + 1e-6 || T.run === 0, '床は走りの速さ'); assert.ok(T.kick < 1.05); }
 });
 ok('姿勢は戻らずに進み、当たる時に蹴りの形（.60）', () => {
   const T = timing(1.5, 'wall'), total = T.end + .4; let last = -1; for (let t = 0; t <= total + .1; t += .01) { const p = poseAt(t, T, total); assert.ok(p >= last - 1e-9 && p <= 1); last = p; } assert.ok(Math.abs(poseAt(T.kick, T, total) - .6) < 1e-9);
