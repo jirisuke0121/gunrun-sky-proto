@@ -42,7 +42,7 @@ html:not(.sky-learn-booting) #skyBoot[data-kind=learn]{display:none}
   const style = document.createElement('style'); style.id = 'skyBootStyle'; style.textContent = css; document.head.append(style);
   const read = () => { try { const v = JSON.parse(sessionStorage.getItem(NEXT) || 'null'); sessionStorage.removeItem(NEXT); return v && Date.now() - v.at < 30000 ? v : null; } catch { return null; } };
   const next = go || learn ? read() : null;
-  const picture = map => map === 'temple' ? './assets/lobby/post/temple.webp?v=20261224-farlands' : './assets/lobby/old-town-chase.webp?v=20261224';
+  const picture = map => map === 'temple' ? './assets/lobby/post/temple.webp?v=20261226-gim' : './assets/lobby/old-town-chase.webp?v=20261224';
   let el = null, value = .02;
   // words: { kicker, title, line, map }。title が無ければゲームの題
   function build(id, words = {}) {

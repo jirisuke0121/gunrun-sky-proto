@@ -11,7 +11,7 @@ const shots = arg('shots', '');
     await context.addInitScript(o => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v); } }, store);
     const p = await context.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.setDefaultTimeout(120000);
     p.shot = name => shots ? p.screenshot({ path: `${shots}/${name}.png` }) : null;
-    await p.goto(server.url + url + (url.includes('?') ? '&' : '?') + 'clearScene=0&lang=' + lang); return p;
+    await p.goto(server.url + url + (url.includes('?') ? '&' : '?') + 'clearScene=0&climb=0&lang=' + lang); return p;   // climb=0：場所が変わる場面（輸送機）は town-climb の検査で見る。ここは最初の 3 回の流れだけ
   };
   const end = async (p, t, reason) => {
     await p.evaluate(([t, reason]) => { __game.GAME.t = t; __game.endGame(reason); __game.debug.renderer.render = () => {}; for (let i = 0; i < 1500 && __game.mode !== 'over'; i++) __game.frameOnce(1 / 60); }, [t, reason]);
