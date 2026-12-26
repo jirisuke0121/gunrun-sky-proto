@@ -104,7 +104,14 @@
   const FLING = !TV.has('nogim') && !TV.has('nofling');
   const TAKI = FLING ? { e0: 64, e1: 76, n0: 54.9, n1: 57.0, h0: 4.0, h1: 6.9, up: 7.2 } : { e0: 58, e1: 76, n0: 54.9, n1: 57.0, h0: 0.15, h1: 6.9 };
   const YAMA = { e: 84.2, n: 44.4, h: 8.4, w: 3.6, half: 2.45, dE: 0, dN: 1, foot: [2.25, 2.25] };
-  const TAKITORII = { e: 55.6, n: 56, h: 6.5, w: 3.0, half: 2.15, dE: -1, dN: 0, foot: [0, 0] };
+  // 12/27（本人「より長く技がカッコよく繋がる感じに」。?tv=nolong で前）：講堂の屋根から西の端まで延ばす。
+  //   講堂の屋根 → 棟の越屋根を飛び込んで越える → 瓦の滑り板 KAWARA → 幡竿 HATA で大車輪（bar.giant：棒を 1 回転してから放つ。parkour-swing.js）→ 西僧房（二）の屋根 → 滑り板 SOBO → 院の門・小堂 → ② 渡り廊下。
+  const LONG = FLING && !TV.has('nolong'), GY = (typeof window !== 'undefined' && window.__GY) || {};
+  const TAKITORII = { e: 55.6, n: 56, h: 6.5, w: 3.0, half: 2.15, dE: -1, dN: 0, foot: [0, 0], ...(LONG ? { dE: -0.9864, dN: -0.1644, bar: { fly: 'cork' }, ...GY.takitorii } : {}) };
+  const KAWARA = { e: 30.2, n: 52.5, h: 8.86, len: 6.1, grade: 0.41, w: 2.0, up: 6.5, dE: -1, dN: 0, look: 'surf', ...GY.kawara };
+  const HATA = { e: 16, n: 53, h: 8.0, w: 3.0, half: 1.9, dE: -0.9962, dN: 0.0872, foot: [0, 0], bar: { giant: { top: 4.2, out: 12, up: 9.05 } }, ...GY.hata };
+  const SOBO = { e: -2.4, n: 55.0, h: 5.98, len: 3.9, grade: 0.4, w: 2.0, up: 7.0, dE: -0.9272, dN: -0.3746, look: 'low', to: 'land', ...GY.sobo };
+  const KOSHI = { e0: 33.2, e1: 34.4, n0: 51.5, n1: 53.5, h: 9.6, ...GY.koshi };
   const ITA = { e: 71.3, n: 37.7, h: 10.6, len: 6, grade: 0.36, w: 2.3, up: 2.6, dE: 0.4229, dN: 0.9062 };
   const ITATORII = { e: 75.87, n: 47.48, h: 8.0, w: 3.4, half: 2.6, dE: ITA.dE, dN: ITA.dN, foot: [3.1, 2.25] };   // foot＝左右の柱の足元（左は裏山の石段の西の端、右は一段目）
   const ROUKA = { e: -14.6, h: 5.8, w: 2.6, half: 1.8, bars: [36.4, 30.2], up: 0.6, posts: [38.2, 36.4, 35.2, 30.2] };   // 2 本めは up だけ高い（同じ高さだと 8 回中 3 回は飛び越える）。 柱は遣水（N 31.3〜34.3）と池の門の屋根（N 29.4 まで）を避けて置く
@@ -709,21 +716,23 @@
     //   灯籠渡りの 2 本めの灯籠は外した：同じ所に坂の中ほど（3.1 m）が来るので、灯籠 → 坂 → 外周の塀、と渡れる。
     if (GIM && !TV.has('notaki')) footprint.push({ step: 14, what: '滑滝', ...TAKI, flow: [55.15, 56.75], spring: 81.74, out: 55.4, fall: FLING });
     if (GIM && !TV.has('notaki')) { const K = TAKI, slide = { axis: 'x', grade: (K.h1 - K.h0) / (K.e1 - K.e0), dx: -1, dz: 0 };
-      if (FLING) slide.lip = { at: [K.e0 - 36, 32 - (K.n0 + K.n1) / 2], up: K.up };
+      if (FLING) slide.lip = { at: [K.e0 - 36, 32 - (K.n0 + K.n1) / 2], up: K.up }; if (LONG) slide.look = 'carve';
       stairs('namedaki', 'E', K.e1, K.e0, K.n0, K.n1, K.h1, K.h0, DEEP, 'stone', { part: '滑滝', slide }, 0.15);
     }
     // 鳥居の棒（貫のすぐ下）と、柱の当たり。u＝棒に沿う向き。
-    const toriiBar = (id, part, Y) => { const uE = -Y.dN, uN = Y.dE; bars.push({ id, e: Y.e, n: Y.n, h: Y.h, dE: Y.dE, dN: Y.dN, width: Y.w });
+    const toriiBar = (id, part, Y) => { const uE = -Y.dN, uN = Y.dE; bars.push({ id, e: Y.e, n: Y.n, h: Y.h, dE: Y.dE, dN: Y.dN, width: Y.w, ...Y.bar });
       for (const [k, d, i] of [['w', 1, 0], ['e', -1, 1]]) { const e = Y.e + d * uE * Y.half, n = Y.n + d * uN * Y.half; box(id.split('-')[0] + '-post-' + k, e - 0.2, e + 0.2, n - 0.2, n + 0.2, Y.foot[i], Y.h + 1.85, 'wood', 'mono', { part: part + 'の柱' }); } };
     // ① 山の鳥居：裏山の一段目に立つ鳥居の貫。東僧房（北）の屋根 → 裏山の三段目・奥の院。直線 7 m に、歩くと 38 m の回り道だった。
     if (GIM && !TV.has('noyama')) toriiBar('yama-torii', '山の鳥居', YAMA);
     if (FLING && !TV.has('notaki')) toriiBar('taki-torii', '滝見の鳥居', TAKITORII);
     // ④ 滑り板：五重塔の三層の北東の角から、鳥居へまっすぐ下る磨いた板（長さ 6 m・先は宙に浮く）。斜めの面は持てないので、当たりは小さい段を 3 列に敷く。
-    if (FLING && !TV.has('noslide4')) { const L = ITA, m = Math.ceil(L.len / 0.3), q = L.w / 6 * 1.15;
-      const slide = { axis: 'd', grade: L.grade, dx: L.dE, dz: -L.dN, lip: { at: [L.e + L.dE * L.len - 36, 32 - (L.n + L.dN * L.len)], up: L.up } };
+    const plank = (id, part, L, skip) => { const m = Math.ceil(L.len / 0.3), q = L.w / 6 * 1.15, slide = { axis: 'd', grade: L.grade, dx: L.dE, dz: -L.dN, lip: { at: [L.e + L.dE * L.len - 36, 32 - (L.n + L.dN * L.len)], up: L.up, to: L.to }, look: L.look };
       for (let i = 0; i < m; i++) for (let j = -1; j <= 1; j++) { const p = L.len * (i + 0.5) / m, o = j * L.w / 3, e = L.e + L.dE * p - L.dN * o, n = L.n + L.dN * p + L.dE * o, top = L.h - L.grade * (p - 0.2);
-        if (n + q <= 38.02 && e < 72) continue;   // 三層の縁の上には敷かない
-        box(`ita-${i + 1}-${j + 2}`, e - q, e + q, e - q < 72 ? Math.max(n - q, 38) : n - q, n + q, top - 0.3, top, 'wood', 'beam', { part: '滑り板', slide }); }
+        if (skip && n + q <= 38.02 && e < 72) continue;   // 三層の縁の上には敷かない
+        box(`${id}-${i + 1}-${j + 2}`, e - q, e + q, skip && e - q < 72 ? Math.max(n - q, 38) : n - q, n + q, top - 0.3, top, 'wood', 'beam', { part, slide }); } };
+    if (LONG) { const K = KOSHI; box('koshiyane', K.e0, K.e1, K.n0, K.n1, 8.4, K.h, 'wood', 'slab', { part: '講堂の越屋根' });
+      plank('kawara', '講堂の滑り板', KAWARA); plank('sobo', '僧房の滑り板', SOBO); toriiBar('hata-sao', '幡竿', HATA); }
+    if (FLING && !TV.has('noslide4')) { plank('ita', '滑り板', ITA, true);
       toriiBar('ita-torii', '滑り板の鳥居', ITATORII); }
     // ② 朽ちた渡り廊下：屋根が落ちて柱と梁だけ残った廊下の梁 2 本。西僧房（一）の下屋 → 池の門の屋根を越えて → 経蔵の小堂。
     if (GIM && !TV.has('norouka')) { const L = ROUKA; L.bars.forEach((n, i) => bars.push({ id: 'rouka-' + (i + 1), e: L.e, n, h: L.h + L.up * i, dE: 0, dN: -1, width: L.w }));
@@ -807,7 +816,7 @@
     // 鉄棒（鳥居の貫・撞木）。parkour-swing.js が skySwingCourse.bars を読む。
     // wall: 渓谷の壁蹴りの登録先（wall-jump-spots.js が読む）。このマップには無いので、届かない所を指す。
     root.skySwingCourse = { id: 'temple', oldTown: true, name: 'Temple bars', wall: { at: [999, -99, 999], normal: [1, 0] },
-      bars: MAP.bars.map(b => ({ id: b.id, at: at(b.e, b.n, b.h), direction: [b.dE, -b.dN], width: b.width })), supports: [], signs: [], arrows: [] };
+      bars: MAP.bars.map(b => ({ id: b.id, at: at(b.e, b.n, b.h), direction: [b.dE, -b.dN], width: b.width, giant: b.giant, fly: b.fly })), supports: [], signs: [], arrows: [] };
     root.SKY_JUMP_PADS_TEMPLE = MAP.pads.map(p => ({ at: at(...p.at), land: at(...p.land), name: p.name }));
     // 壁走り：旧市街の登録（wall-jump-spots.js）は座標が旧市街専用なので、このマップの許可（wallrun の印の面だけ）に差し替える。
     const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }; // 設計の向き → エンジンの法線（北 = −z）

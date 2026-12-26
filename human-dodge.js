@@ -14,6 +14,7 @@ const lerp = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2
 const LEAP_TRIAL = !!globalThis.SKY_VAULT?.poses;   // vault-switch.js
 const GAP_ON = !!globalThis.SKY_VAULT?.gap;           // 跳び移りの決め技（gap-trick.js）
 const LEAP_KICK = !!globalThis.SKY_BIG_LEAP?.on;      // 犬の大跳びへの返り討ち（big-leap.js、?bigLeap=1 のときだけ層を足す）
+const FLING_ON = !!globalThis.SKY_FLING?.on;           // 滑って飛ぶ通し（fling-show.js、寺だけ）
 const STRIKE_ON = !!globalThis.SKY_STRIKE?.on;        // 素手の一撃（strike.js、?strike=1）
 // 12/26 その 3 大跳びへの返り討ち（big-leap.js）：決めの姿勢を並べるのではなく、動き全体を細かいコマに焼く（前は 9 姿勢の間を
 // 頂点のまま混ぜていて、手足が縮んで硬く見えた）。キー → なめらかな曲線 → 24 コマ。体は犬の方を向き、膝を上げてから足を伸ばす。
@@ -57,6 +58,8 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   ...(GAP_ON ? ['leapStride', 'leapStep', 'leapKnees', 'leapPrecision', 'leapStick', 'leapSpot'] : []),
   // 12/25 素手の一撃（strike.js、試作）：構え・回し蹴りの伸び・振り抜き。
   ...(STRIKE_ON ? ['strikeWind', 'strikeRound', 'strikePass'] : []),
+  // 12/27 滑って飛ぶ通し（fling-show.js）：滑り 3 種と、棒へ手を伸ばす形。寺だけ。
+  ...(FLING_ON ? ['slideLow', 'slideCarve', 'slideSurf', 'flingReach'] : []),
   ...(LEAP_KICK ? LK_NAMES() : [])]);
 
 // 技ごとの姿勢の並び（[進み 0..1, 姿勢]）。既存の丸まり（parkourRoll_tuck）と着地の沈み（parkourLand_compress）も使い回す。
@@ -106,6 +109,16 @@ export const DODGE_MOVES = Object.freeze({
   // 12/26 大跳びの犬を、壁・箱・床から跳んで横蹴り（big-leap.js の poseAt と合わせてある：0 踏み切り・.20 足が着く・.30 離れる・.60 当たる・.70 引く・1 着地）。
   ...(LEAP_KICK ? {
     leapKick: lkClip('wall'), leapKickBox: lkClip('box', .39), leapKickFloor: lkClip('floor', .47) } : {}),
+  // 12/27 滑って飛ぶ通し。進みは fling-show.js と合わせてある（滑り：入る 0〜.4・滑る .4〜.6・沈む .6〜1／飛ぶ：0 で滝口・1 で棒か床）。
+  ...(FLING_ON ? {
+    flingLow: [[0, 'dodgeDive'], [.12, 'dodgeReach'], [.4, 'slideLow'], [.6, 'slideLow'], [1, 'dodgeCrouch']],
+    flingCarve: [[0, 'dodgeCrouch'], [.4, 'slideCarve'], [.6, 'slideCarve'], [1, 'dodgeCrouch']],
+    flingSurf: [[0, 'dodgeCrouch'], [.4, 'slideSurf'], [.6, 'slideSurf'], [1, 'dodgeCrouch']],
+    flingFly: [[0, 'dodgeCrouch'], [.13, 'dodgeKickOff'], [.42, 'dodgeLayout'], [.78, 'flingReach'], [1, 'flingReach']],
+    flingDrop: [[0, 'dodgeCrouch'], [.13, 'dodgeKickOff'], [.38, 'dodgeLayout'], [.62, 'dodgeLayout'], [.84, 'leapSpot'], [1, 'leapSpot']],
+    flingCork: [[0, 'dodgeLayout'], [.16, 'dodgeLayout'], [.32, 'dodgeDive'], [.66, 'dodgeDive'], [.86, 'leapSpot'], [1, 'leapSpot']],
+    flingGiant: [[0, 'dodgeLayout'], [.10, 'dodgeLayout'], [.24, 'parkourRoll_tuck'], [.70, 'parkourRoll_tuck'], [.86, 'leapSpot'], [1, 'leapSpot']],
+  } : {}),
   ...(STRIKE_ON ? { strike: [[0, 'strikeWind'], [.16, 'strikeWind'], [.30, 'strikeRound'], [.60, 'strikeRound'], [.80, 'strikePass'], [1, 'dodgeRise']] } : {}),
 });
 
@@ -163,6 +176,15 @@ const SPEC = {
   strikeRound: { lean: -.12, drop: .02, hand: L([-.34, 1.36, .30], [.16, 1.98, .46]), foot: L([-1.22, 1.62, .16], [.14, .4, -.34]), elbow: L([-.7, -.8, -.3], [.5, -1, -.1]) },
   // 振り抜き：膝がたたまれて、足が前へ下りる。
   strikePass: { lean: .2, drop: .1, hand: L([-.36, 1.55, .44], [.34, 1.6, .30]), foot: L([-.62, .72, .46], [.18, .2, -.14]), elbow: L([-1, -.3, .1], [1, -.2, -.2]) },
+  // 12/27 滑って飛ぶ通し（fling-show.js）
+  // 低く滑る：背中を倒し、右足を前へ伸ばして左膝を立てる。右手は後ろの面をなで、左腕は前へ。
+  slideLow: { lean: -.72, drop: .82, hand: L([-.72, .3, -.62], [.62, 1.25, .42]), foot: L([-.16, .2, 1.06], [.24, .14, .34]), elbow: L([-1, .4, -.2], [1, -.2, .1]) },
+  // 半身で滑る：足を大きく開いて深く沈み、右手を水につける。左腕は上へ伸ばす。体は fling-show.js が横へ向ける。
+  slideCarve: { lean: .3, drop: .56, hand: L([-1.02, .32, .22], [.86, 1.98, .08]), foot: L([-.56, .12, .12], [.62, .12, .02]), elbow: L([-.6, .8, .1], [.5, .8, -.2]) },
+  // 立ったまま滑る：横向きで膝をゆるめ、両腕を広げて釣り合いを取る。
+  slideSurf: { lean: .16, drop: .26, hand: L([-1.02, 1.72, .22], [.98, 1.9, -.12]), foot: L([-.5, .12, .08], [.52, .12, -.02]), elbow: L([-.2, -1, -.1], [.2, -1, -.2]) },
+  // 棒へ手を伸ばす：両腕を前の上へ、脚は後ろへ流す。
+  flingReach: { lean: .18, drop: 0, hand: L([-.24, 2.6, .52], [.24, 2.6, .52]), foot: L([-.14, .34, -.62], [.16, .62, -.82]), elbow: L([-1, 0, -.2], [1, 0, -.2]) },
   // 三点着地：腰を落とし、右膝を後ろで地面近くに、左足は前で踏む。右手は地面、左腕は後ろへ。
   dodgeLand3: { lean: .7, drop: .72, hand: L([-.36, .2, .5], [.58, .9, -.5]), foot: L([-.22, .12, -.5], [.26, .12, .36]), elbow: L([-1, .4, -.2], [1, 0, .4]) },
 };

@@ -1,0 +1,53 @@
+// 滑って飛ぶ通しの見せ方（2026-12-27、docs/TEMPLE_GIMMICKS_2026-12-26.md の 6 章。本人「より長く技がカッコよく繋がる感じに…モーション含めて見直しして」）。
+//   寺だけ。人の位置・速さ・当たりは変えない（絵とカメラだけ）。?flingShow=0 で前。
+//   滑り 3 種（低く飛び込む・半身で片手を水に・立ったまま）→ 滝口で沈んで反る大跳び → 棒 → ひねり／大車輪からの 2 回宙返り → 前転で受けて走る。
+//   姿勢の層は human-dodge.js（SKY_FLING.on のときだけ足す）、体の回転はここの pose、カメラは camera。
+(root => {
+  const q = new URLSearchParams(root.location?.search || ''), on = q.get('flingShow') !== '0' && !/nogim|nofling/.test(q.get('tv') || '');
+  root.SKY_FLING = Object.freeze({ on });
+  if (!on) return;
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, TURN = Math.PI * 2;
+  const calm = root.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? .25 : 1;
+  const SHOW = { enter: .26, coil: .17, look: { low: { clip: 'flingLow', turn: 0, pitch: 1 }, carve: { clip: 'flingCarve', turn: 1.15, pitch: 0 }, surf: { clip: 'flingSurf', turn: .95, pitch: 0 } } };
+  let s = null, last = null, side = 1;
+  const cam = { distance: 0, y: 0, x: 0, z: 0, dv: 0 };
+  // いまの勢いのまま飛ぶと、何秒後に体が何かに触れるか（宙返りをその前に終える）
+  function contact(I, max = 1.6) {
+    const { c, U } = I; for (let t = .1; t < max; t += 1 / 60) if (!I.oe(c.pos.x + c.vel.x * t, c.pos.y + .03 + c.vel.y * t - .5 * U.gravity * t * t, c.pos.z + c.vel.z * t, c.r, 1.6)) return t; return max;
+  }
+  function step(dt) {
+    const I = root.__skyInternals, c = I?.c; if (!c) return; if (I.modeRef() !== 'play' || I.z.over) { if (I.modeRef() !== 'pause') s = last = null; return; } if (!(dt > 0)) return;
+    const Z = root.skySlopeSlide, lip = Z?.lip, F = c.swingFlight;
+    if (lip) {
+      const v = Math.max(1, Math.hypot(c.vel.x, c.vel.z));
+      if (s?.kind !== 'slide') { side = -side; s = { kind: 'slide', t: 0, look: SHOW.look[Z.slope?.look] || SHOW.look.low, grade: Math.atan(Z.slope?.grade || 0), side }; }
+      s.t += dt; s.left = Math.hypot(lip.at[0] - c.pos.x, lip.at[1] - c.pos.z) / v; s.yaw = Math.atan2(c.vel.x, c.vel.z);
+    } else if (s?.kind === 'slide' && c.state === 'normal' && !c.onGround) { s = { kind: 'fly', t: 0, T: contact(I), yaw: s.yaw, side: s.side, land: Z?.lastLip?.to === 'land' }; root.skyLandingRoll?.arm?.(s.T + .3); }
+    else if (F?.style && c.state === 'normal' && !c.onGround) { if (s?.of !== F) { s = { kind: F.style, of: F, t: 0, T: contact(I), yaw: Math.atan2(F.direction[0], F.direction[1]), side }; root.skyLandingRoll?.arm?.(s.T + .3); } }
+    else if (s) { if (F && !F.style && c.state === 'normal' && !c.onGround) root.skyLandingRoll?.arm?.(.3); s = null; }
+    else if (F && c.state === 'normal' && !c.onGround) root.skyLandingRoll?.arm?.(.3);
+    if (s && s.kind !== 'slide') s.t += dt;
+  }
+  function pose() {
+    const I = root.__skyInternals, c = I?.c; if (!s || !c) return null; const base = { leap: true, just: s.kind, kind: 'fling', twist: 0, roll: 0, clip: 0, hold: 1, style: null, mirror: s.side, quick: 26, needs: true };
+    if (s.kind === 'slide') { const k = s.look, p = s.left < SHOW.coil ? .6 + .4 * (1 - s.left / SHOW.coil) : Math.min(.55, s.t / SHOW.enter * .4), out = 1 - smooth(.6, 1, p), dir = smooth(0, .4, p) * out;
+      return { ...base, phase: p, pitch: s.grade * k.pitch * dir, moveClip: 'dodgeMove_' + k.clip, movePhase: p, yaw: s.yaw + k.turn * s.side * dir, low: c.pos.y, air: false, up: false }; }
+    const air = { hip: c.pos.y + .92, floor: c.pos.y - 9, low: c.pos.y, air: true, up: true, yaw: s.yaw };
+    if (s.kind === 'fly') { const T = s.land ? s.T : .62, p = clamp(s.t / T); return { ...base, ...air, phase: p, pitch: (s.land ? .34 * smooth(.08, .3, p) * (1 - smooth(.5, .85, p)) : .42 * smooth(.1, .5, p)) * calm, moveClip: 'dodgeMove_' + (s.land ? 'flingDrop' : 'flingFly'), movePhase: p }; }
+    const T = Math.max(.35, s.T - .07), p = clamp(s.t / T);
+    if (s.kind === 'giant') return { ...base, ...air, phase: p, pitch: TURN * 2 * smooth(.08, .86, p) - .7 * (1 - smooth(0, .2, p)), moveClip: 'dodgeMove_flingGiant', movePhase: p };
+    if (s.kind === 'cork') return { ...base, ...air, phase: p, pitch: TURN * smooth(.05, .82, p) - .7 * (1 - smooth(0, .2, p)), twist: TURN * smooth(.18, .8, p) * s.side, moveClip: 'dodgeMove_flingCork', movePhase: p };
+    return null;
+  }
+  // カメラ：大きく飛ぶ間だけ引く。大車輪の間は、回る体ではなく棒の下を見続ける（体と一緒に上下に振られない）。
+  function camera(dt) {
+    const I = root.__skyInternals, c = I?.c; if (!c || !(dt > 0)) return cam; dt = Math.min(dt, .066);
+    const G = c.state === 'swing' && c.swing?.bar?.giant && !c.swing.spun ? c.swing : null, far = (G ? 2.1 : s?.kind === 'giant' ? 2.4 : s?.kind === 'cork' ? 1.5 : s?.kind === 'fly' ? 1.7 : 0) * calm, w = far > cam.distance ? 7 : 3.6;
+    for (let i = 0; i < 4; i++) { const h = dt / 4; cam.dv += ((far - cam.distance) * w * w - 2 * w * cam.dv) * h; cam.distance += cam.dv * h; }
+    if (G) { const k = 1 - Math.exp(-dt * 14), x = G.pivot[0] - c.pos.x, y = G.pivot[1] - 2.15 + .55 - c.pos.y, z = G.pivot[2] - c.pos.z;
+      if (last !== G) { last = G; G.camK = 0; } G.camK += (1 - G.camK) * k; cam.x = x * G.camK; cam.y = y * G.camK; cam.z = z * G.camK; cam.on = true; }
+    else { const k = Math.exp(-dt * 6); cam.x *= k; cam.y *= k; cam.z *= k; cam.on = Math.hypot(cam.x, cam.y, cam.z) > .02; }
+    return cam;
+  }
+  root.skyFlingShow = { step, pose, camera, SHOW, get state() { return s; } };
+})(typeof window !== 'undefined' ? window : globalThis);

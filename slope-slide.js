@@ -34,7 +34,7 @@ export function downhillVelocity(vx, vz, slope, gravity, dt, inputX = 0, inputZ 
 
 export function createSlopeSlide(game, button = document.getElementById('tSlide')) {
   const { c, U } = game;
-  let active = false, lip = null, held = null, off = 0, flew = false;
+  let active = false, lip = null, held = null, off = 0, flew = false, lastLip = null;
   const current = () => slopeAt(c, game.jn);
   const canStart = () => game.modeRef() === 'play' && !game.z.over &&
     c.state === 'normal' && (c.slideCD <= 0 || flew) && !!current();   // flew：滝口から飛んだ後の次の坂は、スライディングの待ち（2 秒）なしで滑れる＝続けてつなげる
@@ -58,7 +58,7 @@ export function createSlopeSlide(game, button = document.getElementById('tSlide'
       const left = slope => (lip.at[0] - c.pos.x) * slope.dx + (lip.at[1] - c.pos.z) * slope.dz;
       if (c.hookPressed) { c.slideT = .55; active = false; return false; }
       if (left(held) < .35) {   // 滝口：速さを残したまま、上へ跳ね出す
-        active = false; c.vel.y = lip.up; lip = null; c.state = 'normal'; c.h = 1.75; c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.edgeJump = true; c.slideBuf = 0; c.slideCD = .35; flew = true; game.Tt?.jump?.();
+        active = false; c.vel.y = lip.up; lastLip = lip; lip = null; c.state = 'normal'; c.h = 1.75; c.onGround = false; c.coyote = 0; c.jumpBuf = 0; c.edgeJump = true; c.slideBuf = 0; c.slideCD = .35; flew = true; game.Tt?.jump?.();
         return true;
       }
       // 隣の石段・鳥居の上から坂へ落ちる間も、滑りを切らない
@@ -96,7 +96,7 @@ export function createSlopeSlide(game, button = document.getElementById('tSlide'
     const label = ready ? '斜面を滑り降りる' : '下り斜面で使用できます';
     if (button.skyAriaLabel !== label) { button.skyAriaLabel = label; button.setAttribute('aria-label', label); }
   }
-  return { prepare, move, frame, canStart, get lip() { return active && c.state === 'slide' ? lip : null; }, get active() { return active && c.state === 'slide'; } };
+  return { prepare, move, frame, canStart, get lip() { return active && c.state === 'slide' ? lip : null; }, get active() { return active && c.state === 'slide'; }, get slope() { return held; }, get lastLip() { return lastLip; } };
 }
 
 if (typeof window !== 'undefined' && window.__skyInternals) {

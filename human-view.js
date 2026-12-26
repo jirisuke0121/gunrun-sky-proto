@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261226-big-leap5';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261226-big-leap5';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261227-long1';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261227-long1';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261225-smooth-v5';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261226-big-leap5';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261227-long1';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -347,7 +347,7 @@ function updateMotion(dt, speed) {
   // Zombie vault (zombie-vault.js): the stomp's launch, shown as a vault over the zombie (a cartwheel when timed to its attack).
   const airJump = next === 'jump' && c.state === 'normal' && !c.swingFlight && !c.swingFall;
   // 乗り越えの技（flow-vault.js）は、宙（state 'ledge'）と、着いた後の前転の間。
-  const leap = window.skyBigLeap?.pose?.() || window.skyFlowVault?.pose?.() || window.skyStrike?.pose?.() || null;   // 12/25 素手の一撃（strike.js、?strike=1）も同じ口
+  const leap = window.skyBigLeap?.pose?.() || window.skyFlowVault?.pose?.() || window.skyStrike?.pose?.() || flingPose() || null;   // 12/25 素手の一撃（strike.js、?strike=1）も同じ口
   const vault = leap || (window.skyZombieVault?.step(dt, airJump) ? window.skyZombieVault.pose() : null);
   airTrick.step(dt, airJump && !vault);
   const trick = vault ? null : airTrick.pose();
@@ -397,7 +397,7 @@ function updateMotion(dt, speed) {
   if (next === 'roll') clipTime = info.duration * rollTuck(landingRoll.phase);
   else if (next === 'landing') clipTime = LANDING_SECONDS - landTime;
   else if (next === 'knifeCrouch') clipTime = info.duration * KNIFE_SQUAT * knifeCrouch;
-  else if (next === 'swing') clipTime = info.duration * Math.max(0, Math.min(1, (c.swing.angle + 1.15) / 2.3));
+  else if (next === 'swing') { const G = c.swing.bar?.giant && !c.swing.spun ? c.swing.angle : 0, k = Math.max(0, Math.min(1, (c.swing.angle + 1.15) / 2.3)); clipTime = info.duration * (G > 1.15 ? 1 - visualSmooth(1.15, 1.9, G) : k); }   // 大車輪：頭の上を通る間は体をまっすぐ伸ばす
   else if (next==='gripSlip'||next==='swingFall')clipTime=info.duration*Math.min(1,(c.swing?.slipAge??c.swingFall?.age??0)/GRIP_SLIP_SECONDS);
   else if (next === 'trick') clipTime = info.duration * trick.tuck;
   else if (next === 'zvault') clipTime = info.duration * (moveClip ? vault.movePhase : vault.clip);
@@ -942,6 +942,8 @@ function updateWorldWeapon(third, dt = 0) {
     if (muzzleFlash.visible) { worldWeapon.updateMatrixWorld(true); muzzleFlash.position.copy(heldWeapon.muzzle);worldWeapon.localToWorld(muzzleFlash.position); }
   }
 }
+// 滑って飛ぶ通し（fling-show.js、寺だけ）。姿勢の層が無い端末では出さない（今までの滑り・宙返りのまま）。
+const flingPose = () => { const p = window.skyFlingShow?.pose(); return p && motion?.clips[p.moveClip] ? p : null; };
 function update(dt, preparingShot = false) {
   if (window.skyFixedCamera && !window.skyFixedCamera.active) window.skyFixedCamera.restore();
   if (!c.doorAction) {
@@ -953,6 +955,7 @@ function update(dt, preparingShot = false) {
   throughNow = third && gripPoseOn && sky.modeRef() === 'play' ? (window.skyKodoVent?.pose?.() || window.skyWindowDive?.pose?.() || null) : null;
   if (view !== desiredView()) { view = desiredView(); sync(); }
   if (choice === 'unity' && view === 'first' && sky.modeRef() === 'play') firstPersonRun = true;
+  if (!preparingShot) window.skyFlingShow?.step(sky.modeRef() === 'play' ? dt : 0);
   if (!preparingShot) window.skyHookShow?.step(sky.modeRef() === 'play' ? dt : 0, third && (sky.modeRef() === 'play' || sky.modeRef() === 'pause'));
   updateCombatTurn(dt, third, preparingShot);
   if (holder) {
@@ -982,7 +985,7 @@ function update(dt, preparingShot = false) {
     if (sky.modeRef() === 'play') swingLean = swinging ? -c.swing.angle : flight ? -flight.angle*Math.exp(-flight.age*5) : swingLean * Math.exp(-dt * 18);
     const rolling = third && landingRoll.active && !!motion?.rollGround;
     const flip = flight?.perfect && flight.flipDuration > 0 && !c.onGround && c.state === 'normal' ? flipPose(flight.age, flight.flipDuration) : null;
-    const leap = third && sky.modeRef() !== 'menu' ? window.skyBigLeap?.pose?.() || window.skyFlowVault?.pose?.() || window.skyStrike?.pose?.() || null : null;
+    const leap = third && sky.modeRef() !== 'menu' ? window.skyBigLeap?.pose?.() || window.skyFlowVault?.pose?.() || window.skyStrike?.pose?.() || flingPose() || null : null;
     const vaultPose = leap || (third && !c.onGround && c.state === 'normal' ? window.skyZombieVault?.pose() : null);
     // 蹴り上げ（12/11、zombie-vault.js の kickUpShift）：見た目の体だけ、溜め → 当たる → 飛ぶ の位置へ（当たり・カメラは動かさない）。
     if (vaultPose?.shift) { holder.position.x += vaultPose.shift.x; holder.position.y += vaultPose.shift.y; holder.position.z += vaultPose.shift.z; }
@@ -1073,7 +1076,7 @@ function update(dt, preparingShot = false) {
   // Match Unity's over-shoulder distance while keeping the player in frame.
   pivot.set(c.pos.x, c.camY === undefined ? c.pos.y + c.eye : c.camY, c.pos.z);
   if (c.state === 'swing') pivot.y=c.pos.y+c.eye;
-  const leaping = !!window.skyFlowVault?.active, glow = window.skyFlowVault?.camera?.(dt);   // 乗り越えの技：カメラは回る体ではなく、当たりの体の高さに付いていく
+  const leaping = !!window.skyFlowVault?.active, glow = window.skyFlowVault?.camera?.(dt), fling = window.skyFixedCamera?.active ? null : window.skyFlingShow?.camera(dt);   // 乗り越えの技：カメラは回る体ではなく、当たりの体の高さに付いていく
   if (c.state === 'ledge' && holder && !leaping) pivot.y = holder.position.y + Math.min(c.eye, 1.5);
   // 12/10 夜 寺の塔の登り（view: 'keep' の取っ手だけ。ledge-hang.js の pivotCap）：注目点を上の層の床の裏より下に（越える弧で天井に入り、一人称になった）
   { const cap = window.skyLedgeHang?.pivotCap?.(); if (cap != null && pivot.y > cap) pivot.y = cap; }
@@ -1088,12 +1091,13 @@ function update(dt, preparingShot = false) {
   // 12/26 回し蹴り（strike.js）の見せ方も同じ形。蹴りから跳びへ移る間は 2 つを足す（どちらも 0 から・0 へなめらかに動くので、跳ばない）。
   const dodgeCam = window.skyFixedCamera?.active ? null : window.skyDodgeShow?.camera?.(forward, dt), kickCam = window.skyFixedCamera?.active ? null : window.skyBigLeap?.camera?.() || window.skyStrike?.camera?.();
   const show = dodgeCam && kickCam ? { k: Math.max(dodgeCam.k, kickCam.k), shift: { x: dodgeCam.shift.x + kickCam.shift.x, y: kickCam.shift.y || 0, z: dodgeCam.shift.z + kickCam.shift.z }, distance: dodgeCam.distance + kickCam.distance, height: dodgeCam.height + kickCam.height, closeMin: Math.min(dodgeCam.closeMin, kickCam.closeMin), side: kickCam.side || 0, cut: kickCam.cut, orbit: (dodgeCam.orbit || 0) + kickCam.orbit } : dodgeCam || kickCam;
+  if (fling?.on) { pivot.x += fling.x; pivot.y += fling.y; pivot.z += fling.z; }
   if (show) pivot.add(show.shift); else if (glow) pivot.y += glow.y;   // 乗り越えの技：着いた時に少し沈み、ゆっくり戻る
   // 大きいスローの間の回り込み（12/07 夜、dodge-show.js）：人を中心に、このコマの描画だけカメラを回す（技の間だけ。着地までに 0 に戻る）。
   if (show?.orbit) { camera.rotateOnWorldAxis(ORBIT_AXIS, show.orbit); forward.set(0, 0, -1).applyQuaternion(camera.quaternion); right.set(1, 0, 0).applyQuaternion(camera.quaternion); }
   // 疾走感（12/23、rush-feel.js）：カメラが人に遅れて付いていく分のずれと傾き。人の頭から実際に置く所までの空きを今までどおり調べるので、壁には入らない。
   const rush = window.skyFixedCamera?.active ? null : window.skyRush?.frame(dt, c.state === 'ledge' && holder && !leaping ? holder.position.y : c.pos.y, forward, right, !!show || !!glow?.on || window.skyLedgeHang?.camHold?.()?.view === 'keep', chase.distance, camera.fov);
-  wanted.copy(pivot).addScaledVector(forward, -(chase.distance + (show?.distance || glow?.distance || 0))).addScaledVector(right, chase.shoulder + (show ? show.side || 0 : glow?.side || 0));
+  wanted.copy(pivot).addScaledVector(forward, -(chase.distance + (show?.distance || (glow?.distance || 0) + (fling?.distance || 0)))).addScaledVector(right, chase.shoulder + (show ? show.side || 0 : glow?.side || 0));
   if (rush) wanted.add(rush);
   wanted.y += chase.height;
   // The maps expose the same solid-field query used by player movement.
@@ -1119,7 +1123,7 @@ function update(dt, preparingShot = false) {
   // 下へ tilt だけ傾けた向きで、注目点から後ろ上へ置いたときのカメラの位置と空き（0..1）を出す。
   const tiltedView = (cam, tilt, chase, show) => {
     tiltF.copy(forward).applyAxisAngle(right, -tilt);
-    wanted.copy(pivot).addScaledVector(tiltF, -(chase.distance + (show?.distance || glow?.distance || 0))).addScaledVector(right, chase.shoulder + (show ? show.side || 0 : glow?.side || 0));
+    wanted.copy(pivot).addScaledVector(tiltF, -(chase.distance + (show?.distance || (glow?.distance || 0) + (fling?.distance || 0)))).addScaledVector(right, chase.shoulder + (show ? show.side || 0 : glow?.side || 0));
     if (rush) wanted.add(rush);
     wanted.y += chase.height;
     delta.copy(wanted).sub(pivot); safe = clearance(); return delta.length();

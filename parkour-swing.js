@@ -152,9 +152,9 @@ export function createSwing(sky, game, course) {
     c.swingFall=exhausted?{age:a.slipAge,angle:a.angle,direction:[...a.direction],bar:a.bar.id}:null;
     if(exhausted){exhaustedBar=a.bar.id;c.catchCD=.6;game.stats.barExhaustions=(game.stats.barExhaustions||0)+1;}
     const perfect = !drop && isPerfectRelease(a.angle, a.omega, a.bar.launchWindow);
-    const launch = releaseVelocity(a.direction, a.angle, a.omega, U.jumpVel, perfect);
+    const G = !drop && a.over && !a.spun && a.bar.giant, launch = G ? [a.direction[0] * G.out, G.up, a.direction[1] * G.out] : releaseVelocity(a.direction, a.angle, a.omega, U.jumpVel, perfect);
     c.vel.set(...(exhausted ? [c.vel.x*.3,Math.min(-1,c.vel.y),c.vel.z*.3] : drop ? [a.direction[0] * 2, -1, a.direction[1] * 2] : launch));
-    c.swingFlight = drop ? null : { age: 0, angle: a.angle, direction: [...a.direction], perfect,
+    c.swingFlight = drop ? null : { age: 0, angle: a.angle, direction: [...a.direction], perfect, style: G ? 'giant' : a.bar.fly || '',
       flipDuration: perfect ? flipDuration(c.pos.toArray(), launch, U.gravity, sky.oe, bars, a.bar.id, c.r) : 0 };
     if (perfect && U.autoFire && sky.Et) sky.Et.trigger = 0;
     event(exhausted ? 'barExhausted' : drop ? 'barDrop' : 'barJump', { bar: a.bar.id, chain, turns:a.turns, heldSeconds:+a.heldSeconds.toFixed(3), angle: +a.angle.toFixed(3), omega: +a.omega.toFixed(3), perfect });
@@ -242,16 +242,25 @@ export function createSwing(sky, game, course) {
         if (target && !(c.hookCD > 0)) { handOff(); return false; }
         c.hookPressed = false; c.hookPick = null; c.skyHookSource = null;
       }
+      if (a.bar.giant && !a.spun) { if (jumpPressed) a.want = true; jumpPressed = false; if (a.over && a.want && a.angle >= .7) { detach(); return true; } }
       if (a.slipAge===undefined && jumpPressed) { detach(); return true; }
       if (a.slipAge===undefined && (input.fwdIn < -.55 || c.crouchPressed)) { c.crouchPressed = false; detach(true); return true; }
       if(a.slipAge!==undefined){a.slipAge+=dt;jumpPressed=false;c.crouchPressed=false;if(a.slipAge>=GRIP_LET_GO_SECONDS){detach(true,true);return true;}}
+      // 12/27 大車輪（bar.giant、寺の幡竿）：入ってきた勢いのまま棒を 1 回転してから放つ。回り切る前に押したジャンプは覚えておき、前へ振れた所で放す。
+      const G = a.bar.giant;
+      if (G && a.slipAge === undefined && !a.spun) {
+        const energy = 2 * U.gravity * SWING_LENGTH + .5 * G.top ** 2;
+        a.omega = Math.sqrt(2 * Math.max(.5, energy - U.gravity * SWING_LENGTH * (1 - Math.cos(a.angle)))) / SWING_LENGTH; a.turns = 0; a.heldSeconds = 0;
+        if (a.angle > Math.PI) { a.angle -= Math.PI * 2; a.over = true; }
+        else if (a.over && a.angle >= .95) { a.spun = true; a.omega = Math.sqrt(2 * U.gravity * SWING_LENGTH * Math.max(0, Math.cos(a.angle) - Math.cos(1.15))) / SWING_LENGTH; }
+      }
       // Pump in the direction of motion, below a bounded swing energy. This
       // lets a missed window come round again without an automatic launch.
       const energy = .5 * SWING_LENGTH ** 2 * a.omega ** 2 + U.gravity * SWING_LENGTH * (1 - Math.cos(a.angle));
       const previousOmega=a.omega;
-      const pump = a.slipAge===undefined && energy < U.gravity * SWING_LENGTH * (1 - Math.cos(1.1))
+      const pump = !(G && !a.spun) && a.slipAge===undefined && energy < U.gravity * SWING_LENGTH * (1 - Math.cos(1.1))
         ? (input.fwdIn > .1 ? 2.4 : .9) * Math.sign(a.omega || 1) : 0;
-      a.omega += (-U.gravity / SWING_LENGTH * Math.sin(a.angle) + pump - .15 * a.omega) * dt;
+      if (!(G && !a.spun)) a.omega += (-U.gravity / SWING_LENGTH * Math.sin(a.angle) + pump - .15 * a.omega) * dt;
       a.angle += a.omega * dt;
       if(a.slipAge===undefined&&advanceGrip(a,dt,previousOmega)){a.slipAge=0;a.fatigue=1;}
       const p = pendulumPoint(a.pivot, a.direction, a.angle);
@@ -260,7 +269,7 @@ export function createSwing(sky, game, course) {
       c.vel.set(a.direction[0] * SWING_LENGTH * Math.cos(a.angle) * a.omega,
         SWING_LENGTH * Math.sin(a.angle) * a.omega, a.direction[1] * SWING_LENGTH * Math.cos(a.angle) * a.omega);
       const launchWindow = a.bar.launchWindow;
-      const ready = a.slipAge===undefined && isPerfectRelease(a.angle, a.omega, launchWindow);
+      const ready = a.slipAge===undefined && (!G || a.over) && isPerfectRelease(a.angle, a.omega, launchWindow);
       hint.hidden = a.slipAge!==undefined; hint.dataset.ready = String(ready);
       hint.dataset.expiring = String(a.fatigue>=.65);
       updateGripStatus(a);
