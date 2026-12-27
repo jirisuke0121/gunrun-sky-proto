@@ -68,11 +68,11 @@
     'drop33', 'eave44', 'finial9', 'flatall', 'flatkondo', 'flatring', 'gableroof', 'gatebox', 'gatepost24', 'gatestrip', 'grabfree', 'hall44',
     'holeup', 'in8', 'kodostaire', 'kondohook265', 'lantern2', 'lowcliff', 'lowroof', 'narrowbell', 'noambush', 'nobell', 'nochozu',
     'nodawn', 'nogatepost', 'noglow', 'noinside', 'nokodostairw', 'nolongzip', 'nolows', 'nomist', 'nopeak', 'nopool', 'noroofwalk',
-    'bellgroove', 'nofling', 'nolong', 'nosouth', 'nofords', 'nogim', 'noyama', 'notaki', 'norouka', 'noslide4', 'noskin', 'nostreams', 'nosutrapillar', 'notoro', 'notree', 'nowesthooks', 'onebracket', 'onerow', 'otorii9', 'pg9', 'pgeast', 'pgwin1',
+    'bellgroove', 'noaccent', 'nofling', 'nolong', 'nosouth', 'nofords', 'nogim', 'noyama', 'notaki', 'norouka', 'noslide4', 'noskin', 'nostreams', 'nosutrapillar', 'notoro', 'notree', 'nowesthooks', 'onebracket', 'onerow', 'otorii9', 'pg9', 'pgeast', 'pgwin1',
     'pillar9', 'plaincourt', 'plainrock', 'plainwalls', 'pondpost', 'pondpost0', 'ringbump', 'sekido36', 'shrine12', 'shrine9',
     'shumokubar', 'slabbase', 'smallhalls', 'stairs', 'startpagoda', 'strictspawn', 'toripost9', 'toro3', 'v7', 'wallne', 'wide', 'zushi0',
     // 人の動き・取っ手・着地
-    'hang', 'hangChase', 'hangLatch', 'hangNext', 'kickCap', 'landAssist', 'airTrick', 'autoJump', 'zombieVault',
+    'hang', 'hangChase', 'hangLatch', 'hangNext', 'hangAuto', 'kickCap', 'landAssist', 'airTrick', 'autoJump', 'zombieVault',
     'hookAround', 'fallSave',   // 12/22 正面に無ければまわりのフックへ・町の外へ落ちたら 1 回だけ引き戻す（docs/FEEL_PASS_2026-12-22.md）
     'hookTapAny',   // 12/19 印が出ている間は、どこをタップしてもその支点へ掛ける（docs/PERF_CONTROLS_2026-12-19.md）
     // 追手・出現・出来事

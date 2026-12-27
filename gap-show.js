@@ -43,11 +43,11 @@
   const far = (k, x, y, z) => !k || Math.hypot(k[0] - x, k[1] - y, k[2] - z) > .12;
   function frame(dt) {
     if (!on) return; const auto = window.skyGapAuto, vault = window.skyFlowVault, playing = I.modeRef() === 'play' && !I.z.over;
-    const p = playing && auto?.on && (auto.plan || auto.next) || playing && vault?.farNext || null, ready = playing && !!vault?.ready;
+    const p = playing && auto?.on && (auto.plan || auto.next) || playing && vault?.farNext || null, ready = playing && (!!vault?.ready || !!window.skyTownLine?.ready);   // skyTownLine：滑り台への飛び込み・大飛び（?line=1）
     if (p && far(land.key, p.x, p.y, p.z)) { land.key = [p.x, p.y, p.z]; land.L = edge(p.x, p.y, p.z, p.d, -1); stats.landed++; }
     land.want = !!p;
     // 縁の点は flow-vault.js が見つけた物（readyAt）。0.5 m 手前から探すので、3.6 m 先の縁でも・曲げて跳ぶ時でも、本当に踏み切る縁に出る
-    const e = ready && c.onGround ? vault.readyAt : null; if (e && far(take.key, e.x, e.y, e.z)) { if (!take.want) stats.ready++; take.key = [e.x, e.y, e.z]; take.L = edge(e.x - e.d.x * .5, e.y, e.z - e.d.z * .5, e.d, 1, SHOW.takeHalf); }
+    const e = ready && c.onGround ? vault?.readyAt : null; if (e && far(take.key, e.x, e.y, e.z)) { if (!take.want) stats.ready++; take.key = [e.x, e.y, e.z]; take.L = edge(e.x - e.d.x * .5, e.y, e.z - e.d.z * .5, e.d, 1, SHOW.takeHalf); }
     take.want = ready && c.onGround;
     for (const k of [land, take]) { k.a = Math.max(0, Math.min(1, k.a + (k.want ? dt / SHOW.rise : -dt / SHOW.fade))); if (!k.a) { k.key = null; k.L = null; } }
     if (!land.a && !take.a) { if (mesh?.visible) mesh.visible = false; return; }

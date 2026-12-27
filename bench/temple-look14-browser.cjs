@@ -13,6 +13,7 @@ const assert = require('node:assert/strict'); const { open } = require('../tools
 const VIEWS = [['court', [27, 20.5, 1.7], [36, 30, 3.5]], ['garden', [52, 13, 1.7], [72, 12, 1.5]], ['west', [-10.5, 36, 1.7], [-20, 30, 4.5]], ['roofs', [-5.5, 25.2, 7.8], [-5.5, 52, 2.0]], ['start', [36, 2.9, 11.6], [36, 22, 2]]];
 const PASSAGE = [[36, 14.3, 1.7], [36, 40, 4]];
 const CALLS_EXTRA = 1; // 足してよい描画命令（連子窓の格子の材質 1 つ）
+const OPEN_EXTRA = 3; // 12/27：前は 1。院・外周の塀をやめて見通しが良くなり、同じ視点に前からあるメッシュ（窓・妻の飾り・滝雲）が多く入る。描画の重さは tools/temple/view-cost.cjs で前と比べた
 const TRI_LIMIT = 5000; // 足した三角形の上限（12/14 の実測 +1,740、連子窓を足して測り直し）
 // 描画の回数は、小物のまとめ描き（draw-batch.js）を切って数える：束の数が読み込みの間合いで 1 つ増えることがあり、同じ版でも 50 と 51 に割れた（12/24）
 async function measure(query) {
@@ -51,7 +52,7 @@ async function measure(query) {
   assert.ok(a.r.graded >= 8 && a.r.cliff >= 1, `夜の色の入った材質 ${a.r.graded}・崖の塗り ${a.r.cliff}`); assert.equal(b.r.graded + b.r.cliff, 0, '?tv=look14 では塗らない');
   assert.ok(d.r.tris - b.r.tris > 500 && d.r.tris - b.r.tris <= TRI_LIMIT, `足した三角形 ${a.r.tris - b.r.tris}（上限 ${TRI_LIMIT}）`);
   for (const [name] of VIEWS) { const x = a.r.views[name], y = b.r.views[name];
-    assert.ok(x.calls <= y.calls + CALLS_EXTRA + 1, `${name}：描画命令は +${CALLS_EXTRA + 1} まで（連子窓の格子・雲）${y.calls} → ${x.calls}`); assert.ok(x.dark <= y.dark + 2, `${name}：暗い画素が増えていない ${y.dark}% → ${x.dark}%`);
+    const more = CALLS_EXTRA + 3; /* 12/27：院・外周の塀をやめて、どの視点からも僧房の窓・妻の飾り・滝雲まで見通せるようになった（どれも前からあるメッシュ） */ assert.ok(x.calls <= y.calls + more, `${name}：描画命令は +${more} まで（連子窓の格子・雲）${y.calls} → ${x.calls}`); assert.ok(x.dark <= y.dark + 2, `${name}：暗い画素が増えていない ${y.dark}% → ${x.dark}%`);
     assert.ok(x.luma >= y.luma * 0.75, `${name}：平均の輝度（空を含む）が 25% 以上は下がらない ${y.luma} → ${x.luma}`);
     console.log(`ok   ${name.padEnd(8)} 輝度 ${y.luma} → ${x.luma}  暗い ${y.dark}% → ${x.dark}%  描画 ${y.calls} → ${x.calls}`); }
   assert.ok(a.r.passage.calls <= b.r.passage.calls + CALLS_EXTRA + 1, `中門：描画命令は増えても 1 つ ${b.r.passage.calls} → ${a.r.passage.calls}`); assert.ok(a.r.passage.luma >= 60, `中門の通り抜けが暗すぎない（輝度 ${a.r.passage.luma}）`);
@@ -62,13 +63,13 @@ async function measure(query) {
   assert.ok(a.r.look15 && a.r.look15.gables >= 6 && a.r.look15.flags === 2 && a.r.look15.spill >= 30 && a.r.look15.indoor >= 2, '妻の飾り・幟・滝雲・堂の中の範囲がある: ' + JSON.stringify(a.r.look15)); assert.equal(c.r.look15, null, '?tv=look15 では作らない');
   assert.ok(a.r.sway >= 3 && a.r.indoorMats >= 1 && a.r.water === 1, `揺れの入った材質 ${a.r.sway}・堂の中の朱 ${a.r.indoorMats}・水面 ${a.r.water}`); assert.equal(c.r.sway + c.r.indoorMats + c.r.water, 0, '?tv=look15 では入れない');
   assert.ok(d.r.tris - c.r.tris <= 2500, `その 3 で足した三角形 ${d.r.tris - c.r.tris}（上限 2,500。霧のメッシュは別：${c.r.mist} → ${a.r.mist}）`);
-  for (const [name] of VIEWS) { const x = a.r.views[name], y = c.r.views[name]; assert.ok(x.calls <= y.calls + 1, `${name}：その 3・4 で描画命令は雲の 1 つだけ ${y.calls} → ${x.calls}`); assert.ok(x.dark <= y.dark + 2, `${name}：その 3 で暗い画素が増えていない ${y.dark}% → ${x.dark}%`); }
+  for (const [name] of VIEWS) { const x = a.r.views[name], y = c.r.views[name]; assert.ok(x.calls <= y.calls + OPEN_EXTRA, `${name}：その 3・4 で描画命令は雲の 1 つだけ ${y.calls} → ${x.calls}`); assert.ok(x.dark <= y.dark + 2, `${name}：その 3 で暗い画素が増えていない ${y.dark}% → ${x.dark}%`); }
   console.log(`ok   その 3：妻の飾り ${a.r.look15.gables}・幟 ${a.r.look15.flags}・滝雲 ${a.r.look15.spill} 枚・堂の中 ${a.r.look15.indoor} 部屋／揺れの材質 ${a.r.sway}／足した三角形 ${d.r.tris - c.r.tris}・霧 ${c.r.mist} → ${a.r.mist}`);
   // (7) その 4（7・10：崖の外の岩・岩山・雲。?tv=look16 で前）
   assert.deepEqual(d.errors, [], 'エラーなし（?tv=look16）: ' + d.errors.join(' | ')); assert.equal(a.r.data, d.r.data, '当たり・仕掛けのデータは、既定と ?tv=look16 で同じ');
   assert.ok(a.r.look16 && a.r.look16.crags >= 60 && a.r.look16.massifs === 5 && a.r.look16.trees >= 40 && a.r.look16.clouds >= 30 && a.r.cloudMesh === 1, '崖の上の岩・岩山・杉・雲がある: ' + JSON.stringify(a.r.look16)); assert.ok(d.r.look16 == null && d.r.cloudMesh === 0, '?tv=look16 では作らない');
   assert.ok(e.r.tris - d.r.tris <= 6000 && a.r.cloudTris <= 6500, `その 4 で足した三角形：崖の上の岩 ${e.r.tris - d.r.tris}（上限 6,000）・雲と岩山と杉の軽いメッシュ ${a.r.cloudTris}（上限 6,500）`);
-  for (const [name] of VIEWS) { const x = a.r.views[name], y = d.r.views[name]; assert.ok(x.calls <= y.calls + 1, `${name}：その 4 で描画命令は雲の 1 つだけ ${y.calls} → ${x.calls}`); assert.ok(x.dark <= y.dark + 2, `${name}：その 4 で暗い画素が増えていない ${y.dark}% → ${x.dark}%`); }
+  for (const [name] of VIEWS) { const x = a.r.views[name], y = d.r.views[name]; assert.ok(x.calls <= y.calls + OPEN_EXTRA, `${name}：その 4 で描画命令は雲の 1 つだけ ${y.calls} → ${x.calls}`); assert.ok(x.dark <= y.dark + 2, `${name}：その 4 で暗い画素が増えていない ${y.dark}% → ${x.dark}%`); }
   console.log(`ok   その 4：崖の上の岩 ${a.r.look16.crags}・岩山 ${a.r.look16.massifs}・杉 ${a.r.look16.trees}・雲 ${a.r.look16.clouds}／三角形：崖の上の岩 ${e.r.tris - d.r.tris}・軽いメッシュ ${a.r.cloudTris}`);
   // (8) 12/14 その 5（?tv=look17 で前）：杉の形と並び・紅葉と御神木の葉むら。当たりは同じ・描画命令は増えない・三角形は上限以内
   assert.deepEqual(e.errors, [], 'エラーなし（?tv=look17）: ' + e.errors.join(' | ')); assert.equal(a.r.data, e.r.data, '当たり・仕掛けのデータは、既定と ?tv=look17 で同じ');

@@ -10,6 +10,7 @@
 //              横（壁に沿って倒す）＝同じ壁の 0.4〜2.6 m 先の取っ手へ跳び移る。無ければ横へ跳び出す。
 //              後ろ（壁から離れる向きへ倒す）＝壁を蹴って後ろへ跳ぶ（向かいの壁の取っ手を空中でつかめる）。
 //   登る     ：上が立てる縁なら、壁へ倒し続ける（0.3 s）かジャンプで登り切る（ゲームのよじ登りと同じ処理）。
+//   横は自動 ：倒し続けるだけで、端から次の取っ手へ自分で移る（12/27、AUTO。docs/HANG_AUTO_2026-12-27.md。?hangAuto=0 で前）。
 //   離す     ：しゃがみ（スライド）。真下 0.6〜1.9 m に取っ手があれば、そこへ降りてつかみ直す。
 // 取っ手は当たり判定の無い見た目だけの物（立てない）。置くのは facade-line.js（?facade=1）。ほかのマップは skyLedgeHang.add() で足す。
 // 追手も同じ取っ手を伝う（zombie-hang.js）。数値は CFG。?hang=0 で無効。
@@ -42,6 +43,9 @@
     nextUp: 1.95, nextDown: 1.95,   // 上・下へ跳べる高さ
     nextReach: 3.6,   // 沿う距離と上がる高さを合わせた距離の上限
     nextSlide: 3.4,   // 同じ取っ手の上を跳んで進む 1 回の距離（寺の架木：出口・角へ／次の取っ手が遠いとき近づく）
+    // 12/27「横は自動」（本人「ジャンプ連打しないと横移動できないのやりづらいからそこは自動に」）。?hangAuto=0 で前。追手は前の速さのまま（shimmy）
+    autoSpeed: 2.6,   // 横に倒して伝う速さ（m/s。取っ手の speed が付いていて、それより速いときは速い方）
+    autoWait: .1,     // 端に着いてから、次の取っ手へ自分で移るまで（s）
     dropHold: .35,    // しゃがみ（スライドボタン）を押し続けて手を離すまで（s）。短く押すだけでは落ちない（下に取っ手があれば降りる）
   });
   const dot = (ax, az, bx, bz) => ax * bx + az * bz;
@@ -231,12 +235,15 @@
   const OFF = new URLSearchParams(location.search).get('hang') === '0';
   const LATCH = new URLSearchParams(location.search).get('hangLatch') !== '0';
   const NEXT = new URLSearchParams(location.search).get('hangNext') !== '0';   // 12/12 ジャンプで次の取っ手へ・跳んでいる間の押しを覚える・しゃがみの長押しで離す（?hangNext=0 で前）   // ?hangLatch=0 で前（斜めにつかむと「前」が横に伝うになる）
+  const AUTO = NEXT && new URLSearchParams(location.search).get('hangAuto') !== '0';   // 12/27 横に倒し続けるだけで次の取っ手へ（?hangAuto=0 で前）
   const holds = [];
-  const stats = { nexts: 0, nextNone: 0, queued: 0, crouchSafe: 0, grabs: 0, shimmy: 0, hops: 0, hopUps: 0, hopSides: 0, hopDowns: 0, ejects: 0, sideJumps: 0, mantles: 0, drops: 0, longest: 0, corners: 0, cornerHops: 0, lowers: 0 };
+  const stats = { autos: 0, nexts: 0, nextNone: 0, queued: 0, crouchSafe: 0, grabs: 0, shimmy: 0, hops: 0, hopUps: 0, hopSides: 0, hopDowns: 0, ejects: 0, sideJumps: 0, mantles: 0, drops: 0, longest: 0, corners: 0, cornerHops: 0, lowers: 0 };
   let hang = null, hop = null, lastFace = { x: 0, z: -1 }, chainEntry = null;
   const cooldown = new Map();
   const skyLedgeHang = root.skyLedgeHang = {
-    ...api, holds, stats, enabled: !OFF,
+    ...api, holds, stats, enabled: !OFF, auto: AUTO,
+    // ぶら下がる間、体の向き（＝カメラ）を回さない取っ手か（follow-camera.js）。回すと、横に倒した親指の向きが壁に対して変わり、行ったり来たりした（12/27、旧市街）
+    still: () => { const k = hang?.hold || hop?.target?.hold || AUTO && hop?.overHold; return !!k && (AUTO || k.view === 'keep'); },
     add(list) { for (const h of list) holds.push(normalize(h, holds.length)); return holds; },
     active: () => !!(hang || hop),
     // 人の姿勢（human-view.js）：手の位置・体の向き・伝う足の運び
@@ -296,7 +303,7 @@
       if (m > .18) { f = Math.max(-1, Math.min(1, f - inp.y / m * Math.min(1, m))); r = Math.max(-1, Math.min(1, r + inp.x / m * Math.min(1, m))); }
       // view: 'keep' の取っ手（12/10 塔の登り）：スマホの親指は画面（カメラ）に対する向きなので、体の向き c.yaw ではなくカメラの向きで読む。
       //   「画面の向きへ倒す」では c.yaw は進む向きで、ぶら下がる間は回さない（follow-camera.js）ので、カメラとずれたままになる。
-      const F = root.skyFollowCamera, kh = hang?.hold || hop?.target?.hold, vy = m > .18 && kh?.view === 'keep' && F?.active && F.mode === 'after' && Number.isFinite(F.view?.yaw) ? F.view.yaw : c.yaw;
+      const F = root.skyFollowCamera, kh = hang?.hold || hop?.target?.hold, vy = m > .18 && kh && (AUTO || kh.view === 'keep') && F?.active && F.mode === 'after' && Number.isFinite(F.view?.yaw) ? F.view.yaw : c.yaw;
       const s = Math.sin(vy + off), co = Math.cos(vy + off);
       return { x: -s * f + co * r, z: -co * f - s * r, mag: Math.min(1, Math.hypot(f, r)), f, r, yaw: vy + off };
     }
@@ -414,6 +421,14 @@
       const cn = cornerNext(holds, h, e); if (cn && (e > 0 ? h.len - hang.s : hang.s) <= CFG.nextSide && freeTo(cn)) { startCorner(ahead(cn), 'hop', e); return true; }
       return approach(h, pickNext(holds, h, hang.s, e > 0 ? 'right' : 'left', CFG, true));
     }
+    // 12/27 横は自動：端の先に取っ手が無くても、手の届く上に、その向きへ続く取っ手（今の端より 0.5 m 以上先まである）か、框（rise）の架木があれば、そこへ。
+    //   架木へは真上に上がる（rise.s の斜めは、来た向きへ戻ることがある）
+    function sideAbove(h, s, e) {
+      let best = null;
+      for (const g of nextReach(holds, h, s)) { if (g.dy < .3) continue; const k = g.hold, here = pointAt(h, s), q = pointAt(h, s + e * .6), s2 = clampS(k, along(k, q.x, q.z)), p2 = pointAt(k, s2), on = (along(h, p2.x, p2.z) - s) * e;   // on＝その向きへ実際に進む距離（戻る方へは移らない）
+        if (on < .5 && !h.rise) continue; const t = on < .5 ? { ...g, s: clampS(k, along(k, here.x, here.z)) } : { ...g, s: s2 }; if (!best || g.dy < best.dy) best = t; }
+      return best;
+    }
     // 前（倒さない・壁へ）：上の取っ手 → ここで登り切る → 同じ取っ手の登り切る所（出口）へ → 道なりの向き（lead）の端・角の先 → 道（SKY_HANG_ROUTES）の次
     function hopForward() {
       const h = hang.hold, s = hang.s, g = pickNext(holds, h, s, 'forward');
@@ -440,7 +455,7 @@
       // view: 'keep'（12/10 夜 2、塔の登り）：倒した向きを、壁が画面に見える向きで読む＝上は「登る（壁へ）」、左右は「画面で壁が延びる向きへ伝う」。
       //   カメラが壁に斜め（35〜60°）のまま止まっていると、世界の向きで読んだ親指が「壁から離れる」になり、出口を指しても 8 秒ぶら下がったままの回があった（審査）。
       //   カメラが壁に沿うほど横を向いている（画面の横と壁の延びる向きが 0.3 未満）ときは、前と同じ世界の向き。
-      if (h.view === 'keep') { const rt = h.t.x * Math.cos(m.yaw) - h.t.z * Math.sin(m.yaw);
+      if (AUTO || h.view === 'keep') { const rt = h.t.x * Math.cos(m.yaw) - h.t.z * Math.sin(m.yaw);
         if (Math.abs(rt) > .3 && m.mag > .05) it = { along: Math.sign(rt) * m.r, into: m.f, away: -m.f }; }
       if (hang.latch) { const l = Math.hypot(m.f, m.r); if (l > .3 && (m.f * hang.latch.f + m.r * hang.latch.r) / l > .8 && (mantleSpot(h, hang.s) || h.lead || h.rise)) it = { along: 0, into: m.mag, away: -m.mag }; else hang.latch = null; }
       // 角でつながる取っ手（12/09 試作）：角を回ってきたあと、カメラが壁に対して斜めでも、「前」だけを倒していれば「壁へ＝登る」と読む
@@ -519,7 +534,7 @@
       // 横に伝う
       hang.moving = 0;
       if (Math.abs(it.along) > .25) {
-        const v = CFG.shimmy * (h.speed || 1) * Math.max(-1, Math.min(1, it.along / .8)), next = hang.s + v * dt;
+        const v = (AUTO ? Math.max(CFG.autoSpeed, CFG.shimmy * (h.speed || 1)) : CFG.shimmy * (h.speed || 1)) * Math.max(-1, Math.min(1, it.along / .8)), next = hang.s + v * dt;
         let target = null;
         if (next > h.len - CFG.margin) target = continuation(holds, h, 1); else if (next < CFG.margin) target = continuation(holds, h, -1);
         // 端の先が角（12/09 試作）：端がつながっていれば伝ったまま回る。柱で切れていれば、倒し続けると跳び移る
@@ -532,6 +547,14 @@
         if (!target && h.drop && Array.isArray(h.mantle) && (next > h.len - CFG.margin || next < CFG.margin) && Math.abs(clampS(h, next) - hang.s) < 1e-3 && !(h.corner && cornerNext(holds, h, next < CFG.margin ? -1 : 1)) && mantleSpot(h, hang.s)) {
           hang.endOver = (hang.endOver || 0) + dt; if (hang.endOver >= CFG.climbHold * (h.quick ? .4 : 1)) { mantle(mantleSpot(h, hang.s)); return true; }
         } else hang.endOver = 0;
+        // 12/27 端に着いたら、倒し続けているだけで次の取っ手へ（ジャンプと同じ先・同じ跳び）。先が無ければ止まってぶら下がる（落ちない）。
+        //   框（rise）の端は、真上の架木へ上がって続きを伝う。
+        if (AUTO && !target && Math.abs(it.along) > .45 && Math.abs(it.along) > Math.abs(it.into) && (next > h.len - CFG.margin || next < CFG.margin)) {
+          hang.autoT = (hang.autoT || 0) + dt;
+          if (hang.autoT >= CFG.autoWait) { hang.autoT = 0; hang.s = clampS(h, next); const e = next < CFG.margin ? -1 : 1;
+            if (hopSide(e)) { stats.autos++; return true; }
+            const over = sideAbove(h, hang.s, e); if (over && freeTo(over)) { startHop(over, e > 0 ? 'right' : 'left'); quick(); stats.autos++; return true; } }
+        } else hang.autoT = 0;
         const hold2 = target ? target.hold : h, s2 = target ? target.s : clampS(h, next), at = place(hold2, s2);
         if (freeAt(at.x, at.y, at.z)) {
           const moved = Math.hypot(at.x - c.pos.x, at.z - c.pos.z);

@@ -90,7 +90,10 @@
   //   [名前, e0, e1, n0, n1]。幅 3.0 m＝走るだけで跳べて、縁で押すと②の飛び込み前転。追手も跳ぶ（縁は整数から 0.3 m ずらす＝経路の点どうしが 4 m）。底は池と同じ -1.8 m（人も追手もよじ登って出られる）。
   //   間隔は 9〜13 m：決め技の後の速さ（1.2 秒 ≒ 9 m）が切れるころに次の縁が来る。門口・石段・樽（3.5 m）・灯籠の前には置かない。
   //   東の庭だけ幅 6.4 m：まんなかに飛び石（1.2 m 角。③のピタッと止まる技）。
-  const STREAMS = TV.has('nostreams') || TV.has('wide') ? [] : [
+  // 12/27 メリハリ（本人「今のお寺ってメリハリがないよね。どこでも足場になってたりして。見直して欲しい」。docs/TEMPLE_ACCENT_2026-12-27.md。?tv=noaccent で前）：
+  //   足場を「見せ場の道」に絞り、使われていない足場（外周の塀・僧房と経蔵の院の塀・東の塀・並んで走る池の塀）をやめて、開けた庭にする。高い所と低い所をはっきり分ける。
+  const ACCENT = !TV.has('noaccent') && !TV.has('wide') && !TV.has('nogim') && !TV.has('nofling') && !TV.has('nolong') && !TV.has('plainlook') && !TV.has('v7');
+  const STREAMS0 = TV.has('nostreams') || TV.has('wide') ? [] : [
     ['south-1', -15.7, -12.7, 4.4, 13], ['south-2', -4.7, -1.7, 4.4, 10], ['south-3', 9.3, 12.3, 4.4, 10], ['south-4', 20.3, 23.3, 4.4, 15],
     ['south-5', 45.3, 48.3, 8.6, 15], ['south-5b', 45.3, 48.3, 4.4, 6.6], ['garden', 61.3, 67.7, 4.4, 23.6], ['south-7', 74.3, 77.3, 4.4, 19.4],
     ['east-1', 88.4, 91.6, 17.3, 20.3], ['east-2', 88.4, 91.6, 26.3, 29.3], ['east-3', 88.4, 91.6, 37.3, 40.3],
@@ -98,6 +101,10 @@
     ['monk-1', 2, 4.6, 44.3, 47.3], ['monk-2', 2, 4.6, 53.3, 56.3], ['north-1', 17.3, 20.3, 49, 59.6], ['north-2', 52.3, 55.3, 49, 59.6],
     ['court-w', 20, 25, 26.3, 29.3], ['court-e', 47, 52, 26.3, 29.3], ['court-n', 38.3, 41.3, 40, 45], ['court-s', 42.3, 45.3, 19, 24],
   ];
+  //   メリハリ：塀が無くなった分、流れを崖の壁ぎわまで延ばす（脇を歩いて通り抜けられないように）。塀で囲んだ庭の中にも 1 本ずつ通す。
+  const STREAM_FIX = { 'south-1': null, 'monk-2': null, 'west-1': [-23.1, -8.6, 9.3, 12.3], 'west-2': [-23.1, -6, 31.3, 34.3], 'monk-1': [2, 16, 44.3, 47.3], 'east-1': [85.7, 93.1, 16.3, 19.3], garden: [61.3, 67.7, 2.9, 25.5] };
+  const STREAMS = !ACCENT ? STREAMS0 : STREAMS0.flatMap(q => { const [id, e0, e1, n0, n1] = q, fix = STREAM_FIX[id]; if (fix === null) return []; if (fix) return [[id, ...fix]];
+    return [[id, e0, /^east/.test(id) ? 93.1 : e1, n0 === 4.4 ? 2.9 : n0, n1 === 59.6 ? 61.1 : n1]]; });
   const STREAM_STONES = STREAMS.length ? [[64, 6], [65, 9], [64, 12], [65, 15], [64, 18], [65, 21]] : [];   // 飛び石 [E, N]（1.2 m 角・地面と同じ高さ）
   // 12/26 その 2（本人「滑った勢いで何かに繋げたい」。?tv=nofling で前）：滑る坂は先を切って「滝口」にし、滑り切った所で自分から飛び出す（up＝上への速さ。slope-slide.js の lip）。
   //   飛んだ先の鳥居の棒をつかみ、振った勢いで次の床へ。走って跳んでは届かない。④ 五重塔の三層 → 滑り板 ITA → 鳥居 ITATORII → 裏山の三段目（滑滝の上）→ ③ 滑滝 TAKI → 鳥居 TAKITORII → 講堂の大屋根。
@@ -123,6 +130,7 @@
   const ITATORII = { e: 75.87, n: 47.48, h: 8.0, w: 3.4, half: 2.6, dE: ITA.dE, dN: ITA.dN, foot: [3.1, 2.25] };   // foot＝左右の柱の足元（左は裏山の石段の西の端、右は一段目）
   const ROUKA = { e: -14.6, h: 5.8, w: 2.6, half: 1.8, bars: [36.4, 30.2], up: 0.6, posts: [38.2, 36.4, 35.2, 30.2] };   // 2 本めは up だけ高い（同じ高さだと 8 回中 3 回は飛び越える）。 柱は遣水（N 31.3〜34.3）と池の門の屋根（N 29.4 まで）を避けて置く
   const inStream = (e, n, m = 0) => STREAMS.some(([, a, b, c, d]) => e > a - m && e < b + m && n > c - m && n < d + m);
+  if (ACCENT && DISTRICTS) DISTRICTS.garden = [[51, 79.6, 2.9, 25.5]];   // 白砂も崖ぎわの塀まで
   if (STREAMS.length && DISTRICTS) DISTRICTS.islands[2] = [70.4, 18.6, 1.2, 1];   // 苔の島 1 つを流れの外へ
   // 決め技④（前宙で降りる）の落差の上限：ふだん 3.3 m。寺は塀が 3.5 m・屋根が 4.6 m で、どこから飛び降りても出なかった（12/25）。寺だけ 4.7 m。行ける所は増えない（ふつうに跳んで降りられる所だけ）。?tv=drop33 で前。
   if (typeof window !== 'undefined' && !TV.has('drop33')) window.skyGapDrop = 4.7;
@@ -420,7 +428,7 @@
     tsuiji('wall-pond-n', 41.4, 42.6, 28.5, 40.1, '池の塀');
     tsuiji('wall-north-w', 42.6, 52, 38.9, 40.1, '池の北の塀'); tsuiji('wall-north-e', 55, 63, 38.9, 40.1, '池の北の塀');
     box('beam-pond', 42.6, 50, 16.6, 17.4, 3.2, DRUM, 'wood', 'beam', { part: '池の梁（幅 0.8 m。池の塀 → 弁天堂）' });
-    box('gate-north', 52, 55, 38.8, 40.2, 3.1, DRUM, 'roof', 'slab', { part: '池の北の門の屋根' });
+    box('gate-north', ACCENT ? 49.3 : 52, 55, 38.8, 40.2, 3.1, DRUM, 'roof', 'slab', { part: '池の北の門の屋根' });
     box('roka', 52, 54.2, 17.7, 38.8, 3.1, DRUM, 'roof', 'slab', { part: '池の渡廊の屋根' });
     for (const [i, n] of [[1, 19.6], [2, 24.6], [3, 28.2], [4, 33.2]]) for (const [k, e] of [['w', 52], ['e', 53.8]]) box(`roka-post-${i}${k}`, e, e + 0.4, n, n + 0.4, DEEP, 3.1, 'post', 'mono', { part: '池の渡廊の柱' });
     OX = 0;
@@ -589,24 +597,46 @@
         const g = o.gateN, T = 1.4;
         drop(s => s.id === id || s.gable === id); for (let i = gables.length - 1; i >= 0; i--) if (gables[i].id === id) gables.splice(i, 1);
         for (const k of o.dropAlso || []) drop(s => s.id === k);
+        if (ACCENT && o.gone) return;
+        if (!ACCENT) {   // 12/27 メリハリ：院の塀は外す（庭にお堂が 1 つ立つ形）
         tsuiji(`${id}-yw1`, e0, e0 + T, n0, o.gateW === false ? n1 : g, `${part}の院の塀`); if (o.gateW !== false) tsuiji(`${id}-yw2`, e0, e0 + T, g + 3, n1, `${part}の院の塀`);
         tsuiji(`${id}-ye1`, e1 - T, e1, n0, o.gateE === false ? n1 : g, `${part}の院の塀`); if (o.gateE !== false) tsuiji(`${id}-ye2`, e1 - T, e1, g + 3, n1, `${part}の院の塀`);
         const gs = o.gateS; tsuiji(`${id}-ys1`, e0 + T, gs ? gs : e1 - T, n0, n0 + T, `${part}の院の塀`); if (gs) tsuiji(`${id}-ys2`, gs + 3, e1 - T, n0, n0 + T, `${part}の院の塀`);
         const gn = o.gateNorth; tsuiji(`${id}-yn1`, e0 + T, gn ? gn : e1 - T, n1 - T, n1, `${part}の院の塀`); if (gn) tsuiji(`${id}-yn2`, gn + 3, e1 - T, n1 - T, n1, `${part}の院の塀`);
+        }
         const [a0, a1, h0n, h1n] = o.hall;
         flat(`${id}-hall`, a0, a1, h0n, h1n, HALL_EAVE, 'wall', `${part}の小堂`); gable(`${id}-hall`, a0, a1, h0n, h1n, HALL_EAVE, 0.6, `${part}の小堂`, 'N', { band: 1.0, rw: 0.35 });
         if (o.pillars) pillars(`${id}-pillar`, o.pillars, `${part}の院の石柱`);
         for (const [k, ge0, ge1, gn0, gn1] of o.gatehouses || []) tsuiji(`${id}-gh-${k}`, ge0, ge1, gn0, gn1, `${part}の院の門の屋根`);
         footprint.push({ step: 2, what: '院', id, part, e: [e0, e1], n: [n0, n1], hall: o.hall });
       };
-      yard('emonk-s', '東僧房（南）', 80, 88.4, 7, 20, { gateN: 12.7, hall: [82.4, 85.7, 11, 18.6], pillars: [[82, 9, 3.7], [84, 9, 2.6], [86, 9, 1.5]] });
+      yard('emonk-s', '東僧房（南）', 80, 88.4, 7, 20, { gateN: 12.7, hall: [ACCENT ? 80.4 : 82.4, 85.7, 11, 18.6], /* 12/27：庭に 1 つだけの茶室。御神木のフックで飛んで来た人を受ける幅に広げた（前は塀が受けていた） */ pillars: ACCENT ? [[82, 9, 2.6], [84, 9, 1.5]] /* 3 段め（3.5 m）は、1 体ずつしか来られず止まって撃つと 8 回中 1 回が 2 分 → 2 段にして、2.6 m から茶室へ跳ぶ */ : [[82, 9, 3.7], [84, 9, 2.6], [86, 9, 1.5]] });
       yard('wmonk-a', '西僧房（一）', -18.4, -10, 43, 57, { gateN: 48.7, hall: [-15.7, -12.4, 47.5, 55.6], pillars: [[-16.4, 45, 3.7], [-14.4, 45, 2.6], [-12.4, 45, 1.5]], gatehouses: TV.has('v7') ? [['e', -10, -8.4, 44.5, 48.7]] : [['e', -10, -8.4, 44.5, 48.7], ['e2', -10, -8.4, 51.7, 55.9]] }); // v8：西僧房（二）を 2 棟に分けたので、北の棟の前にも門の屋根（追手が 0.9 m 跳べる道。無いと北の棟で止まって撃つと 12 回中 1 回が 2 分）
       // 西僧房（三）は幅 7.4 m だと庭が狭すぎる（小堂の脇の路地が 0.6 m）ので、西へ 1 m 広げて他と同じ 8.4 m に。東は回廊へ跳ぶ受けの門の屋根。
-      yard('wmonk-c', '西僧房（三）', 4.6, 13, 43, 57, { gateN: 48.7, hall: [7.3, 10.6, 47.5, 55.6], pillars: [[6.6, 45, 3.7], [8.6, 45, 2.6], [10.6, 45, 1.5]], gatehouses: [['e', 13, 14, 43, 47]] });
+      yard('wmonk-c', '西僧房（三）', 4.6, 13, 43, 57, { gateN: 48.7, hall: [7.3, 10.6, 47.5, 55.6], pillars: [[6.6, 45, 3.7], [8.6, 45, 2.6], [10.6, 45, 1.5]], gatehouses: [['e', 13, 14, 43, 47]], gone: true });
       // 経蔵：東は下屋（池の塀へ跳ぶ受け）を残すので、門口は西と北（池の門の屋根の下へ抜ける）。南の下屋は外す。
       // 12/06：経蔵の院だけ庭から上がる道が無かった（ほかの院は石柱の 3 連）。小堂が庭をほぼ埋め、塀との間が 1〜1.6 m なので 3 連は入らない。
       //   北東の隅（北の門口の東、東の細い路地の口）に 1.5 m の石柱を 1 本：そこから北の塀・東の塀の笠（3.5 m、差 2.0 m）へ。?tv=nosutrapillar で外す。
       yard('sutra', '経蔵', -19, -11, 13, 23, { gateN: 16.7, gateE: false, gateNorth: -16.7, hall: [-16.6, -13.3, 14.4, 20], dropAlso: ['sutra-low'], pillars: TV.has('nosutrapillar') ? null : [[-13.0, 20.8, 1.5]] });
+    }
+
+    // ══ 12/27 メリハリ（ACCENT。docs/TEMPLE_ACCENT_2026-12-27.md）：足場をやめる ══
+    if (ACCENT) {
+      const base = s => s.id.split('#')[0].replace(/-cap$/, ''), gone = new Set(['outer-s-w', 'outer-s-e', 'outer-w', 'outer-n', 'outer-e', 'wall-east-w', 'wall-east-e', 'pillar-gate-east-1',
+        'wall-pond-s0', 'wall-pond-n', 'wall-north-w', 'wmonk-c-low', 'pillar-kondo-e-1', 'pillar-kondo-e-2', 'pillar-kondo-e-3']);
+      drop(s => gone.has(base(s)));
+      // 外周の塀 → 崖の面に付いた塀（厚さ 0.4 m の壁と、0.5 m の瓦の庇）。上は崖の見えない壁が続き、乗る面が無い＝乗れそうにも見えない。
+      const face = (id, e0, e1, n0, n1) => { const ns = e1 - e0 < n1 - n0, west = ns && e0 < 0, south = !ns && n0 < 30, D = 0.4, C = 0.5, cut = w => ns ? (west ? [e0, e0 + w, n0, n1] : [e1 - w, e1, n0, n1]) : (south ? [e0, e1, n0, n0 + w] : [e0, e1, n1 - w, n1]);
+        box(id, ...cut(D), DEEP, 3.25, 'wall', 'mono', { part: '崖ぎわの築地塀（乗れない）' }); box(id + '-cap', ...cut(C), 3.25, 3.5, 'roof', 'mono', { part: '崖ぎわの築地塀（乗れない）', tsuiji: id });
+        box(id + '-sky', ...cut(C), 3.5, 40, 'void', 'mono', { part: '崖の上の見えない壁', hidden: true }); };
+      face('rim-s-w', W_E + 0.6, 30, 2.6, 4.4); face('rim-s-e', 42, E_E - 0.6, 2.6, 4.4); face('rim-w', W_E + 0.6, W_E + 2.4, 2.6, 61.4); face('rim-n', W_E + 0.6, 76, 59.6, 61.4); face('rim-e', E_E - 2.4, E_E - 0.6, 2.6, 43);
+      // 北の長屋（下屋）：講堂の天井裏の抜け穴から北へ飛び出した人が着く所（前は外周の塀の上）→ 西へ走って 2.7 m 跳ぶと西僧房（二）の下屋。北の庭の足場はこれ 1 つ。
+      flat('nagaya-low', 4.7, 16.7, 58.3, 61, DRUM, 'wood', '北の長屋（下屋）');
+      // 西僧房（一）の下屋を、石柱の頭まで北へ延ばす（小堂 → 3.1 m 跳ぶ → 下屋 → 渡り廊下の梁。塀が無くなった分のつなぎ）
+      const low = solids.find(s => s.id === 'wmonk-a-low'); if (low) low.n1 = 44.4;
+      for (const [k, n] of [['s', 38.9], ['n', 39.8]]) box('gate-north-post-' + k, -0.6, -0.3, n, n + 0.3, -0.05, 3.1, 'post', 'mono', { part: '池の北の門の柱' });
+      // 池の北の門の屋根は西へ 2.7 m 延ばしてある（gate-north）：渡廊 → 門 → 1.4 m 跳ぶ → 西僧房（二）の下屋。塀 1 本の代わり。
+      footprint.push({ step: 15, what: 'メリハリ', gone: [...gone] });
     }
 
     // STEP 3：堂の中を通る道。軒の下の列（外から 3 m）は埋めたまま残す：中を抜くと、その列で追手のよじ登りの辺が消えて屋根が安全地帯になる。
@@ -1841,7 +1871,7 @@
           const P = (along, out, y) => ns ? V(edge + dir * out, along, y) : V(along, edge + dir * out, y), pt = (along, out) => ns ? [edge + dir * out, along] : [along, edge + dir * out];
           if (!inMap(...pt((a0 + a1) / 2, 0.6))) continue;
           const A0 = a0 - 0.45, A1 = a1 + 0.45, nc = Math.max(1, Math.ceil((A1 - A0) / 1.6)), top = r.h1;
-          const base = Array.from({ length: nc + 1 }, (_, i) => { const al = Math.min(a1 - 0.05, Math.max(a0 + 0.05, A0 + (A1 - A0) * i / nc)); return Math.max(-1.8, topUnder(...pt(al, 0.7), top - 0.3)); });
+          const base = Array.from({ length: nc + 1 }, (_, i) => { const al = Math.min(a1 - 0.05, Math.max(a0 + 0.05, A0 + (A1 - A0) * i / nc)); return Math.max(-1.8, topUnder(...pt(al, ACCENT && /^cliff-/.test(r.id) ? 0.3 : 0.7), top - 0.3)); /* 12/27：崖の面に付いた塀（厚さ 0.5 m）の庇から上だけに岩の殻をかぶせる（0.7 m 先を見ると地面が基準になり、岩の角が塀を突き抜けた） */ });
           const lo = Math.min(...base); if (top - lo < 0.8) continue; const nr = Math.max(1, Math.ceil((top - lo) / 1.6));
           const vx = (i, j) => { const h = hsh(fid, i, j), al = A0 + (A1 - A0) * i / nc + (i > 0 && i < nc ? (hsh(fid, i, j + 50) - 0.5) * 0.5 : 0), b = base[i], y = j === nr ? top - 0.04 : b + (top - b) * j / nr + (j > 0 ? (hsh(fid, i + 70, j) - 0.5) * 0.5 : -0.1);
             let out = j === nr ? 0.06 + 0.12 * h : j === 0 ? 0.3 + 0.2 * h : 0.12 + 0.38 * h;

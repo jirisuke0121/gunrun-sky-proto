@@ -14,7 +14,7 @@ window.TOWN_LINE_PLAY = function (opt = {}) {
   P.start = () => { c.yaw = W; return [39.2, 14.4, -8 + j[0] * .3, W]; };
   P.tick = () => {
     if (P.done) return; i++; if (up && --up === 0) key('keyup'); const p = c.pos, a = window.skySwing.active, v = Math.hypot(c.vel.x, c.vel.z); K.KeyW = true;
-    if (ph === 'slide') { if (c.state === 'slide') one.s = 1; else if (!one.s && window.skySlopeSlide.canStart()) c.crouchPressed = true; if (press && !one.p && c.state === 'slide' && p.x < 16 + j[2] * 3.5) { one.p = 1; tap(); } if (window.skyTowerTunnel.active()) { mark('筒'); ph = 'tube'; } else if (i > 420) end('× 滑り'); }
+    if (ph === 'slide') { if (c.state === 'slide') one.s = 1; else if (!one.s && opt.dive !== false && window.skyTownLine?.canDive?.()) { if (!one.d) { one.d = 1; mark('飛び込み'); tap(); } } else if (!one.s && !one.d && window.skySlopeSlide.canStart()) c.crouchPressed = true; if (press && !one.p && c.state === 'slide' && p.x < 16 + j[2] * 3.5) { one.p = 1; tap(); } if (window.skyTowerTunnel.active()) { mark('筒'); ph = 'tube'; } else if (i > 420) end('× 滑り'); }
     else if (ph === 'tube') { if (!window.skyTowerTunnel.active()) { mark('打ち上げ'); ph = 'sky'; } }
     else if (ph === 'sky') { P.top = Math.max(P.top, p.y); if (c.onGround) { mark('着地'); if (p.y < 11) return void end(press ? '× 歩廊に届かない' : '広場'); ph = 'towers'; from = i; } }
     else if (ph === 'towers') { const t = [[-32.3, -7], [-38.7, -6.8], [-43.3, -7]][k];
