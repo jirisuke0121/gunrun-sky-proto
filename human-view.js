@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261227-chase5';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261227-chase5';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261227-chase6';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261227-chase6';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261227-long3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261227-chase5';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261227-chase6';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -1095,6 +1095,7 @@ function update(dt, preparingShot = false) {
   if (show) pivot.add(show.shift); else if (glow) pivot.y += glow.y;   // 乗り越えの技：着いた時に少し沈み、ゆっくり戻る
   // 大きいスローの間の回り込み（12/07 夜、dodge-show.js）：人を中心に、このコマの描画だけカメラを回す（技の間だけ。着地までに 0 に戻る）。
   if (show?.orbit) { camera.rotateOnWorldAxis(ORBIT_AXIS, show.orbit); forward.set(0, 0, -1).applyQuaternion(camera.quaternion); right.set(1, 0, 0).applyQuaternion(camera.quaternion); }
+  else if (fling?.orbit) { camera.rotateOnWorldAxis(ORBIT_AXIS, fling.orbit); forward.set(0, 0, -1).applyQuaternion(camera.quaternion); right.set(1, 0, 0).applyQuaternion(camera.quaternion); }   // つながる道の技の回り込み（line-moves.js、?line=1）
   // 疾走感（12/23、rush-feel.js）：カメラが人に遅れて付いていく分のずれと傾き。人の頭から実際に置く所までの空きを今までどおり調べるので、壁には入らない。
   const rush = window.skyFixedCamera?.active ? null : window.skyRush?.frame(dt, c.state === 'ledge' && holder && !leaping ? holder.position.y : c.pos.y, forward, right, !!show || !!glow?.on || window.skyLedgeHang?.camHold?.()?.view === 'keep', chase.distance, camera.fov);
   wanted.copy(pivot).addScaledVector(forward, -(chase.distance + (show?.distance || (glow?.distance || 0) + (fling?.distance || 0)))).addScaledVector(right, chase.shoulder + (show ? show.side || 0 : glow?.side || 0));

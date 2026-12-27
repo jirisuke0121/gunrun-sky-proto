@@ -242,6 +242,7 @@ export function createSwing(sky, game, course) {
         if (target && !(c.hookCD > 0)) { handOff(); return false; }
         c.hookPressed = false; c.hookPick = null; c.skyHookSource = null;
       }
+      if (a.bar.late && a.slipAge === undefined) { if (jumpPressed) a.want = true; jumpPressed = false; if (a.want && a.angle >= a.bar.late && a.omega > .9) { detach(); return true; } }   // 早い押しを覚えておき、前へ振れ切る所で放す（つながる道の荷揚げの棒。連打で、つかんだ瞬間に落ちていた）
       if (a.bar.giant && !a.spun) { if (jumpPressed) a.want = true; jumpPressed = false; if (a.over && a.want && a.angle >= .7) { detach(); return true; } }
       if (a.slipAge===undefined && jumpPressed) { detach(); return true; }
       if (a.slipAge===undefined && (input.fwdIn < -.55 || c.crouchPressed)) { c.crouchPressed = false; detach(true); return true; }
@@ -349,5 +350,5 @@ export function createSwing(sky, game, course) {
     return {position:[side*(.22+.16*release)+shake,.30-.72*release-.035*tired,-.30-.12*release],
       rotation:[1.5-1.15*release,0,side*.3*release],curl:.95*(1-release)+.08*release};
   }
-  return { step, frame, reset, handPose, handOff, get active() { return active; }, get course() { return course; }, get cameraSpeed() { return active ? Math.max(6,SWING_LENGTH*Math.abs(active.omega)) : 0; } };
+  return { step, frame, reset, handPose, handOff, press() { if (active) jumpPressed = true; } /* 先に押しておいた離し（line-moves.js） */, get active() { return active; }, get course() { return course; }, get cameraSpeed() { return active ? Math.max(6,SWING_LENGTH*Math.abs(active.omega)) : 0; } };
 }

@@ -34,15 +34,21 @@
     else if (F && c.state === 'normal' && !c.onGround) root.skyLandingRoll?.arm?.(.3, true);
     if (s && s.kind !== 'slide') s.t += dt;
   }
+  // 長い滑り台（3 秒）は、途中で形を替える：低く → 半身で片手を滑らせる → 立って両腕を広げる → 低く丸まって筒へ
+  const Z_LONG = c => c.pos.z < -6.9 && c.pos.z > -9.8 && c.pos.x > 2 ? c.pos.x > 33.5 ? 'low' : c.pos.x > 26.5 ? 'carve' : c.pos.x > 17.5 ? 'surf' : 'low' : null;
   function pose() {
+    const own = town && root.skyLineMoves?.pose?.(); if (own) return own;   // つながる道の決まった技（line-moves.js）
     const I = root.__skyInternals, c = I?.c; if (!s || !c) return null; const base = { leap: true, just: s.kind, kind: 'fling', twist: 0, roll: 0, clip: 0, hold: 1, style: null, mirror: s.side, quick: 26, needs: true };
-    if (s.kind === 'slide') { const k = s.look, p = s.left < SHOW.coil ? .6 + .4 * (1 - s.left / SHOW.coil) : Math.min(.55, s.t / SHOW.enter * .4), out = 1 - smooth(.6, 1, p), dir = smooth(0, .4, p) * out;
+    if (s.kind === 'slide') { const long = root.skyLineMoves && Z_LONG(c), k = long ? SHOW.look[long] : s.look, p = s.left < SHOW.coil ? .6 + .4 * (1 - s.left / SHOW.coil) : Math.min(.55, s.t / SHOW.enter * .4), out = 1 - smooth(.6, 1, p), dir = smooth(0, .4, p) * out;
       return { ...base, phase: p, pitch: s.grade * k.pitch * dir, moveClip: 'dodgeMove_' + k.clip, movePhase: p, yaw: s.yaw + k.turn * s.side * dir, low: c.pos.y, air: false, up: false }; }
     const air = { hip: c.pos.y + .92, floor: c.pos.y - 9, low: c.pos.y, air: true, up: true, yaw: s.yaw };
+    if (root.skyLineMoves) { const y = root.__game?.st?.(c.pos.x, c.pos.z).filter(v => v < c.pos.y + .3).sort((a, b) => b - a)[0]; if (y != null) air.floor = Math.max(air.floor, y - .02); }   // 旧市街：本当の床の高さ（下と同じ理由）
     if (s.dive) { const M = town.MOUTH; air.floor = M.y - M.grade * Math.max(0, M.x - c.pos.x); }   // 床の高さから浮いた分だけを、着いた後に戻す（−9 のままだと、滑り始めの数コマ、体の絵が 3 m 浮いた）
     if (s.kind === 'fly') { const T = s.land ? s.T : .62, p = clamp(s.t / T); return { ...base, ...air, phase: p, pitch: (s.dive ? 1.25 * smooth(.02, .4, p) * (1 - smooth(.62, 1, p)) : s.land ? .34 * smooth(.08, .3, p) * (1 - smooth(.5, .85, p)) : .62 * smooth(.08, .36, p) * (1 - .55 * smooth(.62, .9, p))) * calm, moveClip: 'dodgeMove_' + (s.land ? 'flingDrop' : 'flingFly'), movePhase: p }; }
     // 筒の中は丸まり、抜けたら大の字で町を見渡し、落ちながら 1 回転して足から受ける
     if (s.kind === 'tube') return { ...base, ...air, phase: .5, pitch: -.5 - 1.1 * clamp(s.t / .4), moveClip: 'dodgeMove_flingGiant', movePhase: .45 };
+    // 大飛び（遠い方）：1 回転と半分ひねりながら上がり、大の字で町を見渡し、落ちながら 1 回転して足から受ける。近い方は前の形
+    if (s.kind === 'sky' && s.far && root.skyLineMoves) { const p = clamp(s.t / Math.max(.5, s.T - .05)); return { ...base, ...air, phase: p, twist: TURN * 2 * smooth(.01, .27, p) * s.side, pitch: .55 * smooth(.2, .42, p) * (1 - smooth(.56, .64, p)) + TURN * smooth(.62, .92, p), moveClip: 'dodgeMove_lineFar', movePhase: p }; }
     if (s.kind === 'sky') { const p = clamp(s.t / Math.max(.5, s.T - .05)); return { ...base, ...air, phase: p, pitch: (.5 * smooth(.16, .5, p)) * calm + (TURN - .5 * calm) * smooth(.62, .93, p), moveClip: 'dodgeMove_flingSky', movePhase: p }; }
     const T = Math.max(.35, s.T - .07), p = clamp(s.t / T);
     if (s.kind === 'giant') return { ...base, ...air, phase: p, pitch: TURN * (s.T > .8 ? 2 : 1) * smooth(.08, .86, p) - .7 * (1 - smooth(0, .2, p)), moveClip: 'dodgeMove_flingGiant', movePhase: p };
@@ -52,8 +58,8 @@
   }
   // カメラ：棒へ飛ぶ間だけ引く。棒を離した後は、速さの分だけ勝手に遠くなって宙返りが小さく見えるので、その分寄せる。大車輪の間は、回る体ではなく棒の下を見続ける（体と一緒に上下に振られない）。
   function camera(dt) {
-    const I = root.__skyInternals, c = I?.c; if (!c || !(dt > 0)) return cam; dt = Math.min(dt, .066);
-    const G = c.state === 'swing' && c.swing?.bar?.giant && !c.swing.spun ? c.swing : null, far = (G ? .9 : s?.kind === "giant" ? -1 : s?.kind === "cork" || s?.kind === "layout" ? -.4 : s?.kind === "fly" ? .9 : s?.kind === 'sky' ? .7 * (1 - smooth(.72, 1, s.t / s.T)) : 0) * calm, w = far > cam.distance || far < 0 ? 7 : 3.6;
+    const I = root.__skyInternals, c = I?.c; if (!c || !(dt > 0)) return cam; dt = Math.min(dt, .066); if (root.skyLineMoves) cam.orbit = root.skyLineMoves.orbit(dt);
+    const G = c.state === 'swing' && c.swing?.bar?.giant && !c.swing.spun ? c.swing : null, far = (root.skyLineMoves?.active ? root.skyLineMoves.near() : G ? .9 : s?.kind === "giant" ? -1 : s?.kind === "cork" || s?.kind === "layout" ? -.4 : s?.kind === "fly" ? .9 : s?.kind === 'sky' && s.far && root.skyLineMoves ? -1.1 * smooth(.08, .3, s.t / s.T) * (1 - smooth(.8, 1, s.t / s.T)) : s?.kind === 'sky' ? .7 * (1 - smooth(.72, 1, s.t / s.T)) : 0) * calm, w = far > cam.distance || far < 0 ? 7 : 3.6;
     for (let i = 0; i < 4; i++) { const h = dt / 4; cam.dv += ((far - cam.distance) * w * w - 2 * w * cam.dv) * h; cam.distance += cam.dv * h; }
     if (G) { const k = 1 - Math.exp(-dt * 14), x = G.pivot[0] - c.pos.x, y = G.pivot[1] - 2.15 + .55 - c.pos.y, z = G.pivot[2] - c.pos.z;
       if (last !== G) { last = G; G.camK = 0; } G.camK += (1 - G.camK) * k; cam.x = x * G.camK; cam.y = y * G.camK; cam.z = z * G.camK; cam.on = true; }

@@ -4,7 +4,7 @@
 //   camp ：足した物の上で止まって自動で撃つ（frameOnce）。chase：追手 1 体が下から着くまで
 const { open } = require('../temple/harness.cjs');
 (async () => { const [test = 'run', n = '8', diff = 'normal'] = process.argv.slice(2), { page, close, errors } = await open({ page: 'index.html', port: +process.env.PORT || 9445, difficulty: diff, query: '&line=1&unlock=all' + (process.env.QUERY || ''), viewport: { width: 480, height: 270 } });
-  await page.addScriptTag({ path: __dirname + '/../flow/lib.js' }); await page.addScriptTag({ path: __dirname + '/play.js' });
+  await page.addScriptTag({ path: __dirname + '/../flow/lib.js' }); await page.addScriptTag({ path: __dirname + '/ring.js' }); await page.addScriptTag({ path: __dirname + '/play.js' });
   const one = seed => page.evaluate(({ test, seed }) => { const g = __game, I = __skyInternals, c = g.P, K = g.keys, r1 = v => Math.round(v * 10) / 10; let v = seed; Math.random = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296);
     const live = () => g.zombies.filter(z => !z.dead && !z.remove).length, yawTo = (x, z) => Math.atan2(-x, -z); g.startGame(); Object.assign(g.S, { autoFire: false, aimAuto: false, sendLog: false });
     const place = (x, y, z, yaw) => { g.placeAt({ x, y, z, yaw }); c.vel.set(0, 0, 0); };
