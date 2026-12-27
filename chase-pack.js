@@ -29,7 +29,7 @@
   const TOWN = Object.freeze([
     { id: 'to', when: [36, 46, 4, 13, 13.4], spots: [[45.8, 10.4, 14.4, 'e', 0], [41.2, 13.6, 14.4, 'n', .1]] },
     { id: 'suberi', when: [32.5, 38.5, 6, 10.5, 12], spots: [[28.5, 2.4, 12, 's', 0], [24.5, 2.4, 12, 's', .2]] },
-    { id: 'hodo', when: [-30, -16, 6, 12, 11.5], spots: [[-31.4, 11.2, 11.9, 'e', .35], [-31.4, 5.0, 11.9, 'e', .55], [-39.6, 11.2, 11.9, 'n', .7]] },
+    { id: 'hodo', leap: true /* 大飛びで歩廊へ向かっているときだけ。手前の広場へ降りる人にも出すと、2 体が 12 m 上に取り残されて楽になった（短い往復の走者 平均 64 → 85 秒） */, when: [-30, -16, 6, 12, 11.5], spots: [[-31.4, 11.2, 11.9, 'e', .35], [-31.4, 5.0, 11.9, 'e', .55], [-39.6, 11.2, 11.9, 'n', .7]] },
     { id: 'atama', when: [-43, -31, 4.8, 8.6, 13], spots: [[-41.4, 11.2, 11.9, 'n', 0], [-45.4, 11.2, 11.9, 'n', .3]] },
     { id: 'mune', bar: 'oldtown-high-bar-1', when: [-48, -40, -4, 8, 12], spots: [[-44.2, -7.8, 15, 's', 2.2], [-44.8, -6.4, 15, 'w', 2.5]] },
     { id: 'ishizumi', when: [-42.6, -37, -5, -2.2, 14.4], spots: [[-39.2, -3.4, 15, 'n', .5], [-38.4, -3.8, 15, 's', 1.0]] },
@@ -78,7 +78,7 @@
     const bar = root.skySwing?.active?.bar?.id; if (bar) lastBar = bar; else if (c.onGround && lastBar) lastBar = null;
     const e = c.pos.x + O.e, n = O.n - c.pos.z, h = c.pos.y;
     if (c.life < life) hurt = t; life = c.life; if (t - hurt < RULE.mercy) { lunge(g, t); return; }   // 噛まれた直後の 5 秒は、新しく出さない（1 回の失敗で続けて噛まれないように）
-    LIST.forEach((S, i) => { if (t - seen[i] < RULE.cool) return; const [e0, e1, n0, n1, lo] = S.when; if (S.after && (bar || lastBar !== S.after) && !c.onGround) return; if (!(S.bar && lastBar === S.bar || S.after && lastBar === S.after) && Math.hypot(c.vel.x, c.vel.z) < 4) return;
+    LIST.forEach((S, i) => { if (t - seen[i] < RULE.cool || S.leap && !root.skyTownLine?.flight) return; const [e0, e1, n0, n1, lo] = S.when; if (S.after && (bar || lastBar !== S.after) && !c.onGround) return; if (!(S.bar && lastBar === S.bar || S.after && lastBar === S.after) && Math.hypot(c.vel.x, c.vel.z) < 4) return;
       if (e < e0 || e > e1 || n < n0 || n > n1 || h < lo) return; seen[i] = t; bring(g, S); });
     lunge(g, t);
   }
