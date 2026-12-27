@@ -55,7 +55,7 @@
     // 旧市街の地形の足し引き
     'awnings', 'boxCut', 'c1Bridge', 'deadEnds', 'facade', 'gantryBase', 'hangWalls', 'ladderCut', 'links', 'prune', 'ropes', 'street',
     'oldtown_swing', 'swing_route', 'swingCourse',
-    'line',   // 12/27 つながる道（12/28 から既定。?line=0 で前。東の塔 → 西の塔 → 中央屋上。town-line.js、docs/TOWN_LINE_2026-12-27.md）
+    'line',   // 12/27 つながる道（東の塔 → 西の塔 → 中央屋上。town-line.js、docs/TOWN_LINE_2026-12-27.md）
     'combo',  // 12/18 連続技の試作（北の通りの下屋。combo-links.js、docs/COMBO_PLAN_2026-12-17.md 8 章）
     'roofs',  // 12/22 屋根の町の試作（中央屋上の屋根裏 3 つ・町の切妻 4 軒。roof-town.js、docs/ROOF_TOWN_2026-12-22.md）
     'crown',  // 12/23 中央屋上の鐘楼（既定。?crown=0 で前。roof-crown.js、docs/ROOF_CROWN_2026-12-23.md）

@@ -20,6 +20,7 @@ CrazyGames の必須サイズ（横 1920x1080・縦 800x1200・正方形 800x800
    - 写さない物：フックの印・ロープ台・ドカン・光の柱・細い柱・拾える物・カメラに付いた白い帯。
    - 候補の縁は `gap-scan`（高い屋上の縁の一覧）から選んだ。x=21,z=-6 と x=46,z=-10 が雲海と城を背にできる。
 2. `grade.py <撮影したpng> <出力名>` でホーム用（1920x1080 webp。題名が乗る左下を暗くする。今の絵は品質 77 で書き出した）。絵を替えたら `home-focus.js` と `onboarding.js` の `old-town-chase.webp?v=` も上げる。
+   - **ホームの絵 4 枚（`assets/lobby/place-*.webp`・`old-town-chase.webp`）は、12/27 からここでは撮らない**：`promo/keyart/`（Blender）で描く。CrazyGames の表紙は、前の城の絵のまま。
 3. `make_covers.py <撮影したpng>` で3枚の表紙（字体は Inter Display Black Italic、OFL）。
 
 ゲームに無いもの（庇・バルコニー・ぶら下がるロープなど）は描き足さない。実際の画面と違う絵はポータルで信用を落とす。

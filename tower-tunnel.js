@@ -154,7 +154,7 @@
       let o = .22 + .08 * Math.sin(performance.now() / 400);
       const camera = shaftFade && window.__game?.debug?.camera;
       if (camera) { const p = camera.position, d = Math.hypot(Math.max(HOLE_W - p.x, 0, p.x - HOLE_E), Math.max(Z0 - p.z, 0, p.z - Z1)), t = Math.min(1, Math.max(0, (d - 4) / 10)); o *= t * t * (3 - 2 * t); }
-      const charge = window.skyTownLine?.charge?.(); if (charge < 1) o *= .15 + .35 * charge;   // 12/27 ?line=1：大飛びがたまるまでは弱い光
+      const charge = window.skyTownLine?.charge?.(); if (charge < 1) o *= .15 + .35 * charge;   // 12/27 つながる道：大飛びがたまるまでは弱い光
       beam.opacity = o; requestAnimationFrame(pulse);
     };
     requestAnimationFrame(pulse);
@@ -172,7 +172,7 @@
       window.skyLandingRoll?.cancel?.();
     }
     function release() {
-      const near = exitVelocity(), v = window.skyTownLine?.release({ x: LIP_X, y: LIP_Y + .05, z: riding.z }, near, U.gravity) || near;   // 12/27 ?line=1：ジャンプを押していれば西の歩廊まで（town-line.js）
+      const near = exitVelocity(), v = window.skyTownLine?.release({ x: LIP_X, y: LIP_Y + .05, z: riding.z }, near, U.gravity) || near;   // 12/27 つながる道：ジャンプを押していれば西の歩廊まで（town-line.js）
       c.pos.set(LIP_X, LIP_Y + .05, riding.z);
       c.vel.set(v.x, v.y, v.z);
       c.state = 'normal'; c.onGround = false; c.coyote = 0; c.airT = 0; c.edgeJump = false; c.jumpBuf = 0; c.slideCD = .4; c.h = 1.75;

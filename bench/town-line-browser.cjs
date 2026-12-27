@@ -1,7 +1,7 @@
-// つながる道の試作（?line=1、town-line.js、docs/TOWN_LINE_2026-12-27.md）
+// つながる道（12/27 から既定、?line=0 で前。town-line.js、docs/TOWN_LINE_2026-12-27.md）
 //   node bench/town-line-browser.cjs      （N=24 で回数）
-// (1) 既定の町は同じ：足した箱が無い・鉄棒②は普通の振り・お寺の動き（fling-show.js）は切・筒の打ち上げは今までの広場へ
-// (2) ?line=1：入り方をばらつかせて、東の塔 → 中央屋上まで通る。筒で押さなければ今までの広場に降りる
+// (1) ?line=0 は前の町と同じ：足した箱が無い・鉄棒②は普通の振り・お寺の動き（fling-show.js）は切・筒の打ち上げは今までの広場へ
+// (2) 既定：入り方をばらつかせて、東の塔 → 中央屋上まで通る。筒で押さなければ今までの広場に降りる
 // (2b) 塔の口：輪が出たら押すと飛び込んで筒で上がる（塔の床・途中・斜め）。走って下りるだけでは滑らない・上りでは輪が出ない
 // (2c) 決まった技（line-moves.js）：輪が出たら押すだけで、9 つの技が全部つながる
 // (3) 大飛びと棟で、追手が 1 体ずつ（数は増えない）  (4) 走るだけでは滑り板の先から飛び出さない  (5) 記録は channel:dev になる切り替え
@@ -29,10 +29,10 @@ const { open } = require('../tools/temple/harness.cjs'), assert = require('asser
     await close(); return { ...r, errors: errors.filter(e => !/404/.test(e)) }; };
   const base = await probe('&line=0&campRush=0&returnRush=0&loopRush=0', [false], 0), on = await probe('&pack=0', [true, false], N);
   console.log(JSON.stringify({ base, on }));
-  assert.strictEqual(base.boxes, 0, '?line=0 の町に足した箱が無い'); assert.ok(!base.bars.some(b => /\*|line-/.test(b)), '?line=0 の鉄棒は前のまま'); assert.ok(!base.fling, '?line=0 では、お寺の動きは切'); assert.ok(base.runs[0].every(d => d === '広場'), '?line=0 の打ち上げは西の広場へ');
+  assert.strictEqual(base.boxes, 0, '?line=0 に足した箱が無い'); assert.ok(!base.bars.some(b => /\*|line-/.test(b)), '?line=0 の鉄棒は前のまま'); assert.ok(!base.fling, '?line=0 では、お寺の動きは切'); assert.ok(base.runs[0].every(d => d === '広場'), '?line=0 の打ち上げは西の広場へ');
   assert.ok(on.boxes > 20); assert.ok(on.runs[0].filter(d => d === '終点').length >= N - 1, '通し ' + on.runs[0]); assert.ok(on.runs[1].every(d => d === '広場'), '押さなければ広場へ ' + on.runs[1]);
   assert.ok(!on.walk.slid && on.walk.y > 11.8 && on.walk.x < -28.4, '走るだけでは飛び出さない ' + JSON.stringify(on.walk)); assert.ok(on.live.deck === 1 && on.live.ridge === 1, '追手が 1 体ずつ ' + JSON.stringify(on.live));
-  assert.ok(base.mouth.every(m => !m.dive && !m.lit) && !base.marks, '?line=0 の町には輪・飛び込み・矢印が無い'); assert.ok(on.mouth.every(m => m.lit && m.dive === 1 && m.up), '輪が出たら押すと上がる ' + JSON.stringify(on.mouth)); assert.ok(on.marks, '矢印'); assert.ok(on.mash, '連打しても上がる'); assert.ok(on.chain.length === N && on.chain.filter(([k, idle, n]) => ['飛び込み', '滑り', '筒', '大飛び', '塔の壁', '柱', '大車輪', '棟の連続', '荷揚げの棒'].every(m => k.includes(m)) && idle < 1.3 && n <= 9).length >= N - 1, '輪が出たら押すだけで、技が全部つながる（走る・跳ぶだけは 1.3 秒まで） ' + JSON.stringify(on.chain));
+  assert.ok(base.mouth.every(m => !m.dive && !m.lit) && !base.marks, '?line=0 には輪・飛び込み・矢印が無い'); assert.ok(on.mouth.every(m => m.lit && m.dive === 1 && m.up), '輪が出たら押すと上がる ' + JSON.stringify(on.mouth)); assert.ok(on.marks, '矢印'); assert.ok(on.mash, '連打しても上がる'); assert.ok(on.chain.length === N && on.chain.filter(([k, idle, n]) => ['飛び込み', '滑り', '筒', '大飛び', '塔の壁', '柱', '大車輪', '棟の連続', '荷揚げの棒'].every(m => k.includes(m)) && idle < 1.3 && n <= 9).length >= N - 1, '輪が出たら押すだけで、技が全部つながる（走る・跳ぶだけは 1.3 秒まで） ' + JSON.stringify(on.chain));
   assert.ok(on.walkDown.slid === 0 && on.walkDown.lit > 30, '走って下りるだけでは滑らない・輪は出る ' + JSON.stringify(on.walkDown)); assert.strictEqual(on.walkUp.lit, 0, '上りでは輪が出ない');
   assert.ok(on.rule, 'RULE に入っている'); assert.deepStrictEqual([...base.errors, ...on.errors], []);
   console.log('town-line-browser: ok');

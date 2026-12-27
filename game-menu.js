@@ -26,10 +26,11 @@ function modeChanged(mode) {
   if(mode==='pause' && lastMode!=='pause')returnMode=lastMode==='menu'?'menu':'play';
   lastMode=mode;
   const pre=mode==='pause' && returnMode==='menu';
-  heading.textContent=pre?'プレイ前の調整':'一時停止・調整';
+  heading.textContent=pre?'設定':'一時停止';
   panel.setAttribute('role','dialog');panel.setAttribute('aria-label',heading.textContent);
   resume.textContent=pre?'ホームに戻る':'つづける';
   restart.hidden=pre;
+  panel.dataset.before=String(pre);   // pause-focus.css: no score breakdown (all zeros) before a run
   document.getElementById('bMenu').hidden=pre;
   // 2026-12-13: the status line (life, shockwaves, kills/drops, zombie count) is gone: what scores is in 得点の内訳 just below,
   // life and shockwaves are on the HUD, and drops / zombie count earn nothing. The element stays as pause-focus.js's anchor.

@@ -11,17 +11,18 @@
     #creditsDialog{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:12px;background:rgba(8,12,16,.78)}
     #creditsDialog[hidden]{display:none}
     #creditsDialog .credits-card{width:min(640px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:16px 18px;border:1px solid #3a4855;border-radius:10px;background:#101a22;color:#dbe3e9;font-size:13px;line-height:1.55;user-select:text;-webkit-user-select:text;touch-action:pan-y}
-    #creditsDialog h2{margin:0 0 8px;font-size:17px}
+    #creditsDialog header{position:sticky;top:-16px;display:flex;align-items:center;gap:12px;margin:-16px -18px 8px;padding:10px 18px;background:#101a22;border-bottom:1px solid #2a3743}
+    #creditsDialog h2{flex:1;margin:0;font-size:17px}
     #creditsDialog dt{margin-top:10px;font-weight:700;color:#e8b08e}
     #creditsDialog dd{margin:2px 0 0}
-    #creditsDialog button{margin-top:14px;min-height:44px;padding:8px 18px;border:1px solid #657380;border-radius:8px;background:transparent;color:#dbe3e9;font:inherit;cursor:pointer}`);
+    #creditsDialog button{min-height:40px;padding:8px 18px;border:1px solid #657380;border-radius:8px;background:transparent;color:#dbe3e9;font:inherit;cursor:pointer}`);
   document.head.append(style);
   const dialog = make('div', { id: 'creditsDialog', hidden: true });
   // The licence text stays English; only the title and button follow the chosen language (th/vi/pt/tr/es).
   const L = (jp, en) => { const i = window.skyI18n; return i && i.lang !== 'ja' && i.lang !== 'en' ? i.tr(jp) : en; };
   dialog.setAttribute('role', 'dialog'); dialog.setAttribute('aria-modal', 'true'); dialog.setAttribute('aria-labelledby', 'creditsTitle');
   dialog.innerHTML = `<div class="credits-card">
-    <h2 id="creditsTitle">${L('クレジット', 'Credits')}</h2>
+    <header><h2 id="creditsTitle">${L('クレジット', 'Credits')}</h2><button id="creditsClose" type="button">${L('閉じる', 'Close')}</button></header>
     <p>Zombie Parkour Escape (空中回廊 追跡) — made by jirisuke0121.</p>
     <dl>
       <dt>Engine</dt><dd>three.js (MIT License).</dd>
@@ -33,7 +34,6 @@
       <dt>Font</dt><dd>Noto Sans JP (SIL Open Font License 1.1).</dd>
       <dt>Home Screen icon</dt><dd>Artwork supplied by the project owner.</dd>
     </dl>
-    <button id="creditsClose" type="button">${L('閉じる', 'Close')}</button>
   </div>`;
   document.body.append(dialog);
   const open = make('button', { id: 'homeCredits', type: 'button' }, 'クレジット');

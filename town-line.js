@@ -1,4 +1,4 @@
-// つながる道の試作（旧市街、2026-12-27、docs/TOWN_LINE_2026-12-27.md）。**?line=1 のときだけ**（既定の地図・動きは同じ。遊びの決まりを変えるので rule-flags.js の RULE）。
+// つながる道（旧市街、2026-12-27、docs/TOWN_LINE_2026-12-27.md）。**12/27 から既定**（本人「規定にして」。?line=0 で前の町。遊びの決まりを変えるので rule-flags.js の RULE）。
 // 本人「滑った勢いのまま、技が長くカッコよく繋がる道を、旧市街にも」（お寺の滑って飛ぶ通し＝docs/TEMPLE_GIMMICKS_2026-12-26.md の 5・6 章が手本）。
 //   東の塔 → 長い滑り台 → 塔の筒 →（筒でジャンプを押すと）広場を越える大飛び → 西の歩廊 → 塔の頭 3 つ → 鉄棒②の大車輪 → 棟 → 石積みを飛び越える → 瓦の滑り板 → 荷揚げの棒 → 中央屋上。約 16 秒。
 //   * 足す物は 4 つだけ：瓦の滑り板 BOARD（先は宙で切れる）・荷揚げの棒 CRANE（家 #67 の角の柱から出た腕木）・棟の石積み STACK・棟の梁の西へ 0.8 m（LEDGE）。
@@ -23,7 +23,7 @@
   const MOUTH = Object.freeze({ x: 40, y: 14.4, z: -8, grade: .246, floor: 42.8, low: 24.2, side: 1, entry: 10, speed: 7.5, hop: 3, guard: .1, arrows: [44.3, 42.9, 41.5, 38, 34, 30, 26, 22] });
   const api = { MOUTH, BOARD, CRANE, STACK, LEDGE, TRESTLE, GIANT, FAR, PURSUE, RECHARGE };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
-  const ON = new URLSearchParams(root.location?.search || '').get('line') !== '0';
+  const ON = new URLSearchParams(root.location?.search || '').get('line') !== '0';   // 12/27 から既定（本人「規定にして」）
   const info = root.SKY_TOWN_LINE = { ...api, on: ON, built: false };
   if (!ON) return;
   const WOOD = 0x8ea4bd, lipX = BOARD.x + BOARD.len, midZ = (BOARD.z0 + BOARD.z1) / 2, topAt = x => BOARD.y - BOARD.grade * (x - BOARD.x);

@@ -18,7 +18,7 @@ const out = 'browser-evidence/swing-flip'; fs.mkdirSync(out, { recursive: true }
       await ctx.addInitScript(() => window.__hold = true);
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
       const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
-      await p.goto(base + map, { waitUntil: 'domcontentloaded', timeout: 120000 });
+      await p.goto(base + map + '?line=0' /* ふつうの鉄棒の離し方を見る検査。②は 12/27 から大車輪（town-line-browser.cjs が見る） */, { waitUntil: 'domcontentloaded', timeout: 120000 });
       await p.waitForFunction(() => window.skySwing && document.body.dataset.skyHumanLoaded === 'true', null, { timeout: 120000 });
       await p.locator('#bStart').click(); console.log('loaded', id);
       await p.evaluate(({ fps }) => {

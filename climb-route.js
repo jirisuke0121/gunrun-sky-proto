@@ -16,7 +16,7 @@
     try { sessionStorage.setItem(MARK, '1'); } catch {}
     window.skyTipCards?.clear();
     const [level, place] = PLACES[id];
-    window.skyBoot.leave({ kicker: level, title: place, line: '夜明けまで、生き延びろ。', map: 'old-town' });
+    window.skyBoot.leave({ kicker: level, title: place, line: '夜明けまで、生き延びろ。', map: 'old-town', place: window.skyHomePlace?.(id) });
     const url = new URL(location.href); url.searchParams.set('go', '1');
     if (url.searchParams.get('unlock') === 'reset') url.searchParams.delete('unlock');
     setTimeout(() => location.assign(url.href), 400);   // 記録の送信が始まってから移る（skyMapGo と同じ 0.4 秒）

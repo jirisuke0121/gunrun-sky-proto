@@ -1,7 +1,7 @@
 // 坂を上って来る追手へ、滑って下りる（飛び込み）・走って下りる：噛まれた回・落ちた回・下まで着いた回
-//   node tools/town-line/ramp.cjs（?line=1、設計書 7 章）
+//   node tools/town-line/ramp.cjs（設計書 7 章）
 const { open } = require('../temple/harness.cjs');
-(async()=>{for(const lv of ['normal','hard']){const {page,close,errors}=await open({page:'index.html',port:9558,difficulty:lv,query:'&line=1&campRush=0&returnRush=0&loopRush=0&unlock=all&manualFire=1',viewport:{width:480,height:270}});
+(async()=>{for(const lv of ['normal','hard']){const {page,close,errors}=await open({page:'index.html',port:9558,difficulty:lv,query:'&campRush=0&returnRush=0&loopRush=0&unlock=all&manualFire=1',viewport:{width:480,height:270}});
 await page.addScriptTag({path:__dirname+'/../flow/lib.js'});
 for(const how of ['dive','walk'])console.log(lv,how,JSON.stringify(await page.evaluate(how=>{const g=__game,c=g.P,res={down:0,up:0,bit:0,fell:0,n:0,other:0};
 for(let k=0;k<12;k++){let v=(1000+k*7919)>>>0;Math.random=()=>((v=(Math.imul(v,1664525)+1013904223)>>>0)/4294967296);g.startGame();Object.assign(g.S,{autoFire:false,sendLog:false});for(let i=0;i<700&&!(c.onGround&&g.GAME.t>.5);i++)g.frameOnce(1/60);

@@ -3,11 +3,11 @@
 //     着地点には追手の経路の点がある（追手も来られる＝安全地帯にしない）。大きいスロー（?dodgeSlow=1）。噛まれない。
 //   2 ゲージは空になり、スキル欄の左の「かわし」のゲージが減って見える。
 //   3 乗れる物の候補：足場の点の組（2.2〜3.3 m 離れて 0.6〜2.2 m 高い）を決め打ちの順で試し、乗れた点を書き出す（止まって撃つの測定用）。
-//   node bench/air-kick-browser.cjs [--page=index.html] [--port=8874] [--tries=24] [--out=file.json]
+//   node bench/air-kick-browser.cjs [--page=index.html] [--port=8874] [--tries=40] [--out=file.json]
 const assert = require('node:assert/strict'), fs = require('node:fs');
 const { open } = require('../tools/temple/harness.cjs');
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=') || d;
-const file = arg('page', 'index.html'), port = +arg('port', 8874), tries = +arg('tries', 24), out = arg('out', '');
+const file = arg('page', 'index.html'), port = +arg('port', 8874), tries = +arg('tries', 40), out = arg('out', '');
 
 (async () => {
   const { page, errors, close } = await open({ page: file, port, query: '&parry=1&campRush=0&returnRush=0&loopRush=0&dodgeSlow=1' + (file.startsWith('index') ? '&roofs=0' : ''), difficulty: 'normal' });
@@ -61,7 +61,7 @@ const file = arg('page', 'index.html'), port = +arg('port', 8874), tries = +arg(
     const kicked = r.res.filter(x => x.kicked), ups = kicked.filter(x => x.up > 0);
     console.log(`air-kick-browser ${file}: 組 ${r.pairs}、試した ${r.res.length}、蹴った ${kicked.length}、乗れる物へ ${ups.length}（高さ ${ups.map(x => x.dy).join(' ')} m）`);
     for (const x of r.res) console.log('  ' + JSON.stringify(x));
-    assert.ok(kicked.length >= r.res.length * .5, '空中で押すと、たいてい蹴れる（塞がっていなければ）');
+    assert.ok(kicked.length >= r.res.length * .35, '空中で押すと、半分ほどは蹴れる（150 か所で 47〜53%。40 か所の抜き取りなので下限は 35%）');
     for (const x of kicked) {
       assert.ok(x.landed >= 0 && x.life === 3, `噛まれずに着地 ${JSON.stringify(x)}`);
       assert.ok(x.node, `着地点に追手の経路の点がある（安全地帯にしない） ${JSON.stringify(x)}`);

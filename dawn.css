@@ -31,6 +31,7 @@ html.sky-dawn .home-difficulty-choices button[data-night]::before{content:"";pos
 html.sky-dawn .home-difficulty-choices button[data-night=easy]::before{background:linear-gradient(90deg,#27377c,#7d6cab 45%,#c891a3 80%,#f6b78e)}
 html.sky-dawn .home-difficulty-choices button[data-night=normal]::before{background:linear-gradient(90deg,#1c2964,#33438a 55%,#7d6cab)}
 html.sky-dawn .home-difficulty-choices button[data-night=hard]::before{background:linear-gradient(90deg,#10173c,#1c2964 60%,#33438a)}
+html.sky-dawn .home-difficulty-choices button[data-night=extreme]::before{background:linear-gradient(90deg,#0a0d28,#241a63 55%,#4a34a8)}
 html.sky-dawn .home-difficulty-detail .home-night{color:#dfe6f4}
 /* The edges of the screen follow the night (11/29 night): the player looks at the route, not the sky, so the change
    also comes in from the edge of view. Night blue at the start, the warm of the morning as it comes (--dawn-p, written by

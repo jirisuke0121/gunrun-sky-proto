@@ -44,8 +44,8 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
     const N = __game.NAV.nodes;
     let best = window.__srSpot ? { ...window.__srSpot } : null;
     if (best) c.pos.set(best.ax, best.ay + .02, best.az);
-    let budget = best ? 0 : 20000;
-    for (let i = 0; i < N.length && !best && budget > 0; i += 31) {
+    let budget = best ? 0 : 400000;
+    for (let i = 0; i < N.length && !best && budget > 0; i += 5) {
       const A = N[i]; if (!floor(A.x, A.y, A.z) || g.raycast(A.x, A.y + .3, A.z, 0, 1, 0, 2.5)) continue;
       const eye = { x: A.x, y: A.y + 1.55, z: A.z };
       for (let k = 0; k < N.length && budget > 0; k += 3) {
@@ -55,6 +55,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
         if (g.raycast(eye.x, eye.y, eye.z, dx / l, ty / l, dz / l, l - .5)) continue;
         const fx = dx / d, fz = dz / d;
         if (!floor(n.x, n.y, n.z) || !floor(n.x + fx * 1.5, n.y, n.z + fz * 1.5)) continue;
+        if (![1.5, 2.5].every(q => [0, .8].every(w => g.oe(n.x + fx * q + fz * w, n.y + .35, n.z + fz * q - fx * w, .4, 1.8)))) continue;   // the ones behind it must fit (12/27: one stood inside a wall and was lifted to the roof)
         let sides = true;
         for (const side of [2.5, -2.5]) {
           const sx = n.x + fz * side, sz = n.z - fx * side, vx = sx - eye.x, vy = n.y + 1.1 - eye.y, vz = sz - eye.z, vl = Math.hypot(vx, vy, vz);
@@ -62,6 +63,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
         }
         if (!sides) continue;
         if (!floor(A.x + fx * 7 + fz * 4, A.y, A.z + fz * 7 - fx * 4)) continue;
+        if (![[7, 4], [5.4, 2]].every(([q, w]) => { const x = A.x + fx * q + fz * w, z = A.z + fz * q - fx * w, l = Math.hypot(q, w); return floor(x, A.y, z) && g.oe(x, A.y + .1, z, .4, 1.8) && !g.raycast(A.x, eye.y, A.z, (x - A.x) / l, 0, (z - A.z) / l, l); })) continue;   // the near ones stand on open floor, in sight
         c.pos.set(A.x, A.y + .02, A.z); c.vel.set(0, 0, 0);
         best = window.__srSpot = { a: Math.atan2(-dx, -dz), d, x: n.x, y: n.y, z: n.z, fx, fz, ax: A.x, ay: A.y, az: A.z }; break;
       }

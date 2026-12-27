@@ -33,7 +33,7 @@
       const ready = state.phase === 'ready';
       start.disabled = !ready;
       start.setAttribute('aria-busy', String(state.phase === 'loading'));
-      start.textContent = ready ? win.skyPracticeMode ? '練習をはじめる' : '本番をはじめる（2分）' : state.message;
+      start.textContent = ready ? win.skyPracticeMode ? '練習をはじめる' : 'スタート' : state.message;
       status.hidden = ready;
       status.textContent = state.message;
       for (const button of retry) button.hidden = state.phase !== 'error';

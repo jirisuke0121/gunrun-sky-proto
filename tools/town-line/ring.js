@@ -1,4 +1,4 @@
-// つながる道（?line=1）を「輪が出たらジャンプ」だけで通す走者。向きは塔の口で西へ向けるだけで、あとはスティックを前へ倒したまま、カメラの向きに任せる。
+// つながる道を「輪が出たらジャンプ」だけで通す走者。向きは塔の口で西へ向けるだけで、あとはスティックを前へ倒したまま、カメラの向きに任せる。
 //   opt.delay()：輪が出てから押すまでの秒（人の反応）。opt.skip：押さない技の名前（1 つ飛ばす）。marks：[区間, 秒, x, y, z, 速さ]
 window.TOWN_LINE_RING = function (opt = {}) {
   const g = window.__game, c = g.P, K = g.keys, off = !window.skyTownLine /* 前の町（検査で比べる）：滑るボタンで下りるだけ */, L = window.skyTownLine || { canDive: () => false }, M = window.skyLineMoves || { next: () => null }, delay = opt.delay || (() => .2), key = t => { for (const o of [window, document]) o.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true })); };

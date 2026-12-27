@@ -15,7 +15,7 @@ const LEAP_TRIAL = !!globalThis.SKY_VAULT?.poses;   // vault-switch.js
 const GAP_ON = !!globalThis.SKY_VAULT?.gap;           // 跳び移りの決め技（gap-trick.js）
 const LEAP_KICK = !!globalThis.SKY_BIG_LEAP?.on;      // 犬の大跳びへの返り討ち（big-leap.js、?bigLeap=1 のときだけ層を足す）
 const FLING_ON = !!globalThis.SKY_FLING?.on;           // 滑って飛ぶ通し（fling-show.js、寺だけ）
-const LINE_ON = FLING_ON && !!globalThis.SKY_TOWN_LINE?.on;   // つながる道（line-moves.js、?line=1）
+const LINE_ON = FLING_ON && !!globalThis.SKY_TOWN_LINE?.on;   // つながる道（line-moves.js）
 const STRIKE_ON = !!globalThis.SKY_STRIKE?.on;        // 素手の一撃（strike.js、?strike=1）
 // 12/26 その 3 大跳びへの返り討ち（big-leap.js）：決めの姿勢を並べるのではなく、動き全体を細かいコマに焼く（前は 9 姿勢の間を
 // 頂点のまま混ぜていて、手足が縮んで硬く見えた）。キー → なめらかな曲線 → 24 コマ。体は犬の方を向き、膝を上げてから足を伸ばす。
@@ -55,13 +55,14 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   'dodgeWallPlant', 'dodgeKickOff', 'dodgeCrouch', 'dodgePike', 'dodgeChamber', 'dodgeRise',
   // 12/24 乗り越えの技（flow-vault.js）：跳び箱の開脚。技が有効なときだけ層を 1 つ足す（切の端末の層の数は変えない）。
   ...(LEAP_TRIAL ? ['leapStraddle'] : []),
-  // 12/24 跳び移りの決め技（gap-trick.js、`?gapTrick=0` で前）。滑って飛ぶ通し・つながる道の並びも使うので、決め技が切でも載せる（12/27。無いと人物の読み込みが止まる）。
+  // 12/24 跳び移りの決め技（gap-trick.js、`?gapTrick=0` で前）。
+  // 滑って飛ぶ通し（FLING_ON）の着地も同じ姿勢を使うので、決め技が切でも用意する（12/27：無いと人のモデルの用意が失敗して、始められなかった）
   ...(GAP_ON || FLING_ON ? ['leapStride', 'leapStep', 'leapKnees', 'leapPrecision', 'leapStick', 'leapSpot'] : []),
   // 12/25 素手の一撃（strike.js、試作）：構え・回し蹴りの伸び・振り抜き。
   ...(STRIKE_ON ? ['strikeWind', 'strikeRound', 'strikePass'] : []),
-  // 12/27 滑って飛ぶ通し（fling-show.js）：滑り 3 種と、棒へ手を伸ばす形。寺だけ。
+  // 12/27 滑って飛ぶ通し（fling-show.js）：滑り 3 種と、棒へ手を伸ばす形。寺と、旧市街のつながる道。
   ...(FLING_ON ? ['slideLow', 'slideCarve', 'slideSurf', 'flingSwan', 'flingReach'] : []),
-  // 12/27 つながる道の決まった技（line-moves.js、?line=1 の旧市街だけ）：側転の大の字・柱に掴まる旗。
+  // 12/27 つながる道の決まった技（line-moves.js、旧市街だけ）：側転の大の字・柱に掴まる旗。
   ...(LINE_ON ? ['lineStar', 'lineStrideL', 'linePole'] : []),
   ...(LEAP_KICK ? LK_NAMES() : [])]);
 
@@ -121,7 +122,7 @@ export const DODGE_MOVES = Object.freeze({
     flingDrop: [[0, 'dodgeCrouch'], [.13, 'dodgeKickOff'], [.34, 'flingSwan'], [.62, 'flingSwan'], [.84, 'leapSpot'], [1, 'leapSpot']],
     flingCork: [[0, 'dodgeLayout'], [.16, 'dodgeLayout'], [.32, 'dodgeDive'], [.66, 'dodgeDive'], [.86, 'leapSpot'], [1, 'leapSpot']],
     flingLayout: [[0, 'dodgeLayout'], [.14, 'flingSwan'], [.72, 'flingSwan'], [.88, 'leapSpot'], [1, 'leapSpot']],
-    flingSky: [[0, 'dodgeCrouch'], [.05, 'dodgeKickOff'], [.17, 'flingSwan'], [.60, 'flingSwan'], [.70, 'parkourRoll_tuck'], [.84, 'parkourRoll_tuck'], [.94, 'leapSpot'], [1, 'leapSpot']],   // 旧市街の大飛び（?line=1）
+    flingSky: [[0, 'dodgeCrouch'], [.05, 'dodgeKickOff'], [.17, 'flingSwan'], [.60, 'flingSwan'], [.70, 'parkourRoll_tuck'], [.84, 'parkourRoll_tuck'], [.94, 'leapSpot'], [1, 'leapSpot']],   // 旧市街の大飛び（?line=0 で前）
     flingGiant: [[0, 'dodgeLayout'], [.10, 'dodgeLayout'], [.24, 'parkourRoll_tuck'], [.70, 'parkourRoll_tuck'], [.86, 'leapSpot'], [1, 'leapSpot']],
   } : {}),
   ...(LINE_ON ? {

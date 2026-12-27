@@ -14,7 +14,7 @@ function fixture(){
 const f=fixture();assert.equal(f.start.disabled,true);f.start.click(true);assert.equal(f.starts,0);
 f.readyModules();f.doc.body.dataset.skyHumanLoaded='true';f.change();assert.match(f.start.textContent,/銃/);assert.equal(f.start.disabled,true);
 f.win.__skyUpgrade.loaded.hg=true;f.change();assert.match(f.start.textContent,/ゾンビ/);assert.equal(f.start.disabled,true);assert.equal(f.status.hidden,false);assert.match(f.status.textContent,/ゾンビ/);
-f.doc.body.dataset.skyZombieReady='true';f.change();assert.equal(f.api.ready,true);assert.equal(f.start.disabled,false);assert.equal(f.status.hidden,true);assert.equal(f.start.textContent,'本番をはじめる（2分）');
+f.doc.body.dataset.skyZombieReady='true';f.change();assert.equal(f.api.ready,true);assert.equal(f.start.disabled,false);assert.equal(f.status.hidden,true);assert.equal(f.start.textContent,'スタート');
 f.start.click();f.start.click();assert.equal(f.starts,1,'a second tap must not restart the new run');assert.equal(f.mode,'play');
 f.menu();f.win.skyPracticeMode=true;f.change();assert.equal(f.start.textContent,'練習をはじめる');
 f.win.skyHumanView.choice='existing';f.change();assert.equal(f.api.state.phase,'error');assert.equal(f.start.disabled,true);assert.equal(f.start.attrs['aria-busy'],'false');assert.equal(f.retry.hidden,false);f.retry.click();assert.equal(f.reloads,1);

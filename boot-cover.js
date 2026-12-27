@@ -42,14 +42,24 @@ html:not(.sky-learn-booting) #skyBoot[data-kind=learn]{display:none}
   const style = document.createElement('style'); style.id = 'skyBootStyle'; style.textContent = css; document.head.append(style);
   const read = () => { try { const v = JSON.parse(sessionStorage.getItem(NEXT) || 'null'); sessionStorage.removeItem(NEXT); return v && Date.now() - v.at < 30000 ? v : null; } catch { return null; } };
   const next = go || learn ? read() : null;
-  const picture = map => map === 'temple' ? './assets/lobby/post/temple.webp?v=20261227-isles' : './assets/lobby/old-town-chase.webp?v=20261224';
+  // 旧市街の絵は、難易度の場所ごとに 4 枚（12/27、docs/HOME_PLACES_2026-12-27.md）。同じ構図なので、ホームが組み上がったときに絵が飛ばない。
+  // 初めての人（難易度の保存が無い）は、初回カードと同じ城の絵。決め方は scenery-option.js の skyHomePlace と同じ（あちらはこの後に読まれる）
+  const PLACES = { castle: './assets/lobby/old-town-chase.webp?v=20261227key', sea: './assets/lobby/place-sea.webp?v=20261227key', ruins: './assets/lobby/place-ruins.webp?v=20261227key', stars: './assets/lobby/place-stars.webp?v=20261227key' };
+  const savedPlace = () => {
+    let look = null, level = null; try { look = localStorage.getItem('gunrun-scenery-v1'); level = localStorage.getItem('gunrun-challenge-difficulty-v1'); } catch {}
+    const world = params.get('world') || look;
+    if (PLACES[world]) return world;
+    if (navigator.webdriver && !params.has('climb') || params.get('climb') === '0' || ['town', 'neon'].includes(world)) return 'castle';
+    return { easy: 'sea', normal: 'ruins', extreme: 'stars' }[level] || 'castle';
+  };
+  const picture = (map, place) => map === 'temple' ? './assets/lobby/post/temple.webp?v=20261227-isles' : PLACES[place] || PLACES[savedPlace()];
   let el = null, value = .02;
   // words: { kicker, title, line, map }。title が無ければゲームの題
   function build(id, words = {}) {
     const box = document.createElement('div'); box.id = id; box.dataset.kind = id === 'skyBoot' ? kind : 'go';
     box.setAttribute('role', 'progressbar'); box.setAttribute('aria-valuemin', '0'); box.setAttribute('aria-valuemax', '100');
     box.innerHTML = '<div class="sb-pic" aria-hidden="true"></div><div class="sb-box' + (ja ? '' : ' sb-latin') + '"><em></em><b></b><p></p><i aria-hidden="true"><u></u></i><small></small></div>';
-    box.firstChild.style.backgroundImage = `url('${picture(words.map || (temple ? 'temple' : 'old-town'))}')`;
+    box.firstChild.style.backgroundImage = `url('${picture(words.map || (temple ? 'temple' : 'old-town'), words.place)}')`;
     write(box, words); return box;
   }
   function write(box, words) {
@@ -82,7 +92,7 @@ html:not(.sky-learn-booting) #skyBoot[data-kind=learn]{display:none}
     return new Response(new Blob(parts_), { status: response.status, headers: response.headers });
   }
   const boot = window.skyBoot = {
-    kind, get value() { return value; }, get el() { return el || document.getElementById('homeGoCover'); }, files,
+    kind, places: PLACES, get value() { return value; }, get el() { return el || document.getElementById('homeGoCover'); }, files,
     // <body> が開いた直後に呼ぶ（index.html・canyon.html・temple.html）
     mount() {
       if (!kind || !document.body || el) return;
@@ -102,7 +112,7 @@ html:not(.sky-learn-booting) #skyBoot[data-kind=learn]{display:none}
     hide() { if (el && el.id === 'skyBoot') { el.remove(); el = null; } },
     // 別のページへ移る直前：いまのページにすぐ行き先を出し（押した手応え）、次のページにも同じ物を出す。文字は訳して渡す
     leave(words) {
-      const tr = v => v ? window.skyI18n?.tr?.(v) ?? v : '', out = { kicker: tr(words.kicker), title: tr(words.title), line: tr(words.line), note: tr('読み込み中…'), map: words.map || '' };
+      const tr = v => v ? window.skyI18n?.tr?.(v) ?? v : '', out = { kicker: tr(words.kicker), title: tr(words.title), line: tr(words.line), note: tr('読み込み中…'), map: words.map || '', place: words.place || '' };
       try { sessionStorage.setItem(NEXT, JSON.stringify({ ...out, at: Date.now() })); } catch {}
       const old = document.getElementById('homeGoCover'); if (old) { old.remove(); if (el === old) el = null; }
       value = .02; const box = build('homeGoCover', out); root.append(box); paint(); return box;
