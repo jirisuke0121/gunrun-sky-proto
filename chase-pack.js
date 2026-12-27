@@ -37,9 +37,9 @@
   ]);
   const LIST = town ? TOWN : STATIONS;
   const OUT = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0] };
-  let O = null, T = null, life = 0, hurt = -1e9, seen = [], lastT = -1, lastBar = null, left = null; const stats = { came: 0, asked: 0, lunges: 0, hops: 0, log: [] }, down = new Map(), hopped = new WeakMap(), leapt = new WeakMap();
+  let O = null, T = null, life = 0, hurt = -1e9, seen = [], lastT = -1, lastBar = null, left = null, flung = -9; const stats = { came: 0, asked: 0, lunges: 0, hops: 0, log: [] }, down = new Map(), hopped = new WeakMap(), leapt = new WeakMap();
   const W = (e, n) => [e - O.e, O.n - n];
-  function reset() { seen = LIST.map(() => -1e9); lastBar = null; left = null; life = 0; hurt = -1e9; down.clear(); stats.came = stats.asked = stats.lunges = stats.hops = 0; stats.log.length = 0; }
+  function reset() { seen = LIST.map(() => -1e9); lastBar = null; left = null; flung = -9; life = 0; hurt = -1e9; down.clear(); stats.came = stats.asked = stats.lunges = stats.hops = 0; stats.log.length = 0; }
   function bring(g, S) {
     const n = RULE.most[root.skyChallenge.id] ?? 3; let came = 0;
     const fresh = new Set(); for (const [e, no, h, dir, wait] of S.spots.slice(0, n)) {
@@ -57,10 +57,11 @@
   }
   // 縁から飛びつく：人が宙（飛び出し・棒）にいて、追手の行く手に床が無いとき
   function lunge(g, t) {
-    const I = root.__skyInternals, c = g.P, L = RULE.lunge, air = c.state === 'swing' || !c.onGround; if (air) left = t; if (left === null || t - left > L.gone) return;
+    const I = root.__skyInternals, c = g.P, L = RULE.lunge, air = c.state === 'swing' || !c.onGround; if (air) left = t; if (c.state === 'swing' || root.skySlopeSlide?.lip) flung = t; if (left === null || t - left > L.gone) return;
     for (const e of g.zombies) {
       // 真下・すぐ下にいる追手は、手を伸ばして跳びつく（届かない）
       if (air && e.pack && !e.dead && !e.act && !e.fall && !e.rise && !(e.stun > 0) && e.onGround && t - (hopped.get(e) ?? -9) > .9) { const x = c.pos.x - e.pos.x, z = c.pos.z - e.pos.z, h = Math.hypot(x, z), up = c.pos.y - e.pos.y; if (up > 1.9 && up < 8 && h < 5.5) { const m = Math.min(1.1, h * .5) / (h || 1), tx = e.pos.x + x * m, tz = e.pos.z + z * m, f = I.raycast(tx, e.pos.y + .5, tz, 0, -1, 0, 1); if (f && Math.abs(.5 - f.t) < .3 && I.oe(tx, e.pos.y + .5 - f.t + .05, tz, .3, 1.7)) { e.startAct(tx, e.pos.y + .5 - f.t + .01, tz, .7); e.act.kind = 'leap'; e.act.arc = Math.min(1.35, up - 1.75); hopped.set(e, t + Math.random() * .4); stats.hops++; continue; } } }
+      if (!e.pack && t - flung > L.gone) continue;   // ふつうの追手は、棒・滑り板で飛んだときだけ（ふつうのすき間は、前のとおり自分で跳び渡る）
       if (e.dead || e.remove || e.act || e.fall || e.rise || e.boss || e.stalker || e.stun > 0 || !e.onGround || e.spawnT > 0 || t - (leapt.get(e) ?? -9) < L.again) continue;
       const dx = c.pos.x - e.pos.x, dz = c.pos.z - e.pos.z, d = Math.hypot(dx, dz); if (d < 2 || d > L.far || c.pos.y < e.pos.y - 3.5 || Math.hypot(e.vel.x, e.vel.z) < .5 && !e.blocked && d > 9) continue;
       const ux = dx / d, uz = dz / d, floor = (x, z, dep) => I.raycast(x, e.pos.y + .5, z, 0, -1, 0, dep + .5);
