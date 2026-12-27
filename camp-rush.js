@@ -386,6 +386,8 @@
     }
   }
   function step() {
+    root.skyFlingFoe?.step(); // 滑り板に追手を降ろす（fling-foe.js、12/27、寺だけ）
+    root.skyChasePack?.step(); // 後ろから来る群れ（chase-pack.js、12/27、寺だけ）
     root.skyEasyHelp?.step(); // イージーの補助（easy-help.js、12/23）
     const g = root.__game;
     if ((off && returnOff && loopOff) || !g || root.skyGuidedMode || root.skyPracticeMode) return;
@@ -428,7 +430,7 @@
       if (perf?.campAttached || ++tries > 120) clearInterval(attach);
     }, 500);
   }
-  root.skyCampRush = { ...api, step, stats, send: (g, spots) => root.skyZombieSearch?.suppressSpawns?.() ? 0 : dropAt(g, spots),   // send：決めた足場へ遠い追手を移す（town-line.js、?line=1）
+  root.skyCampRush = { ...api, step, stats, dropAt, send: (g, spots) => root.skyZombieSearch?.suppressSpawns?.() ? 0 : dropAt(g, spots),   // send：決めた足場へ遠い追手を移す（town-line.js、?line=1）
     get off() { return off; }, get returnOff() { return returnOff; }, get loopOff() { return loopOff; },
     loopTry, lead: { stats: leadStats, get now() { return leader; } },
     // 輪の中か（先回り役・挟み撃ちが読む）。ahead(dt)：前の周の足あとの dt 秒先の点（無ければ null）

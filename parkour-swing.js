@@ -153,6 +153,8 @@ export function createSwing(sky, game, course) {
     if(exhausted){exhaustedBar=a.bar.id;c.catchCD=.6;game.stats.barExhaustions=(game.stats.barExhaustions||0)+1;}
     const perfect = !drop && isPerfectRelease(a.angle, a.omega, a.bar.launchWindow);
     const G = !drop && a.over && !a.spun && a.bar.giant, launch = G ? [a.direction[0] * G.out, G.up, a.direction[1] * G.out] : releaseVelocity(a.direction, a.angle, a.omega, U.jumpVel, perfect);
+    // calm：棒の向き（direction）へ離したときの速さの上限 [前へ, 上へ]。着く屋根の奥行きが短い棒で、高い所から来ても飛び越えないように（寺の焼け残りの梁）
+    const M = !G && !drop && a.bar.calm; if (M && a.direction[0] * a.bar.direction[0] + a.direction[1] * a.bar.direction[1] > 0) { const h = Math.hypot(launch[0], launch[2]), q = h > M[0] ? M[0] / h : 1; launch[0] *= q; launch[2] *= q; launch[1] = Math.min(launch[1], M[1]); }
     c.vel.set(...(exhausted ? [c.vel.x*.3,Math.min(-1,c.vel.y),c.vel.z*.3] : drop ? [a.direction[0] * 2, -1, a.direction[1] * 2] : launch));
     c.swingFlight = drop ? null : { age: 0, angle: a.angle, direction: [...a.direction], perfect, style: G ? 'giant' : a.bar.fly || '', free: !!G?.free,
       flipDuration: perfect ? flipDuration(c.pos.toArray(), launch, U.gravity, sky.oe, bars, a.bar.id, c.r) : 0 };

@@ -166,6 +166,10 @@ if (ACCENT) {
   J('西僧房（一）の庭 → 石柱（1.5 m）', [-9, 45, 0], [-1, 0], 2.8, { e: [-18.4, -11.8], n: [44.4, 45.6], h: 1.5, anyH: true, minH: 1.4 }, { sides: [0] });
 }
 
+// ── 12/27 その 2 回廊の島（docs/TEMPLE_ISLES_2026-12-27.md）：切った回廊の項目を外す。新しいつなぎは bench/temple-isles-browser.cjs。TEMPLE_TV=noisles で前
+if (ACCENT && !/(^|,)noisles(,|$)/.test(process.env.TEMPLE_TV || '')) { const cut = [/^南の切り欠き/, /^東の切り欠き/, /^西の切り欠き/, /^北回廊の切り欠き（東経 27\.3）東へ/];
+  const keep = jumps.filter(q => !cut.some(r => r.test(q.name))); jumps.length = 0; jumps.push(...keep); }
+
 (async () => {
   const out = process.argv[2] || '/home/claude/work/temple-links.json';
   const ONLY = process.env.LINKS_ONLY; if (ONLY) { const keep = a => { const k = a.filter(x => (x.name || x[0] || '').includes(ONLY)); a.length = 0; a.push(...k); }; keep(jumps); keep(climbs); }

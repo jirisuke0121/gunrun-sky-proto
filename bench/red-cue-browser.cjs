@@ -12,7 +12,7 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sp
 const file = arg('page', 'index.html'), port = +arg('port', 8876), tries = +arg('tries', 16), part = arg('part', 'all');
 
 async function run(query, body, opts) {
-  const { page, errors, close } = await open({ page: file, port, query: '&campRush=0&returnRush=0&loopRush=0&dodgeSlow=1' + (file.startsWith('index') ? '&roofs=0' : '') + query, difficulty: 'normal' });
+  const { page, errors, close } = await open({ page: file, port, query: '&campRush=0&returnRush=0&loopRush=0&pack=0&flingFoe=0&dodgeSlow=1' + (file.startsWith('index') ? '&roofs=0' : '') + query, difficulty: 'normal' });
   try {
     await page.waitForFunction(() => window.skyAutoDodge && window.skyParry && window.skyDodgeShow && __skyInternals.Jt.some(z => !z.dead));
     // 絵は描かない（合図は HUD の要素とカメラの向きだけで決まる。CI のソフトウェア描画では 1 本に 30 分以上かかった）。
@@ -84,7 +84,7 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMin = 2.2, dMax = 3.3,
       const stunStart = +Z.stun.toFixed(2);
       // zEarly：押してから 0.3 s 後（技の間）に、追手が元の所からどれだけ動いたか（蹴り飛ばされたか）。
       const z0 = [Z.pos.x, Z.pos.z]; let zEarly = null; const zReacts = new Set();
-      let landed = -1; for (let i = 0; i < 300; i++) { step(); { const rt = window.skyDodgeShow?.reactType?.(Z); if (rt) zReacts.add(rt); } if (i === 17) zEarly = +Math.hypot(Z.pos.x - z0[0], Z.pos.z - z0[1]).toFixed(2); if (!A.flying && c.onGround) { landed = i; break; } }
+      let landed = -1; for (let i = 0; i < 300; i++) { step(); { const rt = window.skyDodgeShow?.reactType?.(Z); if (rt) zReacts.add(rt); } if (i === 17) zEarly = +Math.hypot(Z.pos.x - z0[0], Z.pos.z - z0[1]).toFixed(2); if (!A.flying && (c.onGround || c.state === 'slide')) { landed = i; break; } }   // 12/27：着いた先が滑る坂（寺の滑り板）なら、滑り始めた所を着地と数える（その先は坂が運ぶ。38 m 先の屋根まで飛んで「行き過ぎ」になっていた）
       const y = c.pos.y, moved = +Math.hypot(c.pos.x - q.a.x, c.pos.z - q.a.z).toFixed(2);
       res.push({ zEarly, zReacts: [...zReacts], shownBefore, big: !!fl?.big, zFall: !!(Z.fall || Z.rise), tierPick, total, moved, toward: +(((c.pos.x - q.a.x) * q.ux + (c.pos.z - q.a.z) * q.uz) * side).toFixed(2), zAt: +(((Z.pos.x - q.a.x) * q.ux + (Z.pos.z - q.a.z) * q.uz) * side).toFixed(2), at: [+q.a.x.toFixed(1), +q.a.y.toFixed(1), +q.a.z.toFixed(1)], tierBefore, lastTier: P.lastTier, kind, red, up, dy: +(y - q.a.y).toFixed(2), landed, life: c.life,
         // 着地は勢いで計画した点を 0.3 m ほど行き過ぎるので、まわり 0.5 m も見る（寺の (12, 0, 3)：行き過ぎが 1 cm 違うだけで、真下に経路の点が無い回があった）。
