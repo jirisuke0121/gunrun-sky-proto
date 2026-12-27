@@ -4,7 +4,7 @@ window.TOWN_LINE_RING = function (opt = {}) {
   const g = window.__game, c = g.P, K = g.keys, off = !window.skyTownLine /* 前の町（検査で比べる）：滑るボタンで下りるだけ */, L = window.skyTownLine || { canDive: () => false }, M = window.skyLineMoves || { next: () => null }, delay = opt.delay || (() => .2), key = t => { for (const o of [window, document]) o.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true })); };
   const yawTo = (dx, dz) => Math.atan2(-dx, -dz); let i = 0, up = 0, wait = null, was = '', air = 0; const marks = [], P = { marks, done: null, presses: 0, idle: 0 };
   P.start = () => [opt.x ?? 44.4, 14.4, opt.z ?? -8.6, yawTo(-1, 0)];
-  const name = () => window.skyTowerTunnel.active() ? '筒' : L.dive ? '飛び込み' : L.flight ? '大飛び' : M.active ? { aerial: '側宙', whirl: '柱回り', tumble: '棟の連続' }[M.active.id] : skySwing.active ? { 'oldtown-high-bar-1': '大車輪', 'line-crane': '荷揚げの棒' }[skySwing.active.bar.id] || '鉄棒' : c.swingFlight ? '宙返り' : c.state === 'slide' ? '滑り' : c.onGround ? '走り' : c.state === 'normal' ? '宙' : c.state;
+  const name = () => window.skyTowerTunnel.active() ? '筒' : L.dive ? '飛び込み' : L.flight ? '大飛び' : M.active ? { aerial: '塔の壁', whirl: '柱', tumble: '棟の連続' }[M.active.id] : skySwing.active ? { 'oldtown-high-bar-1': '大車輪', 'line-crane': '荷揚げの棒' }[skySwing.active.bar.id] || '鉄棒' : c.swingFlight ? '宙返り' : c.state === 'slide' ? '滑り' : c.onGround ? '走り' : c.state === 'normal' ? '宙' : c.state;
   P.tick = () => { if (P.done) return; i++; if (up && --up === 0) key('keyup'); K.KeyW = true; const p = c.pos;
     if (p.x > 14 && !L.flight && !marks.some(m => m[0] === '大飛び')) c.yaw = yawTo(-6, (-8 - p.z) * .9);
     if (opt.mash) { if (i % 8 === 0 && p.x < 42.6) { key('keydown'); up = 3; P.presses++; } }   // 連打：0.13 秒おき
