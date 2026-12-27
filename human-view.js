@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261227-line-v4';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261227-line-v4';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261228-ascent1';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261228-ascent1';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261227-long3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261227-line-v4';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261228-ascent1';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -1226,7 +1226,7 @@ function update(dt, preparingShot = false) {
   const closeMin = show ? (showLift > .6 ? Math.min(.6, show.closeMin) : show.closeMin) : 0;
   // 寺の塔の登りの取っ手（view: 'keep'）は 0.9 m まで三人称のまま（体は手と頭が近いだけ。上から見下ろしている）
   closeFollowView = !!follow && distance < (show ? (closeFollowView ? closeMin + .2 : closeMin) : keepHold ? (closeFollowView ? 1.1 : .9) : closeFollowView ? 1.95 : 1.65);
-  const close = follow ? closeFollowView : show ? distance < closeMin : keepHold ? distance < .9 : safe <= .28;
+  const close = window.skyAscent?.active ? distance < .8 /* 塔へ登る道の技（temple-ascent.js）：軒の下でカメラが詰まっても、体は消さない */ : follow ? closeFollowView : show ? distance < closeMin : keepHold ? distance < .9 : safe <= .28;
   // Invulnerability blink hides the body and its held weapon together.
   // The held weapon is holstered while the arms are busy pushing a zombie off.
   const blinkOff = !!window.skyBite?.blinkOff, holster = !!window.skyBite?.holster;
