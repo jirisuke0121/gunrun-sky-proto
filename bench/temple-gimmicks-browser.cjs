@@ -57,7 +57,7 @@ const RUN = N => { const g = __game, s = __skyInternals, c = g.P, T = SKY_TEMPLE
     const tap = () => { if (up < 0) { key('Space', 'keydown'); up = t; } }, turn = (a, r = 7) => { let d = a - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); c.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * r); };
     for (let k = 0; k < 120 * 16; k++) { const p = D(), a = skySwing.active, e = p[0], n = p[1], g0 = c.onGround; if (up >= 0 && t - up > .06) { key('Space', 'keyup'); up = -1; } if (a && a.bar.id !== bars.at(-1)) { bars.push(a.bar.id); since = t; ph = bars.length === 1 ? 1 : 5; }
       if (a) { if (a.bar.giant ? t - since > .3 + (j[1] + 1) * .5 && !a.want : a.angle >= .72 + j[1] * .12 && a.omega > 1.1) tap(); }
-      else if (ph === 0) { turn(to(e < -9 ? -8 : 0, 14 + j[2] * .5)); if (g0 && e > -7.95 + j[3] * .15 && !q.a) { tap(); q.a = 1; } }
+      else if (ph === 0) { turn(to(e < -9 ? -8 : 0, 12.9 + j[2] * .5)); if (g0 && e > -7.95 + j[3] * .15 && !q.a) { tap(); q.a = 1; } }
       else if (ph === 1) { turn(EA); if (g0) { turn(to(Math.max(e + 2, 8), 13.4 + j[2] * .2)); if (e > 7.95 + j[3] * .2 && skySlopeSlide.canStart()) { c.crouchPressed = true; ph = 2; } } }
       else if (ph === 2) { turn(to(24, 17)); if (g0 && e > 14 && c.state === 'normal') ph = 3; }
       else if (ph === 3) { turn(to(Math.min(e + 3, 34), 17)); if (e > 31 + j[4] * .12 && g0 && !q.b) { tap(); q.b = 1; } if (e > 32.3 && g0 && p[2] > 6 && c.state === 'normal') ph = 4; }

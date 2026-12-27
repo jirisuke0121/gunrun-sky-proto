@@ -113,8 +113,9 @@
   const SOBO = { e: -2.4, n: 55.6, h: 5.98, len: 3.9, grade: 0.4, w: 2.0, up: 5.2, dE: -0.86, dN: -0.5103, look: 'low', to: 'land' };
   const KOSHI = { e0: 33.2, e1: 34.4, n0: 51.5, n1: 53.5, h: 9.6 };
   // 12/27 その 2（本人「3番4番やって欲しい」。?tv=nosouth で前）：池の門の先を、池 → 弁天堂 → 南の回廊 → 中門 → 山門の楼（開始の場所）までつなぐ。
+  //   池の鳥居は、弁天堂のフックの引かれる道（E -5 で N 15.7 のあたり）を柱でふさがない所に置く（N 14・柱 16 だと、西の院からのフックが弁天堂を飛び越えた）。
   const SOUTH = LONG && !TV.has('nosouth');
-  const IKETORII = { e: -4.9, n: 14, h: 5.8, w: 3.0, half: 2.0, dE: 1, dN: 0, foot: [-1.8, -1.8], bar: { fly: 'layout' } };
+  const IKETORII = { e: -4.9, n: 12.9, h: 5.8, w: 2.8, half: 1.8, dE: 1, dN: 0, foot: [-1.8, -1.8], bar: { fly: 'layout' } };
   const TSURI = { e: 7.6, n: 13.3, h: 4.56, len: 3.6, grade: 0.4, w: 2.0, up: 9, dE: 0.9, dN: 0.4359, look: 'surf', to: 'land' };
   const CHUMON = { e: 36, n: 17.0, h: 6.46, len: 2.7, grade: 0.42, w: 2.4, up: 8, dE: 0, dN: -1, look: 'low' };
   const SANDO = { e: 36, n: 10.7, h: 8.8, w: 3.4, half: 2.3, dE: 0, dN: -1, foot: [0, 0], bar: { giant: { top: 4.2, out: 3.6, up: 10 } } };
@@ -2408,17 +2409,13 @@
       //   同じ場所は 30 秒に 1 回。開始 6 秒までは出さない。着地点の 8 m 以内に生きた追手が 2 体以上いれば出さない。池の門（綱の着く先）は、着いた瞬間に噛まれて避けようがないのでやめた。?tv=noambush で無し。
       const AMB = TV.has('noambush') ? null : { cool: 30,
         sites: { pagoda4: { when: [[85.5, 91, 54, 60.6, 15.0]], at: [[61.2, 29.6, 13.6], [65.5, 37.0, 13.6], [61.0, 36.6, 13.6], [66.5, 27.9, 13.6]] },   // 山頂に上がったら（綱の始点まで 2〜3 秒）
-          bell: { when: [[59.7, 72, 26, 38, 13.0]], at: [[11.0, 28.6, R], [14.5, 24.2, R], [10.6, 24.0, R], [14.6, 28.8, R]] },
-          // 12/27 滑って飛ぶ通しの着く屋根（?flingFoe=0 で前）：棒をつかむ・滑り板へ向かうころに、着く先の屋根の奥に 1 体。イージーは出さない・ノーマルは 2 回に 1 回
-          ...(LONG && !/[?&]flingFoe=0/.test(root.location ? root.location.search : '') ? { kodo: { count: 1, chance: { easy: 0, normal: 0.5 }, when: [[52, 60, 53.5, 58.5, 4.6]], at: [[39.5, 52.5, 8.8], [38, 51, 7.6], [38, 54, 7.6]] } } : {}),
-          ...(SOUTH && !/[?&]flingFoe=0/.test(root.location ? root.location.search : '') ? { kairo: { count: 1, chance: { easy: 0, normal: 0.5 }, when: [[0, 8, 10, 17.5, 3.4]], at: [[26, 17, 4.9], [24.5, 17, 4.9]] } } : {}) } };                        // 四層に着いたら（綱の始点まで 2〜3 秒）
+          bell: { when: [[59.7, 72, 26, 38, 13.0]], at: [[11.0, 28.6, R], [14.5, 24.2, R], [10.6, 24.0, R], [14.6, 28.8, R]] } } };                        // 四層に着いたら（綱の始点まで 2〜3 秒）
       const amb = root.skyTempleAmbush = { last: {}, posted: 0, log: [],
         // 人の位置（設計の座標）で、出すかどうかを決める。ページでは毎フレーム、loop-chase.cjs は記録の点ごとに呼ぶ。
         watch(e, n, h) { if (!AMB) return; for (const [id, S2] of Object.entries(AMB.sites)) if (S2.when.some(([e0, e1, n0, n1, y]) => e > e0 && e < e1 && n > n0 && n < n1 && h > y)) amb.trigger(id); },
         trigger(id) { const S2 = AMB && AMB.sites[id], g = root.__game, sky = root.__skyInternals; if (!S2 || !g || !sky || !g.postAt || !g.NAV) return 0; const t = sky.z.t;
           if ((amb.last[id] ?? -1e9) > t) amb.last = {}; if (t < 6 || sky.z.over || t - (amb.last[id] ?? -1e9) < AMB.cool) return 0;
-          if (S2.chance && Math.random() >= (S2.chance[root.skyChallenge && root.skyChallenge.id] ?? 1)) { amb.last[id] = t; amb.log.push([+t.toFixed(1), id, 'chance']); return 0; }
-          const pick = S2.at.slice().sort(() => Math.random() - 0.5).reduce((a, p) => (a.length < (S2.count || 2) && a.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) >= 4.5) ? [...a, p] : a), []);
+          const pick = S2.at.slice().sort(() => Math.random() - 0.5).reduce((a, p) => (a.length < 2 && a.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) >= 4.5) ? [...a, p] : a), []);
           const pts = pick.map(p => at(...p)), alive = sky.Jt.filter(z => !z.dead && !z.remove), c = g.P;
           if (alive.filter(z => pts.some(([x, y, zz]) => Math.hypot(z.pos.x - x, z.pos.y - y, z.pos.z - zz) < 8)).length >= 2) { amb.last[id] = t; amb.log.push([+t.toFixed(1), id, 'crowd']); return 0; }
           amb.last[id] = t; const cap = root.skyChallenge && root.skyChallenge.profile() ? root.skyChallenge.cap(0) : 99, ordinary = alive.filter(z => !z.boss && !z.stalker && !z.guard);

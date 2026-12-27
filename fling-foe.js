@@ -1,11 +1,14 @@
 // 滑って飛ぶ通しに追手を絡ませる（2026-12-27、docs/TEMPLE_GIMMICKS_2026-12-26.md の 8 章。本人「3番4番やって欲しい」）。寺だけ。?flingFoe=0 で前（RULE）。
 //   滑り板・滑滝へ向かって走ると、着く 1.4 秒ほど前に、遠くの追手 1 体が坂の途中へ降りてくる。滑れば、足をすくって飛ばし（roof-bowl.js）、そのまま飛び出す。走って下りれば、ふつうに噛まれる。
+//   着く屋根にも 1 体（lands）：鳥居の棒をつかむ・滑り板を滑るころに、着く先の少し奥へ降りてくる。着いた後に、正面から来る（かわす・脇を抜ける）。イージーは出さない・ノーマルは 2 回に 1 回。
 //   ・数は増やさない（camp-rush.js の dropAt：上限がいっぱいなら、遠い追手を引き上げて落とし直す）。・同じ坂は 40 秒に 1 回、別の坂でも 5 秒あける。
 //   ・出る割合：イージー .3・ノーマル .6・ハード以上 1。開始 8 秒までと、最後の 3 秒は出さない。
 (root => {
   const q = new URLSearchParams(root.location?.search || ''), on = q.get('flingFoe') !== '0' && !/[?&](replay|ownerReplay)=/.test(root.location?.search || '');
-  const RULE = Object.freeze({ eta: 1.4, min: .75, near: 20, level: 6, face: .75, cool: 40, gap: 5, from: 8, along: .6, wait: .5, chance: Object.freeze({ easy: .3, normal: .6 }) });
-  let list = null, lastT = -1, at = -1e9; const stats = { seen: 0, posted: 0, skipped: 0, log: [] };
+  const RULE = Object.freeze({ eta: 1.4, min: .75, near: 20, level: 6, face: .75, cool: 40, gap: 5, from: 8, along: .6, wait: .5, chance: Object.freeze({ easy: .3, normal: .6 }), landChance: Object.freeze({ easy: 0, normal: .5 }),
+    // when：人がいる範囲（設計の座標 [東0, 東1, 北0, 北1, 高さ]）、at：降りてくる点
+    lands: Object.freeze([{ id: 'kodo', when: [52, 60, 53.5, 58.5, 4.6], at: [41.5, 53, 8.4] }, { id: 'kairo', when: [8, 12.5, 12, 16.5, 3], at: [23.5, 17, 4.9] }]) });
+  let list = null, lands = null, lastT = -1, at = -1e9; const stats = { seen: 0, posted: 0, skipped: 0, lands: 0, log: [] };
   // 先の切れた坂（slideSlope.lip）を 1 本ずつに。top＝上の端、spot＝降りてくる点（坂の along の所の経路の点）
   function slopes(g) {
     const by = new Map();
@@ -16,10 +19,17 @@
       if (n) out.push({ id, top: p(0), dx: o.s.dx, dz: o.s.dz, node: n, last: -1e9, due: null }); }
     return out;
   }
+  function places(g) {
+    const T = root.SKY_TEMPLE, o = T?.MAP?.origin; if (!o || !root.skySwingCourse?.bars?.some(b => b.id === 'hata-sao')) return [];
+    return RULE.lands.map(q => { const [x, y, z] = T.at(...q.at); let n = null, bd = 2; for (const v of g.NAV.nodes) { const d = Math.hypot(v.x - x, v.z - z) + Math.abs(v.y - y); if (d < bd) { bd = d; n = v; } } return n && { ...q, o, node: n, last: -1e9, due: null }; }).filter(Boolean);
+  }
   function step() {
     const g = root.__game, z = g?.GAME, c = g?.P; if (!on || !z || z.over || g.mode !== 'play' || !root.skyChallenge?.profile?.() || root.skyGuidedMode || root.skyPracticeMode || !g.NAV?.nodes?.length) return;
-    list ||= slopes(g); const t = z.t; if (t < lastT) { at = -1e9; for (const L of list) { L.last = -1e9; L.due = null; } stats.seen = stats.posted = stats.skipped = 0; stats.log.length = 0; } lastT = t;
+    list ||= slopes(g); lands ||= places(g); const t = z.t; if (t < lastT) { at = -1e9; for (const L of [...list, ...lands]) { L.last = -1e9; L.due = null; } stats.seen = stats.posted = stats.skipped = stats.lands = 0; stats.log.length = 0; } lastT = t;
     if (t < RULE.from || t > (g.RUN_LEN || 120) - 3 || root.skyZombieSearch?.suppressSpawns?.()) return;
+    for (const L of lands) { const [e0, e1, n0, n1, h] = L.when, e = c.pos.x + L.o.e, n = L.o.n - c.pos.z;
+      if (!L.due) { if (t - L.last < RULE.cool || e < e0 || e > e1 || n < n0 || n > n1 || c.pos.y < h || !(c.state === 'swing' || root.skySlopeSlide?.lip)) continue; L.last = t; if (Math.random() >= (RULE.landChance[root.skyChallenge.id] ?? 1)) continue; L.due = t + RULE.wait; }
+      if (root.skyCampRush?.dropAt?.(g, [{ n: L.node }])) { stats.lands++; L.due = null; if (stats.log.length < 24) stats.log.push([+t.toFixed(1), L.id]); } else if (t > L.due) L.due = null; }
     const v = Math.hypot(c.vel.x, c.vel.z), swinging = c.state === 'swing'; if (v < 3 && !swinging) return;
     for (const L of list) {
       const dx = L.node.x - c.pos.x, dz = L.node.z - c.pos.z, d = Math.hypot(dx, dz);
@@ -37,5 +47,5 @@
       else if (t > L.due) { L.due = null; stats.skipped++; }
     }
   }
-  root.skyFlingFoe = { RULE, on, step, stats, get slopes() { return list; } };
+  root.skyFlingFoe = { RULE, on, step, stats, get slopes() { return list; }, get places() { return lands; } };
 })(typeof window !== 'undefined' ? window : globalThis);
