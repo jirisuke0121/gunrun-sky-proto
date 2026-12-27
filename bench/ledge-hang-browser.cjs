@@ -8,6 +8,7 @@
 // 4) 後ろ（壁から離れる向き）へ跳んで壁から 3 m 以上離れて着く
 // 5) 西の広場の低い屋根（2.6 m）の縁で、つかんで → 壁へ倒し続けてよじ登る
 // 6) 人の見た目（human-view.js）：ぶら下がりの姿勢で、両手が取っ手に届く
+// （12/27 から前に倒し続けると上へ登る。この検査は &hangUp=0 で、つかんで留まる前提の動きを測る）
 // 7) ?hang=0 ではつかまない／北の倉の取っ手を外した地図（?facade=0）には、取っ手が 0 本（北の倉の道は bench/facade-line-browser.cjs）
 const { open } = require('../tools/temple/harness.cjs');
 const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? 'ok   ' : 'FAIL ') + label + (detail ? '  ' + detail : '')); if (!ok) fail.push(label); };
@@ -43,7 +44,7 @@ const scenario = () => {
   return log;
 };
 (async () => {
-  const a = await open({ page: 'index.html', port: 8973, query: '&autoDodge=0&campRush=0&returnRush=0&loopRush=0&facade=0&hangWalls=0' });
+  const a = await open({ page: 'index.html', port: 8973, query: '&autoDodge=0&campRush=0&returnRush=0&loopRush=0&facade=0&hangWalls=0&hangUp=0' });   // 倒したまま つかんで伝う基本の動きを測るので、上の自動は切る（自動は hang-auto-browser）
   const r = await a.page.evaluate(scenario); const errs = a.errors.slice(); await a.close();
   check(r.holdsAtStart === 0, '?facade=0 の地図には取っ手が無い（試しの取っ手だけで測る）', `取っ手 ${r.holdsAtStart}`);
   check(r.grab.hang === 'T1' && Math.abs(r.grab.y - 1) < .05 && Math.abs(r.grab.x + 14.34) < .05, '地面から跳んで T1 をつかむ（足は取っ手の 2.0 m 下・壁から 0.34 m）', JSON.stringify(r.grab));
