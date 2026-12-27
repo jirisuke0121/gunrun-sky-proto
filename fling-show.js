@@ -40,10 +40,10 @@
     if (s.kind === 'cork') return { ...base, ...air, phase: p, pitch: TURN * smooth(.05, .82, p) - .7 * (1 - smooth(0, .2, p)), twist: TURN * smooth(.18, .8, p) * s.side, moveClip: 'dodgeMove_flingCork', movePhase: p };
     return null;
   }
-  // カメラ：大きく飛ぶ間だけ引く。大車輪の間は、回る体ではなく棒の下を見続ける（体と一緒に上下に振られない）。
+  // カメラ：棒へ飛ぶ間だけ引く。棒を離した後は、速さの分だけ勝手に遠くなって宙返りが小さく見えるので、その分寄せる。大車輪の間は、回る体ではなく棒の下を見続ける（体と一緒に上下に振られない）。
   function camera(dt) {
     const I = root.__skyInternals, c = I?.c; if (!c || !(dt > 0)) return cam; dt = Math.min(dt, .066);
-    const G = c.state === 'swing' && c.swing?.bar?.giant && !c.swing.spun ? c.swing : null, far = (G ? .9 : s?.kind === "giant" ? .8 : s?.kind === "cork" ? .5 : s?.kind === "fly" ? .9 : 0) * calm, w = far > cam.distance ? 7 : 3.6;
+    const G = c.state === 'swing' && c.swing?.bar?.giant && !c.swing.spun ? c.swing : null, far = (G ? .9 : s?.kind === "giant" ? -1 : s?.kind === "cork" ? -.4 : s?.kind === "fly" ? .9 : 0) * calm, w = far > cam.distance || far < 0 ? 7 : 3.6;
     for (let i = 0; i < 4; i++) { const h = dt / 4; cam.dv += ((far - cam.distance) * w * w - 2 * w * cam.dv) * h; cam.distance += cam.dv * h; }
     if (G) { const k = 1 - Math.exp(-dt * 14), x = G.pivot[0] - c.pos.x, y = G.pivot[1] - 2.15 + .55 - c.pos.y, z = G.pivot[2] - c.pos.z;
       if (last !== G) { last = G; G.camK = 0; } G.camK += (1 - G.camK) * k; cam.x = x * G.camK; cam.y = y * G.camK; cam.z = z * G.camK; cam.on = true; }
