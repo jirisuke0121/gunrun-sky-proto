@@ -15,6 +15,7 @@ const LEAP_TRIAL = !!globalThis.SKY_VAULT?.poses;   // vault-switch.js
 const GAP_ON = !!globalThis.SKY_VAULT?.gap;           // 跳び移りの決め技（gap-trick.js）
 const LEAP_KICK = !!globalThis.SKY_BIG_LEAP?.on;      // 犬の大跳びへの返り討ち（big-leap.js、?bigLeap=1 のときだけ層を足す）
 const FLING_ON = !!globalThis.SKY_FLING?.on;           // 滑って飛ぶ通し（fling-show.js、寺だけ）
+const LINE_ON = FLING_ON && !!globalThis.SKY_TOWN_LINE?.on;   // つながる道（line-moves.js、?line=1）
 const STRIKE_ON = !!globalThis.SKY_STRIKE?.on;        // 素手の一撃（strike.js、?strike=1）
 // 12/26 その 3 大跳びへの返り討ち（big-leap.js）：決めの姿勢を並べるのではなく、動き全体を細かいコマに焼く（前は 9 姿勢の間を
 // 頂点のまま混ぜていて、手足が縮んで硬く見えた）。キー → なめらかな曲線 → 24 コマ。体は犬の方を向き、膝を上げてから足を伸ばす。
@@ -60,6 +61,8 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   ...(STRIKE_ON ? ['strikeWind', 'strikeRound', 'strikePass'] : []),
   // 12/27 滑って飛ぶ通し（fling-show.js）：滑り 3 種と、棒へ手を伸ばす形。寺だけ。
   ...(FLING_ON ? ['slideLow', 'slideCarve', 'slideSurf', 'flingSwan', 'flingReach'] : []),
+  // 12/27 つながる道の決まった技（line-moves.js、?line=1 の旧市街だけ）：側転の大の字・柱に掴まる旗。
+  ...(LINE_ON ? ['lineStar', 'lineFlag'] : []),
   ...(LEAP_KICK ? LK_NAMES() : [])]);
 
 // 技ごとの姿勢の並び（[進み 0..1, 姿勢]）。既存の丸まり（parkourRoll_tuck）と着地の沈み（parkourLand_compress）も使い回す。
@@ -119,6 +122,13 @@ export const DODGE_MOVES = Object.freeze({
     flingCork: [[0, 'dodgeLayout'], [.16, 'dodgeLayout'], [.32, 'dodgeDive'], [.66, 'dodgeDive'], [.86, 'leapSpot'], [1, 'leapSpot']],
     flingSky: [[0, 'dodgeCrouch'], [.05, 'dodgeKickOff'], [.17, 'flingSwan'], [.60, 'flingSwan'], [.70, 'parkourRoll_tuck'], [.84, 'parkourRoll_tuck'], [.94, 'leapSpot'], [1, 'leapSpot']],   // 旧市街の大飛び（?line=1）
     flingGiant: [[0, 'dodgeLayout'], [.10, 'dodgeLayout'], [.24, 'parkourRoll_tuck'], [.70, 'parkourRoll_tuck'], [.86, 'leapSpot'], [1, 'leapSpot']],
+  } : {}),
+  ...(LINE_ON ? {
+    lineAerial: [[0, 'dodgeCrouch'], [.10, 'dodgeKickOff'], [.26, 'lineStar'], [.68, 'lineStar'], [.84, 'leapSpot'], [1, 'dodgeCrouch']],
+    lineWhirl: [[0, 'dodgeCrouch'], [.08, 'dodgeKickOff'], [.26, 'flingReach'], [.40, 'dodgeDive'], [.50, 'lineFlag'], [.90, 'lineFlag'], [1, 'flingReach']],
+    lineTumble: [[0, 'dodgeCrouch'], [.05, 'dodgeReach'], [.11, 'lineStar'], [.20, 'lineStar'], [.27, 'dodgeCrouch'], [.34, 'dodgeKickOff'], [.38, 'dodgeHandstand'], [.44, 'dodgeHandstand'], [.52, 'dodgeCrouch'], [.58, 'dodgeKickOff'], [.68, 'dodgeLayout'], [.84, 'dodgeLayout'], [.93, 'leapSpot'], [1, 'slideSurf']],
+    lineFar: [[0, 'dodgeCrouch'], [.03, 'dodgeDive'], [.22, 'dodgeDive'], [.31, 'flingSwan'], [.58, 'flingSwan'], [.67, 'parkourRoll_tuck'], [.86, 'parkourRoll_tuck'], [.95, 'leapSpot'], [1, 'leapSpot']],
+    lineFinish: [[0, 'leapSpot'], [.14, 'dodgeLand3'], [.72, 'dodgeLand3'], [1, 'dodgeRise']],
   } : {}),
   ...(STRIKE_ON ? { strike: [[0, 'strikeWind'], [.16, 'strikeWind'], [.30, 'strikeRound'], [.60, 'strikeRound'], [.80, 'strikePass'], [1, 'dodgeRise']] } : {}),
 });
@@ -186,6 +196,10 @@ const SPEC = {
   slideSurf: { lean: .22, drop: .4, hand: L([-1.02, 1.72, .22], [.98, 1.9, -.12]), foot: L([-.6, .12, .1], [.62, .12, -.02]), elbow: L([-.2, -1, -.1], [.2, -1, -.2]) },
   // 反って飛ぶ：胸を張り、両腕を後ろの上へ大きく開き、脚は後ろへそろえて流す。
   flingSwan: { lean: -.34, drop: 0, hand: L([-1.2, 2.2, -.46], [1.2, 2.2, -.46]), foot: L([-.17, .5, -.86], [.17, .42, -.8]), elbow: L([-.3, -.4, -1], [.3, -.4, -1]) },
+  // 12/27 側転の大の字（line-moves.js）：両腕を斜め上へ、両脚を横へ大きく開く。後ろからのカメラで回りが見える形。
+  lineStar: { lean: 0, drop: 0, hand: L([-.84, 2.5, .02], [.84, 2.5, .02]), foot: L([-.80, .40, .02], [.80, .40, .02]), elbow: L([-.4, .6, -.6], [.4, .6, -.6]) },
+  // 12/27 柱に掴まって回る：両手で頭の先の柱を握り（上下に手をずらす）、体はまっすぐ、脚を開いて振る。
+  lineFlag: { lean: .04, drop: 0, hand: L([-.05, 2.66, -.16], [.05, 2.60, .32]), foot: L([-.44, .34, -.16], [.40, .22, -.34]), elbow: L([-1, 0, -.3], [1, 0, .1]) },
   // 棒へ手を伸ばす：両腕を前の上へ、脚は後ろへ流す。
   flingReach: { lean: .18, drop: 0, hand: L([-.24, 2.6, .52], [.24, 2.6, .52]), foot: L([-.14, .34, -.62], [.16, .62, -.82]), elbow: L([-1, 0, -.2], [1, 0, -.2]) },
   // 三点着地：腰を落とし、右膝を後ろで地面近くに、左足は前で踏む。右手は地面、左腕は後ろへ。

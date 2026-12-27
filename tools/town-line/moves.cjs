@@ -1,0 +1,7 @@
+// つながる道の決まった技（line-moves.js）の線に、壁・柱・床が掛からないかを見る。始まりの床のどこから出ても（0.4 m おき）。体は半径 0.3 m・高さ 1.0 m（回っている間は縮む）
+//   node tools/town-line/moves.cjs
+const { open } = require('../temple/harness.cjs');
+(async () => { const { page, close, errors } = await open({ page: 'index.html', port: +process.env.PORT || 9464, difficulty: 'normal', query: '&line=1&campRush=0', viewport: { width: 480, height: 270 } });
+  console.log(await page.evaluate(() => { const I = __skyInternals, L = skyLineMoves, out = []; for (const [id, M] of Object.entries(L.MOVES)) { const Z = M.zone, bad = {}; let n = 0, hit = 0; const T = [];
+      for (let x = Z[0] + .1; x < Z[2]; x += .4) for (let z = Z[1] + .1; z < Z[3]; z += .4) { const y = __game.st(x, z).filter(v => Math.abs(v - Z[4]) < .5).sort((a, b) => b - a)[0]; if (y == null) continue; n++; const p = L.plan(id, { x, y, z }, I.U.gravity); T.push(p.T); let h = null; for (let t = .06; t < p.T - .04 && !h; t += 1 / 60) { const q = p.at(t); if (!I.oe(q[0], q[1] + .12, q[2], .3, 1)) h = [t.toFixed(2), ...q.map(v => v.toFixed(1))].join(' '); } if (h) { hit++; bad[x.toFixed(1) + ',' + z.toFixed(1)] = h; } }
+      out.push(id + '：始まり ' + n + ' 点・掛かる ' + hit + '・長さ ' + Math.min(...T).toFixed(2) + '〜' + Math.max(...T).toFixed(2) + ' 秒 ' + JSON.stringify(bad).slice(0, 420)); } return out.join('\n'); }), errors.filter(e => !/404/.test(e)).slice(0, 4)); await close(); })().catch(e => { console.error(e); process.exit(1); });

@@ -71,7 +71,7 @@
     'pillar9', 'plaincourt', 'plainrock', 'plainwalls', 'pondpost', 'pondpost0', 'ringbump', 'sekido36', 'shrine12', 'shrine9',
     'shumokubar', 'slabbase', 'smallhalls', 'stairs', 'startpagoda', 'strictspawn', 'toripost9', 'toro3', 'v7', 'wallne', 'wide', 'zushi0',
     // 人の動き・取っ手・着地
-    'hang', 'hangChase', 'hangLatch', 'hangNext', 'hangAuto', 'kickCap', 'landAssist', 'airTrick', 'autoJump', 'zombieVault',
+    'hang', 'hangChase', 'hangLatch', 'hangNext', 'hangAuto', 'hangUp', 'kickCap', 'landAssist', 'airTrick', 'autoJump', 'zombieVault',
     'hookAround', 'fallSave',   // 12/22 正面に無ければまわりのフックへ・町の外へ落ちたら 1 回だけ引き戻す（docs/FEEL_PASS_2026-12-22.md）
     'hookTapAny',   // 12/19 印が出ている間は、どこをタップしてもその支点へ掛ける（docs/PERF_CONTROLS_2026-12-19.md）
     // 追手・出現・出来事

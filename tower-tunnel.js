@@ -194,7 +194,7 @@
       prevX = p.x;
     }
     function step(dt) {
-      window.skyTownLine?.step(dt);
+      if (window.skyTownLine?.step(dt) && !riding) return true;   // 真：つながる道の決まった技（line-moves.js）が、この歩の動きを済ませた
       if (riding && (!playing() || game.z.t < riding.t0 || (riding.last && c.pos.distanceTo(riding.last) > .6))) riding = null;
       if (!riding) {
         if (!playing()) { ticket = null; prevX = null; return false; }

@@ -89,7 +89,7 @@ const hangBite = (C) => {
   const r0 = await d.page.evaluate(() => ({ on: SKY_HANG_WALLS.on, holds: skyLedgeHang.holds.map(h => h.id), edges: skyZombieHang.stats.edges }));
   const e0 = d.errors.slice(); await d.close();
   check(!r0.on && r0.holds.join() === 'fw-sill,fw-eave' && r0.edges === 2, '?hangWalls=0 は前の地図（北の倉の取っ手 2 本・追手の辺 2 本だけ）', JSON.stringify(r0));
-  const a = await open({ page: 'index.html', port: 8980, query: '&autoDodge=0&campRush=0&returnRush=0&loopRush=0' });
+  const a = await open({ page: 'index.html', port: 8980, query: '&autoDodge=0&campRush=0&returnRush=0&loopRush=0&hangUp=0' });   // ジャンプで登る道を測る（前に倒すだけの上りは hang-auto-browser）
   const b = await open({ page: 'index.html', port: 8981, query: '&autoDodge=0&campRush=0&returnRush=0&loopRush=0&hangChase=0' });
   const info = await a.page.evaluate(() => ({ sites: SKY_HANG_WALLS.sites.map(s => s.id), holds: skyLedgeHang.holds.map(h => h.id), edges: skyZombieHang.stats.edges,
     reserved: skyZombieHang.reserved, rejects: skyZombieHang.rejects, dress: SKY_HANG_WALLS.dress, houses: SKY_HANG_WALLS.houses,
