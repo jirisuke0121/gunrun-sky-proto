@@ -66,7 +66,8 @@
         if (nvy > 0) return { ok: false, why: 'ceil', u: (x - f.x) * e.x + (z - f.z) * e.z, y };
         let lo = ny, hi = y; for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if (free(nx, m, nz)) hi = m; else lo = m; } // 地面の高さ
         const gy = hi, u = (nx - f.x) * e.x + (nz - f.z) * e.z, ground = I.c.lastGround ? I.c.lastGround.y : 0;
-        const held = !free(nx - e.x * (LAND_MARGIN + .35), gy - .1, nz - e.z * (LAND_MARGIN + .35)) && !free(nx, gy - .1, nz);
+        // rough：着く屋根に棟や段があるとき、手前の少し低い瓦も同じ屋根と見る高さ（無いと、棟に着く所だけ「縁」と読んで緑が消える）
+        const held = !free(nx - e.x * (LAND_MARGIN + .35), gy - (s.rough || .1), nz - e.z * (LAND_MARGIN + .35)) && !free(nx, gy - .1, nz);
         const gain = s.minGain ?? MIN_GAIN; // 置き場所ごとに変えられる（池を越えて同じ高さへ渡るロープは、高くならなくても緑にする）
         const ok = held && gy >= ground + gain;
         return { ok, why: !held ? 'edge' : gy < ground + gain ? 'low' : 'ok', u, y: gy, x: nx, z: nz };
@@ -114,8 +115,9 @@
       n.rope = new Mesh(new Box(.05, 1, .05), ropeMat); n.handle = new Mesh(new Torus(.27, .055, 8, 20), n.mat); rg.add(n.rope); rg.add(n.handle);
       // 跳ぶ位置の印（橙）。
       const y = s.fs + .03, mark = (w, d, u, v) => { const m = new Mesh(new Box(w, .03, d), orange); m.position.set(u, y, v); g.add(m); };
-      mark(.14, 1.8, -.4, 0); mark(4, .1, -2.2, -.85); mark(4, .1, -2.2, .85);
-      for (const u of [-1.6, -2.8, -4]) for (const sd of [-1, 1]) { const m = new Mesh(new Box(.7, .03, .1), orange); m.position.set(u, y, sd * .22); m.rotation.y = sd * .6; g.add(m); }
+      const lead = s.lead || 4;   // 印の長さ（m）。平らな助走が短い所（中門の軒の角）は短くする
+      mark(.14, 1.8, -.4, 0); mark(lead, .1, -.2 - lead / 2, -.85); mark(lead, .1, -.2 - lead / 2, .85);
+      for (const u of [-1.6, -2.8, -4].filter(u => -u <= lead)) for (const sd of [-1, 1]) { const m = new Mesh(new Box(.7, .03, .1), orange); m.position.set(u, y, sd * .22); m.rotation.y = sd * .6; g.add(m); }
       // 二層の待機中は軒下で輪を正面に見せる。つかむ瞬間に手の位置へ戻し、振り子の計算には使わない。
       if (s.timing) n.handle.rotation.y = Math.PI / 2;
       n.draw = (th, parked = 0) => {
@@ -175,7 +177,7 @@
         const deg = ((Math.round(base0 + turn) % 360) + 360) % 360, a = deg * Math.PI / 180, e = { x: Math.cos(a), z: Math.sin(a) };
         const lim = limitsFor(s, deg); if (!lim || lim.hi < FORWARD_MIN) continue;
         const u = (p.x - A.x) * e.x + (p.z - A.z) * e.z, th = Math.max(lim.lo, Math.min(lim.hi, Math.atan2(u, s.py - (p.y + HANDS))));
-        const vd = c.vel.x * e.x + c.vel.z * e.z, vt = vd * Math.cos(th) + c.vel.y * Math.sin(th), w = Math.min(V_MAX, Math.max(V_ENTRY_MIN, vt)) / L;
+        const vd = c.vel.x * e.x + c.vel.z * e.z, vt = vd * Math.cos(th) + c.vel.y * Math.sin(th), w = Math.min(s.vMax || V_MAX, Math.max(V_ENTRY_MIN, vt)) / L;
         return { e, th, w, lo: lim.lo, hi: lim.hi };
       } return null;
     }
@@ -264,7 +266,7 @@
       for (let left = dt; left > 0; left -= 1 / 120) {
         const h = Math.min(left, 1 / 120), nx = swingStep(r.th, r.w, h, gravity); r.th = nx.th; r.w = nx.w;
         if (pumping) r.w += Math.sign(r.w) * PUMP * h;
-        const cap = V_MAX / L; if (Math.abs(r.w) > cap) r.w = Math.sign(r.w) * cap;
+        const cap = ((r.s || r.n?.s || {}).vMax || V_MAX) / L; /* vMax：置き場所ごとの速さの上限。着く屋根の奥行きが短い所は、どの角度で離しても屋根の上に着くように抑える（寺の中門の綱） */ if (Math.abs(r.w) > cap) r.w = Math.sign(r.w) * cap;
         // Reaching the safety angle (or the angle just short of a wall / beam in this plane) reverses the pendulum; it never opens the grip.
         if (r.th > r.hi) { r.th = r.hi; r.w = -Math.abs(r.w); } else if (r.th < r.lo) { r.th = r.lo; r.w = Math.abs(r.w); }
       }

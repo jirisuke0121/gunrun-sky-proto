@@ -60,7 +60,18 @@
     if (st.b === 'hata-sao') { if (!st.g) return false; if (!st.s4) { turn(to(-3.2, 54.5), .12); if (e < -2.5 && Z.canStart()) { c.crouchPressed = true; st.s4 = 1; } return false; } if (e > -8) return false;
       turn(to(-14.6, n > 44 ? 43 : 36.4), .15); if (c.onGround) { if (n < 48.2 && n > 46 && !st.j2) { tap(); st.j2 = 1; } if (n < 39.3 && !st.j3) { tap(); st.j3 = 1; } } return false; }
     turn(Math.PI, .12); return st.b === 'rouka-2' && c.onGround; }, 16];
+  // 12/27 回廊の島：講堂の南西の角 → 滑り板 → 西の島／中門 → 綱 → 五重塔の側
+  const SD = Math.atan2(.371, -.9286), sumi = ['滑り板で西の島へ', () => { st.ph = 0; }, () => { keys({ KeyW: true }); const e = 24.6, n = 50.8;
+    if (st.ph === 0) { if (Math.hypot(E() - e, N() - n) < .6) st.ph = 1; else turn(Math.atan2(e - E() === 0 ? 0 : -(e - E()), n - N()), .25); return false; }
+    if (c.onGround && c.state !== 'slide') { const o = (E() - 23.6) * .9286 - (N() - 48.2) * .371; c.yaw = SD + Math.max(-.3, Math.min(.3, o * .5)); }
+    if (st.ph === 1 && N() < 47.8 && window.skySlopeSlide.canStart()) { c.crouchPressed = true; st.ph = 2; } if (st.ph === 2 && !c.onGround) st.ph = 3; return st.ph === 3 && c.onGround; }, 9];
+  const tsuna = ['綱で五重塔の側へ', () => { st.ph = 0; st.r = 0; st.S = window.SKY_ROPE_STATIONS.STATIONS.find(q => q.id === 103); }, () => { const S = st.S, RS = window.skyRopeStations, yaw = Math.atan2(-S.dx, -S.dz); keys({ KeyW: true });
+    if (RS.active()) { st.r++; const u = RS.current(); if (st.r > 18 && RS.landing(S, u.th, u.w, I.U.gravity, u.e).ok) tap(); return false; } if (st.r) return c.onGround;
+    const bx = S.px - S.dx * 1.5, bz = S.pz - S.dz * 1.5; if (st.ph === 0) { if (Math.hypot(bx - c.pos.x, bz - c.pos.z) < .5) { st.ph = 1; } else { turn(yawTo(bx - c.pos.x, bz - c.pos.z), .25); return false; } }
+    c.yaw = yaw; if (c.onGround && (c.pos.x - S.px) * S.dx + (c.pos.z - S.pz) * S.dz > -.3) tap(); return false; }, 14];
   const LOOPS = {
+    N: [run('五重塔の側へ', 54, 38, 4.9), run('講堂の屋根へ', 26, 50.8, 6.4), sumi],
+    T: [run('中門へ', 38.6, 17.4, 5.8), tsuna],
     L: [run('三層へ', 70.4, 34, 10.6), slide4, taki, nishi],
     A: [run('三層へ', 70.4, 34, 10.6), slide4],
     S: [run('三層へ', 70.4, 34, 10.6), slide4, run('奥の院の下へ', 73, 59, 6.8), ['フックで山頂へ', () => { keys({}); st.a = anchor(52.6, 17.4, -27.2); st.i = 0; st.went = false; }, () => { st.i++; if (c.state === 'hook') st.went = true; if (!st.went) { keys({}); fire(st.a); return false; } steer([53, 15.9, -27]); return c.onGround && c.pos.y > 14 && c.state === 'normal'; }, 10], ['ジップの乗り口へ', () => { st.mv = null; st.path = route(46.8, 9.2, -22.8); }, () => drive(st.path || [], .7, true), 20], ['ジップで講堂へ', () => { st.i = 0; st.on = false; st.Z = null; }, () => { st.i++; const Z = st.Z || (st.Z = window.__game.ZIPS.reduce((b, z) => Math.hypot(z.a[0] - c.pos.x, z.a[2] - c.pos.z) < Math.hypot(b.a[0] - c.pos.x, b.a[2] - c.pos.z) ? z : b)); /* いちばん近い綱（1 周めは奥の院の綱、2 周めからは山頂の綱） */ if (!st.on) { const off = Math.hypot(Z.a[0] - c.pos.x, Z.a[2] - c.pos.z); if (c.state === 'zip') st.on = true; else if (off > 2.0 && c.onGround) { c.yaw = yawTo(Z.a[0] - c.pos.x, Z.a[2] - c.pos.z); keys({ KeyW: true }); } /* 噛まれて押し出されたら乗り口へ戻る */ else { c.yaw = yawTo(Z.b[0] - Z.a[0], Z.b[2] - Z.a[2]); keys({}); if (c.onGround && st.i % 15 === 1) jump(); } return false; } keys({}); return c.state !== 'zip' && c.onGround; }, 15]],
