@@ -19,7 +19,7 @@
   const G = () => root.__game, I = () => root.__skyInternals;
   const plain = () => !root.skyGuidedMode && !root.skyPracticeMode && !root.skyOwnerReplay && !G()?.GAME?.mission && !I()?.demoActive?.();
   const level = () => root.skyChallenge?.id;
-  const glowOn = () => has('glow') && plain() && (level() === 'easy' || level() === 'normal' && root.skyNightSteps?.goal?.() === 60);
+  const glowOn = () => has('glow') && plain() && !root.skyFirstNight?.quiet && (level() === 'easy' || level() === 'normal' && root.skyNightSteps?.goal?.() === 60);
   const early = () => plain() && level() === 'normal' && root.skyNightSteps?.goal?.() === 60;   // ノーマルで、まだ 60 秒を越えていない人
   const easy = name => has(name) && plain() && level() === 'easy';
   const stats = { shown: 0, glowSeconds: 0, turned: 0, shortened: 0, held: 0 };
@@ -241,13 +241,21 @@
     const off = glowOn(), beam = G().MARK_BEAM; if (off !== marked) { marked = off; document.documentElement.classList.toggle('sky-easy-help', off); if (!off) for (const b of beam || []) b.visible = G().MARK.i >= 0; }
     if (off) for (const b of beam || []) b.visible = false;
   }
+  // 12/28 決まった道を光らせる（first-night.js）。pts：{ x, y, z, kind } の列。null で終わり。
+  let forced = null;
+  const guide = pts => { forced = pts && pts.length > 1 ? sample(pts) : null; if (!forced) { want = false; line = route?.line || null; } };
+  function routeTo(p) {
+    const g = G(), c = g.P, S = graph(), N = g.NAV, at = g.nodeAt(c.pos.x, c.pos.y + .1, c.pos.z), to = g.nodeAt(p.x, p.y + .1, p.z); if (!(at >= 0) || !(to >= 0) || at === to) return null;
+    flood(S.human, [[at, 0]], 60, humanCost, null); return S.human[to] < 60 ? trace(S, N, at, to, c).pts : null;
+  }
   function paint(dt, time) {
+    if (forced) { line = forced; want = true; }
     fade = Math.min(1, Math.max(0, fade + (want && line ? dt / .25 : -dt / .45)));
     if (!(fade > 0) || !line) { if (mesh) mesh.visible = false; if (side) pointer(false); return; }
     pointer(want);
     if (!mesh) build(); mesh.visible = true; draw(line, fade, time);
   }
   root.skyEasyHelp = { CFG, names, stats, step, paint, grabs, TURNS: [10, -10, 20, -20, 30, -30], keepOn: () => easy('keep') || has('keep60') && early(), kept(kind) { stats[kind === 'turn' ? 'turned' : 'shortened']++; },
-    glowOn, get holding() { return holding; }, get showing() { return want; }, get route() { return route; }, get line() { return line; }, findRoute };
+    glowOn, get holding() { return holding; }, get showing() { return want; }, get route() { return route; }, get line() { return line; }, findRoute, guide, routeTo };
   if (root.requestAnimationFrame) root.requestAnimationFrame(frame);
 })(globalThis);

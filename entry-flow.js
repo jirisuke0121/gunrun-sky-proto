@@ -17,7 +17,7 @@
       const select = $('challengeDifficulty'), button = $('bStart');
       if (!select || !button || button.disabled) return false;
       if (select.value !== 'easy') { select.value = 'easy'; select.dispatchEvent(new Event('change', { bubbles: true })); }
-      entry.started = true; button.click(); entry.coach = createCoach(); return true;
+      entry.started = true; button.click(); if (!root.skyFirstNight?.spot) entry.coach = createCoach(); return true;   // 12/28 ?firstNight=1 は、案内を first-night.js が持つ
     },
   };
 

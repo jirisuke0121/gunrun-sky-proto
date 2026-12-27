@@ -333,6 +333,8 @@
     angle = toSun === null ? Math.random() * Math.PI * 2 : toSun + (Math.random() - .5) * 1.2;
     const j = () => (Math.random() * 2 - 1) * C.dropJitter;
     drop = { x: C.center.x + j(), y: C.dropY, z: C.center.z + j() };
+    const first = root.skyFirstNight?.spot;   // 12/28 ?firstNight=1 (first-night.js): the very first run lands on a fixed roof
+    if (first) drop = { x: first.x, y: root.skyFirstNight.CFG.dropY, z: first.z };
     stats = { retry: !!retry, anchor: anchor.id, angle: +angle.toFixed(3), drop: [+drop.x.toFixed(2), drop.y, +drop.z.toFixed(2)], released: null, landed: null, rescued: false };
     // Opening crates are placed from the waiting zombies, before the player leaves the ground anchor.
     stats.crates = root.skyWeaponDrops?.seedOpening?.(s.Jt.filter(e => !e.dead).map(e => ({ x: e.pos.x, y: e.pos.y, z: e.pos.z }))) || [];
@@ -391,6 +393,7 @@
     }
     // Settling onto a chosen spot: moved there directly (not by velocity, so no wall or ledge of the physics can hold the
     // player in the air), across at 12 m/s keeping a little above the spot, then straight down onto it.
+    const first = root.skyFirstNight?.spot; if (first && !settle && c.pos.y < first.y + root.skyFirstNight.CFG.pull) settle = { ...first };
     if (settle) {
       c.vel.set(0, 0, 0);
       const dx = settle.x - c.pos.x, dz = settle.z - c.pos.z, across = Math.hypot(dx, dz), step = 12 * dt;
