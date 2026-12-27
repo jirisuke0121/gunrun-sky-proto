@@ -11,7 +11,7 @@
     { id: 'urayama', bar: 'ita-torii', when: [74, 82, 46.5, 53.5, 5], spots: [[79.6, 51.6, 6.9, 's', 0], [77.4, 51.6, 6.9, 's', .35]] },
     { id: 'waki', when: [75.5, 82, 49.5, 58, 6.4], spots: [[73.2, 52.6, 6, 's', 0], [72.6, 60.0, 6.8, 'n', 0]] },
     { id: 'taki', when: [66, 75.5, 54.5, 57.5, 4], spots: [[57.2, 55.9, 0, 's', .1], [54.2, 55.9, 0, 's', .3]] },
-    { id: 'kodo', bar: 'taki-torii', when: [44, 57, 47, 58, 4.4], spots: [[42.6, 57.6, 6.2, 'n', .1], [42.0, 47.4, 6.2, 's', .2], [38.2, 57.6, 6.2, 'n', .5]] },
+    { id: 'kodo', bar: 'taki-torii', when: [44, 57, 47, 58, 4.4], spots: [[42.6, 57.6, 6.2, 'n', .1], [42.0, 47.4, 6.2, 's', .2], [44.6, 57.6, 6.2, 'n', .4]] },
     { id: 'mune', when: [36.5, 41.5, 50.8, 54.2, 8.2], spots: [[27.2, 57.6, 6.2, 'n', 0], [27.2, 47.4, 6.2, 's', 0], [31.5, 57.6, 6.2, 'n', .5]] },
     { id: 'hata', when: [22, 28.6, 51, 54, 5.8], spots: [[16.8, 51.6, 0, 'e', .1], [16.8, 54.2, 0, 'e', .3]] },
     { id: 'sobo', after: 'hata-sao', when: [-1, 15, 51, 56, 4.3], spots: [[1.7, 55.8, 4.4, 'e', 0], [1.7, 52.4, 4.4, 'e', .2], [-1.0, 56.6, 5.5, 'n', .1]] },
@@ -60,15 +60,15 @@
     lunge(g, t);
   }
   // カメラ：後ろ 9 m 以内に追手がいる間は、引いて上げる。前のカメラは人の 3.3 m 後ろなので、すぐ後ろの追手はカメラの後ろになって見えなかった。絵だけ
-  const CAM = Object.freeze({ near: 9, keep: .9, total: 4.9, height: 1.25, tilt: .19, air: { total: 6.1, height: 1.5, tilt: .3 }, up: 3.2, back: 1.3, lens: 1.5 }); let k = 0, a = 0, hold = 0, dirX = 0, dirZ = 0; const out = { k: 0, total: CAM.total, height: 0, tilt: 0 }, hidden = [];
+  const CAM = Object.freeze({ near: 9, keep: .9, total: 4.9, height: 1.25, tilt: .19, side: .75, air: { total: 6.1, height: 1.5, tilt: .3 }, up: 3.2, back: 1.3, lens: 1.5 }); let k = 0, a = 0, hold = 0, dirX = 0, dirZ = 0; const out = { k: 0, side: 0, total: CAM.total, height: 0, tilt: 0 }, hidden = [];
   function camera(dt) {
     const g = root.__game, c = g?.P; if (!on || !c || g.mode !== 'play') { k = 0; return null; } const v = Math.hypot(c.vel.x, c.vel.z), s = Math.min(.05, Math.max(0, dt || 0));
     if (v > 1.5) { dirX = c.vel.x / v; dirZ = c.vel.z / v; } let n = 0;
     for (const e of g.zombies) { if (e.dead || e.remove || !e.pack) continue; const x = e.pos.x - c.pos.x, z = e.pos.z - c.pos.z, d = Math.hypot(x, z); if (d < CAM.near && Math.abs(e.pos.y - c.pos.y) < 7.5 && x * dirX + z * dirZ < 1.5) n++; }
     hold = n ? CAM.keep : Math.max(0, hold - s); const to = hold > 0 ? 1 : 0; k += (to - k) * (1 - Math.exp(-(to > k ? CAM.up : CAM.back) * s)); if (k < .003) { k = 0; return null; }
-    a += ((c.onGround ? 0 : 1) - a) * (1 - Math.exp(-2.6 * s)); const mx = (p, q) => p + (q - p) * a; out.k = k; out.total = mx(CAM.total, CAM.air.total); out.height = mx(CAM.height, CAM.air.height) * k; out.tilt = mx(CAM.tilt, CAM.air.tilt) * k; return out;
+    a += ((c.onGround ? 0 : 1) - a) * (1 - Math.exp(-2.6 * s)); const mx = (p, q) => p + (q - p) * a; out.k = k; out.side = CAM.side * k; out.total = mx(CAM.total, CAM.air.total); out.height = mx(CAM.height, CAM.air.height) * k; out.tilt = mx(CAM.tilt, CAM.air.tilt) * k; return out;
   }
   // レンズのすぐ前に来た追手は、このコマだけ描かない（画面が体で埋まらないように）
-  function lens(cam) { for (const r of hidden) r.visible = true; hidden.length = 0; for (const e of root.__game.zombies) { const r = e.m?.root; if (r?.visible && Math.hypot(e.pos.x - cam.position.x, e.pos.y + 1 - cam.position.y, e.pos.z - cam.position.z) < CAM.lens) { r.visible = false; hidden.push(r); } } }
+  function lens(cam) { if (!on || root.__game?.mode !== 'play') return; for (const r of hidden) r.visible = true; hidden.length = 0; for (const e of root.__game.zombies) { const r = e.m?.root; if (r?.visible && Math.hypot(e.pos.x - cam.position.x, e.pos.y + 1 - cam.position.y, e.pos.z - cam.position.z) < CAM.lens) { r.visible = false; hidden.push(r); } } }
   root.skyChasePack = { CAM, camera, lens, get k() { return k; }, RULE, STATIONS, on, step, stats };
 })(typeof window !== 'undefined' ? window : globalThis);
