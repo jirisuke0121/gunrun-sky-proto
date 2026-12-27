@@ -19,7 +19,7 @@
   const scene = make('div', { className: 'home-scene' });
   scene.setAttribute('aria-hidden', 'true');
   // 12/20：寺のホームは 12/13 から通らない（寺のページを直接開いたときだけ）ので、専用の絵（160 KB、pool/assets/lobby/）をやめ、マップ一覧の寺の止め絵を使う。
-  scene.style.backgroundImage = temple ? `url('./assets/lobby/post/temple.webp?v=20261227-isles')` : canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp?v=20261227-key')`;
+  scene.style.backgroundImage = temple ? `url('./assets/lobby/post/temple.webp?v=20261227-isles')` : canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp?v=20261227key')`;
 
   // 2026-12-27 (docs/HOME_PLACES_2026-12-27.md): the level decides the place (港町 → 密林 → 雲の城 → 星空, town-climb.js / star-world.js), so the
   // picture and the small name over the title follow the selected level. All four pictures are the same shot, so only the place changes.

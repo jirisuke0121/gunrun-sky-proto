@@ -44,7 +44,7 @@ html:not(.sky-learn-booting) #skyBoot[data-kind=learn]{display:none}
   const next = go || learn ? read() : null;
   // 旧市街の絵は、難易度の場所ごとに 4 枚（12/27、docs/HOME_PLACES_2026-12-27.md）。同じ構図なので、ホームが組み上がったときに絵が飛ばない。
   // 初めての人（難易度の保存が無い）は、初回カードと同じ城の絵。決め方は scenery-option.js の skyHomePlace と同じ（あちらはこの後に読まれる）
-  const PLACES = { castle: './assets/lobby/old-town-chase.webp?v=20261227-key', sea: './assets/lobby/place-sea.webp?v=20261227-key', ruins: './assets/lobby/place-ruins.webp?v=20261227-key', stars: './assets/lobby/place-stars.webp?v=20261227-key' };
+  const PLACES = { castle: './assets/lobby/old-town-chase.webp?v=20261227key', sea: './assets/lobby/place-sea.webp?v=20261227key', ruins: './assets/lobby/place-ruins.webp?v=20261227key', stars: './assets/lobby/place-stars.webp?v=20261227key' };
   const savedPlace = () => {
     let look = null, level = null; try { look = localStorage.getItem('gunrun-scenery-v1'); level = localStorage.getItem('gunrun-challenge-difficulty-v1'); } catch {}
     const world = params.get('world') || look;

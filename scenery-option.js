@@ -26,7 +26,7 @@
   if (active !== 'town') document.write('<script src="./town-worlds.js?v=20261226-stars-v1"><\/script>');
   if (stars || night) document.write('<script src="./star-world.js?v=20261226-stars-v2"><\/script>');
   if (climb) document.write('<script src="./town-climb.js?v=20261225-climb-v3"><\/script><script src="./climb-scene.js?v=20261225-climb-v4"><\/script>');
-  if (wantsClimb) document.write('<script src="./climb-route.js?v=20261227-key"><\/script>');
+  if (wantsClimb) document.write('<script src="./climb-route.js?v=20261227key"><\/script>');
 
   const choose = id => {
     let kept = false; try { if (id === 'auto') localStorage.removeItem(STORE); else localStorage.setItem(STORE, id); kept = true; } catch {}
