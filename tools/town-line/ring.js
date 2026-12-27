@@ -5,10 +5,14 @@ window.TOWN_LINE_RING = function (opt = {}) {
   const yawTo = (dx, dz) => Math.atan2(-dx, -dz); let i = 0, up = 0, wait = null, was = '', air = 0; const marks = [], P = { marks, done: null, presses: 0, idle: 0 };
   P.start = () => [opt.x ?? 44.4, 14.4, opt.z ?? -8.6, yawTo(-1, 0)];
   const name = () => window.skyTowerTunnel.active() ? '筒' : L.dive ? '飛び込み' : L.flight ? '大飛び' : M.active ? { aerial: '塔の壁', whirl: '柱', tumble: '棟の連続' }[M.active.id] : skySwing.active ? { 'oldtown-high-bar-1': '大車輪', 'line-crane': '荷揚げの棒' }[skySwing.active.bar.id] || '鉄棒' : c.swingFlight ? '宙返り' : c.state === 'slide' ? '滑り' : c.onGround ? '走り' : c.state === 'normal' ? '宙' : c.state;
+  // opt.watch：棟に追手がいたら止まって、合図が出て 0.2 秒ほどでかわす（人の反応）。無しだと、止まらず輪だけを見る
+  let cue = 0;
   P.tick = () => { if (P.done) return; i++; if (up && --up === 0) key('keyup'); K.KeyW = true; const p = c.pos;
     if (p.x > 14 && !L.flight && !marks.some(m => m[0] === '大飛び')) c.yaw = yawTo(-6, (-8 - p.z) * .9);
     if (opt.mash) { if (i % 8 === 0 && p.x < 42.6) { key('keydown'); up = 3; P.presses++; } }   // 連打：0.13 秒おき
     if (off && c.state !== 'slide' && p.x > 20 && window.skySlopeSlide.canStart()) c.crouchPressed = true;
+    const ridge = c.onGround && p.y > 14.5 && p.x < -36 && p.z > 1 && !M.active && !M.queued; if (ridge && window.skyParry?.tier) cue += 1 / 60; else cue = 0;
+    if (opt.watch && ridge && M.next() !== 'tumble') { const go = P.dodge && !window.skyParry?.tier; if (go) c.yaw = yawTo(8, (3.7 - p.z) * 3); K.KeyW = !!go; if (cue > (opt.react ?? .2) && !up) { document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true })) /* 1 回だけ届ける：key() は 2 か所へ送るので、かわしの判定では連打になる */; up = 3; P.presses++; P.dodge = (P.dodge || 0) + 1; cue = -9; } }
     const now = !opt.mash && L.ready, id = M.next() || (L.canDive() ? 'dive' : 'far'); if (now && !up) { if (wait === null || wait.id !== id) wait = { id, t: delay(id) }; else if ((wait.t -= 1 / 60) <= 0 && opt.skip !== id) { key('keydown'); up = 3; P.presses++; wait = null; } } else if (!now) wait = null;
     const n = name(); if (n !== was) { marks.push([n, +(i / 60).toFixed(2), ...p.toArray().map(v => +v.toFixed(1)), +Math.hypot(c.vel.x, c.vel.z).toFixed(1)]); was = n; } if (i > 60 && (n === '走り' || n === '宙')) P.idle += 1 / 60;
     const far = marks.some(m => m[0] === '大飛び'), end = w => { P.done = w; P.sec = +(i / 60).toFixed(2); key('keyup'); K.KeyW = false; };
