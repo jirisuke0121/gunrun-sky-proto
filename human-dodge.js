@@ -117,6 +117,7 @@ export const DODGE_MOVES = Object.freeze({
     flingFly: [[0, 'dodgeCrouch'], [.13, 'dodgeKickOff'], [.36, 'flingSwan'], [.62, 'flingSwan'], [.86, 'flingReach'], [1, 'flingReach']],
     flingDrop: [[0, 'dodgeCrouch'], [.13, 'dodgeKickOff'], [.34, 'flingSwan'], [.62, 'flingSwan'], [.84, 'leapSpot'], [1, 'leapSpot']],
     flingCork: [[0, 'dodgeLayout'], [.16, 'dodgeLayout'], [.32, 'dodgeDive'], [.66, 'dodgeDive'], [.86, 'leapSpot'], [1, 'leapSpot']],
+    flingSky: [[0, 'dodgeCrouch'], [.05, 'dodgeKickOff'], [.17, 'flingSwan'], [.60, 'flingSwan'], [.70, 'parkourRoll_tuck'], [.84, 'parkourRoll_tuck'], [.94, 'leapSpot'], [1, 'leapSpot']],   // 旧市街の大飛び（?line=1）
     flingGiant: [[0, 'dodgeLayout'], [.10, 'dodgeLayout'], [.24, 'parkourRoll_tuck'], [.70, 'parkourRoll_tuck'], [.86, 'leapSpot'], [1, 'leapSpot']],
   } : {}),
   ...(STRIKE_ON ? { strike: [[0, 'strikeWind'], [.16, 'strikeWind'], [.30, 'strikeRound'], [.60, 'strikeRound'], [.80, 'strikePass'], [1, 'dodgeRise']] } : {}),

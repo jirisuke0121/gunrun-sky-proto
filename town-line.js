@@ -1,0 +1,96 @@
+// つながる道の試作（旧市街、2026-12-27、docs/TOWN_LINE_2026-12-27.md）。**?line=1 のときだけ**（既定の地図・動きは同じ。遊びの決まりを変えるので rule-flags.js の RULE）。
+// 本人「滑った勢いのまま、技が長くカッコよく繋がる道を、旧市街にも」（お寺の滑って飛ぶ通し＝docs/TEMPLE_GIMMICKS_2026-12-26.md の 5・6 章が手本）。
+//   東の塔 → 長い滑り台 → 塔の筒 →（筒でジャンプを押すと）広場を越える大飛び → 西の歩廊 → 塔の頭 3 つ → 鉄棒②の大車輪 → 棟 → 石積みを飛び越える → 瓦の滑り板 → 荷揚げの棒 → 中央屋上。約 16 秒。
+//   * 足す物は 4 つだけ：瓦の滑り板 BOARD（先は宙で切れる）・荷揚げの棒 CRANE（家 #67 の角の柱から出た腕木）・棟の石積み STACK・棟の梁の西へ 0.8 m（LEDGE）。
+//     中央と西の間の通りは空けたまま（12/18 の失敗＝隙間を埋めた・見せ場を隠した、をくり返さない。docs/COMBO_PLAN_2026-12-17.md の 10 章）。
+//   * 筒の打ち上げは選べる：入口から筒を抜けるまでにジャンプを押すと大飛び、押さなければ今までどおり西の広場。
+//   * 大飛びの間に、遠い追手を 1 体、着く歩廊へ。鉄棒②から棟へ渡ったら、もう 1 体を棟へ（数は増やさない。camp-rush.js の send）。
+(root => {
+  const BOARD = Object.freeze({ x: -34.8, z0: 2.8, z1: 4.6, y: 15, len: 6, grade: .5, up: 6.4, thick: .3 });
+  const CRANE = Object.freeze({ at: [-20.2, 12.2, 4.02], dir: [.978, .208], w: 2.1, post: [-20.34, 4.6, 2.7, -20.06, 14.3, 2.98] });
+  const STACK = Object.freeze([-37.8, 15, 2.8, -37.2, 15.7, 4.6]);
+  const LEDGE = Object.freeze([-45, 14.7, 2.8, -44.2, 15, 9]);
+  const TRESTLE = Object.freeze([[-31.35, 2.85], [-31.35, 4.25]]);          // 滑り板を家の屋根（5.5 m）から支える柱（0.3 m 角）
+  const GIANT = Object.freeze({ top: 5, out: 8, up: 6.4, free: true });     // free：離した後は着地の補助（edge-assist.js）に縮めさせない（8 → 1 m/s に落ちて届かなかった）
+  const FAR = Object.freeze({ up: 24.8, x: -31.6, y: 11.9, z: -9.6 });      // 大飛びの着く所（西の歩廊の角、3.9 × 4 m の床のまんなか）
+  const PURSUE = Object.freeze({ deck: [[-36, 11.9, -11], [-39, 11.9, -11], [-30.4, 11.9, -4], [-33, 11.9, -11]], ridgeBack: [[-43, 15, 8], [-43, 15, 7]], ridgeAhead: [[-36, 15, 0], [-36, 15, 1]] });
+  // 大飛びは 60 秒に 1 回。たまるまでは、押しても今までの広場へ（筒の光が弱い・ジャンプボタンが光らない）。
+  //   測った理由：かわさず撃たず回り続けるだけの走者（1 周 約 27 秒）が、待ちなしだとノーマルで 8 回中 4 回、2 分持った。追手の先回りを 4 体まで増やしても 5 回で、止まらなかった。
+  const RECHARGE = 60;
+  const api = { BOARD, CRANE, STACK, LEDGE, TRESTLE, GIANT, FAR, PURSUE, RECHARGE };
+  if (typeof module === 'object' && module.exports) { module.exports = api; return; }
+  const ON = new URLSearchParams(root.location?.search || '').get('line') === '1';
+  const info = root.SKY_TOWN_LINE = { ...api, on: ON, built: false };
+  if (!ON) return;
+  const WOOD = 0x8ea4bd, lipX = BOARD.x + BOARD.len, midZ = (BOARD.z0 + BOARD.z1) / 2, topAt = x => BOARD.y - BOARD.grade * (x - BOARD.x);
+
+  // ── 当たり ──
+  const base = root.buildRoofTown;
+  root.buildRoofTown = function (ctx) {
+    const out = base?.apply(this, arguments), { ne, jn = [] } = ctx, put = (id, b, type = 'beam') => { const s = ne(...b, type); s.townLine = id; return s; };
+    const n = Math.ceil(BOARD.len / .3), steps = [];
+    for (let k = 0; k < n; k++) { const a = BOARD.x + BOARD.len * k / n, b = BOARD.x + BOARD.len * (k + 1) / n, top = topAt((a + b) / 2), s = put('board', [a, top - BOARD.thick, BOARD.z0, b, top, BOARD.z1]);
+      s.hidden = true; s.slideSlope = { axis: 'x', grade: BOARD.grade, dx: 1, dz: 0, lip: { at: [lipX, midZ], up: BOARD.up }, look: 'surf' }; steps.push(s); }
+    const flight = root.skyStairWalk?.tag(steps, 'line-board'); if (flight) flight.roof = 'line-board';
+    put('ledge', LEDGE).tint = WOOD; put('stack', STACK, 'slab').hidden = true; put('crane', CRANE.post, 'mono').hidden = true;
+    for (const [x, z] of TRESTLE) put('trestle', [x, 5.5, z, x + .3, topAt(x + .3) - BOARD.thick, z + .3], 'mono').hidden = true;
+    // 長い滑り台：筒へ滑り込む間の姿勢（fling-show.js）。坂そのものは同じ
+    for (const b of jn) if (b.slideSlope && b.slideSlope.dx === -1 && b.minZ > -9.7 && b.maxZ < -7 && b.minX > 2) b.slideSlope.look = 'low', b.slideSlope.end = [2.07, -8.35];
+    info.built = true; return out;
+  };
+
+  // ── 鉄棒：②は大車輪（体が棒の上を通るので、真上の横木を外して、塔 A の頭から斜めの柱 2 本で支える）・荷揚げの棒を足す（12° 南へ向ける：まっすぐだと、屋上の溝の縁 z 4 に着いて溝へ落ちる回があった） ──
+  const swing = root.buildOldTownSwingCourse;
+  root.buildOldTownSwingCourse = function () {
+    const out = swing?.apply(this, arguments), c = root.skyOldTownSwingCourse; if (!c) return out;
+    const old = s => [s.from, s.to].some(p => p[1] === 18.4 && p[0] < -41 && p[0] > -46);
+    root.skyOldTownSwingCourse = { ...c, supports: [...c.supports.filter(s => !old(s)), { from: [-45.6, 14.4, -6.1], to: [-45.1, 17.6, -3.9] }, { from: [-42.95, 14.4, -6.1], to: [-42.1, 17.6, -3.9] }],
+      bars: [...c.bars.map(b => b.id === 'oldtown-high-bar-1' ? { ...b, giant: GIANT } : b), { ...c.bars[0], next: undefined, exitHint: undefined, id: 'line-crane', at: CRANE.at, direction: CRANE.dir, width: CRANE.w, route: 'line', fly: 'cork' }] };
+    return out;
+  };
+
+  // ── 絵：瓦（スレート）の板と軒の木・支えの柱・石積みの笠木・荷揚げの柱と腕木。enhancements.js の屋根と同じ材料の 1 メッシュにまとまる（描画命令は増えない） ──
+  const town = root.SKY_ROOF_TOWN, dress = town?.dress;
+  if (town) town.dress = kit => { dress?.(kit); const { addTris, addBox, plaster, tile, wood } = kit;
+    const beam = (a, b, w) => { const d = b.map((v, i) => v - a[i]), l = Math.hypot(...d), z = d.map(v => v / l), h = Math.hypot(z[0], z[2]) || 1, u = Math.hypot(z[0], z[2]) < .01 ? [w / 2, 0, 0] : [z[2] / h * w / 2, 0, -z[0] / h * w / 2], v = [z[1] * u[2] - z[2] * u[1], z[2] * u[0] - z[0] * u[2], z[0] * u[1] - z[1] * u[0]],
+      at = (o, s, t) => o.map((q, i) => q + u[i] * s + v[i] * t), C = [[-1, -1], [1, -1], [1, 1], [-1, 1]], A = C.map(c => at(a, ...c)), B = C.map(c => at(b, ...c));
+      for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; addTris(wood, [A[i], A[j], B[j], A[i], B[j], B[i]]); addTris(wood, [A[i], B[j], A[j], A[i], B[i], B[j]]); } };
+    const { x, z0, z1, grade } = BOARD, o = .1, run = Math.hypot(1, grade), P = (px, z, d = 0) => [px, topAt(px) + .05 - d, z], uv = q => [q[2] * .35, q[0] * run * .35], quad = (m, a, b, c, d, f) => addTris(m, [a, b, c, a, c, d], f);
+    quad(tile, P(x, z1 + o), P(lipX, z1 + o), P(lipX, z0 - o), P(x, z0 - o), uv);                                                         // 瓦の面
+    quad(wood, P(x, z0 - o, .24), P(lipX, z0 - o, .24), P(lipX, z1 + o, .24), P(x, z1 + o, .24));                                          // 裏板
+    quad(wood, P(x, z1 + o, .24), P(lipX, z1 + o, .24), P(lipX, z1 + o), P(x, z1 + o)); quad(wood, P(lipX, z0 - o, .24), P(x, z0 - o, .24), P(x, z0 - o), P(lipX, z0 - o)); quad(wood, P(lipX, z1 + o, .24), P(lipX, z0 - o, .24), P(lipX, z0 - o), P(lipX, z1 + o));
+    for (const [tx, tz] of TRESTLE) { const h = topAt(tx + .15) - .24; addBox(wood, tx + .15, (5.5 + h) / 2, tz + .15, .28, h - 5.5, .28); beam([tx + .15, h - 1.7, tz + .15], [lipX - .5, topAt(lipX - .5) - .24, tz + .15], .16); beam([tx + .15, h - 1.5, tz + .15], [tx - 1.6, topAt(tx - 1.6) - .24, tz + .15], .16); }
+    { const [tx, za] = TRESTLE[0], zb = TRESTLE[1][1]; for (const y of [7.6, 10.4]) addBox(wood, tx + .15, y, (za + zb) / 2 + .15, .16, .18, zb - za); beam([tx + .15, 7.7, za + .15], [tx + .15, 10.3, zb + .15], .12); }
+    { const [a, y0, b, c, y1, d] = STACK; addBox(plaster, (a + c) / 2, (y0 + y1 - .12) / 2, (b + d) / 2, c - a, y1 - y0 - .12, d - b); addBox(tile, (a + c) / 2, y1 - .05, (b + d) / 2, c - a + .16, .12, d - b + .16); }
+    { const [a, y0, b, c, y1, d] = CRANE.post, px = (a + c) / 2, pz = (b + d) / 2, arm = CRANE.at[1] + .42, far = CRANE.at[2] + CRANE.w / 2 + .3; addBox(wood, px, (y0 + y1) / 2, pz, c - a, y1 - y0, d - b); addBox(wood, px, y1 + .04, pz, .4, .1, .4);
+      const [dx, dz] = CRANE.dir, ax = s => CRANE.at[0] - dz * s, az = s => CRANE.at[2] + dx * s, s0 = (b - CRANE.at[2]) / dx, s1 = far - CRANE.at[2]; beam([ax(s0), arm, az(s0)], [ax(s1), arm, az(s1)], .22); beam([px, y1 - .25, pz], [ax(s1 - .15), arm + .08, az(s1 - .15)], .09); for (const y of [5.1, 6.6]) addBox(wood, px + .2, y, pz + .16, .34, .16, .4);
+      for (const s of [-1, 1]) { const q = s * (CRANE.w / 2 - .06); addBox(wood, ax(q), arm - .24, az(q), .07, .34, .07); } }
+  };
+
+  // ── 大飛び・追手 ──
+  const launch = root.skyTownLine = { want: false, flight: null, count: 0, last: -1e9, sent: { deck: 0, ridge: 0 }, stats: { far: 0, near: 0, deck: 0, ridge: 0 } };
+  const game = () => root.__skyInternals;
+  // たまっているか（0〜1。筒の光の強さ＝tower-tunnel.js）
+  launch.charge = () => Math.max(0, Math.min(1, ((root.__game?.GAME?.t ?? 0) - launch.last) / RECHARGE));
+  // 筒へ入る少し手前（x 20）から筒を抜けるまでのジャンプの押しは、跳ばずに「大飛び」として覚える（滑り台の先で早く押しても滑りが切れない）
+  launch.zone = () => { const c = game()?.c; return !!c && (root.skyTowerTunnel?.active?.() || root.skyTowerTunnel?.hasTicket?.() || c.state === 'slide' && c.pos.x < 20 && c.pos.x > 2 && c.pos.z > -9.8 && c.pos.z < -6.9 && c.vel.x < -11); };
+  launch.release = (pos, near, gravity) => { const want = launch.want && launch.charge() >= 1; launch.want = false; root.skyTownLine.stats[want ? 'far' : 'near']++; if (!want) return near;
+    launch.last = root.__game?.GAME?.t ?? 0; launch.count++;
+    const t = (FAR.up + Math.sqrt(FAR.up ** 2 - 2 * gravity * (FAR.y - pos.y))) / gravity; launch.flight = { t: 0, T: t, x: (FAR.x - pos.x) / t, z: (FAR.z - pos.z) / t }; return { x: launch.flight.x, y: FAR.up, z: launch.flight.z }; };
+  const node = (g, list) => { for (const [x, y, z] of list) { const i = g.nodeAt(x, y + .1, z), n = i >= 0 ? g.NAV.nodes[i] : null; if (n && Math.abs(n.y - y) < .4 && Math.hypot(n.x - x, n.z - z) < 1.2) return n; } return null; };
+  // lists：落とす所の候補の組（1 組に 1 体）。同じ区切り（kind）は 8 秒に 1 回
+  const send = (kind, lists) => { const g = root.__game, t = g?.GAME?.t ?? 0; if (!g || t - launch.sent[kind] < 8 && launch.sent[kind]) return; const spots = lists.map(l => node(g, l)).filter(Boolean).map(n => ({ n })); if (!spots.length) return; launch.sent[kind] = t || .01; launch.stats[kind] += root.skyCampRush?.send?.(g, spots) || 0; };
+  // 1 回めは後ろから＝うまく逃げた人は報われる。ハードからと、そのランの 2 回めからは、棟の行く手に
+  const ahead = () => /hard|extreme/.test(root.skyChallenge?.id || '') || launch.count > 1;
+  let prevT = 0;
+  // 毎歩（tower-tunnel.js の step の口から）。筒の中の押し・飛んでいる間の横の速さ（決めた線のまま。操作で縮めない）・追手
+  launch.step = dt => { const I = game(), g = root.__game; if (!I || !g) return; const { c } = I, t = g.GAME?.t ?? 0;
+    if (t < prevT || I.modeRef() !== 'play') { launch.want = false; launch.flight = null; launch.sent = { deck: 0, ridge: 0 }; launch.bar = 0; if (t < prevT) { launch.count = 0; launch.last = -1e9; } } prevT = t; if (I.modeRef() !== 'play') return;
+    const zone = launch.zone(); if (!zone) launch.want = false; else if (c.jumpBuf > 0) { launch.want = true; c.jumpBuf = 0; }
+    const button = root.document.getElementById('tJump'); if (button && button.classList.contains('line-ready') !== (zone && !launch.want && launch.charge() >= 1)) button.classList.toggle('line-ready', zone && !launch.want && launch.charge() >= 1);
+    const F = launch.flight; if (F) { F.t += dt; if (c.onGround || c.state !== 'normal' || F.t > F.T + .3) launch.flight = null; else { c.vel.x = F.x; c.vel.z = F.z; if (F.t > .35 && !F.sent) { F.sent = true; send('deck', [PURSUE.deck]); } } }
+    // 棟の 1 体：ノーマルまでは、棟に着いた瞬間に後ろへ（先に落とすと、宙返りの途中で噛まれて避けようがなかった）。ハードから（と、そのランの 2 回めの大飛びから）は、棒をつかんだ時に行く手の棟の東へ＝かわすか跳び越える
+    const a = root.skySwing?.active; if (a?.bar.id === 'oldtown-high-bar-1') { if (ahead() && !a.lineSent) { a.lineSent = true; send('ridge', [PURSUE.ridgeAhead]); } launch.bar = t; }
+    if (launch.bar && c.onGround) { if (t - launch.bar < 2 && c.pos.y > 14.5 && c.pos.z > 2) { if (!ahead()) send('ridge', [PURSUE.ridgeBack]); } launch.bar = 0; } };
+  addEventListener('load', () => { const s = root.document.createElement('style'); s.textContent = '#tJump.line-ready{border-color:#7ef0ff!important;box-shadow:0 0 0 3px #7ef0ff88,0 0 22px #7ef0ffcc!important}'; root.document.head.appendChild(s); });
+})(typeof window !== 'undefined' ? window : globalThis);

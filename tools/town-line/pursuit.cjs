@@ -1,0 +1,19 @@
+// つながる道（?line=1）と追手。node tools/town-line/pursuit.cjs run|loop|camp|chase [回数 8] [normal]
+//   run  ：ふつうに湧く追手の中で、台本（かわさない・撃たない）が通す間に何回噛まれるか。開始から 12 秒は屋上で追わせてから東の塔に置く
+//   loop ：通し → 屋上を走って橋 → 東の塔へ置き直さず戻る、を回るだけで何秒持つか（戻りの先回りも入ったまま）。橋から塔はフック
+//   camp ：足した物の上で止まって自動で撃つ（frameOnce）。chase：追手 1 体が下から着くまで
+const { open } = require('../temple/harness.cjs');
+(async () => { const [test = 'run', n = '8', diff = 'normal'] = process.argv.slice(2), { page, close, errors } = await open({ page: 'index.html', port: +process.env.PORT || 9445, difficulty: diff, query: '&line=1&unlock=all' + (process.env.QUERY || ''), viewport: { width: 480, height: 270 } });
+  await page.addScriptTag({ path: __dirname + '/../flow/lib.js' }); await page.addScriptTag({ path: __dirname + '/play.js' });
+  const one = seed => page.evaluate(({ test, seed }) => { const g = __game, I = __skyInternals, c = g.P, K = g.keys, r1 = v => Math.round(v * 10) / 10; let v = seed; Math.random = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const live = () => g.zombies.filter(z => !z.dead && !z.remove).length, yawTo = (x, z) => Math.atan2(-x, -z); g.startGame(); Object.assign(g.S, { autoFire: false, aimAuto: false, sendLog: false });
+    const place = (x, y, z, yaw) => { g.placeAt({ x, y, z, yaw }); c.vel.set(0, 0, 0); };
+    if (test === 'run') { c.life = 99; for (let i = 0; i < 720; i++) { c.life = 99; g.advance(1 / 60); } const P = TOWN_LINE_PLAY({}), [x, y, z, yaw] = P.start(); window.skySwing.reset(); Object.assign(c, { state: 'normal', slideCD: 0, slideBuf: 0, jumpBuf: 0, catchCD: 0, crouchPressed: false, hookPressed: false }); place(x, y, z, yaw); for (let i = 0; i < 30; i++) g.advance(1 / 60); c.invuln = 0; let bites = [], last = c.life = 9, minD = 99, near = []; const s0 = { ...skyTownLine.stats };
+      for (let i = 0; i < 1300 && !P.done; i++) { const L = c.life; P.tick(); g.advance(1 / 60); if (c.life < L) bites.push(P.phase + '@' + r1(i / 60)); if (['towers', 'bar', 'ridge', 'board'].includes(P.phase)) for (const e of g.zombies) if (!e.dead && !e.remove) { const d = Math.hypot(e.pos.x - c.pos.x, e.pos.y - c.pos.y, e.pos.z - c.pos.z); if (d < minD) { minD = d; near = [P.phase, r1(i / 60)]; } } }
+      return { done: P.done, sec: P.marks.at(-1)[1], bites, minD: r1(minD), near, live: live(), sent: [skyTownLine.stats.deck - s0.deck, skyTownLine.stats.ridge - s0.ridge] }; }
+    return null; }, { test, seed });
+  if (test === 'run') { const out = []; for (let k = 0; k < +n; k++) { const r = await one(11 + k * 7919); out.push(r); console.log(JSON.stringify(r)); } console.log(diff, '着いた', out.filter(r => r.done === '終点').length + '/' + n, '噛まれた回', out.filter(r => r.bites.length).length, 'いちばん近い追手', out.map(r => r.minD).join(' ')); }
+  if (test === 'camp') { const { spots, names } = { names: ['滑り板の先', '滑り板の上', '石積みの上', '棟（西の端）', '西の歩廊（着く所）', '棟の東（前からある所）'], spots: [[-29.4, 12.32, 3.7], [-32, 13.6, 3.7], [-37.5, 15.72, 3.7], [-44.6, 15.02, 6], [-31.6, 11.92, -9.6], [-36, 15.02, 1]] };
+    for (let s = 0; s < spots.length; s++) { const t = []; for (let k = 0; k < +n; k++) t.push(await page.evaluate(({ at, seed }) => { const g = __game, c = g.P; let v = seed; Math.random = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296); g.startGame(); Object.assign(g.S, { autoFire: true, aimAuto: true, gunOn: true, sendLog: false }); g.placeAt({ x: at[0], y: at[1], z: at[2], yaw: 0 }); c.vel.set(0, 0, 0); let i = 0; for (; i < 7230 && !g.GAME.over; i++) g.frameOnce(1 / 60); return Math.round(i / 6) / 10; }, { at: spots[s], seed: 11 + k * 7919 })); t.sort((a, b) => a - b); console.log(names[s], '中央', t[t.length >> 1], '最長', t.at(-1), '2 分', t.filter(x => x >= 119).length); } }
+  if (errors.filter(e => !/404/.test(e)).length) console.log('ページの誤り', errors.slice(0, 3)); await close();
+})().catch(e => { console.error(e); process.exit(1); });
