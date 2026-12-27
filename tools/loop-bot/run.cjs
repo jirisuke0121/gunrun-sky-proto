@@ -10,6 +10,8 @@ const [script, mode, seeds, diff, port] = [process.argv[2], process.argv[3] || '
   const PAGE = process.env.PAGE || 'index.html', START = JSON.parse(process.env.START || '[20.25,5.72,3,1]');
   const { page, close } = await open({ page: PAGE, port, difficulty: diff, query: '&manualFire=1' + (process.env.QUERY || '') });
   const SEED0 = +process.env.SEED0 || 0;
+  if (process.env.DIVE) await page.evaluate(v => { window.__DIVE_X = +v; }, process.env.DIVE);   // town-dive.js：折り返す x
+  if (process.env.TO) await page.evaluate(v => { window.__WEST = v; }, process.env.TO);   // town-west.js：乗り直す所
   await page.addScriptTag({ path: script });
   const res = [];
   for (let k = SEED0; k < SEED0 + seeds; k++) {

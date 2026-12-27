@@ -58,7 +58,7 @@
     return null;
   }
   S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked) return null; const moving = S.active || line()?.flight || root.skySwing?.active || !c.onGround; if (!moving && !S.queued && root.skyParry?.tier) return null; const id = next(c); return id === 'tumble' && line()?.barred?.(c) ? null : id; };   // かわしの合図は、床にいて何も押していない時だけ先（技の途中・先に押した分は消さない）
-  const exposed = id => id === 'tumble' && !!line()?.hard?.();
+  const exposed = id => id === 'tumble' && !!line()?.tight?.();
   const puff = (c, n, v) => I().ur?.(c.pos.x, c.pos.y + .06, c.pos.z, n, 'dust', v, .6);
   function begin(id, c) {
     const p = plan(id, c.pos, I().U.gravity, chain === 'far'); S.active = { id, p, t: 0, yaw0: c.yaw, side: 1, life: c.life }; S.queued = null; S.stats[id]++; chain = id; root.skyLandingRoll?.cancel?.();
@@ -80,7 +80,7 @@
       { const F = line()?.flight; if (F && !S.flew) { S.flew = true; puff(c, 26, 4); c.shake = Math.max(c.shake || 0, .26); g.Tt?.land?.(8); } else if (S.flew && !F) { S.flew = false; if (c.onGround) { puff(c, 34, 3.4); c.shake = Math.max(c.shake || 0, .42); g.Tt?.land?.(11); } } }   // 蹴って出る・重く着く
       if (line()?.flight) chain = 'far'; else if (bar?.bar.id === 'oldtown-high-bar-1') chain = 'bar'; else if (bar?.bar.id === 'line-crane') { chain = 'crane'; craneFlight = true; }
       else if (craneFlight && c.onGround) { craneFlight = false; chain = null; finish = { t: 0, yaw: Math.atan2(c.vel.x, c.vel.z) }; { const v = Math.hypot(c.vel.x, c.vel.z), k = Math.min(1, 5.5 / Math.max(.1, v)); c.vel.x *= k; c.vel.z *= k; }   /* 沈んで受けて、走り出す（先は鐘楼の壁） */ g.Tt?.land?.(9); c.shake = Math.max(c.shake || 0, .3); }
-      else if (chain && c.onGround && c.state === 'normal') { S.idle = (S.idle || 0) + dt; if (S.idle > (chain === 'bar' && line()?.hard?.() ? 3 : .5)) { chain = null; S.queued = null; } } else S.idle = 0;
+      else if (chain && c.onGround && c.state === 'normal') { S.idle = (S.idle || 0) + dt; if (S.idle > (chain === 'bar' && line()?.tight?.() ? 3 : .5)) { chain = null; S.queued = null; } } else S.idle = 0;
       if (chain === 'crane' && !bar && c.pos.y < 9) { chain = null; if (!c.onGround) craneFlight = craneFlight && c.pos.y > 7; }
     }
     if (finish) { if (finish.t < .3) root.skyLandingRoll?.cancel?.(); finish.t += dt; if (finish.t > .5 || !c.onGround || c.state !== 'normal') finish = null; }
@@ -94,7 +94,7 @@
       else if (id === 'crane' && bar?.bar.id === 'line-crane' && !bar.want) { root.skySwing.press(); S.queued = null; S.stats.crane++; }
     }
     const a = S.active; if (!a) return false;
-    // ハードから：棟の連続だけは守らない。行く手に追手が待っているので、先に押さずに降りて、かわすか間合いを見る（本人の判断）。噛まれたら技はそこで切れて、棟の上に残る
+    // ハードからと、同じ道を続けて回っている間：棟の連続だけは守らない。行く手に追手が待っているので、先に押さずに降りて、かわすか間合いを見る（本人の判断）。噛まれたら技はそこで切れて、棟の上に残る
     const open = exposed(a.id); if (open && (c.life < a.life - 1e-6 || root.skyBite?.locked)) { S.active = null; S.queued = null; chain = null; S.guarding = false; S.stats.caught = (S.stats.caught || 0) + 1; c.vel.set(0, 0, 0); return false; }
     const was = a.p.at(a.t); a.t += dt; const over = a.t >= a.p.T, now = a.p.at(Math.min(a.t, a.p.T)), v = [(now[0] - was[0]) / dt, (now[1] - was[1]) / dt, (now[2] - was[2]) / dt]; v.push(Math.max(.01, Math.hypot(v[0], v[2]))); if (!over || !S.speedAt) S.speedAt = v;
     c.pos.set(now[0], now[1], now[2]); c.vel.set(v[0], v[1], v[2]); c.onGround = false; c.state = 'normal'; c.jumpBuf = 0; c.coyote = 0; c.crouchPressed = false; c.hookPressed = false;

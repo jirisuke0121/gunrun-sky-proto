@@ -18,12 +18,12 @@
     guard: [-39.8, 15, 3.4], guardFrom: [-39.8, 13.1, 2.85] });   // ハードから：棟の行く手の縁（北側）にぶら下がって待ち、人が棒を離すとよじ登る
   // 大飛びは 60 秒に 1 回。たまるまでは、押しても今までの広場へ（筒の光が弱い・ジャンプボタンが光らない）。
   //   測った理由：かわさず撃たず回り続けるだけの走者（1 周 約 27 秒）が、待ちなしだとノーマルで 8 回中 4 回、2 分持った。追手の先回りを 4 体まで増やしても 5 回で、止まらなかった。
-  const RECHARGE = 60;
+  const RECHARGE = 60, AGAIN = 60;   // AGAIN：同じ道を続けて使ったとみなす秒
   // 滑り台の口（塔の床 x 40、斜面は幅 1.4 m・まんなか z −8）。floor〜low：飛び込める範囲、entry：筒の打ち上げに要る速さ（前は 12.5＝x 31 より上から。12 月の実プレイで、滑った 33 回のうち 10 回は途中から滑って、筒を通ったのに上がらなかった）
   const MOUTH = Object.freeze({ x: 40, y: 14.4, z: -8, grade: .246, floor: 42.8, low: 24.2, side: 1, entry: 10, speed: 7.5, hop: 3, guard: .1, arrows: [44.3, 42.9, 41.5, 38, 34, 30, 26, 22] });
   const api = { MOUTH, BOARD, CRANE, STACK, LEDGE, TRESTLE, GIANT, FAR, PURSUE, RECHARGE };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
-  const ON = new URLSearchParams(root.location?.search || '').get('line') === '1';
+  const ON = new URLSearchParams(root.location?.search || '').get('line') !== '0';
   const info = root.SKY_TOWN_LINE = { ...api, on: ON, built: false };
   if (!ON) return;
   const WOOD = 0x8ea4bd, lipX = BOARD.x + BOARD.len, midZ = (BOARD.z0 + BOARD.z1) / 2, topAt = x => BOARD.y - BOARD.grade * (x - BOARD.x);
@@ -98,17 +98,21 @@
   const send = (kind, lists) => { const g = root.__game, t = g?.GAME?.t ?? 0; if (!g || t - launch.sent[kind] < 8 && launch.sent[kind]) return; const spots = lists.map(l => node(g, l)).filter(Boolean).map(n => ({ n })); if (!spots.length) return; launch.sent[kind] = t || .01; launch.stats[kind] += root.skyCampRush?.send?.(g, spots) || 0; };
   // 1 回めは後ろから＝うまく逃げた人は報われる。ハードからと、そのランの 2 回めからは、棟の行く手に
   const hard = launch.hard = () => /hard|extreme/.test(root.skyChallenge?.id || ''), ahead = () => hard() || launch.count > 1;
+  // 同じ道のくり返し（どの難易度でも）：荷揚げの棒で屋上へ飛んでから 60 秒の間に棟へ戻ると、ハードと同じ＝番が縁から登ってきて、棟の連続は守られない。
+  //   測った理由：棟 → 滑り板 → 屋上 → 歩いて棟、を回るだけの走者（1 周 約 17 秒）が、ノーマルで 16 回中 15 回、2 分持った（tools/loop-bot/town-west.js）
+  const again = launch.again = () => launch.crane != null && (root.__game?.GAME?.t ?? 0) - launch.crane < AGAIN; launch.crane = null;
+  const tight = launch.tight = () => hard() || again();
   // 棟の番（ハードから）：遠い追手を 1 体、縁にぶら下げて待たせる。人が棒を離したら登り始め、着くころに行く手に立つ。離さないまま 6 秒たったら登る
   launch.guardian = null;
   launch.post = t => { const g = root.__game, had = new Set(g.zombies), [x, y, z] = PURSUE.guard; if (t - (launch.guardT ?? -99) < 8) return; const n = launch.stats.ridge; launch.sent.ridge = 0; send('ridge', [[PURSUE.guard]]); const e = launch.stats.ridge > n && g.zombies.find(q => !had.has(q) && !q.dead); if (!e) return;
     launch.guardT = t; e.spawnT = 0; e.fall = null; e.rise = null; e.pos.set(...PURSUE.guardFrom); e.startAct(x, y + .01, z, .8); e.act.wait = 99; e.act.emerge = true; e.yaw = PI_N; launch.guardian = { e, act: e.act, t }; };
   const PI_N = Math.atan2(0, 1);
   // 番の追手が、まだ縁か、棟の行く手にいるか（line-moves.js：いる間は、棟の連続の輪を出さない）
-  launch.barred = c => { if (!hard()) return false; for (const e of root.__game.zombies) { if (e.dead || e.remove || e.stun > .25) continue; if (e === launch.guardian?.e && e.act === launch.guardian.act) return true; const dx = e.pos.x - c.pos.x; if (dx > -.4 && dx < 6 && Math.abs(e.pos.z - 3.7) < 1.7 && e.pos.y > 13.9 && e.pos.y < 16.6) return true; } return false; };
+  launch.barred = c => { if (!tight()) return false; for (const e of root.__game.zombies) { if (e.dead || e.remove || e.stun > .25) continue; if (e === launch.guardian?.e && e.act === launch.guardian.act) return true; const dx = e.pos.x - c.pos.x; if (dx > -.4 && dx < 6 && Math.abs(e.pos.z - 3.7) < 1.7 && e.pos.y > 13.9 && e.pos.y < 16.6) return true; } return false; };
   let prevT = 0;
   // 毎歩（tower-tunnel.js の step の口から）。筒の中の押し・飛んでいる間の横の速さ（決めた線のまま。操作で縮めない）・追手
   launch.step = dt => { const I = game(), g = root.__game; if (!I || !g) return; const { c } = I, t = g.GAME?.t ?? 0;
-    if (t < prevT || I.modeRef() !== 'play') { launch.want = false; launch.ready = false; launch.dive = null; launch.ride = false; launch.guard = 0; launch.flight = null; launch.sent = { deck: 0, ridge: 0 }; launch.bar = 0; launch.guardian = null; launch.guardT = -99; if (t < prevT) { launch.count = 0; launch.last = -1e9; } } prevT = t; if (I.modeRef() !== 'play') { root.skyLineMoves?.step(dt); return; }
+    if (t < prevT || I.modeRef() !== 'play') { launch.want = false; launch.ready = false; launch.dive = null; launch.ride = false; launch.guard = 0; launch.flight = null; launch.sent = { deck: 0, ridge: 0 }; launch.bar = 0; launch.guardian = null; launch.guardT = -99; if (t < prevT) { launch.count = 0; launch.last = -1e9; launch.crane = null; } } prevT = t; if (I.modeRef() !== 'play') { root.skyLineMoves?.step(dt); return; }
     // 飛び込んで滑っている間（ride）：ジャンプで滑りを切らない（連打の人が坂の途中で跳び出して落ちた）。その押しは「大飛び」として覚える
     if (launch.guard > 0) launch.guard -= dt; else if (launch.ride && c.state !== 'slide') launch.ride = false;
     if (launch.dive) diving(c, dt); else if (c.jumpBuf > 0 && launch.canDive()) plunge(c);
@@ -117,7 +121,8 @@
     const F = launch.flight; if (F) { F.t += dt; if (c.onGround || c.state !== 'normal' || F.t > F.T + .3) launch.flight = null; else { c.vel.x = F.x; c.vel.z = F.z; if (F.t > .35 && !F.sent) { F.sent = true; send('deck', [PURSUE.deck]); } } }
     { const G = launch.guardian; if (G) { if (G.e.dead || G.e.remove || t - G.t > 12) launch.guardian = null; else if (G.act.wait > 1 && G.e.act === G.act && (root.skySwing?.active?.bar.id !== 'oldtown-high-bar-1' || t - G.t > 6)) G.act.wait = 0; } }
     // 棟の 1 体：ノーマルまでは、棟に着いた瞬間に後ろへ（先に落とすと、宙返りの途中で噛まれて避けようがなかった）。ハードから（と、そのランの 2 回めの大飛びから）は、棒をつかんだ時に行く手の棟の東へ＝かわすか跳び越える
-    const a = root.skySwing?.active; if (a?.bar.id === 'oldtown-high-bar-1') { if (hard()) { if (!a.lineSent) { a.lineSent = true; launch.post(t); } } else if (ahead() && !a.lineSent) { a.lineSent = true; send('ridge', [PURSUE.ridgeAhead]); } launch.bar = t; }
+    const a = root.skySwing?.active; if (a?.bar.id === 'oldtown-high-bar-1') { if (tight()) { if (!a.lineSent) { a.lineSent = true; launch.post(t); } } else if (ahead() && !a.lineSent) { a.lineSent = true; send('ridge', [PURSUE.ridgeAhead]); } launch.bar = t; }
+    if (a?.bar.id === 'line-crane') launch.crane = t; else if (!a && again() && c.onGround && t - launch.crane > 3 && c.pos.y > 14.5 && c.pos.x < -40 && c.pos.z > 2 && c.pos.z < 10) launch.post(t);   // 歩いて棟へ戻ってきた
     if (launch.bar && c.onGround) { if (t - launch.bar < 2 && c.pos.y > 14.5 && c.pos.z > 2) { if (!ahead()) send('ridge', [PURSUE.ridgeBack]); } launch.bar = 0; }
     return !!root.skyLineMoves?.step(dt); };
   addEventListener('load', () => { const s = root.document.createElement('style'); s.textContent = '#tJump.line-ready{border-color:#7ef0ff!important;box-shadow:0 0 0 3px #7ef0ff88,0 0 22px #7ef0ffcc!important}'; root.document.head.appendChild(s);

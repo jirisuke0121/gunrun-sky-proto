@@ -55,8 +55,8 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   'dodgeWallPlant', 'dodgeKickOff', 'dodgeCrouch', 'dodgePike', 'dodgeChamber', 'dodgeRise',
   // 12/24 乗り越えの技（flow-vault.js）：跳び箱の開脚。技が有効なときだけ層を 1 つ足す（切の端末の層の数は変えない）。
   ...(LEAP_TRIAL ? ['leapStraddle'] : []),
-  // 12/24 跳び移りの決め技（gap-trick.js、`?gapTrick=0` で前）。
-  ...(GAP_ON ? ['leapStride', 'leapStep', 'leapKnees', 'leapPrecision', 'leapStick', 'leapSpot'] : []),
+  // 12/24 跳び移りの決め技（gap-trick.js、`?gapTrick=0` で前）。滑って飛ぶ通し・つながる道の並びも使うので、決め技が切でも載せる（12/27。無いと人物の読み込みが止まる）。
+  ...(GAP_ON || FLING_ON ? ['leapStride', 'leapStep', 'leapKnees', 'leapPrecision', 'leapStick', 'leapSpot'] : []),
   // 12/25 素手の一撃（strike.js、試作）：構え・回し蹴りの伸び・振り抜き。
   ...(STRIKE_ON ? ['strikeWind', 'strikeRound', 'strikePass'] : []),
   // 12/27 滑って飛ぶ通し（fling-show.js）：滑り 3 種と、棒へ手を伸ばす形。寺だけ。
