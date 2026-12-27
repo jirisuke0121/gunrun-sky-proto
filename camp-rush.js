@@ -386,6 +386,7 @@
     }
   }
   function step() {
+    root.skyFlingFoe?.step(); // 滑り板に追手を降ろす（fling-foe.js、12/27、寺だけ）
     root.skyEasyHelp?.step(); // イージーの補助（easy-help.js、12/23）
     const g = root.__game;
     if ((off && returnOff && loopOff) || !g || root.skyGuidedMode || root.skyPracticeMode) return;
@@ -428,7 +429,7 @@
       if (perf?.campAttached || ++tries > 120) clearInterval(attach);
     }, 500);
   }
-  root.skyCampRush = { ...api, step, stats, get off() { return off; }, get returnOff() { return returnOff; }, get loopOff() { return loopOff; },
+  root.skyCampRush = { ...api, step, stats, dropAt, get off() { return off; }, get returnOff() { return returnOff; }, get loopOff() { return loopOff; },
     loopTry, lead: { stats: leadStats, get now() { return leader; } },
     // 輪の中か（先回り役・挟み撃ちが読む）。ahead(dt)：前の周の足あとの dt 秒先の点（無ければ null）
     loop: { get on() { return !loopOff && !!loopNow; }, get visits() { return loopNow ? loopNow.n : 0; },

@@ -112,6 +112,12 @@
   const HATA = { e: 16, n: 53, h: 8.0, w: 3.0, half: 1.9, dE: -0.9962, dN: 0.0872, foot: [0, 0], bar: { giant: { top: 4.2, out: 12, up: 9.05 } } };
   const SOBO = { e: -2.4, n: 55.6, h: 5.98, len: 3.9, grade: 0.4, w: 2.0, up: 5.2, dE: -0.86, dN: -0.5103, look: 'low', to: 'land' };
   const KOSHI = { e0: 33.2, e1: 34.4, n0: 51.5, n1: 53.5, h: 9.6 };
+  // 12/27 その 2（本人「3番4番やって欲しい」。?tv=nosouth で前）：池の門の先を、池 → 弁天堂 → 南の回廊 → 中門 → 山門の楼（開始の場所）までつなぐ。
+  const SOUTH = LONG && !TV.has('nosouth');
+  const IKETORII = { e: -4.9, n: 14, h: 5.8, w: 3.0, half: 2.0, dE: 1, dN: 0, foot: [-1.8, -1.8], bar: { fly: 'layout' } };
+  const TSURI = { e: 7.6, n: 13.3, h: 4.56, len: 3.6, grade: 0.4, w: 2.0, up: 9, dE: 0.9, dN: 0.4359, look: 'surf', to: 'land' };
+  const CHUMON = { e: 36, n: 17.0, h: 6.46, len: 2.7, grade: 0.42, w: 2.4, up: 8, dE: 0, dN: -1, look: 'low' };
+  const SANDO = { e: 36, n: 10.7, h: 8.8, w: 3.4, half: 2.3, dE: 0, dN: -1, foot: [0, 0], bar: { giant: { top: 4.2, out: 3.6, up: 10 } } };
   const ITA = { e: 71.3, n: 37.7, h: 10.6, len: 6, grade: 0.36, w: 2.3, up: 2.6, dE: 0.4229, dN: 0.9062 };
   const ITATORII = { e: 75.87, n: 47.48, h: 8.0, w: 3.4, half: 2.6, dE: ITA.dE, dN: ITA.dN, foot: [3.1, 2.25] };   // foot＝左右の柱の足元（左は裏山の石段の西の端、右は一段目）
   const ROUKA = { e: -14.6, h: 5.8, w: 2.6, half: 1.8, bars: [36.4, 30.2], up: 0.6, posts: [38.2, 36.4, 35.2, 30.2] };   // 2 本めは up だけ高い（同じ高さだと 8 回中 3 回は飛び越える）。 柱は遣水（N 31.3〜34.3）と池の門の屋根（N 29.4 まで）を避けて置く
@@ -732,6 +738,7 @@
         box(`${id}-${i + 1}-${j + 2}`, e - q, e + q, skip && e - q < 72 ? Math.max(n - q, 38) : n - q, n + q, top - 0.3, top, 'wood', 'beam', { part, slide }); } };
     if (LONG) { const K = KOSHI; box('koshiyane', K.e0, K.e1, K.n0, K.n1, 8.4, K.h, 'wood', 'slab', { part: '講堂の越屋根' });
       plank('kawara', '講堂の滑り板', KAWARA); plank('sobo', '僧房の滑り板', SOBO); toriiBar('hata-sao', '幡竿', HATA); }
+    if (SOUTH) { toriiBar('ike-torii', '池の鳥居', IKETORII); plank('tsuri', '弁天堂の滑り板', TSURI); plank('chuban', '中門の滑り板', CHUMON); toriiBar('sando-sao', '参道の幡竿', SANDO); }
     if (FLING && !TV.has('noslide4')) { plank('ita', '滑り板', ITA, true);
       toriiBar('ita-torii', '滑り板の鳥居', ITATORII); }
     // ② 朽ちた渡り廊下：屋根が落ちて柱と梁だけ残った廊下の梁 2 本。西僧房（一）の下屋 → 池の門の屋根を越えて → 経蔵の小堂。
@@ -1627,17 +1634,21 @@
             for (let i = 0; i < k; i++) { const a = -w + i * bw + 0.012, b = a + bw - 0.024; quad('deck', P(p0, a, F(p0)), P(L.len, a, F(L.len)), P(L.len, b, F(L.len)), P(p0, b, F(p0))); }
             quad('bark', P(p0, -w, F(p0) - 0.12), P(L.len, -w, F(L.len) - 0.12), P(L.len, w, F(L.len) - 0.12), P(p0, w, F(p0) - 0.12)); quad('bark', P(L.len, -w, F(L.len)), P(L.len, w, F(L.len)), P(L.len, w, F(L.len) - 0.12), P(L.len, -w, F(L.len) - 0.12));
             for (const d of [-1, 1]) { beam(o.rail, Q(p0, d * (w + 0.05), F(p0) - 0.3), Q(L.len + 0.12, d * (w + 0.05), F(L.len + 0.12) - 0.3), 0.12, 0.34); if (o.brace) o.brace(d, Q, F, w); }
-            for (const p of o.cross) { beam('bark', Q(p, -w - 0.1, F(p) - 0.36), Q(p, w + 0.1, F(p) - 0.36), 0.16, 0.18); if (o.feet) for (const d of [-1, 1]) { const [e, n] = Q(p, d * (w - 0.12), 0), f = o.feet(e); if (F(p) - 0.36 - f > 0.05) prism('bark', e - 0.08, e + 0.08, n - 0.08, n + 0.08, f, F(p) - 0.3); } } };
+            for (const p of o.cross) { beam('bark', Q(p, -w - 0.1, F(p) - 0.36), Q(p, w + 0.1, F(p) - 0.36), 0.16, 0.18); if (o.feet) for (const d of [-1, 1]) { const [e, n] = Q(p, d * (w - 0.12), 0), f = o.feet(e, n); if (F(p) - 0.36 - f > 0.05) prism('bark', e - 0.08, e + 0.08, n - 0.08, n + 0.08, f, F(p) - 0.3); } } };
           slab('ita', ITA, { p0: 0.35, rail: 'vermil', cross: [1.6, 3.6, 5.6], brace: (d, Q, F, w) => beam('bark', [71.9 - (d > 0 ? 1.1 : 0), 37.95, 7.5], Q(3.6, d * (w - 0.2), F(3.6) - 0.5), 0.16, 0.18) });
           slab('kawara', KAWARA, { p0: 0.05, rail: 'vermil', cross: [2.4, 3.6, 4.7], feet: e => 8.8 - (28.9 - e) * 0.531 });
           slab('sobo', SOBO, { p0: 0.05, rail: 'bark', cross: [2.0, 3.6], feet: e => e > -5.4 ? 5.9 + (e + 2.8) * 0.52 : 4.4 });
+          slab('tsuri', TSURI, { p0: 0.05, rail: 'vermil', cross: [1.2, 2.3, 3.4], feet: () => -1.8 });                                    // 弁天堂：池の上へ張り出す釣殿の床
+          slab('chuban', CHUMON, { p0: 0.05, rail: 'vermil', cross: [1.2, 2.4], feet: (e, n) => 4.6 + (n - 14) * 0.67 });
+          bigTorii('ike-torii', IKETORII);
           // 越屋根：大屋根の棟にのる小さな煙出し。連子の腰に、東西の棟の瓦屋根（まんなかの高さが当たりの上の面）
           if (has('koshiyane')) { hide(/^koshiyane$/); const K = KOSHI, m = (K.n0 + K.n1) / 2, a = K.n0 + 0.22, b = K.n1 - 0.22, h = K.h - 0.42; prism('wall', K.e0 + 0.1, K.e1 - 0.1, a, b, 8.4, h);
             for (const e of [K.e0 + 0.1, K.e1 - 0.1]) { const d = e < 33.8 ? -1 : 1; for (let i = 0; i <= 5; i++) { const n = a + (b - a) * i / 5; prism('vermil', e - 0.03 + d * 0.02, e + 0.03 + d * 0.02, n - 0.045, n + 0.045, 8.5, h); } tri('wall', V(e, a, h), V(e, b, h), V(e, m, K.h - 0.02)); }
             for (const d of [-1, 1]) { const n = d < 0 ? K.n0 - 0.12 : K.n1 + 0.12, y = K.h - 0.36; quad('roof', V(K.e0 - 0.1, m, K.h), V(K.e1 + 0.1, m, K.h), V(K.e1 + 0.1, n, y), V(K.e0 - 0.1, n, y)); quad('ridge', V(K.e0 - 0.1, n, y), V(K.e1 + 0.1, n, y), V(K.e1 + 0.1, n, y - 0.1), V(K.e0 - 0.1, n, y - 0.1)); for (const e of [K.e0 - 0.1, K.e1 + 0.1]) quad('ridge', V(e, m, K.h), V(e, n, y), V(e, n, y - 0.1), V(e, m, K.h - 0.1)); }
             beam('ridge', [K.e0 - 0.14, m, K.h - 0.04], [K.e1 + 0.14, m, K.h - 0.04], 0.2, 0.08); }
           // 幡竿：幡を外した 2 本の柱だけ（大車輪は棒の上を回るので、棒より上に横木を渡さない）
-          if (MAP.bars.some(b => b.id === 'hata-sao')) { hide(/^hata-post-/); const Y = HATA; for (const d of [-1, 1]) { const e = Y.e - d * Y.dN * Y.half, n = Y.n + d * Y.dE * Y.half; prism('wood', e - 0.17, e + 0.17, n - 0.17, n + 0.17, 0.4, 9.72); prism('ridge', e - 0.21, e + 0.21, n - 0.21, n + 0.21, 9.72, 9.86); for (const h of [2.6, 7.62]) prism('ridge', e - 0.19, e + 0.19, n - 0.19, n + 0.19, h, h + 0.12); prism('stone', e - 0.32, e + 0.32, n - 0.32, n + 0.32, -0.02, 0.45); } }
+          const poles = (id, Y, k) => { if (!MAP.bars.some(b => b.id === id)) return; hide(new RegExp('^' + id.split('-')[0] + '-post-')); const top = Y.h + 1.72; for (const d of [-1, 1]) { const e = Y.e - d * Y.dN * Y.half, n = Y.n + d * Y.dE * Y.half; prism(k, e - 0.17, e + 0.17, n - 0.17, n + 0.17, 0.4, top); prism('ridge', e - 0.21, e + 0.21, n - 0.21, n + 0.21, top, top + 0.14); for (const h of [2.6, Y.h - 0.38]) prism('ridge', e - 0.19, e + 0.19, n - 0.19, n + 0.19, h, h + 0.12); prism('stone', e - 0.32, e + 0.32, n - 0.32, n + 0.32, -0.02, 0.45); } };
+          poles('hata-sao', HATA, 'wood'); poles('sando-sao', SANDO, 'post');
           if (MAP.bars.some(b => b.id === 'rouka-1')) { hide(/^rouka-post-/); const L = ROUKA, H0 = L.h + 0.08, kt = H0 + 0.26, pl = 'bark';
             for (const [i, n] of L.posts.entries()) for (const d of [-1, 1]) { const e = L.e + d * L.half, broken = i === 2 && d > 0, h = broken ? 2.6 : i === 3 ? kt + L.up : kt; prism(pl, e - 0.14, e + 0.14, n - 0.14, n + 0.14, 0.18, h); prism('stone', e - 0.24, e + 0.24, n - 0.24, n + 0.24, -0.02, 0.2);
               if (broken) { tri(pl, V(e - 0.14, n - 0.14, h), V(e + 0.14, n - 0.14, h), V(e - 0.05, n + 0.05, h + 0.5)); tri(pl, V(e + 0.14, n - 0.14, h), V(e + 0.14, n + 0.14, h), V(e - 0.05, n + 0.05, h + 0.5)); tri(pl, V(e + 0.14, n + 0.14, h), V(e - 0.14, n + 0.14, h), V(e - 0.05, n + 0.05, h + 0.5)); tri(pl, V(e - 0.14, n + 0.14, h), V(e - 0.14, n - 0.14, h), V(e - 0.05, n + 0.05, h + 0.5)); } }
@@ -2397,13 +2408,17 @@
       //   同じ場所は 30 秒に 1 回。開始 6 秒までは出さない。着地点の 8 m 以内に生きた追手が 2 体以上いれば出さない。池の門（綱の着く先）は、着いた瞬間に噛まれて避けようがないのでやめた。?tv=noambush で無し。
       const AMB = TV.has('noambush') ? null : { cool: 30,
         sites: { pagoda4: { when: [[85.5, 91, 54, 60.6, 15.0]], at: [[61.2, 29.6, 13.6], [65.5, 37.0, 13.6], [61.0, 36.6, 13.6], [66.5, 27.9, 13.6]] },   // 山頂に上がったら（綱の始点まで 2〜3 秒）
-          bell: { when: [[59.7, 72, 26, 38, 13.0]], at: [[11.0, 28.6, R], [14.5, 24.2, R], [10.6, 24.0, R], [14.6, 28.8, R]] } } };                        // 四層に着いたら（綱の始点まで 2〜3 秒）
+          bell: { when: [[59.7, 72, 26, 38, 13.0]], at: [[11.0, 28.6, R], [14.5, 24.2, R], [10.6, 24.0, R], [14.6, 28.8, R]] },
+          // 12/27 滑って飛ぶ通しの着く屋根（?flingFoe=0 で前）：棒をつかむ・滑り板へ向かうころに、着く先の屋根の奥に 1 体。イージーは出さない・ノーマルは 2 回に 1 回
+          ...(LONG && !/[?&]flingFoe=0/.test(root.location ? root.location.search : '') ? { kodo: { count: 1, chance: { easy: 0, normal: 0.5 }, when: [[52, 60, 53.5, 58.5, 4.6]], at: [[39.5, 52.5, 8.8], [38, 51, 7.6], [38, 54, 7.6]] } } : {}),
+          ...(SOUTH && !/[?&]flingFoe=0/.test(root.location ? root.location.search : '') ? { kairo: { count: 1, chance: { easy: 0, normal: 0.5 }, when: [[0, 8, 10, 17.5, 3.4]], at: [[26, 17, 4.9], [24.5, 17, 4.9]] } } : {}) } };                        // 四層に着いたら（綱の始点まで 2〜3 秒）
       const amb = root.skyTempleAmbush = { last: {}, posted: 0, log: [],
         // 人の位置（設計の座標）で、出すかどうかを決める。ページでは毎フレーム、loop-chase.cjs は記録の点ごとに呼ぶ。
         watch(e, n, h) { if (!AMB) return; for (const [id, S2] of Object.entries(AMB.sites)) if (S2.when.some(([e0, e1, n0, n1, y]) => e > e0 && e < e1 && n > n0 && n < n1 && h > y)) amb.trigger(id); },
         trigger(id) { const S2 = AMB && AMB.sites[id], g = root.__game, sky = root.__skyInternals; if (!S2 || !g || !sky || !g.postAt || !g.NAV) return 0; const t = sky.z.t;
           if ((amb.last[id] ?? -1e9) > t) amb.last = {}; if (t < 6 || sky.z.over || t - (amb.last[id] ?? -1e9) < AMB.cool) return 0;
-          const pick = S2.at.slice().sort(() => Math.random() - 0.5).reduce((a, p) => (a.length < 2 && a.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) >= 4.5) ? [...a, p] : a), []);
+          if (S2.chance && Math.random() >= (S2.chance[root.skyChallenge && root.skyChallenge.id] ?? 1)) { amb.last[id] = t; amb.log.push([+t.toFixed(1), id, 'chance']); return 0; }
+          const pick = S2.at.slice().sort(() => Math.random() - 0.5).reduce((a, p) => (a.length < (S2.count || 2) && a.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) >= 4.5) ? [...a, p] : a), []);
           const pts = pick.map(p => at(...p)), alive = sky.Jt.filter(z => !z.dead && !z.remove), c = g.P;
           if (alive.filter(z => pts.some(([x, y, zz]) => Math.hypot(z.pos.x - x, z.pos.y - y, z.pos.z - zz) < 8)).length >= 2) { amb.last[id] = t; amb.log.push([+t.toFixed(1), id, 'crowd']); return 0; }
           amb.last[id] = t; const cap = root.skyChallenge && root.skyChallenge.profile() ? root.skyChallenge.cap(0) : 99, ordinary = alive.filter(z => !z.boss && !z.stalker && !z.guard);

@@ -69,6 +69,21 @@
           turn(to(-14.6, n > 44 ? 43 : 36.4), .15); if (c.onGround) { if (n < 48.2 && n > 46 && !st.j2) { tap(); st.j2 = 1; } if (n < 39.3 && !st.j3) { tap(); st.j3 = 1; } } return; }
         turn(NORTH + Math.PI, .12); if (st.b === 'rouka-2' && c.onGround && n < 17) keys({}); },
       cam() { const e = F.x + 36, n = 32 - F.z; if (!st.b || e > 47.6 && st.b !== 'hata-sao') return PLAYS.fling.cam(); const q = [e + 1.2, n - 6, Math.max(5.4, F.y + 1.5)]; st.c = st.c ? mix(st.c, q, .09) : [47.5, 51.75, 7.2]; return [T(...st.c), [F.x, F.y + .8, F.z], 64]; } },
+    // 12/27 その 2 南の道：経蔵の小堂の屋根 → 池の塀 → 池の鳥居 → 弁天堂 → 滑り板 → 南の回廊 → 中門 → 滑り板 → 参道の幡竿の大車輪 → 山門の楼の屋根
+    south: { pre: 0, setup() { place(...T(-14.6, 18.6, 4.12), NORTH + Math.PI); },
+      tick() { const a = window.skySwing.active, e = c.pos.x + 36, n = 32 - c.pos.z, h = c.pos.y, to = (x, y) => Math.atan2(e - x, y - n), Z = window.skySlopeSlide, g0 = c.onGround; st.t = (st.t || 0) + 1; keys({ KeyW: true });
+        if (a) { if (st.sw !== a) { st.sw = a; st.b2 = a.bar.id; st.t0 = st.t; st.p = a.bar.id === 'ike-torii' ? 1 : 5; } if (a.bar.giant ? st.t - st.t0 > 18 && !a.want : a.angle >= .76 && a.omega > 1.1) tap(); return; }
+        if (!st.p) { turn(to(e < -9 ? -8 : 0, 14), .12); if (g0 && e > -7.95 && !st.q1) { tap(); st.q1 = 1; } }
+        else if (st.p === 1) { turn(EAST, .12); if (g0) { turn(to(Math.max(e + 2, 8), 13.4), .12); if (e > 7.9 && Z.canStart()) { c.crouchPressed = true; st.p = 2; } } }
+        else if (st.p === 2) { turn(to(24, 17), .12); if (g0 && e > 14 && c.state === 'normal') st.p = 3; }
+        else if (st.p === 3) { turn(to(Math.min(e + 3, 34), 17), .12); if (e > 31.05 && g0 && !st.q2) { tap(); st.q2 = 1; } if (e > 32.3 && g0 && h > 6 && c.state === 'normal') st.p = 4; }
+        else if (st.p === 4) { turn(e < 34.4 ? to(36.5, 17) : NORTH + Math.PI, .15); if (n < 16.6 && Math.abs(e - 36) < 1.1 && Z.canStart() && !st.q3) { c.crouchPressed = true; st.q3 = 1; } }
+        else { turn(NORTH + Math.PI, .12); if (g0) { st.z = (st.z || 0) + 1; if (st.z > 6) keys({}); } } },
+      cam() { const e = F.x + 36, n = 32 - F.z, q = e < 27 ? [e - 1, n - 8.5, Math.max(5.2, F.y + 2)] : [Math.min(28.5, e - 5), 11.4, Math.max(7, F.y + 1.4)]; st.c = st.c ? mix(st.c, q, .07) : [-13, 9.5, 6]; return [T(...st.c), [F.x, F.y + .8, F.z], 66]; } },
+    // 五重塔 → 池の門 → 山門の楼まで、全部つないで
+    all: { pre: 0, setup() { PLAYS.fling.setup(); },
+      tick(i) { if (!st.nx) { PLAYS.long.tick(i); if (st.b === 'rouka-2' && !window.skySwing.active && c.onGround) { st.nx = 1; st.t = 0; } return; } PLAYS.south.tick(i); },
+      cam() { return st.nx ? PLAYS.south.cam() : PLAYS.long.cam(); } },
     // 山の鳥居：東僧房の屋根から跳んで、鳥居の貫にぶら下がって裏山へ
     torii: { pre: 0, setup() { place(...T(84.2, 34.5, 6.12), NORTH); },
       tick() { const a = window.skySwing.active; if (a) { if (a.angle >= .7 && a.omega > 1.1) tap(); return; } c.yaw = NORTH; keys({ KeyW: true }); if (!st.j && 32 - c.pos.z > 39.1 && c.onGround) { tap(); st.j = 1; } },
@@ -82,7 +97,7 @@
   let play = null, k = 0, hidden = null;
   const runner = show => { if (!hidden) { hidden = []; I.ue.traverse(o => { if (o.isSkinnedMesh || o.name === 'Unity challenge human') hidden.push([o, o.visible]); }); }
     for (const [o, was] of hidden) o.visible = show ? was : false; };
-  const quiet = () => { g.GAME.spawnT = g.GAME.surgeT = 1e9; c.invuln = 99; c.life = Math.max(c.life || 0, 5); for (const z of g.zombies) { z.pos.set(0, -150, 0); if (z.m?.root) z.m.root.visible = false; } };
+  const quiet = () => { g.GAME.spawnT = g.GAME.surgeT = 1e9; c.invuln = 99; c.life = Math.max(c.life || 0, 5); if (window.__foes) return; for (const z of g.zombies) { z.pos.set(0, -150, 0); if (z.m?.root) z.m.root.visible = false; } };
   const step = () => { play.tick(k); untap(); quiet(); g.frameOnce(1 / 60); follow(play.lag); k++; };
   window.POST_PLAY = {
     names: Object.keys(PLAYS), hide() { runner(false); },
