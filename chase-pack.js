@@ -1,13 +1,14 @@
-// 後ろから群れが来る（2026-12-27、docs/CHASE_PACK_2026-12-27.md。本人「まだゾンビがオマケ感ある。追われてる感と、交わす手段としてパルクールという構図」）。寺だけの試作、?pack=1 のときだけ（RULE）。
-//   1 区間＝裏山 → 滑滝 → 滝見の鳥居 → 講堂の屋根 → 瓦の滑り板 → 幡竿 → 西僧房。
+// 後ろから群れが来る（2026-12-27、docs/CHASE_PACK_2026-12-27.md。本人「まだゾンビがオマケ感ある。追われてる感と、交わす手段としてパルクールという構図」）。寺だけ。既定、?pack=0 で前（RULE）。
+//   滑って飛ぶ通し（五重塔 → 山門の楼、約 27 秒）の全部。同じ場所は 20 秒に 1 回・開始 6 秒まで出さない。
 //   ・縁をよじ登って来る（stations）：人がその場所へ飛び込むころに、遠くの追手が、通り道の脇と後ろの軒へ手を掛けて上がってくる。通り過ぎた後ろに 4〜8 m で付く。
 //   ・届かず落ちる（lunge）：人が縁から飛んだら、後ろの追手も縁から飛びつく。人より手前に落ちて、転ぶ。
 //   ・追手の総数と足の速さは変えない（camp-rush.js の dropAt：上限がいっぱいなら、遠い追手を引き上げて出し直す）。
 (root => {
-  const q = new URLSearchParams(root.location?.search || ''), on = q.get('pack') === '1' && !/[?&](replay|ownerReplay)=/.test(root.location?.search || '');
+  const q = new URLSearchParams(root.location?.search || ''), on = q.get('pack') !== '0' && !/[?&](replay|ownerReplay)=/.test(root.location?.search || '');
   const RULE = Object.freeze({ cool: 20, from: 6, climb: 1.0, below: 1.9, out: .55, lunge: { far: 15, lip: 1.5, gone: 1.6, reach: [5.6, 4.6, 3.6, 2.6], again: 3, down: 1.5 }, most: Object.freeze({ easy: 1, normal: 2, hard: 4, extreme: 4 }) });
   // when：[東0, 東1, 北0, 北1, 高さ0, 高さ1]、bar・after：この棒から飛んで来るとき（ほかは走っているときだけ）。spots：[東, 北, 高さ, 登ってくる向き（外側）, 待ち]
   const STATIONS = Object.freeze([
+    { id: 'to', when: [68.5, 73.5, 33.5, 41, 9.6], spots: [[70.4, 31.4, 10.6, 'e', 0], [66.2, 37.4, 10.6, 'n', 0]] },
     { id: 'urayama', bar: 'ita-torii', when: [74, 82, 46.5, 53.5, 5], spots: [[79.6, 51.6, 6.9, 's', 0], [77.4, 51.6, 6.9, 's', .35]] },
     { id: 'waki', when: [75.5, 82, 49.5, 58, 6.4], spots: [[73.2, 52.6, 6, 's', 0], [72.6, 60.0, 6.8, 'n', 0]] },
     { id: 'taki', when: [66, 75.5, 54.5, 57.5, 4], spots: [[57.2, 55.9, 0, 's', .1], [54.2, 55.9, 0, 's', .3]] },
@@ -15,6 +16,14 @@
     { id: 'mune', when: [36.5, 41.5, 50.8, 54.2, 8.2], spots: [[27.2, 57.6, 6.2, 'n', 0], [27.2, 47.4, 6.2, 's', 0], [31.5, 57.6, 6.2, 'n', .5]] },
     { id: 'hata', when: [22, 28.6, 51, 54, 5.8], spots: [[16.8, 51.6, 0, 'e', .1], [16.8, 54.2, 0, 'e', .3]] },
     { id: 'sobo', after: 'hata-sao', when: [-1, 15, 51, 56, 4.3], spots: [[1.7, 55.8, 4.4, 'e', 0], [1.7, 52.4, 4.4, 'e', .2], [-1.0, 56.6, 5.5, 'n', .1]] },
+    { id: 'kyozo', when: [-13, -4.6, 49, 55, 3.4], spots: [[-13.0, 55.2, 3.5, 'e', 0], [-16.8, 42.4, 3.5, 'w', .3], [-12.9, 53.0, 3.5, 'e', .2]] },
+    { id: 'rouka', when: [-17, -12, 37, 46, 3], spots: [[-15.8, 35.0, 0, 's', 0], [-13.3, 35.0, 0, 's', .15]] },
+    { id: 'mon', bar: 'rouka-2', when: [-17, -12, 17, 34, 3], spots: [[-15.6, 19.2, 3.5, 'n', .5], [-16.2, 17.0, 3.5, 'w', .95], [-13.2, 24.6, 3.5, 's', 0]] },
+    { id: 'benten', bar: 'ike-torii', when: [-8, 3, 11, 16.5, 3.4], spots: [[2.4, 10.2, 3.5, 's', .1], [2.2, 17.2, 3.5, 'n', .2], [7.6, 10.2, 3.5, 's', .6]] },
+    { id: 'kairo', when: [9.4, 18.6, 14, 19, 3.4], spots: [[16.6, 21.0, 4.3, 'w', 0], [21.0, 18.5, 4.6, 'n', .45], [23.4, 15.3, 4.6, 's', .8]] },
+    { id: 'chumon', when: [24, 30, 15, 19, 4.4], spots: [[38.6, 20.4, 4.6, 'n', .2], [33.4, 13.8, 4.6, 's', .4], [39.6, 13.8, 4.6, 's', .5]] },
+    { id: 'sando', when: [34, 38, 12.6, 17.4, 5.2], spots: [[34.4, 10.8, 0, 'g', 0], [37.8, 11.2, 0, 'g', .2]] },
+    { id: 'romon', bar: 'sando-sao', when: [34, 38, 8, 14, 5.4], spots: [[32.6, 8.1, 8, 'n', 1.1], [39.4, 8.1, 8, 'n', 1.25], [32.6, 5, 8.6, 'w', 1.3]] },
   ]);
   const OUT = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0] };
   let O = null, T = null, seen = [], lastT = -1, lastBar = null, left = null; const stats = { came: 0, asked: 0, lunges: 0, hops: 0, log: [] }, down = new Map(), hopped = new WeakMap(), leapt = new WeakMap();
@@ -29,8 +38,9 @@
       if (!ok) { const v = Math.hypot(g.P.vel.x, g.P.vel.z) || 1, fx = g.P.vel.x / v, fz = g.P.vel.z / v; let far = null, fd = 9;
         for (const k of g.zombies) { if (k.dead || k.remove || k.boss || k.stalker || k.act || k.fall || k.rise || had.has(k) && fresh.has(k)) continue; const a = k.pos.x - g.P.pos.x, b = k.pos.z - g.P.pos.z, d = Math.hypot(a, b); if (d > fd && a * fx + b * fz < 0) { fd = d; far = k; } }
         if (!far) continue; far.dead = far.remove = true; ok = root.skyCampRush.dropAt(g, spot); if (!ok) { far.dead = far.remove = false; continue; } }
-      const u = g.zombies.find(k => !had.has(k) && !k.dead); if (!u) continue; const [de, dn] = OUT[dir];
-      u.fall = null; u.rise = null; u.pos.set(x + de * RULE.out, h - RULE.below, z - dn * RULE.out); u.startAct(x, h + .01, z, RULE.climb); u.act.wait = wait; u.act.emerge = true; u.spawnT = 0; u.pack = S.id; fresh.add(u); u.yaw = Math.atan2(de, -dn); came++;
+      const u = g.zombies.find(k => !had.has(k) && !k.dead); if (!u) continue; u.spawnT = 0; u.pack = S.id; fresh.add(u); came++; const out = OUT[dir];
+      if (!out) { u.fall = null; u.act = null; u.pos.set(x, h + .01, z); u.rise = { t: -wait, dur: .9 }; continue; }   // 'g'：平らな庭。地面から起き上がる
+      const [de, dn] = out; u.fall = null; u.rise = null; u.pos.set(x + de * RULE.out, h - RULE.below, z - dn * RULE.out); u.startAct(x, h + .01, z, RULE.climb); u.act.wait = wait; u.act.emerge = true; u.yaw = Math.atan2(de, -dn);
     }
     stats.came += came; stats.log.push([+g.GAME.t.toFixed(1), S.id, came]);
   }

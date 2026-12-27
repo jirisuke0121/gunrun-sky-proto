@@ -387,7 +387,7 @@
   }
   function step() {
     root.skyFlingFoe?.step(); // 滑り板に追手を降ろす（fling-foe.js、12/27、寺だけ）
-    root.skyChasePack?.step(); // 後ろから来る群れ（chase-pack.js、12/27、寺だけ・?pack=1）
+    root.skyChasePack?.step(); // 後ろから来る群れ（chase-pack.js、12/27、寺だけ）
     root.skyEasyHelp?.step(); // イージーの補助（easy-help.js、12/23）
     const g = root.__game;
     if ((off && returnOff && loopOff) || !g || root.skyGuidedMode || root.skyPracticeMode) return;

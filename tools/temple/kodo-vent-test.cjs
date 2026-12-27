@@ -12,8 +12,8 @@ const spawn = tower ? {x:34.75,y:secondFloor ? 7.61 : 13.61,z:.95} : {x:5.75,y:3
 async function check(touch) {
   const { page, context, close, errors } = await open({
     // 同じ始点へ何度も置き直して近道を繰り返す検査なので、戻りの先回り（12/13、追手が落ちてくる）と、滑り板へ降りてくる追手（12/27、fling-foe.js。噛まれた直後に始点へ戻すと、よろけの間の押しが捨てられる）は切る。
-    query: standard ? '&paraglider=0&channel=dev&qa=1&returnRush=0&flingFoe=0'
-      : '&' + (tower ? 'pagodaVent' : 'kodoVent') + '=1&paraglider=0&channel=dev&qa=1&returnRush=0&flingFoe=0' + (secondFloor ? '&ventFloor=2' : ''),
+    query: standard ? '&paraglider=0&channel=dev&qa=1&returnRush=0&flingFoe=0&pack=0'
+      : '&' + (tower ? 'pagodaVent' : 'kodoVent') + '=1&paraglider=0&channel=dev&qa=1&returnRush=0&flingFoe=0&pack=0' + (secondFloor ? '&ventFloor=2' : ''),
     touch,
     viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 720 }
   });

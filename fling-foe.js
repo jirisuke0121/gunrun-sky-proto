@@ -28,7 +28,7 @@
     const g = root.__game, z = g?.GAME, c = g?.P; if (!on || !z || z.over || g.mode !== 'play' || !root.skyChallenge?.profile?.() || root.skyGuidedMode || root.skyPracticeMode || !g.NAV?.nodes?.length) return;
     list ||= slopes(g); lands ||= places(g); const t = z.t; if (t < lastT) { at = -1e9; for (const L of [...list, ...lands]) { L.last = -1e9; L.due = null; } stats.seen = stats.posted = stats.skipped = stats.lands = stats.stands = 0; still = null; stats.log.length = 0; } lastT = t;
     if (t < RULE.from || t > (g.RUN_LEN || 120) - 3 || root.skyZombieSearch?.suppressSpawns?.()) return;
-    for (const L of lands) { if (L.id === 'kodo' && root.skyChasePack?.on) continue; const [e0, e1, n0, n1, h] = L.when, e = c.pos.x + L.o.e, n = L.o.n - c.pos.z;
+    for (const L of lands) { if (root.skyChasePack?.on) continue; const [e0, e1, n0, n1, h] = L.when, e = c.pos.x + L.o.e, n = L.o.n - c.pos.z;
       if (!L.due) { if (t - L.last < RULE.cool || e < e0 || e > e1 || n < n0 || n > n1 || c.pos.y < h || !(c.state === 'swing' || root.skySlopeSlide?.lip)) continue; L.last = t; if (Math.random() >= (RULE.landChance[root.skyChallenge.id] ?? 1)) continue; L.due = t + RULE.wait; }
       if (root.skyCampRush?.dropAt?.(g, [{ n: L.node }])) { stats.lands++; L.due = null; if (stats.log.length < 24) stats.log.push([+t.toFixed(1), L.id]); } else if (t > L.due) L.due = null; }
     const v = Math.hypot(c.vel.x, c.vel.z), swinging = c.state === 'swing', here = c.onGround && list.find(L => { const x = c.pos.x - L.top.x, z = c.pos.z - L.top.z, a = x * L.dx + z * L.dz; return a > -.5 && a < L.len + .5 && Math.abs(x * L.dz - z * L.dx) < 1.6 && Math.abs(c.pos.y - (L.top.y - a * L.grade)) < 1; });
