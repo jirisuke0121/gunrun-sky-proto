@@ -184,7 +184,8 @@ async function bigPart() {
   assert.ok(goDone.length >= go.length * .5, `床でオレンジ：たいてい技が出る（${goDone.length}/${go.length}）`);
   for (const x of goDone) assert.ok(!x.red && x.lastTier === 'orange' && x.landed >= 0 && x.life === 3, `床でオレンジ：今までの技 ${JSON.stringify(x)}`);
   // 12/10（設計書 27.4。本人「オレンジでは物に乗れなくていい」）：床でオレンジのときは物の上へ着地しない（段の下へは降りる）。
-  for (const x of goDone) assert.ok(x.dy <= .45, `床でオレンジ：物の上へ乗らない ${JSON.stringify(x)}`);
+  // 12/27：寺の遣水の底（-1.8 m）からは、岸の壁を蹴った弧が岸＝いつもの床へ着くことがある（同じ場所を公開中の版でも試して 48 回中 5 回。場所の選ばれ方で出たり出なかったりする）。岸まではよい
+  for (const x of goDone) assert.ok(x.dy <= .45 || (x.at[1] < -1.5 && x.at[1] + x.dy <= .05), `床でオレンジ：物の上へ乗らない ${JSON.stringify(x)}`);
   console.log(`  床でオレンジの着地の高さ：${JSON.stringify(goDone.map(x => x.dy))}`);
   const avg = L => L.reduce((a, x) => a + x.stunStart, 0) / Math.max(1, L.length);
   const redKick = grDone.filter(x => x.kind === 'kick');
