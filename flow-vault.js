@@ -407,7 +407,7 @@ if (typeof window !== 'undefined') (() => {
       }
     }
     if (!enabled || !(c.jumpBuf > 0) || !c.onGround || c.state !== 'normal' && c.state !== 'slide') return false;
-    if (window.skyTownLine?.canDive?.() || window.skyLineMoves?.next()) return false;   // 12/27 ?line=1：滑り台の口で輪が出ている間は、飛び込みが先（town-line.js）
+    if (window.skyTownLine?.canDive?.() || window.skyLineMoves?.next()) return false;   // 12/27 つながる道：滑り台の口で輪が出ている間は、飛び込みが先（town-line.js）
     let p = look(); counts.pressed++; lastWhy = p.why || null;
     if (p.why && window.SKY_VAULT?.gap && c.state === 'normal') { const q = lookGap(); gapWhy = q.why || null; if (!q.why) p = q; else if (q.why !== 'auto' && t >= noHold && (q.why === 'wait' || early())) { held = { t, far: q.why === 'wait' }; c.jumpBuf = 0; return false; } else if (q.why !== 'far' && q.why !== 'slow' && q.why !== 'state') counts.gapWhy[q.why] = (counts.gapWhy[q.why] || 0) + 1; }
     if (p.why) { counts.why[p.why] = (counts.why[p.why] || 0) + 1; return false; }

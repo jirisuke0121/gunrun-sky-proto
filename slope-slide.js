@@ -44,7 +44,7 @@ export function createSlopeSlide(game, button = document.getElementById('tSlide'
     if (c.state !== 'slide') { active = false; lip = null; }
     // 12/26 滝口（slope.lip）：先が切れた坂は、滑り切った所で自分から飛び出す。手前で押したジャンプも、そこまで待つ。
     if (active && lip && c.jumpBuf > 0 && Math.hypot(lip.at[0] - c.pos.x, lip.at[1] - c.pos.z) < 4) c.jumpBuf = 0;
-    if (active && c.jumpBuf > 0 && window.skyTownLine?.zone()) { window.skyTownLine.want = true; c.jumpBuf = 0; }   // 12/27 ?line=1：筒の手前で押したジャンプは、滑りを切らずに「大飛び」として覚える
+    if (active && c.jumpBuf > 0 && window.skyTownLine?.zone()) { window.skyTownLine.want = true; c.jumpBuf = 0; }   // 12/27 つながる道：筒の手前で押したジャンプは、滑りを切らずに「大飛び」として覚える
     if (!c.crouchPressed || !canStart() || c.jumpBuf > 0 || c.hookPressed) return;
     const slope = current(), speed = Math.max(4.2, Math.hypot(c.vel.x, c.vel.z));
     c.vel.x = slope.dx * speed; c.vel.z = slope.dz * speed;
@@ -76,7 +76,7 @@ export function createSlopeSlide(game, button = document.getElementById('tSlide'
     active = true; lip = slope.lip || null; held = slope;
     const velocity = downhillVelocity(c.vel.x, c.vel.z, slope, U.gravity, dt, lip ? 0 : x, lip ? 0 : z, lip ? 0 : magnitude);
     c.vel.x = velocity.x; c.vel.z = velocity.z;
-    const rail = lip || slope.end && { at: slope.end };   // end：先の切れていない坂でも、まんなかへ寄せる（12/27 長い滑り台 → 塔の筒、?line=1 のときだけ）
+    const rail = lip || slope.end && { at: slope.end };   // end：先の切れていない坂でも、まんなかへ寄せる（12/27 長い滑り台 → 塔の筒、12/27 から既定、?line=0 で前）
     if (rail) {   // 浅い樋：まんなかの線へ寄せる（端に寄ったまま飛ぶと、棒の端・屋根の端へ流れる）
       const nx = -slope.dz, nz = slope.dx, side = (c.pos.x - rail.at[0]) * nx + (c.pos.z - rail.at[1]) * nz, now = c.vel.x * nx + c.vel.z * nz, want = Math.max(-2.5, Math.min(2.5, -side * 5)), add = Math.max(-20 * dt, Math.min(20 * dt, want - now));
       c.vel.x += nx * add; c.vel.z += nz * add;

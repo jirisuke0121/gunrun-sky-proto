@@ -1,5 +1,5 @@
-// 塔の滑り台の途中（既定 x 25.6）で折り返して飛び込み、大飛びは押さずに西の広場へ → 歩いて中央屋上 → 斜面 → … を回り続ける走者（?line=1、docs/TOWN_LINE_2026-12-27.md の 7 章）
-//   QUERY='&line=1' START='[16,8.6,-8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-dive.js live 16 normal
+// 塔の滑り台の途中（既定 x 25.6）で折り返して飛び込み、大飛びは押さずに西の広場へ → 歩いて中央屋上 → 斜面 → … を回り続ける走者（docs/TOWN_LINE_2026-12-27.md の 7 章）
+//   START='[16,8.6,-8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-dive.js live 16 normal
 // 途中からでも打ち上がるようにしたので、短い往復で逃げ切れないかを見る。撃たない・かわさない。
 (() => {
   const g = window.__game, I = window.__skyInternals, c = g.P, K = g.keys, U = I.U;

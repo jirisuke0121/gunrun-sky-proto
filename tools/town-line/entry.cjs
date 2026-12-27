@@ -1,7 +1,7 @@
-// 塔の口（?line=1）：塔の上・斜面の途中から西へ走ってジャンプを押す（輪が光ってからの押す所・向き・横のずれをばらつかせる）。飛び込めたか・筒で上がったか・落ちたか
+// 塔の口：塔の上・斜面の途中から西へ走ってジャンプを押す（輪が光ってからの押す所・向き・横のずれをばらつかせる）。飛び込めたか・筒で上がったか・落ちたか
 //   node tools/town-line/entry.cjs [回数 60] [press|slide|run]   press＝ジャンプ、slide＝今までの滑るボタン、run＝押さずに走って下りる   LINE=0 で前の町
 const { open } = require('../temple/harness.cjs');
-(async () => { const N = +process.argv[2] || 60, how = process.argv[3] || 'press', { page, close, errors } = await open({ page: 'index.html', port: +process.env.PORT || 9461, difficulty: process.env.LV || 'normal', query: (process.env.LINE === '0' ? '' : '&line=1') + '&campRush=0&returnRush=0&loopRush=0&unlock=all', viewport: { width: 480, height: 270 } });
+(async () => { const N = +process.argv[2] || 60, how = process.argv[3] || 'press', { page, close, errors } = await open({ page: 'index.html', port: +process.env.PORT || 9461, difficulty: process.env.LV || 'normal', query: (process.env.LINE === '0' ? '' : '') + '&campRush=0&returnRush=0&loopRush=0&unlock=all', viewport: { width: 480, height: 270 } });
   await page.addScriptTag({ path: __dirname + '/../flow/lib.js' });
   const out = await page.evaluate(({ N, how }) => { const g = __game, c = g.P, K = F.K; let s = 7; const R = () => { s = s * 16807 % 2147483647; return s / 2147483647; }, res = [];
     const key = t => { for (const o of [window, document]) o.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true })); };

@@ -3,7 +3,7 @@
 //   滑り 3 種（低く飛び込む・半身で片手を水に・立ったまま）→ 滝口で沈んで反る大跳び → 棒 → ひねり／大車輪からの 2 回宙返り → 前転で受けて走る。
 //   姿勢の層は human-dodge.js（SKY_FLING.on のときだけ足す）、体の回転はここの pose、カメラは camera。
 (root => {
-  // 12/27：旧市街は、つながる道の試作（?line=1、town-line.js）のときだけ。長い滑り台・塔の筒・大飛びの形もここ。
+  // 12/27：旧市街は、つながる道（?line=0 で前、town-line.js）のときだけ。長い滑り台・塔の筒・大飛びの形もここ。
   const q = new URLSearchParams(root.location?.search || ''), town = root.SKY_TOWN_LINE, on = (!town || town.on) && q.get('flingShow') !== '0' && !/nogim|nofling/.test(q.get('tv') || '');
   root.SKY_FLING = Object.freeze({ on });
   if (!on) return;

@@ -1,7 +1,7 @@
-// つながる道（?line=1、town-line.js）を回り続ける走者。node tools/loop-bot/run.cjs で使う（docs/TOWN_LINE_2026-12-27.md）
-//   QUERY='&line=1' START='[39.2,14.4,-8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-line.js live 8 normal
+// つながる道（town-line.js）を回り続ける走者。node tools/loop-bot/run.cjs で使う（docs/TOWN_LINE_2026-12-27.md）
+//   START='[39.2,14.4,-8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-line.js live 8 normal
 // 東の塔 → 滑り台 → 大飛び → 西の塔 → 中央屋上（tools/town-line/play.js と同じ台本）→ 屋上を走って東の橋 → フックで東の塔 → …。撃たない・かわさない。技が途中で切れたら、歩いて橋へ戻る。
-// つながる道（?line=1）を「輪が出たらジャンプ」だけで通す走者。向きは塔の口で西へ向けるだけで、あとはスティックを前へ倒したまま、カメラの向きに任せる。
+// つながる道を「輪が出たらジャンプ」だけで通す走者。向きは塔の口で西へ向けるだけで、あとはスティックを前へ倒したまま、カメラの向きに任せる。
 //   opt.delay()：輪が出てから押すまでの秒（人の反応）。opt.skip：押さない技の名前（1 つ飛ばす）。marks：[区間, 秒, x, y, z, 速さ]
 window.TOWN_LINE_RING = function (opt = {}) {
   const g = window.__game, c = g.P, K = g.keys, off = !window.skyTownLine /* 前の町（検査で比べる）：滑るボタンで下りるだけ */, L = window.skyTownLine || { canDive: () => false }, M = window.skyLineMoves || { next: () => null }, delay = opt.delay || (() => .2), key = t => { for (const o of [window, document]) o.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true })); };

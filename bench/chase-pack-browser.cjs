@@ -2,7 +2,7 @@
 //   node bench/chase-pack-browser.cjs   （N=3 で回数・PORT=）
 // (1) 後ろ 10 m 以内に追手がいる時間が 6 割以上  (2) 追手の数は難易度の上限を超えない  (3) 技をつないだ走者はほとんど噛まれない
 // (4) 立ち止まっている人の所へは出さない  (5) カメラは追手が後ろにいる間だけ引く  (6) ?pack=0 では何も起きない
-// (7) 旧市街のつながる道（?line=1）でも同じ・ふつうの旧市街では動かない
+// (7) 旧市街のつながる道でも同じ・?line=0 では動かない
 const path = require('node:path'), { open } = require('../tools/temple/harness.cjs'), N = +process.env.N || 3, port = +process.env.PORT || 18981;
 let ok = true; const check = (v, t) => { console.log((v ? 'ok  ' : 'NG  ') + t); if (!v) ok = false; };
 const RUN = N => { const g = __game, s = __skyInternals, c = g.P, R = g.debug.renderer, f = v => +v.toFixed(2); R.render = () => {}; R.clear = () => {}; window.__foes = 1;
@@ -25,8 +25,8 @@ const RUN = N => { const g = __game, s = __skyInternals, c = g.P, R = g.debug.re
       const avg = k => r.out.reduce((a, o) => a + o[k], 0) / r.out.length; console.log('    ' + t);
       check(r.out.every(o => o.end), '通しが最後まで通る'); check(avg('near') >= 60, '(1) 後ろ 10 m 以内 ' + Math.round(avg('near')) + '%'); check(r.out.every(o => o.most <= 8), '(2) 追手は 8 体まで'); check(avg('bites') <= 1, '(3) 噛まれた回数の平均 ' + avg('bites').toFixed(1)); check(r.out.every(o => o.came >= 16 && o.lunges >= 3), 'よじ登って来る・縁から飛びつく'); check(!r.still, '(4) 立ち止まっている人には出さない ' + r.still); check(r.out.every(o => o.cam > .8), '(5) カメラが引く'); check(!errors.filter(e => !e.startsWith('console:')).length, 'エラーなし ' + errors.slice(0, 2));
     } finally { await close(); } }
-  for (const flag of ['&line=1', '']) { const { page, errors, close } = await open({ page: 'index.html', query: '&paraglider=0&manualFire=1&campRush=0&returnRush=0&loopRush=0' + flag, difficulty: 'hard', port: port + 1, viewport: { width: 480, height: 270 } });
-    try { if (!flag) { check(await page.evaluate(() => !skyChasePack.on && !skyChasePack.camera(.016)), '(7) ふつうの旧市街では動かない'); continue; }
+  for (const flag of ['', '&line=0']) { const { page, errors, close } = await open({ page: 'index.html', query: '&paraglider=0&manualFire=1&campRush=0&returnRush=0&loopRush=0' + flag, difficulty: 'hard', port: port + 1, viewport: { width: 480, height: 270 } });
+    try { if (flag) { check(await page.evaluate(() => !skyChasePack.on && !skyChasePack.camera(.016)), '(7) つながる道を外した旧市街（?line=0）では動かない'); continue; }
       for (const f of ['ring.js', 'play.js']) await page.addScriptTag({ path: path.join(__dirname, '../tools/town-line/' + f) });
       const r = await page.evaluate(N => { const g = __game, s = __skyInternals, c = g.P, R = g.debug.renderer, out = []; R.render = () => {}; R.clear = () => {};
         for (let k = 1; k <= N; k++) { let q = k * 7919 + 13; Math.random = () => { q = (q * 1103515245 + 12345) & 0x7fffffff; return q / 0x7fffffff; }; if (k > 1) g.start?.(); for (const z of g.zombies) s.ue.remove(z.m.root); g.zombies.length = 0; g.GAME.over = false; g.GAME.t = 12 + k * .01; g.GAME.spawnT = 1; for (let i = 0; i < 240; i++) g.advance(1 / 60);

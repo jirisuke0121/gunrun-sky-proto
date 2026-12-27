@@ -1,9 +1,9 @@
-// つながる道（?line=1）と追手。node tools/town-line/pursuit.cjs run|loop|camp|chase [回数 8] [normal]
+// つながる道と追手。node tools/town-line/pursuit.cjs run|loop|camp|chase [回数 8] [normal]
 //   run  ：ふつうに湧く追手の中で、台本（かわさない・撃たない）が通す間に何回噛まれるか。開始から 12 秒は屋上で追わせてから東の塔に置く
 //   loop ：通し → 屋上を走って橋 → 東の塔へ置き直さず戻る、を回るだけで何秒持つか（戻りの先回りも入ったまま）。橋から塔はフック
 //   camp ：足した物の上で止まって自動で撃つ（frameOnce）。chase：追手 1 体が下から着くまで
 const { open } = require('../temple/harness.cjs');
-(async () => { const [test = 'run', n = '8', diff = 'normal'] = process.argv.slice(2), { page, close, errors } = await open({ page: 'index.html', port: +process.env.PORT || 9445, difficulty: diff, query: '&line=1&unlock=all' + (process.env.QUERY || ''), viewport: { width: 480, height: 270 } });
+(async () => { const [test = 'run', n = '8', diff = 'normal'] = process.argv.slice(2), { page, close, errors } = await open({ page: 'index.html', port: +process.env.PORT || 9445, difficulty: diff, query: '&unlock=all' + (process.env.QUERY || ''), viewport: { width: 480, height: 270 } });
   await page.addScriptTag({ path: __dirname + '/../flow/lib.js' }); await page.addScriptTag({ path: __dirname + '/ring.js' }); await page.addScriptTag({ path: __dirname + '/play.js' });
   const one = seed => page.evaluate(({ test, seed }) => { const g = __game, I = __skyInternals, c = g.P, K = g.keys, r1 = v => Math.round(v * 10) / 10; let v = seed; Math.random = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296);
     const live = () => g.zombies.filter(z => !z.dead && !z.remove).length, yawTo = (x, z) => Math.atan2(-x, -z); g.startGame(); Object.assign(g.S, { autoFire: false, aimAuto: false, sendLog: false });
