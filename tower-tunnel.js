@@ -183,7 +183,7 @@
     function updateTicket(p, speed) {
       // 入口の線を、斜面から西向きに、速く、滑りながら通った瞬間だけ券が出る。
       // 斜面の縁にはみ出して滑っている人（体が帯の外 0.4 m 以内）は、その瞬間に帯の端へ寄せる（ちょっとのズレで入れなくなるのを防ぐ）。
-      if (prevX !== null && prevX > XT && p.x <= XT && p.y >= YT - .6 && speed >= ENTRY_SPEED && c.state === 'slide' && c.vel.x < -.8 * speed &&
+      if (prevX !== null && prevX > XT && p.x <= XT && p.y >= YT - .6 && speed >= (window.skyTownLine?.entry ?? ENTRY_SPEED) && c.state === 'slide' && c.vel.x < -.8 * speed &&
           p.z > Z0 - CATCH && p.z < Z1 + CATCH) {
         if (p.z > Z1 - .35) p.z = Z1 - .35; else if (p.z < Z0 + .35) p.z = Z0 + .35;
         ticket = { t: game.z.t };

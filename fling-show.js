@@ -19,12 +19,13 @@
   function step(dt) {
     const I = root.__skyInternals, c = I?.c; if (!c) return; if (I.modeRef() !== 'play' || I.z.over) { if (I.modeRef() !== 'pause') s = last = null; return; } if (!(dt > 0)) return;
     const Z = root.skySlopeSlide, end = town && Z?.active && !Z.lip ? Z.slope?.end : null, lip = Z?.lip || end && { at: end }, F = c.swingFlight, tube = town && root.skyTowerTunnel?.active?.();
+    const D = town && root.skyTownLine?.dive; if (D) { if (!s?.dive) s = { kind: 'fly', t: 0, T: D.T, yaw: Math.atan2(D.x, D.z), side, land: true, dive: true }; s.t += dt; return; }   // 塔の口から頭から飛び込む
     if (tube) { if (s?.kind !== 'tube') s = { kind: 'tube', t: 0, yaw: Math.atan2(-1, 0), side }; s.t += dt; return; }
     if (s?.kind === 'tube' && c.state === 'normal' && !c.onGround) { const G = root.skyTownLine?.flight; s = { kind: 'sky', t: 0, T: G ? G.T : contact(I, 3.2), yaw: Math.atan2(c.vel.x, c.vel.z), side: s.side, far: !!G }; root.skyLandingRoll?.arm?.(s.T + .4, true); }
     if (s?.kind === 'sky' && c.state === 'normal' && !c.onGround) { s.t += dt; return; }
     if (lip) {
       const v = Math.max(1, Math.hypot(c.vel.x, c.vel.z));
-      if (s?.kind !== 'slide') { side = -side; s = { kind: 'slide', t: 0, look: SHOW.look[Z.slope?.look] || SHOW.look.low, grade: Math.atan(Z.slope?.grade || 0), side }; }
+      if (s?.kind !== 'slide') { side = -side; s = { kind: 'slide', t: s?.dive ? SHOW.enter * 1.1 : 0, look: SHOW.look[Z.slope?.look] || SHOW.look.low, grade: Math.atan(Z.slope?.grade || 0), side }; }
       s.t += dt; s.left = Math.hypot(lip.at[0] - c.pos.x, lip.at[1] - c.pos.z) / v; s.yaw = Math.atan2(c.vel.x, c.vel.z);
     } else if (s?.kind === 'slide' && c.state === 'normal' && !c.onGround) { s = { kind: 'fly', t: 0, T: contact(I), yaw: s.yaw, side: s.side, land: Z?.lastLip?.to === 'land' }; root.skyLandingRoll?.arm?.(s.T + .3, true); }
     else if (F?.style && c.state === 'normal' && !c.onGround) { if (s?.of !== F) { s = { kind: F.style, of: F, t: 0, T: contact(I), yaw: Math.atan2(F.direction[0], F.direction[1]), side }; root.skyLandingRoll?.arm?.(s.T + .3, true); } }
@@ -38,7 +39,8 @@
     if (s.kind === 'slide') { const k = s.look, p = s.left < SHOW.coil ? .6 + .4 * (1 - s.left / SHOW.coil) : Math.min(.55, s.t / SHOW.enter * .4), out = 1 - smooth(.6, 1, p), dir = smooth(0, .4, p) * out;
       return { ...base, phase: p, pitch: s.grade * k.pitch * dir, moveClip: 'dodgeMove_' + k.clip, movePhase: p, yaw: s.yaw + k.turn * s.side * dir, low: c.pos.y, air: false, up: false }; }
     const air = { hip: c.pos.y + .92, floor: c.pos.y - 9, low: c.pos.y, air: true, up: true, yaw: s.yaw };
-    if (s.kind === 'fly') { const T = s.land ? s.T : .62, p = clamp(s.t / T); return { ...base, ...air, phase: p, pitch: (s.land ? .34 * smooth(.08, .3, p) * (1 - smooth(.5, .85, p)) : .62 * smooth(.08, .36, p) * (1 - .55 * smooth(.62, .9, p))) * calm, moveClip: 'dodgeMove_' + (s.land ? 'flingDrop' : 'flingFly'), movePhase: p }; }
+    if (s.dive) { const M = town.MOUTH; air.floor = M.y - M.grade * Math.max(0, M.x - c.pos.x); }   // 床の高さから浮いた分だけを、着いた後に戻す（−9 のままだと、滑り始めの数コマ、体の絵が 3 m 浮いた）
+    if (s.kind === 'fly') { const T = s.land ? s.T : .62, p = clamp(s.t / T); return { ...base, ...air, phase: p, pitch: (s.dive ? 1.25 * smooth(.02, .4, p) * (1 - smooth(.62, 1, p)) : s.land ? .34 * smooth(.08, .3, p) * (1 - smooth(.5, .85, p)) : .62 * smooth(.08, .36, p) * (1 - .55 * smooth(.62, .9, p))) * calm, moveClip: 'dodgeMove_' + (s.land ? 'flingDrop' : 'flingFly'), movePhase: p }; }
     // 筒の中は丸まり、抜けたら大の字で町を見渡し、落ちながら 1 回転して足から受ける
     if (s.kind === 'tube') return { ...base, ...air, phase: .5, pitch: -.5 - 1.1 * clamp(s.t / .4), moveClip: 'dodgeMove_flingGiant', movePhase: .45 };
     if (s.kind === 'sky') { const p = clamp(s.t / Math.max(.5, s.T - .05)); return { ...base, ...air, phase: p, pitch: (.5 * smooth(.16, .5, p)) * calm + (TURN - .5 * calm) * smooth(.62, .93, p), moveClip: 'dodgeMove_flingSky', movePhase: p }; }
