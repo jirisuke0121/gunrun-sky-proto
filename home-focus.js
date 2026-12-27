@@ -19,7 +19,7 @@
   const scene = make('div', { className: 'home-scene' });
   scene.setAttribute('aria-hidden', 'true');
   // 12/20：寺のホームは 12/13 から通らない（寺のページを直接開いたときだけ）ので、専用の絵（160 KB、pool/assets/lobby/）をやめ、マップ一覧の寺の止め絵を使う。
-  scene.style.backgroundImage = temple ? `url('./assets/lobby/post/temple.webp?v=20261227-long')` : canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp?v=20261224')`;
+  scene.style.backgroundImage = temple ? `url('./assets/lobby/post/temple.webp?v=20261227-isles')` : canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp?v=20261227-key')`;
 
   // 2026-12-27 (docs/HOME_PLACES_2026-12-27.md): the level decides the place (港町 → 密林 → 雲の城 → 星空, town-climb.js / star-world.js), so the
   // picture and the small name over the title follow the selected level. All four pictures are the same shot, so only the place changes.
@@ -138,7 +138,7 @@
   mapDialog.setAttribute('role', 'dialog'); mapDialog.setAttribute('aria-modal', 'true'); mapDialog.setAttribute('aria-labelledby', 'homeMapTitle');
   const mapCard = make('div', { className: 'home-map-card' });
   const mapHead = make('header', { className: 'home-map-head' }, '<h2 id="homeMapTitle">マップを選ぶ</h2>');
-  const POST_VERSION = '20261227-long';
+  const POST_VERSION = '20261227-isles';
   const stillOnly = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
   const mapList = make('div', { className: 'home-map-list' });
   for (const m of MAPS) {

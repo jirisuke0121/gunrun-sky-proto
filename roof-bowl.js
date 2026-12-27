@@ -4,7 +4,7 @@
 // ・ダメージは無い（点にならない）。倒れている間（2.6 s）だけ追って来ない。大物は 0.6 s のけぞるだけで飛ばない。
 // ・1 回の滑りで同じ追手は 1 回だけ。勢いは減らない（滑りの速さ・距離は変えない）。
 (() => {
-  const q = new URLSearchParams(location.search); if (q.get('roofs') === '0' || q.get('roofBowl') === '0' || !window.SKY_ROOF_TOWN?.on) return;
+  const q = new URLSearchParams(location.search); if (q.get('roofBowl') === '0' || (!window.SKY_TEMPLE_MAP && (q.get('roofs') === '0' || !window.SKY_ROOF_TOWN?.on))) return;   // 12/27 寺でも：先の切れた坂（滑り板・滑滝）だけ
   const CFG = Object.freeze({ speed: 4.9, after: .7, reach: 1.45, up: 1.5, cone: .1, push: 8.5, lift: 3.4, stun: 2.6, chain: 1.7, chainPush: 5, chainStun: 2.1, bossStun: .6 });
   let I = null, ride = null, last = null; const total = { rides: 0, hits: 0, chained: 0, best: 0 };
   const big = z => z.boss || z.stalker;
@@ -34,6 +34,6 @@
     if (n) { ride.n += n; I.Tt?.kick?.(); I.Tt?.land?.(9); c.shake = Math.max(c.shake || 0, Math.min(.34, .14 + .07 * n)); const st = window.__game?.stats; if (st) st.roofBowls = (st.roofBowls || 0) + n; }
   }
   function finish() { total.best = Math.max(total.best, ride.n); last = { n: ride.n, t: ride.t }; ride = null; }
-  function roof(c) { for (const b of I.near(c.pos.x - .1, c.pos.z - .1, c.pos.x + .1, c.pos.z + .1)) if (b.roofTown && Math.abs(b.maxY - c.pos.y) < .5) return true; return false; }
+  function roof(c) { for (const b of I.near(c.pos.x - .1, c.pos.z - .1, c.pos.x + .1, c.pos.z + .1)) if ((b.roofTown || b.slideSlope?.lip) && Math.abs(b.maxY - c.pos.y) < .5) return true; return false; }
   window.skyRoofBowl = { CFG, step, total, get last() { return last; }, get riding() { return !!ride; } };
 })();

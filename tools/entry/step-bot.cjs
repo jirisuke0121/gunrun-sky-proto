@@ -103,7 +103,7 @@ if (require.main === module) (async () => {
     await quiet(context);
     await context.route(u => LOOKS.test(u.pathname), r => { const name = new URL(r.request().url()).pathname; r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: fs.readFileSync(path.join(root, name), 'utf8').replace(/\bMath\.random\b/g, 'window.__vrand') }); });
     const page = await context.newPage(); page.errors = []; page.on('pageerror', e => page.errors.push(e.message)); page.setDefaultTimeout(240000);
-    await page.goto(server.url + `index.html?challengeDebug=1&paraglider=0&random_start=1&skills=0${job.query}`);
+    await page.goto(server.url + `${arg('page', 'index.html')}?challengeDebug=1&paraglider=0&random_start=1&skills=0${job.query}`);
     await page.waitForFunction(() => window.__game && window.skySwing && window.skyZombieClimb && window.skyParry && window.skyStartReadiness?.ready);
     await page.waitForLoadState('networkidle'); await page.waitForTimeout(500);
     const id = await page.evaluate(d => { const s = document.getElementById('challengeDifficulty'); s.value = d; s.dispatchEvent(new Event('change', { bubbles: true })); return skyChallenge.id; }, job.level);
