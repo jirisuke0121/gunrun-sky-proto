@@ -29,7 +29,7 @@ const out = process.env.OUT || '/home/claude/hero/v3/s'; fs.mkdirSync(out, { rec
   await p.waitForFunction(() => window.__game.mode === 'play');
   await p.evaluate((process_warm) => { window.__hold = true; const g = window.__game; for (let i = 0; i < (+process_warm || 60); i++) { window.__skyInternals.U.gunOn = false; g.P.invuln = 99; g.frameOnce(1 / 30); } }, process.env.WARM || 60);
   for (const spec of SPECS) {
-    const r = await p.evaluate(({ spec, CAMS, SLOTS, W, H, process_hide, WANT, KEEPGLOW }) => {
+    const r = await p.evaluate(({ spec, CAMS, SLOTS, W, H, process_hide, WANT, KEEPGLOW, process_export }) => {
       const g = window.__game, c = g.P, I = window.__skyInternals, U = I.U, T = g.debug, R = T.renderer, S = T.scene, C = T.camera, dt = 1 / 30;
       S.traverse(o => { if (/^(Far |Sea of clouds)/.test(o.name || '')) o.userData.shotKeep ??= o.visible; });
       const step = () => { U.gunOn = false; c.invuln = 99; c.life = 9; g.frameOnce(dt); };
@@ -134,11 +134,40 @@ const [fwd, lat, down] = spec.wind || [7, 4, 1.6]; // m/s: along the leap, to it
         if (process_hide) { const tmpv = new T.THREE.Group().position.clone(); S.traverse(o => { if (!o.isMesh || !o.visible || !o.geometry) return; const gg = o.geometry; gg.boundingBox || gg.computeBoundingBox(); const bb = gg.boundingBox, sc = o.getWorldScale(o.position.clone());
           const wx = (bb.max.x - bb.min.x) * sc.x, wy = (bb.max.y - bb.min.y) * sc.y, wz = (bb.max.z - bb.min.z) * sc.z; if (wy < 2.2 || Math.max(wx, wz) > .5) return;
           bb.getCenter(tmpv); o.localToWorld(tmpv); if (Math.hypot(tmpv.x - C.position.x, tmpv.z - C.position.z) < 14) o.visible = false; }); }
+        if (process_export) {
+          // promo/keyart: every body as world-space triangles, with a flat-lit picture of it from this camera and where each vertex falls in it.
+          const V = C.position.clone(), bodies = [], groups = [];
+          const human = (() => { let r = null; S.traverse(o => { if (o.name === 'Unity challenge human') r ??= o; }); return r; })();
+          groups.push(['runner', [human]]);
+          const scarf = []; S.traverse(o => { if (o.isMesh && o.visible && /scarf/i.test(o.name + (o.parent?.name || ''))) scarf.push(o); }); groups.push(['scarf', scarf]);
+          for (const z of I.Jt) if (z.__slot && z.m?.root) groups.push(['chaser' + z.__slot, [z.m.root]]);
+          const lights = []; S.traverse(o => { if (o.isLight) lights.push([o, o.intensity]); });
+          const top = o => { while (o.parent && o.parent !== S) o = o.parent; return o; };
+          const kids = S.children.map(o => [o, o.visible]); const bg = S.background, fog = S.fog;
+          const flat = new T.THREE.Group(); // holder only
+          for (const [name, roots] of groups) {
+            const meshes = []; for (const r of roots) r?.traverse(o => { if (!o.isMesh || /ink hull/i.test(o.name || '')) return; for (let q = o; q; q = q.parent) if (!q.visible) return; meshes.push(o); });
+            if (!meshes.length) { bodies.push({ name, none: true }); continue; }
+            const parts = [];
+            for (const o of meshes) { const pos = o.geometry.attributes.position, idx = o.geometry.index, P = [], N = [], Q = [];
+              for (let i = 0; i < pos.count; i++) { if (o.getVertexPosition) o.getVertexPosition(i, V); else V.fromBufferAttribute(pos, i); o.localToWorld(V); P.push(+V.x.toFixed(4), +V.y.toFixed(4), +V.z.toFixed(4)); V.project(C); Q.push(+(V.x * .5 + .5).toFixed(5), +(V.y * .5 + .5).toFixed(5)); }
+              parts.push({ mesh: o.name, material: (o.material?.name || ''), P, Q, F: idx ? Array.from(idx.array) : Array.from({ length: pos.count }, (_, i) => i) }); }
+            // the body alone, lit from everywhere
+            const all = []; S.traverse(o => { if (o.isMesh || o.isSprite || o.isPoints || o.isLine) { all.push([o, o.visible]); if (!meshes.includes(o)) o.visible = o.isMesh && meshes.some(m => { for (let q = m; q; q = q.parent) if (q === o) return true; return false; }); } });
+            for (const [l] of lights) l.intensity = l.isAmbientLight ? 2.6 : l.isHemisphereLight ? 2.6 : 0;
+            S.background = null; S.fog = null; R.setClearColor(0x808080, 0); const exp = R.toneMappingExposure, tm = R.toneMapping; R.shadowMap.autoUpdate = false;
+            R.clear(); R.render(S, C); bodies.push({ name, parts, png: R.domElement.toDataURL('image/png') });
+            for (const [o, v] of all) o.visible = v; for (const [l, v] of lights) l.intensity = v; S.background = bg; S.fog = fog;
+          }
+          return { info: { ...info, cam: { p: C.position.toArray(), t: [jx + dx * k.tf + rx * (k.ts || 0) * sg, y0 + k.tu, jz + dz * k.tf + rz * (k.ts || 0) * sg], fov: k.fov }, jx, jz, dx, dz, y0, lights: lights.map(([l, v]) => [l.type, v]) }, shots, bodies };
+        }
         R.clear(); R.render(S, C);
         shots.push({ n: k.n, url: R.domElement.toDataURL('image/png') });
       }
       return { info, shots };
-    }, { spec, CAMS, SLOTS, W: +(process.env.W || 960), H: +(process.env.H || 540), process_hide: !!process.env.HIDEPOLES, WANT: process.env.WANT ? process.env.WANT.split(',') : null, KEEPGLOW: !!process.env.KEEPGLOW });
+    }, { spec, CAMS, SLOTS, W: +(process.env.W || 960), H: +(process.env.H || 540), process_hide: !!process.env.HIDEPOLES, WANT: process.env.WANT ? process.env.WANT.split(',') : null, KEEPGLOW: !!process.env.KEEPGLOW, process_export: !!process.env.EXPORT });
+    if (r.bodies) { for (const b of r.bodies) if (b.png) { fs.writeFileSync(`${out}/${b.name}.png`, Buffer.from(b.png.split(',')[1], 'base64')); delete b.png; }
+      fs.writeFileSync(`${out}/bodies.json`, JSON.stringify({ cam: r.info.cam, y0: r.info.y0, jump: [r.info.jx, r.info.jz], dir: [r.info.dx, r.info.dz], bodies: r.bodies })); }
     console.log(JSON.stringify(r.info));
     for (const s of r.shots) fs.writeFileSync(`${out}/${spec.id}-${s.n}.png`, Buffer.from(s.url.split(',')[1], 'base64'));
   }
