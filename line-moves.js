@@ -1,33 +1,42 @@
 // つながる道の「決まった技」（旧市街、2026-12-27、docs/TOWN_LINE_2026-12-27.md の 8 章）。**?line=1 のときだけ**。
 // 本人「これだけ？モーションも物足りないし、一通り繋がってないよね」。測ると、通し 16.6 秒のうち約 5 秒が、ただ走る・ふつうに跳ぶ・よじ登るで、途中で 2 回止まっていた（塔の頭 3 つ・棟の上）。
-//   そこを 3 つの技に替えた：側宙で塔 B の頭へ（aerial）／柱を掴んで 1 回転と 1/4、直角の曲がりごと鉄棒②へ（whirl）／棟の上を側転 → 後ろ手つき → 伸身宙返りで滑り板へ（tumble）。
+//   そこを 3 つの技に替えた：塔の壁を蹴り、縁に手をついて前転とびで塔 B の頭へ（aerial）／柱に手を掛けて、曲がる分だけ振れて鉄棒②へ（whirl）／棟の上を側転 → 後ろ手つき → 伸身宙返りで滑り板へ（tumble）。
+//   * 同日その 4：本人「意味不明な回転ない？バク転とかはよかった、ただのポーズとかってどうなの？」→ 3 案の動画から「バク転多め」を選んだ。**回るのは、蹴る・手をつく・棒の勢い、のどれかから。横のひねり・大の字・止まった決めポーズは入れない**（設計書 9 章）。
 //   * どれも通る線を先に決めてある（始めの位置だけ、今いる所から）。体の当たりは動かすが、途中で壁に引っかからない線を tools/town-line/moves.cjs で確かめてある。
 //   * 押しは 1 回ずつ。前の技の間に押しておけば、着いた瞬間に次が出る（queue）。押さなければ、ふつうの操作に戻る。
 //   * 技の間は噛まれない（乗り越えの技・決め技と同じ）。速さは 9 m/s までで、終わりに残す勢いは次の技か走りへ。
 (root => {
-  const POLE = Object.freeze({ x: -42.95, z: -6.1, y0: 14.4, y1: 18.3, r: .72, grip: 15.35, turn: Math.PI * 2.5 });
+  const POLE = Object.freeze({ x: -42.95, z: -6.1, y0: 14.4, y1: 18.3, r: .72, grip: 15.35 });
   const MOVES = Object.freeze({
-    aerial: { to: [-38.7, 14.6, -6.8], zone: [-34, -12, -29.6, -8.95, 11.9], dir: [-1, 0], run: .12, air: .8 },
-    whirl: { zone: [-39.9, -8, -37.5, -5.6, 14.3], dir: [-1, 0], speed: 8, spin: .86, out: [0, 3.1, 8] },
+    aerial: { to: [-38.7, 14.6, -6.8], zone: [-34, -12, -29.6, -8.95, 11.9], dir: [-1, 0] },
+    whirl: { zone: [-39.9, -8, -37.5, -5.6, 14.3], dir: [-1, 0], speed: 8, spin: .30, out: [0, 3.1, 8] },
     tumble: { zone: [-45, 2.8, -40.6, 9, 15], dir: [1, 0], z: 3.7, end: -34.3, y: 15, speed: 7.3, take: -39.4, high: [.34, .42, 1.3], clip: [0, .27, .52, 1] },
   });
   const ORDER = ['aerial', 'whirl', 'bar', 'tumble', 'crane'];
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, PI = Math.PI, TURN = PI * 2;
   const arc = (a, b, T, g) => { const up = (b[1] - a[1] + g * T * T / 2) / T; return t => [mix(a[0], b[0], t / T), a[1] + up * t - g * t * t / 2, mix(a[2], b[2], t / T)]; };
   // 技の線：at(t) → [x, y, z]。T：長さ。ends：着いた後（床なら land、宙なら速さ）
-  function plan(id, from, gravity = 20) {
+  function plan(id, from, gravity = 20, roll = false) {
     const p = [from.x, from.y, from.z];
-    if (id === 'aerial') { const M = MOVES.aerial, dx = M.to[0] - p[0], dz = M.to[2] - p[2], l = Math.hypot(dx, dz), run = Math.min(1, Math.max(0, l - 6.4)), q = [p[0] + dx / l * run, p[1], p[2] + dz / l * run], T0 = run ? M.run : .05, fly = arc(q, M.to, M.air, gravity);
-      return { id, T: T0 + M.air, T0, at: t => t < T0 ? [mix(p[0], q[0], t / T0), p[1], mix(p[2], q[2], t / T0)] : fly(t - T0), yaw: () => Math.atan2(dx, dz), land: true, speed: 5 }; }
-    if (id === 'whirl') { const M = MOVES.whirl, g = [POLE.x, POLE.grip, POLE.z - POLE.r], T1 = Math.max(.34, Math.hypot(g[0] - p[0], g[2] - p[2]) / M.speed), fly = arc(p, g, T1, gravity), T2 = M.spin;
-      const spin = t => POLE.turn * clamp((t - T1) / T2);
-      return { id, T: T1 + T2, T1, spin, at: t => { if (t < T1) return fly(t); const a = spin(t); return [POLE.x - POLE.r * Math.sin(a), POLE.grip + .35 * smooth(.3, 1, (t - T1) / T2), POLE.z - POLE.r * Math.cos(a)]; }, yaw: t => t < T1 ? Math.atan2(g[0] - p[0], g[2] - p[2]) : null, look: t => mix(-PI / 2, 0, smooth(T1 * .6, T1 + T2 * .9, t)), out: M.out }; }
+    if (id === 'aerial') return wallPlan(p, gravity, roll);
+    if (id === 'whirl') return hookPlan(p, gravity);
     if (id === 'tumble') { const M = MOVES.tumble, len = M.end - p[0], T = len / M.speed, lead = (M.take - p[0]) / len, half = (M.take - p[0]) < 3.2 ? 0 : lead * .52;   // 最後の宙返りは、いつも石積みの手前（take）から。棟の途中から始めたら側転は無し
       const hops = [[0, half, M.high[0]], [half, lead, M.high[1]], [lead, 1, M.high[2]]], at3 = u => { for (let k = 0; k < 3; k++) if (u <= hops[k][1] || k === 2) return [k, clamp((u - hops[k][0]) / Math.max(.001, hops[k][1] - hops[k][0]))]; };
       return { id, T, at3, at: t => { const u = clamp(t / T), [k, q] = at3(u), y = 4 * hops[k][2] * q * (1 - q); return [p[0] + len * u, M.y + y - .1 * smooth(.9, 1, u), mix(p[2], M.z, smooth(0, .32, u))]; }, yaw: () => PI / 2, look: t => mix(0, PI / 2, smooth(0, .4, t)), slide: true }; }
     return null;
   }
-  const api = { POLE, MOVES, ORDER, plan };
+  // 塔 B の頭へ：（大飛びから来たら前転で受けて）縁で踏み切る → 塔の壁に足 → 伸び上がって縁に手 → 前転とび。柱：曲がる分の 1/4 だけ
+  const WALL = Object.freeze({ edge: -33.6, face: -37.16, foot: 12.75, plant: .10, rise: .27, over: .40, top: 14.45, fly: .40 });
+  function wallPlan(p, gravity, roll) {
+    const to = MOVES.aerial.to, W = WALL, q = [Math.min(p[0], W.edge), p[1], p[2] + (to[2] - p[2]) * .3], d = Math.hypot(q[0] - p[0], q[2] - p[2]), T0 = roll ? .44 : Math.max(.05, d / 7.5), w = [W.face, W.foot, q[2] + (to[2] - q[2]) * .72], f = arc(q, w, W.fly, gravity), { top, over } = W,
+      t1 = T0 + W.fly, t2 = t1 + W.plant, t3 = t2 + W.rise, T = t3 + over, last = arc([W.face, top, w[2]], to, over, 16);
+    const seg = t => t < T0 ? [0, roll ? t / T0 : 1] : t < t1 ? [1, (t - T0) / W.fly] : t < t2 ? [2, (t - t1) / W.plant] : t < t3 ? [3, (t - t2) / W.rise] : [4, clamp((t - t3) / over)];
+    return { id: 'aerial', roll, T, T0, seg, clipAt: t => { const [k, u] = seg(t), C = [0, .2, .42, .52, .74, 1]; return mix(C[k], C[k + 1], u); },
+      at: t => { const [k, u] = seg(t); return k === 0 ? [mix(p[0], q[0], T0 ? Math.min(1, t / T0) : 1), p[1], mix(p[2], q[2], Math.min(1, t / T0))] : k === 1 ? f(t - T0) : k === 2 ? [w[0], w[1] + .12 * u, w[2]] : k === 3 ? [w[0], mix(w[1] + .12, top, 1 - (1 - u) ** 1.5), w[2]] : last(t - t3); },
+      yaw: () => Math.atan2(to[0] - q[0], (to[2] - q[2]) * .7), land: true, speed: 5 }; }
+  function hookPlan(p, gravity) { const M = MOVES.whirl, g = [POLE.x, POLE.grip, POLE.z - POLE.r], T1 = Math.max(.34, Math.hypot(g[0] - p[0], g[2] - p[2]) / M.speed), T2 = M.spin, fly = arc(p, g, T1, gravity), spin = t => PI / 2 * clamp((t - T1) / T2);
+    return { id: 'whirl', T: T1 + T2, T1, spin, at: t => { if (t < T1) return fly(t); const a = spin(t); return [POLE.x - POLE.r * Math.sin(a), POLE.grip + .35 * smooth(.2, 1, (t - T1) / T2), POLE.z - POLE.r * Math.cos(a)]; }, yaw: t => t < T1 ? Math.atan2(g[0] - p[0], g[2] - p[2]) : -PI / 2 + spin(t), look: t => mix(-PI / 2, 0, smooth(T1 * .5, T1 + T2, t)), out: M.out }; }
+  const api = { WALL, POLE, MOVES, ORDER, plan };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   if (!root.SKY_TOWN_LINE?.on) return;
 
@@ -49,8 +58,9 @@
     return null;
   }
   S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked) return null; const moving = S.active || line()?.flight || root.skySwing?.active || !c.onGround; return !moving && !S.queued && root.skyParry?.tier ? null : next(c); };   // かわしの合図は、床にいて何も押していない時だけ先（技の途中・先に押した分は消さない）
+  const puff = (c, n, v) => I().ur?.(c.pos.x, c.pos.y + .06, c.pos.z, n, 'dust', v, .6);
   function begin(id, c) {
-    const p = plan(id, c.pos, I().U.gravity); S.active = { id, p, t: 0, yaw0: c.yaw, side: 1 }; S.queued = null; S.stats[id]++; chain = id; root.skyLandingRoll?.cancel?.();
+    const p = plan(id, c.pos, I().U.gravity, chain === 'far'); S.active = { id, p, t: 0, yaw0: c.yaw, side: 1 }; S.queued = null; S.stats[id]++; chain = id; root.skyLandingRoll?.cancel?.();
     c.jumpBuf = 0; c.coyote = 0; c.onGround = false; c.state = 'normal'; c.h = 1.75; c.slideBuf = 0; c.crouchPressed = false; c.swingFlight = null; const st = root.__game?.stats; if (st) { st.jumps = (st.jumps || 0) + 1; st.lineMoves = (st.lineMoves || 0) + 1; }
     I().Tt?.jump?.(); root.skyTelemetryProbe?.jumpAccepted?.(I().z.t, 'line_' + id);
   }
@@ -66,12 +76,13 @@
     if (g.modeRef() !== 'play' || z.over || t < prevT || root.skyBite?.locked && !S.active) { S.active = null; S.queued = null; chain = null; finish = null; S.ready = false; prevT = t; return false; } prevT = t;
     const bar = root.skySwing?.active;
     if (!S.active) {   // どこから来たか
+      { const F = line()?.flight; if (F && !S.flew) { S.flew = true; puff(c, 26, 4); c.shake = Math.max(c.shake || 0, .26); g.Tt?.land?.(8); } else if (S.flew && !F) { S.flew = false; if (c.onGround) { puff(c, 34, 3.4); c.shake = Math.max(c.shake || 0, .42); g.Tt?.land?.(11); } } }   // 蹴って出る・重く着く
       if (line()?.flight) chain = 'far'; else if (bar?.bar.id === 'oldtown-high-bar-1') chain = 'bar'; else if (bar?.bar.id === 'line-crane') { chain = 'crane'; craneFlight = true; }
-      else if (craneFlight && c.onGround) { craneFlight = false; chain = null; finish = { t: 0, yaw: Math.atan2(c.vel.x, c.vel.z) }; { const v = Math.hypot(c.vel.x, c.vel.z), k = Math.min(1, 5.5 / Math.max(.1, v)); c.vel.x *= k; c.vel.z *= k; }   /* 三点着地で受け止める（先は鐘楼の壁） */ g.Tt?.land?.(9); c.shake = Math.max(c.shake || 0, .3); }
+      else if (craneFlight && c.onGround) { craneFlight = false; chain = null; finish = { t: 0, yaw: Math.atan2(c.vel.x, c.vel.z) }; { const v = Math.hypot(c.vel.x, c.vel.z), k = Math.min(1, 5.5 / Math.max(.1, v)); c.vel.x *= k; c.vel.z *= k; }   /* 沈んで受けて、走り出す（先は鐘楼の壁） */ g.Tt?.land?.(9); c.shake = Math.max(c.shake || 0, .3); }
       else if (chain && c.onGround && c.state === 'normal') { S.idle = (S.idle || 0) + dt; if (S.idle > .5) { chain = null; S.queued = null; } } else S.idle = 0;
       if (chain === 'crane' && !bar && c.pos.y < 9) { chain = null; if (!c.onGround) craneFlight = craneFlight && c.pos.y > 7; }
     }
-    if (finish) { if (finish.t < .3) root.skyLandingRoll?.cancel?.(); finish.t += dt; if (finish.t > .62 || !c.onGround || c.state !== 'normal') finish = null; }
+    if (finish) { if (finish.t < .3) root.skyLandingRoll?.cancel?.(); finish.t += dt; if (finish.t > .5 || !c.onGround || c.state !== 'normal') finish = null; }
     const id = S.next();
     if (c.jumpBuf > 0 && id && !line()?.ride) { S.queued = id; c.jumpBuf = 0; }
     if (S.queued && id !== S.queued) S.queued = null;
@@ -92,11 +103,12 @@
   // ── 絵 ──
   S.pose = () => {
     const c = I()?.c; if (!c) return null; const base = { leap: true, kind: 'line', twist: 0, roll: 0, pitch: 0, clip: 0, hold: 1, style: null, mirror: 1, quick: 30, needs: true }, a = S.active;
-    if (!a) { if (!finish) return null; const p = clamp(finish.t / .62); return { ...base, just: 'finish', phase: p, moveClip: 'dodgeMove_lineFinish', movePhase: p, yaw: finish.yaw, low: c.pos.y, air: false, up: false, hold: 1 - smooth(.75, 1, p) }; }
+    if (!a) { if (!finish) return null; const p = clamp(finish.t / .5); return { ...base, just: 'finish', phase: p, moveClip: 'dodgeMove_lineAbsorb', movePhase: p, yaw: finish.yaw, low: c.pos.y, air: false, up: false, hold: 1 - smooth(.7, 1, p) }; }
     const p = a.p, u = clamp(a.t / p.T), air = { ...base, just: a.id, phase: u, hip: c.pos.y + .92, floor: 0, low: c.pos.y, air: true, up: true };
-    if (a.id === 'aerial') { const k = clamp((a.t - p.T0) / (p.T - p.T0)); air.floor = k < .5 ? 11.9 : k > .86 ? 14.6 : 11.9; return { ...air, yaw: p.yaw(), roll: -TURN * smooth(.08, .84, k), pitch: .35 * Math.sin(PI * k), moveClip: 'dodgeMove_lineAerial', movePhase: k }; }
-    if (a.id === 'whirl') { const f = clamp(a.t / p.T1); air.floor = POLE.y0; if (f < 1) return { ...air, yaw: p.yaw(0), pitch: 1.0 * smooth(.15, 1, f), moveClip: 'dodgeMove_lineWhirl', movePhase: .4 * f, shift: { x: 0, y: 0, z: -.75 * smooth(.5, 1, f) } };
-      const k = clamp((a.t - p.T1) / (p.T - p.T1)), s = p.spin(a.t), out = .98 * (1 - smooth(.88, 1, k) * .7); return { ...air, hip: c.pos.y + .92 + .1 * Math.sin(k * PI * 2.5), yaw: s, pitch: 1.0 + .42 * smooth(0, .15, k) - .9 * smooth(.86, 1, k), moveClip: 'dodgeMove_lineWhirl', movePhase: .4 + .6 * k, shift: { x: -Math.sin(s) * out, y: 0, z: -Math.cos(s) * out } }; }
+    if (a.id === 'aerial') { const [k, q] = p.seg(a.t); air.floor = k < 2 ? p.at(0)[1] : k < 4 || q < .75 ? 11.9 : 14.6; if (k === 0) air.air = false;
+      const pitch = k === 0 ? (p.roll ? TURN * smooth(.05, .92, q) : 0) : k === 1 ? .2 * Math.sin(PI * q) - .22 * smooth(.6, 1, q) : k === 2 ? -.22 : k === 3 ? mix(-.22, 1.5, smooth(.2, 1, q)) : mix(1.5, TURN, smooth(0, .95, q));
+      return { ...air, yaw: p.yaw(), pitch, moveClip: 'dodgeMove_lineWall', movePhase: p.clipAt(a.t), quick: 34 }; }
+    if (a.id === 'whirl') { const f = clamp(a.t / p.T1), k = clamp((a.t - p.T1) / (p.T - p.T1)); air.floor = POLE.y0; return { ...air, yaw: p.yaw(a.t), pitch: .22 * Math.sin(PI * f) * (1 - k) - .3 * smooth(.3, 1, k), roll: -.62 * smooth(.75, 1, f) * (1 - smooth(.8, 1, k)), moveClip: 'dodgeMove_linePoleSwing', movePhase: f < 1 ? .4 * f : .4 + .6 * k }; }
     // 棟：側転（体の横へ 1 回転）→ 振り向いて後ろ手つき → 伸身の後方宙返り、最後に半ひねりで前を向く
     const [k, q] = p.at3(u), C = MOVES.tumble.clip, a1 = k > 0 ? 1 : q, a2 = k > 1 ? 1 : k ? q : 0, a3 = k > 1 ? q : 0; air.floor = 14.98 - .1 * smooth(.9, 1, u);
     return { ...air, yaw: PI / 2 + PI * smooth(.55, 1, a1), roll: -TURN * smooth(.04, .9, a1), pitch: -TURN * smooth(.02, .96, a2) - TURN * smooth(.05, .82, a3), twist: PI * smooth(.62, .97, a3), moveClip: 'dodgeMove_lineTumble', movePhase: mix(C[k], C[k + 1], q) };
