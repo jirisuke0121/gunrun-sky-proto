@@ -64,7 +64,7 @@
   const minami = ['南の道で山門の楼へ', () => { st.p = 0; st.b = ''; st.t0 = st.q1 = st.q2 = st.q3 = 0; }, () => { const a = window.skySwing.active, e = E(), n = N(), to = (x, y) => Math.atan2(e - x, y - n), Z = window.skySlopeSlide, g0 = c.onGround;
     if (a) { if (st.b !== a.bar.id) { st.b = a.bar.id; st.t0 = 0; st.p = a.bar.id === 'ike-torii' ? 1 : 5; } st.t0++; keys({}); if (a.bar.giant ? st.t0 > 18 && !a.want : a.angle >= .76 && a.omega > 1.1) tap(); return false; }
     keys({ KeyW: true });
-    if (!st.p) { turn(to(...(e < -10.2 ? [-9, 16] : e < -9 ? [-8, 12.9] : [0, 12.9])), .12); if (g0 && e > -7.95 && !st.q1) { tap(); st.q1 = 1; } }
+    if (!st.p) { turn(to(...(e < -10.2 ? [-9, 16] : e < -9 ? [-8, 13] : [0, 12.4])), .12); if (g0 && e > -7.95 && !st.q1) { tap(); st.q1 = 1; } }
     else if (st.p === 1) { turn(EAST, .12); if (g0) { turn(to(Math.max(e + 2, 8), 13.4), .12); if (e > 7.9 && Z.canStart()) { c.crouchPressed = true; st.p = 2; } } }
     else if (st.p === 2) { turn(to(24, 17), .12); if (g0 && e > 14 && c.state === 'normal') st.p = 3; }
     else if (st.p === 3) { turn(to(Math.min(e + 3, 34), 17), .12); if (e > 31.05 && g0 && !st.q2) { tap(); st.q2 = 1; } if (e > 32.3 && g0 && c.pos.y > 6 && c.state === 'normal') st.p = 4; }

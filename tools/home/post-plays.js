@@ -73,7 +73,7 @@
     south: { pre: 0, setup() { place(...T(-14.6, 18.6, 4.12), NORTH + Math.PI); },
       tick() { const a = window.skySwing.active, e = c.pos.x + 36, n = 32 - c.pos.z, h = c.pos.y, to = (x, y) => Math.atan2(e - x, y - n), Z = window.skySlopeSlide, g0 = c.onGround; st.t = (st.t || 0) + 1; keys({ KeyW: true });
         if (a) { if (st.sw !== a) { st.sw = a; st.b2 = a.bar.id; st.t0 = st.t; st.p = a.bar.id === 'ike-torii' ? 1 : 5; } if (a.bar.giant ? st.t - st.t0 > 18 && !a.want : a.angle >= .76 && a.omega > 1.1) tap(); return; }
-        if (!st.p) { turn(to(...(e < -10.2 ? [-9, 16] : e < -9 ? [-8, 12.9] : [0, 12.9])), .12); if (g0 && e > -7.95 && !st.q1) { tap(); st.q1 = 1; } }
+        if (!st.p) { turn(to(...(e < -10.2 ? [-9, 16] : e < -9 ? [-8, 13] : [0, 12.4])), .12); if (g0 && e > -7.95 && !st.q1) { tap(); st.q1 = 1; } }
         else if (st.p === 1) { turn(EAST, .12); if (g0) { turn(to(Math.max(e + 2, 8), 13.4), .12); if (e > 7.9 && Z.canStart()) { c.crouchPressed = true; st.p = 2; } } }
         else if (st.p === 2) { turn(to(24, 17), .12); if (g0 && e > 14 && c.state === 'normal') st.p = 3; }
         else if (st.p === 3) { turn(to(Math.min(e + 3, 34), 17), .12); if (e > 31.05 && g0 && !st.q2) { tap(); st.q2 = 1; } if (e > 32.3 && g0 && h > 6 && c.state === 'normal') st.p = 4; }
