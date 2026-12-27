@@ -1,6 +1,6 @@
 // 寺の鉄棒と滑る坂（12/26、docs/TEMPLE_GIMMICKS_2026-12-26.md）を使って回り続ける走者。temple-summit.js と同じ助け（道のり・綱・フック）に、滑る・鉄棒の段を足した物。
 //   PAGE=temple.html START='[34.6,10.61,-4.8,"A"]' node tools/loop-bot/run.cjs tools/loop-bot/temple-gimmicks.js live 8 hard
-//   A＝三層から滑り板 → 鳥居 → 裏山 → 走って三層へ／S＝同じ → 奥の院のフック → 山頂の綱で四層へ／F＝A に続けて滑滝 → 講堂の屋根 → 走って三層へ／L＝F に続けて西の道で池の門まで（12/27）→ 走って三層へ／B＝西僧房 → 渡り廊下の鉄棒 2 本 → 経蔵 → 走って戻る／C＝滑滝 → 講堂の屋根 → 走って上がる
+//   A＝三層から滑り板 → 鳥居 → 裏山 → 走って三層へ／S＝同じ → 奥の院のフック → 山頂の綱で四層へ／F＝A に続けて滑滝 → 講堂の屋根 → 走って三層へ／L＝F に続けて西の道で池の門まで（12/27）→ 走って三層へ／M＝L に続けて南の道で山門の楼まで（12/27 その 2）／N＝南の道だけを回る／B＝西僧房 → 渡り廊下の鉄棒 2 本 → 経蔵 → 走って戻る／C＝滑滝 → 講堂の屋根 → 走って上がる
 (() => {
   const g = window.__game, I = window.__skyInternals, c = g.P, K = g.keys, U = I.U;
   const yawTo = (dx, dz) => Math.atan2(-dx, -dz), EAST = yawTo(1, 0), WEST = yawTo(-1, 0);
@@ -60,7 +60,19 @@
     if (st.b === 'hata-sao') { if (!st.g) return false; if (!st.s4) { turn(to(-3.2, 54.5), .12); if (e < -2.5 && Z.canStart()) { c.crouchPressed = true; st.s4 = 1; } return false; } if (e > -8) return false;
       turn(to(-14.6, n > 44 ? 43 : 36.4), .15); if (c.onGround) { if (n < 48.2 && n > 46 && !st.j2) { tap(); st.j2 = 1; } if (n < 39.3 && !st.j3) { tap(); st.j3 = 1; } } return false; }
     turn(Math.PI, .12); return st.b === 'rouka-2' && c.onGround; }, 16];
+  // 12/27 その 2 南の道：経蔵の小堂 → 池の鳥居 → 弁天堂 → 滑り板 → 南の回廊 → 中門 → 滑り板 → 参道の幡竿の大車輪 → 山門の楼
+  const minami = ['南の道で山門の楼へ', () => { st.p = 0; st.b = ''; st.t0 = st.q1 = st.q2 = st.q3 = 0; }, () => { const a = window.skySwing.active, e = E(), n = N(), to = (x, y) => Math.atan2(e - x, y - n), Z = window.skySlopeSlide, g0 = c.onGround;
+    if (a) { if (st.b !== a.bar.id) { st.b = a.bar.id; st.t0 = 0; st.p = a.bar.id === 'ike-torii' ? 1 : 5; } st.t0++; keys({}); if (a.bar.giant ? st.t0 > 18 && !a.want : a.angle >= .76 && a.omega > 1.1) tap(); return false; }
+    keys({ KeyW: true });
+    if (!st.p) { turn(to(e < -9 ? -8 : 0, 14), .12); if (g0 && e > -7.95 && !st.q1) { tap(); st.q1 = 1; } }
+    else if (st.p === 1) { turn(EAST, .12); if (g0) { turn(to(Math.max(e + 2, 8), 13.4), .12); if (e > 7.9 && Z.canStart()) { c.crouchPressed = true; st.p = 2; } } }
+    else if (st.p === 2) { turn(to(24, 17), .12); if (g0 && e > 14 && c.state === 'normal') st.p = 3; }
+    else if (st.p === 3) { turn(to(Math.min(e + 3, 34), 17), .12); if (e > 31.05 && g0 && !st.q2) { tap(); st.q2 = 1; } if (e > 32.3 && g0 && c.pos.y > 6 && c.state === 'normal') st.p = 4; }
+    else if (st.p === 4) { turn(e < 34.4 ? to(36.5, 17) : Math.PI, .15); if (n < 16.6 && Math.abs(e - 36) < 1.1 && Z.canStart() && !st.q3) { c.crouchPressed = true; st.q3 = 1; } }
+    else { turn(Math.PI, .12); return g0; } return false; }, 14];
   const LOOPS = {
+    M: [run('三層へ', 70.4, 34, 10.6), slide4, taki, nishi, minami],
+    N: [run('経蔵の小堂へ', -14.8, 18, 4.1), minami],
     L: [run('三層へ', 70.4, 34, 10.6), slide4, taki, nishi],
     A: [run('三層へ', 70.4, 34, 10.6), slide4],
     S: [run('三層へ', 70.4, 34, 10.6), slide4, run('奥の院の下へ', 73, 59, 6.8), ['フックで山頂へ', () => { keys({}); st.a = anchor(52.6, 17.4, -27.2); st.i = 0; st.went = false; }, () => { st.i++; if (c.state === 'hook') st.went = true; if (!st.went) { keys({}); fire(st.a); return false; } steer([53, 15.9, -27]); return c.onGround && c.pos.y > 14 && c.state === 'normal'; }, 10], ['ジップの乗り口へ', () => { st.mv = null; st.path = route(46.8, 9.2, -22.8); }, () => drive(st.path || [], .7, true), 20], ['ジップで講堂へ', () => { st.i = 0; st.on = false; st.Z = null; }, () => { st.i++; const Z = st.Z || (st.Z = window.__game.ZIPS.reduce((b, z) => Math.hypot(z.a[0] - c.pos.x, z.a[2] - c.pos.z) < Math.hypot(b.a[0] - c.pos.x, b.a[2] - c.pos.z) ? z : b)); /* いちばん近い綱（1 周めは奥の院の綱、2 周めからは山頂の綱） */ if (!st.on) { const off = Math.hypot(Z.a[0] - c.pos.x, Z.a[2] - c.pos.z); if (c.state === 'zip') st.on = true; else if (off > 2.0 && c.onGround) { c.yaw = yawTo(Z.a[0] - c.pos.x, Z.a[2] - c.pos.z); keys({ KeyW: true }); } /* 噛まれて押し出されたら乗り口へ戻る */ else { c.yaw = yawTo(Z.b[0] - Z.a[0], Z.b[2] - Z.a[2]); keys({}); if (c.onGround && st.i % 15 === 1) jump(); } return false; } keys({}); return c.state !== 'zip' && c.onGround; }, 15]],

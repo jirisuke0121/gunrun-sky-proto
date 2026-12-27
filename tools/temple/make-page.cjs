@@ -93,7 +93,8 @@ if (!process.env.NOSLOPEFIX) {
 //   エンジンの差し込み口（網の navHook・体の処理の先頭・追手の行き先・撃てない理由・下への跳びの弧）は canyon.html にある（取っ手が無ければ何もしない）。
 swap('<script src="./rope-stations.js?v=20261211-dodge-v1"></script>', '<script src="./rope-stations.js?v=' + hashOf('rope-stations.js') + '"></script>\n<script src="./fling-show.js?v=' + hashOf('fling-show.js') + '"></script>\n<script src="./roof-bowl.js?v=' + hashOf('roof-bowl.js') + '"></script><script src="./fling-foe.js?v=' + hashOf('fling-foe.js') + '"></script>\n<script src="./temple-routes.js?v=' + hashOf('temple-routes.js') + '"></script>\n<script src="./ledge-hang.js?v=' + hashOf('ledge-hang.js') + '"></script>\n<script src="./zombie-hang.js?v=' + hashOf('zombie-hang.js') + '"></script>');
 // 12/09 塔の登り（12/11 から既定。?pagodaClimb=0 で前）：両手でぶら下がる間はナイフも振らない（取っ手に noKnife が付いているときだけ。ほかの取っ手には付いていない＝前と同じ）。
-swap('ie!=="play"||["ledge","ladder","zip","hook"].includes(c.state))return;nn.cd=.45', 'ie!=="play"||["ledge","ladder","zip","hook"].includes(c.state)||window.skyLedgeHang?.holdNow?.()?.noKnife)return;nn.cd=.45');
+swap('ie!=="play"||["ledge","ladder","zip","hook"].includes(c.state))return;nn.cd=.45', 'ie!=="play"||["ledge","ladder","zip","hook"].includes(c.state)||window.skyRoofBowl?.riding||window.skyLedgeHang?.holdNow?.()?.noKnife)return;nn.cd=.45');
+// 12/27 滑ってなぎ倒している間（skyRoofBowl.riding）も、自動のナイフは振らない：先にナイフが届いて相手がどき、なぎ倒しが 1 回も出なかった。
 // 12/10 夜 塔の登り：高欄（type 'rail'。temple-world.js が塔の登りのときだけ置く）の上には着地しない・歩いて段のように上がらない。
 //   上から落ちて来た体は、高欄の薄い向きに、体の中心がある側へ滑り落ちる。12 cm の架木の上に立てた（審査：床から跳んで 3936 回中 200 回）のを、
 //   見えない 0.4 m の上乗せ（見えない壁）ではなく、ここで止める。高欄が無ければ（旗なし・ほかのマップ）何も変わらない。
