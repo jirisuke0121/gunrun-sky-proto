@@ -29,13 +29,12 @@ const scenario = () => {
   c.yaw = -Math.PI / 2; key('KeyW', 'keydown'); c.jumpBuf = .15; run(.5); key('KeyW', 'keyup'); log.grab = st();
   for (let i = 0; i < 12; i++) { c.invuln = 1e9; g.frameOnce(1 / 60); }
   const d = document.body.dataset; log.view = { clip: d.skyHumanClip, action: d.skyHumanAction, err: +d.skyHumanGripError, view: d.skyHumanView };
-  press('KeyD', .8); log.right = st();
-  press('KeyA', 1.6); log.left = st();
+  press('KeyD', .5); log.right = st();
+  press('KeyA', .9); log.left = st();
   press('KeyA', 2.0); log.leftEnd = st();
   c.jumpBuf = .15; run(.6); log.up = st();
   key('KeyC', 'keydown'); run(.05); key('KeyC', 'keyup'); run(.6); log.down = st();
-  press('KeyD', 2.6); log.rightEnd = st();
-  key('KeyD', 'keydown'); c.jumpBuf = .15; run(.05); key('KeyD', 'keyup'); run(.6); log.side = st();
+  press('KeyD', 2.2); run(.3); log.side = st();   // 12/27 から、倒し続けるだけで端から次の取っ手へ移る（ジャンプなし。?hangAuto=0 で前）
   key('KeyS', 'keydown'); c.jumpBuf = .15; run(.05); key('KeyS', 'keyup'); run(1.2); log.eject = st();
   const m0 = H.stats.mantles;
   g.placeAt({ x: -35.6, y: .02, z: -8.5, yaw: Math.PI / 2 }); c.vel.set(0, 0, 0); run(.2);
@@ -54,7 +53,7 @@ const scenario = () => {
   check(r.leftEnd.hang === 'T1' && Math.abs(r.leftEnd.z + 9.78) < .05, '端で止まる（落ちない）', `z ${r.leftEnd.z}`);
   check(r.up.hang === 'T2' && Math.abs(r.up.y - 2.6) < .05, '上へ跳び移る（T2）', JSON.stringify(r.up));
   check(r.down.hang === 'T1' && Math.abs(r.down.y - 1) < .05, '下へ降りる（T1）', JSON.stringify(r.down));
-  check(r.side.hang === 'T3' && Math.abs(r.side.y - 1.2) < .05, '右の端から横へ跳び移る（T3、1.5 m 先）', JSON.stringify(r.side));
+  check(r.side.hang === 'T3' && Math.abs(r.side.y - 1.2) < .05, '右へ倒し続けると、端から次の取っ手へ自分で移る（T3、1.5 m 先。ジャンプなし）', JSON.stringify(r.side));
   check(!r.eject.hang && r.eject.ground && r.eject.x < -17, '後ろへ跳んで壁から 3 m 以上離れて着く', JSON.stringify(r.eject));
   check(r.mantled === 1 && r.mTop.ground && Math.abs(r.mTop.y - 2.6) < .05, '低い屋根の縁をつかんで、壁へ倒し続けてよじ登る', JSON.stringify({ grab: r.mGrab, top: r.mTop }));
   check(errs.length === 0, 'ページのエラーなし', errs.slice(0, 3).join(' / '));
