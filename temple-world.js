@@ -129,9 +129,9 @@
   const RUIN = !ISLES ? [] : [[23.7, 31, 15, 19], [41, 56, 15, 24.3], [52, 56, 42.3, 45], [16, 24, 41, 49]];
   const RUIN_ROOF = [[52, 56, 40.3, 45], [16, 20, 37, 41], [21.7, 23.7, 15, 19]];                                              // 屋根だけ切って、壁の切れ端を残す
   const RUIN_STUB = [[21.7, 23.7, 15, 19], [52, 56, 24.3, 26.4], [52, 56, 40.3, 42.3], [16, 20, 37, 41]];
-  const YAKE = { n: 17, w: 2.8, half: 1.8, h: 6.9, bars: [28.6], posts: [[30.4, 0, 0], [28.6, 0, 0], [27.4, 2.6, 0], [25.4, 1.5, 2.1]] };   // 焼け残った梁の棒（渡り廊下 ROUKA の 1 本めと同じ寸法を東西に）：中門 → 南西の角。posts＝[東経, 南の柱の折れた高さ, 北の柱の折れた高さ]（0＝折れていない）
+  const YAKE = { n: 17, w: 2.8, half: 1.8, h: 6.9, bars: [28.6], posts: [[28.6, 0, 0], [27.0, 2.6, 0], [25.4, 1.5, 2.1]] };   // 焼け残った梁の棒（渡り廊下 ROUKA の 1 本めと同じ寸法を東西に）：中門 → 南西の角。posts＝[東経, 南の柱の折れた高さ, 北の柱の折れた高さ]（0＝折れていない）
   //   棒 2 本だと、離した勢いで 14 m 飛んで南西の角を越え、池へ落ちた（16 回中 13 回）。1 本なら 16/16 で角に着く。
-  const SUMI = { e: 23.6, n: 48.2, h: 6.24, len: 5.2, grade: 0.36, w: 2.0, up: 5.4, dE: -0.371, dN: -0.9286, look: 'low', to: 'land' };   // 講堂の南西の角 → 西の島
+  const SUMI = { e: 23.6, n: 48.2, h: 6.24, len: 5.2, grade: 0.36, w: 2.0, up: 6.4, dE: -0.371, dN: -0.9286, look: 'low', to: 'land' };   // 講堂の南西の角 → 西の島
   const inStream = (e, n, m = 0) => STREAMS.some(([, a, b, c, d]) => e > a - m && e < b + m && n > c - m && n < d + m);
   if (ACCENT && DISTRICTS) DISTRICTS.garden = [[51, 79.6, 2.9, 25.5]];   // 白砂も崖ぎわの塀まで
   if (STREAMS.length && DISTRICTS) DISTRICTS.islands[2] = [70.4, 18.6, 1.2, 1];   // 苔の島 1 つを流れの外へ
@@ -1715,7 +1715,7 @@
           if (MAP.bars.some(b => b.id === 'yake-1')) { hide(/^yake-post-/); const Y = YAKE, H0 = Y.h + 0.08, kt = H0 + 0.26, pl = 'vermil';
             for (const [e, ...cut] of Y.posts) for (const d of [-1, 1]) { const n = Y.n + d * Y.half, q = cut[(d + 1) / 2], h = q || kt; prism(pl, e - 0.14, e + 0.14, n - 0.14, n + 0.14, 0.18, h); prism('stone', e - 0.24, e + 0.24, n - 0.24, n + 0.24, -0.02, 0.2);
               if (q) { const C = [[-0.14, -0.14], [0.14, -0.14], [0.14, 0.14], [-0.14, 0.14]].map(([a, b]) => V(e + a, n + b, h)), top = V(e - 0.05, n + 0.05, h + 0.5); for (let i = 0; i < 4; i++) tri('bark', C[i], C[(i + 1) % 4], top); } }
-            for (const e of [30.4, 28.6]) { beam(pl, [e, Y.n - Y.half - 0.35, H0], [e, Y.n, H0 + 0.07], 0.2, 0.24); beam(pl, [e, Y.n, H0 + 0.07], [e, Y.n + Y.half + 0.35, H0], 0.2, 0.24); }
+            for (const e of [28.6]) /* 中門ぎわ（E 30.4）には柱も梁も置かない（桁は中門の軒で受ける）：ぶら下がる間のカメラの目の前に来て、画面が赤一色になる */ { beam(pl, [e, Y.n - Y.half - 0.35, H0], [e, Y.n, H0 + 0.07], 0.2, 0.24); beam(pl, [e, Y.n, H0 + 0.07], [e, Y.n + Y.half + 0.35, H0], 0.2, 0.24); }
             beam(pl, [30.95, Y.n + Y.half, kt], [26.7, Y.n + Y.half, kt], 0.18, 0.2); beam(pl, [30.95, Y.n - Y.half, kt], [28.1, Y.n - Y.half, kt], 0.18, 0.2);
             for (const d of [-1, 1]) { const m = d > 0 ? 7 : 4, x0 = Y.n + d * (Y.half - 0.75), x1 = Y.n + d * (Y.half + 0.95), hi = kt + 0.62, lo = kt - 0.02; for (let i = 0; i <= m; i++) { const e = 30.9 - i * 0.55, cut = i === m ? 0.45 : 1; beam(pl, [e, x0, hi], [e, x0 + (x1 - x0) * cut, hi + (lo - hi) * cut], 0.09, 0.1); }
               for (let i = 0; i < m - 1; i++) { const a = 30.9 - i * 0.55, b = a - 0.55, keep = 0.55 + 0.45 * rnd(), t = 0.13, xa = x0 + (x1 - x0) * (1 - keep), ha = hi + (lo - hi) * (1 - keep) + t, xe = x1 + d * 0.12; quad('roof', V(a, xa, ha), V(a, xe, lo + t - 0.04), V(b, xe, lo + t - 0.04), V(b, xa, ha)); quad('ridge', V(a, xe, lo + t - 0.04), V(b, xe, lo + t - 0.04), V(b, xe, lo + t - 0.16), V(a, xe, lo + t - 0.16)); } } }
