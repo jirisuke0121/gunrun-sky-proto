@@ -23,7 +23,7 @@
   const api = { MOUTH, BOARD, CRANE, STACK, LEDGE, TRESTLE, GIANT, FAR, PURSUE, RECHARGE };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   const ON = new URLSearchParams(root.location?.search || '').get('line') === '1';
-  const info = root.SKY_TOWN_LINE = { ...api, on: ON, built: false, style: +(new URLSearchParams(root.location?.search || '').get('lineStyle') || 0) };   // 動きの見比べ：0 今・1 回転は棟だけ・2 鉄棒の勢いで後ろへ 1 回転・3 バク転多め
+  const info = root.SKY_TOWN_LINE = { ...api, on: ON, built: false };
   if (!ON) return;
   const WOOD = 0x8ea4bd, lipX = BOARD.x + BOARD.len, midZ = (BOARD.z0 + BOARD.z1) / 2, topAt = x => BOARD.y - BOARD.grade * (x - BOARD.x);
 
@@ -33,7 +33,7 @@
     const out = base?.apply(this, arguments), { ne, jn = [] } = ctx, put = (id, b, type = 'beam') => { const s = ne(...b, type); s.townLine = id; return s; };
     const n = Math.ceil(BOARD.len / .3), steps = [];
     for (let k = 0; k < n; k++) { const a = BOARD.x + BOARD.len * k / n, b = BOARD.x + BOARD.len * (k + 1) / n, top = topAt((a + b) / 2), s = put('board', [a, top - BOARD.thick, BOARD.z0, b, top, BOARD.z1]);
-      s.hidden = true; s.slideSlope = { axis: 'x', grade: BOARD.grade, dx: 1, dz: 0, lip: { at: [lipX, midZ], up: BOARD.up }, look: info.style ? 'low' : 'surf' }; steps.push(s); }
+      s.hidden = true; s.slideSlope = { axis: 'x', grade: BOARD.grade, dx: 1, dz: 0, lip: { at: [lipX, midZ], up: BOARD.up }, look: 'low' }; steps.push(s); }
     const flight = root.skyStairWalk?.tag(steps, 'line-board'); if (flight) flight.roof = 'line-board';
     put('ledge', LEDGE).tint = WOOD; put('stack', STACK, 'slab').hidden = true; put('crane', CRANE.post, 'mono').hidden = true;
     for (const [x, z] of TRESTLE) put('trestle', [x, 5.5, z, x + .3, topAt(x + .3) - BOARD.thick, z + .3], 'mono').hidden = true;

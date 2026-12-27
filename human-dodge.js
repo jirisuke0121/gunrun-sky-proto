@@ -62,7 +62,7 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   // 12/27 滑って飛ぶ通し（fling-show.js）：滑り 3 種と、棒へ手を伸ばす形。寺だけ。
   ...(FLING_ON ? ['slideLow', 'slideCarve', 'slideSurf', 'flingSwan', 'flingReach'] : []),
   // 12/27 つながる道の決まった技（line-moves.js、?line=1 の旧市街だけ）：側転の大の字・柱に掴まる旗。
-  ...(LINE_ON ? ['lineStar', 'lineFlag', 'lineStrideL', 'lineMonkey', 'linePole'] : []),
+  ...(LINE_ON ? ['lineStar', 'lineStrideL', 'linePole'] : []),
   ...(LEAP_KICK ? LK_NAMES() : [])]);
 
 // 技ごとの姿勢の並び（[進み 0..1, 姿勢]）。既存の丸まり（parkourRoll_tuck）と着地の沈み（parkourLand_compress）も使い回す。
@@ -125,23 +125,15 @@ export const DODGE_MOVES = Object.freeze({
     flingGiant: [[0, 'dodgeLayout'], [.10, 'dodgeLayout'], [.24, 'parkourRoll_tuck'], [.70, 'parkourRoll_tuck'], [.86, 'leapSpot'], [1, 'leapSpot']],
   } : {}),
   ...(LINE_ON ? {
-    lineAerial: [[0, 'dodgeCrouch'], [.10, 'dodgeKickOff'], [.26, 'lineStar'], [.68, 'lineStar'], [.84, 'leapSpot'], [1, 'dodgeCrouch']],
-    lineWhirl: [[0, 'dodgeCrouch'], [.08, 'dodgeKickOff'], [.26, 'flingReach'], [.40, 'dodgeDive'], [.50, 'lineFlag'], [.90, 'lineFlag'], [1, 'flingReach']],
-    lineTumble: [[0, 'dodgeCrouch'], [.05, 'dodgeReach'], [.11, 'lineStar'], [.20, 'lineStar'], [.27, 'dodgeCrouch'], [.34, 'dodgeKickOff'], [.38, 'dodgeHandstand'], [.44, 'dodgeHandstand'], [.52, 'dodgeCrouch'], [.58, 'dodgeKickOff'], [.68, 'dodgeLayout'], [.84, 'dodgeLayout'], [.93, 'leapSpot'], [1, 'slideSurf']],
-    lineFar: [[0, 'dodgeCrouch'], [.03, 'dodgeDive'], [.22, 'dodgeDive'], [.31, 'flingSwan'], [.58, 'flingSwan'], [.67, 'parkourRoll_tuck'], [.86, 'parkourRoll_tuck'], [.95, 'leapSpot'], [1, 'leapSpot']],
-    // 動きの見比べ（?lineStyle=1〜3）：足を前後に掻く・足から着く・縁に手をついて越える・柱に腕を掛けて振れる・受けて立つ
-    lineLeap: [[0, 'dodgeCrouch'], [.05, 'dodgeDive'], [.17, 'dodgeDive'], [.27, 'leapStride'], [.37, 'lineStrideL'], [.47, 'leapStride'], [.57, 'lineStrideL'], [.67, 'leapStride'], [.77, 'lineStrideL'], [.86, 'leapKnees'], [.95, 'leapPrecision'], [1, 'leapPrecision']],
-    lineLeapBack: [[0, 'dodgeCrouch'], [.04, 'dodgeKickOff'], [.12, 'dodgeLayout'], [.46, 'dodgeLayout'], [.56, 'leapStride'], [.66, 'lineStrideL'], [.76, 'leapStride'], [.86, 'leapKnees'], [.95, 'leapPrecision'], [1, 'leapPrecision']],
+    // つながる道（12/27 その 4）：筒を蹴って後ろへ 1 回転し、脚を掻いて足から着く・足から滑り台へ・棒へ跳ぶ・棒を離して後ろへ 1 回転・塔の壁を蹴って前転とび・柱に手を掛けて振れる・受けて走り出す・棟の連続
+    lineFar: [[0, 'dodgeCrouch'], [.04, 'dodgeKickOff'], [.12, 'dodgeLayout'], [.46, 'dodgeLayout'], [.56, 'leapStride'], [.66, 'lineStrideL'], [.76, 'leapStride'], [.86, 'leapKnees'], [.95, 'leapPrecision'], [1, 'leapPrecision']],
     lineHop: [[0, 'dodgeCrouch'], [.2, 'leapStride'], [.62, 'leapPrecision'], [1, 'slideLow']],
     lineToBar: [[0, 'dodgeCrouch'], [.16, 'leapStride'], [.42, 'lineStrideL'], [.72, 'flingReach'], [1, 'flingReach']],
-    lineCast: [[0, 'dodgeLayout'], [.18, 'leapKnees'], [.42, 'leapStride'], [.62, 'leapKnees'], [.82, 'leapPrecision'], [1, 'leapPrecision']],
     lineFlyaway: [[0, 'dodgeLayout'], [.22, 'dodgeDive'], [.62, 'dodgeLayout'], [.80, 'leapSpot'], [.92, 'leapPrecision'], [1, 'leapPrecision']],
-    lineWall: [[0, 'dodgeCrouch'], [.05, 'parkourRoll_tuck'], [.14, 'parkourRoll_tuck'], [.20, 'dodgeCrouch'], [.30, 'leapStride'], [.42, 'dodgeWallPlant'], [.52, 'dodgeWallPlant'], [.58, 'dodgeWallStep'], [.66, 'lineMonkey'], [.88, 'lineMonkey'], [1, 'leapStick']],
-    lineWallSpring: [[0, 'dodgeCrouch'], [.05, 'parkourRoll_tuck'], [.14, 'parkourRoll_tuck'], [.20, 'dodgeCrouch'], [.30, 'leapStride'], [.42, 'dodgeWallPlant'], [.52, 'dodgeWallPlant'], [.58, 'dodgeWallStep'], [.68, 'dodgeHandstand'], [.84, 'dodgeHandstand'], [.93, 'dodgeLayout'], [1, 'leapStick']],
+    lineWall: [[0, 'dodgeCrouch'], [.05, 'parkourRoll_tuck'], [.14, 'parkourRoll_tuck'], [.20, 'dodgeCrouch'], [.30, 'leapStride'], [.42, 'dodgeWallPlant'], [.52, 'dodgeWallPlant'], [.58, 'dodgeWallStep'], [.68, 'dodgeHandstand'], [.84, 'dodgeHandstand'], [.93, 'dodgeLayout'], [1, 'leapStick']],
     linePoleSwing: [[0, 'dodgeCrouch'], [.10, 'dodgeKickOff'], [.24, 'leapStride'], [.40, 'linePole'], [.88, 'linePole'], [1, 'flingReach']],
     lineAbsorb: [[0, 'leapPrecision'], [.16, 'leapStick'], [.36, 'dodgeCrouch'], [.72, 'dodgeRise'], [1, 'dodgeRise']],
-    lineTumbleLow: [[0, 'dodgeCrouch'], [.05, 'dodgeReach'], [.11, 'lineStar'], [.20, 'lineStar'], [.27, 'dodgeCrouch'], [.34, 'dodgeKickOff'], [.38, 'dodgeHandstand'], [.44, 'dodgeHandstand'], [.52, 'dodgeCrouch'], [.58, 'dodgeKickOff'], [.68, 'dodgeLayout'], [.84, 'dodgeLayout'], [.93, 'leapPrecision'], [1, 'slideLow']],
-    lineFinish: [[0, 'leapSpot'], [.14, 'dodgeLand3'], [.72, 'dodgeLand3'], [1, 'dodgeRise']],
+    lineTumble: [[0, 'dodgeCrouch'], [.05, 'dodgeReach'], [.11, 'lineStar'], [.20, 'lineStar'], [.27, 'dodgeCrouch'], [.34, 'dodgeKickOff'], [.38, 'dodgeHandstand'], [.44, 'dodgeHandstand'], [.52, 'dodgeCrouch'], [.58, 'dodgeKickOff'], [.68, 'dodgeLayout'], [.84, 'dodgeLayout'], [.93, 'leapPrecision'], [1, 'slideLow']],
   } : {}),
   ...(STRIKE_ON ? { strike: [[0, 'strikeWind'], [.16, 'strikeWind'], [.30, 'strikeRound'], [.60, 'strikeRound'], [.80, 'strikePass'], [1, 'dodgeRise']] } : {}),
 });
@@ -212,10 +204,8 @@ const SPEC = {
   // 12/27 側転の大の字（line-moves.js）：両腕を斜め上へ、両脚を横へ大きく開く。後ろからのカメラで回りが見える形。
   lineStar: { lean: 0, drop: 0, hand: L([-.84, 2.5, .02], [.84, 2.5, .02]), foot: L([-.80, .40, .02], [.80, .40, .02]), elbow: L([-.4, .6, -.6], [.4, .6, -.6]) },
   // 12/27 柱に掴まって回る：両手で頭の先の柱を握り（上下に手をずらす）、体はまっすぐ、脚を開いて振る。
-  lineFlag: { lean: .04, drop: 0, hand: L([-.05, 2.66, -.16], [.05, 2.60, .32]), foot: L([-.44, .34, -.16], [.40, .22, -.34]), elbow: L([-1, 0, -.3], [1, 0, .1]) },
-  // 動きの見比べ：空中で脚を前後に掻く（leapStride の左右反対）・縁に両手をついて膝を抱え込む・左の柱に両手を掛けて脚を外へ振る
+  // 空中で脚を前後に掻く（leapStride の左右反対）・左の柱に両手を掛けて脚を外へ振る
   lineStrideL: { lean: .22, drop: 0, hand: L([-.88, 2.2, .46], [.95, 1.72, -.42]), foot: L([-.3, .8, -.94], [.26, .84, .98]), elbow: L([-.3, -1, .2], [.4, -1, -.3]) },
-  lineMonkey: { lean: .95, drop: 0, hand: L([-.26, .84, .50], [.26, .84, .50]), foot: L([-.17, .88, .16], [.17, .88, .16]), elbow: L([-1, .1, -.3], [1, .1, -.3]) },
   linePole: { lean: .06, drop: 0, hand: L([.62, 2.06, .30], [.86, 1.80, .10]), foot: L([-.95, .42, .30], [-.52, .26, .42]), elbow: L([-.4, -.6, 1], [.4, -1, .2]) },
   // 棒へ手を伸ばす：両腕を前の上へ、脚は後ろへ流す。
   flingReach: { lean: .18, drop: 0, hand: L([-.24, 2.6, .52], [.24, 2.6, .52]), foot: L([-.14, .34, -.62], [.16, .62, -.82]), elbow: L([-1, 0, -.2], [1, 0, -.2]) },
