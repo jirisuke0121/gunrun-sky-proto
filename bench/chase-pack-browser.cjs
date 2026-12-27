@@ -27,7 +27,7 @@ const RUN = N => { const g = __game, s = __skyInternals, c = g.P, R = g.debug.re
     } finally { await close(); } }
   for (const flag of ['&line=1', '']) { const { page, errors, close } = await open({ page: 'index.html', query: '&paraglider=0&manualFire=1&campRush=0&returnRush=0&loopRush=0' + flag, difficulty: 'hard', port: port + 1, viewport: { width: 480, height: 270 } });
     try { if (!flag) { check(await page.evaluate(() => !skyChasePack.on && !skyChasePack.camera(.016)), '(7) ふつうの旧市街では動かない'); continue; }
-      await page.addScriptTag({ path: path.join(__dirname, '../tools/town-line/play.js') });
+      for (const f of ['ring.js', 'play.js']) await page.addScriptTag({ path: path.join(__dirname, '../tools/town-line/' + f) });
       const r = await page.evaluate(N => { const g = __game, s = __skyInternals, c = g.P, R = g.debug.renderer, out = []; R.render = () => {}; R.clear = () => {};
         for (let k = 1; k <= N; k++) { let q = k * 7919 + 13; Math.random = () => { q = (q * 1103515245 + 12345) & 0x7fffffff; return q / 0x7fffffff; }; if (k > 1) g.start?.(); for (const z of g.zombies) s.ue.remove(z.m.root); g.zombies.length = 0; g.GAME.over = false; g.GAME.t = 12 + k * .01; g.GAME.spawnT = 1; for (let i = 0; i < 240; i++) g.advance(1 / 60);
           const P = TOWN_LINE_PLAY({}), [x, y, z, yaw] = P.start(); g.placeAt({ x, y, z, yaw }); c.vel.set(0, 0, 0); c.state = 'normal'; c.life = 9; c.invuln = 0; let last = 9, bites = 0, most = 0, near = 0, n = 0, ux = -1, uz = 0;
