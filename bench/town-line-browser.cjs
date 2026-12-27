@@ -26,7 +26,7 @@ const { open } = require('../tools/temple/harness.cjs'), assert = require('asser
       const P = TOWN_LINE_PLAY({}), [x, y, z, yaw] = P.start(); skySwing.reset(); Object.assign(c, { state: 'normal', slideCD: 0, jumpBuf: 0, crouchPressed: false }); g.placeAt({ x, y, z, yaw }); c.vel.set(0, 0, 0); const s0 = { ...skyTownLine.stats }; let most = 0; for (let i = 0; i < 1300 && !P.done; i++) { life(); P.tick(); g.advance(1 / 60); most = Math.max(most, g.zombies.filter(e => !e.dead && !e.remove).length); }
       return { done: P.done, deck: skyTownLine.stats.deck - s0.deck, ridge: skyTownLine.stats.ridge - s0.ridge, most, cap: skyChallenge.profile().cap ?? skyChallenge.profile().max ?? null }; });
     await close(); return { ...r, errors: errors.filter(e => !/404/.test(e)) }; };
-  const base = await probe('&campRush=0&returnRush=0&loopRush=0', [false], 0), on = await probe('&line=1', [true, false], N);
+  const base = await probe('&campRush=0&returnRush=0&loopRush=0', [false], 0), on = await probe('&line=1&pack=0', [true, false], N);
   console.log(JSON.stringify({ base, on }));
   assert.strictEqual(base.boxes, 0, '既定の町に足した箱が無い'); assert.ok(!base.bars.some(b => /\*|line-/.test(b)), '既定の鉄棒は前のまま'); assert.ok(!base.fling, '既定では、お寺の動きは切'); assert.ok(base.runs[0].every(d => d === '広場'), '既定の打ち上げは西の広場へ');
   assert.ok(on.boxes > 20); assert.ok(on.runs[0].filter(d => d === '終点').length >= N - 1, '通し ' + on.runs[0]); assert.ok(on.runs[1].every(d => d === '広場'), '押さなければ広場へ ' + on.runs[1]);
