@@ -1,7 +1,7 @@
 // Dodge key poses (human-dodge.js, docs/AUTO_DODGE_MOTION_PLAN_2026-12-06.md STEP 2) in the real page:
 //   ?dodgePoses=1            → 256 + 15 layers (12/06 STEP 3: 3〜5 poses per move), the poses exist, the runner draws, no errors
 //   ?dodgePoses=1&layerCap=256 (a device that cannot take more) → stays at 256, no errors
-//   default → on (12/08 provisional, until the iPhone measurement), 271; ?dodgePoses=0 → off, 256
+//   default → on (12/08 provisional, until the iPhone measurement), 289; ?dodgePoses=0 → off, 256
 // Also writes a close-up sheet of the nine poses for the eye (browser-evidence/dodge-poses/sheet.png). Not a phone.
 const assert = require('node:assert/strict'), fs = require('node:fs');
 const { spawn } = require('node:child_process'), { chromium } = require('playwright');
@@ -15,7 +15,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18871), base = `http://127.0.0.
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     const results = {};
-    for (const [name, query] of [['on', '?dodgePoses=1'], ['capped', '?dodgePoses=1&layerCap=256'], ['default', ''], ['off', '?dodgePoses=0'], ['gapOff', '?gapTrick=0']]) {
+    for (const [name, query] of [['on', '?dodgePoses=1'], ['capped', '?dodgePoses=1&layerCap=256'], ['default', ''], ['off', '?dodgePoses=0'], ['gapOff', '?gapTrick=0&line=0'], ['gapLine', '?gapTrick=0']]) {
       const ctx = await browser.newContext({ locale: 'ja-JP', viewport: { width: 960, height: 540 } });
       // No __hold: the opening flight must finish so the runner is on screen.
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
@@ -61,14 +61,15 @@ const port = Number(process.env.SKY_TEST_PORT || 18871), base = `http://127.0.0.
       await ctx.close();
     }
     console.log(JSON.stringify(results, (k, v) => k === 'gpu' ? undefined : v));
-    assert.equal(results.on.flag, 'on'); assert.equal(results.on.morphs, 256 + 25);   // かわし 15＋跳び箱 1＋跳び移りの決め技 6＋素手の一撃 3（12/25 から既定）
+    assert.equal(results.on.flag, 'on'); assert.equal(results.on.morphs, 256 + 33);   // かわし 15＋跳び箱 1＋跳び移りの決め技 6＋素手の一撃 3（12/25 から既定）＋滑って飛ぶ通し 5＋つながる道 3（12/27 から既定）
     assert.deepEqual(results.on.poses, ['dodgeWallStep', 'dodgeStomp', 'dodgeLayout', 'dodgeReach', 'dodgeHandstand', 'dodgeKick', 'dodgeSplit', 'dodgeDive', 'dodgeLand3',
       'dodgeWallPlant', 'dodgeKickOff', 'dodgeCrouch', 'dodgePike', 'dodgeChamber', 'dodgeRise']);
     assert.equal(results.capped.flag, 'off:layers'); assert.equal(results.capped.morphs, 256);
-    assert.equal(results.default.flag, 'on'); assert.equal(results.default.morphs, 256 + 25);
+    assert.equal(results.default.flag, 'on'); assert.equal(results.default.morphs, 256 + 33);
     assert.equal(results.off.flag, 'off:off'); assert.equal(results.off.morphs, 256);
-    assert.equal(results.gapOff.flag, 'on'); assert.equal(results.gapOff.morphs, 256 + 19);   // 跳び移りの決め技 6 を除いた数（?gapTrick=0）
-    for (const k of ['on', 'capped', 'default', 'off', 'gapOff']) { assert.equal(results[k].glError, 0, k); assert.deepEqual(results[k].errors, [], k); }
-    console.log('PASS dodge poses: 281 layers when allowed (the default), 275 with ?gapTrick=0, 256 when capped or ?dodgePoses=0, no errors');
+    assert.equal(results.gapOff.flag, 'on'); assert.equal(results.gapOff.morphs, 256 + 19);   // 跳び移りの決め技 6 と、つながる道の 8 を除いた数（?gapTrick=0&line=0）
+    assert.equal(results.gapLine.morphs, 256 + 33);   // 決め技が切でも、つながる道は同じ着地の姿勢を使う（12/27：無くて、始められなかった）
+    for (const k of ['on', 'capped', 'default', 'off', 'gapOff', 'gapLine']) { assert.equal(results[k].glError, 0, k); assert.deepEqual(results[k].errors, [], k); }
+    console.log('PASS dodge poses: 289 layers when allowed (the default), 275 with ?gapTrick=0&line=0, 256 when capped or ?dodgePoses=0, no errors');
   } finally { await browser?.close(); server?.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

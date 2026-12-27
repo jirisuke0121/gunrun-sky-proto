@@ -56,10 +56,11 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   // 12/24 乗り越えの技（flow-vault.js）：跳び箱の開脚。技が有効なときだけ層を 1 つ足す（切の端末の層の数は変えない）。
   ...(LEAP_TRIAL ? ['leapStraddle'] : []),
   // 12/24 跳び移りの決め技（gap-trick.js、`?gapTrick=0` で前）。
-  ...(GAP_ON ? ['leapStride', 'leapStep', 'leapKnees', 'leapPrecision', 'leapStick', 'leapSpot'] : []),
+  // 滑って飛ぶ通し（FLING_ON）の着地も同じ姿勢を使うので、決め技が切でも用意する（12/27：無いと人のモデルの用意が失敗して、始められなかった）
+  ...(GAP_ON || FLING_ON ? ['leapStride', 'leapStep', 'leapKnees', 'leapPrecision', 'leapStick', 'leapSpot'] : []),
   // 12/25 素手の一撃（strike.js、試作）：構え・回し蹴りの伸び・振り抜き。
   ...(STRIKE_ON ? ['strikeWind', 'strikeRound', 'strikePass'] : []),
-  // 12/27 滑って飛ぶ通し（fling-show.js）：滑り 3 種と、棒へ手を伸ばす形。寺だけ。
+  // 12/27 滑って飛ぶ通し（fling-show.js）：滑り 3 種と、棒へ手を伸ばす形。寺と、旧市街のつながる道。
   ...(FLING_ON ? ['slideLow', 'slideCarve', 'slideSurf', 'flingSwan', 'flingReach'] : []),
   // 12/27 つながる道の決まった技（line-moves.js、旧市街だけ）：側転の大の字・柱に掴まる旗。
   ...(LINE_ON ? ['lineStar', 'lineStrideL', 'linePole'] : []),

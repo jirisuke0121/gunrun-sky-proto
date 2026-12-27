@@ -60,7 +60,7 @@ const root = path.resolve(__dirname, '..'), PORT = Number(process.env.PORT || 88
           c.hookPick = added; c.skyHookSource = 'canvas'; c.hookPressed = true; frame(1);
           out.barTap = { active: !!window.skySwing.active, state: c.state }; frame(2); dropAnchor();
           // 手を離して普通に降りる経路（ジャンプ）が壊れていない。
-          out.barJump = grab(); frame(8); key('Space', 'keydown'); frame(2); key('Space', 'keyup'); frame(2);
+          out.barJump = grab(); frame(8); key('Space', 'keydown'); frame(2); key('Space', 'keyup'); frame(2); out.barJumpWait = 0; while (out.barJumpWait < 300 && window.skySwing.active) { frame(1); out.barJumpWait++; }   // 大車輪の棒（12/27、②）は、押しを覚えて 1 回転してから放す
           out.barJumpState = { active: !!window.skySwing.active, state: c.state };
           // 救済（3キー）も、つかまったまま使える。
           // 救済先のある棒を探す（棒ごとに周りの高台が違う）。見つからなければ従来どおりスキップ。

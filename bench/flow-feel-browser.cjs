@@ -51,7 +51,7 @@ try{
   if(mode==='off'){assert.equal(summary.off.jumped,0,'without the trial nothing jumps by itself');}
   if(mode==='on'){
    // ---- B ---- on the first link the trial clears
-   console.log(JSON.stringify(summary));const L=links.filter((_,i)=>rows[i].landed).sort((a,b)=>b.d-a.d)[0];assert.ok(L,'at least one gap is cleared automatically');
+   console.log(JSON.stringify(summary));const L=links.filter((_,i)=>rows[i].landed&&rows[i].jumped).sort((a,b)=>b.d-a.d)[0];assert.ok(L,'at least one gap is cleared automatically');
    const state=await p.evaluate(L=>{const g=__game,s=__skyInternals;place([L.from[0]-L.ux*3,L.from[1]+.001,L.from[2]-L.uz*3],Math.atan2(-L.ux,-L.uz));
      tick(8);g.stats.slides=(g.stats.slides||0)+1;                      // stand-in for the move that precedes the gap on a real line
      const shots=[];for(let i=0;i<150;i++){tick(1);if(skyFlow.state.chain>=2&&!shots.length){shots.push({...skyFlow.state,tag:getComputedStyle(document.getElementById('flowTag')).opacity,text:document.getElementById('flowTag').textContent});break}}

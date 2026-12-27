@@ -65,7 +65,8 @@ const { revealHomeControl } = require('./home-controls.cjs');
       g.keys.KeyW = true; g.keys.ShiftLeft = true;
       for (let i = 0; i < 120 * 6; i++) g.advance(dt);
       out.run = { launches: launches() - nRun, ticket: skyTowerTunnel.hasTicket() };        // 屋上から走って降りる
-      out.low = slideFrom(28, 11.55);                                                          // 斜面の中ほど（x28、約1.8秒の滑走）から滑る（助走が足りない）
+      out.half = slideFrom(28, 11.55);                                                         // 斜面の中ほど（x28）から滑る：12/27 から、つながる道の入口として打ち上がる（入る速さ 10 m/s から）
+      out.low = slideFrom(20, 9.6);                                                            // 斜面の下の方（x20）から滑る（助走が足りない）
       out.edge = slideFrom(14.6, 8.2);                                                         // 屋上の縁から滑る
       reset(); const nIn = launches(); g.placeAt({ x: 10.5, y: 6.8, z: -8.75, yaw: Math.PI / 2 }); settle();   // 坑の途中に落ちてから滑る
       g.keys.KeyW = true; c.crouchPressed = true;
@@ -99,6 +100,7 @@ const { revealHomeControl } = require('./home-controls.cjs');
     assert.equal(S.over, false); assert.equal(S.life, 5, '着地で命が減らない');
     assert.equal(result.slideMid.launches, 1, '斜面の上から4割あたりから滑っても届く'); assert.ok(result.slideMid.tickets >= 1);
     assert.equal(result.run.launches, 0, '走って降りても発動しない'); assert.equal(result.run.ticket, false);
+    assert.equal(result.half.launches, 1, '斜面の中ほどからでも打ち上がる（12/27）');
     assert.equal(result.low.launches, 0, '助走が足りない滑りでは発動しない'); assert.equal(result.low.tickets, 0);
     assert.equal(result.edge.launches, 0, '屋上の縁から滑るだけでは発動しない'); assert.equal(result.edge.tickets, 0);
     assert.equal(result.dropIn.launches, 0, '坑の途中へ落ちてから滑っても発動しない');
