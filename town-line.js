@@ -47,8 +47,8 @@
   root.buildOldTownSwingCourse = function () {
     const out = swing?.apply(this, arguments), c = root.skyOldTownSwingCourse; if (!c) return out;
     const old = s => [s.from, s.to].some(p => p[1] === 18.4 && p[0] < -41 && p[0] > -46);
-    root.skyOldTownSwingCourse = { ...c, supports: [...c.supports.filter(s => !old(s)), { from: [-45.6, 14.4, -6.1], to: [-45.1, 17.6, -3.9] }, { from: [-42.95, 14.4, -6.1], to: [-42.1, 17.6, -3.9] }],
-      bars: [...c.bars.map(b => b.id === 'oldtown-high-bar-1' ? { ...b, giant: GIANT } : b), { ...c.bars[0], next: undefined, exitHint: undefined, id: 'line-crane', at: CRANE.at, direction: CRANE.dir, width: CRANE.w, route: 'line', fly: 'cork' }] };
+    root.skyOldTownSwingCourse = { ...c, supports: [...c.supports.filter(s => !old(s)), { from: [-45.6, 14.4, -6.1], to: [-45.1, 17.6, -3.9] }, { from: [-42.95, 14.4, -6.1], to: [-42.95, 18.3, -6.1] }, { from: [-42.95, 18.05, -6.1], to: [-42.1, 17.7, -3.9] }],
+      bars: [...c.bars.map(b => b.id === 'oldtown-high-bar-1' ? { ...b, giant: GIANT } : b), { ...c.bars[0], next: undefined, exitHint: undefined, id: 'line-crane', at: CRANE.at, direction: CRANE.dir, width: CRANE.w, route: 'line', fly: 'cork', late: .78 }] };
     return out;
   };
 
@@ -100,20 +100,22 @@
   let prevT = 0;
   // 毎歩（tower-tunnel.js の step の口から）。筒の中の押し・飛んでいる間の横の速さ（決めた線のまま。操作で縮めない）・追手
   launch.step = dt => { const I = game(), g = root.__game; if (!I || !g) return; const { c } = I, t = g.GAME?.t ?? 0;
-    if (t < prevT || I.modeRef() !== 'play') { launch.want = false; launch.ready = false; launch.dive = null; launch.ride = false; launch.guard = 0; launch.flight = null; launch.sent = { deck: 0, ridge: 0 }; launch.bar = 0; if (t < prevT) { launch.count = 0; launch.last = -1e9; } } prevT = t; if (I.modeRef() !== 'play') return;
+    if (t < prevT || I.modeRef() !== 'play') { launch.want = false; launch.ready = false; launch.dive = null; launch.ride = false; launch.guard = 0; launch.flight = null; launch.sent = { deck: 0, ridge: 0 }; launch.bar = 0; if (t < prevT) { launch.count = 0; launch.last = -1e9; } } prevT = t; if (I.modeRef() !== 'play') { root.skyLineMoves?.step(dt); return; }
     // 飛び込んで滑っている間（ride）：ジャンプで滑りを切らない（連打の人が坂の途中で跳び出して落ちた）。その押しは「大飛び」として覚える
     if (launch.guard > 0) launch.guard -= dt; else if (launch.ride && c.state !== 'slide') launch.ride = false;
     if (launch.dive) diving(c, dt); else if (c.jumpBuf > 0 && launch.canDive()) plunge(c);
     const zone = launch.zone() || launch.ride; if (!zone) launch.want = false; else if (c.jumpBuf > 0) { launch.want = true; c.jumpBuf = 0; }
-    const ready = launch.ready = zone && !launch.want && launch.charge() >= 1 || launch.canDive(), button = root.document.getElementById('tJump'); if (button && button.classList.contains('line-ready') !== ready) button.classList.toggle('line-ready', ready);   // 足元の輪は gap-show.js（PC でも見える）
+    const ready = launch.ready = zone && !launch.want && launch.charge() >= 1 || launch.canDive() || !!root.skyLineMoves?.ready, button = root.document.getElementById('tJump'); if (button && button.classList.contains('line-ready') !== ready) button.classList.toggle('line-ready', ready);   // 足元の輪は gap-show.js（PC でも見える）
     const F = launch.flight; if (F) { F.t += dt; if (c.onGround || c.state !== 'normal' || F.t > F.T + .3) launch.flight = null; else { c.vel.x = F.x; c.vel.z = F.z; if (F.t > .35 && !F.sent) { F.sent = true; send('deck', [PURSUE.deck]); } } }
     // 棟の 1 体：ノーマルまでは、棟に着いた瞬間に後ろへ（先に落とすと、宙返りの途中で噛まれて避けようがなかった）。ハードから（と、そのランの 2 回めの大飛びから）は、棒をつかんだ時に行く手の棟の東へ＝かわすか跳び越える
     const a = root.skySwing?.active; if (a?.bar.id === 'oldtown-high-bar-1') { if (ahead() && !a.lineSent) { a.lineSent = true; send('ridge', [PURSUE.ridgeAhead]); } launch.bar = t; }
-    if (launch.bar && c.onGround) { if (t - launch.bar < 2 && c.pos.y > 14.5 && c.pos.z > 2) { if (!ahead()) send('ridge', [PURSUE.ridgeBack]); } launch.bar = 0; } };
+    if (launch.bar && c.onGround) { if (t - launch.bar < 2 && c.pos.y > 14.5 && c.pos.z > 2) { if (!ahead()) send('ridge', [PURSUE.ridgeBack]); } launch.bar = 0; }
+    return !!root.skyLineMoves?.step(dt); };
   addEventListener('load', () => { const s = root.document.createElement('style'); s.textContent = '#tJump.line-ready{border-color:#7ef0ff!important;box-shadow:0 0 0 3px #7ef0ff88,0 0 22px #7ef0ffcc!important}'; root.document.head.appendChild(s);
     // 塔の床と斜面の矢印：塔の上からは斜面が縁の下に隠れて見えない（12/27 に撮って分かった）。塔の筒の中の帯と同じ色・同じ材料（当たりなし・1 つにまとめて描く）
     const G = game()?.Geom, ue = game()?.ue; if (!G || !ue) return; const paint = new G.Basic({ color: 0xffa21f }), marks = new G.Group(); marks.name = 'Line mouth marks'; const slope = Math.atan(MOUTH.grade);
     const bar = (parent, w, d, x, z, ry) => { const m = new G.Mesh(new G.Box(w, .03, d), paint); m.position.set(x, 0, z); m.rotation.y = ry; m.userData.skyStaticBatch = true; parent.add(m); };
     for (const x of MOUTH.arrows) { const a = new G.Group(), on = x < MOUTH.x, k = on ? .62 : 1; a.position.set(x, MOUTH.y + .035 - (on ? MOUTH.grade * (MOUTH.x - x) - .03 : 0), MOUTH.z); if (on) a.rotation.z = slope; for (const q of [-1, 1]) bar(a, .22, 1.15 * k, .33 * k, q * .36 * k, q * .8); marks.add(a); }
-    const lip = new G.Group(); lip.position.set(MOUTH.x + .12, MOUTH.y + .035, MOUTH.z); bar(lip, .16, 1.4, 0, 0, 0); marks.add(lip); ue.add(marks); });
+    const lip = new G.Group(); lip.position.set(MOUTH.x + .12, MOUTH.y + .035, MOUTH.z); bar(lip, .16, 1.4, 0, 0, 0); marks.add(lip); const L = root.skyLineMoves?.POLE; if (L) for (const [y, h] of [[16.35, .75]]) { const m = new G.Mesh(new G.Box(.27, h, .27), paint); m.position.set(L.x, y, L.z); m.userData.skyStaticBatch = true; marks.add(m); }   // 掴んで回る柱の握り（鉄棒の握りと同じ橙）
+    ue.add(marks); });
 })(typeof window !== 'undefined' ? window : globalThis);
