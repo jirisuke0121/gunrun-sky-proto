@@ -728,7 +728,7 @@
     }
     // 鳥居の棒（貫のすぐ下）と、柱の当たり。u＝棒に沿う向き。
     const toriiBar = (id, part, Y) => { const uE = -Y.dN, uN = Y.dE; bars.push({ id, e: Y.e, n: Y.n, h: Y.h, dE: Y.dE, dN: Y.dN, width: Y.w, ...Y.bar });
-      for (const [k, d, i] of [['w', 1, 0], ['e', -1, 1]]) { const e = Y.e + d * uE * Y.half, n = Y.n + d * uN * Y.half; box(id.split('-')[0] + '-post-' + k, e - 0.2, e + 0.2, n - 0.2, n + 0.2, Y.foot[i], Y.h + 1.85, 'wood', 'mono', { part: part + 'の柱' }); } };
+      for (const [k, d, i] of [['w', 1, 0], ['e', -1, 1]]) { const e = Y.e + d * uE * Y.half, n = Y.n + d * uN * Y.half; box(id.split('-')[0] + '-post-' + k, e - 0.2, e + 0.2, n - 0.2, n + 0.2, Y.foot[i], Y.h + 1.85, 'wood', 'mono', { part: part + 'の柱', camThrough: true }); } };
     // ① 山の鳥居：裏山の一段目に立つ鳥居の貫。東僧房（北）の屋根 → 裏山の三段目・奥の院。直線 7 m に、歩くと 38 m の回り道だった。
     if (GIM && !TV.has('noyama')) toriiBar('yama-torii', '山の鳥居', YAMA);
     if (FLING && !TV.has('notaki')) toriiBar('taki-torii', '滝見の鳥居', TAKITORII);
@@ -796,7 +796,7 @@
     for (const s of MAP.solids) {
       const [x0, , z0] = at(s.e0, s.n0, 0), [x1, , z1] = at(s.e1, s.n1, 0);
       const b = ne(x0, s.h0, z0, x1, s.h1, z1, s.type);
-      b.temple = s.id; b.templeKind = s.kind; b.canyonTier = s.kind; if (s.slide) b.slideSlope = s.slide; if (s.wallrun) b.templeWallrun = s.wallrun; // canyonTier は白箱の色分け（finish）に使う名前
+      b.temple = s.id; b.templeKind = s.kind; b.canyonTier = s.kind; if (s.slide) b.slideSlope = s.slide; if (s.camThrough) b.camThrough = true; if (s.wallrun) b.templeWallrun = s.wallrun; // canyonTier は白箱の色分け（finish）に使う名前
       s.block = b; if (s.hidden) b.templeHidden = true;
     }
     if (root.skyStairWalk) {

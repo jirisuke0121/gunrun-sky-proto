@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261227-south6';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261227-south6';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261227-south7';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261227-south7';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261227-long3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261227-south6';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261227-south7';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -1111,7 +1111,11 @@ function update(dt, preparingShot = false) {
   const freeAt = keepHold ? (x, y, z, r, h) => {
     for (const b of sky.near(x - r, z - r, x + r, z + r)) if (b.type !== 'rail' && x - r < b.maxX && x + r > b.minX && y < b.maxY && y + h > b.minY && z - r < b.maxZ && z + r > b.minZ) return false;
     return true;
-  } : sky.oe;
+  } : (x, y, z, r, h) => {   // 12/27 鉄棒の柱（camThrough。寺の鳥居・幡竿）は数えない：棒の端で振って飛ぶと、横の柱に詰まって 0.2 秒だけ一人称になった
+    if (sky.oe(x, y, z, r, h)) return true;
+    for (const b of sky.near(x - r, z - r, x + r, z + r)) if (!b.off && !b.camThrough && x - r < b.maxX && x + r > b.minX && y < b.maxY && y + h > b.minY && z - r < b.maxZ && z + r > b.minZ) return false;
+    return true;
+  };
   const clearance = () => {
     for (let step = 1; step <= 24; step++) {
       probe.copy(pivot).addScaledVector(delta, step / 24);
