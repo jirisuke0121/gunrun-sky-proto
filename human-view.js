@@ -1076,7 +1076,7 @@ function update(dt, preparingShot = false) {
   // Match Unity's over-shoulder distance while keeping the player in frame.
   pivot.set(c.pos.x, c.camY === undefined ? c.pos.y + c.eye : c.camY, c.pos.z);
   if (c.state === 'swing') pivot.y=c.pos.y+c.eye;
-  const leaping = !!window.skyFlowVault?.active, glow = window.skyFlowVault?.camera?.(dt), fling = window.skyFixedCamera?.active ? null : window.skyFlingShow?.camera(dt);   // 乗り越えの技：カメラは回る体ではなく、当たりの体の高さに付いていく
+  const leaping = !!window.skyFlowVault?.active, glow = window.skyFlowVault?.camera?.(dt), fling = window.skyFixedCamera?.active ? null : window.skyFlingShow?.camera(dt), pack = window.skyFixedCamera?.active ? null : window.skyChasePack?.camera?.(dt);   // 乗り越えの技：カメラは回る体ではなく、当たりの体の高さに付いていく
   if (c.state === 'ledge' && holder && !leaping) pivot.y = holder.position.y + Math.min(c.eye, 1.5);
   // 12/10 夜 寺の塔の登り（view: 'keep' の取っ手だけ。ledge-hang.js の pivotCap）：注目点を上の層の床の裏より下に（越える弧で天井に入り、一人称になった）
   { const cap = window.skyLedgeHang?.pivotCap?.(); if (cap != null && pivot.y > cap) pivot.y = cap; }
@@ -1100,6 +1100,7 @@ function update(dt, preparingShot = false) {
   wanted.copy(pivot).addScaledVector(forward, -(chase.distance + (show?.distance || (glow?.distance || 0) + (fling?.distance || 0)))).addScaledVector(right, chase.shoulder + (show ? show.side || 0 : glow?.side || 0));
   if (rush) wanted.add(rush);
   wanted.y += chase.height;
+  if (pack && !show) { wanted.addScaledVector(forward, -Math.max(-2.6, pack.total - chase.distance - (fling?.distance || 0)) * pack.k); wanted.y += pack.height; }   // 群れに追われている間は、引いて上げて、人のすぐ後ろの追手を画面に入れる（chase-pack.js）
   // The maps expose the same solid-field query used by player movement.
   delta.copy(wanted).sub(pivot);
   let safe = 1;
@@ -1212,6 +1213,7 @@ function update(dt, preparingShot = false) {
     showAim += (need - showAim) * (1 - Math.exp(-(need > showAim ? 22 : 6) * Math.min(.05, Math.max(0, dt))));
     if (showAim > .002) camera.rotateX(-showAim); else showAim = 0;
   }
+  if (pack && !show) { camera.rotateX(-pack.tilt * safe); window.skyChasePack.lens(camera); }
   if (rush?.roll) camera.rotateZ(rush.roll * Math.max(0, Math.min(1, (safe - .3) / .4)));   // 壁で寄っているときは傾けない
   camera.updateMatrixWorld();
   const follow = window.skyFollowCamera?.active;
