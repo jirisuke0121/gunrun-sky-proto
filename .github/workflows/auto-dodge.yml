@@ -25,6 +25,7 @@ jobs:
             npx playwright install --with-deps chromium
           fi
       - run: node bench/auto-dodge.test.cjs
+      - run: node bench/pose-refs.test.cjs
       - run: node bench/red-why.test.cjs
       - run: node bench/auto-dodge-browser.cjs
       - run: node bench/auto-dodge-controls-browser.cjs
