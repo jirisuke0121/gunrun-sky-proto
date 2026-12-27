@@ -6,6 +6,16 @@
 // shove -> stagger pose (human-actions.js `bitePose`), the biter clamps onto the player, and the
 // whole thing has sound (CC0 recordings, with a synthesized fallback). Also draws the invulnerability cue (blinking body + ground
 // ring, or a screen-edge glow when the body is hidden).
+// 12/28（docs/BUMP_STUN_2026-12-28.md、`?bumpStun=0` で前）：走って当たると、よろけた追手のよろけが 0.3 秒に戻る（本編の体のぶつかり）。
+// 壁に挟んで押し続けると毎コマ戻り、追手が固まったまま噛んでこなかった。押しても動いていない追手には、もう延ばさない。押されて動く追手は前と同じ。
+{
+  const PIN = Object.freeze({ time: .5, move: .4, gap: .35 });   // 0.5 秒当たり続けて 0.4 m も動かなければ挟まれている。当たりが 0.35 秒切れたら数え直す
+  const off = new URLSearchParams(window.location?.search || '').get('bumpStun') === '0', seen = new WeakMap();
+  // 真を返すと、よろけを延ばす。t はランの時計（秒）
+  window.skyBumpStun = (e, t) => { if (off) return true; let a = seen.get(e);
+    if (!a || t < a.last || t - a.last > PIN.gap || Math.hypot(e.pos.x - a.x, e.pos.z - a.z) > PIN.move) seen.set(e, a = { x: e.pos.x, z: e.pos.z, from: t, last: t });
+    a.last = t; return t - a.from < PIN.time; };
+}
 (() => {
   window.addEventListener('load', () => {
     const game = window.__skyInternals;
