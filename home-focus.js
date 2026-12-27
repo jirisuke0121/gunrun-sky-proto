@@ -21,6 +21,35 @@
   // 12/20：寺のホームは 12/13 から通らない（寺のページを直接開いたときだけ）ので、専用の絵（160 KB、pool/assets/lobby/）をやめ、マップ一覧の寺の止め絵を使う。
   scene.style.backgroundImage = temple ? `url('./assets/lobby/post/temple.webp?v=20261227-long')` : canyon ? `url('./assets/lobby/canyon.svg')` : `url('./assets/lobby/old-town-chase.webp?v=20261224')`;
 
+  // 2026-12-27 (docs/HOME_PLACES_2026-12-27.md): the level decides the place (港町 → 密林 → 雲の城 → 星空, town-climb.js / star-world.js), so the
+  // picture and the small name over the title follow the selected level. All four pictures are the same shot, so only the place changes.
+  // The castle stays underneath (it is the first paint); the others are fetched when the page has settled, open levels only.
+  const placeOf = !temple && !canyon ? window.skyHomePlace : null, placeUrls = window.skyBoot?.places || {};
+  const PLACE_NAMES = { sea: '港町', ruins: '密林', castle: '雲の城', stars: '星空' };
+  const placeName = make('p', { className: 'home-place', hidden: !placeOf?.climb });
+  let place = 'castle', firstPlace = true;
+  function showPlace(id) {
+    if (!placeOf || !placeUrls[id]) return;
+    if (placeName.textContent !== PLACE_NAMES[id] && placeName.dataset.place !== id) { placeName.textContent = PLACE_NAMES[id]; placeName.dataset.place = id; }
+    if (id === place) return;
+    place = id; hero.dataset.place = id;
+    const quick = firstPlace || matchMedia('(prefers-reduced-motion: reduce)').matches; firstPlace = false;
+    const picture = new Image(); picture.src = placeUrls[id];
+    const put = () => {
+      if (place !== id) return;   // another level was picked while this one was loading
+      const old = [...scene.children], layer = make('i'); layer.style.backgroundImage = `url('${placeUrls[id]}')`;
+      const done = () => { for (const el of old) el.remove(); };
+      if (quick) { scene.append(layer); done(); return; }
+      layer.className = 'home-scene-in'; layer.addEventListener('animationend', () => { layer.className = ''; done(); }, { once: true });
+      scene.append(layer);
+    };
+    if (picture.decode) picture.decode().then(put, () => {}); else picture.onload = put;
+  }
+  function fetchPlaces() {
+    if (!placeOf?.climb || navigator.connection?.saveData) return;
+    for (const p of levels) if (!window.skyUnlock?.isOpen || window.skyUnlock.isOpen(p.id)) { const url = placeUrls[placeOf(p.id)]; if (url) new Image().src = url; }
+  }
+
   // Top right: Ranking and Settings only.
   const top = make('header', { className: 'home-top' });
   const actions = make('div', { className: 'home-heading-actions' });
@@ -89,7 +118,7 @@
   // 2026-12-25: コツ (onboarding.js) holds the button to the 入門 course, which is another page as well.
   window.skyPrefetchCourse = () => { const url = pageUrl('canyon.html'); url.searchParams.set('learn', '1'); prefetchPage(url); };
   const MAPS = [
-    { id: 'old-town', page: 'index.html', name: '旧市街', line: '雲海の上の城塞の町。屋根と路地を跳び移る。' },
+    { id: 'old-town', page: 'index.html', name: '旧市街', line: window.skyHomePlace?.climb ? '屋根と路地を跳び移る町。難易度で場所が変わる。' : '雲海の上の城塞の町。屋根と路地を跳び移る。' },
     { id: 'temple', page: 'temple.html', name: '暁鐘の寺', line: '回廊と五重塔の寺。鐘を撞いて追手を落とす。', trial: true },
   ];
   const here = MAPS.find(m => m.id === hero.dataset.map);
@@ -188,7 +217,7 @@
     // others (no 試作 label; it scores like Hard, ×1.2, on the shared board).
     const button = make('button', { type: 'button' }, `<span>${p.name}</span>`);
     button.dataset.difficulty = p.id;
-    if (dawn && !p.trial) button.dataset.night = p.id;
+    if (dawn) button.dataset.night = p.id;
     button.addEventListener('click', () => {
       if (selector.disabled || window.__game.mode !== 'menu') return;
       selector.value = p.id; selector.dispatchEvent(new Event('change', { bubbles: true }));
@@ -271,6 +300,7 @@
       });
     }
   }
+  heading.prepend(placeName);
   main.append(heading, copy, startButton, $('startReadyStatus'));
   for (const button of [...plate.querySelectorAll(':scope > [data-retry-start]')]) main.append(button);
   main.append(difficulty);
@@ -386,14 +416,17 @@
       button.disabled = selector.disabled;
     }
     for (const line of details.children) line.hidden = line.dataset.difficulty !== selector.value;
+    if (placeOf) showPlace(placeOf(selector.value));
   }
   document.addEventListener('sky-difficulty-change', updateDifficulty);
   selector.addEventListener('change', updateDifficulty);
   updateDifficulty();
+  if (placeOf?.climb) { const later = () => setTimeout(fetchPlaces, 1500); if (document.readyState === 'complete') later(); else addEventListener('load', later, { once: true }); }
   const fit = () => {
     hero.dataset.compact = String($('app').clientHeight < 500);
     hero.dataset.tiny = String($('app').clientHeight < 350);
     hero.dataset.narrow = String($('app').clientWidth < 620);
+    hero.style.setProperty('--hero-w', $('app').clientWidth + 'px');   // held upright the frame is wider than the window (scaled), so vw is wrong
   };
   new ResizeObserver(fit).observe($('app')); fit();
   document.body.dataset.skyHomeFocus = 'true';

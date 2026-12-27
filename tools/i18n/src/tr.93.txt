@@ -1,0 +1,5 @@
+1360 Başla
+1361 Yetenek seç
+1362 Otomatik nişan
+1363 En yakın kovalayana kendiliğinden nişan alır. Kapatırsan ekranın ortasına nişan alırsın.
+1364 Çatılar ve ara sokaklar kasabası. Yer, zorluğa göre değişir.

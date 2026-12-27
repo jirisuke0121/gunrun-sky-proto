@@ -1,0 +1,5 @@
+1360 Bắt đầu
+1361 Chọn kỹ năng
+1362 Tự động ngắm
+1363 Tự ngắm vào kẻ đuổi ở gần. Tắt đi để ngắm vào giữa màn hình.
+1364 Thị trấn của mái nhà và ngõ hẹp. Địa điểm thay đổi theo độ khó.

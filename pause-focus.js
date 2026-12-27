@@ -87,12 +87,23 @@
   const place = (pane, list) => {
     list.filter(Boolean).forEach((el, i) => { if (pane.children[i] !== el) pane.insertBefore(el, pane.children[i] || null); });
   };
+  // 12/27: the auto-aim label was one long line in brackets; a name and a note, like the options next to it.
+  let aim = null;
+  const aimOption = () => {
+    const label = $('t_aimAuto')?.closest('label.tg'); if (!label || aim) return aim;
+    aim = make('div', { id: 'aimAutoOption', className: 'first-person-option' });
+    const words = [...label.childNodes].filter(node => node.nodeType === 3 && node.nodeValue.trim() || node.nodeType === 1 && !node.contains($('t_aimAuto')));
+    for (const node of words) node.remove();
+    label.append(make('span', { textContent: 'オートエイム' }));
+    aim.append(label, make('p', { className: 'note', textContent: '近くの追手へ自動で狙いを合わせます。切ると、画面の中央を狙います。' }));
+    return aim;
+  };
   const adopt = () => {
     place(panes.controls, [
       chooser?.box,
       $('s_sensitivity')?.closest('.sl'),
       $('t_invertY')?.closest('label.tg'),
-      $('t_aimAuto')?.closest('label.tg'),
+      aimOption(),
       $('t_autoFire')?.closest('label.tg'),
       $('autoLeapOption'), // 自動で跳び移る：入／切（gap-show.js）
       $('manualFireOption'), // 手動射撃（manual-fire-option.js）。視点を自分で回す操作のときだけ見える

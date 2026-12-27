@@ -1,0 +1,5 @@
+1360 Empezar
+1361 Elegir habilidad
+1362 Apuntado automático
+1363 Apunta solo al perseguidor más cercano. Desactívalo para apuntar al centro de la pantalla.
+1364 Un pueblo de tejados y callejones. El lugar cambia con la dificultad.

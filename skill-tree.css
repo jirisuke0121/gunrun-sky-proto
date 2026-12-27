@@ -145,7 +145,7 @@ html.touch #skillTaskHud li,html.touch #skillTaskHud .sk-note{font-size:11.5px}
 #skillTaskHud.sk-pop{animation:sk-note-pop .55s cubic-bezier(.2,.9,.3,1.4)}
 @keyframes sk-note-pop{0%{transform:translateX(-14px) scale(.9);opacity:0}60%{transform:translateX(2px) scale(1.06);opacity:1;box-shadow:0 0 18px #ffb87288}100%{transform:none}}
 /* リザルト：数え上げ・課題を 1 つずつ・次のスキルまで */
-#unityResultSkill .sk-gain>b{display:inline-block;min-width:2.2em}
+#unityResultSkill .sk-gain>b{display:inline-block;min-width:1.7em}
 #unityResultSkill .sk-gain>b.sk-bump{animation:sk-bump .4s ease-out}
 #unityResultSkill .sk-tasks li{opacity:.28;transition:opacity .25s}
 #unityResultSkill .sk-tasks li.sk-shown{opacity:1}

@@ -53,7 +53,7 @@ html.touch #ovPause .pauseKeysTouch{display:block}
 #ovPause .pauseKeyList h4{margin:0 0 6px;font-size:13px;color:#e9eef2}
 #ovPause .pauseKeyList ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px}
 #ovPause .pauseKeyList li{display:flex;align-items:center;gap:8px;font-size:12px;color:#c4d0d9;min-height:22px}
-#ovPause .pauseKeyList .pk-keys{flex:0 0 auto;min-width:108px;display:inline-flex;align-items:center;gap:2px;color:#7f909c}
+#ovPause .pauseKeyList .pk-keys{flex:0 0 auto;min-width:86px;display:inline-flex;align-items:center;gap:2px;color:#7f909c}
 #ovPause .pauseKeyList kbd{display:inline-block;padding:0 6px;border:1px solid #657380;border-bottom-width:2px;border-radius:4px;background:#0d151d;color:#f4f0e8;font:700 11px/1.5 var(--font)}
 #ovPause .pauseKeyList .pk-auto{margin:6px 0 0;font-size:11px;color:#9fb0bd}
 html.touch #ovPause .pauseKeyList{display:none}
@@ -98,13 +98,15 @@ html.touch #ovPause .pauseKeyList{display:none}
 
 /* 一人称視点のおまけ（first-person-option.js）：操作タブの末尾に小さく。タブへ並べられるまでは隠す */
 #app>.first-person-option,.first-person-option[hidden],#app>.scenery-option{display:none}
-#ovPause .first-person-option{margin-top:10px;padding-top:8px;border-top:1px solid #ffffff22}
+#app #ovPause .first-person-option label.tg{min-height:0}
+#ovPause #firstPersonOption,#ovPause .scenery-option{grid-column:1/-1;margin-top:6px;padding-top:10px;border-top:1px solid #ffffff22}
+/* 12/27 before a run the breakdown is all zeros */
+#ovPause[data-before=true] #unityScorePause{display:none}
 #ovPause .first-person-option .note{margin:2px 0 0 30px;font-size:11px;line-height:1.4;color:#9fb0bd}
 
 /* 旧市街の景色のおまけ（scenery-option.js）：一人称視点の 1 つ上 */
-#ovPause .scenery-option{margin-top:10px;padding-top:8px;border-top:1px solid #ffffff22}
 #ovPause .scenery-title{font-size:12px;line-height:1.4}
-#ovPause .scenery-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 4px}
+#ovPause .scenery-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0 4px}
 #ovPause .plate .scenery-row button{min-height:40px;min-width:0;padding:4px 6px;font-size:12px;line-height:1.2;overflow-wrap:anywhere;background:#15212d;color:#c4d0d9;border:1px solid #3a4756;border-radius:8px}
 #ovPause .plate .scenery-row button[aria-checked=true]{background:#e8eef2;color:#15212d;border-color:#e8eef2;font-weight:700}
 #ovPause .scenery-option .note{margin:2px 0 0;font-size:11px;line-height:1.4;color:#9fb0bd}
