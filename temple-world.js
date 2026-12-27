@@ -120,9 +120,9 @@
   const SOBO = { e: -2.4, n: 55.6, h: 5.98, len: 3.9, grade: 0.4, w: 2.0, up: 5.2, dE: -0.86, dN: -0.5103, look: 'low', to: 'land' };
   const KOSHI = { e0: 33.2, e1: 34.4, n0: 51.5, n1: 53.5, h: 9.6 };
   // 12/27 その 2（本人「3番4番やって欲しい」。?tv=nosouth で前）：池の門の先を、池 → 弁天堂 → 南の回廊 → 中門 → 山門の楼（開始の場所）までつなぐ。
-  //   池の鳥居は、弁天堂のフックの引かれる道（E -5 で N 15.7 のあたり）を柱でふさがない所に置く（N 14・柱 16 だと、西の院からのフックが弁天堂を飛び越えた）。
+  //   池の鳥居は、弁天堂のフックの引かれる道を柱でふさがない所に置く（12/27 その 4：塀をやめた今のお寺では N 12.0。12.4〜12.9 だと、西から引いた綱が短く終わった。bench/hook-show-browser.cjs）。
   const SOUTH = LONG && !TV.has('nosouth');
-  const IKETORII = { e: -4.9, n: 12.9, h: 5.8, w: 2.8, half: 1.8, dE: 1, dN: 0, foot: [-1.8, -1.8], bar: { fly: 'layout' } };
+  const IKETORII = { e: -4.9, n: 12.0, h: 5.8, w: 2.8, half: 1.8, dE: 1, dN: 0, foot: [-1.8, -1.8], bar: { fly: 'layout' } };
   const TSURI = { e: 7.6, n: 13.3, h: 4.56, len: 3.6, grade: 0.4, w: 2.0, up: 9, dE: 0.9, dN: 0.4359, look: 'surf', to: 'land' };
   const CHUMON = { e: 36, n: 17.0, h: 6.46, len: 2.7, grade: 0.42, w: 2.4, up: 8, dE: 0, dN: -1, look: 'low' };
   const SANDO = { e: 36, n: 10.7, h: 8.8, w: 3.4, half: 2.3, dE: 0, dN: -1, foot: [0, 0], bar: { giant: { top: 4.2, out: 3.6, up: 10 } } };
