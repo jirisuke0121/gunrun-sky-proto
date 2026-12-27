@@ -309,6 +309,9 @@
   const best = $('bestLine');
   const rankWrap = make('div', { className: 'home-rank-wrap' }); rankButton.before(rankWrap); rankWrap.append(rankButton, best);
 
+  // 12/27: a new best was saved but this line kept the old one until the page was loaded again; read it whenever the home comes back.
+  new MutationObserver(() => { if (!$('ovStart').hidden) window.__skyInternals?.refreshChallengeBest?.(); }).observe($('ovStart'), { attributes: true, attributeFilter: ['hidden'] });
+
   // Bottom right: key guide (PC), credits, privacy, language, and the developer tab (?dev=1).
   const foot = make('footer', { className: 'home-foot' });
   // Keep the unfinished guided course in the collapsed development tab on the home screen.

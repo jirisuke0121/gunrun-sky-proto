@@ -69,5 +69,12 @@ const assert = require('node:assert/strict'); const { chromium } = require('play
     assert.ok(r.steps && r.buttons, `tips inside the frame ${w}x${h} ${lang} ${JSON.stringify(r)}`); assert.ok(Math.abs(r.ratio - 380 / 180) < .03, `not squashed ${w}x${h} ${r.ratio}`);
     await ctx.close();
   }
+  // 6. 1 回遊んでホームへ戻ると、開き直さなくても新しいベスト得点が出る（前は開き直すまで古いまま）
+  ({ ctx, page } = await open({ seed: { ...known, ...skills(), 'gunrun-challenge-difficulty-v1': 'normal' } })); await ready(page, 'index.html?paraglider=0&clearScene=0');
+  await page.evaluate(() => document.getElementById('bStart').click()); await page.waitForFunction(() => __game.mode === 'play');
+  await page.evaluate(() => { __game.GAME.t = 58; __game.endGame('caught'); __game.debug.renderer.render = () => {}; for (let i = 0; i < 1500 && __game.mode !== 'over'; i++) __game.frameOnce(1 / 60); });
+  await page.waitForFunction(() => document.getElementById('unityResultCard').dataset.complete === 'true');
+  await page.evaluate(() => document.getElementById('unityMenu').click()); await page.waitForFunction(() => !document.getElementById('ovStart').hidden && /\d/.test(document.getElementById('bestLine').textContent));
+  assert.equal(await page.evaluate(() => document.getElementById('bestLine').checkVisibility()), true); assert.deepEqual(page.errors, []); await ctx.close();
   await browser.close(); console.log('home places ok'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
