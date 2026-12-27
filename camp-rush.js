@@ -429,7 +429,8 @@
       if (perf?.campAttached || ++tries > 120) clearInterval(attach);
     }, 500);
   }
-  root.skyCampRush = { ...api, step, stats, dropAt, get off() { return off; }, get returnOff() { return returnOff; }, get loopOff() { return loopOff; },
+  root.skyCampRush = { ...api, step, stats, dropAt, send: (g, spots) => root.skyZombieSearch?.suppressSpawns?.() ? 0 : dropAt(g, spots),   // send：決めた足場へ遠い追手を移す（town-line.js、?line=1）
+    get off() { return off; }, get returnOff() { return returnOff; }, get loopOff() { return loopOff; },
     loopTry, lead: { stats: leadStats, get now() { return leader; } },
     // 輪の中か（先回り役・挟み撃ちが読む）。ahead(dt)：前の周の足あとの dt 秒先の点（無ければ null）
     loop: { get on() { return !loopOff && !!loopNow; }, get visits() { return loopNow ? loopNow.n : 0; },

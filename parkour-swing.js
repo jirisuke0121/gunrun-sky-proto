@@ -154,7 +154,7 @@ export function createSwing(sky, game, course) {
     const perfect = !drop && isPerfectRelease(a.angle, a.omega, a.bar.launchWindow);
     const G = !drop && a.over && !a.spun && a.bar.giant, launch = G ? [a.direction[0] * G.out, G.up, a.direction[1] * G.out] : releaseVelocity(a.direction, a.angle, a.omega, U.jumpVel, perfect);
     c.vel.set(...(exhausted ? [c.vel.x*.3,Math.min(-1,c.vel.y),c.vel.z*.3] : drop ? [a.direction[0] * 2, -1, a.direction[1] * 2] : launch));
-    c.swingFlight = drop ? null : { age: 0, angle: a.angle, direction: [...a.direction], perfect, style: G ? 'giant' : a.bar.fly || '',
+    c.swingFlight = drop ? null : { age: 0, angle: a.angle, direction: [...a.direction], perfect, style: G ? 'giant' : a.bar.fly || '', free: !!G?.free,
       flipDuration: perfect ? flipDuration(c.pos.toArray(), launch, U.gravity, sky.oe, bars, a.bar.id, c.r) : 0 };
     if (perfect && U.autoFire && sky.Et) sky.Et.trigger = 0;
     event(exhausted ? 'barExhausted' : drop ? 'barDrop' : 'barJump', { bar: a.bar.id, chain, turns:a.turns, heldSeconds:+a.heldSeconds.toFixed(3), angle: +a.angle.toFixed(3), omega: +a.omega.toFixed(3), perfect });
