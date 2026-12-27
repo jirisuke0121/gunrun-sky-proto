@@ -4,7 +4,7 @@
 //   ・届かず落ちる（lunge）：人が縁から飛んだら、後ろの追手も縁から飛びつく。人より手前に落ちて、転ぶ。
 //   ・追手の総数と足の速さは変えない（camp-rush.js の dropAt：上限がいっぱいなら、遠い追手を引き上げて出し直す）。
 (root => {
-  const q = new URLSearchParams(root.location?.search || ''), on = q.get('pack') !== '0' && !/[?&](replay|ownerReplay)=/.test(root.location?.search || '');
+  const q = new URLSearchParams(root.location?.search || ''), town = root.SKY_TOWN_LINE, on = q.get('pack') !== '0' && (town ? town.on : !!root.SKY_TEMPLE_MAP) && !/[?&](replay|ownerReplay)=/.test(root.location?.search || '');
   const RULE = Object.freeze({ cool: 20, from: 6, mercy: 5, climb: 1.0, below: 1.9, out: .55, lunge: { far: 15, lip: 1.5, gone: 1.6, reach: [5.6, 4.6, 3.6, 2.6], again: 3, down: 1.5 }, most: Object.freeze({ easy: 1, normal: 2, hard: 4, extreme: 4 }) });
   // when：[東0, 東1, 北0, 北1, 高さ0, 高さ1]、bar・after：この棒から飛んで来るとき（ほかは走っているときだけ）。spots：[東, 北, 高さ, 登ってくる向き（外側）, 待ち]
   const STATIONS = Object.freeze([
@@ -23,12 +23,23 @@
     { id: 'kairo', when: [9.4, 18.6, 14, 19, 3.4], spots: [[16.6, 21.0, 4.3, 'w', 0], [21.0, 18.5, 4.6, 'n', .45], [23.4, 15.3, 4.6, 's', .8]] },
     { id: 'chumon', when: [24, 30, 15, 19, 4.4], spots: [[38.6, 20.4, 4.6, 'n', .2], [33.4, 13.8, 4.6, 's', .4], [39.6, 13.8, 4.6, 's', .5]] },
     { id: 'sando', when: [34, 38, 12.6, 17.4, 5.2], spots: [[34.4, 10.8, 0, 'g', 0], [37.8, 11.2, 0, 'g', .2]] },
-    { id: 'romon', bar: 'sando-sao', when: [34, 38, 8, 14, 5.4], spots: [[32.6, 8.1, 8, 'n', 1.1], [39.4, 8.1, 8, 'n', 1.25], [32.6, 5, 8.6, 'w', 1.3]] },
+    { id: 'romon', bar: 'sando-sao', when: [34, 38, 8, 14, 5.4], spots: [[32.6, 8.1, 8, 'n', 1.9], [39.4, 8.1, 8, 'n', 2.1], [32.6, 5, 8.6, 'w', 2.3]] },
   ]);
+  // 旧市街のつながる道（town-line.js、?line=1 のときだけ）。[x, −z, 高さ, …]
+  const TOWN = Object.freeze([
+    { id: 'to', when: [36, 46, 4, 13, 13.4], spots: [[45.8, 10.4, 14.4, 'e', 0], [41.2, 13.6, 14.4, 'n', .1]] },
+    { id: 'suberi', when: [32.5, 38.5, 6, 10.5, 12], spots: [[28.5, 2.4, 12, 's', 0], [24.5, 2.4, 12, 's', .2]] },
+    { id: 'hodo', when: [-30, -16, 6, 12, 11.5], spots: [[-31.4, 11.2, 11.9, 'e', .35], [-31.4, 5.0, 11.9, 'e', .55], [-39.6, 11.2, 11.9, 'n', .7]] },
+    { id: 'atama', when: [-43, -31, 4.8, 8.6, 13], spots: [[-41.4, 11.2, 11.9, 'n', 0], [-45.4, 11.2, 11.9, 'n', .3]] },
+    { id: 'mune', bar: 'oldtown-high-bar-1', when: [-48, -40, -4, 8, 12], spots: [[-44.2, -7.8, 15, 's', 2.2], [-44.8, -6.4, 15, 'w', 2.5]] },
+    { id: 'ishizumi', when: [-42.6, -37, -5, -2.2, 14.4], spots: [[-39.2, -3.4, 15, 'n', .5], [-38.4, -3.8, 15, 's', 1.0]] },
+    { id: 'okujo', when: [-20, -8, -8, -2, 8.4], after: 'line-crane', spots: [[-12.8, -5.6, 8, 'w', .1], [-12.8, -8.6, 8, 'w', .25], [-12.8, -11.6, 8, 'w', .3]] },
+  ]);
+  const LIST = town ? TOWN : STATIONS;
   const OUT = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0] };
   let O = null, T = null, life = 0, hurt = -1e9, seen = [], lastT = -1, lastBar = null, left = null; const stats = { came: 0, asked: 0, lunges: 0, hops: 0, log: [] }, down = new Map(), hopped = new WeakMap(), leapt = new WeakMap();
   const W = (e, n) => [e - O.e, O.n - n];
-  function reset() { seen = STATIONS.map(() => -1e9); lastBar = null; left = null; life = 0; hurt = -1e9; down.clear(); stats.came = stats.asked = stats.lunges = stats.hops = 0; stats.log.length = 0; }
+  function reset() { seen = LIST.map(() => -1e9); lastBar = null; left = null; life = 0; hurt = -1e9; down.clear(); stats.came = stats.asked = stats.lunges = stats.hops = 0; stats.log.length = 0; }
   function bring(g, S) {
     const n = RULE.most[root.skyChallenge.id] ?? 3; let came = 0;
     const fresh = new Set(); for (const [e, no, h, dir, wait] of S.spots.slice(0, n)) {
@@ -60,13 +71,13 @@
   }
   function step() {
     if (!on) return; const g = root.__game, z = g?.GAME, c = g?.P; if (!z || z.over || g.mode !== 'play' || !root.skyChallenge?.profile?.() || root.skyGuidedMode || root.skyPracticeMode) return;
-    T ||= root.SKY_TEMPLE; O ||= T?.MAP?.origin; if (!O) return; const t = z.t; if (t < lastT || !seen.length) reset(); lastT = t;
+    T ||= root.SKY_TEMPLE; O ||= town ? { e: 0, n: 0 } : T?.MAP?.origin; if (!O) return; const t = z.t; if (t < lastT || !seen.length) reset(); lastT = t;
     for (const [e, k] of down) if (!e.act) { down.delete(e); if (!e.dead && !e.remove) { e.stun = Math.max(e.stun || 0, RULE.lunge.down); e.vel.x = k[0] * 2; e.vel.z = k[1] * 2; root.skyDodgeShow?.react?.(e, 'down', RULE.lunge.down, { x: k[0], z: k[1] }); } }
     if (t < RULE.from || root.skyZombieSearch?.suppressSpawns?.()) return;
     const bar = root.skySwing?.active?.bar?.id; if (bar) lastBar = bar; else if (c.onGround && lastBar) lastBar = null;
     const e = c.pos.x + O.e, n = O.n - c.pos.z, h = c.pos.y;
     if (c.life < life) hurt = t; life = c.life; if (t - hurt < RULE.mercy) { lunge(g, t); return; }   // 噛まれた直後の 5 秒は、新しく出さない（1 回の失敗で続けて噛まれないように）
-    STATIONS.forEach((S, i) => { if (t - seen[i] < RULE.cool) return; const [e0, e1, n0, n1, lo] = S.when; if (S.after && (bar || lastBar !== S.after) && !c.onGround) return; if (!(S.bar && lastBar === S.bar || S.after && lastBar === S.after) && Math.hypot(c.vel.x, c.vel.z) < 4) return;
+    LIST.forEach((S, i) => { if (t - seen[i] < RULE.cool) return; const [e0, e1, n0, n1, lo] = S.when; if (S.after && (bar || lastBar !== S.after) && !c.onGround) return; if (!(S.bar && lastBar === S.bar || S.after && lastBar === S.after) && Math.hypot(c.vel.x, c.vel.z) < 4) return;
       if (e < e0 || e > e1 || n < n0 || n > n1 || h < lo) return; seen[i] = t; bring(g, S); });
     lunge(g, t);
   }
@@ -81,5 +92,5 @@
   }
   // レンズのすぐ前に来た追手は、このコマだけ描かない（画面が体で埋まらないように）
   function lens(cam) { if (!on || root.__game?.mode !== 'play') return; for (const r of hidden) r.visible = true; hidden.length = 0; for (const e of root.__game.zombies) { const r = e.m?.root; if (r?.visible && Math.hypot(e.pos.x - cam.position.x, e.pos.y + 1 - cam.position.y, e.pos.z - cam.position.z) < CAM.lens) { r.visible = false; hidden.push(r); } } }
-  root.skyChasePack = { CAM, camera, lens, get k() { return k; }, RULE, STATIONS, on, step, stats };
+  root.skyChasePack = { CAM, camera, lens, get k() { return k; }, RULE, STATIONS: LIST, on, step, stats };
 })(typeof window !== 'undefined' ? window : globalThis);
