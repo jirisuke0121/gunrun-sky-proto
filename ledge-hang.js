@@ -46,6 +46,8 @@
     // 12/27「横は自動」（本人「ジャンプ連打しないと横移動できないのやりづらいからそこは自動に」）。?hangAuto=0 で前。追手は前の速さのまま（shimmy）
     autoSpeed: 2.6,   // 横に倒して伝う速さ（m/s。取っ手の speed が付いていて、それより速いときは速い方）
     autoWait: .1,     // 端に着いてから、次の取っ手へ自分で移るまで（s）
+    // 12/27「上も自動」（本人「縁の登りやすさもっとスムーズにできそう」）。?hangUp=0 で前（上はジャンプ・登り切りは 0.3 s の押し続け）
+    upWait: .08,      // 壁へ倒し続けて、次の取っ手へ跳ぶ・登り切るまで（s）
     dropHold: .35,    // しゃがみ（スライドボタン）を押し続けて手を離すまで（s）。短く押すだけでは落ちない（下に取っ手があれば降りる）
   });
   const dot = (ax, az, bx, bz) => ax * bx + az * bz;
@@ -236,8 +238,9 @@
   const LATCH = new URLSearchParams(location.search).get('hangLatch') !== '0';
   const NEXT = new URLSearchParams(location.search).get('hangNext') !== '0';   // 12/12 ジャンプで次の取っ手へ・跳んでいる間の押しを覚える・しゃがみの長押しで離す（?hangNext=0 で前）   // ?hangLatch=0 で前（斜めにつかむと「前」が横に伝うになる）
   const AUTO = NEXT && new URLSearchParams(location.search).get('hangAuto') !== '0';   // 12/27 横に倒し続けるだけで次の取っ手へ（?hangAuto=0 で前）
+  const UP = AUTO && new URLSearchParams(location.search).get('hangUp') !== '0';   // 12/27 壁へ倒し続けるだけで上の取っ手へ・屋根へ（?hangUp=0 で前）
   const holds = [];
-  const stats = { autos: 0, nexts: 0, nextNone: 0, queued: 0, crouchSafe: 0, grabs: 0, shimmy: 0, hops: 0, hopUps: 0, hopSides: 0, hopDowns: 0, ejects: 0, sideJumps: 0, mantles: 0, drops: 0, longest: 0, corners: 0, cornerHops: 0, lowers: 0 };
+  const stats = { ups: 0, autos: 0, nexts: 0, nextNone: 0, queued: 0, crouchSafe: 0, grabs: 0, shimmy: 0, hops: 0, hopUps: 0, hopSides: 0, hopDowns: 0, ejects: 0, sideJumps: 0, mantles: 0, drops: 0, longest: 0, corners: 0, cornerHops: 0, lowers: 0 };
   let hang = null, hop = null, lastFace = { x: 0, z: -1 }, chainEntry = null;
   const cooldown = new Map();
   const skyLedgeHang = root.skyLedgeHang = {
@@ -528,9 +531,11 @@
         if (cornerBack()) return true;
         stats.drops++; release(h.n.x * .9, 0, h.n.z * .9, 'drop'); return true;
       }
+      // 12/27 上も自動：壁へ倒し続けると、ジャンプと同じ先へ（上の取っ手 → 登り切る → 出口へ寄る → 道の次）。行ける所が無ければ、そのままぶら下がる
+      if (UP && !down && it.into > .5 && Math.abs(it.along) < it.into) { hang.climb = 0; hang.up = (hang.up || 0) + dt; if (hang.up >= CFG.upWait) { hang.up = 0; if (hopForward()) { stats.ups++; return true; } } }
       // 壁へ倒し続けて登り切る
-      if (it.into > .6 && Math.abs(it.along) < .5) { hang.climb += dt; if (hang.climb >= CFG.climbHold * (h.quick ? .4 : 1)) { const spot = mantleSpot(h, hang.s); if (spot) { mantle(spot); return true; } } }
-      else hang.climb = 0;
+      else if (it.into > .6 && Math.abs(it.along) < .5) { hang.climb += dt; if (hang.climb >= CFG.climbHold * (h.quick ? .4 : 1)) { const spot = mantleSpot(h, hang.s); if (spot) { mantle(spot); return true; } } }
+      else hang.climb = hang.up = 0;
       // 横に伝う
       hang.moving = 0;
       if (Math.abs(it.along) > .25) {
