@@ -15,7 +15,7 @@
   "landed": [
    -18.67,
    0,
-   -5.25,
+   -5.6,
    2.74
   ],
   "over": false,
@@ -67,7 +67,7 @@
   "landed": [
    -18.67,
    0,
-   -5.25,
+   -5.6,
    2.74
   ],
   "over": false,
@@ -77,10 +77,26 @@
   "launches": 0,
   "ticket": false
  },
+ "half": {
+  "launches": 1,
+  "tickets": 1,
+  "enterSpeed": 15,
+  "apex": 22.76,
+  "over20": 1.05,
+  "maxWestSpeed": 5.7,
+  "landed": [
+   -18.67,
+   0,
+   -5.6,
+   2.74
+  ],
+  "over": false,
+  "life": 5
+ },
  "low": {
   "launches": 0,
   "tickets": 0,
-  "enterSpeed": 15,
+  "enterSpeed": 14,
   "apex": 0,
   "over20": 0,
   "maxWestSpeed": 0,

@@ -25,7 +25,7 @@ const RUN = N => { const g = __game, s = __skyInternals, c = g.P, R = g.debug.re
       const avg = k => r.out.reduce((a, o) => a + o[k], 0) / r.out.length; console.log('    ' + t);
       check(r.out.every(o => o.end), '通しが最後まで通る'); check(avg('near') >= 60, '(1) 後ろ 10 m 以内 ' + Math.round(avg('near')) + '%'); check(r.out.every(o => o.most <= 8), '(2) 追手は 8 体まで'); check(avg('bites') <= 1, '(3) 噛まれた回数の平均 ' + avg('bites').toFixed(1)); check(r.out.every(o => o.came >= 16 && o.lunges >= 3), 'よじ登って来る・縁から飛びつく'); check(!r.still, '(4) 立ち止まっている人には出さない ' + r.still); check(r.out.every(o => o.cam > .8), '(5) カメラが引く'); check(!errors.filter(e => !e.startsWith('console:')).length, 'エラーなし ' + errors.slice(0, 2));
     } finally { await close(); } }
-  for (const flag of ['', '&line=0']) { const { page, errors, close } = await open({ page: 'index.html', query: '&paraglider=0&manualFire=1&campRush=0&returnRush=0&loopRush=0' + flag, difficulty: 'hard', port: port + 1, viewport: { width: 480, height: 270 } });
+  for (const [flag, level] of [['', 'normal'], ['', 'hard'], ['&line=0', 'hard']]) { const { page, errors, close } = await open({ page: 'index.html', query: '&paraglider=0&manualFire=1&campRush=0&returnRush=0&loopRush=0' + flag, difficulty: level, port: port + 1, viewport: { width: 480, height: 270 } });
     try { if (flag) { check(await page.evaluate(() => !skyChasePack.on && !skyChasePack.camera(.016)), '(7) つながる道を外した旧市街（?line=0）では動かない'); continue; }
       for (const f of ['ring.js', 'play.js']) await page.addScriptTag({ path: path.join(__dirname, '../tools/town-line/' + f) });
       const r = await page.evaluate(N => { const g = __game, s = __skyInternals, c = g.P, R = g.debug.renderer, out = []; R.render = () => {}; R.clear = () => {};
@@ -35,6 +35,7 @@ const RUN = N => { const g = __game, s = __skyInternals, c = g.P, R = g.debug.re
             if (i % 6 === 0) { n++; if (g.zombies.some(e => { if (e.dead || e.remove) return false; const X = e.pos.x - c.pos.x, Y = e.pos.y - c.pos.y, Z = e.pos.z - c.pos.z; return X * ux + Z * uz < 0 && Math.hypot(X, Y, Z) <= 10; })) near++; } }
           out.push({ done: P.done, bites, most, near: Math.round(near / n * 100), came: skyChasePack.stats.came }); } return out; }, N);
       console.log('    ' + JSON.stringify(r)); const avg = k => r.reduce((a, o) => a + o[k], 0) / r.length;
-      check(avg('near') >= 50 && avg('bites') <= 1 && r.every(o => o.most <= 8 && o.came >= 8), '(7) 旧市街のつながる道：後ろ 10 m 以内 ' + Math.round(avg('near')) + '%・噛まれ ' + avg('bites').toFixed(1)); check(!errors.filter(e => !e.startsWith('console:')).length, 'エラーなし ' + errors.slice(0, 2));
+      // 走者は合図を見ずに輪だけ押す。ノーマルは守られて噛まれない・ハードは棟で待つ追手に噛まれる（12/28、docs/TOWN_LINE_2026-12-27.md の 11 章）
+      check(avg('near') >= (level === 'hard' ? 50 : 35) && (level === 'hard' ? avg('bites') >= 1 : avg('bites') <= 1) && r.every(o => o.most <= 8 && o.came >= 8), '(7) 旧市街のつながる道 ' + level + '：後ろ 10 m 以内 ' + Math.round(avg('near')) + '%・噛まれ ' + avg('bites').toFixed(1)); check(!errors.filter(e => !e.startsWith('console:')).length, 'エラーなし ' + errors.slice(0, 2));
     } finally { await close(); } }
   console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1); })().catch(e => { console.error(e); process.exit(1); });
