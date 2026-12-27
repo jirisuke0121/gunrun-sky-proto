@@ -46,7 +46,7 @@ const close2 = (p, to) => Math.hypot(p[0] - to[0], p[2] - to[2]);
   }
   { const { page, errors, close } = await open({ page: 'temple.html', port: 8953, difficulty: 'normal', query: '&paraglider=0&gapAuto=1&campRush=0', touch: true, viewport: { width: 844, height: 390 } });
     await page.addScriptTag({ path: runner }); await page.evaluate(() => { __game.GAME.t = 100; });
-    { const r = await run(page, { from: [-51.1, 3.5, -22], dir: [-1, 0], take: .6, edge: 0 }); assert.ok(r.autos === 1 && r.falls === 0 && r.land && Math.abs(r.land[1] - 3.5) < .1, '(10) 寺の軒：助走 0.6 m ' + JSON.stringify(r)); }
+    { const r = await run(page, { from: [-49, 3.5, -22], dir: [1, 0], take: .6, edge: 0 }) /* 12/27：西僧房（一）の小堂の東の軒 → 門の屋根（2.4 m）。前は西の院の塀へ跳んでいた（塀はやめた） */; assert.ok(r.autos === 1 && r.falls === 0 && r.land && Math.abs(r.land[1] - 3.5) < .1, '(10) 寺の軒：助走 0.6 m ' + JSON.stringify(r)); }
     for (const k of ['torii', 'dive']) { const r = await run(page, spots[k]); assert.equal(r.autos, 1, '寺：' + k + ' ' + JSON.stringify(r)); assert.ok(r.falls === 0 && r.land && close2(r.land, r.plan.to) < .2, '寺：決めた床に着く ' + JSON.stringify([r.land, r.plan])); }
     keep(errors); await close(); }
   { const { page, errors, close } = await open({ page: 'index.html', port: 8954, difficulty: 'normal', query: '&paraglider=0&campRush=0&gapAuto=0&autoJump=0', touch: true, viewport: { width: 844, height: 390 } });
