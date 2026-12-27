@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261227-moves1';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261227-moves1';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261227-chase7';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261227-chase7';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261227-long3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261227-moves1';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261227-chase7';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -1076,7 +1076,7 @@ function update(dt, preparingShot = false) {
   // Match Unity's over-shoulder distance while keeping the player in frame.
   pivot.set(c.pos.x, c.camY === undefined ? c.pos.y + c.eye : c.camY, c.pos.z);
   if (c.state === 'swing') pivot.y=c.pos.y+c.eye;
-  const leaping = !!window.skyFlowVault?.active, glow = window.skyFlowVault?.camera?.(dt), fling = window.skyFixedCamera?.active ? null : window.skyFlingShow?.camera(dt);   // 乗り越えの技：カメラは回る体ではなく、当たりの体の高さに付いていく
+  const leaping = !!window.skyFlowVault?.active, glow = window.skyFlowVault?.camera?.(dt), fling = window.skyFixedCamera?.active ? null : window.skyFlingShow?.camera(dt), pack = window.skyFixedCamera?.active ? null : window.skyChasePack?.camera?.(dt);   // 乗り越えの技：カメラは回る体ではなく、当たりの体の高さに付いていく
   if (c.state === 'ledge' && holder && !leaping) pivot.y = holder.position.y + Math.min(c.eye, 1.5);
   // 12/10 夜 寺の塔の登り（view: 'keep' の取っ手だけ。ledge-hang.js の pivotCap）：注目点を上の層の床の裏より下に（越える弧で天井に入り、一人称になった）
   { const cap = window.skyLedgeHang?.pivotCap?.(); if (cap != null && pivot.y > cap) pivot.y = cap; }
@@ -1101,6 +1101,7 @@ function update(dt, preparingShot = false) {
   wanted.copy(pivot).addScaledVector(forward, -(chase.distance + (show?.distance || (glow?.distance || 0) + (fling?.distance || 0)))).addScaledVector(right, chase.shoulder + (show ? show.side || 0 : glow?.side || 0));
   if (rush) wanted.add(rush);
   wanted.y += chase.height;
+  if (pack && !show) { wanted.addScaledVector(forward, -Math.max(-2.6, pack.total - chase.distance - (fling?.distance || 0)) * pack.k).addScaledVector(right, pack.side); wanted.y += pack.height; }   // 群れに追われている間は、引いて上げて、人のすぐ後ろの追手を画面に入れる（chase-pack.js）
   // The maps expose the same solid-field query used by player movement.
   delta.copy(wanted).sub(pivot);
   let safe = 1;
@@ -1112,7 +1113,11 @@ function update(dt, preparingShot = false) {
   const freeAt = keepHold ? (x, y, z, r, h) => {
     for (const b of sky.near(x - r, z - r, x + r, z + r)) if (b.type !== 'rail' && x - r < b.maxX && x + r > b.minX && y < b.maxY && y + h > b.minY && z - r < b.maxZ && z + r > b.minZ) return false;
     return true;
-  } : sky.oe;
+  } : (x, y, z, r, h) => {   // 12/27 鉄棒の柱（camThrough。寺の鳥居・幡竿）は数えない：棒の端で振って飛ぶと、横の柱に詰まって 0.2 秒だけ一人称になった
+    if (sky.oe(x, y, z, r, h)) return true;
+    for (const b of sky.near(x - r, z - r, x + r, z + r)) if (!b.off && !b.camThrough && x - r < b.maxX && x + r > b.minX && y < b.maxY && y + h > b.minY && z - r < b.maxZ && z + r > b.minZ) return false;
+    return true;
+  };
   const clearance = () => {
     for (let step = 1; step <= 24; step++) {
       probe.copy(pivot).addScaledVector(delta, step / 24);
@@ -1209,6 +1214,7 @@ function update(dt, preparingShot = false) {
     showAim += (need - showAim) * (1 - Math.exp(-(need > showAim ? 22 : 6) * Math.min(.05, Math.max(0, dt))));
     if (showAim > .002) camera.rotateX(-showAim); else showAim = 0;
   }
+  if (pack && !show) camera.rotateX(-pack.tilt * safe); window.skyChasePack?.lens(camera);
   if (rush?.roll) camera.rotateZ(rush.roll * Math.max(0, Math.min(1, (safe - .3) / .4)));   // 壁で寄っているときは傾けない
   camera.updateMatrixWorld();
   const follow = window.skyFollowCamera?.active;

@@ -47,6 +47,7 @@
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
+    'flingFoe', 'pack', // 12/27 滑って飛ぶ通しに追手を絡ませる（fling-foe.js・temple-world.js の待ち伏せ、寺だけ）
     'climbDemo', // 12/25 昇る場面の確認用：降りて 5 秒で夜明けの直前まで時計を進める（climb-scene.js）
     'strike',  // 12/25・12/26 回し蹴り（既定。?strike=0 で出ない。strike.js、docs/STRIKE_2026-12-25.md）
     'strikeSet',  // 12/25 回し蹴りのたまり方を測る指定（start-max-need）
@@ -67,7 +68,7 @@
     'drop33', 'eave44', 'finial9', 'flatall', 'flatkondo', 'flatring', 'gableroof', 'gatebox', 'gatepost24', 'gatestrip', 'grabfree', 'hall44',
     'holeup', 'in8', 'kodostaire', 'kondohook265', 'lantern2', 'lowcliff', 'lowroof', 'narrowbell', 'noambush', 'nobell', 'nochozu',
     'nodawn', 'nogatepost', 'noglow', 'noinside', 'nokodostairw', 'nolongzip', 'nolows', 'nomist', 'nopeak', 'nopool', 'noroofwalk',
-    'bellgroove', 'noaccent', 'noisles', 'nofling', 'nolong', 'nofords', 'nogim', 'noyama', 'notaki', 'norouka', 'noslide4', 'noskin', 'nostreams', 'nosutrapillar', 'notoro', 'notree', 'nowesthooks', 'onebracket', 'onerow', 'otorii9', 'pg9', 'pgeast', 'pgwin1',
+    'bellgroove', 'noaccent', 'noisles', 'nofling', 'nolong', 'nosouth', 'nofords', 'nogim', 'noyama', 'notaki', 'norouka', 'noslide4', 'noskin', 'nostreams', 'nosutrapillar', 'notoro', 'notree', 'nowesthooks', 'onebracket', 'onerow', 'otorii9', 'pg9', 'pgeast', 'pgwin1',
     'pillar9', 'plaincourt', 'plainrock', 'plainwalls', 'pondpost', 'pondpost0', 'ringbump', 'sekido36', 'shrine12', 'shrine9',
     'shumokubar', 'slabbase', 'smallhalls', 'stairs', 'startpagoda', 'strictspawn', 'toripost9', 'toro3', 'v7', 'wallne', 'wide', 'zushi0',
     // 人の動き・取っ手・着地

@@ -23,6 +23,7 @@ const RUN = N => { const g = __game, s = __skyInternals, c = g.P, T = SKY_TEMPLE
   const L = (o, e0, e1, n0, n1, h) => o.land && o.land[0] > e0 && o.land[0] < e1 && o.land[1] > n0 && o.land[1] < n1 && o.land[2] > h;
   out.yake = many(N, (a, b, e) => ({ start: [36, 17 + a * .5, 6.36], dir: [-1, 0], jumpAt: -32.5 + b * .4, rel: .7 + e * .17 }), o => o.bars === 'yake-1' && L(o, 15.5, 22, 14.7, 19.5, 4.2));
   out.yakeSide = many(N, (a, b, e) => ({ start: [36, 18.2 + a * .2, 5.2], dir: [-1, 0], jumpAt: -32.5 + b * .4, rel: .7 + e * .17 }), o => o.bars === 'yake-1' && L(o, 15.5, 22, 14.7, 19.5, 4.2));
+  out.yakeEast = many(N, (a, b, e) => ({ start: [17.5, 17 + a * .5, 4.92], dir: [1, 0], jumpAt: 21.25 + b * .3, rel: .7 + e * .17 }), o => o.bars === 'yake-1' && L(o, 30.6, 41, 13.8, 20.2, 4.2));
   { const r = window.SKY_ROPE_STATIONS.STATIONS.find(q => q.id === 103), p = [r.px + 36, 32 - r.pz], d = [r.dx, -r.dz], u = p[0] * d[0] + p[1] * d[1];
     out.rope = many(N, (a, b) => ({ start: [p[0] - d[0] * 1.3 - d[1] * a * .4, p[1] - d[1] * 1.3 + d[0] * a * .4, 4.8], dir: d, jumpAt: u - .3 + b * .25, sec: 14 }), o => o.rope > .3 && L(o, 51.5, 72, 24, 40.5, 3.3)); }
   { const d = [-.371, -.9286], u = 23.6 * d[0] + 48.2 * d[1]; out.sumi = many(N, (a, b) => ({ start: [23.6 + .371 * 2.8 + a * .35, 48.2 + .9286 * 2.8, 6.3], dir: d, slideAt: u + .5 + b * .4 }), o => o.slide > .2 && L(o, 15.8, 20.2, 24, 37.2, 4.2)); }
@@ -40,7 +41,7 @@ const RUN = N => { const g = __game, s = __skyInternals, c = g.P, T = SKY_TEMPLE
   let { page, errors, close } = await open({ query: '&campRush=0&returnRush=0&loopRush=0&autoDodge=0', port }); let r;
   try { r = await page.evaluate(RUN, N); } finally { await close(); }
   const say = (k, text, need) => check(r[k].good >= Math.ceil(r[k].n * need), `${text} ${r[k].good}/${r[k].n}  着いた所 ${r[k].lands.join(' ')}` + (r[k].bad.length ? '\n       ' + JSON.stringify(r[k].bad) : ''));
-  say('yake', '中門の棟 → 焼け残りの梁 → 南西の角', .85); say('yakeSide', '中門の北の屋根 → 焼け残りの梁 → 南西の角', .85); say('rope', '中門 → 綱 → 五重塔の側', .85); say('sumi', '講堂の隅 → 滑り板 → 西の島', .85); say('north', '五重塔の側 → 北東の角', .75); say('south', '北東の角 → 五重塔の側', .75);
+  say('yake', '中門の棟 → 焼け残りの梁 → 南西の角', .85); say('yakeSide', '中門の北の屋根 → 焼け残りの梁 → 南西の角', .85); say('yakeEast', '南西の角 → 焼け残りの梁 → 中門（逆向き）', .85); say('rope', '中門 → 綱 → 五重塔の側', .85); say('sumi', '講堂の隅 → 滑り板 → 西の島', .85); say('north', '五重塔の側 → 北東の角', .75); say('south', '北東の角 → 五重塔の側', .75);
   for (const [n, w] of r.walks) check(w.hi < .5 && w.lo > -2, `${n}：地面まで開いている ${JSON.stringify(w)}`);
   check(r.chase.every(q => q[1] < 20), '追手が来るまで ' + r.chase.map(q => q.join(' ')).join(' / ') + ' 秒'); check(!errors.length, 'エラーなし ' + errors.slice(0, 2));
   ({ page, errors, close } = await open({ query: '&tv=noisles', port: port + 1 })); try { const o = await page.evaluate(() => ({ bars: SKY_TEMPLE.MAP.bars.filter(b => /^yake/.test(b.id)).length, ropes: SKY_TEMPLE.MAP.ropes.length, sw: SKY_TEMPLE.MAP.solids.some(b => b.id === 'ring-s-e') })); check(!o.bars && o.ropes === 2 && o.sw, '?tv=noisles で前の回廊 ' + JSON.stringify(o)); } finally { await close(); }

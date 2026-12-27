@@ -23,6 +23,6 @@ const run = (page, s) => page.evaluate(s => { const g = __game, c = g.P, F = sky
   ok(!a.errors.filter(e => !/ERR_|Failed to load|403/.test(e)).length, 'エラーなし'); await a.close();
   const b = await open({ page: 'index.html', port: 8887, difficulty: 'normal', query: Q + '&gapFar=0' }); await b.page.addScriptTag({ path: path.join(__dirname, '../tools/vault/runner.js') });
   ok(await b.page.evaluate(() => !window.skyGapFar && !SKY_VAULT.far), '?gapFar=0 では、表も技も入らない'); r = await run(b.page, { from: [8.4, 8, -12.2], dir: [.97, -.24], press: 1.2 }); ok(!r.clips.some(k => /Swan/.test(k)), '?gapFar=0 では飛び込まない'); await b.close();
-  const t = await open({ page: 'temple.html', port: 8888, difficulty: 'normal', query: Q }); ok(await t.page.evaluate(() => skyGapFar.added >= 90 /* 12/27：使われていない塀をやめて 96 組（前は 135 組） */ && skyGapFar.skipped === 0), `寺も辺が全部足せている ${await t.page.evaluate(() => skyGapFar.added)}`); await t.close();
+  const t = await open({ page: 'temple.html', port: 8888, difficulty: 'normal', query: Q }); ok(await t.page.evaluate(() => skyGapFar.added >= 85 /* 12/27：使われていない塀をやめて 96 組、南の道を足して 90 組（前は 135 組） */ && skyGapFar.skipped === 0), `寺も辺が全部足せている ${await t.page.evaluate(() => skyGapFar.added)}`); await t.close();
   console.log(bad ? `NG ${bad}` : 'gap-far-browser OK'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
