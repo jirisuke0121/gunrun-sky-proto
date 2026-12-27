@@ -80,19 +80,21 @@
     layer.setAttribute('role', spec.blocking ? 'dialog' : 'status');
     if (spec.blocking) layer.setAttribute('aria-modal', 'true');
     layer.setAttribute('aria-labelledby', 'fgTitle');
-    layer.innerHTML = `<svg aria-hidden="true"><path fill="#030c14"/></svg><div class="fg-card"><h2 id="fgTitle"></h2><p></p>${spec.blocking ? '<button type="button" class="fg-ok">わかった</button>' : ''}</div>`;
+    layer.innerHTML = `<svg aria-hidden="true"><path fill="#030c14"/></svg><div class="fg-card"><h2 id="fgTitle"></h2><p></p>${spec.blocking ? '<button type="button" class="fg-ok"></button>' : ''}</div>`;
     layer.querySelector('h2').textContent = spec.title;
     layer.querySelector('p').textContent = spec.body;
+    const okButton = layer.querySelector('.fg-ok'); if (okButton) okButton.textContent = spec.ok?.label || 'わかった';   // 12/27 spec.ok: the button does the thing the card talks about
     ($('app') || document.body).append(layer);
     document.body.classList.add('first-guide-open');
     if (spec.blocking) {
       layer.addEventListener('click', event => {
-        const button = event.target.closest?.('.fg-card'); hide();
+        const button = event.target.closest?.('.fg-card'), ok = event.target.closest?.('.fg-ok'); hide();
+        if (ok) { spec.ok?.run?.(); return; }
         if (button || !(event.clientX || event.clientY)) return;
         document.elementFromPoint(event.clientX, event.clientY)?.closest?.('button, a, select, label')?.click();
       });
       layer.querySelector('.fg-ok').focus({ preventScroll: true });
-      layer.addEventListener('keydown', event => { if (['Escape', 'Enter', ' '].includes(event.key)) { event.preventDefault(); hide(); } });
+      layer.addEventListener('keydown', event => { if (['Escape', 'Enter', ' '].includes(event.key)) { event.preventDefault(); hide(); if (event.key !== 'Escape') spec.ok?.run?.(); } });
     }
     if (spec.ms) timer = setTimeout(hide, spec.ms);
     paint();

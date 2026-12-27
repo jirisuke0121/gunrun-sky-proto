@@ -171,7 +171,7 @@ const LOCALES = { ja: 'ja-JP', en: 'en-US', th: 'th-TH', vi: 'vi-VN', pt: 'pt-BR
       const page = await open(ctx, 'index.html?lang=th');
       const left = (await japanese(page)).filter(s => !baseline['index.html'].has(s));
       assert.deepEqual(left, [], 'a missing pack falls back to English');
-      assert.equal(await page.evaluate(() => document.getElementById('bStart').textContent.trim()), 'Start (2 min)');
+      assert.equal(await page.evaluate(() => document.getElementById('bStart').textContent.trim()), 'Start');
       await ctx.close();
     }
     console.log('i18n browser checks passed');

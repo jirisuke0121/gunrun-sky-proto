@@ -14,6 +14,13 @@
   radial-gradient(95% 78% at 0% 100%,#0a0f16f5 0%,#0a0f16d0 30%,#0a0f1666 50%,#0a0f1600 68%),
   linear-gradient(0deg,#0a0f16c0 0%,#0a0f1600 28%),
   linear-gradient(180deg,#0a0f1673 0%,#0a0f1600 15%)}
+/* 12/27 the place of the selected level (home-focus.js showPlace): one layer over the castle, under the shading (::after). */
+.home-scene>i{position:absolute;inset:0;background:46% 34%/cover no-repeat}
+.home-scene>i.home-scene-in{animation:home-place-in .55s ease-out both}
+@keyframes home-place-in{from{opacity:0}}
+.home-place{width:max-content;margin:0 0 7px;padding:2px 11px 2px 9px;border-left:3px solid #ff9f70;background:linear-gradient(90deg,#0a0f16b0,#0a0f1600);color:#fff;font-size:15px;font-weight:800;line-height:1.5;letter-spacing:.14em;text-shadow:0 1px 8px #000d}
+.home-place[hidden]{display:none}
+#homeHero[data-compact=true] .home-place{margin-bottom:4px;font-size:12px}
 #homeHero[data-map=canyon] .home-scene{background-position:center}
 #homeHero[data-map=canyon] .home-scene::after{background:linear-gradient(0deg,#0a0f16f5 0%,#0a0f16a0 40%,#0a0f1633 100%)}
 
@@ -56,6 +63,9 @@
 .home-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #homeRankingButton,#homeSettings,#homeHero .home-top #homeGuide{min-height:44px;padding:8px 18px;border:1px solid #ffffff40;border-radius:6px;background:#0a0f1670;color:#f6f1e7;font-size:15px;font-weight:700;letter-spacing:.02em;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #homeRankingButton:hover,#homeSettings:hover,#homeHero .home-top #homeGuide:hover{background:#0a0f16b0;border-color:#ffffff80}
+
+/* 12/27 「Auto」 alone did not say it is the language: a globe in front (here and on the first-visit card) */
+#langToggle{--globe:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23e7ecef' stroke-width='1.2'%3E%3Ccircle cx='8' cy='8' r='6.6'/%3E%3Cellipse cx='8' cy='8' rx='2.8' ry='6.6'/%3E%3Cpath d='M1.4 8h13.2M2.4 4.6h11.2M2.4 11.4h11.2'/%3E%3C/svg%3E")}
 
 /* Bottom left */
 .home-play{grid-area:main;align-self:end;display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;max-width:min(620px,100%)}
@@ -102,14 +112,14 @@ body[data-sky-start-readiness*='"loading"'] #homeHero #startReadyStatus{position
 #homeHero #homeSendNotice{margin:0;font-size:11px;line-height:1.5;color:#c6d0d7}
 
 /* Bottom right: key guide (PC), credits, privacy, language, developer tab. */
-.home-foot{grid-area:foot;align-self:end;display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0;max-width:46vw;text-align:right}
+.home-foot{grid-area:foot;align-self:end;display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0;max-width:calc(var(--hero-w,100vw)*.46);text-align:right}
 .home-controls{display:none;margin:0;font-size:11.5px;line-height:1.8;color:#cbd4da;text-shadow:0 1px 6px #000d}
 .home-controls kbd{color:#eef2f4;border-color:#ffffff40;background:#0a0f1699}
 .home-controls-touch{display:none}html.touch .home-controls-desktop{display:none}html.touch .home-controls-touch{display:inline}
 .home-foot-links{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:2px 16px}
 #homeFooter{display:flex;flex-wrap:wrap;gap:0 16px;margin:0}
 #homeFooter #homeCredits,#homeFooter #homePrivacy{margin:0;padding:8px 0;color:#c0cbd2;font-size:11.5px;text-shadow:0 1px 6px #000d}
-.home-foot-links #langToggle{position:static;z-index:auto;max-width:150px;min-height:34px;padding:4px 8px;border:1px solid #ffffff38;border-radius:5px;background:#0a0f1690;color:#e7ecef;font-size:12px}
+.home-foot-links #langToggle{position:static;z-index:auto;max-width:150px;min-height:34px;padding:4px 8px 4px 28px;border:1px solid #ffffff38;border-radius:5px;background:#0a0f1690 var(--globe) 8px 50%/15px no-repeat;color:#e7ecef;font-size:12px}
 #homeDevelopment{margin:0;border:0;font-size:11px;color:#c0cbd2}
 #homeDevelopment summary{cursor:pointer;width:max-content;margin-left:auto;padding:4px 0}
 #homeDevelopment #bGuidedIntro{display:block;margin:6px 0 0 auto;min-height:44px;padding:8px 12px;border:1px solid #ffffff40;border-radius:5px;background:#0a0f1690;color:#e7ecef;font:inherit}

@@ -1358,6 +1358,11 @@
 1357	次の夜：星空へ（超ベリーハード）	Next night: the starry sky (Extreme)
 1358	星空	Starry sky
 1359	高台でも、輪が出れば飛び込んで降りられる	On high ledges too: when the ring appears, you can dive down
+1360	スタート	Start
+1361	スキルを選ぶ	Choose a skill
+1362	オートエイム	Auto-aim
+1363	近くの追手へ自動で狙いを合わせます。切ると、画面の中央を狙います。	Aims at the nearest chaser for you. Turn it off to aim at the center of the screen.
+1364	屋根と路地を跳び移る町。難易度で場所が変わる。	A town of roofs and alleys. The place changes with the difficulty.
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

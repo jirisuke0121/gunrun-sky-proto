@@ -1,0 +1,5 @@
+1360 Começar
+1361 Escolher habilidade
+1362 Mira automática
+1363 Mira sozinha no perseguidor mais próximo. Desligue para mirar no centro da tela.
+1364 Uma cidade de telhados e becos. O lugar muda com a dificuldade.

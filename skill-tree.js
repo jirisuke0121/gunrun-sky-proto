@@ -270,7 +270,7 @@
     if (window.skyFirstRunGuide?.visible || window.skyUnlock?.pending || !window.skyFirstRunGuide?.light) return false;
     if (document.querySelector('#homeGoCover:not([hidden])')) return false;   // 別のマップのページへ移る途中（home-focus.js の覆い）
     if (!button || !(button.getBoundingClientRect().width > 0) || (dialog && !dialog.hidden) || (taskDialog && !taskDialog.hidden)) return false;
-    if (!window.skyFirstRunGuide.light({ kind: 'skill', blocking: true, place: 'below', title: 'スキルを解放できる', body: 'SPが貯まった。スキルを解放すると、次の夜が少し楽になる。', targets: () => [button] })) return false;
+    if (!window.skyFirstRunGuide.light({ kind: 'skill', blocking: true, place: 'below', title: 'スキルを解放できる', body: 'SPが貯まった。スキルを解放すると、次の夜が少し楽になる。', targets: () => [button], ok: { label: 'スキルを選ぶ', run: openDialog } })) return false;
     tree.tell('firstBuy'); return true;
   }
   let spotPoll = 0;
