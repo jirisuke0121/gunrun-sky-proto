@@ -197,7 +197,7 @@
     if (reteach && cueAge() >= CFG.see && fit(Y().wind.z) && c.onGround && ['normal', 'slide'].includes(c.state)) { reteach = false; frozen = true; foe = Y().wind.z; base = Y().stats.parries; praise = clock; note('stop', { cue: Y().shown }); prompt('stop'); return; }
     if (praise) { if (Y().stats.parries > base) { say('done'); if (clock - praise > 1.6) { praise = 0; say(''); } return; } if (clock - praise > 1) praise = 0; }
     const card = root.skyFirstRunGuide?.visible;
-    if (shown1) { if (clock - shownAt < CFG.hold) return; mark('fr-now-' + shown1, false); shown1 = null; say(''); }
+    if (shown1) { if (clock - shownAt < CFG.hold && !(clock - shownAt > 1 && !card && !CASES.find(k => k[0] === shown1)[2] && CASES.some(([name, due, urgent]) => urgent && !open.has(name) && due()))) return; mark('fr-now-' + shown1, false); shown1 = null; say(''); }   // 囲まれた・危ないは、急がない 1 行（フックなど）を 1 秒で追い越す
     if (t < 4 && !card) { say('start'); return; } say('');
     if (card || !c.onGround && c.state === 'normal') return;
     for (const [name, due, urgent] of CASES) if (!open.has(name) && (urgent ? t > 3 : t > CFG.calm && clock - shownAt > CFG.hold + CFG.gap) && due()) { show(name); return; }
