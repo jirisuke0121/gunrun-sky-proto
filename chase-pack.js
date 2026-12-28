@@ -37,6 +37,12 @@
     { id: 'hal-niwa', chain: 'hiza', from: 2, when: [32.6, 35, 39.5, 44, -1], spots: [[32.4, 43.6, 0, 'g', .2], [39.2, 44, 0, 'g', .3], [33, 37.6, 1.2, 'g', .1]] },
     { id: 'hal-kodo', chain: 'kake', from: 2, when: [36.5, 40, 53, 56, -1], spots: [[36, 51, 0, 'g', 0], [41.6, 52, 0, 'g', .2], [32.6, 52, 0, 'g', .2]] },
   ]);
+  // 滝をさかのぼる道（temple-taki.js、試作 ?taki=1）
+  const TAKI = Object.freeze([
+    { id: 'tak-ogawa', chain: 'hashira', from: 2, when: [54, 58.6, 56, 60.6, -1], spots: [[51.8, 59.8, 0, 'g', .15], [50.4, 57, 0, 'g', .3], [58.2, 54.4, 0, 'g', .6]] },
+    { id: 'tak-hane', chain: 'haneki', from: 2, when: [58.6, 66, 55, 61, 2], spots: [[58.0, 59.6, 0, 'g', .1], [62.6, 59.4, 0, 'g', .35], [58.4, 54.2, 0, 'g', .2]] },
+    { id: 'tak-dan', chain: 'tobi', from: 2, when: [70, 78, 54, 58, 5.4], spots: [[77.6, 53.4, 6.9, 'g', .5], [78.4, 59.8, 6.9, 'g', .7]] },
+  ]);
   // 旧市街のつながる道（town-line.js、12/27 から既定、?line=0 で前）。[x, −z, 高さ, …]
   const TOWN = Object.freeze([
     { id: 'to', when: [36, 46, 4, 13, 13.4], spots: [[45.8, 10.4, 14.4, 'e', 0], [41.2, 13.6, 14.4, 'n', .1]] },
@@ -73,7 +79,7 @@
     { id: 'kick-dan', move: 'cliff.wall', when: [84, 94, 40, 54, 4], spots: [[87.6, 47.3, 4.6, 's', 0], [90.6, 51.3, 6.9, 's', .2], [84.6, 47.3, 4.6, 's', .3]] },
     { id: 'kick-soubou', move: 'cliff.leap', when: [83, 90, 31, 41, 4.6], spots: [[88.1, 37.8, 4.6, 'e', .1], [88.1, 28.6, 4.6, 'e', 1.4], [84.4, 33.0, 6.1, 's', .4]] },
   ];
-  const LIST = town ? [...TOWN, ...(town.east ? EAST : []), ...KICKS] : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT, ...(root.SKY_CROSS?.on ? CROSS : []), ...(root.SKY_HALL?.on ? HALL : []), ...KICKS] : [...STATIONS, ...KICKS];
+  const LIST = town ? [...TOWN, ...(town.east ? EAST : []), ...KICKS] : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT, ...(root.SKY_CROSS?.on ? CROSS : []), ...(root.SKY_HALL?.on ? HALL : []), ...(root.SKY_TAKI?.on ? TAKI : []), ...KICKS] : [...STATIONS, ...KICKS];
   const OUT = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0] };
   let O = null, T = null, life = 0, hurt = -1e9, seen = [], lastT = -1, lastBar = null, left = null, flung = -9; const stats = { came: 0, asked: 0, lunges: 0, hops: 0, log: [] }, down = new Map(), hopped = new WeakMap(), leapt = new WeakMap();
   const W = (e, n) => [e - O.e, O.n - n];
