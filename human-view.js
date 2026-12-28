@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261228-hall7';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261228-hall7';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261228-hall8';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261228-hall8';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261227-long3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261228-hall7';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261228-hall8';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -44,7 +44,7 @@ function updateCombatTurn(dt, third, preparingShot = false) {
     combatTurn = 0;
     if (!preparingShot) shotTarget = null;
   }
-  combatTarget = third && sky.U.gunOn && sky.U.aimAuto && !sky.wpc().jumpGun &&
+  combatTarget = third && !window.skyLineMoves?.steady && sky.U.gunOn && sky.U.aimAuto && !sky.wpc().jumpGun &&
     sky.Et.reloadT <= 0 && sky.Et.ammo > 0 && canAimBehind() &&
     !window.skyBlastBarrels?.aimedAt(camera, sky.raycast) ? sky.aimTarget?.() : null;
   const target = combatTarget ? new Vector3(combatTarget.pos.x, combatTarget.pos.y + (combatTarget.dog ? .5 : 1.1), combatTarget.pos.z)
@@ -262,12 +262,13 @@ function updateMotion(dt, speed) {
   const distance = motionPosition ? Math.hypot(c.pos.x - motionPosition.x, c.pos.z - motionPosition.z) : 0;
   const teleported = distance > Math.max(1.5, speed * dt * 3);
   if (!motionPosition) motionPosition = new Vector3();
+  const climbed = window.skyLineMoves?.active?.id === 'wall' ? Math.hypot(distance, c.pos.y - motionPosition.y) * 1.15 : distance;   // 壁を斜めに駆け上がる技：登る分も歩数に数える
   motionPosition.copy(c.pos);
   if (teleported) { gaitPhase = 0; runPose = 0; bodyYawOffset = 0; turnBank = 0; lastTravelYaw = null; }
   wallFrame = c.state === 'wallrun' && parkourRunEnabled ? wallRunFrame(c.wallN, c.vel, c.yaw) : null;
   if (wallFrame) {
     if (activeClip !== 'wallrun' || teleported) wallPhase = 0;
-    else wallPhase = strideAdvance(wallPhase, distance, WALLRUN_STRIDE);
+    else wallPhase = strideAdvance(wallPhase, climbed, WALLRUN_STRIDE);
   }
   const firing = !!sky.U.gunOn && (reload > 0 || shotTime < .28 || !!combatTarget);
   // 素手（12/10）：idle・walk・横／後ろ走りの元のクリップは「銃を構えた」姿勢（Weapons_Up）なので、

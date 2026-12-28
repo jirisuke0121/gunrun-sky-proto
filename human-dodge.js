@@ -144,6 +144,8 @@ export const DODGE_MOVES = Object.freeze({
     linePoleSwing: [[0, 'dodgeCrouch'], [.10, 'dodgeKickOff'], [.24, 'leapStride'], [.40, 'linePole'], [.88, 'linePole'], [1, 'flingReach']],
     // 12/28 登る道（?east=1、層は足さない）
     eastLeap: [[0, 'dodgeCrouch'], [.08, 'dodgeKickOff'], [.2, 'leapStride'], [.33, 'lineStrideL'], [.47, 'leapStride'], [.6, 'leapPrecision'], [.68, 'leapStick'], [.76, 'dodgeKickOff'], [.9, 'flingReach'], [1, 'flingReach']],
+    eastWall: [[0, 'flingReach'], [.25, 'flingSwan'], [.6, 'flingSwan'], [.86, 'lineStrideL'], [1, 'leapStride']],
+    eastKick: [[0, 'dodgeKickOff'], [.14, 'dodgeKickOff'], [.3, 'parkourRoll_tuck'], [.62, 'parkourRoll_tuck'], [.82, 'leapPrecision'], [1, 'leapStick']],
     eastDrop: [[0, 'dodgeCrouch'], [.1, 'dodgeKickOff'], [.3, 'leapStride'], [.6, 'lineStrideL'], [.84, 'flingReach'], [1, 'flingReach']],
     lineAbsorb: [[0, 'leapPrecision'], [.16, 'leapStick'], [.36, 'dodgeCrouch'], [.72, 'dodgeRise'], [1, 'dodgeRise']],
     lineTumble: [[0, 'dodgeCrouch'], [.05, 'dodgeReach'], [.11, 'lineStar'], [.20, 'lineStar'], [.27, 'dodgeCrouch'], [.34, 'dodgeKickOff'], [.38, 'dodgeHandstand'], [.44, 'dodgeHandstand'], [.52, 'dodgeCrouch'], [.58, 'dodgeKickOff'], [.68, 'dodgeLayout'], [.84, 'dodgeLayout'], [.93, 'leapPrecision'], [1, 'slideLow']],

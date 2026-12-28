@@ -38,7 +38,7 @@
   // 長い滑り台（3 秒）は、途中で形を替える：低く → 半身で片手を滑らせる → 立って両腕を広げる → 低く丸まって筒へ
   const Z_LONG = c => LINE && c.pos.z < -6.9 && c.pos.z > -9.8 && c.pos.x > 2;   // 東の塔の長い滑り台：低い姿勢のまま、速くなるほど深く寝る
   function pose() {
-    const own = town ? root.skyLineMoves?.pose?.() : root.skyAscent?.pose?.(); if (own) return own;   // つながる道の決まった技（line-moves.js）
+    const own = town ? root.skyLineMoves?.pose?.() : root.skyAscent?.pose?.(); if (own) return own; if (town && root.skyLineMoves?.active?.id === 'wall') return null;   // つながる道の決まった技（line-moves.js）。壁を駆け上がる間は、ゲームの壁走りの絵
     const I = root.__skyInternals, c = I?.c; if (!s || !c) return null; const base = { leap: true, just: s.kind, kind: 'fling', twist: 0, roll: 0, clip: 0, hold: 1, style: null, mirror: s.side, quick: 26, needs: true };
     if (s.kind === 'slide') { const long = Z_LONG(c), k = long ? SHOW.look.low : s.look, p = s.left < SHOW.coil ? .6 + .4 * (1 - s.left / SHOW.coil) : Math.min(LINE ? .33 + .15 * smooth(7, 14, Math.hypot(c.vel.x, c.vel.z)) : .55, s.t / SHOW.enter * .4), out = 1 - smooth(.6, 1, p), dir = smooth(0, .4, p) * out;
       return { ...base, phase: p, pitch: s.grade * k.pitch * dir, moveClip: 'dodgeMove_' + k.clip, movePhase: p, yaw: s.yaw + k.turn * s.side * dir, low: c.pos.y, air: false, up: false }; }
