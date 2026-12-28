@@ -56,6 +56,7 @@
     'edgeHold',   // 12/29 縁ぎりぎりに降りても動けるように（edge-assist.js、docs/TRAP_SPOTS_2026-12-29.md 2 章）
     'trap',   // 12/29 追い詰められて詰みやすい所の直し（trap-spots.js、docs/TRAP_SPOTS_2026-12-29.md）
     'hookLow',   // 12/29 軒の下の的で、頭が上の床に当たって綱が外れても奈落へ投げ出さない（hook-landing.js、同じ文書の 7 章）
+    'dropRun',   // 12/29 走って下の床へ降りるとき、宙で遅くならない（gap-trick.js の planRun、同じ文書の 9 章）
     'wallCatch', 'windowAim',   // 12/29 壁走りの角・蹴り・届かない壁で落ちない（wall-catch.js）・窓の前の台から窓へ寄せる（window-dive.js、同じ文書の 6 章）
     'taki',   // 12/28 滝をさかのぼる道（寺だけ、既定。temple-taki.js、docs/TEMPLE_TAKI_2026-12-28.md）
     'hall',   // 12/28 堂の中を抜ける道（寺だけ、既定。temple-hall.js、docs/TEMPLE_HALL_2026-12-28.md）
