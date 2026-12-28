@@ -228,7 +228,7 @@
     armed = false; cooldown = Math.max(0, cooldown - dt);
     // 自動で跳んだ直後（0.3 s）の押しは、同じ縁で人が押した分：空中の押し（空中キック・技）として数えない。
     //   12/24：跳び移りの決め技が入のときは、跳んで 0.2 秒以内の押しで、その跳びを決め技に切り替える（flow-vault.js の late。切り替わらなければ今までどおり捨てる）。
-    if (c.jumpBuf > 0 && !c.onGround && z.t - autoAt < .3 && z.t >= autoAt && !window.skyFlowVault?.late?.()) c.jumpBuf = 0;
+    if (c.jumpBuf > 0 && !c.onGround && z.t - autoAt < .3 && z.t >= autoAt && !window.skyWallKicks?.next?.() /* 壁へ走る輪が出ている間は、壁への押し */ && !window.skyFlowVault?.late?.()) c.jumpBuf = 0;
     const G = window.skyGapAuto;                    // 12/24 走るだけの跳び（gap-auto.js、`?gapAuto=1`）：前の自動ジャンプの代わり
     if (G) { armed = G.step(dt); if (G.launched) { autoAt = z.t; autoJumps++; stats.autoJumps = (stats.autoJumps || 0) + 1; } if (G.on || !G.enabled) return; }
     if (!autoOn() || cooldown > 0 || !c.onGround || c.state !== 'normal' || c.h < 1.5 || c.jumpBuf > 0) return;

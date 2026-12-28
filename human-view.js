@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261228-taki9';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261228-taki9';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261228-taki2n';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261228-taki2n';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261227-long3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261228-taki9';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261228-taki2n';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -44,7 +44,7 @@ function updateCombatTurn(dt, third, preparingShot = false) {
     combatTurn = 0;
     if (!preparingShot) shotTarget = null;
   }
-  combatTarget = third && !window.skyLineMoves?.steady && !window.skyWallKicks?.active && sky.U.gunOn && sky.U.aimAuto && !sky.wpc().jumpGun &&
+  combatTarget = third && !window.skyLineMoves?.steady && !window.skyWallKicks?.active && !window.skyAscent?.active && sky.U.gunOn && sky.U.aimAuto && !sky.wpc().jumpGun &&
     sky.Et.reloadT <= 0 && sky.Et.ammo > 0 && canAimBehind() &&
     !window.skyBlastBarrels?.aimedAt(camera, sky.raycast) ? sky.aimTarget?.() : null;
   const target = combatTarget ? new Vector3(combatTarget.pos.x, combatTarget.pos.y + (combatTarget.dog ? .5 : 1.1), combatTarget.pos.z)
@@ -1230,7 +1230,7 @@ function update(dt, preparingShot = false) {
   const close = window.skyAscent?.active || window.skyWallKicks?.active ? distance < .8 /* 塔へ登る道の技（temple-ascent.js）：軒の下でカメラが詰まっても、体は消さない */ : follow ? closeFollowView : show ? distance < closeMin : keepHold ? distance < .9 : safe <= .28;
   // Invulnerability blink hides the body and its held weapon together.
   // The held weapon is holstered while the arms are busy pushing a zombie off.
-  const blinkOff = !!window.skyBite?.blinkOff, holster = !!window.skyBite?.holster;
+  const blinkOff = !!window.skyBite?.blinkOff, holster = !!window.skyBite?.holster || !!window.skyAscent?.hands;
   updateWorldWeapon(!close && !blinkOff && !holster,dt);
   if (holder) holder.visible = !close && !blinkOff;
   occludedHuman?.update(!!window.skyFixedCamera?.active&&window.skyFixedCamera.opaque&&!close&&!blinkOff&&window.skyFixedCamera.bodyOccluded(camera.position));

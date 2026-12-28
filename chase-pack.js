@@ -67,13 +67,16 @@
     { id: 'yuka', bar: 'oldtown-east-bar-2', when: [30, 41, -3, 0, 4], spots: [[31.4, -.2, 7, 's', .1], [33.6, -.2, 7, 's', .3]] },
     { id: 'shita', bar: 'oldtown-east-bar-3', when: [38, 52, -3, 0, 5], spots: [[44.4, -2.8, 3, 's', .2]] },
   ]);
-  // 今ある壁を 1 回蹴る道（wall-kicks.js、試作 ?kicks=1、docs/WALL_KICKS_2026-12-28.md）。move：'場所.技' が始まったときだけ
+  // 今ある壁を 1 回蹴る道（wall-kicks.js、既定、?kicks=0 で前。docs/WALL_KICKS_2026-12-28.md）。move：'場所.技' が始まったときだけ
   const KICKS = !root.SKY_WALL_KICKS?.on ? [] : town ? [
     { id: 'kick-dai', move: 'alley.wall', when: [-19, -13, -18, -9, 3.8], spots: [[-16.4, -17.5, 4.2, 's', 0], [-19.4, -13.3, 4.2, 'n', .2], [-20.8, -17.5, 4.2, 's', .3]] },
     { id: 'kick-mune', move: 'alley.leap', when: [-21, -16, -9, -4, 6.5], spots: [[-18, -3.3, 8.2, 'n', .2], [-24.3, -1.6, 6.4, 'e', 1.3], [-26.6, .7, 6.4, 'n', 1.5]] },
     { id: 'kick-tana', move: 'tower.wall', when: [36, 41, 5, 14, 6], spots: [[37.9, 10.6, 7.4, 'w', .1], [32.4, 13.7, 7.4, 's', .3]] },
     { id: 'kick-kita', move: 'tower.leap', when: [30, 39, 17, 23, 10.8], spots: [[37.4, 18.9, 11.4, 's', .1], [38.5, 20.8, 11.4, 'e', .3], [30, 17, 7.4, 'e', 1.6]] },
     { id: 'kick-roji', move: 'window.wall', when: [-18, -13, 0, 9, -1], spots: [[-17.6, 3.2, 0, 'g', 0], [-15.6, 1.2, 0, 'g', .1], [-19, 5.6, 0, 'g', .3]] },
+    { id: 'kick-hashi', move: 'bridge.wall', when: [8, 15, 4, 8, 7.4], spots: [[13.8, 10.8, 8, 'e', .1], [13.8, 13.2, 8, 'e', .3], [29.2, 13.7, 7.4, 's', 1.5]] },
+    { id: 'kick-kitaie', move: 'north.wall', when: [20, 27, 21, 26, -1], spots: [[20.4, 23.6, 0, 'g', .1], [22.2, 24.4, 0, 'g', .3], [18.6, 24, 0, 'g', .2]] },
+    { id: 'kick-tani', move: 'valley.wall', when: [15, 20, 6, 13, -4.2], spots: [[15.6, 12, -3.5, 'g', .1], [17, 12, -3.5, 'g', .3]] },
     { id: 'kick-dai2', move: 'window.leap', when: [-21, -16, 10, 14, 3.8], spots: [[-20, 11.4, 4.2, 's', .2], [-22.4, 13.3, 4.2, 's', .5]] },
   ] : [
     { id: 'kick-dan', move: 'cliff.wall', when: [84, 94, 40, 54, 4], spots: [[87.6, 47.3, 4.6, 's', 0], [90.6, 51.3, 6.9, 's', .2], [84.6, 47.3, 4.6, 's', .3]] },
@@ -127,13 +130,13 @@
     lunge(g, t);
   }
   // カメラ：後ろ 9 m 以内に追手がいる間は、引いて上げる。前のカメラは人の 3.3 m 後ろなので、すぐ後ろの追手はカメラの後ろになって見えなかった。絵だけ
-  const CAM = Object.freeze({ near: 9, keep: .9, total: 4.9, height: 1.25, tilt: .19, side: .75, air: { total: 6.1, height: 1.5, tilt: .3 }, show: { total: 4.2, height: .7, tilt: .15 }, up: 3.2, back: 1.3, lens: 1.5 }); let k = 0, a = 0, b = 0, hold = 0, dirX = 0, dirZ = 0; const out = { k: 0, side: 0, total: CAM.total, height: 0, tilt: 0 }, hidden = [];
+  const CAM = Object.freeze({ near: 9, keep: .9, total: 4.9, height: 1.25, tilt: .19, side: .75, air: { total: 6.1, height: 1.5, tilt: .3 }, show: { total: 4.2, height: .7, tilt: .15 }, up: 3.2, back: 1.3, lens: 1.5 }); let k = 0, a = 0, b = 0, tight = 0, hold = 0, dirX = 0, dirZ = 0; const out = { k: 0, side: 0, total: CAM.total, height: 0, tilt: 0 }, hidden = [];
   function camera(dt) {
     const g = root.__game, c = g?.P; if (!on || !c || g.mode !== 'play') { k = 0; return null; } const v = Math.hypot(c.vel.x, c.vel.z), s = Math.min(.05, Math.max(0, dt || 0));
     if (v > 1.5) { dirX = c.vel.x / v; dirZ = c.vel.z / v; } let n = 0;
     for (const e of g.zombies) { if (e.dead || e.remove || !e.pack) continue; const x = e.pos.x - c.pos.x, z = e.pos.z - c.pos.z, d = Math.hypot(x, z); if (d < CAM.near && Math.abs(e.pos.y - c.pos.y) < 7.5 && x * dirX + z * dirZ < 1.5) n++; }
     hold = n ? CAM.keep : Math.max(0, hold - s); const to = hold > 0 ? 1 : 0; k += (to - k) * (1 - Math.exp(-(to > k ? CAM.up : CAM.back) * s)); if (k < .003) { k = 0; return null; }
-    a += ((c.onGround ? 0 : 1) - a) * (1 - Math.exp(-2.6 * s)); b += ((root.skyWallKicks?.active || town && (root.skyLineMoves?.active || root.skyTownLine?.flight || c.state === 'swing' || c.swingFlight) || root.skyAscent?.show ? 1 : 0) - b) * (1 - Math.exp(-5 * s)); const S = CAM.show, mx = (p, q, r) => { const v = p + (q - p) * a; return v + (r - v) * b; };   // 旧市街のつながる道：技の間は引きを浅くして、動きが見える大きさに
+    a += ((c.onGround ? 0 : 1) - a) * (1 - Math.exp(-2.6 * s)); b += ((root.skyWallKicks?.active || town && (root.skyLineMoves?.active || root.skyTownLine?.flight || c.state === 'swing' || c.swingFlight) || root.skyAscent?.show ? 1 : 0) - b) * (1 - Math.exp(-5 * s)); tight += ((root.skyAscent?.close ? 1 : 0) - tight) * (1 - Math.exp(-5 * s)); const S = tight < .01 ? CAM.show : { total: CAM.show.total - .85 * tight, height: CAM.show.height - .15 * tight, tilt: CAM.show.tilt } /* 滝をさかのぼる道：技が小さく見えないように、もう少し寄る */, mx = (p, q, r) => { const v = p + (q - p) * a; return v + (r - v) * b; };   // 旧市街のつながる道：技の間は引きを浅くして、動きが見える大きさに
     out.k = k; out.side = CAM.side * k; out.total = mx(CAM.total, CAM.air.total, S.total); out.height = mx(CAM.height, CAM.air.height, S.height) * k; out.tilt = mx(CAM.tilt, CAM.air.tilt, S.tilt) * k; return out;
   }
   // レンズのすぐ前に来た追手は、このコマだけ描かない（画面が体で埋まらないように）
