@@ -162,7 +162,8 @@
       count = 0; if (!on) { mesh.visible = false; flashAt = -9; flash(); return; }
       dress(S.look);
       const e = I.Se.matrixWorld.elements; R.x = e[0]; R.y = e[1]; R.z = e[2]; U.x = e[4]; U.y = e[5]; U.z = e[6]; eye.x = e[12]; eye.y = e[13]; eye.z = e[14];
-      const m = S.move, want = S.charges > 0 ? 2.4 : 0; pop = Math.max(0, pop - dt / .45); shown += (want - shown) * (1 - Math.exp(-14 * dt));
+      const m = S.move, want = S.charges > 0 ? 2.4 : S.part || 0;   // part：途中まで（右の手と足だけ。最初の 1 回だけの始まり方）
+      pop = Math.max(0, pop - dt / .45); shown += (want - shown) * (1 - Math.exp(-14 * dt));
       const need = visible && (shown > .02 || m || trails.foot.length || motes.length), P = need ? limbs?.() : null;
       if (P) {
         const swing = !!m, p = m ? S.rules.progress(m.t, m.contact, m.swing) : 0, away = m ? clamp(p / .3) : 0;   // 蹴る間は、手の光が足へ移る

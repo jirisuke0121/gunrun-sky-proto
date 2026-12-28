@@ -202,6 +202,7 @@
     }
 
     let launchedAt = -1;
+    let thrown = null;   // 12/28: the horizontal speed of the throw. Held until the landing (see step)
     function flash(barrel, feedback, shake = 1) {
       const root = new Group();
       root.position.set(barrel.x, barrel.y + 0.65, barrel.z);
@@ -447,8 +448,9 @@
         const launch = blastArc(player.pos, barrel.land);
         player.vel.set(launch.x, launch.y, launch.z);
         launchedAt = game.z.t;
+        thrown = STEER ? null : [launch.x, launch.z];
         stats.blastLaunches = (stats.blastLaunches || 0) + 1;
-        game.rn('爆破ジャンプ！ 空中で進路を調整');
+        game.rn(STEER ? '爆破ジャンプ！ 空中で進路を調整' : '爆破ジャンプ');
       } else if (distance <= 4.6 && playerVisible) {
         const horizontal = Math.hypot(dx, dz) || 1;
         if (player.state === 'ledge' || player.state === 'ladder' ||
@@ -486,6 +488,9 @@
     // blast -> big jump to the landing roof. Everything uses the normal player
     // physics and the existing run / jump / shoot animations; only the input,
     // the heading and the view pitch are driven here.
+    // 12/28 (docs/FIRST_NIGHT_2026-12-28.md ch. 10): the throw always ends on the barrel's roof. Holding forward pushed the runner off the arc
+    // (from the south: 14 m down into the gap north of the bridge). `?blastSteer=1` steers in the air as before.
+    const STEER = /[?&]blastSteer=1(?:&|$)/.test(location.search);
     const SEQ = { run: 11, hopFrom: 2.1, aim: 0.14, afterShot: 0.1, timeout: 3 };
     const KNIFE_ON = !/[?&]blastKnife=0(?:&|$)/.test(location.search);
     const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -535,6 +540,10 @@
         postPitch.t += dt;
         setPitch(getPitch() + (postPitch.pitch - getPitch()) * (1 - Math.exp(-dt * 9)));
         if (postPitch.t > 0.5) postPitch = null;
+      }
+      if (thrown) {
+        if (window.skyBlastBarrels.flightAge() < 0 || window.skyBite?.locked) thrown = null;
+        else { player.vel.x = thrown[0]; player.vel.z = thrown[1]; }
       }
       if (!autoBlast) return;
       const a = autoBlast, { barrel, topY } = a;
@@ -679,6 +688,7 @@
     function reset() {
       if (autoBlast && !autoBlast.knife) game.U.gunOn = autoBlast.gunWas;
       autoBlast = null;
+      thrown = null;
       fovKick = 0;
       postPitch = null;
       for (const barrel of barrels) {

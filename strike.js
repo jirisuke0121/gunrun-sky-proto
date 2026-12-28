@@ -280,7 +280,7 @@
   function count() {
     const n = now(); let add = 0; for (const k of ['gap', 'leap']) { if (n[k] > seen[k]) add += n[k] - seen[k]; seen[k] = n[k]; }
     if (!add) return; const r = earn(state, add, R); counts.tricks += add; counts.gained += r.gained;
-    state = { charges: r.charges, tricks: r.tricks }; if (r.gained) { sfx('gain'); view?.gained?.(state.charges); }
+    state = { charges: r.charges, tricks: r.tricks }; if (r.gained) { sfx('gain'); view?.gained?.(state.charges); } else if (partial && state.tricks > 0) { sfx('part'); view?.gained?.(0); }
   }
   function reset() { level = levelId(); R = ruleFor(level, q.get('strikeSet')); state = { charges: auto ? 0 : R.start, tricks: 0 }; move = null; film = null; struck = new WeakMap(); held.length = flying.length = marks.length = bodies.length = afters.length = 0; guardUntil = 0; seen = now(); counts = fresh(); view?.reset?.(); }
 
@@ -317,9 +317,11 @@
       if (look > 2) { hit('blast', { gain: .24, rate: 1.75 }); hit('shock', { gain: .5, rate: .72, delay: .03 }); root.skyRunMusic?.duck?.(.45, .18); }
     }
     if (kind === 'bowl') { bite('thump', { gain: .6, rate: 1.05 }); }
+    if (kind === 'part') I.ni?.(.12, 740, .09);
     if (kind === 'gain') { I.ni?.(.14, 990, .10); setTimeout(() => I.ni?.(.17, 1480, .16), 70); }
   }
 
+  let partial = false;                           // 途中までのたまりも光で見せる（最初の 1 回だけの始まり方 first-lap.js。既定では、たまり切るまで光らない）
   let view = null;                               // 見た目（strike-view.js）が入れる
   root.skyStrike = {
     get look() { return look; }, get landed() { return landed; }, get guarding() { return !!I && I.ceRef() < guardUntil; }, set look(v) { look = clampLook(v); }, sound: sfx,
@@ -327,7 +329,7 @@
     // 射撃の押し（index.html の yr の先頭）。素手・弾切れなら 'knife'（今までのナイフ）。蹴りはここでは出ない
     press: () => playing() && I.U.gunOn && (I.U.weapon | 0) !== 12 && (I.Et?.ammo | 0) <= 0 && (I.Et?.reloadT || 0) <= 0 && (I.U.reserveAmmo | 0) < 99 && (I.Et?.reserve | 0) <= 0 ? 'knife' : false,
     get film() { return film; }, get ready() { return ready(); }, get radius() { return { red: STRIKE.red, orange: STRIKE.orange }; },
-    get charges() { return state.charges; }, set charges(v) { state = { ...state, charges: v }; }, get tricks() { return state.tricks; }, get rule() { return R; }, get level() { return level; },
+    get charges() { return state.charges; }, set charges(v) { state = { ...state, charges: v }; }, get tricks() { return state.tricks; }, set tricks(v) { state = { ...state, tricks: v }; }, get partial() { return partial; }, set partial(v) { partial = !!v; }, get part() { return partial && !state.charges ? Math.min(1, state.tricks / Math.max(1, R.need - 1)) : 0; }, get rule() { return R; }, get level() { return level; },
     get move() { return move; }, get slow() { return film ? Math.max(.05, film.scale || 1) : 1; }, spring, get playing() { return playing(); }, get counts() { return counts; },
     get view() { return view; }, set view(v) { view = v; }, now,
   };
