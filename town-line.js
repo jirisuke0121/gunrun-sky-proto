@@ -20,13 +20,14 @@
   //   測った理由：かわさず撃たず回り続けるだけの走者（1 周 約 27 秒）が、待ちなしだとノーマルで 8 回中 4 回、2 分持った。追手の先回りを 4 体まで増やしても 5 回で、止まらなかった。
   const RECHARGE = 60, AGAIN = 60, RETRY = 20, CLIMB = 90;   // AGAIN：同じ道を続けて使ったとみなす秒
   // 滑り台の口（塔の床 x 40、斜面は幅 1.4 m・まんなか z −8）。floor〜low：飛び込める範囲、entry：筒の打ち上げに要る速さ（前は 12.5＝x 31 より上から。12 月の実プレイで、滑った 33 回のうち 10 回は途中から滑って、筒を通ったのに上がらなかった）
+  const RUIN = Object.freeze([[-7.4, -6.5, 15.4], [-6.5, -5.5, 14.4], [-5.5, -4.5, 13.2], [-4.5, -3.5, 12], [-3.5, -2.5, 10.7]]);
   const ENTRY = Object.freeze([[11.5, 8, 2.6, 0], [12.9, 8, 2.6, 0], [22.6, 12, -2.9, -.45], [24, 12, -2.25, -.45]]);
   const MOUTH = Object.freeze({ x: 40, y: 14.4, z: -8, grade: .246, floor: 42.8, low: 24.2, side: 1, entry: 10, speed: 7.5, hop: 3, guard: .1, arrows: [44.3, 42.9, 41.5, 38, 34, 30, 26, 22] });
   const api = { MOUTH, BOARD, CRANE, STACK, LEDGE, TRESTLE, GIANT, FAR, PURSUE, RECHARGE };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   const q = new URLSearchParams(root.location?.search || ''), ON = q.get('line') !== '0';   // 12/27 から既定（本人「規定にして」）
   const info = root.SKY_TOWN_LINE = { ...api, on: ON, built: false };
-  info.east = ON && q.get('east') === '1';   // 登る道（12/28、中央屋上 → 東の鉄棒 3 本 → フックで塔。line-moves.js、docs/EAST_LINE_2026-12-28.md）。試作
+  info.east = ON && q.get('east') === '1';   // 登る道（12/28、中央屋上 → 東の鉄棒 3 本 → 壁を蹴って塔。line-moves.js、docs/EAST_LINE_2026-12-28.md）。試作
   if (!ON) return;
   const WOOD = 0x8ea4bd, lipX = BOARD.x + BOARD.len, midZ = (BOARD.z0 + BOARD.z1) / 2, topAt = x => BOARD.y - BOARD.grade * (x - BOARD.x);
 
@@ -42,6 +43,8 @@
     for (const [x, z] of TRESTLE) put('trestle', [x, 5.5, z, x + .3, topAt(x + .3) - BOARD.thick, z + .3], 'mono').hidden = true;
     // 長い滑り台：筒へ滑り込む間の姿勢（fling-show.js）。坂そのものは同じ
     for (const b of jn) if (b.slideSlope && b.slideSlope.dx === -1 && b.minZ > -9.7 && b.maxZ < -7 && b.minX > 2) b.slideSlope.look = 'low', b.slideSlope.end = [2.07, -8.35];
+    // 登る道（?east=1）：東の塔の向かいに残った、崩れた東門の壁。上は立てないほど細かく欠けた石積み。塔との間（2 m）は奈落のまま・3 本めから東の床へまっすぐ飛ぶ道（z 1.5）は空けてある
+    if (info.east) for (const [z0, z1, top] of RUIN) put('ruin', [47.8, -150, z0, 49.2, top - .3, z1], 'mono'), put('ruin', [47.8, top - .3, z0, 49.2, top, z1], 'slab');
     info.built = true; return out;
   };
 
