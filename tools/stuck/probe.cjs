@@ -15,7 +15,7 @@ const open=async(chromium,extra='')=>{
  await context.route('https://**/*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"top":[],"total":0,"ok":true}'}));
  const page=await context.newPage();page.on('pageerror',e=>console.log('PAGEERR',e.message));page.setDefaultTimeout(240000);
  await page.goto(`http://127.0.0.1:${PORT}/${PAGE}?challengeDebug=1&campRush=0&returnRush=0&loopRush=0${query}${extra}`);
- await page.waitForFunction(()=>window.__game&&window.skySwing&&window.SKY_ROOF_TRENCHES);
+ await page.waitForFunction(()=>window.__game&&window.skySwing&&(window.SKY_ROOF_TRENCHES||window.SKY_CANYON_MAP));
  const level=page.locator('[data-difficulty=normal]').first();await revealHomeControl(page,level);await level.click();await page.locator('#bStart').click();
  await page.evaluate(()=>{const g=__game,s=__skyInternals;const clear=()=>{for(const z of s.Jt){s.ue.remove(z.m.root);if(z.pool)s.ue.remove(z.pool);}s.Jt.length=0;};clear();
   g.SCR.off=g.PACE.off=g.MARK.off=true;Object.assign(g.S,{sendLog:false,gunOn:false,autoFire:false,aimAuto:false,stalkerOn:false,stalker2:false,dropShare:0});

@@ -64,7 +64,7 @@
   function steer(dt, inputX, inputZ, magnitude, speedLimit, incomingSpeed) {
     last = null;
     if (c.onGround && dt > 0) window.skyGapAuto?.wish(inputX, inputZ, magnitude, speedLimit, dt);
-    if (dt > 0) below = window.skyCornerSlip?.stepOff?.(dt, inputX, inputZ, magnitude) ? 1.1 : .45;
+    if (dt > 0) below = window.skyCornerSlip?.stepOff?.(dt, inputX, inputZ, magnitude, speedLimit) ? 1.1 : .45;
     if (!c.onGround || !eligible() || !(dt > 0)) return;
     // A gap jump is lined up (flow-feel.js, trial): keep the run-up speed to the edge.
     if (window.skyFlow?.armed || window.skyFlowVault?.braceless) return;   // braceless：広い隙間の決め技を押した後、縁の手前まで走る間（flow-vault.js、12/26）

@@ -51,11 +51,12 @@ try{
   if(mode==='off'){assert.equal(summary.off.jumped,0,'without the trial nothing jumps by itself');}
   if(mode==='on'){
    // ---- B ---- on the first link the trial clears
-   console.log(JSON.stringify(summary));const L=links.filter((_,i)=>rows[i].landed&&rows[i].jumped).sort((a,b)=>b.d-a.d)[0];assert.ok(L,'at least one gap is cleared automatically');
-   const state=await p.evaluate(L=>{const g=__game,s=__skyInternals;place([L.from[0]-L.ux*3,L.from[1]+.001,L.from[2]-L.uz*3],Math.atan2(-L.ux,-L.uz));
+   console.log(JSON.stringify(summary));// 12/28: which links are sampled moves when a map edit adds or drops one; some (e.g. -26,-14 > -31,-9) are walked round, not a chain, on every map. Try the longest few.
+   const cand=links.filter((_,i)=>rows[i].landed&&rows[i].jumped).sort((a,b)=>b.d-a.d).slice(0,6);let L=cand[0],state;assert.ok(L,'at least one gap is cleared automatically');
+   for(const q of cand){L=q;state=await p.evaluate(L=>{const g=__game,s=__skyInternals;place([L.from[0]-L.ux*3,L.from[1]+.001,L.from[2]-L.uz*3],Math.atan2(-L.ux,-L.uz));
      tick(8);g.stats.slides=(g.stats.slides||0)+1;                      // stand-in for the move that precedes the gap on a real line
      const shots=[];for(let i=0;i<150;i++){tick(1);if(skyFlow.state.chain>=2&&!shots.length){shots.push({...skyFlow.state,tag:getComputedStyle(document.getElementById('flowTag')).opacity,text:document.getElementById('flowTag').textContent});break}}
-     return shots[0]||{...skyFlow.state,missing:true}},L);
+     return shots[0]||{...skyFlow.state,missing:true}},L);if(state.chain>=2)break;}
    assert.ok(state.chain>=2&&!state.missing,'a move followed by a cleared gap is a chain of 2: '+JSON.stringify(state));assert.equal(state.tag,'0','the FLOW ×n counter stays hidden (12/13: it earns no points); the chain itself still runs');
    const frame=await p.evaluate(()=>{const g=__game,s=__skyInternals;tick(6);g.debug.renderer.clear();g.debug.renderer.render(s.ue,g.debug.camera);const r=document.getElementById('flowTag').getBoundingClientRect();return{image:g.debug.renderer.domElement.toDataURL('image/jpeg',.82),tag:[r.x,r.y,r.width,r.height]}});
    fs.writeFileSync(path.join(out,'flow-chain.jpg'),Buffer.from(frame.image.split(',')[1],'base64'));summary.tagBox=frame.tag.map(Math.round);

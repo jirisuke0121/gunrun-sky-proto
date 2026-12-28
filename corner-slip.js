@@ -6,7 +6,7 @@
 //     ② 壁：斜めに当たった壁では、壁に沿う分の速さを走りの速さまで戻す（走りより速くはしない）。
 //     ③ 低い物の自動の乗り越えは、カメラの正面ではなく走っている向きで探す（横・後ろへ逃げても同じ）。
 //     ④ 1 m までの低い段：縁の守り（edge-assist.js）は 0.45 m より低い床を奈落と同じに見て止めるので、押している向きへ
-//        進めないまま 0.12 秒押し続けたら降りる。足元の低い床に体が入るときだけ。1 m より深い所は今までどおり止まる。
+//        倒し切ったまま 0.12 秒進めなければ降りる（そっと倒した歩きは縁で止まる）。足元の低い床に体が入るときだけ。1 m より深い所は今までどおり止まる。
 //   * 床の上の走りだけ。宙・滑り・壁走り・技・追手は前のまま。押していない・逆へ押している側へは動かさない。?cornerSlip=0 で前。
 (() => {
   const game = window.__skyInternals;
@@ -89,11 +89,11 @@
     }
     return false;
   }
-  function stepOff(dt, x, z, mag) {
-    if (!on) return false;
+  function stepOff(dt, x, z, mag, limit) {
+    if (!on || !window.skyGapAuto?.on) { open = still = 0; return false; }   // 自動ジャンプを切にした人・練習場は、前のまま縁で止まる
     if ((open -= dt) > 0) return true;
     if (!c.onGround || c.state !== 'normal') { still = 0; return false; }
-    still = mag > .5 && c.vel.x * x + c.vel.z * z < 1.6 ? still + dt : 0;   // 押している向きへ進めていない（縁に沿って横・逆へ流される間も）
+    still = mag > .5 && limit > game.U.sprintSpeed * .9 && c.vel.x * x + c.vel.z * z < 1.6 ? still + dt : 0;   // 押している向きへ進めていない（縁に沿って横・逆へ流される間も）
     if (still > .12 && lower(x, z)) { still = 0; open = .3; stats.drops++; return true; }
     return false;
   }
