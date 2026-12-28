@@ -1,0 +1,62 @@
+1365 Vuốt bên trái để chạy
+1366 W để chạy, chuột để xoay
+1367 W để chạy, A D để rẽ
+1368 Chạy theo hướng bạn thích
+1369 Chạm Nhảy để vượt hàng rào thấp
+1370 Nhấn Space để vượt hàng rào thấp
+1371 Đẩy hết cần để chạy nhanh và nhảy qua
+1372 Giữ W và nhấn Space ở mép
+1373 Phía sau! Chạy đi!
+1374 Né được rồi!
+1375 Đến lượt bạn. Cứ chạy và nhảy khi nó phát sáng
+1376 Sớm quá. Chờ phát sáng rồi nhảy
+1377 Suýt được, hơi trễ. Nhảy ngay khi phát sáng
+1378 Nhảy khi nó đang sáng màu cam
+1379 Tay chân bạn phát sáng. Đá được rồi!
+1380 Bạn đang phát sáng. Đá đi!
+1381 Đá trúng!
+1382 Vào trận thật! Sống sót đến bình minh
+1383 Bị vây! Chạm Sóng xung kích để hất văng chúng
+1384 Bị vây! Nhấn 1, Sóng xung kích, để hất văng chúng
+1385 Nguy hiểm! Chạm Cứu hộ để thoát lên cao
+1386 Nguy hiểm! Nhấn 3, Cứu hộ, để thoát lên cao
+1387 Đã nhặt vũ khí. Bắn bằng nút bên phải
+1388 Đã nhặt vũ khí. Nhấp chuột trái để bắn
+1389 Chạm vào dấu Chạm để bay đến đó
+1390 Nhấn Q khi thấy dấu Q để bay đến đó
+1391 Thùng phuy đỏ đưa bạn trở lại con đường vừa rồi
+1392 Phát bắn nhảy giúp bạn bật lên cao
+1393 Nhấn 4, Phát bắn nhảy, để bật lên cao
+1394 Đá!
+1395 Nhảy ngay!
+1396 Khi phát sáng,
+1397 nhảy để đá!
+1398 Phát sáng rồi!
+1399 nhảy!
+1400 Nhảy qua khoảng trống
+1401 Vượt qua hàng rào
+1402 Tay chân phải phát sáng. Thêm 1 lần nữa!
+1403 Tay chân phát sáng rồi!
+1404 Tiếp theo, dây cáp trượt
+1405 Trượt xuống phố
+1406 Trở lại mái nhà
+1407 Giờ tự làm nhé. Chạy một mạch tới thùng phuy đỏ
+1408 Dừng ở mép? Hãy nhảy
+1409 Dừng ở mép? Nhấn Space
+1410 Tới thùng phuy đỏ
+1411 Nhảy khi có vòng sáng dưới chân!
+1412 Nhảy mỗi khi có vòng sáng!
+1413 Nhấn Space mỗi khi có vòng sáng!
+1414 Lần nữa nào. Nhảy khi có vòng sáng!
+1415 Trọn một vòng liền mạch!
+1416 Nhảy qua
+1417 Vượt rào
+1418 Bám vào
+1419 Chạm vào dấu
+1420 Bay đến dấu
+1421 Thùng phuy đỏ
+1422 Bật lên cao
+1423 Có vòng sáng!
+1424 Lộn qua
+1425 Buông tay
+1426 Vào chơi thật ▶
