@@ -4,17 +4,20 @@
 //   ?wallMark=0 で無し。足あとだけ・足あとを重ねる案は、離れると線に見えない・うるさいので取りやめ。
 (root => {
   const q = new URLSearchParams(root.location?.search || ''), PALE = .38; if (q.get('wallMark') === '0') return;
-  const H = .95, PRE = .55, POST = .75, TEX = [1024, 200], TRIM = { alley: [0, .6], tower: [0, .8], east: [.55, 0], cliff: [.4, 0] };   // TRIM：壁の角・屋根の線から出る分だけ、始まり・終わりを内側へ寄せる（m）
+  const H = .95, PRE = .55, POST = .75, PX = 210 /* 1 m の画素 */, TRIM = { north: [0, .7], alley: [0, .6], tower: [0, .8], east: [.55, 0], cliff: [.4, 0] };   // TRIM：壁の角・屋根の線から出る分だけ、始まり・終わりを内側へ寄せる（m）
   const rnd = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   // 印を付ける壁：[名前, 外向き, 足が着く点, 蹴る点, 使えるか]
   function spots() {
     const out = [], K = root.skyWallKicks; if (K) for (const k in K.list) { const L = K.list[k]; out.push({ id: k, n: L.n, on: L.on, off: L.off, open: () => K.active || !K.barred(k) || root.__game.GAME.t - K.last[k] < 3 }); }
     const L = root.skyLineMoves; if (root.SKY_TOWN_LINE?.east && L) out.push({ id: 'east', n: [-1, 0], on: L.MOVES.wall.on, off: L.MOVES.wall.off, open: () => L.active || root.skyTownLine.canReel() });
+    const A = root.skyAscent; if (A) { out.push({ id: 'pagoda', n: [-1, 0], on: [25.16, 7.92, .75], off: [25.16, 8.45, -1.55], open: () => A.active || !A.barred('tic') });   // 塔の二層の白壁（temple-ascent.js の tic）
+      if (root.SKY_HALL?.on) out.push({ id: 'raigo', n: [0, 1], on: [2.4, 1.36, -23.46], off: [2.4, 2.53, -23.46], open: () => A.active || !A.barred('kake') }); }   // 講堂の来迎壁（temple-hall.js の kake）：まっすぐ上へ 2 歩
     return out;
   }
   function paint(ctx, w, h, len, seed, flip) {   // 左下から右上へ走る。1 px = len / w m。キャンバスの色は画面で明るく出るので、今ある帯と同じ暗さに置く
-    const r = rnd(seed), m = w / len, on = PRE * m, off = (len - POST) * m, mid = h / 2;
-    const brush = (x0, x1, y, t, c, a, n) => { for (let i = 0; i < n; i++) { ctx.strokeStyle = `rgba(${c},${(a * (.45 + .55 * r())).toFixed(2)})`; ctx.lineWidth = t * (.14 + .14 * r()); ctx.beginPath(); const yy = y + (i / (n - 1) - .5) * t * .84; ctx.moveTo(x0 + r() * t * .7, yy); ctx.quadraticCurveTo((x0 + x1) / 2, yy + (r() - .5) * 7, x1 - r() * t * .9, yy + (r() - .5) * 4); ctx.stroke(); } };
+    const r = rnd(seed), m = w / len, on = PRE * m, off = (len - POST) * m, mid = h / 2, rag = Math.min(1, (len / 4.5) ** 2);   // rag：短い印ほど、刷毛の端をそろえる（乱れたままだと汚れに見える）
+   
+    const brush = (x0, x1, y, t, c, a, n) => { for (let i = 0; i < n; i++) { ctx.strokeStyle = `rgba(${c},${(a * (.45 + .55 * r())).toFixed(2)})`; ctx.lineWidth = t * (.14 + .14 * r()); ctx.beginPath(); const yy = y + (i / (n - 1) - .5) * t * .84; ctx.moveTo(x0 + r() * t * .7 * rag, yy); ctx.quadraticCurveTo((x0 + x1) / 2, yy + (r() - .5) * 7, x1 - r() * t * .9 * rag, yy + (r() - .5) * 4); ctx.stroke(); } };
     brush(on - 46, off - 6, mid, h * .62, '4,44,46', .72, 11);                          // 青緑の刷毛：すき間と目地が透ける
     ctx.lineWidth = 13; ctx.lineCap = ctx.lineJoin = 'round';                           // 白い矢印：今ある帯と同じ形
     for (let x = on + 34; x < off - 40; x += .78 * m) { ctx.strokeStyle = `rgba(150,176,160,${(.72 + .2 * r()).toFixed(2)})`; ctx.beginPath(); ctx.moveTo(x - 22, mid - 32); ctx.lineTo(x + 8, mid); ctx.lineTo(x - 22, mid + 32); ctx.stroke(); }
@@ -28,9 +31,9 @@
     const I = root.__skyInternals, T = I?.Geom, list = spots(); if (!T || !list.length) return; const group = new T.Group(); group.name = 'Wall-run paint'; I.ue.add(group); const marks = [];
     list.forEach((s, i) => { const [nx, nz] = s.n, face = .34, a = [s.on[0] - nx * face, s.on[1] + .28, s.on[2] - nz * face], b = [s.off[0] - nx * face, s.off[1] + .28, s.off[2] - nz * face], d = b.map((v, k) => v - a[k]), full = Math.hypot(...d), u = d.map(v => v / full), [t0, t1] = TRIM[s.id] || [0, 0], run = full - t0 - t1, len = run + PRE + POST;
       a.forEach((v, k) => { a[k] = v + u[k] * t0; }); const right = [nz, 0, -nx], flip = u[0] * right[0] + u[2] * right[2] < 0;   // 壁を外から見て、左へ走るなら絵を裏返す
-      const canvas = document.createElement('canvas'); [canvas.width, canvas.height] = TEX; paint(canvas.getContext('2d'), ...TEX, len, 901 + i * 137, flip); const map = new T.CanvasTexture(canvas); if ('anisotropy' in map) map.anisotropy = 4;
+      const canvas = document.createElement('canvas'); canvas.width = Math.round(len * PX); canvas.height = 200; paint(canvas.getContext('2d'), canvas.width, 200, len, 901 + i * 137, flip); const map = new T.CanvasTexture(canvas); if ('anisotropy' in map) map.anisotropy = 4;
       const mat = new T.Basic({ map, transparent: true, depthWrite: false }), geo = new T.BufferGeometry();
-      const h2 = H / 2, hd = Math.hypot(u[0], u[2]), up = [-u[0] / hd * u[1], hd, -u[2] / hd * u[1]], P = (t, k) => [0, 1, 2].map(j => a[j] + u[j] * t + up[j] * k * h2 + (j === 0 ? nx : j === 2 ? nz : 0) * .03), S = P(-PRE, -1), E = P(run + POST, -1), EU = P(run + POST, 1), SU = P(-PRE, 1), uS = flip ? 1 : 0, uE = 1 - uS;
+      const h2 = H / 2, q = flip ? -1 : 1, up = [-nz * u[1] * q, (nz * u[0] - nx * u[2]) * q, nx * u[1] * q] /* 壁の面の中で、走る向きに直角（まっすぐ上へ走る壁では横） */, P = (t, k) => [0, 1, 2].map(j => a[j] + u[j] * t + up[j] * k * h2 + (j === 0 ? nx : j === 2 ? nz : 0) * .03), S = P(-PRE, -1), E = P(run + POST, -1), EU = P(run + POST, 1), SU = P(-PRE, 1), uS = flip ? 1 : 0, uE = 1 - uS;
       const tri = flip ? [[E, uE, 0], [S, uS, 0], [SU, uS, 1], [E, uE, 0], [SU, uS, 1], [EU, uE, 1]] : [[S, uS, 0], [E, uE, 0], [EU, uE, 1], [S, uS, 0], [EU, uE, 1], [SU, uS, 1]];
       geo.setAttribute('position', new T.Float32Attribute(new Float32Array(tri.flatMap(t => t[0])), 3)); geo.setAttribute('uv', new T.Float32Attribute(new Float32Array(tri.flatMap(t => [t[1], t[2]])), 2)); const mesh = new T.Mesh(geo, mat); mesh.name = 'Wall-run paint: ' + s.id; mesh.renderOrder = 1; group.add(mesh); marks.push({ ...s, mesh, mat, level: 1 }); });
     root.skyWallMarks = { group, marks };

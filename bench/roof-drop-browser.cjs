@@ -55,6 +55,8 @@ const {chromium}=require('playwright');
   console.log('PASS standing roof and connected return',touch?'touch':'desktop');
   const jump=async()=>{if(touch)await page.locator('#tJump').tap();else await page.keyboard.press('Space');};
   // The return passage must also leave the original three-bar lane open.
+  // 12/28 登る道（既定）：たまっている間は、3 本めを離すと崩れた東門の壁へ向かう（bench/east-line-browser.cjs）。ここで見るのは、たまっていない間の今までの道
+  await page.evaluate(()=>{const L=window.skyTownLine;if(L)L.canReel=()=>false;});
   await page.evaluate(()=>{roofQA.reset([20.25,5.7,3],-Math.PI/2);for(let i=0;i<12;i++)__game.playerStep(1/120);__game.keys.KeyW=true;for(let i=0;i<24;i++)__game.playerStep(1/120);});
   await jump();const bars=new Set();let threeBarEnd=null;
   for(let i=0;i<360;i++){

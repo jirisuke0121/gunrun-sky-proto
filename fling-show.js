@@ -74,7 +74,7 @@
     if (G) { const k = 1 - Math.exp(-dt * 14), x = G.pivot[0] - c.pos.x, y = G.pivot[1] - 2.15 + .55 - c.pos.y, z = G.pivot[2] - c.pos.z;
       if (last !== G) { last = G; G.camK = 0; } G.camK += (1 - G.camK) * k; cam.x = x * G.camK; cam.y = y * G.camK; cam.z = z * G.camK; cam.on = true; }
     else { const k = Math.exp(-dt * 6); cam.x *= k; cam.y *= k; cam.z *= k; cam.on = Math.hypot(cam.x, cam.y, cam.z) > .02; }
-    if (root.skyAscent) { const y = root.skyAscent.low(dt), x = root.skyAscent.west(dt); if (y || x) { cam.x = x; cam.y = y; cam.on = true; } }   // 塔へ登る道（temple-ascent.js）：軒の下でぶら下がる間だけ、カメラを下げる
+    if (root.skyAscent) { const y = root.skyAscent.low(dt), x = root.skyAscent.west(dt); if (y || x) { cam.x = x; cam.y = y; cam.on = true; } const P = root.skyAscent.pin?.(dt); if (P) { cam.x = x + P[0]; cam.z = P[1]; cam.on = true; } }   // 塔へ登る道（temple-ascent.js）：軒の下でぶら下がる間だけ、カメラを下げる
     return cam;
   }
   root.skyFlingShow = { step, pose, camera, SHOW, get state() { return s; } };
