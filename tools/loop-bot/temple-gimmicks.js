@@ -83,7 +83,7 @@
   const yake = (name, dir, edge, land) => [name, () => { st.ph = 0; st.grab = false; }, () => { const a = window.skySwing.active, e = E(), n = N(); if (a) { st.grab = true; keys({}); if (a.angle >= .72 && a.omega > 1.1) tap(); return false; } keys({ KeyW: true });
     if (st.grab) return c.onGround; const back = dir > 0 ? 17.6 : 36; if (st.ph === 0) { turn(Math.atan2(e - back, 17 - n), .25); if (Math.hypot(e - back, n - 17) < .9) st.ph = 1; return false; }
     turn(Math.atan2(e - (e + 9 * dir), 17 - n), .25); if (c.onGround && (e - edge) * dir > 0 && st.ph === 1) { tap(); st.ph = 2; } return false; }, 8];
-  // 12/28 塔へ登る道（temple-ascent.js、?ascent=1）：輪が出たらジャンプ、で三層まで
+  // 12/28 塔へ登る道（temple-ascent.js、既定）：輪が出たらジャンプ、で三層まで
   const nobori = ['塔へ登る道で三層へ', () => { st.w = null; st.wt = 0; st.walk = 0; }, () => { const A = window.skyAscent, e = E(), n = N(), h = c.pos.y, to = (x, y) => Math.atan2(e - x, y - n), nx = A.ready ? A.next() : null; keys({ KeyW: true });
     if (!A.active && !window.skyRopeStations.current()) { if (h > 10 && e > 59) return c.onGround && n > 35; if (h > 7.4 && e > 59) turn(to(60.5, 36), .2); else if (e > 44 && h > 3.8) turn(to(62, 31.4), .2); else if (n > 13 && h > 4) turn(to(39.6, 18.4), .2); else turn(0, .2); }
     if (nx !== st.w) { st.w = nx; st.wt = 0; } else if (nx && ++st.wt === 9) tap();

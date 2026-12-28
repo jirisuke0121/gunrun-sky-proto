@@ -1,4 +1,4 @@
-// 塔へ登る道（寺、2026-12-28、docs/TEMPLE_ASCENT_2026-12-28.md）。**試作。?ascent=1 のときだけ**。
+// 塔へ登る道（寺、2026-12-28、docs/TEMPLE_ASCENT_2026-12-28.md）。同日から既定（本人「そうして」）。?ascent=0 で前。
 // 本人「パルクールできるルートをもっと増やせそう？」「技のバリエーション増やしたい。パルクールのパターンというか」。
 //   今の通し（五重塔 → 山門の楼）は、滑る・棒で振る・宙返りばかり。登りは、回らない技だけで組む：
 //   山門の楼 →【くぐり抜け】幡竿の棒の下を足から → 中門 →【片手越え】棟に片手 → 綱 → 東の島 →【飛びつき・蹴上がり】塔の二層の縁 →【壁蹴り】→【手すり越え】→ 三層（今の通しの入口）。
@@ -50,7 +50,7 @@
   }
   const api = { MOVES, ORDER, BAR, EDGE, RAIL, plan };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
-  const on = !!root.SKY_TEMPLE_MAP && new URLSearchParams(root.location?.search || '').get('ascent') === '1' && !/no(gim|isles|south)/.test(root.location?.search || '');
+  const on = !!root.SKY_TEMPLE_MAP && new URLSearchParams(root.location?.search || '').get('ascent') !== '0' && !/no(gim|isles|south)/.test(root.location?.search || '');
   root.SKY_ASCENT = Object.freeze({ on }); if (!on) return;
 
   const S = root.skyAscent = { ...api, on, active: null, queued: null, ready: false, guarding: false, stats: { under: 0, speed: 0, rope: 0, catch: 0, tic: 0 } };
