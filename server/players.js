@@ -7,7 +7,7 @@ const encode=o=>btoa(JSON.stringify(o));
 function scope(url,range,player=null){
  const conditions=['at>=?','at<?'],args=[range.fromMs,range.toExclusiveMs];
  const source=url.searchParams.get('source');
- if(source){if(!['github','y8','unknown'].includes(source))return null;conditions.push('source=?');args.push(source)}
+ if(source){if(!['github','y8','itch','unknown'].includes(source))return null;conditions.push('source=?');args.push(source)}
  if(player){conditions.push('player=?');args.push(player)}
  return{sql:conditions.join(' AND '),args};
 }
@@ -85,7 +85,7 @@ export async function ownerRecords(env,cors,url){
  const range=telemetryRange(url.searchParams);if(!range)return reply({error:'bad_date_range'},400,cors);
  const p=url.searchParams,map=p.get('map')||'',difficulty=p.get('difficulty')||'',place=p.get('place')||'all',source=p.get('source')||'',q=p.get('q')||'';
  const exclude=(p.get('exclude')||'').split(',').filter(Boolean);
- if((map&&!MAPS.includes(map))||(difficulty&&!DIFFS.includes(difficulty))||!PLACES.includes(place)||(source&&!['github','y8','unknown'].includes(source))||q.length>64||exclude.length>40||!exclude.every(validId))return reply({error:'bad_filter'},400,cors);
+ if((map&&!MAPS.includes(map))||(difficulty&&!DIFFS.includes(difficulty))||!PLACES.includes(place)||(source&&!['github','y8','itch','unknown'].includes(source))||q.length>64||exclude.length>40||!exclude.every(validId))return reply({error:'bad_filter'},400,cors);
  const region="json_extract(r.json,'$.region')",where=['o.received_at>=?','o.received_at<?'],args=[range.fromMs,range.toExclusiveMs];
  if(map){where.push('o.map=?');args.push(map)}
  if(difficulty){where.push('o.difficulty=?');args.push(difficulty)}
