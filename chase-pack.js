@@ -67,13 +67,16 @@
     { id: 'yuka', bar: 'oldtown-east-bar-2', when: [30, 41, -3, 0, 4], spots: [[31.4, -.2, 7, 's', .1], [33.6, -.2, 7, 's', .3]] },
     { id: 'shita', bar: 'oldtown-east-bar-3', when: [38, 52, -3, 0, 5], spots: [[44.4, -2.8, 3, 's', .2]] },
   ]);
-  // 今ある壁を 1 回蹴る道（wall-kicks.js、試作 ?kicks=1、docs/WALL_KICKS_2026-12-28.md）。move：'場所.技' が始まったときだけ
+  // 今ある壁を 1 回蹴る道（wall-kicks.js、既定、?kicks=0 で前。docs/WALL_KICKS_2026-12-28.md）。move：'場所.技' が始まったときだけ
   const KICKS = !root.SKY_WALL_KICKS?.on ? [] : town ? [
     { id: 'kick-dai', move: 'alley.wall', when: [-19, -13, -18, -9, 3.8], spots: [[-16.4, -17.5, 4.2, 's', 0], [-19.4, -13.3, 4.2, 'n', .2], [-20.8, -17.5, 4.2, 's', .3]] },
     { id: 'kick-mune', move: 'alley.leap', when: [-21, -16, -9, -4, 6.5], spots: [[-18, -3.3, 8.2, 'n', .2], [-24.3, -1.6, 6.4, 'e', 1.3], [-26.6, .7, 6.4, 'n', 1.5]] },
     { id: 'kick-tana', move: 'tower.wall', when: [36, 41, 5, 14, 6], spots: [[37.9, 10.6, 7.4, 'w', .1], [32.4, 13.7, 7.4, 's', .3]] },
     { id: 'kick-kita', move: 'tower.leap', when: [30, 39, 17, 23, 10.8], spots: [[37.4, 18.9, 11.4, 's', .1], [38.5, 20.8, 11.4, 'e', .3], [30, 17, 7.4, 'e', 1.6]] },
     { id: 'kick-roji', move: 'window.wall', when: [-18, -13, 0, 9, -1], spots: [[-17.6, 3.2, 0, 'g', 0], [-15.6, 1.2, 0, 'g', .1], [-19, 5.6, 0, 'g', .3]] },
+    { id: 'kick-hashi', move: 'bridge.wall', when: [8, 15, 4, 8, 7.4], spots: [[13.8, 10.8, 8, 'e', .1], [13.8, 13.2, 8, 'e', .3], [29.2, 13.7, 7.4, 's', 1.5]] },
+    { id: 'kick-kitaie', move: 'north.wall', when: [20, 27, 21, 26, -1], spots: [[20.4, 23.6, 0, 'g', .1], [22.2, 24.4, 0, 'g', .3], [18.6, 24, 0, 'g', .2]] },
+    { id: 'kick-tani', move: 'valley.wall', when: [15, 20, 6, 13, -4.2], spots: [[15.6, 12, -3.5, 'g', .1], [17, 12, -3.5, 'g', .3]] },
     { id: 'kick-dai2', move: 'window.leap', when: [-21, -16, 10, 14, 3.8], spots: [[-20, 11.4, 4.2, 's', .2], [-22.4, 13.3, 4.2, 's', .5]] },
   ] : [
     { id: 'kick-dan', move: 'cliff.wall', when: [84, 94, 40, 54, 4], spots: [[87.6, 47.3, 4.6, 's', 0], [90.6, 51.3, 6.9, 's', .2], [84.6, 47.3, 4.6, 's', .3]] },

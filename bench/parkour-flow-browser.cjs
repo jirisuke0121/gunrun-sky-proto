@@ -43,6 +43,7 @@ for(const touch of [false,true]){
    }
    off();return{id,opts,landed,recovered,lifeBefore:life,lifeAfter:c.life,bars:[...bars],yawDrift:Math.abs(c.yaw-initialYaw),end:c.pos.toArray(),trail};
   }
+  if(window.skyTownLine)skyTownLine.canReel=()=>false; // 12/28 登る道（既定）がたまっている間は、3 本めの先は崩れた東門の壁（bench/east-line-browser.cjs）。ここは、たまっていない間の今までの道を見る
   for(const id of ['north-corner','east'])for(const oldEntry of id==='east'?[false,true]:[false])for(const offset of [-.35,0,.35])for(const yaw of [-5,0,5])rows.push(run(id,{oldEntry,offset,yaw}));
   for(const delay of [.025,.05,.075])rows.push(run('north-corner',{delay}));
   const drop=run('north-corner',{drop:true});

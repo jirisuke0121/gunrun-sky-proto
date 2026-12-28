@@ -1,4 +1,4 @@
-// 登る道（?east=1、docs/EAST_LINE_2026-12-28.md）：入口 3 つから塔の口まで通る・押し損ねても奈落に落ちない・90 秒に 1 回・切のときは何も出ない
+// 登る道（既定、docs/EAST_LINE_2026-12-28.md）：入口 3 つから塔の口まで通る・押し損ねても奈落に落ちない・90 秒に 1 回・切のときは何も出ない
 const assert = require('assert'), path = require('path'); const { open } = require('../tools/temple/harness.cjs');
 (async () => {
   const start = async (query, port) => { const o = await open({ page: 'index.html', port, difficulty: 'normal', query: query + '&campRush=0&returnRush=0&loopRush=0&manualFire=1&pack=0', viewport: { width: 480, height: 270 } }); await o.page.addScriptTag({ path: path.join(__dirname, '../tools/town-line/ring.js') }); await o.page.addScriptTag({ path: path.join(__dirname, '../tools/town-line/east.js') });
@@ -7,7 +7,7 @@ const assert = require('assert'), path = require('path'); const { open } = requi
         g.placeAt({ x: 11, y: 8, z: 5, yaw: 0 }); c.vel.set(0, 0, 0); c.state = 'normal'; for (let i = 0; i < 100; i++) { for (const z of g.zombies) z.dead = z.remove = true; g.advance(1 / 60); }
         const P = EAST_LINE_RING(opt), a = P.start(), f0 = g.stats.falls || 0; g.placeAt({ x: a[0], y: a[1], z: a[2], yaw: a[3] }); c.vel.set(0, 0, 0); let low = 99; for (let k = 0; k < 1100 && !P.done; k++) { for (const z of g.zombies) z.dead = z.remove = true; c.life = 5; c.invuln = 0; P.tick(); g.frameOnce(1 / 60); low = Math.min(low, c.pos.y); } window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', key: ' ' })); g.keys.KeyW = false; return { done: P.done, sec: P.sec, low, falls: (g.stats.falls || 0) - f0, presses: P.presses, top: L.climb?.top }; }; });
     return o; };
-  let o = await start('&east=1', 8991); try {
+  let o = await start('&kicks=0', 8991); try {
     const go = (opt, keep) => o.page.evaluate(([a, k]) => window.go(a, k), [opt, keep]);
     for (const [name, opt] of [['屋上の溝の脇', { x: 9.8, z: 4.8 }], ['屋上の北', { x: 9.8, z: 0 }], ['坂から', { x: 9.8, z: 5, ramp: true }], ['橋から', { bridge: true }], ['連打', { x: 9.8, z: 4.8, mash: true }], ['縁で止まってから', { x: 14.1, z: .2 }]]) { const r = await go(opt); console.log(name, r.done, r.sec); assert.equal(r.done, '塔の口', name + ' ' + JSON.stringify(r)); assert.ok(r.sec < 9, name); }
     for (const skip of ['e1', 'e2', 'e3', 'kick', 'dive']) { const r = await go({ x: 9.8, z: 4.8, skip }); console.log('押さない', skip, r.done, r.low.toFixed(1)); assert.ok(r.low > -3 && r.falls === 0, skip + ' ' + JSON.stringify(r)); }
@@ -15,6 +15,6 @@ const assert = require('assert'), path = require('path'); const { open } = requi
     const plans = await o.page.evaluate(() => { const I = __skyInternals, L = skyLineMoves, bad = []; const test = (id, p) => { const q = L.plan(id, p, I.U.gravity); for (let t = .03; t < q.T - .03; t += 1 / 60) { const a = q.at(t); if (!I.oe(a[0], a[1] + .32, a[2], .28, 1)) { bad.push([id, p.x, p.z]); return; } } };
       for (let x = 9.5; x < 14.4; x += .4) for (let z = -1.7; z < 5.6; z += .5) if (__game.st(x, z).some(v => Math.abs(v - 8) < .1)) test('leap', { x, y: 8, z }); for (let x = 17.7; x < 26.2; x += .5) for (let z = -3.7; z < -1.5; z += .5) test('drop', { x, y: 12, z }); for (const x of [40.6, 41.2, 41.8]) for (const y of [7.2, 7.7, 8.2]) for (const z of [.7, 1.5, 2.3]) test('wall', { x, y, z }); test('kick', { x: 47.44, y: 12.2, z: -6 }); return bad; }); assert.deepEqual(plans, [], '技の線が壁に掛かる');
     assert.deepEqual(o.errors.filter(e => !/404|ERR_/.test(e)), []); } finally { await o.close(); }
-  o = await start('', 8992); try { const r = await o.page.evaluate(() => { const east = SKY_TOWN_LINE.east, out = window.go({ x: 9.8, z: 4.8 }); return { east, done: out.done, stats: skyLineMoves.stats, near: __game.debug.camera.near }; }); assert.equal(r.east, false); assert.notEqual(r.done, '塔の口'); assert.equal(r.stats.leap + r.stats.drop + r.stats.wall + r.stats.kick, 0); console.log('切のとき：輪は出ない'); } finally { await o.close(); }
+  o = await start('&east=0&kicks=0', 8992); try { const r = await o.page.evaluate(() => { const east = SKY_TOWN_LINE.east, out = window.go({ x: 9.8, z: 4.8 }); return { east, done: out.done, stats: skyLineMoves.stats, near: __game.debug.camera.near }; }); assert.equal(r.east, false); assert.notEqual(r.done, '塔の口'); assert.equal(r.stats.leap + r.stats.drop + r.stats.wall + r.stats.kick, 0); console.log('切のとき：輪は出ない'); } finally { await o.close(); }
   console.log('east-line: ok');
 })().catch(e => { console.error(e); process.exit(1); });
