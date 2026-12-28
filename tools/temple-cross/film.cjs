@@ -3,7 +3,7 @@ const { open } = require('../temple/harness.cjs'), fs = require('node:fs'), path
 (async () => {
   const o = await open({ port: +E.PORT || 8963, difficulty: E.DIFF || 'normal', touch: E.TOUCH !== '0', viewport: { width: +E.W || 844, height: +E.H || 390 }, query: '&cross=1&channel=dev&paraglider=0&manualFire=1&probe=0' + (E.FOES === '0' ? '&pack=0&flingFoe=0' : '') + (E.Q || '') });
   await o.page.addScriptTag({ path: path.join(__dirname, 'ring.js') }); await o.page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
-  if (E.HUD === '0') await o.page.addStyleTag({ content: '#app>*:not(canvas),#hud,#hud *{visibility:hidden!important}' });
+  if (E.HUD === '0') await o.page.addStyleTag({ content: '#app>*:not(canvas),#hud,#hud *,body>*:not(#app){visibility:hidden!important}' });
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
   await o.page.evaluate(([side, foes, seed, zoom]) => { const g = __game, c = g.P, r = g.debug.renderer; let q = seed; Math.random = () => ((q = (Math.imul(q, 1664525) + 1013904223) >>> 0) / 4294967296);
     const real = r.render.bind(r), clr = r.clear.bind(r); let draw = false; r.clear = (...a) => { if (draw) clr(...a); };
