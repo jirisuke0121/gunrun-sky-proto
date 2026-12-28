@@ -2,6 +2,7 @@
 //   ① 好きに走る → 後ろから追手 → 光った所で止まる → 押すと技 → 2 体めは止めずにゆっくり → 押すと技 → その場から本番（時計・点・ライフは始めから・追手の数はイージーと同じ）
 //   ② 止まった画面は、長く待っても同じ・追手の体が動かない  ③ 2 体めを一度も押さない人：ライフは減らず、理由を言い、3 回で本番へ → 本番の最初の合図でもう一度だけ止まる
 //   ④ ジャンプを連打する人も、ライフを減らさず本番まで行く  ⑤ 動かない人：3 秒で操作の絵、20 秒で先へ・途中でホームへ戻れる・もう一度はいつもの開幕
+//   （2 体めの後の 1 周は bench/first-lap-browser.cjs。ここでは「本番へ」＝Enter で抜ける）
 //   ⑥ 本番の 1 回め：時計・ライフ・ジャンプだけで始まり、道具は要る場面で 1 つずつ出て残る・道は光らない  ⑦ URL を付けなければ何も変わらない
 const assert = require('node:assert/strict'), { serve, launch, quiet } = require('../tools/entry/browser.cjs');
 (async () => {
@@ -17,7 +18,7 @@ const assert = require('node:assert/strict'), { serve, launch, quiet } = require
       window.space = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true })) + dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', key: ' ', bubbles: true }));
       // 屋上をまわる道（本番では、逃げ道の探しの答え）へ向けて走り、until() が真になるまで進める。each は 1 コマごと。合図の色は描画のコマで決まるので、時々ブラウザに渡す
       const W = [[-8.4, -6.6], [-7.5, -4.2], [-7.6, .4], [-7.6, 4.6], [-8.4, 11.4], [-2.8, 8.2], [2.7, 8], [9.8, 12.4], [9.8, 5.6], [3.8, 5.8]]; let at = 0;
-      window.walk = async (sec, until, each) => { let route = null; for (let i = 0; i < sec * 60; i++) { if (until()) { __game.keys.KeyW = false; return i / 60; } const c = __game.P; let q = null;
+      window.walk = async (sec, until, each) => { let route = null; for (let i = 0; i < sec * 60; i++) { if (until()) { __game.keys.KeyW = false; return i / 60; } if (skyFirstNight.stage === 'lap') dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true })); const c = __game.P; let q = null;
         if (skyFirstNight.live) { if (i % 40 === 0 || !route) route = skyEasyHelp.findRoute()?.line || route; q = route?.out.find(o => Math.hypot(o.x - c.pos.x, o.z - c.pos.z) > 2.6); }
         else { if (Math.hypot(W[at][0] - c.pos.x, W[at][1] - c.pos.z) < 1.6) at = at + 1 < W.length ? at + 1 : 6; q = { x: W[at][0], z: W[at][1] }; }
         if (q && !skyFirstNight.frozen) { const w = Math.atan2(-(q.x - c.pos.x), -(q.z - c.pos.z)), d = Math.atan2(Math.sin(w - c.yaw), Math.cos(w - c.yaw)); c.yaw += Math.max(-.08, Math.min(.08, d * .15)); } __game.keys.KeyW = true;

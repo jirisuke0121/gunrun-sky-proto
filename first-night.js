@@ -37,12 +37,13 @@
     rescue: t => t.touch ? '危ない！ 「緊急退避」で高い所へ逃げる' : '危ない！ 3 キーの「緊急退避」で高い所へ逃げる',
     gun: t => t.touch ? '武器を拾った。右のボタンで撃つ' : '武器を拾った。左クリックで撃つ',
     hook: t => t.touch ? '「タップ」の印を押すと、そこへ飛び移る' : '「Q」の印は Q を押すと、そこへ飛び移る',
+    line: () => '赤い缶から、さっきの道へ逃げられる',
     jumpgun: t => t.touch ? '「ジャンプ弾」で高く跳べる' : '4 キーの「ジャンプ弾」で高く跳べる',
   };
   const on = params.get('firstNight') === '1' && !root.SKY_CANYON_MAP && !root.SKY_TEMPLE_MAP;
   let stage = 'off', played = false, frozen = false, slowing = false, live = false, reteach = false;   // off → air → run → chase（1 体め）→ done → run → chase（2 体め）→ done → off（本番。live＝最初の本番の間・reteach＝本番の最初の合図でもう一度止める）
   let clock = 0, slow = 0, turnNo = 1, chaser = null, base = 0, since = 0, tries = 0, okAt = 0, comeAt = 0, again = 0, dueAt = 0, pend = false, litAt = -9, kicks = 0, fire = false, foe = null;
-  let ran = 0, still = 0, last = null, pressed = -9, bit = -9, why = 'none', shown1 = null, shownAt = -9, praise = 0;
+  let ran = 0, still = 0, last = null, pressed = -9, bit = -9, why = 'none', shown1 = null, shownAt = -9, praise = 0, lapSlow = 0;
   const open = new Set();
   const api = root.skyFirstNight = { on, CFG, TEXT, get stage() { return stage; }, get turn() { return turnNo; }, get frozen() { return frozen; }, get slowing() { return slowing; }, get live() { return live; }, get reteach() { return reteach; }, get open() { return [...open]; }, get chaser() { return chaser; },
     get spot() { return on && !played ? CFG.spot : null; }, log: [] };
@@ -58,8 +59,8 @@
   // ---------- 言葉と、止めた画面・ゆっくりの画面 ----------
   const css = document.createElement('style');
   css.textContent = `
-.sky-first-night :is(#unityScoreHud,.hud-tl,#combatFeedback,#skillDock,#tFire,#ammoBox,#hookMark,#edgePins),
-:is(.sky-first-night,.sky-first-run) :is(#unityDifficulty,#unityScoreHud .unity-score,#unityTickAward,#clarityRail,#autoDodgeNote,#autoDodgeGauge,#skyMinimap,#tSlide,#markMark,#blastMark,#toast,#hint,#scorePop,#skillTasks,#nightGoal,#contextActions,#escapeRouteHint),
+.sky-first-night :is(#unityScoreHud,.hud-tl,#combatFeedback,#skillDock,#tFire,#ammoBox,#edgePins),
+:is(.sky-first-night,.sky-first-run) :is(#unityDifficulty,#unityScoreHud .unity-score,#unityTickAward,#clarityRail,#autoDodgeNote,#autoDodgeGauge,#skyMinimap,#tSlide,#markMark,#toast,#hint,#scorePop,#skillTasks,#nightGoal,#contextActions,#escapeRouteHint),
 .sky-first-run:not(.fr-flash) #tFlash,.sky-first-run:not(.fr-rescue) #tRescue,.sky-first-run:not(.fr-hook) #hookMark,.sky-first-run:not(.fr-gun) :is(#tFire,#ammoBox),.sky-first-run:not(.fr-jumpgun) #tJumpGun{display:none!important}
 .fr-now-flash #tFlash,.fr-now-rescue #tRescue,.fr-now-gun #tFire,.fr-now-jumpgun #tJumpGun{outline:4px solid #ffd98a!important;outline-offset:4px;animation:firstNightKey .7s infinite alternate}
 #firstNightDemo{position:absolute;z-index:24;pointer-events:none}
@@ -93,8 +94,8 @@
     box = Object.assign(document.createElement('div'), { id: 'firstNightSay', hidden: true }); box.setAttribute('role', 'status');
     stop = Object.assign(document.createElement('div'), { id: 'firstNightStop', hidden: true }); stop.setAttribute('role', 'status'); app.append(box, stop);
   }
-  function say(id) {
-    ui(); if (shown === id) return; shown = id; box.hidden = !id; box.dataset.kind = id || ''; if (id) box.textContent = TEXT[id](input());
+  function say(id, text) {   // text：1 周の間の言葉（first-lap.js）
+    ui(); const key = text || id; if (shown === key) return; shown = key; box.hidden = !key; box.dataset.kind = id || ''; if (key) box.textContent = text || TEXT[id](input());
   }
   function prompt(kind) {   // 'stop'＝止めた画面・'slow'＝ゆっくり・''＝なし
     ui(); if (stop.dataset.kind === kind && stop.hidden === !kind) return; stop.dataset.kind = kind; stop.hidden = !kind; document.documentElement.classList.toggle('sky-first-night-stop', !!kind);
@@ -121,7 +122,7 @@
     if (scaled) return; scaled = true;
     const old = Object.getOwnPropertyDescriptor(root, 'skyTimeScale'); let base = old && 'value' in old ? old.value : null;
     const inner = () => old?.get ? old.get.call(root) : base;
-    const mine = dt => { if (frozen) return 0; const f = inner(), k = typeof f === 'function' ? f(dt) : 1; return slowing ? Math.min(k, CFG.slow) : k; };
+    const mine = dt => { if (frozen) return 0; const f = inner(), k = typeof f === 'function' ? f(dt) : 1; return slowing ? Math.min(k, CFG.slow) : lapSlow ? Math.min(k, lapSlow) : k; };
     Object.defineProperty(root, 'skyTimeScale', { configurable: true, get: () => mine, set: v => { if (v === mine) return; if (old?.set) old.set.call(root, v); else base = v; } });
   }
 
@@ -175,7 +176,7 @@
     c.pitch = pitch; c.vel.x = vel.x; c.vel.z = vel.z; s.z.startAt = null; if (root.skyStrike) root.skyStrike.charges = kicks;   // もう一度のときは、いつもの開幕から
     if (keep) { if (s.Jt.length >= root.skyChallenge.initial(5)) drop(s.Jt.pop()); s.Jt.push(keep); }   // 数はイージーの始まりと同じ 3 体
     try { root.skyWeaponDrops?.seedOpening?.(s.Jt.filter(e => !e.dead).map(e => ({ x: e.pos.x, y: e.pos.y, z: e.pos.z }))); } catch { /* 武器箱は 10 秒ごとにも来る */ }
-    live = true; reteach = !learned; clock = 0; shown1 = null; shownAt = -9; praise = 0; last = -1; open.clear(); say('start');
+    live = true; reteach = !learned; clock = 0; shown1 = null; shownAt = -9; praise = 0; last = -1; open.clear(); say('start'); if (root.skyFirstLap?.done) { open.add('hook'); mark('fr-hook', true); }   // 1 周で覚えた物は、最初から出す
   }
 
   // ---------- 最初の本番：道具は、要る場面で 1 つずつ（出した物はそのまま残る。キーは最初から効く） ----------
@@ -186,12 +187,13 @@
     ['gun', () => { const s = I(); return !!s.U?.gunOn && (s.U.weapon | 0) !== 12; }],
     ['jumpgun', () => usable('tJumpGun')],
     ['hook', () => !!$('hookMark')?.classList.contains('on')],
+    ['line', () => { const b = root.skyBlastBarrels?.barrels[1], p = G().P.pos; return !!root.skyFirstLap?.done && !!b?.active && !!root.skyTownLine?.canClimb?.() && Math.abs(p.y - b.y) < 1 && flat(p, b) < 12; }],   // 1 周で通った道は、逃げ道にもなる
   ];
   function show(name) { open.add(name); mark('fr-' + name, true); mark('fr-now-' + name, true); shown1 = name; shownAt = clock; say(name); note('open', { item: name, t: +I().z.t.toFixed(1) }); }
   function endLive() { live = reteach = frozen = false; prompt(''); say(''); mark('sky-first-run', false); for (const [name] of CASES) { mark('fr-' + name, false); mark('fr-now-' + name, false); } }
   function liveStep(dt) {
     const g = G(), s = I(), c = g.P, t = s.z.t; if (g.mode === 'pause') return;
-    if (g.mode !== 'play' || g.GAME.over || t < last - .5) { endLive(); return; } last = t; clock += dt;   // 終わった・やり直した：次からは、いつもの画面
+    if (g.mode !== 'play' || g.GAME.over || t < last - .5) { endLive(); return; } last = t; clock += dt; if (root.skyFirstLap?.done) root.skyFirstLap.carry(dt, true);   // 終わった・やり直した：次からは、いつもの画面
     if (frozen) { for (const e of s.Jt) e.anim?.(0); return; }
     // 教える間にかわせなかった人には、最初の合図でもう一度だけ止める
     if (reteach && cueAge() >= CFG.see && fit(Y().wind.z) && c.onGround && ['normal', 'slide'].includes(c.state)) { reteach = false; frozen = true; foe = Y().wind.z; base = Y().stats.parries; praise = clock; note('stop', { cue: Y().shown }); prompt('stop'); return; }
@@ -209,9 +211,10 @@
   function before() {
     const g = G(), s = I(); if (!g || !s) return;
     if (fire) { fire = false; if (g.mode === 'play') press(foe); }
-    if (g.mode === 'menu' || g.mode === 'over') { if (stage !== 'off') { frozen = slowing = false; prompt(''); demo(false); say(''); chaser = null; go('off'); } return; }
+    if (g.mode === 'menu' || g.mode === 'over') { if (stage !== 'off') { frozen = slowing = false; prompt(''); demo(false); say(''); chaser = null; root.skyFirstLap?.stop(); go('off'); } return; }
     if (g.mode !== 'play' || played) return;
     if (stage === 'off') { if (!['plane', 'glide'].includes(root.skyParaglider?.phase)) return; hookTime(); ui(); turnNo = 1; ran = still = 0; last = null; tries = 0; chaser = null; clock = 0; root.skyEntry?.coach?.stop?.(); kicks = root.skyStrike?.charges || 0; go('air'); }
+    if (stage === 'lap') root.skyFirstLap.before();
     if (stage === 'chase' && pend && !frozen && cueAge() >= CFG.see) { pend = false; press(chaser); }
   }
   function after(dt) {
@@ -222,7 +225,7 @@
       root.skyWeaponDrops?.reset?.(); c.yaw = CFG.yaw; go('run');
     }
     if (root.skyStrike?.charges) root.skyStrike.charges = 0;   // 回し蹴りは本番から。蹴られて飛ぶ体はランの時計で動くので、時計を止めている間に出すと、その追手が固まったままになる
-    const bitten = c.life < full; z.t = Math.min(z.t, .05); z.spawnT = 3; c.life = full;
+    const bitten = c.life < full; z.t = Math.min(z.t, stage === 'lap' ? root.skyFirstLap.cap : .05); z.spawnT = 3; c.life = full;
     if (frozen) { for (const e of s.Jt) e.anim?.(0); return; }   // 描く前に姿勢を作り直す（しないと、噛みつきの溜めの絵が毎コマ重なって、体が浮き上がる）
     const ground = c.onGround && ['normal', 'slide'].includes(c.state);
     if (stage === 'run') {
@@ -255,7 +258,12 @@
       if (chaser) chaser.atkCD = 9;
       if (root.skyAutoDodge?.flying) { okAt = 0; return; }
       okAt += dt; if (okAt < CFG.after || !ground) return;   // 跳び続ける人も、着いた 1 コマで先へ進む
-      if (turnNo === 1) { turnNo = 2; tries = 0; ran = still = 0; last = null; go('run'); } else { if (chaser) chaser.atkCD = 1; release(true); }
+      if (turnNo === 1) { turnNo = 2; tries = 0; ran = still = 0; last = null; go('run'); } else if (root.skyFirstLap) { go('lap'); root.skyFirstLap.start({ input, say: (text, kind) => say(kind, text), slow: k => { lapSlow = k; }, clear }); } else { if (chaser) chaser.atkCD = 1; release(true); }
+      return;
+    }
+    if (stage === 'lap') {   // 基本を覚えた後の 1 周（first-lap.js）。かわした追手は、画面から外れたら片づける
+      for (const e of s.Jt) e.atkCD = 9; if (chaser) { const f = c.yaw, d = flat(chaser.pos, c.pos); if (d > 12 || (chaser.pos.x - c.pos.x) * -Math.sin(f) + (chaser.pos.z - c.pos.z) * -Math.cos(f) < -1) { clear(); chaser = null; } }
+      if (root.skyFirstLap.tick(dt)) { root.skyFirstLap.stop(); clear(); chaser = null; release(true); }
     }
   }
   // 進む先 2.6 m に、跳んで越える低い物があるか（膝の高さでは当たり、胸の高さは空いている）

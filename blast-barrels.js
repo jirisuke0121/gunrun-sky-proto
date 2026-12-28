@@ -89,7 +89,7 @@
       '<span style="margin-top:-2px;line-height:1"></span>';
     const markLabel = mark.querySelector('span');
     (markHost?.parentElement || document.body).appendChild(mark);
-    const hint = document.createElement('div');
+    const hint = document.createElement('div'); hint.id = 'blastHint';
     Object.assign(hint.style, { position: 'fixed', left: '50%', top: '118px',
       transform: 'translateX(-50%)', zIndex: '21', pointerEvents: 'none',
       padding: '4px 10px', borderRadius: '8px', background: 'rgba(24,20,14,.6)',

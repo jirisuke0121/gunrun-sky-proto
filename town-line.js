@@ -27,7 +27,7 @@
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   const q = new URLSearchParams(root.location?.search || ''), ON = q.get('line') !== '0';   // 12/27 から既定（本人「規定にして」）
   const info = root.SKY_TOWN_LINE = { ...api, on: ON, built: false };
-  info.east = ON && q.get('east') === '1';   // 登る道（12/28、中央屋上 → 東の鉄棒 3 本 → 壁を蹴って塔。line-moves.js、docs/EAST_LINE_2026-12-28.md）。試作
+  info.east = ON && (q.get('east') === '1' || q.get('firstNight') === '1');   // 登る道（12/28、中央屋上 → 東の鉄棒 3 本 → 壁を蹴って塔。line-moves.js、docs/EAST_LINE_2026-12-28.md）。試作
   if (!ON) return;
   const WOOD = 0x8ea4bd, lipX = BOARD.x + BOARD.len, midZ = (BOARD.z0 + BOARD.z1) / 2, topAt = x => BOARD.y - BOARD.grade * (x - BOARD.x);
 
