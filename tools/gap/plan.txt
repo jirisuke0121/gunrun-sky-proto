@@ -1,17 +1,22 @@
 # 1 行＝1 台：名前|コマンド（.github/workflows/gap-leap-measure.yml）。/tmp/before に main の版がある
 # 12/29 旧市街の詰みやすい所の直し（docs/TRAP_SPOTS_2026-12-29.md の 7 章）を町ぜんたいで測る：前＝main／今＝この枝（実プレイの記録は使わない）
-行き止まり 前|cd /tmp/before && node tools/dead-end-scan.cjs '' /tmp/r.json | tail -90; node tools/dead-end-chase.cjs /tmp/r.json /tmp/c.json 2>/dev/null | head -45; echo B64; gzip -c /tmp/c.json | base64 -w 1400
-追手だけの道 前|cd /tmp/before && node tools/zombie-gaps.cjs '' /tmp/g.json | tail -120
-突っかかり W 前|KEYS=W ROOT=/tmp/before NODES=3000 node tools/stuck/probe.cjs /tmp/p.json | tail -30; echo B64; gzip -c /tmp/p.json | base64 -w 1400
-突っかかり D 前|KEYS=D ROOT=/tmp/before NODES=3000 node tools/stuck/probe.cjs /tmp/p.json | tail -30; echo B64; gzip -c /tmp/p.json | base64 -w 1400
-走り 0 前|cd /tmp/before && REGION=-75,-44,-60,60 node tools/run-snags.cjs /tmp/s.json 1 > /tmp/s.log 2>&1; tail -3 /tmp/s.log; python3 tools/run-snags.py /tmp/s.json | tail -60
-走り 1 前|cd /tmp/before && REGION=-44,-20,-60,60 node tools/run-snags.cjs /tmp/s.json 1 > /tmp/s.log 2>&1; tail -3 /tmp/s.log; python3 tools/run-snags.py /tmp/s.json | tail -60
-走り 2 前|cd /tmp/before && REGION=-20,2,-60,60 node tools/run-snags.cjs /tmp/s.json 1 > /tmp/s.log 2>&1; tail -3 /tmp/s.log; python3 tools/run-snags.py /tmp/s.json | tail -60
-走り 3 前|cd /tmp/before && REGION=2,24,-60,60 node tools/run-snags.cjs /tmp/s.json 1 > /tmp/s.log 2>&1; tail -3 /tmp/s.log; python3 tools/run-snags.py /tmp/s.json | tail -60
-走り 4 前|cd /tmp/before && REGION=24,75,-60,60 node tools/run-snags.cjs /tmp/s.json 1 > /tmp/s.log 2>&1; tail -3 /tmp/s.log; python3 tools/run-snags.py /tmp/s.json | tail -60
-止まって撃つ 0 前|cd /tmp/before && node tools/camp-scan.cjs '' normal 8862 4 0 6
-止まって撃つ 1 前|cd /tmp/before && node tools/camp-scan.cjs '' normal 8862 4 1 6
-止まって撃つ 2 前|cd /tmp/before && node tools/camp-scan.cjs '' normal 8862 4 2 6
-止まって撃つ 3 前|cd /tmp/before && node tools/camp-scan.cjs '' normal 8862 4 3 6
-止まって撃つ 4 前|cd /tmp/before && node tools/camp-scan.cjs '' normal 8862 4 4 6
-止まって撃つ 5 前|cd /tmp/before && node tools/camp-scan.cjs '' normal 8862 4 5 6
+行き止まり 今|node tools/dead-end-scan.cjs '' /tmp/r.json | tail -90; node tools/dead-end-chase.cjs /tmp/r.json /tmp/c.json 2>/dev/null | head -45; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+追手だけの道 今|node tools/zombie-gaps.cjs '' /tmp/g.json | tail -120
+突っかかり W 今|KEYS=W NODES=3000 node tools/stuck/probe.cjs /tmp/p.json | tail -30; echo B64; gzip -c /tmp/p.json | base64 -w 1400
+突っかかり D 今|KEYS=D NODES=3000 node tools/stuck/probe.cjs /tmp/p.json | tail -30; echo B64; gzip -c /tmp/p.json | base64 -w 1400
+走り 0 今|REGION=-75,-44,-60,60 node tools/run-snags.cjs /tmp/s.json 1 > /tmp/s.log 2>&1; tail -3 /tmp/s.log; python3 tools/run-snags.py /tmp/s.json | tail -60
+走り 1 今|REGION=-44,-20,-60,60 node tools/run-snags.cjs /tmp/s.json 1 > /tmp/s.log 2>&1; tail -3 /tmp/s.log; python3 tools/run-snags.py /tmp/s.json | tail -60
+走り 2 今|REGION=-20,2,-60,60 node tools/run-snags.cjs /tmp/s.json 1 > /tmp/s.log 2>&1; tail -3 /tmp/s.log; python3 tools/run-snags.py /tmp/s.json | tail -60
+走り 3 今|REGION=2,24,-60,60 node tools/run-snags.cjs /tmp/s.json 1 > /tmp/s.log 2>&1; tail -3 /tmp/s.log; python3 tools/run-snags.py /tmp/s.json | tail -60
+走り 4 今|REGION=24,75,-60,60 node tools/run-snags.cjs /tmp/s.json 1 > /tmp/s.log 2>&1; tail -3 /tmp/s.log; python3 tools/run-snags.py /tmp/s.json | tail -60
+止まって撃つ 0 今|node tools/camp-scan.cjs '' normal 8862 4 0 6
+止まって撃つ 1 今|node tools/camp-scan.cjs '' normal 8862 4 1 6
+止まって撃つ 2 今|node tools/camp-scan.cjs '' normal 8862 4 2 6
+止まって撃つ 3 今|node tools/camp-scan.cjs '' normal 8862 4 3 6
+止まって撃つ 4 今|node tools/camp-scan.cjs '' normal 8862 4 4 6
+止まって撃つ 5 今|node tools/camp-scan.cjs '' normal 8862 4 5 6
+広い隙間の表 今|node tools/gap/far-pairs.cjs index.html; git diff --stat -- gap-far-pairs.js; echo B64; gzip -c gap-far-pairs.js | base64 -w 1400
+立ち往生 町 前|cd /tmp/before && node tools/zombie-stuck.cjs all 260 | tail -40
+立ち往生 町 今|node tools/zombie-stuck.cjs all 260 | tail -40
+立ち往生 屋根 前|cd /tmp/before && node tools/zombie-stuck.cjs roofs | tail -40
+立ち往生 屋根 今|node tools/zombie-stuck.cjs roofs | tail -40

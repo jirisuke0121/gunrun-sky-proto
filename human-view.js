@@ -232,6 +232,7 @@ const pivot = new Vector3(), wanted = new Vector3(), delta = new Vector3(), prob
 const tiltF = new Vector3(), ORBIT_AXIS = new Vector3(0, 1, 0);
 const NEAR = camera.near; camera.userData.skyNear = NEAR; let cutNear = 0;   // 描き始める近さ：元の値と、壁の向こうに居る間だけ替えた値（camera-room.js）
 const cutPlace = new Vector3(), beyondDir = new Vector3(), clearNear = () => { if (!cutNear) return; if (camera.near === cutNear) { camera.near = NEAR; camera.updateProjectionMatrix(); } cutNear = 0; };
+const cutAt = n => { clearNear(); if (n > NEAR + .05) { cutNear = camera.near = n; camera.updateProjectionMatrix(); cutPlace.copy(camera.position); } };   // 別の処理が置いたカメラでも、手前 n m を描かない（次のコマの始めに戻る。clear-scene.js）
 { const before = world.onBeforeRender; world.onBeforeRender = function (r, sc, cam, target) { if (cutNear && cam === camera && camera.position.distanceToSquared(cutPlace) > .36) clearNear(); before?.call(this, r, sc, cam, target); }; }   // 覗く・夜明けの場面など、別の処理がカメラを動かしたコマでは元の近さで描く
 let thinPass = .35, thinWas = false;   // 細い物を通してよい残りの秒数・前のコマで通したか（camera-room.js）
 const TILTS = [.35, .6, .85, 1.1, 1.3]; // かわしの間、後ろが詰まったときに下へ向ける角度の候補（rad）
@@ -1187,7 +1188,7 @@ function update(dt, preparingShot = false) {
     return rm.stay({ from: pivot, dir: beyondDir.copy(delta).multiplyScalar(1 / len), want: len * safe, len, view: tiltF, right, half: camera.fov * Math.PI / 360, feet: c.pos, box: blocker, near: sky.near });
   };
   const cutTo = (far, want, len) => {
-    const rm = window.skyCamRoom; if (!rm || far - want <= .06 || len < 1e-3 || sky.modeRef() !== 'play' || sky.z.over || camera.near > NEAR + 1e-6) return;
+    const rm = window.skyCamRoom; if (!rm || far - want <= .06 || len < 1e-3 || sky.modeRef() === 'menu' || camera.near > NEAR + 1e-6) return;   // 止めた画面・終わった後（結果の後ろ）も同じ（遊んでいる間だけにすると、その瞬間に画面が壁だけになる）
     beyondDir.copy(delta).multiplyScalar(1 / len); const face = rm.wall(blocker, pivot), back = face ? rm.cutBack({ from: pivot, dir: beyondDir, want, box: blocker }) : Math.max(rm.ROOM.body, want - .14), n = -(far - back) * beyondDir.dot(tiltF);
     if (n > NEAR + .05) { cutNear = camera.near = n; }
   };
@@ -1456,7 +1457,7 @@ function createDecoyAvatar(color = 0xff68e2) {
     dispose() { root.removeFromParent(); material?.dispose(); }
   };
 }
-window.skyHumanView = { loadKnife: blastKnifeModel, update, select, getMuzzleWorld, prepareShot, createDecoyAvatar,
+window.skyHumanView = { loadKnife: blastKnifeModel, update, select, cut: cutAt, getMuzzleWorld, prepareShot, createDecoyAvatar,
   // A scripted shot (blast jump): same shoot pose and muzzle flash as a real round.
   noteShot() { shotTime = 0; },
   createReplayAvatar: () => createDecoyAvatar(null),

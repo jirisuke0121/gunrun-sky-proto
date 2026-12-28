@@ -59,7 +59,7 @@
   const HOVER = 8.6, WINCH = [.95, -1.15, .2]; // hover height over the runner's feet; the winch at the side door (local)
 
   let active = false, skipped = false, t = 0, length = LEN, startPos = null, startLook = null, toward = null;
-  let hoist = false, base = null, sun = [1, 0], built = null, flown = 0, overlayWas = null;
+  let hoist = false, base = null, sun = [1, 0], built = null, flown = 0, overlayWas = null, own = null;
   const doc = root.document;
   function skip() { if (active) { skipped = true; hint(false); } }
   for (const type of ['pointerdown', 'keydown']) root.addEventListener?.(type, skip, { capture: true });
@@ -112,7 +112,7 @@
   // toward（climb-scene.js、?climb=1）：ヘリが来て去る向き（水平の単位ベクトル）。無ければ今までどおり朝日の向き
   api.start = ({ toward: aim = null } = {}) => {
     const G = root.__game, g = root.__skyInternals, cam = G?.debug?.camera; if (!cam || !g) return false;
-    active = true; skipped = false; t = 0; flown = 0;
+    active = true; skipped = false; t = 0; flown = 0; own = null;
     startPos = cam.position.clone();
     startLook = cam.getWorldDirection(cam.position.clone()).multiplyScalar(10).add(cam.position);
     const c = G.P;
@@ -249,12 +249,21 @@
       if (!hit || hit.t >= len + .4) { best = [ox, oy, oz]; break; }
       if (!best) { const k = Math.max(.25, (hit.t - .5) / len); best = [ox * k, oy * k, oz * k]; }
     }
-    cam.position.set(head.x + best[0], head.y + best[1], head.z + best[2]);
+    // 12/29 せまい所で朝が来たとき（docs/TRAP_SPOTS_2026-12-29.md の 4 章）：この場面のカメラは壁に当たって人の目の前（0.8 m）まで寄り、首巻きしか映らなかった。
+    //   遊びのカメラ（camera-room.js。後ろの壁を描かずに、離れたまま居る）のほうが離れていれば、それをそのまま使う。空いている向きになったら 0.5 秒で移る（own：0＝遊びのカメラ・1＝この場面）。
+    const reach = Math.hypot(best[0], best[1], best[2]), play = cam.position.clone(), stayPut = !!root.skyCamRoom && reach < 2.2 && play.distanceTo(head) > reach + .4;
+    own = own === null ? (stayPut ? 0 : 1) : clamp(own + (stayPut ? -n : n) / .5, 0, 1); if (own <= 0) return;
+    const mix = smooth(0, 1, own), playLook = mix < 1 ? cam.getWorldDirection(new V()).multiplyScalar(10).add(play) : null;
+    cam.position.set(head.x + best[0], head.y + best[1], head.z + best[2]); if (mix < 1) cam.position.lerp(play, 1 - mix);
     // look ahead of the runner; with the helicopter in, between the runner and the helicopter (both in frame)
     const look = new V(c.pos.x + fx * P.lookAhead, c.pos.y + P.lookUp, c.pos.z + fz * P.lookAhead);
     if (H) look.lerp(new V(H.hp.x, H.hp.y - 1.5, H.hp.z), P.heli * .55);
-    tmp.look = startLook.clone().lerp(look, blend);
+    tmp.look = startLook.clone().lerp(look, blend); if (mix < 1) tmp.look.lerp(playLook, 1 - mix);
     cam.up.set(0, 1, 0); cam.lookAt(tmp.look); cam.updateMatrixWorld();
+    if (mix < 1) {   // 移る間に、まだ後ろに壁が挟まっていれば、その壁は描かない
+      const v = cam.getWorldDirection(new V()), dx = cam.position.x - head.x, dy = cam.position.y - head.y, dz = cam.position.z - head.z, len = Math.hypot(dx, dy, dz) || 1, hit = g.raycast?.(head.x, head.y, head.z, dx / len, dy / len, dz / len, len);
+      if (hit && hit.t < len - .05) root.skyHumanView?.cut?.((len - Math.max(.5, hit.t - .3)) * -(dx * v.x + dy * v.y + dz * v.z) / len);
+    }
   };
   // First person: from the runner's eyes. The chasers burning, then up at the helicopter and the rope, then (lifted)
   // the roof dropping away below, looking out toward the sunrise.
