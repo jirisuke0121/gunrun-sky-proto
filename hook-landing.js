@@ -9,7 +9,9 @@
   const horizon = 2;
   const LOW = !/[?&]hookLow=0(&|$)/.test(window.location?.search || '');
   let active = null, pulled = false;
-  const under = up => LOW && !game.oe(c.pos.x, c.pos.y + up, c.pos.z, c.r, c.h);   // 頭のすぐ上がふさがっているか
+  // 緊急退避（free-hook.js）の引きは、着く弧を先に確かめてあるので手を出さない（入れると、寺で着けていた 2 点が下へ落ちた）。
+  const planned = () => !!c.hook && c.hook === window.skyRescue?.last?.anchor;
+  const under = up => LOW && !planned() && !game.oe(c.pos.x, c.pos.y + up, c.pos.z, c.r, c.h);   // 頭のすぐ上がふさがっているか
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const usable = b => b.solid !== false && !b.off;
   function bounds(b) {
@@ -94,6 +96,6 @@
     c.vel.z = (clamp(z, box.minZ, box.maxZ) - c.pos.z) / time;
   }
   // cancel() は、引かれている間は毎コマ呼ばれる（エンジンの X_）。ジャンプで自分から離すコマは数えない。
-  window.skyHookLanding = { begin, step, cancel() { active = null; pulled = c.state === 'hook' && !(c.jumpBuf > 0); },
+  window.skyHookLanding = { begin, step, cancel() { active = null; pulled = c.state === 'hook' && !planned() && !(c.jumpBuf > 0); },
     get active() { return active; } };
 })();
