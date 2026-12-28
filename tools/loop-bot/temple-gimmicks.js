@@ -95,7 +95,7 @@
     if (nx !== st.w) { st.w = nx; st.wt = 0; } else if (nx && ++st.wt === 9) tap();
     if (!A.active && !rope && A.barred?.('rail') && c.onGround && e > -3 || st.walk) { if (!st.walk) { st.walk = 1; st.mv = null; st.path = route(...at(-9, 26.5, 3.5)); st.re = 0; } if (++st.re % 150 === 0) st.path = route(...at(-9, 26.5, 3.5)); drive(st.path || []); }
     if (e < -6 && h > 3 && c.onGround) { st.walk = 0; return true; } return false; }, 60];
-  // 12/28 堂の中を抜ける道（temple-hall.js、試作 ?hall=1）：中庭から北の長屋まで
+  // 12/28 堂の中を抜ける道（temple-hall.js）：中庭から北の長屋まで
   const dou = ['堂の中を抜けて北の長屋へ', () => { st.w = null; st.wt = 0; st.walk = 0; }, () => { const A = window.skyAscent, e = E(), n = N(), h = c.pos.y, to = (x, y) => Math.atan2(e - x, y - n), nx = A.ready ? A.next() : null, bar = window.skySwing.active; keys({ KeyW: true });
     if (!A.active && !bar && c.state === 'normal' && c.onGround && !st.walk) { if (n < 28.6) turn(to(35.6, 29), .2); else if (n < 39.6) turn(to(33.2, 40), .2); else if (n < 45 && e < 38) turn(to(35.8, 47), .2); else if (n < 54.6 && h < 1.5) turn(to(38.2, 55.4), .2); }
     if (nx !== st.w) { st.w = nx; st.wt = 0; } else if (nx && ++st.wt === 9) tap();
