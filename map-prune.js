@@ -45,6 +45,25 @@
     ['prop', -31.3, 0, -5.1, -30.7, .8, -2.1, '土のう：乗り越えるだけ'], ['prop', 36, 0, 4.9, 39, .8, 5.5, '土のう：乗り越えるだけ'],
     ['prop', -26.5, 0, -3.5, -25.5, 1, -2.5, '木箱：避けるだけ'], ['prop', -23.5, 0, 6, -22.5, 1, 7, '木箱：避けるだけ'], ['prop', 43.5, 4.4, 6.5, 44.5, 5.4, 7.5, '木箱：避けるだけ'],
   ];
+  // 物と物の間で詰まる所（12/28、docs/SNAG_PASS_2026-12-28.md。本人「オブジェクトとオブジェクトの間で詰まることが多い」）。?snagMap=0 で前。
+  //   tools/stuck/probe.cjs（DENSE=1）で町ぜんたいを走らせ、2 つの物の間の角に吸い込まれる所を洗い出した。
+  //   外す：上がっても床から届かない所へは行けず、壁との間に 0.2〜0.4 m のすき間を作っているだけの木箱。
+  const SNAG = !OFF && params.get('snagMap') !== '0';
+  const REMOVE_SNAG = !SNAG ? [] : [
+    ['prop', -43.5, 0, 4.6, -42.5, 1, 5.6, '木箱：階段の横腹とのすき間 0.2 m・上がる先は階段と同じ'],
+    ['prop', 39.1, 0, -.5, 40.1, 1, .5, '木箱：東の家とのすき間 0.4 m・家の屋根 3 m は床から上がれる'], ['prop', 39.2, 1, -.4, 40, 1.8, .4, '木箱（上段）：同じ'],
+    ['prop', -30.5, 0, 10.8, -29.5, 1, 11.8, '木箱：南の建物とのすき間 0.2 m・上がる先がない'],
+    ['prop', -45.1, 0, -9.3, -44.1, 1, -8.3, '木箱：となりの木箱とのすき間 0.2 m・上がる先は横の階段と同じ'],
+    ['prop', -47.1, 0, 8.5, -46.1, 1, 9.5, '木箱：柱の中に埋まっている'], ['prop', -47.975, 0, 9.9, -47.225, .4, 10.5, '袋：柱の中に埋まっている'],
+  ];
+  //   形を直す：[今の箱, 変える所, 理由]
+  const CHANGE = !SNAG ? [] : [
+    [['slab', -47.6, 2.3, 5.1, -46.4, 5.8, 5.5], { minY: 0 }, '門に見えるが、すぐ裏の柱で体が通れない → 壁にする'],
+    [['slab', -22, -.3, 7.4, -20.6, .3, 7.8], { maxX: -20 }, '階段と家の間の 0.6 m の溝（体が挟まる）を、下の 2 段を家まで広げて埋める'], [['slab', -22, -.3, 7.8, -20.6, .6, 8.2], { maxX: -20 }, '同じ'],
+    [['slab', -34, 0, 9, -32.4, 1.3, 10.6], { minX: -34.4, maxX: -32.8 }, '斜め向かいの箱との間 0.6 m → 1.0 m'],
+    [['slab', -41.4, 0, 8, -40, 1.3, 9.6], { maxZ: 10 }, '木箱の裏と建物の間の 0.4 m の溝を埋める'],
+    [['prop', -52, 0, -7.5, -50, 5.6, -5.5], { maxX: -49.5 }, '鐘楼の屋根：木箱と階段の間の 0.5 m の溝を埋める'], [['prop', -51.5, 0, -7, -50, 6.8, -5.5], { maxX: -49.5 }, '同じ（上段）'],
+  ];
   // 残す柵（2026-11-22 追記）。8本とも外すと、開始位置の基準（最初の追手が触れるまで4.5秒以上、docs/START_SPOTS_2026-11-05.md）を
   // ハードの north-roof が割る（乱数16通りで 4.2秒が1回。外す前は最短5.2秒）。効いているのはこの2本（実測、docs/MAP_LINKS_2026-11-22.md）:
   //   west-north（西の縁の帯、z -2.5）… north-roof (-13, 8, -13) へ西の縁を北上してくる追手を遅らせる。
@@ -59,16 +78,21 @@
     }
     if (OFF) return null;
     const removed = [], missing = [];
-    for (const [type, x0, y0, z0, x1, y1, z1, why] of [...REMOVE, ...REMOVE_NEXT]) {
+    for (const [type, x0, y0, z0, x1, y1, z1, why] of [...REMOVE, ...REMOVE_NEXT, ...REMOVE_SNAG]) {
       if (REMOVE_NEXT.some(r => r[7] === why)) window.SKY_LADDER_CUT.boxes++;
       const i = jn.findIndex(b => b.type === type && near(b.minX, x0) && near(b.minY, y0) && near(b.minZ, z0) && near(b.maxX, x1) && near(b.maxY, y1) && near(b.maxZ, z1));
       if (i < 0) { missing.push([type, x0, y0, z0, x1, y1, z1]); continue; }
       jn.splice(i, 1); removed.push(why);
     }
+    let changed = 0;
+    for (const [[type, x0, y0, z0, x1, y1, z1], to] of CHANGE) {
+      const b = jn.find(b => b.type === type && near(b.minX, x0) && near(b.minY, y0) && near(b.minZ, z0) && near(b.maxX, x1) && near(b.maxY, y1) && near(b.maxZ, z1));
+      if (b) { Object.assign(b, to); changed++; } else missing.push(['change', type, x0, y0, z0, x1, y1, z1]);
+    }
     // 中央屋上の柵（roof-trenches.js の RAILS、高さ1 m）：乗り越えるだけ。開始位置を守る2本（KEEP_RAILS）だけ残す。
     let rails = 0;
     for (let i = jn.length - 1; i >= 0; i--) if (jn[i].roofRail && !KEEP_RAILS.includes(jn[i].roofRail)) { jn.splice(i, 1); rails++; }
-    const result = { removed: removed.length, rails, keptRails: KEEP_RAILS.slice(), missing };
+    const result = { removed: removed.length, changed, rails, keptRails: KEEP_RAILS.slice(), missing };
     window.SKY_MAP_PRUNE = result;
     if (missing.length) console.warn('map prune: not found', JSON.stringify(missing));
     return result;

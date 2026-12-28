@@ -146,8 +146,20 @@ const { fixture } = require('./human-running.test.cjs');
   // Walking and strafing keep their original clips with a continuous foot phase.
   c.vel.set(0, 0, -4.6); const beforeWalk = +dataset.skyHumanGaitPhase; update();
   assert.equal(dataset.skyHumanClip, 'walkForward'); assert.notEqual(+dataset.skyHumanGaitPhase, 0); assert.notEqual(+dataset.skyHumanGaitPhase, beforeWalk);
+  // 12/28: with the gun lowered the body faces the way it runs (sideways, toward the camera); only the trigger brings the aimed
+  // pose (strafe / back-pedal clips) back, and it is given up again after the shot.
+  const facing = () => { const yaw = Math.atan2(c.vel.x, c.vel.z), off = holder.rotation.y - yaw; return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))); };
+  const enemy = { pos: new Vector3(c.pos.x, 0, c.pos.z - 200) };
+  const hadTarget = sky.aimTarget, hadAuto = sky.U.aimAuto; sky.aimTarget = () => enemy; sky.U.aimAuto = true; sky.raycast ||= () => null;
+  for (const v of [[6, 0, 0], [0, 0, 6]]) {
+    c.vel.set(...v); update(40);
+    assert.equal(dataset.skyHumanClip, 'runForward'); assert.ok(+dataset.skyHumanRunBlend > .98); assert.ok(facing() < .05, `faces the run, not the zombie (${facing()})`);
+    assert.equal(+dataset.skyHumanCombatTurn, 0);
+  }
+  sky.aimTarget = hadTarget; sky.U.aimAuto = hadAuto; sky.Et.held = true;
   c.vel.set(6, 0, 0); update(20); assert.equal(dataset.skyHumanClip, 'runRight'); assert.ok(+dataset.skyHumanRunBlend < .02);
   c.vel.set(0, 0, 6); update(20); assert.equal(dataset.skyHumanClip, 'runBack'); assert.ok(+dataset.skyHumanRunBlend < .02);
+  sky.Et.held = false; update(60); assert.equal(dataset.skyHumanClip, 'runForward'); assert.ok(facing() < .05);
   // New moves are out of scope: retain each of the already implemented actions.
   c.onGround = false; c.vel.set(0, 7.2, -6); update(10); assert.equal(dataset.skyHumanClip, 'jump');
   c.state = 'slide'; c.onGround = true; update(10); assert.equal(dataset.skyHumanClip, 'slide');

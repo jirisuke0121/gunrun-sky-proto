@@ -38,13 +38,18 @@ function canAimBehind() {
   return choice === 'unity' && view === 'third' && !!aimRig && !!holder?.visible && !c.doorAction &&
     !landingRoll.active && !airTrick.active && !window.skyZombieVault?.active && !c.swingFlight && !c.swingFall && (c.state === 'normal' || c.state === 'slide');
 }
+// 12/28（本人「走っててもゾンビの方に向いてしまう。射撃する時だけ向いてればいいのに」）：狙いへ構えるのは、引き金を引いている間と
+//   撃った直後 AIM_HOLD 秒だけ。それ以外は銃を持っていても、素手と同じく走っている向きを向く。見た目だけ（弾・照準は同じ）。?aimPose=old で前。
+//   自動射撃（検査・測定の道具、?manualFire=0）は、撃つ前に構え終わるのを待つので前のまま。docs/SNAG_PASS_2026-12-28.md
+const aimPoseOld = /[?&]aimPose=old(?:&|$)/.test(typeof location === 'undefined' ? '' : location.search), AIM_HOLD = .42;
+function wantsAim() { return aimPoseOld || !!sky.U.autoFire || !!sky.Et.held || sky.Et.trigger > 0 || shotTime < AIM_HOLD; }
 function updateCombatTurn(dt, third, preparingShot = false) {
   if (third && sky.modeRef() === 'pause') return;
   if (motionPosition && c.pos.distanceTo(motionPosition) > Math.max(2, Math.hypot(c.vel.x, c.vel.z) * dt * 3)) {
     combatTurn = 0;
     if (!preparingShot) shotTarget = null;
   }
-  combatTarget = third && !window.skyLineMoves?.steady && !window.skyWallKicks?.active && sky.U.gunOn && sky.U.aimAuto && !sky.wpc().jumpGun &&
+  combatTarget = third && wantsAim() && !window.skyLineMoves?.steady && !window.skyWallKicks?.active && sky.U.gunOn && sky.U.aimAuto && !sky.wpc().jumpGun &&
     sky.Et.reloadT <= 0 && sky.Et.ammo > 0 && canAimBehind() &&
     !window.skyBlastBarrels?.aimedAt(camera, sky.raycast) ? sky.aimTarget?.() : null;
   const target = combatTarget ? new Vector3(combatTarget.pos.x, combatTarget.pos.y + (combatTarget.dog ? .5 : 1.1), combatTarget.pos.z)
@@ -274,16 +279,17 @@ function updateMotion(dt, speed) {
   // 素手（12/10）：idle・walk・横／後ろ走りの元のクリップは「銃を構えた」姿勢（Weapons_Up）なので、
   // 銃を持たない間は、どの向き・速さでも腕を振る走りの姿勢（parkourRun）にし、体は進む向きへ向ける。
   const unarmedLook = !sky.U.gunOn && unarmedPoseOn && !!motion.clips.parkourRun;
+  const travelLook = !!sky.U.gunOn && !wantsAim() && !!motion.clips.parkourRun;   // 銃を下げて走る：体は進む向き
   const runTarget = parkourRunEnabled && normalGround && !firing && motion.clips.parkourRun
-    ? unarmedLook ? (speed > .2 ? 1 : 0) : front > speed * .6 ? runningBlend(speed, sky.U.walkSpeed, sky.U.sprintSpeed) : 0 : 0;
+    ? unarmedLook ? (speed > .2 ? 1 : 0) : travelLook || front > speed * .6 ? runningBlend(speed, sky.U.walkSpeed, sky.U.sprintSpeed) : 0 : 0;
   runPose += (runTarget - runPose) * (1 - Math.exp(-dt * (firing ? 30 : 16)));
   const dashStrength = runTarget > 0 && motion.clips.parkourDash ? Math.max(0, Math.min(1, window.skyDash?.boost || 0)) : 0;
   if (normalGround && !teleported && speed > .2) gaitPhase = strideAdvance(gaitPhase, distance, speed < sky.U.walkSpeed + .15 ? 1.8 : (window.skyRush?.stride || RUN_STRIDE) * (1 + (DASH_STRIDE / RUN_STRIDE - 1) * dashStrength));
   if (normalGround && speed > .5) {
     const yaw = Math.atan2(c.vel.x, c.vel.z);
     const angle = yaw - (c.yaw + Math.PI);
-    const turnLimit = unarmedLook ? Math.PI : 1.05;
-    const offset = Math.max(-turnLimit, Math.min(turnLimit, Math.atan2(Math.sin(angle), Math.cos(angle)))) * runPose;
+    const turnLimit = unarmedLook || travelLook ? Math.PI : 1.05;
+    const offset = Math.max(-turnLimit, Math.min(turnLimit, Math.atan2(Math.sin(angle), Math.cos(angle)))) * (travelLook ? 1 : runPose);
     const gap = offset - bodyYawOffset;
     bodyYawOffset += Math.atan2(Math.sin(gap), Math.cos(gap)) * (1 - Math.exp(-dt * 14));
     bodyYawOffset = Math.atan2(Math.sin(bodyYawOffset), Math.cos(bodyYawOffset));
@@ -309,7 +315,7 @@ function updateMotion(dt, speed) {
   const unarmedIdleOn = !sky.U.gunOn && unarmedPoseOn && !!motion.clips.unarmedIdle;
   let next = 'idle';
   const walking = speed < (sky.U.walkSpeed + sky.U.sprintSpeed) / 2;
-  const poseYaw = c.yaw + combatTurn;
+  const poseYaw = c.yaw + combatTurn + (travelLook ? bodyYawOffset : 0);
   const poseFront = -c.vel.x * Math.sin(poseYaw) - c.vel.z * Math.cos(poseYaw);
   const poseSide = c.vel.x * Math.cos(poseYaw) - c.vel.z * Math.sin(poseYaw);
   const pace = walking ? 'walk' : 'run';
@@ -837,7 +843,7 @@ function updateDoorPose() {
 function previewAim() {
   aimDirection.set(0, 0, -1).applyQuaternion(camera.quaternion);
   const range = sky.wpc().range || 90;
-  const lock = sky.U.aimAuto && !sky.wpc().jumpGun && !window.skyBlastBarrels?.aimedAt(camera, sky.raycast) ? sky.aimTarget?.() : null;
+  const lock = wantsAim() && sky.U.aimAuto && !sky.wpc().jumpGun && !window.skyBlastBarrels?.aimedAt(camera, sky.raycast) ? sky.aimTarget?.() : null;
   if (lock) return aimPoint.set(lock.pos.x, lock.pos.y + (lock.dog ? .5 : 1.1), lock.pos.z);
   // Start the look ray level with the player, not at the camera: with the closer, lower chase camera (11/24) a wall
   // beside the camera could be hit first, which put the aim point behind the gun and turned the held gun around.
@@ -912,7 +918,7 @@ function updateWorldWeapon(third, dt = 0) {
   if (!worldWeapon) { if (third && c.doorAction) updateDoorPose(); else if (third && updateKnifePose()) {} else if (!(third && updateGripHands())) aimRig?.reset(); if (muzzleFlash) muzzleFlash.visible = false; updateHookRope(third); return; }
   worldWeapon.visible = third && !!sky.U.gunOn && !bodyMirrored && !c.doorAction && !landingRoll.active && !c.swingFlight && !c.swingFall && c.state !== 'ladder' && c.state !== 'ledge' && c.state !== 'swing' && hold.kind !== 'glide' && !window.skyLedgeHang?.active?.() && !window.skyClearScene?.hoisting?.();
   if (!worldWeapon.visible) { aimBlend=0;if (third && c.doorAction) updateDoorPose(); else if (third && updateKnifePose()) {} else if (!(third && updateGripHands())) aimRig?.reset(); if (muzzleFlash) muzzleFlash.visible = false; updateHookRope(third); return; }
-  const aiming=aimRig && sky.Et.reloadT<=0 && (combatTarget || shotTime<.28 || Math.abs(combatTurn)>.01 || (c.onGround && c.state==='normal' && runPose<.01));
+  const aiming=aimRig && sky.Et.reloadT<=0 && (combatTarget || shotTime<.28 || wantsAim() && Math.abs(combatTurn)>.01 || (c.onGround && c.state==='normal' && runPose<.01 && (wantsAim() || Math.hypot(c.vel.x,c.vel.z)<=.2)));
   // A shot must already have a matching pose on its first visible frame.
   aimBlend=shotTime<.28&&aiming?1:aimBlend+((aiming?1:0)-aimBlend)*(1-Math.exp(-dt*18));
   forward.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw));
