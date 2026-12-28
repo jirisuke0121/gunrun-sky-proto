@@ -773,7 +773,7 @@
     // ① 山の鳥居：裏山の一段目に立つ鳥居の貫。東僧房（北）の屋根 → 裏山の三段目・奥の院。直線 7 m に、歩くと 38 m の回り道だった。
     if (GIM && !TV.has('noyama')) toriiBar('yama-torii', '山の鳥居', YAMA);
     if (FLING && !TV.has('notaki')) toriiBar('taki-torii', '滝見の鳥居', TAKITORII);
-    if (FLING && !TV.has('notaki') && (TV.has('haneki') || typeof location !== 'undefined' && new URLSearchParams(location.search).get('taki') === '1')) box('haneki-post', 60.42, 60.78, 56.82, 57.18, 0, 3.54, 'wood', 'mono', { part: '跳ね木の柱', camThrough: true });   // 滝をさかのぼる道（temple-taki.js、?taki=1）
+    if (FLING && !TV.has('notaki') && typeof location !== 'undefined' && new URLSearchParams(location.search).get('taki') === '1') box('haneki-post', 60.42, 60.78, 56.82, 57.18, 0, 3.54, 'wood', 'mono', { part: '跳ね木の柱', camThrough: true });   // 滝をさかのぼる道（temple-taki.js、?taki=1）
     // ④ 滑り板：五重塔の三層の北東の角から、鳥居へまっすぐ下る磨いた板（長さ 6 m・先は宙に浮く）。斜めの面は持てないので、当たりは小さい段を 3 列に敷く。
     const plank = (id, part, L, skip) => { const m = Math.ceil(L.len / 0.3), q = L.w / 6 * 1.15, slide = { axis: 'd', grade: L.grade, dx: L.dE, dz: -L.dN, lip: { at: [L.e + L.dE * L.len - 36, 32 - (L.n + L.dN * L.len)], up: L.up, to: L.to }, look: L.look };
       for (let i = 0; i < m; i++) for (let j = -1; j <= 1; j++) { const p = L.len * (i + 0.5) / m, o = j * L.w / 3, e = L.e + L.dE * p - L.dN * o, n = L.n + L.dN * p + L.dE * o, top = L.h - L.grade * (p - 0.2);
