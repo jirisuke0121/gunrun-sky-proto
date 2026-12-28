@@ -1,0 +1,8 @@
+// 滑っている間の動き（human-dodge.js の RD_KEYS、docs/TOWN_LINE_2026-12-27.md の 13 章）。node bench/slide-ride.test.cjs
+//   ① 隣り合うコマ（最後 → 最初も）で、どの手足も動く＝固まった形が無い ② 離れすぎない（頂点のまま混ぜると手足が縮んで見える）③ 切ると層を足さない・寺だけ 3 種
+const assert = require('node:assert/strict'), { spawnSync } = require('node:child_process'), path = require('node:path'), url = require('node:url').pathToFileURL(path.join(__dirname, '../human-dodge.js')).href;
+const run = (ride, line) => { const r = spawnSync(process.execPath, ['--input-type=module', '-e', `globalThis.SKY_FLING = { on: true, ride: ${ride} }; globalThis.SKY_TOWN_LINE = { on: ${line} }; const m = await import(${JSON.stringify(url)});
+  process.stdout.write(JSON.stringify({ poses: m.DODGE_POSES.length, ride: Object.fromEntries(Object.entries(m.DODGE_MOVES).filter(q => q[0].startsWith('ride_')).map(([k, v]) => [k, v.map(f => { const p = m.dodgePose(f[1]); return [p.hands.right, p.hands.left, p.feet.right, p.feet.left]; })])) }));`], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
+const off = run(false, true), town = run(true, true), temple = run(true, false); assert.deepEqual(Object.keys(off.ride), []); assert.deepEqual(Object.keys(town.ride), ['ride_low']); assert.deepEqual(Object.keys(temple.ride), ['ride_low', 'ride_carve', 'ride_surf']); assert.equal(town.poses - off.poses, 8);
+for (const [name, F] of Object.entries(temple.ride)) F.forEach((a, i) => { const b = F[(i + 1) % F.length], d = a.map((p, k) => Math.hypot(...p.map((v, j) => v - b[k][j]))), hands = Math.max(d[0], d[1]); assert(hands > .12, `${name}${i} 手が止まっている ${hands.toFixed(2)}`); assert(Math.max(...d) < .85, `${name}${i} 離れすぎ ${Math.max(...d).toFixed(2)}`); });
+console.log('PASS slide-ride');

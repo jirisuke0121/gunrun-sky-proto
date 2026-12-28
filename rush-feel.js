@@ -36,13 +36,13 @@
 
   // human-view.js が、三人称のカメラを置く直前に毎コマ呼ぶ。forward・right はカメラの向き、footY は見た目の足の高さ、distance・base は今の追う距離と視野角。
   // hold：別の処理（かわしの見せ方・寺の塔の登り）がカメラを持っている間は 0 へ戻す。
-  function frame(dt, footY, forward, right, hold, distance = 3.5, base = 78) {
+  function frame(dt, footY, forward, right, hold, distance = 3.5, base = 78, off = null) {   // off：見せる足元のずれ（flow-smooth.js。棒をつかむ・離す所で、当たりの体が 1 コマに動く分を消す）
     if (sky.modeRef() !== 'play') { if (sky.modeRef() !== 'pause') { reset(); out.x = out.y = out.z = out.roll = 0; } return out; }
     if (!patched && window.skyDash) { patched = true; const before = window.skyDash.fov; window.skyDash.fov = base => before(base) + fov; }
     if (dt > 0) {
-      const dx = c.pos.x - last.x, dy = footY - last.y, dz = c.pos.z - last.z, step = Math.hypot(dx, dy, dz);
+      const px = c.pos.x + (off?.x || 0), pz = c.pos.z + (off?.z || 0), dx = px - last.x, dy = footY - last.y, dz = pz - last.z, step = Math.hypot(dx, dy, dz);
       const jumped = !last.on || step > Math.max(1.2, 45 * dt);   // 復帰・瞬間移動は動きに数えない
-      last.x = c.pos.x; last.y = footY; last.z = c.pos.z; last.on = true;
+      last.x = px; last.y = footY; last.z = pz; last.on = true;
       if (jumped) { L.f = L.slow = L.s = L.y = L.vx = L.vz = roll = 0; } else {
         const h = Math.hypot(forward.x, forward.z) || 1, vx = dx / dt, vz = dz / dt;
         const vf = (vx * forward.x + vz * forward.z) / h;
