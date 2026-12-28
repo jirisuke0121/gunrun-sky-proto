@@ -25,11 +25,17 @@
     { id: 'sando', when: [34, 38, 12.6, 17.4, 5.2], spots: [[34.4, 10.8, 0, 'g', 0], [37.8, 11.2, 0, 'g', .2]] },
     { id: 'romon', bar: 'sando-sao', when: [34, 38, 8, 14, 5.4], spots: [[32.6, 8.1, 8, 'n', 1.9], [39.4, 8.1, 8, 'n', 2.1], [32.6, 5, 8.6, 'w', 2.3]] },
   ]);
-  // 境内を横切る道（temple-cross.js、試作 ?cross=1）
+  // 境内を横切る道（temple-cross.js、12/28 から既定、?cross=0 で前）
   const CROSS = Object.freeze([
     { id: 'crs-mune', chain: 'grind', from: 2, when: [38, 47, 31, 33, 9.8], spots: [[42.6, 30.4, 7, 'e', .15], [40.4, 28.4, 7, 's', .3], [39.4, 35.6, 7, 'n', .5]] },
     { id: 'crs-shima', chain: 'kong', from: 2, when: [22, 27, 31, 33, 4.4], spots: [[19.6, 34.4, 4.3, 'e', .35], [19.6, 28.6, 4.3, 'e', 1.0], [16.4, 33.4, 4.3, 'w', .6]] },
     { id: 'crs-kane', chain: 'kane', from: 2, when: [12, 15.6, 25.5, 27.5, 4.4], spots: [[14.2, 23.4, 4.6, 's', .1], [14.4, 29.5, 4.6, 'n', .25]] },
+  ]);
+  // 堂の中を抜ける道（temple-hall.js、試作 ?hall=1）：人が通り過ぎた後の床から起き上がる
+  const HALL = Object.freeze([
+    { id: 'hal-kondo', chain: 'tourou', from: 2, when: [32, 36, 28.2, 31, 1], spots: [[36, 29.3, 1.2, 'g', .1], [31, 29.4, 1.2, 'g', .3], [40.6, 29.6, 1.2, 'g', .2]] },
+    { id: 'hal-niwa', chain: 'hiza', from: 2, when: [32.6, 35, 39.5, 44, -1], spots: [[32.4, 43.6, 0, 'g', .2], [39.2, 44, 0, 'g', .3], [33, 37.6, 1.2, 'g', .1]] },
+    { id: 'hal-kodo', chain: 'kake', from: 2, when: [36.5, 40, 53, 56, -1], spots: [[36, 51, 0, 'g', 0], [41.6, 52, 0, 'g', .2], [32.6, 52, 0, 'g', .2]] },
   ]);
   // 旧市街のつながる道（town-line.js、12/27 から既定、?line=0 で前）。[x, −z, 高さ, …]
   const TOWN = Object.freeze([
@@ -55,7 +61,7 @@
     { id: 'yuka', bar: 'oldtown-east-bar-2', when: [30, 41, -3, 0, 4], spots: [[31.4, -.2, 7, 's', .1], [33.6, -.2, 7, 's', .3]] },
     { id: 'shita', bar: 'oldtown-east-bar-3', when: [38, 52, -3, 0, 5], spots: [[44.4, -2.8, 3, 's', .2]] },
   ]);
-  const LIST = town ? town.east ? [...TOWN, ...EAST] : TOWN : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT, ...(root.SKY_CROSS?.on ? CROSS : [])] : STATIONS;
+  const LIST = town ? town.east ? [...TOWN, ...EAST] : TOWN : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT, ...(root.SKY_CROSS?.on ? CROSS : []), ...(root.SKY_HALL?.on ? HALL : [])] : STATIONS;
   const OUT = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0] };
   let O = null, T = null, life = 0, hurt = -1e9, seen = [], lastT = -1, lastBar = null, left = null, flung = -9; const stats = { came: 0, asked: 0, lunges: 0, hops: 0, log: [] }, down = new Map(), hopped = new WeakMap(), leapt = new WeakMap();
   const W = (e, n) => [e - O.e, O.n - n];

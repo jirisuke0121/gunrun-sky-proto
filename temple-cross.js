@@ -1,4 +1,4 @@
-// 境内を横切る道（寺、2026-12-28、docs/TEMPLE_CROSS_2026-12-28.md）。**試作。?cross=1 のときだけ**。塔へ登る道（temple-ascent.js）の続きで、動かすのも同じ仕組み（ここは線と形だけ）。
+// 境内を横切る道（寺、2026-12-28、docs/TEMPLE_CROSS_2026-12-28.md）。同日から既定（本人「はい」）。?cross=0 で前。塔へ登る道（temple-ascent.js）の続きで、動かすのも同じ仕組み（ここは線と形だけ）。
 //   五重塔の三層 →【手すりから綱へ】→【綱の上へ乗って滑る】→ 金堂の棟 →【軒から飛び込み、石幢に両手をついて脚を抜く】→ 西の島 →【鐘の縁につかまって振り抜ける。鐘が鳴る】→ 撞木の綱 → 池の門。
 //   足場は足さない。回る技は入れない（登る道と同じく、今の通しに無い型だけ）。
 (root => {
@@ -44,10 +44,12 @@
   }
   const api = { MOVES, ORDER, CABLE, PILLAR, BELL, cable, plan };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
-  const q = root.location?.search || '', on = !!root.SKY_TEMPLE_MAP && new URLSearchParams(q).get('cross') === '1' && new URLSearchParams(q).get('ascent') !== '0' && !/no(gim|isles|south)|smallhalls|shumokubar|nobell/.test(q);
+  const q = root.location?.search || '', on = !!root.SKY_TEMPLE_MAP && new URLSearchParams(q).get('cross') !== '0' && new URLSearchParams(q).get('ascent') !== '0' && !/no(gim|isles|south)|smallhalls|shumokubar|nobell/.test(q);
   // 絵：区切り k・その中の進み u → 姿勢の並び（human-dodge.js の crs*）の進み
   const CLIP = { rail: ['crsRail', [0, .1, .45, 1]], grind: ['crsGrind', [0, .16, .44, .60, .84, 1]], kong: ['crsKong', [0, .08, .28, .32, .66, .82, 1]], kane: ['crsKane', [0, 0, .1, .3, .82, 1]] };
+  let sync = null;   // 鐘の絵を、人の絵と同じコマで動かす
   function look(a, base, k, u, t) {
+    if (a.id === 'kane' && k === 3) sync?.(a.p.tilt(t));
     if (a.id === 'rail') base.pitch = k === 1 ? .22 * u : mix(.22, -.1, u);
     if (a.id === 'grind') { base.pitch = k === 0 ? mix(-.1, -.75, smooth(0, 1, u)) : k === 1 ? mix(-.75, .42, smooth(0, 1, u)) : k === 2 ? .42 * (1 - u) : k === 4 ? .22 * Math.sin(PI * u) : 0; base.roll = k === 3 ? .07 * Math.sin(t * 11) : 0; if (k === 4 && u > .7) base.floor = 9.8; }
     if (a.id === 'kong') { base.pitch = k === 1 ? .22 * Math.sin(PI * u) : k === 2 ? .35 : k === 3 ? mix(.35, 1.22, smooth(.05, .6, u)) : k === 4 ? mix(1.22, .15, smooth(.1, 1, u)) : mix(-.15, .05, u); if (k === 1 && u > .7) base.floor = 7; if (k === 5 && u > .6) base.floor = 4.6; }
@@ -65,9 +67,13 @@
     for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + N + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
     const geo = new G.BufferGeometry(); geo.setAttribute('position', new G.Float32Attribute(new Float32Array(pos), 3)); geo.setAttribute('normal', new G.Float32Attribute(new Float32Array(nor), 3)); geo.setIndex(idx);
     const bell = new G.Mesh(geo, new G.Standard({ color: 0x3d4a40, roughness: .7, metalness: .1 })); bell.name = 'temple-bell'; bell.position.set(...W(BELL.e, BELL.n, BELL.top - .06)); sky.ue.add(bell);
-    let v = 0, th = 0, last = 0; const S = root.skyAscent;
+    let v = 0, th = 0, last = 0; const S = root.skyAscent; sync = k => { th = k; bell.rotation.z = -th; };
     S.bell = { group: bell, get tilt() { return th; } };
     const tick = () => { requestAnimationFrame(tick); const t = sky.z.t, dt = clamp(t - last, 0, .05); last = t; const a = S.active, k = a?.id === 'kane' ? a.p.tilt(Math.min(a.t, a.p.T - 1e-6)) : 0; if (k) { v = (k - th) / Math.max(dt, .001) * .6 || v; th = k; } else if (dt) { v += (-22 * th - .7 * v) * dt; th += v * dt; } bell.rotation.z = -th; };
     tick();
+    // 三層の床の矢印：東の滑り板へ行く人にも、南西の手すりから綱へ出られることを見せる。橙（目印の色）の山形 3 つ。輪が出ない 90 秒は消す。当たりは無い
+    const ap = [], up3 = [0, 1, 0], an = []; for (const n0 of [36.75, 36.3, 35.85]) for (const s of [-1, 1]) { const Q = [[0, 0], [.42 * s, .30], [.42 * s, .46], [0, .16]].map(([e, n]) => W(60.45 + e, n0 + n - .16, 10.625)), T3 = s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; for (const i of T3) { ap.push(...Q[i]); an.push(...up3); } }
+    const ag = new G.BufferGeometry(); ag.setAttribute('position', new G.Float32Attribute(new Float32Array(ap), 3)); ag.setAttribute('normal', new G.Float32Attribute(new Float32Array(an), 3));
+    const arrow = new G.Mesh(ag, new G.Basic({ color: 0xf0a030 })); arrow.name = 'temple-cross-arrow'; arrow.material.side = 2; sky.ue.add(arrow); setInterval(() => { const v = !S.barred('rail'); if (arrow.visible !== v) arrow.visible = v; }, 250);
   });
 })(typeof window !== 'undefined' ? window : globalThis);

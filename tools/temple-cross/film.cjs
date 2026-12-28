@@ -1,7 +1,7 @@
 // 境内を横切る道を撮る。node tools/temple-cross/film.cjs <出力dir>　EVERY=何コマごと(60分の1秒)・FROM/TO=秒・SIDE=1 で横から・FOES=0 で追手なし・HUD=0 で画面の表示なし・ZOOM=横の近さ
 const { open } = require('../temple/harness.cjs'), fs = require('node:fs'), path = require('node:path'); const E = process.env, out = process.argv[2] || '/tmp/crs';
 (async () => {
-  const o = await open({ port: +E.PORT || 8963, difficulty: E.DIFF || 'normal', touch: E.TOUCH !== '0', viewport: { width: +E.W || 844, height: +E.H || 390 }, query: '&cross=1&channel=dev&paraglider=0&manualFire=1&probe=0' + (E.FOES === '0' ? '&pack=0&flingFoe=0' : '') + (E.Q || '') });
+  const o = await open({ port: +E.PORT || 8963, difficulty: E.DIFF || 'normal', touch: E.TOUCH !== '0', viewport: { width: +E.W || 844, height: +E.H || 390 }, query: '&channel=dev&paraglider=0&manualFire=1&probe=0' + (E.FOES === '0' ? '&pack=0&flingFoe=0' : '') + (E.Q || '') });
   await o.page.addScriptTag({ path: path.join(__dirname, 'ring.js') }); await o.page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
   if (E.HUD === '0') await o.page.addStyleTag({ content: '#app>*:not(canvas),#hud,#hud *,body>*:not(#app){visibility:hidden!important}' });
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });

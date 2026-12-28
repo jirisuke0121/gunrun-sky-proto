@@ -1386,7 +1386,7 @@
           B('post', c - 0.08, c + 0.08, a0 - 0.32, a1 + 0.32, top - 1.0, top - 0.82);                                             // 貫
           for (const a of [a0 + 0.12, a1 - 0.34]) { B('post', c - 0.11, c + 0.11, a, a + 0.22, base + 0.32, top - 0.42); B('ridge', c - 0.14, c + 0.14, a - 0.03, a + 0.25, base, base + 0.32); } } } // 柱と根巻
       // 鐘楼の鐘と撞木（見た目だけ）。
-      { const bb = byId('bell-base'); if (bb && MAP.ropes.some(r => r.id === 101)) { const ce = (bb.e0 + bb.e1) / 2, cn = (bb.n0 + bb.n1) / 2; if (!(root.SKY_CROSS && root.SKY_CROSS.on)) { /* 横切る道の試作では、揺れる丸い鐘に替える（temple-cross.js） */ prism('ridge', ce - 0.7, ce + 0.7, cn - 0.7, cn + 0.7, 6.55, 7.7); pyramid('ridge', ce - 0.7, ce + 0.7, cn - 0.7, cn + 0.7, 7.7, 0.3); quad('ridge', V(ce - 0.7, cn - 0.7, 6.55), V(ce + 0.7, cn - 0.7, 6.55), V(ce + 0.7, cn + 0.7, 6.55), V(ce - 0.7, cn + 0.7, 6.55)); }
+      { const bb = byId('bell-base'); if (bb && MAP.ropes.some(r => r.id === 101)) { const ce = (bb.e0 + bb.e1) / 2, cn = (bb.n0 + bb.n1) / 2; if (!(root.SKY_CROSS && root.SKY_CROSS.on)) { /* 12/28 から、揺れる丸い鐘（temple-cross.js）。?cross=0 で前の箱 */ prism('ridge', ce - 0.7, ce + 0.7, cn - 0.7, cn + 0.7, 6.55, 7.7); pyramid('ridge', ce - 0.7, ce + 0.7, cn - 0.7, cn + 0.7, 7.7, 0.3); quad('ridge', V(ce - 0.7, cn - 0.7, 6.55), V(ce + 0.7, cn - 0.7, 6.55), V(ce + 0.7, cn + 0.7, 6.55), V(ce - 0.7, cn + 0.7, 6.55)); }
         prism('wood', ce - 3.3, ce - 0.9, cn - 0.16, cn + 0.16, 6.95, 7.27); }
         const gp = byId('gate-pond'); if (gp) { for (const e of (TV.has('pondpost') || TV.has('polish11')) ? [gp.e0 + 0.2, (gp.e0 + gp.e1) / 2 - 1.2, gp.e1 - 0.5] : [gp.e0 + 0.2, gp.e1 - 0.6]) for (const n of [gp.n0 + 0.2, gp.n1 - 0.5]) if (!blocked(e + 0.15, n + 0.15, 0.3, 2.8) || MAP.solids.some(q => /^gate-pond-post-/.test(q.id) && Math.abs(q.e0 - e) < 0.01 && Math.abs(q.n0 - n) < 0.01)) prism('post', e, e + 0.3, n, n + 0.3, -0.05, gp.h0); skirt(true, gp.e0, -1, gp.n0 - OUT, gp.n1 + OUT, gp.h1); skirt(true, gp.e1, 1, gp.n0 - OUT, gp.n1 + OUT, gp.h1); skirt(false, gp.n0, -1, gp.e0, gp.e1, gp.h1); skirt(false, gp.n1, 1, gp.e0, gp.e1, gp.h1); } }
       // (2e) v16 本線の目印（見た目だけ・当たりなし）。次に向かう見せ場が遠くから見えるように。?tv=plainlook で無し。
@@ -1553,7 +1553,7 @@
               // 天蓋・幡・灯籠
               if (TV.has('zushi0')) canopy(36, 32.1, 2.6, 6.0, top);
               for (const [e, n] of [[31.2, b0 + 0.2], [40.8, b0 + 0.2], [31.2, b1 - 0.2], [40.8, b1 - 0.2]]) banner(e, n, top - 0.25, 1.3, true);
-              for (const [e, n] of [[33.2, 30.2], [38.8, 30.2]]) lamp(e, n, 6.3, 0.34, 0.5); }
+              for (const [e, n] of root.SKY_HALL && root.SKY_HALL.on ? [[38.8, 30.2]] /* 西の 1 つは、つかまって揺れる灯籠（temple-hall.js） */ : [[33.2, 30.2], [38.8, 30.2]]) lamp(e, n, 6.3, 0.34, 0.5); }
             // 本尊（須弥壇のまんなか。東西の端 2 m は空ける：高窓へ跳ぶ踏み切り）
             if (TV.has('zushi0')) seated(36, 32.0, 2.2, 1.0, 0.75); else zushi('kondo-zushi', 0.88, 0.55);
             // 灯明（本尊の前の両脇）

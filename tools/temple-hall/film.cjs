@@ -1,0 +1,17 @@
+// 堂の中を抜ける道を撮る。node tools/temple-hall/film.cjs <出力dir>　EVERY=何コマごと(60分の1秒)・FROM/TO=秒・SIDE=1 で横から・FOES=0 で追手なし・HUD=0 で画面の表示なし・ZOOM=横の近さ
+const { open } = require('../temple/harness.cjs'), fs = require('node:fs'), path = require('node:path'); const E = process.env, out = process.argv[2] || '/tmp/hal';
+(async () => {
+  const o = await open({ port: +E.PORT || 8966, difficulty: E.DIFF || 'normal', touch: E.TOUCH !== '0', viewport: { width: +E.W || 844, height: +E.H || 390 }, query: '&hall=1&channel=dev&paraglider=0&manualFire=1&probe=0' + (E.FOES === '0' ? '&pack=0&flingFoe=0' : '') + (E.Q || '') });
+  await o.page.addScriptTag({ path: path.join(__dirname, 'ring.js') }); await o.page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
+  if (E.HUD === '0') await o.page.addStyleTag({ content: '#app>*:not(canvas),#hud,#hud *,body>*:not(#app){visibility:hidden!important}' });
+  fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+  await o.page.evaluate(([side, foes, seed, zoom]) => { const g = __game, c = g.P, r = g.debug.renderer; let q = seed; Math.random = () => ((q = (Math.imul(q, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const real = r.render.bind(r), clr = r.clear.bind(r); let draw = false; r.clear = (...a) => { if (draw) clr(...a); };
+    r.render = (s, k, ...x) => { if (!draw) return; if (side && k === g.debug.camera) { const m = skyAscent.active?.id, S = { tourou: [-3.2, 1.2, -.6], hiza: [2.7, .6, .4], kake: [2.2, 1.0, 2.6] }[m] || [-.6, 1.2, 3.2], p = k.position.clone(), q = k.quaternion.clone(); k.position.set(c.pos.x + S[0] * zoom, c.pos.y + .95 + (S[1] - .95) * zoom, c.pos.z + S[2] * zoom); k.lookAt(c.pos.x - .2, c.pos.y + .95, c.pos.z); k.updateMatrixWorld(); real(s, k, ...x); k.position.copy(p); k.quaternion.copy(q); k.updateMatrixWorld(); } else real(s, k, ...x); };
+    const clear = () => { if (!foes) for (const z of g.zombies) z.dead = z.remove = true; }; clear(); g.GAME.t = 0; const R = HALL_RING({ delay: () => .16 }); R.f = 0; let after = 0;
+    window.STEP = shoot => { R.tick(1 / 60); if (R.done) after += 1 / 60; clear(); draw = shoot; g.frameOnce(1 / 60); draw = false; R.f++; return { f: R.f, t: +R.t.toFixed(2), id: skyAscent.active?.id || (skyRopeStations.current() ? 'rope' : c.state === 'zip' ? 'zip' : ''), k: skyAscent.active?.k, done: R.done, after, life: c.life, near: g.zombies.filter(z => !z.dead && Math.hypot(z.pos.x - c.pos.x, z.pos.y - c.pos.y, z.pos.z - c.pos.z) < 9).length, at: [c.pos.x + 36, 32 - c.pos.z, c.pos.y].map(v => +v.toFixed(1)) }; };
+  }, [E.SIDE === '1', E.FOES !== '0', +E.SEED || 5, +E.ZOOM || 1]);
+  const every = +E.EVERY || 2, from = (+E.FROM || 0) * 60, to = (+E.TO || 20) * 60, log = []; let i = 0;
+  for (let f = 1; f <= to; f++) { const shoot = f >= from && f % every === 0, r = await o.page.evaluate(s => STEP(s), shoot); if (shoot) { fs.writeFileSync(path.join(out, `f${String(i).padStart(4, '0')}.jpg`), await o.page.screenshot({ type: 'jpeg', quality: 90 })); log.push({ i, ...r }); i++; } if (r.after > (+E.TAIL || .5)) break; }
+  fs.writeFileSync(path.join(out, 'log.json'), JSON.stringify(log)); console.log(i, 'コマ', JSON.stringify(log.at(-1))); const bad = o.errors.filter(e => !/ERR_|Failed to load|403/.test(e)); if (bad.length) console.log('errors', bad.slice(0, 5)); await o.close(); process.exit(0);
+})().catch(e => { console.error(e); process.exit(1); });

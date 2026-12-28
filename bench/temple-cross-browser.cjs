@@ -1,9 +1,9 @@
-// 境内を横切る道（temple-cross.js、?cross=1、docs/TEMPLE_CROSS_2026-12-28.md）：付けなければ無い・通る・渡り切ったら 90 秒は輪が出ない・人の絵の位置が数のまま・鐘が鳴る
+// 境内を横切る道（temple-cross.js、既定・?cross=0 で前、docs/TEMPLE_CROSS_2026-12-28.md）：?cross=0 では無い・通る・渡り切ったら 90 秒は輪が出ない・人の絵の位置が数のまま・鐘が鳴る
 const assert = require('node:assert/strict'), path = require('node:path'), { open } = require('../tools/temple/harness.cjs');
 (async () => {
-  let o = await open({ port: +process.env.PORT || 9035, difficulty: 'normal', query: '&channel=dev&paraglider=0' });
-  assert.equal(await o.page.evaluate(() => !!window.SKY_CROSS?.on || 'grind' in skyAscent.stats || /crs/.test(document.body.dataset.skyHumanDodgePoses || '')), false, '付けなければ無い'); await o.close();
-  o = await open({ port: (+process.env.PORT || 9035) + 1, difficulty: 'normal', query: '&cross=1&channel=dev&paraglider=0&manualFire=1' }); await o.page.addScriptTag({ path: path.join(__dirname, '../tools/temple-cross/ring.js') }); await o.page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
+  let o = await open({ port: +process.env.PORT || 9035, difficulty: 'normal', query: '&cross=0&channel=dev&paraglider=0' });
+  assert.equal(await o.page.evaluate(() => !!window.SKY_CROSS?.on || 'grind' in skyAscent.stats || /crs/.test(document.body.dataset.skyHumanDodgePoses || '')), false, '?cross=0 では無い'); await o.close();
+  o = await open({ port: (+process.env.PORT || 9035) + 1, difficulty: 'normal', query: '&channel=dev&paraglider=0&manualFire=1' }); await o.page.addScriptTag({ path: path.join(__dirname, '../tools/temple-cross/ring.js') }); await o.page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
   const rows = await o.page.evaluate(() => { const g = __game, c = g.P, out = []; g.debug.renderer.render = () => {}; let q = 11; const rnd = () => ((q = (Math.imul(q, 1664525) + 1013904223) >>> 0) / 4294967296); let man = null; g.debug.scene.traverse(n => { if (n.name === 'Unity challenge human') man = n; });
     for (let i = 0; i < 4; i++) { skyTempleBell.last = -1e9; g.GAME.t = 0; g.GAME.over = false; c.life = 3; c.invuln = 0; const R = CROSS_RING({ e: 60.7 + (rnd() - .5), n: 36.5, delay: () => .05 + rnd() * .35 }), rung = skyTempleBell.strikes; let bad = 0, l = 3, bites = 0; for (let k = 0; k < 900 && !R.done; k++) { R.tick(1 / 60); g.frameOnce(1 / 60); if (man && !Number.isFinite(man.position.x + man.position.y + man.position.z)) bad++; if (c.life < l) bites++; l = c.life; } R.stop(); out.push({ done: R.done, moves: R.marks.map(m => m[0]).join(' '), t: R.t, bad, bites, rung: skyTempleBell.strikes - rung, barred: skyAscent.barred('rail'), up: skyAscent.barred('under') }); }
     return { out, man: !!man, bell: !!skyAscent.bell }; });
