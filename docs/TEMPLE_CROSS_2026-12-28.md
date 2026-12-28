@@ -49,3 +49,5 @@
 - ③ 堂の中を抜ける道は `docs/TEMPLE_HALL_2026-12-28.md`。
 
 道具：`tools/temple-cross/run.cjs`（通す）・`film.cjs`（撮る。`SIDE=1` で横から）。検査：`node bench/temple-cross-browser.cjs`。
+
+**12/28 夜：この道の技（`rail`・`grind`・`kong`・`kane`）の動きを作り直した。** 直した所と測った結果は `docs/TEMPLE_ASCENT_2026-12-28.md` の 8 章。
