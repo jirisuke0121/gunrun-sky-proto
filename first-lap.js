@@ -8,7 +8,7 @@
 (root => {
   const N = root.skyFirstNight; if (!N?.on) return;
   const CFG = Object.freeze({
-    rope: [-12, 8, 12], ropeTop: [-12, 10.1, 12], back: [-12, 10.3, 12], reach: 30, can: [11.5, 8, -6.5], drop: [23.4, 12, -2.5], land: [18.7, 12, -2.8],
+    rope: [-12, 8, 12], ropeTop: [-12, 10.1, 12], back: [-12, 10.3, 12], reach: 30, off: -27, can: [11.5, 8, -6.5], drop: [23.4, 12, -2.5], land: [18.7, 12, -2.8],
     near: 2.6, late: .4, slow: .4, lost: 7, stuck: 16, tries: 2, all: 4, fade: .28,   // 押す合図を出す距離・輪が出て押さない人の時間をゆっくりにするまで（秒）と倍率・進まないときにやり直すまで・仕掛けを見つけられない人を、すぐ前へ置くまで・同じ所のやり直しの数・全部で
     from: { bridge: [18.4, 12, -2.7, -Math.PI / 2], mouth: [43.4, 14.4, -8, Math.PI / 2], deck: [-31, 11.9, -9.6, Math.PI / 2], ridge: [-43.4, 15, 3.7, -Math.PI / 2] } });
   const ORDER = ['rope', 'hook', 'can', 'line'], PARTS = ['bridge', 'mouth', 'deck', 'ridge', 'crane'];
@@ -49,8 +49,9 @@
   // 次に使う物の上に、下向きの矢印 1 つ。画面の外なら、端でその向きを指す
   function point(at) {
     if (!at) { markBox.hidden = true; return; } const s = I(), W = root.__VW(), H = root.__VH(), v = G().P.pos.clone().set(...at); s.Se.updateMatrixWorld(); v.project(s.Se); const behind = v.z > 1;
-    let x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H, side = behind || x < 40 || x > W - 40 || y < 70 || y > H - 60, a = 0;
+    let x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H, side = behind || x < 40 || x > W - 40 || y < -H || y > H - 60, a = 0;
     if (side) { let dx = x - W / 2, dy = y - H / 2; if (behind) { dx = -dx; dy = Math.abs(dy) * .3; } const k = Math.min((W / 2 - 60) / Math.max(1, Math.abs(dx)), (H / 2 - 84) / Math.max(1, Math.abs(dy))); x = W / 2 + dx * k; y = H / 2 + dy * k; a = Math.atan2(dy, dx) - Math.PI / 2; }
+    if (!side) y = Math.max(y, H * .17 + 104);   // 上の 1 行に隠れない所まで下げる
     markBox.hidden = false; markBox.className = side ? 'side' : ''; markBox.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${a.toFixed(3)}rad)`;
   }
   // フックは、この 1 周の間だけ、戻るときの支点に絞る＝降りてきたロープの柱（西へ飛ぶと、道が分からなくなる）
@@ -90,6 +91,7 @@
       const stuck = slow > 0, lead = id => words(stuck ? 'edge' : id);
       const home = p.y > 7 && p.y < 12.5 && Math.abs(p.x) < 14.2 && Math.abs(p.z) < 14.2;
       if (step === 'rope') {
+        if (c.state === 'zip' && p.x < CFG.off) { c.state = 'normal'; c.setCD = .5; c.onGround = false; c.vel.set(-5, 1, -1); }   // 終点は木箱の間で、カメラが箱に入って人が見えなくなる。手前の広い所で手を離す
         if (c.state === 'zip' || (st.zips || 0) > zips && !ground) { kit.clear(); words('ride'); point(null); cls('fl-now', false); return false; }
         if ((st.zips || 0) > zips && ground || ground && p.y < 5) { to('hook'); return false; }   // 落ちて通りに降りた人も、フックで戻れる
         const d = flat(p, CFG.rope[0], CFG.rope[2]), now = d < CFG.near && p.y > 7; now ? words('ropeNow') : lead('rope'); cls('fl-now', (now || stuck) && touch.touch); point(CFG.ropeTop); if (ground && clock - since > CFG.stuck) put([-6, 8, 9.5, Math.atan2(6, -2.5)]); return false; }
@@ -97,11 +99,11 @@
         if (home && ground && clock - since > .4) { to('can'); return false; }
         const a = CFG.back, seen = (st.hooks || 0) > hooks || $('hookMark')?.classList.contains('on') || c.state === 'hook'; words(seen ? 'hook' : 'hookFar'); const want = Math.atan2(-(a[0] - p.x), -(a[2] - p.z)); if (clock - since < 1) { turn(want, dt * 5); for (const o of [c, root.skyFollowCamera?.view]) if (o && Number.isFinite(o.pitch)) o.pitch += (.08 - o.pitch) * Math.min(1, dt * 5); }
         point(seen ? null : a);
-        if (ground && p.y < 7 && clock - since > 16) put([-31, 0, 11, Math.atan2(-(a[0] + 31), -(a[2] - 11))]); return false; }
+        if (ground && p.y < 7 && clock - since > 16) put([-27, 0, 9.4, Math.atan2(-(a[0] + 27), -(a[2] - 9.4))]); return false; }
       if (step === 'can') {
         if ((st.blastLaunches || 0) > blasts && ground && p.x > 15) { to('line'); return false; }
         if (ground && !root.skyBlastBarrels.sequence && (p.y < 6 || !root.skyBlastBarrels.barrels[1].active)) { wait += dt; if (wait > 1.2) { root.skyBlastBarrels.reset(); blasts = 0; throwV = null; put([4, 8, -8.6, -Math.PI / 2]); } }   // 溝・通りへ落ちた・缶だけ先に壊れた
-        if (api.carry(dt, true)) { point(null); return false; }
+        if (api.carry(dt, true)) { point(null); kit.say('', ''); return false; }
         const d = flat(p, CFG.can[0], CFG.can[2]), mark = d < 7 && Math.abs(p.y - 8) < .4 && !!root.skyBlastBarrels.assistTarget() && !s.raycast(p.x, p.y + .3, p.z, (CFG.can[0] - p.x) / d, 0, (CFG.can[2] - p.z) / d, Math.max(.1, d - 1.1));   // 石段の上や柱の陰からは、缶まで走り込めない
         cls('fl-can', mark); cls('fl-now', stuck && !mark && touch.touch); if (root.skyBlastBarrels.sequence) { point(null); return false; } mark ? words('canNow') : lead('can'); point(mark || (st.blastLaunches || 0) > blasts ? null : [CFG.can[0], CFG.can[1] + 2.9, CFG.can[2]]); if (ground && !root.skyBlastBarrels.sequence && clock - since > CFG.stuck) put([11.5, 8, 2.4, 0]);
         return false; }
