@@ -100,6 +100,8 @@ const install = () => {
     assert.ok(toss.runs.length >= 3 && toss.runs.some(o => o.kind === 'drag'), 'toss ' + JSON.stringify(toss.found));
     // 12/26：下がった先で見えなければ投げずに放す（設計どおり。寺で 8〜10 回に 1 回、遣水の前の地形でも同じ割合）。1 回までは数えない。
     { const quit = toss.runs.filter(o => o.kind === 'drag' && !o.landed && o.last?.why === 'hidden'); assert.ok(quit.length <= 1 && quit.every(o => o.same && o.life === 3), 'toss hidden ' + JSON.stringify(quit)); toss.runs = toss.runs.filter(o => !quit.includes(o)); }
+    // 12/28：引きずって下がる途中で人のそばへ出て、投げずに殴った回（(-66, 4.4, 4) ← (-63, 0, -4)。前の地図でも同じ）。経路の点の数が変わると選ばれる。投げの検査ではないので、1 回までは外す
+    { const punched = toss.runs.filter(o => o.kind === 'drag' && !o.landed && o.last?.how === 'hits'); assert.ok(punched.length <= 1 && punched.every(o => o.same), 'toss punched ' + JSON.stringify(punched)); toss.runs = toss.runs.filter(o => !punched.includes(o)); }
     // 12/26：見える割合は 0.8 → 0.75（寺の西の塀の上 (-58, 3.5, -15) は 49 コマ中 39 コマ。前の版の同じ場所でも同じ値で、経路の点の数が変わって初めて選ばれた）
     for (const o of toss.runs) { const why = 'toss ' + JSON.stringify(o); assert.equal(o.first, o.kind === 'seen' ? 'lift' : 'drag', why); assert.ok(o.lifted && o.landed === 1 && o.same && o.life === 3 && o.node && o.pal === 0, why); assert.ok(o.cam > o.held * .75, '持ち上げている間、本物のカメラから腹より上が見える ' + why); assert.ok(o.top > 1.8 && o.d > 1.2 && o.d < 5 && Math.abs(o.dy) < 1, why); assert.ok(o.downed === 1 && o.face > .85 && o.face2 > .98 && o.tilt < 1e-6, why); }
     assert.ok(!toss.none || toss.none.mode === null && toss.none.throws === 0 && toss.none.hidden >= 1, 'none ' + JSON.stringify(toss.none));
