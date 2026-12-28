@@ -60,7 +60,7 @@ async function backend() {
   }
   const summary = o => o.log.api.map(a => `${a.method} ${a.path.replace(/[0-9a-f-]{36}/, '<id>')}${a.sent?.event ? ':' + a.sent.event : ''} ${a.status}${a.reply}`);
   try {
-    for (const [label, options] of [['desktop', {}], ['no-storage', { block: 'storage' }], ['phone', { device: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' } }]].filter(([l]) => !arg('only', '') || arg('only', '') === l)) {
+    for (const [label, options] of [['desktop', {}], ['no-storage', { block: 'storage' }], ['phone', { device: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 /* 2 だと、Chrome の再現の都合で別オリジンの枠が縦横半分になる */, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' } }]].filter(([l]) => !arg('only', '') || arg('only', '') === l)) {
       const o = await open(label, options); await play(o); console.log(label, summary(o).join('\n  '));
       const posts = o.log.api.filter(a => a.method === 'POST'); assert.ok(posts.every(a => a.origin === GAME && a.sent.source === 'itch' && /-itch-/.test(a.path === '/telemetry' ? a.sent.build : a.sent.build + '-itch-')), label);
       for (const event of ['boot', 'home', 'start', 'finish']) assert.ok(posts.some(a => a.sent.event === event), `${label}: ${event}`);
