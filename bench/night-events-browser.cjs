@@ -120,6 +120,8 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
   let dup = 0;
   for (const r of runs) {
     const log = r.log || [];
+    // 12/28: a squeeze that turned into an announced surge logs its own 'surge' when it lands. It belongs to the squeeze, not to the next scheduled surge (squeeze@90 → 95.8 s, surge@96 → 98.4 s was counted as "surge@96 twice").
+    const landing = w => log.find(l => l.t > w.t && l.do === 'surge'), handed = new Set(log.filter(l => l.warned).map(landing));
     for (const e of r.script) {
       if (e.do === 'note' || e.do === 'stalker2') continue;
       const arrive = e.at ?? e.t;
@@ -130,14 +132,14 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
       else {
         // The log entry that belongs to this event: the first one at or after its trigger and before the next event's trigger.
         const next = r.script.find(x => (x.t > e.t) && x.do !== 'note');
-        const mine = l => l.t >= e.t - .01 && (!next || l.t < next.t - .01) && (l.do === e.do || l.do.startsWith(e.do) || (e.do === 'squeeze' && l.do === 'squeeze→surge'));
+        const mine = l => !(e.do === 'surge' && handed.has(l)) && l.t >= e.t - .01 && (!next || l.t < next.t - .01) && (l.do === e.do || l.do.startsWith(e.do) || (e.do === 'squeeze' && l.do === 'squeeze→surge'));
         const entry = log.find(mine);
         // An event lands once: a second successful entry means it spawned twice.
         if (log.filter(l => mine(l) && (l.do === 'squeeze' || l.ok)).length > 1) dup++;
         if (entry) {
           ok = entry.do === 'squeeze' ? true : !!entry.ok;
           // 2026-12-13: a squeeze that could not be planned is announced as a surge first; it counts when that surge lands.
-          if (entry.warned) { const landed = log.find(l => l.t > entry.t && l.do === 'surge'); ok = !!landed?.ok; }
+          if (entry.warned) { const landed = landing(entry); ok = !!landed?.ok; }
           late = +(entry.t - arrive).toFixed(1);
         }
       }
