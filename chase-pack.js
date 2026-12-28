@@ -42,7 +42,14 @@
     { id: 'asc-niju', chain: 'catch', from: 2, when: [58.2, 60.6, 29, 34, 6.9], spots: [[60.2, 29.6, 7.6, 'w', .15], [60.1, 33.6, 7.6, 'w', .55], [60.2, 27.8, 7.6, 'w', .0]] },
     { id: 'asc-sanju', chain: 'tic', from: 2, when: [59.6, 61.6, 34.2, 37, 9.8], spots: [[60.1, 37.4, 10.6, 'n', .35], [60.0, 35.6, 10.6, 'w', .7]] },
   ]);
-  const LIST = town ? TOWN : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT] : STATIONS;
+  // 登る道（?east=1、docs/EAST_LINE_2026-12-28.md）。move：line-moves.js のこの技が始まったときだけ（屋上・橋を歩く人には出さない）
+  const EAST = Object.freeze([
+    { id: 'kado', move: 'leap', when: [9, 21, -6, 2, 5], spots: [[11.5, -3.3, 8, 'w', 0], [12.5, 1.2, 8, 'n', .1], [11.5, -1.9, 8, 'w', .3]] },
+    { id: 'hashi', move: 'drop', when: [17, 27, 1, 4, 9], spots: [[21.6, 5.5, 12, 'n', 0], [19.2, 5.5, 12, 'n', .15], [24.0, 5.5, 12, 'n', .3]] },
+    { id: 'yuka', bar: 'oldtown-east-bar-2', when: [30, 41, -3, 0, 4], spots: [[31.4, -.2, 7, 's', .1], [33.6, -.2, 7, 's', .3]] },
+    { id: 'shita', bar: 'oldtown-east-bar-3', when: [38, 52, -3, 0, 5], spots: [[44.4, -2.8, 3, 's', .2]] },
+  ]);
+  const LIST = town ? town.east ? [...TOWN, ...EAST] : TOWN : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT] : STATIONS;
   const OUT = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0] };
   let O = null, T = null, life = 0, hurt = -1e9, seen = [], lastT = -1, lastBar = null, left = null, flung = -9; const stats = { came: 0, asked: 0, lunges: 0, hops: 0, log: [] }, down = new Map(), hopped = new WeakMap(), leapt = new WeakMap();
   const W = (e, n) => [e - O.e, O.n - n];
@@ -85,7 +92,7 @@
     const bar = root.skySwing?.active?.bar?.id; if (bar) lastBar = bar; else if (c.onGround && lastBar) lastBar = null;
     const e = c.pos.x + O.e, n = O.n - c.pos.z, h = c.pos.y;
     if (c.life < life) hurt = t; life = c.life; if (t - hurt < RULE.mercy) { lunge(g, t); return; }   // 噛まれた直後の 5 秒は、新しく出さない（1 回の失敗で続けて噛まれないように）
-    LIST.forEach((S, i) => { if (t - seen[i] < RULE.cool || S.leap && !root.skyTownLine?.flight || t < (S.from ?? RULE.from) || S.chain && root.skyAscent?.active?.id !== S.chain) return; const [e0, e1, n0, n1, lo] = S.when; if (S.after === 'rope') { if (root.skyRopeStations?.current?.()?.id !== 103 && root.skyAscent?.queued !== 'catch') return; } else if (S.after && (bar || lastBar !== S.after) && !c.onGround) return; if (!(S.bar && lastBar === S.bar || S.after && lastBar === S.after || S.chain || S.after === 'rope') && Math.hypot(c.vel.x, c.vel.z) < 4) return;
+    LIST.forEach((S, i) => { if (t - seen[i] < RULE.cool || S.leap && !root.skyTownLine?.flight || S.move && root.skyLineMoves?.active?.id !== S.move || t < (S.from ?? RULE.from) || S.chain && root.skyAscent?.active?.id !== S.chain) return; const [e0, e1, n0, n1, lo] = S.when; if (S.after === 'rope') { if (root.skyRopeStations?.current?.()?.id !== 103 && root.skyAscent?.queued !== 'catch') return; } else if (S.after && (bar || lastBar !== S.after) && !c.onGround) return; if (!(S.bar && lastBar === S.bar || S.after && lastBar === S.after || S.chain || S.after === 'rope') && Math.hypot(c.vel.x, c.vel.z) < 4) return;
       if (e < e0 || e > e1 || n < n0 || n > n1 || h < lo) return; seen[i] = t; bring(g, S); });
     lunge(g, t);
   }

@@ -33,6 +33,8 @@ const file = arg('page', 'index.html'), port = +arg('port', 8874), tries = +arg(
       }
       // 決め打ちの順で間引く（同じ所ばかりにならないように）。
       const pick = []; for (let k = 0; k < tries && pairs.length; k++) pick.push(pairs[Math.floor((k * 0.618034 % 1) * pairs.length)]);
+      // 判定に絵は要らないので、くり返しの間は描かない（描くと GitHub で 18〜21 分かかり、混んだ日に 30 分の制限で打ち切られた。12/28）
+      const rr = g.debug.renderer, draw = rr.render, wipe = rr.clear; rr.render = rr.clear = () => {};
       const res = [];
       for (const q of pick) {
         for (const k of Object.keys(g.keys)) g.keys[k] = false; key('Space', 'keyup');
@@ -53,6 +55,7 @@ const file = arg('page', 'index.html'), port = +arg('port', 8874), tries = +arg(
         res.push({ from: [+q.a.x.toFixed(2), +q.a.y.toFixed(2), +q.a.z.toFixed(2)], kicked, big, gaugeAfter, landed, up: (A.counts.airUp || 0) - up0,
           dy: +(y - q.a.y).toFixed(2), at: [+c.pos.x.toFixed(2), +y.toFixed(2), +c.pos.z.toFixed(2)], node: node >= 0, life: c.life, stun: +Z.stun.toFixed(2), beats: (S.stats.beats || 0) - beats0, last: P.last });
       }
+      rr.render = draw; rr.clear = wipe;
       // ゲージの表示（描画の 1 コマで塗る）。
       return { pairs: pairs.length, res };
     }, { tries });

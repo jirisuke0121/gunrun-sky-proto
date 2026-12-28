@@ -49,6 +49,7 @@
       if (s.dive) { const p = clamp(s.t / s.T); return { ...base, ...air, phase: p, pitch: -.12 * smooth(.3, 1, p), moveClip: 'dodgeMove_lineHop', movePhase: p }; }
       if (s.kind === 'fly') { const p = clamp(s.t / (s.land ? s.T : .62)); return { ...base, ...air, phase: p, pitch: s.land ? 0 : .3 * smooth(.3, .8, p), moveClip: 'dodgeMove_' + (s.land ? 'flingDrop' : 'lineToBar'), movePhase: p }; }
       if (s.kind === 'sky' && s.far) { const p = clamp(s.t / Math.max(.5, s.T - .02)); return { ...base, ...air, phase: p, pitch: -TURN * smooth(.03, .50, p) - .12 * smooth(.84, .97, p), moveClip: 'dodgeMove_lineFar', movePhase: p }; }
+      if (s.kind === 'glide') { const p = clamp(s.t / .8); return { ...base, ...air, phase: p, pitch: -.35 * (1 - smooth(0, .35, p)) + .22 * smooth(.35, .8, p), moveClip: 'dodgeMove_lineToBar', movePhase: p }; }   // 棒から棒へ：回らずに伸びて渡る（12/28 登る道）
       if (s.kind === 'giant' || s.kind === 'cork') { const p = clamp(s.t / Math.max(.35, s.T - .03)), from = .75; return { ...base, ...air, phase: p, pitch: -from - (TURN - from) * smooth(0, .84, p) - .1 * smooth(.84, 1, p), moveClip: 'dodgeMove_lineFlyaway', movePhase: p }; }
     }
     if (s.kind === 'fly') { const T = s.land ? s.T : .62, p = clamp(s.t / T); return { ...base, ...air, phase: p, pitch: (s.land ? .34 * smooth(.08, .3, p) * (1 - smooth(.5, .85, p)) : .62 * smooth(.08, .36, p) * (1 - .55 * smooth(.62, .9, p))) * calm, moveClip: 'dodgeMove_' + (s.land ? 'flingDrop' : 'flingFly'), movePhase: p }; }
