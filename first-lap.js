@@ -16,10 +16,11 @@
     rope: t => '町を 1 周してみよう。まず、ロープまで走る', ropeNow: t => t.touch ? 'ロープの下で、ジャンプ' : 'ロープの下で、Space', ride: () => 'つかまっていれば、通りまで滑る',
     hookFar: () => '降りられた。屋上の方へ走る',
     hook: t => t.touch ? '「タップ」の印を押すと、屋上へ飛び移る' : 'Q を押すと、屋上へ飛び移る',
+    edge: t => t.touch ? '縁で止まったら、ジャンプ' : '縁で止まったら、Space',   // 3 m より高い縁は、走るだけでは降りない（gap-auto.js）
     can: () => '次は、赤い缶まで走る', canNow: t => t.touch ? '赤い缶をタップ。高く飛ばされる' : 'B で、赤い缶に乗る。高く飛ばされる',
     line: () => '足元に輪が出たら、ジャンプ！', lineNow: t => t.touch ? '輪が出るたびに、ジャンプ！' : '輪が出るたびに、Space！', again: () => 'もう一度。輪が出たら、ジャンプ！', now: t => t.touch ? '今、ジャンプ！' : '今、Space！',
     all: () => '一周、つながった！' };
-  let kit = null, step = 'off', clock = 0, since = 0, part = 'bridge', idle = 0, tries = {}, retries = 0, wait = 0, fade = 0, pending = null, held = null, turnTo = null, won = 0, told = false, skip = false, throwV = null, zips = 0, blasts = 0, hooks = 0, jumps = 0, slow = 0, dark = 0;
+  let kit = null, step = 'off', clock = 0, since = 0, part = 'bridge', idle = 0, tries = {}, retries = 0, wait = 0, fade = 0, pending = null, held = null, turnTo = null, won = 0, told = false, skip = false, throwV = null, zips = 0, blasts = 0, hooks = 0, jumps = 0, slow = 0, still = null, dark = 0;
   const $ = id => document.getElementById(id), G = () => root.__game, I = () => root.__skyInternals, L = () => root.skyTownLine, M = () => root.skyLineMoves;
   const flat = (a, x, z) => Math.hypot(a.x - x, a.z - z), html = document.documentElement;
   const css = document.createElement('style');
@@ -84,14 +85,14 @@
         fade -= dt; dark = Math.min(1, 1 - fade / CFG.fade); root.skyVeil(veil, dark); if (fade > 0) return false; const [x, y, z, yaw] = CFG.from[pending] || pending; g.placeAt({ x, y: y + .02, z, yaw }); c.vel.set(0, 0, 0); if (root.skyFollowCamera?.view) root.skyFollowCamera.view.yaw = yaw; pending = null; fresh(); since = clock; idle = 0; wait = 0; return false; }
       if (step === 'out') return true;
       if (dark) { dark = Math.max(0, dark - dt / CFG.fade); root.skyVeil(veil, dark); }
-      // 倒し方が足りないと、縁で止まって跳ばない（スマホの走者が、鐘楼の縁で 32 秒動けなかった）
-      { const i = s.inputState, push = Math.hypot(i.x || 0, i.y || 0) > .18 || g.keys.KeyW || g.keys.ArrowUp; slow = push && ground && Math.hypot(c.vel.x, c.vel.z) < (touch.touch ? 4 : 1.2) ? slow + dt : Math.max(0, slow - dt * 2); }
-      const lead = id => slow > .8 ? kit.say(N.TEXT.push(touch), '') : words(id);
+      // 縁で止まった人：高さ 3 m より上の縁（鐘楼の上など）は走るだけでは降りず、倒し方が足りないときも跳ばない。どちらもジャンプで進める
+      { const i = s.inputState, push = Math.hypot(i.x || 0, i.y || 0) > .18 || g.keys.KeyW || g.keys.ArrowUp; if (!push || !ground) { still = null; slow = 0; } else if (!still) still = [p.x, p.z, clock]; else if (clock - still[2] > .7) { slow = flat(p, still[0], still[1]) < 2 ? 1 : 0; still = [p.x, p.z, clock]; } }   // 縁に沿って横へずれ続ける人もいるので、0.7 秒で 2 m 進んだかで見る
+      const stuck = slow > 0, lead = id => words(stuck ? 'edge' : id);
       const home = p.y > 7 && p.y < 12.5 && Math.abs(p.x) < 14.2 && Math.abs(p.z) < 14.2;
       if (step === 'rope') {
         if (c.state === 'zip' || (st.zips || 0) > zips && !ground) { kit.clear(); words('ride'); point(null); cls('fl-now', false); return false; }
         if ((st.zips || 0) > zips && ground || ground && p.y < 5) { to('hook'); return false; }   // 落ちて通りに降りた人も、フックで戻れる
-        const d = flat(p, CFG.rope[0], CFG.rope[2]), now = d < CFG.near && p.y > 7; now ? words('ropeNow') : lead('rope'); cls('fl-now', now && touch.touch); point(CFG.ropeTop); if (ground && clock - since > CFG.stuck) put([-6, 8, 9.5, Math.atan2(6, -2.5)]); return false; }
+        const d = flat(p, CFG.rope[0], CFG.rope[2]), now = d < CFG.near && p.y > 7; now ? words('ropeNow') : lead('rope'); cls('fl-now', (now || stuck) && touch.touch); point(CFG.ropeTop); if (ground && clock - since > CFG.stuck) put([-6, 8, 9.5, Math.atan2(6, -2.5)]); return false; }
       if (step === 'hook') {
         if (home && ground && clock - since > .4) { to('can'); return false; }
         const a = CFG.back, seen = (st.hooks || 0) > hooks || $('hookMark')?.classList.contains('on') || c.state === 'hook'; words(seen ? 'hook' : 'hookFar'); const want = Math.atan2(-(a[0] - p.x), -(a[2] - p.z)); if (clock - since < 1) { turn(want, dt * 5); for (const o of [c, root.skyFollowCamera?.view]) if (o && Number.isFinite(o.pitch)) o.pitch += (.08 - o.pitch) * Math.min(1, dt * 5); }
@@ -102,7 +103,7 @@
         if (ground && !root.skyBlastBarrels.sequence && (p.y < 6 || !root.skyBlastBarrels.barrels[1].active)) { wait += dt; if (wait > 1.2) { root.skyBlastBarrels.reset(); blasts = 0; throwV = null; put([4, 8, -8.6, -Math.PI / 2]); } }   // 溝・通りへ落ちた・缶だけ先に壊れた
         if (api.carry(dt, true)) { point(null); return false; }
         const d = flat(p, CFG.can[0], CFG.can[2]), mark = d < 7 && Math.abs(p.y - 8) < .4 && !!root.skyBlastBarrels.assistTarget() && !s.raycast(p.x, p.y + .3, p.z, (CFG.can[0] - p.x) / d, 0, (CFG.can[2] - p.z) / d, Math.max(.1, d - 1.1));   // 石段の上や柱の陰からは、缶まで走り込めない
-        cls('fl-can', mark); if (root.skyBlastBarrels.sequence) { point(null); return false; } mark ? words('canNow') : lead('can'); point(mark || (st.blastLaunches || 0) > blasts ? null : [CFG.can[0], CFG.can[1] + 2.9, CFG.can[2]]); if (ground && !root.skyBlastBarrels.sequence && clock - since > CFG.stuck) put([11.5, 8, 2.4, 0]);
+        cls('fl-can', mark); cls('fl-now', stuck && !mark && touch.touch); if (root.skyBlastBarrels.sequence) { point(null); return false; } mark ? words('canNow') : lead('can'); point(mark || (st.blastLaunches || 0) > blasts ? null : [CFG.can[0], CFG.can[1] + 2.9, CFG.can[2]]); if (ground && !root.skyBlastBarrels.sequence && clock - since > CFG.stuck) put([11.5, 8, 2.4, 0]);
         return false; }
       // 通し：輪が出たらジャンプだけ
       const l = L(), m = M(), bar = root.skySwing?.active, busy = !!(m?.active || m?.queued || bar || l?.dive || l?.ride || l?.flight || root.skyTowerTunnel?.active?.() || root.skyFlingActive), at = l?.flight ? 'deck' : m?.active?.id === 'kick' || l?.dive || l?.ride || p.x > 40 && p.y > 13.5 && ground ? 'mouth' : bar?.bar.id === 'line-crane' ? 'crane' : bar?.bar.id === 'oldtown-high-bar-1' || m?.active?.id === 'tumble' ? 'ridge' : null;

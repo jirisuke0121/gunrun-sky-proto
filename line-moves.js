@@ -139,7 +139,9 @@
     const was = a.p.at(a.t); a.t += dt; const over = a.t >= a.p.T, now = a.p.at(Math.min(a.t, a.p.T)), v = [(now[0] - was[0]) / dt, (now[1] - was[1]) / dt, (now[2] - was[2]) / dt]; v.push(Math.max(.01, Math.hypot(v[0], v[2]))); if (!over || !S.speedAt) S.speedAt = v;
     c.pos.set(now[0], now[1], now[2]); c.vel.set(v[0], v[1], v[2]); c.onGround = false; c.state = 'normal'; if (a.id === 'wall' && !over && a.t > a.p.T0) { c.state = 'wallrun'; c.wallN = WALL_N; if (!a.hit) { a.hit = true; puff(c, 14, 2.4); g.Tt?.wall?.(); c.shake = Math.max(c.shake || 0, .18); } } c.jumpBuf = 0; c.coyote = 0; c.crouchPressed = false; c.hookPressed = false;
     S.guarding = !open; if (!open) c.invuln = Math.max(c.invuln || 0, g.ceRef() + .12);
-    if (a.p.look) { const to = a.p.look(a.t) + PI, d = Math.atan2(Math.sin(to - c.yaw), Math.cos(to - c.yaw)); c.yaw += Math.max(-7 * dt, Math.min(7 * dt, d)); }   // 直角に曲がる技は、カメラも行く手へ
+    if (a.p.look) { const to = a.p.look(a.t) + PI, d = Math.atan2(Math.sin(to - c.yaw), Math.cos(to - c.yaw)); c.yaw += Math.max(-7 * dt, Math.min(7 * dt, d));
+      // 登る道の終わり（壁 → 蹴る）：スマホの追いかけるカメラは遅れて回るので、塔に着いた時に横を向いていて、前へ倒したままの人が滑り台と逆へ走った。カメラも同じ向きへ
+      if (a.id === 'wall' || a.id === 'kick') { const view = root.skyFollowCamera?.touchDevice && root.skyFollowCamera.view; if (view && view !== c) view.yaw += Math.max(-7 * dt, Math.min(7 * dt, Math.atan2(Math.sin(to - view.yaw), Math.cos(to - view.yaw)))); } }   // 直角に曲がる技は、カメラも行く手へ
     // 棟の上の追手に正面からぶつかったら、つかまる（ゲームの噛みつきをその場で終わらせるだけ。頭の上を越えれば当たらない）。速く通り抜けるので、構え 0.3 秒の間に手が届かなかった
     if (open && !over) for (const e of g.Jt) { if (e.dead || e.remove || e.act || e.fall || e.rise || e.stun > 0 || e.spawnT > 0 || !e.onGround || c.pos.y - e.pos.y > 1 || c.pos.y < e.pos.y - .6) continue; const dx = e.pos.x - c.pos.x, dz = e.pos.z - c.pos.z; if (Math.hypot(dx, dz) < 1 && dx * v[0] + dz * v[2] > 0) { e.atkT = Math.min(e.atkT > 0 ? e.atkT : 1, .02); break; } }
     if (over) { end(c, a); S.guarding = false; }

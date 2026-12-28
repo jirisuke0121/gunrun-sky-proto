@@ -1,5 +1,5 @@
 // 最初の 1 周（first-lap.js、?firstNight=1、docs/FIRST_NIGHT_2026-12-28.md の 9 章）。node bench/first-lap-browser.cjs [react 秒]
-//   ① 実際の入力だけで ロープ → フック → 赤い缶 → 輪が出たらジャンプの通し → その場から本番。足した印・絞ったフック・時計は元に戻る  ② 遅い人（輪から 0.6〜0.9 秒）・連打の人も同じ
+//   ① 実際の入力だけで ロープ → フック → 赤い缶 → 輪が出たらジャンプの通し → その場から本番。足した印・絞ったフック・時計は元に戻る  ⓪ スマホ＝壁を蹴って塔に着いた時、カメラも滑り台を向く  ② 遅い人（輪から 0.6〜0.9 秒）・連打の人も同じ
 //   ③ 通しで押さない人：2 回めからは止まって待つ → 押せば始まる  ④「本番へ」（スマホ＝ボタン・PC＝Enter）とホームへ戻るで、元に戻る  ⑤ 西のロープの終わりで、体が遠くへ飛ばされない（ふつうの町）
 const assert = require('node:assert/strict'), { serve, launch, quiet } = require('../tools/entry/browser.cjs');
 (async () => {
@@ -12,7 +12,7 @@ const assert = require('node:assert/strict'), { serve, launch, quiet } = require
     await p.evaluate(() => {
       __game.debug.renderer.render = () => {}; window.__hold = true; const g = __game, c = g.P;
       window.tap = code => { for (const t of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, { code, key: code === 'Space' ? ' ' : code, bubbles: true })); }; window.words = () => { const e = document.getElementById('firstNightSay'); return e && !e.hidden ? e.textContent : ''; };
-      const steer = (x, z) => { const w = Math.atan2(-(x - c.pos.x), -(z - c.pos.z)), d = Math.atan2(Math.sin(w - c.yaw), Math.cos(w - c.yaw)); c.yaw += Math.max(-.08, Math.min(.08, d * .15)); };
+      const steer = (x, z) => { const w = Math.atan2(-(x - c.pos.x), -(z - c.pos.z)), d = Math.atan2(Math.sin(w - c.yaw), Math.cos(w - c.yaw)); c.yaw += Math.max(-.08, Math.min(.08, d * .15)); if (skyFollowCamera.touchDevice) skyFollowCamera.view.yaw = c.yaw; };
       const W = [[-8.4, -6.6], [-7.5, -4.2], [-7.6, .4], [-7.6, 4.6], [-8.4, 11.4], [-2.8, 8.2], [2.7, 8], [9.8, 12.4], [9.8, 5.6], [3.8, 5.8]]; let at = 0, cool = 0, wait = null, q = 7; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647;
       // 仮想の人。until が真になるまで進める。react：合図から押すまで（秒）・line：通しの押し方（ring＝輪が出たら・mash＝連打・none＝押さない）
       window.play = async (sec, until, { react = .2, line = 'ring', each } = {}) => { for (let i = 0; i < sec * 60; i++) { if (until()) { g.keys.KeyW = false; return i / 60; } const F = skyFirstNight, A = skyFirstLap, s = A.step; cool -= 1 / 60; g.keys.KeyW = F.stage !== 'air'; if (line === 'mash' && F.stage === 'lap' && i % 8 === 0) tap('Space');
@@ -29,10 +29,10 @@ const assert = require('node:assert/strict'), { serve, launch, quiet } = require
   };
   const clean = (o, why) => { assert.deepEqual([o.stage, o.live, o.step, o.range, o.mark, o.cls], ['off', true, 'off', null, [false, false], []], why + ' ' + JSON.stringify(o)); assert.equal(o.us, 12, 'フックは全部戻る'); assert.equal(o.life, o.max); assert.ok(o.t < .1, '時計は 0 から ' + o.t); assert.ok(o.n >= o.want - 1 && o.n <= o.want, '追手の数 ' + o.n); };   // 始めの湧きは、場所によって 1 体遅れることがある（すぐ補われる）
   try {
-    for (const [name, how] of [['ふつう', {}], ['遅い', { react: .6 }], ['連打', { line: 'mash' }]]) {
-      const p = await open('&firstNight=1'); assert.ok(await p.evaluate(how => play(60, () => skyFirstNight.stage === 'lap', how), how) > 0);
-      const out = await p.evaluate(async how => { let low = 9, foes = 0; const said = []; const took = await play(110, () => skyFirstNight.live, { ...how, each: i => { low = Math.min(low, __game.P.life); if (skyFirstLap.step === 'can') foes = Math.max(foes, __game.zombies.length); const w = words(); if (w && said.at(-1) !== w) said.push(w); } }); return { took, low, foes, said, ...state() }; }, how);
-      assert.ok(out.took > 25 && out.took < 75, '1 周して本番へ ' + JSON.stringify(out)); clean(out, name); assert.equal(out.low, 8, 'ライフは減らない'); assert.equal(out.foes, 0, '仕掛けの間は追手なし'); assert.deepEqual(out.log.filter(l => !l.startsWith('lap-miss')), ['lap-rope', 'lap-hook', 'lap-can', 'lap-line']);
+    for (const [name, how] of [['ふつう', {}], ['遅い', { react: .6 }], ['連打', { line: 'mash' }], ['スマホ', {}]]) {
+      const p = await open('&firstNight=1', name === 'スマホ'); assert.ok(await p.evaluate(how => play(60, () => skyFirstNight.stage === 'lap', how), how) > 0);
+      const out = await p.evaluate(async how => { let low = 9, foes = 0, cam = null; const said = []; const took = await play(110, () => skyFirstNight.live, { ...how, each: i => { low = Math.min(low, __game.P.life); if (skyFirstLap.step === 'can') foes = Math.max(foes, __game.zombies.length); if (skyTownLine.dive && cam === null) cam = Math.cos(skyFollowCamera.view.yaw - Math.PI / 2); const w = words(); if (w && said.at(-1) !== w) said.push(w); } }); return { took, low, foes, cam, said, ...state() }; }, how);
+      assert.ok(out.took > 25 && out.took < 75, '1 周して本番へ ' + JSON.stringify(out)); clean(out, name); assert.equal(out.low, 8, 'ライフは減らない'); if (name === 'スマホ') assert.ok(out.cam > .95, '塔に着いた時、カメラが滑り台（西）を向いている ' + out.cam); assert.equal(out.foes, 0, '仕掛けの間は追手なし'); assert.deepEqual(out.log.filter(l => !l.startsWith('lap-miss')), ['lap-rope', 'lap-hook', 'lap-can', 'lap-line']);
       assert.ok(out.log.filter(l => l.startsWith('lap-miss')).length <= 1, 'やり直しは多くて 1 回 ' + out.log); assert.ok(out.said.includes('一周、つながった！')); assert.equal(await p.evaluate(() => document.documentElement.classList.contains('fr-hook')), true, '覚えたフックは最初から出る');
       assert.deepEqual(p.errors, []); await p.context().close(); console.log('PASS', name, JSON.stringify({ took: +out.took.toFixed(1), log: out.log, at: out.at }));
     }
