@@ -631,6 +631,8 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     press: pressed,
     reset() { lastTier = null; cueSeen = -9; whiffUntil = -9; lastWhiff = -99; airWhiffUntil = -9; lastAirWhiff = -99; coolUntil = -9; streak = null; press = prev = prev2 = -9; pressInfo = { t: -9, tier: null, z: null, result: null }; guardEnd = -9; wasGuard = false; seen = new WeakMap(); stats = fresh(); cue = null; last = null; hop = null; lastBite = null; hideAll(); },
     get hop() { return hop; },
+    // 12/28 教える場面（first-night.js）：合図は残したまま、前の押し・空振り・技の後の待ちだけ忘れる。
+    fresh() { press = prev = prev2 = whiffUntil = airWhiffUntil = coolUntil = -9; },
     // 場面を作り直した（確認用の入口）：押した時刻と合図だけ忘れる。数は残す。
     forget() { cueSeen = -9; whiffUntil = -9; lastWhiff = -99; airWhiffUntil = -9; lastAirWhiff = -99; coolUntil = -9; streak = null; press = prev = prev2 = -9; pressInfo = { t: -9, tier: null, z: null, result: null }; guardEnd = -9; wasGuard = false; seen = new WeakMap(); cued = new WeakMap(); cue = null; hop = null; hideAll(); },
     // 合図の見せ方（ring／head／sense）。

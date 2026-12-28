@@ -18,7 +18,7 @@ const dev = local || search.has('practice') || search.has('oldtown_swing') || se
 const map = location.pathname.endsWith('temple.html') ? 'temple' : location.pathname.endsWith('canyon.html') ? 'rock-canyon' : 'old-town';
 let host = location.hostname;
 try { if (document.referrer) host += ' ' + new URL(document.referrer).hostname; } catch {}
-const source = /(^|[ .])(?:y8\.com|y8games\.com)(?:$| )/.test(host) ? 'y8' : location.hostname === 'jirisuke0121.github.io' ? 'github' : 'unknown';
+const source = /(^|[ .])(?:y8\.com|y8games\.com)(?:$| )/.test(host) ? 'y8' : location.hostname === 'jirisuke0121.github.io' ? 'github' : /\.itch\.zone$/.test(location.hostname) ? 'itch' : 'unknown';   // itch.io のゲームは itch.io ではなく *.itch.zone の枠で動く
 const ua = navigator.userAgent;
 const device = /iPhone|iPod/.test(ua) ? 'iphone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ipad' : /Android/.test(ua) ? 'android' : 'desktop';
 const environment = collectEnvironment(navigator, window.screen, window.devicePixelRatio);

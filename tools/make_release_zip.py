@@ -2,6 +2,7 @@
 """Pack the playable build (index.html at the zip root) for a portal upload such as Y8.
 
 Usage: python3 tools/make_release_zip.py [output.zip] [--no-y8-sdk] [--no-ads]
+       python3 tools/make_release_zip.py out.zip --itch   (itch.io: no Y8 SDK, no ads, build name "-itch-<commit>")
 The Y8 SDK (tools/y8-sdk-snippet.html: App ID + ad Game ID) is injected into the zip's index.html only;
 the repo's index.html (GitHub Pages) is never changed. --no-y8-sdk packs a build without it.
 The ads between runs (tools/y8-ads.js, docs/Y8_ADS_2026-12-24.md) and the matching sentences of privacy.html go into the
@@ -14,7 +15,8 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
-with_y8 = "--no-y8-sdk" not in sys.argv[1:]
+itch = "--itch" in sys.argv[1:]
+with_y8 = not itch and "--no-y8-sdk" not in sys.argv[1:]
 with_ads = with_y8 and "--no-ads" not in sys.argv[1:]
 # privacy.html says the game shows no ads; that is true for GitHub Pages only.
 PRIVACY = [
@@ -64,13 +66,17 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             for pattern, new in ((r"Updated: December (\d+), 2026", "Updated: December %d, 2026"), (r"改定日：2026年12月(\d+)日", "改定日：2026年12月%d日")):
                 html = re.sub(pattern, lambda m: new % max(24, int(m[1])), html)
             z.writestr(name, html)
-        elif with_y8 and name == "foundation-runtime.js":
+        elif (with_y8 or itch) and name == "foundation-runtime.js":
             # The usage log says which upload it came from (2026-12-21-y8-432761b).
             code = p.read_text(encoding="utf-8")
             if len(re.findall(r"const BUILD = '[\w.-]+';", code)) != 1:
                 sys.exit("foundation-runtime.js must define BUILD exactly once")
-            z.writestr(name, re.sub(r"const BUILD = '([\w.-]+)';", lambda m: f"const BUILD = '{m[1]}-y8-{commit}';", code))
+            z.writestr(name, re.sub(r"const BUILD = '([\w.-]+)';", lambda m: f"const BUILD = '{m[1]}-{'itch' if itch else 'y8'}-{commit}';", code))
         else:
             z.write(p, name)
 raw = sum(p.stat().st_size for p in files)
+if itch:  # https://itch.io/docs/creators/html5 (2026-12-28): 1,000 files, 240-character paths, 200 MB a file, 500 MB in all
+    names = [p.relative_to(root).as_posix() for p in files]
+    if len(files) > 1000 or max(map(len, names)) > 240 or max(p.stat().st_size for p in files) > 200 * 1048576 or raw > 500 * 1048576:
+        sys.exit("over an itch.io HTML5 limit")
 print(f"{out.name}: {len(files)} files, {raw/1048576:.2f} MB raw, {out.stat().st_size/1048576:.2f} MB zipped")
