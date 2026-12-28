@@ -70,7 +70,7 @@ const install = () => {
     const toss = await page.evaluate(want0 => { const { g, c, s } = BZ, A = window.skyBigAttack, N = g.NAV.nodes; const res = {}; let pick;
       const set = () => { const [u, q] = pick, z = T.begin(5, { throw: true }), pal = BZ.add(...BZ.p(7), false); pal.speedMul = .01; z.skyBig.born = 0;
         // 12/26：置いた追手が、大物につかまれる前の 1 コマに自分で跳ぶことがある（その回は投げが始まらない）。始まるまで置き直す
-        for (let i = 0; i < 6 && !z.skyBig.mode; i++) { c.pos.set(u.x, u.y + .001, u.z); z.pos.set(q.x, q.y + .001, q.z); pal.pos.set(q.x + 1.2, q.y + .001, q.z); pal.vel.set(0, 0, 0); pal.act = null; pal.edge = -1; pal.onGround = true; z.vel.set(0, 0, 0); z.skyBig.next = 0; look(z); if (i) A.force(z); /* 12/28：2 回めからは、投げの休み（全体で共通）を待たずに始める。鐘楼の下（2, 8, −6）では、仲間が跳んで外れた後の置き直しが効いていなかった */ BZ.step(1); }
+        for (let i = 0; i < 6 && !z.skyBig.mode; i++) { c.pos.set(u.x, u.y + .001, u.z); z.pos.set(q.x, q.y + .001, q.z); pal.pos.set(q.x + 1.2, q.y + .001, q.z); pal.vel.set(0, 0, 0); pal.act = null; pal.edge = -1; pal.onGround = true; z.vel.set(0, 0, 0); if (i) { z.act = null; z.edge = -1; z.onGround = true; } /* 12/29：大物が自分で隙間を跳んでいたら、それも戻す（(18, 0, −23) から始まる場面） */ z.skyBig.next = 0; look(z); if (i) A.force(z); /* 12/28：2 回めからは、投げの休み（全体で共通）を待たずに始める。鐘楼の下（2, 8, −6）では、仲間が跳んで外れた後の置き直しが効いていなかった */ BZ.step(1); }
         return { z, pal }; };
       const look = z => { c.yaw = Math.atan2(-(z.pos.x - c.pos.x), -(z.pos.z - c.pos.z)); };   // 人は大物の方を向いている
       // 本物のカメラから、大物の腹より上（足から 1.4 m）が見えるか。カメラは壁の向こうに居て、その壁を描かないことがある（camera-room.js）ので、描き始める所から調べる

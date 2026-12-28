@@ -308,11 +308,16 @@
   }
   const spotFor = z => pickSpot(G().NAV.nodes, z.pos, sky().c.pos, arcClear);
   // q に立つ大物の上半身と、持ち上げた追手が、人のカメラのあたりから見えるか（人が大物の方を向いたとして）。
+  //   人の後ろに壁があるとき、カメラは壁の手前まで寄るか、壁の向こうに居たまま壁を描かない（camera-room.js、12/29）。どちらの居場所からも見えること
+  //   （寄った所からだけ調べると、下を見下ろす向きでは、足元の床の縁が大物を隠していた）。
   function seen(q) {
     const s = sky(), p = s.c.pos, d = Math.hypot(p.x - q.x, p.z - q.z) || 1, ux = (p.x - q.x) / d, uz = (p.z - q.z) / d, [back, up, side] = THROW.eye;
     const ex = ux * back + uz * side, ez = uz * back - ux * side, reach = Math.hypot(ex, ez), wall = s.raycast(p.x, p.y + up, p.z, ex / reach, 0, ez / reach, reach);
-    const k = wall ? Math.max(0, wall.t - .3) / reach : 1, e = { x: p.x + ex * k, y: p.y + up, z: p.z + ez * k };
-    return THROW.see.every(h => { const dx = q.x - e.x, dy = q.y + h - e.y, dz = q.z - e.z, l = Math.hypot(dx, dy, dz) || 1; return !s.raycast(e.x, e.y, e.z, dx / l, dy / l, dz / l, l); });
+    // k＝カメラまでの長さの割合・skip＝線のはじめのうち、描いていない割合
+    const from = (k, skip) => { const e = { x: p.x + ex * k, y: p.y + up, z: p.z + ez * k };
+      return THROW.see.every(h => { const dx = q.x - e.x, dy = q.y + h - e.y, dz = q.z - e.z, l = Math.hypot(dx, dy, dz) || 1; return !s.raycast(e.x + dx * skip, e.y + dy * skip, e.z + dz * skip, dx / l, dy / l, dz / l, l * (1 - skip)); }); };
+    const near = wall ? Math.max(0, wall.t - .3) / reach : 1;
+    return from(near, 0) && (!wall || !root.skyCamRoom || from(1, back * (1 - near) / (back + d)));
   }
   const headroom = q => sky().oe(q.x, q.y + 2.25, q.z, .3, 1.3);
   // 見える所まで、同じ床をまっすぐ下がれるか。
