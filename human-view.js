@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261228-taki2n';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261228-taki2n';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261228-smooth3';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261228-smooth3';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261227-long3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261228-taki2n';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261228-smooth3';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -451,6 +451,13 @@ function updateMotion(dt, speed) {
   const joined = window.skyFlowSmooth, soft = joined && moveClip && leap && /^(line|fling|ascent)$/.test(leap.kind);   // 決まった技：姿勢の並びの角を丸めて読む
   const targets = soft ? joined.soften(info, time, clipRate(moveClip, time, dt) * joined.R.window) : { [info.frames[lo]]: 1 - fraction };
   if (!soft) targets[info.frames[hi]] = (targets[info.frames[hi]] || 0) + fraction;
+  // 12/28 滑っている間の動き（fling-show.js の ride）：1 周ぶんの細かいコマを、なめらかな曲線（周期のある 3 次）でつないで、滑りの形に重ねる
+  const rideOn = moveClip && leap?.ride, rideClip = rideOn ? motion.clips[rideOn.clip] : null; let rideGrip = null;
+  if (rideClip) {
+    const F = rideClip.frames, n = F.length, at = rideOn.u * n, i = Math.floor(at), t = at - i, t2 = t * t, t3 = t2 * t, k = rideOn.k, G = motion.grips[rideOn.clip]; rideGrip = [0, 0, 0];
+    for (const name of Object.keys(targets)) targets[name] *= 1 - k;
+    [(-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2].forEach((w, j) => { const q = (i + j - 1 + n) % n; targets[F[q]] = (targets[F[q]] || 0) + w * k; for (let a = 0; a < 3; a++) rideGrip[a] += G[q][a] * w; });
+  }
   const gripFatigue=next==='swing'&&motion.clips.parkourGripSlip?Math.min(.72,(c.swing.fatigue||0)*.72):0;
   if(gripFatigue){for(const name of Object.keys(targets))targets[name]*=1-gripFatigue;targets[motion.clips.parkourGripSlip.frames[0]]=gripFatigue;}
   const recovery = next === 'landing' ? visualSmooth(.25, 1, 1 - landTime / LANDING_SECONDS) : 1;
@@ -506,6 +513,7 @@ function updateMotion(dt, speed) {
   }
   const a = motion.grips[selected][lo], b = motion.grips[selected][hi];
   blendedGrip.set(a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction, a[2] + (b[2] - a[2]) * fraction);
+  if (rideGrip) blendedGrip.lerp(hipOffset.set(...rideGrip), rideOn.k);
   if(gripFatigue)blendedGrip.lerp(hipOffset.set(...motion.grips.parkourGripSlip[0]),gripFatigue);
   if (recoveryGrip) blendedGrip.lerp(hipOffset.set(...recoveryGrip), recovery);
   if (next === 'hook' && selected === 'parkourSwing' && motion.clips.parkourJump) {   // 脚は鉄棒の層を借りるが、銃の手は頭の上ではなく体の前（前と同じ跳びの形の所）に置く

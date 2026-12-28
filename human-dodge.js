@@ -51,7 +51,8 @@ function lkAt(keys, p) {
   const slope = (j, c) => { if (j <= 0 || j >= keys.length - 1) return 0; const l = (keys[j][c] - keys[j - 1][c]) / (keys[j][0] - keys[j - 1][0]), q = (keys[j + 1][c] - keys[j][c]) / (keys[j + 1][0] - keys[j][0]); return l * q <= 0 ? 0 : 2 * l * q / (l + q); };
   return a.map((v, c) => c ? v * (2 * t3 - 3 * t2 + 1) + slope(i, c) * h * (t3 - 2 * t2 + t) + b[c] * (3 * t2 - 2 * t3) + slope(i + 1, c) * h * (t3 - t2) : p);
 }
-function lkSpec(name) { const m = /^(lk|tk)_([a-z]+)(\d+)$/.exec(name); if (!m) return null; const [K, A] = m[1] === 'tk' ? [TK_KEYS, TK_AT] : [LK_KEYS, LK_AT], v = lkAt(K[m[2]], A[m[2]][+m[3]]), at = i => [v[i], v[i + 1], v[i + 2]]; return { lean: v[1], drop: v[2], twist: v[3], hand: q => at(q < 0 ? 4 : 7), foot: q => at(q < 0 ? 10 : 13), elbow: q => [q, -.45, q < 0 ? -.2 : -.1] }; }
+function lkSpec(name) { const m = /^(lk|tk)_([a-z]+)(\d+)$/.exec(name); if (!m) return null; const [K, A] = m[1] === 'tk' ? [TK_KEYS, TK_AT] : [LK_KEYS, LK_AT], v = lkAt(K[m[2]], A[m[2]][+m[3]]); return bakeSpec(v); }
+function bakeSpec(v) { const at = i => [v[i], v[i + 1], v[i + 2]]; return { lean: v[1], drop: v[2], twist: v[3], hand: q => at(q < 0 ? 4 : 7), foot: q => at(q < 0 ? 10 : 13), elbow: q => [q, -.45, q < 0 ? -.2 : -.1] }; }
 const lkClip = (kind, from) => { const own = LK_AT[kind].map((t, i) => [t, 'lk_' + kind + i]); return kind === 'wall' ? own : [...own, ...LK_AT.wall.map((t, i) => [t, 'lk_wall' + i]).filter(q => q[0] > from)]; };
 // 12/28 滝をさかのぼる道の作り直し（temple-taki.js、本人「動きが不自然。もっとかっこよく」）：大跳びの返り討ちと同じ作り。決めの姿勢を 2〜3 個並べるのではなく、
 //   動き全体をキー → なめらかな曲線 → 細かいコマに焼く（姿勢の離れた 2 つを頂点のまま混ぜると、手足が縮んで硬く見える）。
@@ -81,6 +82,21 @@ const TK_KEYS = {
 const TK_AT = Object.fromEntries(Object.entries(TK_KEYS).map(([name, K]) => [name, K.flatMap((k, i) => { if (!i) return [k[0]]; const o = K[i - 1], far = Math.max(...[4, 7, 10, 13].map(c => Math.hypot(k[c] - o[c], k[c + 1] - o[c + 1], k[c + 2] - o[c + 2]))); return far > .85 ? [(o[0] + k[0]) / 2, k[0]] : [k[0]]; })]));
 function TK_NAMES() { return Object.entries(TK_AT).flatMap(([k, at]) => at.map((_, i) => 'tk_' + k + i)); }
 const tkClip = kind => TK_AT[kind].map((t, i) => [t, 'tk_' + kind + i]);
+// 12/28 滑っている間の動き（fling-show.js の ride、本人「スライディングしてる時がなんか固まったままの姿勢不自然」）：
+//   前は 1 つの形のまま下まで滑っていた（長い滑り台は 175 コマ中 122 コマ、手足が止まっていた）。くり返せる動きを 1 周ぶん細かいコマに焼く。
+//   値は LK_KEYS と同じ：[進み, 胴の前傾, 沈み, 胸のひねり, 右手 xyz, 左手 xyz, 右足 xyz, 左足 xyz]。最後のコマの次は最初のコマ。
+const RD_KEYS = {
+  // 低く滑る：右手で面をこすって右へ傾く → 手で押し返して起きる → 両腕を開く → 左手をついて左へ傾く（右腕は上へ）→ 起きて戻る。脚は伸ばした右と立てた左が、体の傾きに合わせて伸び縮みする
+  low: [[0, -1.02, .97, -.22, -.92, .18, -.66, .94, 1.72, .16, -.14, .28, 1.30, .30, .12, .34], [.125, -.90, .95, -.32, -.82, .16, -.86, .78, 2.00, .36, -.17, .44, 1.20, .34, .12, .44], [.25, -.66, .92, -.08, -.98, .66, -.50, .98, 1.66, .02, -.17, .32, 1.12, .32, .20, .60], [.375, -.56, .92, .16, -1.04, 1.36, -.08, 1.02, 1.00, -.26, -.15, .20, 1.10, .26, .16, .78],
+    [.5, -.86, .96, .34, -.84, 1.90, .28, .92, .36, -.64, -.17, .38, 1.12, .24, .24, .92], [.625, -1.02, .97, .28, -.70, 1.98, .46, .86, .18, -.84, -.15, .28, 1.26, .26, .16, .74], [.75, -.74, .93, .04, -1.00, 1.46, .04, 1.00, .84, -.44, -.14, .22, 1.32, .32, .12, .50], [.875, -.80, .94, -.14, -1.02, .74, -.40, 1.00, 1.38, -.06, -.14, .34, 1.32, .32, .12, .36]],
+  // 半身（お寺の滑滝）：手で水を切りながら深く沈む → 膝で押して伸び上がり、上の腕を前へ回す → また沈む
+  carve: [[0, .46, .76, -.10, -1.02, .24, .26, .82, 2.06, .02, -.52, .12, .16, .86, .12, .02], [.2, .34, .62, .10, -1.12, .46, -.20, .98, 1.90, .34, -.54, .12, .18, .82, .12, .04], [.4, .16, .44, .26, -1.18, .96, -.30, 1.02, 1.56, .52, -.56, .12, .14, .78, .12, .02], [.6, .24, .50, .10, -1.10, .92, .14, 1.06, 1.80, .10, -.56, .12, .10, .82, .12, -.02], [.8, .40, .68, -.12, -.98, .46, .44, .90, 2.14, -.20, -.52, .12, .14, .86, .12, 0]],
+  // 立ったまま（お寺の滑り板）：膝で段を吸いながら、両腕を互い違いに上げ下げして釣り合いを取る
+  surf: [[0, .24, .44, -.12, -1.04, 1.36, .34, .92, 2.16, -.14, -.60, .12, .10, .62, .12, -.02], [.25, .34, .62, .08, -1.06, 1.86, .30, .98, 1.72, .08, -.64, .12, .14, .66, .12, .02], [.5, .16, .34, .20, -.94, 2.18, .02, 1.06, 1.34, .14, -.60, .12, .08, .62, .12, -.04], [.75, .30, .56, .02, -1.06, 1.66, .08, 1.04, 1.70, -.26, -.62, .12, .12, .66, .12, 0]],
+};
+const RIDE = Object.freeze(globalThis.SKY_FLING?.ride ? LINE_ON ? ['low'] : ['low', 'carve', 'surf'] : []);
+const RD_NAMES = kind => RD_KEYS[kind].map((_, i) => 'rd_' + kind + i);
+function rdSpec(name) { const m = /^rd_([a-z]+)(\d+)$/.exec(name); return m ? bakeSpec(RD_KEYS[m[1]][+m[2]]) : null; }
 // 足す順（この順で層に積む）。STEP 3 で各技の再生に使う。
 export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeLayout', 'dodgeReach', 'dodgeHandstand',
   'dodgeKick', 'dodgeSplit', 'dodgeDive', 'dodgeLand3',
@@ -105,6 +121,7 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   ...(HALL_ON ? ['hallKnee', 'hallRunL', 'hallRunR'] : []),
   // 12/28 滝をさかのぼる道（temple-taki.js、試作 ?taki=1）：4 つの技を細かいコマに焼く（上の TK_KEYS）
   ...(TAKI_ON ? TK_NAMES() : []),
+  ...RIDE.flatMap(RD_NAMES),   // 12/28 滑っている間の動き（上の RD_KEYS）
   ...(LEAP_KICK ? LK_NAMES() : [])]);
 
 // 技ごとの姿勢の並び（[進み 0..1, 姿勢]）。既存の丸まり（parkourRoll_tuck）と着地の沈み（parkourLand_compress）も使い回す。
@@ -155,6 +172,7 @@ export const DODGE_MOVES = Object.freeze({
   ...(LEAP_KICK ? {
     leapKick: lkClip('wall'), leapKickBox: lkClip('box', .39), leapKickFloor: lkClip('floor', .47) } : {}),
   // 12/27 滑って飛ぶ通し。進みは fling-show.js と合わせてある（滑り：入る 0〜.4・滑る .4〜.6・沈む .6〜1／飛ぶ：0 で滝口・1 で棒か床）。
+  ...Object.fromEntries(RIDE.map(kind => ['ride_' + kind, RD_NAMES(kind).map((n, i) => [RD_KEYS[kind][i][0], n])])),
   ...(FLING_ON ? {
     flingLow: [[0, 'dodgeDive'], [.12, 'dodgeReach'], [.4, 'slideLow'], [.6, 'slideLow'], [1, 'dodgeCrouch']],
     flingCarve: [[0, 'dodgeCrouch'], [.4, 'slideCarve'], [.6, 'slideCarve'], [1, 'dodgeCrouch']],
@@ -319,7 +337,7 @@ const SPEC = {
 };
 
 export function dodgePose(name) {
-  const s = SPEC[name] || lkSpec(name);
+  const s = SPEC[name] || lkSpec(name) || rdSpec(name);
   if (!s) throw new Error('unknown dodge pose ' + name);
   const { lean, drop, twist = 0 } = s;
   const torso = p0 => {
