@@ -46,7 +46,7 @@
   const on = params.get('firstNight') === '1' && !root.SKY_CANYON_MAP && !root.SKY_TEMPLE_MAP;
   let stage = 'off', played = false, frozen = false, slowing = false, live = false, reteach = false;   // off → air → run → chase（1 体め）→ done → run → chase（2 体め）→ done → off（本番。live＝最初の本番の間・reteach＝本番の最初の合図でもう一度止める）
   let clock = 0, slow = 0, turnNo = 1, chaser = null, base = 0, since = 0, tries = 0, okAt = 0, comeAt = 0, again = 0, dueAt = 0, pend = false, litAt = -9, kicks = 0, fire = false, foe = null;
-  let ran = 0, still = 0, last = null, pressed = -9, bit = -9, why = 'none', shown1 = null, shownAt = -9, praise = 0, lapSlow = 0, held = null, heldAt = 0, freedAt = -9e9, launch = null;   // held：1 周の間の、止めた画面（first-lap.js の hold）。turnNo 3・4＝1 周の間の蹴り（3＝止めて教える・4＝自分で）
+  let ran = 0, still = 0, last = null, pressed = -9, bit = -9, why = 'none', shown1 = null, shownAt = -9, praise = 0, lapSlow = 0, held = null, heldAt = 0, freedAt = -9e9, launch = null, lost = 0;   // held：1 周の間の、止めた画面（first-lap.js の hold）。turnNo 3・4＝1 周の間の蹴り（3＝止めて教える・4＝自分で）
   const open = new Set();
   const api = root.skyFirstNight = { on, CFG, TEXT, get stage() { return stage; }, get turn() { return turnNo; }, get frozen() { return frozen; }, get slowing() { return slowing; }, get live() { return live; }, get reteach() { return reteach; }, get open() { return [...open]; }, get chaser() { return chaser; },
     get spot() { return on && !played ? CFG.spot : null; }, log: [] };
@@ -112,7 +112,7 @@
 
   // 1 周の間の、止めた画面（first-lap.js）。o：{ key: 'jump'|'mark', at: 'low', text（<i> 可）, draw() }。押すまで時間を止め、その押しをそのまま本編へ渡す
   function hold(o) {
-    ui(); held = o; heldAt = performance.now(); frozen = true; foe = null; shown = ''; box.hidden = true; const t = input(), jump = o.key === 'jump';
+    ui(); held = o; lost = 0; heldAt = performance.now(); frozen = true; foe = null; shown = ''; box.hidden = true; const t = input(), jump = o.key === 'jump';
     stop.dataset.kind = 'hold'; stop.dataset.at = o.at || ''; stop.hidden = false; stop.classList.toggle('bare', t.touch); stop.style.setProperty('--cue', '#ffc35a'); stop.innerHTML = `<b>${o.text}</b>${t.touch ? '' : `<kbd>${jump ? 'Space' : 'Q'}</kbd>`}`;
     mark('sky-first-night-stop', jump); mark('sky-first-tap', !jump); o.draw?.(); note('stop', { hold: o.name });
   }
@@ -148,6 +148,7 @@
   // 押せば本当に技が出る所か：かわしの行き先があり（本番の選び方にそのまま聞く）、同じジャンプで先につかむ滑車（ジップ）のそばでない
   const fit = z => { const p = G().P.pos; return !!root.skyAutoDodge?.preview?.(z) && !(G().ZIPS || []).some(l => Math.hypot(p.x - l.a[0], p.z - l.a[2]) < 2.5 && l.a[1] - p.y > .6 && l.a[1] - p.y < 3.6); };
   const onMark = e => { const t = e.touches?.[e.touches.length - 1] || e; return ['hookMark', 'blastMark'].some(id => { const r = $(id)?.getBoundingClientRect(); return r?.width > 0 && Math.hypot(t.clientX - r.x - r.width / 2, t.clientY - r.y - r.height / 2) < Math.max(70, r.width); }); };
+  const markOn = () => ['hookMark', 'blastMark'].some(id => { const e = $(id), r = e?.checkVisibility() ? e.getBoundingClientRect() : null; return r?.width > 0 && (id !== 'hookMark' || e.classList.contains('on')) && r.x + r.width / 2 > 0 && r.x + r.width / 2 < innerWidth; });
   const isJump = e => e.type === 'keydown' ? e.code === 'Space' : !!e.target?.closest?.('#tJump');
   for (const type of ['keydown', 'pointerdown', 'touchstart', 'mousedown']) root.addEventListener(type, e => {
     if (G()?.mode === 'play' && performance.now() - freedAt < 120 && isJump(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // 同じ 1 回のタップの続き（pointerdown → touchstart）
@@ -263,7 +264,8 @@
     if (!lap && root.skyStrike?.charges) root.skyStrike.charges = 0;   // 回し蹴りは本番から。蹴られて飛ぶ体はランの時計で動くので、時計を止めている間に出すと、その追手が固まったままになる
     const bitten = c.life < full; z.t = Math.min(z.t, lap ? root.skyFirstLap.cap : .05); z.spawnT = 3; c.life = full;
     if (lap && root.skyFirstLap.skipping) { free(); if (stage !== 'lap') toLap(false); }
-    if (frozen) { held?.draw?.(); for (const e of s.Jt) e.anim?.(0); return; }   // 描く前に姿勢を作り直す（しないと、噛みつきの溜めの絵が毎コマ重なって、体が浮き上がる）
+    if (frozen) { held?.draw?.(); if (held?.key === 'mark') { lost = markOn() ? 0 : lost + 1; if (lost > 15) { lost = 0; free(); return; } }   // 印が消えた（カメラが回った）：押す物が無いまま止めておかない
+      for (const e of s.Jt) e.anim?.(0); return; }   // 描く前に姿勢を作り直す（しないと、噛みつきの溜めの絵が毎コマ重なって、体が浮き上がる）
     offRail(dt);
     const ground = c.onGround && ['normal', 'slide'].includes(c.state);
     if (stage === 'run') {
