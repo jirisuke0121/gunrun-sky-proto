@@ -12,6 +12,8 @@ const [script, mode, seeds, diff, port] = [process.argv[2], process.argv[3] || '
   const SEED0 = +process.env.SEED0 || 0;
   if (process.env.DIVE) await page.evaluate(v => { window.__DIVE_X = +v; }, process.env.DIVE);   // town-dive.js：折り返す x
   if (process.env.TO) await page.evaluate(v => { window.__WEST = v; }, process.env.TO);   // town-west.js：乗り直す所
+  if (process.env.SLOW) await page.evaluate(() => { window.__SLOW = true; });
+  if (process.env.PRE) await page.addScriptTag({ path: process.env.PRE });   // 先に読む走者の部品（wall-kicks.js）
   await page.addScriptTag({ path: script });
   const res = [];
   for (let k = SEED0; k < SEED0 + seeds; k++) {

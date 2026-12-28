@@ -61,7 +61,19 @@
     { id: 'yuka', bar: 'oldtown-east-bar-2', when: [30, 41, -3, 0, 4], spots: [[31.4, -.2, 7, 's', .1], [33.6, -.2, 7, 's', .3]] },
     { id: 'shita', bar: 'oldtown-east-bar-3', when: [38, 52, -3, 0, 5], spots: [[44.4, -2.8, 3, 's', .2]] },
   ]);
-  const LIST = town ? town.east ? [...TOWN, ...EAST] : TOWN : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT, ...(root.SKY_CROSS?.on ? CROSS : []), ...(root.SKY_HALL?.on ? HALL : [])] : STATIONS;
+  // 今ある壁を 1 回蹴る道（wall-kicks.js、試作 ?kicks=1、docs/WALL_KICKS_2026-12-28.md）。move：'場所.技' が始まったときだけ
+  const KICKS = !root.SKY_WALL_KICKS?.on ? [] : town ? [
+    { id: 'kick-dai', move: 'alley.wall', when: [-19, -13, -18, -9, 3.8], spots: [[-16.4, -17.5, 4.2, 's', 0], [-19.4, -13.3, 4.2, 'n', .2], [-20.8, -17.5, 4.2, 's', .3]] },
+    { id: 'kick-mune', move: 'alley.leap', when: [-21, -16, -9, -4, 6.5], spots: [[-18, -3.3, 8.2, 'n', .2], [-24.3, -1.6, 6.4, 'e', 1.3], [-26.6, .7, 6.4, 'n', 1.5]] },
+    { id: 'kick-tana', move: 'tower.wall', when: [36, 41, 5, 14, 6], spots: [[37.9, 10.6, 7.4, 'w', .1], [32.4, 13.7, 7.4, 's', .3]] },
+    { id: 'kick-kita', move: 'tower.leap', when: [30, 39, 17, 23, 10.8], spots: [[37.4, 18.9, 11.4, 's', .1], [38.5, 20.8, 11.4, 'e', .3], [30, 17, 7.4, 'e', 1.6]] },
+    { id: 'kick-roji', move: 'window.wall', when: [-18, -13, 0, 9, -1], spots: [[-17.6, 3.2, 0, 'g', 0], [-15.6, 1.2, 0, 'g', .1], [-19, 5.6, 0, 'g', .3]] },
+    { id: 'kick-dai2', move: 'window.leap', when: [-21, -16, 10, 14, 3.8], spots: [[-20, 11.4, 4.2, 's', .2], [-22.4, 13.3, 4.2, 's', .5]] },
+  ] : [
+    { id: 'kick-dan', move: 'cliff.wall', when: [84, 94, 40, 54, 4], spots: [[87.6, 47.3, 4.6, 's', 0], [90.6, 51.3, 6.9, 's', .2], [84.6, 47.3, 4.6, 's', .3]] },
+    { id: 'kick-soubou', move: 'cliff.leap', when: [83, 90, 31, 41, 4.6], spots: [[88.1, 37.8, 4.6, 'e', .1], [88.1, 28.6, 4.6, 'e', 1.4], [84.4, 33.0, 6.1, 's', .4]] },
+  ];
+  const LIST = town ? [...TOWN, ...(town.east ? EAST : []), ...KICKS] : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT, ...(root.SKY_CROSS?.on ? CROSS : []), ...(root.SKY_HALL?.on ? HALL : []), ...KICKS] : [...STATIONS, ...KICKS];
   const OUT = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0] };
   let O = null, T = null, life = 0, hurt = -1e9, seen = [], lastT = -1, lastBar = null, left = null, flung = -9; const stats = { came: 0, asked: 0, lunges: 0, hops: 0, log: [] }, down = new Map(), hopped = new WeakMap(), leapt = new WeakMap();
   const W = (e, n) => [e - O.e, O.n - n];
@@ -104,7 +116,7 @@
     const bar = root.skySwing?.active?.bar?.id; if (bar) lastBar = bar; else if (c.onGround && lastBar) lastBar = null;
     const e = c.pos.x + O.e, n = O.n - c.pos.z, h = c.pos.y;
     if (c.life < life) hurt = t; life = c.life; if (t - hurt < RULE.mercy) { lunge(g, t); return; }   // 噛まれた直後の 5 秒は、新しく出さない（1 回の失敗で続けて噛まれないように）
-    LIST.forEach((S, i) => { if (t - seen[i] < RULE.cool || S.leap && !root.skyTownLine?.flight || S.move && root.skyLineMoves?.active?.id !== S.move || t < (S.from ?? RULE.from) || S.chain && root.skyAscent?.active?.id !== S.chain) return; const [e0, e1, n0, n1, lo] = S.when; if (S.after === 'rope') { if (root.skyRopeStations?.current?.()?.id !== 103 && root.skyAscent?.queued !== 'catch') return; } else if (S.after && (bar || lastBar !== S.after) && !c.onGround) return; if (!(S.bar && lastBar === S.bar || S.after && lastBar === S.after || S.chain || S.after === 'rope') && Math.hypot(c.vel.x, c.vel.z) < 4) return;
+    LIST.forEach((S, i) => { if (t - seen[i] < RULE.cool || S.leap && !root.skyTownLine?.flight || S.move && (root.skyLineMoves?.active?.id !== S.move && root.skyWallKicks?.active?.k + '.' + root.skyWallKicks?.active?.id !== S.move) || t < (S.from ?? RULE.from) || S.chain && root.skyAscent?.active?.id !== S.chain) return; const [e0, e1, n0, n1, lo] = S.when; if (S.after === 'rope') { if (root.skyRopeStations?.current?.()?.id !== 103 && root.skyAscent?.queued !== 'catch') return; } else if (S.after && (bar || lastBar !== S.after) && !c.onGround) return; if (!(S.bar && lastBar === S.bar || S.after && lastBar === S.after || S.chain || S.after === 'rope') && Math.hypot(c.vel.x, c.vel.z) < 4) return;
       if (e < e0 || e > e1 || n < n0 || n > n1 || h < lo) return; seen[i] = t; bring(g, S); });
     lunge(g, t);
   }
@@ -115,7 +127,7 @@
     if (v > 1.5) { dirX = c.vel.x / v; dirZ = c.vel.z / v; } let n = 0;
     for (const e of g.zombies) { if (e.dead || e.remove || !e.pack) continue; const x = e.pos.x - c.pos.x, z = e.pos.z - c.pos.z, d = Math.hypot(x, z); if (d < CAM.near && Math.abs(e.pos.y - c.pos.y) < 7.5 && x * dirX + z * dirZ < 1.5) n++; }
     hold = n ? CAM.keep : Math.max(0, hold - s); const to = hold > 0 ? 1 : 0; k += (to - k) * (1 - Math.exp(-(to > k ? CAM.up : CAM.back) * s)); if (k < .003) { k = 0; return null; }
-    a += ((c.onGround ? 0 : 1) - a) * (1 - Math.exp(-2.6 * s)); b += ((town && (root.skyLineMoves?.active || root.skyTownLine?.flight || c.state === 'swing' || c.swingFlight) || root.skyAscent?.show ? 1 : 0) - b) * (1 - Math.exp(-5 * s)); const S = CAM.show, mx = (p, q, r) => { const v = p + (q - p) * a; return v + (r - v) * b; };   // 旧市街のつながる道：技の間は引きを浅くして、動きが見える大きさに
+    a += ((c.onGround ? 0 : 1) - a) * (1 - Math.exp(-2.6 * s)); b += ((root.skyWallKicks?.active || town && (root.skyLineMoves?.active || root.skyTownLine?.flight || c.state === 'swing' || c.swingFlight) || root.skyAscent?.show ? 1 : 0) - b) * (1 - Math.exp(-5 * s)); const S = CAM.show, mx = (p, q, r) => { const v = p + (q - p) * a; return v + (r - v) * b; };   // 旧市街のつながる道：技の間は引きを浅くして、動きが見える大きさに
     out.k = k; out.side = CAM.side * k; out.total = mx(CAM.total, CAM.air.total, S.total); out.height = mx(CAM.height, CAM.air.height, S.height) * k; out.tilt = mx(CAM.tilt, CAM.air.tilt, S.tilt) * k; return out;
   }
   // レンズのすぐ前に来た追手は、このコマだけ描かない（画面が体で埋まらないように）
