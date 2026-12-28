@@ -53,7 +53,7 @@
   const on = !!root.SKY_TEMPLE_MAP && new URLSearchParams(root.location?.search || '').get('ascent') !== '0' && !/no(gim|isles|south)/.test(root.location?.search || '');
   root.SKY_ASCENT = Object.freeze({ on }); if (!on) return;
 
-  // 境内を横切る道（temple-cross.js）と、堂の中を抜ける道（temple-hall.js、試作 ?hall=1）も、この仕組みで動かす。way：どの道の技か（登り切った・渡り切った・抜け切った後の 90 秒は、道ごとに数える）
+  // 境内を横切る道（temple-cross.js）と、堂の中を抜ける道（temple-hall.js、?hall=0 で前）も、この仕組みで動かす。way：どの道の技か（登り切った・渡り切った・抜け切った後の 90 秒は、道ごとに数える）
   const X = root.SKY_CROSS?.on ? root.SKY_CROSS : null, Y = root.SKY_HALL?.on ? root.SKY_HALL : null, OF = { cross: X, hall: Y }, ALL = { ...MOVES, ...X?.MOVES, ...Y?.MOVES }, way = id => X && X.ORDER.includes(id) ? 'cross' : Y && Y.ORDER.includes(id) ? 'hall' : 'up';
   const S = root.skyAscent = { ...api, on, active: null, queued: null, ready: false, guarding: false, stats: { under: 0, speed: 0, rope: 0, catch: 0, tic: 0, ...(X ? { rail: 0, grind: 0, kong: 0, kane: 0, shumoku: 0 } : {}), ...(Y ? { tourou: 0, hiza: 0, kake: 0, hari: 0 } : {}) } };
   const I = () => root.__skyInternals, rope = () => root.skyRopeStations?.current?.(), KEY = 103, ROPES = X ? { 103: 'rope', 101: 'shumoku' } : { 103: 'rope' };

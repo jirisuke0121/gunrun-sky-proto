@@ -1,4 +1,4 @@
-// 堂の中を抜ける道（寺、2026-12-28、docs/TEMPLE_HALL_2026-12-28.md）。**試作。?hall=1 のときだけ**。塔へ登る道（temple-ascent.js）の続きで、動かすのも同じ仕組み（ここは線と形だけ）。
+// 堂の中を抜ける道（寺、2026-12-28、docs/TEMPLE_HALL_2026-12-28.md）。同日から既定（本人「公開」）。?hall=0 で前。塔へ登る道（temple-ascent.js）の続きで、動かすのも同じ仕組み（ここは線と形だけ）。
 //   中庭 → 金堂の正面の口 →【吊り灯籠につかまって、須弥壇の端を越える】→ 北の口 →【石段を跳び降り、講堂の口へ片膝で滑り込む】→【来迎壁を 2 歩駆け上がり、身を翻して梁の鉄棒へ】→ 前からの抜け穴 → 北の長屋。
 //   足場は足さない。今の通し・①・②に無い型だけ。
 (root => {
@@ -13,6 +13,7 @@
     hiza: { zone: [31.4, 34.6, 34.3, 39.6, .9, 1.5], dir: [0, -1] },
     kake: { zone: [33.6, 41, 46.5, 54.4, -.2, .4], to: [38.2, 55.6] },
   });
+  const ARROWS = [18.0, 19.6, 21.2, 23.3], STEP = n => clamp((n - 21.6) / 2 + .16, 0, 1.2);   // 矢印の先の北緯・床の高さ（石段は段の角を結ぶ面）
   const ORDER = ['tourou', 'hiza', 'kake', 'hari'];
   const lampHand = a => W(LAMP.e, LAMP.n + LEN * Math.sin(a), LAMP.top - LEN * Math.cos(a));   // 灯籠の下の輪。a＝北へ振れた角度
   function plan(id, from, gravity = 20) {
@@ -38,7 +39,7 @@
   }
   const api = { MOVES, ORDER, LAMP, BEAM, plan };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
-  const q = root.location?.search || '', on = !!root.SKY_TEMPLE_MAP && new URLSearchParams(q).get('hall') === '1' && new URLSearchParams(q).get('ascent') !== '0' && !/no(gim|isles|south|inside)|in8|look10|kodo(Room|Vent)=0/.test(q);
+  const q = root.location?.search || '', on = !!root.SKY_TEMPLE_MAP && new URLSearchParams(q).get('hall') !== '0' && new URLSearchParams(q).get('ascent') !== '0' && !/no(gim|isles|south|inside)|in8|look10|kodo(Room|Vent)=0/.test(q);
   // 絵：区切り k・その中の進み u → 姿勢の並び（human-dodge.js の hall*）の進み
   const CLIP = { tourou: ['hallTourou', [0, 0, 0, .28, .74, 1]], hiza: ['hallHiza', [0, 0, .32, .9, 1]], kake: ['hallKake', [0, 0, .14, .36, .54, .62, 1]] };
   let sync = null;   // 灯籠の絵を、人の絵と同じコマで動かす
@@ -58,6 +59,10 @@
     const y = LAMP.hold - LAMP.top, iron = new G.Standard({ color: 0x3a3326, roughness: .7, metalness: .1 }), glow = new G.Basic({ color: 0xffdf9a });
     const frame = mesh([[.012, 0], [.012, y + .98], [.05, y + .97], [.08, y + .90], [.34, y + .74], [.36, y + .70], [.20, y + .69], [.20, y + .67], [.01, y + .67]], 8, iron), base = mesh([[.01, y + .24], [.21, y + .24], [.23, y + .20], [.20, y + .15], [.05, y + .12], [.035, y + .06], [.10, y + .03], [.10, y - .02], [.02, y - .03]], 8, iron), fire = mesh([[.165, y + .67], [.18, y + .46], [.165, y + .24]], 8, glow);
     for (const m of [frame, base, fire]) { m.name = 'temple-hall-lamp'; m.position.set(...W(LAMP.e, LAMP.n, LAMP.top)); sky.ue.add(m); }
+    // 始まりの矢印：金堂の正面の石段の前（中門をくぐって来る人）と、石段の面（中門の屋根から降りる人）に、北を向いた、奥へ長い（低い目線では奥行きが縮んで、短いと線に見える）橙（目印の色）の山形。輪が出ない 90 秒は消す。当たりは無い
+    const ap = [], an = []; for (const n0 of ARROWS) for (const s of [-1, 1]) { const Q = [[0, 0], [.62 * s, -.55], [.62 * s, -.98], [0, -.43]].map(([e, n]) => W(36 + e, n0 + n, STEP(n0 + n) + .025)); for (const i of s > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { ap.push(...Q[i]); an.push(0, 1, 0); } }
+    const ag = new G.BufferGeometry(); ag.setAttribute('position', new G.Float32Attribute(new Float32Array(ap), 3)); ag.setAttribute('normal', new G.Float32Attribute(new Float32Array(an), 3));
+    const arrow = new G.Mesh(ag, new G.Basic({ color: 0xf0a030 })); arrow.name = 'temple-hall-arrow'; arrow.material.side = 2; sky.ue.add(arrow); setInterval(() => { const v = !root.skyAscent.barred('tourou'); if (arrow.visible !== v) arrow.visible = v; }, 250);
     let th = 0, v = 0, last = 0; const S = root.skyAscent, put = () => { for (const m of [frame, base, fire]) m.rotation.x = th; }; sync = k => { th = k; put(); }; S.lamp = { get swing() { return th; } };
     const tick = () => { requestAnimationFrame(tick); const t = sky.z.t, dt = clamp(t - last, 0, .05); last = t; if (!dt) return; const a = S.active, k = a?.id === 'tourou' ? a.p.swing(Math.min(a.t, a.p.T - 1e-6)) : null; if (k !== null && a.k === 3) { v = (k - th) / dt; th = k; } else { v += (-20 / LEN * Math.sin(th) - .5 * v) * dt; th += v * dt; } put(); };
     tick();

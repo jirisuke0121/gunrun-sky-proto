@@ -95,7 +95,7 @@
     if (nx !== st.w) { st.w = nx; st.wt = 0; } else if (nx && ++st.wt === 9) tap();
     if (!A.active && !rope && A.barred?.('rail') && c.onGround && e > -3 || st.walk) { if (!st.walk) { st.walk = 1; st.mv = null; st.path = route(...at(-9, 26.5, 3.5)); st.re = 0; } if (++st.re % 150 === 0) st.path = route(...at(-9, 26.5, 3.5)); drive(st.path || []); }
     if (e < -6 && h > 3 && c.onGround) { st.walk = 0; return true; } return false; }, 60];
-  // 12/28 堂の中を抜ける道（temple-hall.js、試作 ?hall=1）：中庭から北の長屋まで
+  // 12/28 堂の中を抜ける道（temple-hall.js）：中庭から北の長屋まで
   const dou = ['堂の中を抜けて北の長屋へ', () => { st.w = null; st.wt = 0; st.walk = 0; }, () => { const A = window.skyAscent, e = E(), n = N(), h = c.pos.y, to = (x, y) => Math.atan2(e - x, y - n), nx = A.ready ? A.next() : null, bar = window.skySwing.active; keys({ KeyW: true });
     if (!A.active && !bar && c.state === 'normal' && c.onGround && !st.walk) { if (n < 28.6) turn(to(35.6, 29), .2); else if (n < 39.6) turn(to(33.2, 40), .2); else if (n < 45 && e < 38) turn(to(35.8, 47), .2); else if (n < 54.6 && h < 1.5) turn(to(38.2, 55.4), .2); }
     if (nx !== st.w) { st.w = nx; st.wt = 0; } else if (nx && ++st.wt === 9) tap();
@@ -105,6 +105,7 @@
   const LOOPS = {
     D: [run('中庭へ', 36, 21, 0), dou, nishihe, run('経蔵の小堂へ', -14.8, 18, 4.1, 60), minami],   // 堂の中 → 西の庭 → 南の道
     E: [run('中庭へ', 36, 21, 0, 60), dou],   // 堂の中だけを何度も
+    P: [run('中庭へ', 36, 21, 0), dou, nishihe, run('経蔵の小堂へ', -14.8, 18, 4.1, 60), minami, run('山門の楼へ', 36, 6, 9.6), nobori, run('手すりの前へ', 60.6, 36.4, 10.6), yoko, run('経蔵の小堂へ', -14.8, 18, 4.1), minami],   // 3 本を全部つなぐ一番長い一周（堂の中 → 南の道 → 登る道 → 横切る道 → 南の道）
     W: [run('山門の楼へ', 36, 6, 9.6), nobori, run('手すりの前へ', 60.6, 36.4, 10.6), yoko, run('経蔵の小堂へ', -14.8, 18, 4.1), minami],   // 登る道 → 横切る道 → 南の道
     X: [run('三層へ', 60.6, 36.4, 10.6, 60), yoko],   // 横切る道だけを何度も
     U: [run('山門の楼へ', 36, 6, 9.6), nobori, run('滑り板の口へ', 70.4, 36, 10.6), slide4, taki, nishi, minami],   // 境内を 1 周（登る道 → 滑って飛ぶ通し）
