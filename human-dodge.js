@@ -157,6 +157,7 @@ export const DODGE_MOVES = Object.freeze({
     kickFront: [[0, 'dodgeKickOff'], [.14, 'dodgeKickOff'], [.3, 'parkourRoll_tuck'], [.62, 'parkourRoll_tuck'], [.82, 'leapPrecision'], [1, 'leapStick']],
     kickBack: [[0, 'dodgeCrouch'], [.1, 'dodgeKickOff'], [.26, 'dodgeLayout'], [.62, 'dodgeLayout'], [.82, 'leapPrecision'], [1, 'leapStick']],
     kickLeap: [[0, 'dodgeCrouch'], [.08, 'dodgeKickOff'], [.2, 'leapStride'], [.42, 'flingSwan'], [.54, 'flingReach'], [.64, 'parkourRoll_tuck'], [.86, 'parkourRoll_tuck'], [.95, 'dodgeCrouch'], [1, 'dodgeRise']],
+    kickFall: [[0, 'dodgeKickOff'], [.4, 'leapStride'], [1, 'leapSpot']],
     kickLand: [[0, 'leapPrecision'], [.2, 'leapStick'], [.45, 'dodgeCrouch'], [1, 'dodgeRise']],
   } : {}),
   ...(ASCENT_ON ? {   // 進みは temple-ascent.js の CLIP と合わせてある

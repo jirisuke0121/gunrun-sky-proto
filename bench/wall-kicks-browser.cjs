@@ -1,0 +1,21 @@
+// 今ある壁を 1 回蹴る道（?kicks=1、docs/WALL_KICKS_2026-12-28.md）：4 か所が輪の合図だけで通る・連打でも通る・蹴らなくても町の床に降り、中央屋上へは上がれない・45 秒に 1 回・切のときは何も出ない・ガラスが割れる
+const assert = require('assert'), path = require('path'); const { open } = require('../tools/temple/harness.cjs');
+(async () => {
+  const start = async (page, query, port) => { const o = await open({ page, port, difficulty: 'normal', query: query + '&campRush=0&returnRush=0&loopRush=0&manualFire=1&pack=0', viewport: { width: 480, height: 270 } }); await o.page.addScriptTag({ path: path.join(__dirname, '../tools/wall-kicks/run.js') });
+    await o.page.evaluate(() => { const g = __game, c = g.P, R = g.debug.renderer; R.render = R.clear = () => {}; window.clearAll = () => { for (const z of g.zombies) z.dead = z.remove = true; g.GAME.spawnT = 1e9; c.invuln = 1e9; };
+      window.go = (spot, way, opt = {}, keep) => { if (!keep) { g.GAME.t = 10; skyWallKicks.last = {}; } skyWallKicks.active = skyWallKicks.queued = null; skySwing.reset?.(); const [name, at, aim, more] = WALL_KICK_WAYS[spot][way]; g.placeAt({ x: at[0], y: at[1], z: at[2], yaw: 0 }); c.vel.set(0, 0, 0); c.state = 'normal'; for (let i = 0; i < 60; i++) { clearAll(); g.advance(1 / 60); }
+        const P = WALL_KICK_RUN({ spot, at, aim, ...more, tail: 50, ...opt }), a = P.start(), f0 = g.stats.falls || 0; g.placeAt({ x: a[0], y: a[1], z: a[2], yaw: a[3] }); c.vel.set(0, 0, 0); let low = 99, top = -99; for (let k = 0; k < 720 && !P.done; k++) { clearAll(); P.tick(); g.advance(1 / 60); low = Math.min(low, c.pos.y); if (skyWallKicks.stats[spot].wall && c.onGround && !skyWallKicks.active) top = Math.max(top, c.pos.y); }
+        return { name, done: P.done, sec: P.sec, at: c.pos.toArray().map(v => +v.toFixed(1)), low: +low.toFixed(1), top: +top.toFixed(1), falls: (g.stats.falls || 0) - f0, glass: g.stats.windowBreaks || 0 }; }; });
+    return o; };
+  for (const [page, spots, port] of [['index.html', ['alley', 'tower', 'window'], 8995], ['temple.html', ['cliff'], 8996]]) {
+    const o = await start(page, '&kicks=1', port); try {
+      const go = (...a) => o.page.evaluate(b => window.go(...b), a);
+      for (const s of spots) { const ways = await o.page.evaluate(s => WALL_KICK_WAYS[s].length, s);
+        for (let w = 0; w < ways; w++) for (const opt of [{}, ...(s === 'tower' && w === 0 ? [] : [{ mash: true }])]) { const r = await go(s, w, opt); console.log(s, r.name, opt.mash ? '連打' : '輪で', r.done, r.sec); assert.equal(r.done, '着いた', JSON.stringify(r)); assert.equal(r.falls, 0); if (s === 'window') assert.ok(r.glass >= 1, 'ガラスが割れる'); }
+        const miss = await go(s, 0, { skip: 'kick' }); console.log(s, '蹴らない', miss.done, miss.at); assert.ok(miss.low > -1.2 && miss.falls === 0, '町の床に降りる ' + JSON.stringify(miss)); assert.ok(miss.at[1] < 7.6, '上の屋根へ直に上がれない ' + JSON.stringify(miss)); }
+      const s = spots[0], again = await o.page.evaluate(s => { go(s, 1); const t = __game.GAME.t; const soon = skyWallKicks.barred(s); __game.GAME.t = t + 46; return [soon, skyWallKicks.barred(s)]; }, s); assert.deepEqual(again, [true, false], '45 秒に 1 回');
+      const plans = await o.page.evaluate(() => { const I = __skyInternals, S = skyWallKicks, bad = []; for (const k in S.list) { const L = S.list[k]; for (const Z of !L.zone ? [] : Array.isArray(L.zone[0]) ? L.zone : [L.zone]) for (let x = Z[0] + .1; x < Z[2]; x += .4) for (let z = Z[1] + .1; z < Z[3]; z += .4) { if (!__game.st(x, z).some(v => Math.abs(v - Z[4]) < .1) || !I.oe(x, Z[4] + .02, z, .3, 1.6)) continue; const p = S.plan(L, 'wall', { x, y: Z[4], z }, I.U.gravity); for (let t = .04; t < p.T; t += 1 / 60) { const q = p.at(t); if (!I.oe(q[0], q[1] + .06, q[2], .28, 1.5)) { bad.push([k, x, z, t]); break; } } } } return bad.slice(0, 5); }); assert.deepEqual(plans, [], '線に壁が掛からない ' + JSON.stringify(plans));
+      assert.deepEqual(o.errors.filter(e => !/404|ERR_/.test(e)), []); } finally { await o.close(); } }
+  const o = await start('index.html', '', 8997); try { assert.deepEqual(await o.page.evaluate(() => [!!SKY_WALL_KICKS.on, typeof skyWallKicks, skyChasePack.STATIONS.some(s => /^kick/.test(s.id))]), [false, 'undefined', false]); } finally { await o.close(); }
+  console.log('wall-kicks: ok');
+})().catch(e => { console.error(e); process.exit(1); });

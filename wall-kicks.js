@@ -12,27 +12,28 @@
   // zone [x0, z0, x1, z1, y]：輪が出る床（2 か所以上なら並べる）。bar：その鉄棒を離したら、床に降りずに壁へ（after：その鉄棒から床に着いたら、向きを問わず続けられる）。
   // land：after の鉄棒を離したら、まっすぐ 1 歩で壁へ向かえる所に着く（まかせると 2 m 行き過ぎて、来た方へ振り返る形になった）。
   // n：壁の外向き。on → off：壁に足が着く点 → 蹴る点（人の足の位置）。kick：着く点・秒・style（front 前へ 1 回転／back 壁を向いたまま後ろへ 1 回転）。
+  // fall：蹴らなかったとき、走ってきた向きに流れる速さ（負なら戻る）。
   // leap：続き。edge まで走って、to へ飛ぶ。roll：着いてから前転で進む先（dive：縁でふつうに跳ぶだけ＝窓を破る所・丸まる形・着地の前転は、今ある window-dive.js のまま。数字は横の速さ）
   const SPOTS = Object.freeze({
     town: {
-      alley: { name: '西の路地', zone: [-17.6, 13.1, -14.2, 17.7, 4.2], after: 'oldtown-south-corner-bar', land: [-15.1, 4.2, 16.2], n: [-1, 0], on: [-14.34, 5.3, 10.1], off: [-14.34, 7.1, 7.2], run: .46, kick: { to: [-18, 8.2, 7], T: .72, style: 'front' } /* 棟の上。z 5.5 にはフックの輪が下がっていて、体が重なった */,
+      alley: { name: '西の路地', zone: [[-17.6, 13.1, -14.2, 17.7, 4.2], [-16, 11.3, -14.45, 13.1, 4.2]], after: 'oldtown-south-corner-bar', land: [-15.1, 4.2, 16.2], n: [-1, 0], on: [-14.34, 5.3, 10.1], off: [-14.34, 7.1, 7.2], run: .46, kick: { to: [-18, 8.2, 7], T: .72, style: 'front' } /* 棟の上。z 5.5 にはフックの輪が下がっていて、体が重なった */,
         leap: { edge: [-19.3, 7.46, 6.2], to: [-25.6, 6.4, 3.6], T: .84, roll: [-28.1, 6.4, 2.7] } },
       tower: { name: '東の塔の裏', bar: 'oldtown-east-pillar-bar', n: [-1, 0], on: [39.66, 9.1, -8.7], off: [39.66, 11.5, -11.4], run: .44, kick: { to: [36.4, 11.4, -19.7], T: 1.04, style: 'front', speed: 3 } /* 北の縁まで 3 m。走ったままだと落ちる */,
         leap: { edge: [31.8, 11.4, -19.5], to: [29.4, 7.4, -19.5], T: .78, roll: [27.3, 7.4, -19.5] } },
-      window: { name: '窓', zone: [-17, -6.4, -14.05, -1.2, 0], n: [-1, 0], on: [-14.34, 1.4, -7.6], off: [-14.34, 4.5, -10.2], run: .56, kick: { to: [-18.7, 4.2, -12], T: .8, style: 'back' },
+      window: { name: '窓', zone: [-17, -5, -14.25, 2.5, 0], n: [-1, 0], on: [-14.34, 1.4, -5.9], off: [-14.34, 4.5, -8.5], run: .56, fall: -3.4 /* 蹴らなければ、来た方の路地へ落ちる（北へ流すと、z −8 から先の空きへ落ちた） */, kick: { to: [-18.7, 4.2, -12], T: .8, style: 'back' },
         leap: { edge: [-17.75, 4.2, -12], to: [-12, 4, -12], dive: 6.4 } },
     },
     temple: {
-      cliff: { name: '東の崖', zone: [[49, -18.9, 56.4, -15.2, 4.6], [49, -20.6, 56.4, -19.1, 6.9]], n: [-1, 0], on: [56.56, 5.9, -10.5], off: [56.56, 8.3, -6.8], run: .54, kick: { to: [50.2, 5.35, -4.4], T: .86, style: 'front', speed: 4 },
+      cliff: { name: '東の崖', zone: [[49, -18.9, 56.4, -15.2, 4.6], [49, -21.4, 56.4, -19.1, 6.9]], n: [-1, 0], on: [56.56, 5.9, -10.5], off: [56.56, 8.3, -6.8], run: .54, kick: { to: [50.2, 5.35, -4.4], T: .86, style: 'front', speed: 4 },
         leap: { edge: [49.95, 5.5, -1.1], to: [49.95, 5.5, 4], T: .74, roll: [49.95, 5.5, 6.4] } },
     },
   });
   // 技の線：at(t) → [x, y, z]
   function plan(spot, id, from, g = 20) {
     const p = [from.x, from.y, from.z], [nx, nz] = spot.n, along = [spot.off[0] - spot.on[0], spot.off[2] - spot.on[2]], al = Math.hypot(...along) || 1, dir = [along[0] / al, along[1] / al], run = Math.atan2(...dir);
-    if (id === 'wall') { const d = Math.hypot(spot.on[0] - p[0], spot.on[2] - p[2]), T0 = Math.max(.36, d / 9.2), a = arc(p, spot.on, T0, g), T1 = T0 + spot.run, T = T1 + .2, r = u => [mix(spot.on[0], spot.off[0], u), mix(spot.on[1], spot.off[1], 1 - (1 - u) ** 1.35), mix(spot.on[2], spot.off[2], u)];
+    if (id === 'wall') { const d = Math.hypot(spot.on[0] - p[0], spot.on[2] - p[2]), T0 = Math.max(.36, d / 9.2), a = arc(p, spot.on, T0, g), T1 = T0 + spot.run, T2 = T1 + .2, T = T2 + .46, away = spot.fall ?? 1.2, r = u => [mix(spot.on[0], spot.off[0], u), mix(spot.on[1], spot.off[1], 1 - (1 - u) ** 1.35), mix(spot.on[2], spot.off[2], u)];
       const fly = Math.atan2(spot.on[0] - p[0], spot.on[2] - p[2]), see = Math.atan2(dir[0] * .59 - nx * .81, dir[1] * .59 - nz * .81);   // 駆け上がる間は、壁の外の斜め後ろから見る（カメラが壁に入らない）
-      return { id, T, T0, T1, at: t => { if (t < T0) { const q = a(t), u = t / T0, o = spot.zone ? .35 * 4 * u * (1 - u) : 0; q[0] += nx * o; q[2] += nz * o; return q; }   /* 壁ぎわから出ても、戸口の柱に肩が当たらないよう、少し外へふくらむ */ if (t < T1) return r((t - T0) / spot.run); const h = t - T1; return [spot.off[0] + dir[0] * .8 * h, spot.off[1] - 2.2 * h * h, spot.off[2] + dir[1] * .8 * h]; }, yaw: t => turn(fly, run, smooth(T0 * .45, T0, t)), look: () => see, out: [nx * 2.7, -1, dir[1] * 1.5 + nz * 2.7] }; }
+      return { id, T, T0, T1, T2, at: t => { if (t < T0) { const q = a(t), u = t / T0, o = spot.zone ? .35 * 4 * u * (1 - u) : 0; q[0] += nx * o; q[2] += nz * o; return q; }   /* 壁ぎわから出ても、戸口の柱に肩が当たらないよう、少し外へふくらむ */ if (t < T1) return r((t - T0) / spot.run); const h = Math.min(.2, t - T1), f = Math.max(0, t - T2); return [spot.off[0] + dir[0] * (.8 * h + away * f) + nx * 2.8 * f, spot.off[1] - 2.2 * h * h - .88 * f - 10 * f * f, spot.off[2] + dir[1] * (.8 * h + away * f) + nz * 2.8 * f]; }   /* 蹴らなければ、壁から離れて 2.5 m 落ちるまで、この線のまま。すぐ放すと、上の縁をつかんで中央屋上へ直に上がれた（12/07 にはしごごと外した近道） */, yaw: t => turn(fly, run, smooth(T0 * .45, T0, t)), look: () => see, out: [nx * 2.8 + dir[0] * away, -10, nz * 2.8 + dir[1] * away] }; }
     if (id === 'land') { const T = Math.max(.45, Math.hypot(spot.land[0] - p[0], spot.land[2] - p[2]) / 8.8), a = arc(p, spot.land, T, g), go = Math.atan2(spot.land[0] - p[0], spot.land[2] - p[2]), to = Math.atan2(spot.on[0] - spot.land[0], spot.on[2] - spot.land[2]);
       return { id, T, at: t => a(Math.min(t, T)), yaw: t => turn(go, to, .45 * smooth(T * .55, T, t)), look: t => t < T * .35 ? null : turn(go, to, .7), land: true, speed: 5, out: [Math.sin(go), Math.cos(go)] }; }
     if (id === 'kick') { const K = spot.kick, a = arc(p, K.to, K.T, g), go = Math.atan2(K.to[0] - p[0], K.to[2] - p[2]), face = Math.atan2(-nx, -nz), next = spot.leap ? Math.atan2(spot.leap.to[0] - spot.leap.edge[0], spot.leap.to[2] - spot.leap.edge[2]) : go, back = K.style === 'back', v = Math.hypot(K.to[0] - p[0], K.to[2] - p[2]) / K.T;
@@ -58,7 +59,7 @@
   const barOf = k => { const a = root.skySwing?.active, L = LIST[k]; return a && (a.bar.id === L.bar || a.bar.id === L.after) ? a : null; };
   // 次に出せる技 [場所, 技]
   function next(c) {
-    const a = S.active; if (a) { const L = LIST[a.k]; return a.id === 'land' ? a.t > .15 ? [a.k, 'wall'] : null : a.id === 'wall' ? a.t > a.p.T0 * .5 ? [a.k, 'kick'] : null : a.id === 'kick' && L.leap && a.t > a.p.T * .4 ? [a.k, 'leap'] : null; }
+    const a = S.active; if (a) { const L = LIST[a.k]; return a.id === 'land' ? a.t > .15 ? [a.k, 'wall'] : null : a.id === 'wall' ? a.t > a.p.T0 * .5 && a.t < a.p.T2 ? [a.k, 'kick'] : null : a.id === 'kick' && L.leap && a.t > a.p.T * .4 ? [a.k, 'leap'] : null; }
     if (c.state !== 'normal' && c.state !== 'swing') return null;
     for (const k in LIST) { const L = LIST[k]; if (S.barred(k) && !(chain && chain[0] === k)) continue;
       const b = barOf(k); if (b) return b.want ? L.after ? [k, 'wall'] : null : [k, 'bar'];
@@ -98,12 +99,12 @@
     if (S.queued && S.queued[1] === 'bar') { root.skySwing.press(); S.queued = null; S.ready = false; }
     else if (S.queued && !S.active && c.onGround && c.state === 'normal') { begin(...S.queued, c); S.ready = false; }
     if (held && !barOf(held.k)) { const L = LIST[held.k], F = c.swingFlight; if (!S.active && F && F.age < .1 && Math.hypot(c.vel.x, c.vel.z) > 3) { const q = S.queued; begin(held.k, L.bar ? 'wall' : 'land', c); if (L.land && q && q[1] === 'wall') S.queued = q; } held = null; }
-    { const a = S.active; if (a?.id === 'wall' && a.t >= a.p.T1 && S.queued && S.queued[1] === 'kick') { S.active = null; begin(a.k, 'kick', c); } }
+    { const a = S.active; if (a?.id === 'wall' && a.t >= a.p.T1 && a.t < a.p.T2 && S.queued && S.queued[1] === 'kick') { S.active = null; begin(a.k, 'kick', c); } }
     const a = S.active; if (!a) return false;
     const was = a.p.at(a.t); a.t += dt; const over = a.t >= a.p.T, q = a.p.at(Math.min(a.t, a.p.T)), n = LIST[a.k].n;
     if (a.id === 'leap' && a.t < a.p.T0) { const y = root.__game?.st?.(q[0], q[2]).filter(v => v < c.pos.y + .5).sort((m, n) => n - m)[0]; if (y != null && y > c.pos.y - 1) q[1] = y; }   // 走る間は、本当の床の上
     c.pos.set(...q); if (!over || !speedAt) speedAt = [(q[0] - was[0]) / dt, (q[1] - was[1]) / dt, (q[2] - was[2]) / dt]; c.vel.set(...speedAt); c.onGround = a.id === 'leap' && a.t < a.p.T0; c.state = 'normal'; c.jumpBuf = 0; c.coyote = 0; c.crouchPressed = false; c.hookPressed = false;
-    if (a.id === 'wall' && !over && a.t > a.p.T0) { c.state = 'wallrun'; c.wallN = { x: n[0], z: n[1] }; if (!a.hit) { a.hit = true; puff(c, 14, 2.4); g.Tt?.wall?.(); c.shake = Math.max(c.shake || 0, .18); } }
+    if (a.id === 'wall' && a.t > a.p.T0 && a.t < a.p.T2) { c.state = 'wallrun'; c.wallN = { x: n[0], z: n[1] }; if (!a.hit) { a.hit = true; puff(c, 14, 2.4); g.Tt?.wall?.(); c.shake = Math.max(c.shake || 0, .18); } }
     if (a.id === 'leap' && a.t > a.p.T1 && !a.hit) { a.hit = true; puff(c, 20, 2.8); g.Tt?.land?.(9); c.shake = Math.max(c.shake || 0, .26); }
     S.guarding = true; c.invuln = Math.max(c.invuln || 0, g.ceRef() + .12);
     { const l = a.p.look(a.t); if (l != null) c.yaw += clamp(near(c.yaw, l + PI), -7 * dt, 7 * dt); }
@@ -116,7 +117,7 @@
     if (!a) { if (!finish) return null; const p = clamp(finish.t / .4); return { ...base, just: 'finish', phase: p, moveClip: 'dodgeMove_kickLand', movePhase: p, yaw: finish.yaw, low: c.pos.y, air: false, up: false, hold: 1 - smooth(.6, 1, p) }; }
     const p = a.p, u = clamp(a.t / p.T), L = LIST[a.k], air = { ...base, just: a.id, phase: u, hip: c.pos.y + .92, floor: c.pos.y - 9, low: c.pos.y, air: true, up: true, yaw: p.yaw(a.t) };
     if (a.id === 'land') return { ...air, floor: u > .8 ? L.land[1] : c.pos.y - 9, pitch: -.3 * (1 - smooth(0, .4, u)), moveClip: 'dodgeMove_kickOff', movePhase: u };
-    if (a.id === 'wall') { if (a.t >= p.T0) return null; const k = a.t / p.T0; return { ...air, phase: k, pitch: .2 * smooth(.1, .5, k) * (1 - smooth(.6, .95, k)), moveClip: 'dodgeMove_kickReach', movePhase: k }; }
+    if (a.id === 'wall') { if (a.t >= p.T2) return { ...air, yaw: Math.atan2(L.n[0], L.n[1]), moveClip: 'dodgeMove_kickFall', movePhase: clamp((a.t - p.T2) / .46) }; if (a.t >= p.T0) return null; const k = a.t / p.T0; return { ...air, phase: k, pitch: .2 * smooth(.1, .5, k) * (1 - smooth(.6, .95, k)), moveClip: 'dodgeMove_kickReach', movePhase: k }; }
     if (a.id === 'kick') { if (u > .74) air.floor = L.kick.to[1]; return p.back ? { ...air, pitch: -.45 * smooth(0, .1, u) - (TURN - .45) * smooth(.12, .86, u), moveClip: 'dodgeMove_kickBack', movePhase: u } : { ...air, pitch: .5 * (1 - smooth(0, .3, u)) + TURN * smooth(.16, .84, u), moveClip: 'dodgeMove_kickFront', movePhase: u }; }
     const f = clamp((a.t - p.T0) / (p.T1 - p.T0)), r = p.T > p.T1 ? clamp((a.t - p.T1) / (p.T - p.T1)) : 0; if (a.t < p.T0) return null; air.floor = f > .8 ? L.leap.to[1] : c.pos.y - 9;
     return { ...air, air: r === 0, pitch: .5 * smooth(.3, .8, f) + (TURN - .5) * smooth(0, .92, r), moveClip: 'dodgeMove_kickLeap', movePhase: r ? .6 + .4 * r : .6 * f };

@@ -61,7 +61,19 @@
     { id: 'yuka', bar: 'oldtown-east-bar-2', when: [30, 41, -3, 0, 4], spots: [[31.4, -.2, 7, 's', .1], [33.6, -.2, 7, 's', .3]] },
     { id: 'shita', bar: 'oldtown-east-bar-3', when: [38, 52, -3, 0, 5], spots: [[44.4, -2.8, 3, 's', .2]] },
   ]);
-  const LIST = town ? town.east ? [...TOWN, ...EAST] : TOWN : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT, ...(root.SKY_CROSS?.on ? CROSS : []), ...(root.SKY_HALL?.on ? HALL : [])] : STATIONS;
+  // 今ある壁を 1 回蹴る道（wall-kicks.js、試作 ?kicks=1、docs/WALL_KICKS_2026-12-28.md）。move：'場所.技' が始まったときだけ
+  const KICKS = !root.SKY_WALL_KICKS?.on ? [] : town ? [
+    { id: 'kick-dai', move: 'alley.wall', when: [-19, -13, -18, -9, 3.8], spots: [[-16.4, -17.5, 4.2, 's', 0], [-19.4, -13.3, 4.2, 'n', .2], [-20.8, -17.5, 4.2, 's', .3]] },
+    { id: 'kick-mune', move: 'alley.leap', when: [-21, -16, -9, -4, 6.5], spots: [[-18, -3.3, 8.2, 'n', .2], [-24.3, -1.6, 6.4, 'e', 1.3], [-26.6, .7, 6.4, 'n', 1.5]] },
+    { id: 'kick-tana', move: 'tower.wall', when: [36, 41, 5, 14, 6], spots: [[37.9, 10.6, 7.4, 'w', .1], [32.4, 13.7, 7.4, 's', .3]] },
+    { id: 'kick-kita', move: 'tower.leap', when: [30, 39, 17, 23, 10.8], spots: [[37.4, 18.9, 11.4, 's', .1], [38.5, 20.8, 11.4, 'e', .3], [30, 17, 7.4, 'e', 1.6]] },
+    { id: 'kick-roji', move: 'window.wall', when: [-18, -13, 0, 9, -1], spots: [[-17.6, 3.2, 0, 'g', 0], [-15.6, 1.2, 0, 'g', .1], [-19, 5.6, 0, 'g', .3]] },
+    { id: 'kick-dai2', move: 'window.leap', when: [-21, -16, 10, 14, 3.8], spots: [[-20, 11.4, 4.2, 's', .2], [-22.4, 13.3, 4.2, 's', .5]] },
+  ] : [
+    { id: 'kick-dan', move: 'cliff.wall', when: [84, 94, 40, 54, 4], spots: [[87.6, 47.3, 4.6, 's', 0], [90.6, 51.3, 6.9, 's', .2], [84.6, 47.3, 4.6, 's', .3]] },
+    { id: 'kick-soubou', move: 'cliff.leap', when: [83, 90, 31, 41, 4.6], spots: [[88.1, 37.8, 4.6, 'e', .1], [88.1, 28.6, 4.6, 'e', 1.4], [84.4, 33.0, 6.1, 's', .4]] },
+  ];
+  const LIST = town ? [...TOWN, ...(town.east ? EAST : []), ...KICKS] : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT, ...(root.SKY_CROSS?.on ? CROSS : []), ...(root.SKY_HALL?.on ? HALL : []), ...KICKS] : [...STATIONS, ...KICKS];
   const OUT = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0] };
   let O = null, T = null, life = 0, hurt = -1e9, seen = [], lastT = -1, lastBar = null, left = null, flung = -9; const stats = { came: 0, asked: 0, lunges: 0, hops: 0, log: [] }, down = new Map(), hopped = new WeakMap(), leapt = new WeakMap();
   const W = (e, n) => [e - O.e, O.n - n];
