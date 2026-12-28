@@ -21,7 +21,7 @@
     'world',   // 12/23 旧市街の景色のおまけ（scenery-option.js・town-worlds.js、docs/TOWN_WORLDS_2026-12-23.md。色・塗り・遠景・壁の飾りだけ）
     'climb',   // 12/25 試作：難易度ごとに場所が変わる（town-climb.js・climb-scene.js、docs/TOWN_CLIMB_2026-12-25.md。絵と、ランの時計が動く前の輸送機の場面だけ）
     'farLands', 'farClouds', 'moon', // 12/24 旧市街の外の景色の作り直し（far-lands.js、docs/FAR_LANDS_2026-12-24.md）
-    'mood', 'motes', 'scenery', 'sea', 'townLook', 'town19', 'lowerTown', 'townLife', 'townGrain', 'farLights', 'foundation', 'look', 'walls', 'texture', 'ambient', 'sunlit', 'nosunlit',
+    'mood', 'motes', 'scenery', 'sea', 'townLook', 'wallMark', 'town19', 'lowerTown', 'townLife', 'townGrain', 'farLights', 'foundation', 'look', 'walls', 'texture', 'ambient', 'sunlit', 'nosunlit',
     'nowater', 'stars', 'smoke', 'dawn', 'clock', 'seal', 'clearScene', 'hoist', 'pickup', 'supplyPlane', 'guidedLook',
     'markerFade', 'bgDecor', 'wallReadability', 'deckFrame', 'districts', 'districtFade', 'districtMore',
     'oldsurface', 'plainlook', 'look10', 'look14', 'look15', 'look16', 'look17', 'norenji', 'polish11', 'roofFeet',
