@@ -1,4 +1,4 @@
-// 今ある壁を 1 回だけ蹴る道（旧市街・寺、2026-12-28、docs/WALL_KICKS_2026-12-28.md）。**試作 ?kicks=1 のときだけ**（遊びの決まりを変えるので rule-flags.js の RULE）。
+// 今ある壁を 1 回だけ蹴る道（旧市街・寺、2026-12-28、docs/WALL_KICKS_2026-12-28.md）。同日から既定（本人「公開して」）。?kicks=0 で前（遊びの決まりを変えるので rule-flags.js の RULE）。
 // 本人「壁ジャンプしたパルクール他の箇所にもできそうだよね？既に壁がある区間とか工夫できそう」「壁走り蹴りは一回あれば十分」。
 //   壁・足場は 1 つも足さない。場所は下の SPOTS の表だけで増やせる：輪が出たらジャンプ → 壁へ飛んで駆け上がる → もう 1 回押すと、壁を 1 回蹴って着く → （続きがあれば）もう 1 回で次の床へ。
 //   * 線は先に決めてある（始めの位置だけ、今いる所から）。壁に引っかからない線を tools/wall-kicks/clear.cjs で確かめる。
@@ -46,7 +46,7 @@
   }
   const AGAIN = 45, api = { SPOTS, plan, AGAIN };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
-  const temple = !!root.SKY_TEMPLE_MAP, on = new URLSearchParams(root.location?.search || '').get('kicks') === '1' && !(root.SKY_CANYON_MAP && !temple);
+  const temple = !!root.SKY_TEMPLE_MAP, q = root.location?.search || '', on = new URLSearchParams(q).get('kicks') !== '0' && !(root.SKY_CANYON_MAP && !temple) && !(temple ? /no(gim|isles|south)/ : /[?&](line|roofs)=0(&|$)/).test(q);   // 前の町・前の寺では出さない
   root.SKY_WALL_KICKS = Object.freeze({ on }); if (!on) return;
   const LIST = SPOTS[temple ? 'temple' : 'town'], S = root.skyWallKicks = { ...api, on, list: LIST, active: null, queued: null, ready: false, guarding: false, last: {}, stats: {} };
   for (const k in LIST) S.stats[k] = { land: 0, wall: 0, kick: 0, leap: 0 };
