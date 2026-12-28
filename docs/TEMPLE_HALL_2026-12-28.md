@@ -43,3 +43,5 @@
 - 北の長屋から西僧房へは、ふつうに走って跳ぶ（技は無い）。
 
 道具：`tools/temple-hall/run.cjs`・`film.cjs`。検査：`node bench/temple-hall-browser.cjs`。
+
+**12/28 夜：この道の技（`tourou`・`hiza`・`kake`）の動きを作り直した。** 直した所と測った結果は `docs/TEMPLE_ASCENT_2026-12-28.md` の 8 章。

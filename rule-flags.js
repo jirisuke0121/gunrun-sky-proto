@@ -56,7 +56,7 @@
     'edgeHold',   // 12/29 縁ぎりぎりに降りても動けるように（edge-assist.js、docs/TRAP_SPOTS_2026-12-29.md 2 章）
     'trap',   // 12/29 追い詰められて詰みやすい所の直し（trap-spots.js、docs/TRAP_SPOTS_2026-12-29.md）
     'wallCatch', 'windowAim',   // 12/29 壁走りの角・蹴り・届かない壁で落ちない（wall-catch.js）・窓の前の台から窓へ寄せる（window-dive.js、同じ文書の 6 章）
-    'taki',   // 12/28 滝をさかのぼる道の試作（寺だけ。temple-taki.js、docs/TEMPLE_TAKI_2026-12-28.md）
+    'taki',   // 12/28 滝をさかのぼる道（寺だけ、既定。temple-taki.js、docs/TEMPLE_TAKI_2026-12-28.md）
     'hall',   // 12/28 堂の中を抜ける道（寺だけ、既定。temple-hall.js、docs/TEMPLE_HALL_2026-12-28.md）
     'cross',   // 12/28 境内を横切る道（寺だけ、既定。temple-cross.js、docs/TEMPLE_CROSS_2026-12-28.md）
     'ascent',   // 12/28 塔へ登る道（寺だけ、既定。temple-ascent.js、docs/TEMPLE_ASCENT_2026-12-28.md）

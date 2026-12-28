@@ -37,7 +37,7 @@
     { id: 'hal-niwa', chain: 'hiza', from: 2, when: [32.6, 35, 39.5, 44, -1], spots: [[32.4, 43.6, 0, 'g', .2], [39.2, 44, 0, 'g', .3], [33, 37.6, 1.2, 'g', .1]] },
     { id: 'hal-kodo', chain: 'kake', from: 2, when: [36.5, 40, 53, 56, -1], spots: [[36, 51, 0, 'g', 0], [41.6, 52, 0, 'g', .2], [32.6, 52, 0, 'g', .2]] },
   ]);
-  // 滝をさかのぼる道（temple-taki.js、試作 ?taki=1）
+  // 滝をさかのぼる道（temple-taki.js、?taki=0 で前）
   const TAKI = Object.freeze([
     { id: 'tak-ogawa', chain: 'hashira', from: 2, when: [54, 58.6, 56, 60.6, -1], spots: [[51.8, 59.8, 0, 'g', .15], [50.4, 57, 0, 'g', .3], [58.2, 54.4, 0, 'g', .6]] },
     { id: 'tak-hane', chain: 'haneki', from: 2, when: [58.6, 66, 55, 61, 2], spots: [[58.0, 59.6, 0, 'g', .1], [62.6, 59.4, 0, 'g', .35], [58.4, 54.2, 0, 'g', .2]] },
