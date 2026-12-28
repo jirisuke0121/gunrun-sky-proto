@@ -73,8 +73,8 @@ const install = () => {
         for (let i = 0; i < 6 && !z.skyBig.mode; i++) { c.pos.set(u.x, u.y + .001, u.z); z.pos.set(q.x, q.y + .001, q.z); pal.pos.set(q.x + 1.2, q.y + .001, q.z); pal.vel.set(0, 0, 0); pal.act = null; pal.edge = -1; pal.onGround = true; z.vel.set(0, 0, 0); z.skyBig.next = 0; look(z); if (i) A.force(z); /* 12/28：2 回めからは、投げの休み（全体で共通）を待たずに始める。鐘楼の下（2, 8, −6）では、仲間が跳んで外れた後の置き直しが効いていなかった */ BZ.step(1); }
         return { z, pal }; };
       const look = z => { c.yaw = Math.atan2(-(z.pos.x - c.pos.x), -(z.pos.z - c.pos.z)); };   // 人は大物の方を向いている
-      // 本物のカメラから、大物の腹より上（足から 1.4 m）が見えるか。
-      const onCamera = z => { const e = g.debug.camera.position, dx = z.pos.x - e.x, dy = z.pos.y + 1.4 - e.y, dz = z.pos.z - e.z, l = Math.hypot(dx, dy, dz); return !s.raycast(e.x, e.y, e.z, dx / l, dy / l, dz / l, l); };
+      // 本物のカメラから、大物の腹より上（足から 1.4 m）が見えるか。カメラは壁の向こうに居て、その壁を描かないことがある（camera-room.js）ので、描き始める所から調べる
+      const onCamera = z => { const e = window.skyCamRoom?.start(g.debug.camera, { x: z.pos.x, y: z.pos.y + 1.4, z: z.pos.z }) || g.debug.camera.position, dx = z.pos.x - e.x, dy = z.pos.y + 1.4 - e.y, dz = z.pos.z - e.z, l = Math.hypot(dx, dy, dz); return !s.raycast(e.x, e.y, e.z, dx / l, dy / l, dz / l, l); };
       // seen：その場で見える・drag：1.5 m より遠くへ下がれば見える（2 つの向き＝ ±z の人）・none：どこからも見えない
       const found = { seen: [], drag: [], none: [] }, want = { seen: +want0, drag: +want0, none: 1 }; let k = 11; const full = () => Object.keys(want).every(n => found[n].length >= want[n]), z0 = T.begin(5);
       for (let i = 0; i < 90000 && !full(); i++) { k = (k * 48271) % 2147483647; const u = N[k % N.length]; k = (k * 48271) % 2147483647; const q = N[k % N.length], d = Math.hypot(u.x - q.x, u.z - q.z); if (d < 6 || d > 12 || Math.abs(u.z - q.z) < d * .8 || u.y - q.y < 1.7 || u.y - q.y > 6) continue;
