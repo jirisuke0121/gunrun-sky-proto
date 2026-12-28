@@ -17,7 +17,7 @@
     hookFar: () => '降りられた。屋上の方へ走る',
     hook: t => t.touch ? '「タップ」の印を押すと、屋上へ飛び移る' : 'Q を押すと、屋上へ飛び移る',
     edge: t => t.touch ? '縁で止まったら、ジャンプ' : '縁で止まったら、Space',   // 3 m より高い縁は、走るだけでは降りない（gap-auto.js）
-    can: () => '次は、赤い缶まで走る', canNow: t => t.touch ? '赤い缶をタップ。高く飛ばされる' : 'B で、赤い缶に乗る。高く飛ばされる',
+    can: () => '次は、赤い缶まで走る', canNow: t => t.touch ? '赤い缶をタップ。高く飛ばされる' : 'Q で、赤い缶に乗る。高く飛ばされる',
     line: () => '足元に輪が出たら、ジャンプ！', lineNow: t => t.touch ? '輪が出るたびに、ジャンプ！' : '輪が出るたびに、Space！', again: () => 'もう一度。輪が出たら、ジャンプ！', now: t => t.touch ? '今、ジャンプ！' : '今、Space！',
     all: () => '一周、つながった！' };
   let kit = null, step = 'off', clock = 0, since = 0, part = 'bridge', idle = 0, tries = {}, retries = 0, wait = 0, fade = 0, pending = null, held = null, turnTo = null, won = 0, told = false, skip = false, throwV = null, zips = 0, blasts = 0, hooks = 0, jumps = 0, slow = 0, still = null, dark = 0;
@@ -97,7 +97,7 @@
         const d = flat(p, CFG.rope[0], CFG.rope[2]), now = d < CFG.near && p.y > 7; now ? words('ropeNow') : lead('rope'); cls('fl-now', (now || stuck) && touch.touch); point(CFG.ropeTop); if (ground && clock - since > CFG.stuck) put([-6, 8, 9.5, Math.atan2(6, -2.5)]); return false; }
       if (step === 'hook') {
         if (home && ground && clock - since > .4) { to('can'); return false; }
-        const a = CFG.back, seen = (st.hooks || 0) > hooks || $('hookMark')?.classList.contains('on') || c.state === 'hook'; words(seen ? 'hook' : 'hookFar'); const want = Math.atan2(-(a[0] - p.x), -(a[2] - p.z)); if (clock - since < 1) { turn(want, dt * 5); for (const o of [c, root.skyFollowCamera?.view]) if (o && Number.isFinite(o.pitch)) o.pitch += (.08 - o.pitch) * Math.min(1, dt * 5); }
+        const a = CFG.back, seen = (st.hooks || 0) > hooks || $('hookMark')?.classList.contains('on') || c.state === 'hook'; words(seen ? 'hook' : 'hookFar'); const want = Math.atan2(-(a[0] - p.x), -(a[2] - p.z)); if (clock - since < 1) { turn(want, dt * 5); for (const o of [c, root.skyFollowCamera?.view]) if (o && Number.isFinite(o.pitch)) o.pitch += (.27 - o.pitch) * Math.min(1, dt * 5); }
         point(seen ? null : a);
         if (ground && p.y < 7 && clock - since > 16) put([-27, 0, 9.4, Math.atan2(-(a[0] + 27), -(a[2] - 9.4))]); return false; }
       if (step === 'can') {
