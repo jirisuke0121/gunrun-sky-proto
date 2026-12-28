@@ -12,9 +12,9 @@
 (root => {
   const N = root.skyFirstNight; if (!N?.on) return;
   const CFG = Object.freeze({
-    rope: [-12, 8, 12], ropeTop: [-12, 10.1, 12], back: [-12, 10.3, 12], reach: 30, off: -26, skill: [-9.6, 8, 10.6, .1], rail: [-12.3, 8, 1.8, 0], fight: [-10.5, 8, -4.4, 0], can: [11.5, 8, -6.5], drop: [23.4, 12, -2.5], land: [18.7, 12, -2.8],
-    near: 2.6, late: .4, slow: .4, ease: .35, lost: 7, stuck: 16, tries: 2, all: 4, fade: .28,   // 押す合図を出す距離・輪が出て押さない人の時間をゆっくりにするまで（秒）と倍率・進まないときにやり直すまで・仕掛けを見つけられない人を、すぐ前へ置くまで・同じ所のやり直しの数・全部で
-    from: { bridge: [18.4, 12, -2.7, -Math.PI / 2], mouth: [43.4, 14.4, -8, Math.PI / 2], deck: [-31, 11.9, -9.6, Math.PI / 2], ridge: [-43.4, 15, 3.7, -Math.PI / 2] } });
+    rope: [-12, 8, 12], ropeTop: [-12, 10.1, 12], back: [-12, 10.3, 12], reach: 30, off: -26, skill: [-9.6, 8, 10.6, .1], rail: [-12.3, 8, 1.8, 0], fight: [-10.5, 8, -4.4, 0], can: [11.5, 8, -6.5], drop: [23.4, 12, -2.5], land: [18.7, 12, -2.5],
+    near: 2.6, late: .4, slow: .4, linger: .22, ease: .35, lost: 7, stuck: 16, tries: 2, all: 4, fade: .28,   // 押す合図を出す距離・輪が出て押さない人の時間をゆっくりにするまで（秒）と倍率・進まないときにやり直すまで・仕掛けを見つけられない人を、すぐ前へ置くまで・同じ所のやり直しの数・全部で
+    from: { bridge: [18.4, 12, -2.45, -Math.PI / 2], mouth: [43.4, 14.4, -8, Math.PI / 2], deck: [-31, 11.9, -9.6, Math.PI / 2], ridge: [-43.4, 15, 3.7, -Math.PI / 2] } });
   // 矢印の行き先：溝（W＝西・E＝東・N＝北の小さい溝）と柵。どちらからでも越えられる
   const GAPS = [[-8, 8, 5.4, -8, -.4], [8, 8, 5.4, 8, -.4], [-.6, 8, -8.7, -5.6, -8.7]], RAIL = [-12.3, 9, -.6, -12.3, -4.6];
   const ORDER = ['skill', 'kick', 'rope', 'hook', 'chain', 'can', 'line'], PARTS = ['bridge', 'mouth', 'deck', 'ridge', 'crane'];
@@ -25,13 +25,13 @@
     can: () => '赤い缶へ', line: () => '足元に輪が出たら、ジャンプ！', lineNow: t => t.touch ? '輪が出るたびに、ジャンプ！' : '輪が出るたびに、Space！', again: () => 'もう一度。輪が出たら、ジャンプ！',
     all: () => '一周、つながった！' };
   // 止めた画面の言葉（色の付く所＝覚える技の名前）
-  const STOP = { gap: '<i>跳び移る</i> 今、ジャンプ！', vault: '<i>乗り越える</i> 今、ジャンプ！', rope: '<i>つかまる</i> 今、ジャンプ！', hook: t => `<i>フック</i> ${t.touch ? '印をタップ' : '印へ飛ぶ'}`, can: t => `<i>赤い缶</i> ${t.touch ? '印をタップ' : '高く飛ぶ'}`, line: '<i>輪が出た</i> 今、ジャンプ！' };
-  let kit = null, step = 'off', clock = 0, since = 0, part = 'bridge', idle = 0, tries = {}, retries = 0, wait = 0, fade = 0, pending = null, held = null, turnTo = null, won = 0, told = false, skip = false, zips = 0, blasts = 0, hooks = 0, jumps = 0, slow = 0, still = null, dark = 0, off = false, learned = {}, count = { gap: 0, leap: 0 }, leg = 0, cheer = null, cheerT = 0, keep = null, ringT = 0, near = false, own = false;   // own：帰りの蹴りを済ませた
+  const STOP = { gap: '<i>跳び移る</i> 今、ジャンプ！', vault: '<i>乗り越える</i> 今、ジャンプ！', rope: '<i>つかまる</i> 今、ジャンプ！', hook: t => `<i>フック</i> ${t.touch ? '印をタップ' : '印へ飛ぶ'}`, can: t => `<i>赤い缶</i> ${t.touch ? '印をタップ' : '高く飛ぶ'}`, line: '<i>輪が出た</i> 今、ジャンプ！', ridge: '<i>回って渡る</i> 今、ジャンプ！', crane: '<i>手を離す</i> 今、ジャンプ！' };
+  let kit = null, step = 'off', clock = 0, since = 0, part = 'bridge', idle = 0, tries = {}, retries = 0, wait = 0, fade = 0, pending = null, held = null, turnTo = null, won = 0, told = false, skip = false, zips = 0, blasts = 0, hooks = 0, jumps = 0, slow = 0, still = null, dark = 0, off = false, learned = {}, count = { gap: 0, leap: 0 }, leg = 0, cheer = null, cheerT = 0, keep = null, ringT = 0, hangT = 0, flyV = null, near = false, own = false;   // own：帰りの蹴りを済ませた
   const $ = id => document.getElementById(id), G = () => root.__game, I = () => root.__skyInternals, L = () => root.skyTownLine, M = () => root.skyLineMoves;
   const flat = (a, x, z) => Math.hypot(a.x - x, a.z - z), html = document.documentElement;
   const css = document.createElement('style');
   css.textContent = `
-.sky-first-night:not(.fl-hook) #hookMark,.sky-first-night:not(.fl-can) #blastMark,.sky-first-night :is(#blastHint,#shakeMoment,.catchbox){display:none!important}
+.sky-first-night:not(.fl-hook) #hookMark,.sky-first-night:not(.fl-can) #blastMark,.sky-first-night :is(#blastHint,#shakeMoment,.catchbox,#swingHint,#swingGripStatus){display:none!important}
 .fl-hook #firstNightSay{top:auto;bottom:9%}
 .fl-now #tJump{outline:4px solid #ffd98a!important;outline-offset:4px;animation:firstNightKey .7s infinite alternate}
 #firstLapMark{position:absolute;left:0;top:0;z-index:22;width:0;height:0;pointer-events:none}
@@ -78,7 +78,7 @@
   const here = (up = .1) => { const p = G().P.pos; return [p.x, p.y + up, p.z]; };
   // 時間を止めて、押してもらう。name：STOP の名前・line：飛ぶ線
   function stopFor(name, line, o = {}) { point(null); const t = kit.input(), w = STOP[name]; ringT = clock; kit.hold({ name, key: 'jump', text: typeof w === 'function' ? w(t) : w, draw: () => draw(line), ...o }); }
-  const again = () => clock - ringT > .7;   // 押した後、すぐにもう一度は止めない
+  const again = () => clock - ringT > (step === 'line' ? .3 : .7);   // 押した後、すぐにもう一度は止めない
   // 今押せば出る技（flow-vault.js に聞く。屋上の、同じ高さへ跳び移る溝と、柵・台だけ）
   function trick() {
     const V = root.skyFlowVault, c = G().P; if (!V || !c.onGround || c.state !== 'normal') return null; const v = V.look(); if (!v.why && c.pos.y > 7.5 && (v.kind === 'over' || step !== 'skill')) return { id: 'vault', q: v, line: arc(here(), [v.x, v.y + .1, v.z], 1.35) };
@@ -107,7 +107,19 @@
   function put(where) { pending = where; fade = CFG.fade; }
   const turn = (yaw, k) => { const c = G().P, view = root.skyFollowCamera?.view, by = v => Math.atan2(Math.sin(yaw - v), Math.cos(yaw - v)) * Math.min(1, k); c.yaw += by(c.yaw); if (view && Number.isFinite(view.yaw)) view.yaw += by(view.yaw); };
 
-  const api = root.skyFirstLap = { CFG, TEXT, ORDER, PARTS, get step() { return step; }, get part() { return part; }, get retries() { return retries; }, get done() { return won > 0; }, get cap() { return 28; }, get skipping() { return skip; }, get learned() { return { ...learned }; }, get leg() { return leg; }, trick,
+  // 通しの棒から棒へ飛ぶ間・塔の上と、終盤（大車輪 → 棟 → 滑り板 → 荷揚げの棒 → 中央屋上）。終盤は足場が幅 1〜2 m で、少し横へ倒すだけで落ちた。スティックがずれても、行く線の上に保つ（進む速さはそのまま・横だけ）
+  const RIDGE = Object.freeze({ x: -43.5, z: [3.2, 8.4], board: 3.7, crane: 3.5 });
+  function rail(dt, bar, ground) {
+    const c = G().P, p = c.pos, v = c.vel, m = M()?.active, pull = (to, at, k, most) => Math.max(-most, Math.min(most, (to - at) * k)); if (m || bar || root.skyBite?.locked) { flyV = null; return; }
+    if (part === 'mouth' && ground && p.x > 38.4 && p.y > 13.5) { turn(Math.PI / 2, dt * 5); v.x = -5; v.z = pull(-8.1, p.z, 6, 4); }   // 塔の上：滑り台の口へ
+    else if (part === 'ridge' && p.x < -38.5 && p.y > 13 && p.z > -5.5) {   // 大車輪を離した宙・棟の上
+      if (ground) { turn(-Math.PI / 2, dt * 5); flyV = null; v.set(M()?.next?.() === 'tumble' ? 0 : 3, v.y, pull(Math.min(RIDGE.z[1] - .6, Math.max(RIDGE.z[0] + .4, p.z)), p.z, 6, 3)); }
+      else { turn(Math.PI, dt * 5); flyV ||= [0, v.z]; v.x = pull(RIDGE.x, p.x, 6, 4); v.z = p.z > RIDGE.z[1] - 1.6 ? Math.min(flyV[1], pull(RIDGE.z[1] - .8, p.z, 6, 6)) : flyV[1]; }
+    } else if (part === 'ridge' && p.x >= -38.5 && p.x < -20.5 && p.y > 8.5 && Math.abs(p.z - RIDGE.board) < 2.5) { v.z = pull(p.x > -29 ? RIDGE.crane : RIDGE.board, p.z, 7, 3); if (ground) flyV = null; else { flyV ||= [v.x, 0]; v.x = flyV[0]; } turn(-Math.PI / 2, dt * 6); }   // 滑り板と、棒までの宙
+    else if (part === 'crane' && !ground && p.x < -8 || part === 'bridge' && told && !ground && p.x > 26 && p.y > 4) { flyV ||= [v.x, v.z]; v.x = flyV[0]; v.z = flyV[1]; }   // 棒を離してから、次の棒・屋上に着くまで（後ろへ倒している人は、届かずに落ちた）
+    else flyV = null; }
+
+  const api = root.skyFirstLap = { CFG, TEXT, ORDER, PARTS, get step() { return step; }, get part() { return part; }, get retries() { return retries; }, get done() { return won > 0; }, get cap() { return 28; }, get skipping() { return skip; }, get riding() { return step === 'line' && told; }, get learned() { return { ...learned }; }, get leg() { return leg; }, trick,
     start(k) { kit = k; ui(); land(); learned = {}; own = false; cheer = null; cheerT = 0; ringT = -9; near = true; keep = null; count = { gap: G().stats.gapTricks || 0, leap: G().stats.leaps || 0 }; if (root.skyStrike) { root.skyStrike.partial = true; root.skyStrike.charges = 0; root.skyStrike.tricks = 0; } clock = 0; tries = {}; retries = 0; won = 0; skip = false; pending = null; fade = 0; zips = G().stats.zips || 0; jumps = G().stats.jumps || 0; hooks = G().stats.hooks || 0; blasts = G().stats.blastLaunches || 0; root.skyBlastBarrels?.reset?.();
       const t = kit.input(); button.innerHTML = t.touch ? '本番へ ▶' : '<kbd>Enter</kbd>本番へ'; button.hidden = false; I().z.t = .6; to('skill'); near = true; if (G().P.pos.x > -1.5 || G().P.pos.y > 8.6) put(CFG.skill); },   // 東側にいる人は、溝の手前から（東からだと十字の溝と柱で道が切れて、覚える順が人によって変わる）。帰り（chain）に通るのと同じ溝・同じ向き
     // 蹴りの場面（first-night.js の kick）から戻った。teach の後はロープへ・帰りは続きから
@@ -172,7 +184,7 @@
         if (api.carry(dt)) { point(null); kit.say('', ''); return false; }
         const d = flat(p, CFG.can[0], CFG.can[2]), mark = d < 7 && Math.abs(p.y - 8) < .4 && !!root.skyBlastBarrels.assistTarget() && !s.raycast(p.x, p.y + .3, p.z, (CFG.can[0] - p.x) / d, 0, (CFG.can[2] - p.z) / d, Math.max(.1, d - 1.1));   // 石段の上や柱の陰からは、缶まで走り込めない
         cls('fl-can', mark); cls('fl-now', stuck && !mark && touch.touch); if (root.skyBlastBarrels.sequence) { point(null); return false; } const m = mark && $('blastMark')?.getBoundingClientRect(), k = m?.width > 0 ? (m.x + m.width / 2) / innerWidth : -1;   // 印が画面の端にある間は、まだ止めない
-        if (mark && (k > .14 && k < .86 || k >= 0 && d < 2.8) && again()) { const b = CFG.can, l = CFG.land; stopFor('can', [...arc(here(1), [b[0], b[1] + 1.2, b[2]], .8, 8), ...arc([b[0], b[1] + 1.2, b[2]], [l[0], l[1] + .1, l[2]], 3, 14)], { key: 'mark' }); return false; }
+        if (mark && c.state === 'normal' && (k > .14 && k < .86 || k >= 0 && d < 2.8) && again()) { const b = CFG.can, l = CFG.land; stopFor('can', [...arc(here(1), [b[0], b[1] + 1.2, b[2]], .8, 8), ...arc([b[0], b[1] + 1.2, b[2]], [l[0], l[1] + .1, l[2]], 3, 14)], { key: 'mark' }); return false; }
         const t = ground && !mark ? trick() : null; if (t) { draw(t.line); cls('fl-now', touch.touch); } lead('can'); point(mark || (st.blastLaunches || 0) > blasts ? null : [CFG.can[0], CFG.can[1] + 2.9, CFG.can[2]]); if (ground && !root.skyBlastBarrels.sequence && clock - since > CFG.stuck) put([11.5, 8, 2.4, 0]);
         return false; }
       // 通し：輪が出たらジャンプだけ
@@ -181,9 +193,13 @@
       near = part === 'bridge' && !busy && !told && p.x < 26;
       if (won) { won += dt; kit.slow(0); words('all'); point(null); return won > 1.4; }
       if (part === 'crane' && ground && p.y > 7) { won = .001; const S = root.skyStrike; if (S) { S.charges = 1; S.tricks = 0; S.sound?.('gain'); S.view?.gained?.(1); } if (!home) put([-9, 8, 5.3, -Math.PI / 2]); return false; }   // 荷揚げの棒を早く離して手前の屋根に降りた人も、屋上から本番へ
-      if (part === 'ridge' && c.state === 'slide') turn(-Math.PI / 2, dt * 6);   // 滑り板の先は細い。手がぶれても、次の棒へ向ける
-      const hold = part === 'bridge' && !!l?.ready && !busy && ground; if (hold && again()) { kit.slow(0); stopFor('line', null); return false; }   // 入口の輪では止めて待つ（押せば必ず始まる）。ここから先は、同じ押し方なので止めない
-      wait = l?.ready ? wait + dt : 0; kit.slow(wait > CFG.late && wait < 3 ? CFG.slow : 0); cls('fl-now', false); if (busy) { told = true; since = clock; }
+      rail(dt, bar, c.onGround);
+      // 棟の上と、荷揚げの棒でも、押すまで時間を止めて待つ（先に押しておいた人は、止まらずに続く）
+      const nx = m?.next?.(), idleRing = !!l?.ready && !m?.queued; hangT = part === 'crane' && bar && !bar.want ? hangT + dt : 0;
+      if (idleRing && again() && (part === 'ridge' && nx === 'tumble' && c.onGround || hangT > .45 && nx === 'crane')) { kit.slow(0); stopFor(nx === 'crane' ? 'crane' : 'ridge', null); return false; }
+      const hold = part === 'bridge' && !!l?.ready && !busy && ground; if (hold && again()) { kit.slow(0); stopFor('line', null); return false; }   // 入口の輪では止めて待つ（押せば必ず始まる）。ここから先は、すぐ押せる人は止まらずに続く
+      wait = l?.ready ? wait + dt : 0; if (wait > CFG.late + CFG.linger && idleRing && again()) { kit.slow(0); wait = 0; stopFor('line', null); return false; }   // ゆっくりにしても押さない人には、止めて待つ（押し遅れで落ちない）
+      kit.slow(wait > CFG.late ? CFG.slow : 0); cls('fl-now', false); if (busy) { told = true; since = clock; }
       point(part === 'bridge' && !busy && !l?.ready ? CFG.drop : null); words(told ? 'lineNow' : retries ? 'again' : 'line');
       idle = busy ? 0 : ground || p.y < 2 ? idle + dt : idle; const low = p.y < (part === 'bridge' ? 11 : part === 'mouth' ? 13 : part === 'deck' ? 11 : 13) && ground && !busy;
       if (idle > (low ? .9 : CFG.lost) || p.y < -8 || part === 'bridge' && p.x > 27.5 && ground && p.y > 11) {   // 外れた：いちばん近い始まりから
