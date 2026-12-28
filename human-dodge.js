@@ -19,6 +19,7 @@ const LINE_ON = FLING_ON && !!globalThis.SKY_TOWN_LINE?.on;   // つながる道
 const ASCENT_ON = FLING_ON && !!globalThis.SKY_ASCENT?.on;   // 塔へ登る道（temple-ascent.js、寺だけ。?ascent=0 で層を足さない）
 const CROSS_ON = ASCENT_ON && !!globalThis.SKY_CROSS?.on;   // 境内を横切る道（temple-cross.js、寺だけ。?cross=0 で層を足さない）
 const HALL_ON = ASCENT_ON && !!globalThis.SKY_HALL?.on;   // 堂の中を抜ける道（temple-hall.js、寺の試作 ?hall=1 のときだけ）
+const KICKS_ON = FLING_ON && !!globalThis.SKY_WALL_KICKS?.on;   // 今ある壁を 1 回蹴る道（wall-kicks.js、試作 ?kicks=1 のときだけ）
 const STRIKE_ON = !!globalThis.SKY_STRIKE?.on;        // 素手の一撃（strike.js、?strike=1）
 // 12/26 その 3 大跳びへの返り討ち（big-leap.js）：決めの姿勢を並べるのではなく、動き全体を細かいコマに焼く（前は 9 姿勢の間を
 // 頂点のまま混ぜていて、手足が縮んで硬く見えた）。キー → なめらかな曲線 → 24 コマ。体は犬の方を向き、膝を上げてから足を伸ばす。
@@ -149,6 +150,14 @@ export const DODGE_MOVES = Object.freeze({
     eastDrop: [[0, 'dodgeCrouch'], [.1, 'dodgeKickOff'], [.3, 'leapStride'], [.6, 'lineStrideL'], [.84, 'flingReach'], [1, 'flingReach']],
     lineAbsorb: [[0, 'leapPrecision'], [.16, 'leapStick'], [.36, 'dodgeCrouch'], [.72, 'dodgeRise'], [1, 'dodgeRise']],
     lineTumble: [[0, 'dodgeCrouch'], [.05, 'dodgeReach'], [.11, 'lineStar'], [.20, 'lineStar'], [.27, 'dodgeCrouch'], [.34, 'dodgeKickOff'], [.38, 'dodgeHandstand'], [.44, 'dodgeHandstand'], [.52, 'dodgeCrouch'], [.58, 'dodgeKickOff'], [.68, 'dodgeLayout'], [.84, 'dodgeLayout'], [.93, 'leapPrecision'], [1, 'slideLow']],
+  } : {}),
+  ...(KICKS_ON ? {   // 進みは wall-kicks.js の pose と合わせてある（層は足さない）
+    kickOff: [[0, 'flingReach'], [.2, 'dodgeLayout'], [.5, 'leapStride'], [.8, 'leapPrecision'], [1, 'leapStick']],
+    kickReach: [[0, 'dodgeCrouch'], [.12, 'dodgeKickOff'], [.36, 'leapStride'], [.72, 'leapStride'], [.9, 'leapStep'], [1, 'leapStride']],
+    kickFront: [[0, 'dodgeKickOff'], [.14, 'dodgeKickOff'], [.3, 'parkourRoll_tuck'], [.62, 'parkourRoll_tuck'], [.82, 'leapPrecision'], [1, 'leapStick']],
+    kickBack: [[0, 'dodgeCrouch'], [.1, 'dodgeKickOff'], [.26, 'dodgeLayout'], [.62, 'dodgeLayout'], [.82, 'leapPrecision'], [1, 'leapStick']],
+    kickLeap: [[0, 'dodgeCrouch'], [.08, 'dodgeKickOff'], [.2, 'leapStride'], [.42, 'flingSwan'], [.54, 'flingReach'], [.64, 'parkourRoll_tuck'], [.86, 'parkourRoll_tuck'], [.95, 'dodgeCrouch'], [1, 'dodgeRise']],
+    kickLand: [[0, 'leapPrecision'], [.2, 'leapStick'], [.45, 'dodgeCrouch'], [1, 'dodgeRise']],
   } : {}),
   ...(ASCENT_ON ? {   // 進みは temple-ascent.js の CLIP と合わせてある
     ascUnder: [[0, 'dodgeCrouch'], [.12, 'dodgeKickOff'], [.20, 'flingReach'], [.32, 'ascPike'], [.62, 'ascPike'], [.72, 'ascHang'], [.86, 'leapSpot'], [.95, 'leapPrecision'], [1, 'leapStick']],

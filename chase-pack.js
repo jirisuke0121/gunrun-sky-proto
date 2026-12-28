@@ -104,7 +104,7 @@
     const bar = root.skySwing?.active?.bar?.id; if (bar) lastBar = bar; else if (c.onGround && lastBar) lastBar = null;
     const e = c.pos.x + O.e, n = O.n - c.pos.z, h = c.pos.y;
     if (c.life < life) hurt = t; life = c.life; if (t - hurt < RULE.mercy) { lunge(g, t); return; }   // 噛まれた直後の 5 秒は、新しく出さない（1 回の失敗で続けて噛まれないように）
-    LIST.forEach((S, i) => { if (t - seen[i] < RULE.cool || S.leap && !root.skyTownLine?.flight || S.move && root.skyLineMoves?.active?.id !== S.move || t < (S.from ?? RULE.from) || S.chain && root.skyAscent?.active?.id !== S.chain) return; const [e0, e1, n0, n1, lo] = S.when; if (S.after === 'rope') { if (root.skyRopeStations?.current?.()?.id !== 103 && root.skyAscent?.queued !== 'catch') return; } else if (S.after && (bar || lastBar !== S.after) && !c.onGround) return; if (!(S.bar && lastBar === S.bar || S.after && lastBar === S.after || S.chain || S.after === 'rope') && Math.hypot(c.vel.x, c.vel.z) < 4) return;
+    LIST.forEach((S, i) => { if (t - seen[i] < RULE.cool || S.leap && !root.skyTownLine?.flight || S.move && (root.skyLineMoves?.active?.id !== S.move && root.skyWallKicks?.active?.k + '.' + root.skyWallKicks?.active?.id !== S.move) || t < (S.from ?? RULE.from) || S.chain && root.skyAscent?.active?.id !== S.chain) return; const [e0, e1, n0, n1, lo] = S.when; if (S.after === 'rope') { if (root.skyRopeStations?.current?.()?.id !== 103 && root.skyAscent?.queued !== 'catch') return; } else if (S.after && (bar || lastBar !== S.after) && !c.onGround) return; if (!(S.bar && lastBar === S.bar || S.after && lastBar === S.after || S.chain || S.after === 'rope') && Math.hypot(c.vel.x, c.vel.z) < 4) return;
       if (e < e0 || e > e1 || n < n0 || n > n1 || h < lo) return; seen[i] = t; bring(g, S); });
     lunge(g, t);
   }
@@ -115,7 +115,7 @@
     if (v > 1.5) { dirX = c.vel.x / v; dirZ = c.vel.z / v; } let n = 0;
     for (const e of g.zombies) { if (e.dead || e.remove || !e.pack) continue; const x = e.pos.x - c.pos.x, z = e.pos.z - c.pos.z, d = Math.hypot(x, z); if (d < CAM.near && Math.abs(e.pos.y - c.pos.y) < 7.5 && x * dirX + z * dirZ < 1.5) n++; }
     hold = n ? CAM.keep : Math.max(0, hold - s); const to = hold > 0 ? 1 : 0; k += (to - k) * (1 - Math.exp(-(to > k ? CAM.up : CAM.back) * s)); if (k < .003) { k = 0; return null; }
-    a += ((c.onGround ? 0 : 1) - a) * (1 - Math.exp(-2.6 * s)); b += ((town && (root.skyLineMoves?.active || root.skyTownLine?.flight || c.state === 'swing' || c.swingFlight) || root.skyAscent?.show ? 1 : 0) - b) * (1 - Math.exp(-5 * s)); const S = CAM.show, mx = (p, q, r) => { const v = p + (q - p) * a; return v + (r - v) * b; };   // 旧市街のつながる道：技の間は引きを浅くして、動きが見える大きさに
+    a += ((c.onGround ? 0 : 1) - a) * (1 - Math.exp(-2.6 * s)); b += ((root.skyWallKicks?.active || town && (root.skyLineMoves?.active || root.skyTownLine?.flight || c.state === 'swing' || c.swingFlight) || root.skyAscent?.show ? 1 : 0) - b) * (1 - Math.exp(-5 * s)); const S = CAM.show, mx = (p, q, r) => { const v = p + (q - p) * a; return v + (r - v) * b; };   // 旧市街のつながる道：技の間は引きを浅くして、動きが見える大きさに
     out.k = k; out.side = CAM.side * k; out.total = mx(CAM.total, CAM.air.total, S.total); out.height = mx(CAM.height, CAM.air.height, S.height) * k; out.tilt = mx(CAM.tilt, CAM.air.tilt, S.tilt) * k; return out;
   }
   // レンズのすぐ前に来た追手は、このコマだけ描かない（画面が体で埋まらないように）

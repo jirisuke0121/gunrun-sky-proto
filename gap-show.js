@@ -43,18 +43,18 @@
   const far = (k, x, y, z) => !k || Math.hypot(k[0] - x, k[1] - y, k[2] - z) > .12;
   function frame(dt) {
     if (!on) return; const auto = window.skyGapAuto, vault = window.skyFlowVault, playing = I.modeRef() === 'play' && !I.z.over;
-    const p = playing && auto?.on && (auto.plan || auto.next) || playing && vault?.farNext || null, ready = playing && (!!vault?.ready || !!window.skyTownLine?.ready || !!window.skyAscent?.ready);   // skyTownLine：滑り台への飛び込み・大飛び（?line=0 で前）
+    const p = playing && auto?.on && (auto.plan || auto.next) || playing && vault?.farNext || null, ready = playing && (!!vault?.ready || !!window.skyTownLine?.ready || !!window.skyAscent?.ready || !!window.skyWallKicks?.ready);   // skyTownLine：滑り台への飛び込み・大飛び（?line=0 で前）
     if (p && far(land.key, p.x, p.y, p.z)) { land.key = [p.x, p.y, p.z]; land.L = edge(p.x, p.y, p.z, p.d, -1); stats.landed++; }
     land.want = !!p;
     // 縁の点は flow-vault.js が見つけた物（readyAt）。0.5 m 手前から探すので、3.6 m 先の縁でも・曲げて跳ぶ時でも、本当に踏み切る縁に出る
     const e = ready && c.onGround ? vault?.readyAt : null; if (e && far(take.key, e.x, e.y, e.z)) { if (!take.want) stats.ready++; take.key = [e.x, e.y, e.z]; take.L = edge(e.x - e.d.x * .5, e.y, e.z - e.d.z * .5, e.d, 1, SHOW.takeHalf); }
-    take.want = ready && (c.onGround || !!window.skyTownLine?.ready || !!window.skyAscent?.ready);
+    take.want = ready && (c.onGround || !!window.skyTownLine?.ready || !!window.skyAscent?.ready || !!window.skyWallKicks?.ready);
     for (const k of [land, take]) { k.a = Math.max(0, Math.min(1, k.a + (k.want ? dt / SHOW.rise : -dt / SHOW.fade))); if (!k.a) { k.key = null; k.L = null; } }
     if (!land.a && !take.a) { if (mesh?.visible) mesh.visible = false; return; }
     if (!mesh) build(); count = 0;
     if (land.L) strip(land.L, LAND, land.a * SHOW.land, SHOW.thick, SHOW.wall);
     if (take.L) strip(take.L, TAKE, take.a * SHOW.take, SHOW.takeThick, SHOW.takeWall);
-    if (take.a) { const b = window.skyTownLine?.ready && window.skySwing?.active?.pivot; b ? ring(b[0], b[1] - .12, b[2], take.a) : ring(c.pos.x, c.pos.y + .05, c.pos.z, take.a); }   // 鉄棒の間は、回る足ではなく握った手のまわりに
+    if (take.a) { const b = (window.skyTownLine?.ready || window.skyWallKicks?.ready) && window.skySwing?.active?.pivot; b ? ring(b[0], b[1] - .12, b[2], take.a) : ring(c.pos.x, c.pos.y + .05, c.pos.z, take.a); }   // 鉄棒の間は、回る足ではなく握った手のまわりに
     mesh.visible = count > 0; pos.needsUpdate = col.needsUpdate = true; mesh.geometry.setDrawRange(0, count);
   }
   if (on) build();   // ホームの下準備（home-warm.js）でシェーダーを組み立てておく。初めて光る瞬間に作ると、走っている途中で引っかかる

@@ -293,7 +293,9 @@
     const playing = () => game.modeRef() === 'play' && !z.over;
     const remaining = () => c.invuln - game.ceRef();
     // 自動のかわし（auto-dodge.js）の無敵は噛まれた後のものではないので、点滅・輪・縁を出さない（12/06 動画で、技の途中で体が消えていた）。
-    const invulnerable = () => playing() && remaining() > 0 && remaining() < MAX_SHOWN && !window.skyAutoDodge?.guarding && !window.skyFlowVault?.guarding && !window.skyLineMoves?.guarding && !window.skyAscent?.guarding && !window.skyStrike?.guarding /* 12/25 素手の一撃を当てた直後（?strike=1） */ && !window.skyFallSave?.flying /* 12/22 命綱で飛んでいる間は点滅で人を消さない */ && !window.skyBigAttack?.flying /* 12/25 大物に殴り飛ばされている間も */;
+    // 決まった技（つながる道・お寺の道・壁を蹴る道）は毎歩 0.12 秒ずつ無敵を足すので、終わった直後に残りの 0.12 秒だけ点滅して、着地の 2 コマで体が消えていた（12/28 に連続コマで見つけた）。その分は出さない。
+    let lineEnd = -1; const lineTail = () => { if (window.skyLineMoves?.guarding || window.skyAscent?.guarding || window.skyWallKicks?.guarding) lineEnd = game.ceRef() + .16; return game.ceRef() < lineEnd && remaining() < .13; };
+    const invulnerable = () => playing() && remaining() > 0 && remaining() < MAX_SHOWN && !lineTail() && !window.skyAutoDodge?.guarding && !window.skyFlowVault?.guarding && !window.skyLineMoves?.guarding && !window.skyAscent?.guarding && !window.skyWallKicks?.guarding && !window.skyStrike?.guarding /* 12/25 素手の一撃を当てた直後（?strike=1） */ && !window.skyFallSave?.flying /* 12/22 命綱で飛んでいる間は点滅で人を消さない */ && !window.skyBigAttack?.flying /* 12/25 大物に殴り飛ばされている間も */;
     // Computed from the game clock on demand so the human view and the cue agree within a frame.
     const blinkPhaseVisible = () => reducedMotion || ((game.ceRef() * BLINK_HZ) % 1) < BLINK_VISIBLE;
 
