@@ -18,6 +18,7 @@ const FLING_ON = !!globalThis.SKY_FLING?.on;           // 滑って飛ぶ通し�
 const LINE_ON = FLING_ON && !!globalThis.SKY_TOWN_LINE?.on;   // つながる道（line-moves.js）
 const ASCENT_ON = FLING_ON && !!globalThis.SKY_ASCENT?.on;   // 塔へ登る道（temple-ascent.js、寺だけ。?ascent=0 で層を足さない）
 const CROSS_ON = ASCENT_ON && !!globalThis.SKY_CROSS?.on;   // 境内を横切る道（temple-cross.js、寺だけ。?cross=0 で層を足さない）
+const TAKI_ON = ASCENT_ON && !!globalThis.SKY_TAKI?.on;   // 滝をさかのぼる道（temple-taki.js、寺の試作 ?taki=1 のときだけ）
 const HALL_ON = ASCENT_ON && !!globalThis.SKY_HALL?.on;   // 堂の中を抜ける道（temple-hall.js、寺だけ、?hall=0 で前）
 const KICKS_ON = FLING_ON && !!globalThis.SKY_WALL_KICKS?.on;   // 今ある壁を 1 回蹴る道（wall-kicks.js、試作 ?kicks=1 のときだけ）
 const STRIKE_ON = !!globalThis.SKY_STRIKE?.on;        // 素手の一撃（strike.js、?strike=1）
@@ -74,6 +75,8 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   ...(CROSS_ON ? ['crsStand', 'crsTuck', 'crsShoot'] : []),
   // 12/28 堂の中を抜ける道（temple-hall.js）：片膝で滑り込む・壁を駆け上がる（左右の足）。
   ...(HALL_ON ? ['hallKnee', 'hallRunL', 'hallRunR'] : []),
+  // 12/28 滝をさかのぼる道（temple-taki.js、試作 ?taki=1）：柱につかまって回る・両手をついて脚を回す。
+  ...(TAKI_ON ? ['takSpin', 'takFlare'] : []),
   ...(LEAP_KICK ? LK_NAMES() : [])]);
 
 // 技ごとの姿勢の並び（[進み 0..1, 姿勢]）。既存の丸まり（parkourRoll_tuck）と着地の沈み（parkourLand_compress）も使い回す。
@@ -171,6 +174,12 @@ export const DODGE_MOVES = Object.freeze({
     crsGrind: [[0, 'ascHang'], [.13, 'ascPike'], [.26, 'ascKip'], [.40, 'ascPress'], [.46, 'ascPress'], [.56, 'dodgeCrouch'], [.62, 'crsStand'], [.84, 'crsStand'], [.88, 'dodgeKickOff'], [.93, 'leapSpot'], [.98, 'leapPrecision'], [1, 'leapStick']],
     crsKong: [[0, 'dodgeCrouch'], [.08, 'dodgeKickOff'], [.16, 'leapStride'], [.27, 'leapStep'], [.31, 'dodgeCrouch'], [.36, 'dodgeKickOff'], [.46, 'flingReach'], [.58, 'flingReach'], [.66, 'dodgeReach'], [.72, 'crsTuck'], [.78, 'crsTuck'], [.84, 'crsShoot'], [.92, 'crsShoot'], [.97, 'leapPrecision'], [1, 'leapStick']],
     crsKane: [[0, 'dodgeCrouch'], [.05, 'dodgeKickOff'], [.13, 'flingReach'], [.3, 'ascHang'], [.5, 'ascPike'], [.8, 'ascPike'], [.9, 'leapSpot'], [1, 'flingReach']],
+  } : {}),
+  ...(TAKI_ON ? {   // 進みは temple-taki.js の CLIP と合わせてある
+    takHashira: [[0, 'dodgeKickOff'], [.10, 'leapStride'], [.20, 'flingReach'], [.27, 'takSpin'], [.74, 'takSpin'], [.84, 'leapSpot'], [.95, 'leapPrecision'], [1, 'leapStick']],
+    takHaneki: [[0, 'dodgeKickOff'], [.10, 'flingReach'], [.18, 'ascHang'], [.42, 'ascPike'], [.66, 'ascPike'], [.78, 'leapSpot'], [.94, 'leapPrecision'], [1, 'leapStick']],
+    takTobi: [[0, 'dodgeKickOff'], [.10, 'leapStride'], [.27, 'leapStride'], [.33, 'dodgeKickOff'], [.42, 'leapStride'], [.60, 'leapStride'], [.67, 'dodgeKickOff'], [.76, 'leapKnees'], [.88, 'leapSpot'], [.96, 'leapPrecision'], [1, 'leapStick']],
+    takSenkai: [[0, 'dodgeKickOff'], [.18, 'leapStride'], [.32, 'takFlare'], [.78, 'takFlare'], [.90, 'leapStep'], [1, 'dodgeRise']],
   } : {}),
   ...(HALL_ON ? {   // 進みは temple-hall.js の CLIP と合わせてある
     hallTourou: [[0, 'dodgeCrouch'], [.08, 'dodgeKickOff'], [.2, 'flingReach'], [.28, 'ascHang'], [.45, 'ascPike'], [.72, 'ascPike'], [.82, 'leapSpot'], [.95, 'leapPrecision'], [1, 'leapStick']],
@@ -273,6 +282,11 @@ const SPEC = {
   crsTuck: { lean: .62, drop: 0, hand: L([-.40, .98, .92], [.40, .98, .92]), foot: L([-.13, .66, .02], [.14, .60, -.06]), elbow: L([-1, .2, -.2], [1, .2, -.2]) },
   // 脚を抜く：両脚をそろえて前へ放り、両手は腰の脇の後ろで突き放す。
   crsShoot: { lean: -.12, drop: 0, hand: L([-.56, .98, -.34], [.56, .98, -.34]), foot: L([-.12, .74, .96], [.13, .66, 1.02]), elbow: L([-.4, .1, -1], [.4, .1, -1]) },
+  // 12/28 滝をさかのぼる道（temple-taki.js）
+  // 柱につかまって回る：両手を頭の上で柱に重ね、脚は前後に大きく開く。
+  takSpin: { lean: 0, drop: 0, hand: L([-.10, 2.74, .10], [.12, 2.50, .16]), foot: L([-.14, .34, -.74], [.16, .70, .62]), elbow: L([-1, 0, -.3], [1, -.2, -.2]) },
+  // 両手をついて脚を回す：腕は胸の前へ突っ張り、そろえた脚を後ろへまっすぐ伸ばして開く。
+  takFlare: { lean: .30, drop: 0, hand: L([-.28, 1.16, .74], [.28, 1.16, .74]), foot: L([-.44, .16, -.16], [.40, .22, -.24]), elbow: L([-1, .1, -.3], [1, .1, -.3]) },
   // 12/28 堂の中を抜ける道（temple-hall.js）
   // 片膝で滑り込む：左膝を後ろに落とし、右足を前へ長く踏み出す。左手は体の後ろの床をなで、右腕は前へ。
   hallKnee: { lean: .34, drop: .66, hand: L([-.62, .30, -.34], [.50, 1.24, .62]), foot: L([-.20, .12, -.62], [.22, .12, .72]), elbow: L([-1, .3, -.4], [1, -.2, .2]) },
