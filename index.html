@@ -346,7 +346,7 @@ function q_(dt){
   ft.zipjumps=(ft.zipjumps||0)+1;Tt.jump();return}
  c.zipT=ge(c.zipT+dir*speed*dt/zip.len,0,1);
  let px=ax+(bx-ax)*c.zipT,py=ay+(by-ay)*c.zipT-1.95,pz=az+(bz-az)*c.zipT;
- if(dir>0&&c.zipT>.6&&!oe(px,py,pz,ke,sn)&&oe(c.pos.x,c.pos.y,c.pos.z,ke,sn)){c.vel.set(vx*speed,vy*speed,vz*speed);finish();return}
+ if(dir>0&&c.zipT>.6&&!oe(px,py,pz,ke,sn)&&oe(c.pos.x,c.pos.y,c.pos.z,ke,sn)&&!oe(bx,by-1.95,bz,ke,sn)){c.vel.set(vx*speed,vy*speed,vz*speed);finish();return}
  c.pos.set(px,py,pz);
  c.vel.set(vx*speed,vy*speed,vz*speed);
  if(dir>0?c.zipT>=1:c.zipT<=0)finish()
