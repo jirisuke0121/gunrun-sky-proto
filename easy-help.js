@@ -123,7 +123,7 @@
   // カメラから見えるか（画面の中で、間に壁や床が無い）。
   function seen3(f) {
     const cam = I().Se, v = new (I().Geom.Vector3)(f.x, f.y + .5, f.z).project(cam); if (v.z >= 1 || Math.abs(v.x) > .92 || Math.abs(v.y) > .92) return false;
-    const a = cam.position, d = Math.hypot(f.x - a.x, f.y + .5 - a.y, f.z - a.z), n = Math.ceil(d / .4);
+    const a = root.skyCamRoom?.start(cam, { x: f.x, y: f.y + .5, z: f.z }) || cam.position, d = Math.hypot(f.x - a.x, f.y + .5 - a.y, f.z - a.z), n = Math.ceil(d / .4);
     for (let i = 1; i < n; i++) { const t = i / n, x = a.x + (f.x - a.x) * t, y = a.y + (f.y + .5 - a.y) * t, z = a.z + (f.z - a.z) * t; for (const s of I().near(x, z, x, z)) if (!s.off && s.solid !== false && x > s.minX && x < s.maxX && y > s.minY && y < s.maxY && z > s.minZ && z < s.maxZ) return false; }
     return true;
   }

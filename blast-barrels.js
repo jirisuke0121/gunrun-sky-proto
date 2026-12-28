@@ -188,7 +188,7 @@
 
     function aimedAt(camera, raycast) {
       const direction = new Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-      return !!shotBlock(camera.position, direction, 90, raycast);
+      return !!shotBlock(window.skyCamRoom?.start(camera, direction, true) || camera.position, direction, 90, raycast);
     }
 
     function blastVisible(barrel, x, y, z) {
@@ -736,8 +736,8 @@
           0.5
         ).unproject(game.Se);
         const direction = point.sub(game.Se.position).normalize();
-        const hit = (game.raycast || worldRaycast)(game.Se.position.x, game.Se.position.y,
-          game.Se.position.z, direction.x, direction.y, direction.z, 200);
+        const from = window.skyCamRoom?.start(game.Se, direction, true) || game.Se.position;   // 壁の向こうに居るカメラ（camera-room.js）では、描いていない壁を飛ばす
+        const hit = (game.raycast || worldRaycast)(from.x, from.y, from.z, direction.x, direction.y, direction.z, 200);
         const barrel = barrels.find(item => item.active &&
           (item.block === hit?.b || item.cap === hit?.b));
         if (barrel) return detonate(barrel);

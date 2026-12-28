@@ -175,7 +175,7 @@
   // カメラ：技の間だけ横へ回り込む（操作する向き＝c.yaw は、直角に曲がる技だけが動かす）
   const ORBIT = { aerial: .34, whirl: 0, tumble: -.62, far: -.95, leap: -.5, drop: -.35, wall: 0, kick: 0 };
   // 棒を離した直後、カメラが今の棒の枠の中を通り抜けて画面が真っ黒になる（12/28 に連続コマで見つけた）。その間だけ、カメラのすぐ前 1.5 m までを描かない
-  let near0 = 0; const lens = () => { const cam = root.__game?.debug?.camera, F = I()?.c.swingFlight; if (!cam) return; const on = !!F && F.age < .7 && (chain === 'e1' || chain === 'e2') || S.active?.id === 'wall' && S.active.t < .6; if (on === !!near0) return; if (on) { near0 = cam.near; cam.near = 1.5; } else { cam.near = near0; near0 = 0; } cam.updateProjectionMatrix(); };
+  let near0 = 0; const lens = () => { const cam = root.__game?.debug?.camera, F = I()?.c.swingFlight; if (!cam) return; const on = !!F && F.age < .7 && (chain === 'e1' || chain === 'e2') || S.active?.id === 'wall' && S.active.t < .6; if (on === !!near0) return; if (on) { near0 = cam.userData.skyNear || cam.near; cam.near = 1.5; } else { cam.near = near0; near0 = 0; } cam.updateProjectionMatrix(); };
   let orbit = 0; S.orbit = dt => { if (EAST) lens(); const a = S.active, F = line()?.flight; let want = 0; if (a) want = ORBIT[a.id] * Math.sin(PI * clamp(a.t / a.p.T)) ** .7; else if (F) want = ORBIT.far * smooth(.12, .4, F.t / F.T) * (1 - smooth(.66, .97, F.t / F.T)); orbit += (want - orbit) * (1 - Math.exp(-dt * 9)); if (Math.abs(orbit) < .003 && !want) orbit = 0; return orbit; };
   // 登る道の技の間は、上半身で追手を狙わない（狙うと体がねじれて、飛ぶ形が崩れて見えた）
   Object.defineProperty(S, 'steady', { get: () => EAST && (!!S.active || !!I()?.c.swingFlight && (chain === 'e1' || chain === 'e2')) });

@@ -10,7 +10,7 @@ if (game && math && hud) {
   const bars = { l: root.children[0], r: root.children[1], b: root.children[2], t: root.children[3] }, shown = { l: 0, r: 0, b: 0, t: 0 };
   // A pursuer ahead is on screen unless a wall or floor hides it: then the top edge speaks for it. The line from the camera to its
   // chest is tested against the game's slabs and monoliths, at most 10 times a second.
-  const hidden = e => { const o = game.Se.position, boxes = window.__game?.solids; return !!boxes && math.segmentBlocked(o, { x: e.pos.x, y: e.pos.y + 1, z: e.pos.z }, boxes); };
+  const hidden = e => { const to = { x: e.pos.x, y: e.pos.y + 1, z: e.pos.z }, o = window.skyCamRoom?.start(game.Se, to) || game.Se.position, boxes = window.__game?.solids; return !!boxes && math.segmentBlocked(o, to, boxes); };
   let lastTime = performance.now(), target = { l: 0, r: 0, b: 0, t: 0 }, isFar = false, nextCalc = 0;
   function frame(now) {
     const dt = Math.min(.1, (now - lastTime) / 1000); lastTime = now;
