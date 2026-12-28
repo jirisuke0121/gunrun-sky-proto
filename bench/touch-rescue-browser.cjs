@@ -11,7 +11,8 @@ const port = process.env.TOUCH_RESCUE_PORT || '8879', base = `http://127.0.0.1:$
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const errors = [];
   try {
-    for (const url of ['index.html']) {
+    for (const url of ['index.html', 'index.html?nearTap=0']) {
+      const near = !url.includes('nearTap=0');
       const context = await browser.newContext({ locale: 'ja-JP', viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
       await context.addInitScript(() => { window.__hold = true; });
       await context.route('https://**/*', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"top":[],"total":0}' }));
@@ -41,9 +42,22 @@ const port = process.env.TOUCH_RESCUE_PORT || '8879', base = `http://127.0.0.1:$
         // 2. Normal delivery to the button itself: exactly one jump, nothing forwarded twice.
         tap(jump, centre[0], centre[1]);
         result.afterButton = counts();
-        // 3. The square corner outside the drawn circle is still the canvas (camera drag / hook tap).
+        // 3. 円のすぐ外（四角の角。縁から約 15 px）：カメラおまかせの人ではジャンプ。自分で見回す人（右側を指でなぞる）と ?nearTap=0 では、今までどおりキャンバス。
         tap(canvas, r.left + 2, r.top + 2);
         result.afterCorner = counts();
+        // 3b. 縁から 45 px 外はキャンバス
+        tap(canvas, centre[0] - r.width / 2 - 32, centre[1] - r.height / 2 - 32);
+        result.afterAway = counts();
+        // 3c. 自分で見回す人
+        skyFollowCamera.setMode('before', false); tap(canvas, r.left + 2, r.top + 2); result.afterLook = counts(); skyFollowCamera.setMode('after', false);
+        // 3d. ボタンのすき間にフックの印が出ていて、印そのものを叩いたら、印のもの（ジャンプにしない）
+        { const mark = document.getElementById('hookMark'), was = mark.getAttribute('style') || ''; mark.classList.add('on'); mark.classList.remove('cd'); mark.style.left = (r.left + 2) + 'px'; mark.style.top = (r.top + 2) + 'px'; const m = mark.getBoundingClientRect();
+          result.markAt = [Math.round((m.left + m.right) / 2 - r.left), Math.round((m.top + m.bottom) / 2 - r.top)]; tap(canvas, r.left + 2, r.top + 2); mark.classList.remove('on'); mark.setAttribute('style', was); }
+        result.afterMark = counts();
+        // 3e. 射撃ボタンとジャンプのすき間：近い方のボタンの物。どちらも押されないことは無い
+        { const fire = document.getElementById('tFire'), hid = fire.hidden; fire.hidden = false; const f = fire.getBoundingClientRect(), x = (f.left + f.right) / 2, y = f.bottom + 3; let got = 0; const on = () => { got++; }; fire.addEventListener('pointerdown', on);
+          result.fireShown = f.width > 0; tap(canvas, x, y); fire.removeEventListener('pointerdown', on); fire.hidden = hid; result.fireGot = got; }
+        result.afterFire = counts();
         // 4. A tap far from any button is an ordinary canvas tap (recorded as a hook attempt).
         tap(canvas, 520, 120);
         result.afterFar = counts();
@@ -62,11 +76,17 @@ const port = process.env.TOUCH_RESCUE_PORT || '8879', base = `http://127.0.0.1:$
       assert.ok(out.jumpBuffered && out.downShown && out.downCleared, url + ': the button shows the press and releases it ' + JSON.stringify(out));
       assert.equal(out.afterButton.jumps - out.afterCanvasCentre.jumps, 1, url + ': a normal press still jumps exactly once');
       assert.equal(out.afterButton.rescued, out.afterCanvasCentre.rescued, url + ': a normal press is not forwarded');
-      assert.equal(out.afterCorner.jumps, out.afterButton.jumps, url + ': the corner outside the circle does not jump');
-      assert.equal(out.afterFar.jumps, out.afterCorner.jumps, url + ': a far tap does not jump');
+      assert.equal(out.afterCorner.jumps - out.afterButton.jumps, near ? 1 : 0, url + ': 円のすぐ外は、カメラおまかせの人だけジャンプ');
+      assert.equal(out.afterCorner.hooks - out.afterButton.hooks, near ? 0 : 1, url + ': そのときフックの空振りにしない');
+      assert.equal(out.afterAway.jumps, out.afterCorner.jumps, url + ': 縁から 45 px 外はジャンプにならない');
+      assert.equal(out.afterLook.jumps, out.afterAway.jumps, url + ': 自分で見回す人の、円のすぐ外は今までどおり');
+      assert.equal(out.afterMark.jumps, out.afterLook.jumps, url + ': 印そのものを叩いたらジャンプにしない ' + JSON.stringify(out.markAt));
+      if (near) assert.ok(out.fireShown && out.fireGot === 1, url + ': 射撃ボタンのすぐ外は射撃 ' + JSON.stringify([out.fireShown, out.fireGot]));
+      assert.equal(out.afterFire.jumps, out.afterMark.jumps, url + ': 射撃の側のすき間ではジャンプしない');
+      assert.equal(out.afterFar.jumps, out.afterFire.jumps, url + ': a far tap does not jump');
       assert.ok(out.afterFar.hooks > out.afterButton.hooks, url + ': ordinary canvas taps still reach the hook logic');
       assert.equal(out.afterHiddenSlide.rescued, out.beforeHiddenSlide.rescued, url + ': a hidden button is not rescued');
-      console.log(`PASS ${url}: canvas-delivered jump press -> jump (+1), no hook tap; normal press +1; corner/far taps unchanged; hidden slide not rescued`);
+      console.log(`PASS ${url}: canvas-delivered jump press -> jump (+1), no hook tap; normal press +1; ${near ? '縁の外 34 px までジャンプ・射撃のすき間は射撃・印と見回しは今までどおり' : '?nearTap=0 は円の中だけ'}; hidden slide not rescued`);
       await context.close();
     }
     assert.deepEqual(errors, [], 'no page errors');

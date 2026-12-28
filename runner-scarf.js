@@ -56,12 +56,12 @@
   }
   const L0 = new Vector3(), R0 = new Vector3(), L1 = new Vector3(), R1 = new Vector3(), up = new Vector3(0, 1, 0);
   function draw(fx, fz) {
-    at = 0; const rx = fz, rz = -fx;
+    at = 0; const rx = fz, rz = -fx, eye = window.skyCamRoom ? sky.Se?.position : null;   // 壁ぎわでカメラがすぐ後ろに来たとき（camera-room.js）、目の前の布を細くして画面をふさがない
     for (const t of TAILS) for (let i = 0; i < t.n; i++) {
       const k = i / (t.n - 1); d.copy(t.p[Math.min(t.n - 1, i + 1)]).sub(t.p[Math.max(0, i - 1)]).normalize();
       side.set(rx, 0, rz); side.addScaledVector(d, -side.dot(d)); if (side.lengthSq() < .01) side.crossVectors(d, up); side.normalize();
       b.crossVectors(d, side); const twist = .55 * Math.sin(time * 5 - i * .55 + t.phase) * Math.min(1, speed / 5) + .35 * (t.x > 0 ? 1 : -1);
-      side.multiplyScalar(Math.cos(twist)).addScaledVector(b, Math.sin(twist)); const w = t.w * (1 - .35 * k) * (i ? 1 : .7);
+      side.multiplyScalar(Math.cos(twist)).addScaledVector(b, Math.sin(twist)); const w = t.w * (1 - .35 * k) * (i ? 1 : .7) * (eye ? Math.min(1, Math.max(0, (t.p[i].distanceTo(eye) - .7) / .8)) : 1);
       L1.copy(t.p[i]).addScaledVector(side, -w); R1.copy(t.p[i]).addScaledVector(side, w);
       if (i) { tri(L0, R0, L1); tri(R0, R1, L1); } L0.copy(L1); R0.copy(R1);
     }

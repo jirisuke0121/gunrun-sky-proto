@@ -13,6 +13,8 @@
     'sideRollLow',
     // 行き先・言語・開発用タブ
     'touchAlign', // 12/25 iPhone のタップ位置のずれの補正（touch-align.js。押した場所を見えている場所に合わせるだけ）
+    'nearTap', // 12/29 円を少し外れた指も、いちばん近いボタンの物にする（touch-rescue.js。押せる範囲だけ）
+    'camRoom', // 12/29 カメラの居場所：細い物は通す・空いている側へ・なめらかに寄る（camera-room.js。絵だけ）
     'lang', 'go', 'mapGo', 'dev', 'unlock', // unlock: difficulty-unlock.js（all＝全部開く・reset＝消す。選べる難易度だけ）
     // 音
     'bgm', 'snd', 'snd_debug', 'speedSfx', 'impactSfx', 'nearVoice', // nearVoice: 12/25 近づく声（near-voice-sfx.js。既定、=0 で前）
@@ -49,6 +51,7 @@
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
+    'edgeHold',   // 12/29 縁ぎりぎりに降りても動けるように（edge-assist.js、docs/TRAP_SPOTS_2026-12-29.md 2 章）
     'cornerSlide',   // 12/29 角をかすめたら横へ抜ける（corner-slide.js、docs/TRAP_SPOTS_2026-12-29.md 3 章）
     'trap',   // 12/29 追い詰められて詰みやすい所の直し（trap-spots.js、docs/TRAP_SPOTS_2026-12-29.md）
     'taki',   // 12/28 滝をさかのぼる道の試作（寺だけ。temple-taki.js、docs/TEMPLE_TAKI_2026-12-28.md）

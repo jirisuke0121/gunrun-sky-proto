@@ -1,0 +1,30 @@
+// 縁ぎりぎりに降りても動けるか（12/29、edge-assist.js の reach、docs/TRAP_SPOTS_2026-12-29.md 2 章）。体は載っているのに、縁の見張りの幅では床が無い 6 cm の帯に立たせ、
+// 内側・縁に沿う向き・外側へ本物の入力（W）で倒す。node bench/edge-hold-browser.cjs [index.html|temple.html] [&edgeHold=0]     2 つめを付けると前の動き（落ちるのが正しい）
+const { open } = require('../tools/temple/harness.cjs');
+const only = process.argv[2], query = process.argv[3] || ''; let ok = true; const check = (v, m) => { console.log((v ? 'ok  ' : 'NG  ') + m); ok &&= v; };
+(async () => { let port = +(process.env.PORT || 8953);
+  for (const page of only ? [only] : ['index.html', 'temple.html']) { const g = await open({ page, port: port++, difficulty: 'normal', query: '&manualFire=1&paraglider=0&campRush=0&returnRush=0&loopRush=0&pack=0&gapAuto=0&autoJump=0&help=0' + query });
+    try { const r = await g.page.evaluate(() => { const g = __game, I = __skyInternals, c = g.P, R = g.debug.renderer; R.render = () => {}; R.clear = () => {}; Object.assign(g.S, { sendLog: false, autoFire: false });
+        for (let i = 0; i < 720 && !(c.onGround && g.GAME.t > .5); i++) g.frameOnce(1 / 60);
+        const rng = s => { let v = s; return () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296); }, mix = rng(11);
+        const floorIn = (x, y, z, r) => [...I.near(x - r, z - r, x + r, z + r)].some(b => !b.off && b.solid !== false && b.maxY >= y - .45 && b.maxY <= y + .42 && x - r < b.maxX && x + r > b.minX && z - r < b.maxZ && z + r > b.minZ);
+        // 縁の 4 辺：箱の端から 0.29 m 外（体は 3 cm だけ載る）。内側 2 m は平らで空いている・外側は 1 m 以上低い
+        const order = I.jn.map((b, i) => [mix(), b]).sort((a, b) => a[0] - b[0]).map(v => v[1]), spots = [];
+        for (const b of order) { if (spots.length >= 40) break; if (b.off || b.solid === false || b.type === 'mono' && b.maxY > 60 || b.maxY < -3 || b.maxX - b.minX < 2.6 || b.maxZ - b.minZ < 2.6) continue;
+          const y = b.maxY, mx = (b.minX + b.maxX) / 2, mz = (b.minZ + b.maxZ) / 2, sides = [[1, 0, b.maxX, mz], [-1, 0, b.minX, mz], [0, 1, mx, b.maxZ], [0, -1, mx, b.minZ]], [ox, oz, ex, ez] = sides[Math.floor(mix() * 4)];
+          const x = ex + ox * .29, z = ez + oz * .29; if (floorIn(x, y, z, .262) || !I.oe(x, y + .02, z, .32, 1.75) || !I.oe(x + ox * .7, y - .9, z + oz * .7, .3, 1)) continue;
+          let flat = true; for (let k = .4; k <= 2.4 && flat; k += .2) { const px = x - ox * k, pz = z - oz * k; flat = I.oe(px, y + .02, pz, .32, 1.75) && !I.oe(px, y - .1, pz, .1, .09); } if (!flat) continue;
+          if ([.8, -.8].some(s => !I.oe(x + oz * s, y + .02, z - ox * s, .32, 1.75) || !floorIn(x + oz * s, y, z - ox * s, .315))) continue;
+          spots.push({ x, y, z, ox, oz }); }
+        const out = [], push = (s, dx, dz, sec) => { g.zombies.length = 0; g.GAME.spawnT = 1e9; g.GAME.t = 5; c.life = 3; c.state = 'normal'; const yaw = Math.atan2(-dx, -dz); g.placeAt({ x: s.x, y: s.y + .01, z: s.z, yaw }); c.vel.set(0, 0, 0); c.jumpBuf = 0;
+          for (let i = 0; i < 4; i++) g.advance(1 / 60); const from = c.pos.clone(), stood = c.onGround && Math.abs(c.pos.y - s.y) < .06; g.keys.KeyW = true; let low = c.pos.y, far = 0;
+          for (let i = 0; i < sec * 60; i++) { c.yaw = yaw; g.advance(1 / 60); low = Math.min(low, c.pos.y); far = Math.max(far, Math.hypot(c.pos.x - from.x, c.pos.z - from.z)); } g.keys.KeyW = false; return { stood, far: +far.toFixed(2), low: +(low - s.y).toFixed(2) }; };
+        for (const s of spots) { const T = [s.oz, -s.ox]; out.push({ at: [s.x, s.y, s.z].map(v => +v.toFixed(2)).join(','), box: 1,
+          into: push(s, -s.ox, -s.oz, .6), slant: push(s, -s.ox * .5 + T[0] * .87, -s.oz * .5 + T[1] * .87, .6), along: push(s, T[0], T[1], .4), off: push(s, s.ox, s.oz, .8) }); }
+        return out; });
+      const S = r.filter(o => o.into.stood), stuck = k => S.filter(o => o[k].far < .5).map(o => o.at), fell = S.filter(o => o.off.low < -.4 || o.along.low < -.4);
+      check(S.length >= 12 && S.length === r.length, page + '：縁の帯に立てた所 ' + S.length + '／' + r.length);
+      for (const [k, name] of [['into', '内側へ'], ['slant', '斜め内側へ'], ['along', '縁に沿って']]) check(stuck(k).length === 0, page + '：' + name + '倒して動けない所 ' + stuck(k).length + ' ' + stuck(k).slice(0, 4).join(' / '));
+      check(fell.length === 0, page + '：外へ・縁に沿って倒しても落ちない（落ちた ' + fell.length + '）' + fell.slice(0, 4).map(o => o.at).join(' / '));
+      const bad = g.errors.filter(e => !/404|Failed to load/.test(String(e))); check(!bad.length, page + '：エラーなし ' + bad.slice(0, 2).join(' / ')); } finally { await g.close(); } }
+  console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1); })().catch(e => { console.error(e); process.exit(1); });

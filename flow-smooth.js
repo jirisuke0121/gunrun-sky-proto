@@ -99,6 +99,7 @@
       if (root.skyTowerTunnel?.active?.()) want = Math.min(want, far + (1.35 - far) * (1 - Math.exp(-dt * 7)));   // 塔の筒：口を抜けると後ろが屋根で詰まるので、筒の中で先に寄っておく
       if (want < far) far = far - want > .5 ? want : Math.max(want, far + (want - far) * (1 - Math.exp(-dt * 30))); else { out = Math.min(4, out + dt * 9); far = Math.min(want, far + Math.min(want - far, out * dt)); } if (want <= far + 1e-4) out = 0; return far;
     },
+    sync(length) { far = length; out = 0; },   // ふだんの走りのカメラ（camera-room.js）が決めた長さから続ける
     get lift() { return lift; },
     on: near,   // 技の間と、その後の 0.6 秒
     get state() { return { key, holding, age, view: foot.off, eye: eye.off, far, lift, offP: offP.x.slice(), offQ: offQ.x.slice() }; } };

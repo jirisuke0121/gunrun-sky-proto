@@ -5,8 +5,24 @@
   let last = null;
   const eligible = () => c.vel.y <= 0 && (c.state === 'normal' || c.state === 'slide');
 
+  // 縁の死角（12/29、docs/TRAP_SPOTS_2026-12-29.md 2 章）：床を見る幅は体より 6 cm せまい（縁の手前で止めるため）。跳んで縁ぎりぎりに降りた・
+  // 追手に押されたなどで、体（半径 0.32 m）は縁に載っているのにその幅では床が無い所に立つと、内側へ倒しても 1 コマでは床に届かず、毎コマ速さが 0 に戻って
+  // どの向きへも動けなかった。実プレイ 160 本のうち 92 本で起きていて、1 秒より長く固まったのが 46 回。ここでは体の幅いっぱいで見る。?edgeHold=0 で前。
+  const HOLD = !/[?&]edgeHold=0(&|$)/.test(typeof location === 'object' && location ? String(location.search || '') : '');
+  function footing(r) {
+    const { x, y, z } = c.pos;
+    for (const floor of game.near(x - r, z - r, x + r, z + r)) if (!floor.off && floor.solid !== false && floor.maxY >= game.fallY && floor.maxY >= y - .45 && floor.maxY <= y + .42 &&
+      x - r < floor.maxX && x + r > floor.minX && z - r < floor.maxZ && z + r > floor.minZ) return true;
+    return false;
+  }
+  function reach() {
+    const tight = Math.max(0, c.r - .06);
+    if (!HOLD || footing(tight)) return tight;
+    return footing(c.r - .0005) ? c.r - .0005 : c.r + .004;   // 縁から外へは出さない（体が載っている幅より先は床と見ない）。最後のは、載っているのが 0.5 mm だけのとき
+  }
+
   function field(dx, dz) {
-    const radius = Math.max(0, c.r - .06);
+    const radius = reach();
     const floors = game.near(Math.min(c.pos.x, c.pos.x + dx) - radius - .2,
       Math.min(c.pos.z, c.pos.z + dz) - radius - .2,
       Math.max(c.pos.x, c.pos.x + dx) + radius + .2,

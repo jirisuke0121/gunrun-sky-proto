@@ -225,6 +225,8 @@ document.getElementById('bStart')?.addEventListener('click', event => {
 
 const pivot = new Vector3(), wanted = new Vector3(), delta = new Vector3(), probe = new Vector3(), forward = new Vector3(), right = new Vector3();
 const tiltF = new Vector3(), ORBIT_AXIS = new Vector3(0, 1, 0);
+let cutNear = 0;   // 寄る間だけ替えている、描き始める近さ（camera.near）の元の値
+let thinPass = .35, thinWas = false;   // 細い物を通してよい残りの秒数・前のコマで通したか（camera-room.js）
 const TILTS = [.35, .6, .85, 1.1, 1.3]; // かわしの間、後ろが詰まったときに下へ向ける角度の候補（rad）
 const aimAt = new Vector3(), SHOW_LOW = .45; let showAim = 0, showNear = 1;   // 12/26 その 2：人の体の真ん中を、画面の下から約 1/4 より下へ外さない・体が隠れるときに寄る割合
 let showLift = 0, showReach = -1; // かわしの間、詰まったカメラを下へ向けている角度（rad）と、カメラの引きの長さ（m）
@@ -1091,6 +1093,7 @@ function update(dt, preparingShot = false) {
     } else { delete document.body.dataset.skyHumanHandError; setData('skyHumanContactLift', ''); setData('skyHumanDodgeContact', ''); }
     if (third) window.skyFlowSmooth?.place(holder, sky.modeRef() === 'play' ? dt : 0, lowestPoint, leap && leap.floor != null && leap.air ? leap.floor : c.onGround ? c.pos.y + window.skyFlowSmooth.lift : null);
   }
+  if (cutNear) { camera.near = cutNear; cutNear = 0; camera.updateProjectionMatrix(); }
   if (!third) { occludedHuman?.update(false);updateWorldWeapon(false,dt);window.skyFirstPersonView?.update(dt, false); return; }
   // Match Unity's over-shoulder distance while keeping the player in frame.
   pivot.set(c.pos.x, c.camY === undefined ? c.pos.y + c.eye : c.camY, c.pos.z);
@@ -1130,19 +1133,24 @@ function update(dt, preparingShot = false) {
   //   （キー：二層め 6/18・三層め 3/18、タッチ：一層め 13/30）。手すり（type: 'rail'。細い棒）はカメラの空きに数えず、
   //   後ろが詰まったら下へ向けて上から見る（向き＝yaw は変えない。傾けるのは描画だけ）。ほかの取っ手・旗なしは前と同じ。
   const keepHold = !show && !window.skyFixedCamera?.active && (window.skyLedgeHang?.camHold?.()?.view === 'keep' || !!window.skyLedgeHang?.keepNear?.());
+  const room = !show && !keepHold && !fixedClear && !window.skyFixedCamera?.active && window.skyCamRoom || null;   // カメラの居場所（12/29、camera-room.js。?camRoom=0 で前）：細い物は通す・肩の側と見下ろしで空いている方へ・寄る／離れるをなめらかに
+  let blocker = null, sideK = 1, sideAdd = 0, thinSeen = false;
   const freeAt = keepHold ? (x, y, z, r, h) => {
     for (const b of sky.near(x - r, z - r, x + r, z + r)) if (b.type !== 'rail' && x - r < b.maxX && x + r > b.minX && y < b.maxY && y + h > b.minY && z - r < b.maxZ && z + r > b.minZ) return false;
     return true;
   } : (x, y, z, r, h) => {   // 12/27 鉄棒の柱（camThrough。寺の鳥居・幡竿）は数えない：棒の端で振って飛ぶと、横の柱に詰まって 0.2 秒だけ一人称になった
     if (sky.oe(x, y, z, r, h)) return true;
-    for (const b of sky.near(x - r, z - r, x + r, z + r)) if (!b.off && !b.camThrough && x - r < b.maxX && x + r > b.minX && y < b.maxY && y + h > b.minY && z - r < b.maxZ && z + r > b.minZ) return false;
+    for (const b of sky.near(x - r, z - r, x + r, z + r)) if (!b.off && !b.camThrough && x - r < b.maxX && x + r > b.minX && y < b.maxY && y + h > b.minY && z - r < b.maxZ && z + r > b.minZ) {
+      if (room && thinPass > 0 && room.thin(b)) { thinSeen = true; continue; }
+      blocker = b; return false;
+    }
     return true;
   };
   const clearance = () => {
     for (let step = 1; step <= 24; step++) {
       probe.copy(pivot).addScaledVector(delta, step / 24);
       if (!freeAt(probe.x, probe.y - .16, probe.z, .16, .32)) {
-        if (!seen?.on()) return Math.max(0, (step - 2) / 24);
+        if (!seen?.on() && !room) return Math.max(0, (step - 2) / 24);
         let a = step - 1, b = step; for (let k = 0; k < 5; k++) { const m = (a + b) / 2; probe.copy(pivot).addScaledVector(delta, m / 24); if (freeAt(probe.x, probe.y - .16, probe.z, .16, .32)) a = m; else b = m; }   // 24 段のままだと、壁ぎわを滑る間カメラが 15 cm ずつ前後した（技の間だけ細かく探す）
         return Math.max(0, (a - 1) / 24);
       }
@@ -1159,10 +1167,10 @@ function update(dt, preparingShot = false) {
   // 下へ tilt だけ傾けた向きで、注目点から後ろ上へ置いたときのカメラの位置と空き（0..1）を出す。
   const tiltedView = (cam, tilt, chase, show) => {
     tiltF.copy(forward).applyAxisAngle(right, -tilt);
-    wanted.copy(pivot).addScaledVector(tiltF, -(chase.distance + (show?.distance || (glow?.distance || 0) + (fling?.distance || 0)))).addScaledVector(right, chase.shoulder + (show ? show.side || 0 : glow?.side || 0));
+    wanted.copy(pivot).addScaledVector(tiltF, -(chase.distance + (show?.distance || (glow?.distance || 0) + (fling?.distance || 0)))).addScaledVector(right, chase.shoulder * sideK + sideAdd + (show ? show.side || 0 : glow?.side || 0));
     if (rush) wanted.add(rush);
     wanted.y += chase.height;
-    if (seen?.lean && pack && !show) { wanted.addScaledVector(tiltF, -Math.max(-2.6, pack.total - chase.distance - (fling?.distance || 0)) * pack.k).addScaledVector(right, pack.side); wanted.y += pack.height; }
+    if ((seen?.lean || room) && pack && !show) { wanted.addScaledVector(tiltF, -Math.max(-2.6, pack.total - chase.distance - (fling?.distance || 0)) * pack.k).addScaledVector(right, pack.side); wanted.y += pack.height; }
     delta.copy(wanted).sub(pivot); safe = clearance(); return delta.length();
   };
   // かわしの間に後ろの壁で詰まったら、カメラを下へ向けて（向き＝yaw はそのまま）壁の上から見下ろす（12/06 夜：
@@ -1233,8 +1241,27 @@ function update(dt, preparingShot = false) {
     safe=window.skyFixedCamera.resolveCamera(pivot,wanted,dt);
     delta.copy(wanted).sub(pivot);camera.rotation.set(window.skyFixedCamera.pitch,window.skyFixedCamera.view.yaw,0);
   }
+  if (room) {
+    const playDt = sky.modeRef() === 'play' ? dt : 0, lean = seen?.lean || 0, live = room.live, busy = !!seen?.on() || lean > .01 || !!glow?.on || leaping || !!fling?.on || !!pack && pack.k > .05 || !['normal', 'slide', 'wallrun'].includes(c.state);
+    thinPass = Math.min(.35, Math.max(0, thinPass + (thinWas ? -playDt : playDt * 1.5)));   // 細い物が 0.35 秒より長く重なり続けたら（立ち止まった所など）、壁と同じに数えて逃げる
+    const got = live.plan(playDt, (side, lift, wide = 0) => { sideK = side; sideAdd = wide; return tiltedView(camera, Math.max(lift, lean), chase, null) * safe; }, { canLift: !!window.skyFollowCamera?.active, free: !busy });
+    const tilt = Math.max(got.lift, lean); sideK = got.side; sideAdd = got.wide; blocker = null; thinSeen = false;
+    const len = tiltedView(camera, tilt, chase, null); thinWas = thinSeen; if (tilt > .001) camera.rotateX(-tilt);
+    if (len > 1e-4) {
+      const want = len * safe, block = room.block = blocker;
+      if (busy && seen) { safe = seen.reach(want, playDt) / len; live.sync(len * safe); }
+      else {
+        safe = live.reach(want, playDt) / len;
+        if (live.cut > .06) { cutNear = camera.near; camera.near = Math.max(camera.near, Math.min(live.cut + .14, len * safe - .45)); }   // 壁を抜けて寄る間は、手前の壁を描かない（次のコマの始めに戻す）
+        seen?.sync(len * safe);
+      }
+    }
+  } else {
+    if (window.skyCamRoom) window.skyCamRoom.live.reset();
   if (seen?.lean && !show && !fixedClear && !keepHold) { tiltedView(camera, seen.lean, chase, null); camera.rotateX(-seen.lean); }
   if (seen && !show && !fixedClear && !keepHold && delta.length() > 1e-4) safe = seen.reach(delta.length() * safe, sky.modeRef() === 'play' ? dt : 0) / delta.length();   // 技の間：空きが広がるときはゆっくり離れる（詰まる・空くをくり返す壁ぎわで、カメラが前後しない）
+  }
+  if (cutNear) camera.updateProjectionMatrix();
   camera.position.copy(pivot).addScaledVector(delta, safe);
   // 12/26 その 2：かわしの間は、人の体の真ん中が画面の下へ外れないように、見下ろす角度を足す（後ろの壁・屋根で寄ると、頭の上を通り越して前だけを見ていた）。描画だけ。
   {
@@ -1258,8 +1285,8 @@ function update(dt, preparingShot = false) {
   // 真上から見下ろしているときは頭の上 0.6 m まで（体は頭頂と肩しか近くに来ない）。
   const closeMin = show ? (showLift > .6 ? Math.min(.6, show.closeMin) : show.closeMin) : 0;
   // 寺の塔の登りの取っ手（view: 'keep'）は 0.9 m まで三人称のまま（体は手と頭が近いだけ。上から見下ろしている）
-  closeFollowView = !!follow && distance < (show ? (closeFollowView ? closeMin + .2 : closeMin) : keepHold ? (closeFollowView ? 1.1 : .9) : closeFollowView ? 1.95 : 1.65);
-  const close = window.skyAscent?.active || window.skyWallKicks?.active ? distance < .8 /* 塔へ登る道の技（temple-ascent.js）：軒の下でカメラが詰まっても、体は消さない */ : follow ? closeFollowView : show ? distance < closeMin : keepHold ? distance < .9 : safe <= .28;
+  closeFollowView = (!!follow || !!room) && distance < (show ? (closeFollowView ? closeMin + .2 : closeMin) : keepHold ? (closeFollowView ? 1.1 : .9) : room ? (closeFollowView ? room.ROOM.show : room.ROOM.hide) : closeFollowView ? 1.95 : 1.65);
+  const close = window.skyAscent?.active || window.skyWallKicks?.active ? distance < .8 /* 塔へ登る道の技（temple-ascent.js）：軒の下でカメラが詰まっても、体は消さない */ : follow || room ? closeFollowView : show ? distance < closeMin : keepHold ? distance < .9 : safe <= .28;
   // Invulnerability blink hides the body and its held weapon together.
   // The held weapon is holstered while the arms are busy pushing a zombie off.
   const blinkOff = !!window.skyBite?.blinkOff, holster = !!window.skyBite?.holster || !!window.skyAscent?.hands;
