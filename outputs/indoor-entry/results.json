@@ -190,26 +190,9 @@
         "hint": false
       }
     },
-    "intro": {
+    "again": {
       "mode": "play",
-      "id": "intro",
-      "hint": false,
-      "toast": false
-    },
-    "errors": []
-  },
-  {
-    "map": "canyon.html",
-    "touch": false,
-    "start": {
-      "mode": "play",
-      "card": false,
-      "hint": false,
-      "toast": false
-    },
-    "intro": {
-      "mode": "play",
-      "id": "intro",
+      "id": "easy",
       "hint": false,
       "toast": false
     },
@@ -406,26 +389,9 @@
         "hint": false
       }
     },
-    "intro": {
+    "again": {
       "mode": "play",
-      "id": "intro",
-      "hint": false,
-      "toast": false
-    },
-    "errors": []
-  },
-  {
-    "map": "canyon.html",
-    "touch": true,
-    "start": {
-      "mode": "play",
-      "card": false,
-      "hint": false,
-      "toast": false
-    },
-    "intro": {
-      "mode": "play",
-      "id": "intro",
+      "id": "easy",
       "hint": false,
       "toast": false
     },

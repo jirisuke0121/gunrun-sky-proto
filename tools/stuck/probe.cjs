@@ -4,6 +4,7 @@
 // tools/run-snags.cjs との違い：8 方向でなく任意の角度・横や斜めに倒した走りも・止まった秒と「横へ何 m ずれれば通れたか」を残す。
 const fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const here=path.resolve(__dirname,'../..'),root=path.resolve(process.env.ROOT||here),out=process.argv[2]||'probe.json',query=require.main===module?process.argv[3]||'':'';
+const AREA=process.env.AREA?process.env.AREA.split(',').map(Number):null;   // AREA=x0,x1,z0,z1,y0,y1：経路の点をこの範囲だけに
 const PORT=+process.env.SNAG_PORT||8873,NODES=+(process.env.NODES||1500),KEYS=process.env.KEYS||'W',PAGE=process.env.PAGE||'index.html';
 const {revealHomeControl}=require(path.join(here,'bench/home-controls.cjs'));
 const open=async(chromium,extra='')=>{
@@ -44,7 +45,7 @@ module.exports={open};
 if(require.main===module)(async()=>{const {chromium}=require('playwright');const {browser,server,page}=await open(chromium);
 try{let seed=12281;const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff;
  const starts=[];if(PAGE==='index.html')for(const [px,py,pz,x,z] of JSON.parse(fs.readFileSync(path.join(here,'bench/data/sudden-stops.json'))).stops){const a=Math.atan2(z-pz,x-px);for(const j of[0,-12,12,-25,25]){const b=a+j*Math.PI/180;starts.push(['play',px,py,pz,Math.cos(b),Math.sin(b)]);}}
- const nodes=(await page.evaluate(()=>window.__nodes)).filter(n=>Math.abs(n[0])<75&&Math.abs(n[2])<45&&n[1]>-6);
+ const nodes=(await page.evaluate(()=>window.__nodes)).filter(n=>Math.abs(n[0])<75&&Math.abs(n[2])<45&&n[1]>-6&&(!AREA||n[0]>=AREA[0]&&n[0]<=AREA[1]&&n[2]>=AREA[2]&&n[2]<=AREA[3]&&n[1]>=AREA[4]&&n[1]<=AREA[5]));
  for(let i=0;i<NODES;i++){const n=nodes[Math.floor(rnd()*nodes.length)],b=rnd()*Math.PI*2;starts.push(['node',n[0],n[1],n[2],Math.cos(b),Math.sin(b)]);}
  if(process.env.DENSE){starts.length=0;const [part,parts]=(process.env.PART||'0/1').split('/').map(Number);nodes.forEach((n,i)=>{if(i%parts===part)for(let k=0;k<8;k++){const b=(k+.37)*Math.PI/4;starts.push(['node',n[0],n[1],n[2],Math.cos(b),Math.sin(b)]);}});}
  const res=[],t0=Date.now();for(let k=0;k<starts.length;k+=50){const chunk=starts.slice(k,k+50);const r=await page.evaluate(({chunk,KEYS,SEC})=>chunk.map(q=>window.__probe(q[1],q[2],q[3],q[4],q[5],SEC,KEYS)),{chunk,KEYS,SEC:+(process.env.SEC||1.5)});r.forEach((v,j)=>res.push({from:chunk[j][0],...v}));if(k%500===0)console.log(k,((Date.now()-t0)/1000|0)+'s');}

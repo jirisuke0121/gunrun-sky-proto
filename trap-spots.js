@@ -6,6 +6,8 @@
 // ?trap=0 で全部前・?trap=名前,名前 でその名前の直しだけ入れる（測り比べ用）。遊びの決まりが変わるので rule-flags.js の RULE。
 (function (root) {
   const param = new URLSearchParams(location.search).get('trap'), OFF = param === '0', ONLY = param && !OFF ? param.split(',') : null;
+  const CORNER = !!root.SKY_MOVED_STAIR;   // 建物の角の直し（map-prune.js の CHANGE_CORNER、docs/CORNER_PASS_2026-12-29.md。?cornerMap=0 で前）が入っているか。同じ箱を先に変えているので、変えた後の形で探す
+  const TRIAL = ['street', 'combo'].some(k => new URLSearchParams(location.search).get(k) === '1');   // 試作の地図（既定ではない）：同じ所に下屋を置く
   const WOOD = 0x8ea4bd, STAIR = 0xe39a4a;   // 木の板（薄い板は deck-frame.js が桁と方杖を付ける）・階段（真ん中の階段と同じ色）
   // 階段：floor から n 段（段 0.35 m）。axis は上がる向きの軸、s0 は 1 段めの手前の端、dir は向き、[w0, w1] は幅。thick を渡すと厚さ thick の板（下が空く）、渡さなければ bottom まで詰まった段。
   const stairs = ({ axis, s0, dir, w0, w1, n, floor, bottom = floor - .3, thick = 0, kind = 'stair', depth = .5 }) => Array.from({ length: n }, (_, k) => {
@@ -13,15 +15,15 @@
     return { kind, box: axis === 'x' ? [s1, lo, w0, s2, top, w1] : [w0, lo, s1, w1, top, s2] };
   });
   // 1 か所 1 項目：
-  //   remove … 外す箱 [種類, minX, minY, minZ, maxX, maxY, maxZ]（家の皮があれば一緒に外れる）
-  //   add    … 足す箱 { box: [x0,y0,z0,x1,y1,z1], kind: 'wood' | 'stair' }・stairs({…})
+  //   remove … 外す箱 [種類, minX, minY, minZ, maxX, maxY, maxZ]（家の皮があれば一緒に外れる）・skins … 皮だけ外す [minX, minZ, maxX, maxZ]
+  //   add    … 足す箱 { box: [x0,y0,z0,x1,y1,z1], kind: 'wood' | 'stair' | 'wall' }・stairs({…})（wall＝家の壁。like は、同じ項目の edit の何番めの壁と同じ塗りにするか）
   //   edit   … 今ある箱の大きさを変える { from: [種類, 6 つの数], to: [6 つの数] }
   //   leaps  … 追手も跳べるようにする隙間 [踏み切り x,y,z, 着く x,y,z]（経路の点。zombie-gaps.js と同じ作り）
   //   free   … leaps を足したので、走るだけで跳んでよくなった隙間 [踏み切り x,y,z, 着く x,y,z]（gap-auto.js の FAR から外す。どちらも 2.2 m 以内）
   const FIXES = [
     // --- A 東の塔のまわり ---
     // 塔の西の足元の L 字の壁（高さ 3.8 m）：登っても先がなく、通りを横に塞ぐ。160 本で 9 人が 9 回ぶつかって止まり、5 人が 3 秒以内に噛まれ、2 人がそのまま終わった。内側は袋小路。
-    { id: 'lwall', remove: [['slab', 36, 0, -8.7, 40, 3.8, -8.3], ['slab', 36.3, 0, -8.3, 36.7, 3.8, -5]] },
+    { id: 'lwall', remove: CORNER ? [['slab', 36, 0, -8.7, 38.7, 3.8, -8.3], ['slab', 36.3, 0, -7, 36.7, 3.8, -5]] : [['slab', 36, 0, -8.7, 40, 3.8, -8.3], ['slab', 36.3, 0, -8.3, 36.7, 3.8, -5]], skins: [[36, -8.7, 40, -8.3], [36.3, -8.3, 36.7, -5]] },
     // 塔の足元と家のあいだの東の路地（x 40..46・z −6..−4）：東の端が奈落の行き止まり。160 本で 3 人が 4 回入り、噛まれた 7 場面のうち 4 場面はどの向きへ走っても噛まれた（1 人は 24 秒の全部をここで過ごして終わった）。
     // 家の東の 2.5 m を、木の板の屋根の下を通り抜ける道にする（屋根の高さ 3 m と西側の家は同じ。南の通りと、下の木の道 B3 へ走ったまま出られる。追手も同じ道を通る）。
     { id: 'alley', edit: [{ from: ['slab', 40.5, 0, -4, 46, 3, 3], to: [40.5, 0, -4, 43.5, 2.7, 3] }], add: [{ box: [40.5, 2.7, -4, 46, 3, 3], kind: 'wood' }] },
@@ -54,9 +56,10 @@
     { id: 'nwgap', leaps: [[-5, 0, -24, -11, 0, -24], [-11, 0, -24, -5, 0, -24]], free: [[-6, 0, -24, -10.3, 0, -24]] },
     // --- D 中央屋上 ---
     // 屋上の西と北の手すり（高さ 1 m）：外側の端が屋上の縁とぴったり同じ線にあり、縁に沿って走ると必ず端にぶつかって止まる（160 本で、西は 4 人が合わせて 3.0 秒、北は 2 人が 5.1 秒）。
-    //   手すりは開始位置を追手から守っている（map-prune.js の KEEP_RAILS）ので外さない。縁の側の 0.8 m だけ短くして、縁に沿って走り抜けられるようにする（追手が開始位置へ着く時間は、前と同じ）。
-    { id: 'd-rail-w', edit: [{ from: ['beam', -14, 8, -2.75, -11, 9, -2.25], to: [-13.2, 8, -2.75, -11, 9, -2.25] }] },
-    { id: 'd-rail-n', edit: [{ from: ['beam', 3.25, 8, -14, 3.75, 9, -12], to: [3.25, 8, -13.2, 3.75, 9, -12] }] },
+    //   手すりは開始位置を追手から守っている（map-prune.js の KEEP_RAILS）ので外さない。縁の側の 0.6 m だけ短くして、縁に沿って走り抜けられるようにする（追手が開始位置へ着く時間は、前と同じ）。
+    //   0.8 m にすると、開始位置からまっすぐ走って来る線（x −13・z −13）では、手すりの端に掛かって乗り越えの技が出なくなる（bench/flow-vault-browser.cjs の parapet）。
+    { id: 'd-rail-w', edit: [{ from: ['beam', -14, 8, -2.75, -11, 9, -2.25], to: [-13.4, 8, -2.75, -11, 9, -2.25] }] },
+    { id: 'd-rail-n', edit: [{ from: ['beam', 3.25, 8, -14, 3.75, 9, -12], to: [3.25, 8, -13.4, 3.75, 9, -12] }] },
     // --- E 中央の西の通り ---
     // 家の裏の行き止まり（x −17〜−13・z 6.4〜10.2、中央の建物の西の戸口の外）：西と南が奈落で、向かいの階段まで 5.0 m あって跳べない。160 本で 11 人が 13 回入り、西へ跳んだ 4 回のうち 2 回は町の外へ落ち、3 人が噛まれた。
     //   階段の足元の脇に木の踊り場（1.4 × 0.9 m）を付けて、すき間を 3.6 m にする（奈落はそのまま）。走ったまま跳んで階段へ逃げられる。追手も跳ぶ。
@@ -66,7 +69,8 @@
     { id: 'e-shed', remove: [['slab', -25, 4.2, -12, -22, 6.4, -9.5]] },
     // 西の屋根（4.2 m）と南の家の屋根（6.4 m）のあいだの通り（幅 5.5 m）：渡れるのは幅 0.6 m の板の坂 1 本だけで、横へずれると縁で止まる。160 本で 24 回渡って 4 回通りへ落ち、縁で 2.5 秒止まって噛まれた人が 1 人。
     //   坂の東の脇に、坂と同じ高さの木の段（幅 1.2 m）を並べ、西の屋根の南の縁に木の庇（1.1 m）を付ける。南へは段を駆け上がり、北へは屋根から庇へ走ったまま跳び降りられる（今ある道を広げるだけで、新しい道は増やさない）。
-    { id: 'e-steps', add: [{ box: [-25.5, 3.9, -6.5, -22, 4.2, -5.4], kind: 'wood' }, ...Array.from({ length: 11 }, (_, k) => ({ box: [-26.7, +(3.8 + .2 * k).toFixed(2), -6.5 + .5 * k, -25.5, +(4.3 + .2 * k).toFixed(2), -6 + .5 * k], kind: 'wood' }))] },
+    //   試作の通りの上の道（?street=1）・下屋（?combo=1）は、同じ通りに下屋を置くので、そのときは入れない。
+    { id: 'e-steps', skip: TRIAL, add: [{ box: [-25.5, 3.9, -6.5, -22, 4.2, -5.4], kind: 'wood' }, ...Array.from({ length: 11 }, (_, k) => ({ box: [-26.7, +(3.8 + .2 * k).toFixed(2), -6.5 + .5 * k, -25.5, +(4.3 + .2 * k).toFixed(2), -6 + .5 * k], kind: 'wood' }))] },
     // --- F 西の広場 ---
     // 梁の道の東の端を受ける箱（地面から 4.4 m）：すぐ南の木箱との間が 0.6 m で、体（0.64 m）が通らない。西へ走った 2 本が 3 回止まり、うち 2 回は 3 秒以内に噛まれた。東の足元の内側の角は、3 回噛まれて 2 回そのまま終わった所。
     // 上の面（梁の道の東の端）は残し、梁の道の西の受けと同じ厚さ 0.4 m の板にして、下を走り抜けられるようにする（木箱は残す：外すと、跳び越えて追手を離せる物が減り、逃げられる向きが減った）。
@@ -79,14 +83,21 @@
     // 今の板の道の南の手すり（高さ 0.9 m・厚さ 0.15 m）：路地から走って出ると、手すりの上へよじ登って止まる（1 本は手すりの上で噛まれた）。
     { id: 'g-rail', remove: [['beam', -54.5, 0, 19.85, -45.8, .9, 20]] },
     // 北西の路地（西の台と塔の間。幅 3 m・奥が町の縁）：奥から西の台（3 m）へ上がる石段。5 本が入り、2 本が噛まれた。
-    { id: 'g-stairs', add: [...stairs({ axis: 'z', s0: -5.5, dir: -1, w0: -64, w1: -61, n: 8, floor: 0 }), { box: [-64, -.3, -12, -61, 3, -9.5], kind: 'stair' }] },
+    //   建物の角の直しは、西の階段（x −64〜−62.8）を路地の入口まで奥へ寄せる。そのときは石段を残りの幅 1.8 m にして、西の階段の上からは同じ高さ（3 m）の台を続ける（階段の裏に壁を残さない）。
+    { id: 'g-stairs', add: [...stairs({ axis: 'z', s0: -5.5, dir: -1, w0: CORNER ? -62.8 : -64, w1: -61, n: 8, floor: 0 }), { box: [-64, -.3, -12, -61, 3, -9.5], kind: 'stair' },
+        ...(CORNER ? [{ box: [-64, -.3, -9.5, -62.8, 3, -5.9], kind: 'stair' }] : [])] },
     // 低い家（x −60〜−52）の西の壁：出入り口が北と南に 1 つずつ（幅 1.6 m）で、中で 19 秒に 7 回噛まれた人と、この壁の外側に張り付いて 2 回噛まれた人がいた。
     // 3.6 m 分を、走ったまま乗り越えられる高さ 0.9 m の板壁にする（全部開けると、追手もそのまま入って来て、逃げられる向きは減った）。角は南の壁を延ばして残す。
-    { id: 'g-sill-w', edit: [{ from: ['slab', -60, 0, -1, -59.6, 3, 6], to: [-60, 0, -1, -59.6, 3, 2] }, { from: ['slab', -59.6, 0, 5.6, -58.6, 3, 6], to: [-60, 0, 5.6, -58.6, 3, 6] }], add: [{ box: [-60, 0, 2, -59.6, .9, 5.6], kind: 'wood' }] },
+    //   建物の角の直しは、北と南の壁の入口を真ん中から四隅へ移す。そのときは、延ばす南の壁が無いので、角は西の壁を 0.8 m 残す。
+    { id: 'g-sill-w', edit: [{ from: ['slab', -60, 0, -1, -59.6, 3, 6], to: [-60, 0, -1, -59.6, 3, 2] }, ...(CORNER ? [] : [{ from: ['slab', -59.6, 0, 5.6, -58.6, 3, 6], to: [-60, 0, 5.6, -58.6, 3, 6] }])],
+      add: CORNER ? [{ box: [-60, 0, 2, -59.6, .9, 5.2], kind: 'wood' }, { box: [-60, 0, 5.2, -59.6, 3, 6], kind: 'wall', like: 0 }] : [{ box: [-60, 0, 2, -59.6, .9, 5.6], kind: 'wood' }] },
     // 同じ家の東の壁：ロープなどで跳んで来た 6 本が、西向きに 7 回当たって止まった所。同じ高さの板壁にして、家の中を東西に抜けられるようにする。角は北の壁を延ばして残す。
-    { id: 'g-sill-e', edit: [{ from: ['slab', -52.4, 0, -1, -52, 3, 6], to: [-52.4, 0, 1.5, -52, 3, 6] }, { from: ['slab', -55.2, 0, -1, -52.4, 3, -.6], to: [-55.2, 0, -1, -52, 3, -.6] }], add: [{ box: [-52.4, 0, -.6, -52, .9, 1.5], kind: 'wood' }] },
+    //   建物の角の直しは、外の木箱を壁の北の端（z −1〜0）へ寄せる。そのときは木箱の裏の壁を 1 m 残し、板壁はその南の 2.1 m にする。
+    { id: 'g-sill-e', edit: CORNER ? [{ from: ['slab', -52.4, 0, -1, -52, 3, 6], to: [-52.4, 0, 2.1, -52, 3, 6] }] : [{ from: ['slab', -52.4, 0, -1, -52, 3, 6], to: [-52.4, 0, 1.5, -52, 3, 6] }, { from: ['slab', -55.2, 0, -1, -52.4, 3, -.6], to: [-55.2, 0, -1, -52, 3, -.6] }],
+      add: CORNER ? [{ box: [-52.4, 0, 0, -52, .9, 2.1], kind: 'wood' }, { box: [-52.4, 0, -1, -52, 3, 0], kind: 'wall', like: 0 }] : [{ box: [-52.4, 0, -.6, -52, .9, 1.5], kind: 'wood' }] },
     // 南の屋根の間の縦穴（2 × 3 m・深さ 4.4 m 以上）：落ちると、跳んでも仕掛けでも出られない（1 本が緊急退避で出た）。底を 2.7 m に上げて、よじ登れる深さにする。
-    { id: 'g-well', add: [{ box: [-60, 2.3, 13, -58, 2.7, 16], kind: 'wood' }] },
+    //   建物の角の直しは、同じ穴を 4.95 m まで埋めて屋根をつなぐ。そのときは入れない。
+    { id: 'g-well', skip: CORNER, add: [{ box: [-60, 2.3, 13, -58, 2.7, 16], kind: 'wood' }] },
     // --- H 東の橋・東の通路・南東 ---
     // 東の戸口（中央の建物の 1 階）：橋の南の縁と戸口の南の柱が同じ線（z 1.5）にあり、縁を西へ走ると柱に 0.3〜0.6 m 掛かって止まる（160 本で、西へ戸口に来た 6 回のうち 4 回）。
     //   戸口を南へ 0.3 m だけ広げる＝入る人は角の横抜け（0.56 m まで。corner-slip.js）で中へ入り、出る人は今までどおり橋の上に出る（0.6 m 広げると、出た先が橋の外になる）。
@@ -107,16 +118,16 @@
     // 東の甲板の壁ぎわの低い段（x 16.85・高さ 0.85 m）：すぐ後ろが高い壁で、落ちる先は無い。屋上から壁沿いに降りた人が上に乗り、四方が縁で止まっていた（6 人・計 7 秒）。外す。
     { id: 'eastrail', remove: [['beam', 16.85, 0, -5.6, 17, .85, -1.5]] },
   ];
-  const on = FIXES.filter(f => !OFF && (!ONLY || ONLY.includes(f.id))), all = k => on.flatMap(f => f[k] || []);
+  const on = FIXES.filter(f => !OFF && !f.skip && (!ONLY || ONLY.includes(f.id))), all = k => on.flatMap(f => f[k] || []);
   const info = root.SKY_TRAP_FIX = { on: on.map(f => f.id), ids: FIXES.map(f => f.id), off: OFF, removed: 0, added: 0, leaps: 0, missing: [], free: all('free') };
   // 家の皮（enhancements.js の壁・屋根の絵とカメラの当たり）：外した箱・大きさを変えた箱は描かない（すり抜ける箱を残さない）
-  root.SKY_PRUNED_HOUSES = (root.SKY_PRUNED_HOUSES || []).concat([...all('remove'), ...all('edit').map(e => e.from)].map(r => [r[1], r[3], r[4], r[6]]));
+  root.SKY_PRUNED_HOUSES = (root.SKY_PRUNED_HOUSES || []).concat([...all('remove'), ...all('edit').map(e => e.from)].map(r => [r[1], r[3], r[4], r[6]]), all('skins'));
   const near = (a, b) => Math.abs(a - b) < .03;
   const find = (jn, r) => jn.findIndex(b => b.type === r[0] && near(b.minX, r[1]) && near(b.minY, r[2]) && near(b.minZ, r[3]) && near(b.maxX, r[4]) && near(b.maxY, r[5]) && near(b.maxZ, r[6]));
   root.buildTrapSpots = ({ ne, jn }) => {
     for (const r of all('remove')) { const i = find(jn, r); if (i < 0) { info.missing.push(r); continue; } jn.splice(i, 1); info.removed++; }
-    for (const e of all('edit')) { const i = find(jn, e.from); if (i < 0) { info.missing.push(e.from); continue; } const b = jn[i]; [b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ] = e.to; info.edited = (info.edited || 0) + 1; }
-    for (const f of on) for (const a of f.add || []) { const b = ne(...a.box, 'slab'); b.tint = a.kind === 'stair' ? STAIR : WOOD; b.trapFix = f.id; if (a.lookPart) b.lookPart = a.lookPart; info.added++; }
+    for (const e of all('edit')) { const i = find(jn, e.from); if (i < 0) { info.missing.push(e.from); continue; } const b = jn[i]; [b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ] = e.to; e.at = b; info.edited = (info.edited || 0) + 1; }
+    for (const f of on) for (const a of f.add || []) { const b = ne(...a.box, 'slab'); if (a.kind === 'wall') b.lookPart = f.edit[a.like].at; else b.tint = a.kind === 'stair' ? STAIR : WOOD; b.trapFix = f.id; info.added++; }
     if (info.missing.length) console.warn('trap spots: not found', JSON.stringify(info.missing));
     return info;
   };

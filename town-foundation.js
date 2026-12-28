@@ -128,8 +128,10 @@
     // 1) the floor seen from above: the height of the first surface under each cell centre (null = open sky)
     const floor = new Array(NX * NZ).fill(null);
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-      const x = X0 + (i + .5) * CELL, z = Z0 + (j + .5) * CELL, hit = game.raycast(x, 40, z, 0, -1, 0, 50);
-      if (hit && 40 - hit.t > -8) floor[id(i, j)] = 40 - hit.t;
+      const x = X0 + (i + .5) * CELL, z = Z0 + (j + .5) * CELL; let y = 40, hit = game.raycast(x, y, z, 0, -1, 0, 50);
+      // 12/29：縁の外へ張り出した薄い板（trap-spots.js の南の板の道）は床に数えない。数えると、岩の壁が板の下まで 2 m 出て、舗装の横の面とちょうど重なってちらつく。
+      while (hit?.b?.trapFix && hit.b.maxY - hit.b.minY < .5) { y = hit.b.minY - .001; hit = game.raycast(x, y, z, 0, -1, 0, y + 10); }
+      if (hit && y - hit.t > -8) floor[id(i, j)] = y - hit.t;
     }
     const solid = floor.map(v => v !== null);
     // 2) opening (erode then dilate): drops thin decks and beams over the void; then erode once more = the inset
