@@ -83,13 +83,21 @@
   const yake = (name, dir, edge, land) => [name, () => { st.ph = 0; st.grab = false; }, () => { const a = window.skySwing.active, e = E(), n = N(); if (a) { st.grab = true; keys({}); if (a.angle >= .72 && a.omega > 1.1) tap(); return false; } keys({ KeyW: true });
     if (st.grab) return c.onGround; const back = dir > 0 ? 17.6 : 36; if (st.ph === 0) { turn(Math.atan2(e - back, 17 - n), .25); if (Math.hypot(e - back, n - 17) < .9) st.ph = 1; return false; }
     turn(Math.atan2(e - (e + 9 * dir), 17 - n), .25); if (c.onGround && (e - edge) * dir > 0 && st.ph === 1) { tap(); st.ph = 2; } return false; }, 8];
-  // 12/28 塔へ登る道（temple-ascent.js、?ascent=1）：輪が出たらジャンプ、で三層まで
+  // 12/28 塔へ登る道（temple-ascent.js、既定）：輪が出たらジャンプ、で三層まで
   const nobori = ['塔へ登る道で三層へ', () => { st.w = null; st.wt = 0; st.walk = 0; }, () => { const A = window.skyAscent, e = E(), n = N(), h = c.pos.y, to = (x, y) => Math.atan2(e - x, y - n), nx = A.ready ? A.next() : null; keys({ KeyW: true });
     if (!A.active && !window.skyRopeStations.current()) { if (h > 10 && e > 59) return c.onGround && n > 35; if (h > 7.4 && e > 59) turn(to(60.5, 36), .2); else if (e > 44 && h > 3.8) turn(to(62, 31.4), .2); else if (n > 13 && h > 4) turn(to(39.6, 18.4), .2); else turn(0, .2); }
     if (nx !== st.w) { st.w = nx; st.wt = 0; } else if (nx && ++st.wt === 9) tap();
     // 輪が出ない間（登り切って 70 秒以内）は、綱を降りた所から、ふつうの道（経路の網）で三層へ上がる
     if (!A.active && !window.skyRopeStations.current() && A.barred?.() && c.onGround || st.walk) { if (!st.walk) { st.walk = 1; st.mv = null; st.path = route(...at(66, 36.6, 10.6)); st.re = 0; } if (++st.re % 150 === 0) st.path = route(...at(66, 36.6, 10.6)); drive(st.path || []); if (h > 10 && c.onGround && n > 35) { st.walk = 0; return true; } } return false; }, 40];
+  // 12/28 境内を横切る道（temple-cross.js、試作 ?cross=1）：三層から池の門まで。輪が出ない間（渡って 90 秒以内）は、経路の網で池の門へ
+  const yoko = ['境内を横切って池の門へ', () => { st.w = null; st.wt = 0; st.walk = 0; }, () => { const A = window.skyAscent, e = E(), n = N(), h = c.pos.y, to = (x, y) => Math.atan2(e - x, y - n), nx = A.ready ? A.next() : null, rope = window.skyRopeStations.current(); keys({ KeyW: true });
+    if (!A.active && !rope && c.state === 'normal' && !st.walk) { if (h > 10 && e > 58) turn(to(60.4, n > 37 || e > 62 ? 36.2 : 33), .2); else if (h > 6.5) turn(to(24, 32), .2); else if (e > 16.4) turn(n > 28 ? to(17.4, 27.6) : to(13.4, 26.5), .2); else if (e > 8) turn(to(6, 26.5), .2); }
+    if (nx !== st.w) { st.w = nx; st.wt = 0; } else if (nx && ++st.wt === 9) tap();
+    if (!A.active && !rope && A.barred?.('rail') && c.onGround && e > -3 || st.walk) { if (!st.walk) { st.walk = 1; st.mv = null; st.path = route(...at(-9, 26.5, 3.5)); st.re = 0; } if (++st.re % 150 === 0) st.path = route(...at(-9, 26.5, 3.5)); drive(st.path || []); }
+    if (e < -6 && h > 3 && c.onGround) { st.walk = 0; return true; } return false; }, 60];
   const LOOPS = {
+    W: [run('山門の楼へ', 36, 6, 9.6), nobori, run('手すりの前へ', 60.6, 36.4, 10.6), yoko, run('経蔵の小堂へ', -14.8, 18, 4.1), minami],   // 登る道 → 横切る道 → 南の道
+    X: [run('三層へ', 60.6, 36.4, 10.6, 60), yoko],   // 横切る道だけを何度も
     U: [run('山門の楼へ', 36, 6, 9.6), nobori, run('滑り板の口へ', 70.4, 36, 10.6), slide4, taki, nishi, minami],   // 境内を 1 周（登る道 → 滑って飛ぶ通し）
     V: [run('中門の南へ', 38.6, 14.6, 4.6), nobori],   // 登る道だけを、降りて何度も
     Y: [yake('梁で中門へ', 1, 21.2), yake('梁で西の島へ', -1, 32.4)],

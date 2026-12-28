@@ -19,7 +19,7 @@ const port = 8799, base = process.env.RUNNING_QA_URL || `http://127.0.0.1:${port
       await ctx.addInitScript(() => window.__hold = true);
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
       const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
-      await p.goto(base + map + '?parry=0', { waitUntil: 'domcontentloaded', timeout: 120000 });
+      await p.goto(base + map + '?parry=0&ascent=0', { waitUntil: 'domcontentloaded', timeout: 120000 });
       await p.waitForFunction(() => window.skyZombieVault && document.body.dataset.skyHumanLoaded === 'true', null, { timeout: 120000 });
       await p.locator('#bStart').click();
       await p.waitForFunction(() => __game.mode === 'play' && __skyInternals.Jt.filter(z => !z.dead).length >= 3, null, { timeout: 240000 });

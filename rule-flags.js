@@ -47,7 +47,9 @@
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
-    'ascent',   // 12/28 塔へ登る道の試作（寺だけ。temple-ascent.js、docs/TEMPLE_ASCENT_2026-12-28.md）
+    'cross',   // 12/28 境内を横切る道の試作（寺だけ。temple-cross.js、docs/TEMPLE_CROSS_2026-12-28.md）
+    'ascent',   // 12/28 塔へ登る道（寺だけ、既定。temple-ascent.js、docs/TEMPLE_ASCENT_2026-12-28.md）
+    'firstNight', // 12/28 試作：最初の 1 回だけの始まり方（first-night.js、docs/FIRST_NIGHT_2026-12-28.md）
     'flingFoe', 'pack', // 12/27 滑って飛ぶ通しに追手を絡ませる（fling-foe.js・temple-world.js の待ち伏せ、寺だけ）
     'climbDemo', // 12/25 昇る場面の確認用：降りて 5 秒で夜明けの直前まで時計を進める（climb-scene.js）
     'strike',  // 12/25・12/26 回し蹴り（既定。?strike=0 で出ない。strike.js、docs/STRIKE_2026-12-25.md）
@@ -57,6 +59,7 @@
     'awnings', 'boxCut', 'c1Bridge', 'deadEnds', 'facade', 'gantryBase', 'hangWalls', 'ladderCut', 'links', 'prune', 'ropes', 'street',
     'oldtown_swing', 'swing_route', 'swingCourse',
     'east',   // 12/28 登る道の試作（中央屋上 → 東の鉄棒 3 本 → フックで塔。line-moves.js、docs/EAST_LINE_2026-12-28.md）
+    'frames', // 12/28 骨組み屋根の試作（中央屋上 → 東の町の奈落の上に、瓦の落ちた塔の屋根 2 つ。frame-roofs.js、docs/FRAME_ROOFS_2026-12-28.md）
     'line',   // 12/27 つながる道（東の塔 → 西の塔 → 中央屋上。town-line.js、docs/TOWN_LINE_2026-12-27.md）
     'bumpStun',   // 12/28 壁に挟んだ追手のよろけを延ばさない（bite-shove.js の skyBumpStun、docs/BUMP_STUN_2026-12-28.md）
     'combo',  // 12/18 連続技の試作（北の通りの下屋。combo-links.js、docs/COMBO_PLAN_2026-12-17.md 8 章）

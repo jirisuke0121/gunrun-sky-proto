@@ -1,7 +1,7 @@
 // 塔へ登る道を、プレイ中の画面のまま撮る。node tools/temple-ascent/film.cjs <出力dir>　EVERY=何コマごと(60分の1秒)・FROM/TO=秒・SIDE=1 で横から・FOES=0 で追手なし・ON=1 で三層の先（滑り板 → 鳥居 → 滑滝 → 講堂の屋根）まで
 const { open } = require('../temple/harness.cjs'), fs = require('node:fs'), path = require('node:path'); const E = process.env, out = process.argv[2] || '/tmp/asc';
 (async () => {
-  const o = await open({ port: +E.PORT || 8961, difficulty: E.DIFF || 'normal', touch: E.TOUCH !== '0', viewport: { width: +E.W || 844, height: +E.H || 390 }, query: '&ascent=1&channel=dev&paraglider=0&manualFire=1&probe=0' + (E.FOES === '0' ? '&pack=0&flingFoe=0' : '') + (E.Q || '') });
+  const o = await open({ port: +E.PORT || 8961, difficulty: E.DIFF || 'normal', touch: E.TOUCH !== '0', viewport: { width: +E.W || 844, height: +E.H || 390 }, query: '&channel=dev&paraglider=0&manualFire=1&probe=0' + (E.FOES === '0' ? '&pack=0&flingFoe=0' : '') + (E.Q || '') });
   await o.page.addScriptTag({ path: path.join(__dirname, 'ring.js') }); await o.page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
   await o.page.evaluate(([side, foes, seed, on]) => { const g = __game, c = g.P, r = g.debug.renderer; let q = seed; Math.random = () => ((q = (Math.imul(q, 1664525) + 1013904223) >>> 0) / 4294967296);
