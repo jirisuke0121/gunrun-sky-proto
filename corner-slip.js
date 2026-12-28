@@ -1,0 +1,101 @@
+// 走っていて物の角にかすったとき、止まらずに脇を抜ける（2026-12-28、docs/SNAG_PASS_2026-12-28.md）。
+//   本人「人間が突っかかる箇所が多い」「オブジェクトとオブジェクトの間で詰まることが多い」。
+//   * 前は 0.16 m までしか横へ逃がさず（index.html の D_）、それより深くかすると速さが 0 になっていた。
+//   * ① 角：前が塞がれたとき、横へ SLIP まで・体が通って床が続く側があれば、走る速さのまま横へずれて抜ける。
+//        前も横も塞がれて完全に止まる所（2 つの物の間の内側の角）だけは、逆の側へも CORNER まで探す。
+//     ② 壁：斜めに当たった壁では、壁に沿う分の速さを走りの速さまで戻す（走りより速くはしない）。
+//     ③ 低い物の自動の乗り越えは、カメラの正面ではなく走っている向きで探す（横・後ろへ逃げても同じ）。
+//     ④ 1 m までの低い段：縁の守り（edge-assist.js）は 0.45 m より低い床を奈落と同じに見て止めるので、押している向きへ
+//        倒し切ったまま 0.12 秒進めなければ降りる（そっと倒した歩きは縁で止まる）。足元の低い床に体が入るときだけ。1 m より深い所は今までどおり止まる。
+//   * 床の上の走りだけ。宙・滑り・壁走り・技・追手は前のまま。押していない・逆へ押している側へは動かさない。?cornerSlip=0 で前。
+(() => {
+  const game = window.__skyInternals;
+  if (!game) return;
+  const on = !/[?&]cornerSlip=0(&|$)/.test(String(location.search || ''));
+  const { c } = game, SLIP = .56, CORNER = 1.25, STEP = .04, UP = .42, DOWN = .45, stats = { slips: 0, glides: 0, drops: 0, vaults: 0 };
+  // 体が入るか：床の高さのまま、または 1 段（0.42 m まで）上がった所で。
+  const fits = (x, z) => game.oe(x, c.pos.y + .03, z, c.r, c.h - .04) || game.oe(x, c.pos.y + UP + .01, z, c.r, c.h - .02);
+  // 足の下に床が続くか（縁の外へは逃がさない）。
+  function floor(x, z) {
+    for (const b of game.near(x - .1, z - .1, x + .1, z + .1))
+      if (!b.off && b.solid !== false && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY <= c.pos.y + UP + .02 && b.maxY >= c.pos.y - DOWN) return true;
+    return false;
+  }
+  // (nx,nz)＝塞がれた向き。横の向き (tx,tz) へ何 m ずれれば抜けるか。
+  function room(nx, nz, tx, tz, most) {
+    for (let o = .02; o <= most; o += STEP) {
+      const x = c.pos.x + tx * o, z = c.pos.z + tz * o;
+      if (!fits(x, z)) return 0;
+      if (fits(x + nx * .12, z + nz * .12) && fits(x + nx * .4, z + nz * .4) && fits(x + nx * .7, z + nz * .7) &&
+        floor(x, z) && floor(x + nx * .4, z + nz * .4) && floor(x + nx * .7, z + nz * .7)) return o;
+    }
+    return 0;
+  }
+  let held = 0, turn = null;                                          // 逆の側へ抜けている途中（1 面だけの当たりに変わっても続ける）
+  // 当たった後に呼ばれる。hit＝Dn の結果、(wx,wz)＝押している向き（長さ 1）、mag＝倒した量、pace＝走りの速さ。
+  function resolve(hit, dt, wx, wz, mag, pace) {
+    if (!on || !(dt > 0) || !(mag > 0) || !c.onGround || c.state !== 'normal' || c.vel.y > .01 || c.h < 1.2) return false;
+    if (window.skyLandingRoll?.active || window.skyBite?.locked || window.skyLineMoves?.active) return false;
+    const speed = Math.min(pace, Math.max(Math.hypot(c.vel.x, c.vel.z), pace * .6));
+    if (turn && (turn.left -= dt) <= 0) turn = null;
+    const both = hit.hitX && hit.hitZ || !!turn && wx * turn.x + wz * turn.z > .9;
+    let best = null;
+    for (const axis of ['x', 'z']) {
+      if (!(axis === 'x' ? hit.hitX : hit.hitZ)) continue;
+      const wn = axis === 'x' ? wx : wz, wt = axis === 'x' ? wz : wx;
+      if (Math.abs(wn) < .3) continue;
+      const nx = axis === 'x' ? Math.sign(wn) : 0, nz = axis === 'z' ? Math.sign(wn) : 0;
+      for (const side of [1, -1]) {
+        const along = wt * side;
+        if (along < (both ? -.8 : -.45)) continue;           // はっきり逆へ倒している側へは動かさない
+        const most = both ? (along < -.6 ? .72 : CORNER) : along < -.2 ? .24 : SLIP;
+        const o = room(nx, nz, axis === 'z' ? side : 0, axis === 'x' ? side : 0, most);
+        if (o && (!best || o - along * .2 < best.cost)) best = { axis, side, o, along, cost: o - along * .2 };
+      }
+    }
+    if (best) {
+      held = 0;
+      const step = best.side * Math.min(best.o + .005, speed * dt * (1 + Math.max(0, -best.along)));   // 逆の側へは、押し戻される分も足す
+      const vel = { x: c.vel.x, z: c.vel.z };
+      game.moveBody(best.axis === 'z' ? step : 0, best.axis === 'x' ? step : 0);
+      c.vel.x = vel.x; c.vel.z = vel.z;
+      if (best.axis === 'x') { hit.hitX = false; c.vel.x = wx * speed; } else { hit.hitZ = false; c.vel.z = wz * speed; }
+      if (both && best.along < -.2) turn = { left: .28, x: wx, z: wz };
+      stats.slips++;
+      return true;
+    }
+    // 抜け道が無い：塞いでいる物のどちらかが低ければ、そちらへ真っすぐ乗り越える（斜めに見ると、隣の高い方に当たって出ない）。
+    if ((held = Math.hypot(c.vel.x, c.vel.z) * (hit.hitX && hit.hitZ ? 0 : 1) < 1.5 ? held + dt : 0) > .08)
+      for (const [nx, nz, h] of [[Math.sign(wx), 0, hit.hitX && Math.abs(wx)], [0, Math.sign(wz), hit.hitZ && Math.abs(wz)]].sort((p, q) => q[2] - p[2]))
+        if (h > .25 && game.vaultToward(nx, nz)) { held = 0; stats.vaults++; return true; }
+    if (hit.hitX !== hit.hitZ) {                            // 長い壁に斜め：沿う分を戻す
+      const wt = hit.hitX ? wz : wx, now = hit.hitX ? c.vel.z : c.vel.x;
+      const want = Math.sign(wt) * Math.min(1, Math.abs(wt) * 1.35) * speed;
+      if (Math.abs(wt) > .3 && now * wt > 0 && Math.abs(want) > Math.abs(now)) {
+        const extra = (want - now) * dt, x = c.pos.x + (hit.hitX ? 0 : extra), z = c.pos.z + (hit.hitX ? extra : 0);
+        if (fits(x, z) && floor(x + (hit.hitX ? 0 : Math.sign(wt) * .3), z + (hit.hitX ? Math.sign(wt) * .3 : 0))) { game.moveBody(hit.hitX ? 0 : extra, hit.hitX ? extra : 0); stats.glides++; }
+      }
+    }
+    return false;
+  }
+  // edge-assist.js が床の上の毎歩に聞く：今は低い段を床の続きと見てよいか。
+  let still = 0, open = 0;
+  function lower(x, z) {
+    for (const a of [.45, .7, .95]) {
+      const px = c.pos.x + x * a, pz = c.pos.z + z * a; let top = -Infinity;
+      for (const b of game.near(px - .05, pz - .05, px + .05, pz + .05)) if (!b.off && b.solid !== false && px > b.minX && px < b.maxX && pz > b.minZ && pz < b.maxZ && b.maxY <= c.pos.y + UP) top = Math.max(top, b.maxY);
+      if (top < c.pos.y - 1.06) return false;               // 奈落・深い段が先に来る
+      if (top < c.pos.y - DOWN + .01) { if (game.oe(px, top + .03, pz, c.r, c.h - .04) && game.oe(px, c.pos.y + .03, pz, c.r, c.h - .04)) return true; }
+    }
+    return false;
+  }
+  function stepOff(dt, x, z, mag, limit) {
+    if (!on || !window.skyGapAuto?.on) { open = still = 0; return false; }   // 自動ジャンプを切にした人・練習場は、前のまま縁で止まる
+    if ((open -= dt) > 0) return true;
+    if (!c.onGround || c.state !== 'normal') { still = 0; return false; }
+    still = mag > .5 && limit > game.U.sprintSpeed * .9 && c.vel.x * x + c.vel.z * z < 1.6 ? still + dt : 0;   // 押している向きへ進めていない（縁に沿って横・逆へ流される間も）
+    if (still > .12 && lower(x, z)) { still = 0; open = .3; stats.drops++; return true; }
+    return false;
+  }
+  window.skyCornerSlip = { on, resolve, stepOff, stats, SLIP };
+})();

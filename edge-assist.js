@@ -2,7 +2,7 @@
 (() => {
   const game = window.__skyInternals;
   const { c } = game;
-  let last = null;
+  let last = null, below = .45;   // below：これより低い床は奈落と同じに見る。低い段へ押し続けて降りる間だけ 1.1（corner-slip.js の stepOff、12/28）
   const eligible = () => c.vel.y <= 0 && (c.state === 'normal' || c.state === 'slide');
 
   // 縁の死角（12/29、docs/TRAP_SPOTS_2026-12-29.md 2 章）：床を見る幅は体より 6 cm せまい（縁の手前で止めるため）。跳んで縁ぎりぎりに降りた・
@@ -35,14 +35,14 @@
     function surface(x, z, height) {
       let top = -Infinity;
       for (const floor of floors) {
-        if (floor.maxY >= height - .45 && floor.maxY <= height + .42 &&
+        if (floor.maxY >= height - below && floor.maxY <= height + .42 &&
           floor.maxY > top && contains(floor, x, z)) top = floor.maxY;
       }
       return top;
     }
     let boundaryHeight = c.pos.y;
     function sweep(x, z) {
-      if (floors.some(floor => floor.maxY >= c.pos.y - .45 && floor.maxY <= c.pos.y + .42 &&
+      if (floors.some(floor => floor.maxY >= c.pos.y - below && floor.maxY <= c.pos.y + .42 &&
         contains(floor, c.pos.x, c.pos.z) && contains(floor, c.pos.x + x, c.pos.z + z))) return 1;
       const samples = Math.max(1, Math.ceil(Math.hypot(x, z) / .08));
       let safe = 0, height = c.pos.y;
@@ -80,6 +80,7 @@
   function steer(dt, inputX, inputZ, magnitude, speedLimit, incomingSpeed) {
     last = null;
     if (c.onGround && dt > 0) window.skyGapAuto?.wish(inputX, inputZ, magnitude, speedLimit, dt);
+    if (dt > 0) below = window.skyCornerSlip?.stepOff?.(dt, inputX, inputZ, magnitude, speedLimit) ? 1.1 : .45;
     if (!c.onGround || !eligible() || !(dt > 0)) return;
     // A gap jump is lined up (flow-feel.js, trial): keep the run-up speed to the edge.
     if (window.skyFlow?.armed || window.skyFlowVault?.braceless) return;   // braceless：広い隙間の決め技を押した後、縁の手前まで走る間（flow-vault.js、12/26）
