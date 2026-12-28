@@ -15,7 +15,17 @@
       x - r < floor.maxX && x + r > floor.minX && z - r < floor.maxZ && z + r > floor.minZ) return true;
     return false;
   }
-  const TIGHT = .06, open = (x, z) => game.oe(c.pos.x + x, c.pos.y + .03, c.pos.z + z, c.r, c.h - .04) || game.oe(c.pos.x + x, c.pos.y + .43, c.pos.z + z, c.r, c.h - .04);
+  const TIGHT = .06;
+  // そこへ 1 歩で動いて、壁に押し戻されないか（本編の当たり Dn と同じ決まり：0.42 m までの段は、その上に体が入れば上がる）
+  function open(dx, dz) {
+    const x = c.pos.x + dx, z = c.pos.z + dz, r = c.r; let y = c.pos.y;
+    for (const b of game.near(x - r, z - r, x + r, z + r)) {
+      if (b.off || b.solid === false || !(x - r < b.maxX && x + r > b.minX && z - r < b.maxZ && z + r > b.minZ && y < b.maxY && y + c.h > b.minY)) continue;
+      if (b.maxY - y <= .42 && game.oe(x, b.maxY + 1e-4, z, r, c.h)) { y = b.maxY + 1e-4; continue; }
+      return false;
+    }
+    return true;
+  }
   function reach() {
     const tight = Math.max(0, c.r - TIGHT);
     if (!HOLD || footing(tight)) return tight;

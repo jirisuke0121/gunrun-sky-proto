@@ -6,5 +6,6 @@ const assert = require('node:assert/strict'), { open, find } = require('../tools
   const now = await run(''); console.log(`線 ${now.rays}・三角形 ${now.tris}・箱 ${now.boxes}・見えない壁 ${now.ghosts.length}`);
   assert.ok(now.rays > 2e5 && now.tris > 2e4 && now.boxes > 300, '照合する物が足りない');
   assert.deepEqual(now.ghosts, [], '見えないのにぶつかる壁がある');
+  assert.deepEqual(now.near, [], '面が 1 つだけ裏返しの箱がある（ふつうの箱は、面が見えない線が 4 本まで）');
   const before = await run('&slopeSides=0'); assert.ok(before.ghosts.length >= 15, '直す前の坂の側面を見つけられない ' + before.ghosts.length); console.log(`PASS ghost-walls（?slopeSides=0 では ${before.ghosts.length} 個）`);
 })().catch(e => { console.error(e); process.exitCode = 1; });

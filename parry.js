@@ -317,9 +317,9 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     if (!proj) { proj = c.pos.clone(); dir = c.pos.clone(); }
     if (sizeDirty || !w) { w = hud.clientWidth; h = hud.clientHeight; sizeDirty = false; }
     proj.set(z.pos.x + (V?.dx || 0), z.pos.y + up, z.pos.z + (V?.dz || 0)).project(Se);
-    if (proj.z < 1 && Math.abs(proj.x) < .9 && Math.abs(proj.y) < .82) return [(proj.x * .5 + .5) * w, (-proj.y * .5 + .5) * h];
+    if (proj.z > -1 && proj.z < 1 && Math.abs(proj.x) < .9 && Math.abs(proj.y) < .82) return [(proj.x * .5 + .5) * w, (-proj.y * .5 + .5) * h];
     const f = Se.getWorldDirection(dir), fl = Math.hypot(f.x, f.z) || 1, fx = f.x / fl, fz = f.z / fl;
-    const dx = z.pos.x - Se.position.x, dz = z.pos.z - Se.position.z;
+    const from = Se.near > .3 ? c.pos : Se.position, dx = z.pos.x - from.x, dz = z.pos.z - from.z;   // 壁の向こうに居るカメラ（camera-room.js）では、人から見た向き
     let vx = dx * -fz + dz * fx, vy = -(dx * fx + dz * fz); const len = Math.hypot(vx, vy);
     if (len < 1e-4) { vx = 0; vy = 1; } else { vx /= len; vy /= len; }
     const hx = w / 2 - 90, hy = h / 2 - (vy > 0 ? 150 : 96), t = Math.min(vx ? hx / Math.abs(vx) : Infinity, vy ? hy / Math.abs(vy) : Infinity);
@@ -332,7 +332,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     if (sizeDirty || !w) { w = hud.clientWidth; h = hud.clientHeight; sizeDirty = false; }
     if (Math.hypot(Se.position.x - c.pos.x, Se.position.y - y, Se.position.z - c.pos.z) > .8) {
       proj.set(c.pos.x, y, c.pos.z).project(Se);
-      if (proj.z < 1 && Math.abs(proj.x) < .85 && Math.abs(proj.y) < .85) return [(proj.x * .5 + .5) * w, (-proj.y * .5 + .5) * h];
+      if (proj.z > -1 && proj.z < 1 && Math.abs(proj.x) < .85 && Math.abs(proj.y) < .85) return [(proj.x * .5 + .5) * w, (-proj.y * .5 + .5) * h];
     }
     return [w / 2, h * .42];
   }

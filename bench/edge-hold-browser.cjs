@@ -1,5 +1,5 @@
 // 縁ぎりぎりに降りても動けるか（12/29、edge-assist.js の reach、docs/TRAP_SPOTS_2026-12-29.md 2 章）。体は載っているのに、縁の見張りの幅では床が無い 6 cm の帯に立たせ、
-// 内側・縁に沿う向き・外側へ本物の入力（W）で倒す。node bench/edge-hold-browser.cjs [index.html|temple.html] [&edgeHold=0]     2 つめを付けると前の動き（落ちるのが正しい）
+// 内側・縁に沿う向き・外側へ本物の入力（W）で倒す。壁と縁が出会う角では、壁と外へ斜めに倒す（12/29：壁の下の床を続きと数えて、縁から押し出されて落ちていた）。node bench/edge-hold-browser.cjs [index.html|temple.html] [&edgeHold=0]     2 つめを付けると前の動き（落ちるのが正しい）
 const { open } = require('../tools/temple/harness.cjs');
 const only = process.argv[2], query = process.argv[3] || ''; let ok = true; const check = (v, m) => { console.log((v ? 'ok  ' : 'NG  ') + m); ok &&= v; };
 (async () => { let port = +(process.env.PORT || 8953);
@@ -17,14 +17,23 @@ const only = process.argv[2], query = process.argv[3] || ''; let ok = true; cons
           if ([.8, -.8].some(s => !I.oe(x + oz * s, y + .02, z - ox * s, .32, 1.75) || !floorIn(x + oz * s, y, z - ox * s, .315))) continue;
           spots.push({ x, y, z, ox, oz }); }
         const out = [], push = (s, dx, dz, sec) => { g.zombies.length = 0; g.GAME.spawnT = 1e9; g.GAME.t = 5; c.life = 3; c.state = 'normal'; const yaw = Math.atan2(-dx, -dz); g.placeAt({ x: s.x, y: s.y + .01, z: s.z, yaw }); c.vel.set(0, 0, 0); c.jumpBuf = 0;
-          for (let i = 0; i < 4; i++) g.advance(1 / 60); const from = c.pos.clone(), stood = c.onGround && Math.abs(c.pos.y - s.y) < .06; g.keys.KeyW = true; let low = c.pos.y, far = 0;
-          for (let i = 0; i < sec * 60; i++) { c.yaw = yaw; g.advance(1 / 60); low = Math.min(low, c.pos.y); far = Math.max(far, Math.hypot(c.pos.x - from.x, c.pos.z - from.z)); } g.keys.KeyW = false; return { stood, far: +far.toFixed(2), low: +(low - s.y).toFixed(2) }; };
+          for (let i = 0; i < 4; i++) g.advance(1 / 60); const from = c.pos.clone(), stood = c.onGround && Math.abs(c.pos.y - s.y) < .06; g.keys.KeyW = true; let floor = c.pos.y, drop = 0, far = 0;
+          for (let i = 0; i < sec * 60; i++) { c.yaw = yaw; g.advance(1 / 60); if (c.onGround) floor = c.pos.y; else drop = Math.max(drop, floor - c.pos.y); far = Math.max(far, Math.hypot(c.pos.x - from.x, c.pos.z - from.z)); } g.keys.KeyW = false; return { stood, far: +far.toFixed(2), drop: +drop.toFixed(2) }; };   // drop＝宙に落ちた高さ（段を歩いて降りるのは数えない）
         for (const s of spots) { const T = [s.oz, -s.ox]; out.push({ at: [s.x, s.y, s.z].map(v => +v.toFixed(2)).join(','), box: 1,
           into: push(s, -s.ox, -s.oz, .6), slant: push(s, -s.ox * .5 + T[0] * .87, -s.oz * .5 + T[1] * .87, .6), along: push(s, T[0], T[1], .4), off: push(s, s.ox, s.oz, .8) }); }
-        return out; });
-      const S = r.filter(o => o.into.stood), stuck = k => S.filter(o => o[k].far < .5).map(o => o.at), fell = S.filter(o => o.off.low < -.4 || o.along.low < -.4);
-      check(S.length >= 12 && S.length === r.length, page + '：縁の帯に立てた所 ' + S.length + '／' + r.length);
+        // 壁と縁が出会う角：縁の最後の 3 cm に載って、すぐ先（1.3 m まで）に壁がある所
+        const corners = [], seen = new Set(), known = [[14.33, 0, 1.79, -1, .4], [-17.29, 0, 8.33, -.4, -1], [-37.17, 13.1, -2.89, -1, -1.8]];
+        for (const b of order) { if (corners.length >= 40) break; if (b.off || b.solid === false || b.type === 'rail' || b.maxY < -6 || b.maxY > 16 || b.maxX - b.minX < .8 || b.maxZ - b.minZ < .8) continue; const y = b.maxY;
+          for (let k = 0; k < 4 && corners.length < 40; k++) { const alongX = k > 1, o = [[-1, 0], [1, 0], [0, -1], [0, 1]][k], lo = alongX ? b.minX : b.minZ, hi = alongX ? b.maxX : b.maxZ; let got = false;
+            for (let s = lo + .33; s <= hi - .3 && !got; s += .4) { const x = alongX ? s : k ? b.maxX + .29 : b.minX - .29, z = alongX ? (k === 2 ? b.minZ - .29 : b.maxZ + .29) : s; if (!I.oe(x, y + .02, z, .32, 1.75) || floorIn(x, y, z, .26)) continue;
+              for (const dir of [1, -1]) { const tx = alongX ? dir : 0, tz = alongX ? 0 : dir; let d = 0; for (let q = .1; q <= 1.3 && !d; q += .1) if (!I.oe(x + tx * q, y + .5, z + tz * q, .3, 1.1)) d = q; const key = [k, dir, Math.round((x + tx * d) * 2), Math.round((z + tz * d) * 2), Math.round(y * 4)].join(); if (!d || seen.has(key)) continue; seen.add(key); got = true; corners.push({ x, y, z, tx, tz, ox: o[0], oz: o[1] }); break; } } } }
+        const wall = []; for (const s of corners) for (const mix of [.4, 1, 1.8]) { const q = push(s, s.tx + s.ox * mix, s.tz + s.oz * mix, .9); wall.push({ at: [s.x, s.y, s.z].map(v => +v.toFixed(2)).join(','), dir: [s.tx + s.ox * mix, s.tz + s.oz * mix].map(v => +v.toFixed(1)).join(','), ...q }); }
+        const spot = location.pathname.includes('temple') ? [] : known.map(([x, y, z, dx, dz]) => ({ at: [x, y, z].join(','), ...push({ x, y, z }, dx, dz, .9) }));
+        return { out, wall, spot }; });
+      const S = r.out.filter(o => o.into.stood), stuck = k => S.filter(o => o[k].far < .5).map(o => o.at), fell = S.filter(o => o.off.drop > .6 || o.along.drop > .6);
+      check(S.length >= 12 && S.length === r.out.length, page + '：縁の帯に立てた所 ' + S.length + '／' + r.out.length);
       for (const [k, name] of [['into', '内側へ'], ['slant', '斜め内側へ'], ['along', '縁に沿って']]) check(stuck(k).length === 0, page + '：' + name + '倒して動けない所 ' + stuck(k).length + ' ' + stuck(k).slice(0, 4).join(' / '));
       check(fell.length === 0, page + '：外へ・縁に沿って倒しても落ちない（落ちた ' + fell.length + '）' + fell.slice(0, 4).map(o => o.at).join(' / '));
+      const W = r.wall.filter(o => o.stood), off = [...W, ...r.spot].filter(o => o.drop > .6); check(W.length >= 40 && !off.length, page + '：壁と縁の角で、壁と外へ斜めに倒しても落ちない（' + W.length + ' 回と決まった所 ' + r.spot.length + '。落ちた ' + off.length + '）' + off.slice(0, 5).map(o => o.at + ' → ' + (o.dir || '')).join(' / '));
       const bad = g.errors.filter(e => !/404|Failed to load/.test(String(e))); check(!bad.length, page + '：エラーなし ' + bad.slice(0, 2).join(' / ')); } finally { await g.close(); } }
   console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1); })().catch(e => { console.error(e); process.exit(1); });

@@ -22,6 +22,8 @@
     // ⑤ 後ろが壁：寄らずに壁の向こうに居たまま、壁までを描かない（stay・camera.near）
     through: 3.4, body: .5, skin: .3,                    // 居てよい長さの上限（m）・人の後ろ 0.5 m は必ず描く・壁の面より 0.3 m 手前から描く（窓台・柱など、面から出た飾りを描かない）
     least: 1.9, miss: .12,                               // これより短くしか居られないなら、今までどおり寄る・一瞬だけ見えなくなっても 0.12 秒は居続ける
+    cutNear: .07, cutKeep: .05,                          // 居る長さは「画面の横幅のうち、描き始める所が家の中に入る割合」が一番小さい所：1 m 寄るのは 7%・今の長さから 1 m 動くのは 5% 減るなら
+    wait: .1, free: .12,                                 // 元の置き方がふさがってから肩を替えるまで・肩を替えれば何も消さずに済むと分かってから替えるまで（秒）
   });
   // 壁：カメラの線が横の面から入る、頭より高い箱。床・天井・頭より低い物は、今までどおり寄る。p＝注目点（頭の高さ）
   const wall = (b, p) => !!b && b.maxY > p.y + .1 && (p.x < b.minX || p.x > b.maxX || p.z < b.minZ || p.z > b.maxZ);
@@ -39,29 +41,66 @@
   // 壁の向こうに居てよい長さ（注目点からの m。0＝だめ＝今までどおり寄る）。画面の下に床の無い帯が出ない所まで下がり、そこから人の体と左右 1 m が見えることを箱で確かめる。
   //   from＝注目点・dir＝カメラへの向き（長さ 1）・want＝壁までの長さ・len＝置きたい長さ・view＝視線・right＝右・feet＝足元・box＝ふさいだ壁・near(x0,z0,x1,z1)＝その範囲の箱
   const seeP = [0, 0, 0, 0, 0].map(() => ({ x: 0, y: 0, z: 0 })); let why = null;   // why＝だめだった理由（調べる道具のため）
-  function stay({ from, dir, want, len, view, right, half, feet, box, near }) {
+  //   half＝縦の視野角の半分（rad）・aspect＝画面の横／縦・far＝今の長さ
+  function stay({ from, dir, want, len, view, right, half, aspect = 0, far = -1, feet, box, near }) {
     const k = -(dir.x * view.x + dir.y * view.y + dir.z * view.z); why = 'angle'; if (!(k > .5)) return 0;
     const back = cutBack({ from, dir, want, box }), pitch = Math.asin(clamp(-view.y, -1, 1)), top = Math.min(len, ROOM.through); let most = top;
     for (let i = 0; i < 3; i++) most = Math.min(top, back + nearMax(from.y + dir.y * most - feet.y, pitch, half) / k);
     why = 'short'; if (most < Math.max(ROOM.least, want + .3)) return 0;
-    const cx = from.x + dir.x * most, cz = from.z + dir.z * most, list = near(Math.min(cx, feet.x) - 1.3, Math.min(cz, feet.z) - 1.3, Math.max(cx, feet.x) + 1.3, Math.max(cz, feet.z) + 1.3);
+    const cx = from.x + dir.x * most, cz = from.z + dir.z * most, side = aspect ? Math.max(1.3, Math.tan(half) * aspect * (most - back) * k) : 1.3, list = near(Math.min(cx, feet.x) - side, Math.min(cz, feet.z) - side, Math.max(cx, feet.x) + side, Math.max(cz, feet.z) + side);
     let n = 0; const put = (x, y, z) => { const p = seeP[n++]; p.x = x; p.y = y; p.z = z; };
     put(feet.x, feet.y + .3, feet.z); put(feet.x, feet.y + .95, feet.z); put(feet.x, feet.y + 1.55, feet.z);
     for (let s = -1; s <= 1; s += 2) { let free = 1; for (const b of list) if (!b.off && b.solid !== false) { const t = enter(b, feet.x, feet.y + 1, feet.z, right.x * s, 0, right.z * s, free); if (t >= 0 && t < free) free = t; } if (free > .5) put(feet.x + right.x * s * (free - .15), feet.y + 1, feet.z + right.z * s * (free - .15)); }
-    for (let d = most; d >= ROOM.least && d > want + .3; d -= .15) {
+    let best = 0, value = 1e9, last = null;
+    for (let d = most; d >= ROOM.least && d > want + .3; d -= aspect ? .25 : .15) {
       const x = from.x + dir.x * d, y = from.y + dir.y * d, z = from.z + dir.z * d, from0 = (d - back) * k + .03; let ok = true;
       for (let i = 0; ok && i < n; i++) {
         const p = seeP[i], vx = x - p.x, vy = y - p.y, vz = z - p.z, l = Math.hypot(vx, vy, vz) || 1, dx = vx / l, dy = vy / l, dz = vz / l;
         for (const b of list) {
           if (b.off || b.camThrough || b.solid === false || thin(b) || x > b.minX && x < b.maxX && y > b.minY && y < b.maxY && z > b.minZ && z < b.maxZ) continue;   // カメラが中に居る箱は、内側からは描かれない
           const t = enter(b, p.x, p.y, p.z, dx, dy, dz, l); if (t < 0) continue;
-          if ((l - t) * -(dx * view.x + dy * view.y + dz * view.z) > from0) { ok = false; why = b; break; }   // 描く範囲の中で、間に挟まる
+          if ((l - t) * -(dx * view.x + dy * view.y + dz * view.z) > from0) { ok = false; last = b; break; }   // 描く範囲の中で、間に挟まる
         }
       }
-      if (ok) { why = null; return d; }
+      if (!ok) continue; if (!aspect) { why = null; return d; }
+      const cut = cutShare(x, y, z, (d - back) * k, view, right, half, aspect, list), v = cut + (most - d) * ROOM.cutNear + (far > 0 ? Math.abs(d - far) * ROOM.cutKeep : 0);
+      if (v < value) { value = v; best = d; } if (!cut && d === most) break;   // 何も消さずに済むなら、一番遠くのまま
     }
-    return 0;
+    why = best ? null : last || 'short'; return best;
   }
+  // 画面の横幅のうち、描き始める所（カメラから n m）が箱の中に入っている割合。その家は、壁が無くなって向こうの空・床が見える
+  const ACROSS = [-.92, -.66, -.4, -.14, .14, .4, .66, .92];
+  function cutShare(x, y, z, n, view, right, half, aspect, list) {
+    const w = Math.tan(half) * aspect * n, cx = x + view.x * n, cy = y + view.y * n, cz = z + view.z * n; let hit = 0;
+    for (const u of ACROSS) { const px = cx + right.x * w * u, pz = cz + right.z * w * u; for (const b of list) if (!b.off && !b.hidden && px > b.minX && px < b.maxX && pz > b.minZ && pz < b.maxZ && cy > b.minY && cy < b.maxY) { hit++; break; } }
+    return hit / ACROSS.length;
+  }
+  // 描き始める面が中に入っている箱（人の体との間にある物は除く＝人が暗く隠れない）。body＝人の体の真ん中
+  const GRID = [-.97, -.73, -.49, -.25, 0, .25, .49, .73, .97], ROWS = [-.9, -.3, .3, .9];
+  function inner(camera, near, body, out = []) {
+    out.length = 0; const n = camera.near, e = camera.matrixWorld.elements, p = camera.position, v = Math.tan(camera.fov * Math.PI / 360) * n, h = v * camera.aspect, cx = p.x - e[8] * n, cy = p.y - e[9] * n, cz = p.z - e[10] * n;
+    const dx = body.x - p.x, dy = body.y - p.y, dz = body.z - p.z, l = Math.hypot(dx, dy, dz) || 1;
+    for (const b of near(cx - h, cz - h, cx + h, cz + h)) {
+      if (b.off || b.hidden || b.solid === false || b.camThrough || thin(b) || enter(b, p.x, p.y, p.z, dx / l, dy / l, dz / l, l) >= 0) continue;
+      let hit = false;
+      for (const a of GRID) { for (const q of ROWS) { const x = cx + e[0] * h * a + e[4] * v * q, y = cy + e[1] * h * a + e[5] * v * q, z = cz + e[2] * h * a + e[6] * v * q; if (x > b.minX && x < b.maxX && y > b.minY && y < b.maxY && z > b.minZ && z < b.maxZ) { hit = true; break; } } if (hit) break; }
+      if (hit) out.push(b);
+    }
+    return out;
+  }
+  // その箱の内側の面を暗く描く 1 メッシュ（描かなかった家が、空・床に見えないように）
+  function walls(Geom, world) {
+    const MOST = 10, at = new Float32Array(MOST * 108), shape = new Geom.BufferGeometry(), place = new Geom.Float32Attribute(at, 3), list = [];
+    shape.setAttribute('position', place); shape.setDrawRange(0, 0);
+    const mesh = new Geom.Mesh(shape, new Geom.Basic({ color: 0x141a26, transparent: true, opacity: .8, side: 1, depthWrite: false })); mesh.name = 'Cut walls'; mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 4; world.add(mesh);
+    return { mesh, list, hide() { mesh.visible = false; }, draw(camera, near, body) {
+      inner(camera, near, body, list); let n = 0;
+      for (const b of list.slice(0, MOST)) n = faces(place.array, n, b);
+      mesh.visible = n > 0; if (n) { shape.setDrawRange(0, n / 3); place.needsUpdate = true; }
+    } };
+  }
+  const SKIN = .015, QUAD = [0, 1, 2, 0, 2, 3], CORNERS = [[[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]];   // 外向き（内側から見える面だけ描く）
+  function faces(to, n, b) { for (const f of CORNERS) for (const i of QUAD) { const q = f[i]; to[n++] = q[0] ? b.maxX - SKIN : b.minX + SKIN; to[n++] = q[1] ? b.maxY - SKIN : b.minY + SKIN; to[n++] = q[2] ? b.maxZ - SKIN : b.minZ + SKIN; } return n; }
   // 人の後ろ何 m から先を描くか：壁の面の少し手前まで（人の後ろ 0.5 m は必ず描く）
   function cutBack({ from, dir, want, box }) { const w = box ? enter(box, from.x, from.y, from.z, dir.x, dir.y, dir.z, want + 1.5) : -1; return Math.max(ROOM.body, (w > 0 ? w : want + .25) - ROOM.skin); }
   // 見通しを調べる線の始まり：壁の向こうに居る間は、描き始める所から（カメラの場所からだと、描いていない壁に当たる）。aim＝向きだけのとき
@@ -75,33 +114,43 @@
   // 候補（元の置き方に近い順）
   const PLACES = []; for (const side of ROOM.sides) for (const lift of ROOM.lifts) PLACES.push({ side, lift, cost: ROOM.sideCost * (1 - side) + ROOM.liftCost * lift });
   PLACES.sort((a, b) => a.cost - b.cost);
+  const FLAT = PLACES.filter(p => !p.lift);   // 見下ろさない置き方（肩の側だけ）
   const score = (place, reach) => Math.min(reach, ROOM.goal) - place.cost;
   function make() {
-    let side = 1, lift = 0, target = PLACES[0], got = PLACES.map(() => null), at = 1, clear = 9, far = -1, out = 0, open = 0, cut = 0, wide = 0, held = 0, missed = 0, behind = false;
+    let side = 1, lift = 0, target = PLACES[0], got = PLACES.map(() => null), at = 1, clear = 9, far = -1, out = 0, open = 0, cut = 0, wide = 0, held = 0, missed = 0, behind = false, tight = 0, flatFree = 0;
     return {
-      reset(length = -1) { side = 1; lift = 0; target = PLACES[0]; got.fill(null); clear = 9; far = length; out = 0; open = 0; cut = 0; wide = 0; held = 0; missed = 0; behind = false; },   // length＝別の処理が決めていた長さ（かわしの見せ方など。そこから続ける）
+      reset(length = -1) { side = 1; lift = 0; target = PLACES[0]; got.fill(null); clear = 9; far = length; out = 0; open = 0; cut = 0; wide = 0; held = 0; missed = 0; behind = false; tight = flatFree = 0; },   // length＝別の処理が決めていた長さ（かわしの見せ方など。そこから続ける）
       get wide() { return wide; }, get side() { return side; }, get lift() { return lift; }, get far() { return far; }, get target() { return target; },
       // 置き方を決める。test(side, lift, wide)＝その置き方で離れられる長さ（m）。canLift＝見下ろしてよいか（カメラおまかせの人だけ）。free＝別の処理がカメラを持っている間は false
       plan(dt, test, { canLift = true, free = true, through = null } = {}) {
         if (!(dt > 0)) return { side, lift, wide };
         let keep = false;
         if (!free) { target = PLACES[0]; got.fill(null); } else {
-          let home = test(1, 0); const beyond = this.hold(home < ROOM.ok ? through?.() || 0 : 0, dt); if (home < ROOM.ok && beyond > 0) home = ROOM.goal; got[0] = home;
-          keep = behind && home < ROOM.ok;   // 元の置き方ではだめでも、今の置き方で壁の向こうに居られている：動かさない（動かすと、居られる・居られないを行き来して前後する）
-          clear = home >= ROOM.ok ? clear + dt : 0;
-          if (home >= ROOM.ok) { if (clear > ROOM.back) target = PLACES[0]; }
-          else if (!keep) {
-            for (let n = 0; n < 5; n++) { at = at % (PLACES.length - 1) + 1; const p = PLACES[at]; got[at] = p.lift && !canLift ? -1 : test(p.side, p.lift); }   // 1 コマに 5 つずつ試す（3 コマで一巡）
-            let best = target, value = got[PLACES.indexOf(target)] == null ? -9 : score(target, got[PLACES.indexOf(target)]) + ROOM.keep;
-            for (let i = 0; i < PLACES.length; i++) if (got[i] != null && got[i] >= 0) { const v = score(PLACES[i], got[i]); if (v > value) { value = v; best = PLACES[i]; } }
-            target = best;
+          const home = got[0] = test(1, 0); clear = home >= ROOM.ok ? clear + dt : 0; tight = home >= ROOM.ok ? 0 : tight + dt;
+          if (home >= ROOM.ok) { this.hold(0, dt); flatFree = 0; if (clear > ROOM.back) target = PLACES[0]; }
+          else {
+            // ふさがった：① 肩の側を替えれば何も消さずに済むなら、そうする（家の横を走る間、その家が消えて見えない）
+            let flat = null, value = -9;
+            for (const p of FLAT) { const n = PLACES.indexOf(p); if (n) got[n] = test(p.side, 0); if (got[n] >= ROOM.ok) { const v = score(p, got[n]) + (p === target ? ROOM.keep : 0); if (v > value) { value = v; flat = p; } } }
+            flatFree = flat ? flatFree + dt : 0;
+            // ② だめなら（と、ふさがってすぐの間は）今の置き方のまま壁の向こうに居る → それもだめなら、元の置き方で
+            let stay = 0; if (!flat || flat !== target && (tight < ROOM.wait || behind && flatFree < ROOM.free)) { test(side, lift, wide); stay = through?.() || 0; }
+            if (flat && !(stay > 0)) { target = flat; this.hold(0, dt); }
+            else if (this.hold(stay, dt) > 0) keep = true;
+            else if (through && target !== PLACES[0] && (test(1, 0), through() > 0)) target = PLACES[0];
+            else {   // ③ どれもだめなら、見下ろしも含めて一番空いている所へ
+              for (let n = 0; n < 5; n++) { at = at % (PLACES.length - 1) + 1; const p = PLACES[at]; if (p.lift) got[at] = canLift ? test(p.side, p.lift) : -1; }   // 1 コマに 5 つずつ試す（3 コマで一巡）
+              let best = target; value = got[PLACES.indexOf(target)] == null ? -9 : score(target, got[PLACES.indexOf(target)]) + ROOM.keep;
+              for (let i = 0; i < PLACES.length; i++) if (got[i] != null && got[i] >= 0) { const v = score(PLACES[i], got[i]); if (v > value) { value = v; best = PLACES[i]; } }
+              target = best;
+            }
           }
         }
         if (keep) return { side, lift, wide };
         side = ease(side, target.side, dt, ROOM.side); if (Math.abs(side - target.side) < .004) side = target.side;
         lift = ease(lift, target.lift, dt, target.lift > lift ? ROOM.liftIn : ROOM.liftOut); if (Math.abs(lift - target.lift) < .003) lift = target.lift;
-        const tight = free && far >= 0 ? clamp((ROOM.wideFrom - far) / (ROOM.wideFrom - ROOM.wideTo), 0, 1) : 0; let to = 0;
-        if (tight > 0) { const put = ROOM.wide * (side < 0 ? -1 : 1); if (test(side, lift, put) >= test(side, lift, 0) - .12) to = put * tight; }
+        const near = free && far >= 0 ? clamp((ROOM.wideFrom - far) / (ROOM.wideFrom - ROOM.wideTo), 0, 1) : 0; let to = 0;
+        if (near > 0) { const put = ROOM.wide * (side < 0 ? -1 : 1); if (test(side, lift, put) >= test(side, lift, 0) - .12) to = put * near; }
         wide = ease(wide, to, dt, to ? 9 : 5); if (Math.abs(wide - to) < .003) wide = to;
         return { side, lift, wide };
       },
@@ -128,7 +177,7 @@
       sync(length) { far = length; cut = 0; behind = false; },   // 別の処理が決めた長さから続ける
     };
   }
-  const api = { ROOM, PLACES, thin, wall, enter, nearMax, stay, cutBack, start, sizes, score, make };
+  const api = { ROOM, PLACES, FLAT, thin, wall, enter, nearMax, stay, cutShare, cutBack, inner, faces, walls, start, sizes, score, make };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   if (new URLSearchParams(root.location?.search || '').get('camRoom') === '0') return;
   root.skyCamRoom = { ...api, live: make(), get why() { return why; }, get state() { const l = this.live; return { side: +l.side.toFixed(3), lift: +l.lift.toFixed(3), far: +l.far.toFixed(3) }; } };

@@ -13,7 +13,7 @@
   // near: 「挟まれた」を数える追手の水平距離。spread: 2体の方角の開き（度）がこれ以上なら挟まれた。lastLife: 最後のライフでこの距離に追手がいれば危ない。
   // dy: 高さがこれ以上違う追手は数えない。scan: 危なさを調べる間隔（秒）。plan: 危ない間に行き先を探し直す間隔（秒）。autoNear: 自動発動の距離。autoGap: 自動発動を試す間隔（秒）。
   const URGE = Object.freeze({ near: 4, spread: 100, lastLife: 5, dy: 3, scan: .2, plan: .5, autoNear: 2.6, autoGap: .5, autoLevels: ['easy'],
-    trap: { near: 4, run: 3, cone: 60, step: .5, up: 1.25, down: 3, gap: 3.3, keep: .5 } });   // 逃げ道なし：追手が near m 以内で、run m 走れる向き（12 向き）が、どれも追手の方（±cone 度）しか無い。段は up まで・降りは down まで・すき間は gap まで跳ぶ。keep：光り続ける最短（秒）
+    trap: { near: 4, run: 3, cone: 60, step: .5, up: 1.25, down: 3, gap: 3.3, keep: .5 } });   // 逃げ道なし：追手が near m 以内で、run m 走れる向き（24 向き）が、どれも追手の方（±cone 度）しか無い。段は up まで・降りは down まで・すき間は gap まで跳ぶ。keep：光り続ける最短（秒）
   const QS = new URLSearchParams(location.search), URGE_ON = QS.get('rescueUrge') !== '0', AUTO_ON = QS.get('rescueAuto') !== '0', TRAP_ON = QS.get('rescueTrap') !== '0';
   // reachUp: 線がゾンビの足元から2.4m以上の高さを通るなら、真下にいても塞がない。tries: 壁で止まる足場を飛ばして試す数（24→48）。
   // startFree: 飛ぶ線の最初の2.5mは「ゾンビから3m」の判定に入れない。引く動きはすぐ体を浮かせるし、すぐ横のゾンビこそ
@@ -264,15 +264,15 @@
       }
       return true;
     }
-    // 逃げ道なし：追手の方でない 12 向きの中に、走って行ける向きが 1 つも無い。追手と反対の向きから調べるので、ふつうは 1〜2 向きで終わる。
+    // 逃げ道なし：追手の方でない 24 向きの中に、走って行ける向きが 1 つも無い。追手と反対の向きから調べるので、ふつうは 1〜2 向きで終わる。
     let trapUntil = -9;
     function trapped(near) {
       const T = URGE.trap; if (!TRAP_ON || !near.length || c.state !== 'normal') return false;
       const t = game.z.t; if (t < trapUntil && trapUntil - t <= T.keep) return true;
       if (!c.onGround) return false;
       const cone = Math.cos(T.cone * Math.PI / 180), away = near[0] + Math.PI;
-      for (let k = 0; k < 12; k++) {
-        const a = away + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 6;
+      for (const half of [0, Math.PI / 12]) for (let k = 0; k < 12; k++) {   // 30° おきに 12 向き。どれもだめなら、その間（15° ずらした 12 向き）も見る＝細い抜け道を見落として光らせない
+        const a = away + half + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 6;
         if (near.every(n => Math.cos(a - n) < cone) && canRun(Math.sin(a), Math.cos(a))) return false;
       }
       trapUntil = t + T.keep; return true;

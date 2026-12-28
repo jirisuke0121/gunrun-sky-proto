@@ -19,6 +19,6 @@ const assert = require('node:assert/strict'), path = require('node:path'), fs = 
   for (const f of ['index.html', 'canyon.html', 'temple.html']) { const s = engine(f); assert.equal(s.split(call).length - 1, 1, f + ' の壁走りの差し込み口'); assert.ok(/wall-catch\.js\?v=/.test(s), f + ' が wall-catch.js を読む'); }
   assert.ok(engine('wall-jump-spots.js').includes('skyWallCatch?.kick(nx, nz)')); assert.ok(engine('edge-assist.js').includes('skyWallCatch?.air('));
   // 切り替えは、遊びの決まり（RULE）
-  const flags = engine('rule-flags.js'); for (const f of ['wallCatch', 'windowAim']) assert.ok(flags.includes("'" + f + "'"), f + ' が rule-flags.js に無い');
+  const flags = require('../rule-flags.js'); for (const f of ['wallCatch', 'windowAim']) assert.ok(flags.RULE.includes(f), f + ' は遊びの決まり（RULE）');
   fs.rmSync(dir, { recursive: true, force: true }); console.log('wall-catch: PASS');
 })().catch(e => { console.error(e); process.exit(1); });

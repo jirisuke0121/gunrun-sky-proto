@@ -231,9 +231,10 @@ document.getElementById('bStart')?.addEventListener('click', event => {
 const pivot = new Vector3(), wanted = new Vector3(), delta = new Vector3(), probe = new Vector3(), forward = new Vector3(), right = new Vector3();
 const tiltF = new Vector3(), ORBIT_AXIS = new Vector3(0, 1, 0);
 const NEAR = camera.near; camera.userData.skyNear = NEAR; let cutNear = 0;   // 描き始める近さ：元の値と、壁の向こうに居る間だけ替えた値（camera-room.js）
-const cutPlace = new Vector3(), beyondDir = new Vector3(), aimChest = new Vector3(), clearNear = () => { if (!cutNear) return; if (camera.near === cutNear) { camera.near = NEAR; camera.updateProjectionMatrix(); } cutNear = 0; };
-const cutAt = n => { clearNear(); if (n > NEAR + .05) { cutNear = camera.near = n; camera.updateProjectionMatrix(); cutPlace.copy(camera.position); } };   // 別の処理が置いたカメラでも、手前 n m を描かない（次のコマの始めに戻る。clear-scene.js）
+const cutPlace = new Vector3(), beyondDir = new Vector3(), aimChest = new Vector3(), clearNear = () => { if (!cutNear) return; if (camera.near === cutNear) { camera.near = NEAR; camera.updateProjectionMatrix(); } cutNear = 0; cutWalls?.hide(); };
+const cutAt = n => { clearNear(); if (n > NEAR + .05) { cutNear = camera.near = n; camera.updateProjectionMatrix(); cutPlace.copy(camera.position); cutWalls?.draw(camera, sky.near, aimChest.set(c.pos.x, c.pos.y + .95, c.pos.z)); } };   // 別の処理が置いたカメラでも、手前 n m を描かない（次のコマの始めに戻る。clear-scene.js）
 { const before = world.onBeforeRender; world.onBeforeRender = function (r, sc, cam, target) { if (cutNear && cam === camera && camera.position.distanceToSquared(cutPlace) > .36) clearNear(); before?.call(this, r, sc, cam, target); }; }   // 覗く・夜明けの場面など、別の処理がカメラを動かしたコマでは元の近さで描く
+const cutWalls = window.skyCamRoom?.walls(Geom, world) || null;   // 描き始める所が家の中に入った分：家の内側を暗く描く（向こうの空・床が、行ける所に見えないように）
 let thinPass = .35, thinWas = false;   // 細い物を通してよい残りの秒数・前のコマで通したか（camera-room.js）
 const TILTS = [.35, .6, .85, 1.1, 1.3]; // かわしの間、後ろが詰まったときに下へ向ける角度の候補（rad）
 const aimAt = new Vector3(), SHOW_LOW = .45; let showAim = 0, showNear = 1;   // 12/26 その 2：人の体の真ん中を、画面の下から約 1/4 より下へ外さない・体が隠れるときに寄る割合
@@ -1185,7 +1186,7 @@ function update(dt, preparingShot = false) {
   // いまの置き方（tiltedView の直後）で、壁の向こうに居てよい長さ（camera-room.js の stay。0＝だめ）と、壁の向こうに居る間だけ描き始める所を壁の手前まで遠ざける処理
   const beyond = () => {
     const rm = window.skyCamRoom, len = delta.length(); if (!rm || !(rm.ROOM.through > 0) || !(safe < 1) || !(len > 1e-3) || !rm.wall(blocker, pivot)) return 0;
-    return rm.stay({ from: pivot, dir: beyondDir.copy(delta).multiplyScalar(1 / len), want: len * safe, len, view: tiltF, right, half: camera.fov * Math.PI / 360, feet: c.pos, box: blocker, near: sky.near });
+    return rm.stay({ from: pivot, dir: beyondDir.copy(delta).multiplyScalar(1 / len), want: len * safe, len, view: tiltF, right, half: camera.fov * Math.PI / 360, aspect: camera.aspect, far: rm.live.far, feet: c.pos, box: blocker, near: sky.near });
   };
   const cutTo = (far, want, len) => {
     const rm = window.skyCamRoom; if (!rm || far - want <= .06 || len < 1e-3 || sky.modeRef() === 'menu' || camera.near > NEAR + 1e-6) return;   // 止めた画面・終わった後（結果の後ろ）も同じ（遊んでいる間だけにすると、その瞬間に画面が壁だけになる）
@@ -1299,7 +1300,7 @@ function update(dt, preparingShot = false) {
   }
   if (pack && !show) camera.rotateX(-pack.tilt * safe); window.skyChasePack?.lens(camera);
   if (rush?.roll) camera.rotateZ(rush.roll * Math.max(0, Math.min(1, (safe - .3) / .4)));   // 壁で寄っているときは傾けない
-  camera.updateMatrixWorld(); if (cutNear) cutPlace.copy(camera.position);
+  camera.updateMatrixWorld(); if (cutNear) { cutPlace.copy(camera.position); cutWalls?.draw(camera, sky.near, aimChest.set(c.pos.x, c.pos.y + .95, c.pos.z)); } else cutWalls?.hide();
   const follow = window.skyFollowCamera?.active;
   // Hide the avatar before it fills the view, with a wider return threshold
   // so a wall edge does not flicker between a full body and first person.

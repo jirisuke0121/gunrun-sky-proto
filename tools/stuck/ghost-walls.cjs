@@ -2,7 +2,7 @@
 //   node tools/stuck/ghost-walls.cjs [出力.json] [追加のクエリ 例: &slopeSides=0]      PAGE=temple.html で寺
 // 人が立てる点（経路の点）から 24 方向 × 高さ 3 つに線を出し、当たりの箱に届く長さと、描かれている面に届く長さを比べる。
 // 面は「表を向いた三角形」だけを数える：裏返しの三角形は外から見えない（12/29 の坂の側面。tools/temple/ghost-check.cjs は近くに三角形があるかだけを見るので、裏返しを見つけられない）。
-// 箱ごとに「当たった線のうち、面が見えない割合」を出し、3 割 5 分より多い物を見えない壁とする。戸（開く）・爆風樽などの小物（丸いので箱の角は見えない）は数えない。
+// 箱ごとに「当たった線のうち、面が見えない割合」を出し、3 割 5 分より多い物を見えない壁とする。それより少なくても 12 本以上あれば「面の一部」として並べる（家の 1 面だけ裏返しだと、割合は 1〜3 割にしかならない。旧市街は 0 が正しい）。戸（開く）・爆風樽などの小物（丸いので箱の角は見えない）は数えない。
 const path = require('node:path'), root = path.resolve(process.env.ROOT || path.join(__dirname, '../..')), { open } = require(path.join(root, 'tools/temple/harness.cjs'));
 const LIMIT = { rays: 12, share: .35, beyond: .8 };
 const search = LIMIT => {
@@ -58,5 +58,5 @@ module.exports = { open, find: page => page.evaluate(search, LIMIT), LIMIT };
 if (require.main === module) (async () => {
   const [out, query = ''] = process.argv.slice(2), { page, close, errors } = await open({ page: process.env.PAGE || 'index.html', port: +process.env.PORT || 8876, difficulty: 'normal', viewport: { width: 640, height: 360 }, query: '&paraglider=0' + query });
   const r = await module.exports.find(page); await close(); if (out) require('node:fs').writeFileSync(out, JSON.stringify(r));
-  console.log(`線 ${r.rays}・三角形 ${r.tris}・箱 ${r.boxes}　見えない壁 ${r.ghosts.length}`); for (const g of r.ghosts) console.log(`  ${g.box}　${g.ghost}/${g.all} 本（奥まで ${g.beyond} m 空いて見える）例 ${g.at}`); if (errors.length) console.log(errors.slice(0, 3));
+  console.log(`線 ${r.rays}・三角形 ${r.tris}・箱 ${r.boxes}　見えない壁 ${r.ghosts.length}・面の一部が見えない箱 ${r.near.length - r.ghosts.length}`); for (const g of r.near) if (!r.ghosts.some(q => q.box === g.box)) console.log(`  （一部）${g.box}　${g.ghost}/${g.all} 本 例 ${g.at}`); for (const g of r.ghosts) console.log(`  ${g.box}　${g.ghost}/${g.all} 本（奥まで ${g.beyond} m 空いて見える）例 ${g.at}`); if (errors.length) console.log(errors.slice(0, 3));
 })().catch(e => { console.error(e); process.exitCode = 1; });

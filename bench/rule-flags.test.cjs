@@ -11,7 +11,8 @@ assert.deepStrictEqual(missing, [], '分けていない切り替え（node tools
 assert.deepStrictEqual(flags.LOOK.filter(n => flags.RULE.includes(n)), [], 'LOOK と RULE の両方にある');
 
 // 2) 洗い出しで見つけた抜け道は RULE（ランキング対象外）
-for (const k of ['hangChase', 'campRush', 'spawnValve', 'ladderCut', 'boxCut', 'deadEnds', 'kickCap', 'gantryBase', 'ropes', 'street'])
+for (const k of ['hangChase', 'campRush', 'spawnValve', 'ladderCut', 'boxCut', 'deadEnds', 'kickCap', 'gantryBase', 'ropes', 'street',
+  'edgeHold', 'wallCatch', 'windowAim', 'rescueTrap', 'trap', 'cornerSlip', 'snagMap'])   // 12/29 詰みやすい所の直し（docs/TRAP_SPOTS_2026-12-29.md）
   assert.ok(flags.RULE.includes(k), k + ' は RULE');
 assert.deepStrictEqual(flags.inSearch('?hangChase=0'), ['hangChase']);
 assert.deepStrictEqual(flags.inSearch('?campRush=0&lang=en&spawnValve=0'), ['campRush', 'spawnValve']);

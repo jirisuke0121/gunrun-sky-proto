@@ -10,9 +10,11 @@
   // 数字は円の縁からの px。カメラおまかせの人は右側を指でなぞらないので広く、右側で見回す人は縁のすぐ外だけ。?nearTap=0 で前（円の中だけ）。
   const NEAR = { tJump: 34, tFire: 18, tSlide: 10 }, LOOK = 5, MARK = 34;
   const near = new URLSearchParams(location.search).get('nearTap') !== '0', IDS = near ? ['tJump', 'tFire', 'tSlide'] : ['tJump', 'tSlide'];
-  const reach = id => !near ? 0 : window.skyFollowCamera?.manualLook ? Math.min(LOOK, NEAR[id]) : NEAR[id];
+  // SR で覗いている間は、右半分の横スワイプが相手の切り替えなので広げない（ボタンのすぐ脇から払うと、弾を撃つ・跳んで覗きが切れる）。
+  const scoped = () => { const s = window.skySniper?.state; return !!s && s !== 'off'; };
+  const reach = id => !near || scoped() ? 0 : window.skyFollowCamera?.manualLook ? Math.min(LOOK, NEAR[id]) : NEAR[id];
   const held = new Map();
-  const stats = { rescued: 0, near: 0, byButton: {} };
+  const stats = { rescued: 0, near: 0, grey: 0, byButton: {} };
   function usable(button) {
     if (!button || button.hidden || button.disabled || !button.getClientRects().length) return false;
     const style = getComputedStyle(button);
@@ -34,6 +36,11 @@
     }
     return best;
   }
+  // 灰色（今は使えない）のスライドの円：指はキャンバスへ通し（touch-controls.css）、ジャンプ・射撃の近くならそちらの物、残りは今までどおり何もしない（フックを飛ばさない）。
+  function onGrey(x, y) {
+    const b = document.getElementById('tSlide'); if (!b || b.hidden || !b.disabled || !b.getClientRects().length) return false;
+    const r = b.getBoundingClientRect(); return Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2) <= Math.min(r.width, r.height) / 2;
+  }
   const forward = (button, type, event) => button.dispatchEvent(new PointerEvent(type, {
     pointerId: event.pointerId, pointerType: event.pointerType, isPrimary: event.isPrimary,
     clientX: event.clientX, clientY: event.clientY, button: 0, buttons: type === 'pointerdown' ? 1 : 0,
@@ -44,7 +51,7 @@
     down(event) {
       if (event.pointerType !== 'touch') return false;
       const button = buttonAt(event.clientX, event.clientY);
-      if (!button) return false;
+      if (!button) { if (!onGrey(event.clientX, event.clientY)) return false; event.preventDefault(); held.set(event.pointerId, null); stats.grey++; return true; }
       event.preventDefault();
       held.set(event.pointerId, button);
       stats.rescued++; stats.byButton[button.id] = (stats.byButton[button.id] || 0) + 1;
@@ -54,8 +61,7 @@
     // Called by the canvas when a touch ends or is cancelled.
     up(event) {
       const button = held.get(event.pointerId);
-      if (!button) return false;
-      held.delete(event.pointerId);
+      if (!held.delete(event.pointerId) || !button) return false;
       forward(button, event.type === 'pointercancel' ? 'pointercancel' : 'pointerup', event);
       return true;
     },
