@@ -14,6 +14,7 @@ const {chromium}=require('playwright'),{spawn}=require('child_process');
   await p.evaluate(()=>window.__game.startGame());await p.waitForFunction(()=>window.__game.mode==='play',null,{timeout:120000});
   const results=await p.evaluate(()=>{
    const g=window.__game,c=g.P,I=window.__skyInternals,B=window.skyBlastBarrels,dt=1/60,out=[],held=[];
+   const clear=()=>{g.zombies.length=0;};   // 12/28: this checks the arc; a chaser that bites mid-air drops the runner short (that was 1 run in 2)
    for(const barrel of B.barrels){
     let tried=null;
     for(const [ox,oz] of [[-4,0],[4,0],[0,4],[0,-4],[-3,-3],[3,3]]){
@@ -25,7 +26,7 @@ const {chromium}=require('playwright'),{spawn}=require('child_process');
     }
     if(!tried){out.push({id:barrel.id,error:'no usable start'});continue;}
     const phases=[];B.startAuto(barrel);let launched=-1;
-    for(let i=0;i<400;i++){g.advance(dt);g.cam(dt);const s=B.sequence;if(s&&phases.at(-1)!==s.phase)phases.push(s.phase);
+    for(let i=0;i<400;i++){clear();g.advance(dt);g.cam(dt);const s=B.sequence;if(s&&phases.at(-1)!==s.phase)phases.push(s.phase);
      if(!s&&launched<0&&(g.stats.blastLaunches||0)>0)launched=i*dt;
      if(!s&&launched>=0&&c.onGround&&i*dt>launched+.3)break;}
     out.push({id:barrel.id,phases,launched,gunRestored:I.U.gunOn===false,land:barrel.land,
@@ -38,7 +39,7 @@ const {chromium}=require('playwright'),{spawn}=require('child_process');
      for(let i=0;i<20;i++){g.advance(dt);g.cam(dt);}
      if(!c.onGround||Math.abs(c.pos.y-(barrel.y||0))>.2||B.assistTarget()?.barrel!==barrel)continue;
      g.keys[key]=true;const n=g.stats.blastLaunches||0;B.startAuto(barrel);let up=false;
-     for(let i=0;i<400;i++){g.advance(dt);g.cam(dt);if((g.stats.blastLaunches||0)>n)up=true;if(up&&!B.sequence&&c.onGround)break;}
+     for(let i=0;i<400;i++){clear();g.advance(dt);g.cam(dt);if((g.stats.blastLaunches||0)>n)up=true;if(up&&!B.sequence&&c.onGround)break;}
      g.keys[key]=false;held.push({id:barrel.id,from:[ox,oz],key,up,error:Math.hypot(c.pos.x-barrel.land[0],c.pos.z-barrel.land[2]),dy:c.pos.y-barrel.land[1]});}}
    return {out,held};});
   const held=results.held;assert.ok(held.length>=12,'held cases '+held.length);if(process.env.SHOW)console.log(held.map(r=>r.id+r.from+r.key+' '+r.error.toFixed(2)+' '+r.dy.toFixed(1)).join('\n'));for(const r of held)assert.ok(r.up&&r.error<1&&Math.abs(r.dy)<.1,`${page} held ${JSON.stringify(r)}`);
