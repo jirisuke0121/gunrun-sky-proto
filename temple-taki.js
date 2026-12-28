@@ -39,7 +39,7 @@
       const n1 = clamp(n, 57.6, 59.2), s = W(80.75, n1, 6.9), run = Math.max(.03, Math.hypot(s[0] - p[0], s[2] - p[2]) / 7.2), H = W(82.34, n1 + .15, 9.2), a0 = 184 * D, a1 = 292 * D, r = u => .50 + .16 * Math.sin(PI * u), at = u => { const a = mix(a0, a1, smooth(-.15, 1.1, u)); return [H[0] + Math.cos(a) * r(u), H[1] + .60 + .14 * Math.sin(PI * u) - HIP, H[2] - Math.sin(a) * r(u)]; };
       const face = u => mix(a0, a1, smooth(-.15, 1.1, u)) - PI + EAST, C = W(82.72, n1 - .75, 9.22), S = segs([run, .34, .50, .24]), f1 = arc(s, at(0), .34, gravity), B = at(1);
       return { id, ...S, ground: k => k === 0, at: t => { const [k, u] = S.seg(t); if (k === 0) return mix3(p, s, u); if (k === 1) return f1(u * .34); if (k === 2) return at(u); const q = mix3(B, C, u); q[1] += .20 * Math.sin(PI * u); return q; },
-        flat: t => { const [k, u] = S.seg(t); return k === 1 ? smooth(.45, 1, u) : k === 2 ? 1 : k === 3 ? 1 - smooth(0, .7, u) : 0; }, yaw: t => { const [k, u] = S.seg(t); return k < 2 ? EAST : k === 2 ? face(u) : mix(face(1), PI, u); }, look: t => { const [k] = S.seg(t); return k < 2 ? EAST : PI - .35; }, land: true, speed: 5, out: [.12, -1] }; }
+        flat: t => { const [k, u] = S.seg(t); return k === 1 ? smooth(.45, 1, u) : k === 2 ? 1 : k === 3 ? 1 - smooth(0, .7, u) : 0; }, yaw: t => { const [k, u] = S.seg(t); return k < 2 ? EAST : k === 2 ? face(u) : mix(face(1), PI, u); }, look: t => { const [k] = S.seg(t); return k < 2 ? EAST : PI - .8; }, land: true, speed: 5, out: [.12, -1] }; }
     return null;
   }
   const api = { MOVES, ORDER, PIVOT, POST, ARM, REST, TOP, plan };
