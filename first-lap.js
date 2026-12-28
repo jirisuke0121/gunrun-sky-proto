@@ -8,7 +8,7 @@
 (root => {
   const N = root.skyFirstNight; if (!N?.on) return;
   const CFG = Object.freeze({
-    rope: [-12, 8, 12], ropeTop: [-12, 10.1, 12], back: [-12, 10.3, 12], reach: 30, off: -27, can: [11.5, 8, -6.5], drop: [23.4, 12, -2.5], land: [18.7, 12, -2.8],
+    rope: [-12, 8, 12], ropeTop: [-12, 10.1, 12], back: [-12, 10.3, 12], reach: 30, off: -26, can: [11.5, 8, -6.5], drop: [23.4, 12, -2.5], land: [18.7, 12, -2.8],
     near: 2.6, late: .4, slow: .4, lost: 7, stuck: 16, tries: 2, all: 4, fade: .28,   // 押す合図を出す距離・輪が出て押さない人の時間をゆっくりにするまで（秒）と倍率・進まないときにやり直すまで・仕掛けを見つけられない人を、すぐ前へ置くまで・同じ所のやり直しの数・全部で
     from: { bridge: [18.4, 12, -2.7, -Math.PI / 2], mouth: [43.4, 14.4, -8, Math.PI / 2], deck: [-31, 11.9, -9.6, Math.PI / 2], ridge: [-43.4, 15, 3.7, -Math.PI / 2] } });
   const ORDER = ['rope', 'hook', 'can', 'line'], PARTS = ['bridge', 'mouth', 'deck', 'ridge', 'crane'];
@@ -20,12 +20,13 @@
     can: () => '次は、赤い缶まで走る', canNow: t => t.touch ? '赤い缶をタップ。高く飛ばされる' : 'Q で、赤い缶に乗る。高く飛ばされる',
     line: () => '足元に輪が出たら、ジャンプ！', lineNow: t => t.touch ? '輪が出るたびに、ジャンプ！' : '輪が出るたびに、Space！', again: () => 'もう一度。輪が出たら、ジャンプ！', now: t => t.touch ? '今、ジャンプ！' : '今、Space！',
     all: () => '一周、つながった！' };
-  let kit = null, step = 'off', clock = 0, since = 0, part = 'bridge', idle = 0, tries = {}, retries = 0, wait = 0, fade = 0, pending = null, held = null, turnTo = null, won = 0, told = false, skip = false, throwV = null, zips = 0, blasts = 0, hooks = 0, jumps = 0, slow = 0, still = null, dark = 0;
+  let kit = null, step = 'off', clock = 0, since = 0, part = 'bridge', idle = 0, tries = {}, retries = 0, wait = 0, fade = 0, pending = null, held = null, turnTo = null, won = 0, told = false, skip = false, throwV = null, zips = 0, blasts = 0, hooks = 0, jumps = 0, slow = 0, still = null, dark = 0, off = false;
   const $ = id => document.getElementById(id), G = () => root.__game, I = () => root.__skyInternals, L = () => root.skyTownLine, M = () => root.skyLineMoves;
   const flat = (a, x, z) => Math.hypot(a.x - x, a.z - z), html = document.documentElement;
   const css = document.createElement('style');
   css.textContent = `
 .sky-first-night:not(.fl-hook) #hookMark,.sky-first-night:not(.fl-can) #blastMark,.sky-first-night :is(#blastHint,#shakeMoment,.catchbox){display:none!important}
+.fl-hook #firstNightSay{top:auto;bottom:9%}
 .fl-now #tJump{outline:4px solid #ffd98a!important;outline-offset:4px;animation:firstNightKey .7s infinite alternate}
 #firstLapMark{position:absolute;left:0;top:0;z-index:22;width:0;height:0;pointer-events:none}
 #firstLapMark[hidden],#firstLapSkip[hidden]{display:none!important}
@@ -61,7 +62,7 @@
   // 赤い缶は、通しの入口（橋の南の縁）へ投げる。いつもの着く所（1.9 m 北）だと、輪の出る所まで歩いて探すことになった。本番でも同じ所へ（さっきの道で逃げられる）
   function land() { const b = root.skyBlastBarrels?.barrels[1]; if (b) b.land = [...CFG.land]; }
   const cls = (name, yes) => html.classList.toggle(name, yes);
-  function to(next) { step = next; since = clock; throwV = null; wait = 0; idle = 0; N.log.push({ stage: 'lap-' + next, at: +clock.toFixed(1) }); cls('fl-now', false); cls('fl-hook', next === 'hook'); cls('fl-can', false); anchors(next === 'hook' ? 'back' : 'none'); if (next === 'line') { part = 'bridge'; told = false; } fresh(); }
+  function to(next) { step = next; since = clock; since = clock; throwV = null; off = false; idle = 0; N.log.push({ stage: 'lap-' + next, at: +clock.toFixed(1) }); cls('fl-now', false); cls('fl-hook', next === 'hook'); cls('fl-can', false); anchors(next === 'hook' ? 'back' : 'none'); if (next === 'line') { part = 'bridge'; told = false; } fresh(); }
   // 1 周の間は、ランの時計を進める（止めると、時計で待つ処理が終わらない：自動で跳んだ直後 0.3 秒の押しを捨てる flow-feel.js が、通しの押しを全部捨てていた）。
   // 場面が変わる・やり直すたびに始めへ戻す＝大飛び（60 秒に 1 回）・登る道（90 秒に 1 回）の待ちも戻る。鐘（30 秒）より前で留める。
   function fresh() { const l = L(); I().z.t = .05; if (!l) return; l.last = -1e9; l.count = 0; l.crane = null; l.climb.go = l.climb.top = -1e9; }
@@ -91,13 +92,15 @@
       const stuck = slow > 0, lead = id => words(stuck ? 'edge' : id);
       const home = p.y > 7 && p.y < 12.5 && Math.abs(p.x) < 14.2 && Math.abs(p.z) < 14.2;
       if (step === 'rope') {
-        if (c.state === 'zip' && p.x < CFG.off) { c.state = 'normal'; c.setCD = .5; c.onGround = false; c.vel.set(-5, 1, -1); }   // 終点は木箱の間で、カメラが箱に入って人が見えなくなる。手前の広い所で手を離す
+        if (c.state === 'zip' && p.x < CFG.off) { c.state = 'normal'; c.setCD = .5; c.onGround = false; c.vel.set(-1.5, 1, 0); off = true; }   // 終点は木箱の間で、カメラが箱に入って人が見えなくなる。手前の広い所で手を離す
+        if (off && !ground) { c.vel.x = -1.5; c.vel.z = 0; }   // 前へ倒したままの人も、同じ所へ降りる（西へ流れて木箱の間に入っていた）
         if (c.state === 'zip' || (st.zips || 0) > zips && !ground) { kit.clear(); words('ride'); point(null); cls('fl-now', false); return false; }
         if ((st.zips || 0) > zips && ground || ground && p.y < 5) { to('hook'); return false; }   // 落ちて通りに降りた人も、フックで戻れる
         const d = flat(p, CFG.rope[0], CFG.rope[2]), now = d < CFG.near && p.y > 7; now ? words('ropeNow') : lead('rope'); cls('fl-now', (now || stuck) && touch.touch); point(CFG.ropeTop); if (ground && clock - since > CFG.stuck) put([-6, 8, 9.5, Math.atan2(6, -2.5)]); return false; }
       if (step === 'hook') {
         if (home && ground && clock - since > .4) { to('can'); return false; }
-        const a = CFG.back, seen = (st.hooks || 0) > hooks || $('hookMark')?.classList.contains('on') || c.state === 'hook'; words(seen ? 'hook' : 'hookFar'); const want = Math.atan2(-(a[0] - p.x), -(a[2] - p.z)); if (clock - since < 1) { turn(want, dt * 5); for (const o of [c, root.skyFollowCamera?.view]) if (o && Number.isFinite(o.pitch)) o.pitch += (.27 - o.pitch) * Math.min(1, dt * 5); }
+        const a = CFG.back, seen = (st.hooks || 0) > hooks || $('hookMark')?.classList.contains('on') || c.state === 'hook'; words(seen ? 'hook' : 'hookFar'); const want = Math.atan2(-(a[0] - p.x), -(a[2] - p.z)); if (clock - since < .55) c.vel.x = c.vel.z = 0;   // 視点が回り切るまで、着いた所で待つ
+        if (clock - since < 1) { turn(want, dt * 5); for (const o of [c, root.skyFollowCamera?.view]) if (o && Number.isFinite(o.pitch)) o.pitch += (.27 - o.pitch) * Math.min(1, dt * 5); }
         point(seen ? null : a);
         if (ground && p.y < 7 && clock - since > 16) put([-27, 0, 9.4, Math.atan2(-(a[0] + 27), -(a[2] - 9.4))]); return false; }
       if (step === 'can') {
