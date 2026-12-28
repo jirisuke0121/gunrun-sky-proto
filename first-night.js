@@ -1,4 +1,6 @@
-// 最初の 1 回だけの始まり方（2026-12-28 試作、docs/FIRST_NIGHT_2026-12-28.md）。?firstNight=1 のときだけ（既定では何もしない）。
+// 最初の 1 回だけの始まり方（2026-12-28、docs/FIRST_NIGHT_2026-12-28.md）。12/29 から既定（本人「公開」）、?firstNight=0 で前（操作を 1 行ずつ出すだけの直行）。
+//   出るのは、初回カードから始めた人だけ（entry-flow.js が arm() を呼ぶ）。途中でやめた人には、次にイージーを始めたとき、もう 1 回だけ。
+//   遊んだことのある人・自動操作のブラウザでは何もしない（検査は ?firstNight=1＝必ず出す・?firstNight=auto＝人と同じ決まり）。
 // 本人「チュートリアル見直す余地ある？ユーザが馴染むまでの導線見直したい」→「1 だけを試作 URL で」→「はい」。
 //   ① 滑空で決まった屋上（中央屋上の北西の角）に降りる → ② 追手なしで、好きな方へ走る（3 秒動かなければ、指・キーの絵）
 //   → ③ 後ろから追手が来る。走ったまま、光った所で止める「今、ジャンプ！」 → ④ もう 1 体。今度は止めず、ゆっくりになる間に自分で押す
@@ -43,21 +45,37 @@
     line: () => '赤い缶から、さっきの道へ逃げられる',
     jumpgun: t => t.touch ? '「ジャンプ弾」で高く跳べる' : '4 キーの「ジャンプ弾」で高く跳べる',
   };
-  const on = params.get('firstNight') === '1' && !root.SKY_CANYON_MAP && !root.SKY_TEMPLE_MAP;
+  const WORDS = ['<i>光った！</i> 今、ジャンプ！', '<i>光ったら</i> ジャンプ！', '<i>蹴る！</i> 今、ジャンプ！', '<i>光ったら</i> ジャンプで蹴る！'];   // 止めた・ゆっくりの画面の言葉
+  const asked = params.get('firstNight'), forced = asked === '1', usable0 = !root.SKY_CANYON_MAP && !root.SKY_TEMPLE_MAP && asked !== '0' && (forced || asked === 'auto' || root.navigator?.webdriver !== true);
+  // 練習を始めた回数と、本番まで行ったか（端末にだけ残す）
+  const STORE = 'gunrun-first-night-v1', MOST = 2;
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } })();
+  const save = () => { if (forced) return; try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* 残せなければ、次は出ない */ } };
+  let on = false;
   let stage = 'off', played = false, frozen = false, slowing = false, live = false, reteach = false;   // off → air → run → chase（1 体め）→ done → run → chase（2 体め）→ done → off（本番。live＝最初の本番の間・reteach＝本番の最初の合図でもう一度止める）
   let clock = 0, slow = 0, turnNo = 1, chaser = null, base = 0, since = 0, tries = 0, okAt = 0, comeAt = 0, again = 0, dueAt = 0, pend = false, litAt = -9, kicks = 0, fire = false, foe = null;
   let ran = 0, still = 0, last = null, pressed = -9, bit = -9, why = 'none', shown1 = null, shownAt = -9, praise = 0, lapSlow = 0, held = null, heldAt = 0, freedAt = -9e9, launch = null, lost = 0;   // held：1 周の間の、止めた画面（first-lap.js の hold）。turnNo 3・4＝1 周の間の蹴り（3＝止めて教える・4＝自分で）
   const open = new Set();
-  const api = root.skyFirstNight = { on, CFG, TEXT, get stage() { return stage; }, get turn() { return turnNo; }, get frozen() { return frozen; }, get slowing() { return slowing; }, get live() { return live; }, get reteach() { return reteach; }, get open() { return [...open]; }, get chaser() { return chaser; },
-    get spot() { return on && !played ? CFG.spot : null; }, log: [] };
-  if (!on) return;
+  const api = root.skyFirstNight = { get on() { return on; }, arm, CFG, TEXT, WORDS, get stage() { return stage; }, get turn() { return turnNo; }, get frozen() { return frozen; }, get slowing() { return slowing; }, get live() { return live; }, get reteach() { return reteach; }, get open() { return [...open]; }, get chaser() { return chaser; },
+    get spot() { return on && !played && (forced || stage !== 'off' || (saved.n || 0) < MOST && root.skyChallenge?.id === 'easy') ? CFG.spot : null; },   // 練習から始まる回に、降りる所
+    get quiet() { return on && (forced || stage !== 'off' || live); },   // 道の光（easy-help.js）を出さない
+    // 記録用（foundation-runtime.js）：練習のどこにいるか。'' ＝練習中でない
+    get at() { return stage === 'off' ? '' : stage === 'lap' ? ['fn-lap', root.skyFirstLap?.step, root.skyFirstLap?.step === 'line' ? root.skyFirstLap.part : ''].filter(Boolean).join('-') : `fn-${stage}${turnNo}`; }, log: [] };
+  function arm() { if (!usable0) return false; install(); return true; }
+  // 押しの受け口は、ページを開いた時点で登録する（中身は install が入れる）。後から足すと、同じキーをほかのファイルが先に受けて順番が変わる：
+  //   赤い缶の Q は context-click.js が B に置き換えて送り直すので、PC の人が缶の前で止まったまま進めなくなった（12/29）
+  let onInput = null; if (usable0) for (const type of ['keydown', 'pointerdown', 'touchstart', 'mousedown']) root.addEventListener(type, e => onInput?.(e), { capture: true, passive: false });
+  if (usable0 && (forced || saved.n && !saved.done && saved.n < MOST)) arm();
+
+  function install() {
+  if (on) return; on = true;
 
   const $ = id => document.getElementById(id), G = () => root.__game, I = () => root.__skyInternals, Y = () => root.skyParry;
   const input = () => ({ touch: !!root.skyFollowCamera?.touchDevice, manual: root.skyFollowCamera?.manualLook !== false });
   const note = (name, more) => api.log.push({ stage: name, turn: turnNo, at: +clock.toFixed(2), ...more });
   const go = next => { stage = next; since = clock; note(next); };
   const mark = (name, yes) => document.documentElement.classList.toggle(name, yes);
-  mark('sky-first-night', true);   // 機上の一瞬に時計・道具・目標のカードが出ないよう、教え終わるまで付けておく（ホームには、隠す部品は無い）
+  if (forced) mark('sky-first-night', true);   // 機上の一瞬に時計・道具・目標のカードが出ないよう、教え終わるまで付けておく（ホームには、隠す部品は無い）
 
   // ---------- 言葉と、止めた画面・ゆっくりの画面 ----------
   const css = document.createElement('style');
@@ -65,6 +83,7 @@
 .sky-first-night :is(#unityScoreHud,.hud-tl,#combatFeedback,#skillDock,#tFire,#ammoBox,#edgePins),
 :is(.sky-first-night,.sky-first-run) :is(#unityDifficulty,#unityScoreHud .unity-score,#unityTickAward,#clarityRail,#autoDodgeNote,#autoDodgeGauge,#skyMinimap,#tSlide,#markMark,#toast,#hint,#scorePop,#skillTasks,#nightGoal,#contextActions,#escapeRouteHint),
 .sky-first-run:not(.fr-flash) #tFlash,.sky-first-run:not(.fr-rescue) #tRescue,.sky-first-run:not(.fr-hook) #hookMark,.sky-first-run:not(.fr-gun) :is(#tFire,#ammoBox),.sky-first-run:not(.fr-jumpgun) #tJumpGun{display:none!important}
+.fr-say #blastHint{display:none!important}
 .fr-now-flash #tFlash,.fr-now-rescue #tRescue,.fr-now-gun #tFire,.fr-now-jumpgun #tJumpGun{outline:4px solid #ffd98a!important;outline-offset:4px;animation:firstNightKey .7s infinite alternate}
 #firstNightDemo{position:absolute;z-index:24;pointer-events:none}
 #firstNightDemo[hidden]{display:none!important}
@@ -82,7 +101,7 @@
 #firstNightSay{position:absolute;left:50%;top:max(17%,64px);transform:translateX(-50%);z-index:24;pointer-events:none;max-width:min(88%,600px);padding:10px 20px;border-radius:8px;background:#07131cd9;color:#f3f8fb;font-size:18px;font-weight:700;line-height:1.4;text-align:center;text-wrap:balance}
 #firstNightSay[data-kind=done]{background:none;color:#ffe2a8;font-size:34px;font-weight:800;text-shadow:0 2px 10px #1a0f05,0 0 2px #1a0f05}
 #firstNightStop{position:absolute;inset:0;z-index:23;pointer-events:none;background:radial-gradient(circle at 50% 56%,#0000 0 24%,#120509b8 62%)}
-#firstNightStop b{position:absolute;left:50%;top:max(15%,54px);transform:translateX(-50%);white-space:nowrap;color:#fff;font-size:clamp(30px,5.2cqw,54px);font-weight:900;line-height:1.2;text-shadow:0 3px 14px #3a0508,0 0 3px #3a0508}
+#firstNightStop b{position:absolute;left:50%;top:max(15%,54px);transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;text-wrap:balance;color:#fff;font-size:clamp(30px,5.2cqw,54px);font-weight:900;line-height:1.2;text-shadow:0 3px 14px #3a0508,0 0 3px #3a0508}
 #firstNightStop[data-kind=slow]{background:none}
 #firstNightStop b i{font-style:normal;color:var(--cue,#ffa53c)}
 #firstNightStop kbd{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);min-width:240px;padding:12px 26px;border:2px solid #fff;border-bottom-width:6px;border-radius:10px;background:#0d1a24e6;color:#fff;font:800 24px/1.2 system-ui,sans-serif;text-align:center;animation:firstNightKey .7s infinite alternate}
@@ -102,17 +121,17 @@
     stop = Object.assign(document.createElement('div'), { id: 'firstNightStop', hidden: true }); stop.setAttribute('role', 'status'); app.append(box, stop);
   }
   function say(id, text) {   // text：1 周の間の言葉（first-lap.js）
-    ui(); const key = text || id; if (shown === key) return; shown = key; box.hidden = !key; box.dataset.kind = id || ''; if (key) box.textContent = text || TEXT[id](input());
+    ui(); const key = text || id; if (shown === key) return; shown = key; box.hidden = !key; mark('fr-say', !!key); box.dataset.kind = id || ''; if (key) box.textContent = text || TEXT[id](input());
   }
   function prompt(kind) {   // 'stop'＝止めた画面・'slow'＝ゆっくり・''＝なし
     ui(); if (stop.dataset.kind === kind && stop.hidden === !kind) return; stop.dataset.kind = kind; stop.hidden = !kind; document.documentElement.classList.toggle('sky-first-night-stop', !!kind);
     if (!kind) return; say(''); stop.dataset.at = ''; stop.classList.remove('bare'); stop.style.setProperty('--cue', Y()?.shown === 'red' ? '#ff6a55' : '#ffa53c');
-    stop.innerHTML = `<b>${turnNo > 2 ? kind === 'stop' ? '<i>蹴る！</i> 今、ジャンプ！' : '<i>光ったら</i>ジャンプで蹴る！' : kind === 'stop' ? '<i>光った！</i> 今、ジャンプ！' : '<i>光ったら</i>ジャンプ！'}</b>${input().touch ? '' : '<kbd>Space</kbd>'}`;
+    stop.innerHTML = `<b>${WORDS[(turnNo > 2 ? 2 : 0) + (kind === 'stop' ? 0 : 1)]}</b>${input().touch ? '' : '<kbd>Space</kbd>'}`;
   }
 
   // 1 周の間の、止めた画面（first-lap.js）。o：{ key: 'jump'|'mark', at: 'low', text（<i> 可）, draw() }。押すまで時間を止め、その押しをそのまま本編へ渡す
   function hold(o) {
-    ui(); held = o; lost = 0; heldAt = performance.now(); frozen = true; foe = null; shown = ''; box.hidden = true; const t = input(), jump = o.key === 'jump';
+    ui(); held = o; lost = 0; heldAt = performance.now(); frozen = true; foe = null; shown = ''; box.hidden = true; mark('fr-say', false); const t = input(), jump = o.key === 'jump';
     stop.dataset.kind = 'hold'; stop.dataset.at = o.at || ''; stop.hidden = false; stop.classList.toggle('bare', t.touch); stop.style.setProperty('--cue', '#ffc35a'); stop.innerHTML = `<b>${o.text}</b>${t.touch ? '' : `<kbd>${jump ? 'Space' : 'Q'}</kbd>`}`;
     mark('sky-first-night-stop', jump); mark('sky-first-tap', !jump); o.draw?.(); note('stop', { hold: o.name });
   }
@@ -150,14 +169,14 @@
   const onMark = e => { const t = e.touches?.[e.touches.length - 1] || e; return ['hookMark', 'blastMark'].some(id => { const r = $(id)?.getBoundingClientRect(); return r?.width > 0 && Math.hypot(t.clientX - r.x - r.width / 2, t.clientY - r.y - r.height / 2) < Math.max(70, r.width); }); };
   const markOn = () => ['hookMark', 'blastMark'].some(id => { const e = $(id), r = e?.checkVisibility() ? e.getBoundingClientRect() : null; return r?.width > 0 && (id !== 'hookMark' || e.classList.contains('on')) && r.x + r.width / 2 > 0 && r.x + r.width / 2 < innerWidth; });
   const isJump = e => e.type === 'keydown' ? e.code === 'Space' : !!e.target?.closest?.('#tJump');
-  for (const type of ['keydown', 'pointerdown', 'touchstart', 'mousedown']) root.addEventListener(type, e => {
+  onInput = e => {
     if (G()?.mode === 'play' && performance.now() - freedAt < 120 && isJump(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // 同じ 1 回のタップの続き（pointerdown → touchstart）
     if (G()?.mode !== 'play' || stage !== 'chase' && !frozen) return;
     const drop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (held) {
       if (e.target?.closest?.('#firstLapSkip') || e.code === 'Enter') return; const jump = held.key === 'jump', early = performance.now() - heldAt < 260, key = e.type === 'keydown';   // 連打の人にも、止まった画面が見えるだけの間
       if (key && e.repeat) { drop(); return; }
-      if (jump ? isJump(e) : key ? e.code === 'KeyQ' : onMark(e)) { if (early) { drop(); return; } const o = held; free(); if (jump) { fire = 'jump'; launch = o.launch || null; freedAt = performance.now(); drop(); } return; }
+      if (jump ? isJump(e) : key ? e.code === 'KeyQ' || e.code === 'KeyB' : onMark(e)) { if (early) { drop(); return; } const o = held; free(); if (jump) { fire = 'jump'; launch = o.launch || null; freedAt = performance.now(); drop(); } return; }
       if (key ? ['KeyF', 'KeyE', 'KeyQ', 'KeyB', 'KeyC', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Space'].includes(e.code) : isJump(e)) drop();
       return;
     }
@@ -171,7 +190,7 @@
     const age = cueAge(); if (age >= CFG.see) return;                       // 光っている：本編へ
     if ((age >= 0 || slowing) && !e.repeat) pend = true;                    // 光った直後の早い押し：押せるようになった所で出す
     drop();
-  }, { capture: true, passive: false });
+  };
 
   // ---------- 追手 ----------
   const drop = e => { const s = I(); s.ue.remove(e.m.root); e.pool && s.ue.remove(e.pool); };
@@ -207,6 +226,7 @@
     const s = I(), c = G().P, pitch = c.pitch, vel = { x: c.vel.x, z: c.vel.z }, keep = chaser && !chaser.dead && !chaser.remove && s.Jt.includes(chaser) ? chaser : null;
     if (keep) { s.Jt.splice(s.Jt.indexOf(keep), 1); }   // かわした追手は消さずに、本番の最初の 1 体として残す
     played = true; free(); frozen = slowing = false; prompt(''); demo(false); say(''); chaser = null; go('off'); mark('sky-first-night', false); mark('sky-first-run', true);
+    saved.done = true; save(); s.z.t = 0; const left = api.log.findLast(l => l.stage === 'lap-skip'); root.skyFoundation?.entry?.(left ? 'fn-skip-' + left.from : 'fn-go');
     s.br({ x: c.pos.x, y: c.pos.y, z: c.pos.z, yaw: c.yaw });
     c.pitch = pitch; c.vel.x = vel.x; c.vel.z = vel.z; s.z.startAt = null; if (root.skyStrike) root.skyStrike.charges = kicks;   // もう一度のときは、いつもの開幕から
     if (keep) { if (s.Jt.length >= root.skyChallenge.initial(5)) drop(s.Jt.pop()); s.Jt.push(keep); }   // 数はイージーの始まりと同じ 3 体
@@ -243,13 +263,21 @@
   // ---------- 1 コマごと（本編の Da の始めと終わり） ----------
   // 押しを本番の判定へ渡す。前の押しの連打よけ・空振りの待ちと、合図の 1 コマの途切れで「押したのに出ない」にならないよう、消して構えに入れてから押す
   function press(z) { const p = Y(); p.fresh(); if (z && !(z.atkT > 0)) { z.atkT = .25; z.atkCD = 0; } p.press({}); I().c.jumpBuf = .15; }
+  function leave() { root.skyFoundation?.entry?.(api.at); free(); frozen = slowing = false; prompt(''); demo(false); say(''); chaser = null; root.skyFirstLap?.stop(); go('off'); mark('sky-first-night', false); }   // 本番の前にやめた
   function before() {
     const g = G(), s = I(); if (!g || !s) return;
     const fired = fire === 'jump';
     if (fire) { const kind = fire; fire = false; if (g.mode === 'play') { if (kind === 'jump') { const f = launch; launch = null; if (!f?.()) I().c.jumpBuf = .15; } else press(foe); } }
-    if (g.mode === 'menu' || g.mode === 'over') { if (stage !== 'off') { free(); frozen = slowing = false; prompt(''); demo(false); say(''); chaser = null; root.skyFirstLap?.stop(); go('off'); } return; }
+    const flying = ['plane', 'glide'].includes(root.skyParaglider?.phase);
+    if (g.mode === 'menu' || g.mode === 'over') { if (stage !== 'off') leave(); return; }
     if (g.mode !== 'play' || played) return;
-    if (stage === 'off') { if (!['plane', 'glide'].includes(root.skyParaglider?.phase)) return; hookTime(); ui(); turnNo = 1; ran = still = 0; last = null; tries = 0; chaser = null; clock = 0; root.skyEntry?.coach?.stop?.(); kicks = root.skyStrike?.charges || 0; go('air'); }
+    if (flying && !['off', 'air'].includes(stage)) leave();   // 練習の途中で「やり直す」
+    if (stage === 'off') {
+      if (!api.spot) { mark('sky-first-night', false); root.skyFoundation?.beginRound?.(); return; }   // ほかの難易度を選んだ
+      if (!flying) { played = true; mark('sky-first-night', false); root.skyFoundation?.beginRound?.(); root.skyEntry?.guide?.(); return; }   // 滑空の無い始まり方：練習なしの、いつものラン
+      hookTime(); ui(); mark('sky-first-night', true); turnNo = 1; ran = still = 0; last = null; tries = 0; chaser = null; clock = 0; root.skyEntry?.coach?.stop?.(); kicks = root.skyStrike?.charges || 0; go('air');
+      s.seal?.(); saved.n = (saved.n || 0) + 1; save(); root.skyFoundation?.entry?.(api.at);   // 練習の分は、ランの記録に残さない（本番の開始 br で、新しく取り始める）
+    }
     if (stage === 'lap') root.skyFirstLap.before(fired);
     if (stage === 'chase' && pend && !frozen && cueAge() >= CFG.see) { pend = false; press(chaser); }
   }
@@ -325,6 +353,8 @@
     const old = search.suppressSpawns.bind(search); search.suppressSpawns = () => stage !== 'off' || old();
     const drops = root.skyWeaponDrops, fall = drops?.step?.bind(drops); if (fall) drops.step = dt => stage === 'off' ? fall(dt) : undefined;   // 教える間は、武器箱を落とさない
     const pace = search.speed?.bind(search); search.speed = (e, v) => e === chaser && stage !== 'off' ? stage === 'chase' && !again ? turnNo > 2 ? 6 : CFG.chase : 3 : pace ? pace(e, v) : v;
-    if (select.value !== 'easy') { select.value = 'easy'; select.dispatchEvent(new Event('change', { bubbles: true })); }
+    if (forced && select.value !== 'easy') { select.value = 'easy'; select.dispatchEvent(new Event('change', { bubbles: true })); }
   }, 100);
+  root.skyFirstLapInstall?.();
+  }
 })(window);

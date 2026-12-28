@@ -1,4 +1,4 @@
-// 最初の 1 周（2026-12-28 試作、?firstNight=1 のときだけ、docs/FIRST_NIGHT_2026-12-28.md の 9 章）。first-night.js が、かわしを 2 回覚えた後に呼ぶ。
+// 最初の 1 周（2026-12-28、12/29 から既定、docs/FIRST_NIGHT_2026-12-28.md の 9 章）。初めての人の最初の 1 回だけ、first-night.js が、かわしを 2 回覚えた後に呼ぶ。
 // 本人「入門コースで体験できる一連の操作をメインマップでスムーズに体験できるなら」「基本操作覚えたあと、ユーザが一連のパルクールを楽しめる状態にさせたい」。
 // 12/28 その 5（本人「テキストじゃなくて着実にできるように誘導」「技が決まるとゲージが溜まってキックができる紹介」「その都度止めてプレイヤーに操作覚えてもらいたい」）：
 //   行き＝覚える：溝を跳び移る・柵を乗り越える（skill。右の手足 → 両手両足が光る）→ 追手を蹴る（kick）→ ロープで通りへ（rope）→ フックで屋上へ戻る（hook）
@@ -10,7 +10,9 @@
 //   ・追手は、蹴る 1 体だけ（ほかは出さない。通しの後ろの群れは絵だけ。噛まれない）。印は、次に使う物に 1 つだけ。1 回できたら次へ。
 //   ・外れたら、その場の近くからやり直す。「本番へ」はいつでも押せる。
 (root => {
-  const N = root.skyFirstNight; if (!N?.on) return;
+  const N = root.skyFirstNight; if (!N) return;
+  let ready = false; const install = root.skyFirstLapInstall = () => {   // first-night.js が出ると決まった人にだけ用意する
+  if (ready) return; ready = true;
   const CFG = Object.freeze({
     rope: [-12, 8, 12], ropeTop: [-12, 10.1, 12], back: [-12, 10.3, 12], reach: 30, off: -26, skill: [-9.6, 8, 10.6, .1], rail: [-12.3, 8, 1.8, 0], fight: [-10.5, 8, -4.4, 0], can: [11.5, 8, -6.5], drop: [23.4, 12, -2.5], land: [18.7, 12, -2.5],
     near: 2.6, late: .4, slow: .4, linger: .22, ease: .35, lost: 7, stuck: 16, tries: 2, all: 4, fade: .28,   // 押す合図を出す距離・輪が出て押さない人の時間をゆっくりにするまで（秒）と倍率・進まないときにやり直すまで・仕掛けを見つけられない人を、すぐ前へ置くまで・同じ所のやり直しの数・全部で
@@ -39,7 +41,7 @@
 #firstLapMark svg{position:absolute;left:-22px;top:-52px;width:44px;height:52px;filter:drop-shadow(0 2px 5px #000a);animation:firstLapBob .8s infinite alternate ease-in-out}
 #firstLapMark.side svg{top:-26px;left:-22px;animation:none}
 @keyframes firstLapBob{to{transform:translateY(-7px)}}
-#firstLapSkip{position:absolute;z-index:26;right:max(14px,env(safe-area-inset-right));top:max(17%,64px);min-width:104px;min-height:44px;padding:8px 16px;border:2px solid #ffffffb0;border-radius:10px;background:#07131cd9;color:#fff;font:700 16px/1.2 system-ui,sans-serif;pointer-events:auto;cursor:pointer}
+#firstLapSkip{position:absolute;z-index:26;right:calc(max(14px,env(safe-area-inset-right)) + 116px);top:max(9px,env(safe-area-inset-top));min-width:104px;min-height:44px;padding:8px 16px;border:2px solid #ffffffb0;border-radius:10px;background:#07131cd9;color:#fff;font:700 16px/1.2 system-ui,sans-serif;pointer-events:auto;cursor:pointer}
 #firstLapSkip kbd{margin-right:8px;padding:2px 7px;border:1px solid #fff;border-bottom-width:3px;border-radius:5px;font:700 13px/1.2 system-ui,sans-serif}
 #firstLapFade{position:absolute;inset:0;z-index:21;background:#0a1219;pointer-events:none}
 #firstLapTrace{position:absolute;inset:0;z-index:24;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -119,9 +121,9 @@
     else if (part === 'crane' && !ground && p.x < -8 || part === 'bridge' && told && !ground && p.x > 26 && p.y > 4) { flyV ||= [v.x, v.z]; v.x = flyV[0]; v.z = flyV[1]; }   // 棒を離してから、次の棒・屋上に着くまで（後ろへ倒している人は、届かずに落ちた）
     else flyV = null; }
 
-  const api = root.skyFirstLap = { CFG, TEXT, ORDER, PARTS, get step() { return step; }, get part() { return part; }, get retries() { return retries; }, get done() { return won > 0; }, get cap() { return 28; }, get skipping() { return skip; }, get riding() { return step === 'line' && told; }, get learned() { return { ...learned }; }, get leg() { return leg; }, trick,
+  const api = root.skyFirstLap = { CFG, TEXT, STOP, ORDER, PARTS, get step() { return step; }, get part() { return part; }, get retries() { return retries; }, get done() { return won > 0; }, get cap() { return 28; }, get skipping() { return skip; }, get riding() { return step === 'line' && told; }, get learned() { return { ...learned }; }, get leg() { return leg; }, trick,
     start(k) { kit = k; ui(); land(); learned = {}; own = false; cheer = null; cheerT = 0; ringT = -9; near = true; keep = null; count = { gap: G().stats.gapTricks || 0, leap: G().stats.leaps || 0 }; if (root.skyStrike) { root.skyStrike.partial = true; root.skyStrike.charges = 0; root.skyStrike.tricks = 0; } clock = 0; tries = {}; retries = 0; won = 0; skip = false; pending = null; fade = 0; zips = G().stats.zips || 0; jumps = G().stats.jumps || 0; hooks = G().stats.hooks || 0; blasts = G().stats.blastLaunches || 0; root.skyBlastBarrels?.reset?.();
-      const t = kit.input(); button.innerHTML = t.touch ? '本番へ ▶' : '<kbd>Enter</kbd>本番へ'; button.hidden = false; I().z.t = .6; to('skill'); near = true; if (G().P.pos.x > -1.5 || G().P.pos.y > 8.6) put(CFG.skill); },   // 東側にいる人は、溝の手前から（東からだと十字の溝と柱で道が切れて、覚える順が人によって変わる）。帰り（chain）に通るのと同じ溝・同じ向き
+      const t = kit.input(); button.innerHTML = t.touch ? '本番へ ▶' : '<kbd>Enter</kbd><span>本番へ ▶</span>'; button.hidden = false; I().z.t = .6; to('skill'); near = true; if (G().P.pos.x > -1.5 || G().P.pos.y > 8.6) put(CFG.skill); },   // 東側にいる人は、溝の手前から（東からだと十字の溝と柱で道が切れて、覚える順が人によって変わる）。帰り（chain）に通るのと同じ溝・同じ向き
     // 蹴りの場面（first-night.js の kick）から戻った。teach の後はロープへ・帰りは続きから
     back(ok) { N.log.push({ stage: 'lap-kick', ok, at: +clock.toFixed(1) }); if (step === 'kick' && !ok && !skip && (tries.kick = (tries.kick || 0) + 1) < 3) { step = 'skill'; put(CFG.fight); }   // 角に入ったなど、蹴れない所にいた：広い所からもう一度
       else if (step === 'kick') to('rope'); else { own = true; leg = 3; } since = clock; count = { gap: G().stats.gapTricks || 0, leap: G().stats.leaps || 0 }; },
@@ -206,4 +208,6 @@
         const from = part === 'crane' ? 'ridge' : part; retries++; tries[from] = (tries[from] || 0) + 1; N.log.push({ stage: 'lap-miss', part: from, at: +clock.toFixed(1), pos: [p.x, p.y, p.z].map(v => +v.toFixed(1)) }); if (tries[from] > CFG.tries || retries > CFG.all) { put([-11, 8, -10.6, -2.3]); step = 'out'; return false; } put(from); }
       return false;
     } };
+  };
+  if (N.on) install();
 })(window);

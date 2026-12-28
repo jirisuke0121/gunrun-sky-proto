@@ -1,9 +1,9 @@
-// 最初の 1 回だけの始まり方（first-night.js、?firstNight=1、docs/FIRST_NIGHT_2026-12-28.md）。node bench/first-night-browser.cjs
+// 最初の 1 回だけの始まり方（first-night.js、初めての人の入り方で開く（12/29。?firstNight=1 で開くとキーの受け口の順番が変わり、PC の缶で詰まるのを見逃した）、docs/FIRST_NIGHT_2026-12-28.md）。node bench/first-night-browser.cjs
 //   ① 好きに走る → 後ろから追手 → 光った所で止まる → 押すと技 → 2 体めは止めずにゆっくり → 押すと技 → その場から本番（時計・点・ライフは始めから・追手の数はイージーと同じ）
 //   ② 止まった画面は、長く待っても同じ・追手の体が動かない  ③ 2 体めを一度も押さない人：ライフは減らず、理由を言い、3 回で本番へ → 本番の最初の合図でもう一度だけ止まる
 //   ④ ジャンプを連打する人も、ライフを減らさず本番まで行く  ⑤ 動かない人：3 秒で操作の絵、20 秒で先へ・途中でホームへ戻れる・もう一度はいつもの開幕
 //   （2 体めの後の 1 周は bench/first-lap-browser.cjs。ここでは「本番へ」＝Enter で抜ける）
-//   ⑥ 本番の 1 回め：時計・ライフ・ジャンプだけで始まり、道具は要る場面で 1 つずつ出て残る・道は光らない  ⑦ URL を付けなければ何も変わらない
+//   ⑥ 本番の 1 回め：時計・ライフ・ジャンプだけで始まり、道具は要る場面で 1 つずつ出て残る・道は光らない  ⑦ ?firstNight=0 は前のまま（12/29 から既定で出る。出る人・記録・言語は bench/first-night-default-browser.cjs）
 const assert = require('node:assert/strict'), { serve, launch, quiet } = require('../tools/entry/browser.cjs');
 (async () => {
   const server = await serve(23171), browser = await launch();
@@ -33,7 +33,7 @@ const assert = require('node:assert/strict'), { serve, launch, quiet } = require
   const isLive = o => { assert.equal(o.stage, 'off'); assert.ok(o.t < .1, '時計は 0 から ' + o.t); assert.equal(o.life, o.max, 'ライフは満タン'); assert.equal(o.n, o.want, '追手の数は、ふつうのイージーと同じ'); assert.equal(o.id, 'easy'); assert.equal(o.startAt, null); };
   try {
     {
-      const p = await open('&firstNight=1'); assert.equal(await land(p), 'run');
+      const p = await open(''); assert.equal(await land(p), 'run');
       const at = await p.evaluate(() => [__game.P.pos.x, __game.P.pos.z, __game.zombies.length, __game.GAME.t]); assert.ok(Math.hypot(at[0] + 12.6, at[1] + 13.1) < 1.5, '決まった屋上に降りる'); assert.equal(at[2], 0, '追手はいない'); assert.ok(at[3] < .1, '時計は動かない');
       await p.evaluate(() => run(4)); assert.equal(await p.evaluate(() => seen('firstNightDemo')), true, '3 秒動かなければ、キーの絵'); await p.evaluate(() => walk(1, () => false)); assert.equal(await p.evaluate(() => seen('firstNightDemo')), false, '動いたら消える');
       const took = await p.evaluate(() => walk(20, () => skyFirstNight.stage === 'chase')); assert.ok(took > 2 && took < 10, '追手が来るまで 2〜10 秒 ' + took);
@@ -59,7 +59,7 @@ const assert = require('node:assert/strict'), { serve, launch, quiet } = require
     }
     // 本番の最初の合図までの秒は、走る道しだいで 6〜57 秒（12/28、2 つの版で 27 回。前の上限 40 秒では、ときどき落ちていた）
     for (const kind of ['押さない', '早押し', '連打']) {
-      const p = await open('&firstNight=1'); await land(p);
+      const p = await open(''); await land(p);
       const out = await p.evaluate(async kind => { const mash = kind === '連打'; let low = 9; const took = await walk(60, () => skyFirstNight.stage === 'off', i => { low = Math.min(low, __game.P.life); if (mash ? i % 7 === 0 && skyFirstNight.stage !== 'run' : skyFirstNight.frozen) space(); const f = skyFirstNight; if (kind === '早押し' && f.stage === 'chase' && f.turn === 2 && !f.slowing && Math.hypot(f.chaser.pos.x - __game.P.pos.x, f.chaser.pos.z - __game.P.pos.z) < 4.8) space(); if (/^早かった/.test(words())) window.told = true; }); return { took, low, parries: skyParry.stats.parries, bites: skyFirstNight.log.filter(x => x.stage === 'bite' && x.turn === 2).length, why: skyFirstNight.log.filter(x => x.stage === 'bite' && x.turn === 2).map(x => x.why).join(), reteach: skyFirstNight.reteach }; }, kind);
       assert.ok(out.took > 0, '本番まで行く'); assert.equal(out.low, 8, 'ライフは減らない'); isLive(await live(p)); if (kind === '押さない') { assert.deepEqual([out.parries, out.bites, out.why, out.reteach], [1, 3, 'none,none,none', true], '3 回で本番へ');
         const re = await p.evaluate(async () => { const took = await walk(90, () => skyFirstNight.frozen || __game.GAME.over, () => { __game.P.life = 8; }), t = __game.GAME.t; run(5); const held = __game.GAME.t - t; space(); await walk(1, () => skyParry.stats.parries > 1); const parries = skyParry.stats.parries; const again = await walk(20, () => skyFirstNight.frozen, () => { __game.P.life = 8; }); return { took, held, parries, again }; });
@@ -68,14 +68,14 @@ const assert = require('node:assert/strict'), { serve, launch, quiet } = require
       assert.deepEqual(p.errors, []); await p.context().close(); console.log('PASS', kind, JSON.stringify(out));
     }
     {
-      const p = await open('&firstNight=1', true); await land(p); await p.evaluate(() => run(2)); assert.equal(await p.evaluate(() => seen('firstNightDemo')), false); await p.evaluate(() => run(2)); assert.equal(await p.evaluate(() => seen('firstNightDemo') && document.getElementById('firstNightDemo').parentElement.id), 'stick', '3 秒で、スティックの上に指の絵');
+      const p = await open('', true); await land(p); await p.evaluate(() => run(2)); assert.equal(await p.evaluate(() => seen('firstNightDemo')), false); await p.evaluate(() => run(2)); assert.equal(await p.evaluate(() => seen('firstNightDemo') && document.getElementById('firstNightDemo').parentElement.id), 'stick', '3 秒で、スティックの上に指の絵');
       await p.evaluate(() => run(15)); assert.equal(await p.evaluate(() => skyFirstNight.stage), 'run'); await p.evaluate(() => run(3)); assert.equal(await p.evaluate(() => skyFirstNight.stage), 'chase', '動かない人も先へ進む');
       assert.ok(await p.evaluate(async () => { for (let i = 0; i < 60 * 12 && !skyFirstNight.frozen; i++) { run(1 / 60); if (i % 2) await new Promise(r => requestAnimationFrame(r)); } return skyFirstNight.frozen; }));
       await p.evaluate(() => __skyInternals.An('menu')); await p.evaluate(() => run(.2)); assert.deepEqual(await p.evaluate(() => [skyFirstNight.stage, skyFirstNight.frozen, seen('firstNightDemo'), !!skyFirstNight.spot]), ['off', false, false, true], 'ホームへ戻れる');
       assert.deepEqual(p.errors, []); await p.context().close(); console.log('PASS 動かない人・ホームへ');
     }
     {
-      const p = await open(''); assert.deepEqual(await p.evaluate(() => [skyFirstNight.on, skyFirstNight.spot, skyFirstNight.stage, !!skyEntry.coach, !!window.skyContextTutorial, document.documentElement.className.includes('sky-first'), skyEasyHelp.glowOn()]), [false, null, 'off', true, false, false, true], '付けなければ前のまま'); await p.context().close(); console.log('PASS 既定');
+      const p = await open('&firstNight=0'); assert.deepEqual(await p.evaluate(() => [skyFirstNight.on, skyFirstNight.spot, skyFirstNight.stage, !!skyEntry.coach, !!window.skyContextTutorial, document.documentElement.className.includes('sky-first'), skyEasyHelp.glowOn()]), [false, null, 'off', true, false, false, true], '?firstNight=0 は前のまま'); await p.context().close(); console.log('PASS 既定');
     }
   } finally { await browser.close(); server.stop(); }
 })().catch(e => { console.error(e); process.exit(1); });

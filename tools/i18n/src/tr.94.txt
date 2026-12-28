@@ -1,0 +1,62 @@
+1365 Koşmak için sol tarafı sürükle
+1366 W ile koş, fareyle dön
+1367 W ile koş, A D ile dön
+1368 İstediğin yöne koş
+1369 Alçak çitleri aşmak için Zıpla'ya dokun
+1370 Alçak çitleri aşmak için Space'e bas
+1371 Hızlı koşup zıplamak için çubuğu sonuna kadar it
+1372 W'yi basılı tut, kenarda Space'e bas
+1373 Arkanda! Koş!
+1374 Kaçtın!
+1375 Sıra sende. Koşmaya devam et, parlayınca zıpla
+1376 Çok erken. Parlamasını bekle, sonra zıpla
+1377 Az kaldı, biraz geç. Parlar parlamaz zıpla
+1378 Turuncu parlarken zıpla
+1379 Ellerin, ayakların parlıyor. Tekme hazır!
+1380 Parlıyorsun. Tekmele!
+1381 Tekme!
+1382 Şimdi gerçek! Şafağa kadar hayatta kal
+1383 Etrafın sarıldı! Şok dalgası ile savur
+1384 Etrafın sarıldı! 1'e bas, Şok dalgası ile savur
+1385 Tehlike! Kurtarma ile yükseğe kaç
+1386 Tehlike! 3'e bas, Kurtarma ile yükseğe kaç
+1387 Silah aldın. Sağdaki düğmeyle ateş et
+1388 Silah aldın. Ateş etmek için sol tıkla
+1389 Dokun işaretine dokununca oraya uçarsın
+1390 Q işaretinde Q'ya basınca oraya uçarsın
+1391 Kırmızı varil seni yine o rotaya götürür
+1392 Zıplama atışı seni yükseğe fırlatır
+1393 4'e bas, Zıplama atışı ile yükseğe fırla
+1394 Tekme!
+1395 Şimdi zıpla!
+1396 Parlayınca
+1397 zıpla ve tekmele!
+1398 Parladı!
+1399 zıpla!
+1400 Boşluğun karşısına atla
+1401 Çitin üstünden aş
+1402 Sağ elin, ayağın parlıyor. 1 tane daha!
+1403 Ellerin, ayakların parlıyor!
+1404 Sırada zip hattı
+1405 Sokağa kadar kay
+1406 Çatıya geri dön
+1407 Şimdi kendin yap. Durmadan kırmızı varile ulaş
+1408 Kenarda durduysan zıpla
+1409 Kenarda durduysan Space'e bas
+1410 Kırmızı varile
+1411 Ayağının altında halka çıkınca zıpla!
+1412 Her halkada zıpla!
+1413 Her halkada Space'e bas!
+1414 Bir daha. Halka çıkınca zıpla!
+1415 Tam tur, tek akış!
+1416 Atla
+1417 Aş
+1418 Tutun
+1419 İşarete dokun
+1420 İşarete uç
+1421 Kırmızı varil
+1422 Yükseğe fırla
+1423 Halka!
+1424 Takla at
+1425 Bırak
+1426 Oyuna geç ▶
