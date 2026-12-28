@@ -61,9 +61,11 @@ const base = 'http://127.0.0.1:8793/';
         // Measure an actual game effect through the native audio graph.
         const peak = await page.evaluate(async () => {
           const sky = __skyInternals, a = sky.Ut.ctx.createAnalyser(); sky.Ut.master.connect(a);
-          sky.Tt.jump(); await new Promise(r => setTimeout(r, 30));
-          const pcm = new Float32Array(a.fftSize); a.getFloatTimeDomainData(pcm); sky.Ut.master.disconnect(a);
-          return Math.max(...pcm.map(Math.abs));
+          sky.Tt.jump();
+          // 12/28: one 46 ms window 30 ms after the call missed the sound on a busy machine. Listen for up to 0.5 s; silence still fails.
+          const pcm = new Float32Array(a.fftSize); let peak = 0;
+          for (let i = 0; i < 16 && peak <= .001; i++) { await new Promise(r => setTimeout(r, 30)); a.getFloatTimeDomainData(pcm); peak = Math.max(peak, ...pcm.map(Math.abs)); }
+          sky.Ut.master.disconnect(a); return peak;
         });
         assert.ok(peak > .001, 'spot start produces game audio without using the ordinary Start button');
         await page.evaluate(full => {
