@@ -1,3 +1,8 @@
+## 2026-12-28 itch.io 版の zip（`docs/ITCH_2026-12-28.md`）
+
+- `python3 tools/make_release_zip.py out.zip --itch`：Y8 の SDK・広告なし。記録の `source` は `itch`（`*.itch.zone` で動くときだけ）。GitHub 版・Y8 版の動きは同じ（Y8 の zip は中身を比べて、この判定の 1 行と版の番号だけが違う）。
+- 記録サーバーの許可はまだ（ブランチ `itch-worker`）。それまで itch.io 版の記録は 403 で捨てられる。
+
 ## 2026-12-28 その 6 お寺：境内を横切る道を既定に・堂の中を抜ける道の試作（`docs/TEMPLE_CROSS_2026-12-28.md`・`docs/TEMPLE_HALL_2026-12-28.md`）
 
 - ② 五重塔の三層 → 池の門の道が、ふつうに遊ぶお寺でも出る（`?cross=0` で前）。三層の床に橙の山形の目印。鐘が丸い梵鐘になった。ランキングの版は上げていない。

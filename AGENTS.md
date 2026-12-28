@@ -32,6 +32,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
   - 実機の待ち時間はプレイ記録の `diagnostics.perf.load`（最初に何か出た・押せるようになった ms）で見る。
 - 初回プレイは onboarding.js の初回カード→本番イージー（12/23 から。前は入門）。連続入門コース（canyon.html?learn=1）は通常のホームには出さない（URLで直接開く。`?dev=1` を付けるとホーム左下に「開発用」タブが出る）。
 - ホームの「開発用」タブは `?dev=1`（記憶される。`?dev=0` で解除）のときだけ表示する。クレジットのリンクは、CC BY の帰属表示を兼ねるので、タブの外の常時表示フッター（`#homeFooter`）に置く。Poki・Y8などへ出すURLには `?dev=1` を付けない。
+- **itch.io 版**（12/28、`docs/ITCH_2026-12-28.md`）：zip は `make_release_zip.py out.zip --itch`（Y8 の SDK・広告なし、記録の `source` は `itch`）。**記録サーバーの許可（`https://*.itch.zone`）が先、itch.io への公開が後**。検査 `node bench/itch-browser.cjs`。
 - **Y8 版の途中の広告**（12/24、`tools/y8-ads.js`、`docs/Y8_ADS_2026-12-24.md`）：提出 zip にだけ入る（GitHub 版には入れない・`--no-ads` で外す）。結果画面の「もう一度逃げる」を押したときだけ、4 回目のランから・180 秒以上あけて。1〜3 回目とプレイ中には出さない。結果画面のボタン・開始の作り・`privacy.html` の広告の文を直したら `node bench/y8-ads-browser.cjs`。
 - **iPhone のホーム画面アプリは、タップの判定だけが時計の帯の高さ（47〜62 px）下へずれることがある**（12/25、iOS 27 の不具合、`touch-align.js`、`docs/TOUCH_ALIGN_2026-12-25.md`、`?touchAlign=0` で前）：位置を戻す＋ずれている間は見えている場所のボタンへ届け直す。**ボタンを足すときは、本物の `button` にする**（`div` だけだと届け直せない）・本編の丸いボタンは `ACTION` にも足す。「ボタンが効かない」と言われたら、先にそのランの `diagnostics.perf.touch` と、フックの空振り（`diagnostics.hooks`）の座標がボタンの真下に固まっていないかを見る。検査は `bench/touch-align-browser.cjs`（本物のタッチを 47 px 下へ送る）。
 - プレイ記録のテストデータを本番ランキングに混ぜない（`channel:dev` を付ける）。
