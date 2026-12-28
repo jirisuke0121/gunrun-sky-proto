@@ -18,7 +18,7 @@ const FLING_ON = !!globalThis.SKY_FLING?.on;           // 滑って飛ぶ通し�
 const LINE_ON = FLING_ON && !!globalThis.SKY_TOWN_LINE?.on;   // つながる道（line-moves.js）
 const ASCENT_ON = FLING_ON && !!globalThis.SKY_ASCENT?.on;   // 塔へ登る道（temple-ascent.js、寺だけ。?ascent=0 で層を足さない）
 const CROSS_ON = ASCENT_ON && !!globalThis.SKY_CROSS?.on;   // 境内を横切る道（temple-cross.js、寺だけ。?cross=0 で層を足さない）
-const HALL_ON = ASCENT_ON && !!globalThis.SKY_HALL?.on;   // 堂の中を抜ける道（temple-hall.js、寺の試作 ?hall=1 のときだけ）
+const HALL_ON = ASCENT_ON && !!globalThis.SKY_HALL?.on;   // 堂の中を抜ける道（temple-hall.js、寺だけ、?hall=0 で前）
 const KICKS_ON = FLING_ON && !!globalThis.SKY_WALL_KICKS?.on;   // 今ある壁を 1 回蹴る道（wall-kicks.js、試作 ?kicks=1 のときだけ）
 const STRIKE_ON = !!globalThis.SKY_STRIKE?.on;        // 素手の一撃（strike.js、?strike=1）
 // 12/26 その 3 大跳びへの返り討ち（big-leap.js）：決めの姿勢を並べるのではなく、動き全体を細かいコマに焼く（前は 9 姿勢の間を
@@ -72,7 +72,7 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   ...(ASCENT_ON ? ['ascHang', 'ascPike', 'ascKip', 'ascPress', 'ascFlank', 'ascCat', 'ascTic'] : []),
   // 12/28 境内を横切る道（temple-cross.js）：綱の上で横向きに立つ・両手で突いて膝を抱え込む・脚を腕の間から前へ抜く。
   ...(CROSS_ON ? ['crsStand', 'crsTuck', 'crsShoot'] : []),
-  // 12/28 堂の中を抜ける道（temple-hall.js、試作 ?hall=1）：片膝で滑り込む・壁を駆け上がる（左右の足）。
+  // 12/28 堂の中を抜ける道（temple-hall.js）：片膝で滑り込む・壁を駆け上がる（左右の足）。
   ...(HALL_ON ? ['hallKnee', 'hallRunL', 'hallRunR'] : []),
   ...(LEAP_KICK ? LK_NAMES() : [])]);
 
