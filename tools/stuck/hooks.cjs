@@ -3,16 +3,17 @@
 //   BEFORE=<前の版のフォルダ> を付けると、1 つ目は前の版で走らせる。的の近くの床・天井・壁を動かしたら回す（壁を外すと、前は見えなかった所から掛かるようになる）。
 const fs = require('node:fs'), path = require('node:path'), HERE = path.resolve(process.env.ROOT || path.join(__dirname, '../..')), E = process.env, [pi, pn] = (E.PART || '0/1').split('/').map(Number), STEP = +(E.STEP || 3);
 const QS = (E.QUERIES || '前=&hookLow=0;今=').split(';').map(s => [s.slice(0, s.indexOf('=')), s.slice(s.indexOf('=') + 1)]), WANT = E.ANCHORS ? E.ANCHORS.split(';').map(s => s.split(',').map(Number)) : null;
-const one = async ({ i, STEP }) => { const { g, c, K, yawTo, reset, quiet } = F, R = g.debug.renderer; R.render = (scene, camera) => camera.updateMatrixWorld(); R.clear = () => {};   // 描かない（狙いはカメラの行列だけを読む）。描くと、続けて何千コマも進める間にメモリが 3 GB を超える
- const HA = __skyInternals.hookAssist(), h = g.HOOKS[i], p = h.position || h.pos || h.p || h, A = { x: p.x ?? p[0], y: p.y ?? p[1], z: p.z ?? p[2] }, res = {}, r1 = v => +v.toFixed(1); let tried = 0;
+const one = async ({ i, STEP }) => { window.__hold = true; const { g, c, K, yawTo, reset, quiet } = F, s = __skyInternals, cam = g.debug.camera;   // ページの側の進行は止める（合間に 1 コマ進むと、結果が変わる）
+  for (const k in s.Tt) if (typeof s.Tt[k] === 'function') s.Tt[k] = () => {};   // 音は作らない（続けて何千コマも進める間に、鳴らし終わらない音でメモリが 3 GB を超えた）
+  const HA = s.hookAssist(), h = g.HOOKS[i], p = h.position || h.pos || h.p || h, A = { x: p.x ?? p[0], y: p.y ?? p[1], z: p.z ?? p[2] }, res = {}, r1 = v => +v.toFixed(1); let tried = 0;
+  const look = () => { c.yaw = yawTo(A.x - c.pos.x, A.z - c.pos.z); cam.position.set(c.pos.x, c.pos.y + c.eye, c.pos.z); cam.lookAt(A.x, A.y, A.z); cam.updateMatrixWorld(); };   // 人が的を見ている形。カメラの追い付き方に頼らない（画面に入っていない的には掛からない）
   for (const n of g.NAV.nodes) { const d = Math.hypot(n.x - A.x, n.z - A.z); if (d < 3 || d > 24 || Math.round(n.x) % STEP || Math.round(n.z) % STEP || Math.abs(n.y - A.y) > 16) continue; await new Promise(r => setTimeout(r));
     for (const run of [0, 1]) { const yaw = yawTo(A.x - n.x, A.z - n.z); reset(n.x, n.y + .02, n.z, yaw); const f0 = g.stats.falls || 0;
       for (let k = 0; k < (run ? 24 : 6); k++) { quiet(); c.yaw = yaw; K.KeyW = !!run; g.advance(1 / 60); }
       if (!c.onGround && run) { K.KeyW = false; continue; }
-      c.yaw = yawTo(A.x - c.pos.x, A.z - c.pos.z); c.pitch = Math.atan2(A.y - c.pos.y - 1.6, Math.hypot(A.x - c.pos.x, A.z - c.pos.z)); g.frameOnce(0); tried++;
-      if (!HA.valid(h)) { K.KeyW = false; continue; }
-      c.hookPick = h; c.hookPressed = true; let was = false, land = null, ph = 0;
-      for (let k = 0; k < 60 * 7; k++) { quiet(); if (c.hookPressed) g.frameOnce(1 / 60); else g.advance(1 / 60); if (c.state === 'hook') was = true; if ((g.stats.falls || 0) > f0) { land = '落ちた'; break; }
+      look(); tried++; if (!HA.valid(h)) { K.KeyW = false; continue; }
+      c.hookCD = 0; c.hookPick = h; c.hookPressed = true; let was = false, land = null, ph = 0;
+      for (let k = 0; k < 60 * 7; k++) { quiet(); g.advance(1 / 60); if (c.state === 'hook') was = true; if ((g.stats.falls || 0) > f0) { land = '落ちた'; break; }
         if (was && c.state !== 'hook' && c.onGround) { if (++ph > 12) { land = [c.pos.x, c.pos.y, c.pos.z].map(r1); break; } } else ph = 0; }
       for (const k of Object.keys(K)) K[k] = false; if (was) res[[n.x, n.y, n.z].map(r1).join(',') + (run ? ' 走' : ' 立')] = land || '着かない'; } }
   return { at: [A.x, A.y, A.z], tried, res }; };
