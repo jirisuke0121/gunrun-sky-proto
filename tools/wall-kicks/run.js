@@ -2,7 +2,7 @@
 window.WALL_KICK_RUN = function (opt) {
   const g = window.__game, c = g.P, K = g.keys, S = window.skyWallKicks, L = S.list[opt.spot], delay = opt.delay || (() => .15), key = t => { for (const o of [window, document]) o.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true })); };
   const yawTo = (dx, dz) => Math.atan2(-dx, -dz); let i = 0, up = 0, wait = null, was = '', leg = 0, still = 0, tail = 0; const marks = [], P = { marks, done: null, presses: 0 }, aim = opt.aim || [];
-  const name = () => S.active ? { land: '離した', wall: S.active.t < S.active.p.T0 ? '壁へ' : '壁', kick: '蹴る', leap: '跳ぶ' }[S.active.id] : window.skySwing?.active ? '鉄棒' : c.state !== 'normal' ? c.state : c.swingFlight ? '飛び' : c.onGround ? '走り' : '宙';
+  const name = () => S.active ? { land: '離した', wall: S.active.t < S.active.p.T0 ? '壁へ' : '壁', kick: '蹴る', leap: '跳ぶ', miss: '離れた' }[S.active.id] : window.skySwing?.active ? '鉄棒' : c.state !== 'normal' ? c.state : c.swingFlight ? '飛び' : c.onGround ? '走り' : '宙';
   P.start = () => [...opt.at, aim[0] ? yawTo(aim[0][0] - opt.at[0], aim[0][1] - opt.at[2]) : 0];
   P.tick = () => { if (P.done) return; i++; if (up && --up === 0) key('keyup'); K.KeyW = true; const p = c.pos;
     if (leg < aim.length && Math.hypot(aim[leg][0] - p.x, aim[leg][1] - p.z) < (aim[leg][2] || 1.1)) leg++; if (!S.active && leg < aim.length && !window.skySwing?.active) c.yaw = yawTo(aim[leg][0] - p.x, aim[leg][1] - p.z);
@@ -19,5 +19,8 @@ window.WALL_KICK_WAYS = {
   alley: [['鉄棒から', [-1, 4, 17], [[-30, 17]], { jumpAt: [-3.6, 17] }], ['台の上から', [-17, 4.2, 16.5], [[-14.6, 10.5]]], ['台のまんなかから', [-15.5, 4.2, 15], [[-14.6, 10.5]]]],
   tower: [['柱の縁から', [33, 7, -0.6], [[35.6, -0.9], [37.7, -6.6]], { jumpAt: [35.95, -1.7] }], ['縁の東から', [36.2, 7, -0.1], [[37.5, -6.4]], { jumpAt: [36.5, -1.5] }]],
   cliff: [['裏山の段から', [51, 4.6, -18.2], [[56.2, -10.8]]], ['裏山の上の段から', [51.5, 6.9, -21.1], [[56.2, -11]]], ['山の鳥居から', [48.2, 6, -4.8], [[48.2, -16.4, 1.6], [56.2, -10.8]], { jumpAt: [48.2, -7.4], max: 12 }]],
+  bridge: [['屋上の東の縁へ', [10, 8, -5.1], [[17.4, -6.3]]], ['縁の手前から', [13, 8, -5.4], [[17.4, -6.3]]], ['樽の南から', [9.8, 8, -4.9], [[13.6, -5.2], [17.8, -6.3]]]],
+  north: [['北の通りを東へ', [18.6, 0, -24], [[23.4, -23.6], [25.6, -19.5]]], ['壁の前から', [24.4, 0, -24.4], [[25.6, -19.5]]], ['通りの南の縁から', [22, 0, -22.9], [[25.6, -19.5]]]],
+  valley: [['低い床のまんなかから', [16.8, -3.5, -11], [[20.3, -6.3]]], ['奥から', [15.4, -3.5, -12], [[20.3, -6.3]]], ['西の壁ぎわから', [15, -3.5, -10.6], [[20.3, -6.3]]]],
   window: [['路地を北へ', [-15.4, 0, 1.6], [[-14.5, -7.6]]], ['路地のまんなか', [-16.7, 0, -2], [[-14.5, -7.6]]]],
 };

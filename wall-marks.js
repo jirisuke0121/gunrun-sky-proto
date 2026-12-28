@@ -4,7 +4,7 @@
 //   ?wallMark=0 で無し。足あとだけ・足あとを重ねる案は、離れると線に見えない・うるさいので取りやめ。
 (root => {
   const q = new URLSearchParams(root.location?.search || ''), PALE = .38; if (q.get('wallMark') === '0') return;
-  const H = .95, PRE = .55, POST = .75, PX = 210 /* 1 m の画素 */, TRIM = { alley: [0, .6], tower: [0, .8], east: [.55, 0], cliff: [.4, 0] };   // TRIM：壁の角・屋根の線から出る分だけ、始まり・終わりを内側へ寄せる（m）
+  const H = .95, PRE = .55, POST = .75, PX = 210 /* 1 m の画素 */, TRIM = { north: [0, .7], alley: [0, .6], tower: [0, .8], east: [.55, 0], cliff: [.4, 0] };   // TRIM：壁の角・屋根の線から出る分だけ、始まり・終わりを内側へ寄せる（m）
   const rnd = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   // 印を付ける壁：[名前, 外向き, 足が着く点, 蹴る点, 使えるか]
   function spots() {

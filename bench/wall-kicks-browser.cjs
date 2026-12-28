@@ -1,4 +1,4 @@
-// 今ある壁を 1 回蹴る道（既定、docs/WALL_KICKS_2026-12-28.md）：4 か所が輪の合図だけで通る・連打でも通る・蹴らなくても町の床に降り、中央屋上へは上がれない・45 秒に 1 回・切のときは何も出ない・ガラスが割れる
+// 今ある壁を 1 回蹴る道（既定、docs/WALL_KICKS_2026-12-28.md）：7 か所が輪の合図だけで通る・連打でも通る・蹴らなくても町の床に降り、中央屋上へは上がれない・45 秒に 1 回・切のときは何も出ない・ガラスが割れる
 const assert = require('assert'), path = require('path'); const { open } = require('../tools/temple/harness.cjs');
 (async () => {
   const start = async (page, query, port) => { const o = await open({ page, port, difficulty: 'normal', query: query + '&campRush=0&returnRush=0&loopRush=0&manualFire=1&pack=0', viewport: { width: 480, height: 270 } }); await o.page.addScriptTag({ path: path.join(__dirname, '../tools/wall-kicks/run.js') });
@@ -7,12 +7,12 @@ const assert = require('assert'), path = require('path'); const { open } = requi
         const P = WALL_KICK_RUN({ spot, at, aim, ...more, tail: 50, ...opt }), a = P.start(), f0 = g.stats.falls || 0; g.placeAt({ x: a[0], y: a[1], z: a[2], yaw: a[3] }); c.vel.set(0, 0, 0); let low = 99, top = -99; for (let k = 0; k < 720 && !P.done; k++) { clearAll(); P.tick(); g.advance(1 / 60); low = Math.min(low, c.pos.y); if (skyWallKicks.stats[spot].wall && c.onGround && !skyWallKicks.active) top = Math.max(top, c.pos.y); }
         return { name, done: P.done, sec: P.sec, at: c.pos.toArray().map(v => +v.toFixed(1)), low: +low.toFixed(1), top: +top.toFixed(1), falls: (g.stats.falls || 0) - f0, glass: g.stats.windowBreaks || 0 }; }; });
     return o; };
-  for (const [page, spots, port] of [['index.html', ['alley', 'tower', 'window'], 8995], ['temple.html', ['cliff'], 8996]]) {
+  for (const [page, spots, port] of [['index.html', ['alley', 'tower', 'window', 'bridge', 'north', 'valley'], 8995], ['temple.html', ['cliff'], 8996]]) {
     const o = await start(page, '', port); try {
       const go = (...a) => o.page.evaluate(b => window.go(...b), a);
       for (const s of spots) { const ways = await o.page.evaluate(s => WALL_KICK_WAYS[s].length, s);
         for (let w = 0; w < ways; w++) for (const opt of [{}, ...(s === 'tower' && w === 0 ? [] : [{ mash: true }])]) { const r = await go(s, w, opt); console.log(s, r.name, opt.mash ? '連打' : '輪で', r.done, r.sec); assert.equal(r.done, '着いた', JSON.stringify(r)); assert.equal(r.falls, 0); if (s === 'window') assert.ok(r.glass >= 1, 'ガラスが割れる'); }
-        const miss = await go(s, 0, { skip: 'kick' }); console.log(s, '蹴らない', miss.done, miss.at); assert.ok(miss.low > -1.2 && miss.falls === 0, '町の床に降りる ' + JSON.stringify(miss)); assert.ok(miss.at[1] < 7.6, '上の屋根へ直に上がれない ' + JSON.stringify(miss)); }
+        const miss = await go(s, 0, { skip: 'kick' }); console.log(s, '蹴らない', miss.done, miss.at); const over = ['bridge', 'north', 'valley'].includes(s); /* 奈落の上を走る 3 か所：蹴らなくても、ふつうに離れて決まった床に降りる */ assert.ok(miss.low > (over ? -4 : -1.2) && miss.falls === 0, '町の床に降りる ' + JSON.stringify(miss)); assert.ok(over || miss.at[1] < 7.6, '上の屋根へ直に上がれない ' + JSON.stringify(miss)); }
       // 壁の印（wall-marks.js）：場所ごとに 1 枚・四隅が壁の面に付いている（浮かない・窓や空きに掛からない）・使った後は薄くなり、また使えると戻る
       const marks = await o.page.evaluate(() => skyWallMarks.marks.map(k => { const p = k.mesh.geometry.attributes.position, bad = []; for (let i = 0; i < p.count; i++) { const q = [p.getX(i), p.getY(i), p.getZ(i)], hit = d => __game.solids.some(s => !s.off && q[0] - k.n[0] * d > s.minX && q[0] - k.n[0] * d < s.maxX && q[1] > s.minY && q[1] < s.maxY && q[2] - k.n[1] * d > s.minZ && q[2] - k.n[1] * d < s.maxZ); if (!hit(.12) || hit(-.03)) bad.push(q.map(v => +v.toFixed(2))); } return { id: k.id, bad }; }));
       console.log('壁の印', JSON.stringify(marks)); assert.deepEqual(marks, [...spots, ...(page === 'index.html' ? ['east'] : ['pagoda', 'raigo'])].map(id => ({ id, bad: [] })));
