@@ -49,6 +49,8 @@
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
+    'cornerSlide',   // 12/29 角をかすめたら横へ抜ける（corner-slide.js、docs/TRAP_SPOTS_2026-12-29.md 3 章）
+    'trap',   // 12/29 追い詰められて詰みやすい所の直し（trap-spots.js、docs/TRAP_SPOTS_2026-12-29.md）
     'taki',   // 12/28 滝をさかのぼる道の試作（寺だけ。temple-taki.js、docs/TEMPLE_TAKI_2026-12-28.md）
     'hall',   // 12/28 堂の中を抜ける道（寺だけ、既定。temple-hall.js、docs/TEMPLE_HALL_2026-12-28.md）
     'cross',   // 12/28 境内を横切る道（寺だけ、既定。temple-cross.js、docs/TEMPLE_CROSS_2026-12-28.md）
