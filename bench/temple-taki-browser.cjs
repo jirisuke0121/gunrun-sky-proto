@@ -1,6 +1,10 @@
 // 滝をさかのぼる道（temple-taki.js、試作 ?taki=1、docs/TEMPLE_TAKI_2026-12-28.md）：付けなければ無い・始まりの矢印・通る・上がり切ったら 90 秒は輪が出ない・早い押しが横取りされない・人の絵の位置が数のまま
 //   と、堂の中を抜ける道の途中の入口（既定）：講堂の西・東の戸口から走り込んでも、壁の駆け上がりから入れる
 const assert = require('node:assert/strict'), path = require('node:path'), { open } = require('../tools/temple/harness.cjs');
+// 技のつなぎ目で、体の速さが急に変わらない（12/28 その 2。掴む・離す・着く向きのずれが「不自然」に見えていた）。踏み切り（床・水・壁を蹴る所）は除く
+{ const T = require('../temple-taki.js'), KICK = { hashira: [1], haneki: [1], tobi: [1, 2, 3, 4], touritsu: [1, 2, 4] };
+  for (const [id, [e, n, h]] of Object.entries({ hashira: [51, 59.5, 0], haneki: [58.3, 59.7, 0], tobi: [67.1, 56, 4.8], touritsu: [77, 56.5, 6.9] })) { const p = T.plan(id, { x: e - 36, y: h, z: 32 - n }, 20), v = t => { const a = p.at(t - .008), b = p.at(t + .008); return b.map((x, i) => (x - a[i]) / .016); };
+    for (let k = 0, t = 0; t < p.T - .02; t += .001) { const now = p.seg(t)[0]; if (now === k) continue; k = now; if (KICK[id].includes(k)) continue; const a = v(t - .012), b = v(t + .012), d = Math.hypot(...a.map((x, i) => x - b[i])); assert.ok(d < 5, `${id} の区切り ${k} で速さが ${d.toFixed(1)} m/s 飛ぶ`); } } }
 (async () => {
   const P = +process.env.PORT || 9043; let o = await open({ port: P, difficulty: 'normal', query: '&channel=dev&paraglider=0&manualFire=1&pack=0&flingFoe=0' });
   const base = await o.page.evaluate(() => { const g = __game, c = g.P, out = { none: !window.SKY_TAKI?.on && !('hashira' in skyAscent.stats) && !SKY_TEMPLE.MAP.solids.some(b => b.id === 'haneki-post'), doors: [] }; g.debug.renderer.render = () => {}; const key = (t, k) => dispatchEvent(new KeyboardEvent(t, { code: k, key: k === 'Space' ? ' ' : 'w', bubbles: true }));
@@ -11,6 +15,6 @@ const assert = require('node:assert/strict'), path = require('node:path'), { ope
     for (const [e, n, d] of [[38, 59.4, .05], [34, 60.2, .16], [45, 53, .25], [40, 58.9, .4]]) { g.GAME.t = 0; g.GAME.over = false; c.life = 3; c.invuln = 0; const R = TAKI_RING({ e, n, delay: () => d }); let bad = 0, l = 3, bites = 0; for (let k = 0; k < 900 && !R.done; k++) { R.tick(1 / 60); g.frameOnce(1 / 60); if (man && !Number.isFinite(man.position.x + man.position.y + man.position.z)) bad++; if (c.life < l) bites++; l = c.life; } R.stop(); out.push({ done: R.done, moves: R.marks.map(m => m[0]).join(' '), t: R.t, bad, bites, barred: skyAscent.barred('hashira'), hall: skyAscent.barred('kake') }); }
     await new Promise(r => setTimeout(r, 700)); return { out, seen, gone: arrow?.visible === false, man: !!man, beam: !!skyAscent.haneki }; });
   assert.ok(rows.man && rows.beam, '人の絵・跳ね木が見つかる'); assert.equal(rows.seen, true, '始まりの矢印が見える'); assert.equal(rows.gone, true, '上がった後の 90 秒は矢印が消える');
-  for (const r of rows.out) { assert.equal(r.done, '奥の院', JSON.stringify(r)); assert.equal(r.moves, 'hashira haneki tobi senkai'); assert.equal(r.bad, 0); assert.equal(r.bites, 0); assert.ok(r.t < 12); assert.equal(r.barred, true); assert.equal(r.hall, false, '堂の道の 90 秒とは別'); }
+  for (const r of rows.out) { assert.equal(r.done, '奥の院', JSON.stringify(r)); assert.equal(r.moves, 'hashira haneki tobi touritsu'); assert.equal(r.bad, 0); assert.equal(r.bites, 0); assert.ok(r.t < 12); assert.equal(r.barred, true); assert.equal(r.hall, false, '堂の道の 90 秒とは別'); }
   const errors = o.errors.filter(e => !/ERR_|Failed to load|403/.test(e)); assert.deepEqual(errors, []); await o.close(); console.log('滝をさかのぼる道 合格', rows.out.map(r => r.t.toFixed(1)).join('・') + ' 秒'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

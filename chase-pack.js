@@ -127,13 +127,13 @@
     lunge(g, t);
   }
   // カメラ：後ろ 9 m 以内に追手がいる間は、引いて上げる。前のカメラは人の 3.3 m 後ろなので、すぐ後ろの追手はカメラの後ろになって見えなかった。絵だけ
-  const CAM = Object.freeze({ near: 9, keep: .9, total: 4.9, height: 1.25, tilt: .19, side: .75, air: { total: 6.1, height: 1.5, tilt: .3 }, show: { total: 4.2, height: .7, tilt: .15 }, up: 3.2, back: 1.3, lens: 1.5 }); let k = 0, a = 0, b = 0, hold = 0, dirX = 0, dirZ = 0; const out = { k: 0, side: 0, total: CAM.total, height: 0, tilt: 0 }, hidden = [];
+  const CAM = Object.freeze({ near: 9, keep: .9, total: 4.9, height: 1.25, tilt: .19, side: .75, air: { total: 6.1, height: 1.5, tilt: .3 }, show: { total: 4.2, height: .7, tilt: .15 }, up: 3.2, back: 1.3, lens: 1.5 }); let k = 0, a = 0, b = 0, tight = 0, hold = 0, dirX = 0, dirZ = 0; const out = { k: 0, side: 0, total: CAM.total, height: 0, tilt: 0 }, hidden = [];
   function camera(dt) {
     const g = root.__game, c = g?.P; if (!on || !c || g.mode !== 'play') { k = 0; return null; } const v = Math.hypot(c.vel.x, c.vel.z), s = Math.min(.05, Math.max(0, dt || 0));
     if (v > 1.5) { dirX = c.vel.x / v; dirZ = c.vel.z / v; } let n = 0;
     for (const e of g.zombies) { if (e.dead || e.remove || !e.pack) continue; const x = e.pos.x - c.pos.x, z = e.pos.z - c.pos.z, d = Math.hypot(x, z); if (d < CAM.near && Math.abs(e.pos.y - c.pos.y) < 7.5 && x * dirX + z * dirZ < 1.5) n++; }
     hold = n ? CAM.keep : Math.max(0, hold - s); const to = hold > 0 ? 1 : 0; k += (to - k) * (1 - Math.exp(-(to > k ? CAM.up : CAM.back) * s)); if (k < .003) { k = 0; return null; }
-    a += ((c.onGround ? 0 : 1) - a) * (1 - Math.exp(-2.6 * s)); b += ((root.skyWallKicks?.active || town && (root.skyLineMoves?.active || root.skyTownLine?.flight || c.state === 'swing' || c.swingFlight) || root.skyAscent?.show ? 1 : 0) - b) * (1 - Math.exp(-5 * s)); const S = CAM.show, mx = (p, q, r) => { const v = p + (q - p) * a; return v + (r - v) * b; };   // 旧市街のつながる道：技の間は引きを浅くして、動きが見える大きさに
+    a += ((c.onGround ? 0 : 1) - a) * (1 - Math.exp(-2.6 * s)); b += ((root.skyWallKicks?.active || town && (root.skyLineMoves?.active || root.skyTownLine?.flight || c.state === 'swing' || c.swingFlight) || root.skyAscent?.show ? 1 : 0) - b) * (1 - Math.exp(-5 * s)); tight += ((root.skyAscent?.close ? 1 : 0) - tight) * (1 - Math.exp(-5 * s)); const S = tight < .01 ? CAM.show : { total: CAM.show.total - .85 * tight, height: CAM.show.height - .15 * tight, tilt: CAM.show.tilt } /* 滝をさかのぼる道：技が小さく見えないように、もう少し寄る */, mx = (p, q, r) => { const v = p + (q - p) * a; return v + (r - v) * b; };   // 旧市街のつながる道：技の間は引きを浅くして、動きが見える大きさに
     out.k = k; out.side = CAM.side * k; out.total = mx(CAM.total, CAM.air.total, S.total); out.height = mx(CAM.height, CAM.air.height, S.height) * k; out.tilt = mx(CAM.tilt, CAM.air.tilt, S.tilt) * k; return out;
   }
   // レンズのすぐ前に来た追手は、このコマだけ描かない（画面が体で埋まらないように）
