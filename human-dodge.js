@@ -17,6 +17,7 @@ const LEAP_KICK = !!globalThis.SKY_BIG_LEAP?.on;      // 犬の大跳びへの�
 const FLING_ON = !!globalThis.SKY_FLING?.on;           // 滑って飛ぶ通し（fling-show.js、寺だけ）
 const LINE_ON = FLING_ON && !!globalThis.SKY_TOWN_LINE?.on;   // つながる道（line-moves.js）
 const ASCENT_ON = FLING_ON && !!globalThis.SKY_ASCENT?.on;   // 塔へ登る道（temple-ascent.js、寺だけ。?ascent=0 で層を足さない）
+const CROSS_ON = ASCENT_ON && !!globalThis.SKY_CROSS?.on;   // 境内を横切る道（temple-cross.js、寺の試作 ?cross=1 のときだけ）
 const STRIKE_ON = !!globalThis.SKY_STRIKE?.on;        // 素手の一撃（strike.js、?strike=1）
 // 12/26 その 3 大跳びへの返り討ち（big-leap.js）：決めの姿勢を並べるのではなく、動き全体を細かいコマに焼く（前は 9 姿勢の間を
 // 頂点のまま混ぜていて、手足が縮んで硬く見えた）。キー → なめらかな曲線 → 24 コマ。体は犬の方を向き、膝を上げてから足を伸ばす。
@@ -67,6 +68,8 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   ...(LINE_ON ? ['lineStar', 'lineStrideL', 'linePole'] : []),
   // 12/28 塔へ登る道（temple-ascent.js）：両手でぶら下がる・脚を前へ振り出す・脚を手まで振り上げる・腕で押し上がる・片手で脚を横へ流す・壁に張りつく・壁を横に蹴る。
   ...(ASCENT_ON ? ['ascHang', 'ascPike', 'ascKip', 'ascPress', 'ascFlank', 'ascCat', 'ascTic'] : []),
+  // 12/28 境内を横切る道（temple-cross.js、試作 ?cross=1）：綱の上で横向きに立つ・両手で突いて膝を抱え込む・脚を腕の間から前へ抜く。
+  ...(CROSS_ON ? ['crsStand', 'crsTuck', 'crsShoot'] : []),
   ...(LEAP_KICK ? LK_NAMES() : [])]);
 
 // 技ごとの姿勢の並び（[進み 0..1, 姿勢]）。既存の丸まり（parkourRoll_tuck）と着地の沈み（parkourLand_compress）も使い回す。
@@ -147,6 +150,12 @@ export const DODGE_MOVES = Object.freeze({
     ascSpeed: [[0, 'dodgeCrouch'], [.10, 'dodgeKickOff'], [.22, 'leapStride'], [.36, 'dodgeReach'], [.44, 'ascFlank'], [.68, 'ascFlank'], [.80, 'leapStep'], [.92, 'flingReach'], [1, 'flingReach']],
     ascCatch: [[0, 'dodgeCrouch'], [.06, 'dodgeCrouch'], [.13, 'leapStride'], [.24, 'flingReach'], [.29, 'ascHang'], [.44, 'ascPike'], [.54, 'ascHang'], [.63, 'ascHang'], [.72, 'ascKip'], [.84, 'ascPress'], [.93, 'leapStep'], [1, 'dodgeRise']],
     ascTic: [[0, 'dodgeCrouch'], [.10, 'dodgeKickOff'], [.22, 'ascTic'], [.35, 'ascTic'], [.44, 'flingReach'], [.52, 'ascCat'], [.65, 'ascCat'], [.74, 'ascPress'], [.80, 'ascFlank'], [.88, 'ascFlank'], [.96, 'leapStep'], [1, 'dodgeRise']],
+  } : {}),
+  ...(CROSS_ON ? {   // 進みは temple-cross.js の CLIP と合わせてある
+    crsRail: [[0, 'dodgeCrouch'], [.1, 'dodgeKickOff'], [.3, 'leapStride'], [.45, 'leapStep'], [.55, 'dodgeKickOff'], [.8, 'flingReach'], [1, 'ascHang']],
+    crsGrind: [[0, 'ascHang'], [.13, 'ascPike'], [.26, 'ascKip'], [.40, 'ascPress'], [.46, 'ascPress'], [.56, 'dodgeCrouch'], [.62, 'crsStand'], [.84, 'crsStand'], [.88, 'dodgeKickOff'], [.93, 'leapSpot'], [.98, 'leapPrecision'], [1, 'leapStick']],
+    crsKong: [[0, 'dodgeCrouch'], [.08, 'dodgeKickOff'], [.16, 'leapStride'], [.27, 'leapStep'], [.31, 'dodgeCrouch'], [.36, 'dodgeKickOff'], [.46, 'flingReach'], [.58, 'flingReach'], [.66, 'dodgeReach'], [.72, 'crsTuck'], [.78, 'crsTuck'], [.84, 'crsShoot'], [.92, 'crsShoot'], [.97, 'leapPrecision'], [1, 'leapStick']],
+    crsKane: [[0, 'dodgeCrouch'], [.05, 'dodgeKickOff'], [.13, 'flingReach'], [.3, 'ascHang'], [.5, 'ascPike'], [.8, 'ascPike'], [.9, 'leapSpot'], [1, 'flingReach']],
   } : {}),
   ...(STRIKE_ON ? { strike: [[0, 'strikeWind'], [.16, 'strikeWind'], [.30, 'strikeRound'], [.60, 'strikeRound'], [.80, 'strikePass'], [1, 'dodgeRise']] } : {}),
 });
@@ -237,6 +246,13 @@ const SPEC = {
   ascCat: { lean: .10, drop: .06, hand: L([-.28, 2.50, .52], [.28, 2.50, .52]), foot: L([-.20, .66, .56], [.21, .48, .54]), elbow: L([-1, -.3, -.2], [1, -.3, -.2]) },
   // 壁を横に蹴る：右足を真横の壁へ突き、左膝を引き上げる。腕は左の上へ振る。
   ascTic: { lean: .14, drop: .02, hand: L([-.52, 1.96, .50], [.62, 2.46, .22]), foot: L([-.74, .52, .06], [.20, .90, .46]), elbow: L([-1, -.4, .1], [1, .1, -.3]) },
+  // 12/28 境内を横切る道（temple-cross.js）
+  // 綱の上に横向きで立つ：足は綱の線に前後（体の左右）にそろえ、膝を深く、両腕は綱の向きへ広げて釣り合いを取る。
+  crsStand: { lean: .20, drop: .30, hand: L([-1.10, 1.96, .02], [1.06, 1.62, .06]), foot: L([-.42, .06, 0], [.46, .06, 0]), elbow: L([-.2, -1, -.2], [.2, -1, -.2]) },
+  // 両手で突く：腕を胸の下へ突っ張り、膝を胸へ抱え込む（この後、脚が腕の間を抜ける）。
+  crsTuck: { lean: .62, drop: 0, hand: L([-.40, .98, .92], [.40, .98, .92]), foot: L([-.13, .66, .02], [.14, .60, -.06]), elbow: L([-1, .2, -.2], [1, .2, -.2]) },
+  // 脚を抜く：両脚をそろえて前へ放り、両手は腰の脇の後ろで突き放す。
+  crsShoot: { lean: -.12, drop: 0, hand: L([-.56, .98, -.34], [.56, .98, -.34]), foot: L([-.12, .74, .96], [.13, .66, 1.02]), elbow: L([-.4, .1, -1], [.4, .1, -1]) },
   // 三点着地：腰を落とし、右膝を後ろで地面近くに、左足は前で踏む。右手は地面、左腕は後ろへ。
   dodgeLand3: { lean: .7, drop: .72, hand: L([-.36, .2, .5], [.58, .9, -.5]), foot: L([-.22, .12, -.5], [.26, .12, .36]), elbow: L([-1, .4, -.2], [1, 0, .4]) },
 };

@@ -103,7 +103,7 @@ function update(){
  else if(oldTown&&c.pos.x>45&&c.pos.y<1&&c.pos.z>1&&c.pos.z<4.6)lastHint='復帰は南側の青緑の矢印へ → 段を上がって街路へ';
  else if(oldTown&&c.pos.x>17&&c.pos.x<26&&c.pos.y>4&&Math.abs(c.pos.z-1.5)<4&&!skySwing.active)lastHint='次の鉄棒で分岐：直進は3連／左は柱の縁へ';
  else if(oldTown&&c.pos.x>34&&c.pos.x<39&&c.pos.z>19&&c.pos.y>-.5)lastHint='金色の矢印からジャンプ。失敗時は下の青緑の階段へ';
- else if(!oldTown&&!window.skyPracticeMode&&Math.abs(c.pos.x)<2&&Math.abs(c.pos.z)<4&&c.pos.y>7)lastHint='青い上層は前後へ。黄色い横道は4m下';
+ else if(!oldTown&&!window.skyPracticeMode&&!window.SKY_TEMPLE_MAP/* 12/28 渓谷の文が、お寺の金堂の棟で出ていた */&&Math.abs(c.pos.x)<2&&Math.abs(c.pos.z)<4&&c.pos.y>7)lastHint='青い上層は前後へ。黄色い横道は4m下';
  else return;
  if(hint.textContent!==lastHint)hint.textContent=lastHint;hintHidden=false;
  }
