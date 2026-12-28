@@ -25,7 +25,7 @@ async function backend() {
     await context.addInitScript(b => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); if (b === 'storage') for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new DOMException('denied', 'SecurityError'); } }); }, block);
     await context.route('**/*', async route => {
       const req = route.request(), url = new URL(req.url());
-      if (url.origin === PAGE) return route.fulfill({ contentType: 'text/html', body: `<!doctype html><body style="margin:0"><iframe id="game_drop" allowfullscreen allow="autoplay; fullscreen *; gamepad" ${attrs} style="border:0;width:100vw;height:100vh" src="${GAME}/html/1/index.html"></iframe>` });
+      if (url.origin === PAGE) return route.fulfill({ contentType: 'text/html', body: `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0"><iframe id="game_drop" allowfullscreen allow="autoplay; fullscreen *; gamepad" ${attrs} style="border:0;width:100vw;height:100vh" src="${GAME}/html/1/index.html"></iframe>` });
       if (url.origin === GAME) {
         const file = path.join(site, decodeURIComponent(url.pathname.replace(/^\/html\/1/, ''))), ok = file.startsWith(site) && fs.existsSync(file) && fs.statSync(file).isFile();
         if (!ok) { log.missing.push(url.pathname); return route.fulfill({ status: 403, body: '' }); }
