@@ -208,6 +208,7 @@
     if (prev) moved += Math.min(1, Math.hypot(c.pos.x - prev.x, c.pos.z - prev.z)); prev = { x: c.pos.x, z: c.pos.z };
     if (!want && free && !root.skyBite?.locked && (still > CFG.still || threat < CFG.near && speed < CFG.nearSpeed)) { want = true; moved = 0; nextAt = 0; stats.shown++; }
     if (want && running > CFG.leave && moved > CFG.minRun && threat > CFG.clear) want = false;
+    if (root.skyFirstNight?.lead) want = true;   // 12/28 最初の 1 回の、本番の始めの 20 秒（first-night.js）
     if (!want) return; stats.glowSeconds += dt;
     if (free && t >= nextAt) { nextAt = t + (threat < 12 || !route ? CFG.refresh : CFG.refresh * 2); const r = findRoute(); if (r) { route = r; line = r.line; } else if (!route) line = null; }
   }

@@ -10,6 +10,10 @@
   const MOVES = Object.freeze({
     aerial: { to: [-38.7, 14.6, -6.8], zone: [-34, -12, -29.6, -8.95, 11.9], dir: [-1, 0] },
     whirl: { zone: [-39.9, -8, -37.5, -5.6, 14.3], dir: [-1, 0], speed: 8, spin: .30, out: [0, 3.1, 8] },
+    // 登る道（?east=1）：屋上の東の縁 → 石 → 鉄棒④の 1 本め／東の橋の南の縁 → 2 本め／3 本めを離した宙 → 塔のフックで、塔の角を外から回り込んで滑り台の口へ
+    leap: { still: true, zone: [9.4, -1.8, 14.5, 5.6, 8], dir: [1, 0], edge: 13.75, stone: [20.65, 5.5, 1.75], bar: [22.85, 6.75, 1.5], speed: 8.2, plant: .09, spring: .33 },
+    drop: { still: true, zone: [17.6, -3.8, 26.2, -1.5, 12], dir: [1, 0], edge: [24.7, -1.62], bar: [30.8, 6.8, 1.5], speed: 7.6 },
+    reel: { anchor: [44, 15.6, -5], to: [44.7, 14.4, -8.1], T: 1.2 },
     tumble: { zone: [-45, 2.8, -40.6, 9, 15], dir: [1, 0], z: 3.7, end: -34.3, y: 15, speed: 7.3, take: -39.4, high: [.34, .42, 1.3], clip: [0, .27, .52, 1] },
   });
   const ORDER = ['aerial', 'whirl', 'bar', 'tumble', 'crane'];
@@ -20,6 +24,9 @@
     const p = [from.x, from.y, from.z];
     if (id === 'aerial') return wallPlan(p, gravity, roll);
     if (id === 'whirl') return hookPlan(p, gravity);
+    if (id === 'leap') return leapPlan(p, gravity);
+    if (id === 'drop') return dropPlan(p, gravity);
+    if (id === 'reel') return reelPlan(p, from.v);
     if (id === 'tumble') { const M = MOVES.tumble, len = M.end - p[0], T = len / M.speed, lead = (M.take - p[0]) / len, half = (M.take - p[0]) < 3.2 ? 0 : lead * .52;   // 最後の宙返りは、いつも石積みの手前（take）から。棟の途中から始めたら側転は無し
       const hops = [[0, half, M.high[0]], [half, lead, M.high[1]], [lead, 1, M.high[2]]], at3 = u => { for (let k = 0; k < 3; k++) if (u <= hops[k][1] || k === 2) return [k, clamp((u - hops[k][0]) / Math.max(.001, hops[k][1] - hops[k][0]))]; };
       return { id, T, at3, at: t => { const u = clamp(t / T), [k, q] = at3(u), y = 4 * hops[k][2] * q * (1 - q); return [p[0] + len * u, M.y + y - .1 * smooth(.9, 1, u), mix(p[2], M.z, smooth(0, .32, u))]; }, yaw: () => PI / 2, look: t => mix(0, PI / 2, smooth(0, .4, t)), slide: true }; }
@@ -36,18 +43,38 @@
       yaw: () => Math.atan2(to[0] - q[0], (to[2] - q[2]) * .7), land: true, speed: 5 }; }
   function hookPlan(p, gravity) { const M = MOVES.whirl, g = [POLE.x, POLE.grip, POLE.z - POLE.r], T1 = Math.max(.34, Math.hypot(g[0] - p[0], g[2] - p[2]) / M.speed), T2 = M.spin, fly = arc(p, g, T1, gravity), spin = t => PI / 2 * clamp((t - T1) / T2);
     return { id: 'whirl', T: T1 + T2, T1, spin, at: t => { if (t < T1) return fly(t); const a = spin(t); return [POLE.x - POLE.r * Math.sin(a), POLE.grip + .35 * smooth(.2, 1, (t - T1) / T2), POLE.z - POLE.r * Math.cos(a)]; }, yaw: t => t < T1 ? Math.atan2(g[0] - p[0], g[2] - p[2]) : -PI / 2 + spin(t), look: t => mix(-PI / 2, 0, smooth(T1 * .5, T1 + T2, t)), out: M.out }; }
-  const api = { WALL, POLE, MOVES, ORDER, plan };
+  // 屋上の縁へ走る → 大股で石へ → 石を両足で蹴って 1 本めへ
+  function leapPlan(p, g) { const M = MOVES.leap, q = [Math.max(p[0], M.edge), p[1], p[0] > M.edge ? p[2] : mix(p[2], M.stone[2], .35)], T0 = Math.max(.04, (q[0] - p[0]) / 7.5), T1 = (M.stone[0] - q[0]) / M.speed, a = arc(q, M.stone, T1, g), b = arc(M.stone, M.bar, M.spring, g), t1 = T0 + T1, t2 = t1 + M.plant, T = t2 + M.spring;
+    const seg = t => t < T0 ? [0, t / T0] : t < t1 ? [1, (t - T0) / T1] : t < t2 ? [2, (t - t1) / M.plant] : [3, clamp((t - t2) / M.spring)];
+    return { id: 'leap', T, seg, at: t => { const [k, u] = seg(t); return k === 0 ? [mix(p[0], q[0], u), p[1], mix(p[2], q[2], u)] : k === 1 ? a(t - T0) : k === 2 ? [...M.stone] : b(t - t2); }, clipAt: t => { const [k, u] = seg(t), C = [0, .08, .62, .72, 1]; return mix(C[k], C[k + 1], u); }, yaw: () => PI / 2, look: () => PI / 2, out: [6.2, 1.2, 0] }; }
+  // 橋の南の縁から跳び降りて 2 本めへ
+  function dropPlan(p, g) { const M = MOVES.drop, q = [Math.max(p[0], M.edge[0]), p[1], M.edge[1]], T0 = Math.max(.05, Math.hypot(q[0] - p[0], q[2] - p[2]) / 7.5), T1 = Math.max(.72, (M.bar[0] - q[0]) / M.speed), a = arc(q, M.bar, T1, g), T = T0 + T1;
+    return { id: 'drop', T, T0, at: t => t < T0 ? [mix(p[0], q[0], t / T0), p[1], mix(p[2], q[2], t / T0)] : a(t - T0), clipAt: t => t < T0 ? .06 * t / T0 : .06 + .94 * (t - T0) / T1, yaw: () => Math.atan2(M.bar[0] - q[0], M.bar[2] - q[2]), look: () => PI / 2, out: [6.2, -4, 0] }; }
+  // 綱で引かれる：今の勢いのまま東へふくらみ、塔の角の外を回って、口へ向いて着く（3 次の曲線。始めの速さは今の速さ、終わりは西へ）
+  function reelPlan(p, v = [8, 0, 0]) { const M = MOVES.reel, T = M.T, e = M.to, w = [-7, -3.4, -1], h = (u, i) => { const a = u * u, b = a * u; return (2 * b - 3 * a + 1) * p[i] + (b - 2 * a + u) * T * v[i] * (i === 1 ? 1 : .85) + (3 * a - 2 * b) * e[i] + (b - a) * T * w[i]; };
+    const at = t => { const u = clamp(t / T); return [h(u, 0) + 1.5 * Math.sin(PI * u) ** 2, h(u, 1) + 1.25 * Math.sin(PI * u) ** 2, h(u, 2)]; };
+    return { id: 'reel', T, at, yaw: t => { const a = at(t), b = at(t + .03); return Math.atan2(b[0] - a[0], b[2] - a[2]); }, look: t => mix(PI / 2, 3 * PI / 2, smooth(T * .12, T * .92, t)), land: true, speed: 6.4 }; }
+  const EAST_BARS = Object.freeze({ 'oldtown-east-bar-1': 'e1', 'oldtown-east-bar-2': 'e2', 'oldtown-east-bar-3': 'e3' }), GIANT_E = Object.freeze({ top: 5, out: 9.4, up: 6.4, free: true });
+  const api = { WALL, POLE, MOVES, ORDER, EAST_BARS, plan };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   if (!root.SKY_TOWN_LINE?.on) return;
 
   const S = root.skyLineMoves = { ...api, active: null, queued: null, ready: false, stats: { aerial: 0, whirl: 0, tumble: 0, bar: 0, crane: 0 }, trail: null };
   const I = () => root.__skyInternals, line = () => root.skyTownLine;
+  const EAST = !!root.SKY_TOWN_LINE.east; Object.assign(S.stats, { leap: 0, drop: 0, reel: 0, e1: 0, e2: 0, e3: 0 }); S.east = EAST;
+  const eastBar = bar => EAST && bar && bar.direction[0] > .9 ? EAST_BARS[bar.bar.id] || null : null;
   let prevT = 0, chain = null, finish = null, craneFlight = false;
+  // 石へ跳べる所：屋上の東の縁・東へ下る坂の途中（12 月の記録で、鉄棒の手前まで来た 49 人は坂から来ていた）・縁を出た直後の宙
+  const leapFrom = c => { const { x, y, z } = c.pos; if (c.onGround) return inZone(c, 'leap') || x >= 14 && x < 18.4 && z > 2 && z < 4 && Math.abs(y - (7.95 - .4 * (x - 14))) < .6; return x > 13.6 && x < 16.2 && z > -1.8 && z < 5.6 && y > 6.9 && y < 9.8 && c.vel.x > 3.5; };
   const inZone = (c, id) => { const Z = MOVES[id].zone; return c.pos.x > Z[0] && c.pos.z > Z[1] && c.pos.x < Z[2] && c.pos.z < Z[3] && Math.abs(c.pos.y - Z[4]) < .55; };
-  const heading = (c, id) => { const D = MOVES[id].dir, v = Math.hypot(c.vel.x, c.vel.z); return v > 2.5 && c.vel.x * D[0] + c.vel.z * D[1] > .6 * v; };
+  const heading = (c, id) => { const D = MOVES[id].dir, v = Math.hypot(c.vel.x, c.vel.z); if (v > 2.5) return c.vel.x * D[0] + c.vel.z * D[1] > .6 * v; const w = MOVES[id].still && root.skyGapAuto?.pressing?.(); return !!w && w.x * D[0] + w.z * D[1] > .8; };   // still：縁で止まっていても、倒し切っていれば出る
   // 次に出せる技：前の技の途中（先に押しておける）か、始まりの床の上で行く手を向いている時
   function next(c) {
     const a = S.active, bar = root.skySwing?.active, F = c.swingFlight;
+    if (EAST) { const e = eastBar(bar); if (e) return !bar.want ? e : { e1: 'e2', e2: 'e3', e3: line().canReel() ? 'reel' : null }[e]; if (a?.id === 'leap') return a.t > .2 ? 'e1' : null; if (a?.id === 'drop') return a.t > .2 ? 'e2' : null; if (a?.id === 'reel') return a.t > a.p.T * .5 ? 'dive' : null;
+      if (!a && !bar && !c.onGround && c.state === 'normal' && (chain === 'leap' || chain === 'e1' || chain === 'drop' || chain === 'e2')) return { leap: 'e1', drop: 'e2', e1: 'e2', e2: 'e3' }[chain];
+      if (!a && !bar && chain === 'e3' && !c.onGround && line().canReel() && (c.swingFlight?.age ?? 9) < .7) return 'reel'; if (!a && chain === 'reel' && c.onGround && c.pos.x > 40) return 'dive';
+      if (!a && !bar && c.state === 'normal' && !c.swingFlight && line().canClimb()) { if (leapFrom(c) && heading(c, 'leap')) return 'leap'; if (c.onGround && inZone(c, 'drop') && heading(c, 'drop')) return 'drop'; } }
     if (a) return a.id === 'aerial' && a.t > .2 ? 'whirl' : a.id === 'whirl' && a.t > a.p.T1 ? 'bar' : a.id === 'tumble' && a.t > a.p.T * .55 ? 'crane' : null;
     if (line()?.flight) return line().flight.t > .5 ? 'aerial' : null;
     if (bar) return bar.bar.id === 'oldtown-high-bar-1' && bar.bar.giant ? (bar.want ? 'tumble' : 'bar') : bar.bar.id === 'line-crane' && !bar.want ? 'crane' : null;
@@ -61,15 +88,17 @@
   const exposed = id => id === 'tumble' && !!line()?.tight?.();
   const puff = (c, n, v) => I().ur?.(c.pos.x, c.pos.y + .06, c.pos.z, n, 'dust', v, .6);
   function begin(id, c) {
-    const p = plan(id, c.pos, I().U.gravity, chain === 'far'); S.active = { id, p, t: 0, yaw0: c.yaw, side: 1, life: c.life }; S.queued = null; S.stats[id]++; chain = id; root.skyLandingRoll?.cancel?.();
+    const p = plan(id, id === 'reel' ? { x: c.pos.x, y: c.pos.y, z: c.pos.z, v: [c.vel.x, c.vel.y, c.vel.z] } : c.pos, I().U.gravity, chain === 'far'); S.active = { id, p, t: 0, yaw0: c.yaw, side: 1, life: c.life }; S.queued = null; S.stats[id]++; chain = id; root.skyLandingRoll?.cancel?.();
+    if (id === 'leap' || id === 'drop') line().climb.go = I().z.t;
+    if (id === 'reel') { line().climb.top = I().z.t; S.hook = root.__game.HOOKS.find(h => h[0] === 44 && h[2] === -5); I().Tt?.hook?.(); }
     c.jumpBuf = 0; c.coyote = 0; c.onGround = false; c.state = 'normal'; c.h = 1.75; c.slideBuf = 0; c.crouchPressed = false; c.swingFlight = null; const st = root.__game?.stats; if (st) { st.jumps = (st.jumps || 0) + 1; st.lineMoves = (st.lineMoves || 0) + 1; }
     I().Tt?.jump?.(); root.skyTelemetryProbe?.jumpAccepted?.(I().z.t, 'line_' + id);
   }
   function end(c, a) {
-    const p = a.p, v = S.speedAt; S.active = null;
+    const p = a.p, v = S.speedAt; S.active = null; if (a.id === 'reel') { c.state = 'normal'; c.hook = null; c.hookT = 0; c.pos.y = MOVES.reel.to[1]; c.vel.set(-p.speed, 0, 0); c.onGround = true; I().Tt?.land?.(7); puff(c, 18, 2.6); c.shake = Math.max(c.shake || 0, .2); return; }
     if (p.land) { c.onGround = true; const s = p.speed; c.vel.set(v[0] / v[3] * s, 0, v[2] / v[3] * s); I().Tt?.land?.(6); }
     else if (p.slide) { c.onGround = true; c.vel.set(8, 0, 0); c.slideCD = 0; c.crouchPressed = true; chain = 'crane'; I().Tt?.land?.(7); }
-    else { c.onGround = false; c.airT = 0; c.vel.set(...p.out); c.jumpBuf = 0; }
+    else { c.onGround = false; c.airT = 0; c.catchCD = 0; c.vel.set(...p.out); c.jumpBuf = 0; }
   }
   // 毎歩（town-line.js の step の口から）。真を返したら、その歩の人の動きはここで済んでいる
   S.step = dt => {
@@ -78,6 +107,7 @@
     const bar = root.skySwing?.active;
     if (!S.active) {   // どこから来たか
       { const F = line()?.flight; if (F && !S.flew) { S.flew = true; puff(c, 26, 4); c.shake = Math.max(c.shake || 0, .26); g.Tt?.land?.(8); } else if (S.flew && !F) { S.flew = false; if (c.onGround) { puff(c, 34, 3.4); c.shake = Math.max(c.shake || 0, .42); g.Tt?.land?.(11); } } }   // 蹴って出る・重く着く
+      const eb = eastBar(bar); if (eb) { chain = eb; if (!bar.lineEast) { bar.lineEast = true; bar.bar = eb === 'e3' ? { ...bar.bar, giant: GIANT_E } : { ...bar.bar, late: .78, fly: 'glide' }; } }   // 早い押しは覚えて、振れ切る所で離す。3 本めは大車輪
       if (line()?.flight) chain = 'far'; else if (bar?.bar.id === 'oldtown-high-bar-1') chain = 'bar'; else if (bar?.bar.id === 'line-crane') { chain = 'crane'; craneFlight = true; }
       else if (craneFlight && c.onGround) { craneFlight = false; chain = null; finish = { t: 0, yaw: Math.atan2(c.vel.x, c.vel.z) }; { const v = Math.hypot(c.vel.x, c.vel.z), k = Math.min(1, 5.5 / Math.max(.1, v)); c.vel.x *= k; c.vel.z *= k; }   /* 沈んで受けて、走り出す（先は鐘楼の壁） */ g.Tt?.land?.(9); c.shake = Math.max(c.shake || 0, .3); }
       else if (chain && c.onGround && c.state === 'normal') { S.idle = (S.idle || 0) + dt; if (S.idle > (chain === 'bar' && line()?.tight?.() ? 3 : .5)) { chain = null; S.queued = null; } } else S.idle = 0;
@@ -89,7 +119,10 @@
     if (S.queued && id !== S.queued) S.queued = null;
     S.ready = !!id && S.queued !== id;
     if (S.queued && !S.active) {
-      if (MOVES[id] && c.onGround && c.state === 'normal') { begin(id, c); S.ready = false; }
+      if (id === 'reel') { if (!bar && c.swingFlight?.age >= .24) { begin(id, c); S.ready = false; } }
+      else if (id === 'dive') { if (c.onGround && line()?.canDive?.()) { S.queued = null; S.ready = false; chain = null; line().plunge(c); return false; } }
+      else if (id[0] === 'e' && bar && !bar.want) { root.skySwing.press(); S.queued = null; S.stats[id]++; }
+      else if (MOVES[id] && (c.onGround || id === 'leap') && c.state === 'normal') { begin(id, c); S.ready = false; }
       else if (id === 'bar' && bar?.bar.giant && !bar.want) { root.skySwing.press(); S.queued = null; S.stats.bar++; }
       else if (id === 'crane' && bar?.bar.id === 'line-crane' && !bar.want) { root.skySwing.press(); S.queued = null; S.stats.crane++; }
     }
@@ -97,7 +130,7 @@
     // ハードからと、同じ道を続けて回っている間：棟の連続だけは守らない。行く手に追手が待っているので、先に押さずに降りて、かわすか間合いを見る（本人の判断）。噛まれたら技はそこで切れて、棟の上に残る
     const open = exposed(a.id); if (open && (c.life < a.life - 1e-6 || root.skyBite?.locked)) { S.active = null; S.queued = null; chain = null; S.guarding = false; S.stats.caught = (S.stats.caught || 0) + 1; c.vel.set(0, 0, 0); return false; }
     const was = a.p.at(a.t); a.t += dt; const over = a.t >= a.p.T, now = a.p.at(Math.min(a.t, a.p.T)), v = [(now[0] - was[0]) / dt, (now[1] - was[1]) / dt, (now[2] - was[2]) / dt]; v.push(Math.max(.01, Math.hypot(v[0], v[2]))); if (!over || !S.speedAt) S.speedAt = v;
-    c.pos.set(now[0], now[1], now[2]); c.vel.set(v[0], v[1], v[2]); c.onGround = false; c.state = 'normal'; c.jumpBuf = 0; c.coyote = 0; c.crouchPressed = false; c.hookPressed = false;
+    c.pos.set(now[0], now[1], now[2]); c.vel.set(v[0], v[1], v[2]); c.onGround = false; c.state = 'normal'; if (a.id === 'reel' && !over && a.t < a.p.T * .86) { c.state = 'hook'; c.hook = S.hook; c.hookT = a.t; } else if (a.id === 'reel') c.hook = null; c.jumpBuf = 0; c.coyote = 0; c.crouchPressed = false; c.hookPressed = false;
     S.guarding = !open; if (!open) c.invuln = Math.max(c.invuln || 0, g.ceRef() + .12);
     if (a.p.look) { const to = a.p.look(a.t) + PI, d = Math.atan2(Math.sin(to - c.yaw), Math.cos(to - c.yaw)); c.yaw += Math.max(-7 * dt, Math.min(7 * dt, d)); }   // 直角に曲がる技は、カメラも行く手へ
     // 棟の上の追手に正面からぶつかったら、つかまる（ゲームの噛みつきをその場で終わらせるだけ。頭の上を越えれば当たらない）。速く通り抜けるので、構え 0.3 秒の間に手が届かなかった
@@ -110,6 +143,9 @@
     const c = I()?.c; if (!c) return null; const base = { leap: true, kind: 'line', twist: 0, roll: 0, pitch: 0, clip: 0, hold: 1, style: null, mirror: 1, quick: 30, needs: true }, a = S.active;
     if (!a) { if (!finish) return null; const p = clamp(finish.t / .5); return { ...base, just: 'finish', phase: p, moveClip: 'dodgeMove_lineAbsorb', movePhase: p, yaw: finish.yaw, low: c.pos.y, air: false, up: false, hold: 1 - smooth(.7, 1, p) }; }
     const p = a.p, u = clamp(a.t / p.T), air = { ...base, just: a.id, phase: u, hip: c.pos.y + .92, floor: 0, low: c.pos.y, air: true, up: true };
+    if (a.id === 'reel') { if (a.t < p.T * .86) return null; return { ...air, floor: 14.4, yaw: p.yaw(a.t), pitch: -.1, moveClip: 'dodgeMove_lineAbsorb', movePhase: 0 }; }
+    if (a.id === 'leap' || a.id === 'drop') { const k = a.id === 'leap' ? p.seg(a.t) : [a.t < p.T0 ? 0 : 1, 0]; air.floor = a.id === 'leap' ? (k[0] < 1 ? 8 : 5.5) : (k[0] ? 7 : 12); if (!k[0]) air.air = false;
+      return { ...air, yaw: p.yaw(a.t), pitch: a.id === 'leap' ? (k[0] === 1 ? .16 * Math.sin(PI * k[1]) : 0) : .3 * smooth(.2, .8, u), moveClip: 'dodgeMove_' + (a.id === 'leap' ? 'eastLeap' : 'eastDrop'), movePhase: p.clipAt(a.t), quick: 34 }; }
     if (a.id === 'aerial') { const [k, q] = p.seg(a.t); air.floor = k < 2 ? p.at(0)[1] : k < 4 || q < .75 ? 11.9 : 14.6; if (k === 0) air.air = false;
       const pitch = k === 0 ? (p.roll ? TURN * smooth(.05, .92, q) : 0) : k === 1 ? .2 * Math.sin(PI * q) - .22 * smooth(.6, 1, q) : k === 2 ? -.22 : k === 3 ? mix(-.22, 1.5, smooth(.2, 1, q)) : mix(1.5, TURN, smooth(0, .95, q));
       return { ...air, yaw: p.yaw(), pitch, moveClip: 'dodgeMove_lineWall', movePhase: p.clipAt(a.t), quick: 34 }; }
@@ -119,7 +155,9 @@
     return { ...air, yaw: PI / 2 + PI * smooth(.55, 1, a1), roll: -TURN * smooth(.04, .9, a1), pitch: -TURN * smooth(.02, .96, a2) - TURN * smooth(.05, .82, a3), twist: PI * smooth(.62, .97, a3), moveClip: 'dodgeMove_lineTumble', movePhase: mix(C[k], C[k + 1], q) };
   };
   // カメラ：技の間だけ横へ回り込む（操作する向き＝c.yaw は、直角に曲がる技だけが動かす）
-  const ORBIT = { aerial: .34, whirl: 0, tumble: -.62, far: -.95 };
-  let orbit = 0; S.orbit = dt => { const a = S.active, F = line()?.flight; let want = 0; if (a) want = ORBIT[a.id] * Math.sin(PI * clamp(a.t / a.p.T)) ** .7; else if (F) want = ORBIT.far * smooth(.12, .4, F.t / F.T) * (1 - smooth(.66, .97, F.t / F.T)); orbit += (want - orbit) * (1 - Math.exp(-dt * 9)); if (Math.abs(orbit) < .003 && !want) orbit = 0; return orbit; };
+  const ORBIT = { aerial: .34, whirl: 0, tumble: -.62, far: -.95, leap: -.5, drop: -.35, reel: 0 };
+  // 棒を離した直後、カメラが今の棒の枠の中を通り抜けて画面が真っ黒になる（12/28 に連続コマで見つけた）。その間だけ、カメラのすぐ前 1.5 m までを描かない
+  let near0 = 0; const lens = () => { const cam = root.__game?.debug?.camera, F = I()?.c.swingFlight; if (!cam) return; const on = !!F && F.age < .7 && (chain === 'e1' || chain === 'e2' || chain === 'e3'); if (on === !!near0) return; if (on) { near0 = cam.near; cam.near = 1.5; } else { cam.near = near0; near0 = 0; } cam.updateProjectionMatrix(); };
+  let orbit = 0; S.orbit = dt => { if (EAST) lens(); const a = S.active, F = line()?.flight; let want = 0; if (a) want = ORBIT[a.id] * Math.sin(PI * clamp(a.t / a.p.T)) ** .7; else if (F) want = ORBIT.far * smooth(.12, .4, F.t / F.T) * (1 - smooth(.66, .97, F.t / F.T)); orbit += (want - orbit) * (1 - Math.exp(-dt * 9)); if (Math.abs(orbit) < .003 && !want) orbit = 0; return orbit; };
   S.near = () => S.active ? (S.active.id === 'whirl' ? .25 : S.active.id === 'tumble' ? .2 : .1) : 0;
 })(typeof window !== 'undefined' ? window : globalThis);
