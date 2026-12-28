@@ -54,6 +54,7 @@ async function check(touch) {
     await page.evaluate(() => {
       __game.SCR.off = __game.PACE.off = __game.MARK.off = true;
       __game.GAME.spawnT = __game.GAME.surgeT = 1e9;
+      const S = __game.SCRIPT; if (S) S.length = 0;   // 12/29：夜の出来事（30 秒の群れ）も止める。混んだ機械では時計が 30 秒に届き、噛まれて始点で足が止まった
       for (const enemy of __game.zombies) __skyInternals.ue.remove(enemy.m.root);
       __game.zombies.length = 0;
     });
