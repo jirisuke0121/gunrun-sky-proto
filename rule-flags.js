@@ -16,6 +16,7 @@
     'touchAlign', // 12/25 iPhone のタップ位置のずれの補正（touch-align.js。押した場所を見えている場所に合わせるだけ）
     'nearTap', // 12/29 円を少し外れた指も、いちばん近いボタンの物にする（touch-rescue.js。押せる範囲だけ）
     'camRoom', // 12/29 カメラの居場所：細い物は通す・空いている側へ・なめらかに寄る（camera-room.js。絵だけ）
+    'slopeSides', // 12/29 東西の坂の側面の壁が見えなかった（enhancements.js。絵だけ・当たりは同じ、docs/TRAP_SPOTS_2026-12-29.md の 8 章）
     'lang', 'go', 'mapGo', 'dev', 'unlock', // unlock: difficulty-unlock.js（all＝全部開く・reset＝消す。選べる難易度だけ）
     // 音
     'bgm', 'snd', 'snd_debug', 'speedSfx', 'impactSfx', 'nearVoice', // nearVoice: 12/25 近づく声（near-voice-sfx.js。既定、=0 で前）

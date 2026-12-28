@@ -1083,7 +1083,9 @@ window.__skyGhost = window.skyReplay;
     const { x0, x1, z0, z1, y0, y1, m } = sl, A = (x, z, y) => [x, y, z];
     const b0 = A(x0, z0, 0), b1 = A(x1, z0, 0), b2 = A(x1, z1, 0), b3 = A(x0, z1, 0);
     const t0 = A(x0, z0, y0 - 0.3), t1 = A(x1, z0, y1 - 0.3), t2 = A(x1, z1, y1 - 0.3), t3 = A(x0, z1, y0 - 0.3);
-    addTris(m, [b0, b1, t1, b0, t1, t0, b2, b3, t3, b2, t3, t2, b3, b0, t0, b3, t0, t3, b1, b2, t2, b1, t2, t1]);
+    // 12/29（docs/TRAP_SPOTS_2026-12-29.md の 8 章）：側面の三角形が裏返しで、外からは見えなかった（屋根の下が空いて見えるのに、走り込むと何も無い所でぶつかる）。?slopeSides=0 で前
+    const sides = [b0, b1, t1, b0, t1, t0, b2, b3, t3, b2, t3, t2, b3, b0, t0, b3, t0, t3, b1, b2, t2, b1, t2, t1];
+    addTris(m, new URLSearchParams(location.search).get('slopeSides') === '0' ? sides : sides.map((_, i) => sides[i % 3 === 0 ? i : i % 3 === 1 ? i + 1 : i - 1]));
     const lift = 0.04, T = (x, z, y) => [x, y + lift, z];
     addTris(mat.tile, [T(x0, z1, y0), T(x1, z1, y1), T(x1, z0, y1), T(x0, z1, y0), T(x1, z0, y1), T(x0, z0, y0)]);
   }

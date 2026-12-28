@@ -159,7 +159,9 @@
     function turnIn(ix, mag) {
       const p = c.pos, lo = PANE.minZ + .33, hi = PANE.maxZ - .33;
       if (c.onGround || c.state !== 'wallrun' && c.state !== 'normal' || p.x < WINDOW.minX - .8 || p.x > WINDOW.minX - .2 || p.z < lo || p.z > hi || p.y < WINDOW.minY - 1.95 || p.y > WINDOW.maxY - 1.8 || Math.abs(c.vel.z) < 3 || Math.abs(c.vel.x) > 2.5 || mag > 0 && ix < -.35 || !playing()) return false;
-      const vz = c.vel.z; c.vel.x = 5.5; c.vel.z *= .15; if (p.y < WINDOW.minY - .36 && !game.vaultToward(1, 0)) { c.vel.x = 0; c.vel.z = vz; return false; }
+      const vz = c.vel.z, left = Math.max(0, p.z + 14) / Math.abs(vz), top = 2.1;   // 北へ走る人が、この先の「JUMP」で蹴れる高さ（印 0.3 m ＋ 1.8 m、wall-jump-spots.js）なら、窓へは引かない
+      if (vz < 0 && Math.min(p.y, p.y + c.vel.y * left - .5 * U.gravity * U.wallRunGravity * left * left) <= top) return false;
+      c.vel.x = 5.5; c.vel.z *= .15; if (p.y < WINDOW.minY - .36 && !game.vaultToward(1, 0)) { c.vel.x = 0; c.vel.z = vz; return false; }
       if (c.state === 'wallrun') c.state = 'normal'; turned++; return true;
     }
     function aim(ix, iz, mag, cap, dt) {
