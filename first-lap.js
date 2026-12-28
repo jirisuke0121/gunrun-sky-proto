@@ -12,9 +12,9 @@
 (root => {
   const N = root.skyFirstNight; if (!N?.on) return;
   const CFG = Object.freeze({
-    rope: [-12, 8, 12], ropeTop: [-12, 10.1, 12], back: [-12, 10.3, 12], reach: 30, off: -26, skill: [-9.6, 8, 10.6, .1], rail: [-12.3, 8, 1.8, 0], fight: [-10.5, 8, -4.4, 0], can: [11.5, 8, -6.5], drop: [23.4, 12, -2.5], land: [18.7, 12, -2.8],
+    rope: [-12, 8, 12], ropeTop: [-12, 10.1, 12], back: [-12, 10.3, 12], reach: 30, off: -26, skill: [-9.6, 8, 10.6, .1], rail: [-12.3, 8, 1.8, 0], fight: [-10.5, 8, -4.4, 0], can: [11.5, 8, -6.5], drop: [23.4, 12, -2.5], land: [18.7, 12, -2.5],
     near: 2.6, late: .4, slow: .4, linger: .22, ease: .35, lost: 7, stuck: 16, tries: 2, all: 4, fade: .28,   // 押す合図を出す距離・輪が出て押さない人の時間をゆっくりにするまで（秒）と倍率・進まないときにやり直すまで・仕掛けを見つけられない人を、すぐ前へ置くまで・同じ所のやり直しの数・全部で
-    from: { bridge: [18.4, 12, -2.7, -Math.PI / 2], mouth: [43.4, 14.4, -8, Math.PI / 2], deck: [-31, 11.9, -9.6, Math.PI / 2], ridge: [-43.4, 15, 3.7, -Math.PI / 2] } });
+    from: { bridge: [18.4, 12, -2.45, -Math.PI / 2], mouth: [43.4, 14.4, -8, Math.PI / 2], deck: [-31, 11.9, -9.6, Math.PI / 2], ridge: [-43.4, 15, 3.7, -Math.PI / 2] } });
   // 矢印の行き先：溝（W＝西・E＝東・N＝北の小さい溝）と柵。どちらからでも越えられる
   const GAPS = [[-8, 8, 5.4, -8, -.4], [8, 8, 5.4, 8, -.4], [-.6, 8, -8.7, -5.6, -8.7]], RAIL = [-12.3, 9, -.6, -12.3, -4.6];
   const ORDER = ['skill', 'kick', 'rope', 'hook', 'chain', 'can', 'line'], PARTS = ['bridge', 'mouth', 'deck', 'ridge', 'crane'];
