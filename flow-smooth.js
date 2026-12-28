@@ -26,11 +26,11 @@
   if (new URLSearchParams(root.location?.search || '').get('flowSmooth') === '0') return;
 
   const zero = () => ({ x: [0, 0, 0], v: [0, 0, 0] });
-  let foot = { off: [0, 0, 0] }, eye = { off: [0, 0, 0] }, fade = 0, lean = 0, lift = 0, liftK = 0, slope = 0, base = null, flowAge = 9, far = -1, out = 0, room = 1, tight = 0, moved = null;   // 見せる足元・カメラ
+  let foot = { off: [0, 0, 0] }, eye = { off: [0, 0, 0] }, fade = 0, lean = 0, lift = 0, liftK = 0, slope = 0, base = null, flowAge = 9, far = -1, out = 0, easing = 0, room = 1, tight = 0, moved = null;   // 見せる足元・カメラ
   let key = '', wait = 0, left = null, shown = null, age = 9, holding = false;                             // 姿勢
   let first = false, qShown = null, qStep = null, hip = null, hipV = [0, 0, 0], offQ = zero(), offP = zero(), rel = null, raw = null, rawV = [0, 0, 0];   // 体
   const I = () => root.__skyInternals, TRANSIT = /^(jump|land|idle|walk|run|roll|swingF)/, FLOW = /^(line|fling|ascent)$/, flow = k => k.startsWith('F:') || k === 'swing', near = () => flow(key) || age < .6;
-  function cut() { foot = { off: [0, 0, 0] }; eye = { off: [0, 0, 0] }; far = -1; out = 0; offQ = zero(); offP = zero(); first = false; left = null; hip = raw = rel = qShown = qStep = null; }   // 復帰・瞬間移動：引き継がない
+  function cut() { foot = { off: [0, 0, 0] }; eye = { off: [0, 0, 0] }; far = -1; out = easing = 0; offQ = zero(); offP = zero(); first = false; left = null; hip = raw = rel = qShown = qStep = null; }   // 復帰・瞬間移動：引き継がない
   function reset() { cut(); lift = liftK = slope = lean = fade = 0; base = null; key = ''; wait = 0; shown = null; age = flowAge = 9; holding = false; }
   // ばねで追う：遅れは残さず（目標の速さも渡す）、位置の飛びと速さの折れだけを丸める
   function follow(T, to, dt) {
@@ -95,7 +95,8 @@
     },
     // カメラまでの距離：詰まったらすぐ（小さい差は 2〜3 コマで）寄り、空いたらゆっくり離れる
     reach(want, dt) {
-      if (far < 0 || !near() && far >= want - .02) return far = want; if (!(dt > 0)) return far = Math.min(far, want);   // 技が終わっても、離れ切るまではゆっくり
+      if (near()) easing = 1.2; else if (easing > 0) easing = far >= want - .02 ? 0 : easing - Math.max(0, dt);   // 技の間と、その後に離れ切るまで（長くて 1.2 秒）だけ。ふだんの走り・壁走りでは、前と同じにすぐ離れる（12/28：ずっと効いていて、壁ぎわでカメラが寄ったまま、壁走りの射撃の構えも崩れていた）
+      if (far < 0 || !(easing > 0)) return far = want; if (!(dt > 0)) return far = Math.min(far, want);   // 技が終わっても、離れ切るまではゆっくり
       if (root.skyTowerTunnel?.active?.()) want = Math.min(want, far + (1.35 - far) * (1 - Math.exp(-dt * 7)));   // 塔の筒：口を抜けると後ろが屋根で詰まるので、筒の中で先に寄っておく
       if (want < far) far = far - want > .5 ? want : Math.max(want, far + (want - far) * (1 - Math.exp(-dt * 30))); else { out = Math.min(4, out + dt * 9); far = Math.min(want, far + Math.min(want - far, out * dt)); } if (want <= far + 1e-4) out = 0; return far;
     },
