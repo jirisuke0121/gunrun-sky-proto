@@ -1,3 +1,7 @@
+## 2026-12-28：itch.io からの記録を受ける
+
+許可一覧（`ALLOWED_ORIGINS`）に `https://*.itch.zone`（itch.io のゲームが動く枠のドメイン。itch.io 自体は要らない）、記録の `source` に `itch` を足した（`/telemetry`・`/runs` の集計・管理画面の絞り込み）。DB スキーマ変更なし。`GET /` の `build` は `2026-12-28-itch-origin`。**itch.io へ公開する前に Worker を更新する。**検査 `node bench/origins.test.cjs`・`node bench/itch-browser.cjs`。
+
 ## 2026-12-22：遊んだ人とプレイ回数（`GET /stats/plays`）
 
 旧市街と寺の、届いた全プレイ（`owner_runs`。途中でやめた回も数え、検証版は入らない）から、遊んだ人（端末の数）とプレイ回数を全体・マップごとに返し、`days` は日本時間の直近 14 日の回数。ホーム画面ウィジェット「空中回廊 記録」が読む。`owner_runs` を全行読むので `rank_cache` に 30 分ためる（`map='stats'`）。端末ID・名前は返さない。DB スキーマ変更なし。`GET /` の `playStats: 1`、`build` は `2026-12-22-play-stats-v1`。検査 `node bench/recent-plays.test.cjs`。

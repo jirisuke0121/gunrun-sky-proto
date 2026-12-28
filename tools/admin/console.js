@@ -98,7 +98,7 @@ async function get(url,signal,secret=''){
 }
 
 Object.assign(labels,{desktop:'PC',ipad:'iPad',practice:'練習',finished:'完走',request:'要望',bug:'不具合',
-  new:'未対応',resolved:'対応済み',auto:'自動検出',github:'GitHub',y8:'Y8',legacy:'旧版',named:'名前あり',anonymous:'名前なし',
+  new:'未対応',resolved:'対応済み',auto:'自動検出',github:'GitHub',y8:'Y8',itch:'itch.io',legacy:'旧版',named:'名前あり',anonymous:'名前なし',
   first:'新規',returning:'リピーター',yes:'再生可能',no:'再生なし',end:'終了',open:'終了未確認',low:'30 FPS未満',ok:'30 FPS以上',missing:'未計測'});
 const detail=$('detail'), viewer=$('viewer'), cache=new Map(), filters=new Map();
 let seq=0, custom=null, playing;
