@@ -62,6 +62,9 @@
     // 記録用（foundation-runtime.js）：練習のどこにいるか。'' ＝練習中でない
     get at() { return stage === 'off' ? '' : stage === 'lap' ? ['fn-lap', root.skyFirstLap?.step, root.skyFirstLap?.step === 'line' ? root.skyFirstLap.part : ''].filter(Boolean).join('-') : `fn-${stage}${turnNo}`; }, log: [] };
   function arm() { if (!usable0) return false; install(); return true; }
+  // 押しの受け口は、ページを開いた時点で登録する（中身は install が入れる）。後から足すと、同じキーをほかのファイルが先に受けて順番が変わる：
+  //   赤い缶の Q は context-click.js が B に置き換えて送り直すので、PC の人が缶の前で止まったまま進めなくなった（12/29）
+  let onInput = null; if (usable0) for (const type of ['keydown', 'pointerdown', 'touchstart', 'mousedown']) root.addEventListener(type, e => onInput?.(e), { capture: true, passive: false });
   if (usable0 && (forced || saved.n && !saved.done && saved.n < MOST)) arm();
 
   function install() {
@@ -166,14 +169,14 @@
   const onMark = e => { const t = e.touches?.[e.touches.length - 1] || e; return ['hookMark', 'blastMark'].some(id => { const r = $(id)?.getBoundingClientRect(); return r?.width > 0 && Math.hypot(t.clientX - r.x - r.width / 2, t.clientY - r.y - r.height / 2) < Math.max(70, r.width); }); };
   const markOn = () => ['hookMark', 'blastMark'].some(id => { const e = $(id), r = e?.checkVisibility() ? e.getBoundingClientRect() : null; return r?.width > 0 && (id !== 'hookMark' || e.classList.contains('on')) && r.x + r.width / 2 > 0 && r.x + r.width / 2 < innerWidth; });
   const isJump = e => e.type === 'keydown' ? e.code === 'Space' : !!e.target?.closest?.('#tJump');
-  for (const type of ['keydown', 'pointerdown', 'touchstart', 'mousedown']) root.addEventListener(type, e => {
+  onInput = e => {
     if (G()?.mode === 'play' && performance.now() - freedAt < 120 && isJump(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // 同じ 1 回のタップの続き（pointerdown → touchstart）
     if (G()?.mode !== 'play' || stage !== 'chase' && !frozen) return;
     const drop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (held) {
       if (e.target?.closest?.('#firstLapSkip') || e.code === 'Enter') return; const jump = held.key === 'jump', early = performance.now() - heldAt < 260, key = e.type === 'keydown';   // 連打の人にも、止まった画面が見えるだけの間
       if (key && e.repeat) { drop(); return; }
-      if (jump ? isJump(e) : key ? e.code === 'KeyQ' : onMark(e)) { if (early) { drop(); return; } const o = held; free(); if (jump) { fire = 'jump'; launch = o.launch || null; freedAt = performance.now(); drop(); } return; }
+      if (jump ? isJump(e) : key ? e.code === 'KeyQ' || e.code === 'KeyB' : onMark(e)) { if (early) { drop(); return; } const o = held; free(); if (jump) { fire = 'jump'; launch = o.launch || null; freedAt = performance.now(); drop(); } return; }
       if (key ? ['KeyF', 'KeyE', 'KeyQ', 'KeyB', 'KeyC', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Space'].includes(e.code) : isJump(e)) drop();
       return;
     }
@@ -187,7 +190,7 @@
     const age = cueAge(); if (age >= CFG.see) return;                       // 光っている：本編へ
     if ((age >= 0 || slowing) && !e.repeat) pend = true;                    // 光った直後の早い押し：押せるようになった所で出す
     drop();
-  }, { capture: true, passive: false });
+  };
 
   // ---------- 追手 ----------
   const drop = e => { const s = I(); s.ue.remove(e.m.root); e.pool && s.ue.remove(e.pool); };
