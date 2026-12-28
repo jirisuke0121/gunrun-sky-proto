@@ -231,7 +231,7 @@ document.getElementById('bStart')?.addEventListener('click', event => {
 const pivot = new Vector3(), wanted = new Vector3(), delta = new Vector3(), probe = new Vector3(), forward = new Vector3(), right = new Vector3();
 const tiltF = new Vector3(), ORBIT_AXIS = new Vector3(0, 1, 0);
 const NEAR = camera.near; camera.userData.skyNear = NEAR; let cutNear = 0;   // 描き始める近さ：元の値と、壁の向こうに居る間だけ替えた値（camera-room.js）
-const cutPlace = new Vector3(), beyondDir = new Vector3(), clearNear = () => { if (!cutNear) return; if (camera.near === cutNear) { camera.near = NEAR; camera.updateProjectionMatrix(); } cutNear = 0; };
+const cutPlace = new Vector3(), beyondDir = new Vector3(), aimChest = new Vector3(), clearNear = () => { if (!cutNear) return; if (camera.near === cutNear) { camera.near = NEAR; camera.updateProjectionMatrix(); } cutNear = 0; };
 const cutAt = n => { clearNear(); if (n > NEAR + .05) { cutNear = camera.near = n; camera.updateProjectionMatrix(); cutPlace.copy(camera.position); } };   // 別の処理が置いたカメラでも、手前 n m を描かない（次のコマの始めに戻る。clear-scene.js）
 { const before = world.onBeforeRender; world.onBeforeRender = function (r, sc, cam, target) { if (cutNear && cam === camera && camera.position.distanceToSquared(cutPlace) > .36) clearNear(); before?.call(this, r, sc, cam, target); }; }   // 覗く・夜明けの場面など、別の処理がカメラを動かしたコマでは元の近さで描く
 let thinPass = .35, thinWas = false;   // 細い物を通してよい残りの秒数・前のコマで通したか（camera-room.js）
@@ -1471,6 +1471,8 @@ window.skyHumanView = { loadKnife: blastKnifeModel, update, select, cut: cutAt, 
   get morphBindingWork() { return { revision: 'dictionary-cache-v1', builds: morphBindingBuilds,
     meshes: morphMeshes.length, entries: morphMeshes.reduce((sum, mesh) => sum + (morphBindings.get(mesh)?.entries.length || 0), 0) }; },
   get canAimBehind() { return canAimBehind(); },
+  // 狙うときの目の位置（本編の lkT・zd。tools/camera-room-patch.py）：カメラが壁の向こうに居る間は人の胸。カメラからだと、描いていない壁に遮られて、噛まれた直後の点滅・前転の間だけ狙いが合わなかった
+  get aimEye() { return cutNear ? aimChest.set(c.pos.x, c.pos.y + 1.3, c.pos.z) : camera.position; },
   autoAimReady(target) {
     // Automatic fire waits for the body to unfold. A deliberate shot can still
     // interrupt through prepareShot immediately, as with other parkour poses.
