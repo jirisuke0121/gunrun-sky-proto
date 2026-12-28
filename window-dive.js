@@ -150,6 +150,34 @@
       prevX = p.x;
       return false;
     }
+    // 12/29 窓へ寄せる（docs/TRAP_SPOTS_2026-12-29.md の 6 章。?windowAim=0 で前）。実プレイでは、台から東へ跳んだ 36 回のうち窓に入れたのは 14 回。外れると、作った時は路地へ降りるだけだったが、
+    //   11/14 に西の壁を走れるようにしてからは壁走りに吸われて北の端から奈落へ飛び出していた（落ちた 5 回）。台から跳び、いま入れている向きのまま窓の脇（1.8〜1.9 m まで）の壁に
+    //   当たるときだけ、横の速さを空中の操作と同じくらいの強さで寄せる。前への速さ・高さは変えない。その間は、壁走りに付かない。
+    const AIM = { on: !/[?&]windowAim=0(&|$)/.test(location.search), inset: .4, north: 1.9, south: 1.8, accel: 20, slow: 1.5, seconds: 1.2, away: .6 };
+    let aimed = 0, turned = 0, engaged = false;
+    // 窓の高さを壁走りで通ったら、窓枠に手を掛けて中へ入る：この高さから北の端へ走り抜けると、蹴る印（地面から走る人の高さ）に届かず、必ず奈落だった。壁から離れる向きへ倒している人は、そのまま。
+    function turnIn(ix, mag) {
+      const p = c.pos, lo = PANE.minZ + .33, hi = PANE.maxZ - .33;
+      if (c.onGround || c.state !== 'wallrun' && c.state !== 'normal' || p.x < WINDOW.minX - .8 || p.x > WINDOW.minX - .2 || p.z < lo || p.z > hi || p.y < WINDOW.minY - 1.95 || p.y > WINDOW.maxY - 1.8 || Math.abs(c.vel.z) < 3 || Math.abs(c.vel.x) > 2.5 || mag > 0 && ix < -.35 || !playing()) return false;
+      const vz = c.vel.z; c.vel.x = 5.5; c.vel.z *= .15; if (p.y < WINDOW.minY - .36 && !game.vaultToward(1, 0)) { c.vel.x = 0; c.vel.z = vz; return false; }
+      if (c.state === 'wallrun') c.state = 'normal'; turned++; return true;
+    }
+    function aim(ix, iz, mag, cap, dt) {
+      const g = c.lastGround, was = engaged; engaged = false; if (AIM.on && dt > 0 && turnIn(ix, mag)) return true;
+      if (!AIM.on || !(dt > 0) || c.onGround || c.state !== 'normal' || !c.edgeJump || !(mag > 0) || !(ix > .2) || !(c.vel.x > AIM.slow) || !playing()) return false;
+      if (!(g.x > PAD.minX - .4 && g.x < PAD.maxX + .45 && g.z > PAD.minZ - .6 && g.z < PAD.maxZ + .6 && Math.abs(g.y - PAD.y) < .3)) return false;
+      const to = WINDOW.minX + .3; if (c.pos.x >= to) return false;
+      // いま入れている向きのまま、壁の面に着くときの横の位置（空中の入力の加速は index.html と同じ式）
+      let x = c.pos.x, q = c.pos.z, vx = c.vel.x, vz = c.vel.z, t = 0; const step = 1 / 60;
+      while (x < to && t < AIM.seconds) { const p = Math.hypot(vx, vz), v = Math.max(cap || U.sprintSpeed, p), w = Math.min(U.airAccel * step, Math.max(0, v - (vx * ix + vz * iz))); vx += ix * w; vz += iz * w; const now = Math.hypot(vx, vz); if (now > v) { vx *= v / now; vz *= v / now; } x += vx * step; q += vz * step; t += step; }
+      if (x < to) return false;
+      const lo = PANE.minZ + AIM.inset, hi = PANE.maxZ - AIM.inset; if (q < lo - AIM.north || q > hi + AIM.south || (q < lo ? -iz : q > hi ? iz : 0) > AIM.away) return false;   // 窓から離れる向きへはっきり倒している人（北の下の道・南への壁走り）は、そのまま
+      engaged = true; if (!was) aimed++; c.wallKey = window.__skyWallFaceKey?.({ minX: WINDOW.minX, maxX: WINDOW.maxX, minZ: -14, maxZ: WINDOW.minZ }, { x: -1, z: 0 }) ?? c.wallKey;
+      if (q >= lo && q <= hi) return true;
+      const need = ((q < lo ? lo : hi) - q) / Math.max(.05, t), before = Math.hypot(c.vel.x, c.vel.z), add = Math.max(-AIM.accel * dt, Math.min(AIM.accel * dt, need)); c.vel.z += add;
+      const now = Math.hypot(c.vel.x, c.vel.z), most = Math.max(before, U.sprintSpeed); if (now > most) { const k = most / now; c.vel.x *= k; c.vel.z *= k; }
+      return true;
+    }
     // 12/13 姿勢の見直し（本人「窓ガラスの抜け穴のモーションが不自然」。?ventPose=0 で前の腕を前へ伸ばした飛び込み）：
     //   前は踏み切った直後から着地まで、体を水平に寝かせた飛び込みのまま → 足で着地。踏み切りはふつうのジャンプで、
     //   窓の 0.42 s 手前から体を丸めて肩から窓へ入り（腕で頭を守る）、着地で前転して勢いを流す。見た目だけ（位置・速さは同じ）。
@@ -164,6 +192,6 @@
       if (tuck < .04) return null;
       return { clip: 'tuck', tuck: .55 + .4 * tuck, pitch: .2 + .45 * tuck, drop: .15 * tuck, yaw: Math.atan2(c.vel.x, c.vel.z) };
     }
-    Object.assign(window.skyWindowDive, { step, restore, pose, broken: () => broken, diving: () => POSE ? !!pose() : diveT > 0, group, shards });
+    Object.assign(window.skyWindowDive, { step, restore, aim, aims: () => aimed, turns: () => turned, pose, broken: () => broken, diving: () => POSE ? !!pose() : diveT > 0, group, shards });
   });
 })();

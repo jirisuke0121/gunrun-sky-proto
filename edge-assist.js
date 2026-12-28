@@ -178,8 +178,10 @@
     return { top: roof.top, x: x0 + ux * target, z: z0 + uz * target };
   }
   function airborne(inputX, inputZ, magnitude, speedLimit, dt) {
+    if (window.skyWindowDive?.aim?.(inputX, inputZ, magnitude, speedLimit, dt)) { air = null; return; }   // 窓の前の台から跳んだら、窓へ寄せる（window-dive.js）
     if (window.skyJumpGun?.steerFlight?.(inputX, inputZ, magnitude, speedLimit, dt)) { air = null; return; } // ジャンプ弾：町の外へ落ちない（12/23、jump-gun.js の keepInTown）
     if (window.skyGapAuto?.air(inputX, inputZ, magnitude)) { air = null; return; }   // 走るだけの跳び（gap-auto.js）：決めた所へ着くまで
+    if (window.skyWallCatch?.air(inputX, inputZ, magnitude, dt)) { air = null; return; }   // 落ちるだけの跳びで、すぐ横に走れる壁があれば寄せる（wall-catch.js）
     if (!landingAssist) return;
     if (c.swingFlight?.free) { air = null; return; }   // 12/27 大車輪で飛ぶ先が決まっている棒（town-line.js）
     if (c.onGround || c.state !== 'normal' || !c.edgeJump) { air = null; return; }

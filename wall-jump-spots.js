@@ -186,6 +186,7 @@
     window.skyTelemetryProbe?.jumpAccepted(time, "walljump");
     stats.walljumps = (stats.walljumps || 0) + 1;
     audio.jump();
+    window.skyWallCatch?.kick(nx, nz);   // 町の外へ落ちるときだけ、離れる速さを弱める（wall-catch.js）
     return true;
   };
 })();

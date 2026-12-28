@@ -51,11 +51,12 @@
   }
   const grabbed = why => !!why;
   // air＝跳んでからの秒数・pressing＝移動の入力を入れている（壁走りは、入れていないと始まらない。12/24 までは入力なしでも「助かる」と数えて、そのまま落ちていた）
-  function grabs(x, y, z, vx, vz, vy = 0, pressing = true, air = 0) {
+  function grabs(x, y, z, vx, vz, vy = 0, pressing = true, air = 0, walls = true) {
     if (vy < -1 && ledge(x, y, z)) return grabbed('ledge');
     const hang = root.skyLedgeHang; if (hang?.holds?.length && hang.findGrab) { const yaw = I().c.yaw; if (hang.findGrab(hang.holds, { x, y, z }, { x: vx, z: vz }, { x: -Math.sin(yaw), z: -Math.cos(yaw) })) return grabbed('hold'); }
     const speed = Math.hypot(vx, vz) || 1;
     for (const l of grabLines()) { if (l.soon && air > l.soon || l.dir && (Math.abs(vx * l.dir[0] + vz * l.dir[1]) < speed * .6 || Math.abs((z - l.mid[2]) * l.dir[0] - (x - l.mid[0]) * l.dir[1]) > l.half)) continue; const [d, h] = near2(x, z, l.a, l.b); if (d < l.r && h - y > l.lo && h - y < l.hi) return grabbed('line'); }
+    if (!walls) return false;   // 壁を蹴って離れるときの先読み（wall-catch.js）
     const can = root.__skyCanWallRunOnFace, v = Math.hypot(vx, vz); if (!can || v < 3.5 || !pressing || vy < -7) return false;
     for (const w of I().near(x - 1.4, z - 1.4, x + 1.4, z + 1.4)) {
       if (w.off || y + 1 < w.minY || y + 1 > w.maxY || x < w.minX - 1.4 || x > w.maxX + 1.4 || z < w.minZ - 1.4 || z > w.maxZ + 1.4) continue;

@@ -48,7 +48,7 @@
     let n = 0; const put = (x, y, z) => { const p = seeP[n++]; p.x = x; p.y = y; p.z = z; };
     put(feet.x, feet.y + .3, feet.z); put(feet.x, feet.y + .95, feet.z); put(feet.x, feet.y + 1.55, feet.z);
     for (let s = -1; s <= 1; s += 2) { let free = 1; for (const b of list) if (!b.off && b.solid !== false) { const t = enter(b, feet.x, feet.y + 1, feet.z, right.x * s, 0, right.z * s, free); if (t >= 0 && t < free) free = t; } if (free > .5) put(feet.x + right.x * s * (free - .15), feet.y + 1, feet.z + right.z * s * (free - .15)); }
-    for (let d = most; d >= ROOM.least && d > want + .3; d -= .45) {
+    for (let d = most; d >= ROOM.least && d > want + .3; d -= .15) {
       const x = from.x + dir.x * d, y = from.y + dir.y * d, z = from.z + dir.z * d, from0 = (d - back) * k + .03; let ok = true;
       for (let i = 0; ok && i < n; i++) {
         const p = seeP[i], vx = x - p.x, vy = y - p.y, vz = z - p.z, l = Math.hypot(vx, vy, vz) || 1, dx = vx / l, dy = vy / l, dz = vz / l;
@@ -77,24 +77,27 @@
   PLACES.sort((a, b) => a.cost - b.cost);
   const score = (place, reach) => Math.min(reach, ROOM.goal) - place.cost;
   function make() {
-    let side = 1, lift = 0, target = PLACES[0], got = PLACES.map(() => null), at = 1, clear = 9, far = -1, out = 0, open = 0, cut = 0, wide = 0, held = 0, missed = 0;
+    let side = 1, lift = 0, target = PLACES[0], got = PLACES.map(() => null), at = 1, clear = 9, far = -1, out = 0, open = 0, cut = 0, wide = 0, held = 0, missed = 0, behind = false;
     return {
-      reset(length = -1) { side = 1; lift = 0; target = PLACES[0]; got.fill(null); clear = 9; far = length; out = 0; open = 0; cut = 0; wide = 0; held = 0; missed = 0; },   // length＝別の処理が決めていた長さ（かわしの見せ方など。そこから続ける）
+      reset(length = -1) { side = 1; lift = 0; target = PLACES[0]; got.fill(null); clear = 9; far = length; out = 0; open = 0; cut = 0; wide = 0; held = 0; missed = 0; behind = false; },   // length＝別の処理が決めていた長さ（かわしの見せ方など。そこから続ける）
       get wide() { return wide; }, get side() { return side; }, get lift() { return lift; }, get far() { return far; }, get target() { return target; },
       // 置き方を決める。test(side, lift, wide)＝その置き方で離れられる長さ（m）。canLift＝見下ろしてよいか（カメラおまかせの人だけ）。free＝別の処理がカメラを持っている間は false
       plan(dt, test, { canLift = true, free = true, through = null } = {}) {
         if (!(dt > 0)) return { side, lift, wide };
+        let keep = false;
         if (!free) { target = PLACES[0]; got.fill(null); } else {
           let home = test(1, 0); const beyond = this.hold(home < ROOM.ok ? through?.() || 0 : 0, dt); if (home < ROOM.ok && beyond > 0) home = ROOM.goal; got[0] = home;
+          keep = behind && home < ROOM.ok;   // 元の置き方ではだめでも、今の置き方で壁の向こうに居られている：動かさない（動かすと、居られる・居られないを行き来して前後する）
           clear = home >= ROOM.ok ? clear + dt : 0;
           if (home >= ROOM.ok) { if (clear > ROOM.back) target = PLACES[0]; }
-          else {
+          else if (!keep) {
             for (let n = 0; n < 5; n++) { at = at % (PLACES.length - 1) + 1; const p = PLACES[at]; got[at] = p.lift && !canLift ? -1 : test(p.side, p.lift); }   // 1 コマに 5 つずつ試す（3 コマで一巡）
             let best = target, value = got[PLACES.indexOf(target)] == null ? -9 : score(target, got[PLACES.indexOf(target)]) + ROOM.keep;
             for (let i = 0; i < PLACES.length; i++) if (got[i] != null && got[i] >= 0) { const v = score(PLACES[i], got[i]); if (v > value) { value = v; best = PLACES[i]; } }
             target = best;
           }
         }
+        if (keep) return { side, lift, wide };
         side = ease(side, target.side, dt, ROOM.side); if (Math.abs(side - target.side) < .004) side = target.side;
         lift = ease(lift, target.lift, dt, target.lift > lift ? ROOM.liftIn : ROOM.liftOut); if (Math.abs(lift - target.lift) < .003) lift = target.lift;
         const tight = free && far >= 0 ? clamp((ROOM.wideFrom - far) / (ROOM.wideFrom - ROOM.wideTo), 0, 1) : 0; let to = 0;
@@ -105,7 +108,7 @@
       // カメラまでの長さ。want＝空いている長さ。cut＝まだ壁の向こうにいる長さ（この分だけ、カメラの手前を描かない）
       // stay＝壁の向こうに居てよい長さ（0＝寄る。stay() の答えを hold() に通した物）
       reach(want, dt, stay = 0) {
-        const goal = Math.max(want, stay);
+        const goal = Math.max(want, stay); if (dt > 0) behind = stay > want + .05;
         if (far < 0 || !(dt > 0)) { far = far < 0 ? goal : Math.min(far, Math.max(goal, want + cut)); cut = Math.max(0, far - want); return far; }
         if (goal < far - .01) {
           out = 0; open = 0; far = Math.min(far, Math.max(goal, want + ROOM.cutMax));
@@ -122,7 +125,7 @@
       hold(length, dt) { if (length > 0) { held = length; missed = 0; } else if (held > 0 && (missed += dt) > ROOM.miss) held = 0; return held; },
       get held() { return held; },
       get cut() { return cut; },
-      sync(length) { far = length; cut = 0; },   // 別の処理が決めた長さから続ける
+      sync(length) { far = length; cut = 0; behind = false; },   // 別の処理が決めた長さから続ける
     };
   }
   const api = { ROOM, PLACES, thin, wall, enter, nearMax, stay, cutBack, start, sizes, score, make };

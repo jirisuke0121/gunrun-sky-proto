@@ -87,7 +87,7 @@ export function createJumpGun(game) {
   // 飛んでいる間：何も入れないか、撃ったときのまま・だいたい着く方へ入れている間は、その床に着く速さを保つ。入れる向きを変えたら手を離す（自分で進路を変える）。
   // edge-assist.js の空中の処理から毎歩呼ばれる。
   function steerFlight(inputX,inputZ,magnitude,cap,dt) {
-    pressing=magnitude>0;forward=pressing&&-inputX*Math.sin(c.yaw)-inputZ*Math.cos(c.yaw)>.1;if(!flight)watchJump();if(!flight)return keepInTown(inputX,inputZ,magnitude,cap,dt);
+    pressing=magnitude>0;forward=pressing&&-inputX*Math.sin(c.yaw)-inputZ*Math.cos(c.yaw)>.1;held=[pressing?inputX:0,pressing?inputZ:0,cap>0?cap:U.sprintSpeed];if(!flight)watchJump();if(!flight)return keepInTown(inputX,inputZ,magnitude,cap,dt);
     if(c.onGround||c.state!=='normal'||z.t<flight.t0-.01||z.t>flight.t0+4){flight=null;return false;}
     const dx=flight.to.x-c.pos.x,dz=flight.to.z-c.pos.z,d=Math.hypot(dx,dz);
     if(magnitude>.2&&!flight.input)flight.input=z.t-flight.t0<.2?[inputX,inputZ]:[dx/(d||1),dz/(d||1)];
@@ -105,7 +105,7 @@ export function createJumpGun(game) {
   };
   // よじ登れるか（本編の jc と同じ見方）：前へ倒していて、体の向きの 0.52・0.82 m 先に、手の届く高さの、上の空いた段がある。
   // 12/24 までは「当たった壁が低ければ登れる」と数えていて、横向きに壁をこすりながら落ちる跳びを「助かる」と見ていた（イージーの補助だけが使う）。
-  let forward = false, pressing = false;
+  let forward = false, pressing = false, held = [0, 0, 6];
   function mantles(x, y, q) {
     if (!forward) return false; const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), low = townFloor() - JUMP_KEEP.below;
     for (const a of [.52, .82]) { const px = x + fx * a, pz = q + fz * a; let top = -Infinity;
@@ -124,8 +124,8 @@ export function createJumpGun(game) {
   // 動かし方は本編の 1 歩（index.html の Dn・D_）と同じ：上下 → x → z の順に動かし、当たった箱の面へぴったり押し出す。片方の向きだけ当たったら、角を 5〜16 cm よけて
   // 通り抜ける。12/24 までは 1/30 秒おき・当たったら手前で止めるだけで、壁ぎわの着く所が 10〜20 cm ずれ、「角をよけて床の外へ出る」動きも知らなかった。
   const boxes = [];
-  function lands(vx, vz, lip, ix = 0, iz = 0, cap = 0, moving = false) {
-    const pass = keep?.pass; // ふつうのジャンプ（イージーの補助）：鉄棒・綱・壁走りの壁・よじ登れる縁に届くなら、落ちるとは数えない
+  function lands(vx, vz, lip, ix = 0, iz = 0, cap = 0, moving = false, pass = keep?.pass) {
+    // ふつうのジャンプ（イージーの補助）：鉄棒・綱・壁走りの壁・よじ登れる縁に届くなら、落ちるとは数えない
     const r = c.r || .32, h = c.h || 1.75, dt = JUMP_KEEP.step, e = 1e-4, span = dt * JUMP_KEEP.group, bottom = townFloor() - JUMP_KEEP.below;
     let x = c.pos.x, y = c.pos.y, q = c.pos.z, vy = c.vel.y;
     const over = (b, rr) => x - rr < b.maxX && x + rr > b.minX && y < b.maxY && y + h > b.minY && q - rr < b.maxZ && q + rr > b.minZ;
@@ -158,6 +158,8 @@ export function createJumpGun(game) {
     }
     return false;
   }
+  // いま入れている向きのまま飛んで、町の床に着くか・自分で助かる物に届くか（wall-catch.js が、壁を蹴った瞬間・壁の横を飛んでいる間に聞く）。
+  const reaches = (vx, vz, pass) => !game.near || lands(vx, vz, JUMP_KEEP.lip, held[0], held[1], held[2], false, pass);
   // 同じ向きのまま、町の床に着く一番速い値（無ければ null）。
   function shorten(vx, vz, moving = false) {
     const v = Math.hypot(vx, vz); if (v < 1e-3) return null;
@@ -361,5 +363,5 @@ export function createJumpGun(game) {
     if(spot){mark.position.set(spot.x,spot.y+.07,spot.z);const k=1+.14*Math.sin(z.t*6);markRing.scale.set(k,k,1);}
     syncControl();
   }
-  return {fire,tick,steerFlight,chooseLanding,get aim(){return aim;},get flight(){return flight;},get keep(){return keep;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
+  return {fire,tick,steerFlight,reaches,chooseLanding,get aim(){return aim;},get flight(){return flight;},get keep(){return keep;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
 }
