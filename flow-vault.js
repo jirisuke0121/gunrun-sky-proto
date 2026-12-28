@@ -293,7 +293,7 @@ if (typeof window !== 'undefined') (() => {
   //   走るだけの跳び（gap-auto.js）は踏み切る瞬間に hold で計画を控える。弧が低くて宙が短いので、控えた着地点が遠すぎれば、届く所（向こうの縁から 0.4 m より先）まで手前にする。
   function hold(dir) { const q = lookGap(true, dir); pending = q.why ? null : { p: q, t: I.z.t }; }
   function late() {
-    if (!pending || fly || !(I ||= window.__skyInternals)) return false;
+    if (!pending || fly || window.skyAscent?.active /* 寺の道の技の間は割り込まない（縁を離れた直後の先押しを横取りしていた） */ || !(I ||= window.__skyInternals)) return false;
     const c = I.c, t = I.z.t, P = pending.p; if (t < pending.t || t - pending.t > LATE || c.onGround || c.state !== 'normal') return false;
     pending = null;
     const g = GAP.gravity, vy = c.vel.y, T = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * (c.pos.y - P.y)))) / g; if (!(T > .15)) return false;   // 今の放物線が、着く床の高さへ届くまでの秒数

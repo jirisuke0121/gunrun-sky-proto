@@ -102,7 +102,16 @@
     if (!A.active && !bar && A.barred?.('kake') && c.onGround && n < 57 || st.walk) { if (!st.walk) { st.walk = 1; st.mv = null; st.path = route(...at(12, 59.6, 3.5)); st.re = 0; } if (++st.re % 150 === 0) st.path = route(...at(12, 59.6, 3.5)); drive(st.path || []); }
     if (n > 57.6 && h > 3 && c.onGround) { st.walk = 0; return true; } return false; }, 60];
   const nishihe = ['長屋から西僧房へ跳ぶ', () => { st.j = 0; }, () => { const e = E(), n = N(); keys({ KeyW: true }); turn(Math.atan2(e + 6, 58.6 - n), .2); if (c.onGround && e < 5.3 && e > 4 && !st.j) { tap(); st.j = 1; } return e < 1 && c.onGround; }, 8];
+  // 12/28 滝をさかのぼる道（temple-taki.js、?taki=1）：講堂の裏から奥の院まで。輪が出ない間は、歩いて上がる
+  const sakana = ['滝をさかのぼって奥の院へ', () => { st.w = null; st.wt = 0; st.walk = 0; }, () => { const A = window.skyAscent, e = E(), n = N(), h = c.pos.y, to = (x, y) => Math.atan2(e - x, y - n), nx = A.ready ? A.next() : null; keys({ KeyW: true });
+    if (!A.active && A.barred?.('hashira') && c.onGround && h < 3 || st.walk) { if (!st.walk) { st.walk = 1; st.mv = null; st.path = route(...at(83.4, 57, 9.2)); st.re = 0; } if (++st.re % 150 === 0) st.path = route(...at(83.4, 57, 9.2)); drive(st.path || []); }
+    else if (!A.active && c.onGround) turn(h < 2 && e < 53.5 ? to(54.5, 59.3) : h < 2 && e < 62 ? to(60.6, 60) : h < 6.6 ? to(77.5, 56) : to(83, 58), .2);
+    if (nx !== st.w) { st.w = nx; st.wt = 0; } else if (nx && ++st.wt === 9) tap();
+    if (h > 9 && c.onGround && !A.active) { st.walk = 0; return true; } return false; }, 60];
   const LOOPS = {
+    G: [run('滝の下へ', 62, 53, 0, 60), run('講堂の東へ', 50.4, 56, 0, 60), sakana],   // 滝の道だけを何度も
+    H: [run('中庭へ', 36, 21, 0, 60), dou, run('講堂の裏へ', 24, 59.6, 0, 60), sakana],   // 堂の中 → 講堂の裏 → 滝の道
+    I: [run('中庭へ', 36, 21, 0, 60), dou, run('講堂の裏へ', 24, 59.6, 0, 60), sakana, run('山門の楼へ', 36, 6, 9.6, 60), nobori, run('手すりの前へ', 60.6, 36.4, 10.6), yoko, run('経蔵の小堂へ', -14.8, 18, 4.1), minami],   // 4 本を全部つなぐ一番長い一周
     D: [run('中庭へ', 36, 21, 0), dou, nishihe, run('経蔵の小堂へ', -14.8, 18, 4.1, 60), minami],   // 堂の中 → 西の庭 → 南の道
     E: [run('中庭へ', 36, 21, 0, 60), dou],   // 堂の中だけを何度も
     P: [run('中庭へ', 36, 21, 0), dou, nishihe, run('経蔵の小堂へ', -14.8, 18, 4.1, 60), minami, run('山門の楼へ', 36, 6, 9.6), nobori, run('手すりの前へ', 60.6, 36.4, 10.6), yoko, run('経蔵の小堂へ', -14.8, 18, 4.1), minami],   // 3 本を全部つなぐ一番長い一周（堂の中 → 南の道 → 登る道 → 横切る道 → 南の道）
