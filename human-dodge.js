@@ -18,7 +18,7 @@ const FLING_ON = !!globalThis.SKY_FLING?.on;           // 滑って飛ぶ通し�
 const LINE_ON = FLING_ON && !!globalThis.SKY_TOWN_LINE?.on;   // つながる道（line-moves.js）
 const ASCENT_ON = FLING_ON && !!globalThis.SKY_ASCENT?.on;   // 塔へ登る道（temple-ascent.js、寺だけ。?ascent=0 で層を足さない）
 const CROSS_ON = ASCENT_ON && !!globalThis.SKY_CROSS?.on;   // 境内を横切る道（temple-cross.js、寺だけ。?cross=0 で層を足さない）
-const TAKI_ON = ASCENT_ON && !!globalThis.SKY_TAKI?.on;   // 滝をさかのぼる道（temple-taki.js、寺の試作 ?taki=1 のときだけ）
+const TAKI_ON = ASCENT_ON && !!globalThis.SKY_TAKI?.on;   // 滝をさかのぼる道（temple-taki.js、寺だけ。?taki=0 で層を足さない）
 const HALL_ON = ASCENT_ON && !!globalThis.SKY_HALL?.on;   // 堂の中を抜ける道（temple-hall.js、寺だけ、?hall=0 で前）
 const KICKS_ON = FLING_ON && !!globalThis.SKY_WALL_KICKS?.on;   // 今ある壁を 1 回蹴る道（wall-kicks.js、試作 ?kicks=1 のときだけ）
 const STRIKE_ON = !!globalThis.SKY_STRIKE?.on;        // 素手の一撃（strike.js、?strike=1）
@@ -103,7 +103,7 @@ export const DODGE_POSES = Object.freeze(['dodgeWallStep', 'dodgeStomp', 'dodgeL
   ...(CROSS_ON ? ['crsStand', 'crsTuck', 'crsShoot'] : []),
   // 12/28 堂の中を抜ける道（temple-hall.js）：片膝で滑り込む・壁を駆け上がる（左右の足）。
   ...(HALL_ON ? ['hallKnee', 'hallRunL', 'hallRunR'] : []),
-  // 12/28 滝をさかのぼる道（temple-taki.js、試作 ?taki=1）：4 つの技を細かいコマに焼く（上の TK_KEYS）
+  // 12/28 滝をさかのぼる道（temple-taki.js、?taki=0 で前）：4 つの技を細かいコマに焼く（上の TK_KEYS）
   ...(TAKI_ON ? TK_NAMES() : []),
   ...(LEAP_KICK ? LK_NAMES() : [])]);
 
@@ -369,6 +369,6 @@ export function dodgePosesAllowed(gl, search = '', base = 256) {
   if (q.has('layerCap')) layers = Math.min(layers, +q.get('layerCap') | 0);
   const uniforms = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) | 0;
   if (layers < need) return { on: false, reason: 'layers', layers, need };
-  if (uniforms < need + 128) return { on: false, reason: 'uniforms', uniforms, need };
+  if (uniforms < 224) return { on: false, reason: 'uniforms', uniforms, need };   // 12/28：使っている姿勢だけを渡すので（three-core.js の skyMorphLive）、層を足しても uniform は増えない
   return { on: true, layers, need };
 }

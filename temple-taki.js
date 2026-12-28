@@ -1,4 +1,4 @@
-// 滝をさかのぼる道（寺、2026-12-28、docs/TEMPLE_TAKI_2026-12-28.md）。**試作。?taki=1 のときだけ**。動かすのは塔へ登る道（temple-ascent.js）と同じ仕組み（ここは線と形だけ）。
+// 滝をさかのぼる道（寺、2026-12-28、docs/TEMPLE_TAKI_2026-12-28.md）。同日から既定（本人「それで進めて」）。?taki=0 で前。動かすのは塔へ登る道（temple-ascent.js）と同じ仕組み（ここは線と形だけ）。
 //   講堂の裏 → 小川 →【滝見の鳥居の柱につかまって 1 周回る】→ 向こう岸 →【跳ね木：石の重りが落ちて跳ね上げられ、後ろ宙返りで滝へ】→【三段跳び：水を 2 回蹴って、前宙で上の段へ】→【奥の院の壁を踏み、縁に両手をついて倒立で抜ける】→ 奥の院。
 //   同日その 2（本人「動きが不自然。もっとかっこよく」、設計書 7 章）：姿勢は human-dodge.js の TK_KEYS（動き全体を細かいコマに焼く）・速さは溜めてから上げる・着くときは片足で受けて止まらない・技の間は銃をしまい、追手を狙って体をねじらない。
 //   実際の足あと（16 回）で一番多かった「講堂の裏を地面のまま東へ走る」流れの先に置いた。立てる足場は足さない（跳ね木の柱 1 本だけ、temple-world.js）。
@@ -54,7 +54,7 @@
   }
   const api = { MOVES, ORDER, PIVOT, POST, ARM, REST, TOP, plan };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
-  const q = root.location?.search || '', on = !!root.SKY_TEMPLE_MAP && new URLSearchParams(q).get('taki') === '1' && new URLSearchParams(q).get('ascent') !== '0' && !/no(gim|fling|taki|isles|south)/.test(q);
+  const q = root.location?.search || '', on = !!root.SKY_TEMPLE_MAP && new URLSearchParams(q).get('taki') !== '0' && new URLSearchParams(q).get('ascent') !== '0' && !/no(gim|fling|taki|isles|south)/.test(q);
   // 絵：区切り k・その中の進み u → 姿勢の並び（human-dodge.js の TK_KEYS）の進み
   const CLIP = { hashira: ['takHashira', [0, 0, .24, .80, 1]], haneki: ['takHaneki', [0, 0, .16, .66, 1]], tobi: ['takTobi', [0, .26, .33, .60, .68, 1]], touritsu: ['takTouritsu', [0, 0, .16, .31, .68, 1]] };
   let sync = null, wet = null;   // sync：跳ね木の絵を人の絵と同じコマで動かす・wet：しぶき

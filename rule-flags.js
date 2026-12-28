@@ -47,7 +47,7 @@
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
-    'taki',   // 12/28 滝をさかのぼる道の試作（寺だけ。temple-taki.js、docs/TEMPLE_TAKI_2026-12-28.md）
+    'taki',   // 12/28 滝をさかのぼる道（寺だけ、既定。temple-taki.js、docs/TEMPLE_TAKI_2026-12-28.md）
     'hall',   // 12/28 堂の中を抜ける道（寺だけ、既定。temple-hall.js、docs/TEMPLE_HALL_2026-12-28.md）
     'cross',   // 12/28 境内を横切る道（寺だけ、既定。temple-cross.js、docs/TEMPLE_CROSS_2026-12-28.md）
     'ascent',   // 12/28 塔へ登る道（寺だけ、既定。temple-ascent.js、docs/TEMPLE_ASCENT_2026-12-28.md）
