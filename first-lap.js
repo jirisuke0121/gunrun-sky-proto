@@ -19,7 +19,7 @@
     can: () => '次は、赤い缶まで走る', canNow: t => t.touch ? '赤い缶をタップ。高く飛ばされる' : 'B で、赤い缶に乗る。高く飛ばされる',
     line: () => '足元に輪が出たら、ジャンプ！', lineNow: t => t.touch ? '輪が出るたびに、ジャンプ！' : '輪が出るたびに、Space！', again: () => 'もう一度。輪が出たら、ジャンプ！', now: t => t.touch ? '今、ジャンプ！' : '今、Space！',
     all: () => '一周、つながった！' };
-  let kit = null, step = 'off', clock = 0, since = 0, part = 'bridge', idle = 0, tries = {}, retries = 0, wait = 0, fade = 0, pending = null, held = null, turnTo = null, won = 0, told = false, skip = false, throwV = null, zips = 0, blasts = 0, hooks = 0, jumps = 0, slow = 0;
+  let kit = null, step = 'off', clock = 0, since = 0, part = 'bridge', idle = 0, tries = {}, retries = 0, wait = 0, fade = 0, pending = null, held = null, turnTo = null, won = 0, told = false, skip = false, throwV = null, zips = 0, blasts = 0, hooks = 0, jumps = 0, slow = 0, dark = 0;
   const $ = id => document.getElementById(id), G = () => root.__game, I = () => root.__skyInternals, L = () => root.skyTownLine, M = () => root.skyLineMoves;
   const flat = (a, x, z) => Math.hypot(a.x - x, a.z - z), html = document.documentElement;
   const css = document.createElement('style');
@@ -33,7 +33,7 @@
 @keyframes firstLapBob{to{transform:translateY(-7px)}}
 #firstLapSkip{position:absolute;z-index:26;right:max(14px,env(safe-area-inset-right));top:max(17%,64px);min-width:104px;min-height:44px;padding:8px 16px;border:2px solid #ffffffb0;border-radius:10px;background:#07131cd9;color:#fff;font:700 16px/1.2 system-ui,sans-serif;pointer-events:auto;cursor:pointer}
 #firstLapSkip kbd{margin-right:8px;padding:2px 7px;border:1px solid #fff;border-bottom-width:3px;border-radius:5px;font:700 13px/1.2 system-ui,sans-serif}
-#firstLapFade{position:absolute;inset:0;z-index:21;background:#0a1219;opacity:0;pointer-events:none}
+#firstLapFade{position:absolute;inset:0;z-index:21;background:#0a1219;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#firstLapMark svg,.fl-now #tJump{animation:none!important}}`;
   document.head.append(css);
   let markBox = null, button = null, veil = null;
@@ -42,7 +42,7 @@
     markBox = Object.assign(document.createElement('div'), { id: 'firstLapMark', hidden: true }); markBox.setAttribute('aria-hidden', 'true');
     markBox.innerHTML = '<svg viewBox="0 0 44 52"><path d="M22 50 4 26h10V4h16v22h10z" fill="#ffc35a" stroke="#2a1604" stroke-width="3" stroke-linejoin="round"/></svg>';
     button = Object.assign(document.createElement('button'), { id: 'firstLapSkip', type: 'button', hidden: true }); button.addEventListener('click', () => { skip = true; });
-    veil = Object.assign(document.createElement('div'), { id: 'firstLapFade' }); app.append(veil, markBox, button);
+    veil = Object.assign(document.createElement('div'), { id: 'firstLapFade' }); app.append(veil, markBox, button); root.skyVeil(veil, 0);
   }
   root.addEventListener('keydown', e => { if (e.code !== 'Enter' || e.repeat || step === 'off' || G()?.mode !== 'play') return; skip = true; e.preventDefault(); e.stopImmediatePropagation(); }, true);
   // 次に使う物の上に、下向きの矢印 1 つ。画面の外なら、端でその向きを指す
@@ -69,7 +69,7 @@
   const api = root.skyFirstLap = { CFG, TEXT, ORDER, PARTS, get step() { return step; }, get part() { return part; }, get retries() { return retries; }, get done() { return won > 0; }, get cap() { return step === 'line' ? 28 : 8; },
     start(k) { kit = k; ui(); land(); clock = 0; tries = {}; retries = 0; won = 0; skip = false; pending = null; fade = 0; zips = G().stats.zips || 0; jumps = G().stats.jumps || 0; hooks = G().stats.hooks || 0; blasts = 0; root.skyBlastBarrels?.reset?.();
       const t = kit.input(); button.innerHTML = t.touch ? '本番へ ▶' : '<kbd>Enter</kbd>本番へ'; button.hidden = false; to('rope'); },
-    stop() { if (step === 'off') return; step = 'off'; anchors(false); for (const n of ['fl-now', 'fl-hook', 'fl-can']) cls(n, false); if (markBox) { markBox.hidden = button.hidden = true; veil.style.opacity = 0; } kit?.slow(0); },
+    stop() { if (step === 'off') return; step = 'off'; anchors(false); for (const n of ['fl-now', 'fl-hook', 'fl-can']) cls(n, false); if (markBox) { markBox.hidden = button.hidden = true; dark = 0; root.skyVeil(veil, 0); } kit?.slow(0); },
     // コマの始め：ロープ・フックの途中のジャンプは受けない（連打の人は途中で手を離して、同じ所へ落ち続けた）
     before() { const c = G().P; if ((c.state === 'zip' || c.state === 'hook') && c.jumpBuf > 0) c.jumpBuf = 0; },
     // 赤い缶に投げられてから橋に着くまで、投げられた線を守る（缶へ走ってきた向きのまま前を押していると、北へ外れて 14 m 下の溝へ落ちた。本番の 1 回めも同じ）
@@ -81,9 +81,9 @@
       const g = G(), s = I(), c = g.P, p = c.pos, st = g.stats, touch = kit.input(), hop = (st.jumps || 0) > jumps && !M()?.active && !root.skySwing?.active, ground = (c.onGround || hop) && ['normal', 'slide'].includes(c.state), words = id => kit.say(TEXT[id](touch), id === 'all' ? 'done' : ''); clock += dt; jumps = st.jumps || 0;   // 連打の人は、着いたコマのうちに次を跳ぶ（コマの終わりには、いつも宙にいる）。跳べた＝床に着いた、と数える
       if (skip) { N.log.push({ stage: 'lap-skip', from: step, at: +clock.toFixed(1) }); return true; }
       if (pending) {   // 暗くして、置き直す
-        fade -= dt; veil.style.opacity = Math.min(1, 1 - fade / CFG.fade); if (fade > 0) return false; const [x, y, z, yaw] = CFG.from[pending] || pending; g.placeAt({ x, y: y + .02, z, yaw }); c.vel.set(0, 0, 0); if (root.skyFollowCamera?.view) root.skyFollowCamera.view.yaw = yaw; pending = null; fresh(); since = clock; idle = 0; wait = 0; return false; }
+        fade -= dt; dark = Math.min(1, 1 - fade / CFG.fade); root.skyVeil(veil, dark); if (fade > 0) return false; const [x, y, z, yaw] = CFG.from[pending] || pending; g.placeAt({ x, y: y + .02, z, yaw }); c.vel.set(0, 0, 0); if (root.skyFollowCamera?.view) root.skyFollowCamera.view.yaw = yaw; pending = null; fresh(); since = clock; idle = 0; wait = 0; return false; }
       if (step === 'out') return true;
-      if (+veil.style.opacity) veil.style.opacity = Math.max(0, veil.style.opacity - dt / CFG.fade);
+      if (dark) { dark = Math.max(0, dark - dt / CFG.fade); root.skyVeil(veil, dark); }
       // 倒し方が足りないと、縁で止まって跳ばない（スマホの走者が、鐘楼の縁で 32 秒動けなかった）
       { const i = s.inputState, push = Math.hypot(i.x || 0, i.y || 0) > .18 || g.keys.KeyW || g.keys.ArrowUp; slow = push && ground && Math.hypot(c.vel.x, c.vel.z) < (touch.touch ? 4 : 1.2) ? slow + dt : Math.max(0, slow - dt * 2); }
       const lead = id => slow > .8 ? kit.say(N.TEXT.push(touch), '') : words(id);
