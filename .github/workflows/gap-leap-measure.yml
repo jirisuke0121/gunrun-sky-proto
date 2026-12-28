@@ -1,15 +1,17 @@
 name: Gap leap measure
 # 走るだけの跳び（docs/GAP_LEAP_2026-12-24.md）を、GitHub の専用機で並べて測る。tools/gap/plan.txt の 1 行＝1 台。
-# plan.txt を変えて gap-* のブランチへ push したときと、手で（workflow_dispatch。枝の plan.txt を使う。12/29）動く。結果は記録・ランキングに送らない。
+# plan.txt を変えて gap-* のブランチへ push したときと、手で（workflow_dispatch。枝の中の計画のファイルを選べる。手で動かした回どうしは止め合わない。12/29）動く。結果は記録・ランキングに送らない。
 on:
   push:
     branches: ['gap-*']
     paths: ['tools/gap/plan.txt']
   workflow_dispatch:
+    inputs:
+      plan: {description: '計画のファイル（1 行＝1 台：名前|コマンド）', default: tools/gap/plan.txt}
 permissions:
   contents: read
 concurrency:
-  group: gap-leap-${{ github.ref }}
+  group: gap-leap-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && github.run_id || '' }}
   cancel-in-progress: true
 jobs:
   plan:
@@ -18,7 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: p
-        run: echo "lines=$(grep -v '^#' tools/gap/plan.txt | grep . | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+        env: {PLAN: "${{ inputs.plan || 'tools/gap/plan.txt' }}"}
+        run: echo "lines=$(grep -v '^#' "$PLAN" | grep . | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
   run:
     needs: plan
     name: ${{ matrix.line }}
