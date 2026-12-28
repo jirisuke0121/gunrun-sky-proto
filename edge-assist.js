@@ -29,12 +29,7 @@
   function reach() {
     const tight = Math.max(0, c.r - TIGHT);
     if (!HOLD || footing(tight)) return tight;
-    return footing(c.r - .0005) ? c.r - .0005 : c.r + .004;   // 縁から外へは出さない（体が載っている幅より先は床と見ない）。最後のは、載っているのが 0.5 mm だけのとき
-  }
-  // 体の幅より広く見るとき（載っているのが 0.5 mm だけ）：触れているだけの壁の下の床か
-  function behindWall(floor) {
-    const { x, z } = c.pos, r = c.r, toX = x - r >= floor.maxX ? -.005 : x + r <= floor.minX ? .005 : 0, toZ = z - r >= floor.maxZ ? -.005 : z + r <= floor.minZ ? .005 : 0;
-    return !!(toX || toZ) && !open(toX, toZ);
+    return footing(c.r - .0005) ? c.r - .0005 : c.r;   // 縁から外へは出さない（体が載っている幅より先は床と見ない）。最後のは、載っているのが 0.5 mm だけのとき
   }
   // 壁に当たって止まるまで何 m 進めるか（1 つの軸だけ。塞がれていなければ Infinity）
   function room(x, z) {
@@ -56,7 +51,7 @@
       Math.min(c.pos.z, c.pos.z + dz) - radius - .2,
       Math.max(c.pos.x, c.pos.x + dx) + radius + .2,
       Math.max(c.pos.z, c.pos.z + dz) + radius + .2)
-      .filter(floor => !floor.off && floor.solid !== false && floor.maxY >= game.fallY && !(radius > c.r && behindWall(floor)));
+      .filter(floor => !floor.off && floor.solid !== false && floor.maxY >= game.fallY);
     const contains = (floor, px, pz) => { const x = c.pos.x + stop(px - c.pos.x, mx), z = c.pos.z + stop(pz - c.pos.z, mz);
       return x - radius < floor.maxX && x + radius > floor.minX && z - radius < floor.maxZ && z + radius > floor.minZ; };
     // Follow contiguous stair/ramp steps at the collision solver's reach.

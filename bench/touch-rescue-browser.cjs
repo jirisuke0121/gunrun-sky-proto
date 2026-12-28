@@ -119,6 +119,7 @@ const port = process.env.TOUCH_RESCUE_PORT || '8879', base = `http://127.0.0.1:$
           await page.evaluate(() => __scene(true)); await tap(F.x, F.y); const p = await page.evaluate(() => __see(16)); assert.equal(p.scope, 'on', 'real: 射撃ボタンで覗く ' + JSON.stringify(p)); const dx = p.target === 1 ? -70 : 70;
           await send('touchStart', [{ x, y, id: 6 }]); for (let k = 1; k <= 4; k++) { await send('touchMove', [{ x: x + dx * k / 4, y, id: 6 }]); await page.evaluate(() => __see(1)); } await send('touchEnd', [{ x: x + dx, y, id: 6 }]); const q = await page.evaluate(() => __see(10));
           assert.ok(q.scope === 'on' && q.ammo === p.ammo && q.jumps === p.jumps && q.target !== p.target, `real: 覗いている間、${name}から払うと相手が切り替わる（撃たない・跳ばない） ` + JSON.stringify([p, q])); await page.evaluate(() => { __skyInternals.keys.KeyW = true; __see(40); __skyInternals.keys.KeyW = false; }); } }
+      { const n = await page.evaluate(() => { const s = skyTouchRescue.stats, was = s.rescued + s.near + s.grey; skyPerfTrace.reset(); return [was, s.rescued + s.near + s.grey, Object.keys(s.byButton).length]; }); assert.ok(n[0] > 0 && n[1] === 0 && n[2] === 0, 'real: 数は 1 ランごと（新しいランで 0 に戻る） ' + JSON.stringify(n)); }
       console.log(`PASS 本物のタッチ${query}：${near ? '灰色のスライドの上でもジャンプ・残りは何も起きない・覗いている間の払いは相手の切り替え' : '灰色のスライドの上は何も起きない'}`); await context.close();
     }
     assert.deepEqual(errors, [], 'no page errors');

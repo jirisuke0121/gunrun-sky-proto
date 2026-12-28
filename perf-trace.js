@@ -75,6 +75,7 @@
   function reset() {
     run = { schema: 1, buckets: [], worst: [], truncated: 0 };   // 12/19: worst[] gained gl, glPrev and loaf (added fields; older readers ignore them)
     cur = blank(); zMax = { ms: 0 };
+    const tap = window.skyTouchRescue?.stats; if (tap) { tap.rescued = tap.near = tap.grey = 0; tap.byButton = {}; }   // 12/29: 円を少し外れた指の数も 1 ランごと（miss.buttonRescue と比べられるように）
   }
   reset();
 

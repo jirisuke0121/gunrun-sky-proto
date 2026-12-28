@@ -21,7 +21,7 @@ const query = process.argv[2] || ''; let ok = true; const check = (v, m) => { co
       out.lean = [-23.7, -23.4, -23.1].map(z => ({ z, ...run({ at: [25.2, .12, z], vel: [6, 6.87, 0], yaw: E }) }));
       out.dive = []; for (const z of [-12.7, -12, -11.3]) for (const deg of [-45, -30, -15, 0, 15, 30, 45]) { const a = deg * Math.PI / 180; out.dive.push({ z, deg, ...run({ at: [-17.7, 4.2, z], vel: [Math.cos(a) * 6, 0, Math.sin(a) * 6], yaw: E, jump: 1 }) }); }
       out.away = [-70, 70].map(deg => { const a = deg * Math.PI / 180; return { deg, ...run({ at: [-17.7, 4.2, -12], vel: [Math.cos(a) * 6, 0, Math.sin(a) * 6], yaw: Math.atan2(-Math.cos(a), -Math.sin(a)), jump: 1 }) }; });
-      // 路地の地面（0 m）から壁を走って上がる：通路の床（4 m）は、最後に立った床から 3.25 m より上なので入れない（階段の裏の関所）
+      // 路地の地面（0 m）から壁を走って上がる：通路の床（4 m）は、最後に立った床から 3.25 m より上なので、窓へ引き込む手助けをしない（窓を向いて押し直せば、前からどおり登れる）
       out.ground = []; for (const z of [-4, -5, -6, -7, -8]) for (const deg of [8, 16, 24]) for (const jump of [1, 12]) { const a = deg * Math.PI / 180; out.ground.push({ z, deg, jump, ...run({ at: [-15.8, 0, z], vel: [Math.sin(a) * 6, 0, -Math.cos(a) * 6], yaw: -a, jump, held: 120 }) }); }
       out.stats = { ...window.skyWallCatch?.stats, aims: window.skyWindowDive.aims?.(), turns: window.skyWindowDive.turns?.() }; return out; });
     const s = v => JSON.stringify(v), inside = q => Array.isArray(q.land) && q.land[0] > -14.2 && q.land[1] > 3.5 && q.land[1] < 4.6 && q.land[2] > -13.2 && q.land[2] < -10.8;
@@ -30,6 +30,6 @@ const query = process.argv[2] || ''; let ok = true; const check = (v, m) => { co
     check(r.lean.filter(q => q.land === 'void').length === 0, '北の梁：真ん中から跳んでも壁へ寄る ' + r.lean.map(q => 'z ' + q.z + '→' + (q.land === 'void' ? '奈落' : s(q.land))).join(' '));
     const n = r.dive.filter(inside).length, bad = r.dive.filter(q => q.land === 'void'); check(n >= 17 && !bad.length, '窓の前の台から、窓へ倒して跳ぶ：窓に入る ' + n + '／' + r.dive.length + '・奈落 ' + bad.length + ' 入らない ' + r.dive.filter(q => !inside(q)).map(q => q.z + ',' + q.deg + '°').join(' '));
     check(r.away.every(q => !inside(q)), '窓から離れる向きへ倒した人は、窓へ入れない ' + s(r.away));
-    check(r.ground.some(q => q.wall > .2) && !r.ground.some(inside), '路地の地面からの壁走りでは、窓に入れない：' + r.ground.length + ' 回のうち 壁を走った ' + r.ground.filter(q => q.wall > .2).length + '・窓に入った ' + r.ground.filter(inside).map(q => q.z + ',' + q.deg + '°,' + q.jump).join(' ')); console.log('    ' + s(r.stats));
+    check(r.ground.some(q => q.wall > .2) && !r.ground.some(inside), '路地の地面からの壁走りで、同じ向きへ倒したままでは窓に入らない：' + r.ground.length + ' 回のうち 壁を走った ' + r.ground.filter(q => q.wall > .2).length + '・窓に入った ' + r.ground.filter(inside).map(q => q.z + ',' + q.deg + '°,' + q.jump).join(' ')); console.log('    ' + s(r.stats));
     const errs = g.errors.filter(e => !/404|Failed to load/.test(String(e))); check(!errs.length, 'エラーなし ' + errs.slice(0, 2).join(' / ')); } finally { await g.close(); }
   console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1); })().catch(e => { console.error(e); process.exit(1); });

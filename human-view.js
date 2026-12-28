@@ -1150,10 +1150,12 @@ function update(dt, preparingShot = false) {
     return true;
   } : (x, y, z, r, h) => {   // 12/27 鉄棒の柱（camThrough。寺の鳥居・幡竿）は数えない：棒の端で振って飛ぶと、横の柱に詰まって 0.2 秒だけ一人称になった
     if (sky.oe(x, y, z, r, h)) return true;
+    let hit = null;   // 同じ面に 2 つの箱が並ぶ所では、高い方（低い方を選ぶと「頭より低い物」と見て、目の前まで寄る）
     for (const b of sky.near(x - r, z - r, x + r, z + r)) if (!b.off && !b.camThrough && x - r < b.maxX && x + r > b.minX && y < b.maxY && y + h > b.minY && z - r < b.maxZ && z + r > b.minZ) {
       if (room && thinPass > 0 && room.thin(b)) { thinSeen = true; continue; }
-      blocker = b; return false;
+      if (!hit || b.maxY > hit.maxY) hit = b;
     }
+    if (hit) { blocker = hit; return false; }
     return true;
   };
   const clearance = () => {
@@ -1190,7 +1192,7 @@ function update(dt, preparingShot = false) {
   };
   const cutTo = (far, want, len) => {
     const rm = window.skyCamRoom; if (!rm || far - want <= .06 || len < 1e-3 || sky.modeRef() === 'menu' || camera.near > NEAR + 1e-6) return;   // 止めた画面・終わった後（結果の後ろ）も同じ（遊んでいる間だけにすると、その瞬間に画面が壁だけになる）
-    beyondDir.copy(delta).multiplyScalar(1 / len); const face = rm.wall(blocker, pivot), back = face ? rm.cutBack({ from: pivot, dir: beyondDir, want, box: blocker }) : Math.max(rm.ROOM.body, want - .14), n = -(far - back) * beyondDir.dot(tiltF);
+    beyondDir.copy(delta).multiplyScalar(1 / len); const face = rm.wall(blocker, pivot), back = face ? rm.cutBack({ from: pivot, dir: beyondDir, want, box: blocker, feet: c.pos, view: tiltF, right, near: sky.near }) : Math.max(rm.ROOM.body, want - .14), n = -(far - back) * beyondDir.dot(tiltF);
     if (n > NEAR + .05) { cutNear = camera.near = n; }
   };
   // かわしの間に後ろの壁で詰まったら、カメラを下へ向けて（向き＝yaw はそのまま）壁の上から見下ろす（12/06 夜：
@@ -1386,14 +1388,15 @@ function prepareShot(origin,direction,distance) {
   airTrick.cancel();
   window.skyZombieVault?.cancel();
   landTime = 0;
+  // 12/29 カメラが壁の向こうに居る間（camera-room.js）：狙う相手が無い弾は、描いていない壁の手前から先で当たる所へ。
+  //   体を描かないコマ（噛まれた後の点滅）でも同じ＝下の return より先に。描き始める所が横の家の中なら（当たりまで 0 m）、人の胸から（前は弾が後ろへ飛んだ）
+  if(cutNear&&origin.distanceToSquared(camera.position)<.01){const range=sky.wpc().range||90,ray=p=>sky.raycast(p.x,p.y,p.z,direction.x,direction.y,direction.z,range);let from=window.skyCamRoom.start(camera,direction,true),hit=ray(from);if(hit&&hit.t<.02){from=aimChest.set(c.pos.x,c.pos.y+1.3,c.pos.z);hit=ray(from);}origin.copy(from);distance=hit?hit.t:range;}
   if(choice!=='unity'||view!=='third'||!holder?.visible||!aimRig)return null;
   // Airborne fire remains available: it takes over the hands from the reach
   // animation on this same frame, before the muzzle/ray are calculated.
   c.swingFlight = null; c.swingFall = null;
   // A practice warp/respawn can be noticed during this same update. Keep the
   // in-flight shot's aim point even when the previous movement pose resets.
-  // 12/29 カメラが壁の向こうに居る間（camera-room.js）：狙う相手が無い弾は、描いていない壁の手前から先で当たる所へ
-  if(cutNear&&origin.distanceToSquared(camera.position)<.01){const from=window.skyCamRoom.start(camera,direction,true),range=sky.wpc().range||90,hit=sky.raycast(from.x,from.y,from.z,direction.x,direction.y,direction.z,range);origin.copy(from);distance=hit?hit.t:range;}
   const target=origin.clone().addScaledVector(direction,distance);
   // 11/25: against a wall (wall run, the closer camera) the shot's hit can lie level with the runner, behind the gun,
   // which turned the drawn gun around. Only then does the drawn gun look 1.2 m past the runner along the same line;
@@ -1471,7 +1474,7 @@ window.skyHumanView = { loadKnife: blastKnifeModel, update, select, cut: cutAt, 
   get aimWork() { return aimRig?.work || null; },
   get morphBindingWork() { return { revision: 'dictionary-cache-v1', builds: morphBindingBuilds,
     meshes: morphMeshes.length, entries: morphMeshes.reduce((sum, mesh) => sum + (morphBindings.get(mesh)?.entries.length || 0), 0) }; },
-  get canAimBehind() { return canAimBehind(); },
+  get canAimBehind() { return canAimBehind() || cutNear > 0 && choice === 'unity' && view === 'third' && !!holder && !!aimRig; },   // カメラが壁の向こうに居る間は、体を描かないコマ（噛まれた後の点滅）でも胸から狙う
   // 狙うときの目の位置（本編の lkT・zd。tools/camera-room-patch.py）：カメラが壁の向こうに居る間は人の胸。カメラからだと、描いていない壁に遮られて、噛まれた直後の点滅・前転の間だけ狙いが合わなかった
   get aimEye() { return cutNear ? aimChest.set(c.pos.x, c.pos.y + 1.3, c.pos.z) : camera.position; },
   autoAimReady(target) {

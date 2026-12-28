@@ -16,8 +16,18 @@
 開始の後の読み込み|node bench/start-upload-browser.cjs
 合図 1|node bench/parry-browser.cjs
 合図 2|node bench/parry-bite-browser.cjs
-全部切ると main と同じ|Q='&trap=0&edgeHold=0&wallCatch=0&windowAim=0&rescueTrap=0&cornerSlip=0&snagMap=0&aimPose=old&camRoom=0&nearTap=0' node tools/device-fps/same-build.cjs /tmp/before
-速さ 旧市街|BEFORE=/tmp/before CASES=android:4,pc-mid:4 REPEAT=3 node tools/device-fps/compare-builds.cjs
-速さ 寺|MAP=temple.html BEFORE=/tmp/before CASES=android:4,pc-mid:4 REPEAT=2 node tools/device-fps/compare-builds.cjs
-塗り直し スマホ 今|MOBILE=1 node tools/device-fps/repaint.cjs
-塗り直し スマホ 前|MOBILE=1 ROOT=/tmp/before node tools/device-fps/repaint.cjs
+全部切ると main と同じ|cp /tmp/before/gap-far-pairs.js gap-far-pairs.js && Q='&trap=0&hookLow=0&edgeHold=0&wallCatch=0&windowAim=0&rescueTrap=0&cornerSlip=0&snagMap=0&aimPose=old&camRoom=0&nearTap=0&slopeSides=0' node tools/device-fps/same-build.cjs /tmp/before
+直した所を走り抜ける|node bench/trap-spots-browser.cjs
+軒の下のフック|node bench/hook-low-browser.cjs
+フック 着地|node bench/hook-landing-browser.cjs
+フック まわり|node bench/hook-around-browser.cjs
+フック 救済|node bench/free-hook-browser.cjs
+地図のつなぎ|node bench/map-links-browser.cjs
+イージーの補助|node bench/easy-keep-browser.cjs
+ジャンプ弾|node bench/jump-keep-browser.cjs
+着地の補助|node bench/landing-assist-browser.cjs
+追手の隙間|node bench/zombie-gaps-browser.cjs
+爆風樽|node bench/blast-assist-browser.cjs
+広い隙間|node bench/gap-far-browser.cjs
+走るだけの跳び|node bench/gap-auto-browser.cjs
+角|node bench/corner-slip-browser.cjs

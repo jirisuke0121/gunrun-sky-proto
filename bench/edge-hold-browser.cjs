@@ -18,7 +18,7 @@ const only = process.argv[2], query = process.argv[3] || ''; let ok = true; cons
           spots.push({ x, y, z, ox, oz }); }
         const out = [], push = (s, dx, dz, sec) => { g.zombies.length = 0; g.GAME.spawnT = 1e9; g.GAME.t = 5; c.life = 3; c.state = 'normal'; const yaw = Math.atan2(-dx, -dz); g.placeAt({ x: s.x, y: s.y + .01, z: s.z, yaw }); c.vel.set(0, 0, 0); c.jumpBuf = 0;
           for (let i = 0; i < 4; i++) g.advance(1 / 60); const from = c.pos.clone(), stood = c.onGround && Math.abs(c.pos.y - s.y) < .06; g.keys.KeyW = true; let floor = c.pos.y, drop = 0, far = 0;
-          for (let i = 0; i < sec * 60; i++) { c.yaw = yaw; g.advance(1 / 60); if (c.onGround) floor = c.pos.y; else drop = Math.max(drop, floor - c.pos.y); far = Math.max(far, Math.hypot(c.pos.x - from.x, c.pos.z - from.z)); } g.keys.KeyW = false; return { stood, far: +far.toFixed(2), drop: +drop.toFixed(2) }; };   // drop＝宙に落ちた高さ（段を歩いて降りるのは数えない）
+          for (let i = 0; i < sec * 60; i++) { c.yaw = yaw; g.advance(1 / 60); if (c.state === 'ledge') { floor = -99; drop = 0; } else if (c.onGround) floor = c.pos.y; else drop = Math.max(drop, floor - c.pos.y); far = Math.max(far, Math.hypot(c.pos.x - from.x, c.pos.z - from.z)); } g.keys.KeyW = false; return { stood, far: +far.toFixed(2), drop: +drop.toFixed(2) }; };   // drop＝宙に落ちた高さ（段を歩いて降りるのは数えない）
         for (const s of spots) { const T = [s.oz, -s.ox]; out.push({ at: [s.x, s.y, s.z].map(v => +v.toFixed(2)).join(','), box: 1,
           into: push(s, -s.ox, -s.oz, .6), slant: push(s, -s.ox * .5 + T[0] * .87, -s.oz * .5 + T[1] * .87, .6), along: push(s, T[0], T[1], .4), off: push(s, s.ox, s.oz, .8) }); }
         // 壁と縁が出会う角：縁の最後の 3 cm に載って、すぐ先（1.3 m まで）に壁がある所
@@ -29,11 +29,14 @@ const only = process.argv[2], query = process.argv[3] || ''; let ok = true; cons
               for (const dir of [1, -1]) { const tx = alongX ? dir : 0, tz = alongX ? 0 : dir; let d = 0; for (let q = .1; q <= 1.3 && !d; q += .1) if (!I.oe(x + tx * q, y + .5, z + tz * q, .3, 1.1)) d = q; const key = [k, dir, Math.round((x + tx * d) * 2), Math.round((z + tz * d) * 2), Math.round(y * 4)].join(); if (!d || seen.has(key)) continue; seen.add(key); got = true; corners.push({ x, y, z, tx, tz, ox: o[0], oz: o[1] }); break; } } } }
         const wall = []; for (const s of corners) for (const mix of [.4, 1, 1.8]) { const q = push(s, s.tx + s.ox * mix, s.tz + s.oz * mix, .9); wall.push({ at: [s.x, s.y, s.z].map(v => +v.toFixed(2)).join(','), dir: [s.tx + s.ox * mix, s.tz + s.oz * mix].map(v => +v.toFixed(1)).join(','), ...q }); }
         const spot = location.pathname.includes('temple') ? [] : known.map(([x, y, z, dx, dz]) => ({ at: [x, y, z].join(','), ...push({ x, y, z }, dx, dz, .9) }));
-        return { out, wall, spot }; });
+        // 体が 0.1〜0.4 mm だけ載っている所：外へ倒しても出ない（12/29：体より 4 mm 広く見ていて、すり抜けて落ちていた）
+        const hair = []; for (const s of spots.slice(0, 16)) for (const mm of [.1, .4]) for (const q of [0, .6, 2]) { const h = .03 - mm / 1000; hair.push({ at: [s.x, s.y, s.z].map(v => +v.toFixed(2)).join(','), mm, q, ...push({ x: s.x + s.ox * h, y: s.y, z: s.z + s.oz * h }, s.ox + s.oz * q, s.oz - s.ox * q, .6) }); }
+        return { out, wall, spot, hair }; });
       const S = r.out.filter(o => o.into.stood), stuck = k => S.filter(o => o[k].far < .5).map(o => o.at), fell = S.filter(o => o.off.drop > .6 || o.along.drop > .6);
       check(S.length >= 12 && S.length === r.out.length, page + '：縁の帯に立てた所 ' + S.length + '／' + r.out.length);
       for (const [k, name] of [['into', '内側へ'], ['slant', '斜め内側へ'], ['along', '縁に沿って']]) check(stuck(k).length === 0, page + '：' + name + '倒して動けない所 ' + stuck(k).length + ' ' + stuck(k).slice(0, 4).join(' / '));
       check(fell.length === 0, page + '：外へ・縁に沿って倒しても落ちない（落ちた ' + fell.length + '）' + fell.slice(0, 4).map(o => o.at).join(' / '));
       const W = r.wall.filter(o => o.stood), off = [...W, ...r.spot].filter(o => o.drop > .6); check(W.length >= 40 && !off.length, page + '：壁と縁の角で、壁と外へ斜めに倒しても落ちない（' + W.length + ' 回と決まった所 ' + r.spot.length + '。落ちた ' + off.length + '）' + off.slice(0, 5).map(o => o.at + ' → ' + (o.dir || '')).join(' / '));
+      const H = r.hair.filter(o => o.stood), slip = H.filter(o => o.drop > .6); check(H.length >= 40 && !slip.length, page + '：体が 0.1〜0.4 mm だけ載っている所で外へ倒しても落ちない（' + H.length + ' 回。落ちた ' + slip.length + '）' + slip.slice(0, 5).map(o => o.at + ' ' + o.mm + ' mm').join(' / '));
       const bad = g.errors.filter(e => !/404|Failed to load/.test(String(e))); check(!bad.length, page + '：エラーなし ' + bad.slice(0, 2).join(' / ')); } finally { await g.close(); } }
   console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1); })().catch(e => { console.error(e); process.exit(1); });

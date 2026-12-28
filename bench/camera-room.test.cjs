@@ -28,8 +28,15 @@ assert.ok(!thin(box(.2, 4, 8)) && !thin(box(3, .3, 3)) && !thin(box(1, 1, 1)) &&
   assert.ok(Math.abs(nearMax(1.6, 0, half) - 1.6 / Math.tan(half)) < 1e-9); assert.ok(nearMax(2, .3, half) < nearMax(2, 0, half)); assert.equal(nearMax(1.6, -half, half), 99);
   const ask = (extra = {}, boxes = [W]) => stay({ from: eye, dir, want: .7, len: 3.36, view, right, half, feet, box: W, near: () => boxes, ...extra });
   const far = ask(); assert.ok(far > 2.4 && far <= ROOM.through, '壁の向こうに居る ' + far); const back = cutBack({ from: eye, dir, want: .7, box: W }); assert.ok(back >= ROOM.body && back < 1, '壁より手前から描く ' + back); assert.ok((far - back) <= nearMax(1.6, 0, half) + 1e-6, '画面の下に床の無い帯が出ない');
-  // 間に別の壁が挟まるなら寄る。左右のどちらかがふさがるだけでも寄る。細い柱は構わない
-  assert.equal(ask({}, [W, { minX: -.4, maxX: .4, minY: 0, maxY: 3, minZ: .4, maxZ: .6 }]), 0); assert.equal(ask({}, [W, { minX: .3, maxX: 3, minY: 0, maxY: 3, minZ: .5, maxZ: .7 }]), 0); assert.ok(ask({}, [W, { minX: -.1, maxX: .1, minY: 0, maxY: 3, minZ: .4, maxZ: .6 }]) > 0);
+  // 間に頭より低い物（木箱）が挟まるなら寄る。左右のどちらかがふさがるだけでも寄る。細い柱は構わない。頭より高い壁なら、それも描かずに居る
+  assert.equal(ask({}, [W, { minX: -.4, maxX: .4, minY: 0, maxY: 1.2, minZ: .4, maxZ: .6 }]), 0); assert.equal(ask({}, [W, { minX: .3, maxX: 3, minY: 0, maxY: 1.2, minZ: .5, maxZ: .7 }]), 0); assert.ok(ask({}, [W, { minX: -.1, maxX: .1, minY: 0, maxY: 3, minZ: .4, maxZ: .6 }]) > 0);
+  assert.ok(ask({}, [W, { minX: -.4, maxX: .4, minY: 0, maxY: 3, minZ: .4, maxZ: .6 }]) > 2.4);
+  // 背中が壁にぴったり（体の真ん中から 0.33 m）：壁の面の手前から描く。寄らない。見下ろしていても、足元まで壁に隠れない。角で、線をふさいだ箱と背中の壁が別でも同じ
+  { const P = { ...W, minZ: .33 }, cut = (o = {}) => cutBack({ from: eye, dir, want: .1, box: P, feet, view, right, near: () => [P], ...o }); assert.ok(cut() > ROOM.nape - 1e-9 && cut() < .3, '壁の手前から ' + cut()); assert.ok(ask({ want: .1, box: P }, [P]) > 2.4, '寄らない');
+    const v = { x: 0, y: -Math.sin(.3), z: -Math.cos(.3) }, d = { x: 0, y: Math.sin(.3), z: Math.cos(.3) }; assert.ok(cut({ view: v, dir: d }) <= cut() + 1e-9); assert.ok(ask({ want: .1, box: P, view: v, dir: d }, [P]) > ROOM.least);
+    const side = { ...W, minX: .4, maxX: 9, minZ: -9, maxZ: .32 }; assert.ok(cut({ box: side, near: () => [side, P] }) < .3, '角');
+    // 横に並ぶ家（面が視線と平行）では、人の後ろ 0.5 m までそのまま描く
+    const L = { ...W, minX: .4, maxX: 9, minZ: -9, maxZ: 9 }, s = { x: .28, y: 0, z: .96 }; assert.ok(cutBack({ from: eye, dir: s, want: 1, box: L, feet, view, right, near: () => [L] }) >= ROOM.body, '横の家'); }
   // どの見下ろし・見上げでも、描き始める所は床の見える範囲より手前
   for (let a = -.5; a < 1.3; a += .1) { const v = { x: 0, y: -Math.sin(a), z: -Math.cos(a) }, d = { x: 0, y: Math.sin(a), z: Math.cos(a) }, w = .9 / Math.max(.3, Math.cos(a)), n = ask({ view: v, dir: d, want: w }); if (n) { const b = cutBack({ from: eye, dir: d, want: w, box: W }); assert.ok(n - b <= nearMax(1.6 + d.y * n, a, half) + .02, `床の無い帯 ${a.toFixed(1)} ${n} ${b}`); } }
   // 居てよい間は寄らない・だめになったら約 0.15 秒で寄る・一瞬（0.12 秒まで）見えなくなっただけでは寄らない
