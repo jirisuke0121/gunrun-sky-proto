@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261228-taki2n';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261228-taki2n';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261228-smooth3';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261228-smooth3';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261227-long3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261228-taki2n';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261228-smooth3';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -454,8 +454,16 @@ function updateMotion(dt, speed) {
   const lo = Math.max(0, hi - 1);
   const span = info.times[hi] - info.times[lo];
   const fraction = span > .0001 ? (time - info.times[lo]) / span : 0;
-  const targets = { [info.frames[lo]]: 1 - fraction };
-  targets[info.frames[hi]] = (targets[info.frames[hi]] || 0) + fraction;
+  const joined = window.skyFlowSmooth, soft = joined && moveClip && leap && /^(line|fling|ascent)$/.test(leap.kind);   // 決まった技：姿勢の並びの角を丸めて読む
+  const targets = soft ? joined.soften(info, time, clipRate(moveClip, time, dt) * joined.R.window) : { [info.frames[lo]]: 1 - fraction };
+  if (!soft) targets[info.frames[hi]] = (targets[info.frames[hi]] || 0) + fraction;
+  // 12/28 滑っている間の動き（fling-show.js の ride）：1 周ぶんの細かいコマを、なめらかな曲線（周期のある 3 次）でつないで、滑りの形に重ねる
+  const rideOn = moveClip && leap?.ride, rideClip = rideOn ? motion.clips[rideOn.clip] : null; let rideGrip = null;
+  if (rideClip) {
+    const F = rideClip.frames, n = F.length, at = rideOn.u * n, i = Math.floor(at), t = at - i, t2 = t * t, t3 = t2 * t, k = rideOn.k, G = motion.grips[rideOn.clip]; rideGrip = [0, 0, 0];
+    for (const name of Object.keys(targets)) targets[name] *= 1 - k;
+    [(-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2].forEach((w, j) => { const q = (i + j - 1 + n) % n; targets[F[q]] = (targets[F[q]] || 0) + w * k; for (let a = 0; a < 3; a++) rideGrip[a] += G[q][a] * w; });
+  }
   const gripFatigue=next==='swing'&&motion.clips.parkourGripSlip?Math.min(.72,(c.swing.fatigue||0)*.72):0;
   if(gripFatigue){for(const name of Object.keys(targets))targets[name]*=1-gripFatigue;targets[motion.clips.parkourGripSlip.frames[0]]=gripFatigue;}
   const recovery = next === 'landing' ? visualSmooth(.25, 1, 1 - landTime / LANDING_SECONDS) : 1;
@@ -494,6 +502,7 @@ function updateMotion(dt, speed) {
   // it behind the player's travel and makes the sole slide across the floor.
   const plantedRun = dashStrength > .001 && runWeight > .99 && !(leapOut > .02);
   const smooth = ledgeAction || rolling || snap || plantedRun ? 1 : 1 - Math.exp(-dt * (bitePose ? 40 : leap ? leap.quick ?? 30 : leapOut > .02 ? 18 - 9 * leapOut : 18));
+  const tied = joined?.blend(dt, next, leap, targets, shownWeights), pose = tied || targets, rate = tied ? 1 : smooth;
   for (const mesh of morphMeshes) {
     const weights = mesh.morphTargetInfluences, names = mesh.morphTargetDictionary;
     // Morph names are fixed for a loaded geometry. Avoid rebuilding hundreds
@@ -505,11 +514,12 @@ function updateMotion(dt, speed) {
     }
     for (let i = 0; i < binding.entries.length; i++) {
       const entry = binding.entries[i], index = entry[1];
-      weights[index] += ((targets[entry[0]] || 0) - weights[index]) * smooth;
+      weights[index] += ((pose[entry[0]] || 0) - weights[index]) * rate;
     }
   }
   const a = motion.grips[selected][lo], b = motion.grips[selected][hi];
   blendedGrip.set(a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction, a[2] + (b[2] - a[2]) * fraction);
+  if (rideGrip) blendedGrip.lerp(hipOffset.set(...rideGrip), rideOn.k);
   if(gripFatigue)blendedGrip.lerp(hipOffset.set(...motion.grips.parkourGripSlip[0]),gripFatigue);
   if (recoveryGrip) blendedGrip.lerp(hipOffset.set(...recoveryGrip), recovery);
   if (next === 'hook' && selected === 'parkourSwing' && motion.clips.parkourJump) {   // 脚は鉄棒の層を借りるが、銃の手は頭の上ではなく体の前（前と同じ跳びの形の所）に置く
@@ -950,6 +960,10 @@ function updateWorldWeapon(third, dt = 0) {
   }
 }
 // 滑って飛ぶ通し（fling-show.js、寺だけ）。姿勢の層が無い端末では出さない（今までの滑り・宙返りのまま）。
+// 今見せている姿勢の重み（名前 → 重み）と、技の進みの速さ（1 秒あたり）
+const shownWeights = () => { const mesh = morphMeshes[0], out = {}; if (mesh) for (const [name, i] of Object.entries(mesh.morphTargetDictionary)) if (Math.abs(mesh.morphTargetInfluences[i]) > .002) out[name] = mesh.morphTargetInfluences[i]; return out; };
+let ratedClip = '', ratedTime = 0, ratedValue = 0;
+const clipRate = (clip, time, dt) => { if (clip !== ratedClip) { ratedClip = clip; ratedValue = 1.2; } else if (dt > 0) ratedValue += (Math.min(6, Math.max(0, time - ratedTime) / dt) - ratedValue) * (1 - Math.exp(-dt * 20)); ratedTime = time; return ratedValue; };
 const flingPose = () => { const p = window.skyFlingShow?.pose(); return p && motion?.clips[p.moveClip] ? p : null; };
 function update(dt, preparingShot = false) {
   if (window.skyFixedCamera && !window.skyFixedCamera.active) window.skyFixedCamera.restore();
@@ -962,6 +976,7 @@ function update(dt, preparingShot = false) {
   throughNow = third && gripPoseOn && sky.modeRef() === 'play' ? (window.skyKodoVent?.pose?.() || window.skyWindowDive?.pose?.() || null) : null;
   if (view !== desiredView()) { view = desiredView(); sync(); }
   if (choice === 'unity' && view === 'first' && sky.modeRef() === 'play') firstPersonRun = true;
+  if (!preparingShot) window.skyFlowSmooth?.root(dt);   // 技のつなぎ目をなめらかに（12/28、flow-smooth.js、?flowSmooth=0 で前）
   if (!preparingShot) window.skyFlingShow?.step(sky.modeRef() === 'play' ? dt : 0);
   if (!preparingShot) window.skyHookShow?.step(sky.modeRef() === 'play' ? dt : 0, third && (sky.modeRef() === 'play' || sky.modeRef() === 'pause'));
   updateCombatTurn(dt, third, preparingShot);
@@ -982,7 +997,7 @@ function update(dt, preparingShot = false) {
     // 素手の爆破ジャンプのしゃがみ（転がりの丸まりのコマ）は足が浮くので、その分だけ体を下げて足を缶の蓋に着ける。
     const knifeSit = third ? window.skyBlastBarrels?.knifePose?.() : null;
     const knifeDrop = knifeSit && knifeSit.stage !== 'raise' ? KNIFE_DROP * KNIFE_SQUAT * knifeSit.crouch : 0;
-    holder.position.set(c.pos.x, c.pos.y - .12 * slidePose - knifeDrop, c.pos.z);
+    holder.position.set(c.pos.x, c.pos.y + (window.skyFlowSmooth?.lift || 0) - .12 * slidePose - knifeDrop, c.pos.z);
     const ladderYaw = c.ladder ? Math.atan2(-c.ladder.nx, -c.ladder.nz) : c.yaw + Math.PI;
     const ledgeYaw = c.state === 'ledge' && c.ledge ? Math.atan2(c.ledge.dx, c.ledge.dz) : null;
     const swinging = c.state === 'swing' && c.swing;
@@ -1035,11 +1050,13 @@ function update(dt, preparingShot = false) {
       holder.rotation.x += accent.pitch; holder.rotation.y += accent.twist; holder.rotation.z += accent.roll || 0;
       hipOffset.sub(forward.set(0, hip, 0).applyEuler(holder.rotation)); holder.position.add(hipOffset);
     }
+    if (third) window.skyFlowSmooth?.turn(holder, sky.modeRef() === 'play' ? dt : 0);
     if (leap?.hip != null) {   // 跳び移りの決め技（gap-trick.js）の宙：腰を放物線の上に置き、床の上では体が床へ入らないようにする
       holder.position.y += leap.hip - (holder.position.y + forward.set(0, .92, 0).applyEuler(holder.rotation).y);
       const low = lowestPoint(); if (low < leap.floor) holder.position.y += leap.floor - low;
-      gapOff = Math.max(0, low - leap.floor); leapLift = 0; if (!Number.isFinite(gapOff)) gapOff = 0;
+      gapOff = Math.max(0, low - leap.floor); if (window.skyFlowSmooth) gapOff = Math.min(gapOff, .3); leapLift = 0; if (!Number.isFinite(gapOff)) gapOff = 0;
     } else if (leap) { if (gapOff) { gapOff *= Math.exp(-dt * 26); if (gapOff < .004) gapOff = 0; } holder.position.y += (leap.low + gapOff - lowestPoint()) * leap.hold; leapLift = leap.air ? 0 : leap.low - c.pos.y; }   // 体のいちばん低い所を、段の角・台の面の上に置く
+    else gapOff = 0;   // 飛びの名残を次の技へ持ち越さない（12/28：お寺で、前転から坂を滑り出した数コマ、体の絵が 6 m 浮いていた）
     document.body.dataset.skyHumanReleaseAccent = accent.pitch.toFixed(3);
     document.body.dataset.skyHumanFlipPhase = flip ? flip.phase.toFixed(3) : '';
     document.body.dataset.skyHumanZombieVault = vaultPose ? `${vaultPose.just ? 'just' : 'vault'}:${vaultPose.phase.toFixed(3)}` : '';
@@ -1051,7 +1068,7 @@ function update(dt, preparingShot = false) {
       doorLean.set(action.contact.x - c.pos.x, 0, action.contact.z - c.pos.z).normalize().multiplyScalar(.22 * action.weight);
       holder.position.add(doorLean);
     }
-    if (rolling) {
+    if (rolling && !(window.skyFlowSmooth && leap?.kind === 'fling')) {   // 前転の途中で坂へ滑り出したら、前転の床合わせは足さない（12/28：体が坂へ 0.7 m 沈み、前転の時間が切れたコマで跳ね上がっていた）
       const frame = landingRoll.phase * (motion.rollGround.length - 1), i = Math.floor(frame), fraction = frame - i;
       const a = motion.rollGround[i], b = motion.rollGround[Math.min(i + 1, motion.rollGround.length - 1)];
       holder.position.y += (a.y + (b.y - a.y) * fraction) * holder.scale.y;
@@ -1078,11 +1095,13 @@ function update(dt, preparingShot = false) {
         : Math.hypot(contactWorld.x - A.x, contactWorld.y - A.y, contactWorld.z - A.z)).toFixed(4);
       setData('skyHumanDodgeContact', contactFrame.cap ? `${contactFrame.weight.toFixed(2)}:${document.body.dataset.skyHumanHandError}` : '');
     } else { delete document.body.dataset.skyHumanHandError; setData('skyHumanContactLift', ''); setData('skyHumanDodgeContact', ''); }
+    if (third) window.skyFlowSmooth?.place(holder, sky.modeRef() === 'play' ? dt : 0, lowestPoint, leap && leap.floor != null && leap.air ? leap.floor : c.onGround ? c.pos.y + window.skyFlowSmooth.lift : null);
   }
   if (!third) { occludedHuman?.update(false);updateWorldWeapon(false,dt);window.skyFirstPersonView?.update(dt, false); return; }
   // Match Unity's over-shoulder distance while keeping the player in frame.
   pivot.set(c.pos.x, c.camY === undefined ? c.pos.y + c.eye : c.camY, c.pos.z);
   if (c.state === 'swing') pivot.y=c.pos.y+c.eye;
+  const seen = window.skyFixedCamera?.active ? null : window.skyFlowSmooth; seen?.aim(sky.modeRef() === 'play' ? dt : 0, pivot);
   const leaping = !!window.skyFlowVault?.active, glow = window.skyFlowVault?.camera?.(dt), fling = window.skyFixedCamera?.active ? null : window.skyFlingShow?.camera(dt), pack = window.skyFixedCamera?.active ? null : window.skyChasePack?.camera?.(dt);   // 乗り越えの技：カメラは回る体ではなく、当たりの体の高さに付いていく
   if (c.state === 'ledge' && holder && !leaping) pivot.y = holder.position.y + Math.min(c.eye, 1.5);
   // 12/10 夜 寺の塔の登り（view: 'keep' の取っ手だけ。ledge-hang.js の pivotCap）：注目点を上の層の床の裏より下に（越える弧で天井に入り、一人称になった）
@@ -1104,7 +1123,7 @@ function update(dt, preparingShot = false) {
   if (show?.orbit) { camera.rotateOnWorldAxis(ORBIT_AXIS, show.orbit); forward.set(0, 0, -1).applyQuaternion(camera.quaternion); right.set(1, 0, 0).applyQuaternion(camera.quaternion); }
   else if (fling?.orbit) { camera.rotateOnWorldAxis(ORBIT_AXIS, fling.orbit); forward.set(0, 0, -1).applyQuaternion(camera.quaternion); right.set(1, 0, 0).applyQuaternion(camera.quaternion); }   // つながる道の技の回り込み（line-moves.js、?line=1）
   // 疾走感（12/23、rush-feel.js）：カメラが人に遅れて付いていく分のずれと傾き。人の頭から実際に置く所までの空きを今までどおり調べるので、壁には入らない。
-  const rush = window.skyFixedCamera?.active ? null : window.skyRush?.frame(dt, c.state === 'ledge' && holder && !leaping ? holder.position.y : c.pos.y, forward, right, !!show || !!glow?.on || window.skyLedgeHang?.camHold?.()?.view === 'keep', chase.distance, camera.fov);
+  const rush = window.skyFixedCamera?.active ? null : window.skyRush?.frame(dt, c.state === 'ledge' && holder && !leaping ? holder.position.y : c.pos.y + (seen?.off().y || 0), forward, right, !!show || !!glow?.on || window.skyLedgeHang?.camHold?.()?.view === 'keep', chase.distance, camera.fov, seen?.off());
   wanted.copy(pivot).addScaledVector(forward, -(chase.distance + (show?.distance || (glow?.distance || 0) + (fling?.distance || 0)))).addScaledVector(right, chase.shoulder + (show ? show.side || 0 : glow?.side || 0));
   if (rush) wanted.add(rush);
   wanted.y += chase.height;
@@ -1128,17 +1147,28 @@ function update(dt, preparingShot = false) {
   const clearance = () => {
     for (let step = 1; step <= 24; step++) {
       probe.copy(pivot).addScaledVector(delta, step / 24);
-      if (!freeAt(probe.x, probe.y - .16, probe.z, .16, .32)) return Math.max(0, (step - 2) / 24);
+      if (!freeAt(probe.x, probe.y - .16, probe.z, .16, .32)) {
+        if (!seen?.on()) return Math.max(0, (step - 2) / 24);
+        let a = step - 1, b = step; for (let k = 0; k < 5; k++) { const m = (a + b) / 2; probe.copy(pivot).addScaledVector(delta, m / 24); if (freeAt(probe.x, probe.y - .16, probe.z, .16, .32)) a = m; else b = m; }   // 24 段のままだと、壁ぎわを滑る間カメラが 15 cm ずつ前後した（技の間だけ細かく探す）
+        return Math.max(0, (a - 1) / 24);
+      }
     }
     return 1;
   };
-  if (!fixedClear) safe = clearance();
+  if (!fixedClear) {
+    safe = clearance();
+    if (safe < 1 && seen?.shift) {   // なめらかにするためのずれで天井・壁に詰まるなら、ずれを捨てて置き直す
+      const room = delta.length() * safe, d = seen.shift; pivot.sub(d); wanted.sub(d); const free = delta.length() * clearance();
+      if (free > room + .3 && room < 1.2) { safe = free / delta.length(); seen.drop(); } else { if (free > room + .3) seen.ease(); pivot.add(d); wanted.add(d); }
+    }
+  }
   // 下へ tilt だけ傾けた向きで、注目点から後ろ上へ置いたときのカメラの位置と空き（0..1）を出す。
   const tiltedView = (cam, tilt, chase, show) => {
     tiltF.copy(forward).applyAxisAngle(right, -tilt);
     wanted.copy(pivot).addScaledVector(tiltF, -(chase.distance + (show?.distance || (glow?.distance || 0) + (fling?.distance || 0)))).addScaledVector(right, chase.shoulder + (show ? show.side || 0 : glow?.side || 0));
     if (rush) wanted.add(rush);
     wanted.y += chase.height;
+    if (seen?.lean && pack && !show) { wanted.addScaledVector(tiltF, -Math.max(-2.6, pack.total - chase.distance - (fling?.distance || 0)) * pack.k).addScaledVector(right, pack.side); wanted.y += pack.height; }
     delta.copy(wanted).sub(pivot); safe = clearance(); return delta.length();
   };
   // かわしの間に後ろの壁で詰まったら、カメラを下へ向けて（向き＝yaw はそのまま）壁の上から見下ろす（12/06 夜：
@@ -1209,6 +1239,8 @@ function update(dt, preparingShot = false) {
     safe=window.skyFixedCamera.resolveCamera(pivot,wanted,dt);
     delta.copy(wanted).sub(pivot);camera.rotation.set(window.skyFixedCamera.pitch,window.skyFixedCamera.view.yaw,0);
   }
+  if (seen?.lean && !show && !fixedClear && !keepHold) { tiltedView(camera, seen.lean, chase, null); camera.rotateX(-seen.lean); }
+  if (seen && !show && !fixedClear && !keepHold && delta.length() > 1e-4) safe = seen.reach(delta.length() * safe, sky.modeRef() === 'play' ? dt : 0) / delta.length();   // 技の間：空きが広がるときはゆっくり離れる（詰まる・空くをくり返す壁ぎわで、カメラが前後しない）
   camera.position.copy(pivot).addScaledVector(delta, safe);
   // 12/26 その 2：かわしの間は、人の体の真ん中が画面の下へ外れないように、見下ろす角度を足す（後ろの壁・屋根で寄ると、頭の上を通り越して前だけを見ていた）。描画だけ。
   {

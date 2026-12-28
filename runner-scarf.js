@@ -16,18 +16,20 @@
   const mesh = new Mesh(geometry, material); mesh.name = 'Runner scarf'; mesh.frustumCulled = false; mesh.visible = false; mesh.castShadow = false; scene.add(mesh);
   for (const t of TAILS) { t.p = Array.from({ length: t.n }, () => new Vector3()); t.q = t.p.map(() => new Vector3()); t.side = t.p.map(() => new Vector3(1, 0, 0)); }
   const neck = new Vector3(), was = new Vector3(), root = new Vector3(), d = new Vector3(), side = new Vector3(), a = new Vector3(), b = new Vector3(), n = new Vector3();
-  let time = 0, live = false, speed = 0;
+  const moved = new Vector3(); let time = 0, live = false, speed = 0;
   function settle(fx, fz) { for (const t of TAILS) for (let i = 0; i < t.n; i++) { const back = Math.min(.45, i * t.seg); t.p[i].set(neck.x - fx * back, neck.y + .05 - Math.max(0, i * t.seg - .45), neck.z - fz * back); t.q[i].copy(t.p[i]); } was.copy(neck); }
   // fx, fz：体の前。背中と背のうの内側へ布が入らないよう、背中の面より後ろへ押し出す
-  function step(dt, fx, fz) {
+  function step(dt, fx, fz, go) {
     const rx = fz, rz = -fx, air = Math.exp(-4.6 * dt), gust = Math.min(1, speed / 6);
+    // 滑る坂を上から見下ろす間（flow-smooth.js）は、受ける風を弱める：速いと布が伸びてカメラの前まで届き、人を隠した（12/28）
+    const calm = Math.min(1, (window.skyFlowSmooth?.lean || 0) / .16) * .88, aside = calm * 22;
     for (const t of TAILS) {
       t.p[0].set(neck.x + rx * t.x, neck.y, neck.z + rz * t.x);
       for (let i = 1; i < t.n; i++) {
         const p = t.p[i], q = t.q[i], k = i / (t.n - 1);
-        const vx = (p.x - q.x) * air, vy = (p.y - q.y) * air, vz = (p.z - q.z) * air; q.copy(p);
+        const vx = (p.x - q.x) * air, vy = (p.y - q.y) * air, vz = (p.z - q.z) * air; q.copy(p); if (calm) { p.addScaledVector(go, calm); q.addScaledVector(go, calm); }
         const wave = Math.sin(time * (9 + 7 * gust) - i * .95 + t.phase) * (1.2 + 15 * gust) * k * dt * dt, lift = Math.sin(time * (7 + 6 * gust) - i * .8 + t.phase * 2) * 11 * gust * k * dt * dt;
-        p.x += vx + rx * wave; p.z += vz + rz * wave; p.y += vy - 9 * dt * dt + lift;
+        p.x += vx + rx * (wave - aside * dt * dt); p.z += vz + rz * (wave - aside * dt * dt); p.y += vy - 9 * dt * dt + lift;
       }
       for (let pass = 0; pass < 4; pass++) {
         for (let i = 1; i < t.n; i++) {
@@ -80,7 +82,8 @@
     if (dt > 0 && sky.modeRef() === 'play') {
       const total = Math.min(.1, dt), steps = Math.max(1, Math.ceil(total / .0167)), h = total / steps, fromX = was.x, fromY = was.y, fromZ = was.z, toX = neck.x, toY = neck.y, toZ = neck.z;
       speed += (neck.distanceTo(was) / dt - speed) * (1 - Math.exp(-6 * dt));
-      for (let i = 1; i <= steps; i++) { const k = i / steps; neck.set(fromX + (toX - fromX) * k, fromY + (toY - fromY) * k, fromZ + (toZ - fromZ) * k); time += h; step(h, fx, fz); }
+      moved.set(toX - fromX, toY - fromY, toZ - fromZ).multiplyScalar(1 / steps);
+      for (let i = 1; i <= steps; i++) { const k = i / steps; neck.set(fromX + (toX - fromX) * k, fromY + (toY - fromY) * k, fromZ + (toZ - fromZ) * k); time += h; step(h, fx, fz, moved); }
       was.copy(neck);
     }
     draw(fx, fz); mesh.visible = true;
