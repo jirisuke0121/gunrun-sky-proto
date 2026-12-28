@@ -67,7 +67,7 @@
     'east',   // 12/28 登る道の試作（中央屋上 → 東の鉄棒 3 本 → フックで塔。line-moves.js、docs/EAST_LINE_2026-12-28.md）
     'frames', // 12/28 骨組み屋根の試作（中央屋上 → 東の町の奈落の上に、瓦の落ちた塔の屋根 2 つ。frame-roofs.js、docs/FRAME_ROOFS_2026-12-28.md）
     'line',   // 12/27 つながる道（東の塔 → 西の塔 → 中央屋上。town-line.js、docs/TOWN_LINE_2026-12-27.md）
-    'cornerSlip', 'snagMap',   // 12/28 物の角で止まらず脇を抜ける・物と物の間のすき間（corner-slip.js・map-prune.js、docs/SNAG_PASS_2026-12-28.md）
+    'cornerSlip', 'snagMap', 'cornerMap',   // 12/28 物の角で止まらず脇を抜ける・物と物の間のすき間（corner-slip.js・map-prune.js、docs/SNAG_PASS_2026-12-28.md）
     'bumpStun',   // 12/28 壁に挟んだ追手のよろけを延ばさない（bite-shove.js の skyBumpStun、docs/BUMP_STUN_2026-12-28.md）
     'combo',  // 12/18 連続技の試作（北の通りの下屋。combo-links.js、docs/COMBO_PLAN_2026-12-17.md 8 章）
     'roofs',  // 12/22 屋根の町の試作（中央屋上の屋根裏 3 つ・町の切妻 4 軒。roof-town.js、docs/ROOF_TOWN_2026-12-22.md）

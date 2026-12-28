@@ -1,5 +1,5 @@
 import { installMinimap } from './minimap.js?v=20261222-opening-v1';
-import { installRunRecords } from './run-records.js?v=20261229-corner-v1';
+import { installRunRecords } from './run-records.js?v=20261229-corner-v2';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
 import { createSwing } from './parkour-swing.js?v=20261229-learn6';
 import { installRanking } from './ranking.js?v=20261222-name-v1';
@@ -1021,7 +1021,8 @@ window.__skyGhost = window.skyReplay;
     // roof sheds: [x0, z0, x1, z1, top, base, 'shed']
     [-70, -12, -67, -8, 5.2, 3, 'shed'], [-61, -12, -58.5, -9.5, 6.4, 4.2, 'shed'],
     [-25, -12, -22, -9.5, 6.4, 4.2, 'shed'], [-56, 1.5, -54.2, 3.5, 5.4, 3.4, 'shed'],
-  ].filter((h) => !(window.SKY_PRUNED_HOUSES || []).some((p) => p[0] === h[0] && p[1] === h[1] && p[2] === h[2] && p[3] === h[3]));   // map-prune.js が外した箱の皮（壁・屋根）は描かない
+  ].filter((h) => !(window.SKY_PRUNED_HOUSES || []).some((p) => p[0] === h[0] && p[1] === h[1] && p[2] === h[2] && p[3] === h[3]))   // map-prune.js が外した箱の皮（壁・屋根）は描かない
+    .map((h) => { const m = (window.SKY_MOVED_HOUSES || []).find(([p]) => p.every((v, i) => v === h[i])); return m ? [...m[1], ...h.slice(4)] : h; });   // 形を直した家は、絵も同じ形に
   const inside = (x, z, skip) => houses.some((h) => h !== skip && !h[6] && x > h[0] - 0.05 && x < h[2] + 0.05 && z > h[1] - 0.05 && z < h[3] + 0.05);
   // Camera clearance follows the visible roof/eave, including its small
   // overhang. Player collision intentionally retains the original dimensions.
@@ -1132,7 +1133,8 @@ window.__skyGhost = window.skyReplay;
     addBox(mat.wood, x, (y - 0.3) / 2, z, 0.16, y - 0.3, 0.16);
   }
   // Wooden handrails along the stairs.
-  for (const [x, za, zb, top] of [[-43.45, -4.6, -11.4, 2.6], [-62.75, 1.5, -2.9, 3]]) {
+  const stairDz = window.SKY_MOVED_STAIR?.dz || 0;   // map-prune.js が奥へずらした西の階段
+  for (const [x, za, zb, top] of [[-43.45, -4.6, -11.4, 2.6], [-62.75, 1.5 + stairDz, -2.9 + stairDz, 3]]) {
     const L = Math.abs(zb - za), ang = Math.atan2(top, L);
     const r = new Mesh(new Box(0.07, 0.07, Math.hypot(L, top)), mat.wood);
     r.position.set(x, top / 2 + 0.95, (za + zb) / 2);

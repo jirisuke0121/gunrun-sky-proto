@@ -318,6 +318,8 @@
     [38,11.4,-19,36,7.4,-14],
     [38,11.4,-19,38,7.4,-14],
   ];
+  // 12/29 倉庫の北の段の並びを替えた（docs/CORNER_PASS_2026-12-29.md）：小屋の屋根 → 倉庫の屋根（前は 4 m の段を通れた）
+  if (new URLSearchParams(location.search).get('cornerMap') !== '0') PAIRS.push([-59, 3.4, 5, -58, 4.6, 8], [-57, 3.4, 5, -58, 4.6, 8], [-56, 3.4, 5, -59, 4.6, 8]);
   const info = root.SKY_ZOMBIE_GAPS = { on: !OFF, pairs: PAIRS.length, added: 0, skipped: 0 };
   if (OFF) return;
   const hang = root.skyZombieHang || (root.skyZombieHang = {}), prev = hang.navHook;

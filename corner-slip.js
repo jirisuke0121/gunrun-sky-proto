@@ -7,11 +7,13 @@
 //     ③ 低い物の自動の乗り越えは、カメラの正面ではなく走っている向きで探す（横・後ろへ逃げても同じ）。
 //     ④ 1 m までの低い段：縁の守り（edge-assist.js）は 0.45 m より低い床を奈落と同じに見て止めるので、押している向きへ
 //        倒し切ったまま 0.12 秒進めなければ降りる（そっと倒した歩きは縁で止まる）。足元の低い床に体が入るときだけ。1 m より深い所は今までどおり止まる。
+//     ⑤ 内側の角でも、横 1.25 m までに 1.5 m までの低い物があれば、その前へ動いて越える（12/29、?cornerMap=0 で前）。
 //   * 床の上の走りだけ。宙・滑り・壁走り・技・追手は前のまま。押していない・逆へ押している側へは動かさない。?cornerSlip=0 で前。
 (() => {
   const game = window.__skyInternals;
   if (!game) return;
   const on = !/[?&]cornerSlip=0(&|$)/.test(String(location.search || ''));
+  const lowOn = !/[?&]cornerMap=0(&|$)/.test(String(location.search || ''));
   const { c } = game, SLIP = .56, CORNER = 1.25, STEP = .04, UP = .42, DOWN = .45, stats = { slips: 0, glides: 0, drops: 0, vaults: 0 };
   // 体が入るか：床の高さのまま、または 1 段（0.42 m まで）上がった所で。
   const fits = (x, z) => game.oe(x, c.pos.y + .03, z, c.r, c.h - .04) || game.oe(x, c.pos.y + UP + .01, z, c.r, c.h - .02);
@@ -30,6 +32,18 @@
         floor(x, z) && floor(x + nx * .4, z + nz * .4) && floor(x + nx * .7, z + nz * .7)) return o;
     }
     return 0;
+  }
+  // 内側の角で、横へ most まで行けば低い物（1.5 m まで）の前に出るか。出るなら、その低い物を越えて抜けられる（12/29）。
+  function low(nx, nz, tx, tz, most) {
+    for (let o = 0; o <= most; o += STEP) {
+      const x = c.pos.x + tx * o, z = c.pos.z + tz * o;
+      if (!fits(x, z) || !floor(x, z)) return -1;
+      const fx = x + nx * .5, fz = z + nz * .5; let top = -Infinity;
+      for (const b of game.near(fx - c.r, fz - c.r, fx + c.r, fz + c.r))
+        if (!b.off && b.solid !== false && b.maxX > fx - c.r && b.minX < fx + c.r && b.maxZ > fz - c.r && b.minZ < fz + c.r && b.minY < c.pos.y + 1.7 && b.maxY > c.pos.y + UP) top = Math.max(top, b.maxY);
+      if (top > -Infinity && top <= c.pos.y + 1.5 && game.oe(fx, top + .03, fz, c.r, c.h - .04)) return o;
+    }
+    return -1;
   }
   let held = 0, turn = null;                                          // 逆の側へ抜けている途中（1 面だけの当たりに変わっても続ける）
   // 当たった後に呼ばれる。hit＝Dn の結果、(wx,wz)＝押している向き（長さ 1）、mag＝倒した量、pace＝走りの速さ。
@@ -63,6 +77,28 @@
       if (both && best.along < -.2) turn = { left: .28, x: wx, z: wz };
       stats.slips++;
       return true;
+    }
+    if (both && lowOn) {                                        // 角の脇に低い物：その前まで横へ動いて越える
+      let go = null;
+      for (const axis of ['x', 'z']) {
+        const wn = axis === 'x' ? wx : wz, wt = axis === 'x' ? wz : wx;
+        if (!(axis === 'x' ? hit.hitX : hit.hitZ) || Math.abs(wn) < .3) continue;
+        const nx = axis === 'x' ? Math.sign(wn) : 0, nz = axis === 'z' ? Math.sign(wn) : 0;
+        for (const side of [1, -1]) {
+          const along = wt * side; if (along < -.8) continue;
+          const o = low(nx, nz, axis === 'z' ? side : 0, axis === 'x' ? side : 0, along < -.6 ? .72 : CORNER);
+          if (o >= 0 && (!go || o < go.o)) go = { axis, side, o, along, nx, nz };
+        }
+      }
+      if (go) {
+        if (go.o <= .02) { if (game.vaultToward(go.nx, go.nz)) { held = 0; stats.vaults++; return true; } }
+        else {
+          const step = go.side * Math.min(go.o + .005, speed * dt * (1 + Math.max(0, -go.along))), vel = { x: c.vel.x, z: c.vel.z };
+          game.moveBody(go.axis === 'z' ? step : 0, go.axis === 'x' ? step : 0); c.vel.x = vel.x; c.vel.z = vel.z;
+          if (go.along < -.2) turn = { left: .28, x: wx, z: wz };
+          stats.slips++; return true;
+        }
+      }
     }
     // 抜け道が無い：塞いでいる物のどちらかが低ければ、そちらへ真っすぐ乗り越える（斜めに見ると、隣の高い方に当たって出ない）。
     if ((held = Math.hypot(c.vel.x, c.vel.z) * (hit.hitX && hit.hitZ ? 0 : 1) < 1.5 ? held + dt : 0) > .08)
