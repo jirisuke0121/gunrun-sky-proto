@@ -53,7 +53,7 @@
     if (a.id === 'kake') { base.pitch = k === 1 ? .1 : k < 5 ? -.10 : .22 * Math.sin(PI * u); base.roll = k === 5 ? .35 * Math.sin(PI * clamp(u * 1.4)) : 0; }
     return base;
   }
-  root.SKY_HALL = Object.freeze({ ...api, on, CLIP, look, TOUCH: { tourou: { 3: 6 }, hiza: { 2: 5 }, kake: { 1: 4, 2: 6, 3: 6, 5: 8 } }, ORBIT: { tourou: 0, hiza: .35, kake: -.35 }, NEAR: { tourou: -.4, hiza: -.6, kake: -.5 }, LOW: { hiza: -.7 } });
+  root.SKY_HALL = Object.freeze({ ...api, on, CLIP, look, TOUCH: { tourou: { 3: 6 }, hiza: { 2: 5 }, kake: { 1: 4, 2: 6, 3: 6, 5: 8 } }, ORBIT: { tourou: 0, hiza: -.3 /* 東へ回すと戸口の西の石の壁に詰まり、人が消えた */, kake: -1.2 /* 浅いと、PC で天井の穴の縁に詰まり、人が消えた */ }, NEAR: { tourou: -.4, hiza: -.6, kake: -.5 }, LOW: { hiza: -.7 } });
   if (!on) return;
   // 吊り灯籠：つかまると揺れるので、西の 1 つだけ別に描く（鎖・笠・火袋・下の輪。当たりは無い。下の輪は床から 2.5 m 上）
   addEventListener('load', () => {
