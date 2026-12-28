@@ -16,3 +16,8 @@
 開始の後の読み込み|node bench/start-upload-browser.cjs
 合図 1|node bench/parry-browser.cjs
 合図 2|node bench/parry-bite-browser.cjs
+全部切ると main と同じ|Q='&trap=0&edgeHold=0&wallCatch=0&windowAim=0&rescueTrap=0&cornerSlip=0&snagMap=0&aimPose=old&camRoom=0&nearTap=0' node tools/device-fps/same-build.cjs /tmp/before
+速さ 旧市街|BEFORE=/tmp/before CASES=android:4,pc-mid:4 REPEAT=3 node tools/device-fps/compare-builds.cjs
+速さ 寺|MAP=temple.html BEFORE=/tmp/before CASES=android:4,pc-mid:4 REPEAT=2 node tools/device-fps/compare-builds.cjs
+塗り直し スマホ 今|MOBILE=1 node tools/device-fps/repaint.cjs
+塗り直し スマホ 前|MOBILE=1 ROOT=/tmp/before node tools/device-fps/repaint.cjs
