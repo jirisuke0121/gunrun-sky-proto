@@ -1,0 +1,20 @@
+# 1 行＝1 台：名前|コマンド（.github/workflows/gap-leap-measure.yml を手で動かすとき、plan にこのファイルを選ぶ。/tmp/before に main の版がある）
+# フックの的ぜんぶに、まわりの床の点から（立ち止まり・走りながら）掛けて、着く所と落ちる数を並べる：前＝hookLow=0／今。それと、追手が同じ組で人の所へ来られるかを main と比べる
+フック 町 0|PART=0/6 node tools/stuck/hooks.cjs /tmp/h.json
+フック 町 1|PART=1/6 node tools/stuck/hooks.cjs /tmp/h.json
+フック 町 2|PART=2/6 node tools/stuck/hooks.cjs /tmp/h.json
+フック 町 3|PART=3/6 node tools/stuck/hooks.cjs /tmp/h.json
+フック 町 4|PART=4/6 node tools/stuck/hooks.cjs /tmp/h.json
+フック 町 5|PART=5/6 node tools/stuck/hooks.cjs /tmp/h.json
+フック 寺 0|PAGE=temple.html PART=0/6 node tools/stuck/hooks.cjs /tmp/h.json
+フック 寺 1|PAGE=temple.html PART=1/6 node tools/stuck/hooks.cjs /tmp/h.json
+フック 寺 2|PAGE=temple.html PART=2/6 node tools/stuck/hooks.cjs /tmp/h.json
+フック 寺 3|PAGE=temple.html PART=3/6 node tools/stuck/hooks.cjs /tmp/h.json
+フック 寺 4|PAGE=temple.html PART=4/6 node tools/stuck/hooks.cjs /tmp/h.json
+フック 寺 5|PAGE=temple.html PART=5/6 node tools/stuck/hooks.cjs /tmp/h.json
+追手 同じ組 0|node tools/zombie-stuck.cjs pair 480 /tmp/before 0/4
+追手 同じ組 1|node tools/zombie-stuck.cjs pair 480 /tmp/before 1/4
+追手 同じ組 2|node tools/zombie-stuck.cjs pair 480 /tmp/before 2/4
+追手 同じ組 3|node tools/zombie-stuck.cjs pair 480 /tmp/before 3/4
+緊急退避 町|node tools/rescue-arrive.cjs index.html /tmp/a.json '&hookLow=0' | tail -25; echo ==== 今; node tools/rescue-arrive.cjs index.html /tmp/b.json | tail -25
+緊急退避 寺|node tools/rescue-arrive.cjs temple.html /tmp/a.json '&hookLow=0' | tail -25; echo ==== 今; node tools/rescue-arrive.cjs temple.html /tmp/b.json | tail -25

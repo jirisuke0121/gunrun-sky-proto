@@ -3,8 +3,9 @@
 //   BEFORE=<前の版のフォルダ> を付けると、1 つ目は前の版で走らせる。的の近くの床・天井・壁を動かしたら回す（壁を外すと、前は見えなかった所から掛かるようになる）。
 const fs = require('node:fs'), path = require('node:path'), HERE = path.resolve(process.env.ROOT || path.join(__dirname, '../..')), E = process.env, [pi, pn] = (E.PART || '0/1').split('/').map(Number), STEP = +(E.STEP || 3);
 const QS = (E.QUERIES || '前=&hookLow=0;今=').split(';').map(s => [s.slice(0, s.indexOf('=')), s.slice(s.indexOf('=') + 1)]), WANT = E.ANCHORS ? E.ANCHORS.split(';').map(s => s.split(',').map(Number)) : null;
-const one = ({ i, STEP }) => { const { g, c, K, yawTo, reset, quiet } = F, HA = __skyInternals.hookAssist(), h = g.HOOKS[i], p = h.position || h.pos || h.p || h, A = { x: p.x ?? p[0], y: p.y ?? p[1], z: p.z ?? p[2] }, res = {}, r1 = v => +v.toFixed(1); let tried = 0;
-  for (const n of g.NAV.nodes) { const d = Math.hypot(n.x - A.x, n.z - A.z); if (d < 3 || d > 24 || Math.round(n.x) % STEP || Math.round(n.z) % STEP || Math.abs(n.y - A.y) > 16) continue;
+const one = async ({ i, STEP }) => { const { g, c, K, yawTo, reset, quiet } = F, R = g.debug.renderer; R.render = (scene, camera) => camera.updateMatrixWorld(); R.clear = () => {};   // 描かない（狙いはカメラの行列だけを読む）。描くと、続けて何千コマも進める間にメモリが 3 GB を超える
+ const HA = __skyInternals.hookAssist(), h = g.HOOKS[i], p = h.position || h.pos || h.p || h, A = { x: p.x ?? p[0], y: p.y ?? p[1], z: p.z ?? p[2] }, res = {}, r1 = v => +v.toFixed(1); let tried = 0;
+  for (const n of g.NAV.nodes) { const d = Math.hypot(n.x - A.x, n.z - A.z); if (d < 3 || d > 24 || Math.round(n.x) % STEP || Math.round(n.z) % STEP || Math.abs(n.y - A.y) > 16) continue; await new Promise(r => setTimeout(r));
     for (const run of [0, 1]) { const yaw = yawTo(A.x - n.x, A.z - n.z); reset(n.x, n.y + .02, n.z, yaw); const f0 = g.stats.falls || 0;
       for (let k = 0; k < (run ? 24 : 6); k++) { quiet(); c.yaw = yaw; K.KeyW = !!run; g.advance(1 / 60); }
       if (!c.onGround && run) { K.KeyW = false; continue; }
