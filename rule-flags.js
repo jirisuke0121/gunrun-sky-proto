@@ -47,7 +47,8 @@
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
-    'ascent',   // 12/28 塔へ登る道の試作（寺だけ。temple-ascent.js、docs/TEMPLE_ASCENT_2026-12-28.md）
+    'cross',   // 12/28 境内を横切る道の試作（寺だけ。temple-cross.js、docs/TEMPLE_CROSS_2026-12-28.md）
+    'ascent',   // 12/28 塔へ登る道（寺だけ、既定。temple-ascent.js、docs/TEMPLE_ASCENT_2026-12-28.md）
     'firstNight', // 12/28 試作：最初の 1 回だけの始まり方（first-night.js、docs/FIRST_NIGHT_2026-12-28.md）
     'flingFoe', 'pack', // 12/27 滑って飛ぶ通しに追手を絡ませる（fling-foe.js・temple-world.js の待ち伏せ、寺だけ）
     'climbDemo', // 12/25 昇る場面の確認用：降りて 5 秒で夜明けの直前まで時計を進める（climb-scene.js）

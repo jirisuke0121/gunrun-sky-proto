@@ -1,4 +1,4 @@
-// 塔へ登る道（寺、2026-12-28、docs/TEMPLE_ASCENT_2026-12-28.md）。**試作。?ascent=1 のときだけ**。
+// 塔へ登る道（寺、2026-12-28、docs/TEMPLE_ASCENT_2026-12-28.md）。同日から既定（本人「そうして」）。?ascent=0 で前。
 // 本人「パルクールできるルートをもっと増やせそう？」「技のバリエーション増やしたい。パルクールのパターンというか」。
 //   今の通し（五重塔 → 山門の楼）は、滑る・棒で振る・宙返りばかり。登りは、回らない技だけで組む：
 //   山門の楼 →【くぐり抜け】幡竿の棒の下を足から → 中門 →【片手越え】棟に片手 → 綱 → 東の島 →【飛びつき・蹴上がり】塔の二層の縁 →【壁蹴り】→【手すり越え】→ 三層（今の通しの入口）。
@@ -50,55 +50,65 @@
   }
   const api = { MOVES, ORDER, BAR, EDGE, RAIL, plan };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
-  const on = !!root.SKY_TEMPLE_MAP && new URLSearchParams(root.location?.search || '').get('ascent') === '1' && !/no(gim|isles|south)/.test(root.location?.search || '');
+  const on = !!root.SKY_TEMPLE_MAP && new URLSearchParams(root.location?.search || '').get('ascent') !== '0' && !/no(gim|isles|south)/.test(root.location?.search || '');
   root.SKY_ASCENT = Object.freeze({ on }); if (!on) return;
 
-  const S = root.skyAscent = { ...api, on, active: null, queued: null, ready: false, guarding: false, stats: { under: 0, speed: 0, rope: 0, catch: 0, tic: 0 } };
-  const I = () => root.__skyInternals, rope = () => root.skyRopeStations?.current?.(), KEY = 103;
+  // 境内を横切る道（temple-cross.js、試作 ?cross=1）も、この仕組みで動かす。way：どちらの道の技か（登り切った・渡り切った後の 90 秒は、道ごとに数える）
+  const X = root.SKY_CROSS?.on ? root.SKY_CROSS : null, ALL = X ? { ...MOVES, ...X.MOVES } : MOVES, way = id => X && X.ORDER.includes(id) ? 'cross' : 'up';
+  const S = root.skyAscent = { ...api, on, active: null, queued: null, ready: false, guarding: false, stats: { under: 0, speed: 0, rope: 0, catch: 0, tic: 0, ...(X ? { rail: 0, grind: 0, kong: 0, kane: 0, shumoku: 0 } : {}) } };
+  const I = () => root.__skyInternals, rope = () => root.skyRopeStations?.current?.(), KEY = 103, ROPES = X ? { 103: 'rope', 101: 'shumoku' } : { 103: 'rope' };
   let prevT = 0, chain = null, idle = 0, fromRope = false;
-  const inZone = (c, id) => { const Z = MOVES[id].zone, e = c.pos.x + 36, n = 32 - c.pos.z; return e > Z[0] && e < Z[1] && n > Z[2] && n < Z[3] && c.pos.y > Z[4] && c.pos.y < Z[5]; };
-  const heading = (c, id) => { const D = MOVES[id].dir, v = Math.hypot(c.vel.x, c.vel.z); return v > 2.5 ? c.vel.x * D[0] + c.vel.z * D[1] > .6 * v : -Math.sin(c.yaw) * D[0] - Math.cos(c.yaw) * D[1] > .82; };   // 縁で止まっていても、行く手を向いていれば出せる
+  const inZone = (c, id) => { const Z = ALL[id].zone, e = c.pos.x + 36, n = 32 - c.pos.z; return e > Z[0] && e < Z[1] && n > Z[2] && n < Z[3] && c.pos.y > Z[4] && c.pos.y < Z[5]; };
+  const heading = (c, id) => { let D = ALL[id].dir; if (!D) { const [e, n] = ALL[id].to, x = e - 36 - c.pos.x, z = 32 - n - c.pos.z, l = Math.hypot(x, z) || 1; D = [x / l, z / l]; } const v = Math.hypot(c.vel.x, c.vel.z); return v > 2.5 ? c.vel.x * D[0] + c.vel.z * D[1] > .6 * v : -Math.sin(c.yaw) * D[0] - Math.cos(c.yaw) * D[1] > .82; };   // 縁で止まっていても、行く手を向いていれば出せる
+  const zipE = c => c.state === 'zip' && c.zip && Math.abs(c.zip.a[0] - 24.5) < .2 && Math.abs(c.zip.a[2]) < .2 ? c.pos.x + 36 : null;   // 五重塔の三層 → 金堂の棟の綱に掴まっている
+  function cross(c) {
+    const a = S.active; if (a) return a.id === 'rail' && a.t > a.p.T * .4 ? 'grind' : a.id === 'grind' && a.t > a.p.T * .5 ? 'kong' : a.id === 'kong' && a.t > a.p.T * .6 ? 'kane' : a.id === 'kane' && a.t > a.p.T * .55 ? 'shumoku' : null;
+    const e = zipE(c); if (e !== null) return e > ALL.grind.zip[0] ? 'grind' : null;
+    if (chain === 'rail' && !c.onGround) return 'grind'; if (chain === 'kane' && !c.onGround) return 'shumoku';
+    if (c.onGround && c.state === 'normal') for (const id of ['rail', 'kong', 'kane']) if (inZone(c, id) && (heading(c, id) || chain && X.ORDER.indexOf(id) === X.ORDER.indexOf(chain) + 1)) return id;
+    return null;
+  }
   function next(c) {
-    const a = S.active; if (a) return a.id === 'under' && a.t > .3 ? 'speed' : a.id === 'speed' && a.t > a.p.T * .5 ? 'rope' : a.id === 'catch' && a.t > a.p.T * .4 ? 'tic' : null;
-    const r = rope(); if (r) return r.id === KEY ? (S.letGo ? 'catch' : 'rope') : null;
+    const a = S.active; if (X && (!a || way(a.id) === 'cross')) { const id = cross(c); if (id || a) return id; } if (a) return a.id === 'under' && a.t > .3 ? 'speed' : a.id === 'speed' && a.t > a.p.T * .5 ? 'rope' : a.id === 'catch' && a.t > a.p.T * .4 ? 'tic' : null;
+    const r = rope(); if (r) return r.id === KEY ? (S.letGo ? 'catch' : 'rope') : X && r.id === 101 ? 'shumoku' : null;
     if (chain === 'speed' && !c.onGround) return 'rope'; if (chain === 'rope' && !c.onGround) return 'catch';
     if (c.onGround && c.state === 'normal') for (const id of ['under', 'speed', 'catch', 'tic']) if (inZone(c, id) && (heading(c, id) || chain && ORDER.indexOf(id) === ORDER.indexOf(chain) + 1)) return id;
     return null;
   }
   // 続けて回れないように：登り切ってから AGAIN 秒は、この道の輪を出さない（ふつうのジャンプ・よじ登り・綱は今までどおり）。旧市街の大飛び（60 秒に 1 回）と同じ考え方。
   //   境内を 1 周する輪（約 36 秒）になったので、制限なしだと、回るだけの走者がノーマル 8 回中 7 回、2 分持った。塔の 2 つだけ・70 秒では 2〜3/8 残った（設計書 5 章）。
-  const AGAIN = 90; S.last = -1e9;
-  S.barred = () => (I()?.z.t ?? 0) - S.last < AGAIN;
-  S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked) return null; if (!S.active && !S.queued && c.onGround && root.skyParry?.tier) return null; const id = next(c); return id && S.barred() ? null : id; };   // かわしの合図は、床にいて何も押していない時だけ先
+  const AGAIN = 90; S.last = -1e9; S.lastCross = -1e9;
+  S.barred = (id = 'under') => (I()?.z.t ?? 0) - (way(id) === 'cross' ? S.lastCross : S.last) < AGAIN;
+  S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked) return null; if (!S.active && !S.queued && c.onGround && root.skyParry?.tier) return null; const id = next(c); return id && S.barred(id) ? null : id; };   // かわしの合図は、床にいて何も押していない時だけ先
   // 綱：早く押した離しは、緑（今離せば着く）になるまで覚えておく（rope-stations.js から聞かれる）
-  S.holdRope = (s, ok) => { if (s.id !== KEY || S.barred()) return false; if (!ok) { S.letGo = true; return true; } S.letGo = false; S.stats.rope++; chain = 'rope'; return false; };
+  S.holdRope = (s, L) => { const id = ROPES[s.id], ok = !!L?.ok && (s.id !== 101 || L.x + 36 < -7.4) /* 撞木の綱：早い緑は、手前の池の渡廊の屋根に降りる。覚えた押しは、池の門の屋根に着く所まで待つ */; if (!id || S.barred(id)) return false; if (!ok) { S.letGo = true; return true; } S.letGo = false; S.stats[id]++; chain = id; if (id === 'shumoku') S.lastCross = I().z.t; return false; };
   function begin(id, c) {
-    const p = plan(id, c.pos, I().U.gravity); S.active = { id, p, t: 0, k: -1 }; S.queued = null; S.stats[id]++; chain = id; idle = 0; root.skyLandingRoll?.cancel?.();
+    const p = (way(id) === 'cross' ? X.plan : plan)(id, c.pos, I().U.gravity); S.active = { id, p, t: 0, k: -1 }; S.queued = null; S.stats[id]++; chain = id; idle = 0; root.skyLandingRoll?.cancel?.();
     c.jumpBuf = 0; c.coyote = 0; c.state = 'normal'; c.h = 1.75; c.slideBuf = 0; c.crouchPressed = false; c.swingFlight = null; const st = root.__game?.stats; if (st) { st.jumps = (st.jumps || 0) + 1; st.lineMoves = (st.lineMoves || 0) + 1; }
     I().Tt?.jump?.(); root.skyTelemetryProbe?.jumpAccepted?.(I().z.t, 'ascent_' + id);
   }
   const puff = (c, x, y, z, n, v) => I().ur?.(x, y, z, n, 'dust', v, .5);
   // 触れる瞬間の手応え（音・粉・小さな揺れ）
-  const TOUCH = { under: { 2: 4, 3: 0 }, speed: { 1: 4, 2: 6 }, catch: { 2: 9, 4: 3 }, tic: { 1: 8, 3: 8, 4: 3 } };
-  function touch(a, k, c) { const f = TOUCH[a.id][k]; if (!f) return; I().Tt?.land?.(f); if (f > 5) { c.shake = Math.max(c.shake || 0, .16); const q = a.p.at(a.t), y = q[1] + (a.id === 'tic' && k === 1 ? .1 : 1.7); puff(c, q[0], y, q[2], 10, 1.6); } }
+  const TOUCH = { ...X?.TOUCH, under: { 2: 4, 3: 0 }, speed: { 1: 4, 2: 6 }, catch: { 2: 9, 4: 3 }, tic: { 1: 8, 3: 8, 4: 3 } };
+  function touch(a, k, c) { const f = TOUCH[a.id][k]; if (!f) return; I().Tt?.land?.(f); if (f > 5) { c.shake = Math.max(c.shake || 0, .16); const q = a.p.at(a.t), y = q[1] + (a.id === 'tic' && k === 1 ? .1 : 1.7); puff(c, q[0], y, q[2], 10, 1.6); } if (a.id === 'kane') { root.skyTempleBell?.strike?.(); } if (a.id === 'grind' && k === 3) I().Tt?.wall?.(); }
   function end(c, a) {
     const p = a.p; S.active = null; S.guarding = false;
     if (p.land) { const l = Math.hypot(...p.out); c.onGround = true; c.vel.set(p.out[0] / l * p.speed, 0, p.out[1] / l * p.speed); I().Tt?.land?.(6); }
-    else { c.onGround = false; c.airT = 0; c.vel.set(...p.out); c.jumpBuf = 0; }
+    else { c.onGround = false; c.airT = 0; c.vel.set(...p.out); c.jumpBuf = 0; if (p.zip) { c.zipWish = .6; c.setCD = 0; } }
   }
   // 毎歩。真を返したら、その歩の人の動きはここで済んでいる
   S.step = dt => {
     const g = I(); if (!g) return false; const { c, z } = g, t = z.t;
     if (g.modeRef() !== 'play' || z.over || t < prevT || root.skyBite?.locked && !S.active) { S.active = null; S.queued = null; chain = null; S.ready = false; S.guarding = false; S.letGo = false; prevT = t; return false; } prevT = t;
-    if (t < S.last) { S.last = -1e9; }
+    if (t < S.last) S.last = -1e9; if (t < S.lastCross) S.lastCross = -1e9;
     const r = rope(); if (!r) S.letGo = false;
     if (!S.active && chain && c.onGround && c.state === 'normal') { idle += dt; if (idle > .9) { chain = null; S.queued = null; } } else idle = 0;
     const id = S.next();
     if (c.jumpBuf > 0 && id && (!r || S.letGo)) { S.queued = id; c.jumpBuf = 0; }
     if (S.queued && id !== S.queued) S.queued = null;
-    if (S.queued === 'rope' && r?.id === KEY) { S.queued = null; root.skyRopeStations.press?.(); }
-    S.ready = !!id && S.queued !== id && !(id === 'rope' && S.letGo);
-    if (S.queued && !S.active && MOVES[id] && c.onGround && c.state === 'normal') { begin(id, c); S.ready = false; }
+    if (r && S.queued && S.queued === ROPES[r.id]) { S.queued = null; root.skyRopeStations.press?.(); }
+    S.ready = !!id && S.queued !== id && !(r && id === ROPES[r.id] && S.letGo);
+    if (S.queued && !S.active && ALL[id] && (id === 'grind' ? zipE(c) !== null : c.onGround && c.state === 'normal')) { begin(id, c); if (id === 'grind') c.setCD = 1; S.ready = false; }
     const a = S.active; if (!a) return false;
     const was = a.p.at(a.t); a.t += dt; const over = a.t >= a.p.T, q = a.p.at(Math.min(a.t, a.p.T - 1e-6)), [k] = a.p.seg(Math.min(a.t, a.p.T - 1e-6)); if (k !== a.k) { a.k = k; touch(a, k, c); }
     if (a.p.ground(k)) { const y = root.__game?.st?.(q[0], q[2]).filter(v => v < c.pos.y + .7).sort((m, n) => n - m)[0]; if (y != null) q[1] = Math.max(y, c.pos.y - 7 * dt); }   // 走る間は、本当の床の上
@@ -109,25 +119,29 @@
     return true;
   };
   // ── 絵 ── 進みは human-dodge.js の asc* と合わせてある（区切り k・その中の進み u → 姿勢の並びの進み）
-  const CLIP = { under: ['ascUnder', [0, .12, .34, .62, 1]], speed: ['ascSpeed', [0, .1, .38, .76, 1]], catch: ['ascCatch', [0, .06, .28, .46, .66, .84, 1]], tic: ['ascTic', [0, .24, .34, .52, .64, .84, 1]] };
+  const CLIP = { ...X?.CLIP, under: ['ascUnder', [0, .12, .34, .62, 1]], speed: ['ascSpeed', [0, .1, .38, .76, 1]], catch: ['ascCatch', [0, .06, .28, .46, .66, .84, 1]], tic: ['ascTic', [0, .24, .34, .52, .64, .84, 1]] };
   S.pose = () => {
     const c = I()?.c, a = S.active; if (!c || !a) return null; const p = a.p, t = Math.min(a.t, p.T - 1e-6), [k, u] = p.seg(t); if (p.ground(k)) return null;   // 走る間は、ふつうの走りの絵
-    const [name, C] = CLIP[a.id], q = mix(C[k], C[k + 1], u), base = { leap: true, kind: 'ascent', just: a.id, twist: 0, roll: 0, pitch: 0, clip: 0, hold: 1, style: null, mirror: 1, quick: 34, needs: true, phase: t / p.T, hip: c.pos.y + HIP, floor: c.pos.y - 9, low: c.pos.y, air: true, up: true, yaw: p.yaw(t), shift: p.shift ? { x: p.shift(t), y: 0, z: 0 } : null, moveClip: 'dodgeMove_' + name, movePhase: q };
+    const [name, C] = CLIP[a.id], q = mix(C[k], C[k + 1], u), base = { leap: true, kind: 'ascent', just: a.id, twist: 0, roll: 0, pitch: 0, clip: 0, hold: 1, style: null, mirror: 1, quick: 34, needs: true, phase: t / p.T, hip: c.pos.y + HIP, floor: c.pos.y - 9, low: c.pos.y, air: true, up: true, yaw: p.yaw(t), shift: !p.shift ? null : typeof p.shift(t) === 'number' ? { x: p.shift(t), y: 0, z: 0 } : p.shift(t), moveClip: 'dodgeMove_' + name, movePhase: q };
     if (a.id === 'under') { base.pitch = k === 1 ? mix(.12, -.62, smooth(.2, 1, u)) : k === 2 ? mix(-.62, -1.0, Math.sin(Math.PI * .5 * u)) : -1.0 * (1 - smooth(0, .6, u)); if (k === 3 && u > .7) base.floor = 4.6; }
     if (a.id === 'speed') { base.pitch = k === 1 ? .30 * smooth(.2, 1, u) : k === 2 ? mix(.30, -.1, u) : mix(-.1, .1, u); base.roll = k === 2 ? .55 * Math.sin(Math.PI * u) : 0; }
     if (a.id === 'catch') { base.pitch = k === 1 ? .28 * (1 - u) + .42 * smooth(.5, 1, u) : k < 4 ? -p.ang(t) : k === 4 ? mix(.34, .30, u) : mix(.30, .05, u); if (k === 5 && u > .6) base.floor = 7.6; }
     if (a.id === 'tic') { base.roll = k === 0 ? .42 * smooth(.4, 1, u) : k === 1 ? .42 : k === 2 ? .42 * (1 - smooth(0, .5, u)) : k === 4 ? .5 * Math.sin(Math.PI * .5 * u) : k === 5 ? .5 * (1 - smooth(0, .8, u)) : 0; base.pitch = k === 0 ? .15 : k === 2 ? .12 * (1 - u) : k === 4 ? .35 * u : k === 5 ? .35 * (1 - u) : 0; if (k === 5 && u > .5) base.floor = 10.6; }
+    if (X && way(a.id) === 'cross') X.look(a, base, k, u, t);
     return base;
   };
   // カメラ：技が見えるように、少しだけ横へ回り込む（操作の向きは動かさない）
-  const ORBIT = { under: -.12, speed: -.55, catch: .5, tic: -.55 }; let orbit = 0;
-  Object.defineProperty(S, 'show', { get: () => !!S.active || rope()?.id === KEY || chain === 'rope' });   // 群れのカメラ（chase-pack.js）：技と綱の間は引きを浅くして、人を大きく
+  const ORBIT = { ...X?.ORBIT, under: -.12, speed: -.55, catch: .5, tic: -.55 }; let orbit = 0;
+  Object.defineProperty(S, 'show', { get: () => !!S.active || !!ROPES[rope()?.id] || chain === 'rope' || chain === 'shumoku' });   // 群れのカメラ（chase-pack.js）：技と綱の間は引きを浅くして、人を大きく
   // 縁にぶら下がる間は、カメラを下げて、軒の下で振れる体を見上げる（上からだと軒に隠れた）
-  let low = 0; S.low = dt => { const a = S.active, k = a?.id === 'catch' ? a.p.seg(Math.min(a.t, a.p.T - 1e-6))[0] : -1; low += ((k >= 1 && k <= 3 ? -1.9 : 0) - low) * (1 - Math.exp(-dt * (k >= 1 && k <= 3 ? 7 : 5))); if (low > -.01) low = 0; return low; };
+  //   横切る道：塔の軒（13.3 m）の下から綱へ飛びつく間と、鐘・撞木の横を抜ける間も下げる（上の屋根・撞木がカメラの前に入った）
+  let low = 0; S.low = dt => { const a = S.active, c = I()?.c, k = a?.id === 'catch' ? a.p.seg(Math.min(a.t, a.p.T - 1e-6))[0] : -1, up = k >= 1 && k <= 3, e = X && c ? c.pos.x + 36 : 0, want = up ? -1.9 : !X || !c ? 0 : a?.id === 'rail' ? -1.0 * clamp((c.pos.y - 10.7) / .9) - .15 : a?.id === 'kane' && a.k > 2 || rope()?.id === 101 && e > 6 ? -1.35 : 0; low += (want - low) * (1 - Math.exp(-dt * (want ? up ? 7 : 11 : 5))); if (low > -.01) low = 0; return low; };
+  const NEAR = { grind: -1.1, kong: -.8, kane: -.3 }; S.near = () => S.active ? NEAR[S.active.id] || 0 : 0;
   // 棒をくぐる間は、カメラを西へ寄せる（右肩越しのままだと、東の柱がカメラの前を通った）
   let west = 0; S.west = dt => { const a = S.active, k = a?.id === 'under' && a.t > .15 || a?.id === 'speed' && a.t < .25; west += ((k ? -1.35 : 0) - west) * (1 - Math.exp(-dt * (k ? 6 : 4))); if (west > -.01) west = 0; return west; };
   S.orbit = dt => { const a = S.active, want = a ? ORBIT[a.id] * Math.sin(Math.PI * clamp(a.t / a.p.T)) ** .7 : 0; orbit += (want - orbit) * (1 - Math.exp(-dt * 9)); if (Math.abs(orbit) < .003 && !want) orbit = 0; return orbit; };
   // 体の処理の先頭に入る（ledge-hang.js と同じ口。後から読むので、こちらが先に見る）
   addEventListener('load', () => { const tunnel = root.skyTowerTunnel ||= {}, inner = tunnel.step; tunnel.step = dt => S.step(dt) || (inner ? inner(dt) : false);
-    const s = root.document.createElement('style'); s.textContent = '#tJump.line-ready{border-color:#7ef0ff!important;box-shadow:0 0 0 3px #7ef0ff88,0 0 22px #7ef0ffcc!important}'; root.document.head.appendChild(s); const b = root.document.getElementById('tJump'); if (b) setInterval(() => b.classList.toggle('line-ready', !!S.ready && root.__game?.mode === 'play'), 60); });
+    const s = root.document.createElement('style'); s.textContent = '#tJump.line-ready{border-color:#7ef0ff!important;box-shadow:0 0 0 3px #7ef0ff88,0 0 22px #7ef0ffcc!important}'; root.document.head.appendChild(s); { const h = root.document.documentElement, m = root.document.createElement('style'); m.textContent = 'html.asc-move #hookMark{visibility:hidden}'; root.document.head.appendChild(m); let was = false; const see = () => { requestAnimationFrame(see); const now = !!S.active; if (now !== was) h.classList.toggle('asc-move', was = now); }; see(); }   // 技の間は、フックの印が人に重なるので隠す（技の間は押しても出ない）
+    const b = root.document.getElementById('tJump'); if (b) setInterval(() => b.classList.toggle('line-ready', !!S.ready && root.__game?.mode === 'play'), 60); });
 })(typeof window !== 'undefined' ? window : globalThis);
