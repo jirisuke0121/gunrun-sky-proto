@@ -1,7 +1,7 @@
 // node bench/camp-rush.test.cjs — 居座りの対策（camp-rush.js）の決まり。docs/MAP_WIDE_2026-12-07.md 9 章
 const assert = require('assert');
 const fs = require('fs'), path = require('path');
-const { RULE, RETURN, LOOP, createTrail, looping, loopLandings, createDwell, createFlight, createRefuges, shortcut, landings, pickPair, returnLandings, pickLeader, LEAD } = require('../camp-rush.js');
+const CampRush = require('../camp-rush.js'), { RULE, RETURN, LOOP, createTrail, looping, loopLandings, createDwell, createFlight, createRefuges, shortcut, landings, pickPair, returnLandings, pickLeader, LEAD } = CampRush;
 
 // 1) 居座りの時計：半径 6 m の球の中にいる間だけ進む。出たら数え直す。新しいラン（時計が戻る）でも数え直す。
 {
@@ -163,5 +163,31 @@ const { RULE, RETURN, LOOP, createTrail, looping, loopLandings, createDwell, cre
   assert.strictEqual(pickLeader([{ e: 'a', cost: 18, speed: 8 }, { e: 'b', cost: 12, speed: 8 }, { e: 'c', cost: 40, speed: 8 }]).e, 'b');
   assert.strictEqual(pickLeader([{ e: 'a', cost: LEAD.ahead * 8, speed: 8 }, { e: 'b', cost: Infinity, speed: 8 }]), null, '同時に着くのでは遅い');
   assert.strictEqual(pickLeader([]), null);
+}
+// ---- 大きい一周（12/28、docs/BIG_LAP_2026-12-28.md）
+// B1) 1 周 33 秒の四角い道（200 m）を 6 m/s で回る：2 周めに入って 12 秒なぞると「一周」。1 周めは何も起きない。途中で別の道へ入ると数え直す。逆に回っても出ない
+{
+  const { BIG, createFollow } = CampRush, side = 50, P = d => { d = ((d % 200) + 200) % 200; const k = Math.floor(d / side), r = d - k * side; return [[r, 0], [side, r], [side - r, side], [0, side - r]][k]; };
+  const walk = (at, sec) => { const tr = createTrail(BIG), f = createFollow(); let first = null, most = 0; for (let t = 0; t < sec; t += .5) { const [x, z] = at(t), [u, w] = at(t + .1), l = Math.hypot(u - x, w - z), dir = l > .1 ? { x: (u - x) / l, z: (w - z) / l } : null, pos = { x, y: 8, z };
+    tr.add(pos, t, dir); const s = tr.visits(pos, t, dir)[0], n = f.update(s && t - s.t >= BIG.period ? s.p : null, t); most = Math.max(most, n); if (n >= BIG.follow && first == null) first = t; } return { first, most }; };
+  const lap = walk(t => P(t * 6), 80); assert.ok(lap.first > 200 / 6 + 11 && lap.first < 200 / 6 + 15, '2 周めの 12 秒ほどで ' + lap.first);
+  assert.strictEqual(walk(t => t < 42 ? P(t * 6) : [t * 6 - 100, -30], 80).first, null, '9 秒なぞっただけで別の道へ入れば出ない');
+  assert.strictEqual(walk(t => t < 33 ? P(t * 6) : P(400 - t * 6), 66).first, null, '同じ道を逆に回るのは数えない');
+  assert.strictEqual(walk(t => { const a = t * 6 / 7; return [7 * Math.cos(a), 7 * Math.sin(a)]; }, 80).first, null, '1 周 7 秒の小さい輪は、小さい輪の先回りの役');
+}
+// B2) 実プレイの足あと（旧市街 3 本・寺 10 本）では 1 回も出ない
+{
+  const { BIG, createFollow } = CampRush, mid = (a, b, k) => a + (b - a) * k;
+  const town = Object.values(JSON.parse(fs.readFileSync(path.join(__dirname, 'data/night-trails.json'), 'utf8')).trails).map(t => t.map(p => p.slice(1, 4)));
+  const temple = fs.readFileSync(path.join(__dirname, '../tools/gap/data/trails-temple.txt'), 'utf8').split('\n').filter(l => l && l[0] !== '#').map(l => l.trim().split(' ').map(p => { const [x, y, z] = p.split(',').map(Number); return [x, y / 2, z]; }));
+  for (const pts of [...town, ...temple]) { const tr = createTrail(BIG), f = createFollow(); let most = 0;
+    for (let i = 0; i + 1 < pts.length; i++) for (const k of [0, .5]) { const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[2] - a[2]), dir = l > 1 ? { x: (b[0] - a[0]) / l, z: (b[2] - a[2]) / l } : null, pos = { x: mid(a[0], b[0], k), y: mid(a[1], b[1], k), z: mid(a[2], b[2], k) };
+      tr.add(pos, i + k, dir); const s = tr.visits(pos, i + k, dir)[0]; most = Math.max(most, f.update(s && i + k - s.t >= BIG.period ? s.p : null, i + k)); }
+    assert.ok(most < BIG.follow, '普通に逃げた足あと：なぞったのは最長 ' + most + ' 秒'); }
+}
+// B3) 大きく跳んで着く所のすぐ前には落とさない：着いて 1.2 秒たった先の点へずらす
+{
+  const { BIG } = CampRush, tr = createTrail(BIG); for (const t of [0, .5, 1, 2.5, 3, 3.5, 4, 4.5]) tr.add({ x: t * 6, y: 8, z: 0 }, t, { x: 1, z: 0 }); const pts = tr.points;
+  assert.strictEqual(tr.afterLanding(pts[3], pts[0], BIG.rest).t, 4, '2.5 秒に着く → 4 秒の点'); assert.strictEqual(tr.afterLanding(pts[2], pts[0], BIG.rest).t, 1, '跳ぶ前の点はそのまま'); assert.strictEqual(tr.afterLanding(pts[7], pts[0], BIG.rest).t, 4.5);
 }
 console.log('PASS camp-rush');
