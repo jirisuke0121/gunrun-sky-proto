@@ -58,15 +58,15 @@ if (typeof window !== 'undefined' && window.__skyInternals) (() => {
   function air(ix, iz, mag, dt) {
     if (!town() || c.onGround || c.state !== 'normal' || !c.edgeJump || !(mag > 0) || window.skyJumpGun?.keep /* 落ちない補助が見ている間は任せる */) { lean = null; next = 0; return false; }
     const v = Math.hypot(c.vel.x, c.vel.z); if (v < 3.5 || c.vel.y < -7) { lean = null; return false; }
-    if (z.t >= next || z.t < next - 1) { next = z.t + WALL_CATCH.again; lean = null;
+    if (z.t >= next || z.t < next - 1) { const had = lean; next = z.t + WALL_CATCH.again; lean = null;
       for (const f of walls()) { const { n } = f, off = (n.x ? c.pos.x - f.plane : c.pos.z - f.plane) * (n.x || n.z); if (off < WALL_CATCH.near - .1 || off > WALL_CATCH.far) continue;
         const vt = n.x ? c.vel.z : c.vel.x, it = n.x ? iz : ix, s = Math.sign(vt), at = n.x ? c.pos.z : c.pos.x; if (Math.abs(vt) < v * WALL_CATCH.along || it * s < .6 || f.w.off) continue;
         const enter = s > 0 ? f.lo - at : at - f.hi, left = s > 0 ? f.hi - at : at - f.lo; if (enter > WALL_CATCH.before || left < WALL_CATCH.ahead) continue;   // 壁の始まりの手前〜終わりの手前だけ
         if (c.pos.y + 1 < f.w.minY || c.pos.y + 1 > f.w.maxY || c.wallKey && c.wallKey === (window.__skyWallFaceKey?.(f.w, n) ?? game.jn.indexOf(f.w) + ':' + n.x + ',' + n.z)) continue;
-        if (!window.skyJumpGun?.reaches || reaches(c.vel.x, c.vel.z)) continue; lean = f; break; } }
+        if (!window.skyJumpGun?.reaches || reaches(c.vel.x, c.vel.z)) continue; lean = f; if (!had) stats.leans++; break; } }
     if (!lean) return false; const { n } = lean, toward = -(c.vel.x * n.x + c.vel.z * n.z), add = Math.min(WALL_CATCH.accel * dt, WALL_CATCH.pull - toward); if (!(add > 0)) return true;
     c.vel.x -= n.x * add; c.vel.z -= n.z * add; const now = Math.hypot(c.vel.x, c.vel.z), most = Math.max(v, U.sprintSpeed); if (now > most) { c.vel.x *= most / now; c.vel.z *= most / now; }
-    if (!lean.on) { lean.on = true; stats.leans++; } return true;
+    return true;
   }
   window.skyWallCatch = { on, corner, kick, air, stats, get lean() { return lean; } };
 })();
