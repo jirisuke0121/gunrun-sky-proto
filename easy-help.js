@@ -20,7 +20,7 @@
   const plain = () => !root.skyGuidedMode && !root.skyPracticeMode && !root.skyOwnerReplay && !G()?.GAME?.mission && !I()?.demoActive?.();
   const level = () => root.skyChallenge?.id;
   const helped = () => has('glow') && plain() && (level() === 'easy' || level() === 'normal' && root.skyNightSteps?.goal?.() === 60);
-  const glowOn = () => helped() && !root.skyFirstNight?.on;   // 12/28 ?firstNight=1 では道を光らせない（本人「光る道は不要な気がする」）。遠くの目印は、光る版と同じく出さない
+  const glowOn = () => helped() && !root.skyFirstNight?.quiet;   // 12/28 最初の練習と、その後の最初の本番では道を光らせない（本人「光る道は不要な気がする」）。遠くの目印は、光る版と同じく出さない
   const early = () => plain() && level() === 'normal' && root.skyNightSteps?.goal?.() === 60;   // ノーマルで、まだ 60 秒を越えていない人
   const easy = name => has(name) && plain() && level() === 'easy';
   const stats = { shown: 0, glowSeconds: 0, turned: 0, shortened: 0, held: 0 };

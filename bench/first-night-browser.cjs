@@ -3,7 +3,7 @@
 //   ② 止まった画面は、長く待っても同じ・追手の体が動かない  ③ 2 体めを一度も押さない人：ライフは減らず、理由を言い、3 回で本番へ → 本番の最初の合図でもう一度だけ止まる
 //   ④ ジャンプを連打する人も、ライフを減らさず本番まで行く  ⑤ 動かない人：3 秒で操作の絵、20 秒で先へ・途中でホームへ戻れる・もう一度はいつもの開幕
 //   （2 体めの後の 1 周は bench/first-lap-browser.cjs。ここでは「本番へ」＝Enter で抜ける）
-//   ⑥ 本番の 1 回め：時計・ライフ・ジャンプだけで始まり、道具は要る場面で 1 つずつ出て残る・道は光らない  ⑦ URL を付けなければ何も変わらない
+//   ⑥ 本番の 1 回め：時計・ライフ・ジャンプだけで始まり、道具は要る場面で 1 つずつ出て残る・道は光らない  ⑦ ?firstNight=0 は前のまま（12/29 から既定で出る。出る人・記録・言語は bench/first-night-default-browser.cjs）
 const assert = require('node:assert/strict'), { serve, launch, quiet } = require('../tools/entry/browser.cjs');
 (async () => {
   const server = await serve(23171), browser = await launch();
@@ -75,7 +75,7 @@ const assert = require('node:assert/strict'), { serve, launch, quiet } = require
       assert.deepEqual(p.errors, []); await p.context().close(); console.log('PASS 動かない人・ホームへ');
     }
     {
-      const p = await open(''); assert.deepEqual(await p.evaluate(() => [skyFirstNight.on, skyFirstNight.spot, skyFirstNight.stage, !!skyEntry.coach, !!window.skyContextTutorial, document.documentElement.className.includes('sky-first'), skyEasyHelp.glowOn()]), [false, null, 'off', true, false, false, true], '付けなければ前のまま'); await p.context().close(); console.log('PASS 既定');
+      const p = await open('&firstNight=0'); assert.deepEqual(await p.evaluate(() => [skyFirstNight.on, skyFirstNight.spot, skyFirstNight.stage, !!skyEntry.coach, !!window.skyContextTutorial, document.documentElement.className.includes('sky-first'), skyEasyHelp.glowOn()]), [false, null, 'off', true, false, false, true], '?firstNight=0 は前のまま'); await p.context().close(); console.log('PASS 既定');
     }
   } finally { await browser.close(); server.stop(); }
 })().catch(e => { console.error(e); process.exit(1); });

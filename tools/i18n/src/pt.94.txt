@@ -1,0 +1,62 @@
+1365 Arraste à esquerda para correr
+1366 W para correr, mouse para virar
+1367 W para correr, A D para virar
+1368 Corra para onde quiser
+1369 Toque em Pular para passar cercas baixas
+1370 Aperte Space para passar cercas baixas
+1371 Empurre o direcional até o fim para correr rápido e pular
+1372 Segure W e aperte Space na borda
+1373 Atrás de você! Corra!
+1374 Desviou!
+1375 Agora é você. Continue correndo e pule quando brilhar
+1376 Cedo demais. Espere brilhar e pule
+1377 Quase, um pouco tarde. Pule assim que brilhar
+1378 Pule enquanto brilha em laranja
+1379 Suas mãos e pés brilham. Dá para chutar!
+1380 Você está brilhando. Chute!
+1381 Chutou!
+1382 Agora é pra valer! Sobreviva até o amanhecer
+1383 Cercado! Toque em Onda de choque para jogá-los longe
+1384 Cercado! Aperte 1, Onda de choque, para jogá-los longe
+1385 Perigo! Toque em Resgate para fugir para um lugar alto
+1386 Perigo! Aperte 3, Resgate, para fugir para um lugar alto
+1387 Você pegou uma arma. Atire com o botão da direita
+1388 Você pegou uma arma. Clique esquerdo para atirar
+1389 Toque na marca Toque para voar até ela
+1390 Aperte Q na marca Q para voar até ela
+1391 O barril vermelho leva você de volta àquela rota
+1392 Tiro de salto lança você bem alto
+1393 Aperte 4, Tiro de salto, para pular bem alto
+1394 Chute!
+1395 Pule agora!
+1396 Quando brilhar,
+1397 pule para chutar!
+1398 Brilhou!
+1399 pule!
+1400 Salte para o outro lado do vão
+1401 Pule por cima da cerca
+1402 Seu lado direito brilha. Falta 1!
+1403 Mãos e pés brilhando!
+1404 Agora, a tirolesa
+1405 Deslize até a rua
+1406 De volta ao telhado
+1407 Agora sozinho. Chegue ao barril vermelho sem parar
+1408 Parou na borda? Pule
+1409 Parou na borda? Aperte Space
+1410 Até o barril vermelho
+1411 Pule quando surgir um anel aos seus pés!
+1412 Pule a cada anel!
+1413 Aperte Space a cada anel!
+1414 Mais uma vez. Pule quando surgir o anel!
+1415 Volta completa sem parar!
+1416 Salto
+1417 Transposição
+1418 Agarre
+1419 Toque na marca
+1420 Voe até a marca
+1421 Barril vermelho
+1422 Voe alto
+1423 Um anel!
+1424 Cambalhota
+1425 Solte
+1426 Ir para a partida ▶

@@ -10,14 +10,15 @@
   const asked = new URLSearchParams(location.search).get('entry');
   const mode = MODES.includes(asked) ? asked : DEFAULT;
   const $ = id => document.getElementById(id);
-  const entry = root.skyEntry = { mode, coach: null, started: false,   // started：このページで初回カードから本番を始めた
+  const entry = root.skyEntry = { mode, coach: null, guide() { entry.coach ||= createCoach(); }, started: false,   // started：このページで初回カードから本番を始めた
     // 初回カードのボタン（人のクリックの中で呼ばれる＝音とマウスの固定の許可が取れる）。true＝ここで本番を始めた。
     start() {
       if (mode !== 'direct') return false;
       const select = $('challengeDifficulty'), button = $('bStart');
       if (!select || !button || button.disabled) return false;
       if (select.value !== 'easy') { select.value = 'easy'; select.dispatchEvent(new Event('change', { bubbles: true })); }
-      entry.started = true; button.click(); if (!root.skyFirstNight?.spot) entry.coach = createCoach(); return true;   // 12/28 ?firstNight=1 は、案内を first-night.js が持つ
+      entry.started = true; root.skyFirstNight?.arm?.();   // 12/29 初めての人は、練習の 1 周から（first-night.js、?firstNight=0 で前）
+      button.click(); if (!root.skyFirstNight?.spot) entry.guide(); return true;
     },
   };
 

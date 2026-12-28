@@ -96,10 +96,13 @@ function showQualitySuggestion() {
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(false); });
   document.body.append(dialog); document.exitPointerLock?.(); dialog.showModal();
 }
+let waiting = null;
 window.skyFoundation = {
   profile(){return {device,source,environment:{...environment}}},
   attach(s, g) { game = s; publicGame = g; send('home'); },
-  beginRound(id) {
+  beginRound(id = waiting) {
+    if (window.skyFirstNight?.spot) { waiting = id; return; }   // 12/29 最初の練習（first-night.js）は、ランに数えない。本番に入ったときに数える
+    waiting = null; if (!id) return;
     finishRound('quit');
     finished = null;
     window.skyRenderQuality?.beginRound();
@@ -149,7 +152,7 @@ function sendEntry(stage) {
   if (learning || !allowed() || navigator.webdriver === true) return;
   if (!stage) {
     const start = document.getElementById?.('onbStart'), coach = window.skyEntry?.coach;
-    stage = start ? (start.disabled ? 'card-loading' : 'card-ready') : coach ? 'run-' + coach.stage : '';
+    stage = start ? (start.disabled ? 'card-loading' : 'card-ready') : window.skyFirstNight?.at || (coach ? 'run-' + coach.stage : '');
   }
   if (!stage || stage === entrySent) return;
   entrySent = stage; send('learn', { map: 'rock-canyon', reason: stage });

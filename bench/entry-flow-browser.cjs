@@ -15,8 +15,8 @@ const shots = arg('shots', ''), only = arg('only', 'direct,short,exit,hint').spl
   const press = (p, sel, touch = true) => touch ? p.locator(sel).tap() : p.locator(sel).click();
   const splash = async p => { await p.waitForFunction(() => { const b = document.getElementById('onbStart'); return b && !b.disabled; }); };
   try {
-    for (const touch of only.includes('direct') ? [true, false] : []) {   // ① 直行
-      const p = await open(touch ? '&entry=direct' : '', { touch }), tag = touch ? 'touch' : 'pc'; await splash(p); await p.shot('direct-0-' + tag);
+    for (const touch of only.includes('direct') ? [true, false] : []) {   // ① 直行（12/29 から、初めての人は練習の 1 周から始まるので、前の 1 行ずつの案内は ?firstNight=0 で見る）
+      const p = await open((touch ? '&entry=direct' : '') + '&firstNight=0', { touch }), tag = touch ? 'touch' : 'pc'; await splash(p); await p.shot('direct-0-' + tag);
       assert.equal(await p.locator('.onb-splash-note').count(), 0);
       const url = p.url(); await press(p, '#onbStart', touch);
       await p.waitForFunction(() => __game.mode === 'play');

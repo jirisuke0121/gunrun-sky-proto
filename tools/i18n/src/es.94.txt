@@ -1,0 +1,62 @@
+1365 Arrastra a la izquierda para correr
+1366 W para correr, ratón para girar
+1367 W para correr, A D para girar
+1368 Corre hacia donde quieras
+1369 Toca Saltar para pasar vallas bajas
+1370 Pulsa Space para pasar vallas bajas
+1371 Empuja el stick a tope para correr rápido y saltar
+1372 Mantén W y pulsa Space en el borde
+1373 ¡Detrás de ti! ¡Corre!
+1374 ¡Esquivado!
+1375 Ahora tú. Sigue corriendo y salta cuando brille
+1376 Muy pronto. Espera a que brille y salta
+1377 Casi, un poco tarde. Salta en cuanto brille
+1378 Salta mientras brilla en naranja
+1379 Te brillan manos y pies. ¡Puedes patear!
+1380 Estás brillando. ¡Patea!
+1381 ¡Patada!
+1382 ¡Ahora va en serio! Sobrevive hasta el amanecer
+1383 ¡Rodeado! Toca Onda de choque para lanzarlos lejos
+1384 ¡Rodeado! Pulsa 1, Onda de choque, para lanzarlos lejos
+1385 ¡Peligro! Toca Rescate para escapar a un lugar alto
+1386 ¡Peligro! Pulsa 3, Rescate, para escapar a un lugar alto
+1387 Tienes un arma. Dispara con el botón de la derecha
+1388 Tienes un arma. Clic izquierdo para disparar
+1389 Toca la marca Toca para volar hasta ella
+1390 Pulsa Q en la marca Q para volar hasta ella
+1391 El barril rojo te lleva otra vez a esa ruta
+1392 Disparo de salto te lanza muy alto
+1393 Pulsa 4, Disparo de salto, para saltar muy alto
+1394 ¡Patea!
+1395 ¡Salta ya!
+1396 Cuando brille,
+1397 ¡salta para patear!
+1398 ¡Brilla!
+1399 ¡salta!
+1400 Salta al otro lado del hueco
+1401 Salta por encima de la valla
+1402 Tu lado derecho brilla. ¡1 más!
+1403 ¡Te brillan manos y pies!
+1404 Ahora, la tirolesa
+1405 Deslízate hasta la calle
+1406 Volvamos a la azotea
+1407 Ahora tú solo. Llega al barril rojo sin parar
+1408 ¿Te paras en el borde? Salta
+1409 ¿Te paras en el borde? Pulsa Space
+1410 Al barril rojo
+1411 ¡Salta cuando salga un aro a tus pies!
+1412 ¡Salta con cada aro!
+1413 ¡Pulsa Space con cada aro!
+1414 Otra vez. ¡Salta cuando salga el aro!
+1415 ¡Vuelta completa sin parar!
+1416 Salto
+1417 Paso de valla
+1418 Agárrate
+1419 Toca la marca
+1420 Vuela a la marca
+1421 Barril rojo
+1422 Vuela alto
+1423 ¡Un aro!
+1424 Voltereta
+1425 Suéltate
+1426 Ir a la partida ▶
