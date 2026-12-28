@@ -251,7 +251,7 @@
       const r = riding, n = r.n, s = n.s, gravity = U.gravity;
       // Release from the pose whose green landing cue the player saw, before
       // another physics step can reverse the pendulum at its angle limit.
-      if (pressed) { n.draw(r.th); return release('jump'); }
+      if (pressed && !(window.skyAscent && window.skyAscent.holdRope(s, r.w > 0 && landing(s, r.th, r.w, gravity, r.e).ok))) { n.draw(r.th); return release('jump'); }   // skyAscent（寺の試作 ?ascent=1）：中門の綱だけ、早い押しを緑まで覚えておく
       if (s.timing?.missed(r.th, r.w)) return release('miss');
       // 振っている最中でもフック（Q／右クリック／マークをタップ）で移れる。先が有効なときだけ手を離して本体のフック処理へ渡す
       // （大スイングにあった 11/14 の仕組みを、11/29 に復帰ロープへ移した）。先がなければ入力を捨てて、つかんだまま。
@@ -311,7 +311,7 @@
     base.active = () => !!orig.active?.() || !!riding;
     base.state = () => riding ? { th: riding.th, w: riding.w, side: 'S' + riding.n.s.id } : orig.state?.() || null;
     base.side = () => riding ? 'S' + riding.n.s.id : orig.side?.() || null;
-    Object.assign(window.skyRopeStations, { step, cancel, active: () => !!riding, current: () => riding && { id: riding.n.s.id, th: riding.th, w: riding.w, e: riding.e },
+    Object.assign(window.skyRopeStations, { press() { if (riding) pressed = true; }, step, cancel, active: () => !!riding, current: () => riding && { id: riding.n.s.id, th: riding.th, w: riding.w, e: riding.e },
       ready: id => nodes[id].lock <= 0, grip: () => grip, lastRelease: () => lastRelease,
       canGrab: () => grip >= GRIP_MIN && !assistFlight, assistFlight: () => assistFlight,
       spendGrip(dt) { grip = Math.max(0, grip - dt / GRIP_SECONDS); showGrip(); return grip > 0; },
