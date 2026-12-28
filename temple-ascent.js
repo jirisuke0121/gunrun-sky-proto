@@ -55,7 +55,7 @@
 
   // 境内を横切る道（temple-cross.js）と、堂の中を抜ける道（temple-hall.js、?hall=0 で前）も、この仕組みで動かす。way：どの道の技か（登り切った・渡り切った・抜け切った後の 90 秒は、道ごとに数える）
   const X = root.SKY_CROSS?.on ? root.SKY_CROSS : null, Y = root.SKY_HALL?.on ? root.SKY_HALL : null, T = root.SKY_TAKI?.on ? root.SKY_TAKI : null /* 滝をさかのぼる道（temple-taki.js、?taki=1） */, OF = { cross: X, hall: Y, taki: T }, ALL = { ...MOVES, ...X?.MOVES, ...Y?.MOVES, ...T?.MOVES }, way = id => T && T.ORDER.includes(id) ? 'taki' : X && X.ORDER.includes(id) ? 'cross' : Y && Y.ORDER.includes(id) ? 'hall' : 'up';
-  const S = root.skyAscent = { ...api, on, active: null, queued: null, ready: false, guarding: false, stats: { under: 0, speed: 0, rope: 0, catch: 0, tic: 0, ...(X ? { rail: 0, grind: 0, kong: 0, kane: 0, shumoku: 0 } : {}), ...(Y ? { tourou: 0, hiza: 0, kake: 0, hari: 0 } : {}), ...(T ? { hashira: 0, haneki: 0, tobi: 0, senkai: 0 } : {}) } };
+  const S = root.skyAscent = { ...api, on, active: null, queued: null, ready: false, guarding: false, stats: { under: 0, speed: 0, rope: 0, catch: 0, tic: 0, ...(X ? { rail: 0, grind: 0, kong: 0, kane: 0, shumoku: 0 } : {}), ...(Y ? { tourou: 0, hiza: 0, kake: 0, hari: 0 } : {}), ...(T ? { hashira: 0, haneki: 0, tobi: 0, touritsu: 0 } : {}) } };
   const I = () => root.__skyInternals, rope = () => root.skyRopeStations?.current?.(), KEY = 103, ROPES = X ? { 103: 'rope', 101: 'shumoku' } : { 103: 'rope' };
   let prevT = 0, chain = null, idle = 0, held = null;
   const inZone = (c, id) => { const e = c.pos.x + 36, n = 32 - c.pos.z; return (ALL[id].zones || [ALL[id].zone]).some(Z => e > Z[0] && e < Z[1] && n > Z[2] && n < Z[3] && c.pos.y > Z[4] && c.pos.y < Z[5]); };
@@ -104,7 +104,7 @@
   const puff = (c, x, y, z, n, v) => I().ur?.(x, y, z, n, 'dust', v, .5);
   // 触れる瞬間の手応え（音・粉・小さな揺れ）
   const TOUCH = { ...X?.TOUCH, ...Y?.TOUCH, ...T?.TOUCH, under: { 2: 4, 3: 0 }, speed: { 1: 4, 2: 6 }, catch: { 2: 9, 4: 3 }, tic: { 1: 8, 3: 8, 4: 3 } };
-  function touch(a, k, c) { const f = TOUCH[a.id][k]; if (!f) return; I().Tt?.land?.(f); if (f > 5) { c.shake = Math.max(c.shake || 0, .16); const q = a.p.at(a.t), y = q[1] + (a.id === 'tic' && k === 1 ? .1 : 1.7); puff(c, q[0], y, q[2], 10, 1.6); } if (a.id === 'kane') { root.skyTempleBell?.strike?.(); } if (a.id === 'grind' && k === 3) I().Tt?.wall?.(); }
+  function touch(a, k, c) { const f = TOUCH[a.id][k]; if (!f) return; I().Tt?.land?.(f); if (f > 5) { c.shake = Math.max(c.shake || 0, .16); const q = a.p.at(a.t), y = q[1] + (a.id === 'tic' && k === 1 ? .1 : 1.7); puff(c, q[0], y, q[2], 10, 1.6); } OF[way(a.id)]?.touch?.(a, k); if (a.id === 'kane') { root.skyTempleBell?.strike?.(); } if (a.id === 'grind' && k === 3) I().Tt?.wall?.(); }
   function end(c, a) {
     const p = a.p; S.active = null; S.guarding = false;
     if (p.land) { const l = Math.hypot(...p.out); c.onGround = true; c.vel.set(p.out[0] / l * p.speed, 0, p.out[1] / l * p.speed); I().Tt?.land?.(6); }
@@ -151,8 +151,13 @@
   Object.defineProperty(S, 'show', { get: () => !!S.active || !!ROPES[rope()?.id] || chain === 'rope' || chain === 'shumoku' });   // 群れのカメラ（chase-pack.js）：技と綱の間は引きを浅くして、人を大きく
   // 縁にぶら下がる間は、カメラを下げて、軒の下で振れる体を見上げる（上からだと軒に隠れた）
   //   横切る道：塔の軒（13.3 m）の下から綱へ飛びつく間と、鐘・撞木の横を抜ける間も下げる（上の屋根・撞木がカメラの前に入った）
-  let low = 0; S.low = dt => { const a = S.active, c = I()?.c, k = a?.id === 'catch' ? a.p.seg(Math.min(a.t, a.p.T - 1e-6))[0] : -1, up = k >= 1 && k <= 3, e = X && c ? c.pos.x + 36 : 0, want = up ? -1.9 : !X && !Y || !c ? 0 : a?.id === 'rail' ? -1.0 * clamp((c.pos.y - 10.7) / .9) - .15 : a?.id === 'kane' && a.k > 2 || rope()?.id === 101 && e > 6 ? -1.35 : a && Y?.LOW?.[a.id] || 0; low += (want - low) * (1 - Math.exp(-dt * (want ? up ? 7 : 11 : 5))); if (low > -.01) low = 0; return low; };
+  let low = 0; S.low = dt => { const a = S.active, c = I()?.c, k = a?.id === 'catch' ? a.p.seg(Math.min(a.t, a.p.T - 1e-6))[0] : -1, up = k >= 1 && k <= 3, e = X && c ? c.pos.x + 36 : 0, want = up ? -1.9 : !X && !Y && !T || !c ? 0 : a?.id === 'rail' ? -1.0 * clamp((c.pos.y - 10.7) / .9) - .15 : a?.id === 'kane' && a.k > 2 || rope()?.id === 101 && e > 6 ? -1.35 : a && (Y?.LOW?.[a.id] || T?.LOW?.[a.id]) || 0; low += (want - low) * (1 - Math.exp(-dt * (want ? up ? 7 : 11 : 5))); if (low > -.01) low = 0; return low; };
   const NEAR = { grind: -1.1, kong: -.8, kane: -.3, ...Y?.NEAR, ...T?.NEAR }; S.near = () => S.active ? NEAR[S.active.id] || 0 : 0;
+  // 技の間（走る間は除く）：銃をしまう・追手を狙って体をねじらない（human-view.js。ぶら下がる手・つく手に銃が残り、上半身が追手の方へ回っていた）
+  let busy = -9; Object.defineProperty(S, 'hands', { get: () => { const t = I()?.z.t ?? 0; if (S.active && !S.active.p.ground(Math.max(0, S.active.k))) busy = t; return t >= busy && t - busy < .2; } });   // 技の間の 1〜2 歩では出さない（銃が 1 コマだけ見えていた）
+  Object.defineProperty(S, 'close', { get: () => !!S.active && way(S.active.id) === 'taki' });
+  // 柱を回る間は、回る体ではなく柱を見続ける（カメラが体と一緒に左右へ振られ、回っているように見えなかった）。[x, z] のずれ
+  let pin = 0; const pinned = [0, 0]; S.pin = dt => { const a = S.active, c = I()?.c, want = a?.p.pin ? a.p.pin(Math.min(a.t, a.p.T - 1e-6)) : 0; pin += (want - pin) * (1 - Math.exp(-dt * 16)); if (pin < .004) { pin = 0; return null; } pinned[0] = (T.POST.e - 36 - c.pos.x) * pin; pinned[1] = (32 - T.POST.n - c.pos.z) * pin; return pinned; };
   // 棒をくぐる間は、カメラを西へ寄せる（右肩越しのままだと、東の柱がカメラの前を通った）
   let west = 0; S.west = dt => { const a = S.active, k = a?.id === 'under' && a.t > .15 || a?.id === 'speed' && a.t < .25; west += ((k ? -1.35 : 0) - west) * (1 - Math.exp(-dt * (k ? 6 : 4))); if (west > -.01) west = 0; return west; };
   S.orbit = dt => { const a = S.active, want = a ? ORBIT[a.id] * Math.sin(Math.PI * clamp(a.t / a.p.T)) ** .7 : 0; orbit += (want - orbit) * (1 - Math.exp(-dt * 9)); if (Math.abs(orbit) < .003 && !want) orbit = 0; return orbit; };
