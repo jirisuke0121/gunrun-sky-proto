@@ -33,6 +33,7 @@
     'kickUp', 'dodgeMirror', 'dodgeStyle', 'dodgePoses', 'layerCap', 'dodgeShow', 'dodgeCount',
     'strikeLook', // 12/25 一撃の使い込みの見た目と音の下見（strike-view.js、docs/STRIKE_2026-12-25.md 9 章。当たり・回数は同じ）
     // 画面の演出
+    'flowSmooth', // 12/28 技のつなぎ目の体とカメラをなめらかに（flow-smooth.js、docs/TOWN_LINE_2026-12-27.md の 12 章。絵とカメラだけ）
     'flingShow', // 12/27 滑って飛ぶ通しの姿勢とカメラ（fling-show.js、寺だけ）
     'rush', 'scarf', // 12/23 疾走感のカメラと足の運び・走者の首巻き（rush-feel.js・runner-scarf.js、docs/RUSH_FEEL_2026-12-23.md）
     'openingHud', 'eaveLights', 'shakeMoment', 'flowFeel', 'flowTag', 'flowEdge', 'flowTrail', 'threatHud', 'windFx', 'windLook', 'vignette',

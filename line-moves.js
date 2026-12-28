@@ -17,6 +17,7 @@
     kick: { to: [43.7, 14.4, -8.05], T: .82 },
     tumble: { zone: [-45, 2.8, -40.6, 9, 15], dir: [1, 0], z: 3.7, end: -34.3, y: 15, speed: 7.3, take: -39.4, high: [.34, .42, 1.3], clip: [0, .27, .52, 1] },
   });
+  const HOIST = Object.freeze({ x: -10.4, y: 8, z: 7.2 });   // 荷揚げの棒から着く所（鐘楼の壁 z 4〜6 の南。この先 x −2.5 まで平ら）
   const ORDER = ['aerial', 'whirl', 'bar', 'tumble', 'crane'];
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, PI = Math.PI, TURN = PI * 2;
   const arc = (a, b, T, g) => { const up = (b[1] - a[1] + g * T * T / 2) / T; return t => [mix(a[0], b[0], t / T), a[1] + up * t - g * t * t / 2, mix(a[2], b[2], t / T)]; };
@@ -68,7 +69,7 @@
   const EAST = !!root.SKY_TOWN_LINE.east; Object.assign(S.stats, { leap: 0, drop: 0, wall: 0, kick: 0, e1: 0, e2: 0, e3: 0 }); S.east = EAST;
   const eastBar = bar => EAST && bar && bar.direction[0] > .9 ? EAST_BARS[bar.bar.id] || null : null;
   const WALL_N = { x: -1, z: 0 };
-  let prevT = 0, chain = null, finish = null, craneFlight = false;
+  let prevT = 0, chain = null, finish = null, craneFlight = false, hoist = null;   // hoist：荷揚げの棒から屋上への線
   // 石へ跳べる所：屋上の東の縁・東へ下る坂の途中（12 月の記録で、鉄棒の手前まで来た 49 人は坂から来ていた）・縁を出た直後の宙
   const leapFrom = c => { const { x, y, z } = c.pos; if (c.onGround) return inZone(c, 'leap') || x >= 14 && x < 18.4 && z > 2 && z < 4 && Math.abs(y - (7.95 - .4 * (x - 14))) < .6; return x > 13.6 && x < 16.2 && z > -1.8 && z < 5.6 && y > 6.9 && y < 9.8 && c.vel.x > 3.5; };
   const inZone = (c, id) => { const Z = MOVES[id].zone; return c.pos.x > Z[0] && c.pos.z > Z[1] && c.pos.x < Z[2] && c.pos.z < Z[3] && Math.abs(c.pos.y - Z[4]) < .55; };
@@ -105,6 +106,8 @@
     else if (p.slide) { c.onGround = true; c.vel.set(8, 0, 0); c.slideCD = 0; c.crouchPressed = true; chain = 'crane'; I().Tt?.land?.(7); }
     else { c.onGround = false; c.airT = 0; c.catchCD = 0; c.vel.set(...p.out); c.jumpBuf = 0; }
   }
+  // 荷揚げの棒から屋上の着く所へ。弱く離したときは今までどおり（届かない線へは引っ張らない）
+  function aim(c, g) { const y = c.pos.y - HOIST.y, d = c.vel.y ** 2 + 2 * g * y; if (d <= 0 || c.vel.x < 3) return false; const T = (c.vel.y + Math.sqrt(d)) / g, x = (HOIST.x - c.pos.x) / T, z = (HOIST.z - c.pos.z) / T, k = Math.hypot(x, z) / Math.hypot(c.vel.x, c.vel.z); return k > .8 && k < 1.12 ? { t: 0, T, x, z } : false; }
   // 毎歩（town-line.js の step の口から）。真を返したら、その歩の人の動きはここで済んでいる
   S.step = dt => {
     const g = I(); if (!g) return false; const { c, z } = g, t = z.t;
@@ -114,11 +117,16 @@
       { const F = line()?.flight; if (F && !S.flew) { S.flew = true; puff(c, 26, 4); c.shake = Math.max(c.shake || 0, .26); g.Tt?.land?.(8); } else if (S.flew && !F) { S.flew = false; if (c.onGround) { puff(c, 34, 3.4); c.shake = Math.max(c.shake || 0, .42); g.Tt?.land?.(11); } } }   // 蹴って出る・重く着く
       const eb = eastBar(bar); if (eb) { chain = eb; if (!bar.lineEast) { bar.lineEast = true; bar.bar = { ...bar.bar, late: .78, fly: 'glide' }; } }   // 早い押しは覚えて、振れ切る所で離す
       if (line()?.flight) chain = 'far'; else if (bar?.bar.id === 'oldtown-high-bar-1') chain = 'bar'; else if (bar?.bar.id === 'line-crane') { chain = 'crane'; craneFlight = true; }
-      else if (craneFlight && c.onGround) { craneFlight = false; chain = null; finish = { t: 0, yaw: Math.atan2(c.vel.x, c.vel.z) }; { const v = Math.hypot(c.vel.x, c.vel.z), k = Math.min(1, 5.5 / Math.max(.1, v)); c.vel.x *= k; c.vel.z *= k; }   /* 沈んで受けて、走り出す（先は鐘楼の壁） */ g.Tt?.land?.(9); c.shake = Math.max(c.shake || 0, .3); }
+      else if (craneFlight && c.onGround) { craneFlight = false; chain = null; const v = Math.hypot(c.vel.x, c.vel.z); finish = v > 4 && root.skyLandingRoll?.active ? null : { t: 0, yaw: Math.atan2(c.vel.x, c.vel.z) }; hoist = null; g.Tt?.land?.(9); puff(c, 16, 2.4); c.shake = Math.max(c.shake || 0, .24); }
       else if (chain && c.onGround && c.state === 'normal') { S.idle = (S.idle || 0) + dt; if (S.idle > (chain === 'bar' && line()?.tight?.() ? 3 : .5)) { chain = null; S.queued = null; } } else S.idle = 0;
       if (chain === 'crane' && !bar && c.pos.y < 9) { chain = null; if (!c.onGround) craneFlight = craneFlight && c.pos.y > 7; }
     }
-    if (finish) { if (finish.t < .3) root.skyLandingRoll?.cancel?.(); finish.t += dt; if (finish.t > .5 || !c.onGround || c.state !== 'normal') finish = null; }
+    // 荷揚げの棒を離したら、鐘楼の南の空いた屋上へまっすぐ（前は鐘楼の壁の 3.5 m 手前に着いて、勢いを落とすしかなかった）。着いたら前転で受けて、速さを残して走り出す
+    if (craneFlight && !bar && hoist === null) hoist = aim(c, g.U.gravity);
+    if (hoist) { hoist.t += dt; if (c.onGround || c.state !== 'normal' || !c.swingFlight || hoist.t > hoist.T + .3) hoist = false; else { c.vel.x = hoist.x; c.vel.z = hoist.z; } }
+    if (bar?.bar.id === 'line-crane') hoist = null;
+    if (craneFlight && !bar && c.vel.y < 0) root.skyLandingRoll?.arm?.(.2);
+    if (finish) { finish.t += dt; if (finish.t > .5 || !c.onGround || c.state !== 'normal') finish = null; }   // 勢いのほとんど無い着地だけ、沈んで受ける
     const id = S.next();
     if (c.jumpBuf > 0 && id && !line()?.ride) { S.queued = id; c.jumpBuf = 0; }
     if (S.queued && id !== S.queued) S.queued = null;

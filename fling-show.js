@@ -28,6 +28,7 @@
       const v = Math.max(1, Math.hypot(c.vel.x, c.vel.z));
       if (s?.kind !== 'slide') { side = -side; s = { kind: 'slide', t: s?.dive ? SHOW.enter * 1.1 : 0, look: SHOW.look[Z.slope?.look] || SHOW.look.low, grade: Math.atan(Z.slope?.grade || 0), side }; }
       s.t += dt; s.left = Math.hypot(lip.at[0] - c.pos.x, lip.at[1] - c.pos.z) / v; s.yaw = Math.atan2(c.vel.x, c.vel.z);
+      if (root.skyFlowSmooth) { const p = slideP(c); s.p = s.p == null ? p : s.p + clamp(p - s.p, -4 * dt, 5 * dt); }   // 12/28 短い坂では、滑り始めから踏み切り前の形へ 1 コマで飛んでいた：形の進みに上限を付ける
     } else if (s?.kind === 'slide' && c.state === 'normal' && !c.onGround) { s = { kind: 'fly', t: 0, T: contact(I), yaw: s.yaw, side: s.side, land: Z?.lastLip?.to === 'land' }; root.skyLandingRoll?.arm?.(s.T + .3, true); }
     else if (F?.style && c.state === 'normal' && !c.onGround) { if (s?.of !== F) { s = { kind: F.style, of: F, t: 0, T: contact(I), yaw: Math.atan2(F.direction[0], F.direction[1]), side }; root.skyLandingRoll?.arm?.(s.T + .3, true); } }
     else if (s?.kind === 'fly' && !F && c.state === 'normal' && !c.onGround) { /* 着くか、棒をつかむまで */ }
@@ -37,12 +38,13 @@
   }
   // 長い滑り台（3 秒）は、途中で形を替える：低く → 半身で片手を滑らせる → 立って両腕を広げる → 低く丸まって筒へ
   const Z_LONG = c => LINE && c.pos.z < -6.9 && c.pos.z > -9.8 && c.pos.x > 2;   // 東の塔の長い滑り台：低い姿勢のまま、速くなるほど深く寝る
+  const slideP = c => s.left < SHOW.coil ? .6 + .4 * (1 - s.left / SHOW.coil) : Math.min(LINE ? .33 + .15 * smooth(7, 14, Math.hypot(c.vel.x, c.vel.z)) : .55, s.t / SHOW.enter * .4);   // 滑りの形の進み（0.6 から先は、飛び出す前に沈む）
   function pose() {
     const kick = root.skyWallKicks?.pose?.(); if (kick) return kick; if (root.skyWallKicks?.active) return null;   // 壁を 1 回蹴る道（wall-kicks.js、?kicks=1）
     const own = town ? root.skyLineMoves?.pose?.() : root.skyAscent?.pose?.(); if (own) return own; if (town && root.skyLineMoves?.active?.id === 'wall') return null;   // つながる道の決まった技（line-moves.js）。壁を駆け上がる間は、ゲームの壁走りの絵
     const I = root.__skyInternals, c = I?.c; if (!s || !c) return null; const base = { leap: true, just: s.kind, kind: 'fling', twist: 0, roll: 0, clip: 0, hold: 1, style: null, mirror: s.side, quick: 26, needs: true };
-    if (s.kind === 'slide') { const long = Z_LONG(c), k = long ? SHOW.look.low : s.look, p = s.left < SHOW.coil ? .6 + .4 * (1 - s.left / SHOW.coil) : Math.min(LINE ? .33 + .15 * smooth(7, 14, Math.hypot(c.vel.x, c.vel.z)) : .55, s.t / SHOW.enter * .4), out = 1 - smooth(.6, 1, p), dir = smooth(0, .4, p) * out;
-      return { ...base, phase: p, pitch: s.grade * k.pitch * dir, moveClip: 'dodgeMove_' + k.clip, movePhase: p, yaw: s.yaw + k.turn * s.side * dir, low: c.pos.y, air: false, up: false }; }
+    if (s.kind === 'slide') { const long = Z_LONG(c), k = long ? SHOW.look.low : s.look, p = s.p ?? slideP(c), out = 1 - smooth(.6, 1, p), dir = smooth(0, .4, p) * out;
+      return { ...base, phase: p, pitch: s.grade * k.pitch * dir, moveClip: 'dodgeMove_' + k.clip, movePhase: p, yaw: s.yaw + k.turn * s.side * dir, low: c.pos.y + (root.skyFlowSmooth?.lift || 0), air: false, up: false }; }
     const air = { hip: c.pos.y + .92, floor: c.pos.y - 9, low: c.pos.y, air: true, up: true, yaw: s.yaw };
     if (root.skyLineMoves) { const y = root.__game?.st?.(c.pos.x, c.pos.z).filter(v => v < c.pos.y + .3).sort((a, b) => b - a)[0]; if (y != null) air.floor = Math.max(air.floor, y - .02); }   // 旧市街：本当の床の高さ（下と同じ理由）
     if (s.dive) { const M = town.MOUTH; air.floor = M.y - M.grade * Math.max(0, M.x - c.pos.x); }   // 床の高さから浮いた分だけを、着いた後に戻す（−9 のままだと、滑り始めの数コマ、体の絵が 3 m 浮いた）
