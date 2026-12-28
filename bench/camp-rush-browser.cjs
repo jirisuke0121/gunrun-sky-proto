@@ -106,5 +106,23 @@ const run = async (page, at, seeds, mover) => page.evaluate(({ at, seeds, mover 
   const noReturn = await hookTwice(h.page, 12);
   assert.ok(noReturn.off && noReturn.shortcuts === 0 && noReturn.returns === 0 && noReturn.drops === 0, '?returnRush=0 で外れる');
   await h.close();
+  // 6) 大きい一周の先回り（12/28、docs/BIG_LAP_2026-12-28.md）：町を 1 周 約 33 秒で回り続ける（経路どおりに歩く走者。噛まれても倒れない）。
+  //    1 周めは何も起きない・2 周めの途中から行く手に降りてくる・数は上限を超えない・人から 6 m 以内には落ちない／?bigLap=0 で外れる
+  const laps = page => page.evaluate(() => { const g = __game, c = g.P, S = window.skyCampRush.stats, r = g.debug.renderer; r.render = () => {}; r.clear = () => {};
+    let v = 4242; Math.random = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296); g.startGame(); Object.assign(g.S, { autoFire: false, sendLog: false });
+    for (let i = 0; i < 60 * 12 && !(c.onGround && g.GAME.t > .5); i++) g.frameOnce(1 / 60);
+    g.placeAt({ x: 10, y: 8, z: -6, yaw: 0 }); LOOP.start(0); let over = -99, near = 99, seen = 0;
+    for (let i = 0; i < 60 * 80 && !g.GAME.over; i++) { c.life = 99; LOOP.step(); g.frameOnce(1 / 60); over = Math.max(over, g.zombies.filter(e => !e.dead && !e.remove && !e.boss && !e.stalker).length - window.skyChallenge.cap(0));
+      for (; seen < S.lapLog.length; seen++) for (const q of S.lapLog[seen].to) near = Math.min(near, Math.hypot(q[0] - S.lapLog[seen].at[0], q[2] - S.lapLog[seen].at[2])); }
+    return { t: +g.GAME.t.toFixed(1), laps: S.laps, drops: S.lapDrops, first: S.lapFirst, over, near: +near.toFixed(1), off: window.skyCampRush.bigOff }; });
+  for (const q of ['', '&bigLap=0']) {
+    h = await open({ page: 'index.html', port: 8891, query: '&manualFire=1' + q, difficulty: 'normal' });
+    await h.page.evaluate(() => { window.__WEST = 'bridge+north+valley:0:walk'; });
+    for (const f of ['tools/wall-kicks/run.js', 'tools/loop-bot/wall-kicks.js']) await h.page.addScriptTag({ path: require('path').join(__dirname, '..', f) });
+    const lap = await laps(h.page); console.log('町の一周' + q, JSON.stringify(lap));
+    if (q) assert.ok(lap.off && lap.laps === 0, '?bigLap=0 で外れる');
+    else { assert.ok(lap.first > 33 && lap.first < 75, '2 周めの途中から ' + lap.first); assert.ok(lap.laps >= 2 && lap.drops >= 2, '行く手に降りてくる'); assert.ok(lap.over <= 0, '追手の数は上限を超えない'); assert.ok(lap.near >= 5.9, '人のすぐそばには落ちない ' + lap.near); }
+    assert.deepStrictEqual(h.errors, []); await h.close();
+  }
   console.log('PASS camp-rush-browser');
 })().catch(e => { console.error(e); process.exit(1); });

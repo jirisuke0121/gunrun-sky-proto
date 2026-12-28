@@ -102,7 +102,7 @@
     if (!A.active && !bar && A.barred?.('kake') && c.onGround && n < 57 || st.walk) { if (!st.walk) { st.walk = 1; st.mv = null; st.path = route(...at(12, 59.6, 3.5)); st.re = 0; } if (++st.re % 150 === 0) st.path = route(...at(12, 59.6, 3.5)); drive(st.path || []); }
     if (n > 57.6 && h > 3 && c.onGround) { st.walk = 0; return true; } return false; }, 60];
   const nishihe = ['長屋から西僧房へ跳ぶ', () => { st.j = 0; }, () => { const e = E(), n = N(); keys({ KeyW: true }); turn(Math.atan2(e + 6, 58.6 - n), .2); if (c.onGround && e < 5.3 && e > 4 && !st.j) { tap(); st.j = 1; } return e < 1 && c.onGround; }, 8];
-  // 12/28 滝をさかのぼる道（temple-taki.js、?taki=1）：講堂の裏から奥の院まで。輪が出ない間は、歩いて上がる
+  // 12/28 滝をさかのぼる道（temple-taki.js、既定）：講堂の裏から奥の院まで。輪が出ない間は、歩いて上がる
   const sakana = ['滝をさかのぼって奥の院へ', () => { st.w = null; st.wt = 0; st.walk = 0; }, () => { const A = window.skyAscent, e = E(), n = N(), h = c.pos.y, to = (x, y) => Math.atan2(e - x, y - n), nx = A.ready ? A.next() : null; keys({ KeyW: true });
     if (!A.active && A.barred?.('hashira') && c.onGround && h < 3 || st.walk) { if (!st.walk) { st.walk = 1; st.mv = null; st.path = route(...at(83.4, 57, 9.2)); st.re = 0; } if (++st.re % 150 === 0) st.path = route(...at(83.4, 57, 9.2)); drive(st.path || []); }
     else if (!A.active && c.onGround) turn(h < 2 && e < 53.5 ? to(54.5, 59.3) : h < 2 && e < 62 ? to(60.6, 60) : h < 6.6 ? to(77.5, 56) : to(83, 58), .2);

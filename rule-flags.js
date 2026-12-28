@@ -50,7 +50,7 @@
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
-    'taki',   // 12/28 滝をさかのぼる道の試作（寺だけ。temple-taki.js、docs/TEMPLE_TAKI_2026-12-28.md）
+    'taki',   // 12/28 滝をさかのぼる道（寺だけ、既定。temple-taki.js、docs/TEMPLE_TAKI_2026-12-28.md）
     'hall',   // 12/28 堂の中を抜ける道（寺だけ、既定。temple-hall.js、docs/TEMPLE_HALL_2026-12-28.md）
     'cross',   // 12/28 境内を横切る道（寺だけ、既定。temple-cross.js、docs/TEMPLE_CROSS_2026-12-28.md）
     'ascent',   // 12/28 塔へ登る道（寺だけ、既定。temple-ascent.js、docs/TEMPLE_ASCENT_2026-12-28.md）
@@ -99,7 +99,7 @@
     'vault',  // 12/24 乗り越えの技の試作（タイミングよく押すと跳び箱・飛び込み前転・前宙。flow-vault.js、docs/FLOW_VAULT_2026-12-24.md）
     'help',   // 12/23 イージーの補助（easy-help.js、docs/EASY_HELP_2026-12-23.md）
     'step',   // 12/23 イージー → ノーマルの段差の試作（step-trial.js、docs/ENTRY_STEP_2026-12-23.md）
-    'campRush', 'returnRush', 'loopRush', 'loopTry', 'bossFall', 'spawnValve', 'zombieGaps', 'zombieFooting', 'squeezeAim', 'boss', 'dogModel', 'random_start', 'start', 'start_spot', 'paraglider',
+    'campRush', 'returnRush', 'loopRush', 'bigLap', 'loopTry', 'bossFall', 'spawnValve', 'zombieGaps', 'zombieFooting', 'squeezeAim', 'boss', 'dogModel', 'random_start', 'start', 'start_spot', 'paraglider',
     // かわし
     'parry', 'parryCamp', 'parryCool', 'parryPre', 'parryRed', 'parryRedCool', 'parryRedCoolAir', 'parryWindup',
     'autoDodge', 'dodgeAuto', 'dodgeDemo', 'dodgePlan', 'dodgeSkim', 'dodgeSlow', 'dodgeBig', 'respiteKind',

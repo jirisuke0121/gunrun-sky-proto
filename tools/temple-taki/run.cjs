@@ -1,7 +1,7 @@
 // 滝をさかのぼる道：入り方・押す間合いをばらつかせて通す。node tools/temple-taki/run.cjs [回数]　TRACE=1 で線、SKIP=<技> で押さない、DIFF・FOES=1 で追手あり
 const { open } = require('../temple/harness.cjs'), path = require('node:path'); const N = +process.argv[2] || 8, E = process.env;
 (async () => {
-  const o = await open({ port: +E.PORT || 8984, difficulty: E.DIFF || 'normal', query: '&taki=1&channel=dev&paraglider=0&manualFire=1' + (E.FOES ? '' : '&pack=0&flingFoe=0') + (E.Q || '') });
+  const o = await open({ port: +E.PORT || 8984, difficulty: E.DIFF || 'normal', query: '&channel=dev&paraglider=0&manualFire=1' + (E.FOES ? '' : '&pack=0&flingFoe=0') + (E.Q || '') });
   await o.page.addScriptTag({ path: path.join(__dirname, 'ring.js') }); await o.page.waitForFunction(() => document.body.dataset.skyHumanLoaded === 'true');
   const rows = await o.page.evaluate(([N, skip, trace, foes]) => { const g = __game, c = g.P, out = []; g.debug.renderer.render = () => {}; let q = 7; const rnd = () => ((q = (Math.imul(q, 1664525) + 1013904223) >>> 0) / 4294967296), clear = () => { if (!foes) for (const z of g.zombies) z.dead = z.remove = true; };
     for (let i = 0; i < N; i++) { clear(); g.GAME.t = 0; g.GAME.over = false; c.life = 3; c.invuln = 0;
