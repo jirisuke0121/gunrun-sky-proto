@@ -247,7 +247,7 @@ export function createSwing(sky, game, course) {
       if (a.bar.late && a.slipAge === undefined) { if (jumpPressed) a.want = true; jumpPressed = false; if (a.want && a.angle >= a.bar.late && a.omega > .9) { detach(); return true; } }   // 早い押しを覚えておき、前へ振れ切る所で放す（つながる道の荷揚げの棒。連打で、つかんだ瞬間に落ちていた）
       if (a.bar.giant && !a.spun) { if (jumpPressed) a.want = true; jumpPressed = false; if (a.over && a.want && a.angle >= .7) { detach(); return true; } }
       if (a.slipAge===undefined && jumpPressed) { detach(); return true; }
-      if (a.slipAge===undefined && (input.fwdIn < -.55 || c.crouchPressed)) { c.crouchPressed = false; detach(true); return true; }
+      if (a.slipAge===undefined && !window.skyFirstLap?.riding && (input.fwdIn < -.55 || c.crouchPressed)) { c.crouchPressed = false; detach(true); return true; }
       if(a.slipAge!==undefined){a.slipAge+=dt;jumpPressed=false;c.crouchPressed=false;if(a.slipAge>=GRIP_LET_GO_SECONDS){detach(true,true);return true;}}
       // 12/27 大車輪（bar.giant、寺の幡竿）：入ってきた勢いのまま棒を 1 回転してから放つ。回り切る前に押したジャンプは覚えておき、前へ振れた所で放す。
       const G = a.bar.giant;
