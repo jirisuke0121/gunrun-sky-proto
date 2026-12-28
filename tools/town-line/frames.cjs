@@ -1,0 +1,20 @@
+// 骨組み屋根の通し（?frames=1、docs/FRAME_ROOFS_2026-12-28.md）：中央屋上 → 西 → 東 → 南東の家 → 広場の屋根 → 外周の渡り板 → 北の屋根 → 外周の北の端。追手なし。
+//   node tools/town-line/frames.cjs [回数 16] [press|run|late]   press＝縁の手前で押す・late＝自動の跳びの直後に押す・run＝前に倒すだけ   BACK=1 で東から中央へ   TR=1 で 1 回ごと
+const { open } = require('../temple/harness.cjs');
+(async () => { const N = +process.argv[2] || 16, how = process.argv[3] || 'press', { page, close, errors } = await open({ page: 'index.html', port: +process.env.PORT || 9621, difficulty: 'normal', query: '&frames=1&climb=0&campRush=0&returnRush=0&loopRush=0&unlock=all&pack=0' + (process.env.QUERY || ''), viewport: { width: 480, height: 270 } });
+  await page.addScriptTag({ path: __dirname + '/../flow/lib.js' });
+  const res = await page.evaluate(({ N, how, back }) => { const { g, c, K } = F, V = skyFlowVault, out = []; let s = 11; const R = () => { s = s * 16807 % 2147483647; return s / 2147483647; };
+    const key = t => { for (const o of [window, document]) o.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true })); };
+    for (let r = 0; r < N; r++) { const j = (R() - .5) * 1.2, P = back ? [[43, 4.4, 6.4], [38.6, 5], [36, 6.5], [35.4, 9], [23.6, 9.6 + j * .5], [10, 9.6 + j]] : [[8 + R(), 8, 9.4 + j], [18, 9.4 + j * .7], [41.5, 9.2 + j * .4], [50.5, 8.4 + j * .2], [53.2, 7.4], [54.3 + j * .4, 4], [54.4 + j * .4, -4], [56.4, -7.1], [58.6, -7.3], [60.6, -9.5], [60.7, -13.4]];
+      const a = P[0], b = P[1]; F.reset(...a, F.yawTo(b[0] - a[0], b[1] - a[2])); let w = 1, t = 0, slow = 0, tap = 0, wait = 0, low = 99, done = null, lead = .5 + R() * 1.8, air = 0, stop = ''; const n0 = { ...V.counts.gap }, j0 = g.stats.jumps | 0, marks = [];
+      for (let i = 0; i < 60 * 30 && !done; i++) { F.quiet(); const q = P[w], dx = q[0] - c.pos.x, dz = q[1] - c.pos.z; if (Math.hypot(dx, dz) < 1.1) { if (++w >= P.length) { done = '終点'; break; } continue; }
+        const want = F.yawTo(dx, dz), d = Math.atan2(Math.sin(want - c.yaw), Math.cos(want - c.yaw)); c.yaw += Math.max(-.09, Math.min(.09, d)); K.KeyW = true; const hx = -Math.sin(c.yaw), hz = -Math.cos(c.yaw); wait--;
+        if (tap && --tap === 0) key('keyup');
+        air = c.onGround ? 0 : air + 1 / 60;
+        if (how === 'press' && c.onGround && c.state === 'normal' && wait < 0) { let e = null; for (let k = .1; k < lead; k += .1) if (!g.st(c.pos.x + hx * k, c.pos.z + hz * k).some(v => Math.abs(v - c.pos.y) < .4)) { e = k; break; } if (e !== null) { key('keydown'); tap = 3; wait = 24; lead = .5 + R() * 1.8; } }
+        if (how === 'late' && !c.onGround && wait < 0 && air > .03 + R() * .1) { key('keydown'); tap = 3; wait = 30; }
+        g.advance(1 / 60); t += 1 / 60; low = Math.min(low, c.pos.y); if (i > 20 && Math.hypot(c.vel.x, c.vel.z) < 3 && !V.active) slow++; if (c.pos.y < 2.4) done = '× 下へ ' + c.pos.toArray().map(v => v.toFixed(0)); for (const k in V.counts.gap) if (V.counts.gap[k] !== (n0[k] || 0)) { n0[k] = V.counts.gap[k]; marks.push([k + '@' + c.pos.x.toFixed(0) + ',' + c.pos.z.toFixed(0)]); } if (i > 20 && Math.hypot(c.vel.x, c.vel.z) < 3 && !V.active && !stop) stop = c.state + '@' + c.pos.toArray().map(v => v.toFixed(0)); }
+      if (tap) key('keyup'); out.push({ done: done || '× 時間 ' + c.pos.toArray().map(v => v.toFixed(0)), sec: +t.toFixed(1), slow: +(slow / 60).toFixed(2), kinds: marks.map(m => m[0]), stop }); }
+    return out; }, { N, how, back: !!process.env.BACK });
+  const T = {}; for (const r of res) T[r.done] = (T[r.done] || 0) + 1; const ok = res.filter(r => r.done === '終点'); console.log(how, process.env.BACK ? '戻り' : '行き', JSON.stringify(T), '秒', Math.min(...ok.map(r => r.sec)), '〜', Math.max(...ok.map(r => r.sec)), '・遅い秒', Math.max(...ok.map(r => r.slow)), '・技の数', JSON.stringify(ok.map(r => r.kinds.length)));
+  for (const r of process.env.TR ? res : res.slice(0, 2)) console.log('  ', r.done, r.sec, r.slow, r.kinds.join(' > '), r.stop); console.log(errors.filter(e => !/404/.test(e)).slice(0, 3)); await close(); })().catch(e => { console.error(e); process.exit(1); });
