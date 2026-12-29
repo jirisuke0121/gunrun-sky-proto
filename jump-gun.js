@@ -159,7 +159,13 @@ export function createJumpGun(game) {
     return false;
   }
   // いま入れている向きのまま飛んで、町の床に着くか・自分で助かる物に届くか（wall-catch.js が、壁を蹴った瞬間・壁の横を飛んでいる間に聞く）。
-  const reaches = (vx, vz, pass) => !game.near || lands(vx, vz, JUMP_KEEP.lip, held[0], held[1], held[2], false, pass);
+  // 壁を蹴る・フックの綱が外れるのは、空中の処理（steerFlight）より前なので、上の held は前に宙にいたときの入力のまま。いまの入力は、本編の 1 歩の始めに input() で受け取っておく。
+  const now = { x: 0, z: 0, on: false };
+  function input(ix, iz, magnitude) { now.on = magnitude > 0; now.x = now.on ? ix : 0; now.z = now.on ? iz : 0; }
+  function reaches(vx, vz, pass) {
+    if (!game.near) return true; const was = [pressing, forward]; pressing = now.on; forward = now.on && -now.x * Math.sin(c.yaw) - now.z * Math.cos(c.yaw) > .1;
+    const ok = lands(vx, vz, JUMP_KEEP.lip, now.x, now.z, held[2], false, pass); [pressing, forward] = was; return ok;
+  }
   // 同じ向きのまま、町の床に着く一番速い値（無ければ null）。
   function shorten(vx, vz, moving = false) {
     const v = Math.hypot(vx, vz); if (v < 1e-3) return null;
@@ -363,5 +369,5 @@ export function createJumpGun(game) {
     if(spot){mark.position.set(spot.x,spot.y+.07,spot.z);const k=1+.14*Math.sin(z.t*6);markRing.scale.set(k,k,1);}
     syncControl();
   }
-  return {fire,tick,steerFlight,reaches,chooseLanding,get aim(){return aim;},get flight(){return flight;},get keep(){return keep;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
+  return {fire,tick,steerFlight,input,reaches,chooseLanding,get aim(){return aim;},get flight(){return flight;},get keep(){return keep;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
 }

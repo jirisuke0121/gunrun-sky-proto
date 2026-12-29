@@ -1031,8 +1031,9 @@ window.__skyGhost = window.skyReplay;
   }));
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  // 12/29：後から足した階段・壁（trap-spots.js）の裏になる窓・扉は描かない（途中から埋まって見える）。乱数の回数は変えない＝ほかの窓は同じ。
-  const fixes = (game.jn || []).filter((b) => b.trapFix && !b.off);
+  // 12/29：後から足した階段・壁（trap-spots.js）と、奥へ動かした西の階段（map-prune.js）の裏になる窓・扉は描かない（途中から埋まって見える）。乱数の回数は変えない＝ほかの窓は同じ。
+  const st = window.SKY_MOVED_STAIR, inStair = (b) => st && b.type === 'beam' && b.minX > st.x0 - .03 && b.maxX < st.x1 + .03 && b.minZ > st.z0 + st.dz - .03 && b.maxZ < st.z1 + st.dz + .03;
+  const fixes = (game.jn || []).filter((b) => !b.off && (b.trapFix || inStair(b)));
   const covered = (x, y, z, half, tx, tz) => fixes.length > 0 && [-.6, 0, .6].some((s) => fixes.some((b) => x + tx * s > b.minX - .02 && x + tx * s < b.maxX + .02 && z + tz * s > b.minZ - .02 && z + tz * s < b.maxZ + .02 && y + half > b.minY && y - half < b.maxY));
   houses.forEach((h, idx) => {
     const [x0, z0, x1, z1, top, base = 0, kind = ''] = h, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;

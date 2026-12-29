@@ -1,8 +1,8 @@
 // Automatic hook arrivals keep their arc, but shed only momentum that would
 // miss every safe landing. Manual jump releases stay free.
 // 2026-12-29 軒の下の的：的に着く前に、上の床の底へ頭が当たって綱が外れることがある（東の塔の下の的 (36.2, 5.6, −16.2) など）。
-//   前は引かれた勢いのまま軒の下をくぐり抜け、奈落へ投げ出されていた。そのときも、的に着いたときと同じように勢いを落として、着ける床を選ぶ。
-//   自分でジャンプを押して離したときは今までどおり。?hookLow=0 で前。docs/TRAP_SPOTS_2026-12-29.md の 7 章・bench/hook-low-browser.cjs。
+//   前は引かれた勢いのまま軒の下をくぐり抜け、奈落へ投げ出されていた。そのまま飛ぶと町の外へ落ちるときだけ、的に着いたときと同じように勢いを落として、着ける床を選ぶ
+//   （そのまま飛べば床・段・綱に着くときは、何もしない＝前と 1 mm も変わらない）。自分でジャンプを押して離したときは今までどおり。?hookLow=0 で前。docs/TRAP_SPOTS_2026-12-29.md の 7 章・bench/hook-low-browser.cjs。
 (() => {
   const game = window.__skyInternals;
   const { c, U } = game;
@@ -12,6 +12,9 @@
   // 緊急退避（free-hook.js）の引きは、着く弧を先に確かめてあるので手を出さない（入れると、寺で着けていた 2 点が下へ落ちた）。
   const planned = () => !!c.hook && c.hook === window.skyRescue?.last?.anchor;
   const under = up => LOW && !planned() && !game.oe(c.pos.x, c.pos.y + up, c.pos.z, c.r, c.h);   // 頭のすぐ上がふさがっているか
+  // 先読み（jump-gun.js の lands。wall-catch.js と同じ数え方）：いまの速さのまま飛んで、町の床に着くか・自分で助かる物に届くか
+  const help = (...v) => !!window.skyEasyHelp?.grabs?.(...v, false);
+  const safe = () => !!window.skyJumpGun?.reaches?.(c.vel.x, c.vel.z, help);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const usable = b => b.solid !== false && !b.off;
   function bounds(b) {
@@ -71,9 +74,9 @@
     return true;
   }
   function step(dt) {
-    if (pulled) {   // 引かれている途中で物に当たって綱が外れた直後の 1 コマ。天井なら、的に着いたときと同じだけ勢いを落とす。壁なら勢いはそのまま（そのまま降りられる床があれば、何も変わらない）
+    if (pulled) {   // 引かれている途中で物に当たって綱が外れた直後の 1 コマ。町の外へ落ちるときだけ、着ける床を選ぶ。天井なら、的に着いたときと同じだけ勢いを落とす
       pulled = false;
-      if (LOW && c.state === 'normal' && !c.onGround) { if (under(.06)) { c.vel.x *= .45; c.vel.z *= .45; } begin(); }
+      if (LOW && c.state === 'normal' && !c.onGround && !safe()) { if (under(.06)) { c.vel.x *= .45; c.vel.z *= .45; } begin(); }
     }
     if (!active) return;
     if (c.onGround || c.state !== 'normal' || c.jumpBuf > 0 ||
