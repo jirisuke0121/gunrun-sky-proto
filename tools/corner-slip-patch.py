@@ -8,7 +8,7 @@ PAIRS = [
  # 自動の乗り越え：床の上では、カメラの正面ではなく走っている向きで
  ('c.state==="normal"&&t>0&&(c.onGround||c.edgeJump)){let m=-Math.sin(c.yaw),v=-Math.cos(c.yaw),',
   'c.state==="normal"&&(t>0||l>0&&c.onGround&&window.skyCornerSlip?.on)&&(c.onGround||c.edgeJump)){let slipDir=c.onGround&&l>0&&window.skyCornerSlip?.on,m=slipDir?a:-Math.sin(c.yaw),v=slipDir?o:-Math.cos(c.yaw),'),
- ('__skyInternals={zCull,', '__skyInternals={moveBody:(x,z)=>Dn(c,x,0,z,.42),vaultToward:(x,z)=>{let q=jc(c,x,z,.35,U.mantleReach);if(!q)return!1;Qa(q,q.h<=1.35?"vault":"mantle",Math.hypot(c.vel.x,c.vel.z));return c.state==="ledge"},zCull,'),
+ ('__skyInternals={', '__skyInternals={moveBody:(x,z)=>Dn(c,x,0,z,.42),vaultToward:(x,z)=>{let q=jc(c,x,z,.35,U.mantleReach);if(!q)return!1;Qa(q,q.h<=1.35?"vault":"mantle",Math.hypot(c.vel.x,c.vel.z));return c.state==="ledge"},'),
 ]
 for name in ('index.html', 'canyon.html'):
     p = root / name; s = p.read_text(encoding='utf-8')
