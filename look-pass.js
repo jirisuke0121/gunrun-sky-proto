@@ -124,21 +124,22 @@
     // A lean-to against a house is painted as part of that house: lookPart = a box of the house (its plaster and tone; it does not join or split buildings).
     const boxes = game.jn.map((box, index) => ({ box, index: box.lookLike || box.lookPart ? game.jn.indexOf(box.lookLike || box.lookPart) : index, role: boxRole(box) })).filter(entry => entry.role !== 'skip');
     const cell = 6, grid = new Map(), key = (i, j) => i * 4096 + j;
+    const was = (box) => box.lookWas || box;   // trap-spots.js が切った・動かした箱は、前の形で建物のまとまりを決める（色が入れ替わらない）
     for (const entry of boxes) {
-      const b = entry.box;
+      const b = was(entry.box);
       for (let i = Math.floor(b.minX / cell); i <= Math.floor(b.maxX / cell); i++)
         for (let j = Math.floor(b.minZ / cell); j <= Math.floor(b.maxZ / cell); j++) {
           const k = key(i, j); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(entry);
         }
     }
     // Group wall boxes into buildings: volumes that overlap, or are stacked on top of each other.
-    const walls = boxes.filter(entry => entry.role === 'wall' && entry.box.type !== 'beam' && !entry.box.lookPart);   // lookPart boxes take the building of the box they name (below)
+    const walls = boxes.filter(entry => entry.role === 'wall' && entry.box.type !== 'beam' && (!entry.box.lookPart || entry.box.lookWas));   // lookPart boxes take the building of the box they name (below)
     const parent = new Map(walls.map(entry => [entry, entry]));
     const find = (x) => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
     const union = (x, y) => { x = find(x); y = find(y); if (x !== y) parent.set(y, x); };
     const overlap = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0);
     const near = (entry, margin) => {
-      const b = entry.box, found = new Set();
+      const b = was(entry.box), found = new Set();
       for (let i = Math.floor((b.minX - margin) / cell); i <= Math.floor((b.maxX + margin) / cell); i++)
         for (let j = Math.floor((b.minZ - margin) / cell); j <= Math.floor((b.maxZ + margin) / cell); j++)
           for (const other of grid.get(key(i, j)) || []) if (other !== entry) found.add(other);
@@ -150,17 +151,18 @@
       const footprint = Math.min((a.maxX - a.minX) * (a.maxZ - a.minZ), (b.maxX - b.minX) * (b.maxZ - b.minZ));
       return Math.abs(oy) <= .05 && ox > 0 && oz > 0 && ox * oz >= footprint * .5; // stacked storeys
     };
-    for (const entry of walls) for (const other of near(entry, .1)) if (parent.has(other) && joined(entry.box, other.box)) union(entry, other);
+    for (const entry of walls) for (const other of near(entry, .1)) if (parent.has(other) && joined(was(entry.box), was(other.box))) union(entry, other);
     const clusterOf = new Map(), clusters = [];
     for (const entry of walls) {
       const root = find(entry);
       if (!clusterOf.has(root)) { clusterOf.set(root, clusters.length); clusters.push({ id: clusters.length, boxes: [], minX: 1e9, maxX: -1e9, minY: 1e9, minZ: 1e9, maxZ: -1e9, neighbours: new Set() }); }
       const cluster = clusters[clusterOf.get(root)]; cluster.boxes.push(entry); entry.cluster = cluster;
-      cluster.minX = Math.min(cluster.minX, entry.box.minX); cluster.maxX = Math.max(cluster.maxX, entry.box.maxX);
-      cluster.minZ = Math.min(cluster.minZ, entry.box.minZ); cluster.maxZ = Math.max(cluster.maxZ, entry.box.maxZ);
-      cluster.minY = Math.min(cluster.minY, entry.box.minY);
+      const shape = was(entry.box);
+      cluster.minX = Math.min(cluster.minX, shape.minX); cluster.maxX = Math.max(cluster.maxX, shape.maxX);
+      cluster.minZ = Math.min(cluster.minZ, shape.minZ); cluster.maxZ = Math.max(cluster.maxZ, shape.maxZ);
+      cluster.minY = Math.min(cluster.minY, shape.minY);
     }
-    { const entryOf = new Map(boxes.map(entry => [entry.box, entry])); for (const entry of boxes) if (entry.role === 'wall' && entry.box.lookPart) entry.cluster = entryOf.get(entry.box.lookPart)?.cluster || null; }
+    { const entryOf = new Map(boxes.map(entry => [entry.box, entry])); for (const entry of boxes) if (entry.role === 'wall' && entry.box.lookPart && !entry.box.lookWas) entry.cluster = entryOf.get(entry.box.lookPart)?.cluster || null; }
     // Small wall pieces (ledges, chimneys) join the building they touch; loose ones keep their colour.
     for (const entry of boxes) {
       if (entry.role !== 'wall' || entry.cluster) continue;
@@ -189,11 +191,11 @@
     }
     // Neighbouring buildings must not share a colour: assign in a stable order, avoiding used ones.
     for (const cluster of clusters) for (const entry of cluster.boxes) for (const other of near(entry, .3))
-      if (other.cluster && other.cluster !== cluster) { cluster.neighbours.add(other.cluster); other.cluster.neighbours.add(cluster); }
+      if (other.cluster && other.cluster !== cluster && !other.box.lookNew) { cluster.neighbours.add(other.cluster); other.cluster.neighbours.add(cluster); }
     // Extent of the playable area for the district split (ignore the far skyline).
     let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
     for (const entry of boxes) {
-      const b = entry.box; if (Math.abs(b.minX) > 110 || Math.abs(b.minZ) > 110 || Math.abs(b.maxX) > 110 || Math.abs(b.maxZ) > 110) continue;
+      const b = was(entry.box); if (entry.box.lookNew || Math.abs(b.minX) > 110 || Math.abs(b.minZ) > 110 || Math.abs(b.maxX) > 110 || Math.abs(b.maxZ) > 110) continue;
       minX = Math.min(minX, b.minX); maxX = Math.max(maxX, b.maxX); minZ = Math.min(minZ, b.minZ); maxZ = Math.max(maxZ, b.maxZ);
     }
     const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, hx = Math.max(10, (maxX - minX) / 2), hz = Math.max(10, (maxZ - minZ) / 2);
@@ -215,6 +217,7 @@
       cluster.colour = pairOf(colour(WALL_HEX[cluster.name]), NEXT?.walls[cluster.name]);
       cluster.debug = colour(0xffffff).setHSL(hash(cluster.id * 31 + 5), .8, .5);
     }
+    { const entryOf = new Map(boxes.map(entry => [entry.box, entry])); for (const entry of boxes) if (entry.role === 'wall' && entry.box.lookPart && entry.box.lookWas) entry.cluster = entryOf.get(entry.box.lookPart)?.cluster || entry.cluster; }   // 切って、別の建物の一部にした箱（色を決めた後に移す＝ほかの建物の色は同じ）
     // Recoloured boxes of the map data. They are not part of the building grouping above (so no building changes its
     // colour): a warehouse wall takes a plaster of its district that the buildings next to it do not use, and all the
     // warehouse boxes that touch share it; cargo and board walls carry a wood colour.

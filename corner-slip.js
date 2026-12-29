@@ -14,7 +14,8 @@
   if (!game) return;
   const on = !/[?&]cornerSlip=0(&|$)/.test(String(location.search || ''));
   const lowOn = !/[?&]cornerMap=0(&|$)/.test(String(location.search || ''));
-  const { c } = game, SLIP = .56, CORNER = 1.25, STEP = .04, UP = .42, DOWN = .45, stats = { slips: 0, glides: 0, drops: 0, vaults: 0 };
+  // SLIP（12/29 夜に 0.56 → 0.62）：縁に沿って走る人の体は、縁の外へ 0.26 m まで出る（edge-assist.js）。道の縁とぴったり同じ線に建つ家の角には 0.58 m かぶるので、0.56 では 2 cm 足りずに止まっていた。?cornerSlip=0.56 で前
+  const { c } = game, SLIP = +(/[?&]cornerSlip=(\d*\.\d+)/.exec(String(location.search || ''))?.[1] || .62), CORNER = 1.25, LIP = SLIP > .6, STEP = .04, UP = .42, DOWN = .45, stats = { slips: 0, glides: 0, drops: 0, vaults: 0 };
   // 体が入るか：床の高さのまま、または 1 段（0.42 m まで）上がった所で。
   const fits = (x, z) => game.oe(x, c.pos.y + .03, z, c.r, c.h - .04) || game.oe(x, c.pos.y + UP + .01, z, c.r, c.h - .02);
   // 足の下に床が続くか（縁の外へは逃がさない）。
@@ -60,10 +61,12 @@
       if (Math.abs(wn) < .3) continue;
       const nx = axis === 'x' ? Math.sign(wn) : 0, nz = axis === 'z' ? Math.sign(wn) : 0;
       for (const side of [1, -1]) {
-        const along = wt * side;
-        if (along < (both ? -.8 : -.45)) continue;           // はっきり逆へ倒している側へは動かさない
-        const most = both ? (along < -.6 ? .72 : CORNER) : along < -.2 ? .24 : SLIP;
-        const o = room(nx, nz, axis === 'z' ? side : 0, axis === 'x' ? side : 0, most);
+        const along = wt * side, tx = axis === 'z' ? side : 0, tz = axis === 'x' ? side : 0;
+        // 縁の外へ寄せて倒している（外側に床が無い）：外へは行けないので、その分は「倒していない」と見る。道の縁に建つ家の角で、縁に押し付けたまま止まっていた（12/29 夜、docs/OPEN_WAYS_2026-12-29.md）
+        const lip = LIP && !both && along < -.2 && along > -.75 && !floor(c.pos.x - tx * .36, c.pos.z - tz * .36);
+        if (along < (both ? -.8 : -.45) && !lip) continue;   // はっきり逆へ倒している側へは動かさない
+        const most = both ? (along < -.6 ? .72 : CORNER) : along < -.2 && !lip ? .24 : SLIP;
+        const o = room(nx, nz, tx, tz, most);
         if (o && (!best || o - along * .2 < best.cost)) best = { axis, side, o, along, cost: o - along * .2 };
       }
     }

@@ -12,14 +12,28 @@
 詰み 9|BEFORE=/tmp/before PART=9/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
 詰み 10|BEFORE=/tmp/before PART=10/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
 詰み 11|BEFORE=/tmp/before PART=11/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
-輪 0|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,faraway PART=0/8 node tools/stuck/rings.cjs /tmp/r.json
-輪 1|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,faraway PART=1/8 node tools/stuck/rings.cjs /tmp/r.json
-輪 2|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,faraway PART=2/8 node tools/stuck/rings.cjs /tmp/r.json
-輪 3|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,faraway PART=3/8 node tools/stuck/rings.cjs /tmp/r.json
-輪 4|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,faraway PART=4/8 node tools/stuck/rings.cjs /tmp/r.json
-輪 5|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,faraway PART=5/8 node tools/stuck/rings.cjs /tmp/r.json
-輪 6|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,faraway PART=6/8 node tools/stuck/rings.cjs /tmp/r.json
-輪 7|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,faraway PART=7/8 node tools/stuck/rings.cjs /tmp/r.json
+挟まれ 今 0|PINCH=8 REGION=-75,65,-40,30,-4.2,2.2 PART=0/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 今 1|PINCH=8 REGION=-75,65,-40,30,-4.2,2.2 PART=1/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 今 2|PINCH=8 REGION=-75,65,-40,30,-4.2,2.2 PART=2/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 今 3|PINCH=8 REGION=-75,65,-40,30,-4.2,2.2 PART=3/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 今 4|PINCH=8 REGION=-75,65,-40,30,-4.2,2.2 PART=4/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 今 5|PINCH=8 REGION=-75,65,-40,30,-4.2,2.2 PART=5/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 前 0|QUERY='&ways=0' PINCH=8 REGION=-75,65,-40,30,-4.2,2.2 PART=0/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 前 1|QUERY='&ways=0' PINCH=8 REGION=-75,65,-40,30,-4.2,2.2 PART=1/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 前 2|QUERY='&ways=0' PINCH=8 REGION=-75,65,-40,30,-4.2,2.2 PART=2/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 前 3|QUERY='&ways=0' PINCH=8 REGION=-75,65,-40,30,-4.2,2.2 PART=3/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 前 4|QUERY='&ways=0' PINCH=8 REGION=-75,65,-40,30,-4.2,2.2 PART=4/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 前 5|QUERY='&ways=0' PINCH=8 REGION=-75,65,-40,30,-4.2,2.2 PART=5/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+輪 0|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,slidegate,housegate,faraway PART=0/10 node tools/stuck/rings.cjs /tmp/r.json
+輪 1|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,slidegate,housegate,faraway PART=1/10 node tools/stuck/rings.cjs /tmp/r.json
+輪 2|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,slidegate,housegate,faraway PART=2/10 node tools/stuck/rings.cjs /tmp/r.json
+輪 3|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,slidegate,housegate,faraway PART=3/10 node tools/stuck/rings.cjs /tmp/r.json
+輪 4|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,slidegate,housegate,faraway PART=4/10 node tools/stuck/rings.cjs /tmp/r.json
+輪 5|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,slidegate,housegate,faraway PART=5/10 node tools/stuck/rings.cjs /tmp/r.json
+輪 6|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,slidegate,housegate,faraway PART=6/10 node tools/stuck/rings.cjs /tmp/r.json
+輪 7|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,slidegate,housegate,faraway PART=7/10 node tools/stuck/rings.cjs /tmp/r.json
+輪 8|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,slidegate,housegate,faraway PART=8/10 node tools/stuck/rings.cjs /tmp/r.json
+輪 9|ONLY=bridge,dip,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,slidegate,housegate,faraway PART=9/10 node tools/stuck/rings.cjs /tmp/r.json
 フック 0|QUERIES='前=&ways=0;今=' PART=0/4 node tools/stuck/hooks.cjs /tmp/h.json
 フック 1|QUERIES='前=&ways=0;今=' PART=1/4 node tools/stuck/hooks.cjs /tmp/h.json
 フック 2|QUERIES='前=&ways=0;今=' PART=2/4 node tools/stuck/hooks.cjs /tmp/h.json
@@ -35,8 +49,13 @@
 縁の跳び 3|node tools/gap/auto-pair.cjs town 3/6 '&ways=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400
 縁の跳び 4|node tools/gap/auto-pair.cjs town 4/6 '&ways=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400
 縁の跳び 5|node tools/gap/auto-pair.cjs town 5/6 '&ways=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400
-止まって撃つ 今|SPOTS='[["橋の下",26,0,0],["北の回廊",26,0,-7],["南の石の橋",28,0,15.4],["板の橋",29,0,20],["谷",38,-3.5,18.4],["北の庭",-19,-3.5,-22],["大階段の下",-18,-3.5,-15]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
-止まって撃つ 前|cd /tmp/before && SPOTS='[["橋の下",26,-1.1,0],["谷",37,-3.5,18.4],["下段",-24,-3.5,-15],["北の道",22,0,-24]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
+止まって撃つ 屋根 1 前|SPOTS='[["開始",0,8,12],["坂の上",-38,4.2,2],["家24の屋根",-31.5,5.5,2],["家25の屋根",-26.5,6.4,2]]' node tools/camp-scan.cjs "&ways=0" normal 8862 16 0 1
+止まって撃つ 屋根 1 今|SPOTS='[["開始",0,8,12],["坂の上",-38,4.2,2],["家24の屋根",-31.5,5.5,2],["家25の屋根",-26.5,6.4,2]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
+止まって撃つ 屋根 2 前|SPOTS='[["短い坂の上",39,2.9,3],["小さい家の屋根",42,3,0],["北の箱の上",4.5,10,-9.5],["建物の 2 階",12,4,0]]' node tools/camp-scan.cjs "&ways=0" normal 8862 16 0 1
+止まって撃つ 屋根 2 今|SPOTS='[["短い坂の上",39,2.9,3],["小さい家の屋根",42,3,0],["北の箱の上",4.5,10,-9.5],["建物の 2 階",12,4,0]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
+止まって撃つ 道 1|SPOTS='[["橋の下",26,0,0],["北の回廊",26,0,-7],["南の石の橋",28,0,15.4],["板の橋",29,0,20]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
+止まって撃つ 道 2|SPOTS='[["谷",36,-3.5,18],["北の庭",-19,-3.5,-22],["大階段の下",-18,-3.5,-15],["建物の通り抜け",0,0,-3.7],["家の下",-27.8,0,2]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
+止まって撃つ 道 前|cd /tmp/before && SPOTS='[["橋の下",26,-1.1,0],["谷",36,-3.5,18],["下段",-24,-3.5,-15],["北の道",22,0,-24]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
 周回 つながる道|START='[39.2,14.4,-8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-line.js live 12 normal
 周回 飛び込み|START='[16,8.6,-8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-dive.js live 12 normal
 周回 西の町|TO=ridge START='[-42.5,15,3.7,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-west.js live 12 normal
