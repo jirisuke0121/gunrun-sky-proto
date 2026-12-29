@@ -10,7 +10,11 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const server=http.createServer(async(req,res)=>{try{const name=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!name.startsWith(root+path.sep))throw Error('path');const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.wav':'audio/wav','.mp3':'audio/mpeg'}[path.extname(name)]||'application/octet-stream';res.writeHead(200,{'content-type':type});res.end(await fs.promises.readFile(name));}catch{res.writeHead(404);res.end();}});
 // [camera x,y,z, look-at x,y,z, fov]; null = the game's own camera
-const VIEWS=[null,[-20,60,70,-20,0,0,55],[-60,14,40,-40,3,0,60],[-31.4,5.5,2.9,-32.7,4.9,-7,70],[24,11,-12,-20,3,8,62],[-34,11,12,10,2,-10,62],[0,13,-20,-10,2,10,70],[-36,2.2,-4,-36,1.4,6,70]]; // 最後の 1 つは 12/29 に中央の建物の中 (2.3, 2, 5)（壁の中で、壁しか映っていなかった）から、西の広場の人の目の高さへ;
+const VIEWS=[null,[-20,60,70,-20,0,0,55],[-60,14,40,-40,3,0,60],[-31.4,5.5,2.9,-32.7,4.9,-7,70],[24,11,-12,-20,3,8,62],[-34,11,12,10,2,-10,62],[0,13,-20,-10,2,10,70],[-36,2.2,-4,-36,1.4,6,70]]; // 最後の 1 つは 12/29 に中央の建物の中 (2.3, 2, 5)（壁の中で、壁しか映っていなかった）から、西の広場の人の目の高さへ
+// 12/29：中央の建物の 1 階が広間になった（trap-spots.js の ringdoors）。床と天井が濃い木なので、昼・夕方の景色（?mood=）との差ではなく、実際のプレイの光（各難易度の開始・夜明け）で、人の目線から読めるかを見る。前の 7 つめの視点 (2.3, 2, 5) は、石の塊の中だった。
+// 屋内では環境光が持ち上がる（mood.js の skyAmbient）ので、カメラだけ置かずに、人を広間に立たせて測る
+async function hallDark(p){await only(p);const back=await p.evaluate(()=>{const c=window.__game.P,at={x:c.pos.x,y:c.pos.y,z:c.pos.z,yaw:c.yaw};window.__moodView=null;c.life=99;c.invuln=9;window.__game.placeAt({x:9,y:.02,z:-3,yaw:Math.PI/2});return at;});
+ await p.waitForTimeout(1500);const d=await dark(p,null);await p.evaluate(at=>window.__game.placeAt(at),back);return d;}
 const MOOD_MESHES=['Sun glow','Far scenery','Dust motes'];
 // 動かすページは 1 枚だけにする（2026-12-23）。開いたままのページが裏で描き続けると、混んだ端末では次のページの準備が時間内に終わらない。
 const opened=[];
@@ -116,13 +120,15 @@ async function dark(p,view){
   summary.contact=contact;
   assert.ok(contact,'contact shadow mesh exists');
   assert.ok(contact.delta>=0&&contact.delta<=1.01,'contact shadow costs at most one draw call: '+contact.delta);
-  assert.ok(contact.tris>100&&contact.tris<=3000,'contact shadow triangles: '+contact.tris);
+  // 12/30：3000 → 3200。通り抜けに横の口を付けて、柱の足元が増えた（3,010。1 つのメッシュのまま）
+  assert.ok(contact.tris>100&&contact.tris<=3200,'contact shadow triangles: '+contact.tris);
   assert.equal(contact.hiddenLowest,true,'contact shadow is hidden in the lowest render quality');assert.equal(contact.backOn,true);
   // 4. darkness: the fixed views stay readable
   summary.dark=[];const noonDark=[];
   for(const view of VIEWS){const a=await dark(noon.p,view),b=await dark(dusk.p,view),c=await dark(dawn.p,view);noonDark.push(a);summary.dark.push([+a.toFixed(3),+b.toFixed(3),+c.toFixed(3)]);
    assert.ok(b<=.2&&b-a<.12,`dusk is too dark in a fixed view (${JSON.stringify(view)}): noon ${a} -> dusk ${b}`);
    assert.ok(c<=.2&&c-a<.12,`dawn is too dark in a fixed view (${JSON.stringify(view)}): noon ${a} -> dawn ${c}`);}
+  {const h=await hallDark(dawn.p);summary.hall=[+h.toFixed(3)];assert.ok(h<=.2,`the hall is too dark at dawn: ${h}`);}
   for(const o of [noon,dusk,dawn])assert.deepEqual(o.errors,[],'no page errors');
   // switches that remove things, checked one page at a time at the end (five live pages at once starve the software GPU)
   for(const o of [noon,dusk,dawn])await o.ctx.close();
@@ -137,6 +143,7 @@ async function dark(p,view){
    summary.night[diff]=[];
    for(const [i,view] of VIEWS.entries()){const n=await dark(night.p,view);summary.night[diff].push(+n.toFixed(3));
     assert.ok(n<=.2&&n-noonDark[i]<.12,`the ${diff} start is too dark in a fixed view (${JSON.stringify(view)}): noon ${noonDark[i]} -> ${n}`);}
+   {const h=await hallDark(night.p);summary.hall.push(+h.toFixed(3));assert.ok(h<=.2,`the hall is too dark at the ${diff} start: ${h}`);}
    assert.deepEqual(night.errors,[],`no page errors (${diff} start)`);await night.ctx.close();
   }
   const nocontact=await open(browser,base,'&contact=0');

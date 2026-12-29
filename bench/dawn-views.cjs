@@ -11,7 +11,7 @@ const fs = require('node:fs'), path = require('node:path'), http = require('node
 const {chromium} = require('playwright');
 const root = path.resolve(__dirname, '..'), out = process.argv[2] || 'dawn', query = process.argv[3] || '', quality = process.argv[4] || 'phone';
 const STAGES = [0, .45, .6, .85, 1];
-const SPOTS = [[-4, 0, -6, 0], [-4, 0, -6, 180], [-37, 4.63, 0, 90]]; // [x, y, z, yaw deg]: toward the sun (the castle), away, a street
+const SPOTS = [[-4, 8, -6, 0], [-4, 8, -6, 180], [-37, 4.63, 0, 90]]; // [x, y, z, yaw deg]: toward the sun (the castle), away, a street
 const server = http.createServer(async (req, res) => { try { const name = path.resolve(root, '.' + decodeURIComponent(new URL(req.url, 'http://localhost').pathname)); if (!name.startsWith(root + path.sep)) throw Error('path'); const type = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp'}[path.extname(name)] || 'application/octet-stream'; res.writeHead(200, {'content-type': type}); res.end(await fs.promises.readFile(name)); } catch { res.writeHead(404); res.end(); } });
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
