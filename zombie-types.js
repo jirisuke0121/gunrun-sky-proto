@@ -107,7 +107,7 @@ export function createZombieTypes(game, runtime) {
     if (typed) warmTextures();
     for (const zombie of game.Jt) {
       if (zombie.kind || zombie.dead || zombie.stalker || zombie.boss || zombie.born === 'boss') continue;
-      if (mix && Math.random() < mix) { dressDog(zombie); continue; }
+      if (mix && !zombie.noDog /* 決め技の相手（line-kit.js ほか、試作の道だけ）は犬にしない */ && Math.random() < mix) { dressDog(zombie); continue; }
       if (typed) assign(zombie); else dress(zombie, 'walker');
     }
   }
