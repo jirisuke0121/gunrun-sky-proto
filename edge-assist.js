@@ -9,8 +9,28 @@
   // 追手に押されたなどで、体（半径 0.32 m）は縁に載っているのにその幅では床が無い所に立つと、内側へ倒しても 1 コマでは床に届かず、毎コマ速さが 0 に戻って
   // どの向きへも動けなかった。実プレイ 160 本のうち 92 本で起きていて、1 秒より長く固まったのが 46 回。ここでは体の幅いっぱいで見る。?edgeHold=0 で前。
   const HOLD = !/[?&]edgeHold=0(&|$)/.test(typeof location === 'object' && location ? String(location.search || '') : '');
+  // 段を走り降りていて足が浮いた間（12/30、設計書 12-3）：跳んだのではないので、縁の手前で落とすのを続ける。前は、宙に出たとたんに縁の処理が止まり、外へ向いた速さが残ったまま
+  // 奈落へ落ちた（坂の橋の付け根を DASH の速さで斜めに走ると、重なった 2 段を 1 コマでまたいで浮く）。foot＝縁を見る高さ（床の上では足の高さ、浮いている間は足の下の床）。
+  const FLOAT = { sec: .5, drop: 1.25 };
+  let foot = 0, trod = null, float = 0;
+  function under() {
+    const { x, y, z } = c.pos, r = c.r - .001; let top = -Infinity;
+    for (const b of game.near(x - r, z - r, x + r, z + r)) if (!b.off && b.solid !== false && b.maxY <= y + .02 && b.maxY > top && x - r < b.maxX && x + r > b.minX && z - r < b.maxZ && z + r > b.minZ) top = b.maxY;
+    return y - top;
+  }
+  function floating(dt) {
+    if (!HOLD || !(dt > 0)) return false;
+    const p = c.pos;
+    if (c.onGround) { float = 0; trod = c.state === 'normal' ? { x: p.x, y: p.y, z: p.z } : null; return false; }
+    // 1 つ前のコマは床の上・動いたのは 1 コマ分だけ・上向きの速さが無い・決めた所へ跳ぶ途中でもない＝歩いて浮いた
+    if (trod) { float = c.vel.y <= 0 && Math.hypot(p.x - trod.x, p.z - trod.z) < .4 && Math.abs(p.y - trod.y) < .5 ? FLOAT.sec : 0; trod = null; } else float = Math.max(0, float - dt);
+    if (!(float > 0)) return false;
+    if (c.vel.y > 0 || c.state !== 'normal' || window.skyGapAuto?.flying) { float = 0; return false; }
+    const deep = under(); if (!(deep < FLOAT.drop)) { float = 0; return false; }
+    foot = p.y - deep; return true;
+  }
   function footing(r) {
-    const { x, y, z } = c.pos;
+    const { x, z } = c.pos, y = foot;
     for (const floor of game.near(x - r, z - r, x + r, z + r)) if (!floor.off && floor.solid !== false && floor.maxY >= game.fallY && floor.maxY >= y - .45 && floor.maxY <= y + .42 &&
       x - r < floor.maxX && x + r > floor.minX && z - r < floor.maxZ && z + r > floor.minZ) return true;
     return false;
@@ -64,12 +84,12 @@
       }
       return top;
     }
-    let boundaryHeight = c.pos.y;
+    let boundaryHeight = foot;
     function sweep(x, z) {
-      if (floors.some(floor => floor.maxY >= c.pos.y - below && floor.maxY <= c.pos.y + .42 &&
+      if (floors.some(floor => floor.maxY >= foot - below && floor.maxY <= foot + .42 &&
         contains(floor, c.pos.x, c.pos.z) && contains(floor, c.pos.x + x, c.pos.z + z))) return 1;
       const samples = Math.max(1, Math.ceil(Math.hypot(x, z) / .08));
-      let safe = 0, height = c.pos.y;
+      let safe = 0, height = foot;
       for (let i = 1; i <= samples; i++) {
         const next = i / samples;
         const top = surface(c.pos.x + x * next, c.pos.z + z * next, height);
@@ -107,7 +127,7 @@
       return across ? { x: -Math.sign(x), z: 0 } : { x: 0, z: -Math.sign(z) };
     }
     const clear = (x, z) => {
-      const top = surface(c.pos.x + x, c.pos.z + z, c.pos.y);
+      const top = surface(c.pos.x + x, c.pos.z + z, foot);
       return game.oe(c.pos.x + x, Math.max(c.pos.y, top) + .03, c.pos.z + z, c.r, c.h - .04);
     };
     return { sweep, side, clear };
@@ -117,7 +137,8 @@
     last = null;
     if (c.onGround && dt > 0) window.skyGapAuto?.wish(inputX, inputZ, magnitude, speedLimit, dt);
     if (dt > 0) below = window.skyCornerSlip?.stepOff?.(dt, inputX, inputZ, magnitude, speedLimit) ? 1.1 : .45;
-    if (!c.onGround || !eligible() || !(dt > 0)) return;
+    foot = c.pos.y;
+    if (!floating(dt) && !c.onGround || !eligible() || !(dt > 0)) return;
     // A gap jump is lined up (flow-feel.js, trial): keep the run-up speed to the edge.
     if (window.skyFlow?.armed || window.skyFlowVault?.braceless) return;   // braceless：広い隙間の決め技を押した後、縁の手前まで走る間（flow-vault.js、12/26）
     if (window.skySlopeSlide?.lip) return;   // 滝口・滑り板の先（slope-slide.js、12/26）：勢いのまま飛び出す坂では、縁の手前で落とさない
@@ -159,6 +180,7 @@
   function guardMove(dx, dz) {
     // The collision path also covers the first landing frame and long frames.
     if (!eligible() || (!dx && !dz) || window.skySlopeSlide?.lip) return null;
+    foot = c.pos.y;
     const floor = field(dx, dz), safe = floor.sweep(dx, dz);
     if (safe === 1) return null;
     const length = Math.hypot(dx, dz), normal = floor.side(dx, dz, safe);

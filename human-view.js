@@ -1080,7 +1080,8 @@ function update(dt, preparingShot = false) {
     document.body.dataset.skyHumanAirTrick = trickPose ? `${trickPose.kind}:${trickPose.phase.toFixed(3)}` : '';
     if (third && c.doorAction) {
       const action = c.doorAction, base = c.yaw + Math.PI;
-      const turn = Math.atan2(Math.sin(action.yaw - base), Math.cos(action.yaw - base));
+      let turn = Math.atan2(Math.sin(action.yaw - base), Math.cos(action.yaw - base));
+      if (action.kind === 'open') turn = Math.max(-.5, Math.min(.5, turn));   // 走り抜けながら押す：開いていく戸は体の横（50°）にあるので、体ごと向くと、横を向いたまま走って見えた（12/30）。腕だけを伸ばす
       holder.rotation.y = base + turn * Math.min(1, action.phase / .18) * (1 - Math.max(0, (action.phase - .8) / .2));
       doorLean.set(action.contact.x - c.pos.x, 0, action.contact.z - c.pos.z).normalize().multiplyScalar(.22 * action.weight);
       holder.position.add(doorLean);

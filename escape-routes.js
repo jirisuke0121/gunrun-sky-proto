@@ -114,13 +114,19 @@ function update(){
 // 12/29 はしごに付いた直後のジャンプ（?ladderPress=0 で前。docs/TRAP_SPOTS_2026-12-29.md の 12-2）：前は、付いてからのジャンプはいつでも「後ろへ跳んで離れる」だった。
 // 走って来てジャンプを押した人は、まだ付いたことを知らない（付いて 0〜0.25 秒の押しは、町と寺のどのはしごでも 9 割が、来た方＝追手の中へ弾き飛ばされた）。
 // 付いて SOON 秒までの押しと、そこから続く連打（MASH 秒以内）は、前へ倒していれば、そのまま登り続ける（付く前に跳んだときと同じ）。その後の 1 回・前へ倒していない人・下りている人は、今までどおり後ろへ離れる。
-const pressOn=!/[?&]ladderPress=0(&|$)/.test(String(location.search||'')),SOON=.3,MASH=.35;let onLadder=null,since=0,pressedAt=-9;const away=()=>window.skyFollowCamera?.ladderTurn>1.05;   // 付いてから親指を 60° より多く回した（follow-camera.js）＝離れようとしている
+// 離れようとしている人（away）も後ろへ離れる：
+//   スマホの追いかけるカメラ … はしごの間は親指の向きが「登る・下りる」だけに読まれるので、付いてから回した角度で見る（60° より多く。follow-camera.js の ladderTurn）
+//   PC・FPS 操作・親指を置き直した人 … 進もうとしている向き（視点＋キー）が、はしごの壁から 60° より外れ、付いた時からも 35° より回した（12/30。前は、横や後ろを向いて押しても登り続けていた）
+//   固定カメラの試作（?cameraTrial=fixed）… 入力の読み方が違うので、いつも前のまま離れる
+const pressOn=!/[?&]ladderPress=0(&|$)/.test(String(location.search||'')),SOON=.3,MASH=.35;let onLadder=null,since=0,pressedAt=-9,wish=null,wish0=null;
+const heading=q=>{const f=q?.fwdIn||0,s=q?.strIn||0,l=Math.hypot(f,s);return l>.1?{x:(-Math.sin(c.yaw)*f+Math.cos(c.yaw)*s)/l,z:(-Math.cos(c.yaw)*f-Math.sin(c.yaw)*s)/l}:null;};
+const away=L=>window.skyFollowCamera?.ladderTurn>1.05||!!window.skyFixedCamera?.active||!!wish&&!!wish0&&-(wish.x*L.nx+wish.z*L.nz)<.5&&wish.x*wish0.x+wish.z*wish0.z<.82;
 function ladderPress(L,forward){
- if(!pressOn||onLadder!==L||!(forward>0)||away()||c.ladderDescending||transition||since>SOON&&since-pressedAt>MASH)return false;
+ if(!pressOn||onLadder!==L||!(forward>0)||away(L)||c.ladderDescending||transition||since>SOON&&since-pressedAt>MASH)return false;
  pressedAt=since;window.skyTelemetryProbe?.jumpAccepted(sky.z.t,'ladder_keep');return true;
 }
 function step(dt,input){
- if(c.state!=='ladder')onLadder=null;else if(onLadder!==c.ladder){onLadder=c.ladder;since=0;pressedAt=-9;}else since+=dt;
+ if(c.state!=='ladder')onLadder=null;else{wish=heading(input);if(onLadder!==c.ladder){onLadder=c.ladder;since=0;pressedAt=-9;wish0=wish;}else{since+=dt;wish0??=wish;}}
  if(!playing()){transition=null;c.ladderEntry=null;return false;}
  if(transition&&c.state!=='ladder'){transition=null;c.ladderEntry=null;}
  if(c.state!=='ladder')c.ladderDescending=false;

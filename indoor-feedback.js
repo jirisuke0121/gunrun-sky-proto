@@ -206,6 +206,7 @@ window.createSkyDoorFeedback = function ({ THREE: T, scene, audio, player, zombi
   // 開き切るのに 0.13 秒かかるので、ふつうに走っても必ず 1〜2 コマ止まり、斜めに走ると閉じた戸を壁のように滑って通り過ぎ、宙では着地するまで開かなかった。
   // SOON：体が戸に届くまでの秒。この向き・速さのまま進んだ先が戸口（両脇 WIDE まで）なら開く。戸口へ向かっていない人（毎秒 1 m 未満）には開かない。
   const early = typeof location === 'undefined' || !/[?&]doorEarly=0(&|$)/.test(String(location.search || '')), SOON = .24, WIDE = .2;
+  // 戸のすぐ裏に追手がいる時も、早く開ける（12/30 に比べた：開くのを見て引き返す人が噛まれるのは、早く開く方が少ない＝75 回中 58 → 37。追手が 8 コマ早く、遠くから見える）
   function coming(p, d, dist, side) {
     const toward = -p.vel[d.axis] * side, b = d.b; if (!early || toward < 1 || p.state !== 'normal' && p.state !== 'slide') return false;
     const left = Math.max(0, Math.abs(dist) - p.r - .12) / toward; if (left > SOON) return false;
