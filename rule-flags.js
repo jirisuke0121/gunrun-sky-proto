@@ -76,6 +76,7 @@
     'east',   // 12/28 登る道の試作（中央屋上 → 東の鉄棒 3 本 → フックで塔。line-moves.js、docs/EAST_LINE_2026-12-28.md）
     'frames', // 12/28 骨組み屋根の試作（中央屋上 → 東の町の奈落の上に、瓦の落ちた塔の屋根 2 つ。frame-roofs.js、docs/FRAME_ROOFS_2026-12-28.md）
     'lineHand',   // 12/29 つながる道は自分で押して決める（早い押し・連打は空振り・次へ倒していること。line-moves.js、docs/TOWN_LINE_2026-12-27.md 16 章）
+    'barLean', 'kickAny', 'wallNear',   // 12/29 鉄棒は壁へ倒して離した時だけ壁の技／壁走り中はどこでも蹴れる／壁のすぐ横は外へ 20° まで走り出す（wall-kicks.js・line-moves.js・wall-jump-spots.js・wall-catch.js、docs/WALL_KICKS_2026-12-28.md 10 章）
     'wallAim', 'kickKeep',   // 12/29 西の壁：壁へ倒せば駆け上がり・沿えば横走り／蹴った後の線を保つ（wall-kicks.js・wall-catch.js、docs/WALL_KICKS_2026-12-28.md 9 章）
     'lineCue',   // 12/29 つながる道の押しどき（着いて 0.9 秒は受け付ける・始める所の輪と点線。line-moves.js・gap-show.js、docs/TOWN_LINE_2026-12-27.md 15 章）
     'farAuto',   // 12/29 滑り台から筒に入れば、押さなくても大飛び（既定。0 で前。town-line.js、docs/TOWN_LINE_2026-12-27.md 14 章）

@@ -6,6 +6,7 @@ window.WALL_KICK_RUN = function (opt) {
   P.start = () => [...opt.at, aim[0] ? yawTo(aim[0][0] - opt.at[0], aim[0][1] - opt.at[2]) : 0];
   P.tick = () => { if (P.done) return; i++; if (up && --up === 0) key('keyup'); K.KeyW = true; const p = c.pos;
     if (leg < aim.length && Math.hypot(aim[leg][0] - p.x, aim[leg][1] - p.z) < (aim[leg][2] || 1.1)) leg++; if (!S.active && leg < aim.length && !window.skySwing?.active) c.yaw = yawTo(aim[leg][0] - p.x, aim[leg][1] - p.z);
+    if (L.lean && opt.lean !== false && window.skySwing?.active && [L.bar, L.after].includes(window.skySwing.active.bar.id)) { const d = window.skySwing.active.direction; c.yaw = yawTo(d[0] + L.lean[0], d[1] + L.lean[1]); }   // 12/29：壁の側へ斜めに倒して離す（lean: false で、まっすぐのまま）
     const barNow = window.skySwing?.active, other = barNow && ![L.bar, L.after].includes(barNow.bar.id);
     if (opt.mash) { if (i % 8 === 0) { key('keydown'); up = 3; P.presses++; } } else { const id = S.next(), k = id && id.join('.'), on = S.ready || other && !barNow.want; if (on && !up) { const n = k || 'bar'; if (!wait || wait.n !== n) wait = { n, t: other ? opt.barDelay ?? .35 : delay(k) }; else if ((wait.t -= 1 / 60) <= 0 && !(id && opt.skip === id[1])) { key('keydown'); up = 3; P.presses++; wait = null; } } else if (!on) wait = null;
       if (opt.jumpAt && c.onGround && !P.jumped && Math.hypot(opt.jumpAt[0] - p.x, opt.jumpAt[1] - p.z) < .7) { P.jumped = true; key('keydown'); up = 3; } }

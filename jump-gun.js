@@ -154,7 +154,7 @@ export function createJumpGun(game) {
       // 45 cm 下までに次の床があれば、本編は次の歩でそこへ吸い付く（坂・階段を降りる処理）ので、着いたと数える。
       let on = false, firm = false; const under = (b, rr) => x - rr < b.maxX && x + rr > b.minX && q - rr < b.maxZ && q + rr > b.minZ;
       for (const b of boxes) if (b.maxY <= y && b.maxY > y - JUMP_KEEP.snap && under(b, r)) { on = true; if (b.maxY > bottom && under(b, r - lip)) firm = true; }
-      if (on) return firm; vy = 0;
+      if (on) { landedAt = y; return firm; } vy = 0;
     }
     return false;
   }
@@ -162,7 +162,7 @@ export function createJumpGun(game) {
   // 壁を蹴る・フックの綱が外れるのは、空中の処理（steerFlight）より前なので、上の held は前に宙にいたときの入力のまま。いまの入力は、本編の 1 歩の始めに input() で受け取っておく。
   const now = { x: 0, z: 0, on: false };
   function input(ix, iz, magnitude) { now.on = magnitude > 0; now.x = now.on ? ix : 0; now.z = now.on ? iz : 0; }
-  let facing = null;
+  let facing = null, landedAt = null;   // landedAt：先読みが着いた床の高さ
   function reaches(vx, vz, pass, dir = null) {   // dir：いま倒している向きの代わりに、この向きへ倒し続けたら
     if (!game.near) return true; const was = [pressing, forward]; facing = dir; pressing = now.on || !!dir; forward = !!dir || pressing && -now.x * Math.sin(c.yaw) - now.z * Math.cos(c.yaw) > .1;
     const ok = lands(vx, vz, JUMP_KEEP.lip, dir ? dir[0] : now.x, dir ? dir[1] : now.z, held[2], false, pass); facing = null; [pressing, forward] = was; return ok;
@@ -370,5 +370,5 @@ export function createJumpGun(game) {
     if(spot){mark.position.set(spot.x,spot.y+.07,spot.z);const k=1+.14*Math.sin(z.t*6);markRing.scale.set(k,k,1);}
     syncControl();
   }
-  return {fire,tick,steerFlight,input,reaches,push,chooseLanding,get aim(){return aim;},get flight(){return flight;},get keep(){return keep;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
+  return {fire,tick,steerFlight,input,reaches,push,get landedAt(){return landedAt;},chooseLanding,get aim(){return aim;},get flight(){return flight;},get keep(){return keep;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
 }

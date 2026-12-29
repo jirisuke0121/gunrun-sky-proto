@@ -1,0 +1,21 @@
+// 横に走る壁（東の隙間・北の梁・リング西壁・西の路地）を、走る → t 秒で蹴る → 経路どおりに始めへ戻る、で回り続ける走者（12/29、docs/WALL_KICKS_2026-12-28.md 10 章）。撃たない・かわさない。
+//   PRE=tools/wall-kicks/run.js TO='0:0.8'（壁の番号:蹴る秒） START='[21,0,-0.8,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-run.js live 8 normal
+(() => {
+  const g = window.__game, I = window.__skyInternals, c = g.P, K = g.keys, [no, sec] = (window.__WEST || '0:0.8').split(':'), S = __skyWallRunRoutes[+no], [nx, nz] = S.normal, [dx, dz] = S.direction, key = t => { for (const o of [window, document]) o.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true })); };
+  const HOME = (() => { for (const b of [4, 3, 5, 2, 6, 7]) { const x = S.at[0] - dx * b + nx * .7, z = S.at[2] - dz * b + nz * .7, y = g.st(x, z).filter(v => v <= S.at[1] + .6 && v > S.at[1] - 2.6).sort((p, q) => q - p)[0]; if (y != null) return [x, y, z]; } })();
+  const NAV = g.NAV, out = new Float32Array(NAV.nodes.length), adj = (() => { const a = NAV.nodes.map(() => []); NAV.E.forEach((e, i) => a[e.from].push(i)); return a; })();
+  const near = (x, y, z) => { for (const d of [0, .5, 1, 1.5, 2]) for (const [dx, dz] of [[0,0],[d,0],[-d,0],[0,d],[0,-d],[d,d],[-d,-d],[d,-d],[-d,d]]) { const n = g.nodeAt(x + dx, y + .1, z + dz); if (n >= 0) return n; } return -1; };
+  function route([tx, ty, tz]) { const t = near(tx, ty, tz); if (t < 0) return null; const cost = e => { const a = NAV.nodes[e.from], b = NAV.nodes[e.to]; if ((e.kind === 1 && (e.climb || 0) > 3.25) || e.hang || e.kind === 5 || Math.hypot(a.x - b.x, a.z - b.z) > 4.6) return Infinity; return I.searchNav.cost(e); };
+    I.searchNav.field([t], cost, 400, out, null, null); let n = near(c.pos.x, c.pos.y, c.pos.z); if (n < 0) return null; const path = []; let guard = 0;
+    while (n !== t && guard++ < 400) { let best = -1, bv = out[n]; for (const ei of adj[n]) { const e = NAV.E[ei]; if (!(cost(e) < Infinity)) continue; if (out[e.to] < bv) { bv = out[e.to]; best = e.to; } } if (best < 0) break; n = best; path.push([NAV.nodes[n].x, NAV.nodes[n].y, NAV.nodes[n].z]); } return path; }
+  // 戻りは、よじ登りで引っかからないよう、経路の線を走りの速さ 6 m/s・登り 3 m/s でなぞる（人より少し有利）。噛みつきは今までどおり当たる
+  const V = window.__SLOW ? 5.2 : 6, UP = window.__SLOW ? 1.8 : 3;   // SLOW=1：人に近い遅さ（曲がり・よじ登りで失う分）
+  function drive(path) { let left = 1 / 60; for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space']) K[k] = false; while (path.length && left > 1e-6) { const [x, y, z] = path[0], p = c.pos, h = Math.hypot(x - p.x, z - p.z), up = Math.max(0, y - p.y), T = Math.max(h / V, up > .5 ? h / V + up / UP : 0, .001), k = Math.min(1, left / T);
+      if (window.skyBite?.locked) return; c.vel.set((x - p.x) / T, 0, (z - p.z) / T); p.set(p.x + (x - p.x) * k, p.y + (y - p.y) * k + (up > .5 ? .001 : 0), p.z + (z - p.z) * k); c.yaw = Math.atan2(-(x - p.x || c.vel.x), -(z - p.z || c.vel.z)); c.onGround = true; c.state = 'normal'; c.h = 1.75; left -= T * k; if (k >= 1) path.shift(); else break; } }
+  const R = { leg: 'line', laps: 0, t: 0, log: [] }; let path = null, st = null, all = 0; const go = leg => { R.leg = leg; R.t = 0; path = null; st = null; K.KeyW = false; key('keyup'); };
+  window.LOOP = { start() { R.laps = 0; R.log = []; all = 0; go('back'); }, step() { R.t += 1 / 60; const p = c.pos;
+      if (R.leg === 'line') { st ??= { i: 0, t0: null, k: false, up: 0 }; st.i++; const a = 8 * Math.PI / 180, x = dx * Math.cos(a) - nx * Math.sin(a), z = dz * Math.cos(a) - nz * Math.sin(a); K.KeyW = true; c.yaw = Math.atan2(-x, -z); if (st.up && --st.up === 0) key('keyup'); if (st.i === 8) { key('keydown'); st.up = 3; } if (c.state === 'wallrun' && st.t0 === null) st.t0 = st.i; if (st.t0 !== null && !st.k && st.i > st.t0 + sec * 60) { st.k = true; key('keydown'); st.up = 3; }
+        if (st.i > 40 && c.onGround || st.i > 300) { all++; if (st.t0 !== null) R.laps++; R.log.push([st.t0 !== null ? '走った' : '×', +R.t.toFixed(1), Math.round(p.x), Math.round(p.y), Math.round(p.z)]); go('back'); } return; }
+      if (path && !path.length) c.vel.set(0, 0, 0); if (!path || !path.length) path = route(HOME); if (path) drive(path); else K.KeyW = true;
+      if (Math.hypot(HOME[0] - p.x, HOME[2] - p.z) < 1 && Math.abs(p.y - HOME[1]) < 1.2 || R.t > 60) { R.log.push(['戻る', +R.t.toFixed(1)]); go('line'); } }, get state() { return { leg: R.leg, laps: R.laps, tries: all, fail: null, log: R.log.slice(-6) }; } };
+})();
