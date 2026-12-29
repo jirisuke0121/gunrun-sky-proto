@@ -274,7 +274,7 @@
     const alive = g.zombies.filter(e => !e.dead && !e.remove);
     // 「遠い」は直線ではなく歩く道のり（経路の費用）で決める：真下に溜まった追手は直線では近いが、上がって来られない。
     const dist = e => { const n = g.nodeAt(e.pos.x, e.pos.y + .1, e.pos.z), cost = n >= 0 ? g.FIELD[n] : Infinity; return cost < Infinity ? cost : 999; };
-    const far = alive.filter(e => !e.boss && !e.stalker && !e.act && !e.fall && !e.rise && e.onGround && dist(e) > RULE.pullFrom).sort((a, b) => dist(b) - dist(a));
+    const far = alive.filter(e => !e.boss && !e.stalker && !e.act && !e.fall && !e.rise && !(e.keep > g.GAME.t && e.keep < g.GAME.t + 6) && e.onGround && dist(e) > RULE.pullFrom).sort((a, b) => dist(b) - dist(a));
     const live = () => g.zombies.reduce((n, e) => n + (e.dead || e.remove ? 0 : 1), 0);
     let done = 0;
     state.placing = true;      // challenge-difficulty.js の spawnAllowed が、この間だけ追手どうしの間隔を体の幅まで詰める

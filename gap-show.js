@@ -64,7 +64,7 @@
     const e = ready && c.onGround ? vault?.readyAt : null; if (e && far(take.key, e.x, e.y, e.z)) { if (!take.want) stats.ready++; take.key = [e.x, e.y, e.z]; take.L = edge(e.x - e.d.x * .5, e.y, e.z - e.d.z * .5, e.d, 1, SHOW.takeHalf); }
     take.want = ready && (c.onGround || !!window.skyTownLine?.ready || !!window.skyAscent?.ready || !!window.skyWallKicks?.ready);
     for (const k of [land, take]) { k.a = Math.max(0, Math.min(1, k.a + (k.want ? dt / SHOW.rise : -dt / SHOW.fade))); if (!k.a) { k.key = null; k.L = null; } }
-    const cue = playing ? window.skyLineMoves?.cue?.() : null, seen = cue && cue.wait < LINE.show; if (cue && seen) line = cue; lineA = Math.max(0, Math.min(1, lineA + (seen ? dt / SHOW.rise : -dt / LINE.fade))); if (!lineA) line = null;
+    const cue = playing ? window.skySouthLine?.cue?.() || window.skyLineMoves?.cue?.() : null, seen = cue && cue.wait < LINE.show; if (cue && seen) line = cue; lineA = Math.max(0, Math.min(1, lineA + (seen ? dt / SHOW.rise : -dt / LINE.fade))); if (!lineA) line = null;
     if (cue || line) { take.want = false; take.a = 0; take.L = null; take.key = null; }   // 足元の輪は出さない（空を飛んでいる間、輪だけが宙に浮いて、いつ押すのか分からなかった）
     { const now = !!(cue && !cue.got && !cue.off && cue.wait <= 0); if (now !== nowOn) { nowOn = now; (jump ??= document.getElementById('tJump'))?.classList.toggle('line-now', now); } }   // スマホ：押しどきの間、ジャンプボタンも塗りで光る
     if (!land.a && !take.a && !line) { if (mesh?.visible) mesh.visible = false; return; }
