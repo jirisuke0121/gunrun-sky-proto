@@ -1,4 +1,4 @@
-# 12/30、屋上と 4 m の階の直し（docs/OPEN_WAYS_2026-12-29.md の 9 章）を、GitHub の専用機で測る。/tmp/before は main
+# 12/30、屋上と 4 m の階の直し（docs/OPEN_WAYS_2026-12-29.md の 8 章）を、GitHub の専用機で測る。/tmp/before は main
 屋根 0|BEFORE=/tmp/before REGION=-75,65,-40,30,2.2,99 PART=0/8 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64
 屋根 1|BEFORE=/tmp/before REGION=-75,65,-40,30,2.2,99 PART=1/8 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64
 屋根 2|BEFORE=/tmp/before REGION=-75,65,-40,30,2.2,99 PART=2/8 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64
@@ -9,9 +9,9 @@
 屋根 7|BEFORE=/tmp/before REGION=-75,65,-40,30,2.2,99 PART=7/8 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64
 挟み 0|BEFORE=/tmp/before PINCH=8 REGION=-24,46,-8,19,2.2,9 PART=0/2 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64
 挟み 1|BEFORE=/tmp/before PINCH=8 REGION=-24,46,-8,19,2.2,9 PART=1/2 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64
-輪 今|RINGS='[["踊り場→西の台→階段",[-1,4,15],[-4.6,1.05,14.9],[-9,0,14.9],[-11,0.3,17],[-5,3.7,17],[-1,4,17]],["屋上→板→階段",[5,8,12.5],[5,5.6,15],[8,6.3,17],[11.6,8,17],[12.7,8,15],[11,8,12.5]],["屋上→板→踊り場→西→階段",[5,8,12.5],[5,5.6,15],[0,4,15],[-4.6,1.05,14.9],[-11,0.3,17],[0,4,17],[11.6,8,17]]]' node tools/stuck/rings.cjs /tmp/r.json
-輪 前|cd /tmp/before && MAIN=1 RINGS='[["踊り場→西の台→階段",[-1,4,15],[-1,4,17]],["屋上→板→階段",[5,8,12.5],[11,8,12.5]],["屋上→板→踊り場→西→階段",[5,8,12.5],[11.6,8,17]]]' node tools/stuck/rings.cjs /tmp/r.json
-止まって撃つ 今 0|SPOTS='[["板5.6",5,5.6,15],["西の台",-4.6,1.05,14.9],["踊り場",0,4,16],["南西の台",-17,4.2,17]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
+輪 今|RINGS='[["踊り場→西の台→階段",[-1,4,15],[-4.6,1.05,14.9],[-9,0,14.9],[-11,0.3,17],[-5,3.7,17],[-1,4,17]]]' node tools/stuck/rings.cjs /tmp/r.json
+輪 前|cd /tmp/before && MAIN=1 RINGS='[["踊り場→西の台→階段",[-1,4,15],[-1,4,17]]]' node tools/stuck/rings.cjs /tmp/r.json
+止まって撃つ 今 0|SPOTS='[["西の台",-4.6,1.05,14.9],["踊り場",0,4,16],["南西の台",-17,4.2,17]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
 止まって撃つ 今 1|SPOTS='[["屋上の南",5,8,12.5],["橋の先",36,7,-1]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
 止まって撃つ 前|cd /tmp/before && SPOTS='[["屋上の南",5,8,12.5],["踊り場",0,4,16],["橋の先",36,7,-1],["南西の台",-17,4.2,17]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
 地上の道|node tools/stuck/ways.cjs
@@ -26,3 +26,5 @@
 開始位置 今 ハード|SPOTS='[["開始位置",-11,8,2],["屋上の北西",-10,8,-10],["屋上の南東",9,8,9]]' node tools/camp-scan.cjs "" hard 8862 16 0 1
 開始位置 前 ハード|cd /tmp/before && SPOTS='[["開始位置",-11,8,2],["屋上の北西",-10,8,-10],["屋上の南東",9,8,9]]' node tools/camp-scan.cjs "" hard 8862 16 0 1
 追手だけの遠回り|node tools/stuck/lost-stairs.cjs; PAGE=temple.html node tools/stuck/lost-stairs.cjs
+踊り場の上と下から 今|node tools/stuck/landing-pinch.cjs
+踊り場の上と下から 前|ROOT=/tmp/before node tools/stuck/landing-pinch.cjs
