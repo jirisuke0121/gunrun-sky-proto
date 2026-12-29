@@ -72,9 +72,12 @@ if (typeof window !== 'undefined' && window.__skyInternals) (() => {
   // ④ 蹴ってから着くまで。倒している向きのままで着くなら何もしない
   function steady(dt) {
     if (!flight) return false; if (c.onGround || c.state !== 'normal' || window.skyAutoDodge?.active || window.skyBite?.locked || z.t < flight.next - 1) { flight = null; return false; }
+    // 別の壁に沿って滑っている（0.1 秒続けて横へ進めない）間に、横へ離れる勢いを着く線から消す（先読みと同じ）。前は毎コマ戻していて、その壁が終わった所で横へ流れ、着く床の脇を落ちた（北の梁の終わりで蹴った時。12/29 夜、docs/OPEN_WAYS_2026-12-29.md）
+    if (flight.sent) for (const [k, at] of [[0, c.pos.x], [1, c.pos.z]]) { const go = flight.sent[k]; if (Math.abs(flight.dir[k]) > .3) continue; flight.hug = go * flight.v[k] > 0 && Math.abs(go) > .01 && (at - flight.sent[k + 2]) / go < .3 ? (flight.hug || 0) + dt : 0; if (flight.hug > .1) flight.v[k] = 0; }
     flight.v = window.skyJumpGun.push(...flight.v, ...flight.dir, 0, dt);
     if (!flight.on && z.t >= flight.next) { flight.next = z.t + .05; if (!reaches(c.vel.x, c.vel.z)) { if (reaches(...flight.v, flight.dir)) { flight.on = true; stats.keeps++; } else { flight = null; ran = z.t; jumped = true; return false; } } }
-    if (flight.on) { c.vel.x = flight.v[0]; c.vel.z = flight.v[1]; if (c.vel.y < 0 && game.vaultToward(...flight.dir)) flight = null; return true; } return false;   // 縁の少し下に届いたら、行く手の縁をつかむ（倒した向きのままだと、つかまずに落ちた）
+    if (flight.on) { c.vel.x = flight.v[0]; c.vel.z = flight.v[1]; } flight.sent = [c.vel.x * dt, c.vel.z * dt, c.pos.x, c.pos.z];
+    if (flight.on) { if (c.vel.y < 0 && game.vaultToward(...flight.dir)) flight = null; return true; } return false;   // 縁の少し下に届いたら、行く手の縁をつかむ（倒した向きのままだと、つかまずに落ちた）
   }
 
   // ③ 空中の 1 歩ごと（edge-assist.js）。寄せている間は true（着地の補助を重ねない）
