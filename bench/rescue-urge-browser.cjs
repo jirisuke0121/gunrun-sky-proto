@@ -52,9 +52,9 @@ const PORT = 8817;
       c.life = maxLife; out.now = now; out.none = none; out.plans = { ...R.urgeStats }; out.clock = s.z.t;
       // 2b) 逃げ道なし：走れる向き（12 向き）が、ひとかたまりで 1〜4 向きしか無い床（行き止まり）を探し、その真ん中の 2 m に追手を 1 体だけ立たせる。
       {
-        const T = R.URGE.trap, open = n => { stand(n); c.onGround = true; const a = []; for (let k = 0; k < 12; k++) if (R.canRun(Math.sin(k * Math.PI / 6), Math.cos(k * Math.PI / 6))) a.push(k); return a; };
-        const spot = [], wide = []; for (const n of all) { const a = open(n); if (a.length >= 11 && wide.length < 1) wide.push([n, a]); if (!a.length || a.length > 4) continue;
-          const m = Math.atan2(a.reduce((q, k) => q + Math.sin(k * Math.PI / 6), 0), a.reduce((q, k) => q + Math.cos(k * Math.PI / 6), 0)); if (a.every(k => Math.cos(k * Math.PI / 6 - m) > Math.cos((T.cone - 5) * Math.PI / 180))) spot.push([n, a, m]); if (spot.length >= 6 && wide.length) break; }
+        const T = R.URGE.trap, open = n => { stand(n); c.onGround = true; const a = []; for (let k = 0; k < 24; k++) if (R.canRun(Math.sin(k * Math.PI / 12), Math.cos(k * Math.PI / 12))) a.push(k); return a; };   // 本編と同じ 15° おき（12/29：30° おきだと、間に抜け道のある所を行き止まりと数えた）
+        const spot = [], wide = []; for (const n of all) { const a = open(n); if (a.length >= 22 && wide.length < 1) wide.push([n, a]); if (!a.length || a.length > 8) continue;
+          const m = Math.atan2(a.reduce((q, k) => q + Math.sin(k * Math.PI / 12), 0), a.reduce((q, k) => q + Math.cos(k * Math.PI / 12), 0)); if (a.every(k => Math.cos(k * Math.PI / 12 - m) > Math.cos((T.cone - 5) * Math.PI / 180))) spot.push([n, a, m]); if (spot.length >= 6 && wide.length) break; }
         const one = (n, m) => { stand(n); park(); tick(8); hold = zs.map((_, i) => i ? [900, 0, 900] : [c.pos.x + Math.sin(m) * 2, c.pos.y, c.pos.z + Math.cos(m) * 2]); keep(); c.onGround = true; tick(40); const d = R.danger(); return { urge: R.urge, data: B.dataset.urge || null, trapped: d.trapped, pinched: d.pinched, at: [n.x, n.y, n.z].map(v => +v.toFixed(1)) }; };
         c.life = maxLife; out.trap = spot.slice(0, 4).map(([n, , m]) => one(n, m)); out.open = wide.length ? one(wide[0][0], 1) : null; out.spots = spot.length;
       }

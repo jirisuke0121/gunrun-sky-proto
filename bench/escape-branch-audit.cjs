@@ -69,7 +69,7 @@ const {revealHomeControl}=require('./home-controls.cjs');
      const enemies=mode==='clear'?[]:mode==='rear'?[[56,3.61,2.5]]:[[56,3.61,2.5],[60.7,3.61,-8]];
      walk('east-north-'+mode,[60.7,3.6,.5],[[60.7,3.6,-10.5],[60.7,4.68,-12.8],[43,14.4,-12.8],[43,14.4,-10]],{enemies,maxSeconds:15});
     }
-    walk('south-recovery-stair',[36,-3.5,19],[[38.4,-3.5,19],[38.4,0,13.5]],{maxSeconds:6});
+    walk('south-recovery-stair',[36,-3.5,18.4],[[38.4,-3.5,18.4],[38.4,0,13.5]],{maxSeconds:6});   // 12/29：z 18.8 から南は、南の道へ上がる階段になった（trap-spots.js の pit）
     walk('beam-T-roof',[-39.5,4.4,8],[[-42,4.4,8],[-42,3.1,2.8]],{maxSeconds:5});
     // 東端デッキ（3.6 m）から追われて西へ跳ぶ。11/10の張り出し（return-links.js の LIP、3 m）ができてからは、
     // 走りジャンプは必ず張り出しに着く（低い通路 -1 m へは落ちない。縁は歩いて降りられない）。

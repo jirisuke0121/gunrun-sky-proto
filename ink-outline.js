@@ -33,6 +33,11 @@
         }
     }
     const EPS = .03, lo = [ 'minX', 'minY', 'minZ' ], hi = [ 'maxX', 'maxY', 'maxZ' ];
+    // 12/29: a wall that was cut for a doorway (trap-spots.js, cutPart) is several boxes side by side. Where one stands flush
+    // against the next, the shared face is hidden; pushed out, it showed as a dotted line down the middle of a flat wall.
+    const covered = (self, tri, axis, sign, c, u, v, cx, cz) => (grid.get(cellKey(Math.floor(cx / cell), Math.floor(cz / cell))) || []).some(b => b !== self
+      && (sign > 0 ? b[lo[axis]] < c + .006 && b[hi[axis]] > c + .05 : b[hi[axis]] > c - .006 && b[lo[axis]] < c - .05)
+      && tri.every(q => q[u] >= b[lo[u]] - EPS && q[u] <= b[hi[u]] + EPS && q[v] >= b[lo[v]] - EPS && q[v] <= b[hi[v]] + EPS));
     const outsideFace = (tri) => {
       const e1 = [tri[1][0] - tri[0][0], tri[1][1] - tri[0][1], tri[1][2] - tri[0][2]], e2 = [tri[2][0] - tri[0][0], tri[2][1] - tri[0][1], tri[2][2] - tri[0][2]];
       const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], len = Math.hypot(...n);
@@ -44,7 +49,7 @@
       const cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, cz = (tri[0][2] + tri[1][2] + tri[2][2]) / 3;
       for (const box of grid.get(cellKey(Math.floor(cx / cell), Math.floor(cz / cell))) || []) {
         if (Math.abs(c - box[sign > 0 ? hi[axis] : lo[axis]]) > EPS) continue;
-        if (tri.every(q => q[u] >= box[lo[u]] - EPS && q[u] <= box[hi[u]] + EPS && q[v] >= box[lo[v]] - EPS && q[v] <= box[hi[v]] + EPS)) return true;
+        if (tri.every(q => q[u] >= box[lo[u]] - EPS && q[u] <= box[hi[u]] + EPS && q[v] >= box[lo[v]] - EPS && q[v] <= box[hi[v]] + EPS)) return !(box.cutPart && covered(box, tri, axis, sign, c, u, v, cx, cz));
       }
       return false;
     };
