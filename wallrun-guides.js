@@ -108,7 +108,7 @@ function rebuildGuides() {
     const along = nx ? route.at[2] : route.at[0];
     const y = Math.max(wall.minY + .65, Math.min(wall.maxY - .7, route.at[1] + .85));
     const sign = Math.sign(nz * route.direction[0] - nx * route.direction[1]);
-    const band = addPanel(route, (low + high) / 2, y, high - low, .64, bandMaterial(sign), .028);
+    const band = addPanel(route, (low + high) / 2, y, high - low, .64, route.run && bandMaterial(sign).clone ? bandMaterial(sign).clone() : bandMaterial(sign), .028);   // run：駆け上がりの帯と重なる壁。1 枚だけ薄くできるように
     band.name = `${route.name}: wall-run arrows`;
     // The horizontal paint matches the existing +/-2 m acceptance window, clipped
     // to the actual wall face, including the short take-off at the west wall end.
@@ -146,6 +146,7 @@ function update() {
   lastTime = z.t;
   for (const guide of guides)
     guide.band.visible = guide.launch.visible = !!window.__skyCanWallRunOnFace?.(guide.wall, guide.normal);
+  if (root.visible) for (const guide of guides) if (guide.run && guide.band.material) { const to = window.skyWallKicks?.choice === 'up' ? .34 : 1, m = guide.band.material; if (Math.abs(m.opacity - to) > .01) m.opacity += (to - m.opacity) * .4; }   // 壁へ倒している＝駆け上がりが出るので、横の帯は薄く
   hint.hidden = true;
   if (!root.visible) return;
   const ready = c.state === 'wallrun' && window.__skyCanWallJumpAtSpot?.(c, getWall, c.wallN);
@@ -170,7 +171,7 @@ function update() {
     if (sky.raycast(eye.x, eye.y, eye.z, dx / d, dy / d, dz / d, Math.max(0, d - .15))) continue;
     if (d < distance) { nearest = guide; distance = d; }
   }
-  if (!nearest) return;
+  if (!nearest || !ready && nearest.run && window.skyWallKicks?.choice === 'up') return;   // 壁へ倒している間は、横走りの案内を出さない
   if (!ready) {
     if (!seen.has(nearest.name)) { seen.add(nearest.name); shownRoute = nearest.name; shownAt = z.t; }
     if (shownRoute !== nearest.name || z.t - shownAt > 2.4) return;

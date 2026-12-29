@@ -44,11 +44,11 @@
   function hoop(x, y, z, R, w, a, rgb = TAKE) { const m = window.__game?.debug?.camera?.matrixWorld?.elements; if (!m) return; const n = SHOW.seg, r = Math.max(0, R - w), at = (t, k) => { const u = Math.cos(t) * k, h = Math.sin(t) * k; return [x + m[0] * u + m[4] * h, y + m[1] * u + m[5] * h, z + m[2] * u + m[6] * h]; };
     for (let i = 0; i < n; i++) { const p = i / n * Math.PI * 2, q = (i + 1) / n * Math.PI * 2, A = at(p, R), B = at(q, R), C = at(q, r), D = at(p, r); v(...A, rgb, a); v(...B, rgb, a); v(...C, rgb, a * .35); v(...A, rgb, a); v(...C, rgb, a * .35); v(...D, rgb, a * .35); } }
   // つながる道（line-moves.js の cue）。着く前：始める所に輪を置き、外の輪が縮んで重なったら押しどき。着いたら足元で強く光る。どちらも、次に飛んで行く先まで点線。押しを受け付けたら輪が白く塗られる
-  let line = null, lineA = 0, nowOn = false, jump = null; const WHITE = [1, 1, 1];
+  let line = null, lineA = 0, nowOn = false, jump = null; const WHITE = [1, 1, 1], DULL = [.42, .47, .55];   // DULL：早すぎた押しの後、受けない間
   function dashes(path, a, size) { for (let i = 1; i < path.length; i += 1) { if (i % 2 === 0) continue; const p = path[i - 1], q = path[i], w = LINE.dash * size, dx = q[0] - p[0], dz = q[2] - p[2], l = Math.hypot(dx, dz) || 1, nx = -dz / l * w, nz = dx / l * w, A = a * Math.min(1, i / 3);
       v(p[0] + nx, p[1] + .1, p[2] + nz, TAKE, A); v(q[0] + nx, q[1] + .1, q[2] + nz, TAKE, A); v(q[0] - nx, q[1] + .1, q[2] - nz, TAKE, A); v(p[0] + nx, p[1] + .1, p[2] + nz, TAKE, A); v(q[0] - nx, q[1] + .1, q[2] - nz, TAKE, A); v(p[0] - nx, p[1] + .1, p[2] - nz, TAKE, A);
       v(p[0], p[1] + .1 - w, p[2], TAKE, A); v(q[0], q[1] + .1 - w, q[2], TAKE, A); v(q[0], q[1] + .1 + w, q[2], TAKE, A); v(p[0], p[1] + .1 - w, p[2], TAKE, A); v(q[0], q[1] + .1 + w, q[2], TAKE, A); v(p[0], p[1] + .1 + w, p[2], TAKE, A); } }
-  function lineCue(q, a) { const cam = window.__game?.debug?.camera?.position, big = (x, y, z) => cam ? Math.max(1, Math.hypot(cam.x - x, cam.y - y, cam.z - z) / LINE.far) : 1, [x, y, z] = q.at, k = Math.min(3.2, big(x, y, z)), now = q.wait <= 0, e = q.path[q.path.length - 1], t = Math.min(1, q.wait / LINE.show), rgb = q.got ? WHITE : TAKE, main = a * (now || q.got ? 1 : .75);
+  function lineCue(q, a) { const cam = window.__game?.debug?.camera?.position, big = (x, y, z) => cam ? Math.max(1, Math.hypot(cam.x - x, cam.y - y, cam.z - z) / LINE.far) : 1, [x, y, z] = q.at, k = Math.min(3.2, big(x, y, z)), now = q.wait <= 0, e = q.path[q.path.length - 1], t = Math.min(1, q.wait / LINE.show), rgb = q.got ? WHITE : q.off ? DULL : TAKE, main = a * (now || q.got ? 1 : .75);
     const beat = (I.ceRef() * 2.6) % 1, outer = now ? .9 * beat : LINE.close * t, oa = now ? a * (1 - beat) * .8 : a * (1 - t * .6);   // 着く前＝外の輪が縮んで重なる・着いた後＝足元から広がり続ける（まだ押せる）
     if (q.hand) { const R = .62 * k; hoop(x, y, z, R, (now || q.got ? .2 : .12) * k, main, rgb); if (!q.got) hoop(x, y, z, R + outer * .6 * k, .07 * k, oa); }
     else { ring(x, y + .06, z, main, k * LINE.ring / SHOW.ring, rgb, now || q.got ? LINE.wide * 1.7 : LINE.wide); if (!q.got) ring(x, y + .06, z, oa, k * (LINE.ring + outer) / SHOW.ring, TAKE, .16); }
@@ -66,7 +66,7 @@
     for (const k of [land, take]) { k.a = Math.max(0, Math.min(1, k.a + (k.want ? dt / SHOW.rise : -dt / SHOW.fade))); if (!k.a) { k.key = null; k.L = null; } }
     const cue = playing ? window.skyLineMoves?.cue?.() : null, seen = cue && cue.wait < LINE.show; if (cue && seen) line = cue; lineA = Math.max(0, Math.min(1, lineA + (seen ? dt / SHOW.rise : -dt / LINE.fade))); if (!lineA) line = null;
     if (cue || line) { take.want = false; take.a = 0; take.L = null; take.key = null; }   // 足元の輪は出さない（空を飛んでいる間、輪だけが宙に浮いて、いつ押すのか分からなかった）
-    { const now = !!(cue && !cue.got && cue.wait <= 0); if (now !== nowOn) { nowOn = now; (jump ??= document.getElementById('tJump'))?.classList.toggle('line-now', now); } }   // スマホ：押しどきの間、ジャンプボタンも塗りで光る
+    { const now = !!(cue && !cue.got && !cue.off && cue.wait <= 0); if (now !== nowOn) { nowOn = now; (jump ??= document.getElementById('tJump'))?.classList.toggle('line-now', now); } }   // スマホ：押しどきの間、ジャンプボタンも塗りで光る
     if (!land.a && !take.a && !line) { if (mesh?.visible) mesh.visible = false; return; }
     if (!mesh) build(); count = 0;
     if (land.L) strip(land.L, LAND, land.a * SHOW.land, SHOW.thick, SHOW.wall);
