@@ -10,8 +10,10 @@
 //   ⑤ 壁の終わりから奈落へ飛び出す（12/29 夜、直近の実プレイ 14 本の落下 19 回のうち 7 回。中央の建物の西の壁）：壁走りは 9.3 m/s より速いので、壁が切れた先の床
 //      （北の下段・北の梁）を越えて落ちていた。→ 壁を離れた瞬間に先を読み、町の外へ落ちるときだけ、その飛びの間、着ける床に合わせて寄せる・遅くする
 //      （イージーのふつうのジャンプと同じ守り。jump-gun.js の guard）。着く飛び方・印で蹴る技は同じ。蹴った後は ④ が先。着く線が無いときだけ、こちらが受け持つ。?wallLeave=0 で前。
+//   ⑥（同日その 3、docs/WALL_KICKS_2026-12-28.md 11 章）：壁のすぐ横（1.95 m まで）で押して跳び、外へのずれが 20° までなら、落ちない所でも壁へ寄せる。前は壁から 1.3 m で外へ 10° ずれただけで、1 回も走り出さなかった。
+//      それより外へ倒していれば、ふつうの跳び。?wallNear=0 で前。
 //   新しく着ける所は作らない（着く床・走る壁は前と同じ）。?wallCatch=0 で前（RULE）。
-export const WALL_CATCH = Object.freeze({ near: 1.47, far: 2.9, along: .8, pull: 3.2, accel: 14, again: .1, kicks: [.8, .65, .5, .35, .2, .1, 0], slip: [.05, .1, .16], ahead: 2.5, before: 1.2, gap: 2.6, beside: .3 });
+export const WALL_CATCH = Object.freeze({ near: 1.47, far: 2.9, along: .8, pull: 3.2, accel: 14, again: .1, kicks: [.8, .65, .5, .35, .2, .1, 0], slip: [.05, .1, .16], ahead: 2.5, before: 1.2, gap: 2.6, snug: .3, beside: { off: 1.95, out: Math.sin(20.5 * Math.PI / 180), air: .3, accel: 28 }, free: { along: [1, .75, .5, .3], out: [1, .65, .35], low: 1.2 } });   // out：0.35 より弱いと、もう一度壁に張り付いて落ちた
 
 // 走っている向き（壁の面の向き n と、壁が体のどちら側か side から。index.html の J_ と同じ決め方）。
 export const runDirection = (n, side) => [-n.z * side || 0, n.x * side || 0];
@@ -26,8 +28,8 @@ export function softerKick(vx, vz, nx, nz, reaches) {
 
 if (typeof window !== 'undefined' && window.__skyInternals) (() => {
   const game = window.__skyInternals, { c, U, z } = game, on = !/[?&]wallCatch=0(&|$)/.test(String(location.search || ''));
-  const flag = name => !new RegExp(`[?&]${name}=0(&|$)`).test(String(location.search || '')), keepOn = flag('kickKeep'), leaveOn = on && flag('wallLeave'); let flight = null;
-  const stats = { slips: 0, climbs: 0, resumed: 0, kicks: 0, leans: 0, keeps: 0, kept: 0 };
+  const flag = name => !new RegExp(`[?&]${name}=0(&|$)`).test(String(location.search || '')), keepOn = flag('kickKeep'), leaveOn = on && flag('wallLeave'), besideOn = flag('wallNear'); let flight = null;
+  const stats = { slips: 0, climbs: 0, resumed: 0, kicks: 0, leans: 0, keeps: 0, kept: 0, beside: 0, free: 0, held: 0 };
   // ① 壁走りの 1 歩ごと（index.html・canyon.html の K_）。(r, a)＝壁に沿う速さ。止められていなければ null／'ledge'＝段に登り始めた／[向き x, 向き z, 壁へ押す速さ]
   let stopped = false, ran = null, jumped = false;   // ran＝壁を走っていた・蹴った最後の時刻
   function corner(dt, r, a, n) {
@@ -50,11 +52,21 @@ if (typeof window !== 'undefined' && window.__skyInternals) (() => {
   const help = (x, y, q, vx, vz, vy, ...v) => !!window.skyEasyHelp?.grabs?.(x, y, q, vx, vz, vy, ...v, false) || !!window.skySwing?.would?.(x, y, q, vx, vy, vz);
   const reaches = (vx, vz, dir) => window.skyJumpGun.reaches(vx, vz, help, dir);
   // ② 蹴った直後（wall-jump-spots.js）
-  function kick(nx, nz) {
-    flight = null; if (!town() || !window.skyJumpGun?.reaches) return; ran = z.t; jumped = true;
+  // 横（k）だけでなく、前への速さ（m）も弱めて、床に着く一番大きい値を探す。つかめる物（綱・鉄棒）は数えない＝床だけ
+  // high：最後に立った床より 1.2 m を超えて低い所へは蹴らない（西の壁の手前で蹴ると、3.5 m 下の穴に着いた）
+  function soften(nx, nz, high = false) {
+    const { x, z: w } = c.vel, out = x * nx + w * nz, tx = x - nx * out, tz = w - nz * out, l = Math.hypot(tx, tz) || 1, dir = [tx / l, tz / l], floor = (a, b, d) => window.skyJumpGun.reaches(a, b, null, d) && (!high || window.skyJumpGun.landedAt > c.lastGround.y - WALL_CATCH.free.low);
+    for (const m of WALL_CATCH.free.along) for (const k of WALL_CATCH.free.out) { const v = [tx * m + nx * out * k, tz * m + nz * out * k]; if (!floor(...v) && !(keepOn && l * m > 2 && floor(...v, dir))) continue;
+      c.vel.x = v[0]; c.vel.z = v[1]; if (m < 1 || k < 1) stats.kicks++; if (keepOn) { flight = { v, dir, on: false, next: z.t }; ran = null; } return true; }
+    return false;
+  }
+  // free：「JUMP」の印の外での蹴り。前へ・横への勢いを弱めても着く所が無ければ false（蹴らずに走り続ける＝押した人を奈落へ落とさない。押しは覚えておき、着ける所まで走ったら出る＝wall-jump-spots.js）
+  function kick(nx, nz, free = false) {
+    flight = null; if (!town() || !window.skyJumpGun?.reaches) return true; const was = [ran, jumped]; ran = z.t; jumped = true;
+    if (free) { if (soften(nx, nz, true)) { stats.free++; return true; } [ran, jumped] = was; stats.held++; return false; }
     const v = softerKick(c.vel.x, c.vel.z, nx, nz, reaches); if (v) { c.vel.x = v[0]; c.vel.z = v[1]; stats.kicks++; }
-    if (!keepOn) return; const { x: vx, z: vz } = c.vel, out = vx * nx + vz * nz, tx = vx - nx * out, tz = vz - nz * out, l = Math.hypot(tx, tz); if (!(out > .5 && l > 2)) return;
-    const dir = [tx / l, tz / l], line = reaches(vx, vz, dir) ? [vx, vz] : softerKick(vx, vz, nx, nz, (a, b) => reaches(a, b, dir)); if (line) { flight = { v: line, dir, on: false, next: z.t }; ran = null; }   // 着くのは、壁に沿って倒し続けた時の線。無ければ ⑤
+    if (!keepOn) return true; const { x: vx, z: vz } = c.vel, out = vx * nx + vz * nz, tx = vx - nx * out, tz = vz - nz * out, l = Math.hypot(tx, tz); if (!(out > .5 && l > 2)) return true;
+    const dir = [tx / l, tz / l], line = reaches(vx, vz, dir) ? [vx, vz] : softerKick(vx, vz, nx, nz, (a, b) => reaches(a, b, dir)); if (line) { flight = { v: line, dir, on: false, next: z.t }; ran = null; } else if (besideOn && !reaches(vx, vz)) soften(nx, nz); return true;   // 着くのは、壁に沿って倒し続けた時の線。無ければ ⑤
   }
   // ④ 蹴ってから着くまで。倒している向きのままで着くなら何もしない
   function steady(dt) {
@@ -68,8 +80,8 @@ if (typeof window !== 'undefined' && window.__skyInternals) (() => {
   let faces = null, lean = null, next = 0;
   function walls() {
     if (faces) return faces; faces = [];
-    for (const { at, normal } of window.__skyWallRunRoutes || []) { const [nx, nz] = normal, n = { x: nx, z: nz };
-      for (const w of game.near(at[0] - 1, at[2] - 1, at[0] + 1, at[2] + 1)) if (window.__skyCanWallRunOnFace?.(w, n)) { faces.push({ n, plane: nx ? (nx > 0 ? w.maxX : w.minX) : (nz > 0 ? w.maxZ : w.minZ), lo: nx ? w.minZ : w.minX, hi: nx ? w.maxZ : w.maxX, w }); break; } }
+    for (const { at, normal, run } of window.__skyWallRunRoutes || []) { const [nx, nz] = normal, n = { x: nx, z: nz };
+      for (const w of game.near(at[0] - 1, at[2] - 1, at[0] + 1, at[2] + 1)) if (window.__skyCanWallRunOnFace?.(w, n)) { faces.push({ n, plane: nx ? (nx > 0 ? w.maxX : w.minX) : (nz > 0 ? w.maxZ : w.minZ), lo: nx ? w.minZ : w.minX, hi: nx ? w.maxZ : w.maxX, w, run }); break; } }   // run：窓で分かれていても 1 枚の壁（⑥ だけが見る）
     return faces;
   }
   // ⑤ 壁を離れた最初の 1 歩。窓の所のように、壁がいったん切れてもすぐ先に続きがあり、体がまだ壁ぎわにあるとき（落ちながら触れれば、また走り出す）は、壁が終わるまで待つ。
@@ -78,7 +90,7 @@ if (typeof window !== 'undefined' && window.__skyInternals) (() => {
     const n = c.wallN, v = Math.hypot(c.vel.x, c.vel.z), y = c.pos.y + 1; if (!n || v < 1) return false;
     for (let d = .2; d <= WALL_CATCH.gap; d += .2) { const x = c.pos.x + c.vel.x / v * d, q = c.pos.z + c.vel.z / v * d, X = x - n.x * (c.r + .6), Q = q - n.z * (c.r + .6);
       for (const w of game.near(X, Q, X, Q)) { if (w.off || !(X > w.minX && X < w.maxX && Q > w.minZ && Q < w.maxZ && y > w.minY && y < w.maxY) || !window.__skyCanWallRunOnFace?.(w, n)) continue;
-        const off = (n.x ? c.pos.x - (n.x > 0 ? w.maxX : w.minX) : c.pos.z - (n.z > 0 ? w.maxZ : w.minZ)) * (n.x || n.z); if (off < c.r + WALL_CATCH.beside) return true; } }
+        const off = (n.x ? c.pos.x - (n.x > 0 ? w.maxX : w.minX) : c.pos.z - (n.z > 0 ? w.maxZ : w.minZ)) * (n.x || n.z); if (off < c.r + WALL_CATCH.snug) return true; } }
     return false;
   }
   function leave() {
@@ -89,15 +101,17 @@ if (typeof window !== 'undefined' && window.__skyInternals) (() => {
   function air(ix, iz, mag, dt) {
     if (steady(dt)) return true;
     if (c.state === 'wallrun') { ran = z.t; jumped = false; } else if (ran !== null && leave()) return true;   // 窓の縁で、壁に付いた次の 1 歩に離れることがある（corner は呼ばれない）
-    if (!town() || c.onGround || c.state !== 'normal' || !c.edgeJump || !(mag > 0) || window.skyJumpGun?.keep /* 落ちない補助が見ている間は任せる */) { lean = null; next = 0; return false; }
+    if (!town() || c.onGround || c.state !== 'normal' || !c.edgeJump || !(mag > 0) || window.skyJumpGun?.keep && !besideOn) { lean = null; next = 0; return false; }
     const v = Math.hypot(c.vel.x, c.vel.z); if (v < 3.5 || c.vel.y < -7) { lean = null; return false; }
     if (z.t >= next || z.t < next - 1) { const had = lean; next = z.t + WALL_CATCH.again; lean = null;
-      for (const f of walls()) { const { n } = f, off = (n.x ? c.pos.x - f.plane : c.pos.z - f.plane) * (n.x || n.z); if (off < WALL_CATCH.near - .1 || off > WALL_CATCH.far) continue;
-        const vt = n.x ? c.vel.z : c.vel.x, it = n.x ? iz : ix, s = Math.sign(vt), at = n.x ? c.pos.z : c.pos.x; if (Math.abs(vt) < v * WALL_CATCH.along || it * s < .6 || f.w.off) continue;
-        const enter = s > 0 ? f.lo - at : at - f.hi, left = s > 0 ? f.hi - at : at - f.lo; if (enter > WALL_CATCH.before || left < WALL_CATCH.ahead) continue;   // 壁の始まりの手前〜終わりの手前だけ
+      for (const f of walls()) { const { n } = f, off = (n.x ? c.pos.x - f.plane : c.pos.z - f.plane) * (n.x || n.z); if (off < 0 || off > WALL_CATCH.far) continue;
+        // ⑥ すぐ横：自分で押して跳んだ出だしだけ始め、寄せ始めたら同じ条件のまま続ける
+        const side = besideOn && off <= (had?.f === f && had.side ? WALL_CATCH.far : WALL_CATCH.beside.off) && (had?.f === f && had.side || c.airT < WALL_CATCH.beside.air && !window.skyGapAuto?.plan) && ix * n.x + iz * n.z <= WALL_CATCH.beside.out && c.vel.x * n.x + c.vel.z * n.z <= WALL_CATCH.beside.out * v + .05 && !(off < WALL_CATCH.near - .1 && c.vel.x * n.x + c.vel.z * n.z <= 0);   // 近くて壁へ向かっているなら、何もしなくても走り出す
+        if (!side && (off < WALL_CATCH.near - .1 || window.skyJumpGun?.keep /* 落ちない補助（イージー・ノーマル）が見ている間、落ちる跳びはそちらに任せる。⑥ はどの難易度でも */)) continue; const vt = n.x ? c.vel.z : c.vel.x, it = n.x ? iz : ix, s = Math.sign(vt), at = n.x ? c.pos.z : c.pos.x; if (Math.abs(vt) < v * WALL_CATCH.along || it * s < .6 || f.w.off) continue;
+        const [lo, hi] = side && f.run || [f.lo, f.hi], enter = s > 0 ? lo - at : at - hi, left = s > 0 ? hi - at : at - lo; if (enter > WALL_CATCH.before || left < WALL_CATCH.ahead) continue;   // 壁の始まりの手前〜終わりの手前だけ
         if (c.pos.y + 1 < f.w.minY || c.pos.y + 1 > f.w.maxY || c.wallKey && c.wallKey === (window.__skyWallFaceKey?.(f.w, n) ?? game.jn.indexOf(f.w) + ':' + n.x + ',' + n.z)) continue;
-        if (!window.skyJumpGun?.reaches || reaches(c.vel.x, c.vel.z)) continue; lean = f; if (!had) stats.leans++; break; } }
-    if (!lean) return false; const { n } = lean, toward = -(c.vel.x * n.x + c.vel.z * n.z), add = Math.min(WALL_CATCH.accel * dt, WALL_CATCH.pull - toward); if (!(add > 0)) return true;
+        if (!side && (!window.skyJumpGun?.reaches || reaches(c.vel.x, c.vel.z))) continue; lean = { f, side }; if (!had) stats[side ? 'beside' : 'leans']++; break; } }
+    if (!lean) return false; const { n } = lean.f, toward = -(c.vel.x * n.x + c.vel.z * n.z), add = Math.min((lean.side ? WALL_CATCH.beside.accel : WALL_CATCH.accel) * dt, WALL_CATCH.pull - toward); if (!(add > 0)) return true;
     c.vel.x -= n.x * add; c.vel.z -= n.z * add; const now = Math.hypot(c.vel.x, c.vel.z), most = Math.max(v, U.sprintSpeed); if (now > most) { c.vel.x *= most / now; c.vel.z *= most / now; }
     return true;
   }

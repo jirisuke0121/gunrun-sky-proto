@@ -125,6 +125,7 @@
     else if (!a && !F && !bar && (c.onGround || id === 'whirl')) at = [c.pos.x, c.pos.y, c.pos.z];
     else at = CUE.spot[id];
     return wait > 3 ? null : { id, at, hand, wait: Math.max(0, wait), got: got === id, off: strict(id) && lock > g.ceRef(), path: pathOf(id, hand || wait > 0 ? CUE.spot[id] || at : at) }; };
+  const LEAN = new URLSearchParams(root.location?.search || '').get('barLean') !== '0', ahead = () => !LEAN || !!root.skyFirstLap?.riding || (line()?.stick?.[0] ?? 0) > .5;
   const exposed = id => id === 'tumble' && !!line()?.tight?.();
   const puff = (c, n, v) => I().ur?.(c.pos.x, c.pos.y + .06, c.pos.z, n, 'dust', v, .6);
   // 決まった音：続けて決めるほど上がる（flow-feel.js の連続の音。普段の決め技と同じ数え方）
@@ -178,8 +179,9 @@
       else if (id === 'bar' && bar?.bar.giant && !bar.want) { root.skySwing.press(); S.queued = null; S.stats.bar++; if (HAND) hit(); }
       else if (id === 'crane' && bar?.bar.id === 'line-crane' && !bar.want) { root.skySwing.press(); S.queued = null; S.stats.crane++; if (HAND) hit(); }
     }
+    // 壁（まっすぐ前）へ倒して離した時だけ（12/29、docs/WALL_KICKS_2026-12-28.md 11 章。?barLean=0 で前）
     // 3 本めを離したら、そのまま壁へ（押すのは離すときと蹴るときの 2 回）。たまっていない間は、今までどおり東の床へ
-    if (EAST && !S.active && !bar && chain === 'e3' && c.swingFlight && c.swingFlight.age < .1 && c.vel.x > 3 && c.pos.y > 6 && line().canReel()) begin('wall', c);
+    if (EAST && !S.active && !bar && chain === 'e3' && c.swingFlight && c.swingFlight.age < .1 && c.vel.x > 3 && c.pos.y > 6 && line().canReel() && ahead()) begin('wall', c);
     if (S.active?.id === 'wall' && S.queued === 'kick' && S.active.t >= S.active.p.T1) { S.active = null; begin('kick', c); }
     const a = S.active; if (!a) return false;
     // ハードからと、同じ道を続けて回っている間：棟の連続だけは守らない。行く手に追手が待っているので、先に押さずに降りて、かわすか間合いを見る（本人の判断）。噛まれたら技はそこで切れて、棟の上に残る
@@ -215,7 +217,7 @@
   // カメラ：技の間だけ横へ回り込む（操作する向き＝c.yaw は、直角に曲がる技だけが動かす）
   const ORBIT = { aerial: .34, whirl: 0, tumble: -.62, far: -.95, leap: -.5, drop: -.35, wall: 0, kick: 0 };
   // 棒を離した直後、カメラが今の棒の枠の中を通り抜けて画面が真っ黒になる（12/28 に連続コマで見つけた）。その間だけ、カメラのすぐ前 1.5 m までを描かない
-  let near0 = 0; const lens = () => { const cam = root.__game?.debug?.camera, F = I()?.c.swingFlight; if (!cam) return; const on = !!F && F.age < .7 && (chain === 'e1' || chain === 'e2') || S.active?.id === 'wall' && S.active.t < .6; if (on === !!near0) return; if (on) { near0 = cam.userData.skyNear || cam.near; cam.near = 1.5; } else { cam.near = near0; near0 = 0; } cam.updateProjectionMatrix(); };
+  let near0 = 0; const lens = () => { const cam = root.__game?.debug?.camera, F = I()?.c.swingFlight; if (!cam) return; const on = !!F && F.age < .7 && (chain === 'e1' || chain === 'e2' || !!root.skyWallKicks?.loose) || S.active?.id === 'wall' && S.active.t < .6; if (on === !!near0) return; if (on) { near0 = cam.userData.skyNear || cam.near; cam.near = 1.5; } else { cam.near = near0; near0 = 0; } cam.updateProjectionMatrix(); };
   let orbit = 0; S.orbit = dt => { if (EAST) lens(); const a = S.active, F = line()?.flight; let want = 0; if (a) want = ORBIT[a.id] * Math.sin(PI * clamp(a.t / a.p.T)) ** .7; else if (F) want = ORBIT.far * smooth(.12, .4, F.t / F.T) * (1 - smooth(.66, .97, F.t / F.T)); orbit += (want - orbit) * (1 - Math.exp(-dt * 9)); if (Math.abs(orbit) < .003 && !want) orbit = 0; return orbit; };
   // 登る道の技の間は、上半身で追手を狙わない（狙うと体がねじれて、飛ぶ形が崩れて見えた）
   Object.defineProperty(S, 'steady', { get: () => EAST && (!!S.active || !!I()?.c.swingFlight && (chain === 'e1' || chain === 'e2')) });
