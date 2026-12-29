@@ -45,7 +45,7 @@ try{
   const links=all.sort((a,b)=>a.d-b.d||a.from[0]-b.from[0]||a.from[2]-b.from[2]).filter((_,i)=>i%every===0);const rows=[];summary.mapLinks=all.length;
   for(const L of links)rows.push(await p.evaluate(L=>runGap(L),L));
   const near=rows.filter(r=>r.d<=4.2&&r.dy<=.3),far=rows.filter(r=>!(r.d<=4.2&&r.dy<=.3));
-  summary[mode]={links:rows.length,landed:rows.filter(r=>r.landed).length,fell:rows.filter(r=>r.fell).length,jumped:rows.filter(r=>r.jumped).length,
+  summary[mode]={links:rows.length,landed:rows.filter(r=>r.landed).length,fell:rows.filter(r=>r.fell).length,leapt:rows.filter(r=>r.fell&&r.jumped).length,jumped:rows.filter(r=>r.jumped).length,
    reachable:{links:near.length,landed:near.filter(r=>r.landed).length,fell:near.filter(r=>r.fell).length},beyond:{links:far.length,jumped:far.filter(r=>r.jumped).length,fell:far.filter(r=>r.fell).length}};
   assert.deepEqual(errors,[]);
   if(process.env.TRACE)rows.forEach((r,i)=>{if(r.fell)console.log(mode,'fell',JSON.stringify([links[i].from,links[i].to,r]));});
@@ -74,7 +74,8 @@ try{
  }
  console.log(JSON.stringify(summary));
  assert.ok(summary.on.landed>summary.off.landed&&summary.on.jumped>0,'trial crosses gaps that plain running does not: '+JSON.stringify(summary));
- assert.equal(summary.on.fell,0,'trial never jumps into a gap it cannot clear');
+ // 12/29: count the falls that the trial jumped into; a run that walks off a 4 m drop without a jump (the stairwell at 1,4,-12) does the same with the trial off
+ assert.equal(summary.on.leapt,0,'trial never jumps into a gap it cannot clear');assert.ok(summary.on.fell<=summary.off.fell,'no new falls');
  // ---- D ----
  {const {ctx,p,errors}=await open('index.html','&autoJump=0');
   const all=await p.evaluate(()=>gapLinks());const L=all.filter(l=>l.d>=3.2&&l.d<=4.2).sort((a,b)=>a.from[0]-b.from[0]||a.from[2]-b.from[2])[0];assert.ok(L,'a 3.2-4.2 m jump link exists');
