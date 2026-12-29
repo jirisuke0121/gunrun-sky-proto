@@ -247,6 +247,8 @@ if (typeof window !== 'undefined') (() => {
   function toWindow(b) {
     const c = I.c, P = window.SKY_WINDOW_DIVE.PAD; if (Math.abs(c.pos.y - P.y) > .3 || c.pos.x > P.maxX + .4 || c.pos.x < P.minX - 1) return null;
     const w = b ? wish() || b : window.skyGapAuto?.pressing?.(), n = w && Math.hypot(w.x, w.z); if (!w || !(n > .5)) return null;
+    // 試作の通り（?street=1、street-line.js）だけ：窓のすぐ南に張り出しの棚があり、そこへ倒している人まで窓へ引き込んでいた（12/30）。普段の町には棚が無い
+    const line = window.SKY_STREET_LINE, shelf = line?.built && line.SHELVES?.[0]; if (shelf && w.x > 0) { const z = c.pos.z + w.z / w.x * (shelf.minX - c.pos.x); if (z > shelf.minZ && z < shelf.maxZ) return null; }
     const p = planWindow(world, { x: c.pos.x, y: c.pos.y, z: c.pos.z }, { x: w.x / n, z: w.z / n }, b ? b.v : I.U.sprintSpeed || 6, { body: LEAP.body, boost: LEAP.boost, cap: LEAP.cap, jumpVel: I.U.jumpVel || 7.2 }, window.SKY_WINDOW_DIVE);
     if (p.why) return null; p.lag = p.go; const why = chaser(p); return why ? { why } : p.go > 0 ? { why: 'wait', plan: p } : p;
   }

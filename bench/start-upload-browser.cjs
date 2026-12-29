@@ -58,7 +58,7 @@ const port = process.env.START_UPLOAD_PORT || '8897', base = `http://127.0.0.1:$
       await page4.goto(base + url + '?sniper=1', { timeout: 120000 });   // sniper=1：スナイパーの箱も出す（自動操作では出ない）
       await page4.waitForFunction(() => { const s = window.skyHomeWarm.stats, n = (window.__skyInternals.zombieModels() || []).length; return n >= 6 && s.rest && s.models >= n; }, null, { timeout: 120000 });
       if (late) { assert.equal(await page4.evaluate(() => __skyInternals.zombieModels().filter(e => e.lo).length), 0); arrive(); await page4.waitForFunction(() => { const s = window.skyHomeWarm.stats; return s.lateShapes > 1 && s.rest && __skyInternals.zombieModels().every(e => e.lo); }, null, { timeout: 60000 }); await page4.waitForTimeout(2500); }
-      const mid = await page4.evaluate(() => { const g = __game, C = __glc, out = []; window.__hold = true; g.startGame(); g.P.invuln = 1e9;
+      const mid = await page4.evaluate(() => { const g = __game, C = __glc, out = []; window.__hold = true; g.startGame(); g.P.invuln = 1e9; g.debug.renderer.setPixelRatio(.3);   // 数えるのは組んだ数と送った量だけなので、小さく描く（12/30：800 コマ分の絵が溜まり、次の段がその描き終わりを待っていた）
         const sel = document.getElementById('challengeDifficulty'); if (sel) { sel.value = 'hard'; sel.dispatchEvent(new Event('change')); }
         let last = { ...C };
         for (let i = 0; i < 60 * 40; i++) { g.P.invuln = 1e9; if (i % 3 === 0) g.frameOnce(1 / 60); else g.advance(1 / 60);
@@ -70,10 +70,11 @@ const port = process.env.START_UPLOAD_PORT || '8897', base = `http://127.0.0.1:$
       assert.ok(mid.stats.models >= mid.models && mid.stats.restSteps >= mid.models * 2, url + ': 追手のモデルを全部先に描いていない');
       // (5) 12/29：使った瞬間に初めて作る物（分身・衝撃玉・スナイパーの箱の光の柱・缶の火花）も、ホームで先に組んである（docs/TRAP_SPOTS_2026-12-29.md の 10-10）。
       //     前は、分身は使うたび・衝撃玉は 1 回めに、走っている途中でシェーダーを組んでいた（iPhone で 0.2〜0.5 秒止まる）。物を足したら home-warm.js の MADE_LATE に。
+      //     描くのは 3 コマに 1 回（組むのは初めて描いた時なので、数は同じ。12/30：(4)(5) の絵が重く、GitHub の機械で 12 分の上限を超えて、いつも時間切れで落ちていた）。
       const tools = await page4.evaluate(() => { const g = __game, C = __glc, c = g.P, out = [], used = []; let v = 7; const rnd = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296);
         const press = code => { for (const t of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(t, { code, bubbles: true })); };
-        const go = (name, n) => { for (let i = 0; i < n; i++) { c.invuln = 1e9; c.life = Math.max(c.life, 5); const a = { link: C.link, tex: C.texBytes }; g.frameOnce(1 / 60); if (C.link > a.link || C.texBytes - a.tex > 512 * 1024) out.push([name, i, C.link - a.link, Math.round((C.texBytes - a.tex) / 1024)]); } };
-        const flat = g.NAV.nodes.filter(q => q.y > -1 && q.y < 14 && Math.abs(q.x) < 60 && Math.abs(q.z) < 40 && g.NAV.out[q.id].length > 12), spot = () => { const q = flat[Math.floor(rnd() * flat.length)]; g.placeAt({ x: q.x, y: q.y + .05, z: q.z, yaw: rnd() * 6.28 }); go('置く', 12); };
+        const go = (name, n, draw = 3) => { for (let i = 0; i < n; i++) { c.invuln = 1e9; c.life = Math.max(c.life, 5); const a = { link: C.link, tex: C.texBytes }; if (i % draw === draw - 1 || i === n - 1) g.frameOnce(1 / 60); else g.advance(1 / 60); if (C.link > a.link || C.texBytes - a.tex > 512 * 1024) out.push([name, i, C.link - a.link, Math.round((C.texBytes - a.tex) / 1024)]); } };
+        const flat = g.NAV.nodes.filter(q => q.y > -1 && q.y < 14 && Math.abs(q.x) < 60 && Math.abs(q.z) < 40 && g.NAV.out[q.id].length > 12), spot = () => { const q = flat[Math.floor(rnd() * flat.length)]; g.placeAt({ x: q.x, y: q.y + .05, z: q.z, yaw: rnd() * 6.28 }); go('置く', 12, 12); };
         for (let k = 0; k < 2; k++) { const was = skyDecoy.stats.used; for (let i = 0; i < 12 && skyDecoy.stats.used === was; i++) { spot(); press('Digit2'); go('分身', 3); } if (skyDecoy.stats.used > was) used.push('分身'); go('分身', 40); skyDecoy.reset(); go('分身が消える', 10); }
         for (let i = 0; i < 12 && !skyFlashbang.stats.thrown; i++) { spot(); press('Digit1'); go('衝撃玉', 3); } if (skyFlashbang.stats.thrown) used.push('衝撃玉'); go('衝撃玉', 110);
         for (let i = 0; i < 8 && !used.includes('SR'); i++) { spot(); skyWeaponDrops.spawnNow(); go('武器箱', 40); if (skyWeaponDrops.crates().some(b => /SR/.test(b.weapon))) used.push('SR'); }
