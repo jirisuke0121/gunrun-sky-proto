@@ -77,6 +77,12 @@
     { id: 'kick-hashi', move: 'bridge.wall', when: [8, 15, 4, 8, 7.4], spots: [[13.8, 10.8, 8, 'e', .1], [13.8, 13.2, 8, 'e', .3], [29.2, 13.7, 7.4, 's', 1.5]] },
     { id: 'kick-kitaie', move: 'north.wall', when: [20, 27, 21, 26, -1], spots: [[20.4, 23.6, 0, 'g', .1], [22.2, 24.4, 0, 'g', .3], [18.6, 24, 0, 'g', .2]] },
     { id: 'kick-tani', move: 'valley.wall', when: [15, 20, 6, 13, -4.2], spots: [[15.6, 12, -3.5, 'g', .1], [17, 12, -3.5, 'g', .3]] },
+    // 谷くぐり（?valley=1、docs/VALLEY_2026-12-29.md）：東の町で折り返す人の後ろの地面・瓦・渡り廊下から
+    ...(!root.skyWallKicks?.valley ? [] : [
+      { id: 'vly-higashi', move: 'valley.leap', when: [34, 40, -3, 9, -1], spots: [[35.4, 7.2, 0, 'g', .2], [37.2, 5.6, 0, 'g', .5]] },
+      { id: 'vly-kawara', move: 'bridgeEnd.wall', when: [34, 40, -3, 7, 2], spots: [[38.6, -1.6, 2.6, 'e', .5], [37.6, 1.4, 0, 'g', .3]] },
+      { id: 'vly-rouka', move: 'bridgeBack.wall', when: [30, 40, 5, 12, 6.8], spots: [[37.9, 11.6, 7.4, 'w', .3], [38.2, 13.2, 7.4, 'w', .6]] },
+    ]),
     { id: 'kick-dai2', move: 'window.leap', when: [-21, -16, 10, 14, 3.8], spots: [[-20, 11.4, 4.2, 's', .2], [-22.4, 13.3, 4.2, 's', .5]] },
   ] : [
     { id: 'kick-dan', move: 'cliff.wall', when: [84, 94, 40, 54, 4], spots: [[87.6, 47.3, 4.6, 's', 0], [90.6, 51.3, 6.9, 's', .2], [84.6, 47.3, 4.6, 's', .3]] },

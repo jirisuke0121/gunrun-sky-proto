@@ -5,11 +5,11 @@
 //   ?wallMark=0 で無し。足あとだけ・足あとを重ねる案は、離れると線に見えない・うるさいので取りやめ。
 (root => {
   const q = new URLSearchParams(root.location?.search || ''), PALE = .38; if (q.get('wallMark') === '0') return;
-  const H = .95, PRE = .55, POST = .75, PX = 210 /* 1 m の画素 */, TRIM = { north: [0, .7], alley: [0, .6], tower: [0, .8], east: [.55, 0], cliff: [.4, 0] };   // TRIM：壁の角・屋根の線から出る分だけ、始まり・終わりを内側へ寄せる（m）
+  const H = .95, PRE = .55, POST = .75, PX = 210 /* 1 m の画素 */, TRIM = { north: [0, .7], alley: [0, .6], tower: [0, .8], east: [.55, 0], cliff: [.4, 0], bridgeEnd: [0, .65], bridgeBack: [.4, .65] };   // TRIM：壁の角・屋根の線から出る分だけ、始まり・終わりを内側へ寄せる（m）
   const rnd = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   // 印を付ける壁：[名前, 外向き, 足が着く点, 蹴る点, 使えるか]
   function spots() {
-    const out = [], K = root.skyWallKicks; if (K) for (const k in K.list) { const L = K.list[k]; out.push({ id: k, into: L.into && K.aimed ? L : null, n: L.n, on: L.on, off: L.off, open: () => K.active || !K.barred(k) || root.__game.GAME.t - K.last[k] < 3 }); }
+    const out = [], K = root.skyWallKicks; if (K) for (const k in K.list) { const L = K.list[k]; out.push({ id: k, into: L.into && K.aimed ? L : null, n: L.n, on: L.on, off: L.off, open: () => L.linked && !K.linked(k) ? false : K.active || !K.barred(k) || root.__game.GAME.t - K.last[k] < 3 }); }
     const L = root.skyLineMoves; if (root.SKY_TOWN_LINE?.east && L) out.push({ id: 'east', n: [-1, 0], on: L.MOVES.wall.on, off: L.MOVES.wall.off, open: () => L.active || root.skyTownLine.canReel() });
     const A = root.skyAscent; if (A) { out.push({ id: 'pagoda', n: [-1, 0], on: [25.16, 7.92, .75], off: [25.16, 8.45, -1.55], open: () => A.active || !A.barred('tic') });   // 塔の二層の白壁（temple-ascent.js の tic）
       if (root.SKY_HALL?.on) out.push({ id: 'raigo', n: [0, 1], on: [2.4, 1.36, -23.46], off: [2.4, 2.53, -23.46], open: () => A.active || !A.barred('kake') }); }   // 講堂の来迎壁（temple-hall.js の kake）：まっすぐ上へ 2 歩
