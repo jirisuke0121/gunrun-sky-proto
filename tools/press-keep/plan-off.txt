@@ -1,0 +1,5 @@
+# 押しを覚える機能を切ったとき（?keepPress=0）の、連打・一定間隔で押す人。plan.txt の「今」と比べる
+normal mash 覚えない|node tools/dodge-rule-bots.cjs --level=normal --seeds=24 --models=mash '--query=&keepPress=0'
+normal rhythm 覚えない|node tools/dodge-rule-bots.cjs --level=normal --seeds=24 --models=rhythm '--query=&keepPress=0'
+hard mash 覚えない|node tools/dodge-rule-bots.cjs --level=hard --seeds=24 --models=mash '--query=&keepPress=0'
+hard rhythm 覚えない|node tools/dodge-rule-bots.cjs --level=hard --seeds=24 --models=rhythm '--query=&keepPress=0'
