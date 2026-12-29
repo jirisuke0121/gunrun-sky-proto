@@ -115,7 +115,7 @@
       const spot = [{ n: { x, y: h, z } }]; let ok = root.skyCampRush?.dropAt?.(g, spot);
       // 上限いっぱいで、道のりの遠い追手もいないとき：画面の外（人の後ろ 9 m より遠く）にいる 1 体を引き上げて、出し直す
       if (!ok) { const v = Math.hypot(g.P.vel.x, g.P.vel.z) || 1, fx = g.P.vel.x / v, fz = g.P.vel.z / v; let far = null, fd = 9;
-        for (const k of g.zombies) { if (k.dead || k.remove || k.boss || k.stalker || k.act || k.fall || k.rise || had.has(k) && fresh.has(k)) continue; const a = k.pos.x - g.P.pos.x, b = k.pos.z - g.P.pos.z, d = Math.hypot(a, b); if (d > fd && a * fx + b * fz < 0) { fd = d; far = k; } }
+        for (const k of g.zombies) { if (k.dead || k.remove || k.boss || k.stalker || k.act || k.fall || k.rise || k.keep > g.GAME.t && k.keep < g.GAME.t + 6 /* 決め技の相手は動かさない */ || had.has(k) && fresh.has(k)) continue; const a = k.pos.x - g.P.pos.x, b = k.pos.z - g.P.pos.z, d = Math.hypot(a, b); if (d > fd && a * fx + b * fz < 0) { fd = d; far = k; } }
         if (!far) continue; far.dead = far.remove = true; ok = root.skyCampRush.dropAt(g, spot); if (!ok) { far.dead = far.remove = false; continue; } }
       const u = g.zombies.find(k => !had.has(k) && !k.dead); if (!u) continue; u.spawnT = 0; u.pack = S.id; fresh.add(u); came++; const out = OUT[dir];
       if (!out) { u.fall = null; u.act = null; u.pos.set(x, h + .01, z); u.rise = { t: -wait, dur: .9 }; continue; }   // 'g'：平らな庭。地面から起き上がる
