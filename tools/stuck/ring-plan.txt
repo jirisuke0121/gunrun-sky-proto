@@ -18,3 +18,6 @@
 周回 登る道 歩き|TO=walk START='[10,8,4.8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-east-line.js live 12 normal
 周回 町の一周|TO=big START='[10,8,4.8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-east-line.js live 12 normal
 周回 中央屋上の溝|node tools/loop-bot/trench-measure.cjs live 16 extreme
+周回 橋と北の通り 歩き|TO=bridge+north+valley:0:walk PRE=tools/wall-kicks/run.js START='[10,8,-6,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-kicks.js live 16 normal
+周回 橋と北の通り 技あり|TO=bridge+north+valley:0 PRE=tools/wall-kicks/run.js START='[10,8,-6,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-kicks.js live 12 normal
+周回 西の路地 歩き|TO=alley:0:walk PRE=tools/wall-kicks/run.js START='[-1,4,17,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-kicks.js live 12 normal

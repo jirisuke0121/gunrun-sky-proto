@@ -33,6 +33,8 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMin = 2.2, dMax = 3.3,
   g.GAME.spawnT = g.GAME.surgeT = 1e9; g.SCR.off = g.PACE.off = g.MARK.off = true; if (g.STALK) g.STALK.spawned = true;
   const Z = s.Jt.find(z => !z.dead); for (const z of s.Jt) if (z !== Z) z.dead = true;
   const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code }));
+  // 12/29：追手を置く点の真下に床があるか。経路の点は 1 m おきに丸めるので、屋根の端では床の無い所に置いてしまい、追手が町の外へ落ちて消え、以後の場面が全部「追手なし」になっていた（旧市街の (25, 10.7, -8)）。
+  const floorAt = (x, y, z) => s.jn.some(b => !b.off && b.type !== 'mono' && x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && Math.abs(b.maxY - y) < .35);
   const pairs = [];
   for (let i = 0; i < n.length; i += 3) {
     const a = n[i];
@@ -40,7 +42,7 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMin = 2.2, dMax = 3.3,
       const b = n[j], dy = b.y - a.y; if (dy < dyMin || dy > dyMax) continue;
       const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < dMin || d > dMax) continue;
       const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d, zd = side > 0 ? -1.2 : 1.6, zx = a.x - ux * zd, zz = a.z - uz * zd;
-      if (!(g.nodeAt(zx, a.y + .1, zz) >= 0) || Math.abs(n[g.nodeAt(zx, a.y + .1, zz)].y - a.y) > .3 || (side > 0 && d < 2.8) || !s.oe(a.x, a.y + .05, a.z, .35, clear) || !s.oe(zx, a.y + .05, zz, .35, 1.8)) continue;   // 12/26：追手の体も入る所だけ（寺の遣水の底は幅 3 m で、1.6 m 後ろは岸の中。追手が岸の上へ押し出されて場面が崩れていた）
+      if (!(g.nodeAt(zx, a.y + .1, zz) >= 0) || Math.abs(n[g.nodeAt(zx, a.y + .1, zz)].y - a.y) > .3 || (side > 0 && d < 2.8) || !s.oe(a.x, a.y + .05, a.z, .35, clear) || !s.oe(zx, a.y + .05, zz, .35, 1.8) || !floorAt(zx, a.y, zz)) continue;   // 12/26：追手の体も入る所だけ（寺の遣水の底は幅 3 m で、1.6 m 後ろは岸の中。追手が岸の上へ押し出されて場面が崩れていた）
       // lonely：a のまわり 4.6 m に乗れる高さの点が無い（＝近くの物へは行けない。遠い物への場面、設計書 27.9）
       //   lonely 'away'：追手と反対の側（蹴りが探す半円）にだけ無い（＝前宙で越える段の場面、設計書 27.7）
       if (lonely && n.some(m => { const h = m.y - a.y, md = Math.hypot(m.x - a.x, m.z - a.z); if (h < .4 || h > 4.2 || md >= 4.6) return false;
@@ -85,6 +87,7 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMin = 2.2, dMax = 3.3,
       // zEarly：押してから 0.3 s 後（技の間）に、追手が元の所からどれだけ動いたか（蹴り飛ばされたか）。
       const z0 = [Z.pos.x, Z.pos.z]; let zEarly = null; const zReacts = new Set();
       let landed = -1; for (let i = 0; i < 300; i++) { step(); { const rt = window.skyDodgeShow?.reactType?.(Z); if (rt) zReacts.add(rt); } if (i === 17) zEarly = +Math.hypot(Z.pos.x - z0[0], Z.pos.z - z0[1]).toFixed(2); if (!A.flying && (c.onGround || c.state === 'slide')) { landed = i; break; } }   // 12/27：着いた先が滑る坂（寺の滑り板）なら、滑り始めた所を着地と数える（その先は坂が運ぶ。38 m 先の屋根まで飛んで「行き過ぎ」になっていた）
+      if (!s.Jt.includes(Z)) throw new Error('追手が町の外へ落ちて、残りの場面を試せない ' + JSON.stringify([mode, q.a.x, q.a.y, q.a.z]));
       const y = c.pos.y, moved = +Math.hypot(c.pos.x - q.a.x, c.pos.z - q.a.z).toFixed(2);
       res.push({ zEarly, zReacts: [...zReacts], shownBefore, big: !!fl?.big, zFall: !!(Z.fall || Z.rise), tierPick, total, moved, toward: +(((c.pos.x - q.a.x) * q.ux + (c.pos.z - q.a.z) * q.uz) * side).toFixed(2), zAt: +(((Z.pos.x - q.a.x) * q.ux + (Z.pos.z - q.a.z) * q.uz) * side).toFixed(2), at: [+q.a.x.toFixed(1), +q.a.y.toFixed(1), +q.a.z.toFixed(1)], tierBefore, lastTier: P.lastTier, kind, red, up, dy: +(y - q.a.y).toFixed(2), landed, life: c.life,
         // 着地は勢いで計画した点を 0.3 m ほど行き過ぎるので、まわり 0.5 m も見る（寺の (12, 0, 3)：行き過ぎが 1 cm 違うだけで、真下に経路の点が無い回があった）。
