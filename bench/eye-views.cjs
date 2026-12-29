@@ -7,7 +7,7 @@
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
 const root = path.resolve(__dirname, '..'), query = process.argv[2] || '', out = process.argv[3] || 'eye', quality = process.argv[4] || 'phone'; // phone = the phone default (no shadows); high = shadows on
-const SPOTS = {'west-ledge': [-37, 4.63, 0], 'north-roof': [-13, 8, -13], 'south-balcony': [-4, 4, 17], 'east-high': [19, 9.3, -8], 'east-mid': [35, 7, 0], 'far-east': [52, 9.48, -14], 'street-west': [-42, 0, 8], 'center-street': [-4, 0, -6]};
+const SPOTS = {'west-ledge': [-37, 4.63, 0], 'north-roof': [-13, 8, -13], 'south-balcony': [-4, 4, 17], 'east-high': [19, 9.3, -8], 'east-mid': [35, 7, 0], 'far-east': [52, 9.48, -14], 'street-west': [-42, 0, 8], 'center-street': [-4, 8, -6]};
 const VIEWS = Object.values(SPOTS).map(([x, y, z]) => { // [camera xyz, look-at xyz, fov]: behind the runner, looking at the middle of the map
   const dx0 = 0 - x, dz0 = -4 - z, l = Math.hypot(dx0, dz0) || 1, dx = dx0 / l, dz = dz0 / l, r = v => Math.round(v * 10) / 10;
   return [r(x - dx * 4), r(y + 2.8), r(z - dz * 4), r(x + dx * 8), r(y + .8), r(z + dz * 8), 70];

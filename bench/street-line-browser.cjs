@@ -35,7 +35,7 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
       chain: reach(start, house) && reach(house, start) };
   });
   check(setup.built && setup.lineBoxes === 14 && setup.split === 2 && setup.upperNoRun, '?street=1 で足した箱が 14 個（1 回め 4・石柱の張り出し 1・壁A の張り出し 3・下屋 3 の体と屋根＝7 回めで家 #67 の下屋を足した。6 回めで屋台・庇 2・物干し台・北の梁・荷車を外した）、壁A の 2 箱を上下に分け、上は壁走りなし', JSON.stringify({ 小物: setup.dress, 箱: setup.lineBoxes, 分けた壁: setup.split }));
-  check(setup.laddersCut === 4 && !setup.wallLadder && setup.ladders === 5, '?street=1 でもはしごは 5 本（中央屋上の西と南西・家 #67・東の塔・北の桟橋を外す。中央屋上の北・東の台・下の通路・建物の中の 5 本は残る）', `はしご ${setup.ladders} 本`);
+  check(setup.laddersCut === 5 && !setup.wallLadder && setup.ladders === 5, '?street=1 でもはしごは 5 本（中央屋上の西と南西・家 #67・東の塔・北の桟橋を外す。中央屋上の北・東の台・下の通路・建物の中の 5 本は残る）', `はしご ${setup.ladders} 本`);
   check(setup.eastBox === 0, '?street=1 でも東の台の上の箱は無い', `${setup.eastBox}`);
   check(setup.shelfNodes >= 8, '壁A の棚に経路の点が乗る', `${setup.shelfNodes} 点`);
   check(setup.nodes.canopy >= 2 && setup.nodes.beam >= 3, '屋根と梁に経路の点が乗る', JSON.stringify(setup.nodes));
