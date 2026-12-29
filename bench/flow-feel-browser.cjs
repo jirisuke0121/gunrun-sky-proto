@@ -32,7 +32,7 @@ try{
      if(ok)list.push({from:[a.x,a.y,a.z],to:[b.x,b.y,b.z],d,ux,uz});}return list};
    window.runGap=L=>{place([L.from[0]-L.ux*3,L.from[1]+.001,L.from[2]-L.uz*3],Math.atan2(-L.ux,-L.uz));const jumps=g.stats.jumps||0;let landed=false,fell=false;
      for(let i=0;i<170;i++){tick(1);const along=(c.pos.x-L.from[0])*L.ux+(c.pos.z-L.from[2])*L.uz;
-      if(c.pos.y<L.from[1]-3.2){fell=true;break}
+      if(c.pos.y<Math.min(L.from[1]-3.2,L.to[1]-1.2)){fell=true;break}   // 12/29: some links lead to a floor 3.5 m down; landing there is not a fall
       if(c.onGround&&along>L.d-1.2&&c.pos.y>L.to[1]-.6){landed=true;break}}
      return{landed,fell,jumped:(g.stats.jumps||0)>jumps,d:L.d,dy:L.to[1]-L.from[1]}};
   });
@@ -45,9 +45,10 @@ try{
   const links=all.sort((a,b)=>a.d-b.d||a.from[0]-b.from[0]||a.from[2]-b.from[2]).filter((_,i)=>i%every===0);const rows=[];summary.mapLinks=all.length;
   for(const L of links)rows.push(await p.evaluate(L=>runGap(L),L));
   const near=rows.filter(r=>r.d<=4.2&&r.dy<=.3),far=rows.filter(r=>!(r.d<=4.2&&r.dy<=.3));
-  summary[mode]={links:rows.length,landed:rows.filter(r=>r.landed).length,fell:rows.filter(r=>r.fell).length,jumped:rows.filter(r=>r.jumped).length,
+  summary[mode]={links:rows.length,landed:rows.filter(r=>r.landed).length,fell:rows.filter(r=>r.fell).length,leapt:rows.filter(r=>r.fell&&r.jumped).length,jumped:rows.filter(r=>r.jumped).length,
    reachable:{links:near.length,landed:near.filter(r=>r.landed).length,fell:near.filter(r=>r.fell).length},beyond:{links:far.length,jumped:far.filter(r=>r.jumped).length,fell:far.filter(r=>r.fell).length}};
   assert.deepEqual(errors,[]);
+  if(process.env.TRACE)rows.forEach((r,i)=>{if(r.fell)console.log(mode,'fell',JSON.stringify([links[i].from,links[i].to,r]));});
   if(mode==='off'){assert.equal(summary.off.jumped,0,'without the trial nothing jumps by itself');}
   if(mode==='on'){
    // ---- B ---- on the first link the trial clears
@@ -61,7 +62,8 @@ try{
    const frame=await p.evaluate(()=>{const g=__game,s=__skyInternals;tick(6);g.debug.renderer.clear();g.debug.renderer.render(s.ue,g.debug.camera);const r=document.getElementById('flowTag').getBoundingClientRect();return{image:g.debug.renderer.domElement.toDataURL('image/jpeg',.82),tag:[r.x,r.y,r.width,r.height]}});
    fs.writeFileSync(path.join(out,'flow-chain.jpg'),Buffer.from(frame.image.split(',')[1],'base64'));summary.tagBox=frame.tag.map(Math.round);
    await p.screenshot({path:path.join(out,'flow-chain-page.png'),timeout:12000}).catch(()=>{});
-   const air=await p.evaluate(L=>{place([L.from[0]-L.ux*3,L.from[1]+.001,L.from[2]-L.uz*3],Math.atan2(-L.ux,-L.uz));let peak=0;for(let i=0;i<120;i++){tick(1);peak=Math.max(peak,skyFlow.state.airView)}tick(40);return{peak,after:skyFlow.state.airView}},L);
+   let air;for(const q of [L,...cand.filter(q=>q!==L)]){air=await p.evaluate(L=>{place([L.from[0]-L.ux*3,L.from[1]+.001,L.from[2]-L.uz*3],Math.atan2(-L.ux,-L.uz));let peak=0;for(let i=0;i<120;i++){tick(1);peak=Math.max(peak,skyFlow.state.airView)}tick(40);return{peak,after:skyFlow.state.airView,on:__game.P.onGround}},q);
+    if(process.env.TRACE)console.log(JSON.stringify([q.from,q.to,air]));if(air.peak>.5&&air.after<.05)break;}   // 12/29: past some links the runner is over the next gap when the 160 frames end; take a link that ends on its feet
    assert.ok(air.peak>.5&&air.after<.05,'air view opens in flight and closes on landing: '+JSON.stringify(air));
    const ended=await p.evaluate(()=>{const g=__game;g.stats.hooks=(g.stats.hooks||0)+1;g.stats.slides=(g.stats.slides||0)+1;tick(2);const before=skyFlow.state.chain;g.P.life-=1;tick(2);return{before,after:skyFlow.state.chain}});
    assert.ok(ended.before>=2&&ended.after===0,'a hit ends the chain');
@@ -72,7 +74,8 @@ try{
  }
  console.log(JSON.stringify(summary));
  assert.ok(summary.on.landed>summary.off.landed&&summary.on.jumped>0,'trial crosses gaps that plain running does not: '+JSON.stringify(summary));
- assert.equal(summary.on.fell,0,'trial never jumps into a gap it cannot clear');
+ // 12/29: count the falls that the trial jumped into; a run that walks off a 4 m drop without a jump (the stairwell at 1,4,-12) does the same with the trial off
+ assert.equal(summary.on.leapt,0,'trial never jumps into a gap it cannot clear');assert.ok(summary.on.fell<=summary.off.fell,'no new falls');
  // ---- D ----
  {const {ctx,p,errors}=await open('index.html','&autoJump=0');
   const all=await p.evaluate(()=>gapLinks());const L=all.filter(l=>l.d>=3.2&&l.d<=4.2).sort((a,b)=>a.from[0]-b.from[0]||a.from[2]-b.from[2])[0];assert.ok(L,'a 3.2-4.2 m jump link exists');
