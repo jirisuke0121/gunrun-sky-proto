@@ -482,7 +482,7 @@
     if (!TV.has('notoro')) pillars('toro', (TV.has('toro3') ? [50.4, 53.6, 56.8] : TV.has('nogim') || TV.has('notaki') ? [51.4, 55.8] : [51.4]).map(n => [66, n, DRUM]), '北東の庭の灯籠'); // 3.5 m のまま（追手が地面からよじ登れる上限 3.6 m 以下。4.3 m に上げたら、灯籠で止まって撃つと 83〜98 秒もった）
     if (!TV.has('nochozu')) flat('chozuya', 74.6, 78, 19.4, 22.8, 3.0, 'stone', '手水舎'); // v6：南東の庭の地面 → 手水舎（3.0 m）→ 東僧房の下屋・東の塀（どちらも 3.5 m）。際どい跳び（東の塀の門）で落ちたときの戻り道。庭から上がる道が石段（山門の東）しか無かった。白箱では中まで詰まった箱（柱の上に浮いた屋根だと、下をくぐるだけで縁をつかめなかった）。
     // 東僧房の石段：東の路地 → 東僧房（北）の軒。ここから棟 → 登廊 → 五重塔の三層まで、追手が歩いて上がれる（無いと三層 1/12・四層 2/12 が 2分生存）。
-    if (STAIRS) stairs('stair-emonk', 'N', 27.5, 33.5, 78.4, 80, 0, R, DEEP); else pillars('pillar-emonk', [28, 30, 32].map((n, i) => [CORNER ? 78.25 : 79, n, [1.5, 2.6, 3.7][i]]), '東僧房の石柱');
+    if (STAIRS) stairs('stair-emonk', 'N', 27.5, 33.5, 78.4, 80, 0, R, DEEP); else pillars('pillar-emonk', [[79, 28, 1.5], [79, 30, 2.6], [79, 32, 3.7]], '東僧房の石柱');
     // v8：東僧房（北）を 2 棟に分ける（北緯 29.7〜32.7 に幅 3 m の路地。棟の上を走って跳び越す。追手も跳べる）。北の棟に登廊。?tv=v7 で 1 棟。
     if (!WIDE && !TV.has('v7')) { flat('emonk-n', 80, 88.4, 23, 29.7, R, 'wall', '東僧房（北）'); gable('emonk-n', 80, 88.4, 23, 29.7, R, RISE, '東僧房（北）', 'N', { end0: 1.0 });
       flat('emonk-n2', 80, 88.4, 32.7, 40, R, 'wall', '東僧房（北）・奥'); gable('emonk-n2', 80, 88.4, 32.7, 40, R, RISE, '東僧房（北）・奥', 'N'); }
@@ -822,6 +822,8 @@
       for (const s of solids) if (s.stair === 'namedaki' && s.e0 > CAVE.e0 - 0.03 && s.e1 < CAVE.e1 + 0.03) { s.h0 = CAVE.h; CAVE.lo = Math.min(CAVE.lo ?? 99, s.e0); CAVE.hi = Math.max(CAVE.hi ?? 0, s.e1); }
       // 西僧房（一）の石柱 3 本（下屋の壁との間に体の入らないすき間）→ 下屋の北の面いっぱいの 3 段の石の段。
       drop(s => /^wmonk-a-pillar-/.test(s.id)); for (const [i, [e0, e1, h]] of [[-18.4, -16.4, DRUM], [-16.4, -14.4, 2.6], [-14.4, -12, 1.5]].entries()) box('wmonk-a-dan-' + (i + 1), e0, e1, 44.4, 45.6, DEEP, h, 'stone', 'slab', { part: '西僧房（一）の石の段' });
+      // 東僧房（北）の石柱も同じ形に：高い端を路地の角にそろえる。壁から離すだけだと、追手が低い柱から屋根へ直に登れず、棟へ来るのが約 2 秒遅れた。
+      drop(s => /^pillar-emonk-/.test(s.id)); for (const [i, [n0, n1, h]] of [[27.7, 29.7, 3.7], [25.7, 27.7, 2.6], [23.7, 25.7, 1.5]].entries()) box('emonk-dan-' + (i + 1), 78.65, 80, n0, n1, DEEP, h, 'stone', 'slab', { part: '東僧房の石の段' });
       footprint.push({ step: 17, what: '角', cave: CAVE });
     }
 
