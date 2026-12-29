@@ -107,7 +107,7 @@ export function createJumpGun(game) {
   // 12/24 までは「当たった壁が低ければ登れる」と数えていて、横向きに壁をこすりながら落ちる跳びを「助かる」と見ていた（イージーの補助だけが使う）。
   let forward = false, pressing = false, held = [0, 0, 6];
   function mantles(x, y, q) {
-    if (!forward) return false; const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), low = townFloor() - JUMP_KEEP.below;
+    if (!forward) return false; const fx = facing ? facing[0] : -Math.sin(c.yaw), fz = facing ? facing[1] : -Math.cos(c.yaw), low = townFloor() - JUMP_KEEP.below;
     for (const a of [.52, .82]) { const px = x + fx * a, pz = q + fz * a; let top = -Infinity;
       for (const b of boxes) if (b.type !== 'rail' && px > b.minX && px < b.maxX && pz > b.minZ && pz < b.maxZ && b.maxY > y + .3 && b.maxY <= y + U.mantleReach && b.maxY > top) top = b.maxY;
       if (top > low && game.oe(px, top + .02, pz, .05, .9)) return true; }
@@ -162,9 +162,10 @@ export function createJumpGun(game) {
   // 壁を蹴る・フックの綱が外れるのは、空中の処理（steerFlight）より前なので、上の held は前に宙にいたときの入力のまま。いまの入力は、本編の 1 歩の始めに input() で受け取っておく。
   const now = { x: 0, z: 0, on: false };
   function input(ix, iz, magnitude) { now.on = magnitude > 0; now.x = now.on ? ix : 0; now.z = now.on ? iz : 0; }
-  function reaches(vx, vz, pass) {
-    if (!game.near) return true; const was = [pressing, forward]; pressing = now.on; forward = now.on && -now.x * Math.sin(c.yaw) - now.z * Math.cos(c.yaw) > .1;
-    const ok = lands(vx, vz, JUMP_KEEP.lip, now.x, now.z, held[2], false, pass); [pressing, forward] = was; return ok;
+  let facing = null;
+  function reaches(vx, vz, pass, dir = null) {   // dir：いま倒している向きの代わりに、この向きへ倒し続けたら
+    if (!game.near) return true; const was = [pressing, forward]; facing = dir; pressing = now.on || !!dir; forward = !!dir || pressing && -now.x * Math.sin(c.yaw) - now.z * Math.cos(c.yaw) > .1;
+    const ok = lands(vx, vz, JUMP_KEEP.lip, dir ? dir[0] : now.x, dir ? dir[1] : now.z, held[2], false, pass); facing = null; [pressing, forward] = was; return ok;
   }
   // 同じ向きのまま、町の床に着く一番速い値（無ければ null）。
   function shorten(vx, vz, moving = false) {
@@ -369,5 +370,5 @@ export function createJumpGun(game) {
     if(spot){mark.position.set(spot.x,spot.y+.07,spot.z);const k=1+.14*Math.sin(z.t*6);markRing.scale.set(k,k,1);}
     syncControl();
   }
-  return {fire,tick,steerFlight,input,reaches,chooseLanding,get aim(){return aim;},get flight(){return flight;},get keep(){return keep;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
+  return {fire,tick,steerFlight,input,reaches,push,chooseLanding,get aim(){return aim;},get flight(){return flight;},get keep(){return keep;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
 }

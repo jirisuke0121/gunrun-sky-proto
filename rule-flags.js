@@ -76,6 +76,8 @@
     'kicks',   // 12/28 今ある壁を 1 回蹴る道（既定。0 で前。wall-kicks.js、docs/WALL_KICKS_2026-12-28.md）
     'east',   // 12/28 登る道の試作（中央屋上 → 東の鉄棒 3 本 → フックで塔。line-moves.js、docs/EAST_LINE_2026-12-28.md）
     'frames', // 12/28 骨組み屋根の試作（中央屋上 → 東の町の奈落の上に、瓦の落ちた塔の屋根 2 つ。frame-roofs.js、docs/FRAME_ROOFS_2026-12-28.md）
+    'lineHand',   // 12/29 つながる道は自分で押して決める（早い押し・連打は空振り・次へ倒していること。line-moves.js、docs/TOWN_LINE_2026-12-27.md 16 章）
+    'wallAim', 'kickKeep',   // 12/29 西の壁：壁へ倒せば駆け上がり・沿えば横走り／蹴った後の線を保つ（wall-kicks.js・wall-catch.js、docs/WALL_KICKS_2026-12-28.md 9 章）
     'lineCue',   // 12/29 つながる道の押しどき（着いて 0.9 秒は受け付ける・始める所の輪と点線。line-moves.js・gap-show.js、docs/TOWN_LINE_2026-12-27.md 15 章）
     'farAuto',   // 12/29 滑り台から筒に入れば、押さなくても大飛び（既定。0 で前。town-line.js、docs/TOWN_LINE_2026-12-27.md 14 章）
     'line',   // 12/27 つながる道（東の塔 → 西の塔 → 中央屋上。town-line.js、docs/TOWN_LINE_2026-12-27.md）
@@ -93,7 +95,7 @@
     'drop33', 'eave44', 'finial9', 'flatall', 'flatkondo', 'flatring', 'gableroof', 'gatebox', 'gatepost24', 'gatestrip', 'grabfree', 'hall44',
     'holeup', 'in8', 'kodostaire', 'kondohook265', 'lantern2', 'lowcliff', 'lowroof', 'narrowbell', 'noambush', 'nobell', 'nochozu',
     'nodawn', 'nogatepost', 'noglow', 'noinside', 'nokodostairw', 'nolongzip', 'nolows', 'nomist', 'nopeak', 'nopool', 'noroofwalk',
-    'bellgroove', 'noaccent', 'noisles', 'nofling', 'nolong', 'nosouth', 'nofords', 'nogim', 'noyama', 'notaki', 'norouka', 'noslide4', 'noskin', 'nostreams', 'nosutrapillar', 'notoro', 'notree', 'nowesthooks', 'onebracket', 'onerow', 'otorii9', 'pg9', 'pgeast', 'pgwin1',
+    'bellgroove', 'noaccent', 'noisles', 'nocorner', 'nofling', 'nolong', 'nosouth', 'nofords', 'nogim', 'noyama', 'notaki', 'norouka', 'noslide4', 'noskin', 'nostreams', 'nosutrapillar', 'notoro', 'notree', 'nowesthooks', 'onebracket', 'onerow', 'otorii9', 'pg9', 'pgeast', 'pgwin1',
     'pillar9', 'plaincourt', 'plainrock', 'plainwalls', 'pondpost', 'pondpost0', 'ringbump', 'sekido36', 'shrine12', 'shrine9',
     'shumokubar', 'slabbase', 'smallhalls', 'stairs', 'startpagoda', 'strictspawn', 'toripost9', 'toro3', 'v7', 'wallne', 'wide', 'zushi0',
     // 人の動き・取っ手・着地

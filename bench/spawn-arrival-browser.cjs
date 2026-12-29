@@ -16,6 +16,8 @@ const {chromium}=require('playwright'),{spawn}=require('node:child_process');
 // A red run is therefore a real change of the game (or of the draw order), never the weather: do not run it again, look at the printed late zombie.
 // 12/26 (later): the temple runs 16 seeds. Its mean is 11.4-11.5 s, so with 8 seeds (33 respawns) the draw alone crossed the 12 s line: the same change read 12+ s on 8 seeds and
 // 11.5 s against 11.4 s before it on 16.
+// 12/29: 96 temple seeds before and after the corner pass: 15 and 13 taken off by an event (they come in pairs, 1:33 and 1:35, in 11 and 9 of the runs). For 16 seeds that is
+// 2-3 on average and 5 now and then, so the temple's limit is 6 (tools/stuck/temple-arrival-plan.txt).
 // Usage: node bench/spawn-arrival-browser.cjs [dir] [port] [tag] [seeds]; ARRIVAL_ASSERT=0 only measures.
 const path=require('node:path');
 const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'18830',tag=process.argv[4]||'run',seeds=(process.argv[5]||'11,22,33,44,55,66,77,88').split(',').map(Number);
@@ -63,7 +65,7 @@ const dir=process.argv[2]||path.resolve(__dirname,'..'),port=process.argv[3]||'1
   return{map,ts,mean,p90,slow,opening};
  });
  if(process.env.ARRIVAL_ASSERT!=='0')for(const {map,ts,mean,p90,slow,opening} of results){
-  assert.ok(out.filter(r=>r.map===map&&r.swapped&&r.style!=='guard'&&r.style!=='opening').length<=(map==='temple'?4:2),`${map}: at most 2 respawns a 8 runs swapped out by an event`);assert.ok(ts.length>=28,`${map}: enough respawns judged`);assert.ok(mean<=12,`${map}: mean arrival <= 12 s (15.4 s without the spawn gate)`);assert.ok(p90<=22,`${map}: p90 <= 22 s (40.7 s without the gate)`);
+  assert.ok(out.filter(r=>r.map===map&&r.swapped&&r.style!=='guard'&&r.style!=='opening').length<=(map==='temple'?6:2),`${map}: at most 2 respawns a 8 runs swapped out by an event`);assert.ok(ts.length>=28,`${map}: enough respawns judged`);assert.ok(mean<=12,`${map}: mean arrival <= 12 s (15.4 s without the spawn gate)`);assert.ok(p90<=22,`${map}: p90 <= 22 s (40.7 s without the gate)`);
   assert.ok(!opening.length||opening.at(-1)<=30,`${map}: opening high-ground zombies arrive within 30 s (35.6 s median, up to 68 s, before)`);assert.ok(slow<=4,`${map}: at most 4 respawns over 20 s (11 without the gate)`);
  }
 })().catch(e=>{console.error(e);process.exit(1)});

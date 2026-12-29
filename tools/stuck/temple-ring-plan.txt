@@ -1,0 +1,14 @@
+# 1 行＝1 台。寺の角（docs/TEMPLE_CORNERS_2026-12-29.md）：足した口を通って回り続けるだけで 2 分持つ輪ができていないか。前＝同じ 2 点を前の配置で往復
+輪 今 0|PAGE=temple.html LIST=bench/data/temple-corner-rings.json PART=0/6 node tools/stuck/rings.cjs /tmp/r.json
+輪 今 1|PAGE=temple.html LIST=bench/data/temple-corner-rings.json PART=1/6 node tools/stuck/rings.cjs /tmp/r.json
+輪 今 2|PAGE=temple.html LIST=bench/data/temple-corner-rings.json PART=2/6 node tools/stuck/rings.cjs /tmp/r.json
+輪 今 3|PAGE=temple.html LIST=bench/data/temple-corner-rings.json PART=3/6 node tools/stuck/rings.cjs /tmp/r.json
+輪 今 4|PAGE=temple.html LIST=bench/data/temple-corner-rings.json PART=4/6 node tools/stuck/rings.cjs /tmp/r.json
+輪 今 5|PAGE=temple.html LIST=bench/data/temple-corner-rings.json PART=5/6 node tools/stuck/rings.cjs /tmp/r.json
+輪 前 0|PAGE=temple.html LIST=bench/data/temple-corner-rings.json MAIN=1 QUERY='&tv=nocorner' PART=0/4 node tools/stuck/rings.cjs /tmp/r.json
+輪 前 1|PAGE=temple.html LIST=bench/data/temple-corner-rings.json MAIN=1 QUERY='&tv=nocorner' PART=1/4 node tools/stuck/rings.cjs /tmp/r.json
+輪 前 2|PAGE=temple.html LIST=bench/data/temple-corner-rings.json MAIN=1 QUERY='&tv=nocorner' PART=2/4 node tools/stuck/rings.cjs /tmp/r.json
+輪 前 3|PAGE=temple.html LIST=bench/data/temple-corner-rings.json MAIN=1 QUERY='&tv=nocorner' PART=3/4 node tools/stuck/rings.cjs /tmp/r.json
+描く重さ|for i in 1 2 3; do echo 前; node tools/temple/view-cost.cjs '&tv=nocorner'; echo 今; node tools/temple/view-cost.cjs; done
+通しで回る ノーマル 今|PAGE=temple.html START='[34.6,10.61,-4.8,"M"]' node tools/loop-bot/run.cjs tools/loop-bot/temple-gimmicks.js live 8 normal
+通しで回る ノーマル 前|PAGE=temple.html QUERY='&tv=nocorner' START='[34.6,10.61,-4.8,"M"]' node tools/loop-bot/run.cjs tools/loop-bot/temple-gimmicks.js live 8 normal

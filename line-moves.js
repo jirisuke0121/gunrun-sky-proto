@@ -61,7 +61,7 @@
     return { id: 'kick', T, at: t => a(Math.min(t, T)), yaw: t => mix(PI * 1.12, 3 * PI / 2, smooth(0, .3, t)), look: t => mix(MOVES.wall.see, 3 * PI / 2, smooth(T * .1, T * 1.05, t)), land: true, speed: 6.4 }; }
   // 押しどき（12/29、設計書の 15 章。本人「一連の技のところ、決め技ポイントがわかりづらい」。?lineCue=0 で前）：着いた後 hold 秒は、足場のどこにいても・どの向きへ倒していても次の技を受け付ける。その間は走るだけの跳び（gap-auto.js）を出さない
   //   前は着いてから 0.15〜0.25 秒。本人の実機の記録：大飛びの 0.3 秒後に押して、もう出なかった（足場の端 z −8.3 が範囲の外・自動の跳びが 0.25 秒で足場から連れ出す）
-  const CUE = Object.freeze({ hold: .9, zone: { whirl: [-40.6, -9.4, -37.5, -4.4, 14.4], aerial: [-37.3, -13, -29.6, -7.85, 11.9], tumble: [-45, 2.8, -39.6, 9.4, 15] }, air: [-42.1, -9.4, -37.4, -4.4, 14.1], spot: { aerial: [-31.6, 11.9, -9.6], whirl: [-38.7, 14.6, -6.8], tumble: [-43.7, 15, 3.8] }, bar: [-43.7, 17.6, -3.9], crane: [-20.2, 12.2, 4.02], show: 1.1 });
+  const CUE = Object.freeze({ hold: .9, zone: { whirl: [-40.6, -9.4, -37.5, -4.4, 14.4], aerial: [-37.3, -13, -29.6, -7.85, 11.9], tumble: [-45, 2.8, -39.6, 9.4, 15] }, air: [-42.1, -9.4, -37.4, -4.4, 14.1], spot: { aerial: [-31.6, 11.9, -9.6], whirl: [-38.7, 14.6, -6.8], tumble: [-43.7, 15, 3.8] }, pre: .3, miss: .35, turn: { aerial: .25, whirl: .25, tumble: -.35 }, bar: [-43.7, 17.6, -3.9], crane: [-20.2, 12.2, 4.02], show: 1.1 });
   const EAST_BARS = Object.freeze({ 'oldtown-east-bar-1': 'e1', 'oldtown-east-bar-2': 'e2', 'oldtown-east-bar-3': 'e3' });
   const api = { CUE, HOIST, WALL, POLE, MOVES, ORDER, EAST_BARS, plan };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
@@ -72,6 +72,11 @@
   const EAST = !!root.SKY_TOWN_LINE.east; Object.assign(S.stats, { leap: 0, drop: 0, wall: 0, kick: 0, e1: 0, e2: 0, e3: 0 }); S.east = EAST;
   const eastBar = bar => EAST && bar && bar.direction[0] > .9 ? EAST_BARS[bar.bar.id] || null : null;
   const WALL_N = { x: -1, z: 0 }, WIDE = new URLSearchParams(root.location?.search || '').get('lineCue') !== '0', HOLDS = { far: 'aerial', aerial: 'whirl', bar: 'tumble' }; S.wide = WIDE;
+  // 自分で押して決める（12/29 その 3、設計書 16 章。本人「全部が自動になってるよね？それは違う」「普段の決め技と同じ要領で効果音とか」。?lineHand=0 で前＝早い押しも連打も覚えて、どの向きでも出た）：
+  //   ・受けるのは着く（つかむ）pre 秒前から。それより早い押しは空振り＝低い音がして miss 秒は出ない（押し直すたびに延びる＝連打では出ない）。床に着いてからの空振りは、ふつうのジャンプ
+  //   ・次へ飛ぶ向きへ倒していること（turn：倒した向きと飛ぶ向きの内積の下限。棟だけは直角に曲がるのでゆるい）。違えば、ふつうのジャンプ
+  //   ・初めての練習の通し（skyFirstLap.riding）は、今までどおり止めて待つので掛けない
+  const HAND = WIDE && new URLSearchParams(root.location?.search || '').get('lineHand') !== '0', FIVE = ['aerial', 'whirl', 'bar', 'tumble', 'crane'], strict = id => HAND && FIVE.includes(id) && !root.skyFirstLap?.riding; let lock = 0; S.hand = HAND; S.stats.early = S.stats.away = 0;
   let prevT = 0, chain = null, finish = null, craneFlight = false, hoist = null;   // hoist：荷揚げの棒から屋上への線
   // 石へ跳べる所：屋上の東の縁・東へ下る坂の途中（12 月の記録で、鉄棒の手前まで来た 49 人は坂から来ていた）・縁を出た直後の宙
   const leapFrom = c => { const { x, y, z } = c.pos; if (c.onGround) return inZone(c, 'leap') || x >= 14 && x < 18.4 && z > 2 && z < 4 && Math.abs(y - (7.95 - .4 * (x - 14))) < .6; return x > 13.6 && x < 16.2 && z > -1.8 && z < 5.6 && y > 6.9 && y < 9.8 && c.vel.x > 3.5; };
@@ -106,21 +111,30 @@
     if (id === 'bar') throwTo(CUE.bar, CUE.spot.tumble, 1); else if (id === 'crane') throwTo(CUE.crane, [HOIST.x, HOIST.y, HOIST.z], 1.05);
     else { const p = plan(id, { x: from[0], y: from[1], z: from[2] }, g, false), n = 22; for (let k = 0; k <= n; k++) out.push(p.at(p.T * k / n)); }
     paths[id] = { key, path: out }; return out; }
+  // 始められるまでの秒（0＝今）
+  function due(id) { const c = I().c, a = S.active, F = line()?.flight, bar = root.skySwing?.active;
+    if (id === 'bar') return bar ? 0 : a ? a.p.T - a.t + .05 : .05;
+    if (id === 'crane') return bar ? 0 : Math.max(.02, (CUE.crane[0] - c.pos.x) / Math.max(9, Math.hypot(c.vel.x, c.vel.z)) - .1);
+    if (!a && !F && !bar && (c.onGround || id === 'whirl')) return 0;
+    return F ? F.T - F.t : a ? a.p.T - a.t : bar ? 9 : Math.max(.02, (c.vel.y + Math.sqrt(Math.max(0, c.vel.y ** 2 + 2 * I().U.gravity * (c.pos.y - CUE.spot[id][1])))) / I().U.gravity); }
+  const aims = id => { const lim = CUE.turn[id]; if (lim == null) return true; const w = line()?.stick, c = I().c; if (!w) return false; const to = id === 'aerial' ? MOVES.aerial.to : id === 'whirl' ? [POLE.x, 0, POLE.z] : [c.pos.x + 1, 0, c.pos.z], x = to[0] - c.pos.x, z = to[2] - c.pos.z; return (w[0] * x + w[1] * z) / (Math.hypot(x, z) || 1) > lim; };
   S.cue = () => { const g = I(), c = g?.c; if (!WIDE || !c || g.modeRef() !== 'play' || g.z.over) return null; const id = S.next(), got = S.queued; if (!id || !['aerial', 'whirl', 'bar', 'tumble', 'crane'].includes(id)) return null;
-    const bar = root.skySwing?.active, a = S.active, F = line()?.flight, hand = id === 'bar' || id === 'crane'; let at, wait = 0;
+    const bar = root.skySwing?.active, a = S.active, F = line()?.flight, hand = id === 'bar' || id === 'crane'; let at, wait = due(id);
     if (id === 'crane' && craneFlight && !bar) return null;   // もう離した後
-    if (hand) { at = bar?.pivot || CUE[id]; if (!bar) wait = id === 'bar' ? (a ? a.p.T - a.t + .12 : .1) : Math.max(.02, (CUE.crane[0] - c.pos.x) / Math.max(9, Math.hypot(c.vel.x, c.vel.z)) - .1); }
+    if (hand) at = bar?.pivot || CUE[id];
     else if (!a && !F && !bar && (c.onGround || id === 'whirl')) at = [c.pos.x, c.pos.y, c.pos.z];
-    else { at = CUE.spot[id]; wait = F ? F.T - F.t : a ? a.p.T - a.t : bar ? 9 : Math.max(.02, (c.vel.y + Math.sqrt(Math.max(0, c.vel.y ** 2 + 2 * g.U.gravity * (c.pos.y - at[1])))) / g.U.gravity); }
-    return wait > 3 ? null : { id, at, hand, wait: Math.max(0, wait), got: got === id, path: pathOf(id, hand || wait > 0 ? CUE.spot[id] || at : at) }; };
+    else at = CUE.spot[id];
+    return wait > 3 ? null : { id, at, hand, wait: Math.max(0, wait), got: got === id, off: strict(id) && lock > g.ceRef(), path: pathOf(id, hand || wait > 0 ? CUE.spot[id] || at : at) }; };
   const exposed = id => id === 'tumble' && !!line()?.tight?.();
   const puff = (c, n, v) => I().ur?.(c.pos.x, c.pos.y + .06, c.pos.z, n, 'dust', v, .6);
+  // 決まった音：続けて決めるほど上がる（flow-feel.js の連続の音。普段の決め技と同じ数え方）
+  const hit = () => root.skyFlow?.addLink?.('line');
   function begin(id, c) {
     const p = plan(id, c.pos, I().U.gravity, chain === 'far'); S.active = { id, p, t: 0, yaw0: c.yaw, side: 1, life: c.life }; S.queued = null; S.idle = 0; S.stats[id]++; chain = id; root.skyLandingRoll?.cancel?.();
     if (id === 'leap' || id === 'drop') line().climb.go = I().z.t;
     if (id === 'kick') { line().climb.top = I().z.t; puff(c, 16, 3.2); c.shake = Math.max(c.shake || 0, .3); I().Tt?.land?.(9); }
     c.jumpBuf = 0; c.coyote = 0; c.onGround = false; c.state = 'normal'; c.h = 1.75; c.slideBuf = 0; c.crouchPressed = false; c.swingFlight = null; const st = root.__game?.stats; if (st) { st.jumps = (st.jumps || 0) + 1; st.lineMoves = (st.lineMoves || 0) + 1; }
-    I().Tt?.jump?.(); root.skyTelemetryProbe?.jumpAccepted?.(I().z.t, 'line_' + id);
+    I().Tt?.jump?.(); if (HAND) { hit(); I().Mn?.(.3, 2100, .8, .32, 'bandpass'); } root.skyTelemetryProbe?.jumpAccepted?.(I().z.t, 'line_' + id);   // 風を切る音：普段の決め技（flow-vault.js）と同じ
   }
   function end(c, a) {
     const p = a.p, v = S.speedAt; S.active = null; if (a.id === 'kick') { c.state = 'normal'; c.pos.y = MOVES.kick.to[1]; c.vel.set(-p.speed, 0, 0); c.onGround = true; I().Tt?.land?.(8); puff(c, 18, 2.6); c.shake = Math.max(c.shake || 0, .22); return; }
@@ -139,7 +153,8 @@
       { const F = line()?.flight; if (F && !S.flew) { S.flew = true; puff(c, 26, 4); c.shake = Math.max(c.shake || 0, .26); g.Tt?.land?.(8); } else if (S.flew && !F) { S.flew = false; if (c.onGround) { puff(c, 34, 3.4); c.shake = Math.max(c.shake || 0, .42); g.Tt?.land?.(11); } } }   // 蹴って出る・重く着く
       const eb = eastBar(bar); if (eb) { chain = eb; if (!bar.lineEast) { bar.lineEast = true; bar.bar = { ...bar.bar, late: .78, fly: 'glide' }; } }   // 早い押しは覚えて、振れ切る所で離す
       if (line()?.flight) chain = 'far'; else if (bar?.bar.id === 'oldtown-high-bar-1') chain = 'bar'; else if (bar?.bar.id === 'line-crane') { chain = 'crane'; craneFlight = true; }
-      else if (craneFlight && c.onGround) { craneFlight = false; chain = null; const v = Math.hypot(c.vel.x, c.vel.z); finish = v > 4 && root.skyLandingRoll?.active ? null : { t: 0, yaw: Math.atan2(c.vel.x, c.vel.z) }; hoist = null; g.Tt?.land?.(9); puff(c, 16, 2.4); c.shake = Math.max(c.shake || 0, .24); }
+      else if (craneFlight && c.onGround) { craneFlight = false; chain = null; if (HAND && root.skyFlowVault?.RUSH) root.skyFlowVault.rush = root.skyFlowVault.RUSH;   // 最後まで行ったら、普段の決め技と同じ勢い（7.5 m/s が 1.2 秒・足元の水色の帯）
+        const v = Math.hypot(c.vel.x, c.vel.z); finish = v > 4 && root.skyLandingRoll?.active ? null : { t: 0, yaw: Math.atan2(c.vel.x, c.vel.z) }; hoist = null; g.Tt?.land?.(9); puff(c, 16, 2.4); c.shake = Math.max(c.shake || 0, .24); }
       else if (chain && c.onGround && c.state === 'normal') { S.idle = (S.idle || 0) + dt; if (S.idle > (chain === 'bar' && line()?.tight?.() ? 3 : WIDE && HOLDS[chain] ? CUE.hold : .5)) { chain = null; S.queued = null; } } else S.idle = 0;
       if (chain === 'crane' && !bar && c.pos.y < 9) { chain = null; if (!c.onGround) craneFlight = craneFlight && c.pos.y > 7; }
     }
@@ -150,15 +165,18 @@
     if (craneFlight && !bar && c.vel.y < 0) root.skyLandingRoll?.arm?.(.2);
     if (finish) { finish.t += dt; if (finish.t > .5 || !c.onGround || c.state !== 'normal') finish = null; }   // 勢いのほとんど無い着地だけ、沈んで受ける
     const id = S.next();
-    if (c.jumpBuf > 0 && id && !line()?.ride) { S.queued = id; c.jumpBuf = 0; }
+    if (c.jumpBuf > 0 && id && !line()?.ride) {
+      if (strict(id) && S.queued !== id && (due(id) > CUE.pre || lock > g.ceRef())) { lock = g.ceRef() + CUE.miss; S.stats.early++; g.Mn?.(.09, 260, .9, .3, 'lowpass'); if (!c.onGround || S.active) c.jumpBuf = 0; }   // 早すぎ・連打
+      else { S.queued = id; c.jumpBuf = 0; } }
     if (S.queued && id !== S.queued) S.queued = null;
-    S.ready = !!id && S.queued !== id;
+    if (S.queued && strict(id) && MOVES[id] && !S.active && due(id) === 0 && !aims(id)) { S.queued = null; S.stats.away++; if (c.onGround) c.jumpBuf = g.U.jumpBuffer || .15; }   // 別の方へ倒している：ふつうのジャンプ
+    S.ready = !!id && S.queued !== id && !(strict(id) && (due(id) > CUE.pre || lock > g.ceRef()));
     if (S.queued && !S.active) {
       if (id === 'dive') { if (c.onGround && line()?.canDive?.()) { S.queued = null; S.ready = false; chain = null; line().plunge(c); return false; } }
       else if (id[0] === 'e' && bar && !bar.want) { root.skySwing.press(); S.queued = null; S.stats[id]++; }
       else if (MOVES[id] && (c.onGround || id === 'leap' || id === 'whirl') && c.state === 'normal') { begin(id, c); S.ready = false; }
-      else if (id === 'bar' && bar?.bar.giant && !bar.want) { root.skySwing.press(); S.queued = null; S.stats.bar++; }
-      else if (id === 'crane' && bar?.bar.id === 'line-crane' && !bar.want) { root.skySwing.press(); S.queued = null; S.stats.crane++; }
+      else if (id === 'bar' && bar?.bar.giant && !bar.want) { root.skySwing.press(); S.queued = null; S.stats.bar++; if (HAND) hit(); }
+      else if (id === 'crane' && bar?.bar.id === 'line-crane' && !bar.want) { root.skySwing.press(); S.queued = null; S.stats.crane++; if (HAND) hit(); }
     }
     // 3 本めを離したら、そのまま壁へ（押すのは離すときと蹴るときの 2 回）。たまっていない間は、今までどおり東の床へ
     if (EAST && !S.active && !bar && chain === 'e3' && c.swingFlight && c.swingFlight.age < .1 && c.vel.x > 3 && c.pos.y > 6 && line().canReel()) begin('wall', c);

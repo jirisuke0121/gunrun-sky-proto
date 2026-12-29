@@ -1,6 +1,7 @@
 // 壁走りできる壁の印（2026-12-28、docs/WALL_KICKS_2026-12-28.md の 7 章）。本人「壁走りできる箇所は、わかるようにして欲しい。でもマップの景観が崩れないように注意」。
 //   色の約束は今ある壁走りの帯（wallrun-guides.js）と同じ：青緑＝ここを走る、黄＝ここを蹴る。文字・看板・光・立体の物は足さない。壁に残った古い塗りとして、実際に走る線の上にだけ描く。
 //   当たりなし・1 か所 1 枚。同じ場所をまだ使えない間（wall-kicks.js・town-line.js の待ち）は薄くなる＝今は使えないことが見て分かる。
+//   同じ壁に横走りの帯が重なる所（窓）は、今の倒し方で出ない方が薄くなる（wall-kicks.js の choice。帯の側は wallrun-guides.js）。
 //   ?wallMark=0 で無し。足あとだけ・足あとを重ねる案は、離れると線に見えない・うるさいので取りやめ。
 (root => {
   const q = new URLSearchParams(root.location?.search || ''), PALE = .38; if (q.get('wallMark') === '0') return;
@@ -8,7 +9,7 @@
   const rnd = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   // 印を付ける壁：[名前, 外向き, 足が着く点, 蹴る点, 使えるか]
   function spots() {
-    const out = [], K = root.skyWallKicks; if (K) for (const k in K.list) { const L = K.list[k]; out.push({ id: k, n: L.n, on: L.on, off: L.off, open: () => K.active || !K.barred(k) || root.__game.GAME.t - K.last[k] < 3 }); }
+    const out = [], K = root.skyWallKicks; if (K) for (const k in K.list) { const L = K.list[k]; out.push({ id: k, into: L.into && K.aimed ? L : null, n: L.n, on: L.on, off: L.off, open: () => K.active || !K.barred(k) || root.__game.GAME.t - K.last[k] < 3 }); }
     const L = root.skyLineMoves; if (root.SKY_TOWN_LINE?.east && L) out.push({ id: 'east', n: [-1, 0], on: L.MOVES.wall.on, off: L.MOVES.wall.off, open: () => L.active || root.skyTownLine.canReel() });
     const A = root.skyAscent; if (A) { out.push({ id: 'pagoda', n: [-1, 0], on: [25.16, 7.92, .75], off: [25.16, 8.45, -1.55], open: () => A.active || !A.barred('tic') });   // 塔の二層の白壁（temple-ascent.js の tic）
       if (root.SKY_HALL?.on) out.push({ id: 'raigo', n: [0, 1], on: [2.4, 1.36, -23.46], off: [2.4, 2.53, -23.46], open: () => A.active || !A.barred('kake') }); }   // 講堂の来迎壁（temple-hall.js の kake）：まっすぐ上へ 2 歩
@@ -37,6 +38,6 @@
       const tri = flip ? [[E, uE, 0], [S, uS, 0], [SU, uS, 1], [E, uE, 0], [SU, uS, 1], [EU, uE, 1]] : [[S, uS, 0], [E, uE, 0], [EU, uE, 1], [S, uS, 0], [EU, uE, 1], [SU, uS, 1]];
       geo.setAttribute('position', new T.Float32Attribute(new Float32Array(tri.flatMap(t => t[0])), 3)); geo.setAttribute('uv', new T.Float32Attribute(new Float32Array(tri.flatMap(t => [t[1], t[2]])), 2)); const mesh = new T.Mesh(geo, mat); mesh.name = 'Wall-run paint: ' + s.id; mesh.renderOrder = 1; group.add(mesh); marks.push({ ...s, mesh, mat, level: 1 }); });
     root.skyWallMarks = { group, marks };
-    setInterval(() => { if (root.__game?.mode !== 'play') return; for (const k of marks) { const to = k.open() ? 1 : PALE, v = Math.abs(to - k.level) < .02 ? to : k.level + (to - k.level) * .3; if (v !== k.level) { k.level = v; k.mat.opacity = v; } } }, 100);
+    setInterval(() => { if (root.__game?.mode !== 'play') return; for (const k of marks) { const to = !k.open() || k.into && root.skyWallKicks.choice === 'along' ? PALE : 1, v = Math.abs(to - k.level) < .02 ? to : k.level + (to - k.level) * .3; if (v !== k.level) { k.level = v; k.mat.opacity = v; } } }, 100);
   });
 })(window);

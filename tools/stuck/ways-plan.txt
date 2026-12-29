@@ -34,7 +34,7 @@
 輪 7|ONLY=bridge,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,slidegate,housegate,faraway PART=7/10 node tools/stuck/rings.cjs /tmp/r.json
 輪 8|ONLY=bridge,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,slidegate,housegate,faraway PART=8/10 node tools/stuck/rings.cjs /tmp/r.json
 輪 9|ONLY=bridge,rampgate,southbridge,southlink,pit,neyard,southbeam,northlink,northfill,piersteps,weststeps,deckgap,underyard,pocketyard,southwalk,westwalk,northwalk,nwgate,ringdoors,slidegate,housegate,faraway PART=9/10 node tools/stuck/rings.cjs /tmp/r.json
-輪 10|RINGS='[["広間の南西の塊を一周",[-12,0,6],[-12,0,0],[-2,0,0],[-2,0,12]],["広間の北の塊を一周",[-7,0,-9],[-7,0,-5],[0,0,-5],[0,0,-9]],["広間の中を一周",[-9,0,-5],[9,0,-5],[9,0,0]]]' node tools/stuck/rings.cjs /tmp/r.json
+輪 10|RINGS='[["柱 1 本",[1.4,0,-0.8],[1.4,0,2.4],[6,0,2.4],[6,0,-2]],["柱 2 本",[1,0,-2],[1,0,9.2],[6,0,9.2]],["広間を大回り",[-11,0,-9],[11,0,-9],[11,0,10],[-11,0,10]]]' node tools/stuck/rings.cjs /tmp/r.json
 フック 0|QUERIES='前=&ways=0;今=' PART=0/4 node tools/stuck/hooks.cjs /tmp/h.json
 フック 1|QUERIES='前=&ways=0;今=' PART=1/4 node tools/stuck/hooks.cjs /tmp/h.json
 フック 2|QUERIES='前=&ways=0;今=' PART=2/4 node tools/stuck/hooks.cjs /tmp/h.json
@@ -55,7 +55,7 @@
 止まって撃つ 屋根 2 前|SPOTS='[["短い坂の上",39,2.9,3],["小さい家の屋根",42,3,0],["北の箱の上",4.5,10,-9.5],["建物の 2 階",12,4,0]]' node tools/camp-scan.cjs "&ways=0" normal 8862 16 0 1
 止まって撃つ 屋根 2 今|SPOTS='[["短い坂の上",39,2.9,3],["小さい家の屋根",42,3,0],["北の箱の上",4.5,10,-9.5],["建物の 2 階",12,4,0]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
 止まって撃つ 道 1|SPOTS='[["橋の下",26,0,0],["橋の北の床",31,0,-7.4],["南の石の橋",28,0,15.4],["板の橋",29,0,20]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
-止まって撃つ 道 2|SPOTS='[["谷",36,-3.5,18],["北の庭",-19,-3.5,-22],["下段",-24,-3.5,-15],["広間",0,0,-3],["南の部屋",3,0,7],["家の下",-28,0,2]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
+止まって撃つ 道 2|SPOTS='[["谷",36,-3.5,18],["北の庭",-23,-3.5,-22],["下段",-24,-3.5,-15],["広間",0,0,-3],["広間の南",0,0,4],["家の下",-28,0,2]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
 止まって撃つ 道 前|cd /tmp/before && SPOTS='[["橋の下",26,-1.1,0],["谷",36,-3.5,18],["下段",-24,-3.5,-15],["北の道",22,0,-24]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
 周回 つながる道|START='[39.2,14.4,-8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-line.js live 12 normal
 周回 飛び込み|START='[16,8.6,-8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-dive.js live 12 normal
