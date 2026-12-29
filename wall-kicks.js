@@ -134,7 +134,7 @@
   const ORBIT = { land: 0, wall: 0, kick: .3, leap: -.45, miss: 0 }; let orbit = 0;
   S.orbit = dt => { const a = S.active, want = a ? ORBIT[a.id] * Math.sin(PI * clamp(a.t / a.p.T)) ** .7 : 0; orbit += (want - orbit) * (1 - Math.exp(-dt * 9)); if (Math.abs(orbit) < .003 && !want) orbit = 0; return orbit; };
   S.near = () => !S.active ? 0 : temple && S.active.id === 'wall' ? -1 /* 崖の縁に薄い雲が下がっていて、離れると人がかすむ */ : .15;
-  addEventListener('load', () => { const tunnel = root.skyTowerTunnel ||= {}, inner = tunnel.step; tunnel.step = dt => S.step(dt) || (inner ? inner(dt) : false);
+  addEventListener('load', () => { const tunnel = root.skyTowerTunnel ||= {}, inner = tunnel.step; tunnel.step = (dt, input) => S.step(dt) || (inner ? inner(dt, input) : false);
     const s = root.document.createElement('style'); s.textContent = '#tJump.kick-ready{border-color:#7ef0ff!important;box-shadow:0 0 0 3px #7ef0ff88,0 0 22px #7ef0ffcc!important}'; root.document.head.appendChild(s);
     const b = root.document.getElementById('tJump'); if (b) setInterval(() => b.classList.toggle('kick-ready', !!S.ready && root.__game?.mode === 'play'), 60); });
 })(typeof window !== 'undefined' ? window : globalThis);

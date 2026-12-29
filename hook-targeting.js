@@ -4,6 +4,8 @@ globalThis.SkyHookAssist = {
   create({ player, settings, anchors, project, occluded, screen, touch }) {
     let marked = null;
     const tapRadius = () => touch() ? Math.min(128, Math.max(104, Math.min(screen().width, screen().height) * 0.26)) : 70;
+    // 12/29 旧市街の滑り台で、筒へ向かって滑っている間は、印も出さず、どのタップでも掛けない（town-line.js の holds）
+    const sliding = () => !!globalThis.skyTownLine?.holds?.();
     function inspect(anchor) {
       const dx = anchor[0] - player.pos.x, dy = anchor[1] - player.pos.y - player.eye, dz = anchor[2] - player.pos.z;
       const distance = Math.hypot(dx, dy, dz), point = project(anchor);
@@ -17,9 +19,9 @@ globalThis.SkyHookAssist = {
       const { width, height } = screen();
       return { anchor, reason, distance, angle: Math.acos(Math.max(-1, Math.min(1, dot))), x: (point.x + 1) * width / 2, y: (1 - point.y) * height / 2 };
     }
-    const valid = anchor => anchors.includes(anchor) && !inspect(anchor).reason;
+    const valid = anchor => anchors.includes(anchor) && !sliding() && !inspect(anchor).reason;
     function target() {
-      if (player.state === 'hook' || player.state === 'ledge') { marked = null; return null; }
+      if (player.state === 'hook' || player.state === 'ledge' || sliding()) { marked = null; return null; }
       const limit = globalThis.skyFixedCamera?.active ? Math.PI : touch() ? 55 * Math.PI / 180 : 0.61;
       let best = null, previous = null;
       for (const anchor of anchors) {
@@ -36,7 +38,7 @@ globalThis.SkyHookAssist = {
       return marked;
     }
     function pick(x, y) {
-      const radius = tapRadius();
+      if (sliding()) return null; const radius = tapRadius();
       let best = null, nearest = radius;
       for (const anchor of anchors) {
         const candidate = inspect(anchor);
@@ -47,6 +49,7 @@ globalThis.SkyHookAssist = {
       return best;
     }
     function diagnostic(x, y) {
+      if (sliding()) return { reason: 'sliding', anchor: null, distance: null, pixel: null };
       let best = null;
       for (const anchor of anchors) {
         const candidate = inspect(anchor), offset = Math.hypot(candidate.x - x, candidate.y - y);
@@ -60,7 +63,7 @@ globalThis.SkyHookAssist = {
     // スマホは印が出ているときだけのまま（視点を動かす短いタップで後ろへ飛ばない）。寺の 45 m も、横・後ろは AROUND_MAX まで。
     const AROUND = !/[?&]hookAround=0(&|$)/.test(String(globalThis.location?.search || '')), AROUND_MAX = 30;
     function around() {
-      if (!AROUND || touch() || globalThis.skyGuidedMode || globalThis.skyPracticeMode || player.state === 'hook' || player.state === 'ledge') return null;
+      if (!AROUND || touch() || globalThis.skyGuidedMode || globalThis.skyPracticeMode || sliding() || player.state === 'hook' || player.state === 'ledge') return null;
       const range = Math.min(AROUND_MAX, globalThis.skyHookRange || settings.hookRange), view = globalThis.skyFollowCamera?.active ? globalThis.skyFollowCamera.view : player;
       let best = null, least = Infinity;
       for (const anchor of anchors) {
