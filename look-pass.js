@@ -114,7 +114,7 @@
       return 'skip'; // route cues, rails, door frames
     }
     const [w, h, d] = sizeOf(b);
-    if (h > 40 || w * d > 700) return 'skip'; // sky pillars and the ground
+    if (h > 40 || w * d > 700 || b.lookSky) return 'skip'; // sky pillars and the ground (lookSky: a piece cut out of a pillar, trap-spots.js)
     return 'wall';
   }
 
