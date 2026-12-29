@@ -82,6 +82,8 @@
           else end = middle;
         }
         boundaryHeight = height;
+        // 間の段が、見る間隔（8 cm）より短く顔を出しただけ：その段から続いているなら、縁ではない（12/29。細い坂の橋の板の先を、奈落と読んで止まった）
+        if (HOLD) { const on = surface(c.pos.x + x * next, c.pos.z + z * next, height); if (Number.isFinite(on)) { safe = next; height = on; continue; } }
         return safe;
       }
       return 1;
@@ -97,8 +99,9 @@
     // 縁の向き（12/29 の 2 回め、設計書 12-3）。床の縁はどれも x か z に平行なので、斜めの縁は無い。まわりを探って出す前の向き（normal）は、床の角で斜めになり、
     // 縁に沿う速さまで落として止める・角へ向けて倒している人を逆の向きへ走らせる、の両方が起きていた。片方の向きだけで見て、先に縁に着く方を縁の向きにする。
     // 両方とも続いている（L 字の床の内側の角・戸口の脇）なら、大きく動いている方を通す。
+    // まわりを探って向きが出ない（どちらの側にも床がある）所は、段の継ぎ目で、縁ではない：前と同じく、縁として扱わない。
     function side(x, z, safe) {
-      if (!HOLD) return normal(x * safe, z * safe);
+      const around = normal(x * safe, z * safe); if (!HOLD || !around) return around;
       const height = boundaryHeight, sx = x ? sweep(x, 0) : 1, sz = z ? sweep(0, z) : 1; boundaryHeight = height;
       const across = sx < 1 || sz < 1 ? sx < sz : Math.abs(x) < Math.abs(z);
       return across ? { x: -Math.sign(x), z: 0 } : { x: 0, z: -Math.sign(z) };

@@ -35,7 +35,7 @@
   let manual = false, manualTouch = false, manualUntil = 0, mouseHeld = false, lastInput = 0;
   // A turn gesture cannot become reverse until the thumb returns to neutral.
   let gesture = 'idle', gestureId = null, reverseTime = 0;
-  let direct = false, basis = c.yaw, desiredYaw = c.yaw, directReverse = false, fromAction = false;
+  let direct = false, basis = c.yaw, desiredYaw = c.yaw, directReverse = false, fromAction = false, ladderStick = null, ladderTurn = 0;
   let turnAngle = 0, reverseZone = false, forwardZone = false;
   // 2026-12-29：綱をつかむ・離す・緊急退避・塔の筒は、体の向き c.yaw を 1 歩で行き先へ向ける（倒したまま進めるように）。マウス視点では c.yaw がそのまま画面の向きなので、
   //   画面が 1 コマで最大 180° 回っていた。体の向きは今までどおり 1 歩で決め、画面だけ 0.3 秒ほどで追いつかせる（自動カメラは、もとからなめらか）。?turnEase=0 で前
@@ -109,6 +109,7 @@
   // continue the new heading, then accept another left/right turn without a lift.
   // Keyboard auto-camera retains its W/S drive + A/D steer mapping.
   function input(raw) {
+    ladderTurn = 0;
     if (playing() && window.skyFixedCamera?.active) return window.skyFixedCamera.input(raw);
     if (!playing()) { direct = false; fromAction = false; gestureId = null; return raw; }
     if (!touch.on) {
@@ -123,9 +124,12 @@
       // hands the ladder back to its ordinary up/down controls.
       if (gestureId !== touch.id || magnitude <= .18) direct = false;
       const climbing = c.state === 'ladder' && direct && !directReverse;
+      // 付いた時の親指の向きから、どれだけ回したか（12/29）。はしごから離れようと横・下へ回した人のジャンプは、登り続けずに離れる（escape-routes.js の ladderPress）。
+      const stick = Math.atan2(raw.strIn, raw.fwdIn); if (!climbing) ladderStick = null; else ladderStick ??= stick; if (climbing) ladderTurn = Math.abs(angle(stick - ladderStick));
       fromAction = true; gestureId = touch.id;
       return climbing ? { ...raw, fwdIn: magnitude } : raw;
     }
+    ladderStick = null;
     if (magnitude <= .18) {
       direct = false; fromAction = false; gestureId = null; gesture = 'idle';
       turnAngle = 0; reverseZone = forwardZone = false; exitHold = false;
@@ -360,6 +364,7 @@
     get touchDevice() { return coarse(); },
     // 12/25：スティックで倒している向き（世界の向き、長さ 1）。体の向き c.yaw は 45 ms 遅れて付いてくるので、倒した瞬間の向きが要る所（flow-vault.js）が読む。スティックでなければ null
     get wish() { if (!playing() || !direct || window.skyFixedCamera?.active) return null; const s = directReverse ? 1 : -1; return { x: Math.sin(desiredYaw) * s, z: Math.cos(desiredYaw) * s }; },
+    get ladderTurn() { return ladderTurn; },   // はしごに付いてから、親指を何ラジアン回したか（登り続けている間だけ）
     get manualLook() { return !enabled() || allowManualLook && !window.skyFixedCamera?.active; },
     get view() { return window.skyFixedCamera?.active ? window.skyFixedCamera.view : enabled() ? view : c; },
     get state() { return { mode, yaw: view.yaw, pitch: view.pitch, heading: c.yaw, manual, moving: lastInput, gesture, lookPolicy: document.body.dataset.skyCameraLook }; },

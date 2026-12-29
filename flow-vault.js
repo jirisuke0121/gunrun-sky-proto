@@ -152,6 +152,14 @@ if (typeof window !== 'undefined') (() => {
     step(x, z, lo, hi) { let y = null; for (const b of I.near(x, z, x, z)) if (b.solid && !b.off && b.type !== 'rail' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY > lo && b.maxY <= hi && (y === null || b.maxY < y) && I.oe(x, b.maxY + .02, z, .06, .95)) y = b.maxY; return y; },
     free: (x, y, z, r, h) => I.oe(x, y, z, r, h),
   };
+  // 縁で止まって押し付けている人の、広い隙間の技だけ：わきの取っ手は、ふつうに跳んだ弧（止まった所から、宙で速くなる）で本当に手が掛かる時だけ数える
+  //   （12/29。床の角の先端で止まると、1 m 以上わきの窓台のせいで、そこだけ技が出なかった。つかむ決まりは本編と同じ findGrab）
+  function wouldHang(p, h) {
+    const H = window.skyLedgeHang, { c, U } = I, d = p.d, dt = .03; if (!H?.findGrab) return true; let v = 1.3, s = 0;
+    for (let t = 0; t < 1.3; t += dt) { v = Math.min(U.sprintSpeed || 6, v + (U.airAccel || 14) * dt); s += v * dt;
+      if (H.findGrab([h], { x: c.pos.x + d.x * s, y: p.y0 + (U.jumpVel || 7.2) * t - (U.gravity || 20) * t * t / 2, z: c.pos.z + d.z * s }, { x: d.x * v, z: d.z * v }, d)) return true; }
+    return false;
+  }
   // 近くの仕掛け（同じボタンで先につかむ物）が、道の上にあるか
   function gimmick(p) {
     const { c } = I, d = p.d;
@@ -171,7 +179,7 @@ if (typeof window !== 'undefined') (() => {
     for (const b of window.skySwing?.course?.bars || []) if (hit(b.at[0], b.at[1], b.at[2], 1.4)) return 'bar';
     for (const n of I.$a) if (Math.hypot(c.pos.x - n.a[0], c.pos.z - n.a[2]) <= 2.4 && c.pos.y <= n.a[1] - .8 && c.pos.y >= n.a[1] - 3.4) return 'zip';
     for (const l of I.mo) if (hit(l.x, Math.min(l.y1, Math.max(l.y0, p.y0 + 1)), l.z, .9) && d.x * -l.nx + d.z * -l.nz > .3) return 'ladder';
-    for (const h of window.skyLedgeHang?.holds || []) { const a = h.a || h.p0, b = h.b || h.p1; const x = a && b ? (a.x ?? a[0]) / 2 + (b.x ?? b[0]) / 2 : h.x, z = a && b ? (a.z ?? a[2] ?? a[1]) / 2 + (b.z ?? b[2] ?? b[1]) / 2 : h.z; if (Number.isFinite(x) && hit(x, h.y, z, 1.6)) return 'hold'; }
+    for (const h of window.skyLedgeHang?.holds || []) { const a = h.a || h.p0, b = h.b || h.p1; const x = a && b ? (a.x ?? a[0]) / 2 + (b.x ?? b[0]) / 2 : h.x, z = a && b ? (a.z ?? a[2] ?? a[1]) / 2 + (b.z ?? b[2] ?? b[1]) / 2 : h.z; if (Number.isFinite(x) && hit(x, h.y, z, 1.6) && !(p.wide && Math.hypot(c.vel.x, c.vel.z) < .6 && !wouldHang(p, h))) return 'hold'; }
     for (const b of window.skyBlastBarrels?.barrels || []) { const q = b.at || b.pos || b; const x = q.x ?? q[0], y = q.y ?? q[1], z = q.z ?? q[2]; if (Number.isFinite(x) && hit(x, y + .5, z, 1)) return 'barrel'; }
     return null;
   }

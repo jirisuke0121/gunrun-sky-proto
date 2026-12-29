@@ -114,9 +114,9 @@ function update(){
 // 12/29 はしごに付いた直後のジャンプ（?ladderPress=0 で前。docs/TRAP_SPOTS_2026-12-29.md の 12-2）：前は、付いてからのジャンプはいつでも「後ろへ跳んで離れる」だった。
 // 走って来てジャンプを押した人は、まだ付いたことを知らない（付いて 0〜0.25 秒の押しは、町と寺のどのはしごでも 9 割が、来た方＝追手の中へ弾き飛ばされた）。
 // 付いて SOON 秒までの押しと、そこから続く連打（MASH 秒以内）は、前へ倒していれば、そのまま登り続ける（付く前に跳んだときと同じ）。その後の 1 回・前へ倒していない人・下りている人は、今までどおり後ろへ離れる。
-const pressOn=!/[?&]ladderPress=0(&|$)/.test(String(location.search||'')),SOON=.3,MASH=.35;let onLadder=null,since=0,pressedAt=-9;
+const pressOn=!/[?&]ladderPress=0(&|$)/.test(String(location.search||'')),SOON=.3,MASH=.35;let onLadder=null,since=0,pressedAt=-9;const away=()=>window.skyFollowCamera?.ladderTurn>1.05;   // 付いてから親指を 60° より多く回した（follow-camera.js）＝離れようとしている
 function ladderPress(L,forward){
- if(!pressOn||onLadder!==L||!(forward>0)||c.ladderDescending||transition||since>SOON&&since-pressedAt>MASH)return false;
+ if(!pressOn||onLadder!==L||!(forward>0)||away()||c.ladderDescending||transition||since>SOON&&since-pressedAt>MASH)return false;
  pressedAt=since;window.skyTelemetryProbe?.jumpAccepted(sky.z.t,'ladder_keep');return true;
 }
 function step(dt,input){

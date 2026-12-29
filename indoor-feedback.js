@@ -155,7 +155,7 @@ window.createSkyDoorFeedback = function ({ THREE: T, scene, audio, player, zombi
     if (d.reopening) d.b.off = true;
     d.phase = 'opening'; d.elapsed = 0; d.startProgress = d.progress; d.enterSide = side; d.openAge = 0; d.crossed = false;
     d.fx.swingSign = d.axis === 'x' ? -side : side;
-    if (human) beginHuman('open', d, side);
+    d.hand = human ? side : 0;   // 手を出すのは、体が戸に届く所へ来てから（step の reach）
     sound('open', d);
   }
   function close(d, human = true) {
@@ -196,7 +196,7 @@ window.createSkyDoorFeedback = function ({ THREE: T, scene, audio, player, zombi
   function reset(doors) {
     player().doorAction = null;
     doors.forEach((d, i) => {
-      initialize(d, i); Object.assign(d, { phase: 'closed', progress: 0, elapsed: 0, hp: 5, maxHp: 5, hitCD: .35, openAge: 0, enterSide: 0, crossed: false, rearm: true });
+      initialize(d, i); Object.assign(d, { phase: 'closed', hand: 0, progress: 0, elapsed: 0, hp: 5, maxHp: 5, hitCD: .35, openAge: 0, enterSide: 0, crossed: false, rearm: true });
       d.fx.shake = d.fx.elapsed = 0; d.b.off = false; placeLeaf(d);
     });
     for (const f of fragments) { f.life = 0; f.mesh.visible = false; }
@@ -212,8 +212,17 @@ window.createSkyDoorFeedback = function ({ THREE: T, scene, audio, player, zombi
     const along = d.axis === 'x' ? 'z' : 'x', lo = b[d.axis === 'x' ? 'minZ' : 'minX'], hi = b[d.axis === 'x' ? 'maxZ' : 'maxX'], at = p.pos[along] + p.vel[along] * left;
     return at > lo - WIDE && at < hi + WIDE && p.pos.y > b.minY - .5 && p.pos.y + Math.min(p.h, 1.2) < b.maxY;
   }
+  // 戸を押す手：戸は早めに開き始めるので、その時に手を出すと 0.75 m 手前で空を押す。体が手の届く所（ARM）まで来てから、開いていく戸に合わせて押す。来る前に開き切ったら出さない。
+  const ARM = .8;
+  function reach(p, d) {
+    if (d.phase !== 'opening' && d.phase !== 'open' || d.crossed || d.openAge > .2) { d.hand = 0; return; }
+    if (p.doorAction || !p.onGround || p.state !== 'normal' || p.h <= 1.2 || window.skyLandingRoll?.active || !beside(p, d)) return;
+    const at = contact(d, d.hand); if (Math.hypot(at.x - p.pos.x, at.z - p.pos.z) > ARM) return;
+    beginHuman('open', d, d.hand); d.hand = 0;
+  }
   function step(dt, doors) {
     const p = player(), enemies = zombies();
+    for (const d of doors) if (d.hand) reach(p, d);
     if (p.doorAction) {
       const a = p.doorAction;
       a.age += dt; a.phase = doorClamp(a.age / a.duration);

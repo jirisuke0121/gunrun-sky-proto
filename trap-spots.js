@@ -133,8 +133,9 @@
     { id: 'halldoor', edit: [{ from: ['mono', 2, 0, -14, 10.6, 8, -13], to: [2.56, 0, -14, 10.6, 8, -13] }, { from: ['mono', 1.5, 0, -14, 2, 4, -13], to: [1.5, 0, -14, 2.56, 4, -13] }, { from: ['mono', 1.5, 6.5, -14, 2, 8, -13], to: [1.5, 6.5, -14, 2.56, 8, -13] },
         { from: ['beam', 1.87, 4, -13.055, 2, 6.5, -12.945], to: [2.43, 4, -13.055, 2.56, 6.5, -12.945] }, { from: ['beam', .5, 6.37, -13.055, 2, 6.5, -12.945], to: [.5, 6.37, -13.055, 2.56, 6.5, -12.945] },
         { from: ['slab', .5, 3.6, -14, 2, 4, -13], to: [.5, 3.6, -14, 2.56, 4, -13] }, { from: ['door', .63, 4, -13.12, 1.87, 6.37, -12.88], to: [.63, 4, -13.12, 2.43, 6.37, -12.88] }] },
-    // 戸口・窓の枠（太さ 0.1〜0.13 m の柱と横木。幅の外へ出っ張っている）：壁に沿って走る・跳んで来ると、体の端がこれだけに掛かって速さが 0 になる（西の窓の枠で 2 人・2 階の戸口の枠で 3 回）。絵だけ残す。
-    { id: 'frames', ghost: b => b.type === 'beam' && b.maxY - b.minY < 3.3 && (b.windowDive === 'frame' || b.returnLink === 'frame' || b.tint === 0x5f9c6c && Math.min(b.maxX - b.minX, b.maxZ - b.minZ) < .12) },
+    // 戸口の枠（太さ 0.11〜0.13 m の柱と横木 15 本。幅の外へ出っ張っている）：壁に沿って走る・跳んで来ると、体の端がこれだけに掛かって速さが 0 になる（2 階の戸口の枠で 3 回）。絵だけ残す。
+    //   西の壁の窓の枠（4 本）は残す：壁走りの線（wall-catch.js の ①＝12 cm の出っぱりは脇を抜ける）がこの枠に合わせてあり、外すと、先の北の角の鉄棒に手が掛かる入り方が 160 本中 73 → 66 本に減った。
+    { id: 'frames', ghost: b => b.type === 'beam' && b.maxY - b.minY < 3.3 && b.tint === 0x5f9c6c && Math.min(b.maxX - b.minX, b.maxZ - b.minZ) < .12 },
   ];
   const on = FIXES.filter(f => !OFF && !f.skip && (!ONLY || ONLY.includes(f.id))), all = k => on.flatMap(f => f[k] || []);
   const info = root.SKY_TRAP_FIX = { on: on.map(f => f.id), ids: FIXES.map(f => f.id), off: OFF, removed: 0, added: 0, leaps: 0, missing: [], free: all('free') };
@@ -146,7 +147,7 @@
     for (const r of all('remove')) { const i = find(jn, r); if (i < 0) { info.missing.push(r); continue; } jn.splice(i, 1); info.removed++; }
     for (const e of all('edit')) { const i = find(jn, e.from); if (i < 0) { info.missing.push(e.from); continue; } const b = jn[i]; [b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ] = e.to; e.at = b; info.edited = (info.edited || 0) + 1; }
     for (const f of on) for (const a of f.add || []) { const b = ne(...a.box, 'slab'); if (a.kind === 'wall') b.lookPart = f.edit[a.like].at; else if (a.kind === 'base') { const k = find(jn, a.part); if (k < 0) info.missing.push(a.part); else b.lookPart = jn[k]; b.lookBand = [a.box[1], 60]; } else b.tint = a.kind === 'stair' ? STAIR : WOOD; b.trapFix = f.id; info.added++; }
-    info.ghosts = 0; for (const f of on) if (f.ghost) for (const b of jn) if (f.ghost(b)) { b.off = true; info.ghosts++; }
+    info.ghosts = 0; for (const f of on) if (f.ghost) for (const b of jn) if (f.ghost(b)) { b.off = b.ghost = true; info.ghosts++; }   // ghost：当たりだけ外して、絵は描く（ページの箱の絵を作る所が見る。off だけだと絵も消える）
     if (info.missing.length) console.warn('trap spots: not found', JSON.stringify(info.missing));
     // 挟み撃ちの追手を、外周の板の道に置かない（map-prune.js の「アーチの真下」と同じ口）：路地で行き止まりだった人の逃げ道なので、「前から来る追手」を置くと道をふさぐ。
     //   近い床から選ぶので先に選ばれ、走る向きから 69° の横にもなった（検査の見本で、前と後ろから来た回が 7/7 → 0/7。bench/night-events-browser.cjs）
