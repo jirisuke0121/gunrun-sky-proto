@@ -118,7 +118,7 @@ function update(){
 //   スマホの追いかけるカメラ … はしごの間は親指の向きが「登る・下りる」だけに読まれるので、付いてから回した角度で見る（60° より多く。follow-camera.js の ladderTurn）
 //   PC・FPS 操作・親指を置き直した人 … 進もうとしている向き（視点＋キー）が、はしごの壁から 60° より外れ、付いた時からも 35° より回した（12/30。前は、横や後ろを向いて押しても登り続けていた）
 //   固定カメラの試作（?cameraTrial=fixed）… 入力の読み方が違うので、いつも前のまま離れる
-const pressOn=!/[?&]ladderPress=0(&|$)/.test(String(location.search||'')),SOON=.3,MASH=.35;let onLadder=null,since=0,pressedAt=-9,wish=null,wish0=null;
+const pressOn=!/[?&]ladderPress=0(&|$)/.test(String(location.search||'')),SOON=.3,MASH=.35;let onLadder=null,since=0,pressedAt=-9,wish=null,wish0=null,came=null;
 const heading=q=>{const f=q?.fwdIn||0,s=q?.strIn||0,l=Math.hypot(f,s);return l>.1?{x:(-Math.sin(c.yaw)*f+Math.cos(c.yaw)*s)/l,z:(-Math.cos(c.yaw)*f-Math.sin(c.yaw)*s)/l}:null;};
 const away=L=>window.skyFollowCamera?.ladderTurn>1.05||!!window.skyFixedCamera?.active||!!wish&&!!wish0&&-(wish.x*L.nx+wish.z*L.nz)<.5&&wish.x*wish0.x+wish.z*wish0.z<.82;
 function ladderPress(L,forward){
@@ -126,7 +126,7 @@ function ladderPress(L,forward){
  pressedAt=since;window.skyTelemetryProbe?.jumpAccepted(sky.z.t,'ladder_keep');return true;
 }
 function step(dt,input){
- if(c.state!=='ladder')onLadder=null;else{wish=heading(input);if(onLadder!==c.ladder){onLadder=c.ladder;since=0;pressedAt=-9;wish0=wish;}else{since+=dt;wish0??=wish;}}
+ wish=heading(input);if(c.state!=='ladder'){onLadder=null;came=wish||came;}else if(onLadder!==c.ladder){onLadder=c.ladder;since=0;pressedAt=-9;wish0=wish||came;}else since+=dt;
  if(!playing()){transition=null;c.ladderEntry=null;return false;}
  if(transition&&c.state!=='ladder'){transition=null;c.ladderEntry=null;}
  if(c.state!=='ladder')c.ladderDescending=false;
