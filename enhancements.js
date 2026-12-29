@@ -1,5 +1,5 @@
 import { installMinimap } from './minimap.js?v=20261222-opening-v1';
-import { installRunRecords } from './run-records.js?v=20261229-window-v1';
+import { installRunRecords } from './run-records.js?v=20261229-openways2';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
 import { createSwing } from './parkour-swing.js?v=20261229-learn6';
 import { installRanking } from './ranking.js?v=20261222-name-v1';
@@ -1036,7 +1036,7 @@ window.__skyGhost = window.skyReplay;
   const fixes = (game.jn || []).filter((b) => !b.off && (b.trapFix || inStair(b)));
   // 12/29 夜：家の下の通り抜け（trap-spots.js の housegate）。壁の絵も同じ形に抜き、そこに掛かる窓・扉は描かない
   const gateOf = (h) => (window.SKY_HOUSE_GATES || []).find((g) => g[0] === h[0] && g[1] === h[1] && g[2] === h[2] && g[3] === h[3]);
-  const covered = (x, y, z, half, tx, tz) => (window.SKY_HOUSE_GATES || []).some((g) => z > g[1] - .3 && z < g[3] + .3 && x > g[4] - .8 && x < g[5] + .8 && y - half < g[6] + .1 && Math.abs(tx) > .5) || fixes.length > 0 && [-.6, 0, .6].some((s) => fixes.some((b) => x + tx * s > b.minX - .02 && x + tx * s < b.maxX + .02 && z + tz * s > b.minZ - .02 && z + tz * s < b.maxZ + .02 && y + half > b.minY && y - half < b.maxY));
+  const covered = (x, y, z, half, tx, tz) => (window.SKY_HOUSE_GATES || []).some((g) => { const e = g[7] === 'z'; return z > g[1] - .3 && z < g[3] + .3 && x > g[0] - .3 && x < g[2] + .3 && (e ? z : x) > g[4] - .8 && (e ? z : x) < g[5] + .8 && y - half < g[6] + .1 && Math.abs(e ? tz : tx) > .5; }) || fixes.length > 0 && [-.6, 0, .6].some((s) => fixes.some((b) => x + tx * s > b.minX - .02 && x + tx * s < b.maxX + .02 && z + tz * s > b.minZ - .02 && z + tz * s < b.maxZ + .02 && y + half > b.minY && y - half < b.maxY));
   houses.forEach((h, idx) => {
     const [x0, z0, x1, z1, top, base = 0, kind = ''] = h, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const plaster = mat.plaster[idx % mat.plaster.length], shutter = mat.shutter[idx % mat.shutter.length];
@@ -1044,8 +1044,9 @@ window.__skyGhost = window.skyReplay;
     // its doorways open, so it gets plaster only above the door height.
     if (kind === 'open') { /* real walls with openings; no skin */ }
     else if (kind === 'hollow') addBox(plaster, cx, (top + 2.3) / 2, cz, w + 0.04, top - 2.3, d + 0.04);
-    else if (gateOf(h)) { const [, , , , g0, g1, gy] = gateOf(h); addBox(plaster, cx, (top - .02 + gy) / 2, cz, w + 0.04, top - .02 - gy, d + 0.04);
-      for (const [a, b] of [[x0 - .02, g0], [g1, x1 + .02]]) if (b - a > .1) addBox(plaster, (a + b) / 2, (gy + base) / 2, cz, b - a, gy - base, d + 0.04); }
+    else if (gateOf(h)) { const [, , , , g0, g1, gy, ew] = gateOf(h); addBox(plaster, cx, (top - .02 + gy) / 2, cz, w + 0.04, top - .02 - gy, d + 0.04);
+      if (ew === 'z') { for (const [a, b] of [[z0 - .02, g0], [g1, z1 + .02]]) if (b - a > .1) addBox(plaster, cx, (gy + base) / 2, (a + b) / 2, w + 0.04, gy - base, b - a); }   // 東西へ抜ける通り抜け
+      else for (const [a, b] of [[x0 - .02, g0], [g1, x1 + .02]]) if (b - a > .1) addBox(plaster, (a + b) / 2, (gy + base) / 2, cz, b - a, gy - base, d + 0.04); }
     else addBox(plaster, cx, (top + base) / 2, cz, w + 0.04, top - base - 0.02, d + 0.04);
     addBox(mat.tile, cx, top + 0.025, cz, w + 0.02, 0.05, d + 0.02, 0.35);
     addBox(mat.wood, cx, top - 0.12, cz, w + 0.3, 0.12, d + 0.3);
