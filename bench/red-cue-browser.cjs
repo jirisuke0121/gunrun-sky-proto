@@ -100,6 +100,10 @@ function scenes({ tries, modes, dyMin = .6, dyMax = 2.2, dMin = 2.2, dMax = 3.3,
   return { pairs: pairs.length, out, redWhy: A.counts.redWhy, perfLog: perf ? { n: perf.redLog?.length ?? -1, why: perf.redWhy } : null };
 }
 
+// 計画した面に着いたか。階段・坂の段に着くときは、次の段（1 歩 0.42 m 以内）に乗ることがある（12/29：橋の下のアーチの先の床 (32, 0, −7) から、橙の階段の 3.4 m の段を狙って 3.8 m の段に着いた。
+//   12/30：大物の側にも同じ決まりを使う。(35, 2.6, 11) から階段の 4.6 m の段を狙い、隣の 5.0 m の段に触れてから 4.6 m に立つ回が 4 回に 1 回ほどあった）。
+const onPlan = x => Math.abs(x.dy - x.plan) < .3 || (x.dy > x.plan && x.dy - x.plan <= .42);
+
 // 大物（10a ボス・10b 追跡者）。`--part=big` でここだけ、`--part=main` でここ以外（CI は 2 つの仕事に分ける）。
 async function bigPart() {
   // 10a 大物（ボス。boss-zombie.js＝実際のランに出る大きい追手。12/11 夜、設計書 27.10。本人「折衷案：踏めるが倒れない」）：
@@ -123,7 +127,7 @@ async function bigPart() {
     const fs = F.r.out['ground-red'].filter(x => x.tierPick === 'farStep');
     console.log(`  ボスの頭を踏む（farStep）：${JSON.stringify({ n: F.r.out['ground-red'].length, far: fs.length, dy: fs.map(x => x.dy), reacts: [...new Set(fs.flatMap(x => x.zReacts))] })}`);
     assert.ok(fs.length >= 2, `ボスの頭を踏んで遠い物へ（${fs.length}）`);
-    for (const x of fs) assert.ok(x.big && x.landed >= 0 && x.life === 3 && Math.abs(x.dy - x.plan) < .3 && !falls(x) && x.zEarly < .3, `ボスの頭を踏んで着地・ボスは倒れない ${JSON.stringify(x)}`);
+    for (const x of fs) assert.ok(x.big && x.landed >= 0 && x.life === 3 && onPlan(x) && !falls(x) && x.zEarly < .3, `ボスの頭を踏んで着地・ボスは倒れない ${JSON.stringify(x)}`);
     const off = await run('&redBig=0', scenes, { tries: 8, modes: ['ground-red'], big: 'boss' });
     const od = off.r.out['ground-red'].filter(x => x.kind);
     assert.ok(od.length >= 4 && od.every(x => !x.big) && od.filter(falls).length >= od.length * .7, `?redBig=0 はボスもほかの追手と同じに倒れる ${JSON.stringify(od.map(x => [x.kind, x.zReacts]))}`); }
@@ -150,7 +154,7 @@ async function bigPart() {
     const fs = F.r.out['ground-red'].filter(x => x.tierPick === 'farStep');
     console.log(`  大物の頭を踏む（farStep）：${JSON.stringify({ n: F.r.out['ground-red'].length, far: fs.length, dy: fs.map(x => x.dy), moved: fs.map(x => x.moved) })}`);
     assert.ok(fs.length >= 2, `大物の頭を踏んで遠い物へ（${fs.length}）`);
-    for (const x of fs) assert.ok(x.big && x.landed >= 0 && x.life === 3 && Math.abs(x.dy - x.plan) < .3 && !x.zFall && x.zEarly < .3, `大物の頭を踏んで着地・大物は倒れない ${JSON.stringify(x)}`);
+    for (const x of fs) assert.ok(x.big && x.landed >= 0 && x.life === 3 && onPlan(x) && !x.zFall && x.zEarly < .3, `大物の頭を踏んで着地・大物は倒れない ${JSON.stringify(x)}`);
     const off = await run('&redBig=0', scenes, { tries: 6, modes: ['ground-red'], big: true });
     assert.ok(off.r.out['ground-red'].every(x => !x.kind && x.shownBefore === null), '?redBig=0 は追跡者に合図を出さない・かわせない'); }
 }
@@ -250,8 +254,7 @@ async function bigPart() {
     assert.ok(Fup.length >= 3, `床で赤：遠い物へ（${tier} ${Fup.length}）`);
     for (const x of Fup) assert.ok(x.kind === kind && x.red && x.up && x.landed >= 0 && x.life === 3 && x.node && x.dy > .4 && x.dy < 4.45 && x.plan < 4.1 && x.moved > 4.4 && x.moved < 7.2 && x.why === 'ok', `遠い物の上へ噛まれずに着地 ${JSON.stringify(x)}`);
     // 計画した面に着く（弧が途中の屋根の角をかすめて、そこへ着地しない。auto-dodge.js の skim）。
-    // 階段・坂の段に着くときは、次の段（1 歩 0.42 m 以内）に乗ることがある（12/29：橋の下のアーチの先の床 (32, 0, −7) から、橙の階段の 3.4 m の段を狙って 3.8 m の段に着いた）。
-    for (const x of Fup) assert.ok(Math.abs(x.dy - x.plan) < .3 || (x.dy > x.plan && x.dy - x.plan <= .42), `計画した面に着く ${JSON.stringify(x)}`);
+    for (const x of Fup) assert.ok(onPlan(x), `計画した面に着く ${JSON.stringify(x)}`);
     for (const x of Fup) assert.ok(x.moved / x.total <= 6.05, `横の速さは 6 m/s 以下 ${JSON.stringify([x.moved, x.total])}`);
     assert.ok(Fup.every(x => x.stunStart > 2), `蹴られた・踏まれた追手もよろける ${JSON.stringify(Fup.map(x => x.stunStart))}`);
     // 技が出た場面は、どの段でも噛まれない・着地する（技が出なかった場面＝合図が赤にならなかった組は数えない。ほかの節と同じ）。
