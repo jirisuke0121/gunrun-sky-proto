@@ -1,133 +1,151 @@
-// 南回り（旧市街、2026-12-29、docs/SOUTH_LINE_2026-12-29.md。設計は docs/ROUTE_PLANS_2026-12-29.md の 3-1）。試作：?south=1 のときだけ（RULE）。
-// 本人「一連パルクールみたいに他のルートでもできるようにしたい。この動画くらいの距離は欲しい」→ 設計図 8 本 →「進めて」。
-//   中央屋上の南の縁 → 南の角の鉄棒 → 洗濯物の下を滑り抜ける → 棟に両手 → 張り出しの鉄棒 → 飛び込み前転 → 壁を 2 歩登って縁を押す → 西の端の家 → 路地へ前宙 → 通りを大きく跳ぶ → 大きな綱 → 石の細い橋 → 中央屋上。
-//   足場は足さない（足した物は当たりの無い洗濯物だけ）。線を先に決めた技（line-moves.js・wall-kicks.js・temple-ascent.js と同じ考え方）。
-//   決まり（本人 12/29、つながる道の 16 章）：自分で押して決める。始められる pre 秒前から受ける・次の方へ倒している・早すぎる押しは空振り（低い音、miss 秒は出ない）。押さなければ、ふつうの操作のまま近くの床に立っている。
-//   回るのは「蹴る・手をつく・棒の勢い」と、高い所からの飛び降りだけ。
+// 南回り（旧市街、2026-12-29、docs/SOUTH_LINE_2026-12-29.md）。試作：?south=1 のときだけ（RULE）。
+// 1 回め（跳び移り 13 か所）を見た本人「ただ飛び移ってるだけで面白みはないよね」→ 町と追手が動く大きな場面 3 つに作り直した（本人「そうして」）：
+//   中央屋上の南の縁 → 南の角の鉄棒 → ① 洗濯ロープをつかむと柱が折れ、海の上を大きく弧を描いて振られる → ② 放り出された先の追手の肩を踏み、高い家の壁を登って棟へ
+//   → 8 m 下の西の端の家へ飛び込む → ③ 荷揚げの綱の留め具を蹴ると、荷が落ちて、鐘楼の上まで打ち上がる → 町の上を長い綱で滑り降りて中央屋上。
+//   床・壁は足さない。足した物（帆柱と洗濯ロープ・荷揚げの腕と荷・滑り降りる綱）は south-props.js（当たりなし）。線を先に決めた技（line-moves.js・wall-kicks.js・temple-ascent.js と同じ考え方）。
+//   決まり（本人 12/29、つながる道の 16 章）：自分で押して決める。始められる pre 秒前から受ける・次の方へ倒している・早すぎる押しは空振り（低い音、miss 秒は出ない）。押さなければ、近くの床に残る。
+//   回るのは「蹴る・手をつく・棒と綱の勢い」と、高い所からの飛び降りだけ。横のひねりは無し。
 (root => {
   const PI = Math.PI, TURN = PI * 2, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => [0, 1, 2].map(i => mix(a[i], b[i], t));
   const near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), turn = (a, b, t) => a + near(a, b) * t, flat = (a, b) => Math.hypot(b[0] - a[0], b[2] - a[2]), face = (a, b) => Math.atan2(b[0] - a[0], b[2] - a[2]);
   const arc = (a, b, T, g) => { const up = (b[1] - a[1] + g * T * T / 2) / T; return t => [mix(a[0], b[0], t / T), a[1] + up * t - g * t * t / 2, mix(a[2], b[2], t / T)]; };
   const segs = list => { const at = [0]; for (const s of list) at.push(at.at(-1) + s); return { T: at.at(-1), at0: at, seg: t => { for (let k = 0; k < list.length; k++) if (t < at[k + 1] || k === list.length - 1) return [k, clamp((t - at[k]) / Math.max(1e-4, list[k]))]; } }; };
   const W = -PI / 2, E = PI / 2, N = PI, SOUTH = 0;   // 体の向き（西・東・北・南）
-  // zone [x0, z0, x1, z1, y]：始まりの床（also＝手前の 1 段低い床から、段へ跳び乗って始めてもよい）。to：この点の方へ倒していれば出る（aim は内積の下限）
+  const HIP = .92, REACH = 1.6;   // 足元から腰・腰から握った手（human-dodge.js の furi・age・sube の手の高さと同じ）
+  const sub = (a, b) => a.map((v, i) => v - b[i]), len = v => Math.hypot(...v), bez = (a, b, c, u) => [0, 1, 2].map(i => (1 - u) ** 2 * a[i] + 2 * u * (1 - u) * b[i] + u * u * c[i]);
+  // ① 洗濯ロープ：帆柱の先 top から、屋根の柱 pole まで斜めに張ってある。grab をつかむと柱が折れ、top を支点に振られる（握った手は、いつも支点から同じ長さ）
+  const LINE = Object.freeze({ foot: [-36.25, 5, 17.3], top: [-36.25, 16.4, 17.3], pole: [-25.9, 4.6, 17.25], poleTop: 7.35, grab: [-26.6, 7.16, 17.4], end: [-44.6, 18.3], bulge: 4.2, v: 8.8 });
+  const swing = (() => { const P = LINE.top, L = len(sub(LINE.grab, P)), hand = u => { const x = mix(LINE.grab[0], LINE.end[0], u), z = mix(LINE.grab[2], LINE.end[1], u) + LINE.bulge * Math.sin(PI * u) ** .9; return [x, P[1] - Math.sqrt(L * L - (x - P[0]) ** 2 - (z - P[2]) ** 2), z]; };
+    const tab = [[0, 0]]; let t = 0, a = hand(0); for (let i = 1; i <= 160; i++) { const b = hand(i / 160), v = Math.sqrt(Math.max(30, LINE.v ** 2 + 40 * (LINE.grab[1] - (a[1] + b[1]) / 2))); t += len(sub(b, a)) / v; tab.push([t, i / 160]); a = b; }   // 速さは落ちた高さから
+    const at = q => { let i = 1; while (i < 160 && tab[i][0] < q) i++; const [t0, u0] = tab[i - 1], [t1, u1] = tab[i]; return mix(u0, u1, clamp((q - t0) / (t1 - t0))); };
+    const feet = u => { const h = hand(u), d = sub(h, P).map(v => v / L); return [h[0] + d[0] * REACH, h[1] + d[1] * REACH - HIP, h[2] + d[2] * REACH]; };
+    const time = u => { let i = 1; while (i < 160 && tab[i][1] < u) i++; return tab[i][0]; };
+    return { T: t, L, at, hand, feet, time }; })();
+  // ② 踏み台の追手と、登る家（東西 −57.5〜−54・南の面 z 14・軒 11.7・棟 12.4）
+  const FOE = Object.freeze({ at: [-54.95, 4.4, 15.55], shoulder: 1.46 }), TOWER = Object.freeze({ face: 14, eave: 11.68, ridge: 12.41, x0: -56.6, x1: -54.9, z: 13 });
+  // ③ 荷揚げ：鐘楼（−66.5〜−64.5, −8〜−6）の先の腕から下がる綱。荷が落ちた分だけ上がる。滑り降りる綱は zip0 → zip1（どちらも足元の位置）
+  const HOIST = Object.freeze({ x: -65.5, z: -4.75, arm: 20.95, low: 5.4, high: 15.6, load: [-63.75, 13.7, -4.75], zip0: [-63.8, 18, -5], zip1: [-7, 8.1, -4], cut: .895, hold: 1.25 });
+  const zipAt = u => mix3(HOIST.zip0, HOIST.zip1, u), ZIP = (() => { const L = len(sub(HOIST.zip1, HOIST.zip0)), u0 = .016, v0 = 10, v1 = 23, D = L * (.985 - u0), T = 2 * D / (v0 + v1), s = t => v0 * t + (v1 - v0) * t * t / (2 * T); let cut = 0; while (cut < T && u0 + s(cut) / L < HOIST.cut) cut += .005; return { L, T, cut, u: t => u0 + s(t) / L, start: zipAt(u0) }; })();
+  // zone [x0, z0, x1, z1, y]：始まりの床（also＝ほかの始められる床）。to：この点の方へ倒していれば出る（aim は内積の下限）
   const MOVES = Object.freeze({
     fuchi: { zone: [-8.4, 9.6, 1.2, 14.65, 8], to: [-5.05, 17.4], aim: .55 },
-    sheet: { zone: [-25.7, 12.7, -22.5, 17.35, 4.6], also: [[-22.35, 13.1, -19.3, 17.8, 4.2], [-19.4, 16.6, -18, 17.8, 4.2] /* 樽の南 */], to: [-31, 15.6], aim: .5 },
-    mune: { zone: [-32.4, 12.4, -28.4, 17.6, 4.5], to: [-36.2, 15], aim: .5 },
-    tobi: { zone: [-45.7, 14.1, -41, 17.95, 4.4], to: [-49, 16.8], aim: .5 },
-    kabe: { zone: [-52.2, 15.3, -47.7, 17.95, 5], to: [-56, 17], aim: .5 },
-    nishi: { zone: [-63.7, 11.2, -60.05, 17.9, 5.5], to: [-67, 14], aim: .5 },
-    roji: { zone: [-69.9, 7.3, -66.1, 13, 6.5], to: [-67.4, 3.4], aim: .5 },
-    toori: { zone: [-69.8, .15, -64.3, 4.9, 4.4], to: [-59.2, .4], aim: .5 },
-    tsuna: { zone: [-59.8, -.9, -51.5, 1.45, 3.4], to: [-50, 0], aim: .6 },
-    hashi: { zone: [-29.3, -.9, -23.2, 4.9, 6.4], also: [[-33.2, -.9, -29, 4.9, 5.5]], to: [-22.5, 1.4], aim: .5 },
+    himo: { zone: [-26.5, 13.4, -22.5, 17.35, 4.6], also: [[-22.35, 13.1, -19.3, 17.8, 4.2], [-19.4, 16.6, -17, 17.8, 4.2] /* 樽の南 */], to: [-30, 17.6], aim: .5 },
+    kata: { zone: [-57.4, 14.3, -53.6, 17.95, 4.4], also: [[-52.2, 15.3, -47.7, 17.95, 5]], to: [-56, 14.6], aim: .2 },
+    tobikomi: { zone: [-57, 12.4, -54.4, 13.6, 12.3], also: [[-58.2, 12, -53.6, 14.3, 11.85]] /* 棟から斜面へずれた所 */, to: [-66, 3.4], aim: .3 },
+    tsuri: { zone: [-69.8, -.4, -64.3, 4.9, 4.4], also: [[-69, -6, -62.7, .2, 3]] /* 綱の真下の床。屋根から走り落ちた人も、跳べば届く */, to: [-65.5, -4.75], aim: .4 },
   });
-  const ORDER = ['fuchi', 'bou1', 'sheet', 'mune', 'bou2', 'tobi', 'kabe', 'nishi', 'roji', 'toori', 'tsuna', 'rope', 'hashi'];
-  const BARS = Object.freeze({ 'oldtown-south-corner-bar': 'bou1', 'oldtown-gantry-a-bar': 'bou2' }), ROPE = 7;
-  const SHEET = Object.freeze({ x: -26.9, z0: 12.95, z1: 17.05, y: 4.6, top: 6.75 });   // 洗濯物（当たりなし。この家の屋根の東西を分ける）
-  const BOX = Object.freeze({ x: -56, far: -58, top: 6.8 });                              // 登る壁（家の屋根の上の箱）
+  const ORDER = ['fuchi', 'bou1', 'himo', 'houri', 'kata', 'tobikomi', 'tsuri', 'ageru', 'suberi', 'oriru'], AIR = { himo: 1, tsuri: 1, suberi: 1, houri: 1 };   // AIR：次の押しを、宙で受ける技
+  const BARS = Object.freeze({ 'oldtown-south-corner-bar': 'bou1' });
   function plan(id, from, g = 20, air = false) {
     const p = [from.x, from.y, from.z], M = MOVES[id], past = lip => air || !!M && (lip[0] - p[0]) * (M.to[0] - lip[0]) + (lip[2] - p[2]) * (M.to[1] - lip[2]) < 0, go = (lip, v) => past(lip) ? 0 : Math.max(.02, flat(p, lip) / v), off = lip => past(lip) ? p : lip;   // past：縁を出た直後・もう縁に立っている時の押し（走らずに、その場から）
     if (id === 'fuchi') {   // 縁を蹴って、下の鉄棒へ飛び降りる
       const lip = [clamp(mix(p[0], -4.4, .75), -6.2, -2), 8, 13.74], A = off(lip), G = [-5.02, 5.44, 17], T = Math.max(.56, flat(A, G) / 7.2), S = segs([go(lip, 8), T]), f = arc(A, G, T, g), y0 = face(p, lip), y1 = face(A, G);
       return { id, ...S, ground: k => k === 0, at: t => { const [k, u] = S.seg(t); return k === 0 ? mix3(p, lip, u) : f(u * T); }, yaw: t => { const [k, u] = S.seg(t); return k === 0 ? y0 : turn(y1, W, smooth(.25, .9, u)); }, look: t => S.seg(t)[0] === 0 ? null : W, out: [-5.6, -2.2, .2] }; }
     if (id === 'bou1') { const to = [-15.3, 4.2, 17.1], T = Math.max(.7, flat(p, to) / 9.6), f = arc(p, to, T, g); return { id, ...segs([T]), ground: () => false, at: t => f(Math.min(t, T)), yaw: () => W, look: () => W, land: true, speed: 8, dir: W }; }
-    if (id === 'bou2') { const to = [-43.1, 4.4, 15.9], T = Math.max(.74, flat(p, to) / 7), f = arc(p, to, T, g); return { id, ...segs([T]), ground: () => false, at: t => f(Math.min(t, T)), yaw: () => W, look: () => W, land: true, speed: 7, dir: W }; }
-    if (id === 'sheet') {   // 走りながら腰を落とし、洗濯物の下を足から滑り抜けて、そのまま起きる
-      const low = p[1] < 4.4, z = clamp(p[2], 13.4, low ? 17.2 : 16.6), y = clamp(z, 13.4, 16.6), e = [Math.min(p[0], -21.7), 4.2, z], h = [-23.1, 4.6, mix(z, y, .5)], a = [Math.min(p[0], -24.7), 4.6, y], b = [-28.9, 4.6, mix(y, 15.2, .5)], S = segs([low ? go(e, 8) : 0, low ? .24 : 0, low ? flat(h, a) / 8 : go(a, 8), .56]), f = arc(e, h, .24, g);
-      return { id, ...S, ground: k => k !== 1, at: t => { const [k, u] = S.seg(t); return k === 0 ? mix3(p, e, u) : k === 1 ? f(u * .24) : k === 2 ? mix3(low ? h : p, a, u) : mix3(a, b, 1.12 * u - .12 * u * u); }, yaw: () => W, look: () => W, land: true, speed: 8, dir: W, slide: true }; }
-    if (id === 'mune') {   // 軒から飛び込み、棟に両手をついて脚を腕の間に抜き、そのまま鉄棒へ
-      const z = clamp(p[2], 13.6, 16.6), lip = [-31.72, 4.4, mix(z, 15, .45)], A = off(lip), H = [-35.55, 4.98, 15], O = [-36.75, 5.35, 15], G = [-37.32, 5.28, 15], T = Math.max(.48, flat(A, H) / 7.6), S = segs([go(lip, 8), T, .20, .12]), f = arc(A, H, T, g);
-      return { id, ...S, ground: k => k === 0, at: t => { const [k, u] = S.seg(t); if (k === 0) return mix3(p, lip, u); if (k === 1) return f(u * T); if (k === 2) { const q = mix3(H, O, u); q[1] -= .16 * Math.sin(PI * u); return q; } const q = mix3(O, G, u); q[1] += .10 * Math.sin(PI * u); return q; }, yaw: () => W, look: () => W, out: [-6.4, .4, 0] }; }
-    if (id === 'tobi') {   // 縁から頭で飛び込み、細い屋根の上で前転
-      const lip = [-44.75, 4.4, clamp(mix(p[2], 16.6, .6), 15.7, 17.3)], A = off(lip), B = [-48.15, 5, 16.75], C = [-50.0, 5, 16.85], T = Math.max(.52, flat(A, B) / 7.4), S = segs([go(lip, 8), T, .30]), f = arc(A, B, T, g);
-      return { id, ...S, ground: k => k === 0, at: t => { const [k, u] = S.seg(t); return k === 0 ? mix3(p, lip, u) : k === 1 ? f(u * T) : mix3(B, C, u); }, yaw: () => W, look: () => W, land: true, speed: 7, dir: W }; }
-    if (id === 'kabe') {   // 隣の屋根を 1 歩けって、壁を 2 歩駆け上がり、縁に両手をついて脚を抜き、腕で押し出して 2 軒先まで飛ぶ
-      const lip = [-51.2, 5, clamp(mix(p[2], 16.95, .6), 16.4, 17.4)], A = off(lip), D = [-54.6, 4.4, 17], w1 = [-55.58, 5.0, 17], w2 = [-55.6, 5.5, 17], U = [-55.72, 5.86, 17], O = [-57.0, 6.12, 16.95], to = [-61.5, 5.5, 15.7], T = Math.max(.46, flat(A, D) / 7.6), S = segs([go(lip, 8), T, .11, .12, .12, .20, .70]), f = arc(A, D, T, g), h = arc(O, to, .70, g);
-      return { id, ...S, ground: k => k === 0, at: t => { const [k, u] = S.seg(t); return k === 0 ? mix3(p, lip, u) : k === 1 ? f(u * T) : k === 2 ? mix3(D, w1, u) : k === 3 ? mix3(w1, w2, u) : k === 4 ? mix3(w2, U, u) : k === 5 ? (q => (q[1] += .16 * Math.sin(PI * u), q))(mix3(U, O, u)) : h(u * .70); }, yaw: t => { const [k, u] = S.seg(t); return k < 6 ? W : turn(W, face(O, to), smooth(0, .5, u)); }, look: () => W, land: true, speed: 7, dir: face(O, to) }; }
-    if (id === 'nishi') {   // 膝を抱えて、1 m 高い西の端の家へ。着いたら北を向く
-      const lip = [-62.72, 5.5, clamp(p[2], 12, 17.2)], A = off(lip), to = [-66.75, 6.5, clamp(p[2] - .8, 12.6, 15.4)], T = Math.max(.64, flat(A, to) / 7), S = segs([go(lip, 8), T]), f = arc(A, to, T, g), y = face(A, to);
-      return { id, ...S, ground: k => k === 0, at: t => { const [k, u] = S.seg(t); return k === 0 ? mix3(p, lip, u) : f(u * T); }, yaw: t => { const [k, u] = S.seg(t); return k === 0 ? face(p, lip) : turn(y, N - .5, smooth(.55, 1, u) * .7); }, look: t => { const [k, u] = S.seg(t); return k === 0 ? W : turn(W, N, smooth(.1, .8, u)); }, land: true, speed: 6.5, dir: N + .35 /* 屋根のまんなかへ */ }; }
-    if (id === 'roji') {   // 北の縁から路地を越えて前宙で飛び降り、受けて東を向く
-      const lip = [clamp(p[0], -69.3, -66.7), 6.5, 8.28], A = off(lip), to = [clamp(mix(p[0], -67.6, .7), -68.4, -67), 4.4, 3.3], T = Math.max(.78, flat(A, to) / 6.6), S = segs([go(lip, 7.6), T, .22]), f = arc(A, to, T, g), C = [to[0] + .7, 4.4, to[2] - 1.15];
-      return { id, ...S, ground: k => k === 0, at: t => { const [k, u] = S.seg(t); return k === 0 ? mix3(p, lip, u) : k === 1 ? f(u * T) : mix3(to, C, u); }, yaw: t => { const [k, u] = S.seg(t); return k === 0 ? face(p, lip) : k === 1 ? N : turn(N, E, .75 * u); }, look: t => { const [k, u] = S.seg(t); return k === 0 ? N : k === 1 ? turn(N, E, smooth(.45, 1, u) * .8) : E; }, land: true, speed: 6.5, dir: N - .95 }; }
-    if (id === 'toori') {   // 通りの上で脚を前後に掻いて、向かいの倉庫の屋根へ
-      const lip = [-65.3, 4.4, clamp(mix(p[2], 1.2, .6), .45, 3)], A = off(lip), to = [-59.15, 3.4, .4], T = Math.max(.76, flat(A, to) / 8), S = segs([go(lip, 8), T]), f = arc(A, to, T, g), y = face(A, to);
-      return { id, ...S, ground: k => k === 0, at: t => { const [k, u] = S.seg(t); return k === 0 ? mix3(p, lip, u) : f(u * T); }, yaw: t => S.seg(t)[0] === 0 ? face(p, lip) : y, look: () => E, land: true, speed: 8, dir: E }; }
-    if (id === 'tsuna') {   // 縁から綱の取っ手へ
-      const lip = [-52.75, 3.4, clamp(p[2], -.35, .5)], A = off(lip), G = [-51.55, 4.35, 0], T = .24, S = segs([go(lip, 8), T]), f = arc(A, G, T, g);
-      return { id, ...S, ground: k => k === 0, at: t => { const [k, u] = S.seg(t); return k === 0 ? mix3(p, lip, u) : f(u * T); }, yaw: () => E, look: () => E, out: [9.5, -.5, 0] }; }
-    if (id === 'hashi') {   // 幅 0.8 m の石の橋を全力で渡り、最後は縁へ跳ぶ（渡る間はまんなかへ寄せる）
-      const low = p[1] < 6, z = clamp(p[2], -.5, 3.4), e = [Math.max(p[0], -30.1), 5.5, z], s = [-28.6, 6.4, mix(z, 1.4, .4)], q = low ? s : p, a = [Math.max(-24.35, p[0]), 6.4, 1.4], b = [-15.7, 7.6, 1.4], to = [-12.75, 8, 1.75], S = segs([low ? Math.max(.02, flat(p, e) / 8) : 0, low ? .30 : 0, Math.max(.02, flat(q, a) / 8), flat(a, b) / 9.4, .46]), h = arc(e, s, .30, g), f = arc(b, to, .46, g);
-      return { id, ...S, ground: k => k !== 1 && k < 4, at: t => { const [k, u] = S.seg(t); return k === 0 ? mix3(p, e, u) : k === 1 ? h(u * .30) : k === 2 ? mix3(q, a, u) : k === 3 ? mix3(a, b, u) : f(u * .46); }, yaw: t => { const [k] = S.seg(t); return k === 0 ? face(p, e) : k === 2 ? face(q, a) : E; }, look: t => { const [k, u] = S.seg(t); return k < 4 ? E : turn(E, SOUTH, .35 * u); }, land: true, speed: 5, dir: E - .7 }; }
+    if (id === 'himo') {   // 洗濯ロープへ飛びつく → 柱が折れる → 海の上を振られる
+      const low = p[1] < 4.4, z = clamp(p[2], 13.4, 17.2), e = [Math.min(p[0], -21.7), 4.2, z], h = [-23, 4.6, mix(z, 16.8, .6)], a = [Math.min(p[0], -24.9), 4.6, 16.95], G = swing.feet(0), S = segs([low ? go(e, 8) : 0, low ? .24 : 0, flat(low ? h : p, a) / 8, .24, swing.T]), f = arc(e, h, .24, g), k3 = arc(a, G, .24, g);
+      const head = t => { const u = swing.at(clamp(t - S.at0[4], 0, swing.T)), a = swing.feet(Math.max(0, u - .02)), b = swing.feet(Math.min(1, u + .02)); return Math.atan2(b[0] - a[0], b[2] - a[2]); };
+      return { id, ...S, ground: k => k === 0 || k === 2, at: t => { const [k, u] = S.seg(t); return k === 0 ? mix3(p, e, u) : k === 1 ? f(u * .24) : k === 2 ? mix3(low ? h : p, a, u) : k === 3 ? k3(u * .24) : swing.feet(swing.at(u * swing.T)); },
+        u: t => t < S.at0[4] ? -1 : swing.at(t - S.at0[4]), yaw: t => { const [k, u] = S.seg(t); return k < 3 ? W : k === 3 ? turn(W, head(S.at0[4]), u) : head(t); }, look: t => S.seg(t)[0] < 4 ? W : turn(W, head(t), .45), cut: S.at0[4] + swing.time(.85), then: 'ochi' }; }
+    if (id === 'ochi') { const to = [-49.7, 5, 16.7], T = .66, f = arc(p, to, T, g); return { id, ...segs([T]), ground: () => false, at: t => f(Math.min(t, T)), yaw: () => W, look: () => W, land: true, speed: 5, dir: W }; }   // 離さなかった：振れ終わりで落ちて、手前の屋根に残る
+    if (id === 'houri') {   // 振れ切った所で離し、2 軒先まで放り出される。行き先は、待っている追手の肩。押さなければ、肩から滑り落ちて屋根に転がる
+      const s = [FOE.at[0], FOE.at[1] + FOE.shoulder, FOE.at[2]], to = [-54.1, 4.4, 17.1], S = segs([.95, .34, .24]), f = arc(p, s, .95, g), h = arc(s, to, .34, g), end = [-53.95, 4.4, 17.2];
+      return { id, ...S, ground: k => k === 2, at: t => { const [k, u] = S.seg(t); return k === 0 ? f(u * .95) : k === 1 ? h(u * .34) : mix3(to, end, u); }, yaw: t => { const [k, u] = S.seg(t); return k === 0 ? turn(face(p, s), N, smooth(.45, 1, u)) : N; }, look: t => { const [k, u] = S.seg(t); return k === 0 ? turn(W, N, smooth(.35, 1, u) * .85) : N; }, land: true, speed: 0, dir: N, cut: .95 }; }
+    if (id === 'kata') {   // 肩を踏んで跳び、壁を 1 歩（床からは 3 歩）、軒に両手を掛けて一息に棟へ
+      const x = clamp(mix(p[0], -55.3, .7), -56.4, -54.7), z = TOWER.face + .42, step = p[1] > 5.3, w1 = [x, 7.95, z], w2 = [x, 8.4, z], H = [x, TOWER.eave - 2.16, TOWER.face + .46], R = [x, TOWER.ridge, TOWER.z], lip = [-51.2, 5, clamp(p[2], 16, 17.4)], hi = !step && p[0] > -52.6 && p[1] > 4.7, D = [x + .5, 4.4, 15.7], v0 = [x, 5.3, z], v1 = [x, 6.0, z], A = hi ? off(lip) : p;
+      const pre = step ? [] : hi ? [go(lip, 8), Math.max(.46, flat(A, D) / 7.6), .15, .14, .24] : [Math.max(.02, flat(p, D) / 7.5), 0, .15, .14, .24], S = segs([...pre, .09, step ? .36 : .02, .12, .30, .08, .43, .16]), n = pre.length, f0 = hi ? arc(A, D, pre[1], g) : null, up1 = arc(v1, w1, .24, g), f1 = arc(step ? p : w1, w1, .36, g), f2 = arc(w2, H, .30, g);
+      return { id, ...S, n, step, ground: k => !step && k === 0, at: t => { let [k, u] = S.seg(t); if (k < n) return k === 0 ? mix3(p, hi ? A : D, u) : k === 1 ? f0 ? f0(u * pre[1]) : D : k === 2 ? mix3(D, v0, u) : k === 3 ? mix3(v0, v1, u) : up1(u * .24); k -= n;
+          return k === 0 ? step ? [p[0], p[1] - .16 * Math.sin(PI * u), p[2]] : w1 : k === 1 ? step ? f1(u * .36) : w1 : k === 2 ? mix3(w1, w2, u) : k === 3 ? f2(u * .30) : k === 4 ? H : k === 5 ? bez(H, [x, 12.3, TOWER.face + .62], R, u) : R; },
+        yaw: t => { let [k, u] = S.seg(t); return !step && k < 2 ? face(p, D) : k - n < 6 ? N : turn(N, W - .55, smooth(0, 1, u)); }, look: t => { const [k, u] = S.seg(t); return k - n < 5 ? N : turn(N, W - .55, k - n === 5 ? .5 * u : .5 + .5 * u); }, land: true, speed: 0, dir: W }; }
+    if (id === 'tobikomi') {   // 棟を 2 歩走り、8 m 下の家へ頭から飛び込んで前転
+      const lip = [-56.75, 12.4, 13], A = off(lip), B = [-65.6, 4.4, 4.05], C = [-66.35, 4.4, 2.5], T = 1.24, S = segs([go(lip, 6), T, .32]), f = arc(A, B, T, g), y = face(A, B);
+      return { id, ...S, ground: k => k === 0, at: t => { const [k, u] = S.seg(t); return k === 0 ? mix3(p, lip, u) : k === 1 ? f(u * T) : mix3(B, C, u); }, yaw: t => { const [k, u] = S.seg(t); return k === 0 ? W : k === 1 ? y : turn(y, N, .8 * u); }, look: t => { const [k, u] = S.seg(t); return k === 0 ? null : k === 1 ? y : turn(y, N, u); }, land: true, speed: 5.5, dir: N }; }
+    if (id === 'tsuri') {   // 縁から、荷揚げの綱へ飛びつく。留め具を蹴るまで hold 秒ぶら下がる（押さなければ、振れて屋根へ戻る）
+      const lip = [clamp(mix(p[0], -65.6, .6), -67, -65.2), 4.4, .3], A = off(lip), G = [HOIST.x, HOIST.low, HOIST.z], T = Math.max(p[1] < 3.6 ? .62 : .5, flat(A, G) / 9.4), S = segs([go(lip, 8), T, HOIST.hold]), f = arc(A, G, T, g);
+      return { id, ...S, ground: k => k === 0, at: t => { const [k, u] = S.seg(t); return k === 0 ? mix3(p, lip, u) : k === 1 ? f(u * T) : [G[0], G[1] + .04 * Math.sin(u * 9), G[2] - .28 * Math.sin(u * PI * 1.6) * (1 - .5 * u)]; }, yaw: t => S.seg(t)[0] === 0 ? face(p, lip) : N, look: () => N, cut: S.at0[2], then: 'modoru' }; }
+    if (id === 'modoru') { const to = [-65.8, 4.4, 1.3], T = .66, f = arc(p, to, T, g); return { id, ...segs([T]), ground: () => false, at: t => f(Math.min(t, T)), yaw: () => N, look: () => N, land: true, speed: 0, dir: N }; }
+    if (id === 'ageru') {   // 留め具を蹴る → 荷が落ちて真上へ → 綱を放して、鐘楼の先で 1 回転し、滑り降りる綱の取っ手へ
+      const Q = [HOIST.x, p[1], HOIST.z], Z = [HOIST.x, HOIST.high, HOIST.z], S = segs([.16, .86, .74]), f = arc(Z, ZIP.start, .74, g), rise = u => mix(u, u * u, .4);
+      return { id, ...S, ground: () => false, at: t => { const [k, u] = S.seg(t); return k === 0 ? mix3(p, Q, u) : k === 1 ? mix3(Q, Z, rise(u)) : f(u * .74); }, drop: t => { const [k, u] = S.seg(t); return k === 0 ? 0 : k === 1 ? rise(u) : 1; }, yaw: t => { const [k, u] = S.seg(t); return k < 2 ? N : turn(N, E, smooth(0, .8, u)); }, look: t => { const [k, u] = S.seg(t); return k === 0 ? turn(N, E, .25 * u) : k === 1 ? turn(N, E, .25 + .75 * smooth(0, .42, u)) : E; } /* 上がりながら東を向く：カメラが鐘楼の足場の穴を通り、町が開けて見える */, then: 'suberi' }; }
+    if (id === 'suberi') { const S = segs([ZIP.T]); return { id, ...S, ground: () => false, at: t => zipAt(ZIP.u(clamp(t, 0, ZIP.T))), yaw: () => E, look: () => E, cut: ZIP.cut, land: true, speed: 7, dir: E }; }   // 町の上を滑り降りる。終わりまで乗れば、そのまま足が着く
+    if (id === 'oriru') { const to = [-4.4, 8, -1.8], T = Math.max(.74, flat(p, to) / 12), f = arc(p, to, T, g); return { id, ...segs([T, .26]), ground: k => k === 1, at: t => t < T ? f(t) : mix3(to, [-2.6, 8, -1.5], clamp((t - T) / .26)), yaw: () => E, look: () => E, land: true, speed: 8, dir: E - .25 }; }
     return null;
   }
-  const HAND = Object.freeze({ pre: .3, miss: .35, hold: .9 }), AGAIN = 90;
-  const api = { MOVES, ORDER, BARS, SHEET, BOX, HAND, AGAIN, plan };
+  const HAND = Object.freeze({ pre: .3, miss: .35, hold: .9, wide: { houri: .48, kata: .45 } }), pre = id => HAND.wide[id] ?? HAND.pre, AGAIN = 90;
+  const api = { MOVES, ORDER, BARS, LINE, FOE, TOWER, HOIST, ZIP, HAND, AGAIN, HIP, REACH, swing, zipAt, plan };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   const q = root.location?.search || '', on = new URLSearchParams(q).get('south') === '1' && !!root.SKY_TOWN_LINE?.on && !!root.SKY_WALL_KICKS?.on && !root.SKY_CANYON_MAP && !/[?&](roofs|ropes)=/.test(q);
   root.SKY_SOUTH = Object.freeze({ on, ...api }); if (!on) return;
 
-  const S = root.skySouthLine = { ...api, on, active: null, queued: null, ready: false, guarding: false, last: -1e9, letGo: false, stats: { early: 0, away: 0 } };
+  const S = root.skySouthLine = { ...api, on, active: null, queued: null, ready: false, guarding: false, last: -1e9, foe: null, ringAt: null, stats: { early: 0, away: 0 } };
   for (const id of ORDER) S.stats[id] = 0;
-  const I = () => root.__skyInternals, kicks = root.skyWallKicks, stick = () => root.skyTownLine?.stick, rope = () => root.skyRopeStations?.current?.();
-  let prevT = 0, chain = null, idle = 0, held = null, lock = 0, flew = null;
+  const I = () => root.__skyInternals, kicks = root.skyWallKicks, stick = () => root.skyTownLine?.stick;
+  let prevT = 0, chain = null, idle = 0, held = null, lock = 0;
   const BAR = () => { const a = root.skySwing?.active, id = a && a.direction[0] < -.9 && BARS[a.bar.id]; return id ? { a, id } : null; };   // 西へ振れている間だけ
-  const aims = (c, id) => { const M = MOVES[id], x = M.to[0] - c.pos.x, z = M.to[1] - c.pos.z, l = Math.hypot(x, z) || 1, w = stick(), v = Math.hypot(c.vel.x, c.vel.z); return w ? (w[0] * x + w[1] * z) / l > M.aim : v > 2.5 && (c.vel.x * x + c.vel.z * z) / l > M.aim * v; };
+  const aims = (c, id) => { if (id === 'tsuri' && c.pos.y < 3.6) return true; const M = MOVES[id], x = M.to[0] - c.pos.x, z = M.to[1] - c.pos.z, l = Math.hypot(x, z) || 1, w = stick(), v = Math.hypot(c.vel.x, c.vel.z); return w ? (w[0] * x + w[1] * z) / l > M.aim : v > 2.5 && (c.vel.x * x + c.vel.z * z) / l > M.aim * v; };
   const lip = c => !c.onGround && c.state === 'normal' && !c.swingFlight && c.vel.y > -4 && (c.airT ?? 1) < .22;   // 縁を出た直後（走るだけの跳びの出始めも）
   const inZone = (c, id, e = 0) => [MOVES[id].zone, ...MOVES[id].also || []].some(Z => c.pos.x > Z[0] - e && c.pos.z > Z[1] - e && c.pos.x < Z[2] + e && c.pos.z < Z[3] + e && Math.abs(c.pos.y - Z[4]) < (e ? 1.2 : .35));
   const after = id => ORDER[ORDER.indexOf(id) + 1] || null;
-  // 同じ道を続けて回れないように：綱まで行ったら AGAIN 秒は輪を出さない（ふつうの跳び・鉄棒・綱は今までどおり）。始めた回は最後まで出す
+  // 同じ道を続けて回れないように：荷揚げで上がったら AGAIN 秒は輪を出さない（ふつうの跳び・鉄棒・綱は今までどおり）。始めた回は最後まで出す
   S.barred = () => (I()?.z.t ?? 0) - S.last < AGAIN && !chain;
   function next(c) {
-    const a = S.active; if (a) return after(a.id);
-    const b = BAR(); if (b) { const L = kicks.list?.alley; if (b.id === 'bou1' && L && kicks.leans?.(L, b.a.direction) && !kicks.barred('alley')) return null; return b.a.want ? after(b.id) : b.id; }   // 路地の壁の側へ倒していれば、今ある壁蹴り（wall-kicks.js）が先
-    const r = rope(); if (r) return r.id === ROPE ? 'rope' : null;
+    const a = S.active; if (a) { const n = after(a.id); return a.id === 'houri' ? S.foe ? n : null /* 踏む相手がいなければ、屋根に着いてから壁へ */ : AIR[a.id] ? n : a.id === 'ageru' ? null : MOVES[n] ? n : null; }
+    const b = BAR(); if (b) { const L = kicks.list?.alley; if (L && kicks.leans?.(L, b.a.direction) && !kicks.barred('alley')) return null; return b.a.want ? after(b.id) : b.id; }   // 路地の壁の側へ倒していれば、今ある壁蹴り（wall-kicks.js）が先
     if (c.state !== 'normal') return null;
-    if (chain === 'rope' && !c.onGround) return 'hashi';
-    const e = lip(c) ? 1 : 0; if (c.onGround || e) for (const id in MOVES) if (inZone(c, id, e) && !(e && (id === 'sheet' || id === 'hashi')) && aims(c, id)) return id;
+    const e = lip(c) ? 1 : 0; if (c.onGround || e) for (const id in MOVES) if (inZone(c, id, e) && !(e && (id === 'himo' || id === 'kata')) && aims(c, id)) return id;
     return null;
   }
-  // 始められるまでの秒（0＝今）
-  const due = id => { const a = S.active, c = I().c; if (a) return a.p.T - a.t + (id === 'bou1' || id === 'bou2' || id === 'rope' ? .05 : 0); if (BAR() || rope()) return 0; if (c.onGround || lip(c)) return 0; return id === 'hashi' ? Math.max(.02, (c.vel.y + Math.sqrt(Math.max(0, c.vel.y ** 2 + 40 * (c.pos.y - 5.5)))) / 20) : .02; };
+  // 始められるまでの秒（0＝今）。cut：技の途中でも、ここからは次へ移れる
+  const due = id => { const a = S.active, c = I().c; if (a) return Math.max(0, (a.p.cut ?? a.p.T + (a.id === 'bou1' ? .05 : 0)) - a.t); return BAR() || c.onGround || lip(c) ? 0 : .02; };
   S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked || root.skyLineMoves?.active || kicks.active || root.skyTownLine?.flight) return null; if (!S.active && !S.queued && c.onGround && !chain && root.skyParry?.tier) return null; const id = next(c); return id && S.barred() ? null : id; };   // かわしの合図は、床にいて何も押していない時だけ先
   const puff = (c, n, v, y = .06) => I().ur?.(c.pos.x, c.pos.y + y, c.pos.z, n, 'dust', v, .6);
   const hit = () => { root.skyFlow?.addLink?.('line'); I().Mn?.(.3, 2100, .8, .32, 'bandpass'); };   // 決まった音（続けるほど上がる）と風を切る音：普段の決め技と同じ
   const count = id => { S.stats[id]++; const st = root.__game?.stats; if (st) { st.jumps = (st.jumps || 0) + 1; st.lineMoves = (st.lineMoves || 0) + 1; } root.skyTelemetryProbe?.jumpAccepted?.(I().z.t, 'south_' + id); };
   function begin(id, c) {
-    const p = plan(id, c.pos, I().U.gravity, !c.onGround); S.active = { id, k: 'south', p, t: 0, seg: -1 }; S.queued = null; chain = id; idle = 0; if (id !== 'bou1' && id !== 'bou2') { count(id); hit(); I().Tt?.jump?.(); } root.skyLandingRoll?.cancel?.();
-    if (id === 'tsuna') S.last = I().z.t;
-    c.jumpBuf = 0; c.coyote = 0; c.state = 'normal'; c.h = 1.75; c.slideBuf = 0; c.crouchPressed = false; c.swingFlight = null;
+    const p = plan(id, c.pos, I().U.gravity, !c.onGround); S.active = { id, k: 'south', p, t: 0, seg: -1 }; S.queued = null; idle = 0; if (ORDER.includes(id)) chain = id; if (ORDER.includes(id) && id !== 'bou1' && id !== 'suberi') { count(id); hit(); I().Tt?.jump?.(); } root.skyLandingRoll?.cancel?.();
+    if (id === 'ageru') S.last = I().z.t; if (id === 'suberi') { I().Tt?.wall?.(); I().Mn?.(ZIP.cut, 900, .5, .22, 'bandpass'); } if (id === 'himo') callFoe(); if (id === 'kata' && p.step) tread(c); if (id === 'tobikomi' || id === 'ochi') dropFoe();
+    c.jumpBuf = 0; c.coyote = 0; c.state = 'normal'; c.h = 1.75; c.slideBuf = 0; c.crouchPressed = false; c.swingFlight = null; S.props?.begin?.(id);
   }
+  // 踏み台：ロープをつかむ時に、行き先の屋根へ追手を 1 体（数は増やさない。chase-pack.js と同じ口）。人が来るまで、その場で待つ
+  function callFoe() {
+    const g = root.__game, [x, y, z] = FOE.at; S.foe = null; if (!g || root.skyZombieSearch?.suppressSpawns?.()) return; const had = new Set(g.zombies); let ok = root.skyCampRush?.dropAt?.(g, [{ n: { x, y, z } }]), e = ok ? g.zombies.find(k => !had.has(k) && !k.dead) : null;
+    if (!e) { const c = g.P; let fd = 12; for (const k of g.zombies) { if (k.dead || k.remove || k.boss || k.stalker || k.act || k.fall || k.rise || k.dog) continue; const d = Math.hypot(k.pos.x - c.pos.x, k.pos.z - c.pos.z); if (d > fd) { fd = d; e = k; } } }   // 上限いっぱい：いちばん遠い 1 体を移す
+    if (!e) return; e.spawnT = 0; e.fall = e.act = e.rise = null; e.pos.set(x, y + .01, z); e.vel.x = e.vel.z = 0; S.foe = { e, t: I().z.t, r: e.r, h: e.h }; e.r = .02; e.h = 1.2; }   // r：肩に乗る間、体どうしの押し合いで人がずれないように細くする
+  function dropFoe() { const F = S.foe; if (F) { F.e.r = F.r; F.e.h = F.h; } S.foe = null; }
+  function holdFoe(c) { const F = S.foe; if (!F) return; const e = F.e; if (e.dead || e.remove || I().z.t - F.t > 7 || F.done && I().z.t - F.done > .5) { dropFoe(); return; } if (F.done) return; e.act = null; e.atkT = 0; e.vel.x = e.vel.z = 0; e.pos.set(FOE.at[0], FOE.at[1] + .01, FOE.at[2]); e.yaw = Math.atan2(e.pos.x - c.pos.x, e.pos.z - c.pos.z); }
+  function tread(c) { const F = S.foe; if (!F) return; F.done = I().z.t || .01; const e = F.e, dir = { x: .5, z: 1 }; e.stun = Math.max(e.stun || 0, 2.4); e.atkT = 0; root.skyDodgeShow?.react?.(e, 'sinkDown', 2.2, dir); root.skyDodgeShow?.impact?.('stomp', 1); I().Tt?.groan?.(.9, 0, false);
+    for (const k of root.__game.zombies) if (k !== e && !k.dead && !k.act && !k.boss && !k.stalker && Math.hypot(k.pos.x - e.pos.x, k.pos.z - e.pos.z) < 3 && Math.abs(k.pos.y - e.pos.y) < 1) { k.stun = Math.max(k.stun || 0, 1.8); root.skyDodgeShow?.react?.(k, 'down', 1.7, dir, .25); } }   // 後ろの追手も巻き込んで倒れる
   // 触れる瞬間の手応え [音の強さ, 揺れ, 粉]
-  const TOUCH = { fuchi: { 1: [4, 0, 8] }, sheet: { 1: [3, 0, 6], 3: [5, .06, 14] }, mune: { 1: [4, 0, 8], 2: [8, .16, 12] }, tobi: { 1: [4, 0, 8], 2: [8, .2, 18] }, kabe: { 1: [4, 0, 8], 2: [6, .08, 8], 3: [6, .1, 8], 4: [6, .1, 6], 5: [8, .18, 12] }, nishi: { 1: [5, 0, 10] }, roji: { 1: [5, 0, 10], 2: [10, .28, 24] }, toori: { 1: [5, 0, 10] }, tsuna: { 1: [4, 0, 6] }, hashi: { 1: [3, 0, 6], 4: [5, 0, 10] } };
-  function touch(a, k, c) { const f = TOUCH[a.id]?.[k]; if (!f) return; I().Tt?.land?.(f[0]); if (f[1]) c.shake = Math.max(c.shake || 0, f[1]); puff(c, f[2], 1.4 + f[0] * .15, a.id === 'mune' && k === 2 ? .5 : a.id === 'kabe' && k > 3 ? 1 : .06); if (a.id === 'kabe' && k === 3) I().Tt?.wall?.(); }
+  const TOUCH = { fuchi: { 1: [4, 0, 8] }, himo: { 1: [3, 0, 6], 3: [4, 0, 8], 4: [9, .3, 16] }, houri: { 1: [4, .1, 6], 2: [9, .24, 18] }, kata: { 0: [9, .3, 10], 2: [6, .1, 8], 3: [6, .1, 6], 5: [6, .12, 8], 6: [6, .1, 8] }, tobikomi: { 1: [5, 0, 10], 2: [11, .34, 28] }, tsuri: { 1: [4, 0, 8], 2: [6, .14, 0] }, ageru: { 1: [10, .3, 14], 2: [6, .2, 0] }, oriru: { 1: [9, .24, 22] } };
+  function touch(a, k, c) { S.props?.touch?.(a.id, k); if (a.id === 'kata') { k -= a.p.n; if (k < 0) k = a.p.n + k > 1 ? 2 : -1; } const f = TOUCH[a.id]?.[k]; if (!f) return; I().Tt?.land?.(f[0]); if (f[1]) c.shake = Math.max(c.shake || 0, f[1]); if (f[2]) puff(c, f[2], 1.4 + f[0] * .15, a.id === 'kata' && k > 3 ? 1.2 : .06); if (a.id === 'kata' && (k === 2 || k === 3)) I().Tt?.wall?.(); if (a.id === 'himo' && k === 4 || a.id === 'ageru' && k > 0) g_whoosh(a.id === 'ageru' ? .8 : 1); }
+  const g_whoosh = d => I().Mn?.(d, 1500, .7, .34, 'bandpass');
   function end(c, a) {
-    const p = a.p; S.active = null; S.guarding = false; c.state = 'normal';
+    const p = a.p; S.active = null; S.guarding = false; c.state = 'normal'; S.props?.end?.(a.id);
+    if (p.then) { c.pos.set(...p.at(p.T)); c.onGround = false; begin(p.then, c); return; }
     if (!p.land) { c.onGround = false; c.airT = 0; c.catchCD = 0; c.vel.set(...p.out); c.jumpBuf = 0; return; }
-    c.onGround = true; c.vel.set(Math.sin(p.dir) * p.speed, 0, Math.cos(p.dir) * p.speed); if (!p.slide) { I().Tt?.land?.(6); puff(c, 14, 2.2); c.shake = Math.max(c.shake || 0, .14); }
-    if (a.id === 'hashi') { chain = null; const V = root.skyFlowVault; if (V?.RUSH) V.rush = V.RUSH; }   // 最後まで行ったら、普段の決め技と同じ勢い
+    c.onGround = true; c.vel.set(Math.sin(p.dir) * p.speed, 0, Math.cos(p.dir) * p.speed); I().Tt?.land?.(6); puff(c, 14, 2.2); c.shake = Math.max(c.shake || 0, .14);
+    if (a.id === 'oriru') { chain = null; const V = root.skyFlowVault; if (V?.RUSH) V.rush = V.RUSH; }   // 最後まで行ったら、普段の決め技と同じ勢い
+    if (a.id === 'suberi') chain = null;
   }
-  // 綱：早い押しは、緑（今離せば着く）になるまで覚える（rope-stations.js から聞かれる）
-  S.holdRope = (s, L) => { if (s.id !== ROPE || (S.barred() && chain !== 'tsuna' && chain !== 'rope')) return false; if (!L?.ok) { S.letGo = true; return true; } S.letGo = false; count('rope'); hit(); chain = 'rope'; idle = 0; root.skyLandingRoll?.arm?.(1.4, true); return false; };
   // 毎歩。真を返したら、その歩の人の動きはここで済んでいる
   S.step = dt => {
     const g = I(); if (!g) return false; const { c, z } = g, t = z.t;
-    if (g.modeRef() !== 'play' || z.over || t < prevT || root.skyBite?.locked && !S.active) { if (t < prevT) S.last = -1e9; S.active = S.queued = null; chain = null; S.ready = S.guarding = S.letGo = false; held = null; prevT = t; return false; } prevT = t;
+    if (g.modeRef() !== 'play' || z.over || t < prevT || root.skyBite?.locked && !S.active) { if (t < prevT) S.last = -1e9; S.active = S.queued = null; chain = null; S.ready = S.guarding = false; dropFoe(); S.ringAt = null; S.props?.reset?.(); held = null; prevT = t; return false; } prevT = t;
     if (!S.active && chain && c.onGround && c.state === 'normal') { idle += dt; if (idle > HAND.hold * 1.6) { chain = null; S.queued = null; } } else idle = 0;
-    const b = BAR(), r = rope(); if (!r) S.letGo = false; if (r?.id === ROPE && chain !== 'rope') chain = 'tsuna';
+    holdFoe(c); const b = BAR();
     const id = S.next();
     // 鉄棒：この道の輪が出ている間は、早い押しを覚えて振れ切る所で離す。離したら、決めた線で次の床へ
-    if (b) { if (held?.a !== b.a) held = { a: b.a, id: b.id, plain: b.a.bar, late: { ...b.a.bar, late: .78, fly: b.id === 'bou1' ? 'glide' : 'cork' } }; if (!b.a.want) { held.mine = id === b.id; if (b.a.bar === held.plain || b.a.bar === held.late) b.a.bar = held.mine ? held.late : held.plain; } if (held.mine) chain = b.id; }
-    if (c.jumpBuf > 0 && id && !(r && S.letGo)) {
-      if (!r && S.queued !== id && (due(id) > HAND.pre || lock > g.ceRef())) { lock = g.ceRef() + HAND.miss; S.stats.early++; g.Mn?.(.09, 260, .9, .3, 'lowpass'); if (!c.onGround || S.active) c.jumpBuf = 0; }   // 早すぎ・連打は空振り
-      else if (!r) { S.queued = id; c.jumpBuf = 0; } }
+    if (b) { if (held?.a !== b.a) held = { a: b.a, id: b.id, plain: b.a.bar, late: { ...b.a.bar, late: .78, fly: 'glide' } }; if (!b.a.want) { held.mine = id === b.id; if (b.a.bar === held.plain || b.a.bar === held.late) b.a.bar = held.mine ? held.late : held.plain; } if (held.mine) chain = b.id; }
+    if (c.jumpBuf > 0 && id) {
+      if (S.queued !== id && (due(id) > pre(id) || lock > g.ceRef())) { lock = g.ceRef() + HAND.miss; S.stats.early++; g.Mn?.(.09, 260, .9, .3, 'lowpass'); if (!c.onGround || S.active) c.jumpBuf = 0; }   // 早すぎ・連打は空振り
+      else { S.queued = id; c.jumpBuf = 0; } }
     if (S.queued && id !== S.queued) S.queued = null;
-    S.ready = !!id && S.queued !== id && !S.letGo && !(due(id) > HAND.pre || lock > g.ceRef());
+    S.ready = !!id && S.queued !== id && !(due(id) > pre(id) || lock > g.ceRef());
+    S.ringAt = !id ? null : id === 'kata' && S.active?.id === 'houri' && S.foe ? [FOE.at[0], FOE.at[1] + 1.75, FOE.at[2]] : S.active && AIR[S.active.id] && S.active.id !== 'houri' ? [c.pos.x, c.pos.y + HIP + REACH - .1, c.pos.z] : null;   // 輪の場所：ぶら下がる間は手のまわり・肩を踏む時は追手の頭
+    if (S.queued && S.active && S.active.p.cut != null && S.active.t >= S.active.p.cut && !(S.queued === 'kata' && S.active.t > S.active.p.cut + .12)) { const was = S.active; S.active = null; S.props?.end?.(was.id); begin(S.queued, c); S.ready = false; }
     if (S.queued && !S.active) {
       if (b && S.queued === b.id) { if (!b.a.want) { count(b.id); hit(); } root.skySwing.press(); S.queued = null; S.ready = false; }
-      else if (MOVES[S.queued] && (c.onGround || lip(c) && S.queued !== 'hashi') && c.state === 'normal') { if (aims(c, S.queued)) begin(S.queued, c); else { S.queued = null; S.stats.away++; if (c.onGround) c.jumpBuf = g.U.jumpBuffer || .15; } S.ready = false; } }
+      else if (MOVES[S.queued] && (c.onGround || lip(c)) && c.state === 'normal') { if (aims(c, S.queued)) begin(S.queued, c); else { S.queued = null; S.stats.away++; if (c.onGround) c.jumpBuf = g.U.jumpBuffer || .15; } S.ready = false; } }
     if (held && !b) { const F = c.swingFlight; if (held.mine && held.a.want !== false && !S.active && F && F.age < .1 && c.vel.x < -3) begin(held.id, c); held = null; }
     const a = S.active; if (!a) return false;
     const was = a.p.at(a.t); a.t += dt; const over = a.t >= a.p.T, now = Math.min(a.t, a.p.T - 1e-6), v = a.p.at(now), [k] = a.p.seg(now); if (k !== a.seg) { a.seg = k; touch(a, k, c); }
@@ -139,48 +157,36 @@
     return true;
   };
   // ── 絵 ── 進みは human-dodge.js の south* と合わせてある
-  const CLIP = { fuchi: ['eastDrop', [0, .1, 1]], bou1: ['kickOff', [0, 1]], bou2: ['lineFlyaway', [0, 1]], sheet: ['southSheet', [0, 0, 0, 0, 1]], mune: ['southMune', [0, .08, .56, .84, 1]], tobi: ['kickLeap', [0, .02, .58, 1]], kabe: ['southKabe', [0, .02, .20, .27, .37, .50, .62, 1]], nishi: ['southStep', [0, .04, 1]], roji: ['gapFlip', [0, .02, .74, 1]], toori: ['southHitch', [0, .04, 1]], tsuna: ['lineToBar', [0, .5, 1]], hashi: ['southStep', [0, 0, 1, 1, 1]] };
+  const CLIP = { fuchi: ['eastDrop', [0, .1, 1]], bou1: ['kickOff', [0, 1]], himo: ['southFuri', [0, 0, 0, 0, 0, 1]], ochi: ['southStep', [.1, 1]], houri: ['lineFlyaway', [0, .92, .98, 1]], tobikomi: ['kickLeap', [0, .02, .62, 1]], tsuri: ['lineToBar', [0, .3, 1, 1]], modoru: ['southStep', [.1, 1]], ageru: ['southAge', [0, .14, .58, 1]], suberi: ['southSube', [0, 1]], oriru: ['gapFlip', [.04, .74, 1]] };
+  const KATA = [0, .06, .30, .38, .56, .62, .88, 1], FLOOR = [[0, 0], [.1, .24], [.18, .30], [.30, .38], [.38, .30]];
   S.pose = () => {
-    const c = I()?.c, a = S.active; if (!c || !a) return null; const p = a.p, t = Math.min(a.t, p.T - 1e-6), [k, u] = p.seg(t); if (p.ground(k) && !(a.id === 'sheet' && k === 3)) return null;   // 走る間は、ふつうの走りの絵
-    const name = CLIP[a.id][0], C = CLIP[a.id][1], hop = a.id === 'sheet' && k === 1 || a.id === 'hashi', end = p.at(p.T)[1], base = { leap: true, kind: 'line', just: 'south', twist: 0, roll: 0, pitch: 0, clip: 0, hold: 1, style: null, mirror: 1, quick: /south(Sheet|Mune|Kabe)/.test(name) ? 60 : 32, needs: true, phase: t / p.T, hip: c.pos.y + .92, floor: c.pos.y - 9, low: c.pos.y, air: true, up: true, yaw: p.yaw(t), moveClip: 'dodgeMove_' + (hop ? 'southStep' : name), movePhase: hop ? mix(.04, 1, u) : mix(C[k], C[k + 1], u) };
+    const c = I()?.c, a = S.active; if (!c || !a) return null; const p = a.p, t = Math.min(a.t, p.T - 1e-6), [k, u] = p.seg(t); if (p.ground(k) && k < p.at0.length - 2 && !(a.id === 'houri')) return null;   // 走る間は、ふつうの走りの絵
+    const end = p.at(p.T)[1], base = { leap: true, kind: 'line', just: 'south', twist: 0, roll: 0, pitch: 0, clip: 0, hold: 1, style: null, mirror: 1, quick: 32, needs: true, phase: t / p.T, hip: c.pos.y + HIP, floor: c.pos.y - 9, low: c.pos.y, air: true, up: true, yaw: p.yaw(t) }, clip = (n, v, q) => { base.moveClip = 'dodgeMove_' + n; base.movePhase = v; if (q) base.quick = q; };
+    if (a.id === 'kata') { const n = p.n, i = k - n; if (i < 0) { const F = FLOOR[k]; clip(k === 1 ? 'southStep' : 'southKata', k === 1 ? u : mix(F[0], F[1], u), k === 1 ? 0 : 60); if (k > 1) base.pitch = -.08; return base; } clip('southKata', mix(KATA[i], KATA[i + 1], u), 60); base.pitch = i === 1 ? .2 * Math.sin(PI * u) : i === 2 || i === 3 ? -.08 : i === 5 ? .7 * Math.sin(PI * Math.min(1, u * 1.1)) : 0; if (i > 4 && u > .7 || i > 5) base.floor = end; if (i === 6) base.air = false; return base; }
+    const [name, C] = CLIP[a.id]; clip(name, mix(C[k], C[k + 1], u), /south(Furi|Age|Sube)/.test(name) ? 60 : 0);
     if (a.id === 'fuchi') base.pitch = .3 * smooth(.2, .8, u);
     if (a.id === 'bou1') { base.pitch = -.3 * (1 - smooth(0, .4, u)); if (u > .8) base.floor = end; }
-    if (a.id === 'bou2') { base.pitch = -.75 - (TURN - .75) * smooth(0, .84, u) - .1 * smooth(.84, 1, u); if (u > .8) base.floor = end; }   // 振れの勢いのまま、後ろへ 1 回転
-    if (hop && u > .7) base.floor = p.at(p.at0[k + 1])[1];
-    if (a.id === 'sheet' && k === 3) { base.air = base.up = false; base.floor = end; }
-    if (a.id === 'mune') base.pitch = k === 1 ? 1.12 * smooth(.12, .72, u) : k === 2 ? mix(1.12, .1, smooth(.1, 1, u)) : mix(.1, -.32, u);
-    if (a.id === 'tobi') { base.pitch = k === 1 ? 1.35 * smooth(.1, .85, u) : 1.35 + (TURN - 1.35) * smooth(0, .95, u); if (k === 1 ? u > .85 : true) { base.floor = end; base.air = k === 1; } }
-    if (a.id === 'kabe') { base.pitch = k === 1 ? .16 * Math.sin(PI * u) : k === 2 || k === 3 ? -.10 : k === 4 ? mix(-.1, .75, smooth(.2, 1, u)) : k === 5 ? mix(.75, .05, smooth(.1, 1, u)) : .22 * Math.sin(PI * u); if (k === 1 && u > .7) base.floor = 4.4; if (k === 6 && u > .72) base.floor = end; }
-    if (a.id === 'nishi') { base.pitch = .12 * Math.sin(PI * u); if (u > .7) base.floor = end; }
-    if (a.id === 'roji') { base.pitch = k === 1 ? TURN * smooth(.1, .86, u) : TURN; if (k === 2 || u > .8) base.floor = end; if (k === 2) base.air = false; }
-    if (a.id === 'toori') { base.pitch = .16 * Math.sin(PI * u); if (u > .78) base.floor = end; }
-    if (a.id === 'tsuna') base.pitch = .3 * u;
+    if (a.id === 'himo') { if (k === 1) clip('southStep', mix(.04, 1, u)); else if (k === 3) { clip('lineToBar', mix(.3, 1, u)); base.pitch = lean(p, p.at0[4]).f * u; } else if (k === 4) { const L = lean(p, t); base.pitch = L.f; base.roll = L.s; } }
+    if (a.id === 'ochi' || a.id === 'modoru') { if (u > .7) base.floor = end; }
+    if (a.id === 'houri') { const f0 = lean(null, 0).f; if (k === 0) base.pitch = f0 - (TURN + f0) * smooth(.02, .88, u); else { clip('kickLeap', k === 1 ? mix(.4, .62, u) : mix(.62, 1, u)); base.pitch = k === 1 ? 1.1 * u : 1.1 + (TURN - 1.1) * smooth(0, .95, u); if (k === 2 || u > .6) base.floor = end; if (k === 2) base.air = false; } }   // 振れの勢いのまま、後ろへ 1 回転
+    if (a.id === 'tobikomi') { base.pitch = k === 1 ? 1.75 * smooth(.08, .9, u) : 1.75 + (TURN - 1.75) * smooth(0, .95, u); if (k === 1 ? u > .88 : true) { base.floor = end; base.air = k === 1; } }
+    if (a.id === 'tsuri') { if (k === 2) { clip('southAge', 0, 60); base.pitch = .16 * Math.sin(u * PI * 1.6); } else base.pitch = .32 * Math.sin(PI * u); }
+    if (a.id === 'ageru') base.pitch = k === 0 ? -.12 * Math.sin(PI * u) : k === 1 ? 0 : TURN * smooth(.08, .80, u);
+    if (a.id === 'suberi') { base.pitch = mix(-.05, -.42, smooth(0, .25, u)) * (1 - .4 * smooth(.8, 1, u)); base.roll = .05 * Math.sin(t * 5.2); if (u > .96) base.floor = 8; }
+    if (a.id === 'oriru') { base.pitch = k === 0 ? TURN * smooth(.06, .84, u) - .3 * (1 - smooth(0, .2, u)) : TURN; if (k === 1 || u > .8) base.floor = end; if (k === 1) base.air = false; }
     return base;
   };
-  const ORBIT = { fuchi: -.45, bou1: 0, bou2: .55, sheet: -.3, mune: .55, tobi: -.5, kabe: -.6, nishi: 0, roji: -.4, toori: .5, tsuna: 0, hashi: 0 }; let orbit = 0;
-  S.orbit = dt => { const a = S.active, c = I()?.c, deck = c && chain && c.pos.x < -14 && c.pos.x > -23 && c.pos.z > 13 && Math.abs(c.pos.y - 4.3) < .7, want = deck ? -.42 /* 樽の看板が人に重ならないよう、海の側から見る */ : a ? ORBIT[a.id] * Math.sin(PI * clamp(a.t / a.p.T)) ** .7 : 0; orbit += (want - orbit) * (1 - Math.exp(-dt * 9)); if (Math.abs(orbit) < .003 && !want) orbit = 0; return orbit; };
-  const NEAR = { sheet: -.8, mune: -.3, kabe: .2 }; S.near = () => S.active ? NEAR[S.active.id] ?? .1 : 0;
-  // 手をつく・ぶら下がる技の間は、銃をしまう（human-view.js）
-  let busy = -9; Object.defineProperty(S, 'hands', { get: () => { const t = I()?.z.t ?? 0, a = S.active; if (a && !(a.p.ground(Math.max(0, a.seg)) && a.id !== 'sheet')) busy = t; return t >= busy && t - busy < .2; } });
-
-  // ── 洗濯物（当たりなし・追手の道にも関わらない）── 竿と柱は町の木材と同じ 1 メッシュへ、布だけ別の 1 メッシュ（描画命令 +1）。人が通ると、通った向きへめくれる
-  const town = root.SKY_ROOF_TOWN, dress = town?.dress, { x: LX, z0: Z0, z1: Z1, y: LY, top: LT } = SHEET;
-  if (town) town.dress = kit => { dress?.(kit); const { addBox, wood } = kit; for (const z of [Z0 - .12, Z1 + .12]) { addBox(wood, LX, (LY + LT + .16) / 2, z, .11, LT + .16 - LY, .11); addBox(wood, LX, LY + .05, z, .34, .1, .3); } addBox(wood, LX, LT, (Z0 + Z1) / 2, .06, .06, Z1 - Z0 + .5); };
-  const CLOTH = [[13.06, .92, 1.16, 0xd9d6cb], [14.04, .62, .84, 0x6c7a86], [14.74, .98, 1.22, 0xe4e1d8], [15.80, .50, .78, 0x8b9a8c], [16.36, .62, 1.10, 0xcfd3d4]], NX = 3, NY = 5;   // [始まりの z, 幅, 丈, 色]。赤・黄は使わない（遊びの合図の色）
-  let cloth = null, blow = 0, blowV = 0, passed = false;
-  addEventListener('load', () => { const g = I(), { Mesh, BufferGeometry, Float32Attribute, Standard } = g?.Geom || {}; if (!Mesh || !Standard) return;
-    const P = [], C = [], at = [], hex = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2);
-    for (const [z, w, len, h] of CLOTH) { const q = hex(h); for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const u = (i + a) / NX, v = (j + b) / NY, m = v < .02 ? .8 : 1; at.push([z + u * w, v * len, v]); P.push(LX, LT - v * len, z + u * w); C.push(...q.map(k => k * m)); } }
-    const geo = new BufferGeometry(); geo.setAttribute('position', new Float32Attribute(new Float32Array(P), 3)); geo.setAttribute('color', new Float32Attribute(new Float32Array(C), 3)); geo.computeVertexNormals(); const mat = new Standard({ color: 0xffffff, vertexColors: true, roughness: .96, metalness: 0, side: 2 });
-    const mesh = new Mesh(geo, mat); mesh.name = 'South laundry'; mesh.frustumCulled = false; mesh.receiveShadow = true; g.ue.add(mesh); cloth = { mesh, at, pos: geo.attributes.position }; });
-  S.flap = d => { blowV += 11 * d; };
-  S.sway = dt => { const g = I(), c = g?.c; if (!cloth || !c || !(dt > 0)) return; const far = Math.hypot(c.pos.x - LX, c.pos.z - 15); if (far > 45) return;
-    const by = Math.abs(c.pos.x - LX) < .7 && c.pos.z > Z0 && c.pos.z < Z1 && Math.abs(c.pos.y - LY) < 1.5; if (by && !passed) S.flap(Math.sign(c.vel.x || -1)); passed = by; const e = g.Se.position; cloth.mesh.visible = !(Math.abs(e.x - LX) < 1.3 && e.z > Z0 - .6 && e.z < Z1 + .6 && Math.abs(e.y - LY - 1.4) < 1.6);   // カメラがくぐる間だけ隠す（画面いっぱいの布になる）
-    blowV += (-22 * blow - 3.6 * blowV) * dt; blow += blowV * dt; const t = g.ceRef(), a = cloth.pos.array; for (let i = 0; i < cloth.at.length; i++) { const [z, d, v] = cloth.at[i], s = v * v * (.07 * Math.sin(t * 1.9 + z * 1.7) + .04 * Math.sin(t * 3.7 + z * 4.1 + v * 2)) + clamp(blow, -.9, .9) * v * (.6 + .4 * v) * (1 + .25 * Math.sin(z * 5 + t * 9)); a[i * 3] = LX + s; a[i * 3 + 1] = LT - Math.sqrt(Math.max(0, d * d - s * s * .8)); } cloth.pos.needsUpdate = true; };
+  // 体の軸を、握った手から支点への向きに合わせる：f＝進む向きの傾き・s＝横の傾き
+  function lean(p, t) { const u = p ? Math.max(0, p.u(t)) : 1, h = swing.hand(u), y = p ? p.yaw(Math.max(t, p.at0[4])) : W, d = sub(LINE.top, h).map(v => v / swing.L), fx = Math.sin(y), fz = Math.cos(y); return { f: Math.asin(clamp(d[0] * fx + d[2] * fz, -.95, .95)), s: Math.asin(clamp(d[0] * fz - d[2] * fx, -.9, .9)) }; }
+  const ORBIT = { fuchi: -.45, himo: .5, houri: -.35, kata: .55, tobikomi: -.4, tsuri: .3, ageru: 0, suberi: .34, oriru: 0 }; let orbit = 0;
+  S.orbit = dt => { const a = S.active, c = I()?.c, deck = c && (chain === 'bou1' || a?.id === 'himo' && a.p.seg(a.t)[0] < 3) && c.pos.x < -14 && c.pos.x > -25 && c.pos.z > 13 && Math.abs(c.pos.y - 4.3) < .7, want = deck ? -.42 /* 樽の看板が人に重ならないよう、海の側から見る */ : a && ORBIT[a.id] ? ORBIT[a.id] * Math.sin(PI * clamp(a.t / a.p.T)) ** .7 : 0; orbit += (want - orbit) * (1 - Math.exp(-dt * 6)); if (Math.abs(orbit) < .003 && !want) orbit = 0; return orbit; };
+  const NEAR = { himo: .2, houri: .7, kata: .3, tobikomi: .8, tsuri: .2, ageru: -.5, suberi: .5, oriru: .2 }; S.near = () => { const a = S.active; return a ? a.id === 'ageru' && a.p.seg(a.t)[0] === 2 ? 1.4 : NEAR[a.id] ?? .1 : 0; };
+  // 手を使う技の間は、銃をしまう（human-view.js）
+  let busy = -9; Object.defineProperty(S, 'hands', { get: () => { const t = I()?.z.t ?? 0, a = S.active; if (a && !a.p.ground(Math.max(0, a.seg))) busy = t; return t >= busy && t - busy < .2; } });
 
   // 「壁を 1 回蹴る道」と同じ口へ一緒に出す：輪・追手の群れ・カメラ・噛まれない間・取っ手などは root.skyWallKicks を見ている（この道のためだけに、あちこちへ書き足さない）
   root.skyWallKicks = Object.create(kicks, {
     active: { get: () => S.active || kicks.active }, ready: { get: () => S.ready || kicks.ready }, guarding: { get: () => S.guarding || kicks.guarding },
     next: { value: () => S.next() || kicks.next() }, pose: { value: () => S.active ? S.pose() : kicks.pose() }, orbit: { value: dt => S.orbit(dt) + kicks.orbit(dt) }, near: { value: () => S.active ? S.near() : kicks.near() } });
-  addEventListener('load', () => { const tunnel = root.skyTowerTunnel ||= {}, inner = tunnel.step; tunnel.step = (dt, input) => { S.sway(dt); return S.step(dt) || (inner ? inner(dt, input) : false); }; });
+  addEventListener('load', () => { const tunnel = root.skyTowerTunnel ||= {}, inner = tunnel.step; tunnel.step = (dt, input) => { const moved = S.step(dt); S.props?.frame?.(dt); return moved || (inner ? inner(dt, input) : false); }; });
 })(typeof window !== 'undefined' ? window : globalThis);
