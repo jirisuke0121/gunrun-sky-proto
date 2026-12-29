@@ -1,0 +1,34 @@
+# 1 行＝1 台：名前|コマンド（.github/workflows/gap-leap-measure.yml を手で動かすとき、plan にこのファイルを選ぶ。/tmp/before に main の版がある）
+# 寺の角（docs/TEMPLE_CORNERS_2026-12-29.md）：前＝?tv=nocorner／今。止まって撃つ・追手が来るか・詰み・フック・つなぎ
+止まって撃つ 今 0|PAGE=temple.html SPOTS='[["金堂の下屋 西南", -9, 4.6, 3], ["塔の須弥壇", 28, 2.5, 1], ["講堂の軒 東", 11, 6.2, -18], ["中庭の石柱", 14, 3.7, -7], ["山門の石段", 8, 3.6, 24], ["鐘楼", -24, 4.6, 6]]' node tools/camp-scan.cjs '' normal 8862 12 0 1
+止まって撃つ 前 0|PAGE=temple.html SPOTS='[["金堂の下屋 西南", -9, 4.6, 3], ["塔の須弥壇", 28, 2.5, 1], ["講堂の軒 東", 11, 6.2, -18], ["中庭の石柱", 14, 3.7, -7], ["山門の石段", 8, 3.6, 24], ["鐘楼", -24, 4.6, 6]]' node tools/camp-scan.cjs '&tv=nocorner' normal 8862 12 0 1
+止まって撃つ 今 1|PAGE=temple.html SPOTS='[["金堂の下屋 西北", -9, 4.6, -3], ["塔の初層の縁 西", 25, 4.6, 0], ["西の島 潜り門の上", -18, 4.6, 11], ["東の島の軒", 17, 4.6, -6], ["滑滝 抜け道の上", 36, 5.8, -24], ["講堂の中 南西の隅", -9, 0, -18]]' node tools/camp-scan.cjs '' normal 8862 12 0 1
+止まって撃つ 前 1|PAGE=temple.html SPOTS='[["金堂の下屋 西北", -9, 4.6, -3], ["塔の初層の縁 西", 25, 4.6, 0], ["西の島 潜り門の上", -18, 4.6, 11], ["東の島の軒", 17, 4.6, -6], ["滑滝 抜け道の上", 36, 5.8, -24], ["講堂の中 南西の隅", -9, 0, -18]]' node tools/camp-scan.cjs '&tv=nocorner' normal 8862 12 0 1
+止まって撃つ 今 2|PAGE=temple.html SPOTS='[["金堂の下屋 東北", 9, 4.6, -3], ["塔の三層の床", 31, 10.6, 1], ["東僧房の石の段", 43, 3.7, 3], ["北東の石柱", 22, 3.7, -19], ["鳥居の五組目", 36, 6.8, -27], ["金堂の中 南西の隅", -6, 1.2, 3]]' node tools/camp-scan.cjs '' normal 8862 12 0 1
+止まって撃つ 前 2|PAGE=temple.html SPOTS='[["金堂の下屋 東北", 9, 4.6, -3], ["塔の三層の床", 31, 10.6, 1], ["東僧房の石の段", 43, 3.7, 3], ["北東の石柱", 22, 3.7, -19], ["鳥居の五組目", 36, 6.8, -27], ["金堂の中 南西の隅", -6, 1.2, 3]]' node tools/camp-scan.cjs '&tv=nocorner' normal 8862 12 0 1
+止まって撃つ 今 3|PAGE=temple.html SPOTS='[["塔の踊り場", 28, 4.6, -2], ["講堂の軒 西", -11, 6.2, -18], ["東僧房の軒", 45, 4.6, -2], ["石の段", -53, 3.5, -13], ["鳥居の四組目", 36, 6.0, -21], ["抜け道の中", 36, 0, -24]]' node tools/camp-scan.cjs '' normal 8862 12 0 1
+止まって撃つ 前 3|PAGE=temple.html SPOTS='[["塔の踊り場", 28, 4.6, -2], ["講堂の軒 西", -11, 6.2, -18], ["東僧房の軒", 45, 4.6, -2], ["石の段", -53, 3.5, -13], ["鳥居の四組目", 36, 6.0, -21], ["抜け道の中", 36, 0, -24]]' node tools/camp-scan.cjs '&tv=nocorner' normal 8862 12 0 1
+追手 同じ組 0|PAGE=temple.html node tools/zombie-stuck.cjs pair 360 /tmp/before 0/3
+追手 同じ組 1|PAGE=temple.html node tools/zombie-stuck.cjs pair 360 /tmp/before 1/3
+追手 同じ組 2|PAGE=temple.html node tools/zombie-stuck.cjs pair 360 /tmp/before 2/3
+詰み 0|PAGE=temple.html BEFORE=/tmp/before PART=0/6 node tools/stuck/corner.cjs /tmp/c.json
+詰み 1|PAGE=temple.html BEFORE=/tmp/before PART=1/6 node tools/stuck/corner.cjs /tmp/c.json
+詰み 2|PAGE=temple.html BEFORE=/tmp/before PART=2/6 node tools/stuck/corner.cjs /tmp/c.json
+詰み 3|PAGE=temple.html BEFORE=/tmp/before PART=3/6 node tools/stuck/corner.cjs /tmp/c.json
+詰み 4|PAGE=temple.html BEFORE=/tmp/before PART=4/6 node tools/stuck/corner.cjs /tmp/c.json
+詰み 5|PAGE=temple.html BEFORE=/tmp/before PART=5/6 node tools/stuck/corner.cjs /tmp/c.json
+フック 0|PAGE=temple.html QUERIES='前=&tv=nocorner;今=' PART=0/4 node tools/stuck/hooks.cjs /tmp/h.json
+フック 1|PAGE=temple.html QUERIES='前=&tv=nocorner;今=' PART=1/4 node tools/stuck/hooks.cjs /tmp/h.json
+フック 2|PAGE=temple.html QUERIES='前=&tv=nocorner;今=' PART=2/4 node tools/stuck/hooks.cjs /tmp/h.json
+フック 3|PAGE=temple.html QUERIES='前=&tv=nocorner;今=' PART=3/4 node tools/stuck/hooks.cjs /tmp/h.json
+しゃがんで挟まる|PAGE=temple.html node tools/stuck/heads.cjs; echo == 前; QUERY='&tv=nocorner' PAGE=temple.html node tools/stuck/heads.cjs
+見えない壁|PAGE=temple.html node tools/stuck/ghost-walls.cjs; echo == 前; PAGE=temple.html node tools/stuck/ghost-walls.cjs /tmp/g.json '&tv=nocorner'
+すり抜け|node tools/temple/clip-check.cjs /tmp/c1.json | tail -30; echo == 前; cd /tmp/before && node tools/temple/clip-check.cjs /tmp/c0.json | tail -30
+人だけの隙間|PAGE=temple.html node tools/zombie-gaps.cjs | tail -45; echo == 前; PAGE=temple.html node tools/zombie-gaps.cjs '&tv=nocorner' | tail -45
+つなぎ 今|node tools/temple/links7.cjs /tmp/l.json | tail -120
+つなぎ 前|cd /tmp/before && node tools/temple/links7.cjs /tmp/l.json | tail -120
+堂の中|node tools/temple/inside-test.cjs /tmp/i.json; echo == 前; cd /tmp/before && node tools/temple/inside-test.cjs /tmp/i.json
+抜け穴とフック|node tools/temple/kodo-vent-test.cjs --standard; node tools/temple/kodo-vent-test.cjs --standard --second-floor; node tools/temple/hook-test.cjs /tmp/h.json
+最初の追手 今|node tools/temple/pursuit.cjs --test=arrival --seeds=11,22,33,44,55,66,77,88 --out=/tmp/a.json
+最初の追手 前|cd /tmp/before && node tools/temple/pursuit.cjs --test=arrival --seeds=11,22,33,44,55,66,77,88 --out=/tmp/a.json
+緊急退避|node tools/rescue-arrive.cjs temple.html /tmp/a.json '&tv=nocorner' | tail -20; echo ==== 今; node tools/rescue-arrive.cjs temple.html /tmp/b.json | tail -20

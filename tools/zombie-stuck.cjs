@@ -32,6 +32,7 @@ if (require.main === module && process.argv[2] === 'pair') (async () => { const 
     res.push((await g.page.evaluate(`(${RUN})(${JSON.stringify({ pairs, K: 1, SEC: +process.env.SEC || 25, seed: 7 })})`)).out); await g.close(); }
   const [A, B] = res, ids = Object.keys(A).filter(i => B[i]), sum = (R, k) => ids.reduce((n, i) => n + R[i][k], 0), sec = R => { const s = ids.filter(i => A[i].sec.length && B[i].sec.length).map(i => R[i].sec[0]).sort((x, y) => x - y); return s.length ? (s.reduce((x, y) => x + y, 0) / s.length).toFixed(2) : '-'; };
   console.log(`同じ組 ${ids.length}（無くなった床 ${pairs.length - ids.length}）・来ない 前 ${sum(A, 'late')} → 後 ${sum(B, 'late')}・置いた所から出られない 前 ${sum(A, 'stay')} → 後 ${sum(B, 'stay')}・どちらも来た組の秒の平均 ${sec(A)} → ${sec(B)}`);
+  if (process.env.SLOWER) for (const i of ids.filter(i => A[i].sec.length && B[i].sec.length).sort((x, y) => (B[y].sec[0] - A[y].sec[0]) - (B[x].sec[0] - A[x].sec[0])).slice(0, +process.env.SLOWER)) console.log('  遅くなった', JSON.stringify(pairs[i]), A[i].sec[0].toFixed(1), '→', B[i].sec[0].toFixed(1));   // SLOWER=10：遅くなった組を多い順に
   for (const i of ids) if (A[i].late !== B[i].late) console.log(B[i].late ? '  後だけ来ない' : '  後だけ来る', JSON.stringify(pairs[i]), B[i].stay ? '（出られない）' : '');
 })().catch(e => { console.error(e); process.exit(1); });
 else if (require.main === module) (async () => { const [mode = 'roofs', a, b] = process.argv.slice(2), starts = mode === 'roofs' ? 'roofs' : mode === 'all' ? +a || 300 : [a.split(',').map(Number)];

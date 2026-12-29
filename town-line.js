@@ -87,7 +87,8 @@
   // 筒で上がると決まった滑り（飛び込みの宙から筒を抜けるまで）。この間は、ジャンプでもフックでも滑りが切れない（12/29 本人の記録：飛び込んだ 0.7 秒後のタップがフックに掛かり、坂の外へ引かれて 15 m 落ちた。hook-targeting.js が印も出さない）
   launch.holds = () => info.auto && (!!launch.dive || launch.ride || launch.zone());
   // スティックを後ろ（来た方＝東）へ倒している人は、広場へ。練習の通し（first-lap.js）では見ない
-  let away = false; launch.steer = i => { const c = game()?.c; if (!c || !i) return; const m = Math.hypot(i.fwdIn, i.strIn); away = m > .3 && (-Math.sin(c.yaw) * i.fwdIn + Math.cos(c.yaw) * i.strIn) > .5 * m && !root.skyFirstLap?.riding; };
+  let away = false; launch.steer = i => { const c = game()?.c; if (!c || !i) return; const m = Math.hypot(i.fwdIn, i.strIn); launch.stick = m > .3 ? [(-Math.sin(c.yaw) * i.fwdIn + Math.cos(c.yaw) * i.strIn) / m, (-Math.cos(c.yaw) * i.fwdIn - Math.sin(c.yaw) * i.strIn) / m] : null;   // stick：今倒している世界の向き（line-moves.js）
+    away = m > .3 && (-Math.sin(c.yaw) * i.fwdIn + Math.cos(c.yaw) * i.strIn) > .5 * m && !root.skyFirstLap?.riding; };
   launch.entry = MOUTH.entry; launch.dive = null; launch.ride = false; launch.guard = 0; launch.stats.dives = 0;
   // 今ジャンプを押せば飛び込めるか：滑り台の口の手前か斜面の上を、西へ走っている。かわしの合図が出ている間は、かわしが先
   launch.canDive = () => { const I = game(), c = I?.c; if (!c || launch.dive || !c.onGround || c.state !== 'normal' || c.h < 1.5 || c.pos.x > MOUTH.floor || c.pos.x < MOUTH.low || I.modeRef() !== 'play' || I.z.over || root.skyParry?.tier || root.skyBite?.locked) return false;
