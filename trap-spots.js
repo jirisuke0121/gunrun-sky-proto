@@ -218,6 +218,27 @@
     // --- 東の端 ---
     // 東の低い通路（−1 m、長さ 16 m）：出口は両端だけ。真ん中から、家の屋根（3 m）へ上がる階段を付ける（下まで詰める：薄い板の段だと、下へ滑り込んでしゃがんだまま止まる）。
     { id: 'faraway', way: true, add: [...stairs({ axis: 'x', s0: 53.5, dir: -1, w0: -.7, w1: .9, n: 11, floor: -1, bottom: -1.3 }), { box: [46, 2.7, -.7, 48, 3, .9], kind: 'wood' }, { box: [53.5, -1.3, -.7, 55.1, -1, 1.2], kind: 'wood' }, { box: [48, -1.3, .9, 53.5, -1, 1.2], kind: 'wood' }] },
+    // ====== 3 回め（12/29 夜、本人「西側はまだ多い気がする。ひがしもまだあるよね」。docs/OPEN_WAYS_2026-12-29.md の 7 章）======
+    // --- 西の端 ---
+    // 西の端の道（x −72・幅 2.2 m）：北も南も切れていて、出入り口は東の家の両脇だけ。3 m に広げ、北は家の裏・南は板の道までつなぐ＝町の外側をひと回りできる。西の台（3 m）の下もくぐれる。
+    //   家（4.4 m）の真ん中は抜かない：抜くと、家のまわりを回り続けるだけの人が 72 回中 6 回、2 分持った（追手がばらける。抜かなければ 0 回・約 25 秒）
+    { id: 'westring', way: true, cut: [{ from: ['slab', -70, 0, -12, -64, 3, -3], holes: [[-69.4, 0, -12, -66.8, 2.6, -3]] }], gates: [[-70, -12, -64, -3, -69.4, -66.8, 2.6]],
+      add: [{ box: [-73, -.3, -14.8, -72.2, 0, 20], kind: 'wood' }, { box: [-72.2, -.3, 8, -70, 0, 20], kind: 'wood' }, { box: [-70, -.3, 18, -66, 0, 20], kind: 'wood' }, { box: [-72.2, -.3, -14.8, -70, 0, -3], kind: 'wood' }, { box: [-70, -.3, -14.8, -55, 0, -12], kind: 'wood' }] },
+    // 北西の広場（x −38〜−31・z −28〜−21）と、町の北の道（z −14〜−12、長さ 20 m・片側は奈落）：角を板の道でつなぐ
+    { id: 'nwlink', way: true, add: [{ box: [-45, -.3, -24.6, -38, 0, -21.8], kind: 'wood' }, { box: [-45, -.3, -21.8, -42.2, 0, -14.2], kind: 'wood' }] },
+    // 屋根の家（x −31.5〜−22）の南の通り：北側は 9.5 m ずっと壁。家の下を抜けて、下段へ走ったまま降りる（追手は下からよじ登って来る）
+    //   下段は東西に走り抜ける所なので、階段を突き出さない（1 回め、南の縁を走る人が階段の横腹で止まった）。棚を 1 段と、下段の床を 0.35 m だけ上げて、降りる深さを走るだけで降りられる 2.8 m にする（上げる床は棚の 0.4 m 先から：棚の真下まで床があると、走るだけの降りは「すぐ下の床」と見て出ない）
+    { id: 'streetgate', way: true, cut: [{ from: ['slab', -31.5, 0, -12, -22, 4.2, -6.5], low: true, holes: [[-26.4, 0, -12, -23.8, 2.6, -6.5]] }], gates: [[-31.5, -12, -22, -6.5, -26.4, -23.8, 2.6]],
+      add: [{ box: [-26.4, -.65, -13, -23.8, -.35, -12], kind: 'wood' }, { box: [-26.4, -3.8, -18.4, -23.8, -3.15, -13.4], kind: 'wood' }] },
+    // --- 東 ---
+    // 東の橋の上の屋根から降りる渡り（幅 1.4 m、5.8 m）：途中で横へ出られない。庇を 1 つ付けて、家の屋根（3 m）へ走ったまま跳べるようにする
+    //   高さ 5.7 m・北の端は z 2.4：5.4 m で z 1.8 からだと、下の瓦から橋の壁へ跳ぶ線（谷くぐり、wall-kicks.js の bridgeEnd）の頭が裏に当たる
+    { id: 'catledge', way: true, add: [{ box: [36.7, 5.4, 2.4, 39, 5.7, 4.2], kind: 'wood' }] },
+    // 東の塔のまわりの回廊（7.4 m）の東の端：戻るしかなかった。北に踊り場（5.7 m）を張り出して、段で降り、北の台（3.4 m）へ走ったまま跳べるようにする（曲がった直後は速さが落ちていて、走るだけの降りは出ない。段が要る）。
+    //   走るだけの降りは、奥行き 4 m ほど無いと出ない（2.4 m の踊り場では縁で止まった）。高さ 5.7 m・西の端は x 40 から：4.7 m だと、北の道・北東の庭から北の台へ掛けたフックで、引かれる体の頭が裏に当たって落ちた
+    { id: 'towerledge', way: true, add: [{ box: [40, 5.4, -18.6, 43.6, 5.7, -14.9], kind: 'wood' }, ...stairs({ axis: 'z', s0: -15.4, dir: 1, w0: 40, w1: 41.4, n: 4, floor: 5.7, thick: .3 })], leaps: [[41, 5.7, -16, 37, 3.4, -16]] },
+    // 北東の庭（奈落の袋）と、塔の滑り台の着く台（3.6 m。南から来られると行き止まり）：滑り台の北に沿った板の道と階段でつなぐ
+    { id: 'eastring', way: true, add: [{ box: [46.4, -.3, -17, 54.6, 0, -14.4], kind: 'wood' }, ...stairs({ axis: 'x', s0: 54.6, dir: 1, w0: -17, w1: -14.4, n: 10, floor: 0, depth: .5 })] },
     ]),
   ];
   const on = FIXES.filter(f => !OFF && !f.skip && (!ONLY || ONLY.includes(f.id))), all = k => on.flatMap(f => f[k] || []);
@@ -248,7 +269,7 @@
       const made = parts.map((p, k) => { const b = k ? { ...src, lookWas: null, lookPart: c.with || src, ...(sky ? { lookSky: true } : {}), ...(c.low ? { lookTop: tall } : {}) } : src; if (!k && c.with && !c.low) b.lookPart = c.with; b.cutPart = true; [b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ] = p; return b; });
       jn.splice(i, 0, ...made); info.cuts = (info.cuts || 0) + parts.length; }   // 元の箱と同じ順番に入れる：look-pass.js は、角の点を「先に並んだ箱」の物と数えるので、最後に足すと、隣の箱に角を取られて塗りが外れる（12/29 夜：廊下の壁が濃い茶の石のままになった）
     for (const f of on) for (const a of f.add || []) { const b = ne(...a.box, a.kind === 'pave' || a.kind === 'trim' ? 'beam' : a.kind === 'leg' ? 'mono' : 'slab');
-      if (a.kind === 'wall' || a.kind === 'leg') b.lookPart = f.edit[a.like].at; else if (a.kind === 'base') { const k = find(jn, a.part); if (k < 0) info.missing.push(a.part); else b.lookPart = jn[k]; b.lookBand = [a.box[1], 60]; } else if (a.kind === 'trim') b.tint = 0x5f9c6c; else if (a.kind !== 'pave') b.tint = a.kind === 'stair' ? STAIR : WOOD; b.trapFix = f.id; if (f.way) b.lookNew = true; if (a.kind === 'wood' && f.way) b.overVoid = true; a.at = b; info.added++; }
+      if (a.kind === 'wall' || a.kind === 'leg') b.lookPart = f.edit[a.like].at; else if (a.kind === 'base') { let k = find(jn, a.part); if (k < 0) k = jn.findIndex(q => q.lookWas && find([{ ...q.lookWas, type: q.type }], a.part) === 0); if (k < 0) info.missing.push(a.part); else b.lookPart = jn[k]; b.lookBand = [a.box[1], 60]; } else if (a.kind === 'trim') b.tint = 0x5f9c6c; else if (a.kind !== 'pave') b.tint = a.kind === 'stair' ? STAIR : WOOD; b.trapFix = f.id; if (f.way) b.lookNew = true; if (a.kind === 'wood' && f.way) b.overVoid = true; a.at = b; info.added++; }
     // 2 回めの階段は stair-walk.js に登録する：奥行き 0.5 m より浅い段は、登録しないと 1 段ごとの「よじ登り」に化けて、6 m/s が 4 m/s に落ちる。
     //   1 段めの手前 0.6 m の床も、段の 1 つとして渡す（箱は足さない）：渡さないと、最初の 1 段だけよじ登りになる
     for (const f of on) if (f.way) { const run = [], flush = () => { if (run.length > 3) { const [a, b] = run[0].maxY < run.at(-1).maxY ? [run[0], run[1]] : [run.at(-1), run.at(-2)], x = Math.abs(b.minX - a.minX) > Math.abs(b.minZ - a.minZ), up = x ? b.minX > a.minX : b.minZ > a.minZ;

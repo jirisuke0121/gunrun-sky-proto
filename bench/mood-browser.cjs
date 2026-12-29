@@ -10,7 +10,7 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const server=http.createServer(async(req,res)=>{try{const name=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!name.startsWith(root+path.sep))throw Error('path');const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.wav':'audio/wav','.mp3':'audio/mpeg'}[path.extname(name)]||'application/octet-stream';res.writeHead(200,{'content-type':type});res.end(await fs.promises.readFile(name));}catch{res.writeHead(404);res.end();}});
 // [camera x,y,z, look-at x,y,z, fov]; null = the game's own camera
-const VIEWS=[null,[-20,60,70,-20,0,0,55],[-60,14,40,-40,3,0,60],[-31.4,5.5,2.9,-32.7,4.9,-7,70],[24,11,-12,-20,3,8,62],[-34,11,12,10,2,-10,62],[0,13,-20,-10,2,10,70]];
+const VIEWS=[null,[-20,60,70,-20,0,0,55],[-60,14,40,-40,3,0,60],[-31.4,5.5,2.9,-32.7,4.9,-7,70],[24,11,-12,-20,3,8,62],[-34,11,12,10,2,-10,62],[0,13,-20,-10,2,10,70],[-36,2.2,-4,-36,1.4,6,70]]; // 最後の 1 つは 12/29 に中央の建物の中 (2.3, 2, 5)（壁の中で、壁しか映っていなかった）から、西の広場の人の目の高さへ
 // 12/29：中央の建物の 1 階が広間になった（trap-spots.js の ringdoors）。床と天井が濃い木なので、昼・夕方の景色（?mood=）との差ではなく、実際のプレイの光（各難易度の開始・夜明け）で、人の目線から読めるかを見る。前の 7 つめの視点 (2.3, 2, 5) は、石の塊の中だった。
 // 屋内では環境光が持ち上がる（mood.js の skyAmbient）ので、カメラだけ置かずに、人を広間に立たせて測る
 async function hallDark(p){await only(p);const back=await p.evaluate(()=>{const c=window.__game.P,at={x:c.pos.x,y:c.pos.y,z:c.pos.z,yaw:c.yaw};window.__moodView=null;c.life=99;c.invuln=9;window.__game.placeAt({x:9,y:.02,z:-3,yaw:Math.PI/2});return at;});
