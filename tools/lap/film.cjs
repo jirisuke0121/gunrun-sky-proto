@@ -1,4 +1,4 @@
-// 北回り・東回りをプレイ中のカメラで撮る（連番の jpg）。node tools/lap/film.cjs north|east   OUT=フォルダ FPS=30 WD=960 LV=normal SIDE='[dx,dy,dz]'（横から） QUIET=1（追手なし） ERRS='{"noru":.3}'（縮む輪とのずれ） SEC=秒
+// 東回りをプレイ中のカメラで撮る（連番の jpg）。node tools/lap/film.cjs east   OUT=フォルダ FPS=30 WD=960 LV=normal SIDE='[dx,dy,dz]'（横から） QUIET=1（追手なし） ERRS='{"oku":0.3}'（縮む輪とのずれ） SEC=秒
 const { open } = require('../temple/harness.cjs'), fs = require('fs'), E = process.env, FPS = +E.FPS || 30, lap = process.argv[2], OUT = E.OUT || '/tmp/lap-film', W = +E.WD || 960, H = Math.round(W * 9 / 16);
 (async () => { const { page, close, errors } = await open({ page: 'index.html', query: `&${lap}lap=1&paraglider=0&campRush=0&returnRush=0&loopRush=0&manualFire=1&unlock=all` + (E.QUERY || ''), difficulty: E.LV || 'normal', port: +E.PORT || 9494, viewport: { width: W, height: H } });
   try { await page.addStyleTag({ content: 'body *{visibility:hidden!important} canvas{visibility:visible!important}' }); await page.addScriptTag({ path: __dirname + '/ring.js' }); await page.waitForTimeout(2500);
