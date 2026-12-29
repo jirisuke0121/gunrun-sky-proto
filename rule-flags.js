@@ -80,6 +80,7 @@
     'kicks',   // 12/28 今ある壁を 1 回蹴る道（既定。0 で前。wall-kicks.js、docs/WALL_KICKS_2026-12-28.md）
     'east',   // 12/28 登る道の試作（中央屋上 → 東の鉄棒 3 本 → フックで塔。line-moves.js、docs/EAST_LINE_2026-12-28.md）
     'valley', // 12/29 谷くぐりの試作（壁を 5 回つなぐ道。wall-kicks.js の VALLEY、docs/VALLEY_2026-12-29.md）
+    'front',   // 12/29 お寺の表を抜ける道の試作（倒れる大杉・大竹・大太鼓。temple-front.js、docs/TEMPLE_FRONT_2026-12-29.md）
     'south',   // 12/29 南回りの試作（中央屋上 → 南の家並み → 大きな綱 → 中央屋上。south-line.js、docs/SOUTH_LINE_2026-12-29.md）
     'frames', // 12/28 骨組み屋根の試作（中央屋上 → 東の町の奈落の上に、瓦の落ちた塔の屋根 2 つ。frame-roofs.js、docs/FRAME_ROOFS_2026-12-28.md）
     'lineHand',   // 12/29 つながる道は自分で押して決める（早い押し・連打は空振り・次へ倒していること。line-moves.js、docs/TOWN_LINE_2026-12-27.md 16 章）
