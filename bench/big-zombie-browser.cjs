@@ -75,10 +75,13 @@ const install = () => {
       const look = z => { c.yaw = Math.atan2(-(z.pos.x - c.pos.x), -(z.pos.z - c.pos.z)); };   // 人は大物の方を向いている
       // 本物のカメラから、大物の腹より上（足から 1.4 m）が見えるか。カメラは壁の向こうに居て、その壁を描かないことがある（camera-room.js）ので、描き始める所から調べる
       const onCamera = z => { const e = window.skyCamRoom?.start(g.debug.camera, { x: z.pos.x, y: z.pos.y + 1.4, z: z.pos.z }) || g.debug.camera.position, dx = z.pos.x - e.x, dy = z.pos.y + 1.4 - e.y, dz = z.pos.z - e.z, l = Math.hypot(dx, dy, dz); return !s.raycast(e.x, e.y, e.z, dx / l, dy / l, dz / l, l); };
+      // 12/30：下がった先でも本物のカメラから隠れる組（人・大物）。公開中の町で同じ 2 点を置いても、49 コマ中 27 と 0 で同じ。床の点の数が変わるたびに選ばれるので、場面に使わない
+      const WEAK = [[[-53, 3.4, 4], [-51, 0, -2]], [[-29, 0, -23], [-35, -3.5, -33]]];
       // seen：その場で見える・drag：1.5 m より遠くへ下がれば見える（2 つの向き＝ ±z の人）・none：どこからも見えない
       const found = { seen: [], drag: [], none: [] }, want = { seen: +want0, drag: +want0, none: 1 }; let k = 11; const full = () => Object.keys(want).every(n => found[n].length >= want[n]), z0 = T.begin(5);
       for (let i = 0; i < 90000 && !full(); i++) { k = (k * 48271) % 2147483647; const u = N[k % N.length]; k = (k * 48271) % 2147483647; const q = N[k % N.length], d = Math.hypot(u.x - q.x, u.z - q.z); if (d < 6 || d > 12 || Math.abs(u.z - q.z) < d * .8 || u.y - q.y < 1.7 || u.y - q.y > 6) continue;
         if (!s.oe(u.x, u.y + .05, u.z, .3, 1.75) || !s.oe(q.x, q.y + .1, q.z, .5, 3.6) || !s.oe(q.x + 1.2, q.y + .1, q.z, .35, 2) || !BZ.floorAt(q.x + 1.2, q.z, q.y)) continue; c.pos.set(u.x, u.y + .001, u.z); z0.pos.set(q.x, q.y + .001, q.z); if (!A.spot(z0)) continue;
+        if (WEAK.some(([a, b]) => Math.hypot(u.x - a[0], u.y - a[1], u.z - a[2]) + Math.hypot(q.x - b[0], q.y - b[1], q.z - b[2]) < .3)) continue;
         const kind = A.seen(z0.pos) ? 'seen' : (b => !b ? 'none' : b.d > 1.5 ? 'drag' : null)(A.backing(z0)); if (!kind || found[kind].length >= want[kind]) continue; if (kind !== 'none' && found[kind].filter(o => Math.sign(o[0].z - o[1].z) === Math.sign(u.z - q.z)).length >= want[kind] / 2) continue; found[kind].push([u, q]); }
       res.found = Object.fromEntries(Object.entries(found).map(([n, l]) => [n, l.length])); res.runs = [];
       for (const kind of ['seen', 'drag']) for (const p of found[kind]) { pick = p; const { z, pal } = set(), count = s.Jt.length, o = { kind, first: null, lifted: null, top: 0, pal: 0 }; let after = -1;

@@ -1044,8 +1044,9 @@ window.__skyGhost = window.skyReplay;
     // its doorways open, so it gets plaster only above the door height.
     if (kind === 'open') { /* real walls with openings; no skin */ }
     else if (kind === 'hollow') addBox(plaster, cx, (top + 2.3) / 2, cz, w + 0.04, top - 2.3, d + 0.04);
-    else if (gateOf(h)) { const [, , , , g0, g1, gy, ew] = gateOf(h); addBox(plaster, cx, (top - .02 + gy) / 2, cz, w + 0.04, top - .02 - gy, d + 0.04);
-      if (ew === 'z') { for (const [a, b] of [[z0 - .02, g0], [g1, z1 + .02]]) if (b - a > .1) addBox(plaster, cx, (gy + base) / 2, (a + b) / 2, w + 0.04, gy - base, b - a); }   // 東西へ抜ける通り抜け
+    else if (gateOf(h)) { const [, , , , g0, g1, gy, ew, parts] = gateOf(h); addBox(plaster, cx, (top - .02 + gy) / 2, cz, w + 0.04, top - .02 - gy, d + 0.04);
+      if (parts) for (const [a, c, b, e] of parts) { const [a1, b1, c1, e1] = [a === x0 ? a - .02 : a, b === x1 ? b + .02 : b, c === z0 ? c - .02 : c, e === z1 ? e + .02 : e]; addBox(plaster, (a1 + b1) / 2, (gy + base) / 2, (c1 + e1) / 2, b1 - a1, gy - base, e1 - c1); }   // 2 方向以上へ抜ける：残った壁・柱 [x0, z0, x1, z1] だけ
+      else if (ew === 'z') { for (const [a, b] of [[z0 - .02, g0], [g1, z1 + .02]]) if (b - a > .1) addBox(plaster, cx, (gy + base) / 2, (a + b) / 2, w + 0.04, gy - base, b - a); }   // 東西へ抜ける通り抜け
       else for (const [a, b] of [[x0 - .02, g0], [g1, x1 + .02]]) if (b - a > .1) addBox(plaster, (a + b) / 2, (gy + base) / 2, cz, b - a, gy - base, d + 0.04); }
     else addBox(plaster, cx, (top + base) / 2, cz, w + 0.04, top - base - 0.02, d + 0.04);
     addBox(mat.tile, cx, top + 0.025, cz, w + 0.02, 0.05, d + 0.02, 0.35);

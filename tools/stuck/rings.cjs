@@ -1,8 +1,8 @@
 // 直した所（trap-spots.js）を通って一周できるようになった輪を、回り続けるだけの走者に 2 分走らせる（2026-12-29、docs/TRAP_SPOTS_2026-12-29.md の 7 章）。
 //   出口を足すと、その出口を通る輪が新しくできることがある。撃たない・かわさない・追手をよけない走者が 2 分持つ輪は、足した出口が「回るだけの安全地帯」になっている。
 //   node tools/stuck/rings.cjs [出力.json]     PART=0/6（場所を分ける）・SEEDS=8・DIFF=normal・ONLY=alley,deck・PORT=8879・MAX=150（輪の長さの上限 m）
-//   RINGS='[["名前",[始まり],[通る点],…],…]' で、表の道ではなく書いた輪を測る（部屋・建物を足して、塊のまわりを回れるようになった所）
 //   寺は PAGE=temple.html LIST=bench/data/temple-corner-rings.json（12/29、docs/TEMPLE_CORNERS_2026-12-29.md。MAIN=1 で前の形の往復）
+//   RINGS='[["名前",[始まり],[通る点],…],…]' で、表の道ではなく書いた輪を測る（部屋・建物を足して、塊のまわりを回れるようになった所）
 //   QUERY='&trap=0' を付けると、同じ 2 点の往復（前の町でいちばん短い道）を測る＝比べる元。
 // 走者は経路の線を 6 m/s（登り 3 m/s）でなぞる：人より少し有利。噛みつき・先回り（campRush・loopRush・bigLap など）はふつうの夜のまま。
 const fs = require('node:fs'), path = require('node:path'), { open } = require('../temple/harness.cjs'), E = process.env;
@@ -15,7 +15,8 @@ const SETUP = () => { const g = __game, I = __skyInternals, c = g.P, K = g.keys,
   const route = (from, to, ban) => { if (from < 0 || to < 0) return null; const cost = e => !can(e) || (ban && (ban.has(e.from) || ban.has(e.to))) ? Infinity : I.searchNav.cost(e); I.searchNav.field([to], cost, 400, out, null, null);
     let n = from, guard = 0; const p = [n]; while (n !== to && guard++ < 500) { let best = -1, bv = out[n]; for (const ei of adj[n]) { const e = ED[ei]; if (cost(e) < Infinity && out[e.to] < bv) { bv = out[e.to]; best = e.to; } } if (best < 0) return null; n = best; p.push(n); } return p; };
   const long = p => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(N[p[i]].x - N[p[i - 1]].x, N[p[i]].z - N[p[i - 1]].z); return s; };
-  window.__ring = (r, main) => { const pts = [r.at, ...r.to].map(q => near(...q)), a = pts[0], b = pts[pts.length - 1]; let go = [a];
+  // 建物の中は、人がその回に 1 度入るまで追手に閉じている（indoor-access.js）＝道の値段も無限。輪の点に立ったことにしてから道を探す（12/29：前は、中央の建物の中の輪がぜんぶ「輪なし」になっていた）
+  window.__ring = (r, main) => { for (const [x, y, z] of [r.at, ...r.to]) window.skyIndoorAccess?.observe({ x, y: y + .1, z }); const pts = [r.at, ...r.to].map(q => near(...q)), a = pts[0], b = pts[pts.length - 1]; let go = [a];
     if (main) { go = route(a, b); if (!go) return null; } else for (let i = 1; i < pts.length; i++) { const p = route(pts[i - 1], pts[i]); if (!p) return null; go.push(...p.slice(1)); }
     const far = (n, q) => Math.hypot(N[n].x - N[q].x, N[n].z - N[q].z) > 1.6, ban = main ? null : new Set(go.filter(n => far(n, a) && far(n, b))), back = route(b, a, ban); return back ? { nodes: [...go, ...back.slice(1)], go: long(go), back: long(back) } : null; };
   window.__run = (ring, k, dir) => { let v = (1000 + k * 7919) >>> 0; Math.random = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296); g.startGame(); Object.assign(g.S, { autoFire: false, sendLog: false });
