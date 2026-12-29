@@ -21,7 +21,8 @@ const DAWNS = [[-42.8, 0, 11.05, 0], [-26.8, 0, 7.3, 60], [-47.26, 6.2, 1.36, 10
         const out = [];
         for (const s of SPOTS) { const o = { at: s.join(',') }; let yaw = put(s); o.play = see(); o.playWall = wallAhead();
           // 噛まれた直後の点滅の間も、前 2.6 m の追手に狙いが合って当たる
-          { Object.assign(g.S, { gunOn: true, aimAuto: true, weapon: 0, autoFire: false }); const a = s[3] * Math.PI / 180, fx = Math.sin(a), fz = -Math.cos(a), Z = new g.Zombie(c.pos.x + fx * 2.6, c.pos.y, c.pos.z + fz * 2.6); g.zombies.push(Z); let n = 0, lock = 0, off = 0, offLock = 0, shots = 0, hits = 0;
+          { Object.assign(g.S, { gunOn: true, aimAuto: true, weapon: 0, autoFire: false }); const a = s[3] * Math.PI / 180, fx = Math.sin(a), fz = -Math.cos(a), Z = new g.Zombie(c.pos.x + fx * 2.6, c.pos.y, c.pos.z + fz * 2.6); Z.kind = 'walker';   // 犬（6 体に 1 体）だと、(3, 0, −15) では前の板壁 0.95 m に隠れて狙えない（正しい動き。前の版も同じ）
+            g.zombies.push(Z); let n = 0, lock = 0, off = 0, offLock = 0, shots = 0, hits = 0;
             const hold = () => { Z.dead = false; Z.remove = false; Z.hp = 1e6; Z.spawnT = 0; Z.pos.set(c.pos.x + fx * 2.6, c.pos.y, c.pos.z + fz * 2.6); Z.vel?.set?.(0, 0, 0); c.yaw = yaw; c.vel.set(0, c.vel.y, 0); c.life = 3; };
             for (let i = 0; i < 60; i++) { hold(); c.invuln = I.ceRef() + 1; const dim = !!window.skyBite?.blinkOff, s0 = g.stats.shots, h0 = g.stats.hits; Object.assign(I.Et, { ammo: 8, reloadT: 0, fireCD: dim ? 0 : 9, trigger: dim ? .25 : 0 });   // 体を描かないコマだけで撃つ
               g.frameOnce(1 / 60); shots += g.stats.shots - s0; hits += g.stats.hits > h0 ? 1 : 0; hold(); const l = I.aimTarget() === Z; n++; lock += l; if (window.skyBite?.blinkOff) { off++; offLock += l; } } I.Et.trigger = I.Et.fireCD = 0; o.aim = { n, lock, off, offLock, shots, hits }; }
