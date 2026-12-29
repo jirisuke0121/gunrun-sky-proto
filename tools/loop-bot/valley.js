@@ -1,8 +1,8 @@
-// 谷くぐり（?valley=1、wall-kicks.js の VALLEY）を回り続ける走者。撃たない・かわさない。先に tools/route-plans/valley-run.js を読ませる（下の例）。
+// 谷くぐり（既定、wall-kicks.js の VALLEY）を回り続ける走者。撃たない・かわさない。先に tools/route-plans/valley-run.js を読ませる（下の例）。
 //   TO=full … 道ぜんたい（屋上 → 大飛び → 西の塔）を通り、経路の網で屋上の東へ戻る／TO=short … 滑り台へ飛び込まず、坂を走って屋上へ戻る（いちばん短い輪）
 //   TO=three … 谷の壁で降りて、石段で屋上へ戻る（12/28 の大きい一周）／:walk を付けると、技なしで同じ始めと終わりを往復する（比べる元）
 //   輪が出ない間も止まらず、終点と始点を経路どおりに回る。戻りの走りは tools/loop-bot/wall-kicks.js と同じ物
-//   PRE=tools/route-plans/valley-run.js TO=full SLOW=1 QUERY='&valley=1' START='[9.6,8,-5,0]' node tools/loop-bot/run.cjs tools/loop-bot/valley.js live 8 normal
+//   PRE=tools/route-plans/valley-run.js TO=full SLOW=1 START='[9.6,8,-5,0]' node tools/loop-bot/run.cjs tools/loop-bot/valley.js live 8 normal
 (() => {
   const g = window.__game, I = window.__skyInternals, c = g.P, K = g.keys, [mode, walk] = (window.__WEST || 'full').split(':'), START = [9.6, 8, -5], END = { full: [-31.6, 11.9, -9.6], short: [28.4, 11.6, -8], three: [35.6, 0, -4] }[mode], SKIP = { short: 'dive', three: 'valley.leap' }[mode], S = () => window.skyWallKicks;
   const NAV = g.NAV, out = new Float32Array(NAV.nodes.length), adj = (() => { const a = NAV.nodes.map(() => []); NAV.E.forEach((e, i) => a[e.from].push(i)); return a; })();

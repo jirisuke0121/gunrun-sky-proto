@@ -1,4 +1,4 @@
-// 谷くぐり（?valley=1）を「輪が出たらジャンプ」だけで通す走者。opt：at（始め）・aim・delay()・skip（押さない所 '場所.技'）・mash（連打）・hold（スティック。false で倒さない）
+// 谷くぐりを「輪が出たらジャンプ」だけで通す走者。opt：at（始め）・aim・delay()・skip（押さない所 '場所.技'）・mash（連打）・hold（スティック。false で倒さない）
 window.VALLEY_RUN = function (opt = {}) {
   const g = window.__game, c = g.P, K = g.keys, S = window.skyWallKicks, L = window.skyTownLine, delay = opt.delay || (() => .15), key = t => { for (const o of [window, document]) o.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true })); };
   let i = 0, up = 0, wait = null, was = '', still = 0, far = false; const marks = [], at = opt.at || [6, 8, -5], P = { marks, done: null, presses: 0, low: 99 }, f0 = g.stats.falls || 0;
