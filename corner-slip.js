@@ -55,6 +55,8 @@
     if (turn && (turn.left -= dt) <= 0) turn = null;
     const both = hit.hitX && hit.hitZ || !!turn && wx * turn.x + wz * turn.z > .9;
     let best = null;
+    // 壁の技（wall-kicks.js）が今押せば出る所では、前の幅（0.56 m）のまま：帯の根もとで壁へ向いて立った人が、押す前に脇の入口へ滑り込んでいた（12/29 夜）
+    const ready = SLIP > .56 && !!window.skyWallKicks?.next?.();
     for (const axis of ['x', 'z']) {
       if (!(axis === 'x' ? hit.hitX : hit.hitZ)) continue;
       const wn = axis === 'x' ? wx : wz, wt = axis === 'x' ? wz : wx;
@@ -63,9 +65,9 @@
       for (const side of [1, -1]) {
         const along = wt * side, tx = axis === 'z' ? side : 0, tz = axis === 'x' ? side : 0;
         // 縁の外へ寄せて倒している（外側に床が無い）：外へは行けないので、その分は「倒していない」と見る。道の縁に建つ家の角で、縁に押し付けたまま止まっていた（12/29 夜、docs/OPEN_WAYS_2026-12-29.md）
-        const lip = LIP && !both && along < -.2 && along > -.75 && !floor(c.pos.x - tx * .36, c.pos.z - tz * .36);
+        const lip = LIP && !ready && !both && along < -.2 && along > -.75 && !floor(c.pos.x - tx * .36, c.pos.z - tz * .36);
         if (along < (both ? -.8 : -.45) && !lip) continue;   // はっきり逆へ倒している側へは動かさない
-        const most = both ? (along < -.6 ? .72 : CORNER) : along < -.2 && !lip ? .24 : SLIP;
+        const most = both ? (along < -.6 ? .72 : CORNER) : along < -.2 && !lip ? .24 : ready ? Math.min(SLIP, .56) : SLIP;
         const o = room(nx, nz, tx, tz, most);
         if (o && (!best || o - along * .2 < best.cost)) best = { axis, side, o, along, cost: o - along * .2 };
       }
