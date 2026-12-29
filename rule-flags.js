@@ -75,6 +75,7 @@
     'kicks',   // 12/28 今ある壁を 1 回蹴る道（既定。0 で前。wall-kicks.js、docs/WALL_KICKS_2026-12-28.md）
     'east',   // 12/28 登る道の試作（中央屋上 → 東の鉄棒 3 本 → フックで塔。line-moves.js、docs/EAST_LINE_2026-12-28.md）
     'frames', // 12/28 骨組み屋根の試作（中央屋上 → 東の町の奈落の上に、瓦の落ちた塔の屋根 2 つ。frame-roofs.js、docs/FRAME_ROOFS_2026-12-28.md）
+    'farAuto',   // 12/29 滑り台から筒に入れば、押さなくても大飛び（既定。0 で前。town-line.js、docs/TOWN_LINE_2026-12-27.md 14 章）
     'line',   // 12/27 つながる道（東の塔 → 西の塔 → 中央屋上。town-line.js、docs/TOWN_LINE_2026-12-27.md）
     'cornerSlip', 'snagMap', 'cornerMap',   // 12/28 物の角で止まらず脇を抜ける・物と物の間のすき間（corner-slip.js・map-prune.js、docs/SNAG_PASS_2026-12-28.md）
     'bumpStun',   // 12/28 壁に挟んだ追手のよろけを延ばさない（bite-shove.js の skyBumpStun、docs/BUMP_STUN_2026-12-28.md）

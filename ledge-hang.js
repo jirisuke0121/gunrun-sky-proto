@@ -607,7 +607,7 @@
     // ゲームの体の処理の先頭（塔の筒より前）に入る
     const tunnel = root.skyTowerTunnel ||= {};
     const inner = tunnel.step;
-    tunnel.step = dt => step(dt) || (inner ? inner(dt) : false);
+    tunnel.step = (dt, input) => step(dt) || (inner ? inner(dt, input) : false);
     skyLedgeHang.step = step;
     // 検査用（bench/hang-next-browser.cjs）：取っ手 id の s の所にぶら下がる
     skyLedgeHang.grabAt = (id, s) => { const h = holds.find(q => q.id === id); if (!h) return false; hop = null; begin({ hold: h, s: clampS(h, s) }, 'grab'); return true; };
