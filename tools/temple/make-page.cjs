@@ -52,7 +52,7 @@ swap('<script src="./dawn.js?v=20261225-smooth-v5"></script>', '<script src="./d
 swap('z.overT+=n;for(let h of Jt)h.anim(n);z.overT>1.4&&Ev();return}', 'z.overT+=n;for(let h of Jt)h.anim(n);z.overT>(window.skyClearScene?.hold?.()??1.4)&&Ev();return}');
 swap('window.skyDecoy?.frame(),jv(n)', 'window.skyDecoy?.frame(),window.skyClearScene?.frame?.(n),jv(n)');
 // 12/04：開幕の輸送機とパラグライダー（旧市街と同じ paraglider-opening.js。寺の設定は temple-world.js の SKY_PARAGLIDER）
-swap('<script src="./opening-wave.js?v=20261102-opening-wave-v2"></script>', '<script src="./opening-wave.js?v=20261102-opening-wave-v2"></script>\n<script src="./paraglider-opening.js?v=20261229-first2"></script>');
+swap('<script src="./opening-wave.js?v=20261102-opening-wave-v2"></script>', '<script src="./opening-wave.js?v=20261102-opening-wave-v2"></script>\n<script src="./paraglider-opening.js?v=20261229-bare1"></script>');
 swap('function br(){wh();', 'function br(){const paragliderFrom=ie;wh();');
 swap('z.mission=null;window.skyChallenge.begin();ol(),', 'z.mission=null;const startAt=window.skyParaglider?.anchor?.()||null;window.skyChallenge.begin();ol(startAt),window.skyParaglider?.begin?.(paragliderFrom!=="menu"),');
 swap('function xo(n){', 'function xo(n){window.skyKodoVent?.reset();window.skyPondSkim?.reset();');
@@ -73,8 +73,8 @@ swap('gunrun-sky-proto-chase-best-rock-canyon-v1', 'gunrun-sky-proto-chase-best-
 swap('gunrun-sky-proto-missions-rock-canyon-v1', 'gunrun-sky-proto-missions-temple-v1');
 swap('<title>岩壁渓谷 | 空中回廊</title>', '<title>暁鐘の寺（白箱） | 空中回廊</title>');
 swap('<h1>岩壁渓谷<span>白箱</span></h1>', '<h1>暁鐘の寺<span>白箱</span></h1>');
-swap('ranked-rules.js?v=20261129-extreme-board-v1', 'ranked-rules.js?v=' + hashOf('ranked-rules.js'));
-swap('challenge-difficulty.js?v=20261223-entry-v1', 'challenge-difficulty.js?v=' + hashOf('challenge-difficulty.js'));
+swap('ranked-rules.js?v=20261229-bare1', 'ranked-rules.js?v=' + hashOf('ranked-rules.js'));
+swap('challenge-difficulty.js?v=20261229-bare1', 'challenge-difficulty.js?v=' + hashOf('challenge-difficulty.js'));
 // プレイ記録：公開ページ（jirisuke0121.github.io）だけ production（寺専用の板 map=temple に入る。Worker は 12/04 に公開済み）。ローカル・テスト（`?channel=dev`）は dev で、順位に混ざらない。
 swap('channel:"production"', 'channel:location.hostname==="jirisuke0121.github.io"&&!/[?&]pondSkim=[01]\\b/.test(location.search)&&!window.skyTempleVentVariant&&!/[?&]channel=dev\\b/.test(location.search)?"production":"dev"', N_CHANNEL);
 // ── エンジンの小さな直し 2 つ（このページだけ。渓谷・旧市街のページは触らない）。?tv=noslopefix を付けても外れないので、比べるときは NOSLOPEFIX=1 で作り直す。

@@ -94,12 +94,23 @@ function policyFixture(practice = false) {
   const lower=await fetcher('https://fixture/ghosts/'+first.clientRunId+'?'+scope);
   assert.equal(lower.status,404,'another difficulty of the same player is not the selected replay');
   assert.equal((await post(winner)).id,receipt.id,'retry does not duplicate the same run');
+  // 12/29：点はあり得る 2,050 点にする（99,999 点だと、設定に関係なく plausible で落ちて、何も確かめていなかった）
+  assert.equal((await post(make('plain','normal',2050,{mapKey:'rock-canyon'}))).receipt.ranked,true,'the same run without a change is ranked');
   for(const [key,value] of Object.entries(rules.settings)){
-    const bad=make('modified-'+key,'normal',99999,{settings:{[key]:typeof value==='boolean'?!value:value+1},rankingEligible:true});
+    if(key==='gunOn')continue;
+    const bad=make('modified-'+key,'normal',2050,{settings:{[key]:typeof value==='boolean'?!value:value+1},rankingEligible:true});
     const saved=await post(bad);assert.equal(saved.receipt.ranked,false,key+' must not enter the fixed competition');
   }
-  const missing=make('missing','normal',99999);delete missing.challenge.fixedSettings;
+  const missing=make('missing','normal',2050);delete missing.challenge.fixedSettings;
   assert.equal((await post(missing)).receipt.ranked,false);
+  // 12/29：`gunOn` は設定ではなく、そのとき銃を持っているか。素手で終わったラン・その次のラン（開始の控えが false）も順位に入る
+  for(const [who,settings,fixed] of [['ended bare',{gunOn:false,autoFire:false,weapon:2},true],['next run',{autoFire:false},false],['bare both',{gunOn:false},false]]){
+    const bare=make(who,'normal',2050,{mapKey:'rock-canyon',settings});bare.challenge.fixedSettings.gunOn=fixed;
+    assert.equal((await post(bare)).receipt.ranked,true,who+' is ranked');
+    const cheat=make(who+' cheat','normal',2050,{mapKey:'rock-canyon',settings:{...settings,gravity:10}});cheat.challenge.fixedSettings.gunOn=fixed;
+    assert.equal((await post(cheat)).receipt.ranked,false,who+' with a changed rule is not');
+  }
+  const odd=make('odd','normal',2050,{mapKey:'rock-canyon'});delete odd.challenge.fixedSettings.gunOn;assert.equal((await post(odd)).receipt.ranked,false,'the snapshot must still carry gunOn');
   assert.equal((await get('/ranking?'+scope)).total,3,'all altered results are preserved outside the ranking');
   // 12/13：99999 点（0 体でダメージ約 4 万）は起こり得ないので順位に入らない。起こり得る点で地図の分け方を見る
   const otherMap=make('other-map','hard',2700,{mapKey:'rock-canyon'});await post(otherMap);
