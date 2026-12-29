@@ -16,7 +16,8 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
   a = await open({ page: 'index.html', port: 8882, query: '&roofs=0' }); const def = await boxes(a.page); const defInfo = await a.page.evaluate(() => ({ ...window.SKY_STREET_LINE, look: window.skyLookInfo, eastBox: __game.solids.filter(b => b.minX === 43 && b.minY === 4.4 && b.maxY === 6.6 && b.minZ === 9).length, ladders: __game.LADDERS.length, wallLadder: __game.LADDERS.some(l => l.x === -14 && l.z === -5.5) })); await a.close();
   check(off === def, '既定と ?street=0 で当たり箱が同じ', `箱 ${def.split('|').length}`);
   check(offInfo.mode === 'off' && defInfo.mode === 'dress' && !defInfo.built && defInfo.dressed === 8, '既定は着せ替えだけ（広場の 8 個）', `着せ替えた箱 ${defInfo.dressed}`);
-  check(!defInfo.wallLadder && defInfo.ladders === 6 && defInfo.eastBox === 0, '既定（12/07 から）：地面から高い屋根へ直行するはしご 4 本と、東の台の上の箱を外してある', `はしご ${defInfo.ladders} 本・箱 ${defInfo.eastBox}`);
+  // 12/29 夜：北の桟橋のはしごは坂になった（trap-spots.js の piersteps、docs/OPEN_WAYS_2026-12-29.md）ので、残るのは 5 本
+  check(!defInfo.wallLadder && defInfo.ladders === 5 && defInfo.eastBox === 0, '既定（12/07 から）：地面から高い屋根へ直行するはしご 4 本と、東の台の上の箱を外してある', `はしご ${defInfo.ladders} 本・箱 ${defInfo.eastBox}`);
 
   // 決め技は既定のまま（入）で通す。12/24 夜は、着地してすぐ横へ向き直って押すと前の向きのまま先の台まで跳び、張り出し ③ → 家 #67 の屋根が通れなかった（12/25 に直した。docs/GAP_TRICK_2026-12-24.md の 23 章）
   const { page, errors, close } = await open({ page: 'index.html', port: 8883, query: '&street=1&roofs=0&gapAuto=0' });   // 道の形を、決めた所で押す走者で測る（12/25：走るだけの跳びが先に跳ぶと、台本の押しが着地の後に出る）
@@ -34,7 +35,7 @@ const fail = []; const check = (ok, label, detail = '') => { console.log((ok ? '
       chain: reach(start, house) && reach(house, start) };
   });
   check(setup.built && setup.lineBoxes === 14 && setup.split === 2 && setup.upperNoRun, '?street=1 で足した箱が 14 個（1 回め 4・石柱の張り出し 1・壁A の張り出し 3・下屋 3 の体と屋根＝7 回めで家 #67 の下屋を足した。6 回めで屋台・庇 2・物干し台・北の梁・荷車を外した）、壁A の 2 箱を上下に分け、上は壁走りなし', JSON.stringify({ 小物: setup.dress, 箱: setup.lineBoxes, 分けた壁: setup.split }));
-  check(setup.laddersCut === 4 && !setup.wallLadder && setup.ladders === 6, '?street=1 でもはしごは 6 本（中央屋上の西と南西・家 #67・東の塔を外す。中央屋上の北・東の台・下の通路・建物の中の 6 本は残る）', `はしご ${setup.ladders} 本`);
+  check(setup.laddersCut === 4 && !setup.wallLadder && setup.ladders === 5, '?street=1 でもはしごは 5 本（中央屋上の西と南西・家 #67・東の塔・北の桟橋を外す。中央屋上の北・東の台・下の通路・建物の中の 5 本は残る）', `はしご ${setup.ladders} 本`);
   check(setup.eastBox === 0, '?street=1 でも東の台の上の箱は無い', `${setup.eastBox}`);
   check(setup.shelfNodes >= 8, '壁A の棚に経路の点が乗る', `${setup.shelfNodes} 点`);
   check(setup.nodes.canopy >= 2 && setup.nodes.beam >= 3, '屋根と梁に経路の点が乗る', JSON.stringify(setup.nodes));

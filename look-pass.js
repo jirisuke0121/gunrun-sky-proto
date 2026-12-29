@@ -292,7 +292,13 @@
     const bad = new Uint8Array(count), index = geometry.index, corners = index ? index.count : count;
     for (let t = 0; t + 2 < corners; t += 3) {
       const a = index ? index.getX(t) : t, b = index ? index.getX(t + 1) : t + 1, c = index ? index.getX(t + 2) : t + 2;
-      if (groups[a] === null || groups[a] !== groups[b] || groups[a] !== groups[c]) bad[a] = bad[b] = bad[c] = 1;
+      if (groups[a] === null || groups[a] !== groups[b] || groups[a] !== groups[c]) {
+        // 12/29: the pieces of a wall that was cut for a doorway (trap-spots.js, cutPart) share corners with each other and with the boxes
+        // beside them. The piece under the middle of the triangle owns it.
+        const mid = (f) => (f(a) + f(b) + f(c)) / 3, e = ownerOf(town, mid(i => position.getX(i)), mid(i => position.getY(i)), mid(i => position.getZ(i)), normal.getX(a), normal.getY(a), normal.getZ(a), meshTint);
+        if (e?.box.cutPart && e.cluster && !e.wood && !e.step && e.role !== 'roof') for (const i of [a, b, c]) { owners[i] = e; groups[i] = 'c' + e.cluster.id; bad[i] = 0; }
+        else bad[a] = bad[b] = bad[c] = 1;
+      }
     }
     const out = new Float32Array(count * 4), band = new Float32Array(count * 2), next = NEXT ? new Float32Array(count * 4) : null; let hits = 0;
     const also = (i, c, k, a) => { if (next && c.next) { next[i * 4] = c.next.r * k; next[i * 4 + 1] = c.next.g * k; next[i * 4 + 2] = c.next.b * k; next[i * 4 + 3] = a; } };

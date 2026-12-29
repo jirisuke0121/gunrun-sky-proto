@@ -1,11 +1,12 @@
 // 直した所（trap-spots.js）を通って一周できるようになった輪を、回り続けるだけの走者に 2 分走らせる（2026-12-29、docs/TRAP_SPOTS_2026-12-29.md の 7 章）。
 //   出口を足すと、その出口を通る輪が新しくできることがある。撃たない・かわさない・追手をよけない走者が 2 分持つ輪は、足した出口が「回るだけの安全地帯」になっている。
 //   node tools/stuck/rings.cjs [出力.json]     PART=0/6（場所を分ける）・SEEDS=8・DIFF=normal・ONLY=alley,deck・PORT=8879・MAX=150（輪の長さの上限 m）
+//   RINGS='[["名前",[始まり],[通る点],…],…]' で、表の道ではなく書いた輪を測る（部屋・建物を足して、塊のまわりを回れるようになった所）
 //   QUERY='&trap=0' を付けると、同じ 2 点の往復（前の町でいちばん短い道）を測る＝比べる元。
 // 走者は経路の線を 6 m/s（登り 3 m/s）でなぞる：人より少し有利。噛みつき・先回り（campRush・loopRush・bigLap など）はふつうの夜のまま。
 const fs = require('node:fs'), path = require('node:path'), { open } = require('../temple/harness.cjs'), E = process.env;
 const [pi, pn] = (E.PART || '0/1').split('/').map(Number), SEEDS = +(E.SEEDS || 8), MAX = +(E.MAX || 150), ONLY = E.ONLY ? E.ONLY.split(',') : null, MAIN = /trap=0/.test(E.QUERY || '');
-const ROUTES = JSON.parse(fs.readFileSync(path.join(__dirname, '../../bench/data/trap-spots.json'))).filter(r => !ONLY || ONLY.includes(r.id)).filter((_, i) => i % pn === pi);
+const ROUTES = (E.RINGS ? JSON.parse(E.RINGS).map(([name, at, ...to]) => ({ id: 'ring', name, at, to })) : JSON.parse(fs.readFileSync(path.join(__dirname, '../../bench/data/trap-spots.json')))).filter(r => !ONLY || ONLY.includes(r.id)).filter((_, i) => i % pn === pi);
 const SETUP = () => { const g = __game, I = __skyInternals, c = g.P, K = g.keys, N = g.NAV.nodes, ED = g.NAV.E, out = new Float32Array(N.length), adj = N.map(() => []); ED.forEach((e, i) => adj[e.from].push(i)); const rr = g.debug.renderer; rr.render = () => {}; rr.clear = () => {};
   for (const k in I.Tt) if (typeof I.Tt[k] === 'function') I.Tt[k] = () => {}; window.__hold = true;
   const near = (x, y, z) => { for (const d of [0, .5, 1, 1.5, 2]) for (const [dx, dz] of [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, -d], [d, -d], [-d, d]]) { const n = g.nodeAt(x + dx, y + .1, z + dz); if (n >= 0) return n; } return -1; };
