@@ -1,4 +1,4 @@
-// 壁走りの「押しと結果」を数える（12/29、docs/WALL_KICKS_2026-12-28.md 10 章）。本物の入力（W・Space）で、4 つを表にする。
+// 壁走りの「押しと結果」を数える（12/29、docs/WALL_KICKS_2026-12-28.md 11 章）。本物の入力（W・Space）で、4 つを表にする。
 //   node tools/wall-kicks/press.cjs [angle,kick,bar]   ROOT=<前の版のフォルダ>（前と比べる）  QUERY='&barLean=0&kickAny=0&wallNear=0'（前の動き）  LV=normal（イージー・ノーマルは「落ちない補助」が先に働くので、3 つとも測る）
 //   angle：入る角度（＋＝壁へ・−＝外へ）× 壁からの距離 で、壁走りが出たか
 //   kick ：走り始めてから t 秒後に押す × 倒す向き で、蹴れたか・着いた床・落ちたか

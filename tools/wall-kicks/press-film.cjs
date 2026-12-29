@@ -1,4 +1,4 @@
-// 押しと結果の動画（前と今を同じ操作で比べる。12/29、docs/WALL_KICKS_2026-12-28.md 10 章）。プレイ中のカメラ・追手なし。
+// 押しと結果の動画（前と今を同じ操作で比べる。12/29、docs/WALL_KICKS_2026-12-28.md 11 章）。プレイ中のカメラ・追手なし。
 //   ROOT=<版のフォルダ> OUT=<フォルダ> SCENE=barStraight|barLean|kick|west|angle node tools/wall-kicks/press-film.cjs   → 連番の jpg と log.json（コマごとの倒す向き・押し）
 const path = require('path'), fs = require('fs'), E = process.env, ROOT = E.ROOT || path.resolve(__dirname, '../..'), { open } = require(path.join(ROOT, 'tools/temple/harness.cjs')), FPS = 30;
 (async () => { const { page, close, errors } = await open({ page: 'index.html', port: +E.PORT || 9760, difficulty: 'normal', query: '&campRush=0&returnRush=0&loopRush=0&bigLap=0&pack=0&unlock=all&paraglider=0&manualFire=1' + (E.QUERY || ''), viewport: { width: 844, height: 390 } });

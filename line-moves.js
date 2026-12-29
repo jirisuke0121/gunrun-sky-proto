@@ -179,7 +179,7 @@
       else if (id === 'bar' && bar?.bar.giant && !bar.want) { root.skySwing.press(); S.queued = null; S.stats.bar++; if (HAND) hit(); }
       else if (id === 'crane' && bar?.bar.id === 'line-crane' && !bar.want) { root.skySwing.press(); S.queued = null; S.stats.crane++; if (HAND) hit(); }
     }
-    // 壁（まっすぐ前）へ倒して離した時だけ（12/29、docs/WALL_KICKS_2026-12-28.md 10 章。?barLean=0 で前）
+    // 壁（まっすぐ前）へ倒して離した時だけ（12/29、docs/WALL_KICKS_2026-12-28.md 11 章。?barLean=0 で前）
     // 3 本めを離したら、そのまま壁へ（押すのは離すときと蹴るときの 2 回）。たまっていない間は、今までどおり東の床へ
     if (EAST && !S.active && !bar && chain === 'e3' && c.swingFlight && c.swingFlight.age < .1 && c.vel.x > 3 && c.pos.y > 6 && line().canReel() && ahead()) begin('wall', c);
     if (S.active?.id === 'wall' && S.queued === 'kick' && S.active.t >= S.active.p.T1) { S.active = null; begin('kick', c); }

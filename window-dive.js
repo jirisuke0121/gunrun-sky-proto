@@ -2,7 +2,7 @@
 //   * 北西の階段の上（4.2 m）から東へ踏み切り台を張り出す。台の端から窓（西の壁、高さ 4〜7.2 m・幅 1.8 m）まで 3.6 m。
 //   * 走って端で跳ぶ → ガラスを突き破る → 屋内の北の通路（4 m）に着地し、そのまま東へ15 m走り抜けられる。
 //     足りなければ窓の下の縁につかまる。横にそれると壁に当たって路地（0 m）へ落ちる（ダメージなし、追手との差を失う）。
-//   * 動きは通常の物理だけ（加速も自動操作もない）。ガラスは見た目と音だけで、当たり判定はない。1試合に1回割れる。
+//   * 台の上で輪が出ている間にジャンプを押すと、決め技で飛び込む（12/29、gap-trick.js の planWindow・flow-vault.js の toWindow、?windowTrick=0 で前＝ふつうのジャンプだけ）。ガラスは見た目と音だけで、当たり判定はない。1試合に1回割れる。
 //   * 西→中央へ高所のまま戻る3本目の道（櫓、南西の窓に続く）。ゾンビは跳ばないので、階段で回り込む。
 //   * 台は路地（0 m）から4.2 m。下からは登れない。
 // 座標は x 東・y 上・z 南。
@@ -86,6 +86,7 @@
       const g = new BufferGeometry(); g.setAttribute('position', new Float32Attribute(new Float32Array(at), 3)); const m = new Mesh(g, shardMat); m.position.x = PANE.x; m.visible = false; m.frustumCulled = false; group.add(m); return m; })();
     game.ue.add(group);
 
+    const REACH = .8;   // 飛び込みの姿勢で、体の中心から伸ばした手まで（m）
     let broken = false, flying = 0, prevX = null, lastT = 0, diveT = 0;
     const playing = () => game.modeRef() === 'play' && !game.z.over;
     function restore() { broken = false; flying = 0; diveT = 0; pane.visible = true; teeth.visible = false; shardMesh.visible = false; for (const s of streaks) s.visible = true; for (const s of shards) s.gone = true; }
@@ -121,6 +122,7 @@
           s.v[1] -= U.gravity * dt; for (let k = 0; k < 3; k++) s.p[k] += s.v[k] * dt; s.r[0] += s.spin * dt; s.r[2] += s.spin * .7 * dt;
           const inWall = s.p[0] > WINDOW.minX - .06 && s.p[0] < WINDOW.maxX + .02, lo = inWall ? PANE.minZ + .03 : side[0], hi = inWall ? PANE.maxZ - .03 : side[1]; // 壁の厚みの中では窓の幅まで
           if (s.p[2] < lo || s.p[2] > hi) { s.p[2] = Math.min(hi, Math.max(lo, s.p[2])); s.v[2] *= -.3; }
+          if (s.p[1] > PANE.maxY - .04) { s.p[1] = PANE.maxY - .04; s.v[1] = -Math.abs(s.v[1]) * .3; }   // 窓の上枠より上へ行かない（12/29：決め技は割れる位置が高く、1 枚が棚の上に乗っていた）
           if (s.floor === null && s.v[1] < 0) { const t = ray(s.p[0], s.p[1], s.p[2], 0, -1, 0, 12); s.floor = t === null ? -99 : s.p[1] - t; }
           if (s.v[1] < 0 && s.p[1] <= s.floor) {
             s.p[1] = s.floor;
@@ -140,12 +142,13 @@
       // The dive pose (human-view.js, drawn only): from the jump at the pane until just after going through it.
       const toward = playing() && !broken && !c.onGround && c.vel.x > 3 && p.x > PANE.x - 3.4 && p.x < PANE.x + .2 && p.z > PANE.minZ - .2 && p.z < PANE.maxZ + .2 && p.y > PANE.minY - 1.3 && p.y < PANE.maxY;
       diveT = toward ? .3 : c.onGround || !playing() ? 0 : Math.max(0, diveT - dt);
-      if (playing() && !broken && prevX !== null && (prevX - PANE.x) * (p.x - PANE.x) < 0 && Math.abs(p.x - prevX) < 1.5 &&
+      const trick = !!window.skyFlowVault?.active, at = PANE.x - (trick ? REACH : 0);   // 決め技の飛び込み（12/29、flow-vault.js の toWindow）：伸ばした手が触れた所で割れる・速さは技の速さ・着地の前転は技が持つ
+      if (playing() && !broken && prevX !== null && (prevX - at) * (p.x - at) < 0 && Math.abs(p.x - prevX) < 1.5 &&
           p.z > PANE.minZ - .1 && p.z < PANE.maxZ + .1 && p.y > PANE.minY - .5 && p.y < PANE.maxY) {
         // 飛び込み = 外から、空中で入った。
         const dive = p.x > prevX && !c.onGround;
-        smash(p.x > prevX ? 1 : -1, p.y, p.z, Math.hypot(c.vel.x, c.vel.z), dive);
-        if (dive && POSE) { passed = 1; window.skyLandingRoll?.arm?.(.8); }
+        smash(p.x > prevX ? 1 : -1, p.y, p.z, trick ? c.ledge?.speed || 7 : Math.hypot(c.vel.x, c.vel.z), dive);
+        if (dive && POSE && !trick) { passed = 1; window.skyLandingRoll?.arm?.(.8); }
       }
       prevX = p.x;
       return false;

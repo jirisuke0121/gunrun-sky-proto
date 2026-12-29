@@ -1,4 +1,4 @@
-// 横に走る壁（東の隙間・北の梁・リング西壁・西の路地）を、走る → t 秒で蹴る → 経路どおりに始めへ戻る、で回り続ける走者（12/29、docs/WALL_KICKS_2026-12-28.md 10 章）。撃たない・かわさない。
+// 横に走る壁（東の隙間・北の梁・リング西壁・西の路地）を、走る → t 秒で蹴る → 経路どおりに始めへ戻る、で回り続ける走者（12/29、docs/WALL_KICKS_2026-12-28.md 11 章）。撃たない・かわさない。
 //   PRE=tools/wall-kicks/run.js TO='0:0.8'（壁の番号:蹴る秒） START='[21,0,-0.8,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-run.js live 8 normal
 (() => {
   const g = window.__game, I = window.__skyInternals, c = g.P, K = g.keys, [no, sec] = (window.__WEST || '0:0.8').split(':'), S = __skyWallRunRoutes[+no], [nx, nz] = S.normal, [dx, dz] = S.direction, key = t => { for (const o of [window, document]) o.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true })); };

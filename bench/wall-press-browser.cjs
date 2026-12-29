@@ -1,4 +1,4 @@
-// 壁走り・鉄棒は、倒した向きと押した操作のとおりになる（12/29、docs/WALL_KICKS_2026-12-28.md 10 章）。node bench/wall-press-browser.cjs
+// 壁走り・鉄棒は、倒した向きと押した操作のとおりになる（12/29、docs/WALL_KICKS_2026-12-28.md 11 章）。node bench/wall-press-browser.cjs
 //   ① 鉄棒：まっすぐ・左で離せばふつうの鉄棒、壁の側（右 45°）なら壁の技 ② 走っている間の押しは、印の外でも蹴れて、奈落へ落ちない ③ 壁の 1〜1.3 m 横で外へ 10° ずれても走り出す・30° 外なら走り出さない ④ 3 つのスイッチを切ると前のまま
 //   イージー・ノーマルは「落ちない補助」が先に働くので、ノーマルとハードの両方で見る
 const { open } = require('../tools/temple/harness.cjs'), assert = require('assert');
