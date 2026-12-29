@@ -68,6 +68,7 @@
     if (id === 'ita') { foes = []; for (const [i, [x, z]] of SLOPE.foes.slice(0, level()).entries()) { const e = herd.bring([x, slopeY(x), z], 6); if (!e) continue; e.rise = { t: -.05 - i * .12, dur: .5 }; foes.push({ e, x, z, t: I().z.t }); } }
     if (id === 'hane') { const cur = mill.ph - MILL.idle * MILL.jump, q = PI / 2, d = MILL.grab - cur; mill.swing = { p0: mill.ph, d: d - Math.round(d / q) * q }; board.mode = 'loose'; board.v = [9, 6.5, -2]; }
     if (id === 'hashi') { bridge.on = true; bridge.t0 = null; riders = []; const got = herd.near(2, 15, e => e.pos.y > 2); if (!got.length) { const e = herd.bring([44.5, 4.4, 11], 6, 9); if (e) got.push(e); } for (const [i, e] of got.entries()) { const from = e.pos.toArray(), R = { e, lag: .1 + i * .075, off: i ? -.28 : .28, end: i ? .36 : .56 }; riders.push(R); herd.hold(e, () => { const A = S.active; if (A?.id !== 'hashi') return null; const u = A.p.u(A.t) - R.lag, k = clamp(A.t / .55); return mix3(from, u < 0 ? [41.4 - u * 20, 4.4, 11 + R.off] : deck(u, R.off), smooth(0, 1, k)); }, E); } }
+    if (id === 'otiru') herd.bring([51.9, 3.6, 2.5], 2, 6);
     if (id === 'tsukamaru') herd.bring([8.6, 8, 12.4], 2, 6);   // よじ登る先で、追手が待つ
     if (id === 'noru' || id === 'tsukamaru') { bridge.snap = true; fx.boom(.6); I().Mn?.(.12, 1500, 1.5, .55, 'bandpass'); for (const R of riders) if (herd.has(R.e)) herd.fling(R.e, [-4, 1, R.off * 3], 3); }
   }
