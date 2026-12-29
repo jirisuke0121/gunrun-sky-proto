@@ -103,6 +103,8 @@ const install = () => {
     // 12/28：引きずって下がる途中で人のそばへ出て、投げずに殴った回（(-66, 4.4, 4) ← (-63, 0, -4)。前の地図でも同じ）。経路の点の数が変わると選ばれる。投げの検査ではないので、1 回までは外す
     { const punched = toss.runs.filter(o => o.kind === 'drag' && !o.landed && o.last?.how === 'hits'); assert.ok(punched.length <= 1 && punched.every(o => o.same), 'toss punched ' + JSON.stringify(punched)); toss.runs = toss.runs.filter(o => !punched.includes(o)); }
     // 12/26：見える割合は 0.8 → 0.75（寺の西の塀の上 (-58, 3.5, -15) は 49 コマ中 39 コマ。前の版の同じ場所でも同じ値で、経路の点の数が変わって初めて選ばれた）
+    // 12/29：西の大きな坂の上 (-39, 4.05, 0) から下の大物 (-41, 0, 6) は、坂に隠れて本物のカメラに映らない（12/29 より前の町でも同じ。docs/CORNER_PASS_2026-12-29.md の 5 章）→ 1 組まで外す
+    { const blind = toss.runs.filter(o => o.kind === 'drag' && !o.cam); assert.ok(blind.length <= 1 && blind.every(o => o.landed === 1 && o.same && o.life === 3), 'toss blind ' + JSON.stringify(blind)); toss.runs = toss.runs.filter(o => !blind.includes(o)); }
     for (const o of toss.runs) { const why = 'toss ' + JSON.stringify(o); assert.equal(o.first, o.kind === 'seen' ? 'lift' : 'drag', why); assert.ok(o.lifted && o.landed === 1 && o.same && o.life === 3 && o.node && o.pal === 0, why); assert.ok(o.cam > o.held * .75, '持ち上げている間、本物のカメラから腹より上が見える ' + why); assert.ok(o.top > 1.8 && o.d > 1.2 && o.d < 5 && Math.abs(o.dy) < 1, why); assert.ok(o.downed === 1 && o.face > .85 && o.face2 > .98 && o.tilt < 1e-6, why); }
     assert.ok(!toss.none || toss.none.mode === null && toss.none.throws === 0 && toss.none.hidden >= 1, 'none ' + JSON.stringify(toss.none));
     assert.ok(toss.shot.dropped === 1 && toss.shot.throws === 0 && toss.shot.fell > 1 && !toss.shot.held, 'shot ' + JSON.stringify(toss.shot)); assert.ok(toss.heavy.dropped === 1 && toss.heavy.throws === 0, 'heavy ' + JSON.stringify(toss.heavy));

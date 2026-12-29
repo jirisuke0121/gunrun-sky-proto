@@ -135,13 +135,15 @@
       const b = jn.find(b => b.type === type && near(b.minX, x0) && near(b.minY, y0) && near(b.minZ, z0) && near(b.maxX, x1) && near(b.maxY, y1) && near(b.maxZ, z1));
       if (b) { Object.assign(b, to); changed++; } else missing.push(['change', type, x0, y0, z0, x1, y1, z1]);
     }
-    let arches = 0;
+    let arches = 0; const under = [];
     for (const [[type, x0, y0, z0, x1, y1, z1], foot] of ARCHES) {
       const i = jn.findIndex(b => b.type === type && near(b.minX, x0) && near(b.minY, y0) && near(b.minZ, z0) && near(b.maxX, x1) && near(b.maxY, y1) && near(b.maxZ, z1));
       if (i < 0) { missing.push(['arch', type, x0, y0, z0, x1, y1, z1]); continue; }
       const top = jn[i], base = { ...top, maxY: ARCH, ...foot, lookPart: top, lookBand: [ARCH - .9, 60] };   // 足は上の石の帯と同じ石積み
-      top.minY = ARCH; jn.push(base); arches++;
+      top.minY = ARCH; jn.push(base); arches++; under.push(top);
     }
+    // 挟み撃ちの「後ろの追手」を、アーチの真下の隠れた所に出さない（index.html の td）：近いので先に選ばれ、走者が進むと前や横になった（予告どおりの割合 85 → 77%）
+    window.skyUnderArch = n => n.y < ARCH && under.some(b => n.x > b.minX - .5 && n.x < b.maxX + .5 && n.z > b.minZ - .5 && n.z < b.maxZ + .5);
     if (STAIR) {
       const steps = jn.filter(b => b.type === 'beam' && near(b.minX, STAIR.x0) && near(b.maxX, STAIR.x1) && b.minZ > STAIR.z0 - .03 && b.maxZ < STAIR.z1 + .03 && b.maxY < 3.05);
       if (steps.length !== 10) missing.push(['stair', steps.length]);
