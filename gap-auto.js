@@ -76,7 +76,10 @@ import { GAP, GAP_RUN, planRun, runArc, arcAt, runClear } from './gap-trick.js?v
     const hx = go ? c.vel.x / v : wx, hz = go ? c.vel.z / v : wz;
     if (-Math.sin(c.yaw) * hx - Math.cos(c.yaw) * hz < .9) return { why: 'side' };   // 体の向きと進む向きがそろっているときだけ
     if (go) return planRun(world, c.pos, { x: hx, z: hz }, v, L, GAP_RUN, block);
-    const p = planRun(world, c.pos, { x: hx, z: hz }, L.run, L, SLOW, block); return p.why || p.level ? p : { why: 'slow' };   // 走り出したばかり：同じ高さの床へ、ほぼ正面だけ
+    let p = planRun(world, c.pos, { x: hx, z: hz }, L.run, L, SLOW, block);   // 走り出したばかり：同じ高さの床へ、ほぼ正面だけ
+    //   正面が壁走りの壁の横だけは、走って来たときと同じ向きまでよける（12/29）：東の橋の切れ目の手前 0.6 m で止まった人が、前へ押し続けても縁から動けなかった（町でここだけ）
+    if (p.why === 'wallrun') { const q = planRun(world, c.pos, { x: hx, z: hz }, L.run, L, GAP_RUN, block); if (!q.why && q.level) p = q; }
+    return p.why || p.level ? p : { why: 'slow' };
   }
   const on = () => enabled && !window.skyGuidedMode && !window.skyPracticeMode;
   // flow-feel.js の gapStep が毎コマ（操作を読む前に）呼ぶ。行き先がある間は armed（縁のブレーキを掛けない）。

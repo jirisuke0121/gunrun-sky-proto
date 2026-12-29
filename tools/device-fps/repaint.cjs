@@ -3,6 +3,7 @@
 //   node tools/device-fps/repaint.cjs           PC（1280×720）      MOBILE=1 スマホ（844×390・2 倍）   PAGE=temple.html 寺
 //   SCENE=run（既定）| dash（DASH を取った直後から）| bite（噛まれた赤が出ている間）| fall（落ちて戻る暗転の間）
 //   SEC=15 測る秒数   CSS='#x{will-change:transform}' 試しに足す様式   QUERY='&…'   ROOT=<前の版のフォルダ>   LAYERS=1 層の一覧
+// climb=0：ハードを選んで始めると、町の景色を替えるためにページが読み込み直され（climb-route.js、12/25）、進める処理が消えて 1 コマも測れなくなる
 // 3D は描かせない（draw* を空にする）。塗りはソフトウェアなので ms は目安。比べるのは「枚/コマ」と、どの層か。
 const fs = require('node:fs'), path = require('node:path'), { chromium } = require('playwright');
 const root = path.resolve(process.env.ROOT || path.join(__dirname, '../..')), page0 = process.env.PAGE || 'index.html', temple = page0.startsWith('temple'), mobile = process.env.MOBILE === '1', SEC = +process.env.SEC || 15, SCENE = process.env.SCENE || 'run';
@@ -16,7 +17,7 @@ const measure = async ({ css = process.env.CSS || '', query = process.env.QUERY 
       let s = 7; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
       for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = function () {}; });
     await ctx.route('**/*', r => { const u = new URL(r.request().url()); if (u.hostname !== 'sky.example.test') return r.fulfill({ contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }); const f = path.join(root, decodeURIComponent(u.pathname)); return fs.existsSync(f) && fs.statSync(f).isFile() ? r.fulfill({ contentType: TYPE[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
-    const p = await ctx.newPage(); p.setDefaultTimeout(240000); await p.goto(`https://sky.example.test/${page0}?lang=en&entry=0&hookGuide=0&unlock=all&controlpick=0&probe=0&autoQuality=0&paraglider=0&dev=1${query}`);
+    const p = await ctx.newPage(); p.setDefaultTimeout(240000); await p.goto(`https://sky.example.test/${page0}?lang=en&entry=0&hookGuide=0&unlock=all&controlpick=0&probe=0&autoQuality=0&paraglider=0&climb=0&dev=1${query}`);
     await p.waitForFunction(() => window.skyStartReadiness?.ready && document.body.dataset.skyGameExtensionsReady === 'true'); await p.waitForTimeout(4000); if (css) await p.addStyleTag({ content: css });
     // 実プレイの道筋を、決まった歩幅（1 コマ＝1/30 秒）で進める：混んだ機械でも同じ場面を同じコマ数だけ見る
     await p.evaluate(([T, scene]) => { const G = __game, S = __skyInternals, c = S.c, sel = document.getElementById('challengeDifficulty'); sel.value = 'hard'; sel.dispatchEvent(new Event('change', { bubbles: true })); window.__hold = true; document.getElementById('bStart').click();

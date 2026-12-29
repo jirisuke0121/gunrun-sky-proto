@@ -23,7 +23,7 @@ import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261211-s
 import { createJumpPickups } from './jump-pickups.js?v=20261225-leap2-v10';
 import { createWeaponDrops } from './weapon-drops.js?v=20261226-dodge-kick';
 import { createDash } from './dash-boost.js?v=20261225-leap2-v10';
-import { mergeStaticMaterialGroups } from './world-batching.js?v=20261221-coplanar-v1';
+import { liftCoplanarBoxes, mergeStaticMaterialGroups } from './world-batching.js?v=20261221-coplanar-v1';
 import { installWallReadability } from './wall-readability.js?v=20261106-south-v1';
 import { installSurfaceReadability } from './surface-readability.js?v=20261211-no-temple-rims-v1';
 
@@ -2215,6 +2215,11 @@ installWallReadability(game);
       const { BufferGeometry, Float32Attribute, Mesh, Vector3: V3 } = game.Geom;
       const scene = ue;
       const doors = new Set(game.jn.filter((n) => n.type === 'door' && n.mesh).map((n) => n.mesh));
+      // Walls painted as part of a house (lookPart) get their paint and outline on the merged mesh, so they are taken even when
+      // they are the only box of their kind in the cell (12/29: the base wall under the central building stayed plain grey).
+      const painted = new Set(game.jn.filter((n) => n.lookPart && n.mesh).map((n) => n.mesh));
+      // Old town only: in the temple the ground slab runs under the halls at the same height, and it must not cover their floors.
+      const lifted = window.SKY_CANYON_MAP ? 0 : liftCoplanarBoxes(game);
       scene.updateMatrixWorld(true);
       const CELL = 32, buckets = new Map(), victims = [], v = new V3();
       scene.traverse((o) => {
@@ -2231,7 +2236,7 @@ installWallReadability(game);
       });
       let made = 0;
       for (const b of buckets.values()) {
-        if (b.items.length < 2) { b.items.forEach((o) => victims.splice(victims.indexOf(o), 1)); continue; }
+        if (b.items.length < 2 && !painted.has(b.items[0])) { b.items.forEach((o) => victims.splice(victims.indexOf(o), 1)); continue; }
         let nv = 0, ni = 0;
         for (const o of b.items) { nv += o.geometry.attributes.position.count; ni += o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count; }
         const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni);
@@ -2265,7 +2270,7 @@ installWallReadability(game);
         made++;
       }
       for (const o of victims) { o.parent && o.parent.remove(o); o.geometry.dispose(); }
-      window.__staticMerge = { merged: victims.length, meshes: made };
+      window.__staticMerge = { merged: victims.length, meshes: made, lifted };
       window.__staticMerge.materialGroups = mergeStaticMaterialGroups(game);
     }
   } catch (e) { console.warn('static merge skipped', e); }

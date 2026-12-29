@@ -13,14 +13,14 @@ export function coplanarLifts(faces, rule = COPLANAR) {
   // faces: [{ plane: 'y+4000', rect: [a0, b0, a1, b1], skin }] -> how many steps in front each face is drawn (0 = as built)
   const level = new Array(faces.length).fill(0), planes = new Map(), size = f => (f.rect[2] - f.rect[0]) * (f.rect[3] - f.rect[1]);
   faces.forEach((f, i) => { (planes.get(f.plane) || planes.set(f.plane, []).get(f.plane)).push(i); });
+  const over = (p, q) => { const a = faces[p].rect, b = faces[q].rect, w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); return w > .01 && h > .01 && w * h > rule.area && faces[q].skin !== faces[p].skin; };
   for (const list of planes.values()) {
     list.sort((a, b) => size(faces[a]) - size(faces[b]) || a - b);
     list.forEach((id, at) => {
-      const a = faces[id].rect;
-      for (let k = 0; k < at; k++) {
-        const other = faces[list[k]], b = other.rect;
-        const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
-        if (w > .01 && h > .01 && w * h > rule.area && other.skin !== faces[id].skin) level[id] = Math.max(level[id], level[list[k]] + 1);
+      for (let k = 0; k < at; k++) if (over(id, list[k])) level[id] = Math.max(level[id], level[list[k]] + 1);
+      if (rule.free && level[id] > rule.levels) {   // 12/29: at the cap, take a step none of the overlapping faces uses (three boxes met on the central roof: two of them were level again)
+        const used = new Set(); for (let k = 0; k < at; k++) if (over(id, list[k])) used.add(level[list[k]]);
+        let step = rule.levels; while (step > 0 && used.has(step)) step--; if (!used.has(step)) level[id] = step;
       }
       level[id] = Math.min(rule.levels, level[id]);
     });
@@ -44,6 +44,30 @@ function boxFaces(geometry, groups, materials) {
   }
   for (const face of out.values()) face.plane = face.axis + (face.sign > 0 ? '+' : '-') + Math.round(face.at * 500);
   return [...out.values()];
+}
+// 2026-12-29 the same rule for every plain box of the old town, once, before any merge. The pass in mergeStaticMaterialGroups only sees
+// boxes with several materials; where one of the two boxes has a single material (the wooden decks laid over the stone bridges:
+// the east bridge, the north door), the floor under the runner still flipped between wood and stone as the camera moved. It also
+// gave up after two steps, so two faces were level again on the central roof, where the run starts. Look only; ?coplanar=0 = off.
+export function liftCoplanarBoxes(game, { lift = new URLSearchParams(globalThis.location?.search || '').get('coplanar') !== '0' } = {}) {
+  if (!lift) return 0;
+  const faces = [], taken = new Set();
+  for (const box of game.jn) {
+    const object = box.mesh;
+    if (!object?.isMesh || box.hidden || box.shape || box.type === 'door' || box.type === 'prop' || !object.visible || object.parent !== game.ue || object.matrixAutoUpdate || taken.has(object.geometry)) continue;
+    taken.add(object.geometry);
+    const geometry = object.geometry, many = Array.isArray(object.material), materials = many ? object.material : [object.material];
+    const groups = many ? geometry.groups : [{ start: 0, count: geometry.index?.count ?? geometry.attributes.position.count, materialIndex: 0 }];
+    for (const face of boxFaces(geometry, groups, materials)) faces.push({ ...face, geometry });
+  }
+  let lifted = 0;
+  coplanarLifts(faces, { ...COPLANAR, free: true }).forEach((level, i) => {
+    if (!level) return;
+    const { geometry, axis, sign, vertices } = faces[i], position = geometry.attributes.position;
+    for (const v of vertices) position.array[v * 3 + axis] += sign * level * COPLANAR.step;
+    position.needsUpdate = true; geometry.boundingBox = geometry.boundingSphere = null; lifted++;
+  });
+  return lifted;
 }
 export function mergeStaticMaterialGroups(game, cellSize = 32, { force = false, taggedOnly = false, name = 'Merged static material groups', lift = new URLSearchParams(globalThis.location?.search || '').get('coplanar') !== '0' } = {}) {
   const { ue: scene, jn, Geom } = game;

@@ -182,6 +182,25 @@
     const vert = (p, c) => { pos.push(p[0], p[1], p[2]); col.push(c[0], c[1], c[2]); };
     const quad = (a, b, c, d, ca, cb, cc, cd) => { vert(a, ca); vert(b, cb); vert(c, cc); vert(a, ca); vert(c, cc); vert(d, cd); };
 
+    // 12/29: some of the paving has a LOWER walkway under it or right beside it (3.5 m down: the west and the north-east stairs). The wall
+    // hung from the paving stood in the middle of that walkway - it looked like a dead end, nobody bumped into it, and it hid the runner
+    // from the camera. "Everything is below the paving" now holds for the low walkways too: near one, the wall starts 0.6 m under IT.
+    // ?lowPath=0 = before.
+    const LOW_NEAR = 1.3, LOW_ROOM = .9, lowPath = params.get('lowPath') !== '0';
+    const lowFloor = (x, z, from) => {                       // the lowest walkable surface under (x, z), between the wall's top and the fall
+      let y = 40, best = null;
+      for (let guard = 0; guard < 12; guard++) {
+        const hit = game.raycast(x, y, z, 0, -1, 0, y + 8); if (!hit?.b) break;
+        const at = y - hit.t; if (at < from - .1 && y - at > LOW_ROOM) best = at;
+        y = hit.b.minY - .001; if (y < -8) break;
+      }
+      return best;
+    };
+    const wallTop = (top, cx, cz, di, dj) => {              // (cx, cz) = middle of the face, (di, dj) = its outward normal
+      if (!lowPath) return top; let low = top + .6;
+      for (let u = -.9; u <= .91; u += .45) for (let v = -LOW_NEAR; v <= LOW_NEAR + .01; v += LOW_NEAR / 3) { const y = lowFloor(cx + di * v - dj * u, cz + dj * v + di * u, top); if (y !== null) low = Math.min(low, y); }
+      return Math.min(top, low - .6);
+    };
     // 4) the sheer wall: one face per cell side between the footing and the outside, in three bands (soft gradient)
     let faces = 0; const rim = [];
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
@@ -190,13 +209,13 @@
         if (inside(i + di, j + dj) && !outside[id(i + di, j + dj)]) continue;
         const cx = X0 + (i + .5) * CELL, cz = Z0 + (j + .5) * CELL, h = CELL / 2;
         const a = [cx + di * h - dj * h, 0, cz + dj * h + di * h], b = [cx + di * h + dj * h, 0, cz + dj * h - di * h];
-        const top = Math.min(0, floor[k]) - .6;
+        const top = wallTop(Math.min(0, floor[k]) - .6, cx + di * h, cz + dj * h, di, dj);
         // ragged foot: neighbouring faces share a corner height; broad swells (9 m) plus small breaks (2.5 m)
         const foot = p => -7.5 - 5 * noise(p[0] / 9 + 11.3, p[2] / 9 - 4.7) - 2 * noise(p[0] / 2.5, p[2] / 2.5);
         const tone = (hash(i * 3 + di, j * 5 + dj) * 3) | 0, n = [di, 0, dj], base = stoneLit(n, tone);
         const at = (p, y) => [p[0], y, p[2]];
         const fa = foot(a), fb = foot(b);
-        const rows = [[top, top], [top - 3.2, top - 3.2], [(top - 3.2 + fa) / 2, (top - 3.2 + fb) / 2], [fa, fb]];
+        const mid = p => Math.max(top - 3.2, (top + p) / 2), rows = [[top, top], [mid(fa), mid(fb)], [(mid(fa) + fa) / 2, (mid(fb) + fb) / 2], [fa, fb]];
         for (let r = 0; r < 3; r++) {
           const [ya0, yb0] = rows[r], [ya1, yb1] = rows[r + 1];
           quad(at(a, ya0), at(b, yb0), at(b, yb1), at(a, ya1), shade(base, ya0, top), shade(base, yb0, top), shade(base, yb1, top), shade(base, ya1, top));

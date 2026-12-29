@@ -11,6 +11,8 @@ PAIRS = [
  ('__skyInternals={', '__skyInternals={moveBody:(x,z)=>Dn(c,x,0,z,.42),vaultToward:(x,z)=>{let q=jc(c,x,z,.35,U.mantleReach);if(!q)return!1;Qa(q,q.h<=1.35?"vault":"mantle",Math.hypot(c.vel.x,c.vel.z));return c.state==="ledge"},'),
  # 12/29 挟み撃ちの追手を、塔の足のアーチの真下に出さない（map-prune.js の skyUnderArch）。td と、比べる元の td0（bench/squeeze-pick）の 2 か所とも
  ('if(x<s||x>r||Math.abs(u.y-n.y)>3||', 'if(x<s||x>r||window.skyUnderArch?.(u)||Math.abs(u.y-n.y)>3||'),
+ # 12/29 始まりの追手を、決めた数にそろえる：屋上から始まるとき（練習から続く最初の本番）は出す場所が 12 回とも断られることがあり、1 体少なく始まっていた（300 回中 35 回。いつもの開幕では 0）
+ ('window.skyOpeningWave?.spawn(n,total)||Ih(30)}', 'window.skyOpeningWave?.spawn(n,total)||Ih(30);for(let n=0;n<8&&Jt.length<total;n++)Ih(30)}'),
 ]
 for name in ('index.html', 'canyon.html'):
     p = root / name; s = p.read_text(encoding='utf-8')

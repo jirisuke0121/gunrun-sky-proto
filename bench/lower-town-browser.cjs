@@ -3,6 +3,7 @@
 //  2. 「行けそうに見えない」：舗装の外にある土台の頂点は、どれも落下判定（fallY）より下。下町の一番高い所は fallY より 4 m 以上低い。
 //  3. とまっている鳥は高い屋根の縁の上（床の上 0.3 m 以内）にいて、人が近づくと飛び、離れている間は動かない。煙は地図の外から上がる。
 //  4. ?lowerTown=0・?townLife=0 で前の形（柱 18 本・メッシュなし）。当たりの箱の数は同じ。
+//  5. 歩ける所（経路の点）の体の中に、土台の壁が立っていない（12/29：低い通路の真ん中に、当たりの無い壁が立って人を隠していた。?lowPath=0 で前）。
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..');
@@ -26,11 +27,15 @@ const read = p => p.evaluate(() => {
     let under = false; for (const [dx, dz] of [[0, 0], [2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2], [1.6, 1.6], [-1.6, 1.6], [1.6, -1.6], [-1.6, -1.6]]) { const hit = s.raycast(x + dx, 40, z + dz, 0, -1, 0, 50); if (hit && 40 - hit.t > -8) { under = true; break; } }
     if (!under) { outsideHigh++; highest = Math.max(highest, y); }
   }
+  // 5: a face of the footing that passes through the body (0.3 m around the point, from the shins to the head) of somebody standing on a point of the route net
+  const inBody = []; { const N = g.NAV.nodes, cell = new Map(), key = (i, j) => i * 512 + j; for (const n of N) { const k = key(Math.round(n.x), Math.round(n.z)); (cell.get(k) || cell.set(k, []).get(k)).push(n); }
+    for (let i = 0; i + 2 < pos.count; i += 3) { const v = [0, 1, 2].map(j => [pos.getX(i + j), pos.getY(i + j), pos.getZ(i + j)]), lo = a => Math.min(v[0][a], v[1][a], v[2][a]), hi = a => Math.max(v[0][a], v[1][a], v[2][a]); if (hi(1) < -8 || hi(0) - lo(0) > 3 || hi(2) - lo(2) > 3) continue;
+      for (let x = Math.floor(lo(0)) - 1; x <= Math.ceil(hi(0)) + 1; x++) for (let z = Math.floor(lo(2)) - 1; z <= Math.ceil(hi(2)) + 1; z++) for (const n of cell.get(key(x, z)) || []) if (n.x > lo(0) - .3 && n.x < hi(0) + .3 && n.z > lo(2) - .3 && n.z < hi(2) + .3 && hi(1) > n.y + .3 && lo(1) < n.y + 1.7 && !inBody.includes(n)) inBody.push(n); } }
   const scene = s.ue; let lifeMeshes = 0; scene.traverse(o => { if (o.name === 'Town life') lifeMeshes++; });
   const groups = (L?.groups || []).map(gr => { const hit = s.raycast(gr.x, gr.y + 2, gr.z, 0, -1, 0, 4); return { x: gr.x, y: gr.y, z: gr.z, floor: hit ? gr.y + 2 - hit.t : null, flew: gr.flew }; });
   const A = L?.mesh.geometry.attributes.aA, B = L?.mesh.geometry.attributes.aB; const smoke = [];
   if (A) for (let i = 0; i < A.count; i += 60) if (B.getW(i) > 1.5) { const x = A.getX(i), z = A.getZ(i), hit = s.raycast(x, 40, z, 0, -1, 0, 50); smoke.push({ x, y: A.getY(i), z, overMap: !!(hit && 40 - hit.t > -8) }); }
-  return { fallY, foundation: { triangles: F.triangles, piers: F.piers, lower: F.lower && { ...F.lower, chimneys: F.lower.chimneys.length } }, outsideHigh, highest, life: L && { triangles: L.triangles, plumes: L.plumes, flock: L.flockBirds }, lifeMeshes, groups, smoke, boxes: s.jn.length, solids: s.jn.filter(b => !b.hidden).length };
+  return { fallY, foundation: { triangles: F.triangles, piers: F.piers, lower: F.lower && { ...F.lower, chimneys: F.lower.chimneys.length } }, outsideHigh, highest, life: L && { triangles: L.triangles, plumes: L.plumes, flock: L.flockBirds }, lifeMeshes, groups, smoke, boxes: s.jn.length, solids: s.jn.filter(b => !b.hidden).length, inBody: inBody.map(n => [n.x, n.y, n.z].map(v => +v.toFixed(1)).join(',')) };
 });
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -63,11 +68,14 @@ const read = p => p.evaluate(() => {
     });
     assert.ok(flight.stillFar < 0, 'a group far from the runner sits'); assert.ok(flight.after >= 0, 'it flies when the runner comes within reach');
     // 4
-    const off = await open(browser, base, '&lowerTown=0&townLife=0'), b = await read(off.p);
+    // 5
+    assert.deepEqual(a.inBody, [], 'the footing does not stand in a walkway');
+    const off = await open(browser, base, '&lowerTown=0&townLife=0&lowPath=0'), b = await read(off.p);
     assert.deepEqual(off.errors, []);
     assert.ok(!b.foundation.lower && b.foundation.piers >= 10 && b.lifeMeshes === 0, `switched off: ${JSON.stringify(b.foundation)} life ${b.lifeMeshes}`);
     assert.equal(b.boxes, a.boxes, 'same collision boxes'); assert.equal(b.solids, a.solids);
+    assert.ok(b.inBody.length >= 8, `?lowPath=0 is the old wall through the low walkway: ${b.inBody.length}`);
     console.log(JSON.stringify({ on: { foundation: a.foundation, life: a.life, groups: a.groups.length, smoke: a.smoke.length, highest: a.highest }, off: { foundation: b.foundation } }));
-    console.log('PASS lower town: one mesh with the footing, nothing outside the paving above the fall line, town life is one small mesh, birds sit on high roof edges and fly when the runner comes, switches');
+    console.log('PASS lower town: one mesh with the footing, nothing outside the paving above the fall line, town life is one small mesh, birds sit on high roof edges and fly when the runner comes, no wall in a walkway, switches');
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
