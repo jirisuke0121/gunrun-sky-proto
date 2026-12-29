@@ -65,6 +65,13 @@ const root = path.resolve(__dirname, '..'), PORT = 8796;
       const e = dive.entry(6, s.U.jumpVel, s.U.gravity), e2 = dive.entry(6, s.U.jumpVel, s.U.gravity, .6);
       res.numbers = { gap: +(D.WINDOW.minX - P.maxX).toFixed(1), feet: +e.feet.toFixed(2), head: +e.head.toFixed(2), earlyFeet: +e2.feet.toFixed(2), sill: e.sill, lintel: e.lintel, padAboveStreet: P.y,
         ok: e.feet > e.sill + .5 && e.head < e.lintel - .4 && e2.feet > e.sill + .2 && P.y > 3.6 };
+      // 7) 窓への飛び込みの決め技（12/29、docs/WINDOW_TRICK_2026-12-29.md）：台の上で窓の方（±15°）へ走っていれば、どこで押しても決め技で入り、ガラスが 1 回割れる。押す前に足元の輪が光る。
+      const tricks = []; for (const z of [zc - .5, zc, zc + .5]) for (const deg of [-15, 0, 15]) for (const early of [2.4, 1.6, .8, .2]) { const a = deg * Math.PI / 180;
+        for (const q of s.Jt) { s.ue.remove(q.m.root); if (q.pool) s.ue.remove(q.pool); } s.Jt.length = 0;   // 5) のやり直しで出た追手を消す（追手がいると技を出さない・噛まれる）
+        const r = run([P.minX + .2, P.y, z], [Math.cos(a), Math.sin(a)], [(edge - early - P.minX - .2) / Math.cos(a)], 2.4); tricks.push({ z, deg, early, x: r.x, y: r.y, dives: r.dives, breaks: r.breaks, trick: window.skyFlowVault.last?.kind, foes: s.Jt.length, ok: r.dives === 1 && r.breaks === 1 && r.minY > 3.95 && r.x > -9 && window.skyFlowVault.last?.kind === 'window' }); }
+      res.trick = { n: tricks.length, miss: tricks.filter(t => !t.ok), ok: tricks.every(t => t.ok) };
+      // 8) 窓から大きく（60°）離れる向きへ倒した人は、窓へ入れない
+      const away = run([P.maxX - 1, P.y, zc], [Math.cos(Math.PI / 3), Math.sin(Math.PI / 3)], [.3], 1.6); res.away = { ...away, ok: away.dives === 0 };
       return res;
     });
     const check = (name, r) => { if (!r.ok) failed++; console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${name} ${JSON.stringify(r)}`); };
@@ -74,6 +81,8 @@ const root = path.resolve(__dirname, '..'), PORT = 8796;
     check('屋内から出るときはダイブに数えない', out.out);
     check('割れたまま／やり直しで戻る', out.reset);
     check('窓の面での高さ', out.numbers);
+    check('窓の方へ走っていれば、どこで押しても決め技で飛び込む', out.trick);
+    check('窓から離れる向きへは引き込まない', out.away);
     check('ページのエラーなし', { ok: errors.length === 0, errors: errors.slice(0, 3) });
   } finally { await browser.close(); server.kill(); }
   if (failed) { console.error(`${failed} 件の確認に失敗`); process.exit(1); }
