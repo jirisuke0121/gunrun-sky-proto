@@ -11,7 +11,7 @@
 //     ⑥ 段の上で跳ぶ・段に着く：宙では 0.1 m の段でも壁と同じに当たって速さが 0 になっていた（階段を上りながら跳ぶと、押した約 1/3 で止まった）。
 //        足のすぐ下（0.42 m まで）に床があるあいだは、その床から歩いて上がれる段（0.42 m まで）に引っかからない（12/29、hop。?stairHop=0 で前）。
 //        床の上の決まりと同じなので、着ける所は増えない。先読みの jump-gun.js の lands も同じ式（rise）を使う。
-//        1 コマで最大 0.42 m 持ち上がるので、目の高さだけは床の上の階段と同じ速さで付いていく（sink。絵だけ）。
+//        1 コマで最大 0.42 m 持ち上がるので、目の高さだけは床の上の階段と同じ速さで付いていく。階段を走っていて跳んだコマの、目の遅れの戻りも同じ（sink。絵だけ）。
 //   * 床の上の走りだけ（⑥ は宙）。滑り・壁走り・技・追手は前のまま。押していない・逆へ押している側へは動かさない。?cornerSlip=0 で前（⑥ は ?stairHop=0）。
 (() => {
   const game = window.__skyInternals;
@@ -139,7 +139,7 @@
   }
   // 宙の 1 歩で上がってよい段の高さ。足の下の床の高さ top・足の高さ y・この 1 歩の上下 dy から（床から測って UP まで。足が床から UP より離れたら 0）。
   const rise = (top, y, dy) => top > y - UP ? Math.max(0, Math.min(UP, top + UP - y - dy)) : 0;
-  let from = null, sunk = 0;   // from＝この 1 歩の始めの高さと、段が無ければ着く高さ
+  let from = null, sunk = 0, aimed = null;   // from＝この 1 歩の、段が無ければ着く高さ／aimed＝床の上の 1 つ前のコマで、目が向かっていた高さ
   function hop(dt) {
     settle();
     if (!hopOn || c.state !== 'normal' || window.skyAutoDodge?.flying) return 0;
@@ -151,6 +151,10 @@
   }
   // 段で持ち上がった分。床の上の階段では、目の高さは本編がなめらかに付ける（camY）が、宙ではそのまま跳ねるので、その分を引いておいて、床の上と同じ速さで戻す。
   function settle() { if (from === null) return; const up = c.pos.y - from; from = null; if (up > .02 && up <= UP + .05) sunk += up; }
-  function sink(dt) { settle(); if (sunk < .002) return sunk = 0; const now = sunk; sunk *= Math.exp(-22 * dt); return now; }
+  // 階段を走る間、目は行き先より遅れて付く（上りで 0.2 m ほど下・下りで上）。跳んだコマにその遅れが一度に出て、画面が 1 コマで 0.35 m 動いていたので、それも引き継いで戻す。
+  function sink(dt, to) {
+    settle(); if (hopOn && aimed !== null && !c.onGround) { const lag = aimed - c.camY; if (Math.abs(lag) < .6) sunk += lag; }
+    const now = Math.abs(sunk) < .002 ? 0 : sunk; sunk = now * Math.exp(-22 * dt); aimed = c.onGround ? to - now : null; return now;
+  }
   window.skyCornerSlip = { on, resolve, stepOff, stats, SLIP, hop, sink, rise: hopOn ? rise : null };
 })();

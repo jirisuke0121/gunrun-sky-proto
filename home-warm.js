@@ -45,7 +45,11 @@
   // A model that arrives after the first pass (a slow phone: the page loads them one after another) is drawn on a later
   // home tick: once a second, look for models not drawn yet.
   let restLookedAt = 0;
-  const unprimed = () => (window.__skyInternals?.zombieModels?.() || []).some(ent => ent.scene && !primedModels.has(ent)) ||
+  // 12/29: so is a body of a model that arrives after its model was drawn. The far body has no vertex colours, which makes it a shader of its own.
+  const skins = new WeakMap(); let drawnShapes = new WeakMap();   // model -> its bodies drawn so far (two models may share a body, each with its own shader)
+  const skinOf = ent => { let mesh = skins.get(ent); if (!mesh) { ent.scene?.traverse(o => { if (o.isSkinnedMesh && !o.userData.skyInkHull && !mesh) mesh = o; }); if (mesh) skins.set(ent, mesh); } return mesh || null; };
+  const newShapes = ent => skinOf(ent) ? [...new Set([skinOf(ent).geometry, ent.originalHi, ent.nearHi, ent.hi, ent.lo])].filter(g => g && !drawnShapes.get(ent)?.has(g)) : [];
+  const unprimed = () => (window.__skyInternals?.zombieModels?.() || []).some(ent => ent.scene && (!primedModels.has(ent) || newShapes(ent).length)) ||
     (window.skyDogModel?.template?.() && !primedModels.has(window.skyDogModel.template()));
   let queue = [], scannedAt = -1e9, compiledFor = -1, uploadedSinceCompile = 0;
   const home = () => !window.__hold && window.__skyInternals?.modeRef?.() === 'menu';
@@ -169,39 +173,40 @@
   function restSteps() {
     const models = window.__skyInternals?.zombieModels?.() || [], look = window.skyCharacterLook, dog = window.skyDogModel;
     // Wait (up to 8 s from the first ask) for the zombie models (the page loads them one after another), their low
-    // bodies and the dog; then draw what has arrived. A model that arrives later is drawn on its first spawn, as before.
+    // bodies and the dog; then draw what has arrived. What arrives later is drawn on a later tick (unprimed).
     const now = performance.now(); restSteps.since ??= now;
     const waiting = models.length < 5 || models.some(ent => !ent.lo) || (dog && !dog.template?.() && !dog.stats?.failed);
     if (waiting && now - restSteps.since < 8000) return null;
     const steps = [];
     for (const ent of models) {
-      const root = ent.scene, town = ent.kind === 'existing';
-      if (!root || primedModels.has(ent)) continue;
-      primedModels.add(ent); stats.models = (stats.models || 0) + 1;
-      let mesh = null; root.traverse(o => { if (o.isSkinnedMesh && !o.userData.skyInkHull && !mesh) mesh = o; });
-      const shapes = [...new Set([mesh?.geometry, ent.originalHi, ent.nearHi, ent.hi, ent.lo].filter(Boolean))];
+      const root = ent.scene, town = ent.kind === 'existing', mesh = root && skinOf(ent), shapes = root ? newShapes(ent) : [], first = !primedModels.has(ent);
+      if (!root || !first && !shapes.length) continue;
+      if (first) { primedModels.add(ent); stats.models = (stats.models || 0) + 1; } else stats.lateShapes = (stats.lateShapes || 0) + shapes.length;
+      drawnShapes.set(ent, new Set([...drawnShapes.get(ent) || [], ...shapes]));
+      const wear = (renderer, some) => { const own = mesh.geometry; try { for (const shape of some) { mesh.geometry = shape; drawAlone(renderer, root); } } finally { mesh.geometry = own; } };
+      const paints = [...new Map(shapes.map(shape => [shape.attributes.color?.itemSize || 0, shape])).values()];   // one of each kind of vertex colour: enough for the boss's shaders
       steps.push(renderer => {
         // The page's first body of each model lights it with its own texture (index.html zMeshyBuild, `src.lit`), which
         // changes the shader: done here the same way, once, so the first body finds it done.
         if (!ent.lit) { ent.lit = 1; root.traverse(o => { if (o.isSkinnedMesh && o.material && o.material.map) { o.material.emissive.set(16777215); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = .3; o.material.needsUpdate = true; } }); }
-        if (look?.primeLook) look.primeLook(root, town);   // the zombie's own look, as its first dress would do
+        if (first && look?.primeLook) look.primeLook(root, town);   // the zombie's own look, as its first dress would do
         if (!mesh) return drawAlone(renderer, root);
-        const own = mesh.geometry;
-        try { for (const shape of shapes) { mesh.geometry = shape; drawAlone(renderer, root); } } finally { mesh.geometry = own; }
+        wear(renderer, shapes);
       });
+      if (!mesh) continue;
       // The boss is a zombie whose materials are cloned and re-tinted (boss-zombie.js tint): a clone has no look hook, so
       // it is its own shader. The clones are kept (not disposed), so the shader stays built for the run.
       steps.push(renderer => {
         const swapped = [];
         root.traverse(o => { if (o.isMesh && o.material && !o.userData.skyInkHull) { swapped.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); } });
-        try { drawAlone(renderer, root); } finally { for (const [o, m] of swapped) o.material = m; }
+        try { wear(renderer, paints); } finally { for (const [o, m] of swapped) o.material = m; }
       });
       // 2026-12-25 (docs/BIG_ZOMBIE_2026-12-25.md): the boss now has its own paint (glowing fists, character-look.js), a shader of its own.
       // Same swap, with that paint, on the bodies it can wear.
       if (!town && look?.bigMaterial && window.skyBossZombie?.bigLook) steps.push(renderer => {
         const swapped = [];
         root.traverse(o => { if (o.isSkinnedMesh && o.material && !o.userData.skyInkHull && !Array.isArray(o.material)) { swapped.push([o, o.material]); o.material = look.bigMaterial(o.material); } });
-        try { drawAlone(renderer, root); } finally { for (const [o, m] of swapped) o.material = m; }
+        try { wear(renderer, paints); } finally { for (const [o, m] of swapped) o.material = m; }
       });
     }
     const dogRoot = dog?.template?.();
@@ -227,7 +232,7 @@
       if (!ready) { stats.early = Math.round((stats.early || 0) + performance.now() - begin); return; }   // the rest needs the models
       const shadows = renderer.shadowMap.enabled;
       if (builtWith !== null && builtWith !== shadows) {
-        builtWith = null; compiledFor = -1; restQueue = null; primedModels = new WeakSet(); stats.primed = stats.rest = false; kindsFor = sampleQueue = kindQueue = null; kinds.clear(); stats.again = (stats.again || 0) + 1;
+        builtWith = null; compiledFor = -1; restQueue = null; primedModels = new WeakSet(); drawnShapes = new WeakMap(); stats.primed = stats.rest = false; kindsFor = sampleQueue = kindQueue = null; kinds.clear(); stats.again = (stats.again || 0) + 1;
         if (restSteps.since) restSteps.since = begin - 8000;   // the models have arrived: no second wait
       }
       const probe = window.skyQualityProbe?.state;
