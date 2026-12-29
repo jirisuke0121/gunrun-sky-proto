@@ -8,6 +8,7 @@
 // 切り替えを足したら `node tools/rule-flags-scan.cjs --new` で漏れを見て、どちらかに入れる（`bench/rule-flags.test.cjs` が落ちる）。
 (function (root) {
   const LOOK = Object.freeze([
+    'aimPose',   // 12/28 銃を構えて狙いへ向くのは撃つ時だけ（human-view.js、docs/SNAG_PASS_2026-12-28.md）
     'firstNight', // 12/28 最初の 1 回だけの始まり方（12/29 から既定、0 で前。本番の 2 分は同じ物。first-night.js、docs/FIRST_NIGHT_2026-12-28.md）
     'gapShow',   // 12/24 跳び移りの縁の光（gap-show.js、docs/GAP_LEAP_2026-12-24.md）
     // 12/15 夜 2 横でんぐり返しの体を床へ下ろす（見た目だけ）
