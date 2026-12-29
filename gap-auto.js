@@ -51,7 +51,10 @@ import { GAP, GAP_RUN, planRun, runArc, arcAt, runClear } from './gap-trick.js?v
   const FREE = window.SKY_TRAP_FIX?.free || [];   // 追手も跳べるようにした隙間（trap-spots.js、12/29）
   if (!window.SKY_CANYON_MAP && FREE.length) for (let i = FAR.length - 1; i >= 0; i--) if (FREE.some(q => Math.hypot(FAR[i][0] - q[0], FAR[i][1] - q[1], FAR[i][2] - q[2]) < .3 && Math.hypot(FAR[i][3] - q[3], FAR[i][4] - q[4], FAR[i][5] - q[5]) < .3)) FAR.splice(i, 1);
   const far = p => FAR.some(q => Math.hypot(p.lip.x - q[0], p.lip.y - q[1], p.lip.z - q[2]) < 2.2 && Math.hypot(p.x - q[3], p.y - q[4], p.z - q[5]) < 2.2);
-  function chaser(p) { for (const q of I.Jt) if (!q.dead && !q.remove && Math.abs(q.pos.y - p.y) < 1.5 && Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < .9) return true; return false; }
+  // 着く点のそばに追手がいれば跳ばない。走りの速さのまま下の床へ遠く降りるとき（gap-trick.js の dropRun）は、宙の 0.7〜0.9 秒のあいだに追手も寄って来るので、広く見る（追手から 3.2 m 離れた所まで縮める。無ければ、今までの手前の点へ）。
+  //   0.9 m のままだと、降りる先の 4〜8 m に追手がいるとき、噛まれる回数が 72 → 98（153 回中）に増えた。3.2 m で 73 に戻り、後ろから追われるときの良さ（40 → 21）は残る。
+  const NEAR = { land: .9, far: 3.2 };
+  function chaser(p) { const r = p.level || p.D <= p.gap + 1.05 ? NEAR.land : NEAR.far; for (const q of I.Jt) if (!q.dead && !q.remove && Math.abs(q.pos.y - p.y) < 1.5 && Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < r) return true; return false; }
   const block = p => (far(p) ? 'far2' : null) || gadget(p) || (ledge(p) ? 'ledge2' : null) || (chaser(p) ? 'landing' : null);
   const limits = () => ({ run: U.sprintSpeed || 6, jumpVel: U.jumpVel || 7.2, body: c.r });
   // 進む操作をしているか（エンジンの読み方と同じ）：フック・緊急退避で着いた勢いのまま、触っていないのに次の床へ跳び降りていた（12/25）。
