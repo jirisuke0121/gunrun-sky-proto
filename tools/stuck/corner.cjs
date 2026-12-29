@@ -17,12 +17,15 @@ const SETUP = () => { const g = __game, s = __skyInternals, c = g.P, r2 = v => M
   const one = (e, deg, sec, turn, jump) => { const at = d => { const a = d * Math.PI / 180; return Math.atan2(-Math.sin(a), Math.cos(a)); }; let yaw = at(deg);
     seed(e.i + 1); window.skyBite?.reset?.(); clear(); window.skySwing?.reset?.(); window.skyDash?.reset?.(false); g.GAME.over = false; g.GAME.spawnT = g.GAME.surgeT = 1e9; g.GAME.safeT = 0; g.setMode('play');
     g.placeAt({ x: e.p[0], y: e.p[1] + .01, z: e.p[2], yaw }); Object.assign(c, { jumpBuf: 0, coyote: 0, slideBuf: 0, slideCD: 0, catchCD: 0, setCD: 0, zipWish: 0, hookPressed: false, crouchPressed: false, edgeJump: false, edgeOff: null, life: 9, invuln: s.ceRef() }); g.GAME.t = 70;
-    while (pool.length < e.z.length) { const z = new g.Zombie(0, 0, 0); z.anim = () => {}; pool.push(z); } g.zombies.length = 0;
+    g.zombies.length = 0;
     e.z.forEach((q, j) => { const z = pool[j]; z.pos.set(q[0], q[1] + .003, q[2]); z.vel.set(0, 0, 0); Object.assign(z, { spawnT: 0, onGround: true, dead: false, remove: false, deadT: 0, hp: 100, stun: 0, atkT: 0, atkCD: 0, act: null, rise: null, fall: null, flank: false, dropper: false, stalker: false, speedMul: 1, edge: -1, node: -1, navT: 0, stuckT: 0, sideT: 0, guardT: 0, blocked: false, reach: false, crawl: false, h: 1.8, bash: false, biteHold: false, lost: false, bornT: 0, jw: null, camp: null }); g.zombies.push(z); });
     c.node = g.nodeAt(c.pos.x, c.pos.y + .1, c.pos.z); g.updateField?.(); key('KeyW', 'keydown'); let bit = 0, fell = 0;
     for (let i = 0; i < sec * 60; i++) { if (turn && i === Math.round(turn[0] * 60)) yaw = at(turn[1]); if (jump && i === Math.round(jump * 60)) key('Space', 'keydown'); if (jump && i === Math.round(jump * 60) + 6) key('Space', 'keyup'); g.advance(1 / 60); if (jump && window.skyAutoDodge?.flying) { bit = i / 60; break; } if (c.state === 'normal' && !window.skyAutoDodge?.flying) c.yaw = yaw; if (c.life < 9) { bit = i / 60; break; } if (c.pos.y < -9) { fell = i / 60; break; } }
     clear(); g.zombies.length = 0; return [r2(bit), r2(fell)]; };
-  window.__corner = (e, sec) => { const r = []; for (let k = 0; k < 12; k++) r.push(one(e, k * 30, sec)); const n = r.filter(q => !q[0] && !q[1]).length, dirs = r.map(q => q[0] || -q[1]); if (n) return [n, 0, 0, dirs];
+  // 追手 3 体は、ふつうの追手にそろえる：種類（犬は 1.2 倍の速さ）は最初の 1 歩の乱数で決まり、その回の全部の場面で同じ体を使う。前と今で最初の場面が違うと、片方だけに犬が混ざる
+  //   （12/29 夜：触っていない屋上の場面まで 4.06 → 2.78 向きに減って見えた）
+  const fill = () => { while (pool.length < 3) { const z = new g.Zombie(0, 0, 0); z.anim = () => {}; z.kind = 'walker'; pool.push(z); } };
+  window.__corner = (e, sec) => { fill(); const r = []; for (let k = 0; k < 12; k++) r.push(one(e, k * 30, sec)); const n = r.filter(q => !q[0] && !q[1]).length, dirs = r.map(q => q[0] || -q[1]); if (n) return [n, 0, 0, dirs];
     for (const t of [.4, .8, 1.2]) for (let k = 0; k < 12; k++) for (const d of [90, -90, 45, -45]) { const q = one(e, k * 30, sec, [t, k * 30 + d]); if (!q[0] && !q[1]) return [0, 1, 0, dirs]; }
     for (const t of [.12, .3, .5, .75, 1]) for (let k = 0; k < 12; k++) { const q = one(e, k * 30, sec, null, t); if (!q[0] && !q[1]) return [0, 0, 1, dirs]; } return [0, 0, 0, dirs]; };   // [まっすぐ逃げられる向きの数, 1 回曲がれば逃げられるか, ジャンプを押せば逃げられるか, 向きごと（噛まれた秒／−落ちた秒／0＝逃げた）]
 };
