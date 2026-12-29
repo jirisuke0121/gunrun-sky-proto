@@ -129,24 +129,26 @@ export function createJumpGun(game) {
   function lands(vx, vz, lip, ix = 0, iz = 0, cap = 0, moving = !!keep?.fine, pass = keep?.pass, fine = keep?.fine) {
     // ふつうのジャンプ（イージーの補助）：鉄棒・綱・壁走りの壁・よじ登れる縁に届くなら、落ちるとは数えない
     const r = c.r || .32, h = c.h || 1.75, dt = JUMP_KEEP.step, e = 1e-4, span = dt * JUMP_KEEP.group, bottom = townFloor() - JUMP_KEEP.below;
-    let x = c.pos.x, y = c.pos.y, q = c.pos.z, vy = c.vel.y, grip = 0;
+    let x = c.pos.x, y = c.pos.y, q = c.pos.z, vy = c.vel.y, grip = 0; const rise = window.skyCornerSlip?.rise, UP = .45;   // 段の上では、宙でも歩いて上がれる段に引っかからない（corner-slip.js の hop と同じ）
     const over = (b, rr) => x - rr < b.maxX && x + rr > b.minX && y < b.maxY && y + h > b.minY && q - rr < b.maxZ && q + rr > b.minZ;
     const free = (px, pz) => { for (const b of boxes) if (px - r < b.maxX && px + r > b.minX && y + .03 < b.maxY && y + h - .01 > b.minY && pz - r < b.maxZ && pz + r > b.minZ) return false; return true; };
     for (let n = 0, end = Math.round(JUMP_KEEP.seconds / dt); n < end; n++) {
       if (n % JUMP_KEEP.group === 0) {
         if (y < bottom) return false;
         if (pass?.(x, y, q, vx, vz, vy, pressing, (c.airT || 0) + n * dt)) return true;
-        const mx = r + Math.abs(vx) * span + .5, mz = r + Math.abs(vz) * span + .5, low = y - Math.max(0, -vy) * span - .3, high = y + h + Math.max(0, vy) * span + .1; boxes.length = 0;   // この 4 歩で触れるかもしれない箱だけ
+        const mx = r + Math.abs(vx) * span + .5, mz = r + Math.abs(vz) * span + .5, low = y - Math.max(0, -vy) * span - (rise ? UP : .3), high = y + h + Math.max(0, vy) * span + .1; boxes.length = 0;   // この 4 歩で触れるかもしれない箱だけ
         for (const b of game.near(x - mx, q - mz, x + mx, q + mz)) if (!b.off && b.minX < x + mx && b.maxX > x - mx && b.minZ < q + mz && b.maxZ > q - mz && b.minY < high && b.maxY > low) boxes.push(b);
         if (pass && !fine && mantles(x, y, q)) return true;
       }
       if (fine && (grip = mantles(x, y, q) ? grip + 1 : 0) > 2) return true;
       if (n || !moving) { if (ix || iz) [vx, vz] = push(vx, vz, ix, iz, cap, dt); vy = Math.max(vy - U.gravity * dt, -40); }
+      let step = 0; if (rise) { let top = -Infinity; for (const b of boxes) if (b.maxY <= y + .002 && b.maxY > top && x + r > b.minX && x - r < b.maxX && q + r > b.minZ && q - r < b.maxZ) top = b.maxY; step = rise(top, y, vy * dt); }
+      const up = b => { const l = b.maxY - y; if (!(step > 0 && l > 0 && l <= step)) return false; const t = b.maxY + e; for (const o of boxes) if (x - r < o.maxX && x + r > o.minX && t < o.maxY && t + h > o.minY && q - r < o.maxZ && q + r > o.minZ) return false; y = t; return true; };
       y += vy * dt;
       const down = vy < 0; let floor = false; for (const b of boxes) if (over(b, r)) { if (down) { y = b.maxY + e; floor = true; } else { y = b.minY - h - e; vy = 0; } }
       const tx = vx * dt, tz = vz * dt; let hx = null, hz = null;
-      if (tx) { x += tx; for (const b of boxes) if (over(b, r)) { x = tx > 0 ? b.minX - r - e : b.maxX + r + e; hx = b; } }
-      if (tz) { q += tz; for (const b of boxes) if (over(b, r)) { q = tz > 0 ? b.minZ - r - e : b.maxZ + r + e; hz = b; } }
+      if (tx) { x += tx; for (const b of boxes) if (over(b, r) && !up(b)) { x = tx > 0 ? b.minX - r - e : b.maxX + r + e; hx = b; } }
+      if (tz) { q += tz; for (const b of boxes) if (over(b, r) && !up(b)) { q = tz > 0 ? b.minZ - r - e : b.maxZ + r + e; hz = b; } }
       if (hx || hz) {
         const side = hz && !hx && Math.abs(tz) > Math.abs(tx) * 1.5, front = hx && !hz && Math.abs(tx) > Math.abs(tz) * 1.5, sx = front ? Math.sign(tx) * .08 : 0, sz = side ? Math.sign(tz) * .08 : 0;
         if (side || front) for (const o of [.05, -.05, .1, -.1, .16, -.16]) { const nx = x + (side ? o : 0), nz = q + (front ? o : 0); if (free(nx, nz) && free(nx + sx, nz + sz)) { x = nx; q = nz; hx = hz = null; break; } }

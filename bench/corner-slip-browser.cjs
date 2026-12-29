@@ -28,4 +28,14 @@ for(const old of[false,true]){const {browser,server,page}=await open(chromium,ol
   for(const k of['down','along'])assert.equal(m.seen[k].e[2]>-1.6,!old,`${k}: a 1 m step down (${m.seen[k].e})`);
   if(!old){assert.equal(m.changed,32);assert.equal(m.arches,5);assert.ok(m.filled,'the two pits a player could not climb out of are filled');}
  }finally{await browser.close();server.kill();}}
+// 段の上で跳ぶ・段に着く（12/29、corner-slip.js の hop）：階段を上りながら 2 コマおきに時刻をずらして跳び、跳んだ直後と着いた前後で速さが 2 m/s を切った回を数える。前（?stairHop=0）では 4 割近く止まる。
+//   着地の先読み（jump-gun.js の lands）も同じ式を使う。ずれは tools/jump-keep-sweep.cjs（gun・easy）の落下の数で見る。
+const seen={};for(const old of[false,true]){const {browser,server,page}=await open(chromium,old?'&stairHop=0':'');
+ try{const r=await page.evaluate(()=>{const g=__game,I=__skyInternals,c=g.P,key=(k,t)=>dispatchEvent(new KeyboardEvent(t,{code:k,bubbles:true}));let n=0,rise=0,land=0,off=0;
+   // 名前, 始点, 向き, 上り切るまでのコマ
+   for(const [x,y,z,dx,dz,len] of[[13,8,-8,1,0,60],[1.6,0,-12,1,0,64],[40,-3.5,-32.6,0,1,60],[-12.4,0,17,-1,0,60],[-28.9,12.1,3.7,-1,0,50]])for(let at=10;at<len;at+=2){const yaw=Math.atan2(-dx,-dz);g.zombies.length=0;key('KeyW','keyup');key('Space','keyup');g.placeAt({x,y:y+.02,z,yaw});Object.assign(c,{state:'normal',jumpBuf:0,slideCD:0,edgeOff:null,ledge:null});c.vel.set(dx*6,0,dz*6);g.GAME.t=70;key('KeyW','keydown');let a=99,b=99,down=null,ok=true;
+     for(let i=0;i<at+70;i++){c.yaw=yaw;if(i===at){if(!c.onGround||c.state!=='normal'||Math.hypot(c.vel.x,c.vel.z)<5.5){ok=false;break;}key('Space','keydown');}if(i===at+4)key('Space','keyup');g.advance(1/60);const v=Math.hypot(c.vel.x,c.vel.z);if(c.state!=='normal')break;if(i>at&&i<=at+12)a=Math.min(a,v);else if(i>at+12&&(down===null||i<=down+6))b=Math.min(b,v);if(i>at+8&&c.onGround&&down===null)down=i;if(down!==null&&i>down+6)break;}
+     key('KeyW','keyup');if(!ok)continue;n++;if(a<2)rise++;if(b<2)land++;if(c.pos.y<-9)off++;}
+   return{n,rise,land,off,on:!!window.skyCornerSlip.rise};});console.log(old?'前':'今','階段で跳んだ',r.n,'・跳んだ直後に止まる',r.rise,'・着く所で止まる',r.land,'・落ちた',r.off);seen[old]=r;}finally{await browser.close();server.kill();}}
+assert.ok(seen.false.n>80&&seen.false.on&&!seen.true.on);assert.equal(seen.false.rise,0,'a jump on the stairs keeps the running speed');assert.ok(seen.true.rise>10,'the old build stops on the next tread');assert.ok(seen.false.land<=seen.true.land/3,'landing on a tread keeps the speed '+JSON.stringify(seen));assert.ok(seen.false.off<=seen.true.off,'no new falls');
 console.log('PASS corner slip');})().catch(e=>{console.error(e);process.exit(1);});

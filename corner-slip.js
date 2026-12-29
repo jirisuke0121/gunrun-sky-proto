@@ -8,12 +8,15 @@
 //     ④ 1 m までの低い段：縁の守り（edge-assist.js）は 0.45 m より低い床を奈落と同じに見て止めるので、押している向きへ
 //        倒し切ったまま 0.12 秒進めなければ降りる（そっと倒した歩きは縁で止まる）。足元の低い床に体が入るときだけ。1 m より深い所は今までどおり止まる。
 //     ⑤ 内側の角でも、横 1.25 m までに 1.5 m までの低い物があれば、その前へ動いて越える（12/29、?cornerMap=0 で前）。
-//   * 床の上の走りだけ。宙・滑り・壁走り・技・追手は前のまま。押していない・逆へ押している側へは動かさない。?cornerSlip=0 で前。
+//     ⑥ 段の上で跳ぶ・段に着く：宙では 0.1 m の段でも壁と同じに当たって速さが 0 になっていた（階段を上りながら跳ぶと、押した 4 割で止まった）。
+//        足のすぐ下（0.42 m まで）に床があるあいだは、その床から歩いて上がれる段（0.42 m まで）に引っかからない（12/29、hop。?stairHop=0 で前）。
+//        床の上の決まりと同じなので、着ける所は増えない。先読みの jump-gun.js の lands も同じ式（rise）を使う。
+//   * 床の上の走りだけ（⑥ は宙）。滑り・壁走り・技・追手は前のまま。押していない・逆へ押している側へは動かさない。?cornerSlip=0 で前。
 (() => {
   const game = window.__skyInternals;
   if (!game) return;
   const on = !/[?&]cornerSlip=0(&|$)/.test(String(location.search || ''));
-  const lowOn = !/[?&]cornerMap=0(&|$)/.test(String(location.search || ''));
+  const lowOn = !/[?&]cornerMap=0(&|$)/.test(String(location.search || '')), hopOn = !/[?&]stairHop=0(&|$)/.test(String(location.search || ''));
   const { c } = game, SLIP = .56, CORNER = 1.25, STEP = .04, UP = .42, DOWN = .45, stats = { slips: 0, glides: 0, drops: 0, vaults: 0 };
   // 体が入るか：床の高さのまま、または 1 段（0.42 m まで）上がった所で。
   const fits = (x, z) => game.oe(x, c.pos.y + .03, z, c.r, c.h - .04) || game.oe(x, c.pos.y + UP + .01, z, c.r, c.h - .02);
@@ -133,5 +136,14 @@
     if (still > .12 && lower(x, z)) { still = 0; open = .3; stats.drops++; return true; }
     return false;
   }
-  window.skyCornerSlip = { on, resolve, stepOff, stats, SLIP };
+  // 宙の 1 歩で上がってよい段の高さ。足の下の床の高さ top・足の高さ y・この 1 歩の上下 dy から（床から測って UP まで。足が床から UP より離れたら 0）。
+  const rise = (top, y, dy) => top > y - UP ? Math.max(0, Math.min(UP, top + UP - y - dy)) : 0;
+  function hop(dt) {
+    if (!hopOn || c.state !== 'normal' || window.skyAutoDodge?.flying) return 0;
+    const { x, y, z } = c.pos, r = c.r; let top = -Infinity;
+    for (const b of game.near(x - r, z - r, x + r, z + r))
+      if (!b.off && b.solid !== false && b.maxY <= y + .002 && b.maxY > top && x + r > b.minX && x - r < b.maxX && z + r > b.minZ && z - r < b.maxZ) top = b.maxY;
+    return rise(top, y, c.vel.y * dt);
+  }
+  window.skyCornerSlip = { on, resolve, stepOff, stats, SLIP, hop, rise: hopOn ? rise : null };
 })();
