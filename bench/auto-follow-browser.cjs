@@ -71,7 +71,7 @@ try{
   }
   let pursuit=null;
   if(variant==='follow-turn'&&map==='index.html'){
-   await release();await p.evaluate(()=>{placeAuto([-15.5,.001,0],-Math.PI/2);const g=__game;g.P.invuln=0;for(const at of[[-21,.001,0],[-23,.001,1]]){const z=new g.Zombie(...at);z.spawnT=0;z.rise=z.fall=null;z.onGround=true;g.zombies.push(z)}});
+   await release();await p.evaluate(()=>{placeAuto([-15.5,.001,0],-Math.PI/2);const g=__game;g.P.invuln=0;for(const at of[[-23.5,.001,0],[-25.5,.001,1]]){/* 12/29：西の壁に戸口が増え（trap-spots.js の ringdoors）、追手が角を短く回れるようになった分、2.5 m 後ろから */const z=new g.Zombie(...at);z.spawnT=0;z.rise=z.fall=null;z.onGround=true;g.zombies.push(z)}});
    const before=await p.evaluate(()=>({life:__game.P.life,enemies:__game.zombies.map(z=>z.pos.toArray())})),samples=[];
    for(const[x,f,n]of[[0,1,45],[-1,0,40],[0,1,35],[0,-1,30]]){await input(x,f);samples.push(...await tick(n));}
    await release();const after=await p.evaluate(()=>({life:__game.P.life,over:__game.GAME.over,enemies:__game.zombies.map(z=>z.pos.toArray()),pos:__game.P.pos.toArray()}));

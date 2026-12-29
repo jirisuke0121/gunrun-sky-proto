@@ -14,7 +14,8 @@
   const has = n => ON.includes(n), I = () => root.__skyInternals, stats = { climb: 0, bite: 0, hookClimb: 0, hookWait: 0, unsafe: 0, mash: 0, early: 0 };
   let buf = 0, last = -9, clock = 0, runT = 0, climb = null, bite = null, hook = null, chip = null, chipUntil = 0;
   // 自分で動きを持つ仕掛け（ぶら下がり・町の道・壁の技・寺の道）は、それぞれが先の押しを扱う
-  const owned = () => !!(root.skyLedgeHang?.active?.() || root.skyLineMoves?.active || root.skyWallKicks?.active || root.skyAscent?.active || root.skyAutoDodge?.flying);
+  //   取っ手から登り切る間（ledge.hang）の押しは「登る」つもりの押し：体は自動で登り始めているので、覚えると屋根の上で余計に跳ぶ（12/30、寺の塔の検査で見つかった）
+  const owned = () => !!(I()?.c?.ledge?.hang || root.skyLedgeHang?.active?.() || root.skyLineMoves?.active || root.skyWallKicks?.active || root.skyAscent?.active || root.skyAutoDodge?.flying);
   const reset = () => { climb = bite = hook = null; last = -9; buf = 0; };
 
   // 本編の人の 1 歩の始め（bite-shove.js が押しを捨てる前）に呼ばれる。

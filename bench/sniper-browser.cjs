@@ -64,6 +64,7 @@ const dir = path.resolve(__dirname, '..'), port = process.argv[2] || '18871';
         if (!sides) continue;
         if (!floor(A.x + fx * 7 + fz * 4, A.y, A.z + fz * 7 - fx * 4)) continue;
         if (![[7, 4], [5.4, 2]].every(([q, w]) => { const x = A.x + fx * q + fz * w, z = A.z + fz * q - fx * w, l = Math.hypot(q, w); return floor(x, A.y, z) && g.oe(x, A.y + .1, z, .4, 1.8) && !g.raycast(A.x, eye.y, A.z, (x - A.x) / l, 0, (z - A.z) / l, l); })) continue;   // the near ones stand on open floor, in sight
+        if (![[3.5, 2], [1.2, .6], [-1.4, -.5]].every(([q, w]) => g.oe(A.x + fx * q + fz * w, A.y + .1, A.z + fz * q - fx * w, .4, 1.8))) continue;   // so must the ones put next to the runner (12/29: with a house wall right behind, that one was pushed away)
         c.pos.set(A.x, A.y + .02, A.z); c.vel.set(0, 0, 0);
         best = window.__srSpot = { a: Math.atan2(-dx, -dz), d, x: n.x, y: n.y, z: n.z, fx, fz, ax: A.x, ay: A.y, az: A.z }; break;
       }

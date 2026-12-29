@@ -117,6 +117,8 @@ async function boot(map){
         c.yaw=Math.atan2(c.pos.x-finish[0],c.pos.z-finish[2]);step(1/60);
         if(c.onGround){landed=true;break;}
       }
+      // 12/29：着く先の手前に階段がある所（リング西壁 → 下の庭から道へ上がる階段）は、そのまま走って上がり切るまで見る
+      for(let i=0;landed&&i<40&&finish[1]-c.pos.y>=.65&&finish[1]-c.pos.y<1.5;i++){c.yaw=Math.atan2(c.pos.x-finish[0],c.pos.z-finish[2]);g.keys.KeyW=true;step(1/60);}
       check(landed&&c.life===life&&Math.hypot(c.pos.x-finish[0],c.pos.z-finish[2])<2&&Math.abs(c.pos.y-finish[1])<.65,
         'ショートカット先へ着地 '+route.title+' '+JSON.stringify({pos:c.pos.toArray(),target:finish,life:c.life}));
       if(route.label==='⑤'){

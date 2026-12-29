@@ -2,6 +2,8 @@
 //   床の点（STEP m おき）に人を立たせ、6 方向のどれかの 3〜4.4 m 先に追手 3 体を置き、12 向きへ SEC 秒走らせる（前へ倒すだけ。ジャンプは押さない）。
 //   噛まれず・落ちずに済んだ向きが 0 の場面は、途中で 1 回曲がる走り（3 つの時刻 × 4 つの角度）→ 途中でジャンプを 1 回押す走り（5 つの時刻。かわしは数えない）でも逃げられるかを見る。どれも駄目＝詰み。
 //   node tools/stuck/corner.cjs <出力.json>       REGION=x0,x1,z0,z1[,y0,y1]・PART=0/6（場面を分ける）・STEP=2.4・SEC=2.2・PAGE=temple.html・DIFF=normal・QUERY='&trap=0'・LIST=1
+//   PINCH=1：1 方向でなく、向かい合う 2 方向（3 通り）の 3.4〜4.6 m 先に 2 体ずつ置く＝両側から挟まれたとき（12/29 夜、docs/OPEN_WAYS_2026-12-29.md）
+//   PINCH=8：後ろの 2 体は 3.4 m、前の 2 体は 8 m（数字の所）に置く＝追われて走る先から、別の群れが見えたとき（東西南北の 4 向き）
 //   BEFORE=<前の版のフォルダ> を付けると、同じ場面を前の版でも走らせて並べる（前の版に無い床の場面は、今の版だけ）。足場を足した・外した後は、詰みが増えていないかを見る。
 const fs = require('node:fs'), path = require('node:path'), HERE = path.resolve(process.env.ROOT || path.join(__dirname, '../..')), out = process.argv[2] || 'corner.json';
 const E = process.env, [pi, pn] = (E.PART || '0/1').split('/').map(Number), SEC = +(E.SEC || 2.2), STEP = +(E.STEP || 2.4), PORT = +(E.PORT || 8871), area = E.REGION ? E.REGION.split(',').map(Number) : null;
@@ -17,12 +19,15 @@ const SETUP = () => { const g = __game, s = __skyInternals, c = g.P, r2 = v => M
   const one = (e, deg, sec, turn, jump) => { const at = d => { const a = d * Math.PI / 180; return Math.atan2(-Math.sin(a), Math.cos(a)); }; let yaw = at(deg);
     seed(e.i + 1); window.skyBite?.reset?.(); clear(); window.skySwing?.reset?.(); window.skyDash?.reset?.(false); g.GAME.over = false; g.GAME.spawnT = g.GAME.surgeT = 1e9; g.GAME.safeT = 0; g.setMode('play');
     g.placeAt({ x: e.p[0], y: e.p[1] + .01, z: e.p[2], yaw }); Object.assign(c, { jumpBuf: 0, coyote: 0, slideBuf: 0, slideCD: 0, catchCD: 0, setCD: 0, zipWish: 0, hookPressed: false, crouchPressed: false, edgeJump: false, edgeOff: null, life: 9, invuln: s.ceRef() }); g.GAME.t = 70;
-    while (pool.length < e.z.length) { const z = new g.Zombie(0, 0, 0); z.anim = () => {}; pool.push(z); } g.zombies.length = 0;
+    g.zombies.length = 0;
     e.z.forEach((q, j) => { const z = pool[j]; z.pos.set(q[0], q[1] + .003, q[2]); z.vel.set(0, 0, 0); Object.assign(z, { spawnT: 0, onGround: true, dead: false, remove: false, deadT: 0, hp: 100, stun: 0, atkT: 0, atkCD: 0, act: null, rise: null, fall: null, flank: false, dropper: false, stalker: false, speedMul: 1, edge: -1, node: -1, navT: 0, stuckT: 0, sideT: 0, guardT: 0, blocked: false, reach: false, crawl: false, h: 1.8, bash: false, biteHold: false, lost: false, bornT: 0, jw: null, camp: null }); g.zombies.push(z); });
     c.node = g.nodeAt(c.pos.x, c.pos.y + .1, c.pos.z); g.updateField?.(); key('KeyW', 'keydown'); let bit = 0, fell = 0;
     for (let i = 0; i < sec * 60; i++) { if (turn && i === Math.round(turn[0] * 60)) yaw = at(turn[1]); if (jump && i === Math.round(jump * 60)) key('Space', 'keydown'); if (jump && i === Math.round(jump * 60) + 6) key('Space', 'keyup'); g.advance(1 / 60); if (jump && window.skyAutoDodge?.flying) { bit = i / 60; break; } if (c.state === 'normal' && !window.skyAutoDodge?.flying) c.yaw = yaw; if (c.life < 9) { bit = i / 60; break; } if (c.pos.y < -9) { fell = i / 60; break; } }
     clear(); g.zombies.length = 0; return [r2(bit), r2(fell)]; };
-  window.__corner = (e, sec) => { const r = []; for (let k = 0; k < 12; k++) r.push(one(e, k * 30, sec)); const n = r.filter(q => !q[0] && !q[1]).length, dirs = r.map(q => q[0] || -q[1]); if (n) return [n, 0, 0, dirs];
+  // 追手 3 体は、ふつうの追手にそろえる：種類（犬は 1.2 倍の速さ）は最初の 1 歩の乱数で決まり、その回の全部の場面で同じ体を使う。前と今で最初の場面が違うと、片方だけに犬が混ざる
+  //   （12/29 夜：触っていない屋上の場面まで 4.06 → 2.78 向きに減って見えた）
+  const fill = () => { while (pool.length < 4) { const z = new g.Zombie(0, 0, 0); z.anim = () => {}; z.kind = 'walker'; pool.push(z); } };
+  window.__corner = (e, sec) => { fill(); const r = []; for (let k = 0; k < 12; k++) r.push(one(e, k * 30, sec)); const n = r.filter(q => !q[0] && !q[1]).length, dirs = r.map(q => q[0] || -q[1]); if (n) return [n, 0, 0, dirs];
     for (const t of [.4, .8, 1.2]) for (let k = 0; k < 12; k++) for (const d of [90, -90, 45, -45]) { const q = one(e, k * 30, sec, [t, k * 30 + d]); if (!q[0] && !q[1]) return [0, 1, 0, dirs]; }
     for (const t of [.12, .3, .5, .75, 1]) for (let k = 0; k < 12; k++) { const q = one(e, k * 30, sec, null, t); if (!q[0] && !q[1]) return [0, 0, 1, dirs]; } return [0, 0, 0, dirs]; };   // [まっすぐ逃げられる向きの数, 1 回曲がれば逃げられるか, ジャンプを押せば逃げられるか, 向きごと（噛まれた秒／−落ちた秒／0＝逃げた）]
 };
@@ -31,7 +36,8 @@ const nodes = page => page.evaluate(() => __game.NAV.nodes.filter(n => __game.NA
   const now = await load(HERE, PORT), before = E.BEFORE ? await load(path.resolve(E.BEFORE), PORT + 1) : null;
   try { const N = await nodes(now.page), at = (x, y, z, set = N, most = .9) => { let b = null, bd = most; for (const q of set) if (Math.abs(q[1] - y) < .5) { const d = Math.hypot(q[0] - x, q[2] - z); if (d < bd) { bd = d; b = q; } } return b; };
     const pick = []; for (const q of N) if (inside(q) && !pick.some(p => Math.abs(p[1] - q[1]) < 1.2 && Math.hypot(p[0] - q[0], p[2] - q[2]) < STEP)) pick.push(q);
-    let scenes = []; for (const p of pick) for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, ux = Math.sin(a), uz = -Math.cos(a), z = []; for (const [b, s] of [[3, 0], [3.7, .9], [3.7, -.9], [4.4, 0]]) { const q = at(p[0] + ux * b - uz * s, p[1], p[2] + uz * b + ux * s); if (q && !z.some(o => o[0] === q[0] && o[2] === q[2])) z.push(q); if (z.length === 3) break; } if (z.length >= 2) scenes.push({ i: scenes.length, p, z, from: k * 60 }); }
+    let scenes = []; if (E.PINCH) for (const p of pick) for (let k = 0; k < (E.PINCH > 3.4 ? 4 : 3); k++) { const a = E.PINCH > 3.4 ? k * Math.PI / 2 : k * Math.PI / 3, side = m => { const z = [], ux = Math.sin(a) * m, uz = -Math.cos(a) * m, far = m < 0 && E.PINCH > 3.4 ? E.PINCH - 3.4 : 0; for (const [b0, s] of [[3.4, 0], [4.2, .9], [4.2, -.9], [4.6, 0]]) { const b = b0 + far; const q = at(p[0] + ux * b - uz * s, p[1], p[2] + uz * b + ux * s); if (q && !z.some(o => o[0] === q[0] && o[2] === q[2])) z.push(q); if (z.length === 2) break; } return z; }, A = side(1), B = side(-1); if (A.length && B.length) scenes.push({ i: scenes.length, p, z: [...A, ...B], from: k * (E.PINCH > 3.4 ? 90 : 60) }); }
+    else for (const p of pick) for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, ux = Math.sin(a), uz = -Math.cos(a), z = []; for (const [b, s] of [[3, 0], [3.7, .9], [3.7, -.9], [4.4, 0]]) { const q = at(p[0] + ux * b - uz * s, p[1], p[2] + uz * b + ux * s); if (q && !z.some(o => o[0] === q[0] && o[2] === q[2])) z.push(q); if (z.length === 3) break; } if (z.length >= 2) scenes.push({ i: scenes.length, p, z, from: k * 60 }); }
     const all = scenes.length; scenes = scenes.filter((_, i) => i % pn === pi); const old = before ? await nodes(before.page) : null, same = e => !!old && [e.p, ...e.z].every(q => { const o = at(q[0], q[1], q[2], old, .6); return o && Math.abs(o[1] - q[1]) < .2; }), t0 = Date.now();
     const run = async (w, list) => { const r = new Map(); for (let k = 0; k < list.length; k += 8) { const part = list.slice(k, k + 8), q = await w.page.evaluate(([L, sec]) => L.map(e => window.__corner(e, sec)), [part, SEC]); q.forEach((v, j) => r.set(part[j].i, v)); } return r; };
     const [A, B] = await Promise.all([run(now, scenes), before ? run(before, scenes.filter(same)) : new Map()]);
