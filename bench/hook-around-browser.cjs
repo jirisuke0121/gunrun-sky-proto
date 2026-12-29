@@ -7,7 +7,8 @@ const RUN = async on => {
   const nodes = g.NAV.nodes, res = { tested: 0, hooked: 0, cooldown: 0, same: 0, marked: 0, land: 0, fell: 0, saved: 0, stuck: 0 }; const seen = new Set();
   const place = (n, a) => { I.z.t = 5; skyFallSave.reset(); c.pos.set(n.x, n.y + .02, n.z); c.vel.set(0, 0, 0); c.state = 'normal'; c.hook = null; c.ledge = null; c.onGround = true; c.yaw = a; c.pitch = 0; c.hookCD = 0; c.invuln = 1e9; c.life = 5; c.lastGround.copy(c.pos); for (const z of I.Jt) { z.dead = true; z.remove = true; } g.frameOnce(0); };
   const press = () => { c.hookPressed = true; c.skyHookSource = 'key'; g.advance(1 / 60); };
-  for (let s = 0; s < nodes.length && res.tested < 70; s++) {
+  // 12/29：70 → 200 点。70 点だと、もともと落ちやすい所（町の 1.7%）が見本に多めに入るだけで合否が変わった（地図の前後を同じ始点 511 点で比べると、落ちる所は同じ）
+  for (let s = 0; s < nodes.length && res.tested < 200; s++) {
     const n = nodes[(s * 7919) % nodes.length], key = Math.round(n.x / 7) + ',' + Math.round(n.z / 7) + ',' + Math.round(n.y / 4); if (seen.has(key)) continue; seen.add(key);
     const a = (s * 2.399) % 6.283; place(n, a); const mark = H.target();
     if (mark) { if (res.marked < 12) { press(); res.marked++; if (c.hook === mark) res.same++; } continue; }
