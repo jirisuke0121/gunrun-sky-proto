@@ -1,9 +1,9 @@
-// 谷くぐり（?valley=1、docs/VALLEY_2026-12-29.md）：輪だけで大飛びまで通る（ふつう・遅い・連打）・1 つ押さなくても近くの床に立つ（奈落 0）・新しい壁は続けて来た人だけ・線に壁が掛からない・印が壁に付いている・付けない町には何も無い
+// 谷くぐり（既定、?valley=0 で前。docs/VALLEY_2026-12-29.md）：輪だけで大飛びまで通る（ふつう・遅い・連打）・1 つ押さなくても近くの床に立つ（奈落 0）・新しい壁は続けて来た人だけ・線に壁が掛からない・印が壁に付いている・付けない町には何も無い
 const assert = require('assert'), path = require('path'), { open } = require('../tools/temple/harness.cjs');
 (async () => {
-  let o = await open({ page: 'index.html', port: 9671, difficulty: 'normal', query: '&unlock=all&campRush=0', viewport: { width: 480, height: 270 } });
+  let o = await open({ page: 'index.html', port: 9671, difficulty: 'normal', query: '&valley=0&unlock=all&campRush=0', viewport: { width: 480, height: 270 } });
   try { assert.deepEqual(await o.page.evaluate(() => [skyWallKicks.valley, Object.keys(skyWallKicks.list), !!skyWallKicks.list.bridge.leap, !!skyWallKicks.list.valley.leap, skyChasePack.STATIONS.some(s => /^vly/.test(s.id)), skyWallMarks.marks.length]), [false, ['alley', 'tower', 'window', 'bridge', 'north', 'valley'], false, false, false, 7]); } finally { await o.close(); }
-  o = await open({ page: 'index.html', port: 9672, difficulty: 'normal', query: '&valley=1&unlock=all&campRush=0&returnRush=0&loopRush=0&bigLap=0&pack=0&manualFire=1', viewport: { width: 480, height: 270 } });
+  o = await open({ page: 'index.html', port: 9672, difficulty: 'normal', query: '&unlock=all&campRush=0&returnRush=0&loopRush=0&bigLap=0&pack=0&manualFire=1', viewport: { width: 480, height: 270 } });
   try {
     await o.page.addScriptTag({ path: path.join(__dirname, '../tools/route-plans/valley-run.js') });
     await o.page.evaluate(() => { const g = __game, c = g.P, R = g.debug.renderer, S = skyWallKicks; R.render = R.clear = () => {}; window.quiet = () => { for (const e of g.zombies) e.dead = e.remove = true; g.GAME.spawnT = 1e9; c.invuln = 1e9; };

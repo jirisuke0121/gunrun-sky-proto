@@ -36,7 +36,7 @@
         leap: { edge: [49.95, 5.5, -1.1], to: [49.95, 5.5, 4], T: .74, roll: [49.95, 5.5, 6.4] } },
     },
   });
-  // 谷くぐり（12/29、docs/VALLEY_2026-12-29.md、**?valley=1 のときだけの試作**）：橋の北の壁 → 北の通り → 北の家の壁 → 谷の壁 → 東の町で折り返し → 橋の壁を 2 回登る → 滑り台 → 大飛び。
+  // 谷くぐり（12/29、docs/VALLEY_2026-12-29.md。同日から既定（本人「既定にして」）、?valley=0 で前）：橋の北の壁 → 北の通り → 北の家の壁 → 谷の壁 → 東の町で折り返し → 橋の壁を 2 回登る → 滑り台 → 大飛び。
   //   上の表の 3 か所に続きを足し、新しい壁 2 つを加える。link：着いた後（前の技の間に押しても）続けて出る次の壁。linked：前の技から続けて来た人だけに出す（単独で出すと、地面 → 屋根の近道になる）。
   //   leap.face：着いてから向き直る先（次の壁）。plant：前転せず、足をついて向き直る秒。dive：着いたら、そのまま滑り台へ飛び込める
   const VALLEY = Object.freeze({
@@ -69,7 +69,7 @@
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   const temple = !!root.SKY_TEMPLE_MAP, q = root.location?.search || '', on = new URLSearchParams(q).get('kicks') !== '0' && !(root.SKY_CANYON_MAP && !temple) && !(temple ? /no(gim|isles|south)/ : /[?&](line|roofs)=0(&|$)/).test(q);   // 前の町・前の寺では出さない
   root.SKY_WALL_KICKS = Object.freeze({ on }); if (!on) return;
-  const VALLEY_ON = !temple && new URLSearchParams(q).get('valley') === '1', LIST = !VALLEY_ON ? SPOTS[temple ? 'temple' : 'town'] : (() => { const out = { ...SPOTS.town }; for (const k in VALLEY) out[k] = { ...out[k], ...VALLEY[k] }; return out; })(), S = root.skyWallKicks = { ...api, on, list: LIST, valley: VALLEY_ON, active: null, queued: null, ready: false, guarding: false, last: {}, stats: {} };
+  const VALLEY_ON = !temple && new URLSearchParams(q).get('valley') !== '0', LIST = !VALLEY_ON ? SPOTS[temple ? 'temple' : 'town'] : (() => { const out = { ...SPOTS.town }; for (const k in VALLEY) out[k] = { ...out[k], ...VALLEY[k] }; return out; })(), S = root.skyWallKicks = { ...api, on, list: LIST, valley: VALLEY_ON, active: null, queued: null, ready: false, guarding: false, last: {}, stats: {} };
   for (const k in LIST) S.stats[k] = { land: 0, wall: 0, kick: 0, leap: 0, miss: 0 };
   const I = () => root.__skyInternals, now = () => I()?.z.t ?? 0;
   S.loose = false;   // 壁へ倒さずに離した直後：カメラが今の棒の枠の中を通って黒くなるので、すぐ前を描かない（line-moves.js の lens。宙の 0.7 秒だけ）
