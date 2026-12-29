@@ -182,6 +182,8 @@
     const vert = (p, c) => { pos.push(p[0], p[1], p[2]); col.push(c[0], c[1], c[2]); };
     const quad = (a, b, c, d, ca, cb, cc, cd) => { vert(a, ca); vert(b, cb); vert(c, cc); vert(a, ca); vert(c, cc); vert(d, cd); };
 
+    // 舗装の下で、人が立てる床の高さ（無ければ 0）
+    const under = (x, z) => { let y = 0; for (const b of game.near?.(x - .1, z - .1, x + .1, z + .1) || []) if (!b.off && b.solid !== false && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY < -.7 && b.maxY > -6.5 && b.maxY < y && game.oe?.(x, b.maxY + .45, z, .25, 1.1)) y = b.maxY; return y; };
     // 4) the sheer wall: one face per cell side between the footing and the outside, in three bands (soft gradient)
     let faces = 0; const rim = [];
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
@@ -190,7 +192,8 @@
         if (inside(i + di, j + dj) && !outside[id(i + di, j + dj)]) continue;
         const cx = X0 + (i + .5) * CELL, cz = Z0 + (j + .5) * CELL, h = CELL / 2;
         const a = [cx + di * h - dj * h, 0, cz + dj * h + di * h], b = [cx + di * h + dj * h, 0, cz + dj * h - di * h];
-        const top = Math.min(0, floor[k]) - .6;
+        // 12/29 夜：壁の面が、下段の床（−3.5 m）の上を横切る所では、壁をその床より下から始める。当たりの無い絵だけの壁が通り道をふさいで見え、行き止まりだと思わせていた（西の下段 x −27〜−21・z −16 ほか）
+        const top = Math.min(0, floor[k], ...[-.7, 0, .7].flatMap(u => [-.35, .35].map(w => under(cx + di * (h + w) - dj * u, cz + dj * (h + w) + di * u)))) - .6;
         // ragged foot: neighbouring faces share a corner height; broad swells (9 m) plus small breaks (2.5 m)
         const foot = p => -7.5 - 5 * noise(p[0] / 9 + 11.3, p[2] / 9 - 4.7) - 2 * noise(p[0] / 2.5, p[2] / 2.5);
         const tone = (hash(i * 3 + di, j * 5 + dj) * 3) | 0, n = [di, 0, dj], base = stoneLit(n, tone);

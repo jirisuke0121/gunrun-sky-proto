@@ -68,7 +68,7 @@ const PORT = 8818;
         }
         if (roof) break; }
       if (roof) {
-        const { n, dx, dz } = roof; stand(n.x - dx * 1.5, n.y, n.z - dz * 1.5); const z = zs[0]; put(z, n.x, n.y, n.z); if (zs[1]) put(zs[1], 900, 0, 900);
+        const { n, dx, dz } = roof; stand(n.x - dx * 1.5, n.y, n.z - dz * 1.5); const z = zs[0]; if (!g.zombies.includes(z)) g.zombies.push(z); /* 分身の確かめの間、町の外（x 900）で待たせた追手が片付けられていることがある（12/29） */ put(z, n.x, n.y, n.z); if (zs[1]) put(zs[1], 900, 0, 900);
         tick(2, () => { put(z, n.x, n.y, n.z); if (zs[1]) put(zs[1], 900, 0, 900); });
         const hp0 = z.hp = z.maxHp || z.hp, y0 = z.pos.y; F.throw();
         let minHp = hp0, died = false; for (let i = 0; i < 180; i++) { c.invuln = 1e9; if (zs[1]) put(zs[1], 900, 0, 900); g.advance(dt); minHp = Math.min(minHp, z.hp); died = died || z.dead; }
