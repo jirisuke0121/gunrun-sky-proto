@@ -1,0 +1,11 @@
+# 屋根の上（高さ 2.2 m より上）で、追手 3 体に迫られてどの向きへ走っても噛まれる場面（docs/OPEN_WAYS_2026-12-29.md 8 章）。1 行＝1 台：名前|コマンド
+屋根 0|REGION=-75,65,-40,30,2.2,99 PART=0/10 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+屋根 1|REGION=-75,65,-40,30,2.2,99 PART=1/10 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+屋根 2|REGION=-75,65,-40,30,2.2,99 PART=2/10 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+屋根 3|REGION=-75,65,-40,30,2.2,99 PART=3/10 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+屋根 4|REGION=-75,65,-40,30,2.2,99 PART=4/10 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+屋根 5|REGION=-75,65,-40,30,2.2,99 PART=5/10 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+屋根 6|REGION=-75,65,-40,30,2.2,99 PART=6/10 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+屋根 7|REGION=-75,65,-40,30,2.2,99 PART=7/10 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+屋根 8|REGION=-75,65,-40,30,2.2,99 PART=8/10 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+屋根 9|REGION=-75,65,-40,30,2.2,99 PART=9/10 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
