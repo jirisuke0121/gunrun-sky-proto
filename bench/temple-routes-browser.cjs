@@ -33,8 +33,7 @@ const climb = () => {
     let grabbed = null; key('KeyW', 'keydown');
     run(.25); c.jumpBuf = .15; run(1.4, () => (grabbed = H.current()?.hold?.id || grabbed) && false || H.current());
     key('ShiftLeft', 'keyup');
-    run(.4); if (H.current()) c.jumpBuf = .15; run(1.6, () => c.onGround && c.pos.y > top - .3);   // 前へ倒したままなので、もう登り始めていることがある。登っている間の押しは、登り切ってからのジャンプになる（press-keep.js）
-    key('KeyW', 'keyup'); run(.3);
+    run(.4); c.jumpBuf = .15; run(1.6, () => c.onGround && c.pos.y > top - .3); key('KeyW', 'keyup'); run(.3);
     out.push({ name, grabbed, y: +c.pos.y.toFixed(2), ok: c.onGround && c.pos.y > top - .3 });
   }
   return out;
