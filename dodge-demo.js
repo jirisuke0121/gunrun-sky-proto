@@ -239,7 +239,7 @@ if (typeof window !== 'undefined' && !window.skyDodgeDemo) {
         const n = nodes[Math.floor(rand() * nodes.length)], yaw = Math.floor(rand() * 8) * TAU / 8;
         if (!n || Math.abs(n.x) > 70 || Math.abs(n.z) > 40) continue;
         const at = { x: n.x, y: n.y + .001, z: n.z }, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-        if (!stand(at.x, at.y, at.z) || (P.open && openDirs(at.x, at.y, at.z, 1.9, 4) < P.open)) continue;
+        if (!stand(at.x, at.y, at.z) || (P.open && openDirs(at.x, at.y, at.z, 3.6, 4) < P.open) /* 12/30：天井の低い所（中央の建物の通り抜け）を選ばない。頭の上が空いていないと、カメラが回り込む技が出ない */) continue;
         const zombies = [];
         for (const [f, r, extra] of layout) {
           const x = at.x + fx * f + rx * r, z = at.z + fz * f + rz * r;
