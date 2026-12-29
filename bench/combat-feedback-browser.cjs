@@ -33,7 +33,7 @@ const port=Number(process.env.SKY_TEST_PORT||18798),base=`http://127.0.0.1:${por
         const start=nav.nodes.find(n=>Math.abs(n.y)<.1&&Array.from({length:37},(_,i)=>i*.5-3).every(dx=>{
           const id=g.nodeAt(n.x+dx,n.y+.1,n.z);
           return id>=0&&Math.abs(nav.nodes[id].y-n.y)<.1&&
-            !sky.raycast(n.x+dx,n.y+1.1,n.z,1,0,0,.5);
+            !sky.raycast(n.x+dx,n.y+1.1,n.z,1,0,0,.5)&&!sky.raycast(n.x+dx,n.y+1.1,n.z,0,1,0,6);   // 12/29 空の見える所（屋根の下の部屋は、人が入るまで追手の道が閉じている）
         }));
         if(!start)throw Error('No native walkable strip');
         for(const e of g.zombies)sky.ue.remove(e.m.root);g.zombies.length=0;
