@@ -1,0 +1,7 @@
+// お寺の表（?front=1）の線が、今の寺の壁・床に掛からないか。node tools/south-line/front-clear.cjs
+const { open } = require('../temple/harness.cjs');
+(async () => { const { page, close, errors } = await open({ page: 'temple.html', port: 9791, query: '&front=1&pack=0', viewport: { width: 480, height: 270 } });
+  try { const r = await page.evaluate(() => { const S = SKY_FRONT, I = __skyInternals, out = [String(S.on)], h = S.hang, from = { sugi: [48.5, 9.2, -24], tobu: S.onTree(12.6, .3), ochiru: S.onTree(13.7, S.TREE.rest), take: [48.5, 5.5, 6.2], modoru: h(S.BAMBOO.tied), hajiku: h(S.BAMBOO.tied), nori: S.onDrum(0), mon: S.onDrum(9), korobu: S.onDrum(9), ochiru2: S.onDrum(0) };
+    const go = (name, p, id) => { const q = S.plan(id, { x: p[0], y: p[1], z: p[2] }), bad = []; for (let t = 0; t <= q.T; t += 1 / 60) { const [x, y, z] = q.at(t), k = q.seg(t)[0]; if (q.ground(k)) continue; if (!I.oe(x, y + .12, z, .3, 1.6)) bad.push([+t.toFixed(2), k, +x.toFixed(1), +y.toFixed(1), +z.toFixed(1)]); } out.push(name + ' T' + q.T.toFixed(2) + ' ' + q.at(q.T).map(v => v.toFixed(1)) + (bad.length ? ' 掛かり ' + bad.length + ' ' + JSON.stringify([bad[0], bad[bad.length >> 1], bad[bad.length - 1]]) : ' ok')); };
+    for (const id in from) go(id, from[id], id); go('take 近く', [47, 3.95, 15], 'take'); return out; });
+    console.log(r.join('\n')); console.log(errors.filter(e => !/404/.test(e)).slice(0, 5)); } finally { await close(); } })();
