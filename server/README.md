@@ -2,6 +2,12 @@
 
 許可一覧（`ALLOWED_ORIGINS`）に `https://*.itch.zone`（itch.io のゲームが動く枠のドメイン。itch.io 自体は要らない）、記録の `source` に `itch` を足した（`/telemetry`・`/runs` の集計・管理画面の絞り込み）。DB スキーマ変更なし。`GET /` の `build` は `2026-12-28-itch-origin`。**itch.io へ公開する前に Worker を更新する。**検査 `node bench/origins.test.cjs`・`node bench/itch-browser.cjs`。
 
+## 2026-12-29：素手のランも順位に入る（build `2026-12-29-bare-ranked`）
+
+12/10 から素手で始まり、銃は拾う物になったのに、順位の条件（`ranked-rules.js` の `eligible`）は「`gunOn` が `true` のまま」を求めていた。そのため、素手のまま終わったラン（`settings.gunOn: false`）と、その次に始めたラン（開始の控え `challenge.fixedSettings.gunOn: false`）が `rankingEligible: false` になっていた（12/29 の時点で直近 200 本中 61 本）。`gunOn` は値を問わず、真偽値であることだけを見る。ほかの設定・得点の検算は同じ。ランキングの版・D1 は変えていない。**過去の記録の `rankingEligible` は直していない**（直すときは `rank_cache` も空にする）。
+
+**決まり**：順位の固定設定に入れてよいのは、ランの間に変わらない物だけ。遊びの中で変わる値（銃を持っているか・武器）を入れない。検査は `bench/shared-score.test.cjs`（点はあり得る点にする。あり得ない点だと `plausible` で落ちて、条件を確かめたことにならない）。
+
 ## 2026-12-22：遊んだ人とプレイ回数（`GET /stats/plays`）
 
 旧市街と寺の、届いた全プレイ（`owner_runs`。途中でやめた回も数え、検証版は入らない）から、遊んだ人（端末の数）とプレイ回数を全体・マップごとに返し、`days` は日本時間の直近 14 日の回数。ホーム画面ウィジェット「空中回廊 記録」が読む。`owner_runs` を全行読むので `rank_cache` に 30 分ためる（`map='stats'`）。端末ID・名前は返さない。DB スキーマ変更なし。`GET /` の `playStats: 1`、`build` は `2026-12-22-play-stats-v1`。検査 `node bench/recent-plays.test.cjs`。

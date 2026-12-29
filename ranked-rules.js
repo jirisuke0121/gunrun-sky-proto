@@ -15,7 +15,11 @@
     kickChain: .85, knifeReach: 2.2, knifeKnock: 7.5, knifeStun: .7,
     knifeDmg: 1.4, stompUp: 9.5, slideCool: 2,
   });
-  const entries = Object.entries(settings);
+  // `gunOn` は 12/10（素手で始め、銃は拾う物）から「決まった設定」ではなく、そのとき銃を持っているかどうか。
+  // 素手のまま終わったラン（settings.gunOn: false）と、その次のラン（開始の控え fixedSettings.gunOn: false）が
+  // 「設定を変えた記録」として順位から外れていた（12/29 に直した。直近 200 本中 61 本）。値は問わず、真偽値であることだけ見る。
+  const held = Object.freeze(['gunOn']);
+  const entries = Object.entries(settings).filter(([key]) => !held.includes(key));
   // The shared board ranks Easy/Normal/Hard together. The trial tier (超ベリーハード) has its own
   // board from 2026-11-29: same fixed settings, scored like Hard (×1.2), never mixed into the shared one.
   const shared = Object.freeze(['easy', 'normal', 'hard']);
@@ -26,7 +30,7 @@
     const id = record.challenge?.id;
     if (!shared.includes(id) && !Object.hasOwn(separate, id)) return false;
     const fixed = record.challenge?.fixedSettings;
-    return fixed && entries.every(([key, value]) => fixed[key] === value &&
+    return fixed && held.every(key => typeof fixed[key] === 'boolean' && ['undefined', 'boolean'].includes(typeof (record.settings || {})[key])) && entries.every(([key, value]) => fixed[key] === value &&
       (!Object.hasOwn(record.settings || {}, key) || record.settings[key] === value));
   }
   const rules = Object.freeze({ version, templeVersion, settings, eligible, shared, separate, scoreAs });

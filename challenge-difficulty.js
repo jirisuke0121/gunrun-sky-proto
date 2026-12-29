@@ -184,7 +184,7 @@
     if (fixed) {
       Object.assign(game.U, fixedSettings);
       // 12/10: the run that starts with empty hands (weapon-drops.js) keeps the gun off until the handgun crate is taken. The record's
-      // fixedSettings (snapshot in begin(), before the opening) still say gunOn: true, so the ranking rules are the same as before.
+      // `gunOn` in the record is only "holding a gun right now": ranked-rules.js accepts either value (12/29; a retry after a bare run snapshots false).
       if (game.modeRef() !== 'menu' && window.skyWeaponDrops?.unarmed?.()) game.U.gunOn = false;
     } else if (fixedApplied) Object.assign(game.U, customSettings);
     fixedApplied = fixed;
