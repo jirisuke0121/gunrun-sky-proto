@@ -1,5 +1,5 @@
 // 壁を 1 回蹴る道（?kicks=1）の線に、壁・柱・床が掛からないか。始まりの床のどこから出ても（0.4 m おき）。鉄棒から壁へ直に入る所は、棒を離す点のまわりから。
-//   node tools/wall-kicks/clear.cjs [temple.html]　（QUERY='&valley=1' で谷くぐりの壁も）
+//   node tools/wall-kicks/clear.cjs [temple.html]　（谷くぐりの壁も。QUERY='&valley=0' で前）
 const { open } = require('../temple/harness.cjs'), PAGE = process.argv[2] || 'index.html';
 (async () => { const { page, close, errors } = await open({ page: PAGE, port: +process.env.PORT || 9490, difficulty: 'normal', query: '&kicks=1&campRush=0' + (process.env.QUERY || ''), viewport: { width: 480, height: 270 } });
   console.log((await page.evaluate(() => { const I = __skyInternals, S = skyWallKicks, g = I.U.gravity, out = [];

@@ -1,5 +1,5 @@
 import { installMinimap } from './minimap.js?v=20261222-opening-v1';
-import { installRunRecords } from './run-records.js?v=20261229-valleyon-v1';
+import { installRunRecords } from './run-records.js?v=20261230-valleyon-v2';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
 import { createSwing } from './parkour-swing.js?v=20261229-trap-v8';
 import { installRanking } from './ranking.js?v=20261222-name-v1';
