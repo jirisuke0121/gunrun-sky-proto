@@ -124,10 +124,12 @@ export function createJumpGun(game) {
   // 動かし方は本編の 1 歩（index.html の Dn・D_）と同じ：上下 → x → z の順に動かし、当たった箱の面へぴったり押し出す。片方の向きだけ当たったら、角を 5〜16 cm よけて
   // 通り抜ける。12/24 までは 1/30 秒おき・当たったら手前で止めるだけで、壁ぎわの着く所が 10〜20 cm ずれ、「角をよけて床の外へ出る」動きも知らなかった。
   const boxes = [];
-  function lands(vx, vz, lip, ix = 0, iz = 0, cap = 0, moving = false, pass = keep?.pass) {
+  // fine＝壁走りの後の守り（guard）：縁に手が掛かるかを 1/120 秒おきに見て、1 コマ（1/60 秒）以上続くときだけ数える（1/30 秒おきでは、速い落ち方で縁をつかむ飛びを見落とした）。
+  //   空中の処理の途中で聞くので、この 1 歩の重力は、もう速さに入っている（moving）。
+  function lands(vx, vz, lip, ix = 0, iz = 0, cap = 0, moving = !!keep?.fine, pass = keep?.pass, fine = keep?.fine) {
     // ふつうのジャンプ（イージーの補助）：鉄棒・綱・壁走りの壁・よじ登れる縁に届くなら、落ちるとは数えない
     const r = c.r || .32, h = c.h || 1.75, dt = JUMP_KEEP.step, e = 1e-4, span = dt * JUMP_KEEP.group, bottom = townFloor() - JUMP_KEEP.below;
-    let x = c.pos.x, y = c.pos.y, q = c.pos.z, vy = c.vel.y;
+    let x = c.pos.x, y = c.pos.y, q = c.pos.z, vy = c.vel.y, grip = 0;
     const over = (b, rr) => x - rr < b.maxX && x + rr > b.minX && y < b.maxY && y + h > b.minY && q - rr < b.maxZ && q + rr > b.minZ;
     const free = (px, pz) => { for (const b of boxes) if (px - r < b.maxX && px + r > b.minX && y + .03 < b.maxY && y + h - .01 > b.minY && pz - r < b.maxZ && pz + r > b.minZ) return false; return true; };
     for (let n = 0, end = Math.round(JUMP_KEEP.seconds / dt); n < end; n++) {
@@ -136,8 +138,9 @@ export function createJumpGun(game) {
         if (pass?.(x, y, q, vx, vz, vy, pressing, (c.airT || 0) + n * dt)) return true;
         const mx = r + Math.abs(vx) * span + .5, mz = r + Math.abs(vz) * span + .5, low = y - Math.max(0, -vy) * span - .3, high = y + h + Math.max(0, vy) * span + .1; boxes.length = 0;   // この 4 歩で触れるかもしれない箱だけ
         for (const b of game.near(x - mx, q - mz, x + mx, q + mz)) if (!b.off && b.minX < x + mx && b.maxX > x - mx && b.minZ < q + mz && b.maxZ > q - mz && b.minY < high && b.maxY > low) boxes.push(b);
-        if (pass && mantles(x, y, q)) return true;
+        if (pass && !fine && mantles(x, y, q)) return true;
       }
+      if (fine && (grip = mantles(x, y, q) ? grip + 1 : 0) > 2) return true;
       if (n || !moving) { if (ix || iz) [vx, vz] = push(vx, vz, ix, iz, cap, dt); vy = Math.max(vy - U.gravity * dt, -40); }
       y += vy * dt;
       const down = vy < 0; let floor = false; for (const b of boxes) if (over(b, r)) { if (down) { y = b.maxY + e; floor = true; } else { y = b.minY - h - e; vy = 0; } }
@@ -162,12 +165,12 @@ export function createJumpGun(game) {
   // 壁を蹴る・フックの綱が外れるのは、空中の処理（steerFlight）より前なので、上の held は前に宙にいたときの入力のまま。いまの入力は、本編の 1 歩の始めに input() で受け取っておく。
   const now = { x: 0, z: 0, on: false };
   function input(ix, iz, magnitude) { now.on = magnitude > 0; now.x = now.on ? ix : 0; now.z = now.on ? iz : 0; }
-  function reaches(vx, vz, pass) {
+  function reaches(vx, vz, pass, lip = JUMP_KEEP.lip, fine = false) {
     if (!game.near) return true; const was = [pressing, forward]; pressing = now.on; forward = now.on && -now.x * Math.sin(c.yaw) - now.z * Math.cos(c.yaw) > .1;
-    const ok = lands(vx, vz, JUMP_KEEP.lip, now.x, now.z, held[2], false, pass); [pressing, forward] = was; return ok;
+    const ok = lands(vx, vz, lip, now.x, now.z, held[2], fine, pass, fine); [pressing, forward] = was; return ok;
   }
   // 同じ向きのまま、町の床に着く一番速い値（無ければ null）。
-  function shorten(vx, vz, moving = false) {
+  function shorten(vx, vz, moving = !!keep?.fine) {
     const v = Math.hypot(vx, vz); if (v < 1e-3) return null;
     for (const lip of keep?.pass ? [JUMP_KEEP.inset, JUMP_KEEP.lip] : [JUMP_KEEP.inset, JUMP_KEEP.steady, JUMP_KEEP.lip]) {
       for (let s = v - JUMP_KEEP.scan; s > 0; s -= JUMP_KEEP.scan) if (lands(vx / v * s, vz / v * s, lip, 0, 0, 0, moving)) return [vx / v * s, vz / v * s];
@@ -189,7 +192,10 @@ export function createJumpGun(game) {
     const n = window.__game?.stats?.jumps || 0, fresh = n > jumpsSeen; jumpsSeen = n;
     if (keep?.pass && (window.skyAutoDodge?.flying || window.skyBite?.locked)) keep = null;
     const help = window.skyEasyHelp; if (!fresh || !help?.keepOn?.() || c.onGround || c.state !== 'normal' || !(c.vel.y > U.jumpVel * .5) || window.skyAutoDodge?.flying || window.skyGapAuto?.flying /* 走るだけの跳びは、着く所を決めてから跳んでいる */ || !game.near) return;
-    keep = { t0: z.t, vx: c.vel.x, vz: c.vel.z, ix: 0, iz: 0, next: 0, ok: true, trimmed: false, pass: help.grabs };
+    hold(help, help.grabs);
+  }
+  function hold(help, pass, fine = false) {
+    keep = { t0: z.t, vx: c.vel.x, vz: c.vel.z, ix: 0, iz: 0, next: 0, ok: true, trimmed: false, pass, fine };
     const v = Math.hypot(c.vel.x, c.vel.z);
     if (lands(c.vel.x, c.vel.z, JUMP_KEEP.plain)) return;
     let to = null;
@@ -197,7 +203,13 @@ export function createJumpGun(game) {
     const kind = to ? 'turn' : 'short'; to ||= shorten(c.vel.x, c.vel.z);
     if (!to) { const bx = c.lastGround.x - c.pos.x, bz = c.lastGround.z - c.pos.z, b = Math.hypot(bx, bz) || 1; for (const s of [1, 2, 3]) if (lands(bx / b * s, bz / b * s, JUMP_KEEP.lip)) { to = [bx / b * s, bz / b * s]; break; } }   // もう縁の外で押したとき：踏み切った床へ戻る
     if (!to) return;
-    c.vel.x = keep.vx = to[0]; c.vel.z = keep.vz = to[1]; keep.trimmed = true; help.kept?.(kind);
+    c.vel.x = keep.vx = to[0]; c.vel.z = keep.vz = to[1]; keep.trimmed = true; help.kept?.(kind); return kind;
+  }
+  // 壁走りの後の飛び（wall-catch.js の ④）：難易度を問わず、この 1 回の飛びだけ、ふつうのジャンプの補助と同じ守りを始める。直したら 'turn'／'short'。
+  function guard(pass) {
+    const help = window.skyEasyHelp; if (!keepOn || keep || flight || !help?.TURNS || !game.near) return;
+    const ok = reaches(c.vel.x, c.vel.z, pass, JUMP_KEEP.plain, true); if (!ok) return hold(help, pass, true);
+    keep = { t0: z.t, vx: c.vel.x, vz: c.vel.z, ix: 0, iz: 0, next: 0, ok, trimmed: false, pass, fine: true };   // いまの入力のままで着く：何も変えない（途中で入れる向きが変わったときだけ守る）
   }
   // 飛んでいる間、edge-assist.js の空中の処理から毎歩（入力の加速の後・移動の前）呼ばれる。直したランでは true（着地の補助は重ねない）。
   function keepInTown(inputX, inputZ, magnitude, cap, dt) {
@@ -369,5 +381,5 @@ export function createJumpGun(game) {
     if(spot){mark.position.set(spot.x,spot.y+.07,spot.z);const k=1+.14*Math.sin(z.t*6);markRing.scale.set(k,k,1);}
     syncControl();
   }
-  return {fire,tick,steerFlight,input,reaches,chooseLanding,get aim(){return aim;},get flight(){return flight;},get keep(){return keep;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
+  return {fire,tick,steerFlight,input,reaches,guard,chooseLanding,get aim(){return aim;},get flight(){return flight;},get keep(){return keep;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
 }

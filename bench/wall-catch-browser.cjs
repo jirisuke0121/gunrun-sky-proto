@@ -1,7 +1,17 @@
 // 壁走りで落ちない・窓へ飛び込める（12/29、wall-catch.js・window-dive.js の aim、docs/TRAP_SPOTS_2026-12-29.md 6 章）。実プレイで落ちた形を、本物の入力（W・Space）で走らせる。
 //   node bench/wall-catch-browser.cjs ['&wallCatch=0&windowAim=0']   引数を付けると前の動き（止まる・落ちるのが正しい）
+//   壁を走り終えた後（wallLeave）だけは、いつもの町で、?wallLeave=0 と並べて数える（12/28 の実プレイ 14 本で町の外へ落ちた 19 回のうち 7 回が、中央の建物の西の壁を北へ走り抜けた後だった）
 // 地形の直し（trap-spots.js）は切って回す：始める場所は、直す前の町で実際に落ちた所（東の隙間の板の高さが違う）
 const { open } = require('../tools/temple/harness.cjs');
+// 中央の建物の西の壁（x −14）を北へ走り、北の角（z −14）の先へ出る：先は下の床（−3.5 m、z −18.4〜−13）、その向こうに北の梁（0 m、z −25.2〜−22.8）
+const west = () => { const g = __game, c = g.P, R = g.debug.renderer; R.render = () => {}; R.clear = () => {}; Object.assign(g.S, { sendLog: false, autoFire: false }); for (let i = 0; i < 720 && !(c.onGround && g.GAME.t > .5); i++) g.frameOnce(1 / 60);
+  const r2 = v => Math.round(v * 100) / 100, out = [], space = down => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: 'Space', key: ' ', bubbles: true }));
+  const run = (y0, z0, deg, after) => { const a = deg * Math.PI / 180, vx = Math.sin(a) * 6, vz = -Math.cos(a) * 6, yaw = Math.atan2(-vx, -vz); g.zombies.length = 0; g.GAME.spawnT = 1e9; g.GAME.t = 70; c.life = 3; c.state = 'normal'; g.keys.KeyW = false; window.skyWindowDive.restore(); g.placeAt({ x: -17, y: .02, z: -8, yaw }); for (let i = 0; i < 8; i++) g.advance(1 / 60);
+    c.pos.set(-15.4, y0, z0); c.vel.set(vx, 3, vz); c.onGround = false; c.edgeJump = true; c.airT = .3; c.jumpT = 0; g.keys.KeyW = true; let on = false, left = null, land = null, slow = 99, kick = null;
+    for (let i = 0; i < 360; i++) { c.yaw = left && after === '左' ? yaw + Math.PI / 2 : yaw; if (left && after === '離す') g.keys.KeyW = false; if (kick !== null && i === kick) space(true); if (kick !== null && i === kick + 6) space(false);
+      const was = c.state; g.advance(1 / 60); if (c.state === 'wallrun') { if (!on && after === '蹴る') kick = i + 9; on = true; left = null; } else if (was === 'wallrun') left = [r2(c.pos.y), r2(c.pos.z)]; if (on && !c.onGround && c.pos.z < z0 - .5 && c.pos.z > -13.6) slow = Math.min(slow, Math.hypot(c.vel.x, c.vel.z));
+      if (c.pos.y < -9) { land = 'void'; break; } if (i > 12 && c.onGround) { land = [r2(c.pos.x), r2(c.pos.y), r2(c.pos.z)]; break; } } space(false); g.keys.KeyW = false; return { y0, z0, deg, after, on, left, land, slow: r2(slow) }; };
+  for (const y0 of [1, 2, 3, 4, 5, 6]) for (const z0 of [-3, -9]) for (const deg of [12, 28]) for (const after of ['前', '離す', '左', '蹴る']) out.push(run(y0, z0, deg, after)); return { runs: out, kept: window.skyWallCatch?.stats.kept }; };
 const query = process.argv[2] || ''; let ok = true; const check = (v, m) => { console.log((v ? 'ok  ' : 'NG  ') + m); ok &&= v; };
 (async () => { const g = await open({ page: 'index.html', port: +(process.env.PORT || 8957), difficulty: 'hard', query: '&manualFire=1&paraglider=0&campRush=0&returnRush=0&loopRush=0&pack=0&help=0&trap=0' + query });
   try { const r = await g.page.evaluate(() => { const g = __game, c = g.P, R = g.debug.renderer; R.render = () => {}; R.clear = () => {}; Object.assign(g.S, { sendLog: false, autoFire: false });
@@ -32,4 +42,10 @@ const query = process.argv[2] || ''; let ok = true; const check = (v, m) => { co
     check(r.away.every(q => !inside(q)), '窓から離れる向きへ倒した人は、窓へ入れない ' + s(r.away));
     check(r.ground.some(q => q.wall > .2) && !r.ground.some(inside), '路地の地面からの壁走りで、同じ向きへ倒したままでは窓に入らない：' + r.ground.length + ' 回のうち 壁を走った ' + r.ground.filter(q => q.wall > .2).length + '・窓に入った ' + r.ground.filter(inside).map(q => q.z + ',' + q.deg + '°,' + q.jump).join(' ')); console.log('    ' + s(r.stats));
     const errs = g.errors.filter(e => !/404|Failed to load/.test(String(e))); check(!errs.length, 'エラーなし ' + errs.slice(0, 2).join(' / ')); } finally { await g.close(); }
+  const town = async q => { const g = await open({ page: 'index.html', port: +(process.env.PORT || 8957), difficulty: 'hard', query: '&manualFire=1&paraglider=0&campRush=0&returnRush=0&loopRush=0&bigLap=0&pack=0&help=0' + q }); try { return await g.page.evaluate(west); } finally { await g.close(); } };
+  if (!query) { const now = await town(''), before = await town('&wallLeave=0'), fell = r => r.runs.filter(q => q.on && q.land === 'void'), beam = r => r.runs.filter(q => q.on && Array.isArray(q.land) && q.land[1] > -.2 && q.land[1] < .2 && q.land[2] < -22);
+    check(now.runs.filter(q => q.on).length > 80 && !fell(now).length, `西の壁を北へ走り抜けても落ちない：${now.runs.filter(q => q.on).length} 本のうち奈落 ${fell(now).length}（?wallLeave=0 では ${fell(before).length}）・受け止めた ${now.kept} 回 ${JSON.stringify(fell(now).slice(0, 2))}`);
+    check(fell(before).length >= 12 && !before.kept, '?wallLeave=0 では、前のとおり落ちる（検査が本当に見ているか）'); check(beam(now).length >= beam(before).length - 2 && beam(before).length > 0, `高い所から出れば、前と同じように北の梁に手が掛かる（${beam(before).length} → ${beam(now).length} 本）`);
+    const less = now.runs.filter((q, i) => q.on && q.after === '前' && q.slow < before.runs[i].slow - .3); check(!less.length, `角までは、壁を走る速さを変えない（途中の窓でも。同じ 1 本どうしで遅くなった ${less.length} 本 ${JSON.stringify(less.slice(0, 2))}）`);
+    if (process.env.LIST) now.runs.forEach((q, i) => { const b = before.runs[i]; if (JSON.stringify(q.land) !== JSON.stringify(b.land)) console.log('    ', q.y0, q.z0, q.deg, q.after, '出た所', JSON.stringify(b.left), JSON.stringify(b.land), '→', JSON.stringify(q.land)); }); }
   console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1); })().catch(e => { console.error(e); process.exit(1); });

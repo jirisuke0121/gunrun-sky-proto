@@ -27,6 +27,37 @@ export function coplanarLifts(faces, rule = COPLANAR) {
   }
   return level;
 }
+// 12/29: where only two paints meet in one stretch of floor of one height, the step is chosen for the PAINT, not for
+// each face: every slab of the central roof one step up, every wall top under them as built. Face by face the slabs of one roof ended up on
+// three heights, and the seams between them drew thin dark lines where every run starts. The paint with more area goes in front.
+// (A stretch = faces that overlap, and faces of one paint that touch. Only boxes with several materials: one with a single material may still
+// be drawn apart from its neighbours later, and a plaza should stay in front of the end of a walkway that runs into it.)
+export function paintLifts(faces, rule = COPLANAR) {
+  const level = coplanarLifts(faces, { ...rule, free: true }), planes = new Map(), size = f => (f.rect[2] - f.rect[0]) * (f.rect[3] - f.rect[1]);
+  faces.forEach((f, i) => { (planes.get(f.plane) || planes.set(f.plane, []).get(f.plane)).push(i); });
+  for (const [plane, list] of planes) {
+    if (!plane.startsWith('1+')) continue;   // floors only
+    const root = new Map(list.map(i => [i, i])), find = i => { while (root.get(i) !== i) i = root.get(i); return i; }; const clash = new Set(), seams = new Set();
+    for (let p = 0; p < list.length; p++) for (let q = p + 1; q < list.length; q++) {
+      const a = faces[list[p]].rect, b = faces[list[q]].rect, w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+      const same = faces[list[p]].skin === faces[list[q]].skin, over = w > .01 && h > .01;
+      if (!over && !(same && w > -.01 && h > -.01 && Math.max(w, h) > .01)) continue;   // apart, only a corner in common, or another paint beside it
+      root.set(find(list[p]), find(list[q])); if (over && !same && w * h > rule.area) clash.add(list[p]); if (same && level[list[p]] !== level[list[q]]) seams.add(list[p]);
+    }
+    const parts = new Map(); for (const i of list) { const r = find(i); (parts.get(r) || parts.set(r, []).get(r)).push(i); }
+    for (const part of parts.values()) {
+      const area = new Map(); for (const i of part) area.set(faces[i].skin, (area.get(faces[i].skin) || 0) + size(faces[i]));
+      if (area.size !== 2 || !part.every(i => faces[i].many) || !part.some(i => clash.has(i)) || !part.some(i => seams.has(i))) continue;
+      const [[one, a], [, b]] = [...area], front = a > b ? one : [...area.keys()][1]; for (const i of part) level[i] = faces[i].skin === front ? 1 : 0;
+    }
+  }
+  return level;
+}
+// Moves a lifted face and everything of the same box that ends on it. Until 12/29 only the four corners of the face moved: the side faces
+// stayed behind and a slit of 4-8 mm opened along the edge, a thin line of sky or cloud next to the runner.
+function liftFace({ geometry, axis, sign, at }, level) {
+  const { array, count } = geometry.attributes.position; for (let v = 0; v < count; v++) if (Math.abs(array[v * 3 + axis] - at) < 1e-4) array[v * 3 + axis] += sign * level * COPLANAR.step;
+}
 function boxFaces(geometry, groups, materials) {
   // The six axis-aligned faces of a plain box as [{ axis, sign, plane, rect, skin, indices }], or [] for any other shape.
   const { position, normal } = geometry.attributes, count = geometry.index?.count ?? position.count;
@@ -37,10 +68,9 @@ function boxFaces(geometry, groups, materials) {
     const axis = n.findIndex(value => Math.abs(value) > .9999); if (axis < 0) return [];
     const sign = Math.sign(n[axis]), key = axis + (sign > 0 ? '+' : '-');
     let face = out.get(key);
-    if (!face) out.set(key, face = { axis, sign, at: get(v, axis), rect: [Infinity, Infinity, -Infinity, -Infinity], skin: materials[group.materialIndex].uuid, vertices: new Set() });
+    if (!face) out.set(key, face = { axis, sign, at: get(v, axis), rect: [Infinity, Infinity, -Infinity, -Infinity], skin: materials[group.materialIndex].uuid });
     const [a, b] = [0, 1, 2].filter(k => k !== axis).map(k => get(v, k));
     face.rect = [Math.min(face.rect[0], a), Math.min(face.rect[1], b), Math.max(face.rect[2], a), Math.max(face.rect[3], b)];
-    face.vertices.add(v);
   }
   for (const face of out.values()) face.plane = face.axis + (face.sign > 0 ? '+' : '-') + Math.round(face.at * 500);
   return [...out.values()];
@@ -58,14 +88,14 @@ export function liftCoplanarBoxes(game, { lift = new URLSearchParams(globalThis.
     taken.add(object.geometry);
     const geometry = object.geometry, many = Array.isArray(object.material), materials = many ? object.material : [object.material];
     const groups = many ? geometry.groups : [{ start: 0, count: geometry.index?.count ?? geometry.attributes.position.count, materialIndex: 0 }];
-    for (const face of boxFaces(geometry, groups, materials)) faces.push({ ...face, geometry });
+    for (const face of boxFaces(geometry, groups, materials)) faces.push({ ...face, geometry, many });
+    geometry.userData ??= {}; geometry.userData.skyLiftSeen = true;   // settled here: the pass in mergeStaticMaterialGroups leaves it alone
   }
   let lifted = 0;
-  coplanarLifts(faces, { ...COPLANAR, free: true }).forEach((level, i) => {
+  paintLifts(faces).forEach((level, i) => {
     if (!level) return;
-    const { geometry, axis, sign, vertices } = faces[i], position = geometry.attributes.position;
-    for (const v of vertices) position.array[v * 3 + axis] += sign * level * COPLANAR.step;
-    position.needsUpdate = true; geometry.boundingBox = geometry.boundingSphere = null; lifted++;
+    const { geometry } = faces[i]; liftFace(faces[i], level);
+    geometry.attributes.position.needsUpdate = true; geometry.boundingBox = geometry.boundingSphere = null; lifted++;
   });
   return lifted;
 }
@@ -123,14 +153,12 @@ export function mergeStaticMaterialGroups(game, cellSize = 32, { force = false, 
       const faces = [];
       for (const [object, groups] of solids) {
         const geometry = object.geometry.clone().applyMatrix4(object.matrixWorld);
-        transformed.set(object, geometry);
+        transformed.set(object, geometry); if (object.geometry.userData?.skyLiftSeen) continue;
         for (const face of boxFaces(geometry, groups, Array.isArray(object.material) ? object.material : [object.material])) faces.push({ ...face, geometry });
       }
       coplanarLifts(faces).forEach((level, i) => {
         if (!level) return;
-        const { geometry, axis, sign, vertices } = faces[i], array = geometry.attributes.position;
-        for (const v of vertices) array.array[v * 3 + axis] += sign * level * COPLANAR.step;
-        lifted++;
+        liftFace(faces[i], level); lifted++;
       });
     }
     for (const bucket of buckets.values()) {

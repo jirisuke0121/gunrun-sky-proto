@@ -121,6 +121,7 @@
     return { skirt, houses, towers, top, chimneys };
   }
 
+  const lowTops = new Map();   // face -> top of its wall (see wallTop)
   function build(game, mood, parent = game.ue) {
     const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom;
     const NX = Math.round((X1 - X0) / CELL), NZ = Math.round((Z1 - Z0) / CELL);
@@ -184,9 +185,11 @@
 
     // 12/29: some of the paving has a LOWER walkway under it or right beside it (3.5 m down: the west and the north-east stairs). The wall
     // hung from the paving stood in the middle of that walkway - it looked like a dead end, nobody bumped into it, and it hid the runner
-    // from the camera. "Everything is below the paving" now holds for the low walkways too: near one, the wall starts 0.6 m under IT.
-    // ?lowPath=0 = before.
-    const LOW_NEAR = 1.3, LOW_ROOM = .9, lowPath = params.get('lowPath') !== '0';
+    // from the camera. "Everything is below the paving" now holds for the low walkways too: near one, a wall that stood higher than 0.6 m
+    // over it starts 0.6 m under IT. ?lowPath=0 = before.
+    // The tops are the same for every scenery, and only a few faces have a box low enough beside them: look the boxes up first, cast rays
+    // only there, and keep the answers for the next build (the harbour and the jungle build this twice while the town is loading).
+    const LOW_NEAR = 1.3, LOW_ROOM = .9, REACH = Math.hypot(LOW_NEAR, .9) + .1, lowPath = params.get('lowPath') !== '0';
     const lowFloor = (x, z, from) => {                       // the lowest walkable surface under (x, z), between the wall's top and the fall
       let y = 40, best = null;
       for (let guard = 0; guard < 12; guard++) {
@@ -197,9 +200,11 @@
       return best;
     };
     const wallTop = (top, cx, cz, di, dj) => {              // (cx, cz) = middle of the face, (di, dj) = its outward normal
-      if (!lowPath) return top; let low = top + .6;
-      for (let u = -.9; u <= .91; u += .45) for (let v = -LOW_NEAR; v <= LOW_NEAR + .01; v += LOW_NEAR / 3) { const y = lowFloor(cx + di * v - dj * u, cz + dj * v + di * u, top); if (y !== null) low = Math.min(low, y); }
-      return Math.min(top, low - .6);
+      if (!lowPath) return top; const key = [cx, cz, di, dj].join(' '); if (lowTops.has(key)) return lowTops.get(key);
+      let low = top, seen = 0;
+      if (game.jn.some(b => b.maxY > -8 && b.maxY < top - .6 && b.maxX > cx - REACH && b.minX < cx + REACH && b.maxZ > cz - REACH && b.minZ < cz + REACH))
+        for (let u = -.9; u <= .91; u += .45) for (let v = -LOW_NEAR; v <= LOW_NEAR + .01; v += LOW_NEAR / 3) { const y = lowFloor(cx + di * v - dj * u, cz + dj * v + di * u, top); seen++; if (y !== null) low = Math.min(low, y); }
+      low = low < top - .6 ? low - .6 : top; lowTops.set(key, low); lowTops.looked = (lowTops.looked || 0) + (seen ? 1 : 0); return low;
     };
     // 4) the sheer wall: one face per cell side between the footing and the outside, in three bands (soft gradient)
     let faces = 0; const rim = [];

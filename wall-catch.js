@@ -5,8 +5,11 @@
 //      → 蹴った瞬間に先を読み、町の外へ落ちるときだけ、壁から離れる速さを、床に着く一番大きい値まで弱める。前への速さ・上への速さは同じ。
 //   ③ 壁がすぐ横なのに落ちる：壁の 1.47 m 以内に入らないと走り出さないので、梁の真ん中から跳ぶと届かなかった。
 //      → 壁に沿って跳び、そのままだと町の外へ落ちるときだけ、壁へ寄せる（空中の操作と同じ強さ）。
+//   ④ 壁の終わりから奈落へ飛び出す（12/29 夜、直近の実プレイ 14 本の落下 19 回のうち 7 回。中央の建物の西の壁）：壁走りは 9.3 m/s より速いので、壁が切れた先の床
+//      （北の下段・北の梁）を越えて落ちていた。→ 壁を離れた瞬間に先を読み、町の外へ落ちるときだけ、その飛びの間、着ける床に合わせて寄せる・遅くする
+//      （イージーのふつうのジャンプと同じ守り。jump-gun.js の guard）。着く飛び方・印で蹴る技は同じ。?wallLeave=0 で前。
 //   新しく着ける所は作らない（着く床・走る壁は前と同じ）。?wallCatch=0 で前（RULE）。
-export const WALL_CATCH = Object.freeze({ near: 1.47, far: 2.9, along: .8, pull: 3.2, accel: 14, again: .1, kicks: [.8, .65, .5, .35, .2, .1, 0], slip: [.05, .1, .16], ahead: 2.5, before: 1.2 });
+export const WALL_CATCH = Object.freeze({ near: 1.47, far: 2.9, along: .8, pull: 3.2, accel: 14, again: .1, kicks: [.8, .65, .5, .35, .2, .1, 0], slip: [.05, .1, .16], ahead: 2.5, before: 1.2, gap: 2.6 });
 
 // 走っている向き（壁の面の向き n と、壁が体のどちら側か side から。index.html の J_ と同じ決め方）。
 export const runDirection = (n, side) => [-n.z * side || 0, n.x * side || 0];
@@ -21,11 +24,11 @@ export function softerKick(vx, vz, nx, nz, reaches) {
 
 if (typeof window !== 'undefined' && window.__skyInternals) (() => {
   const game = window.__skyInternals, { c, U, z } = game, on = !/[?&]wallCatch=0(&|$)/.test(String(location.search || ''));
-  const stats = { slips: 0, climbs: 0, resumed: 0, kicks: 0, leans: 0 };
+  const stats = { slips: 0, climbs: 0, resumed: 0, kicks: 0, leans: 0, kept: 0 }, leaveOn = on && !/[?&]wallLeave=0(&|$)/.test(String(location.search || ''));
   // ① 壁走りの 1 歩ごと（index.html・canyon.html の K_）。(r, a)＝壁に沿う速さ。止められていなければ null／'ledge'＝段に登り始めた／[向き x, 向き z, 壁へ押す速さ]
-  let stopped = false;
+  let stopped = false, ran = null, jumped = false;   // ran＝壁を走っていた・蹴った最後の時刻
   function corner(dt, r, a, n) {
-    if (!on || !(dt > 0) || !n) return null;
+    if (!on || !(dt > 0) || !n) return null; ran = z.t; jumped = false;
     if (Math.hypot(r, a) >= 1) { if (stopped) { stopped = false; stats.resumed++; } return null; }
     const [dx, dz] = runDirection(n, c.wallSide), fits = (x, y) => game.oe(x, c.pos.y + .03, y, c.r, c.h - .04); stopped = true;
     for (const o of WALL_CATCH.slip) {
@@ -43,7 +46,7 @@ if (typeof window !== 'undefined' && window.__skyInternals) (() => {
   const reaches = (vx, vz) => window.skyJumpGun.reaches(vx, vz, help);
   // ② 蹴った直後（wall-jump-spots.js）
   function kick(nx, nz) {
-    if (!town() || !window.skyJumpGun?.reaches) return;
+    if (!town() || !window.skyJumpGun?.reaches) return; ran = z.t; jumped = true;
     const v = softerKick(c.vel.x, c.vel.z, nx, nz, reaches); if (v) { c.vel.x = v[0]; c.vel.z = v[1]; stats.kicks++; }
   }
 
@@ -55,7 +58,22 @@ if (typeof window !== 'undefined' && window.__skyInternals) (() => {
       for (const w of game.near(at[0] - 1, at[2] - 1, at[0] + 1, at[2] + 1)) if (window.__skyCanWallRunOnFace?.(w, n)) { faces.push({ n, plane: nx ? (nx > 0 ? w.maxX : w.minX) : (nz > 0 ? w.maxZ : w.minZ), lo: nx ? w.minZ : w.minX, hi: nx ? w.maxZ : w.maxX, w }); break; } }
     return faces;
   }
+  // ④ 壁を離れた最初の 1 歩。窓の所のように、壁がいったん切れてもすぐ先に続きがあり、体がまだ壁ぎわにあるとき（落ちながら触れれば、また走り出す）は、壁が終わるまで待つ。
+  // 待たないと、壁を走っている途中で遅くなり、前は手が掛かっていた北の梁に届かなくなる。
+  function onward() {
+    const n = c.wallN, v = Math.hypot(c.vel.x, c.vel.z), y = c.pos.y + 1; if (!n || v < 1) return false;
+    for (let d = .2; d <= WALL_CATCH.gap; d += .2) { const x = c.pos.x + c.vel.x / v * d, q = c.pos.z + c.vel.z / v * d, X = x - n.x * (c.r + .6), Q = q - n.z * (c.r + .6);
+      for (const w of game.near(X, Q, X, Q)) { if (w.off || !(X > w.minX && X < w.maxX && Q > w.minZ && Q < w.maxZ && y > w.minY && y < w.maxY) || !window.__skyCanWallRunOnFace?.(w, n)) continue;
+        const off = (n.x ? c.pos.x - (n.x > 0 ? w.maxX : w.minX) : c.pos.z - (n.z > 0 ? w.maxZ : w.minZ)) * (n.x || n.z); if (off < c.r + .16) return true; } }
+    return false;
+  }
+  function leave() {
+    const t = ran; ran = null; if (!leaveOn || !(z.t - t >= 0 && z.t - t < .1) || !town() || c.onGround || c.state !== 'normal' || !window.skyJumpGun?.guard) return false;
+    if (!jumped && onward()) { ran = z.t; return false; }
+    if (!window.skyJumpGun.guard(help)) return false; stats.kept++; return true;
+  }
   function air(ix, iz, mag, dt) {
+    if (c.state === 'wallrun') { ran = z.t; jumped = false; } else if (ran !== null && leave()) return true;   // 窓の縁で、壁に付いた次の 1 歩に離れることがある（corner は呼ばれない）
     if (!town() || c.onGround || c.state !== 'normal' || !c.edgeJump || !(mag > 0) || window.skyJumpGun?.keep /* 落ちない補助が見ている間は任せる */) { lean = null; next = 0; return false; }
     const v = Math.hypot(c.vel.x, c.vel.z); if (v < 3.5 || c.vel.y < -7) { lean = null; return false; }
     if (z.t >= next || z.t < next - 1) { const had = lean; next = z.t + WALL_CATCH.again; lean = null;

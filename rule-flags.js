@@ -18,7 +18,7 @@
     'nearTap', // 12/29 円を少し外れた指も、いちばん近いボタンの物にする（touch-rescue.js。押せる範囲だけ）
     'camRoom', // 12/29 カメラの居場所：細い物は通す・空いている側へ・なめらかに寄る（camera-room.js。絵だけ）
     'slopeSides', // 12/29 東西の坂の側面の壁が見えなかった（enhancements.js。絵だけ・当たりは同じ、docs/TRAP_SPOTS_2026-12-29.md の 8 章）
-    'lowPath', // 12/29 町の下の通路に、当たりの無い石の壁を立てない（town-foundation.js。絵だけ、同じ文書の 11 章）
+    'lowPath', // 12/29 町の下の通路に、当たりの無い石の壁を立てない（town-foundation.js。絵だけ、同じ文書の 10-4）
     'lang', 'go', 'mapGo', 'dev', 'unlock', // unlock: difficulty-unlock.js（all＝全部開く・reset＝消す。選べる難易度だけ）
     // 音
     'bgm', 'snd', 'snd_debug', 'speedSfx', 'impactSfx', 'nearVoice', // nearVoice: 12/25 近づく声（near-voice-sfx.js。既定、=0 で前）
@@ -59,7 +59,7 @@
     'trap',   // 12/29 追い詰められて詰みやすい所の直し（trap-spots.js、docs/TRAP_SPOTS_2026-12-29.md）
     'hookLow',   // 12/29 軒の下の的で、頭が上の床に当たって綱が外れても奈落へ投げ出さない（hook-landing.js、同じ文書の 7 章）
     'dropRun',   // 12/29 走って下の床へ降りるとき、宙で遅くならない（gap-trick.js の planRun、同じ文書の 9 章）
-    'wallCatch', 'windowAim',   // 12/29 壁走りの角・蹴り・届かない壁で落ちない（wall-catch.js）・窓の前の台から窓へ寄せる（window-dive.js、同じ文書の 6 章）
+    'wallCatch', 'wallLeave', 'windowAim',   // 12/29 壁走りの角・蹴り・届かない壁で落ちない・壁を走り終えた先に床が無いときだけ手前の床へ降ろす（wall-catch.js）・窓の前の台から窓へ寄せる（window-dive.js、同じ文書の 6 章）
     'ease',   // 12/29 イージーを逃げ切るまで、覚えた技の所で 1 回だけゆっくりに（first-ease.js、docs/FIRST_NIGHT_2026-12-28.md 13 章）
     'taki',   // 12/28 滝をさかのぼる道（寺だけ、既定。temple-taki.js、docs/TEMPLE_TAKI_2026-12-28.md）
     'hall',   // 12/28 堂の中を抜ける道（寺だけ、既定。temple-hall.js、docs/TEMPLE_HALL_2026-12-28.md）
