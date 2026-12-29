@@ -28,6 +28,7 @@ let asset = null, holder = null, model = null, motion = null, grip = null, morph
 let loading = null, activeClip = '', clipTime = 0, jumpTime = 0, landTime = 0, wasGrounded = true, shotTime = 1, lastAmmo = null, slidePose = 0;
 let occludedHuman=null;
 let gripPoint = new Vector3(), muzzleFlash = null;
+let pitchLeftover = 0; const gripLeftover = new Vector3();   // よじ登りの境目で、銃を持つ手の点が残している分
 let gaitPhase = 0, runPose = 0, gripPitch = 0, bodyYawOffset = 0, turnBank = 0;
 // 12/20: リプレイの記録へ渡す、今の体の動き（使っている姿勢の名前と、その中の位置 0〜1）。ghost-replay.js が 10 回／秒読む。
 let replayClip = '', replayPhase = 0;
@@ -546,8 +547,15 @@ function updateMotion(dt, speed) {
     blendedGrip.y += (carry[1] - blendedGrip.y) * runWeight;
     blendedGrip.z += (carry[2] - blendedGrip.z) * runWeight;
   }
-  gripPoint.lerp(blendedGrip, smooth);
-  gripPitch += (wantedPitch - gripPitch) * smooth;
+  // 12/29 登り終わってすぐは、銃を持つ手の点も体の絵と同じ速さで移す（先に動かすと、銃だけが手から 0.3 m ほど離れて浮いて見えた）
+  const carry = tied ? joined.carry : null;
+  if (carry !== null) {
+    if (carry === 1) { gripLeftover.copy(gripPoint).sub(blendedGrip); pitchLeftover = gripPitch - wantedPitch; }
+    gripPoint.copy(blendedGrip).addScaledVector(gripLeftover, carry); gripPitch = wantedPitch + pitchLeftover * carry;
+  } else {
+    gripPoint.lerp(blendedGrip, smooth);
+    gripPitch += (wantedPitch - gripPitch) * smooth;
+  }
   contactFrame = null;
   if (next === 'swing'||next==='gripSlip') {
     const handA = motion.hands[selected][lo], handB = motion.hands[selected][hi];
@@ -1272,9 +1280,9 @@ function update(dt, preparingShot = false) {
     delta.copy(wanted).sub(pivot);camera.rotation.set(window.skyFixedCamera.pitch,window.skyFixedCamera.view.yaw,0);
   }
   if (room) {   // 決まった技（つながる道・滑って飛ぶ・登る道）と鉄棒・綱は、その技のカメラのまま。乗り越え・決め技・よじ登り・はしご・フックの間は、ふだんと同じに空いている側を選ぶ（plain・climbView）
-    const playDt = sky.modeRef() === 'play' ? dt : 0, lean = seen?.lean || 0, live = room.live, plain = climbView && leaping && !seen?.on() && !fling?.on, busy = !!seen?.on() || lean > .01 || (!!glow?.on || leaping) && !plain || !!fling?.on || !!pack && pack.k > .05 || !['normal', 'slide', 'wallrun'].includes(c.state) && !(climbView && (c.state === 'ledge' || c.state === 'ladder' || c.state === 'hook'));
+    const playDt = sky.modeRef() === 'play' ? dt : 0, lean = seen?.lean || 0, live = room.live, plain = climbView && (leaping || !!glow?.on) && !seen?.on() && !fling?.on, busy = !!seen?.on() || lean > .01 || (!!glow?.on || leaping) && !plain || !!fling?.on || !!pack && pack.k > .05 || !['normal', 'slide', 'wallrun'].includes(c.state) && !(climbView && (c.state === 'ledge' || c.state === 'ladder' || c.state === 'hook'));
     thinPass = Math.min(.35, Math.max(0, thinPass + (thinWas ? -playDt : playDt * 1.5)));   // 細い物が 0.35 秒より長く重なり続けたら（立ち止まった所など）、壁と同じに数えて逃げる
-    const got = live.plan(playDt, (side, lift, wide = 0) => { sideK = side; sideAdd = wide; blocker = null; const long = tiltedView(camera, Math.max(lift, lean), chase, null); return safe < 1 ? long * safe : Math.max(long, room.ROOM.goal); }, { canLift: !!window.skyFollowCamera?.active, free: !busy, through: beyond });
+    const got = live.plan(playDt, (side, lift, wide = 0) => { sideK = side; sideAdd = wide; blocker = null; const long = tiltedView(camera, Math.max(lift, lean), chase, null); return safe < 1 ? long * safe : climbView ? Math.max(long, room.ROOM.goal) : long; }, { canLift: !!window.skyFollowCamera?.active, free: !busy, through: beyond });
     const tilt = Math.max(got.lift, lean); sideK = got.side; sideAdd = got.wide; blocker = null; thinSeen = false;
     const len = tiltedView(camera, tilt, chase, null); thinWas = thinSeen; if (tilt > .001) camera.rotateX(-tilt);
     if (len > 1e-4) {

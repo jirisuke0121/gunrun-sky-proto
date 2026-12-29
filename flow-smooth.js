@@ -27,7 +27,7 @@
 
   const zero = () => ({ x: [0, 0, 0], v: [0, 0, 0] });
   let foot = { off: [0, 0, 0] }, eye = { off: [0, 0, 0] }, fade = 0, lean = 0, lift = 0, liftK = 0, slope = 0, base = null, flowAge = 9, far = -1, out = 0, easing = 0, room = 1, tight = 0, moved = null;   // 見せる足元・カメラ
-  let key = '', wait = 0, left = null, shown = null, age = 9, holding = false;                             // 姿勢
+  let key = '', wait = 0, left = null, shown = null, age = 9, rest = 0, holding = false;                             // 姿勢
   let first = false, qShown = null, qStep = null, hip = null, hipV = [0, 0, 0], offQ = zero(), offP = zero(), rel = null, raw = null, rawV = [0, 0, 0];   // 体
   // よじ登り・縁つかみ・乗り越え（12/29、?climbView=0 で前）：手を縁に合わせるために、体の絵が 1 コマで 0.6〜2 m 動いていた → 体の絵だけ、続きから寄せる（カメラの扱いは near のまま＝技の間とは数えない）
   const CLIMB = /^(catch|mantle|vault)$/, climbOn = new URLSearchParams(root.location?.search || '').get('climbView') !== '0', climb = k => climbOn && CLIMB.test(k);
@@ -66,12 +66,15 @@
       if (dt > 0) {
         if (k !== key && flow(key) && !flow(k) && TRANSIT.test(k) && shown && wait < R.hold) { wait++; holding = true; return shown; }   // 技から技へ移る間の 1〜2 コマ：前の形のまま待つ
         holding = false; wait = 0; age += dt; since += dt;
-        if (k !== key) { const f = flow(k) || flow(key); if (f || climb(k) || climb(key)) { const was = current(); left = {}; for (const n of new Set([...Object.keys(was), ...Object.keys(targets)])) { const d = (was[n] || 0) - (targets[n] || 0); if (Math.abs(d) > .002) left[n] = d; } age = 0; first = true; grip = !f; if (f) since = 0; } key = k; }
+        if (k !== key) { const f = flow(k) || flow(key); if (f || climb(k) || climb(key) || grip && age < .6 && !near()) {   // 登り終わってすぐの着地・走り出しも、続きから寄せる（寄せずに変えると、手足が 1 コマで 0.5 m 動いた）
+          const was = current(); left = {}; for (const n of new Set([...Object.keys(was), ...Object.keys(targets)])) { const d = (was[n] || 0) - (targets[n] || 0); if (Math.abs(d) > .002) left[n] = d; } age = 0; first = true; grip = !f; if (f) since = 0; } key = k; }
       }
       if (!joining()) { left = shown = null; return null; }
-      const w = rate(R.pose), e = left ? (1 + w * age) * Math.exp(-w * age) : 0, out = { ...targets }; if (e > .004) for (const n in left) out[n] = (out[n] || 0) + left[n] * e; else left = null;
+      const w = rate(R.pose), e = left ? (1 + w * age) * Math.exp(-w * age) : 0, out = { ...targets }; rest = e; if (e > .004) for (const n in left) out[n] = (out[n] || 0) + left[n] * e; else left = null;
       return shown = out;
     },
+    // よじ登りの境目から、前の姿勢が残っている割合（1 → 0）。1＝境目のコマ。銃を持つ手の点を、体の絵と同じ速さで移す（human-view.js）。よじ登りの境目でなければ null
+    get carry() { return grip && shown ? rest : null; },
     // 体の回り（腰を軸に）。向きを決めた後・手や床に合わせる前に呼ぶ
     turn(holder, dt) {
       const now = holder.quaternion.clone(); let out = now;
