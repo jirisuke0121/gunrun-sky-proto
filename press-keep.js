@@ -6,7 +6,7 @@
 //   速さ・跳べる高さ・待ち時間は変えない。`?keepPress=0` で前・`?keepPress=climb,bite,hook` で 1 つずつ（rule-flags.js の RULE）。
 (function (root) {
   'use strict';
-  const KEEP = Object.freeze({ MASH: .35, BITE: .3, HOOK: .5, LOW: 4.5, LIFE: 1.3 });
+  const KEEP = Object.freeze({ MASH: .35, BITE: .3, HOOK: .5, LOW: 5, LIFE: 1.3 });
   // 覚えてよい押しか（単体の検査と共有）：t＝押した時刻、prev＝その前の押し
   const single = (t, prev) => !(t - prev < KEEP.MASH);
   if (typeof module !== 'undefined' && module.exports) { module.exports = { KEEP, single }; return; }
@@ -39,7 +39,9 @@
   // 跳んだ先に床があるか：本編のジャンプと同じ速さで、今倒している向きのまま飛んだ先を読む（jump-gun.js の先読み）。
   function safe() {
     const g = I(), c = g.c, J = root.skyJumpGun; if (!J?.reaches) return true; const vy = c.vel.y, y = c.pos.y;
-    c.vel.y = g.U.jumpVel; const ok = J.reaches(c.vel.x, c.vel.z, null), at = J.landedAt; c.vel.y = vy; if (ok && at >= y - KEEP.LOW) return true;
+    c.vel.y = g.U.jumpVel; const ok = J.reaches(c.vel.x, c.vel.z, null), at = J.landedAt;
+    const grab = !ok && !!root.skyEasyHelp?.grabs && J.reaches(c.vel.x, c.vel.z, root.skyEasyHelp.grabs);   // 床には着かなくても、鉄棒・綱・壁走りの壁・よじ登れる縁に届く
+    c.vel.y = vy; if (ok && at >= y - KEEP.LOW || grab) return true;
     if (!c.onGround) return false; const q = root.skyFlowVault?.lookGap?.(true); return !!q && !q.why;   // ふつうには届かなくても、跳び移りの決め技なら届く
   }
   // よじ登り・乗り越え（本編の B_）と決め技（flow-vault.js の land）が終わった歩に呼ばれる。
