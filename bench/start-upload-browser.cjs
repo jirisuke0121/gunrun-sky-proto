@@ -25,7 +25,7 @@ const port = process.env.START_UPLOAD_PORT || '8897', base = `http://127.0.0.1:$
       const page = await ctx.newPage();
       page.on('pageerror', e => errors.push(url + ': ' + e.message));
       await page.route('https://**/*', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"top":[],"total":0}' }));
-      await page.goto(base + url);
+      await page.goto(base + url, { timeout: 120000 });
       await page.waitForFunction(() => window.__game && window.skyHomeWarm && !document.getElementById('bStart').disabled, null, { timeout: 180000 });
       // 下準備が走者を描く直前と直後を拾う
       await page.waitForFunction(() => window.skyHomeWarm.stats.compiles >= 1, null, { timeout: 120000 });
@@ -55,7 +55,7 @@ const port = process.env.START_UPLOAD_PORT || '8897', base = `http://127.0.0.1:$
       const page4 = await ctx4.newPage(); page4.on('pageerror', e => errors.push(url + ' (4): ' + e.message));
       await page4.route('https://**/*', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"top":[],"total":0}' }));
       let arrive; const late = url === 'temple.html', gate = new Promise(done => { arrive = done; }); if (late) await page4.route(/-lo\.glb/, async route => { await gate; await route.continue(); });   // 寺では、追手の遠い体が支度の後に届く遅い回線を試す（12/29：走り出しの 1 コマ目で組んでいた）
-      await page4.goto(base + url + '?sniper=1');   // sniper=1：スナイパーの箱も出す（自動操作では出ない）
+      await page4.goto(base + url + '?sniper=1', { timeout: 120000 });   // sniper=1：スナイパーの箱も出す（自動操作では出ない）
       await page4.waitForFunction(() => { const s = window.skyHomeWarm.stats, n = (window.__skyInternals.zombieModels() || []).length; return n >= 6 && s.rest && s.models >= n; }, null, { timeout: 120000 });
       if (late) { assert.equal(await page4.evaluate(() => __skyInternals.zombieModels().filter(e => e.lo).length), 0); arrive(); await page4.waitForFunction(() => { const s = window.skyHomeWarm.stats; return s.lateShapes > 1 && s.rest && __skyInternals.zombieModels().every(e => e.lo); }, null, { timeout: 60000 }); await page4.waitForTimeout(2500); }
       const mid = await page4.evaluate(() => { const g = __game, C = __glc, out = []; window.__hold = true; g.startGame(); g.P.invuln = 1e9;
