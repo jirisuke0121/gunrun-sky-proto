@@ -30,7 +30,7 @@ const out = 'browser-evidence/zombie-search'; fs.mkdirSync(out, { recursive: tru
         const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
         const obstruction=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y-.25,dz=b.z-a.z,len=Math.hypot(dx,dy,dz);return s.raycast(a.x,a.y+1.5,a.z,dx/len,dy/len,dz/len,len-.1);};
         const visible=(a,b)=>!obstruction(a,b);
-        const nodes=g.NAV.nodes.filter(n=>s.oe(n.x,n.y+.05,n.z,.31,1.8));
+        const nodes=g.NAV.nodes.filter(n=>(n.x>-70)&&s.oe(n.x,n.y+.05,n.z,.31,1.8));   // x -72 は西の端の板の道（12/29、trap-spots.js）：分身を出せる広さが無い
         let chosen;
         for(let i=0;i<nodes.length&&!chosen;i+=Math.max(1,Math.floor(nodes.length/180))){
           const a=nodes[i],b=nodes.find(n=>dist(a,n)>4&&dist(a,n)<9&&Math.abs(a.y-n.y)<.2&&visible(a,n));
