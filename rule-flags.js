@@ -58,6 +58,7 @@
   const RULE = Object.freeze([
     'keepPress',   // 12/29 体が動けない間の押しを覚える（press-keep.js、docs/PRESS_KEEP_2026-12-29.md）
     'edgeHold',   // 12/29 縁ぎりぎりに降りても動けるように（edge-assist.js、docs/TRAP_SPOTS_2026-12-29.md 2 章）
+    'doorEarly', 'ladderPress',   // 12/29 戸は体が届く前に開き始める（indoor-feedback.js）・はしごに付いた直後のジャンプで後ろへ離れない（escape-routes.js。同じ設計書の 12 章）
     'trap',   // 12/29 追い詰められて詰みやすい所の直し（trap-spots.js、docs/TRAP_SPOTS_2026-12-29.md）
     'hookLow',   // 12/29 軒の下の的で、頭が上の床に当たって綱が外れても奈落へ投げ出さない（hook-landing.js、同じ文書の 7 章）
     'dropRun',   // 12/29 走って下の床へ降りるとき、宙で遅くならない（gap-trick.js の planRun、同じ文書の 9 章）
