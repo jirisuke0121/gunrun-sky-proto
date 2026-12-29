@@ -81,7 +81,7 @@
   const css = document.createElement('style');
   css.textContent = `
 .sky-first-night :is(#unityScoreHud,.hud-tl,#combatFeedback,#skillDock,#tFire,#ammoBox,#edgePins),
-:is(.sky-first-night,.sky-first-run) :is(#unityDifficulty,#unityScoreHud .unity-score,#unityTickAward,#clarityRail,#autoDodgeNote,#autoDodgeGauge,#skyMinimap,#tSlide,#markMark,#toast,#hint,#scorePop,#skillTasks,#nightGoal,#contextActions,#escapeRouteHint),
+:is(.sky-first-night,.sky-first-run) :is(#unityDifficulty,#unityScoreHud .unity-score,#unityTickAward,#clarityRail,#autoDodgeNote,#autoDodgeGauge,#skyMinimap,#tSlide,#markMark,#toast,#hint,#scorePop,#skillTasks,#nightGoal:not([data-kind=done]),#contextActions,#escapeRouteHint),
 .sky-first-run:not(.fr-flash) #tFlash,.sky-first-run:not(.fr-rescue) #tRescue,.sky-first-run:not(.fr-hook) #hookMark,.sky-first-run:not(.fr-gun) :is(#tFire,#ammoBox),.sky-first-run:not(.fr-jumpgun) #tJumpGun{display:none!important}
 .fr-say #blastHint{display:none!important}
 .fr-now-flash #tFlash,.fr-now-rescue #tRescue,.fr-now-gun #tFire,.fr-now-jumpgun #tJumpGun{outline:4px solid #ffd98a!important;outline-offset:4px;animation:firstNightKey .7s infinite alternate}
@@ -251,7 +251,7 @@
     if (g.mode !== 'play' || g.GAME.over || t < last - .5) { endLive(); return; } last = t; clock += dt; if (root.skyFirstLap?.done) root.skyFirstLap.carry(dt, true);   // 終わった・やり直した：次からは、いつもの画面
     if (frozen) { for (const e of s.Jt) e.anim?.(0); return; }
     // 教える間にかわせなかった人には、最初の合図でもう一度だけ止める
-    if (reteach && cueAge() >= CFG.see && fit(Y().wind.z) && c.onGround && ['normal', 'slide'].includes(c.state)) { reteach = false; frozen = true; foe = Y().wind.z; base = Y().stats.parries; praise = clock; note('stop', { cue: Y().shown }); prompt('stop'); return; }
+    if (reteach && !root.skyFirstRunGuide?.visible /* 目標のカードと言葉が重なって読めない */ && cueAge() >= CFG.see && fit(Y().wind.z) && c.onGround && ['normal', 'slide'].includes(c.state)) { reteach = false; frozen = true; foe = Y().wind.z; base = Y().stats.parries; praise = clock; note('stop', { cue: Y().shown }); prompt('stop'); return; }
     if (praise) { if (Y().stats.parries > base) { say('done'); if (clock - praise > 1.6) { praise = 0; say(''); } return; } if (clock - praise > 1) praise = 0; }
     const card = root.skyFirstRunGuide?.visible;
     if (shown1) { if (clock - shownAt < CFG.hold && !(clock - shownAt > 1 && !card && !CASES.find(k => k[0] === shown1)[2] && CASES.some(([name, due, urgent]) => urgent && !open.has(name) && due()))) return; mark('fr-now-' + shown1, false); shown1 = null; say(''); }   // 囲まれた・危ないは、急がない 1 行（フックなど）を 1 秒で追い越す
