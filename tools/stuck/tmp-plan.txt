@@ -1,12 +1,12 @@
-詰み 0|BEFORE=/tmp/before PART=0/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
-詰み 1|BEFORE=/tmp/before PART=1/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
-詰み 2|BEFORE=/tmp/before PART=2/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
-詰み 3|BEFORE=/tmp/before PART=3/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
-詰み 4|BEFORE=/tmp/before PART=4/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
-詰み 5|BEFORE=/tmp/before PART=5/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
-詰み 6|BEFORE=/tmp/before PART=6/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
-詰み 7|BEFORE=/tmp/before PART=7/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
-詰み 8|BEFORE=/tmp/before PART=8/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
-詰み 9|BEFORE=/tmp/before PART=9/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
-詰み 10|BEFORE=/tmp/before PART=10/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
-詰み 11|BEFORE=/tmp/before PART=11/12 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 今 0|PINCH=1 REGION=-75,65,-40,30,-4.2,2.2 PART=0/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 今 1|PINCH=1 REGION=-75,65,-40,30,-4.2,2.2 PART=1/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 今 2|PINCH=1 REGION=-75,65,-40,30,-4.2,2.2 PART=2/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 今 3|PINCH=1 REGION=-75,65,-40,30,-4.2,2.2 PART=3/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 今 4|PINCH=1 REGION=-75,65,-40,30,-4.2,2.2 PART=4/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 今 5|PINCH=1 REGION=-75,65,-40,30,-4.2,2.2 PART=5/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 前 0|QUERY='&ways=0' PINCH=1 REGION=-75,65,-40,30,-4.2,2.2 PART=0/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 前 1|QUERY='&ways=0' PINCH=1 REGION=-75,65,-40,30,-4.2,2.2 PART=1/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 前 2|QUERY='&ways=0' PINCH=1 REGION=-75,65,-40,30,-4.2,2.2 PART=2/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 前 3|QUERY='&ways=0' PINCH=1 REGION=-75,65,-40,30,-4.2,2.2 PART=3/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 前 4|QUERY='&ways=0' PINCH=1 REGION=-75,65,-40,30,-4.2,2.2 PART=4/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
+挟まれ 前 5|QUERY='&ways=0' PINCH=1 REGION=-75,65,-40,30,-4.2,2.2 PART=5/6 node tools/stuck/corner.cjs /tmp/c.json; echo B64; gzip -c /tmp/c.json | base64 -w 1400
