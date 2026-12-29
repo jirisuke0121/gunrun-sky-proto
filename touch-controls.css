@@ -13,6 +13,8 @@ html.touch .tb{font-size:13px;box-shadow:0 1px 4px #0003}
 html.touch .desktop-slide-help{display:none!important}
 #tSlide[hidden]{display:none!important}
 #tSlide:disabled{opacity:.32;box-shadow:none}
+/* 12/29 灰色の間は、指を後ろへ通す：ジャンプの左脇を外した指が、ここで消えていた。どのボタンの物かは touch-rescue.js が決める */
+html.touch #tSlide:disabled{pointer-events:none}
 #tSlide.slope-ready{opacity:1;border-color:#8bf1f0;background:#19666be6;box-shadow:0 0 0 3px #7ee8ef44}
 #tSlide.slope-active{opacity:.8;border-color:#b3ffff;background:#21575bd9}
 /* 跳び移りの決め技（flow-vault.js、?gapTrick=1）：今押せば出る間だけ。滑れる斜面の光と同じ色 */

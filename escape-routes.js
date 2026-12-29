@@ -15,6 +15,9 @@ const style=document.createElement('style');style.textContent=`
 #escapeRouteActions button.selected{border-color:#ffe0a0;background:#685329f2;color:#fff4d2}
 #escapeRouteHint[hidden],#escapeRouteActions[hidden]{display:none!important}
 @media(max-height:500px){#escapeRouteHint{top:83px;font-size:11px;max-width:calc(100% - 310px)}#escapeRouteActions{bottom:var(--touch-bottom,16px)}#escapeRouteActions button{min-height:48px;padding:6px 12px}}
+/* 12/29 スマホ：前は画面下の中央で、道具のボタン（衝撃玉・分身・緊急退避）の上に重なっていた（はしごの上に居る間、分身は全部・緊急退避は端が隠れ、押すとはしごを降りる）。
+   道具の並びのすぐ上・残弾の箱の左へ。2 つ以上（ジップの行き先）は縦に積む。検査 bench/route-buttons-browser.cjs */
+html.touch #escapeRouteActions{left:min(calc(50% + 14px),calc(100% - var(--touch-right,16px) - 354px));transform:none;bottom:calc(var(--touch-bottom,16px) + 25px + clamp(48px,calc(var(--control-height,100dvh) * .145),58px));flex-direction:column;align-items:flex-start;gap:8px}
 `;document.head.append(style);
 // A door crossing wins over the ordinary auto-climb. Jump+forward selects the
 // adjacent ladder deliberately, consuming that press on attachment.

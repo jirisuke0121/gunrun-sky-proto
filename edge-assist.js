@@ -2,31 +2,71 @@
 (() => {
   const game = window.__skyInternals;
   const { c } = game;
-  let last = null;
+  let last = null, below = .45;   // below：これより低い床は奈落と同じに見る。低い段へ押し続けて降りる間だけ 1.1（corner-slip.js の stepOff、12/28）
   const eligible = () => c.vel.y <= 0 && (c.state === 'normal' || c.state === 'slide');
 
+  // 縁の死角（12/29、docs/TRAP_SPOTS_2026-12-29.md 2 章）：床を見る幅は体より 6 cm せまい（縁の手前で止めるため）。跳んで縁ぎりぎりに降りた・
+  // 追手に押されたなどで、体（半径 0.32 m）は縁に載っているのにその幅では床が無い所に立つと、内側へ倒しても 1 コマでは床に届かず、毎コマ速さが 0 に戻って
+  // どの向きへも動けなかった。実プレイ 160 本のうち 92 本で起きていて、1 秒より長く固まったのが 46 回。ここでは体の幅いっぱいで見る。?edgeHold=0 で前。
+  const HOLD = !/[?&]edgeHold=0(&|$)/.test(typeof location === 'object' && location ? String(location.search || '') : '');
+  function footing(r) {
+    const { x, y, z } = c.pos;
+    for (const floor of game.near(x - r, z - r, x + r, z + r)) if (!floor.off && floor.solid !== false && floor.maxY >= game.fallY && floor.maxY >= y - .45 && floor.maxY <= y + .42 &&
+      x - r < floor.maxX && x + r > floor.minX && z - r < floor.maxZ && z + r > floor.minZ) return true;
+    return false;
+  }
+  const TIGHT = .06;
+  // そこへ 1 歩で動いて、壁に押し戻されないか（本編の当たり Dn と同じ決まり：0.42 m までの段は、その上に体が入れば上がる）
+  function open(dx, dz) {
+    const x = c.pos.x + dx, z = c.pos.z + dz, r = c.r; let y = c.pos.y;
+    for (const b of game.near(x - r, z - r, x + r, z + r)) {
+      if (b.off || b.solid === false || !(x - r < b.maxX && x + r > b.minX && z - r < b.maxZ && z + r > b.minZ && y < b.maxY && y + c.h > b.minY)) continue;
+      if (b.maxY - y <= .42 && game.oe(x, b.maxY + 1e-4, z, r, c.h)) { y = b.maxY + 1e-4; continue; }
+      return false;
+    }
+    return true;
+  }
+  function reach() {
+    const tight = Math.max(0, c.r - TIGHT);
+    if (!HOLD || footing(tight)) return tight;
+    return footing(c.r - .0005) ? c.r - .0005 : c.r;   // 縁から外へは出さない（体が載っている幅より先は床と見ない）。最後のは、載っているのが 0.5 mm だけのとき
+  }
+  // 壁に当たって止まるまで何 m 進めるか（1 つの軸だけ。塞がれていなければ Infinity）
+  function room(x, z) {
+    const long = Math.abs(x) + Math.abs(z), n = Math.ceil(long / .3); let free = 0;
+    for (let i = 1; i <= n; i++) {
+      if (open(x * i / n, z * i / n)) { free = i / n; continue; }
+      let end = i / n; for (let j = 0; j < 8; j++) { const m = (free + end) / 2; if (open(x * m, z * m)) free = m; else end = m; }
+      return free * long;
+    }
+    return Infinity;
+  }
+
   function field(dx, dz) {
-    const radius = Math.max(0, c.r - .06);
+    const radius = reach();
+    // 幅いっぱいで見ている間は、壁の下にある床を「続き」と数えない：体は壁で止まり、縁の外へ流れる分だけが残って落ちる（橋の南の縁 × 東の戸口の柱で見つけた）。
+    const wide = radius > c.r - TIGHT + 1e-6, mx = wide && dx ? room(dx, 0) : Infinity, mz = wide && dz ? room(0, dz) : Infinity;
+    const stop = (v, most) => v < -most ? -most : v > most ? most : v;
     const floors = game.near(Math.min(c.pos.x, c.pos.x + dx) - radius - .2,
       Math.min(c.pos.z, c.pos.z + dz) - radius - .2,
       Math.max(c.pos.x, c.pos.x + dx) + radius + .2,
       Math.max(c.pos.z, c.pos.z + dz) + radius + .2)
       .filter(floor => !floor.off && floor.solid !== false && floor.maxY >= game.fallY);
-    const contains = (floor, x, z) => x - radius < floor.maxX && x + radius > floor.minX &&
-      z - radius < floor.maxZ && z + radius > floor.minZ;
+    const contains = (floor, px, pz) => { const x = c.pos.x + stop(px - c.pos.x, mx), z = c.pos.z + stop(pz - c.pos.z, mz);
+      return x - radius < floor.maxX && x + radius > floor.minX && z - radius < floor.maxZ && z + radius > floor.minZ; };
     // Follow contiguous stair/ramp steps at the collision solver's reach.
     // A floor several metres below cannot support the next footstep.
     function surface(x, z, height) {
       let top = -Infinity;
       for (const floor of floors) {
-        if (floor.maxY >= height - .45 && floor.maxY <= height + .42 &&
+        if (floor.maxY >= height - below && floor.maxY <= height + .42 &&
           floor.maxY > top && contains(floor, x, z)) top = floor.maxY;
       }
       return top;
     }
     let boundaryHeight = c.pos.y;
     function sweep(x, z) {
-      if (floors.some(floor => floor.maxY >= c.pos.y - .45 && floor.maxY <= c.pos.y + .42 &&
+      if (floors.some(floor => floor.maxY >= c.pos.y - below && floor.maxY <= c.pos.y + .42 &&
         contains(floor, c.pos.x, c.pos.z) && contains(floor, c.pos.x + x, c.pos.z + z))) return 1;
       const samples = Math.max(1, Math.ceil(Math.hypot(x, z) / .08));
       let safe = 0, height = c.pos.y;
@@ -64,6 +104,7 @@
   function steer(dt, inputX, inputZ, magnitude, speedLimit, incomingSpeed) {
     last = null;
     if (c.onGround && dt > 0) window.skyGapAuto?.wish(inputX, inputZ, magnitude, speedLimit, dt);
+    if (dt > 0) below = window.skyCornerSlip?.stepOff?.(dt, inputX, inputZ, magnitude, speedLimit) ? 1.1 : .45;
     if (!c.onGround || !eligible() || !(dt > 0)) return;
     // A gap jump is lined up (flow-feel.js, trial): keep the run-up speed to the edge.
     if (window.skyFlow?.armed || window.skyFlowVault?.braceless) return;   // braceless：広い隙間の決め技を押した後、縁の手前まで走る間（flow-vault.js、12/26）
@@ -161,8 +202,10 @@
     return { top: roof.top, x: x0 + ux * target, z: z0 + uz * target };
   }
   function airborne(inputX, inputZ, magnitude, speedLimit, dt) {
+    if (window.skyWindowDive?.aim?.(inputX, inputZ, magnitude, speedLimit, dt)) { air = null; return; }   // 窓の前の台から跳んだら、窓へ寄せる（window-dive.js）
     if (window.skyJumpGun?.steerFlight?.(inputX, inputZ, magnitude, speedLimit, dt)) { air = null; return; } // ジャンプ弾：町の外へ落ちない（12/23、jump-gun.js の keepInTown）
     if (window.skyGapAuto?.air(inputX, inputZ, magnitude)) { air = null; return; }   // 走るだけの跳び（gap-auto.js）：決めた所へ着くまで
+    if (window.skyWallCatch?.air(inputX, inputZ, magnitude, dt)) { air = null; return; }   // 落ちるだけの跳びで、すぐ横に走れる壁があれば寄せる（wall-catch.js）
     if (!landingAssist) return;
     if (c.swingFlight?.free) { air = null; return; }   // 12/27 大車輪で飛ぶ先が決まっている棒（town-line.js）
     if (c.onGround || c.state !== 'normal' || !c.edgeJump) { air = null; return; }

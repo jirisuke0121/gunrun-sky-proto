@@ -71,10 +71,10 @@ if (game && hud) {
   const at = { px: 0, py: 0, angle: 0, onScreen: false };
   function locate(x, y, z, margin, bottomMargin = margin, topMargin = margin) {
     const f = Se.getWorldDirection(dir), fl = Math.hypot(f.x, f.z) || 1, fx = f.x / fl, fz = f.z / fl;
-    const dx = x - Se.position.x, dz = z - Se.position.z;
+    const from = Se.near > .3 ? c.pos : Se.position, dx = x - from.x, dz = z - from.z;   // 12/29 カメラが壁の向こうに居る間（camera-room.js）は人から見た向き：人のすぐ後ろの追手は、カメラからは「前」に居る
     const lx = dx * -fz + dz * fx, lz = dx * fx + dz * fz;      // right / ahead in the camera's horizontal frame
     proj.set(x, y, z).project(Se);
-    const onScreen = proj.z < 1 && Math.abs(proj.x) < .94 && Math.abs(proj.y) < .9;
+    const onScreen = proj.z > -1 && proj.z < 1 && Math.abs(proj.x) < .94 && Math.abs(proj.y) < .9;   // −1 より手前＝描いていない所に居る（同じ場面）
     let px, py, angle;
     if (onScreen) { px = (proj.x * .5 + .5) * w; py = (-proj.y * .5 + .5) * h; angle = 0; }
     else {

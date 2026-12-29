@@ -1,0 +1,10 @@
+// 直した所を、決まった視点から撮る（前後の比べ）。node tools/stuck/shots.cjs 出力フォルダ [追加のクエリ] [視点の名前,…]     ROOT=<前の版>
+// 視点は [名前, 目の位置, 見る点]。目の高さは人のカメラ（約 2.4 m）と、少し上から。
+const path=require('path'),fs=require('fs'),{open}=require('./probe.cjs');
+const V=[['towerE',[-39,2.4,-3.6],[-31,1.2,-1.6]],['towerE2',[-25.5,2.6,-3.8],[-33,1.4,-1.8]],['towerC',[-34.8,2.6,-15.5],[-31.6,1.4,-7]],['towerC2',[-26,2.6,-3.4],[-32.3,1.4,-7]],['hut',[-56,7.5,-8.5],[-56,1.2,2]],['hutN',[-50.5,2.4,-3.2],[-55,1.2,0]],['hutIn',[-54.2,2,.4],[-59,1.2,5.4]],
+ ['pileW',[-63.2,3.2,-.4],[-61.5,1.4,7]],['stairW',[-61.2,3.4,3.2],[-64,1.6,-4]],['L2',[-52.6,2.6,9.7],[-46,1.4,10]],['L2b',[-43.6,3,12.6],[-48,1.4,9.8]],['L1',[-44.4,2.6,-1],[-44.7,1.4,5]],['pileS',[-26,3,10.5],[-31,1.2,5.6]],['pileM',[-37,3.4,15],[-39,1,9]],['court',[-59,11,19],[-59,4,13]],['hutE',[33.6,3,4.6],[37,1,9.5]],['wallE',[42.5,3,-3.2],[37.2,1.2,-8.2]],['wallE2',[34.6,2.6,-10.6],[38.6,1.2,-6.5]],['west',[-66,22,-2],[-48,0,6]]];
+(async()=>{const {chromium}=require('playwright');const {browser,server,page}=await open(chromium,process.argv[3]||'');const dir=process.argv[2]||'shots',only=(process.argv[4]||'').split(',').filter(Boolean);fs.mkdirSync(dir,{recursive:true});
+try{await page.setViewportSize({width:960,height:540});await page.evaluate(()=>{const c=__game.P;__put(-24,0,9,0);__game.S.quality&&0;});await page.waitForTimeout(500);
+ for(const [n,e,t] of V){if(only.length&&!only.includes(n))continue;const u=await page.evaluate(({e,t})=>{const d=__game.debug,r=d.renderer,s=d.scene,c=d.camera;r.setSize(960,540,false);const k=c.clone();k.aspect=960/540;k.fov=70;k.position.set(...e);k.lookAt(...t);k.updateProjectionMatrix();k.updateMatrixWorld(true);r.render(s,k);r.render(s,k);return r.domElement.toDataURL('image/jpeg',.9);},{e,t});fs.writeFileSync(path.join(dir,n+'.jpg'),Buffer.from(u.split(',')[1],'base64'));}
+ console.log('ok',await page.evaluate(()=>JSON.stringify(window.SKY_MAP_PRUNE)));
+}finally{await browser.close();server.kill();}})().catch(e=>{console.error(e);process.exit(1);});

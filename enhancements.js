@@ -1,5 +1,5 @@
 import { installMinimap } from './minimap.js?v=20261222-opening-v1';
-import { installRunRecords } from './run-records.js?v=20261229-ease6';
+import { installRunRecords } from './run-records.js?v=20261229-ease7';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
 import { createSwing } from './parkour-swing.js?v=20261229-learn6';
 import { installRanking } from './ranking.js?v=20261222-name-v1';
@@ -17,7 +17,7 @@ import { createZombieFall } from './zombie-fall.js?v=20261216-bossfall-v1';
 import { createNavWatch } from './nav-watch.js?v=20261103-nav-watch-v1';
 import { createZombiePursuit } from './zombie-pursuit.js?v=20261106-ascent-v1';
 import { createGhostReplay } from './ghost-replay.js?v=20261229-michi5';
-import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapon-port.js?v=20261224-old-v3';
+import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapon-port.js?v=20261229-trap-v7';
 import { createUnityExplosionFx } from './unity-explosion-fx.js?v=20261224-old-v3';
 import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261211-sniper-v1';
 import { createJumpPickups } from './jump-pickups.js?v=20261225-leap2-v10';
@@ -1021,7 +1021,8 @@ window.__skyGhost = window.skyReplay;
     // roof sheds: [x0, z0, x1, z1, top, base, 'shed']
     [-70, -12, -67, -8, 5.2, 3, 'shed'], [-61, -12, -58.5, -9.5, 6.4, 4.2, 'shed'],
     [-25, -12, -22, -9.5, 6.4, 4.2, 'shed'], [-56, 1.5, -54.2, 3.5, 5.4, 3.4, 'shed'],
-  ].filter((h) => !(window.SKY_PRUNED_HOUSES || []).some((p) => p[0] === h[0] && p[1] === h[1] && p[2] === h[2] && p[3] === h[3]));   // map-prune.js が外した箱の皮（壁・屋根）は描かない
+  ].filter((h) => !(window.SKY_PRUNED_HOUSES || []).some((p) => p[0] === h[0] && p[1] === h[1] && p[2] === h[2] && p[3] === h[3]))   // map-prune.js が外した箱の皮（壁・屋根）は描かない
+    .map((h) => { const m = (window.SKY_MOVED_HOUSES || []).find(([p]) => p.every((v, i) => v === h[i])); return m ? [...m[1], ...h.slice(4)] : h; });   // 形を直した家は、絵も同じ形に
   const inside = (x, z, skip) => houses.some((h) => h !== skip && !h[6] && x > h[0] - 0.05 && x < h[2] + 0.05 && z > h[1] - 0.05 && z < h[3] + 0.05);
   // Camera clearance follows the visible roof/eave, including its small
   // overhang. Player collision intentionally retains the original dimensions.
@@ -1030,6 +1031,10 @@ window.__skyGhost = window.skyReplay;
   }));
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // 12/29：後から足した階段・壁（trap-spots.js）と、奥へ動かした西の階段（map-prune.js）の裏になる窓・扉は描かない（途中から埋まって見える）。乱数の回数は変えない＝ほかの窓は同じ。
+  const st = window.SKY_MOVED_STAIR, inStair = (b) => st && b.type === 'beam' && b.minX > st.x0 - .03 && b.maxX < st.x1 + .03 && b.minZ > st.z0 + st.dz - .03 && b.maxZ < st.z1 + st.dz + .03;
+  const fixes = (game.jn || []).filter((b) => !b.off && (b.trapFix || inStair(b)));
+  const covered = (x, y, z, half, tx, tz) => fixes.length > 0 && [-.6, 0, .6].some((s) => fixes.some((b) => x + tx * s > b.minX - .02 && x + tx * s < b.maxX + .02 && z + tz * s > b.minZ - .02 && z + tz * s < b.maxZ + .02 && y + half > b.minY && y - half < b.maxY));
   houses.forEach((h, idx) => {
     const [x0, z0, x1, z1, top, base = 0, kind = ''] = h, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const plaster = mat.plaster[idx % mat.plaster.length], shutter = mat.shutter[idx % mat.shutter.length];
@@ -1058,10 +1063,12 @@ window.__skyGhost = window.skyReplay;
         for (const fy of floors) {
           if (!doorDone && fy === floors[0] && rnd() < 0.35) {
             doorDone = true;
+            if (covered(px + nx * 0.2, 0.95, pz + nz * 0.2, 0.9, tx, tz)) continue;
             addBox(mat.wood, px, 0.95, pz, Math.abs(tx) * 1.05 + Math.abs(nx) * 0.08, 1.9, Math.abs(tz) * 1.05 + Math.abs(nz) * 0.08);
             continue;
           }
           if (rnd() < 0.18) continue;
+          if (covered(px + nx * 0.2, fy, pz + nz * 0.2, 0.55, tx, tz)) continue;
           addBox(mat.window, px, fy, pz, Math.abs(tx) * 0.7 + Math.abs(nx) * 0.06, 0.95, Math.abs(tz) * 0.7 + Math.abs(nz) * 0.06);
           for (const side of [-1, 1]) {
             const sx = px + tx * side * 0.52, sz = pz + tz * side * 0.52;
@@ -1083,7 +1090,9 @@ window.__skyGhost = window.skyReplay;
     const { x0, x1, z0, z1, y0, y1, m } = sl, A = (x, z, y) => [x, y, z];
     const b0 = A(x0, z0, 0), b1 = A(x1, z0, 0), b2 = A(x1, z1, 0), b3 = A(x0, z1, 0);
     const t0 = A(x0, z0, y0 - 0.3), t1 = A(x1, z0, y1 - 0.3), t2 = A(x1, z1, y1 - 0.3), t3 = A(x0, z1, y0 - 0.3);
-    addTris(m, [b0, b1, t1, b0, t1, t0, b2, b3, t3, b2, t3, t2, b3, b0, t0, b3, t0, t3, b1, b2, t2, b1, t2, t1]);
+    // 12/29（docs/TRAP_SPOTS_2026-12-29.md の 8 章）：側面の三角形が裏返しで、外からは見えなかった（屋根の下が空いて見えるのに、走り込むと何も無い所でぶつかる）。?slopeSides=0 で前
+    const sides = [b0, b1, t1, b0, t1, t0, b2, b3, t3, b2, t3, t2, b3, b0, t0, b3, t0, t3, b1, b2, t2, b1, t2, t1];
+    addTris(m, new URLSearchParams(location.search).get('slopeSides') === '0' ? sides : sides.map((_, i) => sides[i % 3 === 0 ? i : i % 3 === 1 ? i + 1 : i - 1]));
     const lift = 0.04, T = (x, z, y) => [x, y + lift, z];
     addTris(mat.tile, [T(x0, z1, y0), T(x1, z1, y1), T(x1, z0, y1), T(x0, z1, y0), T(x1, z0, y1), T(x0, z0, y0)]);
   }
@@ -1132,7 +1141,8 @@ window.__skyGhost = window.skyReplay;
     addBox(mat.wood, x, (y - 0.3) / 2, z, 0.16, y - 0.3, 0.16);
   }
   // Wooden handrails along the stairs.
-  for (const [x, za, zb, top] of [[-43.45, -4.6, -11.4, 2.6], [-62.75, 1.5, -2.9, 3]]) {
+  const stairDz = window.SKY_MOVED_STAIR?.dz || 0;   // map-prune.js が奥へずらした西の階段
+  for (const [x, za, zb, top] of [[-43.45, -4.6, -11.4, 2.6], [-62.75, 1.5 + stairDz, -2.9 + stairDz, 3]]) {
     const L = Math.abs(zb - za), ang = Math.atan2(top, L);
     const r = new Mesh(new Box(0.07, 0.07, Math.hypot(L, top)), mat.wood);
     r.position.set(x, top / 2 + 0.95, (za + zb) / 2);

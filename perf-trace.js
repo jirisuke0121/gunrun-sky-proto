@@ -75,6 +75,7 @@
   function reset() {
     run = { schema: 1, buckets: [], worst: [], truncated: 0 };   // 12/19: worst[] gained gl, glPrev and loaf (added fields; older readers ignore them)
     cur = blank(); zMax = { ms: 0 };
+    const tap = window.skyTouchRescue?.stats; if (tap) { tap.rescued = tap.near = tap.grey = 0; tap.byButton = {}; }   // 12/29: 円を少し外れた指の数も 1 ランごと（miss.buttonRescue と比べられるように）
   }
   reset();
 
@@ -173,7 +174,8 @@
     }));
     const worst = run.worst.slice().sort((a, b) => b.key - a.key).map(({ key, ...rest }) => rest);
     const touch = window.skyTouchAlign?.snapshot();   // 12/25: iPhone のタップ位置のずれ（touch-align.js）
-    return { schema: run.schema, timerMs: timerResolution(), buckets, worst, truncated: run.truncated, ...touch ? { touch } : {} };
+    const near = window.skyTouchRescue?.stats;        // 12/29: 円を少し外れた指を拾った数（touch-rescue.js。near＝円の外・grey＝灰色のスライドの上）。miss.buttonRescue はこれも含む
+    return { schema: run.schema, timerMs: timerResolution(), buckets, worst, truncated: run.truncated, ...touch ? { touch } : {}, ...near?.rescued || near?.grey ? { near: { rescued: near.rescued, near: near.near, grey: near.grey, ...near.byButton } } : {} };
   }
 
   // 12/24: this run's mean interval and callback time (ms), for the step-down after a run (render-quality.js lower).

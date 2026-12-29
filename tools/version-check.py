@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """公開中の版（origin/main）から中身が変わったファイルは、読み込みの番号（?v=）も変わっているか・全部の読み込み元で同じ番号か。
-番号が古いままだと、前の中身を覚えている端末で新旧が混ざる。同じ部品を違う番号で import すると、2 つ読み込まれて壊れる。
+番号が古いままだと、前の中身を覚えている端末で新旧が混ざる。同じ部品を違う番号で import すると、2 つ読み込まれて壊れる。中身が同じ物は、番号も公開中と同じか（取り込みで戻っていないか）。
   python3 tools/version-check.py [比べる版=origin/main]
   python3 tools/version-check.py --set 20261224-fps-v5 [比べる版]   変わったファイルの番号を全部この番号にする（index.html・canyon.html・直下の *.js。temple.html はこの後 make-page.cjs で作り直す）"""
 import collections, pathlib, re, subprocess, sys
@@ -16,6 +16,14 @@ if put:   # 番号を直すと、そのファイル自身も「変わったフ�
             text = (root / n).read_text(encoding='utf-8'); new = ref.sub(lambda m: f'./{m[1]}?v={put}' if m[1] in files else m[0], text)
             if new != text: (root / n).write_text(new, encoding='utf-8'); wrote += 1
         if not wrote: break
+    known = set(git('ls-tree', '--name-only', base).split()); was = collections.defaultdict(set); files = set(changes())
+    for n in pages:
+        if n in known and n != 'temple.html':
+            for f, v in ref.findall(git('show', f'{base}:{n}')): was[f].add(v)
+    for n in pages:   # 中身が同じ物は、公開中の番号のまま（取り込みで古い番号へ戻っていたら直す）
+        if n == 'temple.html': continue
+        text = (root / n).read_text(encoding='utf-8'); new = ref.sub(lambda m: f'./{m[1]}?v={min(was[m[1]])}' if m[1] not in files and len(was[m[1]]) == 1 and m[2] not in was[m[1]] else m[0], text)
+        if new != text: (root / n).write_text(new, encoding='utf-8')
 changed = changes()
 def refs(read, names):
     out = collections.defaultdict(lambda: collections.defaultdict(set))
@@ -29,4 +37,7 @@ for f, versions in sorted(now.items()):
     if f in changed:
         same = set(versions) & set(before.get(f, {}))
         if same: bad += 1; print('中身が変わったのに番号が同じ', f, sorted(same), sorted(set().union(*(versions[v] for v in same))))
+    else:   # 中身は同じ：番号も公開中と同じか（取り込みで古い番号へ戻ると、その番号で前の中身を覚えている端末が古い方を使う。12/29）
+        old = {v for v, s in before.get(f, {}).items() if s - {'temple.html'}}; back = set(use) - old
+        if old and back: bad += 1; print('中身は同じなのに番号が公開中と違う', f, sorted(back), '→', sorted(old), sorted(set().union(*(use[v] for v in back))))
 print(f'変わったファイル {len(changed)}・', '問題なし' if not bad else f'問題 {bad}'); sys.exit(bool(bad))

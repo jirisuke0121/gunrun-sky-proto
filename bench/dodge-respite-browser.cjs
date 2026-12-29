@@ -29,7 +29,9 @@ const TEMPLE_PACK_SPOT = {"at":{"x":21,"y":0.001,"z":24},"yaw":4.71238898038469,
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
       // 12/26：寺の地面は遣水で切ったので、まわり 6 m が空いた場面はもう作れない。技の選び方の検査なので流れの無い地形で見る（流れのある寺のかわしは red-cue-browser の寺で見ている）。
       const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(240000);
-      await p.goto(base + url + (url.includes('temple') ? (url.includes('?') ? '&' : '?') + 'tv=nostreams' : (url.includes('?') ? '&' : '?') + 'roofs=0&line=0'));
+      // 12/29：詰みやすい所の直し（trap-spots.js）で足場点の並びが変わり、3 の段の場面に、中央の北の低い段 (-9, -3.5, -16) が選ばれた。前の選び方の場面がすぐ噛まれて終わり、
+      // 続く新しい選び方の 1 回めだけ、噛まれた後の無敵で最初の合図が消えて、2 体めへの技（群れ越え）になる。段の上（+1.05 m）へは出ている（6 回中 6 回）。ここも前の地形で見る。
+      await p.goto(base + url + (url.includes('temple') ? (url.includes('?') ? '&' : '?') + 'tv=nostreams' : (url.includes('?') ? '&' : '?') + 'roofs=0&line=0&trap=0&snagMap=0&cornerMap=0'));
       await p.waitForFunction(() => window.skyAutoDodge && window.skyStartReadiness?.ready && document.body.dataset.skyHumanLoaded === 'true');
       return { ctx, p, errors };
     };

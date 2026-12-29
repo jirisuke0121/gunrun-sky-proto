@@ -307,7 +307,8 @@
       else if (Math.abs(up) < .5) {
         c = debug ? entry.cluster.debug : entry.cluster.colour; shade = .96 + .08 * hash(entry.index * 29 + 7);
         // painted plinth and cornice bands (colour only) on walls taller than a storey
-        { const top = entry.box.lookTop ?? entry.box.maxY; if (top - entry.cluster.minY > 2.2) { band[i * 2] = entry.cluster.minY; band[i * 2 + 1] = top; } }
+        if (entry.box.lookBand) { band[i * 2] = entry.box.lookBand[0]; band[i * 2 + 1] = entry.box.lookBand[1]; }   // 塔の足（map-prune.js のアーチ）：足ぜんぶを石積みに
+        else { const top = entry.box.lookTop ?? entry.box.maxY; if (top - entry.cluster.minY > 2.2) { band[i * 2] = entry.cluster.minY; band[i * 2 + 1] = top; } }
       }
       else continue; // flat tops stay as paving, undersides untouched
       out[i * 4] = c.r * shade; out[i * 4 + 1] = c.g * shade; out[i * 4 + 2] = c.b * shade; out[i * 4 + 3] = 1; also(i, c, shade, 1); hits++;

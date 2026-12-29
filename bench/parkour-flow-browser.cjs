@@ -39,7 +39,8 @@ for(const touch of [false,true]){
     if(tick%12===0)trail.push({t:g.GAME.t,p:c.pos.toArray(),state:c.state,life:c.life,bar:skySwing.active?.bar.id});
     if(c.life!==life)break;
     if(bars.size===(id==='north-corner'?2:3)&&c.onGround&&c.state==='normal'&&Math.abs(c.pos.y-cap.maxY)<.1&&c.pos.x>=cap.minX&&c.pos.x<=cap.maxX&&c.pos.z>=cap.minZ&&c.pos.z<=cap.maxZ){landed=true;break;}
-    if(opts.drop&&dropStarted&&c.onGround&&Math.abs(c.pos.y+3.5)<.1){recovered=true;break;}
+    // 12/29：下段の東の端の階段が道の幅いっぱいになったので（trap-spots.js の a2stairs）、床（−3.5 m）だけでなく、その下の段（−2.8 m まで）に降りてもよい
+    if(opts.drop&&dropStarted&&c.onGround&&c.pos.y>-3.6&&c.pos.y<-2.7){recovered=true;break;}
    }
    off();return{id,opts,landed,recovered,lifeBefore:life,lifeAfter:c.life,bars:[...bars],yawDrift:Math.abs(c.yaw-initialYaw),end:c.pos.toArray(),trail};
   }

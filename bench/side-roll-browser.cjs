@@ -28,10 +28,12 @@ const setup = () => {
     if (!(g.nodeAt(n.x + x * 2.4, n.y + .1, n.z + z * 2.4) >= 0)) return false; } return true; };
   const release = () => { for (const k of Object.keys(g.keys)) g.keys[k] = false; for (const k of ['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD']) key(k, 'keyup'); };
   // 開けた床：犬の来る線（後ろ 4.2 m）・人の先 2.6 m（越えた犬が滑る所）・左右 3 m が全部床で、転がる先が空いている（rollRoom）。縁のそば：犬の線と片側は床、もう片側は 1.2〜2.2 m で床が切れる。
+  // 12/29：滑車の始点のそばは選ばない（押すと、技ではなく滑車につかまる＝前からの動き。足場の点の並びが変わって、中央屋上の (-10, 8, 11) が選ばれていた）
+  const byZip = n => (s.$a || []).some(q => Math.hypot(n.x - q.a[0], n.z - q.a[2]) <= 2.8 && n.y <= q.a[1] - .6 && n.y >= q.a[1] - 3.6);
   const spots = { open: [], edge: [] };
   const nodes = g.NAV.nodes;
   for (let j = 0; j < nodes.length && (spots.open.length < 8 || spots.edge.length < 8); j++) {   // 5 つおきに 1 巡、足りなければずらしてもう 1 巡
-    const per = Math.ceil(nodes.length / 5), i = (j % per) * 5 + (j / per | 0), n = nodes[i]; if (!n) continue; if (floorAt(n.x, n.z, n.y) == null) continue;
+    const per = Math.ceil(nodes.length / 5), i = (j % per) * 5 + (j / per | 0), n = nodes[i]; if (!n) continue; if (floorAt(n.x, n.z, n.y) == null || byZip(n)) continue;
     for (let k = 0; k < 4; k++) {
       const a = k * Math.PI / 2 + (i % 7) * .2, ux = Math.sin(a), uz = Math.cos(a), px = -uz, pz = ux;
       if (!clearLine(n, ux, uz, .3, 4.2)) continue;

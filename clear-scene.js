@@ -59,7 +59,7 @@
   const HOVER = 8.6, WINCH = [.95, -1.15, .2]; // hover height over the runner's feet; the winch at the side door (local)
 
   let active = false, skipped = false, t = 0, length = LEN, startPos = null, startLook = null, toward = null;
-  let hoist = false, base = null, sun = [1, 0], built = null, flown = 0, overlayWas = null;
+  let hoist = false, base = null, sun = [1, 0], built = null, flown = 0, overlayWas = null, swing = null;
   const doc = root.document;
   function skip() { if (active) { skipped = true; hint(false); } }
   for (const type of ['pointerdown', 'keydown']) root.addEventListener?.(type, skip, { capture: true });
@@ -119,12 +119,15 @@
     toward = crowd(c.pos, (g.Jt || []).filter(e => !e.dead && !e.remove && e.pos.y > -40).map(e => e.pos));
     const s = root.skySunDir || { x: 1, z: 0 }, l = Math.hypot(s.x, s.z) || 1; sun = aim || [s.x / l, s.z / l];
     base = { x: c.pos.x, y: c.pos.y, z: c.pos.z, yaw: c.yaw };
+    swing = root.skyCamRoom && root.skyHumanView?.cut ? {} : null;   // 12/29 カメラは人のまわりを回る・綱は人の真上に下りる（?camRoom=0 で前）
     // room for the rope: nothing within HOVER + 3 m straight up, nor along the way in (the helicopter comes from the sun)
     const up = g.raycast?.(c.pos.x, c.pos.y + 1.8, c.pos.z, 0, 1, 0, HOVER + 3);
     hoist = !reduced() && params.get('hoist') !== '0' && !up && !!build();
+    if (hoist && swing) hoist = wayUp(g);
     length = reduced() ? SHORT : hoist ? LEN : BASIC;
     if (!hoist) { try { root.skyParaglider?.pickup?.(); } catch { /* look only */ } }
     else rotorSound();
+    if (swing) swing = plan(g, c, cam);
     // first person: the gun overlay goes away for the scene (it would point at the helicopter)
     if (g.fo) { overlayWas = g.fo.visible; g.fo.visible = false; }
     doc?.documentElement.classList.add('sky-clear-scene');
@@ -198,7 +201,9 @@
   const V3 = () => root.__game.debug.camera.position.clone();
   function place(s, c) {
     const H = heli(s), hx = sun[0], hz = sun[1];
-    const hp = { x: base.x + hx * (1.6 + H.along), y: base.y + HOVER + H.up, z: base.z + hz * (1.6 + H.along) };
+    // 12/29 綱が人の真上に下りる所で止まる。前は 2.6 m 横に下りていて、つかむ瞬間に人が 1 コマで横へ跳び、壁ぎわでは壁の中を引き上げられていた（逃げ切った所と途中の 48 か所で 17 か所）
+    const ax = swing ? -WINCH[0] * hx + WINCH[2] * hz : 1.6 * hx, az = swing ? -WINCH[0] * hz - WINCH[2] * hx : 1.6 * hz;
+    const hp = { x: base.x + ax + hx * H.along, y: base.y + HOVER + H.up, z: base.z + az + hz * H.along };
     const { group, rotor, tail: tr, line } = built;
     group.visible = true; group.position.set(hp.x, hp.y, hp.z);
     // nose toward the runner's side of the sun line (it comes in nose first, turns side-on to hover)
@@ -220,6 +225,58 @@
     return { hp, winch, handsAt };
   }
 
+  // 12/29 この場面のカメラは、人の頭のまわりを回って動く（docs/TRAP_SPOTS_2026-12-29.md の 4 章。?camRoom=0 で前）。前は始めの位置と行き先をまっすぐ結んでいたので、反対側へ移るときに
+  //   人の頭を通り抜け、せまい所では壁に当たって人の目の前（0.8 m）まで寄って首巻きしか映らなかった。空いている向きを始めに決め、壁に当たっても 2.8 m より寄らずに、間の壁を描かない（camera-room.js と同じ）。
+  const LIFTS = [0, 1.5, 3, 4.5], ROOMY = 4.2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const seat = (a, P) => [-Math.sin(a) * P.back - Math.cos(a) * P.side, P.up - 1.4, -Math.cos(a) * P.back + Math.sin(a) * P.side];   // a の向きを見るカメラの場所（頭から）
+  const fat = { minX: 0, maxX: 0, minY: 0, maxY: 0, minZ: 0, maxZ: 0 }, BODY = .25;   // 体の幅の分だけ箱を太らせて調べる（壁の角で、体が半分隠れない）
+  function reach(g, h, v, wide = BODY) {   // 頭から v まで、壁の手前どこまで離れられるか（細い柱・手すりは数えない）
+    const l = Math.hypot(v[0], v[1], v[2]) || 1, R = root.skyCamRoom; let best = l;
+    for (const b of g.near(Math.min(h.x, h.x + v[0]) - .5, Math.min(h.z, h.z + v[2]) - .5, Math.max(h.x, h.x + v[0]) + .5, Math.max(h.z, h.z + v[2]) + .5)) {
+      if (b.off || b.solid === false || b.camThrough || R.thin(b)) continue;   // hidden の箱も数える（坂は、箱の代わりに瓦の面が描かれている）
+      fat.minX = b.minX - wide; fat.maxX = b.maxX + wide; fat.minY = b.minY; fat.maxY = b.maxY; fat.minZ = b.minZ - wide; fat.maxZ = b.maxZ + wide;
+      const at = R.enter(fat, h.x, h.y, h.z, v[0] / l, v[1] / l, v[2] / l, l + .5); if (at >= 0 && at - .5 < best) best = Math.max(0, at - .5);
+    }
+    return best;
+  }
+  // 吊り上げて去る間に体が壁に入らない向きを、朝日の向きに近い順に探す。無ければ吊り上げない（輸送機が通る短い場面）
+  function wayUp(g) {
+    const was = sun, a = Math.atan2(sun[0], sun[1]), still = { set() {} }, who = { pos: still, vel: still };
+    for (let k = 0; k <= 24; k++) {
+      const o = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 12; if (o) sun = [Math.sin(a + o), Math.cos(a + o)]; let ok = true;
+      for (let s = HOIST.grab; ok && s <= LEN + .2; s += .03) { const q = place(s, who).handsAt; ok = g.oe(q.x, q.y - 1.85, q.z, .31, 1.7); }   // 0.03 秒おき（0.1 秒おきでは、去るときに梁の角を飛ばした）
+      if (ok) return true;
+    }
+    sun = was; built.group.visible = built.line.visible = false; return false;
+  }
+  // 見たい向き a に近い順に、離れて撮れる向きを探す
+  function roomy(g, h, a, P) {
+    let best = a, top = -9;
+    for (let k = 0; k <= 24; k++) { const o = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 12, v = seat(a + o, P); let r = 0; for (const up of LIFTS) if ((r = Math.max(r, reach(g, h, [v[0], v[1] + up, v[2]]))) >= ROOMY) break; const s = Math.min(r, ROOMY) - Math.abs(o) * .5; if (s > top + 1e-6) { top = s; best = a + o; } }
+    return best;
+  }
+  function plan(g, c, cam) {
+    const h = { x: c.pos.x, y: c.pos.y + 1.4, z: c.pos.z }, to = toward || sun, a = roomy(g, h, Math.atan2(to[0], to[1]), pose(1.4)), b = roomy(g, h, Math.atan2(sun[0], sun[1]), pose(3.4)), p = cam.position, s = [p.x - h.x, p.y - h.y, p.z - h.z];
+    return { a, turn: wrap(b - a), s, from: Math.atan2(s[0], s[2]), r: Math.hypot(s[0], s[2]), least: Math.min(2.8, Math.hypot(s[0], s[1], s[2])), way: null, k: 1, lift: 0 };
+  }
+  function around(cam, g, c, P, head, H, n) {
+    const V = cam.position.constructor, w = swing, b = smooth(0, 1.4, t), a = w.a + w.turn * P.turn, v = seat(a, P); let way = wrap(Math.atan2(v[0], v[2]) - w.from); if (w.way !== null && Math.abs(way - w.way) > Math.PI) way += Math.sign(w.way) * Math.PI * 2; w.way = way;
+    const q = w.from + way * b, r = lerp(w.r, Math.hypot(v[0], v[2]), b), y = lerp(w.s[1], v[1], b), x = Math.sin(q) * r, z = Math.cos(q) * r; let lift = 0, k = 0;
+    for (const up of LIFTS) { const u = [x, y + up * b, z], l = Math.hypot(...u), f = reach(g, head, u) / l; if (f > .999) { lift = up * b; k = 1; break; } if (!k) k = Math.max(f, Math.min(1, w.least / l)); }
+    w.lift += clamp(lift - w.lift, -4 * n, 4 * n); w.k += clamp(k - w.k, -2.5 * n, 1.5 * n);   // 壁の角で跳ばないように、寄る・離れるは少しずつ
+    cam.position.set(head.x + x * w.k, head.y + (y + w.lift) * w.k, head.z + z * w.k);
+    const look = new V(c.pos.x + Math.sin(a) * P.lookAhead, c.pos.y + P.lookUp, c.pos.z + Math.cos(a) * P.lookAhead); if (H) look.lerp(new V(H.hp.x, H.hp.y - 1.5, H.hp.z), P.heli * .55);
+    tmp.look = startLook.clone().lerp(look, b);
+    // せまい所で近くから撮るとき、真上のヘリを見上げすぎて人が画面の下へ外れないように
+    { const far = (p, y) => Math.atan2(y - cam.position.y, Math.max(.3, Math.hypot(p.x - cam.position.x, p.z - cam.position.z))), top = far(c.pos, c.pos.y + .9) + cam.fov * Math.PI / 360 * .74; if (far(tmp.look, tmp.look.y) > top) tmp.look.y = cam.position.y + Math.tan(Math.min(top, 1.4)) * Math.max(.3, Math.hypot(tmp.look.x - cam.position.x, tmp.look.z - cam.position.z)); }
+    cam.up.set(0, 1, 0); cam.lookAt(tmp.look); cam.updateMatrixWorld();
+    const d = cam.getWorldDirection(new V()), dx = cam.position.x - head.x, dy = cam.position.y - head.y, dz = cam.position.z - head.z, l = Math.hypot(dx, dy, dz) || 1, free = reach(g, head, [dx, dy, dz], .04) + .5;
+    if (free < l - .05) {   // 間に壁：人の後ろの壁の手前まで描かない。ただし画面の下に床の無い帯が出る所までは消さない（camera-room.js の nearMax）
+      const need = l - free + .05, most = root.skyCamRoom.nearMax(cam.position.y - c.pos.y, Math.asin(clamp(-d.y, -1, 1)), cam.fov * Math.PI / 360);
+      root.skyHumanView.cut(Math.max(need, Math.min(l - Math.max(.5, free - .3), most)) * -(dx * d.x + dy * d.y + dz * d.z) / l);
+    }
+  }
+
   const tmp = {};
   api.frame = n => {
     const G = root.__game, g = root.__skyInternals;
@@ -236,6 +293,7 @@
     const first = root.skyHumanView?.firstPerson && document.body.dataset.skyHumanView !== 'third';
     if (first) { firstPerson(cam, c, H, V); return; }
     const P = pose(t), head = new V(c.pos.x, c.pos.y + 1.4, c.pos.z);
+    if (swing) { around(cam, g, c, P, head, H, n); return; }
     // the looking direction: toward the chasers first (or the sun when there are none), then toward the sun
     const [ax, az] = toward || [hx, hz], mx = lerp(ax, hx, P.turn), mz = lerp(az, hz, P.turn), ml = Math.hypot(mx, mz) || 1, fx = mx / ml, fz = mz / ml;
     // behind the runner along that direction, a little to the side; the point the camera is at THIS frame is kept out

@@ -7,11 +7,14 @@
 //   calm（追手が遠い）＝ボタンは小さく薄い ／ now（挟まれた・最後のライフで追手が近い、かつ行き先がある）＝大きく脈打ち、行き先の高台に印
 //   none（危ないが行き先が無い）＝灰色（押す前に分かる） ／ イージーだけ、最後のライフで追手がすぐそばまで来たら自動で発動（?rescueAuto=0 で外す）。
 //   ?rescueUrge=0 で前の見た目（いつも同じ明るさ）。回数・行き先の選び方・動きは変えていない。
+// 逃げ道なし（12/29、docs/TRAP_SPOTS_2026-12-29.md の 3 章）：「危ない」に、走って逃げられる向きが 1 つも残っていない所を足した。前は 2 体に挟まれたときだけで、
+//   行き止まりで 1 方向から来られると、いちばん使いどきなのにボタンが小さく薄かった（実プレイの噛まれた 339 場面のうち、どこへ走っても噛まれる 37 場面で光っていたのは 4）。?rescueTrap=0 で前。
 (() => {
   // near: 「挟まれた」を数える追手の水平距離。spread: 2体の方角の開き（度）がこれ以上なら挟まれた。lastLife: 最後のライフでこの距離に追手がいれば危ない。
   // dy: 高さがこれ以上違う追手は数えない。scan: 危なさを調べる間隔（秒）。plan: 危ない間に行き先を探し直す間隔（秒）。autoNear: 自動発動の距離。autoGap: 自動発動を試す間隔（秒）。
-  const URGE = Object.freeze({ near: 4, spread: 100, lastLife: 5, dy: 3, scan: .2, plan: .5, autoNear: 2.6, autoGap: .5, autoLevels: ['easy'] });
-  const QS = new URLSearchParams(location.search), URGE_ON = QS.get('rescueUrge') !== '0', AUTO_ON = QS.get('rescueAuto') !== '0';
+  const URGE = Object.freeze({ near: 4, spread: 100, lastLife: 5, dy: 3, scan: .2, plan: .5, autoNear: 2.6, autoGap: .5, autoLevels: ['easy'],
+    trap: { near: 4, run: 3, cone: 60, step: .5, up: 1.25, down: 3, gap: 3.3, keep: .5 } });   // 逃げ道なし：追手が near m 以内で、run m 走れる向き（24 向き）が、どれも追手の方（±cone 度）しか無い。段は up まで・降りは down まで・すき間は gap まで跳ぶ。keep：光り続ける最短（秒）
+  const QS = new URLSearchParams(location.search), URGE_ON = QS.get('rescueUrge') !== '0', AUTO_ON = QS.get('rescueAuto') !== '0', TRAP_ON = QS.get('rescueTrap') !== '0';
   // reachUp: 線がゾンビの足元から2.4m以上の高さを通るなら、真下にいても塞がない。tries: 壁で止まる足場を飛ばして試す数（24→48）。
   // startFree: 飛ぶ線の最初の2.5mは「ゾンビから3m」の判定に入れない。引く動きはすぐ体を浮かせるし、すぐ横のゾンビこそ
   // 救済を押す理由。線全体で判定していた11/26まで、3m以内にゾンビが1体いるだけで全部の足場が外れ、追い詰められた場面の
@@ -244,13 +247,43 @@
     const gate = () => ({ t: -9, r: -9e9 }), due = (g, gap) => { const t = game.z.t, r = performance.now(); if (t < g.t || t - g.t >= gap || r - g.r >= gap * 1000) { g.t = t; g.r = r; return true; } return false; },
       clearGate = g => { g.t = -9; g.r = -9e9; }, scanG = gate(), planG = gate(), autoG = gate();
     const urgeStats = { plans: 0, planMs: 0, planMaxMs: 0, auto: 0 };
-    // 危なさ：同じ高さの近くに、方角の開いた追手が2体以上（挟まれた）／最後のライフで追手が近い。
+    // その向き（長さ 1）へ、走って run m 行けるか：段は乗り越え・降り、すき間は跳ぶ。壁・奈落で止まれば偽。
+    const fits = (x, y, z) => game.oe(x, y + .015, z, c.r - .02, c.h), floorAt = (x, z, lo, hi) => {
+      let best = -Infinity; for (const b of game.near(x, z, x, z)) if (!b.off && b.solid !== false && b.maxY <= hi && b.maxY >= lo && b.maxY > best && x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && fits(x, b.maxY, z)) best = b.maxY;
+      return best; };
+    function canRun(dx, dz, T = URGE.trap) {
+      let y = c.pos.y;
+      for (let d = T.step; d <= T.run + .01; d += T.step) {
+        let h = floorAt(c.pos.x + dx * d, c.pos.z + dz * d, y - T.down, y + T.up);
+        if (h === -Infinity) {
+          if (!fits(c.pos.x + dx * d, y, c.pos.z + dz * d) && !fits(c.pos.x + dx * d, y + T.up, c.pos.z + dz * d)) return false;   // 壁
+          let to = d + T.step; for (; to <= d + T.gap; to += T.step) { if (!fits(c.pos.x + dx * to, y + .6, c.pos.z + dz * to)) return false; h = floorAt(c.pos.x + dx * to, c.pos.z + dz * to, y - T.down, y + .3); if (h > -Infinity) break; }
+          if (h === -Infinity) return false; d = to;                                                                             // 奈落
+        }
+        y = h;
+      }
+      return true;
+    }
+    // 逃げ道なし：追手の方でない 24 向きの中に、走って行ける向きが 1 つも無い。追手と反対の向きから調べるので、ふつうは 1〜2 向きで終わる。
+    let trapUntil = -9;
+    function trapped(near) {
+      const T = URGE.trap; if (!TRAP_ON || !near.length || c.state !== 'normal') return false;
+      const t = game.z.t; if (t < trapUntil && trapUntil - t <= T.keep) return true;
+      if (!c.onGround) return false;
+      const cone = Math.cos(T.cone * Math.PI / 180), away = near[0] + Math.PI;
+      for (const half of [0, Math.PI / 12]) for (let k = 0; k < 12; k++) {   // 30° おきに 12 向き。どれもだめなら、その間（15° ずらした 12 向き）も見る＝細い抜け道を見落として光らせない
+        const a = away + half + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 6;
+        if (near.every(n => Math.cos(a - n) < cone) && canRun(Math.sin(a), Math.cos(a))) return false;
+      }
+      trapUntil = t + T.keep; return true;
+    }
+    // 危なさ：同じ高さの近くに、方角の開いた追手が2体以上（挟まれた）／最後のライフで追手が近い／逃げ道なし。
     function danger() {
       const near = []; let nearest = 99;
       for (const z of livingZombies()) {
         if (z.spawnT > 0 || Math.abs(z.pos.y - c.pos.y) > URGE.dy) continue;
         const dx = z.pos.x - c.pos.x, dz = z.pos.z - c.pos.z, d = Math.hypot(dx, dz);
-        nearest = Math.min(nearest, d); if (d <= URGE.near) near.push(Math.atan2(dx, dz));
+        if (d < nearest) { nearest = d; if (d <= URGE.near) { near.unshift(Math.atan2(dx, dz)); continue; } } if (d <= URGE.near) near.push(Math.atan2(dx, dz));   // 先頭＝一番近い追手
       }
       let pinched = false; const need = URGE.spread * Math.PI / 180;
       for (let i = 0; i < near.length && !pinched; i++) for (let j = i + 1; j < near.length; j++) {
@@ -258,7 +291,8 @@
         if (a >= need) { pinched = true; break; }
       }
       const lastLife = c.life <= 1 && nearest <= URGE.lastLife;
-      return { pinched, lastLife, nearest, on: pinched || lastLife };
+      const noWay = !pinched && !lastLife && trapped(near);
+      return { pinched, lastLife, trapped: noWay, nearest, on: pinched || lastLife || noWay };
     }
     // 押したときと同じ探し方（activate と同じ順）。
     const plan = () => { let t = chooseTarget() || chooseTarget(LOOSE); if (!t && TWO_STEP && headBlocked()) t = chooseSideAny(); return t; };
@@ -298,7 +332,7 @@
       button.disabled = false; button.setAttribute('aria-disabled', String(!available() || urge === 'none'));
       if (urge === 'plain') delete button.dataset.urge; else button.dataset.urge = urge;
     }
-    function newRun() { dropPending('restart'); charges = runCharges(); lockUntil = 0; clearGate(scanG); clearGate(planG); clearGate(autoG); preview = null; lastT = game.z.t; render(); }
+    function newRun() { trapUntil = -9; dropPending('restart'); charges = runCharges(); lockUntil = 0; clearGate(scanG); clearGate(planG); clearGate(autoG); preview = null; lastT = game.z.t; render(); }
     function step() {
       // 回数は新しいランの始まり（ページのランの初期化が reset() を呼ぶ）でだけ戻す。12/06 まではプレイ以外の画面から
       // プレイへ戻るたびに戻していたので、ポーズ→再開・地図を開いて閉じるで救済が 2 回に戻っていた。
@@ -317,6 +351,6 @@
       e.preventDefault(); activate();
     });
     import('./player-skills.js?v=20261113-viewport-v1').then(({ bindSkillPress }) => bindSkillPress(button, available, activate, () => explain(unavailableReason())));
-    window.skyRescue = { CFG, SIDE, step, activate, chooseTarget, chooseSide: chooseSideAny, headBlocked, dryPull, makeAnchor, available, interior, twoStep: TWO_STEP, get twoStats() { return twoStats; }, get pending() { return !!pending; }, get charges() { return charges; }, get last() { return last; }, URGE, danger, get urge() { return urge; }, get preview() { return preview; }, urgeStats, mark, reset: newRun };
+    window.skyRescue = { CFG, SIDE, step, activate, chooseTarget, chooseSide: chooseSideAny, headBlocked, dryPull, makeAnchor, available, interior, twoStep: TWO_STEP, get twoStats() { return twoStats; }, get pending() { return !!pending; }, get charges() { return charges; }, get last() { return last; }, URGE, danger, canRun, get urge() { return urge; }, get preview() { return preview; }, urgeStats, mark, reset: newRun };
   });
 })();

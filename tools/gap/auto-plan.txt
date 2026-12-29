@@ -1,0 +1,14 @@
+# 1 行＝1 台：名前|コマンド（.github/workflows/gap-leap-measure.yml を手で動かすとき、plan にこのファイルを選ぶ）
+# 走るだけの跳びを、町と寺の縁ぜんぶで、直しあり・なしで並べる（tools/gap/auto-pair.cjs。足場・跳び方を変えたら。前＝dropRun=0）
+跳び town 0|node tools/gap/auto-pair.cjs town 0/6 '&dropRun=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400
+跳び town 1|node tools/gap/auto-pair.cjs town 1/6 '&dropRun=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400
+跳び town 2|node tools/gap/auto-pair.cjs town 2/6 '&dropRun=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400
+跳び town 3|node tools/gap/auto-pair.cjs town 3/6 '&dropRun=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400
+跳び town 4|node tools/gap/auto-pair.cjs town 4/6 '&dropRun=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400
+跳び town 5|node tools/gap/auto-pair.cjs town 5/6 '&dropRun=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400
+跳び temple 0|node tools/gap/auto-pair.cjs temple 0/6 '&dropRun=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400
+跳び temple 1|node tools/gap/auto-pair.cjs temple 1/6 '&dropRun=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400
+跳び temple 2|node tools/gap/auto-pair.cjs temple 2/6 '&dropRun=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400
+跳び temple 3|node tools/gap/auto-pair.cjs temple 3/6 '&dropRun=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400
+跳び temple 4|node tools/gap/auto-pair.cjs temple 4/6 '&dropRun=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400
+跳び temple 5|node tools/gap/auto-pair.cjs temple 5/6 '&dropRun=0' '' /tmp/p.json; echo B64; gzip -c /tmp/p.json | base64 -w 1400

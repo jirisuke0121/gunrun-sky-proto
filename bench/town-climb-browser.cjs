@@ -64,7 +64,9 @@ const Q = '?controlpick=0&hookGuide=0&guides=0&lang=ja&firstGift=0&nightSteps=0'
     await p.waitForFunction(() => document.getElementById('unityNext')?.textContent === '次の夜：密林へ（ノーマル）'); assert.deepEqual(await look(p), SEA, '結果の画面も港町の朝');
     await p.locator('#unityNext').click(); await p.waitForFunction(() => __game.mode === 'play');
     assert.deepEqual([await p.evaluate(() => [window.__samePage, skyChallenge.id, skyClimbScene.active()]), await look(p)], [[true, 'normal', false], JUNGLE], '押すと、読み込み直さずに密林で始まる（自動操作のブラウザは開幕を飛ばすので、場面なし）');
-    await p.evaluate(() => { window.__hold = true; __game.GAME.t = 100; }); await p.evaluate(() => { for (let i = 0; i < 4; i++) __game.frameOnce(1 / 30); }); assert.ok(await p.evaluate(() => skyDawnClock.progress() > .7), '空はランの時計で進む');
+    await p.evaluate(() => { window.__hold = true; __game.GAME.t = 100; }); await p.evaluate(() => { for (let i = 0; i < 4; i++) __game.frameOnce(1 / 30); });
+    // 空はゲームの 1 コマではなく、ブラウザの描画のコマ（requestAnimationFrame）で塗り直す。混んだ端末では、すぐ読むと前の値のまま（12/29）
+    await p.waitForFunction(() => skyDawnClock.progress() > .7, null, { timeout: 60000 }).catch(() => assert.fail('空はランの時計で進む'));
     await p.evaluate(() => { __game.setMode('menu'); }); await pick(p, 'easy'); assert.deepEqual(await look(p), SEA, 'イージーへ戻ると港町'); assert.deepEqual(p.errors, []); await p.context().close();
 
     // ---- イージーを逃げ切っていない人には、港町を離れる場面を出さない ----

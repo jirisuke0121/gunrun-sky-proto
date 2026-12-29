@@ -157,7 +157,8 @@ export function planPlunge(world, from, d, v, L, minDrop, F = GAP_FAR) {
 // 決め技（planGap）との違い（設計書 5.4）：向きは左右 30° まで探す・着く所は手前寄り（狭い屋根を跳び越えない）・幅は追手も跳ぶ所まで・速さは走りのまま低く跳ぶ。
 // fan：探す向き（度）。look：縁を探す距離。level：同じ高さと数える幅（±m）。down：降りる限り。lowFan：下の床へ寄せる向きの限り。depth・lowDepth：着く床の奥行き。crack：これより狭い切れ目は歩いて越える。
 // margin：人の届く距離から引く余り（追手に跳ばせている幅＝tools/zombie-gaps.cjs）。inset：着く点は床の縁から何 m 中か（奥行きの半分）。minRate：走りの何割の速さから。far：先を見る距離。vyMin：いちばん低い弧の上向きの速さ。tall：弧の上で空いていないといけない体の高さ（足の 0.15 m 上から。頭が天井に当たると、上向きの速さが消えて手前に落ちる）。
-export const GAP_RUN = Object.freeze({ fan: Object.freeze([0, 10, -10, 20, -20, 30, -30]), look: 1.25, level: .6, down: 3.05, lowFan: 15, depth: .9, lowDepth: .6, crack: .6, margin: .5, inset: Object.freeze([.35, 1]), minRate: .8, far: 5.4, vyMin: 3, take: .2, tall: 1.62, reach: .1, wideTake: .07, wideFan: 10, slowFan: Object.freeze([0, 10, -10]) });
+export const GAP_RUN = Object.freeze({ fan: Object.freeze([0, 10, -10, 20, -20, 30, -30]), look: 1.25, level: .6, down: 3.05, lowFan: 15, depth: .9, lowDepth: .6, crack: .6, margin: .5, inset: Object.freeze([.35, 1]), minRate: .8, far: 5.4, vyMin: 3, take: .2, tall: 1.62, reach: .1, wideTake: .07, wideFan: 10, slowFan: Object.freeze([0, 10, -10]), dropRun: /[?&]dropRun=0(&|$)/.test(globalThis.location?.search || '') ? 0 : .6 });
+// dropRun：下の床へ降りる跳びは、走りの速さのまま、奥の縁・壁の何 m 手前まで伸ばしてよいか（12/29、docs/TRAP_SPOTS_2026-12-29.md の 9 章。?dropRun=0 で前）。
 // reach：広い隙間（margin の内側）で残す余り（12/25 その 2。前は margin までで止めていて、町じゅうにある幅 4 m の溝・通りで跳ばなかった）。wideTake：広い隙間では縁の何 m 手前まで待って踏み切るか。
 // 広い隙間（wide）と、走り出したばかりの跳び（gap-auto.js の wish。slowFan）は、同じ高さの床へ、ほぼ正面（±10°）だけ：斜め 30° や 3 m 下まで許すと、縁に沿って動いているだけで横・下へ跳んだ（12/25 に測って絞った）。
 // 弧：着く点までの水平 D・高さの差 dy（着く床 − 踏み切り）を、水平の速さ v で飛ぶ。ふつうのジャンプ（jumpVel）より高くは跳ばない。届かない高さなら null。
@@ -220,6 +221,12 @@ export function planRun(world, from, h, v, L, R = GAP_RUN, block = null) {
       const most = L.run * tn(dy), wide = f.r0 > most - R.margin; if (f.r0 > most - R.reach || wide && (!level || Math.abs(deg) > R.wideFan)) { no('wide'); continue; }
       const D = Math.min(f.r0 + Math.max(R.inset[0], Math.min(R.inset[1], depth / 2)), run * tn(dy)); if (D < f.r0 + (wide ? 0 : .3)) { no('wide'); continue; }
       const fits = a => a && a.vh <= run + .01 && runClear(world, lip, d, a, L.body, R), near = Math.min(D, f.r0 + .4);
+      const plan = (at, a, mid) => ({ auto: true, deg, d, s, s0: ahead.s, lip, D: at, gap: f.r0, depth, dy, level, wide, x: lip.x + d.x * at, y: f.t, z: lip.z + d.z * at, y0: lip.y, arc: a, low: !mid, mid, v: run });
+      if (R.dropRun && !level) {   // 降りる跳び：床が奥まで続くなら、走りの速さのまま着く所まで伸ばす（12/29。前はいつも縁から 1 m までに着く弧で、宙で 6 → 約 2 m/s まで落ちていた）。奥の縁・壁の 0.6 m 手前まで・途中に仕掛けがあれば今までの点
+        const T = (R.vyMin + Math.sqrt(R.vyMin ** 2 - 2 * g * dy)) / g; let far = null;
+        for (let at = Math.min(f.r1 - R.dropRun, run * T); at > D + .15 && !far; at -= .25) { const a = runArc(at, dy, run, L.jumpVel, R.vyMin), q = fits(a) && plan(at, a, false); if (q && !block?.(q)) far = q; }
+        if (far) { best ||= far; break; }
+      }
       const high = D => ({ T: tn(dy), vy: L.jumpVel, vh: D / tn(dy) }), low = runArc(D, dy, run, L.jumpVel, R.vyMin);
       let arc = null, land = D, mid = false;
       if (fits(low)) arc = low; else if (fits(high(D))) arc = high(D);
@@ -227,7 +234,7 @@ export function planRun(world, from, h, v, L, R = GAP_RUN, block = null) {
         const l = runArc(at, dy, run, L.jumpVel, R.vyMin), a = arcAt(at, dy, l.vy + (L.jumpVel - l.vy) * k); if (!fits(a)) continue; arc = a; land = at; mid = true; break;
       }
       if (!arc) { no('wall'); continue; }
-      const p = { auto: true, deg, d, s, s0: ahead.s, lip, D: land, gap: f.r0, depth, dy, level, wide, x: lip.x + d.x * land, y: f.t, z: lip.z + d.z * land, y0: lip.y, arc, low: arc === low, mid, v: run };
+      const p = { ...plan(land, arc, mid), low: arc === low };
       const b = block?.(p); if (b) { no(b); break; }
       if (level) return p;                               // 向きの近い順に見ているので、同じ高さの床が見つかればそれで決まり
       best ||= p; break;

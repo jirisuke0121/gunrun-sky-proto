@@ -118,7 +118,7 @@
     mesh.onBeforeRender = (renderer, _scene, camera) => {
       const size = renderer.domElement, ratio = renderer.getPixelRatio(); // buffer pixels for WIDTH css pixels
       pixel.value = [2 * WIDTH * ratio / Math.max(1, size.width), 2 * WIDTH * ratio / Math.max(1, size.height)];
-      off.value = touching(camera.position.x, camera.position.y, camera.position.z) ? 1 : 0;
+      off.value = camera.near > .3 || touching(camera.position.x, camera.position.y, camera.position.z) ? 1 : 0; // near > .3: the camera stands behind a wall that is not drawn (camera-room.js), so every box between is cut open
     };
     scene.add(mesh);
     return { mesh, triangles: triangles.length, unmatched: skipped };

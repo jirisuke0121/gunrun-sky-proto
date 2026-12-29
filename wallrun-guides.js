@@ -163,11 +163,11 @@ function update() {
     const along = Math.abs(nx ? c.pos.z - zz : c.pos.x - x);
     if (outside < 0 || outside > 5 || along > 10 || Math.abs(c.pos.y - y) > 4) continue;
     look.set(x + nx * .08, y + 1.45, zz + nz * .08);
-    const dx = look.x - camera.position.x, dy = look.y - camera.position.y, dz = look.z - camera.position.z;
+    const eye = window.skyCamRoom?.start(camera, look) || camera.position, dx = look.x - eye.x, dy = look.y - eye.y, dz = look.z - eye.z;
     const d = Math.hypot(dx, dy, dz);
     look.project(camera);
     if (look.z < -1 || look.z > 1 || Math.abs(look.x) > 1.15 || Math.abs(look.y) > 1.15) continue;
-    if (sky.raycast(camera.position.x, camera.position.y, camera.position.z, dx / d, dy / d, dz / d, Math.max(0, d - .15))) continue;
+    if (sky.raycast(eye.x, eye.y, eye.z, dx / d, dy / d, dz / d, Math.max(0, d - .15))) continue;
     if (d < distance) { nearest = guide; distance = d; }
   }
   if (!nearest) return;

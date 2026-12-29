@@ -1,0 +1,33 @@
+# 1 行＝1 台：名前|コマンド（.github/workflows/gap-leap-measure.yml を手で動かすとき、plan にこのファイルを選ぶ）
+# 12/29 の直し（docs/TRAP_SPOTS_2026-12-29.md：縁・カメラ・壁走りと窓・緊急退避・ボタン・見えない壁）の検査を並べて回す
+カメラ スマホ|node bench/camera-room-browser.cjs touch
+カメラ マウス|node bench/camera-room-browser.cjs mouse
+縁の死角|node bench/edge-hold-browser.cjs
+見えない壁|node bench/ghost-walls-browser.cjs
+緊急退避の光|node bench/rescue-urge-browser.cjs
+壁走りと窓|node bench/wall-catch-browser.cjs
+ボタンのすき間|node bench/touch-rescue-browser.cjs
+重なるボタン|node bench/route-buttons-browser.cjs
+夜明けの場面|node bench/clear-scene-browser.cjs
+場所が変わる|node bench/town-climb-browser.cjs
+矢印|node bench/edge-pins-browser.cjs
+疾走感のカメラ|node bench/rush-feel-browser.cjs
+フックの見せ方|node bench/hook-show-browser.cjs
+開始の後の読み込み|node bench/start-upload-browser.cjs
+合図 1|node bench/parry-browser.cjs
+合図 2|node bench/parry-bite-browser.cjs
+全部切ると main と同じ|cp /tmp/before/gap-far-pairs.js gap-far-pairs.js && Q='&trap=0&hookLow=0&dropRun=0&edgeHold=0&wallCatch=0&windowAim=0&rescueTrap=0&cornerSlip=0&snagMap=0&cornerMap=0&aimPose=old&camRoom=0&nearTap=0&slopeSides=0' node tools/device-fps/same-build.cjs /tmp/before
+直した所を走り抜ける|node bench/trap-spots-browser.cjs
+軒の下のフック|node bench/hook-low-browser.cjs
+フック 着地|node bench/hook-landing-browser.cjs
+フック まわり|node bench/hook-around-browser.cjs
+フック 救済|node bench/free-hook-browser.cjs
+地図のつなぎ|node bench/map-links-browser.cjs
+イージーの補助|node bench/easy-keep-browser.cjs
+ジャンプ弾|node bench/jump-keep-browser.cjs
+着地の補助|node bench/landing-assist-browser.cjs
+追手の隙間|node bench/zombie-gaps-browser.cjs
+爆風樽|node bench/blast-assist-browser.cjs
+広い隙間|node bench/gap-far-browser.cjs
+走るだけの跳び|node bench/gap-auto-browser.cjs
+角|node bench/corner-slip-browser.cjs

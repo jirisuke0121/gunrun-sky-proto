@@ -8,42 +8,56 @@
 # 7 回め（12/26）：かわしで出る形（h-*-new）と、一撃なし（h-*-off＝?strike=0）。どちらも技を 8 回/分 足す走者。camp5-*＝居座り。結果は docs 12 章
 # 8 回め（12/26）：main へ入れる前の、普段の版の検査
 # 9 回め（12/26 その 2）：見せ方の直し（足・踏み台・飛び方・カメラ）。m-*＝強さが変わっていないか・k-*＝検査
-m-town-normal|town|normal|strike|100|24||feed:8
-m-town-hard|town|hard|strike|100|24||feed:8
-m-temple-normal|temple|normal|strike|100|24||feed:8
-m-temple-hard|temple|hard|strike|100|24||feed:8
-k-0-strike|check|strike|index.html
-k-1-strike|check|strike|temple.html
-k-2-parry|check|parry|
-k-3-parry-bite|check|parry-bite|
-k-4-parry-press|check|parry-press|
-k-5-air-kick|check|air-kick|
-k-6-red-cue|check|red-cue|--part=main
-k-7-red-cue|check|red-cue|--part=big
-k-8-red-cue|check|red-cue|--page=temple.html --part=big
-k-9-auto-dodge|check|auto-dodge|
-k-10-dodge-slow|check|dodge-slow|
-k-11-dodge-respite|check|dodge-respite|
-k-12-dodge-poses|check|dodge-poses|
-k-13-side-roll|check|side-roll|
-k-14-dog-step|check|dog-step|
-k-15-big-zombie|check|big-zombie|
-k-16-guided-parry|check|guided-parry|
-k-17-guided-intro-cues|check|guided-intro-cues|
-k-18-tip-cards|check|tip-cards|
-k-19-i18n|check|i18n|
-k-20-survival-score|check|survival-score|
-k-21-start-upload|check|start-upload|
-k-22-start-unarmed|check|start-unarmed|
-k-23-dry-bare|check|dry-bare|
-k-24-flow-vault|check|flow-vault|
-k-25-gap-trick|check|gap-trick|
-k-26-sniper|check|sniper|
-k-27-first-three|check|first-three|
-k-28-entry-flow|check|entry-flow|
-k-29-controls-guide|check|controls-guide|
-k-30-temple-look|check|temple-look14|
-k-31-districts|check|temple-districts|
-k-32-rush|check|rush-feel|
-k-33-red-temple|check|red-cue|--page=temple.html --part=main
-k-34-follow|check|dodge-respite|
+# 10 回め（12/29）：詰みやすい所の直し（docs/TRAP_SPOTS_2026-12-29.md）を main へ入れる前の検査。ワークフローに「手で回す」口が無い検査だけ
+t-00-air-kick|check|air-kick|
+t-01-auto-dodge|check|auto-dodge|
+t-02-auto-dodge-controls|check|auto-dodge-controls|
+t-03-auto-dodge-moves|check|auto-dodge-moves|
+t-04-dodge-poses|check|dodge-poses|
+t-05-dodge-respite|check|dodge-respite|
+t-06-dodge-slow|check|dodge-slow|
+t-07-parry|check|parry|
+t-08-parry-bite|check|parry-bite|
+t-09-parry-bite|check|parry-bite|--page=temple.html
+t-10-parry-press|check|parry-press|
+t-11-stumble-pose|check|stumble-pose|
+t-12-red-cue|check|red-cue|--part=main
+t-13-red-cue|check|red-cue|--part=big
+t-14-red-cue|check|red-cue|--page=temple.html --tries=48 --part=main
+t-15-red-cue|check|red-cue|--page=temple.html --part=big
+t-16-camp-rush|check|camp-rush|
+t-17-escape-lead|check|escape-lead|
+t-18-home-warm|check|home-warm|
+t-19-leap-validity-cache|check|leap-validity-cache|
+t-20-path-memo-jams|check|path-memo-jams|
+t-21-spawn-profile|check|spawn-profile|
+t-22-touch-rescue|check|touch-rescue|
+t-23-touch-align|check|touch-align|
+t-24-zombie-types|check|zombie-types|
+t-25-hook-arc|check|hook-arc|
+t-26-hook-landing|check|hook-landing|
+t-27-north-wall|check|north-wall|
+t-28-wallrun-permissions|check|wallrun-permissions|
+t-29-easy-help|check|easy-help|
+t-30-easy-keep|check|easy-keep|
+t-31-entry-flow|check|entry-flow|
+t-32-first-run-guide|check|first-run-guide|
+t-33-learned-go|check|learned-go|
+t-34-name-gate|check|name-gate|
+t-35-onboarding|check|onboarding|
+t-36-gantry-pursuit|check|gantry-pursuit|
+t-37-photo-routes|check|photo-routes|
+t-38-player-skills|check|player-skills|
+t-39-start-spots|check|start-spots|
+t-40-roof-drop|check|roof-drop|
+t-41-flow-feel|check|flow-feel|
+t-42-air-trick|check|air-trick|
+t-43-zombie-vault|check|zombie-vault|
+t-44-start-unarmed|check|start-unarmed|
+t-45-draw-batch|check|draw-batch|
+t-46-perf-trace|check|perf-trace|
+t-47-render-idle|check|render-idle|
+t-48-send-default|check|send-default|
+t-49-home-first-paint|check|home-first-paint|
+t-50-home-map-post|check|home-map-post|
+t-51-home-places|check|home-places|

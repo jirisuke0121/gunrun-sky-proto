@@ -31,23 +31,23 @@ const port = process.env.TOUCH_ALIGN_PORT || '8881', base = `http://127.0.0.1:${
     return { context, page, send, start, centre, tap, jumps, hooks, info, mode };
   }
   try {
-    // 0. 対策なし：不具合が再現する（見えているジャンプを押しても跳ばず、フックの空振りになる）。
-    let t = await open('&touchAlign=0'); await t.start(); let j = await t.centre('tJump');
+    // 0. 対策なし：不具合が再現する（見えているジャンプを押しても跳ばず、フックの空振りになる）。円のすぐ外を拾う直し（12/29、touch-rescue.js の nearTap）は別の対策なので、ここでは切る。
+    let t = await open('&touchAlign=0&nearTap=0'); await t.start(); let j = await t.centre('tJump');
     await t.tap(j.x, j.y + D); assert.equal(await t.jumps(), 0, '対策なしでは跳ばない'); assert.equal(await t.hooks(), 1); await t.context.close();
 
     t = await open('&touchAlign=47'); const { page, tap, centre, jumps, hooks, info, mode, send } = t; await t.start(); j = await centre('tJump');
     // 1. ずれていないとき：届け直しは 0。ボタン・視点・ボタンのすき間はそのまま。
     await tap(j.x, j.y); assert.equal(await jumps(), 1); await tap(j.x + j.r * .8, j.y); assert.equal(await jumps(), 2);
-    await tap(520, 120); assert.equal(await hooks(), 1); await tap(j.x - j.r * 1.4, j.y + j.r + 8);
-    let s = await info(); assert.equal(s.sent, 0, 'ずれていなければ何もしない ' + JSON.stringify(s)); assert.equal(s.on, false); assert.equal(await jumps(), 2);
+    await tap(520, 120); assert.equal(await hooks(), 1); await tap(j.x - j.r * 1.4, j.y + j.r + 8);   // すき間：12/29 からは、いちばん近いボタンの物になることがある（nearTap）。届け直しと重なって 2 回跳ばないこと
+    let s = await info(), n0 = await jumps(); assert.equal(s.sent, 0, 'ずれていなければ何もしない ' + JSON.stringify(s)); assert.equal(s.on, false); assert.ok(n0 === 2 || n0 === 3, 'すき間 ' + n0);
     // 2. ずれた 1 回めから跳ぶ。スティックを握ったままでも。2 回めで「ずれている」と決める。
-    const h0 = await hooks(); assert.equal(await tap(j.x, j.y + D), true, 'ボタンが押された見た目になる'); assert.equal(await jumps(), 3); assert.equal(await hooks(), h0);
+    const h0 = await hooks(); assert.equal(await tap(j.x, j.y + D), true, 'ボタンが押された見た目になる'); assert.equal(await jumps(), n0 + 1); assert.equal(await hooks(), h0);
     const stick = { x: 120, y: 280 + D, id: 1 }; await send('touchStart', [stick]); stick.y -= 50; await send('touchMove', [stick]);
     assert.ok(await page.evaluate(() => __skyInternals.inputState.y < -.5), 'スティックは効いたまま');
-    await tap(j.x + 6, j.y + D - 5, 6, [stick]); assert.equal(await jumps(), 4); assert.equal((await info()).on, true);
+    await tap(j.x + 6, j.y + D - 5, 6, [stick]); assert.equal(await jumps(), n0 + 2); assert.equal((await info()).on, true);
     assert.ok(await page.evaluate(() => __skyInternals.inputState.y < -.5)); assert.ok(await page.evaluate(() => !document.getElementById('tJump').classList.contains('down')));
     // 3. 決まった後は中心から離れた所・スキル・射撃も届く。フックの狙い（画面のタップ）も見えている所へ。
-    await tap(j.x, j.y - j.r * .8 + D, 6, [stick]); assert.equal(await jumps(), 5, 'ボタンの端でも跳ぶ');
+    await tap(j.x, j.y - j.r * .8 + D, 6, [stick]); assert.equal(await jumps(), n0 + 3, 'ボタンの端でも跳ぶ');
     const flash = await centre('tFlash');
     const armed = await (async () => { await send('touchStart', [stick, { x: flash.x, y: flash.y + D, id: 7 }]); const a = await page.evaluate(() => document.getElementById('tFlash').classList.contains('armed')); await send('touchEnd', [{ x: flash.x, y: flash.y + D, id: 7 }]); return a; })();
     assert.ok(armed, 'スキルのボタンにも届く');

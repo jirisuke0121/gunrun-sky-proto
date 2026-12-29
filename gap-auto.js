@@ -4,7 +4,7 @@
 //   ・踏み切りはここで直に行う（c.jumpBuf を立てない）＝乗り越えの技・決め技・かわしの「押した」に数えない。
 //   ・宙の間は、決めた点へ向かう速さに毎コマ直す（edge-assist.js の着地補助の口から air を呼ぶ）。スティックを大きく外せば（60° より）やめて、ふつうの物理に戻る。
 //   ・出さない所（上の床・3 m より深い所・狭い所・広い隙間・仕掛けの前・着く所に追手）では、今までどおり縁で止まる。
-import { GAP, GAP_RUN, planRun, runArc, arcAt, runClear } from './gap-trick.js?v=20261226-gapfar-on';
+import { GAP, GAP_RUN, planRun, runArc, arcAt, runClear } from './gap-trick.js?v=20261229-trap-v7';
 (() => {
   if (!window.SKY_VAULT?.auto || window.skyGapAuto) return;
   const I = window.__skyInternals, { c, U } = I, G = GAP.gravity;
@@ -48,8 +48,13 @@ import { GAP, GAP_RUN, planRun, runArc, arcAt, runClear } from './gap-trick.js?v
       [-12.6, 4.6, 0.5, -9.1, 4.6, 3.1], [-12.6, 4.6, 0, -9, 4.6, -1.8], [5.6, 3.4, -12.9, 5.8, 3.7, -8.9], [23.8, 7.6, -3.1, 19, 4.6, -5.3], [-57.5, 3.5, 9, -53.3, 3.5, 7.9]]   // 2 行め：12/25 その 2（幅 4 m まで跳ぶようにした分）
     : [[-46.7, 11.9, 1.4, -51.6, 10.7, 2.9], [-43.1, 11.2, -3.0, -40.7, 11.5, -6.5], [-42.6, 12, -7, -40.8, 11.5, -7], [-41.1, 11.5, -7, -43, 12, -7], [-41.0, 11.5, -5.9, -43.1, 11.2, -2.6], [0.3, 4, 14.3, 1.2, 4, 12.1], [1, 4, 12.8, 1, 4, 15.1], [1, 4, 12.9, -1.6, 4, 14.6],
       [-6, 0, -24, -10.3, 0, -24], [18, 0, -24.2, 13.7, 0, -24], [18, 0, -18.7, 18, 0, -23], [13.9, 0, -22.7, 14.4, 0, -18.4], [13.9, 0, -18.7, 13.8, 0, -23], [1.7, 4, -12, 4.7, 1.1, -12], [48, 3, 1.5, 51.8, 3.6, 1.5], [-49.2, 3.6, 3.3, -52.4, 3.4, 4.2]];
+  const FREE = window.SKY_TRAP_FIX?.free || [];   // 追手も跳べるようにした隙間（trap-spots.js、12/29）
+  if (!window.SKY_CANYON_MAP && FREE.length) for (let i = FAR.length - 1; i >= 0; i--) if (FREE.some(q => Math.hypot(FAR[i][0] - q[0], FAR[i][1] - q[1], FAR[i][2] - q[2]) < .3 && Math.hypot(FAR[i][3] - q[3], FAR[i][4] - q[4], FAR[i][5] - q[5]) < .3)) FAR.splice(i, 1);
   const far = p => FAR.some(q => Math.hypot(p.lip.x - q[0], p.lip.y - q[1], p.lip.z - q[2]) < 2.2 && Math.hypot(p.x - q[3], p.y - q[4], p.z - q[5]) < 2.2);
-  function chaser(p) { for (const q of I.Jt) if (!q.dead && !q.remove && Math.abs(q.pos.y - p.y) < 1.5 && Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < .9) return true; return false; }
+  // 着く点のそばに追手がいれば跳ばない。走りの速さのまま下の床へ遠く降りるとき（gap-trick.js の dropRun）は、宙の 0.7〜0.9 秒のあいだに追手も寄って来るので、広く見る（追手から 3.2 m 離れた所まで縮める。無ければ、今までの手前の点へ）。
+  //   0.9 m のままだと、降りる先の 4〜8 m に追手がいるとき、噛まれる回数が 72 → 98（153 回中）に増えた。3.2 m で 73 に戻り、後ろから追われるときの良さ（40 → 21）は残る。
+  const NEAR = { land: .9, far: 3.2 };
+  function chaser(p) { const r = p.level || p.D <= p.gap + 1.05 ? NEAR.land : NEAR.far; for (const q of I.Jt) if (!q.dead && !q.remove && Math.abs(q.pos.y - p.y) < 1.5 && Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < r) return true; return false; }
   const block = p => (far(p) ? 'far2' : null) || gadget(p) || (ledge(p) ? 'ledge2' : null) || (chaser(p) ? 'landing' : null);
   const limits = () => ({ run: U.sprintSpeed || 6, jumpVel: U.jumpVel || 7.2, body: c.r });
   // 進む操作をしているか（エンジンの読み方と同じ）：フック・緊急退避で着いた勢いのまま、触っていないのに次の床へ跳び降りていた（12/25）。

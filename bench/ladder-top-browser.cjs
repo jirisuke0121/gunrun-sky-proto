@@ -22,7 +22,7 @@ try{browser=await launch();const {p,errors}=await open(browser,base);
     for(let i=0;i<150;i++){Object.assign(s.inputState,{on:true,id:1,x:0,y:-1});
      if(mode==='jump'&&!pressed&&c.onGround){let lip=null;for(let q=0;q<=2.6;q+=.02)if(!supported(c.pos.x+nx*q,c.pos.y+.05,c.pos.z+nz*q)){lip=q;break}if(lip!=null&&lip<=.3){pressed=true;c.jumpBuf=U.jumpBuffer}}
      g.advance(1/60);g.cam(1/60);skyHumanView.update(1/60);t+=1/60;if(c.state==='ladder'){ladderAt=+t.toFixed(2);break}}
-    Object.assign(s.inputState,{on:false,id:null,x:0,y:0});rows.push({at:[L.x,L.y1,L.z].map(v=>+v.toFixed(1)),back,mode,pressed,ladderAt,jumped:(g.stats.jumps||0)>j0})}}
+    Object.assign(s.inputState,{on:false,id:null,x:0,y:0});rows.push({at:[L.x,L.y1,L.z].map(v=>+v.toFixed(1)),back,mode,pressed,ladderAt,jumped:(g.stats.jumps||0)>j0,end:c.pos.toArray().map(v=>+v.toFixed(1))})}}
   return rows});
  const jump=rows.filter(r=>r.mode==='jump'&&r.pressed),hold=rows.filter(r=>r.mode==='hold');
  console.log(JSON.stringify({ladders:new Set(rows.map(r=>r.at.join())).size,jumpRuns:jump.length,takenDown:jump.filter(r=>r.ladderAt!=null).length,jumped:jump.filter(r=>r.jumped).length,holdRuns:hold.length,steppedOn:hold.filter(r=>r.ladderAt!=null).length,after:hold.map(r=>r.ladderAt)}));
@@ -30,7 +30,10 @@ try{browser=await launch();const {p,errors}=await open(browser,base);
  assert.ok(jump.length>=6&&hold.length>=6,'enough ladder tops were tested');
  assert.equal(jump.filter(r=>r.ladderAt!=null).length,0,'a runner who jumps from the lip is not taken down the ladder');
  assert.ok(jump.filter(r=>r.jumped).length>=jump.length*.8,'the pressed jumps are jumps (a zip line or a vault at the same lip may take a few)');
- assert.ok(hold.every(r=>r.ladderAt!=null&&r.ladderAt<1.2),'pushing outward at the lip still steps onto the ladder within 1.2 s');
+ // 12/29：中央の建物の北の通路の東の端 (2, 4, −12) だけは、向かいの階段の踊り場へ走ったまま跳ぶ（trap-spots.js の hallstair）。前は縁で止まり、梯子に乗せられて噛まれていた
+ const over=hold.filter(r=>r.at.join()==='2,4,-12'),rest=hold.filter(r=>!over.includes(r));
+ assert.ok(rest.length>=6&&rest.every(r=>r.ladderAt!=null&&r.ladderAt<1.2),'pushing outward at the lip still steps onto the ladder within 1.2 s');
+ assert.ok(over.every(r=>r.jumped&&r.ladderAt==null&&r.end[0]>3&&r.end[1]>1),'the runner in the north hall jumps across to the stairs '+JSON.stringify(over));
  assert.deepEqual(errors,[],'no page errors');
  console.log('PASS ladder top: jumping from the lip jumps; holding outward at the lip still descends');
 }finally{await browser?.close();server.close();}})().catch(e=>{console.error(e);process.exit(1)});

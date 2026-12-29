@@ -38,13 +38,18 @@ function canAimBehind() {
   return choice === 'unity' && view === 'third' && !!aimRig && !!holder?.visible && !c.doorAction &&
     !landingRoll.active && !airTrick.active && !window.skyZombieVault?.active && !c.swingFlight && !c.swingFall && (c.state === 'normal' || c.state === 'slide');
 }
+// 12/28（本人「走っててもゾンビの方に向いてしまう。射撃する時だけ向いてればいいのに」）：狙いへ構えるのは、引き金を引いている間と
+//   撃った直後 AIM_HOLD 秒だけ。それ以外は銃を持っていても、素手と同じく走っている向きを向く。見た目だけ（弾・照準は同じ）。?aimPose=old で前。
+//   自動射撃（検査・測定の道具、?manualFire=0）は、撃つ前に構え終わるのを待つので前のまま。docs/SNAG_PASS_2026-12-28.md
+const aimPoseOld = /[?&]aimPose=old(?:&|$)/.test(typeof location === 'undefined' ? '' : location.search), AIM_HOLD = .42;
+function wantsAim() { return aimPoseOld || !!sky.U.autoFire || !!sky.Et.held || sky.Et.trigger > 0 || shotTime < AIM_HOLD; }
 function updateCombatTurn(dt, third, preparingShot = false) {
   if (third && sky.modeRef() === 'pause') return;
   if (motionPosition && c.pos.distanceTo(motionPosition) > Math.max(2, Math.hypot(c.vel.x, c.vel.z) * dt * 3)) {
     combatTurn = 0;
     if (!preparingShot) shotTarget = null;
   }
-  combatTarget = third && !window.skyLineMoves?.steady && !window.skyWallKicks?.active && !window.skyAscent?.active && sky.U.gunOn && sky.U.aimAuto && !sky.wpc().jumpGun &&
+  combatTarget = third && wantsAim() && !window.skyLineMoves?.steady && !window.skyWallKicks?.active && !window.skyAscent?.active && sky.U.gunOn && sky.U.aimAuto && !sky.wpc().jumpGun &&
     sky.Et.reloadT <= 0 && sky.Et.ammo > 0 && canAimBehind() &&
     !window.skyBlastBarrels?.aimedAt(camera, sky.raycast) ? sky.aimTarget?.() : null;
   const target = combatTarget ? new Vector3(combatTarget.pos.x, combatTarget.pos.y + (combatTarget.dog ? .5 : 1.1), combatTarget.pos.z)
@@ -225,9 +230,15 @@ document.getElementById('bStart')?.addEventListener('click', event => {
 
 const pivot = new Vector3(), wanted = new Vector3(), delta = new Vector3(), probe = new Vector3(), forward = new Vector3(), right = new Vector3();
 const tiltF = new Vector3(), ORBIT_AXIS = new Vector3(0, 1, 0);
+const NEAR = camera.near; camera.userData.skyNear = NEAR; let cutNear = 0;   // 描き始める近さ：元の値と、壁の向こうに居る間だけ替えた値（camera-room.js）
+const cutPlace = new Vector3(), beyondDir = new Vector3(), aimChest = new Vector3(), clearNear = () => { if (!cutNear) return; if (camera.near === cutNear) { camera.near = NEAR; camera.updateProjectionMatrix(); } cutNear = 0; cutWalls?.hide(); };
+const cutAt = n => { clearNear(); if (n > NEAR + .05) { cutNear = camera.near = n; camera.updateProjectionMatrix(); cutPlace.copy(camera.position); cutWalls?.draw(camera, sky.near, aimChest.set(c.pos.x, c.pos.y + .95, c.pos.z)); } };   // 別の処理が置いたカメラでも、手前 n m を描かない（次のコマの始めに戻る。clear-scene.js）
+{ const before = world.onBeforeRender; world.onBeforeRender = function (r, sc, cam, target) { if (cutNear && cam === camera && camera.position.distanceToSquared(cutPlace) > .36) clearNear(); before?.call(this, r, sc, cam, target); }; }   // 覗く・夜明けの場面など、別の処理がカメラを動かしたコマでは元の近さで描く
+const cutWalls = window.skyCamRoom?.walls(Geom, world) || null;   // 描き始める所が家の中に入った分：家の内側を暗く描く（向こうの空・床が、行ける所に見えないように）
+let thinPass = .35, thinWas = false;   // 細い物を通してよい残りの秒数・前のコマで通したか（camera-room.js）
 const TILTS = [.35, .6, .85, 1.1, 1.3]; // かわしの間、後ろが詰まったときに下へ向ける角度の候補（rad）
 const aimAt = new Vector3(), SHOW_LOW = .45; let showAim = 0, showNear = 1;   // 12/26 その 2：人の体の真ん中を、画面の下から約 1/4 より下へ外さない・体が隠れるときに寄る割合
-let showLift = 0, showReach = -1; // かわしの間、詰まったカメラを下へ向けている角度（rad）と、カメラの引きの長さ（m）
+let showLift = 0, showReach = -1, showCut = false; // かわしの間、詰まったカメラを下へ向けている角度（rad）と、カメラの引きの長さ（m）
 // 寺の塔の登り（view: 'keep' の取っ手だけ。12/10 夜 2）：斜めに入って後ろが詰まったとき、カメラを下へ向けて上から見る角度の候補（rad）と、今の角度・引きの長さ
 const KEEP_TILTS = [.2, .35, .5, .7, .9, 1.1];
 let keepLift = 0, keepReach = -1;
@@ -274,16 +285,17 @@ function updateMotion(dt, speed) {
   // 素手（12/10）：idle・walk・横／後ろ走りの元のクリップは「銃を構えた」姿勢（Weapons_Up）なので、
   // 銃を持たない間は、どの向き・速さでも腕を振る走りの姿勢（parkourRun）にし、体は進む向きへ向ける。
   const unarmedLook = !sky.U.gunOn && unarmedPoseOn && !!motion.clips.parkourRun;
+  const travelLook = !!sky.U.gunOn && !wantsAim() && !!motion.clips.parkourRun;   // 銃を下げて走る：体は進む向き
   const runTarget = parkourRunEnabled && normalGround && !firing && motion.clips.parkourRun
-    ? unarmedLook ? (speed > .2 ? 1 : 0) : front > speed * .6 ? runningBlend(speed, sky.U.walkSpeed, sky.U.sprintSpeed) : 0 : 0;
+    ? unarmedLook ? (speed > .2 ? 1 : 0) : travelLook || front > speed * .6 ? runningBlend(speed, sky.U.walkSpeed, sky.U.sprintSpeed) : 0 : 0;
   runPose += (runTarget - runPose) * (1 - Math.exp(-dt * (firing ? 30 : 16)));
   const dashStrength = runTarget > 0 && motion.clips.parkourDash ? Math.max(0, Math.min(1, window.skyDash?.boost || 0)) : 0;
   if (normalGround && !teleported && speed > .2) gaitPhase = strideAdvance(gaitPhase, distance, speed < sky.U.walkSpeed + .15 ? 1.8 : (window.skyRush?.stride || RUN_STRIDE) * (1 + (DASH_STRIDE / RUN_STRIDE - 1) * dashStrength));
   if (normalGround && speed > .5) {
     const yaw = Math.atan2(c.vel.x, c.vel.z);
     const angle = yaw - (c.yaw + Math.PI);
-    const turnLimit = unarmedLook ? Math.PI : 1.05;
-    const offset = Math.max(-turnLimit, Math.min(turnLimit, Math.atan2(Math.sin(angle), Math.cos(angle)))) * runPose;
+    const turnLimit = unarmedLook || travelLook ? Math.PI : 1.05;
+    const offset = Math.max(-turnLimit, Math.min(turnLimit, Math.atan2(Math.sin(angle), Math.cos(angle)))) * (travelLook ? 1 : runPose);
     const gap = offset - bodyYawOffset;
     bodyYawOffset += Math.atan2(Math.sin(gap), Math.cos(gap)) * (1 - Math.exp(-dt * 14));
     bodyYawOffset = Math.atan2(Math.sin(bodyYawOffset), Math.cos(bodyYawOffset));
@@ -309,7 +321,7 @@ function updateMotion(dt, speed) {
   const unarmedIdleOn = !sky.U.gunOn && unarmedPoseOn && !!motion.clips.unarmedIdle;
   let next = 'idle';
   const walking = speed < (sky.U.walkSpeed + sky.U.sprintSpeed) / 2;
-  const poseYaw = c.yaw + combatTurn;
+  const poseYaw = c.yaw + combatTurn + (travelLook ? bodyYawOffset : 0);
   const poseFront = -c.vel.x * Math.sin(poseYaw) - c.vel.z * Math.cos(poseYaw);
   const poseSide = c.vel.x * Math.cos(poseYaw) - c.vel.z * Math.sin(poseYaw);
   const pace = walking ? 'walk' : 'run';
@@ -847,7 +859,7 @@ function updateDoorPose() {
 function previewAim() {
   aimDirection.set(0, 0, -1).applyQuaternion(camera.quaternion);
   const range = sky.wpc().range || 90;
-  const lock = sky.U.aimAuto && !sky.wpc().jumpGun && !window.skyBlastBarrels?.aimedAt(camera, sky.raycast) ? sky.aimTarget?.() : null;
+  const lock = wantsAim() && sky.U.aimAuto && !sky.wpc().jumpGun && !window.skyBlastBarrels?.aimedAt(camera, sky.raycast) ? sky.aimTarget?.() : null;
   if (lock) return aimPoint.set(lock.pos.x, lock.pos.y + (lock.dog ? .5 : 1.1), lock.pos.z);
   // Start the look ray level with the player, not at the camera: with the closer, lower chase camera (11/24) a wall
   // beside the camera could be hit first, which put the aim point behind the gun and turned the held gun around.
@@ -922,7 +934,7 @@ function updateWorldWeapon(third, dt = 0) {
   if (!worldWeapon) { if (third && c.doorAction) updateDoorPose(); else if (third && updateKnifePose()) {} else if (!(third && updateGripHands())) aimRig?.reset(); if (muzzleFlash) muzzleFlash.visible = false; updateHookRope(third); return; }
   worldWeapon.visible = third && !!sky.U.gunOn && !bodyMirrored && !c.doorAction && !landingRoll.active && !c.swingFlight && !c.swingFall && c.state !== 'ladder' && c.state !== 'ledge' && c.state !== 'swing' && hold.kind !== 'glide' && !window.skyLedgeHang?.active?.() && !window.skyClearScene?.hoisting?.();
   if (!worldWeapon.visible) { aimBlend=0;if (third && c.doorAction) updateDoorPose(); else if (third && updateKnifePose()) {} else if (!(third && updateGripHands())) aimRig?.reset(); if (muzzleFlash) muzzleFlash.visible = false; updateHookRope(third); return; }
-  const aiming=aimRig && sky.Et.reloadT<=0 && (combatTarget || shotTime<.28 || Math.abs(combatTurn)>.01 || (c.onGround && c.state==='normal' && runPose<.01));
+  const aiming=aimRig && sky.Et.reloadT<=0 && (combatTarget || shotTime<.28 || wantsAim() && Math.abs(combatTurn)>.01 || (c.onGround && c.state==='normal' && runPose<.01 && (wantsAim() || Math.hypot(c.vel.x,c.vel.z)<=.2)));
   // A shot must already have a matching pose on its first visible frame.
   aimBlend=shotTime<.28&&aiming?1:aimBlend+((aiming?1:0)-aimBlend)*(1-Math.exp(-dt*18));
   forward.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw));
@@ -1091,6 +1103,7 @@ function update(dt, preparingShot = false) {
     } else { delete document.body.dataset.skyHumanHandError; setData('skyHumanContactLift', ''); setData('skyHumanDodgeContact', ''); }
     if (third) window.skyFlowSmooth?.place(holder, sky.modeRef() === 'play' ? dt : 0, lowestPoint, leap && leap.floor != null && leap.air ? leap.floor : c.onGround ? c.pos.y + window.skyFlowSmooth.lift : null);
   }
+  clearNear();
   if (!third) { occludedHuman?.update(false);updateWorldWeapon(false,dt);window.skyFirstPersonView?.update(dt, false); return; }
   // Match Unity's over-shoulder distance while keeping the player in frame.
   pivot.set(c.pos.x, c.camY === undefined ? c.pos.y + c.eye : c.camY, c.pos.z);
@@ -1130,19 +1143,26 @@ function update(dt, preparingShot = false) {
   //   （キー：二層め 6/18・三層め 3/18、タッチ：一層め 13/30）。手すり（type: 'rail'。細い棒）はカメラの空きに数えず、
   //   後ろが詰まったら下へ向けて上から見る（向き＝yaw は変えない。傾けるのは描画だけ）。ほかの取っ手・旗なしは前と同じ。
   const keepHold = !show && !window.skyFixedCamera?.active && (window.skyLedgeHang?.camHold?.()?.view === 'keep' || !!window.skyLedgeHang?.keepNear?.());
+  const room = !show && !keepHold && !fixedClear && !window.skyFixedCamera?.active && window.skyCamRoom || null;   // カメラの居場所（12/29、camera-room.js。?camRoom=0 で前）：細い物は通す・肩の側と見下ろしで空いている方へ・寄る／離れるをなめらかに
+  let blocker = null, sideK = 1, sideAdd = 0, thinSeen = false;
   const freeAt = keepHold ? (x, y, z, r, h) => {
     for (const b of sky.near(x - r, z - r, x + r, z + r)) if (b.type !== 'rail' && x - r < b.maxX && x + r > b.minX && y < b.maxY && y + h > b.minY && z - r < b.maxZ && z + r > b.minZ) return false;
     return true;
   } : (x, y, z, r, h) => {   // 12/27 鉄棒の柱（camThrough。寺の鳥居・幡竿）は数えない：棒の端で振って飛ぶと、横の柱に詰まって 0.2 秒だけ一人称になった
     if (sky.oe(x, y, z, r, h)) return true;
-    for (const b of sky.near(x - r, z - r, x + r, z + r)) if (!b.off && !b.camThrough && x - r < b.maxX && x + r > b.minX && y < b.maxY && y + h > b.minY && z - r < b.maxZ && z + r > b.minZ) return false;
+    let hit = null;   // 同じ面に 2 つの箱が並ぶ所では、高い方（低い方を選ぶと「頭より低い物」と見て、目の前まで寄る）
+    for (const b of sky.near(x - r, z - r, x + r, z + r)) if (!b.off && !b.camThrough && x - r < b.maxX && x + r > b.minX && y < b.maxY && y + h > b.minY && z - r < b.maxZ && z + r > b.minZ) {
+      if (room && thinPass > 0 && room.thin(b)) { thinSeen = true; continue; }
+      if (!hit || b.maxY > hit.maxY) hit = b;
+    }
+    if (hit) { blocker = hit; return false; }
     return true;
   };
   const clearance = () => {
     for (let step = 1; step <= 24; step++) {
       probe.copy(pivot).addScaledVector(delta, step / 24);
       if (!freeAt(probe.x, probe.y - .16, probe.z, .16, .32)) {
-        if (!seen?.on()) return Math.max(0, (step - 2) / 24);
+        if (!seen?.on() && !room) return Math.max(0, (step - 2) / 24);
         let a = step - 1, b = step; for (let k = 0; k < 5; k++) { const m = (a + b) / 2; probe.copy(pivot).addScaledVector(delta, m / 24); if (freeAt(probe.x, probe.y - .16, probe.z, .16, .32)) a = m; else b = m; }   // 24 段のままだと、壁ぎわを滑る間カメラが 15 cm ずつ前後した（技の間だけ細かく探す）
         return Math.max(0, (a - 1) / 24);
       }
@@ -1159,16 +1179,26 @@ function update(dt, preparingShot = false) {
   // 下へ tilt だけ傾けた向きで、注目点から後ろ上へ置いたときのカメラの位置と空き（0..1）を出す。
   const tiltedView = (cam, tilt, chase, show) => {
     tiltF.copy(forward).applyAxisAngle(right, -tilt);
-    wanted.copy(pivot).addScaledVector(tiltF, -(chase.distance + (show?.distance || (glow?.distance || 0) + (fling?.distance || 0)))).addScaledVector(right, chase.shoulder + (show ? show.side || 0 : glow?.side || 0));
+    wanted.copy(pivot).addScaledVector(tiltF, -(chase.distance + (show?.distance || (glow?.distance || 0) + (fling?.distance || 0)))).addScaledVector(right, chase.shoulder * sideK + sideAdd + (show ? show.side || 0 : glow?.side || 0));
     if (rush) wanted.add(rush);
     wanted.y += chase.height;
-    if (seen?.lean && pack && !show) { wanted.addScaledVector(tiltF, -Math.max(-2.6, pack.total - chase.distance - (fling?.distance || 0)) * pack.k).addScaledVector(right, pack.side); wanted.y += pack.height; }
+    if ((seen?.lean || room) && pack && !show) { wanted.addScaledVector(tiltF, -Math.max(-2.6, pack.total - chase.distance - (fling?.distance || 0)) * pack.k).addScaledVector(right, pack.side); wanted.y += pack.height; }
     delta.copy(wanted).sub(pivot); safe = clearance(); return delta.length();
+  };
+  // いまの置き方（tiltedView の直後）で、壁の向こうに居てよい長さ（camera-room.js の stay。0＝だめ）と、壁の向こうに居る間だけ描き始める所を壁の手前まで遠ざける処理
+  const beyond = () => {
+    const rm = window.skyCamRoom, len = delta.length(); if (!rm || !(rm.ROOM.through > 0) || !(safe < 1) || !(len > 1e-3) || !rm.wall(blocker, pivot)) return 0;
+    return rm.stay({ from: pivot, dir: beyondDir.copy(delta).multiplyScalar(1 / len), want: len * safe, len, view: tiltF, right, half: camera.fov * Math.PI / 360, aspect: camera.aspect, far: rm.live.far, feet: c.pos, box: blocker, near: sky.near });
+  };
+  const cutTo = (far, want, len) => {
+    const rm = window.skyCamRoom; if (!rm || far - want <= .06 || len < 1e-3 || sky.modeRef() === 'menu' || camera.near > NEAR + 1e-6) return;   // 止めた画面・終わった後（結果の後ろ）も同じ（遊んでいる間だけにすると、その瞬間に画面が壁だけになる）
+    beyondDir.copy(delta).multiplyScalar(1 / len); const face = rm.wall(blocker, pivot), back = face ? rm.cutBack({ from: pivot, dir: beyondDir, want, box: blocker, feet: c.pos, view: tiltF, right, near: sky.near }) : Math.max(rm.ROOM.body, want - .14), n = -(far - back) * beyondDir.dot(tiltF);
+    if (n > NEAR + .05) { cutNear = camera.near = n; }
   };
   // かわしの間に後ろの壁で詰まったら、カメラを下へ向けて（向き＝yaw はそのまま）壁の上から見下ろす（12/06 夜：
   // 路地の壁キックで、後ろの建物に詰まって一人称になる・真上へ逃がすと体が画面の下へ外れる、の両方を直す）。
   // 傾けるのはこのフレームの描画だけ（次のフレームでゲーム側がカメラの回転を戻すので、照準・視点の値には残らない）。
-  if (show?.cut) { showLift = 0; showReach = -1; showNear = 1; }   // 切り替えの 1 コマ（big-leap.js）：前の寄り・傾きを引き継がない
+  if (show?.cut) { showLift = 0; showReach = -1; showNear = 1; showCut = false; window.skyCamRoom?.live.reset(); }   // 切り替えの 1 コマ（big-leap.js）：前の寄り・傾きを引き継がない
   if (show && !fixedClear) {
     let want = 0;
     const room = delta.length() * safe;
@@ -1196,9 +1226,14 @@ function update(dt, preparingShot = false) {
     let near = 1; if (delta.length() * safe > 1.7 && !seesBody(1)) near = [.85, .7, .55, .42].find(n => delta.length() * safe * n > 1.5 && seesBody(n)) || 1;
     showNear += (near - showNear) * (1 - Math.exp(-(near < showNear ? 16 : 4) * step));
     const len = delta.length(), reach = showNear * Math.min(len * safe, len - (len - Math.min(len, 2.8)) * Math.min(1, Math.max(0, showLift - .25) / .6)); // 0.2 rad ほどの下向き（上）では縮めない
-    showReach = showReach < 0 || reach < showReach ? reach : showReach + (reach - showReach) * (1 - Math.exp(-5 * step));
+    // 12/29 壁の向こうに居たまま（camera-room.js の stay）かわしが始まったら、見下ろし切るまでその長さのまま傾け、残りは約 0.15 秒で寄る（1 コマで 2 m 跳ばない）
+    const from = showReach < 0 ? window.skyCamRoom?.live.far ?? -1 : showReach, wide = from > reach + .3 && (showCut || showReach < 0 && window.skyCamRoom?.live.cut > .06);
+    showCut = !!wide;
+    if (wide) showReach = want - showLift > .12 ? Math.min(from, len) : reach + Math.max(0, (Math.min(from, len) - reach) * Math.exp(-17 * step) - .25 * step);
+    else showReach = showReach < 0 || reach < showReach ? reach : showReach + (reach - showReach) * (1 - Math.exp(-5 * step));
+    if (wide) cutTo(showReach, len * safe, len);
     if (len > 1e-4) safe = showReach / len;
-  } else { showLift = 0; showReach = -1; showNear = 1; }
+  } else { showLift = 0; showReach = -1; showNear = 1; showCut = false; }
   if (keepHold) {
     // 後ろが 2.2 m より詰まったら、下へ向ける角度を探す（合わせて 1.1 rad まで）。上がるときは速く、戻すときはゆっくり。
     let want = 0, best = delta.length() * safe, now = best; const flat = best;
@@ -1233,8 +1268,26 @@ function update(dt, preparingShot = false) {
     safe=window.skyFixedCamera.resolveCamera(pivot,wanted,dt);
     delta.copy(wanted).sub(pivot);camera.rotation.set(window.skyFixedCamera.pitch,window.skyFixedCamera.view.yaw,0);
   }
+  if (room) {
+    const playDt = sky.modeRef() === 'play' ? dt : 0, lean = seen?.lean || 0, live = room.live, busy = !!seen?.on() || lean > .01 || !!glow?.on || leaping || !!fling?.on || !!pack && pack.k > .05 || !['normal', 'slide', 'wallrun'].includes(c.state);
+    thinPass = Math.min(.35, Math.max(0, thinPass + (thinWas ? -playDt : playDt * 1.5)));   // 細い物が 0.35 秒より長く重なり続けたら（立ち止まった所など）、壁と同じに数えて逃げる
+    const got = live.plan(playDt, (side, lift, wide = 0) => { sideK = side; sideAdd = wide; blocker = null; return tiltedView(camera, Math.max(lift, lean), chase, null) * safe; }, { canLift: !!window.skyFollowCamera?.active, free: !busy, through: beyond });
+    const tilt = Math.max(got.lift, lean); sideK = got.side; sideAdd = got.wide; blocker = null; thinSeen = false;
+    const len = tiltedView(camera, tilt, chase, null); thinWas = thinSeen; if (tilt > .001) camera.rotateX(-tilt);
+    if (len > 1e-4) {
+      const want = len * safe; room.block = blocker;
+      if (busy && seen && !(live.cut > .06)) { safe = seen.reach(want, playDt) / len; live.sync(len * safe); }
+      else {
+        const far = live.reach(want, playDt, !busy && safe < 1 ? Math.min(len, Math.max(beyond(), live.held)) : 0);   // 後ろが壁なら、寄らずに壁の向こうに居る
+        safe = far / len; cutTo(far, want, len); seen?.sync(far);
+      }
+    }
+  } else {
+    window.skyCamRoom?.live.reset(show || keepHold ? delta.length() * safe : -1);
   if (seen?.lean && !show && !fixedClear && !keepHold) { tiltedView(camera, seen.lean, chase, null); camera.rotateX(-seen.lean); }
   if (seen && !show && !fixedClear && !keepHold && delta.length() > 1e-4) safe = seen.reach(delta.length() * safe, sky.modeRef() === 'play' ? dt : 0) / delta.length();   // 技の間：空きが広がるときはゆっくり離れる（詰まる・空くをくり返す壁ぎわで、カメラが前後しない）
+  }
+  if (cutNear) camera.updateProjectionMatrix();
   camera.position.copy(pivot).addScaledVector(delta, safe);
   // 12/26 その 2：かわしの間は、人の体の真ん中が画面の下へ外れないように、見下ろす角度を足す（後ろの壁・屋根で寄ると、頭の上を通り越して前だけを見ていた）。描画だけ。
   {
@@ -1249,7 +1302,7 @@ function update(dt, preparingShot = false) {
   }
   if (pack && !show) camera.rotateX(-pack.tilt * safe); window.skyChasePack?.lens(camera);
   if (rush?.roll) camera.rotateZ(rush.roll * Math.max(0, Math.min(1, (safe - .3) / .4)));   // 壁で寄っているときは傾けない
-  camera.updateMatrixWorld();
+  camera.updateMatrixWorld(); if (cutNear) { cutPlace.copy(camera.position); cutWalls?.draw(camera, sky.near, aimChest.set(c.pos.x, c.pos.y + .95, c.pos.z)); } else cutWalls?.hide();
   const follow = window.skyFollowCamera?.active;
   // Hide the avatar before it fills the view, with a wider return threshold
   // so a wall edge does not flicker between a full body and first person.
@@ -1258,8 +1311,8 @@ function update(dt, preparingShot = false) {
   // 真上から見下ろしているときは頭の上 0.6 m まで（体は頭頂と肩しか近くに来ない）。
   const closeMin = show ? (showLift > .6 ? Math.min(.6, show.closeMin) : show.closeMin) : 0;
   // 寺の塔の登りの取っ手（view: 'keep'）は 0.9 m まで三人称のまま（体は手と頭が近いだけ。上から見下ろしている）
-  closeFollowView = !!follow && distance < (show ? (closeFollowView ? closeMin + .2 : closeMin) : keepHold ? (closeFollowView ? 1.1 : .9) : closeFollowView ? 1.95 : 1.65);
-  const close = window.skyAscent?.active || window.skyWallKicks?.active ? distance < .8 /* 塔へ登る道の技（temple-ascent.js）：軒の下でカメラが詰まっても、体は消さない */ : follow ? closeFollowView : show ? distance < closeMin : keepHold ? distance < .9 : safe <= .28;
+  closeFollowView = (!!follow || !!room) && distance < (show ? (closeFollowView ? closeMin + .2 : closeMin) : keepHold ? (closeFollowView ? 1.1 : .9) : room ? (closeFollowView ? room.ROOM.show : room.ROOM.hide) : closeFollowView ? 1.95 : 1.65);
+  const close = window.skyAscent?.active || window.skyWallKicks?.active ? distance < .8 /* 塔へ登る道の技（temple-ascent.js）：軒の下でカメラが詰まっても、体は消さない */ : follow || room ? closeFollowView : show ? distance < closeMin : keepHold ? distance < .9 : safe <= .28;
   // Invulnerability blink hides the body and its held weapon together.
   // The held weapon is holstered while the arms are busy pushing a zombie off.
   const blinkOff = !!window.skyBite?.blinkOff, holster = !!window.skyBite?.holster || !!window.skyAscent?.hands;
@@ -1335,6 +1388,9 @@ function prepareShot(origin,direction,distance) {
   airTrick.cancel();
   window.skyZombieVault?.cancel();
   landTime = 0;
+  // 12/29 カメラが壁の向こうに居る間（camera-room.js）：狙う相手が無い弾は、描いていない壁の手前から先で当たる所へ。
+  //   体を描かないコマ（噛まれた後の点滅）でも同じ＝下の return より先に。描き始める所が横の家の中なら（当たりまで 0 m）、人の胸から（前は弾が後ろへ飛んだ）
+  if(cutNear&&origin.distanceToSquared(camera.position)<.01){const range=sky.wpc().range||90,ray=p=>sky.raycast(p.x,p.y,p.z,direction.x,direction.y,direction.z,range);let from=window.skyCamRoom.start(camera,direction,true),hit=ray(from);if(hit&&hit.t<.02){from=aimChest.set(c.pos.x,c.pos.y+1.3,c.pos.z);hit=ray(from);}origin.copy(from);distance=hit?hit.t:range;}
   if(choice!=='unity'||view!=='third'||!holder?.visible||!aimRig)return null;
   // Airborne fire remains available: it takes over the hands from the reach
   // animation on this same frame, before the muzzle/ray are calculated.
@@ -1405,7 +1461,7 @@ function createDecoyAvatar(color = 0xff68e2) {
     dispose() { root.removeFromParent(); material?.dispose(); }
   };
 }
-window.skyHumanView = { loadKnife: blastKnifeModel, update, select, getMuzzleWorld, prepareShot, createDecoyAvatar,
+window.skyHumanView = { loadKnife: blastKnifeModel, update, select, cut: cutAt, getMuzzleWorld, prepareShot, createDecoyAvatar,
   // A scripted shot (blast jump): same shoot pose and muzzle flash as a real round.
   noteShot() { shotTime = 0; },
   createReplayAvatar: () => createDecoyAvatar(null),
@@ -1418,7 +1474,9 @@ window.skyHumanView = { loadKnife: blastKnifeModel, update, select, getMuzzleWor
   get aimWork() { return aimRig?.work || null; },
   get morphBindingWork() { return { revision: 'dictionary-cache-v1', builds: morphBindingBuilds,
     meshes: morphMeshes.length, entries: morphMeshes.reduce((sum, mesh) => sum + (morphBindings.get(mesh)?.entries.length || 0), 0) }; },
-  get canAimBehind() { return canAimBehind(); },
+  get canAimBehind() { return canAimBehind() || cutNear > 0 && choice === 'unity' && view === 'third' && !!holder && !!aimRig; },   // カメラが壁の向こうに居る間は、体を描かないコマ（噛まれた後の点滅）でも胸から狙う
+  // 狙うときの目の位置（本編の lkT・zd。tools/camera-room-patch.py）：カメラが壁の向こうに居る間は人の胸。カメラからだと、描いていない壁に遮られて、噛まれた直後の点滅・前転の間だけ狙いが合わなかった
+  get aimEye() { return cutNear ? aimChest.set(c.pos.x, c.pos.y + 1.3, c.pos.z) : camera.position; },
   autoAimReady(target) {
     // Automatic fire waits for the body to unfold. A deliberate shot can still
     // interrupt through prepareShot immediately, as with other parkour poses.

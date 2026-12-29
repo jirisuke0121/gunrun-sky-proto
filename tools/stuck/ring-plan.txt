@@ -1,0 +1,23 @@
+# 1 行＝1 台：名前|コマンド（.github/workflows/gap-leap-measure.yml を手で動かすとき、plan にこのファイルを選ぶ。/tmp/before に main の版がある）
+# 足した出口・外した壁で「回り続けるだけ・止まって撃つだけ」で逃げ切れる所ができていないか。輪＝直した所を通る一周（比べる元は、前の町で同じ 2 点を往復）
+輪 今 0|PART=0/6 node tools/stuck/rings.cjs /tmp/r.json
+輪 今 1|PART=1/6 node tools/stuck/rings.cjs /tmp/r.json
+輪 今 2|PART=2/6 node tools/stuck/rings.cjs /tmp/r.json
+輪 今 3|PART=3/6 node tools/stuck/rings.cjs /tmp/r.json
+輪 今 4|PART=4/6 node tools/stuck/rings.cjs /tmp/r.json
+輪 今 5|PART=5/6 node tools/stuck/rings.cjs /tmp/r.json
+輪 前の町の往復 0|QUERY='&trap=0' PART=0/3 node tools/stuck/rings.cjs /tmp/r.json
+輪 前の町の往復 1|QUERY='&trap=0' PART=1/3 node tools/stuck/rings.cjs /tmp/r.json
+輪 前の町の往復 2|QUERY='&trap=0' PART=2/3 node tools/stuck/rings.cjs /tmp/r.json
+止まって撃つ 16 回 今|SPOTS='[["a",60,4.25,-11],["b",-56,12.23,13],["c",-46,13.3,4],["d",-50,12,15]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
+止まって撃つ 16 回 前|cd /tmp/before && SPOTS='[["a",60,4.25,-11],["b",-56,12.23,13],["c",-46,13.3,4],["d",-50,12,15]]' node tools/camp-scan.cjs "" normal 8862 16 0 1
+周回 つながる道|START='[39.2,14.4,-8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-line.js live 12 normal
+周回 飛び込み|START='[16,8.6,-8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-dive.js live 12 normal
+周回 西の町|TO=ridge START='[-42.5,15,3.7,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-west.js live 12 normal
+周回 登る道 短い|TO=bridge START='[10,8,4.8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-east-line.js live 12 normal
+周回 登る道 歩き|TO=walk START='[10,8,4.8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-east-line.js live 12 normal
+周回 町の一周|TO=big START='[10,8,4.8,0]' node tools/loop-bot/run.cjs tools/loop-bot/town-east-line.js live 12 normal
+周回 中央屋上の溝|node tools/loop-bot/trench-measure.cjs live 16 extreme
+周回 橋と北の通り 歩き|TO=bridge+north+valley:0:walk PRE=tools/wall-kicks/run.js START='[10,8,-6,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-kicks.js live 16 normal
+周回 橋と北の通り 技あり|TO=bridge+north+valley:0 PRE=tools/wall-kicks/run.js START='[10,8,-6,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-kicks.js live 12 normal
+周回 西の路地 歩き|TO=alley:0:walk PRE=tools/wall-kicks/run.js START='[-1,4,17,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-kicks.js live 12 normal

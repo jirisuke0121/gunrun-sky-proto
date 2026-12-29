@@ -9,11 +9,14 @@ const bar = tower ? 'pagoda-east-grip' : 'kodo-timber-grip';
 const routeStart = tower ? [[70.75, 31.05, secondFloor ? 7.6 : 13.6], [74.6, 31.05]] : [[41.75, 54.05, 3.6], [24, 54.05]];
 const spawn = tower ? {x:34.75,y:secondFloor ? 7.61 : 13.61,z:.95} : {x:5.75,y:3.61,z:-22.05};
 
+const calm = '&campRush=0&returnRush=0&loopRush=0&flingFoe=0&pack=0&tv=noambush';
+
 async function check(touch) {
   const { page, context, close, errors } = await open({
     // 同じ始点へ何度も置き直して近道を繰り返す検査なので、戻りの先回り（12/13、追手が落ちてくる）と、滑り板へ降りてくる追手（12/27、fling-foe.js。噛まれた直後に始点へ戻すと、よろけの間の押しが捨てられる）は切る。
-    query: standard ? '&paraglider=0&channel=dev&qa=1&returnRush=0&flingFoe=0&pack=0'
-      : '&' + (tower ? 'pagodaVent' : 'kodoVent') + '=1&paraglider=0&channel=dev&qa=1&returnRush=0&flingFoe=0&pack=0' + (secondFloor ? '&ventFloor=2' : ''),
+    // 12/29：塔の四層に着くと出る待ち伏せ（temple-ambush の 2 体）も切る。9.7 秒に湧いて歩いて来て、7 本め（約 29 秒）の直前に噛む回があり、よろけの間に置き直すのでジャンプが捨てられた（5 回に 2 回ほど落ちた）。居座り・小さい輪の先回りも同じ理由で切る。
+    query: standard ? '&paraglider=0&channel=dev&qa=1' + calm
+      : '&' + (tower ? 'pagodaVent' : 'kodoVent') + '=1&paraglider=0&channel=dev&qa=1' + calm + (secondFloor ? '&ventFloor=2' : ''),
     touch,
     viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 720 }
   });
@@ -54,10 +57,16 @@ async function check(touch) {
     await page.evaluate(() => {
       __game.SCR.off = __game.PACE.off = __game.MARK.off = true;
       __game.GAME.spawnT = __game.GAME.surgeT = 1e9;
-      const S = __game.SCRIPT; if (S) S.length = 0;   // 12/29：夜の出来事（30 秒の群れ）も止める。混んだ機械では時計が 30 秒に届き、噛まれて始点で足が止まった
+      const S = __game.SCRIPT; if (S) S.length = 0;   // 30 秒の群れなど、夜の出来事も止める（最後の 1 本は 41 秒まで続く）
       for (const enemy of __game.zombies) __skyInternals.ue.remove(enemy.m.root);
       __game.zombies.length = 0;
+      window.ventLife = __game.P.life;
     });
+    // 追手が 1 体でも来たら、「跳べなかった」ではなく、どの追手が来たかで落とす。
+    const alone = async at => {
+      const seen = await page.evaluate(() => ({ bitten: ventLife - __game.P.life, foes: __game.zombies.map(z => z.born || z.kind || '?') }));
+      assert.ok(!seen.bitten && !seen.foes.length, 'chasers during ' + at + ': ' + JSON.stringify(seen));
+    };
     const samples = secondFloor ? [.155, .04, .285, -.22, .005, .33, null] : [.65, .51, .95, -.15, .44, 1.06, null];
     for (const angle of samples) {
       const perfect = angle !== null && (secondFloor ? angle >= .035 && angle <= .31 : angle >= .5 && angle <= 1);
@@ -76,6 +85,7 @@ async function check(touch) {
         }
         return false;
       }, {angle, bar, secondFloor});
+      await alone('approach ' + angle);
       assert.ok(caught, JSON.stringify(await page.evaluate(()=>({p:__game.P.pos.toArray(),state:__game.P.state,mode:__game.mode,stick:__skyInternals.inputState.on,over:__game.GAME.over}))));
       if (angle !== null) await jump();
       const end = await page.evaluate(({tower, waitForDrop, frames}) => {
@@ -106,6 +116,7 @@ async function check(touch) {
         return { peak, mouthSeconds, mouthDrop, releaseDistance: Math.abs(releaseX-mouthX), uprightFlight, inPassage,
           lowCamera, exitPeak, landing, clearedBridge, x: c.pos.x, y: c.pos.y, z: c.pos.z, ground: c.onGround };
       }, {tower, frames: caught, waitForDrop: tower && !secondFloor && angle === null});
+      await alone('flight ' + angle);
       const info = JSON.stringify(end);
       assert.equal(end.inPassage, perfect, info);
       if (perfect) {

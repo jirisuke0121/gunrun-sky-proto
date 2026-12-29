@@ -1,6 +1,7 @@
 // 緊急退避の使いどきの表示とイージーの自動発動（free-hook.js、12/07、docs/RESCUE_URGE_2026-12-07.md）。旧市街と寺で確かめる：
 // 追手がいない＝calm（ボタンは押せるまま）／両側 2.5 m に追手＝now（行き先の印が出て、押すと印の足場へ向かう）か none（灰色）／
 // イージーで最後のライフ・追手 2 m＝自動で 1 回使う／ノーマルでは自動で使わない／?rescueUrge=0 では data-urge を付けない。
+// 12/29 逃げ道なし（docs/TRAP_SPOTS_2026-12-29.md の 3 章）：行き止まりで、開いた側に追手が 1 体＝光る（now か none）／同じ 1 体でも、ほかへ走れる所では光らない／?rescueTrap=0 では前のまま。
 const assert = require('node:assert/strict'), { spawn } = require('node:child_process');
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require('playwright-core')); }
 const { revealHomeControl } = require('./home-controls.cjs');
@@ -49,6 +50,14 @@ const PORT = 8817;
         } else if (R.urge === 'none' && !none) none = { data: B.dataset.urge, disabled: B.getAttribute('aria-disabled'), mark: R.mark.visible, charges: R.charges };
       }
       c.life = maxLife; out.now = now; out.none = none; out.plans = { ...R.urgeStats }; out.clock = s.z.t;
+      // 2b) 逃げ道なし：走れる向き（12 向き）が、ひとかたまりで 1〜4 向きしか無い床（行き止まり）を探し、その真ん中の 2 m に追手を 1 体だけ立たせる。
+      {
+        const T = R.URGE.trap, open = n => { stand(n); c.onGround = true; const a = []; for (let k = 0; k < 12; k++) if (R.canRun(Math.sin(k * Math.PI / 6), Math.cos(k * Math.PI / 6))) a.push(k); return a; };
+        const spot = [], wide = []; for (const n of all) { const a = open(n); if (a.length >= 11 && wide.length < 1) wide.push([n, a]); if (!a.length || a.length > 4) continue;
+          const m = Math.atan2(a.reduce((q, k) => q + Math.sin(k * Math.PI / 6), 0), a.reduce((q, k) => q + Math.cos(k * Math.PI / 6), 0)); if (a.every(k => Math.cos(k * Math.PI / 6 - m) > Math.cos((T.cone - 5) * Math.PI / 180))) spot.push([n, a, m]); if (spot.length >= 6 && wide.length) break; }
+        const one = (n, m) => { stand(n); park(); tick(8); hold = zs.map((_, i) => i ? [900, 0, 900] : [c.pos.x + Math.sin(m) * 2, c.pos.y, c.pos.z + Math.cos(m) * 2]); keep(); c.onGround = true; tick(40); const d = R.danger(); return { urge: R.urge, data: B.dataset.urge || null, trapped: d.trapped, pinched: d.pinched, at: [n.x, n.y, n.z].map(v => +v.toFixed(1)) }; };
+        c.life = maxLife; out.trap = spot.slice(0, 4).map(([n, , m]) => one(n, m)); out.open = wide.length ? one(wide[0][0], 1) : null; out.spots = spot.length;
+      }
       // 3) 最後のライフで追手がすぐそば
       for (const n of ground) {
         stand(n); park(); tick(8); if (!R.chooseTarget()) continue;
@@ -70,11 +79,15 @@ const PORT = 8817;
       assert.equal(n.now.data, 'now'); assert.equal(n.now.disabled, 'false'); assert.equal(n.now.mark, true);
       assert.ok(Math.hypot(n.now.markAt[0] - n.now.target[0], n.now.markAt[1] - n.now.target[1], n.now.markAt[2] - n.now.target[2]) < .01, `${file}: 印は行き先の足場の上`);
       if (n.none) { assert.equal(n.none.data, 'none'); assert.equal(n.none.disabled, 'true', `${file}: 行き先なしは先に灰色`); assert.equal(n.none.mark, false); }
+      assert.ok(n.trap.length >= 1, `${file}: 行き止まりの床が見つかる`);
+      for (const q of n.trap) assert.ok(q.trapped && !q.pinched && (q.urge === 'now' || q.urge === 'none') && q.data === q.urge, `${file}: 逃げ道が無ければ、追手 1 体でも光る ${JSON.stringify(q)}`);
+      assert.ok(n.open && !n.open.trapped && n.open.urge === 'calm', `${file}: ほかへ走れる所では、追手 1 体では光らない ${JSON.stringify(n.open)}`);
       assert.ok(n.plans.planMaxMs < 60, `${file}: 行き先探しは 1 回 60 ms 未満（${n.plans.planMaxMs.toFixed(1)} ms）`);
       assert.equal(n.last.after, n.last.before, `${file}: ノーマルは自動で使わない`); assert.equal(n.last.auto, 0);
       const e = await run(file, 'easy'); console.log(file, 'easy', JSON.stringify(e.last));
       assert.deepEqual(e.errors, []); assert.equal(e.last.level, 'easy');
       assert.equal(e.last.after, e.last.before - 1, `${file}: イージーは最後のライフで自動で 1 回使う`); assert.equal(e.last.auto, 1);
+      const before = await run(file, 'normal', '&rescueTrap=0'); console.log(file, 'trap off', JSON.stringify(before.trap)); assert.ok(before.trap.every(q => !q.trapped && q.urge === 'calm'), `${file}: ?rescueTrap=0 では、行き止まりでも光らない（前）`);
       const off = await run(file, 'easy', '&rescueUrge=0&rescueAuto=0'); console.log(file, 'off', JSON.stringify(off.calm), JSON.stringify(off.last));
       assert.equal(off.calm.data, null, `${file}: ?rescueUrge=0 は前の見た目`); assert.equal(off.last.after, off.last.before, `${file}: ?rescueAuto=0 は自動で使わない`);
     }
