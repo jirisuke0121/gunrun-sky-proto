@@ -101,18 +101,19 @@ if (typeof window !== 'undefined' && window.__skyInternals) (() => {
   }
   // ⑦ 壁のすぐ横を奈落へ落ちる：縁が手の届く高さ・遠さにあれば、壁へ向かう角度が浅くてもつかむ。本編がつかむのは、体の向きの 0.52・0.82 m 先に段があるとき（壁へ 23° より深い）と、
   //    足から 1.2 m までの縁だけ。その間（浅い角度で、縁が足から 1.2〜2.0 m 上）は、壁をこすりながら落ちていた。届く遠さ・高さは本編のよじ登りと同じ（向きを問わないだけ）。
-  let brinkNext = 0;
-  function brink(ix, iz, mag) {
-    if (!brinkOn || !town() || c.onGround || c.state !== 'normal' || !c.edgeJump || c.vel.y > 0 || c.airT < .15 || c.catchCD > 0 || z.t < brinkNext && z.t > brinkNext - .06 || !window.skyJumpGun?.reaches) return false;
+  let brinkWait = 0;   // 次に先を読むまでの秒（ランの時計は、練習の間は止まっているので使わない）
+  function brink(ix, iz, mag, dt) {
+    brinkWait -= dt;
+    if (!brinkOn || !town() || c.onGround || c.state !== 'normal' || !c.edgeJump || c.vel.y > 0 || c.airT < .15 || c.catchCD > 0 || brinkWait > 0 || !window.skyJumpGun?.reaches) return false;
     const r = WALL_CATCH.hand, high = Math.min(c.pos.y + U.mantleReach, c.lastGround.y + WALL_CATCH.most), clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let best = null;
     for (const w of game.near(c.pos.x - r, c.pos.z - r, c.pos.x + r, c.pos.z + r)) { if (!w.solid || w.off || w.type === 'mono' || w.type === 'rail' || w.maxY <= c.pos.y + .35 || w.maxY > high) continue;
       const dx = clamp(c.pos.x, w.minX, w.maxX) - c.pos.x, dz = clamp(c.pos.z, w.minZ, w.maxZ) - c.pos.z, d = Math.hypot(dx, dz); if (d > r || d < 1e-3) continue;
       const n = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)]; if (mag > 0 && ix * n[0] + iz * n[1] < 0) continue; if (!best || d < best.d) best = { d, n }; }   // 壁と反対へ倒している人は、つかませない
-    if (!best) return false; if (reaches(c.vel.x, c.vel.z)) { brinkNext = z.t + .05; return false; }   // このままで着く・つかめるなら、何もしない
+    if (!best) return false; if (reaches(c.vel.x, c.vel.z)) { brinkWait = .05; return false; }   // このままで着く・つかめるなら、何もしない
     if (!game.vaultToward(...best.n)) return false; stats.brinks++; return true;
   }
   function air(ix, iz, mag, dt) {
-    if (brink(ix, iz, mag)) return true;
+    if (brink(ix, iz, mag, dt)) return true;
     if (steady(dt)) return true;
     if (c.state === 'wallrun') { ran = z.t; jumped = false; } else if (ran !== null && leave()) return true;   // 窓の縁で、壁に付いた次の 1 歩に離れることがある（corner は呼ばれない）
     if (!town() || c.onGround || c.state !== 'normal' || !c.edgeJump || !(mag > 0) || window.skyJumpGun?.keep && !besideOn) { lean = null; next = 0; return false; }
