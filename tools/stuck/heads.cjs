@@ -2,7 +2,7 @@
 // そこで跳ぶと、立った体が天井の箱に入って、エンジンが箱の上＝屋根へ乗せる（一瞬で 8 m 上へ飛ぶ）。
 //   床の上を 0.5 m おきに見て「足元は通れるのに、頭の高さがふさがっている点」を拾い、16 向きから 4 m 走り込む。止まったら 1 回ジャンプも押す。
 //   node tools/stuck/heads.cjs [出力.json]     ROOT=<前の版>・PAGE=temple.html・QUERY='&trap=0'・PORT=…
-// 足場・階段を足したら回す（docs/TRAP_SPOTS_2026-12-29.md の 9 章）
+// 足場・階段を足したら回す（docs/TRAP_SPOTS_2026-12-29.md の 7-7）
 const { open } = require((process.env.ROOT || require('path').resolve(__dirname, '../..')) + '/tools/temple/harness.cjs');
 (async () => { const { page, close } = await open({ page: process.env.PAGE || 'index.html', query: '&campRush=0&returnRush=0&loopRush=0&bigLap=0&pack=0&fallSave=0' + (process.env.QUERY || ''), port: +(process.env.PORT || 8987), difficulty: 'normal' });
   try {
