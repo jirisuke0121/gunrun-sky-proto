@@ -11,7 +11,7 @@
 //   ・踏み切りは縁の 2.6 m 手前まで（前宙は 2.1 m）・着く所は越えてから 2.6 m（台は 2.3 m）先まで。床が足りなければ縮める。宙の間は曲がれない。
 //   ・噛まれないのは宙にいる間だけ（今の乗り越え・よじ登りと同じ）。台の上の前転はふつうの走り＝操作できる・噛まれる。
 // 人の動きを持つのは宙の間だけ（エンジンの step の先頭から。fall-save.js と同じ口）。体の形は human-dodge.js、描くのは human-view.js。
-import { GAP, GAP_PITCH, GAP_LOOK, GAP_FAR, planFar, planPlunge, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261229-trap-v7';
+import { GAP, GAP_PITCH, GAP_LOOK, GAP_FAR, planFar, planPlunge, planWindow, gapPlan, planGap, gapBody, gapHip, gapFloor, gapPhase } from './gap-trick.js?v=20261229-window-v1';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -163,7 +163,7 @@ if (typeof window !== 'undefined') (() => {
       const w = wallRun(p); if (w) return w; if (!navNear(p)) return 'nonav';
       // 道の線（先へ ahead m）から横へ r 以内・跳びの高さの幅に掛かるか
       const near = (x, z, r, lo, hi) => { const s = clamp((x - c.pos.x) * d.x + (z - c.pos.z) * d.z, 0, ahead); return Math.hypot(c.pos.x + d.x * s - x, c.pos.z + d.z * s - z) <= r && Math.min(p.y0, p.y) <= hi && p.y0 + 1.35 >= lo; };
-      // 窓破りダイブ（window-dive.js）：線がガラスの面を横切るなら、ふつうのジャンプで突き破らせる（12/24 夜：既定にしたら、窓が割れずに技で通り抜けていた）
+      // 窓破りダイブ（window-dive.js）：線がガラスの面を横切るなら、ここの技は出さない。窓へは toWindow の専用の技で入る（12/29。12/24 夜：既定にしたら、窓が割れずに技で通り抜けていた）
       const G = window.SKY_WINDOW_DIVE?.PANE; if (G && Math.abs(d.x) > .1) { const s = (G.x - c.pos.x) / d.x, z = c.pos.z + d.z * s; if (s > 0 && s < ahead && z > G.minZ - .4 && z < G.maxZ + .4 && Math.max(p.y0, p.y) < G.maxY && p.y0 + 1.35 > G.minY) return 'window'; }
       for (const n of I.$a) if (near(n.a[0], n.a[2], 2.4, n.a[1] - 3.4, n.a[1] - .8)) return 'zip';
       const R = window.SKY_ROPE_STATIONS; for (const r of R?.STATIONS || []) if (near(r.px, r.pz, (R.GRAB?.r ?? 3.4) + .2, r.parkY - (R.GRAB?.dyLow ?? 1.2), r.parkY + (R.GRAB?.dyHigh ?? 2))) return 'rope';
@@ -229,8 +229,22 @@ if (typeof window !== 'undefined') (() => {
     const c = I.c; if (!c.onGround || c.state !== 'normal' || c.h < 1.5) return { why: 'state' };
     if (!peek && window.skyFlow?.autoPress) { const q = lookGap(true); pending = q.why ? null : { p: q, t: I.z.t }; return { why: 'auto' }; }   // 自動ジャンプの押しは、ふつうのジャンプ（本人「自動ジャンプだとただのジャンプ」）
     if (window.skyBite?.locked || window.skyAutoDodge?.active || window.skySwing?.active || window.skyRopeSwing?.active?.() || window.skyLedgeHang?.active?.()) return { why: 'busy' };
-    const b = heading(), q = b ? aim({ x: c.pos.x, y: c.pos.y, z: c.pos.z }, dir ? { v: b.v, x: dir.x, z: dir.z } : b, 0, !!dir) : { why: bent ? 'turn' : 'slow' };
+    const b = heading(), n = WINDOW && !dir ? toWindow(b) : null; if (n) return n;
+    const q = b ? aim({ x: c.pos.x, y: c.pos.y, z: c.pos.z }, dir ? { v: b.v, x: dir.x, z: dir.z } : b, 0, !!dir) : { why: bent ? 'turn' : 'slow' };
     return FAR_ON && !dir && q.why && FAR_WHY.has(q.why) ? bigLeap(b, q) : q;
+  }
+  // 窓への飛び込み（12/29、gap-trick.js の planWindow、`?windowTrick=0` で前）：北西の踏み切り台から。台の上で窓の方へ倒していれば、どこで押しても、端まで走ってから飛び込む。縁で止まって押し付けていても出る。
+  //   道の上は窓だけなので、仕掛けは見ない（ふつうの跳びで突き破らせる gimmick の 'window' を通さない）。追手が目の前・着く所にいる・かわしの合図の間は出さない。
+  const WINDOW = !!window.SKY_WINDOW_DIVE && !/[?&]windowTrick=0(&|$)/.test(location.search);
+  function toWindow(b) {
+    const c = I.c, P = window.SKY_WINDOW_DIVE.PAD; if (Math.abs(c.pos.y - P.y) > .3 || c.pos.x > P.maxX + .4 || c.pos.x < P.minX - 1) return null;
+    const w = b ? wish() || b : window.skyGapAuto?.pressing?.(), n = w && Math.hypot(w.x, w.z); if (!w || !(n > .5)) return null;
+    const p = planWindow(world, { x: c.pos.x, y: c.pos.y, z: c.pos.z }, { x: w.x / n, z: w.z / n }, b ? b.v : I.U.sprintSpeed || 6, { body: LEAP.body, boost: LEAP.boost, cap: LEAP.cap, jumpVel: I.U.jumpVel || 7.2 }, window.SKY_WINDOW_DIVE);
+    if (p.why) return null; p.lag = p.go; const why = chaser(p); return why ? { why } : p.go > 0 ? { why: 'wait', plan: p } : p;
+  }
+  function runUp(p, dt) {
+    const c = I.c, v = Math.min(Math.max(I.U.sprintSpeed || 6, p.v), Math.hypot(c.vel.x, c.vel.z) + 40 * dt), s = Math.min(v * dt, p.go + .01);
+    c.pos.x += p.d.x * s; c.pos.z += p.d.z * s; c.vel.set(p.d.x * v, 0, p.d.z * v); c.onGround = true; c.airT = 0; c.lastGround.copy(c.pos); c.jumpBuf = 0; c.crouchPressed = false; c.hookCD > 0 && (c.hookCD = Math.max(0, c.hookCD - dt));
   }
   // 広い隙間・高台からの飛び込み（12/26 から既定、`?gapFar=0` で前、docs/GAP_FAR_2026-12-26.md）：いつもの決め技が出ない所だけで探す。向きは、走っている向きから 20° まで。縁で止まっている・縁に沿って滑っている（斜めに押し付けた角。'turn'）なら、倒し切っている向きから。
   //   go：縁の手前まであと何 m 走ってから踏み切るか。0 より大きければ { why: 'wait' }＝押しを覚えて、そこへ来たコマで出す（その間は縁のブレーキを掛けない）。
@@ -293,7 +307,7 @@ if (typeof window !== 'undefined') (() => {
   //   走るだけの跳び（gap-auto.js）は踏み切る瞬間に hold で計画を控える。弧が低くて宙が短いので、控えた着地点が遠すぎれば、届く所（向こうの縁から 0.4 m より先）まで手前にする。
   function hold(dir) { const q = lookGap(true, dir); pending = q.why ? null : { p: q, t: I.z.t }; }
   function late() {
-    if (!pending || fly || window.skyLineMoves?.takes /* 12/29 つながる道：柱の手前の宙の押しは、柱回り */ || window.skyAscent?.active /* 寺の道の技の間は割り込まない（縁を離れた直後の先押しを横取りしていた） */ || !(I ||= window.__skyInternals)) return false;
+    if (!pending || fly || window.skyLineMoves?.takes /* 12/29 つながる道：柱の手前の宙の押しは、柱回り */ || window.skySouthLine?.active || window.skyAscent?.active /* 寺の道の技の間は割り込まない（縁を離れた直後の先押しを横取りしていた） */ || !(I ||= window.__skyInternals)) return false;
     const c = I.c, t = I.z.t, P = pending.p; if (t < pending.t || t - pending.t > LATE || c.onGround || c.state !== 'normal') return false;
     pending = null;
     const g = GAP.gravity, vy = c.vel.y, T = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * (c.pos.y - P.y)))) / g; if (!(T > .15)) return false;   // 今の放物線が、着く床の高さへ届くまでの秒数
@@ -391,6 +405,7 @@ if (typeof window !== 'undefined') (() => {
       c.pos.set(p.from.x + p.d.x * b.s, b.y, p.from.z + p.d.z * b.s);
       if (!p.gap) { fly.hand = k > (p.kind === 'dive' ? 2 : crossing(p)); if (fly.hand && !was) I.Tt?.vault?.();
       if (p.kind === 'flip' && !fly.foot && k > wallBeat(p).foot) { fly.foot = true; I.Tt?.step?.(1); } }
+      if (p.window) window.skyWindowDive?.step?.(dt);   // 技の間はエンジンの続き（窓の処理）まで届かないので、ここから呼ぶ（呼ばないとガラスが割れずに通り抜ける）
       if (k >= 1) land();
       return true;
     }
@@ -400,6 +415,7 @@ if (typeof window !== 'undefined') (() => {
         const q = c.onGround ? lookGap(true) : { why: 'air' };
         if (!q.why) { held = null; counts.gap[q.kind] = (counts.gap[q.kind] || 0) + 1; counts.early++; if (q.turn) counts.turned++; begin(q); return step(dt); }
         if (!c.onGround && late()) return step(dt);   // 走るだけの跳び・自動ジャンプが先に跳んでいたら、その跳びを決め技にする
+        if (q.why === 'wait' && q.plan.window && t - held.t < .7) { runUp(q.plan, dt); window.skyWindowDive?.step?.(dt); return true; }   // 窓：台は幅 1.8 m。斜めに走っていると端へ着く前に横から落ちるので、踏み切る所まで窓の方へ走らせる（別の方へ倒せばやめる）
         if (q.why === 'wait' && t - held.t < .5) c.jumpBuf = 0;   // 広い隙間・高台：縁の手前まで走ってから出す
         else if (window.skyFlow?.autoPress) { held = null; noHold = t + .25; }   // 自動ジャンプが先に跳ぶ
         else if (!c.onGround || q.why === 'cue' || q.why === 'front' || q.why === 'turn' || t - held.t >= HOLD + .02 || Math.hypot(c.vel.x, c.vel.z) < 3) { held = null; noHold = t + .25; c.jumpBuf = I.U.jumpBuffer || .15; }

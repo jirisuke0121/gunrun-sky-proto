@@ -16,7 +16,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18818), base = `http://127.0.0.
       await ctx.addInitScript(() => { window.__hold = true; try { localStorage.setItem('gunrun-onboarding-v1', JSON.stringify({ phase: 'complete', firstRunGuide: 'done' })); localStorage.setItem('gunrun-quality-check-v1', 'done'); } catch {} });
       await ctx.route('https://**/*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"top":[],"total":0,"ok":true}' }));
       const p = await ctx.newPage(), errors = []; p.setDefaultTimeout(180000); p.on('pageerror', e => errors.push(e.message));
-      await p.goto(base + 'index.html?lang=ja' + query);
+      await p.goto(base + 'index.html?lang=ja&windowTrick=0' + query);
       await p.waitForFunction(() => window.skyStartReadiness?.ready && window.__game && window.skyHumanView);
       const result = await p.evaluate(async () => {
         const g = window.__game, I = window.__skyInternals, c = g.P, K = g.keys, data = document.body.dataset;
@@ -63,7 +63,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18818), base = `http://127.0.0.
           step(); if (window.skyRopeSwing?.active?.()) { riding++; if (riding === 12) out.rope = { clip: data.skyHumanClip, gripError: +data.skyHumanGripError }; }
         }
         window.skyRopeSwing?.cancel?.();
-        // the window dive
+        // the window dive（ふつうのジャンプの飛び込みの姿勢。決め技の飛び込みは window-dive-browser.cjs＝ここでは windowTrick=0）
         window.skyWindowDive?.restore?.(); place(-20.3, 4.22, -12, Math.atan2(-1, 0)); let jumpedDive = false; out.dive = { seen: 0, broke: false };
         for (let i = 0; i < 120; i++) {
           K.KeyW = true; c.yaw = Math.atan2(-1, 0);

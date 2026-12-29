@@ -1,7 +1,7 @@
 name: Window dive (north-west pad to west window)
 on:
   pull_request:
-    paths: ['index.html', 'tower-tunnel.js', 'window-dive.js', 'town-heights.js', 'bench/window-dive*', '.github/workflows/window-dive.yml']
+    paths: ['index.html', 'tower-tunnel.js', 'window-dive.js', 'flow-vault.js', 'gap-trick.js', 'town-heights.js', 'bench/window-dive*', '.github/workflows/window-dive.yml']
   workflow_dispatch:
 permissions:
   contents: read

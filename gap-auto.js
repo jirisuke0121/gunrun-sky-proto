@@ -4,7 +4,7 @@
 //   ・踏み切りはここで直に行う（c.jumpBuf を立てない）＝乗り越えの技・決め技・かわしの「押した」に数えない。
 //   ・宙の間は、決めた点へ向かう速さに毎コマ直す（edge-assist.js の着地補助の口から air を呼ぶ）。スティックを大きく外せば（60° より）やめて、ふつうの物理に戻る。
 //   ・出さない所（上の床・3 m より深い所・狭い所・広い隙間・仕掛けの前・着く所に追手）では、今までどおり縁で止まる。
-import { GAP, GAP_RUN, planRun, runArc, arcAt, runClear } from './gap-trick.js?v=20261229-trap-v7';
+import { GAP, GAP_RUN, planRun, runArc, arcAt, runClear } from './gap-trick.js?v=20261229-window-v1';
 (() => {
   if (!window.SKY_VAULT?.auto || window.skyGapAuto) return;
   const I = window.__skyInternals, { c, U } = I, G = GAP.gravity;
@@ -70,7 +70,7 @@ import { GAP, GAP_RUN, planRun, runArc, arcAt, runClear } from './gap-trick.js?v
   function look() {
     if (!c.onGround || c.state !== 'normal' || c.h < 1.5) return { why: 'state' };
     if (!pushing()) return { why: 'idle' };
-    if (window.skyBite?.locked || window.skyAutoDodge?.active || window.skySwing?.active || window.skyRopeSwing?.active?.() || window.skyLedgeHang?.active?.() || window.skyFlowVault?.active || window.skyAscent?.active) return { why: 'busy' };
+    if (window.skyBite?.locked || window.skyAutoDodge?.active || window.skySwing?.active || window.skyRopeSwing?.active?.() || window.skyLedgeHang?.active?.() || window.skyFlowVault?.active || window.skyAscent?.active || window.skySouthLine?.active) return { why: 'busy' };
     const v = Math.hypot(c.vel.x, c.vel.z), L = limits(), go = v >= L.run * GAP_RUN.minRate;
     if (!go && !(I.z.t - wished < .1 && push >= PUSH[v > 1.5 ? 0 : 1])) return { why: 'slow' };
     const hx = go ? c.vel.x / v : wx, hz = go ? c.vel.z / v : wz;

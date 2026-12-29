@@ -13,28 +13,33 @@
   // land：after の鉄棒を離したら、まっすぐ 1 歩で壁へ向かえる所に着く（まかせると 2 m 行き過ぎて、来た方へ振り返る形になった）。
   // n：壁の外向き。on → off：壁に足が着く点 → 蹴る点（人の足の位置）。kick：着く点・秒・style（front 前へ 1 回転／back 壁を向いたまま後ろへ 1 回転）。
   // fall：蹴らなかったとき、走ってきた向きに流れる速さ（負なら戻る）。
+  // foot [x0, z0, x1, z1, 低い床, 高い床]：帯の根もと（12/29、設計書 10 章）。実プレイの押しは、輪の出る床ではなく、見えている帯の根もとに集まっていて、何も出なかった。?kickFoot=0 で前。
+  // slide：根もとより先で押した人は、その分だけ先から駆け上がる（m。戻らせない）
   // leap：続き。edge まで走って、to へ飛ぶ。roll：着いてから前転で進む先（dive：縁でふつうに跳ぶだけ＝窓を破る所・丸まる形・着地の前転は、今ある window-dive.js のまま。数字は横の速さ）
   const SPOTS = Object.freeze({
     town: {
-      alley: { name: '西の路地', zone: [[-17.6, 13.1, -14.2, 17.7, 4.2], [-16, 11.3, -14.45, 13.1, 4.2]], after: 'oldtown-south-corner-bar', land: [-15.1, 4.2, 16.2], n: [-1, 0], on: [-14.34, 5.3, 10.1], off: [-14.34, 7.1, 7.2], run: .46, kick: { to: [-18, 8.2, 7], T: .72, style: 'front' } /* 棟の上。z 5.5 にはフックの輪が下がっていて、体が重なった */,
+      // lean：鉄棒からは、離すときにこの向き（壁のある側）へ倒している時だけ壁の技（12/29、設計書 11 章）。まっすぐ・ほかの向きなら、ふつうの鉄棒
+      alley: { name: '西の路地', lean: [0, -1], zone: [[-17.6, 13.1, -14.2, 17.7, 4.2], [-16, 11.3, -14.45, 13.1, 4.2]], after: 'oldtown-south-corner-bar', land: [-15.1, 4.2, 16.2], n: [-1, 0], on: [-14.34, 5.3, 10.1], off: [-14.34, 7.1, 7.2], run: .46, foot: [-16.2, 10.6, -14.1, 11.2, 4.1, 4.3] /* 北側（z 11.3〜13）は建物の入口なので、入る人のジャンプは取らない */, kick: { to: [-18, 8.2, 7], T: .72, style: 'front' } /* 棟の上。z 5.5 にはフックの輪が下がっていて、体が重なった */,
         leap: { edge: [-19.3, 7.46, 6.2], to: [-25.6, 6.4, 3.6], T: .84, roll: [-28.1, 6.4, 2.7] } },
-      tower: { name: '東の塔の裏', bar: 'oldtown-east-pillar-bar', n: [-1, 0], on: [39.66, 9.1, -8.7], off: [39.66, 11.5, -11.4], run: .44, kick: { to: [36.4, 11.4, -19.7], T: 1.04, style: 'front', speed: 3 } /* 北の縁まで 3 m。走ったままだと落ちる */,
+      tower: { name: '東の塔の裏', lean: [1, 0], bar: 'oldtown-east-pillar-bar', n: [-1, 0], on: [39.66, 9.1, -8.7], off: [39.66, 11.5, -11.4], run: .44, foot: [37.7, -11.6, 39.9, -9.1, 7.3, 7.5], slide: 1.2, kick: { to: [36.4, 11.4, -19.7], T: 1.04, style: 'front', speed: 3 } /* 北の縁まで 3 m。走ったままだと落ちる */,
         leap: { edge: [31.8, 11.4, -19.5], to: [29.4, 7.4, -19.5], T: .78, roll: [27.3, 7.4, -19.5] } },
       // into：壁へ向かって倒している時だけ（12/29、設計書 9 章）。同じ壁に、横へ走る帯（リング西壁）が重なっていて、同じジャンプでどちらが出るか分からなかった。沿って倒していれば、今までの横走り。flex：帯の始まりより奥から押しても、その分だけ奥から駆け上がる
       window: { name: '窓', into: true, flex: -1.7, zone: [-17, -7.9, -14.25, 2.5, 0], n: [-1, 0], on: [-14.34, 1.4, -5.9], off: [-14.34, 4.5, -8.5], run: .56, fall: -3.4 /* 蹴らなければ、来た方の路地へ落ちる（北へ流すと、z −8 から先の空きへ落ちた） */, kick: { to: [-18.7, 4.2, -12], T: .8, style: 'back' },
         leap: { edge: [-17.75, 4.2, -12], to: [-12, 4, -12], dive: 6.4 } },
       // 奈落の上を横に走り抜ける 3 か所（同日その 2、設計書 8 章）。hump：走る間の弧の高さ。miss：蹴らなければ、ふつうに壁を離れて着く所（奈落には落ちない。速さは落ちる）
-      bridge: { again: 90, side: .08, corner: true /* 壁の面より内側から出るほど、出だしは樽から離れ、終わりは角の外を回る */, name: '橋の北の壁', zone: [[12.6, -7.1, 13.95, -4.6, 8], [10.7, -5.6, 12.6, -4.6, 8], [7.4, -5.2, 10.7, -4.6, 8]], n: [0, -1], on: [17.9, 9.2, -6.34], off: [23.2, 9.95, -6.34], run: .8, hump: .3, kick: { to: [26.9, 7.4, -15.2], T: 1.1, style: 'front', speed: 6 }, miss: { to: [24.6, 10.65, -8], T: .5 } },
+      bridge: { again: 90, side: .08, corner: true /* 壁の面より内側から出るほど、出だしは樽から離れ、終わりは角の外を回る */, name: '橋の北の壁', zone: [[12.6, -7.1, 13.95, -4.6, 8], [10.7, -5.6, 12.6, -4.6, 8], [7.4, -5.2, 10.7, -4.6, 8]], n: [0, -1], on: [17.9, 9.2, -6.34], off: [23.2, 9.95, -6.34], run: .8, foot: [14.9, -8.9, 18.9, -6.7, 8.2, 9.5], slide: .9, hump: .3, kick: { to: [26.9, 7.4, -15.2], T: 1.1, style: 'front', speed: 6 }, miss: { to: [24.6, 10.65, -8], T: .5 } },
       north: { again: 90, side: .08, name: '北の家の壁', zone: [21.2, -24.9, 25.6, -22.6, 0], n: [-1, 0], on: [25.66, 1.2, -19.5], off: [25.66, .9, -14.2], run: .74, hump: .45, kick: { to: [17.4, -3.5, -10.4], T: 1.04, style: 'hop', speed: 6 }, miss: { to: [17.9, -2.1, -13.9], T: 1.0 } },
-      valley: { again: 90, side: .08, name: '谷の壁', zone: [14.7, -12.2, 18.4, -6.7, -3.5], n: [0, -1], on: [20.3, -2.3, -6.34], off: [27.1, -.5, -6.34], run: .94, hump: .2, kick: { to: [35.62, 0, -7.7], T: .98, style: 'front', speed: 6, head: [0, 1] /* 着いたら東の広場へ。北へ向けると、後ろのカメラが橋の壁に詰まった */ }, miss: { to: [35, 0, -7.4], T: .95 } },
+      valley: { again: 90, side: .08, name: '谷の壁', zone: [14.7, -12.2, 18.4, -6.7, -3.5], n: [0, -1], on: [20.3, -2.3, -6.34], off: [27.1, -.5, -6.34], run: .94, foot: [16.4, -9.6, 18.6, -6, -3.6, -3.4], hump: .2, kick: { to: [35.62, 0, -7.7], T: .98, style: 'front', speed: 6, head: [0, 1] /* 着いたら東の広場へ。北へ向けると、後ろのカメラが橋の壁に詰まった */ }, miss: { to: [35, 0, -7.4], T: .95 } },
     },
     temple: {
       cliff: { name: '東の崖', zone: [[49, -18.9, 56.4, -15.2, 4.6], [49, -21.4, 56.4, -19.1, 6.9]], n: [-1, 0], on: [56.56, 5.9, -10.5], off: [56.56, 8.3, -6.8], run: .54, kick: { to: [50.2, 5.35, -4.4], T: .86, style: 'front', speed: 4 },
         leap: { edge: [49.95, 5.5, -1.1], to: [49.95, 5.5, 4], T: .74, roll: [49.95, 5.5, 6.4] } },
     },
   });
+  const FOOT = !/[?&]kickFoot=0(&|$)/.test(root.location?.search || '');
   // 技の線：at(t) → [x, y, z]
   function plan(spot, id, from, g = 20) {
+    if (id === 'wall' && spot.slide && FOOT) { const dx = spot.off[0] - spot.on[0], dz = spot.off[2] - spot.on[2], l = Math.hypot(dx, dz) || 1, s = clamp(((from.x - spot.on[0]) * dx + (from.z - spot.on[2]) * dz) / l, 0, spot.slide); if (s > 0) spot = { ...spot, on: [spot.on[0] + dx / l * s, spot.on[1], spot.on[2] + dz / l * s] }; }
     const p = [from.x, from.y, from.z], [nx, nz] = spot.n, along = [spot.off[0] - spot.on[0], spot.off[2] - spot.on[2]], al = Math.hypot(...along) || 1, dir = [along[0] / al, along[1] / al], run = Math.atan2(...dir);
     if (id === 'wall') { const side = spot.side ?? .35, inner = spot.corner ? Math.max(0, (spot.on[0] - p[0]) * nx + (spot.on[2] - p[2]) * nz) : 0, d = Math.hypot(spot.on[0] - p[0], spot.on[2] - p[2]), T0 = Math.max(.36, d / 9.2), a = arc(p, spot.on, T0, g), T1 = T0 + spot.run, T2 = T1 + .2, T = T2 + .46, away = spot.fall ?? 1.2, r = u => [mix(spot.on[0], spot.off[0], u), mix(spot.on[1], spot.off[1], 1 - (1 - u) ** 1.35) + (spot.hump || 0) * 4 * u * (1 - u), mix(spot.on[2], spot.off[2], u)];
       const fly = Math.atan2(spot.on[0] - p[0], spot.on[2] - p[2]), see = Math.atan2(dir[0] * .59 - nx * .81, dir[1] * .59 - nz * .81);   // 駆け上がる間は、壁の外の斜め後ろから見る（カメラが壁に入らない）
@@ -57,12 +62,16 @@
   const LIST = SPOTS[temple ? 'temple' : 'town'], S = root.skyWallKicks = { ...api, on, list: LIST, active: null, queued: null, ready: false, guarding: false, last: {}, stats: {} };
   for (const k in LIST) S.stats[k] = { land: 0, wall: 0, kick: 0, leap: 0, miss: 0 };
   const I = () => root.__skyInternals, now = () => I()?.z.t ?? 0;
+  S.loose = false;   // 壁へ倒さずに離した直後：カメラが今の棒の枠の中を通って黒くなるので、すぐ前を描かない（line-moves.js の lens。宙の 0.7 秒だけ）
   let prevT = 0, chain = null, idle = 0, held = null, speedAt = null, finish = null, through = null;   // chain：[場所, 前の技]
   S.barred = k => now() - (S.last[k] ?? -1e9) < (LIST[k].again || AGAIN);   // again：3 つ続けて回れる橋・北の家・谷は 90 秒（45 秒だと、一周し続ける走者が技なしより持った）
   // 縁を出た直後（0.3 秒。走るだけの跳びの出始めも）は、床にいるのと同じに受ける：奈落の手前は、輪が出てから縁までが短い
   const lip = c => !c.onGround && c.state === 'normal' && !c.swingFlight && c.vel.y > -5 && (c.airT ?? 1) < .3;
   // 壁へ向かって倒しているか（同じ壁に横走りの帯がある所の使い分け）。?wallAim=0 で前（向きを見ない）
   const AIMED = new URLSearchParams(q).get('wallAim') !== '0'; S.aimed = AIMED; S.into = L => { const w = root.skyTownLine?.stick; return !!w && -(w[0] * L.n[0] + w[1] * L.n[1]) > .6; };
+  // 鉄棒：壁の側へ倒しているか。?barLean=0 で前（どの向きで離しても壁へ運んだ）
+  const LEAN = new URLSearchParams(q).get('barLean') !== '0'; S.leans = (L, d) => { if (!LEAN || !L.lean || root.skyFirstLap?.riding) return true; const w = root.skyTownLine?.stick; if (!w) return false;
+    const along = L.lean[0] * d[0] + L.lean[1] * d[1], x = L.lean[0] - d[0] * along, z = L.lean[1] - d[1] * along; return (w[0] * x + w[1] * z) / Math.hypot(x, z) > .35; };   // 棒の振れる向きから、壁の側へ 20° より多く。方角で見ると、棒が壁の側へ傾いている東の塔では、まっすぐ前でも壁へ運んだ
   // 'up'＝今押せば駆け上がる・'along'＝今押せば横へ走る・null＝壁のそばにいない（印の濃さが読む）
   Object.defineProperty(S, 'choice', { get: () => { const c = I()?.c, L = LIST.window; if (!AIMED || !L?.into || !c || S.active) return null; const Z = L.zone; if (c.pos.x < Z[0] - 1.5 || c.pos.x > Z[2] + .5 || c.pos.z < Z[1] - 1 || c.pos.z > Z[3] + 2 || c.pos.y > 2.6 || !root.skyTownLine?.stick) return null; return S.into(L) && !S.barred('window') ? 'up' : 'along'; } });
   const wide = (L, Z) => AIMED || !L.into ? Z : [Z[0], -5, Z[2], Z[3], Z[4]];   // 前の範囲
@@ -70,15 +79,22 @@
   const zones = L => !L.zone ? [] : Array.isArray(L.zone[0]) ? L.zone : [L.zone];
   const press = () => root.skyGapAuto?.pressing?.();
   const toward = (c, p, least) => { const x = p[0] - c.pos.x, z = p[2] - c.pos.z, l = Math.hypot(x, z) || 1, v = Math.hypot(c.vel.x, c.vel.z); if (v > 2.5) return (c.vel.x * x + c.vel.z * z) / l > least * v; const w = press(); return !!w && (w.x * x + w.z * z) / l > .8; };
+  // 帯の根もと：壁を向いている・帯の向きへ走っている・ほぼ止まっている、のどれでも。壁から離れる向き・帯と逆へ走っている人には出さない（通り過ぎるだけの人のジャンプを取らない）。
+  // 滑っている人の連打も取らない：橋の根もとの坂は、東の塔の滑り台の途中
+  const atFoot = (c, L) => {
+    const F = L.foot; if (!FOOT || !F || !c.onGround || c.state !== 'normal' || root.skyTownLine?.flight || root.skyTownLine?.ride || !(c.pos.x > F[0] && c.pos.z > F[1] && c.pos.x < F[2] && c.pos.z < F[3] && c.pos.y > F[4] && c.pos.y < F[5])) return false;
+    const w = press(), v = Math.hypot(c.vel.x, c.vel.z), dx = L.off[0] - L.on[0], dz = L.off[2] - L.on[2], l = Math.hypot(dx, dz) || 1, out = (x, z) => x * L.n[0] + z * L.n[1], go = (x, z) => (x * dx + z * dz) / l;
+    return w ? out(w.x, w.z) < -.3 || go(w.x, w.z) > .6 : v < 2.5 || out(c.vel.x, c.vel.z) / v < .3 && go(c.vel.x, c.vel.z) / v > -.6; };   // 倒し始めは、壁に沿って滑る速さしか読めない
   const barOf = k => { const a = root.skySwing?.active, L = LIST[k]; return a && (a.bar.id === L.bar || a.bar.id === L.after) ? a : null; };
   // 次に出せる技 [場所, 技]
   function next(c) {
     const a = S.active; if (a) { const L = LIST[a.k]; return a.id === 'land' ? a.t > .15 ? [a.k, 'wall'] : null : a.id === 'wall' ? a.t > a.p.T0 * .5 && a.t < a.p.T2 ? [a.k, 'kick'] : null : a.id === 'kick' && L.leap && a.t > a.p.T * .4 ? [a.k, 'leap'] : null; }
     if (c.state !== 'normal' && c.state !== 'swing' && c.state !== 'slide') return null;
     for (const k in LIST) { const L = LIST[k]; if (S.barred(k) && !(chain && chain[0] === k) || c.state === 'slide' && !L.miss) continue;   // DASH の輪で滑っていても、横に走る壁へは入れる
-      const b = barOf(k); if (b) return b.want ? L.after ? [k, 'wall'] : null : [k, 'bar'];
+      const b = barOf(k); if (b) { if (held?.b === b ? !held.lean : !S.leans(L, b.direction)) continue; return b.want ? L.after ? [k, 'wall'] : null : [k, 'bar']; }
       if (chain && chain[0] === k && c.onGround && chain[1] === 'kick' && L.leap) return [k, 'leap'];
       if (chain && chain[0] === k && chain[1] === 'bar' && L.after && !c.onGround) return [k, 'wall'];
+      if (atFoot(c, L)) return [k, 'wall'];
       const e = L.miss && lip(c) ? 1.8 : 0; if (c.onGround || e) for (const Y of zones(L)) { const Z = wide(L, Y); if (c.pos.x > Z[0] - e && c.pos.z > Z[1] - e && c.pos.x < Z[2] + e && c.pos.z < Z[3] + e && Math.abs(c.pos.y - Z[4]) < (e ? 1.1 : .5) && (chain && chain[0] === k && (chain[1] === 'bar' || chain[1] === 'land') || (AIMED && L.into ? S.into(L) : toward(c, L.on, .75)))) return [k, 'wall']; } }
     return null;
   }
@@ -105,14 +121,17 @@
     if (finish && ((finish.t += dt) > .4 || !c.onGround)) finish = null;
     if (!S.active && chain && c.onGround && c.state === 'normal') { idle += dt; if (idle > .6) { chain = null; S.queued = null; } } else idle = 0;
     // 鉄棒：早い押しは覚えて、振れ切る所で離す
-    let bar = null; for (const k in LIST) { const b = barOf(k); if (b && !S.barred(k)) { bar = b; if (held?.b !== b) { held = { b, k }; b.bar = { ...b.bar, late: .78, fly: 'glide' }; } chain = [k, 'bar']; } }
+    let bar = null; for (const k in LIST) { const b = barOf(k); if (b && !S.barred(k)) { bar = b; if (held?.b !== b) held = { b, k, plain: b.bar, wall: { ...b.bar, late: .78, fly: 'glide' } };
+      if (!b.want) held.lean = S.leans(LIST[k], b.direction);   // 押した時の向きで決める（押した後に倒し変えても、途中で変わらない）
+      b.bar = held.lean ? held.wall : held.plain; if (held.lean) chain = [k, 'bar']; else if (chain && chain[0] === k) chain = null; } }
     const want = S.next();
     if (c.jumpBuf > 0 && want) { S.queued = want; c.jumpBuf = 0; }
     if (S.queued && !same(S.queued, want)) S.queued = null;
     S.ready = !!want && !same(S.queued, want);
     if (S.queued && S.queued[1] === 'bar') { root.skySwing.press(); S.queued = null; S.ready = false; }
     else if (S.queued && !S.active && (c.onGround || S.queued[1] === 'wall' && LIST[S.queued[0]].miss && lip(c)) && (c.state === 'normal' || c.state === 'slide')) { begin(...S.queued, c); S.ready = false; }
-    if (held && !barOf(held.k)) { const L = LIST[held.k], F = c.swingFlight; if (!S.active && F && F.age < .1 && Math.hypot(c.vel.x, c.vel.z) > 3) { const q = S.queued; begin(held.k, L.bar ? 'wall' : 'land', c); if (L.land && q && q[1] === 'wall') S.queued = q; } held = null; }
+    if (c.onGround) S.loose = false;
+    if (held && !barOf(held.k)) { const L = LIST[held.k], F = c.swingFlight; S.loose = LEAN && !held.lean && !!F; if (held.lean && !S.active && F && F.age < .1 && Math.hypot(c.vel.x, c.vel.z) > 3) { const q = S.queued; begin(held.k, L.bar ? 'wall' : 'land', c); if (L.land && q && q[1] === 'wall') S.queued = q; } held = null; }
     { const a = S.active; if (a?.id === 'wall' && a.t >= a.p.T1 && a.t < a.p.T2 && S.queued && S.queued[1] === 'kick') { S.active = null; begin(a.k, 'kick', c); } else if (a?.id === 'wall' && a.t >= a.p.T2 && LIST[a.k].miss) { S.active = null; S.queued = null; S.last[a.k] = now(); begin(a.k, 'miss', c); chain = null; } }
     const a = S.active; if (!a) return false;
     const was = a.p.at(a.t); a.t += dt; const over = a.t >= a.p.T, q = a.p.at(Math.min(a.t, a.p.T)), n = LIST[a.k].n;

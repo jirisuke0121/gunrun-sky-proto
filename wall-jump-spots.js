@@ -158,24 +158,38 @@
     });
   }
 
+  // 壁を走っている間は、「JUMP」の印の外でも蹴れる（12/29、docs/WALL_KICKS_2026-12-28.md 11 章。?kickAny=0 で前）。
+  // 前は印の前後 2 m だけで、走っている間の押しの半分近くが、何も起きずに捨てられていた。
+  // 付いた直後 0.12 秒は待つ（跳ぶための連打で、すぐ離れない。押しは先行入力が覚えている）。
+  const kickAny = !/[?&]kickAny=0(&|$)/.test(String(window.location?.search || ''));
+  function runningPoint(player, getWall, wallNormal) {
+    if (!kickAny || player.state !== 'wallrun' || !wallNormal || player.wallT > 1.48 || window.skyPracticeMode || window.skySwingCourse || window.SKY_CANYON_MAP) return null;
+    const { x: nx, z: nz } = wallNormal, reach = player.r + 0.55, wall = getWall(player.pos.x - nx * reach, player.pos.y + 1, player.pos.z - nz * reach);
+    // 壁の終わりの 0.6 m 手前からは、そのまま走り抜ける（角で蹴ると、先の角に掛かって落ちた）
+    const speed = Math.hypot(player.vel.x, player.vel.z) || 1, ahead = [player.pos.x + player.vel.x / speed * .6, player.pos.z + player.vel.z / speed * .6];
+    if (!getWall(ahead[0] - nx * reach, player.pos.y + 1, ahead[1] - nz * reach)) return null;
+    return wall && window.__skyCanWallRunOnFace?.(wall, wallNormal) ? { at: [player.pos.x, player.pos.y, player.pos.z], normal: [nx, nz] } : null;
+  }
+  // ここは印の所だけのまま（「今ジャンプ！」の案内と、ページ本体の壁走り K_ が読む。広げると、着く所が無くて断った押しを K_ が真上への跳びにして、奈落へ落ちた）
   window.__skyCanWallJumpAtSpot = (player, getWall, wallNormal) =>
     !!matchingPoint(player, getWall, wallNormal);
 
   window.__skyTryRegisteredWallJump = (player, settings, getWall, time, stats, audio) => {
-    const spot = matchingPoint(
+    const mark = matchingPoint(
       player,
       getWall,
       player.state === "wallrun" ? player.wallN : null,
-    );
+    ), spot = mark || runningPoint(player, getWall, player.wallN);
     if (!spot) return false;
 
-    const [nx, nz] = spot.normal;
+    const [nx, nz] = spot.normal, before = [player.vel.x, player.vel.y, player.vel.z];
     const intoWall = player.vel.x * nx + player.vel.z * nz;
     const tangentX = player.vel.x - nx * intoWall;
     const tangentZ = player.vel.z - nz * intoWall;
     player.vel.x = tangentX + nx * settings.wallJumpPush;
     player.vel.z = tangentZ + nz * settings.wallJumpPush;
     player.vel.y = settings.jumpVel * 0.95;
+    if (!mark && window.skyWallCatch?.kick(nx, nz, true) === false) { [player.vel.x, player.vel.y, player.vel.z] = before; player.jumpBuf = Math.max(player.jumpBuf, .05); return false; }   // ここで蹴ると着く所が無い：押しを覚えたまま走り、着ける所で蹴る
     player.edgeJump = true;
     player.onGround = false;
     player.state = "normal";
@@ -186,7 +200,7 @@
     window.skyTelemetryProbe?.jumpAccepted(time, "walljump");
     stats.walljumps = (stats.walljumps || 0) + 1;
     audio.jump();
-    window.skyWallCatch?.kick(nx, nz);   // 町の外へ落ちるときだけ、離れる速さを弱める（wall-catch.js）
+    if (mark) window.skyWallCatch?.kick(nx, nz);   // 町の外へ落ちるときだけ、離れる速さを弱める（wall-catch.js）
     return true;
   };
 })();
