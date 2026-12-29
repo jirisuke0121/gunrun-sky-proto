@@ -12,8 +12,9 @@
 //      （イージーのふつうのジャンプと同じ守り。jump-gun.js の guard）。着く飛び方・印で蹴る技は同じ。蹴った後は ④ が先。着く線が無いときだけ、こちらが受け持つ。?wallLeave=0 で前。
 //   ⑥（同日その 3、docs/WALL_KICKS_2026-12-28.md 11 章）：壁のすぐ横（1.95 m まで）で押して跳び、外へのずれが 20° までなら、落ちない所でも壁へ寄せる。前は壁から 1.3 m で外へ 10° ずれただけで、1 回も走り出さなかった。
 //      それより外へ倒していれば、ふつうの跳び。?wallNear=0 で前。
+//   ⑦ 縁が目の前なのに、浅い角度で跳ぶとつかまずに落ちる（12/29 朝の実プレイ。細い坂の梁 → 東の橋）：奈落へ落ちるときだけ、向きを問わず、手の届く縁をつかむ。?wallBrink=0 で前。
 //   新しく着ける所は作らない（着く床・走る壁は前と同じ）。?wallCatch=0 で前（RULE）。
-export const WALL_CATCH = Object.freeze({ near: 1.47, far: 2.9, along: .8, pull: 3.2, accel: 14, again: .1, kicks: [.8, .65, .5, .35, .2, .1, 0], slip: [.05, .1, .16], ahead: 2.5, before: 1.2, gap: 2.6, snug: .3, beside: { off: 1.95, out: Math.sin(20.5 * Math.PI / 180), air: .3, accel: 28 }, free: { along: [1, .75, .5, .3], out: [1, .65, .35], low: 1.2 } });   // out：0.35 より弱いと、もう一度壁に張り付いて落ちた
+export const WALL_CATCH = Object.freeze({ near: 1.47, far: 2.9, along: .8, pull: 3.2, accel: 14, again: .1, kicks: [.8, .65, .5, .35, .2, .1, 0], slip: [.05, .1, .16], ahead: 2.5, before: 1.2, gap: 2.6, snug: .3, hand: .8, most: 3.25, beside: { off: 1.95, out: Math.sin(20.5 * Math.PI / 180), air: .3, accel: 28 }, free: { along: [1, .75, .5, .3], out: [1, .65, .35], low: 1.2 } });   // out：0.35 より弱いと、もう一度壁に張り付いて落ちた
 
 // 走っている向き（壁の面の向き n と、壁が体のどちら側か side から。index.html の J_ と同じ決め方）。
 export const runDirection = (n, side) => [-n.z * side || 0, n.x * side || 0];
@@ -28,8 +29,8 @@ export function softerKick(vx, vz, nx, nz, reaches) {
 
 if (typeof window !== 'undefined' && window.__skyInternals) (() => {
   const game = window.__skyInternals, { c, U, z } = game, on = !/[?&]wallCatch=0(&|$)/.test(String(location.search || ''));
-  const flag = name => !new RegExp(`[?&]${name}=0(&|$)`).test(String(location.search || '')), keepOn = flag('kickKeep'), leaveOn = on && flag('wallLeave'), besideOn = flag('wallNear'); let flight = null;
-  const stats = { slips: 0, climbs: 0, resumed: 0, kicks: 0, leans: 0, keeps: 0, kept: 0, beside: 0, free: 0, held: 0 };
+  const flag = name => !new RegExp(`[?&]${name}=0(&|$)`).test(String(location.search || '')), keepOn = flag('kickKeep'), leaveOn = on && flag('wallLeave'), besideOn = flag('wallNear'), brinkOn = on && flag('wallBrink'); let flight = null;
+  const stats = { slips: 0, climbs: 0, resumed: 0, kicks: 0, leans: 0, keeps: 0, kept: 0, beside: 0, free: 0, held: 0, brinks: 0 };
   // ① 壁走りの 1 歩ごと（index.html・canyon.html の K_）。(r, a)＝壁に沿う速さ。止められていなければ null／'ledge'＝段に登り始めた／[向き x, 向き z, 壁へ押す速さ]
   let stopped = false, ran = null, jumped = false;   // ran＝壁を走っていた・蹴った最後の時刻
   function corner(dt, r, a, n) {
@@ -98,7 +99,20 @@ if (typeof window !== 'undefined' && window.__skyInternals) (() => {
     if (!jumped && onward()) { ran = z.t; return false; }
     if (!window.skyJumpGun.guard(help)) return false; stats.kept++; return true;
   }
+  // ⑦ 壁のすぐ横を奈落へ落ちる：縁が手の届く高さ・遠さにあれば、壁へ向かう角度が浅くてもつかむ。本編がつかむのは、体の向きの 0.52・0.82 m 先に段があるとき（壁へ 23° より深い）と、
+  //    足から 1.2 m までの縁だけ。その間（浅い角度で、縁が足から 1.2〜2.0 m 上）は、壁をこすりながら落ちていた。届く遠さ・高さは本編のよじ登りと同じ（向きを問わないだけ）。
+  let brinkNext = 0;
+  function brink(ix, iz, mag) {
+    if (!brinkOn || !town() || c.onGround || c.state !== 'normal' || !c.edgeJump || c.vel.y > 0 || c.airT < .15 || c.catchCD > 0 || z.t < brinkNext && z.t > brinkNext - .06 || !window.skyJumpGun?.reaches) return false;
+    const r = WALL_CATCH.hand, high = Math.min(c.pos.y + U.mantleReach, c.lastGround.y + WALL_CATCH.most), clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let best = null;
+    for (const w of game.near(c.pos.x - r, c.pos.z - r, c.pos.x + r, c.pos.z + r)) { if (!w.solid || w.off || w.type === 'mono' || w.type === 'rail' || w.maxY <= c.pos.y + .35 || w.maxY > high) continue;
+      const dx = clamp(c.pos.x, w.minX, w.maxX) - c.pos.x, dz = clamp(c.pos.z, w.minZ, w.maxZ) - c.pos.z, d = Math.hypot(dx, dz); if (d > r || d < 1e-3) continue;
+      const n = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)]; if (mag > 0 && ix * n[0] + iz * n[1] < 0) continue; if (!best || d < best.d) best = { d, n }; }   // 壁と反対へ倒している人は、つかませない
+    if (!best) return false; if (reaches(c.vel.x, c.vel.z)) { brinkNext = z.t + .05; return false; }   // このままで着く・つかめるなら、何もしない
+    if (!game.vaultToward(...best.n)) return false; stats.brinks++; return true;
+  }
   function air(ix, iz, mag, dt) {
+    if (brink(ix, iz, mag)) return true;
     if (steady(dt)) return true;
     if (c.state === 'wallrun') { ran = z.t; jumped = false; } else if (ran !== null && leave()) return true;   // 窓の縁で、壁に付いた次の 1 歩に離れることがある（corner は呼ばれない）
     if (!town() || c.onGround || c.state !== 'normal' || !c.edgeJump || !(mag > 0) || window.skyJumpGun?.keep && !besideOn) { lean = null; next = 0; return false; }
