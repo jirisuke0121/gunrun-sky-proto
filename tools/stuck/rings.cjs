@@ -1,11 +1,12 @@
 // 直した所（trap-spots.js）を通って一周できるようになった輪を、回り続けるだけの走者に 2 分走らせる（2026-12-29、docs/TRAP_SPOTS_2026-12-29.md の 7 章）。
 //   出口を足すと、その出口を通る輪が新しくできることがある。撃たない・かわさない・追手をよけない走者が 2 分持つ輪は、足した出口が「回るだけの安全地帯」になっている。
 //   node tools/stuck/rings.cjs [出力.json]     PART=0/6（場所を分ける）・SEEDS=8・DIFF=normal・ONLY=alley,deck・PORT=8879・MAX=150（輪の長さの上限 m）
+//   寺は PAGE=temple.html LIST=bench/data/temple-corner-rings.json（12/29、docs/TEMPLE_CORNERS_2026-12-29.md。MAIN=1 で前の形の往復）
 //   QUERY='&trap=0' を付けると、同じ 2 点の往復（前の町でいちばん短い道）を測る＝比べる元。
 // 走者は経路の線を 6 m/s（登り 3 m/s）でなぞる：人より少し有利。噛みつき・先回り（campRush・loopRush・bigLap など）はふつうの夜のまま。
 const fs = require('node:fs'), path = require('node:path'), { open } = require('../temple/harness.cjs'), E = process.env;
-const [pi, pn] = (E.PART || '0/1').split('/').map(Number), SEEDS = +(E.SEEDS || 8), MAX = +(E.MAX || 150), ONLY = E.ONLY ? E.ONLY.split(',') : null, MAIN = /trap=0/.test(E.QUERY || '');
-const ROUTES = JSON.parse(fs.readFileSync(path.join(__dirname, '../../bench/data/trap-spots.json'))).filter(r => !ONLY || ONLY.includes(r.id)).filter((_, i) => i % pn === pi);
+const [pi, pn] = (E.PART || '0/1').split('/').map(Number), SEEDS = +(E.SEEDS || 8), MAX = +(E.MAX || 150), ONLY = E.ONLY ? E.ONLY.split(',') : null, MAIN = E.MAIN === '1' || /trap=0/.test(E.QUERY || '');
+const ROUTES = JSON.parse(fs.readFileSync(path.join(__dirname, '../..', E.LIST || 'bench/data/trap-spots.json'))).filter(r => !ONLY || ONLY.includes(r.id)).filter((_, i) => i % pn === pi);
 const SETUP = () => { const g = __game, I = __skyInternals, c = g.P, K = g.keys, N = g.NAV.nodes, ED = g.NAV.E, out = new Float32Array(N.length), adj = N.map(() => []); ED.forEach((e, i) => adj[e.from].push(i)); const rr = g.debug.renderer; rr.render = () => {}; rr.clear = () => {};
   for (const k in I.Tt) if (typeof I.Tt[k] === 'function') I.Tt[k] = () => {}; window.__hold = true;
   const near = (x, y, z) => { for (const d of [0, .5, 1, 1.5, 2]) for (const [dx, dz] of [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, -d], [d, -d], [-d, d]]) { const n = g.nodeAt(x + dx, y + .1, z + dz); if (n >= 0) return n; } return -1; };
@@ -23,7 +24,7 @@ const SETUP = () => { const g = __game, I = __skyInternals, c = g.P, K = g.keys,
         c.vel.set((q.x - p.x) / T, 0, (q.z - p.z) / T); p.set(p.x + (q.x - p.x) * s, p.y + (q.y - p.y) * s + (up > .5 ? .001 : 0), p.z + (q.z - p.z) * s); if (h > .01) c.yaw = Math.atan2(-(q.x - p.x || c.vel.x), -(q.z - p.z || c.vel.z)); c.onGround = true; c.state = 'normal'; c.h = 1.75; left -= T * s; if (s >= 1) { i++; if (i >= P.length) { i = 1; laps++; } } else break; }
       g.frameOnce(1 / 60); }
     const s = window.skyCampRush?.stats || {}; return [Math.round(g.GAME.t), laps, (s.waves || 0) + (s.returns || 0) + (s.loops || 0) + (s.bigLaps || s.bigs || 0)]; }; };
-(async () => { const { page, close, errors } = await open({ page: 'index.html', port: +(E.PORT || 8879), difficulty: E.DIFF || 'normal', query: '&manualFire=1' + (E.QUERY || '') }), all = []; await page.evaluate(SETUP);
+(async () => { const { page, close, errors } = await open({ page: E.PAGE || 'index.html', port: +(E.PORT || 8879), difficulty: E.DIFF || 'normal', query: '&manualFire=1' + (E.QUERY || '') }), all = []; await page.evaluate(SETUP);
   try { for (const r of ROUTES) { const ring = await page.evaluate(([r, m]) => __ring(r, m), [r, MAIN]), len = ring ? ring.go + ring.back : 0; if (!ring || len < 8 || len > MAX) { console.log(`${r.id}\t${r.name}\t輪なし${ring ? `（${len.toFixed(0)} m）` : ''}`); continue; }
       for (const dir of MAIN ? [1] : [1, -1]) { const L = []; for (let k = 0; k < SEEDS; k++) L.push(await page.evaluate(([ring, k, dir]) => __run(ring, k, dir), [ring, k, dir])); const t = L.map(q => q[0]).sort((a, b) => a - b), full = t.filter(v => v >= 119).length; all.push({ id: r.id, name: r.name, len, dir, runs: L });
         console.log(`${r.id}\t${r.name}\t${len.toFixed(0)} m（行き ${ring.go.toFixed(0)}・戻り ${ring.back.toFixed(0)}）${dir > 0 ? '' : ' 逆回り'}\t中央 ${t[t.length >> 1]} 秒\t2 分の回 ${full}/${SEEDS}\t周 ${L.map(q => q[1]).join(' ')}\t秒 ${L.map(q => q[0]).join(' ')}`); } }
