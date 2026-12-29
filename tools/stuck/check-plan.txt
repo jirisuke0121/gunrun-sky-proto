@@ -16,7 +16,7 @@
 開始の後の読み込み|node bench/start-upload-browser.cjs
 合図 1|node bench/parry-browser.cjs
 合図 2|node bench/parry-bite-browser.cjs
-全部切ると main と同じ|cp /tmp/before/gap-far-pairs.js gap-far-pairs.js && Q='&trap=0&hookLow=0&dropRun=0&edgeHold=0&wallCatch=0&windowAim=0&rescueTrap=0&cornerSlip=0&snagMap=0&aimPose=old&camRoom=0&nearTap=0&slopeSides=0' node tools/device-fps/same-build.cjs /tmp/before
+全部切ると main と同じ|cp /tmp/before/gap-far-pairs.js gap-far-pairs.js && Q='&trap=0&hookLow=0&dropRun=0&edgeHold=0&wallCatch=0&windowAim=0&rescueTrap=0&cornerSlip=0&snagMap=0&cornerMap=0&aimPose=old&camRoom=0&nearTap=0&slopeSides=0' node tools/device-fps/same-build.cjs /tmp/before
 直した所を走り抜ける|node bench/trap-spots-browser.cjs
 軒の下のフック|node bench/hook-low-browser.cjs
 フック 着地|node bench/hook-landing-browser.cjs
