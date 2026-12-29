@@ -1,0 +1,10 @@
+// 南の階段の踊り場（4 m）と屋上の南の縁で、上と下・前と横から追手が来た場面を、12 向き（だめなら途中で 1 回曲がる）へ走らせる（2026-12-30、docs/OPEN_WAYS_2026-12-29.md の 8 章）。
+//   corner.cjs は追手を人と同じ高さにしか置かないので、階段の上下から挟まれる場面が数に入らない。node tools/stuck/landing-pinch.cjs     ROOT=<前の版>・PORT=…・DIFF=normal・LIST=1（場面ごと）
+const fs = require('node:fs'), path = require('node:path'), E = process.env, src = fs.readFileSync(path.join(__dirname, 'corner.cjs'), 'utf8'), SETUP = src.slice(src.indexOf('const SETUP = ') + 14, src.indexOf('const nodes = page')).trim().replace(/;$/, '');
+const WEST = [[-6, 3.14, 17], [-7, 2.57, 17]], EAST = [[6, 5.43, 17], [7, 6, 17]], scenes = [], add = (name, p, z) => scenes.push({ i: scenes.length, name, p, z });
+for (const x of [-2, -1, 0, 1]) for (const z of [15, 16, 17]) { add('踊り場・上と下から', [x, 4, z], [...EAST, WEST[0]]); add('踊り場・上から', [x, 4, z], [...EAST, [5, 4.86, 17]]); add('踊り場・下から', [x, 4, z], [...WEST, [-5, 3.71, 17]]); }
+for (const x of [2, 3, 4, 5, 6, 7]) for (const z of [12, 13]) { add('屋上の南の縁・北から', [x, 8, z], [[x, 8, z - 3.4 | 0], [x + 1, 8, z - 4], [x - 1, 8, z - 4]]); add('屋上の南の縁・両脇から', [x, 8, z], [[x - 4, 8, z - 1], [x + 4, 8, z - 1], [x, 8, z - 4]]); }
+(async () => { const { page, close } = await require(path.join(path.resolve(E.ROOT || path.join(__dirname, '../..')), 'tools/temple/harness.cjs')).open({ page: 'index.html', port: +(E.PORT || 8995), difficulty: E.DIFF || 'normal', touch: true, viewport: { width: 480, height: 270 }, query: '&campRush=0&returnRush=0&loopRush=0&bigLap=0&pack=0&autoDodge=0' + (E.QUERY || '') });
+  try { await page.evaluate(`(${SETUP})()`); const by = {}; for (const s of scenes) { const r = await page.evaluate(([e, sec]) => window.__corner(e, sec), [s, +(E.SEC || 2.6)]); (by[s.name] ||= []).push(r); if (E.LIST) console.log(s.name, s.p.join(","), r[0], r[1], r[3].join(" ")); }
+    for (const [k, L] of Object.entries(by)) console.log(`${k}：${L.length} 場面・まっすぐ逃げられる向き 平均 ${(L.reduce((n, r) => n + r[0], 0) / L.length).toFixed(2)}／12・まっすぐでは 0 向き ${L.filter(r => !r[0]).length}・1 回曲がっても 0 ${L.filter(r => !r[0] && !r[1]).length}`); }
+  finally { await close(); } })().catch(e => { console.error(e); process.exit(1); });
