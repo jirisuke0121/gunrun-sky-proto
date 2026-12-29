@@ -59,6 +59,9 @@ const port = process.env.PATH_JAMS_PORT || '8883', base = `http://127.0.0.1:${po
           const kept = R.leapCosts(); if (kept) for (const id of leaps) if (kept[id] === kept[id]) { edgePrices++; if (kept[id] !== R.leapCost(E[id])) wrong++; }
           steps++; return asked.n;
         };
+        // Finish what the home screen prepares (home-warm.js): both answers of every building's edges. Without it `worst` counted first
+        // questions, not repeated ones, and depended on how far a slow machine had got (12/29: 164 here, 5,833 of 57,148 on a CI runner).
+        for (const warm of [R.warm, S.warm, R.warmRest]) for (let i = 0; warm && i < 4000 && warm(50) === false; i++);
         first = all(); all();
         for (let round = 0; round < 40; round++) {
           const kind = round % 5;
