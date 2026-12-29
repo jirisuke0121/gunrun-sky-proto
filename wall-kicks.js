@@ -28,7 +28,7 @@
         leap: { edge: [-17.75, 4.2, -12], to: [-12, 4, -12], dive: 6.4 } },
       // 奈落の上を横に走り抜ける 3 か所（同日その 2、設計書 8 章）。hump：走る間の弧の高さ。miss：蹴らなければ、ふつうに壁を離れて着く所（奈落には落ちない。速さは落ちる）
       bridge: { again: 90, side: .08, corner: true /* 壁の面より内側から出るほど、出だしは樽から離れ、終わりは角の外を回る */, name: '橋の北の壁', zone: [[12.6, -7.1, 13.95, -4.6, 8], [10.7, -5.6, 12.6, -4.6, 8], [7.4, -5.2, 10.7, -4.6, 8]], n: [0, -1], on: [17.9, 9.2, -6.34], off: [23.2, 9.95, -6.34], run: .8, foot: [14.9, -8.9, 18.9, -6.7, 8.2, 9.5], slide: .9, hump: .3, kick: { to: [26.9, 7.4, -15.2], T: 1.1, style: 'front', speed: 6 }, miss: { to: [24.6, 10.65, -8], T: .5 } },
-      north: { again: 90, side: .08, name: '北の家の壁', zone: [21.2, -24.9, 25.6, -22.6, 0], n: [-1, 0], on: [25.66, 1.2, -19.5], off: [25.66, .9, -14.2], run: .74, hump: .45, kick: { to: [17.4, -3.5, -10.4], T: 1.04, style: 'hop', speed: 6 }, miss: { to: [17.9, -2.1, -13.9], T: 1.0 } },
+      north: { again: 90, side: .08, name: '北の家の壁', zone: [21.2, -24.9, 26.2, -22.6, 0], n: [-1, 0], on: [25.66, 1.2, -19.5], off: [25.66, .9, -14.2], run: .74, hump: .45, kick: { to: [17.4, -3.5, -10.4], T: 1.04, style: 'hop', speed: 6 }, miss: { to: [17.9, -2.1, -13.9], T: 1.0 } },
       valley: { again: 90, side: .08, name: '谷の壁', zone: [14.7, -12.2, 18.4, -6.7, -3.5], n: [0, -1], on: [20.3, -2.3, -6.34], off: [27.1, -.5, -6.34], run: .94, foot: [16.4, -9.6, 18.6, -6, -3.6, -3.4], hump: .2, kick: { to: [35.62, 0, -7.7], T: .98, style: 'front', speed: 6, head: [0, 1] /* 着いたら東の広場へ。北へ向けると、後ろのカメラが橋の壁に詰まった */ }, miss: { to: [35, 0, -7.4], T: .95 } },
     },
     temple: {
@@ -88,7 +88,7 @@
   const from = (L, c) => { if (!AIMED || !L.flex) return L; const d = clamp(c.pos.z - 1 - L.on[2], L.flex, 0); if (d > -.05) return L; const z = L.on[2] + d; return { ...L, on: [L.on[0], L.on[1], z], off: [L.off[0], L.off[1], Math.min(L.off[2], z - 1.3)] }; };
   const zones = L => !L.zone ? [] : Array.isArray(L.zone[0]) ? L.zone : [L.zone];
   const press = () => root.skyGapAuto?.pressing?.();
-  const toward = (c, p, least) => { const x = p[0] - c.pos.x, z = p[2] - c.pos.z, l = Math.hypot(x, z) || 1, v = Math.hypot(c.vel.x, c.vel.z); if (v > 2.5) return (c.vel.x * x + c.vel.z * z) / l > least * v; const w = press(); return !!w && (w.x * x + w.z * z) / l > .8; };
+  const toward = (c, p, least) => { const x = p[0] - c.pos.x, z = p[2] - c.pos.z, l = Math.hypot(x, z) || 1, v = Math.hypot(c.vel.x, c.vel.z); if (v > 2.5 && (c.vel.x * x + c.vel.z * z) / l > least * v) return true; const w = press(); return !!w && (w.x * x + w.z * z) / l > .8; };   // 倒している向きも見る（12/29）：床の縁に沿って流されている間は、壁へ倒していても、走っている向きは横になる
   // 帯の根もと：壁を向いている・帯の向きへ走っている・ほぼ止まっている、のどれでも。壁から離れる向き・帯と逆へ走っている人には出さない（通り過ぎるだけの人のジャンプを取らない）。
   // 滑っている人の連打も取らない：橋の根もとの坂は、東の塔の滑り台の途中
   const atFoot = (c, L) => {
