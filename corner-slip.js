@@ -8,10 +8,11 @@
 //     ④ 1 m までの低い段：縁の守り（edge-assist.js）は 0.45 m より低い床を奈落と同じに見て止めるので、押している向きへ
 //        倒し切ったまま 0.12 秒進めなければ降りる（そっと倒した歩きは縁で止まる）。足元の低い床に体が入るときだけ。1 m より深い所は今までどおり止まる。
 //     ⑤ 内側の角でも、横 1.25 m までに 1.5 m までの低い物があれば、その前へ動いて越える（12/29、?cornerMap=0 で前）。
-//     ⑥ 段の上で跳ぶ・段に着く：宙では 0.1 m の段でも壁と同じに当たって速さが 0 になっていた（階段を上りながら跳ぶと、押した 4 割で止まった）。
+//     ⑥ 段の上で跳ぶ・段に着く：宙では 0.1 m の段でも壁と同じに当たって速さが 0 になっていた（階段を上りながら跳ぶと、押した約 1/3 で止まった）。
 //        足のすぐ下（0.42 m まで）に床があるあいだは、その床から歩いて上がれる段（0.42 m まで）に引っかからない（12/29、hop。?stairHop=0 で前）。
 //        床の上の決まりと同じなので、着ける所は増えない。先読みの jump-gun.js の lands も同じ式（rise）を使う。
-//   * 床の上の走りだけ（⑥ は宙）。滑り・壁走り・技・追手は前のまま。押していない・逆へ押している側へは動かさない。?cornerSlip=0 で前。
+//        1 コマで最大 0.42 m 持ち上がるので、目の高さだけは床の上の階段と同じ速さで付いていく（sink。絵だけ）。
+//   * 床の上の走りだけ（⑥ は宙）。滑り・壁走り・技・追手は前のまま。押していない・逆へ押している側へは動かさない。?cornerSlip=0 で前（⑥ は ?stairHop=0）。
 (() => {
   const game = window.__skyInternals;
   if (!game) return;
@@ -138,12 +139,18 @@
   }
   // 宙の 1 歩で上がってよい段の高さ。足の下の床の高さ top・足の高さ y・この 1 歩の上下 dy から（床から測って UP まで。足が床から UP より離れたら 0）。
   const rise = (top, y, dy) => top > y - UP ? Math.max(0, Math.min(UP, top + UP - y - dy)) : 0;
+  let from = null, sunk = 0;   // from＝この 1 歩の始めの高さと、段が無ければ着く高さ
   function hop(dt) {
+    settle();
     if (!hopOn || c.state !== 'normal' || window.skyAutoDodge?.flying) return 0;
     const { x, y, z } = c.pos, r = c.r; let top = -Infinity;
     for (const b of game.near(x - r, z - r, x + r, z + r))
       if (!b.off && b.solid !== false && b.maxY <= y + .002 && b.maxY > top && x + r > b.minX && x - r < b.maxX && z + r > b.minZ && z - r < b.maxZ) top = b.maxY;
-    return rise(top, y, c.vel.y * dt);
+    const step = rise(top, y, c.vel.y * dt); if (step > 0) from = Math.max(y, y + c.vel.y * dt);
+    return step;
   }
-  window.skyCornerSlip = { on, resolve, stepOff, stats, SLIP, hop, rise: hopOn ? rise : null };
+  // 段で持ち上がった分。床の上の階段では、目の高さは本編がなめらかに付ける（camY）が、宙ではそのまま跳ねるので、その分を引いておいて、床の上と同じ速さで戻す。
+  function settle() { if (from === null) return; const up = c.pos.y - from; from = null; if (up > .02 && up <= UP + .05) sunk += up; }
+  function sink(dt) { settle(); if (sunk < .002) return sunk = 0; const now = sunk; sunk *= Math.exp(-22 * dt); return now; }
+  window.skyCornerSlip = { on, resolve, stepOff, stats, SLIP, hop, sink, rise: hopOn ? rise : null };
 })();

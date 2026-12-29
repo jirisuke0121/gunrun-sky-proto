@@ -758,7 +758,9 @@
       if (assist) startAuto(assist.barrel);
     });
 
-    window.skyBlastBarrels = { barrels, pickShot, aimedAt, detonate, reset, tapAt,
+    // 12/29 (home-warm.js 6): the only kind of thing in a blast that nothing else in the town shares: the bright sparks.
+    const sample = () => new Mesh(sparkGeoSmall, sparkMat);
+    window.skyBlastBarrels = { barrels, pickShot, aimedAt, detonate, reset, tapAt, sample,
                                // Seconds since a blast threw the runner, while still in the air (-1 otherwise): the thrown pose (human-view.js).
                                flightAge() { const p = game.c; if (launchedAt < 0) return -1; const age = game.z.t - launchedAt; if (age < 0 || age > 2.5 || p.state !== 'normal' || (p.onGround && age > 0.2)) { launchedAt = -1; return -1; } return age; },
                                step, assistTarget, startAuto, blastArc, knifePose, fov: value => value + fovKick,

@@ -206,6 +206,11 @@
         for (let u = -.9; u <= .91; u += .45) for (let v = -LOW_NEAR; v <= LOW_NEAR + .01; v += LOW_NEAR / 3) { const y = lowFloor(cx + di * v - dj * u, cz + dj * v + di * u, top); seen++; if (y !== null) low = Math.min(low, y); }
       low = low < top - .6 ? low - .6 : top; lowTops.set(key, low); lowTops.looked = (lowTops.looked || 0) + (seen ? 1 : 0); return low;
     };
+    // 12/29: the footing hangs on the same whole-metre lines as the side walls of the paving and the houses. Where both stood in ONE plane the
+    // picture was a flickering grid of the two (108 m2 open to view). Nothing touches this mesh, so it hangs 2 cm inside its line: the wall of a
+    // real box is always the one in front. The ends follow the neighbouring faces, so the corners stay closed.
+    const INSET = .02, on = (i, j) => inside(i, j) && body[id(i, j)];
+    const turn = (i, j, di, dj, ti, tj) => !on(i + ti, j + tj) ? -INSET : on(i + ti + di, j + tj + dj) ? INSET : 0;   // (ti, tj) = the way along the wall: back at an outer corner, on to the next wall at an inner one
     // 4) the sheer wall: one face per cell side between the footing and the outside, in three bands (soft gradient)
     let faces = 0; const rim = [];
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
@@ -218,7 +223,8 @@
         // ragged foot: neighbouring faces share a corner height; broad swells (9 m) plus small breaks (2.5 m)
         const foot = p => -7.5 - 5 * noise(p[0] / 9 + 11.3, p[2] / 9 - 4.7) - 2 * noise(p[0] / 2.5, p[2] / 2.5);
         const tone = (hash(i * 3 + di, j * 5 + dj) * 3) | 0, n = [di, 0, dj], base = stoneLit(n, tone);
-        const at = (p, y) => [p[0], y, p[2]];
+        const ea = turn(i, j, di, dj, -dj, di), eb = turn(i, j, di, dj, dj, -di), A = [a[0] - di * INSET - dj * ea, a[2] - dj * INSET + di * ea], B = [b[0] - di * INSET + dj * eb, b[2] - dj * INSET - di * eb];
+        const at = (p, y) => p === a ? [A[0], y, A[1]] : [B[0], y, B[1]];   // drawn here; heights and colours are read at the corner of the grid, so neighbours agree
         const fa = foot(a), fb = foot(b);
         const mid = p => Math.max(top - 3.2, (top + p) / 2), rows = [[top, top], [mid(fa), mid(fb)], [(mid(fa) + fa) / 2, (mid(fb) + fb) / 2], [fa, fb]];
         for (let r = 0; r < 3; r++) {
@@ -226,7 +232,7 @@
           quad(at(a, ya0), at(b, yb0), at(b, yb1), at(a, ya1), shade(base, ya0, top), shade(base, yb0, top), shade(base, yb1, top), shade(base, ya1, top));
         }
         if (LOWER) { // the rock under the masonry: the same face, straight down (it must not come out under a falling body), in strata of its own tone
-          const bottom = FALL_Y - 1.4, levels = [0, .34, .68, 1];
+          const bottom = FALL_Y - 1.7, levels = [0, .34, .68, 1];           // .3 m under the top of the skirt: no slit between the two
           for (let r = 0; r < 3; r++) {
             const ya0 = fa + (bottom - fa) * levels[r], yb0 = fb + (bottom - fb) * levels[r], ya1 = fa + (bottom - fa) * levels[r + 1], yb1 = fb + (bottom - fb) * levels[r + 1];
             const ra = rockAt(a[0], a[2], r), rb = rockAt(b[0], b[2], r), ra1 = rockAt(a[0], a[2], r + 1), rb1 = rockAt(b[0], b[2], r + 1);

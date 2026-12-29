@@ -180,24 +180,30 @@ export function createSwing(sky, game, course) {
     delete jumpButton?.dataset.swingReady;
     if (jumpButton) jumpButton.textContent = jumpLabel;
   }
-  function attach(bar, nearest) {
+  // How a body at pos with velocity vel would hang from the bar, or null when the pull is too long or goes through something. Moves nothing:
+  // the catch below and the look-ahead of a wall-run exit (would) ask the same question.
+  function hang(bar, nearest, pos, vel) {
     const direction = [...bar.direction];
-    const into = c.vel.x * direction[0] + c.vel.z * direction[1];
+    const into = vel.x * direction[0] + vel.z * direction[1];
     // Bars can be used backwards as an escape, too.
     if (into < -.5) { direction[0] *= -1; direction[1] *= -1; }
-    const along = (c.pos.x - nearest[0]) * direction[0] + (c.pos.z - nearest[2]) * direction[1];
-    const angle = clamp(Math.atan2(along, bar.at[1] - c.pos.y), course.oldTown ? -1.25 : -1.05, course.oldTown ? 1.05 : .65);
-    const tangent = Math.abs(into) * Math.cos(angle) + c.vel.y * Math.sin(angle);
-    const omega = clamp(Math.max(tangent,Math.abs(into)*1.05+1.2)/SWING_LENGTH, 2.8, course.oldTown ? 3.8 : 5.4);
-    const pivot = [...nearest];
-    const p = pendulumPoint(pivot, direction, angle);
-    const correction = Math.hypot(...p.map((v,k)=>v-c.pos.getComponent(k)));
-    if (correction > (course.oldTown ? 1.6 : .85)) return false;
+    const along = (pos.x - nearest[0]) * direction[0] + (pos.z - nearest[2]) * direction[1];
+    const angle = clamp(Math.atan2(along, bar.at[1] - pos.y), course.oldTown ? -1.25 : -1.05, course.oldTown ? 1.05 : .65);
+    const p = pendulumPoint(nearest, direction, angle), at = [pos.x, pos.y, pos.z];
+    const correction = Math.hypot(...p.map((v,k)=>v-at[k]));
+    if (correction > (course.oldTown ? 1.6 : .85)) return null;
     // A wider hand reach must never pull the body through a wall or roof lip.
     for (let i=1;i<=8;i++) {
-      const f=i/8, q=p.map((v,k)=>c.pos.getComponent(k)+(v-c.pos.getComponent(k))*f);
-      if (!sky.oe(q[0],q[1]+.03,q[2],c.r,1.75)) return false;
+      const f=i/8, q=p.map((v,k)=>at[k]+(v-at[k])*f);
+      if (!sky.oe(q[0],q[1]+.03,q[2],c.r,1.75)) return null;
     }
+    return { direction, into, angle, p };
+  }
+  function attach(bar, nearest) {
+    const h = hang(bar, nearest, c.pos, c.vel); if (!h) return false;
+    const { direction, into, angle, p } = h, pivot = [...nearest];
+    const tangent = Math.abs(into) * Math.cos(angle) + c.vel.y * Math.sin(angle);
+    const omega = clamp(Math.max(tangent,Math.abs(into)*1.05+1.2)/SWING_LENGTH, 2.8, course.oldTown ? 3.8 : 5.4);
     const carried=gripBudget?.bar===bar.id?gripBudget:null;
     active = { bar, pivot, direction, angle, omega, age: 0,heldSeconds:carried?.heldSeconds||0,turns:carried?.turns||0,turnSide:carried?.turnSide||0,fatigue:0 };
     if(gripBudget?.bar!==bar.id){gripBudget=null;exhaustedBar='';}
@@ -213,13 +219,65 @@ export function createSwing(sky, game, course) {
     game.stats.barGrabs = (game.stats.barGrabs || 0) + 1; event('barGrab', { bar: bar.id, chain });
     sky.Tt.vault?.(); return true;
   }
-  function transferAimed(bar) {
+  function transferAimed(bar, vel) {
     if (!bar.alignTransfer || !c.swingFlight) return true;
     const [x, z] = bar.direction;
-    const along = Math.abs(c.vel.x * x + c.vel.z * z);
+    const along = Math.abs(vel.x * x + vel.z * z);
     // The northbound branch overlaps the westbound two-bar exit. A sideways
     // flyby should keep its original landing instead of grabbing the branch.
-    return along * 2 >= Math.hypot(c.vel.x, c.vel.z);
+    return along * 2 >= Math.hypot(vel.x, vel.z);
+  }
+  // The bar a flying body reaches in this step (it moved from `from` to `to` and is now at pos): take(bar, pivot, dropped) does the catch, or only
+  // answers whether it would hold; a refusal goes on to the next bar.
+  function reachBar(pos, vel, from, to, take) {
+    // Dropping onto a bar from above (or coming down past it after a jump) catches it too:
+    // no run-up speed and no fall-speed limit. The bar is caught when it reaches the
+    // hands, i.e. the feet are 0.9-1.9 m below it, so the pull into the hang is short.
+    if (vel.y < -1.2) {
+      for (const b of bars) {
+        if (b.id===exhaustedBar || b.id===releasedBar && recatch>0 || !transferAimed(b, vel)) continue;
+        const side = [-b.direction[1], b.direction[0]];
+        const across = (pos.x-b.at[0])*side[0]+(pos.z-b.at[2])*side[1];
+        const along = (pos.x-b.at[0])*b.direction[0]+(pos.z-b.at[2])*b.direction[1];
+        const below = b.at[1]-pos.y;
+        if (below < .9 || below > 1.9 || Math.abs(along) > .9 || Math.abs(across) > b.width/2+.45) continue;
+        const margin = course.oldTown ? .3 : .35;
+        const offset = clamp(across, -b.width/2+margin, b.width/2-margin);
+        const pivot = [b.at[0]+side[0]*offset,b.at[1],b.at[2]+side[1]*offset];
+        if (take(b,pivot,true)) return true;
+      }
+    }
+    if (vel.y < (course.oldTown ? -12 : -8) || Math.hypot(vel.x,vel.z) < 1) return false;
+    for (const b of bars) {
+      if (b.id===exhaustedBar || b.id===releasedBar && recatch>0 || !transferAimed(b, vel)) continue;
+      const side = [-b.direction[1], b.direction[0]];
+      const across = (pos.x-b.at[0])*side[0]+(pos.z-b.at[2])*side[1];
+      const margin = course.oldTown ? .3 : .35;
+      const offset = clamp(across, -b.width/2+margin, b.width/2-margin);
+      const pivot = [b.at[0]+side[0]*offset,b.at[1],b.at[2]+side[1]*offset];
+      // Reach forward during the approach, instead of waiting for the feet to
+      // pass directly below the bar. The radial reach is the actual pendulum
+      // length. Old-town bars allow a wider hand reach, with the entire
+      // body correction checked for walls; the next target never affects it.
+      const delta = to.map((v,k)=>v-from[k]), length = delta.reduce((s,v)=>s+v*v,0);
+      const t = length ? clamp(delta.reduce((s,v,k)=>s+(pivot[k]-from[k])*v,0)/length,0,1) : 0;
+      const distance = Math.hypot(...pivot.map((v,k)=>v-from[k]-t*delta[k]));
+      const along = (pos.x-pivot[0])*b.direction[0]+(pos.z-pivot[2])*b.direction[1];
+      const into = vel.x*b.direction[0]+vel.z*b.direction[1];
+      const angle = Math.atan2(along, pivot[1]-pos.y);
+      const lateralReach = course.oldTown ? b.width/2+.45 : .5;
+      const sideDistance = course.oldTown ? Math.abs(across) : Math.abs(across-offset);
+      const approaching = along*into < 0 || (course.oldTown && Math.abs(along)<.8 && vel.y<0);
+      if (pivot[1]-pos.y > (course.oldTown ? .5 : .95) && sideDistance < lateralReach && approaching && Math.abs(angle)<(course.oldTown ? 1.35 : 1.05) && distance < SWING_LENGTH+(course.oldTown ? .85 : .38) && take(b,pivot,false)) return true;
+    }
+    return false;
+  }
+  // Would a body flying past x, y, z be caught by a bar (12/29, wall-catch.js: the look-ahead after a wall run)?
+  function would(x, y, z, vx, vy, vz, dt = 1 / 60) {
+    if (!bars.length || cooldown) return false; const pos = { x, y, z };
+    let near = false; for (const b of bars) if (Math.abs(b.at[1]-y-1.6) < 3 && Math.hypot(b.at[0]-x,b.at[2]-z) < b.width/2+4) { near = true; break; }
+    if (!near) return false; const vel = { x: vx, y: vy, z: vz };
+    return reachBar(pos, vel, [x-vx*dt, y-vy*dt, z-vz*dt], [x, y, z], (b, pivot) => !!hang(b, pivot, pos, vel));
   }
   function step(dt, input = {}) {
     if (!bars.length) return false;
@@ -288,47 +346,8 @@ export function createSwing(sky, game, course) {
     previous = c.pos.toArray();
     // かわしの技（auto-dodge.js）の飛ぶ間は鉄棒をつかまない：着地点を決めて飛んでいる（12/10、赤の蹴りの高い弧が鉄棒に取られた）。
     if (window.skyAutoDodge?.flying) return false;
-    // Dropping onto a bar from above (or coming down past it after a jump) catches it too:
-    // no run-up speed and no fall-speed limit. The bar is caught when it reaches the
-    // hands, i.e. the feet are 0.9-1.9 m below it, so the pull into the hang is short.
-    if (!cooldown && !c.onGround && c.state === 'normal' && c.vel.y < -1.2) {
-      for (const b of bars) {
-        if (b.id===exhaustedBar || b.id===releasedBar && recatch>0 || !transferAimed(b)) continue;
-        const side = [-b.direction[1], b.direction[0]];
-        const across = (c.pos.x-b.at[0])*side[0]+(c.pos.z-b.at[2])*side[1];
-        const along = (c.pos.x-b.at[0])*b.direction[0]+(c.pos.z-b.at[2])*b.direction[1];
-        const below = b.at[1]-c.pos.y;
-        if (below < .9 || below > 1.9 || Math.abs(along) > .9 || Math.abs(across) > b.width/2+.45) continue;
-        const margin = course.oldTown ? .3 : .35;
-        const offset = clamp(across, -b.width/2+margin, b.width/2-margin);
-        const pivot = [b.at[0]+side[0]*offset,b.at[1],b.at[2]+side[1]*offset];
-        if (attach(b,pivot)) { game.stats.barDropCatches=(game.stats.barDropCatches||0)+1; return true; }
-      }
-    }
-    if (cooldown || c.onGround || c.state !== 'normal' || c.vel.y < (course.oldTown ? -12 : -8) || Math.hypot(c.vel.x,c.vel.z) < 1) return false;
-    for (const b of bars) {
-      if (b.id===exhaustedBar || b.id===releasedBar && recatch>0 || !transferAimed(b)) continue;
-      const side = [-b.direction[1], b.direction[0]];
-      const across = (c.pos.x-b.at[0])*side[0]+(c.pos.z-b.at[2])*side[1];
-      const margin = course.oldTown ? .3 : .35;
-      const offset = clamp(across, -b.width/2+margin, b.width/2-margin);
-      const pivot = [b.at[0]+side[0]*offset,b.at[1],b.at[2]+side[1]*offset];
-      // Reach forward during the approach, instead of waiting for the feet to
-      // pass directly below the bar. The radial reach is the actual pendulum
-      // length. Old-town bars allow a wider hand reach, with the entire
-      // body correction checked for walls; the next target never affects it.
-      const delta = to.map((v,k)=>v-from[k]), length = delta.reduce((s,v)=>s+v*v,0);
-      const t = length ? clamp(delta.reduce((s,v,k)=>s+(pivot[k]-from[k])*v,0)/length,0,1) : 0;
-      const distance = Math.hypot(...pivot.map((v,k)=>v-from[k]-t*delta[k]));
-      const along = (c.pos.x-pivot[0])*b.direction[0]+(c.pos.z-pivot[2])*b.direction[1];
-      const into = c.vel.x*b.direction[0]+c.vel.z*b.direction[1];
-      const angle = Math.atan2(along, pivot[1]-c.pos.y);
-      const lateralReach = course.oldTown ? b.width/2+.45 : .5;
-      const sideDistance = course.oldTown ? Math.abs(across) : Math.abs(across-offset);
-      const approaching = along*into < 0 || (course.oldTown && Math.abs(along)<.8 && c.vel.y<0);
-      if (pivot[1]-c.pos.y > (course.oldTown ? .5 : .95) && sideDistance < lateralReach && approaching && Math.abs(angle)<(course.oldTown ? 1.35 : 1.05) && distance < SWING_LENGTH+(course.oldTown ? .85 : .38) && attach(b,pivot)) return true;
-    }
-    return false;
+    if (cooldown || c.onGround || c.state !== 'normal') return false;
+    return reachBar(c.pos, c.vel, from, to, (b, pivot, dropped) => { if (!attach(b, pivot)) return false; if (dropped) game.stats.barDropCatches = (game.stats.barDropCatches || 0) + 1; return true; });
   }
   function frame() {
     hint.hidden = !active || active.slipAge!==undefined || sky.modeRef() !== 'play' || z.over;
@@ -352,5 +371,5 @@ export function createSwing(sky, game, course) {
     return {position:[side*(.22+.16*release)+shake,.30-.72*release-.035*tired,-.30-.12*release],
       rotation:[1.5-1.15*release,0,side*.3*release],curl:.95*(1-release)+.08*release};
   }
-  return { step, frame, reset, handPose, handOff, press() { if (active) jumpPressed = true; } /* 先に押しておいた離し（line-moves.js） */, get active() { return active; }, get course() { return course; }, get cameraSpeed() { return active ? Math.max(6,SWING_LENGTH*Math.abs(active.omega)) : 0; } };
+  return { step, frame, reset, handPose, handOff, would, press() { if (active) jumpPressed = true; } /* 先に押しておいた離し（line-moves.js） */, get active() { return active; }, get course() { return course; }, get cameraSpeed() { return active ? Math.max(6,SWING_LENGTH*Math.abs(active.omega)) : 0; } };
 }

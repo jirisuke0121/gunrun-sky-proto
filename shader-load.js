@@ -33,7 +33,7 @@
       if (ready?.state?.phase === 'error') { finish(); return; }
       if (state.phase === 'wait' && parsed && renderer() && document.body.dataset.skyGameExtensionsReady === 'true') {
         if (!first) { first = true; build(); }                                            // 町のぶんを先に頼む（人物を待つ間に組み上がる）
-        if (ready?.loaded) { build(); builtAt = now; state.phase = 'build'; queue = textures(); }
+        if (ready?.loaded) { build(); window.skyHomeWarm?.buildSamples?.(); builtAt = now; state.phase = 'build'; queue = textures(); }   // 12/29：分身など、使った時に作る物のシェーダーも一緒に頼む
       } else if (state.phase === 'build') {
         const programs = renderer().info.programs; state.programs = programs.length; state.late = now - builtAt > LIMIT;
         const texture = queue.shift(); if (texture && pending(texture)) { renderer().initTexture(texture); state.textures++; }

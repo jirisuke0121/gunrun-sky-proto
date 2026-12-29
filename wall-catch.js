@@ -9,7 +9,7 @@
 //      （北の下段・北の梁）を越えて落ちていた。→ 壁を離れた瞬間に先を読み、町の外へ落ちるときだけ、その飛びの間、着ける床に合わせて寄せる・遅くする
 //      （イージーのふつうのジャンプと同じ守り。jump-gun.js の guard）。着く飛び方・印で蹴る技は同じ。?wallLeave=0 で前。
 //   新しく着ける所は作らない（着く床・走る壁は前と同じ）。?wallCatch=0 で前（RULE）。
-export const WALL_CATCH = Object.freeze({ near: 1.47, far: 2.9, along: .8, pull: 3.2, accel: 14, again: .1, kicks: [.8, .65, .5, .35, .2, .1, 0], slip: [.05, .1, .16], ahead: 2.5, before: 1.2, gap: 2.6 });
+export const WALL_CATCH = Object.freeze({ near: 1.47, far: 2.9, along: .8, pull: 3.2, accel: 14, again: .1, kicks: [.8, .65, .5, .35, .2, .1, 0], slip: [.05, .1, .16], ahead: 2.5, before: 1.2, gap: 2.6, beside: .3 });
 
 // 走っている向き（壁の面の向き n と、壁が体のどちら側か side から。index.html の J_ と同じ決め方）。
 export const runDirection = (n, side) => [-n.z * side || 0, n.x * side || 0];
@@ -42,7 +42,9 @@ if (typeof window !== 'undefined' && window.__skyInternals) (() => {
 
   // 先読み（jump-gun.js の lands）：いま入れている向きのまま飛んで、町の床に着くか、自分で助かる物（段・綱・鉄棒・取っ手）に届くか。壁走りの壁は数えない。
   const town = () => on && window.skyOldTownSwingCourse && !window.skyGuidedMode && !window.skyPracticeMode;
-  const help = (...v) => !!window.skyEasyHelp?.grabs?.(...v, false);
+  // 鉄棒だけは、本編のつかむ決まりにそのまま聞く（parkour-swing.js の would）。イージーの補助の目安（棒の向きへ飛んでいるか）では、棒の横を抜けながら手が届く飛びを数えず、
+  // 壁を走り終えた人の入力を切って、つかめていた北の角の鉄棒の前を通り過ぎさせていた（12/29 の見直し：1,067 回中 100 回）。
+  const help = (x, y, q, vx, vz, vy, ...v) => !!window.skyEasyHelp?.grabs?.(x, y, q, vx, vz, vy, ...v, false) || !!window.skySwing?.would?.(x, y, q, vx, vy, vz);
   const reaches = (vx, vz) => window.skyJumpGun.reaches(vx, vz, help);
   // ② 蹴った直後（wall-jump-spots.js）
   function kick(nx, nz) {
@@ -64,7 +66,7 @@ if (typeof window !== 'undefined' && window.__skyInternals) (() => {
     const n = c.wallN, v = Math.hypot(c.vel.x, c.vel.z), y = c.pos.y + 1; if (!n || v < 1) return false;
     for (let d = .2; d <= WALL_CATCH.gap; d += .2) { const x = c.pos.x + c.vel.x / v * d, q = c.pos.z + c.vel.z / v * d, X = x - n.x * (c.r + .6), Q = q - n.z * (c.r + .6);
       for (const w of game.near(X, Q, X, Q)) { if (w.off || !(X > w.minX && X < w.maxX && Q > w.minZ && Q < w.maxZ && y > w.minY && y < w.maxY) || !window.__skyCanWallRunOnFace?.(w, n)) continue;
-        const off = (n.x ? c.pos.x - (n.x > 0 ? w.maxX : w.minX) : c.pos.z - (n.z > 0 ? w.maxZ : w.minZ)) * (n.x || n.z); if (off < c.r + .16) return true; } }
+        const off = (n.x ? c.pos.x - (n.x > 0 ? w.maxX : w.minX) : c.pos.z - (n.z > 0 ? w.maxZ : w.minZ)) * (n.x || n.z); if (off < c.r + WALL_CATCH.beside) return true; } }
     return false;
   }
   function leave() {

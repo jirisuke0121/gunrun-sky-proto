@@ -30,7 +30,7 @@ export function launchTo(from, to, up, gravity) {
 // 12/23 町の外へ落ちない（docs/JUMP_KEEP_2026-12-23.md）。着く所は選ばない・印も出さない：向けた方へ飛ぶのは同じで、そのままだと町の外へ落ちるときだけ、
 // 前への速さを「町の床に着く一番速い値」まで縮める。空中で入れた向きが町の外へ出る分は効かない（町へ戻る向き・町の中で曲がるのは自由）。
 // 先読みは本編の空中の動き（重力・入力の加速・壁に当たった後の滑り落ち）と同じ式。上への速さは変えない。入門・練習場では働かない。`?jumpKeep=0` で前（RULE）。
-export const JUMP_KEEP = Object.freeze({ step: 1 / 120, group: 4, seconds: 4.5, scan: .5, plain: .02, lip: .1, firm: .21, steady: .25, inset: .45, below: .6, again: .1, touch: .25, snap: .45, turns: 8 });
+export const JUMP_KEEP = Object.freeze({ step: 1 / 120, group: 4, seconds: 4.5, scan: .5, plain: .02, lip: .1, firm: .21, steady: .25, inset: .45, below: .6, again: .1, touch: .25, snap: .45, turns: 8, gone: .12 });
 
 // Store the pickup separately; draw its movement weapon only for the launch.
 // The directly selected legacy weapon still rearms on landing.
@@ -136,7 +136,7 @@ export function createJumpGun(game) {
       if (n % JUMP_KEEP.group === 0) {
         if (y < bottom) return false;
         if (pass?.(x, y, q, vx, vz, vy, pressing, (c.airT || 0) + n * dt)) return true;
-        const mx = r + Math.abs(vx) * span + .5, mz = r + Math.abs(vz) * span + .5, low = y - Math.max(0, -vy) * span - (rise ? UP : .3), high = y + h + Math.max(0, vy) * span + .1; boxes.length = 0;   // この 4 歩で触れるかもしれない箱だけ
+        const mx = r + Math.abs(vx) * span + .5, mz = r + Math.abs(vz) * span + .5, low = y - Math.max(0, -vy) * span - (rise ? UP : .3), high = y + h + Math.max(0, vy) * span + .1 + (rise ? UP : 0); boxes.length = 0;   // この 4 歩で触れるかもしれない箱だけ
         for (const b of game.near(x - mx, q - mz, x + mx, q + mz)) if (!b.off && b.minX < x + mx && b.maxX > x - mx && b.minZ < q + mz && b.maxZ > q - mz && b.minY < high && b.maxY > low) boxes.push(b);
         if (pass && !fine && mantles(x, y, q)) return true;
       }
@@ -166,7 +166,13 @@ export function createJumpGun(game) {
   // いま入れている向きのまま飛んで、町の床に着くか・自分で助かる物に届くか（wall-catch.js が、壁を蹴った瞬間・壁の横を飛んでいる間に聞く）。
   // 壁を蹴る・フックの綱が外れるのは、空中の処理（steerFlight）より前なので、上の held は前に宙にいたときの入力のまま。いまの入力は、本編の 1 歩の始めに input() で受け取っておく。
   const now = { x: 0, z: 0, on: false };
-  function input(ix, iz, magnitude) { now.on = magnitude > 0; now.x = now.on ? ix : 0; now.z = now.on ? iz : 0; }
+  const jumps = () => window.__game?.stats?.jumps || 0;
+  function input(ix, iz, magnitude) {
+    now.on = magnitude > 0; now.x = now.on ? ix : 0; now.z = now.on ? iz : 0;
+    // 壁走りの後の守り（guard）は、その 1 回の飛びだけ：着いた・つかまった・跳び直した（走るだけの跳びも）・別の動き（鉄棒・綱・技。その間はここへ来ない）に替わったら終わり。
+    // 前は空中の処理（keepInTown）でだけ終わらせていて、フック・鉄棒・早押しの跳びの後まで残り、関係のない次の飛びを止めたり曲げたりしていた（12/29 の見直し：ハードで 1,848 回中 117 回）。
+    if (keep?.fine) { if (c.onGround || c.state !== 'normal' || c.swingFlight || jumps() !== keep.jumps || z.t - keep.seen > JUMP_KEEP.gone) keep = null; else keep.seen = z.t; }
+  }
   function reaches(vx, vz, pass, lip = JUMP_KEEP.lip, fine = false) {
     if (!game.near) return true; const was = [pressing, forward]; pressing = now.on; forward = now.on && -now.x * Math.sin(c.yaw) - now.z * Math.cos(c.yaw) > .1;
     const ok = lands(vx, vz, lip, now.x, now.z, held[2], fine, pass, fine); [pressing, forward] = was; return ok;
@@ -197,7 +203,7 @@ export function createJumpGun(game) {
     hold(help, help.grabs);
   }
   function hold(help, pass, fine = false) {
-    keep = { t0: z.t, vx: c.vel.x, vz: c.vel.z, ix: 0, iz: 0, next: 0, ok: true, trimmed: false, pass, fine };
+    keep = { t0: z.t, vx: c.vel.x, vz: c.vel.z, ix: 0, iz: 0, next: 0, ok: true, trimmed: false, pass, fine, jumps: jumps(), seen: z.t };
     const v = Math.hypot(c.vel.x, c.vel.z);
     if (lands(c.vel.x, c.vel.z, JUMP_KEEP.plain)) return;
     let to = null;
@@ -211,7 +217,7 @@ export function createJumpGun(game) {
   function guard(pass) {
     const help = window.skyEasyHelp; if (!keepOn || keep || flight || !help?.TURNS || !game.near) return;
     const ok = reaches(c.vel.x, c.vel.z, pass, JUMP_KEEP.plain, true); if (!ok) return hold(help, pass, true);
-    keep = { t0: z.t, vx: c.vel.x, vz: c.vel.z, ix: 0, iz: 0, next: 0, ok, trimmed: false, pass, fine: true };   // いまの入力のままで着く：何も変えない（途中で入れる向きが変わったときだけ守る）
+    keep = { t0: z.t, vx: c.vel.x, vz: c.vel.z, ix: 0, iz: 0, next: 0, ok, trimmed: false, pass, fine: true, jumps: jumps(), seen: z.t };   // いまの入力のままで着く：何も変えない（途中で入れる向きが変わったときだけ守る）
   }
   // 飛んでいる間、edge-assist.js の空中の処理から毎歩（入力の加速の後・移動の前）呼ばれる。直したランでは true（着地の補助は重ねない）。
   function keepInTown(inputX, inputZ, magnitude, cap, dt) {
@@ -229,7 +235,7 @@ export function createJumpGun(game) {
     const same = !jolt && z.t < keep.next && ix * keep.ix + iz * keep.iz > .999 * (held ? 1 : 0) && held === !!(keep.ix || keep.iz);
     if (keep.ok && same) { keep.vx = c.vel.x; keep.vz = c.vel.z; return keep.trimmed; }
     const bx = jolt ? c.vel.x : keep.vx, bz = jolt ? c.vel.z : keep.vz, set = v => { c.vel.x = v[0]; c.vel.z = v[1]; keep.trimmed = true; };
-    if (keep.lost && same) { if (held) set([bx, bz]); keep.vx = c.vel.x; keep.vz = c.vel.z; return keep.trimmed; }   // 着ける所が見つからなかった：0.1 秒おきに探し直す（毎歩探すと、落ちる間ずっと重い）
+    if (keep.lost && same) { if (held && !pass) set([bx, bz]); keep.vx = c.vel.x; keep.vz = c.vel.z; return keep.trimmed; }   // 着ける所が見つからなかった：0.1 秒おきに探し直す（毎歩探すと、落ちる間ずっと重い）
     const ahead = (vx, vz, lip, dx = 0, dz = 0) => lands(vx, vz, lip, dx, dz, limit, true), { plain, lip, firm, steady } = JUMP_KEEP;
     // いまの入力のままで着くか。一度直した飛びと、向きを入れている間は、体が 25 cm 以上内側に入る床だけを数える
     // （角に浅く掛かると、着いた所の段差で体が最大 16 cm 横へよけて落ちる。立っているには 6 cm 要る）。
@@ -243,7 +249,7 @@ export function createJumpGun(game) {
       const again = by => keep.turn && go(...keep.turn, by);   // 覚えている向きを続ける（毎歩選び直すと「寄せる」と「縮める」を行き来して、どちらの床にも届かなかった）
       const v = pass ? coast(plain) || seek(steady) || shorten(bx, bz, true)   // イージーの補助は 12/23 に測った順番のまま
         : coast(firm) || again(firm) || seek(steady) || shorten(bx, bz, true) || coast(lip) || again(lip) || seek(lip) || coast(plain) || again(plain) || seek(plain);   // 余裕の大きい床から順に
-      if (v) set(v); else if (!pass) { keep.lost = true; if (held && !ahead(c.vel.x, c.vel.z, plain, ix, iz)) set([bx, bz]); }   // 着ける所がもう無い：せめて、外へ向かう入力で町から離れない（ぎりぎりでも町へ戻れる入力は効かせる）
+      if (v) set(v); else { keep.lost = true; if (!pass && held && !ahead(c.vel.x, c.vel.z, plain, ix, iz)) set([bx, bz]); }   // 着ける所がもう無い：せめて、外へ向かう入力で町から離れない（ぎりぎりでも町へ戻れる入力は効かせる）
     }
     keep.vx = c.vel.x; keep.vz = c.vel.z;
     return keep.trimmed;

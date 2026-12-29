@@ -410,6 +410,9 @@ export function createWeaponDrops(sky, game) {
   }
   // Landed, collectable crates (for the ammo direction pin in edge-pins.js).
   const crates = () => items.filter(i => i.node && i.age >= FALL_SECONDS).map(i => ({ x: i.node.x, y: i.node.y + 1, z: i.node.z, weapon: TYPES[i.type].name }));
+  // 12/29 (home-warm.js 6): the banded pillar of an SR crate, for the home screen to draw once. Its picture is made on first use (see stripeTexture), which made
+  // its shader the only one of the crates built in the middle of a run. The caller lends its own random numbers, so the game's order stays as it is.
+  const sample = () => { const map = stripeTexture(); return map && new T.Mesh(pillarGeometry, new T.Basic({ color: 0xffffff, map, transparent: true, opacity: 1, depthWrite: false, fog: false })); };
   // candidateIds: for bench/home-warm-browser.cjs (the landing memo must not change the choice of supply spots).
-  return { reset, placePickups, seedOpening, unarmed: () => unarmed, ranDry: () => ranDry, lastDrop: () => lastDrop, spawnNow: spawn, step, frame, crates, warm, candidateIds: () => candidates.map(n => n.id) };
+  return { reset, placePickups, seedOpening, unarmed: () => unarmed, ranDry: () => ranDry, lastDrop: () => lastDrop, spawnNow: spawn, step, frame, crates, warm, sample, candidateIds: () => candidates.map(n => n.id) };
 }

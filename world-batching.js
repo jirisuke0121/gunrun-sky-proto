@@ -5,7 +5,7 @@
 // for the two original names) leave them alone.
 //
 // Coplanar faces (2026-12-21, docs/PC_QUALITY_2026-12-21.md): two boxes that share a plane and overlap there drew the same
-// depth, so where their materials differ the picture was a flickering grid of both (the rooftop where every run starts).
+// depth, so where their materials differ the picture was a flickering grid of both (the central roof above all).
 // The larger face is drawn a few millimetres in front, so a floor keeps one paint from edge to edge (with the smaller in
 // front, the sundial on that rooftop was cut by a plain strip). Only the merged picture moves; the collision boxes do not.
 export const COPLANAR = Object.freeze({ step: .004, levels: 2, area: .02 });
@@ -29,7 +29,7 @@ export function coplanarLifts(faces, rule = COPLANAR) {
 }
 // 12/29: where only two paints meet in one stretch of floor of one height, the step is chosen for the PAINT, not for
 // each face: every slab of the central roof one step up, every wall top under them as built. Face by face the slabs of one roof ended up on
-// three heights, and the seams between them drew thin dark lines where every run starts. The paint with more area goes in front.
+// three heights, and the seams between them drew thin dark lines. The paint with more area goes in front.
 // (A stretch = faces that overlap, and faces of one paint that touch. Only boxes with several materials: one with a single material may still
 // be drawn apart from its neighbours later, and a plaza should stay in front of the end of a walkway that runs into it.)
 export function paintLifts(faces, rule = COPLANAR) {
@@ -59,7 +59,7 @@ function liftFace({ geometry, axis, sign, at }, level) {
   const { array, count } = geometry.attributes.position; for (let v = 0; v < count; v++) if (Math.abs(array[v * 3 + axis] - at) < 1e-4) array[v * 3 + axis] += sign * level * COPLANAR.step;
 }
 function boxFaces(geometry, groups, materials) {
-  // The six axis-aligned faces of a plain box as [{ axis, sign, plane, rect, skin, indices }], or [] for any other shape.
+  // The six axis-aligned faces of a plain box as [{ axis, sign, at, plane, rect, skin }] (at = where the plane stands), or [] for any other shape.
   const { position, normal } = geometry.attributes, count = geometry.index?.count ?? position.count;
   if (count !== 36) return [];
   const out = new Map(), get = (i, k) => k === 0 ? position.getX(i) : k === 1 ? position.getY(i) : position.getZ(i);
@@ -78,7 +78,7 @@ function boxFaces(geometry, groups, materials) {
 // 2026-12-29 the same rule for every plain box of the old town, once, before any merge. The pass in mergeStaticMaterialGroups only sees
 // boxes with several materials; where one of the two boxes has a single material (the wooden decks laid over the stone bridges:
 // the east bridge, the north door), the floor under the runner still flipped between wood and stone as the camera moved. It also
-// gave up after two steps, so two faces were level again on the central roof, where the run starts. Look only; ?coplanar=0 = off.
+// gave up after two steps, so two faces were level again on the central roof. Look only; ?coplanar=0 = no lifting at all.
 export function liftCoplanarBoxes(game, { lift = new URLSearchParams(globalThis.location?.search || '').get('coplanar') !== '0' } = {}) {
   if (!lift) return 0;
   const faces = [], taken = new Set();

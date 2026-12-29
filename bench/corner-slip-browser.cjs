@@ -28,7 +28,7 @@ for(const old of[false,true]){const {browser,server,page}=await open(chromium,ol
   for(const k of['down','along'])assert.equal(m.seen[k].e[2]>-1.6,!old,`${k}: a 1 m step down (${m.seen[k].e})`);
   if(!old){assert.equal(m.changed,32);assert.equal(m.arches,5);assert.ok(m.filled,'the two pits a player could not climb out of are filled');}
  }finally{await browser.close();server.kill();}}
-// 段の上で跳ぶ・段に着く（12/29、corner-slip.js の hop）：階段を上りながら 2 コマおきに時刻をずらして跳び、跳んだ直後と着いた前後で速さが 2 m/s を切った回を数える。前（?stairHop=0）では 4 割近く止まる。
+// 段の上で跳ぶ・段に着く（12/29、corner-slip.js の hop）：階段を上りながら 2 コマおきに時刻をずらして跳び、跳んだ直後と着いた前後で速さが 2 m/s を切った回を数える。前（?stairHop=0）では、この 5 本で 122 回中 73 回止まる（階段 30 本ぜんぶでは約 1/3）。
 //   着地の先読み（jump-gun.js の lands）も同じ式を使う。ずれは tools/jump-keep-sweep.cjs（gun・easy）の落下の数で見る。
 const seen={};for(const old of[false,true]){const {browser,server,page}=await open(chromium,old?'&stairHop=0':'');
  try{const r=await page.evaluate(()=>{const g=__game,I=__skyInternals,c=g.P,key=(k,t)=>dispatchEvent(new KeyboardEvent(t,{code:k,bubbles:true}));let n=0,rise=0,land=0,off=0;
