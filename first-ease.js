@@ -61,7 +61,7 @@
     if (!eligible) return 1;
     if (judge && done(judge)) { learned(judge.id); judge.row.ok = true; judge = null; if (S.now) stop(t); }
     else if (judge && !S.now && t - judge.t > RULE.check) judge = null;
-    if (t < RULE.lead || root.skyBite?.locked || root.skyFirstNight?.reteach) { if (S.now) stop(t); return 1; }
+    if (t < RULE.lead || root.skyBite?.locked || root.skyFirstNight?.reteach || root.skyFirstRunGuide?.visible) { if (S.now) stop(t); return 1; }
     const seen = cues(dt);
     if (S.now) { spent += dt; if (spent >= RULE.last || !seen.includes(S.now) || I().c.jumpBuf > 0) { stop(t); return 1; } return RULE.slow; }
     if (t < freeAt || judge) return 1; const id = choose(seen, S.known, S.used); if (!id) return 1;
