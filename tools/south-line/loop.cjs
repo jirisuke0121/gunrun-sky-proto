@@ -8,7 +8,7 @@ const { open } = require('../temple/harness.cjs'), E = process.env;
       const yawTo = (dx, dz) => Math.atan2(-dx, -dz), LOOP = [[-9, 6], [-9, 12], [9, 12], [9, 4.5]]; let P = null, w = 0, laps = 0, t = 0, onS = 0; const left = () => { for (const k in K) K[k] = false; };
       while (t < MAX && !g.GAME.over && c.life > 0 && g.mode === 'play') { t += 1 / 60;
         if (P) { P.tick(); onS++; if (P.done) { if (P.done === '終点') laps++; P = null; left(); } }
-        else { const q = LOOP[w % 4]; if (Math.hypot(q[0] - c.pos.x, q[1] - c.pos.z) < 1.5) w++; K.KeyW = true; c.yaw = yawTo(q[0] - c.pos.x, q[1] - c.pos.z); if (!base && c.onGround && c.pos.y > 7.5 && !skySouthLine.barred() && Math.hypot(c.pos.x + 1.5, c.pos.z - 11) < 4) P = SOUTH_RING({ delay: () => .1 + Math.random() * .3 }); }
+        else { const q = LOOP[w % 4]; if (Math.hypot(q[0] - c.pos.x, q[1] - c.pos.z) < 1.5) w++; K.KeyW = true; c.yaw = yawTo(q[0] - c.pos.x, q[1] - c.pos.z); if (!base && c.onGround && c.pos.y > 7.5 && !skySouth.barred('fuchi') && Math.hypot(c.pos.x + 1.5, c.pos.z - 11) < 4) P = SOUTH_RING({ delay: () => .1 + Math.random() * .3 }); }
         g.advance(1 / 60); }
       left(); return { t: +t.toFixed(0), laps, south: +(onS / 60).toFixed(0), mode: g.mode, y: +c.pos.y.toFixed(1), life: c.life }; }, { r, base: !!E.BASE, MAX }));
     const v = out.map(o => o.t); console.log(E.LV || 'normal', E.BASE ? '屋上だけ' : '南回り', '平均', (v.reduce((a, b) => a + b, 0) / N).toFixed(0), '秒・120 秒以上', v.filter(x => x >= 120).length + '/' + N, JSON.stringify(out.map(o => [o.t, o.laps, o.south, o.mode, o.y]))); console.log(errors.filter(e => !/404/.test(e)).slice(0, 3)); } finally { await close(); } })().catch(e => { console.error(e); process.exit(1); });

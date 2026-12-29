@@ -1,4 +1,4 @@
-// お寺の表（?front=1）の線が、今の寺の壁・床に掛からないか。node tools/temple-front/clear.cjs
+// お寺の表の線が、今の寺の壁・床に掛からないか。node tools/temple-front/clear.cjs
 const { open } = require('../temple/harness.cjs');
 (async () => { const { page, close, errors } = await open({ page: 'temple.html', port: 9791, query: '&front=1&pack=0', viewport: { width: 480, height: 270 } });
   try { const r = await page.evaluate(() => { const S = SKY_FRONT, I = __skyInternals, out = [String(S.on)], h = S.hang, from = { sugi: [48.5, 9.2, -24], tobu: S.onTree(12.6, .3), ochiru: S.onTree(13.7, S.TREE.rest), take: [48.5, 5.5, 6.2], modoru: h(S.BAMBOO.tied), hajiku: h(S.BAMBOO.tied), hanasu: h(S.BAMBOO.let), nori: S.onDrum(0), mon: S.onDrum(9), korobu: S.onDrum(9), ochiru2: h(S.BAMBOO.let - .16) };
