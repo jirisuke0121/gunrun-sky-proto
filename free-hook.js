@@ -195,7 +195,7 @@
       if (c.state === 'swing') window.skySwing?.handOff?.();
       if (window.skyRopeSwing?.active?.()) window.skyRopeSwing.cancel();
       const dx = target.x - c.pos.x, dz = target.z - c.pos.z;
-      c.yaw = Math.atan2(-dx, -dz);
+      if (window.skyFollowCamera?.turn) window.skyFollowCamera.turn(Math.atan2(-dx, -dz)); else c.yaw = Math.atan2(-dx, -dz);   // マウス視点の画面だけ、なめらかに追わせる（follow-camera.js）
       c.state = 'hook'; c.hook = target.anchor; c.hookT = 0; c.wallKey = null;
       c.h = 1.75; c.onGround = false; c.jumpBuf = 0; c.hookPressed = false; c.crouchPressed = false;
       lockUntil = performance.now() + CFG.lockSeconds * 1000; last = target;

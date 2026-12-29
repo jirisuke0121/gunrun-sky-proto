@@ -191,7 +191,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
   - 両面＋半透明の材質は 1 回で描くのが既定（`three-core.js` の `forceSinglePass`）。奥と手前を分けて描く絵だけ `forceSinglePass = false`（寺の `temple-mist`）。
   - 描画の前の行列の計算は、隠した枝（`visible = false`）を飛ばす（`?hiddenMatrix=1` で前）。追手の骨は、最後の刻みと、見えるか 6 m 以内の体だけ（`zombie-pose.js`、`?zombiePose=0`）。隠れた物・遠い追手の骨の位置を読む処理を足したら、自分で更新してから読む。
   - `hidden`・`textContent` に今と同じ値を書いても何も起きない（`dom-quiet.js`、`?domQuiet=0`）。例外は `MutationObserver` が直に見張っている部品（同じ値の書き直しがランの始まりの合図になっている。これも止めたら、もらったスキルの銃が次のランで出なくなった）。
-  - **影の有無は、材質が自分で気づく**（`three-core.js` の `skyShadows`。前は、場面に出ていない追手の模型に届かなかった）。変わったらホームの下準備もやり直す（`home-warm.js`）。**太陽の `castShadow` は外さない**（`dawn-clock.js`・`mood.js` が、影を落とす光を太陽として探す）。ランの途中で初めて描く物を足したら、`bench/quality-probe-browser.cjs` の (6) と `bench/start-upload-browser.cjs` で、走り出して 1 秒より後のシェーダーが 0 のままかを見る。
+  - **影の有無は、材質が自分で気づく**（`three-core.js` の `skyShadows`。前は、場面に出ていない追手の模型に届かなかった）。変わったらホームの下準備もやり直す（`home-warm.js`）。**太陽の `castShadow` は外さない**（`dawn-clock.js`・`mood.js` が、影を落とす光を太陽として探す）。ランの途中で初めて描く物を足したら、`bench/quality-probe-browser.cjs` の (6) と `bench/start-upload-browser.cjs` で、走り出して 1 秒より後のシェーダーが 0 のままかを見る。**使った時に初めて作る絵（分身・衝撃玉の模型など）を足したら、そのファイルに `sample` を足して `home-warm.js` の `MADE_LATE` に載せる**（12/29、`docs/TRAP_SPOTS_2026-12-29.md` の 10-10。載せないと、iPhone で使った瞬間に 0.2〜0.5 秒止まる）。何が残っているかは `node tools/device-fps/first-draw.cjs`。
   - 仕事を減らす直しは、あり・なしで同じランになるかを `tools/device-fps/same-run.cjs`（同じ番号なら 1 コマも違わない）で確かめる。検査は `.github/workflows/device-fps.yml` の 5 本と `bench/first-three-browser.cjs`。前の版と遊びの中身が同じかは `tools/device-fps/same-build.cjs <前の版のフォルダ>`（見た目・音・重さだけの直しは、これで「違うコマ なし」を確かめてから `main` へ）、速さは `tools/device-fps/compare-builds.cjs`。
   - コマ数が違っても遊びは同じ（60 と 20 コマ/秒で、噛まれる回数・落ちる回数・壁の蹴り上がりが同じ。`tools/device-fps/bites-by-fps.cjs`・`kick-rate.cjs`）。追手・人の動きを足したら、この 2 つを回す。
 - **動かない小物は `draw-batch.js` が 1 つにまとめて描く**（12/23、`docs/ANDROID_DRAWS_2026-12-23.md`、`?drawBatch=0` で前）：元の物は残し、`layers` で描画からだけ外す。動いた・消えた・色が変わった物は自動で元の描き方に戻る。**小物を隠すときは `visible` を使い、`layers` は触らない。模様の無い材質の色を毎コマ変えない**（その材質の物が全部まとめから抜ける）。物を足したら `node tools/draw-census.cjs` で命令の数、`bench/draw-batch-browser.cjs` で絵が同じかを見る。
@@ -224,6 +224,8 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
   - カメラの位置から線を引いて「見えるか」を調べる処理は `skyCamRoom.start(camera, 点)` から始める・狙いは `skyHumanView.aimEye`。居場所を計算で置いて調べる処理（大物の投げの `seen`）は、壁の手前と壁の向こうの両方から見る。描いていない帯に入った追手は画面に出ないので、矢印・合図の印を出す。
   - 自分でカメラを置く処理は、間に壁があれば `skyHumanView.cut` を使い、終わったら元の近さ（`camera.userData.skyNear`）に戻っているかを見る。**始めの位置と行き先をまっすぐ結ばない**（人の頭を通り抜けた。人のまわりを回す）。止めた画面・負けた瞬間・逃げ切った瞬間も同じ。
   - 直したら `bench/camera-room.test.cjs`・`bench/camera-room-browser.cjs`（スマホとマウス）、夜明けの場面（`clear-scene.js`。綱は人の真上・体が壁に入らない向きへ去る）は `bench/clear-scene-browser.cjs` も。
+  - **よじ登り・縁つかみ・はしご・乗り越え・決め技・フックの間も、同じカメラが働く**（同じ設計書の 4-2、`?climbView=0` で前）：カメラの注目点は、体の絵の高さからでなく本編の目の高さから取る（絵は登る姿勢の途中で大きく動き、カメラが頭の中へ入った）。登る・つかむ・引かれる処理を足したら、体の絵とカメラが 1 コマで飛ばないかを `bench/climb-view-browser.cjs`・`bench/view-turn-browser.cjs` の形で見る。
+  - **体の向きを 1 歩で変える処理は、`c.yaw` へ直に書かず `skyFollowCamera.turn(向き)` を通す**（`?turnEase=0` で前）：マウス視点では、その 1 コマで画面が最大 178° 回っていた。
 - `server/` … Worker・D1（`server/README.md`）。`ranked-rules.js` … 順位の対象条件と版。
 - `hook-editor.html` … フック・壁ジャンプ候補のエディター（公開版には含めない）。
 - `tools/route-map/` … 旧市街の道のつながりの立体の図（`export.cjs` でデータ → `index.html`。`docs/ROUTE_MAP_2026-12-07.md`）。**道・足場を足す前に、町ぜんたいの網（回って戻れる輪・中央の屋上への集まり方）で見る。** 鉄棒・フックなどの仕掛けも人の道に入れて数える。町の網を直す設計図の候補は `candidates.cjs`（図の `?cand=A|B|C`。12/08 の見解は B＝北の鉄棒の線を東へ延ばす木の渡り廊下）。 逃げるルートとして成立するかは `tools/escape-route.cjs`。

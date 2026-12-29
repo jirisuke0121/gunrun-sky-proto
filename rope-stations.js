@@ -142,6 +142,7 @@
     bar.style.cssText = 'position:fixed;left:50%;bottom:17%;transform:translateX(-50%);width:120px;height:8px;border-radius:5px;background:#23364dcc;border:1px solid #ffb647;pointer-events:none;opacity:0;transition:opacity .2s;z-index:12;overflow:hidden';
     fill.style.cssText = 'height:100%;width:100%;background:#ffb647'; bar.appendChild(fill); document.body.appendChild(bar);
 
+    const face = yaw => { const f = window.skyFollowCamera; if (f?.turn) f.turn(yaw); else c.yaw = yaw; };   // 向きは 1 歩で変え、マウス視点の画面だけなめらかに追わせる（follow-camera.js の turn）
     let riding = null, pressed = false, jumpHeld = false, touchHeld = false, grip = 1;
     const playing = () => game.modeRef() === 'play' && !game.z.over;
     addEventListener('keydown', e => { if (e.code !== 'Space' || e.repeat || jumpHeld) return; jumpHeld = true; if (riding) pressed = true; });
@@ -201,7 +202,7 @@
       const r = riding, s = r.n.s, e = r.e, p = feetAt(s, e, r.th), v = releaseVelocity(r.th, r.w), sign = r.w >= 0 ? 1 : -1, inPlace = why === 'blocked';
       if (!inPlace) { c.pos.set(p.x, p.y, p.z); c.vel.set(e.x * v.u, v.y, e.z * v.u); } // inPlace: 通り道がふさがったので、今いる所からそのまま落ちる
       c.state = 'normal'; c.onGround = false; c.coyote = 0; c.airT = 0; c.edgeJump = why !== 'hook' && window.SKY_ROPE_STATIONS.jumpLike !== false; c.jumpBuf = 0; c.h = 1.75; // ジャンプと同じ扱い：飛び出した後に縁へ届けば、よじ登る・縁をつかむ
-      c.yaw = Math.atan2(-sign * e.x, -sign * e.z);
+      face(Math.atan2(-sign * e.x, -sign * e.z));
       lastRelease = { why, id: s.id, th: r.th, age: r.age };
       r.n.from = r.th; r.n.yawFrom = r.n.yaw; r.n.lock = RETURN_SECONDS; r.n.mat.color.setHex(0xffa21f);
       stats.ropeReleases = (stats.ropeReleases || 0) + 1;
@@ -257,7 +258,7 @@
       // （大スイングにあった 11/14 の仕組みを、11/29 に復帰ロープへ移した）。先がなければ入力を捨てて、つかんだまま。
       if (c.hookPressed) {
         const assist = game.hookAssist?.(), hp = c.hookPick, target = assist && (hp ? (assist.valid(hp) ? hp : null) : assist.target());
-        if (target && !(c.hookCD > 0)) { const yaw = c.yaw; n.draw(r.th); release('hook'); c.yaw = yaw; return false; } // 向きは変えない（マークが外れないように）
+        if (target && !(c.hookCD > 0)) { const yaw = c.yaw; n.draw(r.th); release('hook'); face(yaw); return false; } // 向きは変えない（マークが外れないように）
         c.hookPressed = false; c.hookPick = null; c.skyHookSource = null;
       }
       r.age += dt; grip = Math.max(0, grip - dt / GRIP_SECONDS);
@@ -296,7 +297,7 @@
       const blend = Math.min(1, (game.z.t - r.t0) / .12); // つかんだ直後は、跳んだ位置から円へなめらかに寄せる
       c.pos.set(c.pos.x + (w.x - c.pos.x) * blend, c.pos.y + (p.y - c.pos.y) * blend, c.pos.z + (w.z - c.pos.z) * blend);
       const v = r.w * L; c.vel.set(e.x * v * Math.cos(r.th), v * Math.sin(r.th), e.z * v * Math.cos(r.th));
-      c.yaw = Math.atan2(-e.x, -e.z); c.onGround = false; c.h = 1.75;
+      face(Math.atan2(-e.x, -e.z)); c.onGround = false; c.h = 1.75;
       riding.last = c.pos.clone(); n.draw(r.th, 1 - blend);
       return true;
     }

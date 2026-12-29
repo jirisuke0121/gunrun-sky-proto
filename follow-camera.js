@@ -37,6 +37,9 @@
   let gesture = 'idle', gestureId = null, reverseTime = 0;
   let direct = false, basis = c.yaw, desiredYaw = c.yaw, directReverse = false, fromAction = false;
   let turnAngle = 0, reverseZone = false, forwardZone = false;
+  // 2026-12-29：綱をつかむ・離す・緊急退避・塔の筒は、体の向き c.yaw を 1 歩で行き先へ向ける（倒したまま進めるように）。マウス視点では c.yaw がそのまま画面の向きなので、
+  //   画面が 1 コマで最大 180° 回っていた。体の向きは今までどおり 1 歩で決め、画面だけ 0.3 秒ほどで追いつかせる（自動カメラは、もとからなめらか）。?turnEase=0 で前
+  const easeTurn = new URLSearchParams(location.search).get('turnEase') !== '0'; let late = 0;
   const nativeStates = ['ladder', 'zip', 'hook', 'swing', 'ledge', 'wallrun'];
   const selectors = [];
   const enabled = () => mode === 'after' && !game.demoActive();
@@ -44,7 +47,7 @@
 
   function reset() {
     window.skyFixedCamera?.reset();
-    view.yaw = c.yaw; view.pitch = c.pitch;
+    view.yaw = c.yaw; view.pitch = c.pitch; late = 0;
     manual = manualTouch = mouseHeld = false; manualUntil = 0; lastInput = 0;
     gesture = 'idle'; gestureId = null; reverseTime = 0;
     direct = false; fromAction = false; basis = desiredYaw = c.yaw; directReverse = false;
@@ -246,8 +249,16 @@
     }
     return true;
   }
+  function turn(yaw) {   // 体を yaw へ向ける。向きを 1 歩で変える処理は、c.yaw へ直に書かずにここを通す
+    if (easeTurn && !enabled() && game.modeRef() === 'play' && !game.z.over) late = angle(late + c.yaw - yaw);
+    c.yaw = yaw;
+  }
   function frame(dt) {
     if (window.skyFixedCamera?.active && !['menu', 'replay'].includes(game.modeRef())) return window.skyFixedCamera.view;
+    if (late) {
+      if (enabled() || ['menu', 'replay'].includes(game.modeRef())) late = 0;
+      else { const k = Math.min(.05, Math.max(0, dt)); late -= clamp(late * (1 - Math.exp(-12 * k)), -9 * k, 9 * k); if (Math.abs(late) < .002) late = 0; return { yaw: c.yaw + late, pitch: c.pitch }; }
+    }
     if (!enabled() || ['menu', 'replay'].includes(game.modeRef())) return null;
     if (!playing()) { direct = false; fromAction = false; gestureId = null; return view; }
     if (dt <= 0) return view;
@@ -342,7 +353,7 @@
     return group;
   }
   window.skyFollowCamera = {
-    input, step, speed, move, look, frame, reset, setMode,
+    input, step, speed, move, look, frame, reset, setMode, turn,
     holdLook(held) { mouseHeld = allowManualLook && held; },
     get active() { return enabled(); },
     get mode() { return mode; },

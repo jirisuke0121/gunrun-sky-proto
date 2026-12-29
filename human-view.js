@@ -1271,8 +1271,8 @@ function update(dt, preparingShot = false) {
     safe=window.skyFixedCamera.resolveCamera(pivot,wanted,dt);
     delta.copy(wanted).sub(pivot);camera.rotation.set(window.skyFixedCamera.pitch,window.skyFixedCamera.view.yaw,0);
   }
-  if (room) {   // 決まった技（つながる道・滑って飛ぶ・登る道）と鉄棒・綱は、その技のカメラのまま。乗り越え・決め技・よじ登り・はしごの間は、ふだんと同じに空いている側を選ぶ（plain・climbView）
-    const playDt = sky.modeRef() === 'play' ? dt : 0, lean = seen?.lean || 0, live = room.live, plain = climbView && leaping && !seen?.on() && !fling?.on, busy = !!seen?.on() || lean > .01 || (!!glow?.on || leaping) && !plain || !!fling?.on || !!pack && pack.k > .05 || !['normal', 'slide', 'wallrun'].includes(c.state) && !(climbView && (c.state === 'ledge' || c.state === 'ladder'));
+  if (room) {   // 決まった技（つながる道・滑って飛ぶ・登る道）と鉄棒・綱は、その技のカメラのまま。乗り越え・決め技・よじ登り・はしご・フックの間は、ふだんと同じに空いている側を選ぶ（plain・climbView）
+    const playDt = sky.modeRef() === 'play' ? dt : 0, lean = seen?.lean || 0, live = room.live, plain = climbView && leaping && !seen?.on() && !fling?.on, busy = !!seen?.on() || lean > .01 || (!!glow?.on || leaping) && !plain || !!fling?.on || !!pack && pack.k > .05 || !['normal', 'slide', 'wallrun'].includes(c.state) && !(climbView && (c.state === 'ledge' || c.state === 'ladder' || c.state === 'hook'));
     thinPass = Math.min(.35, Math.max(0, thinPass + (thinWas ? -playDt : playDt * 1.5)));   // 細い物が 0.35 秒より長く重なり続けたら（立ち止まった所など）、壁と同じに数えて逃げる
     const got = live.plan(playDt, (side, lift, wide = 0) => { sideK = side; sideAdd = wide; blocker = null; const long = tiltedView(camera, Math.max(lift, lean), chase, null); return safe < 1 ? long * safe : Math.max(long, room.ROOM.goal); }, { canLift: !!window.skyFollowCamera?.active, free: !busy, through: beyond });
     const tilt = Math.max(got.lift, lean); sideK = got.side; sideAdd = got.wide; blocker = null; thinSeen = false;

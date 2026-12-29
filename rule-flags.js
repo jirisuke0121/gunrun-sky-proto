@@ -17,7 +17,7 @@
     'touchAlign', // 12/25 iPhone のタップ位置のずれの補正（touch-align.js。押した場所を見えている場所に合わせるだけ）
     'nearTap', // 12/29 円を少し外れた指も、いちばん近いボタンの物にする（touch-rescue.js。押せる範囲だけ）
     'camRoom', // 12/29 カメラの居場所：細い物は通す・空いている側へ・なめらかに寄る（camera-room.js。絵だけ）
-    'climbView', // 12/29 よじ登り・縁つかみ・乗り越え・はしご・技の間、体の絵とカメラを 1 コマで飛ばさない（human-view.js・flow-smooth.js。絵だけ）
+    'climbView', 'turnEase', // 12/29 よじ登り・縁つかみ・乗り越え・はしご・技の間、体の絵とカメラを 1 コマで飛ばさない（human-view.js・flow-smooth.js。絵だけ）
     'slopeSides', // 12/29 東西の坂の側面の壁が見えなかった（enhancements.js。絵だけ・当たりは同じ、docs/TRAP_SPOTS_2026-12-29.md の 8 章）
     'lowPath', // 12/29 町の下の通路に、当たりの無い石の壁を立てない（town-foundation.js。絵だけ、同じ文書の 10-4）
     'lang', 'go', 'mapGo', 'dev', 'unlock', // unlock: difficulty-unlock.js（all＝全部開く・reset＝消す。選べる難易度だけ）
