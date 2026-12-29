@@ -1,7 +1,7 @@
 // 最初の 3 回まで続けてもらうための 2 つ（docs/FIRST_THREE_2026-12-23.md）：段階の目標と、最初の 1 回のスキル。決まりだけ。
 const assert = require('node:assert/strict');
 const { goalFor, outcome } = require('../night-steps.js'), core = require('../skill-tree-core.js');
-assert.deepEqual([0, 59.9, 60, 89.9, 90, 119].map(goalFor), [60, 60, 90, 90, null, null]);
+assert.deepEqual([0, 59.9, 60, 89.9, 90, 119].map(x => goalFor(x)), [60, 60, 90, 90, null, null]);
 assert.deepEqual(outcome(0, 41.2), { goal: 60, reached: null, next: 60, left: 60 - 41.2 });
 assert.deepEqual(outcome(0, 60), { goal: 60, reached: 60, next: 90, left: 0 });
 assert.deepEqual(outcome(0, 95), { goal: 60, reached: 90, next: null, left: 0 }, '一度に 2 つ越えたら上の方だけ');

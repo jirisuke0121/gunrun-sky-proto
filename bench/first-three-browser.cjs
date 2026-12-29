@@ -26,13 +26,13 @@ const shots = arg('shots', '');
     for (const [tag, size] of [['phone', {}], ['small-th', { w: 667, h: 375, lang: 'th' }], ['pc', { w: 1280, h: 720, touch: false }]]) {
       const ja = tag !== 'small-th', p = await open('index.html', size);
       await p.waitForFunction(() => { const b = document.getElementById('onbStart'); return b && !b.disabled; }); await p.click('#onbStart'); await p.waitForFunction(() => __game.mode === 'play');
-      // 1 回め（イージー・37 秒で捕まる）：スキルを 1 つ。はじめから選ばれている。名前はまだ聞かない。
+      // 1 回め（イージー・37 秒で捕まる）：スキルを 1 つ。はじめから選ばれている。名前はまだ聞かない。12/29 から、30 秒を越えたので次の目標は 60 秒。
       await end(p, 37, 'caught'); let s = await seen(p); await p.shot(tag + '-1');
-      assert.deepEqual([s.gift, s.owned, s.name, s.tips, s.next], [true, ['rescue'], false, false, null], JSON.stringify(s)); if (ja) assert.equal(s.retry, 'これを持ってもう1回');
+      assert.deepEqual([s.gift, s.owned, s.name, s.tips, s.next], [true, ['rescue'], false, false, ja ? '次は60秒に挑戦' : 'ต่อไปลอง 60 วิ'], JSON.stringify(s)); if (ja) assert.deepEqual([s.retry, s.goal, s.unlock], ['もう一度逃げる', '次の目標は60秒', '30秒 達成！']);
       assert.ok(s.cut <= 1 && s.inside, tag + ' 1: ' + JSON.stringify(s));
       await p.click('.ug-card[data-id=startGun]'); assert.deepEqual((await seen(p)).owned, ['startGun']); assert.equal(await p.getAttribute('.ug-card[data-id=startGun]', 'aria-checked'), 'true');
       // 2 回め（イージーを逃げ切る）：選んだスキルで始まり、次は「ノーマルで 60 秒」。コツの図はここで 1 度だけ。
-      await again(p, '#unityRetry'); assert.equal(await p.evaluate(() => __skyInternals.U.gunOn), true, 'ハンドガンを持って始まる');
+      await again(p, '#unityNext'); assert.deepEqual(await p.evaluate(() => [__skyInternals.U.gunOn, skyChallenge.id]), [true, 'easy'], '同じイージーを、ハンドガンを持って始まる');
       await end(p, 120, 'time'); s = await seen(p); await p.shot(tag + '-2');
       assert.deepEqual([s.gift, s.tips, s.name], [false, true, false], JSON.stringify(s)); if (ja) assert.deepEqual([s.next, s.retry], ['ノーマルで60秒に挑戦', 'もう一度逃げる']);
       assert.ok(s.cut <= 12 && s.inside, tag + ' 2: ' + JSON.stringify(s));
