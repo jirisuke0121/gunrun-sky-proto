@@ -189,6 +189,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   // 押した時刻（ゲームの時計）。エンジンのキー・ボタンの処理と同じ出来事を聞く（プログラムが入れたジャンプは数えない）。
   // 押した瞬間に画面に出ていた合図（12/10、設計書 27.4）：段は「見た色」で決める（判定の時に赤へ変わっていても、オレンジを見て押したらオレンジ）。
   //   tier：orange／red／gray（待ち）／null（合図なし）、z：合図の追手。result：その押しの判定の結果（groundJump・airKick が入れる。噛まれた理由の記録用）。
+  const EARLY = query.get('parryEarly') === '1'; let early = null;   // 取っておいた早い押し { z, at, info }
   let pressInfo = { t: -9, tier: null, z: null, result: null };
   // 大物の合図は、赤になるまで灰色（赤だけ合わせられる）。
   const bigWait = () => !!cue && !cue.hit && !!cue.z.stalker && tierOf(cue.biteAt - ce(), red) !== 'red';
@@ -446,6 +447,8 @@ if (typeof window !== 'undefined' && !window.skyParry) {
       cued.set(first, now);
     } else if (first && cue && !cue.hit) cue.biteAt = biteAt;
     if (cue && !cue.hit) cueSeen = now;   // 合図が出ていた最後の時刻
+    // 取っておいた早い押し：時間が来たら、今押したことにして本編の口へ返す（合図が消えていれば、ふつうのジャンプ）。
+    if (early && (now >= early.at || !cue || cue.z !== early.z)) { const e = early; early = null; if (c.state === 'normal' && c.onGround && now - e.info.t < .4) { press = now; pressInfo = { ...e.info, t: now }; c.jumpBuf = g.U.jumpBuffer || .15; } }
     paintCue(g);
   }
 
@@ -458,6 +461,8 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     const v = judge({ now: ce(), press, prev, onGround: c.onGround, state: c.state, zombies: g.Jt, player: c.pos, safeUntil: drill() ? -9 : c.invuln, pvel: c.vel, pre, whiffUntil, coolUntil, cueAt, red, windup });
     last = v.ok ? 'parry' : v.why;
     setRes(last);
+    // 早い押し（12/29、`?parryEarly=1`、docs/PRESS_KEEP_2026-12-29.md 4 章）：合図が出て see 秒たつ前の押しは捨てずに取っておき、see 秒の時点で判定し直す。
+    if (EARLY && v.blind && !early) { const z = cue?.z, at = z && cueAt(z); if (z && at !== null && Number.isFinite(at)) { early = { z, at: at + PARRY.see, info: pressInfo }; c.jumpBuf = 0; stats.early1 = (stats.early1 || 0) + 1; return true; } }
     if (!v.ok) {
       stats[v.why]++; if (v.blind) stats.blind = (stats.blind || 0) + 1;
       // 空振り：追手がそばにいるのに合図の外で押した（当てずっぽう）→ しばらく「合わせた」にならない。

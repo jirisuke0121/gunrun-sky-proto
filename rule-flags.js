@@ -54,6 +54,7 @@
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
+    'keepPress',   // 12/29 体が動けない間の押しを覚える（press-keep.js、docs/PRESS_KEEP_2026-12-29.md）
     'edgeHold',   // 12/29 縁ぎりぎりに降りても動けるように（edge-assist.js、docs/TRAP_SPOTS_2026-12-29.md 2 章）
     'trap',   // 12/29 追い詰められて詰みやすい所の直し（trap-spots.js、docs/TRAP_SPOTS_2026-12-29.md）
     'hookLow',   // 12/29 軒の下の的で、頭が上の床に当たって綱が外れても奈落へ投げ出さない（hook-landing.js、同じ文書の 7 章）
@@ -117,7 +118,7 @@
     'step',   // 12/23 イージー → ノーマルの段差の試作（step-trial.js、docs/ENTRY_STEP_2026-12-23.md）
     'campRush', 'returnRush', 'loopRush', 'bigLap', 'loopTry', 'bossFall', 'spawnValve', 'zombieGaps', 'zombieFooting', 'squeezeAim', 'boss', 'dogModel', 'random_start', 'start', 'start_spot', 'paraglider',
     // かわし
-    'parry', 'parryCamp', 'parryCool', 'parryPre', 'parryRed', 'parryRedCool', 'parryRedCoolAir', 'parryWindup',
+    'parry', 'parryCamp', 'parryCool', 'parryEarly', 'parryPre', 'parryRed', 'parryRedCool', 'parryRedCoolAir', 'parryWindup',
     'autoDodge', 'dodgeAuto', 'dodgeDemo', 'dodgePlan', 'dodgeSkim', 'dodgeSlow', 'dodgeBig', 'respiteKind',
     'redBig', 'redClimb', 'redFar', 'redFine', 'redOrder', 'redOver', 'bigTop',
     'bigLeap',   // 12/26 犬の大跳びと、壁・箱を蹴って返り討ち（試作。big-leap.js、docs/BIG_LEAP_2026-12-26.md）

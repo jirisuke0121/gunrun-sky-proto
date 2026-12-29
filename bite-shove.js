@@ -536,6 +536,7 @@
     window.skyBite = {
       SHOVE, ANIM, onHit, step, body, reset, poseTargets, lockInput,
       get locked() { return locked(); },
+      get left() { return bite && !bite.shoved ? Math.max(0, SHOVE.delay - bite.t) : 0; },   // 振りほどくまでの秒数（press-keep.js）
       sounds: { bite: biteSound, shove: shoveSound }, play, loadBank,   // exposed for the offline audio check
       get bankInfo() { return Object.fromEntries(Object.entries(bank).map(([k, list]) => [k, list.map(b => +b.duration.toFixed(2))])); },
       get bankReady() { return ['bite', 'snarl', 'thump', 'whoosh', 'grunt', 'groan', 'chew'].every(k => bank[k]?.length); },

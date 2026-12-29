@@ -379,6 +379,7 @@ if (typeof window !== 'undefined') (() => {
       rush = RUSH + (GAP[p.kind].stop ? GAP_LOOK.hold : 0); stall = -.3;
       if (GAP[p.kind].stop) tail.hold = GAP_LOOK.hold;   // ③：着いた所で止まる
     }
+    window.skyPressKeep?.climbed();   // 技の間に覚えた押し（press-keep.js、12/29）
   }
   // エンジンの人の動きの先頭から毎歩。true を返した歩は、エンジンの動きをしない。
   function step(dt) {
