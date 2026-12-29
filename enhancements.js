@@ -1,5 +1,5 @@
 import { installMinimap } from './minimap.js?v=20261222-opening-v1';
-import { installRunRecords } from './run-records.js?v=20261229-ease7';
+import { installRunRecords } from './run-records.js?v=20261229-trap-v8';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
 import { createSwing } from './parkour-swing.js?v=20261229-learn6';
 import { installRanking } from './ranking.js?v=20261222-name-v1';
@@ -23,7 +23,7 @@ import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261211-s
 import { createJumpPickups } from './jump-pickups.js?v=20261225-leap2-v10';
 import { createWeaponDrops } from './weapon-drops.js?v=20261226-dodge-kick';
 import { createDash } from './dash-boost.js?v=20261225-leap2-v10';
-import { liftCoplanarBoxes, mergeStaticMaterialGroups } from './world-batching.js?v=20261221-coplanar-v1';
+import { liftCoplanarBoxes, mergeStaticMaterialGroups } from './world-batching.js?v=20261229-trap-v8';
 import { installWallReadability } from './wall-readability.js?v=20261106-south-v1';
 import { installSurfaceReadability } from './surface-readability.js?v=20261211-no-temple-rims-v1';
 
