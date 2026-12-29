@@ -864,6 +864,7 @@
         // 滑り板の先に立つ人へは、板の上から 1 体ずつしか来られず長く持った（ノーマル 中央 62 秒・最長 102 秒）。登廊からも跳び移れるように。
         const top = (e, n) => ITA.h - ITA.grade * ((e - ITA.e) * ITA.dE + (n - ITA.n) * ITA.dN - 0.2), stair = e => 6.1 + 4.5 * (83.6 - e) / 11.6 + 0.1;
         for (const [a, b] of [[[74, 37], [73, 41]], [[75, 37], [73, 41]], [[75, 37], [73, 42]], [[76, 37], [73, 42]], [[76, 37], [74, 42]], [[77, 37], [74, 42]]]) pairs.push([[...a, stair(a[0])], [...b, top(...b)], 0, 1]); }
+      if (CORNER) pairs.push([[45, 37, 4.6], [50, 39, 3.7]]);   // 12/29 金堂の下の屋根 → 中庭の石柱（柱を壁から離した分、人だけが跳べるようになった）
       for (const [a, b, both, lift] of pairs) { const node = q => { const [x, y, z] = at(...q), i = nodeAt(x, y + 0.2, z), m = i >= 0 ? nav.nodes[i] : null; return m && Math.abs(m.y - y) < 0.35 && Math.hypot(m.x - x, m.z - z) < 0.5 ? m : null; }, A = node(a), B = node(b); if (!A || !B || A === B) continue;
         for (const [f, t] of both ? [[A, B], [B, A]] : [[A, B]]) if (!nav.out[f.id].some(i => nav.E[i].to === t.id)) { add(f, t, 6, Math.max(0, t.y - f.y), Math.hypot(t.x - f.x, t.z - f.z)); Object.assign(nav.E[nav.E.length - 1], { gap: true, lift: !!lift }); n++; } }
       root.skyFlingJumps = n; }; }

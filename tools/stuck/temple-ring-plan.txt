@@ -9,3 +9,6 @@
 輪 前 1|PAGE=temple.html LIST=bench/data/temple-corner-rings.json MAIN=1 QUERY='&tv=nocorner' PART=1/4 node tools/stuck/rings.cjs /tmp/r.json
 輪 前 2|PAGE=temple.html LIST=bench/data/temple-corner-rings.json MAIN=1 QUERY='&tv=nocorner' PART=2/4 node tools/stuck/rings.cjs /tmp/r.json
 輪 前 3|PAGE=temple.html LIST=bench/data/temple-corner-rings.json MAIN=1 QUERY='&tv=nocorner' PART=3/4 node tools/stuck/rings.cjs /tmp/r.json
+描く重さ|for i in 1 2 3; do echo 前; node tools/temple/view-cost.cjs '&tv=nocorner'; echo 今; node tools/temple/view-cost.cjs; done
+通しで回る ノーマル 今|PAGE=temple.html START='[34.6,10.61,-4.8,"M"]' node tools/loop-bot/run.cjs tools/loop-bot/temple-gimmicks.js live 8 normal
+通しで回る ノーマル 前|PAGE=temple.html QUERY='&tv=nocorner' START='[34.6,10.61,-4.8,"M"]' node tools/loop-bot/run.cjs tools/loop-bot/temple-gimmicks.js live 8 normal
