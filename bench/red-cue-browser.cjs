@@ -248,7 +248,7 @@ async function bigPart() {
     const F = far.r.out['ground-red'], Fup = F.filter(x => x.tierPick === tier);
     console.log(`  遠い物（${tier}・組 ${far.r.pairs}）：${JSON.stringify({ n: F.length, far: Fup.length, tiers: F.reduce((m, x) => { m[x.tierPick] = (m[x.tierPick] || 0) + 1; return m; }, {}), moved: Fup.map(x => x.moved), total: Fup.map(x => x.total), dy: Fup.map(x => x.dy) })}`);
     assert.ok(Fup.length >= 3, `床で赤：遠い物へ（${tier} ${Fup.length}）`);
-    for (const x of Fup) assert.ok(x.kind === kind && x.red && x.up && x.landed >= 0 && x.life === 3 && x.node && x.dy > .4 && x.dy < 4.1 && x.moved > 4.4 && x.moved < 7.2 && x.why === 'ok', `遠い物の上へ噛まれずに着地 ${JSON.stringify(x)}`);
+    for (const x of Fup) assert.ok(x.kind === kind && x.red && x.up && x.landed >= 0 && x.life === 3 && x.node && x.dy > .4 && x.dy < 4.45 && x.plan < 4.1 && x.moved > 4.4 && x.moved < 7.2 && x.why === 'ok', `遠い物の上へ噛まれずに着地 ${JSON.stringify(x)}`);
     // 計画した面に着く（弧が途中の屋根の角をかすめて、そこへ着地しない。auto-dodge.js の skim）。
     // 階段・坂の段に着くときは、次の段（1 歩 0.42 m 以内）に乗ることがある（12/29：橋の下のアーチの先の床 (32, 0, −7) から、橙の階段の 3.4 m の段を狙って 3.8 m の段に着いた）。
     for (const x of Fup) assert.ok(Math.abs(x.dy - x.plan) < .3 || (x.dy > x.plan && x.dy - x.plan <= .42), `計画した面に着く ${JSON.stringify(x)}`);
