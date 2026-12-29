@@ -96,7 +96,14 @@
     { id: 'minami-tobi', move: 'south.tobikomi', when: [-68, -54, -14, -2, 4], spots: [[-69.7, -2.6, 4.4, 'w', .5], [-68.6, -4.7, 4.4, 's', .7]] },
     { id: 'minami-watari', move: 'south.suberi', when: [-62, -40, 2, 8, 9], spots: [[-30, 6.8, 11.9, 'e', .3], [-30, 3.6, 11.9, 'e', .5]] },
   ]);
-  const LIST = town ? [...TOWN, ...(root.SKY_SOUTH?.on ? SOUTH : []), ...(town.east ? EAST : []), ...KICKS] : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT, ...(root.SKY_CROSS?.on ? CROSS : []), ...(root.SKY_HALL?.on ? HALL : []), ...(root.SKY_TAKI?.on ? TAKI : []), ...KICKS] : [...STATIONS, ...KICKS];
+  // お寺の表を抜ける道（temple-front.js、試作 ?front=1）：[東, 北] は x+36, 32−z
+  const FRONT = !root.SKY_FRONT?.on ? [] : [
+    { id: 'omote-gake', move: 'front.sugi', when: [80, 90, 45, 62, 6], spots: [[83, 51.2, 6.9, 's', .1], [87.4, 51.2, 6.9, 's', .3]] },
+    { id: 'omote-yane', move: 'front.tobu', when: [80, 90, 26, 40, 5], spots: [[82.4, 33.2, 4.6, 's', 0], [88, 33.4, 4.6, 'e', .1], [80.4, 27, 4.6, 'w', .5]] },
+    { id: 'omote-kyozo', move: 'front.take', when: [78, 90, 10, 24, 3], spots: [[85.4, 17.4, 3.9, 'e', .1], [83, 18.4, 3.9, 'n', .3]] },
+    { id: 'omote-mon', move: 'front.nori', when: [48, 63, 10, 16, 2], spots: [[52.6, 9, 0, 'g', .1], [54.4, 15.6, 0, 'g', .3]] },
+  ];
+  const LIST = town ? [...TOWN, ...(root.SKY_SOUTH?.on ? SOUTH : []), ...(town.east ? EAST : []), ...KICKS] : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT, ...(root.SKY_CROSS?.on ? CROSS : []), ...(root.SKY_HALL?.on ? HALL : []), ...(root.SKY_TAKI?.on ? TAKI : []), ...FRONT, ...KICKS] : [...STATIONS, ...KICKS];
   const OUT = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0] };
   let O = null, T = null, life = 0, hurt = -1e9, seen = [], lastT = -1, lastBar = null, left = null, flung = -9; const stats = { came: 0, asked: 0, lunges: 0, hops: 0, log: [] }, down = new Map(), hopped = new WeakMap(), leapt = new WeakMap();
   const W = (e, n) => [e - O.e, O.n - n];
