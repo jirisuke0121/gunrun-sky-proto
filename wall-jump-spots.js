@@ -1,6 +1,6 @@
 (() => {
   const defaults = [
-    { at: [26, 1.9, -1.5], normal: [0, 1], direction: [1, 0], name: '東の隙間' },
+    { at: [26, 1.9, -1.5], normal: [0, 1], direction: [1, 0], name: '東の隙間', run: [17, 29.2] },   // 12/29：壁にアーチを抜いた（trap-spots.js の bridge）。壁走りはアーチの手前まで
     { at: [29.6, 1.9, -25.2], normal: [0, 1], direction: [1, 0], name: '北の梁' },
     { at: [14, 1.4, 6.8], normal: [1, 0], direction: [0, 1], name: 'リング東壁' },
     // run: the whole wall face (z -14..-1.5). A window cut into it (return/dive
