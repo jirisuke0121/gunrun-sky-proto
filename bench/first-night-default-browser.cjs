@@ -3,8 +3,10 @@
 //   flow：初回カード → 練習 → 本番。練習の分は、始めた・やめた・ランの記録のどれにも数えない。本番のランは 1 本だけ残り、順位の条件を満たす。2 回めからは出ない
 //   who ：途中で閉じた人にはもう 1 回だけ・ほかの難易度を選んだ人／?firstNight=0／自動操作のブラウザには出ない・練習の途中のやり直しとホーム
 //   lang：7 言語 × スマホ・PC で、案内の文に日本語が残らない・画面からはみ出さない
-const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), { root, launch } = require('../tools/entry/browser.cjs');
-const rules = require('../ranked-rules.js'), HOME = 'https://jirisuke0121.github.io/gunrun-sky-proto/', only = process.argv[2];
+// 提出する zip を Y8 と同じ形（y8.com のページの中の枠）で通す：python3 tools/make_release_zip.py out.zip → SITE_ZIP=out.zip node bench/first-night-default-browser.cjs flow
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), { root: repo, launch } = require('../tools/entry/browser.cjs');
+const zip = process.env.SITE_ZIP, root = zip ? fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'site-zip-')) : repo; if (zip) require('node:child_process').execFileSync('unzip', ['-q', path.resolve(zip), '-d', root]);
+const rules = require('../ranked-rules.js'), HOME = zip ? 'https://storage.y8.com/y8-studio/zombie/' : 'https://jirisuke0121.github.io/gunrun-sky-proto/', DIR = new URL(HOME).pathname, only = process.argv[2];
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.wasm': 'application/wasm' };
 (async () => {
   const browser = await launch();
@@ -12,13 +14,16 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     const context = await browser.newContext({ locale, viewport: touch ? { width: 844, height: 390 } : { width: 960, height: 540 }, hasTouch: touch, isMobile: touch }), sent = [];
     await context.route('https://**/*', async r => {
       const u = new URL(r.request().url());
-      if (u.href.startsWith(HOME)) { const f = path.join(root, decodeURIComponent(u.pathname.slice('/gunrun-sky-proto/'.length)) || 'index.html'); return fs.existsSync(f) && fs.statSync(f).isFile() ? r.fulfill({ status: 200, contentType: TYPE[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); }
+      if (u.href.startsWith(HOME)) { const f = path.join(root, decodeURIComponent(u.pathname.slice(DIR.length)) || 'index.html'); return fs.existsSync(f) && fs.statSync(f).isFile() ? r.fulfill({ status: 200, contentType: TYPE[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); }
+      if (zip && u.host === 'www.y8.com') return r.fulfill({ contentType: 'text/html', body: `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0"><iframe allow="autoplay; fullscreen; gamepad" style="border:0;width:100vw;height:100vh" src="${HOME}index.html${u.search}"></iframe>` });
+      if (zip && r.request().resourceType() === 'script') return r.abort();   // Y8 の SDK は、読めないときの動きで通す
       if (r.request().method() === 'POST') { try { sent.push({ to: u.pathname, ...JSON.parse(r.request().postData()) }); } catch { /* 圧縮した本文など */ } }
       return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"top":[],"total":0,"ok":true,"id":1,"recordProtocol":2,"receipt":{"ranked":true}}' });
     });
     if (human) await context.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }));
     const go = async (query = '', { card = true } = {}) => {
-      const p = context.pages()[0] || await context.newPage(); p.setDefaultTimeout(150000); p.errors ||= (p.on('pageerror', e => p.errors.push(e.message)), []); await p.goto(HOME + 'index.html' + query);
+      const page = context.pages()[0] || await context.newPage(); page.setDefaultTimeout(150000); page.errors ||= (page.on('pageerror', e => page.errors.push(e.message)), []); let p = page;
+      if (zip) { await page.goto('https://www.y8.com/games/zombie' + query); p = await (await page.waitForSelector('iframe')).contentFrame(); await p.waitForURL(HOME + '**'); p.errors = page.errors; p.close = () => page.close(); } else await page.goto(HOME + 'index.html' + query);
       await p.waitForFunction(card => { const b = document.getElementById(card ? 'onbStart' : 'bStart'); return b && !b.disabled && window.skyFirstNight && window.__game; }, card);
       await p.evaluate(() => {
         __game.debug.renderer.render = () => {}; window.__hold = true; const c = __game.P;

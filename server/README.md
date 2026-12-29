@@ -4,7 +4,7 @@
 
 ## 2026-12-29：素手のランも順位に入る（build `2026-12-29-bare-ranked`）
 
-12/10 から素手で始まり、銃は拾う物になったのに、順位の条件（`ranked-rules.js` の `eligible`）は「`gunOn` が `true` のまま」を求めていた。そのため、素手のまま終わったラン（`settings.gunOn: false`）と、その次に始めたラン（開始の控え `challenge.fixedSettings.gunOn: false`）が `rankingEligible: false` になっていた（12/29 の時点で直近 200 本中 61 本）。`gunOn` は値を問わず、真偽値であることだけを見る。ほかの設定・得点の検算は同じ。ランキングの版・D1 は変えていない。**過去の記録の `rankingEligible` は直していない**（直すときは `rank_cache` も空にする）。
+12/10 から素手で始まり、銃は拾う物になったのに、順位の条件（`ranked-rules.js` の `eligible`）は「`gunOn` が `true` のまま」を求めていた。そのため、素手のまま終わったラン（`settings.gunOn: false`）と、その次に始めたラン（開始の控え `challenge.fixedSettings.gunOn: false`）が `rankingEligible: false` になっていた（12/29 の時点で直近 200 本中 61 本）。`gunOn` は値を問わず、真偽値であることだけを見る。ほかの設定・得点の検算は同じ。ランキングの版・D1 は変えていない。過去の記録も同じ日に対象にした（本人「そうして」。12/10〜12/28 の 507 本・144 人・逃げ切り 29 本。`bare-ranked-backfill.sql`、`$.rankingBackfill` の印で戻せる）。上位 9 人の順位は変わらず、108 人が新しく載った。
 
 **決まり**：順位の固定設定に入れてよいのは、ランの間に変わらない物だけ。遊びの中で変わる値（銃を持っているか・武器）を入れない。検査は `bench/shared-score.test.cjs`（点はあり得る点にする。あり得ない点だと `plausible` で落ちて、条件を確かめたことにならない）。
 
