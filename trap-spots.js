@@ -178,7 +178,7 @@
     // 下段の南の縁と、西の町の崖のあいだの幅 1 m の溝（x −27〜−22）：床を崖まで張り、崖の下のすき間は土台の壁でふさぐ。
     { id: 'deckgap', way: true, add: [{ box: [-26.9, -3.8, -13, -22, -3.5, -12], kind: 'wood' }, { box: [-29.5, -3.8, -12, -22, -2.6, -11.7], kind: 'base', part: ['slab', -31.5, 0, -12, -22, 4.2, -6.5] }] },
     { id: 'underyard', way: true, add: [{ box: [-24.6, -3.8, -25.2, -13.4, -3.5, -18.4], kind: 'wood' }, { box: [-20.4, -3.8, -32, -17.6, -3.5, -25.2], kind: 'wood' },
-        ...stairs({ axis: 'x', s0: -16, dir: -1, w0: -22.8, w1: -21.2, n: 10, floor: -3.5, bottom: -3.8 }), { box: [-23.4, -.3, -22.8, -21, 0, -21.2], kind: 'wood' }] },
+        ...stairs({ axis: 'x', s0: -16, dir: -1, w0: -22.8, w1: -21.2, n: 10, floor: -3.5, bottom: -3.8 }), /* 西は x −27 まで：壁の「JUMP」から北西へ蹴って板をつかんだ人が、登った勢いのまま 1 m 先の縁から落ちた（bench/wall-choice-browser.cjs） */ { box: [-27, -.3, -22.8, -21, 0, -21.2], kind: 'wood' }] },
     // --- 西の通り・西の町 ---
     // 家の裏の袋（x −17〜−13・z 6.4〜10.2）：西が穴。階段の脇 (−20, 8) で動けずに 3 回噛まれ、2 回そのまま終わった。家の南に床を張って、西の通りの階段とつなぐ（階段の 2 段め 0.6 m → 0.3 m の床 → 袋の床 0 m。0.45 m より大きい段は、走る人が縁で止まる）。
     //   階段の横腹と家の角のあいだは 0.6 m で、体（0.64 m）が 4 cm だけ入らない。階段の 3〜5 段めの脇を 0.15 m 削る。
@@ -249,7 +249,7 @@
     for (const e of all('edit')) { const i = find(jn, e.from); if (i < 0) { info.missing.push(e.from); continue; } const b = jn[i]; if (b.type !== 'beam') b.lookWas = was(b); [b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ] = e.to; e.at = b; info.edited = (info.edited || 0) + 1; }
     // 壁に穴を抜く（cut）：箱から直方体の穴 holes を引いて、残りを箱に分ける。いちばん大きい残りが元の箱（塗り・建物のまとまりは元の箱と同じ）
     for (const f of on) for (const c of f.cut || []) if (c.join) { const k = find(jn, c.join); if (k < 0) info.missing.push(c.join); else c.with = jn[k]; }
-    for (const f of on) for (const c of f.cut || []) { const i = find(jn, c.from); if (i < 0) { info.missing.push(c.from); continue; }
+    for (const f of on) for (const c of f.cut || []) { let i = find(jn, c.from); if (i < 0) i = jn.findIndex(b => b.streetSplit === 'lower' && b.type === c.from[0] && b.lookTop === c.from[5] && [b.minX, b.minY, b.minZ, b.maxX].every((v, k) => Math.abs(v - c.from[k + 1]) < .01) && Math.abs(b.maxZ - c.from[6]) < .01); /* ?street=1 が先に上下へ分けた壁の下半分 */ if (i < 0) { info.missing.push(c.from); continue; }
       const src = jn.splice(i, 1)[0], tall = src.maxY; src.lookWas = was(src); let parts = [[src.minX, src.minY, src.minZ, src.maxX, src.maxY, src.maxZ]];
       if (c.low) { const y = c.low === true ? Math.max(...c.holes.map(h => h[4])) : c.low, q = parts[0]; parts = [[q[0], y, q[2], q[3], q[4], q[5]], [q[0], q[1], q[2], q[3], y, q[5]]]; }   // low：先に穴の高さ（数字ならその高さ）で上下に分ける（屋根の床が 1 枚のまま残る。付けないと縦に分ける＝高さの継ぎ目の線が壁に出ない）
       for (const h of c.holes) parts = parts.flatMap(p => { if (h[0] >= p[3] || h[3] <= p[0] || h[1] >= p[4] || h[4] <= p[1] || h[2] >= p[5] || h[5] <= p[2]) return [p]; const o = [], q = p.slice();
