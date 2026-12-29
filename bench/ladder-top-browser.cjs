@@ -32,7 +32,8 @@ try{browser=await launch();const {p,errors}=await open(browser,base);
  assert.ok(jump.filter(r=>r.jumped).length>=jump.length*.8,'the pressed jumps are jumps (a zip line or a vault at the same lip may take a few)');
  // 12/29：中央の建物の北の通路の東の端 (2, 4, −12) だけは、向かいの階段の踊り場へ走ったまま跳ぶ（trap-spots.js の hallstair）。前は縁で止まり、梯子に乗せられて噛まれていた
  const over=hold.filter(r=>r.at.join()==='2,4,-12'),rest=hold.filter(r=>!over.includes(r));
- assert.ok(rest.length>=6&&rest.every(r=>r.ladderAt!=null&&r.ladderAt<1.2),'pushing outward at the lip still steps onto the ladder within 1.2 s');
+ // 12/29 夜：北の桟橋は、梯子のかわりに坂になった（trap-spots.js の piersteps）ので、試せるのは 2 本 × 手前 3 m・2 m
+ assert.ok(rest.length>=4&&rest.every(r=>r.ladderAt!=null&&r.ladderAt<1.2),'pushing outward at the lip still steps onto the ladder within 1.2 s');
  assert.ok(over.every(r=>r.jumped&&r.ladderAt==null&&r.end[0]>3&&r.end[1]>1),'the runner in the north hall jumps across to the stairs '+JSON.stringify(over));
  assert.deepEqual(errors,[],'no page errors');
  console.log('PASS ladder top: jumping from the lip jumps; holding outward at the lip still descends');

@@ -60,6 +60,7 @@
     'edgeHold',   // 12/29 縁ぎりぎりに降りても動けるように（edge-assist.js、docs/TRAP_SPOTS_2026-12-29.md 2 章）
     'doorEarly', 'ladderPress',   // 12/29 戸は体が届く前に開き始める（indoor-feedback.js）・はしごに付いた直後のジャンプで後ろへ離れない（escape-routes.js。同じ設計書の 12 章）
     'trap',   // 12/29 追い詰められて詰みやすい所の直し（trap-spots.js、docs/TRAP_SPOTS_2026-12-29.md）
+    'ways',   // 12/29 無駄な穴・行き止まりを潰した 2 回め（trap-spots.js、docs/OPEN_WAYS_2026-12-29.md）
     'hookLow',   // 12/29 軒の下の的で、頭が上の床に当たって綱が外れても奈落へ投げ出さない（hook-landing.js、同じ文書の 7 章）
     'dropRun',   // 12/29 走って下の床へ降りるとき、宙で遅くならない（gap-trick.js の planRun、同じ文書の 9 章）
     'windowTrick',   // 12/29 窓への飛び込みの決め技（flow-vault.js の toWindow、docs/WINDOW_TRICK_2026-12-29.md）

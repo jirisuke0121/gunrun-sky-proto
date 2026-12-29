@@ -12,7 +12,7 @@
   window.skyDeckFrame = info;
   if (OFF) return;
   const WOOD = 0x8ea4bd, TIMBER = 0x64513f;
-  const MIN_TOP = 2.5;          // これより低い板は地面・床の敷き板（下が見えない）
+  const MIN_TOP = 2.5;          // これより低い板は地面・床の敷き板（下が見えない）。奈落の上に渡した低い板（trap-spots.js の overVoid）は付ける
   const MAX_THICK = .45;        // 薄い板だけ（太い梁・箱は対象外）
   const RUN = .8;               // 方杖の出（＝下がり）
   addEventListener('load', () => {
@@ -24,7 +24,7 @@
     const group = new Group(); group.name = 'Deck frame';
     const add = (w, h, d, x, y, z) => { const o = new Mesh(new Box(w, h, d), mat); o.position.set(x, y, z); o.userData.skyStaticBatch = true; group.add(o); return o; };
     const solids = g.solids.filter(b => !b.hidden && !b.off);
-    const isDeck = b => b.tint === WOOD && b.maxY - b.minY <= MAX_THICK && b.maxY >= MIN_TOP && Math.min(b.maxX - b.minX, b.maxZ - b.minZ) >= .55 && !b.streetLine && !b.streetDress;   // 通りの上の道の足場は street-line.js が自分で骨組みを付ける
+    const isDeck = b => b.tint === WOOD && b.maxY - b.minY <= MAX_THICK && (b.maxY >= MIN_TOP || b.overVoid) && Math.min(b.maxX - b.minX, b.maxZ - b.minZ) >= .55 && !b.streetLine && !b.streetDress;   // 通りの上の道の足場は street-line.js が自分で骨組みを付ける
     const decks = solids.filter(isDeck);
     const walls = solids.filter(b => !isDeck(b) && b.maxY - b.minY >= 1);
     const nodes = (g.NAV && g.NAV.nodes) || [];

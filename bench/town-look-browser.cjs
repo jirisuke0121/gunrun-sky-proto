@@ -51,7 +51,8 @@ async function dark(p,view){
   assert.equal(info.info.sameColourNeighbours,0,'no two touching buildings share a colour');
   // masonry (11/21): painted stone base / string course / bare brick on the walls, cut-stone coursing on the big loose shafts
   assert.equal(info.info.masonry,true,'masonry is on by default');
-  assert.ok(info.info.loose>=3,'the big unmerged shafts get the wall shader too: '+info.info.loose);
+  // 12/29: the bridge wall and the north pier are cut for the new arch and steps (trap-spots.js), so they are now drawn with the merged walls (painted there); one shaft is still on its own
+  assert.ok(info.info.loose>=1,'the big unmerged shafts get the wall shader too: '+info.info.loose);
   assert.ok(info.info.wood>=1,'the deck meshes (tint 0x8ea4bd) become timber: '+info.info.wood);
   // one world, second pass (11/22): the red-brown warehouse walls become plaster, the tinted cargo and board walls become wood
   assert.ok(info.info.extraWalls>=4,'tinted warehouse walls become plaster: '+info.info.extraWalls);

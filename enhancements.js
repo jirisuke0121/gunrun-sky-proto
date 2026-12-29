@@ -1034,7 +1034,9 @@ window.__skyGhost = window.skyReplay;
   // 12/29：後から足した階段・壁（trap-spots.js）と、奥へ動かした西の階段（map-prune.js）の裏になる窓・扉は描かない（途中から埋まって見える）。乱数の回数は変えない＝ほかの窓は同じ。
   const st = window.SKY_MOVED_STAIR, inStair = (b) => st && b.type === 'beam' && b.minX > st.x0 - .03 && b.maxX < st.x1 + .03 && b.minZ > st.z0 + st.dz - .03 && b.maxZ < st.z1 + st.dz + .03;
   const fixes = (game.jn || []).filter((b) => !b.off && (b.trapFix || inStair(b)));
-  const covered = (x, y, z, half, tx, tz) => fixes.length > 0 && [-.6, 0, .6].some((s) => fixes.some((b) => x + tx * s > b.minX - .02 && x + tx * s < b.maxX + .02 && z + tz * s > b.minZ - .02 && z + tz * s < b.maxZ + .02 && y + half > b.minY && y - half < b.maxY));
+  // 12/29 夜：家の下の通り抜け（trap-spots.js の housegate）。壁の絵も同じ形に抜き、そこに掛かる窓・扉は描かない
+  const gateOf = (h) => (window.SKY_HOUSE_GATES || []).find((g) => g[0] === h[0] && g[1] === h[1] && g[2] === h[2] && g[3] === h[3]);
+  const covered = (x, y, z, half, tx, tz) => (window.SKY_HOUSE_GATES || []).some((g) => { const e = g[7] === 'z'; return z > g[1] - .3 && z < g[3] + .3 && x > g[0] - .3 && x < g[2] + .3 && (e ? z : x) > g[4] - .8 && (e ? z : x) < g[5] + .8 && y - half < g[6] + .1 && Math.abs(e ? tz : tx) > .5; }) || fixes.length > 0 && [-.6, 0, .6].some((s) => fixes.some((b) => x + tx * s > b.minX - .02 && x + tx * s < b.maxX + .02 && z + tz * s > b.minZ - .02 && z + tz * s < b.maxZ + .02 && y + half > b.minY && y - half < b.maxY));
   houses.forEach((h, idx) => {
     const [x0, z0, x1, z1, top, base = 0, kind = ''] = h, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const plaster = mat.plaster[idx % mat.plaster.length], shutter = mat.shutter[idx % mat.shutter.length];
@@ -1042,6 +1044,9 @@ window.__skyGhost = window.skyReplay;
     // its doorways open, so it gets plaster only above the door height.
     if (kind === 'open') { /* real walls with openings; no skin */ }
     else if (kind === 'hollow') addBox(plaster, cx, (top + 2.3) / 2, cz, w + 0.04, top - 2.3, d + 0.04);
+    else if (gateOf(h)) { const [, , , , g0, g1, gy, ew] = gateOf(h); addBox(plaster, cx, (top - .02 + gy) / 2, cz, w + 0.04, top - .02 - gy, d + 0.04);
+      if (ew === 'z') { for (const [a, b] of [[z0 - .02, g0], [g1, z1 + .02]]) if (b - a > .1) addBox(plaster, cx, (gy + base) / 2, (a + b) / 2, w + 0.04, gy - base, b - a); }   // 東西へ抜ける通り抜け
+      else for (const [a, b] of [[x0 - .02, g0], [g1, x1 + .02]]) if (b - a > .1) addBox(plaster, (a + b) / 2, (gy + base) / 2, cz, b - a, gy - base, d + 0.04); }
     else addBox(plaster, cx, (top + base) / 2, cz, w + 0.04, top - base - 0.02, d + 0.04);
     addBox(mat.tile, cx, top + 0.025, cz, w + 0.02, 0.05, d + 0.02, 0.35);
     addBox(mat.wood, cx, top - 0.12, cz, w + 0.3, 0.12, d + 0.3);
@@ -1088,11 +1093,24 @@ window.__skyGhost = window.skyReplay;
   ];
   for (const sl of slopes) {
     const { x0, x1, z0, z1, y0, y1, m } = sl, A = (x, z, y) => [x, y, z];
+    // 12/29 夜（docs/OPEN_WAYS_2026-12-29.md、trap-spots.js）：坂の下をくぐれる所。solid＝地面まで壁がある所 [x0, x1, z0, z1]、ほかは厚さ 0.3 m の板だけ。
+    //   東の坂は高い端の下（x 38〜39.5）、西の坂は塔の間のくぼみの正面 2 か所（門）。門の間の柱は、塔との間を空けるため 1 m 奥から
+    const has = (id) => window.SKY_TRAP_FIX?.on?.includes(id), solid = x0 === 35 && has('rampgate') ? [[35, 38, z0, z1]] : x0 === -44 && has('slidegate') ? [[-44, -42.125, z0, z1], [-39.625, -37.125, .5, z1]] : null;
+    const yAt = (x) => y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+    if (solid) {
+      const face = (mt, a, b, c, d, n) => { const u = b.map((v, k) => v - a[k]), v = c.map((w, k) => w - a[k]), k = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2]; addTris(mt, k > 0 ? [a, b, c, a, c, d] : [a, d, c, a, c, b]); };
+      const lo = (x, z) => A(x, z, yAt(x) - 0.3), hi = (x, z) => A(x, z, yAt(x) + 0.04);
+      for (const [a, b, c, d] of solid) { face(m, A(a, c, 0), A(b, c, 0), lo(b, c), lo(a, c), [0, 0, -1]); face(m, A(a, d, 0), A(b, d, 0), lo(b, d), lo(a, d), [0, 0, 1]);
+        face(m, A(a, c, 0), A(a, d, 0), lo(a, d), lo(a, c), [-1, 0, 0]); face(m, A(b, c, 0), A(b, d, 0), lo(b, d), lo(b, c), [1, 0, 0]); }
+      const open = [[Math.min(...solid.map((q) => q[1])), x1]];   // 板の下と縁：いちばん手前の壁から先ぜんぶ
+      for (const [a, b] of open) { face(mat.wood, lo(a, z0), lo(b, z0), lo(b, z1), lo(a, z1), [0, -1, 0]); face(mat.wood, lo(a, z0), lo(b, z0), hi(b, z0), hi(a, z0), [0, 0, -1]); face(mat.wood, lo(a, z1), lo(b, z1), hi(b, z1), hi(a, z1), [0, 0, 1]); }
+    } else {
     const b0 = A(x0, z0, 0), b1 = A(x1, z0, 0), b2 = A(x1, z1, 0), b3 = A(x0, z1, 0);
     const t0 = A(x0, z0, y0 - 0.3), t1 = A(x1, z0, y1 - 0.3), t2 = A(x1, z1, y1 - 0.3), t3 = A(x0, z1, y0 - 0.3);
     // 12/29（docs/TRAP_SPOTS_2026-12-29.md の 8 章）：側面の三角形が裏返しで、外からは見えなかった（屋根の下が空いて見えるのに、走り込むと何も無い所でぶつかる）。?slopeSides=0 で前
     const sides = [b0, b1, t1, b0, t1, t0, b2, b3, t3, b2, t3, t2, b3, b0, t0, b3, t0, t3, b1, b2, t2, b1, t2, t1];
     addTris(m, new URLSearchParams(location.search).get('slopeSides') === '0' ? sides : sides.map((_, i) => sides[i % 3 === 0 ? i : i % 3 === 1 ? i + 1 : i - 1]));
+    }
     const lift = 0.04, T = (x, z, y) => [x, y + lift, z];
     addTris(mat.tile, [T(x0, z1, y0), T(x1, z1, y1), T(x1, z0, y1), T(x0, z1, y0), T(x1, z0, y1), T(x0, z0, y0)]);
   }
