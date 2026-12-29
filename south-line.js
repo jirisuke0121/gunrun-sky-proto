@@ -178,9 +178,9 @@
   };
   // 体の軸を、握った手から支点への向きに合わせる：f＝進む向きの傾き・s＝横の傾き
   function lean(p, t) { const u = p ? Math.max(0, p.u(t)) : 1, h = swing.hand(u), y = p ? p.yaw(Math.max(t, p.at0[4])) : W, d = sub(LINE.top, h).map(v => v / swing.L), fx = Math.sin(y), fz = Math.cos(y); return { f: Math.asin(clamp(d[0] * fx + d[2] * fz, -.95, .95)), s: Math.asin(clamp(d[0] * fz - d[2] * fx, -.9, .9)) }; }
-  const ORBIT = { fuchi: -.45, himo: .5, houri: -.35, kata: .55, tobikomi: -.4, tsuri: .3, ageru: 0, suberi: .34, oriru: 0 }; let orbit = 0;
+  const ORBIT = { fuchi: -.45, himo: -.7, houri: -.35, kata: .55, tobikomi: -.4, tsuri: .3, ageru: 0, suberi: .34, oriru: 0 }; let orbit = 0;
   S.orbit = dt => { const a = S.active, c = I()?.c, deck = c && (chain === 'bou1' || a?.id === 'himo' && a.p.seg(a.t)[0] < 3) && c.pos.x < -14 && c.pos.x > -25 && c.pos.z > 13 && Math.abs(c.pos.y - 4.3) < .7, want = deck ? -.42 /* 樽の看板が人に重ならないよう、海の側から見る */ : a && ORBIT[a.id] ? ORBIT[a.id] * Math.sin(PI * clamp(a.t / a.p.T)) ** .7 : 0; orbit += (want - orbit) * (1 - Math.exp(-dt * 6)); if (Math.abs(orbit) < .003 && !want) orbit = 0; return orbit; };
-  const NEAR = { himo: .2, houri: .7, kata: .3, tobikomi: .8, tsuri: .2, ageru: -.5, suberi: .5, oriru: .2 }; S.near = () => { const a = S.active; return a ? a.id === 'ageru' && a.p.seg(a.t)[0] === 2 ? 1.4 : NEAR[a.id] ?? .1 : 0; };
+  const NEAR = { himo: .1, houri: .7, kata: .3, tobikomi: .8, tsuri: .2, ageru: -.5, suberi: .5, oriru: .2 }; S.near = () => { const a = S.active; return a ? a.id === 'ageru' && a.p.seg(a.t)[0] === 2 ? 1.4 : NEAR[a.id] ?? .1 : 0; };
   // 手を使う技の間は、銃をしまう（human-view.js）
   let busy = -9; Object.defineProperty(S, 'hands', { get: () => { const t = I()?.z.t ?? 0, a = S.active; if (a && !a.p.ground(Math.max(0, a.seg))) busy = t; return t >= busy && t - busy < .2; } });
 
