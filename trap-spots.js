@@ -23,6 +23,7 @@
   //   edit   … 今ある箱の大きさを変える { from: [種類, 6 つの数], to: [6 つの数] }
   //   ladders … 外すはしご [x, z, 上の高さ]・way … 2 回めの直し（階段は走ったまま上がれるように登録し、奈落の上の板には桁と方杖を付ける）
   //   climbs … 追手がよじ登る辺を足し直す [下 x,y,z, 上 x,y,z]（真下に床を足して、エンジンが作らなくなった分だけ）
+  //   walks  … 追手が歩く辺を足す [下 x,y,z, 上 x,y,z]（段が浅くて経路の点が抜け、つながっていない階段）
   //   leaps  … 追手も跳べるようにする隙間 [踏み切り x,y,z, 着く x,y,z]（経路の点。zombie-gaps.js と同じ作り）
   //   free   … leaps を足したので、走るだけで跳んでよくなった隙間 [踏み切り x,y,z, 着く x,y,z]（gap-auto.js の FAR から外す。どちらも 2.2 m 以内）
   //   ghost  … 絵だけ残して、体が通れるようにする箱を選ぶ式（b => 真）
@@ -252,6 +253,19 @@
     { id: 'towerledge', way: true, add: [{ box: [40, 5.4, -18.6, 43.6, 5.7, -14.9], kind: 'wood' }, ...stairs({ axis: 'z', s0: -15.4, dir: 1, w0: 40, w1: 41.4, n: 4, floor: 5.7, thick: .3 })], leaps: [[41, 5.7, -16, 37, 3.4, -16]] },
     // 北東の庭（奈落の袋）と、塔の滑り台の着く台（3.6 m。南から来られると行き止まり）：滑り台の北に沿った板の道と階段でつなぐ
     { id: 'eastring', way: true, add: [{ box: [46.4, -.3, -17, 54.6, 0, -14.4], kind: 'wood' }, ...stairs({ axis: 'x', s0: 54.6, dir: 1, w0: -17, w1: -14.4, n: 10, floor: 0, depth: .5 })] },
+    // ====== 4 回め（12/30、屋上と 4 m の階。docs/OPEN_WAYS_2026-12-29.md の 8 章）======
+    // 実プレイ 900 本で、噛まれた所の 64% は上の階。形で直せる所は少なく、残したのは 2 つだけ（試して外した 3 つは下のかっこの中）
+    //   **屋上（8 m）へ下から上がる近道は作らない**：屋上へよじ登れる高さ（4.75 m より上）に床を足さない
+    // 南の階段の踊り場（4 m、幅 6 m）：上と下の階段から挟まれると、南は奈落・北は戸口だけ。西の脇（建物と階段の壁のあいだ）へ走って降りる低い台。
+    //   高さ 1.05 m（下の通りを走る人は乗り越えられる）・縁から 0.4 m 離す（真下から始まる床は着く所に数えない）。2.4 m の棚にすると、棚の先でまた止まった。縁の絵の手すりは index.html がこの直しの時だけ描かない
+    { id: 's-landing', way: true, add: [{ box: [-5.8, 0, 14, -3.4, 1.05, 15.85], kind: 'wood' }] },
+    // （屋上の南の縁 (3〜7.5, 8, 14) にも、階段の途中へ降りる板を試したが、外した：人は止まらずに降りられるが、追手もすぐ付いて来る。前は 2 m のすき間を跳び越えて引き離せていた所で、逃げられる向きは
+    //   平均 4.83 → 3.17／12 に減った。tools/stuck/landing-pinch.cjs。**縁で止まらないことと、逃げやすいことは別**）
+    // （南西の台 (−17, 4.2, 17) の東の縁にも石の台を試したが、外した：南の階段の足元の正面になり、階段を降りて来た人が台によじ登って止まった。bench/stair-walk-browser.cjs）
+    // 同じ階段の足元：段の奥行きが 0.51 m で、経路の点（整数の座標）が 2 つ続けて段の継ぎ目に当たって無かった。下にいる追手は、目の前の階段を登らずに東の橋を回り、20 秒かけて屋上から降りて来ていた
+    //   （人から見ると、後ろの追手が消えて、階段の上から来る）。町ぜんたいで、こうなっていたのはここだけ（tools/stuck/lost-stairs.cjs。寺は 0）
+    { id: 's-foot', way: true, walks: [[-12, 0, 16, -9, 1.43, 17], [-9, 1.43, 17, -12, 0, 16]] },
+    // （東の町の橋の先 (36, 7, −1) の東の縁にも板を試したが、外した：下の瓦から橋の壁へ跳ぶ線（谷くぐり、wall-kicks.js の bridgeEnd）の頭が 6.7 m まで上がり、板の場所をちょうど通る。技を残した）
     ]),
   ];
   const on = FIXES.filter(f => !OFF && !f.skip && (!ONLY || ONLY.includes(f.id))), all = k => on.flatMap(f => f[k] || []);
@@ -298,7 +312,7 @@
     return info;
   };
   // 追手の跳び：zombie-gaps.js と同じく、網を作る途中で辺を足す（跳ぶ弧の当たりの確かめは zombie-routing.js）
-  if (all('leaps').length || all('climbs').length) {
+  if (all('leaps').length || all('climbs').length || all('walks').length) {
     const hang = root.skyZombieHang || (root.skyZombieHang = {}), prev = hang.navHook;
     hang.navHook = (nav, add, nodeAt) => { prev?.(nav, add, nodeAt);
       const at = (x, y, z) => { const n = nav.nodes[nodeAt(x, y + .1, z)]; return n && Math.abs(n.y - y) < .3 && Math.hypot(n.x - x, n.z - z) < .75 ? n : null; };
@@ -308,6 +322,9 @@
       for (const p of all('climbs')) { const A = at(p[0], p[1], p[2]), B = at(p[3], p[4], p[5]);
         if (!A || !B || A === B) { info.missing.push(p); continue; } if (nav.out[A.id].some(e => nav.E[e].to === B.id)) continue;
         add(A, B, 1, Math.max(0, B.y - A.y), Math.hypot(B.x - A.x, B.z - A.z)); info.climbs = (info.climbs || 0) + 1; }
+      for (const p of all('walks')) { const A = at(p[0], p[1], p[2]), B = at(p[3], p[4], p[5]);
+        if (!A || !B || A === B) { info.missing.push(p); continue; } if (nav.out[A.id].some(e => nav.E[e].to === B.id)) continue;
+        add(A, B, 0, 0, Math.hypot(B.x - A.x, B.z - A.z)); info.walks = (info.walks || 0) + 1; }
       if (info.missing.length) console.warn('trap spots: leap not found', JSON.stringify(info.missing)); };
   }
 })(window);
