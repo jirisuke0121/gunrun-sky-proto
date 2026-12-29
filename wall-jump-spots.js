@@ -1,12 +1,12 @@
 (() => {
   const defaults = [
-    { at: [26, 1.9, -1.5], normal: [0, 1], direction: [1, 0], name: '東の隙間', run: [17, 29.2] },   // 12/29：壁にアーチを抜いた（trap-spots.js の bridge）。壁走りはアーチの手前まで
+    { at: [26, 1.9, -1.5], normal: [0, 1], direction: [1, 0], name: '東の隙間' },
     { at: [29.6, 1.9, -25.2], normal: [0, 1], direction: [1, 0], name: '北の梁' },
     { at: [14, 1.4, 6.8], normal: [1, 0], direction: [0, 1], name: 'リング東壁' },
     // run: the whole wall face (z -14..-1.5). A window cut into it (return/dive
     // links) splits the wall into several boxes; every box inside the span keeps
     // the permission, not only the box that contains the take-off point.
-    { at: [-14, 0.3, -13.6], normal: [-1, 0], direction: [0, -1], name: 'リング西壁', run: [-14, -5] },   // 12/29：z −5〜−2.4 に戸口（trap-spots.js の ringdoors）。壁走りは戸口の北だけ
+    { at: [-14, 0.3, -13.6], normal: [-1, 0], direction: [0, -1], name: 'リング西壁', run: [-14, -1.5] },
     { at: [-14, 1.4, 6.8], normal: [-1, 0], direction: [0, 1], name: '西の路地・南への近道' },
   ];
   const key = 'gunrun-old-town-walljumps-v1';
