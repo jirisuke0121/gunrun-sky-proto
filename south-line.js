@@ -100,7 +100,7 @@
   let used = {}; S.barred = id => (I()?.z.t ?? 0) - (used[id] ?? -1e9) < AGAIN; Object.defineProperty(S, 'last', { get: () => Math.max(-1e9, ...Object.values(used)), set: () => { used = {}; } });
   function next(c) {
     const a = S.active; if (a) { if (a.missed || a.p.just != null && a.t > a.p.just + win()) return null; const n = after(a.id); return a.id === 'houri' ? S.foe ? n : null /* 踏む相手がいなければ、屋根に着いてから壁へ */ : AIR[a.id] ? a.id === 'suberi' ? 'oriru' : n : MOVES[n] && !S.barred(n) ? n : null; }
-    const b = BAR(); if (b) { const L = kicks.list?.alley; if (L && kicks.leans?.(L, b.a.direction) && !kicks.barred('alley')) return null; return b.a.want ? after(b.id) : b.id; }   // 路地の壁の側へ倒していれば、今ある壁蹴り（wall-kicks.js）が先
+    const b = BAR(); if (b) { const L = kicks.list?.alley; if (L && kicks.leans?.(L, b.a.direction) && !kicks.barred('alley')) return null; const w = stick(); if (w && !b.a.want && w[0] * b.a.direction[0] + w[1] * b.a.direction[1] < .8) return null; /* 37° より横へ倒していれば、ふつうに離す */ return b.a.want ? after(b.id) : b.id; }   // 路地の壁の側へ倒していれば、今ある壁蹴り（wall-kicks.js）が先
     if (c.state !== 'normal') return null;
     const e = lip(c) ? 1 : 0; if (c.onGround || e) for (const id in MOVES) if (!S.barred(id) && inZone(c, id, e) && !(e && (id === 'himo' || id === 'kata')) && aims(c, id)) return id;
     return null;
