@@ -43,7 +43,13 @@ const seen={};for(const old of[false,true]){const {browser,server,page}=await op
      for(let i=0;i<40;i++){c.yaw=yaw;g.zombies.length=0;g.frameOnce(1/60);}key('KeyW','keydown');c.vel.set(dx*6,0,dz*6);let was=null,big=0,down=null,ok=true;   // 40 コマ立って、置いたときの沈みを消してから
      for(let i=0;i<80;i++){c.yaw=yaw;g.zombies.length=0;if(i===at){if(!c.onGround||c.state!=='normal'){ok=false;break;}key('Space','keydown');}if(i===at+4)key('Space','keyup');g.frameOnce(1/60);if(i>=at&&was!==null)big=Math.max(big,Math.abs(c.camY-was));was=c.camY;if(i>at+6&&c.onGround&&down===null)down=i;if(down!==null&&i>down+8||c.state!=='normal')break;}
      key('KeyW','keyup');key('Space','keyup');if(!ok)continue;n++;if(big>.3)pops++;most=Math.max(most,big);}
-   g.debug.renderer.render=draw;return{n,pops,most:+most.toFixed(3)};});console.log(old?'前':'今','階段で跳んで、目の高さが 1 コマに 0.3 m より動いた回',JSON.stringify(r.eye));}finally{await browser.close();server.kill();}}
+   g.debug.renderer.render=draw;return{n,pops,most:+most.toFixed(3)};});console.log(old?'前':'今','階段で跳んで、目の高さが 1 コマに 0.3 m より動いた回',JSON.stringify(r.eye));
+  // 跳ばなくても：南の橋の戻りの階段で、縁石に体の端が掛かると 1 コマに段を 2 つ上がり、目の遅れが一度に戻って画面が 0.8 m 跳ねていた（12/30）
+  r.curb=await page.evaluate(()=>{const g=__game,c=g.P,draw=g.debug.renderer.render,key=t=>dispatchEvent(new KeyboardEvent(t,{code:'KeyW',bubbles:true}));g.debug.renderer.render=()=>{};let most=0;
+   for(let x=38.8;x<39.06;x+=.05)for(const a of[.1,.2,.3]){g.zombies.length=0;key('keyup');g.placeAt({x,y:-.67,z:14.95,yaw:-a});Object.assign(c,{state:'normal',jumpBuf:0,slideCD:0,edgeOff:null,ledge:null});c.vel.set(0,0,0);g.GAME.t=70;for(let i=0;i<12;i++){c.yaw=-a;g.frameOnce(1/60);}key('keydown');let was=c.camY;
+     for(let i=0;i<40;i++){c.yaw=-a;g.zombies.length=0;const on=c.onGround;g.frameOnce(1/60);if(on&&c.onGround&&c.state==='normal')most=Math.max(most,Math.abs(c.camY-was));was=c.camY;}key('keyup');}
+   g.debug.renderer.render=draw;return+most.toFixed(2);});console.log(old?'前':'今','縁石と段を続けて上がるとき、目の高さが 1 コマに動いた量',r.curb);}finally{await browser.close();server.kill();}}
+assert.ok(seen.true.curb>.6&&seen.false.curb<.3,'the eye does not snap when two steps are climbed in one frame '+JSON.stringify([seen.false.curb,seen.true.curb]));
 assert.ok(seen.false.n>80&&seen.false.on&&!seen.true.on);assert.equal(seen.false.rise,0,'a jump on the stairs keeps the running speed');assert.ok(seen.true.rise>10,'the old build stops on the next tread');assert.ok(seen.false.land<=seen.true.land/3,'landing on a tread keeps the speed '+JSON.stringify(seen));assert.ok(seen.false.off<=seen.true.off,'no new falls');
 assert.ok(seen.false.eye.n>25&&seen.false.eye.pops===0&&seen.true.eye.pops>=3,'the eye does not jump when a jump starts on the stairs '+JSON.stringify([seen.false.eye,seen.true.eye]));
 // 足踏み（12/30）：角をよけた分を次のコマの走りが戻して、速さは 6 m/s なのに 1 歩も進まない所。前の作り（?slipThrough=0）では足踏みすることも確かめる。町ぜんぶの角は node tools/stuck/tread.cjs
@@ -54,5 +60,8 @@ const TREAD=[['西の広場の階段（実プレイで急に止まっていた�
  ['東の下段の階段の横腹',[38.1,0,-9.13],[-1,0]],['西の高い床の階段の横腹',[-24.4,4.2,-5.9],[-.99,.14]],['二階の階段の横腹',[-46.9,4,-5.1],[-1,0]]];
 for(const old of[true,false]){const {browser,server,page}=await open(chromium,old?'&slipThrough=0':'');try{await page.evaluate(()=>{for(const b of __skyInternals.jn)if(b.type==='door')b.off=true;});
  for(const [name,s,d,sec=1.3] of TREAD){const r=await page.evaluate(([s,d,sec])=>window.__probe(...s,...d,sec,'W'),[s,d,sec]);console.log(old?'前':'今',name,'足踏み',r.tread,'秒 →',r.e.join());
-  assert.ok(old?r.tread>.25:r.tread<.05&&Math.hypot(r.e[0]-r.s[0],r.e[2]-r.s[2])>2.5,`${name}: ${old?'the old build runs on the spot':'keeps moving'} ${JSON.stringify(r)}`);}}finally{await browser.close();server.kill();}}
+  assert.ok(old?r.tread>.25:r.tread<.05&&Math.hypot(r.e[0]-r.s[0],r.e[2]-r.s[2])>2.5,`${name}: ${old?'the old build runs on the spot':'keeps moving'} ${JSON.stringify(r)}`);}
+ // ほぼまっすぐ内側の角へ：横の抜け道まで 0.62 m より遠いと、横の壁から離れた次のコマに戻されて、同じ所で震えていた
+ for(const [name,s,d] of [['東の町の内側の角',[37.717,0,1.054],[-.118,.993]],['南西の壁と段の角',[-34.509,0,18.416],[-.155,-.988]]]){const r=await page.evaluate(([s,d])=>window.__probe(...s,...d,1.5,'W'),[s,d]),m=Math.hypot(r.e[0]-r.s[0],r.e[2]-r.s[2]);console.log(old?'前':'今',name,'1.5 秒で',m.toFixed(2),'m');
+  assert.ok(old?m<1.5:m>4,`${name}: ${old?'the old build shakes in the corner':'gets through'} ${JSON.stringify(r)}`);}}finally{await browser.close();server.kill();}}
 console.log('PASS corner slip');})().catch(e=>{console.error(e);process.exit(1);});

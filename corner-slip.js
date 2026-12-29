@@ -13,7 +13,7 @@
 //        床の上の決まりと同じなので、着ける所は増えない。先読みの jump-gun.js の lands も同じ式（rise）を使う。
 //        1 コマで最大 0.42 m 持ち上がるので、目の高さだけは床の上の階段と同じ速さで付いていく。階段を走っていて跳んだコマの、目の遅れの戻りも同じ（sink。絵だけ）。
 //     ⑦ 足踏み（12/30、?slipThrough=0 で前）：速さは 6 m/s のまま、同じ所で 1 歩も進まない所があった。角で横へ押し出した分を、次のコマの走りが先に横へ戻す・
-//        縁から逃がす動きが 1 コマごとに切れる・階段の横腹を壁と読む、の 3 つ。押し出し終えたコマに奥への 1 歩も進め、始めたら抜けるまで続け、横腹はいちばん高い段へ上がる（climb）。
+//        縁や内側の角から逃がす動きが 1 コマごとに切れる・階段の横腹を壁と読む、の 3 つ。押し出し終えたコマに奥への 1 歩も進め、始めたら抜けるまで続け、横腹はいちばん高い段へ上がる（climb）。
 //        速さで「止まった」を数える道具では見えない。直したら node tools/stuck/tread.cjs（FLANK=1 で横腹）。
 //   * 床の上の走りだけ（⑥ は宙）。滑り・壁走り・技・追手は前のまま。押していない・逆へ押している側へは動かさない。?cornerSlip=0 で前（⑥ は ?stairHop=0）。
 (() => {
@@ -57,11 +57,12 @@
   const atFoot = () => { const L = window.skyWallKicks?.list, p = c.pos; for (const k in L || {}) { const f = L[k].foot; if (f && p.x > f[0] && p.z > f[1] && p.x < f[2] && p.z < f[3] && p.y > f[4] && p.y < f[5]) return true; } return false; };
   // 階段の横腹：低い段が 2 つ以上足もとに並ぶと、本編の 1 歩（Dn）は段を 1 つずつ見るので、低い方の上が隣の段で塞がれているのを壁と読む（段の並び順しだい）。
   // すると room は「すぐ脇に通れる所がある」と見て 2 cm ずつ左右へ往復し、速さは出たまま進まなかった。いちばん高い段が 1 歩（UP）以内で、その上に体が入るなら、そこへ上がる（12/30）。
+  // 旧市街だけの形：寺（canyon.html のエンジン）の Dn は、足もとのいちばん高い段を先に試すので、もともと起きない。
   function climb(axis, v, dt) {
     if (Math.abs(v) < .3) return false;
     const r = c.r, x = c.pos.x + (axis === 'x' ? v * dt : 0), z = c.pos.z + (axis === 'z' ? v * dt : 0); let top = -Infinity, n = 0;
     for (const b of game.near(x - r, z - r, x + r, z + r))
-      if (!b.off && b.solid !== false && x + r > b.minX && x - r < b.maxX && z + r > b.minZ && z - r < b.maxZ && b.maxY > c.pos.y + .002 && b.maxY <= c.pos.y + UP) { n++; top = Math.max(top, b.maxY); }
+      if (!b.off && b.solid !== false && b.type !== 'rail' && x + r > b.minX && x - r < b.maxX && z + r > b.minZ && z - r < b.maxZ && b.maxY > c.pos.y + .002 && b.maxY <= c.pos.y + UP) { n++; top = Math.max(top, b.maxY); }
     if (n < 2 || !game.oe(x, top + .001, z, r, c.h)) return false;
     c.pos.set(x, top + .001, z); return true;
   }
@@ -106,7 +107,9 @@
       if (through && best.axis === 'z' && best.o + .005 <= reach) game.moveBody(0, wz * speed * dt);
       c.vel.x = vel.x; c.vel.z = vel.z;
       if (best.axis === 'x') { hit.hitX = false; c.vel.x = wx * speed; } else { hit.hitZ = false; c.vel.z = wz * speed; }
-      if ((via(best.axis) || through && best.lip) && best.along < -.2) turn = { left: .28, x: wx, z: wz, axis: best.axis, at: [c.pos.x, c.pos.z] };   // 縁から逃がす時も、始めたら抜けるまで続ける（1 コマごとに効いたり切れたりして進めなかった。12/30）
+      // 縁から逃がす時も、始めたら抜けるまで続ける（1 コマごとに効いたり切れたりして進めなかった）。ほぼまっすぐ内側の角へ走り込んで、片側だけの当たりでは届かない遠さ（slip より先）へ抜ける時も同じ：
+      // 横の壁から離れた次のコマには「角」でなくなって戻され、同じ所で震えていた（12/30）
+      if ((via(best.axis) || through && best.lip) && (best.along < -.2 || through && best.along < 0 && best.o > slip)) turn = { left: .28, x: wx, z: wz, axis: best.axis, at: [c.pos.x, c.pos.z] };
       stats.slips++;
       return true;
     }
@@ -127,7 +130,7 @@
         else {
           const step = go.side * Math.min(go.o + .005, speed * dt * (1 + Math.max(0, -go.along))), vel = { x: c.vel.x, z: c.vel.z };
           game.moveBody(go.axis === 'z' ? step : 0, go.axis === 'x' ? step : 0); c.vel.x = vel.x; c.vel.z = vel.z;
-          if (go.along < -.2) turn = { left: .28, x: wx, z: wz, axis: go.axis, at: [c.pos.x, c.pos.z] };
+          if (go.along < (through ? 0 : -.2)) turn = { left: .28, x: wx, z: wz, axis: go.axis, at: [c.pos.x, c.pos.z] };
           stats.slips++; return true;
         }
       }
@@ -180,9 +183,13 @@
   // 段で持ち上がった分。床の上の階段では、目の高さは本編がなめらかに付ける（camY）が、宙ではそのまま跳ねるので、その分を引いておいて、床の上と同じ速さで戻す。
   function settle() { if (from === null) return; const up = c.pos.y - from; from = null; if (up > .02 && up <= UP + .05) sunk += up; }
   // 階段を走る間、目は行き先より遅れて付く（上りで 0.2 m ほど下・下りで上）。跳んだコマにその遅れが一度に出て、画面が 1 コマで 0.35 m 動いていたので、それも引き継いで戻す。
+  // 床の上でも、1 コマに段を 2 つ上がる（縁石と床の段が並ぶ所）と、目の遅れが 0.6 m を超え、本編はそれを 1 コマで詰めて画面が 0.8 m 跳ねていた。0.59 m までの遅れは残して、いつもの速さで追い付かせる（12/30）。
+  let stood = false;
   function sink(dt, to) {
     settle(); if (hopOn && aimed !== null && !c.onGround) { const lag = aimed - c.camY; if (Math.abs(lag) < .6) sunk += lag; }
-    const now = Math.abs(sunk) < .002 ? 0 : sunk; sunk = now * Math.exp(-22 * dt); aimed = c.onGround ? to - now : null; return now;
+    const now = Math.abs(sunk) < .002 ? 0 : sunk, walk = c.onGround && c.state === 'normal', lag = walk && stood ? to - now - c.camY : 0;
+    sunk = now * Math.exp(-22 * dt); aimed = c.onGround ? to - now : null; stood = walk;
+    return hopOn && Math.abs(lag) > .59 && Math.abs(lag) < 1.1 ? now + lag - Math.sign(lag) * .59 : now;
   }
   window.skyCornerSlip = { on, resolve, stepOff, stats, SLIP, hop, sink, rise: hopOn ? rise : null };
 })();
