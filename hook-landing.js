@@ -13,7 +13,8 @@
   const planned = () => !!c.hook && c.hook === window.skyRescue?.last?.anchor;
   const under = up => LOW && !planned() && !game.oe(c.pos.x, c.pos.y + up, c.pos.z, c.r, c.h);   // 頭のすぐ上がふさがっているか
   // 先読み（jump-gun.js の lands。wall-catch.js と同じ数え方）：いまの速さのまま飛んで、町の床に着くか・自分で助かる物に届くか
-  const help = (...v) => !!window.skyEasyHelp?.grabs?.(...v, false);
+  //   落ちながら縁をつかむ動き（本編の z_）は、ジャンプで離れたとき（c.edgeJump）だけ。綱が勝手に外れたときは効かないので、縁は「助かる」に数えない（落ちる速さを 0 で渡すと数えない）。
+  const help = (x, y, z, vx, vz, vy, pressing, air) => !!window.skyEasyHelp?.grabs?.(x, y, z, vx, vz, c.edgeJump ? vy : 0, pressing, air, false);
   const safe = () => !!window.skyJumpGun?.reaches?.(c.vel.x, c.vel.z, help);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const usable = b => b.solid !== false && !b.off;

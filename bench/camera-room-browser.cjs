@@ -34,8 +34,8 @@ const DAWNS = [[-42.8, 0, 11.05, 0], [-26.8, 0, 7.3, 60], [-47.26, 6.2, 1.36, 10
         const pressed = PRESSED.flatMap(s => [-30, 0, 30].map(t => { put([s[0], s[1], s[2], s[3] + t]); return { at: s.join(',') + (t ? (t > 0 ? '＋' : '−') + Math.abs(t) + '°' : ''), ...see(), wall: wallAhead() }; }));
         // 家の横（右の肩の側が家）：家を消して中を覗かず、肩の側を替える
         put([44, 0, 4.6, 90], 80); const beside = { ...see(), side: window.skyCamRoom.state.side };
-        // せまい路地で後ろも壁：両側の家は、切れた所を暗い壁として描く
-        put([-64, 0, 14, 180]); const alley = { ...see(), dark: dark() };
+        // せまい路地で後ろも壁：両側の家は、切れた所を暗い壁として描く（前に使っていた (−64, 0, 14) は、建物の角の直し＝map-prune.js の ARCHES で後ろが開いた）
+        put([-57, 0, 8, 180]); const alley = { ...see(), dark: dark() };
         // 人のすぐ後ろ（描いていない所）に立つ追手：下向きの矢印が出る
         put([-49, 0, 8, 90]); { const Z = new g.Zombie(-50.2, c.pos.y, 7), yaw = yawOf(90); g.zombies.push(Z); window.__keep = () => { Z.dead = Z.remove = false; Z.spawnT = 0; Z.rise = null; Z.stun = 0; Z.pos.set(-50.2, c.pos.y, 7); Z.vel?.set?.(0, 0, 0); c.invuln = 1e9; c.yaw = yaw; c.vel.set(0, c.vel.y, 0); }; for (let i = 0; i < 4; i++) { window.__keep(); g.frameOnce(1 / 60); } window.__keep(); }
         const strip = await new Promise(done => { let n = 6; const tick = () => { if (--n > 0) return requestAnimationFrame(tick); const p = [...document.querySelectorAll('.edge-pin.pursuer')].filter(e => !e.hidden).map(e => { const q = e.getBoundingClientRect(); return [(q.x + q.width / 2) / innerWidth, (q.y + q.height / 2) / innerHeight].map(v => +v.toFixed(2)); }), e = cam.matrixWorld.elements, Z = g.zombies[0]; done({ ...see(), depth: +-((Z.pos.x - cam.position.x) * e[8] + (Z.pos.y + 1.1 - cam.position.y) * e[9] + (Z.pos.z - cam.position.z) * e[10]).toFixed(2), pins: p }); }; requestAnimationFrame(tick); });
