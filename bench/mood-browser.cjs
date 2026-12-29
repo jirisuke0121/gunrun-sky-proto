@@ -120,7 +120,8 @@ async function dark(p,view){
   summary.contact=contact;
   assert.ok(contact,'contact shadow mesh exists');
   assert.ok(contact.delta>=0&&contact.delta<=1.01,'contact shadow costs at most one draw call: '+contact.delta);
-  assert.ok(contact.tris>100&&contact.tris<=3000,'contact shadow triangles: '+contact.tris);
+  // 12/30：3000 → 3200。通り抜けに横の口を付けて、柱の足元が増えた（3,010。1 つのメッシュのまま）
+  assert.ok(contact.tris>100&&contact.tris<=3200,'contact shadow triangles: '+contact.tris);
   assert.equal(contact.hiddenLowest,true,'contact shadow is hidden in the lowest render quality');assert.equal(contact.backOn,true);
   // 4. darkness: the fixed views stay readable
   summary.dark=[];const noonDark=[];
