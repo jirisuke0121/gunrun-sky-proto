@@ -1,5 +1,5 @@
 import { installMinimap } from './minimap.js?v=20261222-opening-v1';
-import { installRunRecords } from './run-records.js?v=20261229-openways2';
+import { installRunRecords } from './run-records.js?v=20261229-openways3';
 import { createGunRecoil } from './gun-recoil.js?v=20261206-dog-v1';
 import { createSwing } from './parkour-swing.js?v=20261229-learn6';
 import { installRanking } from './ranking.js?v=20261222-name-v1';
@@ -16,8 +16,8 @@ import { createZombieDescent } from './zombie-descent.js?v=20261226-fling-v2';
 import { createZombieFall } from './zombie-fall.js?v=20261216-bossfall-v1';
 import { createNavWatch } from './nav-watch.js?v=20261103-nav-watch-v1';
 import { createZombiePursuit } from './zombie-pursuit.js?v=20261106-ascent-v1';
-import { createGhostReplay } from './ghost-replay.js?v=20261229-michi5';
-import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapon-port.js?v=20261229-linehand-v1';
+import { createGhostReplay } from './ghost-replay.js?v=20261229-openways3';
+import { createEasyWeaponPort, reloadLowered, UNITY_WEAPONS } from './easy-weapon-port.js?v=20261229-openways3';
 import { createUnityExplosionFx } from './unity-explosion-fx.js?v=20261224-old-v3';
 import { createFirstPersonWeapons } from './first-person-weapons.js?v=20261211-sniper-v1';
 import { createJumpPickups } from './jump-pickups.js?v=20261225-leap2-v10';
