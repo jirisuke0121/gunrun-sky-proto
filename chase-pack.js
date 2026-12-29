@@ -77,6 +77,12 @@
     { id: 'kick-hashi', move: 'bridge.wall', when: [8, 15, 4, 8, 7.4], spots: [[13.8, 10.8, 8, 'e', .1], [13.8, 13.2, 8, 'e', .3], [29.2, 13.7, 7.4, 's', 1.5]] },
     { id: 'kick-kitaie', move: 'north.wall', when: [20, 27, 21, 26, -1], spots: [[20.4, 23.6, 0, 'g', .1], [22.2, 24.4, 0, 'g', .3], [18.6, 24, 0, 'g', .2]] },
     { id: 'kick-tani', move: 'valley.wall', when: [15, 20, 6, 13, -4.2], spots: [[15.6, 12, -3.5, 'g', .1], [17, 12, -3.5, 'g', .3]] },
+    // 谷くぐり（?valley=1、docs/VALLEY_2026-12-29.md）：東の町で折り返す人の後ろの地面・瓦・渡り廊下から
+    ...(!root.skyWallKicks?.valley ? [] : [
+      { id: 'vly-higashi', move: 'valley.leap', when: [34, 40, -3, 9, -1], spots: [[35.4, 7.2, 0, 'g', .2], [37.2, 5.6, 0, 'g', .5]] },
+      { id: 'vly-kawara', move: 'bridgeEnd.wall', when: [34, 40, -3, 7, 2], spots: [[38.6, -1.6, 2.6, 'e', .5], [37.6, 1.4, 0, 'g', .3]] },
+      { id: 'vly-rouka', move: 'bridgeBack.wall', when: [30, 40, 5, 12, 6.8], spots: [[37.9, 11.6, 7.4, 'w', .3], [38.2, 13.2, 7.4, 'w', .6]] },
+    ]),
     { id: 'kick-dai2', move: 'window.leap', when: [-21, -16, 10, 14, 3.8], spots: [[-20, 11.4, 4.2, 's', .2], [-22.4, 13.3, 4.2, 's', .5]] },
   ] : [
     { id: 'kick-dan', move: 'cliff.wall', when: [84, 94, 40, 54, 4], spots: [[87.6, 47.3, 4.6, 's', 0], [90.6, 51.3, 6.9, 's', .2], [84.6, 47.3, 4.6, 's', .3]] },
@@ -84,14 +90,11 @@
   ];
   // 南回り（south-line.js、試作 ?south=1）：通り過ぎた屋根の縁から上がってくる
   const SOUTH = Object.freeze([
-    { id: 'minami-dai', move: 'south.bou1', when: [-18, -7, -18, -14, 3.8], spots: [[-15.6, -14.8, 4.2, 'e', .7], [-15.6, -16.6, 4.2, 'e', .9], [-17, -13.3, 4.2, 'n', .8]] },
-    { id: 'minami-mono', move: 'south.sheet', when: [-29.2, -15, -18, -12, 3.8], spots: [[-23.6, -17.1, 4.6, 's', .9], [-24.4, -12.9, 4.6, 'n', 1.1], [-25.4, -17.1, 4.6, 's', 1.2]] },
-    { id: 'minami-ie', move: 'south.tobi', when: [-50.5, -40, -18, -14, 3.8], spots: [[-42.4, -17.7, 4.4, 's', .1], [-41.3, -15.6, 4.4, 'e', .3]] },
-    { id: 'minami-kabe', move: 'south.kabe', when: [-62, -47, -18, -15, 4.2], spots: [[-49, -17.7, 5, 's', .1], [-47.9, -16.4, 5, 'e', .3], [-54.6, -17.7, 4.4, 's', .9]] },
-    { id: 'minami-nishi', move: 'south.nishi', when: [-67, -60, -18, -11, 5], spots: [[-61.4, -17.7, 5.5, 's', .1], [-61.4, -11.3, 5.5, 'n', .3]] },
-    { id: 'minami-roji', move: 'south.roji', when: [-70, -66, -14, -2, 4], spots: [[-66.3, -13.4, 6.5, 'e', .1], [-69.7, -12, 6.5, 'w', .3]] },
-    { id: 'minami-toori', move: 'south.toori', when: [-70, -59, -5, 1, 3], spots: [[-69.7, -2.4, 4.4, 'w', .1], [-67.4, -4.7, 4.4, 's', .3]] },
-    { id: 'minami-tsuna', move: 'south.tsuna', when: [-60, -51, -2, 1.5, 3], spots: [[-57, .7, 3.4, 'n', .2], [-59.7, -2, 3.4, 'w', .4]] },
+    { id: 'minami-dai', move: 'south.bou1', when: [-18, -7, -18, -14, 3.8], spots: [[-15.6, -14.8, 4.2, 'e', .5], [-15.6, -16.6, 4.2, 'e', .7], [-17, -13.3, 4.2, 'n', .6]] },
+    { id: 'minami-himo', move: 'south.himo', when: [-27, -15, -18, -12, 3.8], spots: [[-23.4, -13, 4.6, 'n', 0], [-23.2, -17.1, 4.6, 's', .2]] },
+    { id: 'minami-ie', move: 'south.houri', when: [-56, -45, -21, -14, 2.5], spots: [[-53.9, -17.6, 4.4, 's', .9], [-57, -14.6, 4.4, 's', 1.2]] },
+    { id: 'minami-tobi', move: 'south.tobikomi', when: [-68, -54, -14, -2, 4], spots: [[-69.7, -2.6, 4.4, 'w', .5], [-68.6, -4.7, 4.4, 's', .7]] },
+    { id: 'minami-watari', move: 'south.suberi', when: [-62, -40, 2, 8, 9], spots: [[-30, 6.8, 11.9, 'e', .3], [-30, 3.6, 11.9, 'e', .5]] },
   ]);
   const LIST = town ? [...TOWN, ...(root.SKY_SOUTH?.on ? SOUTH : []), ...(town.east ? EAST : []), ...KICKS] : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT, ...(root.SKY_CROSS?.on ? CROSS : []), ...(root.SKY_HALL?.on ? HALL : []), ...(root.SKY_TAKI?.on ? TAKI : []), ...KICKS] : [...STATIONS, ...KICKS];
   const OUT = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0] };

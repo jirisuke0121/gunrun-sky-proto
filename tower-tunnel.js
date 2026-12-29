@@ -161,6 +161,7 @@
 
     // 入口（x=14）を ENTRY_SPEED 以上で滑り降りて通った人だけが入場券を得る。底でも券と MIN_SPEED が残っていれば、
     // U字を回って出口の穴から打ち上がる。操作は効かない（見える仕掛け）。
+    const face = yaw => { const f = window.skyFollowCamera; if (f?.turn) f.turn(yaw); else c.yaw = yaw; };   // 向きは 1 歩で変え、マウス視点の画面だけなめらかに追わせる（follow-camera.js の turn）
     let riding = null, ticket = null, prevX = null;
     const playing = () => game.modeRef() === 'play' && !game.z.over;
     function begin() {
@@ -176,7 +177,7 @@
       c.pos.set(LIP_X, LIP_Y + .05, riding.z);
       c.vel.set(v.x, v.y, v.z);
       c.state = 'normal'; c.onGround = false; c.coyote = 0; c.airT = 0; c.edgeJump = false; c.jumpBuf = 0; c.slideCD = .4; c.h = 1.75;
-      c.yaw = Math.atan2(-v.x, -v.z); c.shake = Math.max(c.shake || 0, .4);
+      face(Math.atan2(-v.x, -v.z)); c.shake = Math.max(c.shake || 0, .4);
       stats.towerTunnel = (stats.towerTunnel || 0) + 1;
       riding = null;
     }
@@ -211,7 +212,7 @@
       if (riding.s >= T.arcLength) { release(); return false; }
       const th = riding.s / R, p = arcPoint(th);
       c.pos.set(p.x, p.y, riding.z); c.vel.set(-Math.cos(th) * v, Math.sin(th) * v, 0);
-      c.yaw = Math.PI / 2; c.onGround = false; c.h = .9;
+      face(Math.PI / 2); c.onGround = false; c.h = .9;
       riding.last = c.pos.clone();
       return true;
     }

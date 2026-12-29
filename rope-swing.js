@@ -105,6 +105,7 @@
     hint.textContent = 'ジャンプで離す（緑のとき着地）'; document.body.appendChild(hint);
     const tr = window.skyI18n?.tr; if (tr) hint.textContent = tr(hint.textContent);
 
+    const face = yaw => { const f = window.skyFollowCamera; if (f?.turn) f.turn(yaw); else c.yaw = yaw; };   // 向きは 1 歩で変え、マウス視点の画面だけなめらかに追わせる（follow-camera.js の turn）
     let riding = null, pressed = false, jumpHeld = false, touchHeld = false;
     const lock = { A: 0, B: 0 }, from = { A: angleOf('A'), B: angleOf('B') };
     const playing = () => game.modeRef() === 'play' && !game.z.over;
@@ -133,7 +134,7 @@
       const r = riding, p = feet(r.th), v = releaseVelocity(r.th, r.w), sign = r.w >= 0 ? 1 : -1;
       c.pos.set(p.x, p.y, Z); c.vel.set(v.x, v.y, 0);
       c.state = 'normal'; c.onGround = false; c.coyote = 0; c.airT = 0; c.edgeJump = false; c.jumpBuf = 0; c.h = 1.75;
-      c.yaw = Math.atan2(-sign, 0);
+      face(Math.atan2(-sign, 0));
       from[r.side] = r.th; lock[r.side] = RETURN_SECONDS; handleMats[r.side].color.setHex(0xffa21f);
       stats.ropeReleases = (stats.ropeReleases || 0) + 1;
       riding = null; pressed = false; hint.style.opacity = '0';
@@ -161,7 +162,7 @@
       // 振っている最中でもフック（Q／右クリック／マークをタップ）で移れる。先が有効なときだけ手を離して本体のフック処理へ渡す。
       if (c.hookPressed) {
         const assist = game.hookAssist?.(), pick = c.hookPick, target = assist && (pick ? (assist.valid(pick) ? pick : null) : assist.target());
-        if (target && !(c.hookCD > 0)) { const yaw = c.yaw; drawRope(riding.side, riding.th); release(); c.yaw = yaw; return false; } // 向きは変えない（マークが外れないように）
+        if (target && !(c.hookCD > 0)) { const yaw = c.yaw; drawRope(riding.side, riding.th); release(); face(yaw); return false; } // 向きは変えない（マークが外れないように）
         c.hookPressed = false; c.hookPick = null; c.skyHookSource = null;
       }
       const r = riding, s = SIDES[r.side], gravity = U.gravity;
@@ -188,7 +189,7 @@
       const p = feet(r.th), blend = Math.min(1, (game.z.t - r.t0) / .18); // つかんだ直後は、跳んだ位置から円へなめらかに寄せる
       c.pos.set(c.pos.x + (p.x - c.pos.x) * blend, c.pos.y + (p.y - c.pos.y) * blend, c.pos.z + (Z - c.pos.z) * blend);
       c.vel.set(r.w * L * Math.cos(r.th), r.w * L * Math.sin(r.th), 0);
-      c.yaw = Math.atan2(-Math.sign(s.dir), 0); c.onGround = false; c.h = 1.75;
+      face(Math.atan2(-Math.sign(s.dir), 0)); c.onGround = false; c.h = 1.75;
       riding.last = c.pos.clone(); drawRope(r.side, r.th);
       return true;
     }

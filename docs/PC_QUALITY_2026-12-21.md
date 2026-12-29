@@ -36,12 +36,14 @@
 
 2 つの箱が同じ平面で重なる所は、材質が違うと奥行きが同じになり、2 色が格子状にちらついていた（開始地点の中央の屋上の床と溝の縁など）。まとめ描きの絵だけ、大きい方の面を 4 mm（重なりが続けば 8 mm まで）前へ。当たりは同じ。小さい方を前にすると、屋上の日時計の文様が細い帯で切れたので、大きい方にした。`?coplanar=0` で前。
 
+**12/29 に直し足した（旧市街）**：まとめて描く組ごとにずらしていたので、組が違う床どうし・1 枚だけでまとめない床が残っていた（見えている床で 142 m²、うち中央屋上の約 100 m²）。まとめる前の箱ぜんぶを 1 度に見て、箱と箱の重なる面が 3 mm 以上離れるように段を選ぶ（`liftCoplanarBoxes`。8 mm まで。床 142 → 0 m²・下の面 92 → 16・壁 32 → 8）。町の下の石の土台（絵だけ、`town-foundation.js`）は、舗装や家の壁と同じ面だった 123 m² を、2 cm 内側へ下げて 0 にした。面に続く横の面の角も一緒に動かし（縁に細いすき間が開いて空が透けていた）、中央屋上の板は全部同じ高さにする（`paintLifts`）。寺は前のまま（組ごと）。検査 `bench/coplanar-browser.cjs`、数字と理由は `docs/TRAP_SPOTS_2026-12-29.md` の 10-3。
+
 ## 4. 確かめていないこと
 
 - 実機（内蔵 GPU の PC・Android・iPad）での速さ。Y8 に出し直した後、同じ表を作り直して比べる（`owner_runs` の `balanced`＋影なし＝軽め、`performance`＝軽量）。
 - iPhone 以外のスマホで「軽め」（1.0 倍）の細かさが気になるか。
 
-検査：`bench/foundation.test.cjs`・`bench/foundation-browser.cjs`・`bench/coplanar.test.cjs`・`bench/start-upload-browser.cjs`
+検査：`bench/foundation.test.cjs`・`bench/foundation-browser.cjs`・`bench/coplanar.test.cjs`・`bench/coplanar-browser.cjs`・`bench/start-upload-browser.cjs`
 
 ## 5. iPad は最初から「軽め」（12/23。本人「両方直す」）
 

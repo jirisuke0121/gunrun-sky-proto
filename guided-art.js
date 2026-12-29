@@ -1,4 +1,4 @@
-import { mergeStaticMaterialGroups } from './world-batching.js?v=20261221-coplanar-v1';
+import { mergeStaticMaterialGroups } from './world-batching.js?v=20261229-trap-v8';
 // Tutorial-only scene styling. Decorative objects never change the collision field.
 (() => {
   if (!window.skyGuidedScene) return;

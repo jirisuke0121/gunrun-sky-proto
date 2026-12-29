@@ -121,6 +121,7 @@
     return { skirt, houses, towers, top, chimneys };
   }
 
+  const lowTops = new Map();   // face -> top of its wall (see wallTop)
   function build(game, mood, parent = game.ue) {
     const { BufferGeometry, Float32Attribute, Mesh, Basic } = game.Geom;
     const NX = Math.round((X1 - X0) / CELL), NZ = Math.round((Z1 - Z0) / CELL);
@@ -182,8 +183,34 @@
     const vert = (p, c) => { pos.push(p[0], p[1], p[2]); col.push(c[0], c[1], c[2]); };
     const quad = (a, b, c, d, ca, cb, cc, cd) => { vert(a, ca); vert(b, cb); vert(c, cc); vert(a, ca); vert(c, cc); vert(d, cd); };
 
-    // 舗装の下で、人が立てる床の高さ（無ければ 0）
-    const under = (x, z) => { let y = 0; for (const b of game.near?.(x - .1, z - .1, x + .1, z + .1) || []) if (!b.off && b.solid !== false && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY < -.7 && b.maxY > -6.5 && b.maxY < y && game.oe?.(x, b.maxY + .45, z, .25, 1.1)) y = b.maxY; return y; };
+    // 12/29: some of the paving has a LOWER walkway under it or right beside it (3.5 m down: the west and the north-east stairs). The wall
+    // hung from the paving stood in the middle of that walkway - it looked like a dead end, nobody bumped into it, and it hid the runner
+    // from the camera. "Everything is below the paving" now holds for the low walkways too: near one, a wall that stood higher than 0.6 m
+    // over it starts 0.6 m under IT. ?lowPath=0 = before.
+    // The tops are the same for every scenery, and only a few faces have a box low enough beside them: look the boxes up first, cast rays
+    // only there, and keep the answers for the next build (the harbour and the jungle build this twice while the town is loading).
+    const LOW_NEAR = 1.3, LOW_ROOM = .9, REACH = Math.hypot(LOW_NEAR, .9) + .1, lowPath = params.get('lowPath') !== '0';
+    const lowFloor = (x, z, from) => {                       // the lowest walkable surface under (x, z), between the wall's top and the fall
+      let y = 40, best = null;
+      for (let guard = 0; guard < 12; guard++) {
+        const hit = game.raycast(x, y, z, 0, -1, 0, y + 8); if (!hit?.b) break;
+        const at = y - hit.t; if (at < from - .1 && y - at > LOW_ROOM) best = at;
+        y = hit.b.minY - .001; if (y < -8) break;
+      }
+      return best;
+    };
+    const wallTop = (top, cx, cz, di, dj) => {              // (cx, cz) = middle of the face, (di, dj) = its outward normal
+      if (!lowPath) return top; const key = [cx, cz, di, dj].join(' '); if (lowTops.has(key)) return lowTops.get(key);
+      let low = top, seen = 0;
+      if (game.jn.some(b => b.maxY > -8 && b.maxY < top - .6 && b.maxX > cx - REACH && b.minX < cx + REACH && b.maxZ > cz - REACH && b.minZ < cz + REACH))
+        for (let u = -.9; u <= .91; u += .45) for (let v = -LOW_NEAR; v <= LOW_NEAR + .01; v += LOW_NEAR / 3) { const y = lowFloor(cx + di * v - dj * u, cz + dj * v + di * u, top); seen++; if (y !== null) low = Math.min(low, y); }
+      low = low < top - .6 ? low - .6 : top; lowTops.set(key, low); lowTops.looked = (lowTops.looked || 0) + (seen ? 1 : 0); return low;
+    };
+    // 12/29: the footing hangs on the same whole-metre lines as the side walls of the paving and the houses. Where both stood in ONE plane the
+    // picture was a flickering grid of the two (108 m2 open to view). Nothing touches this mesh, so it hangs 2 cm inside its line: the wall of a
+    // real box is always the one in front. The ends follow the neighbouring faces, so the corners stay closed.
+    const INSET = .02, on = (i, j) => inside(i, j) && body[id(i, j)];
+    const turn = (i, j, di, dj, ti, tj) => !on(i + ti, j + tj) ? -INSET : on(i + ti + di, j + tj + dj) ? INSET : 0;   // (ti, tj) = the way along the wall: back at an outer corner, on to the next wall at an inner one
     // 4) the sheer wall: one face per cell side between the footing and the outside, in three bands (soft gradient)
     let faces = 0; const rim = [];
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
@@ -192,20 +219,20 @@
         if (inside(i + di, j + dj) && !outside[id(i + di, j + dj)]) continue;
         const cx = X0 + (i + .5) * CELL, cz = Z0 + (j + .5) * CELL, h = CELL / 2;
         const a = [cx + di * h - dj * h, 0, cz + dj * h + di * h], b = [cx + di * h + dj * h, 0, cz + dj * h - di * h];
-        // 12/29 夜：壁の面が、下段の床（−3.5 m）の上を横切る所では、壁をその床より下から始める。当たりの無い絵だけの壁が通り道をふさいで見え、行き止まりだと思わせていた（西の下段 x −27〜−21・z −16 ほか）
-        const top = Math.min(0, floor[k], ...[-.7, 0, .7].flatMap(u => [-.35, .35].map(w => under(cx + di * (h + w) - dj * u, cz + dj * (h + w) + di * u)))) - .6;
+        const top = wallTop(Math.min(0, floor[k]) - .6, cx + di * h, cz + dj * h, di, dj);
         // ragged foot: neighbouring faces share a corner height; broad swells (9 m) plus small breaks (2.5 m)
         const foot = p => -7.5 - 5 * noise(p[0] / 9 + 11.3, p[2] / 9 - 4.7) - 2 * noise(p[0] / 2.5, p[2] / 2.5);
         const tone = (hash(i * 3 + di, j * 5 + dj) * 3) | 0, n = [di, 0, dj], base = stoneLit(n, tone);
-        const at = (p, y) => [p[0], y, p[2]];
+        const ea = turn(i, j, di, dj, -dj, di), eb = turn(i, j, di, dj, dj, -di), A = [a[0] - di * INSET - dj * ea, a[2] - dj * INSET + di * ea], B = [b[0] - di * INSET + dj * eb, b[2] - dj * INSET - di * eb];
+        const at = (p, y) => p === a ? [A[0], y, A[1]] : [B[0], y, B[1]];   // drawn here; heights and colours are read at the corner of the grid, so neighbours agree
         const fa = foot(a), fb = foot(b);
-        const rows = [[top, top], [top - 3.2, top - 3.2], [(top - 3.2 + fa) / 2, (top - 3.2 + fb) / 2], [fa, fb]];
+        const mid = p => Math.max(top - 3.2, (top + p) / 2), rows = [[top, top], [mid(fa), mid(fb)], [(mid(fa) + fa) / 2, (mid(fb) + fb) / 2], [fa, fb]];
         for (let r = 0; r < 3; r++) {
           const [ya0, yb0] = rows[r], [ya1, yb1] = rows[r + 1];
           quad(at(a, ya0), at(b, yb0), at(b, yb1), at(a, ya1), shade(base, ya0, top), shade(base, yb0, top), shade(base, yb1, top), shade(base, ya1, top));
         }
         if (LOWER) { // the rock under the masonry: the same face, straight down (it must not come out under a falling body), in strata of its own tone
-          const bottom = FALL_Y - 1.4, levels = [0, .34, .68, 1];
+          const bottom = FALL_Y - 1.7, levels = [0, .34, .68, 1];           // .3 m under the top of the skirt: no slit between the two
           for (let r = 0; r < 3; r++) {
             const ya0 = fa + (bottom - fa) * levels[r], yb0 = fb + (bottom - fb) * levels[r], ya1 = fa + (bottom - fa) * levels[r + 1], yb1 = fb + (bottom - fb) * levels[r + 1];
             const ra = rockAt(a[0], a[2], r), rb = rockAt(b[0], b[2], r), ra1 = rockAt(a[0], a[2], r + 1), rb1 = rockAt(b[0], b[2], r + 1);

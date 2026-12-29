@@ -246,11 +246,14 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
   // The runner's outline (PC, 2026-11-24): the zombies had one and the runner did not, so the hero was the flattest
   // figure on screen. Its meshes pose by morph targets: the hull shares the influence array, so it follows every pose.
   const humanHulls = [];
+  // 輪郭線から元の体への紐は、数え上げられない形で持つ：three.js は物を写すとき userData を文字に書き出して読み直すので、体（約 300 の姿勢・絵）がそのまま入っていると、
+  // PC で分身を投げるたびに何秒も止まった（12/29、docs/TRAP_SPOTS_2026-12-29.md の 10-10）。userData に物・配列の大きい物を直に入れない。
+  const outlineOf = (hull, mesh) => Object.defineProperty(hull.userData, 'skyOf', { value: mesh, enumerable: false, configurable: true });
   function addHumanHull(root) {
     const meshes = []; root.traverse(node => { if (node.isMesh && node.material?.map && !node.userData.skyInkHull) meshes.push(node); });
     for (const mesh of meshes) {
       const hull = new mesh.constructor(mesh.geometry, ink());
-      hull.name = 'Character ink hull'; hull.userData.skyInkHull = true; hull.userData.skyOf = mesh; hull.frustumCulled = false; hull.receiveShadow = false;
+      hull.name = 'Character ink hull'; hull.userData.skyInkHull = true; outlineOf(hull, mesh); hull.frustumCulled = false; hull.receiveShadow = false;
       const own = ink(); Object.defineProperty(hull, 'castShadow', { get: () => false, set() {} }); Object.defineProperty(hull, 'material', { get: () => own, set() {} });
       hull.morphTargetInfluences = mesh.morphTargetInfluences; hull.morphTargetDictionary = mesh.morphTargetDictionary;
       hull.position.copy(mesh.position); hull.quaternion.copy(mesh.quaternion); hull.scale.copy(mesh.scale);
@@ -265,7 +268,7 @@ float lookNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3
       // The game walks every skinned mesh of a body to switch shadows and tints; the hull keeps its own.
       const own = ink(); Object.defineProperty(hull, 'castShadow', { get: () => false, set() {} }); Object.defineProperty(hull, 'material', { get: () => own, set() {} });
       hull.position.copy(mesh.position); hull.quaternion.copy(mesh.quaternion); hull.scale.copy(mesh.scale);
-      hull.userData.skyOf = mesh; mesh.parent.add(hull); hull.bind(mesh.skeleton, mesh.bindMatrix); stats.hulls++;
+      outlineOf(hull, mesh); mesh.parent.add(hull); hull.bind(mesh.skeleton, mesh.bindMatrix); stats.hulls++;
     }
   }
 

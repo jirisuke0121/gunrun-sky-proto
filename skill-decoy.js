@@ -71,6 +71,9 @@ export function createDecoy(game, runtime) {
       dispose() { avatar.removeFromParent(); material.dispose(); geometries.forEach(g => g.dispose()); } };
   }
   const avatar = color => window.skyHumanView?.createDecoyAvatar(color) || fallbackAvatar(color);
+  // 12/29 (home-warm.js 6): the twin's body, for the home screen to draw once and keep. Its shader was built at the first use in the run, and thrown away with
+  // the twin, so built again at the next: 0.2-0.5 s with nothing moving on an iPhone (7 play records from 12/24 to 12/29). null until the runner's model is there.
+  const sample = (late = false) => { const body = window.skyHumanView?.createDecoyAvatar(0xff65df) || (late ? fallbackAvatar(0xff65df) : null); return body && body.root; };
 
   // 12/25：床は何枚もの箱でできている。1 枚の箱に四隅が収まることを求めていたので、箱の継ぎ目の上では「足場がありません」と断り、分身の歩きも継ぎ目で止まっていた。四隅それぞれが、どれかの床に載っていればよい。
   const CORNERS = [[-.25, -.25], [.25, -.25], [-.25, .25], [.25, .25]];
@@ -204,7 +207,7 @@ export function createDecoy(game, runtime) {
   document.addEventListener('visibilitychange', () => audio.sync(!!active && playing() && !document.hidden, active?.age || 0));
   document.addEventListener('sky-difficulty-change', () => { hudStamp = ''; hud(); });
   hud();
-  return { audio, activate, unavailableReason, canActivate: () => available() && !!landing(), tick, frame, reset, clear, stats, config: DECOY,
+  return { audio, activate, sample, unavailableReason, canActivate: () => available() && !!landing(), tick, frame, reset, clear, stats, config: DECOY,
     get active() { return active; }, get remaining() { return active ? Math.max(0, DECOY.duration - active.age) : 0; }, get cooldown() { return cooldown; },
     get lured() { return lured; },
     targetFor(enemy) { return active && playing() && !enemy.dead && !enemy.remove ? active.pos : null; },

@@ -1,0 +1,7 @@
+// 決めた線が、今の町の壁・床に掛からないか（体の太さ .3）。node tools/south-line/clear.cjs
+const { open } = require('../temple/harness.cjs');
+(async () => { const { page, close, errors } = await open({ page: 'index.html', port: 9771, query: '&south=1&pack=0', viewport: { width: 480, height: 270 } });
+  try { const r = await page.evaluate(() => { const S = SKY_SOUTH, I = __skyInternals, out = [], from = { fuchi: [-2, 8, 10], bou1: [-8.3, 5.3, 17], himo: [-20, 4.2, 17.1], houri: S.swing.feet(1), ochi: S.swing.feet(1), kata: [-54.95, 5.86, 15.55], tobikomi: [-55.3, 12.41, 13], tsuri: [-66, 4.4, 2.4], modoru: [-65.5, 5.4, -4.75], ageru: [-65.5, 5.4, -4.75], suberi: S.ZIP.start, oriru: S.zipAt(.895) };
+    const go = (name, p, id) => { const q = S.plan(id, { x: p[0], y: p[1], z: p[2] }), bad = []; for (let t = 0; t <= q.T; t += 1 / 60) { const [x, y, z] = q.at(t), k = q.seg(t)[0]; if (q.ground(k)) continue; if (!I.oe(x, y + .12, z, .3, 1.6)) bad.push([+t.toFixed(2), k, +x.toFixed(1), +y.toFixed(1), +z.toFixed(1)]); } out.push(name + ' T' + q.T.toFixed(2) + (bad.length ? ' 掛かり ' + bad.length + ' ' + JSON.stringify([bad[0], bad[bad.length >> 1], bad[bad.length - 1]]) : ' ok')); };
+    for (const id in from) go(id, from[id], id); go('kata 床から', [-54.1, 4.4, 17.1], 'kata'); go('kata 手前の屋根から', [-49.7, 5, 16.7], 'kata'); return out; });
+    console.log(r.join('\n')); console.log(errors.filter(e => !/404/.test(e)).slice(0, 5)); } finally { await close(); } })();

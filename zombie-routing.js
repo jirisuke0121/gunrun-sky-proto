@@ -32,7 +32,8 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
   // the rooms that footprint touches, so each edge remembers those and is re-swept only when one of them changes.
   const cache = new WeakMap(), body = { r: .3, h: 1.8 };
   let worldStamp = 0, worldKey = null, nextWorld = -Infinity, worldAt = -Infinity, solidCount = -1, cacheEpoch = 0;
-  let roomBoxes = null, roomEntered = [];
+  let roomBoxes = null, roomEntered = [], roomsSeen = -1, offWas = new Uint8Array(0);
+  const offBoxes = new Set();   // the boxes switched on or off since the leap prices were last brought up to date (leapCosts)
   const active = () => !game.z.mission;
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
   const standing = { r: .3, h: 1.8 };
@@ -102,9 +103,10 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     let key = (access?.revision | 0) + ':' + solids.length + ':';
     for (let i = 0; i < solids.length; i++) if (solids[i].off) key += i + ',';
     // A box was added or removed: the remembered footprints may miss it, so start over (rare).
-    if (solids.length !== solidCount) { solidCount = solids.length; cacheEpoch++; }
+    if (solids.length !== solidCount) { solidCount = solids.length; cacheEpoch++; offWas = new Uint8Array(solidCount); offBoxes.clear(); }
     if (key === worldKey) return;
-    worldKey = key; worldStamp++;
+    worldKey = key; worldStamp++; roomsSeen = access?.revision | 0;
+    for (let i = 0; i < solids.length; i++) { const off = solids[i].off ? 1 : 0; if (off !== offWas[i]) { offWas[i] = off; offBoxes.add(solids[i]); } }
     if (access?.snapshot) {
       const rooms = access.snapshot();
       if (!roomBoxes) roomBoxes = rooms;
@@ -152,9 +154,24 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     if (entry && entry.epoch === cacheEpoch && entry.stamp === worldStamp) return entry;
     if (!entry || entry.epoch !== cacheEpoch) { entry = footprint(edge); cache.set(edge, entry); }
     const sig = signature(entry);
-    if (sig !== entry.sig) { entry.sig = sig; entry.valid = validate(edge); }
+    if (sig !== entry.sig) { entry.sig = sig; entry.valid = answerFor(edge, entry, sig); }
     entry.stamp = worldStamp;
     return entry;
+  }
+  // 12/29: an edge beside a building has one answer while the building is closed and one after the runner has walked in, and the change comes
+  // in one frame: 630 flights beside the central building (15-20 ms on a desktop, in the middle of the climb to the east beam). Both answers
+  // are kept, and the second one is worked out ahead of time (warm). While worldSync has not noticed the door yet, nothing is kept.
+  function answerFor(edge, entry, sig) {
+    if (!entry.rooms.length || (runtime.INDOOR_ACCESS?.revision | 0) !== roomsSeen) return validate(edge);
+    const known = entry.known ||= new Map(); let valid = known.get(sig);
+    if (valid === undefined) { valid = validate(edge); if (known.size > 7) known.clear(); known.set(sig, valid); }
+    return valid;
+  }
+  function answerOpen(edge, entry) {
+    const access = runtime.INDOOR_ACCESS; if (!entry.rooms.length || !access?.asIfEntered || (access.revision | 0) !== roomsSeen) return;
+    let sig = ''; for (let i = 0; i < entry.boxes.length; i++) if (entry.boxes[i].off) sig += i + ',';
+    sig += 'e'.repeat(entry.rooms.length);
+    const known = entry.known ||= new Map(); if (!known.has(sig)) known.set(sig, access.asIfEntered(entry.rooms, () => validate(edge)));
   }
   const usable = edge => entryFor(edge).valid;
   // 体の大きさを変えて同じ確かめをする（付きまといは半径 0.42・高さ 2.4 m）。ふつうの体で通る辺だけを、体ごとに 1 回ずつ確かめて覚える
@@ -200,12 +217,28 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
   // (worldStamp, cacheEpoch, revision), the difficulty (load) and gravity, so the page's search (index.html `so`) keeps them until one of
   // those does. NaN = not asked yet. null = not in use (missions, ?leapMemo=0). The fields are bit-identical (bench/leap-memo-browser.cjs).
   const leapMemo = new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('leapMemo') === '0' ? null : new Float64Array(edges.length).fill(NaN);
-  const memoKey = [NaN, NaN, NaN, undefined, NaN];
+  // 12/29: a door, a broken window or a building entered used to throw all of them away (25-50 ms on an iPhone, with the walking edges).
+  // An answer only depends on the boxes and rooms under the edge's own flight (entryFor), so only the edges beside what changed are asked again.
+  let memoWorld = -1, memoEpoch = -1, memoRooms = -1, memoSeen = -1, memoLoad, memoGravity = NaN, besideRooms = null;
   function leapCosts() {
     if (!leapMemo || !active()) return null;
     worldSync(game.ceRef());
-    const now = [worldStamp, cacheEpoch, runtime.INDOOR_ACCESS?.revision | 0, leapLoad(), game.U.gravity];
-    for (let i = 0; i < now.length; i++) if (now[i] !== memoKey[i]) { for (let j = 0; j < now.length; j++) memoKey[j] = now[j]; leapMemo.fill(NaN); break; }
+    const access = runtime.INDOOR_ACCESS, revision = access?.revision | 0, load = leapLoad(), gravity = game.U.gravity;
+    if (memoWorld === worldStamp && memoEpoch === cacheEpoch && memoRooms === revision && memoLoad === load && memoGravity === gravity) return leapMemo;
+    if (memoEpoch !== cacheEpoch || memoLoad !== load || memoGravity !== gravity || memoRooms !== revision && !access?.roomEdges) { leapMemo.fill(NaN); besideRooms = null; }
+    else {
+      if (memoRooms !== revision || memoSeen !== roomsSeen) {   // twice: when it is entered, and when worldSync notices (up to .25 s later; until then entryFor answers with the closed room)
+        for (const id of access.roomEdges(runtime.NAV)) leapMemo[id] = NaN;
+        if (!besideRooms) { besideRooms = []; for (let id = 0; id < edges.length; id++) if (leapMemo[id] !== leapMemo[id] || leapMemo[id] >= 0 && !(cache.get(edges[id])?.rooms.length === 0)) besideRooms.push(id); }
+        for (const id of besideRooms) leapMemo[id] = NaN;
+      }
+      if (offBoxes.size) for (let id = 0; id < edges.length; id++) if (leapMemo[id] >= 0) {
+        const boxes = cache.get(edges[id])?.boxes; let beside = !boxes;
+        for (let i = 0; !beside && i < boxes.length; i++) beside = offBoxes.has(boxes[i]);
+        if (beside) leapMemo[id] = NaN;
+      }
+    }
+    offBoxes.clear(); memoWorld = worldStamp; memoEpoch = cacheEpoch; memoRooms = revision; memoSeen = roomsSeen; memoLoad = load; memoGravity = gravity;
     return leapMemo;
   }
   function bestEdge(source, field, cost) {
@@ -232,9 +265,9 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     return best;
   }
   // 段の横腹など、点と点は 1 歩の高さでも、線の上を体が通れない道（旧市街 5,557 本中 50 本・寺 16,242 本中 97 本）。
-  function stepBlocked(enemy, edge) {
-    const a = nodes[edge.from], b = nodes[edge.to], dy = Math.abs(a.y - b.y);
-    if (edge.kind !== 0 || edge.door || dy < .05 || dy > .9) return false;
+  const isStep = edge => { const dy = Math.abs(nodes[edge.from].y - nodes[edge.to].y); return edge.kind === 0 && !edge.door && dy >= .05 && dy <= .9; };
+  function stepShut(enemy, edge) {
+    const a = nodes[edge.from], b = nodes[edge.to];
     const footing = window.skyZombieFooting, len = Math.hypot(b.x - a.x, b.z - a.z) || 1, px = -(b.z - a.z) / len, pz = (b.x - a.x) / len;
     const free = (x, y, z) => climb.clearLine(enemy, { x, y, z }, { x, y, z }), top = (x, z, y) => topUnder(enemy, x, z, y);
     for (const o of [0, .25, -.25, .5, -.5]) {
@@ -244,14 +277,46 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     }
     return true;
   }
+  // 12/29: 階段のそばでは 1 回に 200 本ほど確かめる（iPhone で 28 ms、追手が 0.5 秒つかえるたび）。答えは、まわりの箱と建物の開閉・体の大きさだけで決まるので、
+  // 体の大きさごとに覚えて（0＝まだ・1＝通れる・2＝通れない）、変わった箱・建物のそばだけ忘れる。
+  const stepKnown = new Map(); let stepIds = null, stepOff = null, stepRooms = null, stepRevision = -1;
+  function forgetSteps(b, low = -Infinity, high = Infinity) {
+    for (const id of stepIds) {
+      const a = nodes[edges[id].from], c = nodes[edges[id].to];
+      if (Math.max(a.x, c.x) + 1 < b.minX || Math.min(a.x, c.x) - 1 > b.maxX || Math.max(a.z, c.z) + 1 < b.minZ || Math.min(a.z, c.z) - 1 > b.maxZ ||
+        Math.min(a.y, c.y) - 1 > high || Math.max(a.y, c.y) + 1 < low) continue;
+      for (const known of stepKnown.values()) known[id] = 0;
+    }
+  }
+  function stepSync() {
+    const solids = game.jn || [], access = runtime.INDOOR_ACCESS;
+    if (!stepIds || stepOff.length !== solids.length) {
+      stepIds = []; for (let id = 0; id < edges.length; id++) if (isStep(edges[id])) stepIds.push(id);
+      stepKnown.clear(); stepOff = Uint8Array.from(solids, b => b.off ? 1 : 0);
+    }
+    for (let i = 0; i < solids.length; i++) if (stepOff[i] !== (solids[i].off ? 1 : 0)) { stepOff[i] ^= 1; forgetSteps(solids[i]); }
+    if (access && stepRevision !== access.revision) {
+      const rooms = access.snapshot?.() || []; if (!stepRooms) stepKnown.clear();
+      rooms.forEach((room, i) => { if (stepRooms && stepRooms[i]?.entered !== room.entered) forgetSteps(room, room.minY, room.maxY); });
+      stepRooms = rooms; stepRevision = access.revision;
+    }
+  }
+  function stepBlocked(enemy, id) {   // stepSync を先に呼ぶ
+    const edge = edges[id]; if (!isStep(edge)) return false;
+    if (enemy.r > .5 || enemy.passRail) return stepShut(enemy, edge);
+    const kind = enemy.r + ',' + enemy.h; let known = stepKnown.get(kind);
+    if (!known) stepKnown.set(kind, known = new Uint8Array(edges.length));
+    if (!known[id]) known[id] = stepShut(enemy, edge) ? 2 : 1;
+    return known[id] === 2;
+  }
   // 止まった道を 20 秒閉じる。隣の「体が通れない段の道」も一緒に閉じる（1 本ずつだと、同じ壁に何度も向かう）。
   function shutAround(enemy, id) {
     const until = game.ceRef() + 20, seen = new Set([edges[id].from, edges[id].to]);
     runtime.jamNavigationEdge?.(id, until); stats.cornersShut = (stats.cornersShut || 0) + 1;
-    const spots = [...seen].map(n => nodes[n]);
+    stepSync(); const spots = [...seen].map(n => nodes[n]);
     for (let n = 0; n < nodes.length; n++) {
       if (!spots.some(s => Math.abs(nodes[n].x - s.x) <= 3 && Math.abs(nodes[n].z - s.z) <= 3 && Math.abs(nodes[n].y - s.y) <= 1.5)) continue;
-      for (const e of out[n] || []) if (e !== id && stepBlocked(enemy, edges[e])) { runtime.jamNavigationEdge?.(e, until); stats.stepsShut = (stats.stepsShut || 0) + 1; }
+      for (const e of out[n] || []) if (e !== id && stepBlocked(enemy, e)) { runtime.jamNavigationEdge?.(e, until); stats.stepsShut = (stats.stepsShut || 0) + 1; }
     }
   }
   // 2026-12-21：角に当たって進めない間は、角の先が見える所へ先に回り込む（zombie-footing.js の corner）。
@@ -376,6 +441,21 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
   }
   // 付きまといの体の跳びの判定もホームで先に済ませる（12/09、docs/DEAD_ENDS_2026-12-08.md 12-5。home-warm.js）。
   let bodyWarmAt = 0, bodyWarmEpoch = -1;
+  // 12/29: what a run otherwise asks for in one frame: the flights beside a building once the runner has walked in, then the steps no body can pass
+  // (home-warm.js, after everything the start needs). true = done.
+  let restAt = 0, restEpoch = -1;
+  function warmRest(budgetMs = 3) {
+    if (!active()) return true;
+    if (restEpoch !== cacheEpoch) { restEpoch = cacheEpoch; restAt = 0; }
+    const begin = performance.now(); stepSync();
+    while (restAt < edges.length * 2) {
+      const id = restAt % edges.length, edge = edges[id], second = restAt++ >= edges.length;
+      if (second) { if (isStep(edge)) stepBlocked(standing, id); else continue; }
+      else if ((edge.kind === 6 || edge.kind === 7) && owns(edge)) answerOpen(edge, entryFor(edge)); else continue;
+      if ((restAt & 7) === 0 && performance.now() - begin >= budgetMs) return false;
+    }
+    return true;
+  }
   function warmBody(body, budgetMs = 3) {
     if (!active()) return true;
     if (bodyWarmEpoch !== cacheEpoch) { bodyWarmEpoch = cacheEpoch; bodyWarmAt = 0; }
@@ -387,5 +467,5 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
     }
     return true;
   }
-  return { config, stats, owns, edgeCost, leapCost, leapCosts, usableFor, warmBody, validateFresh: validate, warm, afterPick, waypoint, wayBack, directChase, startTraversal, beforeStep, sweep, queueDelay };
+  return { config, stats, owns, edgeCost, leapCost, leapCosts, usableFor, warmBody, validateFresh: validate, stepBlocked(enemy, id) { stepSync(); return stepBlocked(enemy, id); }, stepShut, warm, warmRest, afterPick, waypoint, wayBack, directChase, startTraversal, beforeStep, sweep, queueDelay };
 }

@@ -1,7 +1,7 @@
 // 壁を 1 回蹴る道（?kicks=1）の線に、壁・柱・床が掛からないか。始まりの床のどこから出ても（0.4 m おき）。鉄棒から壁へ直に入る所は、棒を離す点のまわりから。
-//   node tools/wall-kicks/clear.cjs [temple.html]
+//   node tools/wall-kicks/clear.cjs [temple.html]　（QUERY='&valley=1' で谷くぐりの壁も）
 const { open } = require('../temple/harness.cjs'), PAGE = process.argv[2] || 'index.html';
-(async () => { const { page, close, errors } = await open({ page: PAGE, port: +process.env.PORT || 9490, difficulty: 'normal', query: '&kicks=1&campRush=0', viewport: { width: 480, height: 270 } });
+(async () => { const { page, close, errors } = await open({ page: PAGE, port: +process.env.PORT || 9490, difficulty: 'normal', query: '&kicks=1&campRush=0' + (process.env.QUERY || ''), viewport: { width: 480, height: 270 } });
   console.log((await page.evaluate(() => { const I = __skyInternals, S = skyWallKicks, g = I.U.gravity, out = [];
     for (const k in S.list) { const L = S.list[k], bar = L.bar && (skyOldTownSwingCourse || {}).bars?.find(b => b.id === L.bar), F = { wall: [], kick: [L.off, [L.off[0], L.off[1] - .1, L.off[2]]], leap: L.leap && !L.leap.dive ? [L.kick.to] : [], miss: L.miss ? [L.off] : [] };
       for (const Z of !L.zone ? [] : Array.isArray(L.zone[0]) ? L.zone : [L.zone]) for (let x = Z[0]; x <= Z[2]; x += .4) for (let z = Z[1]; z <= Z[3]; z += .4) { const y = __game.st(x, z).filter(v => Math.abs(v - Z[4]) < .5).sort((a, b) => b - a)[0]; if (y != null && I.oe(x, y + .02, z, .3, 1.6)) F.wall.push([x, y, z]); }
