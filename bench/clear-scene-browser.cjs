@@ -24,7 +24,7 @@ const server = http.createServer(async (req, res) => { try { const name = path.r
       return { ctx, p, errors };
     };
     // Step the game by hand (60 Hz) from just before the end, and read when the result screen took over (game seconds).
-    const toEnd = (p, how, spot = [-4, 8, -6]) => p.evaluate(async ([how, spot]) => {
+    const toEnd = (p, how, spot = [-4, 8, -6]) => /* 中央屋上。12/29 夜に下の 1 階が広間になり、高さ 0 では屋根の下に立つ */ p.evaluate(async ([how, spot]) => {
       const G = window.__game, g = window.__skyInternals; window.__hold = true; G.P.invuln = 999;
       try { G.placeAt({ x: spot[0], y: spot[1] + .05, z: spot[2], yaw: 0 }); } catch {}
       for (let k = 0; k < 20; k++) { G.frameOnce(1 / 60); await new Promise(r => requestAnimationFrame(r)); }

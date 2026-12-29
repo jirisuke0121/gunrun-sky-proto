@@ -53,8 +53,7 @@ const wait = (page, predicate, argument) => page.waitForFunction(predicate, argu
         await editor.locator('#points button').first().click();await change('#x',32);await saved('walljump',0,0,32);
         assert.deepEqual(await live(),baseline,'wall drafts preserve permission and paint');
         const accepts=await game.evaluate(()=>{
-          // 12/29：橋の下の壁にアーチを抜いた（trap-spots.js の bridge）ので、壁は x 17〜29.2 と 31.6〜35 の 2 つに分かれた
-          const wall=window.__game.solids.find(b=>b.type==='mono'&&Math.abs(b.maxZ+1.5)<.05&&b.minX<26&&b.maxX>28);
+          const wall=window.__game.solids.find(b=>b.type==='mono'&&Math.abs(b.maxZ+1.5)<.05&&b.minX<26&&b.maxX>29);
           return [32,26].map(x=>window.__skyCanWallJumpAtSpot({r:.34,pos:{x,y:1.9,z:-.78}},()=>wall,{x:0,z:1}));
         });assert.deepEqual(accepts,[false,true]);
         await editor.locator('#remove').click();

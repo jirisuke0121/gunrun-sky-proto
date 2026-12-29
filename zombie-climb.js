@@ -41,21 +41,19 @@ export function createZombieClimb(game, runtime, flashbang) {
   const approachNodes = new Map();
   let approachGoal = null;
 
-  function lineInterval(bounds, strict = true) {
-    let enter = 0, leave = 1;
-    for (const [origin, end, lo, hi] of bounds) {
-      const delta = end - origin;
-      if (Math.abs(delta) < 1e-9) {
-        if (strict ? origin <= lo || origin >= hi : origin < lo || origin > hi) return null;
-      } else {
-        const t0 = (lo - origin) / delta, t1 = (hi - origin) / delta;
-        enter = Math.max(enter, Math.min(t0, t1));
-        leave = Math.min(leave, Math.max(t0, t1));
-        if (strict ? enter >= leave : enter > leave) return null;
-      }
-    }
-    return [enter, leave];
+  // One axis of a sweep: narrows [enter, leave], the part of the line that is inside the slab lo..hi. false = never inside.
+  // 12/29: plain numbers, no arrays. This runs for every box beside every line a chaser tries, and the little arrays it used to
+  // build were a third of all the garbage of a frame (170 of 535 KB); clearing garbage is what stops a phone for a moment.
+  let enter = 0, leave = 1;
+  function narrow(origin, end, lo, hi, strict) {
+    const delta = end - origin;
+    if (Math.abs(delta) < 1e-9) return !(strict ? origin <= lo || origin >= hi : origin < lo || origin > hi);
+    const t0 = (lo - origin) / delta, t1 = (hi - origin) / delta;
+    enter = Math.max(enter, Math.min(t0, t1));
+    leave = Math.min(leave, Math.max(t0, t1));
+    return !(strict ? enter >= leave : enter > leave);
   }
+  const from = [], upto = [];   // the stretches of the line with a floor under them (clearLineRaw)
   // A navigationTargets rebuild asks the same body sweeps over and over (about 13x
   // in a replay of a player standing off-graph at the old-town west edge, 150-250ms
   // per rebuild). A sweep depends only on its arguments, the boxes' off flags, the
@@ -93,33 +91,30 @@ export function createZombieClimb(game, runtime, flashbang) {
     if (runtime.INDOOR_ACCESS?.allowsMove && !runtime.INDOOR_ACCESS.allowsMove(a, b)) return false;
     // Exact body sweeps and floor-coverage intervals, instead of samples every
     // 18cm. Cost depends on nearby geometry, not on the height of the wall.
-    const r = enemy.r, h = enemy.h, supports = [];
-    for (const box of runtime.near(Math.min(a.x, b.x) - r, Math.min(a.z, b.z) - r,
-        Math.max(a.x, b.x) + r, Math.max(a.z, b.z) + r)) {
-      if (box.off) continue;
+    const r = enemy.r, h = enemy.h, list = runtime.near(Math.min(a.x, b.x) - r, Math.min(a.z, b.z) - r,
+      Math.max(a.x, b.x) + r, Math.max(a.z, b.z) + r); let count = 0;
+    for (let i = 0; i < list.length; i++) {
+      const box = list[i]; if (box.off) continue;
       if (enemy.passRail && box.type === 'rail') continue;   // 12/10 塔の登り：高欄を越える弧（zombie-hang.js の over）は高欄の当たり（架木の上の見えない 0.4 m）を通ってよい
-      if (lineInterval([
-        [a.x, b.x, box.minX - r, box.maxX + r],
-        [a.y + 0.012, b.y + 0.012, box.minY - h, box.maxY],
-        [a.z, b.z, box.minZ - r, box.maxZ + r],
-      ])) return false;
+      enter = 0; leave = 1;
+      if (narrow(a.x, b.x, box.minX - r, box.maxX + r, true) && narrow(a.y + 0.012, b.y + 0.012, box.minY - h, box.maxY, true) &&
+          narrow(a.z, b.z, box.minZ - r, box.maxZ + r, true)) return false;
       if (grounded) {
-        const interval = lineInterval([
-          // Match the actual capsule/AABB motor: a grounded actor may have
-          // its centre beyond a lip while part of its feet still overlaps it.
-          [a.x, b.x, box.minX - r + .0001, box.maxX + r - .0001],
-          [a.z, b.z, box.minZ - r + .0001, box.maxZ + r - .0001],
-          [a.y, b.y, box.maxY - 0.1, box.maxY + 0.35],
-        ], false);
-        if (interval) supports.push(interval);
+        // Match the actual capsule/AABB motor: a grounded actor may have
+        // its centre beyond a lip while part of its feet still overlaps it.
+        enter = 0; leave = 1;
+        if (narrow(a.x, b.x, box.minX - r + .0001, box.maxX + r - .0001, false) && narrow(a.z, b.z, box.minZ - r + .0001, box.maxZ + r - .0001, false) &&
+            narrow(a.y, b.y, box.maxY - 0.1, box.maxY + 0.35, false)) {
+          let k = count++; for (; k > 0 && from[k - 1] > enter; k--) { from[k] = from[k - 1]; upto[k] = upto[k - 1]; }   // kept in order of where they start
+          from[k] = enter; upto[k] = leave;
+        }
       }
     }
     if (grounded) {
-      supports.sort((a, b) => a[0] - b[0]);
       let covered = 0;
-      for (const [start, end] of supports) {
-        if (start > covered + 1e-7) return false;
-        covered = Math.max(covered, end);
+      for (let i = 0; i < count; i++) {
+        if (from[i] > covered + 1e-7) return false;
+        covered = Math.max(covered, upto[i]);
         if (covered >= 1) return true;
       }
       return false;
@@ -219,6 +214,14 @@ export function createZombieClimb(game, runtime, flashbang) {
       makeRouteAtPad(enemy, column, cap, normal, along, terrainOnly, false, true) ||
       makeRouteAtPad(enemy, column, cap, normal, along, terrainOnly, true, true);
   }
+  // An isolated/decorative top must not become a new dead end. FIELD is usable
+  // only when it targets this enemy's observed/remembered floor.
+  function topBarred(enemy, field, finish, player, node = landingNode(finish, enemy)) {
+    return wallTarget(enemy) && !window.skyZombieDescent?.hasNavigationTarget?.(player) || node < 0 ||
+      (field?.[node] ?? Infinity) >= sourceCost(enemy, field) - 0.5;
+  }
+  // The feet a route may start from, in the order they are tried: pressed to the wall, a step back, and both on the lip of the cap.
+  const feet = [[false, false], [true, false], [false, true], [true, true]];
   function makeRouteAtPad(enemy, column, cap, normal, along, terrainOnly, standOff, lip = false) {
     const player = targetFor(enemy), field = fieldFor(enemy);
     if (!player) return null;
@@ -264,10 +267,7 @@ export function createZombieClimb(game, runtime, flashbang) {
     const topRejects = () => {
       node = landingNode(finish, enemy);
       directTop = topPath(standing, cap, finish, player);
-      // An isolated/decorative top must not become a new dead end. FIELD is usable
-      // only when it targets this enemy's observed/remembered floor.
-      return !directTop && (wallTarget(enemy) && !window.skyZombieDescent?.hasNavigationTarget?.(player) || node < 0 ||
-        (field?.[node] ?? Infinity) >= sourceCost(enemy, field) - 0.5);
+      return !directTop && topBarred(enemy, field, finish, player, node);
     };
     if (!terrainOnly && topRejects()) return null;
     const approach = approachPoints(enemy, column, start);
@@ -293,6 +293,7 @@ export function createZombieClimb(game, runtime, flashbang) {
     if (!terrainOnly && zombies.some(other => other !== enemy && other.act?.kind === 'pillar' &&
         (other.act.column === column && other.act.normal === normal ||
          other.act.cap === cap && distance(other.act.segments.at(-1).to, finish) < enemy.r + other.r + 0.15))) return null;
+    if (terrainOnly === 'terrain') return { finish, seconds };   // waysUp: the half that does not depend on the player
     if (terrainOnly && topRejects()) return null;
     return { kind: 'pillar', column, cap, normal, node, directTop, segments, index: 0,
       from: point(enemy.pos.x, enemy.pos.y, enemy.pos.z), t: 0, travel: 0, originY: enemy.pos.y,
@@ -344,6 +345,108 @@ export function createZombieClimb(game, runtime, flashbang) {
     }
     return best || queued;
   }
+  // The nodes a pursuer could climb this cap from, and the column (the wall or post under it) of each. With them, what their answers can depend on
+  // (`boxes`, `rooms`: everything within the 1.5 m of a node, the body and a margin) and the answers worked out so far (`known`).
+  function spotsFor(cap) {
+    let candidates = approachNodes.get(cap); if (candidates) return candidates;
+    candidates = []; let { minX, maxX, minZ, maxZ } = cap;
+    // The floor slab may hang above a real wall/column. Search from that
+    // support's foot, rather than requiring a NAV node beside the slab's
+    // underside (which can be several metres above all reachable floors).
+    for (const [column, caps] of columns) if (caps.includes(cap)) {
+      minX = Math.min(minX, column.minX); maxX = Math.max(maxX, column.maxX); minZ = Math.min(minZ, column.minZ); maxZ = Math.max(maxZ, column.maxZ);
+      // makeRouteAtPad rejects a face whose column sticks out past the cap
+      // (more than 6 cm) when the 1.8 m body below cannot hang under the cap.
+      // If that holds for all four faces, the node can never yield a route:
+      // leave it out. On the temple map every ground node was a candidate for
+      // every box standing on the ground (about 11,000 per box, 0.1-0.27 s
+      // per rebuild on an iPhone). docs/TEMPLE_PERF_2026-12-04.md
+      const flush = faces.some(f => Math.abs(f.x ? (f.x > 0 ? cap.maxX - column.maxX : cap.minX - column.minX)
+        : (f.z > 0 ? cap.maxZ - column.maxZ : cap.minZ - column.minZ)) <= 0.061);
+      const underY = cap.minY - Math.max(1.8, 2.05) - 0.05;
+      for (const n of runtime.NAV.nodes) if (n.y < cap.maxY - .35 &&
+        n.y + 1.8 >= column.minY && distanceToTop(n, column) <= 1.5 &&
+        (flush || !(underY < n.y + 0.003))) candidates.push({ n, column });
+    }
+    minX -= 2.4; maxX += 2.4; minZ -= 2.4; maxZ += 2.4;
+    candidates.boxes = [...new Set(runtime.near(minX, minZ, maxX, maxZ))];
+    candidates.rooms = runtime.INDOOR_ACCESS?.roomsNear?.(minX, maxX, minZ, maxZ) || null;
+    candidates.known = new Map();
+    approachNodes.set(cap, candidates);
+    return candidates;
+  }
+  function groundState(spots) {
+    let state = solids.length + ':'; const { boxes, rooms } = spots;
+    for (let i = 0; i < boxes.length; i++) if (boxes[i].off) state += i + ',';
+    if (rooms) for (let i = 0; i < rooms.length; i++) state += rooms[i].entered ? 'e' : 'c'; else state += runtime.INDOOR_ACCESS?.revision | 0;
+    return state;
+  }
+  // 12/29: whether a body at such a node can get up each face, from which foot and in how many seconds, depends on the boxes and the rooms beside
+  // it only, not on where the runner is on top. That part was swept again every half metre the runner moved on a fence, a crate or a beam (about
+  // 10,000 sweeps, 28-54 ms in one frame of an iPhone). It is kept, and what is left is the walk along the top.
+  // The answer of one node: for each face, the feet that work, in the order makeRoute tries them. null = no way up.
+  function waysUp(n, body, column, cap) {
+    let ways = null;
+    for (const normal of faces) {
+      const along = normal.x ? n.z : n.x; let tries = null;
+      for (const [standOff, lip] of feet) { const way = makeRouteAtPad(body, column, cap, normal, along, 'terrain', standOff, lip); if (way) (tries ||= []).push(way); }
+      if (tries) (ways ||= []).push(tries);
+    }
+    return ways;
+  }
+  const bodyAt = n => ({ pos: point(n.x, n.y + 0.003, n.z), r: 0.3, h: 1.8, onGround: true });
+  const NOBODY = [];
+  function climbable(cap) {
+    const spots = spotsFor(cap), state = groundState(spots); let list = spots.known.get(state);
+    if (list) return list;
+    if (!spots.length || !targetFor(bodyAt(spots[0].n))) return NOBODY;
+    list = []; for (const { n, column } of spots) { const ways = waysUp(n, bodyAt(n), column, cap); if (ways) list.push({ n, ways }); }
+    keep(spots, state, list); return list;
+  }
+  function keep(spots, state, list) { if (spots.known.size > 5) spots.known.clear(); spots.known.set(state, list); }
+  // The same ahead of time, at home (home-warm.js), budgetMs at a time: the tops within 45 m of the middle of the map, as they are now, and then the
+  // ones beside a building as they will be once the runner has walked in. true = done. A top that was not reached is worked out when it is needed.
+  let warmTops = null, warmAt = 0, half = null;
+  function warm(budgetMs = 3) {
+    if (!lineMemoAllowed) return true;
+    const begin = performance.now(), access = runtime.INDOOR_ACCESS, far = b => Math.hypot(b.minX + b.maxX, b.minZ + b.maxZ) / 2;
+    warmTops ||= [...columns.keys()].filter(b => far(b) < 45).sort((a, b) => far(a) - far(b));
+    lineMemoSync(); lineMemoOn = true; const real = lineState;
+    try {
+      while (warmAt < warmTops.length * 2) {
+        const cap = warmTops[warmAt % warmTops.length], open = warmAt >= warmTops.length, spots = spotsFor(cap);
+        const closed = open && access?.asIfEntered && spots.rooms ? spots.rooms.filter(room => !room.entered).map(room => room.id) : [];
+        if (open && !closed.length) { warmAt++; continue; }
+        const ask = work => open ? access.asIfEntered(closed, work) : work(), state = ask(() => groundState(spots));
+        if (spots.known.has(state)) { warmAt++; continue; }
+        if (half?.cap !== cap || half.state !== state) half = { cap, state, at: 0, list: [] };
+        // The remembered sweeps belong to the rooms as they really are: asked as if one were open, they are kept apart.
+        const key = open ? real + ' as if entered ' + closed.join() : real; if (lineState !== key) { lineValue.fill(0); lineState = key; }
+        const done = ask(() => {
+          while (half.at < spots.length) {
+            const { n, column } = spots[half.at++], ways = waysUp(n, bodyAt(n), column, cap); if (ways) half.list.push({ n, ways });
+            if ((half.at & 7) === 0 && performance.now() - begin >= budgetMs) return false;
+          }
+          return true;
+        });
+        if (!done) return false;
+        keep(spots, state, half.list); half = null; warmAt++;
+        if (performance.now() - begin >= budgetMs) return warmAt >= warmTops.length * 2;
+      }
+    } finally { lineMemoOn = false; }
+    return true;
+  }
+  function fromNode(body, cap, ways) {
+    const player = targetFor(body); if (!player || !ways.length) return Infinity;
+    const field = fieldFor(body), standing = { r: body.r, h: 1.8 }; let best = Infinity;
+    for (const tries of ways) for (const way of tries) {
+      const directTop = topPath(standing, cap, way.finish, player);
+      if (directTop) best = Math.min(best, (way.seconds + distance(way.finish, player.pos) / walkSpeed(body)) * 6);
+      else if (topBarred(body, field, way.finish, player)) continue;
+      break;
+    }
+    return best;
+  }
   function navigationTargets() {
     // A mono roof has no NAV node. Falling back to the player's old node
     // sends pursuers away before the stall detector can ever find its wall.
@@ -366,46 +469,26 @@ export function createZombieClimb(game, runtime, flashbang) {
     }
     if (approachGoal?.cap === cap && game.ceRef() < approachGoal.until &&
         distance(approachGoal.pos, realPlayer.pos) < 0.5) return approachGoal.ids.length ? approachGoal.ids : null;
-    let candidates = approachNodes.get(cap);
-    if (!candidates) {
-      candidates = [];
-      // The floor slab may hang above a real wall/column. Search from that
-      // support's foot, rather than requiring a NAV node beside the slab's
-      // underside (which can be several metres above all reachable floors).
-      for (const [column, caps] of columns) if (caps.includes(cap)) {
-        // makeRouteAtPad rejects a face whose column sticks out past the cap
-        // (more than 6 cm) when the 1.8 m body below cannot hang under the cap.
-        // If that holds for all four faces, the node can never yield a route:
-        // leave it out. On the temple map every ground node was a candidate for
-        // every box standing on the ground (about 11,000 per box, 0.1-0.27 s
-        // per rebuild on an iPhone). docs/TEMPLE_PERF_2026-12-04.md
-        const flush = faces.some(f => Math.abs(f.x ? (f.x > 0 ? cap.maxX - column.maxX : cap.minX - column.minX)
-          : (f.z > 0 ? cap.maxZ - column.maxZ : cap.minZ - column.minZ)) <= 0.061);
-        const underY = cap.minY - Math.max(1.8, 2.05) - 0.05;
-        for (const n of runtime.NAV.nodes) if (n.y < cap.maxY - .35 &&
-          n.y + 1.8 >= column.minY && distanceToTop(n, column) <= 1.5 &&
-          (flush || !(underY < n.y + 0.003))) candidates.push({ n, column });
-      }
-      approachNodes.set(cap, candidates);
-    }
     const ids = [], costs = {};
+    const offer = (n, best) => {
+      if (!Number.isFinite(best)) return;
+      if (costs[n.id] === undefined) ids.push(n.id);
+      costs[n.id] = Math.min(costs[n.id] ?? Infinity, Math.round(best * 100) / 100);
+    };
     stats.targetBuilds++;
     if (lineMemoAllowed) { lineMemoSync(); lineMemoOn = true; }
     try {
-    for (const { n, column } of candidates) {
-      const body = { pos: point(n.x, n.y + 0.003, n.z), r: 0.3, h: 1.8, onGround: true };
       // This only establishes terrain clearance. Occupied climb lanes are
       // queued later, rather than invalidating the entire approach field.
-      let best = Infinity;
-      for (const normal of faces) {
-        const route = makeRoute(body, column, cap, normal, normal.x ? n.z : n.x, true);
-        if (route?.directTop) best = Math.min(best, route.score * 6);
+      if (lineMemoAllowed) for (const { n, ways } of climbable(cap)) offer(n, fromNode(bodyAt(n), cap, ways));
+      else for (const { n, column } of spotsFor(cap)) {
+        const body = bodyAt(n); let best = Infinity;
+        for (const normal of faces) {
+          const route = makeRoute(body, column, cap, normal, normal.x ? n.z : n.x, true);
+          if (route?.directTop) best = Math.min(best, route.score * 6);
+        }
+        offer(n, best);
       }
-      if (Number.isFinite(best)) {
-        if (costs[n.id] === undefined) ids.push(n.id);
-        costs[n.id] = Math.min(costs[n.id] ?? Infinity, Math.round(best * 100) / 100);
-      }
-    }
     } finally { lineMemoOn = false; }
     // A NAV node on a roof can itself be isolated. Keep that true goal at zero
     // and add checked climb departures with their remaining travel cost, so
@@ -794,6 +877,6 @@ export function createZombieClimb(game, runtime, flashbang) {
     if (approaching) this.act = action;
     if (!this.dead && this.stun <= 0 && !flashbang.blinded(this)) pose(this);
   };
-  return { config, stats, navigationTargets, clearLine, limbPose, setLineMemo(on) { lineMemoAllowed = !!on; }, get columns() { return columns.size; },
+  return { config, stats, navigationTargets, clearLine, limbPose, warm, setLineMemo(on) { lineMemoAllowed = !!on; }, get columns() { return columns.size; },
     state(enemy) { const t = tracks.get(enemy); return { wait: t?.wait || 0, climbing: enemy.act?.kind === 'pillar', stage: enemy.act?.segments?.[enemy.act.index]?.kind || null, searching: scan?.enemy === enemy }; } };
 }

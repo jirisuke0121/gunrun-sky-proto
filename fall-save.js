@@ -50,7 +50,13 @@
     if (!to) from = 0; // 降りられる床が無い：踏み切った所まで線をそのまま戻る
     // 1 歩の動きは「上下 → 横」の順なので、板の角をまたいだ所をまっすぐ結ぶと、体が角に重なる（12/24）。そこだけ、動いた順に戻す（横 → 上下）。
     const back = trail.slice(from).reverse(), line = [here], len = [0];
-    for (const p of back) { const a = line[line.length - 1]; if (!clear(a, p)) line.push({ x: p.x, y: a.y, z: p.z }); line.push(p); }
+    // よじ登りの途中は、本編が体を縁の角に 1〜3 cm 掛けて動かす。その点は飛ばして、角の外を回る（12/29）。回る道も掛かるときは、前と同じに点をたどる。
+    const fits = p => I.oe(p.x, p.y + .03, p.z, .3, 1.7), corner = (a, p) => ({ x: p.x, y: a.y, z: p.z });
+    for (let i = 0; i < back.length; i++) {
+      const a = line[line.length - 1]; let p = back[i];
+      if (!fits(p)) { let j = i + 1; while (j < back.length && j < i + 8 && !fits(back[j])) j++; const q = j < i + 8 && back[j], m = q && corner(a, q); if (q && fits(m) && clear(a, m) && clear(m, q)) { i = j; p = q; } }
+      if (!clear(a, p)) line.push(corner(a, p)); line.push(p);
+    }
     for (let i = 1; i < line.length; i++) len.push(len[i - 1] + Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y, line[i].z - line[i - 1].z));
     const total = len[len.length - 1] || 1, top = line[line.length - 1];
     const T = Math.max(CFG.pullMin, Math.min(CFG.pullMax, total / CFG.pull));

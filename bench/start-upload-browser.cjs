@@ -25,7 +25,7 @@ const port = process.env.START_UPLOAD_PORT || '8897', base = `http://127.0.0.1:$
       const page = await ctx.newPage();
       page.on('pageerror', e => errors.push(url + ': ' + e.message));
       await page.route('https://**/*', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"top":[],"total":0}' }));
-      await page.goto(base + url);
+      await page.goto(base + url, { timeout: 120000 });
       await page.waitForFunction(() => window.__game && window.skyHomeWarm && !document.getElementById('bStart').disabled, null, { timeout: 180000 });
       // 下準備が走者を描く直前と直後を拾う
       await page.waitForFunction(() => window.skyHomeWarm.stats.compiles >= 1, null, { timeout: 120000 });
@@ -54,8 +54,10 @@ const port = process.env.START_UPLOAD_PORT || '8897', base = `http://127.0.0.1:$
       const ctx4 = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); await ctx4.addInitScript(glInit);
       const page4 = await ctx4.newPage(); page4.on('pageerror', e => errors.push(url + ' (4): ' + e.message));
       await page4.route('https://**/*', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"top":[],"total":0}' }));
-      await page4.goto(base + url);
+      let arrive; const late = url === 'temple.html', gate = new Promise(done => { arrive = done; }); if (late) await page4.route(/-lo\.glb/, async route => { await gate; await route.continue(); });   // 寺では、追手の遠い体が支度の後に届く遅い回線を試す（12/29：走り出しの 1 コマ目で組んでいた）
+      await page4.goto(base + url + '?sniper=1', { timeout: 120000 });   // sniper=1：スナイパーの箱も出す（自動操作では出ない）
       await page4.waitForFunction(() => { const s = window.skyHomeWarm.stats, n = (window.__skyInternals.zombieModels() || []).length; return n >= 6 && s.rest && s.models >= n; }, null, { timeout: 120000 });
+      if (late) { assert.equal(await page4.evaluate(() => __skyInternals.zombieModels().filter(e => e.lo).length), 0); arrive(); await page4.waitForFunction(() => { const s = window.skyHomeWarm.stats; return s.lateShapes > 1 && s.rest && __skyInternals.zombieModels().every(e => e.lo); }, null, { timeout: 60000 }); await page4.waitForTimeout(2500); }
       const mid = await page4.evaluate(() => { const g = __game, C = __glc, out = []; window.__hold = true; g.startGame(); g.P.invuln = 1e9;
         const sel = document.getElementById('challengeDifficulty'); if (sel) { sel.value = 'hard'; sel.dispatchEvent(new Event('change')); }
         let last = { ...C };
@@ -66,6 +68,20 @@ const port = process.env.START_UPLOAD_PORT || '8897', base = `http://127.0.0.1:$
       console.log(url, 'mid-run', JSON.stringify(mid));
       assert.deepEqual(mid.out, [], url + ': ランの途中で新しいシェーダーか大きな画像を作った [秒, シェーダー, 画像 KB]');
       assert.ok(mid.stats.models >= mid.models && mid.stats.restSteps >= mid.models * 2, url + ': 追手のモデルを全部先に描いていない');
+      // (5) 12/29：使った瞬間に初めて作る物（分身・衝撃玉・スナイパーの箱の光の柱・缶の火花）も、ホームで先に組んである（docs/TRAP_SPOTS_2026-12-29.md の 10-10）。
+      //     前は、分身は使うたび・衝撃玉は 1 回めに、走っている途中でシェーダーを組んでいた（iPhone で 0.2〜0.5 秒止まる）。物を足したら home-warm.js の MADE_LATE に。
+      const tools = await page4.evaluate(() => { const g = __game, C = __glc, c = g.P, out = [], used = []; let v = 7; const rnd = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296);
+        const press = code => { for (const t of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(t, { code, bubbles: true })); };
+        const go = (name, n) => { for (let i = 0; i < n; i++) { c.invuln = 1e9; c.life = Math.max(c.life, 5); const a = { link: C.link, tex: C.texBytes }; g.frameOnce(1 / 60); if (C.link > a.link || C.texBytes - a.tex > 512 * 1024) out.push([name, i, C.link - a.link, Math.round((C.texBytes - a.tex) / 1024)]); } };
+        const flat = g.NAV.nodes.filter(q => q.y > -1 && q.y < 14 && Math.abs(q.x) < 60 && Math.abs(q.z) < 40 && g.NAV.out[q.id].length > 12), spot = () => { const q = flat[Math.floor(rnd() * flat.length)]; g.placeAt({ x: q.x, y: q.y + .05, z: q.z, yaw: rnd() * 6.28 }); go('置く', 12); };
+        for (let k = 0; k < 2; k++) { const was = skyDecoy.stats.used; for (let i = 0; i < 12 && skyDecoy.stats.used === was; i++) { spot(); press('Digit2'); go('分身', 3); } if (skyDecoy.stats.used > was) used.push('分身'); go('分身', 40); skyDecoy.reset(); go('分身が消える', 10); }
+        for (let i = 0; i < 12 && !skyFlashbang.stats.thrown; i++) { spot(); press('Digit1'); go('衝撃玉', 3); } if (skyFlashbang.stats.thrown) used.push('衝撃玉'); go('衝撃玉', 110);
+        for (let i = 0; i < 8 && !used.includes('SR'); i++) { spot(); skyWeaponDrops.spawnNow(); go('武器箱', 40); if (skyWeaponDrops.crates().some(b => /SR/.test(b.weapon))) used.push('SR'); }
+        spot(); press('Digit4'); go('ジャンプ弾', 60); const b = window.skyBlastBarrels?.barrels?.[0]; if (b) { g.placeAt({ x: b.x + 6, y: b.y ?? 0, z: b.z, yaw: 0 }); go('置く', 5); skyBlastBarrels.detonate(b); used.push('缶'); go('缶', 60); }
+        return { out, used, over: g.GAME.over }; });
+      console.log(url, 'tools', JSON.stringify(tools));
+      assert.deepEqual(tools.used.slice(0, 4), ['分身', '分身', '衝撃玉', 'SR'], url + ': 道具を使えていない（検査が見ていない）'); assert.equal(tools.over, false);
+      assert.deepEqual(tools.out, [], url + ': 道具を使った瞬間に、新しいシェーダーか大きな画像を作った [道具, コマ, シェーダー, 画像 KB]');
       await ctx4.close();
     }
     assert.deepEqual(errors, []);

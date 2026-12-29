@@ -17,7 +17,9 @@
     'touchAlign', // 12/25 iPhone のタップ位置のずれの補正（touch-align.js。押した場所を見えている場所に合わせるだけ）
     'nearTap', // 12/29 円を少し外れた指も、いちばん近いボタンの物にする（touch-rescue.js。押せる範囲だけ）
     'camRoom', // 12/29 カメラの居場所：細い物は通す・空いている側へ・なめらかに寄る（camera-room.js。絵だけ）
+    'climbView', 'turnEase', // 12/29 よじ登り・縁つかみ・乗り越え・はしご・技の間、体の絵とカメラを 1 コマで飛ばさない（human-view.js・flow-smooth.js。絵だけ）
     'slopeSides', // 12/29 東西の坂の側面の壁が見えなかった（enhancements.js。絵だけ・当たりは同じ、docs/TRAP_SPOTS_2026-12-29.md の 8 章）
+    'lowPath', // 12/29 町の下の通路に、当たりの無い石の壁を立てない（town-foundation.js。絵だけ、同じ文書の 10-4）
     'lang', 'go', 'mapGo', 'dev', 'unlock', // unlock: difficulty-unlock.js（all＝全部開く・reset＝消す。選べる難易度だけ）
     // 音
     'bgm', 'snd', 'snd_debug', 'speedSfx', 'impactSfx', 'nearVoice', // nearVoice: 12/25 近づく声（near-voice-sfx.js。既定、=0 で前）
@@ -60,7 +62,7 @@
     'hookLow',   // 12/29 軒の下の的で、頭が上の床に当たって綱が外れても奈落へ投げ出さない（hook-landing.js、同じ文書の 7 章）
     'dropRun',   // 12/29 走って下の床へ降りるとき、宙で遅くならない（gap-trick.js の planRun、同じ文書の 9 章）
     'windowTrick',   // 12/29 窓への飛び込みの決め技（flow-vault.js の toWindow、docs/WINDOW_TRICK_2026-12-29.md）
-    'wallCatch', 'windowAim',   // 12/29 壁走りの角・蹴り・届かない壁で落ちない（wall-catch.js）・窓の前の台から窓へ寄せる（window-dive.js、同じ文書の 6 章）
+    'wallCatch', 'wallLeave', 'wallBrink', 'windowAim',   // 12/29 壁走りの角・蹴り・届かない壁で落ちない・壁を走り終えた先に床が無いときだけ手前の床へ降ろす・奈落へ落ちるときだけ、浅い角度でも手の届く縁をつかむ（wall-catch.js）・窓の前の台から窓へ寄せる（window-dive.js、同じ文書の 6 章）
     'ease',   // 12/29 イージーを逃げ切るまで、覚えた技の所で 1 回だけゆっくりに（first-ease.js、docs/FIRST_NIGHT_2026-12-28.md 13 章）
     'taki',   // 12/28 滝をさかのぼる道（寺だけ、既定。temple-taki.js、docs/TEMPLE_TAKI_2026-12-28.md）
     'hall',   // 12/28 堂の中を抜ける道（寺だけ、既定。temple-hall.js、docs/TEMPLE_HALL_2026-12-28.md）
@@ -86,7 +88,7 @@
     'lineCue',   // 12/29 つながる道の押しどき（着いて 0.9 秒は受け付ける・始める所の輪と点線。line-moves.js・gap-show.js、docs/TOWN_LINE_2026-12-27.md 15 章）
     'farAuto',   // 12/29 滑り台から筒に入れば、押さなくても大飛び（既定。0 で前。town-line.js、docs/TOWN_LINE_2026-12-27.md 14 章）
     'line',   // 12/27 つながる道（東の塔 → 西の塔 → 中央屋上。town-line.js、docs/TOWN_LINE_2026-12-27.md）
-    'cornerSlip', 'snagMap', 'cornerMap',   // 12/28 物の角で止まらず脇を抜ける・物と物の間のすき間（corner-slip.js・map-prune.js、docs/SNAG_PASS_2026-12-28.md）
+    'cornerSlip', 'snagMap', 'cornerMap', 'stairHop',   // 12/28 物の角で止まらず脇を抜ける・物と物の間のすき間（corner-slip.js・map-prune.js、docs/SNAG_PASS_2026-12-28.md）
     'bumpStun',   // 12/28 壁に挟んだ追手のよろけを延ばさない（bite-shove.js の skyBumpStun、docs/BUMP_STUN_2026-12-28.md）
     'combo',  // 12/18 連続技の試作（北の通りの下屋。combo-links.js、docs/COMBO_PLAN_2026-12-17.md 8 章）
     'roofs',  // 12/22 屋根の町の試作（中央屋上の屋根裏 3 つ・町の切妻 4 軒。roof-town.js、docs/ROOF_TOWN_2026-12-22.md）

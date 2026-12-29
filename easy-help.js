@@ -55,7 +55,8 @@
     if (vy < -1 && ledge(x, y, z)) return grabbed('ledge');
     const hang = root.skyLedgeHang; if (hang?.holds?.length && hang.findGrab) { const yaw = I().c.yaw; if (hang.findGrab(hang.holds, { x, y, z }, { x: vx, z: vz }, { x: -Math.sin(yaw), z: -Math.cos(yaw) })) return grabbed('hold'); }
     const speed = Math.hypot(vx, vz) || 1;
-    for (const l of grabLines()) { if (l.soon && air > l.soon || l.dir && (Math.abs(vx * l.dir[0] + vz * l.dir[1]) < speed * .6 || Math.abs((z - l.mid[2]) * l.dir[0] - (x - l.mid[0]) * l.dir[1]) > l.half)) continue; const [d, h] = near2(x, z, l.a, l.b); if (d < l.r && h - y > l.lo && h - y < l.hi) return grabbed('line'); }
+    for (const l of grabLines()) { if (!walls && l.dir && root.skySwing?.would) continue;   // 壁を離れた後の先読みは、鉄棒を本編の決まりで見る（wall-catch.js の help）
+      if (l.soon && air > l.soon || l.dir && (Math.abs(vx * l.dir[0] + vz * l.dir[1]) < speed * .6 || Math.abs((z - l.mid[2]) * l.dir[0] - (x - l.mid[0]) * l.dir[1]) > l.half)) continue; const [d, h] = near2(x, z, l.a, l.b); if (d < l.r && h - y > l.lo && h - y < l.hi) return grabbed('line'); }
     if (!walls) return false;   // 壁を蹴って離れるときの先読み（wall-catch.js）
     const can = root.__skyCanWallRunOnFace, v = Math.hypot(vx, vz); if (!can || v < 3.5 || !pressing || vy < -7) return false;
     for (const w of I().near(x - 1.4, z - 1.4, x + 1.4, z + 1.4)) {

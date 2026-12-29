@@ -1,5 +1,5 @@
 // 西の壁の使い分けと、蹴った後の線（12/29、docs/WALL_KICKS_2026-12-28.md 9 章）。node bench/wall-choice-browser.cjs
-//   ① 壁へ向かって倒して押す＝駆け上がり ② 沿って倒して押す＝横走り ③ 「JUMP」の所で蹴れば、倒している向きに関係なく奈落へ落ちない ④ ?wallAim=0&kickKeep=0 は前のまま（床の無かった町では落ちる）
+//   ① 壁へ向かって倒して押す＝駆け上がり ② 沿って倒して押す＝横走り ③ 「JUMP」の所で蹴れば、倒している向きに関係なく奈落へ落ちない ④ 床の無かった町（?ways=0）で ?wallAim=0&kickKeep=0&wallLeave=0 は前のまま（落ちる。wallLeave＝壁を離れた後の守り。これだけでも同じ 60 回で落ちない）
 const { open } = require('../tools/temple/harness.cjs'), assert = require('assert');
 const run = async (q, port) => { const { page, close, errors } = await open({ page: 'index.html', port, difficulty: 'hard', query: '&campRush=0&returnRush=0&loopRush=0&bigLap=0&pack=0&unlock=all' + q, viewport: { width: 480, height: 270 } }); await page.addScriptTag({ path: __dirname + '/../tools/flow/lib.js' });
   const r = await page.evaluate(() => { const g = __game, c = g.P, K = F.K, key = t => { for (const o of [window, document]) o.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true })); };
@@ -12,4 +12,4 @@ const run = async (q, port) => { const { page, close, errors } = await open({ pa
 (async () => { const r = await run('', 9489); console.log(JSON.stringify(r)); assert(r.into.every(x => x[0] === '駆け上がり' && x[1] === 'up'), '壁へ倒せば駆け上がり'); assert(r.along.every(x => x[0] === '横走り' && x[1] === 'along'), '沿えば横走り'); assert.strictEqual(r.falls, 0, '蹴って落ちない'); assert.deepStrictEqual(r.errors, []);
   // 着く線を通すこと（kickKeep）は、下に床の無かった前の町（?ways=0）で見る：12/29 夜に、蹴った先の下を床にしたので、今の町ではどの向きでも床に着く
   const w = await run('&ways=0', 9491); console.log(JSON.stringify(w)); assert.strictEqual(w.falls, 0, '床が無くても落ちない'); assert(w.stats.keeps > 0);
-  const o = await run('&ways=0&wallAim=0&kickKeep=0', 9490); console.log(JSON.stringify(o)); assert(o.falls > 5, '前は落ちていた'); assert(o.along.some(x => x[0] === '駆け上がり'), '前は沿っていても駆け上がった'); console.log('ok'); })().catch(e => { console.error(e); process.exit(1); });
+  const o = await run('&ways=0&wallAim=0&kickKeep=0&wallLeave=0', 9490); console.log(JSON.stringify(o)); assert(o.falls > 5, '前は落ちていた'); assert(o.along.some(x => x[0] === '駆け上がり'), '前は沿っていても駆け上がった'); console.log('ok'); })().catch(e => { console.error(e); process.exit(1); });

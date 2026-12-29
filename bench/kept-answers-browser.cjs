@@ -1,0 +1,27 @@
+// 追手が 1 コマで計算していた物を、覚えておく形にした所（12/29、docs/TRAP_SPOTS_2026-12-29.md 10-9）が、その場で計算し直した答えと 1 つも違わないことを確かめる。旧市街・寺。
+//   ① 体が通れない段（zombie-routing.js の stepBlocked）② 建物のそばの跳び（同 leapCost。建物に入る前と後の両方を先に求めておく）③ 足場の上に立つ人へ登る道（zombie-climb.js の navigationTargets）
+//   ホームの裏の下準備（warmRest・warm）を済ませてから、建物に入る・箱が消える（窓が割れる・扉が開く）・戻る・新しいランで出直す、のそれぞれの後で比べる。
+//   node bench/kept-answers-browser.cjs [index.html|temple.html]
+const { open } = require('../tools/temple/harness.cjs');
+const look = () => { const g = __game, c = g.P, I = __skyInternals, R = window.skyZombieRouting, C = window.skyZombieClimb, A = g.INDOOR_ACCESS, E = g.NAV.E, N = g.NAV.nodes; g.debug.renderer.render = () => {}; g.debug.renderer.clear = () => {};
+  for (let i = 0; i < 40; i++) { c.life = 9; c.invuln = 1e9; g.frameOnce(1 / 60); } for (const z of g.zombies) z.dead = true; const bodies = [{ r: .3, h: 1.8 }, { r: .3, h: .9 }], out = { scenes: [], steps: 0, leaps: 0, tops: 0, bad: [] };
+  let seed = 7; const rnd = () => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff, stepIds = E.map((e, id) => id).filter(id => { const e = E[id], dy = Math.abs(N[e.from].y - N[e.to].y); return e.kind === 0 && !e.door && dy >= .05 && dy <= .9; }), leapIds = E.map((e, id) => id).filter(id => (E[id].kind === 6 || E[id].kind === 7) && R.owns(E[id]));
+  const tops = g.solids.filter(b => ['slab', 'mono', 'beam'].includes(b.type) && !b.off && b.maxX - b.minX > .3 && b.maxZ - b.minZ > .3 && Math.hypot(b.minX + b.maxX, b.minZ + b.maxZ) < 100 && (b.maxX - b.minX) * (b.maxZ - b.minZ) < 160);
+  const put = p => { g.placeAt({ x: p[0], y: p[1] + .003, z: p[2], yaw: 0 }); c.vel.set(0, 0, 0); c.onGround = true; c.pos.set(p[0], p[1], p[2]); }, nav = () => { const r = C.navigationTargets(); return JSON.stringify(r ? { ids: [...r], costs: r.costs || null } : null); };
+  const top = (memo, p) => { C.setLineMemo(memo); put([p[0] + 40, 90, p[2] + 40]); nav(); put(p); return nav(); };
+  const compare = (name, every) => { for (let i = 0; i < 24; i++) I.advance ? 0 : g.advance(1 / 60); const s = { name, steps: 0, shut: 0, leaps: 0, tops: 0, ways: 0 }, was = [c.pos.x, c.pos.y, c.pos.z];
+    for (const id of stepIds) for (const b of bodies) { if (b.h < 1 && id % 5) continue; const kept = R.stepBlocked(b, id), fresh = R.stepShut(b, E[id]); s.steps++; if (fresh) s.shut++; if (kept !== fresh) out.bad.push([name, 'step', id, kept, fresh]); }
+    for (const id of leapIds) { if (!A) break; const price = R.leapCost(E[id]), fresh = A.edgeAllowed(E[id], g.NAV) && R.validateFresh(E[id]); s.leaps++; if (Number.isFinite(price) !== fresh) out.bad.push([name, 'leap', id, price, fresh]); }
+    for (let i = Math.floor(rnd() * every); i < tops.length; i += every) { const b = tops[i]; if (b.off) continue; let p = null; for (let k = 0; k < 40 && !p; k++) { const q = [b.minX + (b.maxX - b.minX) * (.04 + .92 * rnd()), b.maxY, b.minZ + (b.maxZ - b.minZ) * (.04 + .92 * rnd())], id = g.nodeAt(q[0], q[1] + .1, q[2]); if (id < 0 || Math.abs(N[id].y - q[1]) >= .35) p = q; } if (!p) continue;   // 経路の点の無い所（柵・木箱・細い梁）だけが、この計算を使う
+      const raw = top(false, p), memo = top(true, p); s.tops++; if (raw !== 'null') s.ways++; if (raw !== memo) out.bad.push([name, 'top', p.map(v => +v.toFixed(2)).join(' '), memo.slice(0, 90), raw.slice(0, 90)]); }
+    C.setLineMemo(true); put(was); out.steps += s.steps; out.leaps += s.leaps; out.tops += s.tops; out.scenes.push(s); };
+  const t0 = performance.now(); R.warm(1e9); R.warmRest(1e9); C.warm(1e9); out.warmMs = Math.round(performance.now() - t0);
+  compare('始まり', 1); const rooms = A?.snapshot() || [];
+  for (const room of rooms) A.observe({ x: (room.minX + room.maxX) / 2, y: room.minY + .5, z: (room.minZ + room.maxZ) / 2 }); out.entered = (A?.snapshot() || []).filter(r => r.entered).length; compare('建物に入った後', 1);
+  const off = []; for (let k = 0; k < 40; k++) { const e = E[stepIds[Math.floor(rnd() * stepIds.length)]], n = N[e.from], b = g.near(n.x - .6, n.z - .6, n.x + .6, n.z + .6).find(b => !b.off && Math.abs(b.maxY - n.y) < 2 && (b.maxX - b.minX) * (b.maxZ - b.minZ) < 60); if (b) { b.off = true; off.push(b); } }
+  compare('箱が ' + off.length + ' 個消えた後', 2); for (const b of off) b.off = false; compare('戻した後', 2); A?.reset(); compare('新しいラン', 1); return out; };
+const only = process.argv[2]; let ok = true; const check = (v, m) => { console.log((v ? 'ok  ' : 'NG  ') + m); ok &&= v; };
+(async () => { for (const page of only ? [only] : ['index.html', 'temple.html']) { const g = await open({ page, port: +(process.env.PORT || 8959), difficulty: 'hard', viewport: { width: 480, height: 270 }, query: '&manualFire=1&paraglider=0&campRush=0&returnRush=0&loopRush=0&bigLap=0&pack=0' + (page[0] === 't' ? '&tv=noambush' : '') });
+    try { const r = await g.page.evaluate(look), q = r.scenes; for (const s of q) console.log('    ' + JSON.stringify(s));
+      check(!r.bad.length, `${page}：段 ${r.steps}・跳び ${r.leaps}・足場の上 ${r.tops} の答えが、計算し直した物と同じ ${JSON.stringify(r.bad.slice(0, 4))}（違い ${r.bad.length}）`); check(q[0].shut > 20 && q.reduce((a, b) => a + b.ways, 0) > 40 && (page[0] === 't' || q[0].leaps > 2000 && r.entered > 3) && q.length === 5, `${page}：通れない段・登る道のある足場を、本当に見ている（下準備 ${r.warmMs} ms・開いた建物 ${r.entered}）`);
+      const errs = g.errors.filter(e => !/404|Failed to load/.test(String(e))); check(!errs.length, 'エラーなし ' + errs.slice(0, 2).join(' / ')); } finally { await g.close(); } } console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1); })().catch(e => { console.error(e); process.exit(1); });

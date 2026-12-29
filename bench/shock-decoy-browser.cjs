@@ -68,7 +68,7 @@ const PORT = 8818;
         }
         if (roof) break; }
       if (roof) {
-        const { n, dx, dz } = roof; stand(n.x - dx * 1.5, n.y, n.z - dz * 1.5); const z = zs[0]; put(z, n.x, n.y, n.z); if (zs[1]) put(zs[1], 900, 0, 900);
+        const { n, dx, dz } = roof; stand(n.x - dx * 1.5, n.y, n.z - dz * 1.5); const z = zs[0]; if (!g.zombies.includes(z)) g.zombies.push(z); /* 分身の確かめの間、町の外（x 900）で待たせた追手が片付けられていることがある（12/29） */ put(z, n.x, n.y, n.z); if (zs[1]) put(zs[1], 900, 0, 900);
         tick(2, () => { put(z, n.x, n.y, n.z); if (zs[1]) put(zs[1], 900, 0, 900); });
         const hp0 = z.hp = z.maxHp || z.hp, y0 = z.pos.y; F.throw();
         let minHp = hp0, died = false; for (let i = 0; i < 180; i++) { c.invuln = 1e9; if (zs[1]) put(zs[1], 900, 0, 900); g.advance(dt); minHp = Math.min(minHp, z.hp); died = died || z.dead; }
@@ -77,8 +77,16 @@ const PORT = 8818;
       out.cfg = { duration: F.config.duration, decoy: D.config.duration };
       return out;
     });
+    // PC の走者には、描いた時に輪郭線が付く。付いた後も、分身（走者の写し）を作るのが重くならない。12/29 までは、投げるたびに何秒も止まっていた（この検査は画面を描かないので、見えていなかった）
+    const twin = query ? null : await page.evaluate(() => {
+      const g = __game, s = __skyInternals, body = () => s.ue.children.find(o => o.name === 'Unity challenge human'), lines = () => { const out = []; body()?.traverse(o => { if (o.userData.skyInkHull) out.push(o); }); return out; };
+      s.c.life = 9; for (let i = 0; i < 60 && !lines().length; i++) g.frameOnce(1 / 60);
+      const hulls = lines(), text = []; body().traverse(o => text.push(JSON.stringify(o.userData).length));   // three.js は写すとき userData を文字に書き出す
+      const t = performance.now(), copy = window.skyHumanView.createDecoyAvatar(0xff65df), ms = Math.round(performance.now() - t); copy.dispose();
+      return { hulls: hulls.length, linked: hulls.every(h => h.userData.skyOf?.isMesh), text: Math.max(...text), ms };
+    });
     await context.close();
-    return { ...result, errors };
+    return { ...result, twin, errors };
   };
   try {
     for (const file of ['index.html', 'temple.html']) {
@@ -95,6 +103,8 @@ const PORT = 8818;
       assert.ok(Math.abs(r.decoyNear.life - r.cfg.decoy) < .1, `${file}: 噛まれても ${r.cfg.decoy} 秒もつ（${r.decoyNear.life} s）`);
       assert.equal(r.decoyNear.targetAfter, false); assert.ok(r.decoyNear.cooldown > 10, `${file}: 切れたあとも再使用待ちは続く`);
       assert.equal(r.decoyFar.eaten, 0); assert.ok(Math.abs(r.decoyFar.life - r.cfg.decoy) < .1, `${file}: 届かなければ ${r.cfg.decoy} 秒もつ（${r.decoyFar.life} s）`);
+      assert.ok(r.twin.hulls > 0 && r.twin.linked, `${file}: PC の走者に輪郭線が付き、元の体につながっている`);
+      assert.ok(r.twin.text < 20000 && r.twin.ms < 1500, `${file}: 輪郭線が付いた後も、分身を作るのが軽い（書き出す文字 ${r.twin.text}・${r.twin.ms} ms）`);
       const on = await run(file, '&decoyBite=1'); console.log(file, 'decoyBite=1', JSON.stringify(on.decoyNear));
       assert.equal(on.decoyNear.eaten, 1, `${file}: ?decoyBite=1 は追手が噛みつくと分身が消える`);
       assert.ok(on.decoyNear.life >= 1 && on.decoyNear.life < on.cfg.decoy - 1, `${file}: ?decoyBite=1 は 1 秒以上・${on.cfg.decoy} 秒より早く消える（${on.decoyNear.life} s）`);

@@ -114,13 +114,15 @@ const run = async (page, at, seeds, mover) => page.evaluate(({ at, seeds, mover 
     g.placeAt({ x: 10, y: 8, z: -6, yaw: 0 }); LOOP.start(0); let over = -99, near = 99, seen = 0; const pass = [];   // pass：東の橋の先（27, 7.4, −16）を通った時刻。2 回めが 1 周めの終わり
     for (let i = 0; i < 60 * 80 && !g.GAME.over; i++) { c.life = 99; LOOP.step(); g.frameOnce(1 / 60); if (Math.hypot(c.pos.x - 27, c.pos.z + 16) < 1.6 && Math.abs(c.pos.y - 7.4) < 1.2 && !(g.GAME.t - pass.at(-1) < 8)) pass.push(+g.GAME.t.toFixed(1)); over = Math.max(over, g.zombies.filter(e => !e.dead && !e.remove && !e.boss && !e.stalker).length - window.skyChallenge.cap(0));
       for (; seen < S.lapLog.length; seen++) for (const q of S.lapLog[seen].to) near = Math.min(near, Math.hypot(q[0] - S.lapLog[seen].at[0], q[2] - S.lapLog[seen].at[2])); }
-    return { t: +g.GAME.t.toFixed(1), laps: S.laps, drops: S.lapDrops, first: S.lapFirst, pass: pass.slice(0, 3), over, near: +near.toFixed(1), off: window.skyCampRush.bigOff }; });
-  for (const q of ['', '&bigLap=0']) {
+    return { t: +g.GAME.t.toFixed(1), laps: S.laps, drops: S.lapDrops, first: S.lapFirst, loops: S.loops, loopDrops: S.loopDrops, pass: pass.slice(0, 3), over, near: +near.toFixed(1), off: window.skyCampRush.bigOff }; });
+  //    12/29 夜（行き止まりをつないだ直し）で、この一周は 約 14 秒になり、「小さい輪」（30 秒以内に 3 回）の方が先に当たる。大きい一周の確かめは、つなぐ前の町（?ways=0）で続ける
+  for (const q of ['', '&ways=0', '&ways=0&bigLap=0']) {
     h = await open({ page: 'index.html', port: 8891, query: '&manualFire=1' + q, difficulty: 'normal' });
     await h.page.evaluate(() => { window.__WEST = 'bridge+north+valley:0:walk'; });
     for (const f of ['tools/wall-kicks/run.js', 'tools/loop-bot/wall-kicks.js']) await h.page.addScriptTag({ path: require('path').join(__dirname, '..', f) });
     const lap = await laps(h.page); console.log('町の一周' + q, JSON.stringify(lap));
-    if (q) assert.ok(lap.off && lap.laps === 0, '?bigLap=0 で外れる');
+    if (/bigLap/.test(q)) assert.ok(lap.off && lap.laps === 0, '?bigLap=0 で外れる');
+    else if (!q) { assert.ok(lap.laps >= 2 && lap.drops >= 2 || lap.loops >= 2 && lap.loopDrops >= 2, '回り続けると、どちらかの先回りが降りてくる ' + JSON.stringify(lap)); assert.ok(lap.over <= 0, '追手の数は上限を超えない'); }
     else { assert.ok(lap.pass.length >= 2 && lap.first > lap.pass[1] && lap.first < 75, '2 周めの途中から（1 周めは何も起きない） ' + JSON.stringify([lap.first, lap.pass])); assert.ok(lap.laps >= 2 && lap.drops >= 2, '行く手に降りてくる'); assert.ok(lap.over <= 0, '追手の数は上限を超えない'); assert.ok(lap.near >= 5.9, '人のすぐそばには落ちない ' + lap.near); }
     assert.deepStrictEqual(h.errors, []); await h.close();
   }

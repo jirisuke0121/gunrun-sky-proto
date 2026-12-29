@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
-import { dodgePosesAllowed } from './human-dodge.js?v=20261229-south-v1';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261229-south-v1';
+import { dodgePosesAllowed } from './human-dodge.js?v=20261229-south-v3';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261229-south-v3';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261227-long3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261229-south-v1';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261229-south-v3';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -28,6 +28,7 @@ let asset = null, holder = null, model = null, motion = null, grip = null, morph
 let loading = null, activeClip = '', clipTime = 0, jumpTime = 0, landTime = 0, wasGrounded = true, shotTime = 1, lastAmmo = null, slidePose = 0;
 let occludedHuman=null;
 let gripPoint = new Vector3(), muzzleFlash = null;
+let pitchLeftover = 0; const gripLeftover = new Vector3();   // よじ登りの境目で、銃を持つ手の点が残している分
 let gaitPhase = 0, runPose = 0, gripPitch = 0, bodyYawOffset = 0, turnBank = 0;
 // 12/20: リプレイの記録へ渡す、今の体の動き（使っている姿勢の名前と、その中の位置 0〜1）。ghost-replay.js が 10 回／秒読む。
 let replayClip = '', replayPhase = 0;
@@ -91,6 +92,7 @@ const contactOffset = new Vector3(), contactWorld = new Vector3();
 const viewQuery = (() => { try { return new URLSearchParams(location.search); } catch { return { get: () => null }; } })();
 const gripPoseOn = viewQuery.get('gripPose') !== '0';
 const mantleStyleOn = viewQuery.get('mantleStyle') !== '0';
+const climbView = viewQuery.get('climbView') !== '0';   // よじ登り・縁つかみ・乗り越えの間の体の絵とカメラ（12/29、docs/TRAP_SPOTS_2026-12-29.md の 4-2。0 で前）
 const hold = { kind: null, last: null, blend: 0, yaw: 0, pitch: 0, roll: 0, drop: 0, age: 0, sign: 1, swing: 0, target: new Vector3(), hand: new Vector3(), handValid: false };
 const gripLocal = new Vector3(), gripRoot = new Vector3(), gripDir = new Vector3(), gripLeft = new Vector3(), gripRight = new Vector3(), gripThrow = new Vector3(), gripTug = new Vector3(0, .3, 1);
 let hookRope = null, cameraRope = null;
@@ -383,6 +385,8 @@ function updateMotion(dt, speed) {
       const clip = mantleKind === 'hop' ? 'parkourVault' : 'parkourMantle', scale = holder?.scale.y || .77, base = model?.position.y || 0;
       mantleStart = mantleStyleOn && motion.hands[clip] ? startPhase(handHeights(motion.hands[clip], y => (y + base) * scale), rise) : 0;
     }
+  } else if (next === 'catch' && climbView && motion.hands.parkourCatch) {   // 縁つかみは、縁とほぼ同じ高さから始まる。腕を伸ばしてぶら下がる形から始めると、体の絵が 2 m 下へ飛んで戻っていた → 手が腰の高さにある、押し上げる所から始める
+    if (mantleLedge !== c.ledge) { mantleLedge = c.ledge; const scale = holder?.scale.y || .77, base = model?.position.y || 0; mantleKind = 'pull'; mantleStart = startPhase(handHeights(motion.hands.parkourCatch, y => (y + base) * scale), c.ledge.ty - c.ledge.sy, .6); }
   } else { mantleLedge = null; mantleKind = 'pull'; mantleStart = 0; }
   const special = next === 'mantle' && mantleKind === 'hop' ? 'parkourVault' : next === 'wallrun' ? (wallFrame.side < 0 ? 'parkourWallLeft' : 'parkourWallRight')
     : { roll: 'parkourRoll', knifeCrouch: 'parkourRoll', landing: 'parkourLand', vault: 'parkourVault', mantle: 'parkourMantle', catch: 'parkourCatch', hang: 'parkourCatch', jump: 'parkourJump', hook: window.skyHookShow && motion.clips.parkourSwing ? 'parkourSwing' : 'parkourJump', toss: 'parkourJump', zip: 'parkourJump', glide: 'parkourJump', rope: 'parkourSwing', dive: 'parkourSwing', blast: 'parkourSwing', swing: 'parkourSwing', gripSlip:'parkourGripSlip',swingFall:'parkourGripSlip',swingFlight: 'parkourSwingFlight' }[next];
@@ -415,7 +419,7 @@ function updateMotion(dt, speed) {
   else if (next === 'trick') clipTime = info.duration * trick.tuck;
   else if (next === 'zvault') clipTime = info.duration * (moveClip ? vault.movePhase : vault.clip);
   else if (next === 'swingFlight') clipTime = info.duration * (flipping ? flipPose(c.swingFlight.age, c.swingFlight.flipDuration).tuck : Math.min(1,c.swingFlight.age/.42));
-  else if (next === 'mantle') clipTime = info.duration * clipPhase(c.ledge.t, mantleStart);
+  else if (next === 'mantle' || next === 'catch' && climbView) clipTime = info.duration * clipPhase(c.ledge.t, mantleStart);
   else if (next === 'vault' || next === 'catch') clipTime = info.duration * Math.max(0, Math.min(1, c.ledge.t));
   // ぶら下がり：つかみの最初のコマ（腕を上げて脚はまっすぐ）。足が壁に着くと膝を引き寄せ（踏ん張り）、
   // 壁へ倒し続けると引き上げの入り（登る前の溜め）へ。跳び移りの間は脚をたたみ、着く前に伸ばす。
@@ -543,8 +547,15 @@ function updateMotion(dt, speed) {
     blendedGrip.y += (carry[1] - blendedGrip.y) * runWeight;
     blendedGrip.z += (carry[2] - blendedGrip.z) * runWeight;
   }
-  gripPoint.lerp(blendedGrip, smooth);
-  gripPitch += (wantedPitch - gripPitch) * smooth;
+  // 12/29 登り終わってすぐは、銃を持つ手の点も体の絵と同じ速さで移す（先に動かすと、銃だけが手から 0.3 m ほど離れて浮いて見えた）
+  const carry = tied ? joined.carry : null;
+  if (carry !== null) {
+    if (carry === 1) { gripLeftover.copy(gripPoint).sub(blendedGrip); pitchLeftover = gripPitch - wantedPitch; }
+    gripPoint.copy(blendedGrip).addScaledVector(gripLeftover, carry); gripPitch = wantedPitch + pitchLeftover * carry;
+  } else {
+    gripPoint.lerp(blendedGrip, smooth);
+    gripPitch += (wantedPitch - gripPitch) * smooth;
+  }
   contactFrame = null;
   if (next === 'swing'||next==='gripSlip') {
     const handA = motion.hands[selected][lo], handB = motion.hands[selected][hi];
@@ -1101,7 +1112,7 @@ function update(dt, preparingShot = false) {
         : Math.hypot(contactWorld.x - A.x, contactWorld.y - A.y, contactWorld.z - A.z)).toFixed(4);
       setData('skyHumanDodgeContact', contactFrame.cap ? `${contactFrame.weight.toFixed(2)}:${document.body.dataset.skyHumanHandError}` : '');
     } else { delete document.body.dataset.skyHumanHandError; setData('skyHumanContactLift', ''); setData('skyHumanDodgeContact', ''); }
-    if (third) window.skyFlowSmooth?.place(holder, sky.modeRef() === 'play' ? dt : 0, lowestPoint, leap && leap.floor != null && leap.air ? leap.floor : c.onGround ? c.pos.y + window.skyFlowSmooth.lift : null);
+    if (third) window.skyFlowSmooth?.place(holder, sky.modeRef() === 'play' ? dt : 0, lowestPoint, leap && leap.floor != null && leap.air ? leap.floor : c.onGround && !(climbView && c.state === 'ledge') ? c.pos.y + window.skyFlowSmooth.lift : null);
   }
   clearNear();
   if (!third) { occludedHuman?.update(false);updateWorldWeapon(false,dt);window.skyFirstPersonView?.update(dt, false); return; }
@@ -1110,7 +1121,7 @@ function update(dt, preparingShot = false) {
   if (c.state === 'swing') pivot.y=c.pos.y+c.eye;
   const seen = window.skyFixedCamera?.active ? null : window.skyFlowSmooth; seen?.aim(sky.modeRef() === 'play' ? dt : 0, pivot);
   const leaping = !!window.skyFlowVault?.active, glow = window.skyFlowVault?.camera?.(dt), fling = window.skyFixedCamera?.active ? null : window.skyFlingShow?.camera(dt), pack = window.skyFixedCamera?.active ? null : window.skyChasePack?.camera?.(dt);   // 乗り越えの技：カメラは回る体ではなく、当たりの体の高さに付いていく
-  if (c.state === 'ledge' && holder && !leaping) pivot.y = holder.position.y + Math.min(c.eye, 1.5);
+  if (c.state === 'ledge' && holder && !leaping && !climbView) pivot.y = holder.position.y + Math.min(c.eye, 1.5);
   // 12/10 夜 寺の塔の登り（view: 'keep' の取っ手だけ。ledge-hang.js の pivotCap）：注目点を上の層の床の裏より下に（越える弧で天井に入り、一人称になった）
   { const cap = window.skyLedgeHang?.pivotCap?.(); if (cap != null && pivot.y > cap) pivot.y = cap; }
   if (window.skyFixedCamera?.active) {
@@ -1130,7 +1141,7 @@ function update(dt, preparingShot = false) {
   if (show?.orbit) { camera.rotateOnWorldAxis(ORBIT_AXIS, show.orbit); forward.set(0, 0, -1).applyQuaternion(camera.quaternion); right.set(1, 0, 0).applyQuaternion(camera.quaternion); }
   else if (fling?.orbit) { camera.rotateOnWorldAxis(ORBIT_AXIS, fling.orbit); forward.set(0, 0, -1).applyQuaternion(camera.quaternion); right.set(1, 0, 0).applyQuaternion(camera.quaternion); }   // つながる道の技の回り込み（line-moves.js、?line=1）
   // 疾走感（12/23、rush-feel.js）：カメラが人に遅れて付いていく分のずれと傾き。人の頭から実際に置く所までの空きを今までどおり調べるので、壁には入らない。
-  const rush = window.skyFixedCamera?.active ? null : window.skyRush?.frame(dt, c.state === 'ledge' && holder && !leaping ? holder.position.y : c.pos.y + (seen?.off().y || 0), forward, right, !!show || !!glow?.on || window.skyLedgeHang?.camHold?.()?.view === 'keep', chase.distance, camera.fov, seen?.off());
+  const rush = window.skyFixedCamera?.active ? null : window.skyRush?.frame(dt, c.state === 'ledge' && holder && !leaping && !climbView ? holder.position.y : c.pos.y + (seen?.off().y || 0), forward, right, !!show || !!glow?.on || window.skyLedgeHang?.camHold?.()?.view === 'keep', chase.distance, camera.fov, seen?.off());
   wanted.copy(pivot).addScaledVector(forward, -(chase.distance + (show?.distance || (glow?.distance || 0) + (fling?.distance || 0)))).addScaledVector(right, chase.shoulder + (show ? show.side || 0 : glow?.side || 0));
   if (rush) wanted.add(rush);
   wanted.y += chase.height;
@@ -1268,10 +1279,10 @@ function update(dt, preparingShot = false) {
     safe=window.skyFixedCamera.resolveCamera(pivot,wanted,dt);
     delta.copy(wanted).sub(pivot);camera.rotation.set(window.skyFixedCamera.pitch,window.skyFixedCamera.view.yaw,0);
   }
-  if (room) {
-    const playDt = sky.modeRef() === 'play' ? dt : 0, lean = seen?.lean || 0, live = room.live, busy = !!seen?.on() || lean > .01 || !!glow?.on || leaping || !!fling?.on || !!pack && pack.k > .05 || !['normal', 'slide', 'wallrun'].includes(c.state);
+  if (room) {   // 決まった技（つながる道・滑って飛ぶ・登る道）と鉄棒・綱は、その技のカメラのまま。乗り越え・決め技・よじ登り・はしご・フックの間は、ふだんと同じに空いている側を選ぶ（plain・climbView）
+    const playDt = sky.modeRef() === 'play' ? dt : 0, lean = seen?.lean || 0, live = room.live, plain = climbView && (leaping || !!glow?.on) && !seen?.on() && !fling?.on, busy = !!seen?.on() || lean > .01 || (!!glow?.on || leaping) && !plain || !!fling?.on || !!pack && pack.k > .05 || !['normal', 'slide', 'wallrun'].includes(c.state) && !(climbView && (c.state === 'ledge' || c.state === 'ladder' || c.state === 'hook'));
     thinPass = Math.min(.35, Math.max(0, thinPass + (thinWas ? -playDt : playDt * 1.5)));   // 細い物が 0.35 秒より長く重なり続けたら（立ち止まった所など）、壁と同じに数えて逃げる
-    const got = live.plan(playDt, (side, lift, wide = 0) => { sideK = side; sideAdd = wide; blocker = null; return tiltedView(camera, Math.max(lift, lean), chase, null) * safe; }, { canLift: !!window.skyFollowCamera?.active, free: !busy, through: beyond });
+    const got = live.plan(playDt, (side, lift, wide = 0) => { sideK = side; sideAdd = wide; blocker = null; const long = tiltedView(camera, Math.max(lift, lean), chase, null); return safe < 1 ? long * safe : climbView ? Math.max(long, room.ROOM.goal) : long; }, { canLift: !!window.skyFollowCamera?.active, free: !busy, through: beyond });
     const tilt = Math.max(got.lift, lean); sideK = got.side; sideAdd = got.wide; blocker = null; thinSeen = false;
     const len = tiltedView(camera, tilt, chase, null); thinWas = thinSeen; if (tilt > .001) camera.rotateX(-tilt);
     if (len > 1e-4) {

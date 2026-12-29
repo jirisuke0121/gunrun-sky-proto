@@ -30,7 +30,7 @@ const assert = require('node:assert/strict'), { serve, launch, quiet } = require
   };
   const land = p => p.evaluate(() => { run(16, () => !['off', 'air'].includes(skyFirstNight.stage) ? false : undefined); return skyFirstNight.stage; });
   const live = p => p.evaluate(() => ({ stage: skyFirstNight.stage, t: __game.GAME.t, life: __game.P.life, max: skyChallenge.maxLives(3), n: __game.zombies.length, want: skyChallenge.initial(5), id: skyChallenge.id, startAt: __skyInternals.z.startAt }));
-  const isLive = o => { assert.equal(o.stage, 'off'); assert.ok(o.t < .1, '時計は 0 から ' + o.t); assert.equal(o.life, o.max, 'ライフは満タン'); assert.ok(o.n === o.want || o.n === o.want - 1, '追手の数は、ふつうのイージーと同じ ' + o.n); /* 本編の開始で、置く所が見つからない 1 体は 3 秒後の補充に回る（12/29。どのランでも起きる） */ assert.equal(o.id, 'easy'); assert.equal(o.startAt, null); };
+  const isLive = o => { assert.equal(o.stage, 'off'); assert.ok(o.t < .1, '時計は 0 から ' + o.t); assert.equal(o.life, o.max, 'ライフは満タン'); assert.equal(o.n, o.want, '追手の数は、ふつうのイージーと同じ'); /* 置く所が見つからない 1 体は、開始の中で選び直す（12/29、tools/corner-slip-patch.py。前は 1 割の回で 1 体少なかった） */ assert.equal(o.id, 'easy'); assert.equal(o.startAt, null); };
   try {
     {
       const p = await open(''); assert.equal(await land(p), 'run');
@@ -57,6 +57,7 @@ const assert = require('node:assert/strict'), { serve, launch, quiet } = require
       await p.evaluate(() => { __skyInternals.br(null); run(.2); }); assert.equal(await p.evaluate(() => skyFirstNight.stage), 'off', 'もう一度は、いつもの開幕'); assert.equal(await p.evaluate(() => skyParaglider.phase), 'glide'); await p.evaluate(() => run(.2)); assert.equal(await p.evaluate(() => document.documentElement.classList.contains('sky-first-run')), false, '2 回めは、いつもの画面');
       assert.deepEqual(p.errors, []); await p.context().close(); console.log('PASS 通し');
     }
+    // 早押し：光る前だけ押す人（12/29。正面から来る追手は 2.8 m より遠くで光り、まだゆっくりになっていない＝そこで押すと正しく決まり、「早かった」と言われないまま終わる回があった）
     // 本番の最初の合図までの秒は、走る道しだいで 6〜57 秒（12/28、2 つの版で 27 回。前の上限 40 秒では、ときどき落ちていた）
     for (const kind of ['押さない', '早押し', '連打']) {
       const p = await open(''); await land(p);
