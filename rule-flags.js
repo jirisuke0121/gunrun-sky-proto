@@ -42,7 +42,7 @@
     // カメラ（固定カメラは公開の遊び方）
     'cam', 'camera', 'cameraTrial', 'hangCam', 'fixedDistance', 'fixedPitch', 'fixedYaw',
     // 案内・初回・計測
-    'nightSteps', // 12/23 ノーマルの段階の目標（言葉だけ。night-steps.js、docs/FIRST_THREE_2026-12-23.md）
+    'nightSteps', // 12/23 イージー・ノーマルの段階の目標（言葉だけ。night-steps.js、docs/FIRST_THREE_2026-12-23.md）
     'entry', 'nextHint', // 12/23 初回カードの後の行き先・負けた直後の一手（entry-flow.js・next-hint.js、docs/ENTRY_STEP_2026-12-23.md）
     'controlsGuide', 'onboarding', 'firstGuide', 'firstLevel', 'skillSpot', 'skillPick', 'namegate', 'guidedEntry', 'learned', 'redWhy',
     'zombiePose', 'domQuiet', 'leapMemo', 'hiddenMatrix', 'probe', // 12/24 端末ごとのコマ数（同じ結果を少ない計算で。docs/DEVICE_FPS_2026-12-24.md）
@@ -50,6 +50,7 @@
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
+    'ease',   // 12/29 イージーを逃げ切るまで、覚えた技の所で 1 回だけゆっくりに（first-ease.js、docs/FIRST_NIGHT_2026-12-28.md 13 章）
     'taki',   // 12/28 滝をさかのぼる道（寺だけ、既定。temple-taki.js、docs/TEMPLE_TAKI_2026-12-28.md）
     'hall',   // 12/28 堂の中を抜ける道（寺だけ、既定。temple-hall.js、docs/TEMPLE_HALL_2026-12-28.md）
     'cross',   // 12/28 境内を横切る道（寺だけ、既定。temple-cross.js、docs/TEMPLE_CROSS_2026-12-28.md）

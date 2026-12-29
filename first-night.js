@@ -81,7 +81,7 @@
   const css = document.createElement('style');
   css.textContent = `
 .sky-first-night :is(#unityScoreHud,.hud-tl,#combatFeedback,#skillDock,#tFire,#ammoBox,#edgePins),
-:is(.sky-first-night,.sky-first-run) :is(#unityDifficulty,#unityScoreHud .unity-score,#unityTickAward,#clarityRail,#autoDodgeNote,#autoDodgeGauge,#skyMinimap,#tSlide,#markMark,#toast,#hint,#scorePop,#skillTasks,#nightGoal,#contextActions,#escapeRouteHint),
+:is(.sky-first-night,.sky-first-run) :is(#unityDifficulty,#unityScoreHud .unity-score,#unityTickAward,#clarityRail,#autoDodgeNote,#autoDodgeGauge,#skyMinimap,#tSlide,#markMark,#toast,#hint,#scorePop,#skillTasks,#nightGoal:not([data-kind=done]),#contextActions,#escapeRouteHint),
 .sky-first-run:not(.fr-flash) #tFlash,.sky-first-run:not(.fr-rescue) #tRescue,.sky-first-run:not(.fr-hook) #hookMark,.sky-first-run:not(.fr-gun) :is(#tFire,#ammoBox),.sky-first-run:not(.fr-jumpgun) #tJumpGun{display:none!important}
 .fr-say #blastHint{display:none!important}
 .fr-now-flash #tFlash,.fr-now-rescue #tRescue,.fr-now-gun #tFire,.fr-now-jumpgun #tJumpGun{outline:4px solid #ffd98a!important;outline-offset:4px;animation:firstNightKey .7s infinite alternate}
