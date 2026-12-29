@@ -72,7 +72,7 @@
     if (land.L) strip(land.L, LAND, land.a * SHOW.land, SHOW.thick, SHOW.wall);
     if (take.L) strip(take.L, TAKE, take.a * SHOW.take, SHOW.takeThick, SHOW.takeWall);
     if (line) lineCue(line, lineA);
-    if (take.a) { const b = (window.skyTownLine?.ready || window.skyWallKicks?.ready) && window.skySwing?.active?.pivot; b ? ring(b[0], b[1] - .12, b[2], take.a) : ring(c.pos.x, c.pos.y + .05, c.pos.z, take.a); }   // 鉄棒の間は、回る足ではなく握った手のまわりに
+    if (take.a) { const b = window.skySouthLine?.ringAt || (window.skyTownLine?.ready || window.skyWallKicks?.ready) && window.skySwing?.active?.pivot; b ? ring(b[0], b[1] - .12, b[2], take.a) : ring(c.pos.x, c.pos.y + .05, c.pos.z, take.a); }   // 鉄棒の間は、回る足ではなく握った手のまわりに
     mesh.visible = count > 0; pos.needsUpdate = col.needsUpdate = true; mesh.geometry.setDrawRange(0, count);
   }
   if (on) build();   // ホームの下準備（home-warm.js）でシェーダーを組み立てておく。初めて光る瞬間に作ると、走っている途中で引っかかる
