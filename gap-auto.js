@@ -83,7 +83,7 @@ import { GAP, GAP_RUN, planRun, runArc, arcAt, runClear } from './gap-trick.js?v
   function step(dt) {
     armed = launched = false; const t = I.z.t; if (t < lastT - .5) reset(); lastT = t; wait = Math.max(0, wait - dt);
     if (plan) { age += dt; if (c.onGround || c.state !== 'normal') plan = null; else if (age > plan.arc.T + .04) drop(); }
-    if (!on() || plan || wait > 0 || c.jumpBuf > 0) { held = null; return false; }
+    if (!on() || plan || wait > 0 || c.jumpBuf > 0 || window.skyLineMoves?.holding /* 12/29 つながる道：着いて次の技を待つ 0.9 秒は、足場から連れ出さない（line-moves.js） */) { held = null; return false; }
     if (hush > 0) { hush -= dt; return false; }             // 縁はあるのに行き先が無かった直後の 1/30 秒は探さない（縁に沿って走る間、毎回全部の向きを探さない）
     let p = look(); lastWhy = p.why || null;
     if (p.why) {

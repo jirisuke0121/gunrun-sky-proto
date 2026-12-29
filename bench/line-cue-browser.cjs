@@ -1,0 +1,18 @@
+// つながる道の押しどき（12/29、docs/TOWN_LINE_2026-12-27.md 15 章）。node bench/line-cue-browser.cjs
+//   ① 着いて 0.45 秒後・0.7 秒後に押しても 5 つとも出る ② 本人の記録の場所（足場の端 z −8.3）でも出る ③ 押さない人は、待ちの後に今までどおり先へ走れる ④ 合図の輪は着く前から縮み、着いた時に 0・離した後は出ない ⑤ ?lineCue=0 は前のまま（着いて 0.45 秒後は出ない）
+const { open } = require('../tools/temple/harness.cjs'), assert = require('assert');
+const run = async (q, port) => { const { page, close, errors } = await open({ page: 'index.html', port, difficulty: 'normal', query: '&campRush=0&returnRush=0&loopRush=0&bigLap=0&pack=0&unlock=all' + q, viewport: { width: 480, height: 270 } }); await page.addScriptTag({ path: __dirname + '/../tools/flow/lib.js' });
+  const r = await page.evaluate(() => { const g = __game, c = g.P, K = F.K, L = skyTownLine, M = skyLineMoves, key = t => { for (const o of [window, document]) o.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true })); };
+    const go = (late, only = 99, side = 0) => { g.GAME.t = 5; F.reset(44.4, 14.4, -8, F.yawTo(-1, 0)); g.GAME.t = 5; for (let i = 0; i < 2; i++) { F.quiet(); g.advance(1 / 60); } L.last = -1e9; const s0 = { ...M.stats }, f0 = g.stats.falls | 0, got = [], waits = {}; let up = 0, land = 0, was = null, n = 0, after = 0, free = null, dove = false, flew = false;
+      for (let i = 0; i < 60 * 20; i++) { F.quiet(); g.GAME.t = Math.max(5, g.GAME.t); K.KeyW = true; if (c.pos.x > 14 && !L.flight) c.yaw = F.yawTo(-6, (-8 - c.pos.z) * .9); if (up && --up === 0) key('keyup'); if (L.flight) flew = true;
+        const q = M.next(), bar = skySwing.active, here = q && M.ready && !M.active && !L.flight && (bar || c.onGround || q === 'whirl'), u = M.cue?.(); if (u && u.id === q) (waits[u.id] ??= []).push(u.wait); if (q !== was) { was = q; land = 0; } if (here) land += 1 / 60;
+        if (side && flew && !L.flight && !n && c.onGround && !M.active) { c.pos.z = side; side = 0; }
+        if (!up && L.canDive() && !dove) { dove = true; key('keydown'); up = 3; } else if (!up && here && land >= late && n < only && got[got.length - 1] !== q) { key('keydown'); up = 3; got.push(q); n++; land = -9; }
+        g.advance(1 / 60); if (got.includes('crane') && !skySwing.active && c.swingFlight && M.cue?.()) after++; if (flew && !L.flight && only === 0) { free ??= i; if (i > free + 180) break; } if ((g.stats.falls | 0) > f0 || got.includes('crane') && c.onGround && c.pos.x > -13) break; }
+      key('keyup'); K.KeyW = false; return { got, moves: ['aerial', 'whirl', 'tumble', 'crane'].filter(k => M.stats[k] > s0[k]), fell: (g.stats.falls | 0) > f0, p: c.pos.toArray().map(v => +v.toFixed(1)), after, waits: Object.fromEntries(Object.entries(waits).map(([k, v]) => [k, [Math.max(...v), Math.min(...v)]])) }; };
+    return { a: go(.45), b: go(.7), side: go(.3, 1, -8.3), none: go(9, 0) }; }); await close(); return { ...r, errors: errors.filter(e => !/404/.test(e)) }; };
+(async () => { const n = await run('', 9486); console.log(JSON.stringify(n)); const ALL = ['aerial', 'whirl', 'bar', 'tumble', 'crane'];
+  for (const k of ['a', 'b']) { assert.deepStrictEqual(n[k].got, ALL, k); assert(!n[k].fell && n[k].p[0] > -14, k + ' 屋上に着く'); }
+  assert(n.side.moves.includes('aerial'), '端からも出る'); assert(!n.none.fell && n.none.p[0] < -40, '押さない人も先へ走れる');
+  for (const id of ALL) assert(n.a.waits[id]?.[0] > .15 && n.a.waits[id][1] < .15, id + ' の輪が着く前から縮む'); assert.strictEqual(n.a.after, 0, '離した後は出さない'); assert.deepStrictEqual(n.errors, []);
+  const o = await run('&lineCue=0', 9487); console.log(JSON.stringify(o)); assert(!o.a.moves.includes('aerial'), '前は 0.45 秒後に出ない'); console.log('ok'); })().catch(e => { console.error(e); process.exit(1); });
