@@ -1,0 +1,5 @@
+# 大物の検査を前後でくり返す（揺れか、配置のせいかを分ける）
+大物 今 0|for i in 1 2 3 4 5 6; do node bench/big-zombie-browser.cjs 2>&1 | grep -o "拳.*\|PASS temple.*fire"; done
+大物 今 1|for i in 1 2 3 4 5 6; do node bench/big-zombie-browser.cjs 2>&1 | grep -o "拳.*\|PASS temple.*fire"; done
+大物 前 0|cd /tmp/before && for i in 1 2 3 4 5 6; do node bench/big-zombie-browser.cjs 2>&1 | grep -o "拳.*\|PASS temple.*fire"; done
+大物 前 1|cd /tmp/before && for i in 1 2 3 4 5 6; do node bench/big-zombie-browser.cjs 2>&1 | grep -o "拳.*\|PASS temple.*fire"; done

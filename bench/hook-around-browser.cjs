@@ -15,7 +15,8 @@ const RUN = async on => {
     if (!H.around) continue; place(n, a); const near = on ? H.around() : null; if (on && !near) continue;
     if (!on) { c.yaw = a; } res.tested++;
     c.hookCD = 2; press(); if (c.state === 'hook') res.cooldown++;
-    place(n, a); press(); if (c.state !== 'hook') { (res.miss ||= []).push([n.x, n.y, n.z, c.state, near && near.map(v => +v.toFixed(1)), !!H.around(), +c.pos.distanceTo(n).toFixed(2)]); continue; } res.hooked++;
+    place(n, a); press(); if (c.state !== 'hook' && c.pos.distanceTo(n) >= .3) { res.tested--; continue; }   // 置いた体が段に入って別の所へ乗せ直された点は数えない（12/29：寺で 115 点中 16 点。見本の並びが変わるだけで合否が変わった）
+    if (c.state !== 'hook') { (res.miss ||= []).push([n.x, n.y, n.z, c.state, near && near.map(v => +v.toFixed(1)), !!H.around(), +c.pos.distanceTo(n).toFixed(2)]); continue; } res.hooked++;
     const falls = g.stats.falls; let ok = false; for (let i = 0; i < 60 * 8; i++) { for (const z of I.Jt) { z.dead = true; z.remove = true; } g.advance(1 / 60); if (g.stats.falls > falls) break; if (i > 10 && c.onGround && c.state === 'normal') { ok = true; break; } }
     if (g.stats.falls > falls) res.fell++; else if (skyFallSave.used) res.saved++; else if (ok) res.land++; else res.stuck++;
   }

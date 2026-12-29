@@ -107,7 +107,7 @@ export function createJumpGun(game) {
   // 12/24 までは「当たった壁が低ければ登れる」と数えていて、横向きに壁をこすりながら落ちる跳びを「助かる」と見ていた（イージーの補助だけが使う）。
   let forward = false, pressing = false, held = [0, 0, 6];
   function mantles(x, y, q) {
-    if (!forward) return false; const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), low = townFloor() - JUMP_KEEP.below;
+    if (!forward) return false; const fx = facing ? facing[0] : -Math.sin(c.yaw), fz = facing ? facing[1] : -Math.cos(c.yaw), low = townFloor() - JUMP_KEEP.below;
     for (const a of [.52, .82]) { const px = x + fx * a, pz = q + fz * a; let top = -Infinity;
       for (const b of boxes) if (b.type !== 'rail' && px > b.minX && px < b.maxX && pz > b.minZ && pz < b.maxZ && b.maxY > y + .3 && b.maxY <= y + U.mantleReach && b.maxY > top) top = b.maxY;
       if (top > low && game.oe(px, top + .02, pz, .05, .9)) return true; }
@@ -173,9 +173,10 @@ export function createJumpGun(game) {
     // 前は空中の処理（keepInTown）でだけ終わらせていて、フック・鉄棒・早押しの跳びの後まで残り、関係のない次の飛びを止めたり曲げたりしていた（12/29 の見直し：ハードで 1,848 回中 117 回）。
     if (keep?.fine) { if (c.onGround || c.state !== 'normal' || c.swingFlight || jumps() !== keep.jumps || z.t - keep.seen > JUMP_KEEP.gone) keep = null; else keep.seen = z.t; }
   }
-  function reaches(vx, vz, pass, lip = JUMP_KEEP.lip, fine = false) {
-    if (!game.near) return true; const was = [pressing, forward]; pressing = now.on; forward = now.on && -now.x * Math.sin(c.yaw) - now.z * Math.cos(c.yaw) > .1;
-    const ok = lands(vx, vz, lip, now.x, now.z, held[2], fine, pass, fine); [pressing, forward] = was; return ok;
+  let facing = null;
+  function reaches(vx, vz, pass, dir = null, lip = JUMP_KEEP.lip, fine = false) {   // dir：いま倒している向きの代わりに、この向きへ倒し続けたら
+    if (!game.near) return true; const was = [pressing, forward]; facing = dir; pressing = now.on || !!dir; forward = !!dir || pressing && -now.x * Math.sin(c.yaw) - now.z * Math.cos(c.yaw) > .1;
+    const ok = lands(vx, vz, lip, dir ? dir[0] : now.x, dir ? dir[1] : now.z, held[2], fine, pass, fine); facing = null; [pressing, forward] = was; return ok;
   }
   // 同じ向きのまま、町の床に着く一番速い値（無ければ null）。
   function shorten(vx, vz, moving = !!keep?.fine) {
@@ -213,10 +214,10 @@ export function createJumpGun(game) {
     if (!to) return;
     c.vel.x = keep.vx = to[0]; c.vel.z = keep.vz = to[1]; keep.trimmed = true; help.kept?.(kind); return kind;
   }
-  // 壁走りの後の飛び（wall-catch.js の ④）：難易度を問わず、この 1 回の飛びだけ、ふつうのジャンプの補助と同じ守りを始める。直したら 'turn'／'short'。
+  // 壁走りの後の飛び（wall-catch.js の ⑤）：難易度を問わず、この 1 回の飛びだけ、ふつうのジャンプの補助と同じ守りを始める。直したら 'turn'／'short'。
   function guard(pass) {
     const help = window.skyEasyHelp; if (!keepOn || keep || flight || !help?.TURNS || !game.near) return;
-    const ok = reaches(c.vel.x, c.vel.z, pass, JUMP_KEEP.plain, true); if (!ok) return hold(help, pass, true);
+    const ok = reaches(c.vel.x, c.vel.z, pass, null, JUMP_KEEP.plain, true); if (!ok) return hold(help, pass, true);
     keep = { t0: z.t, vx: c.vel.x, vz: c.vel.z, ix: 0, iz: 0, next: 0, ok, trimmed: false, pass, fine: true, jumps: jumps(), seen: z.t };   // いまの入力のままで着く：何も変えない（途中で入れる向きが変わったときだけ守る）
   }
   // 飛んでいる間、edge-assist.js の空中の処理から毎歩（入力の加速の後・移動の前）呼ばれる。直したランでは true（着地の補助は重ねない）。
@@ -389,5 +390,5 @@ export function createJumpGun(game) {
     if(spot){mark.position.set(spot.x,spot.y+.07,spot.z);const k=1+.14*Math.sin(z.t*6);markRing.scale.set(k,k,1);}
     syncControl();
   }
-  return {fire,tick,steerFlight,input,reaches,guard,chooseLanding,get aim(){return aim;},get flight(){return flight;},get keep(){return keep;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
+  return {fire,tick,steerFlight,input,reaches,push,guard,chooseLanding,get aim(){return aim;},get flight(){return flight;},get keep(){return keep;},blockShot,reset,grant,use,cancelPickup,get carrying(){return carried;},get presenting(){return !!savedWeapon;},playSound(){ document.body.dataset.skyGunSound='Jump Gun pressure pulse'; return playGearSound(game,'jump'); },get ready(){return !spent;}};
 }
