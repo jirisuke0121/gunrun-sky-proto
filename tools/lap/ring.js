@@ -2,8 +2,8 @@
 //   opt：lap＝'north'・'east'  err(id)＝縮む輪とのずれ（秒、−＝早い）  delay(id)＝輪が出てから押すまで  skip＝押さない技  mash＝連打  hunt＝左右に寄せて追手をはねる  after＝着いた後も走る
 window.LAP_RING = function (opt = {}) {
   const g = window.__game, c = g.P, K = g.keys, S = window.skyLapLine, lap = opt.lap, delay = opt.delay || (() => .2), key = t => { for (const o of [window, document]) o.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true })); };
-  const AIM = lap === 'north' ? { null: [30, -7.95], kayaku: [34, -14], koge: [28, -14], fukitobi: [22, -18.6], watari: [12.6, -15.6], hora: [0, -15.6], suberu: [-2, -15.8], shiso: [0, -15.6], korogari: [-6, -15.8], uchiage: [-12, -9] } : { null: [47, -13], ita: [62, -8], korobi: [60.6, 2], hane: [54, 3], otiru: [50, 2.4], oku: [30, 11], hashi: [12, 11], tsukamaru: [6, 10], noru: [6, 10] };
-  const FAIL = ['koge', 'suberu', 'korogari', 'korobi', 'otiru'], END = lap === 'north' ? 'uchiage' : 'noru';
+  const AIM = lap === 'north' ? { null: [30, -7.95], kayaku: [34, -14], koge: [28, -14], fukitobi: [22, -18.6], watari: [12.6, -15.6], hora: [0, -15.6], suberu: [-2, -15.8], shiso: [0, -15.6], korogari: [-6, -15.8], uchiage: [-12, -9] } : { null: [47, -13], ita: [62, -8], korobi: [60.6, 2], hane: [54, 3], otiru: [50, 2.4], oku: [36, 11] };
+  const FAIL = ['koge', 'suberu', 'korogari', 'korobi', 'otiru'], END = lap === 'north' ? 'uchiage' : 'oku';
   const yawTo = (dx, dz) => Math.atan2(-dx, -dz); let i = 0, up = 0, wait = null, was = '', last = null, aim = null, off = 0, prev = null, slow = 0; const marks = [], P = { marks, done: null, presses: 0, order: [], jump: 0, far: 0, idle: 0, stops: 0 };
   P.start = () => lap === 'north' ? [opt.x ?? 9.6, 8, opt.z ?? -4.6, yawTo(3.6, -2.6)] : [opt.x ?? 41.6, 14.4, opt.z ?? -7.6, yawTo(2, -5)];
   P.tick = () => { if (P.done) { if (opt.after) K.KeyW = true; return; } i++; if (up && --up === 0) key('keyup'); K.KeyW = true; K.KeyA = K.KeyD = false; const p = c.pos, now = S.active?.id || null; if (S.active) last = now;
@@ -16,6 +16,6 @@ window.LAP_RING = function (opt = {}) {
     if (prev) { const d = Math.hypot(p.x - prev[0], p.y - prev[1], p.z - prev[2]); if (d > .5) (P.pops ||= []).push([was, +d.toFixed(2), ...p.toArray().map(v => +v.toFixed(1))]); P.jump = Math.max(P.jump, d); if (marks.length > 1) P.far += d; } prev = p.toArray(); if (!now && marks.length > 1) P.idle += 1 / 60;
     if (marks.length > 1 && Math.hypot(c.vel.x, c.vel.y, c.vel.z) < 2) { if (!slow++) P.stops++; } else slow = 0;
     const end = w => { P.done = w; P.sec = +((i - 60 * (marks.find(m => m[0] !== '走り')?.[1] || 0)) / 60).toFixed(2); key('keyup'); for (const k of ['KeyW', 'KeyA', 'KeyD']) K[k] = false; };
-    if (last === END && !S.active && c.onGround) end('終点'); else if (!last && (i > 60 * 7 || (lap === 'north' ? p.x > 21 : p.x > 46.4))) end('始められず（追手に止められた）'); else if (__skyInternals.z.over) end('× 終わり（' + last + '）'); else if (p.y < -6) end('× 奈落（' + last + ' の後）'); else if ((FAIL.includes(last) || last === 'tsukamaru') && !S.active && (P.after = (P.after || 0) + 1) > 60 * 5) end((last === 'tsukamaru' ? '終点（よじ登り）' : '外れ（' + last + '）')); else if (i > 60 * 32) end('× 時間（' + last + ' の後） @' + p.toArray().map(v => v.toFixed(1))); };
+    if (last === END && !S.active && c.onGround) end('終点'); else if (!last && (i > 60 * 7 || (lap === 'north' ? p.x > 21 : p.x > 46.4))) end('始められず（追手に止められた）'); else if (__skyInternals.z.over) end('× 終わり（' + last + '）'); else if (p.y < -6) end('× 奈落（' + last + ' の後）'); else if (FAIL.includes(last) && !S.active && (P.after = (P.after || 0) + 1) > 60 * 5) end('外れ（' + last + '）'); else if (i > 60 * 32) end('× 時間（' + last + ' の後） @' + p.toArray().map(v => v.toFixed(1))); };
   return P;
 };
