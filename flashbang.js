@@ -140,9 +140,8 @@ export function createFlashbang(game) {
     const phase = (FLASHBANG.duration - state.remaining) * 3;
     state.stars.forEach((star, i) => { const a = phase + i * Math.PI * 2 / 4; star.position.set(Math.cos(a) * 0.55, -0.2 + Math.sin(a) * 0.09, 0);  });
   }
-  function detonate(grenade) {
-    stats.detonated++;
-    const center = grenade.end, model = new Group(); model.name = 'Flashbang burst'; model.position.copy(center); root.add(model);
+  function burstOf() {
+    const model = new Group(); model.name = 'Flashbang burst';
     const flashMat = starMaterial.clone(), ringMat = materials.white.clone(); ringMat.color.setHex(0x9deeff); ringMat.toneMapped = false;
     const core = new Sprite(flashMat); model.add(core);
     const haloMat = haloMaterial.clone(), halo = new Sprite(haloMat); model.add(halo);
@@ -153,7 +152,29 @@ export function createFlashbang(game) {
       const a = i * Math.PI * 2 / 16, direction = new Vector3(Math.cos(a), Math.sin(a * 3) * 0.4, Math.sin(a)).normalize();
       const ray = new Mesh(box, ringMat); ray.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), direction); ray.userData.direction = direction; model.add(ray); rays.push(ray);
     }
-    bursts.push({ model, core, halo, wave, vertical, rays, age: 0, ownedMaterials: [flashMat, haloMat, ringMat] });
+    return { model, core, halo, wave, vertical, rays, age: 0, ownedMaterials: [flashMat, haloMat, ringMat] };
+  }
+  function grenadeOf() {
+    const model = new Group(); model.name = 'Flashbang grenade';
+    if (grenadeTemplate) { const detail = grenadeTemplate.clone(true); detail.scale.setScalar(0.12); model.add(detail); }
+    else model.add(new Mesh(can, materials.dark));
+    const stripe = new Mesh(can, materials.yellow); stripe.scale.set(1.1, 0.22, 1.1); model.add(stripe);
+    const beacon = new Sprite(haloMaterial); beacon.scale.setScalar(0.6); model.add(beacon);
+    const trailGeometry = new BufferGeometry(); trailGeometry.setAttribute('position', new Float32Attribute(new Float32Array(18), 3));
+    const trailMaterial = new Basic({ color: 0x8feaff, transparent: true, opacity: 0.75, depthWrite: false, fog: false, toneMapped: false });
+    const trail = new Line(trailGeometry, trailMaterial); trail.frustumCulled = false;
+    return { model, trail, trailMaterial };
+  }
+  // 12/29 (home-warm.js 6): one of everything a throw shows, for the home screen to draw once. The grenade's model (3 pictures, 3 MB) hangs on no scene
+  // before the first throw, so a phone uploaded it, and built two shaders, in the middle of the run. null until that model has arrived (or failed: 8 s).
+  function sample(late = false) {
+    if (!grenadeTemplate && !late) return null;
+    const all = new Group(), { model, trail } = grenadeOf(); all.add(model, trail, burstOf().model); return all;
+  }
+  function detonate(grenade) {
+    stats.detonated++;
+    const center = grenade.end, burst = burstOf(); burst.model.position.copy(center); root.add(burst.model);
+    bursts.push(burst);
     light.position.copy(center); light.intensity = 10;
     let hits = 0;
     for (const enemy of Jt) {
@@ -183,14 +204,7 @@ export function createFlashbang(game) {
     if (charges <= 0) { window.skyPlayerClarity?.explain('tFlash',`衝撃玉は残り0個 · あと技${3-skills}回で1個補充`); return false; }
     const start = new Vector3(c.pos.x, c.pos.y + Math.min(c.h * 0.7, 1.1), c.pos.z);
     const end = start.clone(); // 投げない：自分の位置でそのまま弾ける
-    const model = new Group(); model.name = 'Flashbang grenade'; model.position.copy(start);
-    if (grenadeTemplate) { const detail = grenadeTemplate.clone(true); detail.scale.setScalar(0.12); model.add(detail); }
-    else model.add(new Mesh(can, materials.dark));
-    const stripe = new Mesh(can, materials.yellow); stripe.scale.set(1.1, 0.22, 1.1); model.add(stripe);
-    const beacon = new Sprite(haloMaterial); beacon.scale.setScalar(0.6); model.add(beacon);
-    const trailGeometry = new BufferGeometry(); trailGeometry.setAttribute('position', new Float32Attribute(new Float32Array(18), 3));
-    const trailMaterial = new Basic({ color: 0x8feaff, transparent: true, opacity: 0.75, depthWrite: false, fog: false, toneMapped: false });
-    const trail = new Line(trailGeometry, trailMaterial); trail.frustumCulled = false; root.add(trail);
+    const { model, trail, trailMaterial } = grenadeOf(); model.position.copy(start); root.add(trail);
     root.add(model); grenades.push({ model, start, end, trail, age: 0, ownedMaterials: [trailMaterial] });
     charges--; cooldown = FLASHBANG.cooldown; stats.thrown++; window.skyImpact?.ready('shock') || Tt.swish(); hud(); return true;
   }
@@ -312,7 +326,7 @@ export function createFlashbang(game) {
   const cancelPress = button ? bindSkillPress(button, () => playing() && charges > 0 && cooldown <= 0, throwFlashbang, () => { if (cooldown <= 0) throwFlashbang(); }) : () => {};
   // Keyboard / assistive activation produces a click without a pointer press (handled by bindSkillPress).
   hud();
-  return { tick, reset, clear, throw: throwFlashbang, stats, grenades, bursts, affected, blinded, config: FLASHBANG,
+  return { tick, reset, clear, throw: throwFlashbang, sample, stats, grenades, bursts, affected, blinded, config: FLASHBANG,
     get charges() { return charges; }, get cooldown() { return cooldown; }, get skillCount() { return skills; }, setGrenadeTemplate(template) { grenadeTemplate = template; },
     modeChanged(mode) { if (mode !== 'play') cancelPress(); if (mode === 'menu' || mode === 'over') clear(); }
   };

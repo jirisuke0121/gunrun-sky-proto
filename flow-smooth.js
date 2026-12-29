@@ -8,7 +8,7 @@
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), len = v => Math.hypot(v[0], v[1], v[2]);
   // 残り x・その速さ v を、行き過ぎずに 0 へ（臨界減衰。コマの長さがばらついても同じ曲線）
   const settle = (s, w, dt) => { const e = Math.exp(-w * dt); for (let i = 0; i < 3; i++) { const b = s.v[i] + w * s.x[i]; s.x[i] = (s.x[i] + b * dt) * e; s.v[i] = (s.v[i] - w * b * dt) * e; } };
-  const R = Object.freeze({ pose: 17, turn: 15, place: 17, view: 13, far: 2.8, grab: 4.5, hold: 2, window: .055, tilt: .8 });
+  const R = Object.freeze({ pose: 17, turn: 15, place: 17, climb: 24, view: 13, far: 2.8, grab: 4.5, hold: 2, window: .055, tilt: .8 });
   // 段の角を結んだ線の高さ − 今乗っている段の高さ（滑る坂の上だけ）。体のまんなかの所で読む
   function nose(p, r, solids) {   // 乗っている段は、足元の高さで選ぶ（速いと、1 コマの終わりには体がもう段の先へ出ている）
     let b = null, best = 1e9; for (const s of solids) if (s.slideSlope && !s.off && Math.abs(s.maxY - p.y) < .05) { const d = Math.hypot(Math.max(s.minX - p.x, 0, p.x - s.maxX), Math.max(s.minZ - p.z, 0, p.z - s.maxZ)); if (d < r + .7 && d < best) { best = d; b = s; } }
@@ -27,11 +27,14 @@
 
   const zero = () => ({ x: [0, 0, 0], v: [0, 0, 0] });
   let foot = { off: [0, 0, 0] }, eye = { off: [0, 0, 0] }, fade = 0, lean = 0, lift = 0, liftK = 0, slope = 0, base = null, flowAge = 9, far = -1, out = 0, easing = 0, room = 1, tight = 0, moved = null;   // 見せる足元・カメラ
-  let key = '', wait = 0, left = null, shown = null, age = 9, holding = false;                             // 姿勢
+  let key = '', wait = 0, left = null, shown = null, age = 9, rest = 0, holding = false;                             // 姿勢
   let first = false, qShown = null, qStep = null, hip = null, hipV = [0, 0, 0], offQ = zero(), offP = zero(), rel = null, raw = null, rawV = [0, 0, 0];   // 体
-  const I = () => root.__skyInternals, TRANSIT = /^(jump|land|idle|walk|run|roll|swingF)/, FLOW = /^(line|fling|ascent)$/, flow = k => k.startsWith('F:') || k === 'swing', near = () => flow(key) || age < .6;
+  // よじ登り・縁つかみ・乗り越え（12/29、?climbView=0 で前）：手を縁に合わせるために、体の絵が 1 コマで 0.6〜2 m 動いていた → 体の絵だけ、続きから寄せる（カメラの扱いは near のまま＝技の間とは数えない）
+  const CLIMB = /^(catch|mantle|vault)$/, climbOn = new URLSearchParams(root.location?.search || '').get('climbView') !== '0', climb = k => climbOn && CLIMB.test(k);
+  let since = 9, topped = 9, grip = false;   // since＝技の境目からの秒・topped＝よじ登りの始まり／終わりからの秒・grip＝今の境目がよじ登りの境目か
+  const I = () => root.__skyInternals, TRANSIT = /^(jump|land|idle|walk|run|roll|swingF)/, FLOW = /^(line|fling|ascent)$/, flow = k => k.startsWith('F:') || k === 'swing', near = () => flow(key) || since < .6, joining = () => near() || climb(key) || age < .6, rate = w => grip ? R.climb : w;
   function cut() { foot = { off: [0, 0, 0] }; eye = { off: [0, 0, 0] }; far = -1; out = easing = 0; offQ = zero(); offP = zero(); first = false; left = null; hip = raw = rel = qShown = qStep = null; }   // 復帰・瞬間移動：引き継がない
-  function reset() { cut(); lift = liftK = slope = lean = fade = 0; base = null; key = ''; wait = 0; shown = null; age = flowAge = 9; holding = false; }
+  function reset() { cut(); lift = liftK = slope = lean = fade = 0; base = null; key = ''; wait = 0; shown = null; age = flowAge = since = topped = 9; holding = grip = false; }
   // ばねで追う：遅れは残さず（目標の速さも渡す）、位置の飛びと速さの折れだけを丸める
   function follow(T, to, dt) {
     if (!T.x || !fade) { T.tv = T.x ? to.map((v, i) => (v - T.last[i]) / dt) : null; T.v = T.tv ? T.tv.slice() : [0, 0, 0]; T.x = to.slice(); T.last = to; T.off = [0, 0, 0]; return; }   // 技の外でも動きは覚えておく（最初の棒をつかむ飛びから、なめらかにする）
@@ -62,18 +65,21 @@
       const k = leap ? (FLOW.test(leap.kind) ? 'F:' + leap.just + ':' + leap.moveClip : 'other') : name;
       if (dt > 0) {
         if (k !== key && flow(key) && !flow(k) && TRANSIT.test(k) && shown && wait < R.hold) { wait++; holding = true; return shown; }   // 技から技へ移る間の 1〜2 コマ：前の形のまま待つ
-        holding = false; wait = 0; age += dt;
-        if (k !== key) { if (flow(k) || flow(key)) { const was = current(); left = {}; for (const n of new Set([...Object.keys(was), ...Object.keys(targets)])) { const d = (was[n] || 0) - (targets[n] || 0); if (Math.abs(d) > .002) left[n] = d; } age = 0; first = true; } key = k; }
+        holding = false; wait = 0; age += dt; since += dt; topped += dt;
+        if (k !== key) { const f = flow(k) || flow(key); if (f || climb(k) || climb(key) || grip && age < .6 && !near()) {   // 登り終わってすぐの着地・走り出しも、続きから寄せる（寄せずに変えると、手足が 1 コマで 0.5 m 動いた）
+          const was = current(); left = {}; for (const n of new Set([...Object.keys(was), ...Object.keys(targets)])) { const d = (was[n] || 0) - (targets[n] || 0); if (Math.abs(d) > .002) left[n] = d; } age = 0; first = true; grip = !f; if (f) since = 0; if (climb(k) || climb(key)) topped = 0; } key = k; }
       }
-      if (!near()) { left = shown = null; return null; }
-      const e = left ? (1 + R.pose * age) * Math.exp(-R.pose * age) : 0, out = { ...targets }; if (e > .004) for (const n in left) out[n] = (out[n] || 0) + left[n] * e; else left = null;
+      if (!joining()) { left = shown = null; return null; }
+      const w = rate(R.pose), e = left ? (1 + w * age) * Math.exp(-w * age) : 0, out = { ...targets }; rest = e; if (e > .004) for (const n in left) out[n] = (out[n] || 0) + left[n] * e; else left = null;
       return shown = out;
     },
+    // よじ登りの境目から、前の姿勢が残っている割合（1 → 0）。1＝境目のコマ。銃を持つ手の点を、体の絵と同じ速さで移す（human-view.js）。よじ登りの境目でなければ null
+    get carry() { return grip && shown ? rest : null; },
     // 体の回り（腰を軸に）。向きを決めた後・手や床に合わせる前に呼ぶ
     turn(holder, dt) {
       const now = holder.quaternion.clone(); let out = now;
       if (dt > 0) {
-        if (holding && qShown) offQ.x = angle(qShown, now); else if (first && qShown) { offQ.x = angle(qStep ? qStep.clone().multiply(qShown) : qShown, now); offQ.v = [0, 0, 0]; } else settle(offQ, R.turn, dt);
+        if (holding && qShown) offQ.x = angle(qShown, now); else if (first && qShown) { offQ.x = angle(qStep ? qStep.clone().multiply(qShown) : qShown, now); offQ.v = [0, 0, 0]; } else settle(offQ, rate(R.turn), dt);
       }
       const a = len(offQ.x); if (a > .002) { const s = Math.sin(a / 2) / a; out = now.clone().set(offQ.x[0] * s, offQ.x[1] * s, offQ.x[2] * s, Math.cos(a / 2)).multiply(now);
         const v = holder.position.clone(); holder.position.add(v.set(0, .92, 0).applyQuaternion(now)).sub(v.set(0, .92, 0).applyQuaternion(out)); holder.quaternion.copy(out); }
@@ -84,13 +90,14 @@
       const c = I().c, p0 = holder.position; let leapt = false; const tip = p0.clone().set(0, .92, 0).applyQuaternion(holder.quaternion), now = [p0.x + tip.x, p0.y + tip.y, p0.z + tip.z];
       if (dt > 0) {
         if (holding && rel) offP.x = [c.pos.x + rel[0] - now[0], c.pos.y + rel[1] - now[1], c.pos.z + rel[2] - now[2]];
-        else { settle(offP, R.place, dt);
-          if (hip && near()) {
+        else { settle(offP, rate(R.place), dt);
+          if (hip && joining()) {
           if (first) { leapt = true; const d = now.map((v, i) => hip[i] + hipV[i] * dt - v); offP = len(d) > R.grab ? zero() : { x: d, v: [hipV[0] - c.vel.x, hipV[1] - c.vel.y, hipV[2] - c.vel.z].map((v, i) => clamp(v, i === 1 && c.onGround ? -1.5 : -6, 6)) }; }   // 着いた瞬間は、落ちてきた速さを引き継がない（床で跳ね返って見える）
           else if (raw) { const d = now.map((v, i) => raw[i] + rawV[i] * dt - v); if (len(d) > .25) { leapt = true; if (len(d) < R.far) offP.x = offP.x.map((v, i) => v + d[i]); } } } first = false; }   // 技の途中で目標だけが跳んだ（床に合わせる高さなど）：跳んだ分だけ引き継ぐ
       }
       p0.x += offP.x[0]; p0.y += offP.x[1]; p0.z += offP.x[2];
-      if (floor != null && len(offP.x) + len(offQ.x) > .02) { const low = lowest(); if (low < floor) { p0.y += floor - low; if (dt > 0) { offP.x[1] += floor - low; offP.v[1] = Math.max(0, offP.v[1]); } } }
+      if (floor != null && !(grip && topped < .16) && len(offP.x) + len(offQ.x) > .02) {   // よじ登った直後は、体の絵が床まで上がり切るのを待つ（床の上へ 1 コマで押し上げると、0.6 m 跳ねて見えた）
+        const low = lowest(); if (low < floor) { p0.y += floor - low; if (dt > 0) { offP.x[1] += floor - low; offP.v[1] = Math.max(0, offP.v[1]); } } }
       if (dt > 0) { rawV = raw && !leapt ? now.map((v, i) => (v - raw[i]) / dt) : [c.vel.x, c.vel.y, c.vel.z]; raw = now; const p = now.map((v, i) => v + offP.x[i]); hipV = hip ? p.map((v, i) => (v - hip[i]) / dt) : [c.vel.x, c.vel.y, c.vel.z]; hip = p; rel = [p[0] - c.pos.x, p[1] - c.pos.y, p[2] - c.pos.z]; }
     },
     // カメラまでの距離：詰まったらすぐ（小さい差は 2〜3 コマで）寄り、空いたらゆっくり離れる

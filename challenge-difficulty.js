@@ -102,12 +102,16 @@
   // Everything the per-edge costs read (see escapeLead). A different key, or different cost functions, empties the
   // price tables; leadWarm then starts over.
   function leadFresh(B, enemyCost, playerCost) {
-    const U = game.U, frame = (window.skyIndoorAccess?.revision ?? 0) + ':' + active + ':' + !!window.skyPracticeMode + ':' +
+    const U = game.U, access = window.skyIndoorAccess, rooms = access?.revision ?? 0, frame = active + ':' + !!window.skyPracticeMode + ':' +
       !!game.z.mission + ':' + U.sprintSpeed + ':' + U.gravity + ':' + U.ladderSpeed + ':' + U.mantleReach + ':' + U.jumpVel + ':' + U.zombieSpeed;
-    if (B.frame !== frame || B.enemyCost !== enemyCost || B.playerCost !== playerCost) {
+    if (B.frame !== frame || B.enemyCost !== enemyCost || B.playerCost !== playerCost || B.rooms !== rooms && !access?.roomEdges) {
       B.enemy.fill(NaN); B.player.fill(NaN); B.baseKey = null;
       B.frame = frame; B.enemyCost = enemyCost; B.playerCost = playerCost; B.warmAt = 0;
+    } else if (B.rooms !== rooms) {   // 12/29: a building was entered: only the enemies' prices of the edges through a building can change
+      for (const id of access.roomEdges(B.nav)) B.enemy[id] = NaN;
+      B.baseKey = null; B.warmAt = 0;
     }
+    B.rooms = rooms;
   }
   const ladderExits = new WeakMap();
   function usableLadder(edge) {

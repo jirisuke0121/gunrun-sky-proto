@@ -23,7 +23,8 @@ const { chromium } = require('playwright');
       page.on('pageerror', error => errors.push(error.message));
       await page.addInitScript(() => { window.__hold = true; });
       await page.route('https://**/*', route => route.fulfill({ json: { top: [] } }));
-      await page.goto(`${url}/${map}`);
+      // 12/29 impactSfx=0：ここで数えるのは合成の爆発音 4 層。録音（12/24、impact-sfx-browser.cjs が見る）が先に読み終わった回は、合成の音を鳴らさないので 0 になっていた
+      await page.goto(`${url}/${map}?impactSfx=0`);
       await page.waitForFunction(() => window.skyBlastBarrels && window.__game?.Zombie, null, { timeout: 90000 });
       await page.evaluate(() => window.__game.startGame());
       await page.waitForFunction(() => window.__game.mode === 'play');

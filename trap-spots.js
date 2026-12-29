@@ -20,6 +20,7 @@
   //   edit   … 今ある箱の大きさを変える { from: [種類, 6 つの数], to: [6 つの数] }
   //   leaps  … 追手も跳べるようにする隙間 [踏み切り x,y,z, 着く x,y,z]（経路の点。zombie-gaps.js と同じ作り）
   //   free   … leaps を足したので、走るだけで跳んでよくなった隙間 [踏み切り x,y,z, 着く x,y,z]（gap-auto.js の FAR から外す。どちらも 2.2 m 以内）
+  //   quiet  … 挟み撃ちの追手を置かない所 [x0, z0, x1, z1]（地面の高さ。挟み撃ちの場所を選ぶ index.html の td が読む skyUnderArch に足す）
   const FIXES = [
     // --- A 東の塔のまわり ---
     // 塔の西の足元の L 字の壁（高さ 3.8 m）：登っても先がなく、通りを横に塞ぐ。160 本で 9 人が 9 回ぶつかって止まり、5 人が 3 秒以内に噛まれ、2 人がそのまま終わった。内側は袋小路。
@@ -82,10 +83,10 @@
     // 上の面（梁の道の東の端）は残し、梁の道の西の受けと同じ厚さ 0.4 m の板にして、下を走り抜けられるようにする（木箱は残す：外すと、跳び越えて追手を離せる物が減り、逃げられる向きが減った）。
     { id: 'f-post', remove: [['slab', -31.8, 0, 6.6, -30.2, 4.4, 8.4]], add: [{ box: [-31.8, 4, 6.6, -30.2, 4.4, 8.4], kind: 'wood' }] },
     // 南の外周の板の道（今は x −54.5〜−45.8）を、東の路地 2 本の先まで同じ板で延ばす。どの路地も、町の縁で行き止まりだった。縁で止まって噛まれた・今の道の東の端から走り落ちた など 6 本。
-    { id: 'f-boards', add: [{ box: [-45.8, -.4, 18, -32, 0, 20], kind: 'wood' }] },
+    { id: 'f-boards', add: [{ box: [-45.8, -.4, 18, -32, 0, 20], kind: 'wood' }], quiet: [[-54.5, 18, -32, 20]] },
     // --- G 西の端 ---
     // 同じ板の道を、西の路地（x −66〜−63）まで延ばし、道の西の端をふさいでいた手すりを外す。縁で引き返した 1 本と、跳んで落ちた 1 本。これで南の家の裏を通って、別の路地へ抜けられる。
-    { id: 'g-boards', remove: [['beam', -54.5, 0, 18, -54.35, .9, 20]], add: [{ box: [-66, -.4, 18, -54.5, 0, 20], kind: 'wood' }] },
+    { id: 'g-boards', remove: [['beam', -54.5, 0, 18, -54.35, .9, 20]], add: [{ box: [-66, -.4, 18, -54.5, 0, 20], kind: 'wood' }], quiet: [[-66, 18, -54.5, 20]] },
     // 今の板の道の南の手すり（高さ 0.9 m・厚さ 0.15 m）：路地から走って出ると、手すりの上へよじ登って止まる（1 本は手すりの上で噛まれた）。
     { id: 'g-rail', remove: [['beam', -54.5, 0, 19.85, -45.8, .9, 20]] },
     // 北西の路地（西の台と塔の間。幅 3 m・奥が町の縁）：奥から西の台（3 m）へ上がる石段。5 本が入り、2 本が噛まれた。
@@ -136,6 +137,10 @@
     for (const e of all('edit')) { const i = find(jn, e.from); if (i < 0) { info.missing.push(e.from); continue; } const b = jn[i]; [b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ] = e.to; e.at = b; info.edited = (info.edited || 0) + 1; }
     for (const f of on) for (const a of f.add || []) { const b = ne(...a.box, 'slab'); if (a.kind === 'wall') b.lookPart = f.edit[a.like].at; else if (a.kind === 'base') { const k = find(jn, a.part); if (k < 0) info.missing.push(a.part); else b.lookPart = jn[k]; b.lookBand = [a.box[1], 60]; } else b.tint = a.kind === 'stair' ? STAIR : WOOD; b.trapFix = f.id; info.added++; }
     if (info.missing.length) console.warn('trap spots: not found', JSON.stringify(info.missing));
+    // 挟み撃ちの追手を、外周の板の道に置かない（map-prune.js の「アーチの真下」と同じ口）：路地で行き止まりだった人の逃げ道なので、「前から来る追手」を置くと道をふさぐ。
+    //   近い床から選ぶので先に選ばれ、走る向きから 69° の横にもなった（検査の見本で、前と後ろから来た回が 7/7 → 0/7。bench/night-events-browser.cjs）
+    const quiet = all('quiet'), arch = root.skyUnderArch;
+    if (quiet.length) root.skyUnderArch = n => !!arch?.(n) || (Math.abs(n.y) < .6 && quiet.some(q => n.x > q[0] - .5 && n.x < q[2] + .5 && n.z > q[1] - .5 && n.z < q[3] + .5));
     return info;
   };
   // 追手の跳び：zombie-gaps.js と同じく、網を作る途中で辺を足す（跳ぶ弧の当たりの確かめは zombie-routing.js）
