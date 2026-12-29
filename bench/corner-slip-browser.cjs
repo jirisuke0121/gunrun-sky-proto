@@ -46,4 +46,13 @@ const seen={};for(const old of[false,true]){const {browser,server,page}=await op
    g.debug.renderer.render=draw;return{n,pops,most:+most.toFixed(3)};});console.log(old?'前':'今','階段で跳んで、目の高さが 1 コマに 0.3 m より動いた回',JSON.stringify(r.eye));}finally{await browser.close();server.kill();}}
 assert.ok(seen.false.n>80&&seen.false.on&&!seen.true.on);assert.equal(seen.false.rise,0,'a jump on the stairs keeps the running speed');assert.ok(seen.true.rise>10,'the old build stops on the next tread');assert.ok(seen.false.land<=seen.true.land/3,'landing on a tread keeps the speed '+JSON.stringify(seen));assert.ok(seen.false.off<=seen.true.off,'no new falls');
 assert.ok(seen.false.eye.n>25&&seen.false.eye.pops===0&&seen.true.eye.pops>=3,'the eye does not jump when a jump starts on the stairs '+JSON.stringify([seen.false.eye,seen.true.eye]));
+// 足踏み（12/30）：角をよけた分を次のコマの走りが戻して、速さは 6 m/s なのに 1 歩も進まない所。前の作り（?slipThrough=0）では足踏みすることも確かめる。町ぜんぶの角は node tools/stuck/tread.cjs
+// 階段は最初に走らせる（前の作りは、直前に似た向きの角を抜けた覚えが残っていると通ってしまう）
+const TREAD=[['西の広場の階段（実プレイで急に止まっていた所）',[-23.48,0,9.62],[.883,-.469],2.2],['1 階の北の戸口と階段の間',[12.33,0,-14.17],[-.766,.643]],['家の角（西の広場の東）',[-27.67,0,6.17],[-.766,-.643]],['木箱の脇（西の町）',[-43.33,0,8.83],[.766,.643]],['小屋の角（西の端）',[-57.17,0,6.33],[-.766,.643]],
+ ['小屋の角（いちばん西）',[-65.83,0,6.33],[.766,.643]],['北の通路の柵と縁',[15.48,0,-14.94],[-.883,.469]],['二階の通路の角',[-15.45,4.2,14.19],[.766,-.643]],
+ // 階段の横腹：低い段が並ぶ所を、本編の 1 歩が壁と読む（町に 6 か所。FLANK=1 node tools/stuck/tread.cjs）
+ ['東の下段の階段の横腹',[38.1,0,-9.13],[-1,0]],['西の高い床の階段の横腹',[-24.4,4.2,-5.9],[-.99,.14]],['二階の階段の横腹',[-46.9,4,-5.1],[-1,0]]];
+for(const old of[true,false]){const {browser,server,page}=await open(chromium,old?'&slipThrough=0':'');try{await page.evaluate(()=>{for(const b of __skyInternals.jn)if(b.type==='door')b.off=true;});
+ for(const [name,s,d,sec=1.3] of TREAD){const r=await page.evaluate(([s,d,sec])=>window.__probe(...s,...d,sec,'W'),[s,d,sec]);console.log(old?'前':'今',name,'足踏み',r.tread,'秒 →',r.e.join());
+  assert.ok(old?r.tread>.25:r.tread<.05&&Math.hypot(r.e[0]-r.s[0],r.e[2]-r.s[2])>2.5,`${name}: ${old?'the old build runs on the spot':'keeps moving'} ${JSON.stringify(r)}`);}}finally{await browser.close();server.kill();}}
 console.log('PASS corner slip');})().catch(e=>{console.error(e);process.exit(1);});

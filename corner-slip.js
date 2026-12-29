@@ -12,14 +12,17 @@
 //        足のすぐ下（0.42 m まで）に床があるあいだは、その床から歩いて上がれる段（0.42 m まで）に引っかからない（12/29、hop。?stairHop=0 で前）。
 //        床の上の決まりと同じなので、着ける所は増えない。先読みの jump-gun.js の lands も同じ式（rise）を使う。
 //        1 コマで最大 0.42 m 持ち上がるので、目の高さだけは床の上の階段と同じ速さで付いていく。階段を走っていて跳んだコマの、目の遅れの戻りも同じ（sink。絵だけ）。
+//     ⑦ 足踏み（12/30、?slipThrough=0 で前）：速さは 6 m/s のまま、同じ所で 1 歩も進まない所があった。角で横へ押し出した分を、次のコマの走りが先に横へ戻す・
+//        縁から逃がす動きが 1 コマごとに切れる・階段の横腹を壁と読む、の 3 つ。押し出し終えたコマに奥への 1 歩も進め、始めたら抜けるまで続け、横腹はいちばん高い段へ上がる（climb）。
+//        速さで「止まった」を数える道具では見えない。直したら node tools/stuck/tread.cjs（FLANK=1 で横腹）。
 //   * 床の上の走りだけ（⑥ は宙）。滑り・壁走り・技・追手は前のまま。押していない・逆へ押している側へは動かさない。?cornerSlip=0 で前（⑥ は ?stairHop=0）。
 (() => {
   const game = window.__skyInternals;
   if (!game) return;
   const on = !/[?&]cornerSlip=0(&|$)/.test(String(location.search || ''));
-  const lowOn = !/[?&]cornerMap=0(&|$)/.test(String(location.search || '')), hopOn = !/[?&]stairHop=0(&|$)/.test(String(location.search || ''));
+  const lowOn = !/[?&]cornerMap=0(&|$)/.test(String(location.search || '')), hopOn = !/[?&]stairHop=0(&|$)/.test(String(location.search || '')), through = !/[?&]slipThrough=0(&|$)/.test(String(location.search || ''));
   // SLIP（12/29 夜に 0.56 → 0.62）：縁に沿って走る人の体は、縁の外へ 0.26 m まで出る（edge-assist.js）。道の縁とぴったり同じ線に建つ家の角には 0.58 m かぶるので、0.56 では 2 cm 足りずに止まっていた。?cornerSlip=0.56 で前
-  const { c } = game, SLIP = +(/[?&]cornerSlip=(\d*\.\d+)/.exec(String(location.search || ''))?.[1] || .62), CORNER = 1.25, LIP = SLIP > .6, STEP = .04, UP = .42, DOWN = .45, stats = { slips: 0, glides: 0, drops: 0, vaults: 0 };
+  const { c } = game, SLIP = +(/[?&]cornerSlip=(\d*\.\d+)/.exec(String(location.search || ''))?.[1] || .62), CORNER = 1.25, LIP = SLIP > .6, STEP = .04, UP = .42, DOWN = .45, stats = { slips: 0, glides: 0, drops: 0, vaults: 0, steps: 0 };
   // 体が入るか：床の高さのまま、または 1 段（0.42 m まで）上がった所で。
   const fits = (x, z) => game.oe(x, c.pos.y + .03, z, c.r, c.h - .04) || game.oe(x, c.pos.y + UP + .01, z, c.r, c.h - .02);
   // 足の下に床が続くか（縁の外へは逃がさない）。
@@ -52,14 +55,29 @@
   }
   // 壁技の帯の根もと（wall-kicks.js の foot）では、前の 0.56 m まで：根もとで壁へ倒して待つ人が、脇の入口へ吸い込まれて技が出なくなった（12/29 夜、2 つの直しを合わせて分かった）
   const atFoot = () => { const L = window.skyWallKicks?.list, p = c.pos; for (const k in L || {}) { const f = L[k].foot; if (f && p.x > f[0] && p.z > f[1] && p.x < f[2] && p.z < f[3] && p.y > f[4] && p.y < f[5]) return true; } return false; };
+  // 階段の横腹：低い段が 2 つ以上足もとに並ぶと、本編の 1 歩（Dn）は段を 1 つずつ見るので、低い方の上が隣の段で塞がれているのを壁と読む（段の並び順しだい）。
+  // すると room は「すぐ脇に通れる所がある」と見て 2 cm ずつ左右へ往復し、速さは出たまま進まなかった。いちばん高い段が 1 歩（UP）以内で、その上に体が入るなら、そこへ上がる（12/30）。
+  function climb(axis, v, dt) {
+    if (Math.abs(v) < .3) return false;
+    const r = c.r, x = c.pos.x + (axis === 'x' ? v * dt : 0), z = c.pos.z + (axis === 'z' ? v * dt : 0); let top = -Infinity, n = 0;
+    for (const b of game.near(x - r, z - r, x + r, z + r))
+      if (!b.off && b.solid !== false && x + r > b.minX && x - r < b.maxX && z + r > b.minZ && z - r < b.maxZ && b.maxY > c.pos.y + .002 && b.maxY <= c.pos.y + UP) { n++; top = Math.max(top, b.maxY); }
+    if (n < 2 || !game.oe(x, top + .001, z, r, c.h)) return false;
+    c.pos.set(x, top + .001, z); return true;
+  }
   let held = 0, turn = null;                                          // 逆の側へ抜けている途中（1 面だけの当たりに変わっても続ける）
   // 当たった後に呼ばれる。hit＝Dn の結果、(wx,wz)＝押している向き（長さ 1）、mag＝倒した量、pace＝走りの速さ。
   function resolve(hit, dt, wx, wz, mag, pace) {
     if (!on || !(dt > 0) || !(mag > 0) || !c.onGround || c.state !== 'normal' || c.vel.y > .01 || c.h < 1.2) return false;
     if (window.skyLandingRoll?.active || window.skyBite?.locked || window.skyLineMoves?.active) return false;
     const speed = Math.min(pace, Math.max(Math.hypot(c.vel.x, c.vel.z), pace * .6));
-    if (turn && (turn.left -= dt) <= 0) turn = null;
-    const both = hit.hitX && hit.hitZ || !!turn && wx * turn.x + wz * turn.z > .9;
+    if (through) for (const [axis, w] of [['x', wx], ['z', wz]]) if ((axis === 'x' ? hit.hitX : hit.hitZ) && climb(axis, w * speed, dt)) {
+      if (axis === 'x') { hit.hitX = false; c.vel.x = w * speed; } else { hit.hitZ = false; c.vel.z = w * speed; }
+      turn = null; held = 0; stats.steps++; if (!hit.hitX && !hit.hitZ) return true;
+    }
+    if (turn && ((turn.left -= dt) <= 0 || through && Math.hypot(c.pos.x - turn.at[0], c.pos.z - turn.at[1]) > .6)) turn = null;   // 離れた別の角まで、前の角の覚えを持ち越さない（12/30）
+    const corner = hit.hitX && hit.hitZ, going = turn && wx * turn.x + wz * turn.z > .9 ? turn.axis : null, both = corner || !!going;
+    const via = axis => corner || (through ? going === axis : both);   // 抜けている途中と見るのは、同じ面だけ（抜けた先の別の面から、元のくぼみへ戻さない。12/30）
     const foot = SLIP > .56 && atFoot(), slip = foot ? .56 : SLIP;
     let best = null;
     for (const axis of ['x', 'z']) {
@@ -67,6 +85,7 @@
       const wn = axis === 'x' ? wx : wz, wt = axis === 'x' ? wz : wx;
       if (Math.abs(wn) < .3) continue;
       const nx = axis === 'x' ? Math.sign(wn) : 0, nz = axis === 'z' ? Math.sign(wn) : 0;
+      const both = via(axis);
       for (const side of [1, -1]) {
         const along = wt * side, tx = axis === 'z' ? side : 0, tz = axis === 'x' ? side : 0;
         // 縁の外へ寄せて倒している（外側に床が無い）：外へは行けないので、その分は「倒していない」と見る。道の縁に建つ家の角で、縁に押し付けたまま止まっていた（12/29 夜、docs/OPEN_WAYS_2026-12-29.md）
@@ -74,17 +93,20 @@
         if (along < (both ? -.8 : -.45) && !lip) continue;   // はっきり逆へ倒している側へは動かさない
         const most = both ? (along < -.6 ? .72 : CORNER) : along < -.2 && !lip ? .24 : slip;
         const o = room(nx, nz, tx, tz, most);
-        if (o && (!best || o - along * .2 < best.cost)) best = { axis, side, o, along, cost: o - along * .2 };
+        if (o && (!best || o - along * .2 < best.cost)) best = { axis, side, o, along, lip, cost: o - along * .2 };
       }
     }
     if (best) {
       held = 0;
-      const step = best.side * Math.min(best.o + .005, speed * dt * (1 + Math.max(0, -best.along)));   // 逆の側へは、押し戻される分も足す
+      const reach = speed * dt * (1 + Math.max(0, -best.along)), step = best.side * Math.min(best.o + .005, reach);   // 逆の側へは、押し戻される分も足す
       const vel = { x: c.vel.x, z: c.vel.z };
       game.moveBody(best.axis === 'z' ? step : 0, best.axis === 'x' ? step : 0);
+      // 角を抜けたコマに、塞がれていた奥（z）への 1 歩も進める。本編の 1 歩は 横（x）→ 奥（z）の順なので、次のコマでは斜めの走りが先に横へ戻して同じ角に当たり直し、
+      // 速さは 6 m/s のまま 1 歩も進まない所があった（12/30。1 階の北の戸口と階段の間など。?slipThrough=0 で前）
+      if (through && best.axis === 'z' && best.o + .005 <= reach) game.moveBody(0, wz * speed * dt);
       c.vel.x = vel.x; c.vel.z = vel.z;
       if (best.axis === 'x') { hit.hitX = false; c.vel.x = wx * speed; } else { hit.hitZ = false; c.vel.z = wz * speed; }
-      if (both && best.along < -.2) turn = { left: .28, x: wx, z: wz };
+      if ((via(best.axis) || through && best.lip) && best.along < -.2) turn = { left: .28, x: wx, z: wz, axis: best.axis, at: [c.pos.x, c.pos.z] };   // 縁から逃がす時も、始めたら抜けるまで続ける（1 コマごとに効いたり切れたりして進めなかった。12/30）
       stats.slips++;
       return true;
     }
@@ -92,7 +114,7 @@
       let go = null;
       for (const axis of ['x', 'z']) {
         const wn = axis === 'x' ? wx : wz, wt = axis === 'x' ? wz : wx;
-        if (!(axis === 'x' ? hit.hitX : hit.hitZ) || Math.abs(wn) < .3) continue;
+        if (!(axis === 'x' ? hit.hitX : hit.hitZ) || Math.abs(wn) < .3 || !via(axis)) continue;
         const nx = axis === 'x' ? Math.sign(wn) : 0, nz = axis === 'z' ? Math.sign(wn) : 0;
         for (const side of [1, -1]) {
           const along = wt * side; if (along < -.8) continue;
@@ -105,7 +127,7 @@
         else {
           const step = go.side * Math.min(go.o + .005, speed * dt * (1 + Math.max(0, -go.along))), vel = { x: c.vel.x, z: c.vel.z };
           game.moveBody(go.axis === 'z' ? step : 0, go.axis === 'x' ? step : 0); c.vel.x = vel.x; c.vel.z = vel.z;
-          if (go.along < -.2) turn = { left: .28, x: wx, z: wz };
+          if (go.along < -.2) turn = { left: .28, x: wx, z: wz, axis: go.axis, at: [c.pos.x, c.pos.z] };
           stats.slips++; return true;
         }
       }

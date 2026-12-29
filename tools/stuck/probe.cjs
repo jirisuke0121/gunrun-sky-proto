@@ -27,18 +27,19 @@ const open=async(chromium,extra='')=>{
    Object.assign(c,{jumpBuf:0,coyote:0,slideBuf:0,slideCD:0,catchCD:0,hookPressed:false,crouchPressed:false,invuln:-1,edgeJump:false,edgeOff:null});for(let i=0;i<6;i++)g.advance(dt);};
   // 進む向き d へ、キーの組で走る。視点の向きは、その組で d へ進む向き。
   window.__probe=(x,y,z,dx,dz,sec,keys)=>{const turn=keys==='W'?0:keys==='D'?Math.PI/2:Math.PI/4;const yaw=Math.atan2(-dx,-dz)+turn;window.__put(x,y,z,yaw);
-   const sx=c.pos.x,sy=c.pos.y,sz=c.pos.z,sg=c.onGround;for(const k of keys)key('Key'+k,'keydown');let stall=0,slow=0,first=null,states='';
+   const sx=c.pos.x,sy=c.pos.y,sz=c.pos.z,sg=c.onGround;for(const k of keys)key('Key'+k,'keydown');let stall=0,slow=0,tread=0,first=null,states='';const at=[];
    const free=(ox,oz)=>s.oe(c.pos.x+ox,c.pos.y+.45,c.pos.z+oz,.32,1.25);
    const floor=(ox,oz)=>{const x=c.pos.x+ox,z=c.pos.z+oz;return s.near(x-.1,z-.1,x+.1,z+.1).some(b=>!b.off&&b.solid!==false&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&b.maxY<=c.pos.y+.44&&b.maxY>=c.pos.y-.45);};
-   for(let i=0;i<60*sec;i++){g.advance(dt);c.yaw=yaw;if(c.state!=='normal'&&!states.includes(c.state))states+=c.state+' ';
-    if(i<12||!c.onGround||c.state!=='normal')continue;const v=Math.hypot(c.vel.x,c.vel.z);if(v<3.5)slow++;if(v>=1.5)continue;stall++;
+   for(let i=0;i<60*sec;i++){g.advance(dt);c.yaw=yaw;at.push([c.pos.x,c.pos.z]);if(c.state!=='normal'&&!states.includes(c.state))states+=c.state+' ';
+    if(i<12||!c.onGround||c.state!=='normal')continue;const v=Math.hypot(c.vel.x,c.vel.z);if(v>2.5&&i>=16&&Math.hypot(c.pos.x-at[i-12][0],c.pos.z-at[i-12][1])<.1)tread++;   // 足踏み：速さはあるのに 0.2 秒で 0.1 m 進まない（12/30）
+    if(v<3.5)slow++;if(v>=1.5)continue;stall++;
     if(!first){let edge=free(dx*.2,dz*.2);let shift=null;
      if(!edge)for(let o=.05;o<=1.001&&shift===null;o+=.05)for(const q of[1,-1]){const lx=-dz*o*q,lz=dx*o*q;if([.2,.5,.8].every(a=>free(lx+dx*a,lz+dz*a)&&floor(lx+dx*a,lz+dz*a))){shift=r(o*q);break;}}
      if(shift===null&&!edge){edge=![0,.2,-.2,.4,-.4,.6,-.6].some(o=>floor(-dz*o+dx*.9,dx*o+dz*.9)||s.near(c.pos.x-dz*o+dx*.9-.05,c.pos.z+dx*o+dz*.9-.05,c.pos.x-dz*o+dx*.9+.05,c.pos.z+dx*o+dz*.9+.05).some(b=>!b.off&&b.maxY>c.pos.y+.44&&b.minY<c.pos.y+1.7));}
      const ahead=s.near(c.pos.x-1,c.pos.z-1,c.pos.x+1,c.pos.z+1).filter(b=>!b.off&&b.maxY>c.pos.y+.44&&b.minY<c.pos.y+1.7&&b.minX<c.pos.x+.32+Math.max(0,dx)*.15+.01&&b.maxX>c.pos.x-.32+Math.min(0,dx)*.15-.01&&b.minZ<c.pos.z+.32+Math.max(0,dz)*.15+.01&&b.maxZ>c.pos.z-.32+Math.min(0,dz)*.15-.01);
      const hx=!free(Math.sign(dx)*.06,0),hz=!free(0,Math.sign(dz)*.06);
      first={hits:(hx?1:0)+(hz?1:0),by:ahead.map(b=>[b.type,r(b.maxY-c.pos.y),r(b.minX),r(b.maxX),r(b.minZ),r(b.maxZ),r(b.minY-c.pos.y)]),x:r(c.pos.x),y:r(c.pos.y),z:r(c.pos.z),t:r(i*dt),edge,shift};}}
-   for(const k of keys)key('Key'+k,'keyup');return{s:[r(sx),r(sy),r(sz)],d:[r(dx),r(dz)],g:sg?1:0,e:[r(c.pos.x),r(c.pos.y),r(c.pos.z)],stall:r(stall*dt),slow:r(slow*dt),first,states:states.trim()};};
+   for(const k of keys)key('Key'+k,'keyup');return{s:[r(sx),r(sy),r(sz)],d:[r(dx),r(dz)],g:sg?1:0,e:[r(c.pos.x),r(c.pos.y),r(c.pos.z)],stall:r(stall*dt),slow:r(slow*dt),tread:r(tread*dt),first,states:states.trim()};};
   window.__nodes=g.NAV.nodes.map(n=>[n.x,n.y,n.z]);});
  return{browser,server,page};};
 module.exports={open};
@@ -52,5 +53,5 @@ try{let seed=12281;const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7ff
  fs.writeFileSync(out,JSON.stringify(res));
  for(const from of['play','node']){const a=res.filter(r=>r.from===from&&r.g);if(!a.length)continue;const pc=n=>(n/a.length*100).toFixed(1)+'%';const st=a.filter(r=>r.stall>.1);
   const ob=st.filter(r=>r.first&&!r.first.edge);const by=(lo,hi)=>ob.filter(r=>r.first.shift!==null&&Math.abs(r.first.shift)>lo&&Math.abs(r.first.shift)<=hi).length;
-  console.log(from,KEYS,'走った',a.length,'止まった',pc(st.length),'うち縁',pc(st.length-ob.length),'物',pc(ob.length),'| 横へ0.16m以内',pc(by(0,.16)),'0.16-0.5',pc(by(.16,.5)),'0.5-1.0',pc(by(.5,1)),'壁',pc(ob.filter(r=>r.first.shift===null).length),'| 平均の停止秒',(a.reduce((n,r)=>n+r.stall,0)/a.length).toFixed(3),'遅い秒',(a.reduce((n,r)=>n+r.slow,0)/a.length).toFixed(3));}
+  console.log(from,KEYS,'走った',a.length,'止まった',pc(st.length),'うち縁',pc(st.length-ob.length),'物',pc(ob.length),'| 横へ0.16m以内',pc(by(0,.16)),'0.16-0.5',pc(by(.16,.5)),'0.5-1.0',pc(by(.5,1)),'壁',pc(ob.filter(r=>r.first.shift===null).length),'| 足踏み',a.filter(r=>r.tread>.1).length,'平均の停止秒',(a.reduce((n,r)=>n+r.stall,0)/a.length).toFixed(3),'遅い秒',(a.reduce((n,r)=>n+r.slow,0)/a.length).toFixed(3));}
 }finally{await browser.close();server.kill();}})().catch(e=>{console.error(e);process.exit(1);});
