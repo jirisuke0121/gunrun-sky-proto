@@ -56,6 +56,7 @@
     'perf', 'renderIdle', 'lateBatch', 'drawBatch', 'nomerge', 'homeWarm', 'homePrime', 'morphBuffers', 'autoQuality', 'coplanar',
   ]);
   const RULE = Object.freeze([
+    'keepPress',   // 12/29 体が動けない間の押しを覚える（press-keep.js、docs/PRESS_KEEP_2026-12-29.md）
     'edgeHold',   // 12/29 縁ぎりぎりに降りても動けるように（edge-assist.js、docs/TRAP_SPOTS_2026-12-29.md 2 章）
     'trap',   // 12/29 追い詰められて詰みやすい所の直し（trap-spots.js、docs/TRAP_SPOTS_2026-12-29.md）
     'ways',   // 12/29 無駄な穴・行き止まりを潰した 2 回め（trap-spots.js、docs/OPEN_WAYS_2026-12-29.md）
