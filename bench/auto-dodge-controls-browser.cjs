@@ -40,7 +40,7 @@ const port = Number(process.env.SKY_TEST_PORT || 18861), base = `http://127.0.0.
         const floorAt = (x, z, y) => s.near(x - .05, z - .05, x + .05, z + .05).some(b => b.solid && !b.off && b.type !== 'mono' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && Math.abs(b.maxY - y) < .3);
         const openDirs = (x, y, z) => { let n = 0; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, ux = Math.sin(a), uz = Math.cos(a); let ok = true;
           for (let d = .3; d <= 4 && ok; d += .25) ok = s.oe(x + ux * d, y + .1, z + uz * d, .35, 3.4) && floorAt(x + ux * d, z + uz * d, y); if (ok) n++; } return n; };
-        const spot = g.NAV.nodes.find(n => Math.abs(n.x) < 70 && Math.abs(n.z) < 40 && openDirs(n.x, n.y, n.z) >= 14);
+        const far = n => Math.abs(n.x) < 70 && Math.abs(n.z) < 40, spot = g.NAV.nodes.find(n => far(n) && openDirs(n.x, n.y, n.z) === 16) || g.NAV.nodes.find(n => far(n) && openDirs(n.x, n.y, n.z) >= 14);   // 12/30：全方向が開けた所を先に。14 だけだと町の縁の板が選ばれ、親指の側に降りる床が無い回があった
         if (!spot) throw Error('no open spot');
         c.pos.set(spot.x, spot.y + .001, spot.z); c.vel.set(0, 0, 0); c.onGround = true;
         for (let i = 0; i < 30; i++) frame();

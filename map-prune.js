@@ -122,6 +122,10 @@
       const i = ladders.findIndex(l => near(l.x, x) && near(l.z, z) && near(l.y1, y1));
       if (i >= 0) { ladders.splice(i, 1); window.SKY_LADDER_CUT.removed.push(id); } else console.warn('ladder cut: not found', id);
     }
+    if (ladders) for (const [x, z, y1] of window.SKY_TRAP_FIX?.ladders || []) {   // 坂・階段に替えた所（trap-spots.js）
+      const i = ladders.findIndex(l => near(l.x, x) && near(l.z, z) && near(l.y1, y1));
+      if (i >= 0) { ladders.splice(i, 1); window.SKY_LADDER_CUT.removed.push('trap'); } else console.warn('ladder cut: not found', x, z);
+    }
     if (OFF) return null;
     const removed = [], missing = [];
     for (const [type, x0, y0, z0, x1, y1, z1, why] of [...REMOVE, ...REMOVE_NEXT, ...REMOVE_SNAG, ...REMOVE_CORNER]) {

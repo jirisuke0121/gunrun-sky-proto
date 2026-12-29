@@ -329,7 +329,10 @@
     const at = (x, y, z) => { const low = nav.nodes[nodeAt(x, y + .1, z)], up = tol > .06 ? nav.nodes[nodeAt(x, y + tol, z)] : low;
       const n = low && up && up.y > low.y && up.y - low.y < 1 && Math.hypot(up.x - low.x, up.z - low.z) < .1 ? up : low;   // 寄棟の埋もれた段ではなく、表に出ている一番上の段
       return n && Math.abs(n.y - y) < tol && Math.hypot(n.x - x, n.z - z) < .5 ? n : null; };
+    // 12/29 夜：東の橋の下の穴（x 19〜22）は、板を道と同じ高さにしてふさいだ（trap-spots.js の bridge）。穴を跳び越える組（板が −1.1 m だったころの物）は要らない
+    const filled = root.SKY_TRAP_FIX?.on?.includes('bridge') ? (p) => p[1] === -1.1 || p[4] === -1.1 : () => false;
     for (const p of PAIRS) {
+      if (filled(p)) { info.pairs--; continue; }
       const A = at(p[0], p[1], p[2]), B = at(p[3], p[4], p[5]);
       if (!A || !B || A === B || nav.out[A.id].some(e => nav.E[e].to === B.id)) { info.skipped++; continue; }
       add(A, B, 6, Math.max(0, B.y - A.y), Math.hypot(B.x - A.x, B.z - A.z));
