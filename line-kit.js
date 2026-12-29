@@ -1,8 +1,8 @@
-// 北回り・東回り（north-line.js・east-line.js、試作 ?northlap=1・?eastlap=1）が一緒に使う土台（2026-12-30、docs/LAP_LINES_2026-12-30.md）。
+// 東回り（east-line.js、試作 ?eastlap=1）と、これから作る道が使う土台（2026-12-30、docs/LAP_LINES_2026-12-30.md）。
 //   線を先に決めた技・押しの決まり・縮む輪・外した時・カメラ・追手の出し入れ。決まりは南回り（south-line.js）・お寺の表（temple-front.js）と同じ：
 //   輪が出たら押す・早すぎは空振り・押さなければ近くの床に残る。瞬間で決まる技（plan の just）は前後 win 秒、外したら then の技（手前へ転がる）で、転がった後（open）は噛まれる。
 //   道ごとの物は def に入れて add する：{ name, MOVES, ORDER, NEXT, plan, CLIP, pose, TOUCH, ORBIT, NEAR, ready, begin, end, touch, frame, reset, away, last }。
-//   どちらの試作も付いていなければ、何もしない。
+//   試作の印が付いていなければ、何もしない。
 (root => {
   const PI = Math.PI, TURN = PI * 2, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => [0, 1, 2].map(i => mix(a[i], b[i], t));
   const near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), turn = (a, b, t) => a + near(a, b) * t, flat = (a, b) => Math.hypot(b[0] - a[0], b[2] - a[2]), face = (a, b) => Math.atan2(b[0] - a[0], b[2] - a[2]);
@@ -17,8 +17,8 @@
   const math = { PI, TURN, clamp, smooth, mix, mix3, near, turn, flat, face, arc, segs, W, E, N, SOUTH, HIP, REACH, JUST, HAND, AGAIN, tumble, lipOf };
   if (typeof module === 'object' && module.exports) { module.exports = math; return; }
   const q = new URLSearchParams(root.location?.search || ''), town = !!root.SKY_TOWN_LINE?.on && !!root.SKY_WALL_KICKS?.on && !root.SKY_CANYON_MAP && !/[?&](roofs|ropes)=/.test(root.location?.search || '') && !root.SKY_SOUTH?.on /* 南回りの試作とは、同じ口（skySouthLine）を使うので一緒に出さない */;
-  const north = town && q.get('northlap') === '1', east = town && q.get('eastlap') === '1', on = north || east;
-  root.SKY_LAP = Object.freeze({ on, north, east, math }); if (!on) return;
+  const east = town && q.get('eastlap') === '1', on = east;
+  root.SKY_LAP = Object.freeze({ on, east, math }); if (!on) return;
 
   const defs = [], of = id => defs.find(d => id in d.kinds), I = () => root.__skyInternals, kicks = root.skyWallKicks;
   const S = root.skySouthLine = root.skyLapLine = { JUST, HAND, AGAIN, defs, active: null, queued: null, ready: false, guarding: false, last: {}, ringAt: null, stats: { early: 0, away: 0, sharp: 0, missed: 0, bowled: 0 } };
