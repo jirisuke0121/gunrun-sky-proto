@@ -174,11 +174,11 @@
     if (open && !(again && top && away)) return { level: open };
     return away;
   }
-  // 12/23 step：ノーマルで目標（60・90 秒）を越えて終わったとき。同じノーマルを、次の目標の名前で始める（night-steps.js）。
+  // 12/23 step：ノーマルで目標（60・90 秒。12/29 からイージーも 30・60 秒）を越えて終わったとき。同じ難易度を、次の目標の名前で始める（night-steps.js）。
   // down：負けた直後に 1 つ下の難易度を出す（next-hint.js。「次の一手を 1 つだけ」のうちの 1 つ）。
   function offerNext(id, down = null, step = null, again = false) {
     const retry = $('unityRetry'), actions = $('unityResultActions'); if (!retry || !actions) return;
-    const go = down ? { level: down } : step?.reached ? { level: 'normal' } : id ? suggest(id, again) : null, next = go?.level;
+    const go = down ? { level: down } : step?.reached ? { level: step.level } : id ? suggest(id, again) : null, next = go?.level;
     let button = $('unityNext');
     if (!button && !next) return;
     if (!button) {
@@ -206,7 +206,7 @@
         const again = real && cleared(mapHere(), id), opened = real ? record(id) : null;
         const played = !window.skyGuidedMode && !window.skyPracticeMode && !c?.debug && !window.skyHumanView?.firstPersonRun && !window.__game?.z?.mission && MAPS.includes(mapHere());
         const hint = window.skyNextHint?.result(played && id !== 'legacy', reason, b.elapsed);
-        const step = played && id === 'normal' && reason !== 'time' ? window.skyNightSteps?.result(b.elapsed) : null;
+        const step = played && window.skyNightSteps && id in window.skyNightSteps.LEVELS && reason !== 'time' ? window.skyNightSteps.result(b.elapsed, id) : null;
         banner(dev() ? null : opened, real ? id : null, step);
         offerNext(real && MAPS.includes(mapHere()) ? id : null, hint === 'down' ? 'easy' : null, step, again);
         if (opened) watch();
