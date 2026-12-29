@@ -82,7 +82,18 @@
     { id: 'kick-dan', move: 'cliff.wall', when: [84, 94, 40, 54, 4], spots: [[87.6, 47.3, 4.6, 's', 0], [90.6, 51.3, 6.9, 's', .2], [84.6, 47.3, 4.6, 's', .3]] },
     { id: 'kick-soubou', move: 'cliff.leap', when: [83, 90, 31, 41, 4.6], spots: [[88.1, 37.8, 4.6, 'e', .1], [88.1, 28.6, 4.6, 'e', 1.4], [84.4, 33.0, 6.1, 's', .4]] },
   ];
-  const LIST = town ? [...TOWN, ...(town.east ? EAST : []), ...KICKS] : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT, ...(root.SKY_CROSS?.on ? CROSS : []), ...(root.SKY_HALL?.on ? HALL : []), ...(root.SKY_TAKI?.on ? TAKI : []), ...KICKS] : [...STATIONS, ...KICKS];
+  // 南回り（south-line.js、試作 ?south=1）：通り過ぎた屋根の縁から上がってくる
+  const SOUTH = Object.freeze([
+    { id: 'minami-dai', move: 'south.bou1', when: [-18, -7, -18, -14, 3.8], spots: [[-15.6, -14.8, 4.2, 'e', .7], [-15.6, -16.6, 4.2, 'e', .9], [-17, -13.3, 4.2, 'n', .8]] },
+    { id: 'minami-mono', move: 'south.sheet', when: [-29.2, -15, -18, -12, 3.8], spots: [[-23.6, -17.1, 4.6, 's', .9], [-24.4, -12.9, 4.6, 'n', 1.1], [-25.4, -17.1, 4.6, 's', 1.2]] },
+    { id: 'minami-ie', move: 'south.tobi', when: [-50.5, -40, -18, -14, 3.8], spots: [[-42.4, -17.7, 4.4, 's', .1], [-41.3, -15.6, 4.4, 'e', .3]] },
+    { id: 'minami-kabe', move: 'south.kabe', when: [-62, -47, -18, -15, 4.2], spots: [[-49, -17.7, 5, 's', .1], [-47.9, -16.4, 5, 'e', .3], [-54.6, -17.7, 4.4, 's', .9]] },
+    { id: 'minami-nishi', move: 'south.nishi', when: [-67, -60, -18, -11, 5], spots: [[-61.4, -17.7, 5.5, 's', .1], [-61.4, -11.3, 5.5, 'n', .3]] },
+    { id: 'minami-roji', move: 'south.roji', when: [-70, -66, -14, -2, 4], spots: [[-66.3, -13.4, 6.5, 'e', .1], [-69.7, -12, 6.5, 'w', .3]] },
+    { id: 'minami-toori', move: 'south.toori', when: [-70, -59, -5, 1, 3], spots: [[-69.7, -2.4, 4.4, 'w', .1], [-67.4, -4.7, 4.4, 's', .3]] },
+    { id: 'minami-tsuna', move: 'south.tsuna', when: [-60, -51, -2, 1.5, 3], spots: [[-57, .7, 3.4, 'n', .2], [-59.7, -2, 3.4, 'w', .4]] },
+  ]);
+  const LIST = town ? [...TOWN, ...(root.SKY_SOUTH?.on ? SOUTH : []), ...(town.east ? EAST : []), ...KICKS] : root.SKY_ASCENT?.on ? [...STATIONS, ...ASCENT, ...(root.SKY_CROSS?.on ? CROSS : []), ...(root.SKY_HALL?.on ? HALL : []), ...(root.SKY_TAKI?.on ? TAKI : []), ...KICKS] : [...STATIONS, ...KICKS];
   const OUT = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0] };
   let O = null, T = null, life = 0, hurt = -1e9, seen = [], lastT = -1, lastBar = null, left = null, flung = -9; const stats = { came: 0, asked: 0, lunges: 0, hops: 0, log: [] }, down = new Map(), hopped = new WeakMap(), leapt = new WeakMap();
   const W = (e, n) => [e - O.e, O.n - n];
