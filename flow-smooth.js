@@ -31,10 +31,10 @@
   let first = false, qShown = null, qStep = null, hip = null, hipV = [0, 0, 0], offQ = zero(), offP = zero(), rel = null, raw = null, rawV = [0, 0, 0];   // 体
   // よじ登り・縁つかみ・乗り越え（12/29、?climbView=0 で前）：手を縁に合わせるために、体の絵が 1 コマで 0.6〜2 m 動いていた → 体の絵だけ、続きから寄せる（カメラの扱いは near のまま＝技の間とは数えない）
   const CLIMB = /^(catch|mantle|vault)$/, climbOn = new URLSearchParams(root.location?.search || '').get('climbView') !== '0', climb = k => climbOn && CLIMB.test(k);
-  let since = 9, grip = false;   // since＝技の境目からの秒・grip＝今の境目がよじ登りの境目か
+  let since = 9, topped = 9, grip = false;   // since＝技の境目からの秒・topped＝よじ登りの始まり／終わりからの秒・grip＝今の境目がよじ登りの境目か
   const I = () => root.__skyInternals, TRANSIT = /^(jump|land|idle|walk|run|roll|swingF)/, FLOW = /^(line|fling|ascent)$/, flow = k => k.startsWith('F:') || k === 'swing', near = () => flow(key) || since < .6, joining = () => near() || climb(key) || age < .6, rate = w => grip ? R.climb : w;
   function cut() { foot = { off: [0, 0, 0] }; eye = { off: [0, 0, 0] }; far = -1; out = easing = 0; offQ = zero(); offP = zero(); first = false; left = null; hip = raw = rel = qShown = qStep = null; }   // 復帰・瞬間移動：引き継がない
-  function reset() { cut(); lift = liftK = slope = lean = fade = 0; base = null; key = ''; wait = 0; shown = null; age = flowAge = since = 9; holding = grip = false; }
+  function reset() { cut(); lift = liftK = slope = lean = fade = 0; base = null; key = ''; wait = 0; shown = null; age = flowAge = since = topped = 9; holding = grip = false; }
   // ばねで追う：遅れは残さず（目標の速さも渡す）、位置の飛びと速さの折れだけを丸める
   function follow(T, to, dt) {
     if (!T.x || !fade) { T.tv = T.x ? to.map((v, i) => (v - T.last[i]) / dt) : null; T.v = T.tv ? T.tv.slice() : [0, 0, 0]; T.x = to.slice(); T.last = to; T.off = [0, 0, 0]; return; }   // 技の外でも動きは覚えておく（最初の棒をつかむ飛びから、なめらかにする）
@@ -65,9 +65,9 @@
       const k = leap ? (FLOW.test(leap.kind) ? 'F:' + leap.just + ':' + leap.moveClip : 'other') : name;
       if (dt > 0) {
         if (k !== key && flow(key) && !flow(k) && TRANSIT.test(k) && shown && wait < R.hold) { wait++; holding = true; return shown; }   // 技から技へ移る間の 1〜2 コマ：前の形のまま待つ
-        holding = false; wait = 0; age += dt; since += dt;
+        holding = false; wait = 0; age += dt; since += dt; topped += dt;
         if (k !== key) { const f = flow(k) || flow(key); if (f || climb(k) || climb(key) || grip && age < .6 && !near()) {   // 登り終わってすぐの着地・走り出しも、続きから寄せる（寄せずに変えると、手足が 1 コマで 0.5 m 動いた）
-          const was = current(); left = {}; for (const n of new Set([...Object.keys(was), ...Object.keys(targets)])) { const d = (was[n] || 0) - (targets[n] || 0); if (Math.abs(d) > .002) left[n] = d; } age = 0; first = true; grip = !f; if (f) since = 0; } key = k; }
+          const was = current(); left = {}; for (const n of new Set([...Object.keys(was), ...Object.keys(targets)])) { const d = (was[n] || 0) - (targets[n] || 0); if (Math.abs(d) > .002) left[n] = d; } age = 0; first = true; grip = !f; if (f) since = 0; if (climb(k) || climb(key)) topped = 0; } key = k; }
       }
       if (!joining()) { left = shown = null; return null; }
       const w = rate(R.pose), e = left ? (1 + w * age) * Math.exp(-w * age) : 0, out = { ...targets }; rest = e; if (e > .004) for (const n in left) out[n] = (out[n] || 0) + left[n] * e; else left = null;
@@ -96,7 +96,7 @@
           else if (raw) { const d = now.map((v, i) => raw[i] + rawV[i] * dt - v); if (len(d) > .25) { leapt = true; if (len(d) < R.far) offP.x = offP.x.map((v, i) => v + d[i]); } } } first = false; }   // 技の途中で目標だけが跳んだ（床に合わせる高さなど）：跳んだ分だけ引き継ぐ
       }
       p0.x += offP.x[0]; p0.y += offP.x[1]; p0.z += offP.x[2];
-      if (floor != null && !(grip && age < .16) && len(offP.x) + len(offQ.x) > .02) {   // よじ登った直後は、体の絵が床まで上がり切るのを待つ（床の上へ 1 コマで押し上げると、0.6 m 跳ねて見えた）
+      if (floor != null && !(grip && topped < .16) && len(offP.x) + len(offQ.x) > .02) {   // よじ登った直後は、体の絵が床まで上がり切るのを待つ（床の上へ 1 コマで押し上げると、0.6 m 跳ねて見えた）
         const low = lowest(); if (low < floor) { p0.y += floor - low; if (dt > 0) { offP.x[1] += floor - low; offP.v[1] = Math.max(0, offP.v[1]); } } }
       if (dt > 0) { rawV = raw && !leapt ? now.map((v, i) => (v - raw[i]) / dt) : [c.vel.x, c.vel.y, c.vel.z]; raw = now; const p = now.map((v, i) => v + offP.x[i]); hipV = hip ? p.map((v, i) => (v - hip[i]) / dt) : [c.vel.x, c.vel.y, c.vel.z]; hip = p; rel = [p[0] - c.pos.x, p[1] - c.pos.y, p[2] - c.pos.z]; }
     },

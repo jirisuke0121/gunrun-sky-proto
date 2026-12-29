@@ -80,7 +80,9 @@ fs.mkdirSync('browser-evidence', { recursive: true });
         const frameAt = async (extra, name) => {
           const pose = await page.evaluate(n => {
             const g = window.__game, sky = window.__skyInternals;
-            for (let i = 0; i < n; i++) { g.advance(1 / 60); window.__crowdWatch(); }
+            // 12/29 最後の 8 歩は、描く手前まで進める（画面には出さない）：歩だけを進めると、人の体の絵が 0.8 秒前の形のまま残る。その間に段差を乗り越え始めた回は、続きから寄せるので、撮る時にまだ前の形だった
+            const R = g.debug.renderer, draw = R.render;
+            for (let i = 0; i < n; i++) { if (i < n - 8) g.advance(1 / 60); else { R.render = () => {}; try { g.frameOnce(1 / 60); } finally { R.render = draw; } } window.__crowdWatch(); }
             for (let i = 0; i < 4; i++) g.frameOnce(1 / 60);   // renders: lets the morph weights settle
             let weights = null;
             sky.ue.traverse(o => { const d = o.morphTargetDictionary; if (!weights && d && d.parkourBite_000 !== undefined && o.name.startsWith('Body')) weights = ['parkourBite_000', 'parkourBite_001', 'parkourBite_002'].map(k => +o.morphTargetInfluences[d[k]].toFixed(2)); });
