@@ -400,7 +400,7 @@
         hang = null; stats.mantles++; stats.overs = (stats.overs || 0) + 1; document.body.dataset.skyHang = ''; I.Tt?.vault?.(); return;
       }
       const rise = spot.y - c.pos.y;
-      c.ledge = { sx: c.pos.x, sy: c.pos.y, sz: c.pos.z, tx: spot.x, ty: spot.y, tz: spot.z, t: 0, dur: .22 + .08 * rise, kind: 'mantle', low: false, dx: -h.n.x, dz: -h.n.z, speed: 0, groundedVault: false };
+      c.ledge = { sx: c.pos.x, sy: c.pos.y, sz: c.pos.z, tx: spot.x, ty: spot.y, tz: spot.z, t: 0, dur: .22 + .08 * rise, kind: 'mantle', low: false, dx: -h.n.x, dz: -h.n.z, speed: 0, groundedVault: false, hang: true };   // hang：取っ手から登り切る（press-keep.js はこの間の押しを覚えない）
       c.state = 'ledge'; c.vel.set(0, 0, 0); c.onGround = false; c.jumpBuf = 0;
       hang = null; stats.mantles++; document.body.dataset.skyHang = '';
       I.Tt?.vault?.();
