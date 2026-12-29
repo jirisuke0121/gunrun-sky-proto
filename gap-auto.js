@@ -70,7 +70,7 @@ import { GAP, GAP_RUN, planRun, runArc, arcAt, runClear } from './gap-trick.js?v
   function look() {
     if (!c.onGround || c.state !== 'normal' || c.h < 1.5) return { why: 'state' };
     if (!pushing()) return { why: 'idle' };
-    if (window.skyBite?.locked || window.skyAutoDodge?.active || window.skySwing?.active || window.skyRopeSwing?.active?.() || window.skyLedgeHang?.active?.() || window.skyFlowVault?.active || window.skyAscent?.active) return { why: 'busy' };
+    if (window.skyBite?.locked || window.skyAutoDodge?.active || window.skySwing?.active || window.skyRopeSwing?.active?.() || window.skyLedgeHang?.active?.() || window.skyFlowVault?.active || window.skyAscent?.active || window.skySouthLine?.active) return { why: 'busy' };
     const v = Math.hypot(c.vel.x, c.vel.z), L = limits(), go = v >= L.run * GAP_RUN.minRate;
     if (!go && !(I.z.t - wished < .1 && push >= PUSH[v > 1.5 ? 0 : 1])) return { why: 'slow' };
     const hx = go ? c.vel.x / v : wx, hz = go ? c.vel.z / v : wz;
