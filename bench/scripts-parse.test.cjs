@@ -1,0 +1,3 @@
+// 読み込む .js が全部読めるか（12/29：1 行の後ろに // を足して残りを消し、south-props.js が読めないまま公開した。その場面だけ出なくなり、通しは通っていた）
+const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), root = path.resolve(__dirname, '..');
+for (const page of ['index.html', 'canyon.html', 'temple.html']) test(page + ' のふつうの <script src>', () => { const s = fs.readFileSync(path.join(root, page), 'utf8'), bad = []; let n = 0; for (const m of s.matchAll(/<script(?![^>]*type="module")[^>]*src="\.\/([\w.-]+\.js)[^"]*"/g)) { n++; try { new vm.Script(fs.readFileSync(path.join(root, m[1]), 'utf8'), { filename: m[1] }); } catch (e) { bad.push(m[1] + '：' + e.message); } } assert.ok(n > 40, '数 ' + n); assert.deepStrictEqual(bad, []); });
