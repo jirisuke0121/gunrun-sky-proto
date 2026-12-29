@@ -20,6 +20,7 @@
   //   edit   … 今ある箱の大きさを変える { from: [種類, 6 つの数], to: [6 つの数] }
   //   leaps  … 追手も跳べるようにする隙間 [踏み切り x,y,z, 着く x,y,z]（経路の点。zombie-gaps.js と同じ作り）
   //   free   … leaps を足したので、走るだけで跳んでよくなった隙間 [踏み切り x,y,z, 着く x,y,z]（gap-auto.js の FAR から外す。どちらも 2.2 m 以内）
+  //   ghost  … 絵だけ残して、体が通れるようにする箱を選ぶ式（b => 真）
   //   quiet  … 挟み撃ちの追手を置かない所 [x0, z0, x1, z1]（地面の高さ。挟み撃ちの場所を選ぶ index.html の td が読む skyUnderArch に足す）
   const FIXES = [
     // --- A 東の塔のまわり ---
@@ -125,6 +126,15 @@
       add: [{ box: [59.5, 3.3, -14.2, 59.94, 3.6, -6.05], kind: 'wood' }, { box: [59.5, 3.3, -2.05, 59.94, 3.6, .7], kind: 'wood' }] },
     // 東の甲板の壁ぎわの低い段（x 16.85・高さ 0.85 m）：すぐ後ろが高い壁で、落ちる先は無い。屋上から壁沿いに降りた人が上に乗り、四方が縁で止まっていた（6 人・計 7 秒）。外す。
     { id: 'eastrail', remove: [['beam', 16.85, 0, -5.6, 17, .85, -1.5]] },
+    // --- 戸口と窓（12/29 の 2 回め、設計書 12 章） ---
+    // 中央の建物の 2 階、北の通路の東の端の戸口（幅 1.24 m。ほかの戸口は 2.14〜3 m）：戸の東の端が床の端（x 2）とほとんど同じ線にあり、通路を東へ走って来て曲がり切れないと、前が壁・右が縁の角で止まる。
+    //   160 本で残っていた「止まる所」のうち、噛まれた回がいちばん多かった（4 人が 5 回・合わせて 9.9 秒・3 回噛まれ、1 人はそのまま終わった）。東へ 0.56 m 広げる＝縁に立てる人（x 2.26 まで）は、どこからでもまっすぐ出られて、外から入る人もそのまま通路に乗れる。
+    //   もっと広げると、外から入って来た人が吹き抜けの縁に出て止まる（0.6 m で 68 本中 14 本・1.1 m で 70 本中 22 本）。西は屋上へのはしごがあるので広げない。
+    { id: 'halldoor', edit: [{ from: ['mono', 2, 0, -14, 10.6, 8, -13], to: [2.56, 0, -14, 10.6, 8, -13] }, { from: ['mono', 1.5, 0, -14, 2, 4, -13], to: [1.5, 0, -14, 2.56, 4, -13] }, { from: ['mono', 1.5, 6.5, -14, 2, 8, -13], to: [1.5, 6.5, -14, 2.56, 8, -13] },
+        { from: ['beam', 1.87, 4, -13.055, 2, 6.5, -12.945], to: [2.43, 4, -13.055, 2.56, 6.5, -12.945] }, { from: ['beam', .5, 6.37, -13.055, 2, 6.5, -12.945], to: [.5, 6.37, -13.055, 2.56, 6.5, -12.945] },
+        { from: ['slab', .5, 3.6, -14, 2, 4, -13], to: [.5, 3.6, -14, 2.56, 4, -13] }, { from: ['door', .63, 4, -13.12, 1.87, 6.37, -12.88], to: [.63, 4, -13.12, 2.43, 6.37, -12.88] }] },
+    // 戸口・窓の枠（太さ 0.1〜0.13 m の柱と横木。幅の外へ出っ張っている）：壁に沿って走る・跳んで来ると、体の端がこれだけに掛かって速さが 0 になる（西の窓の枠で 2 人・2 階の戸口の枠で 3 回）。絵だけ残す。
+    { id: 'frames', ghost: b => b.type === 'beam' && b.maxY - b.minY < 3.3 && (b.windowDive === 'frame' || b.returnLink === 'frame' || b.tint === 0x5f9c6c && Math.min(b.maxX - b.minX, b.maxZ - b.minZ) < .12) },
   ];
   const on = FIXES.filter(f => !OFF && !f.skip && (!ONLY || ONLY.includes(f.id))), all = k => on.flatMap(f => f[k] || []);
   const info = root.SKY_TRAP_FIX = { on: on.map(f => f.id), ids: FIXES.map(f => f.id), off: OFF, removed: 0, added: 0, leaps: 0, missing: [], free: all('free') };
@@ -136,6 +146,7 @@
     for (const r of all('remove')) { const i = find(jn, r); if (i < 0) { info.missing.push(r); continue; } jn.splice(i, 1); info.removed++; }
     for (const e of all('edit')) { const i = find(jn, e.from); if (i < 0) { info.missing.push(e.from); continue; } const b = jn[i]; [b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ] = e.to; e.at = b; info.edited = (info.edited || 0) + 1; }
     for (const f of on) for (const a of f.add || []) { const b = ne(...a.box, 'slab'); if (a.kind === 'wall') b.lookPart = f.edit[a.like].at; else if (a.kind === 'base') { const k = find(jn, a.part); if (k < 0) info.missing.push(a.part); else b.lookPart = jn[k]; b.lookBand = [a.box[1], 60]; } else b.tint = a.kind === 'stair' ? STAIR : WOOD; b.trapFix = f.id; info.added++; }
+    info.ghosts = 0; for (const f of on) if (f.ghost) for (const b of jn) if (f.ghost(b)) { b.off = true; info.ghosts++; }
     if (info.missing.length) console.warn('trap spots: not found', JSON.stringify(info.missing));
     // 挟み撃ちの追手を、外周の板の道に置かない（map-prune.js の「アーチの真下」と同じ口）：路地で行き止まりだった人の逃げ道なので、「前から来る追手」を置くと道をふさぐ。
     //   近い床から選ぶので先に選ばれ、走る向きから 69° の横にもなった（検査の見本で、前と後ろから来た回が 7/7 → 0/7。bench/night-events-browser.cjs）

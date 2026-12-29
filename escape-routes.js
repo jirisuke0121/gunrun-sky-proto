@@ -111,7 +111,16 @@ function update(){
  if(hint.textContent!==lastHint)hint.textContent=lastHint;hintHidden=false;
  }
 }
+// 12/29 はしごに付いた直後のジャンプ（?ladderPress=0 で前。docs/TRAP_SPOTS_2026-12-29.md の 12-2）：前は、付いてからのジャンプはいつでも「後ろへ跳んで離れる」だった。
+// 走って来てジャンプを押した人は、まだ付いたことを知らない（付いて 0〜0.25 秒の押しは、町と寺のどのはしごでも 9 割が、来た方＝追手の中へ弾き飛ばされた）。
+// 付いて SOON 秒までの押しと、そこから続く連打（MASH 秒以内）は、前へ倒していれば、そのまま登り続ける（付く前に跳んだときと同じ）。その後の 1 回・前へ倒していない人・下りている人は、今までどおり後ろへ離れる。
+const pressOn=!/[?&]ladderPress=0(&|$)/.test(String(location.search||'')),SOON=.3,MASH=.35;let onLadder=null,since=0,pressedAt=-9;
+function ladderPress(L,forward){
+ if(!pressOn||onLadder!==L||!(forward>0)||c.ladderDescending||transition||since>SOON&&since-pressedAt>MASH)return false;
+ pressedAt=since;window.skyTelemetryProbe?.jumpAccepted(sky.z.t,'ladder_keep');return true;
+}
 function step(dt,input){
+ if(c.state!=='ladder')onLadder=null;else if(onLadder!==c.ladder){onLadder=c.ladder;since=0;pressedAt=-9;}else since+=dt;
  if(!playing()){transition=null;c.ladderEntry=null;return false;}
  if(transition&&c.state!=='ladder'){transition=null;c.ladderEntry=null;}
  if(c.state!=='ladder')c.ladderDescending=false;
@@ -131,7 +140,7 @@ function step(dt,input){
   else topHold=0;}
  update();return false;
 }
-window.skyEscapeRoutes={step,update,topCandidate,zipOptions,ride,root,reset,wantsLadder,clearClimbRequest:()=>{climbRequest=null}};
+window.skyEscapeRoutes={step,update,topCandidate,zipOptions,ride,root,reset,wantsLadder,ladderPress,clearClimbRequest:()=>{climbRequest=null}};
 // 12/05: no number keys here. 1・2・3 are always the items (閃光玉・分身・救済); at a zip branch or a ladder top they used to
 // pick a zip / start the descent AND fire the item at the same time. On PC: face the zip you want and jump; walk outward
 // off a ladder top to climb down. The on-screen buttons stay for touch.

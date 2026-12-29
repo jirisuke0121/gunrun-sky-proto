@@ -202,6 +202,16 @@ window.createSkyDoorFeedback = function ({ THREE: T, scene, audio, player, zombi
     for (const f of fragments) { f.life = 0; f.mesh.visible = false; }
     delete document.body.dataset.skyDoorSound;
   }
+  // 12/29：戸は、体が届く少し前に開き始める（?doorEarly=0 で前。docs/TRAP_SPOTS_2026-12-29.md の 12-1）。前は、床の上で戸の前に入り 1.1 m まで来てから開き始めていた。
+  // 開き切るのに 0.13 秒かかるので、ふつうに走っても必ず 1〜2 コマ止まり、斜めに走ると閉じた戸を壁のように滑って通り過ぎ、宙では着地するまで開かなかった。
+  // SOON：体が戸に届くまでの秒。この向き・速さのまま進んだ先が戸口（両脇 WIDE まで）なら開く。戸口へ向かっていない人（毎秒 1 m 未満）には開かない。
+  const early = typeof location === 'undefined' || !/[?&]doorEarly=0(&|$)/.test(String(location.search || '')), SOON = .24, WIDE = .2;
+  function coming(p, d, dist, side) {
+    const toward = -p.vel[d.axis] * side, b = d.b; if (!early || toward < 1 || p.state !== 'normal' && p.state !== 'slide') return false;
+    const left = Math.max(0, Math.abs(dist) - p.r - .12) / toward; if (left > SOON) return false;
+    const along = d.axis === 'x' ? 'z' : 'x', lo = b[d.axis === 'x' ? 'minZ' : 'minX'], hi = b[d.axis === 'x' ? 'maxZ' : 'maxX'], at = p.pos[along] + p.vel[along] * left;
+    return at > lo - WIDE && at < hi + WIDE && p.pos.y > b.minY - .5 && p.pos.y + Math.min(p.h, 1.2) < b.maxY;
+  }
   function step(dt, doors) {
     const p = player(), enemies = zombies();
     if (p.doorAction) {
@@ -216,7 +226,8 @@ window.createSkyDoorFeedback = function ({ THREE: T, scene, audio, player, zombi
       const dist = coordinate(p, d), side = Math.sign(dist) || d.enterSide || 1;
       if (d.phase === 'closed') {
         if (Math.abs(dist) > 1.2 || !beside(p, d, .2) || p.vel[d.axis] * side < -.15) d.rearm = true;
-        if (d.rearm && !p.doorAction && p.onGround && p.h > 1.2 && !window.skyLandingRoll?.active && p.state === 'normal' && beside(p, d) && Math.abs(dist) <= 1.1) open(d, side);
+        const hand = !p.doorAction && p.onGround && p.h > 1.2 && !window.skyLandingRoll?.active && p.state === 'normal';   // 手で押す姿勢を取れるか
+        if (d.rearm && (hand && beside(p, d) && Math.abs(dist) <= 1.1 || coming(p, d, dist, side))) open(d, side, hand);
         else {
           const attackers = window.skyIndoorAccess?.doorAllowed(d.b) === false ? [] : enemies.filter(z => !z.dead && z.spawnT <= 0 && z.stun <= 0 && Math.abs(z.pos.y - d.b.minY) < 1.2 && Math.hypot(Math.max(d.b.minX-z.pos.x,0,z.pos.x-d.b.maxX),Math.max(d.b.minZ-z.pos.z,0,z.pos.z-d.b.maxZ)) < 1.25);
           if (attackers.length) {

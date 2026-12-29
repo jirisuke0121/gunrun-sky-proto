@@ -289,7 +289,7 @@ c.vel.set(t.dx*i,grounded?0:1.4,t.dz*i),c.onGround=!!grounded}else{let i=t.kind=
  const x=i.nx?i.x+i.nx*(ke+.22):i.x,z=i.nz?i.z+i.nz*(ke+.22):i.z;
  if(!oe(x,c.pos.y,z,ke,sn))continue;
  if(i.sharedDoor){c.jumpBuf=0;window.skyEscapeRoutes?.clearClimbRequest();}c.ladderDescending=false;c.ladderEntry=null;return c.state="ladder",c.ladder=i,c.vel.set(0,0,0),c.h=sn,c.onGround=!1,c.wallKey=null,c.pos.x=x,c.pos.z=z,ft.ladders=(ft.ladders||0)+1,Tt.vault(),!0
-}}return!1}function V_(n,t){if(c.ladderDescending)t=-t;let e=c.ladder,i=U.ladderSpeed;if(c.jumpBuf>0){c.edgeJump=!0,window.skyTelemetryProbe.jumpAccepted(z.t,"ladder_exit");c.jumpBuf=0,c.state="normal",c.setCD=.4,c.vel.set(e.nx*5,4.5,e.nz*5),c.onGround=!1,Tt.jump();return}// Use the normal swept collision step during ascent, too. A blocked
+}}return!1}function V_(n,t){if(c.ladderDescending)t=-t;let e=c.ladder,i=U.ladderSpeed;if(c.jumpBuf>0&&window.skyEscapeRoutes?.ladderPress?.(e,t))c.jumpBuf=0;if(c.jumpBuf>0){c.edgeJump=!0,window.skyTelemetryProbe.jumpAccepted(z.t,"ladder_exit");c.jumpBuf=0,c.state="normal",c.setCD=.4,c.vel.set(e.nx*5,4.5,e.nz*5),c.onGround=!1,Tt.jump();return}// Use the normal swept collision step during ascent, too. A blocked
 // ceiling must stop the body before it enters the wall, even if no exit exists.
 {let x=e.nx?e.x+e.nx*(ke+.22):e.x,z=e.nz?e.z+e.nz*(ke+.22):e.z;(c.pos.x!==x||c.pos.z!==z)&&oe(x,c.pos.y,z,ke,sn)&&(c.pos.x=x,c.pos.z=z)}c.onGround=!1;
 c.vel.set(0,t>0?i:t<0?-i*1.2:0,0);

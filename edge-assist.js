@@ -94,11 +94,20 @@
       const length = Math.hypot(nx, nz);
       return length ? { x: nx / length, z: nz / length } : null;
     }
+    // 縁の向き（12/29 の 2 回め、設計書 12-3）。床の縁はどれも x か z に平行なので、斜めの縁は無い。まわりを探って出す前の向き（normal）は、床の角で斜めになり、
+    // 縁に沿う速さまで落として止める・角へ向けて倒している人を逆の向きへ走らせる、の両方が起きていた。片方の向きだけで見て、先に縁に着く方を縁の向きにする。
+    // 両方とも続いている（L 字の床の内側の角・戸口の脇）なら、大きく動いている方を通す。
+    function side(x, z, safe) {
+      if (!HOLD) return normal(x * safe, z * safe);
+      const height = boundaryHeight, sx = x ? sweep(x, 0) : 1, sz = z ? sweep(0, z) : 1; boundaryHeight = height;
+      const across = sx < 1 || sz < 1 ? sx < sz : Math.abs(x) < Math.abs(z);
+      return across ? { x: -Math.sign(x), z: 0 } : { x: 0, z: -Math.sign(z) };
+    }
     const clear = (x, z) => {
       const top = surface(c.pos.x + x, c.pos.z + z, c.pos.y);
       return game.oe(c.pos.x + x, Math.max(c.pos.y, top) + .03, c.pos.z + z, c.r, c.h - .04);
     };
-    return { sweep, normal, clear };
+    return { sweep, side, clear };
   }
 
   function steer(dt, inputX, inputZ, magnitude, speedLimit, incomingSpeed) {
@@ -115,7 +124,7 @@
     const dx = c.vel.x / speed * look, dz = c.vel.z / speed * look;
     const floor = field(dx, dz), safe = floor.sweep(dx, dz);
     if (safe === 1) return;
-    const normal = floor.normal(dx * safe, dz * safe);
+    const normal = floor.side(dx, dz, safe);
     if (!normal) return;
     const outward = -(c.vel.x * normal.x + c.vel.z * normal.z);
     if (outward <= 0) return;
@@ -127,7 +136,8 @@
     const tx = c.vel.x + normal.x * outward, tz = c.vel.z + normal.z * outward;
     const tangent = Math.hypot(tx, tz);
     let vx = tx - normal.x * cap, vz = tz - normal.z * cap;
-    if (tangent >= Math.max(.35, speed * .12)) {
+    const against = HOLD && magnitude > 0 && tx * inputX + tz * inputZ < 0;   // 縁に沿う向きが、倒している向きと逆：速さを保つと、外へ倒している分まで逆向きの速さに変わって走り続ける
+    if (tangent >= Math.max(.35, speed * .12) && !against) {
       // Ground acceleration would otherwise brake along-edge motion while the
       // held input still points diagonally outward. Retain the prior speed up
       // to the requested pace, while allowing release, reversal and slowing.
@@ -148,7 +158,7 @@
     if (!eligible() || (!dx && !dz) || window.skySlopeSlide?.lip) return null;
     const floor = field(dx, dz), safe = floor.sweep(dx, dz);
     if (safe === 1) return null;
-    const length = Math.hypot(dx, dz), normal = floor.normal(dx * safe, dz * safe);
+    const length = Math.hypot(dx, dz), normal = floor.side(dx, dz, safe);
     const speed = Math.hypot(c.vel.x, c.vel.z), dt = speed > .001 ? length / speed : 0;
     if (normal && dt > 0) {
       const out = dx * normal.x + dz * normal.z;
