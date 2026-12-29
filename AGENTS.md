@@ -65,7 +65,8 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
   - 地上と下段の行き止まりは 0 か所（`bench/open-ways-browser.cjs`）。足場・建物を足した、動かしたら回す。屋上どうしの間の奈落・壁走りの下・技の助走路（谷の階段の脇）は触らない。
   - **床・階段を足す前に、そこを通る技の線を見る**：`bench/wall-kicks-browser.cjs`・`bench/wallrun-permissions-browser.cjs`（橋の北に床を張ったら、谷の壁蹴りをふさいでいた）。壁に出口を抜いたら、壁走りの範囲も同じ表の `runs` で縮める。
   - 壁に穴を抜くのは `cut`。塗り・家の色が前と同じかを見る（`lookWas`・`lookPart`。形を変えて数えると、町じゅうの家の色が入れ替わる）。家の下を抜くときは `gates`（`enhancements.js` の壁の絵も同じ形に）。
-  - **行き止まりを、細い通り抜けで解かない**：幅 2〜2.4 m の道は、出口の数が足りていても、前後から来られたら詰む（中央の建物で 79 場面中 9 → 広間にして 180 場面中 1）。足した所は `PINCH=8 REGION=x0,x1,z0,z1 node tools/stuck/corner.cjs` でも見る。
+  - **行き止まりを、細い通り抜けで解かない**：両側が長い壁の道は、幅 5 m でも、出口の数が足りていても、前後から来られたら詰む（中央の建物で 79 場面中 9 → 太い柱 6 本の広間にして 505 場面中 0）。足した所は `PINCH=8 REGION=x0,x1,z0,z1 node tools/stuck/corner.cjs` でも見る。**逆に、何も無い 8 m 四方以上の床も作らない**（その場で小さく回るだけで持つ。`RINGS=` で `node tools/stuck/rings.cjs`）。
+  - **上に道がある所の下をくり抜いたら、上の追手の道が消えていないかを数える**（12/29：広間を開けたら、真上の屋上の辺が約 1,000 本消えて、追手が溝を登り降りできなくなっていた。`cut` の穴は `SKY_COVERED_FLOORS` で上の道探しから隠す＝`index.html` の `Qr`、`tools/open-ways-patch.py`。検査は `bench/open-ways-browser.cjs` の (4)）。
   - 床を足したら `node tools/stuck/falls.cjs`（走るだけで奈落へ落ちる走りの数。ジャンプは押さない）を前と比べる。
 - **建物の角は、足元だけ直す**（12/29、`map-prune.js` の `ARCHES`・`CHANGE_CORNER`、`docs/CORNER_PASS_2026-12-29.md`、既定、`?cornerMap=0` で前）：塔の足は 2.4 m のアーチで抜けられるようにする・小屋の入口は真ん中でなく角・階段は壁にそわせる・木箱の段は走って来る側の端を 1.3 m に。家の箱を動かしたら `SKY_MOVED_HOUSES`（絵も同じ形に）。**足場・建物を足した、動かしたら `node tools/stuck/pits.cjs`**（落ちると自力で出られない穴が 0 か所のまま。12/29 に、前からあった 2 か所を埋めた）と `node tools/zombie-gaps.cjs`。
 - **寺の角**（12/29、`temple-world.js` の `CORNER`、`docs/TEMPLE_CORNERS_2026-12-29.md`、既定、`?tv=nocorner` で前）：堂の口は壁のまん中でなく隅に付ける・石柱を壁のそばに置くときは 1.15 m 以上離す（追手の登り口を兼ねる物は、離さず石の段にする）・袋小路は下をくぐれるようにする。寺の足元を直したら `bench/temple-corners-browser.cjs` と `PAGE=temple.html node tools/stuck/pits.cjs`、口を足したら回り続ける輪（`tools/stuck/temple-ring-plan.txt`）を測る。
