@@ -3,7 +3,7 @@
 //   東の塔 → 長い滑り台 → 塔の筒 →（筒でジャンプを押すと）広場を越える大飛び → 西の歩廊 → 塔の頭 3 つ → 鉄棒②の大車輪 → 棟 → 石積みを飛び越える → 瓦の滑り板 → 荷揚げの棒 → 中央屋上。約 16 秒。
 //   * 足す物は 4 つだけ：瓦の滑り板 BOARD（先は宙で切れる）・荷揚げの棒 CRANE（家 #67 の角の柱から出た腕木）・棟の石積み STACK・棟の梁の西へ 0.8 m（LEDGE）。
 //     中央と西の間の通りは空けたまま（12/18 の失敗＝隙間を埋めた・見せ場を隠した、をくり返さない。docs/COMBO_PLAN_2026-12-17.md の 10 章）。
-//   * 筒の打ち上げは選べる：入口から筒を抜けるまでにジャンプを押すと大飛び、押さなければ今までどおり西の広場。
+//   * 筒の打ち上げは、滑って入ればいつも大飛び（12/29、設計書の 14 章。本人「スライディングで飛び上がる場所入っても、全然届かない。コツがあるの？わかりづらい」）。スティックを後ろへ倒している人だけ、今までの西の広場。?farAuto=0 で前（滑っている間にジャンプを押した人だけ大飛び）。
 //   * 入口（同日その 2、設計書の 7 章）：塔の床に滑り台の口への矢印・口と斜面を西へ走っている間だけ足元に水色の輪 → ジャンプで頭から飛び込んで滑る（勝手には滑らない）。途中（x 24 より上）から滑っても筒で打ち上がる。
 //   * 大飛びの間に、遠い追手を 1 体、着く歩廊へ。鉄棒②から棟へ渡ったら、もう 1 体を棟へ（数は増やさない。camp-rush.js の send）。
 (root => {
@@ -28,6 +28,7 @@
   const q = new URLSearchParams(root.location?.search || ''), ON = q.get('line') !== '0';   // 12/27 から既定（本人「規定にして」）
   const info = root.SKY_TOWN_LINE = { ...api, on: ON, built: false };
   info.east = ON && q.get('east') !== '0';   // 登る道（12/28、中央屋上 → 東の鉄棒 3 本 → 壁を蹴って塔。line-moves.js、docs/EAST_LINE_2026-12-28.md）。同日から既定（本人「公開して」）。?east=0 で前
+  info.auto = ON && q.get('farAuto') !== '0';
   if (!ON) return;
   const WOOD = 0x8ea4bd, lipX = BOARD.x + BOARD.len, midZ = (BOARD.z0 + BOARD.z1) / 2, topAt = x => BOARD.y - BOARD.grade * (x - BOARD.x);
 
@@ -82,7 +83,11 @@
   // たまっているか（0〜1。筒の光の強さ＝tower-tunnel.js）
   launch.charge = () => Math.max(0, Math.min(1, ((root.__game?.GAME?.t ?? 0) - launch.last) / RECHARGE));
   // 筒へ入る少し手前（x 20）から筒を抜けるまでのジャンプの押しは、跳ばずに「大飛び」として覚える（滑り台の先で早く押しても滑りが切れない）
-  launch.zone = () => { const c = game()?.c; return !!c && (root.skyTowerTunnel?.active?.() || root.skyTowerTunnel?.hasTicket?.() || c.state === 'slide' && c.pos.x < 20 && c.pos.x > 2 && c.pos.z > -9.8 && c.pos.z < -6.9 && c.vel.x < 0 && Math.sqrt(c.vel.x ** 2 + 7.8 * Math.max(0, c.pos.x - 14)) >= MOUTH.entry - .3); };
+  launch.zone = () => { const c = game()?.c; return !!c && (root.skyTowerTunnel?.active?.() || root.skyTowerTunnel?.hasTicket?.() || c.state === 'slide' && c.pos.x < (info.auto ? MOUTH.x : 20) && c.pos.x > 2 && c.pos.z > -9.8 && c.pos.z < -6.9 && c.pos.y > (c.pos.x > 14 ? MOUTH.y - MOUTH.grade * (MOUTH.x - c.pos.x) - .8 : 3) /* 斜面の下の地面での滑りは別 */ && c.vel.x < 0 && Math.sqrt(c.vel.x ** 2 + 7.8 * Math.max(0, c.pos.x - 14)) >= MOUTH.entry - .3); };
+  // 筒で上がると決まった滑り（飛び込みの宙から筒を抜けるまで）。この間は、ジャンプでもフックでも滑りが切れない（12/29 本人の記録：飛び込んだ 0.7 秒後のタップがフックに掛かり、坂の外へ引かれて 15 m 落ちた。hook-targeting.js が印も出さない）
+  launch.holds = () => info.auto && (!!launch.dive || launch.ride || launch.zone());
+  // スティックを後ろ（来た方＝東）へ倒している人は、広場へ。練習の通し（first-lap.js）では見ない
+  let away = false; launch.steer = i => { const c = game()?.c; if (!c || !i) return; const m = Math.hypot(i.fwdIn, i.strIn); away = m > .3 && (-Math.sin(c.yaw) * i.fwdIn + Math.cos(c.yaw) * i.strIn) > .5 * m && !root.skyFirstLap?.riding; };
   launch.entry = MOUTH.entry; launch.dive = null; launch.ride = false; launch.guard = 0; launch.stats.dives = 0;
   // 今ジャンプを押せば飛び込めるか：滑り台の口の手前か斜面の上を、西へ走っている。かわしの合図が出ている間は、かわしが先
   launch.canDive = () => { const I = game(), c = I?.c; if (!c || launch.dive || !c.onGround || c.state !== 'normal' || c.h < 1.5 || c.pos.x > MOUTH.floor || c.pos.x < MOUTH.low || I.modeRef() !== 'play' || I.z.over || root.skyParry?.tier || root.skyBite?.locked) return false;
@@ -96,7 +101,7 @@
   launch.plunge = plunge;   // 登る道から着いたまま飛び込む（line-moves.js）
   function diving(c, dt) { const D = launch.dive; D.t += dt; if (c.state !== 'normal' || D.t > 1.2 || root.skyBite?.locked) { launch.dive = null; return; }
     c.jumpBuf = 0; c.vel.x = D.x; c.vel.z = D.z; if (c.onGround && D.t > .08) { launch.dive = null; launch.ride = true; launch.guard = MOUTH.guard; c.slideCD = 0; c.crouchPressed = true; root.skyLandingRoll?.cancel?.(); } }
-  launch.release = (pos, near, gravity) => { const want = launch.want && launch.charge() >= 1; launch.want = false; root.skyTownLine.stats[want ? 'far' : 'near']++; if (!want) return near;
+  launch.release = (pos, near, gravity) => { const want = (info.auto ? !away : launch.want) && launch.charge() >= 1; launch.want = false; root.skyTownLine.stats[want ? 'far' : 'near']++; if (!want) return near;
     launch.last = root.__game?.GAME?.t ?? 0; launch.count++;
     const t = (FAR.up + Math.sqrt(FAR.up ** 2 - 2 * gravity * (FAR.y - pos.y))) / gravity; launch.flight = { t: 0, T: t, x: (FAR.x - pos.x) / t, z: (FAR.z - pos.z) / t }; return { x: launch.flight.x, y: FAR.up, z: launch.flight.z }; };
   const node = (g, list) => { for (const [x, y, z] of list) { const i = g.nodeAt(x, y + .1, z), n = i >= 0 ? g.NAV.nodes[i] : null; if (n && Math.abs(n.y - y) < .4 && Math.hypot(n.x - x, n.z - z) < 1.2) return n; } return null; };
@@ -118,15 +123,17 @@
   const PI_N = Math.atan2(0, 1);
   // 番の追手が、まだ縁か、棟の行く手にいるか（line-moves.js：いる間は、棟の連続の輪を出さない）
   launch.barred = c => { if (!tight()) return false; for (const e of root.__game.zombies) { if (e.dead || e.remove || e.stun > .25) continue; if (e === launch.guardian?.e && e.act === launch.guardian.act) return true; const dx = e.pos.x - c.pos.x; if (dx > -.4 && dx < 6 && Math.abs(e.pos.z - 3.7) < 1.7 && e.pos.y > 13.9 && e.pos.y < 16.6) return true; } return false; };
-  let prevT = 0;
+  let prevT = 0, gate = null;   // gate：入口の矢印
   // 毎歩（tower-tunnel.js の step の口から）。筒の中の押し・飛んでいる間の横の速さ（決めた線のまま。操作で縮めない）・追手
   launch.step = dt => { const I = game(), g = root.__game; if (!I || !g) return; const { c } = I, t = g.GAME?.t ?? 0;
     if (t < prevT || I.modeRef() !== 'play') { launch.want = false; launch.ready = false; launch.dive = null; launch.ride = false; launch.guard = 0; launch.flight = null; launch.sent = { deck: 0, ridge: 0 }; launch.bar = 0; launch.guardian = null; launch.guardT = -99; if (t < prevT) { launch.count = 0; launch.last = -1e9; launch.crane = null; launch.climb = { go: -1e9, top: -1e9 }; } } prevT = t; if (I.modeRef() !== 'play') { root.skyLineMoves?.step(dt); return; }
     // 飛び込んで滑っている間（ride）：ジャンプで滑りを切らない（連打の人が坂の途中で跳び出して落ちた）。その押しは「大飛び」として覚える
     if (launch.guard > 0) launch.guard -= dt; else if (launch.ride && c.state !== 'slide') launch.ride = false;
+    if (launch.holds()) { c.hookPressed = false; c.hookPick = null; }
     if (launch.dive) diving(c, dt); else if (c.jumpBuf > 0 && launch.canDive()) plunge(c);
     const zone = launch.zone() || launch.ride; if (!zone) launch.want = false; else if (c.jumpBuf > 0) { launch.want = true; c.jumpBuf = 0; }
-    const ready = launch.ready = zone && !launch.want && launch.charge() >= 1 || launch.canDive() || !!root.skyLineMoves?.ready, button = root.document.getElementById('tJump'); if (button && button.classList.contains('line-ready') !== ready) button.classList.toggle('line-ready', ready);   // 足元の輪は gap-show.js（PC でも見える）
+    if (gate && gate.visible !== (!info.auto || launch.charge() >= 1)) gate.visible = !gate.visible;   // 矢印は、大飛びできる間だけ
+    const ready = launch.ready = !info.auto && zone && !launch.want && launch.charge() >= 1 || launch.canDive() || !!root.skyLineMoves?.ready, button = root.document.getElementById('tJump'); if (button && button.classList.contains('line-ready') !== ready) button.classList.toggle('line-ready', ready);   // 足元の輪は gap-show.js（PC でも見える）
     const F = launch.flight; if (F) { F.t += dt; if (c.onGround || c.state !== 'normal' || F.t > F.T + .3) launch.flight = null; else { c.vel.x = F.x; c.vel.z = F.z; if (F.t > .35 && !F.sent) { F.sent = true; send('deck', [PURSUE.deck]); } } }
     { const G = launch.guardian; if (G) { if (G.e.dead || G.e.remove || t - G.t > 12) launch.guardian = null; else if (G.act.wait > 1 && G.e.act === G.act && (root.skySwing?.active?.bar.id !== 'oldtown-high-bar-1' || t - G.t > 6)) G.act.wait = 0; } }
     // 棟の 1 体：ノーマルまでは、棟に着いた瞬間に後ろへ（先に落とすと、宙返りの途中で噛まれて避けようがなかった）。ハードから（と、そのランの 2 回めの大飛びから）は、棒をつかんだ時に行く手の棟の東へ＝かわすか跳び越える
@@ -137,9 +144,10 @@
   addEventListener('load', () => { const s = root.document.createElement('style'); s.textContent = '#tJump.line-ready{border-color:#7ef0ff!important;box-shadow:0 0 0 3px #7ef0ff88,0 0 22px #7ef0ffcc!important}'; root.document.head.appendChild(s);
     // 塔の床と斜面の矢印：塔の上からは斜面が縁の下に隠れて見えない（12/27 に撮って分かった）。塔の筒の中の帯と同じ色・同じ材料（当たりなし・1 つにまとめて描く）
     const G = game()?.Geom, ue = game()?.ue; if (!G || !ue) return; const paint = new G.Basic({ color: 0xffa21f }), marks = new G.Group(); marks.name = 'Line mouth marks'; const slope = Math.atan(MOUTH.grade);
-    const bar = (parent, w, d, x, z, ry) => { const m = new G.Mesh(new G.Box(w, .03, d), paint); m.position.set(x, 0, z); m.rotation.y = ry; m.userData.skyStaticBatch = true; parent.add(m); };
-    for (const x of MOUTH.arrows) { const a = new G.Group(), on = x < MOUTH.x, k = on ? .62 : 1; a.position.set(x, MOUTH.y + .035 - (on ? MOUTH.grade * (MOUTH.x - x) - .03 : 0), MOUTH.z); if (on) a.rotation.z = slope; for (const q of [-1, 1]) bar(a, .22, 1.15 * k, .33 * k, q * .36 * k, q * .8); marks.add(a); }
-    const lip = new G.Group(); lip.position.set(MOUTH.x + .12, MOUTH.y + .035, MOUTH.z); bar(lip, .16, 1.4, 0, 0, 0); marks.add(lip); const L = root.skyLineMoves?.POLE; if (L) for (const [y, h] of [[16.35, .75]]) { const m = new G.Mesh(new G.Box(.27, h, .27), paint); m.position.set(L.x, y, L.z); m.userData.skyStaticBatch = true; marks.add(m); }   // 掴んで回る柱の握り（鉄棒の握りと同じ橙）
+    const bar = (parent, w, d, x, z, ry) => { const m = new G.Mesh(new G.Box(w, .03, d), paint); m.position.set(x, 0, z); m.rotation.y = ry; m.userData.skyStaticBatch = !info.auto || !into; parent.add(m); };
+    let into = gate = new G.Group(); gate.name = 'Line mouth arrows';   // 消えることがあるので、まとめ描き（skyStaticBatch）には入れない＝draw-batch.js が、消えたら自分で外す
+    for (const x of MOUTH.arrows) { const a = new G.Group(), on = x < MOUTH.x, k = on ? .62 : 1; a.position.set(x, MOUTH.y + .035 - (on ? MOUTH.grade * (MOUTH.x - x) - .03 : 0), MOUTH.z); if (on) a.rotation.z = slope; for (const q of [-1, 1]) bar(a, .22, 1.15 * k, .33 * k, q * .36 * k, q * .8); gate.add(a); }
+    const lip = new G.Group(); lip.position.set(MOUTH.x + .12, MOUTH.y + .035, MOUTH.z); bar(lip, .16, 1.4, 0, 0, 0); gate.add(lip); marks.add(gate); into = null; const L = root.skyLineMoves?.POLE; if (L) for (const [y, h] of [[16.35, .75]]) { const m = new G.Mesh(new G.Box(.27, h, .27), paint); m.position.set(L.x, y, L.z); m.userData.skyStaticBatch = true; marks.add(m); }   // 掴んで回る柱の握り（鉄棒の握りと同じ橙）
     // 登る道（?east=1）の入口：屋上の東の縁の床と、東の橋の南の縁の床。鉄棒は屋上から見ると暗い線にしか見えない（12/28 に撮って分かった）
     if (info.east) for (const [x, y, z, ry] of ENTRY) { const a = new G.Group(); a.position.set(x, y + .035, z); a.rotation.y = ry; for (const q of [-1, 1]) bar(a, .22, 1.05, .3, q * .33, -q * .8); marks.add(a); }
     ue.add(marks); });

@@ -172,7 +172,7 @@
       window.skyLandingRoll?.cancel?.();
     }
     function release() {
-      const near = exitVelocity(), v = window.skyTownLine?.release({ x: LIP_X, y: LIP_Y + .05, z: riding.z }, near, U.gravity) || near;   // 12/27 つながる道：ジャンプを押していれば西の歩廊まで（town-line.js）
+      const near = exitVelocity(), v = window.skyTownLine?.release({ x: LIP_X, y: LIP_Y + .05, z: riding.z }, near, U.gravity) || near;   // 12/27 つながる道：西の歩廊まで（後ろへ倒していれば今までの広場。town-line.js）
       c.pos.set(LIP_X, LIP_Y + .05, riding.z);
       c.vel.set(v.x, v.y, v.z);
       c.state = 'normal'; c.onGround = false; c.coyote = 0; c.airT = 0; c.edgeJump = false; c.jumpBuf = 0; c.slideCD = .4; c.h = 1.75;
@@ -193,7 +193,8 @@
       if (ticket && (p.x > XT + .6 || !inLane && p.x > XB - 1 || game.z.t < ticket.t || game.z.t - ticket.t > TICKET_SECONDS)) ticket = null;
       prevX = p.x;
     }
-    function step(dt) {
+    function step(dt, input) {
+      window.skyTownLine?.steer(input);   // 12/29 後ろへ倒している人は広場へ
       if (window.skyTownLine?.step(dt) && !riding) return true;   // 真：つながる道の決まった技（line-moves.js）が、この歩の動きを済ませた
       if (riding && (!playing() || game.z.t < riding.t0 || (riding.last && c.pos.distanceTo(riding.last) > .6))) riding = null;
       if (!riding) {
