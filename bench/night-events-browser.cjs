@@ -10,7 +10,7 @@
 // The same bench runs on the version before the change (the script log is read through an injected `window.__ve`) so the
 // two can be compared: node bench/night-events-browser.cjs [dir] [port]
 //   NIGHT_TIERS=hard,normal,easy  NIGHT_SEEDS=1,2  NIGHT_MAPS=index.html  NIGHT_OUT=file.json  NIGHT_ASSERT=1
-//   NIGHT_PRIOR=said,squeezes  counts of an earlier pass, added to this one (set by the bench itself)
+//   NIGHT_PRIOR=said,squeezes,pass  counts of the earlier passes, added to this one, and which pass this is (set by the bench itself)
 const {chromium} = require('playwright'), {spawn} = require('node:child_process'), fs = require('node:fs'), path = require('node:path');
 const dir = process.argv[2] || path.resolve(__dirname, '..'), port = process.argv[3] || '18841';
 const tiers = (process.env.NIGHT_TIERS || 'hard,normal,easy').split(','), seeds = (process.env.NIGHT_SEEDS || '1,2').split(',').map(Number);
@@ -181,7 +181,10 @@ const trails = process.env.NIGHT_TRAILS ? Object.fromEntries(Object.entries(allT
     if (dogs.some(d => d.tier === 'easy' && d.born)) throw new Error('dogs on Easy: ' + JSON.stringify(dogs));
     // 12/13: what the banner says is what comes. Measured: 23/27 squeezes as said (before: 8/27), no announced-but-missing.
     // 12/25: the same build gives anything from 19 to 26 of 27 (16 runs: 84.5% on average), so one pass falls under 75% by chance one time in nine. When it does,
-    // two more seeds are run and both passes are counted together (by chance 2 in 100; a build where it really is 60% is still caught 19 times in 20).
+    // two more seeds are run and the passes are counted together.
+    // 12/29: up to three passes. 38 runs on GitHub (12/28-29, many builds) averaged 77.6% on the first pass; 15 of them fell under 75% and 7 failed on both passes, while the
+    // same scenes came out alike on the build before and after. False alarms with 1 / 2 / 3 passes: at 84.5% 6 / 1 / 0.3 in 100, at 81% 15 / 6 / 3, at 77.6% 28 / 17 / 12.
+    // A build where it really is 60% is still caught 92 times in 100.
     const [saidBefore, squeezesBefore, pass] = (process.env.NIGHT_PRIOR || '0,0,1').split(',').map(Number), said = truth.asSaid + saidBefore, squeezes = truth.squeezes + squeezesBefore;
     if (squeezes && said / squeezes < .75) {
       if (pass >= 3) throw new Error(`squeezes as announced ${said}/${squeezes} (< 75%)`);
