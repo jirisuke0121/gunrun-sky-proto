@@ -20,7 +20,12 @@ const output=$('data'), auth=$('auth');
 const query = new URLSearchParams(location.search);
 let night=query.get('game')!=='sky', tab=Object.hasOwn(tabs,query.get('tab'))?query.get('tab'):'summary';
 let days=['1','7','30','all'].includes(query.get('days'))?query.get('days'):'7';
-let serial=0, request, popup, channel, reply, watch, token='', lastCheck=0;
+let serial=0, request, popup, channel, reply, watch, token='', lastCheck=0, keep=false;
+// 空中回廊のトークンは、この端末のブラウザにだけ保存できる。詳細画面（sky.html）も同じキーを読む。
+const TOKEN_KEY='sky-admin-token';
+const saved=()=>{try{return localStorage.getItem(TOKEN_KEY)||''}catch{return ''}};
+const save=t=>{try{localStorage.setItem(TOKEN_KEY,t)}catch{}};
+const forget=()=>{try{localStorage.removeItem(TOKEN_KEY)}catch{}};
 function cards(items) {
   const box=el('div',null,'cards');
   for(const [key,value] of items) {
@@ -77,16 +82,17 @@ function credentials(){
   if(auth.hidden)return;
   const line=el('div',null,'actions');
   if(channel||token) {
-    line.append(el('p','管理者接続中 ・ 閲覧のみ'),button('接続を解除',disconnect));
+    line.append(el('p','管理者接続中 ・ 閲覧のみ'+(token&&token===saved()?'（この端末に保存中）':'')),button('接続を解除',()=>{if(!night)forget();disconnect()}));
   } else if(night){
     auth.append(el('h3',tab==='summary'?'管理者用の集計・推移を見る':'管理者専用'),el('p',popup?'別画面でログインし、閲覧を許可してください。ログイン後に接続できない場合は、いったんキャンセルして再接続してください。':'Sitesで管理者の確認を行います。接続中は確認画面を開いたままにしてください。'));
     line.append(popup?button('キャンセル',disconnect):button('接続',connect,'primary'));
   }else{
-    auth.append(el('h3',tab==='summary'?'管理者用の集計・推移を見る':'管理者専用'),el('p','閲覧用または管理用トークンを入力してください。画面の再読み込みやゲームの切替で消去します。'));
+    auth.append(el('h3',tab==='summary'?'管理者用の集計・推移を見る':'管理者専用'),el('p','閲覧用または管理用トークンを入力してください。保存すると、この端末では次から入力なしで開きます。'));
     const input=el('input');input.type='password';input.autocomplete='off';input.placeholder='トークン';input.setAttribute('aria-label','トークン');
-    const submit=button('接続',()=>{if(!input.value.trim()){input.focus();return}token=input.value.trim();input.value='';lastCheck=Date.now();render()},'primary');
+    const submit=button('接続',()=>{if(!input.value.trim()){input.focus();return}token=input.value.trim();input.value='';keep=box.checked;lastCheck=Date.now();render()},'primary');
     input.onkeydown=e=>{if(e.key==='Enter')submit.click()};
-    line.append(input,submit);
+    const box=el('input'),option=el('label',null,'keep');box.type='checkbox';box.checked=true;option.append(box,'この端末に保存');
+    line.append(input,submit,option);
   }
   auth.append(line);
   auth.classList.toggle('online',connected());
@@ -416,6 +422,7 @@ async function render(){
   document.body.classList.toggle('sky',!night);
   document.title=(night?'NIGHTLINE':'空中回廊')+'｜'+tabs[tab]+'｜ゲーム管理';
   $('gameLink').href=night?SITE+'/':'../../';
+  if(!night&&!token)token=saved();
   if(!connected()&&days==='30')days='7';
   history.replaceState(null,'','?game='+(night?'night':'sky')+'&tab='+tab+'&days='+days);
   for(const b of document.querySelectorAll('[data-game]'))b.setAttribute('aria-pressed',String((b.dataset.game==='night')===night));
@@ -444,11 +451,13 @@ async function render(){
       if(name==='runs')output.append(caption(runNote()));
       if(!night)output.append(el('p','集計の反映には最大5分かかります。'));
     }
+    // 通ったトークンだけを保存する（打ち間違いは残さない）
+    if(keep&&!night&&token&&tab!=='recent'){save(token);keep=false;credentials()}
     $('stamp').textContent='取得 '+date(time);
   }catch(e){
     if(id!==serial)return;
     const denied=e.status===401||e.status===403;
-    if(denied){token='';clearPrivate();credentials();controls();$('refresh').hidden=!connected()&&!['summary','recent'].includes(tab)}
+    if(denied){if(!night&&e.status===401)forget();token='';keep=false;clearPrivate();credentials();controls();$('refresh').hidden=!connected()&&!['summary','recent'].includes(tab)}
     output.replaceChildren(el('p',denied?'権限を確認できません。接続情報を確認してください。':'取得できませんでした。通信と接続状態を確認して更新してください。','warn'));
     $('stamp').textContent='取得失敗';
   }finally{if(id===serial)$('refresh').disabled=false}
@@ -461,7 +470,8 @@ for(const b of document.querySelectorAll('[data-game]'))b.onclick=()=>{
 };
 for(const b of document.querySelectorAll('[data-days]'))b.onclick=()=>{days=b.dataset.days;custom=null;render()};
 $('refresh').onclick=()=>{cache.clear();render()};
-setInterval(()=>{if(token&&Date.now()-lastCheck>1800000)disconnect()},10000);
+// 保存していないトークンは30分で切る
+setInterval(()=>{if(token&&token!==saved()&&Date.now()-lastCheck>1800000)disconnect()},10000);
 window.addEventListener('pagehide',()=>{++serial;clearPrivate();channel?.postMessage('close');channel?.close();channel=null;popup=null;token='';clearInterval(watch);auth.replaceChildren();output.replaceChildren()});
 window.addEventListener('pageshow',e=>{if(e.persisted)render()});
 render();
