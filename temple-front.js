@@ -69,7 +69,7 @@
   S.barred = () => (I()?.z.t ?? 0) - S.last < AGAIN && !chain;
   function next(c) { const a = S.active; if (a) return a.missed || a.p.just != null && a.t > a.p.just + win() ? null : after(a.id); if (c.state !== 'normal') return null; const e = lip(c) ? 1 : 0; if (c.onGround || e) for (const id in MOVES) if (inZone(c, id, e) && !(e && id === 'take') && aims(c, id)) return id; return null; }
   const due = id => { const a = S.active; return a ? Math.max(0, (a.p.cut ?? a.p.T) - a.t) : 0; };
-  S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked || root.skyAscent?.active || kicks.active) return null; if (!S.active && !S.queued && c.onGround && !chain && root.skyParry?.tier) return null; const id = next(c); return id && S.barred() ? null : id; };
+  S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked || root.skyAscent?.active || kicks.active) return null; if (!S.active && !S.queued && c.onGround && !chain && root.skyParry?.takes) return null; const id = next(c); return id && S.barred() ? null : id; };
   // 縮む輪（gap-show.js）。重なった時がちょうど。外したら灰色
   let shot = null; const trace = (id, [x, y, z]) => { const p = plan(id, { x, y, z }, I().U.gravity, true), T = p.at0[1]; return Array.from({ length: 19 }, (_, i) => p.at(Math.min(p.T - 1e-6, T * i / 18))); };
   S.cue = () => { const g = I(), a = S.active, c = g?.c; if (!a || a.p.just == null || !c || g.modeRef() !== 'play') return null; const j = a.p.just, id = after(a.id); if (a.t > j + win() + (a.missed ? .1 : 0)) return null; const side = Math.round((a.p.side || 0) * 2) / 2; if (shot?.a !== a || shot.side !== side) { const f = a.p.at(j); shot = { a, side, path: trace(id, f) }; }

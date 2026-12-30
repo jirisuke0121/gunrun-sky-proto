@@ -100,7 +100,7 @@
     if (c.onGround && c.state === 'normal') { if (inZone(c, 'aerial') && (chain === 'far' || heading(c, 'aerial'))) return 'aerial'; if (inZone(c, 'whirl') && (chain === 'aerial' || heading(c, 'whirl'))) return 'whirl'; if (inZone(c, 'tumble') && (chain === 'bar' || heading(c, 'tumble'))) return 'tumble'; }
     return null;
   }
-  S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked) return null; const moving = S.active || line()?.flight || root.skySwing?.active || !c.onGround; if (!moving && !S.queued && root.skyParry?.tier) return null; const id = next(c); return id === 'tumble' && line()?.barred?.(c) ? null : id; };   // かわしの合図は、床にいて何も押していない時だけ先（技の途中・先に押した分は消さない）
+  S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked) return null; const moving = S.active || line()?.flight || root.skySwing?.active || !c.onGround; if (!moving && !S.queued && root.skyParry?.takes) return null; const id = next(c); return id === 'tumble' && line()?.barred?.(c) ? null : id; };   // かわしの合図は、床にいて何も押していない時だけ先（技の途中・先に押した分は消さない）
   // 着いて、次の技を待っている間（走るだけの跳びを止める）
   Object.defineProperty(S, 'holding', { get: () => { const c = I()?.c; return WIDE && !!c && c.onGround && !S.active && !!HOLDS[chain] && (S.idle || 0) < CUE.hold && S.next() === HOLDS[chain]; } });
   Object.defineProperty(S, 'takes', { get: () => WIDE && chain === 'aerial' && !S.active && S.next() === 'whirl' });   // 宙の押しを、跳び移りの決め技に取られない

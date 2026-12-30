@@ -106,7 +106,7 @@
   const win = () => JUST.win[root.skyChallenge?.id] ?? JUST.win.hard;
   // 始められるまでの秒（0＝今）。cut：技の途中でも、ここからは次へ移れる
   const due = id => { const a = S.active, c = I().c; if (a) return Math.max(0, (a.p.cut ?? a.p.T + (a.id === 'bou1' ? .05 : 0)) - a.t); return BAR() || c.onGround || lip(c) ? 0 : .02; };
-  S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked || root.skyLineMoves?.active || kicks.active || root.skyTownLine?.flight) return null; if (!S.active && !S.queued && c.onGround && !chain && root.skyParry?.tier) return null; const id = next(c); return id && S.barred() ? null : id; };   // かわしの合図は、床にいて何も押していない時だけ先
+  S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked || root.skyLineMoves?.active || kicks.active || root.skyTownLine?.flight) return null; if (!S.active && !S.queued && c.onGround && !chain && root.skyParry?.takes) return null; const id = next(c); return id && S.barred() ? null : id; };   // かわしの合図は、床にいて何も押していない時だけ先
   // 縮む輪（gap-show.js）：重なった時がちょうど。外したら灰色になる
   let shot = null;
   S.cue = () => { const g = I(), a = S.active, c = g?.c; if (!a || !c || g.modeRef() !== 'play') return null; const j = a.p.just, id = JUDGE[a.id];

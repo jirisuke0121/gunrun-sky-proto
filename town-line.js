@@ -91,7 +91,7 @@
     away = m > .3 && (-Math.sin(c.yaw) * i.fwdIn + Math.cos(c.yaw) * i.strIn) > .5 * m && !root.skyFirstLap?.riding; };
   launch.entry = MOUTH.entry; launch.dive = null; launch.ride = false; launch.guard = 0; launch.stats.dives = 0;
   // 今ジャンプを押せば飛び込めるか：滑り台の口の手前か斜面の上を、西へ走っている。かわしの合図が出ている間は、かわしが先
-  launch.canDive = () => { const I = game(), c = I?.c; if (!c || launch.dive || !c.onGround || c.state !== 'normal' || c.h < 1.5 || c.pos.x > MOUTH.floor || c.pos.x < MOUTH.low || I.modeRef() !== 'play' || I.z.over || root.skyParry?.tier || root.skyBite?.locked) return false;
+  launch.canDive = () => { const I = game(), c = I?.c; if (!c || launch.dive || !c.onGround || c.state !== 'normal' || c.h < 1.5 || c.pos.x > MOUTH.floor || c.pos.x < MOUTH.low || I.modeRef() !== 'play' || I.z.over || root.skyParry?.takes || root.skyBite?.locked) return false;
     const v = Math.hypot(c.vel.x, c.vel.z); if (v < 3.5 || c.vel.x > -.82 * v) return false; const over = Math.max(0, c.pos.x - MOUTH.x), z = c.pos.z + c.vel.z / -c.vel.x * over;
     return Math.abs(z - MOUTH.z) < MOUTH.side + (over > .2 ? .5 : 0) && Math.abs(c.pos.y - (MOUTH.y - MOUTH.grade * Math.max(0, MOUTH.x - c.pos.x))) < .5; };
   // 低く跳んで、斜面に着いたらそのまま滑る。向きは斜面のまんなかへ（細いので、斜めに入っても落ちない）

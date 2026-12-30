@@ -78,6 +78,7 @@
     // 旧市街の地形の足し引き
     'awnings', 'boxCut', 'c1Bridge', 'deadEnds', 'facade', 'gantryBase', 'hangWalls', 'ladderCut', 'links', 'prune', 'ropes', 'street',
     'oldtown_swing', 'swing_route', 'swingCourse',
+    'kickHold',   // 12/30 壁を蹴って着いた後、跳び移る縁へ走っている間は輪を消さない・窓の壁の蹴りの受付 0.35 秒（wall-kicks.js、docs/WALL_KICKS_2026-12-28.md 13 章）
     'kickFoot',   // 12/29 壁を 1 回蹴る道：帯の根もとで押しても出る（既定。0 で前。wall-kicks.js、docs/WALL_KICKS_2026-12-28.md 10 章）
     'kicks',   // 12/28 今ある壁を 1 回蹴る道（既定。0 で前。wall-kicks.js、docs/WALL_KICKS_2026-12-28.md）
     'east',   // 12/28 登る道の試作（中央屋上 → 東の鉄棒 3 本 → フックで塔。line-moves.js、docs/EAST_LINE_2026-12-28.md）
@@ -93,6 +94,7 @@
     'lineCue',   // 12/29 つながる道の押しどき（着いて 0.9 秒は受け付ける・始める所の輪と点線。line-moves.js・gap-show.js、docs/TOWN_LINE_2026-12-27.md 15 章）
     'farAuto',   // 12/29 滑り台から筒に入れば、押さなくても大飛び（既定。0 で前。town-line.js、docs/TOWN_LINE_2026-12-27.md 14 章）
     'line',   // 12/27 つながる道（東の塔 → 西の塔 → 中央屋上。town-line.js、docs/TOWN_LINE_2026-12-27.md）
+    'cueYield',   // 12/30 かわしにならない押し（合図が出た直後・連打・着く所が無い）は、壁の技・決め技に渡す（parry.js の takes、docs/TRAP_SPOTS_2026-12-29.md）
     'cornerSlip', 'snagMap', 'cornerMap', 'stairHop', 'slipThrough',   // 12/28 物の角で止まらず脇を抜ける・物と物の間のすき間（corner-slip.js・map-prune.js、docs/SNAG_PASS_2026-12-28.md）
     'bumpStun',   // 12/28 壁に挟んだ追手のよろけを延ばさない（bite-shove.js の skyBumpStun、docs/BUMP_STUN_2026-12-28.md）
     'combo',  // 12/18 連続技の試作（北の通りの下屋。combo-links.js、docs/COMBO_PLAN_2026-12-17.md 8 章）

@@ -13,8 +13,8 @@
 //        床の上の決まりと同じなので、着ける所は増えない。先読みの jump-gun.js の lands も同じ式（rise）を使う。
 //        1 コマで最大 0.42 m 持ち上がるので、目の高さだけは床の上の階段と同じ速さで付いていく。階段を走っていて跳んだコマの、目の遅れの戻りも同じ（sink。絵だけ）。
 //     ⑦ 足踏み（12/30、?slipThrough=0 で前）：速さは 6 m/s のまま、同じ所で 1 歩も進まない所があった。角で横へ押し出した分を、次のコマの走りが先に横へ戻す・
-//        縁や内側の角から逃がす動きが 1 コマごとに切れる・階段の横腹を壁と読む、の 3 つ。押し出し終えたコマに奥への 1 歩も進め、始めたら抜けるまで続け、横腹はいちばん高い段へ上がる（climb）。
-//        速さで「止まった」を数える道具では見えない。直したら node tools/stuck/tread.cjs（FLANK=1 で横腹）。
+//        縁や内側の角から逃がす動きが 1 コマごとに切れる・階段の横腹を壁と読む・下りの段を縁と読んで引き戻す、の 4 つ。押し出し終えたコマに奥への 1 歩も進め、始めたら抜けるまで続け、
+//        横腹はいちばん高い段へ上がり（climb）、体の幅で見て段が続く側は縁と数えない（treads）。速さで「止まった」を数える道具では見えない。直したら node tools/stuck/tread.cjs（FLANK=1 で横腹）。
 //   * 床の上の走りだけ（⑥ は宙）。滑り・壁走り・技・追手は前のまま。押していない・逆へ押している側へは動かさない。?cornerSlip=0 で前（⑥ は ?stairHop=0）。
 (() => {
   const game = window.__skyInternals;
@@ -30,6 +30,17 @@
     for (const b of game.near(x - .1, z - .1, x + .1, z + .1))
       if (!b.off && b.solid !== false && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY <= c.pos.y + UP + .02 && b.maxY >= c.pos.y - DOWN) return true;
     return false;
+  }
+  // その側は縁でなく下りの段か：体の幅で見て、0.18 m・0.36 m 先の床が 1 段（0.45 m まで）ずつしか下がらない。
+  // 上の floor は体の真ん中だけを見るので、階段の端から半身を出して下りる人の足もとを「床が無い」と読み、縁から逃がすつもりで引き戻して震わせていた（寺の金堂の北の階段。12/30）
+  function treads(x, z) {
+    let y = c.pos.y;
+    for (const a of [.18, .36]) {
+      const px = c.pos.x + x * a, pz = c.pos.z + z * a, rx = x ? .05 : .3, rz = z ? .05 : .3; let top = -Infinity;
+      for (const b of game.near(px - rx, pz - rz, px + rx, pz + rz)) if (!b.off && b.solid !== false && px + rx > b.minX && px - rx < b.maxX && pz + rz > b.minZ && pz - rz < b.maxZ && b.maxY <= c.pos.y + UP) top = Math.max(top, b.maxY);
+      if (top < y - DOWN) return false; y = top;
+    }
+    return true;
   }
   // (nx,nz)＝塞がれた向き。横の向き (tx,tz) へ何 m ずれれば抜けるか。
   function room(nx, nz, tx, tz, most) {
@@ -90,7 +101,8 @@
       for (const side of [1, -1]) {
         const along = wt * side, tx = axis === 'z' ? side : 0, tz = axis === 'x' ? side : 0;
         // 縁の外へ寄せて倒している（外側に床が無い）：外へは行けないので、その分は「倒していない」と見る。道の縁に建つ家の角で、縁に押し付けたまま止まっていた（12/29 夜、docs/OPEN_WAYS_2026-12-29.md）
-        const lip = LIP && !foot && !both && along < -.2 && along > -.75 && !floor(c.pos.x - tx * .36, c.pos.z - tz * .36);
+        const lip = LIP && !foot && !both && along < -.2 && along > -.75 && !floor(c.pos.x - tx * .36, c.pos.z - tz * .36) &&
+          !(through && (axis === 'x' ? c.vel.z : c.vel.x) * wt > .3 * speed * Math.abs(wt) && treads(-tx, -tz));   // その側へ実際に下りて行っている
         if (along < (both ? -.8 : -.45) && !lip) continue;   // はっきり逆へ倒している側へは動かさない
         const most = both ? (along < -.6 ? .72 : CORNER) : along < -.2 && !lip ? .24 : slip;
         const o = room(nx, nz, tx, tz, most);

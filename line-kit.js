@@ -32,7 +32,7 @@
   const barred = d => (I()?.z.t ?? 0) - (S.last[d.name] ?? -1e9) < AGAIN && !mine(d); S.barred = barred;
   function next(c) { const a = S.active; if (a) return a.missed || a.p.just != null && a.t > a.p.just + win() ? null : after(a); if (c.state !== 'normal') return null; const e = lip(c) ? 1 : 0;
     if (c.onGround || e) for (const d of defs) if (!barred(d)) for (const id in d.MOVES) if (inZone(c, d, id, e) && (d.ready?.(id, mine(d)) ?? true) && aims(c, d, id)) return id; return null; }
-  S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked || root.skyLineMoves?.active || kicks.active || root.skyTownLine?.flight || root.skySwing?.active) return null; if (!S.active && !S.queued && c.onGround && !chain && root.skyParry?.tier) return null; return next(c); };
+  S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked || root.skyLineMoves?.active || kicks.active || root.skyTownLine?.flight || root.skySwing?.active) return null; if (!S.active && !S.queued && c.onGround && !chain && root.skyParry?.takes) return null; return next(c); };
   const due = () => { const a = S.active; return a ? Math.max(0, (a.p.cut ?? a.p.T) - a.t) : 0; };
   // 縮む輪（gap-show.js）。重なった時がちょうど。外したら灰色
   let shot = null; const trace = (id, [x, y, z]) => { const p = of(id).plan(id, { x, y, z }, I().U.gravity, true), T = p.at0[p.fly ?? 1]; return Array.from({ length: 19 }, (_, i) => p.at(Math.min(p.T - 1e-6, T * i / 18))); };

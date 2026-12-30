@@ -449,13 +449,25 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     paintCue(g);
   }
 
+  // 合図が出た時刻：今の合図の追手ならその始まり、前に合図を出した追手ならその時刻（出していなければ分からない＝見ていたことにする）。
+  const cueAt = z => cue && cue.z === z ? cue.start : (cued.has(z) ? cued.get(z) : null);
+  const weigh = (g, at, before) => judge({ now: ce(), press: at, prev: before, onGround: g.c.onGround, state: g.c.state, zombies: g.Jt, player: g.c.pos, safeUntil: drill() ? -9 : g.c.invuln, pvel: g.c.vel, pre, whiffUntil, coolUntil, cueAt, red, windup });
+  // 今ジャンプを押したら（もう押してあれば、その押しが）かわしになるか（12/30、docs/TRAP_SPOTS_2026-12-29.md の 14 章、`?cueYield=0` で前）。壁の技・つながる道・乗り越え・決め技は、これが真の間だけ譲る。
+  //   前は合図が見えている間ずっと譲っていたので、かわしに数えない押し（合図が出て see 秒より前・連打・空振りの後）と、着く所が無くて出なかったかわしが、
+  //   どちらにもならず、ただのジャンプになっていた。実プレイ（12/29）：谷の壁の根もとで輪を見て押し、合図が出て 0.08・0.10 秒だったので奈落へ＝2 回ともそこで負けた。
+  const YIELD = query.get('cueYield') !== '0'; let noRoom = -99;   // noRoom：着く所が無くて、かわせなかった押し
+  function takes() {
+    const g = sky(), c = g?.c; if (!on || !cue || cue.hit || !c) return false;
+    if (!c.onGround || c.state !== 'normal' && c.state !== 'slide') return true;   // 宙は今までどおり（空中キックが先）
+    const live = c.jumpBuf > 0; return !(live && press === noRoom) && weigh(g, live ? press : ce(), live ? prev : press).ok;
+  }
+  // そばに出せる技があるか（かわしの着く所が無かった押しを渡す先）
+  const other = () => { const V = window.skyFlowVault, free = q => !!q && !q.why; return !!(window.skyTownLine?.canDive?.() || window.skyLineMoves?.next?.() || window.skyAscent?.next?.() || window.skyWallKicks?.next?.() || V?.enabled && (free(V.look()) || free(V.lookGap(true)))); };
   // エンジンの床からのジャンプ（踏み台 Kf の入口）が、判定「合わせて押す」のときに呼ぶ。true＝かわしの技が出た（ジャンプは出さない）。
   function groundJump() {
     const g = sky(), c = g?.c, A = window.skyAutoDodge;
-    if (!on || !c || !A?.enabled) return false;
-    // 合図が出た時刻：今の合図の追手ならその始まり、前に合図を出した追手ならその時刻（出していなければ分からない＝見ていたことにする）。
-    const cueAt = z => cue && cue.z === z ? cue.start : (cued.has(z) ? cued.get(z) : null);
-    const v = judge({ now: ce(), press, prev, onGround: c.onGround, state: c.state, zombies: g.Jt, player: c.pos, safeUntil: drill() ? -9 : c.invuln, pvel: c.vel, pre, whiffUntil, coolUntil, cueAt, red, windup });
+    if (!on || !c || !A?.enabled || press === noRoom) return false;
+    const v = weigh(g, press, prev);
     last = v.ok ? 'parry' : v.why;
     setRes(last);
     if (!v.ok) {
@@ -470,7 +482,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     if (tier !== v.tier) stats.tierFix++;
     // 赤：追手を蹴って、近くに乗れる物があればその上へ（auto-dodge.js が出せなければ今までの技。どちらも赤のよろけ・大きいスロー）。
     // オレンジ：今までの技で、着地は床へだけ（物の上へは乗らない。12/10、本人「オレンジでは物に乗れなくていい」）。
-    if (!A.tryDodge(v.attacker, { manual: true, red: tier === 'red', floorOnly: tier === 'orange' })) { last = 'blocked'; stats.blocked++; setRes(last); return false; }
+    if (!A.tryDodge(v.attacker, { manual: true, red: tier === 'red', floorOnly: tier === 'orange' })) { last = 'blocked'; stats.blocked++; setRes(last); if (!YIELD) return false; noRoom = press; return other(); }   // 着く所が無い：技が出せる所なら、跳ばずに次の歩で技へ渡す（押しは残っている）
     stats.parries++; if (v.early) stats.early++;
     // 12/19：ジャンプの押しの記録（telemetry-probe.js）に「かわしに使った」と残す。前は「不発」と同じ not_accepted のままで、
     // 記録の上では地上の不発が 423 回あるように見えた（docs/PERF_CONTROLS_2026-12-19.md）。記録だけで、動きは変えない。
@@ -626,6 +638,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     get lastTier() { return lastTier; },
     // 今の合図の段（orange／red／null）。
     get tier() { return cue && !cue.hit ? tierOf(cue.biteAt - ce(), redOf(cue.z, red)) : null; },
+    get takes() { return YIELD ? takes() : !!this.tier; },   // 今の押しは、かわしになるか（技の側は、この間だけ譲る）
     get shown() { return shownTier(); },   // 画面に出ている合図の色（orange／red／gray／one／null。大物は赤まで gray）
     // 検査用：押した時刻を直接入れる。
     press: pressed,

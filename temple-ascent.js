@@ -93,7 +93,7 @@
   //   境内を 1 周する輪（約 36 秒）になったので、制限なしだと、回るだけの走者がノーマル 8 回中 7 回、2 分持った。塔の 2 つだけ・70 秒では 2〜3/8 残った（設計書 5 章）。
   const AGAIN = 90; S.last = -1e9; S.lastCross = -1e9; S.lastHall = -1e9; S.lastTaki = -1e9;
   S.barred = (id = 'under') => !ALL[id]?.chain && (I()?.z.t ?? 0) - ({ cross: S.lastCross, hall: S.lastHall, taki: S.lastTaki }[way(id)] ?? S.last) < AGAIN;
-  S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked) return null; if (!S.active && !S.queued && c.onGround && root.skyParry?.tier) return null; const id = next(c); return id && S.barred(id) ? null : id; };   // かわしの合図は、床にいて何も押していない時だけ先
+  S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked) return null; if (!S.active && !S.queued && c.onGround && root.skyParry?.takes) return null; const id = next(c); return id && S.barred(id) ? null : id; };   // かわしの合図は、床にいて何も押していない時だけ先
   // 綱：早く押した離しは、緑（今離せば着く）になるまで覚えておく（rope-stations.js から聞かれる）
   S.holdRope = (s, L) => { const id = ROPES[s.id], ok = !!L?.ok && (s.id !== 101 || L.x + 36 < -7.4) /* 撞木の綱：早い緑は、手前の池の渡廊の屋根に降りる。覚えた押しは、池の門の屋根に着く所まで待つ */; if (!id || S.barred(id)) return false; if (!ok) { S.letGo = true; return true; } S.letGo = false; S.stats[id]++; chain = id; if (id === 'shumoku') S.lastCross = I().z.t; return false; };
   function begin(id, c) {

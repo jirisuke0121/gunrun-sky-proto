@@ -201,7 +201,7 @@ if (typeof window !== 'undefined') (() => {
   function navNear(p) { const N = window.__game?.NAV?.nodes; if (!N) return true; for (const n of N) if (Math.abs(n.y - p.y) < .6 && Math.abs(n.x - p.x) < 1.5 && Math.abs(n.z - p.z) < 1.5) return true; return false; }
   function chaser(p) {
     const { c } = I, P = window.skyParry;
-    if (P?.on && P.cue && P.shown !== 'gray') return 'cue';
+    if (P?.on && P.takes && P.shown !== 'gray') return 'cue';
     for (const q of I.Jt) {
       if (q.dead || q.remove) continue; const x = q.pos.x - c.pos.x, z = q.pos.z - c.pos.z, r = Math.hypot(x, z);
       if (Math.abs(q.pos.y - c.pos.y) < 1.2 && r < LEAP.front && (x * p.d.x + z * p.d.z) > r * .7) return 'front';
