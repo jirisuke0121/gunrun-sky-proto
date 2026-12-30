@@ -8,19 +8,21 @@
   // This is a conservative population budget, not a device-FPS guarantee.
   const maxAlive = 6, corpseMinimum = .65;
   const levels = [
-    { id: 'easy', lives: 8, spacing: 1, health: 4, name: 'イージー', note: '基本のジャンプや段差移動を使い、余裕をもって逃げる', startSpeed: 4.3, maxSpeed: 5.4, counts: [3, 4, 5], initial: 3, interval: 2.2, flank: .05, ahead: .1, drop: 0, lull: 5, quiet: 0, lead: 6, warn: 2.5 },
-    { id: 'normal', lives: 5, spacing: 4, health: 8, name: 'ノーマル', note: '段差・隙間・壁走りで繰り返し追跡を引き離す。銃で逃げる時間を作る', startSpeed: 6, maxSpeed: 6.8, counts: [4, 5, 6], initial: 4, interval: 1.6, flank: .3, ahead: .35, drop: .15, lull: 4, quiet: 18, lead: 5, warn: 2.5, dogs: 1 / 6 },
-    { id: 'hard', lives: 3, spacing: 4, health: 12, name: 'ハード', note: '技を連続させ、敵の配置から着地点と逃走路を選ぶ。銃は押し落としと足止めに使う', startSpeed: 6.8, maxSpeed: 8, counts: [6, 7, 8, 8, 8, 8], initial: 6, interval: .6, flank: .5, ahead: .5, drop: .25, lull: 0, quiet: 12, lead: 3.2, warn: 2.2, dogs: 1 / 6 },
+    { id: 'easy', lives: 8, spacing: 1, health: 4, name: 'イージー', note: '基本のジャンプや段差移動を使い、余裕をもって逃げる', startSpeed: 4.3, maxSpeed: 5.4, counts: [3, 4, 5], initial: 3, interval: 2.2, flank: .05, ahead: .1, drop: 0, lull: 5, lead: 6, warn: 2.5 },
+    { id: 'normal', lives: 5, spacing: 4, health: 8, name: 'ノーマル', note: '段差・隙間・壁走りで繰り返し追跡を引き離す。銃で逃げる時間を作る', startSpeed: 6, maxSpeed: 6.8, counts: [4, 5, 6], initial: 4, interval: 1.6, flank: .3, ahead: .35, drop: .15, lull: 4, lead: 5, warn: 2.5, dogs: 1 / 6 },
+    { id: 'hard', lives: 3, spacing: 4, health: 12, name: 'ハード', note: '技を連続させ、敵の配置から着地点と逃走路を選ぶ。銃は押し落としと足止めに使う', startSpeed: 6.8, maxSpeed: 8, counts: [6, 7, 8, 8, 8, 8], initial: 6, interval: .6, flank: .5, ahead: .5, drop: .25, lull: 0, lead: 3.2, warn: 2.2, dogs: 1 / 6 },
     // Trial tier (2026-11-12): Hard's bodies, speed, health and routing, plus zombie kinds (zombie-types.js): a fast
     // fragile runner and a slow tough brute among the ordinary ones. It is not part of the shared ranking: from
     // 2026-11-29 it has its own board (scored like Hard ×1.2, ranked-rules.js `separate`), never mixed into the shared one.
-    { id: 'extreme', lives: 3, spacing: 4, health: 12, name: '超ベリーハード', note: 'ハードの追跡に、足の速い個体（体力半分）と倒れにくい個体（体力2倍・押しても動きにくい）が混ざる', startSpeed: 6.8, maxSpeed: 8, counts: [6, 7, 8, 8, 8, 8], initial: 6, interval: .6, flank: .5, ahead: .5, drop: .25, lull: 0, quiet: 12, lead: 2.5, warn: 2.2, trial: true, types: true, dogs: 1 / 6 },
+    { id: 'extreme', lives: 3, spacing: 4, health: 12, name: '超ベリーハード', note: 'ハードの追跡に、足の速い個体（体力半分）と倒れにくい個体（体力2倍・押しても動きにくい）が混ざる', startSpeed: 6.8, maxSpeed: 8, counts: [6, 7, 8, 8, 8, 8], initial: 6, interval: .6, flank: .5, ahead: .5, drop: .25, lull: 0, surprise: true, quiet: 12, lead: 2.5, warn: 2.2, trial: true, types: true, dogs: 1 / 6 },
     { id: 'legacy', name: '自由調整', note: '従来の設定・追跡者・ランキング', counts: [] },
   ];
   // 2026-12-06 (docs/DIFFICULTY_REVIEW_2026-12-06.md): each tier adds a new way of being attacked instead of every
   // number jumping at once. Hard opens with 6 bodies (7 at 20 s, 8 from 40 s) and refills every 0.6 s, so the run
   // gets harder bell by bell; its escape margin is 3.2 s with the tight site choice (spawn-profile.js), so a memorised
   // exit is not always the one left open. `dogs`: share of ordinary respawns that come as dogs (zombie-types.js).
+  // 2026-12-31: 予告なしで近くに現れる 2 つ（待ち伏せ＝quiet 秒そばに居ないと 2〜3 体・落下＝drop の割合で前の上から）は
+  // `surprise` の段（超ベリーハード）だけ。`drop` は跳び降りて来る個体の割合（dropperShare）にも使うので、下の段の値は残す。
   window.skyStepTrial?.apply(levels); // 12/23 段差の試作（step-trial.js、?step= のときだけ）
   const presets = levels.filter(p => p.id !== 'legacy');
   // Hard and the trial tier above it share the eight-body budget and the scripted events.
@@ -29,7 +31,7 @@
   const byId = Object.fromEntries(levels.map(p => [p.id, p]));
   for (const p of presets) p.values = {
     zombieSpeed: p.maxSpeed, zombieHealth: p.health, maxZombies: Math.min(hardLike(p) ? 8 : maxAlive, p.counts.at(-1)), flankShare: p.flank, aheadShare: p.ahead,
-    dropperShare: p.drop, dropShare: p.drop, killLull: p.lull, paceGap: p.quiet,
+    dropperShare: p.drop, dropShare: p.surprise ? p.drop : 0, killLull: p.lull, paceGap: p.surprise ? p.quiet : 0,
     stalkerOn: false, stalker2: false, stalkerAt: 120, stalkerSpeed: 0, loseSight: 0,
   };
   // 12/22: someone who has never played a real run starts on Easy (difficulty-unlock.js firstLevel). Everyone else: Normal.
