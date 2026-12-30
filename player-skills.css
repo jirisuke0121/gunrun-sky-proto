@@ -107,6 +107,8 @@ html #skillDock#skillDock #tRescue[data-urge=calm][data-ready=true]{opacity:.5;s
 html #skillDock#skillDock #tRescue[data-urge=calm][data-ready=true]::after{animation:none;opacity:0}
 html #skillDock#skillDock #tRescue[data-urge=now][data-ready=true]{scale:1.2;border-color:#fff;z-index:1;box-shadow:0 0 0 3px #ffffff55,0 0 26px #8be9a8}
 html #skillDock#skillDock #tRescue[data-urge=now][data-ready=true]::after{animation:rescue-urge .55s ease-in-out infinite}
+/* 12/30：名前は変えず（前は「今だ！」。ジャンプの合図と紛らわしい）、押すキーを光らせる */
+html:not(.touch) #skillDock#skillDock #tRescue[data-urge=now][data-ready=true] .skill-name kbd{background:#8be9a8;box-shadow:0 2px 0 #0009,0 0 0 4px #8be9a870,0 0 18px #8be9a8}
 @keyframes rescue-urge{0%,100%{opacity:.45;scale:1}50%{opacity:1;scale:1.32}}
 @media(prefers-reduced-motion:reduce){html #skillDock#skillDock #tRescue[data-urge=now][data-ready=true]::after{animation:none;opacity:1}}
 /* ジャンプ弾の使いどき (12/22, jump-gun.js data-urge)：追手が 6 m 以内・着ける床があるときだけ金色に脈を打つ */

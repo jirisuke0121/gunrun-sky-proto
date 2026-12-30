@@ -1,0 +1,9 @@
+1431 Desliza a la izquierda y ¡corre!
+1432 ¡Huye con W A S D!
+1433 ¡Mantén W y corre!
+1434 Pulsa Space para saltar
+1435 Cuando un zombi brille, toca Saltar para esquivar
+1436 Cuando un zombi brille, pulsa Space para esquivar
+1437 Gancho recargando
+1438 Ningún gancho al alcance · El más cercano está por aquí
+1439 Ningún gancho al alcance

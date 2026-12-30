@@ -69,7 +69,7 @@ export function installPlayerClarity(sky,game) {
     const decoy=window.skyDecoy;
     if(decoy)skill('tDecoy',decoy.active?'発動中':decoy.cooldown>0?'待機':'分身');
     const rescue=window.skyRescue;
-    if(rescue)skill('tRescue',rescue.charges<=0?'残り0回':!rescue.available()?'移動中':rescue.urge==='none'?'高台なし':rescue.urge==='now'?'今だ！':'緊急退避');
+    if(rescue)skill('tRescue',rescue.charges<=0?'残り0回':!rescue.available()?'移動中':rescue.urge==='none'?'高台なし':'緊急退避');
     feedback.hidden=!explaining;
     if(!feedback.hidden){write(feedback,explanation.text);feedback.dataset.action=explanation.id;}
     for(const id of ['tFlash','tDecoy','tRescue'])if($(id))$(id).dataset.reasonShown=String(!feedback.hidden&&explanation.id===id);
