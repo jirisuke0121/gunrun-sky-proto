@@ -77,6 +77,8 @@
   //   ・次へ飛ぶ向きへ倒していること（turn：倒した向きと飛ぶ向きの内積の下限。棟だけは直角に曲がるのでゆるい）。違えば、ふつうのジャンプ
   //   ・初めての練習の通し（skyFirstLap.riding）は、今までどおり止めて待つので掛けない
   const HAND = WIDE && new URLSearchParams(root.location?.search || '').get('lineHand') !== '0', FIVE = ['aerial', 'whirl', 'bar', 'tumble', 'crane'], strict = id => HAND && FIVE.includes(id) && !root.skyFirstLap?.riding; let lock = 0; S.hand = HAND; S.stats.early = S.stats.away = 0;
+  //   ・指を離しているのは「別の方」ではない（12/30、設計書 17 章。本人の記録：大飛びは 2.8 秒の自動なので指が離れ、着いて 0.1 秒後に押してもふつうのジャンプになって落ちた。?lineFree=0 で前）。前の技から続けて来た時だけ
+  const FREE = new URLSearchParams(root.location?.search || '').get('lineFree') !== '0'; S.free = FREE;
   let prevT = 0, chain = null, finish = null, craneFlight = false, hoist = null;   // hoist：荷揚げの棒から屋上への線
   // 石へ跳べる所：屋上の東の縁・東へ下る坂の途中（12 月の記録で、鉄棒の手前まで来た 49 人は坂から来ていた）・縁を出た直後の宙
   const leapFrom = c => { const { x, y, z } = c.pos; if (c.onGround) return inZone(c, 'leap') || x >= 14 && x < 18.4 && z > 2 && z < 4 && Math.abs(y - (7.95 - .4 * (x - 14))) < .6; return x > 13.6 && x < 16.2 && z > -1.8 && z < 5.6 && y > 6.9 && y < 9.8 && c.vel.x > 3.5; };
@@ -117,7 +119,7 @@
     if (id === 'crane') return bar ? 0 : Math.max(.02, (CUE.crane[0] - c.pos.x) / Math.max(9, Math.hypot(c.vel.x, c.vel.z)) - .1);
     if (!a && !F && !bar && (c.onGround || id === 'whirl')) return 0;
     return F ? F.T - F.t : a ? a.p.T - a.t : bar ? 9 : Math.max(.02, (c.vel.y + Math.sqrt(Math.max(0, c.vel.y ** 2 + 2 * I().U.gravity * (c.pos.y - CUE.spot[id][1])))) / I().U.gravity); }
-  const aims = id => { const lim = CUE.turn[id]; if (lim == null) return true; const w = line()?.stick, c = I().c; if (!w) return false; const to = id === 'aerial' ? MOVES.aerial.to : id === 'whirl' ? [POLE.x, 0, POLE.z] : [c.pos.x + 1, 0, c.pos.z], x = to[0] - c.pos.x, z = to[2] - c.pos.z; return (w[0] * x + w[1] * z) / (Math.hypot(x, z) || 1) > lim; };
+  const aims = id => { const lim = CUE.turn[id]; if (lim == null) return true; const w = line()?.stick, c = I().c; if (!w) return FREE && HOLDS[chain] === id; const to = id === 'aerial' ? MOVES.aerial.to : id === 'whirl' ? [POLE.x, 0, POLE.z] : [c.pos.x + 1, 0, c.pos.z], x = to[0] - c.pos.x, z = to[2] - c.pos.z; return (w[0] * x + w[1] * z) / (Math.hypot(x, z) || 1) > lim; };
   S.cue = () => { const g = I(), c = g?.c; if (!WIDE || !c || g.modeRef() !== 'play' || g.z.over) return null; const id = S.next(), got = S.queued; if (!id || !['aerial', 'whirl', 'bar', 'tumble', 'crane'].includes(id)) return null;
     const bar = root.skySwing?.active, a = S.active, F = line()?.flight, hand = id === 'bar' || id === 'crane'; let at, wait = due(id);
     if (id === 'crane' && craneFlight && !bar) return null;   // もう離した後
