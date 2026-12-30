@@ -101,6 +101,7 @@
   const after = id => ORDER[ORDER.indexOf(id) + 1] || null;
   // 同じ道を続けて回れないように：荷揚げで上がったら AGAIN 秒は輪を出さない（ふつうの跳び・鉄棒・綱は今までどおり）。始めた回は最後まで出す
   let used = {}; S.barred = id => (I()?.z.t ?? 0) - (used[id] ?? -1e9) < AGAIN; Object.defineProperty(S, 'last', { get: () => Math.max(-1e9, ...Object.values(used)), set: () => { used = {}; } });
+  S.canStart = id => ready(id) && !S.barred(id);   // 入口の印（trick-guide.js）
   function next(c) {
     const a = S.active; if (a) { if (a.missed || a.p.just != null && a.t > a.p.just + win()) return null; const n = after(a.id); return a.id === 'houri' ? S.foe ? n : null /* 踏む相手がいなければ、屋根に着いてから壁へ */ : AIR[a.id] ? a.id === 'suberi' ? 'oriru' : n : MOVES[n] && !S.barred(n) ? n : null; }
     const b = BAR(); if (b) { const L = kicks.list?.alley; if (L && kicks.leans?.(L, b.a.direction) && !kicks.barred('alley')) return null; const w = stick(); if (w && !b.a.want && w[0] * b.a.direction[0] + w[1] * b.a.direction[1] < .8) return null; /* 37° より横へ倒していれば、ふつうに離す */ return b.a.want ? after(b.id) : b.id; }   // 路地の壁の側へ倒していれば、今ある壁蹴り（wall-kicks.js）が先
@@ -117,7 +118,7 @@
   S.cue = () => { const g = I(), a = S.active, c = g?.c; if (!a || !c || g.modeRef() !== 'play') return null; const j = a.p.just, id = JUDGE[a.id];
     if (a.id === 'suberi') { const wait = ZIP.cut + JUST.zip - a.t; if (wait > 1) return null; if (shot?.a !== a) shot = { a, path: trace('oriru', zipAt(HOIST.cut)) }; return { id: 'oriru', at: [c.pos.x, c.pos.y + HIP + REACH - .1, c.pos.z], hand: true, wait: Math.max(0, wait), got: !!S.queued, off: false, path: shot.path }; }
     if (j == null || !id || a.id === 'houri' && !S.foe) return null; if (a.t > j + win() + (a.missed ? .1 : 0)) return null; if (shot?.a !== a) shot = { a, path: id === 'houri' ? trace('houri', swing.feet(JUST.u), .95) : trace('kata', [FOE.at[0], FOE.at[1] + FOE.shoulder, FOE.at[2]]) };
-    return { id, at: id === 'kata' ? [FOE.at[0], FOE.at[1] + 1.75, FOE.at[2]] : [c.pos.x, c.pos.y + HIP + REACH - .1, c.pos.z], hand: true, wait: Math.max(0, j - a.t), got: S.queued === id, off: !!a.missed, path: shot.path }; };
+    return { id, at: id === 'kata' ? [FOE.at[0], FOE.at[1] + 1.75, FOE.at[2]] : [c.pos.x, c.pos.y + HIP + REACH - .1, c.pos.z], hand: true, big: id === 'kata' ? 1.45 : 1 /* 肩の輪は遠く、追手の体に紛れて小さかった */, wait: Math.max(0, j - a.t), got: S.queued === id, off: !!a.missed, path: shot.path }; };
   const trace = (id, [x, y, z], T) => { const p = plan(id, { x, y, z }, I().U.gravity, true), n = 18; T ??= p.T; return Array.from({ length: n + 1 }, (_, i) => p.at(Math.min(p.T - 1e-6, T * i / n))); };
   // 判定：a＝今の技。ちょうど→次へ・早い→外れ（手前に落ちる）・まだ遠い→空振り
   function judge(a, id, g) { const d = a.t - a.p.just; if (a.missed) return; if (a.t < a.p.from) { S.stats.early++; g.Mn?.(.09, 260, .9, .3, 'lowpass'); return; }

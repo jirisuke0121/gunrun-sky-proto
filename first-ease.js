@@ -25,7 +25,8 @@
     const out = [], c = I().c, p = Y(), q = p?.cue, w = p?.wind, ground = c.onGround && ['normal', 'slide'].includes(c.state);
     if (ground && q && !q.hit && I().ceRef() - q.start >= RULE.see && w?.z && ['orange', 'red', 'one'].includes(p.shown) && root.skyAutoDodge?.preview?.(w.z)) out.push(root.skyStrike?.charges > 0 && !w.z.boss ? 'kick' : 'dodge');
     if (L()?.ready) out.push('line:' + (M()?.ready && M().next?.() || (L().canDive?.() ? 'dive' : 'far')));
-    if (W()?.ready) out.push('wall');
+    if (W()?.ready && !root.skyTrickGuide?.owns) out.push('wall');   // 縮む輪の技は、技ごとの案内（trick-guide.js）が受け持つ
+   
     if (ground && !out.length && Math.hypot(c.vel.x, c.vel.z) > 4.5) {   // 走っている人だけ（縁で立ち止まっている人には出さない）
       if (V()?.ready) out.push('gap');
       else if ((lookT -= dt) <= 0) { lookT = RULE.look; const v = V()?.look?.(); over = v && !v.why ? 'vault' : null; if (over) out.push(over); } else if (over) out.push(over);

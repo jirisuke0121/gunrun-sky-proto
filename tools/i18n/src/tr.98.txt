@@ -1,0 +1,30 @@
+1440 Bırak
+1441 İpi tut
+1442 Omuzlara bas
+1443 Dal
+1444 Tekmele, yüksel
+1445 Tahtaya atla
+1446 Kanadı tut
+1447 Ağaca atla
+1448 Bambuyu tut
+1449 Tekmeyle kurtar
+1450 Davula atla
+1451 Yuvarla
+1452 Baş önde kay
+1453 Direği tut
+1454 Takla at
+1455 Yukarı koş
+1456 Duvarı tekmele
+1457 Barın altından geç
+1458 Kenarı tut
+1459 İpin üstüne çık
+1460 Üstünden atla
+1461 Çanı tut
+1462 Feneri tut
+1463 İçeri kay
+1464 Kirişin ucuna atla
+1465 Duvarda koş
+1466 Çok erken
+1467 Çok geç
+1468 Halkalar birleşince zıpla
+1469 Halkalar birleşince

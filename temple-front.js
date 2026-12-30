@@ -74,6 +74,7 @@
   const after = id => NEXT[id] || null, win = () => JUST.win[root.skyChallenge?.id] ?? JUST.win.hard, exposed = a => a.p.open != null && a.t >= a.p.open;
   let used = {}, crowdAt = -99; S.barred = id => (I()?.z.t ?? 0) - (used[id] ?? -1e9) < AGAIN; Object.defineProperty(S, 'last', { get: () => Math.max(-1e9, ...Object.values(used)), set: () => { used = {}; } });   // 使った技ごとに AGAIN 秒休む
   const spend = id => { const t = I().z.t; if (id === 'sugi') used.sugi = t; if (id === 'hajiku') used.take = t; if (id === 'nori') used.noru = t; if (id === 'modoru') used.take = t - AGAIN + 8; if (id === 'oriru') used.noru = t - AGAIN + 6; };
+  S.canStart = id => ready(id) && !S.barred(id);   // 入口の印（trick-guide.js）
   function next(c) { const a = S.active; if (a) return a.missed || a.p.just != null && a.t > a.p.just + win() ? null : after(a.id); if (c.state !== 'normal') return null; const e = lip(c) ? 1 : 0; if (c.onGround || e) for (const id in MOVES) if (!S.barred(id) && inZone(c, id, e) && !(e && id === 'take') && aims(c, id)) return id; return null; }
   const due = id => { const a = S.active; return a ? Math.max(0, (a.p.cut ?? a.p.T) - a.t) : 0; };
   S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked || root.skyAscent?.active || kicks.active) return null; if (!S.active && !S.queued && c.onGround && !chain && root.skyParry?.takes) return null; return next(c); };

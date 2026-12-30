@@ -1,0 +1,9 @@
+// 特別な技の案内（trick-guide.js、docs/TRICK_GUIDE_2026-12-30.md）：言葉・段・外した理由。node bench/trick-guide.test.cjs
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const G = require('../trick-guide.js'), S = require('../south-line.js'), F = require('../temple-front.js'), E = require('../east-line.js'), L = require('../line-moves.js');
+test('輪の出る技には、全部、何をするかの言葉がある', () => {
+  for (const [way, ids] of [['south', S.ORDER], ['front', F.ORDER], ['east', E.ORDER], ['line', L.ORDER], ['ascent', ['../temple-ascent.js', '../temple-cross.js', '../temple-hall.js', '../temple-taki.js'].flatMap(f => require(f).ORDER)]]) for (const id of ids) assert.ok(G.VERB[way][id], way + ':' + id + ' の言葉がない'); });
+test('言葉は短く（9 字まで）、7 言語ぶんの訳がある', () => { const keys = new Set(fs.readFileSync(path.join(__dirname, '../tools/i18n/keys.tsv'), 'utf8').split('\n').map(l => l.split('\t')[1])); for (const w of [...Object.values(G.VERB).flatMap(o => Object.values(o)), ...Object.values(G.WORD), '輪が重なったら']) assert.ok(keys.has(w), w + ' の訳がない'); for (const w of Object.values(G.VERB).flatMap(o => Object.values(o))) assert.ok(w.length <= 9, w); });
+test('ボタンを出すのは、押せば決まる間だけ・ゆっくりはその少し前から', () => { const w = .16; assert.equal(G.stage(.3, w), 'wait'); assert.equal(G.stage(.16, w), 'now'); assert.equal(G.stage(0, w), 'now');
+  const q = { judged: true, wait: .3, win: w }; assert.ok(G.slows(q, false)); assert.ok(!G.slows({ ...q, wait: .9 }, false), '輪が遠いうちは、ふつうの速さ'); assert.ok(!G.slows(q, true), '1 度できた技は、ゆっくりにしない'); assert.ok(!G.slows({ ...q, judged: false }, false), '瞬間で決まらない技は、ゆっくりにしない'); assert.ok(!G.slows({ ...q, got: true }, false), '押したら、すぐ元の速さ'); assert.ok(!G.slows({ ...q, off: true }, false)); });
+test('外した理由', () => { assert.equal(G.reason(-.3, .16), 'early'); assert.equal(G.reason(.3, .16), 'late'); assert.equal(G.reason(null, .16), 'none'); assert.equal(G.reason(.1, .16), null); });

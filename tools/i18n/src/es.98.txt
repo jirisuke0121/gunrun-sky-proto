@@ -1,0 +1,30 @@
+1440 Suéltate
+1441 Agarra la cuerda
+1442 Pisa los hombros
+1443 Lánzate
+1444 Patea para subir
+1445 Súbete a la tabla
+1446 Agarra el aspa
+1447 Salta al árbol
+1448 Agarra el bambú
+1449 Patea para soltarlo
+1450 Súbete al tambor
+1451 Hazlo rodar
+1452 Deslízate de cabeza
+1453 Agarra el poste
+1454 Voltereta
+1455 Corre hacia arriba
+1456 Patea la pared
+1457 Pasa bajo la barra
+1458 Agarra el borde
+1459 Súbete a la cuerda
+1460 Salta por encima
+1461 Agarra la campana
+1462 Agarra el farol
+1463 Deslízate adentro
+1464 Súbete a la viga
+1465 Corre por la pared
+1466 Muy pronto
+1467 Muy tarde
+1468 Salta cuando se unan los aros
+1469 Cuando se unan los aros

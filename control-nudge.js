@@ -78,7 +78,7 @@ const ray = (h, side = 0) => g.raycast(p.x - dz * side, p.y + h, p.z + dx * side
     const top = g.raycast(p.x + dx * far, p.y + h, p.z + dz * far, 0, -1, 0, h - .3); wallAt.push(top ? +(h - top.t).toFixed(2) : null); return i === 1 || !!top && h - top.t <= CFG.top && !g.raycast(p.x + dx * far, p.y + h - top.t + .1, p.z + dz * far, 0, 1, 0, 1.6);
   }
   const veteran = () => ['old-town', 'temple'].some(map => root.skyUnlock?.cleared?.(map, 'normal'));
-  const busy = () => !!root.skyFirstNight && root.skyFirstNight.stage !== 'off' || !!root.skyFirstNight?.reteach || !!root.skyFirstNight?.frozen || !!root.skyEntry?.coach || !!root.skyFirstRunGuide?.visible || html.classList.contains('sky-ease') || html.classList.contains('fr-say') || root.skyGuidedMode || root.skyPracticeMode || ['plane', 'glide'].includes(root.skyParaglider?.phase);
+  const busy = () => !!root.skyFirstNight && root.skyFirstNight.stage !== 'off' || !!root.skyFirstNight?.reteach || !!root.skyFirstNight?.frozen || !!root.skyEntry?.coach || !!root.skyFirstRunGuide?.visible || !!root.skyTrickGuide?.shown || html.classList.contains('sky-ease') || html.classList.contains('fr-say') || root.skyGuidedMode || root.skyPracticeMode || ['plane', 'glide'].includes(root.skyParaglider?.phase);
   root.addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat) lastPress = I()?.z.t ?? -9; }, true);
   document.addEventListener('pointerdown', e => { if (e.target?.closest?.('#tJump')) lastPress = I()?.z.t ?? -9; }, true);
 

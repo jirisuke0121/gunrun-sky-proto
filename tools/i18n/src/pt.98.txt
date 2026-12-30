@@ -1,0 +1,30 @@
+1440 Soltar
+1441 Agarrar a corda
+1442 Pisar nos ombros
+1443 Mergulhar
+1444 Chutar para subir
+1445 Subir na tábua
+1446 Agarrar a pá
+1447 Saltar na árvore
+1448 Agarrar o bambu
+1449 Chutar para soltar
+1450 Subir no tambor
+1451 Rolar o tambor
+1452 Deslizar de cabeça
+1453 Agarrar o poste
+1454 Dar um mortal
+1455 Correr para cima
+1456 Chutar a parede
+1457 Passar sob a barra
+1458 Agarrar a beirada
+1459 Subir na corda
+1460 Saltar por cima
+1461 Agarrar o sino
+1462 Agarrar a lanterna
+1463 Deslizar para dentro
+1464 Subir na ponta da viga
+1465 Correr na parede
+1466 Cedo demais
+1467 Tarde demais
+1468 Pule quando os anéis se unirem
+1469 Quando os anéis se unirem

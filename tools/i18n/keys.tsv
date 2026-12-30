@@ -1438,6 +1438,36 @@
 1437	フックは準備中	Hook is recharging
 1438	届くフックなし · 近いのはこの方向	No hook in reach · Nearest is this way
 1439	届くフックなし	No hook in reach
+1440	離す	Let go
+1441	綱をつかむ	Grab the rope
+1442	肩を踏む	Step on the shoulders
+1443	飛び込む	Dive
+1444	蹴って上へ	Kick to go up
+1445	板に乗る	Hop on the board
+1446	羽根をつかむ	Grab the sail
+1447	木に飛びつく	Leap to the tree
+1448	竹をつかむ	Grab the bamboo
+1449	蹴ってはじく	Kick it loose
+1450	太鼓に乗る	Hop on the drum
+1451	転がす	Roll it
+1452	頭から滑る	Slide headfirst
+1453	柱をつかむ	Grab the post
+1454	宙返り	Flip
+1455	駆け上がる	Run up
+1456	壁を蹴る	Kick off the wall
+1457	棒をくぐる	Slip under the bar
+1458	縁をつかむ	Grab the ledge
+1459	綱に乗る	Ride the rope
+1460	跳び越える	Leap over
+1461	鐘をつかむ	Grab the bell
+1462	灯籠をつかむ	Grab the lantern
+1463	滑り込む	Slide in
+1464	木の端に乗る	Hop on the beam
+1465	壁を走る	Run on the wall
+1466	早い	Too early
+1467	遅い	Too late
+1468	輪が重なったらジャンプ	Jump when the rings meet
+1469	輪が重なったら	When the rings meet
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

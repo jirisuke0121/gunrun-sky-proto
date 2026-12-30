@@ -1,0 +1,30 @@
+1440 Thả tay
+1441 Nắm dây
+1442 Đạp lên vai
+1443 Lao xuống
+1444 Đá để bay lên
+1445 Nhảy lên ván
+1446 Nắm cánh quạt
+1447 Nhảy bám vào cây
+1448 Nắm cây tre
+1449 Đá cho bật lên
+1450 Nhảy lên trống
+1451 Lăn trống
+1452 Trượt đầu trước
+1453 Nắm cột
+1454 Lộn nhào
+1455 Chạy lên
+1456 Đạp tường
+1457 Chui qua xà
+1458 Bám mép
+1459 Đứng lên dây
+1460 Nhảy qua
+1461 Nắm chuông
+1462 Nắm đèn lồng
+1463 Trượt vào
+1464 Nhảy lên đầu xà
+1465 Chạy trên tường
+1466 Sớm quá
+1467 Muộn quá
+1468 Nhảy khi hai vòng trùng nhau
+1469 Khi hai vòng trùng nhau
