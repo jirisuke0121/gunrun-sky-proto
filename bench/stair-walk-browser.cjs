@@ -74,6 +74,17 @@ try{
      let error='',done=false;for(let i=0;i<240;i++){g.playerStep(1/120);if(c.state!=='normal'){error=c.state;break;}if((c.pos[f.axis]-foot)*sign>Math.min(1.6,f.to-f.from)){done=true;break;}}
      g.keys.KeyW=false;cases++;ids.add(f.id);if(error)failures.push({id:f.id,offset,back,error,pos:c.pos.toArray()});}}
    return{flights:ids.size,cases,failures};});
+  // 段の面に体を付けてまっすぐ押しても、「歩いて上がれる」と見てよじ登りを止めたせいで動けなくなる所が無い（12/30：寺の裏山の石段の頭は、低い段の手前に 0.5 m の段があって止まった。旧市街の階段の端にも、前から 3 か所あった）
+  const stuck=await page.evaluate(()=>{
+   const g=window.__game,c=g.P,I=window.__skyInternals,W=window.skyStairWalk,rule=W.canWalk,failures=[];let cases=0,held=0,said=false;
+   const push=(x,y,z,dx,dz)=>{for(const o of g.zombies)o.dead=o.remove=true;g.zombies.length=0;g.GAME.t=5;c.pos.set(x,y+.0001,z);c.lastGround.copy(c.pos);c.vel.set(0,0,0);Object.assign(c,{yaw:Math.atan2(-dx,-dz),pitch:0,state:'normal',onGround:true,h:1.75,slideCD:0,slideBuf:0,jumpBuf:0,coyote:.15,airT:0,edgeOff:null,setCD:0,catchCD:0,life:3,invuln:1e9});
+    for(const key of Object.keys(g.keys))g.keys[key]=false;g.keys.KeyW=true;let moved=false;for(let i=0;i<120&&!moved;i++){g.GAME.t+=1/120;g.playerStep(1/120);moved=c.state!=='normal'||Math.hypot(c.pos.x-x,c.pos.z-z)>=.35;}g.keys.KeyW=false;c.state='normal';return moved;};
+   for(const f of W.flights){if(f.roof)continue;const A=f.axis==='x'?'X':'Z',across=[f.left+.05,f.right-.05];for(let w=f.left+.3;w<f.right-.1;w+=.3)across.push(w);
+    for(const b of f.steps)for(const dir of [1,-1])for(const w of across){const s=dir>0?b['min'+A]-.38:b['max'+A]+.38,x=f.axis==='x'?s:w,z=f.axis==='x'?w:s;for(const y of g.st(x,z)){
+     if(y<f.low-.75||y>f.high+.1||!I.oe(x,y+.3,z,.32,1.4))continue;const dx=f.axis==='x'?dir:0,dz=f.axis==='x'?0:dir;cases++;said=false;W.canWalk=(...a)=>{const v=rule(...a);said||=v;return v;};const moved=push(x,y,z,dx,dz);W.canWalk=rule;if(moved)continue;held++;if(!said)continue;
+     W.canWalk=()=>false;const free=push(x,y,z,dx,dz);W.canWalk=rule;if(free)failures.push({id:f.id,pos:[+x.toFixed(2),+y.toFixed(2),+z.toFixed(2)],dir:[dx,dz]});}}}
+   return{cases,held,count:failures.length,failures:failures.slice(0,12)};});
+  results.push({map:map+' 段の前で動けない所',...stuck});assert.ok(stuck.cases>2000,map+' 試した数 '+stuck.cases);
   results.push({map:map+' 足もとへ走り込む',...result});assert.ok(result.cases>=(map==='index.html'?120:30),map+' 試した数 '+result.cases);
  }
  fs.writeFileSync('browser-evidence/stairs/results.json',JSON.stringify({results,errors},null,2));
