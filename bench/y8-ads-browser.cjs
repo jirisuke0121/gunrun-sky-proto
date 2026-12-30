@@ -12,7 +12,7 @@ const SDK = `(() => { const w = window; w.fake = { calls: [], shown: 0, refused:
       setTimeout(show, m === 'silent' ? 5000 : 60); } };
   w.y8 = { sdk: () => api, emitReadyEvent: () => w.dispatchEvent(new Event('y8sdk.ready')) }; w.y8.emitReadyEvent(); })();`;
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'y8-ads-')); execFileSync('python3', ['tools/make_release_zip.py', dir + '/out.zip'], { cwd: root }); execFileSync('python3', ['-m', 'zipfile', '-e', dir + '/out.zip', dir + '/site']);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'y8-ads-')); execFileSync('python3', ['tools/make_release_zip.py', dir + '/out.zip', '--ads'], { cwd: root }); execFileSync('python3', ['-m', 'zipfile', '-e', dir + '/out.zip', dir + '/site']);
   const url = `http://127.0.0.1:${port}/`; if (await fetch(url).then(() => true, () => false)) throw Error('port in use');
   const server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], { cwd: dir + '/site', stdio: 'ignore' });
   for (let i = 0; i < 100 && !await fetch(url + 'favicon.svg').then(r => r.ok, () => false); i++) await new Promise(r => setTimeout(r, 100));

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Pack the playable build (index.html at the zip root) for a portal upload such as Y8.
 
-Usage: python3 tools/make_release_zip.py [output.zip] [--no-y8-sdk] [--no-ads]
+Usage: python3 tools/make_release_zip.py [output.zip] [--no-y8-sdk] [--ads]
        python3 tools/make_release_zip.py out.zip --itch   (itch.io: no Y8 SDK, no ads, build name "-itch-<commit>")
 The Y8 SDK (tools/y8-sdk-snippet.html: App ID + ad Game ID) is injected into the zip's index.html only;
 the repo's index.html (GitHub Pages) is never changed. --no-y8-sdk packs a build without it.
 The ads between runs (tools/y8-ads.js, docs/Y8_ADS_2026-12-24.md) and the matching sentences of privacy.html go into the
-Y8 zip only as well; --no-ads keeps the SDK and leaves the ads out.
+Y8 zip only as well, and only with --ads. 2026-12-30: the owner decided Y8 builds ship without ads, so the default is off.
 Ships the top-level game pages/scripts/styles and assets/. Leaves out the editors,
 owner/admin pages, benches, docs, server code and the pool/ folder.
 """
@@ -17,7 +17,7 @@ root = Path(__file__).resolve().parent.parent
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 itch = "--itch" in sys.argv[1:]
 with_y8 = not itch and "--no-y8-sdk" not in sys.argv[1:]
-with_ads = with_y8 and "--no-ads" not in sys.argv[1:]
+with_ads = with_y8 and "--ads" in sys.argv[1:]
 # privacy.html says the game shows no ads; that is true for GitHub Pages only.
 PRIVACY = [
     ("shows no ads of its own and does not sell data.", "and does not sell data. The Y8 version shows ads between runs."),
