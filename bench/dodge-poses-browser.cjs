@@ -61,15 +61,15 @@ const port = Number(process.env.SKY_TEST_PORT || 18871), base = `http://127.0.0.
       await ctx.close();
     }
     console.log(JSON.stringify(results, (k, v) => k === 'gpu' ? undefined : v));
-    assert.equal(results.on.flag, 'on'); assert.equal(results.on.morphs, 256 + 41);   // かわし 15＋跳び箱 1＋跳び移りの決め技 6＋素手の一撃 3（12/25 から既定）＋滑って飛ぶ通し 5＋つながる道 3（12/27 から既定）＋滑っている間の動き 8（12/28）
+    assert.equal(results.on.flag, 'on'); assert.equal(results.on.morphs, 256 + 110);   // かわし 15＋跳び箱 1＋跳び移りの決め技 6＋素手の一撃 3（12/25 から既定）＋滑って飛ぶ通し 5＋つながる道 3（12/27 から既定）＋滑っている間の動き 8（12/28）＋南回り・東回り 69（12/30 から既定）
     assert.deepEqual(results.on.poses, ['dodgeWallStep', 'dodgeStomp', 'dodgeLayout', 'dodgeReach', 'dodgeHandstand', 'dodgeKick', 'dodgeSplit', 'dodgeDive', 'dodgeLand3',
       'dodgeWallPlant', 'dodgeKickOff', 'dodgeCrouch', 'dodgePike', 'dodgeChamber', 'dodgeRise']);
     assert.equal(results.capped.flag, 'off:layers'); assert.equal(results.capped.morphs, 256);
-    assert.equal(results.default.flag, 'on'); assert.equal(results.default.morphs, 256 + 41);
+    assert.equal(results.default.flag, 'on'); assert.equal(results.default.morphs, 256 + 110);
     assert.equal(results.off.flag, 'off:off'); assert.equal(results.off.morphs, 256);
     assert.equal(results.gapOff.flag, 'on'); assert.equal(results.gapOff.morphs, 256 + 19);   // 跳び移りの決め技 6 と、つながる道の 8・滑りの動き 8 を除いた数（?gapTrick=0&line=0）
-    assert.equal(results.gapLine.morphs, 256 + 41);   // 決め技が切でも、つながる道は同じ着地の姿勢を使う（12/27：無くて、始められなかった）
+    assert.equal(results.gapLine.morphs, 256 + 110);   // 決め技が切でも、つながる道は同じ着地の姿勢を使う（12/27：無くて、始められなかった）
     for (const k of ['on', 'capped', 'default', 'off', 'gapOff', 'gapLine']) { assert.equal(results[k].glError, 0, k); assert.deepEqual(results[k].errors, [], k); }
-    console.log('PASS dodge poses: 297 layers when allowed (the default), 275 with ?gapTrick=0&line=0, 256 when capped or ?dodgePoses=0, no errors');
+    console.log('PASS dodge poses: 366 layers when allowed (the default), 275 with ?gapTrick=0&line=0, 256 when capped or ?dodgePoses=0, no errors');
   } finally { await browser?.close(); server?.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });
