@@ -95,7 +95,7 @@
     const v = Math.hypot(c.vel.x, c.vel.z); if (v < 3.5 || c.vel.x > -.82 * v) return false; const over = Math.max(0, c.pos.x - MOUTH.x), z = c.pos.z + c.vel.z / -c.vel.x * over;
     return Math.abs(z - MOUTH.z) < MOUTH.side + (over > .2 ? .5 : 0) && Math.abs(c.pos.y - (MOUTH.y - MOUTH.grade * Math.max(0, MOUTH.x - c.pos.x))) < .5; };
   // 低く跳んで、斜面に着いたらそのまま滑る。向きは斜面のまんなかへ（細いので、斜めに入っても落ちない）
-  function plunge(c) { const I = game(), dx = -5, dz = MOUTH.z - c.pos.z, l = Math.hypot(dx, dz), v = Math.max(MOUTH.speed, Math.min(9, Math.hypot(c.vel.x, c.vel.z))), g = I.U.gravity;
+  function plunge(c, least = 0) { const I = game(), dx = -5, dz = MOUTH.z - c.pos.z, l = Math.hypot(dx, dz), v = Math.max(MOUTH.speed, least, Math.min(9, Math.hypot(c.vel.x, c.vel.z))), g = I.U.gravity;
     // 着くのは必ず斜面の上（床に落ちると、縁で宙に浮いて滑りが切れた）
     const run = Math.max(MOUTH.hop, c.pos.x - MOUTH.x + 1.1), T = run / (v * 5 / l), land = MOUTH.y - MOUTH.grade * (MOUTH.x - c.pos.x + run), up = (land - c.pos.y + g * T * T / 2) / T; launch.dive = { t: 0, T, x: dx / l * v, z: dz / l * v, last: I.z.t };
     c.jumpBuf = 0; c.coyote = 0; c.onGround = false; c.vel.set(launch.dive.x, up, launch.dive.z); launch.stats.dives++; const st = root.__game?.stats; if (st) { st.jumps = (st.jumps || 0) + 1; st.lineDives = (st.lineDives || 0) + 1; } root.skyLandingRoll?.cancel?.(); I.Tt?.jump?.(); root.skyTelemetryProbe?.jumpAccepted?.(I.z.t, 'line_dive'); }
