@@ -13,7 +13,10 @@
   // 戻りは、よじ登りで引っかからないよう、経路の線を走りの速さ 6 m/s・登り 3 m/s でなぞる（人より少し有利）。噛みつきは今までどおり当たる
   const V = window.__SLOW ? 5.2 : 6, UP = window.__SLOW ? 1.8 : 3;   // SLOW=1：人に近い遅さ（曲がり・よじ登りで失う分）
   function drive(path) { let left = 1 / 60; for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space']) K[k] = false; while (path.length && left > 1e-6) { const [x, y, z] = path[0], p = c.pos, h = Math.hypot(x - p.x, z - p.z), up = Math.max(0, y - p.y), T = Math.max(h / V, up > .5 ? h / V + up / UP : 0, .001), k = Math.min(1, left / T);
-      if (window.skyBite?.locked) return; c.vel.set((x - p.x) / T, 0, (z - p.z) / T); p.set(p.x + (x - p.x) * k, p.y + (y - p.y) * k + (up > .5 ? .001 : 0), p.z + (z - p.z) * k); c.yaw = Math.atan2(-(x - p.x || c.vel.x), -(z - p.z || c.vel.z)); c.onGround = true; c.state = 'normal'; c.h = 1.75; left -= T * k; if (k >= 1) path.shift(); else break; } }
+      if (window.skyBite?.locked) return;
+      if (p.y - y > 1) {   // 高い所から降りる：点と点をまっすぐ結ぶと、軒の中を通って屋根の上へ押し戻され、同じ所に立ち続けた（12/30）。先に横へ出てから落ちる
+        const go = Math.min(1, V * left / Math.max(h, 1e-6)), out = h < .35; c.onGround = !out; c.state = 'normal'; c.h = 1.75; c.vel.set(h > .01 ? (x - p.x) / h * V : 0, 0, h > .01 ? (z - p.z) / h * V : 0); if (h > .05) c.yaw = Math.atan2(-(x - p.x), -(z - p.z)); p.set(p.x + (x - p.x) * go, out ? Math.max(y, p.y - 11 * left) : p.y + .002, p.z + (z - p.z) * go); if (p.y <= y + .01) path.shift(); return; }
+      c.vel.set((x - p.x) / T, 0, (z - p.z) / T); p.set(p.x + (x - p.x) * k, p.y + (y - p.y) * k + (up > .5 ? .001 : 0), p.z + (z - p.z) * k); c.yaw = Math.atan2(-(x - p.x || c.vel.x), -(z - p.z || c.vel.z)); c.onGround = true; c.state = 'normal'; c.h = 1.75; left -= T * k; if (k >= 1) path.shift(); else break; } }
   const R = { leg: 'line', laps: 0, t: 0, log: [] }; let path = null, P = null, to = null, all = 0;
   const go = leg => { R.leg = leg; R.t = 0; path = null; P = null; K.KeyW = false; to = leg === 'back' ? START : leg === 'out' ? END : null; };
   window.LOOP = { start() { R.laps = 0; R.log = []; all = 0; go(walk ? 'out' : 'line'); }, step() { R.t += 1 / 60; const p = c.pos;

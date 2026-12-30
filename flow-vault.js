@@ -197,11 +197,15 @@ if (typeof window !== 'undefined') (() => {
     }
     return null;
   }
+  // leaving：走るだけの跳びが踏み切る瞬間の控え（hold）では、合図を見ない。宙の 0.3 秒はかわしが必ず断る（parry.js の takes）ので、譲る相手がいない。押した時に late() がもう一度見る
+  //   （12/30。前は、合図が出て 0.12 秒より後に踏み切ると控えが無くなり、直後の押しが決め技にもかわしにもならずに消えた。`?cueYield=0` で前）
+  let leaving = false; const LEAVE = !/[?&]cueYield=0(&|$)/.test(location.search);
+  function reserve(dir) { leaving = LEAVE; try { const q = lookGap(true, dir); pending = q.why ? null : { p: q, t: I.z.t }; } finally { leaving = false; } }
   // 着く所に追手の経路の点があるか（追手の来られない足場へは、技で楽に乗せない）
   function navNear(p) { const N = window.__game?.NAV?.nodes; if (!N) return true; for (const n of N) if (Math.abs(n.y - p.y) < .6 && Math.abs(n.x - p.x) < 1.5 && Math.abs(n.z - p.z) < 1.5) return true; return false; }
   function chaser(p) {
     const { c } = I, P = window.skyParry;
-    if (P?.on && P.takes && P.shown !== 'gray') return 'cue';
+    if (!leaving && P?.on && P.takes && P.shown !== 'gray') return 'cue';
     for (const q of I.Jt) {
       if (q.dead || q.remove) continue; const x = q.pos.x - c.pos.x, z = q.pos.z - c.pos.z, r = Math.hypot(x, z);
       if (Math.abs(q.pos.y - c.pos.y) < 1.2 && r < LEAP.front && (x * p.d.x + z * p.d.z) > r * .7) return 'front';
@@ -235,7 +239,7 @@ if (typeof window !== 'undefined') (() => {
     if (!window.SKY_VAULT?.gap) return { why: 'off' };
     if (!(I ||= window.__skyInternals)) return { why: 'boot' };
     const c = I.c; if (!c.onGround || c.state !== 'normal' || c.h < 1.5) return { why: 'state' };
-    if (!peek && window.skyFlow?.autoPress) { const q = lookGap(true); pending = q.why ? null : { p: q, t: I.z.t }; return { why: 'auto' }; }   // 自動ジャンプの押しは、ふつうのジャンプ（本人「自動ジャンプだとただのジャンプ」）
+    if (!peek && window.skyFlow?.autoPress) { reserve(); return { why: 'auto' }; }   // 自動ジャンプの押しは、ふつうのジャンプ（本人「自動ジャンプだとただのジャンプ」）
     if (window.skyBite?.locked || window.skyAutoDodge?.active || window.skySwing?.active || window.skyRopeSwing?.active?.() || window.skyLedgeHang?.active?.()) return { why: 'busy' };
     const b = heading(), n = WINDOW && !dir ? toWindow(b) : null; if (n) return n;
     const q = b ? aim({ x: c.pos.x, y: c.pos.y, z: c.pos.z }, dir ? { v: b.v, x: dir.x, z: dir.z } : b, 0, !!dir) : { why: bent ? 'turn' : 'slow' };
@@ -315,7 +319,7 @@ if (typeof window !== 'undefined') (() => {
   // 少し遅い押し（12/24、本人「タイミング合わせるの難しい」。記録では 22 回の押しのうち 7 回、自動ジャンプが縁の 0.25 m 手前で先に跳んでいた）：
   //   自動ジャンプが跳んだ直後に自分で押したら、今の跳びの線のまま決め技に切り替える（着く所・着くまでの時間は同じ。着いた後の速さと噛まれない時間が付く）。flow-feel.js が呼ぶ。
   //   走るだけの跳び（gap-auto.js）は踏み切る瞬間に hold で計画を控える。弧が低くて宙が短いので、控えた着地点が遠すぎれば、届く所（向こうの縁から 0.4 m より先）まで手前にする。
-  function hold(dir) { const q = lookGap(true, dir); pending = q.why ? null : { p: q, t: I.z.t }; }
+  const hold = dir => reserve(dir);
   function late() {
     if (!pending || fly || window.skyLineMoves?.takes /* 12/29 つながる道：柱の手前の宙の押しは、柱回り */ || window.skySouthLine?.active || window.skyAscent?.active /* 寺の道の技の間は割り込まない（縁を離れた直後の先押しを横取りしていた） */ || !(I ||= window.__skyInternals)) return false;
     const c = I.c, t = I.z.t, P = pending.p; if (t < pending.t || t - pending.t > LATE || c.onGround || c.state !== 'normal') return false;

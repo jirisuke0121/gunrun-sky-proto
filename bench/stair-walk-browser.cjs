@@ -58,6 +58,22 @@ try{
   fs.mkdirSync('browser-evidence/stairs',{recursive:true});
   await page.screenshot({path:'browser-evidence/stairs/'+(map.startsWith('index')?'town':'practice')+'.png'});
  }
+ // 階段の足もとへ走り込んでも「よじ登り」に化けない（12/30、docs/TRAP_SPOTS_2026-12-29.md 15 章）：寺も。登録の無い段を足したら、ここには出ないので tools/stuck/probe.cjs でも見る
+ for(const map of ['index.html','temple.html']){
+  await page.goto(base+map);await page.waitForFunction(()=>window.__game&&window.skyStairWalk&&!document.getElementById('bStart').disabled);
+  const result=await page.evaluate(()=>{
+   const g=window.__game,c=g.P,I=window.__skyInternals,failures=[];g.S.sendLog=false;g.startGame();g.GAME.over=false;g.GAME.spawnT=g.GAME.surgeT=1e9;Object.assign(g.S,{autoFire:false,aimAuto:false,autoSprint:true});let cases=0;const ids=new Set();
+   for(const f of window.skyStairWalk.flights){if(f.roof||f.id==='temple-pond-skimmer-step'/* 池の底から上がる階段：1 段めが 0.64 m あり、そこは本当によじ登る */)continue;
+    const A=f.axis==='x'?'X':'Z',mid=b=>(b['min'+A]+b['max'+A])/2,low=f.steps.reduce((a,b)=>b.maxY<a.maxY?b:a),high=f.steps.reduce((a,b)=>b.maxY>a.maxY?b:a),sign=Math.sign(mid(high)-mid(low))||1,foot=sign>0?f.from:f.to,half=(f.right-f.left)/2;
+    for(const offset of [0,-.5,.5])for(const back of [2.5,2.42,2.34,1.6]){if(Math.abs(offset)>half-.2)continue;const s=foot-sign*back,w=(f.left+f.right)/2+offset,x=f.axis==='x'?s:w,z=f.axis==='x'?w:s;
+     const floor=g.st(x,z).filter(y=>Math.abs(y-f.low+.35)<.5).sort((a,b)=>Math.abs(a-f.low+.35)-Math.abs(b-f.low+.35))[0];if(floor==null||!I.oe(x,floor+.05,z,.32,1.7))continue;
+     for(const key of Object.keys(g.keys))g.keys[key]=false;for(const o of g.zombies)o.dead=o.remove=true;g.zombies.length=0;g.GAME.t=5;const dx=f.axis==='x'?sign:0,dz=f.axis==='x'?0:sign;
+     c.pos.set(x,floor+.0001,z);c.lastGround.copy(c.pos);c.vel.set(dx*6,0,dz*6);Object.assign(c,{yaw:Math.atan2(-dx,-dz),pitch:0,state:'normal',onGround:true,h:1.75,slideCD:0,slideBuf:0,jumpBuf:0,coyote:.15,airT:0,edgeOff:null,setCD:0,catchCD:0,life:3,invuln:1e9});g.keys.KeyW=true;
+     let error='',done=false;for(let i=0;i<240;i++){g.playerStep(1/120);if(c.state!=='normal'){error=c.state;break;}if((c.pos[f.axis]-foot)*sign>Math.min(1.6,f.to-f.from)){done=true;break;}}
+     g.keys.KeyW=false;cases++;ids.add(f.id);if(error)failures.push({id:f.id,offset,back,error,pos:c.pos.toArray()});}}
+   return{flights:ids.size,cases,failures};});
+  results.push({map:map+' 足もとへ走り込む',...result});assert.ok(result.cases>=(map==='index.html'?120:30),map+' 試した数 '+result.cases);
+ }
  fs.writeFileSync('browser-evidence/stairs/results.json',JSON.stringify({results,errors},null,2));
  console.log(JSON.stringify({results,errors},null,2));
  assert.deepEqual(errors,[]);for(const r of results)assert.deepEqual(r.failures,[],r.map);

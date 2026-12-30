@@ -33,7 +33,10 @@
   const begin = n => { R.leg = n; R.t = 0; path = null; w = 0; R.still = 0; keys({}); };
   // 戻りは、よじ登りで引っかからないよう、経路の線を走りの速さ 6 m/s・登り 3 m/s でなぞる（人より少し有利。これで逃げ切れなければ人も逃げ切れない）。噛みつきは今までどおり当たる
   function drive(path) { let left = 1 / 60; keys({}); while (path.length && left > 1e-6) { const [x, y, z] = path[0], p = c.pos, h = Math.hypot(x - p.x, z - p.z), up = Math.max(0, y - p.y), T = Math.max(h / 6, up > .5 ? h / 6 + up / 3 : 0, .001), k = Math.min(1, left / T);
-      if (window.skyBite?.locked) return; c.vel.set((x - p.x) / T, 0, (z - p.z) / T); p.set(p.x + (x - p.x) * k, p.y + (y - p.y) * k + (up > .5 ? .001 : 0), p.z + (z - p.z) * k); c.yaw = yawTo(x - p.x || c.vel.x, z - p.z || c.vel.z); c.onGround = true; c.state = 'normal'; c.h = 1.75; left -= T * k; if (k >= 1) path.shift(); else break; } }
+      if (window.skyBite?.locked) return;
+      if (p.y - y > 1) {   // 高い所から降りる：点と点をまっすぐ結ぶと、軒の中を通って屋根の上へ押し戻され、同じ所に立ち続けた（12/30）。先に横へ出てから落ちる
+        const go = Math.min(1, 6 * left / Math.max(h, 1e-6)), out = h < .35; c.onGround = !out; c.state = 'normal'; c.h = 1.75; c.vel.set(h > .01 ? (x - p.x) / h * 6 : 0, 0, h > .01 ? (z - p.z) / h * 6 : 0); if (h > .05) c.yaw = Math.atan2(-(x - p.x), -(z - p.z)); p.set(p.x + (x - p.x) * go, out ? Math.max(y, p.y - 11 * left) : p.y + .002, p.z + (z - p.z) * go); if (p.y <= y + .01) path.shift(); return; }
+      c.vel.set((x - p.x) / T, 0, (z - p.z) / T); p.set(p.x + (x - p.x) * k, p.y + (y - p.y) * k + (up > .5 ? .001 : 0), p.z + (z - p.z) * k); c.yaw = yawTo(x - p.x || c.vel.x, z - p.z || c.vel.z); c.onGround = true; c.state = 'normal'; c.h = 1.75; left -= T * k; if (k >= 1) path.shift(); else break; } }
   window.LOOP = { start() { R.laps = 0; R.log = []; begin(0); }, step() { st.i = (st.i || 0) + 1; R.t += 1 / 60; const p = c.pos;
       if (R.leg === 0 && R.t < .05) R.walk = WALK || !L().canClimb();
       if (WALK || R.walk) { const to = WALK && R.leg ? [10, 8, 4.8] : [54, 3.6, 1.5]; if (path && !path.length) c.vel.set(0, 0, 0); if (!path || !path.length) path = route(...to); if (path) drive(path); else keys({ KeyW: true }); if (Math.hypot(to[0] - p.x, to[2] - p.z) < 1.4 && Math.abs(p.y - to[1]) < 1.2) { if (R.leg) R.laps++; R.log.push([R.leg ? '戻った' : '東', +R.t.toFixed(1)]); if (WALK) begin(1 - R.leg); else { R.walk = false; begin(1); } } return; }

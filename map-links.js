@@ -91,11 +91,14 @@
       const b = jn.find(s => s.type === 'slab' && s.minY === 0 && s.minX === BASE.minX && s.maxX === BASE.maxX && s.minZ === BASE.minZ && s.maxZ === BASE.maxZ && Math.abs(s.maxY - BASE.from) < .01);
       if (b) { b.maxY = BASE.to; info.baseRaised = true; } else console.warn('map links: gantry base not found');
     }
+    const groups = {}, STAIRS_ON = new URLSearchParams(location.search).get('stairFoot') !== '0';
     if (!DEAD_OFF) for (const d of DEAD_ENDS) {
       if (C1_OFF && d.id.startsWith('c1-')) continue;
       const [x0, y0, z0, x1, y1, z1] = d.box, b = ne(x0, y0, z0, x1, y1, z1, 'slab');
       b.tint = { wood: WOOD, stair: STAIR }[d.kind]; b.deadEnd = d.id; info.deadEnds++;
+      const m = STAIRS_ON && /^(.*-(?:stair|step))-\d+$/.exec(d.id); if (m) (groups[m[1]] ||= []).push(b);
     }
+    for (const id in groups) window.skyStairWalk?.tag(groups[id], id);   // 階段として登録（stair-walk.js）：しないと、駆け上がりが「よじ登り」に化ける（a1-south-stair は 0.6 秒、押しもかわしも効かなかった。12/30）
     if (OFF) return null;
     for (const s of STEPS) {
       const step = ne(s.minX, ROOF, s.minZ, s.maxX, s.top, s.maxZ, 'slab');

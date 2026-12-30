@@ -324,7 +324,7 @@ function skyHookAvailable(){let target=bh();return target?us.indexOf(target):nul
  for(let n of $a)for(let dir of [1]){
   let [x,y,pz]=dir>0?n.a:n.b,[tx,,tz]=dir>0?n.b:n.a;
   let dist=Math.hypot(c.pos.x-x,c.pos.z-pz);
-  if(dist>2.3||c.pos.y>y-.8||c.pos.y<y-3.4)continue;
+  if(dist>2.3||c.pos.y>y-.8||c.pos.y<y-3.4||window.skyEscapeRoutes?.zipLeaving?.(n))continue;
   let length=Math.hypot(tx-x,tz-pz)||1;
   let facing=((tx-x)*fx+(tz-pz)*fz)/length;
   let score=dist*2+1-facing-(c.zipChoice===n?100:0);

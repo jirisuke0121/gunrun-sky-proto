@@ -1,7 +1,7 @@
 // Only connected stair flights bypass automatic vaulting. Walls, isolated
 // blocks, airborne ledge grabs and approaches from the side still use jc.
 (() => {
-  const flights = [];
+  const flights = [], FOOT = !/[?&]stairFoot=0(&|$)/.test((typeof location !== 'undefined' && location.search) || '');
   function tag(steps, id) {
     if (steps.length < 2) return;
     const first = steps[0], last = steps.at(-1);
@@ -29,15 +29,17 @@
     if (roof && flights.some(f => f.roof === roof && (f.steps.some(on) || (f.base && on(f.base))))) return true;
     // The player must already be in the flight's lane and facing along it.
     // Do not turn its tall side or its upper landing into an automatic lift.
+    // Running at the foot counts as well: the vault looks .82 m ahead and sees the second tread
+    // before the body reaches the lane, so steep flights (tread < .45 m) turned into a climb there.
     return flights.some(f => {
-      const along = player.pos[f.axis], across = player.pos[f.axis === 'x' ? 'z' : 'x'];
-      if (!(Math.abs(f.axis === 'x' ? dx : dz) >= .5 &&
-      along >= f.from-player.r-.05 && along <= f.to+player.r+.05 &&
-      across > f.left+.02 && across < f.right-.02 &&
+      const across = player.pos[f.axis === 'x' ? 'z' : 'x'], go = f.axis === 'x' ? dx : dz;
+      const lane = along => along >= f.from-player.r-.05 && along <= f.to+player.r+.05 &&
+        f.steps.some(b => along+player.r > b[f.axis === 'x' ? 'minX' : 'minZ'] && along-player.r < b[f.axis === 'x' ? 'maxX' : 'maxZ'] &&
+          across+player.r > b[f.axis === 'x' ? 'minZ' : 'minX'] && across-player.r < b[f.axis === 'x' ? 'maxZ' : 'maxX'] &&
+          Math.abs(b.maxY-player.pos.y) <= .42);
+      if (!(Math.abs(go) >= .5 && across > f.left+.02 && across < f.right-.02 &&
       player.pos.y >= f.low-.43 && player.pos.y <= f.high+.05 &&
-      f.steps.some(b => player.pos.x+player.r > b.minX && player.pos.x-player.r < b.maxX &&
-        player.pos.z+player.r > b.minZ && player.pos.z-player.r < b.maxZ &&
-        Math.abs(b.maxY-player.pos.y) <= .42))) return false;
+      (lane(player.pos[f.axis]) || FOOT && lane(player.pos[f.axis]+Math.sign(go)*.5)))) return false;
       if (block.walkStair === f) return true;
       // The final tread may join an ordinary roof/landing, or another flight.
       // Exempt only a physically touching <=42cm continuation at that end.

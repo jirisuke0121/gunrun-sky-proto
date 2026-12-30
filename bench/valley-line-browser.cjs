@@ -2,7 +2,7 @@
 const assert = require('assert'), path = require('path'), { open } = require('../tools/temple/harness.cjs');
 (async () => {
   let o = await open({ page: 'index.html', port: 9671, difficulty: 'normal', query: '&valley=0&unlock=all&campRush=0', viewport: { width: 480, height: 270 } });
-  try { assert.deepEqual(await o.page.evaluate(() => [skyWallKicks.valley, Object.keys(skyWallKicks.list), !!skyWallKicks.list.bridge.leap, !!skyWallKicks.list.valley.leap, skyChasePack.STATIONS.some(s => /^vly/.test(s.id)), skyWallMarks.marks.length]), [false, ['alley', 'tower', 'window', 'bridge', 'north', 'valley'], false, false, false, 7]); } finally { await o.close(); }
+  try { assert.deepEqual(await o.page.evaluate(() => [skyWallKicks.valley, Object.keys(skyWallKicks.list), !!skyWallKicks.list.bridge.leap, !!skyWallKicks.list.valley.leap, skyChasePack.STATIONS.some(s => /^vly/.test(s.id)), skyWallMarks.marks.length]), [false, ['alley', 'tower', 'window', 'bridge', 'north', 'valley', 'valleyBack'], false, false, false, 7]); } finally { await o.close(); }
   o = await open({ page: 'index.html', port: 9672, difficulty: 'normal', query: '&unlock=all&campRush=0&returnRush=0&loopRush=0&bigLap=0&pack=0&manualFire=1', viewport: { width: 480, height: 270 } });
   try {
     await o.page.addScriptTag({ path: path.join(__dirname, '../tools/route-plans/valley-run.js') });

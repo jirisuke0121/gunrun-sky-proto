@@ -10,6 +10,7 @@
   const TRIAL = ['street', 'combo'].some(k => new URLSearchParams(location.search).get(k) === '1');   // 試作の地図（既定ではない）：同じ所に下屋を置く
   // 2 回め（同日夜、docs/OPEN_WAYS_2026-12-29.md）：本人「無駄に穴があったり、行き止まりがあったり、囲まれて詰むような場所を潰していきたい」。?ways=0 で 2 回めの分だけ前へ戻す
   const WAYS = new URLSearchParams(location.search).get('ways') !== '0' && !OFF;
+  const FLIGHT = new URLSearchParams(location.search).get('stairFoot') !== '0';   // 段を階段として登録する（stair-walk.js）
   const WOOD = 0x8ea4bd, STAIR = 0xe39a4a;   // 木の板（薄い板は deck-frame.js が桁と方杖を付ける）・階段（真ん中の階段と同じ色）
   // 階段：floor から n 段（段 0.35 m）。axis は上がる向きの軸、s0 は 1 段めの手前の端、dir は向き、[w0, w1] は幅。thick を渡すと厚さ thick の板（下が空く）、渡さなければ bottom まで詰まった段。
   const stairs = ({ axis, s0, dir, w0, w1, n, floor, bottom = floor - .3, thick = 0, kind = 'stair', depth = .5 }) => Array.from({ length: n }, (_, k) => {
@@ -129,7 +130,7 @@
     //   南の端は z 2.6 → 1.8：上を通る石の坂（z 2.3〜）の下に 0.3 m もぐっていて、南へ寄って走ると、坂の裏にしゃがんだまま挟まった（tools/stuck/heads.cjs・見直しの走者 126 本中 39 本）。縁に沿って走っても、体（縁から 0.48 m 外まで出る）が坂に触れない幅にする。
     { id: 'eastplank', skip: WAYS, edit: [{ from: ['beam', 21.5, -1.4, -1.45, 34, -1.1, 2.6], to: [21.5, -.65, -1.45, 32, -.35, 1.8] }] },
     // 短い坂（橋の東から家の屋根へ上がる、x 35〜39.5）の低い端は 1.39 m の段：坂を西へ下りてくると縁で止まり、西から来ると毎回よじ登る（160 本で 15 人が 16 回ここを通った）。段を 3 つ付けて、走ったまま上り下りできるようにする。
-    { id: 'rampstep', add: stairs({ axis: 'x', s0: 34.1, dir: 1, w0: 1.6, w1: 4.4, n: 3, floor: 0, depth: .3 }) },
+    { id: 'rampstep', flight: FLIGHT /* 1.39 m の台へ上がる 3 段：登録しないと、足もとで「よじ登り」に化ける（12/30） */, add: stairs({ axis: 'x', s0: 34.1, dir: 1, w0: 1.6, w1: 4.4, n: 3, floor: 0, depth: .3 }) },
     // 東の低い通路（−1 m）の西の出口：上がる段が南の 1 m だけで、幅 3 m の通路を西へ走ると家の壁に突き当たり、壁沿いに南へずれても段の横腹に当たる（160 本で西へ来たのは 3 回、3 回とも噛まれた）。段を通路の幅いっぱいにする。
     { id: 'lowsteps', edit: [{ from: ['slab', 46.5, -1.1, 3.2, 47, -.67, 4.2], to: [46.5, -1.1, 1.2, 47, -.67, 4.2] }, { from: ['slab', 46, -1.1, 3.2, 46.5, -.33, 4.2], to: [46, -1.1, 1.2, 46.5, -.33, 4.2] }] },
     // 東の広場の階段（−1 → 3.6 m）：すぐ東の台（x 59.5〜、下の面 3.3 m）が階段の縁の上にかぶさり、体が半分かぶったまま上ると頭が台に当たって止まる（160 本で、下から上った 7 人のうち 3 人。0.7〜1.5 秒）。
@@ -300,7 +301,7 @@
     info.ghosts = 0; for (const f of on) if (f.ghost) for (const b of jn) if (f.ghost(b)) { b.off = b.ghost = true; info.ghosts++; }   // ghost：当たりだけ外して、絵は描く（ページの箱の絵を作る所が見る。off だけだと絵も消える）
     // 2 回めの階段は stair-walk.js に登録する：奥行き 0.5 m より浅い段は、登録しないと 1 段ごとの「よじ登り」に化けて、6 m/s が 4 m/s に落ちる。
     //   1 段めの手前 0.6 m の床も、段の 1 つとして渡す（箱は足さない）：渡さないと、最初の 1 段だけよじ登りになる
-    for (const f of on) if (f.way) { const run = [], flush = () => { if (run.length > 3) { const [a, b] = run[0].maxY < run.at(-1).maxY ? [run[0], run[1]] : [run.at(-1), run.at(-2)], x = Math.abs(b.minX - a.minX) > Math.abs(b.minZ - a.minZ), up = x ? b.minX > a.minX : b.minZ > a.minZ;
+    for (const f of on) if (f.way || f.flight) { const run = [], flush = () => { if (run.length > (f.way ? 3 : 1)) { const [a, b] = run[0].maxY < run.at(-1).maxY ? [run[0], run[1]] : [run.at(-1), run.at(-2)], x = Math.abs(b.minX - a.minX) > Math.abs(b.minZ - a.minZ), up = x ? b.minX > a.minX : b.minZ > a.minZ;
           const foot = { minX: a.minX, maxX: a.maxX, minZ: a.minZ, maxZ: a.maxZ, minY: a.minY, maxY: a.maxY - .35 }; if (x) up ? (foot.maxX = a.minX, foot.minX = a.minX - .6) : (foot.minX = a.maxX, foot.maxX = a.maxX + .6); else up ? (foot.maxZ = a.minZ, foot.minZ = a.minZ - .6) : (foot.minZ = a.maxZ, foot.maxZ = a.maxZ + .6);
           const steps = run.slice().sort((p, q) => p.maxY - q.maxY); root.skyStairWalk?.tag([foot, ...steps], 'way-' + f.id); info.flights = (info.flights || 0) + 1; } run.length = 0; };
       for (const a of [...(f.edit || []).map(e => e.at), null, ...(f.add || []).map(a => a.kind === 'stair' ? a.at : null), null]) { if (!a || run.length && !near(Math.abs(a.maxY - run.at(-1).maxY), .35)) flush(); if (a) run.push(a); } }

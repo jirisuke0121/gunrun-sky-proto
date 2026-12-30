@@ -58,7 +58,7 @@
   const RULE = Object.freeze([
     'keepPress',   // 12/29 体が動けない間の押しを覚える（press-keep.js、docs/PRESS_KEEP_2026-12-29.md）
     'edgeHold',   // 12/29 縁ぎりぎりに降りても動けるように（edge-assist.js、docs/TRAP_SPOTS_2026-12-29.md 2 章）
-    'doorEarly', 'ladderPress',   // 12/29 戸は体が届く前に開き始める（indoor-feedback.js）・はしごに付いた直後のジャンプで後ろへ離れない（escape-routes.js。同じ設計書の 12 章）
+    'doorEarly', 'ladderPress', 'zipAway',   // zipAway は 12/30（背を向けた人のジャンプでジップをつかまない）。ほかは 12/29 戸は体が届く前に開き始める（indoor-feedback.js）・はしごに付いた直後のジャンプで後ろへ離れない（escape-routes.js。同じ設計書の 12 章）
     'trap',   // 12/29 追い詰められて詰みやすい所の直し（trap-spots.js、docs/TRAP_SPOTS_2026-12-29.md）
     'ways',   // 12/29 無駄な穴・行き止まりを潰した 2 回め（trap-spots.js、docs/OPEN_WAYS_2026-12-29.md）
     'hookLow',   // 12/29 軒の下の的で、頭が上の床に当たって綱が外れても奈落へ投げ出さない（hook-landing.js、同じ文書の 7 章）
@@ -79,6 +79,8 @@
     'awnings', 'boxCut', 'c1Bridge', 'deadEnds', 'facade', 'gantryBase', 'hangWalls', 'ladderCut', 'links', 'prune', 'ropes', 'street',
     'oldtown_swing', 'swing_route', 'swingCourse',
     'kickHold',   // 12/30 壁を蹴って着いた後、跳び移る縁へ走っている間は輪を消さない・窓の壁の蹴りの受付 0.35 秒（wall-kicks.js、docs/WALL_KICKS_2026-12-28.md 13 章）
+    'valleyBack',   // 12/30 谷の壁を、東から西へも走れる（wall-kicks.js、同 14 章）
+    'stairFoot',   // 12/30 急な階段の足もとで「よじ登り」に化けない・登録の無かった階段を登録（stair-walk.js・map-links.js、docs/TRAP_SPOTS_2026-12-29.md 15 章）
     'kickFoot',   // 12/29 壁を 1 回蹴る道：帯の根もとで押しても出る（既定。0 で前。wall-kicks.js、docs/WALL_KICKS_2026-12-28.md 10 章）
     'kicks',   // 12/28 今ある壁を 1 回蹴る道（既定。0 で前。wall-kicks.js、docs/WALL_KICKS_2026-12-28.md）
     'east',   // 12/28 登る道の試作（中央屋上 → 東の鉄棒 3 本 → フックで塔。line-moves.js、docs/EAST_LINE_2026-12-28.md）

@@ -163,7 +163,7 @@
         if ((st.zips || 0) > zips && ground) { to('hook'); return false; }
         if (ground && p.y < 6) { put([-12.3, 8, 5.4, Math.PI]); return false; }   // 屋上から落ちた人は、ロープの手前から
         if (clock - since < .7 && flat(p, CFG.rope[0], CFG.rope[2]) > 5) turn(Math.atan2(-(CFG.rope[0] - p.x), -(CFG.rope[2] - p.z)), dt * 5);
-        const d = flat(p, CFG.rope[0], CFG.rope[2]); near = d < 9; if (d < 2 && p.y > 7 && ground && again()) { stopFor('rope', [here(1.4), CFG.ropeTop, [-17, 8.9, 12], [-22, 7.4, 12]]); return false; }
+        const d = flat(p, CFG.rope[0], CFG.rope[2]); near = d < 9; if (d < 2 && p.y > 7 && ground && again()) { c.zipChoice = s.$a.find(n => Math.hypot(n.a[0] - CFG.rope[0], n.a[2] - CFG.rope[2]) < .5) || null; /* 止めた後にどちらへ倒していても、押せばつかむ（escape-routes.js の zipLeaving） */ stopFor('rope', [here(1.4), CFG.ropeTop, [-17, 8.9, 12], [-22, 7.4, 12]]); return false; }
         lead('rope'); cls('fl-now', stuck && touch.touch); point(CFG.ropeTop); if (ground && clock - since > CFG.stuck) put([-12.3, 8, 5.4, Math.PI]); return false; }
       if (step === 'hook') {
         if (home && ground && clock - since > .4) { to('chain'); return false; }

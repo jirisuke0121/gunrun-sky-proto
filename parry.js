@@ -458,7 +458,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   const YIELD = query.get('cueYield') !== '0'; let noRoom = -99;   // noRoom：着く所が無くて、かわせなかった押し
   function takes() {
     const g = sky(), c = g?.c; if (!on || !cue || cue.hit || !c) return false;
-    if (!c.onGround || c.state !== 'normal' && c.state !== 'slide') return true;   // 宙は今までどおり（空中キックが先）
+    if (!c.onGround || c.state !== 'normal' && c.state !== 'slide') return !(YIELD && c.state === 'normal' && window.skyFlow?.autoFresh);   // 宙は今までどおり（空中キックが先）。走って自動で跳んだ直後 0.3 秒だけは譲らない：空中キックが必ず断る間なので、押しがどちらにもならず消えていた（決め技に切り替わる）
     const live = c.jumpBuf > 0; return !(live && press === noRoom) && weigh(g, live ? press : ce(), live ? prev : press).ok;
   }
   // そばに出せる技があるか（かわしの着く所が無かった押しを渡す先）

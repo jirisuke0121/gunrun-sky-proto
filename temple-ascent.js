@@ -108,7 +108,7 @@
   function end(c, a) {
     const p = a.p; S.active = null; S.guarding = false;
     if (p.land) { const l = Math.hypot(...p.out); c.onGround = true; c.vel.set(p.out[0] / l * p.speed, 0, p.out[1] / l * p.speed); I().Tt?.land?.(6); }
-    else { c.onGround = false; c.airT = 0; c.vel.set(...p.out); c.jumpBuf = 0; if (p.zip) { c.zipWish = .6; c.setCD = 0; } }
+    else { c.onGround = false; c.airT = 0; c.vel.set(...p.out); c.jumpBuf = 0; if (p.zip) { c.zipWish = .6; c.setCD = 0; c.zipChoice = I().$a.find(n => Math.abs(n.a[0] - 24.5) < .2 && Math.abs(n.a[2]) < .2) || null; } }
   }
   // 毎歩。真を返したら、その歩の人の動きはここで済んでいる
   S.step = dt => {

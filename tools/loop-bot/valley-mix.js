@@ -10,7 +10,10 @@
     while (n !== t && guard++ < 400) { let best = -1, bv = out[n]; for (const ei of adj[n]) { const e = NAV.E[ei]; if (!(cost(e) < Infinity)) continue; if (out[e.to] < bv) { bv = out[e.to]; best = e.to; } } if (best < 0) break; n = best; path.push([NAV.nodes[n].x, NAV.nodes[n].y, NAV.nodes[n].z]); } return path; }
   const V = window.__SLOW ? 5.2 : 6, UP = window.__SLOW ? 1.8 : 3;
   function drive(path) { let left = 1 / 60; for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space']) K[k] = false; while (path.length && left > 1e-6) { const [x, y, z] = path[0], p = c.pos, h = Math.hypot(x - p.x, z - p.z), up = Math.max(0, y - p.y), T = Math.max(h / V, up > .5 ? h / V + up / UP : 0, .001), k = Math.min(1, left / T);
-      if (window.skyBite?.locked) return; c.vel.set((x - p.x) / T, 0, (z - p.z) / T); p.set(p.x + (x - p.x) * k, p.y + (y - p.y) * k + (up > .5 ? .001 : 0), p.z + (z - p.z) * k); c.yaw = Math.atan2(-(x - p.x || c.vel.x), -(z - p.z || c.vel.z)); c.onGround = true; c.state = 'normal'; c.h = 1.75; left -= T * k; if (k >= 1) path.shift(); else break; } }
+      if (window.skyBite?.locked) return;
+      if (p.y - y > 1) {   // 高い所から降りる：点と点をまっすぐ結ぶと、軒の中を通って屋根の上へ押し戻され、同じ所に立ち続けた（12/30）。先に横へ出てから落ちる
+        const go = Math.min(1, V * left / Math.max(h, 1e-6)), out = h < .35; c.onGround = !out; c.state = 'normal'; c.h = 1.75; c.vel.set(h > .01 ? (x - p.x) / h * V : 0, 0, h > .01 ? (z - p.z) / h * V : 0); if (h > .05) c.yaw = Math.atan2(-(x - p.x), -(z - p.z)); p.set(p.x + (x - p.x) * go, out ? Math.max(y, p.y - 11 * left) : p.y + .002, p.z + (z - p.z) * go); if (p.y <= y + .01) path.shift(); return; }
+      c.vel.set((x - p.x) / T, 0, (z - p.z) / T); p.set(p.x + (x - p.x) * k, p.y + (y - p.y) * k + (up > .5 ? .001 : 0), p.z + (z - p.z) * k); c.yaw = Math.atan2(-(x - p.x || c.vel.x), -(z - p.z || c.vel.z)); c.onGround = true; c.state = 'normal'; c.h = 1.75; left -= T * k; if (k >= 1) path.shift(); else break; } }
   const can = () => !NO && g.GAME.t >= LATE && !skyWallKicks.barred('bridge');
   const climbs = () => skyTownLine.canClimb() && !(KEEP && g.GAME.t < KEEP);
   const AT = { valley: [9.6, 8, -5], east: [11.4, 8, 1.2], walk: [54, 3.6, 1.5], roof: [10, 8, 4.8] }; let P = null, path = null, to = null;
@@ -18,7 +21,8 @@
   const walk = k => { R.leg = '→' + k; R.t = 0; path = null; P = null; to = k; K.KeyW = false; };
   const pick = () => walk(can() ? 'valley' : climbs() ? 'east' : Math.hypot(54 - c.pos.x, c.pos.z) > 20 ? 'walk' : 'roof');
   window.LOOP = { start() { R.valley = R.east = 0; R.log = []; pick(); }, step() { R.t += 1 / 60; const p = c.pos;
-      if (P) { P.tick(); if (!P.done && R.t < 45) return; const ok = P.done, leg = R.leg; R.log.push([leg, ok || '時間切れ', +R.t.toFixed(1)]); if (leg === 'valley' && ok === '通った') { R.valley++; return run('rest'); } if (leg === 'east' && ok === '終点') R.east++; return pick(); }
+      if (P) { P.tick(); if (R.t < .1 || Math.hypot(p.x - R.sx, p.z - R.sz) > 1) { R.sx = p.x; R.sz = p.z; R.st = R.t; } const jam = R.t - R.st > 3;   // 噛まれて線から外れた走者が、足場の角で同じ所に立ち続けていた（12/30）。3 秒進めなければ、あきらめて経路どおりに走る
+        if (!P.done && R.t < 45 && !jam) return; const ok = P.done || (jam ? '立ち往生' : ''), leg = R.leg; R.log.push([leg, ok || '時間切れ', +R.t.toFixed(1)]); if (leg === 'valley' && ok === '通った') { R.valley++; return run('rest'); } if (leg === 'east' && ok === '終点') R.east++; return pick(); }
       const A = AT[to]; if (!path?.length) { c.vel.set(0, 0, 0); path = route(A); } if (path) drive(path); else K.KeyW = true;
       if (Math.hypot(A[0] - p.x, A[2] - p.z) < 1.3 && Math.abs(p.y - A[1]) < 1.2) { R.log.push([R.leg, +R.t.toFixed(1)]); if (to === 'valley' || to === 'east') run(to); else pick(); } else if (R.t > 40) pick(); else if (to === 'walk' || to === 'roof') { if (can()) walk('valley'); else if (climbs()) walk('east'); }
     }, get state() { return { leg: R.leg, valley: R.valley, east: R.east, fail: null, log: R.log.slice(-14) }; } };

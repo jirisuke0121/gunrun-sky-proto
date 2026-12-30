@@ -59,7 +59,7 @@ function requestClimb(){
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat)requestClimb();});
 document.getElementById('tJump')?.addEventListener('pointerdown',requestClimb);
 function wantsLadder(L){return climbRequest?.L===L&&game.time<=climbRequest.until;}
-function reset(){topHold=0;transition=null;climbRequest=null;c.ladderEntry=null;c.ladderDescending=false;}
+function reset(){topHold=0;transition=null;climbRequest=null;refused.clear();c.zipChoice=null;/* 練習で選んだまま抜けた綱を、本番へ持ち込まない */c.ladderEntry=null;c.ladderDescending=false;}
 
 function clearPath(from,to){for(let i=1;i<=8;i++){const f=i/8;if(!sky.oe(from.x+(to.x-from.x)*f,from.y+(to.y-from.y)*f+.015,from.z+(to.z-from.z)*f,c.r,1.75))return false;}return true;}
 const TOP_HOLD=.2,TOP_HOLD_SPEED=2.5;let topHold=0;
@@ -125,8 +125,25 @@ function ladderPress(L,forward){
  if(!pressOn||onLadder!==L||!(forward>0)||away(L)||c.ladderDescending||transition||since>SOON&&since-pressedAt>MASH)return false;
  pressedAt=since;window.skyTelemetryProbe?.jumpAccepted(sky.z.t,'ladder_keep');return true;
 }
+// 12/30 ジップ：綱の頭にも、綱の行く方にも背を向けて走っている人のジャンプでは、つかまない（?zipAway=0 で前。docs/TRAP_SPOTS_2026-12-29.md の 14 章）。前は、綱の頭から 2.3 m 以内で跳べば、
+// どちらへ走っていてもつかんで、来た方＝追手の中へ 5〜20 m 運ばれた。頭をどれだけ通り過ぎたら「背を向けた」か：真逆へ走っていれば 0.4 m・綱と直角（坂の橋を渡る人）なら 1.2 m（押すのが 0.2 秒遅れた人は、今までどおりつかめる）。
+// 頭へ向かっている・止まっている・綱の方へ倒している・ボタンや台本が選んだ（zipChoice）・その跳びだと町の外へ落ちる、は今までどおり。
+// 押した時に断った綱（refused）は、その跳びの間は、親指を離しただけ・横へ曲げただけではつかまない（12/30 の見直し：宙で離した瞬間につかんで 17〜44 m 逆へ運ばれた）。
+//   つかむのは、綱の行く方（60° 以内）か頭の方（45° 以内）へ倒し直したとき・もう一度押したとき・着く所が無くなったとき。
+const zipAway=!/[?&]zipAway=0(&|$)/.test(String(location.search||'')),refused=new Set();
+// 床には着かなくても、鉄棒・取っ手・よじ登れる縁などに届くか（press-keep.js と同じ見方）。ジップは数えない（押して 0.6 秒より後のことにして聞く）
+const others=(x,y,q,vx,vz,vy,pressing,air)=>window.skyEasyHelp.grabs(x,y,q,vx,vz,vy,pressing,air+.7);
+function zipLeaving(zip){
+ if(!zipAway||c.zipChoice===zip)return false;
+ const kept=!(c.jumpBuf>0)&&refused.has(zip),dx=zip.b[0]-zip.a[0],dz=zip.b[2]-zip.a[2],hx=zip.a[0]-c.pos.x,hz=zip.a[2]-c.pos.z,along=wish?(wish.x*dx+wish.z*dz)/(Math.hypot(dx,dz)||1):0,ahead=wish?wish.x*hx+wish.z*hz:0;
+ let away=kept?!(along>=.5||ahead>.5&&ahead>.7*Math.hypot(hx,hz)):!!wish&&along<.2&&ahead<-(1.2+.8*along);
+ // その跳びがどこにも着かないなら、今までどおり綱が受け止める（屋上の南の縁から跳んだ人。前は助かっていたのに、奈落へ落ちるようになる）
+ const J=window.skyJumpGun,v=c.vel,vy=v.y;
+ if(away&&J?.reaches){if(c.onGround)v.y=U.jumpVel;try{away=J.reaches(v.x,v.z,null,null,kept?0:undefined)||!!window.skyEasyHelp?.grabs&&J.reaches(v.x,v.z,others);}finally{v.y=vy;}}
+ if(away)refused.add(zip);else refused.delete(zip);return away;
+}
 function step(dt,input){
- wish=heading(input);if(c.state!=='ladder'){onLadder=null;came=wish||came;}else if(onLadder!==c.ladder){onLadder=c.ladder;since=0;pressedAt=-9;wish0=wish||came;}else since+=dt;
+ wish=heading(input);if(c.onGround)refused.clear();if(c.state!=='ladder'){onLadder=null;came=wish||came;}else if(onLadder!==c.ladder){onLadder=c.ladder;since=0;pressedAt=-9;wish0=wish||came;}else since+=dt;
  if(!playing()){transition=null;c.ladderEntry=null;return false;}
  if(transition&&c.state!=='ladder'){transition=null;c.ladderEntry=null;}
  if(c.state!=='ladder')c.ladderDescending=false;
@@ -146,7 +163,7 @@ function step(dt,input){
   else topHold=0;}
  update();return false;
 }
-window.skyEscapeRoutes={step,update,topCandidate,zipOptions,ride,root,reset,wantsLadder,ladderPress,clearClimbRequest:()=>{climbRequest=null}};
+window.skyEscapeRoutes={step,update,topCandidate,zipOptions,ride,root,reset,wantsLadder,ladderPress,zipLeaving,clearClimbRequest:()=>{climbRequest=null}};
 // 12/05: no number keys here. 1・2・3 are always the items (閃光玉・分身・救済); at a zip branch or a ladder top they used to
 // pick a zip / start the descent AND fire the item at the same time. On PC: face the zip you want and jump; walk outward
 // off a ladder top to climb down. The on-screen buttons stay for touch.
