@@ -1,8 +1,8 @@
-// 東回り（east-line.js、試作 ?eastlap=1）と、これから作る道が使う土台（2026-12-30、docs/LAP_LINES_2026-12-30.md）。
+// 東回り（east-line.js、既定。?eastlap=0 で前）と、これから作る道が使う土台（2026-12-30、docs/LAP_LINES_2026-12-30.md）。
 //   線を先に決めた技・押しの決まり・縮む輪・外した時・カメラ・追手の出し入れ。決まりは南回り（south-line.js）・お寺の表（temple-front.js）と同じ：
 //   輪が出たら押す・早すぎは空振り・押さなければ近くの床に残る。瞬間で決まる技（plan の just）は前後 win 秒、外したら then の技（手前へ転がる）で、転がった後（open）は噛まれる。
 //   道ごとの物は def に入れて add する：{ name, MOVES, ORDER, NEXT, plan, CLIP, pose, TOUCH, ORBIT, NEAR, ready, begin, end, touch, frame, reset, away, last }。
-//   試作の印が付いていなければ、何もしない。
+//   押さなければ次の技へ進まない（then・calm の先は、床に着く技だけ。bench/route-tricks.test.cjs）。使った技は AGAIN 秒休む。
 (root => {
   const PI = Math.PI, TURN = PI * 2, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => [0, 1, 2].map(i => mix(a[i], b[i], t));
   const near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), turn = (a, b, t) => a + near(a, b) * t, flat = (a, b) => Math.hypot(b[0] - a[0], b[2] - a[2]), face = (a, b) => Math.atan2(b[0] - a[0], b[2] - a[2]);
@@ -16,22 +16,23 @@
   const lipOf = (p, M, air) => { const past = lip => air || !!M && (lip[0] - p[0]) * (M.to[0] - lip[0]) + (lip[2] - p[2]) * (M.to[1] - lip[2]) < 0; return { go: (lip, v) => past(lip) ? 0 : Math.max(.02, flat(p, lip) / v), off: lip => past(lip) ? p : lip }; };
   const math = { PI, TURN, clamp, smooth, mix, mix3, near, turn, flat, face, arc, segs, W, E, N, SOUTH, HIP, REACH, JUST, HAND, AGAIN, tumble, lipOf };
   if (typeof module === 'object' && module.exports) { module.exports = math; return; }
-  const q = new URLSearchParams(root.location?.search || ''), town = !!root.SKY_TOWN_LINE?.on && !!root.SKY_WALL_KICKS?.on && !root.SKY_CANYON_MAP && !/[?&](roofs|ropes)=/.test(root.location?.search || '') && !root.SKY_SOUTH?.on /* 南回りの試作とは、同じ口（skySouthLine）を使うので一緒に出さない */;
-  const east = town && q.get('eastlap') === '1', on = east;
+  const q = new URLSearchParams(root.location?.search || ''), town = !!root.SKY_TOWN_LINE?.on && !!root.SKY_WALL_KICKS?.on && !root.SKY_CANYON_MAP && !/[?&](roofs|ropes)=/.test(root.location?.search || '');
+  const east = town && q.get('eastlap') !== '0', on = east;
   root.SKY_LAP = Object.freeze({ on, east, math }); if (!on) return;
 
   const defs = [], of = id => defs.find(d => id in d.kinds), I = () => root.__skyInternals, kicks = root.skyWallKicks;
-  const S = root.skySouthLine = root.skyLapLine = { JUST, HAND, AGAIN, defs, active: null, queued: null, ready: false, guarding: false, last: {}, ringAt: null, stats: { early: 0, away: 0, sharp: 0, missed: 0, bowled: 0 } };
+  const S = root.skyLapLine = { JUST, HAND, AGAIN, defs, active: null, queued: null, ready: false, guarding: false, ringAt: null, stats: { early: 0, away: 0, sharp: 0, missed: 0, bowled: 0 } };
+  { const T = root.skySouthLine; root.skySouthLine = !T ? S : { get active() { return S.active || T.active; }, get ringAt() { return S.active ? S.ringAt : T.ringAt; }, get hands() { return S.hands || T.hands; }, cue: () => S.cue() || T.cue() }; }   // 輪・銃をしまう口は、南回り（root.skySouth）と一緒に使う
   let prevT = 0, chain = null, idle = 0, lock = 0, hold = null, waitLong = 1.5;
   const lead = c => { if (!hold) return root.skyTownLine?.stick || null; /* 技の間は、つながる道の向きは古いまま */ const m = Math.hypot(hold.fwdIn, hold.strIn); return m > .3 ? [(-Math.sin(c.yaw) * hold.fwdIn + Math.cos(c.yaw) * hold.strIn) / m, (-Math.cos(c.yaw) * hold.fwdIn - Math.sin(c.yaw) * hold.strIn) / m] : null; };
   const lip = c => !c.onGround && c.state === 'normal' && !c.swingFlight && c.vel.y > -4 && (c.airT ?? 1) < .22;
   const mine = d => chain && chain in d.kinds, zones = (d, id) => { const M = d.MOVES[id]; return mine(d) ? [M.zone, ...M.also || []] : M.solo || []; };
   const inZone = (c, d, id, e) => zones(d, id).some(Z => c.pos.x > Z[0] - e && c.pos.z > Z[1] - e && c.pos.x < Z[2] + e && c.pos.z < Z[3] + e && Math.abs(c.pos.y - Z[4]) < (e ? 1.2 : Z[5] ?? .4));
   const aims = (c, d, id) => { const M = d.MOVES[id], x = M.to[0] - c.pos.x, z = M.to[1] - c.pos.z, l = Math.hypot(x, z) || 1, w = lead(c), v = Math.hypot(c.vel.x, c.vel.z), aim = mine(d) ? M.aim : Math.max(M.aim, JUST.solo); return w ? (w[0] * x + w[1] * z) / l > aim : v > 2.5 && (c.vel.x * x + c.vel.z * z) / l > aim * v; };
-  const win = () => JUST.win[root.skyChallenge?.id] ?? JUST.win.hard, exposed = a => a.p.open != null && a.t >= a.p.open, after = a => a ? of(a.id).next?.(a.id) ?? of(a.id).NEXT[a.id] ?? null : null;
-  const barred = d => (I()?.z.t ?? 0) - (S.last[d.name] ?? -1e9) < AGAIN && !mine(d); S.barred = barred;
+  const win = () => JUST.win[root.skyChallenge?.id] ?? JUST.win.hard, exposed = a => a.p.open != null && a.t >= a.p.open, after = a => { const n = a ? of(a.id).next?.(a.id) ?? of(a.id).NEXT[a.id] ?? null : null; return n && barred(n) ? null : n; };
+  let used = {}; function barred(id) { return (I()?.z.t ?? 0) - (used[id] ?? -1e9) < AGAIN; } S.barred = barred; Object.defineProperty(S, 'last', { get: () => Math.max(-1e9, ...Object.values(used)), set: () => { used = {}; } });   // 使った技ごとに AGAIN 秒休む
   function next(c) { const a = S.active; if (a) return a.missed || a.p.just != null && a.t > a.p.just + win() ? null : after(a); if (c.state !== 'normal') return null; const e = lip(c) ? 1 : 0;
-    if (c.onGround || e) for (const d of defs) if (!barred(d)) for (const id in d.MOVES) if (inZone(c, d, id, e) && (d.ready?.(id, mine(d)) ?? true) && aims(c, d, id)) return id; return null; }
+    if (c.onGround || e) for (const d of defs) for (const id in d.MOVES) if (!barred(id) && inZone(c, d, id, e) && (d.ready?.(id, mine(d)) ?? true) && aims(c, d, id)) return id; return null; }
   S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked || root.skyLineMoves?.active || kicks.active || root.skyTownLine?.flight || root.skySwing?.active) return null; if (!S.active && !S.queued && c.onGround && !chain && root.skyParry?.takes) return null; return next(c); };
   const due = () => { const a = S.active; return a ? Math.max(0, (a.p.cut ?? a.p.T) - a.t) : 0; };
   // 縮む輪（gap-show.js）。重なった時がちょうど。外したら灰色
@@ -44,12 +45,12 @@
     else { a.missed = true; S.stats.missed++; g.Mn?.(.2, 190, .9, .5, 'lowpass'); } }
   function begin(id, c) { const d = of(id), g = I(), p = d.plan(id, c.pos, g.U.gravity, !c.onGround); S.active = { id, k: d.name, p, t: 0, seg: -1 }; S.queued = null; idle = 0;
     if (d.ORDER.includes(id)) { chain = id; waitLong = d.MOVES[d.NEXT[id]]?.wait ?? HAND.hold; S.stats[id] = (S.stats[id] || 0) + 1; hit(); g.Tt?.jump?.(); const st = root.__game?.stats; if (st) { st.jumps = (st.jumps || 0) + 1; st.lineMoves = (st.lineMoves || 0) + 1; } root.skyTelemetryProbe?.jumpAccepted?.(g.z.t, d.name + '_' + id); }
-    if (id === d.key) S.last[d.name] = g.z.t; root.skyLandingRoll?.cancel?.(); c.jumpBuf = 0; c.coyote = 0; c.state = 'normal'; c.h = 1.75; c.slideBuf = 0; c.crouchPressed = false; c.swingFlight = null; d.begin?.(id, c, S.active); }
+    if (d.MOVES[id]) used[id] = g.z.t; root.skyLandingRoll?.cancel?.(); c.jumpBuf = 0; c.coyote = 0; c.state = 'normal'; c.h = 1.75; c.slideBuf = 0; c.crouchPressed = false; c.swingFlight = null; d.begin?.(id, c, S.active); }
   function finish(c, a) { const p = a.p, d = of(a.id); S.active = null; S.guarding = false; c.state = 'normal'; d.end?.(a.id, a); const q = S.queued;
-    if (q && p.cut != null && q === after(a)) { c.pos.set(...p.at(p.T)); begin(q, c); S.ready = false; return; } if (p.then) { c.pos.set(...p.at(p.T)); c.onGround = false; begin(p.then, c); return; }
+    if (q && p.cut != null && q === after(a)) { c.pos.set(...p.at(p.T)); begin(q, c); S.ready = false; return; } { const then = !a.missed && p.calm || p.then; if (then) { c.pos.set(...p.at(p.T)); c.onGround = false; begin(then, c); return; } }
     c.onGround = true; c.vel.set(Math.sin(p.dir) * p.speed, 0, Math.cos(p.dir) * p.speed); I().Tt?.land?.(6); c.shake = Math.max(c.shake || 0, .14); puff(c.pos.x, c.pos.y + .06, c.pos.z, 14, 2.2); if (a.id === d.final) { chain = null; const V = root.skyFlowVault; if (V?.RUSH) V.rush = V.RUSH; } if (p.open != null) chain = null; }
   S.step = (dt, input) => { hold = input || null; const g = I(); if (!g) return false; const { c, z } = g, t = z.t;
-    if (g.modeRef() !== 'play' || z.over || t < prevT || root.skyBite?.locked && !(S.active && !exposed(S.active))) { if (t < prevT) S.last = {}; S.active = S.queued = null; chain = null; S.ready = S.guarding = false; S.ringAt = null; herd.free(); if (t < prevT || z.over || !/play|pause/.test(g.modeRef())) { herd.reset(); for (const d of defs) d.reset?.(); } prevT = t; return false; } prevT = t; herd.step(dt, c);
+    if (g.modeRef() !== 'play' || z.over || t < prevT || root.skyBite?.locked && !(S.active && !exposed(S.active))) { if (t < prevT) used = {}; S.active = S.queued = null; chain = null; S.ready = S.guarding = false; S.ringAt = null; herd.free(); if (t < prevT || z.over || !/play|pause/.test(g.modeRef())) { herd.reset(); for (const d of defs) d.reset?.(); } prevT = t; return false; } prevT = t; herd.step(dt, c);
     if (!S.active && chain && c.onGround && c.state === 'normal') { idle += dt; if (idle > waitLong) { chain = null; S.queued = null; } } else idle = 0;
     const id = S.next();
     if (c.jumpBuf > 0 && S.active?.p.just != null) { if (id) judge(S.active, id, g); if (id || S.active.missed) c.jumpBuf = 0; }
@@ -98,6 +99,6 @@
     const seg = (m, a, b, w) => { const d = b.map((v, i) => v - a[i]), l = Math.hypot(...d) || .01; m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.scale.set(w, l, w); m.quaternion.setFromUnitVectors(up, dir.set(d[0] / l, d[1] / l, d[2] / l)); };
     return { G, box, unit, M, put, block, seg }; };
 
-  root.skyWallKicks = Object.create(kicks, { active: { get: () => S.active || kicks.active }, ready: { get: () => S.ready || kicks.ready }, guarding: { get: () => S.guarding || kicks.guarding }, next: { value: () => S.next() || kicks.next() }, pose: { value: () => S.active ? S.pose() : kicks.pose() }, orbit: { value: dt => S.orbit(dt) + kicks.orbit(dt) }, near: { value: () => S.active ? S.near() : kicks.near() } });
-  addEventListener('load', () => { const tunnel = root.skyTowerTunnel ||= {}, inner = tunnel.step; tunnel.step = (dt, input) => { const moved = S.step(dt, input); if (dt > 0) { const c = I()?.c; for (const d of defs) { d.frame?.(dt, c); if (d.used?.() && !S.active && !chain && !barred(d) && d.away(c)) d.reset(); } } return moved || (inner ? inner(dt, input) : false); }; });
+  root.skyWallKicks = Object.create(kicks, { active: { get: () => S.active || kicks.active, set: v => { kicks.active = v; } }, last: { get: () => kicks.last, set: v => { kicks.last = v; } } /* 検査が書き換える */, ready: { get: () => S.ready || kicks.ready }, guarding: { get: () => S.guarding || kicks.guarding }, next: { value: () => S.next() || kicks.next() }, pose: { value: () => S.active ? S.pose() : kicks.pose() }, orbit: { value: dt => S.orbit(dt) + kicks.orbit(dt) }, near: { value: () => S.active ? S.near() : kicks.near() } });
+  addEventListener('load', () => { const tunnel = root.skyTowerTunnel ||= {}, inner = tunnel.step; tunnel.step = (dt, input) => { const moved = S.step(dt, input); if (dt > 0) { const c = I()?.c; for (const d of defs) { d.frame?.(dt, c); if (d.used?.() && !S.active && !chain && !barred(d.key) && d.away(c)) d.reset(); } } return moved || (inner ? inner(dt, input) : false); }; });
 })(typeof window !== 'undefined' ? window : globalThis);

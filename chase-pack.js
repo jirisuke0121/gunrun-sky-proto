@@ -88,7 +88,7 @@
     { id: 'kick-dan', move: 'cliff.wall', when: [84, 94, 40, 54, 4], spots: [[87.6, 47.3, 4.6, 's', 0], [90.6, 51.3, 6.9, 's', .2], [84.6, 47.3, 4.6, 's', .3]] },
     { id: 'kick-soubou', move: 'cliff.leap', when: [83, 90, 31, 41, 4.6], spots: [[88.1, 37.8, 4.6, 'e', .1], [88.1, 28.6, 4.6, 'e', 1.4], [84.4, 33.0, 6.1, 's', .4]] },
   ];
-  // 南回り（south-line.js、試作 ?south=1）：通り過ぎた屋根の縁から上がってくる
+  // 南回り（south-line.js、既定、?south=0 で前）：通り過ぎた屋根の縁から上がってくる
   const SOUTH = Object.freeze([
     { id: 'minami-dai', move: 'south.bou1', when: [-18, -7, -18, -14, 3.8], spots: [[-15.6, -14.8, 4.2, 'e', .5], [-15.6, -16.6, 4.2, 'e', .7], [-17, -13.3, 4.2, 'n', .6]] },
     { id: 'minami-himo', move: 'south.himo', when: [-27, -15, -18, -12, 3.8], spots: [[-23.4, -13, 4.6, 'n', 0], [-23.2, -17.1, 4.6, 's', .2]] },
@@ -96,7 +96,7 @@
     { id: 'minami-tobi', move: 'south.tobikomi', when: [-68, -54, -14, -2, 4], spots: [[-69.7, -2.6, 4.4, 'w', .5], [-68.6, -4.7, 4.4, 's', .7]] },
     { id: 'minami-watari', move: 'south.suberi', when: [-62, -40, 2, 8, 9], spots: [[-30, 6.8, 11.9, 'e', .3], [-30, 3.6, 11.9, 'e', .5]] },
   ]);
-  // お寺の表を抜ける道（temple-front.js、試作 ?front=1）：[東, 北] は x+36, 32−z
+  // お寺の表を抜ける道（temple-front.js、既定、?front=0 で前）：[東, 北] は x+36, 32−z
   const FRONT = !root.SKY_FRONT?.on ? [] : [
     { id: 'omote-gake', move: 'front.sugi', when: [80, 90, 45, 62, 6], spots: [[83, 51.2, 6.9, 's', .1], [87.4, 51.2, 6.9, 's', .3]] },
     { id: 'omote-yane', move: 'front.tobu', when: [80, 90, 26, 40, 5], spots: [[82.4, 33.2, 4.6, 's', 0], [88, 33.4, 4.6, 'e', .1], [80.4, 27, 4.6, 'w', .5]] },
