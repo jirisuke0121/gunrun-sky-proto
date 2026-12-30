@@ -14,11 +14,13 @@ const assert = require('node:assert/strict'), path = require('node:path'), fs = 
   // 弱めるだけ（強めない）・大きい順に試す
   assert.ok(WALL_CATCH.kicks.every((k, i, a) => k >= 0 && k < 1 && (!i || k < a[i - 1]))); assert.ok(WALL_CATCH.slip.every(v => v <= .16));
   assert.ok(WALL_CATCH.near <= 1.47 + 1e-9 && WALL_CATCH.far < 3.2 && WALL_CATCH.pull < 6);
+  // ⑥ の広げた範囲（12/30）：前より広い・寄せ続ける距離の中・30° 外へ倒したら寄せない
+  assert.ok(WALL_CATCH.wide.off > WALL_CATCH.beside.off && WALL_CATCH.wide.off < WALL_CATCH.far && WALL_CATCH.wide.out > WALL_CATCH.beside.out && WALL_CATCH.wide.out < Math.sin(30 * Math.PI / 180));
   // 差し込み口：壁走りの 1 歩（K_）は 2 つのページで同じ・寺も作り直してある
   const engine = f => fs.readFileSync(path.join(root, f), 'utf8'), call = 'window.skyWallCatch?.corner(n,r,a,e)';
   for (const f of ['index.html', 'canyon.html', 'temple.html']) { const s = engine(f); assert.equal(s.split(call).length - 1, 1, f + ' の壁走りの差し込み口'); assert.ok(/wall-catch\.js\?v=/.test(s), f + ' が wall-catch.js を読む'); }
   assert.ok(engine('wall-jump-spots.js').includes('skyWallCatch?.kick(nx, nz)')); assert.ok(engine('edge-assist.js').includes('skyWallCatch?.air('));
   // 切り替えは、遊びの決まり（RULE）
-  const flags = require('../rule-flags.js'); for (const f of ['wallCatch', 'wallLeave', 'wallBrink', 'windowAim']) assert.ok(flags.RULE.includes(f), f + ' は遊びの決まり（RULE）');
+  const flags = require('../rule-flags.js'); for (const f of ['wallCatch', 'wallLeave', 'wallBrink', 'windowAim', 'wallWide']) assert.ok(flags.RULE.includes(f), f + ' は遊びの決まり（RULE）');
   fs.rmSync(dir, { recursive: true, force: true }); console.log('wall-catch: PASS');
 })().catch(e => { console.error(e); process.exit(1); });
