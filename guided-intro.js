@@ -15,7 +15,8 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
  // もう遊んだことがある人（12/25）：操作はもう使っているので、選ぶ画面を挟まず、操作の図から始める（変えるのは設定から）
  const played=()=>{try{return(JSON.parse(storage.get('gunrun-run-history-v1')||'[]')||[]).length>0;}catch{return false;}};
  // 入門をやめてホームへ
- const goHome=()=>{window.skyBoot?.leave({});location.assign(carryTrial(new URL('index.html',location.href)).href);};
+ const moveTo=url=>window.skyPageRelease?window.skyPageRelease.go(url):location.assign(url); // 12/30 前のページを残さない（page-release.js）
+ const goHome=()=>{window.skyBoot?.leave({});moveTo(carryTrial(new URL('index.html',location.href)).href);};
  const carryTrial=u=>{const trial=params.get('cameraTrial');if(['fixed','follow','follow-legacy','follow-turn'].includes(trial))u.searchParams.set('cameraTrial',trial);if(params.has('vault'))u.searchParams.set('vault',params.get('vault'));return u;};
  const courseURL=()=>{const u=new URL('canyon.html',location.href);u.search=new URLSearchParams({learn:'1',camera:window.skyFollowCamera?.mode||'after',controlpick:'0',hookGuide:'0',guides:'0',lang:window.skyI18n?.pref||(en()?'en':'ja'),return:'town'});return carryTrial(u).href;};
  if(!window.skyGuidedMode){
@@ -23,7 +24,7 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
   // The first-visit card and コツ (onboarding.js) and the developer tab's button (#bGuidedIntro) all start the practice-map course
   // (canyon.html?learn=1), on PC and phone alike. The old in-map intro run (the `intro` difficulty) was removed on 2026-11-22.
   // 12/25 boot-cover.js: the destination is on the screen from the tap on (it was a black page with a small ring)
-  const toCourse=href=>{window.skyBoot?.leave({title:'入門モード',line:'操作を順番に練習します。途中で本番へ移れます。'});location.assign(href);};
+  const toCourse=href=>{window.skyBoot?.leave({title:'入門モード',line:'操作を順番に練習します。途中で本番へ移れます。'});moveTo(href);};
   window.skyGuidedCourse={open(){const u=new URL(courseURL());if(['short','exit'].includes(window.skyEntry?.mode))u.searchParams.set('entry',window.skyEntry.mode);toCourse(u.href);}};
   document.addEventListener('click',event=>{const b=event.target.closest?.('#bGuidedIntro');if(!b||b.disabled)return;event.preventDefault();event.stopImmediatePropagation();toCourse(courseURL());},true);
   if(params.get('learned')==='1'){
@@ -114,7 +115,7 @@ import { createGuidedParry } from './guided-parry.js?v=20261216-pounce-v4';
    const u = new URL('index.html',location.href); // 12/06: the canyon map is gone; the course always returns to the old town
    u.search=new URLSearchParams({learned:'1',camera:window.skyFollowCamera.mode,controlpick:'0',lang:window.skyI18n?.pref||(en()?'en':'ja'),go:'1'}); // 12/21: go = the run starts by itself behind the loading cover (home-focus.js), no home in between
    window.skyBoot?.leave({kicker:'旧市街',title:window.skyChallenge?.levels?.find(p=>p.id===nextLevel())?.name||'イージー',line:'夜明けまで、生き延びろ。'});
-   location.assign(carryTrial(u).href);
+   moveTo(carryTrial(u).href);
  }
  // 短い入門の終わり：木箱に着地した所を少し見せてから、カードを挟まずに本番へ。
  let leaving=0;

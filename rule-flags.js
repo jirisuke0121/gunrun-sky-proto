@@ -10,6 +10,8 @@
   const LOOK = Object.freeze([
     'aimPose',   // 12/28 銃を構えて狙いへ向くのは撃つ時だけ（human-view.js、docs/SNAG_PASS_2026-12-28.md）
     'firstNight', // 12/28 最初の 1 回だけの始まり方（12/29 から既定、0 で前。本番の 2 分は同じ物。first-night.js、docs/FIRST_NIGHT_2026-12-28.md）
+    'runWarm',   // 12/30 追手の登り口などの前計算をプレイ中も少しずつ進める（home-warm.js。答えは同じ・いつ計算するかだけ）
+    'release',   // 12/30 移るときに前のページを手放す・送り終えた姿勢の元データを捨てる（page-release.js・three-core.js、docs/PAGE_MEMORY_2026-12-30.md。メモリだけ）
     'gapShow',   // 12/24 跳び移りの縁の光（gap-show.js、docs/GAP_LEAP_2026-12-24.md）
     // 12/15 夜 2 横でんぐり返しの体を床へ下ろす（見た目だけ）
     'sideRollLow',

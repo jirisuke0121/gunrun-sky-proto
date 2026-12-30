@@ -404,34 +404,44 @@ export function createZombieClimb(game, runtime, flashbang) {
     keep(spots, state, list); return list;
   }
   function keep(spots, state, list) { if (spots.known.size > 5) spots.known.clear(); spots.known.set(state, list); }
-  // The same ahead of time, at home (home-warm.js), budgetMs at a time: the tops within 45 m of the middle of the map, as they are now, and then the
-  // ones beside a building as they will be once the runner has walked in. true = done. A top that was not reached is worked out when it is needed.
-  let warmTops = null, warmAt = 0, half = null;
-  function warm(budgetMs = 3) {
+  // The same ahead of time (home-warm.js), budgetMs at a time: every top as it is now, and then the ones beside a building as they will be once the
+  // runner has walked in. true = done. A top that was not reached is worked out when it is needed.
+  // 2026-12-30 (docs/PAGE_MEMORY_2026-12-30.md): the whole town (it was the 45 m around the middle: the west terraces stopped an iPhone for 30-54 ms),
+  // and during a run as well: `near` (the runner) takes the closest top first and looks at the clock after every node.
+  let todo = null, job = null, half = null;
+  function warm(budgetMs = 3, near = null) {
     if (!lineMemoAllowed) return true;
     const begin = performance.now(), access = runtime.INDOOR_ACCESS, far = b => Math.hypot(b.minX + b.maxX, b.minZ + b.maxZ) / 2;
-    warmTops ||= [...columns.keys()].filter(b => far(b) < 45).sort((a, b) => far(a) - far(b));
-    lineMemoSync(); lineMemoOn = true; const real = lineState;
+    if (!todo) { const tops = [...columns.keys()].sort((a, b) => far(a) - far(b)); todo = [...tops.map(cap => ({ cap, open: false })), ...tops.map(cap => ({ cap, open: true }))]; }
+    if (!todo.length && !job) return true;
+    lineMemoSync(); const real = lineState, late = () => performance.now() - begin >= budgetMs;
+    const pick = () => {
+      if (!near) return todo.shift();
+      let best = 0, least = Infinity;
+      for (let i = 0; i < todo.length; i++) { const { cap, open } = todo[i], d = distanceToTop(near, cap) + Math.abs(near.y - cap.maxY) + (open ? 25 : 0); if (d < least) { least = d; best = i; } }
+      return todo.splice(best, 1)[0];
+    };
     try {
-      while (warmAt < warmTops.length * 2) {
-        const cap = warmTops[warmAt % warmTops.length], open = warmAt >= warmTops.length, spots = spotsFor(cap);
+      while (job ||= pick()) {
+        const { cap, open } = job, spots = spotsFor(cap);
         const closed = open && access?.asIfEntered && spots.rooms ? spots.rooms.filter(room => !room.entered).map(room => room.id) : [];
-        if (open && !closed.length) { warmAt++; continue; }
+        if (open && !closed.length) { job = null; if (late()) return !todo.length; continue; }
         const ask = work => open ? access.asIfEntered(closed, work) : work(), state = ask(() => groundState(spots));
-        if (spots.known.has(state)) { warmAt++; continue; }
+        if (spots.known.has(state)) { job = null; if (late()) return !todo.length; continue; }
         if (half?.cap !== cap || half.state !== state) half = { cap, state, at: 0, list: [] };
-        // The remembered sweeps belong to the rooms as they really are: asked as if one were open, they are kept apart.
-        const key = open ? real + ' as if entered ' + closed.join() : real; if (lineState !== key) { lineValue.fill(0); lineState = key; }
+        // The remembered sweeps belong to the rooms as they really are: asked as if one were open, they are kept apart (at home), or not kept (in a run, whose own sweeps are in there).
+        lineMemoOn = !(open && near);
+        const key = open ? real + ' as if entered ' + closed.join() : real; if (lineMemoOn && lineState !== key) { lineValue.fill(0); lineState = key; }
         const done = ask(() => {
           while (half.at < spots.length) {
             const { n, column } = spots[half.at++], ways = waysUp(n, bodyAt(n), column, cap); if (ways) half.list.push({ n, ways });
-            if ((half.at & 7) === 0 && performance.now() - begin >= budgetMs) return false;
+            if ((near || (half.at & 7) === 0) && late()) return half.at >= spots.length;
           }
           return true;
         });
         if (!done) return false;
-        keep(spots, state, half.list); half = null; warmAt++;
-        if (performance.now() - begin >= budgetMs) return warmAt >= warmTops.length * 2;
+        keep(spots, state, half.list); half = job = null;
+        if (late()) return !todo.length;
       }
     } finally { lineMemoOn = false; }
     return true;

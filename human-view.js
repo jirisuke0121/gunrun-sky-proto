@@ -162,7 +162,7 @@ function loadHuman() {
     return readAnimatedHuman({ cache: 'reload' });
   })
     .then(({ gltf, details }) => {
-      asset = gltf;
+      asset = gltf; gltf.parser = null;   // 読み終えた元のファイル（約 4 MB）をつかんだままにしない（12/30、docs/PAGE_MEMORY_2026-12-30.md）
       motion = details;
       holder = new Group();
       holder.name = 'Unity challenge human';
