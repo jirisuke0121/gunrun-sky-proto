@@ -8,6 +8,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - 編集するのはリポジトリ直下の公開版だけ。`dev/` は廃止済み（README.md に残る `dev/` の記述は過去の記録）。
 - 変更は確認後に `main` へ入れてよい。本人が「公開しないで」と言ったときだけ止める。
 - 反映のたびに `python3 size_check.sh` の結果（CrazyGames 20MB目安・50MB上限に対する使用率）を報告する。
+- **同じ報告に Y8 の 1 行も入れる**（12/30、本人の依頼。`size_check.sh` の最後に出る「■ Y8：…」：最後の提出から何日目か・審査の状態・公開中の版から何日か。出し直すと提出からの日数は 0 に戻るので、両方を出す）。**Y8 へ提出した、承認・取り下げが分かったときは `tools/release/y8-status.json` を直して `main` へ入れる**（日付は日本時間。記録だけの直しで、ゲームは変わらない）。
 - ランキングの版（`ranked-rules.js` の `version`）を上げるときは **Worker を先に更新**する。
   `cd server && npx wrangler deploy` → `GET /` の `rankedRules` を確認 → そのあと Pages へ反映。
   D1 のスキーマ変更は、Worker 更新の前に適用する。手順は `server/README.md`。

@@ -2,6 +2,8 @@
 """Report download-size estimates for the production game only."""
 from pathlib import Path
 import gzip
+import subprocess
+import sys
 
 root = Path(__file__).resolve().parent
 # Every game script/page/style at the top level ships (same set as tools/make_release_zip.py); the editor/admin files and the pool/ folder do not (canyon.html ships: the 入門 course is canyon.html?learn=1).
@@ -19,3 +21,5 @@ print(f"  CrazyGames スマホのトップ掲載 20MB以内: {pct(raw, 20971520)
 print(f"  CrazyGames 全体 250MB／1500ファイル: {pct(raw, 262144000)}% ／ {pct(len(files), 1500)}%")
 print("  ※ Y8 は容量の上限を公式ページで確認できていません（提出画面で確認）。")
 print("  ※ CrazyGames の測り方: SDK組み込み時は『ゲーム開始』までのダウンロード量。SDK未組み込みなら全体の合計。")
+sys.stdout.flush()
+subprocess.run([sys.executable, str(root / "tools" / "release" / "y8-days.py")])
