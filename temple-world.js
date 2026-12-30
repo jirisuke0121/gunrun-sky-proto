@@ -2132,6 +2132,8 @@
         sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vShade;\nvoid main() {').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= ' + (L14 ? '0.8 * pow(vShade, 1.15)' : '0.6 * pow(vShade, 1.4)') + ';'); };
       mat.customProgramCacheKey = () => 'temple-wallshade-v' + (L14 ? 2 : 1);
       const mesh = new Mesh(geo, mat); mesh.name = 'temple-wall-shade'; mesh.renderOrder = 1; mesh.castShadow = mesh.receiveShadow = false; game.ue.add(mesh); }
+    // 12/30：絵（Float32Array）に写し終えた組み立て用の配列を空にする。まわりの関数がつかんでいて、ページを開いている間ずっと約 20 MB 残っていた（docs/PAGE_MEMORY_2026-12-30.md）
+    if (!/[?&]release=0(&|$)/.test(root.location?.search || '')) for (const box of [...Object.values(buf), dz, shadeBuf, cloudBuf]) for (const k in box || {}) if (Array.isArray(box[k])) box[k] = [];
     // v18：夜の灯り。提灯・灯籠のまわりに柔らかい光の輪（縦 2 枚・横 1 枚の板を十字に組んだもの。全部で 1 回の描画）。
     //   明るさは空に見えている夜の進み（dawn-clock.js の progress）で決める：夜は強く、朝焼けで消える。時計が無いとき（ホーム・?tv=nodawn）は出さない。
     if (glowAt.length && game.Geom.CanvasTexture && !TV.has('noglow')) {

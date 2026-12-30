@@ -278,7 +278,8 @@
       }
       // 12/29 (docs/TRAP_SPOTS_2026-12-29.md 10-9): last, and only on ticks with nothing else to do, the answers the chasers otherwise work out in one
       // frame of the run: the flights beside a building once the runner is in it, the steps no body can pass, the way up to every top.
-      if (stats.supplies && !stats.places && !document.documentElement.classList.contains('sky-go') && performance.now() - begin < 3)
+      // 12/30: also while the cover waits for the tap that starts the run (everything the start needs is ready by then).
+      if (stats.supplies && !stats.places && (!document.documentElement.classList.contains('sky-go') || document.getElementById('homeGoCover')?.dataset.tap) && performance.now() - begin < 3)
         stats.places = window.skyZombieRouting?.warmRest?.(budget) !== false && window.skyZombieClimb?.warm?.(budget) !== false;
     } catch { stats.errors++; }
     stats.ms += performance.now() - begin;
@@ -286,6 +287,20 @@
   // 2026-12-25 (shader-load.js): the runner alone, just before the start button opens. Its poses are the largest upload of the first
   // frame, and most people press within a second. If the shadows are dropped later, step 4 comes round again as before.
   const primeRunner = () => { const renderer = window.__game?.debug?.renderer; if (stats.primed || !renderer) return; try { stats.primed = prime(renderer); } catch { stats.errors++; } };
+  // 2026-12-30 (docs/PAGE_MEMORY_2026-12-30.md): a run that starts by itself (another map, another difficulty's town: ?go=1) had none of those answers, and
+  // someone who presses start at once has only some: the chasers then worked them out in single frames of the run (30-60 ms on an iPhone). What is left is
+  // done during the run, under a millisecond a frame and the tops nearest to the runner first; more while the plane is still in the air (the clock stands).
+  const RUN_WARM = new URLSearchParams(location.search).get('runWarm') !== '0'; let lastFrame = 0;
+  function duringRun(now) {
+    if (stats.places) return;
+    requestAnimationFrame(duringRun);
+    const gap = now - lastFrame, game = window.__game, player = window.__skyInternals?.c; lastFrame = now;
+    if (game?.mode !== 'play' || !player || document.hidden || window.__hold) return;
+    const budget = !(game.GAME?.t > 0) ? 3 : gap > 22 ? .3 : .8, begin = performance.now();
+    try { stats.places = window.skyZombieRouting?.warmRest?.(budget) !== false && window.skyZombieClimb?.warm?.(budget, player.pos) !== false; } catch { stats.errors++; stats.places = true; }
+    stats.runMs = (stats.runMs || 0) + performance.now() - begin; stats.runFrames = (stats.runFrames || 0) + 1;
+  }
+  if (RUN_WARM) requestAnimationFrame(duringRun);
   window.skyHomeWarm = { stats, primeRunner, buildSamples };
   setTimeout(tick, 50);
 })();

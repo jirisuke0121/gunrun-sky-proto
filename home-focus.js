@@ -80,6 +80,7 @@
   let cover = null;
   const levelName = () => window.skyChallenge?.levels?.find(p => p.id === window.skyChallenge.id)?.name || '';
   // Leaving: shown at once on this page, and again as the first thing on the next one (translated words travel with it).
+  const moveTo = url => window.skyPageRelease ? window.skyPageRelease.go(url) : location.assign(url);   // 12/30 前のページを残さない（page-release.js）
   const showCover = words => { cover = window.skyBoot.leave(words); };
   const toMap = m => ({ kicker: levelName(), title: m.name, line: BOOT_LINE, map: m.id });
   const BOOT_LINE = window.skyDawn?.themed || temple ? '夜明けまで、生き延びろ。' : '';
@@ -129,7 +130,7 @@
     start(id) {
       const m = MAPS.find(x => x.id === id); if (!goOn || !here || !m || m === here) return false;
       const next = pageUrl(m.page); next.searchParams.set('go', '1');
-      showCover(toMap(m)); setTimeout(() => location.assign(next.href), 400); return true;
+      showCover(toMap(m)); setTimeout(() => moveTo(next.href), 400); return true;
     },
   };
   const mapButton = make('button', { id: 'homeMapButton', type: 'button' }, `<small>マップ</small><b>${here ? here.name : '岩壁渓谷'}</b><span>変更</span>`);
@@ -162,7 +163,7 @@
       if (m === here) { closeMaps(); if (goOn) { window.skyAudioRecovery?.unlock('map-list'); startWhenReady(false); } return; }
       const next = pageUrl(m.page);
       if (goOn) next.searchParams.set('go', '1');
-      showCover(toMap(m)); location.assign(next.href);
+      showCover(toMap(m)); moveTo(next.href);
     });
     mapList.append(item);
   }
@@ -296,7 +297,7 @@
     // sent), then the page changes. 「もう一度逃げる」 stays on this map.
     if (goOn && here && here.page !== 'index.html') {
       for (const id of ['bMenu2', 'bMenu']) $(id)?.addEventListener('click', () => {
-        showCover({ map: 'old-town' }); setTimeout(() => location.assign(pageUrl('index.html').href), 400);
+        showCover({ map: 'old-town' }); setTimeout(() => moveTo(pageUrl('index.html').href), 400);
       });
     }
   }

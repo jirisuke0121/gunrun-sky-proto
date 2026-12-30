@@ -452,7 +452,7 @@ export function createZombieRouting(game, runtime, climb, flashbang) {
       const id = restAt % edges.length, edge = edges[id], second = restAt++ >= edges.length;
       if (second) { if (isStep(edge)) stepBlocked(standing, id); else continue; }
       else if ((edge.kind === 6 || edge.kind === 7) && owns(edge)) answerOpen(edge, entryFor(edge)); else continue;
-      if ((restAt & 7) === 0 && performance.now() - begin >= budgetMs) return false;
+      if ((budgetMs < 2 || (restAt & 7) === 0) && performance.now() - begin >= budgetMs) return false;   // 12/30 プレイ中（1 コマ 1 ms 弱）は 1 つごとに時計を見る
     }
     return true;
   }

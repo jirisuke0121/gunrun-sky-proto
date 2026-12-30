@@ -42,6 +42,7 @@ html:not(.sky-learn-booting) #skyBoot[data-kind=learn]{display:none}
   const style = document.createElement('style'); style.id = 'skyBootStyle'; style.textContent = css; document.head.append(style);
   const read = () => { try { const v = JSON.parse(sessionStorage.getItem(NEXT) || 'null'); sessionStorage.removeItem(NEXT); return v && Date.now() - v.at < 30000 ? v : null; } catch { return null; } };
   const next = go || learn ? read() : null;
+  let prevPage = null; try { prevPage = sessionStorage.getItem('sky.prev-page'); sessionStorage.removeItem('sky.prev-page'); } catch {}   // page-release.js：前のページを手放せたか
   // 旧市街の絵は、難易度の場所ごとに 4 枚（12/27、docs/HOME_PLACES_2026-12-27.md）。同じ構図なので、ホームが組み上がったときに絵が飛ばない。
   // 初めての人（難易度の保存が無い）は、初回カードと同じ城の絵。決め方は scenery-option.js の skyHomePlace と同じ（あちらはこの後に読まれる）
   const PLACES = { castle: './assets/lobby/old-town-chase.webp?v=20261227key', sea: './assets/lobby/place-sea.webp?v=20261227key', ruins: './assets/lobby/place-ruins.webp?v=20261227key', stars: './assets/lobby/place-stars.webp?v=20261227key' };
@@ -112,6 +113,7 @@ html:not(.sky-learn-booting) #skyBoot[data-kind=learn]{display:none}
     hide() { if (el && el.id === 'skyBoot') { el.remove(); el = null; } },
     // 別のページへ移る直前：いまのページにすぐ行き先を出し（押した手応え）、次のページにも同じ物を出す。文字は訳して渡す
     leave(words) {
+      window.skyPageRelease?.arm();   // 12/30 移ったら、このページの町・画像・音をその場で手放す（page-release.js）
       const tr = v => v ? window.skyI18n?.tr?.(v) ?? v : '', out = { kicker: tr(words.kicker), title: tr(words.title), line: tr(words.line), note: tr('読み込み中…'), map: words.map || '', place: words.place || '' };
       try { sessionStorage.setItem(NEXT, JSON.stringify({ ...out, at: Date.now() })); } catch {}
       const old = document.getElementById('homeGoCover'); if (old) { old.remove(); if (el === old) el = null; }
@@ -124,7 +126,7 @@ html:not(.sky-learn-booting) #skyBoot[data-kind=learn]{display:none}
   // シェーダーの待ち、前に開いて覚えていた端末か
   function remember() {
     const seen = name => performance.getEntriesByName(name)[0]?.startTime, nav = performance.getEntriesByType('navigation')[0], core = performance.getEntriesByType('resource').find(e => /\/three-core\.js/.test(e.name)), load = window.skyShaderLoad, ms = v => Number.isFinite(v) ? Math.round(v) : null;
-    boot.times = { paint: ms(seen('first-contentful-paint')), code: ms(nav?.domContentLoadedEventEnd), ready: ms(performance.now()), shaders: load?.on ? load.ms : null, late: !!load?.late, cached: core ? core.transferSize === 0 : null, page: kind };
+    boot.times = { paint: ms(seen('first-contentful-paint')), code: ms(nav?.domContentLoadedEventEnd), ready: ms(performance.now()), shaders: load?.on ? load.ms : null, late: !!load?.late, cached: core ? core.transferSize === 0 : null, page: kind, prev: prevPage };
   }
   let timer = setInterval(() => {
     if (!document.body) return;
