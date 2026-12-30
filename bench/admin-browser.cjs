@@ -115,6 +115,29 @@ const player=(n,name)=>({player:'p'.repeat(8)+n,name,lastAt:Date.parse('2026-11-
  await m.page.screenshot({path:'browser-evidence/admin-phone.png'});assert.deepEqual(m.errors,[]);
  // 共通画面の初期表示、空中回廊への切替と接続解除。すべて模擬データ。
  const dash=m.page;
+ // 進捗：トークンなしで図が出る。通信はしない。携帯の幅でもはみ出さない
+ const fresh=await open({width:390,height:844});await fresh.page.evaluate(()=>localStorage.clear());
+ const before=calls.length;await fresh.page.goto(base+'tools/admin/?game=sky&tab=progress');
+ await fresh.page.waitForSelector('.progress .tower>li');
+ assert.equal(await fresh.page.locator('.progress .tower>li').count(),4);
+ assert.match(await fresh.page.textContent('.progress .now'),/今ここ/);
+ assert.ok(await fresh.page.evaluate(()=>[...document.querySelectorAll('.progress .c i')].some(i=>i.style.getPropertyValue('--p')==='48%')),'bars keep their length under the CSP');
+ assert.doesNotMatch(await fresh.page.textContent('.progress .tower'),/\d%? → (10|60)%/,'トークンなしでは今の数字を出さない');
+ assert.equal(await fresh.page.isVisible('#auth'),true);assert.equal(await fresh.page.isVisible('#refresh'),false);assert.equal(await fresh.page.isVisible('#period'),false);
+ assert.equal(calls.length,before,'without a token the progress tab asks the Worker for nothing');
+ assert.ok(await fresh.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await fresh.page.screenshot({path:'browser-evidence/admin-progress.png',fullPage:true});
+ // トークンを入れると、直近14日の Y8 の記録から計算した数字が図に入る（ほかの配信先は数えない）
+ const at=Date.parse('2026-12-28T03:00:00Z'),run=(player,device,over={})=>({player,device,source:'y8',at,seconds:60,fps:24,...over});
+ const rows=[run('a','desktop'),run('a','desktop',{at:at+86400000,seconds:180}),run('b','android'),run('b','android',{fps:null}),run('c','iphone'),run('d','desktop'),run('z','desktop',{source:'github'}),run('z','desktop',{source:'github',at:at+86400000})];
+ await fresh.page.route(WORKER+'/admin/console**',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{rows,more:false}}));
+ await fresh.page.fill('#auth input[type=password]',TOKEN);await fresh.page.click('#auth .primary');
+ await fresh.page.waitForFunction(()=>/25% → 10%/.test(document.querySelector('.progress')?.textContent));
+ const live=await fresh.page.textContent('.progress .tower');
+ for(const want of ['0% → 10%','24 → 30コマ','2.0 → 10分','50% → 60%'])assert.ok(live.includes(want),want+' / '+live);
+ await fresh.page.screenshot({path:'browser-evidence/admin-progress-live.png',fullPage:true});
+ await fresh.page.setViewportSize({width:1200,height:900});await fresh.page.screenshot({path:'browser-evidence/admin-progress-wide.png',fullPage:true});
+ assert.deepEqual(fresh.errors,[]);
  await dash.route('https://neon-drift-game.jirisuke.chatgpt.site/api/**',route=>{
    assert.equal(route.request().headers().authorization,undefined);
    return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{
@@ -123,6 +146,7 @@ const player=(n,name)=>({player:'p'.repeat(8)+n,name,lastAt:Date.parse('2026-11-
  });
  await dash.goto(base+'tools/admin/');
  await dash.getByText('雨夜峠').waitFor();
+ assert.equal(await dash.isVisible('[data-tab="progress"]'),false,'進捗は空中回廊だけ');
  assert.ok(await dash.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await dash.click('[data-tab="players"]');
  await dash.click('[data-game="sky"]');
@@ -137,7 +161,10 @@ const player=(n,name)=>({player:'p'.repeat(8)+n,name,lastAt:Date.parse('2026-11-
  await dash.click('#detail .actions button');await dash.click('[data-tab="plays"]');
  await dash.selectOption('#data select[aria-label="終了状況"]','quit');
  assert.equal(await dash.locator('#data tbody tr').count(),1);await dash.click('[data-tab="players"]');
+ await dash.click('[data-tab="progress"]');await dash.waitForSelector('.progress');
  await dash.click('[data-game="night"]');
+ assert.equal(await dash.locator('.progress').count(),0);assert.match(await dash.textContent('#title'),/概要/);
+ await dash.click('[data-tab="players"]');
  assert.equal(await dash.locator('#data td').count(),0);
  assert.equal(await dash.evaluate(()=>sessionStorage.getItem('admin-token')),null);
  // 空中回廊のトークンは「この端末に保存」で残る：入れ直さずに戻れて、解除すると消える

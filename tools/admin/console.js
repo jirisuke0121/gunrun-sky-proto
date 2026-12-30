@@ -1,6 +1,7 @@
+import {progress,measure,AS_OF,DAYS} from './progress.js?v=1';
 const SITE = 'https://neon-drift-game.jirisuke.chatgpt.site';
 const WORKER = 'https://gunrun-runs.jirisuke0121.workers.dev';
-const tabs = {summary:'概要',recent:'最近のプレイ',players:'プレイヤー',plays:'全プレイ',flow:'離脱分析',health:'動作診断',special:'固有分析',reports:'要望・不具合'};
+const tabs = {progress:'進捗',summary:'概要',recent:'最近のプレイ',players:'プレイヤー',plays:'全プレイ',flow:'離脱分析',health:'動作診断',special:'固有分析',reports:'要望・不具合'};
 const labels = {bayside:'湾岸高速',docks:'ネオン埠頭',skyline:'雨夜峠',snowline:'雪峠',hellgate:'煉獄環状',metro:'首都高',shibuya:'渋谷',undercity:'スラム街',other:'その他','old-town':'旧市街',temple:'暁鐘の寺','rock-canyon':'渓谷',easy:'イージー',normal:'ノーマル',hard:'ハード',extreme:'超ベリーハード',caught:'捕まった',time:'逃げ切り',fell:'落下',quit:'途中終了',nationalBattle:'国別対戦',timeAttack:'タイムアタック',iphone:'iPhone / iPad',pc:'PC',android:'Android',unknown:'不明'};
 const label = k => Object.hasOwn(labels,k) ? labels[k] : k || '—';
 const $ = id => document.getElementById(id);
@@ -87,7 +88,7 @@ function credentials(){
     auth.append(el('h3',tab==='summary'?'管理者用の集計・推移を見る':'管理者専用'),el('p',popup?'別画面でログインし、閲覧を許可してください。ログイン後に接続できない場合は、いったんキャンセルして再接続してください。':'Sitesで管理者の確認を行います。接続中は確認画面を開いたままにしてください。'));
     line.append(popup?button('キャンセル',disconnect):button('接続',connect,'primary'));
   }else{
-    auth.append(el('h3',tab==='summary'?'管理者用の集計・推移を見る':'管理者専用'),el('p','閲覧用または管理用トークンを入力してください。保存すると、この端末では次から入力なしで開きます。'));
+    auth.append(el('h3',tab==='summary'?'管理者用の集計・推移を見る':tab==='progress'?'今の数字を図に出す':'管理者専用'),el('p','閲覧用または管理用トークンを入力してください。保存すると、この端末では次から入力なしで開きます。'));
     const input=el('input');input.type='password';input.autocomplete='off';input.placeholder='トークン';input.setAttribute('aria-label','トークン');
     const submit=button('接続',()=>{if(!input.value.trim()){input.focus();return}token=input.value.trim();input.value='';keep=box.checked;lastCheck=Date.now();render()},'primary');
     input.onkeydown=e=>{if(e.key==='Enter')submit.click()};
@@ -131,7 +132,7 @@ function clearPrivate(){
 }
 function controls(){
   const area=$('range');area.replaceChildren();
-  const active=connected()&&!['recent','special'].includes(tab);
+  const active=connected()&&!['progress','recent','special'].includes(tab);
   $('custom').hidden=!active;
   $('custom').setAttribute('aria-pressed',String(Boolean(custom)));
   area.hidden=!active||!custom;
@@ -420,21 +421,26 @@ async function render(){
   const id=++serial;request?.abort();request=new AbortController();
   const signal=AbortSignal.any([request.signal,AbortSignal.timeout(90000)]);
   document.body.classList.toggle('sky',!night);
+  if(night&&tab==='progress')tab='summary'; // 進捗は空中回廊だけ
   document.title=(night?'NIGHTLINE':'空中回廊')+'｜'+tabs[tab]+'｜ゲーム管理';
   $('gameLink').href=night?SITE+'/':'../../';
   if(!night&&!token)token=saved();
   if(!connected()&&days==='30')days='7';
   history.replaceState(null,'','?game='+(night?'night':'sky')+'&tab='+tab+'&days='+days);
   for(const b of document.querySelectorAll('[data-game]'))b.setAttribute('aria-pressed',String((b.dataset.game==='night')===night));
-  for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
+  for(const b of document.querySelectorAll('[data-tab]')){b.hidden=night&&b.dataset.tab==='progress';b.setAttribute('aria-pressed',String(b.dataset.tab===tab))}
   $('title').textContent=tabs[tab];$('stamp').textContent='';
   output.replaceChildren();controls();credentials();links();
+  if(tab==='progress'){output.append(progress());$('stamp').textContent=AS_OF+' 更新'}
   $('refresh').hidden=!connected()&&!['summary','recent'].includes(tab);
   if($('refresh').hidden)return;
   $('refresh').disabled=true;$('stamp').textContent='読み込み中…';
   try{
     let time=Date.now();
-    if(tab==='recent'){
+    if(tab==='progress'){
+      const data=await panel('runs',signal,{from:day(DAYS-1),to:day()});
+      if(id!==serial)return;time=data.at;output.replaceChildren(progress(measure(data.rows)));
+    }else if(tab==='recent'){
       const d=await get((night?SITE+'/api':WORKER)+'/recent?limit=50',signal);
       if(id!==serial)return;recent(night?d.entries:d.records);
     }else if(!connected()){
@@ -458,7 +464,7 @@ async function render(){
     if(id!==serial)return;
     const denied=e.status===401||e.status===403;
     if(denied){if(!night&&e.status===401)forget();token='';keep=false;clearPrivate();credentials();controls();$('refresh').hidden=!connected()&&!['summary','recent'].includes(tab)}
-    output.replaceChildren(el('p',denied?'権限を確認できません。接続情報を確認してください。':'取得できませんでした。通信と接続状態を確認して更新してください。','warn'));
+    output.replaceChildren(...(tab==='progress'?[progress()]:[]),el('p',denied?'権限を確認できません。接続情報を確認してください。':'取得できませんでした。通信と接続状態を確認して更新してください。','warn'));
     $('stamp').textContent='取得失敗';
   }finally{if(id===serial)$('refresh').disabled=false}
 }
