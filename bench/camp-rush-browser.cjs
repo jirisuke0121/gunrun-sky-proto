@@ -106,24 +106,29 @@ const run = async (page, at, seeds, mover) => page.evaluate(({ at, seeds, mover 
   const noReturn = await hookTwice(h.page, 12);
   assert.ok(noReturn.off && noReturn.shortcuts === 0 && noReturn.returns === 0 && noReturn.drops === 0, '?returnRush=0 で外れる');
   await h.close();
-  // 6) 大きい一周の先回り（12/28、docs/BIG_LAP_2026-12-28.md）：町を回り続ける（経路どおりに歩く走者。噛まれても倒れない。1 周は 12/29 の地形の直しで 約 20 → 16 秒）。
-  //    1 周めは何も起きない・2 周めの途中から行く手に降りてくる・数は上限を超えない・人から 6 m 以内には落ちない／?bigLap=0 で外れる
-  const laps = page => page.evaluate(() => { const g = __game, c = g.P, S = window.skyCampRush.stats, r = g.debug.renderer; r.render = () => {}; r.clear = () => {};
-    let v = 4242; Math.random = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296); g.startGame(); Object.assign(g.S, { autoFire: false, sendLog: false });
+  // 6) 大きい一周の先回り（12/28、docs/BIG_LAP_2026-12-28.md）：公開中の町を回り続ける（橋 → 北の通り → 谷 → 中央屋上。本物の入力で 6 m/s、1 周 約 28 秒。噛まれても倒れない）。
+  //    1 周めは何も起きない・2 周めに入ってから行く手に降りてくる・数は上限を超えない・人から 6 m 以内には落ちない／?bigLap=0 で外れる
+  //    12/30 まで、走者は体の位置を直に動かしていて、1 周 15 秒＝人の倍近い速さだった。本物の速さにすると、噛まれる・降りる間の途切れで、出る時刻が回ごとに変わる（12 通りで 44〜98 秒）ので、乱数を替えて 4 回まで試し、2 回出ることを見る。
+  const laps = (page, seed) => page.evaluate(seed => { const g = __game, c = g.P, S = window.skyCampRush.stats, r = g.debug.renderer; r.render = () => {}; r.clear = () => {};
+    let v = seed; Math.random = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296); g.startGame(); Object.assign(g.S, { autoFire: false, sendLog: false });
     for (let i = 0; i < 60 * 12 && !(c.onGround && g.GAME.t > .5); i++) g.frameOnce(1 / 60);
-    g.placeAt({ x: 10, y: 8, z: -6, yaw: 0 }); LOOP.start(0); let over = -99, near = 99, seen = 0; const pass = [];   // pass：東の橋の先（27, 7.4, −16）を通った時刻。2 回めが 1 周めの終わり
-    for (let i = 0; i < 60 * 80 && !g.GAME.over; i++) { c.life = 99; LOOP.step(); g.frameOnce(1 / 60); if (Math.hypot(c.pos.x - 27, c.pos.z + 16) < 1.6 && Math.abs(c.pos.y - 7.4) < 1.2 && !(g.GAME.t - pass.at(-1) < 8)) pass.push(+g.GAME.t.toFixed(1)); over = Math.max(over, g.zombies.filter(e => !e.dead && !e.remove && !e.boss && !e.stalker).length - window.skyChallenge.cap(0));
+    g.placeAt({ x: 10, y: 8, z: -6, yaw: 0 }); LOOP.start(0); let over = -99, near = 99, seen = 0, lapEnd = 0, run = 0, was = c.pos.clone(); const t0 = g.GAME.t;   // lapEnd：6 区間（3 か所の行きと戻り）＝1 周めの終わり
+    for (let i = 0; i < 60 * 108 && !g.GAME.over; i++) { c.life = 99; LOOP.step(); g.frameOnce(1 / 60); if (!lapEnd) { run += Math.hypot(c.pos.x - was.x, c.pos.z - was.z); if (LOOP.state.log.length >= 6) lapEnd = g.GAME.t; } was.copy(c.pos); over = Math.max(over, g.zombies.filter(e => !e.dead && !e.remove && !e.boss && !e.stalker).length - window.skyChallenge.cap(0));
       for (; seen < S.lapLog.length; seen++) for (const q of S.lapLog[seen].to) near = Math.min(near, Math.hypot(q[0] - S.lapLog[seen].at[0], q[2] - S.lapLog[seen].at[2])); }
-    return { t: +g.GAME.t.toFixed(1), laps: S.laps, drops: S.lapDrops, first: S.lapFirst, loops: S.loops, loopDrops: S.loopDrops, pass: pass.slice(0, 3), over, near: +near.toFixed(1), off: window.skyCampRush.bigOff }; });
-  //    12/29 夜（行き止まりをつないだ直し）で、この一周は 約 14 秒になり、「小さい輪」（30 秒以内に 3 回）の方が先に当たる。大きい一周の確かめは、つなぐ前の町（?ways=0）で続ける
-  for (const q of ['', '&ways=0', '&ways=0&bigLap=0']) {
+    return { seed, t: +g.GAME.t.toFixed(1), laps: S.laps, drops: S.lapDrops, first: S.lapFirst, max: S.lapMax, loops: S.loops, lapEnd: +lapEnd.toFixed(1), speed: +(run / (lapEnd - t0)).toFixed(1), warps: LOOP.state.warps, over, near: +near.toFixed(1), off: window.skyCampRush.bigOff }; }, seed);
+  for (const q of ['', '&bigLap=0']) {
     h = await open({ page: 'index.html', port: 8891, query: '&manualFire=1' + q, difficulty: 'normal' });
     await h.page.evaluate(() => { window.__WEST = 'bridge+north+valley:0:walk'; });
     for (const f of ['tools/wall-kicks/run.js', 'tools/loop-bot/wall-kicks.js']) await h.page.addScriptTag({ path: require('path').join(__dirname, '..', f) });
-    const lap = await laps(h.page); console.log('町の一周' + q, JSON.stringify(lap));
-    if (/bigLap/.test(q)) assert.ok(lap.off && lap.laps === 0, '?bigLap=0 で外れる');
-    else if (!q) { assert.ok(lap.laps >= 2 && lap.drops >= 2 || lap.loops >= 2 && lap.loopDrops >= 2, '回り続けると、どちらかの先回りが降りてくる ' + JSON.stringify(lap)); assert.ok(lap.over <= 0, '追手の数は上限を超えない'); }
-    else { assert.ok(lap.pass.length >= 2 && lap.first > lap.pass[1] && lap.first < 75, '2 周めの途中から（1 周めは何も起きない） ' + JSON.stringify([lap.first, lap.pass])); assert.ok(lap.laps >= 2 && lap.drops >= 2, '行く手に降りてくる'); assert.ok(lap.over <= 0, '追手の数は上限を超えない'); assert.ok(lap.near >= 5.9, '人のすぐそばには落ちない ' + lap.near); }
+    let hit = 0; const all = [];
+    for (const seed of q ? [4242] : [4242, 1, 2, 3]) {
+      const lap = await laps(h.page, seed); all.push(lap); console.log('町の一周' + q, JSON.stringify(lap));
+      assert.ok(lap.lapEnd > 20 && lap.lapEnd < 45 && lap.speed < 7 && lap.warps <= 2, '走者が町を回っていない（立ち往生・人より速い） ' + JSON.stringify(lap));
+      if (q) { assert.ok(lap.off && lap.laps === 0, '?bigLap=0 で外れる'); break; }
+      assert.ok(lap.over <= 0, '追手の数は上限を超えない'); if (lap.laps) { assert.ok(lap.first > lap.lapEnd, '1 周めは何も起きない ' + JSON.stringify([lap.first, lap.lapEnd])); assert.ok(lap.near >= 5.9, '人のすぐそばには落ちない ' + lap.near); }
+      if (lap.laps >= 2 && lap.drops >= 2 && ++hit >= 2) break;
+    }
+    if (!q) assert.ok(hit >= 2, '回り続けると、行く手に降りてくる ' + JSON.stringify(all));
     assert.deepStrictEqual(h.errors, []); await h.close();
   }
   console.log('PASS camp-rush-browser');

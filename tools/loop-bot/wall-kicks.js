@@ -10,17 +10,21 @@
   const near = (x, y, z) => { for (const d of [0, .5, 1, 1.5, 2]) for (const [dx, dz] of [[0,0],[d,0],[-d,0],[0,d],[0,-d],[d,d],[-d,-d],[d,-d],[-d,d]]) { const n = g.nodeAt(x + dx, y + .1, z + dz); if (n >= 0) return n; } return -1; };
   function route([tx, ty, tz]) { const t = near(tx, ty, tz); if (t < 0) return null; const cost = e => { const a = NAV.nodes[e.from], b = NAV.nodes[e.to]; if ((e.kind === 1 && (e.climb || 0) > 3.25) || e.hang || e.kind === 5 || Math.hypot(a.x - b.x, a.z - b.z) > 4.6) return Infinity; return I.searchNav.cost(e); };
     I.searchNav.field([t], cost, 400, out, null, null); let n = near(c.pos.x, c.pos.y, c.pos.z); if (n < 0) return null; const path = []; let guard = 0;
-    while (n !== t && guard++ < 400) { let best = -1, bv = out[n]; for (const ei of adj[n]) { const e = NAV.E[ei]; if (!(cost(e) < Infinity)) continue; if (out[e.to] < bv) { bv = out[e.to]; best = e.to; } } if (best < 0) break; n = best; path.push([NAV.nodes[n].x, NAV.nodes[n].y, NAV.nodes[n].z]); } return path; }
-  // 戻りの走り。平らな所・階段は本物の入力（次の点へ向いて前へ倒す）で走り、よじ登る所だけ経路の線を 3 m/s でなぞる。噛みつきは今までどおり当たる
+    while (n !== t && guard++ < 400) { let best = -1, bv = out[n], kind = 0; for (const ei of adj[n]) { const e = NAV.E[ei]; if (!(cost(e) < Infinity)) continue; if (out[e.to] < bv) { bv = out[e.to]; best = e.to; kind = e.kind; } } if (best < 0) break; const a = NAV.nodes[n], b = NAV.nodes[best]; n = best; path.push([b.x, b.y, b.z, kind, Math.hypot(b.x - a.x, b.z - a.z)]); } return path; }
+  // 戻りの走り。平らな所・階段は本物の入力（次の点へ向いて前へ倒す）で走り、よじ登る所は経路の線を 3 m/s で、すき間を跳ぶ・下へ降りる所は 6 m/s でなぞる（降りる先の真上まで出てから落ちる）。噛みつきは今までどおり当たる
   //   12/30 まで全部を位置の書き換えでなぞっていて、壁の角に 2 cm でも重なると本編が体を屋根の上へ乗せ、そこで 60 秒立ち往生していた（谷だけの輪の「12 回中 5 回」は、その数字だった）。
+  //   同日その 2：3.2 m より遠い点を「噛まれて押された」と読んで道を引き直していたので、それより長い跳びの線（東の塔の下など）の前で 60 秒立っていた。線の長さと比べる。
   const V = window.__SLOW ? 5.2 : 6, UP = window.__SLOW ? 1.8 : 3; let gap = Infinity, idle = 0, aim = null;   // SLOW=1：人に近い遅さ（よじ登りで失う分）
   function drive(path) { for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space']) K[k] = false; const p = c.pos; if (window.skyBite?.locked || !path.length) return;
     while (path.length > 1 && Math.hypot(path[0][0] - p.x, path[0][2] - p.z) < .45 && Math.abs(path[0][1] - p.y) < .5) path.shift();
-    const [x, y, z] = path[0], h = Math.hypot(x - p.x, z - p.z), up = y - p.y; if (h < .25 && Math.abs(up) < .3) { path.shift(); return; } if (h > 3.2) { path.length = 0; return; }   // 噛まれて押された：道を引き直す
+    const [x, y, z, kind, len] = path[0], h = Math.hypot(x - p.x, z - p.z), up = y - p.y; if (h < .25 && Math.abs(up) < .3) { path.shift(); return; } if (h > Math.max(3.2, len + 1.6)) { path.length = 0; return; }   // 噛まれて押された：道を引き直す
     if (aim !== path[0]) { aim = path[0]; gap = Infinity; idle = 0; } if (h < gap - .05) { gap = h; idle = 0; } else idle += 1 / 60;
     c.yaw = Math.atan2(-(x - p.x), -(z - p.z));
     if (up > .6 && c.onGround || c.climbing === aim) { c.climbing = aim; const T = Math.max(h / V + up / UP, .001), k = Math.min(1, 1 / 60 / T); c.vel.set((x - p.x) / T, 0, (z - p.z) / T); p.set(p.x + (x - p.x) * k, p.y + up * k + .001, p.z + (z - p.z) * k); c.onGround = true; c.state = 'normal'; c.h = 1.75; if (k >= 1 || up < .05) { p.y = Math.max(p.y, y); c.climbing = null; path.shift(); } return; }
-    c.climbing = null; K.KeyW = true; if (idle > 1.2) { p.set(x, y + .02, z); c.vel.set(0, 0, 0); R.warps = (R.warps || 0) + 1; path.shift(); } }   // 1.2 秒進めなければ次の点へ置く（warps：回数が多ければ、その数字は使わない）
+    c.climbing = null;
+    if ((kind === 6 || kind === 7) && h > .05) { const k = Math.min(1, V / 60 / h); c.vel.set((x - p.x) / h * V, 0, (z - p.z) / h * V); p.set(p.x + (x - p.x) * k, kind === 6 ? p.y + up * k + .001 : p.y + .001, p.z + (z - p.z) * k); c.onGround = true; c.state = 'normal'; c.h = 1.75; if (k >= 1) { c.vel.set(0, 0, 0); if (kind === 6) path.shift(); } return; }
+    if (kind === 7 && !c.onGround) { c.vel.x = c.vel.z = 0; idle = 0; return; }   // 真下へ落ちている間
+    K.KeyW = true; if (idle > 1.2) { p.set(x, y + .02, z); c.vel.set(0, 0, 0); R.warps = (R.warps || 0) + 1; path.shift(); } }   // 1.2 秒進めなければ次の点へ置く（warps：回数が多ければ、その数字は使わない）
   const R = { leg: 'line', laps: 0, t: 0, log: [], fail: null }; let path = null, P = null, n = 0, to = null, all = 0;
   const go = leg => { if (leg === 'back') { turn = (turn + 1) % RING.length; spot = RING[turn]; W = WALL_KICK_WAYS[spot][+way || 0]; } R.leg = leg; R.t = 0; path = null; P = null; K.KeyW = false; to = leg === 'back' ? W[1] : leg === 'out' ? ENDS[spot] : null; };
   window.LOOP = { start() { R.laps = 0; R.log = []; R.warps = 0; all = 0; go(walk ? 'out' : 'line'); }, step() { R.t += 1 / 60; const p = c.pos;
