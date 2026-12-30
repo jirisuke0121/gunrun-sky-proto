@@ -127,14 +127,16 @@
     else if (!a && !F && !bar && (c.onGround || id === 'whirl')) at = [c.pos.x, c.pos.y, c.pos.z];
     else at = CUE.spot[id];
     return wait > 3 ? null : { id, at, hand, wait: Math.max(0, wait), got: got === id, off: strict(id) && lock > g.ceRef(), path: pathOf(id, hand || wait > 0 ? CUE.spot[id] || at : at) }; };
-  const LEAN = new URLSearchParams(root.location?.search || '').get('barLean') !== '0', ahead = () => !LEAN || !!root.skyFirstLap?.riding || (line()?.stick?.[0] ?? 0) > .5;
+  const LEAN = new URLSearchParams(root.location?.search || '').get('barLean') !== '0', ahead = () => !LEAN || !!root.skyFirstLap?.riding || (line()?.stick ? line().stick[0] > .5 : FREE && climbing);
+  // 登る道（石へ・橋から）で来た人は、指を離していても 3 本めの先の壁へ・着いた塔の口で止まっていても滑り台へ（12/30 夜、docs/EAST_LINE_2026-12-28.md 8 章、?lineFree=0 で前）。登る道から来ていない人・別の方へ倒している人は、今までどおり下の床へ
+  let climbing = false; const mouth = c => FREE && chain === 'kick' && c.onGround && c.state === 'normal' && c.pos.x > 40 && c.pos.x < 45 && Math.abs(c.pos.z + 8) < 1.6 && (!line()?.stick || line().stick[0] < -.5);
   const exposed = id => id === 'tumble' && !!line()?.tight?.();
   const puff = (c, n, v) => I().ur?.(c.pos.x, c.pos.y + .06, c.pos.z, n, 'dust', v, .6);
   // 決まった音：続けて決めるほど上がる（flow-feel.js の連続の音。普段の決め技と同じ数え方）
   const hit = () => root.skyFlow?.addLink?.('line');
   function begin(id, c) {
     const p = plan(id, c.pos, I().U.gravity, chain === 'far'); S.active = { id, p, t: 0, yaw0: c.yaw, side: 1, life: c.life }; S.queued = null; S.idle = 0; S.stats[id]++; chain = id; root.skyLandingRoll?.cancel?.();
-    if (id === 'leap' || id === 'drop') line().climb.go = I().z.t;
+    if (id === 'leap' || id === 'drop') { line().climb.go = I().z.t; climbing = true; }
     if (id === 'kick') { line().climb.top = I().z.t; puff(c, 16, 3.2); c.shake = Math.max(c.shake || 0, .3); I().Tt?.land?.(9); }
     c.jumpBuf = 0; c.coyote = 0; c.onGround = false; c.state = 'normal'; c.h = 1.75; c.slideBuf = 0; c.crouchPressed = false; c.swingFlight = null; const st = root.__game?.stats; if (st) { st.jumps = (st.jumps || 0) + 1; st.lineMoves = (st.lineMoves || 0) + 1; }
     I().Tt?.jump?.(); if (HAND) { hit(); I().Mn?.(.3, 2100, .8, .32, 'bandpass'); } root.skyTelemetryProbe?.jumpAccepted?.(I().z.t, 'line_' + id);   // 風を切る音：普段の決め技（flow-vault.js）と同じ
@@ -150,7 +152,7 @@
   // 毎歩（town-line.js の step の口から）。真を返したら、その歩の人の動きはここで済んでいる
   S.step = dt => {
     const g = I(); if (!g) return false; const { c, z } = g, t = z.t;
-    if (g.modeRef() !== 'play' || z.over || t < prevT || root.skyBite?.locked && !S.active) { S.active = null; S.queued = null; chain = null; finish = null; S.ready = false; prevT = t; return false; } prevT = t;
+    if (g.modeRef() !== 'play' || z.over || t < prevT || root.skyBite?.locked && !S.active) { S.active = null; S.queued = null; chain = null; finish = null; climbing = false; S.ready = false; prevT = t; return false; } prevT = t; if (climbing && !S.active && c.onGround && chain !== 'leap' && chain !== 'drop') climbing = false;
     const bar = root.skySwing?.active;
     if (!S.active) {   // どこから来たか
       { const F = line()?.flight; if (F && !S.flew) { S.flew = true; puff(c, 26, 4); c.shake = Math.max(c.shake || 0, .26); g.Tt?.land?.(8); } else if (S.flew && !F) { S.flew = false; if (c.onGround) { puff(c, 34, 3.4); c.shake = Math.max(c.shake || 0, .42); g.Tt?.land?.(11); } } }   // 蹴って出る・重く着く
@@ -158,7 +160,7 @@
       if (line()?.flight) chain = 'far'; else if (bar?.bar.id === 'oldtown-high-bar-1') chain = 'bar'; else if (bar?.bar.id === 'line-crane') { chain = 'crane'; craneFlight = true; }
       else if (craneFlight && c.onGround) { craneFlight = false; chain = null; if (HAND && root.skyFlowVault?.RUSH) root.skyFlowVault.rush = root.skyFlowVault.RUSH;   // 最後まで行ったら、普段の決め技と同じ勢い（7.5 m/s が 1.2 秒・足元の水色の帯）
         const v = Math.hypot(c.vel.x, c.vel.z); finish = v > 4 && root.skyLandingRoll?.active ? null : { t: 0, yaw: Math.atan2(c.vel.x, c.vel.z) }; hoist = null; g.Tt?.land?.(9); puff(c, 16, 2.4); c.shake = Math.max(c.shake || 0, .24); }
-      else if (chain && c.onGround && c.state === 'normal') { S.idle = (S.idle || 0) + dt; if (S.idle > (chain === 'bar' && line()?.tight?.() ? 3 : WIDE && HOLDS[chain] ? CUE.hold : .5)) { chain = null; S.queued = null; } } else S.idle = 0;
+      else if (chain && c.onGround && c.state === 'normal') { S.idle = (S.idle || 0) + dt; if (S.idle > (chain === 'bar' && line()?.tight?.() ? 3 : mouth(c) ? 2.5 : WIDE && HOLDS[chain] ? CUE.hold : .5)) { chain = null; S.queued = null; } } else S.idle = 0;
       if (chain === 'crane' && !bar && c.pos.y < 9) { chain = null; if (!c.onGround) craneFlight = craneFlight && c.pos.y > 7; }
     }
     // 荷揚げの棒を離したら、鐘楼の南の空いた屋上へまっすぐ（前は鐘楼の壁の 3.5 m 手前に着いて、勢いを落とすしかなかった）。着いたら前転で受けて、速さを残して走り出す
@@ -175,7 +177,7 @@
     if (S.queued && strict(id) && MOVES[id] && !S.active && due(id) === 0 && !aims(id)) { S.queued = null; S.stats.away++; if (c.onGround) c.jumpBuf = g.U.jumpBuffer || .15; }   // 別の方へ倒している：ふつうのジャンプ
     S.ready = !!id && S.queued !== id && !(strict(id) && (due(id) > CUE.pre || lock > g.ceRef()));
     if (S.queued && !S.active) {
-      if (id === 'dive') { if (c.onGround && line()?.canDive?.()) { S.queued = null; S.ready = false; chain = null; line().plunge(c); return false; } }
+      if (id === 'dive') { if (c.onGround && (line()?.canDive?.() || mouth(c))) { S.queued = null; S.ready = false; chain = null; line().plunge(c); return false; } }
       else if (id[0] === 'e' && bar && !bar.want) { root.skySwing.press(); S.queued = null; S.stats[id]++; }
       else if (MOVES[id] && (c.onGround || id === 'leap' || id === 'whirl') && c.state === 'normal') { begin(id, c); S.ready = false; }
       else if (id === 'bar' && bar?.bar.giant && !bar.want) { root.skySwing.press(); S.queued = null; S.stats.bar++; if (HAND) hit(); }

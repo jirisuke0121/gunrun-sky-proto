@@ -94,6 +94,8 @@
   const AGAIN = 90; S.last = -1e9; S.lastCross = -1e9; S.lastHall = -1e9; S.lastTaki = -1e9;
   S.barred = (id = 'under') => !ALL[id]?.chain && (I()?.z.t ?? 0) - ({ cross: S.lastCross, hall: S.lastHall, taki: S.lastTaki }[way(id)] ?? S.last) < AGAIN;
   S.next = () => { const c = I()?.c; if (!c || root.skyBite?.locked) return null; if (!S.active && !S.queued && c.onGround && root.skyParry?.takes) return null; const id = next(c); return id && S.barred(id) ? null : id; };   // かわしの合図は、床にいて何も押していない時だけ先
+  // 中門の綱は、指を離していても漕ぐ（続けて来た人・離しを押した人だけ。12/30 夜、docs/TEMPLE_ASCENT_2026-12-28.md 9 章、?lineFree=0 で前）：前は、離していると塔の側へ着く勢いに届かず、緑が 1 度も出ないので、覚えた押しが握力の切れるまで放されなかった
+  const FREE = !/[?&]lineFree=0(&|$)/.test(root.location?.search || ''); S.free = FREE; S.pumps = id => FREE && id === KEY && !S.barred('rope') && (S.letGo || chain === 'speed');
   // 綱：早く押した離しは、緑（今離せば着く）になるまで覚えておく（rope-stations.js から聞かれる）
   S.holdRope = (s, L) => { const id = ROPES[s.id], ok = !!L?.ok && (s.id !== 101 || L.x + 36 < -7.4) /* 撞木の綱：早い緑は、手前の池の渡廊の屋根に降りる。覚えた押しは、池の門の屋根に着く所まで待つ */; if (!id || S.barred(id)) return false; if (!ok) { S.letGo = true; return true; } S.letGo = false; S.stats[id]++; chain = id; if (id === 'shumoku') S.lastCross = I().z.t; return false; };
   function begin(id, c) {
