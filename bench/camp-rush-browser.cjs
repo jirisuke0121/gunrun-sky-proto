@@ -106,9 +106,9 @@ const run = async (page, at, seeds, mover) => page.evaluate(({ at, seeds, mover 
   const noReturn = await hookTwice(h.page, 12);
   assert.ok(noReturn.off && noReturn.shortcuts === 0 && noReturn.returns === 0 && noReturn.drops === 0, '?returnRush=0 で外れる');
   await h.close();
-  // 6) 大きい一周の先回り（12/28、docs/BIG_LAP_2026-12-28.md）：公開中の町を回り続ける（橋 → 北の通り → 谷 → 中央屋上。本物の入力で 6 m/s、1 周 約 28 秒。噛まれても倒れない）。
+  // 6) 大きい一周の先回り（12/28、docs/BIG_LAP_2026-12-28.md）：公開中の町を回り続ける（橋 → 北の通り → 谷 → 中央屋上。本物の入力で 6 m/s、1 周 約 30〜37 秒。噛まれても倒れない）。
   //    1 周めは何も起きない・2 周めに入ってから行く手に降りてくる・数は上限を超えない・人から 6 m 以内には落ちない／?bigLap=0 で外れる
-  //    12/30 まで、走者は体の位置を直に動かしていて、1 周 15 秒＝人の倍近い速さだった。本物の速さにすると、噛まれる・降りる間の途切れで、出る時刻が回ごとに変わる（12 通りで 44〜98 秒）ので、乱数を替えて 4 回まで試し、2 回出ることを見る。
+  //    12/30 まで、走者は体の位置を直に動かしていて、1 周 15 秒＝人の倍近い速さだった。本物の速さにすると、噛まれる・降りる間の途切れで、出る時刻が回ごとに変わる（16 通りのうち 15 通りで出て、最初は 44〜74 秒）ので、乱数を替えて 4 回まで試し、2 回出ることを見る。
   const laps = (page, seed) => page.evaluate(seed => { const g = __game, c = g.P, S = window.skyCampRush.stats, r = g.debug.renderer; r.render = () => {}; r.clear = () => {};
     let v = seed; Math.random = () => ((v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296); g.startGame(); Object.assign(g.S, { autoFire: false, sendLog: false });
     for (let i = 0; i < 60 * 12 && !(c.onGround && g.GAME.t > .5); i++) g.frameOnce(1 / 60);
@@ -119,7 +119,7 @@ const run = async (page, at, seeds, mover) => page.evaluate(({ at, seeds, mover 
   for (const q of ['', '&bigLap=0']) {
     h = await open({ page: 'index.html', port: 8891, query: '&manualFire=1' + q, difficulty: 'normal' });
     await h.page.evaluate(() => { window.__WEST = 'bridge+north+valley:0:walk'; });
-    for (const f of ['tools/wall-kicks/run.js', 'tools/loop-bot/wall-kicks.js']) await h.page.addScriptTag({ path: require('path').join(__dirname, '..', f) });
+    for (const f of ['tools/wall-kicks/run.js', 'tools/loop-bot/drive.js', 'tools/loop-bot/wall-kicks.js']) await h.page.addScriptTag({ path: require('path').join(__dirname, '..', f) });
     let hit = 0; const all = [];
     for (const seed of q ? [4242] : [4242, 1, 2, 3]) {
       const lap = await laps(h.page, seed); all.push(lap); console.log('町の一周' + q, JSON.stringify(lap));

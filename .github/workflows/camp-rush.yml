@@ -1,10 +1,10 @@
 name: Camping brings chasers down next to the runner
 on:
   pull_request:
-    paths: ['camp-rush.js', 'spawn-reach.js', 'challenge-difficulty.js', 'index.html', 'temple.html', 'bench/camp-rush*', 'bench/spawn-reach.test.cjs', 'bench/data/night-trails.json', 'tools/temple/harness.cjs', '.github/workflows/camp-rush.yml']
+    paths: ['camp-rush.js', 'spawn-reach.js', 'challenge-difficulty.js', 'index.html', 'temple.html', 'bench/camp-rush*', 'bench/spawn-reach.test.cjs', 'bench/data/night-trails.json', 'tools/temple/harness.cjs', 'tools/loop-bot/drive.js', 'tools/loop-bot/wall-kicks.js', 'tools/wall-kicks/run.js', '.github/workflows/camp-rush.yml']
   push:
     branches: [main]
-    paths: ['camp-rush.js', 'spawn-reach.js', 'challenge-difficulty.js', 'index.html', 'temple.html', 'bench/camp-rush*', 'bench/spawn-reach.test.cjs', 'bench/data/night-trails.json', 'tools/temple/harness.cjs', '.github/workflows/camp-rush.yml']
+    paths: ['camp-rush.js', 'spawn-reach.js', 'challenge-difficulty.js', 'index.html', 'temple.html', 'bench/camp-rush*', 'bench/spawn-reach.test.cjs', 'bench/data/night-trails.json', 'tools/temple/harness.cjs', 'tools/loop-bot/drive.js', 'tools/loop-bot/wall-kicks.js', 'tools/wall-kicks/run.js', '.github/workflows/camp-rush.yml']
 permissions:
   contents: read
 jobs:

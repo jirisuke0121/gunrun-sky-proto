@@ -273,8 +273,9 @@ export function createSwing(sky, game, course) {
     return false;
   }
   // Would a body flying past x, y, z be caught by a bar (12/29, wall-catch.js: the look-ahead after a wall run)?
-  function would(x, y, z, vx, vy, vz, dt = 1 / 60) {
-    if (!bars.length || cooldown) return false; const pos = { x, y, z };
+  // later: the point is still ahead, so the 0.08 s after a release (nothing is caught yet) does not matter.
+  function would(x, y, z, vx, vy, vz, dt = 1 / 60, later = false) {
+    if (!bars.length || cooldown && !later) return false; const pos = { x, y, z };
     let near = false; for (const b of bars) if (Math.abs(b.at[1]-y-1.6) < 3 && Math.hypot(b.at[0]-x,b.at[2]-z) < b.width/2+4) { near = true; break; }
     if (!near) return false; const vel = { x: vx, y: vy, z: vz };
     return reachBar(pos, vel, [x-vx*dt, y-vy*dt, z-vz*dt], [x, y, z], (b, pivot) => !!hang(b, pivot, pos, vel));
