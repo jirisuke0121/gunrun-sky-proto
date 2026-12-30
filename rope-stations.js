@@ -262,7 +262,7 @@
         c.hookPressed = false; c.hookPick = null; c.skyHookSource = null;
       }
       r.age += dt; grip = Math.max(0, grip - dt / GRIP_SECONDS);
-      const pumping = input && Math.hypot(input.fwdIn || 0, input.strIn || 0) > .25 && Math.abs(r.w) > .15;
+      const pumping = (input && Math.hypot(input.fwdIn || 0, input.strIn || 0) > .25 || window.skyAscent?.pumps?.(s.id)) && Math.abs(r.w) > .15;
       const th0 = r.th;
       for (let left = dt; left > 0; left -= 1 / 120) {
         const h = Math.min(left, 1 / 120), nx = swingStep(r.th, r.w, h, gravity); r.th = nx.th; r.w = nx.w;

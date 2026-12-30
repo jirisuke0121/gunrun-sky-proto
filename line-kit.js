@@ -28,7 +28,9 @@
   const lip = c => !c.onGround && c.state === 'normal' && !c.swingFlight && c.vel.y > -4 && (c.airT ?? 1) < .22;
   const mine = d => chain && chain in d.kinds, zones = (d, id) => { const M = d.MOVES[id]; return mine(d) ? [M.zone, ...M.also || []] : M.solo || []; };
   const inZone = (c, d, id, e) => zones(d, id).some(Z => c.pos.x > Z[0] - e && c.pos.z > Z[1] - e && c.pos.x < Z[2] + e && c.pos.z < Z[3] + e && Math.abs(c.pos.y - Z[4]) < (e ? 1.2 : Z[5] ?? .4));
-  const aims = (c, d, id) => { const M = d.MOVES[id], x = M.to[0] - c.pos.x, z = M.to[1] - c.pos.z, l = Math.hypot(x, z) || 1, w = lead(c), v = Math.hypot(c.vel.x, c.vel.z), aim = mine(d) ? M.aim : Math.max(M.aim, JUST.solo); return w ? (w[0] * x + w[1] * z) / l > aim : v > 2.5 && (c.vel.x * x + c.vel.z * z) / l > aim * v; };
+  // 着いて止まっている人（指を離している）にも、続けて来た技の次だけは出す（12/30 夜、docs/LAP_LINES_2026-12-30.md 7 章、?lineFree=0 で前。つながる道・南回り・谷くぐりと同じ切り替え）
+  const FREE = !/[?&]lineFree=0(&|$)/.test(root.location?.search || ''); S.free = FREE;
+  const aims = (c, d, id) => { const M = d.MOVES[id], x = M.to[0] - c.pos.x, z = M.to[1] - c.pos.z, l = Math.hypot(x, z) || 1, w = lead(c), v = Math.hypot(c.vel.x, c.vel.z), aim = mine(d) ? M.aim : Math.max(M.aim, JUST.solo); return w ? (w[0] * x + w[1] * z) / l > aim : v > 2.5 ? (c.vel.x * x + c.vel.z * z) / l > aim * v : FREE && mine(d) && d.NEXT[chain] === id; };
   const win = () => JUST.win[root.skyChallenge?.id] ?? JUST.win.hard, exposed = a => a.p.open != null && a.t >= a.p.open, after = a => { const n = a ? of(a.id).next?.(a.id) ?? of(a.id).NEXT[a.id] ?? null : null; return n && barred(n) ? null : n; };
   let used = {}; function barred(id) { return (I()?.z.t ?? 0) - (used[id] ?? -1e9) < AGAIN; } S.barred = barred; Object.defineProperty(S, 'last', { get: () => Math.max(-1e9, ...Object.values(used)), set: () => { used = {}; } });   // 使った技ごとに AGAIN 秒休む
   function next(c) { const a = S.active; if (a) return a.missed || a.p.just != null && a.t > a.p.just + win() ? null : after(a); if (c.state !== 'normal') return null; const e = lip(c) ? 1 : 0;

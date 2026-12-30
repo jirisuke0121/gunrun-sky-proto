@@ -25,7 +25,7 @@
   const DRUM = Object.freeze({ r: 1.4, half: .95, z: 19.4, x0: 24.4, x1: 13.7, v0: 4.2, v1: 9.6, side: [-2.6, 1.6], steer: 4.4, hit: 1.2 });
   const ROLL = (() => { const L = DRUM.x0 - DRUM.x1, T = 2 * L / (DRUM.v0 + DRUM.v1); return { T, x: t => { t = clamp(t, 0, T); return DRUM.x0 - DRUM.v0 * t - (DRUM.v1 - DRUM.v0) * t * t / (2 * T); } }; })(), onDrum = (t, side = 0) => [ROLL.x(t), DRUM.r * 2, DRUM.z + side];
   const MOVES = Object.freeze({
-    sugi: { zone: [45.9, -28, 50.6, -21.7, 9.2], also: [[49.3, -28, 51.5, -21.4, 11.4]], solo: [[45.9, -24, 50.6, -21.7, 9.2], [49.3, -24, 51.5, -21.4, 11.4]], to: [49, -16], aim: .35 },
+    sugi: { zone: [45.9, -28, 50.6, -21.7, 9.2], also: [[48.9, -28, 51.5, -21.4, 11.4]], solo: [[45.9, -24, 50.6, -21.7, 9.2], [48.9, -24, 51.5, -21.4, 11.4]] /* 西の端は、縁で止まった体の中心まで（12/30 夜。49.2 に立つと輪が出なかった） */, to: [49, -16], aim: .35 },
     noru: { zone: [21.4, 16.8, 25.9, 22, 0], solo: [[21.4, 16.8, 25.9, 22, 0], [27, 18.4, 29, 20.4, 0]], also: [[27, 18.4, 29, 20.4, 0]], to: [24.4, 19.4], aim: .4 },   // 庭から、大太鼓へ（流れの飛び石からも届く）
     take: { zone: [44.4, 13.1, 49.8, 21.1, 3.75], also: [[43.9, 3, 52.2, 8.6, 5.6], [43.9, 8.6, 52.2, 12.4, 4.6], [43.9, 9.9, 52.2, 12.5, 3.5]], solo: [[44.4, 13.1, 48.6, 17.6, 3.75]], to: [47.6, 16.4], aim: -.2 },
   });
@@ -67,7 +67,9 @@
   const S = root.skySouthLine = root.skyFrontLine = { ...api, on, active: null, queued: null, ready: false, guarding: false, ringAt: null, stats: { early: 0, away: 0, sharp: 0, missed: 0, crushed: 0 } }; for (const id of ORDER) S.stats[id] = 0;
   const I = () => root.__skyInternals, kicks = root.skyWallKicks, stick = () => root.skyTownLine?.stick || null; let prevT = 0, chain = null, idle = 0, lock = 0, hold = null;   // hold：今の歩の操作（スマホの十字・キーとも）
   const lead = c => { const w = stick(); if (w) return w; if (hold) { const m = Math.hypot(hold.fwdIn, hold.strIn); return m > .3 ? [(-Math.sin(c.yaw) * hold.fwdIn + Math.cos(c.yaw) * hold.strIn) / m, (-Math.cos(c.yaw) * hold.fwdIn - Math.sin(c.yaw) * hold.strIn) / m] : null; } const K = root.__game?.keys; if (!K?.KeyW) return null; return [-Math.sin(c.yaw), -Math.cos(c.yaw)]; };
-  const aims = (c, id) => { const M = MOVES[id], x = M.to[0] - c.pos.x, z = M.to[1] - c.pos.z, l = Math.hypot(x, z) || 1, w = lead(c), v = Math.hypot(c.vel.x, c.vel.z), aim = chain ? M.aim : Math.max(M.aim, JUST.solo); return w ? (w[0] * x + w[1] * z) / l > aim : v > 2.5 && (c.vel.x * x + c.vel.z * z) / l > aim * v; };
+  // 着いて止まっている人（指を離している）にも、続けて来た技の次だけは出す（12/30 夜、docs/TEMPLE_FRONT_2026-12-29.md 8 章、?lineFree=0 で前。町の 3 本の道と同じ切り替え）。FOLLOW：床に着いてから自分で始める、次の技
+  const FREE = !/[?&]lineFree=0(&|$)/.test(root.location?.search || ''), FOLLOW = { tobu: 'take', hanasu: 'noru' }; S.free = FREE;
+  const aims = (c, id) => { const M = MOVES[id], x = M.to[0] - c.pos.x, z = M.to[1] - c.pos.z, l = Math.hypot(x, z) || 1, w = lead(c), v = Math.hypot(c.vel.x, c.vel.z), aim = chain ? M.aim : Math.max(M.aim, JUST.solo); return w ? (w[0] * x + w[1] * z) / l > aim : v > 2.5 ? (c.vel.x * x + c.vel.z * z) / l > aim * v : FREE && !!chain && (FOLLOW[chain] || NEXT[chain]) === id; };
   const lip = c => !c.onGround && c.state === 'normal' && !c.swingFlight && c.vel.y > -4 && (c.airT ?? 1) < .22;
   const zones = id => !chain && MOVES[id].solo ? MOVES[id].solo : [MOVES[id].zone, ...MOVES[id].also || []], ready = id => id === 'sugi' ? props.state.tree?.t == null : id === 'take' ? props.state.bam?.mode === 'tied' : id === 'noru' ? props.state.drum?.mode === 'rest' : true;   // 倒れた木・はね返った竹では始められない
   const inZone = (c, id, e = 0) => ready(id) && zones(id).some(Z => c.pos.x > Z[0] - e && c.pos.z > Z[1] - e && c.pos.x < Z[2] + e && c.pos.z < Z[3] + e && Math.abs(c.pos.y - Z[4]) < (e ? 1.2 : .6));
