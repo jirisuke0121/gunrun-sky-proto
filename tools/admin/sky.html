@@ -56,6 +56,7 @@ a{color:#80d9bb}
 <header>
   <a href="./?game=sky">ゲーム管理</a><b>空中回廊 詳細</b>
   <input id="token" type="password" placeholder="ADMIN_TOKEN" autocomplete="off" aria-label="空中回廊の管理用トークン"><button class="ghost" id="clearToken">接続を解除</button>
+  <label><input type="checkbox" id="keep" checked>この端末に保存</label>
   <input id="limit" type="number" value="200" min="1" max="1000" title="地図・詰まりに使う、最新のプレイ数">
   <button id="load">サーバーから読み込む</button>
   <label class="file">JSONを開く<input id="file" type="file" accept=".json,application/json"></label>
@@ -357,7 +358,7 @@ function setData(d, label) {
   const count = m => d.points.filter(p => p.map === m).length;
   $('map').innerHTML = Object.keys(MAP_NAME).map(m => `<option value="${m}">${MAP_NAME[m]}（${d.runs.filter(r => r.map === m).length}プレイ・${count(m)}件）</option>`).join('');
   state.map = maps.sort((a, b) => count(b) - count(a))[0] || 'old-town'; $('map').value = state.map;
-  state.allDiffs = ['easy', 'normal', 'hard', 'legacy'].filter(x => d.runs.some(r => r.diff === x) || d.points.some(p => p.diff === x));
+  state.allDiffs = ['easy', 'normal', 'hard', 'extreme', 'legacy'].filter(x => d.runs.some(r => r.diff === x) || d.points.some(p => p.diff === x));
   state.diffs = new Set(state.allDiffs);
   $('diffs').innerHTML = state.allDiffs.map(x => `<label><input type="checkbox" data-diff="${x}" checked>${DIFF_NAME[x]}</label>`).join('') || '—';
   buildBands(); state.focus = null; state.cause = null; $('detail').textContent = '—';
@@ -395,13 +396,23 @@ function renderStuck() {
 $('causes').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; state.cause = b.dataset.cause || null; renderStuck(); };
 
 // ---- 共通：読み込み・タブ ----
+// トークンはこの端末のブラウザにだけ保存できる（共通画面 console.js と同じキー）。
+const TOKEN_KEY = 'sky-admin-token';
+const savedToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } };
+const saveToken = t => { try { localStorage.setItem(TOKEN_KEY, t); } catch {} };
+const forgetToken = () => { try { localStorage.removeItem(TOKEN_KEY); } catch {} };
 async function api(path) {
   const token = $('token').value.trim();
   if (!token) throw new Error('ADMIN_TOKEN を入れてください');
 
   const res = await fetch(ENDPOINT + path, { headers: { authorization: 'Bearer ' + token } });
-  if (res.status === 401) throw new Error('合言葉が違います');
+  if (res.status === 401) {
+    // /runs（地図）は管理用だけが通る。閲覧用で断られても、保存は消さない。
+    if (path.startsWith('/admin/') && savedToken() === token) forgetToken();
+    throw new Error('合言葉が違います' + (path.startsWith('/runs') ? '（地図の読み込みは管理用トークンが必要です）' : ''));
+  }
   if (!res.ok) throw new Error('HTTP ' + res.status);
+  if ($('keep').checked) saveToken(token);
   return res.json();
 }
 function showTab(name) {
@@ -424,7 +435,8 @@ window.onresize = () => { size(); draw(); };
 try { sessionStorage.removeItem('admin-token'); sessionStorage.removeItem('hm-token'); } catch {}
 window.addEventListener('pagehide', () => { $('token').value = ''; });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
-$('clearToken').onclick = () => { $('token').value = ''; location.reload(); };
+$('clearToken').onclick = () => { forgetToken(); $('token').value = ''; location.reload(); };
+$('keep').onchange = () => { if (!$('keep').checked) forgetToken(); };
 $('load').onclick = async () => {
   $('msg').textContent = '読み込み中…';
   try {
@@ -550,6 +562,7 @@ $('wLoad').onclick = async () => {
 };
 
 (async () => {
+  $('token').value = savedToken();
   size();
   const em = $('embedded-maps').textContent.trim();
   MAPS = em ? JSON.parse(em) : await (await fetch('maps.json')).json();

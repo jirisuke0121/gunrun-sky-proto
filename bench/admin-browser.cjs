@@ -126,7 +126,10 @@ const player=(n,name)=>({player:'p'.repeat(8)+n,name,lastAt:Date.parse('2026-11-
  assert.ok(await dash.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await dash.click('[data-tab="players"]');
  await dash.click('[data-game="sky"]');
- await dash.fill('#auth input',TOKEN);
+ // 詳細画面で保存したトークンで、入力なしで開く
+ await dash.getByText('花子').waitFor();
+ await dash.click('#auth button:has-text("接続を解除")');
+ await dash.fill('#auth input[type=password]',TOKEN);
  await dash.click('#auth .primary');
  await dash.getByText('花子').waitFor();
  assert.equal(await dash.locator('#data img').count(),0);
@@ -137,8 +140,15 @@ const player=(n,name)=>({player:'p'.repeat(8)+n,name,lastAt:Date.parse('2026-11-
  await dash.click('[data-game="night"]');
  assert.equal(await dash.locator('#data td').count(),0);
  assert.equal(await dash.evaluate(()=>sessionStorage.getItem('admin-token')),null);
- await dash.click('[data-game="sky"]');
- assert.equal(await dash.inputValue('#auth input'),'');
+ // 空中回廊のトークンは「この端末に保存」で残る：入れ直さずに戻れて、解除すると消える
+ const stored=()=>dash.evaluate(()=>localStorage.getItem('sky-admin-token'));
+ assert.equal(await stored(),TOKEN);
+ await dash.click('[data-game="sky"]');await dash.getByText('花子').waitFor();
+ await dash.reload();await dash.getByText('花子').waitFor();
+ await dash.click('#auth button:has-text("接続を解除")');
+ await dash.waitForSelector('#auth input[type=password]');
+ assert.equal(await stored(),null);
+ assert.equal(await dash.inputValue('#auth input[type=password]'),'');
  assert.deepEqual(m.errors,[]);
  console.log('PASS admin: shared console, token, map (hit/death/fall/stuck), stuck tab, players tab, more tab, JSON file, phone width');
 }finally{await browser?.close();server?.kill();}})().catch(e=>{console.error(e);process.exitCode=1;});

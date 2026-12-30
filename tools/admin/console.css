@@ -138,3 +138,5 @@ th.play-cell{top:0;background:#1c293c;z-index:2}
 }
 
 #auth.online .actions p{flex:1 1 auto}
+.keep{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;min-height:42px;cursor:pointer}
+#auth input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;margin:0;padding:0;accent-color:var(--accent)}

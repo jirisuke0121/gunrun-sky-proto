@@ -1,5 +1,6 @@
 // ゲーム本体を画面なしのブラウザで開き、当たり判定の箱(game.jn)を maps.json に書き出す。
 // 実行: リポジトリ直下で `node tools/admin/export-map.cjs`（playwright が必要）
+// 書き直すのは旧市街と寺。渓谷は 12/06 に引退して canyon.html が旧市街へ転送するので、今の箱をそのまま残す。
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
 const { chromium } = require('playwright');
 
@@ -15,10 +16,10 @@ const server = http.createServer((req, res) => {
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
-  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const out = {};
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const out = JSON.parse(fs.readFileSync(path.join(__dirname, 'maps.json'), 'utf8'));
   try {
-    for (const [key, page_] of [['old-town', 'index.html'], ['rock-canyon', 'canyon.html']]) {
+    for (const [key, page_] of [['old-town', 'index.html'], ['temple', 'temple.html']]) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       await page.goto(`http://127.0.0.1:${port}/${page_}`);
       await page.waitForFunction(() => window.__skyInternals && Array.isArray(window.__skyInternals.jn) && window.__skyInternals.jn.length > 10, null, { timeout: 120000 });
