@@ -1,0 +1,45 @@
+/* 「進捗」タブだけの見た目。管理画面のほかの部品には効かせない。端末の明るい／暗い設定に合わせる。 */
+.progress{color-scheme:light dark;
+--sky:light-dark(#f3a88f,#51324f);--ink:light-dark(#232b42,#fbeee8);--sun:light-dark(#ffdcc0,#7d4863);
+--wall:light-dark(#35425e,#251c34);--wall2:light-dark(#465475,#33283f);--on:#fff;--soft:#d3d8e6;
+--here:#ffe9c4;--here-ink:#2a2033;--red:#b8391f;--hot:#ffab94;--floor:light-dark(#232b42,#171326);
+background:var(--floor);color:var(--on);border-radius:14px;overflow:hidden;font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif}
+.progress *{min-width:0}
+.progress p{color:inherit;font-size:1rem}
+.progress h3,.progress h4{font-weight:900;line-height:1.3;word-break:auto-phrase;margin:0}
+.progress .sky-part,.progress .ground{padding-inline:clamp(16px,4vw,44px)}
+.progress .sky-part{background:var(--sky);color:var(--ink);padding-top:clamp(24px,4vw,44px);overflow:hidden}
+.progress .sky-part h3{font-size:clamp(27px,4.4vw,42px)}
+.progress .goal{position:relative;text-align:center;padding:44px 12px 26px;isolation:isolate}
+.progress .goal::before{content:"";position:absolute;z-index:-1;left:50%;top:14px;width:min(380px,92%);aspect-ratio:1;border-radius:50%;background:var(--sun);transform:translateX(-50%)}
+.progress .goal span{font-weight:700;font-size:15px}
+.progress .goal strong{display:block;font-weight:900;line-height:1.3;font-size:clamp(21px,3vw,30px)}
+.progress .tower{list-style:none;padding:0;margin:0;position:relative;color:var(--on)}
+.progress .tower>li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px 36px;padding:22px clamp(16px,3vw,32px);background:var(--wall)}
+.progress .tower>li:nth-child(even){background:var(--wall2)}
+.progress .tower>li:first-child{border-top:10px solid var(--floor)}
+.progress .tower>li.now{background:var(--here);color:var(--here-ink);--soft:#5d4f5f;--hot:var(--red)}
+.progress h4{font-size:clamp(20px,2.4vw,25px)}
+.progress h4 b{display:inline-block;margin-right:.5em}
+.progress .tower p{margin:4px 0 0}
+.progress .you{display:inline-flex;align-items:center;gap:6px;margin-bottom:6px;padding:2px 12px 2px 6px;background:var(--red);color:#fff;font-weight:900;font-size:15px}
+.progress .you svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.progress .gate{font-weight:700;font-size:14px;color:var(--soft);margin-bottom:6px}
+.progress .gates{display:grid;gap:10px}
+.progress .c{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;font-weight:700;line-height:1.35}
+.progress .c em{font-style:normal;font-weight:900;white-space:nowrap}
+.progress .c i{grid-column:1/-1;height:10px;background:color-mix(in srgb,currentColor 22%,transparent)}
+.progress .c i::before{content:"";display:block;height:100%;width:var(--p);background:var(--hot)}
+.progress .ground{padding-block:32px 24px}
+.progress .ground h3{font-size:clamp(22px,3vw,30px);margin-bottom:10px}
+.progress .do{padding-left:1.5em;margin:0 0 22px}
+.progress .do li{padding-block:5px;max-width:44em}
+.progress .do b{font-weight:900;color:var(--hot)}
+.progress .no{padding:14px 0 26px}
+.progress .no b{font-weight:900}
+.progress details{border-top:1px solid #ffffff2e}
+.progress summary{cursor:pointer;padding-block:12px;font-weight:700}
+.progress ul{margin:0 0 18px;padding-left:1.3em;font-size:15px;color:var(--soft)}
+.progress ul li{padding-block:3px}
+.progress a{color:inherit;font-size:inherit;text-decoration:underline}
+@media(max-width:640px){.progress .tower>li{grid-template-columns:minmax(0,1fr)}}
