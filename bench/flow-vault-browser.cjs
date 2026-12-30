@@ -55,9 +55,9 @@ const go = (page, spot, opt = {}) => page.evaluate(([s, o]) => {
     // 追手：目の前にいる・かわしの合図が出ている
     const front = await page.evaluate(s => { VAULT.start(s, { press: -1, fast: true }); for (let i = 0; i < 38; i++) VAULT.one(false); const c = __game.P, F = skyFlowVault, free = F.look(), I = __skyInternals;
       const z = { pos: { x: c.pos.x + 1.2, y: c.pos.y, z: c.pos.z }, dead: false }; I.Jt.push(z); const blocked = F.look(); z.pos.x = c.pos.x - 1.2; const behind = F.look(); I.Jt.splice(I.Jt.indexOf(z), 1);
-      const P = skyParry, d = Object.getOwnPropertyDescriptors(P); Object.defineProperty(P, 'cue', { configurable: true, get: () => ({ atkT: 1 }) }); Object.defineProperty(P, 'shown', { configurable: true, get: () => 'red' }); const cue = F.look();
-      Object.defineProperty(P, 'cue', d.cue); Object.defineProperty(P, 'shown', d.shown); return { free: free.kind || free.why, blocked: blocked.why, behind: behind.kind || behind.why, cue: cue.why }; }, spots.dive);
-    assert.deepEqual(front, { free: 'dive', blocked: 'front', behind: 'dive', cue: 'cue' }, 'かわしが先・後ろの追手では止めない');
+      const P = skyParry, d = Object.getOwnPropertyDescriptors(P); Object.defineProperty(P, 'cue', { configurable: true, get: () => ({ atkT: 1 }) }); Object.defineProperty(P, 'shown', { configurable: true, get: () => 'red' }); let real = true; Object.defineProperty(P, 'takes', { configurable: true, get: () => real }); const cue = F.look(); real = false; const lost = F.look();   // takes：今押せば、かわしになる（12/30。本物の追手で確かめるのは cue-yield-browser.cjs）
+      for (const k of ['cue', 'shown', 'takes']) Object.defineProperty(P, k, d[k]); return { free: free.kind || free.why, blocked: blocked.why, behind: behind.kind || behind.why, cue: cue.why, lost: lost.kind || lost.why }; }, spots.dive);
+    assert.deepEqual(front, { free: 'dive', blocked: 'front', behind: 'dive', cue: 'cue', lost: 'dive' }, 'かわしが先（かわしにならない押しは、乗り越えになる）・後ろの追手では止めない');
     // 噛まれないのは宙の間だけ：着いた後の前転は、ふつうの走り（state normal）
     const roll = await page.evaluate(s => { VAULT.start(s, { press: .2, fast: true }); let air = 0, ground = 0; for (let i = 0; i < 90; i++) { VAULT.one(false); const p = skyFlowVault.pose(); if (p) p.air ? air++ : (ground++, __game.P.state === 'normal' || (ground = -999)); } return { air, ground }; }, spots.dive);
     assert.ok(roll.air > 10 && roll.ground > 15, '宙と前転 ' + JSON.stringify(roll));

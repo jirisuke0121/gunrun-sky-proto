@@ -452,7 +452,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   // 合図が出た時刻：今の合図の追手ならその始まり、前に合図を出した追手ならその時刻（出していなければ分からない＝見ていたことにする）。
   const cueAt = z => cue && cue.z === z ? cue.start : (cued.has(z) ? cued.get(z) : null);
   const weigh = (g, at, before) => judge({ now: ce(), press: at, prev: before, onGround: g.c.onGround, state: g.c.state, zombies: g.Jt, player: g.c.pos, safeUntil: drill() ? -9 : g.c.invuln, pvel: g.c.vel, pre, whiffUntil, coolUntil, cueAt, red, windup });
-  // 今ジャンプを押したら（もう押してあれば、その押しが）かわしになるか（12/30、docs/TRAP_SPOTS_2026-12-29.md の 14 章、`?cueYield=0` で前）。壁の技・つながる道・乗り越え・決め技は、これが真の間だけ譲る。
+  // 今ジャンプを押したら（もう押してあれば、その押しが）かわしになるか（12/30、docs/TRAP_SPOTS_2026-12-29.md の 13 章、`?cueYield=0` で前）。壁の技・つながる道・乗り越え・決め技は、これが真の間だけ譲る。
   //   前は合図が見えている間ずっと譲っていたので、かわしに数えない押し（合図が出て see 秒より前・連打・空振りの後）と、着く所が無くて出なかったかわしが、
   //   どちらにもならず、ただのジャンプになっていた。実プレイ（12/29）：谷の壁の根もとで輪を見て押し、合図が出て 0.08・0.10 秒だったので奈落へ＝2 回ともそこで負けた。
   const YIELD = query.get('cueYield') !== '0'; let noRoom = -99;   // noRoom：着く所が無くて、かわせなかった押し
