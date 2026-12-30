@@ -28,10 +28,11 @@
   // ③ 荷揚げ：鐘楼（−66.5〜−64.5, −8〜−6）の先の腕から下がる綱。荷が落ちた分だけ上がる。滑り降りる綱は zip0 → zip1（どちらも足元の位置）
   const HOIST = Object.freeze({ x: -65.5, z: -4.75, arm: 20.95, low: 5.4, high: 15.6, load: [-63.75, 13.7, -4.75], zip0: [-63.8, 18, -5], zip1: [-7, 8.1, -4], cut: .895, hold: 1.25, deck: [-64.75, 16.6, -5.9] });
   const zipAt = u => mix3(HOIST.zip0, HOIST.zip1, u), ZIP = (() => { const L = len(sub(HOIST.zip1, HOIST.zip0)), u0 = .016, v0 = 10, v1 = 23, D = L * (.985 - u0), T = 2 * D / (v0 + v1), s = t => v0 * t + (v1 - v0) * t * t / (2 * T); let cut = 0; while (cut < T && u0 + s(cut) / L < HOIST.cut) cut += .005; return { L, T, cut, u: t => u0 + s(t) / L, start: zipAt(u0) }; })();
+  const FREE = !/[?&]lineFree=0(&|$)/.test(root.location?.search || ''), FREE_LAND = FREE ? -14.4 : -17;   // 着いた所で、指を離したまま押しても次が出る（12/30、設計書 8 章。?lineFree=0 で前。つながる道と同じ切り替え）
   // zone [x0, z0, x1, z1, y]：始まりの床（also＝ほかの始められる床）。to：この点の方へ倒していれば出る（aim は内積の下限）
   const MOVES = Object.freeze({
     fuchi: { zone: [-7.6, 12.65, -.8, 14.65, 8], to: [-5.05, 17.4], aim: .7 },
-    himo: { zone: [-26.5, 13.4, -22.5, 17.35, 4.6], also: [[-22.35, 13.1, -19.3, 17.8, 4.2], [-19.4, 16.6, -17, 17.8, 4.2] /* 樽の南 */], solo: [-26.5, 15.4, -23, 17.35, 4.6], to: [-30, 17.6], aim: .5 },
+    himo: { zone: [-26.5, 13.4, -22.5, 17.35, 4.6], also: [[-22.35, 13.1, -19.3, 17.8, 4.2], [-19.4, 16.6, FREE_LAND, 17.8, 4.2] /* 樽の南。鉄棒から着く所（x −15.3）まで：前は −17 からで、着く前に出た輪が着いた瞬間に消え、その間の押しがふつうのジャンプになった */], solo: [-26.5, 15.4, -23, 17.35, 4.6], to: [-30, 17.6], aim: .5 },
     kata: { zone: [-57.6, 14.1, -53.5, 17.95, 4.4], also: [[-52.2, 15.3, -47.7, 17.95, 5]], solo: [-57.4, 14.1, -53.9, 16.3, 4.4], to: [-56, 12.6], aim: .2 },
     tobikomi: { zone: [-57, 12.4, -54.4, 13.6, 12.3], also: [[-58.2, 12, -53.6, 14.3, 11.85]] /* 棟から斜面へずれた所 */, solo: [-57, 12.4, -54.4, 13.6, 12.3], to: [-66, 3.4], aim: .3 },
     tsuna: { zone: [-67, -8.4, -63.9, -5.4, 16.6], solo: [-67, -8.4, -63.9, -5.4, 16.6], to: [-58, -5], aim: .5 },
@@ -89,9 +90,11 @@
   const S = root.skySouthLine = root.skySouth = { ...api, on, active: null, queued: null, ready: false, guarding: false, foe: null, ringAt: null, stats: { early: 0, away: 0, sharp: 0, missed: 0, tobiori: 0 } };
   for (const id of ORDER) S.stats[id] = 0;
   const I = () => root.__skyInternals, kicks = root.skyWallKicks, stick = () => root.skyTownLine?.stick;
+  // 続けて来た技の着地では、指を離していても次を受ける（つながる道と同じ切り替え ?lineFree=0。本人の実機：荷揚げで足場に立って 0.3 秒後の押しが、ふつうのジャンプになって 13 m 落ちた。離していると、着く前に出ていた輪も着いた瞬間に消えていた）
+  S.free = FREE;
   let prevT = 0, chain = null, idle = 0, held = null, lock = 0;
   const BAR = () => { const a = root.skySwing?.active, id = a && a.direction[0] < -.9 && BARS[a.bar.id]; return id ? { a, id } : null; };   // 西へ振れている間だけ
-  const aims = (c, id) => { if (id === 'tsuri' && c.pos.y < 3.6) return true; const M = MOVES[id], x = M.to[0] - c.pos.x, z = M.to[1] - c.pos.z, l = Math.hypot(x, z) || 1, w = stick(), v = Math.hypot(c.vel.x, c.vel.z), aim = chain ? M.aim : Math.max(M.aim, JUST.solo); return w ? (w[0] * x + w[1] * z) / l > aim : v > 2.5 && (c.vel.x * x + c.vel.z * z) / l > aim * v; };
+  const aims = (c, id) => { if (id === 'tsuri' && c.pos.y < 3.6) return true; const M = MOVES[id], x = M.to[0] - c.pos.x, z = M.to[1] - c.pos.z, l = Math.hypot(x, z) || 1, w = stick(), v = Math.hypot(c.vel.x, c.vel.z), aim = chain ? M.aim : Math.max(M.aim, JUST.solo); return w ? (w[0] * x + w[1] * z) / l > aim : v > 2.5 ? (c.vel.x * x + c.vel.z * z) / l > aim * v : FREE && !!chain && after(chain) === id; };   // 止まって着いた人が、まだ指を離しているのは「別の方」ではない（12/30、設計書 8 章）
   const lip = c => !c.onGround && c.state === 'normal' && !c.swingFlight && c.vel.y > -4 && (c.airT ?? 1) < .22;   // 縁を出た直後（走るだけの跳びの出始めも）
   const zones = id => !chain && MOVES[id].solo ? [MOVES[id].solo] : [MOVES[id].zone, ...MOVES[id].also || []], ready = id => id === 'himo' ? S.props?.line?.mode !== 'ride' && S.props?.line?.mode !== 'loose' : id === 'tsuri' ? (S.props?.load?.mode ?? 'rest') === 'rest' : true;   // 通し始めは狭く（ふつうの跳びを取らない）。折れた柱・落ちた荷では始められない
   const inZone = (c, id, e = 0) => ready(id) && zones(id).some(Z => c.pos.x > Z[0] - e && c.pos.z > Z[1] - e && c.pos.x < Z[2] + e && c.pos.z < Z[3] + e && Math.abs(c.pos.y - Z[4]) < (e ? 1.2 : .35));
