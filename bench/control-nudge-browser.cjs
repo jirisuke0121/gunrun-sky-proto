@@ -25,6 +25,7 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sp
   try {
     if (only.includes('1')) {   // ① PC：いつも出る「ジャンプ Space」・止まっている人・段差・噛まれた後・Q の空振り・緊急退避の名前
       const p = await open(); assert.ok(await p.evaluate(() => { run(.5, { alone: true }); return shown('pcJumpKey') && document.getElementById('pcJumpKey').textContent.includes('Space'); }), 'PC に「ジャンプ Space」');
+      await p.waitForFunction(() => document.getElementById('tFlash') && document.getElementById('autoDodgeGauge'));   // かわしのゲージは、始まって最初に描いたコマで作られる（auto-dodge.js の loop）
       const box = await p.evaluate(() => { const r = id => { const q = document.getElementById(id).getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; }; return { key: r('pcJumpKey'), others: ['tFlash', 'autoDodgeGauge'].map(r) }; });
       for (const o of box.others) assert.ok(box.key[0] >= o[2] || box.key[2] <= o[0] || box.key[1] >= o[3] || box.key[3] <= o[1], '重ならない ' + JSON.stringify(box)); assert.ok(box.key[3] <= 720, '画面の中');
       assert.deepEqual(await p.evaluate(() => run(3, { alone: true })), [null], '追手がいなければ、立っていても出さない');

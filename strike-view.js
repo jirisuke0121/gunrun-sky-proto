@@ -50,14 +50,15 @@
     v(ax + sx, ay + sy, az + sz, c, 0); v(ax, ay, az, c, a0); v(bx, by, bz, c, a1); v(ax - sx, ay - sy, az - sz, c, 0); v(ax, ay, az, c, a0); v(bx, by, bz, c, a1);
   }
   // 点の並びをつないだ帯（古いほど細く薄い）
+  // 12/30：1 区切りごとに配列と物を作らない（光っている間ずっと、使い捨てのメモリの 1〜2 割がここだった。頂点の値と順番は前と同じ）
   function ribbon(T, w, c, a, life) {
-    const Fx = R.y * U.z - R.z * U.y, Fy = R.z * U.x - R.x * U.z, Fz = R.x * U.y - R.y * U.x; let last = null;
+    const Fx = R.y * U.z - R.z * U.y, Fy = R.z * U.x - R.x * U.z, Fz = R.x * U.y - R.y * U.x; let had = false, lx = 0, ly = 0, lz = 0, lsx = 0, lsy = 0, lsz = 0, la = 0;
     for (let i = 0; i < T.length; i++) {
       const p = T[Math.max(0, i - 1)], q = T[i], r = T[Math.min(T.length - 1, i + 1)], k = clamp(1 - (time - q.t) / life), dx = r.x - p.x, dy = r.y - p.y, dz = r.z - p.z;
-      let sx = dy * Fz - dz * Fy, sy = dz * Fx - dx * Fz, sz = dx * Fy - dy * Fx; const l = Math.hypot(sx, sy, sz) || 1, h = w * (.3 + .7 * k) / l, now = { x: q.x, y: q.y, z: q.z, sx: sx * h, sy: sy * h, sz: sz * h, a: a * k };
-      if (last && (last.a > .01 || now.a > .01)) for (const e of [1, -1]) { const A = [last.x + last.sx * e, last.y + last.sy * e, last.z + last.sz * e], B = [now.x + now.sx * e, now.y + now.sy * e, now.z + now.sz * e];
-        v(last.x, last.y, last.z, c, last.a); v(now.x, now.y, now.z, c, now.a); v(...B, c, 0); v(last.x, last.y, last.z, c, last.a); v(...B, c, 0); v(...A, c, 0); }
-      last = now;
+      const sx = dy * Fz - dz * Fy, sy = dz * Fx - dx * Fz, sz = dx * Fy - dy * Fx, l = Math.hypot(sx, sy, sz) || 1, h = w * (.3 + .7 * k) / l, nx = q.x, ny = q.y, nz = q.z, nsx = sx * h, nsy = sy * h, nsz = sz * h, na = a * k;
+      if (had && (la > .01 || na > .01)) for (let e = 1; e >= -1; e -= 2) { const bx = nx + nsx * e, by = ny + nsy * e, bz = nz + nsz * e;
+        v(lx, ly, lz, c, la); v(nx, ny, nz, c, na); v(bx, by, bz, c, 0); v(lx, ly, lz, c, la); v(bx, by, bz, c, 0); v(lx + lsx * e, ly + lsy * e, lz + lsz * e, c, 0); }
+      had = true; lx = nx; ly = ny; lz = nz; lsx = nsx; lsy = nsy; lsz = nsz; la = na;
     }
   }
   // 稲妻：a → b を折れ線にして、毎回ちがう形で引く

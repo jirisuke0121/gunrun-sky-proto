@@ -19,7 +19,8 @@
     window.skyBoot.leave({ kicker: level, title: place, line: '夜明けまで、生き延びろ。', map: 'old-town', place: window.skyHomePlace?.(id) });
     const url = new URL(location.href); url.searchParams.set('go', '1');
     if (url.searchParams.get('unlock') === 'reset') url.searchParams.delete('unlock');
-    setTimeout(() => location.assign(url.href), 400);   // 記録の送信が始まってから移る（skyMapGo と同じ 0.4 秒）
+    // 記録の送信が始まってから移る（skyMapGo と同じ 0.4 秒）。12/30：同じページの読み直しなので replace＝前の町を「戻る」のために覚えさせない（docs/PAGE_MEMORY_2026-12-30.md）
+    setTimeout(() => (window.skyPageRelease || location)[window.skyPageRelease ? 'go' : 'assign'](url.href), 400);
   }
   // ランが始まる入口は、ホームの開始ボタンと、結果の「次」だけが難易度を変える（「もう一度」は同じ難易度）
   document.addEventListener('click', event => {

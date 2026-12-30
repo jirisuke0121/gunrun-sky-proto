@@ -10,6 +10,8 @@
   const LOOK = Object.freeze([
     'aimPose',   // 12/28 銃を構えて狙いへ向くのは撃つ時だけ（human-view.js、docs/SNAG_PASS_2026-12-28.md）
     'firstNight', // 12/28 最初の 1 回だけの始まり方（12/29 から既定、0 で前。本番の 2 分は同じ物。first-night.js、docs/FIRST_NIGHT_2026-12-28.md）
+    'runWarm',   // 12/30 追手の登り口などの前計算をプレイ中も少しずつ進める（home-warm.js。答えは同じ・いつ計算するかだけ）
+    'release',   // 12/30 移るときに前のページを手放す・送り終えた姿勢の元データを捨てる（page-release.js・three-core.js、docs/PAGE_MEMORY_2026-12-30.md。メモリだけ）
     'gapShow',   // 12/24 跳び移りの縁の光（gap-show.js、docs/GAP_LEAP_2026-12-24.md）
     // 12/15 夜 2 横でんぐり返しの体を床へ下ろす（見た目だけ）
     'sideRollLow',
@@ -91,7 +93,7 @@
     'south',   // 12/29 南回り（12/30 から既定。0 で前。中央屋上 → 南の家並み → 大きな綱 → 中央屋上。south-line.js、docs/SOUTH_LINE_2026-12-29.md）
     'eastlap',   // 12/30 東回り（12/30 から既定。0 で前。line-kit.js・east-line.js、docs/LAP_LINES_2026-12-30.md）
     'frames', // 12/28 骨組み屋根の試作（中央屋上 → 東の町の奈落の上に、瓦の落ちた塔の屋根 2 つ。frame-roofs.js、docs/FRAME_ROOFS_2026-12-28.md）
-    'lineFree',   // 12/30 つながる道は、指を離していても間合いが合えば技が出る（別の方へ倒した時だけ、ふつうのジャンプ。line-moves.js、docs/TOWN_LINE_2026-12-27.md 17 章）・南回りも（south-line.js、docs/SOUTH_LINE_2026-12-29.md 8 章）・谷くぐりと壁を蹴る技も（wall-kicks.js、docs/VALLEY_2026-12-29.md 8 章）
+    'lineFree',   // 12/30 つながる道は、指を離していても間合いが合えば技が出る（別の方へ倒した時だけ、ふつうのジャンプ。line-moves.js、docs/TOWN_LINE_2026-12-27.md 17 章）・南回りも（south-line.js、docs/SOUTH_LINE_2026-12-29.md 8 章）・谷くぐりと壁を蹴る技も（wall-kicks.js、docs/VALLEY_2026-12-29.md 8 章）・登る道／東回り／お寺の表／塔へ登る道も（docs/EAST_LINE_2026-12-28.md 8 章）
     'lineHand',   // 12/29 つながる道は自分で押して決める（早い押し・連打は空振り・次へ倒していること。line-moves.js、docs/TOWN_LINE_2026-12-27.md 16 章）
     'wallWide',   // 12/30 壁のすぐ横から走り出す範囲を 2.7 m・外へ 27° に広げた（wall-catch.js、docs/WALL_KICKS_2026-12-28.md 12 章）
     'barLean', 'kickAny', 'wallNear',   // 12/29 鉄棒は壁へ倒して離した時だけ壁の技／壁走り中はどこでも蹴れる／壁のすぐ横は外へ 20° まで走り出す（wall-kicks.js・line-moves.js・wall-jump-spots.js・wall-catch.js、docs/WALL_KICKS_2026-12-28.md 11 章）
