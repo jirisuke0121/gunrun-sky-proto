@@ -1,0 +1,9 @@
+1431 Solda kaydır ve kaç!
+1432 W A S D ile kaç!
+1433 W tuşunu basılı tut ve kaç!
+1434 Zıplamak için Space tuşuna bas
+1435 Zombi parlayınca Zıpla'ya dokunup kaç
+1436 Zombi parlayınca Space ile kaç
+1437 Kanca doluyor
+1438 Menzilde kanca yok · En yakını bu yönde
+1439 Menzilde kanca yok

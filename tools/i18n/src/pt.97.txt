@@ -1,0 +1,9 @@
+1431 Deslize à esquerda e corra!
+1432 Fuja com W A S D!
+1433 Segure W e corra!
+1434 Aperte Space para pular
+1435 Quando o zumbi brilhar, toque em Pular para desviar
+1436 Quando o zumbi brilhar, aperte Space para desviar
+1437 Gancho recarregando
+1438 Nenhum gancho ao alcance · O mais perto é por aqui
+1439 Nenhum gancho ao alcance

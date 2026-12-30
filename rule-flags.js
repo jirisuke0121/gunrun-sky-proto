@@ -50,6 +50,7 @@
     // 案内・初回・計測
     'nightSteps', // 12/23 イージー・ノーマルの段階の目標（言葉だけ。night-steps.js、docs/FIRST_THREE_2026-12-23.md）
     'entry', 'nextHint', // 12/23 初回カードの後の行き先・負けた直後の一手（entry-flow.js・next-hint.js、docs/ENTRY_STEP_2026-12-23.md）
+    'nudge', // 12/30 操作に迷っている人への合図（control-nudge.js、docs/CONTROL_NUDGE_2026-12-30.md。言葉と光だけ）
     'controlsGuide', 'onboarding', 'firstGuide', 'firstLevel', 'skillSpot', 'skillPick', 'namegate', 'guidedEntry', 'learned', 'redWhy',
     'zombiePose', 'domQuiet', 'leapMemo', 'hiddenMatrix', 'probe', // 12/24 端末ごとのコマ数（同じ結果を少ない計算で。docs/DEVICE_FPS_2026-12-24.md）
     'shaderLoad', // 12/25 読み込み中は描かず、シェーダーを裏でまとめて組む（shader-load.js、docs/ENTRY_SMOOTH_2026-12-25.md）

@@ -1,0 +1,9 @@
+1431 Vuốt bên trái và chạy đi!
+1432 Chạy trốn bằng W A S D!
+1433 Giữ W và chạy đi!
+1434 Nhấn Space để nhảy
+1435 Khi zombie phát sáng, chạm Nhảy để né
+1436 Khi zombie phát sáng, nhấn Space để né
+1437 Móc đang hồi
+1438 Không có móc trong tầm · Gần nhất ở hướng này
+1439 Không có móc trong tầm

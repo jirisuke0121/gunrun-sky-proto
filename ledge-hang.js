@@ -310,7 +310,7 @@
       const s = Math.sin(vy + off), co = Math.cos(vy + off);
       return { x: -s * f + co * r, z: -co * f - s * r, mag: Math.min(1, Math.hypot(f, r)), f, r, yaw: vy + off };
     }
-    const crouch = () => !!(I.keys.KeyC || I.keys.ControlLeft || I.inputState.slideHeld);
+    const crouch = () => !!(I.keys.KeyC || I.inputState.slideHeld);
     // 12/09 試作の取っ手（corner・lower）が 1 本でもあるか。無ければ（既定の町・寺）、しゃがみの押しはぶら下がりの間も前と同じに残す
     const proto = () => holds.some(h => h.corner || h.lower === true || h.lead);
     // 取っ手の上が立てる縁か（登り切れるか）：壁の面から奥へ mantleOver の点に、取っ手の高さ −0.15〜+0.6 m の床があり、上に体が入る
