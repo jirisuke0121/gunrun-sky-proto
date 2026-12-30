@@ -215,7 +215,7 @@ function runNote(){
 }
 function field(value){return value==null||value===''?'—':String(value)}
 const fmtTime=t=>Number.isFinite(t)?new Date(t).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',hour12:false}):'—';
-const seconds=t=>Number.isFinite(t)?Math.floor(t/60)+':'+(t%60).toFixed(3).padStart(6,'0'):'—';
+const seconds=t=>{if(!Number.isFinite(t))return '—';const ms=Math.round(t*1000);return Math.floor(ms/60000)+':'+(ms%60000/1000).toFixed(3).padStart(6,'0')};
 const column=(key,title,format=field)=>({key,title,format});
 const nameCol=column('name','名前'), atCol=column('at','日時',fmtTime),courseCol=column('course','コース',label), deviceCol=column('device','端末',label), fpsCol=column('fps','平均FPS',num);
 function select(name,options,value,change){
@@ -323,7 +323,8 @@ function runInfo(r){
   for(const c of [...playColumns,...(night?[column('place','順位')]:[column('score','スコア'),column('source','配信元',label),column('version','バージョン')])]){
     info.append(el('dt',c.title),el('dd',c.format(r[c.key])));
   }
-  show('プレイ詳細',info,r.replay?button('再生',()=>play(r),'primary'):el('p','再生データなし'));
+  show('プレイ詳細',info,r.replay?button('再生',()=>play(r),'primary'):r.listedReplay?
+    actions(el('p','この一覧からは再生できません。「全プレイ」の再生ボタンから見られます（管理者の接続が必要）。'),button('全プレイを開く',()=>{detail.close();tab='plays';render()})):el('p','再生データなし'));
 }
 function plays(rows,store='plays'){
   return grid(rows,[...playColumns,...(night?[column('place','順位')]:[column('score','スコア'),column('source','配信元',label)])],{facet:playFacets,open:runInfo,store,sort:'at',play:true,searchHint:'名前・コース・結果を検索'});
@@ -341,7 +342,9 @@ function showPlayers(rows){
 function recent(rows){
   const rs=rows.map(r=>({...r,name:r.racerName||r.name||'名前なし',at:Date.parse(r.playedAt),course:r.course||r.map,
     mode:r.mode||r.difficulty,outcome:night?(r.finishPosition?r.finishPosition+'位':'完走'):label(r.reason),
-    fps:r.averageFps,seconds:night?r.timeMs/1000:r.t,country:r.countryCode}));
+    fps:r.averageFps,seconds:night?r.timeMs/1000:r.t,country:r.countryCode,
+    // 空中回廊の公開一覧の replay は有無だけで記録の番号が無いので、ここからは再生しない。
+    ...(night?{}:{replay:undefined,listedReplay:!!r.replay})}));
   output.append(el('p',night?'公開完走記録の最新50件。日時は完走時刻です。':'公開プレイ記録の最新50件。日時は受信時刻です。'),
     grid(rs,[...playColumns.filter(c=>c.key!=='device'),column('playNumber','何回目'),...(night?[column('rankName','ランク'),column('rankLevel','レベル')]:[column('score','スコア')])],
       {facet:playFacets.slice(0,2),sort:'at',open:r=>runInfo({...r,place:r.finishPosition}),searchHint:'名前・コースを検索'}));
@@ -445,7 +448,7 @@ async function render(){
   }catch(e){
     if(id!==serial)return;
     const denied=e.status===401||e.status===403;
-    if(denied){token='';clearPrivate();credentials();controls()}
+    if(denied){token='';clearPrivate();credentials();controls();$('refresh').hidden=!connected()&&!['summary','recent'].includes(tab)}
     output.replaceChildren(el('p',denied?'権限を確認できません。接続情報を確認してください。':'取得できませんでした。通信と接続状態を確認して更新してください。','warn'));
     $('stamp').textContent='取得失敗';
   }finally{if(id===serial)$('refresh').disabled=false}

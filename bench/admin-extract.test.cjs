@@ -59,3 +59,11 @@ const navWatch=fs.readFileSync('nav-watch.js','utf8'),emitted=[...navWatch.match
 assert.ok(emitted.length>=5,'found the causes nav-watch emits: '+emitted);
 for(const c of emitted)assert.ok(CAUSE[c],'the admin page explains cause '+c);
 console.log('PASS admin extract: points, stuck entries, causes and formatting');
+
+// --- 地図の表は、画面で選べるマップと難易度を全部持つ -------------------------------------
+const maps=JSON.parse(fs.readFileSync('tools/admin/maps.json','utf8'));
+const names=key=>Object.keys(vm.runInContext(key,ctx));
+for(const m of names('MAP_NAME'))assert.ok(maps[m]?.length>10,'maps.json has boxes for '+m);
+const listed=html.match(/state\.allDiffs = \[([^\]]*)\]/)[1];
+for(const d of names('DIFF_NAME').filter(d=>d!=='unknown'))assert.ok(listed.includes("'"+d+"'"),'map tab lists difficulty '+d);
+console.log('maps and difficulties ok');

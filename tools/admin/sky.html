@@ -357,7 +357,7 @@ function setData(d, label) {
   const count = m => d.points.filter(p => p.map === m).length;
   $('map').innerHTML = Object.keys(MAP_NAME).map(m => `<option value="${m}">${MAP_NAME[m]}（${d.runs.filter(r => r.map === m).length}プレイ・${count(m)}件）</option>`).join('');
   state.map = maps.sort((a, b) => count(b) - count(a))[0] || 'old-town'; $('map').value = state.map;
-  state.allDiffs = ['easy', 'normal', 'hard', 'legacy'].filter(x => d.runs.some(r => r.diff === x) || d.points.some(p => p.diff === x));
+  state.allDiffs = ['easy', 'normal', 'hard', 'extreme', 'legacy'].filter(x => d.runs.some(r => r.diff === x) || d.points.some(p => p.diff === x));
   state.diffs = new Set(state.allDiffs);
   $('diffs').innerHTML = state.allDiffs.map(x => `<label><input type="checkbox" data-diff="${x}" checked>${DIFF_NAME[x]}</label>`).join('') || '—';
   buildBands(); state.focus = null; state.cause = null; $('detail').textContent = '—';
