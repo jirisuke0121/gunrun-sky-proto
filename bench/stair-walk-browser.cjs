@@ -59,8 +59,10 @@ try{
   await page.screenshot({path:'browser-evidence/stairs/'+(map.startsWith('index')?'town':'practice')+'.png'});
  }
  // 階段の足もとへ走り込んでも「よじ登り」に化けない（12/30、docs/TRAP_SPOTS_2026-12-29.md 15 章）：寺も。登録の無い段を足したら、ここには出ないので tools/stuck/probe.cjs でも見る
+ // 前の決まりで落ちることの確かめ：node bench/stair-walk-browser.cjs stairFoot=0（12/30：旧市街・寺とも落ちる）
+ const extra=process.argv[2]?'?'+process.argv[2]:'';
  for(const map of ['index.html','temple.html']){
-  await page.goto(base+map);await page.waitForFunction(()=>window.__game&&window.skyStairWalk&&!document.getElementById('bStart').disabled);
+  await page.goto(base+map+extra);await page.waitForFunction(()=>window.__game&&window.skyStairWalk&&!document.getElementById('bStart').disabled);
   const result=await page.evaluate(()=>{
    const g=window.__game,c=g.P,I=window.__skyInternals,failures=[];g.S.sendLog=false;g.startGame();g.GAME.over=false;g.GAME.spawnT=g.GAME.surgeT=1e9;Object.assign(g.S,{autoFire:false,aimAuto:false,autoSprint:true});let cases=0;const ids=new Set();
    for(const f of window.skyStairWalk.flights){if(f.roof||f.id==='temple-pond-skimmer-step'/* 池の底から上がる階段：1 段めが 0.64 m あり、そこは本当によじ登る */)continue;
