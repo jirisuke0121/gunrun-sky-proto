@@ -133,7 +133,7 @@
     game.ue.add(group);
 
     // 表示: 離す合図と握力。
-    const hint = document.createElement('div');
+    const hint = document.createElement('div'); hint.id = 'ropeHint';
     hint.style.cssText = 'position:fixed;left:50%;bottom:22%;transform:translateX(-50%);padding:6px 14px;border-radius:14px;background:#23364de6;border:2px solid #ffb647;color:#fff1cd;font:700 15px/1.2 var(--font,sans-serif);pointer-events:none;opacity:0;transition:opacity .15s;z-index:12';
     hint.textContent = 'ジャンプで離す（緑のとき着地）'; document.body.appendChild(hint);
     const tr = window.skyI18n?.tr; if (tr) hint.textContent = tr(hint.textContent);
@@ -203,7 +203,7 @@
       if (!inPlace) { c.pos.set(p.x, p.y, p.z); c.vel.set(e.x * v.u, v.y, e.z * v.u); } // inPlace: 通り道がふさがったので、今いる所からそのまま落ちる
       c.state = 'normal'; c.onGround = false; c.coyote = 0; c.airT = 0; c.edgeJump = why !== 'hook' && window.SKY_ROPE_STATIONS.jumpLike !== false; c.jumpBuf = 0; c.h = 1.75; // ジャンプと同じ扱い：飛び出した後に縁へ届けば、よじ登る・縁をつかむ
       face(Math.atan2(-sign * e.x, -sign * e.z));
-      lastRelease = { why, id: s.id, th: r.th, age: r.age };
+      lastRelease = { why, id: s.id, th: r.th, age: r.age, ok: !!r.ok };
       r.n.from = r.th; r.n.yawFrom = r.n.yaw; r.n.lock = RETURN_SECONDS; r.n.mat.color.setHex(0xffa21f);
       stats.ropeReleases = (stats.ropeReleases || 0) + 1;
       riding = null; pressed = false; hint.style.opacity = '0';
@@ -277,7 +277,7 @@
         hint.textContent = tr ? tr(text) : text;
         hint.style.background = cue.ok ? '#16754a' : '#23364de6';
       }
-      n.mat.color.setHex(cue.ok ? 0x7ef0aa : 0xffa21f);
+      n.mat.color.setHex(cue.ok ? 0x7ef0aa : 0xffa21f); r.ok = !!cue.ok;
       hint.style.opacity = '1';
       if (s.timing) bar.style.opacity = '0'; else showGrip();
       c.jumpBuf = 0;
@@ -312,7 +312,7 @@
     base.active = () => !!orig.active?.() || !!riding;
     base.state = () => riding ? { th: riding.th, w: riding.w, side: 'S' + riding.n.s.id } : orig.state?.() || null;
     base.side = () => riding ? 'S' + riding.n.s.id : orig.side?.() || null;
-    Object.assign(window.skyRopeStations, { press() { if (riding) pressed = true; }, step, cancel, active: () => !!riding, current: () => riding && { id: riding.n.s.id, th: riding.th, w: riding.w, e: riding.e },
+    Object.assign(window.skyRopeStations, { press() { if (riding) pressed = true; }, step, cancel, active: () => !!riding, current: () => riding && { id: riding.n.s.id, th: riding.th, w: riding.w, e: riding.e, ok: !!riding.ok }, /* ok：今が緑か・離した時に緑だったか（move-guide.js） */
       ready: id => nodes[id].lock <= 0, grip: () => grip, lastRelease: () => lastRelease,
       canGrab: () => grip >= GRIP_MIN && !assistFlight, assistFlight: () => assistFlight,
       spendGrip(dt) { grip = Math.max(0, grip - dt / GRIP_SECONDS); showGrip(); return grip > 0; },

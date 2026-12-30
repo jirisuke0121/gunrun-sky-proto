@@ -1468,6 +1468,24 @@
 1467	遅い	Too late
 1468	輪が重なったらジャンプ	Jump when the rings meet
 1469	輪が重なったら	When the rings meet
+1470	技で跳び移る	Leap across
+1471	飛び込んで渡る	Dive across
+1472	宙返りで降りる	Flip down
+1473	高く飛び込む	Dive from up high
+1474	窓へ飛び込む	Dive through the window
+1475	手をついて越える	Vault over
+1476	飛び込んで乗る	Dive on top
+1477	壁を蹴って乗る	Kick up and over
+1478	かわす	Dodge
+1479	蹴ってかわす	Dodge with a kick
+1480	登る	Climb
+1481	ジップで滑る	Ride the zipline
+1482	滑り降りる	Slide down
+1483	フックで飛ぶ	Hook over
+1484	壁へ進む	Move toward the wall
+1485	緑になったら	When it turns green
+1486	緑になったら離す	Let go when it turns green
+1487	光ってからジャンプ	Jump after the flash
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left

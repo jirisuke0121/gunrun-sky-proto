@@ -98,7 +98,7 @@ export function createSlopeSlide(game, button = document.getElementById('tSlide'
     const label = ready ? '斜面を滑り降りる' : '下り斜面で使用できます';
     if (button.skyAriaLabel !== label) { button.skyAriaLabel = label; button.setAttribute('aria-label', label); }
   }
-  return { prepare, move, frame, canStart, get lip() { return active && c.state === 'slide' ? lip : null; }, get active() { return active && c.state === 'slide'; }, get slope() { return held; }, get lastLip() { return lastLip; } };
+  return { prepare, move, frame, canStart, here: current, get lip() { return active && c.state === 'slide' ? lip : null; }, get active() { return active && c.state === 'slide'; }, get slope() { return held; }, get lastLip() { return lastLip; } };
 }
 
 if (typeof window !== 'undefined' && window.__skyInternals) {

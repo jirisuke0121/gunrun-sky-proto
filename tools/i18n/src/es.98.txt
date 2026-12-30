@@ -28,3 +28,21 @@
 1467 Muy tarde
 1468 Salta cuando se unan los aros
 1469 Cuando se unan los aros
+1470 Salta al otro lado
+1471 Lánzate al otro lado
+1472 Baja con una voltereta
+1473 Lánzate desde lo alto
+1474 Lánzate por la ventana
+1475 Salta apoyando las manos
+1476 Lánzate encima
+1477 Patea la pared y sube
+1478 Esquiva
+1479 Patea y esquiva
+1480 Sube
+1481 Baja por la tirolina
+1482 Deslízate
+1483 Vuela con el gancho
+1484 Ve hacia la pared
+1485 Cuando se ponga verde
+1486 Suéltate cuando se ponga verde
+1487 Salta después del destello

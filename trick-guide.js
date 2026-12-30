@@ -8,7 +8,7 @@
 //   判定・線・点・無敵は変えない。自動では押さない（本人「全自動にならないように注意」）。
 // 難易度を問わない。練習・入門・記録の再生では出ない。自動操作のブラウザ（検査・測定）では出ない。確かめるときは ?trickGuide=1。
 (root => {
-  const RULE = Object.freeze({ slow: .35, lead: .24, cap: 2.4, see: 1.1, miss: 1.1, late: .5, perRun: 3, hold: .12, near: 3.2, far: 26, level: 9 });   // 倍率・押せる時刻の何秒前からゆっくりにするか（ゲームの秒）・1 回の上限（実時間）・輪が出る秒（gap-show.js の LINE.show）・外した理由を出す秒（実時間）・締め切りの後、遅い押しと言う間（ゲームの秒）・1 ランに出す回数・消える前に残す秒・入口の印の見える距離と高さの差
+  const RULE = Object.freeze({ slow: .35, lead: .24, cap: 2.4, see: 1.1, miss: 1.1, late: .5, perRun: 3, hold: .12, near: 3.2, far: 26, level: 9, once: 1.2, long: 2, times: 3, blink: .6, rest: .7, nags: 2, route: 2 });   // 倍率・押せる時刻の何秒前からゆっくりにするか（ゲームの秒）・1 回の上限（実時間）・輪が出る秒（gap-show.js の LINE.show）・外した理由を出す秒（実時間）・締め切りの後、遅い押しと言う間（ゲームの秒）・1 ランに出す回数・消える前に残す秒・入口の印の見える距離と高さの差・ふつうの技（move-guide.js）：1 回のゆっくりの長さ（実時間。long は鉄棒）・1 ランの回数・これより短い途切れは同じ 1 回・次の札まで・外した理由を言う回数・道の技の後、黙っている秒
   // 技 → その押しですること。キーは「道:技」。道の中で名前が重ならないので、道の名前は覚える鍵にだけ使う
   const VERB = Object.freeze({
     south: { fuchi: '飛び降りる', bou1: '離す', himo: '綱をつかむ', houri: '離す', kata: '肩を踏む', tobikomi: '飛び込む', tsuri: '綱をつかむ', ageru: '蹴って上へ', tsuna: '綱をつかむ', oriru: '離す' },
@@ -20,7 +20,7 @@
   });
   // 押した時刻 d（ちょうどからの秒）→ 外した理由。null＝押していない
   const reason = (d, win) => d == null ? 'none' : d < -win ? 'early' : d > win ? 'late' : null;
-  const WORD = Object.freeze({ early: '早い', late: '遅い', none: '輪が重なったらジャンプ' });
+  const WORD = Object.freeze({ early: '早い', late: '遅い', none: '輪が重なったらジャンプ', green: '緑になったら離す', glow: '光ってからジャンプ' });
   // 今の段：wait＝重なるまで・win＝前後の幅 → 'wait'（まだ）| 'now'（押せる）
   const stage = (wait, win) => wait > win + 1e-6 ? 'wait' : 'now';
   const slows = (q, known) => !!q && q.judged && !known && !q.got && !q.off && q.wait <= q.win + RULE.lead;
@@ -49,7 +49,7 @@
   }
   // できたか：その技の回数が増えたか
   const sum = o => Object.values(o || {}).reduce((n, v) => n + (typeof v === 'number' ? v : 0), 0);
-  const count = (way, id) => { const T = { south: root.skySouth, east: root.skyLapLine, front: root.skyFrontLine, line: root.skyLineMoves, ascent: root.skyAscent }[way]?.stats; return way === 'wall' ? Object.values(root.skyWallKicks?.stats || {}).reduce((n, o) => n + (o && typeof o === 'object' ? o[id] || 0 : 0), 0) : id === 'dive' ? sum(root.skyTownLine?.stats) + (root.skyTownLine?.dive || root.skyTownLine?.ride ? 1 : 0) : T?.[id] || 0; };
+  const count = (way, id) => { if (way === 'move') return S.more?.count(id) || 0; const T = { south: root.skySouth, east: root.skyLapLine, front: root.skyFrontLine, line: root.skyLineMoves, ascent: root.skyAscent }[way]?.stats; return way === 'wall' ? Object.values(root.skyWallKicks?.stats || {}).reduce((n, o) => n + (o && typeof o === 'object' ? o[id] || 0 : 0), 0) : id === 'dive' ? sum(root.skyTownLine?.stats) + (root.skyTownLine?.dive || root.skyTownLine?.ride ? 1 : 0) : T?.[id] || 0; };
   const seen = new Map();   // このランで出した技 → 始めの回数
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S.known)); } catch { /* 残せなければ、次も出る */ } };
   function learn() { for (const [key, base] of seen) { const [way, id] = key.split(':'), n = count(way, id); if (n < base) seen.set(key, n); else if (n > base) { seen.delete(key); if (!S.known[key]) { S.known[key] = 1; (S.log[key] ||= [0, 0, 0])[1] = 1; save(); } } } }
@@ -63,10 +63,11 @@
 #trickGuide{display:flex;align-items:center;gap:.4em}
 #trickGuide,#trickMiss{box-sizing:border-box;padding:.26em .5em;border-radius:.5em;background:#07131ca6}
 #trickGuide kbd{box-sizing:border-box;padding:.28em .6em;border-radius:.34em;background:#fff;color:#0d2433;font:900 .82em/1 system-ui,sans-serif;text-shadow:none;box-shadow:0 .14em 0 #0009}
+#trickGuide[data-hue=green][data-stage=now] kbd{background:#7ef0aa}#trickGuide[data-hue=orange] kbd{background:#ffb24d}#trickGuide[data-hue=red] kbd{background:#ff7a63}
 #trickGuide[data-stage=now][data-judged] kbd{background:#7ef0ff;box-shadow:0 .14em 0 #0009,0 0 0 .2em #7ef0ff66}
 #trickGuide span{font-size:.72em;opacity:.92}
 #trickMiss{color:#fff}
-.trick-tell #swingHint{visibility:hidden}
+.trick-tell :is(#swingHint,#ropeHint,#wallrunGuide,#blastHint){visibility:hidden}
 .sky-ease #trickGuide,.sky-first-night #trickGuide,.fr-say #trickGuide{visibility:hidden}`;
     document.head.append(css); const app = document.getElementById('app') || document.body, make = (tag, id) => { const e = document.createElement(tag); if (id) e.id = id; return e; };
     box = make('div', 'trickGuide'); box.hidden = true; box.setAttribute('role', 'status'); key = make('kbd'); verb = make('b'); wait = make('span'); wait.textContent = '輪が重なったら'; box.append(wait, key, verb); word = make('div', 'trickMiss'); word.hidden = true; word.setAttribute('role', 'status'); app.append(box, word);
@@ -80,21 +81,23 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(Math.max(a, b), v));
   // 輪の右どなり（右が切れるなら左）。時計・目標（上の 15%）と道具のボタン（下の 24%）には重ねない
   function place(el, at, gap = .95) {
-    const s = project(at); if (!s) return false; const app = el.parentElement, W = app.clientWidth, H = app.clientHeight, w = el.offsetWidth || 160, h = el.offsetHeight || 40, off = clamp(gap * s[2], 34, W * .13); let x = s[0] + off; if (x + w > W * .97) x = s[0] - off - w;
-    el.style.transform = `translate(${clamp(x, W * .03, W * .97 - w).toFixed(1)}px,${clamp(s[1] - h / 2, H * .16, H * .74 - h).toFixed(1)}px)`; return true;
+    const s = project(at); if (!s) return false; const app = el.parentElement, W = app.clientWidth, H = app.clientHeight, w = el.offsetWidth || 160, h = el.offsetHeight || 40, off = clamp(gap * s[2], 34, W * .13); const y = clamp(s[1] - h / 2, H * .16, H * .74 - h);
+    let x = s[0] + off; if (x + w > W * (touch() && y + h > H * .5 ? .73 : .97)) x = s[0] - off - w;   // スマホの右下（残弾・射撃・スライド・ジャンプ）に掛かるなら、体の左へ
+    el.style.transform = `translate(${clamp(x, W * .03, W * .97 - w).toFixed(1)}px,${y.toFixed(1)}px)`; return true;
   }
   const put = (el, name, v) => { if (el.dataset[name] !== v) el.dataset[name] = v; }, text = (el, v) => { if (el.dataset.src !== v) { el.dataset.src = v; el.textContent = v; } };
   const off = () => { box.hidden = true; S.shown = null; html.classList.remove('trick-tell'); };
   function show(q, dt) {
     if (!q) { if (box && !box.hidden && (gone += dt) > RULE.hold) off(); return; }
-    if (!box) build(); gone = 0; const st = q.wait > 0 && (q.judged || q.wait > .25) ? stage(q.wait, q.win) : 'now';
-    put(box, 'stage', st); box.toggleAttribute('data-judged', q.judged); wait.hidden = st !== 'wait'; key.hidden = st === 'wait'; text(key, touch() ? 'ジャンプ' : 'Space'); text(verb, VERB[q.way][q.id]);
+    if (!box) build(); gone = 0; const st = q.stage || (q.wait > 0 && (q.judged || q.wait > .25) ? stage(q.wait, q.win) : 'now'), name = q.press ?? (touch() ? 'ジャンプ' : 'Space');
+    put(box, 'stage', st); box.toggleAttribute('data-judged', q.judged); put(box, 'hue', q.hue || ''); wait.hidden = st !== 'wait'; text(wait, q.before || '輪が重なったら'); key.hidden = st === 'wait' || !name; if (name) text(key, name); text(verb, q.verb || VERB[q.way][q.id]);
     box.hidden = false; S.shown = q.key; boxAt = q.at; html.classList.add('trick-tell'); if (!place(box, boxAt)) off();
   }
   function say(why, at) { if (!box) build(); S.last = why; wordLeft = RULE.miss; wordAt = at.slice(); text(word, WORD[why]); word.hidden = false; off(); place(word, wordAt, .6); }
 
   // ── 縮む輪の技を、始まりから見届ける ── w：{ R, run, id, key, just, win, press（ちょうどからの秒）, said }
   let watch = null, pressed = false, spent = 0, prevT = 1e9, used = {};
+  let eased = {}, times = 0, held = 0, ended = { key: null, t: -9 }, nags = 0, quiet = -9, route = -9;   // ふつうの技：ゆっくりにした技・その回数・札を出している秒・最後の札・外した理由を言った回数・次の札まで
   const press = () => { pressed = true; };
   root.addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat) press(); }, true); document.addEventListener('pointerdown', e => { if (e.target?.closest?.('#tJump')) press(); }, true);
   const body = () => { const c = I().c; return [c.pos.x, c.pos.y + 1.7, c.pos.z]; };
@@ -117,13 +120,17 @@
   // 本編の 1 コマごと（時間の倍率を聞かれたとき）。dt は実時間。返り値＝この案内のための倍率
   function step(dt) {
     if (!live()) { if (S.now || box && (!box.hidden || !word.hidden)) hide(); return 1; }
-    const t = I().z.t; if (t < prevT - .5) { hide(); seen.clear(); used = {}; S.log = {}; } prevT = t;
-    const q = root.skyBite?.locked ? null : current(), fresh = q && !S.known[q.key]; learn(); follow(q, t);
+    const t = I().z.t; if (t < prevT - .5) { hide(); seen.clear(); used = {}; S.log = {}; eased = {}; times = 0; ended = { key: null, t: -9 }; nags = 0; quiet = route = -9; S.more?.reset(); } prevT = t;
+    const ring = root.skyBite?.locked ? null : current(); let q = ring || (root.skyBite?.locked || watch ? null : S.more?.current(dt)) || null; if (ring || ways().some(w => w[1]?.active) || root.skyLineMoves?.active || root.skyAscent?.active || root.skyWallKicks?.active) route = t; if (q?.way === 'move' && (S.more.aliased(q.id, S.known) || t - route < RULE.route && !['dodge', 'strike'].includes(q.id))) q = null;   // 道の技をつないでいる間は、ふつうの技の札を割り込ませない（かわしだけ別）
+    const move = q?.way === 'move', fresh = q && !S.known[q.key]; learn(); follow(ring, t);
+    const why = S.more?.watch(S.known); if (why && !ring && nags < RULE.nags) { nags++; say(why, body()); }
     if (wordLeft > 0) { wordLeft -= dt; if (wordLeft <= 0) word.hidden = true; else place(word, wordAt = body(), .6); }
-    if (q?.key !== S.now?.key) { spent = 0; if (fresh) { used[q.key] = (used[q.key] || 0) + 1; (S.log[q.key] ||= [0, 0, 0])[0]++; if (!seen.has(q.key)) seen.set(q.key, count(q.way, q.id)); } } S.now = q;
-    const tell = fresh && !q.got && !q.off && q.wait < RULE.see && used[q.key] <= RULE.perRun && !(wordLeft > 0 && !q.judged) && !root.skyParry?.takes; show(tell ? q : null, dt);
-    S.owns = !!tell && q.judged; S.slow = S.owns && slows(q, false) && I().c.jumpBuf <= 0 && spent < RULE.cap; if (!S.slow) return 1; spent += dt; return RULE.slow;
+    if (q?.key !== S.now?.key) { if (S.now?.way === 'move') { ended = { key: S.now.key, t }; if (S.slow) eased[S.now.key] = 1; if (!move || q.key !== ended.key) quiet = t + RULE.rest; } const again = move && ended.key === q.key && t - ended.t < RULE.blink; if (!again) { spent = 0; held = 0; } if (fresh && !again) { used[q.key] = (used[q.key] || 0) + 1; (S.log[q.key] ||= [0, 0, 0])[0]++; if (!seen.has(q.key)) seen.set(q.key, count(q.way, q.id)); } } S.now = q;
+    const tell = fresh && !q.got && !q.off && q.wait < RULE.see && used[q.key] <= RULE.perRun && !(wordLeft > 0 && !q.judged) && (move ? held < (q.hold || 9) && (t >= quiet || q.key === ended.key || urgent(q)) : !root.skyParry?.takes); show(tell ? q : null, dt); if (tell && move) held += dt;
+    S.owns = !!tell && q.judged; const easy = !!tell && move && q.ease && (q.stage !== 'wait' || q.soon) && !eased[q.key] && spent < (q.rate != null ? RULE.long : RULE.once) && (spent > 0 || times < RULE.times), was = S.slow;
+    S.slow = I().c.jumpBuf <= 0 && (easy || S.owns && slows(q, false) && spent < RULE.cap); if (easy && S.slow && !spent) times++; if (move && was && !S.slow) eased[q.key] = 1; if (!S.slow) return 1; spent += dt; return easy && q.rate || RULE.slow;
   }
+  const urgent = q => ['dodge', 'strike', 'bar', 'rope', 'walljump'].includes(q.id);   // 待たせずに出す（逃すと困る合図・もうつかんでいる物）
   S.step = step; S.current = current;
   // 時間の倍率に重ねる（first-ease.js と同じ。掛け合わせず、遅い方だけ）
   const old = Object.getOwnPropertyDescriptor(root, 'skyTimeScale'); let base = old && 'value' in old ? old.value : null;

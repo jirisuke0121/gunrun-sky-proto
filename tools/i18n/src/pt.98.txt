@@ -28,3 +28,21 @@
 1467 Tarde demais
 1468 Pule quando os anéis se unirem
 1469 Quando os anéis se unirem
+1470 Salte para o outro lado
+1471 Mergulhe até lá
+1472 Desça com um mortal
+1473 Mergulhe do alto
+1474 Mergulhe pela janela
+1475 Salte apoiando as mãos
+1476 Mergulhe para cima
+1477 Chute a parede e suba
+1478 Desvie
+1479 Chute e desvie
+1480 Suba
+1481 Deslize na tirolesa
+1482 Deslize
+1483 Voe com o gancho
+1484 Vá para a parede
+1485 Quando ficar verde
+1486 Solte quando ficar verde
+1487 Pule depois do brilho

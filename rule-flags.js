@@ -69,6 +69,7 @@
     'windowTrick',   // 12/29 窓への飛び込みの決め技（flow-vault.js の toWindow、docs/WINDOW_TRICK_2026-12-29.md）
     'wallCatch', 'wallLeave', 'wallBrink', 'windowAim',   // 12/29 壁走りの角・蹴り・届かない壁で落ちない・壁を走り終えた先に床が無いときだけ手前の床へ降ろす・奈落へ落ちるときだけ、浅い角度でも手の届く縁をつかむ（wall-catch.js）・窓の前の台から窓へ寄せる（window-dive.js、同じ文書の 6 章）
     'ease',   // 12/29 イージーを逃げ切るまで、覚えた技の所で 1 回だけゆっくりに（first-ease.js、docs/FIRST_NIGHT_2026-12-28.md 13 章）
+    'moveGuide',   // 12/31 ふつうのパルクール技の案内（技ごとに 1 回だけゆっくり。move-guide.js、同じ文書の 6 章）
     'trickGuide',   // 12/30 特別な技の案内（縮む輪の間だけ、技ごとに 1 回できるまでゆっくり。trick-guide.js、docs/TRICK_GUIDE_2026-12-30.md）
     'taki',   // 12/28 滝をさかのぼる道（寺だけ、既定。temple-taki.js、docs/TEMPLE_TAKI_2026-12-28.md）
     'hall',   // 12/28 堂の中を抜ける道（寺だけ、既定。temple-hall.js、docs/TEMPLE_HALL_2026-12-28.md）

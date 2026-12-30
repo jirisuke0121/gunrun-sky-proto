@@ -343,19 +343,19 @@ if (typeof window !== 'undefined') (() => {
     counts.gap[kind] = (counts.gap[kind] || 0) + 1; counts.late = (counts.late || 0) + 1; held = null; begin(p); return true;
   }
   // ジャンプボタンの光（スマホ）：今押せば跳び移りの決め技が出る間だけ。0.07 秒おきに見る。先に 0.4 m おきの床の有無だけ見て、縁が近くに無ければ計画は立てない（毎コマの仕事を増やさない）。
-  let hintT = 0, ready = false, button;
+  let hintT = 0, ready = false, button, kindNow = null;
   let at = null;   // 踏み切る縁の点と向き（縁の光が読む。gap-show.js）
   function hint(dt) {
     hintT -= dt; if (hintT > 0) return; hintT = .07;
     const c = I.c; let on = false;
     if (fly) on = false;
-    else if (pending && !c.onGround) on = I.z.t - pending.t <= LATE && c.state === 'normal';
+    else if (pending && !c.onGround) { on = I.z.t - pending.t <= LATE && c.state === 'normal'; if (on) kindNow = pending.p.kind; }
     else if (c.onGround && c.state === 'normal' && I.modeRef() === 'play' && !I.z.over) {
       const best = heading() || (FAR_ON && standing());
       if (held) on = true;
       else if (best) {
         let gap = false; for (let k = .2, far = Math.max(EARLY, LEAP.lead.dive) * best.v + .3; k <= far && !gap; k += .38) gap = world.top(c.pos.x + best.x * k, c.pos.z + best.z * k, c.pos.y - .35, c.pos.y + .3) === null;
-        if (gap) { let q = lookGap(true); farNext = null; if (q.why === 'wait') q = q.plan; else if (q.why) q = early(); if (q) { if (q.wide) farNext = q; on = true; const f = q.from; at = { x: f.x + q.d.x * q.edge, y: q.y0, z: f.z + q.d.z * q.edge, d: q.d }; } }
+        if (gap) { let q = lookGap(true); farNext = null; if (q.why === 'wait') q = q.plan; else if (q.why) q = early(); if (q) { if (q.wide) farNext = q; on = true; kindNow = q.kind; const f = q.from; at = { x: f.x + q.d.x * q.edge, y: q.y0, z: f.z + q.d.z * q.edge, d: q.d }; } }
       }
     }
     if (!on) farNext = null; if (on !== ready) { ready = on; button ??= document.getElementById('tJump'); button?.classList.toggle('gap-ready', on); }
@@ -469,7 +469,7 @@ if (typeof window !== 'undefined') (() => {
   }
   window.skyFlowVault = { get readyAt() { return ready ? at : null; },   // 今押せば跳び移りの決め技が出る（ジャンプボタンと縁の光）
     LEAP, GAP, gapPlan, launch: p => { if (window.SKY_VAULT?.gap && !fly) begin(p); return !!fly; },   // launch：決めた線で跳び移りの決め技を出す（撮影・検査。STEP 2 で押しからも出す）
-    step, pose, camera, look, lookGap, early, pace, RUSH, get rush() { return Math.max(0, rush); }, set rush(v) { rush = v; stall = -.3; }, get held() { return !!held; }, get braceless() { return !!held?.far; }, get farNext() { return farNext; }, GAP_FAR, late, hold, wallRun: p => (I ||= window.__skyInternals) ? wallRun(p) : null, get ready() { return ready; }, planGap, GAP_LOOK: SPAN, plan: planLeap, world, counts, get gapWhy() { return gapWhy; }, get guarding() { return !!I && I.ceRef() < guardUntil && I.c.invuln <= guardUntil + 1e-6; }, get active() { return !!fly; }, get up() { return !!fly || !!tail && !tail.p.gap && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
+    step, pose, camera, look, lookGap, early, pace, RUSH, get rush() { return Math.max(0, rush); }, set rush(v) { rush = v; stall = -.3; }, get held() { return !!held; }, get braceless() { return !!held?.far; }, get farNext() { return farNext; }, GAP_FAR, late, hold, wallRun: p => (I ||= window.__skyInternals) ? wallRun(p) : null, get ready() { return ready; }, get readyKind() { return ready ? kindNow : null; } /* 今押すと出る決め技の種類（move-guide.js） */, planGap, GAP_LOOK: SPAN, plan: planLeap, world, counts, get gapWhy() { return gapWhy; }, get guarding() { return !!I && I.ceRef() < guardUntil && I.c.invuln <= guardUntil + 1e-6; }, get active() { return !!fly; }, get up() { return !!fly || !!tail && !tail.p.gap && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
     get last() { return last; }, get lastWhy() { return lastWhy; },
     get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!v) { fly = null; tail = null; } },   // 検査用（同じページで技あり・なしを比べる）
     cut(go) { if (fly || tail?.hold > 0) return false; if (go) tail = null; return true; },   // 12/25 着いた後の余韻を切る（strike.js。宙・ピタッと止まっている間は切らない）

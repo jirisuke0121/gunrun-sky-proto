@@ -28,3 +28,21 @@
 1467 Çok geç
 1468 Halkalar birleşince zıpla
 1469 Halkalar birleşince
+1470 Karşıya atla
+1471 Dalarak geç
+1472 Takla atarak in
+1473 Yüksekten dal
+1474 Pencereden dal
+1475 Elini koyup aş
+1476 Üstüne dal
+1477 Duvarı tekmeleyip çık
+1478 Kaç
+1479 Tekmeleyip kaç
+1480 Tırman
+1481 Halattan kay
+1482 Aşağı kay
+1483 Kancayla uç
+1484 Duvara doğru git
+1485 Yeşil olunca
+1486 Yeşil olunca bırak
+1487 Parladıktan sonra zıpla

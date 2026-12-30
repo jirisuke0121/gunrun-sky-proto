@@ -331,11 +331,11 @@ export function createSwing(sky, game, course) {
       c.vel.set(a.direction[0] * SWING_LENGTH * Math.cos(a.angle) * a.omega,
         SWING_LENGTH * Math.sin(a.angle) * a.omega, a.direction[1] * SWING_LENGTH * Math.cos(a.angle) * a.omega);
       const launchWindow = a.bar.launchWindow;
-      const ready = a.slipAge===undefined && (!G || a.over) && isPerfectRelease(a.angle, a.omega, launchWindow);
+      const ready = a.slipAge===undefined && (!G || a.over) && isPerfectRelease(a.angle, a.omega, launchWindow); a.ready = ready; a.cue = releaseCueProgress(a.angle, a.omega, launchWindow);   // ready・cue：緑か・緑までの進み（move-guide.js）
       hint.hidden = a.slipAge!==undefined; hint.dataset.ready = String(ready);
       hint.dataset.expiring = String(a.fatigue>=.65);
       updateGripStatus(a);
-      hint.style.setProperty('--swing-progress', releaseCueProgress(a.angle, a.omega, launchWindow));
+      hint.style.setProperty('--swing-progress', a.cue);
       setGripCue(a.bar.id, ready);
       hint.textContent = ready ? '今！' : '';
       if (jumpButton) { jumpButton.dataset.swingReady = String(ready); jumpButton.textContent = jumpLabel; }

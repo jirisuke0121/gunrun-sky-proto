@@ -28,3 +28,21 @@
 1467 Muộn quá
 1468 Nhảy khi hai vòng trùng nhau
 1469 Khi hai vòng trùng nhau
+1470 Nhảy qua
+1471 Lao qua
+1472 Lộn xuống
+1473 Lao xuống từ trên cao
+1474 Lao qua cửa sổ
+1475 Chống tay vượt qua
+1476 Lao lên trên
+1477 Đạp tường leo lên
+1478 Né
+1479 Đá rồi né
+1480 Leo
+1481 Đu dây trượt
+1482 Trượt xuống
+1483 Phóng móc
+1484 Tiến về phía tường
+1485 Khi chuyển xanh
+1486 Thả tay khi chuyển xanh
+1487 Nhảy sau khi lóe sáng
