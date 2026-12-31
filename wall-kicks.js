@@ -84,6 +84,7 @@
       return { id, T: T1 + rollT, T0, T1, at: t => t < T0 ? [mix(p[0], L.edge[0], t / T0), mix(p[1], L.edge[1], t / T0), mix(p[2], L.edge[2], t / T0)] : t < T1 ? a(t - T0) : L.roll ? [mix(L.to[0], L.roll[0], (t - T1) / rollT), L.to[1], mix(L.to[2], L.roll[2], (t - T1) / rollT)] : [...L.to], yaw: face == null ? () => go : t => turn(go, face, smooth(L.roll ? T1 + .2 : T1, T1 + rollT, t)), look: face == null ? () => go : t => t < T1 - .12 ? go : face, land: true, speed: L.speed ?? 6, out: face == null ? [Math.sin(go), Math.cos(go)] : [Math.sin(face), Math.cos(face)] }; }
     return null;
   }
+  const REST = new URLSearchParams(root.location?.search || '').get('wallAgain') || 'keep', SOON = 2.5;   // SOON：蹴って着くまで（この間の押しで、元の壁へ戻さない）
   const AGAIN = 45, api = { SPOTS, VALLEY, plan, AGAIN, canKick };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   const temple = !!root.SKY_TEMPLE_MAP, q = root.location?.search || '', on = new URLSearchParams(q).get('kicks') !== '0' && !(root.SKY_CANYON_MAP && !temple) && !(temple ? /no(gim|isles|south)/ : /[?&](line|roofs)=0(&|$)/).test(q);   // 前の町・前の寺では出さない
@@ -94,8 +95,9 @@
   S.free = FREE; S.loose = false;   // 壁へ倒さずに離した直後：カメラが今の棒の枠の中を通って黒くなるので、すぐ前を描かない（line-moves.js の lens。宙の 0.7 秒だけ）
   let prevT = 0, chain = null, idle = 0, held = null, speedAt = null, finish = null, through = null, into = 0, missed = -99;   // missed：蹴らずに離れた時刻。into：滑り台へ飛び込むまでの歩数。chain：[場所, 前の技]
   // tower：登る道（line-moves.js）と同じ、東の塔へ戻る道。持ち時間 90 秒を分け合う（別々だと、登る道 → 谷くぐりの順に回るだけの走者がノーマルで 36 回中 19 回、2 分持った。設計書 7 章）
-  const tower = () => root.skyTownLine?.climb, spent = k => VALLEY_ON && !!LIST[k].tower && now() - (tower()?.top ?? -1e9) < 90;
-  S.barred = k => spent(k) || now() - (S.last[k] ?? -1e9) < (LIST[k].again || AGAIN);   // again：3 つ続けて回れる橋・北の家・谷は 90 秒（45 秒だと、一周し続ける走者が技なしより持った）
+  const tower = () => root.skyTownLine?.climb, spent = k => VALLEY_ON && REST !== 'all' && !!LIST[k].tower && now() - (tower()?.top ?? -1e9) < 90;
+  const wait = k => REST === '0' || REST === 'keep' && LIST[k].linked ? LIST[k].again || AGAIN : SOON; S.waits = wait;   // 同じ壁は、着いたらまた使える（12/31、本人「同じ壁は使えてもいい」）
+  S.barred = k => spent(k) || now() - (S.last[k] ?? -1e9) < wait(k);   // again：3 つ続けて回れる橋・北の家・谷は 90 秒（45 秒だと、一周し続ける走者が技なしより持った）
   // 縁を出た直後（0.3 秒。走るだけの跳びの出始めも）は、床にいるのと同じに受ける：奈落の手前は、輪が出てから縁までが短い
   const lip = c => !c.onGround && c.state === 'normal' && !c.swingFlight && c.vel.y > -5 && (c.airT ?? 1) < .3;
   // 壁へ向かって倒しているか（同じ壁に横走りの帯がある所の使い分け）。?wallAim=0 で前（向きを見ない）
@@ -160,7 +162,7 @@
       if (L.linked) continue;
       const b = barOf(k); if (b) { if (held?.b === b ? !held.lean : !S.leans(L, b.direction)) continue; return b.want ? L.after ? [k, 'wall'] : null : [k, 'bar']; }
       const kicked = chain && chain[0] === k && chain[1] === 'kick'; if (kicked && L.leap && !dead(k) && (HOLD ? (c.onGround || !L.leap.dive && lip(c)) && shelf(c, L.leap) && bound(c, L.leap) && way(c, k) : c.onGround)) return [k, 'leap'];
-      if (HOLD && kicked && S.barred(k)) continue;   // 続きの間に休みを外すのは、跳び移りだけ（同じ壁を 3 秒おきに 30 回まで蹴り直せた）
+      if (HOLD && kicked && (REST !== '0' || S.barred(k))) continue;   // 続きの間に休みを外すのは、跳び移りだけ（同じ壁を 3 秒おきに 30 回まで蹴り直せた）
       if (chain && chain[0] === k && chain[1] === 'bar' && L.after && !c.onGround) return [k, 'wall'];
       if (enters(c, L.gate)) continue;
       if (atFoot(c, L)) return [k, 'wall'];
@@ -176,7 +178,7 @@
   const puff = (c, n, v) => I().ur?.(c.pos.x, c.pos.y + .06, c.pos.z, n, 'dust', v, .6);
   function begin(k, id, c) {
     const p = plan(id === 'wall' ? from(LIST[k], c) : LIST[k], id, c.pos, I().U.gravity, HOLD && !c.onGround); S.active = { k, id, p, t: 0 }; S.queued = null; S.stats[k][id]++; chain = [k, id]; idle = 0; finish = null; root.skyLandingRoll?.cancel?.();
-    if (id === 'kick') { S.last[k] = now(); if (LIST[k].tower && tower()) tower().top = now(); puff(c, 16, 3.2); c.shake = Math.max(c.shake || 0, .3); I().Tt?.land?.(9); }
+    if (id === 'kick') { S.last[k] = now(); if (LIST[k].tower && REST !== 'all' && tower()) tower().top = now(); puff(c, 16, 3.2); c.shake = Math.max(c.shake || 0, .3); I().Tt?.land?.(9); }
     c.jumpBuf = 0; c.coyote = 0; c.onGround = false; c.state = 'normal'; c.h = 1.75; c.slideBuf = 0; c.crouchPressed = false; c.swingFlight = null; const st = root.__game?.stats; if (st) { st.jumps = (st.jumps || 0) + 1; st.lineMoves = (st.lineMoves || 0) + 1; }
     I().Tt?.jump?.(); root.skyTelemetryProbe?.jumpAccepted?.(now(), 'kicks_' + k + '_' + id);
   }
