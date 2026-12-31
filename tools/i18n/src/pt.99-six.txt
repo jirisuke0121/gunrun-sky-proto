@@ -1,0 +1,18 @@
+1488 Agora é você. Pule quando brilhar acima da sua cabeça
+1489 Agora é pra valer! Sobreviva até o amanhecer
+1490 Sem saída. Vá por aqui
+1491 Para o amanhecer
+1492 Para escapar
+1493 Para a meta
+1494 Para a próxima meta
+1495 Meta alcançada!
+1496 Meta alcançada! Agora até o amanhecer
+1497 Fuja até faltarem 90 s
+1498 Fuja até faltarem 60 s
+1499 Fuja até faltarem 30 s
+1500 Agora, até faltarem 60 s
+1501 Agora, até faltarem 30 s
+1502 No Normal: até faltarem 60 s
+1503 No Normal: até faltarem 30 s
+p117 $1 s para o amanhecer
+p118 Faltam $1 s

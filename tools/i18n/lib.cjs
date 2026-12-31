@@ -35,6 +35,9 @@ const EXTRA_PATTERNS = [
   ['^目標(\\d+)秒まで あと([\\d.]+)秒$', '$2 s short of $1 s'],
   // 2026-12-25 (challenge-score.js): the 1.3x line once kicks and knife kills no longer lose it. docs/STRIKE_2026-12-25.md
   ['^銃撃なしで完走 小計 × ([\\d.]+)$', 'Finished with no shots: subtotal × $1'],
+  // 2026-12-31 (dawn.js, challenge-score.js): one way to write the time left. docs/CONFUSING_SIX_2026-12-31.md
+  ['^夜明けまで あと(\\d+)秒$', '$1 s until sunrise'],
+  ['^あと([\\d.]+)秒$', '$1 s left'],
 ];
 
 function loadBase() {

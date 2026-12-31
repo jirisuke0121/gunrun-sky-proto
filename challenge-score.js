@@ -156,6 +156,7 @@
     card.dataset.low = String(app.clientHeight < 385); // 12/22: 667x375 phones (Thai lines are taller: the last row and the skill bar were cut)
     card.style.setProperty('--result-height', Math.max(220, app.clientHeight - (app.clientHeight < 350 ? 8 : 24)) + 'px');
   }
+  function showLeft(label, seconds) { const e = $('unityResultGoal'); if (!e) return; e.innerHTML = '<small></small> <b></b>'; e.firstChild.textContent = label; e.lastChild.textContent = `あと${(+seconds).toFixed(1)}秒`; }
   function showResult(b, reason, best, bestScore) {
     if (lastResult === b) return;
     lastResult = b; cancelAnimationFrame(animation); fit(); window.skyTipCards?.clear();
@@ -167,7 +168,8 @@
     set('unityResultTitle', failed ? (reason === 'fell' ? '落ちてしまった' : 'つかまった') : '逃げ切った！');
     // 2026-11-29 (dawn.js): with the dawn sky the goal is sunrise (the numbers are the same).
     const sunrise = !!window.skyDawn?.themed, left = Math.max(0, window.__game.RUN_LEN - b.elapsed).toFixed(1);
-    set('unityResultGoal', failed ? `あと${left}秒で${sunrise ? '夜明け' : '逃げ切り'}` : sunrise ? '夜明けまで逃げ切った' : '2分間の逃走をクリア');
+    // 12/31: the seconds left are the reason to go again: a short label and a big number (night-steps.js puts the nearer goal here).
+    if (failed) showLeft(sunrise ? '夜明けまで' : '逃げ切りまで', left); else set('unityResultGoal', sunrise ? '夜明けまで逃げ切った' : '2分間の逃走をクリア');
     set('unityResultDifficulty', `難易度　${window.skyChallenge.name}`);
     set('unityResultBonus', '×' + b.difficulty.toFixed(1));
     set('unitySurvivalMetric', b.elapsed.toFixed(1) + '秒');
@@ -280,7 +282,7 @@
     }, true);
     attachLog(); fit(); sync();
   }
-  window.skyChallengeScore = { enabled, level, evaluate, current, reset, sync, attach, showResult, step, damaged,
+  window.skyChallengeScore = { enabled, level, evaluate, current, reset, sync, attach, showResult, showLeft, step, damaged,
     pursuit: () => tracker?.snapshot(), feedbackRequired: true, feedbackState: () => fx?.snapshot(),
     freeze() { fx?.setActive(false); frozenRun ||= Object.freeze({ ...runNow() }); return frozen ||= Object.freeze({ ...current() }); },
     shakeOffs: () => ({ ...runNow() }),

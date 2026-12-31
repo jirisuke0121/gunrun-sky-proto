@@ -150,7 +150,7 @@
     let el = $('unityResultUnlock');
     if (!el) { el = document.createElement('span'); el.id = 'unityResultUnlock'; best.after(el); }
     let text = '', kind = '';
-    if (step?.reached) { text = `${step.reached}秒 達成！`; kind = 'open'; }   // 12/23 night-steps.js
+    if (step?.reached) { text = step.next === null ? '目標達成！ 次は夜明けまで' : '目標達成！'; kind = 'open'; }   // 12/23 night-steps.js
     else if (opened) { text = opened === 'extreme' ? '超ベリーハード解放！' : 'ハード解放！'; kind = 'open'; }
     else if (RANK[id] >= RANK.hard && !isOpen('extreme') && missingHard().length === 1) { text = need('extreme'); kind = 'next'; }
     el.innerHTML = kind ? '<span></span>' : '';
@@ -174,11 +174,10 @@
     if (open && !(again && top && away)) return { level: open };
     return away;
   }
-  // 12/23 step：ノーマルで目標（60・90 秒。12/29 からイージーも 30・60 秒）を越えて終わったとき。同じ難易度を、次の目標の名前で始める（night-steps.js）。
   // down：負けた直後に 1 つ下の難易度を出す（next-hint.js。「次の一手を 1 つだけ」のうちの 1 つ）。
-  function offerNext(id, down = null, step = null, again = false) {
+  function offerNext(id, down = null, again = false) {
     const retry = $('unityRetry'), actions = $('unityResultActions'); if (!retry || !actions) return;
-    const go = down ? { level: down } : step?.reached ? { level: step.level } : id ? suggest(id, again) : null, next = go?.level;
+    const go = down ? { level: down } : id ?   /* 12/31 目標を越えて負けた回は、別のボタンを出さない：「次は夜明けまで」も「もう一度逃げる」も、同じ難易度をもう 1 回だった */ suggest(id, again) : null, next = go?.level;
     let button = $('unityNext');
     if (!button && !next) return;
     if (!button) {
@@ -192,7 +191,7 @@
     button.hidden = !next; actions.dataset.next = String(!!next); actions.dataset.clear = String(!!id && !!next);
     if (!next) return;
     button.dataset.next = next; if (go.map) button.dataset.map = go.map; else delete button.dataset.map;
-    button.textContent = go.map ? `${window.skyMapGo.name(go.map)}で${LEVEL_NAME[next]}に挑戦` : down ? 'イージーで逃げ切る' : step?.reached ? window.skyNightSteps.nextLabel(step.next) : next === 'normal' && window.skyNightSteps?.label() || NEXT_LABEL[next];
+    button.textContent = go.map ? `${window.skyMapGo.name(go.map)}で${LEVEL_NAME[next]}に挑戦` : down ? 'イージーで逃げ切る' : next === 'normal' && window.skyNightSteps?.label() || NEXT_LABEL[next];
     if (go.map) window.skyMapGo.prefetch();
   }
   function hookResult() {
@@ -208,7 +207,7 @@
         const hint = window.skyNextHint?.result(played && id !== 'legacy', reason, b.elapsed);
         const step = played && window.skyNightSteps && id in window.skyNightSteps.LEVELS && reason !== 'time' ? window.skyNightSteps.result(b.elapsed, id) : null;
         banner(dev() ? null : opened, real ? id : null, step);
-        offerNext(real && MAPS.includes(mapHere()) ? id : null, hint === 'down' ? 'easy' : null, step, again);
+        offerNext(real && MAPS.includes(mapHere()) ? id : null, hint === 'down' ? 'easy' : null, again);
         if (opened) watch();
       } catch (error) { console.warn('difficulty unlock', error); }
       return out;

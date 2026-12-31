@@ -1,0 +1,18 @@
+1488 Ahora tú. Salta cuando brille sobre tu cabeza
+1489 ¡Ahora va en serio! Sobrevive hasta el amanecer
+1490 Sin salida. Ve por aquí
+1491 Para el amanecer
+1492 Para escapar
+1493 Para el objetivo
+1494 Para el próximo objetivo
+1495 ¡Objetivo logrado!
+1496 ¡Objetivo logrado! Ahora hasta el amanecer
+1497 Huye hasta que queden 90 s
+1498 Huye hasta que queden 60 s
+1499 Huye hasta que queden 30 s
+1500 Ahora, hasta que queden 60 s
+1501 Ahora, hasta que queden 30 s
+1502 En Normal: hasta que queden 60 s
+1503 En Normal: hasta que queden 30 s
+p117 $1 s para el amanecer
+p118 Faltan $1 s

@@ -149,7 +149,8 @@
         hint.textContent = isTouch() ? 'ドラム缶をタップで爆破ジャンプ！' :
           'ドラム缶をクリック／Qキーで爆破ジャンプ！';
         // 2026-12-25: one line at a time. The first run's coach (entry-flow.js) stands in the same place, and the guided course says it in its own words.
-        hint.style.display = window.skyEntry?.coach?.text || window.skyGuidedMode ? 'none' : 'block';
+        // 12/31: also behind the first-run card and the control nudges (走って逃げろ・行き止まり), which are drawn over it.
+        hint.style.display = window.skyEntry?.coach?.text || window.skyGuidedMode || window.skyFirstRunGuide?.visible || window.skyControlNudge?.now || window.skyControlNudge?.turning ? 'none' : 'block';
       } else {
         mark.style.opacity = '0';
         hint.style.display = 'none';

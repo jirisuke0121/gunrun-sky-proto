@@ -31,6 +31,7 @@
 #unityResultTitle{font-size:30px;margin:0;line-height:1.25;font-weight:800;letter-spacing:.04em}
 #unityResultGoal{font-size:13px;color:#edb58e;margin:0;text-align:right;line-height:1.6}
 #unityResultCard[data-failed=true]{border-top-color:#8696a2}#unityResultCard[data-failed=true] #unityResultGoal{color:#b6c2cb}
+#unityResultGoal b{display:block;color:#ffd27a;font-size:32px;font-weight:800;line-height:1.1;white-space:nowrap}#unityResultGoal small{display:block;font-size:13px;line-height:1.3;color:#dce3e8;white-space:nowrap}
 #unityResultContent{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.65fr);gap:12px 26px;padding-top:18px;min-height:0;overflow:auto;overscroll-behavior:contain}
 .uc-points{display:flex;flex-direction:column;justify-content:center;container-type:inline-size;min-width:0;padding:10px 20px 12px 0;border-right:1px solid #3a4855}
 .uc-total-label{font-size:16px;margin:0;color:#dce3e8;font-weight:700}
@@ -54,11 +55,11 @@
 #unityResultActions button:disabled{opacity:.5;cursor:wait}#unityResultActions button:focus-visible,#unityScoreDetails button:focus-visible{outline:3px solid #fff1c4;outline-offset:2px}
 #unityScoreDetails{position:absolute;inset:3%;overflow:auto;z-index:2;background:#101a25fa;padding:24px;color:#edf7fc;text-shadow:none;border:1px solid #657380;border-radius:8px}#unityScoreDetails[hidden]{display:none}#unityScoreDetails h2{margin-top:0}
 #unityResultCard[data-compact=true]{padding:10px 18px 8px}
-#unityResultCard[data-compact=true] header{padding-bottom:8px}#unityResultCard[data-compact=true] .uc-result-top{margin-bottom:5px}
-#unityResultCard[data-compact=true] #unityResultTitle{font-size:24px}#unityResultCard[data-compact=true] #unityResultGoal{font-size:12px}
+#unityResultCard[data-compact=true] header{padding-bottom:5px}#unityResultCard[data-compact=true] .uc-result-top{margin-bottom:0}
+#unityResultCard[data-compact=true] #unityResultTitle{font-size:24px}#unityResultCard[data-compact=true] #unityResultGoal{font-size:12px}#unityResultCard[data-compact=true] #unityResultGoal b{font-size:28px;line-height:1}#unityResultCard[data-compact=true] #unityResultGoal small{font-size:12px}#unityResultCard[data-low=true] #unityResultGoal b{font-size:24px}
 #unityResultCard[data-compact=true] #unityResultContent{padding-top:9px;gap:7px 20px}
 #unityResultCard[data-compact=true] .uc-points{padding:6px 16px 6px 0}#unityResultCard[data-compact=true] .uc-total-label{font-size:14px}
-#unityResultCard[data-compact=true] .uc-total{margin:8px 0}
+#unityResultCard[data-compact=true] .uc-total{margin:3px 0}
 #unityResultCard[data-compact=true] .uc-breakdown>div{padding:4px 0;gap:8px;grid-template-columns:22px minmax(0,1fr) auto}
 #unityResultCard[data-compact=true] .uc-breakdown img{width:21px;height:21px}#unityResultCard[data-compact=true] .uc-entry span{font-size:13px}
 #unityResultCard[data-compact=true] .uc-entry p{font-size:11px;margin-top:2px}#unityResultCard[data-compact=true] .uc-breakdown b{font-size:20px}

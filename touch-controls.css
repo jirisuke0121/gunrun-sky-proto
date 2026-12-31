@@ -18,8 +18,9 @@ html.touch #tSlide:disabled{pointer-events:none}
 #tSlide.slope-ready{opacity:1;border-color:#8bf1f0;background:#19666be6;box-shadow:0 0 0 3px #7ee8ef44}
 #tSlide.slope-active{opacity:.8;border-color:#b3ffff;background:#21575bd9}
 /* 跳び移りの決め技（flow-vault.js、?gapTrick=1）：今押せば出る間だけ。滑れる斜面の光と同じ色 */
-#tJump.line-now{background:#2fb8c4!important;box-shadow:0 0 0 5px #7ef0ffcc,0 0 30px #7ef0ff!important}
-#tJump.gap-ready{border-color:#8bf1f0;background:#19666be6;box-shadow:0 0 0 3px #7ee8ef44}
+/* 12/31 練習でかわしを教えている間（first-night.js の .sky-first-dodge）は、跳び移りの光を出さない：「光ったらジャンプ」と紛れて、ただ跳んでいた */
+:where(html:not(.sky-first-dodge)) #tJump.line-now{background:#2fb8c4!important;box-shadow:0 0 0 5px #7ef0ffcc,0 0 30px #7ef0ff!important}
+:where(html:not(.sky-first-dodge)) #tJump.gap-ready{border-color:#8bf1f0;background:#19666be6;box-shadow:0 0 0 3px #7ee8ef44}
 html.touch #tJump{
   left:auto;top:auto;right:var(--touch-right);
   width:var(--touch-main);height:var(--touch-main);

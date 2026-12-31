@@ -37,7 +37,7 @@ swap('kc=new P(-.45,1,.35).normalize();', 'kc=window.skySunDir=new P(-.45,1,.35)
 swap('od.intensity=Mt(2,5,ba)', 'od.intensity=Mt(window.skyAmbient??2,5,ba)');
 swap('<script src="./rope-swing.js?v=20261211-dodge-v1"></script>', '<script type="module" src="./mood.js?v=20261223-extra-v1"></script>\n<script src="./dawn-clock.js?v=20261225-hud-paint-v1"></script>\n<script type="module" src="./far-scenery.js?v=20261225-climb-v2"></script>\n<script src="./rope-swing.js?v=' + hashOf('rope-swing.js') + '"></script>');
 // 夜明けまでの 2 分（dawn.js）：旧市街と同じく、得点の決まり（survival-score.js）のあとに読む。
-swap('<script src="./survival-score.js?v=20261225-bare-bonus"></script>', '<script src="./survival-score.js?v=20261225-bare-bonus"></script>\n<script src="./dawn.js?v=20261225-smooth-v5"></script>');
+swap('<script src="./survival-score.js?v=20261225-bare-bonus"></script>', '<script src="./survival-score.js?v=20261225-bare-bonus"></script>\n<script src="./dawn.js?v=20261231-six1"></script>');
 swap('<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>', '<script>window.SKY_CANYON_MAP=window.SKY_TEMPLE_MAP</script>\n<script src="./temple-pond-skim.js?v=' + hashOf('temple-pond-skim.js') + '"></script>');
 // Keep the starting DASH ring behind the trial, and the chase camera inside the gap between posts.
 swap('window.skyDash?.placePickups(c.pos,c.yaw);', 'window.skyDash?.placePickups(c.pos,window.skyPondSkim?.start?c.yaw+Math.PI:c.yaw);');
@@ -48,7 +48,7 @@ swap('if(window.skySwing?.step(n,{fwdIn:t,strIn:e}))return;', 'if(window.skyPond
 // 12/04：クリアの場面（clear-scene.js。旧市街と同じ部品）。成功したランだけ結果画面を約7秒待たせ、追手が崩れ、ヘリが来て走者を吊り上げる。
 //   旧市街のページと同じ 2 か所の入口：ランの終わりの待ち時間（hold）と、描く直前（frame）。dawn.js が朝日の瞬間に start() を呼ぶ。
 // dawn.css（夜明けの時計の朝日・一言・画面の縁・成功の印・場面の間 HUD を消す）も読む。12/04 まで寺のページに無く、時計の一言が飾りなしで出ていた。
-swap('<script src="./dawn.js?v=20261225-smooth-v5"></script>', '<script src="./dawn.js?v=20261225-smooth-v5"></script>\n<link rel="stylesheet" href="./dawn.css?v=20261227-home">\n<script src="./clear-scene.js?v=20261229-trap-v7"></script>');
+swap('<script src="./dawn.js?v=20261231-six1"></script>', '<script src="./dawn.js?v=20261231-six1"></script>\n<link rel="stylesheet" href="./dawn.css?v=20261227-home">\n<script src="./clear-scene.js?v=20261229-trap-v7"></script>');
 swap('z.overT+=n;for(let h of Jt)h.anim(n);z.overT>1.4&&Ev();return}', 'z.overT+=n;for(let h of Jt)h.anim(n);z.overT>(window.skyClearScene?.hold?.()??1.4)&&Ev();return}');
 swap('window.skyDecoy?.frame(),jv(n)', 'window.skyDecoy?.frame(),window.skyClearScene?.frame?.(n),jv(n)');
 // 12/04：開幕の輸送機とパラグライダー（旧市街と同じ paraglider-opening.js。寺の設定は temple-world.js の SKY_PARAGLIDER）

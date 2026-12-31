@@ -63,6 +63,8 @@
     const left = Math.max(0, Math.ceil(RUN - clamp(Number(seconds) || 0, 0, RUN) - 1e-6));
     return Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
   }
+  // The same number as the clock right above it (challenge-score.js rounds): one way to write the time left, in seconds (12/31).
+  const leftOf = seconds => Math.max(0, Math.round(RUN - clamp(Number(seconds) || 0, 0, RUN)));
   // How much the chasers smoke as the sunrise gets close: nothing until 30 s before sunrise, then up to full in 12 s.
   // The player always looks at the chasers, so "the morning is coming for them" shows where the eyes already are.
   const smokeLevel = seconds => smooth((clamp(Number(seconds) || 0, 0, RUN) - (RUN - 32)) / 12);
@@ -279,11 +281,13 @@
       }
       return true;
     }
+    let counted = -1;
+    function count(seconds) { const n = leftOf(seconds); if (n === counted) return; counted = n; line.querySelector('b').textContent = `夜明けまで あと${n}秒`; }   // it keeps counting with the clock while it is up
     function say(kind, seconds, ms) {
       if (!hud()) return;
       const name = api.nightName(root.skyChallenge?.id), small = line.querySelector('small');
       small.textContent = kind === 'start' ? name : ''; small.hidden = !small.textContent;
-      line.querySelector('b').textContent = '夜明けまで あと' + until(seconds);
+      count(seconds);
       line.dataset.kind = kind; line.hidden = false; api.state.line = kind;
       clearTimeout(lineTimer); lineTimer = setTimeout(() => { if (line) line.hidden = true; api.state.line = null; }, ms);
     }
@@ -336,6 +340,7 @@
           // The sunrise: the sun crests the ridge once in the run (dawn-clock.js rise.p; Hard: during the second bell). The
           // sunlight comes in with a full pulse and the light shafts, so there is one moment that says "the sun is up".
           if (!rose && clock?.rise && p >= clock.rise && z.t > 0) { rose = true; risenAt = z.t; pulse(1, 3.4, true); }
+          if (line && !line.hidden) count(z.t);
           lastBell = bell; lastT = z.t;
         }
       } else if (run && z.over && !won) {

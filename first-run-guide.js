@@ -105,12 +105,12 @@
   const clock = () => document.querySelector('#unityScoreHud .unity-counter');
   let missionRun = false;   // this run opened with the card: dawn.js does not say the same thing again on landing
   const missionSpec = () => ({
-    kind: 'mission', blocking: false, ms: 5500, place: 'below',
+    kind: 'mission', blocking: false, ms: window.skyFirstNight?.waiting ? 0 : 5500, place: 'below',   // 12/31 first-night.js holds the world until the runner moves, and takes the card away afterwards
     // 2026-11-29 (dawn.js): with the dawn sky the two minutes are the end of the night.
     ...(window.skyDawn?.themed
       // 12/06 (docs/FIRST_GOAL_2026-12-06.md): one verb from the first card on - "survive until dawn". The night-watch story
       // stays on the home heading and in the scenes (plane, bell, pickup).
-      ? { title: '夜明けまで、生き延びろ！', body: '朝日が昇れば、ゾンビは動けなくなる。' }
+      ? { title: window.skyFirstNight?.waiting ? '本番！ 夜明けまで、生き延びろ' : '夜明けまで、生き延びろ！', body: '朝日が昇れば、ゾンビは動けなくなる。' }
       : { title: 'ミッション：2分間、生き残れ！', body: '時間いっぱい逃げ切ればクリア。' }),
     targets: () => [clock()].filter(Boolean),
     after: () => {},
@@ -138,7 +138,8 @@
     const mode = g.mode, real = !g.z?.mission && !window.skyGuidedMode;
     if (mode === 'menu' || mode === 'over') missionRun = false;
     if (current?.kind === 'mission' && mode !== 'play') hide();
-    if (mode === 'play' && real && !current) {
+    // 12/31 not before or during first-night.js's practice: a card shown there was spent, and the real run opened without it
+    if (mode === 'play' && real && !current && !window.skyFirstNight?.spot) {   // spot: a practice is about to start or is on
       // The first real run of any difficulty (a first-timer normally gets here through 本番イージー).
       if (!state.mission && clock()?.getBoundingClientRect().width > 0) { save({ mission: 1, ran: 1 }); show(missionSpec()); }
       else if (!state.ran) save({ ran: 1 });
