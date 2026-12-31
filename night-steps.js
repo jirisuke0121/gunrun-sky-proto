@@ -5,7 +5,8 @@
 //   ・そのマップのその難易度をまだ逃げ切っていない人だけ。ランは 60 秒で終わらない（越えたら、そのまま夜明けまで続く）。
 //   ・難易度・時間割・得点・ランキングの版には触らない（目標の言葉とボタンの文字だけ）。30 秒ごとの鐘と同じ時刻。
 (root => {
-  const STEPS = Object.freeze([60, 90]), LEVELS = Object.freeze({ easy: Object.freeze([30, 60]), normal: STEPS }), KEY = 'gunrun-night-steps-v1', HISTORY = 'gunrun-run-history-v1', MAPS = ['old-town', 'temple'];
+  // 12/31 画面の時間は「残り」にそろえる（時計が残り秒なので。前は 88秒・あと1:30・30秒達成 の 3 通りが同時に出ていた）。中の計算は生き延びた秒のまま
+  const LENGTH = 120, STEPS = Object.freeze([60, 90]), LEVELS = Object.freeze({ easy: Object.freeze([30, 60]), normal: STEPS }), KEY = 'gunrun-night-steps-v1', HISTORY = 'gunrun-run-history-v1', MAPS = ['old-town', 'temple'];
   const goalFor = (best, level = 'normal') => LEVELS[level].find(s => best < s) ?? null;
   // before：これまでのその難易度の最長（秒）。reached＝このランで初めて越えた一番上の目標、next＝次の目標（null は夜明け）。
   function outcome(before, elapsed, level = 'normal') {
@@ -33,14 +34,14 @@
     if (!active(level)) return null;
     const map = mapHere(), before = best(map, level), out = { ...outcome(before, elapsed, level), level };
     if (elapsed > before) { try { localStorage.setItem(KEY, JSON.stringify({ ...(read(KEY, {}) || {}), [slot(map, level)]: Math.round(elapsed * 10) / 10 })); } catch { /* storage unavailable */ } }
-    const line = $('unityResultGoal');
-    if (line && out.reached === null && out.goal !== null) line.textContent = `目標${out.goal}秒まで あと${Math.max(.1, out.left).toFixed(1)}秒`;
-    else if (line && out.reached !== null && out.next !== null) line.textContent = `次の目標は${out.next}秒`;
+    // 12/31 結果の右上に大きく 1 つだけ：手の届く方（次の目標）までの残り。目標が夜明けの人は「夜明けまで」のまま（challenge-score.js）
+    const to = out.reached === null ? out.goal : out.next;
+    if (to !== null) root.skyChallengeScore?.showLeft?.(out.reached === null ? '目標まで' : '次の目標まで', Math.max(.1, to - elapsed));
     return out;
   }
   // ボタンの文字。
-  const label = () => { const g = goal(); return g === undefined ? '' : g === null ? '' : `ノーマルで${g}秒に挑戦`; };
-  const nextLabel = next => next === null ? '次は夜明けまで' : `次は${next}秒に挑戦`;
+  const label = () => { const g = goal(); return g === undefined ? '' : g === null ? '' : `ノーマルで残り${LENGTH - g}秒まで逃げる`; };
+  const nextLabel = next => next === null ? '次は夜明けまで' : `次は残り${LENGTH - next}秒まで`;
 
   // プレイ中：降り立って 3.5 秒だけ目標、越えた瞬間に 2.6 秒だけ「達成」。常には出さない。
   let el, target = null, lastT = 1e9, until = 0, kind = '';
@@ -55,8 +56,8 @@
     if (!el) { const host = document.querySelector('#hud .hud-tl') || $('hud'); if (!host) return;   // 左上の列：画面の中央は襲来の予告・得点の加算と重なる（60 秒に同時に出る）
       el = document.createElement('p'); el.id = 'nightGoal'; el.setAttribute('role', 'status'); el.hidden = true; host.append(el); }
     if (target !== null) {
-      if (kind === '' && t > .3 && t < 5) say('goal', 3500, `<small>目標</small> <span>${target}秒生き延びる</span>`);
-      else if (t >= target) { const reached = target; target = goalFor(t + 1e-6, level); say('done', 2600, `<span>${reached}秒 達成！</span> <small>${nextLabel(target)}</small>`); }
+      if (kind === '' && t > .3 && t < 5) say('goal', 3500, `<small>目標</small> <span>残り${LENGTH - target}秒まで逃げる</span>`);
+      else if (t >= target) { target = goalFor(t + 1e-6, level); say('done', 2600, `<span>目標達成！</span> <small>${nextLabel(target)}</small>`); }
     }
     const hide = performance.now() > until; if (el.hidden !== hide) el.hidden = hide;
   }

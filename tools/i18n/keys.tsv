@@ -1486,7 +1486,23 @@
 1485	緑になったら	When it turns green
 1486	緑になったら離す	Let go when it turns green
 1487	光ってからジャンプ	Jump after the flash
-1488	今、スライド！	Now slide!
+1488	次は自分で。頭の上が光ったら、ジャンプ	Your turn. Jump when the flash appears over your head
+1489	本番！ 夜明けまで、生き延びろ	This is it! Survive until dawn
+1490	行き止まり。こっちへ	Dead end. Go this way
+1491	夜明けまで	Until sunrise
+1492	逃げ切りまで	Until escape
+1493	目標まで	To the goal
+1494	次の目標まで	To the next goal
+1495	目標達成！	Goal reached!
+1496	目標達成！ 次は夜明けまで	Goal reached! Now make it to dawn
+1497	残り90秒まで逃げる	Run until 90 s are left
+1498	残り60秒まで逃げる	Run until 60 s are left
+1499	残り30秒まで逃げる	Run until 30 s are left
+1500	次は残り60秒まで	Next: 60 s left
+1501	次は残り30秒まで	Next: 30 s left
+1502	ノーマルで残り60秒まで逃げる	On Normal: run until 60 s are left
+1503	ノーマルで残り30秒まで逃げる	On Normal: run until 30 s are left
+1504	今、スライド！	Now slide!
 p0	^(\\d+)秒停止$	Stun $1s
 p1	^技あと(\\d+)$	$1 moves
 p2	^装填中 · あと([\\d.]+)秒$	Reloading · $1 s left
@@ -1604,3 +1620,5 @@ p113	^衝撃玉は残り0個 · あと技(\\d+)回で1個補充$	No Shockwaves �
 p114	^ライフ (.+) 衝撃玉 (.+) 撃破 (.+)（落下 (.+)） ゾンビ (.+)$	Life $1 · Shockwave $2 · Kills $3 (drops $4) · Zombies $5
 p115	^目標(\\d+)秒まで あと([\\d.]+)秒$	$2 s short of $1 s
 p116	^銃撃なしで完走 小計 × ([\\d.]+)$	Finished with no shots: subtotal × $1
+p117	^夜明けまで あと(\\d+)秒$	$1 s until sunrise
+p118	^あと([\\d.]+)秒$	$1 s left

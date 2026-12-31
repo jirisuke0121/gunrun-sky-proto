@@ -848,4 +848,20 @@ Space で跳ぶ	Press Space to jump
 緑になったら	When it turns green
 緑になったら離す	Let go when it turns green
 光ってからジャンプ	Jump after the flash
+次は自分で。頭の上が光ったら、ジャンプ	Your turn. Jump when the flash appears over your head
+本番！ 夜明けまで、生き延びろ	This is it! Survive until dawn
+行き止まり。こっちへ	Dead end. Go this way
+夜明けまで	Until sunrise
+逃げ切りまで	Until escape
+目標まで	To the goal
+次の目標まで	To the next goal
+目標達成！	Goal reached!
+目標達成！ 次は夜明けまで	Goal reached! Now make it to dawn
+残り90秒まで逃げる	Run until 90 s are left
+残り60秒まで逃げる	Run until 60 s are left
+残り30秒まで逃げる	Run until 30 s are left
+次は残り60秒まで	Next: 60 s left
+次は残り30秒まで	Next: 30 s left
+ノーマルで残り60秒まで逃げる	On Normal: run until 60 s are left
+ノーマルで残り30秒まで逃げる	On Normal: run until 30 s are left
 今、スライド！	Now slide!

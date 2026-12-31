@@ -46,4 +46,4 @@
 1485 Khi chuyển xanh
 1486 Thả tay khi chuyển xanh
 1487 Nhảy sau khi lóe sáng
-1488 Trượt ngay!
+1504 Trượt ngay!

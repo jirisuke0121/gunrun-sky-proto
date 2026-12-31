@@ -95,7 +95,7 @@
 #stopGuide b i{font-style:normal;color:var(--cue,#ffc35a)}
 #stopGuide kbd{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);min-width:240px;box-sizing:border-box;padding:12px 26px;border:2px solid #fff;border-bottom-width:6px;border-radius:10px;background:#0d1a24e6;color:#fff;font:800 24px/1.2 system-ui,sans-serif;text-align:center;animation:stopGuideKey .7s infinite alternate}
 .sky-stop-jump #tJump,.sky-stop-slide #tSlide{z-index:25!important;background:#ff7a4a!important;color:#fff!important;border-color:#fff!important;opacity:1!important;box-shadow:0 0 0 6px #ffffff40,0 0 26px #ff7a4a!important;animation:stopGuideKey .7s infinite alternate}
-.sky-stop :is(#swingHint,#swingGripStatus,#ropeHint,#wallrunGuide,#blastHint,#escapeRouteHint,#trickMiss,#controlNudge,#hookMiss,#dawnLine,#nightGoal),.sky-stop:not(.sky-stop-mark) #hookMark{visibility:hidden!important}
+.sky-stop :is(#swingHint,#swingGripStatus,#ropeHint,#wallrunGuide,#blastHint,#escapeRouteHint,#trickMiss,#controlNudge,#turnWay,#hint,#toast,#hookMiss,#dawnLine,#nightGoal),.sky-stop:not(.sky-stop-mark) #hookMark{visibility:hidden!important}
 #stopGuideTrace{position:absolute;inset:0;z-index:22;width:100%;height:100%;pointer-events:none;overflow:visible}
 #stopGuideTrace path{fill:none;stroke-linecap:round;stroke-dasharray:1 17}
 #stopGuideTrace path.b{stroke:#2a1604;stroke-width:11}
@@ -124,7 +124,7 @@
   // ── 止める・再開 ──
   let fire = null, freedAt = -1e9, prevT = 1e9, count = 0, last = -1e9, ramp = 0, off = 0, lost = 0, skip = new Set(), armed = null, base0 = null;
   const push = () => { const g = I(), k = g.keys, i = g.inputState, x = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) + (Math.abs(i.x) > .18 ? i.x : 0), y = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + (Math.abs(i.y) > .18 ? -i.y : 0); return Math.hypot(x, y) > .3 ? [x, y] : null; };
-  const live = () => { const g = G(), i = I(), N = root.skyFirstNight; return !!g && !!i && g.mode === 'play' && !g.GAME.over && !i.z.over && !(N && N.stage !== 'off') && !N?.frozen && !N?.reteach && !root.skyEntry?.coach?.text && !html.classList.contains('fr-say') && !root.skyBite?.locked && !root.skyFirstEase?.now && !root.skyFirstRunGuide?.visible && (root.skySniper?.state || 'off') === 'off' && !root.skyHumanView?.firstPersonRun && !['plane', 'glide'].includes(root.skyParaglider?.phase); };
+  const live = () => { const g = G(), i = I(), N = root.skyFirstNight; return !!g && !!i && g.mode === 'play' && !g.GAME.over && !i.z.over && !(N && N.stage !== 'off') && !N?.frozen && !N?.waiting && !N?.reteach && !root.skyEntry?.coach?.text && !html.classList.contains('fr-say') && !root.skyBite?.locked && !root.skyFirstEase?.now && !root.skyFirstRunGuide?.visible && (root.skySniper?.state || 'off') === 'off' && !root.skyHumanView?.firstPersonRun && !['plane', 'glide'].includes(root.skyParaglider?.phase); };
   function stop(h) { S.held = { press: 'jump', key: T()?.current?.()?.key || h.name, ...h, at: performance.now(), first: push() }; off = lost = 0; armed = null; if (!h.free) { count++; last = I().z.t; } S.log.push(h.name + '?'); view(true); }
   function free(how) { const h = S.held; if (!h) return; S.held = null; ramp = RULE.ease; view(false); if (how !== 'lost') S.known[h.name] = how === 'done' ? 9 : (S.known[h.name] || 0) + 1; if (how === 'done' && h.also) S.known[h.also] = 9; save(); S.log[S.log.length - 1] = h.name + (how === 'done' ? '+' : '-'); if (how !== 'done') skip.add(h.name); }
   const isJump = e => e.type === 'keydown' ? e.code === 'Space' : !!e.target?.closest?.('#tJump');

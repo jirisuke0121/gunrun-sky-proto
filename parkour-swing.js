@@ -108,7 +108,7 @@ export function createSwing(sky, game, course) {
   for (const sign of course.signs || []) label(sign.text, sign.at, sign.scale);
   for (const mark of course.arrows || []) arrow(...mark.at, ...mark.direction);
   const style = document.createElement('style');
-  style.textContent = '#swingHint{position:fixed;top:24%;left:50%;transform:translateX(-50%);padding:9px 14px;border-radius:8px;color:#fff4d6;background:#25354cf2;font:700 14px system-ui;pointer-events:none;z-index:26;text-align:center;min-width:76px;max-width:85vw;box-sizing:border-box}#swingHint:after{content:"";display:block;height:4px;margin-top:6px;background:currentColor;opacity:.8;transform:scaleX(var(--swing-progress,0));transform-origin:left}body[data-sky-swing] #hint{visibility:hidden}#swingHint[hidden]{display:none}#swingHint[data-expiring=true]:not([data-ready=true]){border:2px solid #ffd67b;box-shadow:0 0 12px #ffd67b66}#swingHint[data-ready=true]{color:#103424;border:2px solid #d5ffe6;background:#7ef0aa;box-shadow:0 0 18px #7ef0aa99;font-size:16px}#tJump[data-swing-ready=true]{color:#103424!important;border-color:#d5ffe6!important;background:#7ef0aa!important;box-shadow:0 0 0 3px #7ef0aa,0 0 18px #7ef0aa80}';
+  style.textContent = '#swingHint{position:fixed;top:24%;left:50%;transform:translateX(-50%);padding:9px 14px;border-radius:8px;color:#fff4d6;background:#25354cf2;font:700 14px system-ui;pointer-events:none;z-index:26;text-align:center;min-width:76px;max-width:85vw;box-sizing:border-box}#swingHint:after{content:"";display:block;height:4px;margin-top:6px;background:currentColor;opacity:.8;transform:scaleX(var(--swing-progress,0));transform-origin:left}body[data-sky-swing] #hint{visibility:hidden}#swingHint[hidden],#swingHint:empty{display:none}#swingHint[data-expiring=true]:not([data-ready=true]){border:2px solid #ffd67b;box-shadow:0 0 12px #ffd67b66}#swingHint[data-ready=true]{color:#103424;border:2px solid #d5ffe6;background:#7ef0aa;box-shadow:0 0 18px #7ef0aa99;font-size:16px}#tJump[data-swing-ready=true]{color:#103424!important;border-color:#d5ffe6!important;background:#7ef0aa!important;box-shadow:0 0 0 3px #7ef0aa,0 0 18px #7ef0aa80}';
   document.head.appendChild(style);
   const hint = document.createElement('div'); hint.id = 'swingHint'; hint.hidden = true; document.body.appendChild(hint);
   const gripStatus = document.createElement('div'); gripStatus.id = 'swingGripStatus'; gripStatus.hidden = true;
@@ -348,7 +348,7 @@ export function createSwing(sky, game, course) {
       updateGripStatus(a);
       hint.style.setProperty('--swing-progress', a.cue);
       setGripCue(a.bar.id, ready);
-      hint.textContent = ready ? '今！' : '';
+      hint.textContent = ready ? '今！' : '';   // 文字の無い間は箱ごと消す（12/31：中身の分からない小さな箱が出ていた。緑までの進みは、鉄棒の色と move-guide.js の輪で見せる）
       if (jumpButton) { jumpButton.dataset.swingReady = String(ready); jumpButton.textContent = jumpLabel; }
       document.body.dataset.skySwing = JSON.stringify({ bar: a.bar.id, angle: a.angle, chain, age: a.age,turns:a.turns,fatigue:a.fatigue,slipAge:a.slipAge });
       previous = c.pos.toArray(); return true;

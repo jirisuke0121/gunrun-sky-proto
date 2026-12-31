@@ -1,0 +1,18 @@
+1488 Đến lượt bạn. Nhảy khi trên đầu bạn phát sáng
+1489 Vào trận thật! Sống sót đến bình minh
+1490 Đường cụt. Đi lối này
+1491 Đến bình minh
+1492 Đến khi thoát
+1493 Đến mục tiêu
+1494 Đến mục tiêu tiếp theo
+1495 Đạt mục tiêu!
+1496 Đạt mục tiêu! Giờ trụ tới bình minh
+1497 Chạy tới khi còn 90 giây
+1498 Chạy tới khi còn 60 giây
+1499 Chạy tới khi còn 30 giây
+1500 Tiếp theo: tới khi còn 60 giây
+1501 Tiếp theo: tới khi còn 30 giây
+1502 Mức Thường: tới khi còn 60 giây
+1503 Mức Thường: tới khi còn 30 giây
+p117 Còn $1 giây nữa là bình minh
+p118 Còn $1 giây

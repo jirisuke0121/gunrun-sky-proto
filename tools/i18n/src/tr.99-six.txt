@@ -1,0 +1,18 @@
+1488 Sıra sende. Başının üstü parlayınca zıpla
+1489 Şimdi gerçek! Şafağa kadar hayatta kal
+1490 Çıkmaz. Bu tarafa git
+1491 Şafağa kadar
+1492 Kaçışa kadar
+1493 Hedefe kadar
+1494 Sonraki hedefe kadar
+1495 Hedef tamam!
+1496 Hedef tamam! Şimdi şafağa kadar
+1497 90 sn kalana dek kaç
+1498 60 sn kalana dek kaç
+1499 30 sn kalana dek kaç
+1500 Sonraki: 60 sn kalana dek
+1501 Sonraki: 30 sn kalana dek
+1502 Normal'de: 60 sn kalana dek
+1503 Normal'de: 30 sn kalana dek
+p117 Şafağa $1 sn
+p118 $1 sn kaldı

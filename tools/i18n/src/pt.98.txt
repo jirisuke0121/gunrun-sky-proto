@@ -46,4 +46,4 @@
 1485 Quando ficar verde
 1486 Solte quando ficar verde
 1487 Pule depois do brilho
-1488 Deslize agora!
+1504 Deslize agora!
