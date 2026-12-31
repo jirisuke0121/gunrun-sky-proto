@@ -36,6 +36,7 @@ Made by jirisuke0121. The in-game list (home screen → クレジット / Credit
 | `assets/challenge-score/*.webp`, `assets/combat-feedback/*.png`, `assets/minimap-rim.png`, `assets/lobby/*.svg` | The author's Unity project GunRun (UI art) and the author's own drawings | Origin of the Unity UI art to be confirmed — see "Open checks" |
 | `assets/apple-touch-icon.png` | Artwork supplied by the project owner for the iPhone Home Screen icon | Supplied for use in Zombie Parkour Escape |
 | `assets/temple/temple-roof.jpg`, `temple-wood.jpg`, `temple-stone.jpg` (temple map surfaces) | Tiny Texture Pack 1 (Roof 16, Wood 19) and Tiny Texture Pack 2 (Stone_05) by Screaming Brain Studios, OpenGameArt.org, 256 px, re-saved as JPEG | CC0 |
+| `human-run-capture.js` (one running cycle, 24 poses; trial, `?runCapture=1`) | CMU Graphics Lab Motion Capture Database, motion 78_12, mocap.cs.cmu.edu (created with funding from NSF EIA-0196217), retargeted | Free to include in commercial products; the data itself may not be resold, even in converted form. Not CC0; approved by the owner as an exception (2026-12-31) |
 
 ## Open checks (not yet verified — owner to confirm before the Y8 upload)
 
@@ -44,4 +45,4 @@ Made by jirisuke0121. The in-game list (home screen → クレジット / Credit
 3. **GunRun UI art and `Resources/GunRunAudio` sounds** (Hit, Kill, DamageArrival, Medal, Milestone, Bonus, headshot): confirm who made them or which license they came with, and add it here.
 4. Zombie voice from the Unity project is intentionally **not** shipped until its terms are confirmed (README, 2026-10-25).
 
-Rule for new material: CC0 only (CC-BY-SA is excluded because its share-alike terms would reach the whole game). Add the source here in the same change.
+Rule for new material: CC0 only, except items the owner approved by name (so far: the CMU running cycle in `human-run-capture.js`, 2026-12-31) (CC-BY-SA is excluded because its share-alike terms would reach the whole game). Add the source here in the same change.

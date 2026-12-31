@@ -9,7 +9,7 @@
   const R = { leg: 'line', laps: 0, t: 0, log: [] }; let path = null, P = null, to = null, all = 0;
   const go = leg => { R.leg = leg; R.t = 0; path = null; P = null; K.KeyW = false; to = leg === 'back' ? START : leg === 'out' ? END : null; };
   window.LOOP = { start() { R.laps = 0; R.log = []; D.reset(); all = 0; go(walk ? 'out' : 'line'); }, step() { R.t += 1 / 60; const p = c.pos;
-      if (R.leg === 'line') { if (!P) { if (S().barred('bridge')) { go('out'); return; } P = VALLEY_RUN({ skip: SKIP, rest: .1, delay: () => .12 + Math.random() * .2 }); }
+      if (R.leg === 'line') { if (!P) { if (S().barred('bridge')) { go('out'); return; } P = VALLEY_RUN({ skip: SKIP, rest: .1, delay: () => (window.__LATE ? .36 : .12) + Math.random() * .2 }); }
         P.tick(); if (P.done) { all++; R.log.push([P.done, P.marks.filter(m => /\./.test(m[0])).at(-1)?.[0], +R.t.toFixed(1)]); if (P.done === '通った' || SKIP && /bridgeBack.kick|valley.kick/.test(R.log.at(-1)[1])) R.laps++; go('back'); } else if (R.t > 40) go('back'); return; }
       if (path && !path.length) c.vel.set(0, 0, 0); if (!path || !path.length) path = route(to); drive(path);
       if (Math.hypot(to[0] - p.x, to[2] - p.z) < 1.3 && Math.abs(p.y - to[1]) < 1.2 || R.t > 60) { R.log.push([R.leg, +R.t.toFixed(1)]); go(R.leg === 'out' ? 'back' : walk ? 'out' : 'line'); } }, get state() { return { leg: R.leg, laps: R.laps, tries: all, fail: null, warps: D.warps, still: D.still, log: R.log.slice(-8) }; } };

@@ -1,0 +1,13 @@
+# 1 行＝1 台（.github/workflows/gap-leap-measure.yml を手で動かし、plan にこのファイル）。壁の途中で蹴れるようにした（12/31、docs/WALL_KICKS_2026-12-28.md 15 章）後、回り続けるだけで 2 分持たないか：前（kickNow=0）と今
+3つの一周 前|PRE=tools/wall-kicks/run.js TO=bridge+north+valley:0 LATE=1 SLOW=1 QUERY='&kickNow=0&kickEven=0' START='[9.6,8,-5,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-kicks.js live 12 normal | cut -c1-260
+西の路地 前|PRE=tools/wall-kicks/run.js TO=alley:1 LATE=1 SLOW=1 QUERY='&kickNow=0&kickEven=0' START='[-17,4.2,16.5,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-kicks.js live 12 normal | cut -c1-260
+塔の裏 前|PRE=tools/wall-kicks/run.js TO=tower:0 LATE=1 SLOW=1 QUERY='&kickNow=0&kickEven=0' START='[33,7,-0.6,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-kicks.js live 12 normal | cut -c1-260
+窓 前|PRE=tools/wall-kicks/run.js TO=window:0 LATE=1 SLOW=1 QUERY='&kickNow=0&kickEven=0' START='[-16.6,0,-3.6,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-kicks.js live 12 normal | cut -c1-260
+谷くぐり normal 前|PRE=tools/route-plans/valley-run.js TO=full LATE=1 SLOW=1 QUERY='&kickNow=0&kickEven=0' START='[9.6,8,-5,0]' node tools/loop-bot/run.cjs tools/loop-bot/valley.js live 12 normal | cut -c1-260
+谷くぐり hard 前|PRE=tools/route-plans/valley-run.js TO=full LATE=1 SLOW=1 QUERY='&kickNow=0&kickEven=0' START='[9.6,8,-5,0]' node tools/loop-bot/run.cjs tools/loop-bot/valley.js live 12 hard | cut -c1-260
+3つの一周 今|PRE=tools/wall-kicks/run.js TO=bridge+north+valley:0 LATE=1 SLOW=1 QUERY='' START='[9.6,8,-5,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-kicks.js live 12 normal | cut -c1-260
+西の路地 今|PRE=tools/wall-kicks/run.js TO=alley:1 LATE=1 SLOW=1 QUERY='' START='[-17,4.2,16.5,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-kicks.js live 12 normal | cut -c1-260
+塔の裏 今|PRE=tools/wall-kicks/run.js TO=tower:0 LATE=1 SLOW=1 QUERY='' START='[33,7,-0.6,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-kicks.js live 12 normal | cut -c1-260
+窓 今|PRE=tools/wall-kicks/run.js TO=window:0 LATE=1 SLOW=1 QUERY='' START='[-16.6,0,-3.6,0]' node tools/loop-bot/run.cjs tools/loop-bot/wall-kicks.js live 12 normal | cut -c1-260
+谷くぐり normal 今|PRE=tools/route-plans/valley-run.js TO=full LATE=1 SLOW=1 QUERY='' START='[9.6,8,-5,0]' node tools/loop-bot/run.cjs tools/loop-bot/valley.js live 12 normal | cut -c1-260
+谷くぐり hard 今|PRE=tools/route-plans/valley-run.js TO=full LATE=1 SLOW=1 QUERY='' START='[9.6,8,-5,0]' node tools/loop-bot/run.cjs tools/loop-bot/valley.js live 12 hard | cut -c1-260

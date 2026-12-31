@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset=utf-8><style id="skyHomePendingStyle">html.sky-go{background:#0d151c}html.sky-go body{visibility:hidden;animation:sky-go-fallback 0s linear 40s forwards}@keyframes sky-go-fallback{to{visibility:visible}}html.sky-home-pending{background:#0c1219}html.sky-home-pending body{visibility:hidden;animation:sky-home-pending-fallback 0s linear 6s forwards}@keyframes sky-home-pending-fallback{to{visibility:visible}}html.sky-learn-booting body::before{content:"";position:fixed;inset:0;z-index:2147480000;background:#0c1219;animation:sky-learn-cover-fallback 0s linear 20s forwards}@keyframes sky-learn-cover-fallback{to{visibility:hidden}}</style><script>(function(){var d=document,e=d.documentElement,done=function(){e.classList.remove("sky-home-pending")};e.classList.add("sky-home-pending");if(/[?&]go=1(&|$)/.test(location.search)&&!/[?&]mapGo=0(&|$)/.test(location.search)){e.classList.add("sky-go")}if(/[?&]learn(=|&|$)/.test(location.search))e.classList.add("sky-learn-booting");d.readyState==="loading"?d.addEventListener("DOMContentLoaded",done):done()})()</script><script src="./boot-cover.js?v=20261231-mem5" data-files="228"></script><script src="./guided-preferences.js?v=20261122-no-hybrid-v1"></script><script src="./camera-fov.js?v=20261124-fov70-v1"></script><script src="./has-state.js?v=20261225-hud-paint-v5"></script>
+<!doctype html><html lang="ja"><head><meta charset=utf-8><style id="skyHomePendingStyle">html.sky-go{background:#0d151c}html.sky-go body{visibility:hidden;animation:sky-go-fallback 0s linear 40s forwards}@keyframes sky-go-fallback{to{visibility:visible}}html.sky-home-pending{background:#0c1219}html.sky-home-pending body{visibility:hidden;animation:sky-home-pending-fallback 0s linear 6s forwards}@keyframes sky-home-pending-fallback{to{visibility:visible}}html.sky-learn-booting body::before{content:"";position:fixed;inset:0;z-index:2147480000;background:#0c1219;animation:sky-learn-cover-fallback 0s linear 20s forwards}@keyframes sky-learn-cover-fallback{to{visibility:hidden}}</style><script>(function(){var d=document,e=d.documentElement,done=function(){e.classList.remove("sky-home-pending")};e.classList.add("sky-home-pending");if(/[?&]go=1(&|$)/.test(location.search)&&!/[?&]mapGo=0(&|$)/.test(location.search)){e.classList.add("sky-go")}if(/[?&]learn(=|&|$)/.test(location.search))e.classList.add("sky-learn-booting");d.readyState==="loading"?d.addEventListener("DOMContentLoaded",done):done()})()</script><script src="./boot-cover.js?v=20261231-mem5" data-files="229"></script><script src="./guided-preferences.js?v=20261122-no-hybrid-v1"></script><script src="./camera-fov.js?v=20261124-fov70-v1"></script><script src="./has-state.js?v=20261225-hud-paint-v5"></script>
 <!--preload-->
 <link rel="preload" as="image" fetchpriority="high" href="./assets/lobby/old-town-chase.webp?v=20261227key">
 <link rel="modulepreload" href="./three-core.js?v=20261231-mem5">
@@ -8,11 +8,11 @@
 <link rel="modulepreload" href="./environment-profile.js?v=20261102-environment-v1">
 <link rel="modulepreload" href="./minimap.js?v=20261222-opening-v1">
 <link rel="modulepreload" href="./minimap-model.js?v=20261101-unity-radar-v3">
-<link rel="modulepreload" href="./run-records.js?v=20261231-stop1">
+<link rel="modulepreload" href="./run-records.js?v=20261231-walls2">
 <link rel="modulepreload" href="./replay-data.js?v=20261204-temple-board-v1">
 <link rel="modulepreload" href="./replay-detail.js?v=20261220-replay-x-v1">
 <link rel="modulepreload" href="./replay-time.js?v=20261026-gear-polish-v1">
-<link rel="modulepreload" href="./rule-flags.js?v=20261231-stop1">
+<link rel="modulepreload" href="./rule-flags.js?v=20261231-walls">
 <link rel="modulepreload" href="./gun-recoil.js?v=20261206-dog-v1">
 <link rel="modulepreload" href="./parkour-swing.js?v=20261231-six1">
 <link rel="modulepreload" href="./swing-flip.js?v=20261030-frontflip-cue-v2">
@@ -33,14 +33,15 @@
 <link rel="modulepreload" href="./zombie-fall.js?v=20261216-bossfall-v1">
 <link rel="modulepreload" href="./nav-watch.js?v=20261103-nav-watch-v1">
 <link rel="modulepreload" href="./zombie-pursuit.js?v=20261106-ascent-v1">
-<link rel="modulepreload" href="./ghost-replay.js?v=20261230-tricks-v2">
-<link rel="modulepreload" href="./replay-scene.js?v=20261230-tricks-v2">
-<link rel="modulepreload" href="./human-aim.js?v=20261230-tricks-v2">
+<link rel="modulepreload" href="./ghost-replay.js?v=20261231-run-v1">
+<link rel="modulepreload" href="./replay-scene.js?v=20261231-run-v1">
+<link rel="modulepreload" href="./human-aim.js?v=20261231-run-v1">
 <link rel="modulepreload" href="./human-actions.js?v=20261225-smooth-v5">
-<link rel="modulepreload" href="./human-running.js?v=20261230-tricks-v2">
+<link rel="modulepreload" href="./human-running.js?v=20261231-run-v1">
 <link rel="modulepreload" href="./landing-roll.js?v=20261227-long3">
 <link rel="modulepreload" href="./human-wallrun.js?v=20261225-smooth-v5">
 <link rel="modulepreload" href="./human-dodge.js?v=20261230-tricks-v2">
+<link rel="modulepreload" href="./human-run-capture.js?v=20261231-run-v1">
 <link rel="modulepreload" href="./first-person-weapons.js?v=20261211-sniper-v1">
 <link rel="modulepreload" href="./replay-audio.js?v=20261211-sniper-v1">
 <link rel="modulepreload" href="./replay-data.js?v=20261220-replay-x-v1">
@@ -227,7 +228,7 @@ html.touch .hookmark{width:48px;height:48px;margin:-24px;border-width:3px;backgr
 <script type="module" src="./far-scenery.js?v=20261225-climb-v2"></script>
 <script src="./rope-swing.js?v=6c15ca2d45"></script>
 <script src="./rope-stations.js?v=77802b24f0"></script>
-<script src="./temple-cross.js?v=c14a580620"></script><script src="./temple-hall.js?v=ce1df3b777"></script><script src="./temple-taki.js?v=dcf130c0fd"></script><script src="./temple-ascent.js?v=92cac59cd8"></script><script src="./wall-kicks.js?v=481e7f589a"></script><script src="./prop-merge.js?v=ef358730f4"></script><script src="./temple-front.js?v=54b471e8b8"></script><script src="./wall-marks.js?v=976177de70"></script>
+<script src="./temple-cross.js?v=c14a580620"></script><script src="./temple-hall.js?v=ce1df3b777"></script><script src="./temple-taki.js?v=dcf130c0fd"></script><script src="./temple-ascent.js?v=92cac59cd8"></script><script src="./wall-kicks.js?v=54e9da65e6"></script><script src="./prop-merge.js?v=ef358730f4"></script><script src="./temple-front.js?v=54b471e8b8"></script><script src="./wall-marks.js?v=976177de70"></script>
 <script src="./flow-smooth.js?v=479048fe54"></script><script src="./camera-room.js?v=f3e2015522"></script><script src="./fling-show.js?v=210e2e4283"></script>
 <script src="./roof-bowl.js?v=04ddffd90c"></script><script src="./fling-foe.js?v=99613b4c40"></script>
 <script src="./chase-pack.js?v=e6a982d3e9"></script>
@@ -251,7 +252,7 @@ html.touch .hookmark{width:48px;height:48px;margin:-24px;border-width:3px;backgr
 <script src="./vault-switch.js?v=20261226-gapfar-on"></script><script src="./gap-far-pairs.js?v=73778e91f8"></script><script src="./strike.js?v=20261228-learn1"></script><script src="./strike-view.js?v=20261231-mem5"></script><script src="./big-leap.js?v=20261226-big-leap5"></script><script src="./skill-tree-core.js?v=20261224-vault-v5"></script><script src="./skill-art.js?v=20261220-art-v1"></script><script src="./first-gift.js?v=20261223-three-v1"></script><script src="./skill-tree.js?v=20261227key"></script>
 <script src="./challenge-difficulty.js?v=e5c503a14e"></script>
 <script src="./render-quality.js?v=20261224-fps-v6"></script><script src="./quality-probe.js?v=20261224-fps-v6"></script>
-<script type="module" src="./foundation-runtime.js?v=20261231-stop3"></script>
+<script type="module" src="./foundation-runtime.js?v=20261231-stop4"></script>
 <link rel="stylesheet" href="./challenge-score.css?v=20261231-six3">
 <link rel="stylesheet" href="./tip-cards.css?v=20261225-bigend-v1">
 <link rel="stylesheet" href="./home-focus.css?v=20261227key"><link rel="stylesheet" href="./difficulty-unlock.css?v=20261223-next-v2"><link rel="stylesheet" href="./skill-tree.css?v=20261227key">
@@ -602,14 +603,14 @@ window.skyFoundation?.attach(window.__skyInternals,window.__game);
 <script type="module" src="./zombie-near.js?v=20261225-smooth-v5"></script>
 <script src="./blast-barrels.js?v=20261231-six1"></script><script src="./bite-shove.js?v=20261229-keep-v2"></script><script src="./voice-sfx.js?v=20261225-near-v3"></script><script src="./near-voice-sfx.js?v=20261225-near-v3"></script><script src="./tension-music.js?v=20261128-run-music-v1"></script><script src="./run-music.js?v=20261225-gap-ease2"></script><script src="./impact-sfx.js?v=20261224-fps-v6"></script><script src="./speed-sfx.js?v=20261129-speed-sfx-v1"></script>
 <script src="./free-hook.js?v=20261229-trap-v8"></script><script src="./fall-save.js?v=20261229-trap-v8"></script>
-<script type="module" src="./enhancements.js?v=20261231-six1"></script>
+<script type="module" src="./enhancements.js?v=20261231-walls3"></script>
 <script type="module" src="./flow-feel.js?v=20261228-walls7"></script><script type="module" src="./zombie-vault.js?v=20261225-big-v5"></script><script type="module" src="./auto-dodge.js?v=20261230-trap-v11"></script><script type="module" src="./wind-fx.js?v=20261224-fps-v6"></script>
-<script type="module" src="./hook-show.js?v=20261226-hook-show"></script><script type="module" src="./rush-feel.js?v=20261228-smooth3"></script><script type="module" src="./runner-scarf.js?v=20261229-trap-v7"></script>
-<script type="module" src="./flow-vault.js?v=20261231-stop3"></script><script type="module" src="./gap-auto.js?v=20261229-trap-v8"></script><script type="module" src="./gap-show.js?v=20261231-guide1"></script><script type="module" src="./human-view.js?v=20261231-mem5"></script>
+<script type="module" src="./hook-show.js?v=20261226-hook-show"></script><script type="module" src="./rush-feel.js?v=20261231-run-v1"></script><script type="module" src="./runner-scarf.js?v=20261229-trap-v7"></script>
+<script type="module" src="./flow-vault.js?v=20261231-stop4"></script><script type="module" src="./gap-auto.js?v=20261229-trap-v8"></script><script type="module" src="./gap-show.js?v=20261231-guide1"></script><script type="module" src="./human-view.js?v=20261231-run-v1"></script>
 <script type="module" src="./auto-fire-controls.js?v=20261114-no-toggle-v2"></script>
 <script type="module" src="./auto-fire-gate.js?v=20261225-dry-bare"></script>
 <script type="module" src="./weapon-hud.js?v=20261211-sniper-v1"></script>
-<script src="./sniper.js?v=20261213-sniper-pierce-v1"></script><script src="./first-ease.js?v=20261231-stop3"></script><script src="./control-nudge.js?v=20261231-six1"></script><script src="./stop-guide.js?v=20261231-stop3"></script><script src="./trick-guide.js?v=20261231-stop3"></script><script src="./move-guide.js?v=20261231-moves3"></script>
+<script src="./sniper.js?v=20261213-sniper-pierce-v1"></script><script src="./first-ease.js?v=20261231-stop4"></script><script src="./control-nudge.js?v=20261231-six1"></script><script src="./stop-guide.js?v=20261231-stop4"></script><script src="./trick-guide.js?v=20261231-stop4"></script><script src="./move-guide.js?v=20261231-moves3"></script>
 <script type="module" src="./threat-trace.js?v=20261229-trap-v7"></script>
 <script type="module" src="./threat-edge.js?v=20261229-trap-v7"></script>
 <script type="module" src="./character-look.js?v=20261229-trap-v8"></script>
@@ -619,7 +620,7 @@ window.skyFoundation?.attach(window.__skyInternals,window.__game);
 <script type="module" src="./game-menu.js?v=20261227key"></script>
 <script type="module" src="./practice.js?v=20261211-parry-v1"></script>
 <script type="module" src="./escape-routes.js?v=20261230-trap-v11"></script>
-<script type="module" src="./home-focus.js?v=20261231-mem5"></script>
+<script type="module" src="./home-focus.js?v=20261231-run-v2"></script>
 <script type="module" src="./clear-rate.js?v=20261221-daily-card-v1"></script>
 <link rel="stylesheet" href="./onboarding.css?v=20261227key">
 <link rel="stylesheet" href="./first-run-guide.css?v=20261113-first-run-v1">
@@ -627,12 +628,12 @@ window.skyFoundation?.attach(window.__skyInternals,window.__game);
 <script src="./tips-demos.js?v=20261226-gapfar-on"></script>
 <script type="module" src="./onboarding.js?v=20261227key"></script>
 <script type="module" src="./first-run-guide.js?v=20261231-six1"></script>
-<script type="module" src="./credits.js?v=20261227key"></script>
+<script type="module" src="./credits.js?v=20261231-run-v1"></script>
 <script type="module" src="./first-person-option.js?v=20261122-first-person-v2"></script>
 <script type="module" src="./manual-fire-option.js?v=20261210-firebtn-v2"></script>
 <script type="module" src="./pause-focus.js?v=20261227key"></script>
 <script src="./i18n-en.js?v=20261222-quality-v1"></script>
-<script src="./i18n-en-extra.js?v=20261231-stop3"></script>
+<script src="./i18n-en-extra.js?v=20261231-stop4"></script>
 <script src="./i18n.js?v=20261225-climb-default"></script>
 <link rel="stylesheet" href="./guided-intro.css?v=20261222-quality-v1">
 <script type="module" src="./guided-intro.js?v=20261231-mem5"></script>

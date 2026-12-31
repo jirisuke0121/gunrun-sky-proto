@@ -8,6 +8,7 @@
 // 切り替えを足したら `node tools/rule-flags-scan.cjs --new` で漏れを見て、どちらかに入れる（`bench/rule-flags.test.cjs` が落ちる）。
 (function (root) {
   const LOOK = Object.freeze([
+    'runCapture', // 12/31 記録した人の走りの形（human-run-capture.js、docs/RUN_CAPTURE_2026-12-31.md。絵と足音の間隔だけ）
     'aimPose',   // 12/28 銃を構えて狙いへ向くのは撃つ時だけ（human-view.js、docs/SNAG_PASS_2026-12-28.md）
     'firstNight', // 12/28 最初の 1 回だけの始まり方（12/29 から既定、0 で前。本番の 2 分は同じ物。first-night.js、docs/FIRST_NIGHT_2026-12-28.md）
     'runWarm',   // 12/30 追手の登り口などの前計算をプレイ中も少しずつ進める（home-warm.js。答えは同じ・いつ計算するかだけ）
@@ -84,6 +85,7 @@
     // 旧市街の地形の足し引き
     'awnings', 'boxCut', 'c1Bridge', 'deadEnds', 'facade', 'gantryBase', 'hangWalls', 'ladderCut', 'links', 'prune', 'ropes', 'street',
     'oldtown_swing', 'swing_route', 'swingCourse',
+    'kickNow', 'kickEven', 'wallAgain',   // 12/31 始め方をどの壁でもそろえる・壁に付いてからの押しは、その場で蹴る・走り切った後 0.35 秒まで蹴れる（wall-kicks.js・line-moves.js、docs/WALL_KICKS_2026-12-28.md 15 章）
     'kickHold',   // 12/30 壁を蹴って着いた後、跳び移る縁へ走っている間は輪を消さない・窓の壁の蹴りの受付 0.35 秒（wall-kicks.js、docs/WALL_KICKS_2026-12-28.md 13 章）
     'valleyBack',   // 12/30 谷の壁を、東から西へも走れる（wall-kicks.js、同 14 章）
     'stairFoot',   // 12/30 急な階段の足もとで「よじ登り」に化けない・登録の無かった階段を登録（stair-walk.js・map-links.js、docs/TRAP_SPOTS_2026-12-29.md 15 章）

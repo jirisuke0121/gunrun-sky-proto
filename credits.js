@@ -28,6 +28,7 @@
       <dt>Engine</dt><dd>three.js (MIT License).</dd>
       <dt>3D models</dt><dd>Models created with Meshy – CC BY 4.0 License (weapons, ladder, zipline trolley, hook launcher, grapple anchor, smoke grenade, glove, four townsfolk zombies).
         Characters from the Apocalypse (pack), via the Unity Asset Store.</dd>
+      <dt>Running motion (trial)</dt><dd>CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu, motion 78_12, retargeted. The database was created with funding from NSF EIA-0196217.</dd>
       <dt>Music</dt><dd>"Determined Pursuit (epic orchestra loop)" by Emma_MA, OpenGameArt.org (CC0).</dd>
       <dt>Sound</dt><dd>CC0 recordings from OpenGameArt.org: The Free Firearm Sound Library (Ben Jaszczak and others); RPG Sound Pack, Zombies Sound Pack and Swishes Sound Pack (artisticdude); Squish Sounds Effects (EZduzziteh); 80 CC0 creature SFX and 100 CC0 metal and wood SFX (rubberduck); Punch and 15 vocal male strain/hurt/pain/jump sounds (qubodup); Breathing Tired (mikeask); Fantozzi's Footsteps (Fantozzi); 50 RPG sound effects (Kenney); and other CC0 contributors.</dd>
       <dt>Temple map</dt><dd>CC0 from OpenGameArt.org: Crickets Ambient Noise (Wolfgang_), Forest Ambience (TinyWorlds), Sea and river wave sounds (RandomMind); Tiny Texture Pack 1 and 2 (Screaming Brain Studios).</dd>
