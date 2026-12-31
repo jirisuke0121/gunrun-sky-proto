@@ -1,12 +1,12 @@
-// 初めての人が迷った 6 か所（docs/CONFUSING_SIX_2026-12-31.md）を、人と同じ入り方の実ゲームで確かめる。node bench/confusing-six-browser.cjs [--only=1,2,3] [--shots=フォルダ] [--port=23191]
+// 初めての人が迷った 6 か所（docs/CONFUSING_SIX_2026-12-31.md）を、人と同じ入り方の実ゲームで確かめる。node bench/confusing-six-browser.cjs [--only=1,2,3] [--pc=1] [--shots=フォルダ] [--port=23191]（--pc=1：①②⑥もパソコンの画面で）
 //   ① 練習：ジャンプのボタンは、頭の合図と一緒にしか光らない・光っている間に押せば、いつ押してもかわせる
 //   ② 行き止まり：矢印が出て、その方へ倒せば抜けられる（町のあちこちで割合を数える）
 //   ③④ 本番の始まり：動き出すまで時計も追手も止まる・真ん中の文は 1 つずつ  ⑤ 残り時間の書き方  ⑥ 結果の画面
 const assert = require('node:assert/strict'), fs = require('node:fs'), { serve, launch, quiet } = require('../tools/entry/browser.cjs');
-const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=') || d, shots = arg('shots', ''), only = arg('only', '1,2,3,6').split(',');
+const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=') || d, shots = arg('shots', ''), only = arg('only', '1,2,3,6').split(','), pc = arg('pc', '') === '1';
 (async () => {
   const server = await serve(+arg('port', 23191)), browser = await launch(); if (shots) fs.mkdirSync(shots, { recursive: true });
-  const open = async ({ touch = true, query = '' } = {}) => {
+  const open = async ({ touch = !pc, query = '' } = {}) => {
     const context = await browser.newContext({ locale: 'ja-JP', viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: touch, isMobile: touch }); await quiet(context);
     await context.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }));
     const p = await context.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.setDefaultTimeout(120000);
@@ -16,7 +16,7 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sp
       window.step = () => { const k = window.skyTimeScale ? skyTimeScale(1 / 60) : 1; __game.frameOnce(k / 60); }; let n = 0;
       window.go = async (sec, until, each) => { for (let i = 0; i < sec * 60; i++) { if (until?.()) return i / 60; each?.(i); step(); if (++n % 6 === 0) skyControlNudge.tick(); if (n % 2) await new Promise(q => requestAnimationFrame(q)); } return -1; };
       window.press = (code, down) => dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code === 'Space' ? ' ' : code, bubbles: true })); window.space = () => { press('Space', true); press('Space', false); };
-      window.push = (x, y) => { const s = __skyInternals.inputState; Object.assign(s, x || y ? { on: true, id: 1, x, y: -y } : { on: false, id: null, x: 0, y: 0 }); };   // スティック：x＝右・y＝前
+      window.push = (x, y) => { if (!skyFollowCamera.touchDevice) { const k = __game.keys; k.KeyW = y > .38; k.KeyS = y < -.38; k.KeyD = x > .38; k.KeyA = x < -.38; return; } const s = __skyInternals.inputState; Object.assign(s, x || y ? { on: true, id: 1, x, y: -y } : { on: false, id: null, x: 0, y: 0 }); };   // スティック：x＝右・y＝前
       window.seen = id => { const e = document.getElementById(id); return !!e && e.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }) && e.getBoundingClientRect().width > 0; };
       const W = [[-8.4, -6.6], [-7.5, -4.2], [-7.6, .4], [-7.6, 4.6], [-8.4, 11.4], [-2.8, 8.2], [2.7, 8], [9.8, 12.4], [9.8, 5.6], [3.8, 5.8]]; let at = 0;
       window.rounds = () => { const c = __game.P; if (Math.hypot(W[at][0] - c.pos.x, W[at][1] - c.pos.z) < 1.6) at = at + 1 < W.length ? at + 1 : 6; const w = Math.atan2(-(W[at][0] - c.pos.x), -(W[at][1] - c.pos.z)), d = Math.atan2(Math.sin(w - c.yaw), Math.cos(w - c.yaw)); c.yaw += Math.max(-.08, Math.min(.08, d * .15)); __game.keys.KeyW = true; if (skyFirstNight.stage === 'run' && skyFirstNight.turn === 1 && c.pos.z > -6.75 && c.pos.z < -6.2 && c.pos.x < -6 && !window.railed) { window.railed = true; space(); } };
@@ -66,7 +66,7 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sp
     }
     if (only.includes('6')) {
       const p = await open({ query: '&firstNight=0&clearScene=0&climb=0&namegate=0' }); const end = async t => { await p.evaluate(t => { __game.GAME.t = t; __game.endGame('caught'); for (let i = 0; i < 1500 && __game.mode !== 'over'; i++) __game.frameOnce(1 / 60); }, t); await p.waitForFunction(() => document.getElementById('unityResultCard').dataset.complete === 'true'); await p.waitForTimeout(2500); return p.evaluate(() => { const g = document.getElementById('unityResultGoal'), start = ['unityNext', 'unityRetry'].filter(seen); return { goal: g.textContent, size: parseFloat(getComputedStyle(g.querySelector('b')).fontSize), start, retry: document.getElementById('unityRetry').textContent, unlock: seen('unityResultUnlock') ? document.getElementById('unityResultUnlock').textContent : '', in: document.getElementById('unityResultActions').getBoundingClientRect().bottom <= innerHeight, one: g.getBoundingClientRect().right <= innerWidth }; }); };
-      const again = async () => { await p.locator('#unityRetry').tap(); await p.waitForFunction(() => __game.mode === 'play' && __game.GAME.t < 5); };
+      const again = async () => { await (pc ? p.locator('#unityRetry').click() : p.locator('#unityRetry').tap()); await p.waitForFunction(() => __game.mode === 'play' && __game.GAME.t < 5); };
       let s = await end(24.6); await snap(p, 'result-1'); console.log(JSON.stringify(s)); assert.equal(s.goal, '目標まで あと5.4秒'); assert.ok(s.size >= 24 && s.in && s.one); assert.deepEqual(s.start, ['unityRetry']);
       await again(); s = await end(65); console.log(JSON.stringify(s)); await snap(p, 'result-2'); assert.deepEqual([s.goal, s.unlock, s.start], ['夜明けまで あと55.0秒', '目標達成！ 次は夜明けまで', ['unityRetry']], '始めるボタンは 1 つ');
       await again(); s = await end(118.9); console.log(JSON.stringify(s)); await snap(p, 'result-3'); assert.deepEqual([s.goal, s.retry, s.start], ['夜明けまで あと1.1秒', 'もう一度逃げる', ['unityRetry']]); await close(p);
