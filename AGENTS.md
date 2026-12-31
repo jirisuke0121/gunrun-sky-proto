@@ -247,6 +247,14 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 - **`stalker`（追跡者）を調べる検査は、難易度を自由調整（`legacy`。`?dev=1`＋「自由調整」のチェック）にして回す**（12/23）：ほかの難易度では追跡者の道探しが動かず、どこへも登れないように見える。検査が落ちたら、着けなかったのか（`arrived` に null）、場面が作れなかったのか（`skipped`）を先に見る。
 - 例（スコア系）：`survival-score.test.cjs` / `shared-score.test.cjs` / `record-integrity.test.cjs` / `survival-score-browser.cjs`
 
+### 対話で画面を確かめる（Playwright MCP、12/31）
+
+- 使いどころは「初めての人が迷わず進めるか」の確認（ホーム → 入門 → 本番 → コツ）。動きの確認・壊れていないかの確認は今までどおり `bench/` の検査。
+- `python3 -m http.server 8000` で手元に立てて `http://localhost:8000/` を開く（記録の許可先に無いので、ランキングに混ざらない）。**公開版の URL では使わない**。
+- 設定は `.mcp.json`。開くたびに保存なしの新しい端末＝初回の人と同じ。`tools/mcp/human-view.js` が localhost だけ自動操作の扱いを外す。
+- 追われる爽快感・iPhone の重さはこれでは判断しない（実機で本人が見る）。
+- 宣伝・案内のスキルは `.claude/skills/`（`product-marketing`・`social`・`video`・`onboarding`。coreyhaines31/marketingskills、MIT）。外部サービスへの投稿・有料ツールの利用は、本人の了承を得てから。
+
 ## 8. 主なファイルと詳細
 
 - `index.html`（旧市街）と `temple.html`（寺）がゲーム本体。`canyon.html` は入門・練習場のページ（12/06 に渓谷マップは引退。エンジンは寺のページの元として残す）。機能ごとに直下の `*.js` に分割。両ページで同じ中身は埋め込まずに共有ファイルで読む（12/01：モデル読み込み用の three.js は `three-loader.js`、Unity ゾンビの骨格モデルは `zombie-base.js`、本体の three.js と共通の設定は `three-core.js`（ページの本体スクリプトが36個の名前を `import` する。切り出した側の名前に、ページ側から代入しない）。ページに同じ物を二重に埋め込まない）。旧市街の地形の足し引きは `map-prune.js`（撤去）と `map-links.js`（追加）、町の物の足場は `street-line.js`。見た目は `look-pass.js`（空・霧・壁の色・屋根）、`far-scenery.js`（遠景）、`ink-outline.js`（輪郭線）、`mood.js`（時間帯の光）、`contact-shadow.js`（壁の足元の接地影）。人とゾンビの見た目は `character-look.js`（塗り・ゾンビの輪郭線はPCだけ・1体ごとの色と体格・重なりを描画だけずらす・ゾンビの頭・顎・腕の上乗せ・影のない端末の足元の影。Unity ゾンビの服・髪・血・傷・目のくぼみ・靴・2色の陰影は絵やモデルを足さずシェーダーで塗る（立ち姿の位置で決める。8通り）・体格5通りと猫背（背骨の一様な拡大縮小と骨の回転。頭の当たり判定の箱からはみ出さない範囲）・町の人ゾンビ（Meshy）は陰影と輪郭線だけ揃え、4 m 以内は軽量化前の形（`?townFull=0`）・はしごで手足が段を掴む・走る前傾で頭が当たり判定から出ないよう描画を後ろへ・人間も同じ2色の陰影とPCの輪郭線（モーフの重みを共有）・綱の縄模様。`?chars=plain` で全部外す、`?charOutline=0|1`、`?zombieLife=0`、`?zombieWear=0`、`?footShadow=0|1`。ゲームの位置・乱数・スコアには触らない）。人がロープ・滑車を掴む姿勢、手から出るフックの綱、窓破りの飛び込み、伸び・沈み・呼吸は `human-view.js`（`?gripPose=0`、`?bodyFeel=0`。人はモーフのモデルで 256 層を使い切っているので（端末の上限は `gpu-caps.js` がプレイ記録の `diagnostics.perf.gpu` に載せる。例外は自動のかわしの決めポーズ 15 層 `human-dodge.js`、上限の足りる端末だけ）、ほかの姿勢は足さず実行時の腕の IK `human-aim.js` で手を届かせる）。見た目を直すときは、先に近くから連続写真を撮って原因を見る（`promo/video/shots.js` の `n_*`）。
