@@ -46,3 +46,4 @@
 1485 Yeşil olunca
 1486 Yeşil olunca bırak
 1487 Parladıktan sonra zıpla
+1488 Şimdi kay!

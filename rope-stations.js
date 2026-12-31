@@ -312,7 +312,7 @@
     base.active = () => !!orig.active?.() || !!riding;
     base.state = () => riding ? { th: riding.th, w: riding.w, side: 'S' + riding.n.s.id } : orig.state?.() || null;
     base.side = () => riding ? 'S' + riding.n.s.id : orig.side?.() || null;
-    Object.assign(window.skyRopeStations, { press() { if (riding) pressed = true; }, step, cancel, active: () => !!riding, current: () => riding && { id: riding.n.s.id, th: riding.th, w: riding.w, e: riding.e, ok: !!riding.ok }, /* ok：今が緑か・離した時に緑だったか（move-guide.js） */
+    Object.assign(window.skyRopeStations, { press() { if (riding) pressed = true; }, step, cancel, active: () => !!riding, current: () => riding && { id: riding.n.s.id, th: riding.th, w: riding.w, e: riding.e, ok: !!riding.ok, age: riding.age }, /* ok：今が緑か・離した時に緑だったか（move-guide.js） */
       ready: id => nodes[id].lock <= 0, grip: () => grip, lastRelease: () => lastRelease,
       canGrab: () => grip >= GRIP_MIN && !assistFlight, assistFlight: () => assistFlight,
       spendGrip(dt) { grip = Math.max(0, grip - dt / GRIP_SECONDS); showGrip(); return grip > 0; },

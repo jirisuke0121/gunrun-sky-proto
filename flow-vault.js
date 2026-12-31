@@ -468,7 +468,7 @@ if (typeof window !== 'undefined') (() => {
     return cam;
   }
   window.skyFlowVault = { get readyAt() { return ready ? at : null; },   // 今押せば跳び移りの決め技が出る（ジャンプボタンと縁の光）
-    LEAP, GAP, gapPlan, launch: p => { if (window.SKY_VAULT?.gap && !fly) begin(p); return !!fly; },   // launch：決めた線で跳び移りの決め技を出す（撮影・検査。STEP 2 で押しからも出す）
+    LEAP, GAP, gapPlan, launch: p => { if (window.SKY_VAULT?.gap && !fly) { if (p.gap) counts.gap[p.kind] = (counts.gap[p.kind] || 0) + 1; begin(p); } return !!fly; },   // launch：決めた線で跳び移りの決め技を出す（撮影・検査。STEP 2 で押しからも出す）
     step, pose, camera, look, lookGap, early, pace, RUSH, get rush() { return Math.max(0, rush); }, set rush(v) { rush = v; stall = -.3; }, get held() { return !!held; }, get braceless() { return !!held?.far; }, get farNext() { return farNext; }, GAP_FAR, late, hold, wallRun: p => (I ||= window.__skyInternals) ? wallRun(p) : null, get ready() { return ready; }, get readyKind() { return ready ? kindNow : null; } /* 今押すと出る決め技の種類（move-guide.js） */, planGap, GAP_LOOK: SPAN, plan: planLeap, world, counts, get gapWhy() { return gapWhy; }, get guarding() { return !!I && I.ceRef() < guardUntil && I.c.invuln <= guardUntil + 1e-6; }, get active() { return !!fly; }, get up() { return !!fly || !!tail && !tail.p.gap && tail.t < tail.p.show.float; },   // up：見た目の体が浮いている（足音・土ぼこり・着地の輪を待たせる）
     get last() { return last; }, get lastWhy() { return lastWhy; },
     get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!v) { fly = null; tail = null; } },   // 検査用（同じページで技あり・なしを比べる）

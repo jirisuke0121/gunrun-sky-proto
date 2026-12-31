@@ -46,3 +46,4 @@
 1485 Cuando se ponga verde
 1486 Suéltate cuando se ponga verde
 1487 Salta después del destello
+1488 ¡Deslízate ahora!

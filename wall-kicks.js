@@ -157,6 +157,7 @@
   // 続きの壁へ（link）。まだ使えない間は出さない
   const dead = k => { const to = LIST[k].link; return !!to && S.barred(to); };   // 先の壁がまだ使えない間は、そこへ行くだけの跳びも出さない
   const link = k => { const to = LIST[k].link; return to && !S.barred(to) ? to : null; };
+  S.path = (k, id) => { const c = I().c; return plan(id === 'wall' ? from(LIST[k], c) : LIST[k], id, c.pos, I().U.gravity, HOLD && !c.onGround); };   // 今押したら通る線（stop-guide.js が、止めた画面に描く）
   S.linked = k => !!chain && (chain[0] === k || LIST[chain[0]].link === k);   // 今つながっている壁か（wall-marks.js：続けて来た人にだけ濃く見せる）
   const same = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
   const puff = (c, n, v) => I().ur?.(c.pos.x, c.pos.y + .06, c.pos.z, n, 'dust', v, .6);

@@ -19,6 +19,7 @@
   const KEY = 'gunrun-first-ease-v1'; try { S.known = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage unavailable */ }
   const G = () => root.__game, I = () => root.__skyInternals, Y = () => root.skyParry, V = () => root.skyFlowVault, L = () => root.skyTownLine, M = () => root.skyLineMoves, W = () => root.skyWallKicks;
   let left = 0, spent = 0, lastT = 1e9, freeAt = 0, lookT = 0, over = null, judge = null, box = null, eligible = false;
+  const STOPS = { dodge: 'move:dodge', kick: 'move:strike', gap: 'move:gap-hop', vault: 'move:vault-over' };   // 初めては画面を止めて押してもらう（stop-guide.js）ので、ここは練習で決めた 4 つだけ
   const novice = () => { const c = root.skyChallenge; return c?.id === 'easy' && !c.debug && !['old-town', 'temple'].some(map => root.skyUnlock?.cleared?.(map, 'easy')) && !root.skyHumanView?.firstPersonRun; };
   // 押せば本当に技が出るときだけ。かわし：合図が出て 0.13 秒から（parry.js は 0.12 秒より前の押しを数えない。先にゆっくりにすると、見てすぐ押した人が「早すぎ」になった）・行き先があるとき
   function cues(dt) {
@@ -65,7 +66,7 @@
     if (t < RULE.lead || root.skyBite?.locked || root.skyFirstNight?.reteach || root.skyFirstRunGuide?.visible) { if (S.now) stop(t); return 1; }
     const seen = cues(dt);
     if (S.now) { spent += dt; if (spent >= RULE.last || !seen.includes(S.now) || I().c.jumpBuf > 0) { stop(t); return 1; } return RULE.slow; }
-    if (t < freeAt || judge) return 1; const id = choose(seen, S.known, S.used); if (!id) return 1;
+    if (t < freeAt || judge) return 1; const G2 = root.skyStopGuide, id = choose(G2?.on ? seen.filter(q => STOPS[kindOf(q)] && G2.isKnown(STOPS[kindOf(q)])) : seen, S.known, S.used); if (!id) return 1;
     S.now = id; S.used.add(id); spent = 0; const row = { id, t: +t.toFixed(1), ok: false }; S.log.push(row); judge = { id, base: count(id), t, row }; show(id); return RULE.slow;
   }
   S.step = step;
