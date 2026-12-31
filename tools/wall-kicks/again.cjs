@@ -1,0 +1,8 @@
+// 同じ壁を、着いてから続けて 3 回使えるか（12/31、docs/WALL_KICKS_2026-12-28.md 16 章）。1 回ごとに、着いた所で 3 秒待って（続きの輪が消えるまで）始めへ戻す。追手なし。
+//   node tools/wall-kicks/again.cjs [temple.html]　PORT=・QUERY='&wallAgain=0'（前：1 回だけ）
+const { open } = require('../temple/harness.cjs'), page = process.argv[2] || 'index.html';
+(async () => { const o = await open({ page, port: +process.env.PORT || 9881, difficulty: process.env.LV || 'normal', query: '&manualFire=1&campRush=0&returnRush=0&loopRush=0&bigLap=0&paraglider=0' + (process.env.QUERY || '') }); await o.page.addScriptTag({ path: __dirname + '/run.js' });
+  const r = await o.page.evaluate(() => { const g = __game, c = g.P, out = {}, R = g.debug.renderer; R.render = () => {}; R.clear = () => {}; const step = () => { g.GAME.spawnT = g.GAME.surgeT = 1e9; c.invuln = 1e9; for (const e of g.zombies) e.dead = e.remove = true; g.frameOnce(1 / 60); };
+    for (const spot of Object.keys(skyWallKicks.list)) { if (!WALL_KICK_WAYS[spot]) continue; const [, at, aim, more] = WALL_KICK_WAYS[spot][0]; g.GAME.t = 5; out[spot] = [];
+      for (let n = 0; n < 3; n++) { const P = WALL_KICK_RUN({ spot, at, aim, ...more, tail: 12, max: 9 }), [x, y, z, yaw] = P.start(); g.placeAt({ x, y, z, yaw }); c.vel.set(0, 0, 0); const k = skyWallKicks.stats[spot].kick; for (let i = 0; i < 600 && !P.done; i++) { P.tick(); step(); } out[spot].push(P.done === '着いた' && skyWallKicks.stats[spot].kick > k); g.keys.KeyW = false; for (let i = 0; i < 180; i++) step(); } } return out; });
+  for (const k in r) console.log(k, r[k].map(v => v ? '○' : '×').join('')); console.log('JSON ' + JSON.stringify(r)); await o.close(); })().catch(e => { console.error(e); process.exit(1); });
