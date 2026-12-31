@@ -96,8 +96,8 @@
   let prevT = 0, chain = null, idle = 0, held = null, speedAt = null, finish = null, through = null, into = 0, missed = -99;   // missed：蹴らずに離れた時刻。into：滑り台へ飛び込むまでの歩数。chain：[場所, 前の技]
   // tower：登る道（line-moves.js）と同じ、東の塔へ戻る道。持ち時間 90 秒を分け合う（別々だと、登る道 → 谷くぐりの順に回るだけの走者がノーマルで 36 回中 19 回、2 分持った。設計書 7 章）
   const tower = () => root.skyTownLine?.climb, spent = k => VALLEY_ON && REST !== 'all' && !!LIST[k].tower && now() - (tower()?.top ?? -1e9) < 90;
-  const wait = k => REST === '0' || REST === 'keep' && LIST[k].linked ? LIST[k].again || AGAIN : SOON; S.waits = wait;   // 同じ壁は、着いたらまた使える（12/31、本人「同じ壁は使えてもいい」）
-  S.barred = k => spent(k) || now() - (S.last[k] ?? -1e9) < wait(k);   // again：3 つ続けて回れる橋・北の家・谷は 90 秒（45 秒だと、一周し続ける走者が技なしより持った）
+  const pause = k => REST === '0' || REST === 'keep' && LIST[k].linked ? LIST[k].again || AGAIN : SOON; S.pause = pause;   // 同じ壁は、着いたらまた使える（12/31、本人「同じ壁は使えてもいい」）
+  S.barred = k => spent(k) || now() - (S.last[k] ?? -1e9) < pause(k);   // again：3 つ続けて回れる橋・北の家・谷は 90 秒（45 秒だと、一周し続ける走者が技なしより持った）
   // 縁を出た直後（0.3 秒。走るだけの跳びの出始めも）は、床にいるのと同じに受ける：奈落の手前は、輪が出てから縁までが短い
   const lip = c => !c.onGround && c.state === 'normal' && !c.swingFlight && c.vel.y > -5 && (c.airT ?? 1) < .3;
   // 壁へ向かって倒しているか（同じ壁に横走りの帯がある所の使い分け）。?wallAim=0 で前（向きを見ない）
