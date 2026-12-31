@@ -84,6 +84,7 @@
     // 旧市街の地形の足し引き
     'awnings', 'boxCut', 'c1Bridge', 'deadEnds', 'facade', 'gantryBase', 'hangWalls', 'ladderCut', 'links', 'prune', 'ropes', 'street',
     'oldtown_swing', 'swing_route', 'swingCourse',
+    'kickNow', 'kickEven',   // 12/31 始め方をどの壁でもそろえる・壁に付いてからの押しは、その場で蹴る・走り切った後 0.35 秒まで蹴れる（wall-kicks.js・line-moves.js、docs/WALL_KICKS_2026-12-28.md 15 章）
     'kickHold',   // 12/30 壁を蹴って着いた後、跳び移る縁へ走っている間は輪を消さない・窓の壁の蹴りの受付 0.35 秒（wall-kicks.js、docs/WALL_KICKS_2026-12-28.md 13 章）
     'valleyBack',   // 12/30 谷の壁を、東から西へも走れる（wall-kicks.js、同 14 章）
     'stairFoot',   // 12/30 急な階段の足もとで「よじ登り」に化けない・登録の無かった階段を登録（stair-walk.js・map-links.js、docs/TRAP_SPOTS_2026-12-29.md 15 章）

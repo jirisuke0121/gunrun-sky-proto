@@ -12,6 +12,7 @@ const [script, mode, seeds, diff, port] = [process.argv[2], process.argv[3] || '
   const SEED0 = +process.env.SEED0 || 0;
   if (process.env.DIVE) await page.evaluate(v => { window.__DIVE_X = +v; }, process.env.DIVE);   // town-dive.js：折り返す x
   if (process.env.TO) await page.evaluate(v => { window.__WEST = v; }, process.env.TO);   // town-west.js：乗り直す所
+  if (process.env.LATE) await page.evaluate(() => { window.__LATE = true; });   // 壁に付いてから押す（12/31：途中で蹴る人。wall-kicks.js・valley.js）
   if (process.env.SLOW) await page.evaluate(() => { window.__SLOW = true; });
   await page.addScriptTag({ path: require('path').join(__dirname, 'drive.js') });   // 戻りの走り（LOOP_DRIVE）
   for (const p of (process.env.PRE || '').split(',').filter(Boolean)) await page.addScriptTag({ path: p });   // 先に読む走者の部品（wall-kicks.js。コンマで並べる）
