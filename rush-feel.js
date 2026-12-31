@@ -23,8 +23,8 @@
     slideNear: 1.1,                                         // 滑りの間は低く寄る（m）
     fov: 13, fovFrom: 6.2, fovTo: 11.5,                       // 走り（6 m/s）より速い分だけ広げる視野角
     trick: 4,                                                // 決め技の勢い（flow-vault.js の rush）が続く間に足す視野角（12/25。7.5 m/s だけでは 2° しか広がらず、速くなったのが見えなかった）
-    stride: 2.85,                                           // 走りの 2 歩ぶんの長さ（m）。前は絵 3.36・音 4.05
-    bank: .40, bankGain: .13, lean: .12,                    // 体を曲がりの内側へ倒す上限と効き・走りの前傾の足し分（rad）
+    stride: params.get('runCapture') === '1' ? 3.3 : 2.85,                                           // 走りの 2 歩ぶんの長さ（m）。前は絵 3.36・音 4.05。記録した人の走りは、足が床で滑らない長さ
+    bank: .40, bankGain: .13, lean: params.get('runCapture') === '1' ? .03 : .12,                    // 体を曲がりの内側へ倒す上限と効き・走りの前傾の足し分（rad）
   };
   const scale = reduced ? .3 : 1;
   const L = { f: 0, slow: 0, s: 0, y: 0, vx: 0, vz: 0 }, last = { x: 0, y: 0, z: 0, on: false };

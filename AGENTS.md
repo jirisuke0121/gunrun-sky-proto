@@ -168,7 +168,7 @@ Claude Code・Codex など、どのAIでもこのファイルを最初に読む�
 
 ## 4. 素材・容量
 
-- 音・画像・モデルは **CC0** だけ使う（CC-BY-SA は条件がゲーム全体に及ぶので使わない）。出典は `CREDITS.md` に残し、ゲーム内の「クレジット」（`credits.js`）も合わせる。
+- 音・画像・モデルは **CC0** だけ使う（CC-BY-SA は条件がゲーム全体に及ぶので使わない）。出典は `CREDITS.md` に残し、ゲーム内の「クレジット」（`credits.js`）も合わせる。**例外は本人が名指しで認めた物だけ**（12/31：人の走りの記録 1 本＝CMU 78_12、`human-run-capture.js`、試作 `?runCapture=1`、`docs/RUN_CAPTURE_2026-12-31.md`。商用の製品に入れてよいが、データだけの転売は禁止）。
 - Unity の人間素材以外は、ビルドとホームの選択肢から外して `pool/` に置く（例外：Meshy の町の人ゾンビ4種は 11/24 に戻し、Unity ゾンビと半分ずつ混ぜて出す。大きいゾンビのモデルは gzip（`*.glb.gz`）で出荷し、元は `pool/assets/`）。`pool/` は容量集計の対象外。戻し方は `pool/README.md`。
 - 犬ゾンビ（12/06）は自作モデル `assets/zombie-dog.glb.gz`。オーナーがChatGPTで描いた4方向の絵と毛並みの展開図から `tools/dog/build_dog.py` で組む（体・動き・当たり判定は `dog-model.js`、不足とChatGPTへの追加依頼文は `tools/dog/README.md`）。
 - **モデル（.glb）は `.glb.gz` で出荷する**（12/20、`docs/SIZE_CANDIDATES_2026-12-20.md`）。コードの名前は `.glb` のまま、`zombie-base.js` の一覧 `GZ` に足すと `T2.GLTFLoader` が `.gz` を取って展開する（大きいゾンビ・犬・動く人間は前から各自で `.gz` を読む）。元は `pool/assets/`。予備の静止の人間（`human-gunrun.glb`）と寺のホームの絵は 12/20 に `pool/` へ移した。
