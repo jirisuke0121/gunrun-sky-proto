@@ -142,6 +142,20 @@ export function createSwing(sky, game, course) {
     delete jumpButton?.dataset.swingReady;
     if(jumpButton)jumpButton.textContent=jumpLabel;
   }
+  // 離した瞬間の速さ [x, y, z]
+  function launchOf(a, perfect, G, drop) {
+    const launch = G ? [a.direction[0] * G.out, G.up, a.direction[1] * G.out] : releaseVelocity(a.direction, a.angle, a.omega, U.jumpVel, perfect);
+    // calm：棒の向き（direction）へ離したときの速さの上限 [前へ, 上へ]。着く屋根の奥行きが短い棒で、高い所から来ても飛び越えないように（寺の焼け残りの梁）
+    const M = !G && !drop && a.bar.calm; if (M && a.direction[0] * a.bar.direction[0] + a.direction[1] * a.bar.direction[1] > 0) { const h = Math.hypot(launch[0], launch[2]), q = h > M[0] ? M[0] / h : 1; launch[0] *= q; launch[2] *= q; launch[1] = Math.min(launch[1], M[1]); }
+    return launch;
+  }
+  // 今、緑で離したら飛ぶ線と、着く床・次の鉄棒があるか（stop-guide.js。動かさない）
+  function preview() {
+    const a = active; if (!a) return null; const v = launchOf(a, true, null, false), at = c.pos.toArray(), path = [[...at]], dt = 1 / 60, free = (x, y, q) => sky.oe(x, y + .03, q, c.r, 1.75);
+    for (let t = dt; t < 1.9; t += dt) { v[1] -= U.gravity * dt; const n = at.map((p, k) => p + v[k] * dt); if (t > .1 && reachBar({ x: n[0], y: n[1], z: n[2] }, { x: v[0], y: v[1], z: v[2] }, at, n, (b, pivot) => b.id !== a.bar.id && !!hang(b, pivot, { x: n[0], y: n[1], z: n[2] }, { x: v[0], y: v[1], z: v[2] }))) return { path: [...path, n], lands: true };
+      if (!free(...n)) return { path, lands: v[1] < 0 && free(n[0], at[1], n[2]) }; at.splice(0, 3, ...n); path.push([...n]); }
+    return { path, lands: false };
+  }
   function detach(drop = false, exhausted = false) {
     const a = active;
     if (!a) return;
@@ -151,10 +165,7 @@ export function createSwing(sky, game, course) {
     gripBudget={bar:a.bar.id,heldSeconds:a.heldSeconds,turns:a.turns,turnSide:a.turnSide};
     c.swingFall=exhausted?{age:a.slipAge,angle:a.angle,direction:[...a.direction],bar:a.bar.id}:null;
     if(exhausted){exhaustedBar=a.bar.id;c.catchCD=.6;game.stats.barExhaustions=(game.stats.barExhaustions||0)+1;}
-    const perfect = !drop && isPerfectRelease(a.angle, a.omega, a.bar.launchWindow);
-    const G = !drop && a.over && !a.spun && a.bar.giant, launch = G ? [a.direction[0] * G.out, G.up, a.direction[1] * G.out] : releaseVelocity(a.direction, a.angle, a.omega, U.jumpVel, perfect);
-    // calm：棒の向き（direction）へ離したときの速さの上限 [前へ, 上へ]。着く屋根の奥行きが短い棒で、高い所から来ても飛び越えないように（寺の焼け残りの梁）
-    const M = !G && !drop && a.bar.calm; if (M && a.direction[0] * a.bar.direction[0] + a.direction[1] * a.bar.direction[1] > 0) { const h = Math.hypot(launch[0], launch[2]), q = h > M[0] ? M[0] / h : 1; launch[0] *= q; launch[2] *= q; launch[1] = Math.min(launch[1], M[1]); }
+    const perfect = !drop && isPerfectRelease(a.angle, a.omega, a.bar.launchWindow), G = !drop && a.over && !a.spun && a.bar.giant, launch = launchOf(a, perfect, G, drop);
     c.vel.set(...(exhausted ? [c.vel.x*.3,Math.min(-1,c.vel.y),c.vel.z*.3] : drop ? [a.direction[0] * 2, -1, a.direction[1] * 2] : launch));
     c.swingFlight = drop ? null : { age: 0, angle: a.angle, direction: [...a.direction], perfect, style: G ? 'giant' : a.bar.fly || '', free: !!G?.free,
       flipDuration: perfect ? flipDuration(c.pos.toArray(), launch, U.gravity, sky.oe, bars, a.bar.id, c.r) : 0 };
@@ -372,5 +383,5 @@ export function createSwing(sky, game, course) {
     return {position:[side*(.22+.16*release)+shake,.30-.72*release-.035*tired,-.30-.12*release],
       rotation:[1.5-1.15*release,0,side*.3*release],curl:.95*(1-release)+.08*release};
   }
-  return { step, frame, reset, handPose, handOff, would, press() { if (active) jumpPressed = true; } /* 先に押しておいた離し（line-moves.js） */, get active() { return active; }, get course() { return course; }, get cameraSpeed() { return active ? Math.max(6,SWING_LENGTH*Math.abs(active.omega)) : 0; } };
+  return { step, frame, reset, handPose, handOff, would, preview, press() { if (active) jumpPressed = true; } /* 先に押しておいた離し（line-moves.js） */, get active() { return active; }, get course() { return course; }, get cameraSpeed() { return active ? Math.max(6,SWING_LENGTH*Math.abs(active.omega)) : 0; } };
 }

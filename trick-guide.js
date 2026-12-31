@@ -123,12 +123,13 @@
     const t = I().z.t; if (t < prevT - .5) { hide(); seen.clear(); used = {}; S.log = {}; eased = {}; times = 0; ended = { key: null, t: -9 }; nags = 0; quiet = route = -9; S.more?.reset(); } prevT = t;
     const ring = root.skyBite?.locked ? null : current(); let q = ring || (root.skyBite?.locked || watch ? null : S.more?.current(dt)) || null; if (ring || ways().some(w => w[1]?.active) || root.skyLineMoves?.active || root.skyAscent?.active || root.skyWallKicks?.active) route = t; if (q?.way === 'move' && (S.more.aliased(q.id, S.known) || t - route < RULE.route && !['dodge', 'strike'].includes(q.id))) q = null;   // 道の技をつないでいる間は、ふつうの技の札を割り込ませない（かわしだけ別）
     const move = q?.way === 'move', fresh = q && !S.known[q.key]; learn(); follow(ring, t);
-    const why = S.more?.watch(S.known); if (why && !ring && nags < RULE.nags) { nags++; say(why, body()); }
+    const why = S.more?.watch(S.known); if (why && !(why === 'green' && root.skyStopGuide?.covers('move:bar') && root.skyStopGuide.known['move:bar'] !== undefined) && !ring && nags < RULE.nags) { nags++; say(why, body()); }
     if (wordLeft > 0) { wordLeft -= dt; if (wordLeft <= 0) word.hidden = true; else place(word, wordAt = body(), .6); }
     if (q?.key !== S.now?.key) { if (S.now?.way === 'move') { ended = { key: S.now.key, t }; if (S.slow) eased[S.now.key] = 1; if (!move || q.key !== ended.key) quiet = t + RULE.rest; } const again = move && ended.key === q.key && t - ended.t < RULE.blink; if (!again) { spent = 0; held = 0; } if (fresh && !again) { used[q.key] = (used[q.key] || 0) + 1; (S.log[q.key] ||= [0, 0, 0])[0]++; if (!seen.has(q.key)) seen.set(q.key, count(q.way, q.id)); } } S.now = q;
-    const tell = fresh && !q.got && !q.off && q.wait < RULE.see && used[q.key] <= RULE.perRun && !(wordLeft > 0 && !q.judged) && (move ? held < (q.hold || 9) && (t >= quiet || q.key === ended.key || urgent(q)) : !root.skyParry?.takes); show(tell ? q : null, dt); if (tell && move) held += dt;
-    S.owns = !!tell && q.judged; const easy = !!tell && move && q.ease && (q.stage !== 'wait' || q.soon) && !eased[q.key] && spent < (q.rate != null ? RULE.long : RULE.once) && (spent > 0 || times < RULE.times), was = S.slow;
-    S.slow = I().c.jumpBuf <= 0 && (easy || S.owns && slows(q, false) && spent < RULE.cap); if (easy && S.slow && !spent) times++; if (move && was && !S.slow) eased[q.key] = 1; if (!S.slow) return 1; spent += dt; return easy && q.rate || RULE.slow;
+    const held1 = !!q && !!root.skyStopGuide?.covers(q.key);   // 初めては画面を止めて押してもらう技（stop-guide.js）：横の札とゆっくりは出さない
+    const tell = fresh && !held1 && !q.got && !q.off && q.wait < RULE.see && used[q.key] <= RULE.perRun && !(wordLeft > 0 && !q.judged) && (move ? held < (q.hold || 9) && (t >= quiet || q.key === ended.key || urgent(q)) : !root.skyParry?.takes); show(tell ? q : null, dt); if (tell && move) held += dt;
+    S.owns = !!tell && q.judged || held1 && q.judged; const easy = !held1 && !!tell && move && q.ease && (q.stage !== 'wait' || q.soon) && !eased[q.key] && spent < (q.rate != null ? RULE.long : RULE.once) && (spent > 0 || times < RULE.times), was = S.slow;
+    S.slow = I().c.jumpBuf <= 0 && !held1 && (easy || S.owns && slows(q, false) && spent < RULE.cap); if (easy && S.slow && !spent) times++; if (move && was && !S.slow) eased[q.key] = 1; if (!S.slow) return 1; spent += dt; return easy && q.rate || RULE.slow;
   }
   const urgent = q => ['dodge', 'strike', 'bar', 'rope', 'walljump'].includes(q.id);   // 待たせずに出す（逃すと困る合図・もうつかんでいる物）
   S.step = step; S.current = current;
