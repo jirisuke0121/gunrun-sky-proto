@@ -96,7 +96,7 @@
   let prevT = 0, chain = null, idle = 0, held = null, speedAt = null, finish = null, through = null, into = 0, missed = -99;   // missed：蹴らずに離れた時刻。into：滑り台へ飛び込むまでの歩数。chain：[場所, 前の技]
   // tower：登る道（line-moves.js）と同じ、東の塔へ戻る道。持ち時間 90 秒を分け合う（別々だと、登る道 → 谷くぐりの順に回るだけの走者がノーマルで 36 回中 19 回、2 分持った。設計書 7 章）
   const tower = () => root.skyTownLine?.climb, spent = k => VALLEY_ON && REST !== 'all' && !!LIST[k].tower && now() - (tower()?.top ?? -1e9) < 90;
-  const pause = k => REST === '0' || REST === 'keep' && LIST[k].linked ? LIST[k].again || AGAIN : SOON; S.pause = pause;   // 同じ壁は、着いたらまた使える（12/31、本人「同じ壁は使えてもいい」）
+  const pause = k => REST === '0' || REST !== 'all' && LIST[k].linked ? LIST[k].again || AGAIN : SOON; S.pause = pause;   // 同じ壁は、着いたらまた使える（12/31、本人「同じ壁は使えてもいい」）
   S.barred = k => spent(k) || now() - (S.last[k] ?? -1e9) < pause(k);   // again：3 つ続けて回れる橋・北の家・谷は 90 秒（45 秒だと、一周し続ける走者が技なしより持った）
   // 縁を出た直後（0.3 秒。走るだけの跳びの出始めも）は、床にいるのと同じに受ける：奈落の手前は、輪が出てから縁までが短い
   const lip = c => !c.onGround && c.state === 'normal' && !c.swingFlight && c.vel.y > -5 && (c.airT ?? 1) < .3;
@@ -176,9 +176,15 @@
   S.linked = k => !!chain && (chain[0] === k || LIST[chain[0]].link === k);   // 今つながっている壁か（wall-marks.js：続けて来た人にだけ濃く見せる）
   const same = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
   const puff = (c, n, v) => I().ur?.(c.pos.x, c.pos.y + .06, c.pos.z, n, 'dust', v, .6);
+  // 同じ壁を TWICE 秒のうちにまた使った人：前にその壁から走って行った先へ、遠い追手を先回りさせる（数は増やさない。camp-rush.js の大きい一周と同じ考え。16 章）
+  const OPEN = /^(open|both)$/.test(REST), RUSH = /^(rush|both)$/.test(REST), TWICE = 45; let soft = null, onto = {}, track = null, owed = null, streak = 0, lastRep = -1e9; S.crowds = { reps: 0, sent: 0 };
+  function crowd(k) { const t = now(); if (t - (S.last[k] ?? -1e9) < TWICE) { streak = t - lastRep < TWICE ? streak + 1 : 1; lastRep = t; S.crowds.reps++; if (RUSH && onto[k]) owed = { q: onto[k], n: Math.min(root.skyChallenge?.id === 'easy' ? 2 : 4, 1 + streak), until: t + 3 }; } track = { k, t: null }; }
+  function crowds(c) { const t = now(), R = root.skyCampRush, g = root.__game; if (S.active || !c.onGround) return;
+    if (owed) { if (t < owed.until && t < 110 && R?.loopLandings) { const spots = []; for (const s of R.loopLandings(g.NAV.nodes, g.FIELD, owed.q, c.pos)) { if (spots.length >= owed.n) break; if (spots.every(o => Math.hypot(o.n.x - s.n.x, o.n.z - s.n.z) >= 1.5)) spots.push(s); } S.crowds.sent += spots.length ? R.send(g, spots) || 0 : 0; } owed = null; }
+    if (track) { track.t ??= t; if (t - track.t > 2.6) { onto[track.k] = { x: c.pos.x, y: c.pos.y, z: c.pos.z }; track = null; } } }
   function begin(k, id, c) {
-    const p = plan(id === 'wall' ? from(LIST[k], c) : LIST[k], id, c.pos, I().U.gravity, HOLD && !c.onGround); S.active = { k, id, p, t: 0 }; S.queued = null; S.stats[k][id]++; chain = [k, id]; idle = 0; finish = null; root.skyLandingRoll?.cancel?.();
-    if (id === 'kick') { S.last[k] = now(); if (LIST[k].tower && REST !== 'all' && tower()) tower().top = now(); puff(c, 16, 3.2); c.shake = Math.max(c.shake || 0, .3); I().Tt?.land?.(9); }
+    const p = plan(id === 'wall' ? from(LIST[k], c) : LIST[k], id, c.pos, I().U.gravity, HOLD && !c.onGround); S.active = { k, id, p, t: 0 }; S.queued = null; S.stats[k][id]++; const chain0 = chain; chain = [k, id]; idle = 0; finish = null; root.skyLandingRoll?.cancel?.();
+    if (id === 'wall' || id === 'kick' && chain0?.[0] !== k) soft = now() - (S.last[k] ?? -1e9) < TWICE ? k : null; if (id === 'kick') { crowd(k); S.last[k] = now(); if (LIST[k].tower && REST !== 'all' && tower()) tower().top = now(); puff(c, 16, 3.2); c.shake = Math.max(c.shake || 0, .3); I().Tt?.land?.(9); }
     c.jumpBuf = 0; c.coyote = 0; c.onGround = false; c.state = 'normal'; c.h = 1.75; c.slideBuf = 0; c.crouchPressed = false; c.swingFlight = null; const st = root.__game?.stats; if (st) { st.jumps = (st.jumps || 0) + 1; st.lineMoves = (st.lineMoves || 0) + 1; }
     I().Tt?.jump?.(); root.skyTelemetryProbe?.jumpAccepted?.(now(), 'kicks_' + k + '_' + id);
   }
@@ -190,7 +196,8 @@
   // 毎歩。真を返したら、その歩の人の動きはここで済んでいる
   S.step = dt => {
     const g = I(); if (!g) return false; const { c, z } = g, t = z.t;
-    if (g.modeRef() !== 'play' || z.over || t < prevT || root.skyBite?.locked && !S.active) { if (t < prevT) { S.last = {}; missed = -99; } S.active = null; S.queued = null; chain = null; S.ready = false; S.guarding = false; held = null; finish = null; through = null; into = 0; prevT = t; return false; } prevT = t;
+    if (g.modeRef() !== 'play' || z.over || t < prevT || root.skyBite?.locked && !S.active) { if (t < prevT) { S.last = {}; missed = -99; soft = track = owed = null; onto = {}; streak = 0; lastRep = -1e9; S.crowds.reps = S.crowds.sent = 0; } S.active = null; S.queued = null; chain = null; S.ready = false; S.guarding = false; held = null; finish = null; through = null; into = 0; prevT = t; return false; } prevT = t;
+    crowds(c);
     // 窓へ跳んでいる間：横の速さだけ、決めた線のまま（倒す向きで縮めない・よじ登りに変わらない）
     if (through) { through.t += dt; S.guarding = !c.onGround; if (c.onGround && through.t > .1 || c.state !== 'normal' || through.t > 1.4) { through = null; S.guarding = false; } else { c.vel.x = through.x; c.vel.z = through.z; c.jumpBuf = 0; c.invuln = Math.max(c.invuln || 0, g.ceRef() + .12); return false; } }
     if (VALLEY_ON && (into > 0 || root.skyTownLine?.dive)) { c.setCD = Math.max(c.setCD || 0, .1); c.zipWish = 0; }   // 飛び込みの宙で、滑り台の上を横切るジップの綱（x 26）をつかまない
@@ -217,7 +224,7 @@
     c.pos.set(...q); if (!over || !speedAt) speedAt = [(q[0] - was[0]) / dt, (q[1] - was[1]) / dt, (q[2] - was[2]) / dt]; c.vel.set(...speedAt); c.onGround = a.id === 'leap' && a.t < a.p.T0; c.state = 'normal'; c.jumpBuf = 0; c.coyote = 0; c.crouchPressed = false; c.hookPressed = false;
     if (a.id === 'wall' && a.t > a.p.T0 && a.t < a.p.T2) { c.state = 'wallrun'; c.wallN = { x: n[0], z: n[1] }; if (!a.hit) { a.hit = true; puff(c, 14, 2.4); g.Tt?.wall?.(); c.shake = Math.max(c.shake || 0, .18); } }
     if (a.id === 'leap' && a.t > a.p.T1 && !a.hit) { a.hit = true; puff(c, 20, 2.8); g.Tt?.land?.(9); c.shake = Math.max(c.shake || 0, .26); }
-    S.guarding = true; c.invuln = Math.max(c.invuln || 0, g.ceRef() + .12);
+    S.guarding = !(OPEN && soft === a.k); if (S.guarding) c.invuln = Math.max(c.invuln || 0, g.ceRef() + .12);
     { const l = a.p.look(a.t); if (l != null) c.yaw += clamp(near(c.yaw, l + PI), -7 * dt, 7 * dt); }
     if (over) { const dive = a.id === 'kick' && same(S.queued, [a.k, 'dive']); end(c, a); if (dive) { S.queued = null; chain = null; into = 3; } }   // 続けて押してあれば、坂に立って 3 歩めに滑り台へ頭から（着いた歩ですぐ跳ぶと、坂の段に体が埋まって下へ押し出された）
     return true;
