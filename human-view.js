@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
 import { dodgePosesAllowed } from './human-dodge.js?v=20261230-tricks-v2';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261230-tricks-v2';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261231-run-v1';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261227-long3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261230-tricks-v2';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261231-run-v1';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -75,6 +75,8 @@ let motionPosition = null, lastTravelYaw = null;
 let closeFollowView = false;
 let wallFrame = null, wallPhase = 0;
 let parkourRunEnabled = true;
+// 記録した人の走り（12/31、human-run-capture.js、試作）：?runCapture=1 のときだけ。
+const runCapture = /[?&]runCapture=1(?:&|$)/.test(typeof location === 'undefined' ? '' : location.search);
 // 素手の間の姿勢（12/10）：銃を構えた idle・歩きをやめる。?unarmedPose=0 で前。
 const unarmedPoseOn = !/[?&]unarmedPose=0(?:&|$)/.test(typeof location === 'undefined' ? '' : location.search);
 let contactFrame = null, trackedLedge = null, handAnchor = null, bodyMirrored = false;
@@ -180,7 +182,7 @@ function loadHuman() {
       // 自動のかわしの決めポーズ：端末の上限を見て足すかを決める（human-dodge.js。足せない端末は今の回転だけの動き）。
       const dodgeLayers = dodgePosesAllowed(dodgeGl(), typeof location === 'undefined' ? '' : location.search);
       document.body.dataset.skyHumanDodgePoses = dodgeLayers.on ? 'on' : 'off:' + dodgeLayers.reason;
-      if (motion) document.body.dataset.skyHumanRunStyle = addParkourRun(model, motion, Geom.Float32Attribute, { dodge: dodgeLayers.on }) ? 'parkour' : 'existing';
+      if (motion) document.body.dataset.skyHumanRunStyle = addParkourRun(model, motion, Geom.Float32Attribute, { dodge: dodgeLayers.on, capture: runCapture }) ? 'parkour' : 'existing';
       if (motion) aimRig = createHumanAim(model, motion, Geom);
       morphMeshes = [];
       model.traverse(node => { if (node.isMesh && node.morphTargetDictionary) morphMeshes.push(node); });
@@ -291,7 +293,7 @@ function updateMotion(dt, speed) {
   const runTarget = parkourRunEnabled && normalGround && !firing && motion.clips.parkourRun
     ? unarmedLook ? (speed > .2 ? 1 : 0) : travelLook || front > speed * .6 ? runningBlend(speed, sky.U.walkSpeed, sky.U.sprintSpeed) : 0 : 0;
   runPose += (runTarget - runPose) * (1 - Math.exp(-dt * (firing ? 30 : 16)));
-  const dashStrength = runTarget > 0 && motion.clips.parkourDash ? Math.max(0, Math.min(1, window.skyDash?.boost || 0)) : 0;
+  const dashStrength = !runCapture && runTarget > 0 && motion.clips.parkourDash ? Math.max(0, Math.min(1, window.skyDash?.boost || 0)) : 0;
   if (normalGround && !teleported && speed > .2) gaitPhase = strideAdvance(gaitPhase, distance, speed < sky.U.walkSpeed + .15 ? 1.8 : (window.skyRush?.stride || RUN_STRIDE) * (1 + (DASH_STRIDE / RUN_STRIDE - 1) * dashStrength));
   if (normalGround && speed > .5) {
     const yaw = Math.atan2(c.vel.x, c.vel.z);
@@ -510,7 +512,7 @@ function updateMotion(dt, speed) {
   const snap = landingRoll.takeSnap();
   // The clip is already interpolated. Filtering a planted foot again delays
   // it behind the player's travel and makes the sole slide across the floor.
-  const plantedRun = dashStrength > .001 && runWeight > .99 && !(leapOut > .02);
+  const plantedRun = (dashStrength > .001 || runCapture) && runWeight > .99 && !(leapOut > .02);
   const smooth = ledgeAction || rolling || snap || plantedRun ? 1 : 1 - Math.exp(-dt * (bitePose ? 40 : leap ? leap.quick ?? 30 : leapOut > .02 ? 18 - 9 * leapOut : 18));
   const tied = joined?.blend(dt, next, leap, targets, shownWeights), pose = tied || targets, rate = tied ? 1 : smooth;
   for (const mesh of morphMeshes) {

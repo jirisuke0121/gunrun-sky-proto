@@ -8,6 +8,7 @@
 // 切り替えを足したら `node tools/rule-flags-scan.cjs --new` で漏れを見て、どちらかに入れる（`bench/rule-flags.test.cjs` が落ちる）。
 (function (root) {
   const LOOK = Object.freeze([
+    'runCapture', // 12/31 記録した人の走りの形（human-run-capture.js、docs/RUN_CAPTURE_2026-12-31.md。絵と足音の間隔だけ）
     'aimPose',   // 12/28 銃を構えて狙いへ向くのは撃つ時だけ（human-view.js、docs/SNAG_PASS_2026-12-28.md）
     'firstNight', // 12/28 最初の 1 回だけの始まり方（12/29 から既定、0 で前。本番の 2 分は同じ物。first-night.js、docs/FIRST_NIGHT_2026-12-28.md）
     'runWarm',   // 12/30 追手の登り口などの前計算をプレイ中も少しずつ進める（home-warm.js。答えは同じ・いつ計算するかだけ）

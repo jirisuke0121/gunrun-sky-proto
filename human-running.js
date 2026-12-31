@@ -6,6 +6,8 @@ import { landingRollPose, rollTuck, rollTurn, LANDING_ROLL } from './landing-rol
 export { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261227-long3';
 import { wallRunPose, WALLRUN_SAMPLES } from './human-wallrun.js?v=20261225-smooth-v5';
 import { DODGE_POSES, DODGE_MOVES, dodgePose } from './human-dodge.js?v=20261230-tricks-v2';
+import { capturedRun } from './human-run-capture.js?v=20261231-run-v1';
+export { CAPTURE_STRIDE } from './human-run-capture.js?v=20261231-run-v1';
 export { wallRunFrame, WALLRUN_STRIDE } from './human-wallrun.js?v=20261225-smooth-v5';
 export { jumpPhase, ledgeAnchor } from './human-actions.js?v=20261225-smooth-v5';
 export const RUN_STRIDE = 3.36;
@@ -235,12 +237,15 @@ export function addParkourRun(model, motion, Attribute, options = {}) {
     bodyUnarmed.push(posedPoint(body, unarmed, i, bodyMatrix));
   }
   const armWeights = bodyUnarmed.map(p => armWeight(p));   // the same for every pose: once per vertex
+  const captured = options.capture ? capturedRun(bodyUnarmed, body.geometry.index.array, RUN_SAMPLES, model.position.y) : null;
   const sourceFrames = source.frames.map(name => Array.from({ length: count }, (_, i) => posedPoint(body, name, i, bodyMatrix)));
   const frames = [], times = [], grips = [], pitches = [];
   for (let frame = 0; frame <= RUN_SAMPLES; frame++) {
     const phase = frame === RUN_SAMPLES ? 0 : frame / RUN_SAMPLES, { lo, hi, fraction } = sampleClip(source, phase);
     frames.push(`parkourRun_${String(frame).padStart(3, '0')}`);
     times.push(frame / RUN_SAMPLES * .56);
+    if (captured) { const { pose, vertices, up } = captured[frame % RUN_SAMPLES], hand = pose.hands.right;   // 記録した人の走り（human-run-capture.js）。コマの数・層の数は同じで、形だけが違う
+      bodyFrames.push(vertices.map(p => [p[0], p[1] + up, p[2]])); grips.push([hand[0], hand[1] + up, hand[2]]); pitches.push(pose.pitch); continue; }
     const low = sourceFrames[lo], high = sourceFrames[hi];
     bodyFrames.push(bodyUnarmed.map((p, i) => { const a = low[i], b = high[i]; return runningVertex([mix(a[0], b[0], fraction), mix(a[1], b[1], fraction), mix(a[2], b[2], fraction)], p, phase, armWeights[i]); }));
     grips.push(leanTorso(swingArm(motion.grips.jump[0], -1, phase), phase, 1));
