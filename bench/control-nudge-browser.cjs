@@ -8,7 +8,7 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sp
     if (human) await context.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }));
     await context.addInitScript(o => { for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v); }, store);
     const p = await context.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.setDefaultTimeout(180000);
-    await p.goto(`${server.url}${page}?lang=${lang}&paraglider=0&firstNight=0&campRush=0&returnRush=0&loopRush=0&bigLap=0${query}`);
+    await p.goto(`${server.url}${page}?lang=${lang}&paraglider=0&firstNight=0&campRush=0&returnRush=0&loopRush=0&bigLap=0&stopGuide=0${query}`);
     await p.waitForFunction(() => window.__game && window.skyStartReadiness?.ready && window.skyControlNudge && document.getElementById('bStart') && !document.getElementById('bStart').disabled);
     await p.evaluate(level => {
       const e = document.getElementById('challengeDifficulty'); e.value = level; e.dispatchEvent(new Event('change', { bubbles: true })); window.__hold = true; const r = __game.debug.renderer; window.draw = r.render.bind(r); r.render = () => {}; document.getElementById('bStart').click();

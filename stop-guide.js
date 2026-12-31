@@ -78,7 +78,7 @@
     if (id === 'walljump') { const w = c.wallN; if (!w) return null; const s = Math.min(1, g.U.sprintSpeed / (v || 1)); return { name, line: fly([c.vel.x * s + w.x * g.U.wallJumpPush, g.U.jumpVel * .95, c.vel.z * s + w.z * g.U.wallJumpPush], .75), fire: jump }; }
     if (id === 'zip') { const z = (root.skyEscapeRoutes?.zipOptions?.() || [])[0]; if (!z) return null; const k = Math.min(1, 14 / Math.hypot(z.b[0] - z.a[0], z.b[2] - z.a[2])), a = [z.a[0], z.a[1] - .2, z.a[2]]; return { name, line: [at(1.4), a, ...[.33, .66, 1].map(i => a.map((q, j) => q + (z.b[j] - z.a[j]) * k * i))], fire: () => { c.zipChoice = z; jump(); } }; }
     if (id === 'slope') { const s = root.skySlopeSlide?.canStart?.() && root.skySlopeSlide.here?.(); return s ? { name, press: 'slide', line: [0, 1, 2, 3, 4].map(k => [c.pos.x + s.dx * 1.5 * k, c.pos.y + .1 - s.grade * 1.5 * k, c.pos.z + s.dz * 1.5 * k]), fire: () => { c.crouchPressed = true; } } : null; }
-    if (id === 'hook') { const a = $('hookMark')?.classList.contains('on') && c.onGround && !(c.hookCD > 0) && g.hookAssist?.()?.target?.(); return a ? { name, press: 'mark', line: [at(1.2), [...a]], valid: () => g.hookAssist().valid(a), fire: () => { c.hookPressed = true; c.hookPick = a; c.skyHookSource = 'key'; } } : null; }
+    if (id === 'hook') { if (v < 2) return null; /* 立ち止まっている人には「走って逃げろ」（control-nudge.js）が先 */ const a = $('hookMark')?.classList.contains('on') && c.onGround && !(c.hookCD > 0) && g.hookAssist?.()?.target?.(); return a ? { name, press: 'mark', line: [at(1.2), [...a]], valid: () => g.hookAssist().valid(a), fire: () => { c.hookPressed = true; c.hookPick = a; c.skyHookSource = 'key'; } } : null; }
     return null;
   }
   function find() {
