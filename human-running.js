@@ -6,8 +6,8 @@ import { landingRollPose, rollTuck, rollTurn, LANDING_ROLL } from './landing-rol
 export { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261227-long3';
 import { wallRunPose, WALLRUN_SAMPLES } from './human-wallrun.js?v=20261225-smooth-v5';
 import { DODGE_POSES, DODGE_MOVES, dodgePose } from './human-dodge.js?v=20261230-tricks-v2';
-import { capturedRun } from './human-run-capture.js?v=20261231-run-v1';
-export { CAPTURE_STRIDE } from './human-run-capture.js?v=20261231-run-v1';
+import { capturedRun } from './human-run-capture.js?v=20261231-run-v3';
+export { CAPTURE_STRIDE } from './human-run-capture.js?v=20261231-run-v3';
 export { wallRunFrame, WALLRUN_STRIDE } from './human-wallrun.js?v=20261225-smooth-v5';
 export { jumpPhase, ledgeAnchor } from './human-actions.js?v=20261225-smooth-v5';
 export const RUN_STRIDE = 3.36;

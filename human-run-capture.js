@@ -1,4 +1,4 @@
-// 人の走り（2026-12-31、docs/RUN_CAPTURE_2026-12-31.md）：本物の人が走った記録から取り出した 1 周（右足の着地 → 左足 → 右足）。
+// 人の走り（2026-12-31、docs/RUN_CAPTURE_2026-12-31.md）：本物の人が走った記録から取り出した 1 周（右足の着地 → 左足 → 右足。使うときは LEAD コマ目から）。
 // 元：CMU Graphics Lab Motion Capture Database の 78_12（mocap.cs.cmu.edu。製品に入れてよい・データ単体の転売は不可）。
 // 作り方：tools/run-capture/conv.py。ここにあるのは「今の体の骨の向き」に直した 24 コマだけ：1 行 = 腰の位置 3 つ＋骨 14 本の向き（四元数）、1000 倍の整数。
 // 使うのは human-running.js（読み込み時に走りの 24 コマの形を作る所）だけ。プレイ中の計算・描画・層の数は前と同じ。?runCapture=1 のときだけ。
@@ -28,6 +28,7 @@ const DATA = `12 1216 17 36 9 76 996 188 -47 9 981 201 -73 55 975 -158 -138 91 9
 7 1249 13 70 23 100 992 182 -82 -28 979 198 -123 12 972 -125 -162 78 976 457 50 -40 887 548 65 -59 832 667 85 0 740 325 -489 -187 787 -477 -444 -169 740 -449 44 53 891 -163 32 27 986 -118 3 -7 993 555 164 296 760 -114 234 105 960
 8 1250 20 59 18 98 993 182 -79 -20 980 203 -120 26 971 -136 -153 86 975 410 75 -24 909 650 91 -56 752 738 114 15 665 364 -461 -200 784 -387 -440 -169 793 -409 11 60 911 -199 3 43 979 -121 2 11 993 519 169 309 779 -165 220 102 956
 11 1238 20 50 11 88 995 184 -71 -6 980 200 -107 47 973 -147 -150 87 974 343 107 2 933 731 129 -57 667 792 155 34 589 392 -425 -208 789 -286 -426 -161 843 -370 -31 67 926 -158 -35 59 985 -56 -29 31 998 470 190 318 801 -224 216 107 944`.split('\n').map(r => r.split(' ').map(v => v / 1000));
+const LEAD = 9;   // 始めのコマ：左足がいちばん前。ほかの走り・歩きのクリップと足の順番をそろえる（ずれていると、撃つ時・歩きからの切り替えで左右の脚が逆に重なる）
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const blend = (a, b, t) => { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -t : t, q = a.map((v, i) => v * (1 - t) + b[i] * s), l = Math.hypot(...q); return q.map(v => v / l); };
@@ -53,8 +54,12 @@ function captureArms(points, index) {
 const sample = phase => { const f = ((phase % 1) + 1) % 1 * DATA.length, i = Math.floor(f) % DATA.length, a = DATA[i], b = DATA[(i + 1) % DATA.length], t = f - Math.floor(f), at = (r, k) => r.slice(3 + k * 4, 7 + k * 4);
   return { hip: mix3(a, b, t), q: Object.fromEntries(BONES.map((n, k) => [n, blend(at(a, k), at(b, k), t)])) }; };
 
+const SPREAD = { 1: .10, [-1]: .28 };   // 腕を体から離す角度（rad）。右は銃を持つ手：記録のままだと、長い銃が太ももに重なった
+const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 function capturedRunPose(phase) {
-  const { hip, q } = sample(phase), bone = (rest, at, r) => p => { const v = turn(r, [p[0] - rest[0], p[1] - rest[1], p[2] - rest[2]]); return [at[0] + v[0], at[1] + v[1], at[2] + v[2]]; };
+  const { hip, q } = sample(phase);
+  for (const s of [-1, 1]) { const out = [0, 0, s * Math.sin(SPREAD[s] / 2), Math.cos(SPREAD[s] / 2)]; for (const k of ['upper', 'fore']) q[k + s] = mul(out, q[k + s]); }
+  const bone = (rest, at, r) => p => { const v = turn(r, [p[0] - rest[0], p[1] - rest[1], p[2] - rest[2]]); return [at[0] + v[0], at[1] + v[1], at[2] + v[2]]; };
   // 関節のまわりは、位置ではなく向きを混ぜる（位置を混ぜると、深く曲げた膝がつぶれてギザギザになる）
   const joint = (rest, at, a, b) => { const memo = new Map(); return (p, t) => { const k = Math.round(t * 64); let f = memo.get(k); if (!f) memo.set(k, f = bone(rest, at, blend(a, b, k / 64))); return f(p); }; };
   const pelvis = bone(PELVIS, hip, q.pelvis), spine = bone(SPINE, pelvis(SPINE), q.spine), chest = bone(CHEST, spine(CHEST), q.chest), head = bone(NECK, chest(NECK), q.head);
@@ -83,7 +88,7 @@ function capturedRunPose(phase) {
 
 // 1 周の count コマ：頂点の位置と、足の裏を床に合わせる上げ下げ up。着地しているコマは足の裏を床に付け、宙のコマは前後の着地の間をなだらかにつなぐ（宙に浮く分は記録のまま）
 export function capturedRun(points, index, count, base) {
-  const weights = captureArms(points, index), frames = Array.from({ length: count }, (_, i) => { const pose = capturedRunPose(i / count), vertices = points.map((p, k) => pose.vertex(p, weights[k])); return { pose, vertices, floor: Math.min(...vertices.map(p => p[1])) + base }; });
+  const weights = captureArms(points, index), frames = Array.from({ length: count }, (_, i) => { const pose = capturedRunPose((i + LEAD * count / DATA.length) / count), vertices = points.map((p, k) => pose.vertex(p, weights[k])); return { pose, vertices, floor: Math.min(...vertices.map(p => p[1])) + base }; });
   const held = frames.map(f => f.floor < .05), step = (i, d) => { let n = 0; while (!held[(i + n * d + count * 2) % count] && n < count) n++; return n; };
   frames.forEach((f, i) => { if (held[i]) { f.up = -f.floor; return; } const a = step(i, -1), b = step(i, 1), t = a / (a + b); f.up = -frames[(i - a + count) % count].floor * (1 - t) - frames[(i + b) % count].floor * t; });
   return frames;

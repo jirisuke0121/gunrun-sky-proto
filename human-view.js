@@ -1,9 +1,9 @@
 // Local Unity human trial for the old town and canyon maps.
 import { dodgePosesAllowed } from './human-dodge.js?v=20261230-tricks-v2';
-import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261231-run-v1';
+import { addParkourRun, dequantizeMorphs, sampleClip, strideAdvance, runningBlend, jumpPhase, ledgeAnchor, wallRunFrame, WALLRUN_STRIDE, RUN_STRIDE, DASH_STRIDE, LANDING_SECONDS, releaseAccent } from './human-running.js?v=20261231-run-v3';
 import { GRIP_SLIP_SECONDS } from './swing-fatigue.js?v=20261031-grip-v1';
 import { createLandingRoll, rollTuck, rollTurn } from './landing-roll.js?v=20261227-long3';
-import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261231-run-v1';
+import { buildHeldWeapon, createHumanAim } from './human-aim.js?v=20261231-run-v3';
 import { flipPose } from './swing-flip.js?v=20261030-frontflip-cue-v2';
 import { createHumanOcclusion } from './human-occlusion.js?v=20261108-opaque-v1';
 import { mantleStyle, handHeights, startPhase, clipPhase } from './mantle-style.js?v=20261205-mantle-v1';
@@ -29,7 +29,7 @@ let loading = null, activeClip = '', clipTime = 0, jumpTime = 0, landTime = 0, w
 let occludedHuman=null;
 let gripPoint = new Vector3(), muzzleFlash = null;
 let pitchLeftover = 0; const gripLeftover = new Vector3();   // よじ登りの境目で、銃を持つ手の点が残している分
-let gaitPhase = 0, runPose = 0, gripPitch = 0, bodyYawOffset = 0, turnBank = 0;
+let capturedHold = 0, gaitPhase = 0, runPose = 0, gripPitch = 0, bodyYawOffset = 0, turnBank = 0;
 // 12/20: リプレイの記録へ渡す、今の体の動き（使っている姿勢の名前と、その中の位置 0〜1）。ghost-replay.js が 10 回／秒読む。
 let replayClip = '', replayPhase = 0;
 let swingLean = 0;
@@ -512,8 +512,10 @@ function updateMotion(dt, speed) {
   const snap = landingRoll.takeSnap();
   // The clip is already interpolated. Filtering a planted foot again delays
   // it behind the player's travel and makes the sole slide across the floor.
-  const plantedRun = (dashStrength > .001 || runCapture) && runWeight > .99 && !(leapOut > .02);
-  const smooth = ledgeAction || rolling || snap || plantedRun ? 1 : 1 - Math.exp(-dt * (bitePose ? 40 : leap ? leap.quick ?? 30 : leapOut > .02 ? 18 - 9 * leapOut : 18));
+  const plantedRun = dashStrength > .001 && runWeight > .99 && !(leapOut > .02);
+  const ease = 1 - Math.exp(-dt * (bitePose ? 40 : leap ? leap.quick ?? 30 : leapOut > .02 ? 18 - 9 * leapOut : 18));
+  capturedHold = runCapture && runWeight > .99 && !bitePose && !leap && !(leapOut > .02) ? Math.min(1, capturedHold + dt / .16) : 0;   // 記録した走り：走りになってから 0.16 秒で遅れを消す（1 コマで消すと、足が 30 cm 跳んだ）
+  const smooth = ledgeAction || rolling || snap || plantedRun ? 1 : ease + (1 - ease) * capturedHold;
   const tied = joined?.blend(dt, next, leap, targets, shownWeights), pose = tied || targets, rate = tied ? 1 : smooth;
   for (const mesh of morphMeshes) {
     const weights = mesh.morphTargetInfluences, names = mesh.morphTargetDictionary;
@@ -1017,6 +1019,7 @@ function update(dt, preparingShot = false) {
     const knifeSit = third ? window.skyBlastBarrels?.knifePose?.() : null;
     const knifeDrop = knifeSit && knifeSit.stage !== 'raise' ? KNIFE_DROP * KNIFE_SQUAT * knifeSit.crouch : 0;
     holder.position.set(c.pos.x, c.pos.y + (window.skyFlowSmooth?.lift || 0) - .12 * slidePose - knifeDrop, c.pos.z);
+    if (capturedHold) holder.position.y -= .12 * Math.cos((gaitPhase - .27) * Math.PI * 2) * Math.sin(turnBank) * capturedHold;   // 記録した走り：曲がりで体を倒すと、着いている足が床へ 5 cm 沈む分を戻す
     const ladderYaw = c.ladder ? Math.atan2(-c.ladder.nx, -c.ladder.nz) : c.yaw + Math.PI;
     const ledgeYaw = c.state === 'ledge' && c.ledge ? Math.atan2(c.ledge.dx, c.ledge.dz) : null;
     const swinging = c.state === 'swing' && c.swing;
