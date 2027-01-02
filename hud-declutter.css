@@ -19,4 +19,6 @@
 /* 2027-01-02 (docs/GUIDE_BUGS_2027-01-02.md): one line at a time in the band under the clock. The ⚠ banner goes first, then the kill card. */
 .has-alert :is(#wallrunGuide,#hint,#escapeRouteHint,#blastHint,#shakeMoment,#controlNudge){visibility:hidden}
 .has-hud-threat #dawnLine{visibility:hidden}
+/* 左の目標の文：外国語の長い予告はスマホで届いて重なる（予告の約 2.5 秒だけ隠す） */
+html.touch.has-alert #nightGoal{visibility:hidden}
 html.touch .alert{font-size:16px;letter-spacing:.06em;padding:7px 14px}

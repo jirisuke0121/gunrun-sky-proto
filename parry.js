@@ -182,7 +182,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
   const sky = () => window.__skyInternals, ce = () => sky()?.ceRef?.() ?? 0;
   const fresh = () => ({ big: 0, cool: 0, whiff: 0, whiffs: 0, early: 0, parries: 0, timing: 0, mash: 0, buffered: 0, state: 0, safe: 0, blocked: 0, cues: 0, windups: 0, red: 0, orange: 0, redAir: 0, redUp: 0,
     tierFix: 0, biteWhy: {}, biteLog: [], presses: 0, pressLog: [], lateTap: 0 });
-  let stats = fresh(), press = -9, prev = -9, prev2 = -9, last = null, lastCe = 0, lastRunT = 0, coolWait = 1;
+  let stats = fresh(), press = -9, taught = -99, prev = -9, prev2 = -9, last = null, lastCe = 0, lastRunT = 0, coolWait = 1;
   let hop = null, groundY = 0, jumps = -1, wasGuard = false, guardEnd = -9;
   let seen = new WeakMap(), cued = new WeakMap(), cue = null, hud = null, w = 0, h = 0, sizeDirty = true, proj = null, dir = null;
 
@@ -451,7 +451,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
 
   // 合図が出た時刻：今の合図の追手ならその始まり、前に合図を出した追手ならその時刻（出していなければ分からない＝見ていたことにする）。
   const cueAt = z => cue && cue.z === z ? cue.start : (cued.has(z) ? cued.get(z) : null);
-  const weigh = (g, at, before) => judge({ now: ce(), press: at, prev: before, onGround: g.c.onGround, state: g.c.state, zombies: g.Jt, player: g.c.pos, safeUntil: drill() ? -9 : g.c.invuln, pvel: g.c.vel, pre, whiffUntil, coolUntil, cueAt, red, windup });
+  const weigh = (g, at, before) => judge({ now: ce(), press: at, prev: before, onGround: g.c.onGround, state: g.c.state, zombies: g.Jt, player: g.c.pos, safeUntil: drill() ? -9 : g.c.invuln, pvel: g.c.vel, pre, whiffUntil, coolUntil, cueAt: at === taught ? null : cueAt /* 止めた画面で押した：その瞬間に別の追手が噛みに来ても「見ていない」にしない */, red, windup });
   // 今ジャンプを押したら（もう押してあれば、その押しが）かわしになるか（12/30、docs/TRAP_SPOTS_2026-12-29.md の 13 章、`?cueYield=0` で前）。壁の技・つながる道・乗り越え・決め技は、これが真の間だけ譲る。
   //   前は合図が見えている間ずっと譲っていたので、かわしに数えない押し（合図が出て see 秒より前・連打・空振りの後）と、着く所が無くて出なかったかわしが、
   //   どちらにもならず、ただのジャンプになっていた。実プレイ（12/29）：谷の壁の根もとで輪を見て押し、合図が出て 0.08・0.10 秒だったので奈落へ＝2 回ともそこで負けた。
@@ -482,7 +482,9 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     if (tier !== v.tier) stats.tierFix++;
     // 赤：追手を蹴って、近くに乗れる物があればその上へ（auto-dodge.js が出せなければ今までの技。どちらも赤のよろけ・大きいスロー）。
     // オレンジ：今までの技で、着地は床へだけ（物の上へは乗らない。12/10、本人「オレンジでは物に乗れなくていい」）。
-    if (!A.tryDodge(v.attacker, { manual: true, red: tier === 'red', floorOnly: tier === 'orange' })) { last = 'blocked'; stats.blocked++; setRes(last); if (!YIELD) return false; noRoom = press; return other(); }   // 着く所が無い：技が出せる所なら、跳ばずに次の歩で技へ渡す（押しは残っている）
+    // 画面を止めて押してもらった押し（taught。stop-guide.js・first-night.js）だけ：床に着く所が無くなっていたら、物の上・赤の技でもよい（2027-01-02。止めて押させたのに、ただのジャンプになって噛まれる、を無くす）。
+    const dodge = (red, floorOnly) => A.tryDodge(v.attacker, { manual: true, red, floorOnly });
+    if (!dodge(tier === 'red', tier === 'orange') && !(taught === press && (dodge(false, false) || dodge(true, false)))) { last = 'blocked'; stats.blocked++; setRes(last); if (!YIELD) return false; noRoom = press; return other(); }   // 着く所が無い：技が出せる所なら、跳ばずに次の歩で技へ渡す（押しは残っている）
     stats.parries++; if (v.early) stats.early++;
     // 12/19：ジャンプの押しの記録（telemetry-probe.js）に「かわしに使った」と残す。前は「不発」と同じ not_accepted のままで、
     // 記録の上では地上の不発が 423 回あるように見えた（docs/PERF_CONTROLS_2026-12-19.md）。記録だけで、動きは変えない。
@@ -641,7 +643,7 @@ if (typeof window !== 'undefined' && !window.skyParry) {
     get takes() { return YIELD ? takes() : !!this.tier; },   // 今の押しは、かわしになるか（技の側は、この間だけ譲る）
     get shown() { return shownTier(); },   // 画面に出ている合図の色（orange／red／gray／one／null。大物は赤まで gray）
     // 検査用：押した時刻を直接入れる。
-    press: pressed,
+    press: pressed, teach() { this.press({}); taught = press; },   // teach：画面を止めて押してもらった押し
     reset() { lastTier = null; cueSeen = -9; whiffUntil = -9; lastWhiff = -99; airWhiffUntil = -9; lastAirWhiff = -99; coolUntil = -9; streak = null; press = prev = prev2 = -9; pressInfo = { t: -9, tier: null, z: null, result: null }; guardEnd = -9; wasGuard = false; seen = new WeakMap(); stats = fresh(); cue = null; last = null; hop = null; lastBite = null; hideAll(); },
     get hop() { return hop; },
     // 12/28 教える場面（first-night.js）：合図は残したまま、前の押し・空振り・技の後の待ちだけ忘れる。

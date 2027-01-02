@@ -9,7 +9,7 @@
 //   ・練習（first-night.js・first-lap.js）で決めた技では止めない。ノーマル以上を逃げ切った人にも、基本の技では止めない。取っ手は押すボタンが無いので止めない。
 //   これが出る人には、横の札とゆっくり（trick-guide.js・move-guide.js）は出ない。自動操作のブラウザでは出ない（?stopGuide=1）。
 (root => {
-  const RULE = Object.freeze({ early: 260, tap: 120, away: 0, hold: .22, ease: .3, from: .35, perRun: 2, gap: 15, no: 2, wait: 2.6, lead: .75, grab: .15, rope: 4, lost: 15 });   // 止まってすぐの押しを捨てる ms・同じ 1 回のタップの続き ms・別の方向（内積がこれより下）・倒し続ける秒・再開のなだらか（秒・始めの倍率）・ふつうの技の回数と間（ランの秒）・断れる回数・鉄棒で押しを待たせる上限・輪が重なる何秒前から押しを待たせるか・つかんでから止めるまで（つかんだのが見える間）・綱で押しを待たせる上限・フックの印が消えてから再開するまでのコマ
+  const RULE = Object.freeze({ early: 260, tap: 120, away: 0, hold: .22, ease: .3, from: .35, perRun: 2, gap: 15, no: 2, first: 2.5, wait: 2.6, lead: .75, grab: .15, rope: 4, lost: 15 });   // 止まってすぐの押しを捨てる ms・同じ 1 回のタップの続き ms・別の方向（内積がこれより下）・倒し続ける秒・再開のなだらか（秒・始めの倍率）・ふつうの技の回数と間（ランの秒）・断れる回数・ランの始まりは止めない秒（降り立った瞬間に止まると、何が起きたか分からない）・鉄棒で押しを待たせる上限・輪が重なる何秒前から押しを待たせるか・つかんでから止めるまで（つかんだのが見える間）・綱で押しを待たせる上限・フックの印が消えてから再開するまでのコマ
   // 別の方向へ倒したか。first：止まった時に倒していた向き（無ければ前）・now：今
   const turned = (first, now, R = RULE) => { if (!now) return false; const a = first || [0, 1], l = Math.hypot(...a) * Math.hypot(...now) || 1; return (a[0] * now[0] + a[1] * now[1]) / l < R.away - 1e-6; };
   const allow = (s, known, R = RULE) => !known && (s.route || s.count < R.perRun && s.t - s.last >= R.gap);
@@ -62,10 +62,12 @@
     return name && { name, also: q.key === 'south:kata' ? start : null, free: true, line: route(q.way, q.id), fire: () => { jump(); if (root.skySwing?.active) root.skySwing.press(); } };
   }
   const near = z => { const p = I().c.pos; return (G().ZIPS || []).some(l => Math.hypot(p.x - l.a[0], p.z - l.a[2]) < 2.5 && l.a[1] - p.y > .6 && l.a[1] - p.y < 3.6); };   // 同じジャンプで先につかむ滑車のそば
+  // 構えに入る前（予告の間）に止めると、押した瞬間に構えさせて渡す。その時に判定の外（遠い犬）・無敵の間になる相手は、本当に構えるまで待つ（2027-01-02、止まったのに押しても出なかった）
+  const sure = z => { const c = I().c; return z.atkT > 0 || Math.hypot(z.pos.x - c.pos.x, z.pos.z - c.pos.z) < 2 && !(c.invuln > I().ceRef() + .2); };
   function plain(n) {
     const g = I(), c = g.c, id = n.id, name = nameOf(n.key), V = root.skyFlowVault, P = root.skyParry, v = Math.hypot(c.vel.x, c.vel.z);
     if (id === 'bar') return root.skySwing?.active ? release(name) : null; if (id === 'rope') return root.skyRopeStations?.current?.() ? letGo() : null;
-    if (id === 'dodge' || id === 'strike') { const z = P?.wind?.z; return z && P.takes && !near() && root.skyAutoDodge?.preview?.(z) ? { name, free: true, fire: () => { P.fresh(); if (!(z.atkT > 0)) { z.atkT = .25; z.atkCD = 0; } P.press({}); jump(); } } : null; }   // 渡し方は練習と同じ（first-night.js の press）
+    if (id === 'dodge' || id === 'strike') { const z = P?.wind?.z; return z && P.takes && sure(z) && !near() && root.skyAutoDodge?.preview?.(z)?.ways >= 2 ? { name, free: true, pin: { x: c.pos.x, z: c.pos.z } /* 止まっている間も、体の重なりをほどく処理で 10 cm ほど押される。着ける向きが変わるので、止まった所に留める */, fire: () => { P.fresh(); if (!(z.atkT > 0)) { z.atkT = .25; z.atkCD = 0; } P.teach(); jump(); } } : null; }   // 渡し方は練習と同じ（first-night.js の press）
     if (P?.shown && P.shown !== 'gray') return null;
     if (id.startsWith('gap-')) { if (!V?.ready || !c.onGround) return null; const q = V.lookGap(true); if (q.why || !q.wide && v < 4.5) return null; const from = [q.from.x + q.d.x * Math.max(0, q.go || 0), q.y0 + .1, q.from.z + q.d.z * Math.max(0, q.go || 0)]; return { name, line: [...(q.go > .3 ? [at()] : []), ...fly([q.d.x * q.land / q.T, q.vy, q.d.z * q.land / q.T], q.T + .03, from)], fire: () => { if (!V.launch(q)) jump(); } }; }   // 見せた線のとおりに飛ばす
     if (id.startsWith('vault-')) { const q = V.look(); return q.why ? null : { name, line: arc(at(), [q.x, q.y + .1, q.z], 1.35), fire: () => { if (!V.launch(q)) jump(); } }; }
@@ -124,7 +126,7 @@
   // ── 止める・再開 ──
   let fire = null, freedAt = -1e9, prevT = 1e9, count = 0, last = -1e9, ramp = 0, off = 0, lost = 0, skip = new Set(), armed = null, base0 = null;
   const push = () => { const g = I(), k = g.keys, i = g.inputState, x = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) + (Math.abs(i.x) > .18 ? i.x : 0), y = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + (Math.abs(i.y) > .18 ? -i.y : 0); return Math.hypot(x, y) > .3 ? [x, y] : null; };
-  const live = () => { const g = G(), i = I(), N = root.skyFirstNight; return !!g && !!i && g.mode === 'play' && !g.GAME.over && !i.z.over && !(N && N.stage !== 'off') && !N?.frozen && !N?.waiting && !N?.reteach && !root.skyEntry?.coach?.text && !html.classList.contains('fr-say') && !root.skyBite?.locked && !root.skyFirstEase?.now && !root.skyFirstRunGuide?.visible && (root.skySniper?.state || 'off') === 'off' && !root.skyHumanView?.firstPersonRun && !['plane', 'glide'].includes(root.skyParaglider?.phase); };
+  const live = () => { const g = G(), i = I(), N = root.skyFirstNight; return !!g && !!i && g.mode === 'play' && !g.GAME.over && !i.z.over && i.z.t >= RULE.first && !(N && N.stage !== 'off') && !N?.frozen && !N?.waiting && !N?.reteach && !root.skyEntry?.coach?.text && !html.classList.contains('fr-say') && !root.skyBite?.locked && !root.skyFirstEase?.now && !root.skyFirstRunGuide?.visible && (root.skySniper?.state || 'off') === 'off' && !root.skyHumanView?.firstPersonRun && !['plane', 'glide'].includes(root.skyParaglider?.phase); };
   function stop(h) { S.held = { press: 'jump', key: T()?.current?.()?.key || h.name, ...h, at: performance.now(), first: push() }; off = lost = 0; armed = null; if (!h.free) { count++; last = I().z.t; } S.log.push(h.name + '?'); view(true); }
   function free(how) { const h = S.held; if (!h) return; S.held = null; ramp = RULE.ease; view(false); if (how !== 'lost') S.known[h.name] = how === 'done' ? 9 : (S.known[h.name] || 0) + 1; if (how === 'done' && h.also) S.known[h.also] = 9; save(); S.log[S.log.length - 1] = h.name + (how === 'done' ? '+' : '-'); if (how !== 'done') skip.add(h.name); }
   const isJump = e => e.type === 'keydown' ? e.code === 'Space' : !!e.target?.closest?.('#tJump');
@@ -150,7 +152,7 @@
       view(true); draw(S.held.line); i.c.hookPressed = i.c.crouchPressed = false; for (const e of i.Jt) e.anim?.(0);   // 描く前に姿勢を作り直す（しないと、噛みつきの溜めの絵が毎コマ重なって、体が浮き上がる。first-night.js と同じ）
       lost = S.held.valid && !S.held.valid() ? lost + 1 : 0; if (lost > RULE.lost) { free('lost'); return 0; }   // 印が消えた（カメラが回った）：押す物が無いまま止めておかない
       off = turned(S.held.first, push()) ? off + dt : 0; if (off >= RULE.hold) free('no'); return 0; }
-    if (fire) { const f = fire; fire = null; f(); }
+    if (fire) { const f = fire, q = base0?.pin; fire = null; if (q) { i.c.pos.x = q.x; i.c.pos.z = q.z; } f(); }
     armed = null; if (live()) { const h = find(), name = h && (h.name || h.armed); if (h && !skip.has(name) && allow({ route: h.free || !h.name && !nameOf(name), count, t, last }, known(name))) { if (h.name) { stop(h); return 0; } armed = name; } }
     if (ramp > 0) { ramp -= dt; return 1 - (1 - RULE.from) * Math.max(0, ramp / RULE.ease); } return 1;
   }

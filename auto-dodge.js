@@ -36,7 +36,7 @@
 //     蹴りは 8 m/s で約 2 m 飛ばす。見せ方（カメラ・相手の反応・×2 の表示）は dodge-show.js、噛まれにいく入口は dodge-demo.js（?dodgeDemo=1）。
 // `?autoDodge=0` で外す（従来の噛まれ→押し返しだけ）。
 import { RESPITE, reach, pick as pickByRespite } from './dodge-respite.js?v=20261207-dodge-dive-v1';
-import { PARRY } from './parry.js?v=20261230-trap-v11';
+import { PARRY } from './parry.js?v=20270102-guide3';
 const TAU = Math.PI * 2;
 
 export const AUTO_DODGE = Object.freeze({
@@ -1112,12 +1112,14 @@ if (typeof window !== 'undefined') {
     return { chosen, why, player };
   }
   // 噛まれたらどの技が出るか（何も動かさない）。出せない場面なら null。
-  function preview(attacker) {
+  // floorOnly：今押したらオレンジ（床へだけ）か。2027-01-02：前は段の上へ乗る技まで数えていたので、「今、ジャンプ！」と止めたのに、押しても技が出ない所があった。
+  function preview(attacker, floorOnly = window.skyParry?.shown === 'orange') {
     const g = sky();
     if (!enabled || !g || !attacker || skipReason(g, attacker)) return null;
     weakNext = !!window.skyParry?.on; redNext = false;
-    const { chosen } = selectMove(g, attacker, null);
-    return chosen ? { kind: chosen.cand.kind, heads: chosen.move.heads?.length || 0, total: chosen.move.total ?? chosen.cand.time, to: { x: chosen.move.x, y: chosen.move.y, z: chosen.move.z } } : null;
+    const { chosen } = selectMove(g, attacker, null, floorOnly);
+    const ways = new Set(lastPlan.filter(q => q.ok).map(q => q.dir.join())).size;   // 着ける向きの数（1 つだけの所は、押すまでに 10 cm ずれただけで出なくなる）
+    return chosen ? { ways, kind: chosen.cand.kind, heads: chosen.move.heads?.length || 0, total: chosen.move.total ?? chosen.cand.time, to: { x: chosen.move.x, y: chosen.move.y, z: chosen.move.z } } : null;
   }
   // opts.manual：構えに合わせて押した（parry.js）。クールダウンを見ない・使わない。押さずに出た分は、判定「合わせて押す」の間は弱い。
   function tryDodge(attacker, opts) {

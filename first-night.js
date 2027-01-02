@@ -277,7 +277,7 @@
 
   // ---------- 1 コマごと（本編の Da の始めと終わり） ----------
   // 押しを本番の判定へ渡す。前の押しの連打よけ・空振りの待ちと、合図の 1 コマの途切れで「押したのに出ない」にならないよう、消して構えに入れてから押す
-  function press(z) { const p = Y(); p.fresh(); if (z && !(z.atkT > 0)) { z.atkT = .25; z.atkCD = 0; } p.press({}); I().c.jumpBuf = .15; }
+  function press(z) { const p = Y(); p.fresh(); if (z && !(z.atkT > 0)) { z.atkT = .25; z.atkCD = 0; } p.teach(); I().c.jumpBuf = .15; }
   let dodging = false; const mark1 = yes => { if (dodging !== yes) mark('sky-first-dodge', dodging = yes); };   // かわしを教えている間：ボタンは、頭の合図のときだけ光る（touch-controls.css）
   function leave() { root.skyFoundation?.entry?.(api.at); free(); frozen = slowing = false; prompt(''); demo(false); say(''); chaser = null; root.skyFirstLap?.stop(); go('off'); mark('sky-first-night', false); mark1(false); }   // 本番の前にやめた
   function before() {
