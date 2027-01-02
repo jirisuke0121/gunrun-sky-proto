@@ -16,3 +16,7 @@
 /* EMPTY sits on the ammo counter, smaller. */
 #ammoEmptyNote{font-size:13px!important;gap:5px!important;padding:3px 9px 3px 6px!important;border-width:1px!important;border-radius:6px!important}
 #ammoEmptyNote svg{width:22px!important;height:17px!important}
+/* 2027-01-02 (docs/GUIDE_BUGS_2027-01-02.md): one line at a time in the band under the clock. The ⚠ banner goes first, then the kill card. */
+.has-alert :is(#wallrunGuide,#hint,#escapeRouteHint,#blastHint,#shakeMoment,#controlNudge){visibility:hidden}
+.has-hud-threat #dawnLine{visibility:hidden}
+html.touch .alert{font-size:16px;letter-spacing:.06em;padding:7px 14px}

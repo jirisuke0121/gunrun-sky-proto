@@ -46,7 +46,7 @@
 #firstEase b{position:absolute;left:50%;top:max(24%,92px);transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;text-wrap:balance;color:#fff;font:900 clamp(26px,4.4cqw,46px)/1.15 system-ui,sans-serif;text-shadow:0 2px 12px #1a0f05,0 0 3px #1a0f05}
 #firstEase i{font-style:normal;color:var(--cue,#ffc35a)}
 #firstEase kbd{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);min-width:200px;padding:10px 24px;border:2px solid #fff;border-bottom-width:6px;border-radius:10px;background:#07131cd9;color:#fff;font:800 20px/1.2 system-ui,sans-serif;text-align:center}
-.sky-ease :is(#firstNightSay,#shakeMoment,#blastHint){visibility:hidden}
+.sky-ease :is(#firstNightSay,#shakeMoment,#blastHint,#alert){visibility:hidden}
 .sky-ease #tJump{outline:4px solid #ffd98a!important;outline-offset:4px}`;
       document.head.append(css); box = Object.assign(document.createElement('div'), { id: 'firstEase', hidden: true }); box.setAttribute('role', 'status'); (document.getElementById('app') || document.body).append(box);
     }

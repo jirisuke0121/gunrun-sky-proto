@@ -297,7 +297,9 @@
     let lineEnd = -1; const lineTail = () => { if (window.skyLineMoves?.guarding || window.skyAscent?.guarding || window.skyWallKicks?.guarding) lineEnd = game.ceRef() + .16; return game.ceRef() < lineEnd && remaining() < .13; };
     const invulnerable = () => playing() && remaining() > 0 && remaining() < MAX_SHOWN && !lineTail() && !window.skyAutoDodge?.guarding && !window.skyFlowVault?.guarding && !window.skyLineMoves?.guarding && !window.skyAscent?.guarding && !window.skyWallKicks?.guarding && !window.skyStrike?.guarding /* 12/25 素手の一撃を当てた直後（?strike=1） */ && !window.skyFallSave?.flying /* 12/22 命綱で飛んでいる間は点滅で人を消さない */ && !window.skyBigAttack?.flying /* 12/25 大物に殴り飛ばされている間も */;
     // Computed from the game clock on demand so the human view and the cue agree within a frame.
-    const blinkPhaseVisible = () => reducedMotion || ((game.ceRef() * BLINK_HZ) % 1) < BLINK_VISIBLE;
+    // 2027-01-02：点滅はゲームの時計で決まるので、時計を止めて待つ画面（練習・本番の始まり・初めての技）では「消えている側」で止まり、3 回に 1 回は主人公が見えないままだった。止まっている間は消さない
+    const worldHeld = () => !!(window.skyFirstNight?.waiting || window.skyFirstNight?.frozen || window.skyStopGuide?.frozen);
+    const blinkPhaseVisible = () => reducedMotion || worldHeld() || ((game.ceRef() * BLINK_HZ) % 1) < BLINK_VISIBLE;
 
     function biteDirection(zombie, out) {
       if (anim?.n) return out.set(anim.n.x, 0, anim.n.z);

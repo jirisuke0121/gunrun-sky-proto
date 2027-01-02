@@ -68,6 +68,9 @@ body.onb-open{overflow:hidden}
    the tall window pushed the steps and 「閉じる」 out of the small landscape frame. Width first, so the picture is never squashed. */
 #onboarding[data-mode=again]{container-type:size}
 #app:not([data-fit=roomy]) .onb-tip-canvas{width:min(100cqw - 312px,(100cqh - 154px)*2.111);height:auto;max-width:100%}
+/* 2027-01-02: the tip with 4 steps needs a second row; in English and Spanish it pushed 「閉じる」 out of the card. */
+#app:not([data-fit=roomy]) .onb-tip-view[data-steps="4"] .onb-tip-canvas{width:min(100cqw - 312px,(100cqh - 204px)*2.111)}
+#app:not([data-fit=roomy]) .onb-tip-view[data-steps="4"] .onb-tip-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
 #app:not([data-fit=roomy]) .onb-tip-stage{width:fit-content;max-width:100%;margin:0 auto}
 /* Phones, 13 tips (2026-12-25): the list takes the whole left column under the title; the two buttons sit under the steps on the right.
    Before, they were a row of their own under the list and were cut off (with 12 tips already in Portuguese, Thai and others). */

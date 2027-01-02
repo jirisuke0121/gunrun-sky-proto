@@ -270,7 +270,7 @@ export function createJumpGun(game) {
   function grant() {
     if(carried || savedWeapon || game.modeRef()!=='play' || z.over)return false;
     carried=true;spent=false;
-    game.rn('ジャンプ弾取得！ 4キー・専用ボタンで使う');
+    game.rn(window.skyFollowCamera?.touchDevice?'「ジャンプ弾」で高く跳べる':'ジャンプ弾取得！ 4キー・専用ボタンで使う');   // スマホに「4キー」と出していた（2027-01-02）
     report('stored');syncControl();return true;
   }
   const report = (result, extra={}) => {

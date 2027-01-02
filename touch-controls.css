@@ -83,6 +83,8 @@ html.touch .ammo b{font-size:24px;line-height:1.1}
 html.touch .ammo span{font-size:11px}
 html.touch .ammo i{width:80px}
 html.touch .catchbox{bottom:var(--touch-bottom);font-size:11px;padding:5px 8px}
+/* 2027-01-02: the notice at 64% was drawn on top of the hook's cooldown chip for the 5 s after every hook */
+html.touch #toast.on ~ #catchBox{visibility:hidden}
 /* Manual slide and its cooldown are only relevant to keyboard controls. */
 html.touch #catchBox #slidePart{display:none!important}
 html.touch #catchBox:not(:has(>#catchPart.cool,>#hookPart.cool)){display:none}

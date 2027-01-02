@@ -44,8 +44,9 @@
 #firstLapSkip{position:absolute;z-index:26;right:calc(max(14px,env(safe-area-inset-right)) + 116px);top:max(9px,env(safe-area-inset-top));min-width:104px;min-height:44px;padding:8px 16px;border:2px solid #ffffffb0;border-radius:10px;background:#07131cd9;color:#fff;font:700 16px/1.2 system-ui,sans-serif;pointer-events:auto;cursor:pointer}
 #firstLapSkip kbd{margin-right:8px;padding:2px 7px;border:1px solid #fff;border-bottom-width:3px;border-radius:5px;font:700 13px/1.2 system-ui,sans-serif}
 #firstLapFade{position:absolute;inset:0;z-index:21;background:#0a1219;pointer-events:none}
-#firstLapTrace{position:absolute;inset:0;z-index:24;width:100%;height:100%;pointer-events:none;overflow:visible}
+#firstLapTrace{position:absolute;inset:0;z-index:22;width:100%;height:100%;pointer-events:none;overflow:visible}
 #firstLapTrace[hidden]{display:none}
+.has-pause :is(#firstLapMark,#firstLapSkip,#firstLapTrace,#firstLapFade){visibility:hidden!important}
 #firstLapTrace path{fill:none;stroke-linecap:round;stroke-dasharray:1 17}
 #firstLapTrace path.b{stroke:#2a1604;stroke-width:11}
 #firstLapTrace path.f{stroke:#ffd98a;stroke-width:7;animation:firstLapFlow .7s infinite linear}

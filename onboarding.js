@@ -87,7 +87,7 @@
     tipId = id;
     $('onbTipList').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', String(b.dataset.id === id)));
     tipPlayer?.destroy();
-    const stage = $('onbTipStage'); stage.textContent = '';
+    const stage = $('onbTipStage'); stage.textContent = ''; stage.parentElement.dataset.steps = tips.steps[id].length;   // 4 steps take a second row: onboarding.css makes the picture smaller
     const canvas = make('canvas', { className: 'onb-tip-canvas' }); stage.append(canvas);
     // 手順は 3 つとも出したまま、図がいま見せている所を光らせる（12/21。前は 1 行ずつ入れ替わり、読む前に消えた）
     const cap = $('onbTipCap'); cap.replaceChildren(...tips.steps[id].map(text => make('li', { textContent: text })));

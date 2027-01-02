@@ -114,7 +114,9 @@
 @keyframes firstNightTap{from{filter:brightness(1) drop-shadow(0 0 4px #fff)}to{filter:brightness(1.4) drop-shadow(0 0 16px #ffd98a)}}
 @keyframes firstNightKey{from{filter:brightness(1)}to{filter:brightness(1.45)}}
 @media(prefers-reduced-motion:reduce){#firstNightStop kbd,.sky-first-night-stop #tJump,#firstNightDemo *{animation:none!important}}
-#firstNightSay[hidden],#firstNightStop[hidden]{display:none}`;
+#firstNightSay[hidden],#firstNightStop[hidden]{display:none}
+.fr-say #alert{top:36%}
+.has-pause :is(#firstNightSay,#firstNightStop,#firstNightDemo){visibility:hidden!important}`;
   document.head.append(css);
   let box = null, stop = null, shown = '';
   function ui() {
@@ -243,7 +245,7 @@
   const steering = () => { const s = I(), k = s.keys, i = s.inputState; return Math.hypot(i.x || 0, i.y || 0) > .18 || ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'].some(q => k[q]); };
   function waitStart() {   // 返り値：まだ待っている
     if (!waiting) return false; const s = I(), sec = goSec, held = steering(); if (!held) goHeld = false;
-    if (!(goKey || held && sec > (goHeld ? CFG.ready : .3))) { demo(!held && sec > CFG.ready); for (const e of s.Jt) e.anim?.(0); return true; }
+    if (!(goKey || held && sec > (goHeld ? CFG.ready : .3))) { demo(!held && sec > CFG.ready); say(sec > 1 && !root.skyFirstRunGuide?.visible ? 'start' : ''); /* メニューを開くとカードは消える：戻った時に、止まった画面だけが残らないよう 1 行出す */ for (const e of s.Jt) e.anim?.(0); return true; }
     waiting = false; demo(false); note('go', { sec: +sec.toFixed(1) }); const guide = root.skyFirstRunGuide; setTimeout(() => { if (guide?.kind === 'mission') guide.dismiss(); }, Math.max(1.8, CFG.card - sec) * 1000); return false;
   }
 

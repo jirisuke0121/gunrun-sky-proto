@@ -95,7 +95,7 @@
 #stopGuide b i{font-style:normal;color:var(--cue,#ffc35a)}
 #stopGuide kbd{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);min-width:240px;box-sizing:border-box;padding:12px 26px;border:2px solid #fff;border-bottom-width:6px;border-radius:10px;background:#0d1a24e6;color:#fff;font:800 24px/1.2 system-ui,sans-serif;text-align:center;animation:stopGuideKey .7s infinite alternate}
 .sky-stop-jump #tJump,.sky-stop-slide #tSlide{z-index:25!important;background:#ff7a4a!important;color:#fff!important;border-color:#fff!important;opacity:1!important;box-shadow:0 0 0 6px #ffffff40,0 0 26px #ff7a4a!important;animation:stopGuideKey .7s infinite alternate}
-.sky-stop :is(#swingHint,#swingGripStatus,#ropeHint,#wallrunGuide,#blastHint,#escapeRouteHint,#trickMiss,#controlNudge,#turnWay,#hint,#toast,#hookMiss,#dawnLine,#nightGoal),.sky-stop:not(.sky-stop-mark) #hookMark{visibility:hidden!important}
+.sky-stop :is(#swingHint,#swingGripStatus,#ropeHint,#wallrunGuide,#blastHint,#escapeRouteHint,#trickMiss,#controlNudge,#turnWay,#hint,#toast,#hookMiss,#dawnLine,#nightGoal,#alert,#shakeMoment,#skillTaskHud,#catchBox),.sky-stop:not(.sky-stop-mark) #hookMark{visibility:hidden!important}
 #stopGuideTrace{position:absolute;inset:0;z-index:22;width:100%;height:100%;pointer-events:none;overflow:visible}
 #stopGuideTrace path{fill:none;stroke-linecap:round;stroke-dasharray:1 17}
 #stopGuideTrace path.b{stroke:#2a1604;stroke-width:11}

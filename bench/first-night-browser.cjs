@@ -33,7 +33,7 @@ const assert = require('node:assert/strict'), { serve, launch, quiet } = require
   const isLive = o => { assert.equal(o.stage, 'off'); assert.ok(o.t < .1, '時計は 0 から ' + o.t); assert.equal(o.life, o.max, 'ライフは満タン'); assert.equal(o.n, o.want, '追手の数は、ふつうのイージーと同じ'); /* 置く所が見つからない 1 体は、開始の中で選び直す（12/29、tools/corner-slip-patch.py。前は 1 割の回で 1 体少なかった） */ assert.equal(o.id, 'easy'); assert.equal(o.startAt, null); };
   try {
     {
-      const p = await open(''); assert.equal(await land(p), 'run');
+      const p = await open('&stopGuide=0' /* この人は本番で押さないので、初めての技で止まる画面に入ると、そのまま 30 秒止まっていた（2027-01-02、ときどき落ちていた原因） */); assert.equal(await land(p), 'run');
       const at = await p.evaluate(() => [__game.P.pos.x, __game.P.pos.z, __game.zombies.length, __game.GAME.t]); assert.ok(Math.hypot(at[0] + 12.6, at[1] + 13.1) < 1.5, '決まった屋上に降りる'); assert.equal(at[2], 0, '追手はいない'); assert.ok(at[3] < .1, '時計は動かない');
       await p.evaluate(() => run(4)); assert.equal(await p.evaluate(() => seen('firstNightDemo')), true, '3 秒動かなければ、キーの絵'); await p.evaluate(() => walk(1, () => false)); assert.equal(await p.evaluate(() => seen('firstNightDemo')), false, '動いたら消える');
       const took = await p.evaluate(() => walk(20, () => skyFirstNight.stage === 'chase')); assert.ok(took > 2 && took < 10, '追手が来るまで 2〜10 秒 ' + took);

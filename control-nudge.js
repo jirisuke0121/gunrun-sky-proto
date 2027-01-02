@@ -53,7 +53,7 @@
 #turnWay{position:absolute;left:50%;top:max(20%,76px);transform:translateX(-50%);z-index:24;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:90%;padding:8px 24px 12px;border-radius:12px;background:#07131ce0;border:2px solid #ffd98a;color:#fff;font:900 clamp(20px,3.2cqw,34px)/1.25 system-ui,sans-serif;text-align:center}
 #turnWay svg{width:72px;height:72px;fill:#ffc35a;stroke:#2a1604;stroke-width:1.2;stroke-linejoin:round;will-change:transform}
 #turnWay[hidden]{display:none!important}
-.sky-stop #turnWay,.sky-ease #turnWay{visibility:hidden}
+.sky-stop #turnWay,.sky-ease #turnWay,.sky-turn :is(#dawnLine,#hookMiss,#shakeMoment,#blastHint,#wallrunGuide,#escapeRouteHint,#unityTickAward){visibility:hidden}
 .sky-ease #controlNudge,.sky-first-night :is(#controlNudge,#hookMiss,#pcJumpKey){visibility:hidden}
 #pcJumpKey{position:absolute;right:calc(100% + 10px);top:calc(var(--skill-size,60px) + 8px);width:72px;pointer-events:none;color:#fff;font:700 12px/1 system-ui,sans-serif;text-align:center;text-shadow:0 1px 3px #000;white-space:nowrap}
 #pcJumpKey kbd{display:block;box-sizing:border-box;width:72px;margin:4px 0 0;padding:3px 0;border-radius:6px;background:#fff;color:#172332;font:900 16px/1 system-ui,sans-serif;text-shadow:none;box-shadow:0 2px 0 #0009}
@@ -91,7 +91,7 @@ const ray = (h, side = 0) => g.raycast(p.x - dz * side, p.y + h, p.z + dx * side
     const top = g.raycast(p.x + dx * far, p.y + h, p.z + dz * far, 0, -1, 0, h - .3); wallAt.push(top ? +(h - top.t).toFixed(2) : null); return i === 1 || !!top && h - top.t <= CFG.top && !g.raycast(p.x + dx * far, p.y + h - top.t + .1, p.z + dz * far, 0, 1, 0, 1.6);
   }
   const veteran = () => ['old-town', 'temple'].some(map => root.skyUnlock?.cleared?.(map, 'normal'));
-  const busy = () => !!root.skyFirstNight && root.skyFirstNight.stage !== 'off' || !!root.skyFirstNight?.reteach || !!root.skyFirstNight?.frozen || !!root.skyEntry?.coach || !!root.skyFirstRunGuide?.visible || !!root.skyTrickGuide?.shown || !!root.skyStopGuide?.frozen || html.classList.contains('sky-ease') || html.classList.contains('fr-say') || root.skyGuidedMode || root.skyPracticeMode || ['plane', 'glide'].includes(root.skyParaglider?.phase);
+  const busy = () => !!root.skyFirstNight && root.skyFirstNight.stage !== 'off' || !!root.skyFirstNight?.reteach || !!root.skyFirstNight?.frozen || !!root.skyEntry?.coach || !!root.skyFirstRunGuide?.visible || !!root.skyTrickGuide?.shown || !!root.skyStopGuide?.frozen || !!$('alert')?.classList.contains('on') || html.classList.contains('sky-ease') || html.classList.contains('fr-say') || root.skyGuidedMode || root.skyPracticeMode || ['plane', 'glide'].includes(root.skyParaglider?.phase);
   root.addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat) lastPress = I()?.z.t ?? -9; }, true);
   document.addEventListener('pointerdown', e => { if (e.target?.closest?.('#tJump')) lastPress = I()?.z.t ?? -9; }, true);
 
@@ -110,7 +110,7 @@ const ray = (h, side = 0) => g.raycast(p.x - dz * side, p.y + h, p.z + dx * side
     return pickWay(ways, push, foe);
   }
   function point() { const yaw = root.skyFollowCamera?.active ? root.skyFollowCamera.view.yaw : I().c.yaw, { dx, dz } = turnAt; way.lastElementChild.style.transform = `rotate(${Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw)).toFixed(2)}rad)`; }
-  function turnOff() { if (way && !way.hidden) way.hidden = true; turnAt = stuckAt = null; stuck = turnT = 0; }
+  function turnOff() { if (way && !way.hidden) { way.hidden = true; html.classList.remove('sky-turn'); } turnAt = stuckAt = null; stuck = turnT = 0; }
   // dt は実時間（練習の間は、ランの時計が止まっている）。at：Space で越えられる段差の前（その案内が先）
   function turnTick(dir, ground, locked, at, dt) {
     const c = I().c, p = c.pos, N = root.skyFirstNight, stage = N?.stage || 'off', full = dir && Math.hypot(...dir) >= CFG.full;
@@ -119,7 +119,7 @@ const ray = (h, side = 0) => g.raycast(p.x - dz * side, p.y + h, p.z + dx * side
     if (!full || !ground || at) { stuckAt = null; stuck = 0; return; }
     if (!stuckAt || Math.hypot(p.x - stuckAt.x, p.z - stuckAt.z) > CFG.crawl) { stuckAt = { x: p.x, z: p.z }; stuck = 0; return; }
     if ((stuck += dt) < CFG.stuck) return; const w = openWay(dir); if (!w) { stuck = 0; return; }   // どこへも走れない所では、うそを言わない
-    ui(); if (now) show(null); turnAt = { ...w, x: p.x, z: p.z }; turnT = 0; way.hidden = false; (log.turn ||= [0, 0])[0]++; point();
+    ui(); if (now) show(null); turnAt = { ...w, x: p.x, z: p.z }; turnT = 0; way.hidden = false; html.classList.add('sky-turn'); (log.turn ||= [0, 0])[0]++; point();
   }
 
   function reset(c, st) { turnOff(); still = blocked = taught = freeAt = 0; count = {}; log = {}; life = c.life; grabbed = false; lastPress = shotAt = -9; shots = st.shots || 0; own = (st.jumps || 0) - (st.gapAuto || 0); parries = root.skyParry?.stats?.parries || 0; chipUntil = 0; if (chip) chip.hidden = true; if (now) show(null); }

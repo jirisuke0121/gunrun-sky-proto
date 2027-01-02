@@ -31,6 +31,7 @@
     const style = document.createElement('style');
     style.textContent = `#shakeMoment{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 17%);transform:translate(-50%,0);z-index:40;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;will-change:transform,opacity}
 #shakeMoment[hidden]{display:none}
+.has-pause #shakeMoment{visibility:hidden}
 #shakeMoment .sm-main{display:flex;align-items:baseline;gap:10px;padding:6px 18px 7px;border-radius:6px;background:linear-gradient(90deg,#162d29cc,#1c302bcc);border-bottom:2px solid #73c9adcc;color:#e9f5dc;font-weight:700;letter-spacing:.04em;white-space:nowrap}
 #shakeMoment .sm-label{font-size:22px}
 #shakeMoment .sm-count{font-size:34px;color:#ffdfa0;line-height:1}
@@ -59,8 +60,12 @@
     return false;
   }
 
+  // 予告のバナー（⚠ 群れが来る）と同じ場所に出て、予告を隠していた（2027-01-02）。予告が先。道の案内（escape-routes.js）とも重ねない
+  const warning = () => !!document.getElementById('alert')?.classList.contains('on') || !!document.getElementById('escapeRouteHint')?.checkVisibility?.();
+
   function paint() {
     raf = 0;
+    if (node && !node.hidden && warning()) node.hidden = true;
     const t = now();
     let busy = false;
     if (node && !node.hidden) {
@@ -81,7 +86,7 @@
   // 戻り値：大きな演出を出したら true（呼び出し側は小さな通知を出さない）。
   function show(run) {
     if (off || !run || !(run.escapes > 0)) return false;
-    if (document.hidden || nextChaserNear()) { skipped++; return false; }
+    if (document.hidden || nextChaserNear() || warning()) { skipped++; return false; }
     const el = ensureNode();
     el.querySelector('.sm-label').textContent = tr('追手を撒いた');
     el.querySelector('.sm-count').textContent = '';

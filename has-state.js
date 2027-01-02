@@ -16,6 +16,7 @@
     'has-hud-hidden': () => { const el = $('hud'); return !!el && el.hidden && !!document.body?.contains(el); }, // body:has(#hud[hidden])
     'has-hook-on': () => { const el = $('hookMark'); return !!el && el.classList.contains('on') && !!document.body?.contains(el); }, // body:has(#hookMark.on)
     'has-clarity-notice': () => { const el = $('clarityRail'); return !!el && el.dataset.notice === 'true' && !!document.body?.contains(el); }, // body:has(#clarityRail[data-notice=true])
+    'has-alert': () => !!$('alert')?.classList.contains('on'),                // 2027-01-02: the ⚠ banner; hud-declutter.css hides the lines that share its place
     'has-hud-threat': () => shown('threatFeedback', $('hud')),                // #hud:has(#threatFeedback:not([hidden]))
     'has-hud-wallrun': () => shown('wallrunGuide', $('hud')),                 // #hud:has(#wallrunGuide:not([hidden]))
     'has-hud-minimap': () => shown('skyMinimap', $('hud')),                   // #hud:has(#skyMinimap:not([hidden]))
